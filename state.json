@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1795945500,
+ "lastMsgTime": 1795945643,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 108996,
+   "sats": 109316,
    "dex": 20,
    "trophies": 81,
    "mastered": 5,
    "level": 34,
-   "xp": 3290,
+   "xp": 3870,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1795945498986
+   "t": 1795945642007
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,13 @@
   }
  },
  "events": [
+  {
+   "at": 1795945639445,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
+   "m": "WK7_ZUjPiBsEF-2m"
+  },
   {
    "at": 1795883459342,
    "nickname": "BTC",
@@ -454,13 +461,6 @@
    "kind": "arena",
    "text": "hat PC Sale erobert (Lv. 5).",
    "m": "3pUul-MVLE2A6oKL"
-  },
-  {
-   "at": 1792171946430,
-   "nickname": "BTC",
-   "kind": "achievement",
-   "text": "hat PC Sale gemeistert!",
-   "m": "rPxYbT3rDmQ5co5U"
   }
  ]
 }
