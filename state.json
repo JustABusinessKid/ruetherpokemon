@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796128070,
+ "lastMsgTime": 1796128269,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 120056,
+   "sats": 121336,
    "dex": 20,
    "trophies": 83,
    "mastered": 5,
    "level": 35,
-   "xp": 1580,
+   "xp": 2510,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796128069235
+   "t": 1796128268269
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,13 @@
   }
  },
  "events": [
+  {
+   "at": 1796128223607,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Ramona Rüther gefangen!",
+   "m": "hw_GwItpmFZfiJiS"
+  },
   {
    "at": 1795985534355,
    "nickname": "BTC",
@@ -454,13 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Hildegard erschaffen!",
    "m": "_gUKz6He8fHTEvJe"
-  },
-  {
-   "at": 1792171977601,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "AC-xiPFd7Z1SfZnz"
   }
  ]
 }
