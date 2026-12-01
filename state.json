@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796128269,
+ "lastMsgTime": 1796128513,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 121336,
+   "sats": 121366,
    "dex": 20,
    "trophies": 83,
    "mastered": 5,
    "level": 35,
-   "xp": 2510,
+   "xp": 3100,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796128268269
+   "t": 1796128512419
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,41 @@
   }
  },
  "events": [
+  {
+   "at": 1796128503418,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "VonlnHZRe6bbpB-l"
+  },
+  {
+   "at": 1796128501287,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "ZcME2rfCDIYAWtHb"
+  },
+  {
+   "at": 1796128499056,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "9H3Yg1URJ5StwZ8e"
+  },
+  {
+   "at": 1796128492260,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
+   "m": "_Awpy6euM80dxh-7"
+  },
+  {
+   "at": 1796128488510,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "ve6eR9ZUHZfFhU20"
+  },
   {
    "at": 1796128223607,
    "nickname": "BTC",
@@ -426,41 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "el2kAv_PnjO6flND"
-  },
-  {
-   "at": 1792235481474,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
-   "m": "diCMQaNOu-Zg3RC-"
-  },
-  {
-   "at": 1792228544439,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
-   "m": "sdLbBQ3RGOzsapkv"
-  },
-  {
-   "at": 1792176783639,
-   "nickname": "BTC",
-   "kind": "arena",
-   "text": "hat Hüttenbergstraße erobert (Lv. 5) und Adolf rausgeworfen.",
-   "m": "jJydjfRxHutwlJQE"
-  },
-  {
-   "at": 1792176783620,
-   "nickname": "BTC",
-   "kind": "achievement",
-   "text": "hat Hüttenbergstraße gemeistert!",
-   "m": "18zNDhztWOq8WNaP"
-  },
-  {
-   "at": 1792171982490,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
-   "m": "_gUKz6He8fHTEvJe"
   }
  ]
 }
