@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796234863,
+ "lastMsgTime": 1796235412,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 123436,
+   "sats": 120486,
    "dex": 20,
    "trophies": 84,
    "mastered": 5,
    "level": 35,
-   "xp": 4250,
+   "xp": 4650,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796234861393
+   "t": 1796235410789
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,20 @@
   }
  },
  "events": [
+  {
+   "at": 1796235305779,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
+   "m": "kGGib_vLxMk4mbNZ"
+  },
+  {
+   "at": 1796235304438,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "pIjeTo10CfB6oOfB"
+  },
   {
    "at": 1796128503418,
    "nickname": "BTC",
@@ -447,20 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Christian erschaffen!",
    "m": "mpYLQz_lcoj1xV5G"
-  },
-  {
-   "at": 1792513040587,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "EtXGiMUSpsQ63Yq5"
-  },
-  {
-   "at": 1792310931360,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "el2kAv_PnjO6flND"
   }
  ]
 }
