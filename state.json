@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796472832,
+ "lastMsgTime": 1796473416,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 125876,
+   "sats": 126496,
    "dex": 20,
    "trophies": 87,
    "mastered": 5,
    "level": 36,
-   "xp": 2560,
+   "xp": 3720,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796472831868
+   "t": 1796473415941
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,34 @@
   }
  },
  "events": [
+  {
+   "at": 1796473385602,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "qJABN4aOb_mRuTS2"
+  },
+  {
+   "at": 1796473380179,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "MIVkHbZoSpXmeIum"
+  },
+  {
+   "at": 1796473376357,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
+   "m": "Jhzi9INoVGsKklbu"
+  },
+  {
+   "at": 1796473372294,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Hildegard erschaffen!",
+   "m": "CG3PJMeUxvsJjzwc"
+  },
   {
    "at": 1796362229385,
    "nickname": "BTC",
@@ -433,34 +461,6 @@
    "kind": "quest",
    "text": "hat die Haunebu-Quest „Rabino Empire HQ“ geschafft!",
    "m": "9GspjtyLQJWu01so"
-  },
-  {
-   "at": 1793041617655,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "Y5we1JUkmUKXP3B5"
-  },
-  {
-   "at": 1793041616243,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "qBKEb0XTs13ukpz7"
-  },
-  {
-   "at": 1792925517023,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "A9dRBr0hedOdvA5I"
-  },
-  {
-   "at": 1792609539651,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "b-2Zuk7bzMqENdIW"
   }
  ]
 }
