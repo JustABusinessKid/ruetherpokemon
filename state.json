@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796735461,
+ "lastMsgTime": 1796743540,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -49,14 +49,14 @@
   "7m7Zljzy8dZMidCIB1asou38guPje42tTZlgStaRxaY": {
    "nickname": "Tester",
    "avatar": "christian",
-   "sats": 200,
+   "sats": 250,
    "dex": 0,
    "trophies": 0,
    "mastered": 0,
    "level": 1,
    "xp": 0,
    "leader": null,
-   "t": 1793982705905
+   "t": 1796743539623
   }
  },
  "arenas": {
