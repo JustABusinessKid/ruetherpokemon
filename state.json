@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796672479,
+ "lastMsgTime": 1796708713,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 135761,
+   "sats": 136361,
    "dex": 20,
    "trophies": 87,
    "mastered": 5,
    "level": 37,
-   "xp": 1270,
+   "xp": 2870,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796672478784
+   "t": 1796708713211
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,41 @@
   }
  },
  "events": [
+  {
+   "at": 1796708702726,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "lM_s46JipfhzErAk"
+  },
+  {
+   "at": 1796708701363,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "gV0pakTIyYeWYwp2"
+  },
+  {
+   "at": 1796708690230,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
+   "m": "wQJKeYcCPzxj517J"
+  },
+  {
+   "at": 1796708683605,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "fBkok0uhjwveonHm"
+  },
+  {
+   "at": 1796708679162,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "ZMTuoqwQXYkqbL2y"
+  },
   {
    "at": 1796473385602,
    "nickname": "BTC",
@@ -426,41 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
    "m": "XnmmiKfdyo7-QvnB"
-  },
-  {
-   "at": 1793165190721,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "PVqXFXdxb1hlVr20"
-  },
-  {
-   "at": 1793131083092,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "flpQB0sZevRcq1s8"
-  },
-  {
-   "at": 1793131032185,
-   "nickname": "BTC",
-   "kind": "quest",
-   "text": "hat die Haunebu-Quest „Rabino Empire HQ“ geschafft!",
-   "m": "rG2k0DUcb4AtlDVd"
-  },
-  {
-   "at": 1793130741035,
-   "nickname": "BTC",
-   "kind": "achievement",
-   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
-   "m": "B3POMX8wqfnfB0co"
-  },
-  {
-   "at": 1793127390963,
-   "nickname": "Adolf",
-   "kind": "quest",
-   "text": "hat die Haunebu-Quest „Rabino Empire HQ“ geschafft!",
-   "m": "9GspjtyLQJWu01so"
   }
  ]
 }
