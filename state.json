@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796793967,
+ "lastMsgTime": 1796794096,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 136661,
+   "sats": 137091,
    "dex": 20,
    "trophies": 87,
    "mastered": 5,
    "level": 37,
-   "xp": 3030,
+   "xp": 3730,
    "leader": {
     "id": "hildegard",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796793966456
+   "t": 1796794095794
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -112,6 +112,13 @@
   }
  },
  "events": [
+  {
+   "at": 1796794078420,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
+   "m": "valky5Gq9LLgbhu-"
+  },
   {
    "at": 1796708702726,
    "nickname": "BTC",
@@ -454,13 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "qEF1cuPF8m4Yr_P2"
-  },
-  {
-   "at": 1793427742411,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
-   "m": "XnmmiKfdyo7-QvnB"
   }
  ]
 }
