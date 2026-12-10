@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796930826,
+ "lastMsgTime": 1796930953,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -16,7 +16,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796930825696
+   "t": 1796930877279
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -81,14 +81,14 @@
    "since": 1792176783639
   },
   "worringen": {
-   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
    "leader": {
-    "id": "hildegard",
+    "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1791637824114
+   "since": 1796930952830
   },
   "keller": {
    "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
@@ -112,6 +112,13 @@
   }
  },
  "events": [
+  {
+   "at": 1796930952830,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Rütherschanze Worringen erobert (Lv. 5) und BTC rausgeworfen.",
+   "m": "2Dt2LK9NShqsz-Cf"
+  },
   {
    "at": 1796837965502,
    "nickname": "BTC",
@@ -454,13 +461,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Christian erschaffen!",
    "m": "LD2gXujWDu_tudtV"
-  },
-  {
-   "at": 1793717502812,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "GUlQqhnn7C0ZLwSK"
   }
  ]
 }
