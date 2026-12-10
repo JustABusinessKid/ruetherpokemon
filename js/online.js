@@ -1,5 +1,5 @@
 import { CONST, ONLINE } from './data.js';
-import { clean, emptyState, loadState, merge, readBus, busUrl, toAppState, newKeyJwk, signerFromJwk, makeMessage, dupEvent } from './online-merge.js';
+import { clean, emptyState, loadState, merge, readBus, busUrl, toAppState, newKeyJwk, signerFromJwk, makeMessage, dupEvent, wichtelList } from './online-merge.js';
 
 // Online-Welt über GitHub: Snapshot (Branch online-data) + Live-Bus ntfy.sh, Nachrichten pro Gerät signiert.
 // Alles best effort: Timeout, Fehler schlucken, available-Flag.
@@ -147,6 +147,18 @@ export function createOnline({ config, getPayload, onState }) {
       if (nickname && dupEvent(snap, { at: Date.now(), nickname, ...d })) return lastState; // steht schon im Feed
       return publish('event', d);
     },
+    // v18 Wichteln: Geschenk g und Spruch s (Indizes aus js/wichtel.js). Der Merge nimmt sie nur von bekannten Spielern,
+    // darum notfalls erst den sync. Ergebnis: lastState, null = nicht gesendet (offline, Name vergeben, ungültig).
+    async sendWichtel(g, s) {
+      const d = live && getPayload() && clean('wichtel', { g, s });
+      if (!d) return null;
+      await api.fetchState();
+      if (lastState?.nameTaken || !await getSigner()) return null;
+      if (!snap.players[signer.id]) await api.syncNow({ force: true });
+      return publish('wichtel', d);
+    },
+    // Teilnehmer dieses Jahres [{ id, nickname, avatar, g, s }]; null, solange noch kein Stand geladen ist (dann wichtelt Moshe)
+    get wichtel() { return lastPoll ? wichtelList(snap, new Date().getFullYear()) : null; },
     // Online-Kennung für Export/Import: ohne sie ist man auf dem neuen Gerät ein Fremder mit vergebenem Namen
     exportKey() { const j = readKey(); return j ? JSON.stringify(j) : null; },
     importKey(text) {
@@ -157,6 +169,7 @@ export function createOnline({ config, getPayload, onState }) {
       signer = signerP = null; lastSync = ''; // ab jetzt mit der mitgebrachten Kennung
       return true;
     },
+    get live() { return live; }, // false = Online-Welt aus (lokal, kein WebCrypto): nichts wird je gesendet
     get available() { return available; },
     get lastState() { return lastState; },
     get id() { return signer?.id || null; }, // echte Online-Kennung (SHA-256 des Schlüssels), null bis zum ersten Kontakt

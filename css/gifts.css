@@ -1,0 +1,147 @@
+/* v18 Bescherung und Wichteln (js/bescherung.js), dazu der Strick-Rahmen .pulli. Baut auf css/theme.css auf:
+   harte Kanten, Versatz-Schatten ohne Unschärfe, Muster nur als harte Segmente. Keyframes heißen gf-*. */
+
+/* ---------- Hildegards Pulli: Strickmuster als Avatar-Rahmen. Klasse an das .frame (Profil, Rangliste, Lobby):
+   <span class="frame r-normal pulli"><img …></span>. Nur der Rand wird gestrickt, das Gesicht bleibt frei.
+   Das Muster ist ein 12×12-Pixelbild (rote Maschen mit cremefarbenem Zickzack, grüne Ecken), als 9-Slice gekachelt. ---------- */
+.frame.pulli, .pulli {
+  border: 8px solid #B03B2B;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect width='12' height='12' fill='%23B03B2B'/%3E%3Cpath fill='%232F6B4F' d='M0 0h4v4H0zM8 0h4v4H8zM0 8h4v4H0zM8 8h4v4H8z'/%3E%3Cpath fill='%23F4E8C8' d='M1 1h2v2H1zM9 1h2v2H9zM1 9h2v2H1zM9 9h2v2H9zM4 1h1v1H4zM5 2h2v1H5zM7 1h1v1H7zM4 9h1v1H4zM5 10h2v1H5zM7 9h1v1H7zM1 4h1v1H1zM2 5h1v2H2zM1 7h1v1H1zM9 4h1v1H9zM10 5h1v2h-1zM9 7h1v1H9z'/%3E%3Cpath fill='%237E2A1E' d='M4 3h4v1H4zM4 11h4v1H4zM3 4h1v4H3zM11 4h1v4h-1z'/%3E%3C/svg%3E") 4 / 8px / 0 round;
+  image-rendering: pixelated;
+  animation: none; /* kein Legendär-Blinken auf der Wolle */
+}
+
+/* ---------- Übersicht: Baum, Geschenke darunter ---------- */
+.gf-screen { overflow: hidden; }
+.gf-scroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+.gf-scroll h3 { margin: 0 0 8px; font: 700 20px/1.1 var(--font-pixel); }
+.gf-scroll p { margin: 0; }
+.gf-note { text-align: center; }
+.gf-extra { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gf-extra:empty { display: none; }
+.gf-claim { display: flex; flex-direction: column; gap: 8px; font: 800 14px/1.3 var(--font-body); }
+
+.gf-scene { display: flex; flex-direction: column; align-items: center; padding: 16px 8px 12px; border: 3px solid var(--ink); box-shadow: var(--shadow); background-color: var(--night); background-image: var(--dither-night); background-size: 8px 8px; }
+.gf-tree { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: -6px; }
+.gf-tree i { display: block; }
+.gf-row { width: calc(var(--w) * 20px); height: 12px; background-color: var(--green); background-image: var(--dither-felt); background-size: 8px 8px; box-shadow: inset 0 -3px 0 var(--green-2), -3px 0 0 var(--ink), 3px 0 0 var(--ink); }
+.gf-row:first-of-type { box-shadow: inset 0 -3px 0 var(--green-2), -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink); }
+.gf-trunk { width: 20px; height: 16px; background: var(--wood); box-shadow: inset -6px 0 0 var(--wood-2), -3px 0 0 var(--ink), 3px 0 0 var(--ink); }
+.gf-star { width: 20px; height: 20px; margin-bottom: 2px; background: var(--gold); clip-path: var(--px-disc); animation: gf-blink 1s steps(1, end) infinite; }
+.gf-light { position: absolute; left: calc(50% + var(--x)); top: var(--y); width: 4px; height: 4px; background: var(--gold); box-shadow: 0 0 0 1px var(--ink); animation: gf-blink 1.2s steps(1, end) infinite; }
+.gf-light.l1 { background: #E0634C; animation-delay: .3s; }
+.gf-light.l2 { background: var(--teal); animation-delay: .6s; }
+.gf-light.l3 { background: var(--paper); animation-delay: .9s; }
+@keyframes gf-blink { 50% { background: var(--wood-2); } }
+
+.gf-gifts { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 8px; padding-top: 6px; border-top: 3px solid var(--ink); width: 100%; background: rgba(244, 232, 200, .12); }
+.gf-gift { flex-direction: column; gap: 4px; min-width: 64px; min-height: 96px; padding: 4px; background: none; border: 0; box-shadow: none; }
+.gf-gift:not(:disabled):active { transform: translateY(2px); }
+.gf-gift .frame img { width: 48px; height: 48px; }
+.gf-tag { padding: 0 6px; font: 700 14px/18px var(--font-pixel); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
+.gf-gift.locked .gf-box { filter: grayscale(1) brightness(.6); }
+.gf-gift.locked .gf-tag { color: var(--paper); background: var(--ink-soft); }
+.gf-gift.ready .gf-tag { background: var(--gold); }
+.gf-gift.ready .gf-box, .gf-box.ready { animation: gf-wobble 1.4s steps(1, end) infinite; }
+
+/* Geschenk aus Pixeln: Papier (--p1) mit Punktmuster (--p2), Band (--rb), Deckel, Schleife. --k = Größe einer Einheit */
+.gf-box { --k: 4px; position: relative; display: block; flex: none; width: calc(13 * var(--k)); height: calc(10 * var(--k)); margin-top: calc(6 * var(--k));
+  background-color: var(--p1);
+  background-image: linear-gradient(90deg, transparent calc(50% - var(--k)), var(--rb) 0 calc(50% + var(--k)), transparent 0), conic-gradient(from 90deg at var(--k) var(--k), transparent 75%, var(--p2) 0);
+  background-size: 100% 100%, calc(4 * var(--k)) calc(4 * var(--k));
+  border: 3px solid var(--ink); box-shadow: inset calc(-1 * var(--k)) 0 0 rgba(30, 42, 34, .3), 4px 4px 0 var(--wood-2); }
+.gf-box i { position: absolute; display: block; }
+.gf-lid { left: calc(-1 * var(--k) - 3px); right: calc(-1 * var(--k) - 3px); bottom: calc(100% - 1px); height: calc(3 * var(--k));
+  background-color: var(--p1); background-image: linear-gradient(90deg, transparent calc(50% - var(--k)), var(--rb) 0 calc(50% + var(--k)), transparent 0);
+  border: 3px solid var(--ink); box-shadow: inset 0 calc(-1 * var(--k)) 0 rgba(30, 42, 34, .3); }
+/* Schleife: zwei Schlaufen links und rechts vom Band */
+.gf-bow { left: calc(50% - 4 * var(--k)); bottom: calc(100% + 3 * var(--k) + 2px); width: calc(8 * var(--k)); height: calc(3 * var(--k));
+  background: linear-gradient(90deg, var(--rb) 0 37.5%, transparent 0 62.5%, var(--rb) 0);
+  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)); }
+@keyframes gf-wobble { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-5deg); } 80% { transform: rotate(5deg); } 90% { transform: rotate(-3deg); } }
+
+/* ---------- Wichteln: Pack-Dialog ---------- */
+.gf-wichtel { display: flex; flex-direction: column; gap: 10px; }
+.gf-wichtel h3 { margin: 0; }
+.gf-choices, .gf-lines { display: flex; flex-direction: column; gap: 8px; }
+.gf-choice { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; font-size: 16px; }
+.gf-choice .sub, .gf-rew { font: 800 12px/1.3 var(--font-body); }
+.gf-rew { color: var(--green-2); }
+.gf-line { justify-content: flex-start; min-height: 40px; padding: 6px 10px; text-align: left; font: 800 14px/1.3 var(--font-body); box-shadow: var(--shadow-sm); border-width: 2px; }
+.gf-choice.on, .gf-line.on { background: var(--gold); box-shadow: inset 0 0 0 2px var(--paper), var(--shadow-sm); }
+.gf-packed { display: flex; align-items: flex-end; gap: 16px; font: 800 14px/1.35 var(--font-body); }
+.gf-packed .gf-box { margin-left: 6px; }
+
+/* ---------- Auspacken: Bühne über dem ganzen Screen ---------- */
+.gf-stage { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; overflow: hidden;
+  background-color: var(--night); background-image: var(--dither-night); background-size: 8px 8px; }
+.gf-fx { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.gf-label { margin: 0; min-height: 26px; font: 700 22px/1.1 var(--font-pixel); color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+.gf-mid { position: relative; display: grid; place-items: center; width: 100%; height: 300px; flex: none; }
+.gf-mid > * { grid-area: 1 / 1; }
+.gf-pull { position: relative; z-index: 3; }
+.gf-result { position: relative; z-index: 3; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; animation: gf-up .25s steps(4, end); }
+.gf-result h3, .gf-result p { margin: 0; }
+.gf-title { font: 700 20px/1.1 var(--font-pixel); }
+.gf-text { min-height: 54px; font: 800 14px/1.35 var(--font-body); }
+.gf-reward { font: 700 18px/1.2 var(--font-pixel); color: var(--green-2); }
+.gf-reward:empty { display: none; }
+@keyframes gf-up { from { transform: translateY(24px); opacity: 0; } }
+
+/* Großes Geschenk, wackelt stärker, je weiter die Schleife gezogen ist (.w1, .w2) */
+.gf-pack { position: relative; z-index: 1; display: grid; place-items: end center; width: 240px; height: 260px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; animation: gf-shake 1.2s steps(1, end) infinite; }
+.gf-pack.w1 { animation-duration: .7s; }
+.gf-pack.w2 { animation-duration: .35s; }
+.gf-pack.torn { visibility: hidden; }
+.gf-bigbox { position: relative; display: block; width: 168px; height: 132px; margin-bottom: 8px;
+  background-color: var(--p1);
+  background-image: linear-gradient(90deg, transparent calc(50% - 14px), var(--rb) 0 calc(50% + 14px), transparent 0), linear-gradient(0deg, transparent calc(50% - 14px), var(--rb) 0 calc(50% + 14px), transparent 0), conic-gradient(from 90deg at 12px 12px, transparent 75%, var(--p2) 0);
+  background-size: 100% 100%, 100% 100%, 48px 48px;
+  border: 4px solid var(--ink); box-shadow: inset -12px 0 0 rgba(30, 42, 34, .3), 8px 8px 0 var(--ink); }
+.gf-bigbox::before { content: ''; position: absolute; left: -16px; right: -16px; bottom: calc(100% - 2px); height: 36px;
+  background-color: var(--p1); background-image: linear-gradient(90deg, transparent calc(50% - 14px), var(--rb) 0 calc(50% + 14px), transparent 0);
+  border: 4px solid var(--ink); box-shadow: inset 0 -8px 0 rgba(30, 42, 34, .3); }
+/* Schleife oben auf dem Deckel; das lose Ende (.gf-tail) wird mit --pull (0..1) herausgezogen, die Schlaufen schrumpfen */
+.gf-ribbon { position: absolute; z-index: 1; left: 50%; bottom: 178px; width: 0; height: 0; }
+.gf-ribbon::before, .gf-ribbon::after { content: ''; position: absolute; bottom: 0; width: 44px; height: 32px; background: var(--rb); border: 4px solid var(--ink); box-shadow: inset 0 -8px 0 rgba(30, 42, 34, .3);
+  transform: scaleX(calc(1 - var(--pull, 0) * .85)); }
+.gf-ribbon::before { right: 10px; transform-origin: 100% 50%; }
+.gf-ribbon::after { left: 10px; transform-origin: 0 50%; }
+.gf-tail { position: absolute; left: -10px; bottom: -8px; width: calc(20px + var(--pull, 0) * 110px); height: 20px; background: var(--rb); border: 4px solid var(--ink);
+  transform-origin: 10px 50%; transform: rotate(calc(60deg - var(--pull, 0) * 50deg)); }
+.gf-tail::after { content: ''; position: absolute; right: -14px; top: -8px; width: 16px; height: 28px; background: var(--paper); border: 4px solid var(--ink); } /* Griff zum Ziehen */
+.gf-pack.off .gf-ribbon { animation: gf-fly .32s steps(4, end) forwards; }
+@keyframes gf-shake { 0%, 55%, 100% { transform: none; } 65% { transform: rotate(-4deg) translateX(-3px); } 75% { transform: rotate(4deg) translateX(3px); } 85% { transform: rotate(-2deg); } }
+@keyframes gf-fly { to { transform: translate(140px, -220px) rotate(40deg); opacity: 0; } }
+
+/* Riss: harter Blitz und Ruckler, dann springt das Gesicht heraus */
+.gf-stage.boom { animation: gf-flash .28s steps(1, end); }
+.gf-stage.boom .gf-mid { animation: gf-quake .3s steps(1, end); }
+@keyframes gf-flash { 0% { background-color: var(--paper); background-image: none; } 35% { background-color: var(--gold); background-image: none; } 70% { background-color: var(--night); } }
+@keyframes gf-quake { 0% { transform: translate(-8px, 4px); } 25% { transform: translate(8px, -4px); } 50% { transform: translate(-4px, -4px); } 75% { transform: translate(4px, 4px); } }
+
+.gf-pop { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.gf-pop .frame { position: relative; overflow: visible; }
+.gf-pop .frame img { position: relative; width: 144px; height: 144px; background: var(--paper-2); }
+/* Strahlenkranz hinter dem Gesicht: harte Segmente, dreht in Stufen */
+.gf-pop .frame::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px;
+  background: repeating-conic-gradient(var(--gold) 0 15deg, transparent 0 30deg); clip-path: var(--px-disc); opacity: .55; animation: gf-rays 2.4s steps(12, end) infinite; }
+.gf-name { padding: 0 8px; font: 700 18px/24px var(--font-pixel); color: var(--ink); background: var(--gold); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.gf-pop.jump .frame { animation: gf-jump .55s steps(1, end) both; }
+.gf-pop.jump .gf-bubble { animation: gf-say .3s steps(3, end) .45s both; }
+.gf-pop.jump .gf-name { animation: gf-say .3s steps(3, end) .3s both; }
+@keyframes gf-rays { to { transform: rotate(30deg); } }
+@keyframes gf-jump { 0% { transform: translateY(110px) scale(.2); } 20% { transform: translateY(20px) scale(.7); } 40% { transform: translateY(-46px) scale(1.15); } 60% { transform: translateY(-12px) scale(1.05); } 80% { transform: translateY(6px) scale(.97); } 100% { transform: none; } }
+@keyframes gf-say { from { transform: scale(.4); opacity: 0; } }
+/* Sprechblase wie .fx-say, bleibt aber stehen: Papier, Ink-Rand, Pixel-Zipfel nach unten zum Gesicht */
+.gf-bubble { position: relative; max-width: 280px; margin: 0 0 6px; padding: 8px 12px; font: 800 14px/1.3 var(--font-body); color: var(--ink); text-align: center;
+  background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); transform-origin: 50% 100%; }
+.gf-bubble::after { content: ''; position: absolute; top: calc(100% - 1px); left: calc(50% - 8px); width: 4px; height: 4px; background: var(--ink);
+  box-shadow: 4px 0 var(--paper), 8px 0 var(--paper), 12px 0 var(--ink), 0 4px var(--ink), 4px 4px var(--paper), 8px 4px var(--ink), 0 8px var(--ink), 4px 8px var(--ink), 0 12px var(--ink); }
+
+@media (max-height: 640px) { .gf-mid { height: 250px; } .gf-pop .frame img { width: 112px; height: 112px; } .gf-text { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gf-star, .gf-light, .gf-gift.ready .gf-box, .gf-box.ready, .gf-pack, .gf-pack.off .gf-ribbon, .gf-stage.boom, .gf-stage.boom .gf-mid, .gf-result,
+  .gf-pop .frame::before, .gf-pop.jump .frame, .gf-pop.jump .gf-bubble, .gf-pop.jump .gf-name { animation: none !important; }
+  .gf-pack.off .gf-ribbon { visibility: hidden; }
+}

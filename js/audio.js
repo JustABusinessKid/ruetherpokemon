@@ -3,7 +3,7 @@
 
 // touched: erste Geste war da. Vorher keine Töne und kein Vibrieren: Töne in einem stummen AudioContext stauen sich
 // und laufen beim ersten Tipp alle auf einmal los, vibrate wirft vorher Konsolenfehler.
-let ctx = null, enabled = true, hapticsOn = true, touched = false;
+let ctx = null, enabled = true, hapticsOn = true, touched = false, festive = false; // festive: Glöckchen-Schicht (v18)
 function ac() {
   if (!touched) return null;
   if (!ctx) { const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
@@ -53,7 +53,42 @@ const SFX = {
   alarm: () => seq([880, 660, 880, 660], { t: 0.12, g: 0.18 }, 0.14),
   steal: () => seq([1568, 2093], { type: 'sine', t: 0.08, g: 0.15 }, 0.06),
   gas: () => hiss(0.7, 0.12),
+  // v18 Weihnachten: Glöckchen (Landung der Haunebu), Kugel zerspringt, zwei Melodien (Kalender, Tür)
+  bells: () => bells(4),
+  glas: () => { seq([2600, 3400, 2100, 3900], { type: 'triangle', t: 0.05, g: 0.12 }, 0.035); hiss(0.18, 0.08); },
+  stillenacht: () => melody(STILLE_NACHT, 0.2),
+  tannenbaum: () => melody(O_TANNENBAUM, 0.085),
 };
+
+// ---------- v18: Glöckchen-Schicht und Chiptune-Melodien (gemeinfreie Lieder, selbst gesetzt; keine Audiodateien) ----------
+// Glöckchen: kurze hohe Sinustöne mit Oberton, n Schläge im Schlittentakt
+function bells(n = 2, delay = 0, g = 0.07) {
+  for (let i = 0; i < n; i++) for (const f of [2637, 3951]) tone({ f, type: 'sine', t: 0.16, g: f > 3000 ? g * 0.5 : g, delay: delay + i * 0.11 });
+}
+// Im Event klingelt es auf diesen Tönen mit (delay = wann der Grundton seinen Höhepunkt hat)
+const BELL_ON = { catch: 0.3, win: 0.4, levelup: 0.35, quest: 0.1, coin: 0, spin: 1.9, wave: 0 };
+// Noten als [Name, Länge in Einheiten]; '-' = Pause
+const NOTE = { C4: 261.63, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 466.16, H4: 493.88, C5: 523.25, D5: 587.33 }; // B4 = b, H4 = h (deutsch)
+// „Stille Nacht“ (Gruber 1818), 6/8 in C, Einheit = Achtel: Stil-le Nacht, hei-li-ge Nacht, al-les schläft, ein-sam wacht
+const STILLE_NACHT = [['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6], ['G4', 3], ['A4', 1], ['G4', 2], ['E4', 6], ['D5', 4], ['D5', 2], ['H4', 6], ['C5', 4], ['C5', 2], ['G4', 6]];
+// „O Tannenbaum“ (Volksweise), 3/4 in F, Einheit = Sechzehntel: O Tan-nen-baum, o Tan-nen-baum, wie treu sind dei-ne Blät-ter
+const O_TANNENBAUM = [['C4', 4], ['F4', 3], ['F4', 1], ['F4', 4], ['G4', 4], ['A4', 3], ['A4', 1], ['A4', 6], ['A4', 2], ['G4', 2], ['A4', 2], ['B4', 4], ['E4', 4], ['G4', 4], ['F4', 8]];
+let melodyUntil = 0; // nie zwei Melodien übereinander
+function melody(notes, unit) { withCtx(c => {
+  if (c.currentTime < melodyUntil) return;
+  let at = 0;
+  for (const [n, len] of notes) {
+    const f = NOTE[n], t = len * unit;
+    if (f) {
+      tone({ f, type: 'square', t: t * 0.92, g: 0.09, delay: at });
+      tone({ f: f * 2, type: 'sine', t: Math.min(0.25, t), g: 0.05, delay: at }); // Glöckchen eine Oktave drüber
+      if (len >= 4) tone({ f: f / 2, type: 'triangle', t: t * 0.9, g: 0.08, delay: at });
+    }
+    at += t;
+  }
+  melodyUntil = c.currentTime + at;
+}); }
+export const MELODIES = { stillenacht: STILLE_NACHT, tannenbaum: O_TANNENBAUM }; // für Tests
 
 // Rauschen mit Abklingen (Giftgas-Zischen)
 function hiss(t, g) { withCtx(c => {
@@ -81,7 +116,8 @@ function theremin() { withCtx(c => {
 }); }
 
 export const sfx = {
-  play(name) { if (enabled) try { SFX[name]?.(); } catch { /* kein Audio */ } },
+  play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
+  setFestive(b) { festive = !!b; }, // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
   setEnabled(b) { enabled = !!b; },
   enabled: () => enabled, // v13: Ton der Videoszene folgt der Sound-Einstellung
   // Touch: pointerdown zählt im Browser noch nicht als Geste (userActivation), erst pointerup; Safari < 16.4 kennt es nicht

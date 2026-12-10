@@ -425,7 +425,70 @@ export const LINES = {
     defeat: ['Die Bewertung bleibt trotzdem 4,9 von 5.', 'Dann eben Ratenzahlung.'],
   },
 };
+// v18: Weihnachtssprüche, je Rüther und Boss fünf. Nur beigemischt, solange die App setFestiveLines(true) gesetzt hat
+// (app.js, aus season().active); Tests und der Rest des Jahres sehen sie nie.
+export const XLINES = {
+  christian: {
+    appear: ['Der Glühwein-Kurs steigt um 70 Prozent. Wie immer.', 'Ich verschenke dieses Jahr Bitcoin. Also einen Zettel mit der Adresse.'],
+    fight: ['Auf der Weihnachtsfeier der Deutschen Bank war ich der Star.', 'Dosenbier, warm gemacht, heißt Glühbier. Das ist Wertschöpfung.'],
+    caught: ['Gut. Aber der Baum kommt mit, den hab ich 70 Prozent unter Preis bekommen.'],
+  },
+  hildegard: {
+    appear: ['Junge, komm mal her! Die Plätzchen sind fertig.', 'Heiligabend wird um sechs gegessen. Punkt.'],
+    fight: ['Familientreffen. Unterm Baum. Jetzt.', 'Wer nicht singt, kriegt keine Geschenke.'],
+    caught: ['Dann wird eben bei dir gefeiert. Ich bring den Baum mit.'],
+  },
+  micha: {
+    appear: ['Die Weihnachtsdeko ist in der dritten Kiste von links. Glaub ich.', 'Zu Weihnachten gibt es eine PS3. Ohne Controller.'],
+    fight: ['Die Lichterkette läuft über die PS3. Selbst programmiert.', 'Die Geschenke hab ich selbst gebrannt.'],
+    caught: ['Okay. Aber über die Feiertage hat der PC Sale zu.'],
+  },
+  viktor: {
+    appear: ['Duschen? Vor Weihnachten lohnt das nicht mehr.', 'Riechst du das? Zimt ist das nicht.'],
+    fight: ['Stille Nacht. Atme ruhig tief ein.', 'Ungeschlagene Argumentationslogik: Der Weihnachtsmann ist kein Geringverdiener.'],
+    caught: ['Ich komm mit. Bei dir ist es wenigstens warm.'],
+  },
+  ramona: {
+    appear: ['Willst du einen Schoko-Nikolaus? Der ist von 2019, aber noch gut.', 'Weihnachts-Sale bei GAP! Ich muss los.'],
+    fight: ['Sieben Jahre gereifte Weihnachts-M&Ms.', 'Geschenke kaufe ich mit Unlimited Credits.'],
+    caught: ['Okay, aber ich pack nichts ein. Feierabend!'],
+  },
+  satoshi: {
+    appear: ['Mein Wunschzettel hat 21 Millionen Zeilen.', 'Den Weihnachtsmann hat auch noch keiner gesehen.'],
+    fight: ['Halving. Auch beim Geschenkpapier.', 'Not your keys, not your Geschenke.', 'Der erste Block war mein Adventskalender.'],
+  },
+  schanze: {
+    appear: ['Die Schanze ist geschmückt. Von mir.', 'Unter meinem Baum liegt nur Bitcoin.'],
+    fight: ['Kurssturz! Wie der Baum im Januar.', 'Mining läuft, auch an Heiligabend.', 'Meine Mütze ist mehr wert als deine.'],
+  },
+  ps3: {
+    appear: ['*Lüfter rauscht „Stille Nacht“*', 'Bitte Schleife nicht entfernen. Firmware-Update läuft.'],
+    fight: ['Yellow Light of Christmas!', 'Disc-Fehler. Die Weihnachts-CD ist selbstgebrannt.', 'Controller nicht gefunden. Frohes Fest.'],
+  },
+  heizung: {
+    appear: ['*knistert wie ein Kamin, mit 3000 Watt*', 'Die Strümpfe trocknen bei mir in vier Sekunden.'],
+    fight: ['Plus 70 Grad. Der Glühwein kocht.', 'Wer friert, hat zu wenig Hashrate. Auch im Advent.', 'Die Weihnachts-Stromrechnung geht an Hildegard.'],
+  },
+  tachionen: {
+    appear: ['Ich hänge schon am Baum, bevor er gefällt wird.', 'Dein Geschenk hab ich gestern ausgepackt.'],
+    fight: ['Frohe Weihnachten. Vom nächsten Jahr.', 'Schneller als das Licht. Und als der Weihnachtsmann.', 'Silvester war bei mir schon.'],
+  },
+  // Hitler regt sich über die Deko an seiner Scheibe auf. rage: der Spruch aus der Spec (Sebis Wortlaut) kommt sicher in der Wutphase.
+  hitler: {
+    appear: ['Wer hat die Lichterkette an meine Flugscheibe gehängt?!', 'Ein Tannenbaum auf der Kuppel! Das war KEIN Befehl!'],
+    fight: ['Wollt ihr die TOTALE Weihnachten?', 'Nehmt sofort das Geweih von der Scheibe!', 'Die Scheibe ist eine Wunderwaffe, kein Rentierschlitten!'],
+    rage: ['Wollt ihr die TOTALE Weihnachten?'],
+  },
+  moshe: {
+    appear: ['Das Premium-Geschenk. Nur noch 12 Personen bestellen bis Heiligabend.'],
+    fight: ['Lieferung bis Heiligabend. Welches Jahr, steht im Kleingedruckten.', 'Verschenke finanzielle Freiheit. Rückgabe ausgeschlossen.', 'Über 1.000 Millionäre haben es schon unterm Baum.', 'Geschenkverpackung kostet 500 Sats extra.'],
+  },
+};
+let festiveLines = false;
+export function setFestiveLines(on) { festiveLines = !!on; }
 export const pickLine = (id, kind, rng = Math.random) => {
-  const list = LINES[id]?.[kind];
-  return list && list.length ? list[Math.floor(rng() * list.length)] : '';
+  const base = LINES[id]?.[kind] || [], x = (festiveLines && XLINES[id]?.[kind]) || [];
+  // Wutphase im Event: nur der Weihnachtsspruch (sonst ginge er zwischen den alten unter)
+  const list = kind === 'rage' && x.length ? x : [...base, ...x];
+  return list.length ? list[Math.floor(rng() * list.length)] : '';
 };

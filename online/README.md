@@ -19,16 +19,17 @@ Topic, Bus und Snapshot-URL stehen in `ONLINE` in `js/data.js`.
 ## Nachrichten
 
 ```
-{ v: 1, k: 'sync' | 'arena' | 'event', id, pub, t, d, sig }
+{ v: 1, k: 'sync' | 'arena' | 'event' | 'wichtel', id, pub, t, d, sig }
 ```
 
 - Jedes Gerät hat einen eigenen ECDSA-P-256-Schlüssel (WebCrypto) in `localStorage['ruether-go-key']`. Er ist die Online-Kennung, siehe „Kennung und Gerätewechsel“.
 - `pub` ist der öffentliche Schlüssel (raw, base64url), `id = base64url(SHA-256(pub))`.
 - `sig` signiert die kanonische JSON-Form von `{v,k,id,t,d}` (Schlüssel sortiert, kein Leerraum).
 - Geprüft wird: Signatur, `id` passt zu `pub`, Größe ≤ 3500 Bytes, `t` höchstens 5 Minuten in der Zukunft, Schema von `d` wie bei der alten API:
-  - `sync`: Nickname 2–16 Zeichen (Steuerzeichen raus), Avatar und Anführer aus den bekannten Rüthern und Seltenheiten, Anführer-Level 1–20, Zahlen werden begrenzt.
+  - `sync`: Nickname 2–16 Zeichen (Steuerzeichen raus), Avatar und Anführer aus den bekannten Rüthern und Seltenheiten, Anführer-Level 1–20, Zahlen werden begrenzt. Optional `pulli: true` (v18, Strick-Rahmen von Hildegard); das Feld steht nur im Stand, wenn es gesetzt ist.
   - `arena`: bekannte Arena, Level 1–5, gültiger Anführer.
   - `event`: Art aus `catch`, `level`, `quest`, `fusion`, `achievement`, Text 3–120 Zeichen. Der Feed zeigt ihn nur als Text.
+  - `wichtel` (v18): `{ g, s }`, Index des Geschenks (0–2) und des Spruchs (0–7) aus `js/wichtel.js`. Andere Werte werden abgelehnt, Freitext gibt es nicht. Die Anzahl steht in `WICHTEL` in `js/online-merge.js`.
 - Tokens aus dem Spielstand werden nie gesendet.
 
 ## Merge-Regeln
@@ -37,8 +38,10 @@ Topic, Bus und Snapshot-URL stehen in `ONLINE` in `js/data.js`.
 - **Ein Nickname gehört der ersten id** (Groß-/Kleinschreibung egal). Ein zweites Gerät mit demselben Namen taucht nicht auf. Ausnahme: Altspieler aus der Higgsfield-Zeit (`legacy:<nick>`). Das erste neue Gerät mit diesem Namen übernimmt ihn samt Arenen.
 - `arena`: Der Absender wird Besitzer (nur bekannte Spieler, nur neuer als der aktuelle Besitz). Im Feed steht „hat … erobert (Lv. n) und X rausgeworfen“. Meldet der Besitzer dieselbe Stufe noch mal (Farmen in der eigenen Arena), passiert nichts: kein Feed-Eintrag, „seit“ bleibt.
 - `event`: kommt in die letzten 50 Ereignisse. Derselbe Text vom selben Spieler (gleiche Art) innerhalb von 24 h wird weggelassen, damit alte Clients den Feed nicht fluten. Arena-Einträge des Merges sind davon ausgenommen, ein Hin und Her ist eine echte Änderung.
+- `wichtel`: ein Eintrag je Kennung in `state.json` unter `wichtel: { [id]: { g, s, t } }`, nur von bekannten Spielern. Angenommen wird vom 20.12. 0 Uhr bis zum 24.12. 0 Uhr deutscher Zeit (fest UTC+1, `wichtelYear`), der letzte Eintrag gewinnt. Es zählen `t` und die ntfy-Zeit: Eine später gesendete, rückdatierte Nachricht ändert nichts mehr. Die Zuteilung (wer wen beschenkt) steht nicht im Stand, jedes Gerät rechnet sie aus der Liste (`wichtelGiver` in `js/wichtel.js`). Einträge früherer Jahre bleiben liegen und zählen nicht (`wichtelList(state, jahr)`).
 - „Online“: alle mit `sync` in den letzten 10 Minuten.
 - Der Merge ist idempotent: Snapshot und Bus dürfen sich überlappen.
+- Alte Clients lehnen `wichtel` als unbekannte Art ab und lesen eine `state.json` mit dem Feld `wichtel` ohne Fehler; eine alte `state.json` ohne das Feld lädt als leere Liste. Die Action braucht keine Änderung am Workflow: Sie holt `js/online-merge.js` vor jeder Runde von `main`, das Weihnachtsupdate muss also vor dem 20.12. auf `main` sein, sonst sammelt niemand die Päckchen (ntfy hält sie nur 12 h).
 
 ## Kennung und Gerätewechsel
 
@@ -88,7 +91,7 @@ Danach einmal unter Actions „Online-Sync“ → „Run workflow“ starten. Da
 - Lokal (localhost, 127.0.0.1) ist das Spiel offline.
 - `?online=ruether-go-test-<zufall>` an die URL hängen: eigenes ntfy-Topic, ohne Snapshot. Andere Werte werden ignoriert, damit lokale Tests nie ins echte Topic schreiben.
 - Action gegen ein Test-Topic: `ONLINE_TOPIC=ruether-go-test-<zufall> node tools/online-sync.mjs /tmp/state.json` (mit `--check` nur prüfen, Exit 1 bei über 10 h Rückstand)
-- Unit-Tests: `node --test test/online.test.mjs` (fetch gemockt, echte WebCrypto-Signaturen).
+- Unit-Tests: `node --test test/online.test.mjs test/wichtel.test.mjs` (fetch gemockt, echte WebCrypto-Signaturen).
 
 ## Grenzen
 

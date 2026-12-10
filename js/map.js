@@ -20,9 +20,10 @@ const pxSvg = (rows, cls, viewBox) => `<svg class="${cls}" viewBox="${viewBox}" 
 const swordSvg = pxSvg(SWORD, 'sign', '-2 0 16 16');
 const kellerBadge = `<span class="keller-badge">${pxSvg(STAIRS, 'stairs', '0 0 8 8')}</span>`;
 
-function spriteIcon(id, rarity = 'normal', reach = '') {
+// v18: skin 'fest' = Mütze über dem Rahmen und Schnee-Aura (css/xmas.css .x-fest), das Gesicht bleibt frei
+function spriteIcon(id, rarity = 'normal', reach = '', skin = '') {
   const star = rarity === 'legendaer' ? '<img class="star" src="art/icon-star.png" alt="">' : '';
-  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}${skin === 'fest' ? ' x-fest' : ''}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
 }
 // Keller liegt nur 29 m neben Worringen: Schild nach rechts versetzt, sonst decken sich die Marker bei Zoom 16
 const arenaAnchor = id => (id === 'keller' ? [-20, 12] : [24, 24]);
@@ -79,6 +80,21 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
   const stopLayer = L.layerGroup().addTo(map);
   const spawnLayer = L.layerGroup().addTo(map);
   let spawnMarkers = [], reachPos = null;
+  // v18: Fußspuren im Schnee hinter dem eigenen Marker (nur im Event, setSnow): alle STEP_M ein Abdruck, abwechselnd links/rechts,
+  // höchstens STEP_MAX; css/xmas.css lässt sie verblassen
+  const stepLayer = L.layerGroup().addTo(map), STEP_M = 7, STEP_MAX = 14;
+  let steps = [], stepAt = null, stepN = 0, snowy = false;
+  function footprint(pos) {
+    if (!snowy || !pos) { stepAt = pos; return; }
+    if (!stepAt) { stepAt = pos; return; }
+    const d = distance(stepAt, pos);
+    if (d > 80) { stepLayer.clearLayers(); steps = []; stepAt = pos; return; } // Sprung (Flug, Beamen): keine Spur quer über die Karte
+    if (d < STEP_M) return;
+    const deg = Math.round((Math.atan2(pos.lon - stepAt.lon, pos.lat - stepAt.lat) * 180) / Math.PI); // Laufrichtung, genordet reicht auf die paar Meter
+    const m = L.marker([stepAt.lat, stepAt.lon], { icon: L.divIcon({ className: `x-step ${stepN++ % 2 ? 'r' : 'l'}`, html: `<i style="rotate:${deg}deg"></i>`, iconSize: [12, 12], iconAnchor: [6, 6] }), interactive: false, zIndexOffset: 100 }).addTo(stepLayer);
+    steps.push(m); stepAt = pos;
+    while (steps.length > STEP_MAX) stepLayer.removeLayer(steps.shift());
+  }
   const reachOf = s => (!reachPos ? '' : distance(reachPos, s) < CONST.CATCH_RANGE ? 'near' : 'far');
   const arenaMarkers = {};
   for (const a of arenas) {
@@ -103,7 +119,8 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
   return {
     // pos null: Ortung weg (Rückflug ohne GPS, „GPS wieder an"), Punkt und Puls verschwinden statt an der alten Stelle zu stehen
     setPlayer(pos) {
-      if (!pos) { player.remove(); pulse.remove(); return; }
+      if (!pos) { player.remove(); pulse.remove(); footprint(null); return; }
+      footprint(pos);
       const ll = [pos.lat, pos.lon];
       player.setLatLng(ll); pulse.setLatLng(ll);
       if (!map.hasLayer(player)) { pulse.addTo(map); player.addTo(map); }
@@ -116,7 +133,7 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
     },
     setSpawns(spawns) {
       spawnLayer.clearLayers();
-      spawnMarkers = spawns.map(s => ({ s, m: L.marker([s.lat, s.lon], { icon: spriteIcon(s.ruetherId, s.rarity, reachOf(s)), zIndexOffset: 1000 }).addTo(spawnLayer).on('click', () => onSpawnTap(s)) }));
+      spawnMarkers = spawns.map(s => ({ s, m: L.marker([s.lat, s.lon], { icon: spriteIcon(s.ruetherId, s.rarity, reachOf(s), s.skin), zIndexOffset: 1000 }).addTo(spawnLayer).on('click', () => onSpawnTap(s)) }));
     },
     // pos = Spielerposition oder null (keine Ortung: Kreis weg, Marker neutral)
     setReach(pos) {
@@ -167,6 +184,8 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
       return lureRoom(pos, arenas, Math.min(w, h), boxes);
     },
     invalidate() { map.invalidateSize(); },
+    // v18: Event an/aus: Fußspuren nur bei Schnee
+    setSnow(on) { snowy = !!on; if (!snowy) { stepLayer.clearLayers(); steps = []; } },
     // Kamera-Flug mit Raus-/Reinzoomen. Folgen aus, sonst zieht das nächste GPS-Update die Karte zurück (follow() schaltet es wieder an).
     // Löst bei moveend auf, spätestens nach duration + 1 s.
     flyTo(pos, { duration = 2 } = {}) {

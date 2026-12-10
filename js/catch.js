@@ -2,11 +2,17 @@ import { CONST, RARITY_BY_ID, pickLine } from './data.js';
 import { ringBonus, landing, isHit, rollCatch, isFlick } from './catch-logic.js';
 import { catchChanceV3 } from './progress.js';
 import { sfx, haptic } from './audio.js';
-import { playSheet, confetti, say as bubble, btcRain, spinCoin } from './fx.js';
+import { playSheet, confetti, say as bubble, btcRain, spinCoin, shards } from './fx.js';
+import { seasonNow } from './clock.js';
+import { artUrl } from './xmas-art.js';
+import { itemName } from './xmas.js';
 import { isNarration } from './format.js';
 
 const FLY_MS = 700, ARC = 120, GROUND = 60, REWARD_MS = 2800, COIN = 112;
 const CONFETTI = ['#F2C94C', '#E0A52B', '#F4E8C8', '#F2C94C']; // Gold, Bernstein, Creme
+const SNOW = ['#FFFFFF', '#C9D8E4', '#FFFFFF', '#E8F1F7']; // v18: Schneeflocken statt Konfetti
+const COIN_SRC = 'art/coin-big.png';
+let kugel = ''; // v18: Christbaumkugel statt Münze, erst beim ersten Fang im Event gezeichnet
 const ICO = n => `<img class="ico" src="art/icon-${n}.png" alt="">`;
 const rand = (a, b) => a + Math.random() * (b - a);
 const fmt = n => n.toLocaleString('de-DE');
@@ -49,6 +55,7 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
   let state = 'done'; // idle | drag | flying | seq | done
   let drag = null;
   let sparkle = null; // Funkel-Loop über der Super-Münze, folgt ihr über setCoin
+  let xmas = false; // v18: Event läuft (start setzt es): Kugel, Scherben, Schnee
 
   // ---- Timer ----
   const timers = new Set();
@@ -84,7 +91,7 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
   }
   function renderThrows() { throwsEl.textContent = `Ausbrüche übrig: ${left}`; }
   function renderSuper() {
-    superBtn.innerHTML = `${ICO('coin')} Super-Münze +${Math.round(CONST.SUPERCOIN_BONUS * 100)} % (${superCoins})`;
+    superBtn.innerHTML = `${ICO('coin')} ${itemName('supercoin', xmas)} +${Math.round(CONST.SUPERCOIN_BONUS * 100)} % (${superCoins})`;
     superBtn.classList.toggle('hidden', superCoins <= 0);
     superBtn.classList.toggle('active', superActive);
     if (superActive === !!sparkle) return;
@@ -213,7 +220,11 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
     // Trefferfenster immer etwa 200 px (Sprite 160 + 2 × 20 Rand), auch wenn das Gesicht auf kleinen Bildschirmen schrumpft
     const r = sprite.getBoundingClientRect();
     if (!isHit(land, r, Math.max(20, 100 - r.width / 2))) { // daneben: fällt aus dem Bild
-      coin.classList.add('fall'); sparkleVisible(false); say('Daneben!');
+      sparkleVisible(false);
+      if (xmas) { // v18: die Kugel zerspringt am Boden in Scherben
+        const c = local(land);
+        coin.classList.add('shatter'); shards(fx, { x: c.x, y: c.y }); sfx.play('glas'); say('Zersprungen!');
+      } else { coin.classList.add('fall'); say('Daneben!'); }
       onThrow?.({ hit: false, label: '' });
       after(500, idle);
       return;
@@ -232,11 +243,12 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
     const c = local(center(coin.getBoundingClientRect()));
     playSheet(fx, 'btcburst', { x: c.x, y: c.y, size: 256 });
     btcRain(fx, { n: 20 });
+    if (xmas) confetti(fx, rarity === 'legendaer' ? 40 : 22, SNOW, 2200); // Schnee rieselt bei jedem Fang
     if (rarity !== 'legendaer') return;
     const s = stage.getBoundingClientRect();
     badge.style.visibility = 'hidden'; // der Schriftzug ersetzt die gleichlautende Plakette, sonst stünden beide übereinander (kleine Bühnen)
     place('legend', 'LEGENDÄR!', { x: s.left + s.width / 2, y: s.top + s.height * 0.14 }); // über dem Sprite, Belohnung kommt darunter
-    confetti(fx, 40, CONFETTI, 2200);
+    if (!xmas) confetti(fx, 40, CONFETTI, 2200);
   }
 
   // ---- Treffer: einsaugen, wackeln, gefangen oder Ausbruch ----
@@ -331,12 +343,16 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
   return {
     start(s, d, { rng: r = Math.random, rarity: ra = 'normal', superCoins: sc = 0, canFight: cf = false, fightHint = 'Fang erst einen per Münze' } = {}) {
       clearAll();
+      xmas = seasonNow().active;
+      el.classList.toggle('x-kugel', xmas);
+      coin.src = xmas ? (kugel ||= artUrl('kugel')) : COIN_SRC;
+      el.querySelector('.hint').textContent = xmas ? 'Kugel nach oben schnippen. Kleiner Kranz = bessere Chance.' : 'Münze nach oben schnippen. Kleiner Ring = bessere Chance.';
       spawn = s; def = d; rng = r; left = CONST.BREAKOUTS; drag = null;
       rarity = RARITY_BY_ID[ra] ? ra : 'normal'; superCoins = sc; superActive = false;
       const R = RARITY_BY_ID[rarity];
       sprite.src = `sprites/${d.id}.png`;
       sprite.style.removeProperty('--sx'); sprite.style.removeProperty('--sy');
-      target.className = `target r-${rarity}`; // räumt auch angry weg
+      target.className = `target r-${rarity}${s.skin === 'fest' ? ' x-fest' : ''}`; // räumt auch angry weg; v18: Festliche tragen die Mütze
       stage.dataset.rarity = rarity;
       badge.innerHTML = rarity === 'legendaer' ? `${ICO('star')}${R.name}${ICO('star')}` : R.name;
       badge.style.visibility = '';

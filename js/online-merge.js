@@ -12,7 +12,15 @@ export const FUTURE_SLACK_MS = 5 * 60 * 1000;   // Uhren der Geräte dürfen etw
 export const BUS_OVERLAP_S = 30; // ntfy schreibt seinen Cache gebündelt: etwas zurück lesen, der Merge ist idempotent
 export const DUP_WINDOW_MS = 24 * 3600_000; // gleicher Feed-Text vom selben Spieler höchstens einmal in 24 h
 export const KINDS = ['catch', 'level', 'quest', 'fusion', 'achievement']; // Event-Arten der Clients ('arena' erzeugt nur der Merge)
-const MSG_KINDS = new Set(['sync', 'arena', 'event']);
+const MSG_KINDS = new Set(['sync', 'arena', 'event', 'wichtel']);
+// v18 Wichteln: Anzahl der Geschenke und Sprüche (Listen in js/wichtel.js). Eine Runde je Jahr; angenommen wird vom
+// 20.12. 0 Uhr bis 24.12. 0 Uhr deutscher Zeit (fest UTC+1), damit Geräte und Action unabhängig von ihrer Zeitzone gleich entscheiden.
+export const WICHTEL = { gifts: 3, lines: 8 };
+export function wichtelYear(t) { // Jahr der Runde, 0 = außerhalb des Zeitraums
+  const y = new Date(t).getUTCFullYear();
+  return t >= Date.UTC(y, 11, 19, 23) && t < Date.UTC(y, 11, 23, 23) ? y : 0;
+}
+const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 const DEX_MAX = RUETHERS.length * RARITIES.length;
 const ALGO = { name: 'ECDSA', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', hash: 'SHA-256' };
 const subtle = () => globalThis.crypto?.subtle;
@@ -39,6 +47,7 @@ export function clean(k, d) {
       nickname, avatar: own(RUETHER_BY_ID, d.avatar) ? d.avatar : 'christian',
       sats: int(d.sats, 0, 1e9), dex: int(d.dex, 0, DEX_MAX), trophies: int(d.trophies, 0, 100_000),
       mastered: int(d.mastered, 0, ARENAS.length), level: int(d.level, 1, 999), xp: int(d.xp, 0, 1e9), leader: leaderOf(d.leader),
+      ...(d.pulli === true && { pulli: true }), // v18: Strick-Rahmen (Hildegards Pulli), nur wenn vorhanden: alte Stände bleiben Byte für Byte gleich
     };
   }
   if (k === 'arena') {
@@ -49,6 +58,7 @@ export function clean(k, d) {
     const text = str(d.text, 120);
     return KINDS.includes(d.kind) && text.length >= 3 ? { kind: d.kind, text } : null;
   }
+  if (k === 'wichtel') return idx(d.g, WICHTEL.gifts) && idx(d.s, WICHTEL.lines) ? { g: d.g, s: d.s } : null; // nur bekannte Indizes, nichts wird geklemmt
   return null;
 }
 
@@ -114,8 +124,9 @@ export async function readBus(text, now = Date.now()) {
 
 // ---------- Stand ----------
 // { v, lastMsgTime (ntfy-Zeit in s), players: { [id]: { nickname, avatar, sats, dex, trophies, mastered, level, xp, leader, t } },
-//   arenas: { [arenaId]: { ownerId, leader, level, since } }, events: [{ at, nickname, kind, text, m }] (neueste zuerst) }
-export const emptyState = () => ({ v: 1, lastMsgTime: 0, players: {}, arenas: {}, events: [] });
+//   arenas: { [arenaId]: { ownerId, leader, level, since } }, events: [{ at, nickname, kind, text, m }] (neueste zuerst),
+//   wichtel: { [id]: { g, s, t } } (v18, fehlt in alten Ständen) }
+export const emptyState = () => ({ v: 1, lastMsgTime: 0, players: {}, arenas: {}, events: [], wichtel: {} });
 const time = v => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0;
 
 // Stand aus Datei/Snapshot laden und dabei bereinigen (kaputte Einträge fallen weg)
@@ -135,6 +146,10 @@ export function loadState(raw) {
     s.events.push({ at: time(e.at), nickname: str(e.nickname, 16), kind: e.kind, text: str(e.text, 160), m: str(e.m, 32) });
   }
   s.events.sort((a, b) => b.at - a.at).splice(FEED_MAX);
+  for (const [id, w] of Object.entries(raw.wichtel && typeof raw.wichtel === 'object' ? raw.wichtel : {})) {
+    const d = clean('wichtel', w);
+    if (d && own(s.players, id) && wichtelYear(time(w.t))) s.wichtel[id] = { ...d, t: time(w.t) };
+  }
   return s;
 }
 
@@ -148,7 +163,7 @@ function addEvent(s, e) {
   s.events.push(e);
   s.events.sort((a, b) => b.at - a.at).splice(FEED_MAX);
 }
-function apply(s, { k, id, t, d, sig }) {
+function apply(s, { k, id, t, d, sig }, tm) {
   const me = s.players[id];
   if (k === 'sync') {
     if (me && t <= me.t) return; // alt oder doppelt
@@ -162,6 +177,12 @@ function apply(s, { k, id, t, d, sig }) {
     return;
   }
   if (!me) return; // wie früher: nur bekannte Spieler
+  if (k === 'wichtel') { // ein Eintrag je Kennung, der letzte im Zeitraum gewinnt
+    // tm = ntfy-Zeit: eine nach dem 23.12. gesendete, rückdatierte Nachricht ändert die Zuteilung nicht mehr
+    if (!wichtelYear(t) || (tm && wichtelYear(tm * 1000) !== wichtelYear(t)) || t <= (s.wichtel[id]?.t || 0)) return;
+    s.wichtel[id] = { ...d, t };
+    return;
+  }
   const m = sig.slice(0, 16);
   if (k === 'arena') {
     const cur = s.arenas[d.arenaId];
@@ -180,7 +201,7 @@ export function merge(state, items) {
   const s = structuredClone(state);
   for (const { time: tm, msg } of [...items].sort((a, b) => (a.msg?.t || 0) - (b.msg?.t || 0))) {
     if (tm > s.lastMsgTime) s.lastMsgTime = tm;
-    if (msg) apply(s, msg);
+    if (msg) apply(s, msg, tm);
   }
   return s;
 }
@@ -192,6 +213,10 @@ export function nameTaken(s, id, nickname) {
   const k = nickKey(nickname);
   return Object.entries(s.players).some(([pid, p]) => pid !== id && !pid.startsWith('legacy:') && nickKey(p.nickname) === k);
 }
+
+// v18: Wichtel-Teilnehmer der Runde year mit Name und Gesicht aus ihrem sync: [{ id, nickname, avatar, g, s }]
+export const wichtelList = (s, year) => Object.entries(s.wichtel || {}).filter(([id, w]) => own(s.players, id) && wichtelYear(w.t) === year)
+  .map(([id, w]) => ({ id, nickname: s.players[id].nickname, avatar: s.players[id].avatar, g: w.g, s: w.s }));
 
 // Form von online.lastState, wie sie app.js/screens.js schon kennen.
 // me = { id, nickname } des Geräts: mine/me hängen an der Kennung, nicht am Namen.
@@ -206,7 +231,7 @@ export function toAppState(s, now = Date.now(), me = {}) {
   const board = [...players].sort((a, b) => b.trophies - a.trophies || b.mastered - a.mastered || b.dex - a.dex || b.sats - a.sats).slice(0, BOARD_MAX);
   return {
     ok: true, now, arenas, nameTaken: nameTaken(s, me.id, me.nickname),
-    leaderboard: board.map(p => ({ nickname: p.nickname, avatar: p.avatar, sats: p.sats, dex: p.dex, trophies: p.trophies, mastered: p.mastered, level: p.level, leader: p.leader, online: on(p), me: !!me.id && p.id === me.id })),
+    leaderboard: board.map(p => ({ nickname: p.nickname, avatar: p.avatar, sats: p.sats, dex: p.dex, trophies: p.trophies, mastered: p.mastered, level: p.level, leader: p.leader, online: on(p), me: !!me.id && p.id === me.id, ...(p.pulli && { pulli: true }) })),
     online: players.filter(on).length,
     feed: s.events.map(({ at, nickname, kind, text }) => ({ at, nickname, kind, text })),
   };

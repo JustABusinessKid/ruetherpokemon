@@ -946,11 +946,11 @@ export const pickVariant = (m, rng = Math.random) => { const vs = m.layouts[0].v
 export function pickSetup(m, rng = Math.random) {
   const layout = m.layouts[Math.floor(rng() * m.layouts.length) % m.layouts.length];
   const variant = layout.variants[Math.floor(rng() * layout.variants.length) % layout.variants.length];
-  return { layoutId: layout.id, variantId: variant.id, mirror: rng() < 0.5, seed: Math.floor(rng() * 4294967296) >>> 0 };
+  return { layoutId: layout.id, variantId: variant.id, mirror: m.mirror !== false && rng() < 0.5, seed: Math.floor(rng() * 4294967296) >>> 0 }; // v18: mirror: false (Türchen)
 }
 
 // mulberry32: kleiner, fester Zufall aus dem Seed
-const seeded = seed => () => {
+export const seeded = seed => () => {
   seed = (seed + 0x6D2B79F5) >>> 0;
   let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -981,6 +981,8 @@ export function buildSetup(m, { layoutId, variantId, mirror = false, seed = 0 } 
     const j = !patrol?.length && look?.length > 1 ? Math.floor(rng() * look.length) : 0;
     if (j) { look = rot(look, j); dir = look[0]; }
     const out = { ...e, at: [X(at[0]), at[1]], dir: D(dir) };
+    if (e.to) out.to = [X(e.to[0]), e.to[1]]; // v18: Ziel der Wettläufer
+    if (e.takt?.dir != null) out.takt = { ...e.takt, dir: D(e.takt.dir) };
     if (patrol) out.patrol = patrol.map(wp);
     if (look) out.look = look.map(D);
     return out;

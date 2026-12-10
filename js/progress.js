@@ -47,10 +47,12 @@ export function newUid(save) {
   return uid;
 }
 // Mutiert save: neues Exemplar, Dex, Sats, Team-Auffüllung. Gibt Belohnung zurück.
-export function catchReward(save, id, rarityId, now = 0) {
+// v18: skin 'fest' = Festlicher Rüther (Mütze). Er zählt normal in den Dex seiner Seltenheit und dazu in die Zeile „Festlich“ (event.fest).
+export function catchReward(save, id, rarityId, now = 0, skin = null) {
   const r = rarityOf(rarityId);
   const uid = newUid(save);
-  save.box.push({ uid, id, rarity: r.id, level: 1, caughtAt: now });
+  save.box.push({ uid, id, rarity: r.id, level: 1, caughtAt: now, ...(SKINS.includes(skin) && { skin }) });
+  if (skin === 'fest') markFest(save, id);
   const key = `${id}:${r.id}`;
   const newDex = !save.dex[key];
   if (newDex) save.dex[key] = true;
@@ -62,6 +64,10 @@ export function catchReward(save, id, rarityId, now = 0) {
   return { sats, newDex, uid };
 }
 export const DEX_TOTAL = RUETHERS.length * RARITIES.length;
+export const SKINS = ['fest', 'party']; // party kommt mit v19 (Silvester)
+// Dex-Zeile „Festlich“: je Rüther ein Feld, außerhalb der 20 normalen Kombinationen; bleibt, auch wenn das Exemplar verkauft wird
+export function markFest(save, id) { ((save.event ||= {}).fest ||= {})[id] = true; }
+export const festDex = save => RUETHERS.filter(r => save.event?.fest?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'fest')).map(r => r.id);
 export const dexCount = save => Object.keys(save.dex).length;
 
 // ---------- Arenen ----------
@@ -149,6 +155,8 @@ export const QUEST_SATS = {
   keller: { coin: 0, base: 2000, done: 0, clean: 1000 },
   camping: { coin: 0, base: 12_000, done: 0, kieser: 1000, min: 10_000 }, // v9 §3: 12k, je Kieser-Training −1k, nie unter 10k
   bruch: { coin: 0, base: 6500, done: 0 },                                  // v9 §4: jedes Mal 6,5k, Erwischen kostet extra.fine
+  heiligabend: { coin: 0, base: 12_000, done: 0 },                          // v18 §4.1
+  stillenacht: { coin: 0, base: 12_000, done: 0 },                          // v18 §4.2: Ergebnis 'halb' (Stefan war schneller) = halbe Belohnung, Kieser-Zähler +1
 };
 const QUEST_FAIL = 0.1;
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
@@ -164,17 +172,18 @@ export const mosheInst = save => {
 // Trost-XP nur mit Fortschritt (score > 0): seit die Quest die Haunebu nicht verbraucht, wäre „Los!“ + Aufgeben sonst gratis Geld.
 // extra.kieser: Kieser-Trainings dieser Runde, extra.fine: Strafe (Ranger hat erwischt; dann kein Trostgeld), nie unter 0 Sats.
 // extra.videos: Moshes Videos dieser Runde (v12 §4), jedes kostet r.video von der Gesamtsumme, nie unter 0.
+// v18: result 'halb' zählt als Erfolg mit halber Belohnung; extra.cost = in der Mission ausgegebene Sats.
 // Sats werden gutgeschrieben, XP gibt der Aufrufer per gainXp weiter (wie arenaWin). null bei unbekannter Mission.
 // Rückgabe fine = tatsächlich abgezogene Strafe. questLog[id] = { best, done, wins, kieser, fines, clean }.
 export function questResult(save, missionId, result, score = 0, alarmFree = false, extra = {}) {
   const r = QUEST_SATS[missionId];
   if (!r) return null;
-  const ok = result === 'success';
+  const half = result === 'halb', ok = result === 'success' || half;
   score = nat(score);
-  const kieser = nat(extra?.kieser), videos = nat(extra?.videos), fineDue = nat(extra?.fine);
+  const kieser = Math.max(nat(extra?.kieser), half ? 1 : 0), videos = nat(extra?.videos), fineDue = nat(extra?.fine);
   const full = Math.max(r.min || 0, r.coin * score + r.base - (r.kieser || 0) * kieser);
   const gross = ok ? full + r.done + (alarmFree ? r.clean || 0 : 0) : fineDue || !score ? 0 : Math.round(full * QUEST_FAIL);
-  const sats = Math.max(0, gross - (r.video || 0) * videos);
+  const sats = Math.round(Math.max(0, gross - (r.video || 0) * videos) * (half ? 0.5 : 1));
   const xp = ok ? CONST.QUEST_XP : score ? Math.round(CONST.QUEST_XP * QUEST_FAIL) : 0;
   save.questLog = save.questLog || {};
   const prev = save.questLog[missionId] || { best: 0, done: false };
@@ -189,7 +198,9 @@ export function questResult(save, missionId, result, score = 0, alarmFree = fals
   save.sats += sats;
   const fine = Math.min(save.sats, fineDue);
   save.sats -= fine;
-  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine };
+  const cost = Math.min(save.sats, nat(extra?.cost)); // v18: im Spiel ausgegebene Sats (Berater verkauft ein Upgrade), nie unter 0
+  save.sats -= cost;
+  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine, cost, half };
 }
 
 // ---------- v10: Quest-Fähigkeiten (Spec v10 §1, §3) ----------
@@ -278,15 +289,18 @@ export function canFuse(save, id, rarityId) {
   return !!nextRarity(rarityId) && save.box.filter(i => i.id === id && i.rarity === rarityId).length >= CONST.FUSION_COUNT;
 }
 // Verbraucht die drei niedrigsten Level; Ergebnis hat max(level) und die nächste Seltenheit.
+// v18: Der Skin bleibt nur, wenn alle drei ihn tragen (drei Festliche → ein Festlicher). Erst drei ohne Skin, sonst drei mit, sonst gemischt.
 export function fuse(save, id, rarityId, now = 0) {
   if (!canFuse(save, id, rarityId)) return { ok: false };
   const group = save.box.filter(i => i.id === id && i.rarity === rarityId).sort((a, b) => a.level - b.level);
-  const used = group.slice(0, CONST.FUSION_COUNT);
+  const plain = group.filter(i => !i.skin), fest = group.filter(i => i.skin), n = CONST.FUSION_COUNT;
+  const used = (plain.length >= n ? plain : fest.length >= n ? fest : group).slice(0, n);
   const usedUids = new Set(used.map(i => i.uid));
   save.box = save.box.filter(i => !usedUids.has(i.uid));
   save.team = save.team.filter(uid => !usedUids.has(uid));
   const rarity = nextRarity(rarityId);
-  const inst = { uid: newUid(save), id, rarity, level: Math.max(...used.map(i => i.level)), caughtAt: now };
+  const skin = used.every(i => i.skin && i.skin === used[0].skin) ? used[0].skin : null;
+  const inst = { uid: newUid(save), id, rarity, level: Math.max(...used.map(i => i.level)), caughtAt: now, ...(skin && { skin }) };
   save.box.push(inst);
   const key = `${id}:${rarity}`;
   const newDex = !save.dex[key];
@@ -303,12 +317,12 @@ const dropUid = (save, uid) => { save.box = save.box.filter(i => i.uid !== uid);
 
 export const sellValue = rarityId => CONST.SELL_MULT * rarityOf(rarityId).sats;
 
-// Schwächstes passendes Duplikat: gleicher Rüther, Seltenheit ≤ Ziel, nicht im Team, nicht das Ziel.
+// Schwächstes passendes Duplikat: gleicher Rüther, Seltenheit ≤ Ziel, nicht im Team, nicht das Ziel. v18: nie ein Festlicher.
 export function pickFood(save, targetUid) {
   const t = byUid(save, targetUid);
   if (!t) return null;
   const food = save.box
-    .filter(i => i.uid !== t.uid && i.id === t.id && rank(i.rarity) <= rank(t.rarity) && !save.team.includes(i.uid))
+    .filter(i => i.uid !== t.uid && i.id === t.id && rank(i.rarity) <= rank(t.rarity) && !save.team.includes(i.uid) && !i.skin)
     .sort((a, b) => rank(a.rarity) - rank(b.rarity) || a.level - b.level);
   return food[0]?.uid || null;
 }
@@ -335,11 +349,12 @@ export function sell(save, uid) {
   return { ok: true, sats };
 }
 // Verkauft alles außer Team und dem besten (höchstes Level) Exemplar je Seltenheit; bei Gleichstand gilt das Teammitglied.
+// v18: Festliche bleiben immer (einzeln verkaufen geht, mit Rückfrage).
 export function sellDuplicates(save, id) {
   const team = new Set(save.team);
   const keep = new Set(save.team), seen = new Set();
   const mine = save.box.filter(i => i.id === id).sort((a, b) => b.level - a.level || team.has(b.uid) - team.has(a.uid));
-  for (const i of mine) if (!seen.has(i.rarity)) { seen.add(i.rarity); keep.add(i.uid); }
+  for (const i of mine) if (i.skin) keep.add(i.uid); else if (!seen.has(i.rarity)) { seen.add(i.rarity); keep.add(i.uid); }
   const sold = mine.filter(i => !keep.has(i.uid));
   const sats = sold.reduce((s, i) => s + sellValue(i.rarity), 0);
   const soldUids = new Set(sold.map(i => i.uid));
@@ -366,7 +381,7 @@ export function emptySaveV3() {
     items: { lockmodul: 0, supercoin: 0, investmentcode: 0 }, lureUntil: 0, victoryShown: false, haunebuUntil: 0, summonPending: 0, beam: null, questLog: {}, questAbilities: cleanQuestAbilities(),
     ad: null, // v12: Moshes Anzeige { until, next, extended } (js/ad.js); null = erstes Fenster beim nächsten Kartenbesuch
     stats: { catches: 0, arenaWins: 0, stops: 0, fusions: 0, specials: 0, dodges: 0, maxCombo: 0, superHits: 0, haunebuWins: 0, haunebuSummons: 0, moshe: 0, satsEarned: 0, days: 0 }, // v18: satsEarned/days und c_<rüther> (Fänge je Rüther) fürs Wrapped
-    event: { doors: {}, gifts: {}, wichtel: null }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
+    event: { doors: {}, gifts: {}, wichtel: null, fest: {} }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
     nextUid: 1,
     profile: null, xp: 0, trainerLevel: 1,
     quests: { date: '', list: [] }, streak: { count: 0, lastDay: '' }, achievements: {}, stopCooldowns: {},
@@ -392,6 +407,7 @@ function cleanBox(list, nextUid) {
   for (const i of list) {
     if (!i || typeof i !== 'object' || !own(RUETHER_BY_ID, i.id)) continue;
     const inst = { ...i, rarity: own(RARITY_BY_ID, i.rarity) ? i.rarity : 'normal', level: Math.min(CONST.LEVEL_MAX, Math.max(1, nat(i.level))) };
+    if (!SKINS.includes(inst.skin)) delete inst.skin;
     if ((typeof i.uid === 'string' ? i.uid : Number.isFinite(i.uid)) && !seen.has(i.uid)) seen.add(i.uid); else fix.push(inst); // Test-Stände nutzen auch Zahlen
     box.push(inst);
   }
@@ -427,7 +443,7 @@ function upgradeToV3({ flugscheibe, ...s }) {
     questLog: obj(s.questLog),
     beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' ? s.beam : null,
     questAbilities: cleanQuestAbilities(s.questAbilities),
-    event: { gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
+    event: { fest: Object.fromEntries(Object.keys(obj(obj(s.event).fest)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
   };
 }

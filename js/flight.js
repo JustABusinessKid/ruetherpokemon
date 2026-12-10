@@ -3,6 +3,7 @@
 // Optik und Keyframes in css/flight.css; fehlen art/fx-haunebu.png bzw. art/fx-tractor-beam.png, zeichnet CSS eine Pixel-Scheibe ohne Symbole.
 import { playSheet, banner } from './fx.js';
 import { sfx } from './audio.js';
+import { seasonNow } from './clock.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -10,7 +11,9 @@ const rand = (a, b) => Math.round(a + Math.random() * (b - a));
 
 const BEAM = '<div class="fl-beam"><img src="art/fx-tractor-beam.png" alt=""></div>';
 const DISC = '<div class="fl-disc"><div class="fl-body"><img src="art/fx-haunebu.png" alt=""><span class="fl-px"><i></i><i></i><i></i></span>'
-  + '<span class="fl-lights"></span></div><b class="fl-sign"></b></div>';
+  + '<span class="fl-lights"></span><span class="fl-xmas"><i class="fl-tree"></i><i class="fl-antler l"></i><i class="fl-antler r"></i><i class="fl-chain"></i></span></div><b class="fl-sign"></b></div>';
+// v18: Im Event (Klasse xmas am Overlay) zeigt css/xmas.css .fl-xmas: Lichterkette als Lauflicht um den Rand, Tannenbaum auf der
+// Kuppel, Geweih; der Traktorstrahl wird rot-grün, beim Landen klingeln Glöckchen.
 // Pixel-Sterne als harte box-shadows auf einem 3-px-Punkt
 const stars = () => `<i class="fl-stars" style="box-shadow:${Array.from({ length: 40 }, (_, i) =>
   `${rand(2, 98)}vw ${rand(2, 70)}vh ${i % 3 ? 'var(--paper)' : 'var(--gold)'}`).join(',')}"></i>`;
@@ -21,7 +24,7 @@ const streaks = () => `<div class="fl-streaks">${Array.from({ length: 12 }, () =
 function overlay(host, cls, inner) {
   document.activeElement?.blur?.();
   const el = document.createElement('div');
-  el.className = `flight ${cls}`;
+  el.className = `flight ${cls}${seasonNow().active ? ' xmas' : ''}`;
   el.innerHTML = `<div class="fl-stage">${inner}${BEAM}${DISC}</div><div class="fl-flash"></div>`;
   for (const img of el.querySelectorAll('img')) img.addEventListener('error', () => img.parentElement.classList.add('noimg'));
   host.appendChild(el);
@@ -48,6 +51,7 @@ export async function playSummon(host, { line = '' } = {}) {
     if (reduced()) { el.classList.add('reduced'); await wait(500); return; }
     await wait(1100);
     el.classList.add('beam');
+    if (el.classList.contains('xmas')) sfx.play('bells');
     await wait(400);
     el.classList.add('quake');
     playSheet(el.firstElementChild, 'smoke', { x: 'var(--tx)', y: 'calc(var(--ty) + 32px)', size: 160 });
@@ -84,6 +88,7 @@ async function trip(host, { map, to, sign, fly, inMs, outMs }) {
     await Promise.race([map.flyTo(to, { duration: fly }), wait(fly * 1000 + 1200)]);
     el.classList.remove('fly');
     el.classList.add('beam');
+    if (el.classList.contains('xmas')) sfx.play('bells'); // Glöckchen beim Landen
     map.liftPlayer(false, to);
     await wait(500);
     playSheet(el.firstElementChild, 'smoke', { x: 'var(--tx)', y: 'calc(var(--ty) + 16px)', size: 128 });

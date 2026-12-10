@@ -4,14 +4,18 @@ const API = 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_curren
 const EVERY = 60_000, TIMEOUT = 6000;
 const de = (n, digits) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-export function createTicker({ el, getLeaderId }) {
-  let btc = null, at = 0, busy = false;
+// v18: getNews() -> Liste von Weihnachtsmeldungen (leer = keine); eine läuft neben dem Kurs und wechselt alle NEWS_MS,
+// auch wenn der Kurs gerade nicht lädt.
+const NEWS_MS = 9000;
+export function createTicker({ el, getLeaderId, getNews = () => [] }) {
+  let btc = null, at = 0, busy = false, newsAt = 0;
 
   function render() {
-    el.classList.toggle('hidden', !btc);
-    if (!btc) return;
+    const news = getNews(), line = news.length ? `<span class="t-news">${news[newsAt % news.length].replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</span>` : '';
+    el.classList.toggle('hidden', !btc && !line);
+    if (!btc) { el.innerHTML = line; return; }
     const ch = btc.eur_24h_change;
-    el.innerHTML = `<span class="t-price"><img class="ico ico-sm" src="art/icon-btc.png" alt="₿">${de(btc.eur, 0)} €</span>`
+    el.innerHTML = line + `<span class="t-price"><img class="ico ico-sm" src="art/icon-btc.png" alt="₿">${de(btc.eur, 0)} €</span>`
       + (Number.isFinite(ch) ? `<span class="t-change ${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : '−'}${de(Math.abs(ch), 1)} %</span>` : '')
       + (getLeaderId() === 'christian' ? '<span class="t-christian" title="Christian-Effekt">+70 % <small>Christian-Effekt</small></span>' : '');
   }
@@ -27,6 +31,7 @@ export function createTicker({ el, getLeaderId }) {
     render();
   }
   setInterval(() => { if (!document.hidden) load(); }, EVERY);
+  setInterval(() => { if (!document.hidden && getNews().length) { newsAt++; render(); } }, NEWS_MS);
 
   return {
     refresh() { render(); if (Date.now() - at >= EVERY) load(); },

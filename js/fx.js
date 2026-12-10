@@ -94,6 +94,19 @@ export function confetti(parent, n = 30, colors = ['#F2C94C', '#3FC1B0', '#B8412
   return { stop: () => all.forEach(c => c.stop()) };
 }
 
+// v18: Scherben (Christbaumkugel zerspringt): n harte Splitter fliegen von x/y auseinander und fallen. Optik in css/xmas.css (.x-shard).
+export function shards(parent, { x = '50%', y = '50%', n = 10, colors = ['#B03B2B', '#F2C94C', '#FFFFFF', '#7E2A1F'], ms = 600 } = {}) {
+  const all = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), d = rand(36, 96);
+    const el = make('x-shard', { '--x': px(x), '--y': px(y), '--dx': `${Math.round(Math.cos(a) * d)}px`, '--dy': `${Math.round(Math.sin(a) * d - 24)}px`,
+      '--size': `${4 * Math.round(rand(1, 3))}px`, '--ms': `${ms}ms` });
+    el.style.background = colors[i % colors.length];
+    all.push(mount(parent, el, 0, ms));
+  }
+  return { stop: () => all.forEach(c => c.stop()) };
+}
+
 // ₿-Regen: n drehende Bitcoins (sheet-btc-spin) fallen gestaffelt durch parent, je Stück eigene Spalte, Größe, Drift, Tempo.
 export function btcRain(parent, { n = 18, ms = 2200, size = 40 } = {}) {
   const all = [];

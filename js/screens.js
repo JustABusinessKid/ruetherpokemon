@@ -7,6 +7,13 @@ import { playSheet, btcRain } from './fx.js';
 import { MISSIONS } from './quest/missions.js';
 import { abilitiesFor, ENEMY_TYPES, ABILITIES, FIXED, POOLS } from './quest/engine.js';
 import { hms, dealLeft } from './ad.js';
+import { seasonNow } from './clock.js';
+import { skinCls, itemX, itemName, GLUEH_SAY } from './xmas.js';
+import { artUrl, treeHtml } from './xmas-art.js';
+import { festDex } from './progress.js';
+import { doorsDone, DOOR_COINS } from './advent.js';
+
+const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : ''); // v18
 
 const fmt = n => n.toLocaleString('de-DE');
 // Restzeit „7:41"
@@ -119,16 +126,17 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
   function ruetherCard(def, mine) {
     const best = mine[0], isOpen = open.has(def.id);
     const counts = RARITIES.map(r => ({ r, n: mine.filter(i => i.rarity === r.id).length })).filter(c => c.n);
+    const festN = mine.filter(i => i.skin === 'fest').length;
     const dupes = dry(sellDuplicates, def.id);
     const div = document.createElement('div');
     div.className = `rcard panel thin r-${best.rarity}`;
     div.dataset.id = def.id;
     div.innerHTML = `
       <div class="rhead">
-        <div class="frame big r-${best.rarity}"><img src="sprites/${def.id}.png" alt="${esc(def.name)}"><span class="shine"></span></div>
+        <div class="frame big r-${best.rarity}${skinCls(best)}"><img src="sprites/${def.id}.png" alt="${esc(def.name)}"><span class="shine"></span></div>
         <div class="meta">
           <div class="cname">${esc(def.name)} <span class="badge-pixel">Lv. ${best.level}</span></div>
-          <div class="counts">${counts.map(({ r, n }) => `<span class="cnt r-${r.id}">${r.name} ×${n}</span>`).join('')}</div>
+          <div class="counts">${counts.map(({ r, n }) => `<span class="cnt r-${r.id}">${r.name} ×${n}</span>`).join('')}${festN ? `<span class="cnt x-fest-cnt">Festlich ×${festN}</span>` : ''}</div>
           <div class="sub">${statLine(best)}</div>
         </div>
       </div>
@@ -223,9 +231,9 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     row.className = `inst r-${inst.rarity}` + (idx >= 0 ? ' in-team' : '');
     row.dataset.uid = inst.uid;
     row.innerHTML = `
-      <div class="frame r-${inst.rarity}"><img src="sprites/${inst.id}.png" alt=""><span class="shine"></span></div>
+      <div class="frame r-${inst.rarity}${skinCls(inst)}"><img src="sprites/${inst.id}.png" alt=""><span class="shine"></span></div>
       <div class="imeta">
-        <div class="iname"><span class="ribbon r-${inst.rarity}">${r.name}</span><span class="badge-pixel">Lv. ${inst.level}</span>${idx >= 0 ? `<span class="order">Team ${idx + 1}</span>` : ''}</div>
+        <div class="iname"><span class="ribbon r-${inst.rarity}">${r.name}</span>${festTag(inst)}<span class="badge-pixel">Lv. ${inst.level}</span>${idx >= 0 ? `<span class="order">Team ${idx + 1}</span>` : ''}</div>
         <div class="sub">${statLine(inst)}</div>
       </div>
       <div class="iactions">
@@ -238,8 +246,8 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     row.querySelector('.power-btn').addEventListener('click', () => { const res = onPowerUp(inst.uid); if (res?.ok) levelUp(inst.uid, res.level); });
     row.querySelector('.feed-btn').addEventListener('click', () => { const res = onFeed(inst.uid); if (res?.ok) levelUp(inst.uid, res.level); });
     row.querySelector('.sell-btn').addEventListener('click', async () => {
-      if (inst.rarity !== 'normal') { // Seltene nicht aus Versehen verscherbeln
-        const i = await popup({ title: `${r.name}en verkaufen?`, html: `<p>${esc(RUETHER_BY_ID[inst.id].name)} Lv. ${inst.level} für <b>${fmt(sale.sats)}</b>${ico('coin', 'ico-in')} verkaufen?</p>`, buttons: [{ label: 'Abbrechen' }, { label: 'Verkaufen', danger: true }] });
+      if (inst.rarity !== 'normal' || inst.skin) { // Seltene und Festliche nicht aus Versehen verscherbeln
+        const i = await popup({ title: `${inst.skin === 'fest' ? 'Festlichen' : `${r.name}en`} verkaufen?`, html: `<p>${esc(RUETHER_BY_ID[inst.id].name)} Lv. ${inst.level} für <b>${fmt(sale.sats)}</b>${ico('coin', 'ico-in')} verkaufen?</p>`, buttons: [{ label: 'Abbrechen' }, { label: 'Verkaufen', danger: true }] });
         if (i !== 1) return;
       }
       if (onSell(inst.uid)?.ok) render();
@@ -267,9 +275,9 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     ov.innerHTML = `
       <div class="fz-head">${CONST.FUSION_COUNT}× ${esc(from.name)} → ${esc(r.name)}</div>
       <div class="fz-stage">
-        ${used.map((u, i) => `<div class="fz-src frame r-${u.rarity}" style="--x:${pos[i % 3][0]}px;--y:${pos[i % 3][1]}px;--d:${i * 60}ms"><img src="${spriteOf(u.id)}" alt=""></div>`).join('')}
+        ${used.map((u, i) => `<div class="fz-src frame r-${u.rarity}${skinCls(u)}" style="--x:${pos[i % 3][0]}px;--y:${pos[i % 3][1]}px;--d:${i * 60}ms"><img src="${spriteOf(u.id)}" alt=""></div>`).join('')}
         <div class="fz-flash"></div>
-        <div class="fz-result"><div class="frame r-${inst.rarity}"><img src="${spriteOf(inst.id)}" alt=""><span class="shine"></span></div></div>
+        <div class="fz-result"><div class="frame r-${inst.rarity}${skinCls(inst)}"><img src="${spriteOf(inst.id)}" alt=""><span class="shine"></span></div></div>
       </div>
       <div class="fz-title fz-late r-${inst.rarity}">${esc(r.name)}!</div>
       <div class="fz-sub fz-late">${esc(RUETHER_BY_ID[inst.id].name)} · Lv. ${inst.level}${newDex ? ` · Neuer Dex-Eintrag +${fmt(CONST.DEX_BONUS)}${ico('coin', 'ico-in')}` : ''}</div>
@@ -311,12 +319,19 @@ export function createDexScreen({ el, onBack }) {
   return {
     show(save) {
       el.querySelector('.dex-count').textContent = `${dexCount(save)}/${DEX_TOTAL}`;
-      grid.innerHTML = '<div class="dex-head"></div>' + RARITIES.map(r => `<div class="dex-head r-${r.id}">${r.name}</div>`).join('');
+      // v18: Spalte „Festlich“ (je Rüther ein Feld, zählt nicht in die 20), sichtbar im Event oder sobald einer gefangen ist
+      const fest = festDex(save), showFest = seasonNow().active || fest.length > 0;
+      grid.classList.toggle('with-fest', showFest);
+      grid.innerHTML = '<div class="dex-head"></div>' + RARITIES.map(r => `<div class="dex-head r-${r.id}">${r.name}</div>`).join('') + (showFest ? '<div class="dex-head x-fest-head">Festlich</div>' : '');
       for (const def of RUETHERS) {
         grid.insertAdjacentHTML('beforeend', `<div class="dex-name">${def.name}</div>`);
         for (const r of RARITIES) {
           const has = !!save.dex[`${def.id}:${r.id}`];
           grid.insertAdjacentHTML('beforeend', `<div class="dex-cell r-${r.id} ${has ? 'has' : 'missing'}"><img src="sprites/${has ? def.id : 'unknown'}.png" alt=""></div>`);
+        }
+        if (showFest) {
+          const has = fest.includes(def.id);
+          grid.insertAdjacentHTML('beforeend', `<div class="dex-cell x-fest-cell ${has ? 'has x-fest' : 'missing'}"><img src="sprites/${has ? def.id : 'unknown'}.png" alt="${has ? 'Festlich' : ''}"></div>`);
         }
       }
     },
@@ -373,7 +388,12 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
   function render() {
     el.querySelector('.shop-sats').innerHTML = `${ico('coin')}${fmt(save.sats)}`;
     list.innerHTML = '';
+    // v18: Ramonas Weihnachts-Sale-Schild im Kopfbild (echtes Gesicht), Lockmodul und Super-Münze heißen und sehen anders aus (xmas.js itemX)
+    const xmas = seasonNow().active, band = el.querySelector('.shop-band');
+    band.toggleAttribute('aria-hidden', !xmas);
+    band.innerHTML = xmas ? '<div class="x-sale"><img src="sprites/ramona.png" alt="Ramona"><div><b>Ramonas Weihnachts-Sale</b><span>Alles muss raus. Preise wie immer.</span></div></div>' : '';
     for (const item of SHOP) {
+      const x = itemX(item.id, xmas);
       const owned = item.id === 'supercoin' ? `Im Besitz: ${save.items.supercoin || 0}`
         : item.id === 'haunebu' ? ''
         : item.id === 'investmentcode' ? (save.items.investmentcode ? 'Gekauft' : '')
@@ -382,8 +402,8 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
       const div = document.createElement('div');
       div.className = 'shop-item panel thin';
       div.innerHTML = `
-        ${ico(kitName(item.icon) || 'shop', 'icon')}
-        <div class="meta"><div class="iname">${item.name}</div><div class="sub">${item.desc}</div>${deal}<div class="sub owned">${owned}</div></div>
+        ${x ? `<img class="ico icon" src="${artUrl(x.art)}" alt="">` : ico(kitName(item.icon) || 'shop', 'icon')}
+        <div class="meta"><div class="iname">${x?.name || item.name}</div><div class="sub">${x?.desc || item.desc}</div>${deal}<div class="sub owned">${owned}</div></div>
         ${item.id === 'haunebu' ? haunebuButton() : item.id === 'investmentcode' ? bookButtons(item) : `<button class="buy primary" ${save.sats < item.cost ? 'disabled' : ''}>${fmt(item.cost)}${ico('coin')}</button>`}`;
       div.querySelectorAll('.buy').forEach(b => b.addEventListener('click', e => {
         const id = e.currentTarget.dataset.id || item.id;

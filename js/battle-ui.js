@@ -3,6 +3,13 @@ import { createBattle, tick, msToChargedWarn } from './battle.js';
 import { sfx, haptic } from './audio.js';
 import { playSheet, propFx, confetti, floatText, btcRain, banner } from './fx.js';
 import { hashrateText, isNarration } from './format.js';
+import { seasonNow } from './clock.js';
+
+// v18: Weihnachtsdeko als Schicht über dem Boss-Bild (css/xmas.css .x-bossdeco[data-boss]): Satoshi und der Herr der Schanze mit Mütze,
+// PS3 mit Schleife, Bitcoin-Heizung als Kamin mit Strümpfen, Tachionenbitcoin als Christbaumkugel. Hitler, seine Helfer und Moshe
+// bleiben ohne (Spec §1). Die Schicht folgt dem Bild in render() (Atmen, Wackeln, Ausholen).
+const BOSS_DECO = ['satoshi', 'schanze', 'ps3', 'heizung', 'tachionen'];
+const SNOW = ['#FFFFFF', '#C9D8E4', '#FFFFFF', '#E8F1F7'];
 
 // Kampf-Bildschirm: VS-Intro mit Countdown, requestAnimationFrame-Schleife um die Engine,
 // Pointer-Eingabe, Events → Grafik-Effekte aus art/ über js/fx.js (Requisiten mit echten Gesichtern als Reiter, Sheets,
@@ -124,6 +131,16 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   const $ = s => el.querySelector(s);
   const flash = $('.flash'), battleTop = $('.battle-top'), stage = $('.stage'), bgEl = $('.stage .bg'), fx = $('.fx'), helpers = $('.helpers'), comboEl = $('.combo');
   const enemyHelpers = $('.enemy-helpers');
+  // v18: Deko-Schicht deckungsgleich über das Boss-Bild legen (getBoundingClientRect kennt dessen Animationen); weg, wenn er k.o. ist
+  const deco = Object.assign(document.createElement('div'), { className: 'x-bossdeco', innerHTML: '<i class="a"></i><i class="b"></i><i class="c"></i>' });
+  stage.append(deco);
+  let xmas = false;
+  function syncDeco() {
+    if (!deco.dataset.boss) return;
+    const r = enemySprite.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    deco.style.cssText = `left:${Math.round(r.left - s.left - stage.clientLeft)}px;top:${Math.round(r.top - s.top - stage.clientTop)}px;width:${Math.round(r.width)}px;height:${Math.round(r.height)}px`;
+    deco.classList.toggle('gone', enemySprite.classList.contains('ko') || enemySprite.classList.contains('hide'));
+  }
   const enemySay = $('.enemy-say'), sayFace = enemySay.querySelector('.say-face'), sayText = enemySay.querySelector('.say-text');
   const enemySprite = $('.enemy-sprite'), timerEl = $('.timer');
   const enemyPanel = $('.fighter.enemy'), mePanel = $('.fighter.me');
@@ -824,6 +841,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     enemySprite.classList.toggle('stunned', e.status.stunUntil > t);
     enemySprite.classList.toggle('weak', e.status.weakenedUntil > t);
     enemySprite.classList.toggle('poisoned', !!e.status.poison); // mein echtes Gesicht bleibt ungetönt, „Gift" steht in der Leiste
+    syncDeco();
     helpers.classList.toggle('hidden', !state.summons.length);
     enemyHelpers.classList.toggle('hidden', !state.enemySummons?.length);
     if (combo && t - lastHitAt > COMBO_HIDE) resetCombo();
@@ -1034,7 +1052,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     const conf = overlay.querySelector('.confetti');
     conf.innerHTML = '';
     if (won) {
-      confetti(conf, 36);
+      confetti(conf, 36, ...(xmas ? [SNOW] : [])); // v18: Schnee statt Konfetti
       later(() => btcRain(conf, { n: 24, ms: 2600, size: 44 }), 500);
     }
     const gain = overlay.querySelector('.sats-gain');
@@ -1076,6 +1094,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     timers.clear(); pending.clear();
     window.removeEventListener('keydown', onKey);
     bgEl.after(enemySprite); // zurück aus .fx (Wildkampf, start)
+    deco.dataset.boss = '';
     fx.innerHTML = ''; bgEl.innerHTML = ''; helpers.innerHTML = ''; helpers.className = 'helpers hidden';
     enemyHelpers.innerHTML = ''; enemyHelpers.className = 'enemy-helpers hidden';
     rede.forEach(p => p.stop()); rede = [];
@@ -1105,6 +1124,8 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     if (scene) el.dataset.arena = scene; else delete el.dataset.arena;
     const me = state.team[state.active];
     enemySprite.src = w ? sprite(w.id) : bossArt(state.enemy.id);
+    xmas = seasonNow().active;
+    deco.dataset.boss = xmas && !w && BOSS_DECO.includes(state.enemy.id) ? state.enemy.id : '';
     // echtes Gesicht im Seltenheitsrahmen, in der Effekt-Ebene über Dimmer, Requisiten und ₿-Regen (css/battle.css)
     if (w) { enemySprite.classList.add('face', `r-${w.rarity}`); fx.prepend(enemySprite); }
     fx.append(dodgeBtn);
