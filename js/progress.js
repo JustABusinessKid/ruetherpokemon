@@ -57,6 +57,7 @@ export function catchReward(save, id, rarityId, now = 0) {
   const sats = r.sats + (newDex ? CONST.DEX_BONUS : 0);
   save.sats += sats;
   save.stats.catches += 1;
+  save.stats['c_' + id] = (save.stats['c_' + id] || 0) + 1;
   if (save.team.length < CONST.TEAM_SIZE) save.team.push(uid);
   return { sats, newDex, uid };
 }
@@ -364,7 +365,8 @@ export function emptySaveV3() {
     version: 3, box: [], team: [], sats: 0, dex: {}, arenaLevels: {}, arenaMastered: {}, arenaOwners: {},
     items: { lockmodul: 0, supercoin: 0, investmentcode: 0 }, lureUntil: 0, victoryShown: false, haunebuUntil: 0, summonPending: 0, beam: null, questLog: {}, questAbilities: cleanQuestAbilities(),
     ad: null, // v12: Moshes Anzeige { until, next, extended } (js/ad.js); null = erstes Fenster beim nächsten Kartenbesuch
-    stats: { catches: 0, arenaWins: 0, stops: 0, fusions: 0, specials: 0, dodges: 0, maxCombo: 0, superHits: 0, haunebuWins: 0, haunebuSummons: 0, moshe: 0 },
+    stats: { catches: 0, arenaWins: 0, stops: 0, fusions: 0, specials: 0, dodges: 0, maxCombo: 0, superHits: 0, haunebuWins: 0, haunebuSummons: 0, moshe: 0, satsEarned: 0, days: 0 }, // v18: satsEarned/days und c_<rüther> (Fänge je Rüther) fürs Wrapped
+    event: { doors: {}, gifts: {}, wichtel: null }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
     nextUid: 1,
     profile: null, xp: 0, trainerLevel: 1,
     quests: { date: '', list: [] }, streak: { count: 0, lastDay: '' }, achievements: {}, stopCooldowns: {},
@@ -425,6 +427,7 @@ function upgradeToV3({ flugscheibe, ...s }) {
     questLog: obj(s.questLog),
     beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' ? s.beam : null,
     questAbilities: cleanQuestAbilities(s.questAbilities),
+    event: { gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
   };
 }

@@ -1,0 +1,15 @@
+// v18: Event-Missionen. ADVENT_MISSIONS = die 24 Türchen (id = DOORS[i].id aus js/advent.js), XMAS_MISSIONS = „heiligabend“ und
+// „stillenacht“. Gleiche Datenform wie MISSIONS in missions.js; je Schauplatz eine Datei unter js/quest/advent/.
+import markt from './advent/markt.js';
+import haus from './advent/haus.js';
+import bank from './advent/bank.js';
+import lager from './advent/lager.js';
+import bruch from './advent/bruch.js';
+import keller from './advent/keller.js';
+import pcsale from './advent/pcsale.js';
+import mosel from './advent/mosel.js';
+import xmas from './advent/xmas.js';
+
+export const ADVENT_MISSIONS = [...markt, ...haus, ...bank, ...lager, ...bruch, ...keller, ...pcsale, ...mosel];
+export const XMAS_MISSIONS = xmas;
+export const EVENT_BY_ID = Object.fromEntries([...ADVENT_MISSIONS, ...XMAS_MISSIONS].map(m => [m.id, m]));

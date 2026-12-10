@@ -62,6 +62,7 @@ export function applyStreak(save, dateStr) {
   if (s.lastDay === dateStr) return null;
   s.count = s.lastDay === prevDay(dateStr) ? s.count + 1 : 1;
   s.lastDay = dateStr;
+  save.stats.days = (save.stats.days || 0) + 1; // v18: Spieltage fürs Wrapped
   save.streak = s;
   const bonus = Math.min(CONST.STREAK_MAX, CONST.STREAK_BASE + CONST.STREAK_STEP * (s.count - 1));
   save.sats += bonus;

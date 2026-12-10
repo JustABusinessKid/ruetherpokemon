@@ -138,8 +138,12 @@ function leaderInfo() {
   const l = teamInstances()[0];
   return l ? { id: l.id, rarity: l.rarity, level: l.level } : null;
 }
+let seenSats = null; // v18: verdiente Sats fürs Wrapped
 function persist() {
   if (storage.changed()) return adoptStored(); // anderer Tab war schneller: nie dessen neueren Stand überschreiben
+  // ponytail: zählt den Zuwachs zwischen zwei Speicherungen; Verdienen und Ausgeben im selben Schritt heben sich auf. Genau wäre ein Zähler an jeder Buchung.
+  if (seenSats != null && save.sats > seenSats) save.stats.satsEarned = (save.stats.satsEarned || 0) + save.sats - seenSats;
+  seenSats = save.sats;
   banner(storage.save(save) ? '' : 'Spielstand kann nicht gespeichert werden.', 'save');
   updateHud();
   ticker.refresh(); // Anführer kann gewechselt haben (Christian-Effekt)
@@ -148,7 +152,7 @@ function persist() {
 // Zwei Tabs oder App + Browser-Tab teilen sich den Spielstand: speichert der andere, übernimmt dieser dessen Stand, statt ihn
 // später mit dem alten zu überschreiben. Ein laufender Kampf oder eine Quest bucht ihr Ergebnis dann auf den neuen Stand.
 function adoptStored() {
-  save = storage.load();
+  save = storage.load(); seenSats = null;
   if (!save.profile) return location.reload(); // dort zurückgesetzt: Onboarding
   sfx.setEnabled(save.settings.sound !== false);
   setHapticsEnabled(save.settings.haptics !== false);
@@ -515,7 +519,7 @@ function importSave(text) {
     }
     const { _key, ...rest } = data, next = migrate(rest);
     if (!storage.save(next)) { toast('Speichern fehlgeschlagen: Speicher voll oder gesperrt.'); return false; }
-    save = next;
+    save = next; seenSats = null;
     if (typeof _key === 'string') online.importKey?.(_key);
     toast('Spielstand übernommen.');
     setTimeout(() => location.reload(), 600);
