@@ -30,16 +30,20 @@ export function bitmapPoints(src) {
   rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') pts.push(x, y); });
   return { w: rows[0].length, h: rows.length, pts };
 }
-// Ziffernfolge nebeneinander, eine Spalte Abstand
-export function textPoints(text) {
-  const pts = []; let w = 0;
+// Ziffernfolge nebeneinander, eine Spalte Abstand. bold: doppelte Strichstärke (jeder Punkt wird 2×2, Ziffern dann 6×8;
+// die Null ohne Schrägstrich, der liefe sonst zu)
+export function textPoints(text, bold = false) {
+  const pts = [], seen = new Set(), d = bold ? 1 : 0; let w = 0;
   for (const ch of String(text)) {
-    const g = DIGITS[ch]; if (!g) continue;
+    const g = bold && ch === '0' ? '.###./#...#/#...#/#...#/#...#/#...#/.###.' : DIGITS[ch]; if (!g) continue;
     const b = bitmapPoints(g);
-    for (let i = 0; i < b.pts.length; i += 2) pts.push(b.pts[i] + w, b.pts[i + 1]);
-    w += 6;
+    for (let i = 0; i < b.pts.length; i += 2) for (let ey = 0; ey <= d; ey++) for (let ex = 0; ex <= d; ex++) {
+      const px = b.pts[i] + w + ex, py = b.pts[i + 1] + ey, key = py * 1000 + px;
+      if (!seen.has(key)) { seen.add(key); pts.push(px, py); }
+    }
+    w += 6 + d;
   }
-  return { w: Math.max(0, w - 1), h: 7, pts };
+  return { w: Math.max(0, w - 1), h: 7 + d, pts };
 }
 // Bild (RGBA, w×h) auf ein n×n-Raster mitteln -> Uint8Array n·n·4. Farben bleiben, wie sie sind (kein Einfärben).
 export function sampleFace(data, w, h, n) {
@@ -165,7 +169,7 @@ export function createFireworks(canvas, opts = {}) {
     for (let i = n - 1; i >= 0 && cap - n < need; i--) if (kind[i] !== SHAPE) kill(i);
   }
   const cnt = (v, sc = 1) => Math.max(4, Math.round(v * dens * sc));
-  function flash(cx, cy, s) { const i = spawn(FLASH, cx, cy, 0, 0, 0.09, PAL[WEISS], 1, Math.max(2, Math.min(40, Math.round(s)))); return i; }
+  function flash(cx, cy, s) { const i = spawn(FLASH, cx, cy, 0, 0, s > 8 ? 0.14 : 0.09, PAL[WEISS], 1, Math.max(2, Math.min(120, Math.round(s)))); return i; }
   function puff(cx, cy, c) {
     for (let k = dens >= 0.75 ? 2 : 1; k > 0; k--) {
       if (sn >= SMAX) return;
@@ -198,9 +202,14 @@ export function createFireworks(canvas, opts = {}) {
     P = s * k;
     makeRoom(bm.pts.length / 2 * k * k);
     const ox = fit(cx, bm.w * P / 2, gw) - bm.w * P / 2, oy = fit(cy, bm.h * P / 2, gh) - bm.h * P / 2;
+    // Heller Kern: Funken, die rundum Nachbarn haben (Strichmitte), leuchten fast weiß
+    const set = new Set(); for (let p = 0; p < bm.pts.length; p += 2) set.add(bm.pts[p + 1] * 1000 + bm.pts[p]);
+    const has = (X, Y) => X >= 0 && Y >= 0 && set.has(Math.floor(Y / k) * 1000 + Math.floor(X / k));
     for (let p = 0; p < bm.pts.length; p += 2) for (let a = 0; a < k; a++) for (let q = 0; q < k; q++) {
+      const X = bm.pts[p] * k + a, Y = bm.pts[p + 1] * k + q;
       const i = spawn(SHAPE, cx, cy, noise() * 6.28, 0, fallS, c, 1, sz);
       if (i < 0) return;
+      if (has(X - 1, Y) && has(X + 1, Y) && has(X, Y - 1) && has(X, Y + 1)) { r[i] += (255 - r[i]) * 0.6; g[i] += (250 - g[i]) * 0.6; b[i] += (225 - b[i]) * 0.6; }
       tx[i] = ox + bm.pts[p] * P + a * s; ty[i] = oy + bm.pts[p + 1] * P + q * s; hold[i] = holdS + noise() * 0.22;
     }
   }
@@ -229,8 +238,14 @@ export function createFireworks(canvas, opts = {}) {
   // ---------- Die Effekte ----------
   function explode(t, cx, cy, ci, ci2, sc, fi) {
     const c = PAL[ci], c2 = PAL[ci2];
-    let power = 0.7, bc = c;
+    let power = t === 1 ? 0.6 : t === 2 ? 0.8 : t === 3 ? 0.85 : t === 5 ? 0.5 : 0.7, bc = c;
     if (t === 8) { if (face(fi, cx, cy, sc)) { power = 1; bc = PAL[WEISS]; } else t = 0; } // kein Bild: Kugel
+    if (t < 7) { // heller Kern im ersten Moment: weiße Funken, die sofort verglühen
+      sc *= 1.35;
+      ball(SPARK, cx, cy, cnt(26, sc), 48 * sc, PAL[WEISS], 0.3, 1, 2);
+      flash(cx, cy, 7 * sc);
+      power = Math.min(1, power * (0.75 + 0.25 * sc));
+    }
     if (t === 0) { // Kugel: volle Schale, heller Kern
       ball(SPARK, cx, cy, cnt(110, sc), 125 * sc, c, 1.9, 1, 2);
       ball(SPARK, cx, cy, cnt(36, sc), 58 * sc, PAL[WEISS], 1.2);
@@ -244,14 +259,12 @@ export function createFireworks(canvas, opts = {}) {
           if (i >= 0) grav[i] = 10;
         }
       }
-      power = 0.6;
     } else if (t === 2) { // Weide: wenige Sterne, die lange fallen und Glut hinter sich lassen
       for (let j = cnt(46, sc); j > 0; j--) {
         const z = noise() * 2 - 1, ph = noise() * 6.2832, q = Math.sqrt(1 - z * z), v = 88 * sc * (0.5 + 0.5 * noise());
         const i = spawn(TRAILER, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v - 10, 3.4 + noise() * 0.8, PAL[GOLD]);
         if (i >= 0) { drag[i] = 1.15; grav[i] = 27; hold[i] = 15; }
       }
-      power = 0.8;
     } else if (t === 3) { // Palme: wenige dicke Wedel, die im Bogen kippen
       const arms = Math.max(5, Math.round(9 * Math.min(1, dens + 0.25)));
       for (let j = 0; j < arms; j++) {
@@ -262,7 +275,6 @@ export function createFireworks(canvas, opts = {}) {
           if (i >= 0) { drag[i] = 1.5; grav[i] = 58; hold[i] = 42; }
         }
       }
-      power = 0.85;
     } else if (t === 4) { // Crossette: Sterne, die im Flug ein zweites Mal als Kreuz platzen
       const m = cnt(16, sc);
       for (let j = 0; j < m; j++) {
@@ -276,7 +288,6 @@ export function createFireworks(canvas, opts = {}) {
         const i = spawn(CRACK, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v, 0.55 + noise() * 1.25, PAL[AMBER], 0.6);
         if (i >= 0) { drag[i] = 2.6; grav[i] = 14; }
       }
-      power = 0.5;
     } else if (t === 6) { // Doppelfarbe: Schale, die auf halbem Weg die Farbe wechselt
       const n0 = n;
       ball(TWO, cx, cy, cnt(120, sc), 125 * sc, c, 1.9, 1, 2);
@@ -287,7 +298,7 @@ export function createFireworks(canvas, opts = {}) {
       ball(SPARK, cx, cy, cnt(36, 1), 70 * Math.min(sc, 1.6), PAL[AMBER], 0.9);
       power = 0.9; bc = PAL[GOLD];
     }
-    flash(cx, cy, 11 * sc); if (t < 7) puff(cx, cy, bc); // kein Rauch vor einem Funkenbild
+    flash(cx, cy, 15 * sc); if (t < 7) puff(cx, cy, bc); // kein Rauch vor einem Funkenbild
     bang(cx, cy, bc, power);
   }
   const BTC_BM = bitmapPoints(BTC);
@@ -321,7 +332,10 @@ export function createFireworks(canvas, opts = {}) {
     const i = rn++, c1 = o.color ?? Math.floor(rnd() * 8), c2 = o.color2 ?? (c1 + 3 + Math.floor(rnd() * 3)) % 8;
     let fi = o.face;
     if (fi == null) { const ok = []; faceBm.forEach((f, k) => { if (f) ok.push(k); }); fi = ok.length ? ok[Math.floor(rnd() * ok.length)] : 0; }
-    rtype[i] = t; rc1[i] = t === 2 ? GOLD : c1; rc2[i] = c2; rface[i] = fi; rsc[i] = o.scale ?? 1;
+    rtype[i] = t; rc1[i] = t === 2 ? GOLD : c1; rc2[i] = c2; rface[i] = fi; 
+    // Größe streuen: klein, normal, gelegentlich eine große (Funkenbilder bleiben, wie sie sind)
+    const pick = t < 7 && o.scale == null ? rnd() : 0.5;
+    rsc[i] = o.scale ?? (pick < 0.22 ? 0.72 : pick < 0.82 ? 1 : 1.45);
     rtx[i] = gx; rty[i] = gy; rx0[i] = gx + (rnd() - 0.5) * 34; rt[i] = 0; rT[i] = 0.55 + 0.75 * clamp01((gh - gy) / gh);
     rph[i] = rnd() * 6.28; rx[i] = rx0[i]; ry[i] = gh + 2; racc[i] = 0;
     call(opts.onWhistle, { x: gx * cell, duration: rT[i] });
@@ -443,6 +457,7 @@ export function createFireworks(canvas, opts = {}) {
         const far = (Math.abs(tx[i] - x[i]) + Math.abs(ty[i] - y[i])) * 0.25, solid = aux[i] & SOLID;
         const tw = solid ? 1 : 0.72 + 0.45 * Math.abs(Math.sin(age[i] * 7 + vx[i]));
         plot(x[i], y[i], s, s, r[i] * tw, g[i] * tw, b[i] * tw, far > base ? Math.min(solid ? 0.35 : 1, far) : base, solid);
+        if (!solid && far <= base && noise() < dt * 0.9) plot(x[i] - 1, y[i] - 1, s + 2, s + 2, 255, 250, 235, 0.9, false); // Blitzer
         continue;
       }
       const u = age[i] / life[i];
@@ -525,10 +540,15 @@ export function createFireworks(canvas, opts = {}) {
   }
 
   // ---------- Mitternachts-Finale: 60 s, fest ----------
-  function text(str, fy, wide, c, holdS, fallS) {
-    const bm = textPoints(str);
-    shape(bm, gw / 2, gh * fy, Math.max(2, Math.floor(Math.min(gw * wide / bm.w, gh * 0.3 / bm.h))), c, holdS, fallS);
-    flash(gw / 2, gh * fy, 14); bang(gw / 2, gh * fy, c, 0.4);
+  // Funkenbild aus Ziffern mit Auftritt: Blitz über die ganze Höhe, Funkenkranz in der Farbe, Knall
+  function text(str, fy, wide, c, holdS, fallS, bold, power) {
+    const bm = textPoints(str, bold), cx = gw / 2, cy = gh * fy;
+    const P = Math.max(2, Math.floor(Math.min(gw * wide / bm.w, gh * 0.3 / bm.h)));
+    shape(bm, cx, cy, P, c, holdS, fallS);
+    flash(cx, cy, bm.h * P * 0.9); flash(cx, cy, bm.h * P * 0.45);
+    ball(SPARK, cx, cy, cnt(70), 120, c, 0.55);
+    ball(SPARK, cx, cy, cnt(24), 60, PAL[WEISS], 0.35, 1, 2);
+    bang(cx, cy, c, power);
   }
   const F = (fx, fy, o) => fire(fx * gw, fy * gh, o); // Rakete auf einen Punkt in Bildschirm-Anteilen
   function finale({ year = new Date(Date.now() + 6 * 3600e3).getFullYear() } = {}) {
@@ -541,13 +561,12 @@ export function createFireworks(canvas, opts = {}) {
     // 0–10 s: Countdown 10 … 1, zum Schluss rot; ab 5 Fontänen an den Rändern
     for (let s = 0; s < 10; s++) at(s, () => {
       const left = 10 - s;
-      text(left, 0.36, 0.8, PAL[left > 3 ? (left & 1 ? WEISS : GOLD) : left === 3 ? GOLD : left === 2 ? AMBER : ROT], 0.72, 0.4);
+      text(left, 0.36, 0.8, PAL[left > 3 ? (left & 1 ? WEISS : GOLD) : left === 3 ? GOLD : left === 2 ? AMBER : ROT], 0.62, 0.9, false, left <= 3 ? 0.6 : 0.45);
       if (left <= 5) { emitter(false, gw * 0.1, 0.55, 150, GOLD); emitter(false, gw * 0.9, 0.55, 150, GOLD); }
     });
     // 10–14,5 s: die Jahreszahl steht über die ganze Breite, darunter Fontänen und kleine Ringe
     at(10, () => {
-      text(year, 0.34, 0.94, PAL[GOLD], 4.2, 1.3);
-      bang(gw / 2, gh * 0.34, PAL[GOLD], 1);
+      text(year, 0.34, 0.97, PAL[GOLD], 4.2, 1.3, true, 1);
       for (const fx of [0.08, 0.3, 0.7, 0.92]) emitter(false, gw * fx, 4.2, 110, fx > 0.2 && fx < 0.8 ? WEISS : GOLD);
     });
     for (let k = 0; k < 6; k++) { const fx = k & 1 ? 0.84 : 0.16, fy = 0.62 + rnd() * 0.1, o = { type: k % 3 ? 'ring' : 'kugel', scale: 0.6, color: Math.floor(rnd() * 8) }; at(10.4 + k * 0.6, () => F(fx, fy, o)); }
