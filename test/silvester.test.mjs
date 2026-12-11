@@ -141,10 +141,12 @@ test('Mitternacht: Finale um 0:00 bis 0:05 Uhr am 1.1., einmal; danach gilt der 
   assert.equal(S.midnightDue(s, D(2026, 12, 31, 23, 59)), false);
   assert.equal(S.midnightDue(s, D(2027, 1, 1, 0, 0)), true);
   assert.equal(S.midnightDue(s, D(2027, 1, 1, 0, 4)), true);
-  assert.equal(S.midnightDue(s, D(2027, 1, 1, 0, 5)), false);
+  assert.equal(S.midnightDue(s, D(2027, 1, 1, 0, 5)), true); // Finale bis 2 Uhr nachholbar
+  assert.equal(S.midnightDue(s, D(2027, 1, 1, 1, 59)), true);
+  assert.equal(S.midnightDue(s, D(2027, 1, 1, 2, 0)), false);
   assert.equal(S.midnightDue(s, D(2027, 1, 2, 0, 0)), false);
   S.markMidnight(s, D(2027, 1, 1, 0, 0));
-  assert.equal(S.midnightDue(s, D(2027, 1, 1, 0, 2)), false);
+  assert.equal(S.midnightDue(s, D(2027, 1, 1, 1, 30)), false); // einmal je Jahr
   assert.equal(S.midnightDue(s, D(2028, 1, 1, 0, 2)), true);
 });
 

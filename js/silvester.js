@@ -114,8 +114,8 @@ export function loginBonus(save, d, s, rng = Math.random) {
   save.sats += year - r.sats; // der Bonus ist genau die Jahreszahl; Fang-Sats und Dex-Bonus des Geschenks gehen darin auf
   return { sats: year, id, uid: r.uid, year };
 }
-// Finale: exakt um 0:00 Uhr, und für alle, die bis 0:05 Uhr erst öffnen; einmal je Jahr
-export const midnightDue = (save, d) => d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 5 && nyRead(save).midnight !== d.getFullYear();
+// Finale: ab 0:00 Uhr, für alle, die bis 2:00 Uhr öffnen (Sebi: „von Mitternacht bis 2 Uhr, je nachdem wann man sich einloggt“); einmal je Jahr
+export const midnightDue = (save, d) => d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2 && nyRead(save).midnight !== d.getFullYear();
 export function markMidnight(save, d) { ny(save).midnight = partyYear(d); }
 // Countdown am 31.12.: Millisekunden bis Mitternacht (0, wenn nicht Silvester)
 export const msToMidnight = d => (d.getMonth() === 11 && d.getDate() === 31 ? new Date(d.getFullYear() + 1, 0, 1) - d : 0);
