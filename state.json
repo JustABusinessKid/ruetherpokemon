@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1796996445,
+ "lastMsgTime": 1796996649,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 15176,
+   "sats": 10736,
    "dex": 20,
    "trophies": 51,
    "mastered": 5,
    "level": 29,
-   "xp": 1100,
+   "xp": 1760,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796996444166
+   "t": 1796996648343
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -116,6 +116,13 @@
   }
  },
  "events": [
+  {
+   "at": 1796996615985,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
+   "m": "tc1RH4WPAKLftdm6"
+  },
   {
    "at": 1796930952830,
    "nickname": "Adolf",
@@ -458,13 +465,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "ME8nkb6te5LpLJyW"
-  },
-  {
-   "at": 1793717504198,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "LD2gXujWDu_tudtV"
   }
  ],
  "wichtel": {}
