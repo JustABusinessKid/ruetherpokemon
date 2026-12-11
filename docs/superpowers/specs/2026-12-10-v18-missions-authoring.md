@@ -53,8 +53,21 @@ Weitere Missionsfelder (alle optional):
 | `exitLabel: 'Fertig'` | Beschriftung des Abheben-Knopfs. |
 | `layout.over`, `variant.over` | Objekt, das Missionsfelder für diese Karte bzw. Variante überschreibt, z. B. `over: { dark: true }`. |
 | `layout.legend` | Ergänzt bzw. überschreibt `legend` für diese Karte. |
+| `layout.outdoor: [[x0, y0, x1, y1], …]` | Nur Thema `haus`: Rechtecke, die draußen liegen (Garten, Einfahrt, Balkon). Dort liegt Schnee, es schneit, `~` ist ein Schneemann, der Kartenrand eine Hecke. Alles andere ist Zimmer. |
 
 `gate` muss begehbar sein (dorthin gehen Figuren, die die Karte verlassen).
+
+### Schauplätze (`theme`)
+
+| Thema | `#` | `~` | `T` | Besonderes |
+|---|---|---|---|---|
+| `markt` | Bude mit gestreiftem Dach und Lichterkette (zusammenhängende `#` = eine Bude, Theke zeigt nach unten); Kartenrand = verschneite Hecke | Stehtisch mit Glühwein, es dampft | Tanne | alles draußen, es schneit |
+| `haus` | Tapetenwand, vorn mit Bildern und Lichterkette | drinnen Sessel, Kommode oder Tisch; draußen Schneemann | drinnen und draußen Tanne, Reihen von `T` = Hecke | Dielen, mitten im Zimmer automatisch Teppich; `layout.outdoor` für den Garten |
+| `bank` | Glaswand | Schreibtisch oder Buffet | Topfpflanze | Teppichboden; die Bühne am besten als Zielbereich `Z` oder als Wandblock |
+| `lager` | Regal mit Kartons | Kartonstapel | Förderband (Reihen bauen, Pakete laufen darüber) | Beton |
+| `bruch`, `keller`, `pcsale`, `mosel` | wie bisher | wie bisher | wie bisher | mit `winter: true`: Schnee auf Boden und Dächern (Bruch, Mosel), Lichterketten an den Wänden, Eis auf dem Wasser |
+
+Koop gibt es für Event-Missionen nicht, sie sind immer Einzelspieler.
 
 ## 3. Karte
 

@@ -410,3 +410,25 @@
 }
 .cool .q-chg { background: var(--paper-2); }
 .q-ab.free { font: 800 11px/1 var(--font-body); color: var(--paper-2); background: transparent; border-style: dashed; border-color: var(--paper-2); box-shadow: none; }
+
+/* ---------- v18 Weihnachten: Ofen-Uhr, Weck-Leiste, Takt (Zeile unter dem Alarm), Seife, „Halb geschafft“ ---------- */
+.q-x { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.q-x > span { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.q-x b { flex: none; font: 800 11px/1 var(--font-body); color: var(--paper-2); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.q-x i { flex: none; width: 12px; height: 12px; border: 2px solid var(--ink); background-color: #EFE2BD; }
+.q-x .bar { flex: 1; min-width: 24px; height: 10px; }
+.q-x .fill { background-color: var(--gold); transition: width .25s steps(4, end); }
+.q-oven.low b, .q-wake.low b { color: #E0634C; }
+.q-oven.low .fill { animation: q-blink .5s steps(2, end) infinite; }
+.q-wake .fill { background-color: #9fd0ea; }
+.q-wake.low .fill { background-color: var(--red); animation: q-blink .5s steps(2, end) infinite; }
+.q-takt i { background-color: #5a5f66; }
+.q-takt.on i { background-color: var(--red); animation: q-blink 1s steps(2, end) infinite; }
+.q-takt.on b { color: var(--gold); }
+.q-takt.on .fill { background-color: #5BB55A; }
+.q-soap { flex: 0 1 auto !important; white-space: nowrap; }
+.q-por.held::after { content: '…'; position: absolute; right: -4px; top: -6px; z-index: 1; padding: 0 4px; font: 700 12px/14px var(--font-pixel); color: var(--paper); background: var(--red); border: 2px solid var(--ink); }
+.q-stamp.half b { color: var(--gold); }
+@media (prefers-reduced-motion: reduce) {
+  .q-oven.low .fill, .q-wake.low .fill, .q-takt.on i { animation: none !important; }
+}

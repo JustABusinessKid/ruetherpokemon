@@ -20,9 +20,19 @@ export const THEMES = {
   // Palmen (palm) und Meer am Rand; Kegel blau, grün ginge auf den hellen Fliesen unter
   zypern: { bg: '#10304a', floor: 'lino', wall: 'office', cover: 'desk', edge: true, palm: true, cone: '#3F8EF5', coneK: 1.3, f1: '#eef0ea', f2: '#e3e6df', fd: '#c6ccc4', w1: '#f4f2ec', w2: '#e4dfd4', w3: '#b5afa2', wl: '#ffffff', wf: '#6fb6e6', v1: '#dcc8a4', v2: '#ab8d5f', v3: '#5a4630', d1: '#9aa3ab', d2: '#5f676f', q1: '#1f6fa8', q2: '#2a86c4', q3: '#5fb2e0', ql: '#d2f0ff', k1: '#e8e2d2', k2: '#d6cfbd', k3: '#b8b09e', s1: '#e9dba9', s2: '#d6c590', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48', h1: '#3f9a4a', h2: '#2e7a3a', h3: '#1e5a2a', hl: '#7fd28a', p1: '#b08250', p2: '#7d5530' },
   bruch: { bg: '#141f17', floor: 'moss', wall: 'wood', cover: 'reed', edge: true, cone: '#F4E8C8', coneK: 1.8, f1: '#5f8a45', f2: '#567f3f', fd: '#3f6630', fl: '#c8902f', w1: '#5e4a2a', w2: '#8a5d36', w3: '#3a2c18', wl: '#7d6640', wf: '#5a3a1e', v1: '#a8b85a', v2: '#6f8f3a', v3: '#8a7a3a', d1: '#8a6a44', d2: '#5a4128', q1: '#1f4a48', q2: '#2a5c58', q3: '#3d7a70', ql: '#9ccfb8', lily: '#5BB55A', k1: '#8a7a58', k2: '#76684a', k3: '#5a4f38', s1: '#6b5a3a', s2: '#574a30', t1: '#7ab04a', t2: '#467a30', t3: '#264a1c', ta: '#c8902f', tr: '#5a3a1e', h1: '#2f5a26', h2: '#24491f', h3: '#163316', hl: '#467a30', p1: '#9a7046', p2: '#6b4a2a' },
+  // v18 §3.4: vier neue Schauplätze. out: 'all' = alles draußen (Schnee fällt überall), 'rects' = draußen sind die Rechtecke layout.outdoor
+  // (Garten); lights: Lichterketten an den Wandfronten; n1–n3 Schnee, r1/r2 Dachstreifen bzw. Teppich, g1 Glas
+  // Weihnachtsmarkt: Pflaster mit Schnee, Buden mit gestreiften Dächern (stall), Stehtische mit Glühwein (stehtisch), Tannen
+  markt: { bg: '#0f1830', floor: 'cobble', wall: 'stall', cover: 'stehtisch', edge: true, fir: true, out: 'all', lights: true, cone: '#F4E8C8', coneK: 1.6, f1: '#7f8894', f2: '#8b94a0', fd: '#5d6570', w1: '#8a5d36', w2: '#6b4526', w3: '#3d2612', wl: '#b0824e', wf: '#F4E8C8', v1: '#b08250', v2: '#8a5d36', v3: '#4e3218', d1: '#8a6a44', d2: '#5a4128', n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#B03B2B', r2: '#2F6B4F', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e', h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' },
+  // Hildegards Haus: Dielen und Teppich, Tapetenwände, Möbel als Deckung; draußen Garten im Schnee mit Hecken und Schneemännern
+  haus: { bg: '#1a1410', floor: 'plank', wall: 'tapete', cover: 'moebel', fir: true, out: 'rects', lights: true, cone: '#F4E8C8', coneK: 1.5, f1: '#b98a56', f2: '#a97a48', fd: '#7d5530', w1: '#5a3a24', w2: '#d9c9a0', w3: '#6b4a2a', wl: '#efe2bd', wf: '#b9a070', v1: '#8a4a3a', v2: '#6b3528', v3: '#3d1f16', d1: '#9a7a50', d2: '#5e4428', n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#8a2f2a', r2: '#c9a24a', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e', h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' },
+  // Betriebsfeier: Teppichboden, Glaswände, Schreibtische und Buffet als Deckung, Bühne = Zielbereich oder Deko
+  bank: { bg: '#10161f', floor: 'carpet', wall: 'glass', cover: 'buero', lights: true, cone: '#F2C94C', coneK: 1.4, f1: '#5f7186', f2: '#586a7e', fd: '#48586a', w1: '#3d4856', w2: '#7fa3bd', w3: '#262f3a', wl: '#cfe6f3', wf: '#a9cfe6', v1: '#dcc8a4', v2: '#ab8d5f', v3: '#5a4630', d1: '#9aa3ab', d2: '#5f676f', r1: '#8a2f2a', r2: '#c9a24a', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#7d5530' },
+  // Rabino-Versandlager: Beton, Regale mit Kartons, Kartonstapel als Deckung, Förderband (T) als Deko
+  lager: { bg: '#14171c', floor: 'concrete', wall: 'shelf', cover: 'box', belt: true, cone: '#3F8EF5', coneK: 1.3, f1: '#9a9ea3', f2: '#8f9398', fd: '#74787d', w1: '#4a6076', w2: '#2f4052', w3: '#1d2a38', wl: '#7f9ab4', v1: '#c99f68', v2: '#a47b48', v3: '#5e4426', d1: '#8b939c', d2: '#565e67' },
 };
 // Rückfall für neue Kacheln (W, T) in alten Paletten
-const T0 = { fl: '#F4E8C8', q1: '#2f6f9f', q2: '#3a7fb2', q3: '#5c9fcf', ql: '#bfe3f5', k1: '#cfc4a6', k2: '#b8ab8a', k3: '#8f8468', s1: '#e2cf98', s2: '#cdb87e', t1: '#6aa845', t2: '#3f7a34', t3: '#25521f', tr: '#6b4423', h1: '#3f7a34', h2: '#2f6128', h3: '#1d461b', hl: '#5c9a45', p1: '#b08250', p2: '#7d5530', c1: '#f1ece0', c2: '#cfc8b6', c3: '#9a9384' };
+const T0 = { n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#B03B2B', r2: '#2F6B4F', fl: '#F4E8C8', q1: '#2f6f9f', q2: '#3a7fb2', q3: '#5c9fcf', ql: '#bfe3f5', k1: '#cfc4a6', k2: '#b8ab8a', k3: '#8f8468', s1: '#e2cf98', s2: '#cdb87e', t1: '#6aa845', t2: '#3f7a34', t3: '#25521f', tr: '#6b4423', h1: '#3f7a34', h2: '#2f6128', h3: '#1d461b', hl: '#5c9a45', p1: '#b08250', p2: '#7d5530', c1: '#f1ece0', c2: '#cfc8b6', c3: '#9a9384' };
 const BOXES = ['#B03B2B', '#3F8EF5', '#2F6B4F', '#E0A52B', '#3FC1B0', '#F4E8C8'];
 const TENTS = ['#E0A52B', '#3F8EF5', '#B03B2B', '#5BB55A', '#3FC1B0', '#F2C94C'];
 const STRIPES = ['#3FC1B0', '#E0A52B', '#B03B2B', '#3F8EF5'];
@@ -78,6 +88,9 @@ const px = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x * P, y 
 function floor(g, t, st, x, y) {
   const r = (k) => hash(x, y, k);
   if (t.floor === 'grass' || t.floor === 'moss') return ground(g, t, st, x, y);
+  if (t.floor === 'cobble') return cobble(g, t, x, y);
+  if (t.floor === 'plank') return outside(st, t, x, y) ? snowGround(g, t, x, y) : plank(g, t, st, x, y);
+  if (t.floor === 'carpet') return carpet(g, t, x, y);
   if (t.floor === 'lino') {
     px(g, (x + y) % 2 ? t.f1 : t.f2, 0, 0, 16, 16);
     px(g, t.fd, 0, 0, 16, 1); px(g, t.fd, 0, 0, 1, 16);
@@ -180,6 +193,7 @@ function palm(g, t, x, y) {
 }
 function tree(g, t, x, y) {
   if (t.palm) return palm(g, t, x, y);
+  if (t.fir) return fir(g, t, x, y);
   const r = k => hash(x, y, k + 90), c = t.ta && r(1) < 0.3 ? t.ta : t.t1;
   g.fillStyle = 'rgba(30,42,34,.3)'; g.fillRect(6, 24, 24, 6);
   px(g, INK, 6, 9, 4, 6); px(g, t.tr, 7, 9, 2, 6);
@@ -302,6 +316,9 @@ function shower(g, t, x, y) {
 
 function cover(g, t, st, x, y) {
   const r = k => hash(x, y, k + 50);
+  if (t.cover === 'stehtisch') return stehtisch(g, t, x, y);
+  if (t.cover === 'moebel') return outside(st, t, x, y) ? snowman(g, t, x, y) : moebel(g, t, x, y);
+  if (t.cover === 'buero' && r(9) < 0.4) return buffet(g, t, x, y);
   if (t.cover === 'tent' && indoor(st, x, y)) return shower(g, t, x, y);
   const cv = dx => tileAt(st, x + dx, y) === '~', ch = dy => tileAt(st, x, y + dy) === '~';
   if (t.cover === 'tent' && !cv(-1) && !cv(1) && (ch(-1) || ch(1))) { // senkrechte ~-Reihe: Rebzeile mit Pfahl und Trauben
@@ -311,7 +328,7 @@ function cover(g, t, st, x, y) {
     return;
   }
   g.fillStyle = 'rgba(30,42,34,.28)'; g.fillRect(6, 24, 22, 4); // harter Schatten
-  if (t.cover === 'desk') { // v12: Schreibtisch mit Monitor, Tastatur und manchmal Papier
+  if (t.cover === 'desk' || t.cover === 'buero') { // v12: Schreibtisch mit Monitor, Tastatur und manchmal Papier
     px(g, t.v3, 2, 12, 2, 3); px(g, t.v3, 12, 12, 2, 3);
     px(g, INK, 1, 4, 14, 9); px(g, t.v1, 2, 5, 12, 7); px(g, t.v2, 2, 11, 12, 1);
     px(g, INK, 5, 0, 6, 6); px(g, '#22305A', 6, 1, 4, 3); px(g, '#5fb2e0', 6, 1, 2, 1); px(g, t.v3, 7, 4, 2, 1);
@@ -364,8 +381,252 @@ function cover(g, t, st, x, y) {
   px(g, t.v3, 2, 2, 12, 1);
 }
 
+// ---------- v18: neue Schauplätze, Winter, Objekt-Platzhalter ----------
+// Draußen? markt: überall; haus: in den Rechtecken layout.outdoor [[x0,y0,x1,y1]…] (bei gespiegelter Karte mitgespiegelt);
+// alte Themen mit Rand (Mosel, Bruch): alles außer den Gebäuden
+function outside(st, t, x, y) {
+  if (t.out === 'all') return true;
+  if (t.out === 'rects') return (st.layout?.outdoor || []).some(([x0, y0, x1, y1]) => { const a = st.mirror ? st.w - 1 - x1 : x0, b = st.mirror ? st.w - 1 - x0 : x1; return x >= a && x <= b && y >= y0 && y <= y1; });
+  return !!t.edge && !indoor(st, x, y);
+}
+function snowGround(g, t, x, y) {
+  const r = k => hash(x, y, k + 110);
+  px(g, t.n1, 0, 0, 16, 16);
+  for (let k = 0; k < 5; k++) px(g, r(k) < 0.5 ? t.n2 : t.n3, Math.floor(r(k + 5) * 15), Math.floor(r(k + 10) * 15), r(k + 15) < 0.4 ? 3 : 1, 1);
+  if (r(30) < 0.14) { const fx = 3 + Math.floor(r(31) * 8), fy = 3 + Math.floor(r(32) * 8); px(g, t.n3, fx, fy, 2, 3); px(g, t.n3, fx + 4, fy + 2, 2, 3); } // Fußspuren
+}
+// Kopfsteinpflaster mit Schneeresten in den Fugen und einzelnen Schneeflecken
+function cobble(g, t, x, y) {
+  const r = k => hash(x, y, k + 120);
+  px(g, t.fd, 0, 0, 16, 16);
+  for (let row = 0; row < 4; row++) for (let c = -1; c < 4; c++) {
+    const ox = c * 4 + (row % 2) * 2, col = hash(x * 4 + c, y * 4 + row, 5) < 0.5 ? t.f1 : t.f2;
+    px(g, col, Math.max(0, ox), row * 4, Math.min(3, 16 - Math.max(0, ox), ox + 3), 3);
+  }
+  for (let k = 0; k < 4; k++) if (r(k) < 0.55) px(g, t.n2, Math.floor(r(k + 4) * 15), Math.floor(r(k + 8) * 4) * 4 + 3, 2, 1);
+  if (r(20) < 0.3) { const sx = 1 + Math.floor(r(21) * 9), sy = 1 + Math.floor(r(22) * 10); px(g, t.n2, sx, sy + 1, 6, 3); px(g, t.n1, sx + 1, sy, 4, 3); }
+}
+// Dielen; mitten im Zimmer (rundum kein Wandkontakt) liegt Teppich mit Rand und Muster
+const wallish = c => c === '#' || c === 'D' || c === 'L';
+function rug(st, t, x, y) {
+  if (outside(st, t, x, y) || tileAt(st, x, y) === 'k') return false; // knarzende Dielen liegen frei
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (wallish(tileAt(st, x + dx, y + dy))) return false;
+  return true;
+}
+function plank(g, t, st, x, y) {
+  const r = k => hash(x, y, k + 130);
+  if (rug(st, t, x, y)) {
+    const R = (dx, dy) => rug(st, t, x + dx, y + dy);
+    px(g, t.r1, 0, 0, 16, 16);
+    for (let k = 0; k < 16; k += 4) px(g, t.r2, (k + (y % 2) * 2) % 16, 7, 2, 2);
+    px(g, t.v3, 3, 3, 1, 1); px(g, t.v3, 12, 12, 1, 1);
+    if (!R(0, -1)) { px(g, t.r2, 0, 0, 16, 2); px(g, INK, 0, 0, 16, 1); }
+    if (!R(0, 1)) { px(g, t.r2, 0, 14, 16, 2); px(g, INK, 0, 15, 16, 1); }
+    if (!R(-1, 0)) { px(g, t.r2, 0, 0, 2, 16); px(g, INK, 0, 0, 1, 16); }
+    if (!R(1, 0)) { px(g, t.r2, 14, 0, 2, 16); px(g, INK, 15, 0, 1, 16); }
+    return;
+  }
+  px(g, t.f1, 0, 0, 16, 16);
+  for (let row = 0; row < 4; row++) {
+    if (r(row) < 0.4) px(g, t.f2, 0, row * 4, 16, 3);
+    px(g, t.fd, 0, row * 4 + 3, 16, 1);
+    px(g, t.fd, (Math.floor(r(row + 4) * 12) + (y % 2) * 5) % 16, row * 4, 1, 3);
+  }
+  if (r(9) < 0.25) px(g, t.fd, 3 + Math.floor(r(10) * 9), 1 + Math.floor(r(11) * 3) * 4, 2, 1); // Astloch
+}
+function carpet(g, t, x, y) {
+  const r = k => hash(x, y, k + 140);
+  px(g, (x + y) % 2 ? t.f1 : t.f2, 0, 0, 16, 16);
+  for (let k = 0; k < 7; k++) px(g, t.fd, Math.floor(r(k) * 16), Math.floor(r(k + 7) * 16));
+  px(g, t.fd, 0, 0, 16, 1); px(g, t.fd, 0, 0, 1, 16);
+}
+// Knarzende Diele: helleres, gesprungenes Brett mit Nagelköpfen (erkennbar, aber unaufdringlich)
+function creak(g, t) {
+  px(g, t.wl || PAPER, 1, 4, 14, 3); px(g, t.fd, 1, 7, 14, 1); px(g, t.fd, 1, 3, 14, 1);
+  px(g, t.fd, 5, 5, 3, 1); px(g, t.fd, 8, 4, 2, 1); px(g, INK, 2, 5); px(g, INK, 13, 5);
+  px(g, t.wl || PAPER, 1, 12, 14, 3); px(g, t.fd, 1, 11, 14, 1); px(g, t.fd, 9, 13, 3, 1); px(g, INK, 2, 13); px(g, INK, 13, 13);
+}
+// Eisplatte auf dem Wasser: helle Scholle mit Sprung
+function iceplate(g, t, x, y) {
+  const r = k => hash(x, y, k + 150);
+  px(g, INK, 1, 1, 14, 14); px(g, '#dff1fb', 2, 2, 12, 12); px(g, '#bfe3f5', 2, 11, 12, 3); px(g, '#ffffff', 3, 3, 5, 1); px(g, '#ffffff', 3, 4, 2, 1);
+  const cx = 5 + Math.floor(r(1) * 5);
+  px(g, '#86cbe4', cx, 5, 1, 3); px(g, '#86cbe4', cx + 1, 7, 2, 1); px(g, '#86cbe4', cx + 2, 8, 1, 3);
+}
+// Zielbereich: Ecken und gestrichelter Rand in Gold, nur an den Außenkanten des Bereichs
+function zoneMark(g, st, x, y) {
+  const Z = (dx, dy) => tileAt(st, x + dx, y + dy) === 'Z';
+  g.fillStyle = 'rgba(242,201,76,.26)'; g.fillRect(0, 0, TILE, TILE);
+  for (let k = 0; k < 16; k += 4) {
+    if (!Z(0, -1)) { px(g, INK, k, 0, 3, 2); px(g, GOLD, k, 0, 2, 1); }
+    if (!Z(0, 1)) { px(g, INK, k + 1, 14, 3, 2); px(g, GOLD, k + 2, 15, 2, 1); }
+    if (!Z(-1, 0)) { px(g, INK, 0, k, 2, 3); px(g, GOLD, 0, k, 1, 2); }
+    if (!Z(1, 0)) { px(g, INK, 14, k + 1, 2, 3); px(g, GOLD, 15, k + 2, 1, 2); }
+  }
+}
+// Schneehaube auf allem, was oben eine Kante hat (Dächer, Hecken, Tannen)
+function snowCap(g, t, x, y, h = 3) {
+  const r = k => hash(x, y, k + 160);
+  px(g, t.n1, 0, 0, 16, h);
+  for (let k = 0; k < 16; k += 2) px(g, r(k) < 0.5 ? t.n1 : t.n2, k, h, 2, r(k + 1) < 0.5 ? 1 : 2);
+  px(g, t.n3, 0, 0, 16, 1);
+}
+// Tanne von schräg oben: drei Etagen, Schnee auf den Spitzen
+function fir(g, t, x, y) {
+  const r = k => hash(x, y, k + 170);
+  g.fillStyle = 'rgba(30,42,34,.3)'; g.fillRect(6, 26, 22, 5);
+  px(g, INK, 6, 12, 4, 4); px(g, t.tr, 7, 12, 2, 3);
+  for (const [top, hw] of [[8, 7], [4, 5], [0, 3]]) for (let i = 0; i < 5; i++) {
+    const w2 = Math.max(1, Math.round(hw * (i + 1) / 5));
+    px(g, INK, 8 - w2 - 1, top + i, 2 * w2 + 2, 1);
+    px(g, i < 2 ? t.t1 : t.t2, 8 - w2, top + i, 2 * w2, 1);
+    if (i === 4) px(g, t.t3, 8 - w2, top + i, 2 * w2, 1);
+  }
+  for (const [sx, sy, w2] of [[6, 1, 4], [4, 5, 3], [9, 6, 3], [2, 9, 3], [10, 10, 4]]) if (r(sx) < 0.8) px(g, t.n1, sx, sy, w2, 1);
+}
+// Bude von oben: gestreiftes Dach (Farbe je Bude), Schnee am First, vorn die Theke mit Ware
+const ROOFS = ['#B03B2B', '#2F6B4F', '#3F6FB5', '#C77D1E'];
+function stall(g, t, st, x, y, comp) {
+  const isW = (dx, dy) => tileAt(st, x + dx, y + dy) === '#' && inner(st, x + dx, y + dy), front = !isW(0, 1), r = k => hash(x, y, k + 180);
+  const c = ROOFS[comp % ROOFS.length], roofH = front ? 9 : 16;
+  for (let k = 0; k < 16; k += 4) { px(g, (Math.floor((x * 16 + k) / 4)) % 2 ? c : PAPER, k, 0, 4, roofH); }
+  g.fillStyle = 'rgba(30,42,34,.18)'; g.fillRect(0, (roofH - 2) * P, TILE, 2 * P);
+  if (!isW(0, -1)) snowCap(g, t, x, y, 2);
+  else if (r(1) < 0.5) px(g, t.n1, 2 + Math.floor(r(2) * 9), 2 + Math.floor(r(3) * 4), 4, 2);
+  if (front) {
+    px(g, INK, 0, 9, 16, 1); px(g, t.w3, 0, 10, 16, 2); // Schatten unterm Dach
+    px(g, t.w1, 0, 12, 16, 4); px(g, t.wl, 0, 12, 16, 1); for (let k = 3; k < 16; k += 5) px(g, t.w2, k, 13, 1, 3);
+    for (let k = 0; k < 3; k++) if (r(k + 5) < 0.7) px(g, [GOLD, '#B03B2B', PAPER][k], 2 + k * 5, 10, 2, 2); // Ware auf der Theke
+  }
+  if (!isW(-1, 0)) px(g, INK, 0, 0, 1, 16);
+  if (!isW(1, 0)) px(g, INK, 15, 0, 1, 16);
+  if (!isW(0, -1)) px(g, INK, 0, 0, 16, 1);
+  if (front) px(g, INK, 0, 15, 16, 1);
+}
+// Tapetenwand: oben der Mauerkopf, vorn Streifentapete mit Holzsockel, ab und zu ein Bild
+function tapete(g, t, st, x, y) {
+  const isW = (dx, dy) => tileAt(st, x + dx, y + dy) === '#', front = y + 1 < st.h && !isW(0, 1), r = k => hash(x, y, k + 190);
+  px(g, t.w1, 0, 0, 16, 16); px(g, t.w3, 0, 0, 16, 1); px(g, t.w3, 0, 7, 16, 1);
+  if (front) {
+    px(g, t.w2, 0, 6, 16, 10);
+    for (let k = 1; k < 16; k += 3) px(g, t.wf, k, 6, 1, 7);
+    px(g, t.wl, 0, 6, 16, 1); px(g, t.w3, 0, 13, 16, 3); px(g, t.w1, 0, 13, 16, 1);
+    if (r(1) < 0.22) { px(g, INK, 5, 7, 6, 5); px(g, t.r2, 6, 8, 4, 3); px(g, t.r1, 7, 9, 2, 1); } // Bilderrahmen
+  }
+  if (!isW(0, -1)) px(g, INK, 0, 0, 16, 1);
+  if (!isW(-1, 0)) px(g, INK, 0, 0, 1, 16);
+  if (!isW(1, 0)) px(g, INK, 15, 0, 1, 16);
+  if (front) px(g, INK, 0, 15, 16, 1);
+}
+// Glaswand: schmaler dunkler Rahmen, helles Glas mit Lichtreflex, vorn Milchglas-Streifen
+function glass(g, t, st, x, y) {
+  const isW = (dx, dy) => tileAt(st, x + dx, y + dy) === '#', front = y + 1 < st.h && !isW(0, 1), r = k => hash(x, y, k + 200);
+  px(g, t.w1, 0, 0, 16, 16); px(g, t.w2, 2, 2, 12, front ? 3 : 12); px(g, t.wl, 3, 3, 4, 1); px(g, t.wl, 4, 4, 2, 1); if (!front) px(g, t.w1, 2, 7, 12, 2);
+  if (front) {
+    px(g, t.w3, 0, 6, 16, 1); px(g, t.w2, 0, 7, 16, 8); px(g, t.wf, 0, 10, 16, 2);
+    for (let k = 0; k < 3; k++) px(g, t.wl, 2 + k * 5 + Math.floor(r(k) * 2), 8, 1, 1 + Math.floor(r(k + 3) * 5));
+    px(g, t.w3, (x % 2) * 15, 7, 1, 8);
+  }
+  if (!isW(0, -1)) px(g, INK, 0, 0, 16, 1);
+  if (!isW(-1, 0)) px(g, INK, 0, 0, 1, 16);
+  if (!isW(1, 0)) px(g, INK, 15, 0, 1, 16);
+  if (front) px(g, INK, 0, 15, 16, 1);
+}
+// Stehtisch mit zwei Glühweinbechern (der Dampf steigt in der Ansicht auf)
+function stehtisch(g, t, x, y) {
+  g.fillStyle = 'rgba(30,42,34,.28)'; g.fillRect(8, 26, 18, 4);
+  px(g, INK, 7, 9, 2, 6); px(g, t.v3, 5, 14, 6, 1);
+  for (const [x0, w2, yy] of [[4, 8, 3], [3, 10, 4], [2, 12, 5], [2, 12, 6], [3, 10, 7], [4, 8, 8]]) { px(g, INK, x0 - 1, yy, w2 + 2, 1); px(g, yy < 6 ? t.v1 : t.v2, x0, yy, w2, 1); }
+  px(g, INK, 4, 3, 3, 4); px(g, '#B03B2B', 5, 4, 1, 2); px(g, INK, 9, 4, 3, 4); px(g, '#B03B2B', 10, 5, 1, 2);
+  if (hash(x, y, 211) < 0.5) px(g, t.n1, 6, 2, 4, 1);
+}
+// Möbel: Sessel, Kommode oder Esstisch
+function moebel(g, t, x, y) {
+  const k = Math.floor(hash(x, y, 220) * 3);
+  g.fillStyle = 'rgba(30,42,34,.28)'; g.fillRect(4, 26, 24, 4);
+  if (k === 0) { // Sessel
+    px(g, INK, 2, 3, 12, 12); px(g, t.v1, 3, 4, 10, 4); px(g, t.v2, 3, 8, 10, 6); px(g, t.v3, 3, 8, 2, 6); px(g, t.v3, 11, 8, 2, 6); px(g, t.r2, 6, 9, 4, 3);
+  } else if (k === 1) { // Kommode mit Deckchen
+    px(g, INK, 1, 4, 14, 11); px(g, t.f2, 2, 5, 12, 9); px(g, t.fd, 2, 9, 12, 1); px(g, GOLD, 7, 7, 2, 1); px(g, GOLD, 7, 11, 2, 1); px(g, PAPER, 4, 4, 8, 2);
+  } else { // Tisch mit Kerze
+    px(g, INK, 1, 5, 14, 8); px(g, t.f1, 2, 6, 12, 6); px(g, t.fd, 2, 11, 12, 1); px(g, t.fd, 3, 13, 1, 2); px(g, t.fd, 12, 13, 1, 2); px(g, PAPER, 7, 4, 2, 3); px(g, GOLD, 7, 3, 2, 1);
+  }
+}
+function snowman(g, t, x, y) {
+  g.fillStyle = 'rgba(30,42,34,.25)'; g.fillRect(6, 27, 20, 4);
+  px(g, INK, 3, 7, 10, 8); px(g, t.n1, 4, 8, 8, 6); px(g, t.n2, 4, 12, 8, 2);
+  px(g, INK, 5, 2, 6, 6); px(g, t.n1, 6, 3, 4, 4);
+  px(g, INK, 5, 1, 6, 2); px(g, '#3a3a3a', 6, 0, 4, 2); // Hut
+  px(g, INK, 7, 4); px(g, INK, 9, 4); px(g, '#E0A52B', 8, 5, 2, 1); px(g, '#B03B2B', 5, 7, 6, 1);
+  if (hash(x, y, 230) < 0.5) { px(g, t.tr || '#5a3a1e', 13, 8, 2, 1); px(g, t.tr || '#5a3a1e', 1, 9, 2, 1); }
+}
+// Buffet: weißes Tischtuch, Platten und Schüsseln
+function buffet(g, t, x, y) {
+  const r = k => hash(x, y, k + 240);
+  g.fillStyle = 'rgba(30,42,34,.28)'; g.fillRect(4, 26, 24, 4);
+  px(g, INK, 1, 3, 14, 11); px(g, PAPER, 2, 4, 12, 9); px(g, '#d8cfb6', 2, 11, 12, 2);
+  for (let k = 0; k < 3; k++) { const c = [GOLD, '#B03B2B', '#5BB55A', '#E0A52B'][Math.floor(r(k) * 4)]; px(g, INK, 3 + k * 4, 5 + (k % 2) * 2, 3, 3); px(g, c, 4 + k * 4, 6 + (k % 2) * 2, 1, 1); }
+}
+// Förderband (T im Lager): Gurt mit Rollen, Seitenholme; läuft in Richtung der Nachbarn
+function belt(g, t, st, x, y) {
+  const horiz = tileAt(st, x - 1, y) === 'T' || tileAt(st, x + 1, y) === 'T' || !(tileAt(st, x, y - 1) === 'T' || tileAt(st, x, y + 1) === 'T');
+  g.save();
+  if (!horiz) { g.translate(TILE, 0); g.rotate(Math.PI / 2); }
+  px(g, INK, 0, 2, 16, 12); px(g, '#3a3f46', 0, 4, 16, 8); px(g, '#E0A52B', 0, 3, 16, 1); px(g, '#E0A52B', 0, 12, 16, 1);
+  for (let k = 1; k < 16; k += 4) px(g, '#565e67', k, 4, 1, 8);
+  g.restore();
+}
+// Topfpflanze (T im Büro)
+function plant(g, t) {
+  g.fillStyle = 'rgba(30,42,34,.28)'; g.fillRect(8, 26, 18, 4);
+  px(g, INK, 5, 9, 6, 6); px(g, t.tr, 6, 10, 4, 4);
+  for (const [lx, ly, w2] of [[3, 2, 4], [8, 1, 4], [2, 5, 5], [9, 4, 5], [5, 6, 6]]) { px(g, INK, lx - 1, ly - 1, w2 + 2, 4); px(g, t.t1, lx, ly, w2, 2); px(g, t.t2, lx, ly + 1, w2, 1); }
+}
+// Winter-Schalter für die alten Themen: Eis auf dem Wasser, Schnee auf Boden und Dächern
+function frost(g, t, x, y) {
+  const r = k => hash(x, y, k + 250);
+  g.fillStyle = 'rgba(223,241,251,.6)'; g.fillRect(0, 0, TILE, TILE);
+  px(g, '#ffffff', 2 + Math.floor(r(1) * 8), 3 + Math.floor(r(2) * 9), 4, 1);
+  const cx = 3 + Math.floor(r(3) * 8), cy = 3 + Math.floor(r(4) * 7);
+  px(g, '#86cbe4', cx, cy, 1, 3); px(g, '#86cbe4', cx + 1, cy + 2, 2, 1); px(g, '#86cbe4', cx - 2, cy + 3, 2, 1);
+}
+function snowDust(g, t, x, y, k0 = 0.34) {
+  const r = k => hash(x, y, k + 260);
+  for (let k = 0; k < 5; k++) if (r(k) < k0) { const sx = Math.floor(r(k + 5) * 12), sy = Math.floor(r(k + 10) * 13); px(g, t.n2, sx, sy + 1, 5, 2); px(g, t.n1, sx + 1, sy, 3, 2); }
+}
+
+// Eine Kachel malen (Ursprung = linke obere Ecke der Kachel). b = blocks(st) bei Themen mit Rand.
+function paintTile(g, t, st, b, x, y) {
+  const i = y * st.w + x, ch = st.tiles[i], same = k => (dx, dy) => tileAt(st, x + dx, y + dy) === k, out = outside(st, t, x, y);
+  const hedgeT = ch === 'T' && !t.belt && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy));
+  if (ch === '#') {
+    const rim = !inner(st, x, y);
+    if (t.wall === 'stall') { if (rim) { hedge(g, t, x, y, same('#'), true); snowCap(g, t, x, y); } else stall(g, t, st, x, y, b.comp[i]); }
+    else if (t.wall === 'tapete') { if (rim && out) { hedge(g, t, x, y, same('#'), true); snowCap(g, t, x, y); } else tapete(g, t, st, x, y); }
+    else if (t.wall === 'glass') glass(g, t, st, x, y);
+    else if (!b) wall(g, t, st, x, y);
+    else if (rim) hedge(g, t, x, y, same('#'), true);
+    else house(g, t, st, x, y, t.wall === 'camp' && b.size[b.comp[i]] <= 8, b.comp[i]);
+    if (st.winter && t.edge) snowCap(g, t, x, y, rim ? 2 : 4);
+  } else if (ch === 'W' || ch === 'i' || (ch === 'V' && [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) => tileAt(st, x + dx, y + dy) === 'W').length >= 2)) {
+    water(g, t, st, x, y);
+    if (st.winter) frost(g, t, x, y);
+    if (ch === 'i') iceplate(g, t, x, y);
+  } else if (hedgeT) { hedge(g, t, x, y, same('T'), false); if (st.winter || t.fir) snowCap(g, t, x, y, 2); }
+  else {
+    floor(g, t, st, x, y);
+    if (st.winter && out && ch !== 'P' && t.floor !== 'cobble') snowDust(g, t, x, y);
+    if (ch === '~') { cover(g, t, st, x, y); if (st.winter && out) px(g, t.n1, 4, 1, 8, 2); }
+    else if (ch === 'T') { if (t.belt) belt(g, t, st, x, y); else if (t.wall === 'glass') plant(g, t); else { tree(g, t, x, y); if (st.winter && !t.fir) { px(g, t.n1, 4, 0, 7, 2); px(g, t.n1, 2, 3, 4, 1); px(g, t.n1, 10, 4, 4, 1); } } }
+    else if (ch === 'Z') zoneMark(g, st, x, y);
+    else if (ch === 'k') creak(g, t);
+  }
+}
+
 // Statische Karte: Boden, Wände, Deckung, Plattform (q-pad über dem P-Block). Türen und Objekte zeichnet view.js.
 // Große Karten (64×48) passen als ein Offscreen-Canvas (2048×1536); view.js kopiert pro Bild nur den sichtbaren Ausschnitt.
+// v18: Das Canvas trägt Listen für die bewegte Deko der Ansicht: lights (Wandfronten mit Lichterkette), steam (Glühwein-Tische),
+// outdoor (Uint8Array je Kachel: hier fällt Schnee), belts (Förderband). Plattform: mission.padArt statt q-pad, bei nofight eine Fußmatte.
 export function paintMap(st, t) {
   t = { ...T0, ...t };
   const c = document.createElement('canvas');
@@ -373,37 +634,149 @@ export function paintMap(st, t) {
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
   const b = t.edge ? blocks(st) : null;
+  Object.assign(c, { theme: t, blocks: b, lights: [], steam: [], belts: [], outdoor: new Uint8Array(st.w * st.h) });
+  const snow = t.out || (st.winter && t.edge), strings = t.lights || st.winter;
   for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) {
-    const i = y * st.w + x, ch = st.tiles[i], same = k => (dx, dy) => tileAt(st, x + dx, y + dy) === k;
+    const ch = st.tiles[y * st.w + x];
     g.save(); g.translate(x * TILE, y * TILE);
-    if (ch === '#') {
-      if (!b) wall(g, t, st, x, y);
-      else if (!inner(st, x, y)) hedge(g, t, x, y, same('#'), true);
-      else house(g, t, st, x, y, t.wall === 'camp' && b.size[b.comp[i]] <= 8, b.comp[i]);
-    } else if (ch === 'W' || (ch === 'V' && [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([dx, dy]) => tileAt(st, x + dx, y + dy) === 'W').length >= 2)) water(g, t, st, x, y);
-    else if (ch === 'T' && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy))) hedge(g, t, x, y, same('T'), false);
-    else {
-      floor(g, t, st, x, y);
-      if (ch === '~') cover(g, t, st, x, y);
-      else if (ch === 'T') tree(g, t, x, y);
-    }
+    paintTile(g, t, st, b, x, y);
     g.restore();
+    if (snow && ch !== '#' && outside(st, t, x, y)) c.outdoor[y * st.w + x] = 1;
+    // Lichterkette: an jeder Wandfront (darunter offen), nicht am Kartenrand unten; Buden immer, sonst jede zweite Kachel dichter Reihen
+    if (strings && ch === '#' && y + 1 < st.h && tileAt(st, x, y + 1) !== '#' && (t.wall === 'stall' ? inner(st, x, y) : hash(x, y, 300) < (t.wall === 'glass' ? 0.35 : 0.7))) c.lights.push({ x, y });
+    if (t.cover === 'stehtisch' && ch === '~') c.steam.push({ x, y });
+    if (t.belt && ch === 'T') c.belts.push({ x, y });
   }
   if (st.pads.length) {
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);
     const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
-    const pad = img('art/q-pad.png');
-    if (pad) g.drawImage(pad, x0 * TILE - 4, y0 * TILE - 4, w * TILE + 8, h * TILE + 8);
-    else { g.fillStyle = '#9aa0a6'; g.fillRect(x0 * TILE, y0 * TILE, w * TILE, h * TILE); }
+    const art = st.mission?.padArt, pad = art ? img(`art/${art}.png`) : st.mission?.nofight ? null : img('art/q-pad.png');
+    if (pad && art) { const s = Math.min(w, h) * TILE + 8; g.drawImage(pad, x0 * TILE + (w * TILE - s) / 2, y0 * TILE + (h * TILE - s) / 2, s, s); }
+    else if (pad) g.drawImage(pad, x0 * TILE - 4, y0 * TILE - 4, w * TILE + 8, h * TILE + 8);
+    else if (st.mission?.nofight) { // Fußmatte: Start und Ziel ohne Untertasse
+      g.fillStyle = INK; g.fillRect(x0 * TILE + 2, y0 * TILE + 2, w * TILE - 4, h * TILE - 4);
+      g.fillStyle = '#8a5d36'; g.fillRect(x0 * TILE + 4, y0 * TILE + 4, w * TILE - 8, h * TILE - 8);
+      g.fillStyle = '#b0824e'; for (let k = 8; k < w * TILE - 8; k += 6) g.fillRect(x0 * TILE + k, y0 * TILE + 8, 2, h * TILE - 16);
+      g.fillStyle = GOLD; g.fillRect(x0 * TILE + 6, y0 * TILE + 6, w * TILE - 12, 2); g.fillRect(x0 * TILE + 6, (y0 + h) * TILE - 8, w * TILE - 12, 2);
+    } else { g.fillStyle = '#9aa0a6'; g.fillRect(x0 * TILE, y0 * TILE, w * TILE, h * TILE); }
   }
   return c;
+}
+// Kachel (und ihre Nachbarn, wegen der Ränder) neu malen: gebrochenes Eis
+export function repaintTiles(c, st, x, y) {
+  const g = c.getContext('2d');
+  for (let ty = y - 1; ty <= y + 1; ty++) for (let tx = x - 1; tx <= x + 1; tx++) {
+    if (tx < 0 || ty < 0 || tx >= st.w || ty >= st.h || st.tiles[ty * st.w + tx] === 'P') continue;
+    g.save(); g.translate(tx * TILE, ty * TILE); g.clearRect(0, 0, TILE, TILE);
+    paintTile(g, c.theme, st, c.blocks, tx, ty);
+    g.restore();
+  }
+}
+
+// Objekt-Platzhalter, solange art/<name>.png fehlt: Karton mit Band in einer Farbe aus dem Namen
+export function placeholder(g, x, y, s, name = '') {
+  let h = 0;
+  for (let k = 0; k < name.length; k++) h = (h * 31 + name.charCodeAt(k)) >>> 0;
+  const c = BOXES[h % BOXES.length], x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2), u = Math.max(2, Math.round(s / 12));
+  g.fillStyle = INK; g.fillRect(x0, y0 + u, s, s - u);
+  g.fillStyle = '#c99f68'; g.fillRect(x0 + u, y0 + 2 * u, s - 2 * u, s - 3 * u);
+  g.fillStyle = '#a47b48'; g.fillRect(x0 + u, y0 + s - 3 * u, s - 2 * u, 2 * u);
+  g.fillStyle = c; g.fillRect(Math.round(x - u), y0 + 2 * u, 2 * u, s - 3 * u); g.fillRect(x0 + u, Math.round(y - u / 2), s - 2 * u, 2 * u);
+  g.fillStyle = PAPER; g.fillRect(x0 + 2 * u, y0 + 3 * u, 2 * u, u);
+}
+// Lichterkette an einer Wandfront (Kachel x, y): Draht mit Durchhang, vier Birnen, Lauflicht
+const BULBS = ['#E0634C', '#F2C94C', '#5BB55A', '#5c9fcf'];
+export function lightString(g, x, y, t) {
+  const x0 = x * TILE, y0 = y * TILE + 21, step = Math.floor(t / 240);
+  g.fillStyle = INK;
+  for (let k = 0; k < 8; k++) g.fillRect(x0 + k * 4, y0 + (k % 4 === 1 || k % 4 === 2 ? 2 : 0), 4, 1);
+  for (let k = 0; k < 4; k++) {
+    const on = (k + x * 4 + step) % 4 === 0, bx = x0 + 2 + k * 8, by = y0 + (k % 2 ? 3 : 2);
+    g.fillStyle = INK; g.fillRect(bx - 1, by - 1, 5, 5);
+    g.globalAlpha = on ? 1 : 0.55; g.fillStyle = BULBS[(k + x) % 4]; g.fillRect(bx, by, 3, 3);
+    if (on) { g.globalAlpha = 0.28; g.fillRect(bx - 3, by - 3, 9, 9); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(bx, by, 1, 1); }
+    g.globalAlpha = 1;
+  }
+}
+// Dampf über einem Glühwein-Tisch
+export function steam(g, x, y, t) {
+  g.fillStyle = PAPER;
+  for (let j = 0; j < 4; j++) {
+    const ph = (t / 1500 + j / 4 + hash(x, y, 7)) % 1;
+    g.globalAlpha = 0.7 * (1 - ph);
+    g.fillRect(Math.round(x + (j % 2 ? 4 : -5) + Math.sin(ph * 6 + j) * 3), Math.round(y - ph * 20), 2 + (ph > 0.5 ? 1 : 0), 2 + (ph > 0.5 ? 1 : 0));
+  }
+  g.globalAlpha = 1;
+}
+// Schneeflocken über einer Außenkachel: zwei bis drei je Kachel, jede fällt in ihrer Spalte und pendelt
+export function snowfall(g, x, y, t) {
+  g.fillStyle = '#ffffff';
+  for (let j = 0; j < 3; j++) {
+    const h = hash(x, y, j + 400);
+    if (h < 0.3) continue;
+    const ph = (t / (2600 + h * 2200) + hash(x, y, j + 410)) % 1, big = h > 0.8;
+    g.globalAlpha = 0.55 + 0.4 * h;
+    g.fillRect(Math.round(x * TILE + hash(x, y, j + 420) * 28 + Math.sin(t / 700 + h * 9) * 3), Math.round(y * TILE + ph * TILE), big ? 3 : 2, big ? 3 : 2);
+  }
+  g.globalAlpha = 1;
+}
+// Paket, das über ein Förderband-Feld wandert
+export function parcel(g, x, y, t) {
+  const ph = (t / 2400 + hash(x, y, 9)) % 1;
+  if (hash(x, y, 10) < 0.5) return;
+  const px0 = Math.round(x * TILE + ph * TILE - 5), py0 = y * TILE + 11;
+  g.fillStyle = INK; g.fillRect(px0, py0, 10, 10); g.fillStyle = '#c99f68'; g.fillRect(px0 + 1, py0 + 1, 8, 8); g.fillStyle = PAPER; g.fillRect(px0 + 4, py0 + 1, 2, 8);
+}
+// ---------- v18: festliche Deko über den alten Figuren (festive), nie über echten Gesichtern ----------
+// Weihnachtsmütze auf den Kopf eines Sprites: (x, y) = Kopfmitte oben
+export function santaHat(g, x, y, flip = false) {
+  x = Math.round(x); y = Math.round(y);
+  const d = flip ? -1 : 1;
+  g.fillStyle = INK; g.fillRect(x - 7, y - 2, 14, 5); g.fillRect(x - 5, y - 7, 10, 6); g.fillRect(x - 2 + d * 3, y - 10, 7, 5);
+  g.fillStyle = '#B03B2B'; g.fillRect(x - 4, y - 6, 8, 5); g.fillRect(x - 1 + d * 3, y - 9, 5, 4);
+  g.fillStyle = PAPER; g.fillRect(x - 6, y - 1, 12, 3); g.fillRect(x + d * 6 - 1, y - 10, 3, 3);
+}
+// Lichterkette um eine Drohne: blinkende Punkte auf einer Ellipse
+export function lightRing(g, x, y, t, r = 15) {
+  const step = Math.floor(t / 200);
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * 2 * Math.PI, bx = Math.round(x + Math.cos(a) * r), by = Math.round(y + Math.sin(a) * r * 0.45);
+    g.fillStyle = INK; g.fillRect(bx - 2, by - 2, 4, 4);
+    g.globalAlpha = (k + step) % 3 === 0 ? 1 : 0.5; g.fillStyle = BULBS[k % 4]; g.fillRect(bx - 1, by - 1, 2, 2); g.globalAlpha = 1;
+  }
+}
+// Weihnachtspulli: rot-grünes Zickzack-Band über dem Bauch
+export function sweater(g, x, y) {
+  x = Math.round(x); y = Math.round(y);
+  g.fillStyle = INK; g.fillRect(x - 8, y + 2, 16, 8);
+  g.fillStyle = '#B03B2B'; g.fillRect(x - 7, y + 3, 14, 6);
+  g.fillStyle = PAPER; for (let k = -6; k < 6; k += 4) { g.fillRect(x + k, y + 5, 2, 1); g.fillRect(x + k + 2, y + 6, 2, 1); }
+  g.fillStyle = '#2F6B4F'; g.fillRect(x - 7, y + 8, 14, 1);
+}
+// Rüther als Hindernis: echtes Gesicht im roten Rahmen mit Ecken (kein Seltenheitsrahmen, nichts über dem Gesicht)
+export const FOE_FRAME = '#B03B2B';
+export function foeFace(g, face, x, y, size) {
+  const s = Math.round(size), x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2);
+  g.fillStyle = INK;
+  for (const [cx, cy] of [[x0 - 3, y0 - 3], [x0 + s - 3, y0 - 3], [x0 - 3, y0 + s - 3], [x0 + s - 3, y0 + s - 3]]) g.fillRect(cx, cy, 6, 6);
+  faceFrame(g, face, x, y, size, null, { color: FOE_FRAME });
+  g.fillStyle = GOLD;
+  for (const [cx, cy] of [[x0 - 2, y0 - 2], [x0 + s - 2, y0 - 2], [x0 - 2, y0 + s - 2], [x0 + s - 2, y0 + s - 2]]) g.fillRect(cx, cy, 4, 4);
+}
+// Ofen-Anzeige: Dinonugget von blass über goldbraun bis verbrannt (k = 0 frisch … 1 verbrannt)
+export function nuggetColor(k) {
+  const stops = [[0, [239, 226, 189]], [0.45, [224, 165, 43]], [0.8, [154, 92, 30]], [1, [42, 26, 16]]];
+  let a = stops[0], b = stops[stops.length - 1];
+  for (let i = 0; i + 1 < stops.length; i++) if (k >= stops[i][0] && k <= stops[i + 1][0]) { a = stops[i]; b = stops[i + 1]; }
+  const f = b[0] === a[0] ? 0 : (Math.max(0, Math.min(1, k)) - a[0]) / (b[0] - a[0]);
+  return `rgb(${a[1].map((v, i) => Math.round(v + (b[1][i] - v) * f)).join(',')})`;
 }
 
 // Tür in waagrechter Wand (Wand links/rechts)?
 export const doorHoriz = (st, d) => tileAt(st, d.x - 1, d.y) === '#' || tileAt(st, d.x + 1, d.y) === '#';
 
 // Tür: k = 0 zu … 1 offen; locked zeigt die rote Lampe, öffnend blinkt sie gelb, offen grün
-export function drawDoor(g, t, d, horiz, k, locked, now) {
+export function drawDoor(g, t, d, horiz, k, locked, now, shut = false) {
   g.save();
   g.translate(d.x * TILE, d.y * TILE);
   if (!horiz) { g.translate(TILE, 0); g.rotate(Math.PI / 2); }
@@ -415,16 +788,16 @@ export function drawDoor(g, t, d, horiz, k, locked, now) {
       if (w > 2) px(g, t.d2, x0 + (x0 ? 1 : w - 2), 7, 1, 2);
     }
   }
-  const lamp = locked && k === 0 ? '#E0634C' : k < 1 ? (Math.floor(now / 120) % 2 ? GOLD : '#7a6a2a') : '#5BB55A';
+  const lamp = locked && k === 0 ? '#E0634C' : shut ? '#9AA0A6' : k < 1 ? (Math.floor(now / 120) % 2 ? GOLD : '#7a6a2a') : '#5BB55A';
   if (locked || k < 1) { px(g, INK, 7, 3, 2, 2); px(g, lamp, 7, 3, 2, 2); }
   g.restore();
 }
 
 // Echtes Gesicht im Seltenheitsrahmen (eckig): Mitte x/y, size = Außenmaß in Weltpixeln
-export function faceFrame(g, face, x, y, size, rarity, { grey = false, src = '' } = {}) {
+export function faceFrame(g, face, x, y, size, rarity, { grey = false, src = '', color = null } = {}) {
   const s = Math.round(size), x0 = Math.round(x - s / 2), y0 = Math.round(y - s / 2);
   g.fillStyle = INK; g.fillRect(x0 - 1, y0 - 1, s + 2, s + 2);
-  g.fillStyle = RARITY_COLOR[rarity] || RARITY_COLOR.normal; g.fillRect(x0, y0, s, s);
+  g.fillStyle = color || RARITY_COLOR[rarity] || RARITY_COLOR.normal; g.fillRect(x0, y0, s, s);
   const im = grey ? variant(src, 'grey') : face;
   g.fillStyle = '#E8D7A8'; g.fillRect(x0 + 2, y0 + 2, s - 4, s - 4);
   if (im) { g.imageSmoothingEnabled = true; g.drawImage(im, x0 + 2, y0 + 2, s - 4, s - 4); g.imageSmoothingEnabled = false; }
@@ -509,7 +882,7 @@ export function paintMini(st, t, s) {
   const c = document.createElement('canvas');
   c.width = st.w * s; c.height = st.h * s;
   const g = c.getContext('2d');
-  const col = { '#': t.w3, W: t.q2, T: t.h2, '~': t.v2, P: '#c9ced3', D: t.d1, L: '#E0634C' };
+  const col = { '#': t.w3, W: st.winter ? '#bfe3f5' : t.q2, T: t.h2, '~': t.v2, P: '#c9ced3', D: t.d1, L: '#E0634C', Z: GOLD, i: '#dff1fb', O: t.v1, Q: t.v3 };
   for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) {
     const ch = st.tiles[y * st.w + x];
     g.fillStyle = ch === '#' && t.edge && !inner(st, x, y) ? t.h3 : col[ch] || ((x + y) % 2 ? t.f1 : t.f2);

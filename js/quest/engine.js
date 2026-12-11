@@ -2119,7 +2119,8 @@ function fleeStep(st, e, dt, ev) {
   }
   const cx = Math.floor(e.x), cy = Math.floor(e.y);
   if (Math.hypot(e.x - cx - 0.5, e.y - cy - 0.5) > 0.05) { e.path = [{ x: cx, y: cy }]; return walk(e, enemySpeed(st, e), dt); } // erst in die Kachelmitte
-  const pur = st.units.filter(u => !u.down && !u.held);
+  // Verfolger: wer nicht festgequatscht ist. Ein Einzelner, der gerade aus der Diskussion kommt, drängt ihn nicht (sonst triebe einer allein ihn ins Bad)
+  const pur = st.units.filter(u => !u.down && !u.held && !(near.length === 1 && near[0] === u && u.immuneUntil > st.time));
   const D = pur.length ? distField(st.w, st.h, walkable(st), pur) : null, dAt = (x, y) => (D ? D[y * st.w + x] : Infinity);
   const here = dAt(cx, cy);
   if (here > F.fear) { // keiner da: stehen bleiben; aus dem offenen Zielbereich zurück nach Hause
