@@ -14,7 +14,7 @@ export default [
       time: 'Schichtende. Das Rolltor geht runter, die Bestellung bleibt „in Bearbeitung“.',
     },
     legend: {
-      c: { art: 'q-kiste', name: 'Karton', kind: 'search', tall: true, hits: 3, ms: 2500, gives: 'paket', done: 'Ein Paket! Sogar mit Inhalt.', empty: 'Leer. Nur Luftpolsterfolie.' },
+      c: { art: 'q-kiste', name: 'Karton', kind: 'search', tall: true, hits: 3, ms: 3000, gives: 'paket', done: 'Ein Paket! Sogar mit Inhalt.', empty: 'Leer. Nur Luftpolsterfolie.' },
     },
     things: { paket: { art: 'q-paket', label: 'Paket', slow: 0.8 } },
     layouts: [{
@@ -48,8 +48,13 @@ export default [
     id: 'kuendigung', name: 'Kündigung', place: 'Rabino-Versandlager, Büroflur', theme: 'lager',
     timeMs: 210_000, nofight: true, mirror: false, exitLabel: 'Gekündigt!',
     objective: { type: 'do', label: 'Kündigung einwerfen', art: 'q-postfach' },
-    intro: 'x', hint: 'x',
-    texts: { success: 'x', fail: 'x', time: 'x' },
+    intro: 'Hildegard hat aus Versehen zwölf Abos abgeschlossen. Kündigen geht bei Rabino nur schriftlich, in dreifacher Ausfertigung, persönlich eingeworfen in Moshes Postfach.',
+    hint: 'Formular im Kopierraum ziehen, ins Postfach werfen, dreimal. Wen ein Berater erwischt, dem verkauft er ein Upgrade: 500 Sats.',
+    texts: {
+      success: 'Dreimal eingeworfen. Antwort von Rabino: „Ihre Kündigung wird in 12 bis 14 Monaten bearbeitet.“',
+      fail: 'Die Abos laufen weiter. Das Premium-Upgrade jetzt auch.',
+      time: 'Postschluss. Das Abo hat sich gerade um ein Jahr verlängert.',
+    },
     legend: {
       f: { art: 'q-zettel', name: 'Formularständer', ms: 1500, quiet: true, gives: 'kuendigung', say: 'Formular 12b. Bitte in Druckbuchstaben.' },
       m: { art: 'q-postfach', name: 'Moshes Postfach', ms: 2500, needs: 'kuendigung', goal: true, n: 3, done: 'Eingeworfen.' },
@@ -73,12 +78,12 @@ export default [
         '##################',
       ],
       variants: [{
-        id: 'buerozeit', name: 'Bürozeit', desc: 'x',
+        id: 'buerozeit', name: 'Bürozeit', desc: 'Ein Berater geht den Flur ab und bleibt am Flurende stehen, einer pendelt durch die Durchgangsbüros. Moshe schaut aus dem Chefbüro, Ramona bestellt in der Teeküche mit Unlimited Credits.',
         enemies: [
           { type: 'xmasberater', at: [16, 5], dir: 0, talks: 5000, cost: 500, patrol: [[16, 5, 3000], [5, 5, 1500]] },
           { type: 'xmasberater', at: [6, 2], dir: 180, talks: 5000, cost: 500, patrol: [[6, 2, 2000], [12, 2, 2000]] },
           { type: 'moshe', at: [15, 9], dir: 180, talks: 6000, patrol: [[15, 9, 3000, 180], [14, 8, 2500, 270]] },
-          { type: 'ramona', at: [4, 9], dir: 270, look: [270, 0, 180] },
+          { type: 'ramona', at: [1, 10], dir: 0, look: [0, 315, 270] },
         ],
       }],
     }],
@@ -88,11 +93,16 @@ export default [
     timeMs: 210_000, nofight: true, mirror: false, exitLabel: 'Und Schnitt!',
     takt: { a: 9500, b: 6500, at: [8, 8], label: 'Kamera läuft' },
     objective: { type: 'laps', n: 3, takt: true, alert: 0.25, span: 6, label: 'Durchs Bild laufen', art: 'q-kamera' },
-    intro: 'x', hint: 'x',
-    texts: { success: 'x', fail: 'x', time: 'x' },
+    intro: 'Moshe dreht zwischen den Geldsäcken sein neues Video: „Drei Tricks, die keiner kennt.“ Viktor findet, er hätte dazu auch etwas zu sagen.',
+    hint: 'Nur wenn die Kamera läuft, zählt der Lauf durchs Bild, und nur dann schauen Moshe und der Berater an der Kamera nicht hin. Nach jedem Lauf sehen alle weiter.',
+    texts: {
+      success: 'Dreimal im Bild, dreimal mit Wortbeitrag. Das Video heißt jetzt „Vier Tricks“.',
+      fail: 'Das Video geht ohne Gastauftritt online.',
+      time: 'Drehschluss. Der Akku der Kamera hat länger durchgehalten als ihr.',
+    },
     legend: {
       s: { art: 'q-sack', name: 'Geldsack', tall: true, ms: 600, quiet: true, done: 'Nur Zeitungspapier.' },
-      k: { art: 'q-kamera', name: 'Kamera', ms: 600, quiet: true, done: 'Läuft. Leider.' },
+      v: { art: 'q-kamera', name: 'Kamera', ms: 600, quiet: true, done: 'Läuft. Leider.' },
     },
     layouts: [{
       id: 'set', name: 'Drehset', gate: [16, 11],
@@ -105,14 +115,14 @@ export default [
         '#....ZZZZZZZ.....#',
         '#....ZZZZZZZ.....#',
         '#................#',
-        '#.......k........#',
+        '#.......v........#',
         '########....###..#',
         '#PP..............#',
         '#PP......~.......#',
         '##################',
       ],
       variants: [{
-        id: 'dreh', name: 'Drehtag', desc: 'x',
+        id: 'dreh', name: 'Drehtag', desc: 'Moshe steht vor der Kamera, ein Berater führt sie. Hinter den Geldsäcken geht einer auf und ab, und Christian wartet am Rand auf seine Chance, Bitcoin zu erwähnen.',
         enemies: [
           { type: 'moshe', at: [8, 5], dir: 90, takt: true },
           { type: 'xmasberater', at: [9, 8], dir: 270, takt: true, look: [180, 0, 270] },

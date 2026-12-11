@@ -10,6 +10,145 @@
 // - Kommoden, Telefon, Kübel und Fenster sitzen in der Wand bzw. Hecke, nie im Raum (keine neuen Ecken).
 // - Jede Karte hat genau drei Rundläufe. Drei Stück Seife (oder Türen) machen daraus eine Sackgasse.
 
+// ---------- Heiligabend bei Hildegard ----------
+// Hildegard (confiscate) beachtet nur, wer ein Geschenk trägt. Alle anderen (Viktor, Tanten, Christian, Micha) quatschen jeden fest.
+const HILDE = { type: 'hildegard', confiscate: true, talks: 6000 };
+
+const heiligabend = {
+  id: 'heiligabend', name: 'Heiligabend bei Hildegard', place: 'Bei Hildegard, kurz vor der Bescherung', theme: 'haus',
+  timeMs: null, nofight: true, finish: 'goal', padArt: 'q-auto', oven: { ms: 150_000, add: 30_000 },
+  objective: { type: 'do', min: 3, label: 'Geschenke unter den Baum', art: 'q-gift' },
+  intro: 'Heiligabend, kurz vor der Bescherung, und die Geschenke der Rüthers liegen noch im Kofferraum. Hildegard pendelt zwischen Küche, Esszimmer und Wohnzimmer und hat alles im Blick, vor allem den Ofen. Tragt mindestens drei Geschenke ungesehen unter den Baum, bevor das Essen fertig ist.',
+  hint: 'Jeder trägt ein Geschenk. Wen Hildegard damit erwischt, der gibt es ab und hilft 6 s beim Tischdecken; ohne Geschenk lässt sie euch in Ruhe. Der Ofen ist die Uhr: Runterdrehen bringt 30 s und geht nur alle 45 s, und die Küche liegt mitten in ihrer Runde.',
+  texts: {
+    success: 'Drei Geschenke liegen unter dem Baum, und keiner hat etwas gesehen. Hildegard läutet das Glöckchen, die Familie setzt sich an den Tisch, und in der Mitte dampft ein großer Teller goldbrauner Dinonuggets. „Die esst ihr doch so gern.“ Frohe Weihnachten.',
+    fail: 'Unter dem Baum liegt zu wenig. Hildegard fragt in die Runde, wer dieses Jahr wieder nichts besorgt hat.',
+    burnt: 'Es riecht verbrannt. Hildegard reißt den Ofen auf: Die Dinonuggets sind schwarz wie Grillkohle. Die Bescherung wird verschoben, es gibt Butterbrot, und alle helfen beim Lüften.',
+  },
+  legend: {
+    a: { art: 'q-gift', name: 'Kofferraum', ms: 1200, gives: 'geschenk', quiet: true, say: 'Eins nach dem anderen.' },
+    b: { art: 'q-tanne-deko', name: 'Weihnachtsbaum', ms: 1500, needs: 'geschenk', goal: true, n: 3, tall: true, quiet: true, done: 'Liegt unterm Baum.' },
+    o: { art: 'q-oven', name: 'Ofen', ms: 3000, oven: true, cd: 45_000, done: 'Runtergedreht. Die Dinonuggets bleiben noch etwas blass.', say: 'Auf 120 Grad. Merkt sie nie.' },
+  },
+  things: { geschenk: { art: 'q-gift', label: 'Geschenk', slow: 0.6 } },
+  layouts: [
+    {
+      // Oben Küche (Ofen), Esszimmer, Wohnzimmer (Baum); darunter Hauswirtschaftsraum, Flur, Garderobe; unten die Einfahrt, rechts der Weg
+      // ums Haus zur Terrassentür. Vier Wege zum Baum: Flur und Garderobe, Flur und Esszimmer, Seitentür und Küche, außen herum.
+      id: 'vorderhaus', name: 'Vorderhaus', gate: [2, 14], outdoor: [[0, 14, 35, 18], [20, 13, 35, 13], [33, 0, 35, 12]],
+      map: [
+        '####################################',
+        '#...o...#..........#............#T.#',
+        '#.......#..~~~~~~..#......b.....#..#',
+        '#.......D..~~~~~~..D............#..#',
+        '#....~..#..........#............D.~#',
+        '#.......#..........#....~.~.....#..#',
+        '#.......#....~.....#............#..#',
+        '###D######D#########...........~#.T#',
+        '#....#........#....#............#..#',
+        '#....#........#....D............#..#',
+        '#....D........D....#..~.........#~.#',
+        '#..~.#...~....#..~.#............#..#',
+        '#....#........#....##############..#',
+        '##D#####DD##########T..............#',
+        '#T.................................#',
+        '#...~....PP....~........~......~...#',
+        '#........PPa.......................#',
+        '#T............T.........T.........T#',
+        '####################################',
+      ],
+      variants: [
+        {
+          id: 'ruhe', name: 'Ruhe vor dem Sturm', desc: 'Noch ist keiner da außer Hildegard. Und Viktor: Der sitzt seit dem Mittag auf dem Sofa vor dem Baum und will über die Mehrwertsteuer auf Geschenkpapier reden. Um den macht jeder einen Bogen, am besten hinter dem Baum entlang.',
+          enemies: [
+            { ...HILDE, at: [3, 3], dir: 270, patrol: [[3, 3, 3000, 270], [13, 5, 1500, 0], [24, 3, 3500, 0], [13, 5, 1000, 180]] },
+            { type: 'viktor', at: [25, 5], dir: 270, look: [270, 90] },
+          ],
+        },
+        {
+          id: 'verwandtschaft', name: 'Verwandtschaft ist da', desc: 'Die Tanten sind zu früh und stehen im Flur. Wer an ihnen vorbei will, erfährt alles über Onkel Herberts Hüfte. Tante Gisela raucht heimlich am Weg ums Haus. Bleibt die Seitentür, und die führt durch die Küche.',
+          enemies: [
+            { ...HILDE, at: [3, 3], dir: 270, patrol: [[3, 3, 3000, 270], [13, 5, 1500, 0], [24, 3, 3500, 0], [13, 5, 1000, 180]] },
+            { type: 'tante', at: [11, 9], dir: 180, look: [180, 90, 0] },
+            { type: 'tante', at: [12, 11], dir: 0, patrol: [[12, 11, 1500, 180], [16, 10, 1500, 0], [17, 9, 1500, 0]] },
+            { type: 'tante', at: [33, 8], dir: 90, look: [90, 180, 270, 180] },
+          ],
+        },
+        {
+          id: 'stromausfall', name: 'Stromausfall', desc: 'Michas Lichterkette mit 4.000 Lämpchen hat die Sicherung rausgehauen. Alle sehen nur halb so weit, dafür laufen jetzt alle durchs Haus und suchen irgendwas: Micha den Sicherungskasten, Viktor die Fernbedienung, Christian draußen die Schuld bei den Nachbarn.',
+          over: { dark: true },
+          enemies: [
+            { ...HILDE, at: [3, 3], dir: 270, patrol: [[3, 3, 3000, 270], [13, 5, 1500, 0], [24, 3, 3500, 0], [13, 5, 1000, 180]] },
+            { type: 'viktor', at: [22, 8], dir: 0, patrol: [[22, 8, 2000, 0], [29, 9, 2000, 270], [29, 4, 1500, 180], [22, 6, 1000, 90]] },
+            { type: 'tante', at: [7, 9], dir: 90, patrol: [[7, 9, 1500, 90], [12, 11, 1500, 0], [16, 10, 2000, 0]] },
+            { type: 'christian', at: [33, 9], dir: 90, look: [90, 180, 270, 180] },
+            { type: 'micha', at: [2, 10], dir: 0, look: [0, 90, 270] },
+          ],
+        },
+      ],
+    },
+    {
+      // Unten links die Garage mit dem Auto, dazwischen der verschneite Garten (Schneemänner und Hecken als Deckung), oben das Haus:
+      // Küche (Ofen), Wohnzimmer (Baum), Wintergarten (gedeckter Tisch). Drei Türen: Küchentür, Terrassentür, Wintergarten.
+      id: 'gartenseite', name: 'Gartenseite', gate: [5, 21], outdoor: [[7, 8, 35, 23], [0, 8, 6, 16]],
+      map: [
+        '####################################',
+        '#...o...#..............#...........#',
+        '#.......#......b.......#...~~~~....#',
+        '#.......#..........~...#...~~~~....#',
+        '#....~..D..........~...D...........#',
+        '#.......#..........~...#...........#',
+        '#.......#..............#...........#',
+        '####D##########DD############D######',
+        '#..................................#',
+        '#........~................~........#',
+        '#..................................#',
+        '#..TTTT..........~.......TTTTT.....#',
+        '#..........~..................~....#',
+        '#.................TTTT.............#',
+        '#......~...................~.......#',
+        '#..........TTT..........~.......T..#',
+        '#..................~...............#',
+        '#######.......................TTT..#',
+        '#.....#....~........TT.............#',
+        '#.PP..#.............TT......~......#',
+        '#.PPa.D.......~....................#',
+        '#.....#..................~.......T.#',
+        '#.....#............................#',
+        '####################################',
+      ],
+      variants: [
+        {
+          id: 'ruhe-garten', name: 'Ruhe vor dem Sturm', desc: 'Der Garten liegt still im Schnee. Drinnen dreht Hildegard ihre Runde von der Küche bis in den Wintergarten, und Viktor liegt quer auf dem Sofa und bewacht den Baum, ohne es zu wissen. Links am Baum vorbei sieht er euch nicht.',
+          enemies: [
+            { ...HILDE, at: [4, 3], dir: 270, patrol: [[4, 3, 3000, 270], [12, 4, 1500, 0], [28, 4, 2500, 90], [12, 5, 1000, 180]] },
+            { type: 'viktor', at: [19, 4], dir: 180, look: [180, 0] },
+          ],
+        },
+        {
+          id: 'verwandtschaft-garten', name: 'Verwandtschaft ist da', desc: 'Die Tanten sind „nur kurz frische Luft schnappen“: Eine läuft die Terrasse ab, die andere bewundert den Schneemann mitten im Garten. Hinter Hecken und Schneemännern kommt man vorbei, auf dem freien Rasen nicht.',
+          enemies: [
+            { ...HILDE, at: [4, 3], dir: 270, patrol: [[4, 3, 3000, 270], [12, 4, 1500, 0], [28, 4, 2500, 90], [12, 5, 1000, 180]] },
+            { type: 'tante', at: [8, 8], dir: 90, patrol: [[8, 8, 2500, 90], [26, 8, 2500, 90]] },
+            { type: 'tante', at: [17, 12], dir: 90, look: [90, 180, 0] },
+          ],
+        },
+        {
+          id: 'stromausfall-garten', name: 'Stromausfall', desc: 'Michas Lichterkette hat die Sicherung rausgehauen, das ganze Haus ist dunkel. Alle sehen nur halb so weit. Christian leuchtet mit dem Handy den Garten ab, Micha sucht an der Küchentür den Sicherungskasten, und eine Tante hält auf der Terrasse Ausschau nach dem Elektriker.',
+          over: { dark: true },
+          enemies: [
+            { ...HILDE, at: [4, 3], dir: 270, patrol: [[4, 3, 3000, 270], [12, 4, 1500, 0], [28, 4, 2500, 90], [12, 5, 1000, 180]] },
+            { type: 'viktor', at: [19, 4], dir: 180, look: [180, 0] },
+            { type: 'tante', at: [12, 8], dir: 90, patrol: [[12, 8, 2500, 90], [30, 8, 2500, 90]] },
+            { type: 'christian', at: [10, 10], dir: 0, patrol: [[10, 10, 1500, 90], [28, 10, 1500, 90], [28, 20, 1500, 180], [12, 21, 1500, 270]] },
+            { type: 'micha', at: [4, 9], dir: 90, look: [90, 0, 180] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 // ---------- Stille Nacht, stinkende Nacht ----------
 const SCHLUESSEL = { schluessel: { art: 'q-key', label: 'Schlüssel' } };
 const KOMMODE = {
@@ -32,7 +171,9 @@ const FENSTER = {
 const stillenacht = {
   id: 'stillenacht', name: 'Stille Nacht, stinkende Nacht', place: 'Bei Hildegard, erster Weihnachtstag', theme: 'haus',
   timeMs: 300_000, nofight: true, finish: 'goal', soap: 3, closable: true,
-  flee: { gas: { every: [15_000, 25_000], ms: 6000, len: 3 } },
+  // fear 9: Er läuft früh los, sonst hängen ihm zwei Rüther (Tempo 3,0 gegen 2,8) nach einer halben Minute an den Fersen.
+  // panic 1.2: gestellt ist er erst, wenn neben ihm kein Feld mehr frei ist, das nicht direkt an einem Rüther liegt (Ecke, Sackgasse, Zange).
+  flee: { fear: 9, panic: 1.2, gas: { every: [9000, 14_000], ms: 6000, len: 3 } },
   objective: { type: 'flee', label: 'Viktor unter die Dusche', art: 'q-soap' },
   intro: 'Erster Weihnachtstag, um drei kommt die Verwandtschaft, und Viktor hat seit dem Campingplatz an der Mosel nicht geduscht. Freiwillig geht er nicht, er hat Argumente. Treibt ihn ins Bad und macht die Tür hinter ihm zu, bevor es klingelt.',
   hint: 'Viktor weicht immer dorthin aus, wo keiner von euch ist, und läuft im Kreis, solange es einen Kreis gibt. Seife und geschlossene Türen sind für ihn Wände: Macht aus dem Rundlauf eine Sackgasse und kommt dann zu zweit. Wer allein vor ihm steht, wird in eine Diskussion verwickelt.',
@@ -47,10 +188,11 @@ const stillenacht = {
     {
       // Flur (y 9–10) mit je zwei Türen an beiden Enden. Rundläufe: Kinderzimmer – Balkon – Viktors Zimmer; Gästezimmer – Nähzimmer;
       // Arbeitszimmer – Bügelzimmer. Schlafzimmer, Abstellkammer und Treppenhaus sind Sackgassen. Das Bad liegt mitten am Flur.
-      id: 'obergeschoss', name: 'Obergeschoss', gate: [25, 6], outdoor: [[8, 1, 28, 1]],
+      id: 'obergeschoss', name: 'Obergeschoss', gate: [25, 7], outdoor: [[8, 1, 28, 2]],
       map: [
         '####################################',
         '########......~.........~....#######',
+        '########.....................#######',
         '########D###################D#######',
         '#........#.......#...#.....#.......#',
         '#..~.....#..~~...#...#.PP..#....~..#',
@@ -74,10 +216,10 @@ const stillenacht = {
         {
           id: 'besetzt', name: 'Besetzt', desc: 'Tante Gisela ist im Bad und pudert sich die Nase, seit einer halben Stunde. Solange sie drin ist, geht Viktor nicht rein. Vom Haustelefon im Kinderzimmer aus ruft Hildegard zum Kuchen.',
           over: { legend: { p: TELEFON } },
-          patch: [[4, 2, 'p']],
+          patch: [[4, 3, 'p']],
           enemies: [
-            { type: 'viktor', at: [31, 5], dir: 180, flee: true },
-            { type: 'tante', at: [19, 15], dir: 270, blocker: true },
+            { type: 'viktor', at: [31, 6], dir: 180, flee: true },
+            { type: 'tante', at: [19, 16], dir: 270, blocker: true },
           ],
         },
         {
@@ -86,19 +228,19 @@ const stillenacht = {
           // Die Kammer ist der vordere Teil vom Bad: Flurtür abgeschlossen, dahinter eine zweite Tür zur Dusche.
           // (Die Karten-Prüfung verlangt, dass Viktor das Ziel ohne Schlüssel erreicht: Er ist mit dem Bad zusammen eingeschlossen.)
           patch: [
-            [19, 11, 'L'], [17, 12, '.'], [18, 12, '.'], [19, 12, '.'], [20, 12, '.'], [21, 12, '.'], [17, 13, '.'], [18, 13, '.'], [19, 13, '.'], [20, 13, '.'], [21, 13, '.'],
-            [17, 14, '#'], [18, 14, '#'], [19, 14, 'D'], [20, 14, '#'], [21, 14, '#'],
-            [4, 2, 'c'], [12, 2, 'c'], [31, 2, 'c'], [8, 14, 'c'], [16, 16, 'c'], [22, 16, 'c'], [29, 14, 'c'],
+            [19, 12, 'L'], [17, 13, '.'], [18, 13, '.'], [19, 13, '.'], [20, 13, '.'], [21, 13, '.'], [17, 14, '.'], [18, 14, '.'], [19, 14, '.'], [20, 14, '.'], [21, 14, '.'],
+            [17, 15, '#'], [18, 15, '#'], [19, 15, 'D'], [20, 15, '#'], [21, 15, '#'],
+            [4, 3, 'c'], [12, 3, 'c'], [31, 3, 'c'], [8, 15, 'c'], [16, 17, 'c'], [22, 17, 'c'], [29, 15, 'c'],
           ],
           enemies: [
-            { type: 'viktor', at: [17, 12], dir: 0, flee: true },
+            { type: 'viktor', at: [17, 13], dir: 0, flee: true },
           ],
         },
         {
           id: 'verstaerkung', name: 'Verstärkung', desc: 'Stefan steht unten im Flur und zieht sich die Schuhe an: Er will Viktor zum Kieser mitnehmen. Kommt er vor euch bei ihm an, gibt es nur die halbe Belohnung.',
           enemies: [
-            { type: 'viktor', at: [26, 15], dir: 0, flee: true },
-            { type: 'bernd', at: [25, 6], dir: 90, hunts: true, start: 75_000 },
+            { type: 'viktor', at: [26, 16], dir: 0, flee: true },
+            { type: 'bernd', at: [25, 7], dir: 90, hunts: true, start: 120_000 },
           ],
         },
       ],
@@ -107,7 +249,15 @@ const stillenacht = {
       // Sechs Gartenzimmer hinter Hecken, drei Rundläufe (links, rechts, außen herum). Jede Lücke liegt in einer Ecke.
       // Gartenhaus (unten links) und Schuppen (oben rechts) sind Sackgassen. Der Schlauch hängt in der Nische an der Hauswand.
       id: 'garten', name: 'Garten und Gartenhaus', gate: [2, 2], outdoor: [[0, 2, 35, 21], [16, 1, 19, 1]],
-      over: { objective: { type: 'flee', door: false, label: 'Viktor unter den Gartenschlauch', art: 'q-schlauch' } },
+      over: {
+        objective: { type: 'flee', door: false, label: 'Viktor unter den Gartenschlauch', art: 'q-schlauch' },
+        texts: {
+          success: 'Wasser marsch! Viktor steht im Strahl vom Gartenschlauch, es dampft wie in der Waschküche, und die Familie jubelt vom Wintergarten aus. Er nennt es Körperverletzung. Hildegard nennt es Weihnachtswunder und holt ein Handtuch.',
+          fail: 'Viktor riecht weiter nach Campingplatz.',
+          time: 'Es klingelt. Die Verwandtschaft ist da, Viktor kommt aus dem Garten dazu. Kaffeetrinken bei offenen Fenstern, alle im Mantel, die Sahne flockt. Tante Gisela fragt, ob hier etwas angebrannt ist.',
+          half: 'Stefan war schneller und hat Viktor über den Gartenzaun zum Kieser mitgenommen. Dort gibt es immerhin Duschen. Ob er sie benutzt, weiß nur Stefan, und der redet gerade über Bulletproof Coffee.',
+        },
+      },
       legend: { s: { art: 'q-schlauch', name: 'Gartenschlauch', n: 0 } },
       map: [
         '####################################',
@@ -158,7 +308,7 @@ const stillenacht = {
           id: 'kieser', name: 'Verstärkung', desc: 'Stefan kommt durchs Gartentor und will Viktor zum Kieser mitnehmen. Ist er vor euch bei ihm, gibt es nur die halbe Belohnung. Stefan redet dabei ausschließlich über Bulletproof Coffee.',
           enemies: [
             { type: 'viktor', at: [20, 18], dir: 180, flee: true },
-            { type: 'bernd', at: [33, 19], dir: 180, hunts: true, start: 75_000 },
+            { type: 'bernd', at: [33, 19], dir: 180, hunts: true, start: 120_000 },
           ],
         },
       ],
@@ -166,4 +316,4 @@ const stillenacht = {
   ],
 };
 
-export default [stillenacht];
+export default [heiligabend, stillenacht];

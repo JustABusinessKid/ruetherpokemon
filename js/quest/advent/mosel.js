@@ -1,2 +1,125 @@
 // v18: Missionen für mosel (Datenform: docs/superpowers/specs/2026-12-10-v18-missions-authoring.md)
-export default [];
+// Drei Ecken des Campingplatzes im Winter: Duschhaus und Zeltwiese (Tür 5), Altarm mit Steg (Tür 16), Haus des Platzwarts (Tür 21).
+export default [
+  {
+    id: 'frostschutz', name: 'Frostschutz', place: 'Campingplatz an der Mosel', theme: 'mosel', winter: true,
+    timeMs: 210_000, nofight: true, mirror: false, exitLabel: 'Bleibt kalt',
+    objective: { type: 'do', label: 'Heizlüfter ausstecken', art: 'q-heizluefter' },
+    intro: 'Seit „Nie wieder duschen“ ist an der Mosel das Wasser abgestellt, und Viktor liebt den Winter dafür. Jetzt hat der Platzwart drei Heizlüfter aufgestellt, damit die Leitungen auftauen. Ungeschlagen logisch: Kein Strom, kein Tauwetter, keine Dusche. Hildegard wartet schon mit dem Handtuch vor dem Duschhaus.',
+    hint: 'Ausstecken dauert 6 Sekunden je Heizlüfter: einer im Duschhaus, zwei unten am Ufer. Sieht dich der Dackel, bellt er, und ist der Platzwart in Hörweite, kommt er nachsehen. Danach zurück auf die Fußmatte.',
+    texts: {
+      success: 'Alle drei Heizlüfter sind aus. Die Leitungen bleiben zu bis März, Viktor bleibt, wie er ist.',
+      fail: 'Die Heizlüfter laufen weiter. Es tropft schon wieder aus der Brause.',
+      time: 'Zu spät. Die Leitung ist aufgetaut, und Hildegard hält die Tür vom Duschhaus auf.',
+    },
+    legend: { h: { art: 'q-heizluefter', name: 'Heizlüfter', ms: 6000, goal: true, done: 'Aus.', say: 'Frost ist auch ein Argument.' } },
+    layouts: [{
+      id: 'duschhaus', name: 'Duschhaus und Zeltwiese', gate: [1, 3],
+      map: [
+        '######################',
+        '#PP......T.......~...#',
+        '#PP..~......#####....#',
+        '#...........#..h#..T.#',
+        '#TTTTT.TTT..D...#....#',
+        '#...........##D##..~.#',
+        '#.~~..T..............#',
+        '#.........~~....TTT.T#',
+        '#..T.................#',
+        '#.....~~...T....~....#',
+        '#.h..........~.....h.#',
+        '#.......T............#',
+        '#WWWWWWWWWWWWWWWWWWWW#',
+        '######################',
+      ],
+      variants: [{
+        id: 'frost', name: 'Minus acht Grad', desc: 'Der Platzwart dreht seine Runde ums Duschhaus, der Dackel von Parzelle 12 läuft die Zeltwiese ab. Hildegard steht mit dem Handtuch vor der Tür.',
+        enemies: [
+          { type: 'hildegard', at: [13, 7], dir: 270, look: [270, 180, 0], talks: 6000 },
+          { type: 'platzwart', at: [11, 1], dir: 0, patrol: [[11, 1, 1500, 0], [18, 1, 1500, 90], [18, 6, 1500, 180], [11, 6, 1500, 270]] },
+          { type: 'dackel', at: [5, 8], dir: 0, patrol: [[5, 8, 2000, 90], [18, 8, 2000, 90]] },
+        ],
+      }],
+    }],
+  },
+  {
+    id: 'eisbaden', name: 'Eisbaden', place: 'Altarm an der Mosel', theme: 'mosel', winter: true,
+    timeMs: 150_000, nofight: true, mirror: false, finish: 'goal',
+    objective: { type: 'reach', label: 'Übers Eis zum Parkplatz' },
+    intro: 'Das Auto steht drüben auf dem Parkplatz, dazwischen liegt der zugefrorene Altarm. Am Steg steht Stefan vor seinem Eisloch und erklärt jedem, dass man nach dem Eisbaden noch breiter wird als nach Kieser. Wer ihm zuhört, steht lange.',
+    hint: 'Jede Eisplatte trägt genau einmal. Zu zweit braucht ihr zwei getrennte Wege: Der kürzeste führt an Stefans Eisloch vorbei und nimmt dem Zweiten die Platten weg. Hinter Stefans Rücken ist Platz, er dreht sich nicht um.',
+    texts: {
+      success: 'Trocken drüben. Stefan ruft noch hinterher, dass im Eisloch Platz für alle gewesen wäre.',
+      fail: 'Das Auto steht noch drüben.',
+      time: 'Es wird dunkel, und das Eis hat mehr Löcher als Platten. Stefan fragt, ob jetzt alle reinkommen.',
+    },
+    layouts: [{
+      id: 'altarm', name: 'Altarm mit Steg', gate: [1, 9],
+      map: [
+        '######################',
+        '#..T.WWWWWW.WWWWW..T.#',
+        '#....WWWiii.iiiii....#',
+        '#.~..WWWiWW.WWWWW....#',
+        '#....WWWiWWWWWWWW....#',
+        '#PP..WWWiTWWWTWWW..~.#',
+        '#PP..iii.iWWWWWWW....#',
+        '#....WWWWiiiiiiWW.T..#',
+        '#.T..WWWWWWWWWi.i....#',
+        '#....WWWWWWWWWWiW....#',
+        '#..~.WWWWWWWWWWiW..ZZ#',
+        '#....WWWWWWWWWWiW..ZZ#',
+        '#....iiiiiiiiiiiW..ZZ#',
+        '#.T..WWWWWWWWWWWW..T.#',
+        '######################',
+      ],
+      variants: [{
+        id: 'eisloch', name: 'Eisloch', desc: 'Stefan steht am Stegende und starrt aufs Eisloch. Am Ufer drüben sitzt ein Dauercamper beim Eisangeln und guckt reihum.',
+        enemies: [
+          { type: 'bernd', at: [11, 3], dir: 90, talks: 6000 },
+          { type: 'camper', at: [18, 4], dir: 90, look: [90, 180, 270] },
+        ],
+      }],
+    }],
+  },
+  {
+    id: 'passwort', name: 'Passwort', place: 'Büro des Platzwarts', theme: 'mosel', winter: true,
+    timeMs: 210_000, nofight: true, mirror: false, exitLabel: 'Online',
+    objective: { type: 'do', label: 'Router neu starten', art: 'q-router' },
+    intro: 'Auf dem Campingplatz ist das WLAN weg, und Micha steckt mitten in einer Runde. Das Passwort klebt im Büro des Platzwarts am Monitor, der Router steht in der Abstellkammer am anderen Ende vom Flur. Dazwischen liegt der Dackel von Parzelle 12. Er trägt eine Weihnachtsmütze und nimmt seinen Dienst ernst.',
+    hint: 'Erst das Passwort abschreiben, dann den Router neu starten, dann zurück auf die Fußmatte. Der Dackel schaut lange nach links und kurz nach rechts: an der oberen Wand kommt man hinter seinem Kopf vorbei. Oder außen herum zur Hintertür, an Viktor vorbei.',
+    texts: {
+      success: 'Fünf Balken. Micha zockt weiter, als wäre nichts gewesen, und der Dackel bekommt die Schuld.',
+      fail: 'Kein Netz. Micha muss sich mit der Familie unterhalten.',
+      time: 'Zu lange offline. Die Runde ist verloren, das Team hat Micha gemeldet.',
+    },
+    legend: {
+      z: { art: 'q-zettel', name: 'Zettel am Monitor', ms: 6000, gives: 'passwort', n: 1, quiet: true, say: 'Mosel1234. Hätte ich auch raten können.' },
+      r: { art: 'q-router', name: 'Router', ms: 10000, needs: 'passwort', goal: true, done: 'Neustart …', say: 'Aus- und wieder einschalten. Hilft immer.' },
+    },
+    things: { passwort: { art: 'q-zettel', label: 'WLAN-Passwort' } },
+    layouts: [{
+      id: 'buero', name: 'Büro und Abstellkammer', gate: [1, 8],
+      map: [
+        '######################',
+        '#....T.........T.....#',
+        '#.##############D###.#',
+        '#.#z...#......#..r#.~#',
+        '#.#....D......D...#..#',
+        '#.#..~.#..~...#~..#..#',
+        '#.########D########..#',
+        '#....................#',
+        '#..~....T......~~....#',
+        '#PP..........T.......#',
+        '#PP....~.............#',
+        '######################',
+      ],
+      variants: [{
+        id: 'funkloch', name: 'Funkloch', desc: 'Der Dackel liegt im Flur, der Platzwart schaut auf seiner Runde durch die Flurtür. Neben dem Haus steht Viktor am zugefrorenen Wasserhahn und freut sich.',
+        enemies: [
+          { type: 'dackel', at: [11, 4], dir: 180, look: [180, 180, 180, 180, 0] },
+          { type: 'platzwart', at: [10, 7], dir: 270, patrol: [[10, 7, 7000, 270], [18, 7, 2000, 90]] },
+          { type: 'viktor', at: [19, 4], dir: 270, look: [270, 90], talks: 6000 },
+        ],
+      }],
+    }],
+  },
+];

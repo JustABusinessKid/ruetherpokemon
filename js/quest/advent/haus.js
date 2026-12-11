@@ -20,10 +20,10 @@ export default [
       time: 'Hildegard wacht von selbst auf, pünktlich zum Kaffee. Die Kabel hängen noch lose aus dem Fernseher.',
     },
     legend: {
-      a: { art: 'q-kabel', name: 'Kommode: Stromkabel', gives: 'kabel', n: 1, ms: 2000, quiet: true, say: 'Strom hätten wir.' },
-      b: { art: 'q-kabel', name: 'Abstellecke: HDMI-Kabel', gives: 'kabel', n: 1, ms: 2000, quiet: true, say: 'HDMI. Vergoldet, angeblich.' },
-      c: { art: 'q-kabel', name: 'Am Sessel: Controller-Kabel', gives: 'kabel', n: 1, ms: 2000, quiet: true, say: 'Ganz, ganz leise …' },
-      t: { art: 'q-tv', name: 'Fernseher', needs: 'kabel', goal: true, n: 3, ms: 3000, quiet: true, done: 'Steckt.' },
+      a: { art: 'q-kabel', name: 'Kommode: Stromkabel', gives: 'kabel', n: 1, ms: 2500, quiet: true, say: 'Strom hätten wir.' },
+      b: { art: 'q-kabel', name: 'Abstellecke: HDMI-Kabel', gives: 'kabel', n: 1, ms: 2500, quiet: true, say: 'HDMI. Vergoldet, angeblich.' },
+      c: { art: 'q-kabel', name: 'Am Sessel: Controller-Kabel', gives: 'kabel', n: 1, ms: 2500, quiet: true, say: 'Ganz, ganz leise …' },
+      t: { art: 'q-tv', name: 'Fernseher', needs: 'kabel', goal: true, n: 3, ms: 3500, quiet: true, done: 'Steckt.' },
     },
     things: { kabel: { art: 'q-kabel', label: 'Kabel' } },
     layouts: [{
@@ -46,7 +46,7 @@ export default [
         id: 'mittag', name: 'Kurz nach dem Essen', desc: 'Hildegard schläft im Sessel. Viktor sucht die Fernbedienung, erst in der Flur-Kommode, dann hinter dem Sofa, dann hinten im Gang.',
         enemies: [
           { type: 'hildegard', at: [9, 4], dir: 270, sleeps: true },
-          { type: 'viktor', at: [2, 3], dir: 270, talks: 6000, patrol: [[2, 3, 2500, 270], [7, 7], [13, 7, 1500], [12, 10, 2500, 0], [13, 7, 1500], [7, 7]] },
+          { type: 'viktor', at: [2, 3], dir: 270, talks: 6000, patrol: [[2, 3, 3500, 270], [7, 7], [13, 7, 2500], [12, 10, 3500, 0], [13, 7, 2500], [7, 7]] },
         ],
       }],
     }],
@@ -54,7 +54,7 @@ export default [
 
   // ---------- Tür 14: Geheimzutat ----------
   // Die Küche: links der Flur mit dem Telefon, rechts die schmale Speisekammer, unten die verschneite Terrasse. Hildegard pendelt
-  // zwischen Telefon (schaut 10 s weg, Takt) und Ofen (4 s mit dem Rücken zur Küche). Micha zockt am Küchentisch und sieht nur zwischendurch auf.
+  // zwischen Telefon (schaut 11 s weg, Takt) und Ofen (4 s mit dem Rücken zur Küche). Micha zockt am Küchentisch und sieht nur zwischendurch auf.
   // Drei Schüsseln: an der Arbeitsplatte neben der Flurtür, auf der Kochinsel vor Micha, in der Ecke unter dem Ofen.
   // Zwei Wege hinein: durch den Flur (hinter der Garderobe warten, bis sie telefoniert) oder über die Terrasse, auf der Viktor auslüftet.
   {
@@ -91,8 +91,8 @@ export default [
       variants: [{
         id: 'backtag', name: 'Backtag', desc: 'Hildegard telefoniert im Flur mit der von nebenan und sieht zwischendurch nach dem Ofen. Micha sitzt mit der Konsole am Küchentisch. Viktor wurde zum Auslüften auf die Terrasse gestellt.',
         enemies: [
-          // Takt: 15,5 s unterwegs, 10 s Telefonat. offset so, dass das erste Telefonat bei 9,8 s beginnt (dann steht sie am Telefon, egal wo sie startet).
-          { type: 'hildegard', at: [2, 1], dir: 270, talks: 6000, takt: { a: 15_500, b: 10_000, dir: 270, offset: 5700 }, patrol: [[2, 1, 10_500, 270], [13, 2, 4000, 0]] },
+          // Takt: 18,4 s unterwegs (6,4 s hin, 4 s Ofen, 6,4 s zurück, Rest Luft), 11 s Telefonat. offset so, dass das erste Telefonat bei 11,2 s beginnt (dann steht sie am Telefon, egal wo sie startet).
+          { type: 'hildegard', at: [2, 1], dir: 270, talks: 6000, takt: { a: 18_400, b: 11_000, dir: 270, offset: 7200 }, patrol: [[2, 1, 12_000, 270], [13, 2, 4000, 0]] },
           { type: 'micha', at: [10, 6], dir: 270, talks: 5000, takt: { a: 3500, b: 5500, dir: 270 } },
           { type: 'viktor', at: [7, 9], dir: 90, talks: 6000, patrol: [[7, 9, 2500, 90], [14, 9, 2500, 90]] },
         ],
@@ -116,7 +116,7 @@ export default [
       fail: 'Es gibt wieder Socken.',
       time: 'Hildegard sammelt die Wunschzettel ein, unverändert. Es gibt wieder Socken.',
     },
-    legend: { z: { art: 'q-zettel', name: 'Wunschzettel', goal: true, ms: 3000, done: 'Getauscht!', say: 'Bitcoin. In Schönschrift.' } },
+    legend: { z: { art: 'q-zettel', name: 'Wunschzettel', goal: true, ms: 4000, done: 'Getauscht!', say: 'Bitcoin. In Schönschrift.' } },
     layouts: [{
       id: 'obergeschoss', name: 'Obergeschoss', gate: [3, 10], outdoor: [[0, 0, 19, 1]],
       map: [
@@ -138,9 +138,9 @@ export default [
         id: 'vorabend', name: 'Der Abend davor', desc: 'Alle sind oben. Micha zockt, Ramona raucht auf dem Balkon, Hildegard räumt Wäsche weg, und Viktor hält im Flur die Stellung: Er duscht nicht, aus Prinzip.',
         enemies: [
           { type: 'viktor', at: [10, 8], dir: 180, look: [180, 270, 0, 270], talks: 6000 },
-          { type: 'micha', at: [4, 3], dir: 180, talks: 5000, takt: { a: 3000, b: 6000, dir: 180 } },
-          { type: 'ramona', at: [10, 4], dir: 90, talks: 5000, patrol: [[10, 4, 4000, 90], [3, 1, 4500, 180]] },
-          { type: 'hildegard', at: [17, 4], dir: 180, talks: 6000, patrol: [[17, 4, 3000, 180], [15, 10, 4000, 90]] },
+          { type: 'micha', at: [4, 3], dir: 180, talks: 5000, takt: { a: 5000, b: 5500, dir: 180 } },
+          { type: 'ramona', at: [10, 4], dir: 90, talks: 5000, patrol: [[10, 4, 6000, 90], [3, 1, 6000, 180]] },
+          { type: 'hildegard', at: [17, 4], dir: 180, talks: 6000, patrol: [[17, 4, 6000, 180], [15, 10, 5000, 90]] },
         ],
       }],
     }],
