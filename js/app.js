@@ -27,7 +27,7 @@ import { createOnboarding } from './onboarding.js';
 import { sfx, haptic, setHapticsEnabled } from './audio.js';
 import { createOnline, onlineConfig } from './online.js';
 import { MISSIONS, MISSION_BY_ID, pickSetup } from './quest/missions.js';
-import { ABILITIES, FIXED, POOLS } from './quest/abilities.js';
+import { ABILITIES, FIXED, POOLS, abilityDef } from './quest/abilities.js';
 import { createLobby } from './lobby.js';
 import { createDuelScreen } from './duel-ui.js';
 import { duelReward, duelFighters } from './duel.js';
@@ -40,7 +40,12 @@ import { DOORS, doorState, completeDoor, doorsDone } from './advent.js';
 import { createAdventScreen, teaserHtml, playDoor } from './advent-ui.js';
 import { installArt } from './xmas-art.js';
 import { createSnow } from './snow.js';
-import { createBescherung, hasPulli, giftSatsMult, questSpeedMult } from './bescherung.js';
+// v19 Silvester und Neujahr
+import * as NY from './silvester.js';
+import { playScene, openWrapped, openBlei, hms as nyHms } from './silvester-ui.js';
+import { btcRain } from './fx.js';
+import { ACHIEVEMENTS } from './data.js';
+import { createBescherung, hasPulli, giftSatsMult, questSpeedMult, hasKieserVoucher } from './bescherung.js';
 
 const $ = s => document.querySelector(s);
 clockFromUrl(location.search); // v18: ?debug=1&date=2026-12-24T18:00 stellt die Event-Uhr, vor allem anderen
@@ -153,7 +158,13 @@ let seenSats = null; // v18: verdiente Sats fürs Wrapped
 function persist() {
   if (storage.changed()) return adoptStored(); // anderer Tab war schneller: nie dessen neueren Stand überschreiben
   // ponytail: zählt den Zuwachs zwischen zwei Speicherungen; Verdienen und Ausgeben im selben Schritt heben sich auf. Genau wäre ein Zähler an jeder Buchung.
-  if (seenSats != null && save.sats > seenSats) save.stats.satsEarned = (save.stats.satsEarned || 0) + save.sats - seenSats;
+  if (seenSats != null && save.sats > seenSats) {
+    // v19 Santa Rally (und Blei-Bonus): die EINE Stelle für den Aufschlag. Jeder Zuwachs seit dem letzten Speichern zählt genau einmal,
+    // Ausgaben nie. ponytail: auch Rückzahlungen und Verkäufe zählen als Zuwachs (wie schon bei satsEarned).
+    const extra = NY.rallyBonus(save.sats - seenSats, NY.bonusPct(save, eventNow(), seasonNow()));
+    if (extra) { save.sats += extra; rallyToast(extra); }
+    save.stats.satsEarned = (save.stats.satsEarned || 0) + save.sats - seenSats;
+  }
   seenSats = save.sats;
   banner(storage.save(save) ? '' : 'Spielstand kann nicht gespeichert werden.', 'save');
   updateHud();
@@ -212,6 +223,7 @@ function updateBanners() {
   fb.querySelector('span').textContent = `Heute: ${RUETHER_BY_ID[f].name} taucht deutlich häufiger auf`;
   beamTick();
   adTick();
+  nyTick(); // v19
 }
 
 // XP, Erfolge, Quests nach jedem Ereignis. Level-up-Popups warten, bis Fangsequenz bzw. Kampf vorbei sind.
@@ -231,7 +243,7 @@ function showLevelUps() {
   }
 }
 function afterChange() {
-  for (const a of checkAchievements(save, Date.now())) {
+  for (const a of [...checkAchievements(save, Date.now()), ...NY.checkEventAchievements(save, ACHIEVEMENTS, Date.now())]) { // v19: dazu die Erfolge des Events
     sfx.play('quest');
     toast(`Erfolg: ${a.name} (+${CONST.ACHIEVEMENT_SATS} Sats)`, { icon: a.icon, kind: 'achievement' });
   }
@@ -469,7 +481,7 @@ const collection = createCollectionScreen({
   onEquipAbility: equipQuestAbility,
 });
 // v10 §1: Quest-Fähigkeiten gehören dem Rüther; Kaufen/Upgrade ziehen Sats ab, Ausrüsten ist gratis. persist speichert und synct.
-const abName = aid => `„${ABILITIES[aid].name.replace(/[\u00AD„“]/g, '')}“`; // in Anführungszeichen (Moshes Namen sind Sätze), ohne Trennstellen des Kreismenüs
+const abName = aid => `„${abilityDef(aid).name.replace(/[\u00AD„“]/g, '')}“`; // in Anführungszeichen (Moshes Namen sind Sätze), ohne Trennstellen des Kreismenüs
 function abilityPaid(res, aid, what) {
   if (res.ok) { sfx.play('levelup'); haptic(30); toast(`${abName(aid)} ${what(res)}! −${fmt(res.cost)} Sats`, { kind: 'level' }); persist(); }
   else toast(res.reason === 'sats' ? 'Nicht genug Sats.' : res.reason === 'max' ? 'Schon auf Stufe 3.' : res.reason === 'gesperrt' ? 'Moshe arbeitet noch nicht für dich. Räume Rabino Empire HQ dreimal aus.' : 'Das geht nicht.');
@@ -487,7 +499,7 @@ const shop = createShopScreen({
   onBuy(id) {
     if (id === 'haunebu-extend') return extendFlight(); // Fenster inzwischen zu: Hinweis, keine Beschwörung
     if (id === 'haunebu') return buyHaunebu();
-    const res = buyItem(save, id, Date.now());
+    const res = buyItem(save, id, Date.now(), NY.shopMult(seasonNow())); // v19: Crash = halber Preis
     if (res.ok) {
       sfx.play('coin');
       const x = seasonNow().active;
@@ -746,7 +758,7 @@ function showVictoryFace() {
 // Kauf beschwört die Flugscheibe (Preis steigt je Beschwörung), Hitler steigt aus. Sieg öffnet ein 10-Minuten-Fenster mit freien Flügen.
 function buyHaunebu() {
   if (!teamInstances().length) { toast('Stell erst ein Team auf. Hitler gibt die Scheibe nicht kampflos her.'); return { ok: false, reason: 'team' }; }
-  const res = buyItem(save, 'haunebu', Date.now()); // merkt die bezahlte Beschwörung (summonPending), bis der Kampf entschieden ist
+  const res = buyItem(save, 'haunebu', Date.now(), NY.shopMult(seasonNow())); // merkt die bezahlte Beschwörung (summonPending), bis der Kampf entschieden ist
   if (!res.ok) { toast(res.reason === 'aktiv' ? 'Die Haunebu ist gerade im Einsatz.' : 'Nicht genug Sats.'); return res; }
   sfx.play('coin');
   persist();
@@ -1057,12 +1069,12 @@ async function questHome() {
 // ---------- v18: Adventskalender, Weihnachtsmissionen, Looks (Spec v18 §2, §3, §7.1) ----------
 // Kalender → Tür → (Team-Wahl 1–2, solo entfällt) → Übergang „Tür geht auf“ (playDoor) → Quest-Screen → Ergebnis → Kalender.
 // Ohne Haunebu, ohne gemeisterte Arenen, ohne Flug. questRun.event = { kind: 'door' | 'grand', id, day, door, mission }.
-const adventScreen = createAdventScreen({ el: $('#screen-advent'), onPlay: openDoor, onPlayGrand: openGrand, onBack() { show('screen-quests'); } });
+const adventScreen = createAdventScreen({ el: $('#screen-advent'), onPlay: openDoor, onPlayGrand: openGrand, onSection, onBack() { show('screen-quests'); } });
 function showAdvent(justDone = 0) {
   const s = seasonNow();
   if (!s.active) return show('screen-quests');
   show('screen-advent');
-  adventScreen.show(save, s, { candles: candles(eventNow()), justDone });
+  adventScreen.show(save, s, { candles: candles(eventNow()), justDone, phase: NY.eventPhase(eventNow()), sections: phaseSections(s, eventNow()) }); // v19: Abschnitte der Phase
   const n = bescherung.badge(), g = $('#screen-advent .x-gifts'); // v18: Einstieg Wichteln/Bescherung
   g.classList.toggle('hidden', !(s.wichteln || s.xmas));
   g.textContent = (s.wichteln ? 'Wichteln: Geschenk packen' : 'Bescherung') + (n ? ` (${n})` : '');
@@ -1089,7 +1101,8 @@ async function openGrand(id) {
   if (!g || !seasonNow()[g.flag] || (questRun && !questRun.ended) || flying) return;
   const mission = await eventMission(id);
   if (!mission) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
-  pickEventTeam({ kind: 'grand', id, day: id === 'heiligabend' ? 24 : 25, mission }, id === 'stillenacht' ? 'Viktor spielt nicht mit, er läuft selbst herum.' : 'Bis zu drei Rüther.');
+  pickEventTeam({ kind: 'grand', id, day: g.day, mission }, id === 'stillenacht' ? 'Viktor spielt nicht mit, er läuft selbst herum.' : id === 'moon' ? 'Bis zu drei Rüther. Belohnung: der Böller, für immer.'
+    : id === 'kieser-neujahr' && hasKieserVoucher(save) ? `Mit Stefans Gutschein: ${fmt(NY.VOUCHER_SATS)} Sats extra.` : 'Bis zu drei Rüther.');
 }
 function pickEventTeam(ev, hint, recommend = null) {
   if (!save.box.length) return toast('Fang erst einen Rüther.');
@@ -1137,6 +1150,10 @@ function endEvent(run, summary) {
     const reward = questResult(save, ev.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, fine: summary.fine, cost: summary.cost });
     if (reward) gainXp(reward.xp);
     if (reward?.firstDone) online.postEvent('quest', `hat „${ev.mission.name}“ geschafft!`);
+    const won = ['success', 'halb', 'half'].includes(summary.result);
+    // v19: To the Moon schaltet beim ersten Erfolg den Böller für alle Rüther frei; Stefans Gutschein zahlt beim Kieser-Ansturm drauf
+    if (won && ev.id === 'moon' && NY.unlockBoeller(save)) toast('Böller freigeschaltet: jeder Rüther hat ihn jetzt auf Stufe 1. Ausrüsten in der Sammlung.', { icon: 'star', kind: 'achievement' });
+    if (won && ev.id === 'kieser-neujahr' && hasKieserVoucher(save)) { save.sats += NY.VOUCHER_SATS; toast(`Stefans Gutschein eingelöst: +${fmt(NY.VOUCHER_SATS)} Sats. Der Bulletproof Coffee geht aufs Haus.`, { kind: 'sats' }); }
     afterChange();
     questResultScreen.show({ mission: ev.mission, setup: summary.setup || run.setup, summary, reward, team: run.insts, event: { grand: true } });
   }
@@ -1154,7 +1171,12 @@ function applyLook() {
   document.body.dataset.look = s.look;
   document.body.classList.toggle('xmas', s.active);
   setFestiveLines(s.active); sfx.setFestive(s.active); map.setSnow(s.active);
-  const teaser = s.active && save.profile ? teaserHtml(save, s, candles(eventNow())) : '';
+  // v19: ab dem 25.12. heißt der Einstieg nach der Phase (Weihnachten, Silvester, Neujahr)
+  const d = eventNow(), ph = NY.eventPhase(d), secs = ph.id === 'advent' ? [] : phaseSections(s, d).filter(c => !c.disabled);
+  const head = ph.id === 'advent' ? null : { title: `${ph.title} · Kalender ${doorsDone(save)} von 24`, line: secs[0] ? `${secs[0].title}${secs.length > 1 ? ` und ${secs.length - 1} mehr` : ''}` : 'Missionen und verpasste Türen nachspielen.' };
+  const teaser = s.active && save.profile ? teaserHtml(save, s, candles(d), head) : '';
+  nyRender(s, d);
+  snow.set({ confetti: s.look === 'silvester' }); // Konfetti statt Schneefall
   for (const b of [$('#advent-banner'), $('.x-advent-entry')]) { b.classList.toggle('hidden', !teaser); if (b.innerHTML !== teaser) b.innerHTML = teaser; }
   adSub.textContent = s.look === 'advent' ? AD_XMAS : adSubText; // „bis Heiligabend“ nur bis zum 23.
   snowSync();
@@ -1162,6 +1184,157 @@ function applyLook() {
 $('#advent-banner').addEventListener('click', () => { sfx.play('click'); showAdvent(); });
 for (const b of [$('#advent-banner'), $('.x-advent-entry')]) b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyLook(); });
+
+// ---------- v19: Silvester und Neujahr (Spec v18/v19 §5.4–§5.9, §7.3; Rechnen in js/silvester.js, Szenen in js/silvester-ui.js) ----------
+// Abschnitte der Phase oben im Event-Screen (Wrapped, Bleigießen, Vorsätze, Crash); die Missionen hängen über GRAND dran.
+function phaseSections(s, d) {
+  const out = [], year = d.getFullYear();
+  if (s.wrapped) out.push({ id: 'wrapped', title: `Rüther Wrapped ${year}`, text: 'Dein Jahr in Zahlen. Zum Durchtippen und Teilen.', go: 'Ansehen', face: NY.favourite(save)?.id, done: save.event?.ny?.wrapped === year });
+  if (s.blei) { const done = NY.bleiDone(save, d); out.push({ id: 'blei', title: 'Bleigießen', text: done ? `Heute schon gegossen: ${NY.BLEI_PCT} % mehr auf jede Sats-Belohnung. Morgen wieder.` : 'Einmal am Tag: Löffel über die Kerze halten, dann ins Wasser kippen.', go: done ? 'Erledigt' : 'Gießen', disabled: done, done }); }
+  if (NY.vowsToHear(save, d)) out.push({ id: 'vows', title: 'Neujahrsvorsätze', text: 'Alle fünf verkünden, was sie sich vorgenommen haben.', go: 'Anhören', face: 'hildegard' });
+  const v = NY.vowState(save, d);
+  if (v) out.push({ id: 'vow', title: `${RUETHER_BY_ID[v.vow.id].name}: „${v.vow.vow}“`, text: `${v.vow.quest.text} (${v.progress}/${v.goal})`, go: v.claimed ? 'Erledigt' : v.done ? 'Einlösen' : 'Läuft', disabled: !v.done || v.claimed, done: v.claimed, face: v.vow.id });
+  if (s.crash) out.push({ id: 'shop', title: 'Crash: alles zum halben Preis', text: 'Heute kosten Shop-Artikel und die Haunebu-Beschwörung die Hälfte. Christian kauft den Dip.', go: 'Zum Shop', face: 'christian' });
+  return out;
+}
+let nyBusy = false; // eine Szene zur Zeit (Wrapped, Blei, Vorsätze, Crash, Baum, Finale)
+async function nyScene(fn) { if (nyBusy) return; nyBusy = true; try { await fn(); } catch (e) { console.warn('Silvester', e); } finally { nyBusy = false; } }
+function onSection(id) {
+  sfx.play('click');
+  const d = eventNow(), again = () => { if (current === 'screen-advent') showAdvent(); };
+  if (id === 'shop') return show('screen-shop');
+  if (id === 'wrapped') return nyScene(async () => { await openWrapped(document.body, NY.wrappedCards(save), { year: d.getFullYear(), toast }); NY.ny(save).wrapped = d.getFullYear(); persist(); again(); });
+  if (id === 'blei') return nyScene(async () => { await openBlei(document.body, { cast: () => { const b = NY.castBlei(save, eventNow(), seasonNow()); if (b) persist(); return b; } }); again(); });
+  if (id === 'vows') return nyScene(async () => {
+    await playScene(document.body, { title: `Vorsätze für ${d.getFullYear()}`, cls: 'vows', steps: NY.VOWS.map(v => ({ face: v.id, text: v.vow })), done: 'Na dann' });
+    const r = NY.hearVows(save, d);
+    if (r) { toast(`Alle Vorsätze angehört: +${fmt(r.sats)} Sats. Ab morgen scheitert jeden Tag einer.`, { kind: 'sats' }); afterChange(); }
+    again();
+  });
+  if (id === 'vow') return nyScene(async () => {
+    const r = NY.claimVow(save, d);
+    if (!r) return;
+    gainXp(r.xp); afterChange();
+    const name = RUETHER_BY_ID[r.vow.id].name; // wörtliche Rede spricht er selbst, der Rest ist Erzähler
+    await playScene(document.body, { title: `${name}s Vorsatz`, cls: 'vowfail', steps: [{ face: r.vow.id, text: r.vow.vow }, ...r.vow.fail.map(t => ({ face: t.startsWith('„') ? r.vow.id : null, text: t }))], done: 'War ja klar' });
+    toast(`Vorsatz gescheitert, Quest geschafft: +${fmt(r.sats)} Sats, +${r.xp} XP`, { icon: 'quest', kind: 'sats' });
+    again(); showLevelUps();
+  });
+}
+// Vorsatz-Quest im Quests-Tab und Wrapped-Banner auf der Karte (applyLook zeichnet beides nach jedem Speichern neu)
+const vowEl = $('.ny-vow'), wrappedBanner = $('#wrapped-banner');
+vowEl.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b && !b.disabled) onSection(b.dataset.id); });
+wrappedBanner.addEventListener('click', () => onSection('wrapped'));
+wrappedBanner.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSection('wrapped'); } });
+function nyRender(s, d) {
+  const cards = save.profile ? phaseSections(s, d).filter(c => c.id === 'vows' || c.id === 'vow') : [];
+  const html = cards.map(c => `<div class="quest-card ny-vowcard${c.done ? ' claimed' : c.disabled ? '' : ' done'}"><img class="ny-vowface" src="sprites/${c.face}.png" alt="">`
+    + `<div class="q-text">${esc(c.title)}</div><div class="q-prog">${esc(c.text)}</div>`
+    + `<div class="q-reward">${fmt(c.id === 'vow' ? NY.VOW_SATS : NY.HEAR_SATS)}${ico('coin', 'ico-in')}${c.id === 'vow' ? `· ${NY.VOW_XP} XP` : ''}</div>`
+    + `<button class="claim${c.disabled ? '' : ' primary'}" data-id="${c.id}" ${c.disabled ? 'disabled' : ''}>${esc(c.go)}</button></div>`).join('');
+  vowEl.classList.toggle('hidden', !html);
+  if (vowEl.innerHTML !== html) vowEl.innerHTML = html;
+  const w = s.wrapped && save.profile ? `${ico('star')}<span><b>Rüther Wrapped ${d.getFullYear()}</b> · Dein Jahr in Zahlen</span><span class="x-teaser-go">›</span>` : '';
+  wrappedBanner.classList.toggle('hidden', !w);
+  if (wrappedBanner.innerHTML !== w) wrappedBanner.innerHTML = w;
+  // Kurs-Chip: steigende Kerze mit dem Aufschlag des Tages, am 2.1. die rote
+  const pct = NY.bonusPct(save, d, s), chip = $('#rally-chip'), text = s.crash ? '<i class="ny-candle down"></i>Crash · Shop −50 %' : pct ? `<i class="ny-candle"></i>+${pct} %` : '';
+  chip.classList.toggle('hidden', !text); chip.classList.toggle('crash', !!s.crash);
+  chip.title = s.crash ? 'Crash: Shop zum halben Preis' : `Santa Rally: ${pct} % mehr auf jede Sats-Belohnung`;
+  if (chip.innerHTML !== text) chip.innerHTML = text;
+}
+// Santa Rally (und Blei-Bonus): der Aufschlag kommt in persist() auf den Zuwachs zwischen zwei Speicherungen; hier nur die Meldung, gesammelt
+let rallySum = 0, rallyT = 0;
+function rallyToast(extra) {
+  rallySum += extra; clearTimeout(rallyT);
+  rallyT = setTimeout(() => { toast(`${seasonNow().rallyPct ? 'Santa Rally' : 'Blei-Bonus'}: +${fmt(rallySum)} Sats`, { kind: 'sats' }); rallySum = 0; }, 900);
+}
+
+// Feuerwerk (js/fireworks.js, anderer Strang): erst laden, wenn es gebraucht wird; fehlt es, läuft alles andere weiter.
+// 23 bis 3 Uhr (season().fireworks) über Karte und Menüs; in Kampf, Quest, Duell und Fang pausiert es. Tipp auf die Karte = Rakete,
+// gedrückt halten = Batterie. Jeder Knall: Ton, Haptik und ein kurzer Lichtschein in seiner Farbe.
+const FW_OFF = ['screen-battle', 'screen-quest', 'screen-duel', 'screen-catch', 'screen-onboarding'];
+let fw = null, fwTried = null, fwOn = false, fwForce = false, bangAt = 0, whistleAt = 0, crackleAt = 0;
+const nyFlashEl = $('#ny-flash');
+function nyFlash(color = '#FFF') {
+  nyFlashEl.style.background = color;
+  nyFlashEl.classList.remove('on'); void nyFlashEl.offsetWidth; nyFlashEl.classList.add('on');
+}
+const fwOpts = {
+  quality: 'auto', faces: RUETHERS.map(r => `sprites/${r.id}.png`),
+  onBang({ color = '#FFF', power = 0.6 } = {}) { const t = performance.now(); if (t - bangAt < 90) return; bangAt = t; nyFlash(color); sfx.bang(power); haptic(power > 0.7 ? [30, 20, 40] : 20); },
+  onWhistle() { const t = performance.now(); if (t - whistleAt < 200) return; whistleAt = t; sfx.play('pfeifen'); },
+  onCrackle() { const t = performance.now(); if (t - crackleAt < 300) return; crackleAt = t; sfx.play('knistern'); },
+};
+const fireworks = () => (fwTried ||= import('./fireworks.js').then(m => (fw = m.createFireworks($('#fireworks'), fwOpts))).catch(e => { console.warn('Feuerwerk', e); return null; }));
+async function fwSync(s) {
+  const want = (s.fireworks || fwForce) && !!save.profile;
+  if (want && !fw) await fireworks();
+  if (!fw) return;
+  if (want !== fwOn) { fwOn = want; $('#fireworks').classList.toggle('hidden', !want); document.body.classList.toggle('ny-night', want); if (want) { fw.resize?.(); fw.start({ auto: true }); } else fw.stop(); } // ny-night: Karte abdunkeln
+  if (fwOn) fw.pause(FW_OFF.includes(current) || document.hidden);
+}
+{ // eigene Raketen: kurzer Tipp auf die Karte (nicht auf Marker), Halten ab 550 ms = Batterie; Ziehen (Karte schieben) zählt nicht
+  let down = null;
+  const mapEl = $('#map'), drop = () => { if (down) clearTimeout(down.hold); down = null; };
+  mapEl.addEventListener('pointerdown', e => {
+    if (!fwOn || e.target.closest('.leaflet-marker-icon, button')) return;
+    const p = down = { x: e.clientX, y: e.clientY, t: performance.now(), hold: setTimeout(() => { if (down === p) { p.fired = true; fw.battery(p.x, p.y); haptic(40); } }, 550) };
+  });
+  mapEl.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) drop(); });
+  mapEl.addEventListener('pointerup', () => { if (down && !down.fired && fwOn) fw.launch(down.x, down.y); drop(); });
+  mapEl.addEventListener('pointercancel', drop);
+}
+// Mitternacht: Finale über den ganzen Bildschirm, Erfolg, Feed-Eintrag. Ohne Feuerwerks-Modul steht die Jahreszahl als Szene da.
+async function runMidnight(d) {
+  const year = NY.partyYear(d);
+  NY.markMidnight(save, d);
+  afterChange();
+  online.postEvent('achievement', 'ist reingerutscht!');
+  toast(`Frohes neues Jahr ${year}!`, { icon: 'star', kind: 'achievement' });
+  const f = await fireworks();
+  if (f) {
+    if (!fwOn) { fwOn = true; $('#fireworks').classList.remove('hidden'); document.body.classList.add('ny-night'); f.resize?.(); f.start({ auto: true }); }
+    const sky = Object.assign(document.createElement('div'), { className: 'ny-sky' }); // Nachthimmel und Dächer hinter dem Finale
+    document.body.appendChild(sky);
+    f.pause(false);
+    try { await f.finale({ year }); } finally { sky.remove(); }
+  }
+  else { sfx.bang(1); nyFlash('#F2C94C'); await playScene(document.body, { title: String(year), cls: 'year', steps: [{ face: 'hildegard', text: 'Frohes Neues! Und jetzt alle ins Bett.' }, { face: 'christian', text: `${year} wird mein Jahr. Plus 70 Prozent.` }], done: 'Prost' }); }
+}
+// Jede Sekunde (updateBanners): Countdown, Feuerwerk an/aus, und was auf der Karte fällig ist, eins nach dem anderen
+function nyTick() {
+  if (!save.profile) return;
+  const d = eventNow(), s = seasonNow(), ms = NY.msToMidnight(d), cd = $('#ny-countdown');
+  cd.classList.toggle('hidden', !ms);
+  if (ms) cd.textContent = `Noch ${nyHms(ms)} bis ${NY.partyYear(d)}`;
+  fwSync(s);
+  if (!s.active || nyBusy || flying || FW_OFF.includes(current) || !$('#popup').classList.contains('hidden')) return;
+  if (NY.midnightDue(save, d)) return nyScene(() => runMidnight(d)); // auf jedem ruhigen Screen, nicht nur auf der Karte
+  if (current !== 'screen-map' || busy() || $('.flight')) return;
+  const lb = NY.loginBonus(save, d, s);
+  if (lb) {
+    sfx.play('levelup'); haptic([40, 60, 80]); afterChange(); refreshSpawns();
+    return popup({ title: `Silvester-Bonus ${lb.year}`, icon: 'star', html: `<div class="ny-bonus"><div class="frame r-selten x-party"><img src="sprites/${lb.id}.png" alt=""></div><p>${esc(RUETHER_BY_ID[lb.id].name)} kommt mit Partyhut vorbei und bleibt.</p><p class="big">+${fmt(lb.sats)}${ico('coin', 'ico-in')}</p></div>` });
+  }
+  if (NY.crashDue(save, d, s)) return nyScene(async () => {
+    NY.markCrash(save, d); persist(); sfx.play('lose');
+    await playScene(document.body, { title: 'Crash!', cls: 'crash', steps: [{ face: null, text: 'Die Santa Rally ist vorbei. Der Kurs fällt durch den Boden.' }, { face: 'christian', text: 'Ruhig bleiben. Ich kaufe den Dip.' }, { face: 'ramona', text: 'Alles zum halben Preis? Ich hol die Kundenkarte.' }], done: 'Zum Shop' });
+    show('screen-shop');
+  });
+  if (NY.treeOutDue(save, d)) return nyScene(async () => {
+    NY.markTreeOut(save, d); persist();
+    await playScene(document.body, { title: 'Heilige Drei Könige', cls: 'treeout', steps: [{ face: 'hildegard', text: 'Der Baum nadelt. Der kommt jetzt raus.' }, { face: 'micha', text: 'Die Kugeln kommen in die dritte Kiste von links.' }, { face: null, text: 'Der Baum fliegt aus dem Fenster. Böller, Mützen und Partyhüte bleiben. Bis nächstes Jahr.' }], done: 'Tschüss, Baum' });
+  });
+  const h = NY.claimHour(save, d);
+  if (h) {
+    nyFlash('#FFF'); sfx.play('bells'); haptic([20, 40, 20]);
+    btcRain($('.map-wrap'), { n: 12, ms: 1800 });
+    toast(`Frohes Neues in ${h.place}! +${fmt(h.sats)} Sats${h.offset === -5 ? ' Viktor steht vor der Börse.' : ''}`, { icon: 'star', kind: 'sats' });
+    if (fwOn) for (let i = 0; i < 3; i++) setTimeout(() => fw?.launch(innerWidth * (0.25 + 0.25 * i), innerHeight * 0.35), i * 350);
+    persist();
+  }
+}
 
 // ---------- v11: Zusammen spielen (Spec Mehrspieler §2–§6) ----------
 // Lobby (js/lobby.js) → Duell (js/duel-ui.js), Koop-Quest oder Quest-Rennen (js/quest/view.js). Kein questRun, kein Flug.
@@ -1300,6 +1473,9 @@ function dbgClock(d) {
 }
 $('#dbg-date').addEventListener('change', e => dbgClock(e.target.value ? new Date(e.target.value) : null));
 $('#dbg-date-off').addEventListener('click', () => { $('#dbg-date').value = ''; dbgClock(null); });
+// v19: Feuerwerk von Hand an/aus, Finale sofort
+$('#dbg-fw').addEventListener('click', e => { fwForce = !fwForce; e.target.textContent = `Feuerwerk: ${fwForce ? 'an' : 'aus'}`; fwSync(seasonNow()).then(() => { if (fwForce && !fw) toast('Das Feuerwerk lädt nicht (js/fireworks.js fehlt?).'); }); });
+$('#dbg-midnight').addEventListener('click', () => { debug.classList.add('hidden'); nyScene(() => runMidnight(eventNow())); });
 $('#dbg-doors').addEventListener('click', () => { const s = seasonNow(); let n = 0; for (let d = 1; d <= s.doorMax; d++) if (completeDoor(save, d, s)) n++; afterChange(); show(current); toast(`${n} Türen geschafft`); });
 $('#dbg-ad').addEventListener('click', () => { save.ad = openWindow(Date.now()); adCollapsed = false; persist(); toast('Anzeige jetzt'); });
 $('#dbg-master').addEventListener('click', () => {

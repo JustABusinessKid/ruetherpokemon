@@ -7,11 +7,12 @@ export const SNOW_MAX = 90; // Deckel; schwache Geräte bekommen die Hälfte
 // Flocken je Fläche: etwa eine je 5.500 px², höchstens max
 export const flakeCount = (w, h, weak = false) => Math.min(weak ? SNOW_MAX / 2 : SNOW_MAX, Math.round((w * h) / 5500));
 
+const CONFETTI = ['#F2C94C', '#3FC1B0', '#B03B2B', '#F4E8C8', '#A24FE0']; // v19: Look silvester, Konfetti statt Schneefall
 export function createSnow(canvas, { rng = Math.random } = {}) {
   const ctx = canvas.getContext?.('2d');
   const weak = (globalThis.navigator?.hardwareConcurrency || 8) <= 4 || (globalThis.navigator?.deviceMemory || 8) <= 2;
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  let flakes = [], w = 0, h = 0, raf = 0, last = 0, on = false, paused = false;
+  let flakes = [], w = 0, h = 0, raf = 0, last = 0, on = false, paused = false, confetti = false;
   let wind = 0, gust = 0, gustLeft = 0, nextGust = 4; // Böe: Zielwind für gustLeft Sekunden, dann Ruhe bis nextGust
 
   function resize() {
@@ -20,7 +21,7 @@ export function createSnow(canvas, { rng = Math.random } = {}) {
     const n = flakeCount(w, h, weak);
     flakes = Array.from({ length: n }, (_, i) => {
       const k = i / n, l = k < LAYERS[0].share ? 0 : k < LAYERS[0].share + LAYERS[1].share ? 1 : 2;
-      return { x: rng() * w, y: rng() * h, l, sway: rng() * 6.28 };
+      return { x: rng() * w, y: rng() * h, l, sway: rng() * 6.28, c: i % CONFETTI.length };
     });
   }
   function step(dt) {
@@ -41,7 +42,7 @@ export function createSnow(canvas, { rng = Math.random } = {}) {
     for (const f of flakes) {
       const L = LAYERS[f.l];
       ctx.globalAlpha = L.alpha;
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = confetti ? CONFETTI[f.c] : '#fff';
       ctx.fillRect(Math.round(f.x), Math.round(f.y), L.size, L.size);
     }
   }
@@ -62,7 +63,7 @@ export function createSnow(canvas, { rng = Math.random } = {}) {
   globalThis.addEventListener?.('resize', () => { if (raf) resize(); });
   globalThis.document?.addEventListener('visibilitychange', sync);
   return {
-    set(o = {}) { if ('on' in o) on = !!o.on; if ('paused' in o) paused = !!o.paused; sync(); },
+    set(o = {}) { if ('on' in o) on = !!o.on; if ('paused' in o) paused = !!o.paused; if ('confetti' in o) confetti = !!o.confetti; sync(); },
     step, resize, get flakes() { return flakes; },
   };
 }

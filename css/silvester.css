@@ -1,0 +1,171 @@
+/* v19 Silvester und Neujahr (Spec §5.4–§5.9, §7.1): Wrapped, Rally-Chip, Countdown, Feuerwerks-Canvas, Bleigießen, Szenen, Vorsatz-Quest
+   und der Look silvester (body[data-look="silvester"], ab 30.12.). Baut auf css/xmas.css auf (Schnee bleibt liegen, die Kappen dort
+   gelten weiter); Pixel-Kneipe: harte Kanten, steps(). Grafiken als --x-<name> aus js/xmas-art.js. */
+
+/* ---------- Party-Rüther: Partyhut ÜBER dem Rahmen wie die Mütze, bunter Strichrahmen ---------- */
+.x-party { overflow: visible !important; }
+.dex-cell.x-party { position: relative; }
+.x-party::before {
+  /* Anker von art/x-partyhut.png (96×64 auf ein 64er-Porträt): Porträt-x 0 = Hut-x 16, unterste Zeile sitzt auf der Oberkante */
+  content: ''; position: absolute; left: -25%; top: -96%; z-index: 3; width: 150%; aspect-ratio: 96 / 64; pointer-events: none;
+  background: var(--x-partyhut) center bottom / contain no-repeat; image-rendering: pixelated;
+}
+.x-party::after { content: ''; position: absolute; inset: -8px; z-index: 0; pointer-events: none; border: 3px dashed var(--gold); animation: ny-aura .8s steps(1, end) infinite; }
+.frame.x-party::after { z-index: 2; }
+@keyframes ny-aura { 33% { border-color: var(--teal); } 66% { border-color: #FF6B5B; inset: -11px; } }
+.x-party-tag, .x-party-cnt, .dex-head.x-party-head { color: var(--ink); background: var(--teal); }
+.x-party-cnt { padding: 0 6px; border: 2px solid var(--ink); }
+.dex-head.x-party-head { border: 2px solid var(--ink); }
+.dex-cell.x-party-cell { border-color: var(--teal); }
+.dex-grid.with-fest2 { grid-template-columns: minmax(0, 1.1fr) repeat(6, minmax(0, 1fr)); gap: 8px 3px; }
+.dex-grid.with-fest2 .dex-head { font-size: 10px; letter-spacing: -.04em; }
+.ny-bonus { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 44px; text-align: center; }
+.ny-bonus .frame img { width: 112px; height: 112px; }
+
+/* ---------- Karte: Kurs-Chip, Countdown, Wrapped-Banner ---------- */
+.ny-rally { gap: 6px; background: var(--gold); }
+.ny-rally.crash { color: var(--paper); background: var(--red); }
+.ny-candle { position: relative; display: inline-block; width: 8px; height: 14px; background: #5BB55A; box-shadow: 0 0 0 1px var(--ink); animation: ny-candle 1.2s steps(4, end) infinite; transform-origin: 50% 100%; }
+.ny-candle::before { content: ''; position: absolute; left: 3px; top: -4px; width: 2px; height: 22px; background: var(--ink); z-index: -1; }
+.ny-candle.down { background: #FF6B5B; animation-name: ny-candle-down; transform-origin: 50% 0; }
+@keyframes ny-candle { from { scale: 1 .4; } to { scale: 1 1; } }
+@keyframes ny-candle-down { from { scale: 1 .4; } to { scale: 1 1.2; } }
+.banner.ny-count { justify-content: center; font: 700 18px/1.1 var(--font-pixel); font-variant-numeric: tabular-nums; color: var(--gold); background: var(--night); }
+.banner.ny-wbanner { cursor: pointer; color: var(--ink); background: var(--gold); }
+.banner.ny-wbanner span:first-of-type { flex: 1; min-width: 0; }
+
+/* ---------- Feuerwerk: Canvas über allem, nimmt keine Tipps an; Lichtschein je Knall ---------- */
+/* Solange das Feuerwerk läuft: Nachthimmel über der Karte (dunkler, bläulicher Kachelton), sonst verblasst es auf dem Schnee */
+body.ny-night .leaflet-tile-pane { filter: grayscale(.7) sepia(.5) hue-rotate(185deg) saturate(1.8) brightness(.32) contrast(1.1); }
+/* Mitternachts-Finale: Kulisse (Himmel oben frei bis etwa 53 %) als Vollbild direkt hinter dem Canvas */
+.ny-sky { position: fixed; inset: 0; z-index: 2345; background: var(--night) url(../art/bg-silvester.png) center bottom / cover no-repeat; image-rendering: pixelated; animation: ny-in .4s steps(4, end); }
+.ny-fw { position: fixed; inset: 0; z-index: 2350; width: 100%; height: 100%; pointer-events: none; }
+.ny-flash { position: fixed; inset: 0; z-index: 2340; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+.ny-flash.on { animation: ny-flash .32s steps(4, end); }
+@keyframes ny-flash { from { opacity: .3; } to { opacity: 0; } }
+
+/* ---------- Event-Screen: Abschnitte der Phase, Vorsatz-Quest im Quests-Tab ---------- */
+.x-phase { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.x-phase:empty { display: none; }
+.x-grand:empty { display: none; }
+.x-grand-now { margin-bottom: 20px; }
+.x-phase-card.done { opacity: .85; }
+.x-phase-go { flex: none; min-width: 96px; }
+.ny-vow { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 0; }
+.ny-vowcard { position: relative; }
+.ny-vowface { position: absolute; right: 10px; top: -10px; width: 36px; height: 36px; background: var(--ink); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); image-rendering: pixelated; }
+.ny-vowcard .q-text { padding-right: 44px; }
+.ny-vowcard .q-prog { grid-column: 1 / -1; }
+.x-sale.ny-dip { background: var(--night); color: var(--gold); }
+
+/* ---------- Szene zum Durchtippen (Vorsätze, Crash, Baum fliegt raus, Jahreszahl ohne Feuerwerk) ---------- */
+.ny-scene { position: fixed; inset: 0; z-index: 2300; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 16px; padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); overflow: hidden;
+  background-color: var(--night); background-image: var(--dither-night); background-size: 8px 8px; animation: ny-in .2s steps(3, end); }
+@keyframes ny-in { from { opacity: 0; } }
+.s-title { position: absolute; left: 16px; right: 16px; top: calc(28px + env(safe-area-inset-top)); margin: 0; text-align: center; font: 700 30px/1.1 var(--font-pixel); color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+.s-prop { position: absolute; left: 0; right: 0; top: 18%; height: 40%; pointer-events: none; }
+.s-prop i { position: absolute; display: none; }
+.s-row { display: flex; align-items: flex-end; gap: 12px; width: 100%; max-width: 440px; animation: ny-pop .3s steps(3, end); }
+.s-row .frame { flex: none; }
+.s-row .frame img { width: 96px; height: 96px; }
+.s-bubble { flex: 1; min-width: 0; padding: 10px 12px; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow); }
+.s-bubble b { display: block; font: 700 16px var(--font-pixel); color: var(--red); }
+.s-bubble p { margin: 2px 0 0; font: 700 17px/1.3 var(--font-body); }
+.s-row.narr .s-bubble { text-align: center; color: var(--paper); background: var(--wood); }
+.s-next { min-width: 200px; }
+@keyframes ny-pop { from { translate: 0 12px; opacity: 0; } }
+/* Crash: rote Kerze fällt durch den Bildschirm */
+.ny-scene.crash .s-prop i { display: block; left: 50%; top: -60vh; width: 44px; height: 130px; margin-left: -22px; background: #FF6B5B; box-shadow: 0 0 0 4px var(--ink); animation: ny-crash 1.6s steps(16, end) .2s infinite; }
+.ny-scene.crash .s-prop i::before { content: ''; position: absolute; left: 18px; top: -50px; width: 8px; height: 230px; background: var(--ink); z-index: -1; }
+@keyframes ny-crash { to { translate: 0 190vh; } }
+/* Baum fliegt aus dem Fenster: Fensterrahmen links, der Baum dreht sich im Bogen hinaus */
+.ny-scene.treeout .s-prop { background: linear-gradient(var(--gold), var(--gold)) 12% 10% / 120px 150px no-repeat; }
+.ny-scene.treeout .s-prop::before { content: ''; position: absolute; left: calc(12% - 6px); top: calc(10% - 6px); width: 132px; height: 162px; box-sizing: border-box; border: 8px solid var(--wood); outline: 3px solid var(--ink); }
+.ny-scene.treeout .s-prop i { display: block; left: 12%; top: 12%; width: 96px; aspect-ratio: 40 / 48; background: var(--x-tree) center / contain no-repeat; animation: ny-treeout 1.8s steps(18, end) .3s infinite; }
+@keyframes ny-treeout { 0% { translate: 0 0; rotate: 0deg; } 40% { translate: 30vw -8vh; rotate: 120deg; } 100% { translate: 95vw 50vh; rotate: 380deg; } }
+/* Vorsätze: Luftschlangen oben; Jahreszahl groß */
+.ny-scene.vows .s-prop, .ny-scene.vowfail .s-prop { top: 0; height: 28px; background: var(--x-schlange) 0 0 / 96px 28px repeat-x; }
+.ny-scene.year .s-title { top: 22%; font-size: 96px; animation: ny-year .8s steps(2, end) infinite; }
+@keyframes ny-year { 50% { color: #FFF; scale: 1.06; } }
+
+/* ---------- Rüther Wrapped ---------- */
+.ny-wrapped { position: fixed; inset: 0; z-index: 2300; display: flex; flex-direction: column; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  background-color: var(--green); background-image: var(--dither-felt); background-size: 8px 8px; animation: ny-in .2s steps(3, end); }
+.w-bar { display: flex; gap: 4px; width: 100%; padding-right: 52px; }
+.w-bar i { flex: 1; height: 6px; background: var(--green-2); border: 1px solid var(--ink); }
+.w-bar i.on { background: var(--gold); }
+.w-close { position: absolute; right: 12px; top: calc(8px + env(safe-area-inset-top)); width: 44px; min-height: 44px; padding: 0; font-size: 22px; }
+.w-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; width: 100%; cursor: pointer; }
+.w-card { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 380px); padding: 28px 20px; text-align: center; }
+.w-card .frame img { width: 128px; height: 128px; }
+.w-label { margin: 0; font: 700 20px/1.2 var(--font-pixel); color: var(--ink-soft); }
+.w-num { font: 700 72px/1 var(--font-pixel); font-variant-numeric: tabular-nums; color: var(--red); text-shadow: 4px 4px 0 var(--paper-2); }
+.w-num.w-name { font-size: 34px; line-height: 1.1; }
+.w-unit { margin: 0; font: 700 22px var(--font-pixel); }
+.w-since { padding: 2px 8px; font: 800 12px/18px var(--font-body); letter-spacing: .04em; text-transform: uppercase; background: var(--paper-2); border: 2px solid var(--ink); }
+.w-note { margin: 8px 0 0; font: 700 16px/1.35 var(--font-body); }
+.w-buttons { display: flex; gap: 12px; margin-top: 12px; }
+.w-hint { margin: 0; font: 800 13px var(--font-body); color: var(--paper); }
+.w-in0 { animation: ny-w0 .4s steps(5, end); }
+.w-in1 { animation: ny-w1 .4s steps(5, end); }
+.w-in2 { animation: ny-w2 .4s steps(5, end); }
+.w-in0 .frame, .w-in1 .frame, .w-in2 .frame { animation: ny-face .6s steps(4, end) .2s both; }
+@keyframes ny-w0 { from { translate: 100vw 0; } }
+@keyframes ny-w1 { from { scale: .2; opacity: 0; } }
+@keyframes ny-w2 { from { translate: 0 -100vh; rotate: -8deg; } }
+@keyframes ny-face { from { scale: 0; rotate: -30deg; } 70% { scale: 1.15; } }
+
+/* ---------- Bleigießen ---------- */
+.ny-blei { position: fixed; inset: 0; z-index: 2300; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); overflow: auto;
+  color: var(--paper); background: repeating-conic-gradient(rgba(27, 43, 75, .55) 0 25%, rgba(27, 43, 75, .3) 0 50%) 0 0 / 4px 4px, var(--night) url(../art/bg-blei.png) center / cover no-repeat; image-rendering: pixelated; animation: ny-in .2s steps(3, end); } /* Küchentisch, abgedunkelt */
+.ny-blei h2 { margin: 0; font: 700 28px var(--font-pixel); color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+.b-close { position: absolute; right: 12px; top: calc(8px + env(safe-area-inset-top)); width: 44px; min-height: 44px; padding: 0; font-size: 22px; }
+.b-stage { --melt: 0; position: relative; flex: none; width: 280px; height: 250px; }
+.b-candle { position: absolute; left: 60px; bottom: 0; width: 26px; height: 78px; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); }
+.b-flame { position: absolute; left: 65px; bottom: 84px; width: 16px; height: 24px; background: var(--gold); box-shadow: 0 0 0 3px var(--amber); animation: ny-flame .3s steps(1, end) infinite; }
+@keyframes ny-flame { 50% { height: 30px; translate: 2px 0; } }
+.b-spoon { position: absolute; left: 28px; bottom: 126px; width: 150px; height: 14px; background: #9AA0A6; box-shadow: 0 0 0 3px var(--ink); transform-origin: 100% 50%; transition: rotate .5s steps(5, end), translate .5s steps(5, end); }
+.b-spoon::before { content: ''; position: absolute; left: -3px; top: -4px; width: 66px; height: 26px; background: #6E7479; box-shadow: 0 0 0 3px var(--ink); } /* Löffelschale */
+.b-lead { position: absolute; left: 6px; z-index: 1; width: 48px; bottom: 8px; height: calc(22px - 16px * var(--melt)); background: color-mix(in srgb, #C9CED1 calc(100% - 70% * var(--melt)), #FFB347); box-shadow: 0 0 0 2px var(--ink); } /* schmilzt flach und glüht */
+.b-stage.hot .b-spoon { animation: ny-shake .2s steps(2, end) infinite; }
+@keyframes ny-shake { 50% { translate: 0 -2px; } }
+.b-water { position: absolute; right: 0; bottom: 0; width: 132px; height: 104px; background: #2A5F8F repeating-linear-gradient(180deg, rgba(255, 255, 255, .25) 0 3px, transparent 3px 14px); border: 4px solid var(--ink); border-top-width: 0; box-shadow: inset 0 6px 0 #3F8EF5; }
+.b-stage.pour .b-spoon { rotate: 38deg; translate: 60px 20px; }
+.b-stage.pour .b-lead { translate: 150px 70px; opacity: 0; transition: translate .5s steps(5, end) .3s, opacity .1s .8s; }
+.b-shape { position: absolute; inset: 8px 10px 6px; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); }
+.b-shape i.on { background: #C9CED1; box-shadow: inset -2px -2px 0 #6E7479, 0 0 0 1px var(--ink); animation: ny-cast .3s steps(3, end) var(--d, 0ms) both; }
+@keyframes ny-cast { from { scale: 0; background: #FFB347; } }
+.b-bar { width: min(100%, 280px); }
+.b-text { margin: 0; max-width: 320px; text-align: center; font: 700 16px/1.35 var(--font-body); }
+.b-hold { min-width: 220px; min-height: 56px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.b-result { display: flex; align-items: flex-start; gap: 12px; max-width: 400px; padding: 10px 12px; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow); animation: ny-pop .3s steps(3, end); }
+.b-result .frame { flex: none; }
+.b-result .frame img { width: 72px; height: 72px; }
+.b-result b { font: 700 17px var(--font-pixel); color: var(--red); }
+.b-result p { margin: 4px 0 0; font: 700 15px/1.35 var(--font-body); }
+.b-result .b-bonus { display: flex; align-items: center; gap: 4px; color: var(--green); }
+
+/* ---------- Look silvester (ab 30.12.): Luftschlangen und Raketen statt Lichterketten, Sektkorken statt Eiszapfen, Wunderkerzen ---------- */
+body[data-look="silvester"] .arena-icon::before { background: var(--x-cap) 0 0 / 32px 12px repeat-x, var(--x-schlange) 0 100% / 32px 9px repeat-x; height: 23px; animation: ny-streamer .8s steps(2, end) infinite; }
+@keyframes ny-streamer { to { background-position: 0 0, 16px 100%; } }
+body[data-look="silvester"] .arena-icon .lvl::after { content: ''; position: absolute; left: 100%; bottom: 2px; width: 12px; height: 21px; margin-left: 30px; background: var(--x-rakete) center / contain no-repeat; animation: ny-rocket 1.4s steps(7, end) infinite; pointer-events: none; }
+@keyframes ny-rocket { 60% { translate: 0 -14px; } 100% { translate: 0 -14px; opacity: 0; } }
+body[data-look="silvester"] .screen:not(#screen-battle, #screen-quest, #screen-duel, #screen-catch) button.primary:not(:disabled)::after {
+  left: auto; right: -7px; top: -12px; width: 16px; height: 18px; margin: 0; background: var(--x-korken) center / contain no-repeat; rotate: 24deg; animation: ny-cork 2.4s steps(1, end) infinite;
+}
+@keyframes ny-cork { 90% { translate: 2px -5px; rotate: 40deg; } }
+body[data-look="silvester"] .haunebu-fab::after, body[data-look="silvester"] .topbar .beam-chip::after { background: repeating-linear-gradient(90deg, var(--gold) 0 3px, transparent 3px 6px, #FFF 6px 9px, transparent 9px 12px); }
+body[data-look="silvester"] .shop-band::after, body[data-look="silvester"] #screen-battle .stage .bg::after { background: var(--x-cap) 0 0 / 48px 18px repeat-x, var(--x-schlange) 0 18px / 96px 28px repeat-x; animation: none; }
+body[data-look="silvester"] #screen-advent { background-image: var(--dither-night); background-size: 8px 8px; animation: none; }
+.flight.silvester .fl-antler { top: -6%; width: 12%; aspect-ratio: 8 / 12; background-image: var(--x-wunderkerze) !important; animation: ny-sparkle .25s steps(1, end) infinite; }
+.flight.silvester .fl-antler.l { left: 20%; rotate: -20deg; }
+.flight.silvester .fl-antler.r { right: 20%; rotate: 20deg; scale: 1; }
+.flight.silvester .fl-chain { background: repeating-linear-gradient(90deg, var(--gold) 0 6px, transparent 6px 12px, #FFF 12px 18px, transparent 18px 24px, var(--teal) 24px 30px, transparent 30px 36px) !important; }
+.flight.silvester .fl-beam { background: repeating-linear-gradient(180deg, var(--gold) 0 8px, var(--teal) 8px 16px); }
+@keyframes ny-sparkle { 50% { scale: 1.2; filter: brightness(1.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .x-party::after, .ny-candle, .ny-flash.on, .ny-scene *, .ny-wrapped *, .b-flame, .b-stage.hot .b-spoon, .b-shape i.on, .flight.silvester .fl-antler,
+  body[data-look="silvester"] .arena-icon::before, body[data-look="silvester"] .arena-icon .lvl::after, body[data-look="silvester"] .screen button.primary::after { animation: none !important; }
+  .ny-scene.crash .s-prop i { top: 20%; }
+}

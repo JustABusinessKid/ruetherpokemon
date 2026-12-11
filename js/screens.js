@@ -10,11 +10,13 @@ import { hms, dealLeft } from './ad.js';
 import { seasonNow } from './clock.js';
 import { skinCls, itemX, itemName, GLUEH_SAY } from './xmas.js';
 import { artUrl, treeHtml } from './xmas-art.js';
-import { festDex, questSats } from './progress.js';
+import { festDex, questSats, partyDex, visiblePool, shopPrice } from './progress.js';
+import { abilityDef } from './quest/abilities.js'; // v19: auch Event-Fähigkeiten (Böller)
+import { shopMult } from './silvester.js';
 import { pulliClass } from './bescherung.js';
 import { doorsDone } from './advent.js';
 
-const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : ''); // v18
+const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : inst?.skin === 'party' ? '<span class="ribbon x-party-tag">Party</span>' : ''); // v18, v19
 
 const fmt = n => n.toLocaleString('de-DE');
 // Restzeit „7:41"
@@ -127,7 +129,7 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
   function ruetherCard(def, mine) {
     const best = mine[0], isOpen = open.has(def.id);
     const counts = RARITIES.map(r => ({ r, n: mine.filter(i => i.rarity === r.id).length })).filter(c => c.n);
-    const festN = mine.filter(i => i.skin === 'fest').length;
+    const festN = mine.filter(i => i.skin === 'fest').length, partyN = mine.filter(i => i.skin === 'party').length;
     const dupes = dry(sellDuplicates, def.id);
     const div = document.createElement('div');
     div.className = `rcard panel thin r-${best.rarity}`;
@@ -137,7 +139,7 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
         <div class="frame big r-${best.rarity}${skinCls(best)}"><img src="sprites/${def.id}.png" alt="${esc(def.name)}"><span class="shine"></span></div>
         <div class="meta">
           <div class="cname">${esc(def.name)} <span class="badge-pixel">Lv. ${best.level}</span></div>
-          <div class="counts">${counts.map(({ r, n }) => `<span class="cnt r-${r.id}">${r.name} ×${n}</span>`).join('')}${festN ? `<span class="cnt x-fest-cnt">Festlich ×${festN}</span>` : ''}</div>
+          <div class="counts">${counts.map(({ r, n }) => `<span class="cnt r-${r.id}">${r.name} ×${n}</span>`).join('')}${festN ? `<span class="cnt x-fest-cnt">Festlich ×${festN}</span>` : ''}${partyN ? `<span class="cnt x-party-cnt">Party ×${partyN}</span>` : ''}</div>
           <div class="sub">${statLine(best)}</div>
         </div>
       </div>
@@ -189,7 +191,7 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     if (!FIXED[rid]) return null;
     const lo = loadoutFor(save, rid), slot = lo[2]?.id;
     const row = aid => {
-      const a = ABILITIES[aid], lv = abilityLevel(save, rid, aid), pool = a.kind === 'pool', on = pool && aid === slot, up = CONST.ABILITY_UP[lv + 1];
+      const a = abilityDef(aid), lv = abilityLevel(save, rid, aid), pool = a.kind !== 'fixed', on = pool && aid === slot, up = CONST.ABILITY_UP[lv + 1];
       const main = !lv ? `<button class="primary" data-act="buy" ${dry(buyAbility, rid, aid).ok ? '' : 'disabled'}>Kaufen ${fmt(CONST.ABILITY_BUY)}${ico('coin')}</button>`
         : up ? `<button data-act="up" ${dry(upgradeAbility, rid, aid).ok ? '' : 'disabled'}>Upgrade ${fmt(up)}${ico('coin')}</button>`
         : '<button disabled>Max. Stufe</button>';
@@ -207,12 +209,12 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     det.className = 'qab';
     det.open = abOpen.has(rid);
     det.innerHTML = `
-      <summary><span class="qab-title">Quest-Fähigkeiten</span><span class="qab-load">${lo.map(x => x ? abIcon(ABILITIES[x.id]) : '<span class="qab-empty"></span>').join('')}</span></summary>
+      <summary><span class="qab-title">Quest-Fähigkeiten</span><span class="qab-load">${lo.map(x => x ? abIcon(abilityDef(x.id)) : '<span class="qab-empty"></span>').join('')}</span></summary>
       <div class="qab-list">
         <p class="sub qab-hint">Fähigkeiten gehören dem Rüther, nicht dem Exemplar. 2 feste, der 3. Slot nimmt eine gekaufte aus dem Pool.</p>
         ${FIXED[rid].map(row).join('')}
         <div class="qab-pool">Pool für den 3. Slot</div>
-        ${POOLS[rid].map(row).join('')}
+        ${visiblePool(save, rid).map(row).join('')}
       </div>`;
     det.addEventListener('toggle', () => { if (det.open) abOpen.add(rid); else abOpen.delete(rid); });
     det.addEventListener('click', e => {
@@ -248,7 +250,7 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     row.querySelector('.feed-btn').addEventListener('click', () => { const res = onFeed(inst.uid); if (res?.ok) levelUp(inst.uid, res.level); });
     row.querySelector('.sell-btn').addEventListener('click', async () => {
       if (inst.rarity !== 'normal' || inst.skin) { // Seltene und Festliche nicht aus Versehen verscherbeln
-        const i = await popup({ title: `${inst.skin === 'fest' ? 'Festlichen' : `${r.name}en`} verkaufen?`, html: `<p>${esc(RUETHER_BY_ID[inst.id].name)} Lv. ${inst.level} für <b>${fmt(sale.sats)}</b>${ico('coin', 'ico-in')} verkaufen?</p>`, buttons: [{ label: 'Abbrechen' }, { label: 'Verkaufen', danger: true }] });
+        const i = await popup({ title: `${inst.skin === 'fest' ? 'Festlichen' : inst.skin === 'party' ? 'Party-Rüther' : `${r.name}en`} verkaufen?`, html: `<p>${esc(RUETHER_BY_ID[inst.id].name)} Lv. ${inst.level} für <b>${fmt(sale.sats)}</b>${ico('coin', 'ico-in')} verkaufen?</p>`, buttons: [{ label: 'Abbrechen' }, { label: 'Verkaufen', danger: true }] });
         if (i !== 1) return;
       }
       if (onSell(inst.uid)?.ok) render();
@@ -322,8 +324,10 @@ export function createDexScreen({ el, onBack }) {
       el.querySelector('.dex-count').textContent = `${dexCount(save)}/${DEX_TOTAL}`;
       // v18: Spalte „Festlich“ (je Rüther ein Feld, zählt nicht in die 20), sichtbar im Event oder sobald einer gefangen ist
       const fest = festDex(save), showFest = seasonNow().active || fest.length > 0;
-      grid.classList.toggle('with-fest', showFest);
-      grid.innerHTML = '<div class="dex-head"></div>' + RARITIES.map(r => `<div class="dex-head r-${r.id}">${r.name}</div>`).join('') + (showFest ? '<div class="dex-head x-fest-head">Festlich</div>' : '');
+      const party = partyDex(save), showParty = seasonNow().look === 'silvester' || party.length > 0; // v19: Spalte „Party“ (Partyhut), gleiche Regeln
+      grid.classList.toggle('with-fest', showFest !== showParty);
+      grid.classList.toggle('with-fest2', showFest && showParty);
+      grid.innerHTML = '<div class="dex-head"></div>' + RARITIES.map(r => `<div class="dex-head r-${r.id}">${r.name}</div>`).join('') + (showFest ? '<div class="dex-head x-fest-head">Festlich</div>' : '') + (showParty ? '<div class="dex-head x-party-head">Party</div>' : '');
       for (const def of RUETHERS) {
         grid.insertAdjacentHTML('beforeend', `<div class="dex-name">${def.name}</div>`);
         for (const r of RARITIES) {
@@ -333,6 +337,10 @@ export function createDexScreen({ el, onBack }) {
         if (showFest) {
           const has = fest.includes(def.id);
           grid.insertAdjacentHTML('beforeend', `<div class="dex-cell x-fest-cell ${has ? 'has x-fest' : 'missing'}"><img src="sprites/${has ? def.id : 'unknown'}.png" alt="${has ? 'Festlich' : ''}"></div>`);
+        }
+        if (showParty) {
+          const has = party.includes(def.id);
+          grid.insertAdjacentHTML('beforeend', `<div class="dex-cell x-party-cell ${has ? 'has x-party' : 'missing'}"><img src="sprites/${has ? def.id : 'unknown'}.png" alt="${has ? 'Party' : ''}"></div>`);
         }
       }
     },
@@ -361,12 +369,13 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
   el.querySelector('.back').addEventListener('click', onBack);
   const list = el.querySelector('.shop-items');
   tapGuard(list);
-  let save = null;
+  let save = null, mult = 1; // mult: Preisfaktor des Tages (v19 Crash)
+  const price = item => shopPrice(item.cost, mult);
   function bookButtons(item) {
     if (save.items?.investmentcode) {
       return `<div class="price"><button class="buy primary" data-id="read">Lesen</button><button class="buy sellbook" data-id="sellbook">Verkaufen ${fmt(item.sell)}${ico('coin')}</button></div>`;
     }
-    return `<div class="price"><button class="buy primary" ${save.sats < item.cost ? 'disabled' : ''}>${fmt(item.cost)}${ico('coin')}</button><div class="sub was">statt <s>${fmt(item.was)}</s></div></div>`;
+    return `<div class="price"><button class="buy primary" ${save.sats < price(item) ? 'disabled' : ''}>${fmt(price(item))}${ico('coin')}</button><div class="sub was">statt <s>${fmt(item.was)}</s></div></div>`;
   }
   async function sellBook() {
     const i = await popup({ title: 'Buch verkaufen?', icon: 'quest', html: `<p>Gebraucht, ohne Lesespuren: ${fmt(SHOP.find(x => x.id === 'investmentcode').sell)} Sats.</p><p class="sub">Danach ist die Adresse aus dem Impressum weg, die Mission „Rabino Empire HQ“ ist wieder gesperrt.</p>`, buttons: [{ label: 'Behalten' }, { label: 'Verkaufen', primary: true }] });
@@ -376,13 +385,13 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
   // v9 §1: dazu der Knopf „+10 Min · 5.000" (onBuy('haunebu-extend'): verlängert nur, beschwört nie, auch wenn das Fenster
   // zwischen Anzeige und Tipp abläuft)
   function haunebuButton() {
-    const now = Date.now(), cost = summonCost(save);
+    const now = Date.now(), cost = summonCost(save, mult);
     if (haunebuActive(save, now)) {
       return `<div class="price"><div class="sub hb-on">Im Einsatz · noch <span class="hb-left">${clock(save.haunebuUntil - now)}</span></div>`
         + `<button class="buy summon primary" data-id="haunebu-extend" ${save.sats < CONST.HAUNEBU_EXTEND_COST ? 'disabled' : ''}><span>+${CONST.HAUNEBU_EXTEND_MS / 60000} Min</span><span>${fmt(CONST.HAUNEBU_EXTEND_COST)}${ico('coin')}</span></button>`
         + `<div class="sub next">Danach: ${fmt(cost)}</div></div>`;
     }
-    const next = summonCost({ stats: { haunebuSummons: (save.stats.haunebuSummons || 0) + 1 } });
+    const next = summonCost({ stats: { haunebuSummons: (save.stats.haunebuSummons || 0) + 1 } }); // der nächste Preis ohne Crash: morgen gilt er wieder
     return `<div class="price"><button class="buy summon primary" ${save.sats < cost ? 'disabled' : ''}><span>Beschwören</span><span>${fmt(cost)}${ico('coin')}</span></button>`
       + `<div class="sub next">Nächste: ${fmt(next)}</div></div>`;
   }
@@ -392,7 +401,9 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
     // v18: Ramonas Weihnachts-Sale-Schild im Kopfbild (echtes Gesicht), Lockmodul und Super-Münze heißen und sehen anders aus (xmas.js itemX)
     const xmas = seasonNow().active, band = el.querySelector('.shop-band');
     band.toggleAttribute('aria-hidden', !xmas);
-    band.innerHTML = xmas ? '<div class="x-sale"><img src="sprites/ramona.png" alt="Ramona"><div><b>Ramonas Weihnachts-Sale</b><span>Alles muss raus. Preise wie immer.</span></div></div>' : '';
+    mult = shopMult(seasonNow()); // v19: Crash am 2.1., Shop-Artikel und Beschwörung zum halben Preis
+    band.innerHTML = mult < 1 ? '<div class="x-sale ny-dip"><img src="sprites/christian.png" alt="Christian"><div><b>Crash! Alles zum halben Preis.</b><span>Christian: „Ich kaufe den Dip.“</span></div></div>'
+      : xmas ? '<div class="x-sale"><img src="sprites/ramona.png" alt="Ramona"><div><b>Ramonas Weihnachts-Sale</b><span>Alles muss raus. Preise wie immer.</span></div></div>' : '';
     for (const item of SHOP) {
       const x = itemX(item.id, xmas);
       const owned = item.id === 'supercoin' ? `Im Besitz: ${save.items.supercoin || 0}`
@@ -405,7 +416,7 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
       div.innerHTML = `
         ${x ? `<img class="ico icon" src="${artUrl(x.art)}" alt="">` : ico(kitName(item.icon) || 'shop', 'icon')}
         <div class="meta"><div class="iname">${x?.name || item.name}</div><div class="sub">${x?.desc || item.desc}</div>${deal}<div class="sub owned">${owned}</div></div>
-        ${item.id === 'haunebu' ? haunebuButton() : item.id === 'investmentcode' ? bookButtons(item) : `<button class="buy primary" ${save.sats < item.cost ? 'disabled' : ''}>${fmt(item.cost)}${ico('coin')}</button>`}`;
+        ${item.id === 'haunebu' ? haunebuButton() : item.id === 'investmentcode' ? bookButtons(item) : `<button class="buy primary" ${save.sats < price(item) ? 'disabled' : ''}>${fmt(price(item))}${ico('coin')}</button>${mult < 1 ? `<div class="sub was">statt <s>${fmt(item.cost)}</s></div>` : ''}`}`;
       div.querySelectorAll('.buy').forEach(b => b.addEventListener('click', e => {
         const id = e.currentTarget.dataset.id || item.id;
         if (id === 'read') return readBook();
@@ -601,7 +612,7 @@ export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
   listEl.addEventListener('click', e => {
     const slot = e.target.closest('.qt-slot');
     if (slot) { // nächste gekaufte Pool-Fähigkeit, gilt für alle Exemplare dieses Rüthers
-      const rid = slot.dataset.rid, owned = (POOLS[rid] || []).filter(aid => abilityLevel(save, rid, aid));
+      const rid = slot.dataset.rid, owned = visiblePool(save, rid).filter(aid => abilityLevel(save, rid, aid));
       if (onEquip?.(rid, owned[(owned.indexOf(loadoutFor(save, rid)[2]?.id) + 1) % owned.length])?.ok) render();
       return;
     }
@@ -615,7 +626,7 @@ export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
   // Zeile ist kein <button>, weil der 3. Slot selbst ein Knopf ist
   function powers(rid) {
     const lo = loadoutFor(save, rid), [a, b, c] = abilitiesFor({ abilities: lo.filter(Boolean) });
-    const owned = (POOLS[rid] || []).filter(aid => abilityLevel(save, rid, aid)).length;
+    const owned = visiblePool(save, rid).filter(aid => abilityLevel(save, rid, aid)).length;
     const slot = !lo[2] ? '<span class="qt-power qt-free">3. Slot frei · Kaufen in der Sammlung</span>'
       : owned > 1 ? `<button class="qt-power qt-slot" data-rid="${rid}" aria-label="3. Slot wechseln, jetzt ${esc(c.name)}">${power(c)}<span class="qt-swap">›</span></button>`
       : `<span class="qt-power">${power(c)}</span>`;
@@ -623,7 +634,7 @@ export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
   }
   // §2: Text des 3. Slots (Grundtext + erreichte Stufen) nur bei gewählten Zeilen, sonst wird die Liste zu lang
   const slotText = rid => {
-    const c = loadoutFor(save, rid)[2], a = c && ABILITIES[c.id];
+    const c = loadoutFor(save, rid)[2], a = c && abilityDef(c.id);
     return a ? `<p class="qt-desc"><b>${esc(a.name)}:</b> ${esc(a.texts.slice(0, c.level).join(' '))}</p>` : '';
   };
   function render() {

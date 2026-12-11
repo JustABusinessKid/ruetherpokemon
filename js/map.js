@@ -23,7 +23,7 @@ const kellerBadge = `<span class="keller-badge">${pxSvg(STAIRS, 'stairs', '0 0 8
 // v18: skin 'fest' = Mütze über dem Rahmen und Schnee-Aura (css/xmas.css .x-fest), das Gesicht bleibt frei
 function spriteIcon(id, rarity = 'normal', reach = '', skin = '') {
   const star = rarity === 'legendaer' ? '<img class="star" src="art/icon-star.png" alt="">' : '';
-  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}${skin === 'fest' ? ' x-fest' : ''}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}${skin === 'fest' || skin === 'party' ? ` x-${skin}` : ''}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
 }
 // Keller liegt nur 29 m neben Worringen: Schild nach rechts versetzt, sonst decken sich die Marker bei Zoom 16
 const arenaAnchor = id => (id === 'keller' ? [-20, 12] : [24, 24]);

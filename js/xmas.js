@@ -22,7 +22,7 @@ export function candles(d) {
 // ---------- Festliche Rüther (Spec §5.1) ----------
 export const FEST_SHARE = 0.12; // Anteil der neuen Spawns, vom 24. bis 29.12. doppelt
 export const festShare = s => (!s?.festive ? 0 : s.festiveDouble ? FEST_SHARE * 2 : FEST_SHARE);
-export const skinCls = inst => (inst?.skin === 'fest' ? ' x-fest' : '');
+export const skinCls = inst => (inst?.skin === 'fest' ? ' x-fest' : inst?.skin === 'party' ? ' x-party' : ''); // v19: Partyhut
 
 // ---------- Team für Türchen und die großen Missionen ----------
 // Stärkstes eigenes Exemplar eines Rüthers; fehlt er, ein Leih-Exemplar (Level 1, normal). Das steht wie Moshe nie in save.box.
@@ -34,8 +34,11 @@ export const soloTeam = (save, id) => [strongest(save, id) || loanInst(id)];
 export const teamRule = ev => (ev.kind === 'door' ? { min: 1, max: 2, exclude: [] }
   : ev.id === 'stillenacht' ? { min: 2, max: 3, exclude: ['viktor'] } : { min: 1, max: 3, exclude: [] });
 export const GRAND = [
-  { id: 'heiligabend', name: 'Heiligabend bei Hildegard', flag: 'heiligabend', from: 'ab 24.12.', face: 'hildegard', text: 'Die Geschenke liegen noch im Auto. Legt sie unter den Baum, bevor Hildegard zum Essen ruft.' },
-  { id: 'stillenacht', name: 'Stille Nacht, stinkende Nacht', flag: 'stilleNacht', from: 'ab 25.12.', face: 'viktor', text: 'Treibt Viktor ins Bad, bevor die Verwandtschaft klingelt. 2 bis 3 Rüther, Viktor spielt nicht mit.' },
+  { id: 'heiligabend', group: 'Weihnachten', day: 24, name: 'Heiligabend bei Hildegard', flag: 'heiligabend', from: 'ab 24.12.', face: 'hildegard', text: 'Die Geschenke liegen noch im Auto. Legt sie unter den Baum, bevor Hildegard zum Essen ruft.' },
+  { id: 'stillenacht', group: 'Weihnachten', day: 25, name: 'Stille Nacht, stinkende Nacht', flag: 'stilleNacht', from: 'ab 25.12.', face: 'viktor', text: 'Treibt Viktor ins Bad, bevor die Verwandtschaft klingelt. 2 bis 3 Rüther, Viktor spielt nicht mit.' },
+  // v19: group = Abschnitt im Event-Screen, day = Zahl auf der Tür des Übergangs
+  { id: 'moon', group: 'Silvester', day: 31, name: 'To the Moon', flag: 'moon', from: 'nur 30./31.12.', face: 'christian', text: 'Christian will die größte Rakete. Sie liegt im Container hinter dem Verkaufszelt. Wer sie holt, bekommt den Böller für immer.' },
+  { id: 'kieser-neujahr', group: 'Neujahr', day: 2, name: 'Kieser-Neujahrsansturm', flag: 'kieser', from: 'ab 2.1.', face: 'hildegard', text: 'Probetraining im vollen Studio: an 3 Geräten trainieren, ohne dass Stefan dich ins Beratungsgespräch zieht.' },
 ];
 
 // ---------- Türchen-Abschluss ----------

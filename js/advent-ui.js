@@ -1,6 +1,9 @@
 // v18: Adventskalender-Screen (Spec §3.1). 24 Türen im Raster, oben „Dein Baum“ mit Adventskranz, unten die zwei großen
 // Missionen. Reine Anzeige: Zustand aus js/advent.js (doorState), Start und Verbuchen macht app.js.
 // createAdventScreen({ el, onPlay(day), onPlayGrand(id), onBack }) -> { show(save, season, { candles, justDone }) }
+// v19: Der Screen läuft bis zum 6.1. weiter: show(…, { phase, sections }) setzt den kurzen Titel der Phase (Advent, Weihnachten,
+// Silvester, Neujahr) und oben die Abschnitte der Phase (Wrapped, Bleigießen, Vorsätze; onSection(id)) samt ihrer Missionen,
+// darunter bleibt der Kalender zum Nachspielen.
 // teaserHtml(save, season, candles): Banner auf der Karte und Eintrag oben im Quests-Tab. playDoor(host, day): Übergang „Tür geht auf“.
 import { DOORS, doorState, doorsDone, DOOR_SATS, DOOR_XP, DOOR_COINS } from './advent.js';
 import { RUETHER_BY_ID } from './data.js';
@@ -16,7 +19,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const coinsAt = day => (day % 6 === 0 && day < 24 ? DOOR_COINS : 0);
 const STATE_TEXT = { locked: 'verschlossen', today: 'heute', open: 'offen', done: 'geschafft' };
 
-export function teaserHtml(save, s, lit) {
+export function teaserHtml(save, s, lit, head = null) {
+  if (head) return `${kranzHtml(lit)}<span class="x-teaser-text"><b>${esc(head.title)}</b><span>${esc(head.line)}</span></span><span class="x-teaser-go">›</span>`; // v19: nach dem Advent
   const n = doorsDone(save), today = s.today && !save.event?.doors?.[s.today] ? DOORS[s.today - 1] : null;
   const line = today ? `Tür ${today.day} wartet: ${today.title}` : n >= 24 ? 'Alle Türen geschafft. Der Stern leuchtet.' : s.today ? 'Die Tür von heute ist geschafft.' : 'Verpasste Türen kannst du nachspielen.';
   return `${kranzHtml(lit)}<span class="x-teaser-text"><b>Adventskalender · ${n} von 24</b><span>${esc(line)}</span></span><span class="x-teaser-go">›</span>`;
@@ -32,19 +36,20 @@ export async function playDoor(host, day) {
   try { await wait(reduced() ? 250 : 1250); } finally { el.remove(); }
 }
 
-export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
+export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection }) {
   el.innerHTML = `
-    <header class="topbar wood"><button class="back">‹ Quests</button><h2>Advent</h2><span class="pill x-count">0 von 24</span></header>
+    <header class="topbar wood"><button class="back">‹ Quests</button><h2 class="x-title">Advent</h2><span class="pill x-count">0 von 24</span></header>
     <div class="x-cal-scroll">
+      <div class="x-phase"></div>
+      <div class="x-grand x-grand-now"></div>
       <div class="x-cal-top panel thin"><div class="x-cal-tree"></div><div class="x-cal-info"><b>Dein Baum</b><p class="sub x-cal-sub"></p><div class="x-cal-kranz"></div></div></div>
       <button class="btn primary x-gifts hidden"></button>
       <div class="x-doors"></div>
-      <h3 class="section-title">Weihnachten</h3>
-      <div class="x-grand"></div>
+      <div class="x-grand x-grand-rest"></div>
       <p class="hint">Jede Tür geht an ihrem Tag auf. Verpasste Türen werden nicht geschenkt: Du spielst sie bis zum 6. Januar nach.</p>
     </div>`;
-  const $ = q => el.querySelector(q), doorsEl = $('.x-doors'), grandEl = $('.x-grand');
-  let save = null, s = null, sungAt = -Infinity;
+  const $ = q => el.querySelector(q), doorsEl = $('.x-doors'), phaseEl = $('.x-phase');
+  let save = null, s = null, sungAt = -Infinity, phase = { id: 'advent', title: 'Advent' }, sections = [];
   $('.back').addEventListener('click', () => onBack?.());
 
   const rewardLine = day => `${fmt(DOOR_SATS)}${ico('coin', 'ico-in')}· ${DOOR_XP} XP${coinsAt(day) ? ` · ${coinsAt(day)}× ${esc(itemName('supercoin', true))}` : ''}`;
@@ -66,7 +71,8 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
     if (i === 1 && st !== 'locked') onPlay?.(day);
   }
   doorsEl.addEventListener('click', e => { const b = e.target.closest('.x-door'); if (b) openInfo(+b.dataset.day); });
-  grandEl.addEventListener('click', e => { const b = e.target.closest('.x-grand-go'); if (b && !b.disabled) onPlayGrand?.(b.dataset.id); });
+  for (const g of el.querySelectorAll('.x-grand')) g.addEventListener('click', e => { const b = e.target.closest('.x-grand-go'); if (b && !b.disabled) onPlayGrand?.(b.dataset.id); });
+  phaseEl.addEventListener('click', e => { const b = e.target.closest('.x-phase-go'); if (b && !b.disabled) onSection?.(b.dataset.id); });
 
   function render(lit) {
     const n = doorsDone(save);
@@ -80,7 +86,14 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
       return `<button class="x-door s-${st}${coinsAt(d.day) || d.day === 24 ? ' bonus' : ''}" data-day="${d.day}" aria-label="Tür ${d.day}: ${esc(d.title)} (${STATE_TEXT[st]})">`
         + `<span class="x-behind"><img src="${behind}" alt=""></span><span class="x-leaf"><b>${d.day}</b>${st === 'locked' ? ico('lock', 'ico-sm') : ''}</span></button>`;
     }).join('');
-    grandEl.innerHTML = GRAND.map(g => {
+    $('.x-title').textContent = phase.title;
+    // Abschnitte der Phase: { id, title, text, go (Knopftext), face (Rüther-id), disabled, done }
+    phaseEl.innerHTML = sections.map(c => `<div class="x-grand-card x-phase-card panel thin${c.done ? ' done' : ''}">
+        ${c.face ? `<div class="frame r-normal"><img src="sprites/${c.face}.png" alt=""></div>` : ''}
+        <div class="x-grand-meta"><b>${esc(c.title)}${c.done ? ` ${ico('trophy', 'ico-in')}` : ''}</b><span class="sub">${esc(c.text)}</span></div>
+        <button class="x-phase-go${c.disabled ? '' : ' primary'}" data-id="${c.id}" ${c.disabled ? 'disabled' : ''}>${esc(c.go)}</button>
+      </div>`).join('');
+    const card = g => {
       const open = !!s[g.flag], log = save.questLog?.[g.id];
       return `<div class="x-grand-card panel thin${open ? '' : ' locked'}">
         <div class="frame r-normal"><img src="sprites/${g.face}.png" alt=""></div>
@@ -88,7 +101,11 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
           <span class="x-reward">${ico('coin', 'ico-in')}${fmt(EVENT_SATS[g.id]?.base || 0)}</span></div>
         <button class="x-grand-go${open ? ' primary' : ''}" data-id="${g.id}" ${open ? '' : 'disabled'}>${open ? 'Spielen' : `${ico('lock', 'ico-sm')}${g.from}`}</button>
       </div>`;
-    }).join('');
+    };
+    // Missionen der laufenden Phase oben, die anderen unter dem Kalender, je Gruppe mit Überschrift
+    const groups = [...new Set(GRAND.map(g => g.group))], group = name => `<h3 class="section-title">${esc(name)}</h3>${GRAND.filter(g => g.group === name).map(card).join('')}`;
+    $('.x-grand-now').innerHTML = groups.filter(n => n === phase.title).map(group).join('');
+    $('.x-grand-rest').innerHTML = groups.filter(n => n !== phase.title).map(group).join('');
   }
   // Nach geschaffter Tür: Kugel fliegt von der Tür an ihren Platz am Baum
   function flyBall(day) {
@@ -111,11 +128,11 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
     }, 350);
   }
   return {
-    show(sv, season, { candles: lit = 0, justDone = 0 } = {}) {
-      save = sv; s = season;
+    show(sv, season, { candles: lit = 0, justDone = 0, phase: ph = null, sections: sec = [] } = {}) {
+      save = sv; s = season; phase = ph || { id: 'advent', title: 'Advent' }; sections = sec;
       render(lit);
       if (justDone) flyBall(justDone);
-      else if (performance.now() - sungAt > 60_000) { sungAt = performance.now(); sfx.play('stillenacht'); } // Kalender-Melodie, nicht bei jedem Zurück
+      else if (s.look !== 'silvester' && performance.now() - sungAt > 60_000) { sungAt = performance.now(); sfx.play('stillenacht'); } // Kalender-Melodie, nicht bei jedem Zurück
     },
   };
 }

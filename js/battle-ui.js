@@ -230,7 +230,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   }
   const setText = (n, s) => { if (n.textContent !== s) n.textContent = s; };
   const setWidth = (n, pct) => { const w = `${pct}%`; if (n.style.width !== w) n.style.width = w; };
-  const setFrame = f => { frame.className = `frame r-${f.rarity || 'normal'}${f.skin === 'fest' ? ' x-fest' : ''}`; }; // v18: Festliche tragen die Mütze
+  const setFrame = f => { frame.className = `frame r-${f.rarity || 'normal'}${f.skin === 'fest' || f.skin === 'party' ? ` x-${f.skin}` : ''}`; }; // v18: Festliche tragen die Mütze
 
   // ---------- Effekt-Elemente (fx.js; Verzögerungen nur über later(), damit stop() alles abräumt) ----------
   // Kampfeigener Knoten (Tipp-Ring, M&M-Splitter, Münz-Bahn, Mond), entfernt sich nach ms

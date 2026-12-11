@@ -49,6 +49,13 @@ const ART = {
     '..OOGGGGGGGGOO..', '....OOOOOOOO....'],
   // Kacheln (wiederholen sich waagerecht): Schneehaube liegt oben auf, Eiszapfen hängen unten
   cap: ['WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWwWWWW', 'wWWWWwwWWWWwwWWw', '.wWWw..wWWw..ww.', '..ww....ww......'],
+  // v19 Silvester: Partyhut (Fallback für art/x-partyhut.png), Sektkorken, Wunderkerze, Rakete, Luftschlangen-Kachel
+  partyhut: ['......GG......', '......GG......', '.....OTTO.....', '.....OTTO.....', '....OTRRTO....', '....OTTTTO....', '...OTTGGTTO...', '...OTTTTTTO...',
+    '..OTRRTTTRRO..', '..OTTTTTTTTO..', '.OTTTGGTTGGTO.', '.OOOOOOOOOOOO.', 'OWWWWWWWWWWWWO', '.OOOOOOOOOOOO.'],
+  korken: ['..OOOO..', '.OKKKKO.', 'OKKKKKKO', 'OKKKKKKO', '.OOOOOO.', '..OKKO..', '..OKKO..', '..OKKO..', '..OOOO..'],
+  wunderkerze: ['G..W..G.', '.G.W.G..', '..WGW...', 'WWGWGWW.', '..WGW...', '.G.O.G..', 'G..O..G.', '...O....', '...O....', '...O....', '...O....', '...O....'],
+  rakete: ['...OO...', '..ORRO..', '..ORRO..', '.ORRRRO.', '.OWWWWO.', '.OWTTWO.', '.OWWWWO.', '.ORRRRO.', 'OOORROOO', 'OR.OO.RO', 'O..OB..O', '...OB...', '...OB...', '...OB...'],
+  schlange: ['TT......GG......', '..TT..GG..GG....', '....TT......GG..', '..RR..TT......GG', 'RR......TT..RR..', '..........RR....'],
   // Kachel mit fallenden Flocken (Kampf-Kulisse, Kneipenbild, Kalender): css/xmas.css schiebt sie in Stufen nach unten
   flocken: ['................', '..W.............', '..............w.', '................', '.........W......', '................', '................', '.......w........', '................', '.............W..', '................', '.....W..........', '................', '.w..............', '...........W....', '................'],
   zapfen: ['WWWWWWWWWWWWWWWW', 'wWWwwWWWwwWWwWWw', '.WW..WWW..WW.WW.', '.Ww..WWw..Ww.Ww.', '.W....W...W..W..', '.w....W...w.....', '......w.........'],
@@ -77,6 +84,9 @@ export function installArt(doc = document) {
   const probe = new Image();
   probe.onload = () => st.setProperty('--x-hat', `url("${new URL('art/x-muetze.png', doc.baseURI).href}")`);
   probe.src = 'art/x-muetze.png';
+  const hut = new Image(); // v19: Partyhut vom Grafik-Strang, sonst der gezeichnete
+  hut.onload = () => st.setProperty('--x-partyhut', `url("${new URL('art/x-partyhut.png', doc.baseURI).href}")`);
+  hut.src = 'art/x-partyhut.png';
 }
 
 // ---------- Dein Baum ----------

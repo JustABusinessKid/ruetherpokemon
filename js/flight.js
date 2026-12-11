@@ -24,7 +24,8 @@ const streaks = () => `<div class="fl-streaks">${Array.from({ length: 12 }, () =
 function overlay(host, cls, inner) {
   document.activeElement?.blur?.();
   const el = document.createElement('div');
-  el.className = `flight ${cls}${seasonNow().active ? ' xmas' : ''}`;
+  const s = seasonNow();
+  el.className = `flight ${cls}${s.active ? ' xmas' : ''}${s.look === 'silvester' ? ' silvester' : ''}`; // v19: Wunderkerzen statt Geweih
   el.innerHTML = `<div class="fl-stage">${inner}${BEAM}${DISC}</div><div class="fl-flash"></div>`;
   for (const img of el.querySelectorAll('img')) img.addEventListener('error', () => img.parentElement.classList.add('noimg'));
   host.appendChild(el);

@@ -55,6 +55,7 @@ const SFX = {
   gas: () => hiss(0.7, 0.12),
   // v18 Weihnachten: Glöckchen (Landung der Haunebu), Kugel zerspringt, zwei Melodien (Kalender, Tür)
   bells: () => bells(4),
+  pfeifen: () => whistle(), knall: () => bang(0.6), knistern: () => crackle(), // v19 Feuerwerk
   glas: () => { seq([2600, 3400, 2100, 3900], { type: 'triangle', t: 0.05, g: 0.12 }, 0.035); hiss(0.18, 0.08); },
   stillenacht: () => melody(STILLE_NACHT, 0.2),
   tannenbaum: () => melody(O_TANNENBAUM, 0.085),
@@ -88,6 +89,15 @@ function melody(notes, unit) { withCtx(c => {
   }
   melodyUntil = c.currentTime + at;
 }); }
+// v19 Feuerwerk (Rückrufe von js/fireworks.js, app.js): Pfeifen beim Aufstieg, Knall nach Stärke (0..1), Knistern
+const whistle = () => { tone({ f: 700, f2: 2600, type: 'sine', t: 0.65, g: 0.05 }); tone({ f: 720, f2: 2700, type: 'triangle', t: 0.65, g: 0.02 }); };
+function bang(power = 0.6) {
+  const p = Math.min(1, Math.max(0.2, +power || 0.6));
+  tone({ f: 150, f2: 38, type: 'sawtooth', t: 0.28 + 0.25 * p, g: 0.14 + 0.2 * p });
+  tone({ f: 70, f2: 30, type: 'sine', t: 0.4 + 0.3 * p, g: 0.2 * p });
+  hiss(0.25 + 0.35 * p, 0.06 + 0.14 * p);
+}
+const crackle = () => { for (let i = 0; i < 7; i++) tone({ f: 2800 + Math.random() * 3600, type: 'square', t: 0.015, g: 0.035, delay: i * 0.045 + Math.random() * 0.03 }); };
 export const MELODIES = { stillenacht: STILLE_NACHT, tannenbaum: O_TANNENBAUM }; // für Tests
 
 // Rauschen mit Abklingen (Giftgas-Zischen)
@@ -117,7 +127,8 @@ function theremin() { withCtx(c => {
 
 export const sfx = {
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
-  setFestive(b) { festive = !!b; }, // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
+  setFestive(b) { festive = !!b; },
+  bang(power) { if (enabled) try { bang(power); } catch { /* kein Audio */ } }, // v19: Knall mit Stärke // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
   setEnabled(b) { enabled = !!b; },
   enabled: () => enabled, // v13: Ton der Videoszene folgt der Sound-Einstellung
   // Touch: pointerdown zählt im Browser noch nicht als Geste (userActivation), erst pointerup; Safari < 16.4 kennt es nicht

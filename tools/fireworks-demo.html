@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rüther GO: Feuerwerk-Vorführung</title>
+<!-- Vorführseite für js/fireworks.js (v19, Spec §7.3). Starten: python tools/serve.py, dann /tools/fireworks-demo.html
+     Lädt nur das Feuerwerk-Modul. Tipp auf den Himmel = Rakete, gedrückt halten = Batterie. ?q=low|mid|high|auto -->
+<style>
+  :root { --paper: #F4E8C8; --ink: #1E2A22; --wood: #5A3A1E; --wood-2: #3D2612; --gold: #F2C94C; --red: #B03B2B; --night: #0A0C1E; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--night); color: var(--paper); font: 13px/1.3 ui-monospace, Consolas, monospace; overflow: hidden; }
+  #sky { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #city, #fw, #glow { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #city { image-rendering: pixelated; }
+  #fw { pointer-events: none; } /* so legt die App das Canvas über Karte und Menü */
+  #glow { pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(61, 38, 18, .88); border-top: 3px solid var(--ink); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  #panel.min > :not(#fold):not(#stat) { display: none; }
+  button, select, input { font: inherit; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 0; padding: 5px 7px; box-shadow: 2px 2px 0 var(--wood-2); }
+  button:active { transform: translate(2px, 2px); box-shadow: none; }
+  button.big { background: var(--gold); font-weight: 700; }
+  button.stop { background: var(--red); color: var(--paper); }
+  input[type=number] { width: 5.5em; }
+  label { display: inline-flex; gap: 4px; align-items: center; }
+  .sep { flex-basis: 100%; height: 0; }
+  #stat { flex: 1 1 100%; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="sky">
+  <canvas id="city" aria-hidden="true"></canvas>
+  <div id="glow"></div>
+  <canvas id="fw" aria-hidden="true"></canvas>
+</div>
+<div id="panel">
+  <button id="fold">Leiste</button>
+  <span id="types"></span>
+  <span id="faces"></span>
+  <button id="battery">Batterie</button>
+  <span class="sep"></span>
+  <button id="auto">Dauerbetrieb an</button>
+  <label>Jahr <input id="year" type="number" value="2027" min="1000" max="9999"></label>
+  <button id="finale" class="big">Mitternacht jetzt</button>
+  <button id="stop" class="stop">Stopp</button>
+  <label>Stufe <select id="q"><option>auto</option><option>low</option><option>mid</option><option>high</option></select></label>
+  <span class="sep"></span>
+  <label><input id="stepmode" type="checkbox"> Schrittmodus</label>
+  <button data-step="16">+16 ms</button><button data-step="100">+100 ms</button><button data-step="1000">+1 s</button><button data-step="5000">+5 s</button>
+  <div id="stat"></div>
+</div>
+<script type="module">
+import { createFireworks } from '../js/fireworks.js';
+
+const $ = id => document.getElementById(id);
+const NAMES = ['christian', 'hildegard', 'viktor', 'micha', 'ramona'];
+const quality = new URLSearchParams(location.search).get('q') || 'auto';
+$('q').value = quality;
+$('q').onchange = () => { location.search = '?q=' + $('q').value; };
+
+// Pixel-Stadt: Sterne, Häuser mit ein paar hellen Fenstern (ein Bildpunkt = 4 CSS-Pixel)
+function city() {
+  const c = $('city'), w = c.width = Math.ceil(innerWidth / 4), h = c.height = Math.ceil(innerHeight / 4), x = c.getContext('2d');
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#0A0C1E'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#5a6088'; for (let i = 0; i < w * h / 260; i++) x.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h * 0.7), 1, 1);
+  for (let layer = 0; layer < 2; layer++) {
+    for (let px = -2; px < w;) {
+      const bw = 5 + Math.floor(rnd() * 9), bh = (layer ? 8 : 16) + Math.floor(rnd() * (layer ? 16 : 22));
+      x.fillStyle = layer ? '#05060f' : '#10132a'; x.fillRect(px, h - bh, bw, bh);
+      if (rnd() < 0.3) x.fillRect(px + (bw >> 1), h - bh - 4, 1, 4); // Antenne
+      x.fillStyle = layer ? '#E0A52B' : '#6b5a2a';
+      for (let wy = h - bh + 2; wy < h - 2; wy += 3) for (let wx = px + 1; wx < px + bw - 1; wx += 2) if (rnd() < 0.16) x.fillRect(wx, wy, 1, 1);
+      px += bw + (rnd() < 0.3 ? 1 : 0);
+    }
+  }
+}
+city(); addEventListener('resize', city);
+
+// Rückrufe: hier nur sichtbar gemacht (die App hängt Ton und Haptik dran und hellt Karte und Oberfläche auf)
+let lastBang = '', whistles = 0, crackles = 0, glowT = 0;
+const fw = createFireworks($('fw'), {
+  faces: NAMES.map(n => `../sprites/${n}.png`), quality,
+  onBang({ color, power, x, y }) {
+    lastBang = `${color} ${power} @${Math.round(x)},${Math.round(y)}`;
+    const g = $('glow'); g.style.transition = 'none'; g.style.background = color; g.style.opacity = 0.1 + 0.22 * power;
+    cancelAnimationFrame(glowT); glowT = requestAnimationFrame(() => { g.style.transition = 'opacity .5s steps(6)'; g.style.opacity = 0; });
+  },
+  onWhistle() { whistles++; },
+  onCrackle() { crackles++; },
+});
+window.fw = fw; // zum Probieren in der Konsole
+
+const aim = () => [innerWidth * (0.3 + Math.random() * 0.4), innerHeight * (0.22 + Math.random() * 0.2)];
+for (const type of fw.TYPES) {
+  if (type === 'gesicht') continue;
+  const b = document.createElement('button'); b.textContent = type; b.onclick = () => fw.launch(...aim(), { type }); $('types').append(b, ' ');
+}
+NAMES.forEach((n, face) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => fw.launch(innerWidth / 2, innerHeight * 0.34, { type: 'gesicht', face }); $('faces').append(b, ' '); });
+$('battery').onclick = () => fw.battery(...aim());
+let auto = false;
+$('auto').onclick = () => { auto = !auto; $('auto').textContent = 'Dauerbetrieb ' + (auto ? 'aus' : 'an'); if (auto) fw.start({ auto: true }); else fw.stop(); };
+$('finale').onclick = () => { const t0 = performance.now(); fw.finale({ year: +$('year').value || 2027 }).then(() => { lastBang = `Finale fertig nach ${((performance.now() - t0) / 1000).toFixed(1)} s`; }); };
+$('stop').onclick = () => { auto = false; $('auto').textContent = 'Dauerbetrieb an'; fw.stop(); };
+$('fold').onclick = () => $('panel').classList.toggle('min');
+// Schrittmodus: rAF aus, die Zeit läuft nur über die Knöpfe (so prüfen es auch die Tests)
+$('stepmode').onchange = () => fw.pause($('stepmode').checked);
+for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => { if (!$('stepmode').checked) { $('stepmode').checked = true; fw.pause(true); } fw.step(+b.dataset.step); };
+
+// Himmel: Tipp = Rakete auf den Punkt, gedrückt halten = Batterie
+let hold = 0;
+$('sky').addEventListener('pointerdown', e => { const { clientX: x, clientY: y } = e; hold = setTimeout(() => { hold = 0; fw.battery(x, y); }, 450); });
+$('sky').addEventListener('pointerup', e => { if (hold) { clearTimeout(hold); hold = 0; fw.launch(e.clientX, e.clientY); } });
+$('sky').addEventListener('pointercancel', () => { clearTimeout(hold); hold = 0; });
+
+// Anzeige: Partikel, Deckel, Dichte, Bildrate
+let frames = 0, fps = 0, mark = performance.now();
+(function tick(t) {
+  requestAnimationFrame(tick);
+  frames++; if (t - mark >= 1000) { fps = Math.round(frames * 1000 / (t - mark)); frames = 0; mark = t; }
+  const q = fw.quality(), v = fw.view();
+  $('stat').textContent = `${fw.count()}/${q.cap} Partikel · Dichte ${q.density} (${quality}) · Raster ${v.w}×${v.h} · ${(v.time / 1000).toFixed(1)} s · ${fps} B/s · Pfiff ${whistles} · Knistern ${crackles} · Knall ${lastBang}`;
+})(mark);
+</script>
+</body>
+</html>

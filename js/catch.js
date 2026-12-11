@@ -352,7 +352,7 @@ export function createCatchScreen({ el, onDone, onCancel, onCaught, onSuperCoinU
       const R = RARITY_BY_ID[rarity];
       sprite.src = `sprites/${d.id}.png`;
       sprite.style.removeProperty('--sx'); sprite.style.removeProperty('--sy');
-      target.className = `target r-${rarity}${s.skin === 'fest' ? ' x-fest' : ''}`; // räumt auch angry weg; v18: Festliche tragen die Mütze
+      target.className = `target r-${rarity}${s.skin === 'fest' || s.skin === 'party' ? ` x-${s.skin}` : ''}`; // räumt auch angry weg; v18: Festliche tragen die Mütze
       stage.dataset.rarity = rarity;
       badge.innerHTML = rarity === 'legendaer' ? `${ICO('star')}${R.name}${ICO('star')}` : R.name;
       badge.style.visibility = '';

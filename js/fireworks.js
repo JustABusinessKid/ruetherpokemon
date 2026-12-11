@@ -63,6 +63,8 @@ const PAL = [[255, 64, 48], [255, 201, 76], [255, 150, 40], [63, 230, 205], [96,
 const ROT = 0, GOLD = 1, AMBER = 2, WEISS = 8;
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+// Mittelpunkt so legen, dass ein Bild der halben Breite half ganz im Bild bleibt
+const fit = (v, half, max) => (max < 2 * half ? max / 2 : Math.min(max - half, Math.max(half, v)));
 
 // Partikelarten
 const SPARK = 0, SHAPE = 1, SPLIT = 2, CRACK = 3, TRAILER = 4, TWO = 5, FLASH = 6;
@@ -178,7 +180,8 @@ export function createFireworks(canvas, opts = {}) {
     const arg = { color: hex(c), power, x: cx * cell, y: cy * cell };
     at(0.06 + 0.4 * clamp01(1 - cy / gh), () => call(opts.onBang, arg));
   }
-  function crackle() { if (clock - lastCrackle < 70) return; lastCrackle = clock; call(opts.onCrackle); }
+  // gebündelt: ein Rückruf steht für ein ganzes Knistern, höchstens alle 0,3 s
+  function crackle() { if (clock - lastCrackle < 300) return; lastCrackle = clock; call(opts.onCrackle); }
 
   // Kugelschale: Richtungen gleichmäßig auf einer Kugel, auf die Bildebene gelegt (außen dichter Rand, innen gefüllt)
   function ball(k, cx, cy, count, speed, c, lifeS, m = 1, psize = 1) {
@@ -194,7 +197,7 @@ export function createFireworks(canvas, opts = {}) {
     const k = Math.max(1, Math.floor(P / 3 * Math.min(1, dens) + 0.01)), s = Math.max(2, Math.floor(P / k)), sz = Math.max(1, s - 1);
     P = s * k;
     makeRoom(bm.pts.length / 2 * k * k);
-    const ox = cx - bm.w * P / 2, oy = cy - bm.h * P / 2;
+    const ox = fit(cx, bm.w * P / 2, gw) - bm.w * P / 2, oy = fit(cy, bm.h * P / 2, gh) - bm.h * P / 2;
     for (let p = 0; p < bm.pts.length; p += 2) for (let a = 0; a < k; a++) for (let q = 0; q < k; q++) {
       const i = spawn(SHAPE, cx, cy, noise() * 6.28, 0, fallS, c, 1, sz);
       if (i < 0) return;
@@ -205,9 +208,9 @@ export function createFireworks(canvas, opts = {}) {
   function face(fi, cx, cy, sc) {
     const set = faceBm[fi]; if (!set) return false;
     const m = dens >= 1 && cap >= CAPS.mid ? 32 : 24, bm = set[m];
-    const s = Math.max(2, Math.floor(Math.min(gw, gh) * 0.52 * sc / m));
+    const s = Math.max(2, Math.round(Math.min(gw, gh) * 0.5 * sc / m));
     makeRoom(m * m + 4 * m + 4);
-    const ox = Math.round(cx - m * s / 2), oy = Math.round(cy - m * s / 2);
+    const half = (m + 2) * s / 2, ox = Math.round(fit(cx, half, gw) - m * s / 2), oy = Math.round(fit(cy, half, gh) - m * s / 2);
     for (let py = -1; py <= m; py++) for (let px = -1; px <= m; px++) {
       const edge = px < 0 || py < 0 || px === m || py === m;
       let i;
@@ -218,7 +221,7 @@ export function createFireworks(canvas, opts = {}) {
         if (i >= 0) { r[i] = bm[o]; g[i] = bm[o + 1]; b[i] = bm[o + 2]; aux[i] = SOLID; }
       }
       if (i < 0) return true;
-      tx[i] = ox + px * s; ty[i] = oy + py * s; hold[i] = 1.15 + (py + 1) / m * 0.3 + noise() * 0.2; // zerfällt von oben nach unten
+      tx[i] = ox + px * s; ty[i] = oy + py * s; hold[i] = 1.35 + (py + 1) / m * 0.3 + noise() * 0.2; // zerfällt von oben nach unten
     }
     return true;
   }
@@ -229,23 +232,23 @@ export function createFireworks(canvas, opts = {}) {
     let power = 0.7, bc = c;
     if (t === 8) { if (face(fi, cx, cy, sc)) { power = 1; bc = PAL[WEISS]; } else t = 0; } // kein Bild: Kugel
     if (t === 0) { // Kugel: volle Schale, heller Kern
-      ball(SPARK, cx, cy, cnt(120, sc), 96 * sc, c, 1.5);
-      ball(SPARK, cx, cy, cnt(30, sc), 44 * sc, PAL[WEISS], 1.0);
+      ball(SPARK, cx, cy, cnt(110, sc), 125 * sc, c, 1.9, 1, 2);
+      ball(SPARK, cx, cy, cnt(36, sc), 58 * sc, PAL[WEISS], 1.2);
     } else if (t === 1) { // Ring: klare Ellipse, innen ein zweiter Ring in der Gegenfarbe
       const rot = rnd() * 3.14, sq = 0.4 + 0.6 * rnd(), cr = Math.cos(rot), sr2 = Math.sin(rot);
       for (let ring = 0; ring < 2; ring++) {
-        const m = cnt(ring ? 30 : 64, sc), v = (ring ? 46 : 92) * sc;
+        const m = cnt(ring ? 30 : 64, sc), v = (ring ? 60 : 120) * sc;
         for (let j = 0; j < m; j++) {
           const a = j / m * 6.2832, ex = Math.cos(a) * v, ey = Math.sin(a) * v * sq;
-          const i = spawn(SPARK, cx, cy, ex * cr - ey * sr2, ex * sr2 + ey * cr, 1.25, ring ? c2 : c, 1, ring ? 1 : 2);
+          const i = spawn(SPARK, cx, cy, ex * cr - ey * sr2, ex * sr2 + ey * cr, 1.5, ring ? c2 : c, 1, ring ? 1 : 2);
           if (i >= 0) grav[i] = 10;
         }
       }
       power = 0.6;
     } else if (t === 2) { // Weide: wenige Sterne, die lange fallen und Glut hinter sich lassen
       for (let j = cnt(46, sc); j > 0; j--) {
-        const z = noise() * 2 - 1, ph = noise() * 6.2832, q = Math.sqrt(1 - z * z), v = 66 * sc * (0.55 + 0.45 * noise());
-        const i = spawn(TRAILER, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v - 8, 3 + noise() * 0.7, PAL[GOLD]);
+        const z = noise() * 2 - 1, ph = noise() * 6.2832, q = Math.sqrt(1 - z * z), v = 88 * sc * (0.5 + 0.5 * noise());
+        const i = spawn(TRAILER, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v - 10, 3.4 + noise() * 0.8, PAL[GOLD]);
         if (i >= 0) { drag[i] = 1.15; grav[i] = 27; hold[i] = 15; }
       }
       power = 0.8;
@@ -254,7 +257,7 @@ export function createFireworks(canvas, opts = {}) {
       for (let j = 0; j < arms; j++) {
         const a = -1.5708 + (j / (arms - 1) - 0.5) * 3.7 + (noise() - 0.5) * 0.2;
         for (let k = 0; k < 3; k++) {
-          const v = (104 - k * 16) * sc * (0.95 + 0.1 * noise());
+          const v = (128 - k * 19) * sc * (0.95 + 0.1 * noise());
           const i = spawn(TRAILER, cx, cy, Math.cos(a) * v, Math.sin(a) * v, 1.7 + noise() * 0.3, k ? PAL[AMBER] : c, 1, k ? 1 : 2);
           if (i >= 0) { drag[i] = 1.5; grav[i] = 58; hold[i] = 42; }
         }
@@ -263,28 +266,28 @@ export function createFireworks(canvas, opts = {}) {
     } else if (t === 4) { // Crossette: Sterne, die im Flug ein zweites Mal als Kreuz platzen
       const m = cnt(16, sc);
       for (let j = 0; j < m; j++) {
-        const a = j / m * 6.2832 + noise() * 0.2, v = 84 * sc * (0.85 + 0.3 * noise());
+        const a = j / m * 6.2832 + noise() * 0.2, v = 108 * sc * (0.85 + 0.3 * noise());
         const i = spawn(SPLIT, cx, cy, Math.cos(a) * v, Math.sin(a) * v, 0.5 + noise() * 0.18, c, 1, 2);
         if (i >= 0) { drag[i] = 1.9; r2[i] = c2[0]; g2[i] = c2[1]; b2[i] = c2[2]; }
       }
     } else if (t === 5) { // Knisterwolke: matte Sterne, die nacheinander als weiße Blitze zerknallen
-      for (let j = cnt(110, sc); j > 0; j--) {
-        const z = noise() * 2 - 1, ph = noise() * 6.2832, q = Math.sqrt(1 - z * z), v = 88 * sc * (0.3 + 0.7 * noise());
-        const i = spawn(CRACK, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v, 0.55 + noise() * 1.25, PAL[AMBER], 0.45);
+      for (let j = cnt(150, sc); j > 0; j--) {
+        const z = noise() * 2 - 1, ph = noise() * 6.2832, q = Math.sqrt(1 - z * z), v = 135 * sc * (0.3 + 0.7 * noise());
+        const i = spawn(CRACK, cx, cy, Math.cos(ph) * q * v, Math.sin(ph) * q * v, 0.55 + noise() * 1.25, PAL[AMBER], 0.6);
         if (i >= 0) { drag[i] = 2.6; grav[i] = 14; }
       }
       power = 0.5;
     } else if (t === 6) { // Doppelfarbe: Schale, die auf halbem Weg die Farbe wechselt
       const n0 = n;
-      ball(TWO, cx, cy, cnt(125, sc), 98 * sc, c, 1.7);
+      ball(TWO, cx, cy, cnt(120, sc), 125 * sc, c, 1.9, 1, 2);
       for (let i = n0; i < n; i++) { r2[i] = c2[0]; g2[i] = c2[1]; b2[i] = c2[2]; }
     } else if (t === 7) { // ₿ in Gold, steht und zerfällt
-      const P = sc > 1.5 ? Math.floor(Math.min(gw * 0.62 / 11, gh * 0.42 / 16)) : Math.round(4 * sc);
+      const P = sc > 1.5 ? Math.floor(Math.min(gw * 0.62 / 11, gh * 0.42 / 16)) : Math.round(5 * sc);
       shape(BTC_BM, cx, cy, P, PAL[GOLD], sc > 1.5 ? 3.0 : 1.3, 1.3);
       ball(SPARK, cx, cy, cnt(36, 1), 70 * Math.min(sc, 1.6), PAL[AMBER], 0.9);
       power = 0.9; bc = PAL[GOLD];
     }
-    flash(cx, cy, 11 * sc); puff(cx, cy, bc);
+    flash(cx, cy, 11 * sc); if (t < 7) puff(cx, cy, bc); // kein Rauch vor einem Funkenbild
     bang(cx, cy, bc, power);
   }
   const BTC_BM = bitmapPoints(BTC);
@@ -298,7 +301,7 @@ export function createFireworks(canvas, opts = {}) {
     flash(x[i], y[i], 4); crackle();
   }
   function crack(i) { // Knistern: kurzer weißer Blitz, ein Funke fliegt weg
-    flash(x[i], y[i], 2 + (noise() < 0.3 ? 1 : 0));
+    flash(x[i], y[i], 3 + (noise() < 0.3 ? 2 : 0));
     spawn(SPARK, x[i], y[i], (noise() - 0.5) * 40, (noise() - 0.5) * 40, 0.18, PAL[WEISS]);
     crackle();
   }
@@ -351,8 +354,8 @@ export function createFireworks(canvas, opts = {}) {
       const e = 1 - (1 - u) * (1 - u);
       rx[i] = rx0[i] + (rtx[i] - rx0[i]) * u + Math.sin(rt[i] * 17 + rph[i]) * 1.6 * (1 - u);
       ry[i] = gh + 2 + (rty[i] - gh - 2) * e;
-      for (racc[i] += dt * 85 * Math.min(1, dens + 0.25); racc[i] >= 1; racc[i]--) {
-        const j = spawn(SPARK, rx[i], ry[i] + 1, (noise() - 0.5) * 10, 8 + noise() * 22, 0.22 + noise() * 0.3, PAL[noise() < 0.3 ? WEISS : AMBER], 0.8);
+      for (racc[i] += dt * 140 * Math.min(1, dens + 0.25); racc[i] >= 1; racc[i]--) {
+        const j = spawn(SPARK, rx[i], ry[i] + 1, (noise() - 0.5) * 10, 8 + noise() * 22, 0.3 + noise() * 0.35, PAL[noise() < 0.3 ? WEISS : AMBER]);
         if (j >= 0) drag[j] = 3;
       }
     }
@@ -362,7 +365,7 @@ export function createFireworks(canvas, opts = {}) {
       if (clock >= e.until) { e.on = false; emN--; continue; }
       for (e.acc += dt * e.rate * dens; e.acc >= 1; e.acc--) {
         if (e.rain) {
-          const i = spawn(SPARK, noise() * gw, -2 - noise() * gh * 0.2, wind * 0.5, 24 + noise() * 34, 2.2 + noise() * 1.2, PAL[noise() < 0.2 ? WEISS : GOLD]);
+          const i = spawn(SPARK, noise() * gw, noise() * gh * 0.8 - 4, wind * 0.5, 24 + noise() * 34, 2.2 + noise() * 1.2, PAL[noise() < 0.2 ? WEISS : GOLD]);
           if (i >= 0) { drag[i] = 0.45; grav[i] = 11; aux[i] = GLITTER; }
         } else {
           const i = spawn(SPARK, e.x + (noise() - 0.5) * 3, gh, (noise() - 0.5) * 30, -(100 + noise() * 55), 0.85 + noise() * 0.5, PAL[noise() < 0.25 ? WEISS : e.c]);
@@ -380,7 +383,12 @@ export function createFireworks(canvas, opts = {}) {
     for (let i = n - 1; i >= 0; i--) {
       const a = (age[i] += dt), k = kind[i];
       if (k === SHAPE) {
-        if (a < hold[i]) { x[i] += (tx[i] - x[i]) * q; y[i] += (ty[i] - y[i]) * q; continue; }
+        if (a < hold[i]) { // fliegt auf seinen Platz und rastet ein (sonst bliebe er ewig eine Zelle davor)
+          x[i] += (tx[i] - x[i]) * q; y[i] += (ty[i] - y[i]) * q;
+          if (Math.abs(tx[i] - x[i]) < 0.3) x[i] = tx[i];
+          if (Math.abs(ty[i] - y[i]) < 0.3) y[i] = ty[i];
+          continue;
+        }
         // Standzeit um: Das Bild zerfällt, jeder Punkt fällt als Funke
         kind[i] = SPARK; age[i] = 0; life[i] *= 0.6 + noise() * 0.8; vx[i] = (noise() - 0.5) * 18; vy[i] = (noise() - 0.65) * 16;
         grav[i] = 48; drag[i] = 0.9; aux[i] = 0; if (size[i] > 2) size[i] = 2;
@@ -434,7 +442,7 @@ export function createFireworks(canvas, opts = {}) {
       if (k === SHAPE) { // fliegt auf seinen Platz (hell), steht dann und funkelt
         const far = (Math.abs(tx[i] - x[i]) + Math.abs(ty[i] - y[i])) * 0.25, solid = aux[i] & SOLID;
         const tw = solid ? 1 : 0.72 + 0.45 * Math.abs(Math.sin(age[i] * 7 + vx[i]));
-        plot(x[i], y[i], s, s, r[i] * tw, g[i] * tw, b[i] * tw, far > base ? Math.min(1, far) : base, solid);
+        plot(x[i], y[i], s, s, r[i] * tw, g[i] * tw, b[i] * tw, far > base ? Math.min(solid ? 0.35 : 1, far) : base, solid);
         continue;
       }
       const u = age[i] / life[i];
@@ -445,10 +453,10 @@ export function createFireworks(canvas, opts = {}) {
         continue;
       }
       let cr = r[i], cg = g[i], cb = b[i], br = 1;
-      if (k === TWO) { const w = clamp01((u - 0.34) / 0.1); cr += (r2[i] - cr) * w; cg += (g2[i] - cg) * w; cb += (b2[i] - cb) * w; }
+      if (k === TWO) { const w = clamp01((u - 0.22) / 0.08); cr += (r2[i] - cr) * w; cg += (g2[i] - cg) * w; cb += (b2[i] - cb) * w; }
       if (aux[i] & GLITTER) br = noise() < 0.3 ? 1.5 : 0.3;
-      if (u > 0.55) { // Glut: verblasst, flackert, wird rötlich
-        const w = (u - 0.55) / 0.45;
+      if (u > 0.6) { // Glut: verblasst, flackert, wird rötlich
+        const w = (u - 0.6) / 0.4;
         br *= (1 - w) * (0.5 + 0.6 * noise()); cg *= 1 - 0.4 * w; cb *= 1 - 0.7 * w;
       }
       // Schnelle Funken ziehen einen Strich (bis vier Punkte je Bild); langsame legen nur so viel nach, wie abgeblendet wurde
@@ -461,7 +469,7 @@ export function createFireworks(canvas, opts = {}) {
     for (let o = 0; o < L.length; o += 4) {
       let R = L[o], G = L[o + 1], B = L[o + 2], A = L[o + 3];
       let m = R > G ? (R > B ? R : B) : (G > B ? G : B);
-      if (m < 1 && A < 1) { if (m > 0 || A > 0) L[o] = L[o + 1] = L[o + 2] = L[o + 3] = 0; out[o + 3] = 0; continue; }
+      if (m < 1 && A < 1) { if (m > 0 || A > 0) L[o] = L[o + 1] = L[o + 2] = L[o + 3] = 0; out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 0; continue; }
       any = true;
       if (m > 255) { const sp = (m - 255) * 0.4; R += sp; G += sp; B += sp; m = 255; }
       if (A < m) A = m; if (A > 255) A = 255;
