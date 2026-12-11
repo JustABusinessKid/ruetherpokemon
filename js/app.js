@@ -142,7 +142,7 @@ function teamInstances() {
   save.team = save.team.filter(uid => instById(uid) || (uid === 'moshe' && mosheUnlocked(save)));
   return save.team.map(instById).filter(Boolean);
 }
-const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => (seasonNow().active ? XNEWS : []) });
+const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => (seasonNow().active ? XNEWS : []), getChip: () => rallyChip });
 // Level-Ups nach Siegen (levelUpUids-Ergebnis): ein Toast für alle, nach den Erfolgs-Toasts (sonst verdrängt, max. 3 sichtbar)
 function levelUpToast(ups) {
   ups = ups.filter(u => instById(u.uid));
@@ -1173,7 +1173,7 @@ function applyLook() {
   setFestiveLines(s.active); sfx.setFestive(s.active); map.setSnow(s.active);
   // v19: ab dem 25.12. heißt der Einstieg nach der Phase (Weihnachten, Silvester, Neujahr)
   const d = eventNow(), ph = NY.eventPhase(d), secs = ph.id === 'advent' ? [] : phaseSections(s, d).filter(c => !c.disabled);
-  const head = ph.id === 'advent' ? null : { title: `${ph.title} · Kalender ${doorsDone(save)} von 24`, line: secs[0] ? `${secs[0].title}${secs.length > 1 ? ` und ${secs.length - 1} mehr` : ''}` : 'Missionen und verpasste Türen nachspielen.' };
+  const head = ph.id === 'advent' ? null : { title: `${ph.title} · Kalender ${doorsDone(save)} von 24`, line: NY.msToMidnight(d) ? countdownLine(d) : secs[0] ? `${secs[0].title}${secs.length > 1 ? ` und ${secs.length - 1} mehr` : ''}` : 'Missionen und verpasste Türen nachspielen.' };
   const teaser = s.active && save.profile ? teaserHtml(save, s, candles(d), head) : '';
   nyRender(s, d);
   snow.set({ confetti: s.look === 'silvester' }); // Konfetti statt Schneefall
@@ -1197,6 +1197,7 @@ function phaseSections(s, d) {
   if (s.crash) out.push({ id: 'shop', title: 'Crash: alles zum halben Preis', text: 'Heute kosten Shop-Artikel und die Haunebu-Beschwörung die Hälfte. Christian kauft den Dip.', go: 'Zum Shop', face: 'christian' });
   return out;
 }
+let rallyChip = ''; // HTML des Kurs-Chips, den der Ticker mitzeichnet
 let nyBusy = false; // eine Szene zur Zeit (Wrapped, Blei, Vorsätze, Crash, Baum, Finale)
 async function nyScene(fn) { if (nyBusy) return; nyBusy = true; try { await fn(); } catch (e) { console.warn('Silvester', e); } finally { nyBusy = false; } }
 function onSection(id) {
@@ -1222,10 +1223,8 @@ function onSection(id) {
   });
 }
 // Vorsatz-Quest im Quests-Tab und Wrapped-Banner auf der Karte (applyLook zeichnet beides nach jedem Speichern neu)
-const vowEl = $('.ny-vow'), wrappedBanner = $('#wrapped-banner');
+const vowEl = $('.ny-vow');
 vowEl.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b && !b.disabled) onSection(b.dataset.id); });
-wrappedBanner.addEventListener('click', () => onSection('wrapped'));
-wrappedBanner.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSection('wrapped'); } });
 function nyRender(s, d) {
   const cards = save.profile ? phaseSections(s, d).filter(c => c.id === 'vows' || c.id === 'vow') : [];
   const html = cards.map(c => `<div class="quest-card ny-vowcard${c.done ? ' claimed' : c.disabled ? '' : ' done'}"><img class="ny-vowface" src="sprites/${c.face}.png" alt="">`
@@ -1234,14 +1233,10 @@ function nyRender(s, d) {
     + `<button class="claim${c.disabled ? '' : ' primary'}" data-id="${c.id}" ${c.disabled ? 'disabled' : ''}>${esc(c.go)}</button></div>`).join('');
   vowEl.classList.toggle('hidden', !html);
   if (vowEl.innerHTML !== html) vowEl.innerHTML = html;
-  const w = s.wrapped && save.profile ? `${ico('star')}<span><b>Rüther Wrapped ${d.getFullYear()}</b> · Dein Jahr in Zahlen</span><span class="x-teaser-go">›</span>` : '';
-  wrappedBanner.classList.toggle('hidden', !w);
-  if (wrappedBanner.innerHTML !== w) wrappedBanner.innerHTML = w;
-  // Kurs-Chip: steigende Kerze mit dem Aufschlag des Tages, am 2.1. die rote
-  const pct = NY.bonusPct(save, d, s), chip = $('#rally-chip'), text = s.crash ? '<i class="ny-candle down"></i>Crash · Shop −50 %' : pct ? `<i class="ny-candle"></i>+${pct} %` : '';
-  chip.classList.toggle('hidden', !text); chip.classList.toggle('crash', !!s.crash);
-  chip.title = s.crash ? 'Crash: Shop zum halben Preis' : `Santa Rally: ${pct} % mehr auf jede Sats-Belohnung`;
-  if (chip.innerHTML !== text) chip.innerHTML = text;
+  // Kurs-Chip in der zweiten Kopfzeile neben Kurs und Christian-Effekt (ticker.js getChip): steigende Kerze mit dem Aufschlag, am 2.1. die rote
+  const pct = NY.bonusPct(save, d, s), chip = s.crash ? '<span class="ny-rally crash" title="Crash: Shop zum halben Preis"><i class="ny-candle down"></i>Crash · Shop −50 %</span>'
+    : pct ? `<span class="ny-rally" title="Santa Rally: mehr auf jede Sats-Belohnung"><i class="ny-candle"></i>+${pct} %</span>` : '';
+  if (chip !== rallyChip) { rallyChip = chip; ticker.refresh(); }
 }
 // Santa Rally (und Blei-Bonus): der Aufschlag kommt in persist() auf den Zuwachs zwischen zwei Speicherungen; hier nur die Meldung, gesammelt
 let rallySum = 0, rallyT = 0;
@@ -1302,12 +1297,12 @@ async function runMidnight(d) {
   }
   else { sfx.bang(1); nyFlash('#F2C94C'); await playScene(document.body, { title: String(year), cls: 'year', steps: [{ face: 'hildegard', text: 'Frohes Neues! Und jetzt alle ins Bett.' }, { face: 'christian', text: `${year} wird mein Jahr. Plus 70 Prozent.` }], done: 'Prost' }); }
 }
+const countdownLine = d => `Noch ${nyHms(NY.msToMidnight(d))} bis ${NY.partyYear(d)}`;
 // Jede Sekunde (updateBanners): Countdown, Feuerwerk an/aus, und was auf der Karte fällig ist, eins nach dem anderen
 function nyTick() {
   if (!save.profile) return;
-  const d = eventNow(), s = seasonNow(), ms = NY.msToMidnight(d), cd = $('#ny-countdown');
-  cd.classList.toggle('hidden', !ms);
-  if (ms) cd.textContent = `Noch ${nyHms(ms)} bis ${NY.partyYear(d)}`;
+  const d = eventNow(), s = seasonNow(), ms = NY.msToMidnight(d), cd = ms && $('#advent-banner .x-teaser-text span');
+  if (cd) cd.textContent = countdownLine(d); // der Countdown läuft als Zeile im Event-Banner, kein eigener Balken
   fwSync(s);
   if (!s.active || nyBusy || flying || FW_OFF.includes(current) || !$('#popup').classList.contains('hidden')) return;
   if (NY.midnightDue(save, d)) return nyScene(() => runMidnight(d)); // auf jedem ruhigen Screen, nicht nur auf der Karte

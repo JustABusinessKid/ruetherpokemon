@@ -7,17 +7,20 @@ const de = (n, digits) => n.toLocaleString('de-DE', { minimumFractionDigits: dig
 // v18: getNews() -> Liste von Weihnachtsmeldungen (leer = keine); eine läuft neben dem Kurs und wechselt alle NEWS_MS,
 // auch wenn der Kurs gerade nicht lädt.
 const NEWS_MS = 9000;
-export function createTicker({ el, getLeaderId, getNews = () => [] }) {
+// v19: getChip() -> HTML eines Zusatz-Chips in derselben Zeile (Santa Rally, Crash), '' = keiner
+export function createTicker({ el, getLeaderId, getNews = () => [], getChip = () => '' }) {
   let btc = null, at = 0, busy = false, newsAt = 0;
 
   function render() {
     const news = getNews(), line = news.length ? `<span class="t-news">${news[newsAt % news.length].replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</span>` : '';
-    el.classList.toggle('hidden', !btc && !line);
-    if (!btc) { el.innerHTML = line; return; }
+    const chip = getChip();
+    el.classList.toggle('hidden', !btc && !line && !chip);
+    if (!btc) { el.innerHTML = line + chip; return; }
     const ch = btc.eur_24h_change;
     el.innerHTML = line + `<span class="t-price"><img class="ico ico-sm" src="art/icon-btc.png" alt="₿">${de(btc.eur, 0)} €</span>`
       + (Number.isFinite(ch) ? `<span class="t-change ${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : '−'}${de(Math.abs(ch), 1)} %</span>` : '')
-      + (getLeaderId() === 'christian' ? '<span class="t-christian" title="Christian-Effekt">+70 % <small>Christian-Effekt</small></span>' : '');
+      + (getLeaderId() === 'christian' ? '<span class="t-christian" title="Christian-Effekt">+70 % <small>Christian-Effekt</small></span>' : '')
+      + chip;
   }
   async function load() {
     if (busy) return;

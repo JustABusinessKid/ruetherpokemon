@@ -256,7 +256,7 @@ test('Rückrufe: Pfeifen beim Start, Knall verzögert nach der Explosion, höher
   const delay = y => {
     let t = 0, bang = null, whistle = null, boom = null;
     const fw = createFireworks(mockCanvas(), { quality: 'high', seed: 7, onBang: b => { bang = { t, ...b }; }, onWhistle: w => { whistle = { t, ...w }; } });
-    fw.launch(200, y, { type: 'kugel', color: 3 });
+    fw.launch(200, y, { type: 'kugel', color: 3, scale: 1 });
     assert.equal(whistle.t, 0); assert.equal(whistle.x, 200); assert.ok(whistle.duration > 0.5);
     for (t = 4; t < 4000 && !bang; t += 4) { fw.step(4); if (boom == null && !fw.view().rockets) { boom = t; assert.equal(bang, null, 'kein Knall im Bild der Explosion'); } }
     assert.equal(bang.color, '#3fe6cd'); assert.equal(bang.power, 0.7);

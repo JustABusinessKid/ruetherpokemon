@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath, distField } from '../js/quest/path.js';
 import { MISSIONS, buildSetup } from '../js/quest/missions.js';
-import { ADVENT_MISSIONS, XMAS_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
+import { ADVENT_MISSIONS, XMAS_MISSIONS, NEWYEAR_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
 import { createQuest, tick, tileAt, ENEMY_TYPES } from '../js/quest/engine.js';
 import { DOORS } from '../js/advent.js';
 import { makeFighter } from '../js/battle.js';
@@ -191,7 +191,17 @@ test('Karten: große Weihnachtsmissionen (2 Karten mit je 2–3 Varianten)', () 
     for (const l of m.layouts) assert.ok(l.variants.length >= 2 && l.variants.length <= 3, `${m.id}/${l.id}: 2–3 Varianten`);
     checkMission(m, { event: true });
   }
-  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length);
+  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length + NEWYEAR_MISSIONS.length);
+});
+
+test('Karten: Silvester- und Neujahrsmissionen (v19, 2 Karten mit je 2–3 Varianten)', () => {
+  assert.deepEqual(NEWYEAR_MISSIONS.map(m => m.id).sort(), ['kieser-neujahr', 'moon']);
+  for (const m of NEWYEAR_MISSIONS) {
+    assert.equal(m.nofight, true, `${m.id}: nofight`);
+    assert.equal(m.layouts.length, 2, `${m.id}: 2 Karten`);
+    for (const l of m.layouts) assert.ok(l.variants.length >= 2 && l.variants.length <= 3, `${m.id}/${l.id}: 2–3 Varianten`);
+    checkMission(m, { event: true });
+  }
 });
 
 // Das Beispiel aus der Autoren-Anleitung (docs/superpowers/specs/2026-12-10-v18-missions-authoring.md §10) muss selbst bestehen

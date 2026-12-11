@@ -241,10 +241,9 @@ export function createFireworks(canvas, opts = {}) {
     let power = t === 1 ? 0.6 : t === 2 ? 0.8 : t === 3 ? 0.85 : t === 5 ? 0.5 : 0.7, bc = c;
     if (t === 8) { if (face(fi, cx, cy, sc)) { power = 1; bc = PAL[WEISS]; } else t = 0; } // kein Bild: Kugel
     if (t < 7) { // heller Kern im ersten Moment: weiße Funken, die sofort verglühen
-      sc *= 1.35;
+      power = Math.min(1, power * sc); sc *= 1.35;
       ball(SPARK, cx, cy, cnt(26, sc), 48 * sc, PAL[WEISS], 0.3, 1, 2);
       flash(cx, cy, 7 * sc);
-      power = Math.min(1, power * (0.75 + 0.25 * sc));
     }
     if (t === 0) { // Kugel: volle Schale, heller Kern
       ball(SPARK, cx, cy, cnt(110, sc), 125 * sc, c, 1.9, 1, 2);
@@ -335,7 +334,7 @@ export function createFireworks(canvas, opts = {}) {
     rtype[i] = t; rc1[i] = t === 2 ? GOLD : c1; rc2[i] = c2; rface[i] = fi; 
     // Größe streuen: klein, normal, gelegentlich eine große (Funkenbilder bleiben, wie sie sind)
     const pick = t < 7 && o.scale == null ? rnd() : 0.5;
-    rsc[i] = o.scale ?? (pick < 0.22 ? 0.72 : pick < 0.82 ? 1 : 1.45);
+    rsc[i] = o.scale ?? (pick < 0.22 ? 0.72 : pick < 0.82 ? 1 : 1.3);
     rtx[i] = gx; rty[i] = gy; rx0[i] = gx + (rnd() - 0.5) * 34; rt[i] = 0; rT[i] = 0.55 + 0.75 * clamp01((gh - gy) / gh);
     rph[i] = rnd() * 6.28; rx[i] = rx0[i]; ry[i] = gh + 2; racc[i] = 0;
     call(opts.onWhistle, { x: gx * cell, duration: rT[i] });
@@ -404,8 +403,8 @@ export function createFireworks(canvas, opts = {}) {
           continue;
         }
         // Standzeit um: Das Bild zerfällt, jeder Punkt fällt als Funke
-        kind[i] = SPARK; age[i] = 0; life[i] *= 0.6 + noise() * 0.8; vx[i] = (noise() - 0.5) * 18; vy[i] = (noise() - 0.65) * 16;
-        grav[i] = 48; drag[i] = 0.9; aux[i] = 0; if (size[i] > 2) size[i] = 2;
+        kind[i] = SPARK; age[i] = 0; life[i] *= 0.6 + noise() * 0.8; vx[i] = (noise() - 0.5) * 18; vy[i] = 4 + noise() * 22;
+        grav[i] = 60; drag[i] = 0.9; aux[i] = 0; if (size[i] > 2) size[i] = 2;
         continue;
       }
       if (a >= life[i]) { if (k === SPLIT) split(i); else if (k === CRACK) crack(i); kill(i); continue; }
@@ -462,7 +461,7 @@ export function createFireworks(canvas, opts = {}) {
       }
       const u = age[i] / life[i];
       if (k === FLASH) { // Blitz als Pixel-Stern: Kern und Kreuz
-        const gn = 1 - u, t3 = Math.max(1, Math.round(s / 3));
+        const gn = 1 - u, t3 = Math.max(1, Math.round(s > 24 ? s / 8 : s / 3)); // große Blitze als schlanke Strahlen
         plot(x[i] - s / 2, y[i] - t3 / 2, s, t3, r[i], g[i], b[i], gn, false);
         plot(x[i] - t3 / 2, y[i] - s / 2, t3, s, r[i], g[i], b[i], gn, false);
         continue;
@@ -545,7 +544,7 @@ export function createFireworks(canvas, opts = {}) {
     const bm = textPoints(str, bold), cx = gw / 2, cy = gh * fy;
     const P = Math.max(2, Math.floor(Math.min(gw * wide / bm.w, gh * 0.3 / bm.h)));
     shape(bm, cx, cy, P, c, holdS, fallS);
-    flash(cx, cy, bm.h * P * 0.9); flash(cx, cy, bm.h * P * 0.45);
+    flash(cx, cy, bm.h * P * 0.6); flash(cx, cy, bm.h * P * 0.25);
     ball(SPARK, cx, cy, cnt(70), 120, c, 0.55);
     ball(SPARK, cx, cy, cnt(24), 60, PAL[WEISS], 0.35, 1, 2);
     bang(cx, cy, c, power);
@@ -583,8 +582,8 @@ export function createFireworks(canvas, opts = {}) {
       emitter(false, gw * 0.12, 2.1, 70, GOLD); emitter(false, gw * 0.88, 2.1, 70, GOLD);
     });
     // 50–60 s: Goldregen über alles, Weiden, das große ₿, Knistern zum Ausklang
-    at(50, () => { emitter(true, 0, 6, 300, GOLD); for (let j = 0; j < 5; j++) F(0.1 + j * 0.2, 0.2 + (j & 1) * 0.08, { type: 'weide' }); });
-    at(51.7, () => { for (let j = 0; j < 4; j++) F(0.2 + j * 0.2, 0.3, { type: 'weide' }); });
+    at(50, () => { emitter(true, 0, 6, 300, GOLD); for (let j = 0; j < 5; j++) F(0.1 + j * 0.2, 0.2 + (j & 1) * 0.08, { type: 'weide', scale: 1 }); });
+    at(51.7, () => { for (let j = 0; j < 4; j++) F(0.2 + j * 0.2, 0.3, { type: 'weide', scale: 1 }); });
     at(52.6, () => F(0.5, 0.4, { type: 'bitcoin', scale: 2 }));
     at(56.6, () => { for (const fx of [0.2, 0.5, 0.8]) explode(5, gw * fx, gh * 0.3, AMBER, WEISS, 1.1, 0); });
     at(FINALE_S, () => endFinale(true));

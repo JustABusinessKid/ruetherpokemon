@@ -111,8 +111,8 @@ export function loginBonus(save, d, s, rng = Math.random) {
   ny(save).bonus = year;
   const id = RUETHERS[Math.floor(rng() * RUETHERS.length) % RUETHERS.length].id;
   const r = catchReward(save, id, 'selten', d.getTime(), 'party');
-  save.sats += year;
-  return { sats: year + r.sats, id, uid: r.uid, year };
+  save.sats += year - r.sats; // der Bonus ist genau die Jahreszahl; Fang-Sats und Dex-Bonus des Geschenks gehen darin auf
+  return { sats: year, id, uid: r.uid, year };
 }
 // Finale: exakt um 0:00 Uhr, und für alle, die bis 0:05 Uhr erst öffnen; einmal je Jahr
 export const midnightDue = (save, d) => d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() < 5 && nyRead(save).midnight !== d.getFullYear();

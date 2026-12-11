@@ -147,7 +147,7 @@ const MELT_MS = 2600;
 export function openBlei(host, { cast } = {}) {
   return new Promise(resolve => {
     const el = overlay(host, 'ny-blei', `<button class="b-close" aria-label="Schließen">×</button><h2>Bleigießen</h2>
-      <div class="b-stage"><div class="b-spoon"><i class="b-lead"></i></div><i class="b-flame"></i><i class="b-candle"></i><div class="b-water"><div class="b-shape"></div></div></div>
+      <div class="b-stage"><i class="b-candle"></i><i class="b-flame"></i><div class="b-spoon"><i class="b-lead"></i></div><i class="b-bowl-rim"></i><div class="b-bowl"><div class="b-water"></div><div class="b-shape"></div></div><i class="b-stream"></i><i class="b-steam"></i></div>
       <div class="bar b-bar"><div class="fill"></div></div>
       <p class="b-text">Halte den Löffel über die Kerze, bis das Blei geschmolzen ist.</p>
       <button class="b-hold primary">Gedrückt halten</button>
@@ -167,16 +167,17 @@ export function openBlei(host, { cast } = {}) {
       setTimeout(() => {
         if (!el.isConnected) return;
         const c = (BLEI_N - 1) / 2;
-        $('.b-shape').innerHTML = b.shape.flatMap((row, y) => row.map((v, x) => `<i${v ? ` class="on" style="--d:${Math.round(Math.hypot(x - c, y - c) * 70)}ms"` : ''}></i>`)).join('');
+        const cells = b.shape.flatMap((row, y) => row.map((v, x) => `<i${v ? ` class="on" style="--d:${Math.round(Math.hypot(x - c, y - c) * 70)}ms"` : ''}></i>`)).join('');
+        $('.b-shape').innerHTML = cells; // erst klein im Wasser, in der Ergebniskarte dann groß
         stage.classList.add('cast');
         sfx.play('quest');
         const r = RUETHER_BY_ID[b.r];
         $('.b-text').classList.add('hidden'); $('.b-bar').classList.add('hidden');
         const res = $('.b-result');
-        res.innerHTML = `${face(b.r)}<div><b>Das Blei zeigt: ${esc(r.name)}</b><p>${esc(b.line)}</p><p class="b-bonus">${ico('coin', 'ico-in')}Heute ${BLEI_PCT} % mehr auf jede Sats-Belohnung.</p></div>`;
+        res.innerHTML = `<div class="b-big">${cells}</div><div><div class="b-who">${face(b.r)}<b>Das Blei zeigt: ${esc(r.name)}</b></div><p>${esc(b.line)}</p><p class="b-bonus">${ico('coin', 'ico-in')}Heute ${BLEI_PCT} % mehr auf jede Sats-Belohnung.</p></div>`;
         res.classList.remove('hidden');
         hold.textContent = 'Fertig'; hold.disabled = false; state = 'done';
-      }, reduced() ? 100 : 900);
+      }, reduced() ? 100 : 1500); // nach Strahl und Dampf
     }
     const start = e => { if (state !== 'melt') return; e.preventDefault(); down = true; };
     const stop = () => { down = false; };

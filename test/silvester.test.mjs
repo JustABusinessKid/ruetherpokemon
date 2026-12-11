@@ -118,8 +118,7 @@ test('Login-Bonus: zwischen 23 und 3 Uhr einmal, Sats-Paket und ein seltener Rü
   const d = D(2026, 12, 31, 23, 5), b = S.loginBonus(s, d, season(d), () => 0.99);
   const inst = s.box.find(i => i.uid === b.uid);
   assert.deepEqual([inst.rarity, inst.skin, inst.id, b.year], ['selten', 'party', RUETHERS.at(-1).id, 2027]);
-  assert.equal(s.sats, b.sats);
-  assert.ok(b.sats >= 2027 + 30);
+  assert.deepEqual([b.sats, s.sats], [2027, 2027]); // genau die Jahreszahl, nichts obendrauf
   assert.deepEqual([partyDex(s), festDex(s), dexCount(s)], [[inst.id], [], 1]);
   const d2 = D(2027, 1, 1, 2, 30);
   assert.equal(S.loginBonus(s, d2, season(d2)), null); // dieselbe Nacht, schon abgeholt
