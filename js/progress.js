@@ -47,7 +47,7 @@ export function newUid(save) {
   return uid;
 }
 // Mutiert save: neues Exemplar, Dex, Sats, Team-Auffüllung. Gibt Belohnung zurück.
-// v18: skin 'fest' = Festlicher Rüther (Mütze). Er zählt normal in den Dex seiner Seltenheit und dazu in die Zeile „Festlich“ (event.fest).
+// v18: skin 'fest' = Festlicher Rüther (Mütze). Er zählt normal in den Dex seiner Seltenheit und dazu in die Zeile „Festlich“ (save.festive).
 export function catchReward(save, id, rarityId, now = 0, skin = null) {
   const r = rarityOf(rarityId);
   const uid = newUid(save);
@@ -66,8 +66,8 @@ export function catchReward(save, id, rarityId, now = 0, skin = null) {
 export const DEX_TOTAL = RUETHERS.length * RARITIES.length;
 export const SKINS = ['fest', 'party']; // party kommt mit v19 (Silvester)
 // Dex-Zeile „Festlich“: je Rüther ein Feld, außerhalb der 20 normalen Kombinationen; bleibt, auch wenn das Exemplar verkauft wird
-export function markFest(save, id) { ((save.event ||= {}).fest ||= {})[id] = true; }
-export const festDex = save => RUETHERS.filter(r => save.event?.fest?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'fest')).map(r => r.id);
+export function markFest(save, id) { (save.festive ||= {})[id] = true; }
+export const festDex = save => RUETHERS.filter(r => save.festive?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'fest')).map(r => r.id);
 export const dexCount = save => Object.keys(save.dex).length;
 
 // ---------- Arenen ----------
@@ -155,9 +155,14 @@ export const QUEST_SATS = {
   keller: { coin: 0, base: 2000, done: 0, clean: 1000 },
   camping: { coin: 0, base: 12_000, done: 0, kieser: 1000, min: 10_000 }, // v9 §3: 12k, je Kieser-Training −1k, nie unter 10k
   bruch: { coin: 0, base: 6500, done: 0 },                                  // v9 §4: jedes Mal 6,5k, Erwischen kostet extra.fine
-  heiligabend: { coin: 0, base: 12_000, done: 0 },                          // v18 §4.1
-  stillenacht: { coin: 0, base: 12_000, done: 0 },                          // v18 §4.2: Ergebnis 'halb' (Stefan war schneller) = halbe Belohnung, Kieser-Zähler +1
 };
+// v18: die zwei Weihnachtsmissionen. Eigene Tabelle, damit der Erfolg quest_all (quests.js) weiter nur die alten sieben zählt.
+// stillenacht: Ergebnis 'halb' (Stefan war schneller) = halbe Belohnung, Kieser-Zähler +1
+export const EVENT_SATS = {
+  heiligabend: { coin: 0, base: 12_000, done: 0 }, // §4.1
+  stillenacht: { coin: 0, base: 12_000, done: 0 }, // §4.2
+};
+export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || null;
 const QUEST_FAIL = 0.1;
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 // v13 §1: Moshe als Quest-Charakter, ohne eigenes Spielstand-Feld: frei ab MOSHE_WINS Siegen in Rabino Empire HQ (questResult zählt
@@ -176,7 +181,7 @@ export const mosheInst = save => {
 // Sats werden gutgeschrieben, XP gibt der Aufrufer per gainXp weiter (wie arenaWin). null bei unbekannter Mission.
 // Rückgabe fine = tatsächlich abgezogene Strafe. questLog[id] = { best, done, wins, kieser, fines, clean }.
 export function questResult(save, missionId, result, score = 0, alarmFree = false, extra = {}) {
-  const r = QUEST_SATS[missionId];
+  const r = questSats(missionId);
   if (!r) return null;
   const half = result === 'halb', ok = result === 'success' || half;
   score = nat(score);
@@ -200,7 +205,7 @@ export function questResult(save, missionId, result, score = 0, alarmFree = fals
   save.sats -= fine;
   const cost = Math.min(save.sats, nat(extra?.cost)); // v18: im Spiel ausgegebene Sats (Berater verkauft ein Upgrade), nie unter 0
   save.sats -= cost;
-  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine, cost, half };
+  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine, ...(cost && { cost }), ...(half && { half }) };
 }
 
 // ---------- v10: Quest-Fähigkeiten (Spec v10 §1, §3) ----------
@@ -381,7 +386,8 @@ export function emptySaveV3() {
     items: { lockmodul: 0, supercoin: 0, investmentcode: 0 }, lureUntil: 0, victoryShown: false, haunebuUntil: 0, summonPending: 0, beam: null, questLog: {}, questAbilities: cleanQuestAbilities(),
     ad: null, // v12: Moshes Anzeige { until, next, extended } (js/ad.js); null = erstes Fenster beim nächsten Kartenbesuch
     stats: { catches: 0, arenaWins: 0, stops: 0, fusions: 0, specials: 0, dodges: 0, maxCombo: 0, superHits: 0, haunebuWins: 0, haunebuSummons: 0, moshe: 0, satsEarned: 0, days: 0 }, // v18: satsEarned/days und c_<rüther> (Fänge je Rüther) fürs Wrapped
-    event: { doors: {}, gifts: {}, wichtel: null, fest: {} }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
+    event: { doors: {}, gifts: {}, wichtel: null }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
+    festive: {}, // v18: Dex-Zeile „Festlich“ { rüther-id: true }
     nextUid: 1,
     profile: null, xp: 0, trainerLevel: 1,
     quests: { date: '', list: [] }, streak: { count: 0, lastDay: '' }, achievements: {}, stopCooldowns: {},
@@ -443,7 +449,8 @@ function upgradeToV3({ flugscheibe, ...s }) {
     questLog: obj(s.questLog),
     beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' ? s.beam : null,
     questAbilities: cleanQuestAbilities(s.questAbilities),
-    event: { fest: Object.fromEntries(Object.keys(obj(obj(s.event).fest)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
+    festive: Object.fromEntries(Object.keys(obj(s.festive)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
+    event: { gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
   };
 }

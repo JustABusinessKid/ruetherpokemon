@@ -49,6 +49,8 @@ const ART = {
     '..OOGGGGGGGGOO..', '....OOOOOOOO....'],
   // Kacheln (wiederholen sich waagerecht): Schneehaube liegt oben auf, Eiszapfen hängen unten
   cap: ['WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWW', 'WWWWWWWWWWWwWWWW', 'wWWWWwwWWWWwwWWw', '.wWWw..wWWw..ww.', '..ww....ww......'],
+  // Kachel mit fallenden Flocken (Kampf-Kulisse, Kneipenbild, Kalender): css/xmas.css schiebt sie in Stufen nach unten
+  flocken: ['................', '..W.............', '..............w.', '................', '.........W......', '................', '................', '.......w........', '................', '.............W..', '................', '.....W..........', '................', '.w..............', '...........W....', '................'],
   zapfen: ['WWWWWWWWWWWWWWWW', 'wWWwwWWWwwWWwWWw', '.WW..WWW..WW.WW.', '.Ww..WWw..Ww.Ww.', '.W....W...W..W..', '.w....W...w.....', '......w.........'],
 };
 // Großer Tannenbaum (40×48): drei Stufen, Stamm, Ink-Kontur; Kugeln, Lichter und Stern setzt treeHtml als Elemente darauf

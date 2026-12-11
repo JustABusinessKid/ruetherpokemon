@@ -410,8 +410,428 @@ def gift(im):
         p.rect((x, y, x, y), GOLD_L)
 
 
-OBJECTS = {"q-gift": gift}
-HAT = {}
+def muetze(im):
+    """x-muetze 96x64: rote Weihnachtsmuetze, weisser Rand unten flach (liegt auf der Stirnkante eines 64-px-Portraets),
+    Zipfel faellt nach rechts, Bommel. Anker: Rand x 16-79 (Mitte x 48), Unterkante der Kontur y 62; darunter nichts."""
+    p = pp(im)
+    p.poly([(19, 51), (22, 36), (30, 22), (41, 12), (53, 7), (65, 9), (75, 17), (82, 28), (85, 38),
+            (78, 37), (73, 28), (66, 23), (69, 34), (74, 44), (77, 51)], RED, OL)
+    p.poly([(66, 23), (73, 28), (78, 37), (72, 36), (69, 34)], RED_D)        # Schatten unter dem Zipfel
+    p.line([(60, 18), (66, 23)], RED_D); p.line([(66, 23), (69, 34), (74, 44)], RED_D)
+    p.line([(71, 40), (75, 49)], RED_D, 2)
+    p.line([(25, 36), (32, 24), (42, 15)], RED_L, 2); p.line([(46, 12), (53, 10)], RED_L)                 # Glanz links
+    for a, b in (((36, 30), (33, 44)), ((50, 24), (49, 40)), ((60, 30), (62, 44))):
+        p.line([a, b], RED_D)                                                # Falten
+    p.d.rounded_rectangle((16, 48, 79, 61), radius=5, fill=BEARD, outline=OL)                             # Fellrand
+    for x in range(18, 76, 8):
+        p.ell((x, 46, x + 9, 54), BEARD)
+    p.line([(18, 47), (76, 47)], OL)
+    for x in range(18, 76, 8):
+        p.arc((x, 45, x + 9, 54), 190, 350, OL)
+    for x in range(22, 76, 9):
+        p.line([(x, 55), (x + 3, 57)], BEARD_D)
+    p.line([(20, 60), (75, 60)], BEARD_D)
+    p.ell((78, 34, 92, 48), BEARD, OL); p.arc((80, 36, 90, 46), 20, 140, BEARD_D)                         # Bommel
+    p.rect((82, 38, 83, 39), WHITE)
+
+
+def tanne(im):
+    """Geschlagener Baum, liegend im Netz: Stamm mit Schnittflaeche links, Spitze rechts."""
+    p = pp(im)
+    p.rect((4, 28, 14, 36), WOOD, OL); p.ell((2, 27, 8, 37), WOOD_L, OL); p.ell((4, 30, 6, 34), None, WOOD)
+    p.poly([(11, 24), (18, 18), (34, 20), (50, 26), (61, 32), (50, 38), (34, 44), (18, 46), (11, 40)], FIR, OL)
+    p.poly([(13, 34), (60, 32), (50, 37), (34, 43), (18, 45), (12, 40)], FIR_D)
+    px = im.load()
+    for y in range(64):                                                      # Netz: helles Rautenmuster nur auf dem Gruen
+        for x in range(64):
+            if px[x, y] in (FIR, FIR_D) and ((x + y) % 9 == 0 or (x - y) % 9 == 0):
+                px[x, y] = CREAM if px[x, y] == FIR else CREAM_D
+    for x, y in ((22, 18), (36, 20), (48, 25), (24, 46), (40, 42)):          # Zweigspitzen stechen durchs Netz
+        p.poly([(x, y), (x + 3, y - 4 if y < 30 else y + 4), (x + 6, y + 1 if y < 30 else y - 1)], FIR_L, OL)
+    for x in (14, 30, 44):
+        p.line([(x, 20 + (x - 14) // 5), (x, 44 - (x - 14) // 5)], ROPE)     # Kordeln ums Netz                                    # Kordel am Stammende
+
+
+def tanne_deko(im):
+    """Geschmueckter Baum: drei Etagen, Kugeln in Rot, Gold, Tuerkis, Girlande, Stern (fuenf Zacken)."""
+    p = pp(im)
+    p.rect((28, 52, 36, 59), WOOD, OL); p.line([(30, 53), (30, 58)], WOOD_L)
+    for pts in ([(32, 28), (57, 53), (7, 53)], [(32, 17), (51, 39), (13, 39)], [(32, 8), (45, 25), (19, 25)]):
+        p.poly(pts, FIR, OL)
+        (ax, ay), (bx, by), _ = pts
+        p.poly([(ax, ay + 4), (bx - 5, by - 1), (ax + 2, by - 1)], FIR_D)
+        p.line([(ax - 2, ay + 5), (pts[2][0] + 6, by - 2)], FIR_L)
+    for a, b in (((17, 34), (47, 36)), ((11, 47), (53, 49)), ((23, 21), (41, 22))):                       # Girlande
+        for i in range(0, 9):
+            t = i / 8; x = round(a[0] + (b[0] - a[0]) * t); y = round(a[1] + (b[1] - a[1]) * t + 8 * t * (1 - t))
+            p.rect((x, y, x, y), GOLD_L)
+    for (x, y), c, cl in (((24, 30), RED, RED_L), ((38, 30), GOLD, GOLD_L), ((30, 43), TEAL_D, TEAL), ((44, 44), RED, RED_L),
+                          ((17, 45), GOLD, GOLD_L), ((30, 17), TEAL_D, TEAL), ((37, 20), RED, RED_L)):
+        p.ell((x, y, x + 5, y + 5), c, OL); p.rect((x + 1, y + 1, x + 2, y + 2), cl)
+    p.poly([(32, 2), (34, 6), (38, 6), (35, 9), (36, 13), (32, 11), (28, 13), (29, 9), (26, 6), (30, 6)], GOLD, OL)
+    p.rect((31, 6, 32, 8), GOLD_L)
+
+
+def saw(im):
+    """Fuchsschwanz: breites Blatt mit Zaehnen, Holzgriff mit Durchgriff."""
+    p = pp(im)
+    for i in range(10):                                                      # Zaehne an der Unterkante
+        x = 5 + i * 4; y = 39 + i * 0.45
+        p.poly([(x, round(y)), (x + 2, round(y) + 4), (x + 4, round(y))], STEEL_L, OL)
+    p.poly([(3, 32), (45, 17), (45, 44), (3, 39)], STEEL, OL)
+    p.line([(6, 32), (43, 19)], STEEL_L, 2); p.line([(6, 37), (43, 41)], STEEL_D)
+    p.poly([(42, 12), (56, 9), (61, 24), (59, 47), (50, 50), (42, 47)], WOOD_L, OL)
+    p.poly([(55, 11), (60, 24), (58, 46), (54, 47), (56, 24)], WOOD)
+    p.ell((46, 20, 54, 38), (0, 0, 0, 0), OL)                                 # Durchgriff
+    for x, y in ((44, 16), (44, 43), (50, 45)):
+        p.rect((x, y, x + 1, y + 1), GOLD)
+
+
+def oven(im):
+    """Backofen frontal: Kochfeld, Blende mit Knebeln, Tuer mit dunklem, leerem Fenster (Inhalt zeichnet die Ansicht)."""
+    p = pp(im)
+    p.rect((9, 57, 14, 60), INK, OL); p.rect((49, 57, 54, 60), INK, OL)
+    p.rect((7, 6, 56, 57), BEIGE_L, OL); p.rect((51, 7, 55, 56), BEIGE)
+    p.rect((5, 3, 58, 7), INK, OL); p.line([(8, 4), (30, 4)], GREY)
+    p.rect((8, 8, 55, 18), SUIT, OL)                                          # Blende
+    for x in (12, 21, 39, 48):
+        p.ell((x, 10, x + 5, 15), CREAM, OL); p.line([(x + 2, 11), (x + 3, 12)], INK)
+    p.rect((29, 11, 34, 14), AMBER, OL)
+    p.rect((11, 21, 52, 53), STEEL, OL); p.line([(12, 52), (51, 52)], STEEL_D)                             # Tuer
+    p.rect((13, 22, 50, 25), STEEL_L, OL)                                    # Griff
+    p.rect((15, 29, 48, 49), DARKWIN, OL)                                    # Fenster: dunkel und leer
+    p.line([(17, 35), (21, 31)], (60, 68, 92, 255)); p.line([(17, 39), (25, 31)], (60, 68, 92, 255))
+
+
+def soap(im):
+    """Stueck Seife in Tuerkis mit Praegung, Schaumblasen."""
+    p = pp(im)
+    p.d.rounded_rectangle((8, 30, 54, 56), radius=9, fill=TEAL_D, outline=OL)
+    p.d.rounded_rectangle((8, 24, 54, 49), radius=9, fill=TEAL, outline=OL)
+    p.d.rounded_rectangle((16, 30, 46, 43), radius=5, outline=TEAL_D)
+    p.line([(13, 28), (30, 27)], WHITE, 2); p.rect((12, 31, 13, 34), WHITE)
+    for b in ((40, 6, 53, 19), (27, 3, 36, 12), (50, 20, 59, 29), (5, 12, 14, 21), (15, 6, 21, 12), (33, 15, 39, 21)):
+        p.ell(b, (226, 246, 252, 255), GLASS); p.rect((b[0] + 2, b[1] + 2, b[0] + 3, b[1] + 3), WHITE)
+        p.arc(b, 20, 100, GLASS_D)
+
+
+def lostrommel(im):
+    """Lostrommel: rote Trommel mit Goldreifen und Gitterfenster voller Lose, Kurbel, Holzgestell."""
+    p = pp(im)
+    for a, b in (((16, 30), (9, 57)), ((44, 30), (51, 57))):                  # Gestell
+        p.line([a, b], OL, 5); p.line([a, b], WOOD, 3)
+    p.rect((5, 56, 55, 59), WOOD, OL); p.line([(7, 57), (53, 57)], WOOD_L)
+    p.line([(48, 30), (57, 30), (57, 19)], OL, 4); p.line([(48, 30), (57, 30), (57, 19)], STEEL, 2)        # Kurbel
+    p.rect((54, 13, 60, 20), INK, OL)
+    p.ell((4, 12, 18, 48), RED_D, OL); p.ell((42, 12, 56, 48), RED, OL)
+    p.rect((11, 12, 49, 48), RED); p.line([(11, 12), (49, 12)], OL); p.line([(11, 48), (49, 48)], OL)
+    p.line([(12, 14), (48, 14)], RED_L)
+    p.rect((16, 19, 44, 41), CREAM_D, OL)                                    # Fenster mit Losen
+    rnd = random.Random(9)
+    for _ in range(16):
+        x, y = rnd.randint(17, 39), rnd.randint(20, 37)
+        p.rect((x, y, x + 4, y + 3), rnd.choice((CREAM, WHITE, GOLD_L, RED_L, TEAL)), ROPE)
+    for x in (22, 28, 34, 40):
+        p.line([(x, 19), (x, 41)], STEEL_D)
+    p.rect((11, 12, 14, 48), GOLD, OL); p.rect((46, 12, 49, 48), GOLD, OL)   # Reifen
+    p.ell((45, 26, 53, 34), GOLD, OL); p.rect((48, 29, 50, 31), GOLD_D)
+
+
+BTC = ("..#.#....", "######...", ".##..###.", ".##...##.", ".##...##.", ".##..##..", ".#####...", ".##..###.", ".##...##.",
+       ".##...##.", ".##..###.", "######...", "..#.#....")
+
+
+def btc_sign(im):
+    """Aufsteller mit dem Bitcoin-Zeichen (einziger gewollter Text des Satzes)."""
+    p = pp(im)
+    p.poly([(12, 48), (16, 48), (13, 60), (9, 60)], WOOD, OL); p.poly([(47, 48), (51, 48), (54, 60), (50, 60)], WOOD, OL)
+    p.rect((8, 3, 55, 50), WOOD, OL); p.line([(10, 5), (53, 5)], WOOD_L)
+    p.rect((12, 7, 51, 46), CREAM, OL); p.line([(13, 45), (50, 45)], CREAM_D)
+    p.ell((17, 9, 46, 38), ORANGE, OL); p.arc((19, 11, 44, 36), 190, 280, GOLD_L); p.arc((19, 11, 44, 36), 10, 100, ORANGE_D)
+    for j, row in enumerate(BTC):
+        for i, c in enumerate(row):
+            if c == "#":
+                p.rect((27 + i, 17 + j, 27 + i, 17 + j), WHITE)
+    p.rect((20, 41, 43, 42), GREY_L)
+
+
+def heizluefter(im):
+    """Heizluefter: Blechgehaeuse, Gitter mit rot gluehenden Staeben, Griff, Drehknopf, Hitzewellen."""
+    p = pp(im)
+    p.rect((23, 5, 41, 14), INK, OL); p.rect((27, 8, 37, 14), (0, 0, 0, 0)); p.rect((26, 8, 38, 8), OL)   # Griff
+    p.line([(26, 8), (26, 13)], OL); p.line([(38, 8), (38, 13)], OL)
+    p.rect((12, 54, 19, 58), INK, OL); p.rect((45, 54, 52, 58), INK, OL)
+    p.d.rounded_rectangle((9, 13, 55, 55), radius=4, fill=STEEL, outline=OL)
+    p.line([(11, 17), (11, 51)], STEEL_L); p.rect((50, 16, 53, 52), STEEL_D)
+    p.ell((41, 15, 48, 22), CREAM, OL); p.line([(44, 16), (44, 18)], INK); p.rect((14, 17, 16, 19), RED_L, OL)
+    p.rect((13, 24, 49, 51), (70, 16, 20, 255), OL)                           # Glutraum
+    for y in (27, 32, 37, 42, 47):
+        p.rect((15, y, 47, y + 2), RED); p.line([(16, y + 1), (46, y + 1)], (255, 190, 70, 255)); p.line([(24, y + 1), (38, y + 1)], GOLD_L)
+    for x in (22, 31, 40):
+        p.line([(x, 25), (x, 50)], INK)
+    for x0, m in ((5, 1), (58, -1)):                                         # Hitzewellen
+        p.line([(x0, 22), (x0 - 2 * m, 27), (x0, 32), (x0 - 2 * m, 37), (x0, 42)], ORANGE)
+
+
+def box3(p, top, lf, rf, c_top, c_l, c_r):
+    """Karton in Dreiviertelsicht: Deckel, linke und rechte Seite."""
+    p.poly(lf, c_l, OL); p.poly(rf, c_r, OL); p.poly(top, c_top, OL)
+
+
+def kiste(im):
+    """Umzugskarton, zu: hoher brauner Karton, Deckelklappen mit Klebestreifen, Grifflöcher."""
+    p = pp(im)
+    box3(p, [(6, 19), (30, 8), (58, 17), (34, 29)], [(6, 19), (34, 29), (34, 59), (6, 47)], [(34, 29), (58, 17), (58, 45), (34, 59)],
+         TAN_L, TAN, TAN_D)
+    p.line([(18, 14), (46, 23)], TAN_D)                                      # Klappenfuge
+    p.poly([(16, 13), (20, 12), (48, 21), (48, 25), (44, 24)], CREAM_D)      # Klebestreifen
+    p.poly([(44, 24), (48, 22), (48, 31), (44, 33)], CREAM_D)
+    p.poly([(13, 30), (25, 34), (25, 38), (13, 34)], ROPE, OL)               # Griffloecher
+    p.poly([(41, 36), (52, 31), (52, 35), (41, 40)], ROPE, OL)
+    p.line([(8, 22), (8, 46)], TAN_L); p.line([(8, 44), (32, 55)], TAN_D); p.line([(36, 56), (56, 44)], ROPE)
+
+
+def paket(im):
+    """Versandkarton: flach, heller Karton, breites Klebeband ueber Deckel und Seiten, leeres weisses Etikett."""
+    p = pp(im)
+    PK, PK_D, PK_L = (226, 186, 124, 255), (184, 140, 84, 255), (244, 214, 160, 255)
+    box3(p, [(4, 26), (28, 14), (60, 22), (36, 36)], [(4, 26), (36, 36), (36, 56), (4, 44)], [(36, 36), (60, 22), (60, 40), (36, 56)],
+         PK_L, PK, PK_D)
+    p.poly([(14, 20), (20, 17), (52, 27), (46, 31)], GLASS); p.poly([(46, 31), (52, 27), (52, 45), (46, 49)], GLASS_D)   # Klebeband
+    p.poly([(14, 20), (16, 19), (16, 30), (14, 29)], GLASS_D)
+    p.line([(15, 20), (47, 30)], WHITE)
+    p.poly([(9, 33), (27, 39), (27, 50), (9, 43)], WHITE, OL)                # leeres Etikett
+    p.line([(6, 42), (34, 53)], PK_D)
+    for x, y in ((31, 41), (31, 45)):
+        p.rect((x, y, x + 1, y + 1), PK_D)
+
+
+def kabel(im):
+    """Aufgerolltes Verlaengerungskabel in Orange, mit Klettband gebunden, weisser Stecker mit zwei Stiften."""
+    p = pp(im)
+    p.line([(40, 34), (50, 30), (54, 22), (51, 15)], OL, 6); p.line([(40, 34), (50, 30), (54, 22), (51, 15)], ORANGE, 4)
+    p.rect((46, 2, 47, 7), STEEL); p.rect((53, 2, 54, 7), STEEL)             # Stifte
+    p.d.rounded_rectangle((43, 7, 57, 18), radius=3, fill=WHITE, outline=OL); p.line([(45, 15), (55, 15)], GREY_L)
+    p.ell((4, 22, 46, 58), ORANGE, OL)
+    for b in ((8, 25, 42, 55), (12, 28, 38, 52)):
+        p.ell(b, None, ORANGE_D)
+    p.arc((6, 24, 44, 56), 190, 260, GOLD_L); p.arc((10, 27, 40, 53), 190, 250, GOLD_L)
+    p.ell((17, 33, 33, 47), (0, 0, 0, 0), OL)
+    p.rect((21, 46, 29, 59), INK, OL); p.line([(23, 48), (23, 57)], GREY)    # Klettband
+
+
+def tv(im):
+    """Flachbildfernseher frontal, aus: dunkler Schirm mit Spiegelung, Standby-Laempchen, Fuss."""
+    p = pp(im)
+    p.rect((27, 46, 36, 53), STEEL_D, OL); p.d.rounded_rectangle((15, 52, 48, 57), radius=2, fill=INK, outline=OL)
+    p.line([(18, 54), (45, 54)], GREY)
+    p.d.rounded_rectangle((3, 8, 60, 47), radius=2, fill=INK, outline=OL)
+    p.rect((6, 11, 57, 42), DARKWIN, (60, 62, 76, 255))
+    p.poly([(12, 12), (22, 12), (9, 32), (7, 32), (7, 20)], (48, 56, 84, 255)); p.poly([(27, 12), (31, 12), (13, 41), (9, 41)], (40, 46, 70, 255))
+    p.rect((30, 44, 33, 45), RED_L); p.rect((52, 44, 55, 45), GREY)
+
+
+def schuessel(im):
+    """Teigschuessel von schraeg oben: Keramik mit tuerkisem Streifen, heller Teig, Holzloeffel."""
+    p = pp(im)
+    p.d.chord((6, 4, 57, 58), 0, 180, fill=CREAM, outline=OL)
+    p.arc((8, 6, 55, 53), 10, 170, TEAL, 3); p.arc((7, 5, 56, 57), 100, 170, CREAM_D)
+    p.rect((23, 56, 40, 59), CREAM_D, OL)
+    p.ell((4, 21, 59, 41), CREAM, OL); p.ell((8, 24, 55, 38), (246, 224, 150, 255), TAN_D)                # Teig
+    p.arc((16, 26, 46, 36), 200, 340, (224, 190, 110, 255)); p.arc((24, 28, 40, 35), 20, 160, (224, 190, 110, 255))
+    p.rect((14, 29, 16, 30), WHITE)
+    p.line([(36, 31), (56, 6)], OL, 6); p.line([(36, 31), (56, 6)], WOOD_L, 4); p.line([(39, 30), (56, 9)], WOOD)   # Ruehrloeffel
+    p.ell((30, 27, 42, 36), (246, 224, 150, 255)); p.arc((30, 27, 42, 36), 180, 20, TAN_D)
+
+
+def brenner(im):
+    """PC-Tower in Beige mit offenem Laufwerk, Rohling auf der Schublade, Diskettenschacht, Knopf, Laempchen."""
+    p = pp(im)
+    p.poly([(46, 5), (55, 9), (55, 56), (46, 59)], BEIGE_D, OL)
+    for y in (16, 21, 26):
+        p.line([(49, y), (53, y + 1)], (140, 128, 104, 255))
+    p.rect((14, 5, 46, 59), BEIGE, OL); p.line([(16, 7), (16, 57)], BEIGE_L)
+    p.rect((17, 9, 43, 15), SUIT_D, OL)                                       # Schacht offen
+    p.poly([(15, 16), (45, 16), (50, 30), (10, 30)], (86, 88, 104, 255), OL)  # Schublade
+    p.ell((14, 16, 46, 29), SILVER_L, OL); p.arc((16, 17, 44, 28), 200, 300, TEAL); p.arc((16, 17, 44, 28), 20, 110, PURPLE_L)
+    p.arc((18, 18, 42, 27), 300, 20, GOLD_L); p.ell((27, 21, 33, 24), (86, 88, 104, 255), OL)
+    p.rect((17, 35, 43, 39), BEIGE_L, OL); p.line([(21, 37), (37, 37)], INK); p.rect((39, 36, 41, 38), BEIGE_D)
+    p.ell((18, 43, 25, 50), STEEL, OL); p.rect((30, 46, 31, 47), GREEN); p.rect((35, 46, 36, 47), AMBER)
+    for y in (53, 55):
+        p.line([(18, y), (42, y)], BEIGE_D)
+
+
+def postfach(im):
+    """Postfach an der Wand: Stahlkasten mit Schlitz, Brief schaut heraus, leeres Namensschild, Schloss."""
+    p = pp(im)
+    p.rect((11, 12, 52, 57), STEEL, OL); p.rect((47, 13, 51, 56), STEEL_D); p.line([(13, 14), (13, 55)], STEEL_L)
+    p.poly([(8, 13), (55, 13), (51, 5), (12, 5)], STEEL_D, OL); p.line([(13, 7), (50, 7)], STEEL)
+    p.rect((16, 17, 47, 23), INK, OL)                                        # Schlitz
+    p.poly([(20, 20), (43, 20), (42, 31), (21, 31)], WHITE, OL); p.line([(21, 21), (31, 27), (42, 21)], GREY_L)   # Brief
+    p.rect((38, 22, 40, 24), RED)
+    p.rect((16, 35, 47, 54), None, STEEL_D)                                  # Tuer
+    p.rect((20, 38, 43, 43), CREAM, OL)                                      # Namensschild leer
+    p.ell((29, 46, 35, 52), GOLD, OL); p.rect((32, 48, 32, 50), INK)
+
+
+def tuerschild(im):
+    """Messing-Tuerschild, leer: abgeschraegter Rand, vier Schrauben, Glanzstreifen. Keine Schrift."""
+    p = pp(im)
+    p.d.rounded_rectangle((4, 17, 59, 47), radius=3, fill=GOLD, outline=OL)
+    p.rect((7, 20, 56, 44), GOLD_L, GOLD_D); p.rect((8, 21, 55, 43), (250, 214, 96, 255))
+    p.line([(8, 43), (55, 43)], GOLD_D); p.line([(55, 21), (55, 43)], GOLD_D)
+    p.poly([(16, 21), (24, 21), (14, 43), (8, 43), (8, 37)], GOLD_L); p.poly([(30, 21), (33, 21), (23, 43), (20, 43)], GOLD_L)
+    for x, y in ((9, 22), (51, 22), (9, 39), (51, 39)):
+        p.ell((x, y, x + 3, y + 3), STEEL_L, GOLD_D); p.line([(x + 1, y + 2), (x + 2, y + 1)], STEEL_D)
+    for x, y in ((6, 10), (57, 12), (30, 52), (50, 54), (12, 53)):
+        p.rect((x, y, x, y), GOLD_L)
+
+
+def router(im):
+    """Router: flaches helles Gehaeuse, drei Antennen, Laempchenreihe, Funkwellen."""
+    p = pp(im)
+    for a, b in (((13, 38), (8, 12)), ((31, 38), (31, 14)), ((50, 38), (55, 12))):
+        p.line([a, b], OL, 5); p.line([a, b], INK, 3); p.line([(a[0] - 1, a[1] - 4), (b[0] - 1, b[1] + 2)], GREY)
+    p.rect((9, 56, 14, 59), INK, OL); p.rect((49, 56, 54, 59), INK, OL)
+    p.d.rounded_rectangle((4, 37, 59, 57), radius=3, fill=BEIGE_L, outline=OL)
+    p.line([(7, 39), (56, 39)], WHITE); p.rect((5, 48, 58, 56), SUIT, OL)
+    for x, c in ((9, GREEN_L), (15, GREEN_L), (21, GREEN_L), (27, TEAL), (33, AMBER), (45, GREY), (51, RED_L)):
+        p.rect((x, 51, x + 2, 53), c)
+    for x in range(36, 54, 4):
+        p.line([(x, 42), (x + 2, 42)], BEIGE_D); p.line([(x, 45), (x + 2, 45)], BEIGE_D)
+    for b in ((22, 4, 40, 22), (17, 2, 45, 28)):
+        p.arc(b, 215, 325, TEAL, 2)
+
+
+def zettel(im):
+    """Wunschzettel: leicht schiefes Blatt, rot-weisse Zierkante, Stern, Zeilen als Striche mit Punkten davor."""
+    p = pp(im)
+    p.poly([(12, 4), (50, 6), (52, 50), (44, 59), (10, 57)], CREAM, OL)
+    p.poly([(52, 50), (44, 59), (44, 51)], CREAM_D, OL)                      # Eselsohr
+    for i, x in enumerate(range(14, 48, 4)):
+        p.rect((x, 7 + i // 5, x + 3, 9 + i // 5), RED if i % 2 == 0 else WHITE)
+    p.poly([(31, 13), (33, 17), (37, 17), (34, 19), (35, 23), (31, 21), (27, 23), (28, 19), (25, 17), (29, 17)], GOLD, GOLD_D)
+    for i, (y, x1) in enumerate(((28, 44), (33, 38), (38, 46), (43, 36), (48, 41))):
+        p.rect((15, y, 16, y + 1), RED if i % 2 == 0 else FIR)
+        p.line([(20, y + 1), (x1, y + 1)], GREY)
+    p.line([(26, 54), (29, 52), (31, 55), (34, 52), (37, 54)], NAVY_L)       # Kringel als Unterschrift
+
+
+def dose(im):
+    """Bierdose ohne Marke: Gold mit flaschengruener Banderole, Deckel mit Lasche."""
+    p = pp(im)
+    p.ell((19, 49, 44, 59), GOLD_D, OL)
+    p.rect((20, 11, 43, 54), GOLD); p.line([(19, 11), (19, 54)], OL); p.line([(44, 11), (44, 54)], OL)
+    p.rect((38, 12, 43, 54), GOLD_D); p.rect((22, 13, 24, 53), GOLD_L)
+    p.rect((20, 25, 43, 41), FIR); p.rect((38, 25, 43, 41), FIR_D); p.rect((22, 25, 24, 41), FIR_L)
+    p.line([(20, 24), (43, 24)], CREAM); p.line([(20, 42), (43, 42)], CREAM)
+    p.line([(20, 47), (43, 47)], GOLD_D)
+    p.ell((19, 5, 44, 16), STEEL_L, OL); p.ell((22, 7, 41, 14), STEEL, STEEL_D)
+    p.ell((28, 8, 35, 12), STEEL_L, STEEL_D); p.rect((31, 10, 32, 10), INK)
+
+
+def controller(im):
+    """Gamepad ohne Logo: dunkelgrau, Steuerscheibe, vier bunte Knoepfe, zwei Sticks."""
+    p = pp(im)
+    PAD, PAD_D, PAD_L = (76, 80, 102, 255), (50, 52, 70, 255), (116, 120, 144, 255)
+    p.rect((10, 15, 23, 22), PAD_D, OL); p.rect((40, 15, 53, 22), PAD_D, OL)                               # Schultertasten
+    p.ell((3, 19, 29, 54), PAD, OL); p.ell((34, 19, 60, 54), PAD, OL)
+    p.rect((16, 19, 47, 41), PAD); p.line([(16, 19), (47, 19)], OL); p.line([(23, 42), (40, 42)], OL)
+    p.line([(12, 22), (50, 22)], PAD_L); p.arc((5, 21, 27, 52), 150, 250, PAD_L)
+    p.arc((36, 21, 58, 52), 300, 60, PAD_D); p.arc((5, 21, 27, 52), 60, 130, PAD_D)
+    p.ell((10, 24, 22, 36), PAD_D, OL)                                       # Steuerscheibe mit vier Punkten
+    for x, y in ((15, 26), (15, 33), (12, 29), (19, 29)):
+        p.rect((x, y, x + 1, y + 1), GREY_L)
+    for (x, y), c in (((46, 23), GOLD), (((46, 33)), TEAL), ((41, 28), GREEN), ((51, 28), RED_L)):
+        p.ell((x, y, x + 4, y + 4), c, OL)
+    for x in (22, 34):
+        p.ell((x, 34, x + 7, 41), INK, OL); p.rect((x + 2, 36, x + 3, 37), GREY)
+    p.rect((28, 26, 30, 27), GREY_L); p.rect((33, 26, 35, 27), GREY_L)
+
+
+def kamera(im):
+    """Videokamera auf Stativ: Objektiv links, Sucher, Klappdisplay, rotes Aufnahme-Laempchen."""
+    p = pp(im)
+    CAM, CAM_D, CAM_L = (76, 80, 102, 255), (50, 52, 70, 255), (116, 120, 144, 255)
+    for b in ((16, 59), (32, 60), (48, 59)):                                 # Stativ
+        p.line([(32, 38), b], OL, 4); p.line([(32, 38), b], STEEL_D, 2)
+    p.rect((27, 33, 37, 39), STEEL, OL)
+    p.rect((33, 5, 49, 13), INK, OL); p.rect((49, 7, 52, 11), CAM_L, OL)     # Sucher
+    p.rect((17, 12, 47, 34), CAM, OL); p.line([(19, 14), (45, 14)], CAM_L); p.rect((18, 30, 46, 33), CAM_D)
+    p.rect((46, 15, 57, 32), CAM_D, OL); p.rect((48, 17, 55, 28), GLASS_D); p.line([(49, 18), (52, 18)], GLASS)   # Display
+    p.rect((9, 15, 18, 31), INK, OL); p.ell((3, 14, 12, 32), INK, OL); p.ell((5, 17, 10, 29), GLASS, GLASS_D)   # Objektiv
+    p.rect((6, 19, 7, 22), WHITE)
+    p.ell((21, 17, 27, 23), RED, OL); p.rect((23, 19, 24, 20), RED_L)        # Aufnahme-Laempchen
+    for x, y in ((19, 15), (29, 15), (24, 25)):
+        p.rect((x, y, x, y), RED_L)
+    p.rect((31, 19, 42, 21), CAM_D); p.rect((31, 24, 38, 26), CAM_D)
+
+
+def gluehwein(im):
+    """Dampfender Becher: Steingut in Creme mit rotem Band, dunkelroter Wein, Orangenscheibe."""
+    p = pp(im)
+    p.ell((40, 29, 57, 49), CREAM, OL); p.ell((44, 33, 53, 45), (0, 0, 0, 0), OL)                          # Henkel
+    p.poly([(14, 25), (46, 25), (43, 57), (17, 57)], CREAM, OL)
+    p.poly([(40, 26), (45, 26), (42, 56), (38, 56)], CREAM_D); p.line([(17, 28), (19, 54)], WHITE)
+    p.poly([(15, 35), (45, 35), (44, 44), (16, 44)], RED); p.line([(16, 36), (44, 36)], RED_L); p.line([(16, 43), (44, 43)], RED_D)
+    for x in range(19, 43, 6):
+        p.rect((x, 39, x + 1, 40), GOLD_L)
+    p.ell((13, 19, 47, 31), CREAM, OL); p.ell((16, 21, 44, 29), WINE, OL); p.arc((18, 22, 42, 28), 190, 260, WINE_L)
+    p.d.chord((30, 17, 42, 27), 180, 360, fill=ORANGE, outline=OL); p.line([(33, 21), (39, 21)], GOLD_L)   # Orangenscheibe
+    for x0 in (20, 29, 38):                                                  # Dampf
+        pts = [(x0, 15), (x0 - 2, 12), (x0 + 1, 9), (x0 - 1, 6), (x0 + 1, 3)]
+        p.line(pts, SNOW, 2)
+
+
+def auto(im):
+    """Kombi von hinten, leicht von oben: Heckklappe offen nach oben, Geschenke im Kofferraum, leeres Kennzeichen."""
+    p = pp(im)
+    CAR, CAR_D, CAR_L = BLUE, NAVY_L, (96, 136, 220, 255)
+    p.rect((8, 51, 18, 59), INK, OL); p.rect((45, 51, 55, 59), INK, OL)      # Raeder
+    p.line([(14, 16), (12, 26)], OL, 3); p.line([(49, 16), (51, 26)], OL, 3)  # Gasfedern
+    p.rect((11, 3, 52, 17), CAR, OL); p.rect((14, 6, 49, 13), GLASS_D, OL); p.line([(16, 8), (28, 8)], GLASS)   # Heckklappe oben
+    p.line([(13, 15), (50, 15)], CAR_D)
+    p.poly([(12, 24), (51, 24), (56, 31), (56, 50), (7, 50), (7, 31)], CAR, OL)
+    p.line([(13, 26), (50, 26)], CAR_L)
+    p.rect((13, 28, 50, 42), DARKWIN, OL)                                    # Kofferraum
+    p.rect((16, 33, 26, 42), RED, OL); p.rect((20, 33, 22, 42), GOLD); p.rect((28, 36, 36, 42), GREEN, OL); p.rect((31, 36, 33, 42), WHITE)
+    p.rect((38, 31, 47, 42), GOLD, OL); p.rect((42, 31, 43, 42), RED); p.line([(39, 36), (46, 36)], RED)
+    p.rect((8, 31, 12, 41), RED, OL); p.rect((51, 31, 55, 41), RED, OL); p.rect((9, 32, 11, 34), AMBER); p.rect((52, 32, 54, 34), AMBER)
+    p.rect((5, 45, 58, 52), STEEL, OL); p.line([(7, 46), (56, 46)], STEEL_L)
+    p.rect((24, 46, 39, 51), CREAM, OL)                                      # Kennzeichen leer
+
+
+def schlauch(im):
+    """Gartenschlauch an der Wandhalterung: gruene Rolle, Stahlhalter, Messingspritze mit Tropfen."""
+    p = pp(im)
+    p.rect((21, 3, 43, 11), STEEL, OL); p.rect((23, 6, 24, 7), STEEL_D); p.rect((40, 6, 41, 7), STEEL_D)
+    p.line([(42, 46), (53, 47), (55, 53)], OL, 6); p.line([(42, 46), (53, 47), (55, 53)], GREEN, 4)
+    p.rect((52, 52, 58, 58), GOLD, OL); p.rect((54, 58, 56, 59), GOLD_D); p.rect((55, 61, 55, 61), TEAL)
+    p.ell((6, 9, 52, 55), GREEN, OL)
+    for b in ((10, 13, 48, 51), (15, 18, 43, 46)):
+        p.ell(b, None, GREEN_D)
+    p.arc((8, 11, 50, 53), 180, 270, GREEN_L); p.arc((13, 16, 45, 48), 180, 260, GREEN_L); p.arc((18, 21, 40, 43), 180, 250, GREEN_L)
+    p.ell((20, 23, 38, 41), STEEL, OL); p.ell((25, 28, 33, 36), STEEL_D, OL)
+    p.rect((28, 10, 36, 25), STEEL_D, OL); p.line([(30, 11), (30, 24)], STEEL_L)
+
+
+def key(im):
+    """Schluessel in Gold: runde Reide mit Loch, Schaft, Bart mit zwei Zaehnen."""
+    p = pp(im)
+    p.rect((26, 28, 59, 35), GOLD, OL); p.line([(28, 30), (57, 30)], GOLD_L); p.line([(28, 34), (57, 34)], GOLD_D)
+    p.rect((44, 35, 49, 45), GOLD, OL); p.rect((53, 35, 58, 42), GOLD, OL); p.rect((45, 35, 48, 36), GOLD); p.rect((54, 35, 57, 36), GOLD)
+    p.ell((3, 18, 29, 45), GOLD, OL); p.arc((5, 20, 27, 43), 180, 280, GOLD_L, 2); p.arc((5, 20, 27, 43), 0, 100, GOLD_D, 2)
+    p.ell((10, 25, 21, 38), (0, 0, 0, 0), OL)
+    for x, y in ((34, 20), (8, 12), (52, 50), (24, 52)):
+        p.rect((x, y, x, y), GOLD_L)
+
+
+OBJECTS = {"q-gift": gift, "q-tanne": tanne, "q-tanne-deko": tanne_deko, "q-saw": saw, "q-oven": oven, "q-soap": soap,
+           "q-lostrommel": lostrommel, "q-btc-sign": btc_sign, "q-heizluefter": heizluefter, "q-kiste": kiste, "q-kabel": kabel,
+           "q-tv": tv, "q-schuessel": schuessel, "q-brenner": brenner, "q-postfach": postfach, "q-tuerschild": tuerschild,
+           "q-router": router, "q-zettel": zettel, "q-dose": dose, "q-controller": controller, "q-kamera": kamera,
+           "q-paket": paket, "q-gluehwein": gluehwein, "q-auto": auto, "q-schlauch": schlauch, "q-key": key}
+HAT = {"x-muetze": muetze}
 
 
 # ---------------------------------------------------------------- Kulissen-Helfer (320x180)
@@ -557,7 +977,429 @@ def bg_markt():
     return im
 
 
-BACKGROUNDS = {"bg-markt": bg_markt}
+def star5(p, cx, cy, col=GOLD, edge=OL):
+    """Fuenfzackiger Stern, ~15 px."""
+    p.poly([(cx, cy - 8), (cx + 2, cy - 2), (cx + 8, cy - 2), (cx + 3, cy + 2), (cx + 5, cy + 8), (cx, cy + 4),
+            (cx - 5, cy + 8), (cx - 3, cy + 2), (cx - 8, cy - 2), (cx - 2, cy - 2)], col, edge)
+
+
+def bg_haus():
+    """Wohnzimmer bei Hildegard: Sofa, geschmueckter Baum, Fenster mit Schnee, Stehlampe, Teppich. Mitte: Fenster und Baum."""
+    im = canvas(320, 180); p = pp(im); rnd = random.Random(24)
+    WALL, WALL_D, FLOOR = (238, 214, 170, 255), (228, 200, 152, 255), (180, 128, 76, 255)
+    p.rect((0, 0, 319, 112), WALL)
+    for x in range(6, 320, 16):                                              # Streifentapete
+        p.rect((x, 8, x + 3, 108), WALL_D)
+    p.rect((0, 0, 319, 7), WOOD_D); p.line([(0, 8), (319, 8)], OL)
+    dither(im, (184, 12, 264, 100), (255, 238, 184, 255)); dither(im, (200, 24, 248, 84), (255, 246, 210, 255), odd=1)   # Lampenschein
+    p.rect((0, 113, 319, 179), FLOOR)                                        # Dielen
+    for i, y in enumerate(range(113, 180, 16)):
+        p.line([(0, y), (319, y)], WOOD)
+        for x in range(i % 2 * 30, 320, 60):
+            p.line([(x, y), (x, y + 15)], WOOD)
+    p.rect((-1, 107, 320, 113), WOOD_D, OL)
+    p.ell((56, 138, 292, 178), RED, OL); p.ell((66, 142, 282, 174), None, CREAM); p.ell((84, 147, 264, 169), RED_D)   # Teppich
+    p.ell((112, 151, 236, 165), None, GOLD)
+    for i in range(0, 24):
+        x = 70 + i * 9
+        p.rect((x, 157, x + 3, 159), GOLD if i % 2 else CREAM)
+    x0, y0, x1, y1 = 92, 22, 150, 86                                          # Fenster: Schnee draussen
+    p.rect((x0 - 4, y0 - 4, x1 + 4, y1 + 4), CREAM, OL)
+    grad(p, y0, y1, (18, 28, 70), (64, 82, 144), x0, x1, 6)
+    p.poly([(x0, y1), (x0, 68), (106, 56), (122, 68), (122, y1)], (44, 50, 96, 255)); p.line([(x0, 68), (106, 56), (122, 68)], SNOW, 2)
+    p.rect((102, 72, 108, 79), AMBER)
+    p.poly([(126, y1), (138, 46), (150, y1)], FIR_D); p.line([(132, 66), (138, 48)], SNOW, 2); p.line([(129, 78), (134, 68)], SNOW)
+    flakes(p, rnd, 60, (x0, y0, x1, y1))
+    for sx in range(x0, x1 - 6, 7):
+        p.ell((sx, y1 - 6, sx + 9, y1 + 2), SNOW)
+    p.rect((x0, y0, x1, y1), None, OL); p.rect((120, y0, 122, y1), CREAM, OL)
+    p.rect((x0 - 8, y1 + 4, x1 + 8, y1 + 8), CREAM_D, OL)
+    p.rect((76, 11, 166, 13), WOOD_D, OL); p.ell((73, 9, 78, 15), GOLD, OL); p.ell((164, 9, 169, 15), GOLD, OL)   # Gardinenstange
+    for pts, fold in (([(80, 14), (98, 14), (95, 58), (89, 94), (80, 94)], (84, 90)), ([(144, 14), (162, 14), (162, 94), (153, 94), (147, 58)], (152, 158))):
+        p.poly(pts, RED, OL)
+        for fx in fold:
+            p.line([(fx, 18), (fx, 90)], RED_D)
+    p.rect((86, 60, 96, 62), GOLD); p.rect((146, 60, 156, 62), GOLD)
+    lightchain(p, (78, 14), (164, 14), 7, 1)
+    p.rect((22, 26, 58, 54), WOOD, OL); p.rect((25, 29, 55, 51), GLASS); p.d.chord((22, 40, 50, 62), 180, 360, fill=FIR)        # Bilder: Landschaft, Sonne
+    p.rect((25, 46, 55, 51), FIR); p.rect((22, 26, 58, 54), None, OL); p.rect((25, 29, 55, 51), None, WOOD_D); p.ell((44, 32, 50, 38), GOLD_L)
+    p.rect((266, 30, 302, 58), GOLD_D, OL); p.rect((269, 33, 299, 55), CREAM); p.ell((277, 37, 291, 51), ORANGE); p.rect((269, 46, 299, 55), TEAL_D)
+    p.rect((269, 33, 299, 55), None, WOOD_D)
+    p.d.rounded_rectangle((6, 72, 94, 120), radius=8, fill=FIR, outline=OL)   # Sofa
+    p.line([(14, 76), (86, 76)], FIR_L); p.line([(50, 78), (50, 104)], FIR_D)
+    p.rect((14, 104, 86, 122), FIR_L, OL); p.line([(50, 105), (50, 121)], FIR); p.line([(16, 106), (84, 106)], (120, 190, 120, 255))
+    p.rect((12, 122, 88, 132), FIR_D, OL)
+    p.d.rounded_rectangle((0, 90, 16, 133), radius=5, fill=FIR, outline=OL); p.d.rounded_rectangle((84, 90, 100, 133), radius=5, fill=FIR, outline=OL)
+    p.line([(3, 93), (12, 93)], FIR_L); p.line([(87, 93), (96, 93)], FIR_L)
+    p.rect((4, 133, 9, 137), WOOD_D, OL); p.rect((91, 133, 96, 137), WOOD_D, OL)
+    p.poly([(20, 86), (37, 84), (39, 104), (22, 105)], RED, OL); p.rect((27, 92, 31, 96), GOLD_L)             # Kissen
+    p.poly([(62, 85), (79, 87), (77, 105), (60, 104)], GOLD, OL); p.line([(64, 92), (76, 93)], GOLD_D); p.line([(64, 98), (75, 99)], GOLD_D)
+    p.poly([(159, 128), (185, 128), (182, 142), (162, 142)], RED_D, OL); p.line([(161, 131), (183, 131)], GOLD)   # Baum im Topf
+    p.rect((169, 120, 175, 128), WOOD, OL)
+    fir(p, 172, 124, 24, 74, True, rnd, snow=False)
+    for (x, y), c, cl in (((166, 44), RED, RED_L), ((176, 58), GOLD, GOLD_L), ((160, 68), TEAL_D, TEAL), ((182, 78), RED, RED_L),
+                          ((166, 86), GOLD, GOLD_L), ((150, 98), RED, RED_L), ((176, 102), TEAL_D, TEAL), ((192, 104), GOLD, GOLD_L),
+                          ((158, 112), GOLD, GOLD_L), ((184, 114), RED, RED_L), ((142, 116), TEAL_D, TEAL), ((198, 116), RED, RED_L)):
+        p.ell((x, y, x + 5, y + 5), c, OL); p.rect((x + 1, y + 1, x + 2, y + 2), cl)
+    star5(p, 172, 18); p.rect((171, 14, 173, 18), GOLD_L)
+    p.line([(226, 46), (226, 136)], OL, 4); p.line([(226, 46), (226, 136)], GOLD_D, 2)                        # Stehlampe
+    p.ell((214, 133, 238, 141), GOLD_D, OL)
+    p.poly([(215, 20), (237, 20), (244, 46), (208, 46)], (255, 228, 140, 255), OL); p.line([(210, 43), (242, 43)], AMBER, 2)
+    p.line([(218, 23), (214, 40)], WHITE)
+    p.d.rounded_rectangle((254, 76, 314, 124), radius=8, fill=BURG, outline=OL)                              # Sessel
+    p.line([(262, 80), (306, 80)], (160, 56, 70, 255))
+    p.rect((262, 106, 306, 122), (160, 56, 70, 255), OL); p.rect((260, 122, 308, 133), (92, 22, 34, 255), OL)
+    p.d.rounded_rectangle((248, 94, 264, 134), radius=5, fill=BURG, outline=OL); p.d.rounded_rectangle((304, 94, 320, 134), radius=5, fill=BURG, outline=OL)
+    p.rect((252, 134, 257, 138), WOOD_D, OL); p.rect((311, 134, 316, 138), WOOD_D, OL)
+    p.poly([(272, 88), (296, 88), (298, 106), (270, 106)], CREAM, OL)                                        # Haekelkissen
+    for x in range(274, 296, 4):
+        for y in range(91, 105, 4):
+            p.rect((x, y, x, y), CREAM_D)
+    return im
+
+
+def bg_bank():
+    """Grossraumbuero bei der Betriebsfeier: Fensterband mit Skyline, Wimpelgirlanden, Buffet, kleine Karaoke-Buehne.
+    Neutrale Farben, kein Logo, kein Firmenblau."""
+    im = canvas(320, 180); p = pp(im); rnd = random.Random(15)
+    p.rect((0, 0, 319, 116), (228, 222, 208, 255))
+    p.rect((0, 0, 319, 15), (244, 242, 234, 255)); p.line([(0, 15), (319, 15)], GREY)
+    for x in range(0, 320, 40):
+        p.line([(x, 0), (x, 15)], GREY_L)
+    for x in (44, 124, 204, 284):
+        p.rect((x, 4, x + 30, 10), (255, 250, 214, 255), GREY_L)
+    wx0, wy0, wx1, wy1 = 16, 26, 303, 92                                     # Fensterband: Skyline bei Nacht
+    grad(p, wy0, wy1, (14, 20, 54), (70, 62, 112), wx0, wx1, 7)
+    p.ell((284, 44, 296, 56), (250, 240, 200, 255))
+    x = wx0
+    while x < wx1:
+        w = rnd.randint(9, 22); h = rnd.randint(16, 56); col = rnd.choice(((30, 34, 70, 255), (40, 44, 86, 255), (24, 26, 56, 255)))
+        p.rect((x, wy1 - h, min(x + w, wx1), wy1), col)
+        for yy in range(wy1 - h + 3, wy1 - 2, 4):
+            for xx in range(x + 2, min(x + w, wx1) - 1, 3):
+                if rnd.random() < 0.4:
+                    p.rect((xx, yy, xx, yy + 1), rnd.choice((AMBER, GOLD_L, GOLD_L, GLASS)))
+        x += w + 1
+    flakes(p, rnd, 50, (wx0, wy0, wx1, wy1))
+    p.rect((wx0 - 4, wy0 - 4, wx1 + 4, wy0), STEEL_D, OL); p.rect((wx0 - 6, wy1, wx1 + 6, wy1 + 4), STEEL, OL)
+    for x in (wx0 - 2, 87, 160, 233, wx1 + 2):
+        p.rect((x - 2, wy0 - 3, x + 2, wy1), STEEL_D, OL)
+    for x in (30, 100, 174, 246):                                            # Heizkoerper
+        p.rect((x, 100, x + 44, 112), WHITE, GREY)
+        for xx in range(x + 4, x + 42, 5):
+            p.line([(xx, 101), (xx, 111)], GREY_L)
+    p.rect((0, 117, 319, 179), (152, 136, 122, 255)); dither(im, (0, 117, 319, 179), (142, 126, 112, 255), ell=False)   # Teppich
+    p.rect((-1, 113, 320, 117), GREY, OL)
+    for a, b in (((-4, 17), (160, 19)), ((160, 19), (323, 17))):             # Wimpelgirlanden
+        pts = [(round(a[0] + (b[0] - a[0]) * i / 40), round(a[1] + (b[1] - a[1]) * i / 40 + 56 * (i / 40) * (1 - i / 40))) for i in range(41)]
+        p.line(pts, OL)
+        for i in range(1, 40, 3):
+            x, y = pts[i]
+            p.poly([(x - 4, y + 1), (x + 4, y + 1), (x, y + 10)], (RED, GOLD, FIR, TEAL)[(i // 3) % 4], OL)
+    lightchain(p, (14, 23), (305, 23), 5, 2, 7)
+    for x, y, c in ((84, 40, RED), (92, 34, GOLD), (230, 38, TEAL_D), (238, 32, RED), (6, 60, GOLD), (310, 58, FIR)):   # Luftballons
+        p.line([(x + 5, y + 14), (x + 6, y + 34)], GREY); p.ell((x, y, x + 11, y + 14), c, OL); p.rect((x + 2, y + 2, x + 3, y + 4), WHITE)
+    p.line([(176, 0), (176, 24)], INK); p.ell((167, 22, 185, 40), STEEL, OL)  # Discokugel
+    for i in range(169, 185, 4):
+        p.line([(i, 25), (i, 38)], STEEL_D)
+    for y in (27, 31, 35):
+        p.line([(169, y), (183, y)], STEEL_D)
+    p.rect((171, 25, 173, 27), WHITE); p.rect((178, 32, 179, 33), WHITE)
+    for _ in range(26):
+        x, y = rnd.randint(110, 250), rnd.randint(46, 112)
+        p.rect((x, y, x + 1, y + 1), rnd.choice((GOLD_L, TEAL, RED_L, WHITE)))
+    p.rect((8, 152, 12, 168), STEEL_D, OL); p.rect((108, 152, 112, 168), STEEL_D, OL)                       # Buffet
+    p.poly([(8, 110), (112, 110), (118, 122), (2, 122)], WHITE, OL); p.rect((2, 122, 118, 153), SNOW, OL)
+    for x in range(12, 118, 13):
+        p.line([(x, 124), (x, 151)], SNOW_D)
+    p.rect((3, 146, 117, 148), RED)
+    for x in (56, 63, 70):                                                   # Flaschen
+        p.rect((x, 92, x + 4, 110), FIR_D, OL); p.rect((x + 1, 84, x + 3, 92), FIR_D, OL); p.rect((x + 1, 83, x + 3, 85), GOLD); p.rect((x + 1, 98, x + 3, 103), CREAM)
+    p.d.chord((12, 88, 44, 118), 0, 180, fill=GLASS, outline=OL); p.ell((12, 98, 44, 108), GLASS, OL); p.ell((15, 100, 41, 106), WINE_L)   # Bowle
+    p.rect((20, 102, 22, 103), ORANGE); p.rect((30, 103, 32, 104), ORANGE); p.line([(36, 102), (44, 90)], STEEL_L, 2)
+    p.ell((46, 110, 78, 120), STEEL_L, OL)                                   # Haeppchen-Platte
+    for i, x in enumerate(range(50, 74, 5)):
+        p.rect((x, 112 + i % 2 * 2, x + 3, 114 + i % 2 * 2), (RED, GOLD, FIR, CREAM_D, RED)[i], OL)
+    p.rect((93, 90, 94, 114), STEEL_D); p.ell((82, 108, 106, 118), WHITE, OL); p.ell((86, 95, 102, 102), WHITE, OL)   # Etagere
+    for x, y, c in ((86, 110, NUG), (92, 111, RED), (98, 110, NUG), (89, 96, PURPLE), (95, 96, NUG)):
+        p.rect((x, y, x + 3, y + 2), c)
+    p.rect((108, 104, 112, 110), CREAM, OL); p.rect((106, 100, 110, 106), CREAM, OL)
+    p.rect((122, 150, 134, 160), RED_D, OL); p.rect((126, 144, 130, 150), WOOD, OL)                         # Buero-Baeumchen
+    fir(p, 128, 146, 96, 30, True, rnd, snow=False); p.rect((127, 91, 129, 93), GOLD_L)
+    p.poly([(146, 122), (250, 122), (256, 132), (140, 132)], WOOD_L, OL)     # Buehne
+    for x in range(160, 250, 18):
+        p.line([(x, 123), (x - 2, 131)], WOOD)
+    p.rect((140, 132, 256, 150), BURG, OL)
+    for x in range(146, 256, 8):
+        p.line([(x, 134), (x, 149)], (92, 22, 34, 255))
+    p.line([(141, 133), (255, 133)], GOLD)
+    dither(im, (158, 120, 214, 131), GOLD_L)                                 # Lichtfleck
+    for x in (146, 234):                                                     # Boxen
+        p.rect((x, 96, x + 16, 126), INK, OL); p.ell((x + 3, 99, x + 13, 109), SUIT, GREY); p.ell((x + 6, 102, x + 10, 106), GREY)
+        p.ell((x + 4, 112, x + 12, 120), SUIT, GREY); p.rect((x + 7, 115, x + 9, 117), GREY)
+    p.rect((214, 100, 217, 124), STEEL_D, OL); p.rect((206, 123, 225, 126), INK, OL)                        # Bildschirm mit Textbalken
+    p.rect((194, 70, 238, 101), INK, OL); p.rect((197, 73, 235, 98), NAVY)
+    p.rect((202, 78, 222, 80), TEAL); p.rect((223, 78, 230, 80), GREY); p.rect((202, 84, 228, 86), GREY_L); p.rect((202, 90, 218, 92), GREY)
+    p.ell((226, 90, 230, 94), GOLD); p.line([(230, 84), (230, 92)], GOLD)
+    p.ell((170, 123, 188, 128), INK, OL); p.line([(179, 124), (179, 92)], OL, 4); p.line([(179, 124), (179, 92)], STEEL_L, 2)   # Mikrofon
+    p.line([(179, 92), (185, 85)], OL, 5); p.line([(179, 92), (185, 85)], INK, 3); p.ell((183, 79, 191, 87), STEEL_L, OL)
+    p.rect((185, 81, 186, 82), WHITE)
+    p.rect((266, 124, 320, 152), BEIGE_D, OL); p.rect((262, 118, 320, 124), BEIGE, OL)                      # Schreibtisch
+    p.rect((289, 112, 294, 118), STEEL_D, OL); p.rect((274, 90, 310, 113), INK, OL); p.rect((277, 93, 307, 110), DARKWIN)
+    p.line([(279, 100), (285, 94)], (60, 68, 92, 255))
+    p.poly([(266, 118), (270, 106), (275, 118)], GOLD, OL); p.line([(269, 114), (272, 111)], RED)            # Partyhut
+    p.d.rounded_rectangle((270, 130, 292, 154), radius=4, fill=SUIT, outline=OL); p.line([(273, 133), (289, 133)], SUIT_L)   # Buerostuhl
+    p.rect((267, 154, 295, 159), SUIT_D, OL); p.rect((280, 159, 282, 168), STEEL_D, OL)
+    p.line([(270, 170), (292, 170)], OL, 3); p.rect((269, 170, 272, 173), INK); p.rect((290, 170, 293, 173), INK)
+    for _ in range(70):                                                      # Konfetti
+        x, y = rnd.randint(0, 318), rnd.randint(156, 178)
+        p.rect((x, y, x + 1, y), rnd.choice((GOLD_L, TEAL, RED_L, WHITE, GREEN_L)))
+    return im
+
+
+def carton(p, x, y, w, h, c=TAN, label=False):
+    p.rect((x, y, x + w, y + h), c, OL); p.line([(x + 1, y + 1), (x + w - 1, y + 1)], TAN_L)
+    p.rect((x + w // 2 - 1, y + 1, x + w // 2 + 1, y + h // 3), CREAM_D)
+    if label and w > 11:
+        p.rect((x + 2, y + h - 7, x + 7, y + h - 3), WHITE)
+
+
+def moneysack(p, cx, by):
+    p.ell((cx - 12, by - 24, cx + 12, by), TAN, OL); p.arc((cx - 10, by - 22, cx + 10, by - 2), 130, 230, TAN_L); p.arc((cx - 10, by - 22, cx + 10, by - 2), 310, 60, TAN_D)
+    p.poly([(cx - 4, by - 23), (cx + 4, by - 23), (cx + 7, by - 30), (cx - 7, by - 30)], TAN, OL)
+    p.rect((cx - 5, by - 24, cx + 5, by - 22), ROPE, OL)
+    p.ell((cx - 4, by - 16, cx + 4, by - 8), GOLD, OL); p.rect((cx - 1, by - 13, cx, by - 12), GOLD_L)
+
+
+def bg_lager():
+    """Versandlager: Regale mit Kartons, Neonroehren, Rolltor, Palette mit Geldsaecken (Mitte), Foerderband vorn."""
+    im = canvas(320, 180); p = pp(im); rnd = random.Random(6)
+    PK = (226, 186, 124, 255)
+    grad(p, 0, 118, (72, 80, 100), (136, 144, 160), bands=6)
+    for x in range(0, 320, 32):
+        p.line([(x, 0), (x, 118)], (104, 112, 132, 255))
+    for x in (40, 140, 240):                                                 # Neonroehren mit Schein
+        dither(im, (x - 14, 8, x + 54, 44), (140, 152, 170, 255)); dither(im, (x - 2, 10, x + 42, 26), (176, 190, 200, 255), odd=1)
+        p.line([(x + 6, 0), (x + 6, 7)], INK); p.line([(x + 34, 0), (x + 34, 7)], INK)
+        p.rect((x - 2, 6, x + 42, 9), STEEL_D, OL); p.rect((x, 9, x + 40, 12), (240, 255, 246, 255), STEEL)
+    p.rect((120, 30, 200, 37), ORANGE, OL); p.rect((124, 37, 196, 118), (156, 162, 176, 255), OL)            # Rolltor
+    for y in range(42, 118, 6):
+        p.line([(125, y), (195, y)], (122, 128, 144, 255))
+    grad(p, 119, 179, (172, 172, 176), (140, 140, 150), bands=4); p.line([(0, 118), (319, 118)], OL)          # Betonboden
+    p.poly([(102, 119), (110, 119), (62, 179), (46, 179)], GOLD); p.poly([(210, 119), (218, 119), (274, 179), (258, 179)], GOLD)
+    for x0 in (0, 222):                                                      # Regale
+        for y in (46, 74, 102, 130):
+            x = x0 + 5
+            while x < x0 + 86:
+                w, h = rnd.randint(10, 18), rnd.randint(11, 20)
+                if rnd.random() < 0.88:
+                    carton(p, x, y - h, w, h, rnd.choice((TAN, TAN_D, PK, TAN)), rnd.random() < 0.4)
+                x += w + rnd.randint(1, 4)
+            p.rect((x0, y, x0 + 97, y + 3), ORANGE, OL); p.line([(x0 + 1, y + 1), (x0 + 96, y + 1)], (250, 170, 90, 255))
+        for ux in (x0, x0 + 47, x0 + 94):
+            p.rect((ux, 20, ux + 3, 136), NAVY_L, OL); p.line([(ux + 1, 22), (ux + 1, 134)], (78, 100, 170, 255))
+    for bx in (120, 156, 194):                                               # Palette
+        p.rect((bx, 148, bx + 8, 153), WOOD_D, OL)
+    p.rect((116, 144, 206, 148), WOOD_L, OL); p.rect((116, 153, 206, 156), WOOD, OL)
+    for x in range(130, 200, 15):
+        p.line([(x, 145), (x, 147)], WOOD)
+    for cx in (132, 160, 188):                                               # Geldsaecke, gestapelt
+        moneysack(p, cx, 144)
+    for cx in (146, 174):
+        moneysack(p, cx, 126)
+        p.ell((cx - 6, 93, cx, 98), GOLD, OL); p.ell((cx - 1, 92, cx + 5, 97), GOLD, OL)   # Muenzen schauen heraus
+    for x, y in ((210, 150), (216, 146), (220, 152), (206, 140), (213, 156), (224, 147)):                    # Muenzen daneben
+        p.ell((x, y, x + 6, y + 3), GOLD, OL); p.rect((x + 2, y + 1, x + 3, y + 1), GOLD_L)
+    for x in (28, 108, 204, 284):                                            # Foerderband
+        p.rect((x, 171, x + 5, 179), STEEL_D, OL)
+    p.rect((-1, 159, 320, 166), (52, 56, 70, 255), OL); p.line([(0, 161), (319, 161)], (88, 92, 108, 255))
+    p.rect((-1, 166, 320, 172), STEEL, OL)
+    for x in range(0, 320, 12):
+        p.poly([(x + 3, 167), (x + 8, 167), (x + 5, 171), (x, 171)], GOLD)
+    for x in range(5, 320, 16):
+        p.ell((x, 161, x + 4, 165), STEEL_L, STEEL_D)
+    carton(p, 14, 139, 24, 20, PK, True); carton(p, 60, 146, 16, 13, TAN); carton(p, 236, 141, 22, 18, TAN, True); carton(p, 282, 135, 26, 24, PK, True)
+    return im
+
+
+DINOS = {
+    "trex": ([(0, 11), (8, 10), (16, 7), (24, 5), (28, 0), (40, 0), (44, 3), (44, 7), (38, 7), (37, 9), (43, 10), (42, 12), (33, 12),
+              (33, 14), (38, 14), (38, 17), (33, 17), (31, 22), (27, 23), (28, 27), (32, 27), (32, 29), (23, 29), (22, 23), (18, 23),
+              (18, 27), (21, 27), (21, 29), (13, 29), (12, 22), (6, 18)], (38, 3)),
+    "stego": ([(0, 16), (6, 15), (10, 13), (12, 6), (16, 11), (19, 3), (23, 9), (27, 1), (31, 8), (35, 4), (37, 11), (41, 13), (46, 14),
+               (47, 18), (42, 20), (37, 19), (36, 29), (30, 29), (30, 22), (18, 22), (18, 29), (12, 29), (11, 20), (5, 19)], (43, 16)),
+    "sauro": ([(0, 19), (8, 14), (14, 10), (26, 9), (32, 12), (35, 4), (36, 0), (43, 0), (46, 3), (44, 6), (40, 6), (39, 14), (37, 20),
+               (37, 29), (31, 29), (31, 22), (20, 22), (20, 29), (14, 29), (13, 20), (8, 19), (2, 22)], (41, 2)),
+    "trice": ([(0, 15), (4, 11), (12, 8), (24, 8), (27, 2), (34, 0), (37, 6), (42, 1), (42, 8), (45, 9), (47, 5), (47, 14), (43, 17),
+               (37, 17), (36, 29), (30, 29), (30, 22), (18, 22), (18, 29), (12, 29), (11, 20), (4, 19)], (40, 11)),
+}
+
+
+def nugget(im, p, name, ox, oy, rnd):
+    """Dinonugget: goldbraune Panade mit Kruemeln, oben hell, unten dunkel, Auge als Punkt."""
+    pts, eye = DINOS[name]
+    p.poly([(ox + x + 2, oy + y + 3) for x, y in pts], (206, 210, 224, 255))  # Schatten auf dem Teller
+    p.poly([(ox + x, oy + y) for x, y in pts], NUG, OL)
+    px = im.load()
+    for y in range(oy, oy + 31):
+        for x in range(ox, ox + 49):
+            if px[x, y] == NUG:
+                if px[x, y - 1] == OL:
+                    px[x, y] = NUG_L
+                elif px[x, y + 1] == OL or px[x + 1, y] == OL:
+                    px[x, y] = NUG_D
+                else:
+                    r = rnd.random()
+                    px[x, y] = NUG_D if r < 0.10 else NUG_L if r < 0.20 else NUG
+    p.rect((ox + eye[0], oy + eye[1], ox + eye[0] + 1, oy + eye[1] + 1), INK)
+
+
+def twig(p, x, y, dx, dy, n=9):
+    """Tannenzweig: Stiel mit Nadeln nach beiden Seiten."""
+    for i in range(n):
+        cx, cy = x + dx * i, y + dy * i
+        for s in (1, -1):
+            p.line([(cx, cy), (cx + dx * 2 - dy * 4 * s, cy + dy * 2 + dx * 4 * s)], FIR if (i + s) % 2 else FIR_L, 2)
+    p.line([(x, y), (x + dx * n, y + dy * n)], WOOD_D)
+
+
+def setting(p, cx, cy, r):
+    """Gedeck: Teller, Gabel auf roter Serviette, Messer, Glas."""
+    ry = r * 7 // 10
+    p.ell((cx - r, cy - ry, cx + r, cy + ry), WHITE, OL); p.ell((cx - r + 4, cy - ry + 3, cx + r - 4, cy + ry - 3), None, GREY_L)
+    p.rect((cx - r - 11, cy - ry + 4, cx - r - 2, cy + ry - 1), RED, OL); p.line([(cx - r - 9, cy - ry + 6), (cx - r - 9, cy + ry - 3)], RED_L)
+    p.line([(cx - r - 6, cy - ry + 2), (cx - r - 6, cy + ry - 2)], OL, 3); p.line([(cx - r - 6, cy - ry + 3), (cx - r - 6, cy + ry - 3)], STEEL_L)
+    p.rect((cx - r - 8, cy - ry + 1, cx - r - 4, cy - ry + 5), STEEL_L, OL)
+    p.line([(cx + r + 6, cy - ry + 2), (cx + r + 6, cy + ry - 2)], OL, 4); p.line([(cx + r + 6, cy - ry + 3), (cx + r + 6, cy + ry - 3)], STEEL_L, 2)
+    p.ell((cx + r + 2, cy - ry - 12, cx + r + 14, cy - ry - 2), GLASS, OL); p.ell((cx + r + 5, cy - ry - 10, cx + r + 11, cy - ry - 5), WINE_L)
+    p.rect((cx + r + 4, cy - ry - 10, cx + r + 5, cy - ry - 9), WHITE)
+
+
+def bg_esstisch():
+    """Gedeckter Esstisch von schraeg oben; in der Mitte die Platte mit vier Dinonuggets (T-Rex, Stegosaurus,
+    Langhals, Triceratops), Kerzen, Tannenzweige."""
+    im = canvas(320, 180); p = pp(im); rnd = random.Random(2412)
+    p.rect((0, 0, 319, 179), (104, 68, 40, 255))
+    for y in range(4, 180, 14):
+        p.line([(0, y), (319, y)], WOOD_D)
+    for cx in (92, 228):                                                     # Stuhllehnen hinten
+        p.d.rounded_rectangle((cx - 24, -8, cx + 24, 12), radius=4, fill=WOOD, outline=OL)
+        for x in range(cx - 16, cx + 17, 8):
+            p.line([(x, 0), (x, 10)], WOOD_D)
+    p.poly([(26, 9), (294, 9), (319, 177), (1, 177)], CREAM, OL)             # Tischdecke
+    p.poly([(34, 15), (286, 15), (309, 171), (11, 171)], None, CREAM_D)
+    p.poly([(26, 9), (294, 9), (296, 14), (24, 14)], WHITE)
+    for _ in range(40):
+        x, y = rnd.randint(30, 290), rnd.randint(18, 168)
+        p.rect((x, y, x + 1, y), GOLD)
+    p.poly([(17, 54), (303, 54), (311, 132), (9, 132)], FIR, OL)             # Laeufer
+    p.line([(18, 58), (302, 58)], GOLD); p.line([(11, 128), (309, 128)], GOLD)
+    for x in range(24, 300, 12):
+        p.rect((x, 62, x + 1, 63), FIR_L); p.rect((x + 4, 122, x + 5, 123), FIR_L)
+    dither(im, (88, 48, 236, 148), FIR_D)                                    # Schatten der Platte
+    p.ell((92, 40, 228, 142), WHITE, OL); p.ell((99, 45, 221, 137), None, (206, 212, 226, 255)); p.ell((101, 47, 219, 135), (250, 250, 252, 255))
+    p.arc((94, 42, 226, 140), 20, 160, (206, 212, 226, 255), 2)
+    nugget(im, p, "trex", 116, 55, rnd); nugget(im, p, "stego", 156, 60, rnd)   # alle vier im Handy-Ausschnitt x 119-201
+    nugget(im, p, "sauro", 116, 94, rnd); nugget(im, p, "trice", 159, 98, rnd)
+    p.ell((234, 100, 260, 120), WHITE, OL); p.ell((238, 103, 256, 116), RED, RED_D); p.rect((242, 105, 245, 106), RED_L)   # Ketchup
+    for cx in (52, 270):                                                     # Zweige, Kugeln, Kerzen
+        m = 1 if cx < 160 else -1
+        twig(p, cx, 96, -2 * m, -1, 8); twig(p, cx, 96, 2 * m, 1, 8); twig(p, cx - 4 * m, 100, -2 * m, 1, 7); twig(p, cx + 2 * m, 92, 2 * m, -1, 7)
+        for bx, by, c, cl in ((cx - 16 * m, 104, RED, RED_L), (cx + 12 * m, 82, GOLD, GOLD_L), (cx + 14 * m, 106, RED, RED_L)):
+            p.ell((bx - 4, by - 4, bx + 4, by + 4), c, OL); p.rect((bx - 2, by - 2, bx - 1, by - 1), cl)
+        dither(im, (cx - 16, 36, cx + 16, 70), GOLD_L)
+        p.ell((cx - 10, 88, cx + 10, 100), GOLD, OL); p.ell((cx - 6, 90, cx + 6, 96), GOLD_D)
+        p.rect((cx - 4, 62, cx + 4, 94), RED, OL); p.line([(cx - 2, 64), (cx - 2, 92)], RED_L); p.line([(cx + 3, 64), (cx + 3, 92)], RED_D)
+        p.ell((cx - 4, 60, cx + 4, 65), RED_L, OL); p.line([(cx, 58), (cx, 62)], INK)
+        p.poly([(cx, 44), (cx + 4, 53), (cx + 2, 58), (cx - 2, 58), (cx - 4, 53)], GOLD_L, ORANGE); p.rect((cx - 1, 53, cx, 57), ORANGE)
+    setting(p, 92, 32, 18); setting(p, 222, 32, 18); setting(p, 78, 156, 26); setting(p, 236, 156, 26)
+    return im
+
+
+def cloud(im, p, cx, cy, r):
+    """Dampfwolke: gedithertes Aussen, helle Ballen."""
+    dither(im, (cx - r - 6, cy - r - 2, cx + r + 6, cy + r + 4), (236, 246, 250, 255))
+    for dx, dy, k in ((-r // 2, 1, 0.7), (r // 2, 2, 0.65), (0, -r // 4, 0.8)):
+        q = int(r * k)
+        p.ell((cx + dx - q, cy + dy - q * 3 // 4, cx + dx + q, cy + dy + q * 3 // 4), (248, 252, 254, 255))
+    p.arc((cx - r * 2 // 3, cy - r // 3, cx + r * 2 // 3, cy + r * 2 // 3), 30, 150, (210, 228, 238, 255))
+
+
+def bg_bad():
+    """Badezimmer: Duschkabine in der Mitte mit viel Dampf, Fliesen, Handtuch, Waschbecken, Quietscheente."""
+    im = canvas(320, 180); p = pp(im); rnd = random.Random(25)
+    T, T_L, GROUT = (170, 220, 218, 255), (198, 234, 232, 255), (232, 246, 246, 255)
+    p.rect((0, 0, 319, 122), T)
+    for _ in range(40):
+        x, y = rnd.randrange(0, 320, 12), rnd.randrange(2, 122, 12)
+        p.rect((x, y, x + 12, y + 12), T_L)
+    for x in range(0, 320, 12):
+        p.line([(x, 0), (x, 122)], GROUT)
+    for y in range(2, 123, 12):
+        p.line([(0, y), (319, y)], GROUT)
+    p.rect((0, 62, 319, 67), TEAL_D)
+    for x in range(3, 320, 12):
+        p.rect((x, 64, x + 5, 65), TEAL)
+    for gy, y in enumerate(range(123, 180, 10)):                             # Bodenfliesen
+        for gx, x in enumerate(range(-4, 320, 14)):
+            p.rect((x, y, x + 13, y + 9), CREAM if (gx + gy) % 2 else (138, 176, 190, 255))
+    p.line([(0, 122), (319, 122)], OL)
+    p.rect((18, 50, 86, 53), STEEL, OL); p.ell((14, 48, 20, 55), STEEL_L, OL); p.ell((84, 48, 90, 55), STEEL_L, OL)   # Handtuchstange
+    p.rect((28, 52, 74, 106), RED, OL)
+    for x in (38, 50, 62):
+        p.line([(x, 56), (x, 104)], RED_D)
+    p.rect((29, 58, 73, 61), CREAM); p.rect((29, 94, 73, 99), CREAM); p.line([(29, 101), (73, 101)], CREAM)
+    for x in range(29, 74, 3):
+        p.line([(x, 106), (x, 109)], RED_D)
+    p.poly([(26, 124), (76, 124), (71, 156), (31, 156)], TAN, OL)            # Waeschekorb
+    for y in range(129, 156, 5):
+        p.line([(28, y), (74, y)], TAN_D)
+    for x in range(34, 72, 7):
+        p.line([(x, 125), (x, 155)], TAN_D)
+    p.ell((30, 114, 72, 130), WHITE, OL); p.arc((36, 117, 66, 127), 200, 340, GREY_L)
+    p.rect((240, 20, 294, 62), STEEL_L, OL); p.rect((243, 23, 291, 59), GLASS)                               # Spiegel, beschlagen
+    dither(im, (243, 23, 291, 59), WHITE, ell=False); p.line([(248, 50), (262, 28)], GLASS, 2)
+    p.rect((236, 74, 298, 77), STEEL, OL)                                    # Ablage mit Flaschen
+    for x, c in ((242, PURPLE), (250, GOLD), (284, TEAL_D)):
+        p.rect((x, 70 - 12 + 2, x + 5, 74), c, OL); p.rect((x + 1, 56, x + 4, 60), WHITE, OL)
+    p.rect((264, 66, 272, 74), WHITE, OL); p.line([(266, 58), (266, 66)], RED, 2); p.line([(270, 60), (270, 66)], TEAL_D, 2)   # Zahnputzbecher
+    p.poly([(258, 108), (278, 108), (275, 152), (261, 152)], SNOW, OL); p.line([(263, 110), (264, 150)], WHITE)   # Waschbecken
+    p.d.chord((236, 72, 300, 116), 0, 180, fill=WHITE, outline=OL); p.rect((234, 90, 302, 96), WHITE, OL)
+    p.rect((266, 80, 271, 90), STEEL, OL); p.rect((266, 78, 280, 82), STEEL, OL); p.rect((278, 82, 280, 85), STEEL_D)
+    c0, c1, top = 106, 214, 12                                               # Duschkabine
+    p.rect((c0 - 6, 130, c1 + 6, 141), WHITE, OL); p.line([(c0 - 4, 139), (c1 + 4, 139)], SNOW_D)
+    p.rect((c0, top, c1, 130), (140, 200, 206, 255))
+    for x in range(c0, c1, 12):
+        p.line([(x, top), (x, 130)], (170, 220, 222, 255))
+    for y in range(top + 2, 130, 12):
+        p.line([(c0, y), (c1, y)], (170, 220, 222, 255))
+    p.line([(c1 - 4, 24), (190, 24)], OL, 4); p.line([(c1 - 4, 24), (190, 24)], STEEL, 2)                   # Brause
+    p.poly([(176, 24), (200, 24), (204, 31), (172, 31)], STEEL, OL)
+    for i, x in enumerate(range(174, 204, 4)):
+        for y in range(34 + i % 2 * 3, 128, 7):
+            p.line([(x, y), (x, y + 3)], WHITE)
+    dither(im, (c0, top, c1, 130), (220, 242, 246, 255), ell=False)          # beschlagenes Glas
+    for a, b in (((116, 60), (140, 20)), ((124, 64), (150, 20)), ((172, 124), (206, 66))):
+        p.line([a, b], WHITE, 2)
+    for x in (c0 - 2, 158, c1 - 1):
+        p.rect((x, top - 2, x + 3, 130), STEEL, OL)
+    p.rect((c0 - 2, top - 3, c1 + 2, top), STEEL, OL); p.rect((153, 64, 155, 82), STEEL_L, OL)
+    for cx, cy, r in ((122, 14, 16), (152, 6, 14), (184, 10, 18), (208, 8, 14), (94, 28, 13), (228, 24, 13), (80, 10, 10), (244, 8, 9),
+                      (160, 44, 15), (134, 78, 11), (190, 96, 13), (104, 116, 11), (218, 112, 12), (64, 26, 8), (140, 112, 10),
+                      (176, 66, 10), (20, 14, 9), (300, 12, 8)):
+        cloud(im, p, cx, cy, r)
+    p.d.rounded_rectangle((114, 148, 206, 166), radius=3, fill=TEAL, outline=OL)                             # Badematte
+    for y in (153, 158, 162):
+        p.line([(117, y), (203, y)], TEAL_D)
+    p.ell((166, 158, 190, 175), GOLD, OL); p.arc((169, 161, 186, 173), 20, 160, GOLD_D); p.rect((170, 162, 173, 163), GOLD_L)   # Quietscheente
+    p.poly([(166, 162), (161, 158), (168, 166)], GOLD, OL)
+    p.ell((180, 147, 195, 162), GOLD, OL); p.rect((183, 150, 185, 151), GOLD_L); p.rect((188, 152, 189, 153), INK)
+    p.poly([(194, 154), (201, 156), (194, 159)], ORANGE, OL)
+    return im
+
+
+BACKGROUNDS = {"bg-markt": bg_markt, "bg-haus": bg_haus, "bg-bank": bg_bank, "bg-lager": bg_lager, "bg-esstisch": bg_esstisch,
+               "bg-bad": bg_bad}
 
 
 # ---------------------------------------------------------------- Bauen und Selbsttest

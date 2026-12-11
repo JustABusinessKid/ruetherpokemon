@@ -1,4 +1,4 @@
-import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, pickLine } from './data.js';
+import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, pickLine, setFestiveLines } from './data.js';
 import * as storage from './storage.js';
 import { createLocator, distance, offsetPoint, geoHint } from './geo.js';
 import { updateSpawns, lureWave, lureTrim } from './spawn.js';
@@ -33,8 +33,17 @@ import { createDuelScreen } from './duel-ui.js';
 import { duelReward, duelFighters } from './duel.js';
 import { RACE } from './quest/race.js';
 import { nextWindow, openWindow, adState, adRefund, sellBook, hms, AD_NOTE_MS } from './ad.js';
+// v18 Weihnachten
+import { now as eventNow, seasonNow, setClock, clockFromUrl } from './clock.js';
+import { candles, festShare, soloTeam, teamRule, finishDoor, gluehwein, GLUEH_SWAY_MS, itemName, XNEWS, AD_XMAS, GRAND } from './xmas.js';
+import { DOORS, doorState, completeDoor, doorsDone } from './advent.js';
+import { createAdventScreen, teaserHtml, playDoor } from './advent-ui.js';
+import { installArt } from './xmas-art.js';
+import { createSnow } from './snow.js';
 
 const $ = s => document.querySelector(s);
+clockFromUrl(location.search); // v18: ?debug=1&date=2026-12-24T18:00 stellt die Event-Uhr, vor allem anderen
+installArt();
 // Fehler beim Start: Hinweis im Splash und ein Ausweg, falls es am Spielstand liegt (sonst hängt jeder Start; eine Kopie bleibt)
 window.addEventListener('error', e => {
   const p = document.querySelector('#splash p');
@@ -68,6 +77,7 @@ function show(id) {
   if (id === 'screen-profile') showProfile();
   if (id === 'screen-shop') shop.show(save);
   if (id === 'screen-victory') showVictoryFace();
+  snowSync();
 }
 // onlineId: echte Online-Kennung (Hash des Geräteschlüssels), der Token geht nie raus
 const showProfile = () => profile.show(save, { onlineId: online.id?.slice(0, 8) || '', available: online.available, nameTaken: online.nameTaken });
@@ -126,7 +136,7 @@ function teamInstances() {
   save.team = save.team.filter(uid => instById(uid) || (uid === 'moshe' && mosheUnlocked(save)));
   return save.team.map(instById).filter(Boolean);
 }
-const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id });
+const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => (seasonNow().active ? XNEWS : []) });
 // Level-Ups nach Siegen (levelUpUids-Ergebnis): ein Toast für alle, nach den Erfolgs-Toasts (sonst verdrängt, max. 3 sichtbar)
 function levelUpToast(ups) {
   ups = ups.filter(u => instById(u.uid));
@@ -184,13 +194,14 @@ function updateHud() {
     });
   }
   updateBanners();
+  applyLook();
 }
 function updateBanners() {
   const lure = $('#lure-banner');
   const left = (save.lureUntil || 0) - Date.now();
   lure.classList.toggle('hidden', left <= 0);
   const wave = nextWaveAt - Date.now();
-  if (left > 0) lure.lastChild.textContent = `Lockmodul ${clock(left)}${wave > 0 && nextWaveAt < save.lureUntil ? ` · nächste Welle ${clock(wave)}` : ''}`;
+  if (left > 0) lure.lastChild.textContent = `${itemName('lockmodul', seasonNow().active)} ${clock(left)}${wave > 0 && nextWaveAt < save.lureUntil ? ` · nächste Welle ${clock(wave)}` : ''}`;
   $('#hour-banner').classList.toggle('hidden', !isHappyHour());
   $('#hour-banner').lastChild.textContent = `Rüther-Stunde bis ${CONST.HOUR_END}:00 · doppelte Spawns, 50 % mehr Sats`;
   const f = featuredRuether(today);
@@ -275,7 +286,7 @@ const map = createMap({
     sfx.play('click');
     openSpawn = s;
     catchScreen.start(s, RUETHER_BY_ID[s.ruetherId], { rng: Math.random, rarity: s.rarity, superCoins: save.items.supercoin || 0, canFight: teamInstances().length > 0,
-      fightHint: save.box.length ? 'Stell erst ein Team auf' : 'Fang erst einen per Münze' });
+      fightHint: save.box.length ? 'Stell erst ein Team auf' : seasonNow().active ? 'Fang erst einen per Kugel' : 'Fang erst einen per Münze' });
     show('screen-catch');
   },
   onArenaTap(a) {
@@ -298,7 +309,7 @@ const map = createMap({
     if (!pos) return toast('Keine Ortung.');
     const d = distance(pos, s);
     if (d >= CONST.STOP_RANGE) return toast(reachText(d, CONST.STOP_RANGE), { icon: 'map' });
-    if (!stopReady(save, s.id, Date.now())) return toast('Dieser Stop kühlt noch ab.');
+    if (!stopReady(save, s.id, Date.now())) return toast(seasonNow().active ? 'Der Glühwein zieht noch.' : 'Dieser Stop kühlt noch ab.');
     sfx.play('click');
     stopScreen.show(s);
     show('screen-stop');
@@ -322,13 +333,13 @@ function refreshSpawns(wave = false) {
     // Gesichter nicht aufeinander, nicht auf Arena-Schilder (Besitzer-Foto) und nicht unter Haunebu- oder Folge-Knopf
     const room = map.lureRoom(pos, [$('#btn-haunebu'), $('#btn-locate')]);
     const old = lureTrim({ spawns, player: pos, now, keep });
-    const fresh = lureWave({ player: pos, ruethers: RUETHERS, arenas: ARENAS, now, rng: Math.random, spawns: old, featured: featuredRuether(today), ...room });
+    const fresh = lureWave({ player: pos, ruethers: RUETHERS, arenas: ARENAS, now, rng: Math.random, spawns: old, featured: featuredRuether(today), festive: festShare(seasonNow()), ...room });
     if (debugLegendary && fresh.length) fresh.at(-1).rarity = 'legendaer';
     spawns = [...old, ...fresh];
     nextWaveAt = pos ? now + CONST.LURE_INTERVAL : 0; // ohne Ortung kommt die Welle beim ersten Fix
     if (fresh.length) { map.wave(); if (current === 'screen-map') sfx.play('wave'); }
   } else if (!lure) {
-    spawns = updateSpawns({ spawns, player: pos, arenas: ARENAS, ruethers: RUETHERS, now, rng: Math.random, lure: isHappyHour(), forceRarity: debugLegendary ? 'legendaer' : null, featured: featuredRuether(today) });
+    spawns = updateSpawns({ spawns, player: pos, arenas: ARENAS, ruethers: RUETHERS, now, rng: Math.random, lure: isHappyHour(), forceRarity: debugLegendary ? 'legendaer' : null, featured: featuredRuether(today), festive: festShare(seasonNow()) });
     nextWaveAt = 0;
   } else spawns = spawns.filter(live);
   // Lock-Zoom bleibt, solange noch Wellen-Gesichter liegen (leben länger als das Lockmodul, bei Zoom 16 decken sie sich)
@@ -395,12 +406,12 @@ const catchScreen = createCatchScreen({
 });
 // Neues Exemplar + Sats (Rüther-Stunde) + Quests; XP gibt der Aufrufer
 function registerCatch(spawn) {
-  const r = catchReward(save, spawn.ruetherId, spawn.rarity, Date.now());
+  const r = catchReward(save, spawn.ruetherId, spawn.rarity, Date.now(), spawn.skin); // v18: Festliche behalten ihre Mütze
   let sats = r.sats;
   if (isHappyHour()) { const base = r.sats - (r.newDex ? CONST.DEX_BONUS : 0); const extra = Math.round(base * (CONST.HOUR_SATS_MULT - 1)); save.sats += extra; sats += extra; }
   trackQuest(save, 'catch');
   if (spawn.rarity !== 'normal') trackQuest(save, 'catchRare');
-  if (spawn.rarity === 'legendaer') online.postEvent('catch', `hat einen legendären ${RUETHER_BY_ID[spawn.ruetherId].name} gefangen!`);
+  if (spawn.rarity === 'legendaer') online.postEvent('catch', `hat einen legendären ${spawn.skin === 'fest' ? 'Festlichen ' : ''}${RUETHER_BY_ID[spawn.ruetherId].name} gefangen!`);
   return { sats, newDex: r.newDex };
 }
 function removeSpawn(spawn) { spawns = spawns.filter(s => s.id !== spawn.id); map.setSpawns(spawns); }
@@ -476,7 +487,8 @@ const shop = createShopScreen({
     const res = buyItem(save, id, Date.now());
     if (res.ok) {
       sfx.play('coin');
-      toast(id === 'lockmodul' ? `Lockmodul aktiv! Jede Minute ${CONST.LURE_WAVE} neue Rüther direkt bei dir.` : id === 'investmentcode' ? 'Danke für Ihren Einkauf. Versand aus Zypern.' : 'Super-Münze gekauft',
+      const x = seasonNow().active;
+      toast(id === 'lockmodul' ? `${itemName('lockmodul', x)} aktiv! Jede Minute ${CONST.LURE_WAVE} neue Rüther direkt bei dir.` : id === 'investmentcode' ? 'Danke für Ihren Einkauf. Versand aus Zypern.' : `${itemName('supercoin', x)} gekauft`,
         { icon: id === 'lockmodul' ? 'beer' : id === 'investmentcode' ? 'quest' : 'coin' });
       afterChange(); // v12: Erfolg „Reingefallen"
       if (id === 'lockmodul') refreshSpawns(true);
@@ -506,6 +518,7 @@ const questsScreen = createQuestsScreen({
   },
   onQuestStart: openQuest,
   onShop() { show('screen-shop'); },
+  onAdvent() { sfx.play('click'); showAdvent(); },
 });
 const leaderboard = createLeaderboardScreen({ el: $('#screen-leaderboard') });
 // Spielstand einfügen (Profil und Onboarding): prüfen, migrieren, speichern, neu laden
@@ -537,9 +550,10 @@ const profile = createProfileScreen({
   onAvatar(id) { if (save.profile && RUETHER_BY_ID[id]) { save.profile.avatar = id; persist(); } },
   hasBackup: () => storage.hasBackup(),
   onRestore() { if (storage.restore()) location.reload(); else toast('Keine Sicherung da.'); }, // v13.1
-  onSettings({ sound, haptics, flight }) {
+  onSettings({ sound, haptics, flight, snowOff }) {
     const was = !!save.settings.flight;
-    save.settings = { ...save.settings, sound: !!sound, haptics: !!haptics, flight: !!flight };
+    save.settings = { ...save.settings, sound: !!sound, haptics: !!haptics, flight: !!flight, snowOff: !!snowOff };
+    snowSync();
     sfx.setEnabled(save.settings.sound); setHapticsEnabled(save.settings.haptics);
     if (!!flight !== was) setFlightMode(!!flight);
     persist();
@@ -581,10 +595,22 @@ const stopScreen = createStopScreen({
     trackQuest(save, 'stop');
     afterChange();
     renderStops();
+    if (seasonNow().active) { // v18: der dritte Glühwein in einer Stunde lässt die Karte schwanken (sobald man wieder draufschaut)
+      const g = gluehwein(gluehTimes, Date.now());
+      gluehTimes = g.times; swayDue ||= g.sway;
+    }
     return r;
   },
-  onDone() { show('screen-map'); },
+  onDone() { show('screen-map'); sway(); },
 });
+let gluehTimes = [], swayDue = false;
+function sway() {
+  if (!swayDue) return;
+  swayDue = false;
+  const w = $('.map-wrap');
+  w.classList.add('x-sway'); setTimeout(() => w.classList.remove('x-sway'), GLUEH_SWAY_MS);
+  toast('Der dritte Glühwein. Die Karte schwankt.', { icon: 'beer' });
+}
 
 // ---------- Arena + Kampf ----------
 // fight = { arena }, { spawn } (Wildkampf) oder { haunebu } (Hitler); uids = Team beim Kampfstart (activeIndex zeigt hier hinein);
@@ -594,7 +620,7 @@ let fight = null;
 const beamOver = () => !!save.beam && !activeBeam(save, Date.now());
 function teamFighters() {
   const insts = teamInstances();
-  return { uids: insts.map(i => i.uid), team: insts.map(inst => makeFighter(RUETHER_BY_ID[inst.id], inst)) };
+  return { uids: insts.map(i => i.uid), team: insts.map(inst => ({ ...makeFighter(RUETHER_BY_ID[inst.id], inst), skin: inst.skin || null })) }; // skin: Mütze am Rahmen im Kampf (v18)
 }
 // v12: Moshes Anzeige (AD_ARENA, virtual) läuft über dieselbe Maschine; sats = Kontostand für seinen Investment-Code (Engine-Event satsLost)
 function startBattle(a) {
@@ -853,7 +879,7 @@ async function returnHome() {
 }
 // Jede Sekunde (updateBanners): Knopf und Countdown-Chip nur im Fenster, Toast + Haptik bei 1:00 und am Ende (nicht während
 // einer Quest, die läuft weiter); Fenster zu → Rückflug, aber nicht mitten im Kampf, Fang, Stop, Siegesscreen, Team-Wahl oder Quest
-const BEAM_WAIT = ['screen-battle', 'screen-catch', 'screen-stop', 'screen-victory', 'screen-questteam', 'screen-quest', 'screen-questresult', 'screen-lobby', 'screen-duel'];
+const BEAM_WAIT = ['screen-battle', 'screen-catch', 'screen-stop', 'screen-victory', 'screen-questteam', 'screen-quest', 'screen-questresult', 'screen-lobby', 'screen-duel', 'screen-advent'];
 let haunebuWasActive = haunebuActive(save, Date.now()), haunebuWarned = 0;
 function beamTick() {
   const now = Date.now(), active = haunebuActive(save, now), left = (save.haunebuUntil || 0) - now, chip = $('#beam-chip');
@@ -926,7 +952,11 @@ adEl.querySelector('.ad-buy').addEventListener('click', () => {
 // Rückflug an, Neuladen landet wieder an der Arena) und geht danach weiter, solange das Fenster offen ist; sonst nach Hause.
 // questRun = { mission, setup, insts, home, beam: { arenaId, from } | null, ended, kieser (Debug) }; solange bewegt GPS die Karte nicht.
 // home: echte Position; an einer Arena ohne GPS null (pos ist dort die Fake-Position, ein Rückflug „Zuhause" ginge an die Arena)
-const questTeam = createQuestTeamScreen({ el: $('#screen-questteam'), onStart: launchQuest, onEquip: equipQuestAbility, onBack() { show('screen-quests'); } });
+// v18: eventPick = Team-Wahl für ein Türchen oder eine Weihnachtsmission (sonst Haunebu-Quest)
+let eventPick = null;
+const questTeam = createQuestTeamScreen({ el: $('#screen-questteam'), onEquip: equipQuestAbility,
+  onStart(id, uids) { if (eventPick) launchEvent(eventPick, uids.map(instById).filter(Boolean)); else launchQuest(id, uids); },
+  onBack() { if (eventPick) { eventPick = null; showAdvent(); } else show('screen-quests'); } });
 const questResultScreen = createQuestResultScreen({ el: $('#screen-questresult'), onDone: questHome });
 let questScreen = null, questView = null;
 // Der Quest-Modus (js/quest/view.js) lädt erst beim ersten Abflug
@@ -948,6 +978,7 @@ async function openQuest(id) {
     return;
   }
   sfx.play('click');
+  eventPick = null;
   if (m.solo) return launchQuest(m.id, []); // Team-Wahl entfällt, das Briefing zeigt der Quest-Screen
   questTeam.show(save, m);
   show('screen-questteam');
@@ -971,7 +1002,7 @@ async function launchQuest(id, uids, { setup = null, kieser = false } = {}) {
   // v10: je Einheit die ausgerüsteten Fähigkeiten mit Stufe (auch am Kämpfer, so liest createQuest sie als team[i].loadout)
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id] || QUEST_UNITS[i.id], i), loadout: loadouts[k] }));
-  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random });
+  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: 1 }); // v18: festive = Weihnachtsdeko in der Quest
   if (questRun?.kieser && current === 'screen-quest') { // Debug „Stefan ruft": Briefing zu, dann holt Stefan Viktor sofort
     $('#screen-quest .q-go')?.click();
     questScreen.send?.({ type: 'catch' });
@@ -983,7 +1014,8 @@ function endQuest(summary) {
   const run = questRun;
   if (!run || run.ended) return;
   run.ended = true;
-  const reward = questResult(save, run.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine });
+  if (run.event) return endEvent(run, summary);
+  const reward = questResult(save, run.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   if (reward?.firstDone) online.postEvent('quest', `hat die Haunebu-Quest „${run.mission.name}“ geschafft!`);
   afterChange();
@@ -994,6 +1026,12 @@ async function questHome() {
   if (together) { together = null; show('screen-lobby'); lobby.back(); return showLevelUps(); } // v11: kein Flug, zurück in die Lobby
   const run = questRun;
   if (!run?.ended || flying) return;
+  if (run.event) { // v18: kein Rückflug, zurück zum Kalender
+    questRun = null;
+    if (!save.beam && locator.current) applyPos(locator.current); // in der Mission weitergegangen: Punkt nachziehen
+    showAdvent(run.doneDay);
+    return showLevelUps();
+  }
   show('screen-map');
   const now = Date.now(), open = haunebuActive(save, now), b = activeBeam(save, now), arena = b ? ARENA_BY_ID[b.arenaId] : null;
   if (!arena && save.beam) { endBeam(save); persist(); } // Fenster zu: der Arena-Flug endet, es geht nach Hause
@@ -1012,6 +1050,103 @@ async function questHome() {
   toast(arena ? `Zurück: ${arena.name} · noch ${left}` : open ? `Die Haunebu hat euch nach Hause gebracht. Sie bleibt noch ${left}.`
     : 'Die Haunebu hat euch nach Hause gebracht und fliegt zurück zu Hitler.', { icon: 'haunebu' });
 }
+
+// ---------- v18: Adventskalender, Weihnachtsmissionen, Looks (Spec v18 §2, §3, §7.1) ----------
+// Kalender → Tür → (Team-Wahl 1–2, solo entfällt) → Übergang „Tür geht auf“ (playDoor) → Quest-Screen → Ergebnis → Kalender.
+// Ohne Haunebu, ohne gemeisterte Arenen, ohne Flug. questRun.event = { kind: 'door' | 'grand', id, day, door, mission }.
+const adventScreen = createAdventScreen({ el: $('#screen-advent'), onPlay: openDoor, onPlayGrand: openGrand, onBack() { show('screen-quests'); } });
+function showAdvent(justDone = 0) {
+  const s = seasonNow();
+  if (!s.active) return show('screen-quests');
+  show('screen-advent');
+  adventScreen.show(save, s, { candles: candles(eventNow()), justDone });
+}
+// Die Missionen (Engine-Strang) laden erst bei Bedarf; fehlt eine oder lädt die Datei nicht, ist die Tür „noch im Bau“
+let eventMissions = null;
+async function eventMission(id) {
+  try { eventMissions ||= (await import('./quest/advent-missions.js')).EVENT_BY_ID; } catch (e) { console.warn('Event-Missionen', e); }
+  return eventMissions?.[id] || null;
+}
+async function openDoor(day) {
+  const door = DOORS[day - 1];
+  if (!door || doorState(save, day, seasonNow()) === 'locked' || questRun || flying) return;
+  const mission = await eventMission(door.id);
+  if (!mission) return toast('Diese Tür wird gerade noch gebaut.', { icon: 'lock' });
+  const ev = { kind: 'door', id: door.id, day, door, mission };
+  if (door.solo) return launchEvent(ev, soloTeam(save, door.ruether)); // stärkstes eigenes Exemplar, sonst Leih-Exemplar
+  pickEventTeam(ev, door.ruether ? `Empfohlen: ${RUETHER_BY_ID[door.ruether].name}` : 'Rüther frei wählbar', door.ruether);
+}
+async function openGrand(id) {
+  const g = GRAND.find(x => x.id === id);
+  if (!g || !seasonNow()[g.flag] || questRun || flying) return;
+  const mission = await eventMission(id);
+  if (!mission) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
+  pickEventTeam({ kind: 'grand', id, day: id === 'heiligabend' ? 24 : 25, mission }, id === 'stillenacht' ? 'Viktor spielt nicht mit, er läuft selbst herum.' : 'Bis zu drei Rüther.');
+}
+function pickEventTeam(ev, hint, recommend = null) {
+  if (!save.box.length) return toast('Fang erst einen Rüther.');
+  eventPick = ev;
+  questTeam.show(save, ev.mission, { event: true, ...teamRule(ev), hint, recommend, go: ev.kind === 'door' ? 'Tür öffnen' : 'Los', back: '‹ Kalender' });
+  show('screen-questteam');
+}
+async function launchEvent(ev, insts) {
+  if (questRun || flying || !insts.length) return;
+  flying = true; // sperrt Doppeltipps, solange Tür und Quest-Modus laden
+  let setup = null;
+  try {
+    await Promise.all([questScreenReady(), playDoor(document.body, ev.day)]);
+    setup = { ...pickSetup(ev.mission, Math.random), ...(ev.kind === 'door' && { mirror: false }) }; // Türchen: eine Karte, nie gespiegelt
+  } catch (e) { console.warn('Event-Mission', e); }
+  flying = false;
+  if (!setup) return toast('Die Mission lädt nicht. Bitte Seite neu laden.');
+  eventPick = null;
+  questRun = { mission: ev.mission, setup, insts, event: ev, home: null, beam: null };
+  show('screen-quest');
+  const loadouts = insts.map(i => loadoutFor(save, i.id));
+  const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] }));
+  await questScreen.start({ mission: ev.mission, setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: 1 });
+}
+// Ergebnis verbuchen: Tür über finishDoor (einmalige Belohnung, summary.cost abgezogen), große Mission über questResult (EVENT_SATS)
+function endEvent(run, summary) {
+  const ev = run.event;
+  if (ev.kind === 'door') {
+    const res = finishDoor(save, ev.day, summary, seasonNow());
+    if (res.reward) {
+      run.doneDay = ev.day; // die Kugel fliegt beim Zurückkommen an den Baum
+      gainXp(res.reward.xp);
+      if (res.reward.grand) online.postEvent('achievement', 'hat alle 24 Türen im Adventskalender geschafft!');
+    }
+    afterChange();
+    questResultScreen.show({ mission: ev.mission, setup: run.setup, summary, team: run.insts, event: { door: ev.door, res, done: doorsDone(save) } });
+  } else {
+    const reward = questResult(save, ev.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, fine: summary.fine, cost: summary.cost });
+    if (reward) gainXp(reward.xp);
+    if (reward?.firstDone) online.postEvent('quest', `hat „${ev.mission.name}“ geschafft!`);
+    afterChange();
+    questResultScreen.show({ mission: ev.mission, setup: summary.setup || run.setup, summary, reward, team: run.insts, event: { grand: true } });
+  }
+  show('screen-questresult');
+}
+
+// Look aus der Event-Uhr: body[data-look] und body.xmas (css/xmas.css), Sprüche, Glöckchen, Fußspuren, Kalender-Banner, Moshes Anzeige,
+// Schnee. Läuft beim Start, stündlich, beim Zurückkehren in die App und nach jedem Speichern (updateHud: Banner-Text).
+const snow = createSnow($('#snow'));
+const SNOW_OFF = ['screen-battle', 'screen-quest', 'screen-duel', 'screen-onboarding']; // dort kein Schnee über dem Spiel
+function snowSync() { snow.set({ on: seasonNow().active && !save.settings.snowOff, paused: SNOW_OFF.includes(current) }); }
+const adSub = $('#ad .ad-text .sub'), adSubText = adSub.textContent;
+function applyLook() {
+  const s = seasonNow();
+  document.body.dataset.look = s.look;
+  document.body.classList.toggle('xmas', s.active);
+  setFestiveLines(s.active); sfx.setFestive(s.active); map.setSnow(s.active);
+  const teaser = s.active && save.profile ? teaserHtml(save, s, candles(eventNow())) : '';
+  for (const b of [$('#advent-banner'), $('.x-advent-entry')]) { b.classList.toggle('hidden', !teaser); if (b.innerHTML !== teaser) b.innerHTML = teaser; }
+  adSub.textContent = s.look === 'advent' ? AD_XMAS : adSubText; // „bis Heiligabend“ nur bis zum 23.
+  snowSync();
+}
+$('#advent-banner').addEventListener('click', () => { sfx.play('click'); showAdvent(); });
+for (const b of [$('#advent-banner'), $('.x-advent-entry')]) b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyLook(); });
 
 // ---------- v11: Zusammen spielen (Spec Mehrspieler §2–§6) ----------
 // Lobby (js/lobby.js) → Duell (js/duel-ui.js), Koop-Quest oder Quest-Rennen (js/quest/view.js). Kein questRun, kein Flug.
@@ -1061,7 +1196,7 @@ async function startTogether(g) {
   // Koop: erst die Picks des Hosts, dann die des Gasts (gleiche Reihenfolge auf beiden Geräten); Rennen: nur das eigene Team
   const fighters = coop ? [...questFighters(g.teams.host, 'host'), ...questFighters(g.teams.guest, 'guest')] : questFighters(g.teams[g.role]);
   show('screen-quest');
-  await qs.start({ mission: g.mission, setup: g.setup, fighters, rng: seededRng(g.seed), tutorial: false, ...(coop && { coop: { link: g.link, role: g.role, partner: g.partner } }) });
+  await qs.start({ mission: g.mission, setup: g.setup, fighters, rng: seededRng(g.seed), tutorial: false, festive: seasonNow().active, speedMult: 1, ...(coop && { coop: { link: g.link, role: g.role, partner: g.partner } }) });
   if (!coop && together === t && !t.booked) qs.setRival({ ...g.partner, done: 0, total: 0, over: false }); // start() räumt den Chip ab
 }
 // Ende von Koop oder Rennen: eigene Zusammenfassung verbuchen (Koop: die des Hosts, Score und Strafe gemeinsam), Ergebnis zeigen
@@ -1069,7 +1204,7 @@ function endTogetherQuest(summary) {
   const t = together;
   if (t.booked) return;
   t.booked = true;
-  const reward = questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine });
+  const reward = questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   afterChange();
   const race = t.mode === 'race' ? { rival: { ...t.partner, done: 0, total: 0 }, mine: { score: summary.score } } : null;
@@ -1143,6 +1278,14 @@ debug.querySelectorAll('[data-beam]').forEach(b => b.addEventListener('click', (
 }));
 $('#dbg-gps').addEventListener('click', () => { stopBeam(); gpsBack(); toast('GPS wieder an'); });
 $('#dbg-haunebu').addEventListener('click', () => { save.haunebuUntil = Date.now() + CONST.HAUNEBU_USE_MS; afterChange(); toast('Haunebu für 10 Minuten'); });
+// v18: Event-Uhr stellen (leer = echte Zeit); alles Saisonale zeichnet sich neu
+function dbgClock(d) {
+  setClock(d); applyLook(); renderStops(); show(current);
+  toast(d ? `Event-Uhr: ${eventNow().toLocaleString('de-DE')}` : 'Event-Uhr: echte Zeit');
+}
+$('#dbg-date').addEventListener('change', e => dbgClock(e.target.value ? new Date(e.target.value) : null));
+$('#dbg-date-off').addEventListener('click', () => { $('#dbg-date').value = ''; dbgClock(null); });
+$('#dbg-doors').addEventListener('click', () => { const s = seasonNow(); let n = 0; for (let d = 1; d <= s.doorMax; d++) if (completeDoor(save, d, s)) n++; afterChange(); show(current); toast(`${n} Türen geschafft`); });
 $('#dbg-ad').addEventListener('click', () => { save.ad = openWindow(Date.now()); adCollapsed = false; persist(); toast('Anzeige jetzt'); });
 $('#dbg-master').addEventListener('click', () => {
   for (const a of ARENAS) { save.arenaMastered[a.id] = true; save.arenaLevels[a.id] = CONST.ARENA_LEVELS; }
@@ -1225,6 +1368,7 @@ setInterval(updateBanners, 1000);
 setInterval(dailyCheck, 60_000);
 setInterval(() => { if (current === 'screen-map' || current === 'screen-leaderboard') online.fetchState().then(ok => { if (!ok) { $('#online-dot').className = 'online-dot offline'; $('#online-dot').title = 'Offline'; } }); }, CONST.STATE_POLL);
 setInterval(renderStops, 30_000);
+setInterval(applyLook, 3_600_000); // v18: Look stündlich nachziehen (Tageswechsel 23./24., 29./30.12., 6./7.1.)
 sfx.setEnabled(save.settings.sound !== false);
 setHapticsEnabled(save.settings.haptics !== false);
 // Haunebu-Flug über Neuladen: noch aktiv → ohne Animation wieder hin, abgelaufen → aufräumen

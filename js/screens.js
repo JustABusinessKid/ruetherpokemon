@@ -10,8 +10,8 @@ import { hms, dealLeft } from './ad.js';
 import { seasonNow } from './clock.js';
 import { skinCls, itemX, itemName, GLUEH_SAY } from './xmas.js';
 import { artUrl, treeHtml } from './xmas-art.js';
-import { festDex } from './progress.js';
-import { doorsDone, DOOR_COINS } from './advent.js';
+import { festDex, questSats } from './progress.js';
+import { doorsDone } from './advent.js';
 
 const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : ''); // v18
 
@@ -479,7 +479,7 @@ export function createVictoryScreen({ el, onBack }) {
 // ---------- Quests ----------
 // v8 §5.1: oben „Haunebu-Quests" (gesperrt: Fortschritt + fehlende Arenen; frei: Haunebu-Status + Missionen mit Bestwert).
 // onClaim(id) -> { sats, xp } | null  (Toast macht der App-Code); onQuestStart(missionId); onShop()
-const THEME_BG = { neuschwabenland: 'neuschwabenland', hangar: 'neuschwabenland', pcsale: 'pcsale', keller: 'keller', mosel: 'mosel', bruch: 'ranger', zypern: 'anzeige' };
+const THEME_BG = { neuschwabenland: 'neuschwabenland', hangar: 'neuschwabenland', pcsale: 'pcsale', keller: 'keller', mosel: 'mosel', bruch: 'ranger', zypern: 'anzeige', haus: 'haus', bank: 'bank', lager: 'lager' }; // v18: neue Schauplätze (markt hat noch keine Kulisse: Rückfall bg-menu)
 // Bestwert mit Einheit in Einzahl/Mehrzahl („1 Baum", „3 Bäume"); Missionen ohne Einheit nur die Zahl
 const BEST_UNIT = { steal: ['Münze', 'Münzen'], sabotage: ['Flugscheibe', 'Flugscheiben'], fetch: ['PS3', 'PS3'], unplug: ['Stecker', 'Stecker'], valve: ['Anschluss', 'Anschlüsse'], ignite: ['Baum', 'Bäume'] };
 const bestText = (m, n) => { const u = m.loot === 'q-sack' ? ['Sack', 'Säcke'] : BEST_UNIT[m.objective.type]; return u ? countText(n, u) : String(n); }; // v12: Rabino trägt Säcke statt Münzen
@@ -494,7 +494,9 @@ const questReward = (r, fine = 0) => [
   r.video && `jedes Video −${fmt(r.video)}`,
   fine && `<span class="m-fine">Erwischt: −${fmt(fine)}</span>`,
 ].filter(Boolean).map((t, i, all) => `<span>${t}${i < all.length - 1 ? '&nbsp;·' : ''}</span>`).join('');
-export function createQuestsScreen({ el, onClaim, onQuestStart, onShop }) {
+// v18: oben der Eintrag zum Adventskalender (.x-advent-entry, Inhalt setzt app.js), nur im Event
+export function createQuestsScreen({ el, onClaim, onQuestStart, onShop, onAdvent }) {
+  el.querySelector('.x-advent-entry')?.addEventListener('click', () => onAdvent?.());
   const streak = el.querySelector('.quest-streak'), list = el.querySelector('.quest-list'), reset = el.querySelector('.quest-reset'), hq = el.querySelector('.hq');
   let save = null;
   function renderHq() {
@@ -574,8 +576,11 @@ export function createQuestsScreen({ el, onClaim, onQuestStart, onShop }) {
 // ---------- v8 §5.1: Team für die Haunebu-Quest ----------
 // Box mit echten Gesichtern, 1–3 wählbar (vorausgewählt: aktuelles Team), je Rüther seine 3 Quest-Fähigkeiten mit Stufe.
 // v10: Tipp auf den 3. Slot wechselt durch die gekauften Pool-Fähigkeiten. onStart(missionId, uids); onEquip(rid, aid) -> { ok }; onBack()
+// v18: show(save, mission, opts) für Türchen und Weihnachtsmissionen: { event: true, min, max, exclude: [rüther-ids], recommend: id,
+// hint: Text unten links, go: Knopftext, back: Zurück-Text }. Mit event zählt die Haunebu nicht und Moshe steht nicht zur Wahl.
+const TEAM_OPTS = { event: false, min: 1, max: CONST.TEAM_SIZE, exclude: [], recommend: null, hint: '', go: 'Abflug', back: '‹ Quests' };
 export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
-  let save = null, mission = null, picked = [];
+  let save = null, mission = null, picked = [], opts = TEAM_OPTS;
   el.innerHTML = `
     <header class="topbar wood"><button class="back">‹ Quests</button><h2 class="qt-title"></h2></header>
     <div class="qt-scroll">
@@ -586,10 +591,10 @@ export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
     <div class="qt-foot wood"><span class="qt-hb"></span><button class="qt-go primary">Abflug</button></div>`;
   const listEl = el.querySelector('.qt-list'), go = el.querySelector('.qt-go');
   el.querySelector('.back').addEventListener('click', () => onBack?.());
-  go.addEventListener('click', () => { if (picked.length) onStart?.(mission.id, [...picked]); });
+  go.addEventListener('click', () => { if (picked.length >= opts.min) onStart?.(mission.id, [...picked]); });
   const toggle = uid => {
     const i = picked.indexOf(uid);
-    if (i >= 0) picked.splice(i, 1); else if (picked.length < CONST.TEAM_SIZE) picked.push(uid); else return;
+    if (i >= 0) picked.splice(i, 1); else if (picked.length < opts.max) picked.push(uid); else return;
     render();
   };
   listEl.addEventListener('click', e => {
@@ -623,31 +628,33 @@ export function createQuestTeamScreen({ el, onStart, onEquip, onBack }) {
   function render() {
     const now = Date.now(), active = haunebuActive(save, now);
     el.querySelector('.qt-title').textContent = mission.name;
-    el.querySelector('.qt-intro').textContent = mission.intro;
-    el.querySelector('.qt-hint').textContent = mission.hint;
-    el.querySelector('.qt-count').textContent = `${picked.length}/${CONST.TEAM_SIZE}`;
-    const insts = questTeamList(save); // v13: Moshe als letzte Zeile, sobald er frei ist
+    el.querySelector('.back').textContent = opts.back;
+    el.querySelector('.qt-intro').textContent = mission.intro || '';
+    el.querySelector('.qt-hint').textContent = mission.hint || '';
+    el.querySelector('.qt-count').textContent = opts.min > 1 ? `${picked.length}/${opts.max} · mindestens ${opts.min}` : `${picked.length}/${opts.max}`;
+    const insts = questTeamList(save).filter(i => !(opts.event && i.id === 'moshe') && !opts.exclude.includes(i.id)); // v13: Moshe als letzte Zeile, sobald er frei ist
     listEl.innerHTML = insts.length ? insts.map(inst => {
       const def = defOf(inst.id), n = picked.indexOf(inst.uid), st = fighterStats(def, inst);
       return `<div class="qt-row btn${n >= 0 ? ' on' : ''}" data-uid="${inst.uid}" role="button" tabindex="0" aria-pressed="${n >= 0}">
-        <div class="frame r-${inst.rarity}"><img src="${spriteOf(inst.id)}" alt=""><span class="shine"></span></div>
+        <div class="frame r-${inst.rarity}${skinCls(inst)}"><img src="${spriteOf(inst.id)}" alt=""><span class="shine"></span></div>
         <div class="qt-meta">
-          <div class="qt-name">${esc(def.name)}${inst.id === 'moshe' ? ` <span class="sub">${esc(def.title)}</span>` : ''} <span class="badge-pixel">Lv. ${inst.level}</span> <span class="sub">${fmt(st.btc)} BTC</span></div>
+          <div class="qt-name">${esc(def.name)}${inst.id === 'moshe' ? ` <span class="sub">${esc(def.title)}</span>` : ''}${inst.id === opts.recommend ? ' <span class="ribbon x-rec-tag">Empfohlen</span>' : ''} <span class="badge-pixel">Lv. ${inst.level}</span> <span class="sub">${fmt(st.btc)} BTC</span></div>
           <div class="qt-powers">${powers(inst.id)}</div>
         </div>
         <span class="qt-pick">${n >= 0 ? n + 1 : ''}</span>
         ${n >= 0 ? slotText(inst.id) : ''}
       </div>`;
     }).join('') : emptyState('bag', 'Noch keine Rüthers gefangen.');
-    el.querySelector('.qt-hb').innerHTML = active ? `${ico('haunebu', 'ico-in')}noch <span class="hb-left">${clock(save.haunebuUntil - now)}</span>` : `${ico('haunebu', 'ico-in')}Haunebu weg`;
-    go.disabled = !picked.length || !active;
-    go.textContent = picked.length ? `Abflug (${picked.length})` : 'Abflug';
+    el.querySelector('.qt-hb').innerHTML = opts.event ? esc(opts.hint) : active ? `${ico('haunebu', 'ico-in')}noch <span class="hb-left">${clock(save.haunebuUntil - now)}</span>` : `${ico('haunebu', 'ico-in')}Haunebu weg`;
+    go.disabled = picked.length < opts.min || (!opts.event && !active);
+    go.textContent = picked.length ? `${opts.go} (${picked.length})` : opts.go;
   }
   haunebuTicker(el, () => save, () => render());
   return {
-    show(s, m) {
-      save = s; mission = m;
-      picked = save.team.filter(uid => save.box.some(i => i.uid === uid) || (uid === 'moshe' && mosheUnlocked(save))).slice(0, CONST.TEAM_SIZE);
+    show(s, m, o = {}) {
+      save = s; mission = m; opts = { ...TEAM_OPTS, ...o };
+      const ok = uid => { const i = save.box.find(x => x.uid === uid); return i ? !opts.exclude.includes(i.id) : uid === 'moshe' && !opts.event && mosheUnlocked(save); };
+      picked = save.team.filter(ok).slice(0, opts.max);
       render();
       el.querySelector('.qt-scroll').scrollTop = 0;
     },
@@ -679,20 +686,44 @@ export function createQuestResultScreen({ el, onDone }) {
     box.innerHTML = `<p class="qr-race-head">${head}</p><div class="qr-race-row">${player(tg.me, mine)}<span class="qr-vs">VS</span>${player(them, his)}</div>`
       + (r.done && r.winner === 'me' && r.bonus ? `<div class="qr-gain"><span class="big">+${fmt(r.bonus.sats)}${ico('coin', 'ico-in')}</span><span class="big xp">+${fmt(r.bonus.xp)} XP</span></div>` : '');
   }
+  // v18 Türchen: Belohnung der Tür (bei Wiederholung „schon abgeholt“), der Festliche Legendäre der 24. Tür groß
+  function showDoor({ mission, summary, team, event }) {
+    const { door, res } = event, ok = res.ok, rw = res.reward, o = summary.objective, g = rw?.grand;
+    el.style.backgroundImage = `url(art/bg-${THEME_BG[mission.theme] || 'menu'}.png)`;
+    el.classList.toggle('won', ok);
+    body.innerHTML = `
+      <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}${skinCls(inst)}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
+      <h2 class="qr-title">${ok ? `Tür ${door.day} geschafft!` : summary.reason === 'caught' ? 'Erwischt!' : summary.result === 'abort' ? 'Abgebrochen' : 'Nicht geschafft'}</h2>
+      <p class="qr-mission">${door.day}. ${esc(door.title)} · ${esc(door.place)}</p>
+      ${g ? `<div class="x-grand-prize panel"><div class="frame r-legendaer x-fest"><img src="${spriteOf(g.id)}" alt=""><span class="shine"></span></div><b>Festlicher ${esc(defOf(g.id).name)}</b><span>Legendär · alle 24 Türen geschafft. Der Stern auf deinem Baum leuchtet.</span></div>` : ''}
+      <div class="qr-card panel">
+        ${o ? `<div class="qr-row"><span>${esc(mission.objective?.label || 'Ziel')}</span><b>${o.done}/${o.total}</b></div>` : ''}
+        <div class="qr-row"><span>Zeit</span><b>${clock(summary.timeMs || 0)}</b></div>
+        ${res.cost ? `<div class="qr-row fine"><span>Upgrade gekauft</span><b>−${fmt(res.cost)}</b></div>` : ''}
+        ${rw?.coins ? `<div class="qr-row"><span>${esc(itemName('supercoin', true))}</span><b>+${rw.coins}</b></div>` : ''}
+        <div class="qr-row"><span>Türchen-Belohnung</span><b>${rw ? 'abgeholt' : res.repeat ? 'schon abgeholt' : 'wartet noch'}</b></div>
+        <div class="qr-row"><span>Dein Baum</span><b>${event.done} von 24 Kugeln</b></div>
+        <div class="qr-gain"><span class="big">+${fmt(rw?.sats || 0)}${ico('coin', 'ico-in')}</span><span class="big xp">+${fmt(rw?.xp || 0)} XP</span></div>
+      </div>
+      <p class="qr-text">${esc(summary.text || (ok ? mission.texts?.success : mission.texts?.fail) || (ok ? 'Die Kugel hängt.' : 'Die Tür bleibt offen. Versuch es nochmal.'))}</p>
+      <button class="qr-done primary">Zum Kalender</button>`;
+  }
   return {
     setRace,
-    show({ mission, setup, summary, reward, team, together = null }) {
+    // v18: event = { door, res (xmas.js finishDoor), done } für Türchen bzw. { grand: true } für die Weihnachtsmissionen; zurück geht es zum Kalender
+    show({ mission, setup, summary, reward, team, together = null, event = null }) {
       tg = together;
+      if (event?.door) return showDoor({ mission, summary, team, event });
       const ok = summary.result === 'success', o = summary.objective || { done: 0, total: 0 };
       const layout = mission.layouts?.find(l => l.id === setup?.layoutId), variant = layout?.variants.find(v => v.id === setup?.variantId);
-      const r = QUEST_SATS[mission.id] || {}, kieser = summary.kieser || 0, videos = summary.videos || 0, fine = reward?.fine || 0, caught = summary.reason === 'caught';
+      const r = questSats(mission.id) || {}, kieser = summary.kieser || 0, videos = summary.videos || 0, fine = reward?.fine || 0, caught = summary.reason === 'caught';
       const gross = ok ? r.coin * (summary.score || 0) + r.base + r.done + (summary.alarmFree ? r.clean || 0 : 0) : 0; // Summe vor Moshes Videos (questResult): der Abzug greift nur bei Erfolg und nie unter 0
       const left = summary.leftBehind || 0; // K.o. neben der Plattform liegengelassen: je Kopf −1 Wertung (engine questSummary)
       el.style.backgroundImage = `url(art/bg-${THEME_BG[mission.theme] || 'menu'}.png)`;
       el.classList.toggle('won', ok);
-      const clean = summary.alarmFree ? `nie ausgelöst${ok && QUEST_SATS[mission.id]?.clean ? ` · +${fmt(QUEST_SATS[mission.id].clean)} Bonus` : ''}` : 'ausgelöst';
+      const clean = summary.alarmFree ? `nie ausgelöst${ok && r.clean ? ` · +${fmt(r.clean)} Bonus` : ''}` : 'ausgelöst';
       body.innerHTML = `
-        <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
+        <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}${skinCls(inst)}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
         <h2 class="qr-title">${ok ? 'Mission erfüllt!' : caught ? 'Erwischt!' : summary.result === 'abort' ? 'Abgebrochen' : 'Mission gescheitert'}</h2>
         <p class="qr-mission">${esc(mission.name)}${layout ? ` · ${esc(layout.name)}` : ''}${variant ? ` · ${esc(variant.name)}` : ''}${setup?.mirror ? ' · gespiegelt' : ''}</p>
         ${tg?.mode === 'coop' ? `<div class="qr-together">${player(tg.me)}<span class="qr-vs">Koop mit ${esc(tg.partner.name)}</span>${player(tg.partner)}</div>` : ''}
@@ -704,12 +735,14 @@ export function createQuestResultScreen({ el, onDone }) {
           ${r.kieser ? `<div class="qr-row"><span>Kieser-Training</span><b>${kieser ? `${kieser}×${ok ? ` · −${fmt(Math.min(kieser * r.kieser, r.base - r.min))}` : ''}` : 'keins'}</b></div>` : ''}
           ${r.video ? `<div class="qr-row${videos && ok ? ' fine' : ''}"><span>Moshes Videos</span><b>${videos ? `${videos}×${ok ? ` · −${fmt(Math.min(videos * r.video, gross))}` : ''}` : 'keine'}</b></div>` : ''}
           ${left ? `<div class="qr-row fine"><span>Liegengelassen</span><b>${left} · −${left} Wertung${ok && r.coin ? ` · −${fmt(left * r.coin)}` : ''}</b></div>` : ''}
+          ${reward?.half ? '<div class="qr-row fine"><span>Stefan war schneller</span><b>halbe Belohnung · Kieser +1</b></div>' : ''}
+          ${reward?.cost ? `<div class="qr-row fine"><span>Upgrade gekauft</span><b>−${fmt(reward.cost)}</b></div>` : ''}
           ${caught || fine ? `<div class="qr-row fine"><span>Strafe</span><b>−${fmt(fine)}${fine < (summary.fine || 0) ? ' (mehr war nicht da)' : ''}</b></div>` : ''}
           <div class="qr-row"><span>Bestwert</span><b>${reward ? `${bestText(mission, reward.best)}${reward.newBest ? ' · neu!' : ''}` : '–'}</b></div>
           <div class="qr-gain"><span class="big">+${fmt(reward?.sats || 0)}${ico('coin', 'ico-in')}</span>${fine ? `<span class="big fine">−${fmt(fine)}${ico('coin', 'ico-in')}</span>` : ''}<span class="big xp">+${fmt(reward?.xp || 0)} XP</span></div>
         </div>
-        <p class="qr-text">${esc(summary.text || (ok ? mission.texts.success : mission.texts.fail))}</p>
-        <button class="qr-done primary">${tg ? 'Zur Lobby' : 'Rückflug'}</button>`;
+        <p class="qr-text">${esc(summary.text || (ok ? mission.texts?.success : mission.texts?.fail) || '')}</p>
+        <button class="qr-done primary">${tg ? 'Zur Lobby' : event ? 'Zum Kalender' : 'Rückflug'}</button>`;
       if (tg?.race) setRace(tg.race);
     },
   };
@@ -788,7 +821,8 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     const i = await popup({ title: 'Spielstand löschen?', html: '<p>Alle Rüthers, Sats, Erfolge und dein Profil sind dann weg. Das lässt sich nicht rückgängig machen.</p>', buttons: [{ label: 'Abbrechen', primary: true }, { label: 'Löschen', danger: true }] });
     if (i === 1) onReset();
   });
-  const settingsChanged = () => onSettings({ sound: $('.set-sound').checked, haptics: $('.set-haptics').checked, flight: $('.set-flight').checked });
+  const settingsChanged = () => onSettings({ sound: $('.set-sound').checked, haptics: $('.set-haptics').checked, flight: $('.set-flight').checked, snowOff: $('.set-snowoff').checked });
+  $('.set-snowoff').addEventListener('change', settingsChanged); // v18: „Schneefall aus“, die übrige Deko bleibt
   $('.set-sound').addEventListener('change', settingsChanged);
   $('.set-haptics').addEventListener('change', settingsChanged);
   $('.set-flight').addEventListener('change', settingsChanged);
@@ -825,6 +859,10 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     $('.set-sound').checked = save.settings?.sound !== false;
     $('.set-haptics').checked = save.settings?.haptics !== false;
     $('.set-flight').checked = !!save.settings?.flight;
+    $('.set-snowoff').checked = !!save.settings?.snowOff;
+    // v18: „Dein Baum“ klein, solange das Event läuft
+    const s = seasonNow();
+    $('.x-mytree').innerHTML = s.active ? `<h3 class="section-title">Dein Baum <span>${doorsDone(save)} von 24</span></h3><div class="x-mytree-box panel thin">${treeHtml(save.event?.doors, { small: true, lights: s.look === 'fest' })}<p class="sub">Je geschaffter Tür im Adventskalender eine Kugel. Bei 24 leuchtet der Stern.</p></div>` : '';
     pick.innerHTML = avatarGrid(p.avatar);
   }
   return { show(s, { onlineId = '', available = false, nameTaken = false } = {}) { save = s; render(onlineId, available, nameTaken); $('.restore').classList.toggle('hidden', !hasBackup?.()); } };
@@ -833,11 +871,12 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
 // ---------- Dosenbier-Stop ----------
 // Bierdeckel-Rad als echte Pixelgrafik: 60×60 Pixel, per CSS 4× hochskaliert (pixelated).
 // Sektoren im Uhrzeigersinn ab oben, je 60°: Bernstein, Rot, Grün, Creme, Bernstein, Rot (Token-Farben).
-function drawCoaster(cv) {
+// v18: xmas = Weihnachtsfarben (Gold statt Bernstein, Schnee statt Creme)
+function drawCoaster(cv, xmas = false) {
   const N = cv.width, R = N / 2, c = cv.getContext('2d'), img = c.createImageData(N, N);
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const INK = rgb('#1E2A22'), PAPER = rgb('#F4E8C8'), HUB = rgb('#F2C94C');
-  const SECT = ['#E0A52B', '#B8412F', '#2F6B4F', '#F4E8C8', '#E0A52B', '#B8412F'].map(rgb);
+  const SECT = (xmas ? ['#F2C94C', '#B03B2B', '#2F6B4F', '#FFFFFF', '#F2C94C', '#B03B2B'] : ['#E0A52B', '#B8412F', '#2F6B4F', '#F4E8C8', '#E0A52B', '#B8412F']).map(rgb);
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const dx = x + 0.5 - R, dy = y + 0.5 - R, r = Math.hypot(dx, dy);
@@ -865,7 +904,7 @@ export function createStopScreen({ el, onSpin, onDone }) {
   const KIND = { pub: 'Kneipe', bar: 'Bar', biergarten: 'Biergarten', cafe: 'Café', fast_food: 'Imbiss', convenience: 'Kiosk', kiosk: 'Kiosk', supermarket: 'Supermarkt', alcohol: 'Spirituosenladen', beverages: 'Getränkemarkt' };
   wheel.innerHTML = '<canvas width="60" height="60"></canvas>' + SECTORS.map((s, i) => `<span style="--a:${i * 60 + 30}deg">${typeof s === 'number' ? s : ico('coin')}</span>`).join('');
   drawCoaster(wheel.querySelector('canvas'));
-  let stop = null, state = 'idle', timer = null;
+  let stop = null, state = 'idle', timer = null, xmas = false; // xmas: Glühweinbude statt Dosenbier-Stop (v18)
   back.addEventListener('click', () => { if (state === 'idle') onDone(); });
   btn.addEventListener('click', () => {
     if (state === 'done') return onDone();
@@ -880,7 +919,8 @@ export function createStopScreen({ el, onSpin, onDone }) {
     wheel.classList.add('spinning');
     wheel.style.setProperty('--turn', `${360 * 5 - (idx * 60 + 30) + jitter}deg`);
     timer = setTimeout(() => {
-      result.innerHTML = `+${r.sats | 0}${ico('coin', 'ico-in')}· +${r.xp | 0} XP${r.superCoin ? ` · ${ico('coin', 'ico-in')}Super-Münze!` : ''}`;
+      result.innerHTML = `+${r.sats | 0}${ico('coin', 'ico-in')}· +${r.xp | 0} XP${r.superCoin ? ` · ${ico('coin', 'ico-in')}${esc(itemName('supercoin', xmas))}!` : ''}`
+        + (xmas ? `<span class="x-glueh-say">Ein Glühwein. ${esc(GLUEH_SAY[Math.floor(Math.random() * GLUEH_SAY.length)])}</span>` : '');
       result.classList.add('show');
       btn.textContent = 'Weiter';
       btn.disabled = false;
@@ -893,7 +933,11 @@ export function createStopScreen({ el, onSpin, onDone }) {
       state = 'idle';
       clearTimeout(timer);
       el.querySelector('.stop-name').textContent = s.name;
-      el.querySelector('.stop-sub').textContent = `Dosenbier-Stop · ${KIND[s.kind] || 'Laden'}`;
+      const x = seasonNow().active;
+      if (x !== xmas) { xmas = x; drawCoaster(wheel.querySelector('canvas'), xmas); }
+      el.classList.toggle('x-glueh', xmas);
+      if (xmas && s.name === 'Dosenbier-Stop') el.querySelector('.stop-name').textContent = 'Glühweinbude';
+      el.querySelector('.stop-sub').textContent = `${xmas ? 'Glühweinbude' : 'Dosenbier-Stop'} · ${KIND[s.kind] || 'Laden'}`;
       result.textContent = '';
       result.classList.remove('show');
       btn.textContent = 'Drehen';

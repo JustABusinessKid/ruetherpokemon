@@ -1,8 +1,9 @@
 // Haunebu-Quests: Kommando-Engine (Draufsicht wie Commandos 2). Rein, ohne DOM, deterministisch mit rng.
 // Raster in Kacheln, Positionen als Fließkomma (Kachelmitte = x+0.5), Richtungen in Radiant (0 = Osten, π/2 = Süden), Zeiten in ms.
 // tick() mutiert den Zustand und liefert Events für die Darstellung (Positionen, Ziele, Dauern für Animationen).
-import { findPath, castRay, lineOfSight } from './path.js';
-import { MISSION_BY_ID, pickSetup, buildSetup } from './missions.js';
+import { findPath, castRay, lineOfSight, distField } from './path.js';
+import { MISSION_BY_ID, pickSetup, buildSetup, seeded } from './missions.js';
+import { EVENT_BY_ID } from './advent-missions.js';
 import { ABILITIES, FIXED, params } from './abilities.js';
 export { ABILITIES, POOLS, FIXED, params } from './abilities.js';
 
@@ -37,7 +38,8 @@ export const ENEMY_TYPES = {
       // v10: eigene Sprüche statt der allgemeinen Fähigkeits-Sprüche (own); [kind] je Aufgabe, task/taskEnd für den Rest, heard fürs Klappern
       crash: ['Depot? Mein Depot ist die Beinpresse.', 'Rot? Rot ist nur mein Kopf nach Kieser.'], panik: ['Schnell zu Kieser, bevor einer meine Beinpresse nimmt!'],
       insider: ['Gratis Bulletproof Coffee? Bin unterwegs.'], task: ['Moment, nach Kieser bin ich zu breit für so was.', 'Mach ich. Nach meinem Bulletproof Coffee.'],
-      taskEnd: ['Egal. Nach Kieser ist mir alles egal.', 'Kein Kaffee da? Dann halt Kieser.'], heard: ['Klappert da wer mit meinen Hantelscheiben?'] },
+      taskEnd: ['Egal. Nach Kieser ist mir alles egal.', 'Kein Kaffee da? Dann halt Kieser.'], heard: ['Klappert da wer mit meinen Hantelscheiben?'],
+      talk: ['Nach Kieser bin ich so breit, ich pass durch keine Tür!', 'Kennst du Bulletproof Coffee? Mit Butter.', 'Komm mit zu Kieser. Danach bist du breit.'] }, // v18: Festquatschen
     labels: { crash: '+20 kg', panik: 'ZU KIESER!', insider: 'Kaffee?' }, // Ansicht: statt Depot-Kursen, VERKAUFEN! und Freibier?
   },
   camper: {
@@ -69,6 +71,76 @@ export const ENEMY_TYPES = {
       crash: ['Rot? Mein Depot ist aus Videos.', 'Egal. Ich dreh ein Video darüber.'], panik: ['Angebot! Nur noch heute!'], insider: ['Code? Schreib CODE in die Kommentare.'],
       task: ['Nach dem Video. Erst das Video.', 'Moment, ich bin noch im Dreh.'], taskEnd: ['Schnitt. Weiter geht’s.', 'Das kommt nicht ins Video.'], heard: ['Klappert da jemand mit meinen Säcken?'] },
     labels: { crash: '+1 Video', panik: 'ANGEBOT!', insider: 'Code?' },
+  },
+  // v18 §1.1: Rüther als Hindernis. face = echtes Gesicht sprites/<id>.png (kein gemaltes Sprite); opt = Vorgaben für die
+  // Eigenschaften je Gegner (talks, tag, cost, confiscate, resets …, siehe addEnemy). Sie kämpfen nie, sie quatschen fest.
+  hildegard: {
+    name: 'Hildegard', sight: 6, angle: 90, speed: 2, hp: 120, dps: 4, face: 'hildegard', opt: { talks: 6000 },
+    lines: { sus: ['Junge? Bist du das?', 'Wer schleicht da durch meinen Flur?'], talk: ['Junge, komm mal her!', 'Hast du schon gehört? Die von nebenan …', 'Nimm dir Plätzchen mit, du bist so dünn!', 'Setz dich. Ich muss dir was erzählen.'],
+      take: ['Das kommt erst zur Bescherung! Und du deckst den Tisch.', 'Was schleppst du da? Gib her. Tisch decken!'], reset: ['Wer hat das denn wieder rausgezogen?', 'Das gehört so nicht!'],
+      calm: ['Na, dann eben nicht.', 'Ich sag ja nix. Aber ich denk mir meinen Teil.'], wake: ['Ich hab nur kurz die Augen zugemacht!'], sleep: ['Zzz … Junge …'], task: ['Gleich. Erst erzähl ich das noch zu Ende.'] },
+  },
+  viktor: {
+    name: 'Viktor', sight: 4, angle: 120, speed: 2.8, hp: 120, dps: 4, face: 'viktor', opt: { talks: 6000 },
+    lines: { sus: ['Moment. Das muss man erst mal ausdiskutieren.'], talk: ['Duschen ist eine Erfindung der Seifenindustrie.', 'Ungeschlagen logisch: Wer nicht schwitzt, muss nicht duschen.', 'Lass uns das mal in Ruhe ausdiskutieren.', 'Früher hat man sich auch nur samstags gewaschen.'],
+      calm: ['Siehst du. Keine Argumente mehr.'], wake: ['Hab ich gewonnen?'], gas: ['*pfffft*', 'Das war ich nicht.'], cornered: ['Na gut. Aber nur kalt und kurz.', 'Ich geh ja schon. Unter Protest!'], give: ['Kalt. Und ohne Seife. Das ist mein letztes Wort.'], soap: ['SEIFE! Da geh ich nicht vorbei!'] },
+  },
+  ramona: {
+    name: 'Ramona', sight: 6, angle: 80, speed: 2.4, hp: 120, dps: 4, face: 'ramona', opt: { talks: 5000 },
+    lines: { sus: ['Kunde oder nur gucken?'], talk: ['Feierabend! Die Kasse ist zu!', 'Alles muss raus! Du auch!', 'Das ist noch gut. Das ist erst seit 2019 abgelaufen.', 'Zwei Lose zum Preis von dreien!'], reset: ['Das hängt da nicht. Sale mach ich selber.'], calm: ['Dann nicht. Der Sale ist eh gleich vorbei.'], wake: ['Ist schon Feierabend?'] },
+  },
+  micha: {
+    name: 'Micha', sight: 4, angle: 70, speed: 2.2, hp: 120, dps: 4, face: 'micha', opt: { talks: 5000 },
+    lines: { sus: ['Lag? Oder schleicht da wer?'], talk: ['Warte. Nur noch die eine Runde.', 'Halt mal den Controller. Nur kurz.', 'Hast du meine PS3 gesehen?', 'Ich steh hier seit fünf Uhr. Hinten anstellen.'], calm: ['Egal. Respawn.'], wake: ['Wer hat pausiert?'] },
+  },
+  christian: {
+    name: 'Christian', sight: 6, angle: 80, speed: 2.3, hp: 120, dps: 4, face: 'christian', opt: { talks: 7000 },
+    lines: { sus: ['Moment, ein Interessent?'], talk: ['Plus 70 Prozent. Hast du schon Bitcoin?', 'Ich war Vice President. Hör mir kurz zu.', 'Wer jetzt nicht kauft, kauft später teurer.', 'Das hab ich bei der Deutschen Bank gelernt.'], calm: ['Der kauft noch. Später. Teurer.'], wake: ['Wie steht der Kurs?'] },
+  },
+  // v18 §3.4: anonyme Figuren der neuen Schauplätze (Sprites art/<sprite>.png, 64×64)
+  trinker: {
+    name: 'Glühwein-Trinker', sight: 4, angle: 100, speed: 1.6, hp: 60, dps: 3, sprite: 'q-trinker', opt: { torkel: true, talks: 4000 },
+    lines: { sus: ['Hicks. Wer bist du denn?'], talk: ['Noch einen mit Schuss! Du auch?', 'Ich hab dich lieb, Kollege.', 'Früher war mehr Lametta.'], calm: ['Wo ist mein Becher?'], wake: ['Hicks.'] },
+  },
+  security: {
+    name: 'Security', sight: 7, angle: 60, speed: 2.6, hp: 90, dps: 6, sprite: 'q-security',
+    lines: { sus: ['Stehen bleiben. Tasche auf.'], talk: ['Taschenkontrolle. Dauert nur einen Moment.', 'Glasflaschen sind hier verboten.'], alert: ['Halt! Sicherheitsdienst!'], calm: ['Weitergehen.'], wake: ['Funkspruch verpasst.'] },
+  },
+  nikolaus: {
+    name: 'Nikolaus-Darsteller', sight: 5, angle: 160, speed: 1.8, hp: 70, dps: 4, sprite: 'q-nikolaus', opt: { talks: 5000 },
+    lines: { sus: ['Ho? Wer kommt denn da?'], talk: ['Ho ho ho! Warst du auch artig?', 'Sag erst mal ein Gedicht auf!', 'Ich mach das nur nebenbei. Eigentlich bin ich Schauspieler.'], calm: ['Der Nächste, bitte.'], wake: ['Der Bart juckt.'] },
+  },
+  budenmann: {
+    name: 'Budenbesitzer', sight: 5, angle: 100, speed: 2, hp: 80, dps: 5, sprite: 'q-budenmann',
+    lines: { sus: ['Was machst du da an meiner Bude?'], talk: ['Probieren! Drei Reibekuchen, fünf Euro!', 'Finger weg von meiner Bude!', 'Bitcoin? Hier gibt’s nur Bares.'], reset: ['Wer hängt hier Schilder auf?'], alert: ['Finger weg von meiner Bude!'], calm: ['Kundschaft heutzutage.'], wake: ['Das Fett ist kalt.'] },
+  },
+  tante: {
+    name: 'Tante', sight: 5, angle: 110, speed: 1.8, hp: 70, dps: 3, sprite: 'q-tante', opt: { talks: 6000 },
+    lines: { sus: ['Ist das nicht der Kleine von der Hildegard?'], talk: ['Bist du groß geworden! Komm mal her!', 'Und, hast du schon eine Freundin?', 'Hast du gehört, was die Hildegard erzählt?', 'Früher warst du so ein süßes Kind.'], calm: ['Die Jugend. Immer in Eile.'], wake: ['Gibt es schon Kuchen?'] },
+  },
+  kollege: {
+    name: 'Kollege', sight: 5, angle: 90, speed: 2, hp: 70, dps: 4, sprite: 'q-kollege', opt: { talks: 5000 },
+    lines: { sus: ['Ach, der Rüther?'], talk: ['Hast du die Zinsen gesehen?', 'Bei 3,5 Prozent hätte ich festgemacht.', 'Tagesgeld oder Festgeld, was meinst du?', 'Und, wie läuft’s in der Abteilung?'], calm: ['Na dann. Man sieht sich am Buffet.'], wake: ['Ist das Buffet eröffnet?'] },
+  },
+  chef: {
+    name: 'Abteilungsleiter', sight: 7, angle: 70, speed: 2.4, hp: 90, dps: 5, sprite: 'q-chef', opt: { talks: 8000 },
+    lines: { sus: ['Rüther? Sind Sie das?'], talk: ['Rüther! Gut, dass ich Sie treffe.', 'Kurzes Feedback-Gespräch. Jetzt.', 'Wir müssen über Ihre Ziele reden.'], calm: ['Wir sprechen im neuen Jahr.'], wake: ['Wo war ich? Synergien.'] },
+  },
+  wachmann: {
+    name: 'Sicherheitsdienst', sight: 7, angle: 60, speed: 2.6, hp: 90, dps: 6, sprite: 'q-wachmann',
+    lines: { sus: ['Ihren Hausausweis, bitte.'], talk: ['Besucher nur in Begleitung.', 'Ich begleite Sie zurück zum Empfang.'], alert: ['Halt! Hausausweis!'], calm: ['Etage ist sauber.'], wake: ['Schichtwechsel?'] },
+  },
+  putzkraft: {
+    name: 'Putzkolonne', sight: 4, angle: 120, speed: 1.8, hp: 60, dps: 3, sprite: 'q-putzkraft',
+    lines: { sus: ['Wer läuft da über den nassen Boden?'], talk: ['Nicht über den nassen Boden!', 'Hier wird gerade gewischt. Warten.'], reset: ['Wer verstellt hier alles?'], alert: ['Nicht über den nassen Boden!'], calm: ['Alles noch mal wischen.'], wake: ['Der Eimer!'] },
+  },
+  xmasberater: {
+    name: 'Berater im Weihnachtspulli', sight: 6, angle: 70, speed: 2.4, hp: 60, dps: 5, sprite: 'q-berater-xmas',
+    lines: { sus: ['Haben Sie kurz Zeit?', 'Das Weihnachtsangebot gilt nur heute.'], talk: ['Das Premium-Upgrade. Nur noch 12 Personen bestellen.', 'Zu Weihnachten schenke ich Ihnen 0,00 € Rabatt.', 'Unterschreiben Sie hier. Und hier. Und hier.'], alert: ['Ein Interessent!'], calm: ['Kein Interesse. Schade.'], wake: ['Wo ist mein Headset?'] },
+  },
+  trollkid: {
+    name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
+    lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
   },
 };
 
@@ -117,7 +189,17 @@ const BUCH = ['4,9 von 5 Sternen?', 'Über 1.000 Millionäre …', 'Kein Füllma
 const QUEUE_NEAR = 2.3;
 
 // V Wasseranschluss (fest, Sicht frei), B Baum zum Anzünden und T Baum/Deko (fest, blockieren Sicht), W Wasser (nicht begehbar, Sicht frei)
-const WALK = new Set('.DPX~'), OPAQUE = new Set('#LCSK~BT'), SOLID = new Set('#LCSKVBT');
+// v18: Z Zielbereich, k knarzende Diele, i Eisplatte (nur Rüther, bricht nach dem Betreten zu W); O/Q Objekt aus der Legende (Q blockiert Sicht)
+const WALK = new Set('.DPX~Zki'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
+// v18 §6: Werte der neuen Mechaniken (Mission kann die meisten überschreiben)
+const USE_MS = 3000, SEARCH_MS = 2500, TRAP_MS = 4000, NOISE_EVERY = 1500, CAUGHT_MS = 4000, GRACE_MS = 4000, IMMUNE_MS = 2500;
+const WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_MS = 1500, RUN_HOLD = 3000, RUN_FREE = 5000, SOAP_MS = 600;
+// Fliehender Viktor: fear = ab diesem Wegabstand weicht er aus, panic = näher kommt ihm keiner (sonst gibt er auf), talkR/pairR/talkMs Diskussion,
+// stay = so lange im Ziel, bis es zählt
+const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
+const BASE = new Set(['flee', 'run', 'hunting', 'sleep']); // Grundzustände statt Patrouille
+const OPT_KEYS = ['talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker'];
+const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
 const TIMED = new Set(['stunned', 'eating', 'bribed']);
@@ -130,10 +212,13 @@ const FAIL = {
   noPair: 'Zum Tratschen braucht es zwei.', charges: 'Für heute ist Feierabend aufgebraucht.', quits: 'Der kündigt nicht.', far: 'Zu weit weg.',
   noDoze: 'Keine Wache in der Nähe, die ein Nickerchen braucht.', noRumor: 'Keine Wache in der Nähe, die das Gerücht hört.', noWay: 'Da kommt die Wache nicht hin.',
   notYours: 'Das ist nicht dein Rüther.', // v11 Koop: Befehl an die Einheit des Partners
+  // v18
+  held: 'Kommt gerade nicht weg.', needs: 'Dafür fehlt noch was.', hands: 'Hände voll.', wait: 'Noch nicht wieder.', noSoap: 'Keine Seife mehr.',
+  blocked: 'Da steht jemand in der Tür.', noDoor: 'Die Tür bleibt, wie sie ist.', locked: 'Abgeschlossen. Dafür braucht es den Schlüssel.',
   noViewer: 'Keine Wache in der Nähe, die das Video sieht.', noLoot: 'Nichts zu verzinsen.', // v13 Moshe
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
-const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“' };
+const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“' };
 
 const rad = d => d * Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -148,9 +233,10 @@ export const tileAt = (st, x, y) => {
   x = Math.floor(x); y = Math.floor(y);
   return x < 0 || y < 0 || x >= st.w || y >= st.h ? '#' : st.tiles[y * st.w + x];
 };
-const walkable = st => (x, y) => WALK.has(st.tiles[y * st.w + x]);
+// v18: Viktors Giftgas-Wand (st.stink) hält Rüther auf
+const walkable = st => (x, y) => { const i = y * st.w + x; return WALK.has(st.tiles[i]) && !(st.stink[i] > st.time); };
 // Gegner kommen nicht durch die Firewall (st.wall), Rüther schon
-const walkE = st => (x, y) => { const i = y * st.w + x; return WALK.has(st.tiles[i]) && !(st.wall[i] > st.time); };
+const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return WALK.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
 // Sicht blockieren Wände/Deckung, Gas und Nebel (st.smoke: Deobombe); die blickdichte Firewall (st.fwOpaque) nur für Gegner (foe)
 const blocker = (st, foe = false) => (x, y) => {
   if (x < 0 || y < 0 || x >= st.w || y >= st.h) return true;
@@ -167,7 +253,7 @@ const lvl = n => Math.min(3, Math.max(1, Math.floor(n) || 1));
 const quitting = e => e.state === 'task' && e.task.kind === 'feierabend';
 const isOut = e => e.state === 'ko' || quitting(e); // KO, gefesselt, gekündigt
 const canTask = e => !isOut(e) && !TIMED.has(e.state);
-const coneOn = e => CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone);
+const coneOn = e => !e.away && (CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone)); // v18: away = schaut im Takt weg
 const nearest = (st, p, r, ok, n = Infinity) => st.enemies.filter(e => ok(e) && dist(e, p) <= r).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, n);
 const inRect = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1; };
 const zoneOf = (st, kind, p, flag) => st.effects.find(f => f.kind === kind && f.until > st.time && (!flag || f[flag]) && inRect(f, p.x, p.y));
@@ -202,12 +288,16 @@ function resolveSetup(m, setup, variant, rng) {
 // variant: nur Kompatibilität (id/Objekt); team: Kampfwerte (makeFighter), 1–3; bei mission.solo nur dieser Rüther.
 // team[i].loadout (loadoutFor aus progress.js): [{id, level}, {id, level}, {id, level}|null]; fehlt es, gelten die 2 festen auf Stufe 1.
 // v11 Koop: maxUnits (Koop 4, alle Karten haben 9 Plattform-Felder); team[i].owner 'host'|'guest' wird unit.owner (sonst null).
-export function createQuest({ mission, setup, variant, team, rng = Math.random, maxUnits = 3 }) {
-  const m = typeof mission === 'string' ? MISSION_BY_ID[mission] : mission;
-  if (!m) throw new Error('Unbekannte Mission');
+// v18: speedMult = Tempo-Faktor der eigenen Einheiten; Mission auch aus EVENT_BY_ID; layout.over und variant.over überschreiben Missionsfelder
+// (z. B. Stromausfall: over: { dark: true }); legend = Objekte je Karten-Zeichen (Mission, vom Layout ergänzt).
+export function createQuest({ mission, setup, variant, team, rng = Math.random, maxUnits = 3, speedMult = 1 }) {
+  const m0 = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
+  if (!m0) throw new Error('Unbekannte Mission');
   if (!team?.length) throw new Error('Kein Team');
-  const { setup: su, built: b } = resolveSetup(m, setup, variant, rng);
+  const { setup: su, built: b } = resolveSetup(m0, setup, variant, rng);
   const v = b.variant, rows = b.map;
+  const lo = b.layout !== m0 ? b.layout?.over : null, m = lo || v.over ? { ...m0, ...lo, ...v.over } : m0;
+  const legend = { ...m.legend, ...(b.layout !== m0 ? b.layout?.legend : null) };
   const h = rows.length, w = rows[0].length;
   const coinMap = b.coins && typeof b.coins === 'object' ? b.coins : null;
   const coins0 = typeof b.coins === 'number' ? b.coins : b.layout?.coins ?? m.coins ?? 2;
@@ -218,21 +308,41 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
     over: false, result: null, reason: null, paused: null, pausedBy: null, kieser: 0, videos: 0, fine: 0, solo: m.solo || null,
     units: [], enemies: [], objs: [], doors: [], pads: [], spots: [], effects: [], pending: [],
     delivered: 0, objective: null, gate: { x: b.gate[0], y: b.gate[1] }, lastSighting: null, nextId: 1, rng, dmgScale: 1, hpScale: 1,
+    // v18
+    legend, things: m.things || {}, zone: [], stink: new Float64Array(w * h), wake: 0, oven: m.oven ? { until: m.oven.ms, ms: m.oven.ms } : null,
+    soap: m.soap || 0, laps: 0, brought: 0, cost: 0, caught: 0, broken: [], taktB: false, fleeDone: false, dark: !!m.dark, winter: !!m.winter,
+    speedMult: speedMult > 0 ? +speedMult : 1, lapK: m.objective.alert || 0, dyn: !!(m.closable || m.flee || m.key),
+    taktAt: m.takt?.at ? { x: (b.mirror ? w - 1 - m.takt.at[0] : m.takt.at[0]) + 0.5, y: m.takt.at[1] + 0.5 } : null,
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (legend[rows[y][x]]) { // Objekt aus der Legende: count = wie oft erledigt, open/content beim Suchen, cdUntil Sperre, free = Zutat schon bezahlt
+      st.objs.push({ id: st.objs.length, kind: 'obj', ch: rows[y][x], x, y, count: 0, done: false, doneAt: 0, open: false, content: null, cdUntil: 0, free: false });
+      st.tiles.push(legend[rows[y][x]].tall ? 'Q' : 'O');
+      continue;
+    }
+    if (rows[y][x] === 'Z') st.zone.push({ x, y });
     const ch = rows[y][x], kind = OBJ_TILE[ch], o = kind && { id: st.objs.length, kind, x, y };
     if (kind === 'vault') o.coins = coinMap?.[`${x},${y}`] ?? coins0;
     else if (kind === 'item') Object.assign(o, { taken: false, by: -1, delivered: false });
     else if (kind) o.done = false;
     if (kind === 'tree') Object.assign(o, { litAt: 0, spotted: false });
     if (o) st.objs.push(o);
-    else if (ch === 'D' || ch === 'L') st.doors.push({ id: st.doors.length, x, y, locked: ch === 'L', opening: false });
+    else if (ch === 'D' || ch === 'L') st.doors.push({ id: st.doors.length, x, y, locked: ch === 'L', opening: false, closed: false });
     else if (ch === 'P') st.pads.push({ x, y });
     st.tiles.push(ch === 'X' ? '.' : ch);
   }
+  // v18 §6.5 Suchen: Inhalt je Gruppe (gleiches Zeichen) aus dem Missions-Seed: hits Treffer, traps Fallen, Rest leer
+  const srng = seeded((su.seed ^ 0x9E3779B9) >>> 0);
+  for (const ch of Object.keys(legend)) {
+    const D = legend[ch], hits = D.hits ?? 1;
+    if (D.kind !== 'search') continue;
+    st.objs.filter(o => o.ch === ch).map(o => [srng(), o]).sort((p, q) => p[0] - q[0])
+      .forEach(([, o], k) => { o.content = k < hits ? 'hit' : k < hits + (D.traps || 0) ? 'trap' : 'empty'; });
+  }
   const type = m.objective.type;
-  const total = type === 'steal' ? st.objs.reduce((s, o) => s + (o.coins || 0), 0) : COUNTED[type] ? st.objs.filter(o => o.kind === COUNTED[type]).length : 1;
-  st.objective = { type, label: m.objective.label, done: 0, total, min: m.objective.min ?? total };
+  const total = type === 'steal' ? st.objs.reduce((s, o) => s + (o.coins || 0), 0) : COUNTED[type] ? st.objs.filter(o => o.kind === COUNTED[type]).length
+    : type === 'do' ? st.objs.reduce((s, o) => s + goalN(st, o), 0) : type === 'laps' || type === 'bring' ? m.objective.n ?? 1 : 1;
+  st.objective = { type, label: m.objective.label, done: 0, total, min: m.objective.min ?? total, thing: m.objective.thing ?? null };
   // Start auf der Plattform, von der Mitte aus
   const cx = st.pads.reduce((s, p) => s + p.x, 0) / st.pads.length, cy = st.pads.reduce((s, p) => s + p.y, 0) / st.pads.length;
   st.spots = [...st.pads].sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
@@ -249,6 +359,9 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
       x: p.x + 0.5, y: p.y + 0.5, dir: 0, state: 'idle', path: [], goal: { x: p.x, y: p.y }, intent: null, busy: null,
       carry: 0, item: false, cd: {}, down: false, swingAt: 0,
       abilities, charges, disguiseUntil: 0, disguiseK: 1, vpSend: null, quickSteal: false, zins: null, interest: 0, // v13: Zinseszins
+      // v18: thing = getragene Sache (Name aus mission.things), held = steht fest { until, by }, slowK/tags dauerhaft langsamer (Plätzchentüte),
+      // clink = Klirr-Leiste 0…1, lap = läuft gerade durchs Bild, tile = Kachelindex (Eis, Dielen)
+      thing: null, thingFrom: -1, held: null, immuneUntil: 0, slowK: 1, tags: [], clink: 0, lap: null, tile: p.y * w + p.x,
 
       owner: f.owner === 'host' || f.owner === 'guest' ? f.owner : null,
     });
@@ -273,7 +386,13 @@ function addEnemy(st, d) {
     path: [], goal: null, target: null, seen: -1, lastSeen: null, lostT: 0, swingAt: 0, repathAt: 0, bait: null, tied: false,
     reinforcement: !!d.reinforcement, coffeeAt: T.coffee ? st.time + rollMs(st, T.coffee.every) : 0, buzzUntil: 0, barkAt: 0,
     task: null, sightK: 1, tearyUntil: 0, grumpyUntil: 0, calmUntil: 0, spyUntil: 0, spyR: 0, saleAt: 0, revealed: false, melee: false, gone: false,
+    // v18: opt = Eigenschaften (Typ-Vorgabe T.opt, vom Gegner in den Missionsdaten überschrieben); base = Grundzustand statt Patrouille;
+    // away = schaut im Takt gerade weg
+    opt: { ...T.opt }, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
   };
+  for (const k of OPT_KEYS) if (d[k] != null) e.opt[k] = d[k];
+  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : null;
+  if (e.base) e.state = e.base;
   st.enemies.push(e);
   return e;
 }
@@ -302,14 +421,16 @@ export function questSummary(st) {
     result: st.result, reason: st.reason, missionId: st.missionId, layoutId: st.layoutId, variantId: st.variantId, mirror: st.mirror, setup: st.setup,
     score: Math.max(0, o.done - leftBehind), objective: { done: o.done, total: o.total, min: o.min }, timeMs: st.time, alarmFree,
     delivered: st.delivered, leftBehind, kieser: st.kieser, videos: st.videos, fine: st.fine,
+    // v18: cost = Sats-Abzug durchs Festquatschen (wie fine vom Aufrufer abzuziehen), caught = wie oft festgequatscht; nur wenn es welche gab
+    ...(st.cost || st.caught ? { cost: st.cost, caught: st.caught } : null),
   };
 }
 
 // ---------- v11 Koop: Schnappschuss (Host → Gast) ----------
 // Alles außer dem Statischen (gleich aus createQuest mit gleichen Argumenten). Rasterflächen dünn als [i, bis, i, bis, …], nur aktive.
 // ponytail: immer volle Schnappschüsse (ca. 6–8 KB); Deltas erst, wenn es über echtes Bluetooth ruckelt.
-const STATIC = new Set(['tiles', 'paths', 'rng', 'mission', 'variant', 'layout', 'theme', 'w', 'h', 'gate', 'pads', 'spots', 'setup']);
-const GRIDS = new Set(['gas', 'smoke', 'wall', 'fwOpaque']);
+const STATIC = new Set(['tiles', 'paths', 'rng', 'mission', 'variant', 'layout', 'theme', 'w', 'h', 'gate', 'pads', 'spots', 'setup', 'legend', 'things', 'zone', 'taktAt']);
+const GRIDS = new Set(['gas', 'smoke', 'wall', 'fwOpaque', 'stink']);
 const KEEP = new Set(['units', 'enemies', 'objs', 'doors']); // Objekt-Identität bleibt (die View hängt Interpolation per WeakMap daran)
 // JSON-fest: Unendlich → ±MAX_VALUE (vergleicht sich gleich), undefined/NaN → null, Kommazahlen auf 3 Stellen, -0 → 0
 function pack(v) {
@@ -362,14 +483,17 @@ export function applyQuestSnapshot(st, snap) {
     } else st[k] = v;
   }
   // Aufgebrochene Türen: die Kachel ist statisch, folgt aber den Türen (Sicht, Wege, Zeichnen)
-  for (const d of st.doors) if (isObj(d) && !d.locked && tileAt(st, d.x, d.y) === 'L') st.tiles[Math.floor(d.y) * st.w + Math.floor(d.x)] = 'D';
+  for (const d of st.doors) if (isObj(d) && !d.locked && !d.closed && tileAt(st, d.x, d.y) === 'L') st.tiles[Math.floor(d.y) * st.w + Math.floor(d.x)] = 'D';
+  // v18: geschlossene Türen und gebrochene Eisplatten folgen ebenso
+  for (const d of st.doors) if (isObj(d) && d.closed && tileAt(st, d.x, d.y) === 'D') st.tiles[Math.floor(d.y) * st.w + Math.floor(d.x)] = 'L';
+  if (Array.isArray(st.broken)) for (const i of st.broken) if (Number.isInteger(i) && st.tiles[i] === 'i') st.tiles[i] = 'W';
 }
 
 // Kegelmaße; liefert ein geteiltes Objekt (Sichtprüfung je Gegner × Rüther × Schritt ohne Allokation), sofort auslesen
 const CONE = { range: 0, half: 0 };
 const coneOf = (st, e) => {
   const T = ENEMY_TYPES[e.type], c = buzzed(st, e) ? T.coffee : null;
-  CONE.range = T.sight * (st.fullAlarm ? FULL_CONE : 1) * (c ? c.sight : 1) * e.sightK; CONE.half = rad(T.angle * (c ? c.angle : 1)) / 2;
+  CONE.range = T.sight * (st.fullAlarm ? FULL_CONE : 1) * (c ? c.sight : 1) * e.sightK * (st.dark ? 0.5 : 1) * (1 + st.lapK * st.laps); CONE.half = rad(T.angle * (c ? c.angle : 1)) / 2;
   return CONE;
 };
 
@@ -431,6 +555,10 @@ export function tick(st, dt, cmds = []) {
   st.time += dt;
   st.contact = false;
   const done0 = st.objective.done;
+  // v18: Weck-Leiste klingt ab, Takt der Mission (Karaoke, Kamera): Phase b
+  if (st.wake > 0) st.wake = Math.max(0, st.wake - (st.mission.wake?.decay ?? WAKE_DECAY) * dt / 1000);
+  const tk = st.mission.takt;
+  if (tk) st.taktB = (st.time + (tk.offset || 0)) % (tk.a + tk.b) >= tk.a;
   // fällige Wurf-/Effekt-Folgen
   if (st.pending.length) {
     const due = st.pending.filter(p => p.at <= st.time);
@@ -458,6 +586,7 @@ export function tick(st, dt, cmds = []) {
   const o = st.objective;
   if (o.done !== done0) ev.push({ type: 'objective', kind: o.type, label: o.label, done: o.done, total: o.total, min: o.min, reached: o.done >= o.min });
   if (st.paused) return ev; // Kieser: Rest nach resume
+  if (st.mission.finish === 'goal' && o.done >= o.min) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
   // globaler Alarm
   if (!st.contact) st.alarm = Math.max(0, st.alarm - ALARM_DECAY * dt / 1000);
   if (!st.fullAlarm && st.alarm >= 0.999) {
@@ -470,16 +599,19 @@ export function tick(st, dt, cmds = []) {
   if (st.fullAlarm && st.time >= st.reinforceAt) { st.reinforceAt += REINFORCE_MS; reinforce(st, ev); }
   if (st.units.every(u => u.down)) end(st, 'fail', 'allDown', ev);
   else if (st.timeLimit != null && st.time >= st.timeLimit) end(st, o.type === 'steal' && o.done >= o.min ? 'success' : 'fail', 'time', ev);
+  else if (st.oven && st.time >= st.oven.until) end(st, 'fail', 'burnt', ev); // v18 §6.9 Ofen-Uhr
   return ev;
 }
 
+// result: 'success' | 'fail' | 'abort' | 'half' (v18: Stefan war schneller, halbe Belohnung); texts[reason] geht vor dem Standardtext
 function end(st, result, reason, ev) {
+  if (st.over) return;
   st.over = true; st.result = result; st.reason = reason; st.paused = null;
   for (const u of st.units) { u.path = []; u.intent = null; u.busy = null; }
   const o = st.objective, t = st.mission.texts, late = reason === 'time' && o.done >= o.min; // Ziel geschafft, nur nicht abgehoben: kein „Heizung brummt weiter“
   const why = reason === 'allDown' && st.solo ? `${st.units[0].name} ${END_TEXT.soloDown}` : END_TEXT[reason];
-  const text = result === 'success' ? t.success : result === 'abort' ? END_TEXT.abort : late ? END_TEXT.late
-    : reason === 'caught' && t.caught ? t.caught : `${why} ${t.fail}`;
+  const text = result === 'success' ? t.success : result === 'half' ? t.half || t.success : result === 'abort' ? END_TEXT.abort : late ? END_TEXT.late
+    : t[reason] ? t[reason] : `${why} ${t.fail}`;
   ev.push({ type: 'end', result, reason, text, setup: st.setup, fine: st.fine, kieser: st.kieser, videos: st.videos, summary: questSummary(st) });
 }
 
@@ -490,6 +622,12 @@ function updateObjective(st) {
   if (o.type === 'steal') o.done = st.delivered;
   else if (COUNTED[o.type]) o.done = doneCount(st, COUNTED[o.type]);
   else if (o.type === 'fetch') o.done = st.objs.some(x => x.kind === 'item' && x.delivered) ? 1 : 0;
+  // v18: do = erledigte Ziel-Objekte (zählt live: Zurücksetzer machen es wieder weniger), reach = alle im Zielbereich, laps, bring, flee
+  else if (o.type === 'do') o.done = st.objs.reduce((s, x) => s + Math.min(x.count || 0, goalN(st, x)), 0);
+  else if (o.type === 'reach') { const up = st.units.filter(u => !u.down); o.done = up.length && up.every(u => tileAt(st, u.x, u.y) === 'Z') ? 1 : 0; }
+  else if (o.type === 'laps') o.done = st.laps;
+  else if (o.type === 'bring') o.done = st.brought;
+  else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
 }
 
@@ -510,21 +648,25 @@ function command(st, c, ev) {
   // v11 Koop: c.by ('host'|'guest') darf nur eigene Einheiten steuern; ohne by oder owner wie bisher. Wiederbeleben fremder geht (Ziel, nicht Täter)
   if (c.by && u.owner && u.owner !== c.by) return fail(ev, u, c.type, 'notYours');
   if (u.down) return fail(ev, u, c.type, 'down');
-  if (c.type === 'stop') { cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
+  if (u.held) return fail(ev, u, c.type, 'held'); // v18: festgequatscht
+  if (c.type === 'soap') return dropSoap(st, u, ev);
+  if (c.type === 'stop') { release(st, u, ev); cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
   // Fähigkeiten: c.ability, c.target, dazu je Zieltyp c.target2 {x,y}, c.dir 'h'|'v', c.face (Index des Teammitglieds)
   if (c.type === 'move') {
     if (!c.to) return fail(ev, u, 'move', 'target');
     const t = freeNear(st, u, Math.floor(c.to.x), Math.floor(c.to.y));
     if (!t) return fail(ev, u, 'move', 'path');
     const { path } = t, to = { x: t.x, y: t.y };
+    release(st, u, ev);
     cancelBusy(u, 'befehl', ev);
     u.intent = null; u.path = path; u.goal = to;
     return ev.push({ type: 'path', unit: u.i, to, path });
   }
-  const it = c.type === 'interact' ? interactIntent(st, u, c.obj, ev) : c.type === 'ability' ? abilityIntent(st, u, c, ev) : null;
+  const it = c.type === 'interact' ? interactIntent(st, u, c.obj, ev) : c.type === 'ability' ? abilityIntent(st, u, c, ev) : c.type === 'door' ? doorIntent(st, u, c, ev) : null;
   if (!it) return;
   // derselbe Auftrag noch mal (Tresor erneut angetippt): weiterarbeiten statt von vorn
   if (c.type === 'interact' && u.busy && (it.unit != null ? u.busy.unit === it.unit : u.busy.obj === it.obj)) return;
+  release(st, u, ev);
   cancelBusy(u, 'befehl', ev);
   u.path = []; u.goal = null; u.intent = it;
   pursue(st, u, ev, blocker(st)); // sofort, wenn in Reichweite (auch in der Pause), sonst Weg berechnen
@@ -537,13 +679,15 @@ function interactIntent(st, u, obj, ev) {
     // Wer mitten im Schritt umfällt, liegt bis 0,71 neben der Kachelmitte; A* misst near aber von Mitte zu Mitte
     return { kind: 'interact', unit: t.i, range: REACH + 0.75, near: REACH };
   }
-  const o = obj && typeof obj === 'object' ? st.objs.find(x => x.x === Math.floor(obj.x) && x.y === Math.floor(obj.y)) : st.objs[obj];
+  const o = obj && typeof obj === 'object' ? st.objs.find(x => x.x === Math.floor(obj.x) && x.y === Math.floor(obj.y) && !x.gone) : st.objs[obj];
   if (!o) return fail(ev, u, 'interact', 'target');
   if (!checkObj(st, u, o, ev)) return null;
   return { kind: 'interact', obj: o.id, range: REACH, near: REACH };
 }
 
 function checkObj(st, u, o, ev) {
+  if (o.kind === 'soap') return o.gone ? fail(ev, u, 'interact', 'target') : true;
+  if (o.kind === 'obj') return checkUse(st, u, o, ev);
   if (o.kind === 'vault') {
     if (o.coins <= 0) return fail(ev, u, 'interact', 'empty', { obj: o.id });
     if (u.carry >= CARRY_MAX) return fail(ev, u, 'interact', 'full', { obj: o.id });
@@ -613,6 +757,7 @@ function abilityIntent(st, u, c, ev) {
 
 // Wo liegt das Ziel der Absicht gerade? null = ungültig geworden.
 function intentPos(st, u, it) {
+  if (it.kind === 'door') return mid(st.doors[it.door]);
   if (it.unit != null) { const t = st.units[it.unit]; return t.down ? t : null; }
   if (it.obj != null && it.kind === 'interact') return mid(st.objs[it.obj]);
   const t = it.target;
@@ -631,7 +776,7 @@ function pursue(st, u, ev, blk) {
   const sight = !it.los || lineOfSight(blk, u.x, u.y, p.x, p.y);
   if (d <= it.range && sight) {
     u.intent = null; u.path = []; u.goal = null;
-    return it.kind === 'ability' ? cast(st, u, it, ev, blk) : begin(st, u, it, ev);
+    return it.kind === 'ability' ? cast(st, u, it, ev, blk) : it.kind === 'door' ? toggleDoor(st, u, it, ev) : begin(st, u, it, ev);
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
   if (u.path.length && it.tx === tx && it.ty === ty) return;
@@ -667,7 +812,8 @@ function freeNear(st, u, tx, ty) {
 
 // ---------- Rüther ----------
 
-const speedOf = u => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1);
+// v18: getragene Sache (things[name].slow), Plätzchentüte (slowK), Tempo-Faktor des Aufrufers (speedMult)
+const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult;
 
 // folgt ent.path (Kachelmitten); face=false lässt die Blickrichtung in Ruhe
 function walk(ent, speed, dt, face = true) {
@@ -682,16 +828,24 @@ function walk(ent, speed, dt, face = true) {
 function updateUnit(st, u, dt, ev, blk) {
   if (u.disguiseUntil) disguise(st, u, ev);
   if (u.zins) compound(st, u, ev);
-  if (!u.down) {
+  if (u.held && st.time >= u.held.until) { // v18: Gespräch vorbei, kurz Ruhe vor dem nächsten
+    u.held = null; u.immuneUntil = st.time + IMMUNE_MS;
+    if (!u.intent && u.goal) u.path = pathTo(st, u, u.goal.x, u.goal.y) || []; // läuft danach weiter, wohin er wollte
+    ev.push({ type: 'free', unit: u.i, x: u.x, y: u.y });
+  }
+  if (!u.down && !u.held) {
     if (u.busy) work(st, u, dt, ev);
     else {
       if (u.intent) pursue(st, u, ev, blk);
-      if (u.path.length) walk(u, speedOf(u), dt);
+      if (u.path.length && !walkable(st)(u.path[0].x, u.path[0].y)) reroute(st, u); // v18: Gas-Wand, gebrochenes Eis, Tür zu
+      if (u.path.length) walk(u, speedOf(st, u), dt);
+      tileStep(st, u, ev);
       if (tileAt(st, u.x, u.y) === 'P') deliver(st, u, ev);
     }
+    clinkStep(st, u, dt, ev);
     defend(st, u, ev);
   }
-  u.state = u.down ? 'down' : u.busy ? 'busy' : u.path.length ? 'move' : 'idle';
+  u.state = u.down ? 'down' : u.held ? 'held' : u.busy ? 'busy' : u.path.length ? 'move' : 'idle';
 }
 
 function begin(st, u, it, ev) {
@@ -699,6 +853,12 @@ function begin(st, u, it, ev) {
   if (it.unit != null) {
     const t = st.units[it.unit];
     b = { kind: 'revive', unit: t.i, obj: null, t: 0, ms: ACT_MS.revive }; at = t;
+  } else if (st.objs[it.obj].kind === 'soap' || st.objs[it.obj].kind === 'obj') { // v18: Seife aufheben, Objekt aus der Legende benutzen
+    const o = st.objs[it.obj], D = st.legend[o.ch];
+    if (!checkObj(st, u, o, ev)) return;
+    b = D ? { kind: 'use', obj: o.id, unit: null, t: 0, ms: o.open ? SOAP_MS : D.ms ?? (D.kind === 'search' ? SEARCH_MS : USE_MS), hold: !!D.hold, ready: false, noiseAt: 0 }
+      : { kind: 'soap', obj: o.id, unit: null, t: 0, ms: SOAP_MS };
+    at = mid(o);
   } else {
     const o = st.objs[it.obj];
     if (!checkObj(st, u, o, ev)) return;
@@ -720,6 +880,8 @@ function cancelBusy(u, reason, ev) {
 function work(st, u, dt, ev) {
   const b = u.busy;
   b.t += dt;
+  if (b.kind === 'use') return useStep(st, u, b, dt, ev);
+  if (b.kind === 'soap') return b.t >= b.ms && takeSoap(st, u, b, ev);
   if (NOISY.has(b.kind)) workNoise(st, u, dt, ev);
   if (b.t < b.ms) return;
   u.busy = null;
@@ -767,6 +929,11 @@ function deliver(st, u, ev) {
     u.item = false;
     if (o) { o.delivered = true; o.x = Math.floor(u.x); o.y = Math.floor(u.y); }
     ev.push({ type: 'deliver', unit: u.i, coins: 0, item: true, total: st.delivered, x: u.x, y: u.y });
+  }
+  if (u.thing && st.objective.type === 'bring' && u.thing === st.objective.thing) { // v18: Sache zur Plattform gebracht
+    st.brought++;
+    ev.push({ type: 'bring', unit: u.i, thing: u.thing, total: st.brought, x: u.x, y: u.y });
+    u.thing = null; u.thingFrom = -1;
   }
 }
 
@@ -1187,6 +1354,8 @@ function endTask(st, e, ev, why) {
   ev.push({ type: 'taskEnd', enemy: e.i, kind: k.kind, reason: why, x: e.x, y: e.y, say: say && own(st, e, ['taskEnd'], say) });
   if (why === 'gestört') return;
   if (k.kind === 'feierabend') return vanish(st, e, ev);
+  if (k.kind === 'leave') return vanish(st, e, ev, null); // v18: Tante räumt das Bad
+  if (k.kind === 'reset') return resetObj(st, e, st.objs[k.obj], ev);
   if (k.kind === 'tratsch' && k.swap) { // Stufe 3: beleidigt Runden tauschen (einmal je Paar)
     const o = st.enemies[k.pair];
     if (o.task?.kind === 'tratsch' && o.task.pair === e.i && o.task.swap) {
@@ -1206,9 +1375,9 @@ function endTask(st, e, ev, why) {
 }
 
 // „Feierabend!“: am Tor (oder nach der Frist) weg für die Mission. state 'ko' mit gone, damit alles andere ihn ignoriert.
-function vanish(st, e, ev) {
+function vanish(st, e, ev, say = 'Schönen Feierabend noch!') {
   Object.assign(e, { state: 'ko', reason: 'feierabend', gone: true, tied: false, path: [], goal: null, bait: null, suspicion: 0, seen: -1 });
-  ev.push({ type: 'gone', enemy: e.i, x: e.x, y: e.y, say: 'Schönen Feierabend noch!' });
+  ev.push({ type: 'gone', enemy: e.i, x: e.x, y: e.y, say, quit: say != null });
 }
 
 function wakeDozer(st, e, ev) {
@@ -1285,6 +1454,7 @@ function hordeStep(st, f, dt, ev) {
 // Liefert die Angelockten. emit=false: kein eigenes noise-Event (Bellen meldet sich selbst).
 function noise(st, x, y, r, kind, ev, src = null, emit = true) {
   const hit = [];
+  if (st.mission.wake && st.enemies.some(e => e.state === 'sleep' && Math.hypot(e.x - x, e.y - y) <= r)) addWake(st, x, y, -1, ev); // v18: Lärm neben der Schlafenden
   for (const e of st.enemies) {
     if (e.state === 'task' && e.task.kind === 'mittag' && Math.hypot(e.x - x, e.y - y) <= Math.min(r, e.task.wakeR)) wakeDozer(st, e, ev);
     if (e === src || !CALM.has(e.state) || e.bait != null || Math.hypot(e.x - x, e.y - y) > r) continue;
@@ -1419,7 +1589,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (u.i === skip || !sees(st, e, u, blk)) continue;
+    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
     const d = dist(e, u);
@@ -1446,7 +1616,9 @@ function updateEnemy(st, e, dt, ev, blk) {
   if (e.state === 'ko') return;
   const T = ENEMY_TYPES[e.type], fx = st.effects.length > 0;
   e.melee = false;
-  const gasEnd = T.flying || quitting(e) ? 0 : st.gas[Math.floor(e.y) * st.w + Math.floor(e.x)];
+  if (e.opt.takt) taktStep(st, e, dt);
+  if (st.dyn && e.path.length && !e.opt.flee && !walkE(st)(e.path[0].x, e.path[0].y)) { e.path = []; e.goal = null; } // v18: Tür inzwischen zu
+  const gasEnd = T.flying || quitting(e) || e.opt.flee ? 0 : st.gas[Math.floor(e.y) * st.w + Math.floor(e.x)];
   if (gasEnd > st.time) {
     if (e.state === 'stunned' && e.reason === 'gas') e.until = Math.max(e.until, gasEnd);
     else if (!TIMED.has(e.state)) stun(st, e, 'gas', gasEnd - st.time, ev, '*hust*');
@@ -1460,6 +1632,16 @@ function updateEnemy(st, e, dt, ev, blk) {
     wake(st, e, ev);
   }
   if (e.state === 'task' && taskStep(st, e, dt, ev, blk)) return;
+  // v18: Grundzustände (fliehen, rennen, jagen, schlafen), Festquatschen, im Takt wegschauen
+  if (e.base && e.state === 'patrol') e.state = e.base;
+  if (BASE.has(e.state)) return baseStep(st, e, dt, ev, blk);
+  if (e.state === 'talk') {
+    if (st.time < e.until) return turnTo(e, angTo(e, e.target), dt * 2);
+    calm(st, e, ev);
+    e.calmUntil = st.time + GRACE_MS;
+    return;
+  }
+  if (e.away) return;
   if (T.coffee && coffee(st, e, T.coffee, ev)) return;
   const seen = lookFor(st, e, blk);
   e.seen = seen ? seen.u.i : -1;
@@ -1471,7 +1653,7 @@ function updateEnemy(st, e, dt, ev, blk) {
   if (seen) {
     e.suspicion = Math.min(1, e.suspicion + seen.rate * dt / 1000);
     e.lastSeen = { x: seen.u.x, y: seen.u.y };
-    if (e.suspicion >= 1) return raiseAlert(st, e, seen.u, ev);
+    if (e.suspicion >= 1) return soft(st, e) ? confront(st, e, seen.u, ev) : raiseAlert(st, e, seen.u, ev);
     if (e.suspicion >= SUS_SHOW) {
       if (e.state !== 'suspicious') {
         e.state = 'suspicious'; e.reason = null; e.bait = null; e.repathAt = 0;
@@ -1488,7 +1670,7 @@ function updateEnemy(st, e, dt, ev, blk) {
   } else if (e.state !== 'investigate') e.suspicion = Math.max(0, e.suspicion - SUS_DECAY * dt / 1000);
 
   const speed = enemySpeed(st, e);
-  if (e.state === 'patrol') return patrol(st, e, dt);
+  if (e.state === 'patrol') return e.opt.resets && resetStep(st, e, ev) ? undefined : patrol(st, e, dt);
   if (e.state === 'investigate') {
     if (e.path.length) return walk(e, speed, dt);
     if (!e.until) { e.until = st.time + LOOK_MS; e.lookBase = e.dir; }
@@ -1558,7 +1740,7 @@ function patrol(st, e, dt) {
     if (st.time >= e.lookAt) { e.lookI = (e.lookI + 1) % dirs.length; e.lookAt = st.time + POST_LOOK_MS; }
     return turnTo(e, dirs[e.lookI % dirs.length], dt);
   }
-  if (e.goal !== wp) { e.path = patrolPath(st, e, wp); e.goal = wp; }
+  if (e.goal !== wp) { e.path = e.opt.torkel ? torkelPath(st, e, wp) : patrolPath(st, e, wp); e.goal = wp; }
   if (!e.path.length) return; // Wegpunkt unerreichbar: stehen bleiben statt jeden Schritt neu suchen
   walk(e, enemySpeed(st, e), dt);
 }
@@ -1578,6 +1760,7 @@ const WAKE = { eat: 'Mir ist schlecht ...', bribe: 'Das Geld ist alle.', slip: '
 function wake(st, e, ev) {
   const r = e.reason;
   ev.push({ type: 'wake', enemy: e.i, reason: r, x: e.x, y: e.y, say: WAKE[r] || line(st, e, 'wake') });
+  if (e.base) return Object.assign(e, { state: e.base, reason: null, suspicion: 0, path: [], goal: null, until: 0 }); // v18: weiter fliehen/rennen
   if (r === 'eat' || r === 'bribe' || r === 'liest') Object.assign(e, { state: 'patrol', reason: null, suspicion: 0, path: [], goal: null, until: 0 });
   else investigate(st, e, e, 0.4); // nach KO, Gas oder Argument: misstrauisch umsehen
 }
@@ -1646,4 +1829,336 @@ function reinforce(st, ev) {
   }
   st.reinforced += ids.length;
   ev.push({ type: 'reinforce', enemies: ids, x: g.x + 0.5, y: g.y + 0.5 });
+}
+
+// ====================== v18 §6: neue Mechaniken ======================
+
+const thingName = (st, n) => st.things[n]?.label || n;
+// Wie oft lässt sich ein Objekt benutzen? Quellen (gives ohne goal) und der Ofen beliebig oft, sonst n (Vorgabe 1)
+const useN = D => D.n ?? ((D.gives && !D.goal) || D.oven ? Infinity : 1);
+// Anteil eines Objekts am Ziel 'do': Suchen zählt nur die Treffer
+const goalN = (st, o) => { const D = st.legend[o.ch]; return !D?.goal ? 0 : D.kind === 'search' ? +(o.content === 'hit') : useN(D); };
+const soft = (st, e) => !!(st.mission.nofight || e.opt.talks || e.opt.confiscate); // quatscht fest statt zu kämpfen
+
+// ---------- Objekte aus der Legende ----------
+function checkUse(st, u, o, ev) {
+  const D = st.legend[o.ch], no = (r, extra) => fail(ev, u, 'interact', r, { obj: o.id, ...extra });
+  if (u.item) return no('carry');
+  if (o.cdUntil > st.time) return no('wait');
+  if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
+  if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
+  if (D.gives && u.thing && (o.free || u.thing !== D.needs)) return no('hands');
+  return true;
+}
+
+function useStep(st, u, b, dt, ev) {
+  const o = st.objs[b.obj], D = st.legend[o.ch], at = mid(o);
+  if (!D.quiet) workNoise(st, u, dt, ev);
+  if (D.noise && st.time >= b.noiseAt && !muted(st, u)) { b.noiseAt = st.time + NOISE_EVERY; noise(st, at.x, at.y, D.noise, 'work', ev); } // §6.4 Lärm-Aktion (Sägen)
+  if (st.over || b.t < b.ms) return;
+  if (b.hold) { // Stehenbleiben: ab ms fertig (weggehen oder Stopp = geschafft), nach over ms mehr knallt es
+    if (!b.ready) { b.ready = true; ev.push({ type: 'holdReady', unit: u.i, obj: o.id, x: at.x, y: at.y, over: D.hold.over }); }
+    if (b.t < b.ms + D.hold.over) return;
+    u.busy = null;
+    noise(st, at.x, at.y, D.hold.noise ?? 8, 'bang', ev);
+    return ev.push({ type: 'bang', unit: u.i, obj: o.id, x: at.x, y: at.y, text: D.hold.text || 'KNALL!' });
+  }
+  u.busy = null;
+  complete(st, u, o, ev);
+}
+// Stehenbleiben beenden: war die Aktion schon fertig, zählt sie jetzt
+function release(st, u, ev) {
+  const b = u.busy;
+  if (!b?.hold || !b.ready) return;
+  u.busy = null;
+  complete(st, u, st.objs[b.obj], ev);
+}
+
+function complete(st, u, o, ev) {
+  const D = st.legend[o.ch], at = mid(o), need = D.needs && !o.free;
+  if (o.cdUntil > st.time || (need && u.thing !== D.needs)) return; // inzwischen abgenommen
+  const e = { type: 'use', unit: u.i, obj: o.id, ch: o.ch, kind: D.kind || 'do', x: at.x, y: at.y, content: null, gives: null, text: D.done || null, say: D.say || null };
+  if (D.kind === 'search' && !o.open) { // §6.5 Suchen: Treffer, Niete oder Falle (Zeitverlust)
+    o.open = true; e.content = o.content;
+    if (o.content === 'trap') { e.ms = D.trapMs ?? TRAP_MS; e.text = D.trap || 'Falle!'; u.held = { until: st.time + e.ms, by: -1 }; u.path = []; return ev.push(e); }
+    if (o.content !== 'hit') { e.text = D.empty || 'Leer.'; return ev.push(e); }
+    e.text = D.done || 'Gefunden!';
+  } else if (D.kind !== 'search' && o.count >= useN(D)) return fail(ev, u, 'interact', 'done', { obj: o.id });
+  if (need && !D.keep) { u.thing = null; u.thingFrom = -1; }
+  o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
+  if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
+  if (D.cd) o.cdUntil = st.time + D.cd;
+  if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
+  if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, D.clearSay || 'Kuchen? Ich komme!');
+  e.count = o.count; e.n = useN(D);
+  ev.push(e);
+}
+
+// Getragene Sache weg (abgenommen): Sie liegt wieder an ihrer Quelle, die Zutat dafür ist schon bezahlt (free)
+function dropThing(st, u) {
+  const o = st.objs[u.thingFrom], D = o && st.legend[o.ch];
+  if (D && o.count > 0 && Number.isFinite(useN(D))) { o.count--; o.done = false; o.free = true; }
+  u.thing = null; u.thingFrom = -1;
+}
+
+function resetObj(st, e, o, ev) { // §6.2 Zurücksetzer
+  if (!o?.count) return;
+  o.count = 0; o.done = false; o.free = !!st.legend[o.ch].needs;
+  ev.push({ type: 'reset', enemy: e.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, say: line(st, e, 'reset') });
+}
+// Erledigtes Ziel in der Nähe (oder nach resetAfter ms überall): hingehen und rückgängig machen. true = unterwegs
+function resetStep(st, e, ev) {
+  let best = null, bd = Infinity;
+  for (const o of st.objs) {
+    const D = o.kind === 'obj' && o.count ? st.legend[o.ch] : null;
+    if (!D?.goal || D.kind === 'search' || (typeof e.opt.resets === 'string' && !e.opt.resets.includes(o.ch))) continue;
+    const d = dist(e, mid(o));
+    if ((d <= RESET_R || (e.opt.resetAfter != null && st.time - o.doneAt >= e.opt.resetAfter)) && d < bd) { best = o; bd = d; }
+  }
+  if (!best || !pathTo(st, e, best.x, best.y, REACH)) return false;
+  setTask(st, e, { kind: 'reset', to: mid(best), near: REACH, ms: RESET_MS, obj: best.id, cone: true, face: mid(best) }, ev);
+  return true;
+}
+
+// ---------- Seife, Türen ----------
+function dropSoap(st, u, ev) {
+  const x = Math.floor(u.x), y = Math.floor(u.y);
+  if (!(st.soap > 0)) return fail(ev, u, 'soap', 'noSoap');
+  if (st.objs.some(o => o.kind === 'soap' && !o.gone && o.x === x && o.y === y)) return fail(ev, u, 'soap', 'target');
+  st.soap--;
+  let o = st.objs.find(q => q.kind === 'soap' && q.gone);
+  if (o) Object.assign(o, { x, y, gone: false }); else st.objs.push(o = { id: st.objs.length, kind: 'soap', x, y, gone: false });
+  ev.push({ type: 'soap', unit: u.i, obj: o.id, x: x + 0.5, y: y + 0.5, placed: true, left: st.soap });
+}
+function takeSoap(st, u, b, ev) {
+  const o = st.objs[b.obj];
+  u.busy = null;
+  if (o.gone) return;
+  o.gone = true; st.soap++;
+  ev.push({ type: 'soap', unit: u.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, placed: false, left: st.soap });
+}
+// Tür auf/zu (mission.closable) bzw. mit dem Schlüssel (mission.key = Name der Sache) aufschließen
+function doorIntent(st, u, c, ev) {
+  const d = st.doors[c.door];
+  if (!d) return fail(ev, u, 'door', 'target');
+  if (d.locked ? !(st.mission.key && u.thing === st.mission.key) : !st.mission.closable) return fail(ev, u, 'door', d.locked ? 'locked' : 'noDoor');
+  return { kind: 'door', door: d.id, range: REACH, near: REACH };
+}
+function toggleDoor(st, u, it, ev) {
+  const d = st.doors[it.door], at = mid(d), was = d.locked;
+  if (d.locked) {
+    if (u.thing !== st.mission.key) return fail(ev, u, 'door', 'locked');
+    u.thing = null; u.thingFrom = -1; d.locked = false; d.closed = false;
+  } else {
+    if (!d.closed && [...st.units, ...st.enemies].some(x => !x.gone && Math.floor(x.x) === d.x && Math.floor(x.y) === d.y)) return fail(ev, u, 'door', 'blocked');
+    d.closed = !d.closed;
+  }
+  st.tiles[d.y * st.w + d.x] = d.closed ? 'L' : 'D';
+  st.paths.clear();
+  for (const e of st.enemies) if (e.state === 'patrol') e.goal = null;
+  u.dir = angTo(u, at);
+  ev.push({ type: 'doorToggle', door: d.id, unit: u.i, closed: !!d.closed, unlocked: was, x: at.x, y: at.y });
+}
+
+// ---------- Rüther: Kacheln (Eis, Dielen, Runden), Klirren, versperrte Wege ----------
+function reroute(st, u) {
+  u.path = [];
+  if (u.intent) u.intent.tx = null; // pursue plant neu
+  else if (u.goal) { u.path = pathTo(st, u, u.goal.x, u.goal.y) || []; if (!u.path.length) u.goal = null; }
+}
+function addWake(st, x, y, unit, ev) { // §6.3 Weck-Leiste, voll = gescheitert
+  st.wake = Math.min(1, st.wake + (st.mission.wake?.step ?? WAKE_STEP));
+  ev.push({ type: 'creak', unit, x, y, wake: st.wake });
+  if (st.wake >= 1) end(st, 'fail', 'wake', ev);
+}
+function tileStep(st, u, ev) {
+  const x = Math.floor(u.x), y = Math.floor(u.y), i = y * st.w + x, was = u.tile;
+  if (i === was) return;
+  u.tile = i;
+  if (st.tiles[was] === 'i') { // §6.8 Eisplatte trägt nur einmal
+    st.tiles[was] = 'W'; st.broken.push(was); st.paths.clear();
+    ev.push({ type: 'iceBreak', unit: u.i, x: was % st.w + 0.5, y: Math.floor(was / st.w) + 0.5 });
+  }
+  const ch = st.tiles[i];
+  if (ch === 'k' && st.mission.wake) addWake(st, x + 0.5, y + 0.5, u.i, ev);
+  if (st.objective.type !== 'laps') return;
+  // „Durchs Bild laufen“: im Zielbereich Z rein und mindestens span Kacheln weiter wieder raus, die ganze Zeit bei laufender Kamera (Takt-Phase b)
+  const on = !st.mission.objective.takt || st.taktB, L = u.lap;
+  if (ch === 'Z') { if (!L) u.lap = { x, y, ok: on }; else if (!on) L.ok = false; return; }
+  if (!L) return;
+  u.lap = null;
+  if (!L.ok || !on || Math.hypot(x - L.x, y - L.y) < (st.mission.objective.span ?? 2)) return ev.push({ type: 'lap', unit: u.i, n: st.laps, ok: false, x: u.x, y: u.y });
+  st.laps++;
+  ev.push({ type: 'lap', unit: u.i, n: st.laps, ok: true, x: u.x, y: u.y });
+}
+// §6.4 Rennen mit Tragelast: things[name].clink = { ms, r, rest }: wer länger als ms am Stück läuft, klirrt (Lärm im Umkreis r);
+// Stehen baut die Leiste in rest ms wieder ab
+function clinkStep(st, u, dt, ev) {
+  const C = u.thing ? st.things[u.thing]?.clink : null;
+  if (!C) { u.clink = 0; return; }
+  u.clink = u.path.length && !u.busy ? u.clink + dt / C.ms : Math.max(0, u.clink - dt / (C.rest ?? 600));
+  if (u.clink < 1) return;
+  u.clink = 0;
+  if (!muted(st, u)) noise(st, u.x, u.y, C.r ?? 6, 'clink', ev);
+}
+
+// ---------- Gegner: Festquatschen, Takt, Torkeln ----------
+// §6.1/§6.11: statt Alarm steht die Einheit fest (talks ms), der Gegner redet (state 'talk'); tag = dauerhaft langsamer, cost = Sats,
+// confiscate = getragene Sache weg. Danach hat die Einheit kurz Ruhe (immuneUntil), der Gegner sieht GRACE_MS niemanden.
+function confront(st, e, u, ev) {
+  const o = e.opt, ms = o.talks ?? st.mission.caughtMs ?? CAUGHT_MS, took = o.confiscate ? u.thing : null;
+  st.alarmEver = true; st.caught++;
+  cancelBusy(u, 'erwischt', ev);
+  u.path = [];
+  if (took) dropThing(st, u);
+  const tag = o.tag && !u.tags.includes(o.tag.id) ? o.tag : null;
+  if (tag) { u.tags.push(tag.id); u.slowK *= tag.slow ?? 0.75; }
+  if (o.cost) st.cost += o.cost;
+  u.held = { until: st.time + ms, by: e.i };
+  Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
+  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || line(st, e, 'talk') || line(st, e, 'alert') });
+}
+
+// §6.10: takt { a, b, offset, dir } am Gegner oder true = Takt der Mission (mission.takt { a, b, at:[x,y], label }): a ms aufmerksam, b ms weg
+function taktStep(st, e, dt) {
+  const k = e.opt.takt === true ? st.mission.takt : e.opt.takt;
+  if (!k) return;
+  e.away = (st.time + (k.offset || 0)) % (k.a + k.b) >= k.a;
+  if (!e.away || !CONE_ON.has(e.state)) return;
+  turnTo(e, k.dir != null ? rad(k.dir) : e.opt.takt === true && st.taktAt ? angTo(e, st.taktAt) : e.home.dir + Math.PI, dt * 2);
+}
+
+// Glühwein-Trinker: Weg zum Wegpunkt mit einem Schlenker (Zufall aus dem Missions-Seed, je Gegner und Strecke)
+function torkelPath(st, e, wp) {
+  const direct = pathTo(st, e, wp.x, wp.y);
+  if (!direct || direct.length < 4) return direct || [];
+  const r = seeded((st.setup.seed ^ Math.imul(e.i + 1, 7919) ^ Math.imul(++e.tk, 104729)) >>> 0);
+  const m = direct[1 + Math.floor(r() * (direct.length - 2))], vx = m.x + Math.round((r() - 0.5) * 4), vy = m.y + Math.round((r() - 0.5) * 4);
+  if (vx < 0 || vy < 0 || vx >= st.w || vy >= st.h || !walkE(st)(vx, vy)) return direct;
+  const a = pathTo(st, e, vx, vy), b = a && findPath(st.w, st.h, walkE(st), vx, vy, wp.x, wp.y);
+  return a && b && a.length + b.length <= direct.length + 6 ? [...a, ...b] : direct;
+}
+
+// ---------- Grundzustände: schlafen, Wettrennen, Verstärkung, fliehender Viktor ----------
+function baseStep(st, e, dt, ev, blk) {
+  if (e.state === 'sleep' || st.time < (e.opt.start || 0)) return;
+  if (e.state === 'run') return runStep(st, e, dt, ev, blk);
+  if (e.state === 'hunting') return chaseFlee(st, e, dt, ev);
+  fleeStep(st, e, dt, ev);
+}
+
+// §6.6 Wettrennen: läuft zu opt.to; ist er dort, ist die Mission verloren. Wachen mit Kegel halten auch ihn auf.
+function runStep(st, e, dt, ev, blk) {
+  const to = e.opt.to;
+  if (!to) return;
+  if (!e.path.length && Math.floor(e.x) === to[0] && Math.floor(e.y) === to[1]) return end(st, 'fail', 'race', ev);
+  if (st.time >= e.freeUntil) for (const g of st.enemies) {
+    if (g === e || g.base || !coneOn(g) || !seesAt(st, g, e.x, e.y, blk)) continue;
+    e.freeUntil = st.time + RUN_HOLD + RUN_FREE;
+    ev.push({ type: 'runnerHeld', enemy: e.i, by: g.i, ms: RUN_HOLD, x: e.x, y: e.y, say: line(st, g, 'sus') });
+    return stun(st, e, 'kontrolle', RUN_HOLD, ev, line(st, e, 'talk'));
+  }
+  if (!e.path.length && st.time >= e.repathAt) { e.repathAt = st.time + 500; e.path = pathTo(st, e, to[0], to[1]) || []; }
+  if (e.path.length) walk(e, enemySpeed(st, e), dt);
+}
+
+// §4.2 Verstärkung: Stefan (hunts) läuft dem Fliehenden nach; hat er ihn zuerst, endet die Mission 'half' (Kieser +1)
+function chaseFlee(st, e, dt, ev) {
+  const v = st.enemies.find(x => x.opt.flee && !isOut(x));
+  if (!v || st.fleeDone) return;
+  if (dist(e, v) <= MELEE) { st.kieser++; return end(st, 'half', 'kieser', ev); }
+  if (st.time >= e.repathAt) { e.repathAt = st.time + 500; e.path = pathTo(st, e, Math.floor(v.x), Math.floor(v.y)) || []; }
+  if (e.path.length) walk(e, enemySpeed(st, e), dt);
+}
+
+// Wo kann der Fliehende hin? Nicht durch Rüther, nicht über Seife, nicht durch geschlossene Türen
+function fleePass(st) {
+  const occ = new Set(), wk = walkE(st);
+  for (const u of st.units) if (!u.down) occ.add(Math.floor(u.y) * st.w + Math.floor(u.x));
+  for (const o of st.objs) if (o.kind === 'soap' && !o.gone) occ.add(o.y * st.w + o.x);
+  return (x, y) => x >= 0 && y >= 0 && x < st.w && y < st.h && wk(x, y) && !occ.has(y * st.w + x);
+}
+// Im Zielbereich eingeschlossen: Von seiner Kachel aus ist ohne geschlossene Tür nur Zielbereich erreichbar (Seife zählt nicht als Tür)
+function shutIn(st, e) {
+  const wk = walkE(st), seen = new Set([Math.floor(e.y) * st.w + Math.floor(e.x)]), todo = [...seen];
+  while (todo.length) {
+    const i = todo.pop(), x = i % st.w, y = (i - x) / st.w;
+    if (st.tiles[i] !== 'Z') return false;
+    for (const [dx, dy] of DIRS8.slice(0, 4)) {
+      const nx = x + dx, ny = y + dy, n = ny * st.w + nx;
+      if (nx >= 0 && ny >= 0 && nx < st.w && ny < st.h && !seen.has(n) && wk(nx, ny)) { seen.add(n); todo.push(n); }
+    }
+  }
+  return true;
+}
+
+// §6.7 Fliehender Viktor. Steht er auf einer Kachelmitte, wählt er das Nachbarfeld mit dem größten Wegabstand zu allen Verfolgern
+// (Rüther, die nicht festgequatscht sind). Den Zielbereich Z meidet er; erst wenn ihm überall jemand näher als panic käme (eingekreist),
+// geht er hinein. Ohne Verfolger in fear Kacheln rührt er sich nicht, aus dem offenen Ziel läuft er dann wieder heraus.
+function fleeStep(st, e, dt, ev) {
+  if (st.fleeDone) return;
+  const F = { ...FLEE, ...st.mission.flee }, inZ = tileAt(st, e.x, e.y) === 'Z';
+  // Diskussion: eine einzelne Einheit in seiner Nähe steht fest
+  const near = st.units.filter(u => !u.down && !u.held && dist(u, e) <= F.pairR);
+  if (near.length === 1 && dist(near[0], e) <= F.talkR && !(near[0].immuneUntil > st.time)) {
+    const u = near[0];
+    cancelBusy(u, 'erwischt', ev);
+    u.path = []; u.intent = null; u.goal = null; u.held = { until: st.time + F.talkMs, by: e.i }; // Viktor: nicht von selbst wieder hinterher
+    st.caught++;
+    ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms: F.talkMs, took: null, tag: null, cost: 0, x: e.x, y: e.y, say: line(st, e, 'talk') });
+  }
+  // Ziel: steht im Zielbereich und kommt (bei Türen) nicht mehr heraus
+  if (st.objective.type === 'flee' && inZ && !e.path.length && (st.mission.objective.door === false || shutIn(st, e))) {
+    e.inZ += dt;
+    if (e.inZ >= F.stay) { st.fleeDone = true; ev.push({ type: 'fleeDone', enemy: e.i, x: e.x, y: e.y, say: line(st, e, 'give') }); return; }
+  } else e.inZ = 0;
+  const pass = fleePass(st);
+  if (e.path.length) { // unterwegs: Schritt zu Ende, außer das nächste Feld ist inzwischen versperrt
+    if (!pass(e.path[0].x, e.path[0].y) && Math.hypot(e.path[0].x + 0.5 - e.x, e.path[0].y + 0.5 - e.y) > 0.6) { e.path = []; e.cornered = false; }
+    else return walk(e, enemySpeed(st, e), dt);
+  }
+  const cx = Math.floor(e.x), cy = Math.floor(e.y);
+  if (Math.hypot(e.x - cx - 0.5, e.y - cy - 0.5) > 0.05) { e.path = [{ x: cx, y: cy }]; return walk(e, enemySpeed(st, e), dt); } // erst in die Kachelmitte
+  const pur = st.units.filter(u => !u.down && !u.held);
+  const D = pur.length ? distField(st.w, st.h, walkable(st), pur) : null, dAt = (x, y) => (D ? D[y * st.w + x] : Infinity);
+  const here = dAt(cx, cy);
+  if (here > F.fear) { // keiner da: stehen bleiben; aus dem offenen Zielbereich zurück nach Hause
+    e.cornered = false;
+    if (inZ) { const p = findPath(st.w, st.h, pass, cx, cy, e.home.x, e.home.y); if (p?.length) e.path = [p[0]]; }
+    return;
+  }
+  // Giftgas-Wand quer zu seinem Weg: hält die Rüther auf (st.stink), ihn selbst nicht
+  if (F.gas && !inZ) {
+    if (!e.gasAt) e.gasAt = st.time + rollMs(st, F.gas.every);
+    else if (st.time >= e.gasAt) {
+      e.gasAt = st.time + rollMs(st, F.gas.every);
+      const hz = Math.abs(Math.cos(e.dir)) >= Math.abs(Math.sin(e.dir)), len = F.gas.len ?? 3;
+      const f = rectEffect(st, 'gas', e.x, e.y, hz ? 1 : len, hz ? len : 1, F.gas.ms ?? 6000, { dir: hz ? 'v' : 'h', stink: true });
+      paint(st, st.gas, f.tiles, f.until); paint(st, st.stink, f.tiles, f.until);
+      ev.push({ type: 'stink', enemy: e.i, effect: f.id, x: f.x, y: f.y, tiles: f.tiles, rect: rectOf(f), ms: f.ms, say: line(st, e, 'gas') });
+    }
+  }
+  let best = null, bd = here;
+  for (const [dx, dy] of DIRS8) {
+    const nx = cx + dx, ny = cy + dy;
+    if (!pass(nx, ny) || (dx && dy && (!pass(cx + dx, cy) || !pass(cx, cy + dy)))) continue;
+    if ((st.tiles[ny * st.w + nx] === 'Z') !== inZ) continue; // draußen meidet er das Ziel, drinnen bleibt er, solange jemand in der Nähe ist
+    const d = dAt(nx, ny);
+    if (d > bd + 1e-6) { best = { x: nx, y: ny }; bd = d; }
+  }
+  if (inZ) { if (best) e.path = [best]; return; }
+  if (bd > F.panic) { e.cornered = false; if (best) e.path = [best]; return; } // weicht aus bzw. steht am besten Platz
+  // eingekreist: ins Ziel, wenn der Weg frei und der Raum nicht besetzt ist (blocker), und zwar ans hintere Ende
+  if (!st.enemies.some(x => x.opt.blocker && !isOut(x))) {
+    const own = distField(st.w, st.h, pass, [{ x: cx, y: cy }]);
+    let z = null, zd = -1;
+    for (const q of st.zone) { const i = q.y * st.w + q.x; if (own[i] < Infinity && dAt(q.x, q.y) > zd) { z = q; zd = dAt(q.x, q.y); } }
+    const p = z && findPath(st.w, st.h, pass, cx, cy, z.x, z.y);
+    if (p?.length) {
+      if (!e.cornered) ev.push({ type: 'cornered', enemy: e.i, x: e.x, y: e.y, say: line(st, e, 'cornered') });
+      e.cornered = true; e.path = p;
+      return;
+    }
+  }
+  if (best) e.path = [best];
 }

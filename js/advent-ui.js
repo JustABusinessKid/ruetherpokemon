@@ -4,7 +4,7 @@
 // teaserHtml(save, season, candles): Banner auf der Karte und Eintrag oben im Quests-Tab. playDoor(host, day): Übergang „Tür geht auf“.
 import { DOORS, doorState, doorsDone, DOOR_SATS, DOOR_XP, DOOR_COINS } from './advent.js';
 import { RUETHER_BY_ID } from './data.js';
-import { QUEST_SATS } from './progress.js';
+import { EVENT_SATS } from './progress.js';
 import { GRAND, itemName } from './xmas.js';
 import { treeHtml, kranzHtml } from './xmas-art.js';
 import { esc, popup, ico } from './ui.js';
@@ -84,7 +84,7 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
       return `<div class="x-grand-card panel thin${open ? '' : ' locked'}">
         <div class="frame r-normal"><img src="sprites/${g.face}.png" alt=""></div>
         <div class="x-grand-meta"><b>${esc(g.name)}${log?.done ? ` ${ico('trophy', 'ico-in')}` : ''}</b><span class="sub">${esc(g.text)}</span>
-          <span class="x-reward">${ico('coin', 'ico-in')}${fmt(QUEST_SATS[g.id]?.base || 0)}</span></div>
+          <span class="x-reward">${ico('coin', 'ico-in')}${fmt(EVENT_SATS[g.id]?.base || 0)}</span></div>
         <button class="x-grand-go${open ? ' primary' : ''}" data-id="${g.id}" ${open ? '' : 'disabled'}>${open ? 'Spielen' : `${ico('lock', 'ico-sm')}${g.from}`}</button>
       </div>`;
     }).join('');

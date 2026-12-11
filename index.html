@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/flight.css">
 <link rel="stylesheet" href="css/quest.css">
 <link rel="stylesheet" href="css/duel.css">
+<link rel="stylesheet" href="css/xmas.css"><!-- v18: Looks advent/fest/silvester, greift nur mit body.xmas bzw. an Festlichen Rüthern (.x-fest) -->
 </head>
 <body>
 
@@ -138,6 +139,7 @@
   <div id="lure-banner" class="banner lure hidden"><img class="ico" src="art/icon-beer.png" alt="">Lockmodul: 5:00</div>
   <div id="hour-banner" class="banner hour hidden"><img class="ico" src="art/icon-lightning.png" alt="">Rüther-Stunde bis 19:00</div>
   <div id="featured-banner" class="banner featured hidden"><img alt=""><span>Heute: Viktor doppelt so oft</span></div>
+  <div id="advent-banner" class="banner x-teaser hidden" role="button" tabindex="0"></div><!-- v18: Adventskalender, nur im Event (app.js applyLook) -->
   <div class="map-wrap">
     <div id="map"></div>
     <button id="btn-haunebu" class="haunebu-fab hidden" title="Flugscheibe" aria-label="Flugscheibe"><img class="ico ico-lg" src="art/icon-haunebu.png" alt=""></button>
@@ -173,6 +175,9 @@
     <button id="dbg-haunebu">Haunebu 10 Min</button>
     <button id="dbg-master">Alle Arenen meistern</button>
     <button id="dbg-ad">Anzeige jetzt</button>
+    <label class="dbg-date">Event-Datum <input id="dbg-date" type="datetime-local"></label><!-- v18: stellt die Event-Uhr (js/clock.js) -->
+    <button id="dbg-date-off">Event-Datum: echt</button>
+    <button id="dbg-doors">Alle Türen bis heute schaffen</button>
     <select id="dbg-mission" aria-label="Mission"></select>
     <select id="dbg-layout" aria-label="Karte"></select>
     <select id="dbg-mirror" aria-label="Spiegelung"><option value="">Spiegeln: Zufall</option><option value="0">Ungespiegelt</option><option value="1">Gespiegelt</option></select>
@@ -246,6 +251,7 @@
 <section id="screen-quests" class="screen with-tabs">
   <header class="topbar wood"><img class="ico ico-lg" src="art/icon-quest.png" alt=""><h2>Quests</h2><button class="sats-chip" data-open="shop"><img class="ico" src="art/icon-coin.png" alt="">0</button></header>
   <div class="quests-scroll">
+    <div class="x-advent-entry x-teaser hidden" role="button" tabindex="0"></div><!-- v18: Eintrag zum Adventskalender -->
     <h3 class="section-title">Haunebu-Quests</h3>
     <div class="hq"></div>
     <div class="quest-streak panel thin"></div>
@@ -255,6 +261,7 @@
   </div>
 </section>
 
+<section id="screen-advent" class="screen"></section><!-- v18 Adventskalender: Markup aus js/advent-ui.js -->
 <section id="screen-questteam" class="screen"></section>
 <section id="screen-quest" class="screen"></section>
 <section id="screen-questresult" class="screen"></section>
@@ -285,6 +292,7 @@
       </div>
     </div>
     <div class="stats-grid"></div>
+    <div class="x-mytree"></div><!-- v18: „Dein Baum“ klein, nur im Event -->
     <div class="profile-buttons">
       <button class="go-shop"><img class="ico" src="art/icon-shop.png" alt="">Shop</button>
       <button class="share"><img class="ico" src="art/icon-profile.png" alt="">Teilen</button>
@@ -298,6 +306,7 @@
       <label class="switch-row"><span>Haptik</span><input type="checkbox" class="set-haptics"></label>
       <label class="switch-row"><span>Flugmodus (Position einfrieren, z. B. im Flugzeug)</span><input type="checkbox" class="set-flight"></label>
       <p class="hint set-flight-hint">Friert deinen Standort ein: Rüther tauchen trotzdem um dich herum auf, Fangen, Kämpfen und Quests laufen ganz normal, auch ohne GPS und ohne Netz.</p>
+      <label class="switch-row x-only"><span>Schneefall aus</span><input type="checkbox" class="set-snowoff"></label><!-- v18: nur im Event sichtbar -->
       <div class="set-label">Avatar</div>
       <div class="avatar-pick profile-avatar-pick"></div>
       <button class="export">Spielstand kopieren</button>
@@ -412,6 +421,7 @@
   <button data-tab="screen-profile"><img class="ico ico-lg" src="art/icon-profile.png" alt=""><span>Profil</span></button>
 </nav>
 
+<canvas id="snow" class="x-snow hidden" aria-hidden="true"></canvas><!-- v18: Schneefall (js/snow.js) -->
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 <div id="popup" class="popup hidden"><div class="popup-card panel"></div></div>
 
