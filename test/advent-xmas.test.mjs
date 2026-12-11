@@ -48,8 +48,8 @@ test('Weihnachtsmissionen: zwei Missionen, je zwei Karten, die verlangten Varian
 
 // ---------- Heiligabend ----------
 const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i].y > y) !== (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) c = !c; return c; };
-// Schaut gerade jemand auf diese Kachel? Hildegard zählt nur für Träger (confiscate)
-const seen = (st, x, y, carrying) => st.enemies.some((e, i) => (carrying || !e.opt.confiscate) && (Math.hypot(e.x - x - 0.5, e.y - y - 0.5) < 1.2 || inPoly(visibleCone(st, i), x + 0.5, y + 0.5)));
+// Schaut gerade jemand auf diese Kachel? Wer nur abnimmt (confiscate ohne always), zählt nur für Träger; Hildegard spannt jeden ein
+const seen = (st, x, y, carrying) => st.enemies.some((e, i) => (carrying || !e.opt.confiscate || e.opt.always) && (Math.hypot(e.x - x - 0.5, e.y - y - 0.5) < 1.2 || inPoly(visibleCone(st, i), x + 0.5, y + 0.5)));
 
 // Wege vom Auto zum Baum (Karten-Koordinaten, ungespiegelt)
 const ROUTES = {
@@ -122,7 +122,7 @@ test('Heiligabend: der Start am Auto liegt in keinem Sichtkegel (alle Varianten,
   }
 }));
 
-test('Heiligabend: Hildegard nimmt das Geschenk ab und lässt tischdecken; ohne Geschenk lässt sie einen in Ruhe', () => {
+test('Heiligabend: Hildegard nimmt das Geschenk ab und lässt tischdecken; auch mit leeren Händen wird man eingespannt (Ofen-Risiko)', () => {
   for (const l of H.layouts) {
     const st = start(H, l.id, l.variants[0].id, false, SEEDS[0]), [a, b] = st.units, h = st.enemies.find(e => e.type === 'hildegard');
     const car = st.objs.find(o => o.ch === 'a'), [hx, hy] = fl(h);
@@ -130,8 +130,14 @@ test('Heiligabend: Hildegard nimmt das Geschenk ab und lässt tischdecken; ohne 
     for (const e of st.enemies) if (e !== h) e.state = 'ko';
     place(a, hx + 2, hy); place(b, 0, 0);
     let ev = [];
-    for (let t = 0; t < 5000; t += 50) ev.push(...tick(st, 50));
-    assert.ok(!ev.some(e => e.type === 'talk') && !a.held, 'ohne Geschenk: nichts');
+    assert.equal(h.opt.always, true);
+    for (let t = 0; t < 5000 && !a.held; t += 50) ev.push(...tick(st, 50));
+    const help = ev.find(e => e.type === 'talk');
+    assert.ok(help && a.held, 'ohne Geschenk: Tischdecken');
+    assert.equal(help.took, null);
+    assert.equal(help.ms, 6000);
+    assert.match(help.say, /Tisch|Servietten/);
+    Object.assign(a, { held: null, immuneUntil: 0 }); Object.assign(h, { state: 'patrol', calmUntil: 0, until: 0 });
     a.thing = 'geschenk'; a.thingFrom = car.id;
     ev = [];
     for (let t = 0; t < 4000 && !a.held; t += 50) ev.push(...tick(st, 50));
@@ -248,6 +254,25 @@ each(S, (l, v, mirror, tag) => test(`Stille Nacht ${tag}: zu zweit mit drei Seif
   }
 }));
 
+// Planlos zu zweit hinterherlaufen (keine Seife; nur Tante wegrufen, wo nötig) gegen den Plan, Stefan bleibt draußen.
+// Viktor ist schneller als die Rüther (flee.speed): Im Garten fängt ihn planlos niemand, im Obergeschoss dauert es im Schnitt deutlich länger.
+test('Stille Nacht: planlos zu zweit ist deutlich schlechter als der Plan mit Seife und Türen', () => {
+  assert.ok(S.flee.speed > 3 && S.flee.gas.every[0] >= 20_000, 'schneller als die Rüther, Giftgas nur ab und zu');
+  for (const l of S.layouts) for (const v of l.variants) {
+    if (S_PRE[v.id]?.some(s => s[0] === 'key')) continue;
+    const times = { plan: [], planlos: [] };
+    for (const mode of ['plan', 'planlos']) for (const mirror of [false, true]) for (const seed of SEEDS) {
+      const st = start(S, l.id, v.id, mirror, seed);
+      for (const e of st.enemies) if (e.opt.hunts) e.opt.start = Infinity;
+      herd(st, mode === 'plan' ? planFor(l, v) : [[], [...(S_PRE[v.id] || [])]], S_PLAN[l.id].bath);
+      times[mode].push(st.result === 'success' ? st.time : S.timeMs);
+    }
+    const avg = a => a.reduce((s, x) => s + x, 0) / a.length, tag = `${l.id}/${v.id}: Plan ${Math.round(avg(times.plan) / 1000)} s, planlos ${Math.round(avg(times.planlos) / 1000)} s`;
+    assert.ok(avg(times.planlos) >= 1.5 * avg(times.plan), tag);
+    if (l.id === 'garten') assert.ok(Math.min(...times.planlos) >= 3 * Math.max(...times.plan), `${tag}; im Garten nie auch nur annähernd`);
+  }
+});
+
 test('Stille Nacht: Viktor geht 120 s lang nicht von selbst ins Ziel (alle Karten und Varianten)', () => each(S, (l, v, mirror, tag) => {
   const st = start(S, l.id, v.id, mirror, SEEDS[0]), vk = viktor(st), home = fl(vk);
   for (let t = 0; t < 120_000 && !st.over; t += 50) { tick(st, 50); assert.ok(!inZ(st, vk), `${tag}: nach ${t / 1000} s im Ziel`); }
@@ -255,7 +280,8 @@ test('Stille Nacht: Viktor geht 120 s lang nicht von selbst ins Ziel (alle Karte
   if (v.name !== 'Verstärkung') { assert.equal(st.over, false); assert.deepEqual(fl(vk), home, `${tag}: ohne Verfolger rührt er sich nicht`); }
 }));
 
-test('Stille Nacht: planlos mit einer Einheit hinterherlaufen fängt ihn nicht, es gibt nur Diskussionen', () => each(S, (l, v, mirror, tag) => {
+// Seit flee.speed läuft er einem Einzelnen meist einfach davon; in die Diskussion gerät nur, wer ihm in einer Ecke doch nahe kommt.
+test('Stille Nacht: planlos mit einer Einheit hinterherlaufen fängt ihn nicht, es gibt höchstens Diskussionen', () => { let all = 0; each(S, (l, v, mirror, tag) => {
   if (S_PRE[v.id]?.some(s => s[0] === 'key')) return; // eingeschlossen: ohne Schlüssel kommt keiner an ihn heran
   const st = start(S, l.id, v.id, mirror, SEEDS[1]), vk = viktor(st);
   for (const e of st.enemies) if (e.opt.hunts) e.opt.start = Infinity; // Stefan bleibt hier draußen
@@ -266,8 +292,8 @@ test('Stille Nacht: planlos mit einer Einheit hinterherlaufen fängt ihn nicht, 
     assert.ok(!st.fleeDone && !inZ(st, vk), `${tag}: nach ${t / 1000} s allein ins Ziel getrieben`);
   }
   assert.equal(st.over, false);
-  assert.ok(talks >= 3, `${tag}: ${talks} Diskussionen`);
-}));
+  all += talks;
+}); assert.ok(all >= 3, `${all} Diskussionen über alle Karten`); });
 
 test('Stille Nacht „Verstärkung“: tut man nichts, holt Stefan ihn zum Kieser (halbes Ergebnis)', () => {
   for (const l of S.layouts) for (const mirror of [false, true]) {

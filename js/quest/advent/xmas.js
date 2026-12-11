@@ -11,15 +11,16 @@
 // - Jede Karte hat genau drei Rundläufe. Drei Stück Seife (oder Türen) machen daraus eine Sackgasse.
 
 // ---------- Heiligabend bei Hildegard ----------
-// Hildegard (confiscate) beachtet nur, wer ein Geschenk trägt. Alle anderen (Viktor, Tanten, Christian, Micha) quatschen jeden fest.
-const HILDE = { type: 'hildegard', confiscate: true, talks: 6000 };
+// Hildegard nimmt Geschenke ab (confiscate) und spannt auch ein, wer mit leeren Händen in ihrer Runde steht (always): Tischdecken.
+// Alle anderen (Viktor, Tanten, Christian, Micha) quatschen jeden fest.
+const HILDE = { type: 'hildegard', confiscate: true, always: true, talks: 6000 };
 
 const heiligabend = {
   id: 'heiligabend', name: 'Heiligabend bei Hildegard', place: 'Bei Hildegard, kurz vor der Bescherung', theme: 'haus',
   timeMs: null, nofight: true, finish: 'goal', padArt: 'q-auto', oven: { ms: 150_000, add: 30_000 },
   objective: { type: 'do', min: 3, label: 'Geschenke unter den Baum', art: 'q-gift' },
   intro: 'Heiligabend, kurz vor der Bescherung, und die Geschenke der Rüthers liegen noch im Kofferraum. Hildegard pendelt zwischen Küche, Esszimmer und Wohnzimmer und hat alles im Blick, vor allem den Ofen. Tragt mindestens drei Geschenke ungesehen unter den Baum, bevor das Essen fertig ist.',
-  hint: 'Jeder trägt ein Geschenk. Wen Hildegard damit erwischt, der gibt es ab und hilft 6 s beim Tischdecken; ohne Geschenk lässt sie euch in Ruhe. Der Ofen ist die Uhr: Runterdrehen bringt 30 s und geht nur alle 45 s, und die Küche liegt mitten in ihrer Runde.',
+  hint: 'Jeder trägt ein Geschenk. Wen Hildegard erwischt, der hilft 6 s beim Tischdecken, und ein Geschenk ist er los. Der Ofen ist die Uhr: Runterdrehen bringt 30 s und geht nur alle 45 s, und die Küche liegt mitten in ihrer Runde.',
   texts: {
     success: 'Drei Geschenke liegen unter dem Baum, und keiner hat etwas gesehen. Hildegard läutet das Glöckchen, die Familie setzt sich an den Tisch, und in der Mitte dampft ein großer Teller goldbrauner Dinonuggets. „Die esst ihr doch so gern.“ Frohe Weihnachten.',
     fail: 'Unter dem Baum liegt zu wenig. Hildegard fragt in die Runde, wer dieses Jahr wieder nichts besorgt hat.',
@@ -171,9 +172,10 @@ const FENSTER = {
 const stillenacht = {
   id: 'stillenacht', name: 'Stille Nacht, stinkende Nacht', place: 'Bei Hildegard, erster Weihnachtstag', theme: 'haus',
   timeMs: 300_000, nofight: true, finish: 'goal', soap: 3, closable: true,
-  // fear 9: Er läuft früh los, sonst hängen ihm zwei Rüther (Tempo 3,0 gegen 2,8) nach einer halben Minute an den Fersen.
+  // speed 3.6: schneller als die Rüther (3,0), Hinterherlaufen holt ihn nicht ein; gestellt wird er nur, wo er nicht mehr weiterkann.
+  // fear 9: Er läuft früh los. Giftgas nur ab und zu (alle 20–30 s).
   // panic 1.2: gestellt ist er erst, wenn neben ihm kein Feld mehr frei ist, das nicht direkt an einem Rüther liegt (Ecke, Sackgasse, Zange).
-  flee: { fear: 9, panic: 1.2, gas: { every: [9000, 14_000], ms: 6000, len: 3 } },
+  flee: { speed: 3.6, fear: 9, panic: 1.2, gas: { every: [20_000, 30_000], ms: 6000, len: 3 } },
   objective: { type: 'flee', label: 'Viktor unter die Dusche', art: 'q-soap' },
   intro: 'Erster Weihnachtstag, um drei kommt die Verwandtschaft, und Viktor hat seit dem Campingplatz an der Mosel nicht geduscht. Freiwillig geht er nicht, er hat Argumente. Treibt ihn ins Bad und macht die Tür hinter ihm zu, bevor es klingelt.',
   hint: 'Viktor weicht immer dorthin aus, wo keiner von euch ist, und läuft im Kreis, solange es einen Kreis gibt. Seife und geschlossene Türen sind für ihn Wände: Macht aus dem Rundlauf eine Sackgasse und kommt dann zu zweit. Wer allein vor ihm steht, wird in eine Diskussion verwickelt.',

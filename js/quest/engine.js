@@ -77,7 +77,7 @@ export const ENEMY_TYPES = {
   hildegard: {
     name: 'Hildegard', sight: 6, angle: 90, speed: 2, hp: 120, dps: 4, face: 'hildegard', opt: { talks: 6000 },
     lines: { sus: ['Junge? Bist du das?', 'Wer schleicht da durch meinen Flur?'], talk: ['Junge, komm mal her!', 'Hast du schon gehört? Die von nebenan …', 'Nimm dir Plätzchen mit, du bist so dünn!', 'Setz dich. Ich muss dir was erzählen.'],
-      take: ['Das kommt erst zur Bescherung! Und du deckst den Tisch.', 'Was schleppst du da? Gib her. Tisch decken!'], reset: ['Wer hat das denn wieder rausgezogen?', 'Das gehört so nicht!'],
+      take: ['Das kommt erst zur Bescherung! Und du deckst den Tisch.', 'Was schleppst du da? Gib her. Tisch decken!'], help: ['Du stehst gerade so schön. Deck mal den Tisch!', 'Junge, komm mal her! Die Servietten falten sich nicht von allein.'], reset: ['Wer hat das denn wieder rausgezogen?', 'Das gehört so nicht!'],
       calm: ['Na, dann eben nicht.', 'Ich sag ja nix. Aber ich denk mir meinen Teil.'], wake: ['Ich hab nur kurz die Augen zugemacht!'], sleep: ['Zzz … Junge …'], task: ['Gleich. Erst erzähl ich das noch zu Ende.'] },
   },
   viktor: {
@@ -193,12 +193,12 @@ const QUEUE_NEAR = 2.3;
 const WALK = new Set('.DPX~Zki'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
 // v18 §6: Werte der neuen Mechaniken (Mission kann die meisten überschreiben)
 const USE_MS = 3000, SEARCH_MS = 2500, TRAP_MS = 4000, NOISE_EVERY = 1500, CAUGHT_MS = 4000, GRACE_MS = 4000, IMMUNE_MS = 2500;
-const WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_MS = 1500, RUN_HOLD = 3000, RUN_FREE = 5000, SOAP_MS = 600;
+const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_MS = 1500, RUN_HOLD = 3000, RUN_FREE = 5000, SOAP_MS = 600;
 // Fliehender Viktor: fear = ab diesem Wegabstand weicht er aus, panic = näher kommt ihm keiner (sonst gibt er auf), talkR/pairR/talkMs Diskussion,
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -245,7 +245,10 @@ const blocker = (st, foe = false) => (x, y) => {
 };
 // Wer selbst in Gas, Nebel oder der blickdichten Firewall steht, sieht nichts (castRay/lineOfSight zählen die Startkachel nicht mit)
 const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); return st.gas[i] > st.time || st.smoke[i] > st.time || st.fwOpaque[i] > st.time; };
-const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near);
+// v18: mit wake.avoid meiden Rüther knarzende Dielen, wenn es einen anderen Weg gibt (jede Diele kostet CREAK_COST Kacheln Umweg).
+// Wer auf eine Diele tippt oder keinen anderen Weg hat, geht trotzdem drüber.
+const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0);
+const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : null);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
 const buzzed = (st, e) => e.buzzUntil > st.time; // nach dem Kaffee
 const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1); };
@@ -1589,7 +1592,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger
+    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
     const d = dist(e, u);
@@ -1860,6 +1863,7 @@ function useStep(st, u, b, dt, ev) {
     if (!b.ready) { b.ready = true; ev.push({ type: 'holdReady', unit: u.i, obj: o.id, x: at.x, y: at.y, over: D.hold.over }); }
     if (b.t < b.ms + D.hold.over) return;
     u.busy = null;
+    if (D.needs && !o.free && u.thing === D.needs) { u.thing = null; u.thingFrom = -1; } // geplatzt: die Zutat ist weg, neu holen
     noise(st, at.x, at.y, D.hold.noise ?? 8, 'bang', ev);
     return ev.push({ type: 'bang', unit: u.i, obj: o.id, x: at.x, y: at.y, text: D.hold.text || 'KNALL!' });
   }
@@ -2016,7 +2020,7 @@ function confront(st, e, u, ev) {
   if (o.cost) st.cost += o.cost;
   u.held = { until: st.time + ms, by: e.i };
   Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
-  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || line(st, e, 'talk') || line(st, e, 'alert') });
+  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || (o.confiscate && !took && line(st, e, 'help')) || line(st, e, 'talk') || line(st, e, 'alert') });
 }
 
 // §6.10: takt { a, b, offset, dir } am Gegner oder true = Takt der Mission (mission.takt { a, b, at:[x,y], label }): a ms aufmerksam, b ms weg
@@ -2099,8 +2103,9 @@ function fleeStep(st, e, dt, ev) {
   if (st.fleeDone) return;
   const F = { ...FLEE, ...st.mission.flee }, inZ = tileAt(st, e.x, e.y) === 'Z';
   // Diskussion: eine einzelne Einheit in seiner Nähe steht fest
-  const near = st.units.filter(u => !u.down && !u.held && dist(u, e) <= F.pairR);
-  if (near.length === 1 && dist(near[0], e) <= F.talkR && !(near[0].immuneUntil > st.time)) {
+  // (wer schon festgequatscht daneben steht, zählt als zweite Einheit: Zwei neben ihm stellen ihn, statt abwechselnd zu diskutieren)
+  const near = st.units.filter(u => !u.down && dist(u, e) <= F.pairR), sp = F.speed ?? enemySpeed(st, e); // flee.speed: Tempo je Mission
+  if (near.length === 1 && !near[0].held && dist(near[0], e) <= F.talkR && !(near[0].immuneUntil > st.time)) {
     const u = near[0];
     cancelBusy(u, 'erwischt', ev);
     u.path = []; u.intent = null; u.goal = null; u.held = { until: st.time + F.talkMs, by: e.i }; // Viktor: nicht von selbst wieder hinterher
@@ -2115,12 +2120,13 @@ function fleeStep(st, e, dt, ev) {
   const pass = fleePass(st);
   if (e.path.length) { // unterwegs: Schritt zu Ende, außer das nächste Feld ist inzwischen versperrt
     if (!pass(e.path[0].x, e.path[0].y) && Math.hypot(e.path[0].x + 0.5 - e.x, e.path[0].y + 0.5 - e.y) > 0.6) { e.path = []; e.cornered = false; }
-    else return walk(e, enemySpeed(st, e), dt);
+    else return walk(e, sp, dt);
   }
   const cx = Math.floor(e.x), cy = Math.floor(e.y);
-  if (Math.hypot(e.x - cx - 0.5, e.y - cy - 0.5) > 0.05) { e.path = [{ x: cx, y: cy }]; return walk(e, enemySpeed(st, e), dt); } // erst in die Kachelmitte
+  if (Math.hypot(e.x - cx - 0.5, e.y - cy - 0.5) > 0.05) { e.path = [{ x: cx, y: cy }]; return walk(e, sp, dt); } // erst in die Kachelmitte
   // Verfolger: wer nicht festgequatscht ist. Ein Einzelner, der gerade aus der Diskussion kommt, drängt ihn nicht (sonst triebe einer allein ihn ins Bad)
-  const pur = st.units.filter(u => !u.down && !u.held && !(near.length === 1 && near[0] === u && u.immuneUntil > st.time));
+  // Zu zweit bei ihm drängt auch, wer gerade festgequatscht ist.
+  const pur = st.units.filter(u => !u.down && (!u.held || (near.length > 1 && near.includes(u))) && !(near.length === 1 && near[0] === u && u.immuneUntil > st.time));
   const D = pur.length ? distField(st.w, st.h, walkable(st), pur) : null, dAt = (x, y) => (D ? D[y * st.w + x] : Infinity);
   const here = dAt(cx, cy);
   if (here > F.fear) { // keiner da: stehen bleiben; aus dem offenen Zielbereich zurück nach Hause

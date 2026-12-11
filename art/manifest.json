@@ -1589,7 +1589,18 @@
   "width": 64,
   "height": 64,
   "model": "PIL (art/xmas_quest.py)",
-  "note": "hand-built PIL pixel art (art/xmas_quest.py, one script for all 44 v18 Christmas assets, imports colours and helpers from art/moshe.py; rebuild: python -B art/xmas_quest.py, self-test at the end). No image model used. cut fir tree lying in a net, trunk with cut face on the left, tip to the right. 1-px bottle-green outline, no logos.",
+  "note": "hand-built PIL pixel art (art/xmas_quest.py, one script for all 45 v18 Christmas assets, imports colours and helpers from art/moshe.py; rebuild: python -B art/xmas_quest.py, self-test at the end). No image model used. cut fir tree lying in a net: a toppled tier-shaped fir, tip to the right, net as light diamonds with twine, trunk end with light cut face and rings on the left (reworked: the first version read like a fish). 1-px bottle-green outline, no logos.",
+  "attempt": 1
+ },
+ {
+  "id": "q-tanne-steht",
+  "file": "q-tanne-steht.png",
+  "kind": "sprite",
+  "role": "quest-object",
+  "width": 64,
+  "height": 64,
+  "model": "PIL (art/xmas_quest.py)",
+  "note": "hand-built PIL pixel art (art/xmas_quest.py, one script for all 45 v18 Christmas assets, imports colours and helpers from art/moshe.py; rebuild: python -B art/xmas_quest.py, self-test at the end). No image model used. standing Nordmann fir for sale: four full tiers with jagged lower edges, no decoration, no star, trunk in a wooden stand (side view: plank on two blocks), empty price tag on a branch. 1-px bottle-green outline, no logos.",
   "attempt": 1
  },
  {

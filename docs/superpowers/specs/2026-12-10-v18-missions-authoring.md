@@ -42,7 +42,7 @@ Weitere Missionsfelder (alle optional):
 | `solo: 'christian'` | Nur dieser Rüther. Den Leih-Christian liefert der Aufrufer, hier steht nur `solo`. |
 | `caughtMs: 4000` | Wie lange Gegner ohne eigenes `talks` festhalten. |
 | `dark: true` | Stromausfall: alle sehen halb so weit, die Ansicht wird dunkel. Meist in `variant.over`. |
-| `wake: { step: 0.34, decay: 0.02 }` | Weck-Leiste: `step` je Tritt auf eine Diele `k`, `decay` Abklingen je Sekunde. Voll = gescheitert (`wake`). |
+| `wake: { step: 0.34, decay: 0.02, avoid: true }` | Weck-Leiste: `step` je Tritt auf eine Diele `k`, `decay` Abklingen je Sekunde. Voll = gescheitert (`wake`). Mit `avoid` führt ein Tipp um die Dielen herum, wenn es einen anderen Weg gibt (bis 6 Kacheln Umweg je Diele); ohne `avoid` nimmt die Wegsuche den kürzesten Weg, auch quer drüber. |
 | `oven: { ms: 240_000, add: 45_000 }` | Ofen-Uhr: nach `ms` verbrannt (`burnt`). Ein Objekt mit `oven: true` bringt `add` zurück, nie über `ms` hinaus. |
 | `takt: { a: 6000, b: 4000, at: [x, y], label: 'Karaoke', offset: 0 }` | Takt der Mission: `a` ms Ruhe, `b` ms läuft es. Gegner mit `takt: true` schauen in Phase b zu `at` und sehen nichts. |
 | `soap: 3` | Seifenstücke (Knopf „Seife“ legt eine unter die gewählte Einheit, antippen hebt sie auf). |
@@ -114,7 +114,7 @@ Felder eines Objekts:
 | `needs: 'name'` | Nur wer diese Sache trägt. Sie wird verbraucht, außer mit `keep: true`. |
 | `noise: 6` | Lärm-Aktion: lockt während der Aktion alle 1,5 s die Wachen im Umkreis (Kacheln) an (Sägen). |
 | `quiet: true` | Kein Arbeitsgeräusch. Ohne das hören Wachen im Umkreis von 2 Kacheln jede Aktion. |
-| `hold: { over: 2500, noise: 8, text: 'PENG!' }` | Stehenbleiben mit Gefahr: Nach `ms` ist es fertig, die Einheit muss dann selbst weggehen oder stoppen (erst dann zählt es). Bleibt sie `over` ms zu lange, knallt es: Lärm im Umkreis `noise`, nichts zählt. |
+| `hold: { over: 2500, noise: 8, text: 'PENG!' }` | Stehenbleiben mit Gefahr: Nach `ms` ist es fertig, die Einheit muss dann selbst weggehen oder stoppen (erst dann zählt es). Bleibt sie `over` ms zu lange, knallt es: Lärm im Umkreis `noise`, nichts zählt, und eine mit `needs` verlangte Sache ist weg (neu holen). |
 | `kind: 'search'` | Suchen: alle Objekte mit demselben Zeichen sind eine Gruppe. `hits` (Vorgabe 1) Treffer, `traps` Fallen, Rest leer, verteilt aus dem Missions-Seed. `trapMs` (Vorgabe 4000) hält die Einheit fest. Mit `goal` zählt jeder Treffer, mit `gives` gibt der Treffer eine Sache. Texte: `done`, `empty`, `trap`. |
 | `oven: true` | Dreht den Ofen herunter (`add` ms, sonst `mission.oven.add`). Beliebig oft, mit `cd` (ms Sperre) begrenzen. |
 | `cd` | Sperre in ms nach jeder Benutzung. |
@@ -197,6 +197,7 @@ Rüther als Hindernis kommen immer mit ihrem echten Gesicht, nie als gemalte Fig
 | `tag: { id, slow, label }` | Hängt beim Festquatschen etwas an: dauerhaft langsamer (`slow` 0.75 = 25 %), je Einheit einmal. | §6.1 |
 | `cost: 500` | Jedes Festquatschen kostet Sats (kommt als `cost` beim Aufrufer an). | §6.1 |
 | `confiscate: true` | Nimmt die getragene Sache ab. So ein Gegner beachtet nur Einheiten, die etwas tragen. | §6.11 |
+| `always: true` | Nur zusammen mit `confiscate`: quatscht auch Einheiten mit leeren Händen fest (Hildegard an Heiligabend: Tischdecken). | §4.1 |
 | `resets: true` oder `'sp'` | Zurücksetzer: macht erledigte `goal`-Objekte (alle bzw. nur die Zeichen im Text) rückgängig, wenn er auf seiner Runde in 1,6 Kacheln vorbeikommt. Mit `resetAfter: 20000` geht er nach dieser Zeit von selbst hin. | §6.2 |
 | `sleeps: true` | Schläft, sieht nichts, steht. Dazu `wake` an der Mission und Dielen `k`. Auch Lärm in Hörweite füllt die Leiste. | §6.3 |
 | `takt: true` oder `{ a, b, dir, offset }` | Schaut im Wechsel weg: `a` ms aufmerksam, `b` ms weg (Blick nach `dir` bzw. zum `at` der Mission). Die Ansicht zeigt den Takt über dem Kopf. | §6.10 |
@@ -213,12 +214,12 @@ Rüther als Hindernis kommen immer mit ihrem echten Gesicht, nie als gemalte Fig
 - **Eingekreist** ist er, wenn ihm auf jedem erreichbaren Nachbarfeld ein Rüther direkt auf der Pelle stünde (Abstand ≤ 1,6,
   also ein Rüther auf dem Nachbarfeld und kein Ausweg). Dann geht er in den Zielbereich, bis ans hintere Ende.
 - Seife und Rüther sind für ihn Wände, geschlossene Türen auch. Rüther laufen über Seife.
-- **Diskussion:** Ist genau ein Rüther in 4 Kacheln um ihn und kommt auf 2,2 heran, steht der 4 s fest. Zu zweit passiert das nicht.
+- **Diskussion:** Ist genau ein Rüther in 4 Kacheln um ihn und kommt auf 2,2 heran, steht der 4 s fest. Zu zweit passiert das nicht; wer schon festgequatscht daneben steht, zählt als Zweiter mit.
 - **Giftgas:** `flee: { gas: { every: [15000, 25000], ms: 6000, len: 3 } }` legt beim Fliehen ab und zu eine Gaswand quer
   zu seinem Weg. Rüther kommen so lange nicht durch.
 - Gehen alle weg, läuft er aus dem offenen Zielbereich wieder heraus. Also: Tür antippen (`closable: true`). Die Tür geht
   nicht zu, solange jemand darin steht.
-- Werte ändern: `flee: { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 }`.
+- Werte ändern: `flee: { speed, fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 }`. `speed` = sein Tempo in Kacheln/s (Vorgabe 2,8 vom Typ; Rüther laufen 3,0). Über 3 holt ihn bloßes Hinterherlaufen nicht ein, er wird nur gestellt, wo er nicht weiterkann (`stillenacht`: 3,6).
 - Kartenbau: Das Bad ist eine Sackgasse mit genau einer Tür. Davor braucht Viktor einen Rundweg (Balkon), sonst reicht ein
   Rüther. Mit 2 Rüthern muss es gehen: einer sperrt den Rundweg (oder Seife tut es), der andere drückt.
   Sackgassen, die nicht das Ziel sind, mit Bedacht: Dort steht er fest, bis die Rüther Platz machen.

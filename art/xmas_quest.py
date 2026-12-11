@@ -1,5 +1,5 @@
 """v18 Weihnachten: alle Quest-Grafiken des Weihnachtsupdates als PIL-Pixelart von Hand (Muster moshe.py / v13.py,
-Farben, Kontur und Helfer von dort): 11 Figuren und 26 Objekte (64x64, transparent, 1-px Flaschengruen-Kontur),
+Farben, Kontur und Helfer von dort): 11 Figuren und 27 Objekte (64x64, transparent, 1-px Flaschengruen-Kontur),
 die Muetze x-muetze (96x64) und 6 Kulissen (Raster 320x180, NEAREST x4 -> 1280x720). Kein Bildmodell.
 Nirgends Text (ausser dem gewollten Bitcoin-Zeichen auf q-btc-sign), keine Logos, keine religioesen Symbole.
 Aufruf: python -B art/xmas_quest.py            (baut alles neu, danach Selbsttest ueber alle Dateien)
@@ -436,20 +436,37 @@ def muetze(im):
 
 
 def tanne(im):
-    """Geschlagener Baum, liegend im Netz: Stamm mit Schnittflaeche links, Spitze rechts."""
+    """Geschlagener Baum, liegend im Netz: wie ein umgelegter Tannenbaum aus Etagen, Spitze rechts, Zweigspitzen
+    stechen oben und unten durchs Netz, links das Stammende mit heller Schnittflaeche und Jahresringen."""
     p = pp(im)
-    p.rect((4, 28, 14, 36), WOOD, OL); p.ell((2, 27, 8, 37), WOOD_L, OL); p.ell((4, 30, 6, 34), None, WOOD)
-    p.poly([(11, 24), (18, 18), (34, 20), (50, 26), (61, 32), (50, 38), (34, 44), (18, 46), (11, 40)], FIR, OL)
-    p.poly([(13, 34), (60, 32), (50, 37), (34, 43), (18, 45), (12, 40)], FIR_D)
+    p.rect((6, 28, 18, 36), WOOD, OL); p.line([(8, 30), (17, 30)], WOOD_L)
+    p.ell((2, 26, 9, 38), WOOD_L, OL); p.ell((4, 29, 7, 35), None, WOOD); p.rect((5, 32, 6, 32), WOOD_D)
+    for x0, hh, x1 in ((15, 15, 40), (25, 13, 48), (35, 10, 55), (45, 7, 61)):   # Etagen, zur Spitze hin kleiner
+        p.poly([(x0, 32 - hh), (x1, 32), (x0, 32 + hh)], FIR, OL)
+        p.poly([(x0 + 1, 33), (x1 - 2, 33), (x0 + 1, 32 + hh - 2)], FIR_D)
+        p.line([(x0 + 2, 32 - hh + 4), (x1 - 6, 30)], FIR_L)
     px = im.load()
-    for y in range(64):                                                      # Netz: helles Rautenmuster nur auf dem Gruen
-        for x in range(64):
-            if px[x, y] in (FIR, FIR_D) and ((x + y) % 9 == 0 or (x - y) % 9 == 0):
-                px[x, y] = CREAM if px[x, y] == FIR else CREAM_D
-    for x, y in ((22, 18), (36, 20), (48, 25), (24, 46), (40, 42)):          # Zweigspitzen stechen durchs Netz
-        p.poly([(x, y), (x + 3, y - 4 if y < 30 else y + 4), (x + 6, y + 1 if y < 30 else y - 1)], FIR_L, OL)
-    for x in (14, 30, 44):
-        p.line([(x, 20 + (x - 14) // 5), (x, 44 - (x - 14) // 5)], ROPE)     # Kordeln ums Netz                                    # Kordel am Stammende
+    for y in range(64):                                                      # Netz: helle Rauten nur auf dem Gruen
+        for x in range(15, 64):
+            if px[x, y] in (FIR, FIR_D, FIR_L) and ((x + y) % 8 == 0 or (x - y) % 8 == 0):
+                px[x, y] = CREAM_D if px[x, y] == FIR_D else CREAM
+    for x in (20, 30, 40):                                                   # Kordel ums Netz
+        p.line([(x, 34 - (58 - x) // 3), (x, 30 + (58 - x) // 3)], ROPE)
+
+
+def tanne_steht(im):
+    """Stehende Nordmanntanne zum Verkauf: vier volle Etagen mit gezackter Unterkante, ohne Schmuck und ohne Stern,
+    Stamm im Holzstaender (Seitenansicht: Brett mit zwei Kloetzen), leeres Preisschildchen an einem Zweig."""
+    p = pp(im)
+    p.rect((29, 49, 35, 56), WOOD, OL); p.line([(31, 50), (31, 55)], WOOD_L)
+    p.rect((17, 55, 47, 58), WOOD_L, OL); p.rect((19, 58, 24, 60), WOOD_D, OL); p.rect((40, 58, 45, 60), WOOD_D, OL)
+    for top, bot, hw in ((26, 51, 25), (16, 40, 20), (8, 29, 15), (3, 18, 9)):
+        a, b = hw // 3, hw * 2 // 3
+        p.poly([(32, top), (32 + hw, bot), (32 + b, bot - 3), (32 + a, bot), (32, bot - 3), (32 - a, bot), (32 - b, bot - 3),
+                (32 - hw, bot)], FIR, OL)
+        p.poly([(33, top + 4), (32 + hw - 4, bot - 2), (32 + b, bot - 5), (32 + a, bot - 2), (33, bot - 5)], FIR_D)
+        p.line([(31, top + 4), (32 - hw + 5, bot - 3)], FIR_L); p.line([(29, top + 8), (32 - b + 2, bot - 5)], FIR_L)
+    p.line([(44, 33), (45, 37)], ROPE); p.poly([(42, 37), (49, 37), (49, 45), (42, 45)], CREAM, OL); p.rect((44, 39, 44, 39), ROPE)
 
 
 def tanne_deko(im):
@@ -826,7 +843,7 @@ def key(im):
         p.rect((x, y, x, y), GOLD_L)
 
 
-OBJECTS = {"q-gift": gift, "q-tanne": tanne, "q-tanne-deko": tanne_deko, "q-saw": saw, "q-oven": oven, "q-soap": soap,
+OBJECTS = {"q-gift": gift, "q-tanne": tanne, "q-tanne-steht": tanne_steht, "q-tanne-deko": tanne_deko, "q-saw": saw, "q-oven": oven, "q-soap": soap,
            "q-lostrommel": lostrommel, "q-btc-sign": btc_sign, "q-heizluefter": heizluefter, "q-kiste": kiste, "q-kabel": kabel,
            "q-tv": tv, "q-schuessel": schuessel, "q-brenner": brenner, "q-postfach": postfach, "q-tuerschild": tuerschild,
            "q-router": router, "q-zettel": zettel, "q-dose": dose, "q-controller": controller, "q-kamera": kamera,

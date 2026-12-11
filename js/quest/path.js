@@ -11,7 +11,8 @@ const hk = [], hi = [];
 // passable(x,y) → bool. Ziel: jede begehbare Kachel, deren Mitte ≤ near Kacheln von der Zielkachel entfernt ist
 // (near=1.5: daneben, auch diagonal).
 // Liefert die Kacheln ohne Start bis einschließlich Ziel ([] = schon da) oder null, wenn unerreichbar.
-export function findPath(w, h, passable, sx, sy, tx, ty, near = 0) {
+// v18: extra(x,y) ≥ 0 = Aufpreis fürs Betreten einer Kachel (knarzende Dielen): Der Weg meidet sie, wenn der Umweg billiger ist.
+export function findPath(w, h, passable, sx, sy, tx, ty, near = 0, extra = null) {
   const ok = (x, y) => x >= 0 && y >= 0 && x < w && y < h && passable(x, y);
   const goal = (x, y) => Math.hypot(x - tx, y - ty) <= near + 1e-9 && ok(x, y);
   if (goal(sx, sy)) return [];
@@ -56,7 +57,7 @@ export function findPath(w, h, passable, sx, sy, tx, ty, near = 0) {
       const nx = cx + dx, ny = cy + dy;
       if (!ok(nx, ny)) continue;
       if (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy))) continue; // keine Ecken schneiden
-      const ni = ny * w + nx, ng = g[cur] + c;
+      const ni = ny * w + nx, ng = g[cur] + c + (extra ? extra(nx, ny) : 0);
       if (ng < g[ni]) { g[ni] = ng; prev[ni] = cur; push(ng + hf(nx, ny), ni); }
     }
   }

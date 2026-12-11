@@ -140,6 +140,65 @@ test('v18 Wecken: knarzende Dielen füllen die Weck-Leiste, voll = gescheitert; 
   assert.equal(ev.filter(e => e.type === 'end').length, 1);
 });
 
+test('v18 Wecken: mit wake.avoid führt ein Tipp um die Dielen herum, wenn es geht; sonst und ohne den Schalter quer drüber', () => {
+  const map = withObj([4, 1, 'k'], [4, 2, 'k'], [4, 3, 'k']);
+  const sleeper = [{ type: 'hildegard', at: [9, 4], dir: 0, sleeps: true }];
+  const creaks = (wake, m = map) => { const st = Q(m, sleeper, { wake }); return run(st, 6000, [move(0, 8, 1)]).filter(e => e.type === 'creak').length; };
+  assert.equal(creaks({ step: 0.1 }), 1, 'ohne Schalter: kürzester Weg');
+  assert.equal(creaks({ step: 0.1, avoid: true }), 0, 'Umweg über Zeile 4');
+  assert.equal(creaks({ step: 0.1, avoid: true }, withObj([4, 1, 'k'], [4, 2, 'k'], [4, 3, 'k'], [4, 4, 'k'])), 1, 'kein anderer Weg: einmal drüber');
+  // Tipp auf eine Diele selbst: er geht hin
+  const st = Q(map, sleeper, { wake: { step: 0.1, avoid: true } });
+  assert.equal(run(st, 4000, [move(0, 4, 2)]).filter(e => e.type === 'creak').length, 1);
+});
+
+test('v18 always: ein confiscate-Gegner mit always quatscht auch Leerhände fest (ohne nimmt er nur Trägern etwas ab)', () => {
+  const mk = always => Q(ROOM, [{ type: 'hildegard', at: [6, 1], dir: 180, confiscate: true, always, talks: 2000 }], { things: { geschenk: { art: 'q-gift' } } });
+  const a = mk(false);
+  run(a, 6000);
+  assert.equal(a.caught, 0);
+  const b = mk(true);
+  const t = find(until(b, () => b.units[0].held), 'talk');
+  assert.equal(t.took, null);
+  assert.ok(ENEMY_TYPES.hildegard.lines.help.includes(t.say), 'Tischdecken');
+  b.units[0].held = null; b.units[0].immuneUntil = 0; b.units[0].thing = 'geschenk'; b.enemies[0].calmUntil = 0;
+  assert.equal(find(until(b, () => b.units[0].held), 'talk').took, 'geschenk');
+});
+
+test('v18 Viktor: zwei Einheiten neben ihm stellen ihn, auch wenn eine gerade festgequatscht ist; flee.speed stellt sein Tempo', () => {
+  const st = Q(FLAT, [vik], fleeOpts());
+  const [a, b] = st.units, v = st.enemies[0];
+  post(v, 13, 3, 0); // steht in der Badtür
+  place(a, 12, 3); place(b, 12, 4);
+  a.held = { until: 1e9, by: v.i }; // A steckt (noch) in der Diskussion
+  const ev = run(st, 3000);
+  assert.ok(!has(ev, 'talk'), 'keine neue Diskussion: sie sind zu zweit');
+  assert.ok(has(ev, 'cornered') && inZone(st, v), 'gestellt');
+  assert.equal(b.held, null);
+  // Tempo: gleiche Strecke, doppelt so schnell
+  const dist = speed => { const q = Q(FLAT, [{ ...vik, at: [3, 6] }], fleeOpts({ flee: speed ? { speed } : {} })); place(q.units[0], 1, 5); place(q.units[1], 1, 6); q.units[0].held = q.units[1].held = { until: 1e9, by: 0 }; q.units.forEach(u => { u.held = null; }); const e = q.enemies[0]; run(q, 1000); return e.x - 3.5; };
+  assert.ok(Math.abs(dist(5.6) / dist(0) - 2) < 0.15, `${dist(5.6)} gegen ${dist(0)}`);
+});
+
+test('v18 geplatzte Dose: nach dem Knall ist die getragene Zutat weg', () => {
+  const map = withObj([2, 0, 'b'], [5, 0, 'h']);
+  const legend = { b: { art: 'q-dose', gives: 'dose', ms: 200 }, h: { art: 'q-heizluefter', needs: 'dose', goal: true, n: 3, ms: 500, hold: { over: 500, noise: 3 } } };
+  const st = Q(map, [], { legend, things: { dose: { art: 'q-dose' } } });
+  run(st, 300, [use(0, objAt(st, 2, 0))]);
+  assert.equal(st.units[0].thing, 'dose');
+  place(st.units[0], 5, 1);
+  const ev = run(st, 1500, [use(0, objAt(st, 5, 0))]);
+  assert.ok(has(ev, 'bang'));
+  assert.equal(st.units[0].thing, null, 'Dose geplatzt');
+  assert.equal(objAt(st, 5, 0).count, 0);
+  assert.equal(find(tick(st, 0, [use(0, objAt(st, 5, 0))]), 'fail').reason, 'needs');
+  // rechtzeitig weg: zählt, Dose verbraucht
+  place(st.units[0], 2, 1); run(st, 300, [use(0, objAt(st, 2, 0))]);
+  place(st.units[0], 5, 1); run(st, 700, [use(0, objAt(st, 5, 0))]); run(st, 100, [{ type: 'stop', unit: 0 }]);
+  assert.equal(objAt(st, 5, 0).count, 1);
+  assert.equal(st.units[0].thing, null);
+});
+
 // ---------- §6.4 Lärm ----------
 test('v18 Lärm-Aktion: Sägen lockt Wachen im Umkreis an, außerhalb nicht', () => {
   const map = withObj([5, 0, 't']);

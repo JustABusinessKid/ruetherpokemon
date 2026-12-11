@@ -265,7 +265,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     if (gesture.pinch) {
       if (ptrs.size < 2) return;
       const [a, b] = [...ptrs.values()];
-      zoom = clamp(gesture.z0 * Math.hypot(a.x - b.x, a.y - b.y) / gesture.pinch, ZOOM_MIN, ZOOM_MAX);
+      zoom = clamp(gesture.z0 * Math.hypot(a.x - b.x, a.y - b.y) / gesture.pinch, zoomMin(), ZOOM_MAX);
       return;
     }
     if (!gesture.drag && Math.hypot(p.x - gesture.x0, p.y - gesture.y0) > DRAG_PX) gesture.drag = true;
@@ -282,9 +282,14 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   cv.addEventListener('pointercancel', up);
   $('.q-zin').addEventListener('click', () => stepZoom(1));
   $('.q-zout').addEventListener('click', () => stepZoom(-1));
+  // v18: Event-Missionen (nofight) lassen sich so weit herauszoomen, dass die Karte in die Breite passt (Handy, 20–24 Felder);
+  // fitZoom = ganze Karte samt Rand im Bild. Alte Missionen wie bisher.
+  const fitW = () => (st && vw ? vw / (st.w * TILE + 48) : 1), fitZoom = () => (st && vw && vh ? Math.min(fitW(), vh / (st.h * TILE + 48)) : 1);
+  const zoomMin = () => (st?.mission.nofight ? Math.min(ZOOM_MIN, fitW()) : ZOOM_MIN);
   function stepZoom(d) {
-    const next = d > 0 ? ZOOMS.find(z => z > zoom + 1e-3) : [...ZOOMS].reverse().find(z => z < zoom - 1e-3);
+    const next = d > 0 ? ZOOMS.find(z => z > zoom + 1e-3) : [...ZOOMS].reverse().find(z => z < zoom - 1e-3 && z >= zoomMin());
     if (next) zoom = next;
+    else if (d < 0 && st?.mission.nofight && zoom > zoomMin() + 1e-3) zoom = zoomMin(); // letzter Schritt: ganze Breite
   }
 
   // Was liegt unter dem Finger? Trefferfläche ≥ 44 px (Radius 22), Rüther haben Vorrang.
@@ -2359,6 +2364,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     sel = [me.i]; powersKey = ''; follow = true; zoom = 1.25; progAt = -1e9;
     cam = { x: me.x * TILE, y: me.y * TILE };
     resize();
+    if (M.nofight && fitZoom() * TILE >= 14) zoom = Math.min(1.25, fitZoom()); // v18: Türchen starten mit der ganzen Karte im Bild, wenn die Kacheln nicht kleiner als 14 px werden
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache

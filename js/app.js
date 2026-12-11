@@ -1077,7 +1077,7 @@ async function eventMission(id) {
 }
 async function openDoor(day) {
   const door = DOORS[day - 1];
-  if (!door || doorState(save, day, seasonNow()) === 'locked' || questRun || flying) return;
+  if (!door || doorState(save, day, seasonNow()) === 'locked' || (questRun && !questRun.ended) || flying) return;
   const mission = await eventMission(door.id);
   if (!mission) return toast('Diese Tür wird gerade noch gebaut.', { icon: 'lock' });
   const ev = { kind: 'door', id: door.id, day, door, mission };
@@ -1086,7 +1086,7 @@ async function openDoor(day) {
 }
 async function openGrand(id) {
   const g = GRAND.find(x => x.id === id);
-  if (!g || !seasonNow()[g.flag] || questRun || flying) return;
+  if (!g || !seasonNow()[g.flag] || (questRun && !questRun.ended) || flying) return;
   const mission = await eventMission(id);
   if (!mission) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
   pickEventTeam({ kind: 'grand', id, day: id === 'heiligabend' ? 24 : 25, mission }, id === 'stillenacht' ? 'Viktor spielt nicht mit, er läuft selbst herum.' : 'Bis zu drei Rüther.');
@@ -1094,16 +1094,23 @@ async function openGrand(id) {
 function pickEventTeam(ev, hint, recommend = null) {
   if (!save.box.length) return toast('Fang erst einen Rüther.');
   eventPick = ev;
-  questTeam.show(save, ev.mission, { event: true, ...teamRule(ev), hint, recommend, go: ev.kind === 'door' ? 'Tür öffnen' : 'Los', back: '‹ Kalender' });
+  // Wer auf der Karte als Hindernis steht, spielt nicht mit (stünde sonst doppelt da); außer es bliebe sonst niemand übrig
+  // (nur wer in JEDER Variante dasteht; bei den großen Missionen würfelt launchEvent dazu eine Variante ohne die Gewählten)
+  const rule = teamRule(ev), vars = ev.mission.layouts.flatMap(l => l.variants);
+  const exclude = [...new Set([...rule.exclude, ...RUETHERS.map(r => r.id).filter(id => vars.every(v => v.enemies.some(e => e.type === id)))])];
+  if (save.box.filter(i => !exclude.includes(i.id)).length >= rule.min) rule.exclude = exclude;
+  questTeam.show(save, ev.mission, { event: true, ...rule, hint, recommend, go: ev.kind === 'door' ? 'Tür öffnen' : 'Los', back: '‹ Kalender' });
   show('screen-questteam');
 }
 async function launchEvent(ev, insts) {
-  if (questRun || flying || !insts.length) return;
+  if ((questRun && !questRun.ended) || flying || !insts.length) return;
   flying = true; // sperrt Doppeltipps, solange Tür und Quest-Modus laden
   let setup = null;
   try {
     await Promise.all([questScreenReady(), playDoor(document.body, ev.day)]);
-    setup = { ...pickSetup(ev.mission, Math.random), ...(ev.kind === 'door' && { mirror: false }) }; // Türchen: eine Karte, nie gespiegelt
+    const ids = new Set(insts.map(i => i.id)), twice = su => ev.mission.layouts.find(l => l.id === su.layoutId).variants.find(v => v.id === su.variantId).enemies.some(e => ids.has(e.type));
+    for (let k = 0; k < 20 && (!setup || twice(setup)); k++) setup = pickSetup(ev.mission, Math.random); // möglichst keine Variante, in der ein Gewählter auch als Hindernis steht
+    setup = { ...setup, ...(ev.kind === 'door' && { mirror: false }) }; // Türchen: eine Karte, nie gespiegelt
   } catch (e) { console.warn('Event-Mission', e); }
   flying = false;
   if (!setup) return toast('Die Mission lädt nicht. Bitte Seite neu laden.');

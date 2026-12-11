@@ -14,7 +14,7 @@ export default [
     },
     legend: {
       x: { art: 'q-saw', name: 'Säge an der Rangerhütte', ms: 1500, gives: 'saege', n: 1, quiet: true, say: 'Nur geliehen.' },
-      t: { art: 'q-tanne', name: 'Nordmanntanne', ms: 8000, needs: 'saege', gives: 'baum', n: 1, noise: 6, tall: true, say: 'Baum fällt!' },
+      t: { art: 'q-tanne-steht', name: 'Nordmanntanne', ms: 8000, needs: 'saege', gives: 'baum', n: 1, noise: 6, tall: true, say: 'Baum fällt!' },
     },
     things: {
       saege: { art: 'q-saw', label: 'Säge' },
@@ -49,7 +49,7 @@ export default [
   {
     id: 'schief', name: 'Der ist schief', place: 'Schonung im Bruch', theme: 'bruch', winter: true,
     timeMs: 200_000, nofight: true, mirror: false, exitLabel: 'Der wird’s',
-    objective: { type: 'do', label: 'Den geraden Baum finden und markieren', art: 'q-tanne' },
+    objective: { type: 'do', label: 'Den geraden Baum finden und markieren', art: 'q-tanne-steht' },
     intro: 'Hildegard will den perfekten Baum. In der Schonung kommen drei in Frage, und zwei davon sind schief. Das sieht sie aber erst, wenn sie direkt davorsteht und lange genug peilt. Der gerade bekommt ihr Markierband. Die Ranger zählen derweil ihre Tannen, und in der dritten Reihe läuft Christian auf und ab und rechnet aus, was die alle kosten.',
     hint: 'Erst das Markierband holen, dann die drei leuchtenden Tannen aus der Nähe prüfen, bis die gerade dabei ist. Jede steht in einer Lücke zwischen zwei Reihen, man kommt also von zwei Seiten dran. Danach zurück zum Start.',
     texts: {
@@ -59,7 +59,7 @@ export default [
     },
     legend: {
       r: { art: 'q-kabel', name: 'Rolle Markierband', ms: 1200, gives: 'band', n: 1, quiet: true, say: 'Orange. Passt zu nichts.' },
-      g: { art: 'q-tanne', name: 'Tanne in der engeren Wahl', kind: 'search', goal: true, hits: 1, needs: 'band', tall: true, ms: 5000, done: 'Der ist gerade!', empty: 'Der ist schief.' },
+      g: { art: 'q-tanne-steht', name: 'Tanne in der engeren Wahl', kind: 'search', goal: true, hits: 1, needs: 'band', tall: true, ms: 5000, done: 'Der ist gerade!', empty: 'Der ist schief.' },
     },
     things: { band: { art: 'q-kabel', label: 'Markierband' } },
     layouts: [{
