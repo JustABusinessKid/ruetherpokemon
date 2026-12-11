@@ -44,6 +44,26 @@ beim Start keinen fremden Server außer den OpenStreetMap-Kacheln.
 - Profil: Trainer-Level und XP, Statistik, Erfolge, Sound/Haptik, Avatar, Spielstand kopieren/einfügen/löschen, Teilen, **Zusammen spielen** (siehe unten).
 - Events: 18 bis 19 Uhr ist Rüther-Stunde (doppelte Spawns, 50 % mehr Sats). Jeden Tag ist ein anderer Rüther dreimal so häufig.
 
+## Weihnachten (v18, 1.12. bis 6.1.)
+
+Vom 1. Dezember bis 6. Januar zieht sich das ganze Spiel um (Schnee, Lichterketten, Glühweinbuden statt Dosenbier-Stops,
+Festliche Rüther mit Mütze). Was wann läuft, sagt allein `season()` in `js/season.js`.
+
+- **Adventskalender** (Banner auf der Karte oder oben im Quests-Tab): 24 Türen, hinter jeder eine kleine Mission mit 1 bis 2
+  Rüthern, ohne Haunebu. Tür n geht am n. Dezember auf. Verpasste Türen werden nicht geschenkt, man spielt sie bis zum 6.1. nach.
+  Je Tür 2.000 Sats und 60 XP, an Tür 6, 12 und 18 drei Super-Münzen, für alle 24 ein Festlicher Rüther in Legendär. Erwischt
+  werden kostet in den Türchen Zeit statt Leben. Wer auf der Karte als Hindernis steht, ist nicht ins Team wählbar.
+- **Wichteln** (20. bis 23.12.): im Kalender „Wichteln: Geschenk packen“, eins von drei Schrott-Geschenken und ein Spruch.
+  Ausgepackt wird ab dem 24. Ohne Online-Welt oder allein wichtelt Moshe.
+- **Bescherung** (24. bis 29.12.): jeden Tag ein Geschenk von einem anderen, verpasste Tage bis zum 29. nachholbar.
+- **Große Missionen:** „Heiligabend bei Hildegard“ (ab 24.12.) und „Stille Nacht, stinkende Nacht“ (ab 25.12., Viktor läuft
+  selbst, drei Stück Seife), beide im Kalender unter „Weihnachten“, je 12.000 Sats.
+- **Schneefall aus:** Schalter im Profil.
+- **Testen:** `?debug=1&date=2026-12-24T18:00` stellt die Event-Uhr, im Debug-Menü gibt es dazu ein Datumsfeld und „Alle Türen
+  bis heute schaffen“. Missionen liegen als Daten unter `js/quest/advent/`, Anleitung in
+  `docs/superpowers/specs/2026-12-10-v18-missions-authoring.md`, Spec in
+  `docs/superpowers/specs/2026-12-10-ruether-go-v18-weihnachten-design.md`.
+
 ## Zusammen spielen ohne Netz oder über Internet
 
 Zwei Wege, dieselbe Lobby (Profil → „Zusammen spielen“, die zwei Knöpfe unter dem Bild): **In der Nähe** ohne Internet (nur Android-App) oder

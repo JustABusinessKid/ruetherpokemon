@@ -230,13 +230,11 @@ test('v13 §0: Fähigkeitstexte, Erfolg, Versionsmeldung ohne verbotene Wörter;
   const v = JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8'));
   texts.push(...v.news);
   for (const t of texts) assert.doesNotMatch(t, banned, t);
-  assert.equal(v.v, 17);
-  assert.equal(v.news.length, 6);
+  assert.equal(v.v, 18); // v18: die Meldungen gehören jetzt zum Weihnachtsupdate, die Wort-Prüfung oben gilt weiter
+  assert.equal(v.news.length, 5);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   for (const n of v.news) assert.ok(app.includes(`'${n}'`), `NEWS in app.js: ${n}`);
-  assert.match(v.news[0], /^Moshe Hillel arbeitet für dich: Räume Rabino Empire HQ dreimal aus/);
-  assert.match(v.news[1], /Überspringen geht nach 20 Sekunden\.$/);
-  assert.match(v.news[2], /Raumcode teilen, fertig\. Beide brauchen die neue Version\.$/);
+  assert.match(v.news[0], /^Adventskalender: 24 Türchen/);
 });
 
 // ---------- Baustein B: Team-Wahl und Missionsliste (screens.js, reine Helfer; Bildschirme, Sammlung und Start prüft der Headless-Lauf) ----------

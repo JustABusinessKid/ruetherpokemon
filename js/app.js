@@ -1346,14 +1346,13 @@ $('#dbg-close').addEventListener('click', () => debug.classList.add('hidden'));
 // ---------- v11: Was ist neu / App-Update ----------
 // Einmal pro Version „Was ist neu“ (Web und App). Die App (APK) fragt dazu version.json im Repo ab und bietet eine
 // neuere APK zum Herunterladen an (der Link geht über Capacitor in den Browser, der lädt die Datei).
-const VERSION = 17;
+const VERSION = 18;
 const NEWS = [
-  'Moshe Hillel arbeitet für dich: Räume Rabino Empire HQ dreimal aus, dann steht er im Quest-Team. Fünf Fähigkeiten im Ton seiner Anzeige, Stufen wie bei den Rüthern.',
-  'Erwischt dich Moshe, läuft jetzt eins seiner echten Videos. Überspringen geht nach 20 Sekunden.',
-  'Zusammen spielen geht jetzt auch über Internet und im Browser: Raumcode teilen, fertig. Beide brauchen die neue Version.',
-  'Haunebu repariert: Nach der Landung ging keine Arena auf und das Beamen im Cheat-Menü lief nicht. Beides geht wieder.',
-  'Zusammen spielen in der Nähe ruckelt nicht mehr: Der Host schickt nur noch Änderungen statt des ganzen Spielstands. Nach einem Zurücksetzen oder Gerätewechsel holst du den alten Spielstand jetzt direkt beim Start zurück.',
-  'Zugangs-PIN: Einmal je Gerät eingeben, danach läuft alles wie gewohnt.',
+  'Adventskalender: 24 Türchen, hinter jedem steckt eine kleine Mission. Verpasste Türen werden nicht geschenkt, du spielst sie bis zum 6. Januar nach. Für alle 24 gibt es einen Festlichen Rüther in Legendär.',
+  'Jede Tür dreht sich um einen Rüther: Christian bei der Betriebsfeier der Deutschen Bank, Micha und die Tombola-PS3, Hildegards Mittagsruhe, Viktor im Winter an der Mosel, Ramona und ihre Sale-Schilder.',
+  'Wichteln vom 20. bis 23. Dezember: Geschenk packen, am 24. auspacken. Dazu Bescherung vom 24. bis 29., jeden Tag schenkt ein anderer.',
+  'Zwei große Weihnachtsmissionen: „Heiligabend bei Hildegard“ ab dem 24. und „Stille Nacht, stinkende Nacht“ ab dem 25.',
+  'Das ganze Spiel ist geschmückt: Schnee, Lichterketten, Glühweinbuden statt Dosenbier-Stops, Festliche Rüther mit Mütze und eine Haunebu mit Tannenbaum. Den Schneefall kannst du im Profil abschalten.',
 ];
 const VERSION_URL = 'https://raw.githubusercontent.com/JustABusinessKid/ruetherpokemon/main/version.json';
 const newsHtml = list => `<ul class="news">${list.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
