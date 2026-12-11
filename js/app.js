@@ -1140,7 +1140,7 @@ function endEvent(run, summary) {
 // Schnee. Läuft beim Start, stündlich, beim Zurückkehren in die App und nach jedem Speichern (updateHud: Banner-Text).
 const snow = createSnow($('#snow'));
 const SNOW_OFF = ['screen-battle', 'screen-quest', 'screen-duel', 'screen-onboarding']; // dort kein Schnee über dem Spiel
-function snowSync() { snow.set({ on: seasonNow().active && !save.settings.snowOff, paused: SNOW_OFF.includes(current) }); }
+function snowSync() { document.body.classList.toggle('no-snow', !!save.settings.snowOff); snow.set({ on: seasonNow().active && !save.settings.snowOff, paused: SNOW_OFF.includes(current) }); }
 const adSub = $('#ad .ad-text .sub'), adSubText = adSub.textContent;
 function applyLook() {
   const s = seasonNow();

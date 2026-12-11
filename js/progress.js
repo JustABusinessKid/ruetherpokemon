@@ -183,7 +183,7 @@ export const mosheInst = save => {
 export function questResult(save, missionId, result, score = 0, alarmFree = false, extra = {}) {
   const r = questSats(missionId);
   if (!r) return null;
-  const half = result === 'halb', ok = result === 'success' || half;
+  const half = result === 'halb' || result === 'half', ok = result === 'success' || half;
   score = nat(score);
   const kieser = Math.max(nat(extra?.kieser), half ? 1 : 0), videos = nat(extra?.videos), fineDue = nat(extra?.fine);
   const full = Math.max(r.min || 0, r.coin * score + r.base - (r.kieser || 0) * kieser);

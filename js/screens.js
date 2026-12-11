@@ -725,7 +725,7 @@ export function createQuestResultScreen({ el, onDone }) {
       const clean = summary.alarmFree ? `nie ausgelöst${ok && r.clean ? ` · +${fmt(r.clean)} Bonus` : ''}` : 'ausgelöst';
       body.innerHTML = `
         <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}${skinCls(inst)}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
-        <h2 class="qr-title">${ok ? 'Mission erfüllt!' : caught ? 'Erwischt!' : summary.result === 'abort' ? 'Abgebrochen' : 'Mission gescheitert'}</h2>
+        <h2 class="qr-title">${ok ? 'Mission erfüllt!' : summary.result === 'half' ? 'Stefan war schneller' : caught ? 'Erwischt!' : summary.result === 'abort' ? 'Abgebrochen' : 'Mission gescheitert'}</h2>
         <p class="qr-mission">${esc(mission.name)}${layout ? ` · ${esc(layout.name)}` : ''}${variant ? ` · ${esc(variant.name)}` : ''}${setup?.mirror ? ' · gespiegelt' : ''}</p>
         ${tg?.mode === 'coop' ? `<div class="qr-together">${player(tg.me)}<span class="qr-vs">Koop mit ${esc(tg.partner.name)}</span>${player(tg.partner)}</div>` : ''}
         ${tg?.mode === 'race' ? '<div class="qr-race panel"></div>' : ''}
