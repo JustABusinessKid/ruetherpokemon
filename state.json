@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1796993195,
+ "lastMsgTime": 1796993272,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -16,7 +16,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796993194056
+   "t": 1796993246444
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -49,14 +49,18 @@
   "7m7Zljzy8dZMidCIB1asou38guPje42tTZlgStaRxaY": {
    "nickname": "Tester",
    "avatar": "christian",
-   "sats": 300,
-   "dex": 0,
+   "sats": 535,
+   "dex": 1,
    "trophies": 0,
    "mastered": 0,
    "level": 1,
-   "xp": 0,
-   "leader": null,
-   "t": 1796930756346
+   "xp": 20,
+   "leader": {
+    "id": "viktor",
+    "rarity": "normal",
+    "level": 1
+   },
+   "t": 1796993271694
   }
  },
  "arenas": {
