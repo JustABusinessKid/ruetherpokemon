@@ -11,6 +11,7 @@ import { seasonNow } from './clock.js';
 import { skinCls, itemX, itemName, GLUEH_SAY } from './xmas.js';
 import { artUrl, treeHtml } from './xmas-art.js';
 import { festDex, questSats } from './progress.js';
+import { pulliClass } from './bescherung.js';
 import { doorsDone } from './advent.js';
 
 const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : ''); // v18
@@ -837,7 +838,7 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
   function render(onlineId, available, nameTaken) {
     const p = save.profile || {};
     const leader = save.team.map(uid => save.box.find(i => i.uid === uid)).find(Boolean); // v13: 'moshe' im Team überspringen
-    $('.profile-head .frame').className = `frame r-${leader?.rarity || 'normal'}`;
+    $('.profile-head .frame').className = `frame r-${leader?.rarity || 'normal'}${pulliClass(save)}`; // v18: Hildegards Strickpulli als Rahmen
     $('.avatar').src = spriteOf(p.avatar);
     $('.nick').textContent = p.nickname || 'Trainer';
     const lp = levelProgress(save);

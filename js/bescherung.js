@@ -68,7 +68,7 @@ export function claimController(save) {
 export function giftInfo(save, day) {
   const r = save.event?.gifts?.[day];
   if (!r) return null;
-  if (day === 24) return { title: 'Selbstgestrickter Pulli', text: 'Dein Avatar ist nur ein Gesicht, also wird der Pulli ein Rahmen. Den sieht man ab jetzt im Profil, in der Rangliste und in der Lobby.', reward: 'Profilrahmen „Strickmuster“' };
+  if (day === 24) return { title: 'Selbstgestrickter Pulli', text: 'Dein Avatar ist nur ein Gesicht, also wird der Pulli ein Rahmen. Den sieht man ab jetzt in deinem Profil.', reward: 'Profilrahmen „Strickmuster“' };
   if (day === 25) return { title: 'Sats von Christian', text: 'Direkt aus der Cold Wallet. Die Gebühr hat er dir nicht berechnet. Dieses Mal.', reward: reward(GIFT_SATS.christian, 0) };
   if (day === 26) return r.controller === true
     ? { title: 'PS3 mit Controller', text: 'Den letzten Controller hast du hinter Tür 19 geholt. Micha ist kurz sprachlos und zockt dann drei Tage durch.', reward: reward(GIFT_SATS.controller, CONTROLLER_COINS) }

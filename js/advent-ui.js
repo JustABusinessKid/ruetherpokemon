@@ -34,9 +34,10 @@ export async function playDoor(host, day) {
 
 export function createAdventScreen({ el, onPlay, onPlayGrand, onBack }) {
   el.innerHTML = `
-    <header class="topbar wood"><button class="back">‹ Quests</button><h2>Adventskalender</h2><span class="pill x-count">0 von 24</span></header>
+    <header class="topbar wood"><button class="back">‹ Quests</button><h2>Advent</h2><span class="pill x-count">0 von 24</span></header>
     <div class="x-cal-scroll">
       <div class="x-cal-top panel thin"><div class="x-cal-tree"></div><div class="x-cal-info"><b>Dein Baum</b><p class="sub x-cal-sub"></p><div class="x-cal-kranz"></div></div></div>
+      <button class="btn primary x-gifts hidden"></button>
       <div class="x-doors"></div>
       <h3 class="section-title">Weihnachten</h3>
       <div class="x-grand"></div>

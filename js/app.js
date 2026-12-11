@@ -40,6 +40,7 @@ import { DOORS, doorState, completeDoor, doorsDone } from './advent.js';
 import { createAdventScreen, teaserHtml, playDoor } from './advent-ui.js';
 import { installArt } from './xmas-art.js';
 import { createSnow } from './snow.js';
+import { createBescherung, hasPulli, giftSatsMult, questSpeedMult } from './bescherung.js';
 
 const $ = s => document.querySelector(s);
 clockFromUrl(location.search); // v18: ?debug=1&date=2026-12-24T18:00 stellt die Event-Uhr, vor allem anderen
@@ -264,6 +265,7 @@ const online = createOnline({
       token: save.profile.token, nickname: save.profile.nickname, avatar: save.profile.avatar,
       sats: save.sats, dex: dexCount(save), trophies: save.stats.arenaWins,
       mastered: ARENAS.filter(a => save.arenaMastered[a.id]).length, level: save.trainerLevel, xp: save.xp, leader: leaderInfo(), // v12: ohne Anzeige-Arena
+      ...(hasPulli(save) && { pulli: true }), // v18
     };
   },
   onState(st) {
@@ -409,6 +411,7 @@ function registerCatch(spawn) {
   const r = catchReward(save, spawn.ruetherId, spawn.rarity, Date.now(), spawn.skin); // v18: Festliche behalten ihre Mütze
   let sats = r.sats;
   if (isHappyHour()) { const base = r.sats - (r.newDex ? CONST.DEX_BONUS : 0); const extra = Math.round(base * (CONST.HOUR_SATS_MULT - 1)); save.sats += extra; sats += extra; }
+  { const m = giftSatsMult(save, Date.now()), extra = Math.round(r.sats * (m - 1)); if (extra) { save.sats = Math.max(0, save.sats + extra); sats += extra; } } // v18: Ramonas Schoko-Weihnachtsmänner
   trackQuest(save, 'catch');
   if (spawn.rarity !== 'normal') trackQuest(save, 'catchRare');
   if (spawn.rarity === 'legendaer') online.postEvent('catch', `hat einen legendären ${spawn.skin === 'fest' ? 'Festlichen ' : ''}${RUETHER_BY_ID[spawn.ruetherId].name} gefangen!`);
@@ -1002,7 +1005,7 @@ async function launchQuest(id, uids, { setup = null, kieser = false } = {}) {
   // v10: je Einheit die ausgerüsteten Fähigkeiten mit Stufe (auch am Kämpfer, so liest createQuest sie als team[i].loadout)
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id] || QUEST_UNITS[i.id], i), loadout: loadouts[k] }));
-  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: 1 }); // v18: festive = Weihnachtsdeko in der Quest
+  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()) }); // v18: festive = Weihnachtsdeko in der Quest
   if (questRun?.kieser && current === 'screen-quest') { // Debug „Stefan ruft": Briefing zu, dann holt Stefan Viktor sofort
     $('#screen-quest .q-go')?.click();
     questScreen.send?.({ type: 'catch' });
@@ -1060,7 +1063,12 @@ function showAdvent(justDone = 0) {
   if (!s.active) return show('screen-quests');
   show('screen-advent');
   adventScreen.show(save, s, { candles: candles(eventNow()), justDone });
+  const n = bescherung.badge(), g = $('#screen-advent .x-gifts'); // v18: Einstieg Wichteln/Bescherung
+  g.classList.toggle('hidden', !(s.wichteln || s.xmas));
+  g.textContent = (s.wichteln ? 'Wichteln: Geschenk packen' : 'Bescherung') + (n ? ` (${n})` : '');
 }
+const bescherung = createBescherung({ el: $('#screen-bescherung'), getSave: () => save, persist, toast, sfx, haptic, now: eventNow, online, onExit: () => showAdvent() });
+$('#screen-advent .x-gifts').addEventListener('click', () => { sfx.play('click'); bescherung.open(); show('screen-bescherung'); });
 // Die Missionen (Engine-Strang) laden erst bei Bedarf; fehlt eine oder lädt die Datei nicht, ist die Tür „noch im Bau“
 let eventMissions = null;
 async function eventMission(id) {
@@ -1104,7 +1112,7 @@ async function launchEvent(ev, insts) {
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] }));
-  await questScreen.start({ mission: ev.mission, setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: 1 });
+  await questScreen.start({ mission: ev.mission, setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()) });
 }
 // Ergebnis verbuchen: Tür über finishDoor (einmalige Belohnung, summary.cost abgezogen), große Mission über questResult (EVENT_SATS)
 function endEvent(run, summary) {
