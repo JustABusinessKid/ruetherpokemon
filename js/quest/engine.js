@@ -624,7 +624,7 @@ function end(st, result, reason, ev) {
   for (const u of st.units) { u.path = []; u.intent = null; u.busy = null; }
   const o = st.objective, t = st.mission.texts, late = reason === 'time' && o.done >= o.min; // Ziel geschafft, nur nicht abgehoben: kein „Heizung brummt weiter“
   const why = reason === 'allDown' && st.solo ? `${st.units[0].name} ${END_TEXT.soloDown}` : END_TEXT[reason];
-  const text = result === 'success' ? t.success : result === 'half' ? t.half || t.success : result === 'abort' ? END_TEXT.abort : late ? END_TEXT.late
+  const text = result === 'success' ? t.success : result === 'half' ? t.half || t.success : result === 'abort' ? (t.abort || (st.mission.nofight ? 'Abgebrochen. Ihr geht nach Hause.' : END_TEXT.abort)) : late ? (st.mission.nofight ? 'Die Zeit ist um. Ziel erfüllt, aber zu spät.' : END_TEXT.late)
     : t[reason] ? t[reason] : `${why} ${t.fail}`;
   ev.push({ type: 'end', result, reason, text, setup: st.setup, fine: st.fine, kieser: st.kieser, videos: st.videos, summary: questSummary(st) });
 }

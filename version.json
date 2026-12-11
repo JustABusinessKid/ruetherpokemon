@@ -1,13 +1,13 @@
 {
-  "v": 18,
-  "apk": "https://github.com/JustABusinessKid/ruetherpokemon/releases/download/app-v18/RuetherGO.apk",
+  "v": 19,
+  "apk": "https://github.com/JustABusinessKid/ruetherpokemon/releases/download/app-v19/RuetherGO.apk",
   "news": [
-    "Adventskalender: 24 Türchen, hinter jedem steckt eine kleine Mission. Verpasste Türen werden nicht geschenkt, du spielst sie bis zum 6. Januar nach. Für alle 24 gibt es einen Festlichen Rüther in Legendär.",
-    "Jede Tür dreht sich um einen Rüther: Christian bei der Betriebsfeier der Deutschen Bank, Micha und die Tombola-PS3, Hildegards Mittagsruhe, Viktor im Winter an der Mosel, Ramona und ihre Sale-Schilder.",
-    "Wichteln vom 20. bis 23. Dezember: Geschenk packen, am 24. auspacken. Dazu Bescherung vom 24. bis 29., jeden Tag schenkt ein anderer.",
-    "Zwei große Weihnachtsmissionen: „Heiligabend bei Hildegard“ ab dem 24. und „Stille Nacht, stinkende Nacht“ ab dem 25.",
-    "Das ganze Spiel ist geschmückt: Schnee, Lichterketten, Glühweinbuden statt Dosenbier-Stops, Festliche Rüther mit Mütze und eine Haunebu mit Tannenbaum. Den Schneefall kannst du im Profil abschalten."
+    "Rüther Wrapped vom 27. bis 31. Dezember: dein Jahr in Zahlen, am Ende verrät das Spiel, welcher Rüther du bist. Zum Teilen als Bild.",
+    "Silvester: Am 31. läuft der Countdown, zu jeder vollen Stunde ist irgendwo schon Neujahr. Von 23 bis 3 Uhr Feuerwerk über der Karte, tipp selbst Raketen in den Himmel. Um Mitternacht das große Finale mit den Rüthers am Himmel.",
+    "Wer zwischen 23 und 3 Uhr reinschaut, bekommt einen Rüther mit Partyhut und Sats in Höhe der Jahreszahl.",
+    "To the Moon (30. und 31.12.): Hol Christian die größte Rakete vom Parkplatz. Danach hat jeder Rüther den Böller als Quest-Fähigkeit, für immer.",
+    "Santa Rally bis Neujahr, Crash am 2. Januar mit allem zum halben Preis. Dazu Bleigießen, die Neujahrsvorsätze der Rüthers und ab dem 2. Januar der Kieser-Neujahrsansturm."
   ],
-  "minV": 18,
+  "minV": 19,
   "force": true
 }

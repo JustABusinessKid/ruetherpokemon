@@ -64,6 +64,21 @@ Festliche Rüther mit Mütze). Was wann läuft, sagt allein `season()` in `js/se
   `docs/superpowers/specs/2026-12-10-v18-missions-authoring.md`, Spec in
   `docs/superpowers/specs/2026-12-10-ruether-go-v18-weihnachten-design.md`.
 
+## Silvester und Neujahr (v19, 27.12. bis 6.1.)
+
+- **Rüther Wrapped** (27. bis 31.12., Event-Screen): das Jahr in Zahlen, am Ende ein Titel nach Spielstil, Teilen als Bild.
+- **Santa Rally** (27.12. bis 1.1.): Sats-Belohnungen täglich +10 %, Kurs-Chip in der zweiten Kopfzeile. **Crash** am 2.1.: Shop und
+  Haunebu-Beschwörung zum halben Preis.
+- **To the Moon** (30. und 31.12., Event-Screen): Rakete vom Parkplatz holen. Der erste Erfolg schaltet den **Böller** als
+  Quest-Fähigkeit für jeden Rüther frei (Stufe 1 gratis, 2 und 3 zum üblichen Preis).
+- **Silvester** (31.12.): Countdown im Event-Balken, zu jeder vollen Stunde Neujahr irgendwo (kleiner Sats-Regen), Feuerwerk
+  von 23 bis 3 Uhr (Tipp = Rakete, Halten = Batterie), Bonus beim Öffnen zwischen 23 und 3 Uhr (Sats in Höhe der Jahreszahl und ein
+  Rüther mit Partyhut), um Mitternacht das 60-Sekunden-Finale.
+- **Bleigießen** (30.12. bis 1.1.), **Neujahrsvorsätze** (1. bis 6.1.), **Kieser-Neujahrsansturm** (2. bis 6.1.). Am 6.1. ab
+  18 Uhr fliegt der Baum aus dem Fenster, ab dem 7.1. ist alles normal.
+- **Testen:** `?debug=1&date=2026-12-31T23:10`, im Debug-Menü „Feuerwerk an/aus“ und „Mitternacht jetzt“. Das Feuerwerk allein:
+  `tools/fireworks-demo.html`.
+
 ## Zusammen spielen ohne Netz oder über Internet
 
 Zwei Wege, dieselbe Lobby (Profil → „Zusammen spielen“, die zwei Knöpfe unter dem Bild): **In der Nähe** ohne Internet (nur Android-App) oder
