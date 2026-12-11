@@ -22,7 +22,7 @@
 // v18 (Weihnachten): start({ …, festive, speedMult }): festive = Weihnachtsdeko über den alten Figuren (Mützen, Lichterketten, Pullis),
 //   speedMult = Tempo-Faktor der eigenen Einheiten. Event-Missionen (advent-missions.js) per id oder Objekt; neue Schauplätze, Winter,
 //   Objekte aus der Legende, Festquatschen, Weck-Leiste, Ofen-Uhr, Takt, Seife, Türen. onEnd: result auch 'half', dazu cost und caught.
-import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, ABILITIES, ENEMY_TYPES } from './engine.js';
+import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
 import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
@@ -36,7 +36,7 @@ import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
 import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
-  placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
+  lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
 const STEP = 50, MAX_CATCHUP = 1500;
 const ZOOMS = [0.6, 0.8, 1, 1.25, 1.6, 2], ZOOM_MIN = 0.5, ZOOM_MAX = 2.4;
@@ -60,11 +60,11 @@ const MINI_W = 40; // Minikarte ab mehr als 40 Kacheln Breite
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE'); // landet in innerHTML: nie fremder Text (Koop-Events)
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const whose = n => (/[sßxz]$/i.test(n) ? `${n}’` : `${n}s`); // „Papas Rüther“, „Klaus’ Rüther“
-const THROWN = { can: fxArt('beer-can'), mms: fxArt('mms'), controller: fxArt('controller'), phone: 'art/q-phone.png', queue: 'art/ab-schlange.png' };
+const THROWN = { boeller: 'art/q-boeller.png', can: fxArt('beer-can'), mms: fxArt('mms'), controller: fxArt('controller'), phone: 'art/q-phone.png', queue: 'art/ab-schlange.png' };
 const MMS = ['#B03B2B', '#3F8EF5', '#5BB55A', '#F2C94C', '#E0A52B', '#7A4A2A'];
 const RED = '#E0634C', GREEN = '#5BB55A', TEAL = '#3FC1B0', AMBER = '#E0A52B', PINK = '#F29BC8', LILAC = '#C77DFF', SKY = '#9fd0ea';
-const NOISE = { work: { c: AMBER, t: 'RATSCH!' }, bang: { c: RED, t: '' }, clink: { c: SKY, t: 'KLIRR!' }, can: { c: AMBER, t: 'SCHEPPER!' }, alarmanlage: { c: RED, t: 'PIEP PIEP PIEP' }, tuer: { c: PAPER, t: 'KNARZ!' }, familie: { c: GOLD, t: 'RÜTHER!' } };
-const STUN_TXT = { kontrolle: 'Kontrolle!', controller: 'KLONK!', hack: 'Firmware 0.0.1', slip: 'RUTSCH!', lizenz: 'ERROR 0x70!', liest: 'liest den Investment-Code', finger: 'verwirrt' }; // Blase sagt den Rest (WLAN: Blase und blinkendes „kein Netz“)
+const NOISE = { fizz: { c: '#9AA0A6', t: 'Pfffft …' }, work: { c: AMBER, t: 'RATSCH!' }, bang: { c: RED, t: '' }, clink: { c: SKY, t: 'KLIRR!' }, can: { c: AMBER, t: 'SCHEPPER!' }, alarmanlage: { c: RED, t: 'PIEP PIEP PIEP' }, tuer: { c: PAPER, t: 'KNARZ!' }, familie: { c: GOLD, t: 'RÜTHER!' } };
+const STUN_TXT = { boeller: 'benommen', kontrolle: 'Kontrolle!', controller: 'KLONK!', hack: 'Firmware 0.0.1', slip: 'RUTSCH!', lizenz: 'ERROR 0x70!', liest: 'liest den Investment-Code', finger: 'verwirrt' }; // Blase sagt den Rest (WLAN: Blase und blinkendes „kein Netz“)
 const VIDEO_SAYS = ['Ist das echt?', 'Warum blinzelt er nie?', 'Wo ist der Sportwagen?', 'Ich schreib mal CODE.']; // v13: Wachen vor Moshes neuem Video
 // v10: Zielmodus-Hinweise je Schritt (Wahl 0 bzw. 1) und wiederkehrende Sprüche (Schimpfen, Streiten)
 const HINT = {
@@ -86,7 +86,7 @@ const TUT = [
 ];
 const ART = [
   'art/q-coin.png', 'art/q-sack.png', 'art/q-vault.png', 'art/q-saucer.png', 'art/q-ps3.png', 'art/q-plug.png', 'art/q-valve.png', 'art/q-tree.png', 'art/q-pad.png', 'art/fx-haunebu.png', 'art/fx-tractor-beam.png',
-  ...new Set(Object.values(ENEMY_TYPES).filter(t => t.sprite).map(t => `art/${t.sprite}.png`)), ...Object.values(ABILITIES).map(a => a.icon), ...Object.values(THROWN),
+  ...new Set(Object.values(ENEMY_TYPES).filter(t => t.sprite).map(t => `art/${t.sprite}.png`)), ...Object.values(ABILITIES).map(a => a.icon), ...Object.values(EVENT_ABILITIES).map(a => a.icon), ...Object.values(THROWN),
   fxArt('chart-up'), fxArt('wallet'), fxArt('bags'), 'art/q-sign.png', 'art/q-kids.png', 'art/q-box.png', face('christian'), face('micha'), face('hildegard'),
 ];
 
@@ -119,7 +119,7 @@ const HTML = `
 </div>
 <div class="q-bottom wood">
   <div class="q-row"><div class="q-team"></div><div class="q-powers"></div></div>
-  <div class="q-row q-ctrl"><button class="q-pause">Pause</button><button class="q-soap hidden">Seife</button><button class="q-extract primary" disabled>Abheben</button><button class="q-quit danger">Aufgeben</button></div>
+  <div class="q-row q-ctrl"><button class="q-pause">Pause</button><button class="q-soap hidden">Seife</button><button class="q-throw hidden">Werfen</button><button class="q-extract primary" disabled>Abheben</button><button class="q-quit danger">Aufgeben</button></div>
 </div>`;
 
 export function createQuestScreen({ el, onEnd, onProgress }) {
@@ -133,6 +133,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   const aimEl = $('.q-aim'), aimOpts = $('.q-aim-opts'), pausedEl = $('.q-paused'), msgEl = $('.q-msg'), ringEl = $('.q-ring'), tutEl = $('.q-tut'), cardEl = $('.q-card'), stampEl = $('.q-stamp');
   const xEl = $('.q-x'), ovenEl = $('.q-oven'), wakeEl = $('.q-wake'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
   let festive = false, brokenN = 0; // v18
+  const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
   const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
 
   let st = null, th = null, mapCv = null, gasPat = null, deoPat = null, seq = 0, abs = []; // abs[i]: abilitiesFor(st.units[i]), fest für die Quest
@@ -317,6 +318,11 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     if (briefingOpen()) return; // Tipps neben die Briefing-Karte sind keine Befehle
     if (menuFor >= 0) return closeMenu();
     if (aim) return aimTap(sx, sy);
+    if (throwArm >= 0) { // v19: Ziel für den Wurf der getragenen Sache
+      const i = throwArm, q = toWorld(sx, sy);
+      throwArm = -1;
+      return send({ type: 'throw', unit: i, to: { x: q.x / TILE, y: q.y / TILE } });
+    }
     // Doppeltipp an derselben Bildschirmstelle: Die Kamera schwenkt nach dem ersten Tipp schon zur Figur, pick() träfe sie nicht mehr
     const t = performance.now();
     if (lastTap.u != null && t - lastTap.t < DOUBLE_MS && Math.hypot(sx - lastTap.sx, sy - lastTap.sy) < DOUBLE_PX) { const i = lastTap.u; lastTap = {}; return openMenu(i); }
@@ -612,9 +618,15 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
       setW(taktEl, on ? 1 - (ph - tk.a) / tk.b : ph / tk.a);
       taktEl.classList.toggle('on', on);
     }
+    // v19: „… werfen“, solange der gewählte Rüther eine Wurfsache trägt
+    const thrower = actors().find(i => st.things[st.units[i].thing]?.throw);
+    throwBtn.classList.toggle('hidden', thrower == null);
+    if (thrower == null) throwArm = -1;
+    else { setText(throwBtn, throwArm >= 0 ? 'Ziel antippen' : `${thingLabel(st.units[thrower].thing)} werfen`); throwBtn.classList.toggle('on', throwArm >= 0); }
     setText(soapBtn, `Seife ${st.soap}`);
     soapBtn.disabled = !(st.soap > 0) || st.over;
   }
+  throwBtn.addEventListener('click', () => { const i = st && !st.over ? actors().find(k => st.things[st.units[k].thing]?.throw) : null; throwArm = i == null || throwArm >= 0 ? -1 : i; });
   soapBtn.addEventListener('click', () => { const i = actors()[0]; if (st && !st.over && i != null) send({ type: 'soap', unit: i }); else if (st && !st.over) msg('Erst einen Rüther antippen.'); });
 
   // Koop-Gast: Pause ist ein Wunsch an den Host (qp); paused selbst kommt mit jedem qs zurück
@@ -984,6 +996,22 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
         sfx.play('warn');
         break;
       case 'runnerHeld': say({ e: e.by }, e.say, 2000); break;
+      // ---------- v19 ----------
+      case 'boom':
+        flashAt = rt; pulseEdge();
+        for (let k = 0; k < 3; k++) ring(e.x, e.y, e.r, k ? AMBER : PAPER, 900, k * 160);
+        burst(e.x, e.y, 26, { kind: 'spark', colors: [GOLD, PAPER, RED, AMBER], speed: 170, up: 30, grav: 120, ms: 900, size: 1.6 });
+        burst(e.x, e.y - 0.2, 14, { colors: ['#6a6a6a', '#8a8a8a', '#4a4a4a'], speed: 26, up: 46, grav: -24, ms: 2200, size: 7 }); // Rauch
+        text({ x: e.x, y: e.y - 1.2 }, 'BUMM!', GOLD, 28, 1600);
+        if (e.enemies?.length) text({ x: e.x, y: e.y - 0.2 }, `${e.enemies.length} ${e.enemies.length === 1 ? 'Wache kommt' : 'Wachen kommen'}`, AMBER, 13, 2200);
+        sfx.play('hit'); sfx.play('rage'); haptic([120, 40, 60]);
+        break;
+      case 'throw':
+        throwArc(`art/${st.things[e.thing]?.art || e.thing}.png`, e.x, e.y - 0.3, e.tx, e.ty, e.ms, { size: 18, spin: 4 * Math.PI });
+        ring(e.tx, e.ty, 0.45, PAPER, 450);
+        later(() => { if (st) burst(e.tx, e.ty, 8, { colors: ['#9AA0A6', PAPER], speed: 18, up: 30, grav: -20, ms: 1400, size: 4 }); }, e.ms);
+        sfx.play('throw');
+        break;
       case 'zins': // Fälligkeit: ein Sack mehr an Bord, der nächste Zins läuft oder nicht
         pop(lootArt(), e.x, e.y - 1.1, { size: 22, ms: 1100, kind: 'rise' });
         text({ u: e.unit }, `+${e.amount} ${lootName(e.amount)} · Zinseszins`, GOLD, 15, 1700);
@@ -1013,6 +1041,11 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
         text({ x: e.tx, y: e.ty - 1 }, '+70 %', GOLD, 24, 1500);
         if (e.quick) text({ u: e.unit }, 'Nächster Klau: sofort!', GOLD, 13, 1800);
         sfx.play('special');
+        break;
+      case 'boeller': // fliegt; die Lunte brennt am Boden (Effekt 'fuse'), der Knall kommt als 'boom'
+        throwArc(THROWN.boeller, x, y - 0.3, e.tx, e.ty, e.ms, { size: 20, spin: 4 * Math.PI });
+        ring(e.tx, e.ty, e.r, RED, e.ms + e.fuse); // Hörweite, solange die Lunte brennt
+        sfx.play('throw');
         break;
       case 'beer': case 'mms': case 'controller': case 'kursalarm':
         throwArc(THROWN[e.item], x, y - 0.3, e.tx, e.ty, e.ms, { size: e.item === 'controller' ? 24 : 22, spin: e.item === 'mms' ? Math.PI : e.item === 'phone' ? 2 * Math.PI : 5 * Math.PI, to: e.item === 'controller' ? { e: e.enemy } : null });
@@ -1388,6 +1421,8 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   // ---------- v18: bewegte Deko (Lichterketten, Dampf, Förderband, Schnee), Stromausfall; alles unter den Figuren ----------
   function drawAtmos(v) {
     const vis = q => q.x > v.x0 - 1 && q.x < v.x1 + 1 && q.y > v.y0 - 1 && q.y < v.y1 + 1;
+    const lit = q => (q.flicker ? (hash(Math.floor(rt / 90), q.x, q.y) < 0.82 ? (Math.floor(rt / 2600 + q.x) % 3 ? 1 : 0.35) : 0) : 1); // v19: eine Laterne flackert
+    for (const q of mapCv.lamps) if (vis(q) && lit(q)) lampGlow(g, q.x, q.y, lit(q));
     for (const q of mapCv.belts) if (vis(q)) parcel(g, q.x, q.y, rt);
     for (const q of mapCv.lights) if (vis(q)) lightString(g, q.x, q.y, rt);
     for (const q of mapCv.steam) if (vis(q)) steam(g, (q.x + 0.5) * TILE, q.y * TILE + 6, rt);
@@ -1404,6 +1439,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
       g.beginPath();
       g.rect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE);
       for (const u of st.units) { const q = upos(u), r = (3 + Math.sin(rt / 300 + u.i) * 0.08) * TILE; g.moveTo(q.x * TILE + r, q.y * TILE); g.arc(q.x * TILE, q.y * TILE, r, 0, 2 * Math.PI, true); }
+      for (const q of mapCv.lamps) if (lit(q) > 0.5) { const cx = (q.x + 0.5) * TILE, cy = (q.y + 0.9) * TILE, r = 2.3 * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // Laternen bleiben hell
       g.fillStyle = 'rgba(6,8,18,.66)'; g.fill('evenodd');
     }
   }
@@ -1431,6 +1467,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
       else label(x, oy - 12, 'leer', '#9AA0A6', 10);
     } else if (spent && D.goal) tick5(x + 10, oy - 10, GREEN);
     else if (D.goal && Number.isFinite(n) && n > 1) label(x, y + 22, `${o.count}/${n}`, GOLD, 11);
+    if (art === 'q-tresen') steam(g, x + 8, oy - 12, rt); // v19: Stefans Bulletproof Coffee dampft auf dem Tresen
     if (D.oven && st.oven) { const k = 1 - clamp((st.oven.until - st.time) / st.oven.ms); g.fillStyle = INK; g.fillRect(x - 7, oy - 20, 14, 8); g.fillStyle = nuggetColor(k); g.fillRect(x - 6, oy - 19, 12, 6); if (k > 0.75) smoke(g, x, oy - 22, gt, (k - 0.75) * 3); }
     if (user?.busy.ready && Math.floor(rt / 160) % 2) label(x, oy - 22, 'WEG DA!', RED, 13); // Dose: gleich knallt es
     if (D.noise && user) for (let k = 0; k < 2; k++) { const ph = (gt / 700 + k / 2) % 1; g.globalAlpha = 0.5 * (1 - ph); g.strokeStyle = AMBER; g.lineWidth = 2; g.beginPath(); g.arc(x, y, ph * D.noise * TILE, 0, 2 * Math.PI); g.stroke(); g.globalAlpha = 1; }
@@ -1505,6 +1542,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   function drawEffects() {
     for (const f of st.effects) {
       const kin = clamp(age(f.until - (f.ms || 0)) / 600), kout = clamp((f.until - gt) / 800);
+      if (f.kind === 'fuse') { if (gt >= f.land) fuseSpark(g, f.x * TILE, f.y * TILE, rt, clamp((gt - f.land) / Math.max(1, f.until - f.land))); continue; } // v19 Böller
       if (f.kind === 'gas') {
         const kin = clamp(age(f.until - f.ms) / 700), kout = clamp((f.until - gt) / 900);
         g.fillStyle = gasPat;
@@ -2092,6 +2130,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     g.fillStyle = color; g.fillText(t, x, y);
   }
   function drawScreen() {
+    if (rt - flashAt < 260) { g.fillStyle = `rgba(255,244,200,${0.55 * (1 - (rt - flashAt) / 260)})`; g.fillRect(0, 0, vw, vh); } // v19: Blitz beim Böller
     // nur Anker auf dem Schirm: sonst zöge pixelText/bubble Texte unsichtbarer Figuren an den Rand
     const vis = (s, m = 8) => s.x > -m && s.x < vw + m && s.y > -m && s.y < vh + m;
     const faces = st.units.map(u => { const p = upos(u), s = toScreen(p.x * TILE, p.y * TILE), r = 17 * zoom; return { i: u.i, down: u.down, x: s.x - r, y: s.y - r, w: 2 * r, h: 2 * r }; });

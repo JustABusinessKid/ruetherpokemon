@@ -193,6 +193,10 @@ export const ACHIEVEMENTS = [
   { id: 'rabino', name: 'Rabino Empire gestürzt', desc: 'Meistere Moshes Anzeige: Besiege ihn auf Level 5', icon: 'trophy' },
   // v13 §6: Moshe spielbar (progress.js mosheUnlocked)
   { id: 'moshe_spielbar', name: 'Mitarbeiter des Monats', desc: 'Räume Rabino Empire HQ dreimal aus, dann arbeitet Moshe für dich.', icon: 'star' },
+  // v19 §5.9: Erfolge des Weihnachts- und Neujahrsevents; die Bedingungen stehen in js/silvester.js (checkEventAchievements)
+  { id: 'advent24', name: 'Kalender voll', desc: 'Schaffe alle 24 Türen im Adventskalender', icon: 'star' },
+  { id: 'event4', name: 'Festtagsprogramm', desc: 'Schaffe alle vier Event-Missionen: Heiligabend, Stille Nacht, To the Moon und Kieser', icon: 'trophy' },
+  { id: 'mitternacht', name: 'Reingerutscht', desc: 'Sei an Silvester um Mitternacht dabei', icon: 'lightning' },
 ];
 
 export const RARITIES = [

@@ -225,6 +225,31 @@ export const ABILITIES = Object.fromEntries([
   ]),
 ].map(a => [a.id, a]));
 
+// ---------- v19: Event-Fähigkeiten (dauerhafte Belohnungen aus Event-Missionen) ----------
+// Eigene Liste, damit ABILITIES, POOLS und alle Preis-Summen bleiben, wie sie sind. event: true, units = wer sie in den dritten Platz
+// nehmen darf (Moshe nicht). Ob ein Spieler sie besitzt, steht im Spielstand; die Oberfläche fragt eventPool().
+// Böller (To the Moon): Stufe 1 gratis mit der Mission, Stufen 2 und 3 zum üblichen Preis.
+const FAMILY = ['christian', 'hildegard', 'viktor', 'micha', 'ramona'];
+export const EVENT_ABILITIES = {
+  boeller: {
+    ...A('boeller', null, 'event', 'Böller', 'ab-boeller', [
+      { target: 'point', range: 6, r: 10, fuse: 1500, ms: 8000, alarm: 0.15, cd: 45_000 }, { range: 8, r: 13, cd: 30_000 }, { daze: 4000, dazeR: 2.5 },
+    ], [
+      'Wurf bis 6 Kacheln, die Lunte brennt 1,5 s. Der Knall lockt ALLE Wachen in 10 Kacheln an den Knallpunkt, auch die, die euch gerade jagen. Sie suchen 8 s. Alarm plus 15 Prozent. Abklingzeit 45 s.',
+      'Wurf bis 8 Kacheln, Knall bis 13 Kacheln zu hören. Abklingzeit 30 s.',
+      'Wer beim Knall in 2,5 Kacheln steht, ist 4 s benommen und sieht nichts.',
+    ]),
+    event: true, units: FAMILY, mission: 'moon',
+  },
+};
+// Jede Fähigkeit, auch die aus Events (für Namen, Icons, Stufentexte)
+export const abilityDef = id => ABILITIES[id] || EVENT_ABILITIES[id] || null;
+// Darf dieser Rüther die Fähigkeit führen? Normale: seine eigenen; Event-Fähigkeiten: alle in units
+export const canUse = (id, unit) => { const a = abilityDef(id); return !!a && (a.event ? a.units.includes(unit) : a.unit === unit); };
+// Pool eines Rüthers für die Oberfläche: seine 3 Pool-Fähigkeiten plus die Event-Fähigkeiten, die der Spieler besitzt
+// (owned = Liste oder Set der ids aus dem Spielstand, z. B. ['boeller'] nach To the Moon). Ohne owned: wie POOLS.
+export const eventPool = (unit, owned = []) => [...(POOLS[unit] || []), ...Object.keys(EVENT_ABILITIES).filter(id => (owned.has ? owned.has(id) : owned.includes(id)) && canUse(id, unit))];
+
 const byUnit = kind => {
   const out = {};
   for (const a of Object.values(ABILITIES)) if (a.kind === kind) (out[a.unit] ||= []).push(a.id);
@@ -234,7 +259,7 @@ export const FIXED = byUnit('fixed'), POOLS = byUnit('pool');
 
 // Werte bis einschließlich Stufe level (1–3, außerhalb geklemmt); null für unbekannte id
 export function params(id, level = 1) {
-  const a = ABILITIES[id];
+  const a = ABILITIES[id] || EVENT_ABILITIES[id];
   if (!a) return null;
   const n = Math.min(3, Math.max(1, Math.floor(level) || 1));
   return Object.assign({}, ...a.stages.slice(0, n));

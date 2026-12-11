@@ -453,13 +453,13 @@ const collection = createCollectionScreen({
   },
   onSell(uid) {
     const res = sell(save, uid);
-    if (res.ok) { sfx.play('coin'); toast(`Verkauft: +${fmt(res.sats)} Sats`, { kind: 'sats' }); afterChange(); }
+    if (res.ok) { save.stats.sold = (save.stats.sold || 0) + 1; sfx.play('coin'); toast(`Verkauft: +${fmt(res.sats)} Sats`, { kind: 'sats' }); afterChange(); } // sold: fürs Wrapped (v19)
     else toast(res.reason === 'team' ? 'Teammitglieder verkaufst du nicht.' : res.reason === 'letztes' ? 'Das letzte Exemplar dieser Seltenheit bleibt.' : 'Das geht nicht.');
     return res;
   },
   onSellDuplicates(id) {
     const res = sellDuplicates(save, id);
-    if (res.count) { sfx.play('coin'); toast(`${res.count} ${res.count === 1 ? "Duplikat" : "Duplikate"} für ${fmt(res.sats)} Sats verkauft`, { kind: 'sats' }); afterChange(); }
+    if (res.count) { save.stats.sold = (save.stats.sold || 0) + res.count; sfx.play('coin'); toast(`${res.count} ${res.count === 1 ? "Duplikat" : "Duplikate"} für ${fmt(res.sats)} Sats verkauft`, { kind: 'sats' }); afterChange(); }
     return res;
   },
   onDex() { dex.show(save); show('screen-dex'); },

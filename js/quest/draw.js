@@ -30,6 +30,12 @@ export const THEMES = {
   bank: { bg: '#10161f', floor: 'carpet', wall: 'glass', cover: 'buero', lights: true, cone: '#F2C94C', coneK: 1.4, f1: '#5f7186', f2: '#586a7e', fd: '#48586a', w1: '#3d4856', w2: '#7fa3bd', w3: '#262f3a', wl: '#cfe6f3', wf: '#a9cfe6', v1: '#dcc8a4', v2: '#ab8d5f', v3: '#5a4630', d1: '#9aa3ab', d2: '#5f676f', r1: '#8a2f2a', r2: '#c9a24a', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#7d5530' },
   // Rabino-Versandlager: Beton, Regale mit Kartons, Kartonstapel als Deckung, Förderband (T) als Deko
   lager: { bg: '#14171c', floor: 'concrete', wall: 'shelf', cover: 'box', belt: true, cone: '#3F8EF5', coneK: 1.3, f1: '#9a9ea3', f2: '#8f9398', fd: '#74787d', w1: '#4a6076', w2: '#2f4052', w3: '#1d2a38', wl: '#7f9ab4', v1: '#c99f68', v2: '#a47b48', v3: '#5e4426', d1: '#8b939c', d2: '#565e67' },
+  // v19: Böllerverkauf bei Nacht. Asphalt mit Parkbuchten und Schneeresten; innere #-Blöcke bis 8 Kacheln = Container, größere = Verkaufszelt,
+  // Kartenrand = Bauzaun; ~~ = parkendes Auto, ~ einzeln = Einkaufswagen; T einzeln = Laterne (Lichtkegel in der Ansicht), T-Reihe = Absperrgitter
+  parkplatz: { bg: '#0a0d14', floor: 'asphalt', wall: 'park', cover: 'auto', edge: true, lamp: true, out: 'all', cone: '#F4E8C8', coneK: 1.6, f1: '#3d424a', f2: '#454a52', fd: '#2c3037', w1: '#8a5d36', w2: '#6b4526', w3: '#3d2612', wl: '#b0824e', wf: '#F4E8C8', v1: '#b08250', v2: '#8a5d36', v3: '#4e3218', d1: '#8b939c', d2: '#565e67', n1: '#e9eef3', n2: '#c9d3dd', n3: '#9aa8b6', h1: '#5a6068', h2: '#4a5058', h3: '#33383f', hl: '#8b939c' },
+  // v19: Kieser-Studio. Heller Hallenboden mit Linien, weiße Wände mit blauem Streifen, Bänke als Deckung, T-Reihe = Spinde, T einzeln = Wasserspender.
+  // Geräte und Tresen sind Objekte aus der Legende. Kein Spiegel.
+  kieser: { bg: '#141a22', floor: 'halle', wall: 'gym', cover: 'geraet', locker: true, cone: '#3F8EF5', coneK: 1.3, f1: '#e3d3ae', f2: '#d9c79e', fd: '#bca97f', w1: '#f1efe9', w2: '#e4e0d6', w3: '#a9a598', wl: '#ffffff', wf: '#2f6fb5', v1: '#3a3f46', v2: '#8b939c', v3: '#22262b', d1: '#9aa3ab', d2: '#5f676f' },
 };
 // Rückfall für neue Kacheln (W, T) in alten Paletten
 const T0 = { n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#B03B2B', r2: '#2F6B4F', fl: '#F4E8C8', q1: '#2f6f9f', q2: '#3a7fb2', q3: '#5c9fcf', ql: '#bfe3f5', k1: '#cfc4a6', k2: '#b8ab8a', k3: '#8f8468', s1: '#e2cf98', s2: '#cdb87e', t1: '#6aa845', t2: '#3f7a34', t3: '#25521f', tr: '#6b4423', h1: '#3f7a34', h2: '#2f6128', h3: '#1d461b', hl: '#5c9a45', p1: '#b08250', p2: '#7d5530', c1: '#f1ece0', c2: '#cfc8b6', c3: '#9a9384' };
@@ -91,6 +97,8 @@ function floor(g, t, st, x, y) {
   if (t.floor === 'cobble') return cobble(g, t, x, y);
   if (t.floor === 'plank') return outside(st, t, x, y) ? snowGround(g, t, x, y) : plank(g, t, st, x, y);
   if (t.floor === 'carpet') return carpet(g, t, x, y);
+  if (t.floor === 'asphalt') return asphalt(g, t, x, y);
+  if (t.floor === 'halle') return halle(g, t, x, y);
   if (t.floor === 'lino') {
     px(g, (x + y) % 2 ? t.f1 : t.f2, 0, 0, 16, 16);
     px(g, t.fd, 0, 0, 16, 1); px(g, t.fd, 0, 0, 1, 16);
@@ -317,6 +325,8 @@ function shower(g, t, x, y) {
 function cover(g, t, st, x, y) {
   const r = k => hash(x, y, k + 50);
   if (t.cover === 'stehtisch') return stehtisch(g, t, x, y);
+  if (t.cover === 'auto') return auto(g, t, st, x, y);
+  if (t.cover === 'geraet') return bank(g, t, x, y);
   if (t.cover === 'moebel') return outside(st, t, x, y) ? snowman(g, t, x, y) : moebel(g, t, x, y);
   if (t.cover === 'buero' && r(9) < 0.4) return buffet(g, t, x, y);
   if (t.cover === 'tent' && indoor(st, x, y)) return shower(g, t, x, y);
@@ -595,13 +605,151 @@ function snowDust(g, t, x, y, k0 = 0.34) {
   for (let k = 0; k < 5; k++) if (r(k) < k0) { const sx = Math.floor(r(k + 5) * 12), sy = Math.floor(r(k + 10) * 13); px(g, t.n2, sx, sy + 1, 5, 2); px(g, t.n1, sx + 1, sy, 3, 2); }
 }
 
+// ---------- v19: Parkplatz und Kieser ----------
+// Asphalt: Körnung, Parkbuchten (3 breit, weiße Linien), Schneereste, ab und zu ein Ölfleck
+function asphalt(g, t, x, y) {
+  const r = k => hash(x, y, k + 510);
+  px(g, t.f1, 0, 0, 16, 16);
+  for (let k = 0; k < 9; k++) px(g, r(k) < 0.5 ? t.f2 : t.fd, Math.floor(r(k + 9) * 16), Math.floor(r(k + 18) * 16));
+  if (y % 6 >= 1 && y % 6 <= 3) { if (x % 3 === 0) px(g, '#c9d3dd', 0, 0, 1, 16); if (y % 6 === 1) px(g, '#c9d3dd', 0, 0, 16, 1); }
+  if (r(30) < 0.1) { px(g, t.fd, 5, 6, 6, 3); px(g, '#22262b', 6, 7, 3, 1); }
+  if (r(31) < 0.28) { const sx = 1 + Math.floor(r(32) * 9), sy = 1 + Math.floor(r(33) * 10); px(g, t.n3, sx, sy + 2, 6, 2); px(g, t.n2, sx, sy + 1, 6, 2); px(g, t.n1, sx + 1, sy, 4, 2); }
+}
+// Bauzaun am Kartenrand: Gitterfelder auf Betonfüßen, etwas Schnee
+function fence(g, t, x, y) {
+  px(g, '#14171c', 0, 0, 16, 16);
+  for (let k = 0; k < 16; k += 3) { px(g, t.h1, k, 2, 1, 12); px(g, t.h2, 0, 2 + k % 12, 16, 1); }
+  px(g, t.hl, 0, 1, 16, 1); px(g, t.hl, 0, 13, 16, 1); px(g, INK, 0, 0, 16, 1);
+  px(g, t.h3, 1, 14, 4, 2); px(g, t.h3, 11, 14, 4, 2);
+  if (hash(x, y, 520) < 0.5) px(g, t.n1, 2 + Math.floor(hash(x, y, 521) * 9), 0, 5, 2);
+}
+// Container von oben: Wellblech in einer Farbe je Block, vorn die Türseite mit Riegeln
+const CONT = ['#2F6B8F', '#B03B2B', '#2F6B4F', '#C77D1E', '#6b5a8a'];
+function container(g, t, st, x, y, comp) {
+  const isW = (dx, dy) => tileAt(st, x + dx, y + dy) === '#' && inner(st, x + dx, y + dy), front = !isW(0, 1), c = CONT[comp % CONT.length];
+  px(g, c, 0, 0, 16, 16);
+  g.fillStyle = 'rgba(30,42,34,.28)'; for (let k = 1; k < 16; k += 3) g.fillRect(k * P, 0, P, TILE);
+  g.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 16; k += 3) g.fillRect(k * P, 0, P, TILE);
+  if (hash(x, y, 530) < 0.35) px(g, t.n1, 2 + Math.floor(hash(x, y, 531) * 8), 2 + Math.floor(hash(x, y, 532) * 4), 5, 2);
+  if (front) {
+    g.fillStyle = 'rgba(30,42,34,.45)'; g.fillRect(0, 9 * P, TILE, 7 * P);
+    px(g, INK, 0, 9, 16, 1); px(g, '#c9d3dd', 4, 10, 1, 5); px(g, '#c9d3dd', 11, 10, 1, 5); px(g, INK, 7, 10, 2, 6); px(g, GOLD, 7, 12, 2, 1);
+  }
+  if (!isW(0, -1)) px(g, INK, 0, 0, 16, 1);
+  if (!isW(-1, 0)) px(g, INK, 0, 0, 1, 16);
+  if (!isW(1, 0)) px(g, INK, 15, 0, 1, 16);
+  if (front) px(g, INK, 0, 15, 16, 1);
+}
+// Parkendes Auto über zwei ~ nebeneinander (linke Hälfte Motorhaube, rechte Heck), einzelnes ~ = Einkaufswagen
+const CARS = ['#B03B2B', '#3F6FB5', '#c9ced3', '#2F6B4F', '#22262b', '#C77D1E'];
+function auto(g, t, st, x, y) {
+  const C = dx => tileAt(st, x + dx, y) === '~';
+  let run = 0; while (tileAt(st, x - run - 1, y) === '~') run++;
+  const pair = C(-1) || C(1), right = run % 2 === 1, alone = !pair || (!right && !C(1));
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(2, 26, 28, 5);
+  if (alone) { // Einkaufswagen: Drahtkorb, Griff, vier Rollen
+    px(g, INK, 3, 4, 10, 8); px(g, '#c9d3dd', 4, 5, 8, 6);
+    for (let k = 5; k < 12; k += 2) px(g, '#8b939c', k, 5, 1, 6);
+    px(g, '#8b939c', 4, 8, 8, 1); px(g, '#B03B2B', 12, 3, 2, 2); px(g, INK, 13, 5, 1, 6);
+    px(g, INK, 4, 13, 2, 2); px(g, INK, 10, 13, 2, 2);
+    return;
+  }
+  const c = CARS[Math.floor(hash(x - run + (right ? run - 1 : run) * 0, y, 540 + Math.floor(run / 2)) * CARS.length)];
+  px(g, INK, right ? 0 : 1, 3, 15, 11); px(g, c, right ? 0 : 2, 4, 14, 9);
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect((right ? 0 : 2) * P, 4 * P, 14 * P, 2 * P);
+  if (right) { px(g, INK, 0, 5, 6, 7); px(g, '#9fd0ea', 0, 6, 5, 5); px(g, '#E0634C', 13, 5, 1, 2); px(g, '#E0634C', 13, 10, 1, 2); px(g, INK, 8, 2, 4, 2); px(g, INK, 8, 13, 4, 2); } // Heck: Rückscheibe, Rücklichter
+  else { px(g, INK, 10, 5, 6, 7); px(g, '#9fd0ea', 11, 6, 5, 5); px(g, GOLD, 2, 5, 1, 2); px(g, GOLD, 2, 10, 1, 2); px(g, INK, 4, 2, 4, 2); px(g, INK, 4, 13, 4, 2); } // Front: Windschutzscheibe, Scheinwerfer
+  if (hash(x, y, 541) < 0.6) px(g, t.n1, right ? 6 : 3, 4, 6, 2); // Schnee auf dem Blech
+}
+// Laterne: Mast mit Kopf (der Lichtkegel kommt in der Ansicht)
+function lamp(g, t) {
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(10, 27, 12, 4);
+  px(g, INK, 7, 3, 2, 12); px(g, '#8b939c', 7, 4, 1, 10); px(g, INK, 5, 14, 6, 2);
+  px(g, INK, 4, 0, 8, 4); px(g, GOLD, 5, 1, 6, 2); px(g, '#ffffff', 6, 1, 2, 1);
+}
+// Absperrgitter für die Schlange: rot-weißer Balken auf Füßen, läuft mit der Reihe
+function gitter(g, t, st, x, y) {
+  const horiz = tileAt(st, x - 1, y) === 'T' || tileAt(st, x + 1, y) === 'T';
+  g.save();
+  if (!horiz) { g.translate(TILE, 0); g.rotate(Math.PI / 2); }
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 24, TILE, 4);
+  px(g, INK, 0, 4, 16, 5); for (let k = 0; k < 16; k += 4) { px(g, '#B03B2B', k, 5, 2, 3); px(g, PAPER, k + 2, 5, 2, 3); }
+  px(g, INK, 0, 9, 16, 1); for (let k = 1; k < 16; k += 3) px(g, '#8b939c', k, 9, 1, 4);
+  px(g, INK, 0, 13, 16, 1); px(g, INK, 1, 13, 3, 2); px(g, INK, 12, 13, 3, 2);
+  g.restore();
+}
+// Hallenboden: helle Bretter, Fugen, ab und zu eine blaue Feldlinie
+function halle(g, t, x, y) {
+  const r = k => hash(x, y, k + 550);
+  px(g, t.f1, 0, 0, 16, 16);
+  for (let k = 0; k < 4; k++) { if (r(k) < 0.45) px(g, t.f2, k * 4, 0, 4, 16); px(g, t.fd, k * 4, (Math.floor(r(k + 4) * 14) + x * 5) % 16, 4, 1); }
+  for (let k = 0; k < 16; k += 4) { g.fillStyle = 'rgba(30,42,34,.08)'; g.fillRect(k * P, 0, P, TILE); }
+  if (x % 7 === 3) { g.fillStyle = 'rgba(47,111,181,.5)'; g.fillRect(14, 0, 4, TILE); }
+  if (y % 6 === 2) { g.fillStyle = 'rgba(47,111,181,.5)'; g.fillRect(0, 14, TILE, 4); }
+}
+// Studiowand: weiß mit blauem Streifen, vorn Sockel und ab und zu ein Trainingsplan (Zettel ohne Text). Kein Spiegel.
+function gym(g, t, st, x, y) {
+  const isW = (dx, dy) => tileAt(st, x + dx, y + dy) === '#', front = y + 1 < st.h && !isW(0, 1), r = k => hash(x, y, k + 560);
+  px(g, t.w2, 0, 0, 16, 16); px(g, t.w1, 1, 1, 14, 5); px(g, t.w3, 0, 7, 16, 1);
+  if (front) {
+    px(g, t.w1, 0, 7, 16, 9); px(g, t.wf, 0, 9, 16, 2); px(g, t.w3, 0, 14, 16, 2);
+    if (r(1) < 0.2) { px(g, INK, 5, 8, 6, 6); px(g, PAPER, 6, 9, 4, 4); px(g, '#C77D1E', 6, 9, 4, 1); px(g, t.w3, 7, 11, 2, 1); }
+  }
+  if (!isW(0, -1)) px(g, INK, 0, 0, 16, 1);
+  if (!isW(-1, 0)) px(g, INK, 0, 0, 1, 16);
+  if (!isW(1, 0)) px(g, INK, 15, 0, 1, 16);
+  if (front) px(g, INK, 0, 15, 16, 1);
+}
+// Hantelbank (mit Scheiben) oder Umkleidebank mit Handtuch
+function bank(g, t, x, y) {
+  const r = k => hash(x, y, k + 570);
+  g.fillStyle = 'rgba(30,42,34,.26)'; g.fillRect(4, 26, 24, 4);
+  if (r(1) < 0.5) {
+    px(g, INK, 2, 5, 12, 7); px(g, t.v1, 3, 6, 10, 5); px(g, '#565e67', 3, 10, 10, 1);
+    px(g, INK, 0, 2, 16, 2); px(g, t.v2, 1, 2, 14, 1); px(g, INK, 0, 0, 3, 6); px(g, '#B03B2B', 1, 1, 1, 4); px(g, INK, 13, 0, 3, 6); px(g, '#B03B2B', 14, 1, 1, 4);
+    px(g, t.v2, 4, 12, 1, 3); px(g, t.v2, 11, 12, 1, 3);
+  } else {
+    px(g, INK, 1, 6, 14, 5); px(g, '#b98a56', 2, 7, 12, 3); px(g, '#7d5530', 2, 9, 12, 1); px(g, INK, 3, 11, 2, 4); px(g, INK, 11, 11, 2, 4);
+    const c = ['#3FC1B0', '#E0A52B', '#F4E8C8'][Math.floor(r(2) * 3)]; px(g, INK, 5, 5, 6, 4); px(g, c, 6, 6, 4, 2);
+  }
+}
+// Spind-Reihe: Türen mit Lüftungsschlitzen und Griff, eine steht manchmal offen
+function spind(g, t, st, x, y) {
+  const r = k => hash(x, y, k + 580), c = ['#5f7f9f', '#6b8fb0', '#587590'][Math.floor(r(1) * 3)];
+  px(g, INK, 0, 0, 16, 16); px(g, '#3d4856', 1, 1, 14, 4);
+  for (const ox of [1, 8]) { px(g, c, ox, 5, 7, 10); px(g, '#22262b', ox + 2, 6, 3, 1); px(g, '#22262b', ox + 2, 8, 3, 1); px(g, GOLD, ox + 5, 11, 1, 2); }
+  px(g, INK, 7, 5, 1, 11); px(g, INK, 0, 15, 16, 1);
+  if (r(2) < 0.15) { px(g, '#22262b', 9, 6, 5, 8); px(g, '#E0A52B', 10, 10, 3, 3); }
+}
+function spender(g, t) {
+  g.fillStyle = 'rgba(30,42,34,.26)'; g.fillRect(8, 27, 16, 4);
+  px(g, INK, 4, 6, 8, 10); px(g, '#f1efe9', 5, 7, 6, 8); px(g, '#2f6fb5', 6, 10, 1, 1); px(g, '#B03B2B', 9, 10, 1, 1);
+  px(g, INK, 5, 0, 6, 7); px(g, '#9fd0ea', 6, 1, 4, 5); px(g, '#dff1fb', 6, 1, 1, 3);
+}
+// Lichtkegel einer Laterne (Kachel x, y) auf dem Boden: drei gelbe Scheiben, k = Helligkeit 0…1 (Flackern)
+export function lampGlow(g, x, y, k = 1) {
+  const cx = (x + 0.5) * TILE, cy = (y + 0.9) * TILE;
+  for (const [r, a] of [[2.6, 0.07], [1.8, 0.08], [1.0, 0.1]]) { g.fillStyle = `rgba(242,201,76,${a * k})`; g.beginPath(); g.ellipse(cx, cy, r * TILE, r * TILE * 0.8, 0, 0, 2 * Math.PI); g.fill(); }
+}
+// Böller am Boden mit brennender Lunte: k = 0 frisch … 1 gleich knallt es
+export function fuseSpark(g, x, y, t, k) {
+  x = Math.round(x); y = Math.round(y);
+  const len = Math.round(9 * (1 - k)), f = Math.floor(t / 60);
+  g.fillStyle = INK; g.fillRect(x - 5, y - 4, 11, 9); g.fillStyle = '#B03B2B'; g.fillRect(x - 4, y - 3, 9, 7); g.fillStyle = GOLD; g.fillRect(x - 4, y - 1, 9, 2);
+  g.fillStyle = INK; g.fillRect(x + 4, y - 6, 2 + len, 3); g.fillStyle = '#c9a24a'; g.fillRect(x + 5, y - 5, len, 1);
+  const sx = x + 5 + len, sy = y - 5;
+  for (let j = 0; j < 5; j++) { g.fillStyle = [GOLD, '#ffffff', '#E0A52B'][(f + j) % 3]; g.fillRect(Math.round(sx + (hash(f, j, 1) - 0.5) * 9), Math.round(sy + (hash(f, j, 2) - 0.5) * 9), 2, 2); }
+}
+
 // Eine Kachel malen (Ursprung = linke obere Ecke der Kachel). b = blocks(st) bei Themen mit Rand.
 function paintTile(g, t, st, b, x, y) {
   const i = y * st.w + x, ch = st.tiles[i], same = k => (dx, dy) => tileAt(st, x + dx, y + dy) === k, out = outside(st, t, x, y);
-  const hedgeT = ch === 'T' && !t.belt && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy));
+  const rowT = ch === 'T' && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy)), hedgeT = rowT && !t.belt && !t.lamp && !t.locker;
   if (ch === '#') {
     const rim = !inner(st, x, y);
-    if (t.wall === 'stall') { if (rim) { hedge(g, t, x, y, same('#'), true); snowCap(g, t, x, y); } else stall(g, t, st, x, y, b.comp[i]); }
+    if (t.wall === 'park') { if (rim) fence(g, t, x, y); else if (b.size[b.comp[i]] <= 8) container(g, t, st, x, y, b.comp[i]); else stall(g, t, st, x, y, b.comp[i]); }
+    else if (t.wall === 'gym') gym(g, t, st, x, y);
+    else if (t.wall === 'stall') { if (rim) { hedge(g, t, x, y, same('#'), true); snowCap(g, t, x, y); } else stall(g, t, st, x, y, b.comp[i]); }
     else if (t.wall === 'tapete') { if (rim && out) { hedge(g, t, x, y, same('#'), true); snowCap(g, t, x, y); } else tapete(g, t, st, x, y); }
     else if (t.wall === 'glass') glass(g, t, st, x, y);
     else if (!b) wall(g, t, st, x, y);
@@ -615,9 +763,9 @@ function paintTile(g, t, st, b, x, y) {
   } else if (hedgeT) { hedge(g, t, x, y, same('T'), false); if (st.winter || t.fir) snowCap(g, t, x, y, 2); }
   else {
     floor(g, t, st, x, y);
-    if (st.winter && out && ch !== 'P' && t.floor !== 'cobble') snowDust(g, t, x, y);
+    if (st.winter && out && ch !== 'P' && t.floor !== 'cobble' && t.floor !== 'asphalt') snowDust(g, t, x, y);
     if (ch === '~') { cover(g, t, st, x, y); if (st.winter && out) px(g, t.n1, 4, 1, 8, 2); }
-    else if (ch === 'T') { if (t.belt) belt(g, t, st, x, y); else if (t.wall === 'glass') plant(g, t); else { tree(g, t, x, y); if (st.winter && !t.fir) { px(g, t.n1, 4, 0, 7, 2); px(g, t.n1, 2, 3, 4, 1); px(g, t.n1, 10, 4, 4, 1); } } }
+    else if (ch === 'T') { if (t.lamp) { if (rowT) gitter(g, t, st, x, y); else lamp(g, t); } else if (t.locker) { if (rowT) spind(g, t, st, x, y); else spender(g, t); } else if (t.belt) belt(g, t, st, x, y); else if (t.wall === 'glass') plant(g, t); else { tree(g, t, x, y); if (st.winter && !t.fir) { px(g, t.n1, 4, 0, 7, 2); px(g, t.n1, 2, 3, 4, 1); px(g, t.n1, 10, 4, 4, 1); } } }
     else if (ch === 'Z') zoneMark(g, st, x, y);
     else if (ch === 'k') creak(g, t);
   }
@@ -634,7 +782,7 @@ export function paintMap(st, t) {
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
   const b = t.edge ? blocks(st) : null;
-  Object.assign(c, { theme: t, blocks: b, lights: [], steam: [], belts: [], outdoor: new Uint8Array(st.w * st.h) });
+  Object.assign(c, { theme: t, blocks: b, lights: [], steam: [], belts: [], lamps: [], outdoor: new Uint8Array(st.w * st.h) });
   const snow = t.out || (st.winter && t.edge), strings = t.lights || st.winter;
   for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) {
     const ch = st.tiles[y * st.w + x];
@@ -646,6 +794,7 @@ export function paintMap(st, t) {
     if (strings && ch === '#' && y + 1 < st.h && tileAt(st, x, y + 1) !== '#' && (t.wall === 'stall' ? inner(st, x, y) : hash(x, y, 300) < (t.wall === 'glass' ? 0.35 : 0.7))) c.lights.push({ x, y });
     if (t.cover === 'stehtisch' && ch === '~') c.steam.push({ x, y });
     if (t.belt && ch === 'T') c.belts.push({ x, y });
+    if (t.lamp && ch === 'T' && ![[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => tileAt(st, x + dx, y + dy) === 'T')) c.lamps.push({ x, y, flicker: hash(x, y, 500) < 0.3 });
   }
   if (st.pads.length) {
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);

@@ -4,8 +4,8 @@
 import { findPath, castRay, lineOfSight, distField } from './path.js';
 import { MISSION_BY_ID, pickSetup, buildSetup, seeded } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
-import { ABILITIES, FIXED, params } from './abilities.js';
-export { ABILITIES, POOLS, FIXED, params } from './abilities.js';
+import { ABILITIES, FIXED, params, abilityDef, canUse } from './abilities.js';
+export { ABILITIES, POOLS, FIXED, params, EVENT_ABILITIES, abilityDef, canUse, eventPool } from './abilities.js';
 
 // Gegner-Typen (Spec §5.3, v9 §2.1). sight/angle: Kegel in Kacheln/Grad, speed Kacheln/s, dps Nahkampf pro s.
 // coffee: Kaffeepause bzw. Videodreh (Kegel aus) und danach koffeiniert; catches: 'kieser' | 'video' (Pause + Cutscene) | 'caught' (sofort Ende mit fine);
@@ -138,6 +138,15 @@ export const ENEMY_TYPES = {
     name: 'Berater im Weihnachtspulli', sight: 6, angle: 70, speed: 2.4, hp: 60, dps: 5, sprite: 'q-berater-xmas',
     lines: { sus: ['Haben Sie kurz Zeit?', 'Das Weihnachtsangebot gilt nur heute.'], talk: ['Das Premium-Upgrade. Nur noch 12 Personen bestellen.', 'Zu Weihnachten schenke ich Ihnen 0,00 € Rabatt.', 'Unterschreiben Sie hier. Und hier. Und hier.'], alert: ['Ein Interessent!'], calm: ['Kein Interesse. Schade.'], wake: ['Wo ist mein Headset?'] },
   },
+  // v19: Böllerverkauf. Ordnungsamt kontrolliert jeden und nimmt Ware ab; der Kunde steht in der Schlange und hält Vordrängler auf
+  ordnungsamt: {
+    name: 'Ordnungsamt', sight: 7, angle: 70, speed: 2.4, hp: 90, dps: 5, sprite: 'q-ordnungsamt', opt: { confiscate: true, always: true, talks: 5000 },
+    lines: { sus: ['Moment. Was haben wir denn da?', 'Allgemeine Verkehrskontrolle. Auch für Fußgänger.'], talk: ['Kategorie F2 erst ab 18. Ausweis.', 'Das Abbrennen ist erst ab Mitternacht gestattet.', 'Haben Sie dafür einen Kassenbon?'], take: ['Das ist beschlagnahmt. Quittung kommt per Post.', 'Ohne CE-Zeichen. Das bleibt hier.'], help: ['Ausweis, bitte. Dauert nur einen Moment.', 'Sie parken nicht zufällig in der Feuerwehrzufahrt?'], calm: ['Weitergehen.', 'Ich schreib das auf.'], wake: ['Wo ist mein Block?'] },
+  },
+  kunde: {
+    name: 'Kunde in der Schlange', sight: 4, angle: 120, speed: 1.8, hp: 60, dps: 3, sprite: 'q-kunde', opt: { talks: 4000 },
+    lines: { sus: ['Ey. Hinten anstellen.'], talk: ['Hinten anstellen! Ich steh hier seit sechs.', 'Vordrängeln? Nicht mit mir.', 'Die Schlange fängt da hinten an.'], calm: ['Unverschämtheit.'], wake: ['Bin ich schon dran?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
@@ -148,7 +157,7 @@ export const ENEMY_TYPES = {
 // Mit einer Rüther-id statt Einheit: die 2 festen auf Stufe 1 (Spielstand ohne Loadout).
 export function abilitiesFor(u) {
   const list = typeof u === 'string' ? (FIXED[u] || []).map(id => ({ id, level: 1 })) : u?.abilities || [];
-  return list.map(({ id, level }) => ({ ...ABILITIES[id], ...params(id, level), level, text: ABILITIES[id].texts[level - 1] }));
+  return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1] }));
 }
 
 const SPEED = 3, SPEED_SLOW = { viktor: 2.6 }, ITEM_SLOW = 0.6, CARRY_MAX = 2;
@@ -213,7 +222,7 @@ const FAIL = {
   noDoze: 'Keine Wache in der Nähe, die ein Nickerchen braucht.', noRumor: 'Keine Wache in der Nähe, die das Gerücht hört.', noWay: 'Da kommt die Wache nicht hin.',
   notYours: 'Das ist nicht dein Rüther.', // v11 Koop: Befehl an die Einheit des Partners
   // v18
-  held: 'Kommt gerade nicht weg.', needs: 'Dafür fehlt noch was.', hands: 'Hände voll.', wait: 'Noch nicht wieder.', noSoap: 'Keine Seife mehr.',
+  occupied: 'Besetzt. Erst muss der da weg.', noThrow: 'Damit lässt sich nichts werfen.', held: 'Kommt gerade nicht weg.', needs: 'Dafür fehlt noch was.', hands: 'Hände voll.', wait: 'Noch nicht wieder.', noSoap: 'Keine Seife mehr.',
   blocked: 'Da steht jemand in der Tür.', noDoor: 'Die Tür bleibt, wie sie ist.', locked: 'Abgeschlossen. Dafür braucht es den Schlüssel.',
   noViewer: 'Keine Wache in der Nähe, die das Video sieht.', noLoot: 'Nichts zu verzinsen.', // v13 Moshe
 };
@@ -225,9 +234,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const angDiff = (a, b) => { const d = (b - a) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
 const mid = o => ({ x: o.x + 0.5, y: o.y + 0.5 });
-const line = (st, e, kind) => { const l = ENEMY_TYPES[e.type].lines[kind]; return l?.length ? l[Math.floor(st.rng() * l.length) % l.length] : null; };
+// v19: Sprüche überschreibbar: am Gegner (lines), an der Mission (lines[typ]), sonst die des Typs; je Spruchart einzeln
+const linesOf = (st, e, kind) => e.lines?.[kind] || st.mission.lines?.[e.type]?.[kind] || ENEMY_TYPES[e.type].lines[kind];
+const line = (st, e, kind) => { const l = linesOf(st, e, kind); return l?.length ? l[Math.floor(st.rng() * l.length) % l.length] : null; };
 // Stefan redet nur über Kieser und Bulletproof Coffee (§0): hat der Typ eigene Sprüche unter einem der keys, gelten die statt fallback
-const own = (st, e, keys, fallback) => { const l = ENEMY_TYPES[e.type].lines, k = keys.find(x => l[x]); return k ? line(st, e, k) : fallback; };
+const own = (st, e, keys, fallback) => { const k = keys.find(x => linesOf(st, e, x)); return k ? line(st, e, k) : fallback; };
 
 export const tileAt = (st, x, y) => {
   x = Math.floor(x); y = Math.floor(y);
@@ -354,7 +365,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
     const p = st.spots[i % st.spots.length], seen = new Set();
     // Loadout kann im Koop vom Partner kommen: nur Listen gelten, der Filter prüft Fähigkeit, Rüther und Stufe
     const abilities = (Array.isArray(f.loadout) ? f.loadout : (FIXED[f.id] || []).map(id => ({ id, level: 1 })))
-      .filter(a => a && ABILITIES[a.id]?.unit === f.id && !seen.has(a.id) && seen.add(a.id)).map(a => ({ id: a.id, level: lvl(a.level) }));
+      .filter(a => a && canUse(a.id, f.id) && !seen.has(a.id) && seen.add(a.id)).map(a => ({ id: a.id, level: lvl(a.level) }));
     const charges = {};
     for (const a of abilities) { const c = params(a.id, a.level).charges; if (c != null) charges[a.id] = c; }
     st.units.push({
@@ -391,7 +402,7 @@ function addEnemy(st, d) {
     task: null, sightK: 1, tearyUntil: 0, grumpyUntil: 0, calmUntil: 0, spyUntil: 0, spyR: 0, saleAt: 0, revealed: false, melee: false, gone: false,
     // v18: opt = Eigenschaften (Typ-Vorgabe T.opt, vom Gegner in den Missionsdaten überschrieben); base = Grundzustand statt Patrouille;
     // away = schaut im Takt gerade weg
-    opt: { ...T.opt }, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
+    opt: { ...T.opt }, lines: d.lines || null, lookMs: 0, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
   };
   for (const k of OPT_KEYS) if (d[k] != null) e.opt[k] = d[k];
   e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : null;
@@ -665,7 +676,7 @@ function command(st, c, ev) {
     u.intent = null; u.path = path; u.goal = to;
     return ev.push({ type: 'path', unit: u.i, to, path });
   }
-  const it = c.type === 'interact' ? interactIntent(st, u, c.obj, ev) : c.type === 'ability' ? abilityIntent(st, u, c, ev) : c.type === 'door' ? doorIntent(st, u, c, ev) : null;
+  const it = c.type === 'interact' ? interactIntent(st, u, c.obj, ev) : c.type === 'ability' ? abilityIntent(st, u, c, ev) : c.type === 'door' ? doorIntent(st, u, c, ev) : c.type === 'throw' ? throwIntent(st, u, c, ev) : null;
   if (!it) return;
   // derselbe Auftrag noch mal (Tresor erneut angetippt): weiterarbeiten statt von vorn
   if (c.type === 'interact' && u.busy && (it.unit != null ? u.busy.unit === it.unit : u.busy.obj === it.obj)) return;
@@ -701,7 +712,7 @@ function checkObj(st, u, o, ev) {
   return true;
 }
 
-const ON_GROUND = new Set(['mms', 'raubkopie', 'sale', 'horde']); // Startpunkt nur auf begehbarem Boden
+const ON_GROUND = new Set(['mms', 'raubkopie', 'sale', 'horde', 'boeller']); // Startpunkt nur auf begehbarem Boden
 // Insider-Tipp: Kommt die Wache zum Zielpunkt (Tür L, Wasser, Firewall)?
 const guardWay = (st, e, q) => !!pathTo(st, e, Math.floor(q.x), Math.floor(q.y));
 const notReady = (st, u, id, p) => (u.cd[id] || 0) > st.time ? 'cd' : p.charges != null && !(u.charges[id] > 0) ? 'charges' : null;
@@ -779,7 +790,7 @@ function pursue(st, u, ev, blk) {
   const sight = !it.los || lineOfSight(blk, u.x, u.y, p.x, p.y);
   if (d <= it.range && sight) {
     u.intent = null; u.path = []; u.goal = null;
-    return it.kind === 'ability' ? cast(st, u, it, ev, blk) : it.kind === 'door' ? toggleDoor(st, u, it, ev) : begin(st, u, it, ev);
+    return it.kind === 'ability' ? cast(st, u, it, ev, blk) : it.kind === 'door' ? toggleDoor(st, u, it, ev) : it.kind === 'throw' ? throwThing(st, u, it, ev) : begin(st, u, it, ev);
   }
   const tx = Math.floor(p.x), ty = Math.floor(p.y);
   if (u.path.length && it.tx === tx && it.ty === ty) return;
@@ -1039,7 +1050,7 @@ function cast(st, u, it, ev) {
   const e = t.enemy != null ? st.enemies[t.enemy] : null;
   if (e && !enemyOk(id, e)) return no('target');
   if (e) u.dir = angTo(u, e);
-  const base = { type: 'ability', unit: u.i, ability: id, level: own.level, name: ABILITIES[id].name, x: u.x, y: u.y };
+  const base = { type: 'ability', unit: u.i, ability: id, level: own.level, name: abilityDef(id).name, x: u.x, y: u.y };
   const flight = q => Math.round(350 + 70 * dist(u, q));
   switch (id) {
     case 'plus70': {
@@ -1056,6 +1067,14 @@ function cast(st, u, it, ev) {
       const extra = id === 'beer' ? { item: 'can', puddle: !!p.puddle } : id === 'mms' ? { item: 'mms', portions: p.portions }
         : id === 'schlange' ? { item: 'queue', r: p.r, block: p.block || 0, say: '12 Personen schließen gerade ihre Bestellung ab.' } : { item: 'phone', stare: p.ms, r: p.r };
       ev.push({ ...base, ...extra, tx: t.x, ty: t.y, ms });
+      break;
+    }
+    case 'boeller': { // v19: fliegt, liegt mit brennender Lunte (Effekt 'fuse'), knallt dann (resolve)
+      const fly = flight(t), at = { x: Math.floor(t.x) + 0.5, y: Math.floor(t.y) + 0.5 };
+      const f = { id: st.nextId++, kind: 'fuse', ...at, land: st.time + fly, until: st.time + fly + p.fuse, ms: fly + p.fuse };
+      st.effects.push(f);
+      st.pending.push({ at: f.until, kind: 'boeller', ...at, by: u.i, p });
+      ev.push({ ...base, item: 'boeller', effect: f.id, tx: at.x, ty: at.y, ms: fly, fuse: p.fuse, r: p.r, say: 'Denkt an eure Finger!' });
       break;
     }
     case 'vp':
@@ -1299,6 +1318,10 @@ function resolve(st, p, ev) {
     stun(st, e, 'controller', p.ms, ev);
     const two = second(st, e, p.bounce, x => !isOut(x)); // Abpraller
     if (two) stun(st, two, 'controller', p.ms, ev, undefined, 'stunned', { bounce: e.i, fromX: e.x, fromY: e.y });
+  } else if (p.kind === 'boeller') {
+    boom(st, p, ev);
+  } else if (p.kind === 'dud') { // v19 Blindgänger: zischt nur, lockt kurz
+    noise(st, p.x, p.y, p.r, 'fizz', ev, null, true, p.ms);
   } else if (p.kind === 'family') {
     for (const i of p.targets) { const e = st.enemies[i]; if (!isOut(e)) ko(st, e, 'family', true, ev); }
     if (p.noise) noise(st, p.x, p.y, p.noise, 'familie', ev);
@@ -1455,13 +1478,13 @@ function hordeStep(st, f, dt, ev) {
 
 // Geräusch: ablenkbare Gegner im Umkreis gehen nachsehen (außer der Quelle selbst), Dösende in ihrem Weckradius wachen gereizt auf.
 // Liefert die Angelockten. emit=false: kein eigenes noise-Event (Bellen meldet sich selbst).
-function noise(st, x, y, r, kind, ev, src = null, emit = true) {
+function noise(st, x, y, r, kind, ev, src = null, emit = true, ms = 0) { // ms: so lange suchen die Angelockten (sonst NOISE_MS)
   const hit = [];
   if (st.mission.wake && st.enemies.some(e => e.state === 'sleep' && Math.hypot(e.x - x, e.y - y) <= r)) addWake(st, x, y, -1, ev); // v18: Lärm neben der Schlafenden
   for (const e of st.enemies) {
     if (e.state === 'task' && e.task.kind === 'mittag' && Math.hypot(e.x - x, e.y - y) <= Math.min(r, e.task.wakeR)) wakeDozer(st, e, ev);
     if (e === src || !CALM.has(e.state) || e.bait != null || Math.hypot(e.x - x, e.y - y) > r) continue;
-    e.state = 'distracted'; e.reason = 'noise'; e.target = { x, y }; e.until = 0; e.goal = null;
+    e.state = 'distracted'; e.reason = 'noise'; e.target = { x, y }; e.until = 0; e.goal = null; e.lookMs = ms;
     e.path = pathTo(st, e, Math.floor(x), Math.floor(y), REACH) || [];
     hit.push(e.i);
   }
@@ -1694,7 +1717,7 @@ function updateEnemy(st, e, dt, ev, blk) {
     if (e.path.length) return walk(e, speed, dt);
     // angekommen: Geräusch absuchen bzw. Feuer ausschlagen (reason 'fire', Blick auf den Baum)
     const fire = e.reason === 'fire';
-    if (!e.until) e.until = st.time + (fire ? DOUSE_MS : NOISE_MS);
+    if (!e.until) e.until = st.time + (fire ? DOUSE_MS : e.lookMs || NOISE_MS);
     if (fire) turnTo(e, angTo(e, e.target), dt); else scan(st, e, dt, angTo(e, e.target));
     if (st.time >= e.until) calm(st, e, ev);
   }
@@ -1848,6 +1871,7 @@ function checkUse(st, u, o, ev) {
   const D = st.legend[o.ch], no = (r, extra) => fail(ev, u, 'interact', r, { obj: o.id, ...extra });
   if (u.item) return no('carry');
   if (o.cdUntil > st.time) return no('wait');
+  if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
   if (D.gives && u.thing && (o.free || u.thing !== D.needs)) return no('hands');
@@ -1893,7 +1917,10 @@ function complete(st, u, o, ev) {
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
   if (D.cd) o.cdUntil = st.time + D.cd;
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
-  if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, D.clearSay || 'Kuchen? Ich komme!');
+  if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
+    setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
+    if (D.clearSay) ev[ev.length - 1].say = D.clearSay; // der Spruch des Objekts geht vor den Aufgaben-Sprüchen des Typs
+  }
   e.count = o.count; e.n = useN(D);
   ev.push(e);
 }
@@ -2168,4 +2195,50 @@ function fleeStep(st, e, dt, ev) {
     }
   }
   if (best) e.path = [best];
+}
+
+// ====================== v19: Silvester und Neujahr ======================
+
+// Besetztes Gerät: Ein Gegner mit blocker, der in 1,6 Kacheln an einem Objekt steht, belegt es. Weglocken (Böller, Blindgänger,
+// Fähigkeiten) macht es frei, bis er zurückkommt; ein Objekt mit clears räumt ihn ganz ab.
+const occupied = (st, o) => st.enemies.some(e => e.opt.blocker && !isOut(e) && dist(e, mid(o)) <= RESET_R);
+
+// Böller: ALLE Wachen in Hörweite lassen alles fallen und laufen zum Knall, auch alarmierte und abgelenkte (nicht: Betäubte, Fliehende,
+// Wettläufer, Schlafende, wer gerade festquatscht oder geht). Stufe 3: Wer in dazeR steht, ist benommen. In Missionen mit Kampf: Alarm + p.alarm.
+function boom(st, q, ev) {
+  const p = q.p, hit = [], dazed = [];
+  if (st.mission.wake && st.enemies.some(e => e.state === 'sleep' && Math.hypot(e.x - q.x, e.y - q.y) <= p.r)) addWake(st, q.x, q.y, -1, ev);
+  for (const e of st.enemies) {
+    const d = Math.hypot(e.x - q.x, e.y - q.y);
+    if (isOut(e) || BASE.has(e.state) || e.state === 'talk' || d > p.r) continue;
+    if (p.daze && d <= p.dazeR && !ENEMY_TYPES[e.type].flying) { stun(st, e, 'boeller', p.daze, ev, '*fiep*'); dazed.push(e.i); continue; }
+    if (TIMED.has(e.state)) continue;
+    if (e.state === 'task') {
+      if (e.task.kind === 'mittag') { wakeDozer(st, e, ev); }
+      else if (e.task.kind === 'feierabend' || e.task.kind === 'leave') continue;
+      else endTask(st, e, ev, 'gestört');
+    }
+    Object.assign(e, { state: 'distracted', reason: 'noise', target: { x: q.x, y: q.y }, until: 0, goal: null, bait: null, lostT: 0, lookMs: p.ms, path: pathTo(st, e, Math.floor(q.x), Math.floor(q.y), REACH) || [] });
+    hit.push(e.i);
+  }
+  if (!st.mission.nofight && p.alarm) st.alarm = Math.min(1, st.alarm + p.alarm);
+  ev.push({ type: 'boom', by: q.by, x: q.x, y: q.y, r: p.r, enemies: hit, dazed, alarm: st.alarm });
+}
+
+// Blindgänger und andere Wurfsachen: things[name].throw = { range, r, ms }. Befehl { type: 'throw', unit, to: {x, y} }: Die Einheit läuft
+// in Wurfweite und wirft; am Ziel zischt es nur (Lärm im Umkreis r, die Wachen suchen ms). Die Sache ist dann weg.
+function throwIntent(st, u, c, ev) {
+  const T = u.thing ? st.things[u.thing]?.throw : null;
+  if (!T) return fail(ev, u, 'throw', 'noThrow');
+  if (c.to?.x == null || !WALK.has(tileAt(st, c.to.x, c.to.y))) return fail(ev, u, 'throw', 'target');
+  const range = T.range ?? 5;
+  return { kind: 'throw', target: { x: Math.floor(c.to.x) + 0.5, y: Math.floor(c.to.y) + 0.5 }, range, near: Math.max(0, range - 1.42) };
+}
+function throwThing(st, u, it, ev) {
+  const name = u.thing, T = name && st.things[name]?.throw;
+  if (!T) return fail(ev, u, 'throw', 'noThrow');
+  const t = it.target, ms = Math.round(350 + 70 * dist(u, t));
+  u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
+  st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000 });
+  ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });
 }

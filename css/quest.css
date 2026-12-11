@@ -432,3 +432,7 @@
 @media (prefers-reduced-motion: reduce) {
   .q-oven.low .fill, .q-wake.low .fill, .q-takt.on i { animation: none !important; }
 }
+
+/* v19: Wurfsache (Blindgänger) */
+.q-throw { flex: 0 1 auto !important; white-space: nowrap; }
+.q-throw.on { background: var(--gold); color: var(--ink); }

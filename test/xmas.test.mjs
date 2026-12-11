@@ -162,7 +162,7 @@ test('Türchen-Abschluss: die 24. Tür bringt den Festlichen Legendären in Box 
 test('Weihnachtsmissionen: 12.000 Sats, „halb“ = halbe Belohnung und Kieser-Zähler, cost geht ab; quest_all zählt sie nicht', () => {
   assert.ok(!('heiligabend' in QUEST_SATS) && !('stillenacht' in QUEST_SATS));
   assert.equal(Object.keys(QUEST_SATS).length, 7);
-  assert.deepEqual(Object.keys(EVENT_SATS), ['heiligabend', 'stillenacht']);
+  assert.deepEqual(Object.keys(EVENT_SATS), ['heiligabend', 'stillenacht', 'moon', 'kieser-neujahr']); // v19: je 10.000
   const s = emptySaveV3();
   let r = questResult(s, 'heiligabend', 'success', 3, true);
   assert.deepEqual([r.sats, r.xp, r.firstDone, s.sats], [12_000, CONST.QUEST_XP, true, 12_000]);

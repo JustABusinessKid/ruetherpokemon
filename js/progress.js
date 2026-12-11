@@ -1,6 +1,6 @@
 import { CONST, RARITIES, RARITY_BY_ID, RUETHERS, RUETHER_BY_ID, SHOP, ARENAS, ARENA_BY_ID } from './data.js';
 import { ringBonus } from './catch-logic.js';
-import { POOLS, FIXED } from './quest/abilities.js';
+import { POOLS, FIXED, EVENT_ABILITIES, canUse, eventPool } from './quest/abilities.js';
 
 // ---------- Seltenheit ----------
 export function rollRarity(rng) {
@@ -53,6 +53,7 @@ export function catchReward(save, id, rarityId, now = 0, skin = null) {
   const uid = newUid(save);
   save.box.push({ uid, id, rarity: r.id, level: 1, caughtAt: now, ...(SKINS.includes(skin) && { skin }) });
   if (skin === 'fest') markFest(save, id);
+  if (skin === 'party') markParty(save, id);
   const key = `${id}:${r.id}`;
   const newDex = !save.dex[key];
   if (newDex) save.dex[key] = true;
@@ -68,6 +69,9 @@ export const SKINS = ['fest', 'party']; // party kommt mit v19 (Silvester)
 // Dex-Zeile „Festlich“: je Rüther ein Feld, außerhalb der 20 normalen Kombinationen; bleibt, auch wenn das Exemplar verkauft wird
 export function markFest(save, id) { (save.festive ||= {})[id] = true; }
 export const festDex = save => RUETHERS.filter(r => save.festive?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'fest')).map(r => r.id);
+// v19: Dex-Zeile „Party“ (Partyhut vom Silvester-Bonus), gleiche Regeln wie „Festlich“
+export function markParty(save, id) { (save.party ||= {})[id] = true; }
+export const partyDex = save => RUETHERS.filter(r => save.party?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'party')).map(r => r.id);
 export const dexCount = save => Object.keys(save.dex).length;
 
 // ---------- Arenen ----------
@@ -86,13 +90,16 @@ export function arenaWin(save, arenaId, leaderUid) {
 
 // ---------- Shop ----------
 export const lureActive = (save, now) => (save.lureUntil || 0) > now;
-export function buyItem(save, itemId, now = 0) {
+// v19: mult = Preisfaktor des Tages (Crash am 2.1.: 0,5 für Shop-Artikel und Haunebu-Beschwörung; Fähigkeiten und Verlängern bleiben)
+export const shopPrice = (cost, mult = 1) => Math.ceil(cost * mult);
+export function buyItem(save, itemId, now = 0, mult = 1) {
   const item = SHOP.find(i => i.id === itemId);
   if (!item) return { ok: false, reason: 'unbekannt' };
-  if (itemId === 'haunebu') return summonHaunebu(save, now);
+  if (itemId === 'haunebu') return summonHaunebu(save, now, mult);
   if (itemId === 'investmentcode' && save.items.investmentcode) return { ok: false, reason: 'besitz' }; // v12 §3: einmalig
-  if (save.sats < item.cost) return { ok: false, reason: 'sats' };
-  save.sats -= item.cost;
+  const cost = shopPrice(item.cost, mult);
+  if (save.sats < cost) return { ok: false, reason: 'sats' };
+  save.sats -= cost;
   if (itemId === 'lockmodul') save.lureUntil = Math.max(now, save.lureUntil || 0) + CONST.LURE_MS;
   else save.items[itemId] = (save.items[itemId] || 0) + 1;
   return { ok: true };
@@ -102,11 +109,11 @@ export function buyItem(save, itemId, now = 0) {
 // v8 §1: Jede Beschwörung (Kauf, egal ob Sieg) kostet 1000 mehr, höchstens 8000. Ein Sieg über Hitler öffnet
 // ein 10-Minuten-Fenster mit freien Flügen; währenddessen ist keine neue Beschwörung möglich.
 // summonPending = bezahlte Sats der Beschwörung, bis der Hitler-Kampf entschieden ist (Neuladen setzt ihn fort, app.js).
-export const summonCost = save => Math.min(CONST.HAUNEBU_SUMMON_BASE + CONST.HAUNEBU_SUMMON_STEP * (save.stats.haunebuSummons || 0), CONST.HAUNEBU_SUMMON_MAX);
+export const summonCost = (save, mult = 1) => shopPrice(Math.min(CONST.HAUNEBU_SUMMON_BASE + CONST.HAUNEBU_SUMMON_STEP * (save.stats.haunebuSummons || 0), CONST.HAUNEBU_SUMMON_MAX), mult);
 export const haunebuActive = (save, now) => (save.haunebuUntil || 0) > now;
-function summonHaunebu(save, now) {
+function summonHaunebu(save, now, mult = 1) {
   if (haunebuActive(save, now)) return { ok: false, reason: 'aktiv' };
-  const cost = summonCost(save);
+  const cost = summonCost(save, mult);
   if (save.sats < cost) return { ok: false, reason: 'sats' };
   save.sats -= cost;
   save.stats.haunebuSummons = (save.stats.haunebuSummons || 0) + 1;
@@ -161,6 +168,8 @@ export const QUEST_SATS = {
 export const EVENT_SATS = {
   heiligabend: { coin: 0, base: 12_000, done: 0 }, // §4.1
   stillenacht: { coin: 0, base: 12_000, done: 0 }, // §4.2
+  moon: { coin: 0, base: 10_000, done: 0 },             // v19 §4.3 To the Moon
+  'kieser-neujahr': { coin: 0, base: 10_000, done: 0 }, // v19 §4.4
 };
 export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || null;
 const QUEST_FAIL = 0.1;
@@ -212,14 +221,21 @@ export function questResult(save, missionId, result, score = 0, alarmFree = fals
 // Gehören dem Rüther an sich, nicht dem Exemplar: save.questAbilities[rid] = { levels: { aid: 1|2|3 }, slot: aid|null }.
 // Feste haben ohne Eintrag Stufe 1, Pool-Fähigkeiten erst nach dem Kauf. Der dritte Slot nimmt nur gekaufte Pool-Fähigkeiten.
 const isFixed = (rid, aid) => !!FIXED[rid]?.includes(aid);
-const isPool = (rid, aid) => !!POOLS[rid]?.includes(aid);
+// v19: Event-Fähigkeiten (abilities.js EVENT_ABILITIES, der Böller) gibt es nicht zu kaufen: Nach dem ersten Erfolg von „To the Moon“
+// (save.event.ny.boeller, js/silvester.js unlockBoeller) hat sie jeder Rüther gratis auf Stufe 1, Stufen 2 und 3 zum üblichen Preis.
+// Vorher kennt sie weder der Pool noch die Oberfläche (visiblePool).
+const eventOwned = save => (save?.event?.ny?.boeller ? Object.keys(EVENT_ABILITIES) : []);
+const hasEventAb = (save, rid, aid) => !!EVENT_ABILITIES[aid] && eventOwned(save).includes(aid) && canUse(aid, rid);
+export const visiblePool = (save, rid) => eventPool(rid, eventOwned(save));
+const isPool = (rid, aid, save) => !!POOLS[rid]?.includes(aid) || hasEventAb(save, rid, aid);
 const abEntry = (save, rid) => ((save.questAbilities ||= {})[rid] ||= { levels: {}, slot: null });
 export function abilityLevel(save, rid, aid) {
   const lv = save.questAbilities?.[rid]?.levels?.[aid] || 0;
-  return isFixed(rid, aid) ? Math.max(1, lv) : isPool(rid, aid) ? lv : 0;
+  return isFixed(rid, aid) || hasEventAb(save, rid, aid) ? Math.max(1, lv) : isPool(rid, aid) ? lv : 0;
 }
 export function buyAbility(save, rid, aid) {
   if (rid === 'moshe' && !mosheUnlocked(save)) return { ok: false, reason: 'gesperrt' }; // v13: erst ab MOSHE_WINS Siegen
+  if (EVENT_ABILITIES[aid]) return { ok: false, reason: 'event' }; // v19: nur als Belohnung
   if (!isPool(rid, aid)) return { ok: false, reason: 'pool' };
   if (abilityLevel(save, rid, aid)) return { ok: false, reason: 'besitz' };
   if (save.sats < CONST.ABILITY_BUY) return { ok: false, reason: 'sats' };
@@ -242,7 +258,7 @@ export function upgradeAbility(save, rid, aid) {
 }
 // Kostenlos; null leert den Slot
 export function equipAbility(save, rid, aid) {
-  if (aid != null && !isPool(rid, aid)) return { ok: false, reason: 'pool' };
+  if (aid != null && !isPool(rid, aid, save)) return { ok: false, reason: 'pool' };
   if (aid != null && !abilityLevel(save, rid, aid)) return { ok: false, reason: 'fehlt' };
   abEntry(save, rid).slot = aid ?? null;
   return { ok: true };
@@ -251,15 +267,16 @@ export function equipAbility(save, rid, aid) {
 export function loadoutFor(save, rid) {
   const slot = save.questAbilities?.[rid]?.slot;
   const one = aid => ({ id: aid, level: abilityLevel(save, rid, aid) });
-  return [...(FIXED[rid] || []).map(one), isPool(rid, slot) && abilityLevel(save, rid, slot) ? one(slot) : null];
+  return [...(FIXED[rid] || []).map(one), isPool(rid, slot, save) && abilityLevel(save, rid, slot) ? one(slot) : null];
 }
 // Migration: jeder Rüther bekommt einen Eintrag, nur bekannte IDs mit Stufe 1–3, Slot nur mit gekaufter Pool-Fähigkeit
 function cleanQuestAbilities(qa) {
   const out = {};
   for (const rid of Object.keys(FIXED)) {
     const old = qa?.[rid], levels = {};
-    for (const aid of [...FIXED[rid], ...POOLS[rid]]) if ([1, 2, 3].includes(old?.levels?.[aid])) levels[aid] = old.levels[aid];
-    out[rid] = { levels, slot: isPool(rid, old?.slot) && levels[old.slot] ? old.slot : null };
+    const ev = Object.keys(EVENT_ABILITIES).filter(aid => canUse(aid, rid)); // v19: Stufen und Slot bleiben, ob sie gelten, entscheidet der Merker
+    for (const aid of [...FIXED[rid], ...POOLS[rid], ...ev]) if ([1, 2, 3].includes(old?.levels?.[aid])) levels[aid] = old.levels[aid];
+    out[rid] = { levels, slot: (isPool(rid, old?.slot) && levels[old.slot]) || ev.includes(old?.slot) ? old.slot : null };
   }
   return out;
 }
@@ -387,7 +404,7 @@ export function emptySaveV3() {
     ad: null, // v12: Moshes Anzeige { until, next, extended } (js/ad.js); null = erstes Fenster beim nächsten Kartenbesuch
     stats: { catches: 0, arenaWins: 0, stops: 0, fusions: 0, specials: 0, dodges: 0, maxCombo: 0, superHits: 0, haunebuWins: 0, haunebuSummons: 0, moshe: 0, satsEarned: 0, days: 0 }, // v18: satsEarned/days und c_<rüther> (Fänge je Rüther) fürs Wrapped
     event: { doors: {}, gifts: {}, wichtel: null }, // v18: geschaffte Türen { n: true } (js/advent.js), Bescherung und Wichteln (js/bescherung.js, js/wichtel.js)
-    festive: {}, // v18: Dex-Zeile „Festlich“ { rüther-id: true }
+    festive: {}, party: {}, // v18/v19: Dex-Zeilen „Festlich“ und „Party“ { rüther-id: true }
     nextUid: 1,
     profile: null, xp: 0, trainerLevel: 1,
     quests: { date: '', list: [] }, streak: { count: 0, lastDay: '' }, achievements: {}, stopCooldowns: {},
@@ -421,6 +438,20 @@ function cleanBox(list, nextUid) {
   return { box, nextUid: n };
 }
 
+// v19: save.event.ny = Silvester und Neujahr (js/silvester.js legt es bei Bedarf an; alte Stände haben es nicht):
+// hourly { Schlüssel: true } Stunden-Neujahr, bonus/midnight/treeOut/heard/wrapped = Jahr (0 = noch nicht), crash = Tag des gesehenen
+// Crashs, blei { Tag: { r, i } }, vows { Tag: { base, claimed } }, boeller = freigeschaltet
+function cleanNy(n) {
+  const flags = o => Object.fromEntries(Object.keys(obj(o)).slice(-60).map(k => [k, true]));
+  const days = (o, f) => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => v && typeof v === 'object').slice(-10).map(([k, v]) => [k, f(v)]));
+  return {
+    hourly: flags(n.hourly), bonus: nat(n.bonus), midnight: nat(n.midnight), treeOut: nat(n.treeOut), crash: typeof n.crash === 'string' ? n.crash : '',
+    blei: days(n.blei, v => ({ r: own(RUETHER_BY_ID, v.r) ? v.r : RUETHERS[0].id, i: nat(v.i) })),
+    vows: days(n.vows, v => ({ base: nat(v.base), claimed: !!v.claimed })),
+    heard: nat(n.heard), boeller: !!n.boeller, wrapped: nat(n.wrapped),
+  };
+}
+
 // v8: save.flugscheibe (v7) entfällt, alte Besitzer beschwören neu (haunebuUntil 0, haunebuSummons 0)
 function upgradeToV3({ flugscheibe, ...s }) {
   const empty = emptySaveV3();
@@ -450,7 +481,8 @@ function upgradeToV3({ flugscheibe, ...s }) {
     beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' ? s.beam : null,
     questAbilities: cleanQuestAbilities(s.questAbilities),
     festive: Object.fromEntries(Object.keys(obj(s.festive)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
-    event: { gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
+    party: Object.fromEntries(Object.keys(obj(s.party)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
+    event: { ...(obj(s.event).ny && typeof obj(s.event).ny === 'object' && { ny: cleanNy(obj(s.event).ny) }), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
   };
 }

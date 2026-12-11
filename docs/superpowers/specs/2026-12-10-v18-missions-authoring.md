@@ -344,3 +344,133 @@ export default [
 `onEnd` liefert wie bisher die Zusammenfassung. Neu: `result` kann `'half'` sein (halbe Belohnung, `kieser` zählt 1 hoch),
 `reason` kann `goal`, `wake`, `burnt`, `race`, `kieser` sein, `cost` (Sats-Abzug durch Berater) und `caught` (wie oft
 festgequatscht) stehen nur drin, wenn es welche gab.
+
+## 13. v19: Silvester und Neujahr (`moon`, `kieser-neujahr`)
+
+Datei `js/quest/advent/silvester.js`, `export default [ moon, kieserNeujahr ]`, ids `moon` und `kieser-neujahr`. Große Missionen:
+2 Karten mit je 2 bis 3 Varianten, `nofight: true`, kein `mirror: false`. Alles aus §2 bis §8 gilt weiter. Neu:
+
+### Sprüche je Mission und je Gegner
+
+```js
+lines: { hildegard: { talk: ['Denkt an eure Finger!'], take: ['Böller? Die sammel ich ein.'] }, micha: { talk: ['Ich steh hier seit fünf Uhr. Hinten anstellen.'] } },
+```
+
+`mission.lines[typ][art]` ersetzt die Sprüche dieses Typs für diese Mission, je Spruchart einzeln (`sus`, `talk`, `take`,
+`help`, `calm`, `wake`, `reset`, `task` …); was fehlt, kommt weiter vom Typ. Dasselbe geht an einem einzelnen Gegner:
+`{ type: 'hildegard', at: […], lines: { talk: ['An der Beinpresse wird nicht gedrängelt.'] } }` (geht vor der Mission).
+`take` = Spruch beim Abnehmen, `help` = Spruch von `confiscate`-Gegnern mit `always` bei leeren Händen. Auch in `variant.over` möglich.
+Stefan (`bernd`) redet nur über Kieser und Bulletproof Coffee, nie über Viktors Geruch.
+
+### Neue Typen
+
+| Typ | Figur | Sicht / Winkel / Tempo | Besonderes |
+|---|---|---|---|
+| `ordnungsamt` | `q-ordnungsamt` | 7 / 70° / 2,4 | Streife. Kontrolliert jeden 5 s (`always`) und nimmt die getragene Sache ab (`confiscate`). |
+| `kunde` | `q-kunde` | 4 / 120° / 1,8 | Steht in der Schlange, hält Vordrängler 4 s auf. Als Posten mit `look` in eine Reihe stellen. |
+
+### Blindgänger: tragbare Ablenkung
+
+Eine Sache mit `throw` lässt sich werfen (Knopf „… werfen“, dann Ziel antippen). Am Ziel zischt es nur: Wachen im Umkreis `r`
+gehen hin und suchen `ms` lang. Die Sache ist danach weg, an einer unerschöpflichen Quelle holt man die nächste.
+
+```js
+legend: { r: { art: 'q-boeller-alt', name: 'Ramonas Restposten', gives: 'blindgaenger', ms: 800, quiet: true, say: 'Von 2019. Die zischen noch.' } },
+things: { blindgaenger: { art: 'q-boeller-alt', label: 'Böller von 2019', throw: { range: 5, r: 4, ms: 4000, text: 'Pfffft …' } } },
+```
+
+`range` = Wurfweite (der Rüther läuft von selbst bis dorthin), `r` Vorgabe 4, `ms` Vorgabe 4000. Ordnungsamt und Hildegard
+(`confiscate`) nehmen auch Blindgänger ab.
+
+### Ziel hinter dem Container
+
+Wie „Eingeschlossen“: Tür `L` im Container, `key: 'bolzenschneider'` an der Mission, ein Objekt gibt den Bolzenschneider her
+(`gives`, `n: 1`), oder er liegt in einer Suchgruppe. Christians „Plus 70 Prozent“ öffnet `L` ebenfalls. Die Rakete ist ein
+Objekt mit `gives: 'rakete'`, Ziel `bring` mit `thing: 'rakete'` (zur Plattform tragen, mit `slow` und gern `clink`).
+
+### Besetztes Gerät
+
+Ein Gegner mit `blocker: true`, der in 1,6 Kacheln an einem Objekt steht, belegt es: Benutzen scheitert mit „Besetzt.“
+Zwei Wege, ihn loszuwerden:
+
+- **Weglocken:** Blindgänger, Böller oder Fähigkeiten (Junge komm mal her, Insider-Tipp, Kurs-Alarm …). Er geht nachsehen,
+  das Gerät ist frei, bis er an seinen Platz zurückkommt. Dafür als Posten ohne `patrol` direkt neben das Gerät stellen.
+- **Auslöser:** ein Objekt mit `clears: true` (Klingel am Empfang, Durchsage). Alle `blocker` gehen zum `gate` und sind weg.
+
+Auch besetzende Gegner quatschen fest, wenn sie einen sehen: `dir` und `look` so setzen, dass es einen toten Winkel gibt.
+
+### Training
+
+Drei verschiedene Geräte = drei Legenden-Zeichen, jedes `goal: true` mit `ms: 6000` bis `8000` und `quiet: true`. Die Einheit
+steht so lange; wird sie dabei festgequatscht, fängt das Gerät von vorn an. Ziel `do` (alle drei) und danach zurück zur Plattform.
+
+### Themen
+
+| Thema | `#` | `~` | `T` | Besonderes |
+|---|---|---|---|---|
+| `parkplatz` | Block bis 8 Kacheln = Container (Farbe je Block), größer = Verkaufszelt (gestreiftes Dach, Theke nach unten); Kartenrand = Bauzaun | zwei nebeneinander = parkendes Auto, einzeln = Einkaufswagen | einzeln = Laterne mit Lichtkegel (eine flackert), Reihe = Absperrgitter für die Schlange | Asphalt mit Parkbuchten und Schneeresten, es schneit. Nacht: `dark: true` an die Mission, dann sind nur Laternen und Rüther hell. |
+| `kieser` | weiße Wand mit blauem Streifen | Hantelbank oder Bank mit Handtuch | Reihe = Spinde (Umkleide), einzeln = Wasserspender | heller Hallenboden mit Linien. Geräte sind Objekte (`q-beinpresse`, `q-brustpresse`, `q-rueckenstrecker`, `q-hantelbank`), der Empfang `q-tresen` (mit dampfendem Becher). Kein Spiegel. |
+
+Objekt-Sprites v19: `q-rakete`, `q-boeller`, `q-boeller-alt`, `q-container`, `q-gabelstapler`, `q-einkaufswagen`, `q-zelt`,
+`q-beinpresse`, `q-brustpresse`, `q-rueckenstrecker`, `q-hantelbank`, `q-spind`, `q-tresen`, `q-bolzenschneider`.
+Reine Deko (Gabelstapler im Hinterhof) als Objekt mit `n: 0`.
+
+### Böller
+
+Die Belohnung von `moon` ist die Fähigkeit „Böller“ (`EVENT_ABILITIES.boeller`), die danach jeder Rüther als dritte Fähigkeit
+wählen kann. In der Mission selbst muss nichts dafür stehen, die Oberfläche vergibt sie. Wer sie schon hat, kann sie in jeder
+Mission benutzen: Der Knall lockt alle Wachen in 10 (Stufe 2: 13) Kacheln an den Knallpunkt, auch `blocker` und Wachen, die
+gerade jemanden jagen. Karten deshalb nicht so bauen, dass ein einziger Böller alles löst (Ziele weit auseinander).
+
+### Hinweise je Mission
+
+| id | Bausteine |
+|---|---|
+| `moon` | Thema `parkplatz`, `dark: true`. Ziel `bring` `rakete`. Karte **Parkplatz bei Nacht**: Zelt, Schlange aus `kunde` und `micha` (Posten, `lines.micha.talk`: steht seit fünf Uhr an), Autos als Deckung, `ordnungsamt` auf Streife, `hildegard` mit `confiscate: true, always: true` und `lines` („Denkt an eure Finger!“), `ramona` am Stand mit Objekt Restposten (`gives: 'blindgaenger'`). Karte **Hinterhof**: Container mit `L`-Tür, `key: 'bolzenschneider'`, Gabelstapler als Deko, Rakete im Container. Varianten z. B. mehr Streife, Schlange quer über den Platz, Bolzenschneider in einer Suchgruppe. |
+| `kieser-neujahr` | Thema `kieser`. Ziel `do` mit drei Geräten (`goal`, `ms` 6000–8000). `bernd` auf Runde (Beratungsgespräch, Kaffeepausen), `hildegard` als `blocker` an der Beinpresse (`lines`: Tratsch), `micha` als `blocker` auf einem Gerät am Handy, `christian` am Empfang (`talks`, erklärt Bitcoin). Weglocken mit Fähigkeiten oder ein Objekt mit `clears` (Durchsage am Tresen). Karte **Gerätefläche** und **Umkleide mit Empfang** (Spinde als `T`-Reihen, ein Gerät liegt hinter der Umkleide). |
+
+### Kleines Beispiel (Ausschnitt `moon`, 20×10)
+
+```js
+{
+  id: 'moon', name: 'To the Moon', place: 'Böllerverkauf am Baumarkt', theme: 'parkplatz', timeMs: 300_000, nofight: true, dark: true, key: 'bolzenschneider',
+  objective: { type: 'bring', thing: 'rakete', label: 'Die größte Rakete holen', art: 'q-rakete' },
+  intro: '…', hint: '…', texts: { success: '…', fail: '…', time: '…' },
+  lines: {
+    hildegard: { talk: ['Denkt an eure Finger!', 'Früher gab es zu Silvester Bleigießen. Das hat auch gereicht.'], take: ['Böller? Die sammel ich ein. Denkt an eure Finger!'], help: ['Zeig mal deine Taschen. Denkt an eure Finger!'] },
+    ramona: { talk: ['Böller von 2019, drei zum Preis von fünf!', 'Abgelaufen? Die sind gereift.'] },
+    micha: { talk: ['Ich steh hier seit fünf Uhr. Hinten anstellen.'] },
+  },
+  legend: {
+    r: { art: 'q-boeller-alt', name: 'Ramonas Restposten', gives: 'blindgaenger', ms: 800, quiet: true },
+    b: { art: 'q-bolzenschneider', name: 'Werkzeugkiste', gives: 'bolzenschneider', n: 1, ms: 2000 },
+    m: { art: 'q-rakete', name: 'Die größte Rakete', gives: 'rakete', n: 1, ms: 3000 },
+    g: { art: 'q-gabelstapler', name: 'Gabelstapler', n: 0 },
+  },
+  things: {
+    blindgaenger: { art: 'q-boeller-alt', label: 'Böller von 2019', throw: { range: 5, r: 4, ms: 4000 } },
+    bolzenschneider: { art: 'q-bolzenschneider', label: 'Bolzenschneider' },
+    rakete: { art: 'q-rakete', label: 'Rakete', slow: 0.6 },
+  },
+  layouts: [{
+    id: 'hof', name: 'Hinterhof', gate: [3, 1],
+    map: [
+      '####################',
+      '#PP....T.....#####.#',
+      '#PP..~~......#...#.#',
+      '#............L..m#.#',
+      '#..r....~....#####.#',
+      '#.......~~.........#',
+      '#..TTTT......g...b.#',
+      '#.........~~.......#',
+      '#....T.............#',
+      '####################',
+    ],
+    variants: [{ id: 'nacht', name: 'Kurz vor Ladenschluss', desc: '…', enemies: [
+      { type: 'ordnungsamt', at: [10, 7], dir: 0, patrol: [[10, 7, 1500], [17, 7, 1500], [17, 5, 1500], [5, 5, 1500]] },
+      { type: 'ramona', at: [3, 3], dir: 0, look: [0, 90] },
+      { type: 'kunde', at: [4, 7], dir: 270, look: [270, 0] },
+    ] }],
+  }],
+}
+```
