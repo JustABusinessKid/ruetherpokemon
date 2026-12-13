@@ -228,7 +228,7 @@ export const ARENAS = [
   { id: 'neuschwabenland', name: 'Geheime Festung Neuschwabenland', address: 'Neuschwabenland, Antarktis', lat: -72.0, lon: 5.0, boss: 'tachionen', haunebuOnly: true },
   // v21: Stefans Kieser-Studio. extra = zählt nicht für „alle Arenen" (CORE_ARENAS: Haunebu-Quests, Sieg-Screen, Herrscher), damit
   // niemandem durch die neue Arena etwas wieder zugeht. levels = Name und Gewicht je Arena-Level (Intro, Arena-Screen)
-  { id: 'kieser', name: 'Kieser Training Lindenthal', address: 'Scheidtweilerstraße 17, 50933 Köln', lat: 50.9385400, lon: 6.9045817, boss: 'stefan', extra: true, bg: 'kieser-arena',
+  { id: 'kieser', name: 'Kieser Training Lindenthal', address: 'Im Toennesfeld 48, 50859 Köln', lat: 50.9598648, lon: 6.8403601, boss: 'stefan', extra: true, bg: 'kieser-arena',
     levels: [['Erster Versuch', 60], ['Zweiter Versuch', 80], ['Nicht erschienen', 100], ['Radikalisiert', 120], ['Klassenkampf', 140]] },
 ];
 export const CORE_ARENAS = ARENAS.filter(a => !a.extra);
