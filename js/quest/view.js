@@ -1382,6 +1382,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   function draw() {
     camera();
     labels = [];
+    for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau)
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = th.bg; g.fillRect(0, 0, cv.width, cv.height);
     const s = dpr * zoom;

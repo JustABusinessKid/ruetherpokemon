@@ -1165,6 +1165,7 @@ async function launchEvent(ev, insts) {
 // Ergebnis verbuchen: Tür über finishDoor (einmalige Belohnung, summary.cost abgezogen), große Mission über questResult (EVENT_SATS)
 function endEvent(run, summary) {
   const ev = run.event;
+  if (ev.kind === 'preview') { show('screen-map'); return; } // v21: Ibiza-Vorschau, nichts zu verbuchen
   if (ev.kind === 'door') {
     const res = finishDoor(save, ev.day, summary, seasonNow());
     if (res.reward) {
@@ -1527,7 +1528,20 @@ function dbgQuest(id, kieser = false) {
 }
 $('#dbg-quest').addEventListener('click', () => dbgQuest(dbgMission.value));
 $('#dbg-bernd').addEventListener('click', () => dbgQuest('camping', true));
-$('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true)); // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
+$('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
+// v21: Ibiza-Vorschau (August-Update): freie Erkundung der Resort-Karte mit dem Team, ohne Gegner, Zeit und Belohnung
+$('#dbg-ibiza').addEventListener('click', async () => {
+  debug.classList.add('hidden');
+  if ((questRun && !questRun.ended) || flying) return;
+  const insts = teamInstances().slice(0, CONST.TEAM_SIZE);
+  if (!insts.length) return toast('Stell erst ein Team auf.');
+  const [{ default: mission }] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
+  const setup = pickSetup(mission, Math.random);
+  questRun = { mission, setup, insts, event: { kind: 'preview', id: mission.id, mission }, home: null, beam: null };
+  show('screen-quest');
+  const loadouts = insts.map(i => loadoutFor(save, i.id));
+  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false });
+}); // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
 // v10: alle Quest-Fähigkeiten gratis auf Stufe 3, die erste Pool-Fähigkeit ausgerüstet
 $('#dbg-abilities').addEventListener('click', () => {
   for (const rid of Object.keys(FIXED)) save.questAbilities[rid] = { levels: Object.fromEntries([...FIXED[rid], ...POOLS[rid]].map(aid => [aid, 3])), slot: POOLS[rid][0] };
