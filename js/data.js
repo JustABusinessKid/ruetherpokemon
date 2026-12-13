@@ -196,6 +196,7 @@ export const ACHIEVEMENTS = [
   // v19 §5.9: Erfolge des Weihnachts- und Neujahrsevents; die Bedingungen stehen in js/silvester.js (checkEventAchievements)
   { id: 'advent24', name: 'Kalender voll', desc: 'Schaffe alle 24 Türen im Adventskalender', icon: 'star' },
   { id: 'event4', name: 'Festtagsprogramm', desc: 'Schaffe alle vier Event-Missionen: Heiligabend, Stille Nacht, To the Moon und Kieser', icon: 'trophy' },
+  { id: 'steuerfach', name: 'Steuerfach-Absolvent (ehrenhalber)', desc: 'Meistere Stefans Kieser-Studio auf Level 5', icon: 'trophy' },
   { id: 'mitternacht', name: 'Reingerutscht', desc: 'Sei an Silvester um Mitternacht dabei', icon: 'lightning' },
 ];
 
@@ -225,7 +226,14 @@ export const ARENAS = [
   { id: 'keller', name: 'Keller der Rütherschanze', address: 'Langeler Weg 23, 50769 Köln (Keller)', lat: 51.0629174, lon: 6.8724671, boss: 'heizung' },
   // v8: nur per Haunebu erreichbar (liegt in der Antarktis)
   { id: 'neuschwabenland', name: 'Geheime Festung Neuschwabenland', address: 'Neuschwabenland, Antarktis', lat: -72.0, lon: 5.0, boss: 'tachionen', haunebuOnly: true },
+  // v21: Stefans Kieser-Studio. extra = zählt nicht für „alle Arenen" (CORE_ARENAS: Haunebu-Quests, Sieg-Screen, Herrscher), damit
+  // niemandem durch die neue Arena etwas wieder zugeht. levels = Name und Gewicht je Arena-Level (Intro, Arena-Screen)
+  { id: 'kieser', name: 'Kieser Training Lindenthal', address: 'Scheidtweilerstraße 17, 50933 Köln', lat: 50.9385400, lon: 6.9045817, boss: 'stefan', extra: true, bg: 'kieser-arena',
+    levels: [['Erster Versuch', 60], ['Zweiter Versuch', 80], ['Nicht erschienen', 100], ['Radikalisiert', 120], ['Klassenkampf', 140]] },
 ];
+export const CORE_ARENAS = ARENAS.filter(a => !a.extra);
+// v21: „Lv. 3 · Nicht erschienen · 100 kg" (Kieser), sonst „Lv. 3"
+export const levelLabel = (a, level) => { const l = a?.levels?.[level - 1]; return `Lv. ${level}${l ? ` · ${l[0]} · ${l[1]} kg` : ''}`; };
 
 // spawn: 'anywhere' oder die id der Arena, um die der Rüther auftaucht.
 // attacks = Spezial-Attacken: cost = Energie, fx = Animation (siehe battle-ui.js)
@@ -334,6 +342,19 @@ export const BOSSES = {
       { name: 'Zeitschleife', damage: 0, warn: 1200, heal: 250, fx: 'timeloop' },
     ],
   },
+  // v21: Stefan im Kieser-Studio. haste = Bulletproof Coffee macht seine schnelle Attacke ms lang alle every ms; fake = die Schadenszahl
+  // zeigt Unsinn, der Treffer ist echt; drainEnergy = nimmt so viel Mining-Energie und heilt ihn um das Genommene; strike = Spezial-
+  // Knöpfe ms lang gesperrt; absent = auf diesem Arena-Level ist er die ersten ms nicht da (leerer Prüfungstisch, battle.js)
+  stefan: {
+    id: 'stefan', name: 'Stefan', btc: 620, absent: { level: 3, ms: 5000 },
+    fast: { name: 'Steuerbescheid', damage: 15, every: 2400, warn: 800, fx: 'bescheid' },
+    charged: [
+      { name: 'Bulletproof Coffee', damage: 0, warn: 1200, heal: 45, haste: { ms: 6000, every: 1500 }, fx: 'coffee' },
+      { name: 'Rechenfehler', damage: 24, warn: 1200, fake: true, fx: 'rechen' },
+      { name: 'Umverteilung', damage: 8, warn: 1200, drainEnergy: 40, fx: 'umverteilung' },
+      { name: 'Streik', damage: 0, warn: 1200, strike: 5000, fx: 'streik' },
+    ],
+  },
   // v12: Boss der Anzeige (AD_ARENA, Spec v12 §2). sats = die Attacke nimmt echte Sats vom Konto: min(max, floor(pct × Konto)),
   // unter min nur „Dann eben Ratenzahlung."; Ausweichen rettet sie, Sieg zahlt sie plus AD_RENDITE zurück (battle.js, app.js)
   moshe: {
@@ -420,6 +441,15 @@ export const LINES = {
     appear: ['Alle, die keine Bitcoin haben, verlassen sofort den Raum.', 'Die Flugscheibe gehört mir!', 'Wer hat die Flugscheibe ohne mich gestartet?!'],
     fight: ['Das war ein BEFEHL!', 'Wieso steigt bei Christian alles um 70 Prozent?!', 'Wer hat den Private Key verloren?!', 'Die Flugscheibe hätte längst fliegen müssen!', 'Ich will sofort einen Kurs von 100.000!'],
     defeat: ['Nehmt die Scheibe. Ich wollte eh nie fliegen.', 'Und die Wunderwaffe springt auch nicht an.'],
+  },
+  // v21: Stefan (Kieser). Zweimal durch die Steuerfachprüfung, zum dritten Termin nicht erschienen, seitdem immer weiter links;
+  // war mit den Rüthers an der Mosel campen. Über Viktors Geruch sagt er nie etwas
+  stefan: {
+    appear: ['Die Prüfung ist ein Werkzeug der herrschenden Klasse.', 'Bulletproof Coffee. Die Butter ist von einer Kooperative.', 'Ich bin breit. Und solidarisch.'],
+    fight: ['Ich hätte bestanden. Das System wollte es nicht.', 'Paragraph 4 EStG kenn ich. Zweimal gelernt.', 'Zum dritten Termin bin ich aus Prinzip nicht gegangen.',
+      'Weißt du noch, Mosel? Da war die Welt noch gerecht.', 'Eigentum ist Diebstahl. Außer meine Trainingskarte.', 'Langsam hoch, langsam runter. Wie der Mindestlohn.'],
+    rage: ['Ich bin so breit, ich bin schon Gewerkschaft.'],
+    defeat: ['Durchgefallen. Schon wieder. Das System!', 'Dann geh ich eben nicht zum nächsten Termin.'],
   },
   // v12: Der Witz geht auf den Abzock-Shop und seine KI-Videos (Spec v12 §0). rage = Wutphase (battle-ui.js)
   moshe: {

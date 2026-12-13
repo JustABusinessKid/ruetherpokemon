@@ -1,4 +1,4 @@
-import { CONST, RARITIES, RARITY_BY_ID, RUETHERS, RUETHER_BY_ID, SHOP, ARENAS, ARENA_BY_ID } from './data.js';
+import { CONST, RARITIES, RARITY_BY_ID, RUETHERS, RUETHER_BY_ID, SHOP, ARENAS, ARENA_BY_ID, CORE_ARENAS } from './data.js';
 import { ringBonus } from './catch-logic.js';
 import { POOLS, FIXED, EVENT_ABILITIES, canUse, eventPool } from './quest/abilities.js';
 
@@ -88,6 +88,28 @@ export function arenaWin(save, arenaId, leaderUid) {
   return { sats, level, newLevel: save.arenaLevels[arenaId] || level, mastered: !!save.arenaMastered[arenaId] };
 }
 
+// ---------- v21: Stefans Kieser-Studio ----------
+// save.kieser = { credit, breitUntil, breitDay }. Jeder Sieg ist ein vorgeturntes Kieser-Training (credit, höchstens KIESER_CREDIT_MAX):
+// das nächste Kieser-Training in „Nie wieder duschen" kostet dann nichts (questResult). Der erste Sieg des Tages macht das Team
+// „breit": BREIT_MS lang BREIT_MULT Stärke in Kämpfen (breitMult, app.js teamFighters). Übergewinnsteuer: Ist Christian im Team,
+// gehen KIESER_TAX der Arena-Belohnung an das Kollektiv (kieserTax).
+export const KIESER_CREDIT_MAX = 3, BREIT_MS = 10 * 60_000, BREIT_MULT = 1.2, KIESER_TAX = 0.1;
+export const kieserTax = (reward, ids) => (ids.includes('christian') ? Math.round(reward * KIESER_TAX) : 0);
+export const breitActive = (save, now) => (save.kieser?.breitUntil || 0) > now;
+export const breitMult = (save, now) => (breitActive(save, now) ? BREIT_MULT : 1);
+export function kieserWin(save, now, day) {
+  const k = save.kieser = cleanKieser(save.kieser);
+  const credit = k.credit < KIESER_CREDIT_MAX;
+  if (credit) k.credit += 1;
+  const breit = k.breitDay !== day;
+  if (breit) { k.breitDay = day; k.breitUntil = now + BREIT_MS; }
+  return { credit, credits: k.credit, breit, until: k.breitUntil };
+}
+function cleanKieser(k) {
+  k = k && typeof k === 'object' ? k : {};
+  return { credit: Math.min(KIESER_CREDIT_MAX, nat(k.credit)), breitUntil: Number.isFinite(k.breitUntil) ? k.breitUntil : 0, breitDay: typeof k.breitDay === 'string' ? k.breitDay : '' };
+}
+
 // ---------- Shop ----------
 export const lureActive = (save, now) => (save.lureUntil || 0) > now;
 // v19: mult = Preisfaktor des Tages (Crash am 2.1.: 0,5 für Shop-Artikel und Haunebu-Beschwörung; Fähigkeiten und Verlängern bleiben)
@@ -151,7 +173,7 @@ export const activeBeam = (save, now) => (save.beam && save.beam.until > now && 
 export function endBeam(save) { save.beam = null; }
 
 // ---------- v8/v9: Haunebu-Quests (Spec v8 §5.1, §5.6; v9 §7) ----------
-export const questsUnlocked = save => ARENAS.every(a => save.arenaMastered[a.id]);
+export const questsUnlocked = save => CORE_ARENAS.every(a => save.arenaMastered[a.id]); // v21: das Kieser-Studio zählt nicht
 // Sats je Mission: coin × score (abgelieferte Münzen) + base − kieser × Kieser-Trainings, mindestens min;
 // bei Erfolg + done (Abschluss) + clean (ohne Alarm); davon − video × Moshes Videos, nie unter 0
 export const QUEST_SATS = {
@@ -195,7 +217,10 @@ export function questResult(save, missionId, result, score = 0, alarmFree = fals
   const half = result === 'halb' || result === 'half', ok = result === 'success' || half;
   score = nat(score);
   const kieser = Math.max(nat(extra?.kieser), half ? 1 : 0), videos = nat(extra?.videos), fineDue = nat(extra?.fine);
-  const full = Math.max(r.min || 0, r.coin * score + r.base - (r.kieser || 0) * kieser);
+  // v21: vorgeturnte Trainings aus dem Kieser-Studio (save.kieser.credit) kosten nichts; gezählt (Stammkunde) wird trotzdem jedes
+  const prepaid = r.kieser && kieser ? Math.min(kieser, nat(save.kieser?.credit)) : 0;
+  if (prepaid) save.kieser.credit -= prepaid;
+  const full = Math.max(r.min || 0, r.coin * score + r.base - (r.kieser || 0) * (kieser - prepaid));
   const gross = ok ? full + r.done + (alarmFree ? r.clean || 0 : 0) : fineDue || !score ? 0 : Math.round(full * QUEST_FAIL);
   const sats = Math.round(Math.max(0, gross - (r.video || 0) * videos) * (half ? 0.5 : 1));
   const xp = ok ? CONST.QUEST_XP : score ? Math.round(CONST.QUEST_XP * QUEST_FAIL) : 0;
@@ -214,7 +239,7 @@ export function questResult(save, missionId, result, score = 0, alarmFree = fals
   save.sats -= fine;
   const cost = Math.min(save.sats, nat(extra?.cost)); // v18: im Spiel ausgegebene Sats (Berater verkauft ein Upgrade), nie unter 0
   save.sats -= cost;
-  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine, ...(cost && { cost }), ...(half && { half }) };
+  return { sats, xp, best, newBest: score > (prev.best || 0), firstDone: ok && !prev.done, fine, ...(cost && { cost }), ...(half && { half }), ...(prepaid && { prepaid }) };
 }
 
 // ---------- v10: Quest-Fähigkeiten (Spec v10 §1, §3) ----------
@@ -484,6 +509,7 @@ function upgradeToV3({ flugscheibe, ...s }) {
     party: Object.fromEntries(Object.keys(obj(s.party)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
     event: { ...(obj(s.event).ny && typeof obj(s.event).ny === 'object' && { ny: cleanNy(obj(s.event).ny) }), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
+    ...(s.kieser && { kieser: cleanKieser(s.kieser) }),
   };
 }
 export function migrate(d) {

@@ -28,7 +28,7 @@ test('v12: Moshe, Immobilien, Anzeige-Arena nur in ARENA_BY_ID, Konstanten, Shop
   assert.equal(ARENA_BY_ID.anzeige, AD_ARENA);
   assert.deepEqual(AD_ARENA, { id: 'anzeige', name: 'Rabino Empire', boss: 'moshe', virtual: true });
   assert.ok(!ARENAS.some(a => a.id === 'anzeige'), 'kein Marker, keine Liste');
-  assert.equal(ARENAS.length, 5);
+  assert.equal(ARENAS.filter(a => !a.extra).length, 5); // v21: dazu das Kieser-Studio (extra)
   assert.deepEqual([CONST.AD_MS, CONST.AD_EXTEND_MS, CONST.AD_GAP_MIN, CONST.AD_GAP_MAX, CONST.AD_RENDITE], [10 * MIN, 5 * MIN, 2 * H, 3 * H, 0.1]);
   const book = SHOP.find(i => i.id === 'investmentcode');
   assert.deepEqual([book.name, book.cost, book.was, book.sell], ['Der Investment-Code', 4999, 8333, 10]);

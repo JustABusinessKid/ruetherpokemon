@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '2560f70fa775';
+const VERSION = '5f0cdb9c4ff1';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -114,6 +114,7 @@ const PRECACHE = [
   'art/bg-haus.png',
   'art/bg-huettenberg.png',
   'art/bg-keller.png',
+  'art/bg-kieser-arena.png',
   'art/bg-kieser.png',
   'art/bg-lager.png',
   'art/bg-markt.png',
@@ -137,6 +138,7 @@ const PRECACHE = [
   'art/boss-ps3.png',
   'art/boss-satoshi.png',
   'art/boss-schanze.png',
+  'art/boss-stefan.png',
   'art/boss-tachionen.png',
   'art/coin-big.png',
   'art/frame-button.png',
@@ -150,6 +152,7 @@ const PRECACHE = [
   'art/fx-chain.png',
   'art/fx-chart-up.png',
   'art/fx-clock.png',
+  'art/fx-coffee.png',
   'art/fx-contract.png',
   'art/fx-controller.png',
   'art/fx-crash.png',
@@ -170,7 +173,10 @@ const PRECACHE = [
   'art/fx-phone.png',
   'art/fx-pickaxe.png',
   'art/fx-rant.png',
+  'art/fx-rechner.png',
+  'art/fx-schild.png',
   'art/fx-speech.png',
+  'art/fx-tisch.png',
   'art/fx-tractor-beam.png',
   'art/fx-wallet.png',
   'art/fx-yellow-light.png',

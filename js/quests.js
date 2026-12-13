@@ -1,4 +1,4 @@
-import { CONST, QUESTS, ACHIEVEMENTS, RUETHERS, ARENAS } from './data.js';
+import { CONST, QUESTS, ACHIEVEMENTS, RUETHERS, ARENAS, CORE_ARENAS } from './data.js';
 import { dexCount, DEX_TOTAL, QUEST_SATS, mosheUnlocked } from './progress.js';
 
 export const dayKey = (d = new Date()) =>
@@ -82,7 +82,8 @@ const COND = {
   dex20: s => dexCount(s) >= DEX_TOTAL,
   arena1: s => s.stats.arenaWins >= 1,
   master1: s => ARENAS.some(a => s.arenaMastered[a.id]),
-  master3: s => ARENAS.every(a => s.arenaMastered[a.id]), // Moshes Anzeige-Arena steht nicht in ARENAS und zählt nicht
+  master3: s => CORE_ARENAS.every(a => s.arenaMastered[a.id]), // Moshes Anzeige-Arena und das Kieser-Studio (v21) zählen nicht
+  steuerfach: s => !!s.arenaMastered.kieser,
   combo10: s => (s.stats.maxCombo || 0) >= 10,
   level10: s => s.box.some(i => i.level >= 10),
   stops10: s => (s.stats.stops || 0) >= 10,

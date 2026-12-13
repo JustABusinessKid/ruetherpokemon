@@ -53,7 +53,7 @@ test('v7: Erfolge keller und haunebu', () => {
 });
 
 test('v7/v8: master3 braucht alle fünf Arenen (v8: mit Neuschwabenland)', () => {
-  assert.equal(ARENAS.length, 5);
+  assert.equal(ARENAS.filter(a => !a.extra).length, 5); // v21: dazu das Kieser-Studio (extra)
   const s = emptySaveV3();
   for (const id of ['worringen', 'huettenberg', 'pcsale', 'keller']) s.arenaMastered[id] = true;
   assert.ok(!checkAchievements(s).some(a => a.id === 'master3'));

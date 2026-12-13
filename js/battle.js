@@ -18,12 +18,13 @@ export function makeBoss(def, arenaLevel = 1) {
   const scale = arenaScale(arenaLevel);
   const dmg = n => Math.floor(n * scale);
   const btc = Math.floor(def.btc * scale);
+  const absent = def.absent?.level === arenaLevel ? def.absent.ms : 0; // v21: Stefan erscheint auf Lv. 3 erst nach absent ms
   return {
     id: def.id, name: def.name, btc, maxBtc: btc, arenaLevel, rage: false, duration: def.duration, // v8: eigene Kampfdauer (Tachionenbitcoin)
     fast: { ...def.fast, damage: dmg(def.fast.damage) },
     charged: def.charged.map(c => ({ ...c, damage: dmg(c.damage) })),
     chargedIndex: 0, fastEvery: def.fast.every, chargedEvery: CONST.CHARGED_EVERY,
-    nextFastAt: def.fast.every, nextChargedAt: CONST.CHARGED_EVERY, warning: null,
+    nextFastAt: def.fast.every + absent, nextChargedAt: CONST.CHARGED_EVERY + absent, warning: null, absentUntil: absent, hasteUntil: 0, hasteEvery: 0,
     status: freshStatus(),
   };
 }
@@ -33,7 +34,7 @@ export function createBattle({ team, enemy, rng = Math.random, duration = enemy.
   return {
     team: structuredClone(team), active: 0, enemy: structuredClone(enemy),
     time: 0, duration, summons: [], enemySummons: [], tapCooldown: 0, over: false, won: null, reason: null, rng,
-    sats, satsLost: 0, immobilien: [],
+    sats, satsLost: 0, immobilien: [], strikeUntil: 0, // v21: Stefans Streik sperrt bis dahin die Spezial-Attacken
     // Abwehr: dodgeAt = gemerkter Wisch ohne Warnung (Puffer), dodgeLockUntil = Sperre nach Fehlversuch (dodgeLockQuiet: seitdem
     // nicht mehr gewischt), lastAttackAt/lastWarning = letzter Einschlag und seine Warnung (abwehrbar? ausgewichen?)
     dodgeAt: null, dodgeLockUntil: 0, dodgeLockQuiet: false, dodgeMisses: 0, lastAttackAt: -Infinity, lastWarning: null,
@@ -41,7 +42,8 @@ export function createBattle({ team, enemy, rng = Math.random, duration = enemy.
 }
 
 // Abwehrbar ist, was trifft: Schaden, Gift oder Betäubung. Reine Heilung/Beschwörung wirkt immer („nicht abwehrbar").
-export const dodgeable = atk => atk.damage > 0 || !!atk.poison || !!atk.stun;
+export const dodgeable = atk => atk.damage > 0 || !!atk.poison || !!atk.stun || !!atk.drainEnergy || !!atk.strike;
+export const absent = s => s.time < (s.enemy.absentUntil || 0); // v21: Stefan noch nicht erschienen
 
 const alive = f => f.btc > 0;
 const stunned = (f, t) => f.status.stunUntil > t;
@@ -97,7 +99,15 @@ function resolveEnemyAttack(s, me, ev) {
     if (atk.poison) { poison(me, atk.poison, s.time); ev.push({ type: 'poisoned', target: 'me', ms: atk.poison.ms }); }
     if (atk.stun) { me.status.stunUntil = s.time + atk.stun; ev.push({ type: 'stun', target: 'me', ms: atk.stun }); }
     if (atk.sats) loseSats(s, atk, ev);
+    if (atk.drainEnergy) { // v21 Umverteilung: Mining-Energie weg, er heilt sich um genau das
+      const n = Math.min(me.energy, atk.drainEnergy);
+      me.energy -= n;
+      ev.push({ type: 'energyDrain', amount: n });
+      if (n > 0) ev.push({ type: 'heal', target: 'enemy', amount: heal(e, n) });
+    }
+    if (atk.strike) { s.strikeUntil = s.time + atk.strike; ev.push({ type: 'strike', ms: atk.strike }); }
   }
+  if (atk.haste) { e.hasteUntil = s.time + atk.haste.ms; e.hasteEvery = atk.haste.every; } // Bulletproof Coffee: wirkt immer
   if (atk.heal) ev.push({ type: 'heal', target: 'enemy', amount: heal(e, atk.heal) });
   if (atk.summon) { // Gegner-Helfer, Ausweichen hilft nicht
     s.enemySummons = atk.summon.map(x => ({ id: x.id, name: x.name, damage: x.damage, nextAt: s.time + CONST.SUMMON_INTERVAL, until: s.time + atk.summonMs }));
@@ -105,7 +115,7 @@ function resolveEnemyAttack(s, me, ev) {
   }
   e.warning = null;
   if (w.kind === 'fast') {
-    e.nextFastAt = s.time + e.fastEvery;
+    e.nextFastAt = s.time + (e.hasteUntil > s.time ? Math.min(e.fastEvery, e.hasteEvery) : e.fastEvery);
   } else {
     e.nextChargedAt = s.time + e.chargedEvery;
     e.chargedIndex = (e.chargedIndex + 1) % e.charged.length;
@@ -126,7 +136,7 @@ function rageStep(s, ev) {
 
 function enemyStep(s, me, ev) {
   const e = s.enemy;
-  if (stunned(e, s.time)) return;
+  if (stunned(e, s.time) || absent(s)) return;
   if (!e.warning) {
     const chargedFirst = e.nextChargedAt <= e.nextFastAt;
     const kind = chargedFirst ? 'charged' : 'fast';
@@ -243,6 +253,7 @@ export function tick(s, dt, input = {}) {
   for (let i = 0; i < (input.taps || 0); i++) {
     if (meStunned) { ev.push({ type: 'stunnedTap' }); break; }
     if (s.tapCooldown > 0) break;
+    if (absent(s)) { s.tapCooldown = CONST.FAST_COOLDOWN; ev.push({ type: 'absentTap' }); break; } // leerer Prüfungstisch: kein Schaden, keine Energie
     const d = hurt(s.enemy, CONST.FAST_DAMAGE * me.power);
     me.energy = Math.min(CONST.MAX_ENERGY, me.energy + CONST.FAST_ENERGY);
     s.tapCooldown = CONST.FAST_COOLDOWN;
@@ -251,7 +262,7 @@ export function tick(s, dt, input = {}) {
   if (input.dodge) tryDodge(s, me, ev);
   if (input.special != null) {
     const atk = me.attacks[input.special];
-    if (atk && !meStunned && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) {
+    if (atk && !meStunned && !absent(s) && s.time >= s.strikeUntil && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) {
       me.energy -= atk.cost;
       if (atk.once) me.used[atk.name] = true;
       applySpecial(s, me, atk, ev);
@@ -261,7 +272,7 @@ export function tick(s, dt, input = {}) {
   }
 
   s.summons = helperStep(s, s.summons, s.enemy, 'summon', ev);
-  rageStep(s, ev);
+  if (!absent(s)) rageStep(s, ev); // v21: nicht erschienen = auch keine Wut
   if (alive(s.enemy)) {
     enemyStep(s, me, ev);
     s.enemySummons = helperStep(s, s.enemySummons, me, 'enemySummon', ev); // enemySummonStep

@@ -1,4 +1,4 @@
-import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, pickLine, setFestiveLines } from './data.js';
+import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, CORE_ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, pickLine, setFestiveLines } from './data.js';
 import * as storage from './storage.js';
 import { createLocator, distance, offsetPoint, geoHint } from './geo.js';
 import { updateSpawns, lureWave, lureTrim } from './spawn.js';
@@ -14,6 +14,7 @@ import {
   catchReward, arenaWin, arenaReward, arenaScale, powerUp, buyItem, lureActive, dexCount, DEX_TOTAL, addXp, fuse, migrate,
   pickFood, feed, sell, sellDuplicates, levelUpUids, haunebuWin, startBeam, activeBeam, endBeam,
   haunebuActive, extendHaunebu, questsUnlocked, questResult, fighterStats, buyAbility, upgradeAbility, equipAbility, loadoutFor, mosheUnlocked, mosheInst,
+  kieserWin, kieserTax, breitMult, BREIT_MS, BREIT_MULT, KIESER_CREDIT_MAX,
 } from './progress.js';
 import { playSummon, playBeam, playReturn } from './flight.js';
 import { makeWild } from './wild.js';
@@ -192,8 +193,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function updateHud() {
   document.querySelectorAll('.topbar .sats-chip').forEach(b => { b.lastChild.textContent = fmt(save.sats); }); // Münz-Icon steht im HTML davor
   $('#hud-dex').textContent = `Dex ${dexCount(save)}/${DEX_TOTAL}`;
-  const mastered = ARENAS.filter(a => save.arenaMastered[a.id]).length;
-  $('#badge').classList.toggle('hidden', !(save.victoryShown || mastered === ARENAS.length));
+  $('#badge').classList.toggle('hidden', !(save.victoryShown || CORE_ARENAS.every(a => save.arenaMastered[a.id]))); // v21: ohne Kieser
   setTabBadge('screen-quests', claimableCount(save));
   const st = online.lastState;
   for (const a of ARENAS) {
@@ -656,17 +656,19 @@ let fight = null;
 const beamOver = () => !!save.beam && !activeBeam(save, Date.now());
 function teamFighters() {
   const insts = teamInstances();
-  return { uids: insts.map(i => i.uid), team: insts.map(inst => ({ ...makeFighter(RUETHER_BY_ID[inst.id], inst), skin: inst.skin || null })) }; // skin: Mütze am Rahmen im Kampf (v18)
+  const breit = breitMult(save, Date.now()); // v21: nach dem ersten Kieser-Sieg des Tages 10 Minuten stärker
+  return { uids: insts.map(i => i.uid), team: insts.map(inst => { const f = makeFighter(RUETHER_BY_ID[inst.id], inst); return { ...f, power: f.power * breit, skin: inst.skin || null }; }) }; // skin: Mütze am Rahmen im Kampf (v18)
 }
 // v12: Moshes Anzeige (AD_ARENA, virtual) läuft über dieselbe Maschine; sats = Kontostand für seinen Investment-Code (Engine-Event satsLost)
 function startBattle(a) {
   const { uids, team } = teamFighters();
-  fight = { arena: a, uids, satsLost: 0 };
   const level = save.arenaLevels[a.id] || 1;
+  const tax = a.id === 'kieser' ? kieserTax(arenaReward(level), team.map(f => f.id)) : 0; // v21: Übergewinnsteuer, wenn Christian mitkämpft
+  fight = { arena: a, uids, satsLost: 0, tax };
   const enemy = makeBoss(BOSSES[a.boss], level);
   if (debugWeakBoss) enemy.btc = 20;
   show('screen-battle');
-  battleScreen.start({ team, enemy, rng: Math.random, mode: 'arena', arena: a, arenaLevel: level, reward: arenaReward(level), masteredAfter: level >= CONST.ARENA_LEVELS, canRetry: () => canRefight(a), sats: save.sats });
+  battleScreen.start({ team, enemy, rng: Math.random, mode: 'arena', arena: a, arenaLevel: level, reward: arenaReward(level) - tax, tax, masteredAfter: level >= CONST.ARENA_LEVELS, canRetry: () => canRefight(a), sats: save.sats });
 }
 // „Nochmal": echte Arenen, solange das Haunebu-Fenster nicht zu ist; die Anzeige, solange ihr Fenster offen ist (Spec v12 §1)
 const canRefight = a => (a.virtual ? adOpen() : !beamOver());
@@ -702,11 +704,13 @@ function bookWild({ spawn, uids }, { won, reason, activeIndex = 0 }) {
   afterChange();
   return { ups, msg };
 }
-function bookArena(arena, uids, won, lost = 0) {
+function bookArena(arena, uids, won, lost = 0, tax = 0) {
   const msg = arena.virtual ? bookMoshe(won, lost) : '';
   if (!won) { afterChange(); return { msg }; }
   const wasUnlocked = questsUnlocked(save), first = !save.arenaMastered[arena.id];
   const w = arenaWin(save, arena.id, uids[0]); // v13: der erste echte Kämpfer, nie 'moshe'
+  const kieser = arena.id === 'kieser' ? kieserWin(save, Date.now(), dayKey()) : null; // v21: vorgeturnt, „breit"
+  if (tax) save.sats = Math.max(0, save.sats - tax);
   gainXp(CONST.XP_ARENA * w.level);
   trackQuest(save, 'arenaWin');
   const ups = levelUpUids(save, uids);
@@ -716,7 +720,7 @@ function bookArena(arena, uids, won, lost = 0) {
   if (!arena.virtual) online.syncNow({ force: true }).then(() => online.claimArena(arena.id, w.level, leader)).then(() => updateHud()); // v20: Trophäe gleich online, nicht erst nach der 5-Minuten-Sperre // v12: die Anzeige hat keinen Besitzer, keinen Marker
   if (w.mastered && first) online.postEvent('achievement', `hat ${arena.name} gemeistert!`);
   afterChange();
-  return { ups, msg, unlocked: !wasUnlocked && questsUnlocked(save) };
+  return { ups, msg, kieser, unlocked: !wasUnlocked && questsUnlocked(save) };
 }
 // v12 §2: Sieg über Moshe zahlt die in Immobilien verlorenen Sats plus AD_RENDITE zurück, sonst sind sie weg; ohne Verlust keine
 // Zeile. stats.moshe zählt für den Erfolg „Nicht reingefallen" (quests.js). Die Zeile zeigt das Kampf-Overlay (battle-ui.js) selbst;
@@ -745,7 +749,7 @@ const battleScreen = createBattleScreen({
   onResult(res) {
     const f = fight;
     if (!f || f.booked) return;
-    f.booked = f.spawn ? bookWild(f, res) : f.haunebu ? bookHaunebu(res.won) : bookArena(f.arena, f.uids, res.won, f.satsLost || 0);
+    f.booked = f.spawn ? bookWild(f, res) : f.haunebu ? bookHaunebu(res.won) : bookArena(f.arena, f.uids, res.won, f.satsLost || 0, f.tax || 0);
   },
   onEnd(res) {
     const f = fight, b = f.booked || {};
@@ -757,7 +761,9 @@ const battleScreen = createBattleScreen({
       if (b.msg && res.reason === 'quit') toast(b.msg, { kind: 'sats' }); // v12: Aufgeben hat kein Overlay, die Immobilien-Zeile stünde sonst nirgends
       levelUpToast(b.ups || []);
       if (b.unlocked) toast('Haunebu-Quests freigeschaltet! Schau in den Quests-Tab.', { icon: 'haunebu', kind: 'achievement' });
-      if (res.won && ARENAS.every(a => save.arenaMastered[a.id]) && !save.victoryShown) { save.victoryShown = true; persist(); show('screen-victory'); return showLevelUps(); }
+      if (b.kieser?.breit) toast(`Breit nach Kieser: dein Team ist ${BREIT_MS / 60000} Minuten lang ${Math.round((BREIT_MULT - 1) * 100)} % stärker.`, { icon: 'lightning', kind: 'achievement' });
+      if (b.kieser?.credit) toast(`Vorgeturnt: Dein nächstes Kieser-Training in „Nie wieder duschen“ kostet nichts (${b.kieser.credits}/${KIESER_CREDIT_MAX}).`, { icon: 'lightning' });
+      if (res.won && CORE_ARENAS.every(a => save.arenaMastered[a.id]) && !save.victoryShown) { save.victoryShown = true; persist(); show('screen-victory'); return showLevelUps(); }
     }
     show('screen-map');
     showLevelUps();
@@ -1446,7 +1452,6 @@ const onboarding = createOnboarding({
       toast(`Willkommen, ${nickname}! +${CONST.STARTER_SATS} Sats und eine Super-Münze.`, { icon: 'bag', kind: 'sats' });
     }
     save.seen.onboarding = true;
-    save.seen.news = VERSION; // Neulinge brauchen kein „Was ist neu“
     persist();
     online.syncNow();
     show('screen-map'); // mit Tagescheck
@@ -1537,28 +1542,14 @@ $('#dbg-weakboss').addEventListener('click', e => { debugWeakBoss = !debugWeakBo
 $('#dbg-reset').addEventListener('click', () => { storage.clear(true); location.reload(); });
 $('#dbg-close').addEventListener('click', () => debug.classList.add('hidden'));
 
-// ---------- v11: Was ist neu / App-Update ----------
-// Einmal pro Version „Was ist neu“ (Web und App). Die App (APK) fragt dazu version.json im Repo ab und bietet eine
+// ---------- v11: App-Update ----------
+// v21: kein „Was ist neu“ mehr, neue Inhalte sind eine Überraschung. Die App (APK) fragt version.json im Repo ab und bietet eine
 // neuere APK zum Herunterladen an (der Link geht über Capacitor in den Browser, der lädt die Datei).
 const VERSION = 20;
-const NEWS = [
-  'Rangliste repariert: Wer in der Android-App spielt, kam bisher nie online an. Jetzt schon. Deine eigene Zeile zeigt sofort den aktuellen Stand, „Zuletzt passiert“ bleibt frisch.',
-  'Sicherung: Das Spiel hebt jeden Tag deinen Stand vom Vortag auf, dazu den Stand vor Löschen oder Einfügen. Zurückholen im Profil unter „Sicherung zurückholen“.',
-  'Kleine Handys: Die Karte bleibt frei, der Rütherdex ist lesbar, dazu viele kleine Korrekturen.',
-  'Rüther Wrapped vom 27. bis 31. Dezember: dein Jahr in Zahlen, am Ende verrät das Spiel, welcher Rüther du bist. Zum Teilen als Bild.',
-  'Silvester: Am 31. läuft der Countdown, zu jeder vollen Stunde ist irgendwo schon Neujahr. Von 23 bis 3 Uhr Feuerwerk über der Karte, tipp selbst Raketen in den Himmel. Um Mitternacht das große Finale mit den Rüthers am Himmel.',
-  'Wer zwischen 23 und 3 Uhr reinschaut, bekommt einen Rüther mit Partyhut und Sats in Höhe der Jahreszahl.',
-  'To the Moon (30. und 31.12.): Hol Christian die größte Rakete vom Parkplatz. Danach hat jeder Rüther den Böller als Quest-Fähigkeit, für immer.',
-  'Santa Rally bis Neujahr, Crash am 2. Januar mit allem zum halben Preis. Dazu Bleigießen, die Neujahrsvorsätze der Rüthers und ab dem 2. Januar der Kieser-Neujahrsansturm.',
-];
 const VERSION_URL = 'https://raw.githubusercontent.com/JustABusinessKid/ruetherpokemon/main/version.json';
 const newsHtml = list => `<ul class="news">${list.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
 function newsCheck() {
   if (!save.profile || current !== 'screen-map') return; // nie über Kampf, Fang oder Quest; dann beim nächsten Start
-  if ((save.seen.news || 0) < VERSION) {
-    save.seen.news = VERSION; persist();
-    popup({ title: 'Neu in Rüther GO', icon: 'star', html: newsHtml(NEWS) });
-  }
   if (!globalThis.Capacitor?.isNativePlatform?.()) return; // im Browser aktualisiert der Service Worker von selbst
   fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(async v => {
     if (!v || !(v.v > VERSION) || !/^https:\/\/github\.com\//.test(v.apk || '')) return;

@@ -1,5 +1,5 @@
-import { CONST, RARITIES, RARITY_BY_ID, LINES, pickLine } from './data.js';
-import { createBattle, tick, msToChargedWarn } from './battle.js';
+import { CONST, RARITIES, RARITY_BY_ID, LINES, pickLine, levelLabel } from './data.js';
+import { createBattle, tick, msToChargedWarn, absent } from './battle.js';
 import { sfx, haptic } from './audio.js';
 import { playSheet, propFx, confetti, floatText, btcRain, banner } from './fx.js';
 import { hashrateText, isNarration } from './format.js';
@@ -100,7 +100,12 @@ const ECHO_DASH_MS = 420, ECHO_GAP = 70; // = bt-echo-dash in css/battle.css; 3 
 const REWIND_MS = 1400; // Zeitschleife: so lange spult die Bühne zurück
 const CRACK_LINES = ['62,0 55,14 60,22 48,38 53,47 41,63 46,72 35,88 38,100', '48,38 30,44 22,40', '53,47 70,55 78,52', '41,63 28,70', '46,72 60,82 66,92'];
 const CRACK_SVG = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" shape-rendering="crispEdges">${['k', 'v', 'p'].map(c => CRACK_LINES.map(l => `<polyline class="${c}" points="${l}"/>`).join('')).join('')}</svg>`;
-const HEAT_WAVE_AT = 280; // Dosenbier-Aufguss: die Hitzewelle rollt los, sobald die Dose auf der Heizung klatscht
+const HEAT_WAVE_AT = 280;
+// v21 Stefan (Kieser): Rechenfehler zeigt eine Unsinnszahl statt des echten Schadens; Streik-Schild; leerer Prüfungstisch (Lv. 3)
+const FAKE_NUMS = ['-4.711', '-0,07', '-1.000.000', '-§ 4 EStG', '-19 % MwSt.', '-π', '-NaN'];
+const fakeNum = () => FAKE_NUMS[Math.floor(Math.random() * FAKE_NUMS.length)];
+const STREIK_HTML = '<span class="schild-text">STREIK</span>';
+const ARRIVE_LINE = 'Zum dritten Termin bin ich aus Prinzip nicht gegangen. Aber hierher komm ich.'; // Dosenbier-Aufguss: die Hitzewelle rollt los, sobald die Dose auf der Heizung klatscht
 
 // Abwehr (v11): Boss-Angriffe fliegen schon während der Warnung und schlagen genau beim Feuern der Engine ein (firesAt);
 // wer auf das fliegende Requisit wischt, ist also noch im Fenster. BOSS_HIT = ms vom Start der Animation bis zum Einschlag
@@ -111,6 +116,7 @@ const BOSS_HIT = {
   krupp: 450, wolfsschanze: 0, ray: slow(500), bunker: Math.round(BUNKER_MS * 0.75),
   tachyon: 2 * ECHO_GAP + Math.round(ECHO_DASH_MS * 0.85), thalving: Math.round(slow(900) * 0.72), causality: Math.round(slow(900) * 0.6),
   timeloop: REWIND_MS - 300, 'wild-fast': 220,
+  bescheid: arcHit(slow(550)), coffee: 0, rechen: arcHit(slow(900)), umverteilung: arcHit(slow(900)), streik: slow(650),
   books: arcHit(slow(550)), code: arcHit(slow(900)), phone: Math.round(PHONE_MS * 0.65), telegram: arcHit(slow(800)),
   wild: atk => (atk.prop === 'family' ? 760 : atk.damage > 0 ? arcHit(slow(800)) : 0),
 };
@@ -193,7 +199,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   // (launchShot); bricht die Warnung ab (Betäubung, Boss pleite), verpufft er (cancelShot). shot = Sammler, solange seine
   // Animation Teile anlegt: prop/node/sheet/mega und later() merken sich dort, was beim Abbruch weg muss
   let bossShot = null, shot = null;
-  let combo = 0, lastHitAt = -Infinity, stunTextAt = -Infinity;
+  let combo = 0, lastHitAt = -Infinity, stunTextAt = -Infinity, wasAbsent = false;
   let pauseUntil = 0, heldBtc = null, nextLineAt = Infinity, sayTimer = 0, bossFx = '', bossHit = null;
   // Spieler-Leiste wie heldBtc: zeigt Treffer erst beim Einschlag (meHoldUntil) und nach einem K.o. den alten Rüther,
   // bis der neue hereinrutscht (shownMe); so passen Gesicht, Name, Balken und Knöpfe zusammen
@@ -540,6 +546,13 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
       node('rewind', REWIND_MS).innerHTML = '<span class="rew"></span>';
       for (let i = 0; i < 3; i++) later(() => echo('echo-back', ECHO_DASH_MS, i), 200 + i * 150);
     },
+    // v21 Stefan (Kieser): Steuerbescheid fliegt wie der Kaufvertrag, Bulletproof Coffee dampft bei ihm (Heilung + Tempo),
+    // Taschenrechner, er greift nach deiner Wallet (Umverteilung), Streik-Schild fällt auf dich (Spezial-Knöpfe gesperrt, render)
+    bescheid() { toMe('contract', slow(550), 112); },
+    coffee() { prop('coffee', 'rise-at-enemy', { ms: slow(1200), size: 144 }); },
+    rechen() { toMe('rechner', slow(900), 128); },
+    umverteilung() { toMe('wallet', slow(900), 128); },
+    streik() { prop('schild', 'drop-on-me', { ms: slow(900), size: 160, html: STREIK_HTML }); },
     // Wilder Rüther: Rempler = er springt nach vorn; Lade-Attacke = sein Requisit mit seinem Gesicht fliegt zu dir
     'wild-fast'() { anim(enemySprite, 'lunge', 450); },
     wild(atk) {
@@ -619,6 +632,13 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         break;
       }
       case 'specialDenied': anim(specials, 'shake-x', 400); break;
+      case 'absentTap': { // v21: Stefan ist (noch) nicht erschienen, Tipps gehen ins Leere
+        const now = performance.now();
+        if (now - stunTextAt > 1200) { stunTextAt = now; text('niemand da', 'enemy'); }
+        break;
+      }
+      case 'energyDrain': later(() => { if (e.amount > 0) { num(`-${e.amount} Mining`, 'me', 'hurt'); anim(mining, 'shake-x', 400); } else text('nichts zu holen', 'me', 'info', true); }, batchDelay); break;
+      case 'strike': later(() => text('Streik!', 'me', 'hurt', true), batchDelay); break;
       case 'stunnedTap': { // höchstens ein „betäubt" gleichzeitig (lebt 1,2 s)
         const now = performance.now();
         if (now - stunTextAt > 1200) { stunTextAt = now; text('betäubt', 'me', 'info', true); } // stunTextAt kann in der Zukunft liegen (stun)
@@ -663,12 +683,12 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         const ray = e.attack.fx === 'ray', at = ray ? 'beside' : 'me'; // im Strahl hängt mein echtes Gesicht am Anker: kein Einschlag, Zahl daneben
         if (e.perfect) later(() => sheet('sparkle', at === 'beside' ? 'me' : at, { size: 112, ms: 600 }), batchDelay); // pariert: kein Kratzer
         if (e.damage > 0) later(() => {
-          if (e.dodged) { num(`-${e.damage}`, at); return; } // gestreift: kleine graue Zahl, kein Beben
+          if (e.dodged) { num(e.attack.fake ? fakeNum() : `-${e.damage}`, at); return; } // gestreift: kleine graue Zahl, kein Beben
           const q = quakeFor(e.damage, e.kind === 'charged');
           anim(stage, q, QUAKE_MS[q]);
           anim(meSprite, 'shake', 300);
           if (!ray) sheet('impact', 'me', { size: impactSize(e.damage) });
-          dmgNum(e.damage, at);
+          if (e.attack.fake) num(fakeNum(), at, 'big'); else dmgNum(e.damage, at); // v21 Rechenfehler: echter Treffer, falsche Zahl
           sfx.play('hit'); haptic(20);
         }, batchDelay);
         break;
@@ -734,6 +754,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         onResult?.(result(true, false, state.reason));
         hideSay();
         later(() => { enemySprite.classList.add('ko'); sfx.play('win'); haptic([30, 30, 30]); }, batchDelay);
+        if (ctx.arena?.id === 'kieser') later(() => { node('stamp exam', 1800).textContent = 'NICHT BESTANDEN'; }, batchDelay); // v21: Prüfungsbogen
         later(showOverlay, batchDelay + 900);
         break;
       case 'lose': onResult?.(result(false, false, state.reason)); later(() => sfx.play('lose'), batchDelay); later(showOverlay, batchDelay + 900); break;
@@ -845,10 +866,13 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     helpers.classList.toggle('hidden', !state.summons.length);
     enemyHelpers.classList.toggle('hidden', !state.enemySummons?.length);
     if (combo && t - lastHitAt > COMBO_HIDE) resetCombo();
-    const stunnedMe = me.status.stunUntil > t;
+    const stunnedMe = me.status.stunUntil > t, strike = t < state.strikeUntil, gone = absent(state);
+    specials.classList.toggle('streik', strike && !state.over); // v21: Stefans Streik, Schild über den Knöpfen (css/battle.css)
+    enemySprite.classList.toggle('absent', gone); // v21: Lv. 3 bei Stefan, statt seiner steht der leere Prüfungstisch da (begin)
+    if (wasAbsent && !gone) { wasAbsent = false; anim(enemySprite, 'slide-in', 500); talk(ARRIVE_LINE); }
     specials.querySelectorAll('.special').forEach((b, i) => {
       const a = me.attacks[i];
-      const ok = !shownMe && !state.over && !frozen && !stunnedMe && me.energy >= a.cost && !(a.once && me.used[a.name]);
+      const ok = !shownMe && !state.over && !frozen && !stunnedMe && !strike && !gone && me.energy >= a.cost && !(a.once && me.used[a.name]);
       if (b.disabled === ok) b.disabled = !ok;
       b.classList.toggle('ready', ok);
     });
@@ -911,7 +935,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
       const stepInput = first ? { ...inp, taps: 0 } : {};
       if (taps > 0) stepInput.taps = 1;
       const events = tick(state, dt, stepInput);
-      if (events.some(e => e.type === 'fast' || e.type === 'stunnedTap')) taps -= 1;
+      if (events.some(e => e.type === 'fast' || e.type === 'stunnedTap' || e.type === 'absentTap')) taps -= 1;
       for (const e of events) handle(e);
       first = false;
       if (paused()) break;
@@ -924,6 +948,11 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   }
   function begin() {
     running = true; lastTs = 0;
+    wasAbsent = absent(state);
+    if (wasAbsent) { // v21: leerer Prüfungstisch, solange Stefan nicht erschienen ist (Spielzeit = Echtzeit: davor gibt es keinen Freeze)
+      const d = node('tisch', state.enemy.absentUntil);
+      d.innerHTML = '<img src="art/fx-tisch.png" alt=""><span>Stefan ist nicht erschienen.</span>';
+    }
     nextLineAt = LINE_MIN + Math.random() * LINE_SPREAD;
     raf = requestAnimationFrame(loop);
   }
@@ -935,7 +964,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     // eigene Kampfdauer des Bosses (Tachionenbitcoin: enemy.duration) steht mit im Intro
     const secs = !w && state.duration !== CONST.BATTLE_DURATION ? ` · ${Math.round(state.duration / 1000)} s` : '';
     setText(intro.querySelector('.intro-level'), w ? `${RARITY_BY_ID[w.rarity]?.name || 'Normal'} · Lv. ${boss.level || 1}`
-      : (h ? 'Beschwörung' : `Arena Lv. ${ctx.arenaLevel}${ctx.masteredAfter ? ' · Meisterkampf' : ''}`) + secs);
+      : (h ? 'Beschwörung' : `Arena ${levelLabel(ctx.arena, ctx.arenaLevel)}${ctx.masteredAfter ? ' · Meisterkampf' : ''}`) + secs);
     intro.querySelector('.intro-me').src = sprite(me.id);
     introBoss.src = w ? sprite(w.id) : bossArt(boss.id);
     introBoss.className = w ? `intro-boss sprite face r-${w.rarity}` : 'intro-boss sprite';
@@ -1047,7 +1076,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         ? `${boss.name} ist pleite. ${ctx.arena?.virtual ? (line ? `„${line}“` : '') : `Die Arena gehört jetzt ${state.team[0].name}.`}`
         : state.reason === 'timeout' ? 'Die Zeit ist um.' : 'Alle Rüthers sind pleite.');
       setText(overlay.querySelector('.arena-note'), !won ? ''
-        : ctx.masteredAfter ? 'Arena gemeistert!' : `Arena Lv. ${(ctx.arenaLevel || 1) + 1} freigeschaltet`);
+        : ctx.masteredAfter ? 'Arena gemeistert!' : `Arena ${levelLabel(ctx.arena, (ctx.arenaLevel || 1) + 1)} freigeschaltet`);
     }
     const conf = overlay.querySelector('.confetti');
     conf.innerHTML = '';
@@ -1061,8 +1090,10 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     if (won) later(() => countUp(gain, ctx.reward || 0), 800); // erst wenn .sats-gain eingeblendet ist (bt-sats-in startet nach .8s)
     // v12: Moshes Investment-Code hat Sats genommen: Sieg zahlt sie plus AD_RENDITE zurück, sonst sind sie weg (app.js verbucht)
     const lost = state.satsLost || 0, refund = lost + Math.floor(lost * CONST.AD_RENDITE);
-    setText(satsNote, !lost ? '' : won ? `Immobilien verkauft: +${fmt(refund)} Sats (${Math.round(CONST.AD_RENDITE * 100)} % Rendite)` : `In Immobilien verloren: ${fmt(lost)} Sats. Rückgabe ausgeschlossen.`);
-    satsNote.classList.toggle('hidden', !lost);
+    const tax = won ? ctx.tax || 0 : 0; // v21: Stefans Übergewinnsteuer, wenn Christian im Team ist (app.js zieht sie ab)
+    setText(satsNote, lost ? (won ? `Immobilien verkauft: +${fmt(refund)} Sats (${Math.round(CONST.AD_RENDITE * 100)} % Rendite)` : `In Immobilien verloren: ${fmt(lost)} Sats. Rückgabe ausgeschlossen.`)
+      : tax ? `Christian ist im Team: ${fmt(tax)} Sats Übergewinnsteuer gehen an das Kollektiv.` : '');
+    satsNote.classList.toggle('hidden', !lost && !tax);
     overlay.classList.remove('hidden');
   }
   const result = (won, retry, reason) => ({ won, retry, reason, activeIndex: state.active, satsLost: state.satsLost || 0 }); // satsLost (v12): app.js zahlt zurück bzw. behält den Verlust
@@ -1102,7 +1133,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     enemySprite.className = 'enemy-sprite sprite'; meSprite.className = 'sprite';
     specials.classList.remove('shake-x'); enemyPanel.classList.remove('glow'); mePanel.classList.remove('glow', 'glitch'); mining.classList.remove('glow');
     dodgeBtn.className = 'dodge-btn'; dodgeLabel.textContent = 'Ausweichen'; dodgeFill.style.width = '0%'; dodgeNote = null; lockText = ''; dodgeFloat = null;
-    shownLost = 0; meStun = 'betäubt'; satsChip.className = 'sats-chip hidden'; satsNote.classList.add('hidden');
+    shownLost = 0; meStun = 'betäubt'; wasAbsent = false; specials.classList.remove('streik'); satsChip.className = 'sats-chip hidden'; satsNote.classList.add('hidden');
     resetCombo(); stunTextAt = -Infinity;
     pauseUntil = 0; heldBtc = null; shownMe = null; meHoldUntil = 0; nextLineAt = Infinity; sayTimer = 0; bossFx = ''; bossHit = null;
     sw.classList.add('hidden'); overlay.classList.add('hidden'); intro.classList.add('hidden'); hideSay();
@@ -1111,13 +1142,13 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   }
 
   // sats (v12): aktueller Kontostand, Moshes Investment-Code nimmt davon (satsLost-Events an onEvent, Zeile im Overlay)
-  function start({ team, enemy, rng = Math.random, mode = 'arena', arena = null, arenaLevel = 1, reward = 0, masteredAfter = false, wild = null, shownLine = '', canRetry = null, sats = 0 }) {
+  function start({ team, enemy, rng = Math.random, mode = 'arena', arena = null, arenaLevel = 1, reward = 0, masteredAfter = false, wild = null, shownLine = '', canRetry = null, sats = 0, tax = 0 }) {
     stop();
     const isWild = mode === 'wild';
     // Kampfdauer: Wildkampf 60 s, sonst die des Bosses (makeBoss übernimmt def.duration), ohne eigene die Engine-Vorgabe
     state = createBattle({ team, enemy, rng, duration: isWild ? CONST.WILD_DURATION : enemy.duration || undefined, sats });
     const w = isWild ? { id: enemy.id, rarity: enemy.rarity || 'normal', name: enemy.name, ...wild } : null;
-    ctx = { mode, arena, arenaLevel, reward, masteredAfter, wild: w, shownLine, canRetry };
+    ctx = { mode, arena, arenaLevel, reward, masteredAfter, wild: w, shownLine, canRetry, tax };
     ended = false; koPending = false; batchDelay = 0;
     // Bühne und Intro zeigen art/bg-<arena>.png, im Wildkampf art/bg-catch.png, bei der Beschwörung art/bg-mondbasis.png (css)
     const scene = isWild ? 'wild' : mode === 'haunebu' ? 'haunebu' : arena?.id;

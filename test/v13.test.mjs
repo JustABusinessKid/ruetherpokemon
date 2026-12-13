@@ -220,7 +220,7 @@ test('v13 §1: createQuest mit makeFighter(QUEST_UNITS.moshe, mosheInst) liefert
 });
 
 // ---------- §0 Wortfilter über alles Neue (der v12-Test läuft außerdem über js/, test/ und index.html) ----------
-test('v13 §0: Fähigkeitstexte, Erfolg, Versionsmeldung ohne verbotene Wörter; NEWS wortgleich in version.json', () => {
+test('v13 §0: Fähigkeitstexte, Erfolg, Versionsmeldung ohne verbotene Wörter', () => {
   const banned = new RegExp(['j' + String.fromCharCode(252) + 'disch', 'gold' + 'knopf', 'teich' + 'tal', 'talmud'].join('|'), 'i');
   const texts = [];
   for (const id of [...FIXED.moshe, ...POOLS.moshe]) texts.push(ABILITIES[id].name, ...ABILITIES[id].texts);
@@ -232,8 +232,7 @@ test('v13 §0: Fähigkeitstexte, Erfolg, Versionsmeldung ohne verbotene Wörter;
   for (const t of texts) assert.doesNotMatch(t, banned, t);
   assert.equal(v.v, 19); // v18: die Meldungen gehören jetzt zum Weihnachtsupdate, die Wort-Prüfung oben gilt weiter; v20 nur im Web, APK folgt
   assert.equal(v.news.length, 5);
-  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  for (const n of v.news) assert.ok(app.includes(`'${n}'`), `NEWS in app.js: ${n}`);
+  // v21: „Was ist neu“ ist raus (Updates sind eine Überraschung), die Meldungen stehen nur noch in version.json für die APK
   assert.match(v.news[0], /^Rüther Wrapped vom 27\. bis 31\. Dezember/);
 });
 

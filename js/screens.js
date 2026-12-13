@@ -1,4 +1,4 @@
-import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, portraitOf, RARITIES, RARITY_BY_ID, SHOP, QUESTS, ACHIEVEMENTS, ARENAS } from './data.js';
+import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, portraitOf, RARITIES, RARITY_BY_ID, SHOP, QUESTS, ACHIEVEMENTS, ARENAS, CORE_ARENAS, levelLabel } from './data.js';
 import { fighterStats, levelCost, DEX_TOTAL, dexCount, arenaReward, canFuse, nextRarity, levelProgress, pickFood, sell, sellDuplicates,
   summonCost, haunebuActive, questsUnlocked, QUEST_SATS, abilityLevel, buyAbility, upgradeAbility, loadoutFor, MOSHE_WINS, mosheUnlocked, mosheInst } from './progress.js';
 import { esc, popup, ico, kitName } from './ui.js';
@@ -451,10 +451,10 @@ export function createArenaScreen({ el, bosses, onFight, onBeam, onBack }) {
       el.dataset.arena = a.id;
       const boss = bosses[a.boss];
       el.querySelector('.arena-name').textContent = a.name;
-      el.querySelector('.arena-poster').style.backgroundImage = `url(art/bg-${a.id}.png)`;
+      el.querySelector('.arena-poster').style.backgroundImage = `url(art/bg-${a.bg || a.id}.png)`; // v21: Kieser hat eine eigene Arena-Kulisse
       sprite.src = `art/boss-${boss.id}.png`;
       el.querySelector('.boss-name').textContent = `Boss: ${boss.name} · ${bossBtc} BTC`;
-      el.querySelector('.level').innerHTML = mastered ? `${ico('trophy')}Arena gemeistert (Lv. 5)` : `${ico('star')}Arena Lv. ${level} von ${CONST.ARENA_LEVELS}`;
+      el.querySelector('.level').innerHTML = mastered ? `${ico('trophy')}Arena gemeistert (Lv. 5)` : `${ico('star')}Arena ${levelLabel(a, level)} (von ${CONST.ARENA_LEVELS})`;
       el.querySelector('.address').textContent = a.haunebuOnly ? `${a.address} · Nur mit der Haunebu erreichbar` : a.address;
       el.querySelector('.distance').textContent = distanceM == null ? 'Entfernung unbekannt (keine Ortung)' : `Entfernung: ${distText(distanceM)}`;
       const go = el.querySelector('.global-owner');
@@ -513,10 +513,10 @@ export function createQuestsScreen({ el, onClaim, onQuestStart, onShop, onAdvent
   let save = null;
   function renderHq() {
     if (!questsUnlocked(save)) {
-      const missing = ARENAS.filter(a => !save.arenaMastered[a.id]), n = ARENAS.length - missing.length;
+      const missing = CORE_ARENAS.filter(a => !save.arenaMastered[a.id]), n = CORE_ARENAS.length - missing.length; // v21: ohne Kieser
       hq.innerHTML = `<div class="hq-box panel thin">${ico('lock', 'ico-lg hq-ico')}<div class="hq-meta">
-        <div class="big">Meistere alle Arenen: ${n}/${ARENAS.length}</div>
-        <div class="bar q-bar"><div class="fill" style="width:${Math.round((n / ARENAS.length) * 100)}%"></div></div>
+        <div class="big">Meistere alle Arenen: ${n}/${CORE_ARENAS.length}</div>
+        <div class="bar q-bar"><div class="fill" style="width:${Math.round((n / CORE_ARENAS.length) * 100)}%"></div></div>
         <p class="sub">Dann kaperst du die Haunebu, nimmst ein 3er-Team mit und schlägst in Neuschwabenland, im PC Sale und im Keller zu.</p>
         <ul class="hq-missing">${missing.map(a => `<li><span>${esc(a.name)}</span><span class="sub">Lv. ${save.arenaLevels[a.id] || 1}/${CONST.ARENA_LEVELS}</span></li>`).join('')}</ul>
       </div></div>`;
@@ -728,7 +728,7 @@ export function createQuestResultScreen({ el, onDone }) {
       if (event?.door) return showDoor({ mission, summary, team, event });
       const ok = summary.result === 'success', o = summary.objective || { done: 0, total: 0 };
       const layout = mission.layouts?.find(l => l.id === setup?.layoutId), variant = layout?.variants.find(v => v.id === setup?.variantId);
-      const r = questSats(mission.id) || {}, kieser = summary.kieser || 0, videos = summary.videos || 0, fine = reward?.fine || 0, caught = summary.reason === 'caught';
+      const r = questSats(mission.id) || {}, kieser = summary.kieser || 0, prepaid = reward?.prepaid || 0, videos = summary.videos || 0, fine = reward?.fine || 0, caught = summary.reason === 'caught';
       const gross = ok ? r.coin * (summary.score || 0) + r.base + r.done + (summary.alarmFree ? r.clean || 0 : 0) : 0; // Summe vor Moshes Videos (questResult): der Abzug greift nur bei Erfolg und nie unter 0
       const left = summary.leftBehind || 0; // K.o. neben der Plattform liegengelassen: je Kopf −1 Wertung (engine questSummary)
       el.style.backgroundImage = `url(art/bg-${THEME_BG[mission.theme] || 'menu'}.png)`;
@@ -744,7 +744,7 @@ export function createQuestResultScreen({ el, onDone }) {
           <div class="qr-row"><span>${esc(mission.objective.label)}</span><b>${o.done}/${o.total}</b></div>
           <div class="qr-row"><span>Zeit</span><b>${clock(summary.timeMs || 0)}</b></div>
           <div class="qr-row"><span>Alarm</span><b>${clean}</b></div>
-          ${r.kieser ? `<div class="qr-row"><span>Kieser-Training</span><b>${kieser ? `${kieser}×${ok ? ` · −${fmt(Math.min(kieser * r.kieser, r.base - r.min))}` : ''}` : 'keins'}</b></div>` : ''}
+          ${r.kieser ? `<div class="qr-row"><span>Kieser-Training</span><b>${kieser ? `${kieser}×${prepaid ? ` · ${prepaid} vorgeturnt` : ''}${ok && kieser > prepaid ? ` · −${fmt(Math.min((kieser - prepaid) * r.kieser, r.base - r.min))}` : ''}` : 'keins'}</b></div>` : ''}
           ${r.video ? `<div class="qr-row${videos && ok ? ' fine' : ''}"><span>Moshes Videos</span><b>${videos ? `${videos}×${ok ? ` · −${fmt(Math.min(videos * r.video, gross))}` : ''}` : 'keine'}</b></div>` : ''}
           ${left ? `<div class="qr-row fine"><span>Liegengelassen</span><b>${left} · −${left} Wertung${ok && r.coin ? ` · −${fmt(left * r.coin)}` : ''}</b></div>` : ''}
           ${reward?.half ? '<div class="qr-row fine"><span>Stefan war schneller</span><b>halbe Belohnung · Kieser +1</b></div>' : ''}

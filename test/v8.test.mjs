@@ -146,9 +146,10 @@ test('v8: Wut beschleunigt schnelle Angriffe, macht sie nie langsamer', () => {
 
 // ---------- §5 Quests: Freischaltung, Belohnung, Log ----------
 test('v8: questsUnlocked braucht alle fünf Arenen gemeistert', () => {
-  assert.equal(ARENAS.length, 5);
+  assert.equal(ARENAS.filter(a => !a.extra).length, 5); // v21: dazu das Kieser-Studio (extra)
   const s = emptySaveV3();
   for (const a of ARENAS.slice(0, 4)) s.arenaMastered[a.id] = true;
+  s.arenaMastered.kieser = true; // v21: zählt nicht
   assert.equal(questsUnlocked(s), false);
   s.arenaMastered.neuschwabenland = true;
   assert.equal(questsUnlocked(s), true);
@@ -286,7 +287,7 @@ test('Tachionen Balance: auf jedem Level mit Abstand der stärkste Arena-Boss', 
   const fastDps = b => b.fast.damage * 1000 / b.fast.every;
   const dps = b => fastDps(b) + b.charged.reduce((s, c) => s + c.damage + (c.poison ? c.poison.perSec * c.poison.ms / 1000 : 0), 0) / b.charged.length * 1000 / CONST.CHARGED_EVERY;
   const others = ARENAS.map(a => BOSSES[a.boss]).filter(b => b.id !== 'tachionen');
-  assert.deepEqual(others.map(b => b.id).sort(), ['heizung', 'ps3', 'satoshi', 'schanze']);
+  assert.deepEqual(others.map(b => b.id).sort(), ['heizung', 'ps3', 'satoshi', 'schanze', 'stefan']); // v21: Stefan (Kieser)
   for (let l = 1; l <= CONST.ARENA_LEVELS; l++) {
     const t = makeBoss(T, l), o = others.map(b => makeBoss(b, l));
     assert.ok(t.maxBtc >= 1.4 * Math.max(...o.map(b => b.maxBtc)), `Lv. ${l}: BTC`);
