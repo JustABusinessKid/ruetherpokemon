@@ -1,5 +1,5 @@
 import { CONST, ONLINE } from './data.js';
-import { clean, emptyState, loadState, merge, readBus, busUrl, toAppState, newKeyJwk, signerFromJwk, makeMessage, dupEvent, wichtelList } from './online-merge.js';
+import { clean, emptyState, loadState, merge, readBus, busUrl, toAppState, newKeyJwk, signerFromJwk, makeMessage, dupEvent, wichtelList, nameTaken } from './online-merge.js';
 
 // Online-Welt über GitHub: Snapshot (Branch online-data) + Live-Bus ntfy.sh, Nachrichten pro Gerät signiert.
 // Alles best effort: Timeout, Fehler schlucken, available-Flag.
@@ -7,15 +7,26 @@ const KEY_STORE = 'ruether-go-key';
 // sync höchstens alle 5 Minuten und nur bei Änderung: ntfy.sh erlaubt ohne Konto 250 Nachrichten am Tag pro IP
 // (ein WLAN teilt sich das). „online“ heißt also: in den letzten 10 Minuten etwas geändert (ONLINE_WINDOW_MS).
 export const SYNC_MIN_MS = 5 * 60_000;
-const FLUSH_MIN_MS = 60_000; // App verlassen: ausstehenden sync sofort senden, aber höchstens einmal pro Minute
+// App verlassen: ausstehenden sync sofort senden. Bis v19 nur, wenn der letzte über eine Minute her war: Wer kurz nach einem sync
+// die App wechselte oder das Handy sperrte, dessen Stand blieb im eingefrorenen Tab liegen, bis zum nächsten Öffnen (Stunden, Tage).
+// 10 s schützen nur vor Tab-Hin-und-Her; gesendet wird ohnehin nur, wenn sich etwas geändert hat.
+const FLUSH_MIN_MS = 10_000;
+const RETRY_MS = 60_000;    // Senden fehlgeschlagen (kein Netz, ntfy-Schluckauf): nach einer Minute noch mal
+// Geht die Geräteuhr falsch, verwirft der Merge die Nachrichten (mehr als 5 Minuten in der Zukunft) oder sortiert sie falsch.
+// ntfy schickt beim Senden seine Uhrzeit mit: Weicht die eigene um mehr als SKEW_MIN_MS ab, rechnen wir sie um.
+const SKEW_MIN_MS = 30_000, SKEW_MAX_MS = 48 * 3600_000;
 const POLL_MIN_MS = 5000;   // Tab-Wechsel lösen keinen Bus-Sturm aus
 const SNAP_EVERY_MS = 15 * 60_000; // Snapshot neu laden (die Action merged etwa alle 5 Minuten): gleicht lokale Reihenfolge-Effekte aus
 const TEST_TOPIC = /^ruether-go-test-[\w-]{4,40}$/;
 
 // Lokal offline; ?online=ruether-go-test-… = eigenes Test-Topic ohne Snapshot (nie das echte Topic).
-export function onlineConfig(loc, base = ONLINE) {
+// native: die Android-App (Capacitor) läuft unter https://localhost, ist aber das echte Spiel und gehört in die echte Rangliste.
+// Bis v19 galt sie hier als Testlauf: Wer in der App spielte, kam nie online an.
+export const isNative = () => !!globalThis.Capacitor?.isNativePlatform?.();
+export function onlineConfig(loc, base = ONLINE, native = isNative()) {
   const test = new URLSearchParams(loc.search).get('online');
   if (test && TEST_TOPIC.test(test)) return { ...base, topic: test, snapshotUrl: null };
+  if (native) return base;
   return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname) ? null : base;
 }
 
@@ -47,7 +58,7 @@ async function loadSigner() {
 export function createOnline({ config, getPayload, onState }) {
   let available = false, lastState = null, timer = null, trail = null, inflight = null;
   let snap = emptyState(), snapAt = 0, snapTime = -1, polling = null, lastPoll = 0;
-  let signer = null, signerP = null, lastSync = '', lastSyncAt = 0;
+  let signer = null, signerP = null, lastSync = '', lastSyncAt = 0, skew = 0, retry = null;
   const live = !!(config && globalThis.crypto?.subtle);
   // Promise cachen: zwei gleichzeitige erste Aufrufe dürfen nicht zwei Schlüssel erzeugen
   const getSigner = async () => (signer = await (signerP ||= loadSigner()));
@@ -65,8 +76,17 @@ export function createOnline({ config, getPayload, onState }) {
       clearTimeout(to);
     }
   }
+  // Ansicht: Stand plus die eigenen, gerade aktuellen Werte. Der sync geht wegen des ntfy-Kontingents höchstens alle
+  // 5 Minuten raus; die eigene Zeile in der Rangliste soll trotzdem sofort stimmen (und nicht erst nach Snapshot und Bus).
+  function view() {
+    const mine = clean('sync', getPayload() || {}), id = signer?.id, now = Date.now();
+    const me = { id, nickname: mine?.nickname };
+    let s = snap;
+    if (id && mine && !nameTaken(snap, id, mine.nickname)) s = { ...snap, players: { ...snap.players, [id]: { ...snap.players[id], ...mine, t: available ? now : (snap.players[id]?.t || 0) } } };
+    return toAppState(s, now, me);
+  }
   function publishState() {
-    lastState = toAppState(snap, Date.now(), { id: signer?.id, nickname: clean('sync', getPayload() || {})?.nickname });
+    lastState = view();
     onState?.(lastState);
     return lastState;
   }
@@ -84,7 +104,11 @@ export function createOnline({ config, getPayload, onState }) {
       } catch { /* kein/kaputter Snapshot: nur Bus */ }
     }
     const txt = await req(busUrl(config, snap.lastMsgTime));
-    if (txt == null) { available = false; return null; }
+    if (txt == null) { // Bus weg: wenigstens den frischen Snapshot zeigen (als „offline“), statt eines stundenalten Stands
+      available = false;
+      if (snapAt && snapAt > lastPoll) { lastState = view(); onState?.(lastState); }
+      return null;
+    }
     const items = await readBus(txt);
     snap = merge(snap, items); // erst nach dem await lesen, sonst gehen parallel gesendete eigene Nachrichten verloren
     available = true; lastPoll = Date.now();
@@ -92,10 +116,15 @@ export function createOnline({ config, getPayload, onState }) {
   }
   async function publish(k, d, keepalive = false) {
     if (!await getSigner()) return null;
-    const msg = await makeMessage(signer, k, d);
+    const msg = await makeMessage(signer, k, d, Date.now() + skew);
     // keepalive: kommt auch noch an, wenn die Seite gerade in den Hintergrund geht
-    if (await req(`${config.bus}/${config.topic}`, { method: 'POST', body: JSON.stringify(msg), ...(keepalive && { keepalive }) }) == null) { available = false; return null; }
+    const res = await req(`${config.bus}/${config.topic}`, { method: 'POST', body: JSON.stringify(msg), ...(keepalive && { keepalive }) });
+    if (res == null) { available = false; return null; }
     available = true;
+    try { // ntfy-Zeit (Sekunden) gegen die eigene Uhr: nur deutliche, plausible Abweichungen übernehmen
+      const tm = Number(JSON.parse(res).time) * 1000, off = tm - Date.now();
+      if (Number.isFinite(off)) skew = Math.abs(off) > SKEW_MIN_MS && Math.abs(off) < SKEW_MAX_MS ? off : 0;
+    } catch { /* keine JSON-Antwort */ }
     // sofort anzeigen; der Bus liefert sie beim nächsten Poll noch mal (idempotent). Erst nach dem ersten Poll:
     // in den leeren Stand gemergt, bekäme die eigene sync sonst einen Namen, der längst einer anderen Kennung gehört
     if (lastPoll) snap = merge(snap, [{ msg }]);
@@ -103,7 +132,7 @@ export function createOnline({ config, getPayload, onState }) {
   }
 
   const api = {
-    syncSoon() { clearTimeout(timer); timer = setTimeout(() => api.syncNow(), CONST.SYNC_DEBOUNCE); },
+    syncSoon() { clearTimeout(timer); timer = setTimeout(() => { timer = null; api.syncNow(); }, CONST.SYNC_DEBOUNCE); },
     // force: Rate-Limit einmal umgehen (Umbenennen, App verlassen)
     async syncNow({ force = false, keepalive = false } = {}) {
       const d = live && clean('sync', getPayload() || {});
@@ -118,11 +147,17 @@ export function createOnline({ config, getPayload, onState }) {
         return lastState;
       }
       if (inflight) return inflight.then(() => api.syncNow({ force, keepalive })); // danach mit dem neuen Stand
-      clearTimeout(trail); trail = null;
+      clearTimeout(trail); trail = null; clearTimeout(retry); retry = null;
       lastSyncAt = Date.now();
-      inflight = publish('sync', d, keepalive).then(r => { if (r) lastSync = body; return r; }).finally(() => { inflight = null; });
+      inflight = publish('sync', d, keepalive).then(r => {
+        if (r) lastSync = body;
+        else { retry = setTimeout(() => { retry = null; api.syncNow({ force: true }); }, RETRY_MS); retry.unref?.(); } // sonst bliebe die Änderung liegen, bis wieder etwas passiert
+        return r;
+      }).finally(() => { inflight = null; });
       return inflight;
     },
+    // Wartet gerade eine Änderung auf das Senden (Entprellen, 5-Minuten-Sperre, Wiederholung)?
+    get pending() { return !!(timer || trail || retry); },
     fetchState() {
       if (!live) { available = false; return Promise.resolve(null); }
       if (polling) return polling;
@@ -171,13 +206,19 @@ export function createOnline({ config, getPayload, onState }) {
     },
     get live() { return live; }, // false = Online-Welt aus (lokal, kein WebCrypto): nichts wird je gesendet
     get available() { return available; },
-    get lastState() { return lastState; },
+    get lastState() { return lastState && (lastState = view()); }, // eigene Werte immer frisch, Rest aus dem letzten Stand
     get id() { return signer?.id || null; }, // echte Online-Kennung (SHA-256 des Schlüssels), null bis zum ersten Kontakt
     get nameTaken() { return !!lastState?.nameTaken; }, // Name gehört online einer anderen Kennung: umbenennen
   };
-  // App verlassen: ausstehenden sync gleich senden, sonst kommt er erst beim nächsten Öffnen an
-  if (live) globalThis.document?.addEventListener?.('visibilitychange', () => {
-    if (globalThis.document.visibilityState === 'hidden' && trail && Date.now() - lastSyncAt >= FLUSH_MIN_MS) api.syncNow({ force: true, keepalive: true });
-  });
+  // App verlassen (Tab-Wechsel, Bildschirm aus, Tab zu): ausstehenden sync gleich senden, der Tab friert danach ein
+  const flush = () => {
+    if (!(timer || trail || retry) || Date.now() - lastSyncAt < FLUSH_MIN_MS) return;
+    clearTimeout(timer); timer = null;
+    api.syncNow({ force: true, keepalive: true });
+  };
+  if (live) {
+    globalThis.document?.addEventListener?.('visibilitychange', () => { if (globalThis.document.visibilityState === 'hidden') flush(); });
+    globalThis.addEventListener?.('pagehide', flush); // Safari schließt Tabs teils ohne visibilitychange
+  }
   return api;
 }

@@ -142,3 +142,75 @@ test('Audio: vor dem ersten Tipp weder AudioContext noch Töne noch Vibrieren', 
     delete globalThis.AudioContext;
   }
 });
+
+// ---------- v20: Sicherungen ----------
+const withProfile = (nick, sats) => ({ ...emptySaveV3(), profile: { nickname: nick, avatar: 'micha' }, sats });
+test('v20 Sicherung: unlesbarer oder zu neuer Stand wird aufgehoben, nicht beim nächsten Speichern überschrieben', () => {
+  mem.clear();
+  mem.set(storage.KEY, '{"version":3,"profile":{"nickname":"BTC"},"sats":138126'); // abgeschnitten
+  const s = storage.load();
+  assert.equal(s.profile, null);
+  storage.save({ ...s, sats: 1 });
+  assert.match(mem.get('ruether-go-rescue'), /138126/, 'Rohtext gerettet');
+  assert.ok(storage.backups().some(b => b.id === 'rescue'));
+  assert.equal(storage.hasBackup(), true, 'Onboarding bietet das Zurückholen an');
+  mem.clear();
+  mem.set(storage.KEY, JSON.stringify({ ...withProfile('Adolf', 35946), version: 9 }));
+  storage.load();
+  assert.match(mem.get('ruether-go-rescue'), /35946/);
+  mem.clear();
+  mem.set(storage.KEY, JSON.stringify(withProfile('Adolf', 35946)));
+  storage.load();
+  assert.equal(mem.get('ruether-go-rescue'), undefined, 'normaler Stand: keine Rettung nötig');
+});
+
+test('v20 Sicherung: Tagessicherung einmal am Tag mit dem Stand vom Vortag', () => {
+  mem.clear();
+  storage.load();
+  storage.save(withProfile('Adolf', 100), new Date(2026, 11, 12, 20));
+  storage.save(withProfile('Adolf', 200), new Date(2026, 11, 12, 21));
+  assert.equal(JSON.parse(mem.get('ruether-go-daily')).sats, 100, 'erster Speichervorgang des Tages nimmt den vorigen Stand');
+  storage.save(withProfile('Adolf', 300), new Date(2026, 11, 13, 9));
+  assert.equal(JSON.parse(mem.get('ruether-go-daily')).sats, 200, 'neuer Tag: Stand vom Ende des Vortags');
+  storage.save(withProfile('Adolf', 400), new Date(2026, 11, 13, 10));
+  assert.equal(JSON.parse(mem.get('ruether-go-daily')).sats, 200);
+  const d = storage.backups().find(b => b.id === 'daily');
+  assert.deepEqual([d.nickname, d.sats, d.day], ['Adolf', 200, '2026-12-13']);
+});
+
+test('v20 Sicherung: Löschen hebt auf, Zurückholen tauscht (umkehrbar), Einfügen sichert vorher', () => {
+  mem.clear();
+  storage.load();
+  storage.save(withProfile('BTC', 138126));
+  storage.clear(true);
+  assert.equal(mem.get(storage.KEY), undefined);
+  storage.load();
+  storage.save(withProfile('Neu', 5));
+  assert.equal(storage.restore('backup'), true);
+  assert.equal(storage.load().sats, 138126, 'zurückgeholt');
+  assert.equal(JSON.parse(mem.get('ruether-go-backup')).sats, 5, 'der ersetzte Stand ist jetzt die Sicherung');
+  assert.equal(storage.restore('backup'), true);
+  assert.equal(storage.load().sats, 5, 'und wieder zurück');
+  storage.save(withProfile('BTC', 7));
+  assert.equal(storage.backupNow(), true);
+  assert.equal(JSON.parse(mem.get('ruether-go-backup')).sats, 7);
+  mem.set('ruether-go-backup', '{kaputt');
+  assert.equal(storage.restore('backup'), false, 'kaputte Sicherung ersetzt den Stand nicht');
+  assert.equal(storage.load().sats, 7);
+});
+
+test('v20 Sicherung: volles localStorage opfert die Tagessicherung, nie den Spielstand', () => {
+  mem.clear();
+  storage.load();
+  storage.save(withProfile('Adolf', 1), new Date(2026, 11, 12));
+  storage.save(withProfile('Adolf', 2), new Date(2026, 11, 13));
+  assert.ok(mem.get('ruether-go-daily'));
+  let first = true;
+  const orig = localStorage.setItem;
+  localStorage.setItem = (k, v) => { if (k === storage.KEY && first) { first = false; throw new Error('QuotaExceededError'); } mem.set(k, String(v)); };
+  try {
+    assert.equal(storage.save(withProfile('Adolf', 3), new Date(2026, 11, 13)), true);
+  } finally { localStorage.setItem = orig; }
+  assert.equal(JSON.parse(mem.get(storage.KEY)).sats, 3);
+  assert.equal(mem.get('ruether-go-daily'), undefined);
+});

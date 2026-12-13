@@ -117,7 +117,10 @@ export async function readBus(text, now = Date.now()) {
     try { e = JSON.parse(line); } catch { continue; }
     if (e?.event !== 'message') continue;
     try { m = JSON.parse(e.message); } catch { /* kein JSON */ }
-    out.push({ time: Number(e.time) || 0, msg: await validate(m, now) });
+    const time = Number(e.time) || 0;
+    // „Zukunft“ misst sich an der späteren der beiden Uhren: ntfy-Empfangszeit oder eigene. Geht die Uhr des Lesers nach,
+    // fielen sonst frische Nachrichten durch und kämen nie wieder (lastMsgTime ist schon weiter).
+    out.push({ time, msg: await validate(m, Math.max(now, time * 1000)) });
   }
   return out;
 }

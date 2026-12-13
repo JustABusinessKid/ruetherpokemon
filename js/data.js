@@ -157,7 +157,7 @@ export const QUESTS = [
   { id: 'specials3', text: 'Setze 3 Spezial-Attacken ein', kind: 'special', goal: 3, sats: 150, xp: 60 },
   { id: 'dodge3', text: 'Weiche 3 Boss-Angriffen aus', kind: 'dodge', goal: 3, sats: 150, xp: 60 },
   { id: 'powerup1', text: 'Mache ein Power-Up', kind: 'powerup', goal: 1, sats: 100, xp: 50 },
-  { id: 'superHit', text: 'Triff mit „Super!"-Ring', kind: 'superHit', goal: 1, sats: 150, xp: 60 },
+  { id: 'superHit', text: 'Triff mit „Super!“-Ring', kind: 'superHit', goal: 1, sats: 150, xp: 60 },
   { id: 'fusion1', text: 'Mache eine Fusion', kind: 'fusion', goal: 1, sats: 300, xp: 150 },
 ];
 

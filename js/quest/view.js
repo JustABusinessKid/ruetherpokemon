@@ -123,6 +123,7 @@ const HTML = `
 </div>`;
 
 export function createQuestScreen({ el, onEnd, onProgress }) {
+  let eventRun = false; // v20: Event-Mission (Türchen, Weihnachten, Neujahr): ohne Haunebu
   el.classList.add('q-screen');
   el.innerHTML = HTML;
   const $ = s => el.querySelector(s);
@@ -643,7 +644,8 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     quitAsk = true;
     const was = paused, run = seq;
     setPaused(true);
-    const why = coop && !coop.alone ? 'Aufgeben beendet die Quest für euch beide.' : 'Die Haunebu hebt ohne Beute ab. Die Quest zählt als nicht geschafft.';
+    // v20: Türchen und Weihnachts-/Neujahrsmissionen laufen ohne Haunebu (vorher hieß es auch dort „Die Haunebu hebt ab“)
+    const why = coop && !coop.alone ? 'Aufgeben beendet die Quest für euch beide.' : eventRun ? 'Du gehst ohne Beute. Die Mission zählt als nicht geschafft, du kannst sie aber nochmal spielen.' : 'Die Haunebu hebt ohne Beute ab. Die Quest zählt als nicht geschafft.';
     const i = await popup({ title: 'Aufgeben?', html: `<p>${why}</p>`, buttons: [{ label: 'Weiterspielen', primary: true }, { label: 'Aufgeben', danger: true }] });
     quitAsk = false;
     if (run !== seq || !st || st.over) return;
@@ -2366,7 +2368,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
   async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1 } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
-    festive = !!fest; brokenN = 0;
+    festive = !!fest; brokenN = 0; eventRun = !!(m && EVENT_BY_ID[m.id]);
     coop = co?.link && !m?.nofight ? { // v18: Event-Missionen (nofight) sind Einzelspieler; coop.js kennt deren Befehle (Seife, Türen) nicht
       link: co.link, role: co.role === 'guest' ? 'guest' : 'host', partner: { name: String(co.partner?.name || 'Partner').slice(0, 24), avatar: co.partner?.avatar ?? null },
       ready: false, gone: false, alone: false, out: [], endEv: null, offs: [], timer: 0, qrAt: 0, qsAt: 0, gotQs: false,

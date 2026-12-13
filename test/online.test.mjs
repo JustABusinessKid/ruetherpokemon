@@ -157,6 +157,9 @@ test('online: onlineConfig – lokal offline, Test-Topic ohne Snapshot, echtes T
   assert.equal(onlineConfig(loc(`http://localhost:8000/?online=${ONLINE.topic}`)), null, 'echtes Topic nie lokal');
   assert.deepEqual(onlineConfig(loc('http://localhost:8000/?online=ruether-go-test-abc123')), { ...ONLINE, topic: 'ruether-go-test-abc123', snapshotUrl: null });
   assert.equal(onlineConfig(loc('https://justabusinesskid.github.io/ruetherpokemon/')), ONLINE);
+  // Android-App: Capacitor läuft unter https://localhost, ist aber das echte Spiel (bis v19 fälschlich offline)
+  assert.equal(onlineConfig(loc('https://localhost/'), ONLINE, true), ONLINE);
+  assert.equal(onlineConfig(loc('https://localhost/'), ONLINE, false), null);
 });
 
 // ---------- Client mit gemocktem fetch ----------
@@ -199,7 +202,8 @@ test('online-Client: Snapshot + Bus zusammenführen, eigene Nachrichten sofort s
   assert.ok(st.leaderboard.some(p => p.nickname === 'Fremder' && p.online));
   assert.ok(st.leaderboard.some(p => p.nickname === seed.players[Object.keys(seed.players)[0]].nickname));
   assert.ok(Object.keys(st.arenas).length >= 1);
-  assert.equal(st.online, 1);
+  assert.equal(st.online, 2, 'der Fremde und man selbst');
+  assert.ok(st.leaderboard.some(p => p.me && p.nickname === 'Sebi'), 'eigene Zeile sofort da, ohne auf den sync zu warten');
   // Arena erobern: sync zuerst, dann arena; beide signiert auf dem Bus, ohne Token
   await o.syncNow();
   const after = await o.claimArena('worringen', 4, LEADER);
@@ -427,12 +431,12 @@ test('online-Client: Umbenennen sendet sofort (force), ausstehender sync geht be
     await o.syncNow();
     assert.equal(posts().length, 2);
     doc.dispatchEvent(new Event('visibilitychange')); // noch sichtbar: nichts
-    mock.timers.tick(59_000);
+    mock.timers.tick(5_000);
     doc.visibilityState = 'hidden';
     doc.dispatchEvent(new Event('visibilitychange'));
     for (let i = 0; i < 300; i++) await new Promise(r => setImmediate(r));
-    assert.equal(posts().length, 2, 'höchstens einmal pro Minute');
-    mock.timers.tick(1000);
+    assert.equal(posts().length, 2, 'nicht im Sekundentakt (Tab-Hin-und-Her)');
+    mock.timers.tick(10_000); // v20: 15 s nach dem letzten sync geht es raus (bis v19 erst nach einer Minute, sonst nie)
     doc.dispatchEvent(new Event('visibilitychange'));
     for (let i = 0; i < 500 && posts().length < 3; i++) await new Promise(r => setImmediate(r));
     assert.equal(posts().length, 3);
@@ -503,4 +507,115 @@ test('online-sync (CLI): --check endet mit Fehler, wenn der Stand über 10 h hin
     busTime = Math.floor(Date.now() / 1000) - 600;
     assert.equal((await cli()).code, 0);
   } finally { srv.close(); }
+});
+
+// ---------- v20: Rangliste aktuell ----------
+test('online v20: eigene Werte sofort in der Rangliste, auch zwischen zwei syncs', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  try {
+    fakeNet();
+    let p = { ...SYNC, trophies: 3 };
+    const o = createOnline({ config: CFG, getPayload: () => p });
+    await o.fetchState();
+    await o.syncNow();
+    p = { ...p, trophies: 9, sats: 4242 };
+    await o.syncNow(); // 5-Minuten-Sperre: geht erst später raus
+    const me = o.lastState.leaderboard.find(x => x.me);
+    assert.equal(me.trophies, 9);
+    assert.equal(me.sats, 4242);
+    assert.equal(o.pending, true, 'die Änderung wartet noch auf das Senden');
+  } finally { mock.timers.reset(); }
+});
+
+test('online v20: fehlgeschlagener sync wird nach einer Minute wiederholt', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  try {
+    let down = true;
+    const calls = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      calls.push(opts.method || 'GET');
+      if (down) throw new Error('kein Netz');
+      return opts.method === 'POST' ? new Response('{"time":1}') : new Response('');
+    };
+    const o = createOnline({ config: CFG, getPayload: () => SYNC });
+    assert.equal(await o.syncNow(), null);
+    assert.equal(o.pending, true);
+    down = false;
+    mock.timers.tick(60_000);
+    for (let i = 0; i < 2000 && calls.filter(c => c === 'POST').length < 2; i++) await new Promise(r => setImmediate(r));
+    for (let i = 0; i < 50; i++) await new Promise(r => setImmediate(r));
+    assert.equal(calls.filter(c => c === 'POST').length, 2, 'zweiter Versuch ohne neues Ereignis');
+    assert.equal(o.pending, false);
+  } finally { mock.timers.reset(); }
+});
+
+test('online v20: Geräteuhr geht vor – ntfy-Zeit korrigiert die nächsten Nachrichten', async () => {
+  const bus = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    if (opts.method === 'POST') { bus.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ time: Math.floor((Date.now() - 20 * 60_000) / 1000) })); }
+    return new Response('');
+  };
+  let p = { ...SYNC };
+  const o = createOnline({ config: CFG, getPayload: () => p });
+  await o.syncNow();
+  p = { ...p, sats: 1 };
+  await o.syncNow({ force: true });
+  assert.equal(bus.length, 2);
+  assert.ok(Math.abs(bus[1].t - (Date.now() - 20 * 60_000)) < 5000, `zweite Nachricht mit ntfy-Zeit: ${bus[1].t - Date.now()}`);
+  assert.ok(await validate(bus[1], Date.now() - 20 * 60_000), 'für einen Leser mit richtiger Uhr gültig');
+});
+
+test('online v20: Leser mit nachgehender Uhr verwirft frische Nachrichten nicht (ntfy-Zeit zählt)', async () => {
+  const a = await signer();
+  const msg = await makeMessage(a, 'sync', clean('sync', SYNC), Date.now());
+  const text = JSON.stringify({ event: 'message', time: Math.floor(Date.now() / 1000), message: JSON.stringify(msg) });
+  const [r] = await readBus(text, Date.now() - 30 * 60_000); // Leser-Uhr 30 Minuten zurück
+  assert.ok(r.msg, 'gültig, weil ntfy sie gerade empfangen hat');
+});
+
+test('online v20: Bus weg, Snapshot da → Snapshot wird gezeigt (offline markiert)', async () => {
+  const seed = JSON.parse(await readFile(new URL('../online/state.seed.json', import.meta.url), 'utf8'));
+  globalThis.fetch = async url => (url.startsWith('https://snap.test/') ? new Response(JSON.stringify({ ...seed, lastMsgTime: 5 })) : new Response('busy', { status: 429 }));
+  let shown = null;
+  const o = createOnline({ config: CFG, getPayload: () => SYNC, onState: st => { shown = st; } });
+  assert.equal(await o.fetchState(), null);
+  assert.equal(o.available, false);
+  assert.ok(shown && shown.leaderboard.length >= 2, 'Rangliste aus dem Snapshot');
+});
+
+test('online v20: kurz nach einem sync die App wechseln → der neue Stand geht trotzdem raus (vorher lag er bis zum nächsten Öffnen)', async () => {
+  store.clear();
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  globalThis.document = doc;
+  const win = new EventTarget();
+  const add = globalThis.addEventListener;
+  globalThis.addEventListener = win.addEventListener.bind(win);
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  try {
+    const calls = fakeNet();
+    let p = { ...SYNC };
+    const o = createOnline({ config: CFG, getPayload: () => p });
+    const posts = () => calls.filter(c => c.method === 'POST');
+    await o.syncNow();
+    mock.timers.tick(30_000); // 30 s gespielt
+    p = { ...p, sats: 777, trophies: 9 };
+    o.syncSoon(); // wie persist(): entprellt, dann 5-Minuten-Sperre
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    for (let i = 0; i < 500 && posts().length < 2; i++) await new Promise(r => setImmediate(r));
+    assert.equal(posts().length, 2);
+    assert.equal(JSON.parse(posts()[1].body).d.trophies, 9);
+    assert.equal(posts()[1].keepalive, true);
+    // Safari: Tab zu ohne visibilitychange → pagehide
+    mock.timers.tick(20_000);
+    p = { ...p, sats: 888 };
+    o.syncSoon();
+    win.dispatchEvent(new Event('pagehide'));
+    for (let i = 0; i < 500 && posts().length < 3; i++) await new Promise(r => setImmediate(r));
+    assert.equal(JSON.parse(posts()[2].body).d.sats, 888);
+  } finally {
+    mock.timers.reset();
+    delete globalThis.document;
+    globalThis.addEventListener = add;
+  }
 });

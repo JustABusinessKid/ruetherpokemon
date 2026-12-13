@@ -34,7 +34,7 @@ export const VORTRAG = [
 ];
 
 const num = n => n.toLocaleString('de-DE');
-const reward = (sats, coins) => [sats && `+${num(sats)} Sats`, coins && `+${coins} Super-Münzen`].filter(Boolean).join(' und ');
+const reward = (sats, coins) => [sats && `+${num(sats)} Sats`, coins && `+${coins} Super-Münze${coins === 1 ? '' : 'n'}`].filter(Boolean).join(' und ');
 const active = (r, now) => !!r && Number.isFinite(r.until) && now < r.until && r.until - now <= DAY_MS; // bearbeitete Stände: nie länger als 24 h
 
 // s = season(): 'open' (ausgepackt), 'ready' (auspackbar, auch nachgeholt), 'locked' (kommt noch oder ist nach dem 29. weg)

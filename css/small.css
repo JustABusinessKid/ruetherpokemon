@@ -1,0 +1,53 @@
+/* v20: kleine Handys (bis ~740 px Höhe). Kopfzeile, Banner (Lockmodul, Rüther-Stunde, „Heute“, Kalender) und Moshes Anzeige
+   stapelten sich so hoch, dass auf 360 × 640 von der Karte nur noch ein Streifen übrig blieb. Hier wird alles einzeilig und flacher;
+   was lang ist, endet mit „…“. Lädt als letztes Stylesheet. */
+@media (max-height: 760px) {
+  #screen-map .topbar { row-gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+  .ticker { gap: 4px; min-width: 0; max-width: 100%; }
+  .ticker span { min-height: 22px; padding: 1px 6px; font-size: 13px; }
+  .ticker .t-news { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; flex: 1 1 100%; min-width: 0; max-width: 100%; overflow: hidden; white-space: normal; font-size: 12px; line-height: 1.3; padding-top: 2px; padding-bottom: 2px; }
+  #screen-map > .banner { min-height: 0; padding: 4px 12px; font-size: 13px; line-height: 1.25; }
+  #screen-map > .banner > span, #screen-map > #lure-banner, #screen-map > #hour-banner { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #screen-map > .banner > span { min-width: 0; }
+  #screen-map > .banner .ico, #screen-map > .banner.featured img { width: 20px; height: 20px; }
+  #screen-map > .banner.x-teaser { padding-top: 4px; padding-bottom: 4px; }
+  #screen-map > .banner.x-teaser .x-teaser-text { font-size: 12px; }
+  #screen-map > .banner.x-teaser .x-teaser-text b { font-size: 14px; }
+  #screen-map > .banner.x-teaser .x-teaser-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  /* Anzeige: nur das Nötigste, damit Karte und Spawns darunter sichtbar bleiben */
+  .ad-head { padding: 4px 6px; font-size: 11px; }
+  .ad-body { grid-template-columns: 44px minmax(0, 1fr); padding: 6px 8px; gap: 6px; }
+  .ad-cover { width: 44px; height: 60px; }
+  .ad-text .sub, .ad-car { display: none; }
+  .ad-actions { padding: 0 6px 6px; gap: 6px; }
+  .ad-actions button { min-height: 40px; font-size: 14px; }
+}
+@media (max-height: 660px) {
+  /* noch kleiner: die „Heute“-Zeile weicht, sobald schon zwei andere Banner stehen (Lockmodul, Stunde, Kalender) */
+  #screen-map > .banner:not(.hidden) ~ .banner:not(.hidden) ~ .banner.featured { display: none; }
+}
+
+/* v20: Rütherdex auf schmalen Handys. Mit den Spalten „Festlich“ und „Party“ blieben für den Namen ~40 px: „Chris|tian“,
+   „Ramona Rüthe|r“, dazu abgeschnittenes „Legendär“. Hier steht der Name als eigene Zeile über seinen Feldern. */
+@media (max-width: 420px) {
+  .dex-grid, .dex-grid.with-fest, .dex-grid.with-fest2 { grid-template-columns: repeat(var(--dex-cols, 4), minmax(0, 1fr)); gap: 4px 4px; padding: 12px 8px; }
+  .dex-grid.with-fest { --dex-cols: 5; }
+  .dex-grid.with-fest2 { --dex-cols: 6; }
+  .dex-grid > .dex-head:first-child { display: none; }
+  .dex-grid .dex-head { font-size: 11px; letter-spacing: -.03em; }
+  .dex-grid.with-fest2 .dex-head { font-size: 10px; }
+  .dex-grid .dex-name { grid-column: 1 / -1; margin-top: 6px; font-size: 14px; overflow-wrap: normal; }
+}
+
+/* v20: Kampf-Hinweis „Tippen: Angriff · Wischen: Ausweichen“ wurde neben dem Ausweich-Knopf zu „Auswei…“ abgeschnitten */
+@media (max-width: 400px) {
+  #screen-battle .stage-hint { white-space: normal; text-overflow: clip; }
+}
+
+/* v20: Kalender-Screen. Der mitlaufende Baum (sticky) nahm auf kleinen Handys ein Drittel der Höhe weg und deckte beim Scrollen
+   die Missionen darunter zu („To the Moon“ ließ sich kaum antippen). */
+@media (max-height: 760px) {
+  .x-cal-top { position: static; }
+}
+/* lange Wörter („Beratungsgespräch“) liefen neben dem Knopf aus der Karte */
+.x-grand-meta, .x-grand-meta .sub { overflow-wrap: break-word; hyphens: auto; }

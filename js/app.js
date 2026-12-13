@@ -79,7 +79,7 @@ function show(id) {
   if (id === 'screen-map') { map.invalidate(); if (save.profile) online.fetchState(); dailyCheck(); adTick(); } // v12: Anzeige sofort, nicht erst mit dem nächsten Sekundentick
   if (id === 'screen-collection') { teamInstances(); collection.show(save); }
   if (id === 'screen-quests') questsScreen.show(save, today);
-  if (id === 'screen-leaderboard') { leaderboard.show({ save, state: online.lastState, available: online.available }); online.fetchState().then(() => { if (current === 'screen-leaderboard') leaderboard.show({ save, state: online.lastState, available: online.available }); }); }
+  if (id === 'screen-leaderboard') { showLeaderboard(); online.fetchState().then(showLeaderboard); }
   if (id === 'screen-profile') showProfile();
   if (id === 'screen-shop') shop.show(save);
   if (id === 'screen-victory') showVictoryFace();
@@ -113,7 +113,7 @@ function onBackKey() {
   const el = $(`#${current}`);
   if (current === 'screen-battle') {
     const done = el.querySelector('.overlay:not(.hidden) .done');
-    return done ? done.click() : toast('Aufgeben: × oben rechts.');
+    return done ? done.click() : toast('Aufgeben: × oben links.');
   }
   if (current === 'screen-duel') { // v11: wie im Kampf, kein Popup über dem laufenden Duell
     const done = el.querySelector('.d-overlay:not(.hidden) .d-done');
@@ -170,6 +170,7 @@ function persist() {
   updateHud();
   ticker.refresh(); // Anführer kann gewechselt haben (Christian-Effekt)
   online.syncSoon();
+  showLeaderboard(); // v20: eigene Zeile sofort mit den neuen Werten
 }
 // Zwei Tabs oder App + Browser-Tab teilen sich den Spielstand: speichert der andere, übernimmt dieser dessen Stand, statt ihn
 // später mit dem alten zu überschreiben. Ein laufender Kampf oder eine Quest bucht ihr Ergebnis dann auf den neuen Stand.
@@ -232,7 +233,7 @@ function gainXp(n) {
   const r = addXp(save, n);
   for (const lv of r.levelUps) {
     pendingLevelUps.push(lv);
-    if (lv % 5 === 0 && lv <= 20) online.postEvent('level', `ist Trainer Lv. ${lv} geworden!`);
+    if (lv % 5 === 0) online.postEvent('level', `ist Trainer Lv. ${lv} geworden!`); // v20: auch über Lv. 20 (vorher verstummte der Feed für die Besten)
   }
   if (current !== 'screen-catch' && current !== 'screen-battle' && current !== 'screen-duel') showLevelUps();
 }
@@ -286,6 +287,7 @@ const online = createOnline({
     banner(st.nameTaken ? `Der Name „${save.profile?.nickname}“ ist online schon vergeben. Hier tippen und im Profil umbenennen.` : '', 'name');
     updateHud();
     if (current === 'screen-profile') showProfile();
+    showLeaderboard();
   },
 });
 
@@ -536,6 +538,24 @@ const questsScreen = createQuestsScreen({
   onAdvent() { sfx.play('click'); showAdvent(); },
 });
 const leaderboard = createLeaderboardScreen({ el: $('#screen-leaderboard') });
+// v20: Sicherung wählen (vor Zurücksetzen/Einfügen, Tagessicherung, nicht lesbarer Stand). Zurückholen tauscht mit dem aktuellen Stand.
+async function chooseRestore() {
+  const list = storage.backups();
+  if (!list.length) return toast('Keine Sicherung da.');
+  const day = d => (d ? ` vom ${d.split('-').reverse().join('.')}` : '');
+  const html = `<p class="sub">Der aktuelle Stand wird dabei selbst zur Sicherung, du kannst also wieder zurück.</p><div class="restore-list">${list.map(b => `
+    <button class="restore-pick" data-choice="${b.id}"><b>${esc(b.label)}${day(b.day)}</b><span>${b.id === 'rescue' ? 'Lässt sich nicht laden. Tippen kopiert ihn zum Weiterschicken.' : `${esc(b.nickname || '?')} · Lv. ${b.level} · ${fmt(b.sats)} Sats`}</span></button>`).join('')}</div>`;
+  const id = await popup({ title: 'Sicherung zurückholen', icon: 'gear', html, buttons: [{ label: 'Abbrechen' }] });
+  if (typeof id !== 'string') return;
+  if (id === 'rescue') {
+    try { await navigator.clipboard.writeText(storage.backupText('rescue') || ''); toast('Kopiert.'); } catch { popup({ title: 'Nicht lesbarer Stand', html: `<textarea readonly class="export">${esc(storage.backupText('rescue') || '')}</textarea>` }); }
+    return;
+  }
+  if (storage.restore(id)) location.reload(); else toast('Diese Sicherung lässt sich nicht laden.');
+}
+// v20: bei jedem neuen Online-Stand (Poll jede Minute, eigenes Senden) neu zeichnen, solange die Rangliste offen ist;
+// vorher blieb sie bis zum nächsten Tab-Wechsel auf dem Stand vom Öffnen stehen
+function showLeaderboard() { if (current === 'screen-leaderboard') leaderboard.show({ save, state: online.lastState, available: online.available, live: online.live }); }
 // Spielstand einfügen (Profil und Onboarding): prüfen, migrieren, speichern, neu laden
 function importSave(text) {
     let data = null;
@@ -546,6 +566,7 @@ function importSave(text) {
       return false;
     }
     const { _key, ...rest } = data, next = migrate(rest);
+    storage.backupNow(); // v20: der bisherige Stand bleibt als Sicherung (Profil → Sicherung zurückholen)
     if (!storage.save(next)) { toast('Speichern fehlgeschlagen: Speicher voll oder gesperrt.'); return false; }
     save = next; seenSats = null;
     if (typeof _key === 'string') online.importKey?.(_key);
@@ -564,7 +585,7 @@ const profile = createProfileScreen({
   },
   onAvatar(id) { if (save.profile && RUETHER_BY_ID[id]) { save.profile.avatar = id; persist(); } },
   hasBackup: () => storage.hasBackup(),
-  onRestore() { if (storage.restore()) location.reload(); else toast('Keine Sicherung da.'); }, // v13.1
+  onRestore: chooseRestore, // v13.1, v20: Auswahl aus allen Sicherungen
   onSettings({ sound, haptics, flight, snowOff }) {
     const was = !!save.settings.flight;
     save.settings = { ...save.settings, sound: !!sound, haptics: !!haptics, flight: !!flight, snowOff: !!snowOff };
@@ -586,7 +607,7 @@ const profile = createProfileScreen({
   },
   // Nur bekannte Versionen; v2/v3 brauchen box (sonst überschriebe ein leerer Stand den alten). Erfolg erst nach dem Speichern.
   onImport: importSave,
-  onReset() { storage.clear(); location.reload(); },
+  onReset() { storage.clear(true); location.reload(); }, // v20: der gelöschte Stand bleibt als Sicherung
   onShop() { show('screen-shop'); },
   onTogether() { // v11: braucht nur das Profil; nicht mitten im Haunebu-Flug oder in der Quest
     if (!save.profile) return;
@@ -692,7 +713,7 @@ function bookArena(arena, uids, won, lost = 0) {
   // claimArena pollt selbst und sendet nur, wenn sich Besitzer oder Stufe dort ändern (lastState ist nach dem Kampf veraltet);
   // „gemeistert" nur beim ersten Mal: Farmen einer gehaltenen Arena flutete sonst Feed und ntfy-Tageslimit
   const leader = leaderInfo();
-  if (!arena.virtual) online.syncNow().then(() => online.claimArena(arena.id, w.level, leader)).then(() => updateHud()); // v12: die Anzeige hat keinen Besitzer, keinen Marker
+  if (!arena.virtual) online.syncNow({ force: true }).then(() => online.claimArena(arena.id, w.level, leader)).then(() => updateHud()); // v20: Trophäe gleich online, nicht erst nach der 5-Minuten-Sperre // v12: die Anzeige hat keinen Besitzer, keinen Marker
   if (w.mastered && first) online.postEvent('achievement', `hat ${arena.name} gemeistert!`);
   afterChange();
   return { ups, msg, unlocked: !wasUnlocked && questsUnlocked(save) };
@@ -1033,6 +1054,7 @@ function endQuest(summary) {
   const reward = questResult(save, run.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   if (reward?.firstDone) online.postEvent('quest', `hat die Haunebu-Quest „${run.mission.name}“ geschafft!`);
+  else if (reward?.newBest && summary.result === 'success') online.postEvent('quest', `hat in „${run.mission.name}“ einen neuen Bestwert geholt!`); // v20: auch nach dem ersten Mal etwas im Feed
   afterChange();
   questResultScreen.show({ mission: run.mission, setup: summary.setup || run.setup, summary, reward, team: run.insts });
   show('screen-questresult');
@@ -1143,6 +1165,7 @@ function endEvent(run, summary) {
       run.doneDay = ev.day; // die Kugel fliegt beim Zurückkommen an den Baum
       gainXp(res.reward.xp);
       if (res.reward.grand) online.postEvent('achievement', 'hat alle 24 Türen im Adventskalender geschafft!');
+      else online.postEvent('quest', `hat Tür ${ev.day} im Adventskalender geschafft!`); // v20: mehr Leben im Feed, je Tür einmal
     }
     afterChange();
     questResultScreen.show({ mission: ev.mission, setup: run.setup, summary, team: run.insts, event: { door: ev.door, res, done: doorsDone(save) } });
@@ -1409,7 +1432,7 @@ const onboarding = createOnboarding({
   el: $('#screen-onboarding'),
   avatars: RUETHERS,
   hasBackup: () => storage.hasBackup(),
-  onRestore() { if (storage.restore()) location.reload(); else toast('Keine Sicherung da.'); },
+  onRestore: chooseRestore,
   async onImport() {
     const v = await askText({ title: 'Spielstand einfügen', html: '<p class="sub">Den kopierten Spielstand (Profil → Spielstand kopieren) hier einfügen.</p><textarea class="import" rows="5" placeholder="{ … }"></textarea>', cls: 'import', ok: 'Übernehmen' });
     if (v) importSave(v);
@@ -1442,7 +1465,7 @@ function iosHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
   if (!ios || save.seen.iosHint) return;
   save.seen.iosHint = true; persist();
-  popup({ title: 'Zum Startbildschirm', html: '<p>Teilen-Symbol in Safari antippen, dann „Zum Home-Bildschirm". Dann läuft Rüther GO wie eine App.</p>' });
+  popup({ title: 'Zum Startbildschirm', html: '<p>Teilen-Symbol in Safari antippen, dann „Zum Home-Bildschirm“. Dann läuft Rüther GO wie eine App.</p>' });
 }
 
 // ---------- Debug ----------
@@ -1511,14 +1534,17 @@ $('#dbg-sats').addEventListener('click', () => { save.sats += 1000; persist(); t
 $('#dbg-xp').addEventListener('click', () => { gainXp(500); afterChange(); toast('+500 XP'); });
 $('#dbg-legendary').addEventListener('click', e => { debugLegendary = !debugLegendary; e.target.textContent = `Nächster Spawn legendär: ${debugLegendary ? 'an' : 'aus'}`; });
 $('#dbg-weakboss').addEventListener('click', e => { debugWeakBoss = !debugWeakBoss; e.target.textContent = `Boss fast tot: ${debugWeakBoss ? 'an' : 'aus'}`; });
-$('#dbg-reset').addEventListener('click', () => { storage.clear(); location.reload(); });
+$('#dbg-reset').addEventListener('click', () => { storage.clear(true); location.reload(); });
 $('#dbg-close').addEventListener('click', () => debug.classList.add('hidden'));
 
 // ---------- v11: Was ist neu / App-Update ----------
 // Einmal pro Version „Was ist neu“ (Web und App). Die App (APK) fragt dazu version.json im Repo ab und bietet eine
 // neuere APK zum Herunterladen an (der Link geht über Capacitor in den Browser, der lädt die Datei).
-const VERSION = 19;
+const VERSION = 20;
 const NEWS = [
+  'Rangliste repariert: Wer in der Android-App spielt, kam bisher nie online an. Jetzt schon. Deine eigene Zeile zeigt sofort den aktuellen Stand, „Zuletzt passiert“ bleibt frisch.',
+  'Sicherung: Das Spiel hebt jeden Tag deinen Stand vom Vortag auf, dazu den Stand vor Löschen oder Einfügen. Zurückholen im Profil unter „Sicherung zurückholen“.',
+  'Kleine Handys: Die Karte bleibt frei, der Rütherdex ist lesbar, dazu viele kleine Korrekturen.',
   'Rüther Wrapped vom 27. bis 31. Dezember: dein Jahr in Zahlen, am Ende verrät das Spiel, welcher Rüther du bist. Zum Teilen als Bild.',
   'Silvester: Am 31. läuft der Countdown, zu jeder vollen Stunde ist irgendwo schon Neujahr. Von 23 bis 3 Uhr Feuerwerk über der Karte, tipp selbst Raketen in den Himmel. Um Mitternacht das große Finale mit den Rüthers am Himmel.',
   'Wer zwischen 23 und 3 Uhr reinschaut, bekommt einen Rüther mit Partyhut und Sats in Höhe der Jahreszahl.',
@@ -1551,7 +1577,9 @@ function newsCheck() {
 // würfen jede Sekunde Fehler (Variablen weiter unten noch nicht angelegt)
 setInterval(updateBanners, 1000);
 setInterval(dailyCheck, 60_000);
-setInterval(() => { if (current === 'screen-map' || current === 'screen-leaderboard') online.fetchState().then(ok => { if (!ok) { $('#online-dot').className = 'online-dot offline'; $('#online-dot').title = 'Offline'; } }); }, CONST.STATE_POLL);
+const pollOnline = () => { if (current === 'screen-map' || current === 'screen-leaderboard') online.fetchState().then(ok => { if (!ok) { $('#online-dot').className = 'online-dot offline'; $('#online-dot').title = 'Offline'; showLeaderboard(); } }); };
+setInterval(pollOnline, CONST.STATE_POLL);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnline(); }); // v20: zurück in der App: gleich frisch, nicht bis zu einer Minute alt
 setInterval(renderStops, 30_000);
 setInterval(applyLook, 3_600_000); // v18: Look stündlich nachziehen (Tageswechsel 23./24., 29./30.12., 6./7.1.)
 sfx.setEnabled(save.settings.sound !== false);

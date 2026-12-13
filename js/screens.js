@@ -73,7 +73,7 @@ export const distText = m => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).to
 const emptyState = (icon, text, sub = '') =>
   `<div class="empty">${ico(icon, 'ico-xl empty-ico')}<p>${esc(text)}</p>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div>`;
 // Versionsanzeige im Profil; bei jedem Release mitziehen
-export const VERSION = 'v19';
+export const VERSION = 'v20';
 // Jeder Knopf-Tipp baut die Liste neu auf: ein schneller zweiter Tipp träfe das nachgerückte Exemplar (falsches verkauft oder
 // gefüttert, zwei Super-Münzen gekauft). Darum schluckt node 300 ms nach einem Knopf-Tipp alle weiteren Klicks.
 function tapGuard(node, ms = 300) {
@@ -787,7 +787,7 @@ export function createLeaderboardScreen({ el }) {
         row.querySelector('.lsub').innerHTML = `Lv. ${Number(p.level) || 1} · ${fmt(p.sats | 0)}${ico('coin', 'ico-in')}${p.mastered ? `· ${ico('star', 'ico-in')}${p.mastered | 0}` : ''}`;
         list.appendChild(row);
       });
-      const now = state?.now || Date.now();
+      const now = Date.now(); // v20: jetzt, nicht der Zeitpunkt des Stands (sonst stimmen „vor 5 Min.“-Angaben bei altem Stand nicht)
       const items = state?.feed || [];
       if (!items.length) feed.innerHTML = '<p class="hint feed-empty">Noch nichts passiert.</p>';
       for (const f of items) {
@@ -825,12 +825,9 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     const v = await askText({ title: 'Spielstand einfügen', html: '<p class="sub">Hier den kopierten Spielstand einfügen. Der aktuelle wird ersetzt.</p><textarea class="import" rows="5" placeholder="{ … }"></textarea>', cls: 'import', ok: 'Übernehmen' });
     if (v) onImport(v);
   });
-  $('.restore').addEventListener('click', async () => { // v13.1: Sicherung vom Zurücksetzen zurückholen
-    const i = await popup({ title: 'Sicherung zurückholen?', html: '<p>Der gesicherte Spielstand von vor dem Zurücksetzen ersetzt den aktuellen.</p>', buttons: [{ label: 'Abbrechen' }, { label: 'Zurückholen', primary: true }] });
-    if (i === 1) onRestore?.();
-  });
+  $('.restore').addEventListener('click', () => onRestore?.()); // v13.1, v20: Auswahl aller Sicherungen (app.js chooseRestore)
   $('.reset').addEventListener('click', async () => {
-    const i = await popup({ title: 'Spielstand löschen?', html: '<p>Alle Rüthers, Sats, Erfolge und dein Profil sind dann weg. Das lässt sich nicht rückgängig machen.</p>', buttons: [{ label: 'Abbrechen', primary: true }, { label: 'Löschen', danger: true }] });
+    const i = await popup({ title: 'Spielstand löschen?', html: '<p>Alle Rüthers, Sats, Erfolge und dein Profil sind dann weg. Eine Sicherung bleibt, zurückholen geht hier im Profil oder beim Neustart.</p>', buttons: [{ label: 'Abbrechen', primary: true }, { label: 'Löschen', danger: true }] });
     if (i === 1) onReset();
   });
   const settingsChanged = () => onSettings({ sound: $('.set-sound').checked, haptics: $('.set-haptics').checked, flight: $('.set-flight').checked, snowOff: $('.set-snowoff').checked });

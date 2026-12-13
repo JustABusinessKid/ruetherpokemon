@@ -155,10 +155,33 @@ Kämpfen, Quests und Stops funktionieren ohne Netz, der Punkt unten links wird
 grau und die Rangliste zeigt den letzten bekannten Stand mit Offline-Hinweis.
 
 Lokal (localhost, 127.0.0.1) bleibt das Spiel offline, damit Testläufe nicht in
-der echten Rangliste landen. Zum Testen `?online=ruether-go-test-<zufall>`
+der echten Rangliste landen. Ausnahme ist die Android-App: Capacitor läuft unter
+`https://localhost`, gehört aber in die echte Rangliste (bis v19 blieb sie
+deshalb versehentlich offline, ab v20 ist sie online).
+
+Die eigene Zeile in der Rangliste zeigt immer die aktuellen Werte des Geräts,
+auch zwischen zwei Meldungen (die gehen wegen des ntfy-Kontingents höchstens
+alle 5 Minuten raus, ein Arenasieg sofort, und beim Verlassen der App oder
+des Tabs alles Ausstehende). Schlägt das Senden fehl, versucht es
+das Spiel nach einer Minute erneut. Geht die Uhr eines Geräts falsch, rechnet es
+mit der Uhrzeit von ntfy. Zum Testen `?online=ruether-go-test-<zufall>`
 anhängen: Dann läuft es über dieses eigene Topic, ohne Snapshot. Zwei Tabs mit
 verschiedenen Ports (eigener Spielstand und Schlüssel je Port) sehen sich
 gegenseitig in der Rangliste.
+
+## Sicherungen (v20)
+
+Im selben Browser-Speicher wie der Spielstand liegen bis zu drei Sicherungen,
+Profil → „Sicherung zurückholen“ zeigt sie mit Name, Level und Sats:
+
+- **Tagessicherung:** einmal am Tag der Stand vom Ende des Vortags.
+- **Vor Löschen oder Einfügen:** „Spielstand löschen“ und „Spielstand einfügen“ heben den alten Stand auf.
+- **Nicht lesbarer Stand:** lässt sich ein Spielstand nicht laden (kaputt oder aus einer neueren Version), bleibt er erhalten
+  und lässt sich kopieren, statt beim nächsten Speichern überschrieben zu werden.
+
+Zurückholen tauscht: Der bisherige Stand wird selbst zur Sicherung. Gegen einen Gerätewechsel oder gelöschte Browserdaten hilft
+das nicht, dafür bleibt „Spielstand kopieren“ (mit Online-Schlüssel). Den Online-Stand (Rangliste, Arenen) sichert
+`online/state-backup-JJJJMMTT.json`.
 
 ## Test-Modus
 
