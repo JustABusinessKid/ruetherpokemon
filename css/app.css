@@ -489,3 +489,13 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .pin-error { color: var(--red, #e0533f); margin: 0; }
 .pin-gate.shake { animation: pin-shake .4s steps(6, end); }
 @keyframes pin-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+
+/* v21: Ladebildschirm beim Betreten von Gebäuden (Ibiza-Vorschau) */
+.q-loading { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: #14223a; animation: q-load-in .2s steps(3) both; }
+.q-loading-card { width: min(80vw, 320px); padding: 18px; text-align: center; color: var(--paper); }
+.q-loading-place { margin: 0 0 4px; font: 700 12px/1 var(--font-pixel); letter-spacing: 2px; color: var(--amber); text-transform: uppercase; }
+.q-loading-card h2 { margin: 0 0 16px; font: 700 24px/1.1 var(--font-pixel); }
+.q-loading-bar { height: 12px; border: 3px solid var(--paper); background: #0b1424; }
+.q-loading-bar i { display: block; height: 100%; background: var(--amber); animation: q-load-bar .9s steps(10, end) both; }
+@keyframes q-load-bar { from { width: 0; } to { width: 100%; } }
+@keyframes q-load-in { from { opacity: 0; } }

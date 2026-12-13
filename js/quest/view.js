@@ -122,7 +122,7 @@ const HTML = `
   <div class="q-row q-ctrl"><button class="q-pause">Pause</button><button class="q-soap hidden">Seife</button><button class="q-throw hidden">Werfen</button><button class="q-extract primary" disabled>Abheben</button><button class="q-quit danger">Aufgeben</button></div>
 </div>`;
 
-export function createQuestScreen({ el, onEnd, onProgress }) {
+export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   let eventRun = false; // v20: Event-Mission (Türchen, Weihnachten, Neujahr): ohne Haunebu
   el.classList.add('q-screen');
   el.innerHTML = HTML;
@@ -931,6 +931,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
       // ---------- v18 §6 ----------
       case 'use': {
         const D = st.legend[e.ch] || {}, at = { x: e.x, y: e.y - (D.tall ? 1.5 : 1.1) };
+        if (D.enter && onPortal) { sfx.play('tap'); onPortal(D.enter, { x: Math.floor(e.x), y: Math.floor(e.y) }, D.name); break; } // v21: Tür der Ibiza-Vorschau
         if (e.content === 'trap') { text(at, e.text, RED, 15, 1800); text({ u: e.unit }, 'hängt fest', RED, 13, 1600); sfx.play('warn'); haptic(40); break; }
         if (e.content === 'empty') { text(at, e.text, PAPER, 13, 1300); sfx.play('tap'); break; }
         if (e.text) text(at, e.text, GOLD, 15, 1600);
@@ -2366,7 +2367,7 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     msg('Du spielst allein weiter.');
   }
 
-  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1 } = {}) {
+  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
     festive = !!fest; brokenN = 0; eventRun = !!(m && EVENT_BY_ID[m.id]);
@@ -2424,7 +2425,8 @@ export function createQuestScreen({ el, onEnd, onProgress }) {
     document.addEventListener('visibilitychange', onHide);
     running = true; paused = true; lastTs = 0;
     raf = requestAnimationFrame(frame);
-    showIntro(coop ? false : tutorial ?? !tutSeen()); // Koop: nie Tutorial
+    if (intro) showIntro(coop ? false : tutorial ?? !tutSeen()); // Koop: nie Tutorial
+    else setPaused(false); // v21: Wechsel zwischen Ibiza-Karten ohne Briefing
     if (coop) linkUp(); // erst jetzt: vorher fehlen Karte und Bilder für Schnappschüsse und Events
   }
 

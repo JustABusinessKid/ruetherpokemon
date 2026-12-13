@@ -1006,7 +1006,9 @@ const loadQuestView = () => (questView ||= import('./quest/view.js').catch(e => 
 // Ein Quest-Screen für Solo, Koop und Rennen; onProgress geht nur im Rennen an den Partner (lobby.progress prüft das)
 async function questScreenReady() {
   const view = await loadQuestView();
-  return (questScreen ||= view.createQuestScreen({ el: $('#screen-quest'), onEnd: endQuest, onProgress: p => lobby.progress(p) }));
+  questScreen ||= view.createQuestScreen({ el: $('#screen-quest'), onEnd: endQuest, onProgress: p => lobby.progress(p), onPortal: ibizaPortal });
+  if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__quest = questScreen; // Debug: Zustand/Befehle von außen (Tests)
+  return questScreen;
 }
 // v9 §3: Solo-Missionen nehmen das stärkste Exemplar dieses Rüthers
 const soloInst = id => save.box.filter(i => i.id === id).sort((a, b) => fighterStats(RUETHER_BY_ID[b.id], b).btc - fighterStats(RUETHER_BY_ID[a.id], a).btc)[0] || null;
@@ -1529,18 +1531,50 @@ function dbgQuest(id, kieser = false) {
 $('#dbg-quest').addEventListener('click', () => dbgQuest(dbgMission.value));
 $('#dbg-bernd').addEventListener('click', () => dbgQuest('camping', true));
 $('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
-// v21: Ibiza-Vorschau (August-Update): freie Erkundung der Resort-Karte mit dem Team, ohne Gegner, Zeit und Belohnung
-$('#dbg-ibiza').addEventListener('click', async () => {
-  debug.classList.add('hidden');
-  if ((questRun && !questRun.ended) || flying) return;
-  const insts = teamInstances().slice(0, CONST.TEAM_SIZE);
-  if (!insts.length) return toast('Stell erst ein Team auf.');
-  const [{ default: mission }] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
+// v21: Ibiza-Vorschau (August-Update): freie Erkundung der Resort-Karte mit dem Team, ohne Gegner, Zeit und Belohnung.
+// Türen (legend.enter) wechseln mit Ladebildschirm in die Innenkarte und zurück an dieselbe Tür (ibizaPortal)
+let ibiza = null; // { outside, inside, back: {x, y} }
+async function startIbiza(mission, { intro = true } = {}) {
+  const insts = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   const setup = pickSetup(mission, Math.random);
   questRun = { mission, setup, insts, event: { kind: 'preview', id: mission.id, mission }, home: null, beam: null };
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
-  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false });
+  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, intro });
+}
+// Außenkarte mit Fußmatte (Start) direkt vor der Tür, durch die man herauskommt
+function outsideAt(m, x, y) {
+  const rows = m.layouts[0].map.map(r => r.replace(/P/g, ','));
+  const ok = (a, b) => rows[b] && ',._:=+'.includes(rows[b][a]);
+  for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const a = x + dx, b = y + dy;
+    if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q))) {
+      for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rows[b + q] = rows[b + q].slice(0, a + p) + 'P' + rows[b + q].slice(a + p + 1);
+      return { ...m, layouts: [{ ...m.layouts[0], map: rows, gate: [a, b] }] };
+    }
+  }
+  return m;
+}
+async function ibizaPortal(target, at, name) {
+  if (!ibiza || flying) return;
+  flying = true;
+  const into = target !== 'back', m = into ? ibiza.inside[target] : outsideAt(ibiza.outside, ibiza.back.x, ibiza.back.y);
+  if (into) ibiza.back = at;
+  const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
+  scr.innerHTML = `<div class="q-loading-card"><p class="q-loading-place">Playa Rüther</p><h2>${esc(into ? m?.name || name : 'Draußen')}</h2><div class="q-loading-bar"><i></i></div></div>`;
+  document.body.appendChild(scr);
+  try {
+    if (m) await Promise.all([startIbiza(m, { intro: false }), new Promise(r => setTimeout(r, 900))]);
+  } finally { scr.remove(); flying = false; }
+}
+$('#dbg-ibiza').addEventListener('click', async () => {
+  debug.classList.add('hidden');
+  if ((questRun && !questRun.ended) || flying) return;
+  if (!teamInstances().length) return toast('Stell erst ein Team auf.');
+  const [mod] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
+  ibiza = { outside: mod.default, inside: mod.INTERIORS, back: null };
+  questRun = null;
+  await startIbiza(mod.default);
 }); // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
 // v10: alle Quest-Fähigkeiten gratis auf Stufe 3, die erste Pool-Fähigkeit ausgerüstet
 $('#dbg-abilities').addEventListener('click', () => {

@@ -6,6 +6,8 @@ Ortsnamen: Lage aus dem offiziellen Resortplan 2026, per Passpunkten (Pools, Kre
 Aufruf: python -X utf8 tools/ibiza_osm.py [--refresh]"""
 import json, math, pathlib, sys, urllib.parse, urllib.request
 from PIL import Image, ImageDraw
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ibiza_inside as inside
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs/superpowers/research/ibiza-osm.json"
@@ -148,6 +150,26 @@ def main():
         (960, 295, "Minigolf"), (672, 532, "Tennis"),
     ]
     labels = [[*T(x, y), t] for x, y, t in LABELS]
+    # Tueren: je Gebaeude mit Innenkarte eine Tuer auf dem begehbaren Feld neben der Wand, das dem Ortsnamen am naechsten liegt
+    DOOR = {"Rezeption Palace · Salinas · Piacere": "lobby-palace", "La Sal": "la-sal", "Shop": "shop", "Xtra Time": "xtra-time",
+            "Kongresszentrum": "kongress", "Zentropia Spa · Gym": "spa", "La Doña": "la-dona", "Il Palazzo": "il-palazzo",
+            "Rezeption White Island": "savina", "Sa Prunera": "sa-prunera", "First, Wine": "first-wine", "Portofino": "portofino",
+            "Flügel 2000": "wing", "Flügel 3000": "wing", "Flügel 4000": "wing", "Flügel 5000": "wing", "Flügel 6000": "wing",
+            "Flügel 7000": "wing", "Flügel 8000 · Shop": "wing", "Flügel 9000": "wing"}
+    CHARS = iter("abcdefghjlmnopqrstuvyz0123456789")
+    legend = {}
+    for lx, ly, t in labels:
+        if t not in DOOR: continue
+        best = None
+        for y in range(1, HT - 1):
+            for x in range(1, WT - 1):
+                if rows[y][x] not in ",._:=+" or not any(rows[y + b][x + a] == "#" for a, b in ((0, -1), (0, 1), (-1, 0), (1, 0))): continue
+                dd = (x - lx) ** 2 + (y - ly) ** 2
+                if dd < 14 ** 2 and (best is None or dd < best[0]): best = (dd, x, y)
+        if not best: print("keine Tuer fuer", t); continue
+        ch = next(CHARS)
+        rows[best[2]][best[1]] = ch
+        legend[ch] = {"art": "q-tuerschild", "name": f"Eingang {t}", "ms": 300, "n": 1e9, "cd": 600, "enter": DOOR[t], "quiet": True}
     # Start: Fussmatte am Kreisel vor der Palace-Einfahrt; Ziel Z am Strand
     sx, sy = (round(v) for v in tile(38.87800, 1.40128))
     def free(x, y): return inb(x, y) and rows[y][x] in ",._:+="
@@ -167,19 +189,20 @@ def main():
         "intro": f"Vorschau fürs August-Update: das ganze Resort nach echten Grundrissen (OpenStreetMap), {RES:g} m je Feld. Gebäude sind noch nicht begehbar.",
         "hint": "Tippen = hinlaufen, zwei Finger oder +/− = zoomen, Karte = Übersicht.",
         "texts": {"success": "Fertig erkundet.", "fail": "Vorschau beendet."},
-        "labels": labels,
+        "labels": labels, "legend": legend,
         "layouts": [{"id": "resort", "name": "Resort (OSM)", "gate": [sx, sy], "map": ["".join(r) for r in rows],
                      "variants": [{"id": "leer", "name": "Leer", "desc": "Ohne Gäste", "enemies": []}]}],
     }
     js = ("// Erzeugt von tools/ibiza_osm.py aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL). Nicht von Hand ändern.\n"
           "// Debug „Ibiza erkunden“: freie Vorschau der Open-World-Karte fürs August-Update, ohne Gegner, ohne Belohnung.\n"
-          f"export default {json.dumps(mission, ensure_ascii=False)};\n")
+          f"export default {json.dumps(mission, ensure_ascii=False)};\n"
+          f"// Innenkarten (tools/ibiza_inside.py), Schlüssel = enter der Türen\nexport const INTERIORS = {json.dumps(inside.build(), ensure_ascii=False)};\n")
     (ROOT / "js/quest/ibiza.js").write_text(js, encoding="utf-8")
     prev = Image.new("RGB", (WT, HT))
     COL = {",": (120, 170, 90), ":": (236, 214, 160), "W": (40, 110, 170), "w": (70, 200, 230), "#": (230, 225, 215), "_": (90, 90, 96),
            ".": (200, 195, 185), "+": (190, 110, 80), "=": (160, 110, 60), "~": (250, 250, 250), "T": (40, 120, 50), "H": (70, 110, 60), "P": (255, 200, 0), "Z": (255, 0, 0)}
     for y in range(HT):
-        for x in range(WT): prev.putpixel((x, y), COL[rows[y][x]])
+        for x in range(WT): prev.putpixel((x, y), COL.get(rows[y][x], (255, 0, 255)))
     prev.resize((WT * 3, HT * 3), Image.NEAREST).save(ROOT / "docs/superpowers/research/ibiza-karten/09-kachelkarte-osm.png")
     print(f"{WT} x {HT} Kacheln, Passpunkt-Fehler max {err:.1f} Kacheln, Start {sx},{sy}, Ziel {zx},{zy}")
 

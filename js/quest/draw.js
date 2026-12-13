@@ -43,6 +43,12 @@ export const THEMES = {
     w1: '#f1ede4', w2: '#ebe6db', w3: '#b9b2a2', wl: '#ffffff', wf: '#7fb6d8', q1: '#1d5f94', q2: '#2470ab', q3: '#3f8cc6', ql: '#cfeefa',
     t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48', h1: '#4f8a3a', h2: '#3d7330', h3: '#2a5523', hl: '#6aa84d',
     v1: '#f7f5ef', v2: '#d8d2c4', v3: '#5f676f' },
+  // v21: Innenräume der Ibiza-Vorschau (1 Kachel = 1 m): Wände hell verputzt, , Teppich, : Naturstein, ~ Tisch/Sofa, H Tresen, T Pflanze
+  resortin: { bg: '#2a241e', resort: true, indoor: true, cone: '#3F8EF5', coneK: 1.3, f1: '#e9e3d6', f2: '#e1dacb', fd: '#c7bea9',
+    g1: '#8a3f3a', g2: '#7f3935', g3: '#6b2e2b', y1: '#d8cbb0', y2: '#cfc1a4', y3: '#b5a688', a1: '#55575d', a2: '#525459',
+    o1: '#4fc7e8', o2: '#3db3d9', o3: '#9ae6f7', oc: '#f4f1ea', k1: '#c4704a', k2: '#b4633f', d1: '#b8834c', d2: '#966638',
+    w1: '#f4efe4', w2: '#e2d9c6', w3: '#9a8f7a', wl: '#ffffff', wf: '#c9a24a', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48',
+    v1: '#f7f5ef', v2: '#d8d2c4', v3: '#5f676f', c1: '#8a5d36', c2: '#6b4526', c3: '#b0824e' },
 };
 // Rückfall für neue Kacheln (W, T) in alten Paletten
 const T0 = { n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#B03B2B', r2: '#2F6B4F', fl: '#F4E8C8', q1: '#2f6f9f', q2: '#3a7fb2', q3: '#5c9fcf', ql: '#bfe3f5', k1: '#cfc4a6', k2: '#b8ab8a', k3: '#8f8468', s1: '#e2cf98', s2: '#cdb87e', t1: '#6aa845', t2: '#3f7a34', t3: '#25521f', tr: '#6b4423', h1: '#3f7a34', h2: '#2f6128', h3: '#1d461b', hl: '#5c9a45', p1: '#b08250', p2: '#7d5530', c1: '#f1ece0', c2: '#cfc8b6', c3: '#9a9384' };
@@ -772,6 +778,18 @@ function resortFloor(g, t, st, x, y, ch) {
 }
 function resortTile(g, t, st, x, y) {
   const ch = st.tiles[y * st.w + x], r = k => hash(x, y, k), at = (dx, dy) => tileAt(st, x + dx, y + dy);
+  if (t.indoor) { // Innenraum
+    if (ch === '#') return wall(g, t, st, x, y);
+    const base = RFLOOR.includes(ch) ? ch : resortBase(st, x, y);
+    if (base === ',') { px(g, (x + y) % 2 ? t.g1 : t.g2, 0, 0, 16, 16); if (hash(x, y, 1) < 0.2) px(g, t.g3, Math.floor(hash(x, y, 2) * 14), Math.floor(hash(x, y, 3) * 14), 2, 1); }
+    else if (base === ':') { px(g, (x + y) % 2 ? t.y1 : t.y2, 0, 0, 16, 16); px(g, t.y3, 0, 0, 16, 1); px(g, t.y3, 0, 0, 1, 16); }
+    else resortFloor(g, t, st, x, y, base);
+    if (ch === 'w') return resortTile(g, { ...t, indoor: false }, st, x, y);
+    if (ch === '~') { g.fillStyle = 'rgba(30,42,34,.25)'; g.fillRect(4, 26, 26, 4); px(g, INK, 2, 3, 12, 10); px(g, t.c3, 3, 4, 10, 8); px(g, t.c1, 3, 10, 10, 2); px(g, PAPER, 6, 6, 3, 2); px(g, t.c2, 1, 6, 1, 4); px(g, t.c2, 14, 6, 1, 4); }
+    else if (ch === 'H') { px(g, INK, 0, 1, 16, 14); px(g, t.c1, 0, 2, 16, 8); px(g, t.c3, 0, 2, 16, 2); px(g, t.c2, 0, 10, 16, 4); if (hash(x, y, 5) < 0.4) { px(g, PAPER, 4, 3, 2, 2); px(g, '#3F8EF5', 9, 3, 2, 2); } }
+    else if (ch === 'T') plant(g, t);
+    return;
+  }
   if (ch === '#') {
     const open = c => c !== '#';
     px(g, (x + y) % 2 ? t.w1 : t.w2, 0, 0, 16, 16);
