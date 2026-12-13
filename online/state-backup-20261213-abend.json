@@ -1,0 +1,481 @@
+{
+ "v": 1,
+ "lastMsgTime": 1797189177,
+ "players": {
+  "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
+   "nickname": "Adolf",
+   "avatar": "micha",
+   "sats": 41946,
+   "dex": 20,
+   "trophies": 56,
+   "mastered": 6,
+   "level": 30,
+   "xp": 1160,
+   "leader": {
+    "id": "micha",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "t": 1797189176533
+  },
+  "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
+   "nickname": "BTC",
+   "avatar": "christian",
+   "sats": 138126,
+   "dex": 20,
+   "trophies": 87,
+   "mastered": 5,
+   "level": 37,
+   "xp": 4770,
+   "leader": {
+    "id": "hildegard",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "t": 1796880474084
+  },
+  "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
+   "nickname": "Hagen",
+   "avatar": "christian",
+   "sats": 100,
+   "dex": 0,
+   "trophies": 0,
+   "mastered": 0,
+   "level": 1,
+   "xp": 0,
+   "leader": null,
+   "t": 1793176717709
+  },
+  "7m7Zljzy8dZMidCIB1asou38guPje42tTZlgStaRxaY": {
+   "nickname": "Tester",
+   "avatar": "christian",
+   "sats": 535,
+   "dex": 1,
+   "trophies": 0,
+   "mastered": 0,
+   "level": 1,
+   "xp": 20,
+   "leader": {
+    "id": "viktor",
+    "rarity": "normal",
+    "level": 1
+   },
+   "t": 1796997906440
+  }
+ },
+ "arenas": {
+  "pcsale": {
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "leader": {
+    "id": "christian",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1792171946454
+  },
+  "huettenberg": {
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "leader": {
+    "id": "christian",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1792176783639
+  },
+  "worringen": {
+   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+   "leader": {
+    "id": "micha",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1796930952830
+  },
+  "keller": {
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "leader": {
+    "id": "christian",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1791657331979
+  },
+  "neuschwabenland": {
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "leader": {
+    "id": "christian",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1791657429214
+  },
+  "kieser": {
+   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+   "leader": {
+    "id": "micha",
+    "rarity": "legendaer",
+    "level": 20
+   },
+   "level": 5,
+   "since": 1797181545787
+  }
+ },
+ "events": [
+  {
+   "at": 1797181545787,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5).",
+   "m": "3XEvLrUhCdorMJr0"
+  },
+  {
+   "at": 1797181545288,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "hat Kieser Training Lindenthal gemeistert!",
+   "m": "GqxauMFlok7a_dBP"
+  },
+  {
+   "at": 1797181495301,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 4).",
+   "m": "sssEDtx1TgeYjc5a"
+  },
+  {
+   "at": 1797181444155,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 3).",
+   "m": "WZ5qfPuyKV1mBXKr"
+  },
+  {
+   "at": 1797181443697,
+   "nickname": "Adolf",
+   "kind": "level",
+   "text": "ist Trainer Lv. 30 geworden!",
+   "m": "g3kIdFbcfhdIoYM6"
+  },
+  {
+   "at": 1797181395611,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 2).",
+   "m": "-oAQXbzmW-eOa9IK"
+  },
+  {
+   "at": 1797181351264,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 1).",
+   "m": "fbIEsJxotiWRzTlM"
+  },
+  {
+   "at": 1796996615985,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
+   "m": "tc1RH4WPAKLftdm6"
+  },
+  {
+   "at": 1796930952830,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Rütherschanze Worringen erobert (Lv. 5) und BTC rausgeworfen.",
+   "m": "2Dt2LK9NShqsz-Cf"
+  },
+  {
+   "at": 1796837965502,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
+   "m": "SdwGng086e0Hd2Sg"
+  },
+  {
+   "at": 1796837964269,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "bL2PMpwn6Hs7df6D"
+  },
+  {
+   "at": 1796794078420,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
+   "m": "valky5Gq9LLgbhu-"
+  },
+  {
+   "at": 1796708702726,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "lM_s46JipfhzErAk"
+  },
+  {
+   "at": 1796708701363,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "gV0pakTIyYeWYwp2"
+  },
+  {
+   "at": 1796708690230,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
+   "m": "wQJKeYcCPzxj517J"
+  },
+  {
+   "at": 1796708683605,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "fBkok0uhjwveonHm"
+  },
+  {
+   "at": 1796708679162,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "ZMTuoqwQXYkqbL2y"
+  },
+  {
+   "at": 1796473385602,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "qJABN4aOb_mRuTS2"
+  },
+  {
+   "at": 1796473380179,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "MIVkHbZoSpXmeIum"
+  },
+  {
+   "at": 1796473376357,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
+   "m": "Jhzi9INoVGsKklbu"
+  },
+  {
+   "at": 1796473372294,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Hildegard erschaffen!",
+   "m": "CG3PJMeUxvsJjzwc"
+  },
+  {
+   "at": 1796362229385,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "uQ5Ucmilvek0C652"
+  },
+  {
+   "at": 1796362225578,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "F60y4e0MXj7hZ8hs"
+  },
+  {
+   "at": 1796362224279,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "46Mwtc2xdb2uHYW1"
+  },
+  {
+   "at": 1796235305779,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
+   "m": "kGGib_vLxMk4mbNZ"
+  },
+  {
+   "at": 1796235304438,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "pIjeTo10CfB6oOfB"
+  },
+  {
+   "at": 1796128503418,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "VonlnHZRe6bbpB-l"
+  },
+  {
+   "at": 1796128501287,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "ZcME2rfCDIYAWtHb"
+  },
+  {
+   "at": 1796128499056,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "9H3Yg1URJ5StwZ8e"
+  },
+  {
+   "at": 1796128492260,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
+   "m": "_Awpy6euM80dxh-7"
+  },
+  {
+   "at": 1796128488510,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "ve6eR9ZUHZfFhU20"
+  },
+  {
+   "at": 1796128223607,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Ramona Rüther gefangen!",
+   "m": "hw_GwItpmFZfiJiS"
+  },
+  {
+   "at": 1795985534355,
+   "nickname": "BTC",
+   "kind": "achievement",
+   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
+   "m": "ZUJlJ3zgLoJtV0W8"
+  },
+  {
+   "at": 1795945639445,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
+   "m": "WK7_ZUjPiBsEF-2m"
+  },
+  {
+   "at": 1795883459342,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "77mMCqyKDdwoH4at"
+  },
+  {
+   "at": 1795883457769,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "gY8UgrAzBFJMZ7rS"
+  },
+  {
+   "at": 1795725525624,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "OEEYNT_TQf6EhcU-"
+  },
+  {
+   "at": 1795725519071,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "c5Ws1G7dW5sAkl7n"
+  },
+  {
+   "at": 1795725517480,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "gRZmn2nmg_5kv20h"
+  },
+  {
+   "at": 1795175440798,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "3b8EQ9cZFlyipNuW"
+  },
+  {
+   "at": 1795175435525,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Hildegard erschaffen!",
+   "m": "-neGNK37LHitd-Lm"
+  },
+  {
+   "at": 1795175433952,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
+   "m": "Ar8ExFt1hRZcBcpT"
+  },
+  {
+   "at": 1795175428282,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "0QulmQavnts_iApR"
+  },
+  {
+   "at": 1795175423258,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "sWYouqiKppesJB6k"
+  },
+  {
+   "at": 1795017706694,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Viktor gefangen!",
+   "m": "jhzcJJYgbaibxbm7"
+  },
+  {
+   "at": 1794640555372,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "4c_u0E7ZbCgor9XA"
+  },
+  {
+   "at": 1794339378932,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
+   "m": "-Ysd1SHzNih956Gy"
+  },
+  {
+   "at": 1794339377264,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
+   "m": "0Hr1rK2jI7lKyXP2"
+  },
+  {
+   "at": 1794316545655,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "rCv5w6l_TuT4tD9o"
+  },
+  {
+   "at": 1794316542578,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "SnsEZXTr1tPt4XGi"
+  }
+ ],
+ "wichtel": {}
+}

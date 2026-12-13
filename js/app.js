@@ -1310,11 +1310,13 @@ async function fwSync(s) {
   mapEl.addEventListener('pointercancel', drop);
 }
 // Mitternacht: Finale über den ganzen Bildschirm, Erfolg, Feed-Eintrag. Ohne Feuerwerks-Modul steht die Jahreszahl als Szene da.
-async function runMidnight(d) {
+async function runMidnight(d, test = false) {
   const year = NY.partyYear(d);
-  NY.markMidnight(save, d);
-  afterChange();
-  online.postEvent('achievement', 'ist reingerutscht!');
+  if (!test) { // v21: Debug „Mitternacht jetzt“ zeigt nur die Show, ohne Merker, Erfolg und Feed
+    NY.markMidnight(save, d);
+    afterChange();
+    online.postEvent('achievement', 'ist reingerutscht!');
+  }
   toast(`Frohes neues Jahr ${year}!`, { icon: 'star', kind: 'achievement' });
   const f = await fireworks();
   if (f) {
@@ -1498,7 +1500,7 @@ $('#dbg-date').addEventListener('change', e => dbgClock(e.target.value ? new Dat
 $('#dbg-date-off').addEventListener('click', () => { $('#dbg-date').value = ''; dbgClock(null); });
 // v19: Feuerwerk von Hand an/aus, Finale sofort
 $('#dbg-fw').addEventListener('click', e => { fwForce = !fwForce; e.target.textContent = `Feuerwerk: ${fwForce ? 'an' : 'aus'}`; fwSync(seasonNow()).then(() => { if (fwForce && !fw) toast('Das Feuerwerk lädt nicht (js/fireworks.js fehlt?).'); }); });
-$('#dbg-midnight').addEventListener('click', () => { debug.classList.add('hidden'); nyScene(() => runMidnight(eventNow())); });
+$('#dbg-midnight').addEventListener('click', () => { debug.classList.add('hidden'); nyScene(() => runMidnight(eventNow(), true)); });
 $('#dbg-doors').addEventListener('click', () => { const s = seasonNow(); let n = 0; for (let d = 1; d <= s.doorMax; d++) if (completeDoor(save, d, s)) n++; afterChange(); show(current); toast(`${n} Türen geschafft`); });
 $('#dbg-ad').addEventListener('click', () => { save.ad = openWindow(Date.now()); adCollapsed = false; persist(); toast('Anzeige jetzt'); });
 $('#dbg-master').addEventListener('click', () => {

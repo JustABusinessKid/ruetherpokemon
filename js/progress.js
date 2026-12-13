@@ -512,9 +512,19 @@ function upgradeToV3({ flugscheibe, ...s }) {
     ...(s.kieser && { kieser: cleanKieser(s.kieser) }),
   };
 }
+// v21: Das Mitternachts-Finale gibt es nur am 31.12. ab 23 Uhr bis 1.1. 2 Uhr. Wurde es außerhalb davon ausgelöst (Debug
+// „Mitternacht jetzt“), gilt es nicht: Erfolg „Reingerutscht“ samt seinen Sats weg, Merker zurück, damit das echte Finale noch kommt.
+const realMidnight = t => { const d = new Date(t); return (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 23) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 2); };
+export function revokeTestMidnight(s) {
+  const at = s.achievements?.mitternacht, n = s.event?.ny;
+  if (!n?.midnight || !at || realMidnight(at)) return s;
+  n.midnight = 0;
+  delete s.achievements.mitternacht; s.sats = Math.max(0, s.sats - CONST.ACHIEVEMENT_SATS);
+  return s;
+}
 export function migrate(d) {
   if (!d || typeof d !== 'object') return emptySaveV3();
-  if (d.version === 3 || d.version === 2) return upgradeToV3(d);
+  if (d.version === 3 || d.version === 2) return revokeTestMidnight(upgradeToV3(d));
   if (d.version !== 1) return emptySaveV3();
   const s = emptySaveV3();
   const uidOf = {};

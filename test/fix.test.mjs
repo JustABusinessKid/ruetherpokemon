@@ -214,3 +214,20 @@ test('v20 Sicherung: volles localStorage opfert die Tagessicherung, nie den Spie
   assert.equal(JSON.parse(mem.get(storage.KEY)).sats, 3);
   assert.equal(mem.get('ruether-go-daily'), undefined);
 });
+
+test('v21: Mitternachts-Finale außerhalb von Silvester (Debug) gilt nicht: Erfolg, Sats und Merker zurück', async () => {
+  const { emptySaveV3, migrate } = await import('../js/progress.js');
+  const s = emptySaveV3();
+  s.sats = 1000;
+  s.event.ny = { hourly: {}, bonus: 0, midnight: 2027, treeOut: 0, crash: '', blei: {}, vows: {}, heard: 0, boeller: false, wrapped: 0 };
+  s.achievements.mitternacht = new Date(2026, 11, 13, 20).getTime();
+  const m = migrate(JSON.parse(JSON.stringify(s)));
+  assert.equal(m.event.ny.midnight, 0);
+  assert.equal(m.achievements.mitternacht, undefined);
+  assert.equal(m.sats, 950);
+  s.achievements.mitternacht = new Date(2027, 0, 1, 0, 5).getTime();
+  const r = migrate(JSON.parse(JSON.stringify(s)));
+  assert.equal(r.event.ny.midnight, 2027);
+  assert.ok(r.achievements.mitternacht);
+  assert.equal(r.sats, 1000);
+});
