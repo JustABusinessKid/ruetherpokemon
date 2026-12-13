@@ -59,6 +59,7 @@ export function createOnline({ config, getPayload, onState }) {
   let available = false, lastState = null, timer = null, trail = null, inflight = null;
   let snap = emptyState(), snapAt = 0, snapTime = -1, polling = null, lastPoll = 0;
   let signer = null, signerP = null, lastSync = '', lastSyncAt = 0, skew = 0, retry = null;
+  let lastSentAt = 0, lastError = ''; // v21: Anzeige im Profil (Fehlersuche: kommt das Gerät beim Bus an?)
   const live = !!(config && globalThis.crypto?.subtle);
   // Promise cachen: zwei gleichzeitige erste Aufrufe dürfen nicht zwei Schlüssel erzeugen
   const getSigner = async () => (signer = await (signerP ||= loadSigner()));
@@ -69,8 +70,10 @@ export function createOnline({ config, getPayload, onState }) {
     const to = setTimeout(() => ctrl.abort(), CONST.API_TIMEOUT);
     try {
       const res = await fetch(url, { ...opts, signal: ctrl.signal });
-      return res.ok ? await res.text() : null;
-    } catch {
+      if (!res.ok) { lastError = `HTTP ${res.status}`; return null; }
+      return await res.text();
+    } catch (e) {
+      lastError = e?.name === 'AbortError' ? 'Zeitüberschreitung' : 'kein Netz';
       return null;
     } finally {
       clearTimeout(to);
@@ -120,7 +123,7 @@ export function createOnline({ config, getPayload, onState }) {
     // keepalive: kommt auch noch an, wenn die Seite gerade in den Hintergrund geht
     const res = await req(`${config.bus}/${config.topic}`, { method: 'POST', body: JSON.stringify(msg), ...(keepalive && { keepalive }) });
     if (res == null) { available = false; return null; }
-    available = true;
+    available = true; lastSentAt = Date.now(); lastError = '';
     try { // ntfy-Zeit (Sekunden) gegen die eigene Uhr: nur deutliche, plausible Abweichungen übernehmen
       const tm = Number(JSON.parse(res).time) * 1000, off = tm - Date.now();
       if (Number.isFinite(off)) skew = Math.abs(off) > SKEW_MIN_MS && Math.abs(off) < SKEW_MAX_MS ? off : 0;
@@ -206,6 +209,8 @@ export function createOnline({ config, getPayload, onState }) {
     },
     get live() { return live; }, // false = Online-Welt aus (lokal, kein WebCrypto): nichts wird je gesendet
     get available() { return available; },
+    get lastSentAt() { return lastSentAt; }, // v21: letzte angenommene Nachricht (0 = in dieser Sitzung keine)
+    get lastError() { return lastError; }, // v21: letzter Fehler beim Senden/Lesen, '' = keiner seitdem
     get lastState() { return lastState && (lastState = view()); }, // eigene Werte immer frisch, Rest aus dem letzten Stand
     get id() { return signer?.id || null; }, // echte Online-Kennung (SHA-256 des Schlüssels), null bis zum ersten Kontakt
     get nameTaken() { return !!lastState?.nameTaken; }, // Name gehört online einer anderen Kennung: umbenennen

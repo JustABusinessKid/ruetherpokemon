@@ -843,7 +843,7 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     $('.avatar').src = spriteOf(b.dataset.id);
   });
 
-  function render(onlineId, available, nameTaken) {
+  function render(onlineId, available, nameTaken, { live = true, sentAt = 0, error = '' } = {}) {
     const p = save.profile || {};
     const leader = save.team.map(uid => save.box.find(i => i.uid === uid)).find(Boolean); // v13: 'moshe' im Team überspringen
     $('.profile-head .frame').className = `frame r-${leader?.rarity || 'normal'}${pulliClass(save)}`; // v18: Hildegards Strickpulli als Rahmen
@@ -853,7 +853,9 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     $('.lvl').textContent = lp.level;
     $('.bar.xp .fill').style.width = `${Math.min(100, Math.round((lp.xp / lp.need) * 100))}%`;
     $('.xp-text').textContent = `${fmt(lp.xp)} / ${fmt(lp.need)} XP bis Lv. ${lp.level + 1}`;
-    $('.online-id').textContent = onlineId ? `Online-ID ${onlineId} · ${nameTaken ? 'Name online vergeben, bitte umbenennen' : available ? 'verbunden' : 'offline'}` : 'Noch nicht online';
+    // v21: dazu, wann zuletzt etwas beim Bus angekommen ist und der letzte Fehler (Fehlersuche bei fehlenden Ranglisten-Updates)
+    const sent = sentAt ? ` · zuletzt gesendet vor ${agoText(Date.now() - sentAt)}` : '', err = error ? ` · Fehler: ${error}` : '';
+    $('.online-id').textContent = !live ? 'Online-Welt aus (dieses Gerät sendet nicht)' : onlineId ? `Online-ID ${onlineId} · ${nameTaken ? 'Name online vergeben, bitte umbenennen' : available ? 'verbunden' : 'offline'}${sent}${err}` : `Noch nicht online${err}`;
     const st = save.stats || {};
     const mastered = ARENAS.filter(a => save.arenaMastered?.[a.id]).length; // v12: ohne Anzeige-Arena
     const tiles = [
@@ -874,7 +876,7 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
     $('.x-mytree').innerHTML = s.active ? `<h3 class="section-title">Dein Baum <span>${doorsDone(save)} von 24</span></h3><div class="x-mytree-box panel thin">${treeHtml(save.event?.doors, { small: true, lights: s.look === 'fest' })}<p class="sub">Je geschaffter Tür im Adventskalender eine Kugel. Bei 24 leuchtet der Stern.</p></div>` : '';
     pick.innerHTML = avatarGrid(p.avatar);
   }
-  return { show(s, { onlineId = '', available = false, nameTaken = false } = {}) { save = s; render(onlineId, available, nameTaken); $('.restore').classList.toggle('hidden', !hasBackup?.()); } };
+  return { show(s, { onlineId = '', available = false, nameTaken = false, ...diag } = {}) { save = s; render(onlineId, available, nameTaken, diag); $('.restore').classList.toggle('hidden', !hasBackup?.()); } };
 }
 
 // ---------- Dosenbier-Stop ----------

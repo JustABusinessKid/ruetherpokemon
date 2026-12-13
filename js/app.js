@@ -87,7 +87,7 @@ function show(id) {
   snowSync();
 }
 // onlineId: echte Online-Kennung (Hash des Geräteschlüssels), der Token geht nie raus
-const showProfile = () => profile.show(save, { onlineId: online.id?.slice(0, 8) || '', available: online.available, nameTaken: online.nameTaken });
+const showProfile = () => profile.show(save, { onlineId: online.id?.slice(0, 8) || '', available: online.available, nameTaken: online.nameTaken, live: online.live, sentAt: online.lastSentAt, error: online.lastError });
 onTab(id => { sfx.play('click'); show(id); });
 
 // ---------- System-Zurück (Android-Taste, Browser) ----------
