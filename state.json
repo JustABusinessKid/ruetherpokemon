@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1797189177,
+ "lastMsgTime": 1797189329,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 41946,
+   "sats": 41996,
    "dex": 20,
    "trophies": 56,
    "mastered": 6,
@@ -16,7 +16,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797189176533
+   "t": 1797189328046
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797189315714,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "ist reingerutscht!",
+   "m": "LsMWC2fgJ3LyZAVp"
+  },
   {
    "at": 1797181545787,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Viktor erschaffen!",
    "m": "rCv5w6l_TuT4tD9o"
-  },
-  {
-   "at": 1794316542578,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "SnsEZXTr1tPt4XGi"
   }
  ],
  "wichtel": {}
