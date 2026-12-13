@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797181445,
+ "lastMsgTime": 1797181622,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 40036,
+   "sats": 41436,
    "dex": 20,
-   "trophies": 54,
-   "mastered": 5,
+   "trophies": 56,
+   "mastered": 6,
    "level": 30,
-   "xp": 50,
+   "xp": 950,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797181443696
+   "t": 1797181620893
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -121,11 +121,32 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "level": 3,
-   "since": 1797181444155
+   "level": 5,
+   "since": 1797181545787
   }
  },
  "events": [
+  {
+   "at": 1797181545787,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5).",
+   "m": "3XEvLrUhCdorMJr0"
+  },
+  {
+   "at": 1797181545288,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "hat Kieser Training Lindenthal gemeistert!",
+   "m": "GqxauMFlok7a_dBP"
+  },
+  {
+   "at": 1797181495301,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 4).",
+   "m": "sssEDtx1TgeYjc5a"
+  },
   {
    "at": 1797181444155,
    "nickname": "Adolf",
@@ -454,27 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Christian erschaffen!",
    "m": "SnsEZXTr1tPt4XGi"
-  },
-  {
-   "at": 1794171226955,
-   "nickname": "BTC",
-   "kind": "catch",
-   "text": "hat einen legendären Christian gefangen!",
-   "m": "J-5O0iY4nkvvgLek"
-  },
-  {
-   "at": 1794145768709,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "PDetuyu6uU0459HO"
-  },
-  {
-   "at": 1794145763633,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "b9Lx4XX8EN-C-oSa"
   }
  ],
  "wichtel": {}
