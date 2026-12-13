@@ -308,7 +308,8 @@ const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;8
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(APP);
-    await c.addAll(PRECACHE);
+    // cache: 'reload' = am HTTP-Cache vorbei: GitHub Pages erlaubt 10 Minuten, sonst landete eine alte index.html/app.js im neuen Stand
+    await c.addAll(PRECACHE.map(u => new Request(u, { cache: 'reload' })));
     try { // Schriften gleich mitnehmen, damit sie auch beim ersten Offline-Start da sind
       const f = await caches.open(FONTS), res = await fetch(FONT_CSS);
       if (res.ok) {
