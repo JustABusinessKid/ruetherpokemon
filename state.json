@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797270054,
+ "lastMsgTime": 1797274406,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -32,7 +32,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797270053194
+   "t": 1797274383706
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797274404848,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Festlichen Viktor gefangen!",
+   "m": "UGI_F4Tt1c91XJCc"
+  },
   {
    "at": 1797228889135,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
    "m": "-Ysd1SHzNih956Gy"
-  },
-  {
-   "at": 1794339377264,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
-   "m": "0Hr1rK2jI7lKyXP2"
   }
  ],
  "wichtel": {}
