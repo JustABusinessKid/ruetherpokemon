@@ -102,8 +102,10 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection 
         <button class="x-grand-go${open ? ' primary' : ''}" data-id="${g.id}" ${open ? '' : 'disabled'}>${open ? 'Spielen' : `${ico('lock', 'ico-sm')}${g.from}`}</button>
       </div>`;
     };
-    // Missionen der laufenden Phase oben, die anderen unter dem Kalender, je Gruppe mit Überschrift
-    const groups = [...new Set(GRAND.map(g => g.group))], group = name => `<h3 class="section-title">${esc(name)}</h3>${GRAND.filter(g => g.group === name).map(card).join('')}`;
+    // Missionen der laufenden Phase oben, die anderen unter dem Kalender, je Gruppe mit Überschrift.
+    // Sichtbar nur, solange sie laut Datum spielbar ist (s[flag]); vorher und nach dem Fenster (To the Moon) gar nicht.
+    const shown = GRAND.filter(g => s[g.flag]);
+    const groups = [...new Set(shown.map(g => g.group))], group = name => `<h3 class="section-title">${esc(name)}</h3>${shown.filter(g => g.group === name).map(card).join('')}`;
     $('.x-grand-now').innerHTML = groups.filter(n => n === phase.title).map(group).join('');
     $('.x-grand-rest').innerHTML = groups.filter(n => n !== phase.title).map(group).join('');
   }
