@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797274764,
+ "lastMsgTime": 1797277173,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -16,7 +16,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797268785279
+   "t": 1797277139351
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797277172819,
+   "nickname": "Adolf",
+   "kind": "catch",
+   "text": "hat einen legendären Christian gefangen!",
+   "m": "4cJ4QuReJaZ1SSjc"
+  },
   {
    "at": 1797274655248,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Hildegard erschaffen!",
    "m": "-neGNK37LHitd-Lm"
-  },
-  {
-   "at": 1795175433952,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
-   "m": "Ar8ExFt1hRZcBcpT"
   }
  ],
  "wichtel": {}
