@@ -1,38 +1,38 @@
 {
  "v": 1,
- "lastMsgTime": 1797228479,
+ "lastMsgTime": 1797228935,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 42106,
+   "sats": 42316,
    "dex": 20,
    "trophies": 56,
    "mastered": 6,
    "level": 30,
-   "xp": 1180,
+   "xp": 1350,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797228479042
+   "t": 1797228934938
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 138126,
+   "sats": 168351,
    "dex": 20,
-   "trophies": 87,
-   "mastered": 5,
-   "level": 37,
-   "xp": 4770,
+   "trophies": 101,
+   "mastered": 6,
+   "level": 40,
+   "xp": 1970,
    "leader": {
-    "id": "hildegard",
+    "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1796880474084
+   "t": 1797228924713
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -85,14 +85,14 @@
    "since": 1792176783639
   },
   "worringen": {
-   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
    "leader": {
-    "id": "micha",
+    "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1796930952830
+   "since": 1797228889135
   },
   "keller": {
    "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797228889135,
+   "nickname": "BTC",
+   "kind": "arena",
+   "text": "hat Rütherschanze Worringen erobert (Lv. 5) und Adolf rausgeworfen.",
+   "m": "o9gzHgIs0SMXshUl"
+  },
   {
    "at": 1797189315714,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
    "m": "0Hr1rK2jI7lKyXP2"
-  },
-  {
-   "at": 1794316545655,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Viktor erschaffen!",
-   "m": "rCv5w6l_TuT4tD9o"
   }
  ],
  "wichtel": {}
