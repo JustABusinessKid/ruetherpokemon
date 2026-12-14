@@ -59,7 +59,8 @@ export function onlineTransport({ room, net = {} }, cb) {
   async function post1(body) {
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), POST_MS);
     let res;
-    try { res = await F()(topic, { method: 'POST', headers: { 'X-Priority': '3' }, body, signal: ctrl.signal }); } // v21: Firefox-Header „Priority“, siehe js/online.js catch (e) { throw coded('offline', e?.message || 'offline'); } finally { clearTimeout(to); }
+    // v21: X-Priority gegen den Firefox-Header „Priority“ (ntfy 400 / 40007), siehe js/online.js
+    try { res = await F()(topic, { method: 'POST', headers: { 'X-Priority': '3' }, body, signal: ctrl.signal }); } catch (e) { throw coded('offline', e?.message || 'offline'); } finally { clearTimeout(to); }
     if (!res?.ok) throw coded('signal', `ntfy ${res?.status ?? '?'}`);
   }
   // rejectet mit code 'offline' (fetch wirft) | 'signal' (!ok, 429)
