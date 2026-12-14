@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797277173,
+ "lastMsgTime": 1797277453,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 42316,
+   "sats": 44756,
    "dex": 20,
    "trophies": 56,
    "mastered": 6,
    "level": 30,
-   "xp": 1350,
+   "xp": 2300,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797277139351
+   "t": 1797277453144
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -126,6 +126,34 @@
   }
  },
  "events": [
+  {
+   "at": 1797277428713,
+   "nickname": "Adolf",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "L3KpbD9qCtj58_pB"
+  },
+  {
+   "at": 1797277421445,
+   "nickname": "Adolf",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "HgN7PPrFxubONbHT"
+  },
+  {
+   "at": 1797277387674,
+   "nickname": "Adolf",
+   "kind": "catch",
+   "text": "hat einen legendären Viktor gefangen!",
+   "m": "2jGasYhHdLUEJhUt"
+  },
+  {
+   "at": 1797277292935,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 14 im Adventskalender geschafft!",
+   "m": "OdBrsajtWrLT8SkR"
+  },
   {
    "at": 1797277172819,
    "nickname": "Adolf",
@@ -447,34 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "OEEYNT_TQf6EhcU-"
-  },
-  {
-   "at": 1795725519071,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "c5Ws1G7dW5sAkl7n"
-  },
-  {
-   "at": 1795725517480,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "gRZmn2nmg_5kv20h"
-  },
-  {
-   "at": 1795175440798,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "3b8EQ9cZFlyipNuW"
-  },
-  {
-   "at": 1795175435525,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Hildegard erschaffen!",
-   "m": "-neGNK37LHitd-Lm"
   }
  ],
  "wichtel": {}
