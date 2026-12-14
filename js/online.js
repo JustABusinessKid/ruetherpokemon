@@ -70,7 +70,12 @@ export function createOnline({ config, getPayload, onState }) {
     const to = setTimeout(() => ctrl.abort(), CONST.API_TIMEOUT);
     try {
       const res = await fetch(url, { ...opts, signal: ctrl.signal });
-      if (!res.ok) { lastError = `HTTP ${res.status}`; return null; }
+      if (!res.ok) { // v21: Methode und ntfy-Fehlertext ({ code, error }) mit anzeigen, sonst ist „HTTP 400“ nicht zu deuten
+        let why = '';
+        try { const j = JSON.parse(await res.text()); why = [j.code, j.error].filter(Boolean).join(' ').slice(0, 80); } catch { /* kein JSON */ }
+        lastError = `${opts?.method === 'POST' ? 'Senden' : 'Lesen'} HTTP ${res.status}${why ? ` (${why})` : ''}`;
+        return null;
+      }
       return await res.text();
     } catch (e) {
       lastError = e?.name === 'AbortError' ? 'Zeitüberschreitung' : 'kein Netz';
