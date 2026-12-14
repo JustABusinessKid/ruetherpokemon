@@ -49,27 +49,32 @@ test('Silvester: zwei Missionen, je zwei Karten mit je zwei Varianten, verlangte
     assert.doesNotMatch(text, /nugget|Aldi|Lidl|Rewe|Edeka|Penny|Netto|Kaufland|Obi\b|Hornbach|Bauhaus|McFit/i, 'keine Dinonuggets, keine Marken');
     assert.match(text, /[äöüß]/);
   }
-  assert.deepEqual(M.layouts.map(l => l.name), ['Parkplatz bei Nacht', 'Hinterhof']);
+  assert.deepEqual(M.layouts.map(l => l.name), ['Am Altarm', 'Rangerstation am Damm']);
   assert.deepEqual(K.layouts.map(l => l.name), ['Gerätefläche', 'Umkleide mit Empfang']);
-  assert.deepEqual(M.layouts.flatMap(l => l.variants.map(v => v.name)), ['Kurz vor Ladenschluss', 'Kontrolle', 'Stromsparlaternen', 'Bewegungsmelder']);
+  assert.deepEqual(M.layouts.flatMap(l => l.variants.map(v => v.name)), ['Kurz vor Mitternacht', 'Nebel', 'Silvesterwache', 'Wärmebildkamera']);
   assert.deepEqual(K.layouts.flatMap(l => l.variants.map(v => v.name)), ['Zweiter Januar', 'Dreikönigstag', 'Zweiter Januar', 'Dreikönigstag']);
-  // moon: Parkplatz bei Nacht, Rakete zum Auto, Blindgänger zum Werfen, Rüther mit echtem Gesicht als Hindernis, Christian nie
-  assert.equal(M.theme, 'parkplatz'); assert.equal(M.dark, true); assert.equal(M.objective.type, 'bring'); assert.equal(M.objective.thing, 'rakete');
-  assert.ok(M.things.blindgaenger.throw && M.things.rakete.slow < 1 && M.padArt === 'q-auto' && M.finish === 'goal');
+  // moon (v21): nachts im verschneiten Bruch, drei Batterien und die Rakete zünden, zurück zum Auto; Ranger erwischen mit Strafe
+  assert.equal(M.theme, 'bruch'); assert.equal(M.winter, true); assert.equal(M.dark, true); assert.equal(M.fines, true);
+  assert.equal(M.objective.type, 'do'); assert.ok(!M.finish && M.padArt === 'q-auto', 'nach dem Zünden zurück zum Auto');
+  for (const ch of 'htb') assert.ok(M.legend[ch].goal && M.legend[ch].needs === 'batterie' && M.legend[ch].fuse.ms >= 2000 && M.legend[ch].fuse.r >= 8, ch);
+  assert.ok(M.legend.l.goal && M.legend.l.needs === 'rakete' && M.legend.l.fuse.r > M.legend.h.fuse.r);
+  assert.ok(M.legend.a.gives === 'batterie' && M.legend.a.n == null && M.legend.m.gives === 'rakete' && M.legend.m.n === 1);
+  assert.equal(new Set([...'htbl'].map(ch => M.legend[ch].art)).size, 4);
+  assert.ok(M.things.blindgaenger.throw && M.things.rakete.slow < 1);
   assert.match(JSON.stringify(M.lines.hildegard), /Denkt an eure Finger!/);
-  assert.match(JSON.stringify(M.lines.micha), /seit fünf Uhr/);
   assert.match(JSON.stringify(M.lines.ramona), /2019/); assert.match(JSON.stringify(M.lines.ramona), /Abgelaufen/); assert.match(JSON.stringify(M.lines.ramona), /Feierabend/);
   assert.match(JSON.stringify(M.lines.viktor), /Feinstaub/);
-  assert.match(M.texts.success, /Plus 70 Prozent|plus 70 Prozent/); assert.match(M.texts.success, /To the moon/);
+  assert.match(JSON.stringify(M.lines.ranger), /Böllerverbot/); assert.deepEqual(M.lines.ranger.caught, ['Das wird teuer!']);
+  assert.match(M.texts.success, /Plus 70 Prozent|plus 70 Prozent/); assert.match(M.texts.success, /To the moon/); assert.match(M.texts.success, /grün und lila/);
   for (const v of M.layouts.flatMap(l => l.variants)) {
     const types = v.enemies.map(e => e.type);
-    for (const t of ['hildegard', 'ramona', 'micha', 'ordnungsamt']) assert.ok(types.includes(t), `moon/${v.id}: ${t} fehlt`);
-    assert.ok(!types.includes('christian'), 'Christian ist die Hauptfigur, kein Hindernis');
+    for (const t of ['ranger', 'hildegard', 'ramona', 'viktor', 'ordnungsamt']) assert.ok(types.includes(t), `moon/${v.id}: ${t} fehlt`);
+    assert.ok(types.filter(t => t === 'ranger').length >= 3, `moon/${v.id}: mindestens drei Ranger`);
+    assert.ok(!types.includes('christian') && !types.includes('micha'), 'Christian ist die Hauptfigur; der Parkplatz-Teil mit Micha ist raus');
     assert.ok(v.enemies.find(e => e.type === 'hildegard').confiscate && v.enemies.find(e => e.type === 'hildegard').patrol.length >= 3, 'Hildegard läuft und sammelt ein');
-    assert.ok(!v.enemies.find(e => e.type === 'micha').patrol && !v.enemies.find(e => e.type === 'ramona').patrol, 'Micha steht an, Ramona steht am Stand');
   }
-  assert.ok(M.layouts.flatMap(l => l.variants).some(v => v.enemies.some(e => e.type === 'viktor')) && M.layouts.flatMap(l => l.variants).some(v => v.enemies.some(e => e.type === 'kunde')));
-  assert.ok(M.layouts[1].variants.some(v => v.over?.dark === false), 'eine Variante ist taghell: alle sehen doppelt so weit');
+  assert.equal(M.layouts[0].variants[1].over.sight, 0.5, 'Nebel: halbe Sicht');
+  assert.ok(M.layouts[1].variants[1].enemies.some(e => e.type === 'ranger' && e.thermal), 'Wärmebildkamera');
   // kieser: drei verschiedene Geräte, Besetzer, Stefan nur über Kieser und Bulletproof Coffee
   assert.equal(K.theme, 'kieser'); assert.equal(K.objective.type, 'do'); assert.ok(!K.finish, 'nach dem Training zurück zur Fußmatte');
   for (const ch of 'abc') assert.ok(K.legend[ch].goal && K.legend[ch].ms >= 6000 && K.legend[ch].ms <= 8000 && K.legend[ch].quiet);
@@ -115,7 +120,7 @@ function checkSetup(m, layout, variant, mirror, tag) {
   }
   if (Mi.key) { assert.ok(gives.has(Mi.key) && things[Mi.key], `${tag}: Schlüssel ${Mi.key}`); assert.ok(cells(ch => legend[ch]?.gives === Mi.key).length, `${tag}: ${Mi.key} liegt nirgends auf der Karte`); }
   if (Mi.objective.type === 'bring') assert.ok(cells(ch => legend[ch]?.gives === Mi.objective.thing).length === 1, `${tag}: genau eine Rakete`);
-  if (Mi.objective.type === 'do') for (const ch of 'abc') assert.equal(cells(c => c === ch).length, 1, `${tag}: Gerät ${ch} genau einmal`);
+  if (Mi.objective.type === 'do') for (const ch of m === M ? 'htblam' : 'abc') assert.equal(cells(c => c === ch).length, 1, `${tag}: ${ch} genau einmal`);
   b.enemies.forEach((e, i) => {
     const who = `${tag}: Gegner ${i} (${e.type})`;
     assert.ok(ENEMY_TYPES[e.type], `${who}: unbekannter Typ`);
@@ -141,7 +146,7 @@ for (const m of silvester) test(`Karten: ${m.id} (jede Karte, jede Variante, ges
 const WALK = '.~DPZ', walk = (st, x, y) => WALK.includes(tileAt(st, x, y));
 // Gefahr je Kachel: 2 = wird gesehen (oder gleich: ein Posten dreht sich in 0,7 s hierher), 1 = zu nah dran (eine Kachel neben einem
 // Kegel, im Umkreis von Leuten, die herumlaufen, dort, wo ein Läufer in drei Kacheln hinschaut). Wer nur Ware abnimmt, zählt nur für Träger.
-function danger(st, carrying) {
+function danger(st, carrying, R = 3.6) { // R: Abstand zu Leuten, die herumlaufen
   const d = new Uint8Array(st.w * st.h);
   const mark = (e, p, lvl) => {
     if (!p.length) return;
@@ -155,16 +160,18 @@ function danger(st, carrying) {
     if (e.state === 'ko' || (e.opt.confiscate && !e.opt.always && !carrying)) return;
     mark(e, visibleCone(st, i), 2);
     if (e.patrol.length || e.state === 'distracted') {
-      for (let y = Math.max(0, Math.floor(e.y) - 4); y <= Math.min(st.h - 1, Math.floor(e.y) + 4); y++) for (let x = Math.max(0, Math.floor(e.x) - 4); x <= Math.min(st.w - 1, Math.floor(e.x) + 4); x++) if (!d[y * st.w + x] && st.tiles[y * st.w + x] !== '~' && Math.hypot(x + 0.5 - e.x, y + 0.5 - e.y) < 3.6) d[y * st.w + x] = 1;
+      for (let y = Math.max(0, Math.floor(e.y) - 7); y <= Math.min(st.h - 1, Math.floor(e.y) + 7); y++) for (let x = Math.max(0, Math.floor(e.x) - 7); x <= Math.min(st.w - 1, Math.floor(e.x) + 7); x++) if (!d[y * st.w + x] && st.tiles[y * st.w + x] !== '~' && Math.hypot(x + 0.5 - e.x, y + 0.5 - e.y) < R) d[y * st.w + x] = 1;
     }
     if (e.state !== 'patrol') return;
     const keep = { x: e.x, y: e.y, dir: e.dir };
     if (!e.patrol.length && e.look.length > 1 && e.lookAt - st.time < 2000) { // Posten: die nächste Blickrichtung samt dem Schwenk dorthin
       const a0 = e.dir, a1 = e.look[(e.lookI + 1) % e.look.length], dd = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), lvl = e.lookAt - st.time < 700 ? 2 : 1;
       for (const k of [0.33, 0.66, 1]) { e.dir = a0 + dd * k; mark(e, visibleCone(st, i), lvl); }
-    } else if (e.path.length >= 2) { // Läufer: drei Kacheln weiter
-      const k = Math.min(e.path.length - 1, 3), p = e.path[k], q = e.path[k + 1] || p, o = e.path[k - 1];
-      Object.assign(e, { x: p.x + 0.5, y: p.y + 0.5, dir: Math.atan2(q.y - o.y, q.x - o.x) }); mark(e, visibleCone(st, i), 1);
+    } else if (e.path.length >= 2) { // Läufer: drei (Ranger auch sechs) Kacheln weiter
+      for (const k0 of e.type === 'ranger' ? [3, 6] : [3]) {
+        const k = Math.min(e.path.length - 1, k0), p = e.path[k], q = e.path[k + 1] || p, o = e.path[k - 1];
+        Object.assign(e, { x: p.x + 0.5, y: p.y + 0.5, dir: Math.atan2(q.y - o.y, q.x - o.x) }); mark(e, visibleCone(st, i), 1);
+      }
     }
     Object.assign(e, keep);
   });
@@ -189,74 +196,76 @@ function bfs(st, here, goal, ok, diag = true) {
   return null;
 }
 // Ein Schritt Richtung Ziel: erst über ganz freie Kacheln, sonst über „zu nah dran“, sonst warten (aus der Sicht heraus). 'da' | 'geht' | 'wartet'
-function sneak(st, u, goal, cmds, D) {
+function sneak(st, u, goal, cmds, D, strict = false) { // strict: nur über ganz freie Kacheln, sonst warten
   const [ux, uy] = fl(u), here = uy * st.w + ux, go = t => cmds.push({ type: 'move', unit: u.i, to: { x: t % st.w + 0.5, y: Math.floor(t / st.w) + 0.5 } });
   if (goal(ux, uy) && D[here] < 2) { if (u.path.length) cmds.push({ type: 'stop', unit: u.i }); return 'da'; }
-  const path = bfs(st, here, goal, n => D[n] === 0) || bfs(st, here, goal, n => D[n] <= 1);
+  const path = bfs(st, here, goal, n => D[n] === 0) || (!strict && bfs(st, here, goal, n => D[n] <= 1));
   if (path) { go(path[Math.min(1, path.length - 1)]); return 'geht'; }
   if (D[here]) { const p = bfs(st, here, (x, y) => D[y * st.w + x] === 0, () => true, false); if (p) go(p[p.length - 1]); return 'geht'; }
   if (u.path.length) cmds.push({ type: 'stop', unit: u.i });
   return 'wartet';
 }
 const near = (o, r = 1.5) => (x, y) => Math.hypot(x - o.x, y - o.y) <= r + 1e-9, onTile = (tx, ty) => (x, y) => x === tx && y === ty;
-const use = (st, u, o, cmds, D) => { if (sneak(st, u, near(o), cmds, D) === 'da') cmds.push({ type: 'interact', unit: u.i, obj: o.id }); };
+const use = (st, u, o, cmds, D, strict) => { const r = sneak(st, u, near(o), cmds, D, strict); if (r === 'da') cmds.push({ type: 'interact', unit: u.i, obj: o.id }); return r; };
 
 // ---------- To the Moon: Durchspielen ----------
-// Was Micha bewacht, bekommt man nur, solange er weg ist. Je Variante: womit man ihn lockt (Blindgänger: von wo, wohin; oder die Hupe).
-const MOON_PLAN = {
-  ladenschluss: { via: 'dud', stand: [12, 12], at: [15, 9] }, kontrolle: { via: 'dud', stand: [12, 12], at: [15, 9] },
-  stromsparen: { via: 'horn' }, bewegungsmelder: null,
-};
-function playMoon(st, plan, maxMs = M.timeMs) {
-  const X = x => (st.mirror ? st.w - 1 - x : x), u = st.units[0], key = st.mission.key;
-  const door = st.doors.find(d => d.locked), rocket = objAt(st, 'm'), stand = objAt(st, 'r'), horn = objAt(st, 'g');
-  const micha = st.enemies.find(e => e.type === 'micha'), amt = st.enemies.filter(e => e.type === 'ordnungsamt');
-  const access = o => { const out = []; for (let y = o.y - 1; y <= o.y + 1; y++) for (let x = o.x - 1; x <= o.x + 1; x++) if (walk(st, x, y)) out.push({ x, y }); return out; };
-  const guarded = o => access(o).every(t => Math.hypot(t.x - micha.home.x, t.y - micha.home.y) <= 1.5); // nur Kacheln direkt vor Michas Nase
-  const lured = () => micha.state === 'distracted' && Math.hypot(micha.x - micha.home.x - 0.5, micha.y - micha.home.y - 0.5) > 1.3;
-  const stats = { talks: 0, took: 0, lures: 0 };
-  let lureAt = -1e9;
+// Batterie aus dem Kofferraum, ungesehen zur nächsten Zündstelle, zünden, dann mindestens 7 Kacheln weg, bis es geknallt hat. Zum Schluss
+// die Rakete zur Lichtung, zünden, weg, zurück zum Auto und abfahren.
+function playMoon(st, maxMs = M.timeMs) {
+  const u = st.units[0], src = { batterie: objAt(st, 'a'), rakete: objAt(st, 'm') };
+  const stats = { talks: 0, took: 0, bangs: 0 };
+  let flee = null, rocketAt = 0; // mit der Rakete erst nur über ganz freie Kacheln, nach 20 s auch knapper
   while (!st.over && st.time < maxMs) {
     const cmds = [];
     if (st.time % 200 === 0 && !u.held && !u.busy) {
-      const D = danger(st, !!u.thing), here = fl(u);
-      if (u.thing === 'rakete') sneak(st, u, (x, y) => tileAt(st, x, y) === 'P', cmds, D);
-      // die Rakete erst holen, wenn die Streife weit weg ist
-      else if (!door.locked) { if (sneak(st, u, near(rocket), cmds, D) === 'da' && amt.every(e => Math.hypot(e.x - door.x, e.y - door.y) > 10)) cmds.push({ type: 'interact', unit: 0, obj: rocket.id }); }
-      else if (u.thing === key) { if (sneak(st, u, near(door), cmds, D) === 'da') cmds.push({ type: 'door', unit: 0, door: door.id }); }
-      else { // Schlüssel bzw. Bolzenschneider: die nächste Quelle, die nicht bewacht ist; die bewachte zuletzt und nur mit Lockvogel
-        const src = st.objs.filter(o => o.kind === 'obj' && st.legend[o.ch].gives === key && (st.legend[o.ch].kind !== 'search' || !o.open || (o.content === 'hit' && !o.count)))
-          .sort((a, b) => (guarded(a) - guarded(b)) || Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
-        if (!guarded(src) || lured()) use(st, u, src, cmds, D);
-        else if (st.time - lureAt < 3000) { if (D[here[1] * st.w + here[0]]) sneak(st, u, (x, y) => !D[y * st.w + x], cmds, D); }
-        else if (plan.via === 'horn') { if (horn.cdUntil <= st.time && sneak(st, u, near(horn), cmds, D) === 'da') { cmds.push({ type: 'interact', unit: 0, obj: horn.id }); lureAt = st.time; stats.lures++; } }
-        else if (u.thing !== 'blindgaenger') use(st, u, stand, cmds, D);
-        else if (sneak(st, u, onTile(X(plan.stand[0]), plan.stand[1]), cmds, D) === 'da') { cmds.push({ type: 'throw', unit: 0, to: { x: X(plan.at[0]) + 0.5, y: plan.at[1] + 0.5 } }); lureAt = st.time; stats.lures++; }
+      const D = danger(st, !!u.thing), left = [...'htbl'].map(ch => objAt(st, ch)).filter(o => !o.count);
+      const hunter = st.enemies.find(e => e.state === 'alert' && Math.hypot(e.x - u.x, e.y - u.y) < 10);
+      if (hunter) { // gejagt: weglaufen, jeder Schritt auf die Nachbarkachel, die (Weglänge) am weitesten vom Ranger weg ist
+        const far = distField(st.w, st.h, (x, y) => walk(st, x, y), [{ x: Math.floor(hunter.x), y: Math.floor(hunter.y) }]), [ux, uy] = fl(u);
+        const best = N8.map(([dx, dy]) => [ux + dx, uy + dy]).filter(([x, y]) => walk(st, x, y) && far[y * st.w + x] < Infinity).sort((p, q) => far[q[1] * st.w + q[0]] - far[p[1] * st.w + p[0]])[0];
+        if (best) cmds.push({ type: 'move', unit: u.i, to: { x: best[0] + 0.5, y: best[1] + 0.5 } });
+      } else if (flee && st.time < flee.until) sneak(st, u, (x, y) => Math.hypot(x - flee.x, y - flee.y) >= 7 && !D[y * st.w + x], cmds, D);
+      else if (!left.length) { if (sneak(st, u, (x, y) => tileAt(st, x, y) === 'P', cmds, D) === 'da') cmds.push({ type: 'extract' }); }
+      else {
+        const bat = left.filter(o => o.ch !== 'l').sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)), o = bat[0] || left[0];
+        const need = o.ch === 'l' ? 'rakete' : 'batterie';
+        if (u.thing !== need) use(st, u, src[need], cmds, D);
+        else use(st, u, o, cmds, D, u.thing === 'rakete' && st.time - rocketAt < 20_000);
       }
     }
-    for (const e of tick(st, 50, cmds)) if (e.type === 'talk') { stats.talks++; if (e.took) stats.took++; }
+    for (const e of tick(st, 50, cmds)) {
+      if (e.type === 'talk') { stats.talks++; if (e.took) stats.took++; }
+      if (e.type === 'use' && e.ch === 'm') rocketAt = st.time;
+      if (e.type === 'use' && 'htbl'.includes(e.ch)) flee = { x: e.x, y: e.y, until: st.time + 6000 };
+      if (e.type === 'bang') stats.bangs++;
+    }
   }
   return stats;
 }
 
-each(M, (l, v, mirror, tag) => test(`To the Moon ${tag}: Schlüssel bzw. Bolzenschneider, Container, Rakete zum Auto (drei Seeds)`, () => {
+// Der Bot plant nicht voraus und läuft Rangern an Ecken in die Arme. Ein Fehlgriff kostet sofort die Mission (wie bei einem Menschen
+// ohne Pause-Taste), deshalb gilt: mindestens zwei von drei Seeds geschafft, jeder Erfolg sauber.
+each(M, (l, v, mirror, tag) => test(`To the Moon ${tag}: drei Batterien und die Rakete gezündet, zurück zum Auto (mindestens 2 von 3 Seeds)`, () => {
+  const infos = [];
+  let won = 0;
   for (const seed of SEEDS) {
     const st = start(M, l.id, v.id, mirror, seed);
-    assert.equal(st.mission.key, l.id === 'parkplatz' && v.id === 'ladenschluss' ? 'schluessel' : 'bolzenschneider');
-    const r = playMoon(st, MOON_PLAN[v.id]);
-    const info = `${tag} Seed ${seed}: ${st.result || 'offen'} (${st.reason}) nach ${st.time / 1000} s, ${r.talks}× erwischt, ${r.took}× abgenommen`;
+    const r = playMoon(st);
+    const info = `${tag} Seed ${seed}: ${st.result || 'offen'} (${st.reason}) nach ${st.time / 1000} s, ${r.talks}× festgequatscht, ${r.took}× abgenommen, ${r.bangs} Knalle`;
     if (process.env.SILV_TIMES) console.log(info); // gemessene Zeiten: SILV_TIMES=1 node --test test/advent-silvester.test.mjs
-    assert.equal(st.result, 'success', info);
-    assert.equal(st.reason, 'goal');
-    assert.equal(st.brought, 1);
-    assert.equal(st.doors.find(d => d.x === (mirror ? st.w - 1 - (l.id === 'parkplatz' ? 28 : 26) : l.id === 'parkplatz' ? 28 : 26)).locked, false, 'Container offen');
-    assert.ok(st.time < M.timeMs * 0.6, `${info}: mehr als ein Drittel der Zeit muss übrig bleiben`);
-    assert.ok(r.talks <= 4, info);
-    if (MOON_PLAN[v.id] && v.id !== 'kontrolle') assert.ok(r.lures >= 1, `${tag}: ohne Lockvogel kommt keiner an Micha vorbei`);
+    infos.push(info);
+    if (st.result !== 'success') { assert.ok(st.reason === 'caught' ? st.fine === 10_000 : true, info); continue; }
+    won++;
+    assert.equal(st.reason, 'extract');
+    assert.equal(st.objective.done, 4);
+    assert.equal(st.fine, 0);
+    assert.ok(r.bangs >= 4, info);
+    assert.ok(st.time < M.timeMs * 0.7, `${info}: mindestens 30 % der Zeit muss übrig bleiben`);
   }
+  assert.ok(won >= 2, infos.join('\n'));
 }));
 
-// ---------- Kieser: Durchspielen ----------
+// ---------- Kieser: Durchspielen ----------// ---------- Kieser: Durchspielen ----------
 // Je Gerät: von wo man die Dose wirft und wohin (stand, at), und auf welchen Kacheln man trainiert (spot; fehlt = egal)
 const KIESER_PLAN = {
   flaeche: { a: { stand: [5, 7], at: [9, 5], spot: [[4, 1], [4, 2]] }, b: { stand: [28, 5], at: [24, 4], spot: [[26, 1], [28, 1]] }, c: { stand: [25, 12], at: [26, 16] } },
@@ -336,11 +345,11 @@ test('Silvester: die Plattform wird 60 s lang von niemandem gesehen (alle Karten
 });
 
 // ---------- Jedes Hindernis greift ----------
-test('To the Moon: Hildegard nimmt Rakete und Blindgänger ab (mit ihrem Spruch), wer nichts trägt, darf weiter; die Rakete liegt wieder im Container', () => {
+test('To the Moon: Hildegard nimmt Rakete und Batterie ab (mit ihrem Spruch), wer nichts trägt, darf weiter; die Rakete liegt wieder im Kofferraum', () => {
   for (const l of M.layouts) {
     const st = start(M, l.id, l.variants[0].id), u = st.units[0], h = st.enemies.find(e => e.type === 'hildegard'), rocket = objAt(st, 'm');
     only(st, 'hildegard');
-    post(h, 8, 4, 0); place(u, 10, 4);
+    post(h, 8, 10, 0); place(u, 10, 10);
     assert.ok(h.opt.confiscate && !h.opt.always);
     assert.ok(!find(run(st, 5000), 'talk') && !u.held, 'leere Hände: sie schaut durch einen hindurch');
     Object.assign(u, { thing: 'rakete', thingFrom: rocket.id }); rocket.count = 1; rocket.done = true;
@@ -349,94 +358,70 @@ test('To the Moon: Hildegard nimmt Rakete und Blindgänger ab (mit ihrem Spruch)
     assert.equal(talk.took, 'rakete'); assert.equal(talk.ms, 6000);
     assert.ok(M.lines.hildegard.take.includes(talk.say)); assert.match(talk.say, /Finger|neun/);
     assert.equal(u.thing, null);
-    assert.equal(rocket.count, 0, 'die Rakete liegt wieder im Container');
-    assert.equal(st.brought, 0);
+    assert.equal(rocket.count, 0, 'die Rakete liegt wieder im Kofferraum');
     run(st, 9000);
-    u.thing = 'blindgaenger'; u.thingFrom = objAt(st, 'r').id; h.calmUntil = 0; u.immuneUntil = 0;
-    assert.equal(find(run(st, 4000), 'talk').took, 'blindgaenger', 'Böller sammelt sie auch ein');
+    u.thing = 'batterie'; u.thingFrom = objAt(st, 'a').id; h.calmUntil = 0; u.immuneUntil = 0;
+    assert.equal(find(run(st, 4000), 'talk').took, 'batterie', 'Batterien sammelt sie auch ein');
   }
 });
 
-test('To the Moon: ohne Lockvogel hält Micha jeden auf, der sich vordrängelt; der Blindgänger holt ihn von der Kasse, dann hängt der Schlüssel frei', () => {
-  for (const mirror of [false, true]) {
-    const st = start(M, 'parkplatz', 'ladenschluss', mirror), u = st.units[0], X = x => (mirror ? st.w - 1 - x : x);
-    const micha = st.enemies.find(e => e.type === 'micha'), brett = objAt(st, 'e');
-    only(st, 'micha', 'kunde');
-    place(u, X(10), 11);
-    let ev = run(st, 6000, [{ type: 'interact', unit: 0, obj: brett.id }]);
-    const talk = find(ev, 'talk');
-    assert.ok(talk && st.enemies[talk.enemy] === micha, 'Micha sieht jeden, der vor die Kasse tritt');
-    assert.ok(M.lines.micha.talk.includes(talk.say)); assert.match(talk.say, /fünf Uhr|Hinten anstellen/);
-    assert.equal(talk.ms, 5000); assert.equal(u.thing, null); assert.equal(brett.count, 0);
-    // jetzt mit Ramonas Böller von 2019: vom Parkplatz über das Gitter in die Schlange
-    run(st, 12_000);
-    place(u, X(12), 12); u.thing = 'blindgaenger'; u.held = null;
-    ev = run(st, 2500, [{ type: 'throw', unit: 0, to: { x: X(15) + 0.5, y: 9.5 } }]);
-    const fizz = find(ev, 'noise', e => e.kind === 'fizz');
-    assert.ok(find(ev, 'throw') && fizz.enemies.includes(micha.i) && fizz.enemies.length >= 2, 'Micha und die halbe Schlange gehen nachsehen');
-    assert.equal(micha.state, 'distracted');
-    ev = run(st, 3500, [{ type: 'interact', unit: 0, obj: brett.id }]);
-    assert.equal(u.thing, 'schluessel', 'in der Zeit durch die Lücke im Gitter ans Schlüsselbrett');
-    assert.ok(!find(ev, 'talk'));
-    run(st, 3000, [{ type: 'move', unit: 0, to: { x: X(10) + 0.5, y: 12.5 } }]);
-    run(st, 9000);
-    assert.deepEqual(fl(micha), [X(11), 8], 'danach steht er wieder vorn');
-    assert.ok(!u.held && u.thing === 'schluessel');
-  }
-});
-
-test('To the Moon: das Ordnungsamt kontrolliert jeden 5 s und beschlagnahmt; der Bolzenschneider liegt danach wieder in seiner Kiste', () => {
-  const st = start(M, 'parkplatz', 'kontrolle'), u = st.units[0], amt = st.enemies.find(e => e.type === 'ordnungsamt');
-  only(st, 'ordnungsamt'); st.enemies.filter(e => e.type === 'ordnungsamt' && e !== amt).forEach(e => { e.state = 'ko'; });
-  const kiste = st.objs.find(o => o.ch === 'w' && o.content === 'hit');
-  assert.equal(st.objs.filter(o => o.ch === 'w').map(o => o.content).sort().join(), 'empty,hit,trap', 'eine von drei Kisten, eine mit Knallerbsen');
-  post(amt, 20, 20, 0); place(u, 22, 20);
-  let talk = find(run(st, 4000), 'talk');
-  assert.ok(talk && talk.took === null && talk.ms === 5000, 'auch mit leeren Händen: Ausweis, bitte');
-  assert.ok(ENEMY_TYPES.ordnungsamt.lines.help.includes(talk.say));
-  post(amt, 1, 20, 180); run(st, 9000);
-  const side = [[kiste.x - 1, kiste.y], [kiste.x + 1, kiste.y], [kiste.x, kiste.y + 1], [kiste.x, kiste.y - 1]].find(([x, y]) => walk(st, x, y));
+test('To the Moon: Zündschnur, nach 3 s knallt es, und die Ranger im Umkreis laufen hin; ohne Batterie geht nichts', () => {
+  const st = start(M, 'altarm', 'mitternacht'), u = st.units[0], hs = objAt(st, 'h');
+  only(st, 'ranger');
+  const ranger = st.enemies.find(e => e.type === 'ranger' && e.patrol.length);
+  post(ranger, hs.x + 6, hs.y + 6, 0); // weit genug weg, um nichts zu sehen, nah genug, um es zu hören
+  const side = N8.map(([dx, dy]) => [hs.x + dx, hs.y + dy]).find(([x, y]) => walk(st, x, y));
   place(u, side[0], side[1]);
-  run(st, 3000, [{ type: 'interact', unit: 0, obj: kiste.id }]);
-  assert.equal(u.thing, 'bolzenschneider');
-  post(amt, 20, 20, 0); place(u, 22, 20); amt.calmUntil = 0; u.immuneUntil = 0;
-  talk = find(run(st, 4000), 'talk');
-  assert.equal(talk.took, 'bolzenschneider');
-  assert.ok(ENEMY_TYPES.ordnungsamt.lines.take.includes(talk.say));
-  post(amt, 1, 20, 180); run(st, 9000);
-  place(u, side[0], side[1]);
-  run(st, 1500, [{ type: 'interact', unit: 0, obj: kiste.id }]);
-  assert.equal(u.thing, 'bolzenschneider', 'noch mal holen geht (sonst wäre die Mission nach einer Kontrolle verloren)');
-  // und damit geht der Container auf
-  const door = st.doors.find(d => d.locked);
-  place(u, door.x - 1, door.y);
-  run(st, 500, [{ type: 'door', unit: 0, door: door.id }]);
-  assert.equal(door.locked, false); assert.equal(u.thing, null);
-  // nur von der Türkachel aus kommt man an die Rakete
-  const rocket = objAt(st, 'm');
-  assert.deepEqual([...N8.map(([dx, dy]) => [rocket.x + dx, rocket.y + dy]).filter(([x, y]) => walk(st, x, y))], [[door.x, door.y]]);
+  assert.equal(find(tick(st, 0, [{ type: 'interact', unit: 0, obj: hs.id }]), 'fail').reason, 'needs');
+  u.thing = 'batterie'; u.thingFrom = objAt(st, 'a').id;
+  let ev = run(st, 3200, [{ type: 'interact', unit: 0, obj: hs.id }]);
+  const used = find(ev, 'use', e => e.ch === 'h');
+  assert.ok(used && used.fuse === 3000 && hs.count === 1 && st.objective.done === 1 && u.thing === null);
+  assert.ok(!find(ev, 'bang'), 'die Lunte brennt noch');
+  assert.notEqual(ranger.state, 'distracted');
+  run(st, 1000, [{ type: 'move', unit: 0, to: { x: 1.5, y: 20.5 } }]);
+  ev = run(st, 2500);
+  const bang = find(ev, 'bang'), noiseEv = find(ev, 'noise', e => e.kind === 'bang');
+  assert.ok(bang && bang.text === 'KRAWUMM!' && bang.unit === -1);
+  assert.ok(noiseEv.r === 10 && noiseEv.enemies.includes(ranger.i), 'der Knall holt den Ranger');
+  assert.equal(ranger.state, 'distracted');
+  assert.equal(find(run(st, 5000), 'bang'), undefined, 'nur einmal');
 });
 
-test('To the Moon, Hinterhof: die Hupe vom Gabelstapler holt Micha von der Rampe, dann ist die Werkzeugkiste frei; ohne Hupe hält er einen auf', () => {
-  for (const mirror of [false, true]) {
-    const st = start(M, 'hinterhof', 'stromsparen', mirror), u = st.units[0], X = x => (mirror ? st.w - 1 - x : x);
-    const micha = st.enemies.find(e => e.type === 'micha'), kiste = objAt(st, 'b'), horn = objAt(st, 'g');
-    only(st, 'micha', 'kunde');
-    place(u, X(13), 15);
-    let ev = run(st, 6000, [{ type: 'interact', unit: 0, obj: kiste.id }]);
-    assert.ok(find(ev, 'talk', e => st.enemies[e.enemy] === micha) && u.thing === null, 'vordrängeln an der Rampe: Micha');
-    run(st, 10_000);
-    place(u, X(11), 10);
-    ev = run(st, 1500, [{ type: 'interact', unit: 0, obj: horn.id }]);
-    assert.ok(find(ev, 'noise', e => e.kind === 'work' && e.enemies.includes(micha.i)), 'die Hupe trägt bis zur Rampe');
-    assert.equal(find(ev, 'use', e => e.ch === 'g').text, 'TÜÜÜT!');
-    // links um den Container herum zur Rampe, während Micha rechts herum zum Stapler kommt
-    for (const [x, y] of [[9, 12], [9, 15], [12, 16]]) run(st, 1400, [{ type: 'move', unit: 0, to: { x: X(x) + 0.5, y: y + 0.5 } }]);
-    ev = run(st, 3500, [{ type: 'interact', unit: 0, obj: kiste.id }]);
-    assert.equal(u.thing, 'bolzenschneider', `${mirror ? 'gespiegelt' : 'ungespiegelt'}: Micha ist bei ${fl(micha)}`);
-    assert.ok(!u.held);
-    assert.equal(find(tick(st, 0, [{ type: 'interact', unit: 0, obj: horn.id }]), 'fail').reason, 'wait', 'die Hupe braucht eine Pause');
+test('To the Moon: ein Ranger erwischt, das kostet 10.000 Sats und beendet die Mission; ohne fines (Türchen) quatscht er nur fest', () => {
+  const st = start(M, 'altarm', 'mitternacht'), u = st.units[0];
+  only(st, 'ranger');
+  const ranger = st.enemies.find(e => e.type === 'ranger' && e.patrol.length);
+  post(ranger, 10, 8, 0); place(u, 12, 8);
+  let end = null;
+  for (let t = 0; t < 8000 && !st.over; t += 50) end = tick(st, 50).find(e => e.type === 'end') || end;
+  assert.equal(st.result, 'fail'); assert.equal(st.reason, 'caught'); assert.equal(st.fine, 10_000);
+  assert.equal(end.fine, 10_000); assert.match(end.text, /Name, Kennzeichen/);
+  // nofight ohne fines (Türchen im Bruch): Ranger quatschen nur fest
+  const st2 = start({ ...M, fines: false }, 'altarm', 'mitternacht'), u2 = st2.units[0];
+  only(st2, 'ranger');
+  const r2 = st2.enemies.find(e => e.type === 'ranger' && e.patrol.length);
+  post(r2, 10, 8, 0); place(u2, 12, 8);
+  const talk = find(run(st2, 4000), 'talk');
+  assert.ok(talk && !st2.over && st2.fine === 0);
+});
+
+test('To the Moon: Wärmebildkamera sieht durch Deckung, ein normaler Ranger nicht; Nebel halbiert die Sicht', () => {
+  const st = start(M, 'station', 'waermebild'), u = st.units[0];
+  only(st, 'ranger');
+  const cam = st.enemies.find(e => e.opt.thermal), plain = st.enemies.find(e => e.type === 'ranger' && !e.opt.thermal);
+  assert.ok(cam && plain);
+  // Büsche auf dem Damm (y 12): Ranger auf dem Dammweg (y 13) schaut nach oben, die Einheit hockt hinter dem Busch auf y 11
+  const bx = [...Array(st.w).keys()].find(x => x > 2 && tileAt(st, x, 12) === '~' && tileAt(st, x, 11) === '.' && tileAt(st, x, 13) === '.');
+  for (const [e, sees] of [[cam, true], [plain, false]]) {
+    for (const o of st.enemies) o.state = 'ko';
+    e.state = 'patrol'; post(e, bx, 14, 270); place(u, bx, 11); u.immuneUntil = 0; e.suspicion = 0;
+    const cone = visibleCone(st, e.i);
+    assert.equal(inPoly(cone, bx + 0.5, 11.5), sees, `${e.opt.thermal ? 'Wärmebild' : 'normal'}: Kegel hinter dem Busch`);
   }
+  const fog = start(M, 'altarm', 'nebel'), clear = start(M, 'altarm', 'mitternacht');
+  const reach = s => { const e = s.enemies.find(x => x.type === 'ranger'), p = visibleCone(s, e.i); return Math.max(...p.map(q => Math.hypot(q.x - e.x, q.y - e.y))); };
+  assert.ok(Math.abs(reach(fog) * 2 - reach(clear)) < 0.2 || reach(fog) < reach(clear) * 0.6, `Nebel ${reach(fog)} vs. Nacht ${reach(clear)}`);
 });
 
 test('Kieser: ein besetztes Gerät geht erst nach dem Weglocken; die Dose reicht für ein ganzes Training, dann kommt Hildegard zurück', () => {

@@ -70,7 +70,12 @@ Festliche Rüther mit Mütze). Was wann läuft, sagt allein `season()` in `js/se
 - **Rüther Wrapped** (27. bis 31.12., Event-Screen): das Jahr in Zahlen, am Ende ein Titel nach Spielstil, Teilen als Bild.
 - **Santa Rally** (27.12. bis 1.1.): Sats-Belohnungen täglich +10 %, Kurs-Chip in der zweiten Kopfzeile. **Crash** am 2.1.: Shop und
   Haunebu-Beschwörung zum halben Preis.
-- **To the Moon** (30. und 31.12., Event-Screen): Rakete vom Parkplatz holen. Der erste Erfolg schaltet den **Böller** als
+- **To the Moon** (30. und 31.12., Event-Screen, ab v21 im Worringer Bruch): Batterien und die „Mondfahrt 3000“ aus dem Kofferraum
+  holen, drei Batterien (Hochsitz, Infotafel, Briefkasten) und die Rakete auf der Lichtung zünden, zurück zum Auto. Die Lunte brennt
+  3 s, der Knall lockt alle Ranger im Umkreis an. Ein Ranger, der einen erwischt, kostet 10.000 Sats (Missionsfeld `fines`).
+  Hildegard sammelt Getragenes ein, Viktor hält Feinstaub-Vorträge, das Ordnungsamt kontrolliert am Parkplatz. Karten „Am Altarm“
+  (Varianten Kurz vor Mitternacht, Nebel mit halber Sicht) und „Rangerstation am Damm“ (Silvesterwache, Wärmebildkamera: ein
+  Ranger sieht durch Deckung). Bei Erfolg grün-lila Raketen. Der erste Erfolg schaltet den **Böller** als
   Quest-Fähigkeit für jeden Rüther frei (Stufe 1 gratis, 2 und 3 zum üblichen Preis).
 - **Silvester** (31.12.): Countdown im Event-Balken, zu jeder vollen Stunde Neujahr irgendwo (kleiner Sats-Regen), Feuerwerk
   von 23 bis 3 Uhr (Tipp = Rakete, Halten = Batterie), Bonus beim Öffnen zwischen 23 und 3 Uhr (Sats in Höhe der Jahreszahl und ein

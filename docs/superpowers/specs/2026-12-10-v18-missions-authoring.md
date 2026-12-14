@@ -426,7 +426,7 @@ gerade jemanden jagen. Karten deshalb nicht so bauen, dass ein einziger Böller 
 
 | id | Bausteine |
 |---|---|
-| `moon` | Thema `parkplatz`, `dark: true`. Ziel `bring` `rakete`. Karte **Parkplatz bei Nacht**: Zelt, Schlange aus `kunde` und `micha` (Posten, `lines.micha.talk`: steht seit fünf Uhr an), Autos als Deckung, `ordnungsamt` auf Streife, `hildegard` mit `confiscate: true, always: true` und `lines` („Denkt an eure Finger!“), `ramona` am Stand mit Objekt Restposten (`gives: 'blindgaenger'`). Karte **Hinterhof**: Container mit `L`-Tür, `key: 'bolzenschneider'`, Gabelstapler als Deko, Rakete im Container. Varianten z. B. mehr Streife, Schlange quer über den Platz, Bolzenschneider in einer Suchgruppe. |
+| `moon` | v21: Thema `bruch`, `winter`, `dark`, `fines: true` (Ranger erwischen mit Strafe trotz `nofight`). Ziel `do`: Kofferraum `a` (`gives: 'batterie'`) und `m` (`gives: 'rakete'`, `n: 1`), Zündstellen `h`, `t`, `b` (`needs: 'batterie'`, `goal`, `fuse: { ms, r, text }` = Knall `ms` nach dem Zünden, lockt im Umkreis `r`), Startrampe `l` (`needs: 'rakete'`). Danach zurück zum Auto. `over: { sight: 0.5 }` = Nebel (alle sehen halb so weit), Gegner `thermal: true` = Wärmebildkamera (sieht durch `~`). |
 | `kieser-neujahr` | Thema `kieser`. Ziel `do` mit drei Geräten (`goal`, `ms` 6000–8000). `bernd` auf Runde (Beratungsgespräch, Kaffeepausen), `hildegard` als `blocker` an der Beinpresse (`lines`: Tratsch), `micha` als `blocker` auf einem Gerät am Handy, `christian` am Empfang (`talks`, erklärt Bitcoin). Weglocken mit Fähigkeiten oder ein Objekt mit `clears` (Durchsage am Tresen). Karte **Gerätefläche** und **Umkleide mit Empfang** (Spinde als `T`-Reihen, ein Gerät liegt hinter der Umkleide). |
 
 ### Kleines Beispiel (Ausschnitt `moon`, 20×10)

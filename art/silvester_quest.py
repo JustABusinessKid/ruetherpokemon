@@ -355,10 +355,41 @@ def ab_boeller(im):
         p.rect((x, y, x + 1, y + 1), GOLD_L)
 
 
+def hochsitz(im):
+    """v21 q-hochsitz: Hochsitz der Ranger im Schnee, vier Pfosten, Leiter, Kanzel mit Dach, Schnee auf dem Dach."""
+    p = pp(im)
+    for x0, x1 in ((14, 20), (44, 50)):                                       # Pfosten, unten breiter
+        p.poly([(x0 - 2, 57), (x0 + 2, 30), (x1 - 2, 30), (x1 + 2, 57)], WOOD_D, OL)
+    p.line([(16, 46), (48, 46)], WOOD_D, 3)                                   # Querstrebe
+    for y in range(36, 57, 5):                                                # Leiter
+        p.line([(26, y), (38, y)], WOOD_L, 2)
+    p.line([(25, 32), (25, 57)], WOOD, 2); p.line([(39, 32), (39, 57)], WOOD, 2)
+    p.rect((10, 18, 54, 31), WOOD, OL)                                        # Kanzel
+    for x in range(14, 52, 6):
+        p.line([(x, 19), (x, 30)], WOOD_D)
+    p.rect((18, 21, 46, 25), DARKWIN, OL)                                     # Sehschlitz
+    p.poly([(6, 18), (32, 6), (58, 18)], WOOD_D, OL)                          # Dach
+    p.poly([(9, 16), (32, 7), (55, 16), (32, 10)], SNOW)
+    p.rect((5, 56, 59, 59), SNOW); p.line([(5, 56), (59, 56)], SNOW_D)
+
+
+def infotafel(im):
+    """v21 q-infotafel: Infotafel des Naturschutzgebiets auf zwei Pfosten, Piktogramm: durchgestrichener Boeller, ohne Text."""
+    p = pp(im)
+    p.rect((14, 34, 18, 57), WOOD_D, OL); p.rect((46, 34, 50, 57), WOOD_D, OL)
+    p.rect((6, 8, 58, 40), GREEN_D, OL); p.rect((10, 12, 54, 36), WHITE, OL)
+    p.ell((18, 12, 46, 36), RED); p.ell((21, 15, 43, 33), WHITE)                         # Verbotskreis
+    p.line([(25, 29), (36, 19)], INK, 5); p.line([(36, 19), (39, 15)], GOLD, 2)          # Boeller mit Lunte
+    p.line([(22, 31), (42, 16)], RED, 3)
+    p.poly([(5, 8), (32, 3), (59, 8)], WOOD, OL); p.line([(8, 7), (56, 7)], SNOW, 2)
+    p.rect((5, 56, 59, 59), SNOW); p.line([(5, 56), (59, 56)], SNOW_D)
+
+
 OBJECTS = {"q-rakete": rakete, "q-boeller": boeller, "q-boeller-alt": boeller_alt, "q-container": container,
            "q-gabelstapler": gabelstapler, "q-einkaufswagen": einkaufswagen, "q-zelt": zelt, "q-beinpresse": beinpresse,
            "q-brustpresse": brustpresse, "q-rueckenstrecker": rueckenstrecker, "q-hantelbank": hantelbank, "q-spind": spind,
-           "q-tresen": tresen, "q-bolzenschneider": bolzenschneider, "ab-boeller": ab_boeller}
+           "q-tresen": tresen, "q-bolzenschneider": bolzenschneider, "ab-boeller": ab_boeller,
+           "q-hochsitz": hochsitz, "q-infotafel": infotafel}
 
 
 def partyhut(im):

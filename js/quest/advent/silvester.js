@@ -1,46 +1,66 @@
 // v19: Silvester- und Neujahrsmissionen „moon“ (To the Moon, 30./31.12.) und „kieser-neujahr“ (2.–6.1.). Datenform: docs/superpowers/specs/2026-12-10-v18-missions-authoring.md
 //
 // Kartenbau, damit es beim Ändern so bleibt:
-// - moon: Der Container ist ein 3×3-Block aus # (höchstens 8 Kacheln, sonst malt die Ansicht ein Zelt): links die Tür L, in der Mitte
-//   die Rakete. Nur von der Türkachel aus kommt man an die Rakete. Alle anderen Container sind massive Blöcke bis 8 Kacheln.
-// - moon: Was Micha bewacht (Schlüsselbrett bzw. Werkzeugkiste), sitzt in der Zeltwand und hat genau EINE Kachel davor. Auf die schaut
-//   er aus einer Kachel Abstand, links davon ist zu (Gitter bzw. Laterne). Ohne Weglocken (Blindgänger, Hupe) kommt dort niemand hin.
-//   Legenden-Zeichen: nie i oder k (Eis, Diele), deshalb heißt das Schlüsselbrett e.
-// - moon: Autos sind ~~ nebeneinander (begehbare Deckung: wer zwischen den Autos hockt, ist unsichtbar), ein einzelnes ~ ist ein
-//   Einkaufswagen. Die Plattform (Christians Auto) steht in einer Parklücke zwischen Autos, davor die Reihe y 18.
+// - moon (v21, Bruch): Batterien und Rakete kommen aus dem Kofferraum neben dem Auto (a, m). Die drei Zündstellen (h, t, b) und die
+//   Startrampe (l) liegen weit auseinander: Ein Knall lockt die Ranger im Umkreis fuse.r an, er soll nie alle auf einmal wegholen.
+//   Das Auto (P) liegt in keinem Sichtkegel, das Ordnungsamt läuft unten am Parkplatz, mit Abstand zum Auto.
 // - kieser: Neben einem Trainingsgerät liegt nie Deckung (~), sonst trainiert man unsichtbar. Wer ein Gerät besetzt, steht direkt
 //   daneben (Abstand ≤ 1,6) und schaut vom Gerät weg, damit es eine Seite im toten Winkel gibt.
 // - kieser: Die Dose lockt 12 s lang (throw.ms), ein Gerät dauert 6 s. Das ist die Luft für „hinlaufen, trainieren, weggehen“.
 // - kieser: Das Mikrofon s hat nur hinter dem Tresen Nachbarkacheln (Personalgang bzw. Wand hinter der Theke), nie davor.
 
-// ---------- To the Moon ----------
+// ---------- To the Moon (v21: Silvester im Bruch) ----------
 const BLINDGAENGER = { art: 'q-boeller-alt', name: 'Ramonas Restposten', gives: 'blindgaenger', ms: 800, quiet: true, say: 'Von 2019. Die zischen noch.' };
-const RAKETE = { art: 'q-rakete', name: 'Die größte Rakete', gives: 'rakete', n: 1, ms: 3000, done: '„Mondfahrt 3000“. Anderthalb Meter Vorfreude.', say: 'To the moon!' };
+const LUNTE = { ms: 3000, r: 10, text: 'KRAWUMM!' };
+const zuenden = (art, name, done) => ({ art, name, needs: 'batterie', goal: true, ms: 3000, fuse: LUNTE, done, say: 'Lunte brennt. Weg hier!' });
 const MOON_LEGEND = {
-  r: BLINDGAENGER, m: RAKETE,
-  e: { art: 'q-key', name: 'Schlüsselbrett an der Kasse', gives: 'schluessel', n: 1, ms: 1500, quiet: true, done: 'Der Containerschlüssel. Hing direkt neben dem Pfandbon-Eimer.', say: 'Den leih ich mir. Plus 70 Prozent Rückgabewahrscheinlichkeit.' },
-  b: { art: 'q-bolzenschneider', name: 'Werkzeugkiste an der Rampe', gives: 'bolzenschneider', n: 1, ms: 2000, quiet: true, done: 'Ein Bolzenschneider. Gehört dem Hausmeister, also quasi allen.', say: 'Nur geliehen.' },
-  g: { art: 'q-gabelstapler', name: 'Gabelstapler (Hupe)', ms: 1200, n: 99, cd: 12_000, noise: 8, done: 'TÜÜÜT!', say: 'Wer hupt, hat Vorfahrt.' },
-};
-// Variante „Kontrolle“ bzw. „Bewegungsmelder“: Der Bolzenschneider liegt in einer von drei Kisten. n: 1, damit eine abgenommene Zange wieder in ihrer Kiste liegt.
-const KISTEN = {
-  kind: 'search', art: 'q-kiste', name: 'Werkzeugkiste', ms: 2500, hits: 1, traps: 1, trapMs: 4000, n: 1, gives: 'bolzenschneider', quiet: true,
-  done: 'Ein Bolzenschneider! Zwischen drei Rollen Panzerband.', empty: 'Nur Kabelbinder. In allen Größen.', trap: 'Eine Kiste voll Knallerbsen. Peng. Peng. Peng. Peng.',
+  a: { art: 'q-boeller', name: 'Kofferraum: Böller-Batterien', gives: 'batterie', ms: 1000, quiet: true, say: 'Plus 70 Prozent Schwarzpulver.' },
+  m: { art: 'q-rakete', name: 'Kofferraum: die „Mondfahrt 3000“', gives: 'rakete', n: 1, ms: 1500, quiet: true, done: 'Anderthalb Meter Vorfreude.', say: 'To the moon!' },
+  h: zuenden('q-hochsitz', 'Hochsitz der Ranger', 'Batterie unterm Hochsitz. Die Lunte zischt.'),
+  t: zuenden('q-infotafel', 'Infotafel „Böllern verboten“', 'Batterie direkt vor dem Verbotsschild. Die Lunte zischt.'),
+  b: zuenden('q-postfach', 'Briefkasten der Rangerstation', 'Batterie im Briefkasten. Die Lunte zischt.'),
+  l: { art: 'q-kiste', name: 'Startrampe auf der Lichtung', needs: 'rakete', goal: true, ms: 3000, fuse: { ms: 2500, r: 16, text: 'TO THE MOON!' }, done: 'Die Mondfahrt 3000 steht. Die Lunte brennt.', say: 'Zehn, neun, ach, weg hier!' },
+  r: BLINDGAENGER,
 };
 const HILDE_MOON = { type: 'hildegard', confiscate: true, talks: 6000 }; // sie will nur die Ware: wer nichts trägt, darf weiter
+const RANGER_ALTARM = [
+  { type: 'ranger', at: [4, 5], dir: 0, patrol: [[4, 5, 1500, 0], [13, 5, 1500, 90], [13, 10, 1500, 180], [4, 10, 1500, 270]] },
+  { type: 'ranger', at: [25, 2], dir: 0, patrol: [[25, 2, 1500, 0], [33, 2, 1000, 90], [33, 13, 1500, 180], [25, 13, 1500, 270]] },
+  { type: 'ranger', at: [24, 15], dir: 0, look: [0, 90, 180] },
+];
+const FAMILIE_ALTARM = [
+  { ...HILDE_MOON, at: [8, 13], dir: 0, patrol: [[8, 13, 1500, 0], [16, 13, 1500, 90], [16, 16, 1500, 180], [8, 16, 1500, 270]] },
+  { type: 'ordnungsamt', at: [9, 20], dir: 0, patrol: [[9, 20, 1500, 0], [17, 20, 1500, 180]] },
+  { type: 'ramona', at: [16, 19], dir: 180, look: [180, 90] },
+  { type: 'viktor', at: [29, 7], dir: 180, look: [180, 90, 270] },
+];
+const RANGER_DAMM = { type: 'ranger', at: [1, 13], dir: 0, patrol: [[1, 13, 1500, 0], [34, 13, 1500, 180]] };
+const FAMILIE_DAMM = [
+  { ...HILDE_MOON, at: [10, 17], dir: 0, patrol: [[10, 17, 1500, 0], [22, 17, 1500, 90], [22, 20, 1500, 180], [10, 20, 1500, 270]] },
+  { type: 'ordnungsamt', at: [4, 8], dir: 0, patrol: [[4, 8, 1500, 0], [16, 8, 1500, 180]] },
+  { type: 'ramona', at: [12, 19], dir: 0, look: [0, 90] },
+  { type: 'viktor', at: [30, 17], dir: 180, look: [180, 270] },
+];
 
 const moon = {
-  id: 'moon', name: 'To the Moon', place: 'Böllerverkauf am Supermarkt, Silvester', theme: 'parkplatz',
-  timeMs: 330_000, nofight: true, dark: true, finish: 'goal', padArt: 'q-auto', key: 'bolzenschneider',
-  objective: { type: 'bring', thing: 'rakete', label: 'Die größte Rakete zum Auto', art: 'q-rakete' },
-  intro: 'Christian will die größte Rakete, die es gibt: die „Mondfahrt 3000“. Im Verkaufszelt ist sie seit dem Vormittag weg, aber eine liegt noch im verschlossenen Container. Auf dem Parkplatz ist die halbe Familie unterwegs: Hildegard sammelt allen die Böller ab, Ramona verkauft ihre eigenen von 2019, und Micha steht seit fünf Uhr früh in der Schlange. Container aufmachen, Rakete raus, ungesehen zum Auto.',
-  hint: 'Erst den Schlüssel oder den Bolzenschneider besorgen, dann den Container öffnen. Ramonas Böller zischen nur: werfen, und alle in der Nähe gehen nachsehen. Wer mit Ware gesehen wird, ist sie los, und die Rakete liegt wieder im Container.',
+  id: 'moon', name: 'To the Moon', place: 'Worringer Bruch, Silvester', theme: 'bruch', winter: true,
+  timeMs: 360_000, nofight: true, fines: true, dark: true, padArt: 'q-auto', exitLabel: 'Abfahrt',
+  objective: { type: 'do', label: 'Böllern im Bruch', art: 'q-boeller' },
+  intro: 'Worringen hat dieses Jahr eine Böllerverbotszone, und Christian nennt das Planwirtschaft. Die „Mondfahrt 3000“ liegt im Kofferraum, dazu ein Stapel Böller-Batterien, und gezündet wird im Worringer Bruch: „Da hört uns keiner.“ Nur haben die Ranger Silvester-Nachtschicht, und Hildegard ist mitgekommen, um nachher die Finger zu zählen. Drei Batterien zünden, die Rakete von der Lichtung starten, zurück zum Auto.',
+  hint: 'Batterien und Rakete aus dem Kofferraum holen. Nach dem Zünden brennt die Lunte noch kurz, dann knallt es, und alle Ranger in der Nähe laufen hin: Vorher weg sein, und den Knall als Ablenkung nutzen. Wen ein Ranger erwischt, der zahlt 10.000 Sats. Hildegard sammelt ein, was man trägt.',
   texts: {
-    success: 'Die Rakete liegt quer auf der Rückbank, die Spitze guckt aus dem Fenster. Christian rechnet schon: anderthalb Meter Rakete, plus 70 Prozent Flughöhe. To the moon! Hildegard ruft über den ganzen Parkplatz: „Denkt an eure Finger!“',
-    fail: 'Die „Mondfahrt 3000“ bleibt im Container. Christian zündet um Mitternacht eine Wunderkerze an und nennt es Seitwärtsbewegung.',
-    time: 'Feierabend! Das Zelt macht dicht, das Ordnungsamt schließt den Parkplatz ab, und die größte Rakete des Jahres bleibt im Container. Christian sagt, er habe ohnehin auf nächstes Silvester spekuliert.',
+    success: 'Die „Mondfahrt 3000“ steigt über dem Bruch auf und platzt grün und lila über dem Altarm. Christian ruft „To the moon!“, plus 70 Prozent Flughöhe. Hinter euch notiert ein Ranger im Dunkeln das Kennzeichen, aber da seid ihr schon auf der Landstraße.',
+    fail: 'Die „Mondfahrt 3000“ bleibt im Kofferraum. Christian zündet um Mitternacht eine Wunderkerze an und nennt es Seitwärtsbewegung.',
+    time: 'Feierabend! Die Ranger schließen den Parkplatz am Bruch ab, und die größte Rakete des Jahres bleibt im Kofferraum. Christian sagt, er habe ohnehin auf nächstes Silvester spekuliert.',
+    caught: 'Der Ranger schreibt alles auf: Name, Kennzeichen, Anzahl der Finger. Die Rakete bleibt im Kofferraum.',
   },
   lines: {
+    ranger: {
+      sus: ['Hat da einer eine Lunte gezündet?', 'Moment, das ist kein Kranich ...', 'Riecht nach Schwarzpulver.'],
+      alert: ['Halt! Böllerverbot im Naturschutzgebiet!', 'Personalien, aber zackig!'],
+      caught: ['Das wird teuer!'],
+      calm: ['War wohl Worringen.', 'Ich zähl weiter Kraniche. Frohes Neues.'],
+    },
     hildegard: {
       sus: ['Junge? Was hast du da unter der Jacke?', 'Das sieht mir nach Böllern aus.'],
       talk: ['Denkt an eure Finger!', 'Früher gab es zu Silvester Bleigießen. Das hat auch gereicht.'],
@@ -52,11 +72,6 @@ const moon = {
       talk: ['Böller von 2019, drei zum Preis von fünf!', 'Abgelaufen? Die sind gereift.', 'Alles muss raus! Um Mitternacht ist Feierabend!', 'Die zischen nur ein bisschen. Dafür gibt es Rabatt.'],
       calm: ['Dann nicht. Der Sale ist eh gleich vorbei.'],
     },
-    micha: {
-      sus: ['Ey. Willst du dich vordrängeln?'],
-      talk: ['Ich steh hier seit fünf Uhr. Hinten anstellen.', 'Ich hab in der Schlange drei Akkus leer gespielt. Hinten anstellen.', 'Erster in der Schlange. Seit fünf Uhr. Du nicht.'],
-      calm: ['Egal. Ich bin immer noch Erster.'],
-    },
     viktor: {
       sus: ['Moment. Haben Sie kurz Zeit für den Feinstaub?'],
       talk: ['Eine Rakete macht so viel Feinstaub wie 80 Kilometer Autofahrt. Das diskutieren wir jetzt aus.', 'Ungeschlagen logisch: Wer nicht böllert, muss nicht lüften.', 'Feinstaub ist auch nur Staub, der sich Mühe gibt. Bleib stehen, ich erklär das.'],
@@ -65,125 +80,101 @@ const moon = {
   },
   legend: MOON_LEGEND,
   things: {
+    batterie: { art: 'q-boeller', label: 'Böller-Batterie' },
+    rakete: { art: 'q-rakete', label: 'Rakete „Mondfahrt 3000“', slow: 0.8 }, // knapp schneller als ein Ranger: wer früh wegläuft, entkommt
     blindgaenger: { art: 'q-boeller-alt', label: 'Böller von 2019', throw: { range: 5, r: 5, ms: 5000, text: 'Pfffft …' } },
-    schluessel: { art: 'q-key', label: 'Containerschlüssel' },
-    bolzenschneider: { art: 'q-bolzenschneider', label: 'Bolzenschneider' },
-    rakete: { art: 'q-rakete', label: 'Rakete „Mondfahrt 3000“', slow: 0.5 },
   },
   layouts: [
     {
-      // Oben die Lieferzone hinter dem Zelt (Container mit der Rakete rechts, ein zweiter links), in der Mitte das Verkaufszelt mit der
-      // Kasse e. Davor die Schlange: eine Gasse aus Absperrgittern, links zu, mit einer Lücke im Gitter direkt unter der Kasse. Unten der
-      // Parkplatz mit drei Reihen Autos; Christians Auto (P) steht in der Parklücke unten in der Mitte, Ramonas Stand unten rechts.
-      // Wege zum Container: links oder rechts am Zelt vorbei. Zurück mit der Rakete: quer über Hildegards beide Gänge (y 13 und y 17).
-      id: 'parkplatz', name: 'Parkplatz bei Nacht', gate: [34, 20], over: { key: 'schluessel' },
+      // Der Altarm läuft als zugefrorener Streifen mitten durch, rüber geht es nur oben (y 8) und unten (y 15). Links der Hochsitz (h)
+      // und die Infotafel (t) im Wald, rechts der Briefkasten (b) am Weg und die Lichtung mit der Startrampe (l). Unten links das Auto.
+      id: 'altarm', name: 'Am Altarm', gate: [1, 20],
       map: [
         '####################################',
-        '#..........~................###....#',
-        '#..####........~~...........Lm#....#',
-        '#..####...............T.....###..~.#',
-        '#..................................#',
-        '#.......##################.........#',
-        '#..~....##################....T....#',
-        '#.......##e###############.........#',
-        '#........T.........................#',
-        '#........T.........................#',
-        '#........T.TTTTTTTTTTTTTTTT........#',
-        '#..................................#',
-        '#..~~.~~....~~....T....~~.~~...~~..#',
-        '#..................................#',
-        '#......~.............~.............#',
-        '#....~~.~~......~~.~~......~~......#',
-        '#............T.................T...#',
-        '#..................................#',
-        '#.....~~.......~~~~....~~...~~..r..#',
-        '#.............~~PP~~...........~~..#',
-        '#...............PP.................#',
+        '#....T.....~~......WWWW.....T......#',
+        '#..T...h...........WWWW.......~~...#',
+        '#......~.....T.....WWWW..T.........#',
+        '#.~~.........~.....WWWW......T.....#',
+        '#.......T..........WWWW............#',
+        '#...T.......~~.....WWWW.....~~..l..#',
+        '#.........T........WWWW............#',
+        '#..~.......................T.......#',
+        '#TTT.TTT....T......WWWW......~.....#',
+        '#......T....~......WWWW..T.....T...#',
+        '#..~...T.....T.....WWWW............#',
+        '#......T..t........WWWW....~~......#',
+        '#...T........~.....WWWW.........T..#',
+        '#.......~~.........WWWW......T.....#',
+        '#..T...........T...........~.......#',
+        '#.~....T..~~.......WWWW.......b....#',
+        '#...........T......WWWW..T.........#',
+        '#.PP.am.....~......WWWW....T....~..#',
+        '#.PP........T..r...WWWW............#',
+        '#..................WWWW......~.....#',
         '####################################',
       ],
       variants: [
         {
-          id: 'ladenschluss', name: 'Kurz vor Ladenschluss', desc: 'Der Containerschlüssel hängt am Brett neben der Kasse, und an der Kasse steht Micha. Seit fünf Uhr früh, als Erster, mit Blick auf jeden, der sich vordrängelt. Ein zischender Böller von 2019 ist das Einzige, wofür er seinen Platz verlässt. Hildegard dreht derweil ihre Runde über den Parkplatz und füllt die Handtasche.',
-          enemies: [
-            { type: 'micha', at: [11, 8], dir: 180 },
-            { type: 'kunde', at: [14, 9], dir: 180, look: [180, 0] },
-            { type: 'kunde', at: [17, 8], dir: 180 },
-            { type: 'kunde', at: [20, 9], dir: 180, look: [180, 0] },
-            { type: 'kunde', at: [23, 8], dir: 180 },
-            { ...HILDE_MOON, at: [8, 13], dir: 0, patrol: [[8, 13, 2000, 0], [30, 13, 2500, 90], [29, 17, 1500, 180], [9, 17, 2500, 270]] },
-            { type: 'ordnungsamt', at: [4, 9], dir: 90, patrol: [[4, 9, 1500, 90], [2, 4, 1500, 0], [16, 4, 1000, 0], [32, 4, 1500, 90], [31, 9, 2000, 180], [20, 11, 1000, 180]] },
-            { type: 'ramona', at: [31, 18], dir: 180, look: [180, 270, 90] },
-          ],
+          id: 'mitternacht', name: 'Kurz vor Mitternacht', desc: 'Drei Ranger haben Nachtschicht: Einer dreht seine Runde um den Hochsitz, einer um die Lichtung, einer steht am unteren Übergang über den Altarm. Hildegard läuft zwischen Wald und Eis herum und sammelt Böller ein, am Parkplatz kontrolliert das Ordnungsamt.',
+          enemies: [...RANGER_ALTARM, ...FAMILIE_ALTARM],
         },
         {
-          id: 'kontrolle', name: 'Kontrolle', desc: 'Das Ordnungsamt ist zu zweit da: Einer läuft die Lieferzone hinter dem Zelt ab, die andere den Parkplatz. Den Schlüssel haben sie gleich mitgenommen. Bleibt der Bolzenschneider vom Hausmeister, und der liegt in einer von drei Werkzeugkisten: hinter dem Container, am Zaun oder unter der Theke, direkt vor Michas Füßen. Viktor hält der Schlange am Eingang einen Vortrag über Feinstaub.',
-          over: { key: 'bolzenschneider', legend: { ...MOON_LEGEND, w: KISTEN } },
-          patch: [[10, 7, 'w'], [1, 2, 'w'], [34, 14, 'w']],
+          id: 'nebel', name: 'Nebel', desc: 'Nebel über dem Altarm: Alle sehen nur halb so weit wie sonst in der Nacht. Dafür hat die Rangerstation einen vierten Ranger rausgeschickt, der hinter dem oberen Übergang auf und ab geht.',
+          over: { sight: 0.5 },
           enemies: [
-            { type: 'micha', at: [11, 8], dir: 180 },
-            { type: 'kunde', at: [16, 9], dir: 180, look: [180, 0] },
-            { type: 'kunde', at: [21, 8], dir: 180 },
-            { type: 'viktor', at: [28, 9], dir: 180, look: [180, 90, 180, 270] },
-            { ...HILDE_MOON, at: [8, 13], dir: 0, patrol: [[8, 13, 2000, 0], [30, 13, 2500, 90], [29, 17, 1500, 180], [9, 17, 2500, 270]] },
-            { type: 'ordnungsamt', at: [4, 8], dir: 90, patrol: [[4, 8, 1500, 90], [2, 4, 1500, 0], [32, 4, 1500, 90], [31, 8, 2000, 180], [32, 4, 0, 180], [2, 4, 0, 90]] },
-            { type: 'ordnungsamt', at: [3, 11], dir: 90, patrol: [[3, 11, 2500, 90], [27, 11, 2500, 90]] },
-            { type: 'ramona', at: [31, 18], dir: 180, look: [180, 270, 90] },
+            ...RANGER_ALTARM,
+            { type: 'ranger', at: [27, 4], dir: 90, patrol: [[27, 4, 1500, 90], [27, 11, 1500, 270]] },
+            ...FAMILIE_ALTARM,
           ],
         },
       ],
     },
     {
-      // Hinter dem Markt: oben rechts der Container mit der Rakete, über den Hof verteilt fünf weitere, dazwischen Lieferwagen, Paletten
-      // und der Gabelstapler g. Unten die Rückwand vom Zelt mit der Laderampe: eine Gasse hinter Absperrgittern, in der Micha am
-      // Lieferanteneingang ansteht (falsche Tür, aber Erster). Die Werkzeugkiste b sitzt in der Wand direkt vor ihm.
-      // Die Hupe vom Gabelstapler trägt 8 Kacheln und holt ihn von der Rampe: Er kommt rechts um den Container D herum, man selbst links.
-      id: 'hinterhof', name: 'Hinterhof', gate: [2, 20],
+      // Oben die Rangerstation (Tür unten D, Tür rechts D), davor der Briefkasten (b). Oben links der Hochsitz (h), oben rechts die
+      // Lichtung (l). Quer durch die Mitte der Damm: eine Reihe Büsche (y 12), der Dammweg (y 13), darunter der Graben mit zwei Stegen
+      // (x 9 und x 24). Unten das Auto, die Infotafel (t) und Ramonas Stand.
+      id: 'station', name: 'Rangerstation am Damm', gate: [1, 20],
       map: [
-        '##################################',
-        '#........~..........~.....###....#',
-        '#..####.......~~..........Lm#..~.#',
-        '#..####...............T...###....#',
-        '#................................#',
-        '#...........####.................#',
-        '#...~.......####......##.........#',
-        '#.....................##....~~...#',
-        '#......T..............##.........#',
-        '#~...............~...............#',
-        '#..####......................T...#',
-        '#..####.....g....................#',
-        '#................####............#',
-        '#.~.......####...####.....~......#',
-        '#.........####...................#',
-        '#.....~..................T.......#',
-        '#..............TTTTTTTT......~~..#',
-        '#PP..........T..............r....#',
-        '#PP.....######b###########...~~..#',
-        '#.......##################.......#',
-        '#.......##################.......#',
-        '##################################',
+        '####################################',
+        '#...T......T........T.....~~.......#',
+        '#.......~.....############.....T...#',
+        '#..T........T.#..........#.........#',
+        '#.....h.......#..........D.....l...#',
+        '#.~~..........#..........#.........#',
+        '#.........T...####D#######...~.....#',
+        '#...T...............b........T.....#',
+        '#.......~~.........................#',
+        '#TTTTT..........~......T......~~...#',
+        '#..................................#',
+        '#..T....T.....~~..........T........#',
+        '#~~~~~~~~~.~~~~~~~~~~.~~~~~~~~~.~~~#',
+        '#..................................#',
+        '#WWWWWWWW.WWWWWWWWWWWWWW.WWWWWWWWWW#',
+        '#WWWWWWWW.WWWWWWWWWWWWWW.WWWWWWWWWW#',
+        '#.......t...........~.......T......#',
+        '#..T.........~~..........T.....~...#',
+        '#.PP.am.......T........~...........#',
+        '#.PP..........r.........T.....~....#',
+        '#..................................#',
+        '####################################',
       ],
       variants: [
         {
-          id: 'stromsparen', name: 'Stromsparlaternen', desc: 'Der Marktleiter spart Strom, die Laternen im Hof funzeln nur noch vor sich hin. Man sieht die Hand vor Augen nicht, das Ordnungsamt allerdings auch nicht. Der Bolzenschneider liegt in der Werkzeugkiste an der Laderampe, und davor steht Micha: seit fünf Uhr früh, am Lieferanteneingang, weil dort die Schlange kürzer war. Wenn der Gabelstapler hupt, guckt er nach.',
+          id: 'silvesterwache', name: 'Silvesterwache', desc: 'Die Ranger feiern am Lagerfeuer vor der Station: Zwei stehen mit Punsch in der Mitte und schauen sich um, einer läuft den Dammweg ab. Hildegard sammelt unten am Graben ein, oben läuft das Ordnungsamt.',
           enemies: [
-            { type: 'micha', at: [15, 17], dir: 180, lines: { talk: ['Ich steh hier seit fünf Uhr. Hinten anstellen.', 'Das ist der Geheimtipp: hinten rum. Hier bin ich seit fünf Uhr Erster.'] } },
-            { type: 'kunde', at: [18, 17], dir: 180, look: [180, 0] },
-            { type: 'kunde', at: [21, 17], dir: 180 },
-            { ...HILDE_MOON, at: [7, 12], dir: 0, patrol: [[7, 12, 2000, 0], [23, 10, 2000, 0], [24, 14, 2500, 180], [9, 16, 2000, 270]] },
-            { type: 'ordnungsamt', at: [8, 4], dir: 0, patrol: [[8, 4, 1500, 180], [24, 4, 2000, 0], [25, 9, 1500, 90], [8, 8, 1500, 180]] },
-            { type: 'ramona', at: [27, 17], dir: 180, look: [180, 270] },
+            { type: 'ranger', at: [27, 10], dir: 180, look: [180, 90] },
+            { type: 'ranger', at: [30, 10], dir: 0, look: [0, 270] },
+            RANGER_DAMM,
+            ...FAMILIE_DAMM,
           ],
         },
         {
-          id: 'bewegungsmelder', name: 'Bewegungsmelder', desc: 'Der Hausmeister hat Bewegungsmelder montiert, und seit Hildegard ihre Runde dreht, ist der ganze Hof taghell: Alle sehen doppelt so weit. Die Werkzeugkiste von der Rampe hat er vorsichtshalber weggeräumt, der Bolzenschneider liegt jetzt in einer von drei Kisten irgendwo im Hof. An der Rampe erklärt Viktor Micha den Feinstaub. Micha hört nicht zu, er hat Kopfhörer auf.',
-          over: { dark: false, legend: { ...MOON_LEGEND, w: KISTEN } },
-          patch: [[14, 18, '#'], [1, 5, 'w'], [31, 10, 'w'], [16, 9, 'w']],
+          id: 'waermebild', name: 'Wärmebildkamera', desc: 'Die Rangerstation hat eine Wärmebildkamera geschenkt bekommen, und der Ranger auf dem Dammweg probiert sie aus: Er sieht durch Büsche und Deckung. Am Lagerfeuer steht nur noch einer, der andere schläft in der Station am Fenster.',
           enemies: [
-            { type: 'micha', at: [15, 17], dir: 0 },
-            { type: 'viktor', at: [17, 17], dir: 180, look: [180, 180, 0] },
-            { ...HILDE_MOON, at: [7, 12], dir: 0, patrol: [[7, 12, 2000, 0], [23, 10, 2000, 0], [24, 14, 2500, 180], [9, 16, 2000, 270]] },
-            { type: 'ordnungsamt', at: [8, 4], dir: 0, patrol: [[8, 4, 1500, 180], [24, 4, 2000, 0], [25, 9, 1500, 90], [8, 8, 1500, 180]] },
-            { type: 'ramona', at: [27, 17], dir: 180, look: [180, 270] },
+            { type: 'ranger', at: [28, 10], dir: 0, look: [0, 180, 90] },
+            { ...RANGER_DAMM, thermal: true },
+            { type: 'ranger', at: [20, 4], dir: 90, look: [90, 0] },
+            ...FAMILIE_DAMM,
           ],
         },
       ],

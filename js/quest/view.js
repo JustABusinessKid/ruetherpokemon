@@ -666,7 +666,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     const where = st.layoutId != null && st.layout?.name ? `<span class="q-card-layout">Karte: ${esc(st.layout.name)}${st.mirror ? ' · gespiegelt' : ''}</span>` : '';
     const warn = catcher.fine ? `<p class="q-card-warn">Erwischt = −${fmt(catcher.fine)} Sats Strafe</p>` : '';
     cardEl.innerHTML = `<p class="q-card-place">${esc(m.place)}</p><h2>${esc(m.name)}</h2>`
-      + `<p class="q-card-var">${where}<b>Variante: ${esc(v.name)}.</b> ${esc(v.desc)}</p><p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-melee">${esc(m.nofight ? 'Erwischt kostet Zeit, nicht Leben.' : MELEE_HINT)}</p>${warn}`
+      + `<p class="q-card-var">${where}<b>Variante: ${esc(v.name)}.</b> ${esc(v.desc)}</p><p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-melee">${esc(m.nofight ? (m.fines ? 'Festquatschen kostet Zeit, ein Ranger kostet Sats.' : 'Erwischt kostet Zeit, nicht Leben.') : MELEE_HINT)}</p>${warn}`
       + `<div class="q-card-team">${st.units.map(u => `<img class="r-${esc(u.rarity)}" src="${face(u.id)}" alt="${esc(short(u.id))}">`).join('')}</div>`
       + `<p class="q-card-meta">${esc(m.objective.label)} · ${st.timeLimit == null ? 'Keine Eile' : mmss(st.timeLimit)}${solo}${coop ? ` · Koop mit ${esc(coop.partner.name)}` : ''}</p><button class="primary q-go">Los!</button>`;
     cardEl.classList.remove('hidden');
@@ -991,6 +991,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       case 'bang':
         text({ x: e.x, y: e.y - 1.2 }, e.text, RED, 22, 1500);
         burst(e.x, e.y - 0.3, 18, { kind: 'spark', colors: [GOLD, RED, PAPER], speed: 110, up: 40, grav: 120, ms: 800, size: 1.5 });
+        if (e.ch === 'l') burst(e.x, e.y - 3, 40, { kind: 'spark', colors: ['#60F070', '#BA60FF', PAPER], speed: 160, up: 120, grav: 60, ms: 1600, size: 2 }); // v21: die Mondfahrt 3000, grün und lila
         sfx.play('hit'); haptic([80, 40, 80]);
         break;
       case 'reset':
@@ -1443,9 +1444,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       g.beginPath();
       g.rect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE);
       for (const u of st.units) { const q = upos(u), r = (3 + Math.sin(rt / 300 + u.i) * 0.08) * TILE; g.moveTo(q.x * TILE + r, q.y * TILE); g.arc(q.x * TILE, q.y * TILE, r, 0, 2 * Math.PI, true); }
+      for (const o of st.objs) if (o.bangAt > st.time) { const cx = (o.x + 0.5) * TILE, cy = (o.y + 0.5) * TILE, r = (1.3 + Math.sin(rt / 70) * 0.15) * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // v21: brennende Lunte leuchtet
       for (const q of mapCv.lamps) if (lit(q) > 0.5) { const cx = (q.x + 0.5) * TILE, cy = (q.y + 0.9) * TILE, r = 2.3 * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // Laternen bleiben hell
       g.fillStyle = 'rgba(6,8,18,.66)'; g.fill('evenodd');
     }
+    if (st.mission.sight < 1) { g.fillStyle = 'rgba(196,206,222,.22)'; g.fillRect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE); } // v21 Nebel
   }
   // „Schneefall aus“ im Profil (Spec §7.1): die Oberfläche setzt body.no-snow
   const noSnow = () => document.body.classList.contains('no-snow');
@@ -1480,7 +1483,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function drawObjs() {
     for (const o of st.objs) {
       const x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE;
-      if (o.kind === 'obj') drawLegendObj(o, x, y);
+      if (o.kind === 'obj') { drawLegendObj(o, x, y); if (o.bangAt > st.time) fuseSpark(g, x + 10, y + 8, rt, clamp(1 - (o.bangAt - st.time) / st.legend[o.ch].fuse.ms)); } // v21: Lunte brennt
       else if (o.kind === 'soap') { if (!o.gone) { shadow(x, y + 8, 16); objArt('q-soap', x, y, 20); if ((rt / 900 + o.id * 0.3) % 1 < 0.2) bitmap(g, 'spark', x + 7, y - 7, 1, PAPER); } }
       else if (o.kind === 'vault') {
         shadow(x, y + 13, 26);
@@ -2397,7 +2400,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     el.classList.toggle('q-event', !!M.nofight);
     setText(goalLabel, st.objective.label);
     const types = [...new Set([...st.enemies.map(e => e.type), st.mission.reinforce])].map(t => ENEMY_TYPES[t]).filter(Boolean);
-    catcher = M.nofight ? {} : { kieser: types.some(T => T.catches === 'kieser'), video: types.some(T => T.catches === 'video'), fine: Math.max(0, ...types.map(T => T.fine || 0)) };
+    catcher = M.nofight && !M.fines ? {} : { kieser: types.some(T => T.catches === 'kieser'), video: types.some(T => T.catches === 'video'), fine: Math.max(0, ...types.map(T => T.fine || 0)) };
     timeEl.classList.toggle('calm', st.timeLimit == null);
     noteEl.classList.toggle('warn', !!catcher.fine);
     mapBtn.classList.toggle('hidden', st.w <= MINI_W);

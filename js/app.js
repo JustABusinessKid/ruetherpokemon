@@ -1184,6 +1184,7 @@ function endEvent(run, summary) {
     if (reward?.firstDone) online.postEvent('quest', `hat „${ev.mission.name}“ geschafft!`);
     const won = ['success', 'halb', 'half'].includes(summary.result);
     // v19: To the Moon schaltet beim ersten Erfolg den Böller für alle Rüther frei; Stefans Gutschein zahlt beim Kieser-Ansturm drauf
+    if (won && ev.id === 'moon') moonShow();
     if (won && ev.id === 'moon' && NY.unlockBoeller(save)) toast('Böller freigeschaltet: jeder Rüther hat ihn jetzt auf Stufe 1. Ausrüsten in der Sammlung.', { icon: 'star', kind: 'achievement' });
     if (won && ev.id === 'kieser-neujahr' && hasKieserVoucher(save)) { save.sats += NY.VOUCHER_SATS; toast(`Stefans Gutschein eingelöst: +${fmt(NY.VOUCHER_SATS)} Sats. Der Bulletproof Coffee geht aufs Haus.`, { kind: 'sats' }); }
     afterChange();
@@ -1311,6 +1312,16 @@ async function fwSync(s) {
   mapEl.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) drop(); });
   mapEl.addEventListener('pointerup', () => { if (down && !down.fired && fwOn) fw.launch(down.x, down.y); drop(); });
   mapEl.addEventListener('pointercancel', drop);
+}
+// v21 To the Moon geschafft: grün-lila Raketen über dem Ergebnis (auch außerhalb der Feuerwerkszeit, danach wieder aus)
+async function moonShow() {
+  const f = await fireworks(), c = $('#fireworks');
+  if (!f) return;
+  const was = fwOn;
+  if (!was) { c.classList.remove('hidden'); f.resize?.(); f.start({ auto: false }); }
+  f.pause(false);
+  for (let k = 0; k < 9; k++) setTimeout(() => f.launch(innerWidth * (0.2 + 0.6 * Math.random()), innerHeight * (0.12 + 0.25 * Math.random()), { type: ['kugel', 'ring', 'palme', 'doppel'][k % 4], color: k % 2 ? 6 : 4, color2: k % 2 ? 4 : 6 }), 400 + k * 420);
+  if (!was) setTimeout(() => { if (!fwOn) { f.stop(); c.classList.add('hidden'); } }, 8000);
 }
 // Mitternacht: Finale über den ganzen Bildschirm, Erfolg, Feed-Eintrag. Ohne Feuerwerks-Modul steht die Jahreszahl als Szene da.
 async function runMidnight(d, test = false) {

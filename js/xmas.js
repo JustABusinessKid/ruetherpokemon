@@ -37,7 +37,7 @@ export const GRAND = [
   { id: 'heiligabend', group: 'Weihnachten', day: 24, name: 'Heiligabend bei Hildegard', flag: 'heiligabend', from: 'ab 24.12.', face: 'hildegard', text: 'Die Geschenke liegen noch im Auto. Legt sie unter den Baum, bevor Hildegard zum Essen ruft.' },
   { id: 'stillenacht', group: 'Weihnachten', day: 25, name: 'Stille Nacht, stinkende Nacht', flag: 'stilleNacht', from: 'ab 25.12.', face: 'viktor', text: 'Treibt Viktor ins Bad, bevor die Verwandtschaft klingelt. 2 bis 3 Rüther, Viktor spielt nicht mit.' },
   // v19: group = Abschnitt im Event-Screen, day = Zahl auf der Tür des Übergangs
-  { id: 'moon', group: 'Silvester', day: 31, name: 'To the Moon', flag: 'moon', from: 'nur 30./31.12.', face: 'christian', text: 'Christian will die größte Rakete. Sie liegt im Container hinter dem Verkaufszelt. Wer sie holt, bekommt den Böller für immer.' },
+  { id: 'moon', group: 'Silvester', day: 31, name: 'To the Moon', flag: 'moon', from: 'nur 30./31.12.', face: 'christian', text: 'Böllerverbot in Worringen, also geht Christian mit der größten Rakete in den Bruch. Drei Batterien zünden, die Rakete starten, an den Rangern vorbei. Wer es schafft, bekommt den Böller für immer.' },
   { id: 'kieser-neujahr', group: 'Neujahr', day: 2, name: 'Kieser-Neujahrsansturm', flag: 'kieser', from: 'ab 2.1.', face: 'hildegard', text: 'Probetraining im vollen Studio: an 3 Geräten trainieren, ohne dass Stefan dich ins Beratungsgespräch zieht.' },
 ];
 

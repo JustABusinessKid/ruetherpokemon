@@ -208,7 +208,7 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -250,10 +250,10 @@ const walkable = st => (x, y) => { const i = y * st.w + x; return WALK.has(st.ti
 // Gegner kommen nicht durch die Firewall (st.wall), Rüther schon
 const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return WALK.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
 // Sicht blockieren Wände/Deckung, Gas und Nebel (st.smoke: Deobombe); die blickdichte Firewall (st.fwOpaque) nur für Gegner (foe)
-const blocker = (st, foe = false) => (x, y) => {
+const blocker = (st, foe = false, thermal = false) => (x, y) => { // v21 thermal: Wärmebildkamera sieht durch Deckung ~
   if (x < 0 || y < 0 || x >= st.w || y >= st.h) return true;
   const i = y * st.w + x;
-  return OPAQUE.has(st.tiles[i]) || st.gas[i] > st.time || st.smoke[i] > st.time || (foe && st.fwOpaque[i] > st.time);
+  return (OPAQUE.has(st.tiles[i]) && !(thermal && st.tiles[i] === '~')) || st.gas[i] > st.time || st.smoke[i] > st.time || (foe && st.fwOpaque[i] > st.time);
 };
 // Wer selbst in Gas, Nebel oder der blickdichten Firewall steht, sieht nichts (castRay/lineOfSight zählen die Startkachel nicht mit)
 const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); return st.gas[i] > st.time || st.smoke[i] > st.time || st.fwOpaque[i] > st.time; };
@@ -508,7 +508,7 @@ export function applyQuestSnapshot(st, snap) {
 const CONE = { range: 0, half: 0 };
 const coneOf = (st, e) => {
   const T = ENEMY_TYPES[e.type], c = buzzed(st, e) ? T.coffee : null;
-  CONE.range = T.sight * (st.fullAlarm ? FULL_CONE : 1) * (c ? c.sight : 1) * e.sightK * (st.dark ? 0.5 : 1) * (1 + st.lapK * st.laps); CONE.half = rad(T.angle * (c ? c.angle : 1)) / 2;
+  CONE.range = T.sight * (st.fullAlarm ? FULL_CONE : 1) * (c ? c.sight : 1) * e.sightK * (st.dark ? 0.5 : 1) * (st.mission.sight || 1) * (1 + st.lapK * st.laps); CONE.half = rad(T.angle * (c ? c.angle : 1)) / 2;
   return CONE;
 };
 
@@ -516,7 +516,7 @@ const coneOf = (st, e) => {
 export function visibleCone(st, i) {
   const e = st.enemies[i];
   if (!e || !coneOn(e) || blind(st, e)) return [];
-  const { range, half } = coneOf(st, e), blk = blocker(st, true);
+  const { range, half } = coneOf(st, e), blk = blocker(st, true, !!e.opt.thermal);
   const n = Math.max(8, Math.ceil(half * 2 / 0.07));
   const pts = [{ x: e.x, y: e.y }];
   for (let k = 0; k <= n; k++) {
@@ -592,6 +592,7 @@ export function tick(st, dt, cmds = []) {
   }
   assignBaits(st, ev);
   spotFires(st, ev);
+  fuses(st, ev);
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
@@ -1532,6 +1533,17 @@ function spotFires(st, ev) {
   }
 }
 
+// v21: Zündschnur abgebrannt: Knall am Objekt, lockt alle Wachen im Umkreis fuse.r an (legend fuse: { ms, r, text })
+function fuses(st, ev) {
+  for (const o of st.objs) {
+    if (!o.bangAt || st.time < o.bangAt) continue;
+    const F = st.legend[o.ch].fuse, at = mid(o);
+    o.bangAt = 0;
+    noise(st, at.x, at.y, F.r ?? 10, 'bang', ev);
+    ev.push({ type: 'bang', unit: -1, obj: o.id, ch: o.ch, x: at.x, y: at.y, text: F.text || 'KRAWUMM!' });
+  }
+}
+
 // Erwischt: 'kieser' und 'video' pausieren bis resume (je eigener Zähler und Event), 'caught' beendet sofort mit Strafe
 function catchUnit(st, e, u, ev) {
   const T = ENEMY_TYPES[e.type];
@@ -1595,7 +1607,7 @@ function assignBaits(st, ev) {
 // Wer im Deo-Nebel Stufe 3 steht, ist in Deckung: nicht einmal Anrempeln verrät ihn
 function sees(st, e, u, blk) {
   if (u.down || !coneOn(e)) return false;
-  return dist(e, u) < TOUCH ? !muted(st, u) : seesAt(st, e, u.x, u.y, blk);
+  return dist(e, u) < TOUCH ? !muted(st, u) : seesAt(st, e, u.x, u.y, e.opt.thermal ? blocker(st, true, true) : blk);
 }
 
 function seesAt(st, e, x, y, blk) {
@@ -1865,7 +1877,8 @@ const thingName = (st, n) => st.things[n]?.label || n;
 const useN = D => D.n ?? ((D.gives && !D.goal) || D.oven ? Infinity : 1);
 // Anteil eines Objekts am Ziel 'do': Suchen zählt nur die Treffer
 const goalN = (st, o) => { const D = st.legend[o.ch]; return !D?.goal ? 0 : D.kind === 'search' ? +(o.content === 'hit') : useN(D); };
-const soft = (st, e) => !!(st.mission.nofight || e.opt.talks || e.opt.confiscate); // quatscht fest statt zu kämpfen
+// quatscht fest statt zu kämpfen; v21 fines: in nofight-Missionen jagen Fänger mit Strafe (Ranger) trotzdem und erwischen mit fine
+const soft = (st, e) => !!((st.mission.nofight && !(st.mission.fines && ENEMY_TYPES[e.type].catches === 'caught')) || e.opt.talks || e.opt.confiscate);
 
 // ---------- Objekte aus der Legende ----------
 function checkUse(st, u, o, ev) {
@@ -1917,6 +1930,7 @@ function complete(st, u, o, ev) {
   o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
   if (D.cd) o.cdUntil = st.time + D.cd;
+  if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
     setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
