@@ -619,3 +619,16 @@ test('online v20: kurz nach einem sync die App wechseln → der neue Stand geht 
     globalThis.addEventListener = add;
   }
 });
+
+test('online v21: Lesen und Senden schicken X-Priority (Firefox-Header „Priority: i“ ergab bei ntfy 400 / 40007)', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    if (String(url).includes('ntfy') || opts.method === 'POST' || String(url).includes('/json')) seen.push({ m: opts.method || 'GET', h: opts.headers?.['X-Priority'] });
+    return new Response(opts.method === 'POST' ? JSON.stringify({ time: Math.floor(Date.now() / 1000) }) : '');
+  };
+  const o = createOnline({ config: { ...CFG, snapshotUrl: null }, getPayload: () => SYNC });
+  await o.fetchState();
+  await o.syncNow({ force: true });
+  assert.deepEqual(seen.find(x => x.m === 'GET'), { m: 'GET', h: '1,2,3,4,5' });
+  assert.deepEqual(seen.find(x => x.m === 'POST'), { m: 'POST', h: '3' });
+});

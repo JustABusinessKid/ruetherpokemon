@@ -18,6 +18,9 @@ const SKEW_MIN_MS = 30_000, SKEW_MAX_MS = 48 * 3600_000;
 const POLL_MIN_MS = 5000;   // Tab-Wechsel lösen keinen Bus-Sturm aus
 const SNAP_EVERY_MS = 15 * 60_000; // Snapshot neu laden (die Action merged etwa alle 5 Minuten): gleicht lokale Reihenfolge-Effekte aus
 const TEST_TOPIC = /^ruether-go-test-[\w-]{4,40}$/;
+// Firefox schickt von sich aus einen Header „Priority“ (RFC 9218, z. B. „i“). ntfy liest ihn als eigenen Prioritätsparameter und lehnt
+// ungültige Werte mit 400 / 40007 ab: BTCs Firefox konnte seit dem 10.12. weder lesen noch senden. X-Priority liest ntfy zuerst.
+const PRIO_READ = { 'X-Priority': '1,2,3,4,5' }, PRIO_SEND = { 'X-Priority': '3' };
 
 // Lokal offline; ?online=ruether-go-test-… = eigenes Test-Topic ohne Snapshot (nie das echte Topic).
 // native: die Android-App (Capacitor) läuft unter https://localhost, ist aber das echte Spiel und gehört in die echte Rangliste.
@@ -111,7 +114,7 @@ export function createOnline({ config, getPayload, onState }) {
         }
       } catch { /* kein/kaputter Snapshot: nur Bus */ }
     }
-    const txt = await req(busUrl(config, snap.lastMsgTime));
+    const txt = await req(busUrl(config, snap.lastMsgTime), { headers: PRIO_READ });
     if (txt == null) { // Bus weg: wenigstens den frischen Snapshot zeigen (als „offline“), statt eines stundenalten Stands
       available = false;
       if (snapAt && snapAt > lastPoll) { lastState = view(); onState?.(lastState); }
@@ -126,7 +129,7 @@ export function createOnline({ config, getPayload, onState }) {
     if (!await getSigner()) return null;
     const msg = await makeMessage(signer, k, d, Date.now() + skew);
     // keepalive: kommt auch noch an, wenn die Seite gerade in den Hintergrund geht
-    const res = await req(`${config.bus}/${config.topic}`, { method: 'POST', body: JSON.stringify(msg), ...(keepalive && { keepalive }) });
+    const res = await req(`${config.bus}/${config.topic}`, { method: 'POST', headers: PRIO_SEND, body: JSON.stringify(msg), ...(keepalive && { keepalive }) });
     if (res == null) { available = false; return null; }
     available = true; lastSentAt = Date.now(); lastError = '';
     try { // ntfy-Zeit (Sekunden) gegen die eigene Uhr: nur deutliche, plausible Abweichungen übernehmen
