@@ -77,6 +77,11 @@ def wing(num, style, north, south, seed, suites=()):
         if p.g[0][x + 1] == "^": p.t(x + 1, 0 if not pal_ else 0, "Y")
     p.r(0, 0, 0, 2, "e").r(W - 1, 0, W - 1, 2, "e").r(0, 24, 0, 29, "e").r(W - 1, 24, W - 1, 29, "e")
     if north in ("garden", "street"): p.r(0, 0, W - 1, 0, "e")
+    # nur der Innenraum: die Aussichtsstreifen (Garten, Pool, Meer, Strasse) liegen auf der Aussenkarte
+    p.r(0, 0, W - 1, 1 if pal_ else 2, " ")
+    if pal_: p.t(0, 2, "#").t(W - 1, 2, "#")
+    p.cut(27)
+    p.r(0, 24, 0, 25, "#").r(W - 1, 24, W - 1, 25, "#")
     p.exit(hall + 1)
     bedc = (196, 110, 80) if pal_ else (206, 56, 120)          # Rundgaenge: Palace terrakotta, White Island magenta
     runc = (214, 198, 168) if pal_ else (196, 70, 130)

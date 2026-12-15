@@ -81,3 +81,23 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   (höchstens eins je 700 ms) und laden neu, wenn sie nicht mehr zeichnen. Die gröbste Stufe liegt immer als Unterlage unter der Karte
   (keine Naht, kein Loch zeigt den Hintergrund). bakedDrop gibt die Bilder der alten Karte beim Wechsel sofort frei (Speicher beim
   Betreten von Gebäuden). Ob Stand 6 die Ursache auf dem Handy trifft, ist offen: dort bisher nichts davon gegengeprüft.
+
+## Innenräume v4 (Grundrisse aus der Draufsicht der Rundgänge, Türen zwischen Räumen)
+
+- Rückmeldung: „Anordnung in der Lobby falsch“, „fast alle Layouts falsch“, „innen sind noch Teile vom Außenbereich drin“.
+- Quelle je Raum: die Grundriss-Ansicht (Draufsicht) des Matterport-Rundgangs als Bildschirmfoto, darüber ein Feldraster 1,25 m
+  (Scratchpad `fpgrid.py`), Maßstab aus Kamerapositionen der Standbilder (Metadaten) oder Möbelmaßen. Lage der Standbilder: Draufsicht-Bild
+  = (−z, −x) der Metadaten, Blick = −(q · (0,0,−1)). La Sal gibt keine Draufsicht frei: Standpunkte + Dollhouse-Standbild.
+- Neu nach Draufsicht: `lobby-palace` (Salinas-Halle 21 × 24 Felder, Osten rechts wie die Außenkarte; Steingang Glastür Ost → Terrassentür
+  West, Bar südlich davon = vom Eingang links, Parkett im Säulenraster 5 × 5 Felder, Bühne und Tür „Xtra Time“ an der Nordwand; die Tür
+  mit dem ovalen Schild ist laut Standbild das Xtra Time, der Eingang La Sal hinten rechts ist nach Sebis Angabe gesetzt, im Rundgang
+  nicht zu sehen), `xtra-time` (um 180° gedreht, Zugang aus der Lobby unten), `spa` (L-Form), `la-sal` (Stationen an der Rückwand,
+  zwei Inseln in der Achse). `dona-palazzo`, `first-wine`, `sa-prunera` stimmten in der Aufteilung schon mit der Draufsicht überein.
+- Ohne Rundgang (weiter nach Fotos, nicht maßhaltig): Empfangshalle der Lobby, Portofino, Savina, Shops, Kinderclub, Strandclubs,
+  Flügel-Flure; Kongress nach dem offiziellen Tagungsplan.
+- Nur Innenraum: Terrassen, Strand, Meer, Garten-, Pool- und Straßenstreifen sind aus allen Innenkarten entfernt (`Plan.cut`).
+- Türen: Wandzeichen mit `enter=` in `walls` werden Türobjekte (`Room.doors`), Ziel = Raum-Kennung, `"back"` oder `"out"` + `at=(x, y)`
+  in Metern (→ `out:<Feld>` vor der nächsten Außentür desselben Raums). `Room(exit_to=…)` lässt den Ausgang `x` in einen Raum führen.
+  `mission.doors` = Außentür je Raum. `ibizaPortal` (js/app.js): Ankunft an der Gegentür; wer von innen kommt, verlässt den Raum über
+  dessen eigene Außentür. Kette geprüft: draußen → Lobby → La Sal → draußen (La-Sal-Tür), Terrassentür → Lobby, Lobby → Xtra Time →
+  Terrasse draußen.

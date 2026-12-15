@@ -91,7 +91,7 @@ def table(shape="round", top=(226, 196, 150), cloth=None, chairc=(96, 168, 172),
         seat = []
         if w == 1 and h == 1:
             seat = [(0, -hh - 8, "n"), (0, hh + 9, "s"), (-hw - 9, 0, "w"), (hw + 9, 0, "e")]
-            seat = seat[:2] if seats == 2 else [seat[2], seat[3]] if seats == -2 else seat
+            seat = [] if seats == 0 else [seat[1]] if seats == 1 else seat[:2] if seats == 2 else [seat[2], seat[3]] if seats == -2 else seat
         elif w >= h:
             n = max(1, int(w * T / 26))
             for i in range(n):

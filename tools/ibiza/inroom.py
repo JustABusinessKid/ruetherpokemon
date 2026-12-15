@@ -66,7 +66,7 @@ OUTDOOR = ("hedge", "lowwall", "bamboo")      # Kronen dieser Stile sind keine d
 
 
 class Room:
-    def __init__(s, name, plan, floor="stone", floors=None, legend=None, walls=None, wall="cream", labels=None, light=1.0):
+    def __init__(s, name, plan, floor="stone", floors=None, legend=None, walls=None, wall="cream", labels=None, light=1.0, exit_to="back"):
         rows = plan.strip("\n").split("\n")
         s.w = max(len(r) for r in rows); s.h = len(rows)
         s.plan = [list(r.ljust(s.w)) for r in rows]
@@ -76,6 +76,7 @@ class Room:
         s.wstyle = [[wall] * s.w for _ in range(s.h)]
         s.g = [["#"] * s.w for _ in range(s.h)]
         s.items, s.tops, s.lights, s.labels, s.wallart = [], [], [], [], []
+        s.doors, s.doorcells = {}, []
         need = []
         for y in range(s.h):
             for x in range(s.w):
@@ -84,6 +85,8 @@ class Room:
                 elif c == "#" or c in WD:
                     s.kind[y][x] = "wall"
                     if c in WD and WD[c].get("style"): s.wstyle[y][x] = WD[c]["style"]
+                    if c in WD and WD[c].get("enter"):      # Tuer in einen anderen Raum oder nach draussen (game.py -> legend.enter)
+                        s.g[y][x] = c; s.doors[c] = {k: WD[c][k] for k in ("enter", "name", "at") if k in WD[c]}; s.doorcells.append((x, y))
                 elif c == "x": s.kind[y][x] = "wall"; s.g[y][x] = "x"; s.exit = (x, y)
                 elif c in FL: s.kind[y][x] = FL[c]
                 elif c in LG and LG[c].get("floor"): s.kind[y][x] = LG[c]["floor"]
@@ -122,7 +125,7 @@ class Room:
                     if e.get("deco"):
                         n = e.get("split") or w          # lange Laeufe in Stuecke dieser Breite teilen
                         for q in range(0, w, n):
-                            s.wallart.append((e["deco"], x + q, y, min(n, w - q), h, {k: v for k, v in e.items() if k not in ("deco", "style", "split")}))
+                            s.wallart.append((e["deco"], x + q, y, min(n, w - q), h, {k: v for k, v in e.items() if k not in ("deco", "style", "split", "enter", "name", "at")}))
                 else:
                     e = LG[c]
                     if not e.get("walk"):
@@ -140,6 +143,7 @@ class Room:
             s.g[cy][cx] = "P"
         s.labels.append([ex + 0.5, ey - 0.6, "Ausgang"] if s.side == "s" else [ex + (1.6 if s.side == "w" else -0.6), ey - 1.6, "Ausgang"])
         s.light = light
+        s.exit_to = exit_to          # Ziel des Ausgangs x: "back" = Aussentuer, sonst Raum-Kennung
 
     # ---------- Befehle der Moebel ----------
     def add(s, ybottom, fn): s.items.append((ybottom, len(s.items), fn))
@@ -251,19 +255,20 @@ class Room:
             rgb[cap & ~nb & ((Y % T < 2) if (ax, sh) == (0, 1) else (Y % T > 29) if (ax, sh) == (0, -1) else (X % T < 2) if (ax, sh) == (1, 1) else (X % T > 29))] = CAPL
         base = Image.fromarray(rgb, "RGB").convert("RGBA")
         d = ImageDraw.Draw(base)
-        # Ausgang: Tuerrahmen mit hellem Durchgang und Fussmatte davor
-        ex, ey = s.exit
-        a, b = ex * T, ey * T
-        if s.side != "s":                 # seitlicher Ausgang: Holzsteg durch die Einfassung
-            d.rectangle([a, b - 2, a + T - 1, b + T + 1], fill=P.W1, outline=P.INK)
-            for q in range(a + 4, a + T, 6): d.line([(q, b - 1), (q, b + T)], fill=P.W2)
-            d.rectangle([a, b - 8, a + T - 1, b - 3], fill=P.W3, outline=P.INK); d.rectangle([a, b + T + 1, a + T - 1, b + T + 5], fill=P.W3, outline=P.INK)
-            a, b = -999, -999
-        d.rectangle([a - 6, b - 2, a + T + 5, b + T], fill=(104, 72, 46), outline=P.INK)
-        d.rectangle([a, b + 2, a + T - 1, b + T], fill=(255, 246, 214)); d.rectangle([a + 4, b + 8, a + T - 5, b + T], fill=(190, 226, 238))
-        d.line([(a + T // 2, b + 8), (a + T // 2, b + T)], fill=(250, 250, 250))
-        d.rectangle([a - 2, b - 14, a + T + 1, b - 3], fill=(150, 104, 62), outline=P.INK)
-        for q in range(a + 1, a + T, 4): d.line([(q, b - 13), (q, b - 4)], fill=(120, 80, 46))
+        # Ausgang und Tueren in West-/Ost-/Suedwand: Tuerrahmen mit hellem Durchgang (Nordwand-Tueren malt die Wanddeko)
+        marks = [(s.exit[0], s.exit[1], s.side)] + [(x, y, "w" if x == 0 else "e" if x == s.w - 1 else "s") for x, y in s.doorcells if x in (0, s.w - 1) or y == s.h - 1]
+        for ex, ey, side in marks:
+            a, b = ex * T, ey * T
+            if side != "s":               # seitlich: Holzsteg durch die Einfassung
+                d.rectangle([a, b - 2, a + T - 1, b + T + 1], fill=P.W1, outline=P.INK)
+                for q in range(a + 4, a + T, 6): d.line([(q, b - 1), (q, b + T)], fill=P.W2)
+                d.rectangle([a, b - 8, a + T - 1, b - 3], fill=P.W3, outline=P.INK); d.rectangle([a, b + T + 1, a + T - 1, b + T + 5], fill=P.W3, outline=P.INK)
+                continue
+            d.rectangle([a - 6, b - 2, a + T + 5, b + T], fill=(104, 72, 46), outline=P.INK)
+            d.rectangle([a, b + 2, a + T - 1, b + T], fill=(255, 246, 214)); d.rectangle([a + 4, b + 8, a + T - 5, b + T], fill=(190, 226, 238))
+            d.line([(a + T // 2, b + 8), (a + T // 2, b + T)], fill=(250, 250, 250))
+            d.rectangle([a - 2, b - 14, a + T + 1, b - 3], fill=(150, 104, 62), outline=P.INK)
+            for q in range(a + 1, a + T, 4): d.line([(q, b - 13), (q, b - 4)], fill=(120, 80, 46))
         for fn, x, y, w, h, kw in s.wallart:
             kw = dict(kw); rows = kw.pop("rows", None)          # rows=1: Deko nur auf dieser einen Wandreihe
             hh = rows or (h if h > 1 else (2 if s.facerow(x, y) == 2 else 1))
@@ -453,6 +458,11 @@ class Plan:
                 if s.g[y][x] in on: s.g[y][x] = ch
             j += 1
         return s
+
+    def cut(s, h, ch="#"):
+        """Plan auf h Zeilen kuerzen und unten mit einer Wandzeile schliessen (Aussenbereiche gehoeren zur Aussenkarte, nicht in den Raum)"""
+        s.g = s.g[:h]; s.h = h
+        return s.r(0, h - 1, s.w - 1, h - 1, ch)
 
     def exit(s, x, y=None):
         """Ausgang in der Suedwand bei x, oder (y gesetzt) in der West-/Ostwand bei x = 0 bzw. w-1"""

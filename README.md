@@ -214,10 +214,13 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   Portofino, Savina, Sa Prunera, First, Wine, Olivera, dazu Brücke, Minigolf, Strandclubs und die Salinen mit Flamingos.
 - **Leben:** Liegen mit Gästen, Schirme, Autos, Busse und Boote sind gezeichnet; Spaziergänger, Schwimmer, Taxi, Segler, Jetski, Möwen
   und die Uferwellen bewegen sich (`js/quest/ibiza-life.js`, reine Kulisse ohne Spielwirkung).
-- **Innenräume:** 25 Türschilder führen mit Ladebildschirm in 24 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m; `tools/ibiza/inroom.py`,
+- **Innenräume:** 26 Türschilder führen mit Ladebildschirm in 24 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m; `tools/ibiza/inroom.py`,
   `infurn*.py`, `rooms_a/b/c.py`). Aufteilung und Einrichtung nach den offiziellen 3D-Rundgängen des Hotels: Lobby/Salinas, La Sal, Sa Prunera,
   La Doña + Il Palazzo (eine Karte, gemeinsame Bar), Xtra Time, First, Wine, Zentropia, Zimmer der 8 Flügel. Ohne Rundgang: Kongress (offizieller
   Tagungsplan), Portofino, Savina, Shops, Kinderclub, Strandclubs (nach Fotos). Befunde: `docs/superpowers/research/2026-12-15-ibiza-innen.md`.
+  Grundrisse nach der Draufsicht der Rundgänge im Feldraster; nur der Innenraum (Terrassen, Strand, Meer liegen auf der Außenkarte). Türen
+  führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen
+  (Salinas-Terrasse); Ankunft immer an der Gegentür (`ibizaPortal` in `js/app.js`, `Room.doors` in `tools/ibiza/inroom.py`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume

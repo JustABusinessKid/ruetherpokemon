@@ -108,7 +108,7 @@ def build(bake, room_bakes):
         ch = next(chars)
         rows[d[1]][d[0]] = ch
         legend[ch] = {"art": "q-tuerschild", "name": f"Eingang {name}", "ms": 300, "n": 1e9, "cd": 600, "enter": room, "quiet": True}
-        doors.append((name, d))
+        doors.append((name, d, room))
     for a in (0, 1):
         for b in (0, 1): rows[sy + b][sx + a] = "P"
     zx, zy = tile(*features.GOAL)
@@ -128,12 +128,26 @@ def build(bake, room_bakes):
     }
     import rooms
     inside = {}
+    mission["doors"] = {}                       # Raum -> Feld der Aussentuer (Ausgang eines Raums, den man von innen betreten hat)
+    for _, d, room in doors: mission["doors"].setdefault(room, list(d))
+
+    def target(v, rid):
+        """enter eines Raums: anderer Raum, oder "out" + at=(x, y) in Metern -> "out:<Feld x>,<Feld y>" (naechstes erreichbares Wegfeld;
+        liegt dort eine Aussentuer desselben Raums, dann direkt vor dieser, damit Hinein und Hinaus dieselbe Stelle sind)"""
+        if v["enter"] != "out": return v["enter"]
+        tx, ty = tile(*v["at"])
+        own = sorted((abs(d[0] - tx) + abs(d[1] - ty), d) for _, d, room in doors if room == rid)
+        if own and own[0][0] <= 12: tx, ty = own[0][1]
+        t = near_free(rows, tx, ty, lambda a, b: rows[b][a] in ",._:=+", 14, seen)
+        assert t, f"kein Wegfeld bei {v['at']}"
+        return f"out:{t[0]},{t[1]}"
     for rid, r in rooms.build().items():
         gate = next([x, y] for y, row in enumerate(r.g) for x, c in enumerate(row) if c == "P")
         inside[rid] = {
             "id": f"ibiza-{rid}", "name": r.name, "place": "Playa Rüther", "theme": "ibizain", "timeMs": None, "nofight": True, "mirror": False,
             "zoom": 1, "objective": {"type": "reach", "label": "Erkunden"}, "intro": "", "hint": "", "texts": {"success": "", "fail": "Vorschau beendet."},
-            "legend": {"x": {"art": "q-tuerschild", "name": "Ausgang", "ms": 150, "n": 1e9, "cd": 600, "enter": "back", "quiet": True}},
+            "legend": {"x": {"art": "q-tuerschild", "name": "Ausgang", "ms": 150, "n": 1e9, "cd": 600, "enter": r.exit_to, "quiet": True},
+                       **{c: {"art": "q-tuerschild", "name": v.get("name", "Tür"), "ms": 150, "n": 1e9, "cd": 600, "enter": target(v, rid), "quiet": True} for c, v in r.doors.items()}},
             "labels": r.labels, "bake": room_bakes[rid],
             "layouts": [{"id": "innen", "name": r.name, "gate": gate, "map": ["".join(row) for row in r.g],
                          "variants": [{"id": "sommer", "name": "Sommertag", "desc": "", "enemies": []}]}],

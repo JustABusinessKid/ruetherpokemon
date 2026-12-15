@@ -134,3 +134,22 @@ dunkles Holzdeck mit Lamellen-Sichtschutz; Junior Suite: weißer Marmor-Jacuzzi 
 White Island: honigfarbener Holzboden, Betten mit magenta gestreiftem Läufer und Kissen, graue Vorhänge (Standard, Deluxe);
 Premium Superior: cremefarbener Steinboden, terrakottaroter Läufer, Wandteller-Deko; Deluxe Jacuzzi: frei stehende weiße Wanne auf der
 Terrasse hinter weißem Lattenzaun.
+
+## Vierte Runde: Grundrisse aus der Draufsicht (15.12.2026, abends)
+
+Anlass: Rückmeldung „Lobby falsch angeordnet: Bar vom Eingang aus links, hinten rechts Eingang La Sal, Durchgang auf die andere Seite“,
+„fast alle Layouts falsch“, „innen noch Teile vom Außenbereich“.
+
+- **Salinas** (UCAuJm9KWxE, Draufsicht): Halle ca. 32 × 25 m. Steingang zwischen Glastür mit Schild „SALIDA“ (dahinter Halle mit Shop)
+  und Terrassenseite; Bar seitlich des Gangs, ca. 11 m lang, Mittelteil springt vor, Hocker an Gang- und Stirnseite; Parkettfeld mit
+  Säulenraster ca. 6,5 m, 3 Tischreihen, Pflanzwand mit Sofa, 2 Rücken-an-Rücken-Sofainseln; Nische mit türkisem Vorhang = Bühne
+  (Scheinwerferschiene), keine Tür; Milchglas-Doppeltür mit ovalem Schild = „Xtra Time“; Terrasse mit runder Pflasterung und
+  Streifenschirmen liegt ca. 25 m jenseits der Gangachse (Luftbild: Westseite). Ein Eingang La Sal ist im Rundgang nicht zu sehen.
+- **Xtra Time** (mdQZrAwusDM, Draufsicht): Halle ca. 29 × 14 m; Podest mit 5 Sitznischen hinter Geländer, davor Tischreihe, Mittelreihe,
+  lange Polsterbank an der Gegenwand unter TVs; Bar seitlich vor Ziegelwand, daneben Podest mit Wandtresen; Zugangsraum mit Billard
+  (roter Filz) und Kicker; Tür zur Terrasse neben der Bar. Die Terrasse mit Sonnensegel ist Außenbereich.
+- **Zentropia** (YnXr3tVjmTP, Draufsicht): L-Form. Empfang (Sitzgruppe, runder Tisch, Regal), dahinter über die ganze Breite die
+  Beckenhalle (langes Becken, im Scan schwarz), Ruheraum mit S-Liegen, kleines Becken, Flur zum Ostflügel mit Behandlungsräumen.
+- **La Sal** (Ei97nWBwGtF): keine Draufsicht/kein Dollhouse-Knopf; Dollhouse-Standbild + Standpunkte: Stationen an der ganzen Rückwand,
+  Küchen-Schwingtüren dazwischen, 2 Buffetinseln hintereinander in der Hallenachse, Tische auf der Terrassenseite und am Ende.
+- **La Doña / Il Palazzo, First Wine (Zeltdach-Terrasse), Sa Prunera**: Draufsichten decken sich in der Aufteilung mit den Karten.

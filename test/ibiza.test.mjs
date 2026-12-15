@@ -74,10 +74,16 @@ test('Ibiza: Innenkarten sind geschlossen, mit Start und erreichbarem Ausgang', 
   for (const [id, m] of Object.entries(INTERIORS)) {
     const rows = grid(m);
     assert.ok(rows.every(r => r.length === rows[0].length), `${id}: Zeilen ungleich lang`);
-    assert.ok([...rows[0], ...rows.at(-1)].every(c => SHUT.has(c)) && rows.every(r => SHUT.has(r[0]) && SHUT.has(r.at(-1))), `${id}: Rand offen`);
-    assert.equal(m.legend.x.enter, 'back');
+    const shut = c => SHUT.has(c) || !!m.legend[c]; // v24: Türen in andere Räume oder nach draußen stehen wie der Ausgang in der Wand
+    assert.ok([...rows[0], ...rows.at(-1)].every(shut) && rows.every(r => shut(r[0]) && shut(r.at(-1))), `${id}: Rand offen`);
     const exit = find(rows, 'x'), seen = reach(rows, m.layouts[0].gate);
     assert.ok(exit && nextTo(seen, ...exit), `${id}: Ausgang nicht erreichbar`);
+    for (const [c, D] of Object.entries(m.legend)) { // jede Tür führt irgendwohin und ist zu Fuß erreichbar
+      const out = /^out:(\d+),(\d+)$/.exec(D.enter);
+      assert.ok(D.enter === 'back' || INTERIORS[D.enter] || out, `${id}: Tür ${c} führt nach ${D.enter}`);
+      if (out) assert.ok(',._:=+'.includes(grid(ibiza)[+out[2]][+out[1]]), `${id}: Tür ${c} endet draußen nicht auf einem Weg`);
+      rows.forEach((r, y) => [...r].forEach((q, x) => { if (q === c) assert.ok(nextTo(seen, x, y), `${id}: Tür ${c} bei ${x},${y} nicht erreichbar`); }));
+    }
     assert.ok(seen.size >= 40, `${id}: nur ${seen.size} Felder begehbar`);
     for (const [lx, ly] of m.labels) assert.ok(lx >= 0 && lx <= rows[0].length && ly >= 0 && ly <= rows.length, `${id}: Schild außerhalb`);
   }
@@ -116,12 +122,13 @@ test('Ibiza: bewegtes Treiben hat gültige Wege und zeichnet ohne Fehler', () =>
 
 test('Ibiza: die Engine startet Außen- und Innenkarten und lässt das Team laufen', () => {
   const team = ['christian', 'hildegard', 'viktor'].map(id => makeFighter(RUETHER_BY_ID[id], { uid: id, id, rarity: 'normal', level: 5 }));
-  for (const m of [ibiza, INTERIORS['xtra-time'], INTERIORS['la-sal'], INTERIORS['dona-palazzo'], INTERIORS['wing-6000']]) {
+  for (const m of [ibiza, INTERIORS['lobby-palace'], INTERIORS['xtra-time'], INTERIORS['la-sal'], INTERIORS['spa'], INTERIORS['dona-palazzo'], INTERIORS['wing-6000']]) {
     const rng = seededRng(7), setup = pickSetup(m, rng), st = createQuest({ mission: m, setup, team, rng });
     assert.equal(st.w, grid(m)[0].length);
     assert.equal(st.units.length, 3);
     const u = st.units[0], x0 = u.x, y0 = u.y;
-    const free = N4.map(([dx, dy]) => [Math.floor(x0) + 3 * dx, Math.floor(y0) + 3 * dy]).find(([x, y]) => WALK.has(grid(m)[y]?.[x]) && '.,:_='.includes(grid(m)[y][x]));
+    const seen = reach(grid(m), m.layouts[0].gate); // nur Felder, die zu Fuß erreichbar sind (hinter einer Zimmerwand liegt sonst ein totes Ziel)
+    const free = N4.map(([dx, dy]) => [Math.floor(x0) + 3 * dx, Math.floor(y0) + 3 * dy]).find(([x, y]) => WALK.has(grid(m)[y]?.[x]) && '.,:_='.includes(grid(m)[y][x]) && seen.has(y * 1000 + x));
     assert.ok(free, `${m.id}: kein freies Feld neben dem Start`);
     tick(st, 0, [{ type: 'move', unit: 0, to: { x: free[0], y: free[1] } }]);
     for (let i = 0; i < 80; i++) tick(st, 50, []);

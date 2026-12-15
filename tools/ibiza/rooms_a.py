@@ -15,90 +15,109 @@ def both(*items):
 
 
 def salinas_lobby():
-    """Links die Rezeption (kein Rundgang: nach Fotos), rechts die Salinas-Halle nach dem Rundgang: Honig-Parkettfeld im Steinboden,
-    gruen geflieste Saeulen in 2 Reihen, Tischraster, Bar mit gruener Fliesenfront an der Stirnseite, Piacere als L-Tresen in der Ecke."""
-    p = Plan(37, 26)
-    p.north(0, 36, 0, "·ii·NNNNNNN·" + "·" + "·WWW·" + "SSSSSSSSSS" + "·UU·WW·")
-    p.r(13, 3, 13, 25, "#").r(13, 6, 13, 13, ".")
-    # ---- Rezeption (links)
-    p.t(2, 4, "rrrrrrrrr").t(6, 6, "1")
-    p.r(2, 10, 9, 15, ";").t(3, 10, "ssss").t(3, 15, "nnnn").t(2, 12, "c").t(9, 13, "c").t(5, 12, "f")
-    p.t(1, 8, "P").t(11, 8, "P").t(1, 17, "P").t(11, 17, "k").t(3, 19, "y").t(5, 20, "e").t(9, 20, "z").t(10, 22, "a").t(1, 22, "v").t(6, 18, "o")
-    # ---- Salinas: Steinzone mit Bar, dann Parkettfeld
-    p.r(14, 3, 35, 9, ".").r(15, 10, 33, 21, ",").r(14, 22, 35, 23, ".").r(34, 10, 35, 21, ".").r(14, 10, 14, 21, ".")
-    p.t(19, 5, "bbbbbbbbbb").t(23, 7, "2").t(17, 8, "O").t(30, 8, "O")
-    for x in (19, 24, 29):
-        p.t(x, 10, "C").t(x, 21, "C")
-    p.t(18, 12, "hhh").t(22, 12, "hhh").t(26, 12, "hhh")
-    p.lattice(17, 15, 28, 19, 3, 2, "t", on=",").t(31, 13, "t").t(31, 16, "t").t(31, 19, "t")
-    p.v(30, 11, "v").t(30, 12, "Q").v(30, 14, "vv").t(30, 17, "Q")
-    p.v(35, 11, "wwww").v(35, 16, "wwww").t(33, 12, "m").t(33, 14, "g").t(33, 17, "m").t(33, 19, "g")
-    p.t(19, 23, "qqqqqq").t(27, 23, "ww").t(21, 22, "3")
-    p.t(15, 20, "ppp").v(15, 21, "pp").t(16, 22, "4")
-    p.t(31, 4, "x1x".replace("x", "g").replace("1", "m")).t(31, 6, "gmg").t(34, 5, "Q").t(15, 4, "Q").t(17, 5, "m").t(16, 6, "g")
-    p.r(13, 24, 36, 25, "#")
-    p.exit(6)
+    """Salinas-Halle nach der Draufsicht des Rundgangs UCAuJm9KWxE (1 Feld = 1,25 m, Osten rechts wie auf der Aussenkarte): Steingang von der
+    Glastuer im Osten zur Terrassentuer im Westen, die Bar suedlich davon (vom Eingang aus links) mit vorspringendem Mittelteil, noerdlich das
+    Parkettfeld im Saeulenraster 5 x 5 Felder mit Tischraster und Sofainseln, an der Nordwand Buehne mit tuerkisem Vorhang und die Tuer zum
+    Xtra Time, hinten rechts (Nordwest) der Eingang La Sal. Empfangshalle oestlich der Glastuer: kein Rundgang, nach Fotos."""
+    p = Plan(36, 28)
+    p.r(23, 0, 35, 8, " ")
+    p.north(0, 22, 0, "·LL·WW·WW·" + "·····" + "XX" + "····")
+    p.t(2, 2, "ll").t(16, 2, "jj").r(11, 2, 15, 3, "K")
+    p.r(19, 3, 21, 3, "#").r(20, 4, 21, 4, "#").t(21, 5, "#")
+    p.north(22, 35, 9, "·" + "·NNNNNNN·ii·")
+    p.r(22, 0, 22, 26, "#").r(22, 12, 22, 17, "G").r(22, 18, 22, 20, ".")
+    p.r(2, 6, 18, 17, ",")
+    # ---- Saeulenraster
+    for x, y in ((5, 6), (10, 6), (16, 6), (5, 11), (10, 11), (16, 11), (5, 16), (10, 16), (16, 16), (5, 21), (16, 21), (19, 21)): p.t(x, y, "C")
+    # ---- Parkett: Tischraster, Pflanzwand mit Sofa, zwei Sofainseln
+    for x in (6, 9, 12, 14, 17): p.t(x, 8, "t")
+    for x in (6, 9, 12, 14): p.t(x, 10, "t")
+    for x in (9, 12, 14): p.t(x, 12, "t")
+    p.t(17, 11, "t")
+    p.v(5, 12, "QQQQ").v(6, 12, "EEEE").t(7, 13, "m")
+    p.t(8, 15, "AA").t(11, 15, "AA").t(14, 15, "AA").t(17, 15, "AA").t(8, 16, "ZZ").t(11, 16, "ZZ").t(14, 16, "ZZ").t(17, 16, "ZZ")
+    for x in (9, 11, 15, 17): p.t(x, 14, "m").t(x, 17, "m")
+    # ---- Steinstreifen: Nord (Streifensofas, Sessel am Fenster), Ost (langes Sofa, Sessel), Suedwest (Sessel an der Terrassentuer)
+    p.v(5, 3, "UU").v(8, 3, "VV").t(6, 4, "m").t(18, 3, "s").t(18, 4, "m").t(3, 5, "m").t(4, 4, "g")
+    p.v(21, 10, "wwww").t(20, 10, "m").t(20, 12, "m").t(20, 7, "m").t(19, 7, "g").t(21, 7, "g").t(20, 15, "m").t(21, 14, "g").t(21, 16, "g")
+    p.t(1, 19, "m").t(2, 19, "g").t(3, 21, "m").t(1, 21, "g").t(3, 22, "g")
+    p.t(1, 24, "#").r(1, 25, 2, 25, "#").r(1, 26, 4, 26, "#")
+    # ---- Bar: Tresen mit Hockern nach Norden und Osten, hinten Arbeitstresen
+    p.t(7, 22, "bbb").t(10, 21, "bbbb").t(14, 22, "bb").v(16, 22, "dddd").v(7, 23, "qqq").t(8, 25, "BBBBBBBB")
+    # ---- Empfang (oestlich der Glastuer)
+    p.t(24, 13, "rrrrrrr").t(27, 15, "1")
+    p.r(25, 22, 30, 25, ";").t(26, 22, "sss").t(26, 25, "nnn").t(25, 23, "c").t(30, 24, "c").t(28, 23, "f")
+    p.t(23, 12, "P").t(34, 12, "P").t(34, 26, "P").t(23, 26, "a").t(33, 14, "k").t(33, 23, "y").t(32, 22, "e").t(33, 25, "z").t(28, 18, "o")
+    p.t(12, 23, "2").t(11, 9, "3").t(18, 24, "4").t(2, 8, "5").t(3, 4, "6").t(16, 4, "7").t(13, 4, "8")
+    p.t(0, 9, "T")
+    p.exit(35, 19)
     return Room("Lobby Select Palace · Salinas", str(p), floor="stone", wall="cream",
         floors={";": "bluecarpet", ",": "honey"},
-        walls={"i": dict(deco=G.door(kind="lift"), split=1), "N": dict(deco=G.picture("panel"), split=2), "E": dict(deco=G.door((214, 190, 150), "arch")),
-               "D": dict(deco=G.door((250, 250, 250), "glass"), split=2), "S": dict(deco=G.shelf("bottles", (176, 126, 78), lit=True), style="slatwood"),
-               "U": dict(deco=G.shelf("glass", (176, 126, 78), lit=True), style="slatwood"), "W": dict(deco=G.window("garden", curtain=(236, 226, 200)), split=2)},
+        walls={"i": dict(deco=G.door(kind="lift"), split=1), "N": dict(deco=G.picture("panel"), split=2),
+               "W": dict(deco=G.window("garden", curtain=(236, 226, 200)), split=2), "K": dict(style="teal"), "G": dict(style="glass"),
+               "L": dict(deco=G.door((176, 126, 78), "swing"), split=2), "l": dict(enter="la-sal", name="Eingang La Sal"),
+               "X": dict(deco=G.door((236, 240, 240), "glass"), split=2), "j": dict(enter="xtra-time", name="Eingang Xtra Time"),
+               "T": dict(enter="out", at=(-166, -142), name="Terrasse")},
         legend={"r": dict(item=F.counter("travertine", (250, 244, 230), ["monitor", "papers", "bell", "monitor", "flowers", "monitor"], staff=3)),
                 "s": dict(item=F.sofa(CREAM, (70, 120, 190), "s")), "n": dict(item=F.sofa(CREAM, (250, 250, 250), "n")), "c": dict(item=F.armchair(CREAM)),
                 "f": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False, deco="flower")), "P": dict(item=F.plant("palm", (60, 130, 150))),
                 "k": dict(item=F.kiosk("brochure")), "y": dict(item=F.trolley()), "e": dict(item=F.who("bell")), "z": dict(item=F.cases(3)), "a": dict(item=F.kiosk("atm")),
-                "v": dict(item=F.sofa(WHITE, (30, 60, 110), "e", 0.3)), "o": dict(item=F.lamp("disc"), walk=True),
-                "b": dict(item=F.counter("green", (60, 56, 54), ["coffee", "bottles", "glasses", "bottles", "taps", "glasses", "bust"], stools="s", stoolc=WHITE, staff=3, sit=0.55, hgt=15)),
-                "O": dict(item=F.lamp("tier"), walk=True), "C": dict(item=F.column((30, 92, 78), "slat")),
-                "h": dict(item=F.table("square", WHITE, chairc=WHITE, guests=0.5, sets=False)),
+                "o": dict(item=F.lamp("disc"), walk=True),
+                "b": dict(item=F.counter("green", (60, 56, 54), ["glasses", "bottles", "taps", "glasses"], stools="n", stoolc=WHITE, staff=1, sit=0.55, hgt=15)),
+                "d": dict(item=F.counter("green", (60, 56, 54), ["coffee", "cake", "coffee", "glasses"], stools="e", stoolc=WHITE, sit=0.5, hgt=15)),
+                "q": dict(item=F.counter("green", (60, 56, 54), ["glasses", "bottles"], hgt=15)),
+                "B": dict(item=F.counter("wood", (60, 56, 54), ["bottles", "coffee", "bottles", "glasses", "bottles", "bust", "bottles"], hgt=12)),
+                "C": dict(item=F.column((30, 92, 78), "slat")),
                 "t": dict(item=F.table("square", WHITE, chairc=(246, 240, 228), guests=0.55)),
-                "Q": dict(item=F.plant("ficus", (60, 130, 150))), "w": dict(item=F.sofa(WHITE, (30, 60, 110), "w", 0.3)),
-                "m": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False)), "g": dict(item=F.armchair(WHITE, 0.4)),
-                "q": dict(item=F.sofa((64, 176, 170), (250, 250, 250), "n", 0.4)),
-                "p": dict(item=F.counter("white", (250, 250, 250), ["cake", "coffee", "cake", "bust"], staff=1, hgt=13))},
-        labels={"1": "Rezeption", "2": "Salinas Lobby Bar", "3": "Salinas", "4": "Piacere Coffee Corner"})
+                "Q": dict(item=F.plant("ficus", (250, 250, 250))),
+                "E": dict(item=F.sofa(WHITE, (30, 60, 110), "e", 0.3)), "w": dict(item=F.sofa(WHITE, (30, 60, 110), "w", 0.3)),
+                "A": dict(item=F.sofa(WHITE, (30, 60, 110), "n", 0.3)), "Z": dict(item=F.sofa(WHITE, (30, 60, 110), "s", 0.3)),
+                "U": dict(item=F.sofa((226, 230, 236), (90, 104, 130), "e", 0.2)), "V": dict(item=F.sofa((226, 230, 236), (90, 104, 130), "w", 0.2)),
+                "m": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False)), "g": dict(item=F.armchair(WHITE, 0.4))},
+        labels={"1": "Rezeption", "2": "Salinas Lobby Bar", "3": "Salinas", "4": "Piacere Coffee Corner", "5": "Terrasse", "6": "La Sal",
+                "7": "Xtra Time", "8": "Bühne"})
 
 
 def la_sal():
-    """La Sal (lange Halle): Kochstationen an der Rueckwand vor blaugrauen Fliesen, Buffetinseln mit Marmorplatten und goldbraunen Fronten,
-    Holzlamellen-Saeulen mit Kugelleuchten, Tische mit terrakotta- und tuerkisfarbenen Stuehlen; hinter der Glasfront das Holzdeck unter der
-    Pergola, davor Rasen und der Salzsee. Keine Draufsicht im Rundgang freigegeben: Aufteilung nach den Standbildern."""
-    p = Plan(42, 30)
-    p.north(0, 41, 0, "·BBBBBBBBBBBBBBBBBBBBBBBB·EE·EE·AA··WWWW··")
-    p.t(1, 2, "·BBBBBBBBBBBBBBBBBBBBBBBB")
-    p.t(3, 4, "GGGGG").t(9, 4, "hhhhhh").t(16, 4, "ZZZZ").t(21, 4, "uuuuu").t(12, 6, "1")
-    p.t(4, 8, "aaaaaa").t(12, 8, "dddddd").t(20, 8, "bbbbb").t(26, 8, "c").t(29, 8, "jjjjj").t(15, 10, "2")
-    for x in (10, 18, 26, 34):
-        p.t(x, 6, "C").t(x, 12, "C").t(x, 17, "C")
-    p.lattice(2, 11, 39, 18, 3, 3, "t").lattice(5, 14, 39, 18, 6, 3, "T", on="t")
-    for x, y in ((1, 5), (39, 5), (36, 9), (2, 9), (22, 13), (14, 16), (30, 16)):
+    """La Sal nach den Standpunkten und der Dollhouse-Ansicht des Rundgangs Ei97nWBwGtF (keine Draufsicht freigegeben; 1 Feld = 1,25 m):
+    Halle 27 x 14 Felder. Kochstationen entlang der ganzen Rueckwand vor blaugrauen Fliesen, die Schwingtueren zur Kueche dazwischen, in der
+    Hallenachse zwei Buffetinseln hintereinander, Holzlamellen-Saeulen mit Kugelleuchten, Tische suedlich der Inseln und am Ostende, Glasfront
+    zur Terrasse im Sueden, Zugang von der Lobby am Westende."""
+    p = Plan(29, 18)
+    p.north(0, 28, 0, "·BBBBBBBBBB" + "EE" + "BBBBBBBBBBBBBB")
+    p.t(1, 2, "·BBBBBBBBBB" + "··" + "BBBBBBBBBBBBBB")
+    # Kochstationen an der Rueckwand
+    p.t(3, 4, "c").t(5, 4, "hhhhh").t(15, 4, "uuuuu").t(21, 4, "ZZ").t(24, 4, "GGG").t(8, 5, "1")
+    # zwei Buffetinseln in der Achse
+    p.t(7, 7, "aaaaaa").t(7, 9, "dddddd").t(7, 8, "e").t(12, 8, "e").t(15, 7, "bbbbb").t(15, 9, "kkkkk").t(15, 8, "e").t(19, 8, "e").t(17, 10, "2")
+    for x, y in ((6, 6), (13, 6), (20, 6), (26, 6), (13, 8), (6, 11), (13, 11), (20, 11), (26, 11), (9, 15), (17, 15), (23, 15)): p.t(x, y, "C")
+    # Tische: Suedband, Ostende, Westende
+    p.lattice(2, 12, 26, 15, 3, 3, "t").lattice(5, 12, 26, 15, 6, 3, "T", on="t")
+    p.lattice(22, 7, 26, 10, 2, 3, "t").t(24, 7, "T").t(2, 8, "t").t(4, 10, "T").t(2, 12, "t")
+    for x, y in ((1, 6), (4, 7), (10, 11), (16, 12), (21, 9), (27, 13), (27, 4), (12, 14), (20, 14)):
         if p.g[y][x] == ".": p.t(x, y, "P")
-    p.t(20, 15, "3")
-    p.wall(0, 20, 41, 21, gaps=[(8, 20), (8, 21), (9, 20), (9, 21), (20, 20), (20, 21), (21, 20), (21, 21), (32, 20), (32, 21), (33, 20), (33, 21)], ch="g")
-    p.r(1, 22, 40, 25, "=").lattice(3, 23, 38, 25, 4, 2, "w", on="=").t(20, 22, "4")
-    p.r(0, 26, 41, 26, "^").r(0, 27, 41, 28, "~").r(0, 22, 0, 26, "e").r(41, 22, 41, 26, "e").r(0, 29, 41, 29, "#")
-    p.exit(0, 16)
+    p.v(27, 7, "jjj").t(14, 13, "3")
+    p.r(1, 17, 27, 17, "g").t(0, 5, "Y").t(1, 4, "4").r(12, 15, 15, 16, ".")
+    p.exit(14)
     room = Room("La Sal", str(p), floor="honey", wall="white",
-        floors={"=": "darkwood", "^": "grass", "~": "salt"},
-        walls={"B": dict(style="bluetile"), "E": dict(deco=G.door((176, 126, 78), "swing"), split=1, style="slatwood"), "A": dict(deco=G.picture("board", (176, 126, 78))),
-               "W": dict(deco=G.window("garden", curtain=(150, 152, 156))), "g": dict(style="glass"), "e": dict(style="hedge")},
+        walls={"B": dict(style="bluetile"), "E": dict(deco=G.door((176, 126, 78), "swing"), split=1, style="slatwood"), "g": dict(style="glass"),
+               "Y": dict(enter="lobby-palace", name="Lobby")},
         legend={"G": dict(item=F.grill("grill")), "Z": dict(item=F.grill("pizza")),
                 "h": dict(item=F.counter("gold", (250, 250, 248), ["chafing", "chafing", "food", "chafing", "plates"], guard=True, staff=1, role="chef")),
                 "u": dict(item=F.counter("gold", (250, 250, 248), ["food", "chafing", "salad", "plates"], guard=True, staff=1, role="chef")),
-                "a": dict(item=F.counter("gold", (250, 250, 248), ["salad", "salad", "food", "salad", "plates"], guard=True)),
-                "d": dict(item=F.counter("gold", (250, 250, 248), ["fruit", "cake", "fruit", "cake", "plates"], guard=True)),
-                "b": dict(item=F.counter("gold", (250, 250, 248), ["bread", "food", "bread", "plates"], guard=True)), "c": dict(item=G.cart("bread")),
-                "j": dict(item=F.counter("gold", (250, 250, 248), ["juice", "coffee", "glasses", "juice"])),
+                "a": dict(item=F.counter("gold", (250, 250, 248), ["fruit", "fruit", "bread", "cake", "plates"], guard=True)),
+                "d": dict(item=F.counter("gold", (250, 250, 248), ["salad", "salad", "food", "salad", "plates"], guard=True)),
+                "b": dict(item=F.counter("gold", (250, 250, 248), ["food", "chafing", "food", "plates"], guard=True)),
+                "k": dict(item=F.counter("gold", (250, 250, 248), ["cake", "fruit", "cake", "plates"], guard=True)),
+                "e": dict(item=F.counter("gold", (250, 250, 248), ["plates"])), "c": dict(item=G.cart("bread")),
+                "j": dict(item=F.counter("gold", (250, 250, 248), ["juice", "coffee", "glasses"])),
                 "C": dict(item=F.column((206, 160, 104), "slat")),
                 "t": dict(item=F.table("square", (232, 204, 156), chairc=(196, 110, 80), guests=0.6)), "T": dict(item=F.table("square", (232, 204, 156), chairc=(86, 150, 160), guests=0.6)),
-                "P": dict(item=F.plant("palm", (60, 130, 170))),
-                "w": dict(item=F.table("square", (232, 204, 156), chairc=(150, 154, 160), style="rattan", guests=0.6), floor="darkwood")},
-        labels={"1": "Show-Cooking · Grill · Pizza · Pasta", "2": "Buffet", "3": "La Sal", "4": "Terrasse · Blick auf die Salinen"})
-    G.hood(room, 3, 4, 7, 4); G.hood(room, 16, 4, 19, 4)
-    for x in (10, 18, 26, 34):
-        for y in (6, 12, 17):
-            for dx, dy in ((-0.2, 0.3), (1.2, 0.3)): F.lampat(room, (x + dx) * T, (y + dy) * T, "globe")
-    F.beams(room, (22.3, 23.6, 24.9), 1, 41, (70, 44, 30))
+                "P": dict(item=F.plant("palm", (60, 130, 170)))},
+        labels={"1": "Show-Cooking · Grill · Pizza · Pasta", "2": "Buffet", "3": "La Sal", "4": "Lobby"})
+    G.hood(room, 21, 4, 22, 4); G.hood(room, 24, 4, 26, 4)
+    for x, y in ((6, 6), (13, 6), (20, 6), (26, 6), (6, 11), (13, 11), (20, 11), (26, 11)):
+        for dx, dy in ((-0.2, 0.3), (1.2, 0.3)): F.lampat(room, (x + dx) * T, (y + dy) * T, "globe")
     return room
 
 
@@ -158,13 +177,9 @@ def dona_palazzo():
     p.r(19, 12, 28, 23, "#").r(20, 15, 27, 20, "c").t(20, 13, "SSLLLLLLRR"[:8]).t(20, 13, "II").t(26, 13, "JJ").t(22, 13, "LLLL")
     p.t(21, 16, "bbbbbb").t(23, 18, "4").t(20, 20, "kk").t(27, 20, "P")
     p.r(19, 18, 19, 19, "c").r(28, 18, 28, 19, "c")
-    # Portal zum Vorplatz
-    p.r(19, 21, 28, 22, "X").t(23, 21, "cc").t(23, 22, "cc").t(21, 21, "V").t(26, 21, "U")
-    p.r(20, 23, 27, 28, ";").r(19, 23, 19, 29, "e").r(28, 23, 28, 29, "e").t(20, 23, "y").t(27, 23, "y").t(20, 27, "z").t(27, 27, "z").t(21, 25, "5")
-    # ---- Terrasse La Doña (links unten)
-    p.r(4, 22, 18, 23, "R").t(8, 22, "W").t(13, 22, "W")
-    p.r(1, 24, 18, 28, "+").r(0, 23, 0, 29, "e").r(0, 29, 19, 29, "e").t(18, 25, ";").t(19, 25, ";")
-    p.lattice(3, 25, 16, 27, 4, 2, "m", on="+").t(1, 24, "K").t(5, 24, "B").t(10, 24, "K").t(14, 24, "B").t(17, 28, "K").t(1, 28, "B").t(9, 26, "6")
+    # Portal (Vorplatz und Terrasse La Doña liegen auf der Aussenkarte)
+    p.r(19, 21, 28, 22, "X").t(23, 21, "cc").t(21, 21, "V").t(26, 21, "U")
+    p.r(4, 22, 18, 23, "R")
     # ---- Il Palazzo
     p.r(28, 12, 37, 23, "#").r(29, 15, 36, 20, ".").t(29, 13, "MMMMMMMM").t(29, 14, "MMMMMMMM").t(30, 13, "G").t(33, 13, "N").t(35, 13, "G")
     p.r(36, 14, 49, 29, "#").r(37, 17, 48, 27, ".").r(36, 17, 36, 20, ".")
@@ -178,7 +193,7 @@ def dona_palazzo():
     p.t(45, 14, ".").t(45, 15, ".").t(45, 16, ".")
     p.t(43, 4, "u").t(47, 5, "u").t(43, 11, "u").t(47, 12, "u").t(45, 12, "8")
     p.r(28, 18, 28, 19, "c")
-    p.exit(24)
+    p.g[22][24] = "x"
     orange = (232, 96, 150)
     room = Room("La Doña · Il Palazzo", str(p), floor="wood", wall="damask",
         floors={":": "brickfloor", ",": "greywood", "c": "chevron", ";": "paving", "+": "terra"},
@@ -203,9 +218,8 @@ def dona_palazzo():
                 "Z": dict(item=F.table("round", cloth=(255, 255, 255), chairc=(110, 140, 160), guests=0.7, deco="flower")),
                 "q": dict(item=F.counter("stone", (250, 250, 246), ["bread", "glasses", "cake", "fruit"], guard=True, staff=1, hgt=14)),
                 "o": dict(item=F.lamp("black5"), walk=True), "Y": dict(item=F.plant("ficus"))},
-        labels={"1": "La Doña · oranges Zimmer", "2": "La Doña · Kaminraum", "3": "La Doña", "4": "Bar", "5": "Eingang", "6": "Terrasse La Doña", "7": "Il Palazzo", "8": "Il Palazzo · Nebenraum"})
+        labels={"1": "La Doña · oranges Zimmer", "2": "La Doña · Kaminraum", "3": "La Doña", "4": "Bar", "7": "Il Palazzo", "8": "Il Palazzo · Nebenraum"})
     F.beams(room, (17.5, 19.5, 21.5), 5, 19, (240, 236, 228))
-    F.beams(room, (24.6, 26, 27.4), 1, 19, (70, 44, 30))
     return room
 
 

@@ -66,6 +66,7 @@ POOLS = {
 # Orte: (x, y, Name, Innenkarte oder None). Mit Innenkarte entsteht eine Tuer am naechsten begehbaren Feld an der Wand.
 PLACES = [
     (-112, -138, "Rezeption Palace · Salinas · Piacere", "lobby-palace"),
+    (-166, -142, "Salinas-Terrasse", "lobby-palace"),
     (-166, -172, "La Sal", "la-sal"),
     (-104, -106, "Shop", "shop"),
     (-116, -72, "Xtra Time", "xtra-time"),

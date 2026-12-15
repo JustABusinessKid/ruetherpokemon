@@ -1569,8 +1569,23 @@ function outsideAt(m, x, y) {
 async function ibizaPortal(target, at, name) {
   if (!ibiza || flying) return;
   flying = true;
-  const into = target !== 'back', m = into ? ibiza.inside[target] : outsideAt(ibiza.outside, ibiza.back.x, ibiza.back.y);
-  if (into) ibiza.back = at;
+  // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
+  const from = ibiza.room || null, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
+  let m;
+  if (out) m = outsideAt(ibiza.outside, +out[1], +out[2]);
+  else if (!into) m = outsideAt(ibiza.outside, ibiza.back.x, ibiza.back.y);
+  else {
+    m = ibiza.inside[target];
+    const d = ibiza.outside.doors?.[target];
+    if (!from) ibiza.back = at; else if (d) ibiza.back = { x: d[0], y: d[1] }; // von innen betreten: der Ausgang führt an die eigene Außentür
+    // Ankunft an der passenden Tür: von innen an der Gegentür; von draußen an der Tür, die an genau diese Stelle hinausführt,
+    // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang
+    const L = m?.legend || {}, near = c => { const o = /^out:(\d+),(\d+)$/.exec(L[c].enter); return o && Math.abs(o[1] - at.x) + Math.abs(o[2] - at.y) <= 4; };
+    const ch = Object.keys(L).find(from ? c => L[c].enter === from : near) || (!from && Object.keys(L).find(c => c !== 'x' && L[c].enter === 'back'));
+    const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));
+    if (y >= 0) m = outsideAt(m, rows[y].indexOf(ch), y);
+  }
+  ibiza.room = into && m ? target : null;
   const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
   scr.innerHTML = `<div class="q-loading-card"><p class="q-loading-place">Playa Rüther</p><h2>${esc(into ? m?.name || name : 'Draußen')}</h2><div class="q-loading-bar"><i></i></div></div>`;
   document.body.appendChild(scr);
@@ -1583,7 +1598,7 @@ $('#dbg-ibiza').addEventListener('click', async () => {
   if ((questRun && !questRun.ended) || flying) return;
   if (!teamInstances().length) return toast('Stell erst ein Team auf.');
   const [mod] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
-  ibiza = { outside: mod.default, inside: mod.INTERIORS, back: null };
+  ibiza = { outside: mod.default, inside: mod.INTERIORS, back: null, room: null };
   questRun = null;
   await startIbiza(mod.default);
 }); // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
