@@ -35,7 +35,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, bakedMini, bakedWarm, bakedStats, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -2442,10 +2442,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     const foes = st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face); // echte Gesichter der Rüther-Hindernisse
     await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
+    bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
     mapCv = paintMap(st, th);
-    if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 8 s warten, danach füllt es nach)
+    if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
       const s0 = dpr * zoom, w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
-      await Promise.race([bakedWarm(mapCv, cam.x - w0 / 2, cam.y - h0 / 2, w0, h0, s0), new Promise(r => setTimeout(r, 8000))]);
+      await Promise.race([bakedWarm(mapCv, cam.x - w0 / 2, cam.y - h0 / 2, w0, h0, s0), new Promise(r => setTimeout(r, 5000))]);
       if (run !== seq) return;
     }
     gasPat = dither(g, 'rgba(91,181,90,.95)', 'rgba(155,227,107,.6)');
@@ -2465,6 +2466,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function stop() {
     seq++;
     running = false;
+    bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
     cancelAnimationFrame(raf); raf = 0;
     for (const id of timers) clearTimeout(id);
     timers.clear();

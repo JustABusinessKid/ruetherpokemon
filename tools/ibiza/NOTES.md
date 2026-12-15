@@ -75,3 +75,9 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   (willReadFrequently, also ohne Grafikkarte), prüft die Pixel (base überall deckend, top irgendwo sichtbar) und dekodiert bei leerem
   Ergebnis neu (abwechselnd ImageBitmap und <img>, 4 Versuche, dann Neuversuch des ganzen Stücks). Gezeichnet wird nur noch das Canvas.
   Statuszeile: `<Kartenstand>·<Stand>·leer N` = so oft kam ein leeres Bild und wurde abgefangen.
+- Lader Stand 6 (Sebi 18:00 mit Stand 5: „kann keine Gebäude mehr betreten“, blaue Streifen an Stückgrenzen beim Gehen; lokal nicht
+  nachstellbar): keine Software-Canvas-Kopien mehr. Ein Stück gilt erst als da, wenn bakedProbe es über den echten Weg (drawImage in ein
+  frisches 320-px-Canvas, zurückgelesen) gezeichnet gesehen hat, sonst neu dekodieren; sichtbare Stücke werden alle 8 s nachgeprüft
+  (höchstens eins je 700 ms) und laden neu, wenn sie nicht mehr zeichnen. Die gröbste Stufe liegt immer als Unterlage unter der Karte
+  (keine Naht, kein Loch zeigt den Hintergrund). bakedDrop gibt die Bilder der alten Karte beim Wechsel sofort frei (Speicher beim
+  Betreten von Gebäuden). Ob Stand 6 die Ursache auf dem Handy trifft, ist offen: dort bisher nichts davon gegengeprüft.

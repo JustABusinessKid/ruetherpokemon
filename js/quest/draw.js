@@ -834,7 +834,7 @@ function paintChunk(c, cx, cy) {
 // Server die Verbindung schließen und reißen die übrigen mit). Die gröbste Stufe lädt vor dem Start ganz (c.ready) und bleibt, daraus füllt
 // jede Lücke; beim Herauszoomen füllen zusätzlich die schon geladenen feineren Stücke.
 const BAKED_KEEP = 64, BAKED_PAR = 6;
-export const BAKED_REV = 5; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
+export const BAKED_REV = 6; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
 function bakedMap(st, t, bake) {
   const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, blank: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
@@ -846,20 +846,21 @@ function bakedMap(st, t, bake) {
   c.ready = Promise.all(first);
   return c;
 }
-// Bild holen, dekodieren und in eine eigene Zeichenfläche kopieren. Jede Antwort außer 200 ist ein Fehler mit Neuversuch, auch 404:
-// angefragt wird nur, was es laut bake gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
-// v23 (Sebis Handy, Firefox privat): manche deckenden Stücke waren „geladen“, zeichneten aber nichts, mit <img> wie mit ImageBitmap,
-// jedes Mal andere. Darum zeichnet die Karte nie das dekodierte Bild selbst: bakedCopy legt es einmal in ein Canvas (ohne
-// Grafikkarte), prüft an den Pixeln, dass etwas ankam, und dekodiert sonst neu. Das Canvas bleibt, was auch immer mit dem Bild passiert.
+// Bild holen, dekodieren, prüfen. Jede Antwort außer 200 ist ein Fehler mit Neuversuch, auch 404: angefragt wird nur, was es laut bake
+// gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
+// v23 (Sebis Handy, Firefox Android, privater Tab): manche deckenden Stücke waren „geladen“, zeichneten aber nichts, mit <img> wie mit
+// ImageBitmap, jedes Mal andere. Darum gilt ein Stück erst als da, wenn bakedProbe es über denselben Weg wie die Karte (drawImage in
+// ein beschleunigtes Canvas) wirklich gezeichnet gesehen hat; sonst wird neu dekodiert. Gezeichnet wird das Bild selbst: Kopien in
+// Software-Canvas (Stand 5) gaben auf demselben Handy Streifen an den Stückgrenzen.
 async function bakedLoad(c, e) {
   const r = await fetch(e.url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
   for (let i = 0; i < 4; i++) {
-    const im = await bakedDecode(blob, i % 2 === 1), cv = bakedCopy(im, e.opaque);
-    if (cv !== im) bakedFree(im);
-    if (cv) return cv;
-    c.blank++; // steht in der Statuszeile: so oft kam ein leeres Bild aus dem Dekodierer
+    const im = await bakedDecode(blob, i % 2 === 1);
+    if (bakedProbe(im, e.opaque)) return im;
+    bakedFree(im);
+    c.blank++; // steht in der Statuszeile: so oft kam ein Bild leer an
     await new Promise(res => setTimeout(res, 120 * (i + 1)));
   }
   throw new Error('Bild leer');
@@ -870,22 +871,32 @@ async function bakedDecode(blob, viaImg) {
   try { im.src = u; await im.decode(); } finally { URL.revokeObjectURL(u); }
   return im;
 }
-// -> Canvas mit dem Bild, oder null, wenn nichts ankam: deckende Stücke (base) müssen überall deckend sein, die Deck-Ebene irgendwo
-function bakedCopy(im, opaque) {
-  if (typeof document === 'undefined') return im; // Tests ohne Browser
+// Zeichnet das Bild verkleinert in ein frisches Canvas (320 px: groß genug, dass Firefox und Chrome es auf der Grafikkarte führen) und
+// liest zurück: deckende Stücke (base) müssen überall deckend ankommen, die Deck-Ebene irgendwo sichtbar. false = es kam nichts oder
+// nur ein Teil an.
+const PROBE = 320;
+function bakedProbe(im, opaque) {
+  if (typeof document === 'undefined') return true; // Tests ohne Browser
   const cv = document.createElement('canvas');
-  cv.width = im.width; cv.height = im.height;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(im, 0, 0);
-  let d;
-  try { d = g.getImageData(0, 0, cv.width, cv.height).data; } catch { return cv; } // Auslesen gesperrt: ungeprüft nehmen
-  let ok = opaque;
-  if (opaque) { for (let i = 3; i < d.length; i += 4 * 61) if (d[i] < 250) { ok = false; break; } } // 61: Primzahl, wandert durch alle Spalten
-  else for (let i = 3; i < d.length; i += 4) if (d[i]) { ok = true; break; }
-  if (!ok) { cv.width = cv.height = 0; return null; }
-  return cv;
+  cv.width = cv.height = PROBE;
+  let ok = true;
+  try {
+    const g = cv.getContext('2d');
+    g.drawImage(im, 0, 0, im.width, im.height, 0, 0, PROBE, PROBE);
+    const d = g.getImageData(0, 0, PROBE, PROBE).data;
+    if (opaque) { for (let i = 3; i < d.length; i += 4 * 7) if (d[i] < 250) { ok = false; break; } } // 7 teilt 320 nicht: wandert durch alle Spalten
+    else { ok = false; for (let i = 3; i < d.length; i += 4) if (d[i]) { ok = true; break; } }
+  } catch { ok = true; } // Auslesen gesperrt: ungeprüft nehmen
+  cv.width = cv.height = 0;
+  return ok;
 }
-const bakedFree = im => { if (im?.close) im.close(); else if (im && 'getContext' in im) im.width = im.height = 0; };
+const bakedFree = im => { if (im?.close) im.close(); };
+// Karte wird nicht mehr gebraucht (Wechsel ins Gebäude und zurück): Bilder sofort freigeben, nicht auf die Speicherbereinigung warten
+export function bakedDrop(c) {
+  if (!c?.baked) return;
+  for (const e of c.tiles.values()) { e.gone = true; bakedFree(e.im); e.im = null; e.ok = false; }
+  c.tiles.clear(); c.queue = [];
+}
 function bakedPump(c) {
   while (c.busy < BAKED_PAR && c.queue.length) {
     let k = 0;
@@ -928,10 +939,28 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
   const smooth = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = c.scale < 1 || Math.abs(c.scale - Math.round(c.scale)) > 0.02; // nur bei krummen Maßstäben weich (Zwei-Finger-Zoom)
   let n = 0;
+  const now = performance.now();
+  if (layer === 'base' && L0 < B.levels - 1) { // Unterlage: die gröbste Stufe unter allem, dann zeigt keine Naht und kein fehlendes Stück den Hintergrund
+    const LT = B.levels - 1, ST = B.chunk << LT, f = 1 << LT;
+    for (let py = Math.floor(sy / ST); py * ST < sy + sh; py++) for (let px = Math.floor(sx / ST); px * ST < sx + sw; px++) {
+      const p = bakedTile(c, 'base', LT, px, py);
+      if (!p.ok) continue;
+      const x0 = Math.max(sx, px * ST), y0 = Math.max(sy, py * ST), x1 = Math.min(sx + sw, px * ST + p.im.width * f), y1 = Math.min(sy + sh, py * ST + p.im.height * f);
+      if (x1 > x0 && y1 > y0) g.drawImage(p.im, (x0 - px * ST) / f, (y0 - py * ST) / f, (x1 - x0) / f, (y1 - y0) / f, x0, y0, x1 - x0, y1 - y0);
+    }
+  }
   for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {
     n++;
     const e = bakedTile(c, layer, L0, cx, cy);
-    if (e.ok) { g.drawImage(e.im, cx * S, cy * S, e.im.width << L0, e.im.height << L0); continue; }
+    if (e.ok) {
+      g.drawImage(e.im, cx * S, cy * S, e.im.width << L0, e.im.height << L0);
+      // Nachprüfung im Betrieb: jedes sichtbare Stück alle 8 s, höchstens eins je 700 ms. Zeichnet es nicht mehr, lädt es neu.
+      if (now - (e.chk || e.t0) > 8000 && now - (c.chkAt || 0) > 700) {
+        c.chkAt = e.chk = now;
+        if (!bakedProbe(e.im, e.opaque)) { c.blank++; bakedFree(e.im); e.im = null; e.ok = false; c.queue.push(e); bakedPump(c); }
+      }
+      continue;
+    }
     if (e.none && layer === 'top') continue;
     // noch nicht da: nächstgröbere geladene Stufe, nur der Ausschnitt dieses Stücks …
     let hit = false;
