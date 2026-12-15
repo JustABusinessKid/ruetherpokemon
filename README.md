@@ -218,6 +218,8 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   `infurn*.py`, `rooms_a/b/c.py`). Aufteilung und Einrichtung nach den offiziellen 3D-Rundgängen des Hotels: Lobby/Salinas, La Sal, Sa Prunera,
   La Doña + Il Palazzo (eine Karte, gemeinsame Bar), Xtra Time, First, Wine, Zentropia, Zimmer der 8 Flügel. Ohne Rundgang: Kongress (offizieller
   Tagungsplan), Portofino, Savina, Shops, Kinderclub, Strandclubs (nach Fotos). Befunde: `docs/superpowers/research/2026-12-15-ibiza-innen.md`.
+- **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
+  sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume
   `python tools/ibiza/export.py rooms`, ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
   Aufbau und offene Punkte: `tools/ibiza/NOTES.md`. Danach `python tools/make_sw.py`.

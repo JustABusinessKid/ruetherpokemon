@@ -828,26 +828,64 @@ function paintChunk(c, cx, cy) {
 }
 // ---------- v22: gebackene Karte (Ibiza-Welt) ----------
 // mission.bake = { dir, chunk, levels, top: { Stufe: [y*100+x, …] }, v }. Je Ebene (base unter, top über den Figuren) und Stufe (0 = volle
-// Auflösung, jede weitere halbiert) Bildstücke von chunk Pixeln, geladen erst beim Sichtbarwerden. Die gröbste Stufe lädt sofort und füllt,
-// bis das feine Stück da ist. c.scale (Gerätepixel je Weltpixel) setzt die Ansicht vor jedem Bild.
-const BAKED_KEEP = 72;
+// Auflösung, jede weitere halbiert) Bildstücke von chunk Pixeln. c.scale (Gerätepixel je Weltpixel) setzt die Ansicht vor jedem Bild.
+// Laden (v23, „Teile laden beim Zoomen nicht“): Warteschlange mit höchstens BAKED_PAR Anfragen gleichzeitig, das zuletzt Gebrauchte zuerst;
+// ein Fehler ist nie endgültig (Neuversuch mit wachsender Pause), laufende Anfragen werden nicht abgebrochen (viele Abbrüche lassen den
+// Server die Verbindung schließen und reißen die übrigen mit). Die gröbste Stufe lädt vor dem Start ganz (c.ready) und bleibt, daraus füllt
+// jede Lücke; beim Herauszoomen füllen zusätzlich die schon geladenen feineren Stücke.
+const BAKED_KEEP = 64, BAKED_PAR = 6;
 function bakedMap(st, t, bake) {
-  const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), scale: 1,
+  const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
-  const L = bake.levels - 1, S = bake.chunk << L;
-  for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) { bakedTile(c, 'base', L, cx, cy).keep = true; bakedTile(c, 'top', L, cx, cy).keep = true; }
+  const L = bake.levels - 1, S = bake.chunk << L, first = [];
+  for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) for (const layer of ['base', 'top']) {
+    const e = bakedTile(c, layer, L, cx, cy);
+    e.keep = true; if (e.p) first.push(e.p);
+  }
+  c.ready = Promise.all(first);
   return c;
 }
-function bakedTile(c, layer, L, cx, cy) {
-  const key = `${layer}/${L}/${cx}/${cy}`;
+// Bild als fertig dekodierte Bitmap (zeichnet sicher, gibt den Speicher mit close() gleich frei); 404 = Datei gibt es nicht
+async function bakedLoad(url) {
+  const r = await fetch(url);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const blob = await r.blob();
+  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(blob); } catch { /* altes Safari: unten als <img> */ } }
+  const im = new Image(), u = URL.createObjectURL(blob);
+  try { im.src = u; await im.decode(); } finally { URL.revokeObjectURL(u); }
+  return im;
+}
+function bakedPump(c) {
+  while (c.busy < BAKED_PAR && c.queue.length) {
+    let k = 0;
+    for (let i = 1; i < c.queue.length; i++) { const a = c.queue[i], b = c.queue[k]; if ((a.keep ? Infinity : a.used) > (b.keep ? Infinity : b.used)) k = i; }
+    const e = c.queue.splice(k, 1)[0];
+    if (e.gone) continue;
+    c.busy++;
+    bakedLoad(e.url).then(im => {
+      if (e.gone) { im?.close?.(); return; }
+      if (im) { e.im = im; e.ok = true; } else e.none = true;
+      e.done();
+    }, () => { // Netz weg, Verbindung geschlossen, 5xx: später wieder, nie aufgeben
+      e.tries++;
+      setTimeout(() => { if (!e.gone) { c.queue.push(e); bakedPump(c); } }, Math.min(8000, 300 * 2 ** e.tries));
+    }).finally(() => { c.busy--; bakedPump(c); });
+  }
+}
+const bakedKey = (layer, L, cx, cy) => `${layer}/${L}/${cx}/${cy}`;
+// Stück holen und als gebraucht merken; peek = nur wenn schon angefragt (löst kein Laden aus)
+function bakedTile(c, layer, L, cx, cy, peek = false) {
+  const key = bakedKey(layer, L, cx, cy);
   let e = c.tiles.get(key);
   if (!e) {
+    if (peek) return null;
     if (layer === 'top' && !(c.bake.top[L] || []).includes(cy * 100 + cx)) e = { none: true };
     else {
-      e = { im: new Image(), ok: false };
-      e.im.onload = () => { e.ok = true; };
-      e.im.onerror = () => { e.none = true; };
-      e.im.src = `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}`;
+      e = { im: null, ok: false, tries: 0, url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
+      e.p = new Promise(res => { e.done = res; });
+      e.used = performance.now();
+      c.queue.push(e); bakedPump(c);
     }
     c.tiles.set(key, e);
   }
@@ -858,24 +896,41 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
   const B = c.bake, L0 = Math.max(0, Math.min(B.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, c.scale)) + 0.25))), S = B.chunk << L0;
   const smooth = g.imageSmoothingEnabled;
   g.imageSmoothingEnabled = c.scale < 1 || Math.abs(c.scale - Math.round(c.scale)) > 0.02; // nur bei krummen Maßstäben weich (Zwei-Finger-Zoom)
+  let n = 0;
   for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {
+    n++;
     const e = bakedTile(c, layer, L0, cx, cy);
     if (e.ok) { g.drawImage(e.im, cx * S, cy * S, e.im.width << L0, e.im.height << L0); continue; }
     if (e.none && layer === 'top') continue;
-    // noch nicht da: nächstgröbere geladene Stufe, nur den Ausschnitt dieses Stücks
+    // noch nicht da: nächstgröbere geladene Stufe (die gröbste ist immer da), nur der Ausschnitt dieses Stücks …
     for (let L = L0 + 1; L < B.levels; L++) {
-      const k = L - L0, px = cx >> k, py = cy >> k, p = bakedTile(c, layer, L, px, py);
-      if (!p.ok) continue;
+      const k = L - L0, px = cx >> k, py = cy >> k, p = bakedTile(c, layer, L, px, py, L < B.levels - 1);
+      if (!p?.ok) continue;
       const cs = B.chunk >> k, ox = (cx - (px << k)) * cs, oy = (cy - (py << k)) * cs, w = Math.min(cs, p.im.width - ox), h = Math.min(cs, p.im.height - oy);
       if (w > 0 && h > 0) g.drawImage(p.im, ox, oy, w, h, cx * S, cy * S, w << L, h << L);
       break;
     }
+    // … und darüber die feineren Stücke, die vom Hineinzoomen noch da sind
+    if (L0 > 0) for (let j = 0; j < 4; j++) {
+      const qx = cx * 2 + (j & 1), qy = cy * 2 + (j >> 1), q = bakedTile(c, layer, L0 - 1, qx, qy, true);
+      if (q?.ok) g.drawImage(q.im, qx * (S >> 1), qy * (S >> 1), q.im.width << (L0 - 1), q.im.height << (L0 - 1));
+    }
   }
   g.imageSmoothingEnabled = smooth;
-  if (c.tiles.size > BAKED_KEEP + 24) { // die am längsten ungenutzten Stücke freigeben
-    const old = [...c.tiles].filter(([, e]) => !e.keep).sort((a, b) => a[1].used - b[1].used).slice(0, c.tiles.size - BAKED_KEEP);
-    for (const [k, e] of old) { if (e.im) e.im.src = ''; c.tiles.delete(k); }
+  const keep = Math.max(BAKED_KEEP, 3 * n + 16); // große Bildschirme brauchen mehr, als die feste Grenze hergibt
+  if (c.tiles.size > keep + 24) { // die am längsten ungenutzten Stücke freigeben; was gerade lädt, lädt zu Ende und wird dann verworfen
+    const old = [...c.tiles].filter(([, e]) => !e.keep).sort((a, b) => a[1].used - b[1].used).slice(0, c.tiles.size - keep);
+    for (const [k, e] of old) { e.gone = true; e.im?.close?.(); e.im = null; e.ok = false; e.done?.(); c.tiles.delete(k); }
+    c.queue = c.queue.filter(e => !e.gone);
   }
+}
+// Vor dem ersten Bild: die Stücke des Ausschnitts (Weltpixel) in der Stufe des Maßstabs anfragen; Promise, wenn sie da sind
+export function bakedWarm(c, sx, sy, sw, sh, scale) {
+  if (!c?.baked) return Promise.resolve();
+  const B = c.bake, L0 = Math.max(0, Math.min(B.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25))), S = B.chunk << L0, ps = [];
+  for (let cy = Math.max(0, Math.floor(sy / S)); cy * S < Math.min(c.height, sy + sh); cy++) for (let cx = Math.max(0, Math.floor(sx / S)); cx * S < Math.min(c.width, sx + sw); cx++)
+    for (const layer of ['base', 'top']) { const e = bakedTile(c, layer, L0, cx, cy); if (e.p) ps.push(e.p); }
+  return Promise.all([c.ready, ...ps]);
 }
 // Deck-Ebene (Baumkronen, Schirme) über den Figuren
 export function blitTop(g, c, sx, sy, sw, sh) { if (c?.baked) blitBaked(g, c, 'top', sx, sy, sw, sh); }

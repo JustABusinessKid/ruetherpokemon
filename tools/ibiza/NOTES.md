@@ -54,3 +54,13 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   `python rooms.py <id> datei.png`. Legendenzeichen dürfen nicht zugleich in walls stehen (Wand gewinnt). Randfelder nie begehbar
   (test/ibiza.test.mjs). Ohne Rundgang und daher nur nach Fotos/Plan: Kongress, Portofino, Savina, Shops, Kinderclub, Strandclubs, Flure.
 - Bekannte Abweichungen: First, Wine größer als im Original (Tisch + Stühle brauchen 3 Felder); La Sal ohne Draufsicht, Aufteilung aus Standbildern.
+
+## v23b (Sebi 2026-12-15: „Verwechslung der Gebäude“, „Teile laden beim Zoomen nicht, das darf nicht passieren“)
+- Gebäude nördlich der Straße nach dem offiziellen Hotelplan (Tagungs-PDF, Seite mit Lageplan; Meer dort oben, also um ca. 153° gedreht).
+  Umrechnung Plan -> Karte über zwei Passpunkte (Wasserpark-Becken, Tennisplätze), geprüft an Parkplatz, Theater, Kreisel, Kongress, Xtra
+  Time, Kleinfeld (Abweichung unter 15 m). Ergebnis: rotes Ziegeldach mit kleinem Becken (OSM 367057347) = Zentropia Spa; kleiner Bau
+  südwestlich (367057349) = Gym; großes Gebäude (367057360) = La Doña + Il Palazzo, ein Eingang. Vorher waren die drei vertauscht.
+  Die übrigen Orte (Flügel, Pools, Bars, White Island) stimmen mit dem Plan überein.
+- Lader der gebackenen Karte (js/quest/draw.js): Warteschlange, höchstens 6 Anfragen gleichzeitig, Neuversuch nach Fehlern (nie endgültig),
+  keine abgebrochenen Anfragen, Bilder als ImageBitmap, gröbste Stufe + Startausschnitt vor dem ersten Bild geladen (bakedWarm),
+  Lücken füllt die gröbere Stufe, beim Herauszoomen zusätzlich die schon geladenen feineren Stücke. Test: test/ibiza.test.mjs (letzter Test).

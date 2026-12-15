@@ -39,9 +39,9 @@ BUILD = {
     228434551: dict(style="white", floors=1, name="beachouse"),
     213811011: dict(style="tile", floors=3, name="nachbar", mat=False),
     214634179: dict(style="white", floors=1), 214634183: dict(style="white", floors=1), 214634184: dict(style="white", floors=1),
-    367057347: dict(style="tile", floors=1, name="la-dona"),
-    367057360: dict(style="white", floors=2, name="spa"),
-    367057348: dict(style="white", floors=1), 367057349: dict(style="white", floors=1), 367057353: dict(style="white", floors=1),
+    367057347: dict(style="tile", floors=1, name="spa"),              # rotes Ziegeldach mit kleinem Becken = Zentropia (Hotelplan Nr. 9)
+    367057360: dict(style="white", floors=1, name="dona-palazzo"),   # Hotelplan Nr. 14 + 15, ein Gebäude, ein Eingang
+    367057348: dict(style="white", floors=1), 367057349: dict(style="white", floors=1, name="gym"), 367057353: dict(style="white", floors=1),
     367057482: dict(style="white", floors=1, name="kids"),
     367057362: dict(style="white", floors=1), 367057363: dict(style="white", floors=1),
     367058333: dict(style="white", floors=1),
@@ -83,9 +83,9 @@ PLACES = [
     (-56, -84, "Gavina", None),
     (-54, -38, "Kongresszentrum", "kongress"),
     (-12, 14, "Brücke", None),
-    (13, -158, "Zentropia Spa · Gym", "spa"),
-    (-2, -186, "La Doña", "dona-palazzo"),
-    (-15, -166, "Il Palazzo", "dona-palazzo"),
+    (13, -158, "La Doña · Il Palazzo", "dona-palazzo"),
+    (0, -184, "Zentropia Spa", "spa"),
+    (-24, -158, "Gym", "spa"),
     (24, -131, "Baby · Mini · Junior Club", "kids"),
     (31, -113, "Wasserpark", None),
     (44, -98, "Toni Go's Shack", None),
@@ -183,6 +183,7 @@ BEDFIELDS = [
 ]
 # Terrassen: rect, sx/sy, table (Argumente fuer sprites.table), parasol
 TERRACES = [
+    dict(rect=(-8, -150, 5, -143), sx=3.4, sy=3.4, table=dict(chairs=4, cloth=_P.WH0, chair=_P.WH0)),                          # Il Palazzo, Pergola-Terrasse
     dict(rect=(-193, -199, -171, -151), sx=4.4, sy=4.6, parasol="white", pr=19, stagger=True, table=dict(chairs=4)),          # La Sal, Blick auf die Salinen
     dict(rect=(-146, 114, -102, 121), sx=3.2, sy=3.2, table=dict(chairs=4, top=(120, 92, 62), chair=(40, 40, 46))),            # Portofino
     dict(rect=(-128, -63, -106, -58), sx=3.4, sy=3.4, table=dict(chairs=3, top=(150, 110, 70), chair=(110, 40, 50))),          # Xtra Time draussen
