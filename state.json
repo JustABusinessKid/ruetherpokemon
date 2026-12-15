@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797362527,
+ "lastMsgTime": 1797362837,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -16,23 +16,23 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797360154657
+   "t": 1797362645277
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 174711,
+   "sats": 175506,
    "dex": 20,
-   "trophies": 102,
+   "trophies": 103,
    "mastered": 6,
    "level": 40,
-   "xp": 4470,
+   "xp": 5210,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797362525116
+   "t": 1797362835476
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -115,17 +115,24 @@
    "since": 1791657429214
   },
   "kieser": {
-   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
    "leader": {
-    "id": "micha",
+    "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1797344967487
+   "since": 1797362683285
   }
  },
  "events": [
+  {
+   "at": 1797362683285,
+   "nickname": "BTC",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
+   "m": "K2_hO5BK_If7OerR"
+  },
   {
    "at": 1797345066971,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "achievement",
    "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
    "m": "ZUJlJ3zgLoJtV0W8"
-  },
-  {
-   "at": 1795945639445,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
-   "m": "WK7_ZUjPiBsEF-2m"
   }
  ],
  "wichtel": {}
