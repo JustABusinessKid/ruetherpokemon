@@ -834,9 +834,9 @@ function paintChunk(c, cx, cy) {
 // Server die Verbindung schließen und reißen die übrigen mit). Die gröbste Stufe lädt vor dem Start ganz (c.ready) und bleibt, daraus füllt
 // jede Lücke; beim Herauszoomen füllen zusätzlich die schon geladenen feineren Stücke.
 const BAKED_KEEP = 64, BAKED_PAR = 6;
-export const BAKED_REV = 4; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
+export const BAKED_REV = 5; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
 function bakedMap(st, t, bake) {
-  const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, scale: 1,
+  const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, blank: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
   const L = bake.levels - 1, S = bake.chunk << L, first = [];
   for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) for (const layer of ['base', 'top']) {
@@ -846,17 +846,46 @@ function bakedMap(st, t, bake) {
   c.ready = Promise.all(first);
   return c;
 }
-// Bild als fertig dekodierte Bitmap (zeichnet sicher, gibt den Speicher mit close() gleich frei). Jede Antwort außer 200 ist ein Fehler
-// mit Neuversuch, auch 404: angefragt wird nur, was es laut bake gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
-async function bakedLoad(url) {
-  const r = await fetch(url);
+// Bild holen, dekodieren und in eine eigene Zeichenfläche kopieren. Jede Antwort außer 200 ist ein Fehler mit Neuversuch, auch 404:
+// angefragt wird nur, was es laut bake gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
+// v23 (Sebis Handy, Firefox privat): manche deckenden Stücke waren „geladen“, zeichneten aber nichts, mit <img> wie mit ImageBitmap,
+// jedes Mal andere. Darum zeichnet die Karte nie das dekodierte Bild selbst: bakedCopy legt es einmal in ein Canvas (ohne
+// Grafikkarte), prüft an den Pixeln, dass etwas ankam, und dekodiert sonst neu. Das Canvas bleibt, was auch immer mit dem Bild passiert.
+async function bakedLoad(c, e) {
+  const r = await fetch(e.url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
-  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(blob); } catch { /* altes Safari: unten als <img> */ } }
+  for (let i = 0; i < 4; i++) {
+    const im = await bakedDecode(blob, i % 2 === 1), cv = bakedCopy(im, e.opaque);
+    if (cv !== im) bakedFree(im);
+    if (cv) return cv;
+    c.blank++; // steht in der Statuszeile: so oft kam ein leeres Bild aus dem Dekodierer
+    await new Promise(res => setTimeout(res, 120 * (i + 1)));
+  }
+  throw new Error('Bild leer');
+}
+async function bakedDecode(blob, viaImg) {
+  if (!viaImg && typeof createImageBitmap === 'function') { try { return await createImageBitmap(blob); } catch { /* unten als <img> */ } }
   const im = new Image(), u = URL.createObjectURL(blob);
   try { im.src = u; await im.decode(); } finally { URL.revokeObjectURL(u); }
   return im;
 }
+// -> Canvas mit dem Bild, oder null, wenn nichts ankam: deckende Stücke (base) müssen überall deckend sein, die Deck-Ebene irgendwo
+function bakedCopy(im, opaque) {
+  if (typeof document === 'undefined') return im; // Tests ohne Browser
+  const cv = document.createElement('canvas');
+  cv.width = im.width; cv.height = im.height;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0);
+  let d;
+  try { d = g.getImageData(0, 0, cv.width, cv.height).data; } catch { return cv; } // Auslesen gesperrt: ungeprüft nehmen
+  let ok = opaque;
+  if (opaque) { for (let i = 3; i < d.length; i += 4 * 61) if (d[i] < 250) { ok = false; break; } } // 61: Primzahl, wandert durch alle Spalten
+  else for (let i = 3; i < d.length; i += 4) if (d[i]) { ok = true; break; }
+  if (!ok) { cv.width = cv.height = 0; return null; }
+  return cv;
+}
+const bakedFree = im => { if (im?.close) im.close(); else if (im && 'getContext' in im) im.width = im.height = 0; };
 function bakedPump(c) {
   while (c.busy < BAKED_PAR && c.queue.length) {
     let k = 0;
@@ -864,8 +893,8 @@ function bakedPump(c) {
     const e = c.queue.splice(k, 1)[0];
     if (e.gone) continue;
     c.busy++;
-    bakedLoad(e.url).then(im => {
-      if (e.gone) { im?.close?.(); return; }
+    bakedLoad(c, e).then(im => {
+      if (e.gone) { bakedFree(im); return; }
       e.im = im; e.ok = true; e.err = null;
       e.done();
     }, err => { // Netz weg, Verbindung geschlossen, 4xx/5xx, Bild nicht lesbar: später wieder, nie aufgeben
@@ -884,7 +913,7 @@ function bakedTile(c, layer, L, cx, cy, peek = false) {
     if (peek) return null;
     if (layer === 'top' && !(c.bake.top[L] || []).includes(cy * 100 + cx)) e = { none: true };
     else {
-      e = { im: null, ok: false, tries: 0, t0: performance.now(), url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
+      e = { im: null, ok: false, tries: 0, t0: performance.now(), opaque: layer === 'base', url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
       e.p = new Promise(res => { e.done = res; });
       e.used = performance.now();
       c.queue.push(e); bakedPump(c);
@@ -930,7 +959,7 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
   const keep = Math.max(BAKED_KEEP, 3 * n + 16); // große Bildschirme brauchen mehr, als die feste Grenze hergibt
   if (c.tiles.size > keep + 24) { // die am längsten ungenutzten Stücke freigeben; was gerade lädt, lädt zu Ende und wird dann verworfen
     const old = [...c.tiles].filter(([, e]) => !e.keep).sort((a, b) => a[1].used - b[1].used).slice(0, c.tiles.size - keep);
-    for (const [k, e] of old) { e.gone = true; e.im?.close?.(); e.im = null; e.ok = false; e.done?.(); c.tiles.delete(k); }
+    for (const [k, e] of old) { e.gone = true; bakedFree(e.im); e.im = null; e.ok = false; e.done?.(); c.tiles.delete(k); }
     c.queue = c.queue.filter(e => !e.gone);
   }
 }
@@ -939,7 +968,7 @@ export function bakedStats(c) {
   const now = performance.now();
   let wait = 0, age = 0;
   for (const e of c.tiles.values()) if (e.url && !e.ok && now - e.used < 400) { wait++; age = Math.max(age, now - e.t0); }
-  return { wait, age, err: wait ? c.lastErr || '' : '', v: c.bake.v, rev: BAKED_REV };
+  return { wait, age, err: wait ? c.lastErr || '' : '', blank: c.blank, v: c.bake.v, rev: BAKED_REV };
 }
 // Vor dem ersten Bild: die Stücke des Ausschnitts (Weltpixel) in der Stufe des Maßstabs anfragen; Promise, wenn sie da sind
 export function bakedWarm(c, sx, sy, sw, sh, scale) {

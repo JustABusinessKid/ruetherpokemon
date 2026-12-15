@@ -2156,7 +2156,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     if (mapCv?.baked) { // v23: Karten- und Laderstand klein unten links; fehlen Stücke länger als 3 s, steht dort wie viele und warum
       const b = bakedStats(mapCv), late = b.wait && b.age > 3000;
       g.font = '10px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom';
-      const t = `${b.v}·${b.rev}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}`;
+      const t = `${b.v}·${b.rev}${b.blank ? `·leer ${b.blank}` : ''}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}`;
       if (late) { g.fillStyle = 'rgba(30,42,34,.75)'; g.fillRect(0, vh - 16, Math.min(vw, g.measureText(t).width + 10), 16); }
       g.fillStyle = late ? '#ffe9a8' : 'rgba(255,255,255,.45)'; g.fillText(t, 5, vh - 3);
     }

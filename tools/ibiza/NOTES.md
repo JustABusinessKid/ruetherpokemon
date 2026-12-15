@@ -69,3 +69,9 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   blitBaked die Fläche aus den Kartendaten (paintMini), ein Loch im Hintergrundblau gibt es nicht mehr; unten links steht klein
   `<Kartenstand>·<BAKED_REV>`, bei länger als 3 s fehlenden Stücken dazu Anzahl und letzter Fehler (bakedStats). Auf Bildschirmfotos
   zuerst diese Zeile lesen.
+- Lader Stand 5 (Sebi 17:29, Bildschirmfotos mit „000bfd1e·4“ ohne „lädt nach“): die Stücke waren geladen, zeichneten auf seinem Handy
+  (Firefox Android, privater Tab) aber nichts. Nur deckende Basis-Stücke, nie die Deck-Ebene, jedes Mal andere, mit <img> wie mit
+  ImageBitmap. Ursache im Browser nicht geklärt. Abhilfe: bakedCopy kopiert jedes dekodierte Bild einmal in ein eigenes Canvas
+  (willReadFrequently, also ohne Grafikkarte), prüft die Pixel (base überall deckend, top irgendwo sichtbar) und dekodiert bei leerem
+  Ergebnis neu (abwechselnd ImageBitmap und <img>, 4 Versuche, dann Neuversuch des ganzen Stücks). Gezeichnet wird nur noch das Canvas.
+  Statuszeile: `<Kartenstand>·<Stand>·leer N` = so oft kam ein leeres Bild und wurde abgefangen.
