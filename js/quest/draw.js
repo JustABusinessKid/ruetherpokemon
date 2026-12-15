@@ -834,6 +834,7 @@ function paintChunk(c, cx, cy) {
 // Server die Verbindung schließen und reißen die übrigen mit). Die gröbste Stufe lädt vor dem Start ganz (c.ready) und bleibt, daraus füllt
 // jede Lücke; beim Herauszoomen füllen zusätzlich die schon geladenen feineren Stücke.
 const BAKED_KEEP = 64, BAKED_PAR = 6;
+export const BAKED_REV = 4; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
 function bakedMap(st, t, bake) {
   const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
@@ -845,10 +846,10 @@ function bakedMap(st, t, bake) {
   c.ready = Promise.all(first);
   return c;
 }
-// Bild als fertig dekodierte Bitmap (zeichnet sicher, gibt den Speicher mit close() gleich frei); 404 = Datei gibt es nicht
+// Bild als fertig dekodierte Bitmap (zeichnet sicher, gibt den Speicher mit close() gleich frei). Jede Antwort außer 200 ist ein Fehler
+// mit Neuversuch, auch 404: angefragt wird nur, was es laut bake gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
 async function bakedLoad(url) {
   const r = await fetch(url);
-  if (r.status === 404) return null;
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const blob = await r.blob();
   if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(blob); } catch { /* altes Safari: unten als <img> */ } }
@@ -865,11 +866,12 @@ function bakedPump(c) {
     c.busy++;
     bakedLoad(e.url).then(im => {
       if (e.gone) { im?.close?.(); return; }
-      if (im) { e.im = im; e.ok = true; } else e.none = true;
+      e.im = im; e.ok = true; e.err = null;
       e.done();
-    }, () => { // Netz weg, Verbindung geschlossen, 5xx: später wieder, nie aufgeben
-      e.tries++;
-      setTimeout(() => { if (!e.gone) { c.queue.push(e); bakedPump(c); } }, Math.min(8000, 300 * 2 ** e.tries));
+    }, err => { // Netz weg, Verbindung geschlossen, 4xx/5xx, Bild nicht lesbar: später wieder, nie aufgeben
+      e.tries++; e.err = String(err?.message || err);
+      c.lastErr = `${e.url.split('/').pop().split('?')[0]}: ${e.err}`;
+      setTimeout(() => { if (!e.gone) { c.queue.push(e); bakedPump(c); } }, Math.min(e.keep ? 2000 : 8000, 300 * 2 ** e.tries));
     }).finally(() => { c.busy--; bakedPump(c); });
   }
 }
@@ -882,7 +884,7 @@ function bakedTile(c, layer, L, cx, cy, peek = false) {
     if (peek) return null;
     if (layer === 'top' && !(c.bake.top[L] || []).includes(cy * 100 + cx)) e = { none: true };
     else {
-      e = { im: null, ok: false, tries: 0, url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
+      e = { im: null, ok: false, tries: 0, t0: performance.now(), url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
       e.p = new Promise(res => { e.done = res; });
       e.used = performance.now();
       c.queue.push(e); bakedPump(c);
@@ -902,13 +904,21 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
     const e = bakedTile(c, layer, L0, cx, cy);
     if (e.ok) { g.drawImage(e.im, cx * S, cy * S, e.im.width << L0, e.im.height << L0); continue; }
     if (e.none && layer === 'top') continue;
-    // noch nicht da: nächstgröbere geladene Stufe (die gröbste ist immer da), nur der Ausschnitt dieses Stücks …
+    // noch nicht da: nächstgröbere geladene Stufe, nur der Ausschnitt dieses Stücks …
+    let hit = false;
     for (let L = L0 + 1; L < B.levels; L++) {
       const k = L - L0, px = cx >> k, py = cy >> k, p = bakedTile(c, layer, L, px, py, L < B.levels - 1);
       if (!p?.ok) continue;
       const cs = B.chunk >> k, ox = (cx - (px << k)) * cs, oy = (cy - (py << k)) * cs, w = Math.min(cs, p.im.width - ox), h = Math.min(cs, p.im.height - oy);
       if (w > 0 && h > 0) g.drawImage(p.im, ox, oy, w, h, cx * S, cy * S, w << L, h << L);
+      hit = true;
       break;
+    }
+    // … ist gar nichts geladen (Netz weg), die Fläche aus den Kartendaten füllen: Sand, Wasser, Gebäude als Farbfelder, nie ein Loch
+    if (!hit && layer === 'base') {
+      c.rough ||= typeof document === 'undefined' ? null : paintMini(c.st, c.theme, 2);
+      const k = 2 / TILE, w = Math.min(S, c.width - cx * S), h = Math.min(S, c.height - cy * S);
+      if (c.rough && w > 0 && h > 0) g.drawImage(c.rough, cx * S * k, cy * S * k, w * k, h * k, cx * S, cy * S, w, h);
     }
     // … und darüber die feineren Stücke, die vom Hineinzoomen noch da sind
     if (L0 > 0) for (let j = 0; j < 4; j++) {
@@ -923,6 +933,13 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
     for (const [k, e] of old) { e.gone = true; e.im?.close?.(); e.im = null; e.ok = false; e.done?.(); c.tiles.delete(k); }
     c.queue = c.queue.filter(e => !e.gone);
   }
+}
+// Ladestand für die Anzeige: wie viele gerade gebrauchte Stücke fehlen, seit wann, letzter Fehler
+export function bakedStats(c) {
+  const now = performance.now();
+  let wait = 0, age = 0;
+  for (const e of c.tiles.values()) if (e.url && !e.ok && now - e.used < 400) { wait++; age = Math.max(age, now - e.t0); }
+  return { wait, age, err: wait ? c.lastErr || '' : '', v: c.bake.v, rev: BAKED_REV };
 }
 // Vor dem ersten Bild: die Stücke des Ausschnitts (Weltpixel) in der Stufe des Maßstabs anfragen; Promise, wenn sie da sind
 export function bakedWarm(c, sx, sy, sw, sh, scale) {

@@ -64,3 +64,8 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Lader der gebackenen Karte (js/quest/draw.js): Warteschlange, höchstens 6 Anfragen gleichzeitig, Neuversuch nach Fehlern (nie endgültig),
   keine abgebrochenen Anfragen, Bilder als ImageBitmap, gröbste Stufe + Startausschnitt vor dem ersten Bild geladen (bakedWarm),
   Lücken füllt die gröbere Stufe, beim Herauszoomen zusätzlich die schon geladenen feineren Stücke. Test: test/ibiza.test.mjs (letzter Test).
+- Lader Stand 4 (Sebi 17:21: „Ladefehler immer noch da“, 3 von 4 gröbsten Basis-Stücken fehlten; unklar, ob da schon der neue Code lief,
+  der Push war rund 90 s alt und GitHub Pages hält Dateien 10 min im Cache): auch 404 wird neu versucht; ist gar nichts geladen, füllt
+  blitBaked die Fläche aus den Kartendaten (paintMini), ein Loch im Hintergrundblau gibt es nicht mehr; unten links steht klein
+  `<Kartenstand>·<BAKED_REV>`, bei länger als 3 s fehlenden Stücken dazu Anzahl und letzter Fehler (bakedStats). Auf Bildschirmfotos
+  zuerst diese Zeile lesen.
