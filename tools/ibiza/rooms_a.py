@@ -15,49 +15,56 @@ def both(*items):
 
 
 def salinas_lobby():
-    """Salinas-Halle nach der Draufsicht des Rundgangs UCAuJm9KWxE (1 Feld = 1,25 m, Osten rechts wie auf der Aussenkarte): Steingang von der
-    Glastuer im Osten zur Terrassentuer im Westen, die Bar suedlich davon (vom Eingang aus links) mit vorspringendem Mittelteil, noerdlich das
-    Parkettfeld im Saeulenraster 5 x 5 Felder mit Tischraster und Sofainseln, an der Nordwand Buehne mit tuerkisem Vorhang und die Tuer zum
-    Xtra Time, hinten rechts (Nordwest) der Eingang La Sal. Empfangshalle oestlich der Glastuer: kein Rundgang, nach Fotos."""
-    p = Plan(36, 28)
-    p.r(23, 0, 35, 8, " ")
-    p.north(0, 22, 0, "·LL·WW·WW·" + "·····" + "XX" + "····")
-    p.t(2, 2, "ll").t(16, 2, "jj").r(11, 2, 15, 3, "K")
-    p.r(19, 3, 21, 3, "#").r(20, 4, 21, 4, "#").t(21, 5, "#")
-    p.north(22, 35, 9, "·" + "·NNNNNNN·ii·")
-    p.r(22, 0, 22, 26, "#").r(22, 12, 22, 17, "G").r(22, 18, 22, 20, ".")
-    p.r(2, 6, 18, 17, ",")
-    # ---- Saeulenraster
-    for x, y in ((5, 6), (10, 6), (16, 6), (5, 11), (10, 11), (16, 11), (5, 16), (10, 16), (16, 16), (5, 21), (16, 21), (19, 21)): p.t(x, y, "C")
-    # ---- Parkett: Tischraster, Pflanzwand mit Sofa, zwei Sofainseln
-    for x in (6, 9, 12, 14, 17): p.t(x, 8, "t")
-    for x in (6, 9, 12, 14): p.t(x, 10, "t")
-    for x in (9, 12, 14): p.t(x, 12, "t")
-    p.t(17, 11, "t")
-    p.v(5, 12, "QQQQ").v(6, 12, "EEEE").t(7, 13, "m")
-    p.t(8, 15, "AA").t(11, 15, "AA").t(14, 15, "AA").t(17, 15, "AA").t(8, 16, "ZZ").t(11, 16, "ZZ").t(14, 16, "ZZ").t(17, 16, "ZZ")
-    for x in (9, 11, 15, 17): p.t(x, 14, "m").t(x, 17, "m")
-    # ---- Steinstreifen: Nord (Streifensofas, Sessel am Fenster), Ost (langes Sofa, Sessel), Suedwest (Sessel an der Terrassentuer)
-    p.v(5, 3, "UU").v(8, 3, "VV").t(6, 4, "m").t(18, 3, "s").t(18, 4, "m").t(3, 5, "m").t(4, 4, "g")
-    p.v(21, 10, "wwww").t(20, 10, "m").t(20, 12, "m").t(20, 7, "m").t(19, 7, "g").t(21, 7, "g").t(20, 15, "m").t(21, 14, "g").t(21, 16, "g")
-    p.t(1, 19, "m").t(2, 19, "g").t(3, 21, "m").t(1, 21, "g").t(3, 22, "g")
-    p.t(1, 24, "#").r(1, 25, 2, 25, "#").r(1, 26, 4, 26, "#")
-    # ---- Bar: Tresen mit Hockern nach Norden und Osten, hinten Arbeitstresen
-    p.t(7, 22, "bbb").t(10, 21, "bbbb").t(14, 22, "bb").v(16, 22, "dddd").v(7, 23, "qqq").t(8, 25, "BBBBBBBB")
-    # ---- Empfang (oestlich der Glastuer)
-    p.t(24, 13, "rrrrrrr").t(27, 15, "1")
-    p.r(25, 22, 30, 25, ";").t(26, 22, "sss").t(26, 25, "nnn").t(25, 23, "c").t(30, 24, "c").t(28, 23, "f")
-    p.t(23, 12, "P").t(34, 12, "P").t(34, 26, "P").t(23, 26, "a").t(33, 14, "k").t(33, 23, "y").t(32, 22, "e").t(33, 25, "z").t(28, 18, "o")
-    p.t(12, 23, "2").t(11, 9, "3").t(18, 24, "4").t(2, 8, "5").t(3, 4, "6").t(16, 4, "7").t(13, 4, "8")
-    p.t(0, 9, "T")
-    p.exit(35, 19)
+    """Lobby nach Sebis Skizze vom 15.12.2026 (er kennt das Haus): Eingang unten in die Halle, Anmeldung rechts, dahinter ein Sitzbereich,
+    an der Rueckwand links der Shop, in der Mitte der Durchgang auf die andere Seite, rechts der Eingang La Sal. Links durch die Glastuer
+    die Salinas-Halle mit der Bar; diese nach der Draufsicht des Rundgangs UCAuJm9KWxE (1 Feld = 1,25 m): Steingang von der Glastuer zur
+    Fensterfront, suedlich davon die Bar mit vorspringendem Mittelteil, noerdlich das Parkettfeld im Saeulenraster 5 x 5 Felder mit
+    Tischraster und Sofainseln, an der Nordwand Buehne mit tuerkisem Vorhang und die Tuer zum Xtra Time. Halle selbst: kein Rundgang."""
+    q = Plan(23, 28)                                   # ---- Salinas-Halle (wird unten um D Zeilen versetzt eingesetzt)
+    q.north(0, 22, 0, "·WW·WW·WW·" + "·····" + "XX" + "····")
+    q.t(16, 2, "jj").r(11, 2, 15, 3, "K")
+    q.r(19, 3, 21, 3, "#").r(20, 4, 21, 4, "#").t(21, 5, "#")
+    q.r(22, 12, 22, 17, "G").r(22, 18, 22, 20, ".")
+    q.r(2, 6, 18, 17, ",")
+    for x, y in ((5, 6), (10, 6), (16, 6), (5, 11), (10, 11), (16, 11), (5, 16), (10, 16), (16, 16), (5, 21), (16, 21), (19, 21)): q.t(x, y, "C")
+    for x in (6, 9, 12, 14, 17): q.t(x, 8, "t")
+    for x in (6, 9, 12, 14): q.t(x, 10, "t")
+    for x in (9, 12, 14): q.t(x, 12, "t")
+    q.t(17, 11, "t")
+    q.v(5, 12, "QQQQ").v(6, 12, "EEEE").t(7, 13, "m")
+    q.t(8, 15, "AA").t(11, 15, "AA").t(14, 15, "AA").t(17, 15, "AA").t(8, 16, "ZZ").t(11, 16, "ZZ").t(14, 16, "ZZ").t(17, 16, "ZZ")
+    for x in (9, 11, 15, 17): q.t(x, 14, "m").t(x, 17, "m")
+    q.v(5, 3, "UU").v(8, 3, "VV").t(6, 4, "m").t(18, 3, "s").t(18, 4, "m").t(3, 5, "m").t(4, 4, "g")
+    q.v(21, 10, "wwww").t(20, 10, "m").t(20, 12, "m").t(20, 7, "m").t(19, 7, "g").t(21, 7, "g").t(20, 15, "m").t(21, 14, "g").t(21, 16, "g")
+    q.t(1, 19, "m").t(2, 19, "g").t(3, 21, "m").t(1, 21, "g").t(3, 22, "g")
+    q.t(1, 24, "#").r(1, 25, 2, 25, "#").r(1, 26, 4, 26, "#")
+    q.t(7, 22, "bbb").t(10, 21, "bbbb").t(14, 22, "bb").v(16, 22, "dddd").v(7, 23, "qqq").t(8, 25, "BBBBBBBB")
+    q.t(12, 23, "2").t(11, 9, "3").t(18, 24, "4").t(16, 4, "7").t(13, 4, "8")
+    D = 8
+    p = Plan(36, 28 + D, " ")
+    for y, row in enumerate(q.g):
+        for x, c in enumerate(row): p.g[y + D][x] = c
+    # ---- Halle: Rueckwand mit Shop, Durchgang, La Sal
+    p.r(22, 0, 35, 35, "#").r(22, 12 + D, 22, 17 + D, "G").r(22, 18 + D, 22, 20 + D, ".").r(23, 3, 34, 34, ".")
+    p.t(23, 1, "·HHOO·DD·LL·").t(26, 2, "hh").t(29, 2, "uu").t(32, 2, "ll")
+    p.t(25, 4, "5").t(29, 4, "9").t(33, 4, "6")
+    # ---- Sitzbereich hinter der Anmeldung
+    p.r(26, 8, 31, 13, ";").t(27, 8, "sss").t(27, 13, "nnn").t(26, 10, "c").t(31, 11, "c").t(28, 10, "f").t(29, 11, "f")
+    p.v(34, 6, "ww").v(34, 10, "ww").t(33, 8, "m").v(23, 8, "EE").v(23, 12, "EE").t(24, 10, "m").t(23, 5, "P").t(34, 4, "P").t(34, 14, "P").t(28, 15, "o")
+    # ---- Anmeldung vor ihrer Rueckwand, links daran vorbei geht es nach hinten
+    p.r(26, 17, 34, 19, "#").t(26, 18, "ii·NNNNN·").t(27, 21, "rrrrrrr").t(30, 23, "1")
+    # ---- Eingangsbereich
+    p.t(24, 30, "sss").t(25, 31, "f").t(24, 32, "nnn").t(23, 34, "a").t(34, 24, "k").t(33, 31, "y").t(32, 30, "e").t(34, 33, "z").t(34, 28, "P").t(23, 23, "P").t(29, 27, "o")
+    p.exit(29)
     return Room("Lobby Select Palace · Salinas", str(p), floor="stone", wall="cream",
         floors={";": "bluecarpet", ",": "honey"},
         walls={"i": dict(deco=G.door(kind="lift"), split=1), "N": dict(deco=G.picture("panel"), split=2),
                "W": dict(deco=G.window("garden", curtain=(236, 226, 200)), split=2), "K": dict(style="teal"), "G": dict(style="glass"),
                "L": dict(deco=G.door((176, 126, 78), "swing"), split=2), "l": dict(enter="la-sal", name="Eingang La Sal"),
                "X": dict(deco=G.door((236, 240, 240), "glass"), split=2), "j": dict(enter="xtra-time", name="Eingang Xtra Time"),
-               "T": dict(enter="out", at=(-166, -142), name="Terrasse")},
+               "H": dict(deco=G.shelf("goods", (236, 228, 210)), split=2), "O": dict(deco=G.door((236, 240, 240), "glass"), split=2),
+               "h": dict(enter="shop", name="Shop"), "D": dict(deco=G.door((236, 240, 240), "glass"), split=2),
+               "u": dict(enter="out", at=(-166, -142), name="Durchgang")},
         legend={"r": dict(item=F.counter("travertine", (250, 244, 230), ["monitor", "papers", "bell", "monitor", "flowers", "monitor"], staff=3)),
                 "s": dict(item=F.sofa(CREAM, (70, 120, 190), "s")), "n": dict(item=F.sofa(CREAM, (250, 250, 250), "n")), "c": dict(item=F.armchair(CREAM)),
                 "f": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False, deco="flower")), "P": dict(item=F.plant("palm", (60, 130, 150))),
@@ -74,8 +81,8 @@ def salinas_lobby():
                 "A": dict(item=F.sofa(WHITE, (30, 60, 110), "n", 0.3)), "Z": dict(item=F.sofa(WHITE, (30, 60, 110), "s", 0.3)),
                 "U": dict(item=F.sofa((226, 230, 236), (90, 104, 130), "e", 0.2)), "V": dict(item=F.sofa((226, 230, 236), (90, 104, 130), "w", 0.2)),
                 "m": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False)), "g": dict(item=F.armchair(WHITE, 0.4))},
-        labels={"1": "Rezeption", "2": "Salinas Lobby Bar", "3": "Salinas", "4": "Piacere Coffee Corner", "5": "Terrasse", "6": "La Sal",
-                "7": "Xtra Time", "8": "Bühne"})
+        labels={"1": "Rezeption", "2": "Salinas Lobby Bar", "3": "Salinas", "4": "Piacere Coffee Corner", "5": "Shop", "6": "La Sal",
+                "7": "Xtra Time", "8": "Bühne", "9": "Durchgang"})
 
 
 def la_sal():

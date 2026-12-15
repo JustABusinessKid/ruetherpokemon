@@ -91,9 +91,10 @@ def shop(name="Boutique · Gift Shop", wi=False):
     p.t(2, 4, "aaaa").t(2, 7, "bbbb").t(2, 10, "cccc").t(8, 4, "aaaa" if not wi else "cccc").t(8, 7, "dddd")
     p.t(14, 4, "h").t(16, 4, "m").t(14, 7, "s").t(17, 7, "s").t(15, 9, "k").t(17, 10, "k").t(7, 10, "1")
     p.t(13, 12, "rrrr").t(1, 12, "P").t(18, 3, "m").t(10, 9, "g").t(5, 6, "g").t(16, 6, "2")
+    if not wi: p.t(0, 8, "L")                       # Tuer zur Lobby (Shop liegt an deren Rueckwand links)
     p.exit(9)
     return Room(name, str(p), floor="stone" if not wi else "wood", wall="cream" if not wi else "white",
-        walls={"S": dict(deco=G.shelf("goods", (236, 228, 210))), "F": dict(deco=G.fridge("drinks")), "M": dict(deco=G.door((64, 176, 170), "curtain"))},
+        walls={"S": dict(deco=G.shelf("goods", (236, 228, 210))), "F": dict(deco=G.fridge("drinks")), "M": dict(deco=G.door((64, 176, 170), "curtain")), "L": dict(enter="lobby-palace", name="Lobby")},
         legend={"a": dict(item=G.gondola("goods")), "b": dict(item=G.gondola("sun")), "c": dict(item=G.gondola("snacks")), "d": dict(item=G.gondola("toys")),
                 "h": dict(item=G.clothes("round")), "m": dict(item=G.clothes("mannequin")), "s": dict(item=G.clothes("spinner")), "k": dict(item=G.clothes("basket")),
                 "r": dict(item=F.counter("white", (250, 246, 236), ["register", "papers", "flowers"], staff=1)), "P": dict(item=F.plant("palm")), "g": dict(item=F.who("guest"))},

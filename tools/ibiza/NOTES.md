@@ -101,3 +101,14 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   `mission.doors` = Außentür je Raum. `ibizaPortal` (js/app.js): Ankunft an der Gegentür; wer von innen kommt, verlässt den Raum über
   dessen eigene Außentür. Kette geprüft: draußen → Lobby → La Sal → draußen (La-Sal-Tür), Terrassentür → Lobby, Lobby → Xtra Time →
   Terrasse draußen.
+
+### v4b: Lobby nach Sebis Skizze (15.12.2026, 21:24)
+
+- Sebi hat ins Bildschirmfoto gezeichnet: Eingang unten in die Halle (nicht seitlich), hinter der Anmeldung ein Sitzbereich, an der
+  Rückwand links der Shop, rechts der Eingang La Sal, dazwischen der Durchgang auf die andere Seite; „das ganz links ist falsch“
+  (La-Sal-Tür und Terrassentür am linken Rand der Salinas-Halle entfernt).
+- `salinas_lobby`: Salinas-Halle unverändert nach der Draufsicht, als Teilplan 8 Zeilen tiefer eingesetzt; Halle rechts davon 12 × 32
+  Felder: Ausgang `x` in der Südwand, Anmeldung vor eigener Rückwand (Aufzüge), dahinter Sitzbereich, Nordwand mit Shop-Front
+  (`enter="shop"`), Glastür „Durchgang“ (`out`, Außentür „Lobby · Durchgang“ an der Westseite des Gebäudes) und Tür La Sal.
+  Der Shop hat eine Tür zurück in die Lobby. Die Halle hat keinen Rundgang: Maße und Möblierung sind nicht belegt.
+- Geprüft: draußen → Lobby (Ankunft am Südeingang) → Shop → Lobby (Ankunft an der Shop-Tür), ohne Konsolenfehler; 677 Tests.
