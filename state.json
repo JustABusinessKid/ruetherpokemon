@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797344967,
+ "lastMsgTime": 1797345071,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 45681,
+   "sats": 47831,
    "dex": 20,
    "trophies": 57,
    "mastered": 6,
    "level": 30,
-   "xp": 2800,
+   "xp": 2920,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797344967006
+   "t": 1797345071019
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797345066971,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 15 im Adventskalender geschafft!",
+   "m": "1ztQnS2OYzkzZACa"
+  },
   {
    "at": 1797344967487,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
    "m": "WK7_ZUjPiBsEF-2m"
-  },
-  {
-   "at": 1795883459342,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Viktor erschaffen!",
-   "m": "77mMCqyKDdwoH4at"
   }
  ],
  "wichtel": {}
