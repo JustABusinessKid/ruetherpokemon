@@ -27,6 +27,7 @@ import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
 import { RACE } from './race.js';
+import { lifeDraw } from './ibiza-life.js';
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
 import { RUETHER_BY_ID, QUEST_UNITS, portraitOf } from '../data.js';
@@ -34,7 +35,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, bakedMini, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -288,8 +289,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // fitZoom = ganze Karte samt Rand im Bild. Alte Missionen wie bisher.
   const fitW = () => (st && vw ? vw / (st.w * TILE + 48) : 1), fitZoom = () => (st && vw && vh ? Math.min(fitW(), vh / (st.h * TILE + 48)) : 1);
   const zoomMin = () => (st?.mission.nofight ? Math.min(ZOOM_MIN, fitW()) : ZOOM_MIN);
+  // v22: gebackene Karte (Ibiza) rastet auf ganze Gerätepixel je Bildpixel ein (1×, 2×, 3× …), sonst verwischt oder verzerrt die Pixel-Art
+  const bakedZooms = () => [0.125, 0.25, 0.5, 1, 2, 3, 4].map(k => k / dpr);
   function stepZoom(d) {
-    const next = d > 0 ? ZOOMS.find(z => z > zoom + 1e-3) : [...ZOOMS].reverse().find(z => z < zoom - 1e-3 && z >= zoomMin());
+    const Z = st?.mission.bake ? bakedZooms() : ZOOMS;
+    const next = d > 0 ? Z.find(z => z > zoom + 1e-3) : [...Z].reverse().find(z => z < zoom - 1e-3 && z >= zoomMin());
     if (next) zoom = next;
     else if (d < 0 && st?.mission.nofight && zoom > zoomMin() + 1e-3) zoom = zoomMin(); // letzter Schritt: ganze Breite
   }
@@ -1300,7 +1304,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     if (!st || st.over || cut || briefingOpen() || tut >= 0) return;
     closeMenu(); endAim();
     const s = Math.max(2, Math.floor(Math.min((vw - 40) / st.w, (vh - 110) / st.h)));
-    if (miniBase?.s !== s) miniBase = { s, cv: paintMini(st, th, s) };
+    if (miniBase?.s !== s || miniBase.rough) { const b = mapCv?.baked ? bakedMini(mapCv, s) : null; miniBase = { s, cv: b || paintMini(st, th, s), rough: !!mapCv?.baked && !b }; }
     miniCv.width = st.w * s * dpr; miniCv.height = st.h * s * dpr;
     miniCv.style.width = `${st.w * s}px`; miniCv.style.height = `${st.h * s}px`;
     mini = { was: paused };
@@ -1395,15 +1399,24 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     // nur den sichtbaren Ausschnitt der Offscreen-Karte kopieren (64×48-Karten auf dem Handy)
     const sx = clamp(Math.floor(view.x0 * TILE), 0, mapCv.width), sy = clamp(Math.floor(view.y0 * TILE), 0, mapCv.height);
     const sw = clamp(Math.ceil(view.x1 * TILE), 0, mapCv.width) - sx, sh = clamp(Math.ceil(view.y1 * TILE), 0, mapCv.height) - sy;
+    mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     if (hasWater) drawWater(view);
     drawDoors(); drawObjs(); drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
     drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); drawUnits();
+    if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
+      if (st.mission.life) drawLife(view);
+      blitTop(g, mapCv, sx, sy, sw, sh);
+      for (const u of st.units) { const p = upos(u); g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2)); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawScreen();
     placeMenu(); placeTut();
   }
+
+  // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
+  function drawLife(v) { lifeDraw(g, st.mission.life, v, rt); }
 
   // Wellen-Glitzer auf sichtbaren Wasserkacheln (die Wasserfläche selbst liegt im Karten-Cache)
   function drawWater(v) {
@@ -2004,6 +2017,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   }
 
   function drawUnits() {
+    const US = st.mission.unitScale || 1;
     for (const u of st.units) {
       const p = upos(u), x = p.x * TILE, y = p.y * TILE, on = sel.includes(u.i), src = face(u.id);
       const ph = gt / 105 + u.i * 1.7, moving = u.state === 'move' && p.moved;
@@ -2012,6 +2026,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       // an Bord ist, wer auf der Plattform steht oder liegt (wie questSummary), der Rest bleibt sichtbar zurück
       if (ending?.lift && st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P') { const k = clamp((rt - ending.at) / 1000); rise = k * 46; alpha = 1 - k; }
       if (alpha <= 0) continue;
+      if (US !== 1) { g.save(); g.translate(x, y); g.scale(US, US); g.translate(-x, -y); } // v22: größere Spielsteine auf der weit herausgezoomten Ibiza-Karte
       shadow(x, y + 13, 22);
       if (on && !u.down) { // Auswahl: goldene Ecken, pulsierend
         const k = 18 + Math.sin(rt / 180) * 1.5;
@@ -2053,6 +2068,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       if (u.clink > 0.05) bar(x, y + 18, 26, u.clink, u.clink > 0.7 ? RED : SKY);
       if (u.zins && !u.down) label(x, top - 22, `Zins ${Math.ceil(Math.max(0, u.zins.at - st.time) / 1000)} s`, GOLD, 11);
       if (u.item) { g.fillStyle = INK; g.fillRect(x - 11, top - 23, 22, 20); g.fillStyle = '#E8D7A8'; g.fillRect(x - 10, top - 22, 20, 18); sprite(img('art/q-ps3.png'), x, top - 13 - Math.abs(Math.sin(rt / 220)) * 2, 18); }
+      if (US !== 1) g.restore();
     }
   }
 
@@ -2407,10 +2423,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     hasWater = st.tiles.includes('W'); miniBase = null;
     buildTeam();
     const me = st.units.find(u => isMine(u.i)) || st.units[0]; // Koop: der erste eigene Rüther
-    sel = [me.i]; powersKey = ''; follow = true; zoom = 1.25; progAt = -1e9;
+    sel = [me.i]; powersKey = ''; follow = true; zoom = M.zoom || 1.25; progAt = -1e9;
     cam = { x: me.x * TILE, y: me.y * TILE };
     resize();
-    if (M.nofight && fitZoom() * TILE >= 14) zoom = Math.min(1.25, fitZoom()); // v18: Türchen starten mit der ganzen Karte im Bild, wenn die Kacheln nicht kleiner als 14 px werden
+    if (M.bake) zoom = Math.max(1, Math.round(M.zoom * dpr)) / dpr; // v22: ganze Gerätepixel je Bildpixel
+    if (M.nofight && !M.bake && fitZoom() * TILE >= 14) zoom = Math.min(1.25, fitZoom()); // v18: Türchen starten mit der ganzen Karte im Bild, wenn die Kacheln nicht kleiner als 14 px werden
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache

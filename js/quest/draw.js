@@ -36,19 +36,19 @@ export const THEMES = {
   // v19: Kieser-Studio. Heller Hallenboden mit Linien, weiße Wände mit blauem Streifen, Bänke als Deckung, T-Reihe = Spinde, T einzeln = Wasserspender.
   // Geräte und Tresen sind Objekte aus der Legende. Kein Spiegel.
   kieser: { bg: '#141a22', floor: 'halle', wall: 'gym', cover: 'geraet', locker: true, cone: '#3F8EF5', coneK: 1.3, f1: '#e3d3ae', f2: '#d9c79e', fd: '#bca97f', w1: '#f1efe9', w2: '#e4e0d6', w3: '#a9a598', wl: '#ffffff', wf: '#2f6fb5', v1: '#3a3f46', v2: '#8b939c', v3: '#22262b', d1: '#9aa3ab', d2: '#5f676f' },
-  // v21: Ibiza-Resort (Vorschau Open World, js/quest/ibiza.js): eigene Kacheln je Zeichen, siehe resortTile. q = Meer, o = Pool
-  resort: { bg: '#1d4f7a', resort: true, palm: true, edge: false, cone: '#F4E8C8', coneK: 1.4, f1: '#d9d2c3', f2: '#cfc7b6', fd: '#b3aa96',
-    g1: '#7fb257', g2: '#74a64e', g3: '#5c8f3d', y1: '#ecd9a6', y2: '#e2cc92', y3: '#c9b077', a1: '#55575d', a2: '#525459',
-    o1: '#4fc7e8', o2: '#3db3d9', o3: '#9ae6f7', oc: '#f4f1ea', k1: '#c4704a', k2: '#b4633f', d1: '#a8743f', d2: '#8a5d32',
-    w1: '#f1ede4', w2: '#ebe6db', w3: '#b9b2a2', wl: '#ffffff', wf: '#7fb6d8', q1: '#1d5f94', q2: '#2470ab', q3: '#3f8cc6', ql: '#cfeefa',
-    t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48', h1: '#4f8a3a', h2: '#3d7330', h3: '#2a5523', hl: '#6aa84d',
+  // v22: Ibiza-Welt, gebacken (tools/ibiza/export.py): Bildstücke statt gemalter Kacheln, siehe bakedMap. Die Farben gelten nur noch der Übersicht.
+  ibiza: { bg: '#176a84', resort: true, baked: true, palm: true, edge: false, cone: '#F4E8C8', coneK: 1.4, f1: '#eadcbf', f2: '#eadcbf', fd: '#c2ae88',
+    g1: '#73b24e', g2: '#73b24e', g3: '#5c9a40', y1: '#f2e2b6', y2: '#f2e2b6', y3: '#d1bb88', a1: '#5b6067', a2: '#5b6067',
+    o1: '#6fd9ee', o2: '#45c3e2', o3: '#a6ecf6', oc: '#faf7ee', k1: '#c4704a', k2: '#b4633f', d1: '#b0824e', d2: '#8a5d36',
+    w1: '#f3efe6', w2: '#ddd7ca', w3: '#b9b2a2', wl: '#ffffff', wf: '#7fb6d8', q1: '#1f869c', q2: '#2fa9b4', q3: '#58cdc6', ql: '#d9f6ee',
+    t1: '#57ac47', t2: '#3a8b3c', t3: '#276b32', tr: '#8e6a42', h1: '#3a8b3c', h2: '#276b32', h3: '#184a27', hl: '#57ac47',
     v1: '#f7f5ef', v2: '#d8d2c4', v3: '#5f676f' },
-  // v21: Innenräume der Ibiza-Vorschau (1 Kachel = 1 m): Wände hell verputzt, , Teppich, : Naturstein, ~ Tisch/Sofa, H Tresen, T Pflanze
-  resortin: { bg: '#2a241e', resort: true, indoor: true, cone: '#3F8EF5', coneK: 1.3, f1: '#e9e3d6', f2: '#e1dacb', fd: '#c7bea9',
+  // Innenräume der Ibiza-Welt (ebenfalls gebacken, 1 Feld = 1,25 m)
+  ibizain: { bg: '#2a241e', resort: true, baked: true, indoor: true, cone: '#3F8EF5', coneK: 1.3, f1: '#eee5d0', f2: '#eee5d0', fd: '#c7bea9',
     g1: '#8a3f3a', g2: '#7f3935', g3: '#6b2e2b', y1: '#d8cbb0', y2: '#cfc1a4', y3: '#b5a688', a1: '#55575d', a2: '#525459',
-    o1: '#4fc7e8', o2: '#3db3d9', o3: '#9ae6f7', oc: '#f4f1ea', k1: '#c4704a', k2: '#b4633f', d1: '#b8834c', d2: '#966638',
-    w1: '#f4efe4', w2: '#e2d9c6', w3: '#9a8f7a', wl: '#ffffff', wf: '#c9a24a', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48',
-    v1: '#f7f5ef', v2: '#d8d2c4', v3: '#5f676f', c1: '#8a5d36', c2: '#6b4526', c3: '#b0824e' },
+    o1: '#6fd9ee', o2: '#45c3e2', o3: '#a6ecf6', oc: '#f4f1ea', k1: '#c4704a', k2: '#b4633f', d1: '#b8834c', d2: '#966638',
+    w1: '#4a423a', w2: '#4a423a', w3: '#4a423a', wl: '#ffffff', wf: '#c9a24a', q1: '#45c3e2', q2: '#6fd9ee', q3: '#a6ecf6', ql: '#e9fbff',
+    t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48', h1: '#8a5d36', h2: '#8a5d36', h3: '#6b4526', hl: '#b0824e', v1: '#f7f5ef', v2: '#d8d2c4', v3: '#5f676f' },
 };
 // Rückfall für neue Kacheln (W, T) in alten Paletten
 const T0 = { n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#B03B2B', r2: '#2F6B4F', fl: '#F4E8C8', q1: '#2f6f9f', q2: '#3a7fb2', q3: '#5c9fcf', ql: '#bfe3f5', k1: '#cfc4a6', k2: '#b8ab8a', k3: '#8f8468', s1: '#e2cf98', s2: '#cdb87e', t1: '#6aa845', t2: '#3f7a34', t3: '#25521f', tr: '#6b4423', h1: '#3f7a34', h2: '#2f6128', h3: '#1d461b', hl: '#5c9a45', p1: '#b08250', p2: '#7d5530', c1: '#f1ece0', c2: '#cfc8b6', c3: '#9a9384' };
@@ -755,80 +755,7 @@ export function fuseSpark(g, x, y, t, k) {
 }
 
 // Eine Kachel malen (Ursprung = linke obere Ecke der Kachel). b = blocks(st) bei Themen mit Rand.
-// ---------- v21: Ibiza-Resort (Thema resort) ----------
-// Zeichen: # Gebäude (Flachdach, Fassade mit Balkonen zur offenen Seite), w Pool, W Meer, , Rasen, : Sand, . Pflaster, _ Asphalt,
-// + Sportplatz, = Holzdeck, ~ Liege (mit Handtuch, manchmal Schirm), T Palme, H Busch. Boden unter Liegen/Palmen nach den Nachbarn.
-const TOWELS = ['#E0634C', '#3F8EF5', '#F2C94C', '#3FC1B0', '#ffffff', '#b36bff'];
-const RFLOOR = ',:._=+';
-function resortBase(st, x, y) {
-  const n = {};
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, 1]]) { const c = tileAt(st, x + dx, y + dy); if (RFLOOR.includes(c)) n[c] = (n[c] || 0) + 1; }
-  let best = ',', m = 0; for (const [c, k] of Object.entries(n)) if (k > m) { best = c; m = k; }
-  return best;
-}
-function resortFloor(g, t, st, x, y, ch) {
-  const r = k => hash(x, y, k);
-  if (ch === ',') { px(g, (x + y) % 2 ? t.g1 : t.g2, 0, 0, 16, 16); for (let k = 0; k < 4; k++) px(g, k % 2 ? t.g3 : t.g1, Math.floor(r(k) * 14), Math.floor(r(k + 4) * 14), 1, 2); if (r(9) < 0.05) { px(g, '#F4E8C8', 5, 6); px(g, '#E0634C', 10, 10); } return; }
-  if (ch === ':') { px(g, (x + y) % 2 ? t.y1 : t.y2, 0, 0, 16, 16); for (let k = 0; k < 5; k++) px(g, t.y3, Math.floor(r(k) * 15), Math.floor(r(k + 5) * 15)); return; }
-  if (ch === '_') { px(g, (x + y) % 2 ? t.a1 : t.a2, 0, 0, 16, 16); if (r(1) < 0.08) px(g, '#3a3c41', 3, 5, 5, 3); return; }
-  if (ch === '+') { px(g, t.k1, 0, 0, 16, 16); px(g, t.k2, 0, 15, 16, 1); if (x % 6 === 0) px(g, PAPER, 0, 0, 1, 16); if (y % 9 === 0) px(g, PAPER, 0, 0, 16, 1); if (y % 9 === 4) { px(g, INK, 0, 7, 16, 1); px(g, PAPER, 0, 8, 16, 1); } return; }
-  if (ch === '=') { px(g, t.d1, 0, 0, 16, 16); for (let k = 0; k < 16; k += 4) px(g, t.d2, 0, k, 16, 1); px(g, t.d2, (x * 5) % 16, 0, 1, 16); return; }
-  // Pflaster
-  px(g, (x + y) % 2 ? t.f1 : t.f2, 0, 0, 16, 16); px(g, t.fd, 0, 0, 16, 1); px(g, t.fd, 0, 0, 1, 16); px(g, t.fd, 8, 8, 8, 1); px(g, t.fd, 8, 8, 1, 8);
-}
-function resortTile(g, t, st, x, y) {
-  const ch = st.tiles[y * st.w + x], r = k => hash(x, y, k), at = (dx, dy) => tileAt(st, x + dx, y + dy);
-  if (t.indoor) { // Innenraum
-    if (ch === '#') return wall(g, t, st, x, y);
-    const base = RFLOOR.includes(ch) ? ch : resortBase(st, x, y);
-    if (base === ',') { px(g, (x + y) % 2 ? t.g1 : t.g2, 0, 0, 16, 16); if (hash(x, y, 1) < 0.2) px(g, t.g3, Math.floor(hash(x, y, 2) * 14), Math.floor(hash(x, y, 3) * 14), 2, 1); }
-    else if (base === ':') { px(g, (x + y) % 2 ? t.y1 : t.y2, 0, 0, 16, 16); px(g, t.y3, 0, 0, 16, 1); px(g, t.y3, 0, 0, 1, 16); }
-    else resortFloor(g, t, st, x, y, base);
-    if (ch === 'w') return resortTile(g, { ...t, indoor: false }, st, x, y);
-    if (ch === '~') { g.fillStyle = 'rgba(30,42,34,.25)'; g.fillRect(4, 26, 26, 4); px(g, INK, 2, 3, 12, 10); px(g, t.c3, 3, 4, 10, 8); px(g, t.c1, 3, 10, 10, 2); px(g, PAPER, 6, 6, 3, 2); px(g, t.c2, 1, 6, 1, 4); px(g, t.c2, 14, 6, 1, 4); }
-    else if (ch === 'H') { px(g, INK, 0, 1, 16, 14); px(g, t.c1, 0, 2, 16, 8); px(g, t.c3, 0, 2, 16, 2); px(g, t.c2, 0, 10, 16, 4); if (hash(x, y, 5) < 0.4) { px(g, PAPER, 4, 3, 2, 2); px(g, '#3F8EF5', 9, 3, 2, 2); } }
-    else if (ch === 'T') plant(g, t);
-    return;
-  }
-  if (ch === '#') {
-    const open = c => c !== '#';
-    px(g, (x + y) % 2 ? t.w1 : t.w2, 0, 0, 16, 16);
-    if (r(1) < 0.06) { px(g, t.w3, 4, 4, 5, 4); px(g, '#8b939c', 5, 5, 3, 2); } // Klimagerät auf dem Dach
-    if (open(at(0, -1))) { px(g, t.wl, 0, 0, 16, 2); px(g, INK, 0, 0, 16, 1); }
-    if (open(at(-1, 0))) px(g, INK, 0, 0, 1, 16);
-    if (open(at(1, 0))) px(g, INK, 15, 0, 1, 16);
-    if (open(at(0, 1))) { // Fassade: Balkone mit Geländer und Fenstern
-      px(g, t.w3, 0, 7, 16, 9); px(g, INK, 0, 15, 16, 1);
-      px(g, '#2a3f55', 2, 9, 5, 4); px(g, '#2a3f55', 9, 9, 5, 4); px(g, t.wf, 3, 10, 3, 2); px(g, t.wf, 10, 10, 3, 2);
-      px(g, PAPER, 1, 12, 14, 1); for (let k = 1; k < 15; k += 2) px(g, PAPER, k, 13, 1, 2);
-    }
-    return;
-  }
-  if (ch === 'w') { // Pool: türkis, Lichtnetz, weißer Beckenrand
-    px(g, (x + y) % 2 ? t.o1 : t.o2, 0, 0, 16, 16);
-    for (let k = 0; k < 2; k++) { const wx = Math.floor(r(k) * 11), wy = 2 + Math.floor(r(k + 2) * 11); px(g, t.o3, wx, wy, 4, 1); px(g, t.o3, wx + 3, wy + 1, 2, 1); }
-    const land = c => c !== 'w';
-    if (land(at(0, -1))) { px(g, t.oc, 0, 0, 16, 2); px(g, INK, 0, 2, 16, 1); }
-    if (land(at(0, 1))) px(g, t.oc, 0, 14, 16, 2);
-    if (land(at(-1, 0))) px(g, t.oc, 0, 0, 2, 16);
-    if (land(at(1, 0))) px(g, t.oc, 14, 0, 2, 16);
-    return;
-  }
-  if (ch === 'W') return water(g, t, st, x, y);
-  const base = RFLOOR.includes(ch) ? ch : resortBase(st, x, y);
-  resortFloor(g, t, st, x, y, base);
-  if (ch === '~') { // Liege mit Handtuch, jede dritte mit Sonnenschirm (Schatten links oben)
-    const towel = TOWELS[Math.floor(r(3) * TOWELS.length)];
-    g.fillStyle = 'rgba(30,42,34,.25)'; g.fillRect(10, 26, 18, 4);
-    px(g, INK, 3, 2, 10, 13); px(g, t.v1, 4, 3, 8, 11); px(g, t.v2, 4, 3, 8, 3); px(g, towel, 5, 6, 6, 7);
-    if (r(4) < 0.34) { px(g, INK, 1, 0, 8, 1); px(g, r(5) < 0.5 ? '#E0634C' : '#F4E8C8', 1, 1, 8, 3); px(g, INK, 4, 4, 1, 3); }
-  } else if (ch === 'T') tree(g, t, x, y);
-  else if (ch === 'H') { g.fillStyle = 'rgba(30,42,34,.25)'; g.fillRect(4, 24, 26, 6); px(g, INK, 2, 3, 12, 11); px(g, t.h2, 3, 4, 10, 9); px(g, t.hl, 4, 5, 4, 3); px(g, t.h3, 8, 9, 4, 3); if (r(6) < 0.3) px(g, '#E0634C', 6, 7); }
-  else if (ch === 'Z') zoneMark(g, st, x, y);
-}
-
 function paintTile(g, t, st, b, x, y) {
-  if (t.resort) return resortTile(g, t, st, x, y);
   const i = y * st.w + x, ch = st.tiles[i], same = k => (dx, dy) => tileAt(st, x + dx, y + dy) === k, out = outside(st, t, x, y);
   const rowT = ch === 'T' && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy)), hedgeT = rowT && !t.belt && !t.lamp && !t.locker;
   if (ch === '#') {
@@ -861,11 +788,12 @@ function paintTile(g, t, st, b, x, y) {
 // Große Karten (64×48) passen als ein Offscreen-Canvas (2048×1536); view.js kopiert pro Bild nur den sichtbaren Ausschnitt.
 // v18: Das Canvas trägt Listen für die bewegte Deko der Ansicht: lights (Wandfronten mit Lichterkette), steam (Glühwein-Tische),
 // outdoor (Uint8Array je Kachel: hier fällt Schnee), belts (Förderband). Plattform: mission.padArt statt q-pad, bei nofight eine Fußmatte.
-// v21: Sehr große Karten (Ibiza-Vorschau, 260×229 Kacheln = 8320×7328 px) passen in kein einzelnes Canvas: Stücke zu CHUNK×CHUNK Kacheln,
+// v21: Sehr große gemalte Karten (über 96×96 Kacheln) passen in kein einzelnes Canvas: Stücke zu CHUNK×CHUNK Kacheln,
 // gemalt erst beim ersten Sichtbarwerden (paintChunk), view.js kopiert sie über blitMap.
 const CHUNK = 32, CHUNK_ABOVE = 96 * 96;
 export function paintMap(st, t) {
   t = { ...T0, ...t };
+  if (st.mission?.bake) return bakedMap(st, t, st.mission.bake);
   const big = st.w * st.h > CHUNK_ABOVE;
   const c = big ? { chunked: true, width: st.w * TILE, height: st.h * TILE, chunks: new Map() } : document.createElement('canvas');
   if (!big) { c.width = st.w * TILE; c.height = st.h * TILE; }
@@ -898,8 +826,76 @@ function paintChunk(c, cx, cy) {
   g.translate(-x0 * TILE, -y0 * TILE); drawPads(g, st);
   return cv;
 }
+// ---------- v22: gebackene Karte (Ibiza-Welt) ----------
+// mission.bake = { dir, chunk, levels, top: { Stufe: [y*100+x, …] }, v }. Je Ebene (base unter, top über den Figuren) und Stufe (0 = volle
+// Auflösung, jede weitere halbiert) Bildstücke von chunk Pixeln, geladen erst beim Sichtbarwerden. Die gröbste Stufe lädt sofort und füllt,
+// bis das feine Stück da ist. c.scale (Gerätepixel je Weltpixel) setzt die Ansicht vor jedem Bild.
+const BAKED_KEEP = 72;
+function bakedMap(st, t, bake) {
+  const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), scale: 1,
+    theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
+  const L = bake.levels - 1, S = bake.chunk << L;
+  for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) { bakedTile(c, 'base', L, cx, cy).keep = true; bakedTile(c, 'top', L, cx, cy).keep = true; }
+  return c;
+}
+function bakedTile(c, layer, L, cx, cy) {
+  const key = `${layer}/${L}/${cx}/${cy}`;
+  let e = c.tiles.get(key);
+  if (!e) {
+    if (layer === 'top' && !(c.bake.top[L] || []).includes(cy * 100 + cx)) e = { none: true };
+    else {
+      e = { im: new Image(), ok: false };
+      e.im.onload = () => { e.ok = true; };
+      e.im.onerror = () => { e.none = true; };
+      e.im.src = `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}`;
+    }
+    c.tiles.set(key, e);
+  }
+  e.used = performance.now();
+  return e;
+}
+function blitBaked(g, c, layer, sx, sy, sw, sh) {
+  const B = c.bake, L0 = Math.max(0, Math.min(B.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, c.scale)) + 0.25))), S = B.chunk << L0;
+  const smooth = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = c.scale < 1 || Math.abs(c.scale - Math.round(c.scale)) > 0.02; // nur bei krummen Maßstäben weich (Zwei-Finger-Zoom)
+  for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {
+    const e = bakedTile(c, layer, L0, cx, cy);
+    if (e.ok) { g.drawImage(e.im, cx * S, cy * S, e.im.width << L0, e.im.height << L0); continue; }
+    if (e.none && layer === 'top') continue;
+    // noch nicht da: nächstgröbere geladene Stufe, nur den Ausschnitt dieses Stücks
+    for (let L = L0 + 1; L < B.levels; L++) {
+      const k = L - L0, px = cx >> k, py = cy >> k, p = bakedTile(c, layer, L, px, py);
+      if (!p.ok) continue;
+      const cs = B.chunk >> k, ox = (cx - (px << k)) * cs, oy = (cy - (py << k)) * cs, w = Math.min(cs, p.im.width - ox), h = Math.min(cs, p.im.height - oy);
+      if (w > 0 && h > 0) g.drawImage(p.im, ox, oy, w, h, cx * S, cy * S, w << L, h << L);
+      break;
+    }
+  }
+  g.imageSmoothingEnabled = smooth;
+  if (c.tiles.size > BAKED_KEEP + 24) { // die am längsten ungenutzten Stücke freigeben
+    const old = [...c.tiles].filter(([, e]) => !e.keep).sort((a, b) => a[1].used - b[1].used).slice(0, c.tiles.size - BAKED_KEEP);
+    for (const [k, e] of old) { if (e.im) e.im.src = ''; c.tiles.delete(k); }
+  }
+}
+// Deck-Ebene (Baumkronen, Schirme) über den Figuren
+export function blitTop(g, c, sx, sy, sw, sh) { if (c?.baked) blitBaked(g, c, 'top', sx, sy, sw, sh); }
+// Übersichtskarte aus der gröbsten Stufe; null, solange die noch lädt
+export function bakedMini(c, s) {
+  const B = c.bake, L = B.levels - 1, S = B.chunk << L, st = c.st, cv = document.createElement('canvas');
+  cv.width = st.w * s; cv.height = st.h * s;
+  const g = cv.getContext('2d'), k = s / TILE;
+  for (const layer of ['base', 'top']) for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) {
+    const e = bakedTile(c, layer, L, cx, cy);
+    if (e.none) continue;
+    if (!e.ok) return null;
+    g.drawImage(e.im, cx * S * k, cy * S * k, (e.im.width << L) * k, (e.im.height << L) * k);
+  }
+  return cv;
+}
+
 // Sichtbaren Ausschnitt (Pixel der Gesamtkarte) der statischen Karte zeichnen, auch gestückelt
 export function blitMap(g, c, sx, sy, sw, sh) {
+  if (c.baked) { blitBaked(g, c, 'base', sx, sy, sw, sh); g.save(); drawPads(g, c.st); g.restore(); return; }
   if (!c.chunked) { g.drawImage(c, sx, sy, sw, sh, sx, sy, sw, sh); return; }
   const S = CHUNK * TILE;
   for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {
@@ -925,6 +921,7 @@ function drawPads(g, st) {
 }
 // Kachel (und ihre Nachbarn, wegen der Ränder) neu malen: gebrochenes Eis
 export function repaintTiles(c, st, x, y) {
+  if (c.baked) return;
   if (c.chunked) { for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) c.chunks.delete(Math.floor((y + dy) / CHUNK) * 1000 + Math.floor((x + dx) / CHUNK)); return; }
   const g = c.getContext('2d');
   for (let ty = y - 1; ty <= y + 1; ty++) for (let tx = x - 1; tx <= x + 1; tx++) {

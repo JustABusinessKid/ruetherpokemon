@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '5d48d838fcc8';
+const VERSION = '1aef03f70de5';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -64,6 +64,7 @@ const PRECACHE = [
   'js/quest/coop.js',
   'js/quest/draw.js',
   'js/quest/engine.js',
+  'js/quest/ibiza-life.js',
   'js/quest/ibiza.js',
   'js/quest/missions.js',
   'js/quest/path.js',

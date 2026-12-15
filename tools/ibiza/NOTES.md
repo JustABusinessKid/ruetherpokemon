@@ -1,0 +1,38 @@
+# Ibiza-Welt (Vorschau August): Bau-Notizen
+
+Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
+
+## Rahmen
+- Welt gedreht wie der Hotelplan: Bildschirm-rechts = Peilung 12°, oben = Peilung 282° (landeinwärts), Meer unten.
+- Ursprung lat 38.8777, lon 1.4015. Ausschnitt in Metern: x -300..260, y -285..275 (y nach unten).
+- 1 Feld = 2,5 m, 224 x 224 Felder. Gebacken mit 32 px je Feld (12,8 px/m), 7168 x 7168 px, Stücke 512 px.
+- Objekte maßstäblich (Liege 2 x 0,7 m), Rüther sind Spielsteine (1 Feld).
+
+## Quellen
+- OSM-Ausschnitt docs/superpowers/research/ibiza-osm.json (Gebäude, Pools, Straßen, Parkbuchten).
+- Luftbild nur als Vorlage im Scratchpad (nicht im Repo). Daraus abgeleitet und im Repo: tools/ibiza/data/*.png (Bodenklassen, Bäume, Schirme).
+
+## Ebenen
+- base: alles unter den Figuren. top: Baumkronen, Schirme, Vordächer (über den Figuren).
+- Kollision: Feldraster in js/quest/ibiza.js (# fest, W Wasser, Böden begehbar).
+
+## Aufbau der Werkzeuge (tools/ibiza/)
+- frame.py Rahmen · scene.py Bodenklassen-Raster (4 px/m) aus OSM + data/ · ground.py Bodentexturen · flat.py Pools, Sportplätze,
+  Parkbuchten · buildings.py Dach + Südfassade · sprites.py Palmen, Kronen, Schirme, Liegen, Autos, Personen · structs.py Bars,
+  Bühne, Brücke, Boote … · props.py Objektliste + Zeichnen (base/top) · placed.py Regeln (Hecken, Laternen, Felder, Strand, Leute)
+  · features.py alles von Hand Gesetzte (Orte, Türen, Gebäudestile, Objekte) · render.py Fenster · bake.py view/all · export.py
+  Bildstücke + Pyramide · game.py Kollisionsraster + js/quest/ibiza.js · ambient.py Daten fürs bewegte Treiben · derive.py Masken
+  aus dem Luftbild (nur mit lokalem sat4.png nötig).
+- Kontrolle: `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter). Alles: `python tools/ibiza/bake.py all` (~7 min).
+- Spiel: js/quest/draw.js bakedMap/blitBaked/blitTop/bakedMini, js/quest/view.js (mapCv.scale, Deck-Ebene nach drawUnits,
+  mission.zoom, mission.unitScale), js/quest/ibiza-life.js (bewegtes Treiben).
+
+## Innenräume
+- inkit.py Baukasten (Böden, Wände, Möbel, Personen, 32 px = 1,25 m) · rooms.py die 13 Räume · export.py rooms_out backt nach
+  art/ibiza/in-<id>/. Thema im Spiel: ibizain.
+
+## Offen (Stand 2026-12-15)
+- Zäune (fence, mesh) sperren nicht; Hecken und Mauern sperren (game.py grid).
+- Inhalte des August-Updates (Missionen an Orten, Regen/Flutung, Engländer mit Handtüchern, Rüther als NPCs) bauen auf dieser Karte auf:
+  Regen und Flutung brauchen eine zusätzliche Ebene oder Varianten der Bildstücke.
+- Dächer großer Gebäude (Lobby Palace) sind noch flächig; Kinderpool und Pool White Island folgen den groben OSM-Umrissen.

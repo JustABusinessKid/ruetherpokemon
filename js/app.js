@@ -1542,7 +1542,7 @@ function dbgQuest(id, kieser = false) {
 $('#dbg-quest').addEventListener('click', () => dbgQuest(dbgMission.value));
 $('#dbg-bernd').addEventListener('click', () => dbgQuest('camping', true));
 $('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
-// v21: Ibiza-Vorschau (August-Update): freie Erkundung der Resort-Karte mit dem Team, ohne Gegner, Zeit und Belohnung.
+// v21/v22: Ibiza-Vorschau (August-Update): freie Erkundung der gebackenen Resort-Karte (tools/ibiza/) mit dem Team, ohne Gegner, Zeit und Belohnung.
 // Türen (legend.enter) wechseln mit Ladebildschirm in die Innenkarte und zurück an dieselbe Tür (ibizaPortal)
 let ibiza = null; // { outside, inside, back: {x, y} }
 async function startIbiza(mission, { intro = true } = {}) {

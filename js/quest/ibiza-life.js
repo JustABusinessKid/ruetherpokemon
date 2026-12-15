@@ -1,0 +1,130 @@
+// v22: bewegtes Treiben der Ibiza-Welt über der gebackenen Karte (Daten: mission.life aus tools/ibiza/ambient.py, Weltpixel).
+// Nur Kulisse: keine Kollision, keine Spielwirkung. g ist auf Weltpixel transformiert, v = sichtbarer Ausschnitt in Feldern, t = Zeit in ms.
+// movers: Linienzüge, auf denen Figuren hin und her laufen (walk, swim), fahren (car, taxi) oder segeln (sail, jet).
+const TILE = 32, INK = '#1E2A22';
+const SKIN = ['#F6C9A8', '#EDB48E', '#D99A6C', '#B9774E', '#F2A28C', '#E5786A'], HAIR = ['#3A2A1E', '#6B4A2A', '#C9A24A', '#E8E0D0', '#B5532E', '#1E1E22'];
+const CLOTH = ['#E0634C', '#3F8EF5', '#F2C94C', '#3FC1B0', '#F2994A', '#F28FB0', '#9B6BDF', '#28282F', '#FFFFFF', '#3CA050'];
+const rnd = (a, b = 0) => { let n = (a * 374761393 + b * 668265263) >>> 0; n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+
+// Linienzug vorbereiten: Teillängen (einmal je Mover)
+function prep(m) {
+  const cum = [0];
+  for (let i = 1; i < m.p.length; i++) cum.push(cum[i - 1] + Math.hypot(m.p[i][0] - m.p[i - 1][0], m.p[i][1] - m.p[i - 1][1]));
+  m.cum = cum; m.len = cum[cum.length - 1] || 1;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of m.p) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  m.box = [x0 - 60, y0 - 60, x1 + 60, y1 + 60];
+}
+// Punkt und Richtung bei Wegstrecke s
+function at(m, s) {
+  let i = 1;
+  while (i < m.cum.length - 1 && m.cum[i] < s) i++;
+  const a = m.p[i - 1], b = m.p[i], L = m.cum[i] - m.cum[i - 1] || 1, k = (s - m.cum[i - 1]) / L;
+  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, dx: (b[0] - a[0]) / L, dy: (b[1] - a[1]) / L };
+}
+const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+
+function walker(g, x, y, seed, step, dx) {
+  const skin = SKIN[Math.floor(rnd(seed, 1) * 6)], cloth = CLOTH[Math.floor(rnd(seed, 2) * 10)], hair = HAIR[Math.floor(rnd(seed, 3) * 6)];
+  g.fillStyle = 'rgba(24,38,46,.28)'; g.fillRect(Math.round(x - 3), Math.round(y - 1), 9, 3);
+  const a = step ? 1 : 0;
+  R(g, skin, x - 2, y - 5 + a, 2, 5 - a); R(g, skin, x + 1, y - 5 + (1 - a), 2, 5 - (1 - a));
+  R(g, INK, x - 4, y - 12, 8, 8); R(g, cloth, x - 3, y - 11, 6, 6);
+  R(g, skin, x - 4, y - 10 + a, 1, 4); R(g, skin, x + 3, y - 10 + (1 - a), 1, 4);
+  R(g, INK, x - 3, y - 17, 6, 6); R(g, skin, x - 2, y - 16, 4, 4);
+  R(g, hair, x - 2, y - 17, 4, 2);
+  if (rnd(seed, 4) < 0.22) { R(g, '#F0D48A', x - 4, y - 16, 8, 1); R(g, '#F0D48A', x - 2, y - 18, 4, 2); }              // Strohhut
+  if (rnd(seed, 5) < 0.18) R(g, '#F2C94C', x + (dx < 0 ? -6 : 4), y - 9, 2, 3);                                         // Dose in der Hand
+}
+function swimmer(g, x, y, seed, t) {
+  const skin = SKIN[Math.floor(rnd(seed, 1) * 6)], hair = HAIR[Math.floor(rnd(seed, 3) * 6)], ph = (t / 900 + rnd(seed, 6)) % 1;
+  g.fillStyle = `rgba(233,251,255,${(0.7 * (1 - ph)).toFixed(2)})`;
+  const r = 5 + ph * 8;
+  g.fillRect(Math.round(x - r), Math.round(y + 2), Math.round(2 * r), 1); g.fillRect(Math.round(x - r + 2), Math.round(y - 3), Math.round(2 * r - 4), 1);
+  R(g, skin, x - 4, y - 1, 8, 2);
+  R(g, INK, x - 3, y - 6, 6, 6); R(g, skin, x - 2, y - 5, 4, 4); R(g, hair, x - 2, y - 6, 4, 2);
+  if (Math.floor(t / 350 + seed) % 2) R(g, skin, x + 4, y - 3, 3, 1); else R(g, skin, x - 7, y - 3, 3, 1);
+}
+function car(g, x, y, dx, dy, taxi, seed) {
+  const col = taxi ? '#F0F0EC' : ['#C6CACE', '#3C4048', '#B22C28', '#345CA0', '#ECECE8'][Math.floor(rnd(seed, 7) * 5)];
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.atan2(dy, dx));
+  g.fillStyle = 'rgba(24,38,46,.3)'; g.fillRect(-26, -9, 56, 24);
+  g.fillStyle = INK; g.fillRect(-29, -12, 58, 24); g.fillStyle = col; g.fillRect(-28, -11, 56, 22);
+  g.fillStyle = '#2A3F55'; g.fillRect(8, -9, 8, 18); g.fillRect(-22, -9, 5, 18);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-16, -9, 22, 18);
+  if (taxi) { g.fillStyle = INK; g.fillRect(-5, -4, 8, 8); g.fillStyle = '#F2C94C'; g.fillRect(-4, -3, 6, 6); }
+  g.fillStyle = '#F2C94C'; g.fillRect(26, -9, 2, 4); g.fillRect(26, 5, 2, 4);
+  g.restore();
+}
+function sail(g, x, y, t) {
+  const b = Math.round(Math.sin(t / 900) * 1.5);
+  g.fillStyle = 'rgba(217,246,238,.6)'; g.fillRect(Math.round(x - 30), Math.round(y + 7), 22, 1); g.fillRect(Math.round(x - 44), Math.round(y + 10), 16, 1);
+  R(g, INK, x - 15, y + b - 1, 34, 9); R(g, '#FFFFFF', x - 14, y + b, 32, 7); R(g, '#E2CC9C', x - 10, y + b + 2, 20, 3);
+  g.fillStyle = INK; g.beginPath(); g.moveTo(x + 1, y + b - 42); g.lineTo(x + 21, y + b - 4); g.lineTo(x + 1, y + b - 4); g.fill();
+  g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x + 2, y + b - 39); g.lineTo(x + 19, y + b - 5); g.lineTo(x + 2, y + b - 5); g.fill();
+  g.fillStyle = '#E0634C'; g.beginPath(); g.moveTo(x - 1, y + b - 34); g.lineTo(x - 13, y + b - 5); g.lineTo(x - 1, y + b - 5); g.fill();
+  R(g, INK, x, y + b - 44, 1, 44);
+}
+function jet(g, x, y, dx, dy, t) {
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.atan2(dy, dx));
+  g.fillStyle = 'rgba(217,246,238,.75)';
+  for (let k = 1; k < 5; k++) { g.fillRect(-10 - k * 9, -3 - k * 2 + ((t / 120 + k) % 2 | 0), 6, 2); g.fillRect(-10 - k * 9, 2 + k * 2 - ((t / 120 + k) % 2 | 0), 6, 2); }
+  g.fillStyle = INK; g.fillRect(-10, -5, 22, 10); g.fillStyle = '#E0634C'; g.fillRect(-9, -4, 20, 8);
+  g.fillStyle = '#28282F'; g.fillRect(-5, -2, 6, 4); g.fillStyle = '#F6C9A8'; g.fillRect(-2, -2, 3, 4);
+  g.restore();
+}
+function gull(g, x, y, t, seed) {
+  const up = Math.floor(t / 260 + seed) % 2;
+  g.fillStyle = 'rgba(24,38,46,.22)'; g.fillRect(Math.round(x + 22), Math.round(y + 30), 9, 2);
+  g.fillStyle = INK; g.fillRect(Math.round(x - 6), Math.round(y - (up ? 3 : 0) - 1), 13, 3);
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(Math.round(x - 5), Math.round(y - (up ? 3 : 0)), 4, 1); g.fillRect(Math.round(x + 2), Math.round(y - (up ? 3 : 0)), 4, 1);
+  g.fillRect(Math.round(x - 2), Math.round(y - 1), 5, 2); g.fillStyle = '#F2994A'; g.fillRect(Math.round(x + 3), Math.round(y - 1), 1, 1);
+}
+
+export function lifeDraw(g, life, v, t) {
+  if (!life?.movers) return;
+  const x0 = v.x0 * TILE - 40, y0 = v.y0 * TILE - 40, x1 = v.x1 * TILE + 40, y1 = v.y1 * TILE + 40;
+  // Uferwellen: Schaumlinien laufen an und zurück
+  if (life.shore) {
+    for (let i = 1; i < life.shore.length; i++) {
+      const a = life.shore[i - 1], b = life.shore[i];
+      if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < y0 - 60 || Math.min(a[1], b[1]) > y1) continue;
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 8));
+      for (let k = 0; k < n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n;
+        for (let w = 0; w < 3; w++) {
+          const ph = (t / (3600 + w * 700) + w * 0.37 + Math.sin(x * 0.004) * 0.25) % 1, far = 4 + w * 13, off = far - ph * (far + 5);
+          const al = (w ? 0.55 : 0.9) * Math.sin(ph * Math.PI);
+          if (al < 0.08 || rnd(Math.round(x), w) < 0.2) continue;
+          g.fillStyle = `rgba(255,255,255,${al.toFixed(2)})`;
+          g.fillRect(Math.round(x), Math.round(y + off + Math.sin(x * 0.05 + w) * 2), 8, w ? 1 : 2);
+        }
+      }
+    }
+  }
+  let id = 0;
+  for (const m of life.movers) {
+    if (!m.cum) prep(m);
+    const base = id; id += m.n;
+    if (m.box[2] < x0 || m.box[0] > x1 || m.box[3] < y0 || m.box[1] > y1) continue;
+    for (let i = 0; i < m.n; i++) {
+      const seed = base + i, speed = m.v * (0.8 + rnd(seed, 8) * 0.4), span = m.loop ? m.len : 2 * m.len;
+      let s = (t / 1000 * speed + rnd(seed, 9) * span) % span, back = false;
+      if (!m.loop && s > m.len) { s = span - s; back = true; }
+      const p = at(m, s), dx = back ? -p.dx : p.dx, dy = back ? -p.dy : p.dy;
+      if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+      if (m.k === 'walk') walker(g, p.x + (rnd(seed, 10) - 0.5) * 14, p.y + (rnd(seed, 11) - 0.5) * 10, seed, Math.floor(t / 190 + seed) % 2, dx);
+      else if (m.k === 'swim') swimmer(g, p.x, p.y, seed, t);
+      else if (m.k === 'car' || m.k === 'taxi') car(g, p.x, p.y, dx, dy, m.k === 'taxi', seed);
+      else if (m.k === 'sail') sail(g, p.x, p.y, t);
+      else if (m.k === 'jet') jet(g, p.x, p.y, dx, dy, t);
+    }
+  }
+  // Möwen ziehen quer über die Karte
+  for (let i = 0; i < (life.gulls || 0); i++) {
+    const a = rnd(i, 21) * Math.PI * 2, sp = 38 + rnd(i, 22) * 20, W = life.w + 400, H = life.h + 400;
+    const x = ((rnd(i, 23) * W + Math.cos(a) * sp * t / 1000) % W + W) % W - 200, y = ((rnd(i, 24) * H + Math.sin(a) * sp * t / 1000) % H + H) % H - 200;
+    if (x > x0 && x < x1 && y > y0 && y < y1) gull(g, x, y + Math.sin(t / 700 + i) * 4, t, i);
+  }
+}

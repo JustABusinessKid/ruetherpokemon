@@ -199,7 +199,7 @@ const QUEUE_NEAR = 2.3;
 
 // V Wasseranschluss (fest, Sicht frei), B Baum zum Anzünden und T Baum/Deko (fest, blockieren Sicht), W Wasser (nicht begehbar, Sicht frei)
 // v18: Z Zielbereich, k knarzende Diele, i Eisplatte (nur Rüther, bricht nach dem Betreten zu W); O/Q Objekt aus der Legende (Q blockiert Sicht)
-// v21: , : = _ + sind Rasen, Sand, Holzdeck, Asphalt, Sportplatz (Thema resort, Ibiza-Vorschau)
+// v21: , : = _ + sind Rasen, Sand, Holzdeck, Asphalt, Sportplatz (Ibiza-Welt: nur noch für Kollision und Übersicht, die Karte ist gebacken)
 const WALK = new Set('.DPX~Zki,:=_+'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
 // v18 §6: Werte der neuen Mechaniken (Mission kann die meisten überschreiben)
 const USE_MS = 3000, SEARCH_MS = 2500, TRAP_MS = 4000, NOISE_EVERY = 1500, CAUGHT_MS = 4000, GRACE_MS = 4000, IMMUNE_MS = 2500;

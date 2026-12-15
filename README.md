@@ -199,6 +199,27 @@ und ausbauen (die erste Pool-Fähigkeit wird ausgerüstet) und mit „Quest star
 starten (Auswahl: Mission, Karte, Spiegelung; leer = Zufall). „Stefan ruft"
 startet „Nie wieder duschen" und löst sofort die Kieser-Cutscene aus.
 
+## Ibiza-Welt (Vorschau fürs August-Update)
+
+Im Test-Modus startet „Ibiza erkunden (Vorschau August)“ die offene Karte „Playa Rüther“: das ganze Resort an der Playa d'en Bossa zum
+Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hotelplan (Meer unten) und 560 × 560 m groß.
+
+- **Gebacken statt gekachelt:** Die Karte ist ein fertiges Pixel-Art-Bild (7168 × 7168 px, 32 px je Feld, 1 Feld = 2,5 m), zerlegt in
+  Stücke von 512 px in vier Auflösungsstufen (`art/ibiza/*.webp`). Das Spiel lädt nur die sichtbaren Stücke (`js/quest/draw.js`,
+  `bakedMap`). Baumkronen und Sonnenschirme liegen auf einer zweiten Ebene über den Figuren, die Rüther scheinen darunter durch.
+  Das Feldraster in `js/quest/ibiza.js` dient nur noch der Kollision.
+- **Echte Vorlage:** Grundrisse, Pools, Straßen und Parkbuchten stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL), Rasen, Gehölz, Pflaster und Dachmaterial aus
+  Masken, die aus einem Luftbild abgeleitet sind (`tools/ibiza/data/`, das Luftbild selbst liegt nicht im Repo). Alle Orte heißen wie im
+  Hotel: La Sal, Xtra Time, Pool Palace mit Bossa, Ovalada mit Shake It!, The Stage, Kongresszentrum, Zentropia, La Doña, Il Palazzo,
+  Portofino, Savina, Sa Prunera, First, Wine, Olivera, dazu Brücke, Minigolf, Strandclubs und die Salinen mit Flamingos.
+- **Leben:** Liegen mit Gästen, Schirme, Autos, Busse und Boote sind gezeichnet; Spaziergänger, Schwimmer, Taxi, Segler, Jetski, Möwen
+  und die Uferwellen bewegen sich (`js/quest/ibiza-life.js`, reine Kulisse ohne Spielwirkung).
+- **Innenräume:** 20 Türschilder führen mit Ladebildschirm in 13 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m), eingerichtet nach
+  Fotos und Beschreibungen (`docs/superpowers/research/2026-12-15-ibiza-optik.md`).
+- **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume
+  `python tools/ibiza/export.py rooms`, ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
+  Aufbau und offene Punkte: `tools/ibiza/NOTES.md`. Danach `python tools/make_sw.py`.
+
 ## Tests
 
     node --test test/*.test.mjs
