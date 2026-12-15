@@ -59,6 +59,7 @@ def rooms_out():
     """Innenraeume backen: art/ibiza/in-<id>/<ebene>-0-<x>-<y>.webp -> {id: bake}"""
     import rooms
     out = {}
+    for old in OUT.glob("in-*"): shutil.rmtree(old)          # Raeume, die es nicht mehr gibt, bleiben sonst liegen
     for rid, r in rooms.build().items():
         base, top = r.render()
         d = OUT / f"in-{rid}"; d.mkdir(parents=True, exist_ok=True)

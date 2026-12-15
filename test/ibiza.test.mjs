@@ -57,7 +57,7 @@ test('Ibiza: Außenkarte ist rechteckig, mit Start, Ziel und begehbarem Resort',
 test('Ibiza: jede Tür steht einmal auf der Karte, ist erreichbar und führt in eine Innenkarte', () => {
   const rows = grid(ibiza), seen = reach(rows, ibiza.layouts[0].gate), all = rows.join('');
   const doors = Object.entries(ibiza.legend).filter(([, D]) => D.enter);
-  assert.ok(doors.length >= 18, `nur ${doors.length} Türen`);
+  assert.ok(doors.length >= 24, `nur ${doors.length} Türen`);
   for (const [ch, D] of doors) {
     assert.equal(all.split(ch).length - 1, 1, `Tür ${D.name} steht nicht genau einmal`);
     assert.ok(INTERIORS[D.enter], `${D.name}: Innenkarte ${D.enter} fehlt`);
@@ -65,15 +65,16 @@ test('Ibiza: jede Tür steht einmal auf der Karte, ist erreichbar und führt in 
     assert.ok(nextTo(seen, x, y), `${D.name} ist nicht erreichbar`);
     assert.ok(N4.some(([dx, dy]) => rows[y + dy][x + dx] === '#'), `${D.name} hängt nicht an einem Gebäude`);
   }
-  assert.ok(new Set(doors.map(([, D]) => D.enter)).size >= 13, 'alle 13 Innenkarten haben eine Tür');
+  assert.equal(new Set(doors.map(([, D]) => D.enter)).size, Object.keys(INTERIORS).length, 'jede Innenkarte hat eine Tür');
 });
 
 test('Ibiza: Innenkarten sind geschlossen, mit Start und erreichbarem Ausgang', () => {
-  assert.equal(Object.keys(INTERIORS).length, 13);
+  assert.equal(Object.keys(INTERIORS).length, 24);
+  const SHUT = new Set('#WHx'); // Mauer, Wasser/Aussicht, Möbel, Ausgang: am Rand nie begehbar
   for (const [id, m] of Object.entries(INTERIORS)) {
     const rows = grid(m);
     assert.ok(rows.every(r => r.length === rows[0].length), `${id}: Zeilen ungleich lang`);
-    assert.ok([...rows[0]].every(c => c === '#') && rows.every(r => r[0] === '#' && r.at(-1) === '#'), `${id}: Rand offen`);
+    assert.ok([...rows[0], ...rows.at(-1)].every(c => SHUT.has(c)) && rows.every(r => SHUT.has(r[0]) && SHUT.has(r.at(-1))), `${id}: Rand offen`);
     assert.equal(m.legend.x.enter, 'back');
     const exit = find(rows, 'x'), seen = reach(rows, m.layouts[0].gate);
     assert.ok(exit && nextTo(seen, ...exit), `${id}: Ausgang nicht erreichbar`);
@@ -115,7 +116,7 @@ test('Ibiza: bewegtes Treiben hat gültige Wege und zeichnet ohne Fehler', () =>
 
 test('Ibiza: die Engine startet Außen- und Innenkarten und lässt das Team laufen', () => {
   const team = ['christian', 'hildegard', 'viktor'].map(id => makeFighter(RUETHER_BY_ID[id], { uid: id, id, rarity: 'normal', level: 5 }));
-  for (const m of [ibiza, INTERIORS['xtra-time'], INTERIORS['la-sal']]) {
+  for (const m of [ibiza, INTERIORS['xtra-time'], INTERIORS['la-sal'], INTERIORS['dona-palazzo'], INTERIORS['wing-6000']]) {
     const rng = seededRng(7), setup = pickSetup(m, rng), st = createQuest({ mission: m, setup, team, rng });
     assert.equal(st.w, grid(m)[0].length);
     assert.equal(st.units.length, 3);

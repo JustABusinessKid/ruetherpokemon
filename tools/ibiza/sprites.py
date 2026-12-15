@@ -128,6 +128,8 @@ def parasol(var, R, kind="white"):
     cx = cy = S // 2
     if kind == "straw":
         cols = (P.STRAW0, P.STRAW1, P.STRAW2, P.STRAW3)
+    elif kind == "grey":
+        cols = ((206, 208, 212), (176, 178, 184), (146, 148, 156), (104, 106, 114))
     elif kind.startswith("color"):
         c = [P.RED, P.TEAL, P.YELLOW, P.BLUE, P.ORANGE][int(kind[5:]) % 5]
         cols = (tuple(min(255, v + 40) for v in c), c, tuple(int(v * 0.8) for v in c), tuple(int(v * 0.55) for v in c))

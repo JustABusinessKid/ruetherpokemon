@@ -214,8 +214,10 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   Portofino, Savina, Sa Prunera, First, Wine, Olivera, dazu Brücke, Minigolf, Strandclubs und die Salinen mit Flamingos.
 - **Leben:** Liegen mit Gästen, Schirme, Autos, Busse und Boote sind gezeichnet; Spaziergänger, Schwimmer, Taxi, Segler, Jetski, Möwen
   und die Uferwellen bewegen sich (`js/quest/ibiza-life.js`, reine Kulisse ohne Spielwirkung).
-- **Innenräume:** 20 Türschilder führen mit Ladebildschirm in 13 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m), eingerichtet nach
-  Fotos und Beschreibungen (`docs/superpowers/research/2026-12-15-ibiza-optik.md`).
+- **Innenräume:** 25 Türschilder führen mit Ladebildschirm in 24 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m; `tools/ibiza/inroom.py`,
+  `infurn*.py`, `rooms_a/b/c.py`). Aufteilung und Einrichtung nach den offiziellen 3D-Rundgängen des Hotels: Lobby/Salinas, La Sal, Sa Prunera,
+  La Doña + Il Palazzo (eine Karte, gemeinsame Bar), Xtra Time, First, Wine, Zentropia, Zimmer der 8 Flügel. Ohne Rundgang: Kongress (offizieller
+  Tagungsplan), Portofino, Savina, Shops, Kinderclub, Strandclubs (nach Fotos). Befunde: `docs/superpowers/research/2026-12-15-ibiza-innen.md`.
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume
   `python tools/ibiza/export.py rooms`, ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
   Aufbau und offene Punkte: `tools/ibiza/NOTES.md`. Danach `python tools/make_sw.py`.

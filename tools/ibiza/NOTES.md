@@ -28,7 +28,7 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   mission.zoom, mission.unitScale), js/quest/ibiza-life.js (bewegtes Treiben).
 
 ## Innenräume
-- inkit.py Baukasten (Böden, Wände, Möbel, Personen, 32 px = 1,25 m) · rooms.py die 13 Räume · export.py rooms_out backt nach
+- (alt, ersetzt durch v2/v3) inkit.py Baukasten · rooms.py die 13 Räume · export.py rooms_out backt nach
   art/ibiza/in-<id>/. Thema im Spiel: ibizain.
 
 ## Offen (Stand 2026-12-15)
@@ -36,3 +36,21 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Inhalte des August-Updates (Missionen an Orten, Regen/Flutung, Engländer mit Handtüchern, Rüther als NPCs) bauen auf dieser Karte auf:
   Regen und Flutung brauchen eine zusätzliche Ebene oder Varianten der Bildstücke.
 - Dächer großer Gebäude (Lobby Palace) sind noch flächig; Kinderpool und Pool White Island folgen den groben OSM-Umrissen.
+
+## Innenräume v2 (Auftrag 2026-12-15: „alle Innenräume komplett“)
+- Neuer Baukasten: inroom.py (Raum aus ASCII-Plan + Legende, Wände 2 Felder hoch mit Deko, Böden, Schatten, Licht, Tiefensortierung),
+  infurn.py (Möbel), rooms*.py (Räume). inkit.py entfällt.
+- Plan-Zeichen: '#' Wand, ' ' außen, '.' Standardboden, 'x' Ausgang (Südwand), Ziffern = Schild-Anker, Legende: Zeichen -> Möbel,
+  Wand-Legende: Zeichen -> Wanddeko (Fenster, Regal, TV …). Gleiche Zeichen nebeneinander werden zu einem Stück zusammengefasst.
+- Ziel: jedes Gebäude mit Tür hat eine eigene Innenkarte (8 Flügel einzeln, Kinderclub, Strandclubs), Terrassen gehören zur Karte.
+
+## Innenräume v3 (Sebi 2026-12-15: „absolut falsch, es gibt 3D-Rundgänge“)
+- Maßgeblich sind die Matterport-Rundgänge der Hotelseiten (Liste und Befunde: docs/superpowers/research/2026-12-15-ibiza-innen.md,
+  Abschnitt „Dritte Runde“). Draufsicht im Browser: Rundgang öffnen, unten links „Grundriss anzeigen“, mit Mauszeiger darüber scrollen.
+  Standbilder je Rundgang: my.matterport.com/api/v1/player/models/<id>/ → images[].signed_src.
+- Umbau: La Doña + Il Palazzo als EINE Karte mit gemeinsamer Bar; Salinas-Halle + Rezeption; Xtra Time, Sa Prunera, First, Wine,
+  Zentropia nach Draufsicht; La Sal nach Standbildern (keine Draufsicht freigegeben); Kongress nach offiziellem Plan (Säle nebeneinander, maßstäblich); Flügel mit den echten Zimmergrundrissen.
+- Stand: 24 Innenkarten, 25 Türen (features.PLACES, La Doña und Il Palazzo -> "dona-palazzo"). rooms.build(only) baut Räume einzeln:
+  `python rooms.py <id> datei.png`. Legendenzeichen dürfen nicht zugleich in walls stehen (Wand gewinnt). Randfelder nie begehbar
+  (test/ibiza.test.mjs). Ohne Rundgang und daher nur nach Fotos/Plan: Kongress, Portofino, Savina, Shops, Kinderclub, Strandclubs, Flure.
+- Bekannte Abweichungen: First, Wine größer als im Original (Tisch + Stühle brauchen 3 Felder); La Sal ohne Draufsicht, Aufteilung aus Standbildern.
