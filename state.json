@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797312667,
+ "lastMsgTime": 1797344967,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 44756,
+   "sats": 45681,
    "dex": 20,
-   "trophies": 56,
+   "trophies": 57,
    "mastered": 6,
    "level": 30,
-   "xp": 2300,
+   "xp": 2800,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797277453144
+   "t": 1797344967006
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -115,17 +115,24 @@
    "since": 1791657429214
   },
   "kieser": {
-   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
    "leader": {
-    "id": "christian",
+    "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1797312580155
+   "since": 1797344967487
   }
  },
  "events": [
+  {
+   "at": 1797344967487,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und BTC rausgeworfen.",
+   "m": "vQDbjVqtzAl5ztUb"
+  },
   {
    "at": 1797312580155,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Viktor erschaffen!",
    "m": "77mMCqyKDdwoH4at"
-  },
-  {
-   "at": 1795883457769,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "gY8UgrAzBFJMZ7rS"
   }
  ],
  "wichtel": {}
