@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797398994,
+ "lastMsgTime": 1797402267,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 47831,
+   "sats": 50951,
    "dex": 20,
-   "trophies": 57,
+   "trophies": 58,
    "mastered": 6,
    "level": 30,
-   "xp": 2920,
+   "xp": 3580,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797366217078
+   "t": 1797402266917
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -115,17 +115,31 @@
    "since": 1791657429214
   },
   "kieser": {
-   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
+   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
    "leader": {
-    "id": "christian",
+    "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1797362683285
+   "since": 1797402267579
   }
  },
  "events": [
+  {
+   "at": 1797402267579,
+   "nickname": "Adolf",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und BTC rausgeworfen.",
+   "m": "q1oMOSub4by6Z4P0"
+  },
+  {
+   "at": 1797402134259,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 16 im Adventskalender geschafft!",
+   "m": "uExAfwjkZPQ5D-QB"
+  },
   {
    "at": 1797398975787,
    "nickname": "BTC",
@@ -461,20 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Hildegard erschaffen!",
    "m": "_Awpy6euM80dxh-7"
-  },
-  {
-   "at": 1796128488510,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "ve6eR9ZUHZfFhU20"
-  },
-  {
-   "at": 1796128223607,
-   "nickname": "BTC",
-   "kind": "catch",
-   "text": "hat einen legendären Ramona Rüther gefangen!",
-   "m": "hw_GwItpmFZfiJiS"
   }
  ],
  "wichtel": {}
