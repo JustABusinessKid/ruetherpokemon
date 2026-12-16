@@ -167,68 +167,59 @@ def sa_prunera():
 
 
 def dona_palazzo():
-    """La Doña und Il Palazzo teilen Eingang und Bar (Steinportal mit geschnitzter Tuer, Barraum mit Fischgraet-Boden und tuerkiser
-    Schuppenfront). Links La Doña: der Raum mit Kuhfell-Tapete und Holzpfosten, dahinter die orangen Raeume mit Ziegelboden und Kamin,
-    davor die Terrasse mit Bougainvillea. Rechts Il Palazzo: L-foermiger Hauptraum mit Damasttapete, Anrichte, zwei Nebenraeume."""
-    p = Plan(50, 30, " ")
-    # ---- La Doña: oranges Zimmer hinten (D), oranger Raum mit Kamin (C), Kuhfell-Raum (A)
-    p.r(9, 0, 17, 8, "#").r(10, 3, 16, 6, ":").t(10, 1, "OOOOOOO").t(10, 2, "OOOOOOO").t(11, 1, "W").t(14, 1, "A")
-    p.t(11, 4, "t").t(15, 4, "t").t(13, 6, "1")
-    p.r(2, 7, 17, 15, "#").r(3, 10, 16, 13, ":").t(3, 8, "OOOOOOOOOOOOOO").t(3, 9, "OOOOOOOOOOOOOO").t(4, 8, "WW").t(8, 8, "FF").t(13, 8, "·").t(15, 8, "A")
-    p.t(13, 7, ":").t(13, 8, ":").t(13, 9, ":")
-    p.lattice(4, 11, 15, 13, 3, 2, "t", on=":").t(9, 10, "2")
-    p.r(4, 14, 19, 23, "#").r(5, 17, 18, 21, ",").t(5, 15, "HHHHHHHHHHHHHH").t(5, 16, "HHHHHHHHHHHHHH").t(15, 15, "Q")
-    p.t(8, 14, ":").t(8, 15, ":").t(8, 16, ":")
-    for x in (7, 9, 11, 13, 15): p.t(x, 19, "p")
-    p.t(6, 18, "d").t(10, 18, "d").t(14, 18, "d").t(6, 21, "d").t(10, 21, "D").t(15, 21, "d").t(17, 17, "l").t(12, 17, "3")
-    # ---- gemeinsame Bar
-    p.r(19, 12, 28, 23, "#").r(20, 15, 27, 20, "c").t(20, 13, "SSLLLLLLRR"[:8]).t(20, 13, "II").t(26, 13, "JJ").t(22, 13, "LLLL")
-    p.t(21, 16, "bbbbbb").t(23, 18, "4").t(20, 20, "kk").t(27, 20, "P")
-    p.r(19, 18, 19, 19, "c").r(28, 18, 28, 19, "c")
-    # Portal (Vorplatz und Terrasse La Doña liegen auf der Aussenkarte)
-    p.r(19, 21, 28, 22, "X").t(23, 21, "cc").t(21, 21, "V").t(26, 21, "U")
-    p.r(4, 22, 18, 23, "R")
-    # ---- Il Palazzo
-    p.r(28, 12, 37, 23, "#").r(29, 15, 36, 20, ".").t(29, 13, "MMMMMMMM").t(29, 14, "MMMMMMMM").t(30, 13, "G").t(33, 13, "N").t(35, 13, "G")
-    p.r(36, 14, 49, 29, "#").r(37, 17, 48, 27, ".").r(36, 17, 36, 20, ".")
-    p.t(37, 15, "MMMMMMMMMMMM").t(37, 16, "MMMMMMMMMMMM").t(39, 15, "TTTT").t(45, 15, "G")
-    p.t(39, 18, "qqqq").t(41, 20, "7")
-    p.t(30, 16, "u").t(33, 16, "u").t(31, 19, "u").t(34, 19, "u")
-    p.t(38, 21, "u").t(42, 22, "Z").t(46, 20, "u").t(38, 25, "u").t(42, 26, "u").t(46, 24, "u").t(44, 19, "o").t(40, 23, "o").t(47, 27, "Y")
-    # Nebenraeume oben rechts
-    p.r(41, 0, 49, 14, "#").r(42, 3, 48, 6, ".").r(42, 10, 48, 13, ".").t(42, 1, "MMMMMMM").t(42, 2, "MMMMMMM").t(43, 1, "G").t(46, 1, "G")
-    p.t(42, 8, "MMMMMMM").t(42, 9, "MMMMMMM").t(45, 7, ".").t(45, 8, ".").t(45, 9, ".").t(43, 8, "E")
-    p.t(45, 14, ".").t(45, 15, ".").t(45, 16, ".")
-    p.t(43, 4, "u").t(47, 5, "u").t(43, 11, "u").t(47, 12, "u").t(45, 12, "8")
-    p.r(28, 18, 28, 19, "c")
-    p.g[22][24] = "x"
+    """La Doña und Il Palazzo, massgetreu nach den Draufsichten der Rundgaenge BWuRK61Xb3w und EbUJ4DxKZZy im Raster 0,75 m je Feld (die
+    Raeume sind klein: ein Tisch mit Stuehlen braucht 3 Felder). Beide teilen Eingang und Bar (Fischgraet-Boden, tuerkise Schuppenfront).
+    Links La Doña: Raum A mit Sitznischen hinter Trennwaenden, darueber der grosse Ziegelboden-Raum B mit der Anrichte-Insel, ganz oben der
+    schmale Raum C. Rechts Il Palazzo: Raum an der Bar, der grosse Raum mit rundem Tisch, Flur an der Kueche vorbei zu zwei Nebenraeumen."""
+    p = Plan(69, 47, " ")
+    def room(x0, y0, x1, y1, fl=".", face=None):
+        p.r(x0 - 1, y0 - 3, x1 + 1, y1 + 1, "#").r(x0, y0, x1, y1, fl)
+        if face: p.r(x0, y0 - 2, x1, y0 - 1, face)
+    # ---- La Doña C (oben), B (Mitte), A (unten), Bar
+    room(8, 3, 15, 13, ":", "O"); room(1, 17, 16, 27, ":", "O"); room(9, 31, 22, 38, ",", "H"); room(24, 31, 35, 38, "c", "S")
+    p.r(12, 14, 13, 16, ":").r(13, 28, 14, 30, ":").r(23, 34, 23, 36, "c").t(10, 1, "W").t(14, 1, "A").t(3, 15, "WW").t(8, 15, "FF")
+    p.v(9, 5, "tt").v(9, 9, "tt").t(9, 12, "t").t(14, 4, "t").t(14, 8, "t").t(14, 11, "t").t(11, 7, "1")
+    p.t(2, 18, "t").t(5, 17, "t").t(8, 17, "t").v(5, 22, "tt").v(9, 22, "tt").t(1, 22, "t").t(3, 26, "t").t(9, 27, "t").t(7, 20, "2")
+    p.t(12, 19, "qqq").t(12, 25, "qqq").r(12, 20, 14, 24, "#").v(16, 21, "kkkk")
+    p.v(13, 31, "###").v(16, 31, "###").t(10, 32, "d").t(12, 32, "d").t(18, 32, "d").t(20, 32, "d").t(22, 32, "d")
+    p.v(11, 36, "dd").t(19, 37, "d").t(21, 37, "d").t(16, 35, "3").t(15, 37, "p").t(17, 34, "l")
+    # Bar: Rueckwand mit Flaschen, Tresen nach Sueden, links die Wand mit dem Schriftzug und der Bank
+    p.t(28, 29, "LLLLLLL").t(25, 29, "II").v(27, 31, "eee").t(27, 34, "bbbbbbbb").v(24, 32, "kk").t(31, 36, "4").t(35, 38, "P")
+    p.g[39][29] = "x"
+    # ---- Il Palazzo: Raum an der Bar, grosser Raum, Kueche, Flur, zwei Nebenraeume
+    room(37, 31, 47, 37, ".", "M"); room(45, 31, 56, 45, ".", "M"); p.r(45, 31, 47, 37, ".").r(36, 34, 36, 36, "c")
+    p.r(48, 26, 53, 30, "#").t(48, 29, "TTTT")
+    room(54, 22, 56, 30, ".", None); p.r(54, 28, 56, 30, ".")
+    room(58, 19, 67, 27, ".", "M"); room(58, 31, 67, 38, ".", "M"); p.t(57, 23, ".").t(57, 24, ".").t(57, 35, ".").t(57, 36, ".")
+    p.t(39, 29, "G").t(43, 29, "N").t(60, 17, "G").t(64, 17, "G").t(60, 29, "E").t(65, 29, "G")
+    for x in (38, 40, 42, 44): p.t(x, 32, "u")
+    p.t(45, 34, "u").t(42, 35, "u").t(38, 37, "u").t(42, 37, "u").t(41, 34, "7")
+    p.t(49, 34, "RRR").t(54, 36, "RR").t(52, 40, "Z").v(46, 39, "RR").t(56, 41, "u").t(46, 44, "u").t(51, 44, "u").t(54, 44, "u").t(50, 38, "o").t(49, 42, "8")
+    p.t(59, 21, "u").t(63, 21, "u").t(66, 24, "u").t(59, 26, "u").t(63, 26, "u").t(62, 23, "9")
+    p.v(58, 32, "ss").t(60, 32, "u").t(63, 32, "u").t(66, 32, "u").t(59, 37, "u").t(63, 37, "u").t(66, 36, "u").t(47, 45, "Y")
     orange = (232, 96, 150)
-    room = Room("La Doña · Il Palazzo", str(p), floor="wood", wall="damask",
-        floors={":": "brickfloor", ",": "greywood", "c": "chevron", ";": "paving", "+": "terra"},
+    room_ = Room("La Doña · Il Palazzo", str(p), floor="wood", wall="damask",
+        floors={":": "brickfloor", ",": "greywood", "c": "chevron"},
         walls={"O": dict(style="yellowblue"), "W": dict(deco=G.window("garden", curtain=(96, 70, 76))), "A": dict(deco=G.picture("abstract", (60, 40, 30))), "F": dict(deco=G.picture("fireplace")),
-               "H": dict(style="cowhide"), "Q": dict(deco=G.shelf("glass", (96, 62, 40)), style="cowhide"),
-               "I": dict(deco=G.sign(col=(52, 54, 60), ink=(250, 250, 250)), style="slate"), "J": dict(deco=G.sign(col=(52, 54, 60), ink=(250, 250, 250)), style="slate"),
+               "H": dict(style="cowhide"), "I": dict(deco=G.sign(col=(52, 54, 60), ink=(250, 250, 250)), style="slate"),
                "L": dict(deco=G.shelf("bottles", (176, 126, 78), lit=True), style="slatwood"), "S": dict(style="slatwood"),
-               "X": dict(style="stonetile"), "V": dict(deco=G.picture("banner", (60, 40, 30)), style="stonetile"), "U": dict(deco=G.picture("banner", (60, 40, 30)), style="stonetile"),
-               "R": dict(style="redochre"), "e": dict(style="hedge"),
                "M": dict(style="damask"), "G": dict(deco=G.window("garden", curtain=(150, 110, 130))), "N": dict(deco=G.picture("mirror", (200, 204, 210))),
                "T": dict(deco=G.passthru()), "E": dict(deco=G.picture("abstract", (214, 184, 96)))},
         legend={"t": dict(item=F.table("square", (70, 48, 34), chairc=(150, 84, 50), guests=0.6, runner=orange), floor="brickfloor"),
                 "p": dict(item=F.column((120, 84, 56), "slat"), floor="greywood"),
-                "d": dict(item=F.table("square", (70, 48, 34), chairc=(206, 170, 110), style="high", guests=0.6, runner=orange)),
-                "D": dict(item=F.table("square", (70, 48, 34), chairc=(206, 170, 110), style="high", guests=0.7, runner=orange)), "l": dict(item=F.lamp("lantern"), walk=True),
-                "b": dict(item=F.counter("scale", (60, 56, 54), ["bottles", "glasses", "ice", "fruit", "bottles"], staff=2, hgt=15)),
-                "k": dict(item=G.bench((40, 40, 46))), "P": dict(item=F.plant("ficus")),
-                "y": dict(item=F.plant("flowers", (214, 204, 184)), floor="paving"), "z": dict(item=F.table("round", (250, 250, 250), chairc=WHITE, style="wire", guests=0.4, seats=2), floor="paving"),
-                "m": dict(item=F.table("square", (64, 186, 190), chairc=(240, 196, 70), guests=0.6), floor="terra"),
-                "K": dict(item=F.plant("cactus", (196, 110, 80)), floor="terra"), "B": dict(item=F.plant("flowers", (196, 110, 80)), floor="terra"),
+                "d": dict(item=F.table("square", (70, 48, 34), chairc=(206, 170, 110), style="high", guests=0.6, runner=orange), floor="greywood"),
+                "l": dict(item=F.lamp("lantern"), walk=True),
+                "b": dict(item=F.counter("scale", (60, 56, 54), ["bottles", "glasses", "ice", "fruit", "bottles", "glasses"], stools="s", stoolc=(60, 56, 54), staff=2, hgt=15), floor="chevron"),
+                "e": dict(item=F.counter("scale", (60, 56, 54), ["glasses", "bottles"], hgt=15), floor="chevron"),
+                "k": dict(item=G.bench((40, 40, 46))), "P": dict(item=F.plant("ficus"), floor="chevron"),
+                "q": dict(item=F.counter("wood", (40, 40, 46), ["plates", "glasses", "bread"], hgt=13), floor="brickfloor"),
                 "u": dict(item=F.table("round", cloth=(255, 255, 255), chairc=(110, 140, 160), guests=0.6, deco="candle")),
+                "R": dict(item=F.table("square", cloth=(255, 255, 255), chairc=(110, 140, 160), guests=0.6, deco="candle")),
                 "Z": dict(item=F.table("round", cloth=(255, 255, 255), chairc=(110, 140, 160), guests=0.7, deco="flower")),
-                "q": dict(item=F.counter("stone", (250, 250, 246), ["bread", "glasses", "cake", "fruit"], guard=True, staff=1, hgt=14)),
+                "s": dict(item=F.counter("stone", (250, 250, 246), ["bread", "glasses", "cake"], hgt=13)),
                 "o": dict(item=F.lamp("black5"), walk=True), "Y": dict(item=F.plant("ficus"))},
-        labels={"1": "La Doña · oranges Zimmer", "2": "La Doña · Kaminraum", "3": "La Doña", "4": "Bar", "7": "Il Palazzo", "8": "Il Palazzo · Nebenraum"})
-    F.beams(room, (17.5, 19.5, 21.5), 5, 19, (240, 236, 228))
-    return room
+        labels={"1": "La Doña · Raum C", "2": "La Doña · Ziegelraum", "3": "La Doña", "4": "Bar", "7": "Il Palazzo", "8": "Il Palazzo · großer Raum", "9": "Il Palazzo · Nebenraum"})
+    return room_
 
 
 def build():

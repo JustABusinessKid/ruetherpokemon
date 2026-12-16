@@ -151,3 +151,14 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Rasen/Gehölz/Pflaster (`veg.png`, `tone.png`) bewusst NICHT neu abgeleitet: das Orthofoto ist ein Sommerbild mit trockenem Rasen
   (Rasen 113/117/93, Pflaster 171/163/145), die Farbtrennung wäre schlechter als die alte Maske.
 - Werkzeuge der Vorlagen liegen in `tools/ibiza/vorlage/` (laufen im Scratchpad).
+
+### v25c (2026-12-16): Innenräume maßgetreu – eigener Maßstab je Raum (Sebi: „Innenräume einfach immer noch nicht genau“)
+
+- Befund am Vergleich Render neben Draufsicht: bei La Doña / Il Palazzo waren die Räume zu breit und zu flach. Ursache: fester Maßstab
+  1,25 m je Feld; ein Tisch mit Stühlen braucht 3 Felder, die echten Räume sind aber nur 4–12 m groß, also wurde gestaucht und gedehnt.
+- Neu: Maßstab je Raum aus der Draufsicht (Tischgröße bzw. Kamerapositionen). La Doña / Il Palazzo jetzt 0,75 m je Feld, alle Räume in
+  den gemessenen Proportionen: C 6 × 8 m (Tische an beiden Wänden), B 11,5 × 8 m (Anrichte-Insel rechts, Ecktische), A 10,5 × 5,5 m
+  (Nischen hinter Trennwänden), Bar 9 × 6 m, Il Palazzo L-Raum, Küche, Flur, zwei Nebenräume. Abweichung: zwischen übereinander liegenden
+  Räumen braucht der Baukasten 3 Wandzeilen statt einer dünnen Wand.
+- Arbeitsweise: `vorlage/fpgrid.py` legt das Raster über die Draufsicht, jedes Möbel wird am Rasterfeld abgelesen; danach Render neben
+  Draufsicht ansehen. Noch im alten Maßstab 1,25 m und nur grob geprüft: Zentropia, First Wine, Sa Prunera (Scan lückenhaft).
