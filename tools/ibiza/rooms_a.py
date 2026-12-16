@@ -130,22 +130,25 @@ def la_sal():
 
 
 def sa_prunera():
-    """Sa Prunera nach der Draufsicht: helle Halle mit weissen Rundsaeulen und Deckenscheiben, in der Mitte die quadratische Show-Cooking-Insel
-    mit den orangen Bluetenleuchten, weitere Inseln links und rechts, Zeichnungs-Tapete, rechts am Eingang das goldene Weinregal."""
-    p = Plan(44, 24)
-    p.north(0, 43, 0, "·MMMMMMMMMM··KKKKK·E··WWWW·WWWW·WWWW·YYYYYY·")
-    p.r(35, 15, 43, 23, "#").r(35, 3, 35, 8, "#").r(36, 3, 42, 14, ".").r(35, 9, 35, 14, ".")
-    # Show-Cooking-Insel in der Mitte
-    p.t(16, 8, "hhhhh").t(16, 12, "aaaaa").v(16, 9, "ddd").v(20, 9, "bbb").t(17, 10, "GGG").t(18, 13, "1")
-    p.v(9, 6, "ffff").v(26, 10, "eeee").t(12, 4, "jjjjj").t(13, 6, "2")
-    for x, y in ((6, 6), (13, 9), (23, 6), (30, 6), (6, 13), (13, 15), (23, 15), (30, 13), (6, 19), (30, 19)): p.t(x, y, "C")
-    p.lattice(2, 5, 33, 20, 3, 3, "t")
-    for x in range(4, 34, 6):
-        for y in (7, 14, 19):
+    """Sa Prunera nach der Draufsicht des Rundgangs jJUf4GctX3D im Raster 0,8 m je Feld (Massstab aus den Kamerapositionen: die Standpunkte
+    spannen 29 x 20 m). Der Scan ist lueckenhaft (Waende und Randbereiche fehlen), sicher sind: Halle ca. 34 x 15 m, in der Mitte die
+    quadratische Show-Cooking-Insel 5 x 5 m mit den orangen Bluetenleuchten, links davon zwei schmale Buffetinseln, rechts eine, Zugang
+    unten in der Mitte ueber einen kurzen Gang, Fluegel unten links und rechts. Tische: Lage nur dort belegt, wo der Scan Stuehle zeigt."""
+    p = Plan(47, 31, " ")
+    p.r(1, 0, 45, 23, "#").r(2, 3, 44, 22, ".").t(2, 1, "·MMMMMMMMMM··KKKKK·E··WWWW·WWWW·WWWW·YYYYYY·")
+    p.r(1, 23, 12, 27, "#").r(2, 23, 11, 26, ".").r(21, 23, 26, 30, "#").r(22, 23, 25, 29, ".").r(27, 23, 45, 29, "#").r(28, 23, 44, 28, ".")
+    # Show-Cooking-Insel in der Mitte, Buffetinseln
+    p.t(20, 12, "hhhhhhh").t(20, 17, "aaaaaaa").v(20, 13, "dddd").v(26, 13, "bbbb").t(22, 14, "GGG").t(23, 19, "1")
+    p.v(14, 9, "fffff").v(17, 14, "eeee").v(31, 16, "jjjj").t(15, 11, "2")
+    for x, y in ((10, 10), (29, 10), (37, 12), (10, 19), (36, 20), (6, 6), (40, 6)): p.t(x, y, "C")
+    # Tische: Nordzone, links, rechts, Fluegel
+    p.lattice(4, 5, 42, 7, 3, 2, "t").lattice(4, 15, 12, 21, 3, 3, "t").lattice(34, 9, 43, 18, 3, 3, "t")
+    p.lattice(29, 24, 43, 27, 3, 3, "t").lattice(3, 24, 10, 25, 3, 2, "t").t(13, 16, "t").t(16, 20, "t").t(28, 13, "t").t(28, 20, "t")
+    for x in range(6, 44, 7):
+        for y in (9, 20):
             if p.g[y][x] == ".": p.t(x, y, "o")
-    p.t(37, 5, "TT").t(41, 4, "L").t(38, 8, "3").t(36, 13, "P").t(42, 13, "P").t(39, 11, "g")
-    p.t(2, 21, "P").t(33, 21, "P").t(17, 16, "g").t(24, 8, "g")
-    p.exit(20)
+    p.t(42, 20, "L").t(40, 22, "3").t(2, 21, "P").t(44, 22, "P").t(22, 23, "g").t(18, 10, "g")
+    p.r(23, 27, 24, 29, ".").exit(24)
     room = Room("Sa Prunera", str(p), floor="greymarble", wall="white",
         walls={"M": dict(style="sketch"), "K": dict(deco=G.passthru()), "E": dict(deco=G.door((230, 230, 226), "swing")), "W": dict(deco=G.window("pool", shaft=True)),
                "Y": dict(deco=G.shelf("wine", (214, 184, 96), lit=False))},
@@ -159,9 +162,9 @@ def sa_prunera():
                 "o": dict(item=F.lamp("orange"), walk=True), "T": dict(item=F.counter("wood", (206, 160, 96), ["papers", "bottles", "papers"], hgt=12)),
                 "L": dict(item=F.kiosk("info")), "P": dict(item=F.plant("palm")), "g": dict(item=F.who("guest", 2))},
         labels={"1": "Show-Cooking", "2": "Buffet", "3": "Weinempfehlung"})
-    G.hood(room, 17, 10, 19, 10, (176, 182, 190))
-    for i in range(30):          # weisse Akustikscheiben unter der Decke
-        cx, cy = (2 + (i * 7) % 32) * T, (5 + (i * 5) % 16) * T
+    G.hood(room, 22, 14, 24, 14, (176, 182, 190))
+    for i in range(36):          # weisse Akustikscheiben unter der Decke
+        cx, cy = (3 + (i * 7) % 41) * T, (5 + (i * 5) % 17) * T
         room.top(lambda d, im, cx=cx, cy=cy, i=i: d.ellipse([cx - 22 - (i % 3) * 6, cy - 44 - (i % 3) * 3, cx + 22 + (i % 3) * 6, cy - 18 + (i % 3) * 3], fill=(255, 255, 255, 60), outline=(255, 255, 255, 140)))
     return room
 

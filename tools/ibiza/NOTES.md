@@ -162,3 +162,15 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   Räumen braucht der Baukasten 3 Wandzeilen statt einer dünnen Wand.
 - Arbeitsweise: `vorlage/fpgrid.py` legt das Raster über die Draufsicht, jedes Möbel wird am Rasterfeld abgelesen; danach Render neben
   Draufsicht ansehen. Noch im alten Maßstab 1,25 m und nur grob geprüft: Zentropia, First Wine, Sa Prunera (Scan lückenhaft).
+
+### v25d (2026-12-16): alle Rundgang-Räume gegen die Draufsicht gelegt
+
+- Zentropia neu im Raster 0,75 m (Maß: S-Liege = 2 m in der vergrößerten Draufsicht): Empfang 7,5 × 5 m, Beckenhalle 17 × 2,4 m hinter
+  Glas, Ruheraum mit 3 Liegen, Tauchbecken, Flur mit Bank, Whirlpool-Raum und 2 Behandlungsräume am Ostflur. Der Ostflügel stammt aus der
+  ersten, perspektivisch verzogenen Aufnahme und ist nur in der Reihenfolge der Räume sicher.
+- First Wine neu im Raster 0,75 m: 22 Tische gezählt und an ihren Plätzen (4 Spalten × 4 Reihen + 6 einzelne), Zugang unten links.
+- Sa Prunera neu im Raster 0,8 m (Maß: Kamerapositionen spannen 29 × 20 m): Halle 34 × 15 m, Show-Cooking-Insel 5 × 5 m mittig, 3 schmale
+  Buffetinseln, Zugang unten Mitte. Der Scan ist lückenhaft; Tische außerhalb der gescannten Stühle sind Auffüllung.
+- Salinas-Halle und Xtra Time im Vergleichsbild (Render neben Draufsicht) geprüft: Säulenraster, Tischreihen, Sofainseln, Bar bzw. Podest,
+  Sitznischen, Bar, Spielraum stimmen in Lage und Reihenfolge; keine Änderung nötig.
+- La Sal: keine Draufsicht verfügbar, bleibt aus Kamerapositionen + Dollhouse-Standbild; nicht maßhaltig prüfbar.

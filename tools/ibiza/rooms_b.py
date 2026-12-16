@@ -43,37 +43,37 @@ def kongress():
 
 
 def spa():
-    """Zentropia nach der Draufsicht des Rundgangs YnXr3tVjmTP (L-foermig): Eingang von Sueden durch die geschnitzte Tuer in den Empfang
-    (Sitzgruppe, runder Holztisch, Produktregal, Tresen), dahinter ueber die ganze Breite die schmale Beckenhalle mit dem langen Becken,
-    oestlich des Empfangs der Ruheraum mit den S-Liegen und das Tauchbecken, davor der Flur zum Ostfluegel mit den Behandlungsraeumen.
-    Spinning-Raum am Ende des Flurs (eigener Zugang als „Gym“ auf der Aussenkarte): kein Rundgang."""
-    p = Plan(35, 21, " ")
-    # ---- Ostfluegel: Behandlungsraeume, Flur
-    p.r(13, 0, 26, 9, "#").r(14, 3, 17, 5, ".").r(19, 3, 22, 5, ".").r(14, 6, 23, 6, ".").r(24, 3, 25, 19, ".")
-    p.t(14, 1, "·I··").t(19, 1, "·I··")
-    for x in (14, 19): p.r(x + 1, 3, x + 1, 4, "M").t(x + 3, 3, "q").t(x, 5, "d" if x == 14 else "k")
-    p.t(16, 6, "7")
+    """Zentropia, massgetreu nach der vergroesserten Draufsicht des Rundgangs YnXr3tVjmTP im Raster 0,75 m je Feld (Liege = 2 m als Mass):
+    Empfang 7,5 x 5 m mit Eingang von Sueden, Glastisch-Sitzgruppe links, rundem Holztisch und Regal rechts, kleinem Tresen; dahinter
+    hinter Glas die schmale Beckenhalle ueber die ganze Breite (17 x 2,4 m), oestlich des Empfangs der Ruheraum mit drei S-Liegen und das
+    Tauchbecken, davor der Flur mit Bank zum Ostflur; dort oben Whirlpool-Raum und zwei Behandlungsraeume. Spinning-Raum: kein Rundgang."""
+    p = Plan(35, 27, " ")
+    # ---- Ostflur, Behandlungsraeume, Whirlpool
+    p.r(13, 0, 27, 26, "#").r(24, 3, 25, 25, ".")
+    p.r(14, 3, 17, 5, ".").r(19, 3, 22, 5, ".").r(14, 6, 23, 6, ".").t(14, 1, "·I··").t(19, 1, "·I··")
+    for x in (14, 19): p.v(x + 1, 3, "MM").t(x + 3, 3, "q").t(x, 5, "d" if x == 14 else "k")
+    p.t(16, 6, "7").r(19, 9, 22, 12, ";").r(20, 10, 21, 11, "U").t(23, 10, ".").t(19, 12, "k").t(22, 9, "4")
     # ---- Beckenhalle
-    p.r(0, 7, 23, 14, "#").r(1, 10, 22, 12, ";").t(1, 8, "·WWWW·WWWW·WWWW·WWWW·")
-    p.r(2, 10, 19, 11, "w").t(21, 10, "R").t(20, 10, "c").t(20, 11, "c")
-    for x in (3, 8, 13, 18): p.t(x, 12, "o")
-    p.t(10, 12, "2").t(23, 11, ".")
-    # ---- Empfang, Ruheraum, Flur
-    p.r(0, 13, 26, 20, "#").r(24, 13, 25, 19, ".").r(1, 15, 10, 19, ".").r(12, 15, 22, 16, ".").r(11, 17, 23, 18, ".").t(11, 13, "#")
-    p.r(12, 13, 22, 14, "G").t(1, 13, "·A···NN·Q")
-    p.t(3, 15, "g").t(4, 16, "t").t(9, 16, "t").t(7, 18, "rrr").t(2, 18, "k").t(10, 15, "k").t(6, 16, "1").t(8, 15, "C")
-    p.t(12, 15, "LL").t(14, 15, "LL").t(16, 15, "LL").t(19, 15, "UU").t(19, 16, "UU").t(22, 15, "k").t(15, 16, "3").t(20, 17, "h").t(13, 18, "k")
+    p.r(0, 11, 23, 17, "#").r(1, 14, 22, 16, ";").t(1, 12, "·WWWW·WWWW·WWWW···").r(19, 11, 22, 13, "#")
+    p.r(2, 14, 20, 15, "w").t(4, 16, "o").t(9, 16, "o").t(13, 16, "o").t(16, 16, "LL").t(19, 16, "LL").t(11, 16, "2").t(23, 15, ".")
+    # ---- Empfang, Ruheraum, Tauchbecken, Flur
+    p.r(0, 17, 23, 26, "#").r(24, 17, 25, 25, ".").r(1, 18, 10, 24, ".").r(12, 18, 18, 20, ".").r(20, 18, 22, 20, ";").r(12, 22, 23, 23, ".")
+    p.r(1, 17, 22, 17, "G").t(8, 17, "NN").t(5, 17, "..").t(15, 17, ".").r(12, 21, 22, 21, "G").t(13, 21, ".").t(21, 21, ".").t(11, 22, ".").t(11, 23, ".")
+    p.v(4, 19, "tt").t(7, 18, "k").t(9, 20, "T").t(7, 22, "rr").t(2, 24, "a").t(8, 24, "a").t(9, 18, "C").t(3, 22, "1")
+    p.t(12, 18, "q").t(14, 18, "LL").t(16, 19, "LL").t(14, 20, "LL").t(17, 18, "3").r(20, 19, 22, 20, "c").t(20, 18, "R")
+    p.t(13, 23, "k").t(16, 23, "BB").t(19, 23, "k").t(22, 22, "h")
     # ---- Spinning-Raum
-    p.r(26, 11, 34, 20, "#").r(27, 14, 33, 19, "=").t(27, 12, "·WWW·W·").t(26, 17, "=")
-    p.t(28, 15, "iiii").t(28, 17, "iiii").t(33, 15, "z").t(33, 19, "E").t(30, 19, "8")
-    p.exit(5)
+    p.r(26, 15, 34, 25, "#").r(27, 18, 33, 24, "=").t(27, 16, "·WWW·W·").t(26, 21, "=")
+    p.t(28, 19, "iiii").t(28, 22, "iiii").t(33, 19, "z").t(33, 24, "E").t(30, 24, "8")
+    p.g[25][5] = "x"
     room = Room("Zentropia Spa · Gym", str(p), floor="stone", wall="white",
         floors={"_": "paving", "=": "darkwood", ";": "travertine"},
         walls={"N": dict(deco=G.shelf("products", (240, 236, 228), lit=True)), "A": dict(deco=G.picture("abstract")), "Q": dict(deco=G.picture("clock")),
                "W": dict(deco=G.window("garden", shaft=True)), "I": dict(deco=G.door(kind="niche"), split=1), "X": dict(style="stonewall"), "G": dict(style="glass"), "e": dict(style="hedge")},
         legend={"r": dict(item=F.counter("weave", (250, 248, 240), ["towels", "monitor", "towels", "flowers"], staff=2, role="spa")),
                 "k": dict(item=F.plant("cactus")), "K": dict(item=G.tree("palm", 28), floor="paving"), "C": dict(item=F.column((150, 150, 150), "stone")),
-                "t": dict(item=F.table("round", (176, 126, 78), chairc=(40, 40, 46), style="rattan", guests=0.4)), "g": dict(item=F.who("robe")), "d": dict(item=F.who("spa")), "h": dict(item=F.who("robe", 2)),
+                "t": dict(item=F.table("square", (206, 226, 232), chairc=(40, 40, 46), style="rattan", guests=0.4, sets=False)), "T": dict(item=F.table("round", (176, 126, 78), chairc=(40, 40, 46), style="rattan", guests=0.4, sets=False)),
+                "a": dict(item=F.armchair((120, 190, 200), 0.2)), "B": dict(item=G.bench((196, 150, 100))), "g": dict(item=F.who("robe")), "d": dict(item=F.who("spa")), "h": dict(item=F.who("robe", 2)),
                 "w": dict(item=G.water((90, 206, 214), (232, 216, 184), people=0.06), floor="travertine"), "c": dict(item=G.water((150, 226, 240), (232, 216, 184), "cold"), floor="travertine"),
                 "R": dict(item=G.rail(), floor="travertine"), "o": dict(item=F.lamp("cloud"), walk=True),
                 "L": dict(item=G.slounger(0.5), split=2), "S": dict(item=G.shower(), floor="paving"),
@@ -81,7 +81,7 @@ def spa():
                 "u": dict(item=G.parasol("grey", 26), floor="paving"), "D": dict(item=G.daybed(), floor="paving"),
                 "M": dict(item=G.massage()), "q": dict(item=F.counter("dark", (104, 64, 40), ["towels", "flowers", "bottles"], hgt=12)), "U": dict(item=G.water((240, 250, 252), (250, 250, 250), "cold")),
                 "i": dict(item=G.gym("spin"), floor="darkwood"), "z": dict(item=F.who("anim"), floor="darkwood"), "E": dict(item=F.kiosk("water"), floor="darkwood")},
-        labels={"1": "Empfang Zentropia", "2": "Beckenhalle", "3": "Ruheraum · Tauchbecken", "7": "Behandlungsräume", "8": "Spinning"})
+        labels={"1": "Empfang Zentropia", "2": "Beckenhalle", "3": "Ruheraum · Tauchbecken", "4": "Whirlpool", "7": "Behandlungsräume", "8": "Spinning"})
     return room
 
 
@@ -258,29 +258,26 @@ def xtra_time():
 
 
 def first_wine():
-    """First, Wine nach der Draufsicht: Terrasse zwischen den weissen Zimmertrakten unter 4 Pyramidenzelten, Theke mit rot-weissem
-    Ziegelmuster an der Stirnseite, darunter 17 Tische in 4 Reihen (gelb karierte Decken), Bogen-Rankgitter, Bougainvillea unten rechts,
-    Zugang unten links."""
-    p = Plan(17, 22)
-    p.north(0, 16, 0, "···············")
-    p.t(5, 4, "bbbbbb").t(12, 4, "s").t(2, 4, "s").t(7, 6, "1")
-    cols = (2, 6, 10, 14)
+    """First, Wine, massgetreu nach der Draufsicht des Rundgangs ng5PNN2tkG1 im Raster 0,75 m je Feld: Terrasse 12 x 16 m zwischen den
+    weissen Zimmertrakten unter den Pyramidenzelten, Theke an der Stirnseite, 22 Tische (gezaehlt): vier Spalten in vier Reihen, dazu
+    einzelne am Mittelgang und links unten; Holzkisten mit Pflanzen vorn, Rankgitter, Bougainvillea unten rechts, Zugang unten links."""
+    p = Plan(18, 30)
+    p.north(0, 17, 0, "················")
+    p.t(5, 4, "bbbbbb").t(4, 6, "s").t(9, 6, "s").t(12, 6, "k").t(7, 5, "1")
     for j, y in enumerate((8, 11, 14, 17)):
-        for i, x in enumerate(cols):
-            p.t(x, y, "t" if (i + j) % 2 else "T")
-    p.t(12, 19, "t")
-    p.t(4, 9, "g").v(4, 12, "g").t(8, 9, "g").t(12, 12, "g").t(8, 15, "g")
-    p.t(1, 6, "k").t(15, 6, "k").t(14, 19, "V").t(15, 19, "V").t(15, 20, "V").t(14, 20, "V").t(1, 13, "k").t(15, 10, "k")
+        for i, x in enumerate((3, 6, 10, 14)): p.t(x, y, "t" if (i + j) % 2 else "T")
+    p.t(8, 9, "t").t(2, 21, "T").t(5, 21, "t").t(2, 24, "t").t(5, 24, "T").t(12, 19, "T")
+    p.v(12, 12, "g").t(6, 19, "g").t(1, 6, "k").t(16, 9, "k").t(1, 13, "k")
+    p.r(8, 21, 16, 28, "e").r(1, 26, 2, 28, "e").r(6, 26, 7, 28, "e").t(8, 20, "V").t(10, 20, "V").t(13, 20, "V").t(16, 20, "V").t(7, 22, "V").t(7, 24, "V")
     p.exit(4)
-    room = Room("First, Wine", str(p), floor="paving", wall="wing",
+    room = Room("First, Wine", str(p), floor="paving", wall="wing", walls={"e": dict(style="hedge")},
         legend={"b": dict(item=F.counter("brickmosaic", (250, 250, 248), ["bottles", "glasses", "bottles", "bread"], staff=2, hgt=15)),
                 "s": dict(item=G.piece("stele")), "g": dict(item=G.trellis()), "k": dict(item=F.plant("ficus", (176, 126, 78))),
                 "V": dict(item=F.plant("flowers", (176, 126, 78))),
                 "t": dict(item=F.table("square", cloth=(250, 236, 150), check=(226, 180, 60), chairc=(250, 250, 250), style="wire", guests=0.6)),
                 "T": dict(item=F.table("square", cloth=(250, 236, 150), check=(226, 180, 60), chairc=(236, 190, 80), style="rattan", guests=0.6))},
         labels={"1": "First, Wine"})
-    G.tentroof(room, 1, 3, 15, 5)
-    for x0, y0 in ((1, 7), (9, 7), (1, 13), (9, 13)): G.tentroof(room, x0, y0, x0 + 6, y0 + 5)
+    for x0, y0 in ((1, 6), (9, 6), (1, 13), (9, 13)): G.tentroof(room, x0, y0, x0 + 7, y0 + 6)
     return room
 
 
