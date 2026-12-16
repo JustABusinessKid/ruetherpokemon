@@ -112,3 +112,12 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   (`enter="shop"`), Glastür „Durchgang“ (`out`, Außentür „Lobby · Durchgang“ an der Westseite des Gebäudes) und Tür La Sal.
   Der Shop hat eine Tür zurück in die Lobby. Die Halle hat keinen Rundgang: Maße und Möblierung sind nicht belegt.
 - Geprüft: draußen → Lobby (Ankunft am Südeingang) → Shop → Lobby (Ankunft an der Shop-Tür), ohne Konsolenfehler; 677 Tests.
+
+### v4c: Lobby, Korrekturen vom 16.12.2026
+
+- Sebi: „Rechts an der Rezeption vorbei ist auch ein Durchgang“ → Anmeldung mit Rückwand steht frei in der Hallenmitte (x 26–32),
+  links und rechts je ein Gang. „Die Tür ins La Sal ist hinten, aber nach rechts, nicht gerade durch“ → Tür in der rechten Wand
+  (x 35, y 5–6) statt in der Rückwand.
+- Sebi hat auf der Außenkarte eingezeichnet, wo der Durchgang herauskommt: an der Innenecke der Westfassade am Pflaster
+  (Feld etwa 67/66, −131/−118 m), nicht am alten Schild bei 55/62. `features.PLACES` und `at=` der Tür `u` entsprechend.
+- Zweiter Eingang „Flügel 2000 · Eingang“ im Einschnitt des Gebäudes südlich davon (Feld 60/71), von Sebi eingekreist.

@@ -66,11 +66,12 @@ POOLS = {
 # Orte: (x, y, Name, Innenkarte oder None). Mit Innenkarte entsteht eine Tuer am naechsten begehbaren Feld an der Wand.
 PLACES = [
     (-112, -138, "Rezeption Palace · Salinas · Piacere", "lobby-palace"),
-    (-166, -142, "Lobby · Durchgang", "lobby-palace"),
+    (-129, -116, "Lobby · Durchgang", "lobby-palace"),      # Innenecke am Pflaster, von Sebi im Bildschirmfoto eingezeichnet
     (-166, -172, "La Sal", "la-sal"),
     (-104, -106, "Shop", "shop"),
     (-116, -72, "Xtra Time", "xtra-time"),
     (-190, -88, "Flügel 2000", "wing-2000"),
+    (-149, -106, "Flügel 2000 · Eingang", "wing-2000"),            # Einschnitt im Gebaeude, von Sebi eingekreist
     (-170, -28, "Pool Palace", None),
     (-176, 10, "Bossa", None),
     (-128, 6, "Flügel 3000", "wing-3000"),

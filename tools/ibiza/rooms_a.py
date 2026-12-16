@@ -15,8 +15,9 @@ def both(*items):
 
 
 def salinas_lobby():
-    """Lobby nach Sebis Skizze vom 15.12.2026 (er kennt das Haus): Eingang unten in die Halle, Anmeldung rechts, dahinter ein Sitzbereich,
-    an der Rueckwand links der Shop, in der Mitte der Durchgang auf die andere Seite, rechts der Eingang La Sal. Links durch die Glastuer
+    """Lobby nach Sebis Skizze vom 15.12.2026 (er kennt das Haus): Eingang unten in die Halle, Anmeldung in der Mitte (links und rechts
+    geht es daran vorbei), dahinter ein Sitzbereich, an der Rueckwand links der Shop und der Durchgang auf die andere Seite, der Eingang
+    La Sal hinten in der rechten Wand. Links durch die Glastuer
     die Salinas-Halle mit der Bar; diese nach der Draufsicht des Rundgangs UCAuJm9KWxE (1 Feld = 1,25 m): Steingang von der Glastuer zur
     Fensterfront, suedlich davon die Bar mit vorspringendem Mittelteil, noerdlich das Parkettfeld im Saeulenraster 5 x 5 Felder mit
     Tischraster und Sofainseln, an der Nordwand Buehne mit tuerkisem Vorhang und die Tuer zum Xtra Time. Halle selbst: kein Rundgang."""
@@ -46,13 +47,13 @@ def salinas_lobby():
         for x, c in enumerate(row): p.g[y + D][x] = c
     # ---- Halle: Rueckwand mit Shop, Durchgang, La Sal
     p.r(22, 0, 35, 35, "#").r(22, 12 + D, 22, 17 + D, "G").r(22, 18 + D, 22, 20 + D, ".").r(23, 3, 34, 34, ".")
-    p.t(23, 1, "·HHOO·DD·LL·").t(26, 2, "hh").t(29, 2, "uu").t(32, 2, "ll")
+    p.t(23, 1, "·HHOO·DD····").t(26, 2, "hh").t(29, 2, "uu").v(35, 5, "ll")      # La Sal: hinten, aber in der rechten Wand
     p.t(25, 4, "5").t(29, 4, "9").t(33, 4, "6")
     # ---- Sitzbereich hinter der Anmeldung
     p.r(26, 8, 31, 13, ";").t(27, 8, "sss").t(27, 13, "nnn").t(26, 10, "c").t(31, 11, "c").t(28, 10, "f").t(29, 11, "f")
-    p.v(34, 6, "ww").v(34, 10, "ww").t(33, 8, "m").v(23, 8, "EE").v(23, 12, "EE").t(24, 10, "m").t(23, 5, "P").t(34, 4, "P").t(34, 14, "P").t(28, 15, "o")
-    # ---- Anmeldung vor ihrer Rueckwand, links daran vorbei geht es nach hinten
-    p.r(26, 17, 34, 19, "#").t(26, 18, "ii·NNNNN·").t(27, 21, "rrrrrrr").t(30, 23, "1")
+    p.v(34, 8, "ww").v(34, 11, "ww").t(33, 10, "m").v(23, 8, "EE").v(23, 12, "EE").t(24, 10, "m").t(23, 5, "P").t(34, 3, "P").t(34, 14, "P").t(28, 15, "o")
+    # ---- Anmeldung vor ihrer Rueckwand, links und rechts daran vorbei geht es nach hinten
+    p.r(26, 17, 32, 19, "#").t(26, 18, "ii·NNNN").t(26, 21, "rrrrrr").t(29, 23, "1")
     # ---- Eingangsbereich
     p.t(24, 30, "sss").t(25, 31, "f").t(24, 32, "nnn").t(23, 34, "a").t(34, 24, "k").t(33, 31, "y").t(32, 30, "e").t(34, 33, "z").t(34, 28, "P").t(23, 23, "P").t(29, 27, "o")
     p.exit(29)
@@ -64,7 +65,7 @@ def salinas_lobby():
                "X": dict(deco=G.door((236, 240, 240), "glass"), split=2), "j": dict(enter="xtra-time", name="Eingang Xtra Time"),
                "H": dict(deco=G.shelf("goods", (236, 228, 210)), split=2), "O": dict(deco=G.door((236, 240, 240), "glass"), split=2),
                "h": dict(enter="shop", name="Shop"), "D": dict(deco=G.door((236, 240, 240), "glass"), split=2),
-               "u": dict(enter="out", at=(-166, -142), name="Durchgang")},
+               "u": dict(enter="out", at=(-129, -116), name="Durchgang")},
         legend={"r": dict(item=F.counter("travertine", (250, 244, 230), ["monitor", "papers", "bell", "monitor", "flowers", "monitor"], staff=3)),
                 "s": dict(item=F.sofa(CREAM, (70, 120, 190), "s")), "n": dict(item=F.sofa(CREAM, (250, 250, 250), "n")), "c": dict(item=F.armchair(CREAM)),
                 "f": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False, deco="flower")), "P": dict(item=F.plant("palm", (60, 130, 150))),
