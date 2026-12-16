@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797366217,
+ "lastMsgTime": 1797398994,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 175506,
+   "sats": 177866,
    "dex": 20,
    "trophies": 103,
    "mastered": 6,
    "level": 40,
-   "xp": 5210,
+   "xp": 5350,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797362835476
+   "t": 1797398992291
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797398975787,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat Tür 16 im Adventskalender geschafft!",
+   "m": "Co2ldHMXYJmXO4gz"
+  },
   {
    "at": 1797362683285,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "catch",
    "text": "hat einen legendären Ramona Rüther gefangen!",
    "m": "hw_GwItpmFZfiJiS"
-  },
-  {
-   "at": 1795985534355,
-   "nickname": "BTC",
-   "kind": "achievement",
-   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
-   "m": "ZUJlJ3zgLoJtV0W8"
   }
  ],
  "wichtel": {}
