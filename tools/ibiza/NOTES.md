@@ -121,3 +121,19 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Sebi hat auf der Außenkarte eingezeichnet, wo der Durchgang herauskommt: an der Innenecke der Westfassade am Pflaster
   (Feld etwa 67/66, −131/−118 m), nicht am alten Schild bei 55/62. `features.PLACES` und `at=` der Tür `u` entsprechend.
 - Zweiter Eingang „Flügel 2000 · Eingang“ im Einschnitt des Gebäudes südlich davon (Feld 60/71), von Sebi eingekreist.
+
+## Außenkarte v25: Abgleich mit dem amtlichen Orthofoto (Sebi 2026-12-16: „wirkt immer noch stark improvisiert“)
+
+- Neue Vorlage: PNOA-Orthofoto (IGN España, CC BY 4.0, WMS `www.ign.es/wms-inspire/pnoa-ma`, Schicht OI.OrthoimageCoverage), im
+  Kachelraster Zoom 20 (ca. 12 cm je Pixel) nur im Scratchpad (`pnoa.py` → sat20.png, `frame1.py`, `air.py`, `cmp2.py` = Render neben
+  Orthofoto). Schärfer als die bisherige Vorlage; Aufnahmedatum anders (Möblierung der Strandclubs weicht ab).
+- Aus dem Orthofoto abgemessen und in `features.py`: Nassau (9 Schirmreihen in 3 Blöcken zwischen roten Teppichwegen, Sonnensegel vor dem
+  Haus, Pergola-Anbau West), Tanit (4 Reihen, Sandweg in der Mitte, zwei weiße Segel), Beachouse (lose Strohschirme, Holzsteg), wenige
+  Liegen am Palace-Strand, zwei Tennis-Sandplätze und der Platz mit runden Baumkübeln westlich von White Island, Holzrampe der Brücke,
+  Portofino (graues Haus + weiße Pergola im Westen statt Holzdeck), zweites Becken südlich des Pools White Island entfernt.
+- `data/parasols.json`: weiße Schirme aus dem Orthofoto erkannt (Scratchpad `par.py`: Differenz zweier Glättungen des Minimum-Kanals,
+  Fläche 2–7,5 m², rundlich; trifft an den Pools etwa 85–90 %, dichte Clubfelder nicht → die kommen gezählt aus BEDFIELDS).
+  `placed.air_parasols` setzt sie; `props._pool_rings` erzeugt dann keine eigenen Schirme mehr.
+- `data/roof.png` neu aus dem Orthofoto (`roof2.py`): mehr Solarflächen erkannt.
+- Offen: Pool White Island folgt noch dem OSM-Umriss (echt: Schlüsselloch-Form); Rasenflächen und Pflaster stammen noch aus den alten
+  Masken (veg/tone); Dachformen der Strandclubs; Türpositionen sind nur dort belegt, wo Sebi sie gezeigt hat.

@@ -5,6 +5,7 @@ import scene as S
 # OSM-Gebaeude, die ersetzt oder nicht gezeichnet werden
 DROP_BUILDINGS = set()
 DROP_WAYS = set()
+DROP_POOLS = {290510991}          # im Orthofoto (PNOA) kein zweites Becken suedlich des Pools White Island: dort stehen Liegen
 ROAD_WIDTH = {}
 # zusaetzliche Gebaeude (Polygon ohne Schlusspunkt)
 EXTRA_BUILDINGS = [
@@ -30,7 +31,7 @@ BUILD = {
     217428803: dict(style="palace", floors=4, saw=45, name="4000"),
     367058532: dict(style="palace", floors=3, saw=60, name="5000"),
     217428805: dict(style="white", floors=2, name="kongress"),
-    222520313: dict(style="wood", floors=1, name="portofino"),
+    222520313: dict(style="white", floors=1, name="portofino"),
     117455824: dict(style="wi", floors=4, name="wi-haupt"),
     290484151: dict(style="wi", floors=4, name="9000"),
     290484152: dict(style="wi", floors=4, name="6000"),
@@ -51,7 +52,10 @@ BUILD = {
 PITCH = {367057339: "fussball", 367057340: "multi", 367057343: "tennis", 367057344: "tennis"}
 
 # zusaetzliche Sportplaetze: (Art, Rechteck-Ecken)
-EXTRA_PITCH = []
+EXTRA_PITCH = [                    # zwei Sandplaetze westlich von White Island (im Orthofoto abgemessen, nicht in OSM)
+    ("tennis", [(-13.4, 71.1), (18.9, 87.5), (12.6, 98.3), (-19.5, 81.9)]),
+    ("tennis", [(-21.0, 87.2), (10.6, 103.6), (-0.2, 118.8), (-29.3, 100.2)]),
+]
 
 # Pools nach OSM-Nummer: rows = Abstaende der Liegenreihen vom Beckenrand (m), gap = Anteil Luecken, style, parasol
 POOLS = {
@@ -126,8 +130,12 @@ LATE_GROUND = [
     ("circle", (40.5, -34.5, 7.5), S.LAWN, 0),        # Insel im Kreisel
     ("circle", (-83, -146.5, 5.5), S.LAWN, 0),        # Insel im Vorplatz Palace
     ("line", [(-35, -7), (-27, -4), (2, 27), (9, 34)], S.DECK, 2.8),     # Holzbruecke ueber die Zufahrt
-    ("line", [(86, 150), (86, 177)], S.DECK, 1.6), ("line", [(170, 154), (170, 183)], S.DECK, 1.6),   # Stege der Strandclubs
-    ("line", [(-25, 140), (-25, 168)], S.DECK, 1.6),
+    # Strandclubs nach dem Orthofoto: Nassau mit roten Teppichwegen zwischen den Schirmreihen, Tanit mit Sandwegen, Beachouse mit Holzsteg
+    ("line", [(161, 157.2), (205, 157.2)], S.TERRA, 1.5), ("line", [(157, 164.4), (196.5, 164.4)], S.TERRA, 1.5),
+    ("line", [(163.2, 157.2), (163.2, 176.6)], S.TERRA, 1.5), ("line", [(184, 156), (184, 180)], S.TERRA, 1.6),
+    ("line", [(94.4, 148), (94.4, 168)], S.DIRT, 2.2), ("line", [(77, 151), (110, 151)], S.DIRT, 1.4), ("line", [(111, 153.6), (125, 153.6)], S.PAVE, 1.2),
+    ("line", [(-21.5, 138), (-21.5, 155)], S.DECK, 1.6),
+    ("line", [(6, 40), (-4.5, 68)], S.DECK, 3.6),                        # Holzrampe der Bruecke am Platz mit den Baumkuebeln
 ]
 
 import math as _m
@@ -158,6 +166,22 @@ PROPS = [
     # Strand und Meer
     dict(k="daybed", x=-34, y=-186, ang=0.4), dict(k="daybed", x=-33, y=-181, ang=0.4), dict(k="parasol", x=-17, y=-190, R=16, var=1, kind="color1"),
     dict(k="lifeguard", x=17, y=170), dict(k="volley", x=-78, y=163, ang=0.05),
+    # Strandclubs: weisse Sonnensegel vor Nassau und Tanit, Pergola am Portofino
+    dict(k="sail", x=182.5, y=153, pts=[(-16.5, -3.6), (16.5, -3.6), (16.5, 3.6), (-16.5, 3.6)], col=_P.WH0),
+    dict(k="pergola", x=168.5, y=146.5, w=5, h=10, ang=0, col=_P.WH1, post=_P.WH3),
+    dict(k="sail", x=88.7, y=149, pts=[(-2.3, -2), (2.3, -2), (2.3, 2), (-2.3, 2)], col=_P.WH0), dict(k="sail", x=102.3, y=150, pts=[(-2.3, -2), (2.3, -2), (2.3, 2), (-2.3, 2)], col=_P.WH0),
+    dict(k="pergola", x=-137.5, y=103.5, w=19, h=14, ang=0, col=_P.WH1, post=_P.WH3),
+    # Platz mit den runden Baumkuebeln westlich von White Island
+    dict(k="crown", x=12.1, y=53.6, R=24, var=0, kind="olive", trunk=True),
+    dict(k="crown", x=21.6, y=53.8, R=24, var=1, kind="olive", trunk=True),
+    dict(k="crown", x=8, y=61.4, R=24, var=2, kind="olive", trunk=True),
+    dict(k="crown", x=17.5, y=61.4, R=24, var=3, kind="olive", trunk=True),
+    dict(k="crown", x=3.9, y=69, R=24, var=4, kind="olive", trunk=True),
+    dict(k="crown", x=13.5, y=69, R=24, var=0, kind="olive", trunk=True),
+    dict(k="crown", x=9.4, y=76.8, R=24, var=1, kind="olive", trunk=True),
+    dict(k="crown", x=34.6, y=58.8, R=24, var=2, kind="olive", trunk=True),
+    dict(k="crown", x=29.5, y=68.5, R=24, var=3, kind="olive", trunk=True),
+    dict(k="crown", x=24.5, y=78.1, R=24, var=4, kind="olive", trunk=True),
     dict(k="boat", x=70, y=252, ang=0.25, kind="yacht"), dict(k="boat", x=-160, y=258, ang=-0.2, kind="catamaran"), dict(k="boat", x=205, y=264, ang=3.0, kind="yacht"),
     dict(k="boat", x=-30, y=236, ang=0.6, kind="dinghy"), dict(k="boat", x=150, y=243, ang=-0.4, kind="jetski", wake=True), dict(k="boat", x=-230, y=246, ang=0.1, kind="jetski", col=_P.BLUE, wake=True),
     dict(k="boat", x=32, y=216, ang=0.3, kind="pedalo"), dict(k="boat", x=38, y=219, ang=-0.2, kind="pedalo", col=_P.RED), dict(k="boat", x=124, y=217, ang=1.2, kind="pedalo", col=_P.TEAL),
@@ -177,23 +201,30 @@ PROPS = [
 ]
 # Liegen- und Bettenfelder: rect (x0, y0, x1, y1), ang (Grad, Drehung des Rasters), sx/sy Abstand, kind bed|daybed|balibed, parasol
 BEDFIELDS = [
-    dict(rect=(66, 151, 106, 176), kind="daybed", sx=3.0, sy=3.1, aisle=1.4, gap=0.04, jit=0.1, face=90),
-    dict(rect=(140, 155, 200, 183), kind="daybed", sx=3.0, sy=3.1, aisle=1.4, gap=0.04, jit=0.1, face=90),
-    dict(rect=(-46, 141, -4, 166), kind="daybed", sx=3.2, sy=3.2, gap=0.06, jit=0.1, face=90, args=dict(pillow=(214, 196, 160))),
-    dict(rect=(-160, 168, -100, 186), kind="bed", sx=1.6, sy=5.6, gap=0.2, face=-90, parasol="white", parasol_every=2, pr=13, occ=0.6),
-    dict(rect=(-200, 24, -184, 46), kind="bed", sx=3.4, sy=4.4, gap=0.5, face=-70, parasol="white", parasol_every=1, pr=15, jit=1.2, turn=1.2),
+    # Reihen, Abstaende und Luecken aus dem Orthofoto (PNOA) gezaehlt: je Schirm zwei Liegen
+    # Nassau: zwischen den roten Teppichwegen 3 Bloecke, oben 2 und unten 7 Reihen
+    dict(rect=(152.6, 159.3, 160.7, 162.0), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(165.0, 159.3, 182.3, 162.0), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(185.6, 159.3, 202.9, 162.0), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(152.6, 166.6, 160.7, 181.8), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(165.0, 166.6, 182.3, 181.8), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(185.6, 166.6, 202.9, 181.8), kind="bed", sx=1.15, sy=2.5, gap=0.02, jit=0.08, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(79.5, 152.3, 111, 157), kind="bed", sx=1.75, sy=4.2, aisle=1.5, gap=0.02, jit=0.1, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
+    dict(rect=(75.5, 161, 111, 165.5), kind="bed", sx=1.75, sy=4.1, aisle=2.0, gap=0.04, jit=0.1, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),   # Tanit: 4 Reihen
+    dict(rect=(-40, 143, -7, 169), kind="bed", sx=1.9, sy=4.4, aisle=1.2, gap=0.3, jit=1.5, turn=0.5, face=-90, parasol="straw", parasol_every=2, pr=15, occ=0.6),   # Beachouse: lose Strohschirme
+    dict(rect=(-242, 173, -206, 185), ang=24, kind="bed", sx=1.5, sy=4.0, gap=0.25, jit=0.3, face=-90, occ=0.5),                                                    # wenige Liegen am Palace-Strand
 ]
 # Terrassen: rect, sx/sy, table (Argumente fuer sprites.table), parasol
 TERRACES = [
     dict(rect=(-8, -150, 5, -143), sx=3.4, sy=3.4, table=dict(chairs=4, cloth=_P.WH0, chair=_P.WH0)),                          # Il Palazzo, Pergola-Terrasse
     dict(rect=(-193, -199, -171, -151), sx=4.4, sy=4.6, parasol="white", pr=19, stagger=True, table=dict(chairs=4)),          # La Sal, Blick auf die Salinen
-    dict(rect=(-146, 114, -102, 121), sx=3.2, sy=3.2, table=dict(chairs=4, top=(120, 92, 62), chair=(40, 40, 46))),            # Portofino
+    dict(rect=(-146, 97, -129, 110), sx=3.2, sy=3.2, table=dict(chairs=4, top=(120, 92, 62), chair=(40, 40, 46))),             # Portofino: unter der weissen Pergola westlich des Hauses
     dict(rect=(-128, -63, -106, -58), sx=3.4, sy=3.4, table=dict(chairs=3, top=(150, 110, 70), chair=(110, 40, 50))),          # Xtra Time draussen
     dict(rect=(-58, -68, -46, -60), sx=3.2, sy=3.2, table=dict(chairs=3, top=_P.WH0, chair=(150, 150, 70)), ang=28),           # Gavina
     dict(rect=(96, 34, 108, 44), sx=3.0, sy=3.2, table=dict(chairs=4, top=_P.WH0, chair=_P.YELLOW)),                           # Sa Figuera
     dict(rect=(84, 29, 92, 48), sx=3.4, sy=3.4, table=dict(chairs=2, cloth=_P.WH0, chair=(170, 130, 80))),                     # First, Wine
     dict(rect=(86, 145, 110, 148), sx=3.2, sy=3.0, table=dict(chairs=4, top=(170, 130, 80))),                                  # Nassau Tanit
-    dict(rect=(176, 152, 198, 154), sx=3.2, sy=3.0, table=dict(chairs=4, top=(170, 130, 80))),
+    dict(rect=(168, 151, 198, 155), sx=3.2, sy=3.0, table=dict(chairs=4, top=(170, 130, 80))),                                 # Nassau, unter dem Sonnensegel
 ]
 # parkende Autos entlang von Linien: line ((x0, y0), (x1, y1)), turn (Grad zur Linie), step, fill
 CARROWS = [

@@ -91,7 +91,7 @@ def buildings():
 @functools.lru_cache(None)
 def pools():
     import features
-    out = [dict(id=o["id"], m=o["m"]) for o in ways(lambda t: t.get("leisure") == "swimming_pool") if closed(o["m"])]
+    out = [dict(id=o["id"], m=o["m"]) for o in ways(lambda t: t.get("leisure") == "swimming_pool") if closed(o["m"]) and o["id"] not in features.DROP_POOLS]
     out += [dict(id=f"p{i}", m=list(p) + [p[0]]) for i, p in enumerate(features.EXTRA_POOLS)]
     return out
 

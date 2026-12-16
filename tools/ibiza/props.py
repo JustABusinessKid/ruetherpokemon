@@ -75,7 +75,7 @@ def _pool_rings(G, bmask):
                             h = _h(x, y, 6)
                             out.append(dict(k="bed", x=px, y=py, ang=ang, seed=int(h * 1e6), occ=h < 0.52, towel=_h(x, y, 7) < 0.6, style=cfg.get("style", "taupe")))
                             taken[max(0, gy - 2):gy + 3, max(0, gx - 2):gx + 3] = True
-                        elif slot == 2 and _h(x, y, 8) < 0.7 and not ptaken[gy, gx]:
+                        elif slot == 2 and _h(x, y, 8) < 0.7 and not ptaken[gy, gx] and not (F.DATA / "parasols.json").exists():   # Schirme stehen sonst nach dem Orthofoto (placed.air_parasols)
                             ptaken[max(0, gy - 9):gy + 10, max(0, gx - 9):gx + 10] = True
                             out.append(dict(k="parasol", x=px + nx * 6 - ux * 6, y=py + ny * 6 - uy * 6, R=cfg.get("pr", 17), var=int(_h(x, y, 9) * 3), kind=cfg.get("parasol", "white")))
                     s += 1.0

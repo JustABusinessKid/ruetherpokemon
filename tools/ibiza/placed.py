@@ -111,7 +111,7 @@ def fields(G, bmask):
                 h = _h(x, y, 21)
                 if h < f.get("gap", 0.08): continue
                 c = _cls(G, x, y)
-                if c is None or c in S.WATER or c in (S.SCRUB, S.PINE, S.ASPH) or bmask[int(S.g(x, y)[1]), int(S.g(x, y)[0])]: continue
+                if c is None or c in S.WATER or c in (S.SCRUB, S.PINE, S.ASPH) or c in f.get("avoid", ()) or bmask[int(S.g(x, y)[1]), int(S.g(x, y)[0])]: continue
                 jx, jy = (_h(x, y, 22) - 0.5) * f.get("jit", 0.3), (_h(x, y, 23) - 0.5) * f.get("jit", 0.3)
                 ang = a + math.radians(f.get("face", -90)) + (_h(x, y, 24) - 0.5) * f.get("turn", 0.12)
                 kind = f.get("kind", "bed")
@@ -139,6 +139,25 @@ def fields(G, bmask):
                     out.append(_obj("person", x + (_h(x, y, 34) - 0.5) * 1.4, y + 0.75, seed=int(h * 7e5)))
                 if f.get("parasol") and _h(x, y, 32) < f.get("parasol_p", 1.0):
                     out.append(_obj("parasol", x, y + 0.9, R=f.get("pr", 17), var=int(h * 3), kind=f["parasol"]))
+    return out
+
+
+def air_parasols(G, bmask):
+    """Weisse Schirme dort, wo sie im Orthofoto stehen (data/parasols.json aus dem Scratchpad-Werkzeug par.py): an den Pools und auf den
+    Wiesen. Die Schirmfelder der Strandclubs sind dicht gepackt und kommen als gezaehlte Reihen aus features.BEDFIELDS."""
+    import json
+    f = F.DATA / "parasols.json"
+    if not f.exists(): return []
+    out = []
+    skip = [b["rect"] for b in features.BEDFIELDS] + [(160, 118, 206, 158), (76, 120, 114, 152), (-40, 114, 0, 140)]
+    pm = S.mask_poly([p["m"] for p in S.pools()]); pd = ndi.distance_transform_edt(~pm) / S.GP
+    for x, y, r in json.loads(f.read_text(encoding="utf-8")):
+        if not _inframe(x, y, 3) or any(a - 2 < x < c + 2 and b - 2 < y < d + 2 for a, b, c, d in skip): continue
+        cl = _cls(G, x, y); gx, gy = (int(v) for v in S.g(x, y))
+        if cl not in (S.PAVE, S.TERRA, S.SOIL, S.LAWN, S.SAND, S.DECK, S.DUNE) or bmask[gy, gx] or pm[gy, gx]: continue
+        out.append(_obj("parasol", x, y, R=int(min(17, max(12, r * 12.8))), var=int(_h(x, y, 61) * 3), kind="white"))
+        if pd[gy, gx] > 11:              # abseits der Pool-Reihen: zwei Liegen unter dem Schirm
+            for s in (-0.6, 0.6): out.append(_obj("bed", x + s, y + 0.9, ang=-math.pi / 2 + (_h(x, y, 62) - 0.5) * 0.3, seed=int(_h(x + s, y, 63) * 1e6), occ=_h(x + s, y, 64) < 0.5, towel=_h(x + s, y, 65) < 0.6, style="taupe"))
     return out
 
 
@@ -278,4 +297,4 @@ def decor(G, hotel, bmask):
 
 
 def build(G, hotel, bmask):
-    return decor(G, hotel, bmask) + walls(G) + lamps(G, hotel) + fields(G, bmask) + beach(G, bmask) + carrows() + sea(G) + flamingos(G) + people(G, hotel, bmask)
+    return decor(G, hotel, bmask) + walls(G) + lamps(G, hotel) + fields(G, bmask) + air_parasols(G, bmask) + beach(G, bmask) + carrows() + sea(G) + flamingos(G) + people(G, hotel, bmask)
