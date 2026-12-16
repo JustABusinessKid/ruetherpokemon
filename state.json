@@ -1,38 +1,38 @@
 {
  "v": 1,
- "lastMsgTime": 1797402267,
+ "lastMsgTime": 1797402563,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 50951,
+   "sats": 50961,
    "dex": 20,
    "trophies": 58,
    "mastered": 6,
    "level": 30,
-   "xp": 3580,
+   "xp": 3600,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797402266917
+   "t": 1797402345057
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 177866,
+   "sats": 178541,
    "dex": 20,
-   "trophies": 103,
+   "trophies": 104,
    "mastered": 6,
    "level": 40,
-   "xp": 5350,
+   "xp": 5850,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797398992291
+   "t": 1797402560906
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -115,17 +115,24 @@
    "since": 1791657429214
   },
   "kieser": {
-   "ownerId": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+   "ownerId": "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k",
    "leader": {
-    "id": "micha",
+    "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "level": 5,
-   "since": 1797402267579
+   "since": 1797402561514
   }
  },
  "events": [
+  {
+   "at": 1797402561514,
+   "nickname": "BTC",
+   "kind": "arena",
+   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
+   "m": "H7y3ipVMivXmefib"
+  },
   {
    "at": 1797402267579,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "9H3Yg1URJ5StwZ8e"
-  },
-  {
-   "at": 1796128492260,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Hildegard erschaffen!",
-   "m": "_Awpy6euM80dxh-7"
   }
  ],
  "wichtel": {}
