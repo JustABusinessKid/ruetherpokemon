@@ -135,18 +135,24 @@ def kids():
 
 
 def beachclub(name, style):
-    """Strandclub: Kueche und Bar unter Dach, Holzdeck offen zum Strand, Betten im Sand, Meer vorn. style: nassau | tanit | beachouse"""
-    W = 40
-    p = Plan(W, 28)
-    p.north(0, W - 1, 0)
-    p.t(2, 1, "KKKKK").t(9, 1, "E").t(12, 1, "SSSSSSSS").t(22, 1, "AA").t(26, 1, "WWWW").t(32, 1, "WWWW")
-    p.r(1, 3, W - 2, 12, "=")
-    p.t(12, 4, "bbbbbbbb").r(14, 8, 21, 10, "I") if style != "beachouse" else p.t(12, 4, "bbbbbbbb")
-    p.t(3, 4, "dd").t(2, 7, "s").t(2, 9, "ss").t(5, 8, "f").t(2, 11, "ss")
-    p.lattice(25, 5, 37, 11, 4, 3, "t", on="=").t(8, 6, "o").t(24, 8, "o").t(32, 8, "o").t(10, 11, "1").t(30, 12, "2")
-    if style == "beachouse": p.lattice(12, 7, 21, 11, 3, 2, "t", on="=").t(7, 10, "y")
-    p.cut(14)                                       # Strand, Betten und Meer liegen auf der Aussenkarte
-    p.r(18, 11, 21, 12, "=").exit(20)
+    """Nassau Tanit und Beachouse. Umriss nach den Daechern im Orthofoto (1 Feld = 1,25 m); Ausstattung ohne Quelle (kein Rundgang, kein Plan).
+    tanit: Halle unter dem Solardach 25 x 10 m, davor die ueberdachte Terrasse 25 x 6 m, Zugang vom Strand ueber den Sandweg in der Mitte.
+    beachouse: weisses Zeltdach, Halle 30 x 10 m, dahinter mittig der Kuechen- und Bartrakt 14 x 9 m, Zugang ueber den Holzsteg."""
+    if style == "tanit":
+        p = Plan(22, 17)
+        p.north(0, 21, 0, "·SSSSSSS·E·KKKKK·AA·")
+        p.t(2, 4, "bbbbbbb").t(18, 4, "dd").v(1, 6, "sss").t(2, 7, "f").t(2, 9, "f")
+        p.lattice(5, 7, 19, 9, 3, 2, "t").t(11, 5, "1").t(10, 10, "2")
+        for x in (1, 5, 9, 12, 16, 20): p.t(x, 11, "C")
+        p.lattice(2, 13, 20, 15, 3, 2, "t").t(4, 12, "o").t(17, 12, "o").t(15, 14, "3")
+        p.r(9, 13, 11, 15, ".").exit(10)
+    else:
+        p = Plan(26, 19, " ")
+        p.r(6, 0, 18, 8, "#").r(7, 3, 17, 8, ".").t(7, 1, "·SSSSS·E·KK").t(8, 4, "bbbbbbb").t(16, 4, "dd")
+        p.r(0, 6, 25, 18, "#").r(1, 9, 24, 17, ".").r(7, 6, 17, 8, ".").t(1, 7, "·WW·").t(20, 7, "·WW·")
+        p.lattice(2, 10, 17, 16, 3, 3, "t").v(24, 10, "sss").t(23, 11, "f").t(21, 14, "y").t(23, 14, "y").t(21, 16, "y").t(23, 16, "y")
+        p.t(12, 7, "1").t(9, 12, "2").t(22, 13, "3").t(5, 12, "o").t(15, 12, "o")
+        p.r(10, 15, 12, 17, ".").exit(11)
     col = {"nassau": ((252, 250, 244), (120, 190, 200)), "tanit": ((252, 250, 244), (226, 120, 90)), "beachouse": ((236, 220, 190), (150, 170, 120))}[style]
     return Room(name, str(p), floor="deck", wall={"nassau": "white", "tanit": "bamboo", "beachouse": "slat"}[style],
         floors={"=": "deck", ":": "sand", "~": "sea"},
@@ -160,8 +166,8 @@ def beachclub(name, style):
                 "o": dict(item=F.lamp("rattan" if style != "nassau" else "globe"), walk=True), "y": dict(item=G.gym("mat"), floor="deck"),
                 "D": dict(item=G.daybed(col[0], (190, 150, 100), canopy=style != "beachouse"), floor="sand"), "L": dict(item=G.lounger(0.6, robe=False, frame=(190, 150, 100)), floor="sand"),
                 "u": dict(item=G.parasol("straw" if style == "beachouse" else "white", 22), floor="sand"), "T": dict(item=G.torch(), floor="sand"),
-                "Y": dict(item=G.tree("palm", 34), floor="sand"), "g": dict(item=F.who("guest"), floor="sand")},
-        labels={"1": name, "2": "Restaurant", "3": "Strandbetten"})
+                "Y": dict(item=G.tree("palm", 34), floor="sand"), "g": dict(item=F.who("guest"), floor="sand"), "C": dict(item=F.column((236, 228, 210)))},
+        labels={"1": name, "2": "Restaurant", "3": "Terrasse" if style == "tanit" else "Yoga"})
 
 
 def nassau():
@@ -279,28 +285,28 @@ def first_wine():
 
 
 def portofino():
-    """Portofino (kein Rundgang; nach Fotos): lang gestreckter, zur Seeseite offener Pavillon unter dunklen Holzlamellen, Theke mit
-    Fliesenrueckwand an der Landseite, graues Sofa mit langen Holztischen, Haengekorbsessel, Korbleuchten, Reihe schwarzer Tische an weissen
-    Stuetzen; hinter den Schiebetueren das dunkle Holzdeck mit Schirmen, davor Duenen und Meer."""
-    p = Plan(34, 24)
-    p.north(0, 33, 0, "·AAAAAAAAAA·E·WWWW·WWWW·WWWW·WWWW·")
-    p.t(2, 4, "bbbbbbbb").t(5, 6, "1")
-    p.t(13, 4, "ssss").t(13, 6, "LLLL").t(13, 8, "LLLL").t(12, 5, "c").t(18, 5, "c")
-    p.t(8, 9, "H").t(22, 9, "H").t(15, 10, "o").t(26, 10, "o").t(5, 10, "o")
-    for x in (21, 24, 27, 30): p.t(x, 5, "C").t(x + 1, 5, "t").t(x + 1, 8, "t")
-    p.lattice(4, 9, 12, 11, 3, 2, "t").t(18, 11, "t").t(30, 11, "t").t(16, 7, "2")
-    p.cut(14, "g")                                  # Glasfront; Deck, Duenen und Meer liegen auf der Aussenkarte
-    p.exit(0, 10)
+    """Portofino. Umriss nach dem Orthofoto (1 Feld = 1,25 m): Halle unter dem dunklen Dach 24 x 16 m, dahinter die Kueche, im Westen die
+    weisse Pergola-Terrasse 22 x 17 m. Kein Rundgang; Ausstattung nach Fotos: Theke mit Fliesenrueckwand an der Landseite, graues Sofa mit
+    langem Holztisch, Haengekorbsessel, Korbleuchten, schwarze Tische an weissen Stuetzen. Wo genau was steht, ist nicht belegt."""
+    p = Plan(40, 19, " ")
+    p.r(19, 0, 39, 16, "#").r(20, 3, 38, 15, ".").t(20, 1, "·AAAAAAAA·E·KKKK·A·")
+    p.t(21, 4, "bbbbbbbb").t(24, 6, "1").t(32, 5, "ssss").t(32, 7, "LLLL").t(31, 6, "c").t(36, 6, "c")
+    for x in (22, 26, 30, 34): p.t(x, 10, "C").t(x + 1, 10, "t")
+    p.t(21, 13, "H").t(37, 13, "H").t(24, 13, "t").t(33, 13, "t").t(25, 8, "o").t(35, 12, "o").t(30, 12, "2")
+    # Pergola-Terrasse im Westen
+    p.r(0, 3, 19, 18, "e").r(1, 5, 18, 17, "=").r(19, 5, 19, 16, "#").r(19, 9, 19, 11, "=")
+    p.lattice(2, 6, 17, 16, 3, 3, "w", on="=").t(9, 7, "3")
+    p.g[16][29] = "x"
     room = Room("Portofino", str(p), floor="bw", wall="white",
         floors={"=": "darkwood", "~": "sand", "S": "sea"},
-        walls={"A": dict(style="azulejo"), "E": dict(deco=G.door((230, 230, 226), "swing")), "W": dict(deco=G.window("garden", curtain=(236, 226, 200))), "g": dict(style="glass"), "e": dict(style="lowwall")},
+        walls={"A": dict(style="azulejo"), "E": dict(deco=G.door((230, 230, 226), "swing")), "K": dict(deco=G.passthru()), "g": dict(style="glass"), "e": dict(style="lowwall")},
         legend={"b": dict(item=F.counter("white", (250, 250, 248), ["food", "salad", "bread", "fruit", "plates"], guard=True, staff=2, role="chef")),
                 "s": dict(item=F.sofa((150, 152, 156), (236, 226, 200), "s", 0.4)), "L": dict(item=F.table("square", (176, 126, 78), chairc=(250, 250, 250), style="rattan", guests=0.5), split=4),
                 "c": dict(item=F.armchair((250, 250, 250), 0.4)), "H": dict(item=G.piece("hangchair")), "o": dict(item=F.lamp("rattan"), walk=True),
                 "C": dict(item=F.column((250, 250, 248))), "t": dict(item=F.table("square", (40, 40, 46), chairc=(60, 56, 54), guests=0.6)),
                 "w": dict(item=F.table("square", (176, 126, 78), chairc=(60, 56, 54), guests=0.6), floor="darkwood"), "u": dict(item=G.parasol("white", 26), floor="darkwood")},
-        labels={"1": "Theke", "2": "Portofino", "3": "Terrasse am Strand"})
-    F.beams(room, (4.5, 6.5, 8.5, 10.5, 12.3), 1, 33, (70, 44, 30))
+        labels={"1": "Theke", "2": "Portofino", "3": "Pergola-Terrasse"})
+    F.beams(room, (6.5, 9.5, 12.5, 15.5), 1, 18, (250, 250, 248))
     return room
 
 

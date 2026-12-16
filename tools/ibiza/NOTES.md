@@ -137,3 +137,17 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - `data/roof.png` neu aus dem Orthofoto (`roof2.py`): mehr Solarflächen erkannt.
 - Offen: Pool White Island folgt noch dem OSM-Umriss (echt: Schlüsselloch-Form); Rasenflächen und Pflaster stammen noch aus den alten
   Masken (veg/tone); Dachformen der Strandclubs; Türpositionen sind nur dort belegt, wo Sebi sie gezeigt hat.
+
+### v25b (2026-12-16): Strandclubs und Portofino innen auf den echten Umrissen, Dächer
+
+- `nassau()`: Halle unter dem Solardach 25 × 11 m, Terrasse unter dem Sonnensegel 33 × 8 m, Pergola-Anbau 5 × 10 m (Maße aus dem
+  Orthofoto). Ausstattung nach Pressefotos (welcometoibiza.com) und Beschreibungen (ibiza-spotlight, seeibiza): blau-weiße Fliesenwand
+  mit Neonschriftzug, marineblaue Polsterbank, Holztische mit beigen Stühlen, Teakdeck, Bar, Sushi-Bar, Lounge mit DJ, Boutique,
+  geschnitzter Buddha am Eingang. Keine Quelle für die Lage der einzelnen Bereiche (kein Rundgang, kein Plan gefunden).
+- `beachclub()` nur noch Tanit (Halle 25 × 10 m + überdachte Terrasse 25 × 6 m) und Beachouse (Halle 30 × 10 m + Küchen-/Bartrakt
+  14 × 9 m dahinter); `portofino()`: Halle 24 × 16 m + Pergola-Terrasse 22 × 17 m im Westen. Ausstattung jeweils ohne Lagequelle.
+- `data/roof.png`: Solar erst ab 2,5 m Abstand zum Gebäuderand (der Randstreifen ist Fassadenschatten), Helligkeitsgrenze 0,46
+  (Nassau-Dach wurde sonst nicht erkannt).
+- Rasen/Gehölz/Pflaster (`veg.png`, `tone.png`) bewusst NICHT neu abgeleitet: das Orthofoto ist ein Sommerbild mit trockenem Rasen
+  (Rasen 113/117/93, Pflaster 171/163/145), die Farbtrennung wäre schlechter als die alte Maske.
+- Werkzeuge der Vorlagen liegen in `tools/ibiza/vorlage/` (laufen im Scratchpad).
