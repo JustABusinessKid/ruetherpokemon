@@ -5,7 +5,7 @@ import scene as S
 # OSM-Gebaeude, die ersetzt oder nicht gezeichnet werden
 DROP_BUILDINGS = set()
 DROP_WAYS = set()
-DROP_POOLS = {290510991}          # im Orthofoto (PNOA) kein zweites Becken suedlich des Pools White Island: dort stehen Liegen
+DROP_POOLS = {290510991, 290510990}          # im Orthofoto (PNOA) kein zweites Becken suedlich des Pools White Island: dort stehen Liegen
 ROAD_WIDTH = {}
 # zusaetzliche Gebaeude (Polygon ohne Schlusspunkt)
 EXTRA_BUILDINGS = [
@@ -15,6 +15,9 @@ EXTRA_BUILDINGS = [
 ]
 EXTRA_POOLS = [
     [(-31, -190), (-23, -194), (-19, -184), (-27, -180)],    # Aussenbecken am Spa
+    # Pool White Island: Schluesselloch-Form aus dem Orthofoto (runder Kopf links oben, langer Koerper, rundes Ende)
+    [(107.5, 48), (112, 49.5), (114.5, 53.5), (115.2, 57), (117, 60.3), (123.5, 61), (123.5, 82), (122, 86), (118, 88.5), (113, 89), (108.5, 87),
+     (106.5, 83), (106, 65), (104.5, 61.5), (101.5, 58), (101, 54), (103, 50)],
 ]
 # grobe Zonen (Polygon, Klasse), nach den OSM-Zonen gezeichnet
 ZONES = []
@@ -62,7 +65,7 @@ POOLS = {
     367058403: dict(name="palace", rows=(3.4, 6.6)),
     367058402: dict(name="ovalada", rows=(3.6, 6.8), beach=4.2, gap=0.45),
     367058404: dict(name="kinder", rows=(3.2,)),
-    290510990: dict(name="wi", rows=(3.2, 6.2, 9.2), style="white"),
+    "p1": dict(name="wi", rows=(3.2, 6.2, 9.2), style="white"),
     290510991: dict(name="wi-klein", beds=False),
     367057358: dict(name="wasserpark", beds=False),
 }

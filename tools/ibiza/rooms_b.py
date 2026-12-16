@@ -164,6 +164,40 @@ def beachclub(name, style):
         labels={"1": name, "2": "Restaurant", "3": "Strandbetten"})
 
 
+def nassau():
+    """Nassau Beach Club. Umriss nach dem Orthofoto (1 Feld = 1,25 m): Halle unter dem Solardach 25 x 11 m, davor das weisse Sonnensegel
+    33 x 8 m als Terrasse zum Strand, im Westen der Pergola-Anbau 5 x 10 m; die Kueche liegt dahinter unter dem Ziegeldach. Ausstattung nach
+    Pressefotos und Beschreibungen: blau-weisse Fliesenwand mit dem Neonschriftzug, marineblaue Polsterbank, Holztische mit beigen Stuehlen,
+    Teakdeck, grosse Bar, Sushi-Bar, Lounge mit DJ, Boutique, geschnitzter Buddha am Eingang. Wo genau was steht, ist nicht belegt."""
+    p = Plan(28, 19, " ")
+    p.r(5, 0, 26, 11, "#").r(6, 3, 25, 11, ".").t(6, 1, "·SSSSSSSS·E·KKKKK·A·")
+    p.r(0, 2, 5, 18, "#").r(1, 5, 4, 11, ".").t(1, 3, "·MM·").t(5, 8, ".").t(5, 9, ".")
+    p.r(0, 12, 27, 18, "#").r(1, 12, 26, 17, ".").r(27, 11, 27, 18, "#")
+    for x in (6, 10, 18, 22, 25): p.t(x, 12, "C")
+    # Bar, Sushi-Bar, Polsterbank, Boutique
+    p.t(7, 4, "bbbbbbbb").t(18, 4, "uuuuu").v(25, 6, "wwwww").t(24, 7, "f").t(24, 9, "f").t(24, 4, "h").t(25, 4, "m")
+    p.lattice(8, 7, 22, 10, 3, 3, "t")
+    # Lounge im Pergola-Anbau
+    p.t(2, 5, "dd").v(1, 7, "sss").t(2, 8, "f").t(4, 7, "c").t(4, 10, "c").t(1, 11, "P")
+    # Terrasse unter dem Sonnensegel
+    p.lattice(3, 13, 25, 16, 3, 3, "y").t(16, 15, "B").t(1, 12, "P").t(26, 17, "P").t(26, 12, "P")
+    p.t(14, 9, "1").t(10, 5, "2").t(20, 5, "3").t(3, 6, "4").t(9, 14, "5").t(23, 6, "6")
+    p.r(13, 16, 14, 17, ".").exit(14)
+    navy = (40, 60, 120)
+    return Room("Nassau Beach Club", str(p), floor="deck", wall="azulejo",
+        walls={"S": dict(deco=G.shelf("bottles", (236, 228, 210), lit=True)), "E": dict(deco=G.door((236, 228, 210), "swing"), split=1), "K": dict(deco=G.passthru()),
+               "A": dict(deco=G.picture("neon")), "M": dict(deco=G.picture("mirror", (200, 204, 210)))},
+        legend={"b": dict(item=F.counter("white", (250, 246, 236), ["taps", "bottles", "glasses", "ice", "fruit", "bottles"], stools="s", stoolc=(226, 210, 180), staff=3, sit=0.6, hgt=15)),
+                "u": dict(item=F.counter("white", (60, 56, 54), ["food", "plates", "food", "plates"], stools="s", stoolc=(226, 210, 180), staff=2, role="chef", sit=0.6, hgt=15)),
+                "w": dict(item=F.sofa(navy, (120, 170, 220), "w", 0.5)), "s": dict(item=F.sofa((250, 250, 248), (120, 170, 220), "e", 0.4)),
+                "f": dict(item=F.table("square", (190, 150, 100), seats=0, guests=0, sets=False)), "c": dict(item=F.armchair((250, 250, 248), 0.4)),
+                "t": dict(item=F.table("square", (190, 150, 100), chairc=(226, 210, 180), guests=0.7)),
+                "y": dict(item=F.table("round", cloth=(255, 255, 255), chairc=(226, 210, 180), style="rattan", guests=0.7, deco="candle")),
+                "h": dict(item=G.clothes("round")), "m": dict(item=G.clothes("mannequin")), "d": dict(item=G.dj()), "B": dict(item=G.piece("buddha")),
+                "C": dict(item=F.column((250, 250, 248))), "P": dict(item=F.plant("palm"))},
+        labels={"1": "Nassau Beach Club", "2": "Bar", "3": "Sushi-Bar", "4": "Lounge · DJ", "5": "Terrasse", "6": "Boutique"})
+
+
 def xtra_time():
     """Xtra Time nach der Draufsicht des Rundgangs mdQZrAwusDM, um 180 Grad gedreht, damit der Zugang aus der Salinas-Halle unten liegt:
     eine Halle 24 x 11 Felder. Unten der Spielraum mit Billard und Kicker als Zugang, davor das Podest mit den bordeauxroten Sitznischen
@@ -297,4 +331,4 @@ def savina():
 
 def build():
     return {"kongress": lambda: kongress(), "spa": lambda: spa(), "xtra-time": lambda: xtra_time(), "first-wine": lambda: first_wine(), "portofino": lambda: portofino(), "savina": lambda: savina(), "shop": lambda: shop(), "shop-wi": lambda: shop("Shop White Island", True), "kids": lambda: kids(),
-            "nassau": lambda: beachclub("Nassau Beach Club", "nassau"), "nassau-tanit": lambda: beachclub("Nassau Tanit", "tanit"), "beachouse": lambda: beachclub("Beachouse", "beachouse")}
+            "nassau": nassau, "nassau-tanit": lambda: beachclub("Nassau Tanit", "tanit"), "beachouse": lambda: beachclub("Beachouse", "beachouse")}
