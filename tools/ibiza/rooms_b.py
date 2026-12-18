@@ -287,9 +287,11 @@ def portofino():
     langem Holztisch, Haengekorbsessel, Korbleuchten, schwarze Tische an weissen Stuetzen. Wo genau was steht, ist nicht belegt."""
     p = Plan(40, 19, " ")
     p.r(19, 0, 39, 16, "#").r(20, 3, 38, 15, ".").t(20, 1, "·AAAAAAAA·E·KKKK·A·")
-    p.t(21, 4, "bbbbbbbb").t(24, 6, "1").t(32, 5, "ssss").t(32, 7, "LLLL").t(31, 6, "c").t(36, 6, "c")
-    for x in (22, 26, 30, 34): p.t(x, 10, "C").t(x + 1, 10, "t")
-    p.t(21, 13, "H").t(37, 13, "H").t(24, 13, "t").t(33, 13, "t").t(25, 8, "o").t(35, 12, "o").t(30, 12, "2")
+    # nach dem offiziellen Foto: Theke mit Fliesenwand hinten links, graues Sofa mit langem Holztisch in der Mitte, Haengekorbsessel
+    # daneben, die schwarzen Tische an den weissen Stuetzen entlang der Glasschiebetueren zur Seeseite (Sueden)
+    p.t(21, 4, "bbbbbbbb").t(24, 6, "1").t(22, 8, "ssss").t(22, 10, "LLLL").t(21, 9, "c").t(26, 9, "c").t(31, 8, "ssss").t(31, 10, "LLLL")
+    for x in (21, 25, 32, 36): p.t(x, 14, "C").t(x + 1, 14, "t")
+    p.t(28, 9, "H").t(37, 9, "H").t(24, 12, "o").t(33, 12, "o").t(35, 5, "2").r(20, 16, 38, 16, "g")
     # Pergola-Terrasse im Westen
     p.r(0, 3, 19, 18, "e").r(1, 5, 18, 17, "=").r(19, 5, 19, 16, "#").r(19, 9, 19, 11, "=")
     p.lattice(2, 6, 17, 16, 3, 3, "w", on="=").t(9, 7, "3")
