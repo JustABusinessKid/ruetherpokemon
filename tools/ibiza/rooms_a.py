@@ -87,29 +87,33 @@ def salinas_lobby():
 
 
 def la_sal():
-    """La Sal nach den Standpunkten und der Dollhouse-Ansicht des Rundgangs Ei97nWBwGtF (keine Draufsicht freigegeben; 1 Feld = 1,25 m):
-    Halle 27 x 14 Felder. Kochstationen entlang der ganzen Rueckwand vor blaugrauen Fliesen, die Schwingtueren zur Kueche dazwischen, in der
-    Hallenachse zwei Buffetinseln hintereinander, Holzlamellen-Saeulen mit Kugelleuchten, Tische suedlich der Inseln und am Ostende, Glasfront
-    zur Terrasse im Sueden, Zugang von der Lobby am Westende."""
-    p = Plan(29, 18)
-    p.north(0, 28, 0, "·BBBBBBBBBB" + "EE" + "BBBBBBBBBBBBBB")
-    p.t(1, 2, "·BBBBBBBBBB" + "··" + "BBBBBBBBBBBBBB")
-    # Kochstationen an der Rueckwand
-    p.t(3, 4, "c").t(5, 4, "hhhhh").t(15, 4, "uuuuu").t(21, 4, "ZZ").t(24, 4, "GGG").t(8, 5, "1")
-    # zwei Buffetinseln in der Achse
-    p.t(7, 7, "aaaaaa").t(7, 9, "dddddd").t(7, 8, "e").t(12, 8, "e").t(15, 7, "bbbbb").t(15, 9, "kkkkk").t(15, 8, "e").t(19, 8, "e").t(17, 10, "2")
-    for x, y in ((6, 6), (13, 6), (20, 6), (26, 6), (13, 8), (6, 11), (13, 11), (20, 11), (26, 11), (9, 15), (17, 15), (23, 15)): p.t(x, y, "C")
-    # Tische: Suedband, Ostende, Westende
-    p.lattice(2, 12, 26, 15, 3, 3, "t").lattice(5, 12, 26, 15, 6, 3, "T", on="t")
-    p.lattice(22, 7, 26, 10, 2, 3, "t").t(24, 7, "T").t(2, 8, "t").t(4, 10, "T").t(2, 12, "t")
-    for x, y in ((1, 6), (4, 7), (10, 11), (16, 12), (21, 9), (27, 13), (27, 4), (12, 14), (20, 14)):
+    """La Sal im Raster 0,8 m je Feld. Der Rundgang Ei97nWBwGtF gibt keine Draufsicht frei; Grundlage ist sein Dollhouse-Standbild, mit
+    der bekannten Kameralage auf die Bodenebene entzerrt (vorlage/rectify.py, Oeffnungswinkel 30 Grad; die Kamerastandpunkte der Standbilder
+    liegen damit genau in den Gaengen). Halle 35,5 x 18 m: Kochstationen an der Rueckwand, dazwischen die Nische zu den Kuechentueren, im
+    Westteil zwei parallele Buffetinseln (je 2,5 x 6 m, quer zur Halle), Saeulenraster 5,5 x 5,9 m, Tische westlich, suedlich und oestlich,
+    Glasfront zur Terrasse im Sueden, Zugang von der Lobby im Nordwesten."""
+    p = Plan(47, 31, " ")
+    p.r(0, 4, 46, 30, "#").r(1, 7, 45, 29, ".").t(1, 5, "·······BBBBBBB" + "·······" + "BBBBBBBBBBBBBBBBBBBBBBB·").t(8, 6, "BBBBBBB").t(22, 6, "BBBBBBBBBBBBBBBBBBBBBBB")
+    p.r(14, 0, 22, 6, "#").r(15, 3, 21, 6, ".").t(17, 1, "EE").t(19, 4, "c")               # Nische zu den Kuechentueren
+    p.r(1, 0, 7, 6, "#").r(2, 3, 6, 6, ".").t(3, 1, "DD").t(3, 2, "yy").t(5, 4, "4")          # Zugang von der Lobby
+    # Kochstationen
+    p.t(8, 8, "hhhhh").t(23, 8, "uuuu").t(29, 8, "ZZZ").t(33, 8, "uu").t(36, 8, "GGG").t(39, 8, "hhhh").t(26, 10, "1")
+    # zwei Buffetinseln quer zur Halle
+    for x, a, b in ((10, "a", "d"), (17, "b", "k")):
+        p.v(x, 12, a * 6).v(x + 2, 12, b * 6).t(x, 11, "eee").t(x, 18, "eee")
+    p.t(14, 15, "2")
+    cols = [(x, y) for x in (8, 14, 21, 28, 35, 42) for y in (10, 18, 25)]
+    for x, y in cols: p.t(x, y, "C")
+    # Tische: Westen, Sueden, Osten
+    p.lattice(3, 10, 5, 19, 3, 3, "t").lattice(2, 22, 44, 28, 3, 3, "t").lattice(24, 12, 44, 18, 3, 3, "t")
+    p.lattice(5, 22, 44, 28, 6, 3, "T", on="t").lattice(27, 12, 44, 18, 6, 3, "T", on="t")
+    for x, y in ((2, 8), (6, 20), (13, 21), (22, 13), (30, 20), (40, 20), (45, 9), (45, 28), (1, 28)):
         if p.g[y][x] == ".": p.t(x, y, "P")
-    p.v(27, 7, "jjj").t(14, 13, "3")
-    p.r(1, 17, 27, 17, "g").t(0, 5, "Y").t(1, 4, "4").r(12, 15, 15, 16, ".")
-    p.exit(14)
+    p.v(45, 13, "jjj").t(30, 21, "3")
+    p.r(1, 30, 45, 30, "g").r(22, 24, 25, 29, ".").exit(24)      # Weg vom Terrassenausgang in die Halle frei
     room = Room("La Sal", str(p), floor="honey", wall="white",
         walls={"B": dict(style="bluetile"), "E": dict(deco=G.door((176, 126, 78), "swing"), split=1, style="slatwood"), "g": dict(style="glass"),
-               "Y": dict(enter="lobby-palace", name="Lobby")},
+               "D": dict(deco=G.door((236, 240, 240), "glass"), split=2), "y": dict(enter="lobby-palace", name="Lobby")},
         legend={"G": dict(item=F.grill("grill")), "Z": dict(item=F.grill("pizza")),
                 "h": dict(item=F.counter("gold", (250, 250, 248), ["chafing", "chafing", "food", "chafing", "plates"], guard=True, staff=1, role="chef")),
                 "u": dict(item=F.counter("gold", (250, 250, 248), ["food", "chafing", "salad", "plates"], guard=True, staff=1, role="chef")),
@@ -123,8 +127,8 @@ def la_sal():
                 "t": dict(item=F.table("square", (232, 204, 156), chairc=(196, 110, 80), guests=0.6)), "T": dict(item=F.table("square", (232, 204, 156), chairc=(86, 150, 160), guests=0.6)),
                 "P": dict(item=F.plant("palm", (60, 130, 170)))},
         labels={"1": "Show-Cooking · Grill · Pizza · Pasta", "2": "Buffet", "3": "La Sal", "4": "Lobby"})
-    G.hood(room, 21, 4, 22, 4); G.hood(room, 24, 4, 26, 4)
-    for x, y in ((6, 6), (13, 6), (20, 6), (26, 6), (6, 11), (13, 11), (20, 11), (26, 11)):
+    G.hood(room, 29, 8, 31, 8); G.hood(room, 36, 8, 38, 8)
+    for x, y in cols:
         for dx, dy in ((-0.2, 0.3), (1.2, 0.3)): F.lampat(room, (x + dx) * T, (y + dy) * T, "globe")
     return room
 
