@@ -188,3 +188,12 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Signierte Bildadressen in den gespeicherten Rundgang-JSON laufen ab (HTTP 410); die großen Standbilder gibt es dann nur noch in der
   640er Fassung im Scratchpad.
 - Weitere Rundgänge gesucht: keine (Kennungen 1vt1Ksq5NfU, 8P1sw1TiJYp, V7xW9feXHKs sind gelöscht bzw. nicht verfügbar).
+
+### v25f (2026-12-18): Tür-Editor in der Vorschau (Sebi: „gib mir die Möglichkeit, die Türen im Webinterface einzusetzen“)
+
+- `js/quest/ibiza-doors.js`: Knopf „Türen“ unter „Karte“ (nur in Karten, deren mission.id mit „ibiza“ beginnt). Im Editor setzt ein Tipp
+  keine Figur in Bewegung, sondern wählt ein Feld; Ziel aus der Liste (Raum, „nach draußen“, „hier ist keine Tür“), optionale Notiz.
+  Liste im Gerät (localStorage `ruether-go-ibiza-tueren`), Marken auf der Karte, „Alle kopieren“ → Text `RUETHER-TUEREN 1` + JSON.
+- Auswertung: Liste nach `tools/ibiza/doors_user.json` einfügen. `game.py` setzt Außentüren (map „out“) genau auf das Feld; ein Raum mit
+  eigenen Einträgen verliert seine automatische Tür; Ziel „-“ entfernt die automatische Tür im Umkreis von 3 Feldern. Einträge in
+  Innenkarten (map = Raum) werden von Hand in den Raumplan übernommen. Danach `python export.py rooms` oder nur game.write.

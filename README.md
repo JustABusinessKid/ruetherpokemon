@@ -221,6 +221,7 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   Grundrisse nach der Draufsicht der Rundgänge im Feldraster; nur der Innenraum (Terrassen, Strand, Meer liegen auf der Außenkarte). Türen
   führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen
   (Salinas-Terrasse); Ankunft immer an der Gegentür (`ibizaPortal` in `js/app.js`, `Room.doors` in `tools/ibiza/inroom.py`).
+  Tür-Editor: Knopf „Türen“ in der Vorschau, Felder antippen, Liste kopieren → `tools/ibiza/doors_user.json` (`js/quest/ibiza-doors.js`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume

@@ -28,6 +28,7 @@ import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
 import { RACE } from './race.js';
 import { lifeDraw } from './ibiza-life.js';
+import { doorEditor } from './ibiza-doors.js';
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
 import { RUETHER_BY_ID, QUEST_UNITS, portraitOf } from '../data.js';
@@ -107,7 +108,7 @@ const HTML = `
   <canvas class="q-cv"></canvas>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
-  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button></div>
+  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-doorbtn hidden">Türen</button></div>
   <div class="q-mini hidden"><div class="q-mini-box panel"><canvas class="q-mini-cv"></canvas><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
   <div class="q-cut hidden"></div>
   <div class="q-paused hidden">Pause · Befehle gehen trotzdem</div>
@@ -283,6 +284,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   }
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
+  // v25: Tür-Editor der Ibiza-Vorschau (ibiza-doors.js): im Editor setzt ein Tipp eine Tür statt die Figuren zu schicken
+  const doorBtn = $('.q-doorbtn'), doorEd = doorEditor({ root: $('.q-stage'), getMission: () => st?.mission, toast: t => msg(t, 2600) });
+  doorBtn.addEventListener('click', async () => { doorBtn.classList.toggle('on', await doorEd.toggle()); });
   $('.q-zin').addEventListener('click', () => stepZoom(1));
   $('.q-zout').addEventListener('click', () => stepZoom(-1));
   // v18: Event-Missionen (nofight) lassen sich so weit herauszoomen, dass die Karte in die Breite passt (Handy, 20–24 Felder);
@@ -321,6 +325,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function tap(sx, sy) {
     if (!st || st.over) { if (ending) finish(); return; }
     if (briefingOpen()) return; // Tipps neben die Briefing-Karte sind keine Befehle
+    if (doorEd.active) { const q = toWorld(sx, sy); return doorEd.tap(q.x / TILE, q.y / TILE); }
     if (menuFor >= 0) return closeMenu();
     if (aim) return aimTap(sx, sy);
     if (throwArm >= 0) { // v19: Ziel für den Wurf der getragenen Sache
@@ -2153,6 +2158,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     g.fillStyle = color; g.fillText(t, x, y);
   }
   function drawScreen() {
+    doorEd.draw(g, (tx, ty) => ({ x: (tx * TILE - cam.x) * zoom + vw / 2, y: (ty * TILE - cam.y) * zoom + vh / 2 }), TILE * zoom);
     if (mapCv?.baked) { // v23: Karten- und Laderstand klein unten links; fehlen Stücke länger als 3 s, steht dort wie viele und warum
       const b = bakedStats(mapCv), late = b.wait && b.age > 3000;
       g.font = '10px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom';
@@ -2427,6 +2433,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     timeEl.classList.toggle('calm', st.timeLimit == null);
     noteEl.classList.toggle('warn', !!catcher.fine);
     mapBtn.classList.toggle('hidden', st.w <= MINI_W);
+    doorBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); doorBtn.classList.toggle('on', doorEd.active); doorEd.refresh();
     hasWater = st.tiles.includes('W'); miniBase = null;
     buildTeam();
     const me = st.units.find(u => isMine(u.i)) || st.units[0]; // Koop: der erste eigene Rüther

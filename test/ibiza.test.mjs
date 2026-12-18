@@ -166,3 +166,18 @@ test('Ibiza: gebackene Karte lädt nach Fehlern neu und füllt Lücken aus der g
     assert.deepEqual(drawn, [5], 'nach dem Neuversuch das feine Stück selbst');
   } finally { globalThis.fetch = real.fetch; globalThis.createImageBitmap = real.cib; }
 });
+
+// v25: Tür-Editor der Vorschau. Die kopierte Liste ist die einzige Brücke vom Handy in tools/ibiza/doors_user.json.
+test('Ibiza: Tür-Editor erkennt die Karte, lädt nur gültige Einträge und exportiert sie als Text', async () => {
+  const { mapOf, loadDoors, exportDoors } = await import('../js/quest/ibiza-doors.js');
+  assert.equal(mapOf(ibiza), 'out');
+  assert.equal(mapOf(INTERIORS['la-sal']), 'la-sal');
+  assert.equal(mapOf({ id: 'weihnachtsmarkt' }), null);
+  const store = { getItem: () => JSON.stringify([{ map: 'out', x: 60, y: 71, to: 'wing-2000', note: 'Einschnitt' }, { map: 'out', x: 'a', y: 1, to: 'x' }, null]) };
+  const list = loadDoors(store);
+  assert.deepEqual(list, [{ map: 'out', x: 60, y: 71, to: 'wing-2000', note: 'Einschnitt' }]);
+  const t = exportDoors([...list, { map: 'spa', x: 5, y: 25, to: 'out', note: '' }]);
+  assert.ok(t.startsWith('RUETHER-TUEREN 1\n'));
+  assert.deepEqual(JSON.parse(t.split('\n')[1]), [{ map: 'out', x: 60, y: 71, to: 'wing-2000', note: 'Einschnitt' }, { map: 'spa', x: 5, y: 25, to: 'out' }]);
+  assert.deepEqual(loadDoors({ getItem: () => '{kaputt' }), []);
+});
