@@ -174,3 +174,17 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Salinas-Halle und Xtra Time im Vergleichsbild (Render neben Draufsicht) geprüft: Säulenraster, Tischreihen, Sofainseln, Bar bzw. Podest,
   Sitznischen, Bar, Spielraum stimmen in Lage und Reihenfolge; keine Änderung nötig.
 - La Sal: keine Draufsicht verfügbar, bleibt aus Kamerapositionen + Dollhouse-Standbild; nicht maßhaltig prüfbar.
+
+### v25e (2026-12-18): La Sal über entzerrtes Schrägbild (Sebi: „immer noch absolut nicht akkurat, krieg es vollständig hin“)
+
+- Jeder Rundgang hat ein Dollhouse-Standbild mit Kameralage in den Metadaten (Koordinaten linkshändig: x rechts, y oben, z vorn,
+  Kamera blickt entlang +z). `vorlage/rectify.py` projiziert es auf die Bodenebene (y = 0) → metrische Draufsicht auch dort, wo der
+  Rundgang keine freigibt. Öffnungswinkel 30° (vertikal) über die Kamerastandpunkte der Standbilder geeicht: sie liegen dann in den
+  Gängen (`rect_dots.py`). Hohe Gegenstände schmieren von der Kamera weg; verlässlich sind Bodenkanten und Grundflächen.
+- La Sal danach neu (0,8 m je Feld): Halle 35,5 × 18 m, Stationen an der Rückwand, Nische zu den Küchen-Schwingtüren, ZWEI PARALLELE
+  Buffetinseln quer zur Halle im Westteil (vorher fälschlich hintereinander in der Achse), Säulenraster 5,5 × 5,9 m, Zugang im Nordwesten.
+- Maßstab-Gegenprobe: La Doña ist im entzerrten Bild kleiner als angenommen (Bar-Raum ca. 6,4 m statt 9 m breit; 1 Feld ≈ 0,53 m statt
+  0,75 m). Die Proportionen der Karte stimmen, nur die Meterangaben im Docstring sind zu groß. Sa Prunera: Insel 6,5 m, Lage bestätigt.
+- Signierte Bildadressen in den gespeicherten Rundgang-JSON laufen ab (HTTP 410); die großen Standbilder gibt es dann nur noch in der
+  640er Fassung im Scratchpad.
+- Weitere Rundgänge gesucht: keine (Kennungen 1vt1Ksq5NfU, 8P1sw1TiJYp, V7xW9feXHKs sind gelöscht bzw. nicht verfügbar).
