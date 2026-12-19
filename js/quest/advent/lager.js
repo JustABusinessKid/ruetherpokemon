@@ -88,48 +88,4 @@ export default [
       }],
     }],
   },
-  {
-    id: 'neues-video', name: 'Sein neues Video', place: 'Rabino-Versandlager, Drehset', theme: 'lager',
-    timeMs: 210_000, nofight: true, mirror: false, exitLabel: 'Und Schnitt!',
-    takt: { a: 9500, b: 6500, at: [8, 8], label: 'Kamera läuft' },
-    objective: { type: 'laps', n: 3, takt: true, alert: 0.25, span: 6, label: 'Durchs Bild laufen', art: 'q-kamera' },
-    intro: 'Moshe dreht zwischen den Geldsäcken sein neues Video: „Drei Tricks, die keiner kennt.“ Viktor findet, er hätte dazu auch etwas zu sagen.',
-    hint: 'Nur wenn die Kamera läuft, zählt der Lauf durchs Bild, und nur dann schauen Moshe und der Berater an der Kamera nicht hin. Nach jedem Lauf sehen alle weiter.',
-    texts: {
-      success: 'Dreimal im Bild, dreimal mit Wortbeitrag. Das Video heißt jetzt „Vier Tricks“.',
-      fail: 'Das Video geht ohne Gastauftritt online.',
-      time: 'Drehschluss. Der Akku der Kamera hat länger durchgehalten als ihr.',
-    },
-    legend: {
-      s: { art: 'q-sack', name: 'Geldsack', tall: true, ms: 600, quiet: true, done: 'Nur Zeitungspapier.' },
-      v: { art: 'q-kamera', name: 'Kamera', ms: 600, quiet: true, done: 'Läuft. Leider.' },
-    },
-    layouts: [{
-      id: 'set', name: 'Drehset', gate: [16, 11],
-      map: [
-        '##################',
-        '#................#',
-        '#...~.......~....#',
-        '#....sssssss.....#',
-        '#....ZZZZZZZ.....#',
-        '#....ZZZZZZZ.....#',
-        '#....ZZZZZZZ.....#',
-        '#................#',
-        '#.......v........#',
-        '########....###..#',
-        '#PP..............#',
-        '#PP......~.......#',
-        '##################',
-      ],
-      variants: [{
-        id: 'dreh', name: 'Drehtag', desc: 'Moshe steht vor der Kamera, ein Berater führt sie. Hinter den Geldsäcken geht einer auf und ab, und Christian wartet am Rand auf seine Chance, Bitcoin zu erwähnen.',
-        enemies: [
-          { type: 'moshe', at: [8, 5], dir: 90, takt: true },
-          { type: 'xmasberater', at: [9, 8], dir: 270, takt: true, look: [180, 0, 270] },
-          { type: 'xmasberater', at: [2, 1], dir: 0, patrol: [[2, 1, 2500], [15, 1, 2500]] },
-          { type: 'christian', at: [16, 10], dir: 250, look: [250, 180] },
-        ],
-      }],
-    }],
-  },
 ];

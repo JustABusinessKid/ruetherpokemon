@@ -25,7 +25,7 @@ export const DOORS = [
   D('hier-bitcoin', 'Hier Bitcoin', 'markt', 'Weihnachtsmarkt Worringen', 'christian'),
   D('gluehbier', 'Glühbier', 'keller', 'Heizungsraum der Rütherschanze', 'christian'),
   D('letzter-controller', 'Der letzte Controller', 'pcsale', 'PC Sale'),
-  D('neues-video', 'Sein neues Video', 'lager', 'Rabino-Versandlager', 'viktor'),
+  D('schulwichteln', 'Schulwichteln', 'schule', 'Viktors Schule', 'hildegard'), // v25: spontan gegen „Sein neues Video“ getauscht
   D('passwort', 'Passwort', 'mosel', 'Büro des Platzwarts', 'micha'),
   D('vice-president', 'Vice President', 'bank', 'Vorstandsetage der Deutschen Bank', 'christian', true),
   D('vergessen', 'Vergessen', 'bruch', 'Rangerstation im Bruch', 'micha'),

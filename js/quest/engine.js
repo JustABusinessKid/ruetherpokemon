@@ -147,6 +147,23 @@ export const ENEMY_TYPES = {
     name: 'Kunde in der Schlange', sight: 4, angle: 120, speed: 1.8, hp: 60, dps: 3, sprite: 'q-kunde', opt: { talks: 4000 },
     lines: { sus: ['Ey. Hinten anstellen.'], talk: ['Hinten anstellen! Ich steh hier seit sechs.', 'Vordrängeln? Nicht mit mir.', 'Die Schlange fängt da hinten an.'], calm: ['Unverschämtheit.'], wake: ['Bin ich schon dran?'] },
   },
+  // v25: Viktors Schule (Tür 20). Eigene Sprüche, Bilder von Abteilungsleiter, Trollkid, Platzwart und Tante.
+  lehrer: {
+    name: 'Klassenlehrer', sight: 6, angle: 80, speed: 2.2, hp: 80, dps: 4, sprite: 'q-chef', opt: { talks: 7000 },
+    lines: { sus: ['Entschuldigung? Sind Sie ein Elternteil?'], talk: ['Elternsprechtag ist erst im Februar.', 'Gut, dass Sie da sind. Wir müssen über Viktor reden.', 'Er diskutiert jede Note aus. Auch die Eins.', 'Haben Sie den Zettel für den Wandertag unterschrieben?'], calm: ['Ich schreibe es ins Klassenbuch.'], wake: ['Wo war ich? Ach ja, Wichteln.'] },
+  },
+  mitschueler: {
+    name: 'Mitschüler', sight: 4, angle: 110, speed: 2.4, hp: 40, dps: 2, sprite: 'q-trollkid', opt: { talks: 4000 },
+    lines: { sus: ['Ey, wer sind Sie denn?'], talk: ['Was haben Sie gewichtelt? Ich hab Socken.', 'Viktor hat die Hausaufgaben wieder ausdiskutiert.', 'Darf man hier überhaupt rein?', 'Sind Sie die Vertretung?'], calm: ['Egal.'], wake: ['Ist schon Pause?'] },
+  },
+  hausmeister: {
+    name: 'Hausmeister', sight: 6, angle: 70, speed: 2.2, hp: 90, dps: 5, sprite: 'q-platzwart', opt: { talks: 5000 },
+    lines: { sus: ['Moment. Besucher melden sich im Sekretariat.'], talk: ['Der Flur ist frisch gebohnert. Schuhe aus.', 'Ohne Besucherausweis läuft hier keiner rum.', 'Wer hat den Spind 14 verklebt? Sie?'], calm: ['Ich hab hier alles im Blick.'], wake: ['Wo ist mein Schlüsselbund?'] },
+  },
+  sekretaerin: {
+    name: 'Schulsekretärin', sight: 5, angle: 110, speed: 1.8, hp: 70, dps: 3, sprite: 'q-tante', opt: { talks: 6000 },
+    lines: { sus: ['Ja bitte? Haben Sie einen Termin?'], talk: ['Das Formular bitte in dreifacher Ausfertigung.', 'Der Direktor ist bis Januar nicht zu sprechen.', 'Pakete nur gegen Unterschrift. Und Ausweis.'], calm: ['Wo war ich? Ach, die Zeugnisse.'], wake: ['Kaffeepause schon vorbei?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },

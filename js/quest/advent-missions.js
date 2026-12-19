@@ -8,10 +8,11 @@ import bruch from './advent/bruch.js';
 import keller from './advent/keller.js';
 import pcsale from './advent/pcsale.js';
 import mosel from './advent/mosel.js';
+import schule from './advent/schule.js';
 import xmas from './advent/xmas.js';
 import silvester from './advent/silvester.js';
 
-export const ADVENT_MISSIONS = [...markt, ...haus, ...bank, ...lager, ...bruch, ...keller, ...pcsale, ...mosel];
+export const ADVENT_MISSIONS = [...markt, ...haus, ...bank, ...lager, ...bruch, ...keller, ...pcsale, ...mosel, ...schule];
 export const XMAS_MISSIONS = xmas;
 export const NEWYEAR_MISSIONS = silvester; // v19: moon, kieser-neujahr
 export const EVENT_BY_ID = Object.fromEntries([...ADVENT_MISSIONS, ...XMAS_MISSIONS, ...NEWYEAR_MISSIONS].map(m => [m.id, m]));

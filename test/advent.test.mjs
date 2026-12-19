@@ -7,12 +7,12 @@ import { RUETHER_BY_ID } from '../js/data.js';
 
 const on = d => season(new Date(`2026-12-${String(d).padStart(2, '0')}T12:00`));
 
-test('24 Türen, eindeutige ids, jeder Schauplatz dreimal und nie zweimal hintereinander', () => {
+test('24 Türen, eindeutige ids, jeder Schauplatz dreimal (Lager zweimal, Tür 20 seit v25 Viktors Schule) und nie zweimal hintereinander', () => {
   assert.equal(DOORS.length, 24);
   assert.equal(new Set(DOORS.map(d => d.id)).size, 24);
   const n = {};
   DOORS.forEach((d, i) => { n[d.theme] = (n[d.theme] || 0) + 1; assert.notEqual(d.theme, DOORS[i - 1]?.theme, d.title); });
-  assert.deepEqual(Object.values(n), Array(8).fill(3));
+  assert.deepEqual(n, { markt: 3, keller: 3, pcsale: 3, bruch: 3, mosel: 3, lager: 2, haus: 3, bank: 3, schule: 1 });
   assert.ok(DOORS.every(d => d.ruether === null || RUETHER_BY_ID[d.ruether]));
   assert.deepEqual(DOORS.filter(d => d.solo).map(d => d.theme), ['bank', 'bank', 'bank']);
 });

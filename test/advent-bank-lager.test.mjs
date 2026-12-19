@@ -5,11 +5,12 @@ import { makeFighter } from '../js/battle.js';
 import { RUETHER_BY_ID } from '../js/data.js';
 import bank from '../js/quest/advent/bank.js';
 import lager from '../js/quest/advent/lager.js';
+import schule from '../js/quest/advent/schule.js';
 
-// v18 Türchen Deutsche Bank (8, 15, 22) und Rabino-Lager (6, 13, 20): je Tür ein fester Lösungsweg mit der echten Engine,
+// v18 Türchen Deutsche Bank (8, 15, 22), Rabino-Lager (6, 13) und v25 Viktors Schule (20): je Tür ein fester Lösungsweg mit der echten Engine,
 // dazu ein Test, dass das Hindernis greift. Die Missionen kommen direkt aus ihren Dateien (unabhängig von den anderen Schauplätzen).
-const M = Object.fromEntries([...bank, ...lager].map(m => [m.id, m]));
-const TEAM = { 'zwoelf-personen': 'ramona', kuendigung: 'hildegard', 'neues-video': 'viktor' }; // empfohlener Rüther; Bank: Christian solo
+const M = Object.fromEntries([...bank, ...lager, ...schule].map(m => [m.id, m]));
+const TEAM = { 'zwoelf-personen': 'ramona', kuendigung: 'hildegard', schulwichteln: 'hildegard' }; // empfohlener Rüther; Bank: Christian solo
 const SEEDS = [7, 1, 2, 3, 4, 5];
 
 // ---------- Planer-Bot ----------
@@ -108,8 +109,10 @@ const ROUTES = {
   kuendigung: [['go', 2, 2], ['go', 5, 3], ['go', 13, 3], ...FORMULAR, EINWURF, ...FORMULAR, EINWURF, ...FORMULAR, [['use', 8, 7], ['go', 5, 3]], ['go', 2, 2], ['go', 1, 5]],
   // immer nur während Karaoke: Schreibtisch-Insel, Dose, zurück, Deckung neben dem Gabentisch, tauschen, heim
   schrottwichteln: [['go', 8, 4], [['go', 15, 3], ['use', 16, 2], ['go', 14, 2]], ['go', 8, 4], ['go', 3, 2], [['use', 5, 1], ['go', 3, 2]], ['go', 2, 6], ['go', 2, 9]],
-  // an der Kamera vorbei in den linken Flügel, drei Läufe, dazwischen hinter den Geldsäcken, zurück zum Start
-  'neues-video': [['go', 9, 11], ['go', 1, 6], NACH_O, NACH_W, NACH_O, ['go', 9, 11], ['go', 2, 10]],
+  // Sekretariat (Hygieneset), über den Flur in die Spindnische, Lehrerzimmer (einpacken), den ganzen Flur zurück in den Klassenraum,
+  // hinter Viktor warten, beim Singen tauschen, heim
+  schulwichteln: [['go', 8, 10], [['go', 13, 7], ['go', 14, 5]], [['use', 18, 1], ['go', 14, 5]], [['go', 13, 7], ['go', 17, 8]], ['go', 17, 11], ['use', 18, 11], ['go', 17, 8],
+    [['go', 17, 7], ['go', 3, 7], ['go', 1, 5]], ['go', 1, 4], [['use', 1, 1], ['go', 1, 4]], [['go', 3, 5], ['go', 3, 7], ['go', 8, 7], ['go', 8, 10]], ['go', 2, 10]],
   // Sekretariat, Plus 70 ins Archiv (Schild drucken), Konferenzraum, Plus 70 ins Eckbüro, Schild von innen tauschen und in einem Zug zum Aufzug
   'vice-president': [['go', 2, 8], ['go', 7, 9], [['go', 11, 9], ['door', 12, 9], ['go', 14, 9]], [['go', 15, 10], ['use', 16, 10], ['go', 14, 9]], ['go', 7, 9], ['go', 10, 3],
     [['go', 10, 2], ['door', 11, 2], ['go', 14, 2]], [['go', 14, 3], ['use', 14, 4], ['go', 10, 3], ['go', 2, 9], ['done']]],
@@ -123,8 +126,6 @@ const ZWEITER = {
   // über die Teeküche: drei Türen mit Plus 70 Prozent, dafür nie durch die Flurtür des Konferenzraums
   'vice-president': [['go', 2, 8], ['go', 7, 9], [['go', 11, 9], ['door', 12, 9], ['go', 14, 9]], [['go', 15, 10], ['use', 16, 10], ['go', 14, 9]], ['go', 7, 9], ['go', 2, 2],
     [['go', 4, 2], ['door', 5, 2], ['go', 10, 3]], [['go', 10, 2], ['door', 11, 2], ['go', 14, 2]], [['go', 14, 3], ['use', 14, 4], ['go', 10, 3], ['go', 2, 2], ['go', 2, 9], ['done']]],
-  // rechts herum: erst hinter die Geldsäcke auf die rechte Seite, dann von dort aus
-  'neues-video': [['go', 9, 11], ['go', 12, 2], NACH_W, NACH_O, NACH_W, ['go', 9, 11], ['go', 2, 10]],
 };
 
 // ---------- 1. Durchspielen ----------
@@ -232,20 +233,18 @@ test('schrottwichteln: zwischen den Liedern sehen die Kollegen alles, während K
   assert.equal(b.caught, 0);
 });
 
-test('neues-video: ein Lauf zählt nur bei laufender Kamera, und nach jeder Runde sehen alle weiter', () => {
-  const a = start('neues-video');
+test('schulwichteln: ohne Hygieneset kein Tausch; in der Pause sieht Viktor alles, beim Singen schaut die Klasse zur Tafel', () => {
+  const a = start('schulwichteln');
   assert.equal(a.taktB, false);
-  const ev = [...run(a, 6000, [move(4, 7)]), ...run(a, 8000, [move(13, 5)])]; // Kamera aus: quer durchs Bild
-  assert.equal(a.laps, 0);
-  assert.ok(a.caught >= 1 || has(ev, 'lap', e => !e.ok), 'Lauf ohne Kamera blieb folgenlos');
-  // Lösungsweg Runde für Runde: Die Sichtweite wächst um 25 % je Runde
-  const st = start('neues-video'), r = [];
-  const posten = () => { const e = st.enemies[3], T0 = ENEMY_TYPES[e.type]; return T0.sight * (1 + st.lapK * st.laps); };
-  for (const leg of ROUTES['neues-video']) { plan(st, leg); r[st.laps] ??= posten(); }
-  assert.deepEqual(r.slice(0, 4), [6, 7.5, 9, 10.5]);
-  assert.equal(st.objective.done, 3);
-  // und die Engine rechnet wirklich damit: Kegel nach drei Runden länger als am Anfang
-  assert.ok(reach(st) > reach(start('neues-video')) * 1.3);
+  const ev = run(a, 30_000, [move(1, 2)]); // ohne Päckchen geradewegs zum Gabentisch
+  assert.equal(a.objective.done, 0);
+  assert.ok(talks(ev).length >= 1 && a.caught >= 1, 'unterwegs nicht aufgehalten');
+  const b = start('schulwichteln');
+  while (!b.taktB) tick(b, T);
+  run(b, 400);
+  const klasse = b.enemies.filter(e => e.type === 'viktor' || e.type === 'mitschueler');
+  assert.ok(klasse.length === 4 && klasse.every(e => e.away), 'nicht alle schauen zur Tafel');
+  assert.ok(b.enemies.filter(e => !klasse.includes(e)).every(e => !e.away), 'Lehrer, Sekretärin und Hausmeister singen nicht mit');
 });
 
 test('vice-president: ohne Plus 70 Prozent bleibt das Eckbüro zu, und die Putzkolonne hängt das alte Schild wieder hin', () => {
