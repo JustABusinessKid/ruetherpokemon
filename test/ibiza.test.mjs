@@ -182,3 +182,24 @@ test('Ibiza: Tür-Editor erkennt die Karte, lädt nur gültige Einträge und exp
   assert.deepEqual(JSON.parse(t.split('\n')[1]), [{ map: 'out', x: 60, y: 71, to: 'wing-2000', note: 'Einschnitt' }, { map: 'spa', x: 5, y: 25, to: 'out' }]);
   assert.deepEqual(loadDoors({ getItem: () => '{kaputt' }), []);
 });
+
+test('Ibiza v28: Tipp auf ein Gebäude findet die nächste Tür dieses Gebäudes; jede Außentür ist so erreichbar', async () => {
+  const { buildingDoors } = await import('../js/quest/ibiza-doors.js');
+  const rows = grid(ibiza), w = rows[0].length, h = rows.length, tiles = rows.join(''), doors = [];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ibiza.legend[ch]?.enter) doors.push({ x, y, ch, enter: ibiza.legend[ch].enter }); }));
+  assert.ok(doors.length >= 27);
+  const find = buildingDoors(tiles, w, h, doors);
+  for (const d of doors) { // das Gebäudefeld gleich neben der Tür antippen
+    let near = null, nd = 9;
+    for (let y = d.y - 3; y <= d.y + 3; y++) for (let x = d.x - 3; x <= d.x + 3; x++) if (rows[y]?.[x] === '#' && Math.hypot(x - d.x, y - d.y) < nd) { nd = Math.hypot(x - d.x, y - d.y); near = [x, y]; }
+    assert.ok(near, `${d.enter}: Tür steht an keinem Gebäude`);
+    const got = find(...near);
+    assert.ok(got, `${d.enter}: Tipp aufs Gebäude findet keine Tür`);
+    assert.ok(Math.hypot(got.x - near[0], got.y - near[1]) <= nd + 1e-9, `${d.enter}: es gibt keine nähere Tür als die eigene`);
+  }
+  assert.equal(find(...ibiza.layouts[0].gate), undefined, 'Startfeld ist kein Gebäude');
+  assert.equal(find(0, 0), null, 'Kartenrand: Gebäudefeld ohne Eingang in Reichweite');
+  // kleines Beispiel: zwei Häuser, das linke mit zwei Türen, das rechte ohne
+  const t = ['.........', '.###..##.', '.###..##.', '.........'], f = buildingDoors(t.join(''), 9, 4, [{ id: 'a', x: 0, y: 1 }, { id: 'b', x: 4, y: 2 }]);
+  assert.equal(f(1, 1).id, 'a'); assert.equal(f(3, 2).id, 'b'); assert.equal(f(6, 1), null); assert.equal(f(4, 0), undefined);
+});

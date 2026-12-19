@@ -88,3 +88,34 @@ export function doorEditor({ root, getMission, toast }) {
   };
   return api;
 }
+
+// v28: Draußen sind die Türen unsichtbar. Ein Tipp auf ein Gebäude schickt die Figuren zur nächsten Tür dieses Gebäudes.
+// tiles = Feldzeichen der Karte ('#' = Gebäude), doors = [{ x, y, … }] (Türfelder). Ergebnis: Funktion (tx, ty) →
+// Tür (die dem Tipp nächste dieses Gebäudes) | null (Gebäude ohne Eingang in der Nähe) | undefined (kein Gebäude).
+export function buildingDoors(tiles, w, h, doors, reach = 45) {
+  const comp = new Int32Array(w * h), by = new Map();
+  let n = 0;
+  for (let s = 0; s < w * h; s++) { // zusammenhängende Gebäudefelder durchnummerieren
+    if (tiles[s] !== '#' || comp[s]) continue;
+    const q = [s]; comp[s] = ++n;
+    while (q.length) {
+      const i = q.pop(), x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !comp[j] && tiles[j] === '#') { comp[j] = n; q.push(j); }
+    }
+  }
+  for (const d of doors) { // eine Tür gehört zum nächsten Gebäudefeld im Umkreis von 3 Feldern
+    let best = 0, bd = 1e9;
+    for (let y = Math.max(0, d.y - 3); y <= Math.min(h - 1, d.y + 3); y++) for (let x = Math.max(0, d.x - 3); x <= Math.min(w - 1, d.x + 3); x++) {
+      const c = comp[y * w + x], dd = Math.hypot(x - d.x, y - d.y);
+      if (c && dd < bd) { bd = dd; best = c; }
+    }
+    if (best) by.set(best, [...(by.get(best) || []), d]);
+  }
+  return (tx, ty) => {
+    const c = tx >= 0 && ty >= 0 && tx < w && ty < h ? comp[ty * w + tx] : 0;
+    if (!c) return undefined;
+    let best = null, bd = reach; // der Kartenrand hängt mit Gebäuden zusammen: weiter als reach Felder ist kein Eingang „dieses“ Gebäudes
+    for (const d of by.get(c) || []) { const dd = Math.hypot(d.x - tx, d.y - ty); if (dd < bd) { bd = dd; best = d; } }
+    return best;
+  };
+}

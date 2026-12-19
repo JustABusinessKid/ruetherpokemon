@@ -221,6 +221,7 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   Grundrisse nach der Draufsicht der Rundgänge im Feldraster; nur der Innenraum (Terrassen, Strand, Meer liegen auf der Außenkarte). Türen
   führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen
   (Salinas-Terrasse); Ankunft immer an der Gegentür (`ibizaPortal` in `js/app.js`, `Room.doors` in `tools/ibiza/inroom.py`).
+  Türen sind draußen unsichtbar: Ein Tipp auf ein Gebäude führt durch die nächste Tür dieses Gebäudes hinein (`buildingDoors`).
   Tür-Editor: Knopf „Türen“ in der Vorschau, Felder antippen, Liste kopieren → `tools/ibiza/doors_user.json` (`js/quest/ibiza-doors.js`).
   Unwetter: Starkregen und Überschwemmung nach Zeitplan (mindestens jeder vierte Tag), Knopf „Regen“ löst es in der Vorschau aus
   (`js/quest/ibiza-weather.js`, Flutkarte `art/ibiza/flood.png` aus `python tools/ibiza/flood.py`).

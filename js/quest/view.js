@@ -29,7 +29,7 @@ import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
 import { RACE } from './race.js';
 import { lifeDraw } from './ibiza-life.js';
 import { weatherAt, loadField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
-import { doorEditor } from './ibiza-doors.js';
+import { doorEditor, buildingDoors } from './ibiza-doors.js';
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
 import { RUETHER_BY_ID, QUEST_UNITS, portraitOf } from '../data.js';
@@ -292,6 +292,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // Der Knopf der Vorschau löst ein Unwetter aus, beendet es und gibt wieder an den Zeitplan ab.
   const wxBtn = $('.q-wxbtn'), WX_LABEL = { auto: 'Regen', storm: 'Stopp', drain: 'Plan' };
   let wx = null, wxOut = false, wxPhase = 'clear', wxLoud = -1, wxQ = 2;
+  // v28: draußen in der Ibiza-Welt sind Türen (legend.enter) unsichtbar und nicht einzeln antippbar; bDoor findet zum Gebäude die Tür
+  let bDoor = null;
+  const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
   const wxSync = () => { const f = forceState(); wxBtn.textContent = WX_LABEL[f]; wxBtn.classList.toggle('on', f !== 'auto'); };
   wxBtn.addEventListener('click', () => { forceToggle(Date.now()); wxSync(); });
   function wxFrame() {
@@ -333,7 +336,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return best; }
     for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : 8); }
     for (const e of st.enemies) { if (e.gone) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor
@@ -391,6 +394,17 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       const c = ids.find(i => abOf(i, 'plus70'));
       if (c == null) return msg(key ? 'Abgeschlossen. Irgendwo liegt der Schlüssel.' : 'Verschlossen. Das kann nur Christian: Plus 70 Prozent.');
       return send({ type: 'ability', unit: c, ability: 'plus70', target: { door: hit.ref.id } });
+    }
+    if (wxOut) { // v28: Tipp auf ein Gebäude der Ibiza-Welt: durch die nächste Tür hinein (die Türen selbst sind draußen unsichtbar)
+      bDoor ||= buildingDoors(st.tiles, st.w, st.h, st.objs.filter(hiddenDoor));
+      const o = bDoor(Math.floor(wx), Math.floor(wy));
+      if (o === null) return msg('Hier geht es nicht rein.');
+      if (o) {
+        const i = nearest(ids, o.x + 0.5, o.y + 0.5);
+        send({ type: 'interact', unit: i, obj: o.id });
+        for (const j of ids) if (j !== i) send({ type: 'move', unit: j, to: { x: o.x + 0.5, y: o.y + 0.5 } });
+        return;
+      }
     }
     for (const i of ids) send({ type: 'move', unit: i, to: { x: wx, y: wy } });
   }
@@ -1533,6 +1547,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function drawObjs() {
     for (const o of st.objs) {
       const x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE;
+      if (hiddenDoor(o)) continue;
       if (o.kind === 'obj') { drawLegendObj(o, x, y); if (o.bangAt > st.time) fuseSpark(g, x + 10, y + 8, rt, clamp(1 - (o.bangAt - st.time) / st.legend[o.ch].fuse.ms)); } // v21: Lunte brennt
       else if (o.kind === 'soap') { if (!o.gone) { shadow(x, y + 8, 16); objArt('q-soap', x, y, 20); if ((rt / 900 + o.id * 0.3) % 1 < 0.2) bitmap(g, 'spark', x + 7, y - 7, 1, PAPER); } }
       else if (o.kind === 'vault') {
@@ -2466,7 +2481,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     noteEl.classList.toggle('warn', !!catcher.fine);
     mapBtn.classList.toggle('hidden', st.w <= MINI_W);
     doorBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); doorBtn.classList.toggle('on', doorEd.active); doorEd.refresh();
-    wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
+    wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; bDoor = null; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
     if (wxOut) loadField(`${st.mission.bake.dir}/flood.png`, st.w * TILE).catch(() => {}); // v26: Flutkarte; fehlt sie, regnet es ohne Überschwemmung
     hasWater = st.tiles.includes('W'); miniBase = null;
     buildTeam();

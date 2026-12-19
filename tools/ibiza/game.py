@@ -135,7 +135,7 @@ def build(bake, room_bakes):
         "id": "ibiza-preview", "name": "Playa Rüther (Vorschau)", "place": "Ibiza, Playa d'en Bossa", "theme": "ibiza",
         "timeMs": None, "nofight": True, "mirror": False, "zoom": 1, "unitScale": 1.2, "objective": {"type": "reach", "label": "Erkunden"},
         "intro": "Vorschau fürs August-Update: das ganze Resort zum Erkunden, Meer unten wie auf dem Hotelplan. Türschilder führen in die Gebäude.",
-        "hint": "Tippen = hinlaufen, zwei Finger oder +/− = zoomen, Karte = Übersicht.",
+        "hint": "Tippen = hinlaufen, Tipp auf ein Gebäude = durch die nächste Tür hinein, zwei Finger oder +/− = zoomen, Karte = Übersicht.",
         "texts": {"success": "Fertig erkundet.", "fail": "Vorschau beendet."},
         "labels": labels, "legend": legend, "bake": bake, "life": life(rows),
         "layouts": [{"id": "resort", "name": "Resort", "gate": [sx, sy], "map": ["".join(r) for r in rows],
