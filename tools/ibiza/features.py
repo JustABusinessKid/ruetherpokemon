@@ -5,19 +5,45 @@ import scene as S
 # OSM-Gebaeude, die ersetzt oder nicht gezeichnet werden
 DROP_BUILDINGS = set()
 DROP_WAYS = set()
-DROP_POOLS = {290510991, 290510990}          # im Orthofoto (PNOA) kein zweites Becken suedlich des Pools White Island: dort stehen Liegen
+DROP_POOLS = {290510991, 290510990,          # im Orthofoto (PNOA) kein zweites Becken suedlich des Pools White Island: dort stehen Liegen
+              367057358}                     # Kinderpool: der OSM-Umriss ist eckig, in echt zwei runde Buchten (unten als EXTRA_POOLS)
+import math as _m0
+
+
+def _lobes(circles, n=40):
+    """Umriss zusammenhaengender Kreise (x, y, r) als Polygon: Randpunkte, die in keinem anderen Kreis liegen, um die Mitte sortiert."""
+    pts = []
+    for i, (cx, cy, r) in enumerate(circles):
+        for k in range(n):
+            a = 2 * _m0.pi * k / n; x, y = cx + r * _m0.cos(a), cy + r * _m0.sin(a)
+            if all(j == i or _m0.hypot(x - ox, y - oy) >= orr for j, (ox, oy, orr) in enumerate(circles)): pts.append((round(x, 2), round(y, 2)))
+    wx = sum(c[0] * c[2] for c in circles) / sum(c[2] for c in circles); wy = sum(c[1] * c[2] for c in circles) / sum(c[2] for c in circles)
+    return sorted(pts, key=lambda q: _m0.atan2(q[1] - wy, q[0] - wx))
+
+
+def _box(cx, cy, hl, hw, ux, uy):
+    """Rechteck um (cx, cy): halbe Laenge hl entlang (ux, uy), halbe Breite hw quer dazu; Ecken relativ zur Mitte (fuer sail)."""
+    n = _m0.hypot(ux, uy); ux, uy = ux / n, uy / n
+    return [(round(a * hl * ux - b * hw * uy, 2), round(a * hl * uy + b * hw * ux, 2)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 ROAD_WIDTH = {}
 # zusaetzliche Gebaeude (Polygon ohne Schlusspunkt)
+# v28: Wirtschaftshof und Kinderwelt nach dem Orthofoto (PNOA) und dem Hotelplan neu: Die frueheren Grossbauten „Spa, Trakt 2“ und
+# „Junior Club“ gab es so nicht (dort stehen ein Schattennetz und ein Lagerhof); dafuer fehlten Schuppenzeile, Flachbau und Personalhaeuser.
 EXTRA_BUILDINGS = [
-    [(18, -172), (34, -180), (42, -164), (26, -156)],        # Spa, Trakt 2
+    [(18, -171), (28, -176), (33, -165), (23, -160)],        # Anbau oestlich von La Doña / Il Palazzo
     [(-24, -176), (-12, -182), (-6, -170), (-18, -164)],     # Il Palazzo
-    [(30, -150), (44, -156), (50, -144), (36, -138)],        # Junior Club
+    [(8, -186.5), (36, -172.5), (34, -168.5), (6, -182.5)],  # Schuppenzeile an der Nordmauer
+    [(18.5, -153.5), (23, -151.5), (20.5, -146), (16, -148)],  # heller Flachbau neben La Doña
+    [(4, -131), (12.5, -135), (16.5, -127), (8, -123)],      # kleine Haeuser westlich des Kinderclubs
+    [(20, -145), (30, -149.5), (33, -143.5), (23, -139)],    # Haeuserzeile noerdlich des Kinderclubs
 ]
 EXTRA_POOLS = [
-    [(-31, -190), (-23, -194), (-19, -184), (-27, -180)],    # Aussenbecken am Spa
+    _lobes([(-24.6, -189.4, 3.7)], 20),                      # Aussenbecken am Spa (Zentropia): im Orthofoto zwei rundliche Becken, oberes
     # Pool White Island: Schluesselloch-Form aus dem Orthofoto (runder Kopf links oben, langer Koerper, rundes Ende)
     [(107.5, 48), (112, 49.5), (114.5, 53.5), (115.2, 57), (117, 60.3), (123.5, 61), (123.5, 82), (122, 86), (118, 88.5), (113, 89), (108.5, 87),
      (106.5, 83), (106, 65), (104.5, 61.5), (101.5, 58), (101, 54), (103, 50)],
+    _lobes([(-25.8, -178.3, 4.5)], 20),                      # Spa, unteres Becken
+    _lobes([(26, -112.5, 6.7), (34.8, -115, 4.6)]),          # Kinderpool: grosse und kleine runde Bucht (Orthofoto, Hotelplan „E“)
 ]
 # grobe Zonen (Polygon, Klasse), nach den OSM-Zonen gezeichnet
 ZONES = []
@@ -44,10 +70,13 @@ BUILD = {
     213811011: dict(style="tile", floors=3, name="nachbar", mat=False),
     214634179: dict(style="white", floors=1), 214634183: dict(style="white", floors=1), 214634184: dict(style="white", floors=1),
     367057347: dict(style="tile", floors=1, name="spa"),              # rotes Ziegeldach mit kleinem Becken = Zentropia (Hotelplan Nr. 9)
-    367057360: dict(style="white", floors=1, name="dona-palazzo"),   # Hotelplan Nr. 14 + 15, ein Gebäude, ein Eingang
-    367057348: dict(style="white", floors=1), 367057349: dict(style="white", floors=1, name="gym"), 367057353: dict(style="white", floors=1),
-    367057482: dict(style="white", floors=1, name="kids"),
-    367057362: dict(style="white", floors=1), 367057363: dict(style="white", floors=1),
+    367057360: dict(style="grau", floors=1, name="dona-palazzo"),   # Hotelplan Nr. 14 + 15, ein Gebäude, ein Eingang
+    # v28: im Orthofoto graue Flachdaecher mit Klimageraeten, nicht weiss
+    367057348: dict(style="grau", floors=1), 367057349: dict(style="grau", floors=1, name="gym"), 367057353: dict(style="grau", floors=1),
+    367057482: dict(style="grau", floors=1, name="kids"),
+    367057362: dict(style="grau", floors=1), 367057363: dict(style="grau", floors=1),
+    "x0": dict(style="grau", floors=1), "x1": dict(style="grau", floors=1), "x2": dict(style="grau", floors=1), "x3": dict(style="white", floors=1),
+    "x4": dict(style="grau", floors=1), "x5": dict(style="grau", floors=1),
     367058333: dict(style="white", floors=1),
     810280976: dict(style="wood", floors=1), 810280977: dict(style="white", floors=1), 810280978: dict(style="white", floors=1),
 }
@@ -67,7 +96,7 @@ POOLS = {
     367058404: dict(name="kinder", rows=(3.2,)),
     "p1": dict(name="wi", rows=(3.2, 6.2, 9.2), style="white"),
     290510991: dict(name="wi-klein", beds=False),
-    367057358: dict(name="wasserpark", beds=False),
+    "p2": dict(name="spa-unten", beds=False), "p3": dict(name="wasserpark", beds=False),
 }
 
 # Orte: (x, y, Name, Innenkarte oder None). Mit Innenkarte entsteht eine Tuer am naechsten begehbaren Feld an der Wand.
@@ -139,6 +168,12 @@ LATE_GROUND = [
     ("line", [(94.4, 148), (94.4, 168)], S.DIRT, 2.2), ("line", [(77, 151), (110, 151)], S.DIRT, 1.4), ("line", [(111, 153.6), (125, 153.6)], S.PAVE, 1.2),
     ("line", [(-21.5, 138), (-21.5, 155)], S.DECK, 1.6),
     ("line", [(6, 40), (-4.5, 68)], S.DECK, 3.6),                        # Holzrampe der Bruecke am Platz mit den Baumkuebeln
+    # v28 Kinderwelt (Orthofoto, Hotelfoto): runde Pflasterterrasse westlich des Beckens, Kunstrasen mit Liegeinseln suedlich davon,
+    # Holzdeck als Ring um das Becken
+    ("circle", (0, -106, 8.2), S.PAVE, 0),
+    ("poly", [(7, -100), (18, -96), (22, -98), (34, -92), (31, -84), (5, -88)], S.LAWN, 0),
+    ("poly", [(10, -96), (13, -95), (12.2, -91.5), (9.2, -92.5)], S.PAVE, 0), ("poly", [(16.5, -96.5), (20.5, -95), (19.5, -91), (15.5, -92.5)], S.PAVE, 0),
+    ("poly", _lobes([(26, -112.5, 9.2), (34.8, -115, 7.0)]), S.DECK, 0),
 ]
 
 import math as _m
@@ -159,9 +194,12 @@ PROPS = [
     # Bruecke
     dict(k="bridge", x=-12, y=11, pts=[(-35, -7), (-27, -4), (2, 27), (9, 34)], ox=-12, oy=11, w=2.8),
     # Kinderwelt
-    dict(k="fishslide", x=25, y=-109), dict(k="playtower", x=37, y=-119), dict(k="mushroom", x=30, y=-113),
+    dict(k="fishslide", x=25.5, y=-110), dict(k="playtower", x=35.5, y=-113.5), dict(k="mushroom", x=25, y=-117.5),     # Spielgeraete im Becken, Lage aus dem Orthofoto
     dict(k="totem", x=19, y=-102, var=0), dict(k="totem", x=27, y=-100, var=2), dict(k="totem", x=41, y=-105, var=3), dict(k="totem", x=16, y=-112, var=1),
-    dict(k="sail", x=46, y=-140, pts=[(-7, -7), (6, -8), (0, 5)], col=_P.YELLOW), dict(k="sail", x=50, y=-134, pts=[(-4, -4), (8, -2), (2, 8)], col=_P.BLUE),
+    # Spielplatz-Daecher (gelb und blau, je rund 6 x 11 m) und das gruene Schattennetz im Wirtschaftshof: rechteckig, nicht dreieckig
+    dict(k="sail", x=51.6, y=-130.2, pts=_box(0, 0, 5.2, 2.8, -4, 10), col=_P.YELLOW), dict(k="sail", x=57.8, y=-127.8, pts=_box(0, 0, 5.6, 3.1, -4, 10), col=_P.BLUE),
+    dict(k="sail", x=32, y=-157, pts=_box(0, 0, 9, 4.2, -6, 16), col=(84, 132, 104)),
+    dict(k="bench", x=17.2, y=-110.6, ang=1.2),                                           # weisse Bank am Beckenrand
     dict(k="pergola", x=22, y=-124, w=6, h=3.5, ang=0.3, col=_P.WH1, post=_P.WH3),
     # Minigolf
     dict(k="golf", x=198, y=44, ang=0.2, len=9, ob=1), dict(k="golf", x=209, y=49, ang=1.3, len=8, ob=2), dict(k="golf", x=199, y=55, ang=-0.3, len=10, ob=3),
@@ -232,10 +270,17 @@ TERRACES = [
 # parkende Autos entlang von Linien: line ((x0, y0), (x1, y1)), turn (Grad zur Linie), step, fill
 CARROWS = [
     dict(line=((54, -23.6), (256, -21.6)), turn=90, step=2.7, fill=0.85),
-    dict(line=((43, -142), (99, -57)), turn=90, step=2.7, fill=0.8),
-    dict(line=((51, -147), (100, -73)), turn=90, step=2.7, fill=0.7),
+    # v28: Parkplatz oestlich der Kinderwelt, Reihen aus dem Orthofoto (PNOA): drei lange Baender von rechts oben nach links unten
+    # (West am Baumstreifen, Mitte doppelt, Ost am Gebuesch) und drei kurze Reihen oben. Vorher liefen zwei Reihen quer dazu ueber ein Gebaeude.
+    dict(line=((71, -129), (40, -74)), turn=90, step=2.9, fill=0.8),
+    dict(line=((79, -114), (44, -50)), turn=90, step=2.9, fill=0.85), dict(line=((87, -114), (48, -53)), turn=90, step=2.9, fill=0.85),
+    dict(line=((102, -123), (61, -48)), turn=90, step=3.4, fill=0.6),
+    dict(line=((96, -148), (87, -116)), turn=90, step=2.9, fill=0.85), dict(line=((99, -143), (91, -126)), turn=90, step=2.9, fill=0.7),
+    dict(line=((84, -151), (80, -139)), turn=90, step=2.9, fill=0.9),
 ]
-WALLS = []
+WALLS = [
+    ("wall", [(-0.7, -97.6), (-3.1, -98.2), (-5.3, -99.5), (-7.0, -101.3), (-8.0, -103.5), (-8.4, -106.0), (-8.0, -108.5), (-7.0, -110.7), (-5.3, -112.5), (-3.1, -113.8), (-0.7, -114.4)]),      # v28: niedrige Mauer um die Westseite der runden Terrasse (Orthofoto)
+]
 BEACH_DENSITY = 1.0
 
 # Glasdaecher (Polygon in Metern, am Boden gemessen; der Renderer hebt sie aufs Dach)

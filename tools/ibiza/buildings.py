@@ -51,6 +51,7 @@ ROOFS = {
     "tile": (P.RT1, P.RT0, P.RT2, P.RT3),
     "sand": (P.P1, P.P0, P.P2, P.P3),
     "wood": (P.W1, P.W0, P.W2, P.W3),
+    "grau": (P.RG1, P.RG0, P.RG2, P.RG3),      # v28: graue Flachdaecher mit Dachluken (Wirtschaftshof, Restaurants), ohne Glasgelaender
 }
 
 
@@ -97,7 +98,7 @@ def sprite(idx):
         rgb[roof & (V % 5 == 2) & ((U + (V // 5) * 3) % 7 < 3)] = lite
         rgb[roof & (h1 < 0.03)] = deep
         rgb[roof & (np.abs(V - np.round(np.median(V[roof]) if roof.any() else 0)) < 2)] = deep      # First
-    elif c["style"] == "palace":
+    elif c["style"] in ("palace", "grau"):
         rgb[roof & (h1 < 0.05)] = dark
         rgb[roof & (h1 > 0.97)] = lite
         rgb[roof & ((U % 78 == 0) | (V % 64 == 0))] = dark                                         # Bahnen der Dachhaut

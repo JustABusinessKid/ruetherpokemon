@@ -231,3 +231,20 @@ allem, was ins Bodenbild gemalt ist.
   mindestens 3,1 m von geparkten Wagen.
 - **Fußwege** (`ambient._free`): an Gebäuden, Pools und Wasser getrennt (zwei Wege liefen durch Gebäude).
 - `export.main` schreibt die Flutkarte mit (ein voller Bake löscht `art/ibiza` vorher).
+
+## v28 (19.12.2026): Kinderwelt, Wirtschaftshof und Parkplatz Nordost nach Orthofoto, Hotelplan und Hotelfoto
+
+Sebi (Bildschirmfoto): „Gestaltung stimmt nicht mit echt überein, Pool ist falsch, da stehen Autos auf Gebäuden, es fehlen Details“ und
+„nutze auch öffentlich zugängliche Bilder, nicht nur die Ansicht von oben“. Quellen: PNOA-Ausschnitte mit 2-m-Raster, der Hotelplan
+(Nordteil: Kinderpool „E“ mit runden Buchten, Zentropia mit zwei kleinen Becken), das Foto der Kinderseite des Hotels (Holzdeck, weiße
+Pergola mit Holzlamellen, Kunstrasen, blaue Liegen, Fischrutsche) und deren Text (Kinderbecken mit Rutschen, Spielplatz, Trampoline, Kinderbar).
+
+- Die Lage der OSM-Umrisse stimmt (über das Orthofoto gelegt). Falsch waren: der eckige Kinderpool, zwei früher ergänzte Großbauten
+  („Spa, Trakt 2“, „Junior Club“), die es nicht gibt, und zwei Parkreihen quer zur echten Richtung, die über Gebäude 367057363 liefen.
+- Neu: Kinderpool als zwei runde Buchten mit Holzdeck-Ring (`_lobes`), zwei rundliche Spa-Becken, Schuppenzeile, Flachbau, Häuserzeilen,
+  graue Flachdächer (Stil `grau`), Spielplatzdächer gelb/blau als Rechtecke, grünes Schattennetz, runde Terrasse mit Mauer, Kunstrasen.
+  Parkplatz: drei lange Bänder (West, Mitte doppelt, Ost) und drei kurze Reihen, alle aus dem Orthofoto.
+- Nicht belegt und deshalb nicht eingezeichnet: Lage der Pergola, der Trampoline und der Kinderbar; die vielen kleinen Dächer des
+  Wirtschaftshofs sind zu Zeilen zusammengefasst.
+- **Teil-Bake**: `python tools/ibiza/export.py part X0 Y0 X1 Y1` (Meter) rechnet nur die berührten 1024er-Blöcke, ihre Eltern in der
+  Pyramide, die Flutkarte und die Spieldaten neu (hier 6 Blöcke in 4 Minuten statt 40 für alles). Innenräume bleiben unberührt.
