@@ -924,7 +924,7 @@ function bakedTile(c, layer, L, cx, cy, peek = false) {
   let e = c.tiles.get(key);
   if (!e) {
     if (peek) return null;
-    if (layer === 'top' && !(c.bake.top[L] || []).includes(cy * 100 + cx)) e = { none: true };
+    if (layer !== 'base' && !(c.bake[layer]?.[L] || []).includes(cy * 100 + cx)) e = { none: true }; // top und obj gibt es nur, wo etwas steht
     else {
       e = { im: null, ok: false, tries: 0, t0: performance.now(), opaque: layer === 'base', url: `${c.bake.dir}/${layer}-${L}-${cx}-${cy}.webp?v=${c.bake.v}` };
       e.p = new Promise(res => { e.done = res; });
@@ -963,7 +963,7 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
       }
       continue;
     }
-    if (e.none && layer === 'top') continue;
+    if (e.none) continue;
     // noch nicht da: nächstgröbere geladene Stufe, nur der Ausschnitt dieses Stücks …
     let hit = false;
     for (let L = L0 + 1; L < B.levels; L++) {
@@ -1011,6 +1011,8 @@ export function bakedWarm(c, sx, sy, sw, sh, scale) {
 }
 // Deck-Ebene (Baumkronen, Schirme) über den Figuren
 export function blitTop(g, c, sx, sy, sw, sh) { if (c?.baked) blitBaked(g, c, 'top', sx, sy, sw, sh); }
+// v27: Ebene obj = alles Hohe (Autos, Laternen, Hecken, Tische, Leute) noch einmal einzeln; kommt über das Flutwasser, damit es herausragt
+export function blitObj(g, c, sx, sy, sw, sh) { if (c?.baked && c.bake.obj) blitBaked(g, c, 'obj', sx, sy, sw, sh); }
 // Übersichtskarte aus der gröbsten Stufe; null, solange die noch lädt
 export function bakedMini(c, s) {
   const B = c.bake, L = B.levels - 1, S = B.chunk << L, st = c.st, cv = document.createElement('canvas');

@@ -99,8 +99,16 @@ function tileHeights(tw, th) {
 // Je Stück 256 × 256 Zellen; eine Zelle ist bei naher Ansicht ein Bildpixel, weiter weg entsprechend gröber (immer etwa 2 Gerätepixel).
 const CH = 256, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5);
 const rgba = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
-// Farbbänder nach Tiefe: Schaumsaum, flach (lehmig), mittel, tief (Gewitterhimmel spiegelt sich)
-const BANDS = [[0.012, rgba(252, 244, 220, 240)], [0.14, rgba(232, 200, 142, 176)], [0.3, rgba(204, 166, 106, 204)], [0.48, rgba(180, 143, 92, 220)], [9, rgba(152, 122, 84, 230)]];
+// Farbbänder nach Tiefe: Schaumsaum, Pfütze (der Boden scheint noch durch), dann Lehmwasser: undurchsichtig wie echtes Flutwasser.
+// Was hoch ist (Autos, Laternen, Hecken), zeichnet die Ansicht danach aus der Ebene obj darüber; Liegen und Handtücher gehen unter.
+const BANDS = [[0.012, rgba(252, 244, 220, 240)], [0.06, rgba(234, 204, 148, 150)], [0.14, rgba(226, 192, 134, 226)], [0.3, rgba(204, 166, 106, 255)], [0.48, rgba(180, 143, 92, 255)], [9, rgba(152, 122, 84, 255)]];
+// Schlieren: weiches Rauschen (an der Welt verankert) verschiebt die Bandgrenzen, damit die Flächen nicht nur dem Gelände folgen
+const NZ = Float32Array.from({ length: 4096 }, (_, i) => rnd(i, 5, 33) - 0.5);
+function nz(x, y) {
+  const xf = Math.floor(x), yf = Math.floor(y), ax = x - xf, ay = y - yf, sx = ax * ax * (3 - 2 * ax), sy = ay * ay * (3 - 2 * ay);
+  const x0 = xf & 63, x1 = (xf + 1) & 63, y0 = (yf & 63) << 6, y1 = ((yf + 1) & 63) << 6;
+  return (NZ[y0 + x0] * (1 - sx) + NZ[y0 + x1] * sx) * (1 - sy) + (NZ[y1 + x0] * (1 - sx) + NZ[y1 + x1] * sx) * sy;
+}
 const DAMP = 0.035;
 let scratch = null;
 function renderChunk(ch, level) {
@@ -120,8 +128,12 @@ function renderChunk(ch, level) {
         if (f !== 255) { q = ax * ay; s += f * q; n += q; }
         let dep = level - s / n / 255;
         if (dep > 0) {
-          if (dep > 0.012) dep = Math.max(0.0121, dep + BAYER[gj | ((ch.cx * CH + i) & 3)] * 0.05); // Bänder ineinander rastern
+          if (dep > 0.012) {
+            const wx = (ch.cx * CH + i + 0.5) * c, wy = (ch.cy * CH + j + 0.5) * c, k = Math.min(1, dep * 8);
+            dep = Math.max(0.0121, dep + k * (0.16 * nz(wx / 58, wy / 42) + 0.06 * nz(wx / 17, wy / 13)) + BAYER[gj | ((ch.cx * CH + i) & 3)] * 0.05); // Schlieren, Bänder ineinander rastern
+          }
           let m = 0; while (dep >= BANDS[m][0]) m++;
+          if (m > 2 && (Math.imul(ch.cx * CH + i, 73856093) ^ Math.imul(ch.cy * CH + j, 19349663)) % 61 === 0) m--; // einzelne helle Flecken
           v = BANDS[m][1];
         } else if (dep > -DAMP) v = rgba(34, 44, 58, Math.round(78 * (1 + dep / DAMP))); // feuchter Rand
       }

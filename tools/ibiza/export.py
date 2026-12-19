@@ -20,7 +20,10 @@ def _block(args):
     w, h = min(BLOCK, F.WP - px0), min(BLOCK, F.HP - py0)
     base, top = render.window(px0, py0, w, h)
     base = base.convert("RGB")
-    tops = []
+    import props                                    # Ebene obj: was aus Flutwasser herausragt, einzeln auf durchsichtigem Grund
+    obj = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    props.draw(obj, Image.new("RGBA", (w, h), (0, 0, 0, 0)), px0, py0, only=props.TALL)
+    tops, objs = [], []
     for cy in range(0, h, CHUNK):
         for cx in range(0, w, CHUNK):
             X, Y = (px0 + cx) // CHUNK, (py0 + cy) // CHUNK
@@ -30,17 +33,21 @@ def _block(args):
             if t.getextrema()[3][1] > 0:
                 t.save(OUT / f"top-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
                 tops.append(Y * 100 + X)
-    return tops
+            o = obj.crop(box)
+            if o.getextrema()[3][1] > 0:
+                o.save(OUT / f"obj-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
+                objs.append(Y * 100 + X)
+    return tops, objs
 
 
-def pyramid(tops0):
-    tops = {0: sorted(tops0)}
+def pyramid(tops0, objs0):
+    tops = {0: sorted(tops0)}; objs = {0: sorted(objs0)}
     for L in range(1, LEVELS):
-        size = math.ceil(F.WP / (1 << L)); n = math.ceil(size / CHUNK); tops[L] = []
-        for layer in ("base", "top"):
+        size = math.ceil(F.WP / (1 << L)); n = math.ceil(size / CHUNK); tops[L] = []; objs[L] = []
+        for layer in ("base", "top", "obj"):
             for Y in range(n):
                 for X in range(n):
-                    im = Image.new("RGBA" if layer == "top" else "RGB", (CHUNK * 2, CHUNK * 2))
+                    im = Image.new("RGB" if layer == "base" else "RGBA", (CHUNK * 2, CHUNK * 2))
                     any_ = False
                     for dy in (0, 1):
                         for dx in (0, 1):
@@ -52,7 +59,8 @@ def pyramid(tops0):
                     im = im.crop((0, 0, pw, ph)).reduce(2)
                     im.save(OUT / f"{layer}-{L}-{X}-{Y}.webp", lossless=True, quality=100, method=6)
                     if layer == "top": tops[L].append(Y * 100 + X)
-    return tops
+                    if layer == "obj": objs[L].append(Y * 100 + X)
+    return tops, objs
 
 
 def rooms_out():
@@ -84,12 +92,15 @@ def main(procs=6):
     OUT.mkdir(parents=True)
     blocks = [(bx, by) for by in range(math.ceil(F.HP / BLOCK)) for bx in range(math.ceil(F.WP / BLOCK))]
     with Pool(procs) as pool:
-        tops0 = [t for r in pool.imap_unordered(_block, blocks) for t in r]
+        res = list(pool.imap_unordered(_block, blocks))
+    tops0 = [t for r in res for t in r[0]]; objs0 = [t for r in res for t in r[1]]
     print(f"Stufe 0 fertig, {time.time() - t0:.0f}s")
-    tops = pyramid(tops0)
+    tops, objs = pyramid(tops0, objs0)
+    import flood
+    flood.write()                                   # Flutkarte (Starkregen) gehoert zur Karte
     h = hashlib.sha256()
     for f in sorted(OUT.glob("*.webp")): h.update(f.read_bytes())
-    bake = dict(dir="art/ibiza", chunk=CHUNK, levels=LEVELS, top=tops, v=h.hexdigest()[:8])
+    bake = dict(dir="art/ibiza", chunk=CHUNK, levels=LEVELS, top=tops, obj=objs, v=h.hexdigest()[:8])
     game.write(bake, rooms_out())
     size = sum(f.stat().st_size for f in OUT.rglob("*.webp"))
     print(f"{len(list(OUT.rglob('*.webp')))} Stuecke, {size / 1e6:.1f} MB, {time.time() - t0:.0f}s")

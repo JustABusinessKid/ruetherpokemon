@@ -214,3 +214,20 @@ Starkregen und Überschwemmung, Sebis Vorgabe vom 13.12. („an mind. 1/4 der Ta
 - **Wirkung**: Figuren waten (bis 40 % langsamer, `u.wade`), Spaziergänger tragen Schirme, Möwen bleiben weg. Innen nur Gewitterlicht.
 - **Vorschau**: Knopf „Regen“ löst ein Unwetter im Zeitraffer aus (hält am Höhepunkt), „Stopp“ lässt es ablaufen, „Plan“ gibt an den Zeitplan zurück.
 - Offen: Regentag-Missionen („Land unter in der Lobby“, „Lobby-Rafting“), Flut in Innenräumen, Minikarte zeigt keine Flut.
+
+## v27 (19.12.2026): Flut mit herausragenden Dingen, Dachflächen, Fahrspuren
+
+Sebi zur ersten Flut: „einfach transparenter gemacht, aber ein Auto wird nicht transparenter“. Das Wasser lag halb durchsichtig über
+allem, was ins Bodenbild gemalt ist.
+
+- **Ebene `obj`** (`art/ibiza/obj-<Stufe>-<x>-<y>.webp`, `bake.obj`, 191 Stücke, 0,8 MB): alles Hohe noch einmal einzeln auf durchsichtigem
+  Grund (`props.TALL`: Autos, Busse, Stämme, Büsche, Tische, stehende Leute, Laternen, Poller, Hecken, Bänke, Boote …). Die Ansicht zeichnet
+  sie bei Flut über das Wasser (`blitObj`). Liegen, Handtücher und Liegende sind bewusst nicht drin: Sie gehen unter.
+- **Wasser** ab mittlerer Tiefe undurchsichtig (nur der Pfützenrand lässt den Boden durch), mit Schlieren aus weichem Rauschen.
+- **Dachflächen**: Die aus dem Luftbild erkannten Flecken (weiß, Solar, Ziegel) waren ausgefranst. `scene._roof_rects` macht aus jedem
+  Fleck ein flächengleiches Rechteck entlang der längsten Gebäudekante; Flecken unter 12 m² entfallen.
+- **Fahrspuren** (`ambient._lane`): Der OSM-Straßenzug lag stellenweise neben dem gemalten Asphalt, der Versatz war nur in y statt quer
+  zur Fahrtrichtung: Das Taxi fuhr mit 0,6 m Abstand über die Parkreihe. Jetzt alle 2 m auf die Asphaltmitte gezogen, quer versetzt,
+  mindestens 3,1 m von geparkten Wagen.
+- **Fußwege** (`ambient._free`): an Gebäuden, Pools und Wasser getrennt (zwei Wege liefen durch Gebäude).
+- `export.main` schreibt die Flutkarte mit (ein voller Bake löscht `art/ibiza` vorher).

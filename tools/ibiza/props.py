@@ -149,9 +149,15 @@ DRAW_TOP = {}       # Art -> fn(top, d, p, x, y)
 DRAW_SHADOW = {}
 
 
-def draw(base, top, px0, py0):
+# Was aus Flutwasser herausragt (Ebene obj, js/quest/ibiza-weather.js): alles Hohe. Liegen, Handtuecher und Liegende gehen unter.
+TALL = {"car", "bus", "palm", "crown", "bush", "table", "person", "balibed", "barhut", "bench", "bin", "boat", "bollard", "busstop", "cart", "daybed",
+        "fishslide", "flag", "golf", "lamp", "lifeguard", "mushroom", "pergola", "playtower", "pot", "sign", "stage", "tent", "totem", "volley", "wall"}
+
+
+def draw(base, top, px0, py0, only=None):
+    """only = Menge von Arten: nur diese zeichnen (base ist dann die durchsichtige Objekt-Ebene, top wird verworfen)."""
     w, h = base.size
-    items = in_window(px0, py0, w, h)
+    items = [p for p in in_window(px0, py0, w, h) if only is None or p["k"] in only]
     d = ImageDraw.Draw(base)
     for p in items:
         x, y, k = p["x"] - px0, p["y"] - py0, p["k"]

@@ -218,7 +218,44 @@ def pond_edge():
 
 @functools.lru_cache(None)
 def roofmat():
-    return np.asarray(Image.open(F.DATA / "roof.png"))
+    return _roof_rects(np.asarray(Image.open(F.DATA / "roof.png")))
+
+
+def _roof_rects(r):
+    """Die aus dem Luftbild erkannten Flecken (2 weiss, 3 Solar, 4 Ziegel) sind ausgefranst. Jeder Fleck wird zu einem Rechteck
+    entlang der laengsten Kante seines Gebaeudes, flaechengleich; Flecken unter 12 m2 entfallen."""
+    import math
+    out = r.copy(); bm = building_mask(); B = buildings()
+
+    def inside(poly, x, y):
+        k = False
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:]):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0): k = not k
+        return k
+
+    for c in (2, 3, 4):
+        lab, n = ndi.label(r == c)
+        out[r == c] = 1
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            ys, xs = np.nonzero(lab[sl] == i); ys = ys + sl[0].start; xs = xs + sl[1].start
+            if len(xs) < 12 * GP * GP: continue
+            cx, cy = xs.mean(), ys.mean(); mx, my = cx / GP + F.X0, cy / GP + F.Y0
+            ang = 0.0
+            for b in B:
+                if inside(b["m"], mx, my):
+                    (x0, y0), (x1, y1) = max(zip(b["m"], b["m"][1:]), key=lambda e: math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]))
+                    ang = math.atan2(y1 - y0, x1 - x0); break
+            ca, sa = math.cos(ang), math.sin(ang)
+            u = (xs - cx) * ca + (ys - cy) * sa; v = -(xs - cx) * sa + (ys - cy) * ca
+            u0, u1 = np.percentile(u, [3, 97]); v0, v1 = np.percentile(v, [3, 97])
+            k = min(1.0, math.sqrt(len(xs) / max(1.0, (u1 - u0) * (v1 - v0))))      # verwinkelte Flecken: Rechteck auf gleiche Flaeche stauchen
+            um, vm, hu, hv = (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2 * k, (v1 - v0) / 2 * k
+            R = int(math.hypot(hu, hv) + abs(um) + abs(vm)) + 2
+            Y, X = np.mgrid[max(0, int(cy) - R):min(GH, int(cy) + R + 1), max(0, int(cx) - R):min(GW, int(cx) + R + 1)]
+            U = (X - cx) * ca + (Y - cy) * sa; V = -(X - cx) * sa + (Y - cy) * ca
+            m = (np.abs(U - um) <= hu) & (np.abs(V - vm) <= hv) & bm[Y, X]
+            out[Y[m], X[m]] = c
+    return out
 
 
 @functools.lru_cache(None)
