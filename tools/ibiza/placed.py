@@ -246,13 +246,14 @@ def people(G, hotel, bmask):
     """Stehende Gaeste auf Pflaster und Decks (ruhende Kulisse; die Laufenden zeichnet das Spiel)."""
     out = []
     pm = S.mask_poly([p["m"] for p in S.pools()])
+    zier = S.mask_poly([p["m"] for p in S.pools() if features.POOLS.get(p["id"], {}).get("swim") is False] or [[(0, 0), (0, 0), (0, 0)]])   # v30: Zierbecken ohne Schwimmer
     near_pool = ndi.distance_transform_edt(~pm) / S.GP
     for gy in range(6, S.GH - 6, 9):
         for gx in range(6, S.GW - 6, 9):
             c = G[gy, gx]
             x, y = F.X0 + gx / S.GP, F.Y0 + gy / S.GP
             if pm[gy, gx]:
-                if _h(x, y, 88) < 0.16 and near_pool[gy, gx] == 0: out.append(_obj("swimmer", x + (_h(x, y, 82) - 0.5) * 2, y + (_h(x, y, 83) - 0.5) * 2, seed=int(_h(x, y, 84) * 1e7), ring=_h(x, y, 89) < 0.22))
+                if _h(x, y, 88) < 0.16 and near_pool[gy, gx] == 0 and not zier[gy, gx]: out.append(_obj("swimmer", x + (_h(x, y, 82) - 0.5) * 2, y + (_h(x, y, 83) - 0.5) * 2, seed=int(_h(x, y, 84) * 1e7), ring=_h(x, y, 89) < 0.22))
                 continue
             if c not in (S.PAVE, S.TERRA, S.DECK) or bmask[gy, gx]: continue
             pr = 0.02 + (0.05 if near_pool[gy, gx] < 9 else 0) + (0.01 if hotel[gy, gx] else 0)

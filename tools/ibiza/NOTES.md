@@ -263,5 +263,8 @@ Neue Quelle: Die Matterport-Rundgänge von Spa (`YnXr3tVjmTP`) und Il Palazzo (`
   Natursteinmauer zur Wiese, roter Klinkerweg mit Rondell um einen Baum, Bank, Steinvase auf Sockel (Lage geschätzt), im Hintergrund
   das Zentropia-Schild und ein Torbogen „Children's Area“ (nicht eingezeichnet, Lage unklar).
 - **Kinderbecken**: Umgebung aus lachsroten Terrakotta-Fliesen (Hotelfoto), nicht Holzdeck.
-- **Offen**: Zwischen Ziegeldach und La Doña liegen im Orthofoto zwei hellblaue Flächen (etwa −10…8 / −180…−171). Ob das die von Sebi
+- **v30**: Sebi hat die hellblauen Flächen als die Wasserbecken bestätigt („ich glaube, das sind sie ja“). Eingezeichnet als zwei
+  Becken mit gepflastertem Steg dazwischen (`EXTRA_POOLS` p3, p4, `swim=False`: keine Schwimmer). Form nur aus dem Orthofoto, kein Foto vom
+  Boden. Dabei allgemein: kein Baum oder Busch mehr in einem Becken (`props._trees`).
+- **Frühere Notiz**: Zwischen Ziegeldach und La Doña liegen im Orthofoto zwei hellblaue Flächen (etwa −10…8 / −180…−171). Ob das die von Sebi
   gemeinten „Wasserbecken bei Il Palazzo“ sind oder ein hellblaues Flachdach, zeigt kein Foto; nicht eingezeichnet, bei Sebi nachgefragt.

@@ -48,6 +48,10 @@ EXTRA_POOLS = [
     [(107.5, 48), (112, 49.5), (114.5, 53.5), (115.2, 57), (117, 60.3), (123.5, 61), (123.5, 82), (122, 86), (118, 88.5), (113, 89), (108.5, 87),
      (106.5, 83), (106, 65), (104.5, 61.5), (101.5, 58), (101, 54), (103, 50)],
     _lobes([(26, -112.5, 6.7), (34.8, -115, 4.6)]),          # Kinderpool: grosse und kleine runde Bucht (Orthofoto, Hotelplan „E“)
+    # v30 Wasserbecken zwischen Zentropia (Ziegeldach) und La Doña / Il Palazzo: im Orthofoto zwei hellblaue Flaechen, von Sebi als die
+    # Becken bestaetigt (19.12.2026); dazwischen ein gepflasterter Steg. Kein Foto vom Boden: Form nur aus dem Orthofoto.
+    [(-9.9, -178.3), (-6.2, -178.3), (-6.2, -179.6), (-4.0, -179.6), (-4.0, -172.2), (-9.9, -171.9)],
+    [(-0.8, -177.8), (3.4, -177.8), (8.2, -176.3), (8.0, -170.8), (-0.8, -171.4)],
 ]
 # grobe Zonen (Polygon, Klasse), nach den OSM-Zonen gezeichnet
 ZONES = []
@@ -101,6 +105,7 @@ POOLS = {
     "p1": dict(name="wi", rows=(3.2, 6.2, 9.2), style="white"),
     290510991: dict(name="wi-klein", beds=False),
     "p0": dict(name="spa", beds=False), "p2": dict(name="wasserpark", beds=False),
+    "p3": dict(name="becken-west", beds=False, swim=False), "p4": dict(name="becken-ost", beds=False, swim=False),
 }
 
 # Orte: (x, y, Name, Innenkarte oder None). Mit Innenkarte entsteht eine Tuer am naechsten begehbaren Feld an der Wand.

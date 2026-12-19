@@ -15,10 +15,11 @@ def _h(x, y, k=0):
 
 def _trees(G, hotel, bmask):
     out = []
+    pm = S.mask_poly([p["m"] for p in S.pools()])       # v30: kein Baum und kein Busch in einem Becken
     for x, y, r in S.trees_raw():
         if not (F.X0 + 3 < x < F.X1 - 3 and F.Y0 + 3 < y < F.Y1 - 3): continue
         gx, gy = (int(v) for v in S.g(x, y))
-        if bmask[gy, gx]: continue
+        if bmask[gy, gx] or pm[gy, gx]: continue
         c = G[gy, gx]
         if c in (S.SCRUB, S.PINE, S.SEA, S.POND, S.SALT, S.ASPH): continue
         px, py = F.m2px(x, y)

@@ -113,6 +113,7 @@ def build(rows):
     # Schwimmer: Bahnen in den Pools
     pm = S.mask_poly([p["m"] for p in S.pools()])
     for pl in S.pools():
+        if features.POOLS.get(pl["id"], {}).get("swim") is False: continue      # v30: Zierbecken ohne Schwimmer
         m = pl["m"]
         xs = [p[0] for p in m]; ys = [p[1] for p in m]
         area = abs(sum(m[i][0] * m[i + 1][1] - m[i + 1][0] * m[i][1] for i in range(len(m) - 1))) / 2
