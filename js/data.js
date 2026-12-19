@@ -132,7 +132,10 @@ export const API_BASE = null; // Higgsfield-Backend abgeschaltet (2026-10-10)
 // v8: Online-Welt über GitHub: Live-Nachrichten über ntfy.sh (signiert), dauerhafter Stand im Branch online-data (GitHub Action)
 export const ONLINE = {
   topic: 'ruether-go-8b419c181681af1d',
-  bus: 'https://ntfy.sh',
+  // v27: ntfy.sh lehnt seit dem 16.12.2026 jedes Senden von fremden Webseiten ab (403 „blocked“ auf den Kopf Sec-Fetch-Site: cross-site,
+  // den jeder Browser schickt; ohne CORS-Kopf, darum meldete das Spiel nur „kein Netz“). Deshalb ein öffentlicher ntfy-Server, der Senden
+  // aus dem Browser zulässt (gleiches Protokoll, 12 h Aufbewahrung). Fällt er aus: Adresse hier tauschen, die Action liest dieselbe.
+  bus: 'https://ntfy.envs.net',
   snapshotUrl: 'https://raw.githubusercontent.com/JustABusinessKid/ruetherpokemon/online-data/state.json',
 };
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';

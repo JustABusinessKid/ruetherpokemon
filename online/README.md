@@ -4,7 +4,7 @@ Higgsfield ist abgeschaltet. Rangliste, Arena-Besitzer, Feed und „online“ la
 
 | Teil | Wo | Wer schreibt |
 |---|---|---|
-| Live-Bus | `https://ntfy.sh/<ONLINE.topic>` (Nachrichten bleiben 12 h) | jedes Spiel, signiert |
+| Live-Bus | `<ONLINE.bus>/<ONLINE.topic>`, seit 19.12.2026 `https://ntfy.envs.net` (Nachrichten bleiben 12 h). ntfy.sh selbst sperrt seit dem 16.12.2026 das Senden von fremden Webseiten (403 „blocked“ bei `Sec-Fetch-Site: cross-site`), Lesen ginge dort noch. | jedes Spiel, signiert |
 | Dauerhafter Stand | `state.json` im Branch `online-data`, gelesen über `ONLINE.snapshotUrl` (raw.githubusercontent.com, ca. 5 min Cache) | nur die GitHub Action |
 
 Topic, Bus und Snapshot-URL stehen in `ONLINE` in `js/data.js`.

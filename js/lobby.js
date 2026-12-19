@@ -41,7 +41,7 @@ const HERO = {
 const ERR = {
   webrtc: 'Dieser Browser kann keine Direktverbindung (WebRTC). Chrome, Firefox oder die App nehmen.',
   offline: 'Kein Internet. WLAN oder mobile Daten einschalten, Flugmodus aus.',
-  signal: 'Der Verbindungsdienst (ntfy.sh) antwortet nicht. Kurz warten, dann nochmal.',
+  signal: 'Der Verbindungsdienst antwortet nicht. Kurz warten, dann nochmal.',
   room: 'Kein offenes Spiel mit diesem Code. Code richtig? Hat dein Mitspieler auf ‚Spiel eröffnen‘ getippt?',
   permission: 'Rüther GO darf ‚Geräte in der Nähe‘ nicht nutzen (bis Android 12: den genauen Standort). In den Einstellungen bei Berechtigungen erlauben, beim Standort ‚Genau‘.',
   location: 'Standort einschalten (geht auch im Flugmodus). Bis Android 12 findet Android das andere Handy sonst nicht.',
