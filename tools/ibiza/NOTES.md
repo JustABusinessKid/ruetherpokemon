@@ -197,3 +197,20 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Auswertung: Liste nach `tools/ibiza/doors_user.json` einfügen. `game.py` setzt Außentüren (map „out“) genau auf das Feld; ein Raum mit
   eigenen Einträgen verliert seine automatische Tür; Ziel „-“ entfernt die automatische Tür im Umkreis von 3 Feldern. Einträge in
   Innenkarten (map = Raum) werden von Hand in den Raumplan übernommen. Danach `python export.py rooms` oder nur game.write.
+
+## Unwetter v26 (19.12.2026)
+
+Starkregen und Überschwemmung, Sebis Vorgabe vom 13.12. („an mind. 1/4 der Tage heftige Regenschauer, die Bereiche teilweise/ganz fluten“).
+
+- **Zeitplan** (`js/quest/ibiza-weather.js`, rein rechnerisch, für beide Spieler gleich): je Viererblock ein sicherer Regentag, die anderen
+  mit 12 %; je Regentag 1–3 Schauer zwischen 9 und 20 Uhr. Ein Schauer: 3 min Aufzug, 7–13 min Guss, 2,5 min Abklingen, 12–22 min Ablaufen;
+  Höchstpegel 0,36 (teilweise) bis 0,72 (fast alles).
+- **Flutkarte** `art/ibiza/flood.png` aus `python tools/ibiza/flood.py` (2 px/m, Graustufen): erfundene Geländehöhe aus dem echten Belag
+  (Asphalt 0,10 · Pflaster 0,30 · Rasen 0,52 · Sand 0,60 · Beete, Decks, Dünen hoch), weite Senken, Rinnsale über den Strand; 255 = fest
+  (Gebäude, Meer, Pools). Nach Änderungen an Boden oder Gebäuden neu erzeugen. Geflutete Fläche: Pegel 0,35 → 25 %, 0,5 → 49 %, 0,65 → 72 %.
+- **Bild**: Flutflächen in 256er-Stücken (nur bei Pegeländerung neu gerechnet, eine Zelle = ein Bildpixel bzw. 2 Gerätepixel), fünf
+  Tiefenbänder mit Raster, Strömungsstriche, Treibgut (Liegen, Flamingo, Dosenbier, Koffer), Ringe und Spritzer, drei Regenschichten,
+  Wolkenschatten, Blitz mit Donner, Regenbogen. Schafft das Gerät keine 30 Bilder, fallen erst Wolken und ferne Regenschicht weg.
+- **Wirkung**: Figuren waten (bis 40 % langsamer, `u.wade`), Spaziergänger tragen Schirme, Möwen bleiben weg. Innen nur Gewitterlicht.
+- **Vorschau**: Knopf „Regen“ löst ein Unwetter im Zeitraffer aus (hält am Höhepunkt), „Stopp“ lässt es ablaufen, „Plan“ gibt an den Zeitplan zurück.
+- Offen: Regentag-Missionen („Land unter in der Lobby“, „Lobby-Rafting“), Flut in Innenräumen, Minikarte zeigt keine Flut.

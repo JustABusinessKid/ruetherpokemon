@@ -222,6 +222,8 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen
   (Salinas-Terrasse); Ankunft immer an der Gegentür (`ibizaPortal` in `js/app.js`, `Room.doors` in `tools/ibiza/inroom.py`).
   Tür-Editor: Knopf „Türen“ in der Vorschau, Felder antippen, Liste kopieren → `tools/ibiza/doors_user.json` (`js/quest/ibiza-doors.js`).
+  Unwetter: Starkregen und Überschwemmung nach Zeitplan (mindestens jeder vierte Tag), Knopf „Regen“ löst es in der Vorschau aus
+  (`js/quest/ibiza-weather.js`, Flutkarte `art/ibiza/flood.png` aus `python tools/ibiza/flood.py`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume

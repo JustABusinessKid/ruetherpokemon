@@ -82,7 +82,21 @@ function gull(g, x, y, t, seed) {
   g.fillRect(Math.round(x - 2), Math.round(y - 1), 5, 2); g.fillStyle = '#F2994A'; g.fillRect(Math.round(x + 3), Math.round(y - 1), 1, 1);
 }
 
-export function lifeDraw(g, life, v, t) {
+// v26: wx = { rain, depth(x, y) } bei Unwetter: Spaziergänger mit Schirm, im Flutwasser waten sie, Möwen bleiben weg
+function wet(g, x, y, seed, t, wx) {
+  const dep = wx.depth(x, y);
+  if (dep > 0.03) { // watet: Wasser über den Beinen, kleiner Ring
+    const hgt = Math.min(7, 2 + Math.round(dep * 24)), ph = (t / 900 + rnd(seed, 12)) % 1, r = Math.round(5 + ph * 6);
+    g.fillStyle = 'rgba(188,152,98,.92)'; g.fillRect(Math.round(x - 4), Math.round(y - hgt + 1), 9, hgt + 1);
+    g.fillStyle = `rgba(255,244,220,${(0.7 * (1 - ph)).toFixed(2)})`; g.fillRect(Math.round(x - r), Math.round(y + 2), 2 * r, 1); g.fillRect(Math.round(x - r + 2), Math.round(y - 2), 2 * r - 4, 1);
+  }
+  if (wx.rain > 0.25 && rnd(seed, 13) < 0.62) { // Schirm (der Rest wird nass)
+    const c = CLOTH[Math.floor(rnd(seed, 14) * 10)];
+    R(g, INK, x - 9, y - 25, 18, 5); R(g, c, x - 8, y - 24, 16, 3); R(g, INK, x - 6, y - 27, 12, 3); R(g, c, x - 5, y - 26, 10, 2);
+    R(g, '#FFFFFF', x - 2, y - 26, 2, 5); R(g, INK, x, y - 21, 1, 6);
+  }
+}
+export function lifeDraw(g, life, v, t, wx = null) {
   if (!life?.movers) return;
   const x0 = v.x0 * TILE - 40, y0 = v.y0 * TILE - 40, x1 = v.x1 * TILE + 40, y1 = v.y1 * TILE + 40;
   // Uferwellen: Schaumlinien laufen an und zurück
@@ -114,7 +128,11 @@ export function lifeDraw(g, life, v, t) {
       if (!m.loop && s > m.len) { s = span - s; back = true; }
       const p = at(m, s), dx = back ? -p.dx : p.dx, dy = back ? -p.dy : p.dy;
       if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
-      if (m.k === 'walk') walker(g, p.x + (rnd(seed, 10) - 0.5) * 14, p.y + (rnd(seed, 11) - 0.5) * 10, seed, Math.floor(t / 190 + seed) % 2, dx);
+      if (m.k === 'walk') {
+        const wxX = p.x + (rnd(seed, 10) - 0.5) * 14, wxY = p.y + (rnd(seed, 11) - 0.5) * 10;
+        walker(g, wxX, wxY, seed, Math.floor(t / 190 + seed) % 2, dx);
+        if (wx) wet(g, wxX, wxY, seed, t, wx);
+      }
       else if (m.k === 'swim') swimmer(g, p.x, p.y, seed, t);
       else if (m.k === 'car' || m.k === 'taxi') car(g, p.x, p.y, dx, dy, m.k === 'taxi', seed);
       else if (m.k === 'sail') sail(g, p.x, p.y, t);
@@ -122,7 +140,7 @@ export function lifeDraw(g, life, v, t) {
     }
   }
   // Möwen ziehen quer über die Karte
-  for (let i = 0; i < (life.gulls || 0); i++) {
+  for (let i = 0; i < (wx?.rain > 0.3 ? 0 : life.gulls || 0); i++) {
     const a = rnd(i, 21) * Math.PI * 2, sp = 38 + rnd(i, 22) * 20, W = life.w + 400, H = life.h + 400;
     const x = ((rnd(i, 23) * W + Math.cos(a) * sp * t / 1000) % W + W) % W - 200, y = ((rnd(i, 24) * H + Math.sin(a) * sp * t / 1000) % H + H) % H - 200;
     if (x > x0 && x < x1 && y > y0 && y < y1) gull(g, x, y + Math.sin(t / 700 + i) * 4, t, i);

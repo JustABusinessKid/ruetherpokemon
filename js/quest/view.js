@@ -28,6 +28,7 @@ import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
 import { RACE } from './race.js';
 import { lifeDraw } from './ibiza-life.js';
+import { weatherAt, loadField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor } from './ibiza-doors.js';
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
@@ -108,7 +109,7 @@ const HTML = `
   <canvas class="q-cv"></canvas>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
-  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-doorbtn hidden">Türen</button></div>
+  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
   <div class="q-mini hidden"><div class="q-mini-box panel"><canvas class="q-mini-cv"></canvas><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
   <div class="q-cut hidden"></div>
   <div class="q-paused hidden">Pause · Befehle gehen trotzdem</div>
@@ -287,6 +288,25 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // v25: Tür-Editor der Ibiza-Vorschau (ibiza-doors.js): im Editor setzt ein Tipp eine Tür statt die Figuren zu schicken
   const doorBtn = $('.q-doorbtn'), doorEd = doorEditor({ root: $('.q-stage'), getMission: () => st?.mission, toast: t => msg(t, 2600) });
   doorBtn.addEventListener('click', async () => { doorBtn.classList.toggle('on', await doorEd.toggle()); });
+  // v26: Ibiza-Unwetter (ibiza-weather.js). wx = Wetter dieses Bildes (null außerhalb der Ibiza-Welt), wxOut = draußen (Regen und Flut sichtbar).
+  // Der Knopf der Vorschau löst ein Unwetter aus, beendet es und gibt wieder an den Zeitplan ab.
+  const wxBtn = $('.q-wxbtn'), WX_LABEL = { auto: 'Regen', storm: 'Stopp', drain: 'Plan' };
+  let wx = null, wxOut = false, wxPhase = 'clear', wxLoud = -1, wxQ = 2;
+  const wxSync = () => { const f = forceState(); wxBtn.textContent = WX_LABEL[f]; wxBtn.classList.toggle('on', f !== 'auto'); };
+  wxBtn.addEventListener('click', () => { forceToggle(Date.now()); wxSync(); });
+  function wxFrame() {
+    wx = /^ibiza/.test(st?.mission.id || '') ? weatherAt(Date.now()) : null;
+    if (!wx) return;
+    if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
+      if (wx.phase === 'build') msg('Da zieht was auf. Gabrielle ist zurück.', 3200);
+      else if (wx.phase === 'drain' && wxPhase !== 'clear') msg('Es klart auf. Das Wasser läuft ab.', 3000);
+      if (wx.phase === 'clear') wxSync();
+      wxPhase = wx.phase;
+    }
+    const loud = paused ? 0 : Math.round(wx.rain * (wxOut ? 1 : 0.35) * 20) / 20;
+    if (loud !== wxLoud) { wxLoud = loud; sfx.rain(loud); }
+    for (const u of st.units) u.wade = wxOut && wx.level > 0 ? clamp(depthAt(u.x * TILE, u.y * TILE, wx.level) / 0.25) : 0;
+  }
   $('.q-zin').addEventListener('click', () => stepZoom(1));
   $('.q-zout').addEventListener('click', () => stepZoom(-1));
   // v18: Event-Missionen (nofight) lassen sich so weit herauszoomen, dass die Karte in die Breite passt (Handy, 20–24 Felder);
@@ -1406,22 +1426,31 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     const sw = clamp(Math.ceil(view.x1 * TILE), 0, mapCv.width) - sx, sh = clamp(Math.ceil(view.y1 * TILE), 0, mapCv.height) - sy;
     mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
+    wxFrame();
+    if (wx && wxOut) floodDraw(g, view, s, rt, wx.level, st.w, st.h); // v26: Flutflächen und Treibgut unter den Figuren
     if (hasWater) drawWater(view);
     drawDoors(); drawObjs(); drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
     drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); drawUnits();
+    if (wx && wxOut && wx.level > 0) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
       blitTop(g, mapCv, sx, sy, sw, sh);
       for (const u of st.units) { const p = upos(u); g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2)); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
+    if (wx && wxOut) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (wx) { // v26: Wolken, Gewitterlicht, Regen, Blitz, Regenbogen; unter Beschriftung und Anzeigen
+      const r = skyDraw(g, { vw, vh, dpr, cam, zoom, t: rt, dt: frameDt, wx, indoor: !wxOut });
+      wxQ = r.q;
+      if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
+    }
     drawScreen();
     placeMenu(); placeTut();
   }
 
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
-  function drawLife(v) { lifeDraw(g, st.mission.life, v, rt); }
+  function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null); }
 
   // Wellen-Glitzer auf sichtbaren Wasserkacheln (die Wasserfläche selbst liegt im Karten-Cache)
   function drawWater(v) {
@@ -2434,6 +2463,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     noteEl.classList.toggle('warn', !!catcher.fine);
     mapBtn.classList.toggle('hidden', st.w <= MINI_W);
     doorBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); doorBtn.classList.toggle('on', doorEd.active); doorEd.refresh();
+    wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
+    if (wxOut) loadField(`${st.mission.bake.dir}/flood.png`, st.w * TILE).catch(() => {}); // v26: Flutkarte; fehlt sie, regnet es ohne Überschwemmung
     hasWater = st.tiles.includes('W'); miniBase = null;
     buildTeam();
     const me = st.units.find(u => isMine(u.i)) || st.units[0]; // Koop: der erste eigene Rüther
@@ -2474,6 +2505,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     seq++;
     running = false;
     bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
+    sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus
     cancelAnimationFrame(raf); raf = 0;
     for (const id of timers) clearTimeout(id);
     timers.clear();

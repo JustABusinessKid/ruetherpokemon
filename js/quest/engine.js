@@ -846,7 +846,7 @@ function freeNear(st, u, tx, ty) {
 // ---------- Rüther ----------
 
 // v18: getragene Sache (things[name].slow), Plätzchentüte (slowK), Tempo-Faktor des Aufrufers (speedMult)
-const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult;
+const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
 
 // folgt ent.path (Kachelmitten); face=false lässt die Blickrichtung in Ruhe
 function walk(ent, speed, dt, face = true) {

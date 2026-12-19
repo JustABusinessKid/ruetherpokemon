@@ -125,7 +125,38 @@ function theremin() { withCtx(c => {
   o.start(t0); lfo.start(t0); o.stop(t0 + 2.65); lfo.stop(t0 + 2.65);
 }); }
 
+// v26: Ibiza-Unwetter. Regen = gefiltertes Rauschen in Schleife, Lautstärke folgt der Regenstärke (0 = aus); Donner = tiefes Grollen.
+let rainNode = null;
+function rain(level) {
+  if (!(level > 0.01) || !enabled) {
+    const r = rainNode; rainNode = null;
+    if (r) { try { r.v.gain.setTargetAtTime(0, r.c.currentTime, 0.3); } catch { /* egal */ } setTimeout(() => { try { r.src.stop(); } catch { /* egal */ } }, 2000); }
+    return;
+  }
+  withCtx(c => {
+    if (!rainNode || rainNode.c !== c) {
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), v = c.createGain();
+      src.buffer = buf; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 700; lp.type = 'lowpass'; lp.frequency.value = 6500; v.gain.value = 0;
+      src.connect(hp).connect(lp).connect(v).connect(c.destination); src.start();
+      rainNode = { c, src, v, lp };
+    }
+    rainNode.v.gain.setTargetAtTime(0.1 * Math.min(1, level), c.currentTime, 0.5);
+  });
+}
+function thunder(power = 0.7) { withCtx(c => {
+  const p = Math.min(1, Math.max(0.2, +power || 0.7)), t = 2.6, n = Math.floor(c.sampleRate * t), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) { const k = i / n; last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5 * (k < 0.03 ? k / 0.03 : Math.pow(1 - k, 1.7)) * (0.7 + 0.3 * Math.sin(k * 41)); }
+  const src = c.createBufferSource(), lp = c.createBiquadFilter(), v = c.createGain();
+  src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 180 + 520 * p; v.gain.value = 0.45 + 0.55 * p;
+  src.connect(lp).connect(v).connect(c.destination); src.start();
+}); }
+
 export const sfx = {
+  rain(level) { try { rain(level); } catch { /* kein Audio */ } },
+  thunder(power) { if (enabled) try { thunder(power); } catch { /* kein Audio */ } },
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
   setFestive(b) { festive = !!b; },
   bang(power) { if (enabled) try { bang(power); } catch { /* kein Audio */ } }, // v19: Knall mit Stärke // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
