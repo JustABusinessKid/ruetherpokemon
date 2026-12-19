@@ -248,3 +248,20 @@ Pergola mit Holzlamellen, Kunstrasen, blaue Liegen, Fischrutsche) und deren Text
   Wirtschaftshofs sind zu Zeilen zusammengefasst.
 - **Teil-Bake**: `python tools/ibiza/export.py part X0 Y0 X1 Y1` (Meter) rechnet nur die berührten 1024er-Blöcke, ihre Eltern in der
   Pyramide, die Flutkarte und die Spieldaten neu (hier 6 Blöcke in 4 Minuten statt 40 für alles). Innenräume bleiben unberührt.
+
+## v29 (19.12.2026): Zentropia außen und Il Palazzo nach den Außenpanoramen der Rundgänge
+
+Sebi: „warum sind da 2 Außenpools … Die Wasserbecken in der Nähe vom Il Palazzo fehlen … arbeite mit Fotos, nicht nur mit Maps“.
+Neue Quelle: Die Matterport-Rundgänge von Spa (`YnXr3tVjmTP`) und Il Palazzo (`EbUJ4DxKZZy`) enthalten **Außen-Rundumbilder**
+(Vorschauleiste, Kacheln mit „360“ bzw. die beiden Pool-Bilder). Dazu die Hotelfotos `spa/…Spa2.jpg` und `tony-go-shack/…`.
+
+- **Zentropia außen**: ein einziges geschwungenes Becken um eine Deck-Halbinsel (Schwanenhälse, Wasserfall, weiße Sprudelliegen),
+  Travertin-Deck, braune Wellenliegen, graubraune Schirme, weißes Himmelbett, weißes Kabinenhaus mit vier Türen (= OSM 367057353),
+  Schilfzaun mit den Flutlichtmasten der Tennisplätze dahinter (= Norden). Lage im Orthofoto: obere Bucht, Engstelle, unteres Becken.
+  Die Blickrichtungen der Panoramen passen dazu (Kamera an der Westwand des Ziegeldach-Gebäudes, Kabinen im Westen).
+- **Il Palazzo außen**: zwei dunkelrote Holzpergolen mit weißen Stühlen und graublauen Gedecken, Hecke im Westen, niedrige
+  Natursteinmauer zur Wiese, roter Klinkerweg mit Rondell um einen Baum, Bank, Steinvase auf Sockel (Lage geschätzt), im Hintergrund
+  das Zentropia-Schild und ein Torbogen „Children's Area“ (nicht eingezeichnet, Lage unklar).
+- **Kinderbecken**: Umgebung aus lachsroten Terrakotta-Fliesen (Hotelfoto), nicht Holzdeck.
+- **Offen**: Zwischen Ziegeldach und La Doña liegen im Orthofoto zwei hellblaue Flächen (etwa −10…8 / −180…−171). Ob das die von Sebi
+  gemeinten „Wasserbecken bei Il Palazzo“ sind oder ein hellblaues Flachdach, zeigt kein Foto; nicht eingezeichnet, bei Sebi nachgefragt.

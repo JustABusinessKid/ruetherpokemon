@@ -38,11 +38,15 @@ EXTRA_BUILDINGS = [
     [(20, -145), (30, -149.5), (33, -143.5), (23, -139)],    # Haeuserzeile noerdlich des Kinderclubs
 ]
 EXTRA_POOLS = [
-    _lobes([(-24.6, -189.4, 3.7)], 20),                      # Aussenbecken am Spa (Zentropia): im Orthofoto zwei rundliche Becken, oberes
+    # v29 Aussenbecken Zentropia: EIN geschwungenes Becken (Rundgang-Panoramen des Hotels: Wasser laeuft um eine Deck-Halbinsel), im Orthofoto
+    # obere Bucht, Engstelle, grosses unteres Becken. Vorher zwei getrennte Kreise (Sebi: „warum sind da 2 Aussenpools“).
+    [(-27.2, -188.0), (-27.7, -189.6), (-27.2, -191.3), (-26.0, -192.3), (-24.7, -192.6), (-23.3, -192.3), (-22.2, -191.3), (-21.7, -189.6),
+     (-22.2, -188.0), (-23.0, -187.0), (-23.0, -185.0), (-22.6, -183.6), (-21.9, -182.4), (-21.7, -180), (-21.7, -177), (-22.3, -175.3),
+     (-23.6, -174.5), (-26, -174.3), (-28.6, -174.5), (-29.9, -175.3), (-30.4, -177), (-30.4, -180), (-30.1, -182.2), (-29, -183.1),
+     (-26.5, -183.3), (-25.6, -184.6), (-25.6, -186.4), (-26.3, -187.2)],
     # Pool White Island: Schluesselloch-Form aus dem Orthofoto (runder Kopf links oben, langer Koerper, rundes Ende)
     [(107.5, 48), (112, 49.5), (114.5, 53.5), (115.2, 57), (117, 60.3), (123.5, 61), (123.5, 82), (122, 86), (118, 88.5), (113, 89), (108.5, 87),
      (106.5, 83), (106, 65), (104.5, 61.5), (101.5, 58), (101, 54), (103, 50)],
-    _lobes([(-25.8, -178.3, 4.5)], 20),                      # Spa, unteres Becken
     _lobes([(26, -112.5, 6.7), (34.8, -115, 4.6)]),          # Kinderpool: grosse und kleine runde Bucht (Orthofoto, Hotelplan „E“)
 ]
 # grobe Zonen (Polygon, Klasse), nach den OSM-Zonen gezeichnet
@@ -72,7 +76,7 @@ BUILD = {
     367057347: dict(style="tile", floors=1, name="spa"),              # rotes Ziegeldach mit kleinem Becken = Zentropia (Hotelplan Nr. 9)
     367057360: dict(style="grau", floors=1, name="dona-palazzo"),   # Hotelplan Nr. 14 + 15, ein Gebäude, ein Eingang
     # v28: im Orthofoto graue Flachdaecher mit Klimageraeten, nicht weiss
-    367057348: dict(style="grau", floors=1), 367057349: dict(style="grau", floors=1, name="gym"), 367057353: dict(style="grau", floors=1),
+    367057348: dict(style="grau", floors=1), 367057349: dict(style="grau", floors=1, name="gym"), 367057353: dict(style="white", floors=1),   # 353 = weisses Kabinenhaus am Spa-Becken
     367057482: dict(style="grau", floors=1, name="kids"),
     367057362: dict(style="grau", floors=1), 367057363: dict(style="grau", floors=1),
     "x0": dict(style="grau", floors=1), "x1": dict(style="grau", floors=1), "x2": dict(style="grau", floors=1), "x3": dict(style="white", floors=1),
@@ -96,7 +100,7 @@ POOLS = {
     367058404: dict(name="kinder", rows=(3.2,)),
     "p1": dict(name="wi", rows=(3.2, 6.2, 9.2), style="white"),
     290510991: dict(name="wi-klein", beds=False),
-    "p2": dict(name="spa-unten", beds=False), "p3": dict(name="wasserpark", beds=False),
+    "p0": dict(name="spa", beds=False), "p2": dict(name="wasserpark", beds=False),
 }
 
 # Orte: (x, y, Name, Innenkarte oder None). Mit Innenkarte entsteht eine Tuer am naechsten begehbaren Feld an der Wand.
@@ -173,7 +177,10 @@ LATE_GROUND = [
     ("circle", (0, -106, 8.2), S.PAVE, 0),
     ("poly", [(7, -100), (18, -96), (22, -98), (34, -92), (31, -84), (5, -88)], S.LAWN, 0),
     ("poly", [(10, -96), (13, -95), (12.2, -91.5), (9.2, -92.5)], S.PAVE, 0), ("poly", [(16.5, -96.5), (20.5, -95), (19.5, -91), (15.5, -92.5)], S.PAVE, 0),
-    ("poly", _lobes([(26, -112.5, 9.2), (34.8, -115, 7.0)]), S.DECK, 0),
+    ("poly", _lobes([(26, -112.5, 9.6), (34.8, -115, 7.4)]), S.TERRA, 0),     # v29: lachsrote Terrakotta-Fliesen ums Kinderbecken (Hotelfoto), kein Holzdeck
+    # v29 Il Palazzo (Aussenpanoramen des Rundgangs, Orthofoto): roter Klinkerweg durch die Wiese mit Rondell um einen Baum
+    ("circle", (-25, -137, 6.3), S.TERRA, 0), ("circle", (-25, -137, 3.5), S.LAWN, 0),
+    ("line", [(-46, -143.5), (-31, -139.5)], S.TERRA, 2.6), ("line", [(-20.5, -133.5), (-8, -127), (4, -123)], S.TERRA, 2.6),
 ]
 
 import math as _m
@@ -201,6 +208,12 @@ PROPS = [
     dict(k="sail", x=32, y=-157, pts=_box(0, 0, 9, 4.2, -6, 16), col=(84, 132, 104)),
     dict(k="bench", x=17.2, y=-110.6, ang=1.2),                                           # weisse Bank am Beckenrand
     dict(k="pergola", x=22, y=-124, w=6, h=3.5, ang=0.3, col=_P.WH1, post=_P.WH3),
+    # v29 Il Palazzo: dunkelrote Holzpergolen, Steinvase auf Sockel (Lage geschaetzt), Bank am Klinkerweg
+    dict(k="pergola", x=-12.5, y=-143.2, w=8.6, h=6.2, ang=0.44, col=(150, 62, 46), post=(104, 44, 34)),
+    dict(k="pergola", x=-4, y=-135, w=9.4, h=6.6, ang=0.44, col=(150, 62, 46), post=(104, 44, 34)),
+    dict(k="pot", x=-6.5, y=-151.5), dict(k="bench", x=-33, y=-131.5, ang=0.2),
+    # v29 Zentropia aussen (Rundgang): weisses Himmelbett in der Nordostecke, Pflanzkuebel, Korbliegen stehen als BEDFIELDS
+    dict(k="balibed", x=-19.5, y=-194.2, ang=0.45), dict(k="pot", x=-21.5, y=-196.4), dict(k="pot", x=-33.2, y=-184.5),
     # Minigolf
     dict(k="golf", x=198, y=44, ang=0.2, len=9, ob=1), dict(k="golf", x=209, y=49, ang=1.3, len=8, ob=2), dict(k="golf", x=199, y=55, ang=-0.3, len=10, ob=3),
     dict(k="golf", x=210, y=62, ang=0.9, len=8, ob=0), dict(k="golf", x=200, y=67, ang=0.1, len=9, ob=2), dict(k="golf", x=212, y=72, ang=1.5, len=6, ob=1),
@@ -253,11 +266,17 @@ BEDFIELDS = [
     dict(rect=(79.5, 152.3, 111, 157), kind="bed", sx=1.75, sy=4.2, aisle=1.5, gap=0.02, jit=0.1, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),
     dict(rect=(75.5, 161, 111, 165.5), kind="bed", sx=1.75, sy=4.1, aisle=2.0, gap=0.04, jit=0.1, face=-90, parasol="white", parasol_every=2, pr=14, parasol_p=1.0, occ=0.6, style="white"),   # Tanit: 4 Reihen
     dict(rect=(-40, 143, -7, 169), kind="bed", sx=1.9, sy=4.4, aisle=1.2, gap=0.3, jit=1.5, turn=0.5, face=-90, parasol="straw", parasol_every=2, pr=15, occ=0.6),   # Beachouse: lose Strohschirme
+    # v29 Zentropia aussen: braune Wellenliegen am Beckenrand (Rundgang), ohne Schirme
+    dict(rect=(-33, -197, -21.5, -195), kind="bed", sx=1.5, sy=2.2, gap=0.1, jit=0.15, face=90, occ=0.15),
+    dict(rect=(-34.6, -182.5, -32.4, -175), kind="bed", sx=2.3, sy=1.5, gap=0.1, jit=0.15, face=0, occ=0.15),
+    dict(rect=(-20.4, -182.5, -19.2, -175.5), kind="bed", sx=2.2, sy=1.5, gap=0.1, jit=0.15, face=180, occ=0.15),
     dict(rect=(-242, 173, -206, 185), ang=24, kind="bed", sx=1.5, sy=4.0, gap=0.25, jit=0.3, face=-90, occ=0.5),                                                    # wenige Liegen am Palace-Strand
 ]
 # Terrassen: rect, sx/sy, table (Argumente fuer sprites.table), parasol
 TERRACES = [
-    dict(rect=(-8, -150, 5, -143), sx=3.4, sy=3.4, table=dict(chairs=4, cloth=_P.WH0, chair=_P.WH0)),                          # Il Palazzo, Pergola-Terrasse
+    # v29 Il Palazzo: zwei Pergolen mit Tischen (weisse Stuehle, graublaue Gedecke), Lage aus dem Orthofoto, Aussehen aus dem Rundgang
+    dict(rect=(-16.2, -145.7, -8.8, -140.7), sx=3.0, sy=2.6, ang=25, table=dict(chairs=4, top=(132, 150, 168), chair=_P.WH0)),
+    dict(rect=(-8.2, -137.8, 0.2, -132.2), sx=3.0, sy=2.8, ang=25, table=dict(chairs=4, top=(132, 150, 168), chair=_P.WH0)),
     dict(rect=(-193, -199, -171, -151), sx=4.4, sy=4.6, parasol="white", pr=19, stagger=True, table=dict(chairs=4)),          # La Sal, Blick auf die Salinen
     dict(rect=(-146, 97, -129, 110), sx=3.2, sy=3.2, table=dict(chairs=4, top=(120, 92, 62), chair=(40, 40, 46))),             # Portofino: unter der weissen Pergola westlich des Hauses
     dict(rect=(-128, -63, -106, -58), sx=3.4, sy=3.4, table=dict(chairs=3, top=(150, 110, 70), chair=(110, 40, 50))),          # Xtra Time draussen
@@ -279,6 +298,9 @@ CARROWS = [
     dict(line=((84, -151), (80, -139)), turn=90, step=2.9, fill=0.9),
 ]
 WALLS = [
+    ("hedge", [(-11.5, -155.5), (-19, -139.5)]),           # v29 Il Palazzo: Hecke an der Westseite der Terrasse
+    ("wall", [(-19, -139.5), (-8, -134.5), (3, -129.3)]),  # v29 Il Palazzo: niedrige Natursteinmauer zur Wiese
+    ("fence", [(-35.5, -198.6), (-17.5, -197.2)]),         # v29 Zentropia: Schilfzaun zu den Tennisplaetzen
     ("wall", [(-0.7, -97.6), (-3.1, -98.2), (-5.3, -99.5), (-7.0, -101.3), (-8.0, -103.5), (-8.4, -106.0), (-8.0, -108.5), (-7.0, -110.7), (-5.3, -112.5), (-3.1, -113.8), (-0.7, -114.4)]),      # v28: niedrige Mauer um die Westseite der runden Terrasse (Orthofoto)
 ]
 BEACH_DENSITY = 1.0
