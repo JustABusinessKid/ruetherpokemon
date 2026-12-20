@@ -47,6 +47,7 @@ import { playScene, openWrapped, openBlei, hms as nyHms } from './silvester-ui.j
 import { btcRain } from './fx.js';
 import { ACHIEVEMENTS } from './data.js';
 import { createBescherung, hasPulli, giftSatsMult, questSpeedMult, hasKieserVoucher } from './bescherung.js';
+import { createKraemer, advance as krAdvance, entry as krEntry, eventText as krText, kraemer as krState, sheet as krSheet } from './kraemer.js';
 
 const $ = s => document.querySelector(s);
 clockFromUrl(location.search); // v18: ?debug=1&date=2026-12-24T18:00 stellt die Event-Uhr, vor allem anderen
@@ -225,6 +226,7 @@ function updateBanners() {
   beamTick();
   adTick();
   nyTick(); // v19
+  krTick();
 }
 
 // XP, Erfolge, Quests nach jedem Ereignis. Level-up-Popups warten, bis Fangsequenz bzw. Kampf vorbei sind.
@@ -1111,6 +1113,25 @@ function showAdvent(justDone = 0) {
 }
 const bescherung = createBescherung({ el: $('#screen-bescherung'), getSave: () => save, persist, toast, sfx, haptic, now: eventNow, online, onExit: () => showAdvent() });
 $('#screen-advent .x-gifts').addEventListener('click', () => { sfx.play('click'); bescherung.open(); show('screen-bescherung'); });
+// ---------- Termin mit Krämers (js/kraemer.js) ----------
+// Jede Sekunde mit updateBanners: fällige Schritte der Buchung anwenden (nicht über Kampf, Fang, Quest oder Flug, dann eben danach),
+// Toast bzw. Screen auffrischen, Einstieg im Quests-Tab nachziehen.
+const kraemerScreen = createKraemer({ el: $('#screen-kraemer'), getSave: () => save, persist, toast, popup, sfx, haptic, onExit: () => show('screen-quests') });
+const krEl = $('.kr-entry');
+let krHtml = '';
+function krTick() {
+  if (!save.profile || busy()) return;
+  const now = Date.now(), ev = krAdvance(save, now);
+  if (ev.length) {
+    persist();
+    if (current === 'screen-kraemer') kraemerScreen.onEvents(ev);
+    else { toast(krText(ev.at(-1)), { icon: 'quest' }); if (ev.at(-1).k === 'cancel') haptic([80, 40, 80]); }
+  }
+  const e = krEntry(save, now), html = `${krSheet(krState(save).cur?.at)}<span class="kr-entry-text"><b>Termin mit Krämers</b><span class="sub">${esc(e.line)}</span></span>${e.news ? `<span class="kr-news">${e.news}</span>` : ''}<span class="kr-entry-go">›</span>`;
+  if (html !== krHtml) { krEl.innerHTML = krHtml = html; krEl.classList.remove('hidden'); }
+}
+krEl.addEventListener('click', () => { sfx.play('click'); show('screen-kraemer'); kraemerScreen.show(); });
+krEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); krEl.click(); } });
 // Die Missionen (Engine-Strang) laden erst bei Bedarf; fehlt eine oder lädt die Datei nicht, ist die Tür „noch im Bau“
 let eventMissions = null;
 async function eventMission(id) {

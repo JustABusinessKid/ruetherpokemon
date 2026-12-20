@@ -45,6 +45,11 @@ beim Start keinen fremden Server außer den OpenStreetMap-Kacheln.
 - Profil: Trainer-Level und XP, Statistik, Erfolge, Sound/Haptik, Avatar, Spielstand kopieren/einfügen/löschen, Teilen, **Zusammen spielen** (siehe unten).
 - Events: 18 bis 19 Uhr ist Rüther-Stunde (doppelte Spawns, 50 % mehr Sats). Jeden Tag ist ein anderer Rüther dreimal so häufig.
 
+- Termin mit Krämers (Quests-Tab, `js/kraemer.js`): Kalender der nächsten 14 Tage, freie Slots lassen sich anfragen. Krämers
+  bestätigen, buchen um, setzen auf die Warteliste und sagen am Ende ab, jedes Mal wegen einer ihrer Sidequests (`SIDEQUESTS`).
+  Je Absage 21 Sats Trostpflaster. Eine Buchung bleibt erst stehen, wenn jede Sidequest eine Mission hat (`mission`) und diese
+  geschafft ist; bis dahin endet jeder Ablauf (`PATTERNS`) mit einer Absage.
+
 ## Weihnachten (v18, 1.12. bis 6.1.)
 
 Vom 1. Dezember bis 6. Januar zieht sich das ganze Spiel um (Schnee, Lichterketten, Glühweinbuden statt Dosenbier-Stops,

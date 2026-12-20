@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/gifts.css"><!-- v18: Bescherung und Wichteln -->
 <link rel="stylesheet" href="css/xmas.css"><!-- v18: Looks advent/fest/silvester, greift nur mit body.xmas bzw. an Festlichen Rüthern (.x-fest) -->
 <link rel="stylesheet" href="css/silvester.css"><!-- v19: Wrapped, Rally, Silvester, Bleigießen, Vorsätze, Look silvester; nach xmas.css, überschreibt dessen Deko -->
+<link rel="stylesheet" href="css/kraemer.css"><!-- Termin mit Krämers (js/kraemer.js) -->
 <link rel="stylesheet" href="css/small.css"><!-- v20: kleine Handys, als letztes -->
 </head>
 <body>
@@ -260,6 +261,7 @@
   <div class="quests-scroll">
     <div class="x-advent-entry x-teaser hidden" role="button" tabindex="0"></div><!-- v18: Eintrag zum Adventskalender -->
     <div class="ny-vow hidden"></div><!-- v19: Neujahrsvorsätze, Quest des Tages (1.–6.1.) -->
+    <div class="kr-entry panel thin hidden" role="button" tabindex="0"></div><!-- Termin mit Krämers: Inhalt setzt app.js (krTick) -->
     <h3 class="section-title">Haunebu-Quests</h3>
     <div class="hq"></div>
     <div class="quest-streak panel thin"></div>
@@ -271,6 +273,7 @@
 
 <section id="screen-advent" class="screen"></section>
 <section id="screen-bescherung" class="screen"></section><!-- v18 Bescherung und Wichteln: Markup aus js/bescherung.js --><!-- v18 Adventskalender: Markup aus js/advent-ui.js -->
+<section id="screen-kraemer" class="screen"></section><!-- Termin mit Krämers: Markup aus js/kraemer.js -->
 <section id="screen-questteam" class="screen"></section>
 <section id="screen-quest" class="screen"></section>
 <section id="screen-questresult" class="screen"></section>
