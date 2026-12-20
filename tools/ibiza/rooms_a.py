@@ -49,6 +49,7 @@ def salinas_lobby():
     p.r(22, 0, 35, 35, "#").r(22, 12 + D, 22, 17 + D, "G").r(22, 18 + D, 22, 20 + D, ".").r(23, 3, 34, 34, ".")
     p.t(23, 1, "·HHOO·DD····").t(26, 2, "hh").t(29, 2, "uu").v(35, 5, "ll")      # La Sal: hinten, aber in der rechten Wand
     p.t(25, 4, "5").t(29, 4, "9").t(33, 4, "6")
+    p.v(0, 19, "YY")                                  # v30: Aussentuer der Salinas-Halle (Sebis Tuer „Salinas Lobby Bar“, Feld 83/77)
     # ---- Sitzbereich hinter der Anmeldung
     p.r(26, 8, 31, 13, ";").t(27, 8, "sss").t(27, 13, "nnn").t(26, 10, "c").t(31, 11, "c").t(28, 10, "f").t(29, 11, "f")
     p.v(34, 8, "ww").v(34, 11, "ww").t(33, 10, "m").v(23, 8, "EE").v(23, 12, "EE").t(24, 10, "m").t(23, 5, "P").t(34, 3, "P").t(34, 14, "P").t(28, 15, "o")
@@ -65,7 +66,8 @@ def salinas_lobby():
                "X": dict(deco=G.door((236, 240, 240), "glass"), split=2), "j": dict(enter="xtra-time", name="Eingang Xtra Time"),
                "H": dict(deco=G.shelf("goods", (236, 228, 210)), split=2), "O": dict(deco=G.door((236, 240, 240), "glass"), split=2),
                "h": dict(enter="shop", name="Shop"), "D": dict(deco=G.door((236, 240, 240), "glass"), split=2),
-               "u": dict(enter="out", at=(-129, -116), name="Durchgang")},
+               "u": dict(enter="out", at=(-129, -116), name="Durchgang"),
+               "Y": dict(enter="out", at=(-91.25, -91.25), name="Terrasse")},
         legend={"r": dict(item=F.counter("travertine", (250, 244, 230), ["monitor", "papers", "bell", "monitor", "flowers", "monitor"], staff=3)),
                 "s": dict(item=F.sofa(CREAM, (70, 120, 190), "s")), "n": dict(item=F.sofa(CREAM, (250, 250, 250), "n")), "c": dict(item=F.armchair(CREAM)),
                 "f": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False, deco="flower")), "P": dict(item=F.plant("palm", (60, 130, 150))),

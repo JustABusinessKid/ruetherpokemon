@@ -1,1 +1,28 @@
-[]
+[
+ {
+  "map": "out",
+  "x": 83,
+  "y": 77,
+  "to": "lobby-palace",
+  "note": "Salinas Lobby Bar"
+ },
+ {
+  "map": "out",
+  "x": 69,
+  "y": 79,
+  "to": "xtra-time"
+ },
+ {
+  "map": "out",
+  "x": 127,
+  "y": 52,
+  "to": "-",
+  "note": "Sebi: „Sollweg“ (Ziel im Editor stand auf kids): als „soll weg“ gelesen, hier stand die alte Tür La Doña · Il Palazzo"
+ },
+ {
+  "map": "out",
+  "x": 122,
+  "y": 47,
+  "to": "dona-palazzo"
+ }
+]

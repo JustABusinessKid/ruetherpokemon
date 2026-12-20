@@ -111,33 +111,49 @@ function nz(x, y) {
 }
 const DAMP = 0.035;
 let scratch = null;
-function renderChunk(ch, level) {
-  const c = ch.c, { w, h, d, k } = F, px = new Uint32Array((scratch ||= new ImageData(CH, CH)).data.buffer);
-  let any = false;
+// v30: Höhe und Schlieren je Zelle einmal je Stück vorrechnen (ändern sich mit dem Pegel nicht). Danach ist das Neuzeichnen bei
+// steigendem Pegel nur noch ein Vergleich je Zelle statt Interpolation und Rauschen: Das hat auf dem Handy geruckelt.
+// H: Höhe 0..254 (255 = fest), N: Schlieren in Tausendstel Pegel.
+function prepChunk(ch) {
+  const c = ch.c, { w, h, d, k } = F, H = ch.H = new Uint8Array(CH * CH), N = ch.N = new Int8Array(CH * CH);
   for (let j = 0; j < CH; j++) {
-    const fy = ((ch.cy * CH + j + 0.5) * c) / k - 0.5, yf = Math.floor(fy), ay = fy - yf, y0 = clamp(yf, 0, h - 1) * w, y1 = clamp(yf + 1, 0, h - 1) * w, gj = ((ch.cy * CH + j) & 3) << 2;
+    const wy = (ch.cy * CH + j + 0.5) * c, fy = wy / k - 0.5, yf = Math.floor(fy), ay = fy - yf, y0 = clamp(yf, 0, h - 1) * w, y1 = clamp(yf + 1, 0, h - 1) * w;
     for (let i = 0; i < CH; i++) {
-      const fx = ((ch.cx * CH + i + 0.5) * c) / k - 0.5, xf = Math.floor(fx), ax = fx - xf, x0 = clamp(xf, 0, w - 1), x1 = clamp(xf + 1, 0, w - 1);
+      const wx = (ch.cx * CH + i + 0.5) * c, fx = wx / k - 0.5, xf = Math.floor(fx), ax = fx - xf, x0 = clamp(xf, 0, w - 1), x1 = clamp(xf + 1, 0, w - 1);
       const a = d[y0 + x0], b = d[y0 + x1], e = d[y1 + x0], f = d[y1 + x1];
-      let v = 0;
+      let v = 255;
       if ((ay < 0.5 ? (ax < 0.5 ? a : b) : (ax < 0.5 ? e : f)) !== 255) {
         let s = 0, n = 0, q;
         if (a !== 255) { q = (1 - ax) * (1 - ay); s += a * q; n += q; }
         if (b !== 255) { q = ax * (1 - ay); s += b * q; n += q; }
         if (e !== 255) { q = (1 - ax) * ay; s += e * q; n += q; }
         if (f !== 255) { q = ax * ay; s += f * q; n += q; }
-        let dep = level - s / n / 255;
+        v = Math.min(254, Math.round(s / n));
+        N[j * CH + i] = Math.round(1000 * (0.16 * nz(wx / 58, wy / 42) + 0.06 * nz(wx / 17, wy / 13)));
+      }
+      H[j * CH + i] = v;
+    }
+  }
+}
+function renderChunk(ch, level) {
+  if (!ch.H) prepChunk(ch);
+  const H = ch.H, N = ch.N, px = new Uint32Array((scratch ||= new ImageData(CH, CH)).data.buffer), L = level * 255, gx0 = ch.cx * CH, gy0 = ch.cy * CH;
+  let any = false;
+  for (let j = 0, o = 0; j < CH; j++) {
+    const gj = ((gy0 + j) & 3) << 2;
+    for (let i = 0; i < CH; i++, o++) {
+      const hv = H[o];
+      let v = 0;
+      if (hv !== 255) {
+        let dep = (L - hv) / 255;
         if (dep > 0) {
-          if (dep > 0.012) {
-            const wx = (ch.cx * CH + i + 0.5) * c, wy = (ch.cy * CH + j + 0.5) * c, k = Math.min(1, dep * 8);
-            dep = Math.max(0.0121, dep + k * (0.16 * nz(wx / 58, wy / 42) + 0.06 * nz(wx / 17, wy / 13)) + BAYER[gj | ((ch.cx * CH + i) & 3)] * 0.05); // Schlieren, Bänder ineinander rastern
-          }
+          if (dep > 0.012) dep = Math.max(0.0121, dep + Math.min(1, dep * 8) * N[o] / 1000 + BAYER[gj | ((gx0 + i) & 3)] * 0.05); // Schlieren, Bänder ineinander rastern
           let m = 0; while (dep >= BANDS[m][0]) m++;
-          if (m > 2 && (Math.imul(ch.cx * CH + i, 73856093) ^ Math.imul(ch.cy * CH + j, 19349663)) % 61 === 0) m--; // einzelne helle Flecken
+          if (m > 2 && (Math.imul(gx0 + i, 73856093) ^ Math.imul(gy0 + j, 19349663)) % 61 === 0) m--; // einzelne helle Flecken
           v = BANDS[m][1];
         } else if (dep > -DAMP) v = rgba(34, 44, 58, Math.round(78 * (1 + dep / DAMP))); // feuchter Rand
       }
-      px[j * CH + i] = v; any ||= v !== 0;
+      px[o] = v; any ||= v !== 0;
     }
   }
   ch.level = level; ch.any = any;
@@ -147,13 +163,14 @@ function chunkAt(c, cx, cy) {
   const key = `${c}:${cx}:${cy}`;
   let ch = chunks.get(key);
   if (!ch) {
-    if (chunks.size >= 48) { let old = null; for (const x of chunks.values()) if (!old || x.used < old.used) old = x; chunks.delete(old.key); old.cv.width = old.cv.height = 0; }
+    if (chunks.size >= 30) { let old = null; for (const x of chunks.values()) if (!old || x.used < old.used) old = x; chunks.delete(old.key); old.cv.width = old.cv.height = 0; }
     const cv = document.createElement('canvas'); cv.width = cv.height = CH;
-    ch = { key, c, cx, cy, cv, g: cv.getContext('2d'), level: -1, any: false, used: 0 };
+    ch = { key, c, cx, cy, cv, g: cv.getContext('2d'), level: -1, any: false, used: 0, H: null, N: null };
     chunks.set(key, ch);
   }
   return ch;
 }
+let q = 2; // Bildqualität 2..0: fällt, wenn das Gerät Regen und Flut nicht flüssig schafft (skyDraw misst)
 const TOYS = 320; // Treibgut über die ganze Welt verteilt; sichtbar nur, wo gerade Wasser steht
 function toy(g, kind, x, y, seed) {
   const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
@@ -184,13 +201,13 @@ export function floodDraw(g, v, s, t, level, tw, th) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const ch = chunkAt(c, cx, cy);
     ch.used = t;
-    if (ch.level < 0) { if (miss++ < 2) renderChunk(ch, level); } // neu im Bild: höchstens zwei je Bild
-    else if (Math.abs(ch.level - level) > 0.003 && (!stale || Math.abs(ch.level - level) > Math.abs(stale.level - level))) stale = ch;
+    if (ch.level < 0) { if (miss++ < 1) renderChunk(ch, level); } // neu im Bild: höchstens eins je Bild
+    else if (Math.abs(ch.level - level) > 0.004 && (!stale || Math.abs(ch.level - level) > Math.abs(stale.level - level))) stale = ch;
     if (ch.any && ch.level >= 0) g.drawImage(ch.cv, cx * size, cy * size, size, size);
   }
-  if (stale && !miss) renderChunk(stale, level); // sonst je Bild das am weitesten zurückliegende Stück nachziehen
+  if (stale && !miss && ++tick % (q > 1 ? 1 : 2) === 0) renderChunk(stale, level); // sonst das am weitesten zurückliegende Stück nachziehen (schwaches Gerät: jedes zweite Bild)
   // Strömung: helle Striche treiben zum Meer (nach unten)
-  if (s >= 0.5) {
+  if (s >= 0.5 && q > 0) { // v30: auf schwachen Geräten ohne Strömungsstriche
     const hs = tileHeights(tw, th), x0 = Math.max(0, Math.floor(v.x0)), y0 = Math.max(0, Math.floor(v.y0)), x1 = Math.min(tw - 1, Math.ceil(v.x1)), y1 = Math.min(th - 1, Math.ceil(v.y1));
     g.fillStyle = '#FFF4DC';
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -198,7 +215,7 @@ export function floodDraw(g, v, s, t, level, tw, th) {
       if (dep < 0.03) continue;
       for (let k = 0; k < 2; k++) {
         const h = rnd(x, y, 7 + k), ph = (t / (1500 + h * 900) + h * 5) % 1, al = Math.sin(ph * Math.PI) * Math.min(1, dep * 8) * 0.8;
-        if (al < 0.08 || (k && h < 0.45)) continue;
+        if (al < 0.08 || (k && (h < 0.45 || q < 2))) continue;
         g.globalAlpha = al;
         const px = x * TILE + Math.floor(h * 20), py = y * TILE + Math.floor(ph * 38) - 4, w = Math.round(Math.sin(t / 420 + h * 9));
         g.fillRect(px, py, 4, 1); g.fillRect(px + 4, py + 1, 5, 1); g.fillRect(px + 9, py, 3, 1); g.fillRect(px + 3 + w, py + 4, 4, 1);
@@ -208,7 +225,7 @@ export function floodDraw(g, v, s, t, level, tw, th) {
   }
   // Treibgut: Liegen, Schwimmtiere, Dosenbier, Koffer
   const vx0 = v.x0 * TILE - 20, vy0 = v.y0 * TILE - 20, vx1 = v.x1 * TILE + 20, vy1 = v.y1 * TILE + 20, SPAN = 520;
-  for (let i = 0; i < TOYS; i++) {
+  for (let i = 0; i < (q > 0 ? TOYS : 140); i++) {
     const hx = rnd(i, 1, 90) * W;
     if (hx < vx0 - 80 || hx > vx1 + 80) continue;
     const ph = ((t * (9 + rnd(i, 3, 90) * 14) / 1000 + rnd(i, 4, 90) * SPAN) % SPAN) / SPAN, y = rnd(i, 2, 90) * H + (ph - 0.5) * SPAN;
@@ -238,6 +255,7 @@ export function wadeDraw(g, x, y, dep, t, k = 1) {
 
 // ---------- 3b. Regen trifft auf: Ringe auf Wasser, Spritzer auf Boden und Dächern (Weltpixel, über allem) ----------
 const drops = [];
+let tick = 0;
 export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
   if (!(wx.rain > 0.02)) return;
   const A = (v.x1 - v.x0) * (v.y1 - v.y0), n = Math.round(wx.rain * clamp(A * 0.1, 90, 260) * (q ? 1 : 0.5)), u = Math.max(1, Math.round(1 / s));
@@ -264,7 +282,7 @@ export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
 
 // ---------- 3c. Himmel (Bildschirm): Wolkenschatten, Dämmerung, drei Regenschichten, Blitz, Regenbogen ----------
 const SLANT = 0.22;
-let rainTex = null, cloudTex = null, lastFlash = -1, ema = 16, q = 2, qAt = 0;
+let rainTex = null, cloudTex = null, lastFlash = -1, ema = 16, qAt = 0;
 function buildRain(g, dpr) {
   const k = Math.max(1, dpr / 2);
   const mk = (n, len, wid, alpha, vy, seed) => {
@@ -319,8 +337,8 @@ function bolt(g, n, W, H, k) {
 export function skyDraw(g, o) {
   const { wx, t, dpr } = o, W = Math.round(o.vw * dpr), H = Math.round(o.vh * dpr), out = { thunder: 0, q };
   if (!(wx.dark > 0.005 || wx.rain > 0.005 || wx.sun > 0.005)) { q = 2; ema = 16; return out; }
-  ema += (Math.min(100, o.dt || 16) - ema) * 0.05;
-  if (ema > 31 && q > 0 && t - qAt > 2500) { q--; qAt = t; ema = 22; }
+  ema += (Math.min(100, o.dt || 16) - ema) * 0.1;
+  if (ema > 25 && q > 0 && t - qAt > 1200) { q--; qAt = t; ema = 19; } // v30: schon unter 40 Bildern je Sekunde eine Stufe herunter
   const dk = wx.dark * (o.indoor ? 0.45 : 1), s = dpr * o.zoom;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   if (!o.indoor && q > 1 && dk > 0.02) { // Wolkenschatten ziehen über das Gelände (an der Welt verankert)
@@ -331,9 +349,7 @@ export function skyDraw(g, o) {
     g.imageSmoothingEnabled = false; g.globalAlpha = 1;
   }
   if (dk > 0.005) { // Gewitterlicht: abdunkeln und ins Blaugraue ziehen
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = `rgb(${Math.round(255 - 82 * dk)},${Math.round(255 - 68 * dk)},${Math.round(255 - 44 * dk)})`; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `rgba(22,34,62,${(0.3 * dk).toFixed(3)})`; g.fillRect(0, 0, W, H); // v30: einfache Abdunklung statt multiply (auf dem Handy teuer)
     if (q > 1 && !o.indoor) {
       const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.56);
       gr.addColorStop(0, 'rgba(6,12,28,0)'); gr.addColorStop(1, `rgba(6,12,28,${(0.24 * dk).toFixed(3)})`);

@@ -1,5 +1,5 @@
 """Spieldaten der Ibiza-Welt: Feldraster (Kollision), Orte, Tueren -> js/quest/ibiza.js"""
-import json, pathlib, sys
+import json, math, pathlib, sys
 from collections import deque
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -98,19 +98,20 @@ def build(bake, room_bakes):
     chars = iter("abcdefghjlmnopqrstuvyz0123456789ABCDEFGHIJKLMNOQRSUVXY")
     doors = []
     # von Sebi im Tuer-Editor der Vorschau eingezeichnet (js/quest/ibiza-doors.js -> doors_user.json): Feld und Ziel sind massgeblich.
-    # Hat ein Raum eigene Eintraege, entfaellt seine automatisch gesetzte Tuer; "-" entfernt die automatische Tuer in der Naehe.
+    # Eine eigene Tuer ersetzt die automatisch gesetzte Tuer desselben Raums, wenn die naeher als 12 Felder liegt (sonst ist sie ein
+    # weiterer Eingang, z. B. Salinas-Bar an der Lobby); "-" entfernt die automatische Tuer in der Naehe.
     user = [d for d in json.loads((pathlib.Path(__file__).parent / "doors_user.json").read_text(encoding="utf-8")) if d.get("map") == "out"]
-    own = {d["to"] for d in user if d["to"] != "-"}
     gone = [(d["x"], d["y"]) for d in user if d["to"] == "-"]
     for x, y, name, room in features.PLACES:
         tx, ty = tile(x, y)
         labels.append([round((x - F.X0) / F.RES, 1), round((y - F.Y0) / F.RES, 1), name])
-        if not room or room in own: continue
+        if not room: continue
         wall = lambda a, b: rows[b][a] in WALK and any(rows[b + q][a + p] == "#" for p, q in ((0, -1), (0, 1), (-1, 0), (1, 0)))
         # zuerst ein Feld suedlich der Wand (vor der Fassade), sonst irgendeins an der Wand
         d = near_free(rows, tx, ty, lambda a, b: wall(a, b) and rows[b - 1][a] == "#", 9, seen) or near_free(rows, tx, ty, wall, 14, seen)
         if not d: print("keine Tuer fuer", name); continue
         if any(abs(d[0] - gx) + abs(d[1] - gy) <= 3 for gx, gy in gone): continue
+        if any(u["to"] == room and math.hypot(u["x"] - d[0], u["y"] - d[1]) < 12 for u in user): continue
         ch = next(chars)
         rows[d[1]][d[0]] = ch
         legend[ch] = {"art": "q-tuerschild", "name": f"Eingang {name}", "ms": 300, "n": 1e9, "cd": 600, "enter": room, "quiet": True}

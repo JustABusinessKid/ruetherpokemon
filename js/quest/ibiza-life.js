@@ -133,7 +133,7 @@ export function lifeDraw(g, life, v, t, wx = null) {
         walker(g, wxX, wxY, seed, Math.floor(t / 190 + seed) % 2, dx);
         if (wx) wet(g, wxX, wxY, seed, t, wx);
       }
-      else if (m.k === 'swim') swimmer(g, p.x, p.y, seed, t);
+      else if (m.k === 'swim') { if (!(wx?.rain > 0.15 || wx?.depth(p.x, p.y) > 0.02)) swimmer(g, p.x, p.y, seed, t); } // v30: bei Regen und im Flutwasser schwimmt niemand
       else if (m.k === 'car' || m.k === 'taxi') car(g, p.x, p.y, dx, dy, m.k === 'taxi', seed);
       else if (m.k === 'sail') sail(g, p.x, p.y, t);
       else if (m.k === 'jet') jet(g, p.x, p.y, dx, dy, t);
