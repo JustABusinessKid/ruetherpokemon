@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1797749896,
+ "lastMsgTime": 1797782951,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 57961,
+   "sats": 60036,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 30,
-   "xp": 4280,
+   "xp": 4340,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797692442539
+   "t": 1797782950078
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797782946167,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 20 im Adventskalender geschafft!",
+   "m": "btcwqJlQX7BYny6j"
+  },
   {
    "at": 1797749876725,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Christian erschaffen!",
    "m": "F60y4e0MXj7hZ8hs"
-  },
-  {
-   "at": 1796362224279,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "46Mwtc2xdb2uHYW1"
   }
  ],
  "wichtel": {}
