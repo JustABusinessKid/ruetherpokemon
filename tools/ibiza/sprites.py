@@ -180,7 +180,11 @@ def bed(d, x, y, ang, seed, frame=(168, 150, 128), mat=(232, 220, 196), person=N
         lying(d, x, y, ang, *person)
 
 
+PEOPLE = True        # v30: False = menschenleer zeichnen (Grundbild der Karte; die Menschen kommen in die Ebene ppl, export._block)
+
+
 def lying(d, x, y, ang, skin, cloth, hair=None, big=False):
+    if not PEOPLE: return
     """Liegende Person, Kopf bei +x."""
     w = 2.6 if big else 2.0
     d.polygon(rot_poly([(-10, -w + 0.4), (-2, -w), (5, -w - 0.3), (5, w + 0.3), (-2, w), (-10, w - 0.4)], ang, x, y), fill=skin)
@@ -248,6 +252,7 @@ def table(d, x, y, seed, r=6, chairs=4, top=(246, 240, 226), chair=(92, 84, 72),
 
 
 def person(d, x, y, seed, skin=None, cloth=None, hair=None, hat=None):
+    if not PEOPLE: return
     """Stehende Person in Schraegsicht, Fuesse bei (x, y), 8 x 15 px."""
     rng = N.rnd(seed)
     skin = skin or P.SKIN[int(rng.integers(0, len(P.SKIN)))]

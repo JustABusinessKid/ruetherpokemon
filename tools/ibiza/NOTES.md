@@ -268,3 +268,18 @@ Neue Quelle: Die Matterport-Rundgänge von Spa (`YnXr3tVjmTP`) und Il Palazzo (`
   Boden. Dabei allgemein: kein Baum oder Busch mehr in einem Becken (`props._trees`).
 - **Frühere Notiz**: Zwischen Ziegeldach und La Doña liegen im Orthofoto zwei hellblaue Flächen (etwa −10…8 / −180…−171). Ob das die von Sebi
   gemeinten „Wasserbecken bei Il Palazzo“ sind oder ein hellblaues Flachdach, zeigt kein Foto; nicht eingezeichnet, bei Sebi nachgefragt.
+
+## v30 (20.12.2026): Sebis Türen, Unwetter realistischer und flüssiger
+
+- **Türen aus dem Tür-Editor** (`doors_user.json`): Salinas Lobby Bar (zusätzlicher Lobby-Eingang, innen neue Tür `Y` an der Westwand
+  der Salinas-Halle), Xtra Time und La Doña · Il Palazzo an Sebis Feldern, die alte La-Doña-Tür entfällt („Sollweg“ = soll weg).
+  Regel geändert: Eine eigene Tür ersetzt die automatische Tür desselben Raums nur, wenn die näher als 12 Felder liegt.
+- **Pools laufen mit über** (Sebi: „warum bleiben die Pools blau“): In `flood.png` sind Pools nicht mehr fest, sondern liegen so hoch
+  wie ihr Beckenrand; das Lehmwasser deckt sie zu, sobald die Umgebung geflutet ist. Meer und Salinen bleiben fest.
+- **Menschen-Ebene `ppl`** (Sebi: Schwimmen und Theaterbesuch bei Unwetter „unrealistisch“): Das Grundbild ist menschenleer
+  (`sprites.PEOPLE = False` beim Backen). Badende, Liegende, Stehende und das Publikum von The Stage kommen als Differenz zweier
+  Objekt-Durchläufe in `ppl-<Stufe>-<x>-<y>.webp`; die Ansicht blendet sie mit dem ersten Regen aus und nach dem Ablaufen wieder ein.
+  Handtücher bleiben auf den Liegen. Stehende sind deshalb nicht mehr in `obj`. Die Schwimmer des bewegten Treibens verschwinden ebenfalls.
+- **Ruckeln bei Flut**: Höhe und Schlieren je Zelle werden je Flutstück einmal vorgerechnet (`prepChunk`), das Nachziehen bei steigendem
+  Pegel ist nur noch ein Vergleich je Zelle; höchstens ein Stück je Bild; Abdunklung ohne `multiply`; die Qualitätsstufe fällt schon
+  unter 40 Bildern je Sekunde und nimmt dann Strömungsstriche, Wolken und Regenschichten weg. Auf Sebis Handy nicht gemessen.

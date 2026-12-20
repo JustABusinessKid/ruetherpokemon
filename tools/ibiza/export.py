@@ -13,45 +13,54 @@ LEVELS = 4
 OUT = F.ROOT / "art/ibiza"
 
 
+LAYERS = ("top", "obj", "ppl")     # duenne Ebenen ueber base: nur Stuecke, auf denen etwas ist (Listen in bake[ebene][stufe])
+
+
 def _block(args):
     bx, by = args
-    import render
+    import render, props, sprites as SPR
     px0, py0 = bx * BLOCK, by * BLOCK
     w, h = min(BLOCK, F.WP - px0), min(BLOCK, F.HP - py0)
+    blank = lambda: Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    # v30: Das Grundbild ist menschenleer. Badende, Liegende, Stehende und das Theaterpublikum kommen in die Ebene ppl, die das Spiel
+    # nur bei gutem Wetter zeigt (Sebi: bei Unwetter schwimmt niemand und im Theater sitzt keiner).
+    SPR.PEOPLE = False
     base, top = render.window(px0, py0, w, h)
     base = base.convert("RGB")
-    import props                                    # Ebene obj: was aus Flutwasser herausragt, einzeln auf durchsichtigem Grund
-    obj = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    props.draw(obj, Image.new("RGBA", (w, h), (0, 0, 0, 0)), px0, py0, only=props.TALL)
-    tops, objs = [], []
+    obj = blank(); props.draw(obj, blank(), px0, py0, only=props.TALL)        # obj: was aus Flutwasser herausragt
+    leer = blank(); props.draw(leer, blank(), px0, py0)
+    SPR.PEOPLE = True
+    voll = blank(); props.draw(voll, blank(), px0, py0)
+    a, b = np.asarray(voll), np.asarray(leer)
+    ppl = Image.fromarray(np.where((a != b).any(axis=2)[..., None], a, 0).astype(np.uint8), "RGBA")   # ppl: wo die Menschen das Bild aendern
+    out = {layer: [] for layer in LAYERS}
     for cy in range(0, h, CHUNK):
         for cx in range(0, w, CHUNK):
             X, Y = (px0 + cx) // CHUNK, (py0 + cy) // CHUNK
             box = (cx, cy, min(cx + CHUNK, w), min(cy + CHUNK, h))
             base.crop(box).save(OUT / f"base-0-{X}-{Y}.webp", lossless=True, quality=100, method=6)
-            t = top.crop(box)
-            if t.getextrema()[3][1] > 0:
-                t.save(OUT / f"top-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
-                tops.append(Y * 100 + X)
-            o = obj.crop(box)
-            if o.getextrema()[3][1] > 0:
-                o.save(OUT / f"obj-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
-                objs.append(Y * 100 + X)
-    return tops, objs
+            for layer, im in (("top", top), ("obj", obj), ("ppl", ppl)):
+                t = im.crop(box)
+                if t.getextrema()[3][1] > 0:
+                    t.save(OUT / f"{layer}-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
+                    out[layer].append(Y * 100 + X)
+    return out
 
 
-def pyramid(tops0, objs0, only=None, old=None):
-    """only = geaenderte Stuecke der Stufe 0 als {(X, Y)}: dann nur deren Eltern neu rechnen, den Rest aus old = (top, obj) uebernehmen."""
-    tops = {0: sorted(tops0)}; objs = {0: sorted(objs0)}
+def pyramid(lists0, only=None, old=None):
+    """lists0 = {ebene: Stuecke der Stufe 0}. only = geaenderte Stuecke der Stufe 0 als {(X, Y)}: dann nur deren Eltern neu rechnen,
+    den Rest aus old = {ebene: {stufe: liste}} uebernehmen. Ergebnis {ebene: {stufe: liste}}."""
+    lists = {layer: {0: sorted(lists0[layer])} for layer in LAYERS}
     for L in range(1, LEVELS):
-        size = math.ceil(F.WP / (1 << L)); n = math.ceil(size / CHUNK); tops[L] = []; objs[L] = []
+        size = math.ceil(F.WP / (1 << L)); n = math.ceil(size / CHUNK)
+        for layer in LAYERS: lists[layer][L] = []
         if only is not None:
             only = {(X >> 1, Y >> 1) for X, Y in only}
-            for lst, o in ((tops[L], old[0]), (objs[L], old[1])):
-                lst += [k for k in o.get(str(L), o.get(L, [])) if (k % 100, k // 100) not in only]
-            for X, Y in only:
-                for layer in ("top", "obj"): (OUT / f"{layer}-{L}-{X}-{Y}.webp").unlink(missing_ok=True)
-        for layer in ("base", "top", "obj"):
+            for layer in LAYERS:
+                o = old.get(layer, {})
+                lists[layer][L] += [k for k in o.get(str(L), o.get(L, [])) if (k % 100, k // 100) not in only]
+                for X, Y in only: (OUT / f"{layer}-{L}-{X}-{Y}.webp").unlink(missing_ok=True)
+        for layer in ("base",) + LAYERS:
             for Y in range(n):
                 for X in range(n):
                     if only is not None and (X, Y) not in only: continue
@@ -66,10 +75,15 @@ def pyramid(tops0, objs0, only=None, old=None):
                     pw = min(CHUNK * 2, math.ceil(F.WP / (1 << (L - 1))) - 2 * X * CHUNK); ph = min(CHUNK * 2, math.ceil(F.HP / (1 << (L - 1))) - 2 * Y * CHUNK)
                     im = im.crop((0, 0, pw, ph)).reduce(2)
                     im.save(OUT / f"{layer}-{L}-{X}-{Y}.webp", lossless=True, quality=100, method=6)
-                    if layer == "top": tops[L].append(Y * 100 + X)
-                    if layer == "obj": objs[L].append(Y * 100 + X)
-        tops[L].sort(); objs[L].sort()
-    return tops, objs
+                    if layer != "base": lists[layer][L].append(Y * 100 + X)
+        for layer in LAYERS: lists[layer][L].sort()
+    return lists
+
+
+def _bake(lists):
+    h = hashlib.sha256()
+    for f in sorted(OUT.glob("*.webp")): h.update(f.read_bytes())
+    return dict(dir="art/ibiza", chunk=CHUNK, levels=LEVELS, v=h.hexdigest()[:8], **lists)
 
 
 def part(x0, y0, x1, y1, procs=3):
@@ -86,16 +100,14 @@ def part(x0, y0, x1, y1, procs=3):
     k = BLOCK // CHUNK
     changed = {(bx * k + i, by * k + j) for bx, by in blocks for i in range(k) for j in range(k)}
     for X, Y in changed:
-        for layer in ("top", "obj"): (OUT / f"{layer}-0-{X}-{Y}.webp").unlink(missing_ok=True)
+        for layer in LAYERS: (OUT / f"{layer}-0-{X}-{Y}.webp").unlink(missing_ok=True)
     with Pool(procs) as pool:
         res = list(pool.imap_unordered(_block, blocks))
-    old = (bake["top"], bake.get("obj", {}))
-    keep = lambda o: [v for v in o.get("0", []) if (v % 100, v // 100) not in changed]
-    tops, objs = pyramid(keep(old[0]) + [t for r in res for t in r[0]], keep(old[1]) + [t for r in res for t in r[1]], only=changed, old=old)
+    old = {layer: bake.get(layer, {}) for layer in LAYERS}
+    lists0 = {layer: [v for v in old[layer].get("0", []) if (v % 100, v // 100) not in changed] + [t for r in res for t in r[layer]] for layer in LAYERS}
+    lists = pyramid(lists0, only=changed, old=old)
     flood.write()
-    h = hashlib.sha256()
-    for f in sorted(OUT.glob("*.webp")): h.update(f.read_bytes())
-    game.write(dict(dir="art/ibiza", chunk=CHUNK, levels=LEVELS, top=tops, obj=objs, v=h.hexdigest()[:8]), rooms)
+    game.write(_bake(lists), rooms)
     print(f"{len(blocks)} Bloecke {blocks}, {time.time() - t0:.0f}s")
 
 
@@ -129,14 +141,11 @@ def main(procs=6):
     blocks = [(bx, by) for by in range(math.ceil(F.HP / BLOCK)) for bx in range(math.ceil(F.WP / BLOCK))]
     with Pool(procs) as pool:
         res = list(pool.imap_unordered(_block, blocks))
-    tops0 = [t for r in res for t in r[0]]; objs0 = [t for r in res for t in r[1]]
-    print(f"Stufe 0 fertig, {time.time() - t0:.0f}s")
-    tops, objs = pyramid(tops0, objs0)
+    print(f"Stufe 0 fertig, {time.time() - t0:.0f}s", flush=True)
+    lists = pyramid({layer: [t for r in res for t in r[layer]] for layer in LAYERS})
     import flood
     flood.write()                                   # Flutkarte (Starkregen) gehoert zur Karte
-    h = hashlib.sha256()
-    for f in sorted(OUT.glob("*.webp")): h.update(f.read_bytes())
-    bake = dict(dir="art/ibiza", chunk=CHUNK, levels=LEVELS, top=tops, obj=objs, v=h.hexdigest()[:8])
+    bake = _bake(lists)
     game.write(bake, rooms_out())
     size = sum(f.stat().st_size for f in OUT.rglob("*.webp"))
     print(f"{len(list(OUT.rglob('*.webp')))} Stuecke, {size / 1e6:.1f} MB, {time.time() - t0:.0f}s")

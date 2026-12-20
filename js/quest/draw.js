@@ -841,7 +841,7 @@ function bakedMap(st, t, bake) {
   const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, blank: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
   const L = bake.levels - 1, S = bake.chunk << L, first = [];
-  for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) for (const layer of ['base', 'top']) {
+  for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) for (const layer of ['base', 'ppl', 'top']) {
     const e = bakedTile(c, layer, L, cx, cy);
     e.keep = true; if (e.p) first.push(e.p);
   }
@@ -1006,13 +1006,16 @@ export function bakedWarm(c, sx, sy, sw, sh, scale) {
   if (!c?.baked) return Promise.resolve();
   const B = c.bake, L0 = Math.max(0, Math.min(B.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25))), S = B.chunk << L0, ps = [];
   for (let cy = Math.max(0, Math.floor(sy / S)); cy * S < Math.min(c.height, sy + sh); cy++) for (let cx = Math.max(0, Math.floor(sx / S)); cx * S < Math.min(c.width, sx + sw); cx++)
-    for (const layer of ['base', 'top']) { const e = bakedTile(c, layer, L0, cx, cy); if (e.p) ps.push(e.p); }
+    for (const layer of ['base', 'ppl', 'top']) { const e = bakedTile(c, layer, L0, cx, cy); if (e.p) ps.push(e.p); }
   return Promise.all([c.ready, ...ps]);
 }
 // Deck-Ebene (Baumkronen, Schirme) über den Figuren
 export function blitTop(g, c, sx, sy, sw, sh) { if (c?.baked) blitBaked(g, c, 'top', sx, sy, sw, sh); }
 // v27: Ebene obj = alles Hohe (Autos, Laternen, Hecken, Tische, Leute) noch einmal einzeln; kommt über das Flutwasser, damit es herausragt
 export function blitObj(g, c, sx, sy, sw, sh) { if (c?.baked && c.bake.obj) blitBaked(g, c, 'obj', sx, sy, sw, sh); }
+// v30: Ebene ppl = die Menschen der Kulisse (Badende, Liegende, Stehende, Theaterpublikum). Das Grundbild ist menschenleer; die Ansicht
+// zeichnet sie nur bei gutem Wetter darüber (bei Regen gehen alle).
+export function blitPpl(g, c, sx, sy, sw, sh) { if (c?.baked && c.bake.ppl) blitBaked(g, c, 'ppl', sx, sy, sw, sh); }
 // Übersichtskarte aus der gröbsten Stufe; null, solange die noch lädt
 export function bakedMini(c, s) {
   const B = c.bake, L = B.levels - 1, S = B.chunk << L, st = c.st, cv = document.createElement('canvas');

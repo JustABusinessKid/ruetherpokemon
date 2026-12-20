@@ -37,7 +37,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, blitObj, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, blitObj, blitPpl, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -1441,6 +1441,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     wxFrame();
+    if (mapCv.baked && sw > 0 && sh > 0) { // v30: Menschen der Kulisse nur bei gutem Wetter (blenden mit dem ersten Regen aus, nach dem Ablaufen wieder ein)
+      const a = wx ? Math.min(1 - clamp((wx.rain - 0.03) / 0.2), 1 - clamp(wx.level * 12)) : 1;
+      if (a > 0.02) { g.globalAlpha = a; blitPpl(g, mapCv, sx, sy, sw, sh); g.globalAlpha = 1; }
+    }
     if (wx && wxOut) { // v26: Flutflächen und Treibgut unter den Figuren; v27: was hoch ist, ragt heraus (Ebene obj über dem Wasser)
       floodDraw(g, view, s, rt, wx.level, st.w, st.h);
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);

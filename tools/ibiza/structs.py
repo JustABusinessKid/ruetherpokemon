@@ -239,7 +239,7 @@ def stage_base(im, d, p, x, y):
             t = -math.pi / 2 - span / 2 + span * (i + 0.5) / n
             cx, cy = R([(math.cos(t) * rr, math.sin(t) * rr)], a, x, y)[0]
             d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill=(34, 36, 42), outline=P.INK)
-            if N.hash2(int(cx + p["x"]), int(cy + p["y"]), row) < p.get("crowd", 0.35):
+            if SP.PEOPLE and N.hash2(int(cx + p["x"]), int(cy + p["y"]), row) < p.get("crowd", 0.35):
                 d.rectangle([cx - 2, cy - 5, cx + 2, cy - 1], fill=SP.SWIM[int(N.hash2(int(cx), int(cy), 9) * 10) % 10])
                 d.rectangle([cx - 1, cy - 8, cx + 1, cy - 6], fill=P.SKIN[int(N.hash2(int(cx), int(cy), 8) * 6) % 6])
         rr += 9; row += 1
@@ -558,6 +558,7 @@ reg("wall", wall, shadow=wall_shadow)
 
 
 def swimmer(im, d, p, x, y):
+    if not SP.PEOPLE: return
     rng = N.rnd(p.get("seed", 1))
     skin = P.SKIN[int(rng.integers(0, 6))]; hair = P.HAIR[int(rng.integers(0, 6))]
     if p.get("ring"):       # Schwimmreifen

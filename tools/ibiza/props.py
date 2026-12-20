@@ -151,7 +151,7 @@ DRAW_SHADOW = {}
 
 
 # Was aus Flutwasser herausragt (Ebene obj, js/quest/ibiza-weather.js): alles Hohe. Liegen, Handtuecher und Liegende gehen unter.
-TALL = {"car", "bus", "palm", "crown", "bush", "table", "person", "balibed", "barhut", "bench", "bin", "boat", "bollard", "busstop", "cart", "daybed",
+TALL = {"car", "bus", "palm", "crown", "bush", "table", "balibed", "barhut", "bench", "bin", "boat", "bollard", "busstop", "cart", "daybed",
         "fishslide", "flag", "golf", "lamp", "lifeguard", "mushroom", "pergola", "playtower", "pot", "sign", "stage", "tent", "totem", "volley", "wall"}
 
 
