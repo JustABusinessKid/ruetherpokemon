@@ -15,29 +15,31 @@ export const SLOT_TIMES = [[10, 0], [12, 30], [15, 0], [17, 30], [19, 0]];
 export const DAYS = 14, BUSY_PCT = 68, LOG_MAX = 40, BURNED_MAX = 6; // BURNED_MAX klein halten: sonst läuft der Kalender voll
 const ODD_TIMES = [[6, 40], [7, 15], [11, 11], [13, 37], [16, 55], [20, 15]]; // Uhrzeiten, auf die Krämers umbuchen
 
-// Krämers Sidequests = die Ausreden. mission: id der Mission (js/quest/missions.js), die sie erledigt; null = Mission fehlt noch,
-// die Sidequest bleibt offen. Solange eine offen ist, klappt keine Buchung. Reihenfolge egal, ids nicht ändern (stehen im Spielstand).
+// Krämers Sidequests = die Ausreden. name: Titel in der Liste, inf: passt hinter „wir müssen …“ (so stehen sie in den Nachrichten).
+// mission: id der Mission (js/quest/missions.js), die sie erledigt; null = Mission fehlt noch, die Sidequest bleibt offen.
+// Solange eine offen ist, klappt keine Buchung. Reihenfolge egal, ids nicht ändern (stehen im Spielstand).
 export const SIDEQUESTS = [
-  { id: 'pfand', name: 'Pfandbons nach Datum sortieren', note: '3 von 212 Bons einsortiert', mission: null },
-  { id: 'schraube', name: 'Eine einzelne Schraube umtauschen', note: 'Der Kassenbon liegt noch im Auto', mission: null },
-  { id: 'tupper', name: 'Tupperdosen ihren Deckeln zuordnen', note: 'Zwei Deckel sind übrig. Das war schon immer so', mission: null },
-  { id: 'wertstoff', name: 'Den Wertstoffhof besichtigen', note: 'Samstags nur bis 13 Uhr', mission: null },
-  { id: 'wlan', name: 'Dem WLAN einen neuen Namen geben', note: 'Die Abstimmung läuft seit drei Wochen', mission: null },
-  { id: 'gewuerze', name: 'Das Gewürzregal alphabetisch ordnen', note: 'Streit um „Kräuter der Provence“: K oder P', mission: null },
-  { id: 'bohrmaschine', name: 'Die Bohrmaschine vom Nachbarn zurückholen', note: 'Verliehen im Frühjahr 2019', mission: null },
-  { id: 'gutschein', name: 'Einen Gutschein über 5 € einlösen', note: 'Läuft übermorgen ab', mission: null },
-  { id: 'waschanlage', name: 'Mit dem Auto durch die Waschanlage', note: 'Ab morgen ist Regen gemeldet', mission: null },
-  { id: 'keller', name: 'Den Keller ausmisten, Teil 4 von 9', note: 'Teil 3 muss vorher wiederholt werden', mission: null },
-  { id: 'wohnmobil', name: 'Probefahrt mit einem Wohnmobil', note: 'Kaufen wollen sie keins', mission: null },
-  { id: 'batterien', name: 'Alle Fernbedienungen neu bestücken', note: 'Es fehlen zwei AAA', mission: null },
-  { id: 'dachrinne', name: 'Die Dachrinne angucken', note: 'Nur angucken', mission: null },
-  { id: 'getraenke', name: 'Die dritte Kiste im Getränkemarkt umtauschen', note: 'Falsche Sprudelstufe', mission: null },
-  { id: 'kontoauszuege', name: 'Kontoauszüge von 2014 abheften', note: 'Der Locher ist verschwunden', mission: null },
-  { id: 'lampe', name: 'Die Lampe im Flur aufhängen', note: 'Hängt provisorisch seit dem Einzug', mission: null },
+  { id: 'tuev', name: 'Auto zum TÜV bringen', inf: 'das Auto zum TÜV bringen', note: 'Die Plakette ist seit März abgelaufen', mission: null },
+  { id: 'umzug', name: 'Beim Umzug helfen', inf: 'Bekannten beim Umzug helfen', note: 'Vierter Stock, kein Aufzug, 60 Kartons', mission: null },
+  { id: 'kueche', name: 'Die neue Küche planen', inf: 'im Möbelhaus die neue Küche planen', note: 'Dritter Termin, die Arbeitsplatte steht noch nicht fest', mission: null },
+  { id: 'handwerker', name: 'Auf den Handwerker warten', inf: 'auf den Handwerker warten', note: 'Er kommt zwischen 7 und 17 Uhr', mission: null },
+  { id: 'steuer', name: 'Die Steuererklärung machen', inf: 'die Steuererklärung machen', note: 'Die Frist ist schon zweimal verlängert', mission: null },
+  { id: 'garten', name: 'Den Garten winterfest machen', inf: 'den Garten winterfest machen', note: 'Die Hecke vom Nachbarn hängt rüber', mission: null },
+  { id: 'familienfeier', name: 'Familienfeier', inf: 'zu einer Familienfeier', note: 'Runder Geburtstag, Anwesenheit ist Pflicht', mission: null },
+  { id: 'streichen', name: 'Das Wohnzimmer streichen', inf: 'das Wohnzimmer streichen', note: 'Offen ist noch: Eierschale oder Altweiß', mission: null },
+  { id: 'autohaus', name: 'Ein neues Auto aussuchen', inf: 'im Autohaus ein neues Auto aussuchen', note: 'Probefahrt Nummer sieben', mission: null },
+  { id: 'urlaub', name: 'Den Sommerurlaub buchen', inf: 'den Sommerurlaub buchen', note: 'Der Frühbucherrabatt endet heute', mission: null },
+  { id: 'keller', name: 'Den Keller entrümpeln', inf: 'den Keller entrümpeln', note: 'Der Sperrmüll kommt morgens um sechs', mission: null },
+  { id: 'reifen', name: 'Winterreifen aufziehen lassen', inf: 'die Winterreifen aufziehen lassen', note: 'Die Werkstatt hatte nur diesen einen Termin', mission: null },
+  { id: 'schrank', name: 'Den Kleiderschrank aufbauen', inf: 'den neuen Kleiderschrank aufbauen', note: 'Es sind drei Schrauben übrig', mission: null },
+  { id: 'arbeit', name: 'Länger arbeiten', inf: 'länger arbeiten', note: 'Quartalsabschluss, wie jeden Monat', mission: null },
+  { id: 'strassenfest', name: 'Das Straßenfest vorbereiten', inf: 'das Straßenfest vorbereiten', note: 'Eingeteilt für Nudelsalat und Bierbänke', mission: null },
+  { id: 'training', name: 'Zum Training', inf: 'zum Training', note: 'Wer fehlt, zahlt in die Mannschaftskasse', mission: null },
 ];
 const QUEST_BY_ID = Object.fromEntries(SIDEQUESTS.map(q => [q.id, q]));
 
-// Was Krämers schreiben. {q} = Sidequest „Name“, {to} = neuer Termin, {at} = Termin. Nur hinten anhängen (v im Verlauf ist ein Index).
+// Was Krämers schreiben. {q} = Sidequest als Grundform hinter „wir müssen“ (inf), {to} = neuer Termin, {at} = Termin.
+// Nur hinten anhängen (v im Verlauf ist ein Index).
 export const LINES = {
   confirm: [
     'Passt! Ist fest eingetragen. Diesmal wirklich.',
@@ -45,27 +47,27 @@ export const LINES = {
     'Bestätigt. Da kommt uns garantiert nichts dazwischen.',
     'Perfekt. {at} halten wir uns komplett frei.',
   ],
-  fix: ['Alle Sidequests sind durch. Wir haben Zeit. Wirklich.'],
+  fix: ['Wir haben alles erledigt und endlich Zeit. Wirklich.'],
   move: [
-    'Kleine Änderung: An dem Tag läuft {q}. Wir haben dich auf {to} umgebucht.',
-    'Da kam was dazwischen: {q}. Neuer Termin ist {to}. Ist schon eingetragen.',
-    'Wir müssen schieben. {q} geht leider nur an dem Tag. {to} passt dir bestimmt auch.',
-    'Wir schieben auf {to}. Grund: {q}.',
+    'Kleine Änderung: An dem Tag müssen wir {q}. Wir haben dich auf {to} umgebucht.',
+    'Da kam was dazwischen, wir müssen {q}. Neuer Termin ist {to}. Ist schon eingetragen.',
+    'Wir müssen schieben, weil wir da {q} müssen. {to} passt dir bestimmt auch.',
+    'Wir schieben auf {to}. Vorher müssen wir noch {q}.',
   ],
   wait: [
-    'Du stehst auf der Warteliste. Platz 2, direkt hinter {q}.',
-    'Fast! Vor dir ist nur noch {q} dran. Du bist Nachrücker.',
+    'Du stehst auf der Warteliste. Erst müssen wir {q}, dann bist du dran.',
+    'Fast! Wir müssen nur noch {q}. Du bist Nachrücker.',
   ],
   counter: [
-    'Gegenvorschlag: {to}. Vorher ist alles dicht wegen {q}.',
-    'Wie wäre {to}? Bis dahin sind wir mit {q} durch. Wahrscheinlich.',
+    'Gegenvorschlag: {to}. Vorher ist alles dicht, wir müssen ja noch {q}.',
+    'Wie wäre {to}? Wir müssen erst {q}, und das zieht sich.',
   ],
   cancel: [
-    'Wir müssen leider absagen. Grund: {q}. Das lässt sich nicht verschieben.',
-    'Sorry, wird nix. {q} dauert länger als gedacht.',
-    'Abgesagt. Uns ist {q} dazwischengekommen. Such dir einfach was Neues aus, wir sind flexibel!',
-    'Wir müssen kurzfristig raus. {q} ruft. Wir melden uns!',
-    'Das schaffen wir doch nicht. {q} hat gerade Vorrang.',
+    'Wir müssen leider absagen. An dem Tag müssen wir {q}. Das lässt sich nicht verschieben.',
+    'Sorry, wird nix. Wir müssen {q}, und das dauert länger als gedacht.',
+    'Abgesagt, tut uns leid! Wir müssen doch noch {q}. Such dir einfach was Neues aus, wir sind flexibel!',
+    'Kurzfristig kam was rein: Wir müssen {q}. Wir melden uns!',
+    'Das schaffen wir doch nicht. Wir müssen erst {q}, das geht gerade vor.',
   ],
 };
 export const STATUS = { asked: 'Angefragt', ok: 'Bestätigt', move: 'Verschoben', counter: 'Gegenvorschlag', wait: 'Warteliste' };
@@ -179,11 +181,11 @@ export function slotText(at, now = Date.now()) {
   const d = new Date(at);
   return `${WD[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${Math.abs(at - now) > 300 * DAY ? d.getFullYear() : ''}, ${p2(d.getHours())}:${p2(d.getMinutes())} Uhr`;
 }
-export const questName = id => (QUEST_BY_ID[id] ? `Sidequest „${QUEST_BY_ID[id].name}“` : 'eine Sidequest');
+export const questName = id => QUEST_BY_ID[id]?.name || 'Krämers haben zu tun'; // unbekannte id: Stand aus einer älteren Liste
 // Text eines Verlaufseintrags
 export function lineOf(e, now = Date.now()) {
   const list = LINES[e.k] || LINES.cancel;
-  return list[nat(e.v) % list.length].replace('{q}', questName(e.q)).replace('{to}', slotText(e.to, now)).replace('{at}', slotText(e.at, now));
+  return list[nat(e.v) % list.length].replace('{q}', QUEST_BY_ID[e.q]?.inf || 'noch was erledigen').replace('{to}', slotText(e.to, now)).replace('{at}', slotText(e.at, now));
 }
 // Kurzfassung für Toasts
 export const eventText = e => ({ confirm: 'Krämers haben den Termin bestätigt.', fix: 'Krämers haben Zeit. Der Termin steht.', move: 'Krämers haben den Termin verschoben.',

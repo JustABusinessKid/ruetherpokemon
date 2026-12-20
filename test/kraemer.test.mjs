@@ -15,7 +15,7 @@ function allDone(save, fn) {
 
 test('Krämers: Daten stimmen (Sidequests eindeutig und ohne Mission, jeder Ablauf endet mit Absage, kein Slot nach 21 Uhr)', () => {
   assert.equal(new Set(SIDEQUESTS.map(q => q.id)).size, SIDEQUESTS.length);
-  assert.ok(SIDEQUESTS.every(q => q.name && q.note && q.mission === null));
+  assert.ok(SIDEQUESTS.every(q => q.name && q.inf && q.note && q.mission === null));
   assert.ok(PATTERNS.every(p => p.at(-1) === 'cancel' && p.filter(k => k === 'cancel').length === 1));
   assert.ok(PATTERNS.flat().every(k => k === 'hope' || LINES[k]));
   assert.ok(SLOT_TIMES.every(([h]) => h >= 9 && h < 21));
@@ -123,7 +123,7 @@ test('Krämers: kaputte Stände werden geflickt, eine Buchung ohne Schritte wird
   const save = fresh(), at = free(save, T0)[0].at;
   save.kraemer = { cur: { at, steps: [] } };
   assert.deepEqual(advance(save, T0).map(e => e.k), ['cancel']);
-  save.kraemer.cur = { at, steps: [{ t: T0, k: 'move', q: 'pfand', to: 'bald' }] };
+  save.kraemer.cur = { at, steps: [{ t: T0, k: 'move', q: 'tuev', to: 'bald' }] };
   assert.deepEqual(advance(save, T0).map(e => e.k), ['cancel']);
   const a = fresh();
   book(a, free(a, T0)[0].at, T0, seededRng(9));
@@ -136,10 +136,12 @@ test('Krämers: kaputte Stände werden geflickt, eine Buchung ohne Schritte wird
 test('Krämers: Texte', () => {
   assert.equal(slotText(new Date(2026, 11, 26, 15, 0).getTime(), T0), 'Sa., 26.12., 15:00 Uhr');
   assert.equal(slotText(new Date(2031, 1, 3, 6, 40).getTime(), T0), 'Mo., 03.02.2031, 06:40 Uhr');
-  assert.equal(lineOf({ k: 'cancel', v: 1, q: 'pfand', at: T0 }, T0), 'Sorry, wird nix. Sidequest „Pfandbons nach Datum sortieren“ dauert länger als gedacht.');
-  assert.match(lineOf({ k: 'cancel', v: 0, q: 'gibtsnicht', at: T0 }, T0), /eine Sidequest/);
+  assert.equal(lineOf({ k: 'cancel', v: 0, q: 'tuev', at: T0 }, T0), 'Wir müssen leider absagen. An dem Tag müssen wir das Auto zum TÜV bringen. Das lässt sich nicht verschieben.');
+  assert.equal(lineOf({ k: 'move', v: 2, q: 'training', at: T0, to: new Date(2026, 11, 26, 15, 0).getTime() }, T0), 'Wir müssen schieben, weil wir da zum Training müssen. Sa., 26.12., 15:00 Uhr passt dir bestimmt auch.');
+  assert.match(lineOf({ k: 'cancel', v: 0, q: 'gibtsnicht', at: T0 }, T0), /müssen wir noch was erledigen/);
+  assert.ok(Object.values(LINES).flat().every(l => !/Sidequest|Grund:/.test(l)));
   assert.match(entry(fresh(), T0).line, /Such dir einfach einen Termin aus/);
-  for (const [k, list] of Object.entries(LINES)) for (let v = 0; v < list.length; v++) assert.ok(!/[{}]/.test(lineOf({ k, v, q: 'tupper', at: T0, to: T0 + HOUR }, T0)));
+  for (const [k, list] of Object.entries(LINES)) for (let v = 0; v < list.length; v++) assert.ok(!/[{}]/.test(lineOf({ k, v, q: 'kueche', at: T0, to: T0 + HOUR }, T0)));
   const save = fresh(), p = SIDEQUESTS.map(q => questPct(save, q, T0));
   assert.ok(p.every(n => n >= 4 && n < 100) && new Set(p).size > 4);
 });
