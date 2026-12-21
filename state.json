@@ -1,27 +1,27 @@
 {
  "v": 1,
- "lastMsgTime": 1797838666,
+ "lastMsgTime": 1797879677,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 60078,
+   "sats": 62198,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 30,
-   "xp": 4340,
+   "xp": 4440,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797797257663
+   "t": 1797879427009
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 197279,
+   "sats": 197342,
    "dex": 20,
    "trophies": 105,
    "mastered": 6,
@@ -32,7 +32,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797838666143
+   "t": 1797879677166
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797879294794,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 21 im Adventskalender geschafft!",
+   "m": "f9wiPEA3iAg331jK"
+  },
   {
    "at": 1797830852637,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Hildegard erschaffen!",
    "m": "CG3PJMeUxvsJjzwc"
-  },
-  {
-   "at": 1796362229385,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "uQ5Ucmilvek0C652"
   }
  ],
  "wichtel": {
@@ -482,6 +482,11 @@
    "g": 2,
    "s": 4,
    "t": 1797830913294
+  },
+  "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
+   "g": 1,
+   "s": 6,
+   "t": 1797879352441
   }
  }
 }
