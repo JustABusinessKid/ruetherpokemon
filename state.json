@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797830611,
+ "lastMsgTime": 1797830913,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 193820,
+   "sats": 195820,
    "dex": 20,
    "trophies": 104,
    "mastered": 6,
    "level": 41,
-   "xp": 2340,
+   "xp": 2400,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797830610998
+   "t": 1797830910992
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797830852637,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat Tür 21 im Adventskalender geschafft!",
+   "m": "4shwCXIw00WHDxTW"
+  },
   {
    "at": 1797782946167,
    "nickname": "Adolf",
@@ -468,14 +475,13 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "uQ5Ucmilvek0C652"
-  },
-  {
-   "at": 1796362225578,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "F60y4e0MXj7hZ8hs"
   }
  ],
- "wichtel": {}
+ "wichtel": {
+  "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
+   "g": 2,
+   "s": 4,
+   "t": 1797830913294
+  }
+ }
 }
