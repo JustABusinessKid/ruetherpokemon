@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797881157,
+ "lastMsgTime": 1797884234,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 197483,
+   "sats": 197524,
    "dex": 20,
    "trophies": 105,
    "mastered": 6,
    "level": 41,
-   "xp": 3360,
+   "xp": 3400,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797881156861
+   "t": 1797884233972
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
