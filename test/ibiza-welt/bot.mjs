@@ -47,7 +47,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
         if (!b.wahl.length) T.welt.weiter(); else if (!frei.length) T.welt.zu(); else { const q = w(frei); was = `${b.name}: ${String(q.o.text).slice(0, 60)}`; Z.wahl++; T.welt.waehle(q.j); }
       } else if (b.art === 'karte') {
         const p = b.posten.filter(q => !q.aus); Z.karten++;
-        if (!p.length || rng() < 0.35) T.welt.zu(); else { const q = w(p); was = `Karte ${b.id}: ${q.name}`; Z.posten++; T.welt.bestelle(q.id); zeit(31); assert.ok(!T.welt.warte, `Bestellung ${q.id} kommt nie`); if (rng() < 0.2) { was = 'Trinkgeld'; T.welt.trinkgeld(100); } }
+        if (!p.length || i > 9 || rng() < 0.35) T.welt.zu(); else { const q = w(p); was = `Karte ${b.id}: ${q.name}`; Z.posten++; T.welt.bestelle(q.id); zeit(31); assert.ok(!T.welt.warte, `Bestellung ${q.id} kommt nie`); if (rng() < 0.2) { was = 'Trinkgeld'; T.welt.trinkgeld(100); } }
       } else if (b.art === 'akt') {
         was = `Aktivität ${b.id}`; Z.akt++;
         if (b.form === 'weg') return;

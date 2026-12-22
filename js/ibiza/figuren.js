@@ -22,6 +22,10 @@ const FREI = new Set([...',._:=+P']);
 const HALTUNG = { liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', bank: 'sitzt' };
 const HAUT = ['#F6C9A8', '#EDB48E', '#D99A6C', '#B9774E', '#F2A28C'], HAAR = ['#3A2A1E', '#6B4A2A', '#C9A24A', '#E8E0D0', '#B5532E', '#1E1E22'];
 const STOFF = ['#E0634C', '#3F8EF5', '#F2C94C', '#3FC1B0', '#F2994A', '#F28FB0', '#9B6BDF', '#FFFFFF', '#3CA050', '#28282F'];
+// Bummeln: Gäste, die draußen sitzen oder stehen, vertreten sich zwischendurch die Beine (hin zu einem Ort in der Nähe, kurz schauen, zurück).
+// So ist auf den Wegen immer jemand unterwegs, ohne dass eine Figur dazukommt. Ihr Platz bleibt solange ihrer.
+const BUMMEL_MIN = 16, BUMMEL_PAUSE = 11_000, BUMMEL_ZIELE = ['platz-lobby-west', 'the-stage', 'pool-palace', 'bossa', 'pool-ovalada', 'shake-it', 'kinderpool-palace', 'portofino-terrasse', 'bruecke', 'baumplatz', 'rondell', 'zierbecken', 'kinder-terrasse',
+  'vorfahrt-palace', 'vorfahrt-white-island', 'kreisel', 'zufahrt-strand', 'pool-white-island', 'olivera', 'sa-figuera', 'minigolf', 'volleyball', 'rettungsturm', 'strand-beachouse', 'strand-tanit', 'xtra-time-terrasse', 'la-sal-terrasse'];
 const oct = (dx, dy) => { dx = Math.abs(dx); dy = Math.abs(dy); return dx + dy - 0.59 * Math.min(dx, dy); };
 
 // ---------- Karten: Raster und Türnetz ----------
@@ -126,6 +130,11 @@ function aufWeg(w, k) { // Punkt bei Anteil k des Wegs → [x, y, dx]
   return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, q[0] - p[0], q[1] - p[1]];
 }
 
+// Weg der Gruppe über Karten und Türen: [{ karte, x0, y0, x1, y1 }], leer = kein Weg. wegVon: der Linienzug dazu, aufWeg: Punkt darauf (Anteil 0..1)
+export const reiseweg = (W, a, b) => { const f = q => { const z = naheFrei(W.N.G[q.karte], q.x, q.y, 9); return { karte: q.karte, zx: z[0], zy: z[1] }; }; return W.N.G[a.karte] && W.N.G[b.karte] ? route(W.N, f(a), f(b)) : []; };
+export const wegVon = (W, leg) => weg(W.N, leg, null);
+export { aufWeg };
+
 // ---------- Aufbau: aus den Paketdaten werden Figuren mit festem Tagesplan und festen Plätzen ----------
 const weltGilt = (b, L) => { try { return gilt(b, { l: L }); } catch { return false; } };
 function punktIn(G, rect, seed, salz, ok = G.frei) { // fester Punkt im Ort (für „steht herum“, „schwimmt“)
@@ -220,7 +229,8 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     // <<<
     const n = Math.max(1, def.n | 0), plan = roh(def);
     for (let i = 0; i < n; i++) {
-      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null, spur: 0 };
+      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null, spur: 0,
+        bummelt: !!def.tags?.includes('gast') && !def.tags.includes('englaender') && !def.zeigName && !def.gesicht };
       fig.spur = (rnd(fig.seed, 9) - 0.5) * 0.56; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei
       const schub = n > 1 && !def.zusammen ? Math.floor(rnd(fig.seed, 3) * (def.versatz ?? 10)) : 0, ab = v => (v > TAG0 ? v + schub : v);
       for (const t of plan) {
@@ -290,6 +300,12 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     E.zx = z[0]; E.zy = z[1];
     E.will = null; // nicht löschen: delete macht aus dem Eintrag ein langsames Objekt, und planIndex liest ihn in jedem Bild
   }
+  const ziele = BUMMEL_ZIELE.filter(id => ORTE[id]?.map === 'out' && N.G.out).map(id => { const R = ORTE[id].rect; return naheFrei(N.G.out, (R[0] + R[2]) / 2, (R[1] + R[3]) / 2, 9); });
+  for (const fig of W.figs) if (fig.bummelt) for (const E of fig.plan) { // wohin man von hier aus bummelt; wer bei einem Ereignis mitmacht, bleibt dabei
+    if (E.weg || E.karte !== 'out' || E.schlange || E.haltung === 'schwimmt' || E.ti || E.bis - E.von < 40 || /wartet/.test(E.tut || '') || /ereignis/.test(JSON.stringify(E.wenn || ''))) continue;
+    const nah = ziele.map(z => ({ z, d: Math.hypot(z[0] - E.zx, z[1] - E.zy) })).filter(q => q.d > 11 && q.d < 48).sort((a, b) => a.d - b.d).slice(0, 5).map(q => q.z);
+    if (nah.length) E.bummel = nah;
+  }
   for (const Q of W.schlangen.values()) Q.glieder.sort((a, b) => a.E.von - b.E.von || a.fig.nr - b.fig.nr);
   return W;
 }
@@ -356,10 +372,30 @@ function abschnitt(W, fig, L, alt) {
   else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; }
   if (!c.von || (c.von.karte === e.karte && c.von.zx === e.zx && c.von.zy === e.zy)) { c.von = null; return c; }
   c.legs = route(W.N, c.von, e);
-  c.start = pj.aus ? start : start + rnd(fig.seed, i) * (e.neben ? 4000 : 60_000); // nicht alle im Gleichschritt; wer begleitet, bleibt dran
-  if (e.neben && !lageNeu) c.start += 700;
+  // nicht alle im Gleichschritt: Gäste brechen über eine halbe Urlaubsstunde verteilt auf, zu einem Programmpunkt zügig. Eine Gruppe (zusammen) geht
+  // gemeinsam los, wer jemanden begleitet (mit), bleibt dran
+  const spanne = e.bummel && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
+  if (pj.aus) c.start = start;
+  else if (fig.def.zusammen) c.start = start + rnd(hashStr(fig.def.id), i) * spanne + fig.i * 500;
+  else c.start = start + rnd(fig.seed, i) * (e.neben ? 4000 : spanne) + (e.neben && !lageNeu ? 700 : 0);
   c.ende = c.start + c.legs.reduce((s, l) => s + l.ms, 0);
   return c;
+}
+const anfuehrer = e => hashStr(e.neben.split('#')[0]) | 0;
+// Ist die Figur gerade auf einem Bummel? → { hin: Abschnitt, k: 0..1 hin, null = schaut sich um, zurueck } | null. Rechnet nur mit der Uhr (für beide Spieler gleich)
+function bummel(fig, c, L) {
+  const e = c.e, Z = e?.bummel;
+  if (!Z || fig.lokal) return null;
+  const wer = e.neben ? anfuehrer(e) : fig.seed, P = BUMMEL_MIN * MIN_MS, u = L.ms - tagBeginn(L.tag) + rnd(wer, 21) * P, slot = Math.floor(u / P), t = u - slot * P, z = Z[Math.floor(rnd(wer, slot, e.von) * Z.length)];
+  const ms = dauer(e.zx, e.zy, z[0], z[1]), ab = L.ms - t;
+  if (t >= 2 * ms + BUMMEL_PAUSE || ab < (c.von ? c.ende : msVon(L, e.von)) || ab + 2 * ms + BUMMEL_PAUSE > c.bis || rnd(wer, slot, 7) > 0.92) return null;
+  return { leg: { karte: 'out', x0: e.zx, y0: e.zy, x1: z[0], y1: z[1] }, k: t < ms ? t / ms : t < ms + BUMMEL_PAUSE ? null : 1 - (t - ms - BUMMEL_PAUSE) / ms, zurueck: t >= ms };
+}
+function bummelStand(W, fig, c, b, budget) {
+  const e = c.e, w = weg(W.N, b.leg, budget);
+  if (!w) return null;
+  const [x, y, dx0, dy0] = aufWeg(w, b.k ?? 1), r = b.zurueck ? -1 : 1, dx = dx0 * r, dy = dy0 * r, l = Math.hypot(dx, dy) || 1, spur = fig.spur + (e.neben ? 0.3 : 0), sx = x - dy / l * spur - (b.k == null ? fig.spur : 0), sy = y + dx / l * spur, ok = W.N.G.out.frei(sx, sy);
+  return { karte: 'out', x: ok ? sx : x, y: ok ? sy : y, haltung: b.k == null ? 'steht' : 'geht', geht: b.k != null, dx: b.k == null ? fig.spur : dx, e, bummel: true };
 }
 const abschnittVon = (W, fig, L) => { const c = fig.c; return c && c.sig === L.sig && L.ms < c.bis && L.ms >= c.ab ? c : (fig.c = abschnitt(W, fig, L, c)); };
 // Platz in der Schlange: so viele stehen vor ihr (die früher kamen, schon da und noch nicht dran sind); alle Viertelsekunde neu gezählt
@@ -408,7 +444,7 @@ export function stand(W, fig, L, budget = null) {
   if (fig.lokal) return lokalStand(W, fig, L, budget);
   const c = abschnittVon(W, fig, L);
   if (c.weg) return null;
-  if (L.ms >= c.ende || !c.von) return c.e.schlange ? inSchlange(W, fig, c, L) : c.ziel;
+  if (L.ms >= c.ende || !c.von) { if (c.e.schlange) return inSchlange(W, fig, c, L); const b = bummel(fig, c, L); return (b && bummelStand(W, fig, c, b, budget)) || c.ziel; }
   if (L.ms < c.start) return c.von.x != null && !c.von.schlange ? c.von : { karte: c.von.karte, x: c.von.zx + 0.5, y: c.von.zy + 0.5, haltung: 'steht', e: c.e };
   const b = legBei(c, L.ms);
   if (!b) return c.ziel;
@@ -467,8 +503,9 @@ export function sichtbar(W, L, karte, v, budget = { n: 3 }, meide = null) {
   for (const fig of W.figs) {
     const c = fig.lokal ? null : abschnittVon(W, fig, L);
     if (karteVon(fig, c, L.ms) !== karte) continue;
-    const steht = c && (L.ms >= c.ende || !c.von) && !c.e.schlange, z = steht ? c.ziel : null;
+    const steht = c && (L.ms >= c.ende || !c.von) && !c.e.schlange, b = steht ? bummel(fig, c, L) : null, z = steht && !b ? c.ziel : null;
     if (z && v && (z.x < v.x0 || z.x > v.x1 || z.y < v.y0 || z.y > v.y1)) continue;
+    if (b && v && (Math.max(b.leg.x0, b.leg.x1) < v.x0 - 5 || Math.min(b.leg.x0, b.leg.x1) > v.x1 + 5 || Math.max(b.leg.y0, b.leg.y1) < v.y0 - 5 || Math.min(b.leg.y0, b.leg.y1) > v.y1 + 5)) continue; // ihr Weg führt nicht durchs Bild
     const p = z || stand(W, fig, L, budget);
     if (!p || p.karte !== karte || (v && (p.x < v.x0 || p.x > v.x1 || p.y < v.y0 || p.y > v.y1))) continue;
     out.push({ fig, p });
