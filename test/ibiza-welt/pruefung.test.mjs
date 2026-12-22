@@ -44,3 +44,10 @@ test('Meldungen: Die Mittagshitze meldet sich nicht an jeder Tür neu', () => {
   for (let i = 0; i < 3; i++) { v.ebene.verlaesst(); v = T.view('gym', 6, 6); T.vor(1); v.ebene.verlaesst(); v = T.view('out', 150, 172); T.vor(1); }
   assert.ok(T.e.gesagt.filter(t => /Mittagshitze/.test(t)).length <= 1, T.e.gesagt.filter(t => /Mittag/.test(t)).join('|'));
 });
+test('Schwimmen: Die Gruppe ist im Becken, nicht auf dem Randfeld, das halb Pflaster ist', () => {
+  const T = testWelt({}), v = T.view('out', 42.5, 104.5, 3); T.welt.stelle({ zeit: '11:05', tag: 'mo' });
+  T.welt.starteAkt('gaeste-kurs-wassergymnastik'); assert.equal(T.welt.pose?.art, 'schwimmt');
+  const G = T.welt.figuren.N.G.out;
+  for (const q of T.welt.pose.pl) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(G.wasser(q.x + a, q.y + b), JSON.stringify(q));
+  assert.equal(v.st.units.length, 3);
+});

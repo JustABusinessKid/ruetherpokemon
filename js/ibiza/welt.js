@@ -112,8 +112,9 @@ export function createWelt(env0) {
     return out.length < n ? [...out, ...frei.filter(p => !out.includes(p))].slice(0, n) : out;
   }
   function wasserPlaetze(n, um, ort) { // Felder im Wasser neben (x, y); innen ohne Wasserfelder: am Becken des Orts
-    const g = G(), out = [];
-    for (let r = 0; r <= 5 && out.length < n; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (out.length < n && Math.max(Math.abs(dx), Math.abs(dy)) === r && g?.wasser(um.x + dx, um.y + dy)) out.push({ x: Math.floor(um.x + dx) + 0.5, y: Math.floor(um.y + dy) + 0.5 });
+    const g = G(), out = [], ringsum = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([a, b]) => g.wasser(x + a, y + b));
+    // zuerst Felder, um die herum überall Wasser ist: Das Randfeld eines schrägen Beckens ist zur Hälfte Pflaster, dort schwamm die Gruppe auf den Steinen
+    for (const rand of [false, true]) for (let r = 0; r <= 6 && out.length < n; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = Math.floor(um.x + dx) + 0.5, y = Math.floor(um.y + dy) + 0.5; if (out.length < n && Math.max(Math.abs(dx), Math.abs(dy)) === r && g?.wasser(x, y) && (rand || ringsum(x, y)) && !out.some(q => q.x === x && q.y === y)) out.push({ x, y }); }
     const b = !out.length && ort ? K.stellen(ort, 'becken')[0] : null;
     if (b) for (let i = 0; i < n; i++) out.push({ x: b[0] + (i - (n - 1) / 2) * 1.1, y: b[1] + (i % 2) * 0.5 });
     return out;

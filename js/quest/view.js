@@ -2716,7 +2716,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);
     pad = st.pads.length ? { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } : null;
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
-    if (welt) sel = st.units.map(u => u.i); // ibiza:welt  im Urlaub geht die Gruppe zusammen
+    if (welt) { sel = st.units.map(u => u.i); resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
     running = true; paused = true; lastTs = 0;
