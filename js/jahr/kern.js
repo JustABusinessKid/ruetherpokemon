@@ -385,6 +385,10 @@ export function apiFor(m) {
   return {
     id: m.id, now, get z() { return zeit(m); },
     get state() { const j = mine(); return (j.sys ??= cleanSys(m, null) ?? {}); }, // eigener Teil im Spielstand (system.clean)
+    // >>> jahr:m01-wallstreet-b  Warum: Ein System, das nach seinem Fenster abrechnet (Auszahlung am Ende über api.z.vorbei), muss sehen, ob es
+    // überhaupt einen eigenen Stand gibt, ohne ihn anzulegen: api.state legt save.jahr[<monat>] bei jedem Spieler an, auch wenn er nie dabei war.
+    get stand() { return peek(S(), m.id)?.sys ?? null; }, // eigener Stand nur zum Lesen; null = es gibt keinen (legt nichts an)
+    // <<<
     save: () => env.persist?.(),
     sats: { get: () => nat(S().sats), add(n) { S().sats = nat(S().sats) + nat(n); return nat(n); }, take(n) { if (nat(S().sats) < nat(n)) return false; S().sats -= nat(n); return true; },
       // Faktor auf alle Sats-Belohnungen für ms Millisekunden (0,9 = −10 %; k 1 oder ms 0 = aufheben). name unterscheidet mehrere eines Monats

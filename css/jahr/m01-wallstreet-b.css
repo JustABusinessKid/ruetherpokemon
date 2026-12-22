@@ -1,1 +1,80 @@
 /* Rüther GO × Wall Street: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m01b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m01-wallstreet"]. */
+
+/* ---------- Wall-Street-Rüther: Kragen, Krawatte, Hosenträger und Sakko UNTER dem echten Gesicht (das Bild füllt nur seine unteren 8 Zeilen) ---------- */
+.x-wallstreet { --skin-inset: -4% -12% -20%; }
+.x-wallstreet::before { background-image: url(../../art/jahr/m01-wallstreet/b/skin-wallstreet.png); }
+
+/* ---------- Deko im Januar ---------- */
+/* New-York-Winter nach dem Weihnachtsschnee: die Karte grauer, unten ein Streifen Matsch */
+body[data-jahr~="m01-wallstreet"] #map .leaflet-tile-pane { filter: saturate(.6) brightness(.95); }
+body[data-jahr~="m01-wallstreet"] .map-wrap::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; z-index: 450; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, #6F757D 0 4px, transparent 4px 22px, #6F757D 22px 28px, transparent 28px 46px) 0 100% / auto 2px no-repeat,
+    linear-gradient(#9AA0A8, #9AA0A8) 0 100% / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, #B8BEC6 0 12px, transparent 12px 18px, #A8AEB6 18px 34px, transparent 34px 40px) 0 0 / auto 6px no-repeat;
+}
+/* Die Haunebu trägt die Fackel der Freiheitsstatue */
+body[data-jahr~="m01-wallstreet"] .haunebu-fab::after, body[data-jahr~="m01-wallstreet"] .topbar .beam-chip::after {
+  content: ''; position: absolute; right: -8px; top: -16px; width: 24px; height: 24px; pointer-events: none;
+  background: url(../../art/jahr/m01-wallstreet/b/fackel.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m01-wallstreet"] .topbar .beam-chip { position: relative; }
+/* Gelbe Taxis fahren über die Karte (welt.js deco): hin, wenden, zurück */
+.m01b-taxi img { animation: m01b-fahrt 16s linear infinite; }
+.m01b-taxi1 img { animation-duration: 22s; animation-delay: -7s; }
+@keyframes m01b-fahrt {
+  0% { transform: translateX(-130px) scaleX(1); } 49.9% { transform: translateX(130px) scaleX(1); }
+  50% { transform: translateX(130px) scaleX(-1); } 99.9% { transform: translateX(-130px) scaleX(-1); } 100% { transform: translateX(-130px) scaleX(1); }
+}
+
+/* ---------- Screen „Rüther-Aktien“ ---------- */
+.m01b-up { color: var(--green); }
+.m01b-down { color: var(--red); }
+.m01b-kopf { display: flex; flex-direction: column; gap: 8px; }
+.m01b-kopf > b { font: 700 20px/1.1 var(--font-pixel); }
+.m01b-kopf .sub, .m01b-bestand, .m01b-brief .sub { margin: 0; }
+.m01b-zahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.m01b-zahlen span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.m01b-zahlen b { font: 700 17px/1.1 var(--font-pixel); overflow-wrap: anywhere; }
+.m01b-zahlen small { font: 700 12px/1.2 var(--font-body); color: var(--ink-soft); }
+.m01b-news { display: flex; flex-direction: column; gap: 4px; }
+.m01b-news > b, .m01b-brief b, .m01b-rang > b { font: 700 17px/1.15 var(--font-pixel); }
+.m01b-news p { margin: 0; font: 700 14px/1.3 var(--font-body); }
+.m01b-titel { display: grid; grid-template-columns: 44px minmax(0, 1fr) 72px auto; align-items: center; gap: 6px 10px; }
+.m01b-face { width: 44px; height: 44px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.m01b-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.m01b-name b { font: 700 20px/1 var(--font-pixel); }
+.m01b-chart { display: flex; align-items: flex-end; gap: 1px; width: 72px; height: 32px; padding: 2px; background: var(--ink); }
+.m01b-chart i { flex: 1; min-width: 1px; background: var(--teal); }
+.m01b-chart.m01b-down i { background: #E0694F; }
+.m01b-kurs { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.m01b-kurs b { font: 700 22px/1 var(--font-pixel); }
+.m01b-w { padding: 1px 4px; font: 700 13px/1.2 var(--font-pixel); white-space: nowrap; color: var(--paper); background: var(--green); }
+.m01b-w.m01b-down { color: var(--paper); background: var(--red); }
+.m01b-bestand, .m01b-knoepfe { grid-column: 1 / -1; }
+.m01b-knoepfe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.m01b-knoepfe.m01b-drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.m01b-knoepfe button { min-height: 44px; padding: 4px 2px; font-size: 13px; line-height: 1.1; white-space: normal; }
+.m01b-brief { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 10px; }
+.m01b-brief ul { margin: 6px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font: 700 14px/1.3 var(--font-body); }
+.m01b-rang ol, .m01b-aus { margin: 6px 0 0; padding: 0; list-style: none; }
+.m01b-rang li, .m01b-aus li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font: 700 15px/1.2 var(--font-pixel); border-top: 2px solid var(--paper-2); }
+.m01b-rang li.me { color: var(--red); }
+
+/* ---------- Finale am 31.1.: Glockenszene im Popup. Balkon mit allen fünf, Viktor läutet, Konfetti aus Aktienzertifikaten ---------- */
+.m01b-glocke { position: relative; height: 176px; margin-bottom: 8px; overflow: hidden; background: var(--night); border: 3px solid var(--ink); }
+.m01b-bell { position: absolute; left: 50%; top: 2px; width: 64px; height: 64px; margin-left: -32px; image-rendering: pixelated; transform-origin: 50% 8px; animation: m01b-laeuten .45s steps(2, end) infinite alternate; }
+@keyframes m01b-laeuten { from { rotate: -14deg; } to { rotate: 14deg; } }
+.m01b-balkon { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; display: flex; align-items: flex-start; justify-content: center; gap: 4px; }
+.m01b-balkon::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 36px; border-top: 6px solid var(--paper); background: repeating-linear-gradient(90deg, var(--paper) 0 6px, var(--wood) 6px 14px); }
+.m01b-balkon img { width: 44px; height: 44px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.m01b-balkon .m01b-viktor { animation: m01b-hops .45s steps(2, end) infinite alternate; }
+@keyframes m01b-hops { to { translate: 0 -8px; } }
+.m01b-konfetti i { position: absolute; top: -12px; width: 11px; height: 8px; background: var(--paper); border: 1px solid var(--ink); box-shadow: inset 0 -2px 0 var(--gold); animation: m01b-fall 3.4s linear infinite; }
+.m01b-konfetti i:nth-child(3n) { background: #CFE8D6; box-shadow: inset 0 -2px 0 var(--green); }
+@keyframes m01b-fall { to { translate: 0 200px; rotate: 220deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m01b-taxi img, .m01b-bell, .m01b-balkon .m01b-viktor, .m01b-konfetti i { animation: none; }
+}
