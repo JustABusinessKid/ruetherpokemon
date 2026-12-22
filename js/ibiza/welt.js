@@ -5,10 +5,10 @@
 //         orte (orte.gen.js), now() → ms, online: { fach(art), send(art, d), ich() }, startMission(start), versetze({ karte, x, y }) (andere Karte),
 //         klang({ dumpf }), kulisse(daten | null), ton(name | daten), kurs() → Sats je Euro, ui(stage, welt), rng }
 import * as K from './kern.js';
-import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, WT_NAME } from './uhr.js';
+import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 
-const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0', WASSER = '#3F8EF5';
+const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
 const WETTER_NAME = w => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : 'Sonne');
 const ZUHAUSE = 'wing-3000.zimmer-3102'; // das eigene Zimmer (tools/ibiza/NOTES.md v31), steht im Merker zimmer
@@ -191,7 +191,7 @@ export function createWelt(env0) {
       if (o === karteId || !K.istDicht(o)) continue;
       const z = K.zugang(o, k);
       if (z.ok) continue;
-      if (letztOk) { setzeGruppe(letztOk.x, letztOk.y); ziel = null; ortNeu(); if (echt >= dichtAb) { dichtAb = echt + 2500; sag(z.grund, 3000); } }
+      if (letztOk) { setzeGruppe(letztOk.x, letztOk.y); ziel = null; ortNeu(); if (echt >= dichtAb) { dichtAb = echt + 2500; sag(z.grund, 3000); const fig = z.wer && W && F.figur(W, z.wer); if (fig) blase(fig, z.grund); } }
       return;
     }
     if (G()?.frei(u.x, u.y)) letztOk = { x: Math.floor(u.x) + 0.5, y: Math.floor(u.y) + 0.5 };
@@ -734,10 +734,16 @@ export function createWelt(env0) {
     return z.ok;
   }
   function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); fertig(k); env.persist?.(); return r; }
-  // Zum Testen stellen: { zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: {…}, neu: true }
+  // Zum Testen stellen: { zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: {…}, neu: true,
+  //   ereignis: '<kennung>' (die Uhr springt eine halbe Urlaubsminute vor seinen nächsten Beginn, auch bei Augenblicken) }
   function stelleWelt(x = {}) {
     if (x.neu) { env.stand.set(null); akt = null; warte = null; pose = null; }
     if (x.zeit != null || x.tag != null || x.versatz != null) stelleUhr(x, env.now() + S().vor);
+    const E = x.ereignis && K.REG.ereignisse.get(x.ereignis);
+    if (E) for (let tag = L.tag; tag < L.tag + 60; tag++) {
+      const z = ereignisZeiten(E, tag).find(q => tagBeginn(tag) + (q.von - K.TAG0) * K.MIN_MS > lage(env.now(), Date.now(), S().vor).ms + K.MIN_MS);
+      if (z) { stelleUhr({ versatz: versatzVon() + tagBeginn(tag) + (z.von - 0.5 - K.TAG0) * K.MIN_MS - lage(env.now(), Date.now(), S().vor).ms }); break; }
+    }
     if ('wetter' in x) setWetter(x.wetter);
     takt(0, true); // neue Lage: Ansagen, Tageswechsel, die übersprungene Zeit vergeht (höchstens vier Stunden)
     const s = S();

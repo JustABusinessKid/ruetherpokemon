@@ -22,7 +22,7 @@ const FORMEN = ['dauer', 'anstehen', 'weg', 'platz'], HAT = ['strohhut', 'kappe'
 const GERUCH = /geruch|riech|stink|müffel|mief|deo/i;
 // Marken: Das Resort hat im Spiel keine Marke, Texte nennen keine Markennamen (Hotelketten, Getränke, Läden, Sender, Fluglinien).
 // Die Namen der Orte aus orte.gen.js und die Insider des Spiels (PS3, M&Ms, Kieser, Bitcoin) sind keine Verstöße.
-const MARKEN = /palladium|\btrs\b|hard rock|ushua|pacha|amnesia|coca.?cola|pepsi|fanta|sprite|red bull|heineken|san miguel|estrella|\bmahou\b|bacardi|aperol|jägermeister|smirnoff|absolut vodka|havana club|nutella|pringles|haribo|nestl|\btui\b|ryanair|eurowings|lufthansa|booking\.com|tripadvisor|airbnb|netflix|\bdazn\b|sky sport|adidas|\bnike\b|gucci|prada|rolex|mcdonald|burger king|starbucks|\bikea\b|\baldi\b|\blidl\b|matterport/i;
+const MARKEN = /palladium|\btrs\b|hard rock|ushua|pacha|amnesia|coca.?cola|pepsi|\bfanta\b|\bsprite\b|red bull|heineken|san miguel|estrella|\bmahou\b|bacardi|aperol|jägermeister|smirnoff|absolut vodka|havana club|nutella|pringles|haribo|nestl[eé]|\btui\b|ryanair|eurowings|lufthansa|booking\.com|tripadvisor|airbnb|netflix|\bdazn\b|sky sport|adidas|\bnike\b|gucci|prada|rolex|mcdonald|burger king|starbucks|\bikea\b|\baldi\b|\blidl\b|matterport/i;
 // Ort in Paketdaten: Kennung aus orte.gen.js, '@merker' (Verweis) oder 'kind:<art>' / 'tag:<merkmal>' (alle Orte dieser Art)
 const ortDa = id => !!ORTE[id] || /^@[a-z0-9-]+$/.test(id) || (/^(kind|tag):/.test(id) && Object.values(ORTE).some(O => (id.startsWith('kind:') ? O.kind === id.slice(5) : O.tags.includes(id.slice(4)))));
 const echterOrt = id => (typeof id === 'string' && ORTE[id] ? id : null);
@@ -172,10 +172,15 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
     const W = baue(KARTEN, ORTE), meine = W.figs.filter(x => x.def.paket === id), T0 = Date.UTC(2027, 7, 3, 9, 0);
     for (const fig of meine) assert.ok(fig.plan.length && fig.plan[0].von === TAG0, `Figur ${fig.id}: Plan beginnt um 05:30`);
     for (const fig of meine) for (const E of fig.plan) if (!E.weg) assert.ok(W.N.G[E.karte]?.frei(E.zx, E.zy), `Figur ${fig.id}: Eintrag ${E.ei} (${E.ort}) hat keine begehbare Stelle`);
-    for (const w of ['schoen', 'regen', 'flut', 'nachflut']) for (const P of PHASEN) {
-      stelleUhr({ versatz: 0 }); setWetter(w); stelleUhr({ zeit: P.von }, T0);
+    // jeder Wochentag, jedes Wetter, jede Phase: Die Figur ist an einer Stelle auf einer Karte der Welt oder bewusst weg, nie im Nichts
+    for (const wt of WT) for (const w of ['schoen', 'regen', 'flut', 'nachflut']) for (const P of PHASEN) {
+      stelleUhr({ versatz: 0 }); setWetter(w); stelleUhr({ zeit: P.von, tag: wt }, T0);
       const L = lage(T0 + 200_000, T0);
-      for (const fig of meine.slice(0, 60)) assert.doesNotThrow(() => stand(W, fig, L), `Figur ${fig.id}: ${P.id} bei ${w}`);
+      for (const fig of meine.slice(0, 40)) {
+        let p;
+        assert.doesNotThrow(() => { p = stand(W, fig, L, { n: 0 }); }, `Figur ${fig.id}: ${wt}, ${P.id} bei ${w}`);
+        assert.ok(p === null || (W.N.G[p.karte] && Number.isFinite(p.x) && Number.isFinite(p.y) && p.e), `Figur ${fig.id}: ${wt}, ${P.id} bei ${w}: keine gültige Stelle`);
+      }
     }
     stelleUhr({ versatz: 0 }); setWetter('schoen');
   }

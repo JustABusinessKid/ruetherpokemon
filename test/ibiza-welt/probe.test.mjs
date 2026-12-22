@@ -557,3 +557,17 @@ test('Tiere und Kulisse: die Katze kommt, wenn man ein Brötchen hat, sonst läu
   assert.equal(v.ebene.tipp(66.5, 43.5), false, 'ein Tipp darauf ist ein normaler Laufbefehl');
   male(v, { x0: 50, y0: 28, x1: 85, y1: 50 });
 });
+
+test('Stellen zum Testen: zum nächsten Ereignis springen (auch zu einem Augenblick darin)', () => {
+  const T = frisch(), v = T.view('xtra-time', 12, 10);
+  T.welt.stelle({ zeit: '09:00', band: 'gold' }); T.welt.takt(16);
+  T.welt.stelle({ ereignis: 'probe-alarm' });
+  assert.equal(T.welt.lage.zeit, '13:59'); T.vor(1);
+  assert.ok(T.welt.lage.ereignisse.includes('probe-alarm') && T.e.gesagt.includes('Feueralarm! Alle in die Lobby.'));
+  T.welt.stelle({ ereignis: 'probe-tor' }); T.vor(1);
+  assert.ok(T.welt.lage.ereignisse.includes('probe-tor') && T.welt.effekte.some(e => e.art === 'fliegt'), 'mitten im Spiel, beim nächsten Tor');
+  const tag = T.welt.lage.tag;
+  T.welt.stelle({ ereignis: 'probe-alarm' });
+  assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit], [tag + 1, '13:59'], 'heute schon vorbei: am nächsten Tag');
+  assert.ok(v.ebene);
+});

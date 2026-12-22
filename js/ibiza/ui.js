@@ -48,7 +48,8 @@ export function createUi(stage, welt) {
       <div class="iw-fuss">${WT.map(w => `<button data-a="tag" data-id="${w}">${w}</button>`).join('')}<button data-a="zeit" data-id="+60">+1 Std</button></div>
       <div class="iw-fuss">${['schoen', 'regen', 'flut', 'nachflut'].map(w => `<button data-a="wetter" data-id="${w}">${w}</button>`).join('')}<button data-a="wetter" data-id="">Wetter nach Plan</button></div>
       <div class="iw-werte regler">${[...REG.groessen].map(([id, G]) => `<label><b>${esc(G.name)}</b><input type="range" min="0" max="100" value="${Math.round(s.werte[id])}" data-wert="${esc(id)}"></label>`).join('')}</div>
-      <div class="iw-fuss"><button data-a="gib">Alle Dinge +1</button><button data-a="band">Bändchen wechseln</button><button data-a="neu">Stand zurücksetzen</button></div>`; },
+      <div class="iw-fuss"><button data-a="gib">Alle Dinge +1</button><button data-a="band">Bändchen wechseln</button><button data-a="neu">Stand zurücksetzen</button></div>
+      ${REG.ereignisse.size ? `<h4>Zum nächsten Ereignis springen</h4><div class="iw-fuss">${[...REG.ereignisse.values()].slice(0, 40).map(E => `<button data-a="ereignis" data-id="${esc(E.id)}">${esc(E.name || E.id)}</button>`).join('')}</div>` : ''}`; },
   };
   function zeigeBlatt(b) {
     test = false;
@@ -74,6 +75,7 @@ export function createUi(stage, welt) {
       else if (a === 'gib') welt.stelle({ gib: Object.fromEntries([...REG.dinge.keys()].map(d => [d, 1])) });
       else if (a === 'band') welt.stelle({ band: welt.stand.band === 'gold' ? 'ohne' : welt.stand.band === 'blau' ? 'gold' : 'blau' });
       else if (a === 'neu') welt.stelle({ neu: true });
+      else if (a === 'ereignis') welt.stelle({ ereignis: id });
       zeigeTest();
     }
   });

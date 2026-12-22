@@ -364,4 +364,7 @@ braucht und die es noch nicht gab.
   Club sind laut Plan drei einzelne Häuser (F, G, H), auf der Karte eine Innenkarte. Gavina und Toni Go's Shack haben keinen
   gezeichneten Tresen (Gavina: gerader Tresen mit 8 Hockern laut Foto), also keine Thekenplätze. Bühnenhaus von The Stage fehlt.
 - Die drei kleinen Kongress-Säle sind hinter dem U-Tisch nicht begehbar (Flipchart, Fernseher dort stehen nicht im Verzeichnis).
-- `README.md` nennt noch 24 Innenkarten und 27 Türschilder (gehört nicht zu diesem Auftrag).
+- `README.md` nannte noch 24 Innenkarten und 27 Türschilder: beim Zusammenführen mit dem Welt-Rahmen nachgezogen (27 Innenkarten, 29 Türen).
+- Der Welt-Rahmen benutzt das Verzeichnis so, wie es hier steht (`docs/ibiza-welt.md`, Abschnitt „Ortsverzeichnis“): Ein Raum sammelt die
+  Stellen seiner Teilbereiche, `belegt` hält Figuren und Gruppe von gemalten Gästen fern, `kind` und `tags` tragen Regeln für viele
+  Orte (`kind:zimmer`, `tag:verboten`), das eigene Zimmer ist `wing-3000.zimmer-3102`. An der gebackenen Karte wurde dafür nichts geändert.

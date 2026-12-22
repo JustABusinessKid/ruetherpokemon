@@ -1,20 +1,25 @@
 # Ibiza-Welt („Playa Rüther“): Arbeitsanweisung für die Pakete
 
-Aus der Kulisse wird eine lebendige Welt. Der Rahmen steht (dieser Text beschreibt ihn), acht Agenten bauen gleichzeitig die Inhalte,
-jeder in einem eigenen Git-Worktree und nur in den Dateien seines Pakets. Danach folgen die elf Missionen (Paket `missionen`).
-Wer nur diese Datei und die 33 Punkte liest, kann loslegen. Lauffähiges Beispiel für jeden Baustein: `test/ibiza-welt/probe/paket.js`.
+Aus der Kulisse wird eine lebendige Welt. Der Rahmen steht (dieser Text beschreibt ihn vollständig), acht Agenten bauen gleichzeitig
+die Inhalte, jeder in einem eigenen Git-Worktree und nur in den Dateien seines Pakets. Danach folgen die elf Missionen (Paket
+`missionen`). Wer nur diese Datei liest, kann sein Paket bauen. Lauffähiges Beispiel für jeden Baustein:
+`test/ibiza-welt/probe/paket.js` (das Probe-Paket), durchgespielt in `test/ibiza-welt/probe.test.mjs`.
+
+Inhalt: Regeln · Was Tiefe hier heißt · Die 33 Punkte · Aufbau · Entscheidungen · Ortsverzeichnis · Bausteine (Bedingung, Wirkung,
+1 bis 21) · Feste Kennungen · Wem welche Datei gehört · Prüfpflichten · Starten und Stellen · Offen.
 
 ## Regeln
 
 - Es gelten die Regeln des Projekts aus `docs/jahr-2027.md` („Regeln des Projekts“, „Technik“): privates Gag-Spiel über echte Personen,
   Repo öffentlich. Echte Pixel-Gesichter (`sprites/*.png`) nur für die fünf Rüthers, Moshe und Maita; alle anderen Figuren werden
   gezeichnet (Jörg, Stefan, Engländer, Personal, Tiere). Kleidung ist ein Overlay um das echte Gesicht, nie ein Ersatz. Keine Fotos ins
-  Repo. Witze über Eigenheiten, nichts Ehrenrühriges über echte Personen oder echte Betriebe; das Resort hat im Spiel keine Marke und
-  keine Logos. Stefan redet nie über Viktors Geruch (ein Test prüft Figuren mit „stefan“ in der Kennung). Moshe-Witze gehen aufs
-  Genre. Krämers: Status, Apotheke, Angeben mit dem Resort; Jana und Finn sind Statisten.
-- Sebis Maßstab: „dass es wirklich tief wirken soll, das Konzept, nicht so oberflächlich … wie so einen richtigen Urlaub soll sich das
-  anfühlen“. Ein Punkt ist nicht fertig, wenn es dazu nur einen Spruch beim Antippen gibt. Jeder Ort kann etwas, jede Karte wirkt,
-  jede Figur hat einen ganzen Tag, alles hat Folgen (Zustand, Ruf, Gedächtnis, Tagebuch, Sammlung).
+  Repo. Witze über Eigenheiten, nichts Ehrenrühriges über echte Personen oder echte Betriebe. Stefan redet nie über Viktors Geruch
+  (ein Test prüft Figuren mit „stefan“ in der Kennung). Moshe-Witze gehen aufs Genre. Krämers: Status, Apotheke, Angeben mit dem
+  Resort; Jana und Finn sind Statisten.
+- **Keine Markennamen.** Das Resort hat im Spiel keine Marke und keine Logos; Texte nennen keine Hotelkette, kein Getränk, keinen
+  Laden, keinen Sender und keine Fluglinie beim Namen (also „Dosenbier“, „Limo“, „der Sportsender“). Die Prüfung des Rahmens schlägt
+  bei bekannten Marken an. Erlaubt sind die Namen der Orte aus dem Ortsverzeichnis (La Sal, Xtra Time, Zentropia …) und die Insider
+  des Spiels (PS3, M&Ms von 2019, Kieser, Bitcoin, „plus 70 Prozent“).
 - Nichts verlangt, an einen echten Ort zu gehen oder nach 21 Uhr zu spielen. Uhrzeiten der Welt sind Urlaubszeit (unten), man darf
   alles verpassen: Es kommt am nächsten Urlaubstag wieder.
 - Wenige Minispiele: Nebenbei-Aktivitäten nutzen die vier Formen des Rahmens und Gespräche mit Würfel, kein eigenes Minispiel.
@@ -24,6 +29,59 @@ Wer nur diese Datei und die 33 Punkte liest, kann loslegen. Lauffähiges Beispie
   und kein `window` auf oberster Ebene. Zeit nie über `new Date()`, sondern über die Lage `k.l` (unten).
 - Git: nie pushen, Branch nicht wechseln, am Ende ein Commit (deutsch, letzte Zeile `Co-Authored-By: …`). `sw.js` committen die
   Paket-Agenten nicht (es entsteht beim Zusammenführen neu).
+
+## Was Tiefe hier heißt
+
+Sebi: „Aber denk dran, dass es wirklich tief wirken soll, das Konzept, nicht so oberflächlich. … Und als Effekt nicht nur, dass man
+langsamer wird, sondern halt wirklich wie so einen richtigen Urlaub soll sich das anfühlen.“ Und: „die Kulisse muss sich lebendig
+anfühlen, es muss unglaublich viel zu erkunden geben, es muss einfach Side-Activities geben.“
+
+Daraus die Maßstäbe, an denen jedes Paket gemessen wird:
+
+1. **Nichts ist nur ein Antipp-Spruch.** Ein Ort, eine Figur, ein Ding, das man antippen kann, tut etwas: Es ändert den Zustand, gibt
+   oder nimmt etwas, öffnet eine Karte, startet eine Aktivität, füllt eine Sammlung, merkt sich etwas. Ein Punkt der 33 ist nicht
+   fertig, wenn es dazu nur einen Text gibt.
+2. **Dinge greifen ineinander.** Was ein Paket baut, benutzt, was die anderen bauen (über die festen Kennungen unten): Der Drink von
+   `gastro` macht die Ausrede bei der Aufsicht von `entdecken` schlechter (`chance` mit `zustand`), die lange Hose von `zimmer` öffnet
+   die Tür von `gastro`, das Handtuch aus der Tasche reserviert die Liege von `liegen` gegen die Engländer von `gaeste`.
+3. **Folgen über den Moment hinaus.** Jede Handlung hinterlässt etwas: Gedächtnis der Figur (`merke`), Ruf im Kreis (`ruf`), Zähler,
+   Merker, Tagebuch, Sammlung, der nächste Morgen (`nacht`). Wer Hildegards Handtuch einsteckt, hört es mittags von ihr. Wer dreimal
+   erwischt wurde, wird an der Rezeption anders begrüßt.
+4. **Die Welt reagiert, auch ungefragt.** Figuren sprechen die Gruppe von sich aus an (`nah`), auf Kleidung, Zustand, Begleiter und
+   das, was man in der Hand hat; sie reden miteinander (`plausch`), weichen aus, kommen her, laufen weg, stellen einen (`wachen`).
+   Ereignisse werfen Tagesabläufe um, man sieht und hört es (Effekte, Bildschirme, Geräuschkulisse).
+5. **Jede Figur hat einen ganzen Tag**, für jeden Wochentag und jedes Wetter, mit eigenem Spruch je Ort und Phase. Leute ziehen
+   sichtbar von Ort zu Ort, stehen an, nehmen einander Plätze weg, lassen Handtücher liegen.
+6. **Urlaubsgefühl statt Zahl.** Zustände ändern Bild, Ton, Tempo, Wartezeit, Fundglück, Zugang und was Leute sagen. Die Gruppe sieht
+   man sitzen, liegen, schwimmen, anstehen, Boot fahren. Der Tag hat einen Rhythmus, und wer abends ins Bett geht, wacht am nächsten
+   Morgen mit den Folgen auf.
+7. **Viel zu erkunden.** Jeder der 348 Orte kann etwas, auch die abgelegenen (Dach, Wäscherei, Minigolf, Salinen). Lieber an zwanzig
+   Orten je eine Kleinigkeit mit Folge als an drei Orten alles.
+
+**Ein Urlaubstag, durchgespielt** (so soll es sich nach den acht Paketen anfühlen; in Klammern die Bausteine):
+
+- 05:45, verkatert (`nacht` aus dem Pegel von gestern, das Bild blass und grell, der Ton dumpf). Vor dem La Sal steht Hildegard schon
+  vorn in der Schlange (`schlangen`, Paket `familie`). Die Gruppe stellt sich an (`anstehen` mit `schlange`, `gastro`), drei Engländer
+  kommen dazu und stehen dahinter. Vordrängeln geht schief, der Kellner merkt es sich (`ruf.personal`).
+- 07:02, Hildegard ist dran und geht hinein, die Schlange rückt auf. Am Buffet holt man an den Stationen Teller (`punkte` mit `jede`,
+  der Teller ist in der Hand zu sehen), setzt sich (`dauer` mit `platz: 'sitz'`), der Kaffee nimmt den Kater. Hildegard steckt Brötchen
+  ein und will, dass man welche aufs Zimmer bringt (`weg` mit `ziel: '@zimmer'`, `liegen`). Auf dem Flur dreht die Putzkolonne ihre
+  Runde (`waechter`).
+- 08:10, am Pool liegen auf der ersten Reihe schon Handtücher der Engländer (`legt`, `gaeste`), sie selbst kommen erst mittags. Eins
+  wegräumen und die Liege nehmen (`verdraengen`): Der Ruf bei den Engländern sinkt, der Besitzer steht mittags daneben und schimpft
+  (`nah`). Maita hat für Krämers vier Liegen belegt (`familie`).
+- 11:00, Wassergymnastik (Ereignis von `gaeste`, die Animateurin winkt im Becken, `im: 'wasser'`). Mitmachen gibt einen Stempel
+  (`sammlungen`) und macht nass, also kommt man danach nicht ins Restaurant (`zugang` mit `ohne: 'nass'`).
+- 13:00, an der Poolbar erklärt Jörg ungefragt, was das Zimmer normalerweise kostet (`nah`, `plausch` mit Maita). Der dritte Cocktail
+  der Karte (`sammlung`), die Karte schwankt (`betrunken`). Im Nassau stehen die Preise in Euro, Christian rechnet um (`euro`).
+- 15:00, Siesta (`ansagen`). Am Strand ein Tretboot gemietet (`fahrzeuge`), draußen ein Motiv fürs Album, das es nur vom Wasser aus
+  gibt (`wenn: { fahrzeug: … }`). Zurück an Land Sonnenbrand, weil der Hut im Zimmer liegt (`schutz`).
+- 17:30, hinter der Rezeption steht die Tür „Nur für Personal“ offen. In der Wäscherei liegt das Fundstück, das an der Rezeption
+  vermisst wird (`entdecken`), aber die Aufsicht sieht einen (`wachen`): Ausrede mit Würfel, schlechter, weil betrunken.
+- 20:00, im Xtra Time läuft Fußball (`ereignisse` mit `darin`, `schirm`, `klang`). Bei jedem Tor fliegt Bier (`effekt`), die Engländer
+  springen auf, man wird nass. Wer ihnen vorher ein Dosenbier gegeben hat, bekommt einen Platz am Tisch (`merk`).
+- 22:30, aufs Zimmer (`dicht` mit Zimmerkarte; wer sie am Pool verloren hat, muss zur Rezeption, `zimmer`). Auf dem Bett liegt das
+  Handtuch-Tier von heute (`sammle` mit `heute`). Schlafen beendet den Tag (`schlafe`), das Tagebuch erzählt ihn nach.
 
 ## Die 33 Punkte und ihre Pakete
 
@@ -43,28 +101,46 @@ Punkte, die mehrere Pakete berühren: Das Paket der Tabelle baut den Punkt; ande
 (Beispiel Punkt 29: `weltlauf` beschreibt die Phasen in Ansagen, Ereignissen und Sprüchen; dass die Leute ziehen, entsteht aus den
 Tagesabläufen aller Figuren-Pakete, die dieselben Phasen nutzen).
 
+Welcher Baustein für welchen Punkt (als Einstieg, nicht als Grenze):
+
+| Punkt | Bausteine |
+|---|---|
+| 1, 4, 5 | Figuren mit `gesicht`, Tag je Wetter und Wochentag, `rede` mit `bei`/`tut`/`merk`, `nah`, `plausch`, `mit` (Krämers zu zweit), `legt` (Maitas Handtücher), `platz: 'geraet'` + `als.bewegt: 'wippt'` (Stefan) |
+| 2, 3, 26 | Gruppen `n` mit `zusammen`, `legt`, `als.rot`, `runde` und Schicht (`weg`), `platz: 'personal'` + `was`, Ereignisse mit `tage`/`um`, `im: 'wasser'`, Gespräch mit `chance`, Sammlung als Stempelkarte |
+| 6, 7, 8, 13, 14, 19, 20 | `schlangen`, `anstehen`, Punkte mit `jede` an `buffet`, Dinge in der Hand, Karten (`ai`, `band`, `euro`, `sammlung`, `platz`, `bringt`), `darin` + `effekt`, `schirm`, `klang`, `dicht` |
+| 9, 10, 11, 12, 24 | `dauer` mit `haltung`/`im`, `dicht` + `zugang`, Kleidung mit `zeichne`, Punkte mit `ort: '@zimmer'`, `schlafe`, `sammle` mit `heute`, `versetze` (Aufzug) |
+| 18, 21, 22, 23 | Punkte mit `wenn` (Wetter, Zeit, Fahrzeug), `effekt: blitzt`, `wechselt`, `wachen` auf `tag:verboten`, Figuren mit `bild` an `katze`/`gecko`/`moewe`, `nah` mit `kommt`/`flieht` |
+| 15, 16, 17 | Ereignisse, `als.bewegt: 'tanzt'`, `platz: 'buehne'`, `wachen` mit `figur`, `runde` über `verkauf`, `fahrzeuge`, Figur auf `handtuch` mit Karte |
+| 29, 30, 31, 32 | `ansagen`, `on.phase`, `themen`, Ereignisse (`chance`, `mal`, `um`), Zustände mit `sicht` (Stromausfall), `klang`, Punkte mit `passiv` + `wenn: { wetter: 'nachflut' }` |
+| 25, 27, 28 | `platz` mit `teilen`, `nutzen`, `verdraengen`, Karten mit `ruf`, `weg` mit `waechter`, `traegt`, `ziel: '@zimmer'` |
+
 ## So greifen die Teile ineinander
 
-- `js/ibiza/kern.js` (ohne DOM): Registry der Pakete, Bedingungen, Wirkungen, Urlaubszustand, Tasche, Kleidung, Bändchen, Sammlungen,
-  Tagebuch, Gespräche, Orte, Karten, Nebenbei-Aktivitäten, Missionsbuchung, Spielstand `save.ibiza`, Muster für geteilte Plätze.
-- `js/ibiza/uhr.js`: Urlaubszeit, Phasen, Wochentage, Themenabende, Ereignisse, Wetter (mit „nach der Flut“), die Lage.
-- `js/ibiza/figuren.js`: Tagesabläufe, Türnetz, Wege, feste Plätze, Zeichnen.
-- `js/ibiza/basis.js`: Grundpaket (Größen, Zustände, Umwelt, Nacht, drei Dinge).
-- `js/ibiza/welt.js`: Laufzeit; hängt als Weltebene in der Quest-Ansicht (`js/quest/view.js`, Blöcke `ibiza:welt`).
-- `js/ibiza/ui.js` + `css/ibiza/kern.css`: Oberfläche (Uhr, Zustände, Tasche, Tagebuch, Sammlungen, Gespräch, Karte, Aktivität, Mission, Test).
-- `js/ibiza/index.js`: hängt Grundpaket und Pakete ein (`installiere`), meldet Online-Arten an, trägt Missionen in die Quest-Engine ein.
-  `js/app.js` lädt es erst beim Debug-Einstieg, `tools/online-sync.mjs` immer (Online-Arten).
-- `js/ibiza/orte.gen.js`: Ortsdaten (gehört dem Karten-Agenten; jetzt eine vorläufige Fassung mit acht echten Orten).
+- `js/ibiza/kern.js` (ohne DOM): Registry der Pakete, Ortsverzeichnis (Stellen, Regeln nach Art und Merkmal), Bedingungen, Wirkungen,
+  Urlaubszustand, Tasche, Kleidung, Bändchen, Sammlungen, Tagebuch, Gespräche, Orte, Karten, Nebenbei-Aktivitäten, Missionsbuchung,
+  Spielstand `save.ibiza`, Muster für geteilte Plätze.
+- `js/ibiza/uhr.js`: Urlaubszeit, Phasen, Wochentage, Themenabende, Ereignisse (mehrmals am Tag, mit Augenblicken), Wetter, die Lage.
+- `js/ibiza/figuren.js`: Tagesabläufe, Türnetz, Wege, Plätze, Schlangen, Hingelegtes, Ausweichen, Zeichnen (auch der Ding-Formen).
+- `js/ibiza/basis.js`: Grundpaket (Größen, Zustände, Umwelt, Nacht, drei Dinge, das eigene Zimmer, Licht der Räume).
+- `js/ibiza/welt.js`: Laufzeit; hängt als Weltebene in der Quest-Ansicht (`js/quest/view.js`, Blöcke `ibiza:welt`): Blätter, Effekte,
+  Sprechblasen, Haltung der Gruppe, Fahrzeuge, Wachen, dichte Bereiche, Bildschirme, Geräuschkulisse, Tageslicht.
+- `js/ibiza/ui.js` + `css/ibiza/kern.css`: Oberfläche (Uhr, Zustände, Tasche, Tagebuch, Sammlungen, Gespräch, Karte, Aktivität, Platz,
+  Fahrzeug, Mission, Test).
+- `js/ibiza/index.js`: hängt Grundpaket und Pakete ein (`installiere`), meldet das Ortsverzeichnis und die Online-Arten an, trägt
+  Missionen in die Quest-Engine ein. `js/app.js` lädt es erst beim Debug-Einstieg, `tools/online-sync.mjs` immer (Online-Arten).
+- `js/ibiza/orte.gen.js`: das Ortsverzeichnis (erzeugt von `tools/ibiza/orte.py`, gehört dem Karten-Agenten; Pakete lesen es nur).
 - `js/ibiza/<paket>/index.js`: die Daten eines Pakets. Ein Paket ist ein Objekt (alle Schlüssel außer `id` optional):
 
 ```js
 export default {
   id: 'gastro',
-  figuren: [], orte: {}, punkte: [], karten: {}, dinge: {}, sammlungen: {},      // Bausteine 1, 3, 6, 7
+  figuren: [], orte: {}, punkte: [], karten: {}, dinge: {}, sammlungen: {},      // Bausteine 1, 2, 3, 6, 7
   groessen: {}, zustaende: {}, umwelt: [], nacht: [], sprueche: [],                // Baustein 4
-  aktivitaeten: {}, themen: {}, ereignisse: [], starts: [], quest: {},             // Bausteine 8, 9, 10
+  aktivitaeten: {}, themen: {}, ereignisse: [], ansagen: [], starts: [], quest: {}, // Bausteine 8, 9, 10
+  schlangen: {}, fahrzeuge: {}, wachen: [],                                        // Bausteine 15, 16, 17
   erstes: { gib: { … } },                                                         // Wirkung, einmal beim ersten Betreten der Welt
-  clean(raw) { … }, online: { kinds: {} }, on: { tag(k), ort(k, ort), minute(k) }, // Baustein 11, Notbehelf für eigene Logik
+  clean(raw) { … }, online: { kinds: {} },                                         // Baustein 11
+  on: { tag(k), ort(k, ort), minute(k), phase(k, { neu, alt }) },                  // Notbehelf für eigene Logik
 };
 ```
 
@@ -92,6 +168,10 @@ Tag, jeder Themenabend kommt also etwa zweimal täglich). Alles hängt nur an de
 jeder Neustart sehen dieselbe Welt. Das Wetter bleibt an der echten Uhr (`js/quest/ibiza-weather.js`, so zeichnet es die Ansicht):
 Ein Schauer mit Ablaufen dauert etwa einen halben Urlaubstag, danach gilt 25 echte Minuten „nach der Flut“.
 
+**Schlafen und die eigene Uhr.** Wer schläft (Wirkung `schlafe`), beendet seinen Urlaubstag sofort: Die eigene Uhr springt auf 05:30
+des nächsten Tags, die Nacht wirkt (Kater, Erholung), und die eigene Uhr ist der gemeinsamen danach voraus (`stand.vor`). Nach zehn
+echten Minuten Pause gilt wieder die gemeinsame Uhr. Was zwei Spieler teilen (reservierte Liegen), rechnet deshalb in echter Zeit.
+
 **Urlaubsgefühl (4).** Sieben Größen von 0 bis 100 statt einer Zahl: `satt`, `pegel`, `sonne`, `erholung`, `laune`, `nass`, `kater`.
 Sie laufen mit der Urlaubszeit (auch während die App zu war, höchstens vier Stunden nachgeholt), beeinflussen sich (voller Magen
 bremst den Pegel, leerer treibt ihn; hungrig drückt die Laune; pappsatt erholt) und erzeugen Zustände. Zustände haben Folgen weit
@@ -100,6 +180,83 @@ Ton (dumpf), Tippen daneben (betrunken), Wartezeiten, Fundglück, Zugang (nass k
 erlauben (jede Bedingung kann `zustand`, `wert`, `ruf`, `traegt` fragen), Sprüche der eigenen Rüther, das Tagebuch und den nächsten
 Morgen (Kater aus dem höchsten Pegel des Tages; Sonnenbrand hält an). Pakete hängen eigene Größen, Zustände, Umwelt- und
 Nachtregeln als Daten ein.
+
+**Was jeder für sich sieht.** Wo Figuren sind, ergibt sich aus Plan, Uhr und Wetter (für beide gleich). Örtlich, also nur beim
+einzelnen Spieler: Eine Figur bleibt stehen, solange man mit ihr spricht; sie kommt her, flieht oder stellt einen; die Gruppe steht
+in einer Schlange; man hat einer Figur den Platz oder das Handtuch genommen. Danach geht die Figur von dort zurück in ihren Plan.
+
+## Ortsverzeichnis (`js/ibiza/orte.gen.js`)
+
+348 Orte, rund 10 650 Stellen, erzeugt aus denselben Daten wie die gebackene Karte (`tools/ibiza/NOTES.md`, Abschnitt v31). Pakete
+lesen es nur. Fehlt ein Ort oder eine Stelle: im Bericht nennen, nicht selbst eintragen (bis dahin mit `at: [x, y]` arbeiten).
+
+```js
+ORTE['la-sal.buffet'] = { name: 'La Sal · Buffetinseln', map: 'la-sal', rect: [9, 10, 20, 19], kind: 'buffet', tags: ['buffet', 'obst'], teil: 'la-sal',
+  spots: { buffet: [[9.5, 11.5, 'plates'], …] } }
+```
+
+- `map`: `'out'` (Außenkarte, 224 × 224 Felder) oder die Kennung eines der 27 Innenräume. `rect` in Feldern, einschließlich.
+- **Innenräume und Bereiche.** Die Kennung des Raums ist der ganze Raum (`la-sal`), Teilbereiche heißen `raum.bereich` mit
+  `teil: 'raum'` (`la-sal.buffet`, `lobby-palace.rezeption`, `wing-3000.zimmer-3102`). Außen gibt es Gebäude als `haus-<raum>` (mit
+  ihren Türen), dazu Plätze, Pools, Strände, Höfe.
+- **Stellen** sind `[x, y, …]` in Feldern mit Kommastelle (das Feld ist die abgerundete Zahl; `55.5` = Feldmitte). Jede Stelle steht
+  bei genau einem Ort, dem kleinsten, in dem sie liegt. **Der Rahmen sammelt für einen Raum die Stellen seiner Bereiche mit ein:**
+  `ort: 'la-sal', platz: 'sitz'` meint alle Stühle des La Sal, `ort: 'la-sal.tische-west'` nur die im Westen. `i` zählt in dieser
+  Liste (eigene Stellen zuerst, dann die Bereiche in der Reihenfolge der Datei). `was` filtert nach dem dritten Feld:
+  `{ ort: 'wassersport', platz: 'boot', was: 'tretboot' }`, `{ ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }`.
+- **`belegt`** nennt Plätze, auf denen im Grundbild schon ein gemalter Gast sitzt oder ein Auto steht (gleiche Koordinaten wie der
+  Platz). Der Rahmen hält sie frei: Figuren bekommen nie einen solchen Platz, die Gruppe setzt sich nicht darauf, zum Reservieren
+  gibt es dort keinen Punkt („Besetzt.“). Draußen liegen die gemalten Gäste auf einer eigenen Ebene, die bei Regen fehlt; die Plätze
+  bleiben trotzdem tabu (sonst läge bei Sonne jemand doppelt). An `personal`-Stellen steht im Grundbild oft gemaltes Personal; eine
+  Figur, die man dorthin stellt, verdeckt es (gewollt: Sie ist dann die ansprechbare Fassung).
+- **Arten von Stellen:** `sitz [x, y(, reihe)]`, `tisch`, `theke` (Hocker oder Stehplatz vor einem Tresen), `personal [x, y, rolle]`
+  (hinter Theke oder Station: `staff`, `bar`, `chef`, `waescherei`, `fundbuero`, `pause` …), `buffet [x, y, was]` (`plates`, `chafing`,
+  `food` …), `kasse`, `liege [x, y, reihe]` (1 = erste Reihe am Becken bzw. am Meer, 0 = einzeln), `tagesbett`, `bett`, `belegt`,
+  `tuer [x, y, ziel]` (`out:x,y` = Feld draußen), `zimmertuer [x, y, nummer, offen]`, `geraet [x, y, was]` (`laufband`, `hantelbank`,
+  `waschmaschine`, `caddy`, `putzwagen`, `eismaschine`, `klimageraet`, `muellcontainer` …), `regal [x, y, was]`, `bildschirm`,
+  `becken [x, y, was]`, `einstieg`, `dusche`, `wc`, `minibar`, `safe`, `balkon`, `aufzug`, `spind`, `durchreiche`, `kuechentuer`,
+  `buehne`, `schirm`, `handtuch` (Handtuch im Sand), `parkplatz`, `halt`, `bus`, `boot [x, y, 'tretboot' | 'kajak']`, `feld`, `bahn`,
+  `treff`, `verkauf` (Haltepunkte der Strandverkäufer), `katze`, `gecko`, `moewe`, `muelleimer`, `turm`, `aussicht`.
+- **Haltung aus der Art des Platzes:** `sitz`, `bank` = sitzt; `liege`, `bett`, `tagesbett`, `handtuch` = liegt; alles andere steht
+  (am Planeintrag mit `haltung` überschreibbar). Möbel sind nicht begehbar; Figuren und Gruppe gehen zum nächsten freien Feld und
+  sitzen dann auf der Stelle.
+- **Merkmale (`tags`) und Art (`kind`)** dienen Regeln für viele Orte auf einmal: `'kind:zimmer'` (alle 128 Zimmer), `'tag:verboten'`
+  (Personalbereich mit allen Räumen, Lieferhof, Dach), `'tag:strand'`, `'kind:pool'`, `'kind:poolbar'` (Baustein 3).
+- **Das eigene Zimmer** ist `wing-3000.zimmer-3102` (Flügel 3000, Erdgeschoss; mit `bett`, `minibar`, `safe`, `balkon`, `dusche`, `wc`,
+  `sitz`, `liege`). Es steht im Merker `zimmer`; überall, wo ein Ort erwartet wird, meint `'@zimmer'` diesen Ort.
+
+Außen (`map: 'out'`), nach Art: **Pools** `pool-palace`, `pool-ovalada`, `kinderpool-palace`, `wasserpark`, `pool-white-island` ·
+**Poolbars** `bossa`, `shake-it`, `toni-gos-shack`, `olivera` · **Terrassen** `la-sal-terrasse`, `xtra-time-terrasse`,
+`portofino-terrasse`, `il-palazzo-terrasse`, `sa-figuera`, `first-wine-terrasse` · **Bühne und Bar** `the-stage`, `gavina` ·
+**Strand** `strand-palace`, `wassersport`, `strand-beachouse`, `rettungsturm`, `strand-mitte`, `strand-tanit`, `strand-nassau`,
+`strand-ost` · **Sport** `tennis-sand`, `fussball`, `multisport`, `tennis-nord`, `minigolf`, `volleyball` · **Plätze und Wege**
+`platz-lobby-west`, `baumplatz`, `rondell`, `kinder-terrasse`, `bruecke`, `spielplatz`, `kinder-liegewiese`, `zierbecken`,
+`zentropia-garten`, `salinen`, `garten-palace`, `garten-nord`, `garten-white-island` · **Ankunft und Höfe** `vorfahrt-palace`,
+`vorfahrt-white-island`, `zufahrt-strand`, `kreisel` (Bus), `parkplatz-nord`, `parkplatz-kinderwelt`, `parkplatz-kongress`,
+`parkplatz-ost`, `parkstreifen-strasse`, `lieferhof`, `wirtschaftshof` · **Gebäude mit Türen** `haus-<raum>`.
+
+Innen (27 Räume, in Klammern die Bereiche): `lobby-palace` (rezeption, sitzgruppe, rueckwand, eingang, salinas, buehne, lounge, bar,
+piacere) · `la-sal` (zugang, kuechennische, kochstationen, buffet, getraenke, tische-west, tische-ost, tische-fenster) · `sa-prunera`
+(showcooking, buffet, getraenke, tische-nord, tische-ost, tische-west, fluegel-ost, fluegel-west, zugang) · `dona-palazzo` (la-dona-a,
+-b, -c, bar, il-palazzo-bar, -saal, -flur, -nord, -ost) · `kongress` (es-vedra, sa-conillera, tagomago, s-espalmador, formentera,
+foyer) · `spa` (empfang, beckenhalle, ruheraum, tauchbecken, flur, ostflur, whirlpool, behandlung-1, behandlung-2, spinning, umkleide,
+sauna, dampfbad) · `xtra-time` (bar, podest, bank, tische, nischen, lounge, billard) · `first-wine` (theke, first, wine) · `portofino`
+(theke, halle, pergola) · `savina` (rezeption, halle, savina) · `shop`, `shop-wi` (kasse, regale, mode) · `kids` (baby-club, mini-club,
+junior-club, anmeldung) · `nassau` (bar, sushi, boutique, restaurant, lounge, terrasse) · `nassau-tanit` (bar, restaurant, terrasse) ·
+`beachouse` (bar, restaurant, yoga) · `wing-2000` bis `wing-9000` (flur, halle, zimmer-NNNN; 72 Zimmer offen, 56 zu) · `gym` (cardio,
+kraft, freihanteln) · `personal` (fundbuero, lager, waescherei, personalraum, treppenhaus, gang, kueche, spuelkueche, anlieferung) ·
+`dach-lobby` (klimageraete, lichthof, glasdach; nur über die Treppe im Personalbereich).
+
+Türen der neuen Räume: `gym` von draußen (Feld 111/50) · `personal` aus der Lobby (rechts der Rezeption), aus dem La Sal
+(Küchennische) und vom Lieferhof (67/42) · `dach-lobby` über `personal.treppenhaus` · das eigene Zimmer zu Fuß über den Flur von
+`wing-3000` (Tür 72/117). Im Spiel durchgegangen: Lobby → Personal → Dach → Personal → Lieferhof, draußen → Fitnessraum → draußen,
+draußen → Flügel 3000 → Zimmer 3102; die Tür zwischen La Sal und Personal nur im Test.
+
+Nachschlagen, was ein Ort hat:
+
+```
+node -e "import('./js/ibiza/orte.gen.js').then(({ORTE})=>{const o=ORTE[process.argv[1]];console.log(o.name,o.map,o.rect,o.kind,o.tags);for(const[a,s]of Object.entries(o.spots))console.log(a,s.length,JSON.stringify(s.slice(0,6)))})" lobby-palace.bar
+```
 
 ## Bausteine
 
@@ -117,17 +274,20 @@ der Notbehelf (nicht in Tagesabläufen und Ereignissen).
 | `tag` | `'sa'`, `['sa', 'so']` | Wochentag der Welt (`mo` … `so`) |
 | `phase` | `'fruehstueck'` | Phase: `frueh` 05:30, `fruehstueck` 07:00, `pool` 10:30, `mittag` 13:00, `siesta` 15:00, `nachmittag` 17:00, `abendessen` 18:30, `show` 20:00, `nacht` 21:30 bis 00:30 |
 | `wetter` | `'regen'`, `['flut', 'nachflut']` | `schoen` (klar und nicht nach der Flut), `klar`, `regen`, `flut`, `nachflut`, `nass` (eines der drei), `aufzug` |
-| `thema`, `ereignis` | `'weltlauf-weiss'`, `true` | Themenabend bzw. Ereignis läuft (`true` = irgendeines) |
-| `ort`, `raum`, `draussen` | `'la-sal'`, `'out'`, `true` | Spieler steht in diesem Ort (Rechteck) bzw. auf dieser Karte (`'out'` oder Innenraum) |
-| `bei`, `tut` | `'la-sal-tuer'`, `'wartet'` | (im Gespräch) Ort bzw. Tätigkeit der angesprochenen Figur laut Plan |
+| `thema`, `ereignis` | `'weltlauf-weiss'`, `'gastro-tor'`, `true` | Themenabend bzw. Ereignis (oder Augenblick) läuft (`true` = irgendeines) |
+| `ort` | `'la-sal'`, `'@zimmer'`, `'tag:verboten'`, `'kind:pool'` | Spieler steht in diesem Ort (Rechteck); Verweis auf einen Merker; irgendein Ort mit dem Merkmal bzw. der Art |
+| `raum`, `draussen` | `'out'`, `'la-sal'`, `true` | auf dieser Karte; unter freiem Himmel (draußen oder auf dem Dach) |
+| `ziel` | `'@zimmer'` | (in Zugangsregeln) der Ort, um dessen Tür es geht |
+| `fahrzeug` | `'strand-tretboot'`, `true`, `false` | die Gruppe sitzt in diesem (irgendeinem, keinem) Fahrzeug |
+| `bei`, `tut` | `'la-sal'`, `'wartet'` | (im Gespräch, bei `nah`) Ort der Figur laut Plan (der Bereich oder sein Raum) bzw. ihr `tut` |
 | `zustand`, `ohne` | `'betrunken'`, `['nass', 'voll']` | einer aktiv bzw. keiner aktiv |
 | `wert`, `max` | `{ pegel: 60 }`, `{ satt: { bis: 20 } }`, `{ sonne: [45, 75] }` | Größe jetzt bzw. Höchstwert heute (Zahl = mindestens) |
-| `hat`, `traegt`, `band` | `'dosenbier'`, `{ dosenbier: 2 }`, `{ tag: 'lange-hose' }`, `'gold'` | Tasche, Kleidung (Ding oder Tag), Bändchen mindestens |
+| `hat`, `traegt`, `band` | `'dosenbier'`, `{ dosenbier: 2 }`, `'zimmer-hose'`, `{ tag: 'lange-hose' }`, `{ platz: 'oben' }`, `'gold'` | Tasche; Kleidung (Ding, Merkmal, oder irgendetwas an diesem Platz); Bändchen mindestens |
 | `ruf`, `merk`, `flag` | `{ personal: 5 }`, `{ bier: 1 }`, `{ 'familie-joerg.preis': true }`, `'zimmer'` | Ruf im Kreis, Gedächtnis der Figur (mit Punkt: einer anderen), Merker |
 | `team`, `sats`, `mission` | `'viktor'`, `500`, `'missionen-buffet'` | Rüther reist mit, Sats reichen, Mission geschafft |
 | `gesammelt`, `zaehler`, `heute` | `{ 'gastro-cocktails': 5 }`, `{ trinkgeld: 3 }`, `{ dosenbier: 2 }` | Einträge einer Sammlung (Zahl oder Kennungen), Zähler insgesamt bzw. heute |
 | `einmal`, `nie` | `'liegen-brot'` | heute bzw. überhaupt noch nicht geschehen (gesetzt mit der Wirkung `einmal` bzw. `nie`) |
-| `andrang`, `zufall` | `{ ort: 'la-sal', ab: 12 }`, `[0.3, 'salz']`, `[0.3, 'salz', 'fund']` | so viele Figuren am Ort; Tagesform (je Urlaubstag fest, für beide gleich; `'fund'` = mal Fundglück) |
+| `andrang`, `zufall` | `{ ort: 'la-sal', ab: 12 }`, `[0.3, 'salz']`, `[0.3, 'salz', 'fund']` | so viele Figuren am Ort (ein Raum zählt seine Bereiche mit); Tagesform (je Urlaubstag fest, für beide gleich; `'fund'` = mal Fundglück) |
 | `nicht`, `alle`, `eins` | `{ nicht: { wetter: 'regen' } }` | Verschachtelung |
 
 In Tagesabläufen (`figuren[].tag[].wenn`) und Ereignissen sind nur die Schlüssel der Welt erlaubt: `tag`, `wetter`, `thema`,
@@ -144,12 +304,19 @@ Faktoren der Größe (`plus`), der getragenen Sachen (`schutz`) und der Zuständ
 | `zustand`, `ende` | `{ 'zimmer-sauna': 120 }`, `'zimmer-sauna'` | Zustand auf Zeit (Urlaubsminuten) an bzw. aus |
 | `gib`, `nimm`, `trage`, `lege` | `{ dosenbier: 2 }`, `'zimmer-hose'`, `'kopf'` | Tasche, anziehen, Kleidungsplatz leeren |
 | `band`, `sats`, `ruf` | `'gold'`, `-300`, `{ personal: 2, englaender: -1 }` | Bändchen, Sats (über das Konto des Spiels), Ruf im Kreis (−50 bis 100) |
-| `merke`, `merkeBei`, `flag`, `flagWeg` | `{ bier: '+1' }`, `{ 'familie-maita': { liege: true } }`, `{ zimmer: 'wing-3000' }` | Gedächtnis der Figur, einer anderen, Merker (`'+1'` zählt) |
+| `merke`, `merkeBei`, `flag`, `flagWeg` | `{ bier: '+1' }`, `{ 'familie-maita': { liege: true } }`, `{ 'zimmer-safe': '+500' }` | Gedächtnis der Figur, einer anderen, Merker (`'+1'`, `'-500'` rechnen) |
 | `sammle`, `tagebuch`, `sagt` | `{ 'entdecken-fotos': 'entdecken-regenpool' }`, `{ 'zimmer-tiere': { heute: ['zimmer-schwan', 'zimmer-elefant'] } }`, `'Text'` | Eintrag ins Album (`heute` = je Urlaubstag einer aus der Liste), Zeile ins Urlaubstagebuch, Meldung |
 | `zaehle`, `einmal`, `nie` | `'dosenbier'`, `'liegen-brot'` | Zähler (insgesamt und heute), Merker für heute bzw. für immer |
 | `zufall` | `[{ p: 0.3, wirkung: { … } }]` | Würfel (der Rest: nichts) |
+| `effekt`, `ton` | `{ art: 'fliegt', ort: 'xtra-time', was: 'krug' }`, `'alarm'` | Effekt im Bild, Ton (Baustein 14) |
+| `versetze` | `{ ort: '@zimmer', platz: 'balkon' }`, `'lobby-palace.rezeption'`, `{ karte: 'out', at: [77, 57] }` | die Gruppe steht woanders, auch auf einer anderen Karte (Aufzug, Rauswurf, Taxi) |
+| `schlafe` | `true`, `'07:00'` | der Urlaubstag endet jetzt, weiter am nächsten Morgen (05:30 oder die genannte Zeit) |
+| `komm` | `['kellner']` | die nächste Figur mit einem dieser Tags kommt zur Gruppe (und geht nach einer Weile zurück) |
 
 Eine Liste `[{ wenn, wirkung }, …]` wendet jede Wirkung an, deren Bedingung gilt. Eine Funktion `k => …` ist der Notbehelf.
+
+Der Rahmen zählt mit (für `zaehler` und `heute`): `karte:<id>`, `art:<art>` bzw. `bestellt`, `trinkgeld`, `dosenbier`, `akt:<id>`,
+`fzg:<id>`, `erwischt`, `wache:<id>`.
 
 ### (1) Figuren mit Tagesablauf
 
@@ -157,87 +324,131 @@ Eine Liste `[{ wenn, wirkung }, …]` wendet jede Wirkung an, deren Bedingung gi
 figuren: [
   { id: 'familie-hildegard', name: 'Hildegard', gesicht: 'hildegard', tags: ['familie'],
     tag: [
-      { von: '05:30', ort: 'la-sal-tuer', platz: 'schlange', tut: 'wartet aufs Frühstück' },   // Pflicht: ein Eintrag um 05:30 ohne Bedingung
-      { von: '07:00', ort: 'la-sal', platz: 'sitz' },
-      { von: '10:30', ort: 'pool-palace', platz: 'liege', wenn: { wetter: 'schoen' } },        // gleiche Zeit: der erste, dessen Bedingung gilt
-      { von: '10:30', ort: 'salinas', platz: 'sitz' },
+      { von: '05:30', schlange: 'gastro-la-sal', tut: 'wartet aufs Frühstück' },               // Pflicht: ein Eintrag um 05:30 ohne Bedingung
+      { von: '07:00', ort: 'la-sal', platz: 'sitz' },                                           // nach der Schlange: sobald sie dran war
+      { von: '10:30', ort: 'pool-palace', platz: 'liege', reihe: 1, wenn: { wetter: 'schoen' }, // gleiche Zeit: der erste, dessen Bedingung gilt
+        legt: { form: 'handtuch', farbe: '#F28FB0', bis: '18:00', name: 'Hildegards Handtuch' } },
+      { von: '10:30', ort: 'lobby-palace.salinas', platz: 'sitz' },
+      { von: '13:00', ort: 'bossa', platz: 'theke', voll: { ort: 'pool-palace' } },             // kein Hocker frei: dann dorthin
       { von: '21:30', weg: true },                                                              // nicht in der Welt
     ],
-    rede: [ … ] },
+    nah: [ … ], plausch: [ … ], rede: [ … ] },                                                  // Bausteine 2 und 12
+  { id: 'familie-joerg', name: 'Jörg', look: { hemd: '#FFFFFF', hand: 'handy' }, zeigName: true,
+    tag: [{ von: '05:30', weg: true }, { von: '09:00', mit: 'familie-maita' }, { von: '22:00', weg: true }] },   // tut, was Maita tut, neben ihr
   { id: 'gaeste-englaender', n: 24, versatz: 20, tags: ['englaender'], look: { hemd: '#FFFFFF' },   // 24 Figuren, jede etwas anders
-    tag: [{ von: '05:30', weg: true }, { von: '06:00', ort: 'pool-palace', platz: 'liege', als: { form: 'handtuch' }, tut: 'reserviert' },
-      { von: '12:30', ort: 'salinas', platz: 'theke', als: { hand: 'dose' } }, { von: '15:00', ort: 'pool-palace', platz: 'liege', als: { rot: 0.9 } }] },
+    tag: [{ von: '05:30', weg: true }, { von: '06:00', ort: 'pool-palace', platz: 'liege', reihe: 1, legt: { form: 'handtuch', bis: '17:00' } }, { von: '06:20', weg: true },
+      { von: '12:30', ort: 'bossa', platz: 'theke', als: { hand: 'krug' } }, { von: '15:00', ort: 'pool-palace', platz: 'liege', als: { rot: 0.9 } },
+      { von: '19:45', ort: 'xtra-time', platz: 'sitz', als: { hand: 'krug', bewegt: 'jubelt' }, wenn: { ereignis: 'gastro-tor' } }, { von: '19:45', ort: 'xtra-time', platz: 'sitz', als: { hand: 'krug' } }] },
   { id: 'gaeste-kellner', n: 4, tags: ['personal', 'kellner'], look: { hemd: '#28282F', hand: 'tablett' },
-    tag: [{ von: '05:30', weg: true }, { von: '06:30', runde: ['la-sal', 'salinas', 'pool-palace'], takt: 20 }, { von: '15:00', weg: true }] },   // Runde und Schicht
+    tag: [{ von: '05:30', weg: true }, { von: '06:30', runde: ['la-sal', 'lobby-palace.salinas', 'pool-palace'], takt: 20 }, { von: '15:00', weg: true }] },   // Runde und Schicht
+  { id: 'gaeste-animateurin', look: { hemd: '#F2994A' }, tags: ['personal', 'animateur'],
+    tag: [{ von: '05:30', weg: true }, { von: '11:00', ort: 'pool-palace', im: 'wasser', als: { bewegt: 'winkt' }, wenn: { ereignis: 'gaeste-wassergymnastik' } }, { von: '11:00', ort: 'the-stage', platz: 'buehne' }] },
 ],
 ```
-- Aussehen: `gesicht: '<rüther>'` (echtes Gesicht als Kopf; nur Rüthers, Moshe, Maita) oder `bild: 'ibiza-welt/<paket>/<name>'`
-  (PNG 64×64 der ganzen Figur) oder `look: { haut, haar, hemd, hose, kurz, hut: 'stroh' | 'kappe', brille, hand: 'dose' | 'tablett' |
-  'handtuch' | 'besen' | 'klemmbrett' | 'handy', rot: 0..1 }` (was fehlt, würfelt der Seed). `als` am Planeintrag überschreibt es für
-  die Dauer (`als: { form: 'handtuch' }` = nur ein Handtuch liegt da).
-- `platz`: Art eines Platzes aus `ORTE[ort].spots` (`sitz`, `liege`, `bett` = sitzt bzw. liegt; alles andere steht). Jede Figur hat an
-  jedem Ort ihren festen Platz; sind alle vergeben oder fehlt `platz`, steht sie an einer festen Stelle im Rechteck des Ortes.
+
+- **Aussehen:** `gesicht: '<rüther>'` (echtes Gesicht als Kopf; nur Rüthers, Moshe, Maita) oder `bild: 'ibiza-welt/<paket>/<name>'`
+  (PNG 64×64 der ganzen Figur: Tiere, besondere Gestalten) oder `look: { haut, haar, hemd, hose, kurz, hut: 'stroh' | 'kappe', brille,
+  hand: <Ding-Form>, handFarbe, rot: 0..1 }` (was fehlt, würfelt der Seed). `als` am Planeintrag überschreibt es für die Dauer, dazu
+  `als.bewegt`: `'wippt'` (trainiert), `'tanzt'`, `'jubelt'`, `'winkt'`, und `als.form: <Ding-Form>` (nur das Ding ist zu sehen).
+  `zeigName: true` zeigt den Namen aus der Nähe (bei `gesicht` immer).
+- **Ding-Formen** (Hand, Hingelegtes, Kulisse, was die Gruppe trägt, was fliegt): `dose`, `krug`, `glas`, `teller`, `tablett`,
+  `handtuch`, `besen`, `eimer`, `wagen`, `klemmbrett`, `handy`, `kamera`, `zeitung`, `buch`, `brief`, `koffer`, `tasche`, `tuete`,
+  `eis`, `ball`, `broetchen`, `blumen`, `schirm`, `schild`, `pokal`, `ring`, `schluessel`. Eine neue Form braucht den Notausgang
+  (`DING_FORM` in `figuren.js`); meist reicht `bild`.
+- **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `haltung`) · `im: 'wasser'` (schwimmt im Becken des
+  Orts) · `runde: [ort, …]` + `takt` · `schlange: '<schlange>'` (Baustein 15) · `mit: '<figur>'` · `weg: true`. Dazu `wenn`
+  (Bedingung der Welt), `als`, `tut` (Text für `tut`-Bedingungen und als Antwort, wenn die Figur keine `rede` hat), `tags`.
+- **Plätze nimmt, wer zuerst kommt.** Der Rahmen verteilt je Ort und Art nach Ankunftszeit (`von`): Wer früher da ist, hat den Platz,
+  solange er bleibt (oder sein Ding dort liegt). Gemalte Gäste (`belegt`) sitzen schon. Wer an einen Ort zurückkehrt, bekommt seinen
+  Platz von vorhin, wenn er noch frei ist. `reihe: 1` wünscht die erste Reihe. Ist nichts frei: `voll: { ort, platz }` als Ausweg,
+  sonst steht die Figur im Ort herum. Auch die Gruppe nimmt Plätze weg (Baustein 9, 20) und bekommt sie weggenommen.
+- **`legt`:** `{ form, farbe, bis: 'HH:MM' (sonst Tagesende), name, nimm: { wirkung, sagt, knopf }, rede: [ … ] }`. Das Ding bleibt auf
+  dem Platz liegen, auch wenn die Figur weiterzieht (Handtuch auf der Liege, Koffer, Zeitung); der Platz bleibt ihrer. Mit `nimm`
+  kann die Gruppe es einstecken (heute weg; `k.f` ist die Figur, `merke` landet in ihrem Gedächtnis), mit `rede` ansprechen.
+- **`mit`:** Die Figur tut in dieser Zeit, was die andere tut, kommt kurz nach ihr an und sitzt auf dem nächsten freien Platz daneben.
+  `zusammen: true` an einer Gruppe (`n`) hält die Gruppe beisammen (gleiche Zeiten, Plätze nebeneinander).
 - Die Figur geht zur Zeit `von` los, sichtbar über die Karte und durch die Türen; wer einen Innenraum betritt, findet die, die gerade
-  dort sind. Ändert sich die Lage (Regen, Ereignis, Themenabend), gilt sofort der Eintrag, der jetzt passt, und sie geht von dort los,
-  wo sie steht. `tags` (Figur und Eintrag) dienen anderen Bausteinen (`waechter` beim Schmuggeln).
-- Sehr viele Figuren sind erlaubt (Test: 3.000 kosten unter 4 ms je Bild). Gruppen (`n`) teilen sich Gespräch und Gedächtnis.
-- Bekannte Grenzen: Figuren weichen einander nicht aus; im Gespräch bleibt eine gehende Figur nicht stehen.
+  dort sind. Ändert sich die Lage (Regen, Ereignis, Themenabend), gilt sofort der Eintrag, der jetzt passt, und sie geht von dort
+  los, wo sie steht. `tags` (Figur und Eintrag) dienen anderen Bausteinen (`waechter`, `wachen`, `bringt`, `komm`).
+- **Unterwegs** hat jede Figur ihre Spur (Entgegenkommende laufen aneinander vorbei), wer steht, weicht denen aus, die schon da
+  sind, und der Gruppe. Im Gespräch bleibt sie stehen und geht danach von dort weiter.
+- Sehr viele Figuren sind erlaubt (Test: 3.000 kosten unter 2 ms je Bild). Gruppen (`n`) teilen sich Gespräch und Gedächtnis.
 
 ### (2) Ansprechen und Handeln
 
 ```js
 rede: [   // der erste Eintrag, dessen wenn gilt, ist dran
-  { wenn: { bei: 'la-sal-tuer' }, sagt: 'Um Viertel vor sechs stehen hier nur die, die es ernst meinen.' },
+  { wenn: { tut: 'wartet aufs Frühstück' }, sagt: 'Um Viertel vor sechs stehen hier nur die, die es ernst meinen.' },
+  { wenn: { bei: 'pool-palace', wetter: 'schoen' }, sagt: 'Die erste Reihe ist seit sechs weg.' },
   { wenn: { merk: { bier: 1 } }, einmal: 'tag', sagt: 'Du schon wieder.' },                       // einmal: 'tag' | 'immer'
   { sagt: ['Junge, hast du was gegessen?', 'Setz dich gerade hin.'],                              // Liste = je Tag und Gespräch ein anderer
     wahl: [
       { text: 'Dosenbier geben', wenn: { hat: 'dosenbier' }, zeige: 'immer', sperre: 'Du hast kein Dosenbier.',   // zeige: gesperrt sichtbar
-        kostet: { dosenbier: 1 }, sagt: 'Na gut.', wirkung: { merke: { bier: '+1' }, ruf: { familie: 2 }, gib: { 'liegen-broetchen': 1 } } },
-      { text: 'Brötchen schnorren', chance: { basis: 0.3, ruf: { familie: 0.1 }, zustand: { betrunken: -0.3 }, traegt: { 'schick': 0.1 }, wert: { laune: 0.002 } },
+        kostet: { dosenbier: 1 }, sagt: 'Na gut.', wirkung: { merke: { bier: '+1' }, ruf: { familie: 2 }, gib: { 'liegen-broetchen': 1 }, effekt: { art: 'steigt', was: 'herz' } } },
+      { text: 'Brötchen schnorren', chance: { basis: 0.3, ruf: { familie: 0.1 }, zustand: { betrunken: -0.3 }, traegt: { 'schick': 0.1 }, wert: { laune: 0.002 }, hat: { dosenbier: 0.1 } },
         gut: { sagt: 'Nimm zwei.', wirkung: { … } }, schlecht: { sagt: 'Abgezählt.', weiter: 'predigt' } },      // Würfel mit Folgen
       { text: 'Was gibt es heute?', tun: { karte: 'gastro-la-sal' } },                                            // tun: siehe (3)
     ] },
   { id: 'predigt', nur: true, sagt: '…', wahl: [ … ] },     // nur: true = nur über weiter erreichbar
 ],
 ```
-Der Rahmen führt je Figur `merk.n` (Zahl der Gespräche) und `merk.tag` (letzter Urlaubstag). `kostet: { sats: 800 }` nimmt Sats.
-`sagt` und `text` dürfen Funktionen `k => 'Text'` sein (Christian rechnet Preise um). Auch Gegenstände reden: ein Punkt mit `rede`.
+Der Rahmen führt je Figur `merk.n` (Zahl der Gespräche) und `merk.tag` (letzter Urlaubstag). `kostet: { sats: 800 }` nimmt Sats
+(`pleite: 'Text'`, wenn es nicht reicht). `sagt` und `text` dürfen Funktionen `k => 'Text'` sein (Christian rechnet um:
+`import { satsJeEuro } from '../kern.js'`). Auch Gegenstände reden: ein Punkt mit `rede`. `chance.traegt` kennt Ding-Kennungen und
+Merkmale von Kleidung. Solange das Gespräch offen ist, bleibt die Figur stehen.
 
 ### (3) Orte mit Funktion, Stellen, Karten
 
 ```js
-orte: {   // Funktion eines Ortes aus orte.gen.js. offen darf je Ort nur ein Paket setzen, zugang, wirkt und tags jeder.
+orte: {   // Schlüssel: Ort aus orte.gen.js, 'kind:<art>' oder 'tag:<merkmal>'. offen darf je Ort nur ein Paket setzen, alles andere jeder.
   'la-sal': { offen: [['07:00', '10:30'], ['18:30', '21:30']], zu: 'La Sal hat zu.',                 // oder { sa: […], sonst: […] } oder Bedingung
-    zugang: [{ wenn: { ohne: 'nass' }, sonst: 'So tropfnass kommst du hier nicht rein.' },
+    zugang: [{ wenn: { ohne: 'nass' }, sonst: 'So tropfnass kommst du hier nicht rein.', wer: 'gaeste-kellner' },   // wer: Figur, die es sagt (Sprechblase)
              { wenn: { eins: [{ zeit: ['05:30', '17:00'] }, { traegt: { tag: 'lange-hose' } }] }, sonst: 'Abends nur mit langer Hose.' }] },
-  'spa': { wirkt: { erholung: 8 } },                                                                  // solange man dort ist, je Stunde
+  'spa.sauna': { dicht: true, zugang: [{ wenn: { eins: [{ nicht: { team: 'viktor' } }, { zustand: 'zimmer-geduscht' }] }, sonst: 'Erst duschen.' }], wirkt: { erholung: 8 } },
+  'kind:zimmer': { dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { hat: 'zimmerkarte' }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu.' }] },
+  'xtra-time': { klang: [{ wenn: { ereignis: 'gastro-spiel' }, rauschen: { laut: 0.8, tief: 1400 } }, { musik: { bpm: 96, noten: [60, 0, 64, 67] } }] },   // Baustein 19
+  'kongress': { licht: 0.2 },                                                                         // Baustein 21
 },
-punkte: [   // antippbare Stellen: Theke, Regal, Schild, Motiv, Fundstück, Tier. Die Gruppe läuft hin, dann passiert tun bzw. rede.
-  { id: 'gastro-salinas-theke', ort: 'salinas', platz: 'theke', i: 0, name: 'Bar', zeichen: 'glas', tun: { karte: 'gastro-salinas' } },
-  { id: 'entdecken-regenpool', ort: 'pool-palace', name: 'Motiv', zeichen: 'kamera', wenn: { wetter: 'regen' }, tun: { wirkung: { sammle: { … } }, sagt: 'Klick.' } },
+punkte: [   // antippbare Stellen: Theke, Regal, Schild, Motiv, Fundstück, Bildschirm. Die Gruppe läuft hin, dann passiert tun bzw. rede.
+  { id: 'gastro-salinas-theke', ort: 'lobby-palace.bar', platz: 'theke', i: 8, name: 'Bar', zeichen: 'glas', tun: { karte: 'gastro-salinas' } },
+  { id: 'gastro-teller', ort: 'la-sal.buffet', platz: 'buffet', was: 'plates', jede: true, name: 'Teller', zeichen: 'teller', klein: true, tun: { wirkung: { gib: { 'gastro-teller': 1 }, trage: 'gastro-teller' } } },
+  { id: 'entdecken-regenpool', ort: 'pool-palace', platz: 'einstieg', name: 'Motiv', zeichen: 'kamera', wenn: { wetter: 'regen' }, tun: { wirkung: { sammle: { … }, effekt: { art: 'blitzt' } }, sagt: 'Klick.' } },
   { id: 'entdecken-fund1', karte: 'out', at: [[52, 105], [56, 105]], wechselt: true, zeichen: 'lupe', wenn: { zufall: [0.4, 'fund1', 'fund'] }, tun: { … } },
+  { id: 'zimmer-bett', ort: '@zimmer', platz: 'bett', name: 'Bett', zeichen: 'bett', rede: [ … ] },
+  { id: 'weltlauf-sandsack', karte: 'out', at: [66, 43], passiv: true, wenn: { wetter: 'nachflut' }, zeichne: { form: 'tasche', farbe: '#C9A24A' } },   // reine Kulisse
 ],
 karten: {
-  'gastro-salinas': { name: 'Salinas Lobby Bar', ort: 'salinas', ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'gastro-cocktails',
+  'gastro-salinas': { name: 'Salinas Lobby Bar', ort: 'lobby-palace.bar', ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'gastro-cocktails', platz: 'theke', bringt: ['kellner'],
     posten: [
       { id: 'gastro-schirmchen', name: 'Schirmchen Royal', text: 'Mehr Schirm als Drink.', wirkung: { pegel: 22, laune: 6 }, sagt: 'Salud!' },
       { id: 'gastro-goldrand', name: 'Goldrand', band: 'gold', wirkung: { pegel: 15, laune: 10 } },             // nur mit besserem Bändchen
-      { id: 'gastro-flasche', name: 'Flasche zum Mitnehmen', preis: 300, ohneEintrag: true, wirkung: { gib: { dosenbier: 2 } } },
+      { id: 'gastro-flasche', name: 'Flasche zum Mitnehmen', preis: 300, ohneEintrag: true, wirkung: { gib: { dosenbier: 2 } } },   // Sats
+      { id: 'gastro-import', name: 'Importbier', euro: 2, wirkung: { pegel: 12 } },                                                 // Euro auf der Karte, bezahlt in Sats
+      { id: 'gastro-tausch', name: 'Schnaps gegen Stempel', kostet: { 'gaeste-stempelheft': 1 }, wirkung: { pegel: 18 } },          // bezahlt mit Dingen
     ] },
 },
 ```
-- Ein Ort, dessen Kennung der eines Innenraums gleicht, ist der ganze Raum: `offen` und `zugang` gelten an seiner Tür (die Gruppe
-  bekommt den Text und bleibt draußen). Orte innerhalb einer Karte sind Bereiche; ihre Regeln gelten für Karten und Aktivitäten dort.
-- Punkt: Stelle über `ort` (+ `platz`, `i`) oder `at: [x, y]` (+ `karte`); `zeichen`: `ausruf`, `frage`, `glas`, `teller`, `kamera`,
-  `stern`, `hand`, `tuch`, `bett`, `lupe`, `tuer`, `dose`, `karte`; oder `bild` (PNG 64×64); `wenn` = sichtbar.
-- `tun`: `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ album: true | '<sammlung>' }` · `{ rede: [ … ] }` ·
-  `{ wirkung, sagt }` (benutzen, kaufen, abgeben, hinsetzen als Wirkung oder Aktivität).
-- Karte: `ai: true` = all inclusive ab Bändchen `band` (Vorgabe `blau`), sonst `preis` in Sats (an der Karte oder am Posten). Bestellen
-  hat eine Wartezeit: `warte` Urlaubsminuten mal Andrang am Ort, Ruf im Kreis `ruf` und Zustand. Trinkgeld (100 Sats = 1 Punkt Ruf)
-  bietet der Rahmen an, sobald die Karte `ruf` nennt. Mit `sammlung` ist jeder Posten ein Eintrag der Sammlung (Cocktailkarte,
-  Buffet-Pass), gesammelt beim Bestellen. Posten: `wenn` + `sperre` (gibt es gerade nicht), `versteckt`, `tagebuch`.
-- Der Rahmen zählt mit: `karte:<id>`, `art:<art>` bzw. `bestellt`, `trinkgeld`, `dosenbier`, `akt:<id>` (Bedingungen `zaehler`, `heute`).
-  „Ab dem dritten schwankt die Karte“ ergibt sich aus dem Pegel (Zustand `betrunken` ab 60).
+- **Raum und Bereich.** Ein Ort, dessen Kennung der eines Innenraums gleicht, ist der ganze Raum: `offen` und `zugang` gelten an seiner
+  Tür (die Gruppe bekommt den Text und bleibt draußen). Bereiche innerhalb einer Karte erben die Regeln ihres Raums; ihre eigenen
+  gelten für Karten und Aktivitäten dort. Mit **`dicht: true`** kommt die Gruppe gar nicht erst in den Bereich hinein (Zimmertür,
+  Sauna, First hinter dem Mittelgang): Sie steht wieder davor und bekommt den Text.
+- **Regeln für viele Orte:** `'kind:zimmer'`, `'tag:verboten'`, `'kind:pool'`. `ziel` in der Bedingung fragt, um welchen Ort es geht.
+- **Punkt:** Stelle über `ort` (+ `platz`, `i`, `was`), `ort: '@merker'` oder `at: [x, y]` (+ `karte`; Liste von Feldern mit
+  `wechselt: true` = jeden Urlaubstag ein anderes). `jede: true` = ein Punkt an jeder Stelle dieser Art (Kennungen `<id>#<nr>`).
+  `zeichen`: `ausruf`, `frage`, `glas`, `teller`, `kamera`, `stern`, `hand`, `tuch`, `bett`, `lupe`, `tuer`, `dose`, `karte`, `tropfen`,
+  `safe`, `pfote`, `ball`, `musik`; oder `bild` (PNG 64×64); oder `zeichne: { form: <Ding-Form>, farbe, gross }` (ein Ding steht da).
+  `klein: true` = kleines Zeichen, erst aus der Nähe. `passiv: true` = nicht antippbar (Kulisse). `wenn` = sichtbar.
+- **`tun`:** `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
+  `{ rede: [ … ] }` · `{ wirkung, sagt }` (benutzen, kaufen, abgeben).
+- **Karte:** `ai: true` = all inclusive ab Bändchen `band` (Vorgabe `blau`). **Preis je Posten** in einer von vier Währungen:
+  nichts (inklusive) · `preis` in Sats · `euro` (steht in Euro auf der Karte, bezahlt wird in Sats zum Tageskurs des Spiels, ohne
+  Kurs 1.500 Sats je Euro; `faktor` an der Karte skaliert das Preisniveau; die Karte zeigt beide Zahlen) · `kostet: { ding: n }`
+  (Gutschein, Stempel, Brötchen). Bestellen hat eine Wartezeit: `warte` Urlaubsminuten mal Andrang am Ort, Ruf im Kreis `ruf` und
+  Zustand. Trinkgeld (100 Sats = 1 Punkt Ruf) bietet der Rahmen an, sobald die Karte `ruf` nennt. Mit `sammlung` ist jeder Posten ein
+  Eintrag der Sammlung (Cocktailkarte, Buffet-Pass), gesammelt beim Bestellen. `platz` (+ `haltung`): Die Gruppe sitzt auf den freien
+  Plätzen neben der angetippten Stelle, solange die Karte offen ist. `bringt: ['kellner']`: Die nächste Figur mit diesem Tag kommt
+  während der Wartezeit an den Platz. Posten: `wenn` + `sperre` (gibt es gerade nicht), `versteckt`, `pleite`, `tagebuch`, `bild`.
+- „Ab dem dritten schwankt die Karte“ ergibt sich aus dem Pegel (Zustand `betrunken` ab 60).
 
 ### (4) Urlaubsgefühl
 
@@ -258,13 +469,16 @@ zustaende: {
     tempo: 1.15, warte: 1.2, fund: 0.8, tipp: 0.5,        // Lauftempo, Wartezeit, Fundglück (Faktoren), Tippen daneben (Felder)
     tagebuch: 'Zu viel Blaues getrunken.', sprueche: { alle: ['…'], micha: ['Ich seh Farben, die die PS3 nicht kann.'] } },
   'zimmer-sauna': { name: 'Durchgewärmt', art: 'gut', wirkt: { erholung: 10 } },   // ohne wenn: nur auf Zeit (Wirkung zustand)
+  'zimmer-schick': { name: 'Schick', art: 'gut', wenn: { traegt: { tag: 'schick' } }, warte: 0.8 },   // Kleidung wirkt: schneller bedient
+  'weltlauf-dunkel': { name: 'Stromausfall', wenn: { ereignis: 'weltlauf-stromausfall', draussen: false }, sicht: { hell: 0.45, saett: 0.6 } },
 },
-umwelt: [{ wenn: { ort: 'pool-palace', wetter: 'schoen' }, wirkt: { erholung: 6 } }],          // Raten aus der Umgebung
+umwelt: [{ wenn: { ort: 'pool-palace', wetter: 'schoen' }, wirkt: { erholung: 6 } }, { wenn: { fahrzeug: 'strand-tretboot' }, wirkt: { erholung: 12, sonne: 6 } }],
 nacht: [{ wenn: { max: { 'gastro-zucker': 80 } }, wirkung: { tagebuch: 'Die Nacht war zappelig.', erholung: -10 } }],   // beim Tageswechsel
 sprueche: [{ wenn: { ort: 'pool-palace', wetter: 'regen' }, wer: 'viktor', sagt: 'Ich hab es gesagt: Wasser.' }],     // eigene Rüther, etwa jede Minute einer
 ```
-Das Urlaubstagebuch füllt sich von selbst (Zustände mit `tagebuch`, Sammlungen, Bestellungen, Missionen, Ereignisse) und über die
-Wirkung `tagebuch`. Getragene Sachen wirken über `schutz: { sonne: 0.4 }` (Faktor auf Zuwachs).
+Das Urlaubstagebuch füllt sich von selbst (Zustände mit `tagebuch`, Sammlungen, Bestellungen, Missionen, Ereignisse, Ansagen) und
+über die Wirkung `tagebuch`. Getragene Sachen wirken über `schutz: { sonne: 0.4 }` (Faktor auf Zuwachs). Kleidung, auf die die Welt
+reagiert: Zustände mit `wenn: { traegt }` (oben), Zugang (`zugang`), Würfel (`chance.traegt`), Sprechblasen (`nah` mit `traegt`).
 
 ### (6) Tasche, Kleidung, Bändchen
 
@@ -272,13 +486,15 @@ Wirkung `tagebuch`. Getragene Sachen wirken über `schutz: { sonne: 0.4 }` (Fakt
 dinge: {
   'zimmer-strohhut': { name: 'Strohhut', text: '…', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.4 }, zeichne: { form: 'strohhut', farbe: '#F0D48A' } },
   'zimmer-hose': { name: 'Lange Hose', platz: 'beine', tags: ['lange-hose'], zeichne: { form: 'hose', farbe: '#28282F' } },
+  'gastro-teller': { name: 'Teller', platz: 'hand', zeichne: { form: 'teller', farbe: '#E0634C' } },   // in der Hand: jede Ding-Form
   'liegen-broetchen': { name: 'Brötchen', stapel: 6, bild: 'ibiza-welt/liegen/broetchen', benutzen: { wirkung: { satt: 12 }, sagt: 'Trocken.', wenn: { … }, sperre: '…', bleibt: false } },
 },
 ```
 Kleidungsplätze: `kopf`, `augen`, `oben`, `beine`, `fuss`, `hand` (einer je Platz). `zeichne.form`: `strohhut`, `kappe`, `brille`, `hose`,
-`hemd`, `schuhe`, oder `zeichne.bild` (PNG 64×64, das Gesicht in der Mitte frei). Bändchen: `ohne`, `blau` (all inclusive, Start),
-`gold`; gesetzt mit der Wirkung `band`. Grunddinge, die mehrere Pakete nutzen: `dosenbier` (benutzbar: Pegel +14), `handtuch`,
-`zimmerkarte` (Start: je ein Handtuch und eine Zimmerkarte). Jedes Ding muss irgendwo zu bekommen sein (`gib`).
+`hemd`, `schuhe`; am Platz `hand` jede Ding-Form (Baustein 1); oder `zeichne.bild` (PNG 64×64, das Gesicht in der Mitte frei).
+Bändchen: `ohne`, `blau` (all inclusive, Start), `gold`; gesetzt mit der Wirkung `band`. Grunddinge, die mehrere Pakete nutzen:
+`dosenbier` (benutzbar: Pegel +14), `handtuch`, `zimmerkarte` (Start: je ein Handtuch und eine Zimmerkarte). Jedes Ding muss irgendwo
+zu bekommen sein (`gib`).
 
 ### (7) Sammlungen
 
@@ -291,8 +507,8 @@ sammlungen: {
 },
 ```
 Gesammelt wird mit der Wirkung `sammle` (aus Stelle, Gespräch, Aktivität) oder beim Bestellen. Bedingungen je Eintrag stehen an der
-Stelle, die ihn vergibt (`wenn` des Punktes: Ort, Uhrzeit, Wetter, Zustand). Ein Paket darf Einträge in die Sammlung eines anderen
-hängen: dieselbe Sammlungskennung, eigene Eintragskennungen. Der Screen „Album“ zeigt alle Sammlungen, fehlende Einträge mit
+Stelle, die ihn vergibt (`wenn` des Punktes: Ort, Uhrzeit, Wetter, Zustand, Fahrzeug). Ein Paket darf Einträge in die Sammlung eines
+anderen hängen: dieselbe Sammlungskennung, eigene Eintragskennungen. Der Screen „Album“ zeigt alle Sammlungen, fehlende Einträge mit
 `hinweis`, `geheim` als „???“. Jeder Eintrag muss erreichbar sein (Prüfpflicht).
 
 ### (8) Weltuhr
@@ -300,41 +516,68 @@ hängen: dieselbe Sammlungskennung, eigene Eintragskennungen. Der Screen „Albu
 ```js
 themen: { mo: { id: 'weltlauf-weiss', name: 'Weiße Nacht', von: '18:30', bis: '00:30', text: 'Heute Abend: alles in Weiß.' } },   // je Wochentag einer
 ereignisse: [
-  { id: 'weltlauf-feueralarm', name: 'Feueralarm', text: 'Feueralarm! Alle in die Lobby.', chance: 0.12, von: ['10:00', '19:00'], dauer: 45, tagebuch: '…', wirkung: { laune: -3 } },
+  { id: 'weltlauf-feueralarm', name: 'Feueralarm', text: 'Feueralarm! Alle in die Lobby.', chance: 0.12, von: ['10:00', '19:00'], dauer: 45, tagebuch: '…', wirkung: { laune: -3, ton: 'alarm', effekt: { art: 'bebt', gruppe: true } } },
   { id: 'weltlauf-hochzeit', name: 'Hochzeit am Strand', tage: ['sa'], um: '17:00', dauer: 120, wenn: { wetter: 'schoen' } },   // geplant
+  { id: 'weltlauf-reisebus', name: 'Reisebus', um: ['09:30', '15:30'], dauer: 30 },                                             // mehrmals am Tag
+  { id: 'strand-verkaeufer', name: 'Verkäufer am Strand', chance: 0.6, von: ['10:00', '18:00'], mal: 3, dauer: 40 },            // bis zu dreimal, jedes Mal gewürfelt
+  { id: 'gastro-spiel', name: 'Fußball im Xtra Time', um: '20:00', dauer: 90,
+    darin: [{ id: 'gastro-tor', name: 'Tor', text: 'TOOOR!', n: [2, 4], dauer: 2,                                               // Augenblicke im Ereignis
+      wirkung: [{ wirkung: { effekt: [{ art: 'fliegt', ort: 'xtra-time', was: 'krug', n: 8 }, { art: 'jubelt', ort: 'xtra-time', r: 12 }], ton: 'win' } },
+                { wenn: { ort: 'xtra-time' }, wirkung: { nass: 25, laune: 6, tagebuch: 'Beim Tor flog Bier.' } }] }] },
 ],
+ansagen: [{ phase: 'fruehstueck', text: 'Das Buffet ist eröffnet.', tagebuch: '…' }, { phase: 'siesta', wenn: { ort: 'pool-palace' }, text: 'Am Pool wird es still.', wirkung: { erholung: 3 } }],
 ```
-Die Lage `k.l` = `{ ms, tag, wt, min, zeit, phase, wetter, thema, ereignisse, sig }`. Themenabend und Ereignis werden angesagt, stehen in
-Bedingungen (`thema`, `ereignis`) und werfen Tagesabläufe um (`wenn: { ereignis: 'weltlauf-feueralarm' }` am Planeintrag). Zufällige
-Ereignisse würfelt der Seed je Urlaubstag (für beide gleich). „Nach der Flut“ ist `wetter: 'nachflut'` (25 echte Minuten nach einem
-Unwetter mit Höchstpegel ab 0,3). Die Phasen sind fest (Tabelle „Bedingung“).
+- Die Lage `k.l` = `{ ms, tag, wt, min, zeit, phase, wetter, thema, ereignisse, sig, vor }`. Themenabend und Ereignis werden angesagt
+  (`text`), stehen in Bedingungen (`thema`, `ereignis`) und werfen Tagesabläufe um (`wenn: { ereignis: '…' }` am Planeintrag).
+  `wirkung` läuft beim Beginn (wenn der Spieler in der Welt ist); mit `wenn: { ort: … }` darin trifft sie nur, wer dabei ist.
+- **Wann:** `um` (eine Zeit oder eine Liste = mehrmals am Tag) mit `tage` · oder gewürfelt: `chance` je Urlaubstag im Fenster `von`,
+  mit `mal: n` bis zu n-mal (jedes Mal mit `chance`, jedes in seinem Abschnitt des Fensters). Der Seed entscheidet (für beide gleich).
+- **`darin`:** Augenblicke innerhalb des Ereignisses, jeder selbst ein Ereignis mit eigener Kennung (also in `ereignis`-Bedingungen,
+  Plänen, Bildschirmen nutzbar): `n: 3` oder `n: [2, 4]` (so viele je Lauf, verteilt) oder `alle: 20` (alle 20 Urlaubsminuten),
+  `dauer` (Vorgabe 2), `chance`, `wenn`, `text`, `wirkung`. Zwei Augenblicke desselben Ereignisses überlappen nie.
+- **Phasen** sind fest (Tabelle „Bedingung“). Beim Wechsel sagt der Rahmen die passenden `ansagen` an (`phase` darf eine Liste sein;
+  `wenn` mit dem Kontext der Gruppe; `text` auch als Funktion oder Liste) und ruft `on.phase(k, { neu, alt })`.
+- „Nach der Flut“ ist `wetter: 'nachflut'` (25 echte Minuten nach einem Unwetter mit Höchstpegel ab 0,3).
 
 ### (9) Nebenbei-Aktivitäten
 
 ```js
 aktivitaeten: {
-  'zimmer-sauna': { form: 'dauer', name: 'Sauna', text: 'Schwitzen.', ort: 'spa', min: 30, sek: 6, wirkt: { erholung: 40 }, wenn: { … }, sperre: '…',
+  'zimmer-sauna': { form: 'dauer', name: 'Sauna', text: 'Schwitzen.', ort: 'spa.sauna', platz: 'sitz', min: 30, sek: 6, wirkt: { erholung: 40 }, wenn: { … }, sperre: '…',
     ende: { zustand: { 'zimmer-sauna': 120 }, tagebuch: '…' }, abbruch: { laune: -1 } },          // min = Urlaubsminuten Wirkung, sek = echte Dauer
-  'gastro-anstehen': { form: 'anstehen', name: 'Anstehen', ort: 'la-sal-tuer', min: 2, ruf: 'personal', dran: { karte: 'gastro-la-sal' },
-    vor: { chance: { basis: 0.2 }, gut: { sagt: '…' }, schlecht: { sagt: 'Ey!', wirkung: { ruf: { personal: -2 } } } } },   // Vordrängeln
-  'liegen-schmuggeln': { form: 'weg', name: 'Brötchen schmuggeln', start: { gib: { 'liegen-broetchen': 3 } }, ziel: 'wing-3000', waechter: ['kellner'], r: 3, sek: 0,
-    erwischt: { nimm: { 'liegen-broetchen': 3 }, ruf: { personal: -3 } }, erwischtText: '…', geschafft: { … }, geschafftText: '…', abbruch: { … } },
+  'zimmer-schwimmen': { form: 'dauer', name: 'Schwimmen', ort: 'pool-palace', im: 'wasser', min: 20, sek: 5, wirkt: { erholung: 20, nass: 200 }, ende: { effekt: { art: 'spritzt', gruppe: true } } },
+  'gastro-anstehen': { form: 'anstehen', name: 'Anstehen', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', ruf: 'personal', dran: { karte: 'gastro-la-sal' },
+    vor: { plaetze: 2, chance: { basis: 0.2 }, gut: { sagt: '…' }, schlecht: { sagt: 'Ey!', wirkung: { ruf: { personal: -2 } } } } },   // Vordrängeln
+  'liegen-schmuggeln': { form: 'weg', name: 'Brötchen schmuggeln', start: { gib: { 'liegen-broetchen': 3 } }, ziel: '@zimmer', waechter: ['kellner'], r: 3, sek: 0,
+    traegt: { form: 'tuete' }, tempo: 0.85, erwischt: { nimm: { 'liegen-broetchen': 3 }, ruf: { personal: -3 } }, erwischtText: '…', geschafft: { … }, geschafftText: '…', abbruch: { … } },
   'liegen-liege': { form: 'platz', name: 'Liege', ort: 'pool-palace', platz: 'liege', kostet: { handtuch: 1 }, pleite: 'Ohne Handtuch keine Liege.',
-    min: 240, teilen: 'ibiza-liege', frei: { laune: 5 }, besetzt: 'Da liegt schon ein Handtuch.', knopf: 'Handtuch drauf' },
+    min: 240, teilen: 'ibiza-liege', frei: { laune: 5 }, besetzt: 'Da liegt schon jemand.', reserviert: 'Da liegt schon ein Handtuch.', knopf: 'Handtuch drauf', nutzen: 'liegen-sonnen',
+    verdraengen: { knopf: 'Handtuch wegräumen', chance: { basis: 0.7 }, gut: { sagt: '…', wirkung: { ruf: { englaender: -4 }, merke: { liege: '+1' } } }, schlecht: { sagt: '…', wirkung: { … } } } },
+  'liegen-sonnen': { form: 'dauer', name: 'Sonnen', knopf: 'Hinlegen', ort: 'pool-palace', haltung: 'liegt', min: 60, sek: 6, wirkt: { erholung: 30, sonne: 20 } },
 },
 ```
-- `dauer`: bleiben, bis der Balken voll ist (weggehen bricht ab). `anstehen`: Wartezeit aus Andrang und Ruf, Vordrängeln als Würfel,
-  danach `dran` (ein `tun`). `weg`: etwas von A nach B bringen; kommt eine Figur mit einem der `waechter`-Tags näher als `r` Felder,
-  ist man erwischt (die Runden des Personals entscheiden, wann es klappt); geht über Karten und Türen hinweg. `platz`: jeder Platz
-  dieser Art am Ort wird antippbar; belegt ist er durch eine Figur (ihr Planeintrag mit diesem `platz`), durch den anderen Spieler
-  (`teilen` = Online-Art) oder durch einen selbst. Gestartet werden die ersten drei über `tun: { aktivitaet }`.
+- **`dauer`:** bleiben, bis der Balken voll ist (weggehen bricht ab). Die Gruppe ist dabei zu sehen (Baustein 20): `platz` setzt sie
+  auf die freien Plätze dieser Art neben der Stelle, `im: 'wasser'` ins Becken, `haltung` (`sitzt`, `liegt`, `schwimmt`, `steht`)
+  überschreibt. `ort` darf `'@zimmer'` sein. `kostet` wird beim Start genommen.
+- **`anstehen`:** mit `schlange` stellt sich die Gruppe wirklich hinten an und rückt vor (Baustein 15); dran ist sie, wenn niemand
+  mehr vor ihr steht und bedient wird. Ohne `schlange`: Wartezeit aus `min`, Andrang und Ruf. Vordrängeln ist ein Würfel: gut =
+  `plaetze` nach vorn (ohne Schlange: sofort dran), schlecht = zurück ans Ende. Danach `dran` (ein `tun`).
+- **`weg`:** etwas von A nach B bringen, über Karten und Türen hinweg; die Karte bleibt bedienbar. Kommt eine Figur mit einem der
+  `waechter`-Tags näher als `r` Felder, ist man erwischt (die Runden des Personals entscheiden, wann es klappt). `ziel` ist ein Ort
+  oder ein Verweis (`'@zimmer'`). `traegt: { form, farbe }` zeigt, was die Gruppe schleppt, `tempo` bremst sie. `sek` = Frist.
+- **`platz`:** jeder freie Platz dieser Art am Ort wird antippbar (nicht die gemalten). Belegt ist er durch eine Figur (sie sitzt oder
+  liegt dort: `besetzt`; nur ihr Ding liegt dort: `reserviert`), durch den anderen Spieler (`teilen` = Online-Art) oder durch einen
+  selbst. `kostet` kommt beim Freigeben zurück (`zurueck: false` schaltet das ab). `nutzen: '<dauer-aktivität>'` bietet am eigenen
+  Platz einen Knopf (Hinlegen): Die Gruppe liegt auf dem Platz und den Nachbarplätzen. `verdraengen`: liegt nur das Ding einer Figur
+  dort, kann man es wegräumen (Würfel mit `chance`; `k.f` ist die Figur); klappt es, gehört der Platz der Gruppe, und die Figur steht
+  später daneben. Hat das Ding `legt.nimm`, bietet das Blatt zusätzlich „Einstecken“.
 - Mitmachen mit Auswahl und Würfel (Bingo, Bogenschießen, Wassergymnastik) ist ein Gespräch mit `chance` an einem Punkt oder einer
   Figur; die Stempelkarte ist eine Sammlung.
 
 ### (10) Missions-Startpunkte (zweite Welle)
 
 ```js
-starts: [{ id: 'missionen-buffet', mission: 'iw-buffet', name: 'Buffet um sechs', text: '…', ort: 'la-sal-tuer', platz: 'schlange', i: 0,   // oder at / figur: 'familie-hildegard'
+starts: [{ id: 'missionen-buffet', mission: 'iw-buffet', name: 'Buffet um sechs', text: '…', ort: 'la-sal-terrasse', platz: 'tisch', i: 0,   // oder at / figur: 'familie-hildegard'
   wenn: { zeit: ['05:30', '10:30'] }, sperre: '…', sats: 4000, again: 400, wirkung: { ruf: { familie: 3 } }, tagebuch: '…' }],
 quest: { missions: [{ id: 'iw-buffet', … }], enemies: { 'iw-kellner': { … } }, themes: { 'iw-buffet': { … } } },   // Datenform: docs/jahr-2027.md (3)
 ```
@@ -349,27 +592,156 @@ steht man wieder an derselben Stelle, der Rahmen bucht: `sats` beim ersten Erfol
   gültigen Stand). Pakete speichern über Wirkungen (Merker `flag`, Gedächtnis, Zähler, Sammlungen) oder im eigenen Teil
   `k.s.pakete[<paket>]`, den `clean(raw)` des Pakets prüft (`raw` kann alles sein).
 - Online: `online: { kinds: { 'ibiza-liege': platzArt({ orte: ['pool-palace'], max: 6 * 3600_000 }) } }` (`import { platzArt } from '../kern.js'`):
-  fertige Art für geteilte Plätze (wer zuerst kommt, hat ihn, bis die Zeit um ist; der Besitzer gibt mit `bis: 0` frei). Eigene Art:
-  `{ clean(d) → d | null, apply(fach, { id, t, d }, { players }) }` wie in `docs/jahr-2027.md` (9). Der Rahmen sendet beim Reservieren
-  und liest das Fach höchstens alle zwei Sekunden. Jede Nachricht kostet ntfy-Kontingent: selten senden. Lokal ist die Online-Welt aus;
-  nie ins echte Topic testen.
+  fertige Art für geteilte Plätze (wer zuerst kommt, hat ihn, bis die Zeit um ist; der Besitzer gibt mit `bis: 0` frei; `bis` in
+  echter Zeit). Eigene Art: `{ clean(d) → d | null, apply(fach, { id, t, d }, { players }) }` wie in `docs/jahr-2027.md` (9). Der
+  Rahmen sendet beim Reservieren und liest das Fach höchstens alle zwei Sekunden. Jede Nachricht kostet ntfy-Kontingent: selten
+  senden. Lokal ist die Online-Welt aus; nie ins echte Topic testen.
 - Eigene Logik, die sich nicht als Daten sagen lässt: `on: { tag(k) (neuer Urlaubstag), ort(k, ort) (Spieler betritt einen Ort),
-  minute(k) (jede Urlaubsminute) }`, dazu Funktionen als Bedingung, Wirkung und Text.
+  minute(k) (jede Urlaubsminute), phase(k, { neu, alt }) (Wechsel der Tagesphase) }`, dazu Funktionen als Bedingung, Wirkung und Text.
 
-### (12) Bedienung
+### (12) Figuren reagieren von sich aus
 
-Oben links: Wochentag, Urlaubszeit, Phase bzw. Themenabend, Wetter, Ort, aktive Zustände. Unten links: Tasche (Dinge benutzen, Kleidung
-an und aus, Bändchen), Tagebuch (Größen, Zustände, Ruf, heute und gestern), Album (Sammlungen), Test. Gespräch, Karte, Aktivität,
-Platz und Mission erscheinen als Blatt unten. Pakete bauen keine eigene Oberfläche; fehlt etwas, Notausgang (unten). Eigene CSS nur
-für eigene Bilder: `css/ibiza/<paket>.css`, Klassen `.iw-<paket>-…`.
+```js
+nah: [   // an der Figur. Kommt die Gruppe näher als r Felder, reagiert sie mit dem ersten Eintrag, der gilt und noch nicht verbraucht ist.
+  { wenn: { traegt: { tag: 'sonnenschutz' } }, r: 3, sagt: 'Der Hut steht dir. Endlich.', einmal: 'tag', wirkung: { laune: 2 } },   // einmal: 'tag' (Vorgabe) | 'immer' | 'besuch'
+  { wenn: { zustand: 'betrunken' }, sagt: 'Jetzt ist aber gut.' },
+  { wenn: { hat: 'liegen-broetchen' }, r: 5, kommt: true, sagt: 'Miau.', einmal: 'besuch' },     // kommt zur Gruppe (bleibt: Sekunden, Vorgabe 8)
+  { r: 2.5, flieht: 6, einmal: 'besuch' },                                                         // läuft 6 Felder weg
+  { r: 3, sagt: ['Junge!', 'Da bist du ja.'], einmal: 'besuch' },
+],
+plausch: [   // Figuren, die beieinander stehen (weniger als 3 Felder), reden miteinander, wenn die Gruppe in der Nähe ist: Zeilen abwechselnd
+  ['Hast du die Liegen gesehen?', 'Alle weg. Seit sechs.'],
+  { wenn: { wetter: 'regen' }, zeilen: ['Das zieht gleich vorbei.', 'Das sagst du seit Dienstag.'] },
+],
+```
+Die Sprechblase steht über der Figur, sie schaut zur Gruppe. `wenn` darf alles fragen (Kleidung, Zustand, Tasche, Ruf, Gedächtnis,
+`bei`, `tut`, Team). `einmal: 'besuch'` = jedes Mal, wenn man neu herankommt. Der Gesprächspartner beim Plausch ist die nächste
+Figur daneben (mit `mit` oder `zusammen` ist das die Begleitung). Die eigenen Rüther kommentieren über `sprueche` (Baustein 4).
 
-### (13) Ortsdaten
+### (13) Bedienung
 
-`js/ibiza/orte.gen.js`: `ORTE[<id>] = { name, map: 'out' | '<Innenraum>', rect: [x0, y0, x1, y1], kind, tags, spots: { sitz: [[x, y], …],
-theke, liege, bett, stehen, schlange, tuer: [[x, y, '<ziel>']] } }` in Kacheln der jeweiligen Karte. Jetzt vorläufig: `lobby-palace`,
-`rezeption`, `salinas`, `la-sal`, `la-sal-tuer`, `xtra-time`, `pool-palace`, `shop`. Der Karten-Agent ersetzt die Datei durch die
-vollständige Fassung; Pakete lesen sie nur. Fehlt ein Ort oder Platz, den ein Paket braucht: im Bericht nennen, nicht selbst
-eintragen (bis dahin mit `at: [x, y]` arbeiten).
+Oben links: Wochentag, Urlaubszeit, Phase bzw. Themenabend, Wetter, Ort (im Fahrzeug mit dessen Namen und dem Knopf „Aussteigen“),
+aktive Zustände. Unten links: Tasche (Dinge benutzen, Kleidung an und aus, Bändchen), Tagebuch (Größen, Zustände, Ruf, heute und
+gestern), Album (Sammlungen), Test. Gespräch, Karte, Aktivität, Platz, Fahrzeug und Mission erscheinen als Blatt unten. Pakete bauen
+keine eigene Oberfläche; fehlt etwas, Notausgang (unten). Eigene CSS nur für eigene Bilder: `css/ibiza/<paket>.css`, Klassen
+`.iw-<paket>-…`.
+
+### (14) Effekte im Bild und Töne
+
+```js
+effekt: { art: 'fliegt', ort: 'xtra-time', was: 'krug', farbe: '#F2C94C', n: 8, r: 3, ms: 2600, ton: 'win' }   // Wirkung; auch eine Liste
+```
+| `art` | was man sieht | Felder |
+|---|---|---|
+| `fliegt` | n Dinge fliegen im Bogen bis r Felder weit und bleiben kurz liegen (Bier beim Tor, Brautstrauß, Bälle) | `was` (Ding-Form), `farbe`, `n`, `r`, `pfuetze: false` |
+| `spritzt` | n Tropfen stieben auseinander | `farbe`, `n`, `r` |
+| `steigt` | n Zeichen steigen auf | `was`: `rauch`, `herz`, `note`, `stern`, `z` oder eine Ding-Form; `farbe`, `n` |
+| `jubelt` | alle Figuren im Umkreis r springen, Arme hoch | `r` (Vorgabe 6), `ms` |
+| `ruft` | ein Text steht über der Stelle | `text`, `ms` |
+| `blitzt` | das ganze Bild blitzt (Kamera, Gewitter) | `farbe`, `ms` |
+| `blende` | das Bild wird kurz dunkel (Schlafen, Stromausfall) | `farbe`, `ms` |
+| `bebt` | das Bild wackelt | `ms` |
+
+Stelle: `ort` (+ `platz`, `i`, `was`) · `at` (+ `karte`) · `bei: '<figur>'` · `gruppe: true`. Ohne Angabe dort, wo es passiert (bei der
+angesprochenen Figur, an der angetippten Stelle), sonst bei der Gruppe. Zu sehen ist ein Effekt nur auf der Karte, auf der er
+stattfindet. Auslösen kann ihn alles, was eine Wirkung hat: Ereignis, Augenblick, Ansage, Gespräch, Posten, Aktivität, Ding, `nah`.
+
+`ton: 'alarm'` spielt einen Ton aus `js/audio.js` (`tap`, `hit`, `special`, `warn`, `win`, `lose`, `throw`, `catch`, `levelup`,
+`quest`, `click`, `coin`, `wave`, `step`, `alarm`, `steal`, `gas`, `bells`, `pfeifen`, `knall`, `glas`) oder eigene Töne als Daten:
+`ton: [{ f: 523, t: 0.1 }, { f: 784, f2: 392, type: 'sine', t: 0.2 }]`.
+
+### (15) Schlangen
+
+```js
+schlangen: { 'gastro-la-sal': { kopf: { ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }, ort: 'la-sal-terrasse', ab: '07:00', takt: 2, richtung: [0, 1], laenge: 14, abstand: 0.9 } },
+```
+- `kopf` = Stelle, an der bedient wird (`ort` + `platz` + `i`/`was` oder `at` + `karte`). Die Stellplätze laufen von dort weg, in
+  `richtung` (ohne: dorthin, wo am meisten Platz ist), an Hindernissen biegt die Schlange ab. `ort` = Ort, zu dem sie zählt
+  (Andrang, `bei`, und für die Aktivität `anstehen`).
+- `ab`: ab wann bedient wird (`'07:00'`, ein Zeitraum oder mehrere; ohne: immer). `takt`: alle so viele Urlaubsminuten ist die
+  Nächste dran.
+- **Figuren** stehen mit dem Planeintrag `{ von, schlange: '<id>' }` an. Wer früher kommt, steht weiter vorn; alle rücken auf, wenn
+  vorn jemand geht. Wer dran war, geht weiter zu seinem **nächsten Planeintrag** (auch wenn dessen Zeit noch nicht oder schon lange
+  gekommen ist); ruft der übernächste Eintrag, gibt sie auf. Der Eintrag nach der Schlange ist also das, wofür sie ansteht.
+- **Die Gruppe** stellt sich mit der Aktivität `anstehen` (`schlange: '<id>'`) hinten an, steht sichtbar in der Reihe, rückt vor und
+  ist dran, wenn niemand mehr vor ihr steht und bedient wird. Wer nach ihr kommt, steht hinter ihr. Vordrängeln: Baustein 9.
+
+### (16) Fahrzeuge (auch auf dem Wasser)
+
+```js
+fahrzeuge: {
+  'strand-tretboot': { name: 'Tretboot', ort: 'wassersport', platz: 'boot', was: 'tretboot', auf: 'wasser', tempo: 0.8, text: 'Zwei Sitze, vier Pedale.',
+    zeichne: { form: 'tretboot', farbe: '#F2C94C' }, wenn: { wetter: 'schoen' }, sperre: 'Bei dem Wetter bleibt das Boot am Strand.', kostet: { sats: 200 }, pleite: '…',
+    ein: { tagebuch: 'Tretboot gemietet.', laune: 5 }, aus: { effekt: { art: 'spritzt', gruppe: true } }, zurueck: { sats: 100, sagt: 'Pfand zurück.' } },
+  'zimmer-caddy': { name: 'Golfwagen', ort: 'vorfahrt-palace', platz: 'geraet', was: 'caddy', auf: 'land', tempo: 1.8, zeichne: { form: 'caddy' }, knopf: 'Losfahren' },
+},
+```
+Das Fahrzeug steht an seiner Stelle (`ort` + `platz` + `was`/`i` oder `at` + `karte`) und ist antippbar: Blatt mit `text`, Preis und
+Knopf. Einsteigen: Die Gruppe sitzt im Fahrzeug (es ist unter ihr zu sehen), `tempo` gilt. **`auf: 'wasser'`**: Das Boot wird ins
+nächste Wasser geschoben, befahrbar sind nur Wasserfelder (Meer, Becken); aussteigen geht nur am Ufer (Knopf „Aussteigen“ oder Tipp
+aufs Land). **`auf: 'land'`**: fährt, wo man gehen kann. Beim Aussteigen bleibt das Fahrzeug stehen, wo man es lässt (bis zum
+nächsten Urlaubstag), und lässt sich dort wieder besteigen; nahe seiner Stelle abgegeben gilt `zurueck`. Wirkungen: `ein`, `aus`,
+`zurueck`. Formen: `tretboot`, `kajak`, `caddy`, `matratze`, `wagen`, oder `zeichne.bild`. Was an Bord gilt, sagen Bedingungen mit
+`fahrzeug` (Erholung über `umwelt`, Motive nur vom Wasser aus, Figuren, die einem zurufen). Durch Türen und in Missionen nimmt man es
+nicht mit.
+
+### (17) Wachen: gesehen und erwischt, auch ohne Aktivität
+
+```js
+wachen: [{ id: 'entdecken-aufsicht', tags: ['security', 'putzkolonne'], orte: ['tag:verboten'], ausser: { traegt: { tag: 'kittel' } }, wenn: { nicht: { ereignis: 'weltlauf-feueralarm' } },
+  r: 6, frist: 1.5, pause: 20, ruft: 'Halt! Nur für Personal.',
+  folge: { wirkung: { ruf: { personal: -2 } }, rede: [{ sagt: 'Hier haben Gäste nichts verloren.', wahl: [
+    { text: 'Ich suche das Fundbüro.', chance: { basis: 0.3, ruf: { personal: 0.05 }, zustand: { betrunken: -0.2 } },
+      gut: { sagt: 'Dritte Tür. Aber zügig.', wirkung: { einmal: 'entdecken-geduldet' } }, schlecht: { sagt: '…', wirkung: { versetze: { ort: 'lobby-palace.rezeption', platz: 'theke' } } } },
+    { text: 'Schon gut, ich gehe.', wirkung: { versetze: { ort: 'lobby-palace.rezeption', platz: 'theke' } } }] }] } }],
+```
+Figuren mit einem der `tags` (an der Figur oder am Planeintrag; oder `figur: '<id>'`) passen auf. Ist die Gruppe in einem der `orte`
+(und gilt `wenn`, und gilt `ausser` nicht) und sieht eine solche Figur sie (näher als `r` Felder, keine Wand dazwischen), erscheint
+über ihr ein Fragezeichen und die `frist` (Sekunden) läuft; aus dem Blick gehen lässt sie wieder ablaufen. Danach ist man erwischt:
+Die Figur kommt her (`ruft` als Sprechblase), `folge.wirkung` läuft, dann `folge.rede` als Gespräch mit ihr (Ausrede mit Würfel,
+Bestechen, Gehen) oder nur `folge.sagt`. Hinausleiten ist die Wirkung `versetze`. `pause` = Sekunden Ruhe danach. Ohne `orte` gilt
+die Regel überall (dann entscheidet `wenn`: Security bringt Volltrunkene aus der Lobby, Kellner sehen das Brötchen in der Hand).
+Der Rahmen zählt `erwischt` und `wache:<id>`. Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
+
+### (18) Bildschirme
+
+```js
+{ id: 'gastro-schirm', ort: 'xtra-time', platz: 'bildschirm', jede: true, name: 'Bildschirm',
+  schirm: [{ wenn: { ereignis: 'gastro-spiel' }, zeigt: 'fussball', text: 'Es läuft Fußball. Laut.' }, { wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus' }, { zeigt: 'nachrichten', text: '…' }] },
+```
+Ein Punkt mit `schirm` zeichnet an seiner Stelle einen laufenden Bildschirm; der erste Eintrag, dessen `wenn` gilt, läuft. `zeigt`:
+`fussball`, `nachrichten`, `musik`, `kurs`, `rauschen`, `text` (mit `farbe`), `aus`. Antippen zeigt `text` (oder `tun`/`rede`, wenn
+angegeben). 17 Stellen `bildschirm` gibt es im Verzeichnis (Xtra Time, Fitnessraum, Kongress, Zimmer …).
+
+### (19) Geräuschkulisse je Ort
+
+```js
+orte: { 'tag:strand': { klang: [{ rauschen: { laut: 0.5, tief: 700, welle: 0.2 } }] },                                  // Meer: tiefes Rauschen, das an- und abschwillt
+        'the-stage': { klang: [{ wenn: { ereignis: 'strand-show' }, musik: { bpm: 120, noten: [60, 64, 67, 72, 67, 64], form: 'square', laut: 0.4 }, rauschen: { laut: 0.3, tief: 2000 } }] } },
+```
+Der erste Eintrag des kleinsten Orts, in dem die Gruppe steht und dessen `wenn` gilt, läuft. `rauschen: { laut: 0..1, tief: Hz
+(Tiefpass), hoch: Hz (Hochpass), welle: Hz }` (Meer, Stimmengewirr, Küche, Lüftung) und/oder `musik: { bpm, noten: [MIDI-Nummer | 0 =
+Pause | [mehrere]], form: 'triangle' | 'square' | 'sine' | 'sawtooth', laut, oktave }` (eine kleine Tonfolge in Schleife). Alles
+synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Klangfarbe der Zustände (dumpf im Kater).
+
+### (20) Die Gruppe ist zu sehen bei dem, was sie tut
+
+- **Sitzen, liegen, schwimmen:** Aktivität `dauer` mit `platz`, `haltung` oder `im: 'wasser'`; Karte mit `platz` (am Tresen, am
+  Tisch); eigene Liege mit `nutzen`. Die Gruppe nimmt die freien Plätze neben der Stelle (nie die gemalten, nie die einer Figur), das
+  echte Gesicht bleibt, dazu Körper bzw. Wasser; liegend ist es gedreht. Danach steht sie wieder, wo sie herkam.
+- **Anstehen:** in der Schlange an ihrem Platz (Baustein 15). **Fahren:** im Fahrzeug (16). **Tragen:** Kleidungsplatz `hand` (Teller,
+  Koffer; Baustein 6) und `traegt` an der Aktivität `weg` (9).
+- **Zu dritt:** Jede Figur der Gruppe bekommt ihren eigenen Platz; reichen die Plätze nicht, rücken die übrigen daneben.
+
+### (21) Tageslicht, Himmel, Zimmer
+
+- **Tageslicht** liegt als Schleier über dem Bild (morgens warm, abends golden, nachts blau): draußen voll, innen je Raum
+  `orte: { '<raum>': { licht: 0..1 } }` (Vorgabe 0,45; Grundpaket: Lobby und Fitnessraum 0,6, Zentropia 0,3, Kongress 0,2,
+  Personalbereich 0). `frei: true` = unter freiem Himmel (das Dach der Lobby): volles Licht, Regen im Bild, `draussen` gilt.
+- **Zimmer:** Jedes Zimmer ist ein Bereich seines Flügels mit eigener Tür (`kind: 'zimmer'`). Zugangsregeln mit `dicht: true` halten
+  die Gruppe draußen (Beispiel in Baustein 3). Das eigene Zimmer steht im Merker `zimmer` (`'@zimmer'`), die Zimmerkarte ist das
+  Grundding `zimmerkarte`. Zuhause wird es durch Inhalte: Punkte mit `ort: '@zimmer'` (Bett mit `schlafe`, Minibar als Karte, Safe als
+  Gespräch mit `flag: { 'zimmer-safe': '+500' }`, Balkon), `weg` mit `ziel: '@zimmer'`, `versetze: { ort: '@zimmer' }` (Aufzug).
 
 ## Feste Kennungen (Schnittstelle zwischen den Paketen)
 
@@ -380,19 +752,22 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 |---|---|
 | Figuren `familie` | `familie-hildegard`, `familie-christian`, `familie-micha`, `familie-ramona`, `familie-viktor`, `familie-maita`, `familie-joerg`, `familie-stefan`, `familie-moshe` |
 | Figuren `gaeste` | `gaeste-englaender` (Gruppe), `gaeste-kellner`, `gaeste-animateur`, `gaeste-putzkolonne`, `gaeste-poolboy`, `gaeste-rezeption`, `gaeste-security` |
-| Tags an Figuren | `familie`, `kraemer`, `englaender`, `personal` (alle vom Haus), dazu `kellner`, `security`, `animateur`, `putzkolonne`, `tier` |
+| Tags an Figuren | `familie`, `kraemer`, `englaender`, `personal` (alle vom Haus), dazu `kellner`, `security`, `animateur`, `putzkolonne`, `poolboy`, `rezeption`, `tier` |
 | Ruf-Kreise | `personal`, `englaender`, `familie`, `kraemer` |
-| Tags an Kleidung | `lange-hose`, `schick`, `sonnenschutz`, `sonnenbrille`, `badesachen` |
-| Dinge | Grundpaket `dosenbier`, `handtuch`, `zimmerkarte`; `zimmer-strohhut`, `zimmer-sonnenbrille`, `zimmer-hose`, `zimmer-sonnencreme`; `liegen-broetchen` |
+| Tags an Kleidung | `lange-hose`, `schick`, `sonnenschutz`, `sonnenbrille`, `badesachen`, `weiss` (Themenabend), `kittel` (sieht nach Personal aus) |
+| Dinge | Grundpaket `dosenbier`, `handtuch`, `zimmerkarte`; `zimmer-strohhut`, `zimmer-sonnenbrille`, `zimmer-hose`, `zimmer-sonnencreme`; `liegen-broetchen`; `gastro-teller` |
 | Sammlungen | `gastro-cocktails`, `gastro-buffet`, `entdecken-fotos`, `entdecken-fund`, `entdecken-tiere`, `zimmer-tiere` (Handtuch-Tiere), `gaeste-stempel` |
-| Ereignisse `weltlauf` | `weltlauf-reisebus`, `weltlauf-hochzeit`, `weltlauf-jga`, `weltlauf-stromausfall`, `weltlauf-feueralarm` |
-| Merker (`flag`) | `zimmer` = Kennung des Flügels mit dem eigenen Zimmer (setzt `zimmer`) |
+| Ereignisse | `weltlauf-reisebus`, `weltlauf-hochzeit`, `weltlauf-jga`, `weltlauf-stromausfall`, `weltlauf-feueralarm`; `gastro-spiel` mit dem Augenblick `gastro-tor`; `gaeste-wassergymnastik`, `gaeste-bingo`, `gaeste-bogenschiessen`; `strand-minidisco`, `strand-show`, `strand-seminar` |
+| Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
+| Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
+| Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe) |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 
 Wer `offen` setzt: `gastro` für Restaurants und Bars (La Sal, Salinas, Poolbars, Xtra Time, First, Wine, Nassau, Beachouse, Portofino,
-Sa Prunera …), `zimmer` für Zentropia, Shops, Lobby, Rezeption und Flügel, `strand` für Kinderclub, Theater und Kongresszentrum.
-`zugang`-Regeln darf jedes Paket an jeden Ort hängen (verbotene Ecken, Stromausfall).
+Sa Prunera …), `zimmer` für Zentropia, Shops, Lobby, Rezeption, Flügel und Zimmer (`kind:zimmer`), `strand` für Kinderclub, Theater
+und Kongresszentrum, `entdecken` für Personalbereich, Dach und Lieferhof. `zugang`-Regeln, `wirkt`, `klang` und `wachen` darf jedes
+Paket an jeden Ort hängen.
 
 ## Wem welche Datei gehört
 
@@ -424,31 +799,51 @@ Bedingung, Wirkung und Text, `on`). Wenn nicht: die kleinste Änderung in der ge
 allgemein und datengesteuert (kein `if (paket === …)`), mit eigenem Test in der eigenen Testdatei, ohne vorhandenes Verhalten zu
 ändern; dazu der Block in der Liste von `test/ibiza-welt/rahmen.test.mjs` („Notausgang-Blöcke“), in der eigenen Übergabe und im
 Bericht. Nie über den Notausgang: `index.html`, `sw.js`, `js/ibiza/index.js`, `tools/make_sw.py`, gemeinsame Tests abschwächen. Die
-Blöcke des Rahmens selbst heißen `ibiza:welt` (`js/app.js`, `js/quest/view.js`, `js/audio.js`).
+Blöcke des Rahmens selbst heißen `ibiza:welt` (`js/app.js`, `js/quest/view.js`, `js/audio.js`, `js/quest/ibiza-weather.js`).
 
 ## Prüfpflichten
 
-`pruefePaket('<paket>')` (im Stub-Test) prüft: Kennungen; jede Figur hat einen vollständigen Tag (Eintrag um 05:30 ohne Bedingung,
-bekannte Orte und Plätze, nur Welt-Bedingungen, Bild oder Gesicht vorhanden); jedes Gespräch hat einen Einstieg, bekannte
-Bedingungen und Wirkungen, gültige Sprünge; Orte stehen in `orte.gen.js`; jede Karte hat Posten mit Wirkung und lässt sich irgendwo
-öffnen; jedes Ding ist zu bekommen, Kleidung ist zu sehen; jeder Sammlungseintrag ist erreichbar; Zustände nennen bekannte Größen und
-haben einen Auslöser; jede Aktivität hat eine gültige Form und lässt sich starten; Ereignisse und Themenabende sind gültig;
-Startpunkte haben Mission und Stelle; `clean` hält Müll aus und ist stabil; Online-Arten lehnen Müll ab; alle genannten Bilder
-existieren; die Welt läuft mit dem Paket einen Urlaubstag durch.
+`pruefePaket('<paket>')` (im Stub-Test, läuft bei jedem Testlauf) prüft für jedes Paket:
+
+- Kennungen; Verweise auf Eigenes und aufs Grundpaket (Dinge, Zustände, Größen, Sammlungen, Orte, Figuren, Karten, Aktivitäten,
+  Schlangen, Fahrzeuge, Ereignisse); bekannte Bedingungen und Wirkungen; alle genannten Bilder existieren; **kein Text nennt einen
+  Markennamen**; Stefan redet nie über Viktors Geruch.
+- **Figuren:** Bild, Gesicht oder `look`; echtes Gesicht nur für Rüthers, Moshe, Maita; der Tag beginnt um 05:30 mit einem Eintrag
+  ohne Bedingung; bekannte Orte und Plätze (mit `was`), Ding-Formen, nur Welt-Bedingungen; **für jeden Wochentag, jedes Wetter
+  (schön, Regen, Flut, nach der Flut) und jede Phase steht jede Figur an einer Stelle, die es gibt, oder ist bewusst weg**; jede
+  Stelle ihres Plans ist zu Fuß erreichbar; Gespräche haben einen Einstieg, gültige Sprünge, Würfel mit `gut` und `schlecht`;
+  `nah` und `plausch` sind vollständig.
+- **Orte:** stehen im Verzeichnis (oder `kind:`/`tag:` mit Treffer); Zugangsregeln haben einen Text; `klang` und `licht` gültig.
+- **Punkte:** Stelle vorhanden (auch mit `was`, `i`, `jede`); `tun`, `rede` oder `schirm` (oder `passiv` mit Bild bzw. Ding).
+- **Karten:** jeder Posten hat eine Wirkung und eine eigene Kennung; die Karte lässt sich irgendwo öffnen; Plätze vorhanden.
+- **Dinge:** jedes ist irgendwo zu bekommen; Kleidung ist zu sehen. **Sammlungen:** jeder Eintrag ist erreichbar.
+- **Zustände:** bekannte Größen, Bedingung oder Auslöser. **Aktivitäten:** gültige Form, lassen sich starten, Plätze und Ziel
+  vorhanden. **Fahrzeuge:** Stelle, Form, Wasser in der Nähe. **Schlangen:** Kopf vorhanden, jemand steht an. **Wachen:** wer, wo,
+  Folge. **Ereignisse, Augenblicke, Themenabende, Ansagen:** gültig. **Startpunkte:** Mission und Stelle.
+- `clean` hält Müll aus und ist stabil; Online-Arten lehnen Müll ab; die Welt läuft mit dem Paket einen Urlaubstag durch.
 
 Darüber hinaus Pflicht je Paket, mit eigenen Tests (`testWelt()` aus `hilfe.mjs` fährt die Welt ohne Browser, Vorbild
 `test/ibiza-welt/probe.test.mjs`):
-- `familie`, `gaeste`: jede Figur zu jeder Phase am gewollten Ort (auch bei Regen, Flut, nach der Flut, bei jedem Ereignis); zu jedem
-  Ort und jeder Phase des Plans ein eigener Spruch; Bestechen, Gedächtnis und Ruf wirken in einem späteren Gespräch.
+
+- **alle:** Zu jedem der eigenen Punkte der 33 ein Test, der die Folge belegt (nicht nur „es gibt einen Text“): etwas im Stand ist
+  danach anders und wirkt später (in einem zweiten Gespräch, am nächsten Urlaubstag, bei einer anderen Figur). Jede Figur, jeder
+  Punkt, jede Karte, jede Aktivität ist im Test mindestens einmal durch die Laufzeit benutzt.
+- `familie`, `gaeste`: jede Figur zu jeder Phase am gewollten Ort (auch bei Regen, Flut, nach der Flut, an jedem Wochentag mit
+  eigenem Programm, bei jedem Ereignis, das sie betrifft); zu jedem Ort und jeder Phase ihres Plans ein eigener Spruch (`rede` mit
+  `bei`/`tut`/`zeit`); mindestens eine `nah`-Reaktion und ein Plausch je Hauptfigur; Bestechen, Gedächtnis und Ruf wirken in einem
+  späteren Gespräch; Engländer legen Handtücher und nehmen einander und der Gruppe Plätze weg.
 - `gastro`: jede Karte zu ihren Zeiten bestellbar, jeder Posten wirkt spürbar anders (kein Posten ohne Größe), Cocktailkarte und
-  Buffet-Pass vollständig sammelbar, drei Drinks führen zu `betrunken`, Bändchen- und Preisregeln greifen.
-- `zimmer`: Kleidung kaufen, tragen, sichtbar, Dresscode öffnet die Tür; Bändchen wechseln; Zimmerkarte verlieren und zurück;
-  Handtuch-Tier wechselt je Urlaubstag, alle sammelbar.
-- `entdecken`: jedes Motiv, Tier und Fundstück unter seiner Bedingung erreichbar (Stelle begehbar, Bedingung tritt ein).
+  Buffet-Pass vollständig sammelbar, drei Drinks führen zu `betrunken`, Bändchen-, Euro- und Preisregeln greifen; die Schlange vor
+  dem La Sal füllt sich, wird bedient und leert sich; beim Tor fliegt Bier, der Bildschirm zeigt das Spiel.
+- `zimmer`: Kleidung kaufen, tragen, sichtbar, Dresscode öffnet die Tür; Bändchen wechseln; Zimmerkarte verlieren (Tür bleibt zu)
+  und zurück; schlafen beendet den Tag; Minibar, Safe, Balkon tun etwas; Handtuch-Tier wechselt je Urlaubstag, alle sammelbar;
+  Viktor kommt ohne Dusche nicht in die Sauna.
+- `entdecken`: jedes Motiv, Tier und Fundstück unter seiner Bedingung erreichbar (Stelle begehbar, Bedingung tritt ein); in jeder
+  verbotenen Ecke passt jemand auf, Erwischtwerden hat Folgen, es gibt je einen Weg, ungesehen durchzukommen.
 - `strand`, `weltlauf`: jede Vorstellung, jeder Themenabend und jedes Ereignis findet statt, wird angesagt und ändert sichtbar
-  Tagesabläufe; „nach der Flut“ ändert Orte und Figuren.
-- `liegen`: Reservieren gegen Engländer und gegen den anderen Spieler (Online-Art mit eigenem Merge-Test), Ruf ändert Wartezeiten,
-  Schmuggeln gelingt und scheitert je nach Runde des Personals.
+  Tagesabläufe (und Bild, Ton oder Bildschirme); „nach der Flut“ ändert Orte und Figuren; das Tretboot fährt und kommt zurück.
+- `liegen`: Reservieren gegen Engländer und gegen den anderen Spieler (Online-Art mit eigenem Merge-Test), Hinlegen, Wegräumen mit
+  Folgen, Ruf ändert Wartezeiten, Schmuggeln gelingt und scheitert je nach Runde des Personals.
 - `missionen`: jede Mission ein Durchlauf mit der echten Engine bis zum Erfolg, Start aus der Welt, Buchung.
 
 Testbefehl (alles muss durchlaufen): `node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs"`. Lastabhängige
@@ -458,21 +853,32 @@ Konsole ohne Fehler; gibt es keine Browser-Werkzeuge, steht das im Bericht.
 ## Starten und Stellen
 
 - Server aus dem eigenen Worktree: `python tools/serve.py <port>`; `http://localhost:<port>/?debug=1&slot=7` (eigener Spielstand
-  `ruether-go-7`), `localStorage['ruether-go-pin'] = 'ok'`, Service Worker abmelden, Handybreite. Im Debug-Menü „Alle Rüthers fangen“,
+  `ruether-go-7`), `localStorage['ruether-go-pin'] = 'ok'`, Handybreite. Auf dem lokalen Testserver gibt es keinen Service Worker
+  mehr (`index.html` meldet dort keinen an und räumt einen alten ab): Jede Datei kommt frisch. Im Debug-Menü „Alle Rüthers fangen“,
   dann „Ibiza erkunden (Vorschau August)“. Die Welt merkt sich die Stelle und setzt dort fort.
-- Knopf **Test** in der Welt: Phase und Wochentag anspringen, +1 Stunde, Wetter der Welt (`schoen`, `regen`, `flut`, `nachflut`, nach
-  Plan), jede Größe per Regler, alle Dinge, Bändchen wechseln, Stand zurücksetzen. Das Wetter der Welt ändert Figuren, Bedingungen
-  und Zustände; Regen und Flut im Bild löst weiter der Knopf „Regen“ der Vorschau aus (er wirkt auch auf die Welt).
-- Konsole: `__welt.stelle({ zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: { … }, neu: true })`,
-  `__welt.sprich('<figur>')`, `__welt.punkt('<punkt>')`, `__welt.tun({ karte | aktivitaet | mission | … })`, `__welt.stand`, `__welt.lage`,
-  `__welt.hud()`, `__welt.blatt`. Die Gruppe versetzen: `for (const u of __quest.debug().st.units) { u.x = 55.5; u.y = 105.5; u.path = []; }`.
+- Knopf **Test** in der Welt: Phase und Wochentag anspringen, +1 Stunde, Wetter (`schoen`, `regen`, `flut`, `nachflut`, nach Plan;
+  **das Bild geht mit**: Regen und Flut sind zu sehen), jede Größe per Regler, alle Dinge, Bändchen wechseln, Stand zurücksetzen,
+  **zum nächsten Ereignis springen** (ein Knopf je Ereignis und Augenblick).
+- Konsole: `__welt.stelle({ zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: { … }, ereignis: 'gastro-tor', neu: true })`,
+  `__welt.sprich('<figur>')`, `__welt.punkt('<punkt>')` (bei `jede`: `'<punkt>#0'`), `__welt.tun({ karte | aktivitaet | mission | fahrzeug | platz | … })`,
+  `__welt.versetze({ ort: 'xtra-time' })` (auch auf eine andere Karte), `__welt.steigEin('<fahrzeug>')`, `__welt.steigAus()`,
+  `__welt.effekt({ art: 'fliegt', gruppe: true })`, `__welt.stand`, `__welt.lage`, `__welt.hud()`, `__welt.blatt`, `__welt.pose`,
+  `__welt.effekte`, `__welt.blasen`. Die Gruppe versetzen: `for (const u of __quest.debug().st.units) { u.x = 55.5; u.y = 105.5; u.path = []; }`.
+  Durch eine echte Tür gehen: `const d = __quest.debug(), o = d.st.objs.find(o => d.st.legend[o.ch]?.enter === 'gym'); d.send({ type: 'interact', unit: 0, obj: o.id })`.
+- Das Probe-Paket im Browser ansehen (nur zum Ausprobieren, nie einhängen):
+  `const I = await import('/js/ibiza/index.js'); I.installiere((await import('/test/ibiza-welt/probe/paket.js')).default)`.
 - Ein Zeitsprung lässt höchstens vier Urlaubsstunden auf den Zustand wirken; ein Sprung über das Tagesende löst die Nacht aus.
-- In Tests: `testWelt({ t, sats, team, rng, online, wetter })` → `{ welt, e, view(karte, x, y), vor(minuten) }`; `fakeG()` für das Zeichnen.
+- In Tests: `testWelt({ t, sats, team, rng, online, wetter })` → `{ welt, e, view(karte, x, y, n), vor(minuten) }` (`n` = Figuren der
+  Gruppe; `e.gesagt`, `e.versetzt`, `e.toene`, `e.kulisse`, `e.gesendet`, `e.missionen` halten fest, was die Welt nach außen tat);
+  `fakeG()` für das Zeichnen. Echte Zeit vergeht mit `T.e.t += ms; T.welt.takt(ms)` (Figuren, die herkommen oder fliehen, brauchen sie).
 
 ## Offen im Rahmen
 
-- `orte.gen.js` ist vorläufig (acht Orte). Die Tests des Rahmens nennen diese acht; ändert der Karten-Agent ihre Kennungen oder
-  Plätze, sind `test/ibiza-welt/probe/paket.js` und die Tests anzupassen.
-- Bei `dauer` sieht man die eigene Figur nicht sitzen oder liegen. Geräusche gibt es nur als Klangfarbe (dumpf), keine eigenen Töne
-  je Ort. Tageslicht liegt nur draußen über dem Bild.
 - Zwei-Spieler-Plätze sind gegen den echten Bus nicht geprüft (lokal ist die Online-Welt aus), nur der Merge im Test.
+- Die Geräuschkulisse ist nur per Test belegt (die Welt meldet die richtigen Daten an `js/audio.js`); gehört hat sie noch niemand.
+- Wer schläft, ist der gemeinsamen Uhr bis zur nächsten Pause voraus und sieht in dieser Zeit einen anderen Urlaubstag als der
+  andere Spieler (Ereignisse, Wochentag). Geteilte Plätze stimmen trotzdem (echte Zeit).
+- Im Gedränge (mehr als 160 Figuren im Bild) weichen Figuren einander nicht aus. Örtliche Abweichungen (Figur bleibt stehen, kommt
+  her) sieht der andere Spieler nicht.
+- Die Gruppe im Fahrzeug nimmt keine Figuren mit; Figuren selbst fahren keine Fahrzeuge.
+- Regen im Bild gibt es draußen und auf dem Dach; Flut nur draußen (Innenräume laufen nicht voll).
