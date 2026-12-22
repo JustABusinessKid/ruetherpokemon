@@ -10,7 +10,7 @@ export const KAMERA = E('kamera'), TELE = E('tele'), FOTOS = E('fotos'), FUND = 
 export const VERMERK = E('vermerk'), GEDULDET = E('geduldet'), HAUSVERBOT = E('hausverbot'), ABGELENKT = E('abgelenkt'), SCHLUESSEL = E('f-generalschluessel');
 export const SARDINE = E('sardine'), BROT = E('brotrest'), FEIGE = E('feige'), STRAUSS = E('strauss');
 export const KITTEL = { tag: 'kittel' };
-export const und = (...b) => b.filter(Boolean);              // Liste von Bedingungen = alle (ohne Lücken)
+export const und = (...b) => b.flat().filter(Boolean);              // Liste von Bedingungen = alle (ohne Lücken)
 export const REGEN = { wetter: ['regen', 'flut'] }, SCHOEN = { wetter: 'schoen' };
 // Tagesplan mit Ausweichen: Bei Regen und Flut gilt zu jeder Zeit der Ausweich-Eintrag (ohne Angabe: nicht zu sehen; null: kein Ausweichen)
 export const plan = (normal, regen = { weg: true }) => (regen === null ? normal : normal.flatMap(e => (e.weg ? [e] : [{ von: e.von, ...regen, wenn: REGEN }, e])));
