@@ -15,7 +15,7 @@ const wagenBei = t => { const k = t % (2 * (FAHRT + HALT)), p = k < FAHRT ? k / 
 export const radius = st => LUEFTEN.r * (1 - 0.6 * st.meter);
 
 const regie = {
-  bilder: ['hose', 'eis', 'sprenger', 'schild', 'sonnenschirm', 'wasserwagen', 'bermuda'].map(A).concat('q-dose', 'q-valve', 'fx-gas'),
+  bilder: ['hose', 'beine-lang', 'eis', 'sprenger', 'schild', 'sonnenschirm', 'wasserwagen', 'bermuda'].map(A).concat('q-dose', 'q-valve', 'fx-gas'),
   start(st) {
     st.regie = { durch: 0, stuerme: 0, spritz: 0, cp: { ...st.units[0].start }, ruhe: 0, zu: {}, schirm: 0, duft: 0, duftAn: 0, spur: 0, lueften: false, phase: 'weg', ja: 0, ober: null, check: 0, checkT: 0, gesagt: 0, wagen: wagenBei(0) };
     st.objective.total = st.objective.min = 5;
@@ -136,7 +136,7 @@ const regie = {
   },
   tipp(sx, sy, st) {
     const k = st.regie.knopf; if (k && Math.abs(k.x - sx) < 34 && Math.abs(k.y - sy) < 34) { st.regie.lueften = true; return true; }
-    return tippZeiger(sx, sy, st);
+    return st.regie.phase === 'weg' ? null : tippZeiger(sx, sy, st); // unterwegs zeigt der Randzeiger nur die Richtung: Den Weg sucht der Spieler aus, ein Tipp daneben schickt ihn nicht quer durchs Wasser
   },
   male(ebene, st, V) {
     const S = st.regie, { g, TILE } = V, u = st.units[0], p = V.upos(u), t = st.time, px = p.x * TILE, py = p.y * TILE;
@@ -152,7 +152,7 @@ const regie = {
         if (e.type === 'iw-kellner') { if (e.ja) { V.label(x, y - 24, 'überzeugt', F.gruen, 11); continue; } const sieht = t >= (e.weg || 0) && imBlick(st, e, u), ok = st.meter < NASS_AB; if (sieht) { kegel(V, st, e, ok ? F.gruen : F.blau, 0.35); blase(V, x, y, ok ? 'hose' : 'sprenger', ok ? F.gruen : F.blau); } else blase(V, x, y, 'bermuda', F.grau); if (e.schau) V.bar(x, y + 18, 30, e.schau / SCHAU, F.gold, 4); }
         if (e === S.ober) { V.bar(x, y + 18, 34, S.checkT / PRUEF, F.gold, 5); blase(V, x, y, st.meter < (S.check === N - 1 ? 0.35 : NASS_AB) ? 'hose' : 'sprenger', st.meter < (S.check === N - 1 ? 0.35 : NASS_AB) ? F.gruen : F.blau); }
       }
-      beine(V, st, 'hose', 24);
+      beine(V, st, 'beine-lang');
       for (const e of st.enemies) if (e.hat) { const q = V.pos(e); V.sprite(V.img(`art/${e.hat}.png`), q.x * TILE + 12, q.y * TILE - 4, 16); }
       return;
     }
@@ -162,7 +162,7 @@ const regie = {
       for (const o of st.objs) if (o.zoneOn) strahl((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch].zone.r * TILE);
       if (!S.wagen.steht) strahl(S.wagen.x * TILE, S.wagen.y * TILE + 14, 3.1 * TILE, 34);
       if (u.thing === 'schirm') { V.sprite(V.img(`art/${A('sonnenschirm')}.png`), px, py - 34, 58); V.bar(px, py - 66, 34, S.schirm / 0.75, F.gruen, 4); }
-      if (st.meter > 0.3) { g.fillStyle = '#50BEEB'; for (let k = 0; k < 3; k++) { const q = (V.rt / 700 + k / 3) % 1; g.fillRect(px - 7 + k * 7, py + 20 + q * 10, 2, 4); } }
+      if (st.meter > 0.3) { g.fillStyle = '#50BEEB'; for (let k = 0; k < 3; k++) { const q = (V.rt / 700 + k / 3) % 1; g.fillRect(px - 7 + k * 7, py + 34 + q * 8, 2, 4); } }
       const n = t < S.duftAn ? 16 : st.meter < 0.6 ? 3 : 1; g.fillStyle = '#9BE36B'; for (let k = 0; k < n; k++) { const q = (V.rt / 1100 + k * 0.31) % 1, a = k * 2.4, r = t < S.duftAn ? q * radius(st) * TILE : 16; g.globalAlpha = 0.85 * (1 - q); g.fillRect(Math.round(px + Math.cos(a) * r + Math.sin(q * 7 + k) * 3), Math.round(py + (t < S.duftAn ? Math.sin(a) * r : -10 - q * 16)), 4, 4); } g.globalAlpha = 1;
       return;
     }

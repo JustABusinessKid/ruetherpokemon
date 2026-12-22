@@ -151,6 +151,16 @@ def hose(farbe, dunkel, kurz=False, muster=None):
     return f
 
 
+def beine_kurz(d):  # was die Kellner sehen: Bermuda, Knie, Tennissocken in Sandalen
+    r(d, 8, 4, 23, 7, (212, 120, 50)); r(d, 8, 7, 23, 11, (242, 153, 74)); r(d, 8, 11, 14, 14, (242, 153, 74)); r(d, 17, 11, 23, 14, (242, 153, 74)); r(d, 10, 9, 11, 10, W); r(d, 19, 8, 20, 9, TEAL); r(d, 12, 12, 13, 13, GOLD)
+    for x in (9, 18):
+        r(d, x, 15, x + 4, 23, SKIN); r(d, x + 1, 17, x + 3, 18, (236, 150, 130)); r(d, x, 20, x, 20, (150, 100, 70)); r(d, x + 3, 21, x + 3, 21, (150, 100, 70)); r(d, x, 23, x + 4, 26, W); r(d, x, 24, x + 4, 24, RED); r(d, x - 1, 27, x + 5, 28, HOLZ_D)
+
+
+def beine_lang(d):
+    r(d, 8, 4, 23, 11, (44, 48, 60)); r(d, 8, 11, 14, 26, (44, 48, 60)); r(d, 17, 11, 23, 26, (44, 48, 60)); r(d, 11, 8, 11, 26, (78, 84, 100)); r(d, 20, 8, 20, 26, (78, 84, 100)); r(d, 14, 4, 17, 5, GOLD); r(d, 7, 26, 14, 28, (90, 50, 30)); r(d, 17, 26, 24, 28, (90, 50, 30))
+
+
 def tuch(d):  # Tischdecke
     r(d, 6, 7, 25, 24, W); r(d, 6, 24, 9, 27, W); r(d, 13, 24, 17, 28, W); r(d, 21, 24, 25, 26, W); r(d, 6, 11, 25, 12, RED); r(d, 6, 18, 25, 19, RED); r(d, 11, 7, 12, 24, RED); r(d, 19, 7, 20, 24, RED)
 
@@ -218,6 +228,6 @@ if __name__ == "__main__":
     figure("oberkellner", (70, 24, 34), (50, 14, 24), (30, 26, 26), legs=(26, 26, 32), hair_style="side", extra=fliege, smile=False)
     for n, f in [("flan", flan), ("torte", torte), ("eis", eis), ("melone", melone), ("pudding", pudding), ("kuehlbox", kuehlbox), ("glocke", glocke), ("stuhl", stuhl), ("fass", fass), ("hahn", hahn), ("bier", bier),
                  ("bohle", bohle), ("schirm", schirm), ("hose", hose((44, 48, 60), (28, 30, 40))), ("bermuda", hose((242, 153, 74), (212, 120, 50), True, (W, TEAL, GOLD))), ("leggings", hose((240, 80, 150), (200, 50, 120), False, ((255, 200, 60),))),
-                 ("badehose", hose(TEAL, (40, 150, 136), True, (W,))), ("schlafanzug", hose((170, 200, 236), (130, 160, 206), False, (W, GOLD))), ("tuch", tuch), ("speisekarte", speisekarte), ("handtasche", handtasche),
+                 ("badehose", hose(TEAL, (40, 150, 136), True, (W,))), ("schlafanzug", hose((170, 200, 236), (130, 160, 206), False, (W, GOLD))), ("beine-kurz", beine_kurz), ("beine-lang", beine_lang), ("tuch", tuch), ("speisekarte", speisekarte), ("handtasche", handtasche),
                  ("zimmerkarte", zimmerkarte), ("waeschewagen", waeschewagen), ("telefon", telefon), ("sprenger", sprenger), ("foen", foen), ("schild", schild), ("sonnenschirm", sonnenschirm), ("wasserwagen", wasserwagen)]:
         icon(n, f)

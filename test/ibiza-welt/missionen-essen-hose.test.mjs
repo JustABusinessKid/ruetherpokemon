@@ -38,7 +38,7 @@ for (const v of ['eine', 'zwei']) test(`Die Wäsche, ${v}: aufschließen, Schran
   const S = spiel('iw-hose-flur', v, 1), { st, u } = S, R = st.regie, d = st.doors[0];
   assert.equal(u.thing, 'karte'); assert.ok(S.bis(() => ({ type: 'door', unit: 0, door: d.id }), () => !d.locked));
   S.nutze(S.obj('w')[0]); assert.ok(R.weiss); for (let i = 0; i < 6 && !st.over; i++) { S.bis(() => wagen(S, R, u), () => u.thing === 'hose', 400_000); assert.equal(u.thing, 'hose'); S.bis(() => ({ type: 'move', unit: 0, to: { x: 21, y: 24 } }), () => u.thing !== 'hose', 60_000); } // die Etagendame nimmt sie ihm vielleicht wieder ab
-  assert.equal(st.result, 'success', `${st.reason}`); assert.ok(R.versucht >= 3, 'die Hose liegt nie obenauf'); console.log(`  ${v}: ${sek(st)}, ${R.versucht} Säcke`);
+  assert.equal(st.result, 'success', `${st.reason}`); assert.ok(R.versucht >= (v === 'zwei' ? 4 : 3), 'die Hose liegt nie obenauf und nie im zuerst durchwühlten Wagen'); console.log(`  ${v}: ${sek(st)}, ${R.versucht} Säcke`);
 });
 
 test('Die Wäsche: Viktor darf auf dem Flur sein, aber nicht am Wagen; Erwischt heißt Hose zurück, viermal heißt Dusche', () => {
@@ -108,7 +108,7 @@ test('Trocken bleiben, Lüften: vertreibt Kinder und Engländer, reicht mit nass
   st.meter = 0; stell(); R.lueften = true; S.takt(); assert.equal(kind.flucht, 0, 'Abklingzeit'); R.duft = 0; R.spur = 0; stell(); S.warte(300); assert.ok(!spa.jagt, 'aus der Ferne riecht sie nichts');
   R.lueften = true; S.takt(); assert.ok(kind.flucht > st.time); const d = Math.hypot(kind.x - u.x, kind.y - u.y); S.warte(3000); assert.ok(Math.hypot(kind.x - u.x, kind.y - u.y) > d + 2, 'läuft weg'); assert.ok(spa.jagt, 'die Frau vom Spa hat die Spur');
   st.meter = 0; assert.ok(S.warte(20_000, () => st.meter > 0.2), 'und braust ihn ab');
-  const p = m => m.regie.tipp; S.st.regie.knopf = { x: 40, y: 500 }; assert.equal(p(st.mission)(45, 505, st), true); assert.equal(R.lueften, true, 'der Knopf lüftet');
+  const p = m => m.regie.tipp; S.st.regie.knopf = { x: 40, y: 500 }; assert.equal(p(st.mission)(45, 505, st), true); assert.equal(R.lueften, true, 'der Knopf lüftet'); R.zeiger = [{ x: 200, y: 60, zu: { x: 117, y: 49, genau: true } }]; assert.equal(p(st.mission)(200, 60, st), null, 'unterwegs kein Autopilot zum Ziel'); R.phase = 'auftritt'; assert.ok(p(st.mission)(200, 60, st));
 });
 
 test('Der Auftritt: Kellner müssen die trockene Hose im Stehen sehen, nasse zählt nicht, Überzeugte fangen Kinder ab, der Oberkellner prüft fünfmal', () => {
@@ -125,8 +125,8 @@ test('Die Karte zeigt im Bild, was zählt: im Kegel mit nackten Beinen rot mit B
   const { fakeG } = await import('./hilfe.mjs'), S = spiel('iw-hose-karte', 'nord', 1), { st, u } = S, k = st.enemies.find(e => e.type === 'iw-kellner'), nichts = () => {};
   const male = () => { const bilder = [], farben = [], g = fakeG(), G = new Proxy(g, { set(t, a, v) { if (a === 'fillStyle' || a === 'strokeStyle') farben.push(v); t[a] = v; return true; } }); const V = { g: G, TILE: 32, img: x => x, sprite: x => bilder.push(x), bar: nichts, label: nichts, pos: e => e, upos: q => q, rt: 1, gt: 1, feld: { x0: 0, y0: 0, x1: 1, y1: 1 } }; for (const e of ['figuren', 'oben']) st.mission.regie.male(e, st, V); return { bilder: bilder.map(b => b.split('/').pop()), farben }; };
   st.enemies.splice(0, st.enemies.length, k, st.enemies.find(e => e.type === 'hildegard')); k.i = 0; Object.assign(u, { x: 33.5, y: 37.5, immuneUntil: 1e9 }); Object.assign(k, { x: 36.5, y: 37.5, dir: Math.PI, path: [], waitUntil: 1e9 }); st.regie.deckung = null;
-  let b = male(); assert.equal(b.bilder.filter(x => x === 'bermuda.png').length, 2, 'an den Beinen und in der Blase'); assert.ok(b.farben.includes('#E0634C'));
+  let b = male(); assert.ok(b.bilder.includes('beine-kurz.png') && b.bilder.includes('bermuda.png'), 'an den Beinen und in der Blase'); assert.ok(b.farben.includes('#E0634C'));
   st.regie.deckung = 'karte'; b = male(); assert.ok(b.bilder.includes('speisekarte.png') && b.farben.includes('#5BB55A') && !b.farben.includes('#E0634C'));
-  st.regie.deckung = null; k.dir = 0; b = male(); assert.equal(b.bilder.filter(x => x === 'bermuda.png').length, 1, 'schaut keiner, keine Blase');
+  st.regie.deckung = null; k.dir = 0; b = male(); assert.ok(b.bilder.includes('beine-kurz.png') && !b.bilder.includes('bermuda.png'), 'schaut keiner, keine Blase');
   u.held = { until: 1e9, by: 0, out: true }; b = male(); assert.ok(b.bilder.includes('hose.png'), 'Rauswurf: das nicht, das ja');
 });
