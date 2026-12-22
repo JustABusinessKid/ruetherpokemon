@@ -182,7 +182,7 @@ const ueber = [
 ];
 const stelle = ({ m, j, jo, jb, ...x }) => x;
 const maitaZeile = v => (v.weg ? v : { ...stelle(v), tut: v.m[0], spruch: v.m.slice(1) });
-const joergZeile = v => (v.weg ? v : v.jo ? { ...v.jo, wenn: v.wenn } : { mit: MA, wenn: v.wenn, als: { ...v.als, bild: v.jb }, legt: v.legt, ab: v.ab, bis: v.bis, tut: v.j[0], spruch: v.j.slice(1) });
+const joergZeile = v => (v.weg ? v : v.jo ? { ...v.jo, wenn: v.wenn } : { mit: MA, wenn: v.wenn, als: { ...v.als, ansicht: v.jb }, legt: v.legt, ab: v.ab, bis: v.bis, tut: v.j[0], spruch: v.j.slice(1) });
 
 const AM_POOL = ['liegt auf der reservierten Liege', 'steht an der Poolbar', 'liegt auf dem Tagesbett', 'belegt die Liegen'];
 const maitaWahl = [
@@ -232,7 +232,7 @@ const joergWahl = [
   { text: 'Was kostet das Zimmer denn normalerweise?', wenn: { einmal: 'familie-preis' }, wirkung: { einmal: 'familie-preis' }, weiter: 'preis1' },
   { text: 'Hast du was aus der Apotheke dabei?', tun: { karte: 'familie-reiseapotheke' } },
   { text: 'Wollen wir uns mal treffen?', weiter: 'treffen' },
-  { text: 'Ich hätte da ein Ferienwohnrecht. Sehr exklusiv.', wenn: { hat: 'familie-wohnrecht', einmal: 'familie-verkauf' }, wirkung: { einmal: 'familie-verkauf' }, chance: { basis: 0.3, ruf: { kraemer: 0.03 }, traegt: { schick: 0.15 }, zustand: { betrunken: -0.2 } },
+  { text: 'Ich hätte da ein Ferienwohnrecht. Sehr exklusiv.', wenn: { hat: 'familie-wohnrecht', einmal: 'familie-verkauf', nicht: { merk: { wohnrecht: 1 } } }, wirkung: { einmal: 'familie-verkauf' }, chance: { basis: 0.3, ruf: { kraemer: 0.03 }, traegt: { schick: 0.15 }, zustand: { betrunken: -0.2 } },
     gut: { sagt: 'Woche 47? Die hat nicht jeder. Maita, wir haben jetzt Eigentum auf Ibiza. Hier, das ist der Apothekenpreis.', wirkung: { nimm: { 'familie-wohnrecht': 1 }, flagWeg: 'familie-wohnrecht-plus', sats: 2600, merke: { wohnrecht: 1 }, flag: 'familie-wohnrecht-joerg', ruf: { kraemer: 2 }, sammle: { 'familie-album': 'familie-a-verkauft' }, tagebuch: 'Das Ferienwohnrecht gehört jetzt Jörg. Er findet es exklusiv.' } },
     schlecht: { sagt: 'Als Apotheker lese ich Beipackzettel. Auch diesen. Nein. Heute nicht.', wirkung: { ruf: { kraemer: -1 } } } },
   TSCHUESS,
