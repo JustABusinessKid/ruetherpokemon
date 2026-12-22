@@ -3,6 +3,7 @@
 // Spielstand save.event.gifts: { 24: true, 25: true, 26: { controller }, 27: { mult, until }, 28: { deo }, 29: { kieser, until }, wichtel }.
 // Optik in css/gifts.css (Klassen gf-*, Strick-Rahmen .pulli).
 import { CONST } from './data.js';
+import { EXT } from './ext.js';
 import { abilityLevel } from './progress.js';
 import { hashStr, seededRng } from './quests.js';
 import { season } from './season.js';
@@ -11,6 +12,9 @@ import { WICHTEL_GIFTS, WICHTEL_LINES, wichtelPacked, packWichtel, wichtelView, 
 const DAY_MS = 24 * 3600_000;
 export const GIFT_SATS = { christian: 5000, ps3: 500, controller: 5000, deo: CONST.ABILITY_BUY };
 export const CONTROLLER_COINS = 3, CONTROLLER_DOOR = 19; // Tür 19 „Der letzte Controller“ (js/advent.js)
+// Jahr 2027: Der Kalender des Jahres nennt die Tür zu Michas Geschenk selbst (kalender.controller in missionen.js, 2027 ist es Tür 9);
+// ohne Jahres-Kalender bleibt es Tür 19. Regel und Texte fragen dieselbe Stelle.
+export const controllerDoor = () => EXT.doors()?.controller || CONTROLLER_DOOR;
 export const SCHOKO_GOOD = 1.25, SCHOKO_BAD = 0.9, SCHOKO_GOOD_P = 0.6, COFFEE_SPEED = 1.15;
 
 // Stefan hat kein Foto-Sprite: sein Boss-Bild
@@ -54,7 +58,7 @@ export const questSpeedMult = (save, now = Date.now()) => (active(save?.event?.g
 export const hasKieserVoucher = save => !!save?.event?.gifts?.[29];
 
 // Tür 19 erst nach Michas Geschenk geschafft: der große Bonus lässt sich nachholen (ohne Frist, die Türen gehen bis 6.1.)
-export const canClaimController = save => !!save.event?.gifts?.[26] && save.event.gifts[26].controller !== true && !!save.event.doors?.[CONTROLLER_DOOR];
+export const canClaimController = save => !!save.event?.gifts?.[26] && save.event.gifts[26].controller !== true && !!save.event.doors?.[controllerDoor()];
 export function claimController(save) {
   if (!canClaimController(save)) return null;
   const sats = GIFT_SATS.controller - GIFT_SATS.ps3; // die 500 gab es schon
@@ -71,8 +75,8 @@ export function giftInfo(save, day) {
   if (day === 24) return { title: 'Selbstgestrickter Pulli', text: 'Dein Avatar ist nur ein Gesicht, also wird der Pulli ein Rahmen. Den sieht man ab jetzt in deinem Profil.', reward: 'Profilrahmen „Strickmuster“' };
   if (day === 25) return { title: 'Sats von Christian', text: 'Direkt aus der Cold Wallet. Die Gebühr hat er dir nicht berechnet. Dieses Mal.', reward: reward(GIFT_SATS.christian, 0) };
   if (day === 26) return r.controller === true
-    ? { title: 'PS3 mit Controller', text: 'Den letzten Controller hast du hinter Tür 19 geholt. Micha ist kurz sprachlos und zockt dann drei Tage durch.', reward: reward(GIFT_SATS.controller, CONTROLLER_COINS) }
-    : { title: 'PS3 ohne Controller', text: 'Läuft, sagt Micha. Prüfen kann es keiner. Den letzten Controller gibt es hinter Tür 19, dann legt er den großen Bonus drauf.', reward: reward(GIFT_SATS.ps3, 0) };
+    ? { title: 'PS3 mit Controller', text: `Den letzten Controller hast du hinter Tür ${controllerDoor()} geholt. Micha ist kurz sprachlos und zockt dann drei Tage durch.`, reward: reward(GIFT_SATS.controller, CONTROLLER_COINS) }
+    : { title: 'PS3 ohne Controller', text: `Läuft, sagt Micha. Prüfen kann es keiner. Den letzten Controller gibt es hinter Tür ${controllerDoor()}, dann legt er den großen Bonus drauf.`, reward: reward(GIFT_SATS.ps3, 0) };
   if (day === 27) return r.mult === SCHOKO_GOOD
     ? { title: 'Schoko-Weihnachtsmänner von 2021', text: 'Erstaunlich: Die schmecken noch. Zuckerschock.', reward: '24 Stunden +25 % Sats auf Fänge' }
     : { title: 'Schoko-Weihnachtsmänner von 2021', text: 'Die waren nicht mehr gut. Ramona sagt, das liegt an dir.', reward: '24 Stunden −10 % Sats auf Fänge' };
@@ -91,7 +95,7 @@ export function openGift(save, day, s, { now = Date.now(), seed = `${save.profil
   if (day === 24) g[24] = true;
   else if (day === 25) { g[25] = true; sats = GIFT_SATS.christian; }
   else if (day === 26) {
-    const controller = !!save.event.doors?.[CONTROLLER_DOOR];
+    const controller = !!save.event.doors?.[controllerDoor()];
     g[26] = { controller };
     sats = controller ? GIFT_SATS.controller : GIFT_SATS.ps3;
     coins = controller ? CONTROLLER_COINS : 0;
@@ -199,7 +203,7 @@ export function createBescherung({ el, getSave, persist, toast = () => {}, sfx =
         + (i.state === 'open' ? `<span class="frame r-normal"><img src="${esc(i.face)}" alt=""></span>` : box(i.c)) + `<span class="gf-tag">${esc(i.tag)}</span></button>`;
     }).join('');
     const sm = giftSatsMult(save, t), qm = questSpeedMult(save, t), hrs = d => `noch ${Math.max(1, Math.ceil((save.event.gifts[d].until - t) / 3600_000))} h`;
-    $('.gf-extra').innerHTML = (canClaimController(save) ? '<div class="panel thin gf-claim"><p>Du hast den letzten Controller aus Tür 19. Micha rückt den großen Bonus raus.</p><button class="gf-controller primary">Bonus abholen</button></div>' : '')
+    $('.gf-extra').innerHTML = (canClaimController(save) ? `<div class="panel thin gf-claim"><p>Du hast den letzten Controller aus Tür ${controllerDoor()}. Micha rückt den großen Bonus raus.</p><button class="gf-controller primary">Bonus abholen</button></div>` : '')
       + (sm !== 1 ? `<p class="badge-pixel">Schoko: ${sm > 1 ? '+25' : '−10'} % Sats auf Fänge, ${hrs(27)}</p>` : '')
       + (qm !== 1 ? `<p class="badge-pixel">Bulletproof Coffee: schneller in Quests, ${hrs(29)}</p>` : '');
     $('.gf-note').textContent = s.xmas ? 'Jeden Tag ein Geschenk. Verpasste Tage holst du bis zum 29. nach, danach räumt Hildegard auf.'

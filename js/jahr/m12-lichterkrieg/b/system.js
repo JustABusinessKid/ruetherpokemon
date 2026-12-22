@@ -150,7 +150,8 @@ export const sections = api => { const l = lage(api); return [{ id: 'duell', tit
 // Hildegards Haus steht an der Hüttenbergstraße (Arena huettenberg), das Nachbarhaus der Rubberts daneben, die Arena in ihrem Vorgarten.
 // Abstände so, dass sich bei Zoom 16 (1 px ≈ 1,5 m) nichts deckt: Häuser 64 px nebeneinander über dem Schild der Hüttenbergstraße,
 // das Schild der Arena rechts daneben unter dem Haus der Rubberts, Stefan links.
-export const ORT = { h: { lat: 51.3450050, lon: 7.4875799 }, r: { lat: 51.3450050, lon: 7.4891619 }, arena: { lat: 51.3440710, lon: 7.4893349 }, stefan: { lat: 51.3441340, lon: 7.4865019 } };
+// Hildegards Haus steht links neben dem Schild von Viktors Wohnung (April, bleibt), das sonst genau davor hinge.
+export const ORT = { h: { lat: 51.3449020, lon: 7.4865730 }, r: { lat: 51.3450050, lon: 7.4891619 }, arena: { lat: 51.3440710, lon: 7.4893349 }, stefan: { lat: 51.3441340, lon: 7.4865019 } };
 // Stefan steht außerdem in der Nähe des Spielers: ein fester Platz je Rasterzelle (er wandert nicht mit jedem Schritt mit)
 const ZELLE = 0.002, BREIT = 1.6;
 export function stefanBei(pos) {

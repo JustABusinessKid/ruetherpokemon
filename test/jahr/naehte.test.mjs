@@ -685,3 +685,103 @@ test('Browser-Prüfung m01–m05: Texte, Einheiten und Layout-Regeln des Rahmens
   assert.match(zert, /'Zertifizierter Rabino Coach', W \/ 2, 626, `700 42px /);
   assert.match(zert, /Berechtigt zu nichts', W \/ 2, 946,/);
 });
+
+// Browser-Prüfung Juni bis Dezember (m06, m07, m09, m10, m11, m12 und die Nachfrist): Was erst auf dem Bildschirm auffiel und behoben
+// ist, bleibt behoben.
+const { buildSetup } = await import('../../js/quest/missions.js');
+const { giftInfo, controllerDoor, canClaimController, CONTROLLER_DOOR } = await import('../../js/bescherung.js');
+const { ARENA_BY_ID: KERN_ARENEN, ARENAS: KERN_ARENA_LISTE } = await import('../../js/data.js');
+const { ORT: M12_ORT } = await import('../../js/jahr/m12-lichterkrieg/b/system.js');
+
+test('Browser-Prüfung m06–m12: Leisten, Dunkelheit, Schwebetexte und Festhalte-Texte der Quest', () => {
+  const view = read('js/quest/view.js'), quest = read('css/quest.css');
+  const mission = (monat, id) => J.monat(monat).a.missions.find(q => q.id === id);
+  // Ofen, Zzz, Leiste, Licht und Takt: Die Füllung ist ein <span> und blieb als Inline-Element unsichtbar
+  assert.match(quest, /\.q-x \.fill \{ display: block;/);
+  // Takt: „Mutter Rubbert stimmt „O Tannenbaum“ an: Pause“ schob die Leiste bei 375 px aus dem Bild. Ab 35 Zeichen kleiner gesetzt;
+  // kein Takt-Text des Jahres ist länger, als die kleine Schrift samt „: Pause“ fasst (48 Zeichen)
+  assert.match(view, /classList\.toggle\('lang', \(tk\.label \|\| ''\)\.length > 34\)/);
+  assert.match(quest, /\.q-takt\.lang b \{ font-size: 10px; letter-spacing: 0; \}/);
+  const takte = MONATE.flatMap(m => (m.a?.missions || []).flatMap(q => [q.takt, ...(q.layouts || []).flatMap(l => [l.takt, ...(l.variants || []).map(v => v.takt)])].filter(Boolean).map(r => [q.id, r.label || 'Takt'])));
+  assert.ok(takte.some(([id, l]) => id === 'm12-heiligabend' && l.length > 34), 'der Anlass ist noch da');
+  assert.deepEqual(takte.filter(([, l]) => `${l}: Pause`.length > 48), []);
+  // Dunkle Missionen: Zwei überlappende Lichtkreise löschten sich als ein Pfad mit fill('evenodd') gegenseitig aus
+  assert.match(view, /function darkLayer\(\)/);
+  assert.match(view, /globalCompositeOperation = 'destination-out'/);
+  assert.doesNotMatch(view, /\.fill\('evenodd'\)/);
+  // Schwebetexte: breiter als die Ansicht = kleiner, am Rand = ins Bild
+  assert.match(view, /if \(tw > vw - 12\) \{ size = Math\.max\(9, Math\.floor\(size \* \(vw - 12\) \/ tw\)\);/);
+  assert.match(view, /pixelText\(t\.t, Math\.round\(s\.x\), Math\.round\(y\), t\.color, size\);/);
+  // Wer festhält, ohne zu reden, nennt es selbst (vorher überall „Festgequatscht!“)
+  assert.match(view, /ENEMY_TYPES\[st\.enemies\[e\.enemy\]\?\.type\]\?\.heldText \|\| st\.mission\.texts\?\.held \|\| 'Festgequatscht!'/);
+  const typ = (monat, id) => J.monat(monat).a.enemies[id].heldText;
+  assert.deepEqual([typ('m06-sommerfest', 'm06-muecke'), typ('m07-splash', 'm07-kid'), typ('m07-splash', 'm07-schwan'), typ('m07-splash', 'm07-dlrg-boot'), typ('m09-mosel', 'm09-schwan'), typ('m09-mosel', 'm09-dampfer'), typ('m11-blackout', 'm11-hund')],
+    ['Gestochen!', 'Getroffen!', 'Angefaucht!', 'Aufgehalten!', 'Angefaucht!', 'Aufgehalten!', 'Gestellt!']);
+  // Texte, die aus dem Bruch und aus dem Shop kamen
+  assert.match(mission('m06-sommerfest', 'm06-woche1').texts.spotted, /^Das Feuer ist entdeckt\./);
+  assert.equal(mission('m06-sommerfest', 'm06-finale').texts.cost, 'Bei Moshe gekauft');
+  // fest: Hildegard auf der Rutsche startet immer oben (die Runde wurde gedreht, in der Hälfte der Starts stand sie schon unten)
+  const splash = mission('m07-splash', 'm07-splash');
+  for (const l of splash.layouts) for (const v of l.variants) {
+    const start = new Set(Array.from({ length: 40 }, (_, seed) => { const e = buildSetup(splash, { layoutId: l.id, variantId: v.id, seed }).enemies.find(x => x.type === 'm07-rutscherin'); return `${e.at[0]},${e.at[1]}`; }));
+    assert.equal(start.size, 1, `${l.id}/${v.id}: ein Startplatz`);
+  }
+  assert.match(read('js/quest/missions.js'), /if \(k && !e\.fest\) \{ patrol = rot\(patrol, k\);/);
+});
+
+test('Browser-Prüfung m06–m12: Event-Screen, Kampf, Karte und Monats-Screens bei 375 px', () => {
+  const app = read('js/app.js');
+  // Missionskarten zeigten den ganzen Intro-Text
+  assert.match(read('js/jahr/ui.js'), /<span class="sub jahr-kurz">/);
+  assert.match(read('css/jahr.css'), /\.jahr-kurz \{[^}]*-webkit-line-clamp: 3/);
+  assert.doesNotMatch(read('js/jahr/ui.js'), /geht noch bis \$\{J\.datum\(c\.bis\)\}\.<\/p>/, 'Nachfrist-Hinweis ohne doppelten Punkt');
+  // Kampf: Betäubung am eigenen Feld (Wasserstand im Hausanschluss); Arena-Bildschirm und Sieg nennen dieselbe Belohnung
+  assert.match(read('js/battle-ui.js'), /classList\.toggle\('me-stunned', f\.status\.stunUntil > t\)/);
+  assert.match(read('css/jahr/m07-splash-b.css'), /#screen-battle\[data-arena="m07-hausanschluss"\]\.me-stunned \.fx::before/);
+  assert.equal(app.match(/reward: Math\.round\(arenaReward\(level\) \* mods\.reward\)/g).length, 2, 'Arena-Screen (Karte und Event) rechnet den Faktor des Monats ein');
+  // Feuerwerk lief über Kampf und Quest weiter
+  assert.match(app, /const off = fwOn && \(FW_OFF\.includes\(current\) \|\| document\.hidden\);/);
+  assert.match(app, /\$\('#fireworks'\)\.style\.visibility = off \? 'hidden' : '';/);
+  // Monats-Screens
+  assert.match(read('css/jahr/m09-mosel-b.css'), /\.m09b-wahl \{[^}]*grid-auto-rows: max-content/, 'Motive in der dritten Zeile lagen übereinander');
+  assert.match(read('css/jahr/m11-blackout-b.css'), /@media \(max-width: 400px\) \{ \.m11b-qtext b \{ font-size: 14px; \} \}/, '„Taschenlampe“ passt in den Knopf');
+  assert.match(read('js/jahr/m10-uptober/b/system.js'), /n > UPTOBER\.ziel \? `\$\{n\} Stempel` : `\$\{n\} von \$\{UPTOBER\.ziel\} Stempeln`/, 'kein „11 von 10“');
+  assert.match(read('js/jahr/m07-splash/welt.js'), /const stand = \(n, max\) => \(n > max \? `\$\{n\}` : `\$\{n\} von \$\{max\}`\);/, 'kein „17 von 6“');
+});
+
+test('Browser-Prüfung m06–m12: Schilder und Häuser auf der Karte decken sich nicht (Zoom 16)', () => {
+  // 1 px ≈ 1,49 m: Arena-Schild 48 px, Haus 64 px. Schilder dürfen sich wie Schanze und Keller versetzt überlappen, aber nie deckungsgleich sein.
+  const px = (a, b) => [Math.abs(a.lon - b.lon) * 69_540 / 1.492, Math.abs(a.lat - b.lat) * 111_320 / 1.492];
+  const alle = [...KERN_ARENA_LISTE.filter(a => Number.isFinite(a.lat)).map(a => ({ id: a.id, lat: a.lat, lon: a.lon, von: '0000', bis: '9999' })),
+    ...MONATE.flatMap(m => (m.b.arenas || []).filter(a => Number.isFinite(a.lat)).map(a => ({ id: a.id, lat: a.lat, lon: a.lon, von: a.from || m.from, bis: a.bleibt ? '9999' : a.to || m.to })))];
+  const gleich = [];
+  for (let i = 0; i < alle.length; i++) for (let j = i + 1; j < alle.length; j++) {
+    const [x, y] = px(alle[i], alle[j]);
+    if (alle[i].von <= alle[j].bis && alle[j].von <= alle[i].bis && x < 10 && y < 10) gleich.push(`${alle[i].id} = ${alle[j].id}`);
+  }
+  assert.deepEqual(gleich, [], 'Grillplatz der Rubberts stand genau auf dem Jobcenter (beide bleiben)');
+  const grill = alle.find(a => a.id === 'm06-grillplatz');
+  for (const id of ['worringen', 'keller', 'm05-jobcenter']) { const [x, y] = px(grill, alle.find(a => a.id === id)); assert.ok(x >= 48 || y >= 48, `Grillplatz frei von ${id}`); }
+  assert.ok(J.meter(grill, KERN_ARENEN.worringen) < 150, 'von der Schanze aus in Reichweite');
+  // Hildegards Haus (Dezember, bleibt nach einem Sieg) hing hinter dem Schild von Viktors Wohnung (April, bleibt)
+  for (const a of alle.filter(a => a.bis >= '2027-11-28')) for (const k of ['h', 'r']) { const [x, y] = px(M12_ORT[k], a); assert.ok(x >= 56 || y >= 56, `Haus ${k} frei von ${a.id}`); }
+});
+
+test('Bescherung: Michas PS3 nennt die Tür des laufenden Kalenders (2026 Tür 19, 2027 Tür 9), und der Bonus hängt an genau dieser Tür', () => {
+  const stand = (tueren, controller) => ({ sats: 0, items: { supercoin: 0 }, event: { doors: Object.fromEntries(tueren.map(d => [d, true])), gifts: { 26: { controller } } } });
+  at('2026-12-26T12:00');
+  assert.deepEqual([controllerDoor(), CONTROLLER_DOOR, DOORS[18].title], [19, 19, 'Der letzte Controller'], '2026 unverändert');
+  assert.match(giftInfo(stand([], false), 26).text, /gibt es hinter Tür 19,/);
+  assert.match(giftInfo(stand([19], true), 26).text, /hinter Tür 19 geholt/);
+  assert.deepEqual([canClaimController(stand([19], false)), canClaimController(stand([9], false))], [true, false]);
+  at('2027-12-26T12:00');
+  assert.deepEqual([controllerDoor(), doorList()[8].title, doorList()[8].place], [9, 'Die Weihnachts-PS3', 'Bei Micha, PS3-Lager']);
+  assert.match(giftInfo(stand([], false), 26).text, /gibt es hinter Tür 9,/);
+  assert.match(giftInfo(stand([9], true), 26).text, /hinter Tür 9 geholt/);
+  assert.deepEqual([canClaimController(stand([9], false)), canClaimController(stand([19], false))], [true, false], '2027 zählt Tür 9, nicht mehr Tür 19 (Eiswein)');
+  const s = { ...stand([9], false), profile: { nickname: 'x' }, abilities: {} };
+  delete s.event.gifts[26];
+  assert.equal(openGift(s, 26, season(new Date('2027-12-26T12:00')), { now: +new Date('2027-12-26T12:00') })?.sats, 5000, 'mit Tür 9 gibt es am 26.12.2027 die PS3 mit Controller');
+  assert.doesNotMatch(read('js/bescherung.js').replace(/\/\/[^\n]*/g, ''), /Tür 19/, 'kein Text nennt die Nummer fest');
+  at('2026-12-26T12:00');
+});

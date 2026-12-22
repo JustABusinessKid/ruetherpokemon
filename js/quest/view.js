@@ -675,6 +675,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       setText(taktEl.querySelector('b'), on ? tk.label || 'läuft' : `${tk.label || 'Takt'}: Pause`);
       setW(taktEl, on ? 1 - (ph - tk.a) / tk.b : ph / tk.a);
       taktEl.classList.toggle('on', on);
+      taktEl.classList.toggle('lang', (tk.label || '').length > 34); // Jahr 2027: mit „: Pause“ breiter als die Zeile bei 375 px, die Leiste lag dann außerhalb des Bildes
     }
     // v19: „… werfen“, solange der gewählte Rüther eine Wurfsache trägt
     const thrower = actors().find(i => st.things[st.units[i].thing]?.throw);

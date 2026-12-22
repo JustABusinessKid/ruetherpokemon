@@ -433,6 +433,7 @@
 .q-wake .fill { background-color: #9fd0ea; }
 .q-wake.low .fill { background-color: var(--red); animation: q-blink .5s steps(2, end) infinite; }
 .q-takt i { background-color: #5a5f66; }
+.q-takt.lang b { font-size: 10px; letter-spacing: 0; } /* lange Takt-Texte („Mutter Rubbert stimmt „O Tannenbaum“ an: Pause“) passen so samt Leiste in die Zeile */
 .q-takt.on i { background-color: var(--red); animation: q-blink 1s steps(2, end) infinite; }
 .q-takt.on b { color: var(--gold); }
 .q-takt.on .fill { background-color: #5BB55A; }
