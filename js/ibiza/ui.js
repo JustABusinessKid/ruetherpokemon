@@ -26,6 +26,9 @@ export function createUi(stage, welt) {
     <div class="iw-leiste"><button data-a="heute">Heute</button><button data-a="plan">Plan</button><button data-a="umschau">Umschauen</button><button data-a="tasche">Tasche</button><button data-a="mehr" aria-label="Mehr">Mehr</button></div>
     <div class="iw-blatt hidden" role="dialog"></div>`;
   stage.appendChild(el);
+  // App weg, Tab weg, neu geladen: genau hier weiter (sonst gingen bis zu zehn Sekunden Weg verloren, beim Warten eine Urlaubsstunde)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) welt.sichern(); });
+  window.addEventListener('pagehide', () => welt.sichern());
   const $ = s => el.querySelector(s), blattEl = $('.iw-blatt');
   let root = null, hudKey = '', sichtKey = '', test = false;
 
