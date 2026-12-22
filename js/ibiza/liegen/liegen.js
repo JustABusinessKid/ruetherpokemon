@@ -331,7 +331,7 @@ export function minute(k) {
   // Liegen am großen Pool sind umkämpft: Wer weggeht, verliert seine irgendwann zwischen zehn und halb sechs an die Engländer, je schlechter der
   // Ruf bei ihnen, desto eher (höchstens einmal am Tag, nie bei Freunden). Das Handtuch hat dann der Engländer: Gespräch „geklaut“ im Paket gaeste.
   const ruf = k.s.ruf.englaender || 0;
-  if (ruf < 6 && k.l.wetter.schoen && k.l.min >= 600 && k.l.min < 1050 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.rng() < (ruf <= -4 ? 0.08 : 0.03)) {
+  if (ruf < 6 && k.l.wetter.schoen && k.l.min >= 600 && k.l.min < 1050 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.rng() < (ruf <= -4 ? 0.08 : 0.03) * (k.s.flags['missionen-pool-koenig'] ? 0.4 : 1) /* wer den Liegen-Krieg gewonnen hat, wird seltener beklaut */) {
     const key = eigene(k).map(([x]) => x).find(x => /^pool-(palace|white-island):liege:/.test(x) && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= (ruf <= -4 ? 5 : 20)), I = key && liegeInfo(key);
     if (I && gibFrei(aktId(I.ort, I.platz), I.nr, k)) {
       delete p.lg[key]; if (kostetTuch(key)) nimm(k.s, 'handtuch', 1);
