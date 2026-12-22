@@ -11,7 +11,7 @@ import { buehne } from '../buehne.js';
 import { A } from './strand.js';
 
 export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.06, chaosMax: 5, chaosSeil: 0.05, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
-  folgt: 4.5, sieht: 900, pfiff: 9000, nah: 1.3, seilAb: 8, kasseAb: 15, reisst: 3, gefangen: 9000, gefangenMaita: 16_000, bon: 6000 };
+  folgt: 4.5, sieht: 900, pfiff: 9000, nah: 1.3, seilAb: 8, kasseAb: 15, reisst: 3, gefangen: 9000, gefangenMaita: 16_000, bon: 7000 };
 const Z = ZUG;
 
 // Regale: Bild der Ware, Name, wer die Tüte im Abschnitt „sortiert“ nimmt (C = Christian, rosa; V = Viktor, türkis), Ramonas Spruch
@@ -496,13 +496,15 @@ export const credits = buehne('shop', {
       { type: 'iw-tourist', at: [15, 8], dir: 180, patrol: [[15, 8, 4000, 90], [4, 8, 4000, 270]] },
     ],
     plan: [
-      { art: 'ziehen', regale: 'abeghjmo' },
-      { art: 'fuehrung', regale: 'acfhkn', gaeste: 6, pause: 7000, sagt: 'Die Touristen halten den Zug für ihre Führung und hängen sich an. Bring alle sechs zum Bus (Christian). Die Reiseleiterin darf sie nicht sehen!',
+      { art: 'ziehen', regale: 'abceghjkmo' },
+      { art: 'fuehrung', regale: 'acfhkn', gaeste: 8, pause: 7000, sagt: 'Die Touristen halten den Zug für ihre Führung und hängen sich an. Bring alle acht zum Bus (Christian). Die Reiseleiterin darf sie nicht sehen!',
         leute: [
           { type: 'iw-reiseleiterin', at: [7, 8], dir: 0, patrol: [[7, 8, 3500, 0], [12, 8, 3500, 270], [12, 5, 3500, 180], [7, 5, 3500, 90]] },
           { type: 'iw-touristin', at: [17, 9], dir: 180, patrol: [[17, 9, 3500, 180], [13, 9, 3500, 270]] },
           { type: 'iw-tourist', at: [3, 13], dir: 0, patrol: [[3, 13, 3500, 270], [6, 11, 3500, 0]] },
           { type: 'iw-touristin', at: [2, 3], dir: 90, patrol: [[2, 3, 3500, 90], [7, 3, 3500, 90]] },
+          { type: 'iw-touristin', at: [12, 3], dir: 180, patrol: [[12, 3, 3500, 90], [16, 5, 3500, 180]] },
+          { type: 'iw-tourist', at: [4, 8], dir: 0, patrol: [[4, 8, 3500, 0], [4, 5, 3500, 90]] },
           { type: 'iw-tourist', at: [17, 6], dir: 180, patrol: [[17, 6, 3500, 180], [15, 6, 3500, 90]] },
         ] },
       { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Auch die Reiseleiterin passt in die Schleife.', wege: { 'iw-reiseleiterin': [[3, 8, 6000], [13, 8, 4000]] },

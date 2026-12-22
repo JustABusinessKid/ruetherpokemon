@@ -47,7 +47,7 @@ test('Unlimited Credits: angemeldet, zwei Varianten, zwölf Regale, alles vom St
   assert.ok(M && M.solo === 'ramona' && M.nofight && M.finish === 'goal' && M.bake.dir === 'art/ibiza/in-shop');
   for (const v of M.layouts[0].variants) {
     const st = start(v.id), u = st.units[0];
-    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.equal(st.objective.total, 27);
+    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.equal(st.objective.total, v.id === 'bus' ? 31 : 27);
     const seen = new Set([`${Math.floor(u.x)},${Math.floor(u.y)}`]), q = [[Math.floor(u.x), Math.floor(u.y)]];
     while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (!seen.has(k) && st.walk.has(st.tiles[(y + dy) * st.w + x + dx])) { seen.add(k); q.push([x + dx, y + dy]); } } }
     for (const o of st.objs) assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => seen.has(`${o.x + dx},${o.y + dy}`)), `${o.ch} unerreichbar`);
@@ -115,7 +115,7 @@ test('„sortiert“: Christian nimmt nur Rosa, Viktor nur Türkis, beide nur vo
 });
 
 test('„fuehrung“: Touristen hängen sich an, Viktor nimmt sie nicht, die Reiseleiterin pfeift sie zurück, Christian setzt sie in den Bus', () => {
-  const st = start('bus'), log = []; bisNr(st, 1); const wer = st.enemies.filter(e => /tourist/.test(e.type)), R = st.enemies.find(e => e.type === 'iw-reiseleiterin'); assert.equal(wer.length, 6);
+  const st = start('bus'), log = []; bisNr(st, 1); const wer = st.enemies.filter(e => /tourist/.test(e.type)), R = st.enemies.find(e => e.type === 'iw-reiseleiterin'); assert.equal(wer.length, 8);
   const nur = l => { st.enemies.forEach(e => { if (!l.includes(e)) Object.assign(e, { state: 'ko', gone: true }); }); };
   nur([wer[0]]); st.zug.tueten = zugMit(st, 2); setz(st, 8, 8); bis(st, geh(12, 8), () => frei(st.units[0]) && st.units[0].x > 12, log);
   Object.assign(wer[0], { x: 9.5, y: 6.5, patrol: [], path: [], stolpert: 0 });
@@ -205,7 +205,7 @@ for (const v of ['vormittag', 'bus']) test(`Unlimited Credits „${v}“: der Bo
   const out = [];
   for (const seed of [1, 7, 11, 23, 42]) {
     const { st, log, zeit } = bot(v, seed), z = w => log.filter(e => e.was === w);
-    out.push(`${Math.round(st.time / 1000)} s (${st.result} ${st.reason}, ${st.objective.done}/27, ${Object.entries(zeit).map(([a, t]) => `${a} ${Math.round(t / 1000)}`).join(', ')}, um ${z('um').map(e => e.n).join('+') || 0}, Maita ${z('maita').length}, Pfiffe ${z('pfiff').length}, gefangen ${z('gefangen').length}, Risse ${z('riss').length}, Chaos ${st.meter.toFixed(2)})`);
+    out.push(`${Math.round(st.time / 1000)} s (${st.result} ${st.reason}, ${st.objective.done}/${st.objective.total}, ${Object.entries(zeit).map(([a, t]) => `${a} ${Math.round(t / 1000)}`).join(', ')}, um ${z('um').map(e => e.n).join('+') || 0}, Maita ${z('maita').length}, Pfiffe ${z('pfiff').length}, gefangen ${z('gefangen').length}, Risse ${z('riss').length}, Chaos ${st.meter.toFixed(2)})`);
     if (!process.env.LOCKER) assert.equal(st.result, 'success', `${v} Seed ${seed}: ${out.at(-1)}`);
   }
   console.log(`  ${v}: ${out.join('\n    ')}`);
