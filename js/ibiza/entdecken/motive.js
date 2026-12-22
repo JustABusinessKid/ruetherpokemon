@@ -89,7 +89,7 @@ export const KAPITEL = [
     ['schuhe', 'Schuhe vor der Tür', ['wing-6000.flur', 'zimmertuer', 4], z('05:30', '10:00'), 'Vier Paar. Drei Personen. Man fragt nicht.', 'Früh im Flügel 6000 stehen Schuhe vor einer Tür. Rechne mal nach.'],
     ['ausserbetrieb', 'Außer Betrieb', ['wing-7000.flur', 'aufzug', 0], null, 'Das Schild ist auf Deutsch, Englisch und Verzweiflung.', 'Der Aufzug in Flügel 7000 hat ein Schild. Jemand hat darauf geantwortet.'],
     ['tabletts', 'Zimmerservice, danach', ['wing-8000.flur', 'zimmertuer', 6], z('09:00', '14:00'), 'Ein Tablett, zwei Gläser, eine einzelne Garnele. Eine Geschichte.', 'Vormittags stehen im Flügel 8000 Tabletts vor den Türen. Eins ist traurig.'],
-    ['fluchtpunkt', 'Fluchtpunkt', ['wing-9000.halle', 'aufzug', 0], null, 'Sechzehn Türen, ein Teppich, null Orientierung. Alle suchen 9108.', 'Von der Halle in Flügel 9000 sieht der Flur unendlich aus. Ist er auch, mit Koffer.'],
+    ['fluchtpunkt', 'Fluchtpunkt', ['wing-9000.halle', 'geraet', 0, 'koffer'], null, 'Sechzehn Türen, ein Teppich, null Orientierung. Alle suchen 9108.', 'Von der Halle in Flügel 9000 sieht der Flur unendlich aus. Ist er auch, mit Koffer.'],
   ] },
   { id: 'verboten', name: 'Nur für Personal', lohn: { sats: 2000, ruf: { personal: 3 } }, lohnText: '2.000 Sats', motive: [
     ['personalgang', 'Der Gang hinter dem Gang', ['personal.gang', 'geraet', 2], null, 'Hinter jeder schönen Wand ist eine hässliche. Diese hier.', 'Hinter der Tür „Nur für Personal“ sieht es anders aus. Mehr sage ich nicht.'],
