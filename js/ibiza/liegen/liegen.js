@@ -6,7 +6,7 @@
 import { REG, MIN_MS, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
-import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
+import { P, sag, fl, flPlus, spots, buch, rufStufe, entdeckt } from './hilfe.js';
 import { notizen } from './online.js';
 
 export const ART = 'ibiza-liege';
@@ -46,7 +46,10 @@ const RAEUMEN = { knopf: 'Handtuch wegräumen',
     { wenn: istKreis('englaender'), wirkung: { ruf: { englaender: -2 } } }, { wenn: istKreis('kraemer'), wirkung: { ruf: { kraemer: -3 } } }, { wenn: istKreis('familie'), wirkung: { ruf: { familie: -2 } } },
     { wirkung: { merke: { gesehen: '+1' }, zaehle: 'daneben', laune: -2 } }] } };
 
-const nichtMeine = k => { const [id, i] = k.f.tun.platz, A = REG.aktivitaeten.get(id); return !(k.s.plaetze[`${A.ort}:${A.platz}:${i}`] > k.l.ms); }; // die eigene Liege zeigt ihr eigenes Bild (tuchPunkte)
+// Meldet ein anderes Paket für dieselben Stellen eine eigene Platz-Aktivität an, gilt dessen Blatt und nicht das Gespräch hier
+let doppelt = { stand: -1, orte: new Set() };
+const anderer = (ort, platz) => { if (doppelt.stand !== REG.stand) doppelt = { stand: REG.stand, orte: new Set([...REG.aktivitaeten.values()].filter(A => A.form === 'platz' && A.paket !== 'liegen').map(A => `${A.ort}:${A.platz}`)) }; return doppelt.orte.has(`${ort}:${platz}`); };
+const nichtMeine = k => { const [id, i] = k.f.tun.platz, A = REG.aktivitaeten.get(id); return anderer(A.ort, A.platz) || !(k.s.plaetze[`${A.ort}:${A.platz}:${i}`] > k.l.ms); }; // die eigene Liege zeigt ihr eigenes Bild (tuchPunkte)
 function platzAkt([ort, platz, lage, wo]) {
   const club = lage === 'club', bett = platz === 'tagesbett';
   return [aktId(ort, platz), { form: 'platz', name: NAME[platz], ort, platz, min: DAUER, teilen: ART, zeige: nichtMeine, nutzen: 'liegen-sonnen', verdraengen: RAEUMEN,
@@ -215,7 +218,7 @@ function spieler(ort, platz) {
 }
 function menuePunkt([ort, platz]) {
   const st = k => stand(k, ort, platz).art, A = preis(ort, platz);
-  return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: NAME[platz], ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
+  return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: NAME[platz], ohneZeichen: true, klein: true, wenn: k => !anderer(ort, platz) && !!st(k), rede: [
     { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz)[7], { text: 'Treiben lassen' }] },
     { id: 'meine', wenn: k => st(k) === 'ich', sagt: k => meineText(k, ort, platz), wahl: meine(ort, platz) },
     { wenn: k => st(k) === 'gerufen', sagt: k => `Du hast „Liege frei!“ gerufen. Das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'} ist unterwegs zur Ausgabe.`, wahl: [
@@ -394,7 +397,7 @@ export const liegen = {
       { text: 'Nur riechen', sagt: 'Riecht nach Urlaub, bevor ihn jemand benutzt hat.', wirkung: { laune: 1 } }] }] },
   ],
   sammlungen: {
-    [B]: { name: 'Von der Liege aus', text: 'Was man sieht, wenn man nur hinguckt.', eintraege: BEOB.map(b => ({ id: b.wirkung.sammle[B], name: b.name, text: b.wirkung.sagt, hinweis: 'Leute beobachten. Woanders. Oder später.' })),
+    [B]: { name: 'Von der Liege aus', text: 'Was man sieht, wenn man nur hinguckt.', wenn: entdeckt(B), eintraege: BEOB.map(b => ({ id: b.wirkung.sammle[B], name: b.name, text: b.wirkung.sagt, hinweis: 'Leute beobachten. Woanders. Oder später.' })),
       belohnung: [{ ab: 5, text: 'Fünf Beobachtungen', wirkung: { sats: 600, laune: 5 } }, { ab: 10, text: 'Zehn Beobachtungen', wirkung: { sats: 1500, ruf: { personal: 2 } } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 4000 } }] },
   },
   ereignisse: [{ id: 'liegen-kontrolle', name: 'Liegenkontrolle', text: 'Der Poolboy kontrolliert die Liegen. Hausordnung, Paragraf vier.', chance: 0.6, von: ['09:30', '12:00'], dauer: 25, wenn: { wetter: 'schoen' }, wirkung: kontrolle }],
