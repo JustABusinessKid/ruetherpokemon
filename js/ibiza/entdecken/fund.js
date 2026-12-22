@@ -216,7 +216,7 @@ const ferrerRede = [
 function gast(g) {
   const meine = F.filter(f => f.von?.figur === E(g.kurz));
   return { id: E(g.kurz), name: g.name, bild: B(`g-${g.kurz}`), zeigName: true, tags: ['gast'], tag: g.tag, nah: g.nah, plausch: g.plausch,
-    rede: [...meine.map(f => ({ wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: DING(f) } }, { einmal: E(`auf-${f.kurz}`) }), sagt: `${f.von.frage} ${f.von.wo}`, wirkung: [{ wenn: { einmal: E(`su-${f.kurz}`) }, wirkung: { einmal: E(`su-${f.kurz}`), tagebuch: `Suchauftrag von ${g.name}: ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } }] })), ...g.rede] };
+    rede: [...meine.map(f => ({ wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: DING(f) } }, { einmal: E(`auf-${f.kurz}`) }, { einmal: E(`su-${f.kurz}`) }), sagt: `${f.von.frage} ${f.von.wo}`, wirkung: { einmal: E(`su-${f.kurz}`), tagebuch: `Suchauftrag von ${g.name}: ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } })), ...g.rede] };
 }
 const GAESTE = [
   gast({ kurz: 'petersen', name: 'Frau Petersen', tag: plan([{ von: '05:30', weg: true }, { von: '08:00', ort: 'la-sal-terrasse', platz: 'sitz', tut: 'frühstückt und legt Wurst zur Seite' }, { von: '10:30', ort: 'garten-palace', platz: 'sitz', tut: 'wartet auf die Katzen' }, { von: '13:00', ort: 'lobby-palace.piacere', platz: 'theke' }, { von: '15:00', ort: 'garten-palace', platz: 'sitz', tut: 'wartet auf die Katzen' }, { von: '19:00', ort: 'la-sal-terrasse', platz: 'sitz' }, { von: '21:30', weg: true }], { ort: 'lobby-palace.sitzgruppe', platz: 'sitz' }),

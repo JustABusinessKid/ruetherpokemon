@@ -3,7 +3,7 @@
 // Übergabe: docs/ibiza/entdecken.md. Kein DOM und kein window auf oberster Ebene.
 import fund from './fund.js';
 import tiere from './tiere.js';
-import ecken, { STRAUSSWAHL } from './ecken.js';
+import ecken, { STRAUSSWAHL, WEGKUNDIG, eckeWahl } from './ecken.js';
 import fotos, { TOMAS, FIGUREN_MIT_TIPP, tippWahl } from './fotos.js';
 import kleines from './kleines.js';
 import { E, clean } from './hilfen.js';
@@ -15,7 +15,7 @@ const haken = name => { const l = TEILE.map(t => t.on?.[name]).filter(Boolean); 
 // Gespräche ergänzen: Wer Motive kennt, gibt Tipps (mit Kamera in der Tasche); wer sich über Blumen freut, bekommt sie überreicht
 const mitWahl = f => {
   if (f.id === E('tomas')) return { ...f, rede: [...f.rede, ...TOMAS] };
-  const dazu = [STRAUSSWAHL[f.id], FIGUREN_MIT_TIPP[f.id] && tippWahl(f.id, FIGUREN_MIT_TIPP[f.id])].filter(Boolean);
+  const dazu = [STRAUSSWAHL[f.id], FIGUREN_MIT_TIPP[f.id] && tippWahl(f.id, FIGUREN_MIT_TIPP[f.id]), WEGKUNDIG.includes(f.id) && eckeWahl(f.id)].filter(Boolean);
   return dazu.length ? { ...f, rede: f.rede.map(e => ({ ...e, wahl: [...dazu, ...(e.wahl || [{ text: 'Bis später.' }])] })) } : f;
 };
 

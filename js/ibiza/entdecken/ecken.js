@@ -2,7 +2,7 @@
 // und mindestens einen Weg, ungesehen durchzukommen (Runde abwarten, Kittel, Ablenkung, ein Gefallen). Wer erwischt wird, redet sich
 // heraus (Würfel: Pegel schadet, Kittel, Lieferschein und Ruf helfen), fliegt raus, bekommt einen Vermerk an der Rezeption und am Ende
 // Hausverbot im Personalbereich. Ein Tag ohne Erwischtwerden streicht nachts einen Vermerk.
-import { REG, hat, wirke, zugang, minuten, rnd, gilt } from '../kern.js';
+import { wirke, zugang, minuten, rnd, hashStr, gilt } from '../kern.js';
 import { E, B, VERMERK, GEDULDET, HAUSVERBOT, ABGELENKT, SCHLUESSEL, SARDINE, BROT, STRAUSS, KITTEL, und, neben, plan, einmalAm, ortName, HINWEISE } from './hilfen.js';
 
 const ERTAPPT = E('ertappt'), WACHT = 'aufpasser', LIEFERSCHEIN = E('f-lieferschein'), DACHOFFEN = E('dachoffen');
@@ -77,7 +77,7 @@ export const ECKEN = [
     ausreden: [['Ich habe etwas in der Hose vergessen.', 'Das sagen sie alle. Wagen drei. Schnell.', 'In welcher? Es sind vierhundert.', 0.45], ['Mein Handtuch-Schwan ist krank.', 'Sie lacht. Zum ersten Mal seit Mai. „Zwei Minuten.“', 'Der Schwan ist von mir. Er war gesund.', 0.3]], raus: LOBBY },
   { kurz: 'gepaeck', ort: 'personal.fundbuero', kennt: true, wache: ['lagerwache'], ruft: 'Das ist MEIN Lager.', sagt: 'Frau Ferrer schließt langsam das Fundbuch. „Ausgabe ist vorn. Hier hinten ist Ordnung.“', weg: { zeit: '10:00' }, tipp: 'Solange Frau Ferrer am Schalter sitzt, ist das Lager dahinter leer. Vormittags ab neun.',
     ausreden: [['Ich wollte nur etwas abgeben.', 'Vorn. Aber wo Sie schon hier sind: legen Sie es hin.', 'Dann hätten Sie vorn geklingelt.', 0.35], ['Ich dachte, Sie brauchen Hilfe beim Sortieren.', 'Endlich fragt mal jemand. Regal vier. Nach Farben.', 'Ich sortiere seit neunzehn Jahren allein. Aus Gründen.', 0.3]], raus: LOBBY },
-  { kurz: 'lager', ort: 'personal.lager', ruft: 'Wer ist da?', sagt: 'Paco steht zwischen den Pommes. „Das Lager ist zu. War es. Wie bist du hier rein?“', weg: { zeit: '13:40' }, tipp: 'Das Lager ist abgeschlossen, außer Paco räumt gerade ein. Mit dem Generalschlüssel kommt man mittags hinein, wenn er schläft.',
+  { kurz: 'lager', ort: 'personal.lager', ruft: 'Wer ist da?', sagt: 'Paco steht zwischen den Pommes. „Das Lager ist zu. War es. Wie bist du hier rein?“', weg: { zeit: '13:40', schluessel: true }, tipp: 'Das Lager ist abgeschlossen, außer Paco räumt gerade ein. Mit dem Generalschlüssel kommt man mittags hinein, wenn er schläft.',
     ausreden: [['Die Tür war offen.', 'War sie? Mist. Sag das keinem.', 'War sie nicht.', 0.4], ['Inventur.', 'Schon wieder? Vierhundert Kilo. Schreib vierhundert.', 'Die mache ich.', 0.25]], raus: LOBBY },
   { kurz: 'personalraum', ort: 'personal.personalraum', ruft: 'Pause ist nur für Personal.', sagt: 'Drei Köpfe drehen sich über drei Brotdosen. Einer kaut weiter.', weg: { zeit: '09:30' }, tipp: 'Vormittags ist der Personalraum leer. Mittags sitzen da alle.',
     ausreden: [['Mahlzeit!', '„Mahlzeit.“ Alle kauen weiter. Das Wort öffnet jede Tür.', '„Mahl… Moment.“', 0.5], ['Ist hier noch frei?', 'Jemand rückt. Du bist jetzt drin.', 'Für wen denn?', 0.3]], raus: LOBBY },
@@ -125,6 +125,11 @@ HINWEISE.funk = k => {
   const teile = PERSONAL.map(f => { const e = eintragJetzt(f, k); if (!e || e.weg) return ''; const orte = e.runde ? [...new Set(e.runde.map(ortName))].join(', ') : ortName(e.ort); return `${f.name}: ${orte}${e.tags ? '' : ' (guckt nicht)'}`; }).filter(Boolean);
   return teile.length ? `Krrk. ${teile.join(' · ')}. Krrk.` : 'Krrk. Rauschen. Alle weg.';
 };
+
+// Wer von den Wegen weiß, verrät einen (jede Figur je Tag und halbe Stunde einen anderen); er steht danach im Tagebuch
+const wegFuer = (k, salz) => ECKEN[Math.floor(rnd(k.l.tag, hashStr(salz), Math.floor(k.l.min / 30)) * ECKEN.length)];
+export const WEGKUNDIG = [E('brinkmann'), E('petersen'), E('iker'), E('montse'), E('hein'), E('okafor')];
+export const eckeWahl = salz => ({ text: 'Wie kommt man hier hinter die Kulissen?', sagt: k => wegFuer(k, salz).tipp, wirkung: k => wirke({ tagebuch: `Gehört: ${wegFuer(k, salz).tipp}`, zaehle: E('tipp') }, k) });
 
 // ---------- was es dort gibt ----------
 const P = (kurz, [ort, platz, i = 0, was = null], x) => ({ id: E(kurz), ...neben(ort, platz, i, was), zeichen: 'hand', ohneMerk: true, ...x });
