@@ -5,6 +5,7 @@
 // Regeln über mission.regeln (engine.js) und mission.bild (view.js), siehe docs/ibiza/missionen-verkauf.md.
 import { buehne } from '../buehne.js';
 import { seeded } from '../../../quest/missions.js';
+import { visibleCone } from '../../../quest/engine.js';
 
 export const A = n => `ibiza-welt/missionen/verkauf/${n}`;
 export const HANDEL = { lager: 18, trage: 3, ziel: 10, haufen: 3, petzR: 4.2, petzMs: 1600, petzCd: 14_000, ruf: 26, rueck: [16_000, 26_000], frist: 40_000, beratR: 3 };
@@ -51,7 +52,6 @@ export const regeln = {
     if (G.length !== typen.length) throw new Error(`Strandverkauf: ${G.length} Gäste, ${typen.length} Typen`);
     G.map(o => [rnd(), o]).sort((p, q) => p[0] - q[0]).forEach(([, o], i) => Object.assign(o, { gast: true, typ: typen[i], bekannt: false, unterwegs: false, zurueckAt: 0, merkt: 0, petztAt: 0 }));
     for (const o of st.objs) if (o.ch === 'v') o.drin = 0;
-    for (const e of st.enemies) if (e.type === 'iw-sonde') e.calmUntil = Infinity; // hört nur auf sein Gerät
     E.updateObjective(st);
   },
   ziel: st => ({ done: verkauft(st), total: H.ziel, min: H.ziel }),
@@ -231,7 +231,16 @@ export const bild = {
     if (o.merkt > 0) V.bar(x, y - 32, 30, o.merkt / H.petzMs, V.RED, 4);
     return true;
   },
-  boden(V) { for (const o of V.st.objs) if (o.gast && o.typ === 'petzt' && o.bekannt) V.circle((o.x + 0.5) * V.TILE, (o.y + 0.5) * V.TILE, H.petzR * V.TILE, V.st.time < o.petztAt ? V.PAPER : V.RED, 0.06); },
+  boden(V) {
+    // Blick der Streife kräftiger als sonst: Auf hellem Sand geht der normale Sichtkegel unter. Rot, sobald Micha Ware trägt
+    const heiss = traegt(V.st.units[0]) > 0, g = V.g;
+    for (const e of V.st.enemies) if (e.type === 'iw-streife') {
+      const p = visibleCone(V.st, e.i); if (!p.length) continue;
+      g.beginPath(); p.forEach((q, i) => (i ? g.lineTo : g.moveTo).call(g, q.x * V.TILE, q.y * V.TILE)); g.closePath();
+      g.fillStyle = heiss ? 'rgba(224,99,76,.30)' : 'rgba(22,58,44,.16)'; g.fill();
+    }
+    for (const o of V.st.objs) if (o.gast && o.typ === 'petzt' && o.bekannt) V.circle((o.x + 0.5) * V.TILE, (o.y + 0.5) * V.TILE, H.petzR * V.TILE, V.st.time < o.petztAt ? V.PAPER : V.RED, 0.06);
+  },
   oben(V) { const u = V.st.units[0], n = traegt(u); if (n) { const p = V.upos(u); V.label(p.x * V.TILE + 20, p.y * V.TILE - 40, `×${n}`, V.GOLD, 14); } },
   ereignis(e, V) {
     if (e.type === 'gone' && V.st.enemies[e.enemy]?.type.startsWith('iw-umtausch')) return true; // geht still, statt „Weg ist sie.“
@@ -266,10 +275,10 @@ export const bild = {
 // ---------- Figuren ----------
 const reklamant = ch => ({ name: 'Kunde mit Reklamation', sight: 0, angle: 0, speed: 2.35, hp: 60, dps: 1, sprite: bildVon(GAESTE[ch][0]), opt: { stalks: true, talks: 2600 }, lines: { talk: ['Umtausch! Und zwar sofort!'] } });
 export const enemies = {
-  'iw-streife': { name: 'Strandstreife', sight: 7, angle: 70, speed: 2.2, hp: 90, dps: 4, sprite: A('streife'), opt: { confiscate: true, talks: 5000 }, lines: {
+  'iw-streife': { name: 'Strandstreife', sight: 7, angle: 70, speed: 2.2, hp: 90, dps: 4, sprite: A('streife'), opt: { confiscate: 'wallet', talks: 5000 }, lines: {
     sus: ['Moment. Ist das ein Bauchladen?', 'Was glänzt da so orange?'], take: ['Elektronik ohne Lizenz. Beschlagnahmt. Quittung gibt es im November.', 'Eine PlayStation 3? Die hab ich gesucht. Beschlagnahmt.', 'Das ist kein Sandspielzeug. Das nehm ich mit.'],
     calm: ['Nur ein Tourist. Ein sehr blasser.', 'Wohl doch nur eine Brotdose.'], wake: ['Dienst ist Dienst.'], heard: ['Da ruft jemand.'] } },
-  'iw-sonde': { name: 'Sondengänger', sight: 0, angle: 0, speed: 1.7, hp: 60, dps: 1, sprite: A('sonde'), lines: { taskEnd: ['Weiter geht’s. Irgendwo liegt noch ein Kronkorken.'], sonde: ['Piep. Piep. PIEPPIEPPIEP!'] } },
+  'iw-sonde': { name: 'Sondengänger', sight: 0, angle: 0, speed: 1.7, hp: 60, dps: 1, sprite: A('sonde'), opt: { blind: true }, lines: { taskEnd: ['Weiter geht’s. Irgendwo liegt noch ein Kronkorken.'], sonde: ['Piep. Piep. PIEPPIEPPIEP!'] } },
   'iw-tommy': { name: 'Engländer', sight: 4, angle: 100, speed: 1.6, hp: 80, dps: 2, sprite: A('englaender'), opt: { torkel: true, talks: 3500 }, lines: {
     sus: ['Oi oi! Is that a PlayStation?'], talk: ['Mate! MATE! Where’s the beer?', 'You look like you need a pint, mate.', 'Is this Benidorm?'], calm: ['Where’s me towel?'], wake: ['Is it breakfast?'] } },
   ...Object.fromEntries(Object.keys(GAESTE).map(ch => [`iw-umtausch-${ch}`, reklamant(ch)])),
@@ -286,11 +295,11 @@ const GAST = ch => ({ art: bildVon(GAESTE[ch][0]), name: GAESTE[ch][1], ms: 1000
 const FUND = (art, name, done, say) => ({ art, name, ms: 1500, quiet: true, done, say });
 
 export const strandverkauf = buehne('out', {
-  id: 'iw-strandverkauf', name: 'Strandverkauf', place: 'Strand vor dem Portofino', solo: 'micha', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 1,
+  id: 'iw-strandverkauf', name: 'Strandverkauf', place: 'Strand vor dem Portofino', solo: 'micha', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 0.5, unitScale: 1.6,
   regeln, bild, meter: { label: 'Lager' }, padArt: A('schild'),
   objective: { type: 'regel', label: '10 Hardware-Wallets verkaufen', art: A('wallet') },
-  intro: 'Micha hat achtzehn PS3 mit in den Urlaub genommen. Als Handgepäck. Es sind jetzt Hardware-Wallets, mit Klebeband und Bitcoin-Zeichen, und vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
-  hint: 'Sprich die Gäste an: Sie verraten, ob sie kaufen, petzen oder die Ware wiederbringen. Der Bollerwagen gibt drei Wallets her. Die Streife sieht nur, wer Ware trägt: Mit „Eingraben“ verschwindet sie im Sand, ein Tipp auf den Haufen holt sie zurück. Petzen rufen die Streife, sobald Ware in ihren Kreis kommt; ein Eis stopft ihnen den Mund. Wer reklamiert, läuft dir nach: Lotse ihn zu Christian. Die Engländer kaufen drei auf einmal, aber erst nach einem Dosenbier.',
+  intro: 'Achtzehn PS3 im Handgepäck, jetzt mit Bitcoin-Zeichen drauf: Hardware-Wallets. Vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
+  hint: 'Erst ansprechen: Dann weißt du, wer kauft, wer petzt und wer die Ware zurückbringt. Der Bollerwagen gibt drei Wallets her. Die Streife sieht nur, wer Ware trägt: „Eingraben“, warten, Haufen antippen. Petzen rufen die Streife, wenn Ware in ihren Kreis kommt; ein Eis hilft. Wer reklamiert, läuft dir nach: zu Christian lotsen. Engländer kaufen drei, nach einem Dosenbier.',
   texts: {
     success: 'Zehn PS3 verkauft, kein Kassenbon, kein Rückruf. Micha zählt die Scheine, da ist auch Monopolygeld dabei. Egal: „Die halten ewig. Außer man schaltet sie an.“ Am Strand surren zehn Lüfter gegen die Brandung an.',
     fail: 'Am Bollerwagen klebt noch zu viel Ware.',
@@ -317,9 +326,9 @@ export const strandverkauf = buehne('out', {
   },
   start: [68, 160],
   setze: { d: [[67, 163]], v: [[64, 184], [98, 181]], i: [[86, 163]], k: [[86, 181]], y: [[90, 179]], e: [[78, 190]], s: [[84, 188]], m: [[52, 186]], f: [[71, 191]], ...PLATZ.mittag },
-  layoutId: 'strand',
+  layoutId: 'strand', layout: { name: 'Strand vor dem Portofino' },
   variants: [{
-    id: 'mittag', name: 'Hochbetrieb', mix: [5, 3, 4], desc: 'Der Strand ist voll. Eine Streife läuft am Wasser, eine oben an den Büschen. Hildegard sitzt mitten im Weg, zwei Engländer suchen Bier, und Christian hat neben seiner Kühlbox ein Büro eröffnet.',
+    id: 'mittag', name: 'Hochbetrieb', mix: [5, 3, 4], desc: 'Zwei Streifen, eine am Wasser, eine an den Büschen. Hildegard sitzt mitten im Weg, zwei Engländer suchen Bier.',
     enemies: [
       { type: 'iw-streife', at: [104, 184], dir: 180, patrol: [[104, 184, 2500, 270], [76, 188, 2500, 0], [50, 190, 3000, 0], [76, 188, 1500, 180]] },
       { type: 'iw-streife', at: [56, 187], dir: 0, patrol: [[56, 187, 2500, 90], [72, 181, 2000, 90], [94, 179, 3000, 90], [72, 181, 1500, 180]] },
@@ -330,7 +339,7 @@ export const strandverkauf = buehne('out', {
     ],
   }, {
     id: 'siesta', name: 'Siesta mit Sondengänger', mix: [4, 3, 5], patch: umzug(PLATZ.mittag, PLATZ.siesta),
-    desc: 'Siesta. Die Leute haben sich in den Schatten der Büsche und an die Ränder verzogen, dafür wird heute mehr reklamiert. Nur eine Streife hat Dienst, aber ein Sondengänger läuft den Strand ab und gräbt alles aus, was im Sand liegt. Nur die Strandmuscheln sind sicher.',
+    desc: 'Nur eine Streife, dafür mehr Reklamationen. Und ein Sondengänger gräbt alles aus, was im Sand liegt. Sicher sind nur die Strandmuscheln.',
     enemies: [
       { type: 'iw-streife', at: [70, 184], dir: 0, patrol: [[70, 184, 2500, 90], [102, 183, 2500, 180], [92, 189, 2000, 180], [56, 190, 2500, 0]] },
       { type: 'iw-sonde', at: [90, 186], dir: 180, patrol: [[90, 186, 1500], [74, 182, 1500], [58, 186, 1500], [74, 189, 1500], [100, 184, 1500]] },

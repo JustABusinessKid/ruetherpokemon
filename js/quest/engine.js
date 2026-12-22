@@ -304,7 +304,7 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'blind'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -371,7 +371,7 @@ const lvl = n => Math.min(3, Math.max(1, Math.floor(n) || 1));
 const quitting = e => e.state === 'task' && e.task.kind === 'feierabend';
 const isOut = e => e.state === 'ko' || quitting(e); // KO, gefesselt, gekündigt
 const canTask = e => !isOut(e) && !TIMED.has(e.state);
-const coneOn = e => !e.away && (CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone)); // v18: away = schaut im Takt weg
+const coneOn = e => !e.away && !e.opt.blind /* ibiza:missionen: opt.blind = sieht niemanden, auch nicht beim Anrempeln */ && (CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone)); // v18: away = schaut im Takt weg
 const nearest = (st, p, r, ok, n = Infinity) => st.enemies.filter(e => ok(e) && dist(e, p) <= r).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, n);
 const inRect = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1; };
 const zoneOf = (st, kind, p, flag) => st.effects.find(f => f.kind === kind && f.until > st.time && (!flag || f[flag]) && inRect(f, p.x, p.y));
@@ -1776,7 +1776,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
+    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && (typeof e.opt.confiscate === 'string' ? u.thing !== e.opt.confiscate : !u.thing) /* ibiza:missionen: confiscate: 'name' = sieht nur diese Sache */) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
     const d = dist(e, u);

@@ -28,8 +28,6 @@ const offen = (o, w) => Math.max(0, w - REGALE[o.ch][2] + 1);   // so oft darf e
 export const WELLEN = 3;
 
 const zug = st => st.zug, ram = st => st.units[0];
-// Wer keinen Blick hat (Kundschaft, Maita), quatscht auch beim Anrempeln nicht fest: Er stolpert nur über die Tüten
-const blind = e => { if (e.type !== 'iw-verkaeuferin') e.calmUntil = Infinity; };
 const melde = (ev, was, o, extra) => ev.push({ type: 'zug', was, x: o.x, y: o.y, ...extra });
 const wurzel = (st, b) => st.objs[b.o];
 // Tüten ab Stelle k fallen um: zurück ins Regal, Chaos
@@ -77,7 +75,6 @@ export const regeln = {
     st.zug.ziel = Array.from({ length: WELLEN }, (_, i) => R.reduce((s, o) => s + offen(o, i + 1), 0));
     st.zug.summe = st.zug.ziel.at(-1) + 1; // plus die Kasse
     for (const o of R) o.done = !offen(o, 1);
-    st.enemies.forEach(blind);
     E.updateObjective(st);
   },
   ziel(st) { const S = zug(st), k = st.objs.find(o => o.ch === 'q'); return { done: S.da + (k?.count || 0), total: S.summe, min: S.summe }; },
@@ -144,7 +141,7 @@ export const regeln = {
     if (S.spur.length > j + 60) S.spur.length = j + 60;
     if (S.drueber && u.path.length) { const i = trifft(S.tueten, u.x, u.y); if (i >= 0) return umwerfen(st, i, ev, E, null); }
     for (const e of st.enemies) {
-      if (e.beriet > st.time) e.calmUntil = e.beriet; // nach einer Beratung lässt die Verkäuferin sie eine Weile in Ruhe
+      if (e.beriet) e.opt.blind = e.beriet > st.time; // nach einer Beratung lässt die Verkäuferin sie eine Weile in Ruhe
       if (e.state === 'ko' || (e.stolpert || 0) > st.time) continue;
       if (e.type === 'iw-maita') { // schnappt sich die letzte Tüte
         const b = S.tueten.at(-1);
@@ -186,7 +183,7 @@ const ABGABE = {
 function welle(st, ev, E) {
   const S = zug(st); S.welle++;
   for (const o of st.objs) if (o.regal) o.done = o.count >= offen(o, S.welle);
-  const neu = (st.variant.wellen[S.welle] || []).map(d => { const e = E.addEnemy(st, d); blind(e); return e.i; });
+  const neu = (st.variant.wellen[S.welle] || []).map(d => E.addEnemy(st, d).i);
   const W = st.variant.sagt[S.welle];
   melde(ev, 'welle', E.mid(st.objs.find(o => o.ch === 'q')), { welle: S.welle, enemies: neu, text: W });
 }
@@ -259,7 +256,7 @@ export const bild = {
 };
 
 // ---------- Figuren ----------
-const kunde = (name, sprite, speed, stolpert) => ({ name, sight: 0, angle: 0, speed, hp: 60, dps: 1, sprite: A(sprite), lines: { stolpert } });
+const kunde = (name, sprite, speed, stolpert) => ({ name, sight: 0, angle: 0, speed, hp: 60, dps: 1, sprite: A(sprite), opt: { blind: true }, lines: { stolpert } });
 export const enemies = {
   'iw-verkaeuferin': { name: 'Verkäuferin', sight: 4, angle: 70, speed: 1.7, hp: 70, dps: 1, sprite: A('verkaeuferin'), opt: { talks: 3000 }, lines: {
     sus: ['Kann ich Ihnen helfen?'], talk: ['Suchen Sie etwas Bestimmtes? Ach. Alles.', 'Das steht Ihnen! Und das. Und das auch.', 'Brauchen Sie eine Tüte? Verzeihung.', 'Darf ich kurz die Karte sehen? Sie ist ja ganz warm.'],
@@ -267,7 +264,7 @@ export const enemies = {
   'iw-kundin': kunde('Kundin', 'kundin', 1.6, ['Pardon! Wer stellt denn hier Tüten hin?', 'Moment, das ist ja ein Zug!']),
   'iw-touristin': kunde('Frau aus dem Reisebus', 'touristin', 1.8, ['Huch! Ist das die Garderobe?', 'Gertrud, komm mal, hier liegt was umsonst!']),
   'iw-tourist': kunde('Herr aus dem Reisebus', 'tourist', 1.8, ['Ist das die Schlange zur Kasse?', 'Wir haben nur vierzig Minuten!']),
-  'iw-maita': { name: 'Maita Krämer', sight: 0, angle: 0, speed: 1.9, hp: 120, dps: 1, face: 'maita', lines: {
+  'iw-maita': { name: 'Maita Krämer', sight: 0, angle: 0, speed: 1.9, hp: 120, dps: 1, face: 'maita', opt: { blind: true }, lines: {
     schnappt: ['Ach, die hätte ich auch genommen. Nehm ich.', 'Das ist mein Schnitt. Nicht deiner, meine Liebe.', 'Die hab ich zu Hause in echt. Aber gib mal.', 'Ihr kauft ja nur einmal im Jahr ein.'], heard: ['Moment. Sitzt das?'], calm: ['Perfekt. Wie immer.'] } },
 };
 
@@ -276,8 +273,8 @@ export const credits = buehne('shop', {
   id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 600_000,
   regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.004 }, padArt: A('schild'),
   objective: { type: 'regel', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
-  intro: 'Ramona hat Unlimited Credits, und die Boutique hat zwölf Regale. Das ist kein Zufall, das ist eine Einladung. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste. Christian und Viktor stehen an den Türen und bringen alles aufs Zimmer.',
-  hint: 'Jeder Kauf hängt eine Tüte an den Zug und bremst Ramona ein bisschen. Lauf nicht hinein und lass niemanden drüberstolpern: Alles ab der Stelle fällt um, geht zurück ins Regal und macht Chaos. Ist die Leiste voll, gibt es Hausverbot. Gib den Zug bei Christian (Haupttür) oder Viktor (Tür links) ab; danach ist der eine Weile unterwegs. Ab sechs Tüten auf einmal sinkt das Chaos. Die Punkte am Boden zeigen, wohin die Leute gehen. Maita jagt die letzte Tüte, der Spiegel lenkt sie ab, die Durchsage zieht die Kundschaft nach vorn. Drei Lieferungen, dann gehört dir die Kasse.',
+  intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste. Christian und Viktor bringen alles aufs Zimmer.',
+  hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um, geht zurück ins Regal und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links); sechs auf einmal senken das Chaos. Maita schnappt sich die letzte Tüte, der Spiegel lenkt sie ab, die Durchsage lockt alle nach vorn. Drei Lieferungen, dann die Kasse.',
   texts: {
     success: 'Regale leer, Kasse gekauft, Laden gekauft. Der Bon ist elf Meter lang, unten steht „Unlimited Credits: genehmigt“. Ramonas erste Amtshandlung als Inhaberin: Sie dreht das Schild um. „Feierabend.“ Christian hat aufgehört zu rechnen. Er sitzt einfach nur da.',
     fail: 'In den Regalen hängt noch was. Das ist kein leergekaufter Laden, das ist ein Laden.',
@@ -300,7 +297,7 @@ export const credits = buehne('shop', {
     a: [[3, 4]], b: [[9, 4]], c: [[14, 4]], e: [[16, 4]], f: [[18, 3]], o: [[3, 7]], g: [[9, 7]], j: [[14, 7]], k: [[17, 7]], h: [[3, 10]], m: [[15, 9]], n: [[17, 10]],
     C: [[10, 13]], V: [[1, 9]], q: [[14, 12]], r: [[16, 12]], p: [[18, 5]], s: [[13, 12]], t: [[1, 12]],
   },
-  layoutId: 'boutique',
+  layoutId: 'boutique', layout: { name: 'Boutique' },
   variants: [{
     id: 'vormittag', name: 'Ruhiger Vormittag', desc: 'Erst sind nur eine Verkäuferin und eine Kundin da. Mit der zweiten Lieferung kommt Maita, mit der dritten eine Reisegruppe.',
     enemies: [

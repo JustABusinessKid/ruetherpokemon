@@ -56,7 +56,7 @@ test('Unlimited Credits: Wer hineinläuft, wirft ab dieser Stelle alles um; die 
   const st = start('vormittag'), log = []; st.enemies.length = 0;
   kaufe(st, ['h', 'o', 'a', 'b'], log); bis(st, geh(12, 5), () => frei(st.units[0]) && st.units[0].x > 12, log);
   const b = st.zug.tueten[2], o = st.objs[b.o]; assert.equal(o.count, 1);
-  st.enemies.push({ ...start('vormittag').enemies[1], i: 0, x: b.x, y: b.y, patrol: [[2, 13]].map(([x, y]) => ({ x, y, wait: 0, dir: null })), path: [{ x: 6, y: 9 }], wartet: 1, calmUntil: Infinity }); log.length = 0; log.push(...tick(st, T));
+  st.enemies.push({ ...start('vormittag').enemies[1], i: 0, x: b.x, y: b.y, patrol: [[2, 13]].map(([x, y]) => ({ x, y, wait: 0, dir: null })), path: [{ x: 6, y: 9 }], wartet: 1 }); log.length = 0; log.push(...tick(st, T));
   const e = log.find(x => x.was === 'um'); assert.ok(e, 'niemand gestolpert'); assert.equal(e.n, 2); assert.equal(st.zug.tueten.length, 2); assert.equal(o.count, 0); assert.ok(st.meter > Z.chaos);
 });
 
@@ -75,7 +75,7 @@ test('Unlimited Credits: Durch die eigenen Tüten geht es nur mit zweitem Tipp, 
 test('Unlimited Credits: Maita jagt das Ende des Zugs, der Spiegel lenkt sie ab', () => {
   const st = start('vormittag'), log = []; st.enemies.length = 0;
   kaufe(st, ['b', 'e', 'j'], log);
-  const m = { ...start('bus').enemies[1], i: 0, type: 'iw-maita', name: 'Maita', x: 12.5, y: 8.5, patrol: [], home: { x: 12, y: 8, wait: 0, dir: 0 }, calmUntil: Infinity }; st.enemies.push(m);
+  const m = { ...start('bus').enemies[1], i: 0, type: 'iw-maita', name: 'Maita', x: 12.5, y: 8.5, patrol: [], home: { x: 12, y: 8, wait: 0, dir: 0 } }; st.enemies.push(m);
   assert.ok(bis(st, null, () => log.some(e => e.was === 'maita'), log)); assert.equal(st.zug.tueten.length, 2); assert.equal(st.meter, 0);
   m.stolpert = 0; kaufe(st, ['m'], log);
   const p = ch(st, 'p'); assert.ok(bis(st, nutze(p), () => p.count === 1, log)); assert.ok(bis(st, null, () => m.state === 'distracted', log));
@@ -85,7 +85,7 @@ test('Unlimited Credits: volles Chaos = Hausverbot, Zeit um = Siesta; die Kasse 
   const st = allein('vormittag'), log = [];
   assert.match(tick(st, 0, [nutze(ch(st, 'q'))()])[0].text, /Erst die Regale/);
   kaufe(st, ['h', 'o', 'a'], log); bis(st, geh(12, 5), () => frei(st.units[0]) && st.units[0].x > 12, log); st.meter = 0.96;
-  const b = st.zug.tueten[1]; st.enemies.push({ ...start('vormittag').enemies[1], i: 0, x: b.x, y: b.y, patrol: [[2, 13]].map(([x, y]) => ({ x, y, wait: 0, dir: null })), path: [{ x: 6, y: 9 }], wartet: 1, calmUntil: Infinity }); log.push(...tick(st, T));
+  const b = st.zug.tueten[1]; st.enemies.push({ ...start('vormittag').enemies[1], i: 0, x: b.x, y: b.y, patrol: [[2, 13]].map(([x, y]) => ({ x, y, wait: 0, dir: null })), path: [{ x: 6, y: 9 }], wartet: 1 }); log.push(...tick(st, T));
   assert.deepEqual([st.result, st.reason], ['fail', 'meter']); assert.equal(log.at(-1).text, M.texts.meter);
   const z = start('vormittag'); z.time = M.timeMs - 20; tick(z, 60); assert.deepEqual([z.result, z.reason], ['fail', 'time']);
 });
