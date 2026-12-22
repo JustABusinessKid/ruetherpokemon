@@ -122,6 +122,8 @@ const jga = {
 // ---------- Hochzeit am Strand (samstags, bei Regen in der Lobby): Torben und Jasmin. Gäste stehen Spalier, Sven passt auf, wer nicht dazugehört ----------
 const GAST = 'weltlauf-hochzeitsgast', SA = waehrend('hochzeit'), INNEN = { ...SA, wetter: NASS }, NIE = ['00:20', '00:29'];
 const amAltar = { karte: 'out', at: [98, 174] };
+// dasselbe Ding am Strand und, wenn es regnet, in der Halle
+const drinDraussen = (id, aussen, innen, wenn, p) => [{ ...p, id, karte: 'out', at: aussen, wenn: { ...wenn, ...TROCKEN } }, { ...p, id: `${id}-innen`, karte: 'lobby-palace', at: innen, wenn: { ...wenn, wetter: NASS } }];
 const steht = (schlange, innen, x) => [{ schlange: innen, wenn: INNEN, ...x }, { schlange, wenn: SA, ...x }];
 const hochzeit = {
   ereignisse: [
@@ -176,15 +178,15 @@ const hochzeit = {
   punkte: [
     ...gross('weltlauf-bogen', 'bogen', 3, [97.4, 170.6], { wenn: { ...SA, ...TROCKEN } }), { id: 'weltlauf-bogen-innen', karte: 'lobby-palace', at: [12, 12], passiv: true, bild: BILD('bogen'), wenn: INNEN },
     ...[[95, 175], [102, 175], [95, 181], [102, 181]].map((at, i) => ({ id: `weltlauf-blumen-${i}`, karte: 'out', at, passiv: true, zeichne: { form: 'blumen', farbe: i % 2 ? '#FFFFFF' : '#F28FB0' }, wenn: { ...SA, ...TROCKEN } })),
-    ...[['weltlauf-hochzeitstafel', 'out', [104, 175], TROCKEN], ['weltlauf-hochzeitstafel-innen', 'lobby-palace', [11, 14], { wetter: NASS }]].map(([id, karte, at, w]) => ({ id, karte, at, name: 'Hochzeitstafel', bild: BILD('torte'), zeichen: 'teller', wenn: { ...SA, ...w }, tun: { karte: 'weltlauf-tafel' } })),
-    { id: 'weltlauf-gaestebuch', karte: 'out', at: [103, 177], name: 'Gästebuch', zeichen: 'karte', zeichne: { form: 'buch', farbe: '#F28FB0' }, wenn: { ...SA, ...TROCKEN }, rede: [{ sagt: 'Das Gästebuch. Die letzte Seite ist frei. Der Stift hängt an einer Schnur.', wahl: [
+    ...drinDraussen('weltlauf-hochzeitstafel', [104, 175], [11, 14], SA, { name: 'Hochzeitstafel', bild: BILD('torte'), zeichen: 'teller', tun: { karte: 'weltlauf-tafel' } }),
+    ...drinDraussen('weltlauf-gaestebuch', [103, 177], [10, 13], SA, { name: 'Gästebuch', zeichen: 'karte', zeichne: { form: 'buch', farbe: '#F28FB0' }, rede: [{ sagt: 'Das Gästebuch. Die letzte Seite ist frei. Der Stift hängt an einer Schnur.', wahl: [
       { text: '„Alles Gute, die Rüthers“', wenn: { einmal: 'weltlauf-gaestebuch' }, zeige: 'immer', sperre: 'Du stehst schon drin.', sagt: 'Schön geschrieben. Fast lesbar.', wirkung: { einmal: 'weltlauf-gaestebuch', flag: { 'weltlauf-h-gaestebuch': true }, 'weltlauf-stimmung': 4 } },
-      { text: '„Plus 70 Prozent Glück“', wenn: { einmal: 'weltlauf-gaestebuch' }, sagt: 'Christian würde es rahmen.', wirkung: { einmal: 'weltlauf-gaestebuch', flag: { 'weltlauf-h-gaestebuch': true }, laune: 4 } }, { text: 'Nur blättern', sagt: 'Drei Gedichte. Eins davon reimt sich.' }] }] },
-    { id: 'weltlauf-strauss', karte: 'out', at: [99, 177], name: 'Der Brautstrauß fliegt', zeichen: 'stern', wenn: { ereignis: 'weltlauf-brautstrauss', ...TROCKEN }, rede: [{ sagt: 'Alle stellen sich auf. Manche mit Anlauf.', wahl: [
+      { text: '„Plus 70 Prozent Glück“', wenn: { einmal: 'weltlauf-gaestebuch' }, sagt: 'Christian würde es rahmen.', wirkung: { einmal: 'weltlauf-gaestebuch', flag: { 'weltlauf-h-gaestebuch': true }, laune: 4 } }, { text: 'Nur blättern', sagt: 'Drei Gedichte. Eins davon reimt sich.' }] }] }),
+    ...drinDraussen('weltlauf-strauss', [99, 177], [15, 14], { ereignis: 'weltlauf-brautstrauss' }, { name: 'Der Brautstrauß fliegt', zeichen: 'stern', rede: [{ sagt: 'Alle stellen sich auf. Manche mit Anlauf.', wahl: [
       { text: 'Fangen', wenn: { einmal: 'weltlauf-strauss' }, zeige: 'immer', sperre: 'Der ist geflogen.', chance: { basis: 0.4, zustand: { betrunken: -0.2, voll: -0.35, [GAST]: 0.15, 'weltlauf-ausgeruht': 0.1 } }, wirkung: { einmal: 'weltlauf-strauss', effekt: { art: 'fliegt', was: 'blumen', farbe: '#F28FB0', n: 1, r: 3 } },
         gut: { sagt: 'Gefangen! Zwölf Leute klatschen. Eine nicht.', wirkung: { gib: { 'weltlauf-brautstrauss': 1 }, trage: 'weltlauf-brautstrauss', sammle: { 'weltlauf-momente': 'weltlauf-m-strauss' }, 'weltlauf-stimmung': 8, tagebuch: 'Den Brautstrauß gefangen. Es war Reflex.' } },
         schlecht: { sagt: k => (k.team.includes('viktor') ? 'Er landet in Viktors Armen. Viktor wollte nur vorbei.' : 'Eine Tante war schneller. Mit dem Ellbogen.'), wirkung: { laune: -1 } } },
-      { text: 'In Deckung gehen', wirkung: { laune: 1 } }] }] },
+      { text: 'In Deckung gehen', wirkung: { laune: 1 } }] }] }),
   ],
   karten: { 'weltlauf-tafel': { name: 'Hochzeitstafel', text: 'Torte für hundert, Gäste für zwölf.', warte: 1, art: 'hochzeit', posten: [
     { id: 'weltlauf-hochzeitstorte', name: 'Hochzeitstorte, drei Stöcke', text: 'Oben stehen zwei Figuren. Eine hat Ohren.', wenn: { zustand: GAST }, sperre: 'Nur für Hochzeitsgäste.', wirkung: { satt: 28, laune: 8 }, sagt: 'Buttercreme. Bis zum Anschlag.' },

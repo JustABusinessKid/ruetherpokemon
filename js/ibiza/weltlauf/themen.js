@@ -195,6 +195,7 @@ export default {
 
   punkte: [
     ...THEMEN.flatMap(deko), ...THEMEN.flatMap(stand),
+    ...[[93, 84], [97, 84]].map((at, i) => ({ id: `weltlauf-paellapfanne-${i}`, karte: 'out', at, passiv: true, bild: BILD('paella'), wenn: { thema: 'weltlauf-spanisch', nicht: { wetter: NASS } } })),
     ...station(T.weiss, 'Fotowand', 'fotowand', [{ sagt: 'Die Fotowand. Palme, Meer, Rahmen. Davor eine Schlange in Weiß.', wahl: [
       { text: 'Gruppenfoto', wenn: { einmal: 'weltlauf-foto' }, zeige: 'immer', sperre: 'Ein Foto am Abend reicht.', sagt: 'Bitte lächeln. Der in der Mitte auch.',
         wirkung: [{ wirkung: { einmal: 'weltlauf-foto', sammle: { 'weltlauf-momente': 'weltlauf-m-weiss' }, effekt: { art: 'blitzt' }, ...SPASS, tagebuch: 'Gruppenfoto in der Weißen Nacht.' } }, { wenn: { zustand: 'weltlauf-passend' }, wirkung: { sats: 300, sagt: 'Das Foto kommt in den Prospekt. Honorar gibt es auch.' } }] },
