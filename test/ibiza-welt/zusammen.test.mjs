@@ -56,6 +56,15 @@ test('Plätze: Wer nur bei Regen oder nur an einem Wochentag kommt, nimmt den an
   assert.ok(eng / n < 0.02, `${eng} von ${n} zu eng`);
 });
 
+test('Wer zur Gruppe kommt, bleibt auf ihrer Seite der Hecke (Hildegard vor dem La Sal)', () => {
+  const L = um('05:40', 'di'), f = F.figur(W, 'familie-hildegard'), u = { x: 56.84, y: 44.5 }; F.hole(W, f, L, u.x - 1.2, u.y + 0.4, u);
+  const z = f.lokal.ziel; f.lokal = null; assert.ok(Math.hypot(z.x - u.x, z.y - u.y) < 2, `${z.x}/${z.y}`);
+});
+
+test('An der Hauswand nennt die Anzeige die nächste Tür, nicht alles, was im Gebäude ist', () => {
+  const T = bei('la-sal-terrasse', { zeit: '06:00' }); T.karte('out', 57.5, 44.5); assert.equal(T.welt.hud().ort, 'Vor: La Sal');
+});
+
 // ---------- Personal und Öffnungszeiten ----------
 test('Hinter jeder Theke steht, wer dort hingehört: kein Name doppelt, eine Person im Fundbüro, kein Personal ohne eigenen Platz', () => {
   const namen = new Map(); for (const f of REG.figuren.values()) if (f.name && !(f.n > 1) && f.zeigName) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);

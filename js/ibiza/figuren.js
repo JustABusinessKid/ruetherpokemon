@@ -179,7 +179,7 @@ function baueSchlange(N, ORTE, def) {
   return { id: def.id, def, karte: k.karte, slots, ort: ORTE[def.ort] ? def.ort : Object.keys(ORTE).find(id => ORTE[id] === O) || null, glieder: [], sig: null, d: null, pos: null };
 }
 // So nah dürfen besetzte Plätze einer Art beieinanderliegen (Felder); enger nur, wenn sonst nichts frei ist
-const ENGE = { sitz: 0.48, theke: 0.48, liege: 0.39, handtuch: 0.48, bank: 0.48 };
+export const ENGE = { sitz: 0.48, theke: 0.48, liege: 0.39, handtuch: 0.48, bank: 0.48 };
 // Wann kann ein Planeintrag gelten? Je Eintrag Abschnitte { m, bis }: m = Bits über 7 Wochentage × 4 Wetter, bis = dann ruft der nächste Eintrag,
 // der sicher gilt. Ereignisse „können“ an den Tagen gelten, an denen sie stattfinden dürfen.
 const WX = ['schoen', 'regen', 'flut', 'nachflut'].map(w => ({ [w]: true, klar: w === 'schoen' || w === 'nachflut', nass: w !== 'schoen', regen: w === 'regen' || w === 'flut' }));
@@ -426,10 +426,12 @@ export function halte(W, fig, L, zu = null) {
   fig.lokal = { p: { karte: p.karte, x: p.x, y: p.y, haltung: p.geht ? 'steht' : p.haltung, e: p.e, pi: p.geht ? -1 : p.pi ?? -1, dx: zu ? zu.x - p.x : p.dx || 1, lokal: true }, leg: null, start: 0 };
   return fig.lokal.p;
 }
-export function hole(W, fig, L, x, y) {
+// um = wer sie ruft: Ist (x, y) verstellt, nimmt sie das freie Feld bei ihm, nicht das jenseits der Hecke
+export function hole(W, fig, L, x, y, um = null) {
   const p = halte(W, fig, L), G = p && W.N.G[p.karte];
   if (!p) return null;
-  const a = naheFrei(G, p.x, p.y), b = naheFrei(G, x, y);
+  const a = naheFrei(G, p.x, p.y); let b = naheFrei(G, x, y), best = 9;
+  if (um && !G.frei(x, y)) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = [Math.floor(um.x) + dx, Math.floor(um.y) + dy], d = Math.hypot(q[0] + 0.5 - x, q[1] + 0.5 - y); if ((dx || dy) && d < best && G.frei(...q)) { b = q; best = d; } }
   fig.lokal.leg = { karte: p.karte, x0: a[0], y0: a[1], x1: b[0], y1: b[1], ms: dauer(a[0], a[1], b[0], b[1]) }; fig.lokal.start = L.ms;
   fig.lokal.ziel = { ...p, x: b[0] + 0.5, y: b[1] + 0.5, haltung: 'steht', pi: -1 };
   return fig.lokal;
@@ -555,6 +557,7 @@ export function lookVon(fig, e) {
 // g ist auf Weltpixel gestellt; (x, y) = Füße in Weltpixeln, k = Größe. api = { img(src), faceFrame(g, bild, x, y, größe, seltenheit, opt) }
 // Haltungen: steht, geht, sitzt, liegt, schwimmt. als.bewegt: 'wippt' (trainiert), 'tanzt', 'jubelt', 'winkt'. p.hops = springt gerade (Jubel).
 export function male(g, fig, p, x, y, t, api, k = 1) {
+  if (p.haltung === 'liegt' && !fig.def.gesicht) k *= 0.72; // Liegen stehen paarweise 0,45 Felder auseinander: so passt jeder auf seine (echte Gesichter bleiben groß)
   const L = lookVon(fig, p.e), u = 2 * k, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); };
   if (L.form && DING_FORM[L.form]) { maleDing(g, L.form, L.farbe || L.hemd, x, y - 6 * u, 1.75 * u); return; } // nur ein Ding liegt da (Handtuch)
   const haut = L.rot ? mix(L.haut, '#E5543C', Math.min(1, L.rot)) : L.haut, liegt = p.haltung === 'liegt', sitzt = p.haltung === 'sitzt', nass = p.haltung === 'schwimmt';

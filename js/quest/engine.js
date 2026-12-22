@@ -441,7 +441,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (legend[rows[y][x]]) { // Objekt aus der Legende: count = wie oft erledigt, open/content beim Suchen, cdUntil Sperre, free = Zutat schon bezahlt
       st.objs.push({ id: st.objs.length, kind: 'obj', ch: rows[y][x], x, y, count: 0, done: false, doneAt: 0, open: false, content: null, cdUntil: 0, free: false });
-      st.tiles.push(legend[rows[y][x]].tall ? 'Q' : 'O');
+      st.tiles.push(legend[rows[y][x]].tall ? 'Q' : legend[rows[y][x]].enter ? '.' : 'O'); // Türschilder (offene Karte Ibiza) stehen niemandem im Weg: Das am La Sal sperrte den Gang zwischen Hecke und Haus
       continue;
     }
     if (rows[y][x] === 'Z') st.zone.push({ x, y });

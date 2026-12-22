@@ -95,7 +95,9 @@ export function createWelt(env0) {
   }
   // die n nächsten freien Stellen einer Art um (x, y): nicht gemalt, keine Figur, kein fremdes Handtuch
   function freiePlaetze(ort, platz, n, um, was = null) {
-    return K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d).slice(0, n);
+    const frei = K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d), out = [];
+    for (const p of frei) if (out.length < n && out.every(q => Math.hypot(q.x - p.x, q.y - p.y) >= (F.ENGE[platz] || 0))) out.push(p); // die Gruppe liegt nebeneinander, nicht aufeinander
+    return out.length < n ? [...out, ...frei.filter(p => !out.includes(p))].slice(0, n) : out;
   }
   function wasserPlaetze(n, um, ort) { // Felder im Wasser neben (x, y); innen ohne Wasserfelder: am Becken des Orts
     const g = G(), out = [];
@@ -154,7 +156,7 @@ export function createWelt(env0) {
   }
   function komm(tags) {
     const u = fuehrer(), fig = u && W ? F.nahe(W, L, karteId, u.x, u.y, arr(tags), 40) : null;
-    if (fig) { F.hole(W, fig, L, u.x - 1.3, u.y + 0.3); geholt.push({ fig, bis: echt + 14_000 }); } // links neben die Gruppe (die eigenen Figuren fächern nach rechts auf)
+    if (fig) { F.hole(W, fig, L, u.x - 1.3, u.y + 0.3, u); geholt.push({ fig, bis: echt + 14_000 }); } // links neben die Gruppe (die eigenen Figuren fächern nach rechts auf)
     return fig;
   }
   const AUFTRAG = { effekt, ton: t => env.ton?.(t), versetze, schlafe, komm };
@@ -166,7 +168,9 @@ export function createWelt(env0) {
     const dazu = [...neu].filter(o => !orte.has(o));
     orte = neu;
     const kleinster = [...neu].sort((a, b) => fl(ORTE[a]) - fl(ORTE[b]))[0];
-    ortName = kleinster ? ORTE[kleinster].name : karteId === 'out' ? 'Playa Rüther' : '';
+    // an der Hauswand steht man „Am …“ der nächsten Tür: Die Gebäude heißen im Verzeichnis nach allem, was drin ist
+    const H = ORTE[kleinster], tuer = H?.kind === 'gebaeude' && [...(H.spots.tuer || [])].sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y))[0];
+    ortName = tuer ? `Vor: ${ORTE[tuer[2]]?.name || H.name}` : H ? H.name : karteId === 'out' ? 'Playa Rüther' : '';
     if (dazu.length) { const k = kx(); for (const o of dazu) K.melde('ort', k, o); fertig(k); }
   }
   const fl = O => (O.rect[2] - O.rect[0]) * (O.rect[3] - O.rect[1]);
@@ -222,7 +226,7 @@ export function createWelt(env0) {
         if (N.einmal !== 'besuch') s.einmal[merk] = N.einmal === 'immer' ? 1e9 : L.tag;
         blase(fig, text(N.sagt, k)); fig.schaut = { x: u.x, bis: echt + 3000 };
         // kommt: sie kommt zur Gruppe (Katze, die bettelt) · flieht: sie läuft ein Stück weg (Gecko, Möwe); danach zurück in ihren Plan
-        if (N.kommt && !fig.lokal) { F.hole(W, fig, L, u.x - 1.2, u.y + 0.4); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
+        if (N.kommt && !fig.lokal) { F.hole(W, fig, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
         else if (N.flieht && !fig.lokal) { const l = d || 1, w = N.flieht === true ? 5 : +N.flieht; F.hole(W, fig, L, p.x + (p.x - u.x) / l * w, p.y + (p.y - u.y) / l * w); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
         K.wirke(N.wirkung, k); fertig(k, { nurMeld: true });
         break;
@@ -261,7 +265,7 @@ export function createWelt(env0) {
   function erwischt(R, fig) {
     const u = fuehrer(), k = kx({ f: fig.def }), Fo = R.folge || {};
     wachPause.set(R.id, echt + R.pause * 1000);
-    F.hole(W, fig, L, u.x - 1.3, u.y + 0.2); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
+    F.hole(W, fig, L, u.x - 1.3, u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
     blase(fig, text(R.ruft, k) || 'Halt!'); ziel = null; setzeGruppe(u.x, u.y);
     K.wirke({ zaehle: ['erwischt', `wache:${R.id}`] }, k); K.wirke(Fo.wirkung, k);
     fertig(k);
