@@ -150,7 +150,7 @@ test('Liegen ist eine Urlaubshandlung: jede Art wirkt anders, je nach Schirm, Uh
   const mit = frei(T, 'pool-palace', 'liege', (s, i) => liegeInfo(`pool-palace:liege:${i}`).schirm), ohne = frei(T, 'pool-palace', 'liege', (s, i) => !liegeInfo(`pool-palace:liege:${i}`).schirm);
   assert.ok(mit >= 0 && ohne >= 0);
   nimm(T, 'pool-palace', mit); punkt(T, 'pool-palace', mit); assert.match(T.welt.blatt.text, /mit Schirm/);
-  waehle(T, /Sonne legen/); assert.equal(T.welt.pose?.art, 'liegt'); assert.equal(T.welt.akt.id, 'liegen-sonnen');
+  waehle(T, /Sonne legen/); assert.equal(T.welt.pose?.art, 'liegt'); assert.equal(new Set(T.v.st.units.map(u => `${u.x},${u.y}`)).size, 3, 'jeder auf seiner eigenen Liege'); assert.ok(T.v.st.units.every(u => K.stellen('pool-palace', 'liege').some(s => s[0] === u.x && s[1] === u.y) && Math.hypot(u.x - T.v.u.x, u.y - T.v.u.y) < 6)); assert.equal(T.welt.akt.id, 'liegen-sonnen');
   const vorher = S(T).werte.sonne; lauf(T, 8); assert.ok(!T.welt.akt && S(T).werte.sonne > vorher + 20 && S(T).pakete.liegen.jetzt === '');
   for (const [re, akt] of [[/Schatten/, 'liegen-schatten'], [/Dösen/, 'liegen-doesen'], [/Lesen/, 'liegen-lesen'], [/Leute beobachten/, 'liegen-gucken']]) { T.welt.takt(1100); punkt(T, 'pool-palace', mit); waehle(T, re); assert.equal(T.welt.akt.id, akt); lauf(T, 11); assert.equal(T.welt.akt, null); assert.equal(S(T).zaehler[`akt:${akt}`], 1); }
   assert.equal(Object.keys(S(T).alben['liegen-beobachtet']).length, 1, 'etwas gesehen');

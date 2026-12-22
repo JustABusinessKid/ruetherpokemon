@@ -3,7 +3,7 @@
 // Der Rahmen stellt Plätze (Aktivität platz mit teilen, nutzen, verdraengen). Dieses Paket legt an jede Liege einen eigenen Punkt mit
 // Gespräch, der erscheint, sobald dort etwas ist, womit man mehr tun kann als reservieren: die eigene Liege, das Handtuch einer Figur,
 // die Liege des anderen Spielers. Er liegt vor dem Platz-Punkt des Rahmens und fängt den Tipp ab.
-import { REG, MIN_MS, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang } from '../kern.js';
+import { REG, MIN_MS, istGemalt, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe, entdeckt } from './hilfe.js';
@@ -145,7 +145,17 @@ function meineText(k, ort, platz) {
   return [platz === 'tagesbett' ? 'Dein Tagesbett.' : platz === 'handtuch' ? 'Dein Platz im Sand.' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}${I.schirm ? ', mit Schirm' : ', pralle Sonne'}.`,
     `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`].join(' ');
 }
-const hinlegen = (ort, platz) => k => { const p = P(k), key = `${ort}:${platz}:${k.f.nr}`; p.jetzt = key; p.lg[key] = k.l.ms; };
+// Die Liege-Aktivitäten und der Service gelten dort, wo man gerade liegt: Mit ort bricht Weggehen ab, mit platz legt sich jeder der Gruppe auf eine eigene
+// Liege (nur wenn genug in der Nähe frei sind, sonst rücken sie auf der einen zusammen)
+const LIEGEND = ['liegen-sonnen', 'liegen-schatten', 'liegen-doesen', 'liegen-lesen', 'liegen-gucken'];
+const hinlegen = (ort, platz) => k => {
+  const p = P(k), nr = k.f.nr, key = `${ort}:${platz}:${nr}`, l = spots(ort, platz), [x, y] = l[nr];
+  p.jetzt = key; p.lg[key] = k.l.ms;
+  const frei = l.filter((s, i) => Math.hypot(s[0] - x, s[1] - y) < 6 && (i === nr || (!istGemalt(ort, s) && !k.besetzt?.(ort, platz, i)))).length;
+  const wo = { ort, platz: frei >= Math.min(3, k.team.length) ? platz : null };
+  for (const id of LIEGEND) Object.assign(REG.aktivitaeten.get(id), wo);
+  Object.assign(REG.karten.get('liegen-service'), wo);
+};
 const trocken = (ort, platz) => k => !k.l.wetter.regen || schirmBei(ort, platz, k.f.nr);
 function meine(ort, platz) {
   const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.' };
@@ -182,7 +192,7 @@ function tuchText(k, ort, platz) {
   return `${a?.name || 'Ein Handtuch'}. Es liegt seit ${hhmm(a?.von ?? k.l.min)} hier${I?.reihe === 1 ? ', erste Reihe' : ''}. Vom Besitzer keine Spur.`;
 }
 const fremde = (ort, platz) => [
-  { text: 'Wegräumen und die Liege nehmen', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`, r = verdraenge(aktId(ort, platz), k.f.nr, k); sag(k, r.ok ? r.sagt : r.grund); if (r.ok && r.gut) { P(k).lg[key] = k.l.ms; k.env?.online?.send?.(ART, { p: key, bis: k.s.plaetze[key] - (k.l.vor || 0) }); } } },
+  { text: 'Wegräumen und die Liege nehmen', wenn: k => Object.entries(preis(ort, platz).kostet).every(([d, n]) => (d === 'sats' ? (k.env?.sats?.get?.() ?? 0) : hat(k.s, d)) >= n), zeige: 'immer', sperre: preis(ort, platz).pleite, wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`, r = verdraenge(aktId(ort, platz), k.f.nr, k); sag(k, r.ok ? r.sagt : r.grund); if (r.ok && r.gut) { P(k).lg[key] = k.l.ms; k.env?.online?.send?.(ART, { p: key, bis: k.s.plaetze[key] - (k.l.vor || 0) }); } } },
   { text: 'Mit einem Handtuch aus der letzten Reihe tauschen', chance: { basis: 0.8, zustand: { betrunken: -0.2, voll: -0.3 } },
     gut: { sagt: 'Getauscht. Dieses liegt jetzt ganz hinten, das von hinten bei dir in der Hand. Die Liege ist frei.', wirkung: k => nimmWeg(k, ort, platz, 'tausch') },
     schlecht: { sagt: 'Mitten im Tausch guckt jemand hoch. Beide Handtücher liegen wieder, wo sie lagen.', wirkung: k => gesehen(k, ort, platz, 2) } },
