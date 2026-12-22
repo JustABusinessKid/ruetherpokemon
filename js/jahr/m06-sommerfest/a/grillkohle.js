@@ -23,6 +23,7 @@ export default {
     time: 'Zu spät: Hildegard hat alles gelöscht und den Schlauch quer über die Einfahrt gelegt. Kohle gibt es heute keine mehr.',
     meter: 'Christian ist nass bis auf die Socken, das Feuerzeug auch. „Bei der Deutschen Bank hatten wir dafür einen Regenschirm.“ Die Bäume stehen noch.',
     spread: 'Der Nachbarbaum brennt mit!', boost: 'Dosenbier! Plus 70 Prozent Flamme.', doused: 'Gelöscht!',
+    spotted: 'Das Feuer ist entdeckt. Gleich kommt jemand mit Wasser. Weg da!',   // sonst meldet die Ansicht „Ein Ranger …“ (Feuer im Bruch)
   },
   lines: {
     viktor: { talk: ['Bäume anzünden ist unlogisch. Die spenden Schatten. Im Schatten schwitzt man nicht.', 'Ich lieg hier seit dem Frühstück. Das ist mein Liegestuhl.', 'Kohle kommt aus dem Bergwerk. Das muss man mal ausdiskutieren.'] },

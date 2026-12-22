@@ -51,7 +51,7 @@ export const splash = {
     variants: [{
       id: 'eroeffnung', name: 'Eröffnung um drei', desc: 'Zwei Streifen laufen die Fahrbahn ab, links und rechts der Plane. Zwei Nachbarn stehen am Gartenzaun und geben Auskunft, ob man sie fragt oder nicht. Hildegard sitzt oben auf der Plane und winkt.',
       enemies: [
-        { type: 'm07-rutscherin', at: [14, 5], dir: 90, patrol: [[14, 5, 0], [14, 44, 600_000]] },
+        { type: 'm07-rutscherin', at: [14, 5], dir: 90, fest: true, patrol: [[14, 5, 0], [14, 44, 600_000]] },
         { type: 'ordnungsamt', at: [11, 9], dir: 90, patrol: [[11, 9, 2500], [11, 43, 2500]] },
         { type: 'ordnungsamt', at: [18, 43], dir: 270, patrol: [[18, 43, 2500], [18, 9, 2500]] },
         { type: 'm07-nachbar', at: [22, 13], dir: 180, look: [180, 135] },
@@ -60,7 +60,7 @@ export const splash = {
     }, {
       id: 'verstaerkung', name: 'Mit Verstärkung', desc: 'Das Ordnungsamt ist zu dritt gekommen: Eine Streife läuft im Kreis um die ganze Plane, eine steht oben an der Plane und schaut die Fahrbahn hinunter, eine pendelt unten. Dafür ist nur ein Nachbar wach.',
       enemies: [
-        { type: 'm07-rutscherin', at: [14, 5], dir: 90, patrol: [[14, 5, 0], [14, 44, 600_000]] },
+        { type: 'm07-rutscherin', at: [14, 5], dir: 90, fest: true, patrol: [[14, 5, 0], [14, 44, 600_000]] },
         { type: 'ordnungsamt', at: [11, 9], dir: 90, patrol: [[11, 9, 1500], [11, 47, 1500], [18, 47, 1500], [18, 4, 1500], [11, 4, 1500]] },
         { type: 'ordnungsamt', at: [12, 6], dir: 90, look: [90, 0] },
         { type: 'ordnungsamt', at: [12, 44], dir: 0, patrol: [[12, 44, 3000, 270], [19, 40, 3000, 180]] },

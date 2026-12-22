@@ -9,7 +9,7 @@ const frame = (id, cls = '') => `<span class="frame r-normal${cls}"><img src="sp
 let wurzel = null, gezeichnet = '';
 
 export function html(v) {
-  const vorrat = (bild, n, max, text) => `<div class="m07b-vorrat">${bild ? `<img src="${ART}${bild}.png" alt="">` : ''}<b>${n} von ${max}</b><span>${text}</span></div>`;
+  const vorrat = (bild, n, max, text) => `<div class="m07b-vorrat">${bild ? `<img src="${ART}${bild}.png" alt="">` : ''}<b>${n > max ? n : `${n} von ${max}`}</b><span>${text}</span></div>`;
   return `
     <div class="m07b-kopf panel">${vorrat('icon-bombe', v.bomben, v.eimer, 'Wasserbomben')}${vorrat('icon-schirm', v.schirme, v.schirmMax, 'Schirme')}${vorrat('', v.heute, v.proTag, 'Würfe heute')}</div>
     <p class="m07b-hint">Bomben gibt es bei Fängen und an Planschbecken, Schirme für Arenasiege. Ein Schirm fängt die nächste Bombe ab, und der Werfer wird selbst nass.</p>

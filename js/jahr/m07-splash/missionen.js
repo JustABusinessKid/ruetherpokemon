@@ -16,7 +16,7 @@ import { splash } from './a/splash.js';
 // Material für das Wasserbomben-System von Agent B (Inventar des Monats: bombe, schirm)
 const NAMEN = { bombe: 'Wasserbomben', schirm: 'Schirme' };
 const bomben = n => ({ give: { bombe: n }, names: NAMEN });
-const schirme = n => ({ give: { schirm: n }, names: NAMEN });
+const schirme = n => ({ give: { schirm: n }, names: n === 1 ? { ...NAMEN, schirm: 'Schirm' } : NAMEN });   // „+1 Schirm“, nicht „+1 Schirme“
 
 export default {
   missions: [rutsche, sale, nass, bierdusche, aqua, tretboot, splash],

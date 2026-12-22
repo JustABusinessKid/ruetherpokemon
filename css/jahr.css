@@ -32,6 +32,9 @@
 .jahr-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .jahr-meta b { font: 700 17px/1.15 var(--font-pixel); }
 .jahr-count, .jahr-reward { display: flex; align-items: center; gap: 4px; font: 700 14px/1.3 var(--font-pixel); }
+/* Karte einer Mission: Der Text ist ohne eigenen Kurztext das ganze Intro der Mission (bis zu 20 Zeilen bei 375 px, bei 13 Missionen
+   mehrere Bildschirme). Drei Zeilen reichen als Anreißer, das ganze Intro steht im Briefing. */
+.jahr-kurz { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .jahr-card.done { box-shadow: inset 6px 0 0 var(--amber), var(--shadow); }
 .jahr-card.locked { color: var(--ink-soft); background-color: var(--paper-2); }
 .jahr-go { min-height: 44px; padding: 4px 12px; font-size: 15px; }

@@ -129,7 +129,7 @@ export const ENEMIES = {
     lines: { sus: ['Was ist denn bei Rüthers wieder los?', 'Hallo? Geht das auch leiser?'], talk: ['Um eins ist Mittagsruhe. Das wissen Sie.', 'Ihr Rauch zieht auf meine Wäsche.', 'Die Hecke ist auf Ihrer Seite zu hoch. Ich hab gemessen.', 'Feiern Sie ruhig. Ich schreibe nur mit.'],
       fire: ['Es brennt bei Rüthers! Schon wieder!', 'Die Gießkanne! Wo ist die Gießkanne?'], calm: ['Ich sag nur: Hausordnung.', 'Das geht alles ins Protokoll.'], wake: ['Ist schon Mittagsruhe?'] } },
   // Mücke: weiß immer, wo die Rüther sind (stalks), sticht statt zu reden und meidet Viktor (avoids, js/quest/engine.js stalkStep)
-  'm06-muecke': { name: 'Mücke', sight: 0, angle: 0, speed: 2.8, hp: 20, dps: 0, sprite: art('q-muecke'),
+  'm06-muecke': { name: 'Mücke', sight: 0, angle: 0, speed: 2.8, hp: 20, dps: 0, sprite: art('q-muecke'), heldText: 'Gestochen!',   // statt „Festgequatscht!“ aus der Ansicht
     opt: { stalks: true, talks: 3500, avoids: { unit: 'viktor', r: 3.5 }, tag: { id: 'stich', slow: 0.9, label: 'Mückenstich' } },
     lines: { talk: ['Bsssss!', 'Sssst. Pieks.', 'Bssss … pieks!'], calm: ['Bsss.'], wake: ['Bss?'] } },
 };

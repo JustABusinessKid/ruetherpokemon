@@ -17,7 +17,7 @@ export const GEGNER = {
   },
   // Kinder mit Wasserpistole: einzeln auf Streife oder als Verfolger (stalks). Die Banden an den Kreuzungen sind Zonen (Objekte).
   'm07-kid': {
-    name: 'Kind mit Wasserpistole', sight: 5, angle: 100, speed: 2.3, hp: 40, dps: 2, sprite: A('q-wasserkid'), opt: { talks: 3000 },
+    name: 'Kind mit Wasserpistole', sight: 5, angle: 100, speed: 2.3, hp: 40, dps: 2, sprite: A('q-wasserkid'), opt: { talks: 3000 }, heldText: 'Getroffen!',   // statt „Festgequatscht!“ aus der Ansicht
     lines: {
       sus: ['Da! Ist das der, der nie duscht?', 'Ziel erfasst!'],
       talk: ['Volltreffer! Der ist jetzt sauber!', 'Nachladen! Der läuft noch!', 'Meine Mama sagt, einmal im Jahr muss jeder.', 'Summer Splash! Keiner bleibt trocken!'],
