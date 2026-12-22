@@ -3,11 +3,11 @@
 // sie als Gefolge zum Tisch. Unterwegs hat jeder seine Macke (Bar, Wasser, WLAN, Verkäufer) und seinen Nutzen. Logik: regie unten.
 import { findPath } from '../../../quest/path.js';
 import { buehne } from '../buehne.js';
-import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, zeiger, tippZeiger, streifen, schrift } from './regie.js';
+import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, rueck, zeiger, tippZeiger, streifen, schrift } from './regie.js';
 
 export const NACHTISCH = ['flan', 'torte', 'eis', 'melone', 'pudding'].map(A);
 const TISCH = [[48, 57], [49, 57], [50, 57], [51, 57]], TAFEL = [[46, 60], [47, 60], [48, 60]];   // Nachtischbuffet, Tisch der Familie
-const PLATZ = { christian: [46, 59], viktor: [49, 60], micha: [47, 61], ramona: [48, 59] };       // wer sitzt wo
+const PLATZ = { christian: [45, 60], viktor: [46, 61], micha: [47, 61], ramona: [48, 61] };       // wer sitzt wo
 const VOLL = 28, FAMILIE = 5;                                                                       // Portionen am Anfang, so viele braucht die Familie
 const BARS = [{ x: 47, y: 116.5, r: 5.5, name: 'Bossa' }, { x: 72.5, y: 89.5, r: 5, name: 'Terrasse vom Xtra Time' }, { x: 81, y: 142.5, r: 5, name: 'Shake It' }, { x: 98.5, y: 88.5, r: 5, name: 'Gavina' }];
 const NETZ = [{ x: 66.5, y: 88.5, r: 3 }, { x: 60.5, y: 73.5, r: 3 }, { x: 40.5, y: 78.5, r: 3.4 }];   // Empfang unterwegs
@@ -53,7 +53,7 @@ const regie = {
       }
       if (m.wie === 'haengt') { // hängt an Bar, Netz, Verkäufer oder ist verloren gegangen: kurz danebenstehen holt ihn zurück
         if (d < 1.9 && !u.held) { m.drin += dt; if (m.drin > 1100) { m.wie = 'folgt'; m.frei = t + 14_000; m.drin = 0; zug.push(id); sag(T.weiter); ev.push({ type: 'regie', x: e.x, y: e.y, ton: 'coin' }); } } else m.drin = 0;
-        if (id === 'ramona' && m.an) gehZu(st, R, e, m.an, 2.6, dt, 1.6);
+        if (id === 'ramona' && m.an) { gehZu(st, R, e, m.an, 2.8, dt, 1.6); if (t > m.seit + 4000) m.an = null; } // gekauft: bleibt stehen, der Verkäufer zieht weiter
         else if (id === 'christian' && m.an) gehZu(st, R, e, m.an, 2.4, dt, 3.2);
         continue;
       }
@@ -65,16 +65,18 @@ const regie = {
       }
       if (id === 'viktor') {
         const trocken = (x, y) => !S.nass[Math.floor(y) * st.w + Math.floor(x)];
-        const da = gehZu(st, R, e, vor, tempo, dt, 1.1, (a, z) => wegTrocken(st, R, a, z, trocken));
-        if (!da && !e.path.length) { if (t >= m.ab) { m.ab = t + 5000; sag(T.haengt); } }
+        const da = gehZu(st, R, e, vor, tempo, dt, 1.1, (a, z) => { const p = wegTrocken(st, a, z, trocken); m.zu = !p; return p; });
+        if (!da && m.zu && t >= m.ab) { m.ab = t + 5000; sag(T.haengt); }
       } else gehZu(st, R, e, vor, tempo, dt);
-      const haengt = (an, was) => { m.wie = 'haengt'; m.an = an; m.was = was; m.drin = 0; e.path = []; zug.splice(zug.indexOf(id), 1); sag(was === 'weg' ? T.weg : T.haengt); rufe(ev, e.x, e.y - 1.2, was === 'weg' ? 'Verloren!' : was, F.rot, { ton: 'warn' }); };
+      const haengt = (an, was) => { m.wie = 'haengt'; m.seit = t; m.an = an; m.was = was; m.drin = 0; e.path = []; zug.splice(zug.indexOf(id), 1); sag(was === 'weg' ? T.weg : T.haengt); rufe(ev, e.x, e.y - 1.2, was === 'weg' ? 'Verloren!' : was, F.rot, { ton: 'warn' }); };
       if (weit > (id === 'micha' ? 7.5 : 10)) { haengt(null, 'weg'); continue; }
       if (t < m.frei) continue;
       if (id === 'christian' && t > m.bis) { const b = BARS.find(q => abstand(q, e) < q.r); if (b) haengt(b, b.name); }
       if (id === 'micha') { const n = NETZ.find(q => abstand(q, e) < q.r); if (n) haengt(n, 'Empfang!'); }
       if (id === 'ramona') { const v = st.enemies.find(q => q.type === 'iw-verkaeufer' && abstand(q, e) < 5); if (v) { haengt(v, 'Kauft ein!'); v.waitUntil = t + 9000; v.path = []; v.goal = null; } }
     }
+    const alle = [u, ...Object.values(L).map(m => m.e)];
+    for (const id of zug) rueck(st, L[id].e, alle, dt);
     function mit(id) { const m = L[id], T = SPRUCH[id]; Object.assign(m, { wie: 'folgt', drin: 0, frei: t + 9000, bis: t + 45_000 }); zug.push(id); sage(ev, { e: m.e.i }, T.ja, 3200); rufe(ev, m.e.x, m.e.y - 1.2, `${NAME[id]} kommt mit`, F.tuerkis, { ton: 'catch' }); }
     // --- Nutzen im Gefolge: Viktor schafft Platz, Christian gibt einen aus
     const V = L.viktor.wie === 'folgt' ? L.viktor.e : null, C = L.christian.wie === 'folgt' ? L.christian.e : null;
@@ -88,7 +90,7 @@ const regie = {
       if (!esser) continue;
       if (C && abstand(e, C) < 3 && t > (e.bier || 0) && e.state === 'patrol') { e.bier = t + 60_000; e.waitUntil = t + 38_000; e.waitDir = null; e.path = []; e.goal = null; e.calmUntil = t + 38_000; e.dose = t + 38_000; sage(ev, { e: C.i }, 'Hier, Kollege. Geht aufs Haus.', 1800); rufe(ev, e.x, e.y - 1.2, 'Dosenbier!', F.gold, { ton: 'coin' }); }
       if (e.glocke > t) continue;
-      const am = abstand(e, { x: 50, y: 57.5 }) < 3.1;
+      const am = abstand(e, { x: 50, y: 57.5 }) < 2.9;
       if (am && !e.hat && S.portionen > 0 && e.state === 'patrol') { // holt sich eine Portion
         e.am = (e.am || 0) + dt;
         if (e.am > 1600) { e.am = 0; e.hat = NACHTISCH[(VOLL - S.portionen) % 5]; S.portionen--; S.pop.push({ i: S.portionen, t }); if (abstand(e, u) < 14 || S.portionen % 4 === 0) sage(ev, { e: e.i }, wuerfel(st, PORTION), 1600); rufe(ev, 50, 56, '−1', F.rot, { size: 17 }); }
@@ -134,10 +136,15 @@ const regie = {
       return;
     }
     if (ebene !== 'schirm') return;
-    streifen(V, 40);
-    const b = Math.min(14, (V.vw - 12) / VOLL);
-    for (let i = 0; i < VOLL; i++) { const x = 6 + b * (i + 0.5), da = i < S.portionen; if (i < FAMILIE) { g.fillStyle = S.portionen <= FAMILIE + 4 && Math.floor(V.rt / 250) % 2 ? F.rot : F.gold; g.fillRect(x - b / 2, 3, b, 17); g.fillStyle = '#2c3a31'; g.fillRect(x - b / 2 + 1, 4, b - 2, 15); } if (da) { const im = V.img(`art/${NACHTISCH[(VOLL - 1 - i) % 5]}.png`); if (im) g.drawImage(im, x - b / 2, 11.5 - b / 2, b, b); } else { g.fillStyle = '#4b5a50'; g.fillRect(x - 1, 11, 2, 2); } }
-    schrift(V, `Nachtisch: ${S.portionen} · ${FAMILIE} braucht die Familie`, 8, 31, S.portionen <= FAMILIE + 4 ? F.rot : F.papier, 12, true);
+    streifen(V, 42);
+    const b = Math.min(16, (V.vw - 150) / 14), knapp = S.portionen <= FAMILIE + 4;
+    for (let i = 0; i < VOLL; i++) { // zwei Reihen wie auf dem Tisch; die fünf der Familie goldgerahmt
+      const x = 5 + b * (i % 14 + 0.5), y = 11 + Math.floor(i / 14) * 19;
+      if (i < FAMILIE) { g.fillStyle = knapp && Math.floor(V.rt / 250) % 2 ? F.rot : F.gold; g.fillRect(x - b / 2, y - 9, b, 18); g.fillStyle = '#2c3a31'; g.fillRect(x - b / 2 + 1, y - 8, b - 2, 16); }
+      const im = i < S.portionen && V.img(`art/${NACHTISCH[(VOLL - 1 - i) % 5]}.png`);
+      if (im) g.drawImage(im, x - b / 2, y - b / 2, b, b); else { g.fillStyle = '#4b5a50'; g.fillRect(x - 1, y - 1, 2, 2); }
+    }
+    const tx = 12 + b * 14; schrift(V, `Noch ${S.portionen}`, tx, 13, knapp ? F.rot : F.papier, 15, true); schrift(V, `${FAMILIE} für uns`, tx, 31, F.gold, 11, true);
     const z = [], n = Object.keys(L).filter(id => L[id].wie !== 'tisch');
     for (const id of n) if (L[id].wie !== 'folgt') z.push({ x: L[id].e.x, y: L[id].e.y, gesicht: id, farbe: L[id].wie === 'haengt' ? F.rot : F.tuerkis, blinkt: L[id].wie === 'haengt' });
     if (S.zug.length) z.push({ x: 47.5, y: 58.5, bild: NACHTISCH[0], farbe: F.gold });
@@ -147,7 +154,7 @@ const regie = {
   },
 };
 // Viktors Weg: nur über trockene Felder; steht er selbst schon im Nassen, darf er erst einmal heraus
-function wegTrocken(st, R, e, ziel, trocken) {
+function wegTrocken(st, e, ziel, trocken) {
   const drin = !trocken(e.x, e.y), geht = (x, y) => st.walk.has(st.tiles[y * st.w + x]) && (drin || trocken(x, y));
   return findPath(st.w, st.h, geht, Math.floor(e.x), Math.floor(e.y), Math.floor(ziel.x), Math.floor(ziel.y), 1.5);
 }
@@ -177,33 +184,33 @@ export default buehne('out', {
     m: { art: 'q-kaffee', name: 'Kaffeetasse mit Butter', ms: 1200, quiet: true, done: 'Kalt.', say: 'Mit Butter. Der Stefan war hier. Und ist bestimmt noch breiter geworden.' },
     h: { art: 'q-aushang', name: 'Speiseplan', ms: 1200, quiet: true, done: 'Heute: Flan, Torte, Eis, Melone, Wackelpudding.', say: 'Wackelpudding! Und ich steh hier rum!' },
   },
-  start: [52, 58],
-  setze: { H: [...TISCH, ...TAFEL], b: [[63, 96], [58, 113]], r: [[88, 107]], s: [[70, 77]], k: [[50, 113]], z: [[64, 103]], m: [[74, 92]], h: [[53, 55]] },
-  layoutId: 'terrasse',
+  start: [53, 56],
+  setze: { H: [...TISCH, ...TAFEL], b: [[63, 96], [58, 113]], r: [[86, 108]], s: [[70, 77]], k: [[53, 119]], z: [[61, 104]], m: [[74, 92]], h: [[54, 54]] },
+  layoutId: 'terrasse', layout: { name: 'Terrasse vom La Sal' },
   variants: [{
-    id: 'abend', name: 'Schöner Abend', desc: 'Christian sitzt am Bossa, Viktor im Schatten hinter dem Kinderpool, Micha am Kongresszentrum, Ramona vor der Boutique. Vier Engländer pendeln zwischen Pool und Nachtisch.',
+    id: 'abend', name: 'Schöner Abend', desc: 'Christian sitzt am Bossa, Viktor im Schatten hinter dem Flügel 3000, Micha am Kongresszentrum, Ramona vor der Boutique. Vier Engländer pendeln zwischen Pool und Nachtisch.',
     enemies: [
-      { type: 'christian', at: [46, 112], dir: 90, regie: true, freund: true, ansprechbar: true }, { type: 'viktor', at: [57, 133], dir: 0, regie: true, freund: true, ansprechbar: true },
-      { type: 'micha', at: [87, 103], dir: 180, regie: true, freund: true, ansprechbar: true }, { type: 'ramona', at: [70, 74], dir: 0, regie: true, freund: true, ansprechbar: true },
-      E([62, 93], [[62, 93, 6000], [51, 59, 3000]]), E([42, 94], [[42, 94, 9000], [48, 55, 3000]], 1), E([66, 100], [[66, 100, 5000], [50, 59, 3000]], 2), E([60, 112], [[60, 112, 4000], [49, 55, 3000]]),
+      { type: 'christian', at: [51, 117], dir: 180, regie: true, freund: true, ansprechbar: true }, { type: 'viktor', at: [57, 131], dir: 0, regie: true, freund: true, ansprechbar: true },
+      { type: 'micha', at: [84, 105], dir: 180, regie: true, freund: true, ansprechbar: true }, { type: 'ramona', at: [70, 74], dir: 0, regie: true, freund: true, ansprechbar: true },
+      E([62, 93], [[62, 93, 6000], [51, 56, 3000]]), E([42, 94], [[42, 94, 9000], [48, 56, 3000]], 1), E([66, 100], [[66, 100, 5000], [50, 56, 3000]], 2), E([60, 112], [[60, 112, 4000], [49, 56, 3000]]),
       { type: 'iw-verkaeufer', at: [64, 82], dir: 90, patrol: [[64, 82, 3000], [58, 66, 3000], [66, 92, 3000]] },
       { type: 'moshe', at: [62, 70], dir: 90, look: [90, 180, 0] },
-      { type: 'joerg', at: [54, 114], dir: 180, look: [180, 270] },
+      { type: 'joerg', at: [56, 121], dir: 180, look: [180, 270] },
       { type: 'animateur', at: [40, 104], dir: 90, patrol: [[40, 104, 3000], [40, 98, 3000]] },
-      { type: 'maita', at: [64, 106], dir: 90, look: [90, 270] },
+      { type: 'maita', at: [61, 107], dir: 90, look: [90, 270] },
     ],
   }, {
     id: 'bus', name: 'Reisebus', desc: 'Christian ist auf die Terrasse vom Xtra Time umgezogen, Micha hat am Shake It ein Netz gefunden, Viktor sitzt hinter dem Westflügel. Nur zwei Engländer, dafür kommt gleich ein Reisebus voller Leute, die im Prospekt „Pudding“ gelesen haben.',
-    over: { bus: { ab: 75_000, n: 8, von: [58, 65], nach: [50, 59] } },
-    patch: [[88, 107, '.'], [84, 140, 'r']],
+    over: { bus: { ab: 70_000, n: 10, von: [58, 65], nach: [50, 56] } },
+    patch: [[86, 108, '.'], [84, 140, 'r']],
     enemies: [
       { type: 'christian', at: [74, 90], dir: 180, regie: true, freund: true, ansprechbar: true }, { type: 'viktor', at: [31, 86], dir: 0, regie: true, freund: true, ansprechbar: true },
       { type: 'micha', at: [79, 139], dir: 90, regie: true, freund: true, ansprechbar: true }, { type: 'ramona', at: [70, 74], dir: 0, regie: true, freund: true, ansprechbar: true },
-      E([62, 93], [[62, 93, 7000], [51, 59, 3000]]), E([42, 94], [[42, 94, 9000], [48, 55, 3000]], 1),
+      E([62, 93], [[62, 93, 7000], [51, 56, 3000]]), E([42, 94], [[42, 94, 9000], [48, 56, 3000]], 1),
       { type: 'iw-verkaeufer', at: [66, 92], dir: 90, patrol: [[66, 92, 3000], [64, 82, 3000], [58, 66, 3000]] },
       { type: 'moshe', at: [68, 96], dir: 90, look: [90, 180, 0] },
-      { type: 'joerg', at: [66, 74], dir: 90, look: [90, 0] },
-      { type: 'maita', at: [66, 128], dir: 270, look: [270, 0] },
+      { type: 'joerg', at: [66, 80], dir: 90, look: [90, 0] },
+      { type: 'maita', at: [59, 130], dir: 270, look: [270, 0] },
       { type: 'animateur', at: [40, 74], dir: 90, patrol: [[40, 74, 3000], [47, 65, 3000]] },
     ],
   }],

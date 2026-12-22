@@ -383,7 +383,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (welt) { const q = welt.tipp(wx, wy); if (q === true) return; if (q) { wx = q.x; wy = q.y; } }
     // <<<
     const ids = actors();
-    if (hit?.kind === 'enemy' && hit.ref.opt?.ansprechbar && ids.length) { for (const i of ids) send({ type: 'move', unit: i, to: { x: hit.ref.x, y: hit.ref.y } }); return; } // ibiza:missionen: zu der Figur hinlaufen
+    if (hit?.kind === 'enemy' && hit.ref.opt?.ansprechbar && ids.length) { for (const i of ids) { const e = hit.ref, u = st.units[i], k = 1.4 / Math.max(1.4, Math.hypot(u.x - e.x, u.y - e.y)); send({ type: 'move', unit: i, to: { x: e.x + (u.x - e.x) * k, y: e.y + (u.y - e.y) * k } }); } return; } // ibiza:missionen: neben die Figur laufen, nicht auf sie drauf
     if (hit?.kind === 'enemy') {
       const e = hit.ref;
       inspect = { e: e.i, until: rt + 5000 };

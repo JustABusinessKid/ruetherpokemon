@@ -20,8 +20,18 @@ export function gehZu(st, R, e, ziel, tempo, dt, nah = 1.1, weg = null) {
   return false;
 }
 
+// Wer steht, rückt von den anderen ab, damit kein Gesicht ein anderes verdeckt
+export function rueck(st, e, andere, dt) {
+  if (e.path.length) return;
+  for (const o of andere) {
+    const d = abstand(e, o); if (o === e || d >= 0.98) continue;
+    const a = d > 0.05 ? Math.atan2(e.y - o.y, e.x - o.x) : e.i * 2.1, x = e.x + Math.cos(a) * dt * 0.0016, y = e.y + Math.sin(a) * dt * 0.0016;
+    if (st.walk.has(st.tiles[Math.floor(y) * st.w + Math.floor(x)])) { e.x = x; e.y = y; }
+  }
+}
+
 // ---------- Ansicht ----------
-// Zeiger am Bildrand auf alles, was gerade außerhalb liegt: ziele = [{ x, y (Kacheln), gesicht | bild, farbe, blinkt }]. Antippen läuft hin (tippZeiger).
+// Zeiger am Bildrand auf alles, was gerade außerhalb liegt: ziele = [{ x, y (Kacheln), gesicht | bild, obj, genau, farbe, blinkt }]. Antippen läuft hin (tippZeiger).
 export function zeiger(V, st, ziele, oben = 44) {
   const { g } = V, boxen = (st.regie.zeiger = []), rand = 24, x0 = rand, x1 = V.vw - rand - 44, y0 = oben + rand, y1 = V.vh - rand - 8;
   for (const z of ziele) {
@@ -35,10 +45,15 @@ export function zeiger(V, st, ziele, oben = 44) {
     g.fillStyle = F.ink; g.beginPath(); g.moveTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); g.lineTo(x + Math.cos(a + 0.9) * 18, y + Math.sin(a + 0.9) * 18); g.lineTo(x + Math.cos(a - 0.9) * 18, y + Math.sin(a - 0.9) * 18); g.fill();
     if (z.gesicht) V.faceFrame(g, V.img(V.face(z.gesicht)), x, y, 28, null, { color: an ? z.farbe || F.tuerkis : F.papier });
     else { g.fillRect(x - 15, y - 15, 30, 30); g.fillStyle = an ? z.farbe || F.gold : F.papier; g.fillRect(x - 14, y - 14, 28, 28); g.fillStyle = '#E8D7A8'; g.fillRect(x - 12, y - 12, 24, 24); const im = V.img(`art/${z.bild}.png`); if (im) g.drawImage(im, x - 11, y - 11, 22, 22); }
-    boxen.push({ x, y, zu: z.obj != null ? { obj: z.obj } : { x: z.x, y: z.y } });
+    boxen.push({ x, y, zu: z.obj != null ? { obj: z.obj } : { x: z.x, y: z.y, genau: !!z.genau } });
   }
 }
-export const tippZeiger = (sx, sy, st) => st.regie.zeiger?.find(b => Math.abs(b.x - sx) < 22 && Math.abs(b.y - sy) < 22)?.zu || null;
+export function tippZeiger(sx, sy, st) {
+  const zu = st.regie.zeiger?.find(b => Math.abs(b.x - sx) < 22 && Math.abs(b.y - sy) < 22)?.zu;
+  if (!zu || zu.obj != null || zu.genau) return zu || null;
+  const u = st.units[0], k = 1.4 / Math.max(1.4, abstand(u, zu)); // neben die Figur, nicht auf sie drauf
+  return { x: zu.x + (u.x - zu.x) * k, y: zu.y + (u.y - zu.y) * k };
+}
 // Zeile oben im Bild: dunkler Streifen, darin Bilder. n Plätze, die ersten voll sind da, die letzten merk davon golden gerahmt
 export function streifen(V, h) { V.g.fillStyle = 'rgba(30,42,34,.82)'; V.g.fillRect(0, 0, V.vw, h); }
 export function schrift(V, t, x, y, farbe = F.papier, size = 13, links = false) {

@@ -75,7 +75,7 @@ const saal = {
     schrift(V, T[0], 8, 13, T[1], 13, true);
     g.textAlign = 'right'; g.fillStyle = S.raus >= GEDULD - 1 ? F.rot : F.papier; g.fillText(`Rausgeflogen ${S.raus}/${GEDULD}`, V.vw - 52, 13);
     const o = st.objs.find(q => q.ch === 'h');
-    zeiger(V, st, S.karte ? [{ x: st.gate.x + 0.5, y: st.gate.y + 0.5, bild: A('schild'), farbe: F.gold }] : [{ x: o.x + 0.5, y: o.y + 0.5, bild: A('handtasche'), farbe: F.gold }], 28);
+    zeiger(V, st, S.karte ? [{ x: st.gate.x + 0.5, y: st.gate.y + 0.5, genau: true, bild: A('schild'), farbe: F.gold }] : [{ x: o.x + 0.5, y: o.y + 0.5, bild: A('handtasche'), farbe: F.gold }], 28);
   },
 };
 const K = (at, patrol, mehr = {}) => ({ type: 'iw-kellner', at, dir: 0, patrol, ...mehr });
@@ -178,7 +178,7 @@ const flur = {
     schrift(V, T[0], 8, 13, T[1], 13, true);
     g.textAlign = 'right'; g.fillStyle = S.erwischt >= 2 ? F.rot : F.papier; g.fillText(`Erwischt ${S.erwischt}/3`, V.vw - 52, 13);
     const o = st.objs.find(q => q.ch === 'w');
-    zeiger(V, st, u.thing === 'hose' ? [{ x: st.gate.x + 1, y: st.gate.y + 0.5, bild: A('schild') }] : S.weiss ? S.wagen.filter(q => q.folge.length).map(q => ({ x: q.x, y: q.y, bild: A('waeschewagen') })) : [{ x: o.x + 0.5, y: o.y + 0.5, bild: 'q-spind', obj: u.thing === 'karte' ? null : o.id }], 28);
+    zeiger(V, st, u.thing === 'hose' ? [{ x: st.gate.x + 1, y: st.gate.y + 0.5, genau: true, bild: A('schild') }] : S.weiss ? S.wagen.filter(q => q.folge.length).map(q => ({ x: q.x, y: q.y, bild: A('waeschewagen') })) : [{ x: o.x + 0.5, y: o.y + 0.5, bild: 'q-spind', obj: u.thing === 'karte' ? null : o.id }], 28);
   },
 };
 // Runde einer Putzkraft: je Halt erst auf den Flur vor die Tür, dann ins Zimmer (dort putzt sie), dann wieder auf den Flur
@@ -254,7 +254,7 @@ const draussen = {
       const p = V.upos(u); if (st.meter > 0.3) { g.fillStyle = '#50BEEB'; for (let k = 0; k < 3; k++) { const q = (V.rt / 700 + k / 3) % 1; g.fillRect(p.x * TILE - 7 + k * 7, p.y * TILE + 20 + q * 10, 2, 4); } }
       return;
     }
-    if (ebene === 'schirm') zeiger(V, st, [{ x: st.zone[0].x + 0.5, y: st.zone[0].y + 0.5, bild: A('schild'), farbe: F.gold }], 4);
+    if (ebene === 'schirm') zeiger(V, st, [{ x: st.zone[4].x + 0.5, y: st.zone[4].y + 0.5, genau: true, bild: A('schild'), farbe: F.gold }], 4);
   },
 };
 const sprenger = (offset, r = 3) => ({ art: A('sprenger'), name: 'Rasensprenger', n: 0, quiet: true, zone: { r, a: 4200, b: 3600, offset, meter: 0.17, color: '#50BEEB' } });
@@ -275,15 +275,15 @@ const heim = buehne('out', {
     g: { art: 'q-schlauch', name: 'Gartenschlauch', ms: 900, quiet: true, done: 'Zugedreht.', say: 'Den kenne ich. Weihnachten. Wir reden nicht darüber.' },
   },
   start: [73, 117],
-  setze: { Z: [[116, 51], [117, 51], [116, 52], [117, 52], [118, 52], [117, 53], [118, 53]], 1: [[79, 108], [84, 98], [104, 62]], 2: [[83, 103], [80, 94], [108, 65]], 3: [[83, 87], [98, 64], [111, 55]], 4: [[90, 86], [114, 63]], e: [[82, 91]], k: [[79, 101], [103, 86]], f: [[87, 82], [107, 74]], h: [[104, 78]], g: [[77, 112]] },
-  layoutId: 'anlage',
+  setze: { Z: [[116, 51], [117, 51], [116, 52], [117, 52], [118, 52], [117, 53], [118, 53]], 1: [[79, 108], [84, 98], [104, 62]], 2: [[83, 103], [80, 94], [109, 64]], 3: [[83, 87], [98, 64], [111, 55]], 4: [[90, 86], [114, 63]], e: [[82, 91]], k: [[79, 101], [103, 86]], f: [[87, 82], [107, 74]], h: [[104, 78]], g: [[77, 112]] },
+  layoutId: 'anlage', layout: { name: 'Vom Flügel 3000 zum Il Palazzo' },
   variants: [{
     id: 'rasen', name: 'Bewässerungsplan', desc: 'Heute laufen alle Rasensprenger. Ein Kind mit Wasserpistole wohnt am Theater, zwei Engländer haben am Weg einen Tisch aufgemacht.',
-    enemies: [R0('iw-kind', [100, 76], [94, 86], [106, 82]), R0('iw-englaender', [81, 92], [88, 86]), R0('iw-englaender-3', [98, 70], [104, 74]), R0('iw-englaender-2', [109, 60], [106, 68]), { type: 'maita', at: [101, 66], dir: 45, look: [45, 135] }],
+    enemies: [R0('iw-kind', [100, 76], [94, 86], [106, 82]), R0('iw-englaender', [81, 92], [87, 84]), R0('iw-englaender-3', [98, 70], [104, 74]), R0('iw-englaender-2', [109, 60], [106, 68]), { type: 'maita', at: [101, 66], dir: 45, look: [45, 135] }],
   }, {
     id: 'kinder', name: 'Kindergeburtstag', desc: 'Der halbe Rasen bleibt heute trocken, dafür feiert der Kinderclub draußen. Mit fünf Wasserpistolen und einem Animateur, der jeden mitmachen lässt.',
-    patch: [[79, 108, ','], [80, 94, '.'], [98, 64, ','], [108, 65, ','], [114, 63, ',']],
-    enemies: [R0('iw-kind', [81, 93], [82, 104]), R0('iw-kind', [92, 84], [98, 88]), R0('iw-kind', [102, 78], [108, 84]), R0('iw-kind', [106, 70], [100, 68]), R0('iw-kind', [110, 62], [106, 58]), R0('iw-englaender-3', [96, 78], [104, 74]), { type: 'animateur', at: [98, 82], dir: 90, patrol: [[98, 84, 2500], [106, 76, 2500]] }],
+    patch: [[79, 108, ','], [80, 94, '.'], [98, 64, ','], [109, 64, ','], [114, 63, ',']],
+    enemies: [R0('iw-kind', [80, 93], [82, 104]), R0('iw-kind', [95, 85], [98, 88]), R0('iw-kind', [102, 78], [108, 82]), R0('iw-kind', [106, 70], [100, 68]), R0('iw-kind', [110, 62], [106, 58]), R0('iw-englaender-3', [96, 78], [104, 74]), { type: 'animateur', at: [98, 82], dir: 90, patrol: [[98, 84, 2500], [106, 76, 2500]] }],
   }],
 });
 export default [karte, zimmer, heim];
