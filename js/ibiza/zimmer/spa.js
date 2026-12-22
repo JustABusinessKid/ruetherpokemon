@@ -49,7 +49,7 @@ function buche(k, A) {
   setze(k, 'termin-was', A.id); setze(k, 'termin-um', um); setze(k, 'termin-tag', k.l.tag);
   k.zt = `${A.name}: ${hhmm(um)}, Behandlungsraum ${A.raum}. Bitte geduscht und pünktlich. Wer zu spät kommt, hat bezahlt.`;
 }
-const terminWeg = k => { for (const key of ['termin-was', 'termin-um', 'termin-tag']) setze(k, key, null); };
+const terminWeg = k => { for (const key of ['termin-was', 'termin-um', 'termin-tag']) setze(k, key, null); delete k.s.einmal['zimmer-liegt']; }; // liegt: solange man auf der Liege liegt, verfällt nichts
 // jede Urlaubsminute: verpasste Termine verfallen (mit Folgen)
 export function terminTakt(k) {
   if (!m(k, 'termin-was') || (status(k) !== 'spaet' && m(k, 'termin-tag') === k.l.tag) || k.s.einmal['zimmer-liegt'] === k.l.tag) return;
