@@ -43,7 +43,7 @@ const regie = {
     const S = start(st, () => { const mehr = ZEIT[st.units.length] || 1; st.oven.ms *= mehr; st.oven.until *= mehr; for (const e of st.enemies) if (e.type in GEFOLGE) e.fg = { chef: null, heim: { x: Math.floor(e.x), y: Math.floor(e.y) }, weg: 0, seh: 0, bis: 0, da: false, ko: 0, neu: 0 }; return { reihe: [], platz: 0 }; });
     nachschub(st, ev);
     const pult = st.objs.find(o => o.ch === 'm');
-    if (!S.voll && st.brought >= LEUTE) { S.voll = true; melde(ev, 'Zwölf sitzen. Jetzt ans Rednerpult, die Durchsage fehlt noch.'); }
+    if (!S.voll && st.brought >= LEUTE) { S.voll = true; melde(ev, 'Zwölf sitzen. Einer ans Rednerpult: Schaut Moshe zur Leinwand, ist der Weg frei.'); }
     const moshe = st.enemies.find(e => e.type === 'iw-moshe'), jagt = mosheZieht(st, S, moshe, dt, ev, K);
     pult.cdUntil = S.voll ? 0 : st.time + 1000; // vorher ist das Mikrofon besetzt: Moshe redet
     if (S.voll && pult.count) { st.brought = st.mission.objective.n; return; }
@@ -126,12 +126,12 @@ function mosheZieht(st, S, m, dt, ev, K) {
 const STIFTE = { art: A('stifte'), ms: 3500, quiet: true, oven: true, n: 1, done: 'Eingesteckt!' };
 
 export const masterclass = buehne('kongress', {
-  ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, caughtMs: 4500, regie,
+  ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, ohneUhr: 'Uhr läuft', caughtMs: 4500, regie,
   labels: [[9, 14.9, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
   oven: { ms: 250_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
   objective: { type: 'bring', thing: 'gast', n: LEUTE + 1, label: 'Saal füllen, dann ans Pult', art: A('gast') },
   intro: 'Moshe ist nach dem Frühjahr in der Sonne gelandet und hält die Masterclass jetzt für Urlauber, Saal Es Vedrà, mit Meerblick auf der Leinwand. „Nur noch zwölf Plätze“, steht auf dem Banner. Das stand da im März auch schon. Diesmal nehmen die Rüthers alle zwölf, und dann nehmen sie das Mikrofon. In den anderen Sälen sitzen ein Kegelclub, die Damen der Wassergymnastik und ein paar durstige Engländer, und die haben alle nichts vor.',
-  hint: 'Stell dich zu den Leuten, dann laufen sie dir im Gänsemarsch nach: der Kegelclub und die Reisegruppe jedem, die Damen nur einem mit Kuchen vom Buffet, die Engländer nur einem mit Dosenbier vom Empfang. Closer greifen sich, wen sie im Gefolge sehen, und der geht danach zurück. Wer allein und mit leeren Händen läuft, ist ihnen egal. Der Gong am Buffet lockt sie weg, geworfener Kuchen auch. Sind nur noch drei Plätze frei, sucht Moshe selbst und nimmt mit dem Megafon alle mit: Lauf vor ihm her, nah genug, aber nicht zu nah. Die Closer halten sich solange raus. Sitzen zwölf, muss einer ans Rednerpult: Dreht sich Moshe zur Leinwand, ist der Weg frei. Oben läuft die Uhr der Unterschriften: Eingesteckte Kugelschreiber bringen Zeit, am meisten, wenn schon einige unterschrieben haben.',
+  hint: 'Stell dich zu den Leuten, dann laufen sie dir im Gänsemarsch nach: der Kegelclub und die Reisegruppe jedem, die Damen nur einem mit Kuchen vom Buffet, die Engländer nur einem mit Dosenbier vom Empfang. Closer greifen sich, wen sie im Gefolge sehen; wer allein und mit leeren Händen läuft, ist ihnen egal. Der Gong am Buffet und geworfener Kuchen locken sie weg. Oben läuft die Uhr der Unterschriften: Eingesteckte Kugelschreiber bringen Zeit.',
   texts: {
     success: '„Liebe Teilnehmer: Das Mittagessen ist da, und es geht auf Moshe.“ Zwölf Leute stehen auf, dann der ganze Saal. Der Kegelclub fragt nach der Bahn, die Damen wickeln den Kuchen in die Verträge, die Engländer singen. Moshe steht vor leeren Stühlen und zählt. Es sind wieder zwölf Plätze frei. Die Anzeige läuft weiter: „Nächste Masterclass im September.“',
     fail: 'Die Masterclass läuft weiter. Nur noch zwölf Plätze.',

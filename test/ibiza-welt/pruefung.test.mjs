@@ -80,6 +80,6 @@ test('Liegen: Bei Flut kann man keine reservieren, danach wieder', () => {
 test('Liegen-Krieg: Über jeder der acht umkämpften Liegen steht ein Fähnchen, über den eigenen ein Haken', async () => {
   const { EVENT_BY_ID } = await import('../../js/quest/advent-missions.js'), { male } = EVENT_BY_ID['iw-liegenkrieg'].regie;
   const farben = [], g = { set fillStyle(c) { farben.push(c); }, fillRect() {} }, V = { g, TILE: 32, rt: 0, INK: 'tinte', TEAL: 'wir' };
-  const objs = [...'eeefrssmn'].slice(0, 8).map((ch, i) => ({ ch, x: i, y: 0, count: i < 2 ? 1 : 0 }));
+  const objs = [...'eeefrssmn'].slice(0, 8).map((ch, i) => ({ kind: 'obj', ch, x: i, y: 0, count: i < 2 ? 1 : 0 }));
   male('oben', { objs }, V); assert.equal(farben.filter(c => c === 'wir').length, 2); assert.equal(farben.filter(c => c[0] === '#').length, 6);
 });
