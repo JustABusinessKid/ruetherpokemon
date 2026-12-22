@@ -1640,6 +1640,11 @@ function spotFires(st, ev) {
     const endOf = (e, p) => { const t = p[p.length - 1] || { x: Math.floor(e.x), y: Math.floor(e.y) }; return t.y * st.w + t.x; };
     for (const e of st.enemies) {
       if (!ENEMY_TYPES[e.type].fire || !CALM.has(e.state) || e.bait != null || dist(e, at) > FIRE_R) continue;
+      // >>> jahr:m04-ostern-a  Warum: Mit fire.douse wurde, wer schon zum Löschen unterwegs war, auf jeden weiteren brennenden Baum
+      // umgelenkt ('distracted' zählt als ruhig). Gelöscht wurde so nur der letzte, alle anderen galten für immer als bemerkt und
+      // brannten weiter. Wer löscht, löscht jetzt erst zu Ende; die übrigen Bäume bleiben offen, bis jemand frei ist.
+      if (st.mission.fire?.douse && e.state === 'distracted' && e.reason === 'fire') continue;
+      // <<<
       let path = pathTo(st, e, o.x, o.y, REACH);
       if (!path) continue;
       if (taken.has(endOf(e, path))) { // Kollege steht schon dort: kürzester Weg zu einer freien Nachbarkachel des Baums
