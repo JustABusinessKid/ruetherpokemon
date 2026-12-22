@@ -1609,7 +1609,12 @@ function endTogetherQuest(summary) {
   const t = together;
   if (t.booked) return;
   t.booked = true;
-  const reward = questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
+  // >>> jahr:m07-splash-a  Warum: Ein Rennen mit einer Monats-Mission (js/lobby.js raceExtra, z. B. Tretboot-Rennen) muss wie im Event-Screen
+  // über finishMission buchen. questResult allein verbrauchte den ersten Erfolg: Erstbelohnung, Kapitel und Abschluss gingen verloren.
+  const jahrQ = JAHR.findMission(t.mission.id) ? JAHR.finishMission(save, t.mission.id, summary) : null;
+  for (const g of jahrQ?.gained || []) toast(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' });
+  const reward = jahrQ ? jahrQ.reward : questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
+  // <<<
   if (reward) gainXp(reward.xp);
   afterChange();
   const race = t.mode === 'race' ? { rival: { ...t.partner, done: 0, total: 0 }, mine: { score: summary.score } } : null;

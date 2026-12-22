@@ -2,6 +2,8 @@ import { CONST, RUETHER_BY_ID, RARITY_BY_ID, RARITIES, QUEST_UNITS, portraitOf }
 import { fighterStats, loadoutFor, mosheUnlocked, mosheInst } from './progress.js';
 import { MISSIONS, MISSION_BY_ID, pickSetup } from './quest/missions.js';
 import { raceWinner } from './quest/race.js';
+import { EVENT_BY_ID } from './quest/advent-missions.js'; // jahr:m07-splash-a (Block bei missionsFor)
+import { now } from './clock.js';                       // jahr:m07-splash-a
 import { createLink, PROTO, pickKind } from './net/link.js';
 import { newRoomCode, ROOM_RE } from './net/online.js';
 import { VERSION } from './screens.js';
@@ -58,7 +60,15 @@ const nat = v => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math
 const rank = id => RARITIES.findIndex(r => r.id === id);
 // v12: Missionen mit needsItem (Rabino Empire HQ) nur, wenn der Host das Buch hat; der Gast folgt der Wahl des Hosts
 const hasItem = (save, m) => !m.needsItem || save.items?.[m.needsItem] >= 1;
-const missionsFor = (save, mode) => (mode === 'coop' ? MISSIONS.filter(m => !m.solo && hasItem(save, m)) : mode === 'race' ? MISSIONS.filter(m => hasItem(save, m)) : []);
+// >>> jahr:m07-splash-a  Warum: Der Plan verlangt das Tretboot-Rennen als Quest-Rennen zweier Spieler („Adolf gegen BTC“). Die Lobby kannte
+// nur die Haunebu-Missionen (MISSIONS). Jede Event-Mission mit dem Feld lobby: ['JJJJ-MM-TT', 'JJJJ-MM-TT'] (erster und letzter Tag)
+// steht in diesem Zeitraum zusätzlich in der Rennen-Liste (nie im Koop); außerhalb ist sie dort unsichtbar und lässt sich auch nicht
+// per start-Nachricht erzwingen. Ohne solche Missionen bleibt alles wie vorher. Gebucht wird in js/app.js endTogetherQuest.
+const lobbyTag = (s, ende) => { const [y, mo, d] = String(s).split('-').map(Number); return +new Date(y, mo - 1, d + (ende ? 1 : 0)); };
+export const raceExtra = (t = +now()) => Object.values(EVENT_BY_ID).filter(m => Array.isArray(m.lobby) && t >= lobbyTag(m.lobby[0]) && t < lobbyTag(m.lobby[1], true));
+const raceMission = id => MISSION_BY_ID[id] || raceExtra().find(m => m.id === id) || null;
+const missionsFor = (save, mode) => (mode === 'coop' ? MISSIONS.filter(m => !m.solo && hasItem(save, m)) : mode === 'race' ? [...MISSIONS.filter(m => hasItem(save, m)), ...raceExtra()] : []);
+// <<<
 const ruether = id => (RUETHER_BY_ID[id] || QUEST_UNITS[id])?.name || id;
 // Solo-Missionen (wie soloInst in app.js): das stärkste Exemplar dieses Rüthers
 const soloInst = (save, id) => save.box.filter(i => i.id === id).sort((a, b) => fighterStats(RUETHER_BY_ID[b.id], b).btc - fighterStats(RUETHER_BY_ID[a.id], a).btc)[0] || null;
@@ -90,7 +100,7 @@ function cleanSetup(m, s) {
 // start des Hosts (Gast-Seite): alles prüfen, sonst null (dann bleibt der Gast in der Lobby)
 export function cleanStart(m) {
   if (!m || !LIMIT[m.mode]) return null;
-  const mission = m.mode === 'duel' ? null : MISSION_BY_ID[m.missionId] || null;
+  const mission = m.mode === 'duel' ? null : (m.mode === 'race' ? raceMission(m.missionId) : MISSION_BY_ID[m.missionId]) || null; // jahr:m07-splash-a: Rennen auch mit Event-Missionen (raceExtra)
   if (m.mode !== 'duel' && (!mission || (m.mode === 'coop' && mission.solo))) return null;
   const setup = mission && cleanSetup(mission, m.setup);
   if (mission && !setup) return null;
@@ -160,7 +170,7 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
   const isHost = () => link?.role === 'host';
   const inRoom = () => link?.state === 'connected' || link?.state === 'lost';
   const partnerName = () => them?.info?.name || 'Dein Gegenüber';
-  const questMission = () => (mode === 'duel' ? null : MISSION_BY_ID[missionId] || null);
+  const questMission = () => (mode === 'duel' ? null : (mode === 'race' ? raceMission(missionId) : MISSION_BY_ID[missionId]) || null); // jahr:m07-splash-a
   const setHtml = (n, h) => { if (n._h !== h) { n._h = h; n.innerHTML = h; } };
 
   // Link zum gewählten Weg; der Raumcode gilt für die Lebensdauer eines Online-Links (relaunch/finish behalten ihn),
