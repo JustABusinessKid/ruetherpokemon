@@ -1,6 +1,7 @@
 // Ibiza-Welt, Paket „gaeste“, Punkt 2: die Engländer. Morgens Handtücher auf die erste Reihe, mittags Poolbar, nachmittags rot,
 // abends Sportsbar. Mit Dosenbier bestechbar: Gedächtnis und Ruf (Kreis englaender) wirken später (Platz am Tisch, freie Liegen,
 // sie decken einen bei der Aufsicht oder verpfeifen einen). Alle Engländer teilen ihr Gedächtnis unter der Kennung gaeste-englaender.
+import { REG, gibFrei, nimm, wirke, platzKey } from '../kern.js';
 import { figur, wetter, bei, am, WEG, SONNE, heute } from './bau.js';
 
 export const E = 'gaeste-englaender';
@@ -46,11 +47,17 @@ const VOR = [
   { id: 'geraeumt', wenn: { eins: [{ merk: { [`${E}.liege`]: 1 } }, { merk: { [`${E}-wi.liege`]: 1 } }] }, einmal: 'tag', sagt: 'Someone moved me towel this week. Tall. German. Looked a lot like you.', wahl: [
     { text: 'Ein Dosenbier, und wir reden nicht mehr davon', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'What towel. Cheers.', wirkung: { merkeBei: { [E]: { liege: 0, bier: '+1' }, [`${E}-wi`]: { liege: 0 } }, ruf: { englaender: 3 } } },
     { text: 'Die Liege war frei.', sagt: 'It had a towel on it. That’s the law.', wirkung: { ruf: { englaender: -1 } } }] },
+  // Sie haben der Gruppe die reservierte Liege weggenommen (minute unten): Das Handtuch gibt es zurück, die Liege nicht
+  { id: 'geklaut', wenn: { merk: { [`${E}.klau`]: 1 } }, sagt: 'Your bed? Was empty, mate. Twenty minutes. That’s the law. We don’t make the law. We just get up at six for it.', wahl: [
+    { text: 'Mein Handtuch, bitte.', sagt: 'Folded it for you. Sort of.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [E]: { klau: 0 } } } },
+    { text: 'Mein Handtuch gegen ein Dosenbier', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Now you’re talking. Here. And nobody touches your bed no more. Dave! Nobody touches his bed!', wirkung: { gib: { handtuch: 1 }, merkeBei: { [E]: { klau: 0, bier: '+1' } }, ruf: { englaender: 6 } } },
+    { text: 'RUNTER VON MEINER LIEGE!', chance: { basis: 0.25, ruf: { personal: 0.02 }, zustand: { betrunken: 0.1, sonnenbrand: 0.1 } }, gut: { sagt: 'All right, all right! Didn’t know you could shout. Respect.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [E]: { klau: 0 } }, ruf: { englaender: 3 } } }, schlecht: { sagt: 'He’s doing the voice, lads. Do it again!', wirkung: { laune: -3, merkeBei: { [E]: { klau: 0, tuch: '+1' } }, gib: { handtuch: 1 }, zustand: { 'gaeste-blamiert': 40 } } } }] },
   { id: 'gruss', wenn: { merk: { [`${E}.gruss`]: 1 } }, einmal: 'tag', sagt: 'Someone left a tinny under me towel. That you? Absolute legend.', wirkung: { merkeBei: { [E]: { gruss: 0 } }, laune: 3 }, wahl: WAHL },
   { id: 'stamm', wenn: { merk: { [`${E}.bier`]: 4 } }, einmal: 'tag', sagt: 'It’s the beer German! Lads! Make room!', wirkung: { laune: 3 }, wahl: WAHL },
   { id: 'feind', wenn: { ruf: { englaender: { bis: -8 } } }, sagt: 'It’s the towel bloke. We’re not talking to the towel bloke.', wahl: [BIER_GEBEN, { text: 'Schon gut.' }] },
 ];
 const NAH = [
+  { wenn: { merk: { [`${E}.klau`]: 1 } }, r: 4, sagt: ['Lovely bed, this. Cheers.', 'Finders keepers, mate.'], einmal: 'besuch' },
   { wenn: { ...TUCH_HEUTE, einmal: 'gaeste-tuch-geklaert' }, r: 4, sagt: ['Oi! Where’s me towel?', 'That’s him. Ask him about the towel.'], einmal: 'besuch' },
   { wenn: { ruf: { englaender: { bis: -8 } }, einmal: 'gaeste-verpfiffen', ort: 'kind:pool' }, r: 4, sagt: 'Pool lad! That’s the one!', wirkung: { einmal: 'gaeste-verpfiffen' } },
   { wenn: { ereignis: 'gastro-tor' }, r: 6, sagt: ['GET IN!', 'YEEES!'], einmal: 'besuch' },
@@ -150,3 +157,18 @@ export const umwelt = [
   { wenn: { ort: ['bossa', 'olivera'], andrang: { ort: 'bossa', ab: 10 }, einmal: 'gaeste-ruhe' }, wirkt: { laune: 3, erholung: -4 } },
   { wenn: { ort: 'xtra-time', ereignis: 'gastro-spiel' }, wirkt: { laune: 4, erholung: -3 } },
 ];
+// Jede Urlaubsminute: Hat die Gruppe eine Liege reserviert (Paket liegen, Form platz) und ist nicht am Pool, nehmen die Engländer sie ihr
+// zwischen zehn und halb sechs irgendwann weg, höchstens einmal am Tag. Wer mit ihnen befreundet ist, behält sie.
+export function minute(k) {
+  if (!k.l.wetter?.schoen || k.l.min < 600 || k.l.min > 1050 || (k.s.ruf.englaender || 0) >= 6 || k.s.einmal['gaeste-klau-heute'] === k.l.tag) return;
+  for (const A of REG.aktivitaeten.values()) {
+    if (A.form !== 'platz' || A.platz !== 'liege' || !['pool-palace', 'pool-white-island'].includes(A.ort) || k.orte.has(A.ort)) continue;
+    for (const key of Object.keys(k.s.plaetze)) {
+      const i = +key.split(':')[2];
+      if (key !== platzKey(A, i) || !(k.s.plaetze[key] > k.l.ms) || k.rng() >= 0.03) continue;
+      gibFrei(A.id, i, k); if (A.kostet?.handtuch) nimm(k.s, 'handtuch', 1);
+      wirke({ einmal: 'gaeste-klau-heute', laune: -4, merkeBei: { [E]: { klau: 1 } }, sagt: 'Vom Pool hört man jemanden „Lovely!“ rufen. Es kommt von deiner Liege.', tagebuch: 'Die Engländer haben uns die Liege weggenommen. Mit unserem Handtuch drauf.' }, k);
+      return;
+    }
+  }
+}

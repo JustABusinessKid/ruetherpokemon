@@ -44,11 +44,11 @@ const K_VOR = [
   { id: 'kittel', wenn: { traegt: { tag: 'kittel' } }, einmal: 'tag', sagt: 'Neu hier? Tisch zwölf wartet auf sein Wasser. Hopp.', wirkung: { laune: 1 }, wahl: K_WAHL },
 ];
 const K_NAH = [
-  { wenn: { hat: 'liegen-broetchen', bei: ['la-sal', 'sa-prunera', 'la-sal-terrasse'] }, r: 3, sagt: 'Die Brötchen bleiben im Restaurant. Ich habe nichts gesehen. Noch nicht.' },
+  { wenn: { hat: 'liegen-broetchen', bei: ['la-sal', 'sa-prunera', 'la-sal-terrasse'] }, r: 3, sagt: 'Die Brötchen bleiben hier. Ich habe nichts gesehen. Noch.' },
   { wenn: { zustand: 'nass' }, r: 3, sagt: 'So tropfnass bitte nicht an die Tische.' },
   { wenn: { zustand: 'gaeste-blamiert' }, r: 3, sagt: 'Der mit den Tellern! Keine Sorge, wir haben noch welche.' },
   { wenn: { traegt: { tag: 'schick' } }, r: 3, sagt: 'Sehr elegant. Für Sie den Tisch am Fenster.', wirkung: { laune: 1 } },
-  { wenn: { zustand: 'hungrig' }, r: 3, sagt: 'Sie sehen hungrig aus. Das Buffet ist da drüben. Es ist groß.' },
+  { wenn: { zustand: 'hungrig' }, r: 3, sagt: 'Sie sehen hungrig aus. Das Buffet ist groß. Da drüben.' },
   { wenn: { zaehler: { trinkgeld: 3 } }, r: 3, sagt: 'Guten Tag! Schön, Sie zu sehen.', einmal: 'tag' },
   { r: 2.5, sagt: gruss, einmal: 'tag' }];
 const K_PLAUSCH = [['Tisch neun will die Rechnung.', 'Wir haben keine Rechnungen.', 'Sag du es ihm.'], ['Wie viele noch?', 'Zweihundert Gedecke.', 'Und danach?', 'Abendessen.'], ['Wer hat die Fünf?', 'Die Fünf ist seit Dienstag beleidigt.'],
@@ -149,7 +149,7 @@ const B_WAHL = [
   { text: 'Was ist heute los?', sagt: heuteText },
 ];
 const B_NAH = [
-  { wenn: { zustand: 'voll' }, r: 3, sagt: 'Für Sie mache ich jetzt einen Spezial. Er heißt Leitungswasser.' },
+  { wenn: { zustand: 'voll' }, r: 3, sagt: 'Für Sie einen Spezial. Er heißt Leitungswasser.' },
   { wenn: { zustand: 'verkatert' }, r: 3, sagt: 'Der Morgen danach? Tomatensaft. Vertrauen Sie mir.' },
   { wenn: { traegt: { tag: 'weiss' } }, r: 3, sagt: 'Ganz in Weiß? Dann lieber nichts mit Rotwein.' },
   { wenn: { merk: { [`${BK}.tip`]: 2 } }, r: 3, sagt: 'Mein Lieblingsgast! Wie immer?', einmal: 'tag' },
@@ -354,10 +354,10 @@ const PB_WAHL = [
   { text: 'Wo ist das Wasser am wärmsten?', sagt: ['Am flachen Ende. Fragen Sie nicht, warum. Dort spielen die Kinder.', 'Im ovalen Pool, nachmittags. Im Palace-Pool liegt um die Zeit zu viel Engländer drin.'] },
 ];
 const PB_NAH = [
-  { wenn: heute('gaeste-tuch-heute'), r: 4, sagt: 'Ich hab das gesehen. Mit dem Handtuch. Ich sag nichts. Diesmal.', wirkung: { merkeBei: { [PB]: { gesehen: '+1' } } } },
+  { wenn: heute('gaeste-tuch-heute'), r: 4, sagt: 'Das mit dem Handtuch hab ich gesehen. Ich sag nichts.', wirkung: { merkeBei: { [PB]: { gesehen: '+1' } } } },
   { wenn: { hat: { handtuch: 3 } }, r: 3, sagt: 'Drei Handtücher? Sammeln Sie die?' },
   { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Schatten ist da drüben. Ich stelle Ihnen einen Schirm hin.', wirkung: { sonne: -4 } },
-  { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Nicht ins Tiefe, bitte. Ich habe heute schon zwei rausgeholt.' },
+  { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Nicht ins Tiefe. Ich habe heute schon zwei rausgeholt.' },
   { r: 2.5, sagt: ['Bitte nicht vom Rand springen.', 'Liege gefällig? Reihe drei hat noch.'], einmal: 'tag' }];
 const poolboy = (id, n, P) => figur({ id, name: 'Poolboy', n, versatz: 20, tags: ['personal', 'poolboy'], look: { hemd: '#FFFFFF', hose: '#E0634C', hut: 'kappe', hand: 'besen' }, wahl: PB_WAHL, nah: PB_NAH, sonst: 'Gleich. Ich habe einen Schwimmflügel im Filter.',
   plausch: [['Wie viele Handtücher um sechs?', 'Achtunddreißig.', 'Und Menschen?', 'Null.'], ['Der Filter ist zu.', 'Was ist es diesmal?', 'Ein Gebiss.'], { wenn: { wetter: 'nachflut' }, zeilen: ['Die Liegen schwimmen.', 'Dann hol das Netz.'] }],
@@ -406,7 +406,7 @@ const RZ_VOR = [
 ];
 const RZ_NAH = [
   { wenn: { zustand: 'nass' }, r: 3.5, sagt: 'Sie tropfen auf den Marmor.' },
-  { wenn: { zaehler: { erwischt: 3 } }, r: 3, sagt: 'Die Tür rechts ist nur für Personal. Wir sagen es gern noch einmal.' },
+  { wenn: { zaehler: { erwischt: 3 } }, r: 3, sagt: 'Die Tür rechts ist nur für Personal. Immer noch.' },
   { wenn: { traegt: { tag: ['schick'] } }, r: 3, sagt: 'Sehr elegant heute.' },
   { wenn: { merk: { [`${RZ}.tip`]: 1 } }, r: 3, sagt: 'Guten Tag! Alles zu Ihrer Zufriedenheit?', einmal: 'tag' },
   { r: 2.5, sagt: k => (k.l.min < 720 ? 'Guten Morgen! Gut geschlafen?' : k.l.min < 1140 ? 'Guten Tag!' : 'Guten Abend!'), einmal: 'tag' }];
@@ -438,7 +438,7 @@ const EMPFANG = [
       { text: 'Nacken kurz durchkneten? (einmal am Tag)', wenn: { einmal: 'gaeste-nacken-heute' }, wirkung: { einmal: 'gaeste-nacken-heute' }, chance: { basis: 0.3, ruf: { personal: 0.05 }, zustand: { 'gaeste-zerrung': 0.3 } },
         gut: { sagt: 'Setzen Sie sich. Zwei Minuten. Sie sind verspannt wie ein Liegestuhl.', wirkung: { erholung: 12, laune: 3, ende: 'gaeste-zerrung' } }, schlecht: { sagt: 'Massagen bitte mit Termin. Der nächste freie ist am Donnerstag. In drei Wochen.', wirkung: { laune: -1 } } },
       { text: 'Was kostet die Ruhe hier?', sagt: ['Die Ruhe ist inklusive. Das Öl kostet extra.', 'Flüstern ist gratis. Alles andere steht im Prospekt.'] }],
-    nah: [{ wenn: { team: 'viktor' }, r: 4, sagt: 'Vor der Sauna bitte duschen. Alle. Auch der Herr dort hinten.' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Pst. Bitte. Hier wird geruht.' }, { r: 2.5, sagt: ['Pst.', 'Willkommen im Zentropia. Bitte flüstern.'], einmal: 'tag' }],
+    nah: [{ wenn: { team: 'viktor' }, r: 4, sagt: 'Vor der Sauna bitte duschen. Auch der Herr dort hinten.' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Pst. Bitte. Hier wird geruht.' }, { r: 2.5, sagt: ['Pst.', 'Willkommen im Zentropia. Bitte flüstern.'], einmal: 'tag' }],
     plausch: [['Der Whirlpool blubbert nicht.', 'Dann ist er kaputt.', 'Oder leer.']],
     plan: [WEG('05:30'),
       { von: '08:30', ort: 'spa.empfang', platz: 'personal', was: 'spa', tut: 'faltet am Spa-Empfang Handtücher', sag: ['Handtücher links, Bademäntel rechts, Stimme unten.', 'Vor der Sauna duschen. Es steht auf sechs Schildern. In vier Sprachen.'] },
@@ -453,7 +453,7 @@ const EMPFANG = [
       { text: 'Wann kommt der nächste Bus?', sagt: ['Vormittags gegen halb zehn, nachmittags gegen halb vier. Der Fahrer sagt: pünktlich. Der Fahrer sagt viel.', 'Wenn die Abreisenden nervös werden, kommt er in zehn Minuten. Das ist zuverlässiger als der Fahrplan.'] }],
     nah: [
       { wenn: { ereignis: 'weltlauf-reisebus' }, r: 4, sagt: 'Vierzig Koffer. Alle schwarz. Alle „meiner“.' },
-      { wenn: { merk: { 'gaeste-abreise.koffer': 1 } }, r: 3, sagt: 'Sie tragen Koffer? Das ist mein Trinkgeld, das Sie da tragen.', einmal: 'tag' },
+      { wenn: { merk: { 'gaeste-abreise.koffer': 1 } }, r: 3, sagt: 'Sie tragen Koffer? Da tragen Sie mein Trinkgeld.', einmal: 'tag' },
       { r: 2.5, sagt: ['Gepäck?', 'Shuttle gefällig?'], einmal: 'tag' }],
     plausch: [['Wem gehört der rote Koffer?', 'Niemandem. Seit Juni.'], ['Der Bus ist da.', 'Welcher?', 'Der falsche.']],
     ueberall: [{ wenn: { ereignis: 'weltlauf-reisebus' }, ort: 'kreisel', platz: 'bus', tut: 'lädt am Bus Koffer aus', sag: ['Vierzig Koffer aus einem Bus. Der Bus hat dreißig Plätze. Ich frage nicht.', 'Jeder Koffer wiegt zweiundzwanzig Kilo. Genau. Die haben alle gewogen.'] },
@@ -542,7 +542,7 @@ const SONSTIGE = [
       { text: 'Die Klimaanlage in 3102 … (ein Dosenbier)', wenn: { hat: 'dosenbier', nicht: { flag: 'gaeste-klima' } }, kostet: { dosenbier: 1 }, sagt: 'Die 3102? Die steht auf „Eco“. Ich stelle sie auf „Urlaub“. Heute Nacht schlafen Sie wie im Kühlhaus.', wirkung: { flag: 'gaeste-klima', merkeBei: { 'gaeste-techniker': { bier: '+1' } }, tagebuch: 'Der Techniker stellt die Klimaanlage um. Gegen ein Dosenbier.' } },
       { text: 'Was ist heute kaputt?', sagt: ['Der Aufzug im Flügel 4000, die Eismaschine im 2000er und mein Rücken.', 'Nichts. Das macht mir Sorgen.', 'Die Klimaanlage auf dem Dach macht ein Geräusch. Entweder ein Lager oder eine Möwe.'] },
       { text: 'Warum fällt der Strom aus?', sagt: 'Weil vierhundert Leute gleichzeitig föhnen. Und weil die Sicherung von 1987 ist. Ich habe sie lieb.' }],
-    nah: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, r: 5, sagt: 'Nicht ich! Die Sicherung!', einmal: 'besuch' }, { wenn: { flag: 'gaeste-klima' }, r: 3, sagt: 'Heute Nacht: Kühlhaus. Versprochen.', einmal: 'tag' }, { r: 2.5, sagt: ['Vorsicht, Leiter.', 'Nicht anfassen. Das ist heiß. Oder kalt. Jedenfalls nicht anfassen.'], einmal: 'tag' }],
+    nah: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, r: 5, sagt: 'Nicht ich! Die Sicherung!', einmal: 'besuch' }, { wenn: { flag: 'gaeste-klima' }, r: 3, sagt: 'Heute Nacht: Kühlhaus. Versprochen.', einmal: 'tag' }, { r: 2.5, sagt: ['Vorsicht, Leiter.', 'Nicht anfassen. Das ist heiß. Oder kalt.'], einmal: 'tag' }],
     plausch: [['Hast du den Zehner-Schlüssel?', 'Den hat die Möwe.']],
     ueberall: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, ort: 'dach-lobby.klimageraete', tut: 'sucht auf dem Dach die Sicherung', sag: ['Es ist immer die Sicherung. Außer wenn es die Katze war.', 'Zehn Minuten. Sagen Sie unten: zehn Minuten. Ich sage das immer.'] }],
     plan: [WEG('05:30'),
@@ -555,7 +555,7 @@ const SONSTIGE = [
     wahl: [
       { text: 'Was ist in den Kisten?', sagt: ['Dosenbier. Vierzig Paletten. Für eine Woche. Die Engländer.', 'Eier. Sechstausend. Fahren Sie mal mit sechstausend Eiern über diese Straße.', 'Sonnencreme. Faktor fünfzig. Die liegt im Shop wie Blei. Faktor vier ist ausverkauft.'] },
       { text: 'Fällt da eine Dose vom Wagen? (200 Sats)', kostet: { sats: 200 }, pleite: 'Ohne Sats fällt nichts.', zeige: 'immer', sagt: 'Hoppla. Zwei Dosen. Direkt in Ihre Hand. So ein Zufall.', wirkung: { gib: { dosenbier: 2 }, zaehle: 'gaeste-dose', merkeBei: { 'gaeste-lieferant': { dose: '+1' } } } }],
-    nah: [{ wenn: { nicht: { traegt: { tag: 'kittel' } } }, r: 4, sagt: 'Sie dürfen hier nicht sein. Ist mir aber egal. Ich bin nur der Fahrer.', einmal: 'tag' }, { r: 2.5, sagt: ['Achtung, Kiste!', 'Wo ist hier die Küche?'], einmal: 'tag' }],
+    nah: [{ wenn: { nicht: { traegt: { tag: 'kittel' } } }, r: 4, sagt: 'Sie dürfen hier nicht sein. Egal. Ich bin nur der Fahrer.', einmal: 'tag' }, { r: 2.5, sagt: ['Achtung, Kiste!', 'Wo ist hier die Küche?'], einmal: 'tag' }],
     plausch: [['Wer unterschreibt?', 'Der Koch.', 'Der Koch schläft.']],
     plan: [WEG('05:30'),
       { von: '06:00', ort: 'lieferhof', platz: 'geraet', was: 'kisten', tut: 'lädt im Lieferhof Kisten ab', sag: ['Um sechs muss alles drin sein. Um sieben wird es gegessen.', 'Vierzig Kisten Melonen. Jeden Tag. Wer isst die? Ach so. Die Deko.'] },

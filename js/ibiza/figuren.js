@@ -31,12 +31,12 @@ export function gitter(mission) {
   const ok = new Uint8Array(w * h); // begehbare Felder als Raster: die Wegsuche fragt sehr oft
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (FREI.has(rows[y][x]) || tuer.has(rows[y][x])) ok[y * w + x] = 1;
   // >>> ibiza:gaeste  Warum: Zwischen Möbeln, hinter Theken und auf Beckenrändern liegen einzelne freie Felder, die niemand erreicht (die
-  // Wegsuche schneidet keine Ecken). Figuren, die dort ihren Platz bekamen, liefen in gerader Linie durch die Wand. Taschen unter 12 Feldern gelten darum als zu.
+  // Wegsuche schneidet keine Ecken). Figuren, die dort ihren Platz bekamen, liefen in gerader Linie durch die Wand. Taschen unter 30 Feldern gelten darum als zu.
   const gesehen = new Uint8Array(w * h);
   for (let i = 0; i < ok.length; i++) if (ok[i] && !gesehen[i]) {
     const T = [i]; gesehen[i] = 1;
     for (let q = 0; q < T.length; q++) { const j = T[q], x = j % w; for (const m of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) if (m >= 0 && m < ok.length && ok[m] && !gesehen[m]) { gesehen[m] = 1; T.push(m); } }
-    if (T.length < 12 && !T.some(j => tuer.has(rows[Math.floor(j / w)][j % w]))) for (const j of T) ok[j] = 0;
+    if (T.length < 30 && !T.some(j => tuer.has(rows[Math.floor(j / w)][j % w]))) for (const j of T) ok[j] = 0;
   }
   // <<<
   // frei = zu Fuß begehbar (Kommazahl erlaubt) · feld = dasselbe für ganze Felder innerhalb der Karte (Wegsuche) · wasser = Meer und
