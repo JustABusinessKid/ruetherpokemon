@@ -1,1 +1,107 @@
-/* Hagener Summer Splash: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m07b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m07-splash"]. */
+/* Hagener Summer Splash: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m07b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m07-splash"].
+   Ausnahme: die Arena bleibt nach dem Juli, ihre Bühne hängt deshalb an #screen-battle[data-arena="m07-hausanschluss"] (so setzt battle-ui.js jede Arena). */
+
+/* ---------- Variante „Splash“: Taucherbrille auf der Stirn, Schnorchel, Schwimmflügel. Overlay über dem echten Gesicht ---------- */
+.x-splash::before { background-image: url(../../art/jahr/m07-splash/b/skin-splash.png); }
+
+/* ---------- Deko im Juli ---------- */
+/* Wasserfontänen an den Markern (Rüther und Arenen; am Arena-Schild ::before, ::after ist dort der Pfahl) */
+body[data-jahr~="m07-splash"] .leaflet-marker-icon.spawn-icon::after,
+body[data-jahr~="m07-splash"] .leaflet-marker-icon.arena-icon::before {
+  content: ''; position: absolute; left: 50%; bottom: 100%; width: 32px; height: 32px; margin-left: -16px; pointer-events: none;
+  background: url(../../art/jahr/m07-splash/b/deco-fontaene.png) 0 0 / 96px 32px no-repeat; image-rendering: pixelated;
+  animation: m07b-fontaene .9s steps(3, end) infinite;
+}
+@keyframes m07b-fontaene { to { background-position: -96px 0; } }
+/* Planschbecken statt Dosenbier: das Bild kommt aus welt.js (stops), hier nur die Größe und ein Spritzer am bereiten Stop */
+body[data-jahr~="m07-splash"] .stop-icon img { width: 32px; height: 32px; image-rendering: pixelated; }
+body[data-jahr~="m07-splash"] .leaflet-marker-icon.stop-icon:not(.cooling)::after {
+  content: ''; position: absolute; left: 50%; top: -4px; width: 4px; height: 4px; pointer-events: none; background: #AAECE2;
+  box-shadow: 8px -4px 0 var(--teal), -8px -6px 0 var(--teal); animation: m07b-plansch 1s steps(4, end) infinite;
+}
+@keyframes m07b-plansch { from { translate: 0 4px; opacity: 1; } to { translate: 0 -8px; opacity: 0; } }
+/* Die Haunebu bekommt eine Wasserkanone: am Knopf auf der Karte und im Flug auf der Kuppel, mit Strahl */
+body[data-jahr~="m07-splash"] .haunebu-fab::before {
+  content: ''; position: absolute; right: -8px; top: -16px; width: 28px; height: 28px; pointer-events: none;
+  background: url(../../art/jahr/m07-splash/b/deco-kanone.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m07-splash"] .flight .fl-body::after {
+  content: ''; position: absolute; left: 56%; top: -16%; width: 30%; aspect-ratio: 1; pointer-events: none;
+  background: url(../../art/jahr/m07-splash/b/deco-kanone.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m07-splash"] .flight .fl-body::before {
+  content: ''; position: absolute; left: 86%; top: -14%; width: 6px; height: 6px; pointer-events: none; background: var(--teal);
+  box-shadow: 10px -6px 0 var(--teal), 20px -4px 0 #AAECE2, 30px 6px 0 var(--teal), 38px 20px 0 #AAECE2; animation: m07b-strahl .6s steps(3, end) infinite;
+}
+@keyframes m07b-strahl { from { translate: -6px 4px; opacity: .4; } to { translate: 4px -2px; opacity: 1; } }
+/* Ab und zu spritzt Wasser über den Bildschirm (js/jahr/m07-splash/b/screen.js takt) */
+.m07b-spritzer {
+  position: fixed; inset: 0; z-index: 2200; pointer-events: none;
+  background: url(../../art/jahr/m07-splash/b/deco-spritzer.png) var(--x, 20%) 0 / 62% auto no-repeat; image-rendering: pixelated;
+  animation: m07b-spritz 2.2s steps(11, end) forwards;
+}
+@keyframes m07b-spritz { from { translate: 0 -30%; opacity: 1; } 70% { opacity: 1; } to { translate: 0 30%; opacity: 0; } }
+
+/* ---------- Nasse Rüther tropfen sichtbar (body.m07b-nass-<rüther>, eine Stunde nach dem Treffer) ----------
+   Nur dort, wo eigene Rüther stehen: Sammlung, eigener Kämpfer, Team-Wahl, der Screen der Wasserbomben. Das Gesicht bleibt darunter. */
+.m07b-nass-christian :is(#screen-collection, #screen-questteam, #screen-battle .fighter.me) .frame:has(> img[src$="sprites/christian.png"])::after,
+.m07b-nass-hildegard :is(#screen-collection, #screen-questteam, #screen-battle .fighter.me) .frame:has(> img[src$="sprites/hildegard.png"])::after,
+.m07b-nass-micha :is(#screen-collection, #screen-questteam, #screen-battle .fighter.me) .frame:has(> img[src$="sprites/micha.png"])::after,
+.m07b-nass-viktor :is(#screen-collection, #screen-questteam, #screen-battle .fighter.me) .frame:has(> img[src$="sprites/viktor.png"])::after,
+.m07b-nass-ramona :is(#screen-collection, #screen-questteam, #screen-battle .fighter.me) .frame:has(> img[src$="sprites/ramona.png"])::after,
+.m07b-eig.nass .frame::after {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: url(../../art/jahr/m07-splash/b/nass.png) 0 0 / 200% 100% no-repeat; image-rendering: pixelated;
+  animation: m07b-tropfen .8s steps(2, end) infinite;
+}
+@keyframes m07b-tropfen { to { background-position: 200% 0; } }
+
+/* ---------- Arena „Hüttenbergstraße, Hausanschluss“: Rohrbruch = Betäubung, die Bühne steht unter Wasser ----------
+   Solange die Betäubung läuft, zeigt battle-ui.js den Balken „bar-on-me“; hier wird daraus der Wasserstand. */
+#screen-battle[data-arena="m07-hausanschluss"] .fx:has(.fx-prop.path-bar-on-me)::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #AAECE2 0 8px, transparent 8px 20px) 0 0 / 40px 4px repeat-x, rgba(63, 193, 176, .62);
+  border-top: 4px solid #2A8C96; animation: m07b-flut .8s steps(4, end) infinite, m07b-steigt .4s steps(4, end) both;
+}
+@keyframes m07b-flut { to { background-position: 40px 0, 0 0; } }
+@keyframes m07b-steigt { from { height: 0; } }
+#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me > img { visibility: hidden; }
+#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me .fw-label { font-size: 0; }
+#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me .fw-label::after { content: 'Land unter'; font: 800 12px/1.15 var(--font-body); }
+
+/* ---------- Screen „Wasserbomben“ ---------- */
+.m07b-wb { display: flex; flex-direction: column; gap: 10px; }
+.m07b-kopf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.m07b-vorrat { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+.m07b-vorrat img { width: 40px; height: 40px; image-rendering: pixelated; }
+.m07b-vorrat b { font: 700 18px/1.1 var(--font-pixel); }
+.m07b-vorrat span { font: 700 12px/1.2 var(--font-body); }
+.m07b-h { margin: 8px 0 0; color: var(--paper); font: 700 18px/1.1 var(--font-pixel); }
+.m07b-hint { margin: 0; color: var(--paper-2); font: 700 13px/1.35 var(--font-body); }
+.m07b-grund { margin: 0; font: 700 14px/1.3 var(--font-body); }
+.m07b-ziel { display: flex; flex-direction: column; gap: 8px; }
+.m07b-ziel > b { font: 700 17px/1.15 var(--font-pixel); }
+.m07b-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.m07b-wurf { min-height: 76px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 700 11px/1.1 var(--font-body); overflow: hidden; }
+.m07b-wurf .frame, .m07b-eig .frame { width: 44px; height: 44px; }
+.m07b-wurf .frame img, .m07b-eig .frame img { width: 100%; height: 100%; }
+.m07b-wurf:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+.m07b-eigene { display: flex; flex-direction: column; gap: 8px; }
+.m07b-eig { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.m07b-eig .frame { grid-row: 1 / span 3; }
+.m07b-eig b { font: 700 16px/1.15 var(--font-pixel); }
+.m07b-eig span { font: 700 13px/1.25 var(--font-body); color: var(--ink-soft); }
+.m07b-eig.nass span { color: var(--red); }
+.m07b-eig i { font: 700 13px/1.25 var(--font-body); font-style: normal; }
+.m07b-rang { display: flex; flex-direction: column; gap: 2px; }
+.m07b-rang.me { box-shadow: inset 6px 0 0 var(--teal), var(--shadow); }
+.m07b-rang b { font: 700 16px/1.15 var(--font-pixel); }
+.m07b-rang span { font: 700 13px/1.25 var(--font-body); }
+.m07b-rang em { align-self: flex-start; padding: 2px 6px; font: 700 12px/1.2 var(--font-pixel); font-style: normal; color: var(--ink); background: var(--gold); border: 2px solid var(--ink); }
+.m07b-log { margin: 0; padding-left: 24px; font: 700 13px/1.4 var(--font-body); }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-jahr~="m07-splash"] .leaflet-marker-icon::after, body[data-jahr~="m07-splash"] .leaflet-marker-icon.arena-icon::before, body[data-jahr~="m07-splash"] .flight .fl-body::before, .m07b-spritzer, .m07b-eig.nass .frame::after,
+  [class*="m07b-nass-"] .frame::after, #screen-battle[data-arena="m07-hausanschluss"] .fx::before { animation: none !important; }
+  .m07b-spritzer { display: none; }
+}
