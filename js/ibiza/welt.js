@@ -716,6 +716,9 @@ export function createWelt(env0) {
     v = view; karteId = id; ziel = null; gezeigt = []; sichtAb = 0; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400;
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of K.REG.figuren.values()) { if (f.gesicht) v.loadImg?.(`sprites/${f.gesicht}.png`); if (f.bild) v.loadImg?.(`art/${f.bild}.png`); }
+    // >>> ibiza:familie  Warum: Die weiteren Bilder einer gezeichneten Figur (bilder, figuren.js male) müssen wie ihr bild vorab geladen sein
+    for (const f of K.REG.figuren.values()) for (const b of Object.values(f.bilder || {})) v.loadImg?.(`art/${b}.png`);
+    // <<<
     for (const D of [...K.REG.dinge.values(), ...K.REG.punkte.values(), ...K.REG.fahrzeuge.values()]) for (const b of [D.zeichne?.bild, D.bild]) if (b) v.loadImg?.(`art/${b}.png`);
     ui ||= env.ui?.(view.stage, api) || null;
     ui?.an(view.el);

@@ -37,3 +37,5 @@ export function figur({ tag, vorweg = [], wahl = [], sonst = '…', ...rest }) {
 export const merkTag = (id, key) => k => { (k.s.merk[id] ||= {})[key] = k.l.tag; };
 export const war = (id, key, vor = 0) => k => k.s.merk[id]?.[key] === k.l.tag - vor;
 export const TSCHUESS = { text: 'Bis später.' };
+// weitere Bilder einer gezeichneten Figur (Haltung sitzt/liegt, Ding in der Hand): art/ibiza-welt/familie/<wer>-<name>.png
+export const bilder = (wer, ...namen) => Object.fromEntries(namen.map(n => [n, `ibiza-welt/familie/${wer}-${n}`]));
