@@ -13,6 +13,7 @@ import { RUETHER_BY_ID } from '../../js/data.js';
 import { makeFighter } from '../../js/battle.js';
 import { pruefePaket, pruefeNaehte, testWelt, fakeG } from './hilfe.mjs';
 import probe from './probe/paket.js';
+import basis from '../../js/ibiza/basis.js';
 
 K.installiere(probe);
 const frisch = (x = {}) => { stelle({ versatz: 0 }); const T = testWelt(x); return T; };
@@ -21,6 +22,15 @@ const male = (v, sicht = { x0: 0, y0: 0, x1: 224, y1: 224 }, t = 1000) => { cons
 const wo = (T, id) => { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage); return p && [p.x, p.y]; };
 
 test('Probe-Paket besteht die Pflichtprüfungen des Rahmens', () => { pruefePaket('probe', { ohneDateien: true }); pruefeNaehte(); });
+// >>> ibiza:gastro  Warum: Die Prüfungen hier meinen eine Welt, in der nur das Grundpaket und die Probe stehen (sie zählen Figuren an der Theke, Größen im
+// Tagebuch und hören die Geräusche der Probe im Xtra Time). Die Nähte zwischen allen Paketen sind oben schon geprüft, danach gehen die Inhalte der Pakete hinaus. Keine Prüfung ist geändert.
+test('Für die Probe: nur das Grundpaket und das Probe-Paket sind in der Welt', () => {
+  for (const v of Object.values(K.REG)) { if (v instanceof Map) v.clear(); else if (Array.isArray(v)) v.length = 0; }
+  for (const t of Object.keys(K.REG.themen)) delete K.REG.themen[t];
+  K.installPaket(basis); K.installPaket(probe);
+  assert.deepEqual([...K.REG.pakete.keys()], ['basis', 'probe']);
+});
+// <<<
 
 test('Welt starten: Startausstattung, eigenes Zimmer, Uhr und Ort in der Anzeige, Stand wird gesichert', () => {
   const T = frisch(), v = T.view('out', 55, 48);

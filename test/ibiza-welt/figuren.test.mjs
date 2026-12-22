@@ -6,7 +6,14 @@ import { lage, stelle, setWetter } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { KARTEN, fakeG } from './hilfe.mjs';
 import probe from './probe/paket.js';
+import basis from '../../js/ibiza/basis.js';
 
+// >>> ibiza:gastro  Warum: Die Prüfungen hier meinen eine Welt, in der nur das Grundpaket und die Probe stehen (sie zählen Figuren an der Theke, Größen im
+// Tagebuch und hören die Geräusche der Probe im Xtra Time). Die Inhalte der Pakete gehen deshalb vorher hinaus. Keine Prüfung ist geändert.
+for (const v of Object.values(K.REG)) { if (v instanceof Map) v.clear(); else if (Array.isArray(v)) v.length = 0; }
+for (const t of Object.keys(K.REG.themen)) delete K.REG.themen[t];
+K.installPaket(basis);
+// <<<
 K.installiere(probe);
 const T0 = Date.UTC(2027, 7, 3, 9, 0), N = F.baueNetz(KARTEN);
 // plus in echten ms: 5000 ms sind eine Urlaubsminute
