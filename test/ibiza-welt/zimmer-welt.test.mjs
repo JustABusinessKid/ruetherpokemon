@@ -238,7 +238,7 @@ test('Handtuch-Tiere: jeden Urlaubstag ein anderes, alle zwanzig sind unter ihre
 test('Zentropia: Viktor kommt ohne Dusche nicht in die Sauna; das Drama vor der Dusche; danach geht es, aber nur, wenn er selbst dabei war', () => {
   const team = ['viktor', 'christian'], T = frisch({ team, rng: () => 0.99 }), v = T.view('spa', 26.5, 11.5), u = v.u; T.welt.stelle({ zeit: '12:00' }); T.welt.takt(16);
   const rein = () => { u.x = 25.5; u.y = 11.5; T.welt.takt(16); u.x = 29.5; u.y = 11.5; T.welt.takt(16); return u.x === 29.5; };
-  assert.equal(rein(), false); assert.match(T.e.gesagt.join(' '), /Viktor kommt hier nicht rein, bevor er geduscht hat/);
+  assert.equal(rein(), false); assert.match(T.e.gesagt.join(' '), /Viktor kommt erst rein, wenn er geduscht hat/);
   T.welt.zu(); const w = hin(T, 'spa.umkleide', 2); punkt(T, 'zimmer-p-dusche#0'); assert.match(T.welt.blatt.text, /Viktor/); const laune = S(T).werte.laune; waehle(T, /vorrechnen/); T.welt.zu(); assert.ok(S(T).werte.laune < laune); assert.equal(S(T).flags['zimmer-viktor-nein'], 1); assert.equal(T.welt.akt, null);
   punkt(T, 'zimmer-p-dusche#0'); waehle(T, /reinschieben/); T.welt.zu(); assert.ok(S(T).werte.nass > 30, 'alle nass, nur er nicht');
   punkt(T, 'zimmer-p-dusche#0'); waehle(T, /Hildegard anrufen/); T.welt.weiter(); assert.ok(T.welt.akt, 'er geht'); fertig(T); assert.equal(S(T).zaehler['zimmer-viktor-dusche'], 1); assert.ok(S(T).zust['zimmer-geduscht'] > T.welt.lage.ms);

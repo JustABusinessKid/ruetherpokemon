@@ -70,12 +70,12 @@ const liege = raum => ({ id: `zimmer-p-liege-${raum}`, ort: `spa.behandlung-${ra
 function umziehen(k) {
   const p = P(k);
   for (const pl of ['oben', 'beine', 'fuss']) { const id = k.s.an[pl]; if (id && !ding(id).tags?.includes('badesachen')) { p.spind[pl] = id; lege(k.s, pl); } }
-  const an = garnitur(k, ['badesachen']);
+  const an = garnitur(k, ['badesachen'], [], ['kopf', 'oben', 'beine', 'fuss']);
   k.zt = an.length ? `Im Spind: die Straßensachen. An: ${an.join(', ')}.` : Object.keys(p.spind).length ? 'Straßensachen im Spind. Badesachen hast du keine: Handtuch um die Hüfte. Geht auch.' : 'Du trägst schon, was man hier trägt.';
 }
 function zurueck(k) {
   const p = P(k), an = [];
-  for (const pl of ['oben', 'beine', 'fuss']) if (k.s.an[pl] && ding(k.s.an[pl]).tags?.includes('badesachen')) lege(k.s, pl);
+  for (const pl of ['kopf', 'oben', 'beine', 'fuss']) if (k.s.an[pl] && ding(k.s.an[pl]).tags?.includes('badesachen')) lege(k.s, pl);
   for (const [, id] of Object.entries(p.spind)) if (trage(k.s, id)) an.push(ding(id).name);
   p.spind = {}; merkeAn(k);
   k.zt = an.length ? `Wieder an: ${an.join(', ')}. Der Spind ist leer.` : 'Der Spind ist leer.';
@@ -213,20 +213,20 @@ export const sammlungen = {
     E('anwendung', 'Anwendung', 'Mit Termin. Pünktlich. Geduscht.', 'Am Empfang buchen, zur Zeit im Behandlungsraum sein.'), E('laufband', 'Laufband', 'Gelaufen, ohne anzukommen.', 'Im Fitnessraum.'),
     E('rad', 'Ergometer', 'Vierzig Kalorien. Laut Anzeige.', 'Im Fitnessraum.'), E('kraft', 'Hantelbank', 'Bis nichts mehr ging.', 'Im Fitnessraum, hinten.'), E('matte', 'Matte', 'Gedehnt, bis es knackte.', 'Bei den Freihanteln.'),
     E('spinning', 'Spinning-Rad', 'Auf der Terrasse gestrampelt.', 'Die Terrasse am Spa.'), E('kurs', 'Spinning-Kurs', 'Im Kurs mitgefahren.', 'Um neun und um halb sechs auf einem Rad sitzen.', true),
-    E('kelle', 'Die Kelle', 'Der Saunameister hat dich aufgießen lassen.', 'Der Saunameister respektiert Hüte.', true)],
+    E('kelle', 'Die Kelle', 'Der Saunameister hat dich aufgießen lassen.', 'Der Saunameister respektiert Hüte. Und er sieht nicht alles.', true)],
     belohnung: [{ ab: 4, text: 'Vier Stationen: ein Gutschein', wirkung: { gib: { 'zimmer-gutschein': 1 } } }, { ab: 9, text: 'Neun Stationen', wirkung: { sats: 1500, ruf: { personal: 3 } } },
       { alle: true, text: 'Die ganze Runde', wirkung: { sats: 4000, gib: { 'zimmer-saunahut': 1 }, sammle: { 'zimmer-garderobe': 'zimmer-saunahut' }, tagebuch: 'Jede Station im Zentropia. Der Saunameister hat genickt.' } }] },
 };
 
 // ---------- Orte ----------
 const SAUNAREGEL = [
-  { wenn: { eins: [{ nicht: { team: 'viktor' } }, { zustand: 'zimmer-geduscht' }] }, sonst: 'Viktor kommt hier nicht rein, bevor er geduscht hat. Hausordnung, Absatz eins.', wer: 'zimmer-saunameister' },
+  { wenn: { eins: [{ nicht: { team: 'viktor' } }, { zustand: 'zimmer-geduscht' }] }, sonst: 'Viktor kommt erst rein, wenn er geduscht hat.', wer: 'zimmer-saunameister' },
   { wenn: { zustand: 'zimmer-geduscht' }, sonst: 'Erst duschen. Dann schwitzen. In dieser Reihenfolge.', wer: 'zimmer-saunameister' },
   { wenn: { nicht: { traegt: [{ tag: 'lange-hose' }, 'zimmer-schuhe', 'zimmer-sakko'] } }, sonst: 'In Straßenkleidung zum Schwitzen? Die Umkleide ist nebenan.', wer: 'zimmer-saunameister' }];
 export const orte = {
   spa: { offen: [['08:00', '21:00']], zu: 'Zentropia hat zu. Geöffnet von acht bis neun.', zugang: [{ wenn: { ohne: ['voll'] }, sonst: 'So kommst du nicht ins Spa. Morgen wieder.', wer: 'zimmer-empfang' }],
     wirkt: { erholung: 3 }, klang: [{ musik: { bpm: 52, noten: [60, 0, 67, 0, 64, 0, 72, 0], form: 'sine', laut: 0.2 }, rauschen: { laut: 0.12, tief: 500, welle: 0.1 } }] },
-  'spa.sauna': { dicht: true, zugang: [...SAUNAREGEL, { wenn: { hat: 'handtuch' }, sonst: 'Ohne Handtuch setzt sich hier niemand hin. Am Empfang gibt es welche.', wer: 'zimmer-saunameister' }], klang: [{ rauschen: { laut: 0.3, tief: 300 } }] },
+  'spa.sauna': { dicht: true, zugang: [...SAUNAREGEL, { wenn: { hat: 'handtuch' }, sonst: 'Ohne Handtuch kein Platz. Der Empfang hat welche.', wer: 'zimmer-saunameister' }], klang: [{ rauschen: { laut: 0.3, tief: 300 } }] },
   'spa.dampfbad': { dicht: true, zugang: SAUNAREGEL, klang: [{ rauschen: { laut: 0.4, hoch: 2000 } }] },
   'spa.spinning': { klang: [{ wenn: { ereignis: 'zimmer-spinning' }, musik: { bpm: 140, noten: [57, 57, 64, 57, 60, 57, 64, 67], form: 'square', laut: 0.35 } }] },
   gym: { offen: [['06:00', '22:00']], zu: 'Der Fitnessraum hat zu. Geöffnet von sechs bis zehn.', klang: [{ musik: { bpm: 128, noten: [48, 0, 48, 55, 48, 0, 51, 55], form: 'square', laut: 0.25 } }] },
@@ -258,7 +258,12 @@ export const punkte = [
     { text: 'Für das Spa umziehen', wirkung: umziehen, sagt: k => k.zt }, { text: 'Straßensachen wieder anziehen', wenn: k => Object.keys(P(k).spind).length > 0, wirkung: zurueck, sagt: k => k.zt }, { text: 'Nur schauen' }] }] },
   { id: 'zimmer-p-dusche', ort: 'spa.umkleide', platz: 'dusche', jede: true, name: 'Dusche', zeichen: 'tropfen', ohneMerk: true, rede: DUSCH_REDE },
   { id: 'zimmer-p-gartendusche', ort: 'zentropia-garten', platz: 'dusche', jede: true, name: 'Gartendusche', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: DUSCH_REDE },
-  start('zimmer-p-sauna', 'spa.sauna', 'geraet', 'Saunaofen', 'stern', 'zimmer-sauna', { was: 'saunaofen' }),
+  { id: 'zimmer-p-sauna', ort: 'spa.sauna', at: [29, 11], name: 'Saunabank', zeichen: 'stern', tun: { aktivitaet: 'zimmer-sauna' } }, // oben auf der Bank sitzen schon drei, davor ist Platz
+  { id: 'zimmer-p-ofen', ort: 'spa.sauna', platz: 'geraet', was: 'saunaofen', name: 'Saunaofen', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: [{ sagt: 'Der Ofen. Daneben ein Eimer und eine Kelle. Darüber ein Schild: Nur der Saunameister.', wahl: [
+    { text: 'Heimlich aufgießen', wenn: { einmal: 'zimmer-kelle' }, chance: { basis: 0.35, traegt: { 'zimmer-saunahut': 0.3 }, zustand: { betrunken: -0.25 } }, wirkung: { einmal: 'zimmer-kelle' },
+      gut: { sagt: 'Es zischt. Drei Fremde nicken anerkennend. Keiner hat etwas gesehen, es ist zu viel Dampf.', wirkung: { ...S('kelle'), laune: 6, effekt: { art: 'steigt', was: 'rauch', n: 8 } } },
+      schlecht: { sagt: 'Halbe Flasche Eukalyptus. Alle husten. Draußen räuspert sich der Saunameister.', wirkung: { ruf: { personal: -2 }, laune: -3, effekt: { art: 'steigt', was: 'rauch', n: 12 }, komm: ['saunameister'] } } },
+    { text: 'Finger weg' }] }] },
   start('zimmer-p-dampfbad', 'spa.dampfbad', 'sitz', 'Dampfbad', 'stern', 'zimmer-dampfbad', { i: 1 }),
   start('zimmer-p-tauchbecken', 'spa.tauchbecken', 'becken', 'Tauchbecken', 'tropfen', 'zimmer-tauchen'),
   start('zimmer-p-whirlpool', 'spa.whirlpool', 'einstieg', 'Whirlpool', 'tropfen', 'zimmer-whirlpool'),

@@ -32,11 +32,11 @@ export const ordnungVon = k => (m(k, 'ordnung') == null ? 80 : zahl(k, 'ordnung'
 // Kleidung: alle eigenen Stücke in der Tasche, die an einen Platz gehören (nicht die Hand)
 export const kleider = k => Object.keys(k.s.tasche).filter(id => { const D = ding(id); return D?.platz && D.platz !== 'hand'; });
 const hatTag = (id, tags) => tags.some(t => ding(id)?.tags?.includes(t));
-// Garnitur anziehen: je Platz das erste Stück mit einem der Merkmale; Plätze aus „weg“ werden sonst geleert. → Namen der angezogenen Stücke
-export function garnitur(k, tags, weg = []) {
+// Garnitur anziehen: je Platz das erste Stück mit einem der Merkmale; Plätze aus „weg“ werden sonst geleert, „nur“ begrenzt die Plätze. → Namen der angezogenen Stücke
+export function garnitur(k, tags, weg = [], nur = PLAETZE) {
   const an = [];
   for (const p of weg) if (k.s.an[p] && !hatTag(k.s.an[p], tags)) lege(k.s, p);
-  for (const id of kleider(k)) { const D = ding(id); if (hatTag(id, tags) && !hatTag(k.s.an[D.platz] || '', tags)) { trage(k.s, id); an.push(D.name); } }
+  for (const id of kleider(k)) { const D = ding(id); if (nur.includes(D.platz) && hatTag(id, tags) && !hatTag(k.s.an[D.platz] || '', tags)) { trage(k.s, id); an.push(D.name); } }
   merkeAn(k);
   return an;
 }

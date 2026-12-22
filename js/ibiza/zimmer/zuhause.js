@@ -99,7 +99,7 @@ function umgezogen(k) {
   if (jetzt === alt) return;
   merkeAn(k);
   if (imZimmer(k) || umkleiden.some(o => k.orte.has(o)) || !k.orte.size) return;
-  wirke({ zaehle: 'zimmer-oeffentlich', laune: -1, tagebuch: 'Mitten im Gang umgezogen. Es gab Zuschauer.' }, k);
+  wirke({ laune: -1, tagebuch: k.s.heute.n['zimmer-oeffentlich'] ? '' : 'Mitten im Gang umgezogen. Es gab Zuschauer.', zaehle: 'zimmer-oeffentlich' }, k); // ins Tagebuch nur einmal am Tag
   sag(k, 'Umgezogen, wo alle zuschauen. Im Zimmer oder in der Umkleide geht das ohne Publikum.');
 }
 // Geduscht hat nur, wer dabei war: Kommt Viktor erst nach der Dusche ins Team, zählt sie für ihn nicht
@@ -138,7 +138,7 @@ const bettText = k => {
 };
 // ---------- Schrank ----------
 const schrankText = k => { const f = P(k).schrank, n = Object.entries(f); return n.length ? `Im Schrank: ${n.map(([id, x]) => `${ding(id)?.name || id}${x > 1 ? ` ×${x}` : ''}`).join(', ')}.` : 'Der Schrank. Sechs Bügel, fünf davon festgeschraubt. Leer.'; };
-const anziehen = (tags, weg, leer) => k => { const an = garnitur(k, tags, weg); ordnung(k, -2); k.zt = an.length ? `Angezogen: ${an.join(', ')}.` : leer; };
+const anziehen = (tags, weg, leer, nur) => k => { const an = garnitur(k, tags, weg, nur); ordnung(k, -2); k.zt = an.length ? `Angezogen: ${an.join(', ')}.` : leer; };
 // ---------- Safe ----------
 const CODES = ['1234', '2019', '0070', '4711', '0815', '3102'];
 const tanzt = (k, c) => (aktivVon(k.s).some(z => z === 'betrunken' || z === 'voll') ? [...c].sort((a, b) => rnd(k.l.tag, hashStr(c), a.charCodeAt(0) * 7 + b.charCodeAt(0)) - 0.5).join('') : c);
@@ -196,13 +196,13 @@ const bar = (id, name, text, max, wirkung, sats0 = 0, x = {}) => ({ id: `zimmer-
 const offen = k => zahl(k, 'rechnung') < 3000;
 const dienst = (id, name, text, preis, wirkung, x = {}) => ({ id: `zimmer-zs-${id}`, name, text, preis, ...x, wenn: x.wenn ? [offen, x.wenn] : offen, sperre: x.sperre || 'Erst die Zimmerrechnung. Die Rezeption wartet.', wirkung: [{ wirkung }, { wirkung: k => ordnung(k, -6) }] });
 export const karten = {
-  'zimmer-minibar': { name: 'Minibar', ort: '@zimmer', warte: 0.2, art: 'minibar', text: 'Wasser und Limo sind inklusive. Der Rest geht aufs Zimmer (mit goldenem Bändchen nicht).', posten: [
+  'zimmer-minibar': { name: 'Minibar', ort: '@zimmer', warte: 0.2, art: 'minibar', text: 'Überall steht „inklusive“. Klein darunter: inklusive Zimmerrechnung. Wirklich frei sind Wasser und Limo, mit goldenem Bändchen alles.', posten: [
     bar('wasser', 'Wasser', 'Still. Inklusive.', 2, { kater: -8, satt: 1 }),
     bar('limo', 'Limo', 'Orange. Sehr orange. Inklusive.', 2, { laune: 4, satt: 3 }),
-    bar('bier', 'Dosenbier', '250 Sats aufs Zimmer. Kalt, anders als das am Pool. Zum Mitnehmen.', 2, { gib: { dosenbier: 1 } }, 250),
-    bar('sekt', 'Piccolo', '600 Sats aufs Zimmer.', 1, { pegel: 16, laune: 6 }, 600),
-    bar('nuesse', 'Erdnüsse', '40 Gramm, abgezählt. 300 Sats aufs Zimmer.', 1, { satt: 8, laune: 1 }, 300),
-    bar('riegel', 'Schokoriegel', '200 Sats aufs Zimmer. Angetaut.', 1, { satt: 6, laune: 4 }, 200),
+    bar('bier', 'Dosenbier', '250 Sats auf die Rechnung. Kalt, anders als das am Pool. Zum Mitnehmen.', 2, { gib: { dosenbier: 1 } }, 250),
+    bar('sekt', 'Piccolo', '600 Sats auf die Rechnung. Reicht für ein Glas und ein schlechtes Gewissen.', 1, { pegel: 16, laune: 6 }, 600),
+    bar('nuesse', 'Erdnüsse', '40 Gramm, abgezählt. 300 Sats auf die Rechnung.', 1, { satt: 8, laune: 1 }, 300),
+    bar('riegel', 'Schokoriegel', '200 Sats auf die Rechnung. Angetaut.', 1, { satt: 6, laune: 4 }, 200),
     bar('linsen', 'Schokolinsen', 'Ramona hat nachgefüllt. Haltbar bis 2019.', 1, { gib: { 'zimmer-linsen': 2 } }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-linsen'] || 0) < 1, { team: 'ramona' }] }),
     bar('gruss', 'Gruß vom Haus', 'Ein Obstteller. Steht einfach da. Das Personal mag dich.', 1, { satt: 10, laune: 5 }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-gruss'] || 0) < 1, { ruf: { personal: 10 } }] })] },
   'zimmer-service': { name: 'Zimmerservice', ort: '@zimmer', warte: 9, ruf: 'personal', art: 'essen', bringt: ['page'], text: 'Die Karte liegt in einer Ledermappe. Bezahlt wird an der Tür.', warteText: 'Die Küche ist informiert. Der Weg ist weit.', posten: [
@@ -266,7 +266,7 @@ export const punkte = [
     { sagt: schrankText, wahl: [
       { text: 'Für den Abend anziehen', wirkung: anziehen(['schick', 'lange-hose'], ['oben', 'beine', 'fuss'], 'Nichts Schickes im Haus. Der Laden in der Lobby hilft.'), sagt: k => k.zt },
       { text: 'Ganz in Weiß', wenn: k => kleider(k).some(id => ding(id).tags?.includes('weiss')), wirkung: anziehen(['weiss'], ['oben', 'beine'], 'Nichts Weißes da.'), sagt: k => k.zt },
-      { text: 'Badesachen anziehen', wirkung: anziehen(['badesachen'], ['oben', 'beine', 'fuss'], 'Keine Badesachen. Alles ausgezogen, Handtuch um die Hüfte.'), sagt: k => k.zt },
+      { text: 'Badesachen anziehen', wirkung: anziehen(['badesachen'], ['oben', 'beine', 'fuss'], 'Keine Badesachen. Alles ausgezogen, Handtuch um die Hüfte.', ['oben', 'beine', 'fuss']), sagt: k => k.zt },
       { text: 'Für die Sonne: Hut und Brille', wirkung: anziehen(['sonnenschutz', 'sonnenbrille'], [], 'Weder Hut noch Brille. Die Sonne freut sich.'), sagt: k => k.zt },
       { text: 'Alles ausziehen und aufhängen', wenn: k => Object.keys(k.s.an).some(p => p !== 'hand'), wirkung: k => { for (const p of ['kopf', 'augen', 'oben', 'beine', 'fuss']) lege(k.s, p); merkeAn(k); }, sagt: 'Alles hängt. Du stehst da wie am ersten Tag.' },
       { text: 'Etwas einlagern', weiter: 'rein' },
