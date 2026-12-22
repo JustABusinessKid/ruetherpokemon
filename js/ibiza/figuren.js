@@ -432,6 +432,21 @@ export function gastVor(W, L, n) {
   else { const vor = [...dienst(W, Q, L).values()].filter(r => r.a < W.gast.a && r.x > L.ms).sort((a, b) => b.a - a.a); if (vor.length) W.gast.a = vor[Math.min(n, vor.length) - 1].a - 1; }
   Q.pos = null;
 }
+// n hinter sich vorlassen (sind es weniger: ganz hinten)
+export function gastRueck(W, L, n = 1) {
+  const Q = W.gast && W.schlangen.get(W.gast.q);
+  if (!Q) return;
+  const nach = [...dienst(W, Q, L).values()].filter(r => r.a > W.gast.a && r.a <= L.ms && r.x > L.ms).sort((a, b) => a.a - b.a);
+  W.gast.a = n <= nach.length ? nach[n - 1].a + 1 : L.ms; Q.pos = null;
+}
+// Wer steht direkt vor und hinter der Gruppe? → { vor, hinter } (Figuren oder null)
+export function nachbarn(W, L) {
+  const Q = W.gast && W.schlangen.get(W.gast.q), out = { vor: null, hinter: null };
+  if (!Q) return out;
+  const { idx, gast } = reihe(W, Q, L);
+  for (const g of Q.glieder) { const i = idx.get(g.E); if (i === gast - 1) out.vor = g.fig; else if (i === gast + 1) out.hinter = g.fig; }
+  return out;
+}
 export function gastStand(W, L) { // → { vorne, offen, x, y, karte } | null
   const Q = W.gast && W.schlangen.get(W.gast.q);
   if (!Q) return null;

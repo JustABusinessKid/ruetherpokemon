@@ -122,9 +122,9 @@ export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
   L.sig = `${L.tag}|${L.wetter.key}|${L.thema || ''}|${L.ereignisse.join(',')}`;
   return L;
 }
-// Was heute noch auf dem Programm steht (Aushang, Rezeption, Fernseher): [{ von, bis, name }]. Nur Angekündigtes: nichts Gewürfeltes (ein Stromausfall
+// Was heute noch auf dem Programm steht (Aushang, Rezeption, Fernseher): [{ id, von, bis, name }]. Nur Angekündigtes: nichts Gewürfeltes (ein Stromausfall
 // hängt nicht aus), nichts, was bei diesem Wetter ausfällt, keine Sammelkennung (dach: true, das Seminar an sich; genannt wird das Thema von heute).
-export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }); } catch { return false; } }).map(({ E, z }) => ({ von: z.von, bis: z.bis, name: E.name }));
+export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }); } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
 export const phaseName = id => PHASEN.find(p => p.id === id)?.name || '';
 
 // Tageslicht als Schleier über dem Bild: [r, g, b, Deckkraft]. Morgens warm, abends golden, nachts blau.

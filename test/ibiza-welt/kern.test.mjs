@@ -59,7 +59,8 @@ test('Urlaubsgefühl: Größen beeinflussen sich, Zustände haben Folgen für Bi
   // Regen macht nass, nass kommt nicht ins La Sal
   setWetter('regen'); const r = um('08:00'); K.tick(r.s, r, 15);
   assert.ok(K.aktivVon(r.s).includes('nass'));
-  assert.deepEqual(K.zugang('la-sal', r), { ok: false, grund: 'So tropfnass kommst du hier nicht rein.', wer: null });
+  const zu = K.zugang('la-sal', r);
+  assert.deepEqual([zu.ok, zu.grund, zu.wer, zu.art, zu.ort], [false, 'So tropfnass kommst du hier nicht rein.', null, 'regel', 'la-sal']); // art, ort, regel: daraus macht wege.js den Ausweg
   setWetter('schoen');
   // eigener Zustand eines Pakets mit Wahrnehmung, Tagebuch und Meldung
   const z = um('12:00'); K.wirke({ 'probe-zucker': 60 }, z); K.tick(z.s, z, 1);

@@ -421,13 +421,16 @@ test('Zimmer: fremde Zimmertüren bleiben zu, das eigene nur mit Zimmerkarte; sc
   assert.equal(T.welt.sprich('x'), null);
   T.welt.punkt('probe-bett'); T.welt.waehle(0);
   assert.equal(T.welt.lage.tag, tag + 1, 'morgens kann man nicht schlafen gehen');
-  // Mittagsschlaf: liegend im Bett; nach einer Pause von zehn Minuten gilt wieder die gemeinsame Uhr
+  // Mittagsschlaf: liegend im Bett; in einer Pause ab zehn Minuten holt die gemeinsame Uhr auf, zurück springt die eigene nie
   T.welt.zu(); T.welt.punkt('probe-bett'); T.welt.waehle(1); T.welt.weiter();
   assert.deepEqual([T.welt.akt?.id, T.welt.pose?.art, v.u.x, v.u.y], ['probe-nickerchen', 'liegt', 2, 21]);
   laufe(T, 6, 500);
   assert.ok(!T.welt.akt && T.welt.effekte.some(e => e.was === 'z'));
+  const vor = T.welt.stand.vor, uhr = T.welt.lage.ms;
   T.e.t += 11 * 60_000; T.welt.takt(16);
-  assert.equal(T.welt.stand.vor, 0);
+  assert.equal(T.welt.stand.vor, vor - 11 * 60_000); assert.ok(T.welt.lage.ms >= uhr && T.welt.lage.ms - uhr < 5000, 'die eigene Uhr stand still');
+  T.e.t += 600 * 60_000; T.welt.takt(16);
+  assert.equal(T.welt.stand.vor, 0, 'lange genug weg: wieder die gemeinsame Uhr');
   // Aufzug: die Gruppe steht woanders (andere Karte: die App lädt sie)
   v.ebene.verlaesst(); T.view('lobby-palace', 27, 22); T.welt.takt(16);
   T.welt.punkt('probe-aufzug');

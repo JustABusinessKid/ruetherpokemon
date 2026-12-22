@@ -98,3 +98,49 @@
 .q-screen.iw-bebt .q-cv { animation: iw-beben .12s linear infinite; }
 @keyframes iw-beben { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 75% { transform: translate(4px, -2px); } }
 @media (prefers-reduced-motion: reduce) { .q-screen.iw-bebt .q-cv { animation: none; } }
+
+/* ---------- Bedienung in der Welt ---------- */
+/* Die Knöpfe der Mission (Fähigkeiten, Pause, Aufgeben) haben im Urlaub nichts zu suchen: mehr Bild. Türen, Regen und die alte Karte nur mit dem Test-Blatt */
+.q-screen.q-welt .q-bottom { display: none; }
+.q-screen.q-welt .q-mapbtn, .q-screen.q-welt:not(.iw-testan) .q-doorbtn, .q-screen.q-welt:not(.iw-testan) .q-wxbtn { display: none; }
+.iw-leiste { right: 8px; gap: 5px; }
+.iw-leiste button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 6px; text-align: center; }
+.iw .iw-uhr { pointer-events: auto; min-height: 0; flex-wrap: wrap; max-width: 250px; row-gap: 1px; padding: 5px 8px; }
+.iw-naechstes { flex-basis: 100%; font-weight: 700; font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iw-naechstes:empty { display: none; }
+.iw .iw-wegzu { pointer-events: auto; min-height: 28px; padding: 1px 8px; font-size: 12px; background: var(--gold); }
+.iw button.iw-zust { pointer-events: auto; min-height: 30px; padding: 3px 0; background: none; border: 0; box-shadow: none; }
+.iw-zust i { padding: 3px 7px; }
+.iw-zust i.mehr { background: var(--paper); }
+.iw-zust i.neu { animation: iw-neu .3s steps(2, end) 8; }
+@keyframes iw-neu { 50% { background: var(--gold); transform: translateY(-2px); } }
+/* Auswahl: Gesicht oder Zeichen vor dem Namen */
+.iw-wahl button.mit { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.iw-ikon { flex: none; width: 36px; height: 36px; image-rendering: pixelated; background: var(--paper-2); border: 2px solid var(--ink); }
+.iw-ikon.blank { height: 38px; border: 0; background: none; }
+.iw-mini { background: linear-gradient(var(--haar) 0 25%, var(--haut) 0 55%, var(--hemd) 0); box-shadow: inset 6px 0 0 var(--paper-2), inset -6px 0 0 var(--paper-2); }
+/* Tagesprogramm, Hotelplan, Befinden: eigene Screens */
+.iw-blatt.iw-b-heute, .iw-blatt.iw-b-plan, .iw-blatt.iw-b-zustaende { top: 6px; max-height: none; }
+.iw-prog, .iw-orte, .iw-lage { list-style: none; margin: 0; padding: 0; }
+.iw-prog li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 2px dotted var(--paper-2); }
+.iw-prog li > b { flex: none; width: 44px; font: 700 16px/1 var(--font-pixel); }
+.iw-prog li > span { flex: 1; min-width: 0; font-weight: 800; }
+.iw-prog small, .iw-orte small { display: block; font-weight: 600; font-size: 11px; color: var(--ink-soft); }
+.iw-prog button { flex: none; padding: 4px 8px; font-size: 12px; }
+.iw-prog li.laeuft > b { color: var(--red); }
+.iw-planbox { display: flex; justify-content: center; }
+.iw-plan { width: 100%; max-width: 460px; aspect-ratio: 1; border: 3px solid var(--ink); image-rendering: pixelated; }
+.iw-planwahl p { margin: 6px 0 0; }
+.iw-orte { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+.iw-orte button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 3px 6px; font-size: 12px; }
+.iw-orte button i { flex: none; width: 10px; height: 10px; border: 2px solid var(--ink); }
+.iw-orte button span { flex: 1; min-width: 0; }
+.iw-orte small { flex: none; }
+.iw-lage li { margin-bottom: 8px; padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); border-left-width: 8px; }
+.iw-lage li.gut { border-left-color: var(--teal); }
+.iw-lage li.schlecht { border-left-color: var(--amber); }
+.iw-lage b { font: 700 16px/1.1 var(--font-pixel); }
+.iw-lage p { margin: 2px 0 0; }
+.iw-blatt.iw-b-reise { padding: 6px 10px; }
+.iw-b-reise .iw-kopfzeile { margin-bottom: 2px; }
+.iw-b-reise .iw-fuss { margin-top: 2px; }

@@ -45,6 +45,7 @@ export const REG = {
   groessen: new Map(), zustaende: new Map(), umwelt: [], nacht: [], sprueche: [], aktivitaeten: new Map(), themen: {}, ereignisse: new Map(),
   starts: new Map(), arten: new Map(), stand: 0, // stand zählt hoch, wenn sich die Registry ändert (figuren.js baut dann neu)
   fahrzeuge: new Map(), wachen: new Map(), schlangen: new Map(), ansagen: [],
+  vorfaelle: [], // was in einer Schlange passieren kann: [{ id, wenn, wer: 'vor' | 'hinter', sagt, wahl }]
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
 };
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
@@ -121,6 +122,7 @@ export function installPaket(p) {
   for (const x of liste(p.schlangen)) { neu(p, REG.schlangen, x.id, 'Schlange'); REG.schlangen.set(x.id, { takt: 2, abstand: 0.9, laenge: 14, ...x, paket: p.id }); }
   for (const x of p.wachen || []) { neu(p, REG.wachen, x.id, 'Wache'); REG.wachen.set(x.id, { r: 5, frist: 2.5, pause: 20, ...x, paket: p.id }); }
   for (const x of p.ansagen || []) REG.ansagen.push({ ...x, paket: p.id });
+  for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
   Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
@@ -154,7 +156,7 @@ export const rufName = kreis => REG.rufworte[kreis]?.name || kreis;
 export function neuerStand() {
   return { v: 1, t: 0, tag: -1, werte: Object.fromEntries([...REG.groessen].map(([id, g]) => [id, g.start || 0])), zust: {}, flags: {}, tasche: {}, an: {}, band: 'blau',
     ruf: {}, merk: {}, alben: {}, lohn: {}, buch: [], einmal: {}, heute: { max: {}, n: {} }, zaehler: {}, plaetze: {}, missionen: {}, pakete: {}, ort: null,
-    vor: 0, echt: 0, in: null, fzg: {} }; // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen
+    vor: 0, echt: 0, in: null, fzg: {}, kennt: [], gesehen: [] }; // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen · kennt: Orte auf dem Hotelplan · gesehen: benutzte Stellen (Kurzform, zeichen.js)
 }
 const zahl = (v, a, b, d = 0) => (fin(v) ? clamp(+v, a, b) : d);
 const prim = v => typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? v : null;
@@ -183,6 +185,9 @@ export function cleanStand(raw) {
   s.vor = zahl(r.vor, 0, 30 * 86_400_000); s.echt = zahl(r.echt, 0, 1e14);
   s.in = REG.fahrzeuge.has(r.in) ? r.in : null;
   s.fzg = map(r.fzg, k => REG.fahrzeuge.has(k), v => (plain(v) && fin(v.tag) && typeof v.karte === 'string' && v.karte.length <= 32 && fin(v.x) && fin(v.y) ? { tag: +v.tag, karte: v.karte, x: +v.x, y: +v.y } : null), 60);
+  const texte = (v, ok, max) => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && ok(x)))].slice(-max);
+  s.kennt = texte(r.kennt, x => /^@?[a-z0-9.-]{2,48}$/.test(x), 400);
+  s.gesehen = texte(r.gesehen, x => /^[a-z0-9]{1,8}$/.test(x), 2500);
   return s;
 }
 
@@ -331,6 +336,12 @@ const WIRKER = {
   versetze: (v, k) => k.meld.push({ art: 'auftrag', was: 'versetze', v }),                                     // die Gruppe steht woanders: { ort, platz, i } | '@zimmer' | { karte, at }
   schlafe: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlafe', v }),                                       // der Urlaubstag endet jetzt, weiter am nächsten Morgen (true | 'HH:MM')
   komm: (v, k) => k.meld.push({ art: 'auftrag', was: 'komm', v }),                                             // die nächste Figur mit einem dieser Tags kommt zur Gruppe
+  kennt: (v, k) => { for (const o of arr(v)) if (o && !k.s.kennt.includes(o)) k.s.kennt.push(o); },             // Orte stehen ab jetzt auf dem Hotelplan (Hinweis bekommen)
+  tun: (v, k) => k.meld.push({ art: 'auftrag', was: 'tun', v, f: k.f }),                                       // danach etwas öffnen (dieselben Formen wie tun am Punkt)
+  schlange: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlange', v }),                                     // in der Schlange n Plätze vor (> 0) oder zurück (< 0)
+  sprich: (v, k) => k.meld.push({ art: 'auftrag', was: 'sprich', v }),                                         // einer aus der Gruppe sagt etwas: { wer: 'hildegard', sagt: 'Text' }
+  reise: (v, k) => k.meld.push({ art: 'auftrag', was: 'reise', v }),                                           // die Gruppe macht sich auf den Weg: '<ort>' oder { ort, art: 'zug' }
+  warte: (v, k) => k.meld.push({ art: 'auftrag', was: 'warte', v }),                                           // Zeit vergehen lassen: Minuten oder { bis: 'HH:MM' }
   wenn: () => {}, // { wenn, wirkung }-Listen laufen über wirke unten
 };
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);
@@ -443,8 +454,8 @@ export function zugang(id, k) {
   k.ziel = id; // Regeln dürfen nach dem Ort fragen, um den es geht (ziel: '@zimmer')
   try {
     for (const R of regelnFuer(id)) {
-      if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.' };
-      for (const z of R.zugang) if (!gilt(z.wenn, k)) return { ok: false, grund: z.sonst || 'Hier kommst du so nicht rein.', wer: z.wer || null };
+      if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
+      for (const z of R.zugang) if (!gilt(z.wenn, k)) return { ok: false, grund: z.sonst || 'Hier kommst du so nicht rein.', wer: z.wer || null, art: 'regel', ort: id, regel: z };
     }
     return { ok: true };
   } finally { k.ziel = alt; }
@@ -517,7 +528,7 @@ export function karte(id, k) {
   const K = REG.karten.get(id);
   if (!K) return null;
   const z = K.ort ? zugang(K.ort, k) : { ok: true };
-  return { K, ok: z.ok, grund: z.grund || '', ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
+  return { K, ok: z.ok, grund: z.grund || '', zugang: z, ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
     const pr = preis(K, p, k), ok = gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
     return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : ''), rechnung: (typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0, neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
