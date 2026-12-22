@@ -1,0 +1,114 @@
+/* Alaaf & Ahoi: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m02b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m02-alaaf"].
+   Looks (welt.js look): karneval (1.–9.2.), kater (10.2.), ostsee (11.–28.2.). Pixel-Kneipe: harte Kanten, steps()-Animationen. */
+
+/* ---------- Kostüme und Friesennerz: Overlay über dem echten Gesicht (Rahmen und Marker, css/jahr.css .x-skin) ---------- */
+.x-jeck::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck.png); }                       /* Narrenkappe und Pappnase */
+.x-jeck-christian::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-christian.png); }   /* Börsenbulle */
+.x-jeck-hildegard::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-hildegard.png); }   /* Funkenmariechen */
+.x-jeck-viktor::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-viktor.png); }         /* Wunderbaum */
+.x-jeck-micha::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-micha.png); }           /* Pirat (Raubkopie) */
+.x-jeck-ramona::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-ramona.png); }         /* Prinzessin mit Credits-Zepter */
+.x-ostsee::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-ostsee.png); }                   /* gelber Friesennerz */
+
+/* ---------- Karneval: Konfetti statt Schnee, Luftschlangen an den Markern, die Haunebu als Karnevalswagen ---------- */
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .map-wrap::after {
+  content: ''; position: absolute; inset: 0; z-index: 650; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/konfetti.png) 0 0 / 96px 96px; animation: m02b-fall 3s steps(24, end) infinite;
+}
+@keyframes m02b-fall { to { background-position: 24px 96px; } }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .arena-icon::before,
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .haunebu-fab::after {
+  content: ''; position: absolute; left: -6px; right: -6px; top: -10px; height: 16px; z-index: 4; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/luftschlange.png) 0 0 / 64px 16px repeat-x;
+}
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .leaflet-marker-icon.stop-icon::after {
+  content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 10px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/luftschlange.png) 0 0 / 40px 10px repeat-x;
+}
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .leaflet-marker-icon.stop-icon.cooling::after { display: none; }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .fl-body > img { content: url(../../art/jahr/m02-alaaf/b/wagen.png); image-rendering: pixelated; }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/luftschlange.png) 0 0 / 64px 16px repeat-x;
+}
+
+/* Kölsch-Buden: statt des Bierdeckel-Glücksrads dreht sich der Kölschkranz */
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] #screen-stop .wheel { background: url(../../art/jahr/m02-alaaf/b/kranz.png) center / contain no-repeat; image-rendering: pixelated; }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] #screen-stop .wheel canvas { opacity: 0; }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] #screen-stop .wheel span { color: var(--paper); text-shadow: 2px 2px 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+/* ab dem fünften Kölsch im Kranz schwankt die Karte ein paar Sekunden (b/system.js wackeln) */
+.map-wrap.m02b-wackel #map { animation: m02b-sway 1.5s steps(12, end) infinite; }
+@keyframes m02b-sway { 0%, 100% { rotate: -2deg; scale: 1.08; translate: -6px 0; } 50% { rotate: 2deg; scale: 1.08; translate: 6px 4px; } }
+
+/* Fangen: Kamelle statt Münze, Strüßjer statt Super-Münze; die Kamelle fliegt selbst (kein drehender Bitcoin) */
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .catch-stage .coin { content: url(../../art/jahr/m02-alaaf/b/kamelle.png); }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .catch-stage .coin.super { content: url(../../art/jahr/m02-alaaf/b/struessjer.png); }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .catch-stage .coin.fly { opacity: 1; }
+body[data-jahr~="m02-alaaf"][data-jahr~="karneval"] .catch-fx > .fx-sheet[data-sheet="btcspin"]:not(.fx-btc) { display: none; }
+
+/* Kartendeko: Moshe als Händler mit Kamelle, der Nubbel */
+.m02b-moshe .m02b-face { width: 48px; height: 48px; border: 3px solid var(--gold); background: var(--ink); box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px rgba(30, 42, 34, .45); }
+.m02b-moshe img:last-child { position: absolute; right: -12px; bottom: -12px; width: 28px; height: 28px; animation: m02b-wink .8s steps(1, end) infinite; }
+@keyframes m02b-wink { 50% { translate: 0 -3px; } }
+.m02b-nubbel img { animation: m02b-baumel 1.6s steps(4, end) infinite alternate; transform-origin: 50% 0; }
+@keyframes m02b-baumel { from { rotate: -8deg; } to { rotate: 8deg; } }
+
+/* ---------- Aschermittwoch: Deko weg, die Karte ist grau ---------- */
+body[data-jahr~="m02-alaaf"][data-jahr~="kater"] .leaflet-tile-pane { filter: grayscale(.85) brightness(.92); }
+
+/* ---------- Ostsee: Möwen über der Karte, Strandkörbe an den Arenen ---------- */
+.m02b-moewe i { display: block; width: 32px; height: 24px; image-rendering: pixelated; background: url(../../art/jahr/m02-alaaf/b/moewe-flug.png) 0 0 / 64px 24px;
+  animation: m02b-flap .5s steps(2, end) infinite, m02b-kreis 7s steps(28, end) infinite; }
+.m02b-moewe.m02b-m1 i { animation-delay: 0s, -2.5s; animation-duration: .6s, 9s; }
+.m02b-moewe.m02b-m2 i { animation-delay: 0s, -5s; animation-duration: .45s, 11s; }
+@keyframes m02b-flap { to { background-position: -64px 0; } }
+@keyframes m02b-kreis { 0% { translate: -40px 0; } 25% { translate: 0 -26px; } 50% { translate: 40px 0; } 75% { translate: 0 26px; } 100% { translate: -40px 0; } }
+body[data-jahr~="m02-alaaf"][data-jahr~="ostsee"] .arena-icon::before {
+  content: ''; position: absolute; left: -30px; bottom: -8px; width: 32px; height: 32px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/strandkorb.png) center / contain no-repeat;
+}
+
+/* ---------- Szenen im Popup (Büttenrede, Stefan ruft, Moshes Kurs), Stand des Kölschkranzes ---------- */
+.m02b-szene { display: flex; align-items: flex-start; gap: 10px; text-align: left; }
+.m02b-szene img { flex: none; width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--paper-2); }
+.m02b-szene p { margin: 0; font: 700 15px/1.35 var(--font-body); }
+.m02b-kranz { display: flex; justify-content: center; gap: 4px; margin: 10px 0; }
+.m02b-kranz i { width: 14px; height: 28px; border: 2px solid var(--ink); background: var(--paper-2); }
+.m02b-kranz i.voll { background: linear-gradient(#FFF 0 7px, var(--gold) 7px); }
+
+/* ---------- Weiberfastnacht: Krawatten abschneiden (b/krawatte.js) ---------- */
+.m02b-kw { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--paper); }
+.m02b-kw-info, .m02b-kw-sagt { margin: 0; text-align: center; font: 700 14px/1.35 var(--font-body); }
+.m02b-kw-sagt { min-height: 40px; font-size: 15px; }
+.m02b-kw-buehne { position: relative; width: 260px; height: 250px; overflow: hidden; background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow); }
+.m02b-kw-chef { position: absolute; left: 50%; top: 8px; width: 96px; height: 96px; margin-left: -48px; z-index: 2; }
+.m02b-kw-chef img, .m02b-kw-duo .frame img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.m02b-kw-ziel { position: absolute; left: 50%; top: 108px; bottom: 6px; width: calc(2 * var(--m02b-zone, 28px)); translate: -50% 0; background: rgba(63, 193, 176, .35); border: 0 dashed var(--ink); border-width: 0 3px; }
+.m02b-kw-tie { position: absolute; left: 50%; top: 100px; width: 28px; margin-left: -14px; }
+.m02b-kw-tie i { display: block; width: 16px; height: 12px; margin: 0 auto; background: var(--red); border: 2px solid var(--ink); }
+.m02b-kw-tie b { display: block; width: 28px; height: 100px; background: repeating-linear-gradient(135deg, var(--red) 0 8px, #7E2A1F 8px 12px); clip-path: polygon(30% 0, 70% 0, 100% 82%, 50% 100%, 0 82%); }
+.m02b-kw-tie.ab b { animation: m02b-ab .4s steps(5, end) both; }
+@keyframes m02b-ab { from { height: 24px; } }
+.m02b-kw-schere { position: absolute; left: 50%; top: 150px; width: 44px; height: 44px; margin-left: -22px; pointer-events: none; image-rendering: pixelated; }
+.m02b-kw-duo { display: flex; align-items: center; gap: 10px; }
+.m02b-kw-duo .frame { flex: none; width: 56px; height: 56px; opacity: .55; }
+.m02b-kw-duo .frame.dran { opacity: 1; outline: 4px solid var(--gold); }
+.m02b-kw-stand { min-width: 150px; text-align: center; font: 700 14px/1.25 var(--font-pixel); }
+.m02b-kw-go { min-width: 220px; min-height: 64px; font-size: 22px; }
+
+/* ---------- Aschermittwoch: Kater-Bildschirm und Fischessen (b/system.js katerHtml) ---------- */
+.m02b-kater { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 12px; color: var(--paper); background: #3A3F44; border: 3px solid var(--ink); box-shadow: var(--shadow); filter: grayscale(.9); }
+.m02b-kater.satt { filter: none; background: var(--night); }
+.m02b-kater h3 { margin: 0; font: 700 26px/1.1 var(--font-pixel); text-shadow: 3px 3px 0 var(--ink); }
+.m02b-kater p { margin: 0; text-align: center; font: 700 15px/1.35 var(--font-body); }
+.m02b-kater-reihe { display: flex; gap: 6px; }
+.m02b-kater-reihe .frame { width: 52px; height: 52px; rotate: -7deg; translate: 0 4px; }
+.m02b-kater-reihe .frame:nth-child(even) { rotate: 6deg; translate: 0 9px; }
+.m02b-kater.satt .m02b-kater-reihe .frame { rotate: none; translate: none; }
+.m02b-kater-reihe .frame img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.m02b-kater-fisch { width: 128px; height: 128px; image-rendering: pixelated; }
+.m02b-kater-go { min-width: 200px; min-height: 52px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-jahr~="m02-alaaf"] .map-wrap::after, .map-wrap.m02b-wackel #map, .m02b-moshe img:last-child, .m02b-nubbel img, .m02b-moewe i, .m02b-kw-tie.ab b { animation: none !important; }
+}

@@ -41,6 +41,7 @@ Topic, Bus und Snapshot-URL stehen in `ONLINE` in `js/data.js`.
 - `wichtel`: ein Eintrag je Kennung in `state.json` unter `wichtel: { [id]: { g, s, t } }`, nur von bekannten Spielern. Angenommen wird vom 20.12. 0 Uhr bis zum 24.12. 0 Uhr deutscher Zeit (fest UTC+1, `wichtelYear`), der letzte Eintrag gewinnt. Es zählen `t` und die ntfy-Zeit: Eine später gesendete, rückdatierte Nachricht ändert nichts mehr. Die Zuteilung (wer wen beschenkt) steht nicht im Stand, jedes Gerät rechnet sie aus der Liste (`wichtelGiver` in `js/wichtel.js`). Einträge früherer Jahre bleiben liegen und zählen nicht (`wichtelList(state, jahr)`).
 - „Online“: alle mit `sync` in den letzten 10 Minuten.
 - Der Merge ist idempotent: Snapshot und Bus dürfen sich überlappen.
+- Jahresplan 2027: Die Monate melden eigene Nachrichtenarten und sync-Felder an (`registerKind`, `registerSyncField` in `js/online-merge.js`; Datenform in `docs/jahr-2027.md`, „Fundament“ (9)). Art = `<monat>-<name>`, ihr Fach liegt in `state.json` unter `x: { [art]: { t: { [id]: letztes t }, d: … } }`, sync-Felder unter `players[id].x`. Beides fehlt, solange keine solche Nachricht kam. `tools/online-sync.mjs` lädt dafür `js/jahr/index.js` (alle Monate); nur bekannte Spieler, je Spieler nur neuere Nachrichten, Fach höchstens 20.000 Zeichen.
 - Alte Clients lehnen `wichtel` als unbekannte Art ab und lesen eine `state.json` mit dem Feld `wichtel` ohne Fehler; eine alte `state.json` ohne das Feld lädt als leere Liste. Die Action braucht keine Änderung am Workflow: Sie holt `js/online-merge.js` vor jeder Runde von `main`, das Weihnachtsupdate muss also vor dem 20.12. auf `main` sein, sonst sammelt niemand die Päckchen (ntfy hält sie nur 12 h).
 
 ## Kennung und Gerätewechsel
@@ -101,3 +102,14 @@ Danach einmal unter Actions „Online-Sync“ → „Run workflow“ starten. Da
 - Die Kette belegt rund um die Uhr einen Runner. Das ist nur in öffentlichen Repos kostenlos; in einem privaten Repo wären die Freiminuten nach gut einem Tag weg.
 - GitHub pausiert geplante Workflows nach 60 Tagen ohne Aktivität im Repo, dann steht auch die Kette. Unter Actions wieder einschalten und einmal „Run workflow“.
 - Läuft gar kein Lauf länger als 12 h (GitHub-Störung, Workflow deaktiviert), gehen die Nachrichten dazwischen verloren, weil ntfy sie nur 12 h hält. Die Überwachung meldet das ab 10 h Rückstand, solange der Cron noch läuft.
+
+## Echter BTC-Kurs (Jahr 2027, Variante A)
+
+Derselbe Lauf der Action (`tools/online-sync.mjs`) holt höchstens alle 30 Minuten den BTC-Kurs in Euro von Kraken (öffentlich, ohne
+Schlüssel: `Ticker?pair=XBTEUR`; beim ersten Lauf und nach Lücken dazu Tages- und Wochenkerzen für Verlauf und Allzeithoch) und
+schreibt ihn in `state.json` unter `kurs`: `{ v, t, eur, days: { 'JJJJ-MM-TT': Kurs }, ath, athTag }` (400 Tage Verlauf, Tage in
+fester Zeit UTC+1). Das Spiel ruft nie selbst einen Ticker ab, es liest nur diesen Stand (`js/online.js` `kurs()`, `js/kurs.js`
+`kursInfo`). Ist der Stand älter als 36 Stunden (Ticker oder Action ausgefallen), tut das Spiel, als gäbe es keinen Kurs. Ein neues
+Allzeithoch ab dem 1.1.2027 hängt die Action einmal am Tag als Feed-Meldung an (`nickname: 'Bitcoin'`). Fällt der Ticker aus, bleibt
+der alte Stand stehen und der Merge der Nachrichten läuft normal weiter (Warnung im Log, kein roter Lauf).
+Test-Topics (`ONLINE_TOPIC=…`) holen keinen Kurs, außer mit `ONLINE_KURS=1`; `--check` fragt den Ticker nie.

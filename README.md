@@ -245,7 +245,10 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
 
 ## Tests
 
-    node --test test/*.test.mjs
+    node --test "test/*.test.mjs" "test/jahr/*.test.mjs"
+
+`test/jahr/` gehört zum Jahresplan 2027 (Monats-Rahmen, siehe [docs/jahr-2027.md](docs/jahr-2027.md)): `rahmen`, `kampf`, `engine` und
+`probemonat` prüfen den Rahmen, je Monat gibt es `<monat>-a-*.test.mjs` (Missionen) und `<monat>-b-*.test.mjs` (Welt).
 
 ## Sprites und Icons neu erzeugen
 

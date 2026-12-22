@@ -28,6 +28,19 @@
 <link rel="stylesheet" href="css/xmas.css"><!-- v18: Looks advent/fest/silvester, greift nur mit body.xmas bzw. an Festlichen Rüthern (.x-fest) -->
 <link rel="stylesheet" href="css/silvester.css"><!-- v19: Wrapped, Rally, Silvester, Bleigießen, Vorsätze, Look silvester; nach xmas.css, überschreibt dessen Deko -->
 <link rel="stylesheet" href="css/kraemer.css"><!-- Termin mit Krämers (js/kraemer.js) -->
+<link rel="stylesheet" href="css/jahr.css"><!-- Jahr 2027: Monats-Rahmen (Event-Screen, Banner, Varianten) -->
+<!-- Jahr 2027: je Monat zwei Dateien (Agent A = Missionen, Agent B = Welt), fest verdrahtet; Monats-Agenten ändern diese Liste nie -->
+<link rel="stylesheet" href="css/jahr/m01-wallstreet-a.css"><link rel="stylesheet" href="css/jahr/m01-wallstreet-b.css">
+<link rel="stylesheet" href="css/jahr/m02-alaaf-a.css"><link rel="stylesheet" href="css/jahr/m02-alaaf-b.css">
+<link rel="stylesheet" href="css/jahr/m03-expo-a.css"><link rel="stylesheet" href="css/jahr/m03-expo-b.css">
+<link rel="stylesheet" href="css/jahr/m04-ostern-a.css"><link rel="stylesheet" href="css/jahr/m04-ostern-b.css">
+<link rel="stylesheet" href="css/jahr/m05-mai-a.css"><link rel="stylesheet" href="css/jahr/m05-mai-b.css">
+<link rel="stylesheet" href="css/jahr/m06-sommerfest-a.css"><link rel="stylesheet" href="css/jahr/m06-sommerfest-b.css">
+<link rel="stylesheet" href="css/jahr/m07-splash-a.css"><link rel="stylesheet" href="css/jahr/m07-splash-b.css">
+<link rel="stylesheet" href="css/jahr/m09-mosel-a.css"><link rel="stylesheet" href="css/jahr/m09-mosel-b.css">
+<link rel="stylesheet" href="css/jahr/m10-uptober-a.css"><link rel="stylesheet" href="css/jahr/m10-uptober-b.css">
+<link rel="stylesheet" href="css/jahr/m11-blackout-a.css"><link rel="stylesheet" href="css/jahr/m11-blackout-b.css">
+<link rel="stylesheet" href="css/jahr/m12-lichterkrieg-a.css"><link rel="stylesheet" href="css/jahr/m12-lichterkrieg-b.css">
 <link rel="stylesheet" href="css/small.css"><!-- v20: kleine Handys, als letztes -->
 </head>
 <body>
@@ -144,6 +157,8 @@
   <div id="hour-banner" class="banner hour hidden"><img class="ico" src="art/icon-lightning.png" alt="">Rüther-Stunde bis 19:00</div>
   <div id="featured-banner" class="banner featured hidden"><img alt=""><span>Heute: Viktor doppelt so oft</span></div>
   <div id="advent-banner" class="banner x-teaser hidden" role="button" tabindex="0"></div><!-- v18: Adventskalender, nur im Event (app.js applyLook) -->
+  <div id="jahr-banner" class="banner jahr-teaser hidden" role="button" tabindex="0"></div><!-- Jahr 2027: Event des laufenden Monats (js/jahr/ui.js) -->
+  <div id="jahr-geb" class="banner jahr-teaser jahr-geb hidden" role="button" tabindex="0"></div><!-- Jahr 2027: Geburtstag eines Spielers (js/jahr/feier.js) -->
   <div class="map-wrap">
     <div id="map"></div>
     <button id="btn-haunebu" class="haunebu-fab hidden" title="Flugscheibe" aria-label="Flugscheibe"><img class="ico ico-lg" src="art/icon-haunebu.png" alt=""></button>
@@ -260,6 +275,7 @@
   <header class="topbar wood"><img class="ico ico-lg" src="art/icon-quest.png" alt=""><h2>Quests</h2><button class="sats-chip" data-open="shop"><img class="ico" src="art/icon-coin.png" alt="">0</button></header>
   <div class="quests-scroll">
     <div class="x-advent-entry x-teaser hidden" role="button" tabindex="0"></div><!-- v18: Eintrag zum Adventskalender -->
+    <div class="jahr-entry jahr-teaser hidden" role="button" tabindex="0"></div><!-- Jahr 2027: Eintrag zum Event des laufenden Monats -->
     <div class="ny-vow hidden"></div><!-- v19: Neujahrsvorsätze, Quest des Tages (1.–6.1.) -->
     <div class="kr-entry panel thin hidden" role="button" tabindex="0"></div><!-- Termin mit Krämers: Inhalt setzt app.js (krTick) -->
     <h3 class="section-title">Haunebu-Quests</h3>
@@ -274,6 +290,8 @@
 <section id="screen-advent" class="screen"></section>
 <section id="screen-bescherung" class="screen"></section><!-- v18 Bescherung und Wichteln: Markup aus js/bescherung.js --><!-- v18 Adventskalender: Markup aus js/advent-ui.js -->
 <section id="screen-kraemer" class="screen"></section><!-- Termin mit Krämers: Markup aus js/kraemer.js -->
+<section id="screen-jahr" class="screen"></section><!-- Jahr 2027: Event-Screen der Monate, Markup aus js/jahr/ui.js -->
+<section id="screen-jahr-sys" class="screen"></section><!-- Jahr 2027: Screen des Monats-Systems, Inhalt baut der Monat (welt.js system.screen) -->
 <section id="screen-questteam" class="screen"></section>
 <section id="screen-quest" class="screen"></section>
 <section id="screen-questresult" class="screen"></section>
@@ -310,6 +328,7 @@
       <button class="share"><img class="ico" src="art/icon-profile.png" alt="">Teilen</button>
     </div>
     <button class="go-together"><img class="ico ico-lg" src="art/icon-profile.png" alt=""><span class="gt-text"><b>Zusammen spielen</b><span class="sub">Über Bluetooth ohne Internet (nur App) oder über Internet mit Raumcode.</span></span></button>
+    <div class="jahr-profil"></div><!-- Jahr 2027: Knopf „Gratulieren“ am Geburtstag des anderen Spielers (js/jahr/feier.js) -->
     <h3 class="section-title">Erfolge <span class="ach-count"></span></h3>
     <div class="ach-grid"></div>
     <h3 class="section-title">Einstellungen</h3>

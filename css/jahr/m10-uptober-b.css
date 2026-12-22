@@ -1,0 +1,93 @@
+/* Uptober und Halloween: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m10b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m10-uptober"]. */
+
+/* ---------- Varianten und Kostüme: Overlay ÜBER dem echten Gesicht (css/jahr.css .x-skin::before) ---------- */
+.x-rakete::before { background-image: url(../../art/jahr/m10-uptober/b/skin-rakete.png); }
+.x-festtag::before { background-image: url(../../art/jahr/m10-uptober/b/skin-festtag.png); }
+/* Halloween-Kostüm je Rüther: Hexe, Vampir, Frankenstein mit PS3-Schrauben, Mumie aus Einkaufstüten. Viktor geht als er selbst: kein Overlay. */
+.x-halloween-hildegard { --skin-inset: -46% -14% 26%; }
+.x-halloween-hildegard::before { background-image: url(../../art/jahr/m10-uptober/b/skin-hexe.png); }
+.x-halloween-christian::before { background-image: url(../../art/jahr/m10-uptober/b/skin-vampir.png); }
+.x-halloween-micha::before { background-image: url(../../art/jahr/m10-uptober/b/skin-frankenstein.png); }
+.x-halloween-ramona::before { background-image: url(../../art/jahr/m10-uptober/b/skin-mumie.png); }
+/* Geist: das echte Gesicht, halb durchsichtig und ausgeblichen, darunter ein Zipfel Laken */
+.x-geist::before { background-image: url(../../art/jahr/m10-uptober/b/skin-geist.png); }
+.x-geist > img, .x-geist img.face { opacity: .58; filter: saturate(.35) brightness(1.22); }
+.frame.x-geist { background-color: #BFE9DC; }
+
+/* ---------- Banner je Teil des Monats ---------- */
+body[data-jahr~="m10-uptober"][data-jahr~="uptober"] .jahr-teaser { background: #1E5B3A; }
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .jahr-teaser { background: #3A225C; }
+body[data-jahr~="m10-uptober"][data-jahr~="schanzenfest"] .jahr-teaser { background: var(--red); }
+
+/* ---------- Halloween-Deko ab 25.10.: Kürbisse an den Markern, Nebel über der Karte, Fledermäuse, Spinnweben an der Haunebu ---------- */
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .leaflet-tile-pane { filter: saturate(.7) brightness(.84) hue-rotate(-14deg); }
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .arena-icon::before {
+  content: ''; position: absolute; right: -18px; bottom: -14px; width: 26px; height: 26px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m10-uptober/b/deko-kuerbis.png) center / contain no-repeat;
+}
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .leaflet-marker-icon.stop-icon::after {
+  content: ''; position: absolute; left: -10px; bottom: -10px; width: 20px; height: 20px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m10-uptober/b/deko-kuerbis.png) center / contain no-repeat;
+}
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .map-wrap::after {
+  content: ''; position: absolute; inset: 0; z-index: 450; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m10-uptober/b/deko-nebel.png) 0 14% / 512px 256px repeat-x, url(../../art/jahr/m10-uptober/b/deko-nebel.png) 200px 92% / 768px 384px repeat-x;
+  animation: m10b-nebel 64s steps(128, end) infinite;
+}
+@keyframes m10b-nebel { to { background-position: 512px 14%, -568px 92%; } }
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .topbar .beam-chip { position: relative; }
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .haunebu-fab::after, body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .topbar .beam-chip::after {
+  content: ''; position: absolute; left: -5px; top: -5px; width: 24px; height: 24px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m10-uptober/b/deko-spinnweben.png) center / contain no-repeat;
+}
+body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .fl-body::after {
+  content: ''; position: absolute; left: 6%; top: 22%; width: 36%; height: 36%; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m10-uptober/b/deko-spinnweben.png) center / contain no-repeat;
+}
+/* Fledermäuse (welt.js deco): zwei Bilder im Wechsel, jede kreist um ihren Punkt. Der Marker selbst gehört Leaflet (transform), bewegt wird das <i>. */
+.jahr-deco.m10b-bat i { display: block; width: 40px; height: 40px; image-rendering: pixelated; background: url(../../art/jahr/m10-uptober/b/deko-fledermaus.png) 0 0 / 80px 40px no-repeat;
+  animation: m10b-flap .36s steps(2, end) infinite, m10b-kreis 7s steps(28, end) infinite; }
+.jahr-deco.m10b-bat1 i { animation-duration: .3s, 9s; animation-direction: normal, reverse; }
+.jahr-deco.m10b-bat2 i { animation-duration: .42s, 11s; }
+@keyframes m10b-flap { to { background-position: -80px 0; } }
+@keyframes m10b-kreis { 0%, 100% { translate: -34px 0; } 25% { translate: 0 -20px; } 50% { translate: 34px 0; } 75% { translate: 0 16px; } }
+
+/* ---------- Geisterjagd auf der Karte: das echte Gesicht als Geist, antippbar ---------- */
+.jahr-deco.m10b-geist { overflow: visible; animation: m10b-blass 2.4s steps(6, end) infinite alternate; }
+.jahr-deco.m10b-geist img { box-sizing: border-box; opacity: .6; filter: saturate(.3) brightness(1.28); border: 3px solid #BFE9DC; box-shadow: 0 0 0 2px rgba(27, 36, 64, .55); }
+.jahr-deco.m10b-geist::after { content: ''; position: absolute; inset: -12%; pointer-events: none; image-rendering: pixelated; background: url(../../art/jahr/m10-uptober/b/skin-geist.png) center / contain no-repeat; }
+.jahr-deco.m10b-geist img, .jahr-deco.m10b-geist::after { animation: m10b-schweb 2.4s steps(6, end) infinite alternate; }
+@keyframes m10b-blass { to { opacity: .72; } }
+@keyframes m10b-schweb { to { translate: 0 -8px; } }
+
+/* ---------- Screen des Systems: Stempelkarte und Jagdbuch ---------- */
+.m10b-screen { display: flex; flex-direction: column; gap: 12px; }
+.m10b-karte, .m10b-jagd { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.m10b-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.m10b-kopf .frame, .m10b-bild { width: 56px; height: 56px; image-rendering: pixelated; }
+.m10b-kopf .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+.m10b-kopf b { display: block; font: 700 20px/1.1 var(--font-pixel); }
+.m10b-tage { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.m10b-tag { position: relative; aspect-ratio: 1; padding: 2px 4px; font: 700 13px/1 var(--font-pixel); color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.m10b-tag i { font-style: normal; }
+.m10b-tag.s-up { background: #CFF0D6 url(../../art/jahr/m10-uptober/b/icon-stempel.png) 60% 70% / 74% no-repeat; image-rendering: pixelated; }
+.m10b-tag.s-down { color: var(--red); background: #F1C9C0; }
+.m10b-tag.s-down::after { content: ''; position: absolute; left: 50%; top: 52%; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid var(--red); }
+.m10b-tag.s-heute { background: var(--gold); }
+.m10b-tag.s-heute::after { content: '?'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 6px; font: 700 20px/1 var(--font-pixel); }
+.m10b-tag.s-offen { border-style: dashed; box-shadow: none; }
+.m10b-tag.s-leer { color: var(--ink-soft); background: var(--paper-2); box-shadow: none; }
+.m10b-stand { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.m10b-stand b { font: 700 18px/1.2 var(--font-pixel); }
+.m10b-live { margin: 0; }
+.m10b-geister { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.m10b-g { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: 700 12px/1.1 var(--font-pixel); overflow-wrap: anywhere; }
+.m10b-g .frame { width: 100%; max-width: 64px; aspect-ratio: 1; }
+.m10b-g .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+.m10b-g.fehlt .frame { background-color: var(--night); }
+.m10b-g.fehlt .frame img { filter: brightness(0); opacity: .4; }
+.m10b-g .sub { font-size: 11px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-jahr~="m10-uptober"][data-jahr~="halloween"] .map-wrap::after, .jahr-deco.m10b-bat i, .jahr-deco.m10b-geist, .jahr-deco.m10b-geist img, .jahr-deco.m10b-geist::after { animation: none !important; }
+}

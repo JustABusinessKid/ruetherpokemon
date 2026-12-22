@@ -1,0 +1,82 @@
+/* Blackout: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m11b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m11-blackout"]. */
+/* body[data-m11b] setzt js/jahr/m11-blackout/b/ansicht.js: '0' bis '7' = Stadtteile am Netz, 'an' = das Licht ist zurück. Fehlt der
+   Merker (erste Sekunde nach dem Laden), gilt alles als dunkel. */
+
+/* ---------- Varianten: Overlay über dem echten Gesicht ---------- */
+.x-stirnlampe::before { background-image: url(../../art/jahr/m11-blackout/b/skin-stirnlampe.png); }
+.x-grubenlampe { --skin-inset: -34% -12% 10%; } /* der Helm sitzt über dem Kopf, das Gesicht bleibt frei */
+.x-grubenlampe::before { background-image: url(../../art/jahr/m11-blackout/b/skin-grubenlampe.png); }
+
+/* ---------- Karte: grau, je Stadtteil am Netz eine Stufe Farbe zurück; „Licht an“ blendet in acht harten Stufen auf ---------- */
+body[data-jahr~="m11-blackout"] .leaflet-tile-pane { filter: grayscale(1) brightness(.58) contrast(1.1); transition: filter 4s steps(8, end); }
+body[data-jahr~="m11-blackout"][data-m11b="1"] .leaflet-tile-pane { filter: grayscale(.87) brightness(.62) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="2"] .leaflet-tile-pane { filter: grayscale(.74) brightness(.66) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="3"] .leaflet-tile-pane { filter: grayscale(.61) brightness(.7) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="4"] .leaflet-tile-pane { filter: grayscale(.48) brightness(.74) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="5"] .leaflet-tile-pane { filter: grayscale(.35) brightness(.78) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="6"] .leaflet-tile-pane { filter: grayscale(.22) brightness(.82) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="7"] .leaflet-tile-pane { filter: grayscale(.1) brightness(.86) contrast(1.1); }
+body[data-jahr~="m11-blackout"][data-m11b="an"] .leaflet-tile-pane { filter: grayscale(0) brightness(1) contrast(1); }
+
+/* Kartendeko: dunkle Fenster mit Kerze, Notstromaggregate brummen am Straßenrand */
+.m11b-aggregat { animation: m11b-brumm .16s steps(2, end) infinite; }
+@keyframes m11b-brumm { 0% { translate: 0 0; } 50% { translate: 1px -1px; } }
+
+/* ---------- Kampf im Dunkeln: Der Gegner ist nur in Blitzen, beim Ausholen (.windup) und im Treffer (.hit) zu sehen ---------- */
+body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .bg { filter: brightness(.2); animation: m11b-blitz-bg 5s steps(1, end) infinite; }
+body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .enemy-sprite:not(.windup):not(.hit) { filter: brightness(.05); }
+body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .enemy-sprite:not(.windup):not(.hit):not(.lunge):not(.rage-shake):not(.hide):not(.blink) { animation: m11b-blitz 5s steps(1, end) infinite; }
+body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .enemy-sprite.windup { filter: brightness(1.25) drop-shadow(4px 0 0 var(--gold)) drop-shadow(-4px 0 0 var(--gold)) drop-shadow(0 -4px 0 var(--gold)); }
+@keyframes m11b-blitz { 0%, 48%, 53%, 100% { filter: brightness(.05); } 46%, 50% { filter: brightness(1.3); } }
+@keyframes m11b-blitz-bg { 0%, 48%, 53%, 100% { filter: brightness(.2); } 46%, 50% { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .bg,
+  body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .enemy-sprite:not(.windup):not(.hit) { animation: none; }
+  body[data-jahr~="m11-blackout"]:not([data-m11b="an"]) #screen-battle .stage .enemy-sprite:not(.windup):not(.hit) { filter: brightness(.3); }
+  .m11b-aggregat, .m11b-lichtan { animation: none; }
+}
+
+/* ---------- 3.11.: Geburtstag bei Kerzenlicht. Die Torte ist die einzige große Lichtquelle ---------- */
+body[data-jahr~="m11-blackout"] .geb-szene { background: #05060E; }
+body[data-jahr~="m11-blackout"] .geb-gast img { filter: brightness(.45); }
+body[data-jahr~="m11-blackout"] .geb-gast.spricht img { filter: none; }
+body[data-jahr~="m11-blackout"] .geb-torte { box-shadow: inset 0 -14px 0 #E58FB0, inset 0 10px 0 #FFFFFF, 0 0 0 10px rgba(242, 201, 76, .3), 0 0 0 26px rgba(242, 201, 76, .14); }
+
+/* ---------- Screen „Netz zurück“ ---------- */
+.m11b-kopf { display: flex; flex-direction: column; gap: 6px; }
+.m11b-kopf b { font: 700 19px/1.15 var(--font-pixel); }
+.m11b-balken { display: flex; gap: 4px; }
+.m11b-balken:empty { display: none; }
+.m11b-balken i { flex: 1; max-width: 44px; height: 12px; border: 2px solid var(--ink); background: var(--ink); }
+.m11b-balken i.an { background: var(--gold); }
+.m11b-titel { margin: 8px 0 0; color: var(--paper); font: 700 16px/1.2 var(--font-pixel); letter-spacing: 1px; text-transform: uppercase; }
+.m11b-quellen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m11b-quelle { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 6px 8px; text-align: left; }
+.m11b-quelle img, .m11b-ding img { flex: none; width: 40px; height: 40px; image-rendering: pixelated; }
+.m11b-quelle.aktiv { background: var(--gold); box-shadow: inset 0 0 0 3px var(--ink), var(--shadow); }
+.m11b-quelle.leer:not(.aktiv) { color: var(--ink-soft); background: var(--paper-2); }
+.m11b-qtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 700 13px/1.25 var(--font-body); }
+.m11b-qtext b { font: 700 16px/1.1 var(--font-pixel); }
+/* 375 px: „Taschenlampe“ war 10 px breiter als sein Knopf und endete am Rand */
+@media (max-width: 400px) { .m11b-qtext b { font-size: 14px; } }
+.m11b-hinweis { margin: 0; color: var(--paper-2); font: 700 13px/1.35 var(--font-body); }
+.m11b-werk { display: flex; flex-direction: column; gap: 2px; }
+.m11b-werk b { font: 700 17px/1.15 var(--font-pixel); }
+.m11b-werk:not(.an) { filter: grayscale(1) brightness(.72); } /* ohne Strom keine Farbe */
+.m11b-werk.an { box-shadow: inset 6px 0 0 var(--gold), var(--shadow); }
+.m11b-ding { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- Szenen: Auftakt am 1.11. (alle im Dunkeln, nur Christian leuchtet vom Monitor), Stromrechnung nach „Licht an“ ---------- */
+.m11b-szene { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.m11b-szene p { margin: 0; }
+.m11b-reihe { display: flex; justify-content: center; gap: 6px; padding: 10px 6px; border: 3px solid var(--ink); background: #05060E; }
+.m11b-reihe img { width: 48px; height: 48px; image-rendering: pixelated; filter: brightness(.14) contrast(1.4); }
+.m11b-reihe img.m11b-kopf-christian { filter: brightness(.9); outline: 3px solid var(--teal); }
+.m11b-reihe.hell { background: var(--gold); }
+.m11b-reihe.hell img, .m11b-reihe.hell img.m11b-kopf-christian { filter: none; outline: 0; }
+.m11b-lichtan { position: fixed; inset: 0; z-index: 2400; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: m11b-lichtan 3.2s steps(1, end) both; }
+.m11b-lichtan b { font: 700 44px/1 var(--font-pixel); color: var(--gold); text-shadow: 4px 4px 0 var(--ink); }
+@keyframes m11b-lichtan {
+  0% { background: #05060E; } 18% { background: #FFF6D0; } 22% { background: #05060E; } 30% { background: #FFF6D0; }
+  55% { background: rgba(255, 246, 208, .6); } 75% { background: rgba(255, 246, 208, .3); } 90% { background: rgba(255, 246, 208, .1); } 100% { background: transparent; }
+}

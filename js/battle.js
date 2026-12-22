@@ -19,30 +19,58 @@ export function makeBoss(def, arenaLevel = 1) {
   const dmg = n => Math.floor(n * scale);
   const btc = Math.floor(def.btc * scale);
   const absent = def.absent?.level === arenaLevel ? def.absent.ms : 0; // v21: Stefan erscheint auf Lv. 3 erst nach absent ms
+  // Jahr 2027: rage = benannte Wut-Phase { name, at, fastEvery, chargedEvery, fast, add: [Lade-Attacken dazu], replace: [statt der alten], heal, art },
+  // rules = Rüther-Regeln (siehe ruleK, bonusFor), art = eigenes Bild. Schaden der Wut-Attacken skaliert wie der Rest.
+  const sc = a => ({ ...a, damage: dmg(a.damage || 0), ...(a.self && { self: dmg(a.self) }) });
+  const rage = def.rage ? { ...def.rage, ...(def.rage.fast && { fast: sc(def.rage.fast) }), ...(def.rage.add && { add: def.rage.add.map(sc) }), ...(def.rage.replace && { replace: def.rage.replace.map(sc) }) } : null;
   return {
+    ...(rage && { rageCfg: rage }), ...(def.rules && { rules: def.rules }), ...(def.art && { art: def.art }),
     id: def.id, name: def.name, btc, maxBtc: btc, arenaLevel, rage: false, duration: def.duration, // v8: eigene Kampfdauer (Tachionenbitcoin)
-    fast: { ...def.fast, damage: dmg(def.fast.damage) },
-    charged: def.charged.map(c => ({ ...c, damage: dmg(c.damage) })),
+    fast: sc(def.fast),
+    charged: def.charged.map(sc),
     chargedIndex: 0, fastEvery: def.fast.every, chargedEvery: CONST.CHARGED_EVERY,
     nextFastAt: def.fast.every + absent, nextChargedAt: CONST.CHARGED_EVERY + absent, warning: null, absentUntil: absent, hasteUntil: 0, hasteEvery: 0,
-    status: freshStatus(),
+    shieldUntil: 0, shieldBlock: 0, status: freshStatus(),
   };
 }
 
 // sats (v12): Kontostand beim Kampfstart; Moshes Investment-Code (atk.sats) nimmt davon, satsLost zählt mit (Spec v12 §2)
-export function createBattle({ team, enemy, rng = Math.random, duration = enemy.duration || CONST.BATTLE_DURATION, sats = 0 }) {
-  return {
-    team: structuredClone(team), active: 0, enemy: structuredClone(enemy),
+// queue (Jahr 2027): weitere Gegner, die nacheinander in denselben Kampf kommen (Dreigestirn, Rubberts, Boss-Rush); die Kampfdauer
+// ist dann die Summe aller Gegner. Fällt einer, kommt nach NEXT_MS der nächste (Events enemyDown, enemyNext); Sieg erst nach dem letzten.
+export const NEXT_MS = 1500;
+const lasts = e => e.duration || CONST.BATTLE_DURATION;
+export function createBattle({ team, enemy, queue = [], rng = Math.random, duration = lasts(enemy) + queue.reduce((n, e) => n + lasts(e), 0), sats = 0 }) {
+  const s = {
+    team: structuredClone(team), active: 0, enemy: structuredClone(enemy), queue: structuredClone(queue), blackoutUntil: 0, notes: {},
     time: 0, duration, summons: [], enemySummons: [], tapCooldown: 0, over: false, won: null, reason: null, rng,
     sats, satsLost: 0, immobilien: [], strikeUntil: 0, // v21: Stefans Streik sperrt bis dahin die Spezial-Attacken
     // Abwehr: dodgeAt = gemerkter Wisch ohne Warnung (Puffer), dodgeLockUntil = Sperre nach Fehlversuch (dodgeLockQuiet: seitdem
     // nicht mehr gewischt), lastAttackAt/lastWarning = letzter Einschlag und seine Warnung (abwehrbar? ausgewichen?)
     dodgeAt: null, dodgeLockUntil: 0, dodgeLockQuiet: false, dodgeMisses: 0, lastAttackAt: -Infinity, lastWarning: null,
   };
+  applyRules(s);
+  return s;
+}
+
+// ---------- Jahr 2027: Rüther-Regeln eines Bosses (enemy.rules) ----------
+// Regel = { ruether, team?, taken?, dealt?, immune?, once? }. Ohne team gilt sie für diesen Rüther selbst (er steht vorn bzw. er
+// greift an), mit team: true für das ganze Team, solange er im Team ist. taken = Faktor auf Boss-Schaden, dealt = Faktor auf
+// eigenen Schaden, immune = Namen der Boss-Attacken, die ihm nichts tun (true = alle Lade-Attacken), once = einmalige Sonderaktion
+// { name, damage, stun, away, heal, weaken, poison, text, fx }: ein zusätzlicher Spezial-Knopf nur für ihn, kostet keine Energie.
+// Je Attacke geht auch atk.vs = { viktor: 2 } (Faktor gegen genau diesen Rüther).
+const ruleFor = (s, r, me) => (r.team ? s.team.some(f => f.id === r.ruether) : me.id === r.ruether);
+export const takenK = (s, me, atk) => (s.enemy.rules || []).reduce((k, r) => (r.taken != null && ruleFor(s, r, me) ? k * r.taken : k), atk?.vs?.[me.id] ?? 1);
+export const dealtK = (s, me) => (s.enemy.rules || []).reduce((k, r) => (r.dealt != null && ruleFor(s, r, me) ? k * r.dealt : k), 1);
+export const immune = (s, me, atk, kind) => (s.enemy.rules || []).some(r => r.immune && me.id === r.ruether && (r.immune === true ? kind === 'charged' : r.immune.includes(atk.name)));
+function applyRules(s) {
+  for (const f of s.team) {
+    const bonus = (s.enemy.rules || []).filter(r => r.once && r.ruether === f.id).map(r => ({ cost: 0, damage: 0, fx: 'bonus', ...r.once, once: true, bonus: true }));
+    f.attacks = [...f.attacks.filter(a => !a.bonus), ...bonus];
+  }
 }
 
 // Abwehrbar ist, was trifft: Schaden, Gift oder Betäubung. Reine Heilung/Beschwörung wirkt immer („nicht abwehrbar").
-export const dodgeable = atk => atk.damage > 0 || !!atk.poison || !!atk.stun || !!atk.drainEnergy || !!atk.strike;
+export const dodgeable = atk => atk.damage > 0 || !!atk.poison || !!atk.stun || !!atk.drainEnergy || !!atk.strike || !!atk.blackout || !!atk.sats;
 export const absent = s => s.time < (s.enemy.absentUntil || 0); // v21: Stefan noch nicht erschienen
 
 const alive = f => f.btc > 0;
@@ -50,6 +78,8 @@ const stunned = (f, t) => f.status.stunUntil > t;
 
 function heal(f, n) { const h = Math.max(0, Math.min(n, f.maxBtc - f.btc)); f.btc += h; return h; }
 function hurt(f, n) { const d = Math.max(0, Math.min(Math.floor(n), f.btc)); f.btc -= d; return d; }
+// Treffer am Boss: ein Schild (atk.shield) hält bis shieldUntil den Anteil shieldBlock ab
+const hurtEnemy = (s, n) => hurt(s.enemy, s.enemy.shieldUntil > s.time ? n * (1 - s.enemy.shieldBlock) : n);
 function poison(f, p, t) { f.status.poison = { perSec: p.perSec, until: t + p.ms, acc: 0 }; }
 
 // v12: Moshes Investment-Code trifft (weder normal noch perfekt ausgewichen): amount = min(max, floor(pct × Rest)), unter min nur
@@ -58,9 +88,12 @@ function poison(f, p, t) { f.status.poison = { perSec: p.perSec, until: t + p.ms
 function loseSats(s, atk, ev) {
   const left = s.sats - s.satsLost, cheap = left < atk.sats.min;
   const amount = cheap ? 0 : Math.min(atk.sats.max, Math.floor(atk.sats.pct * left));
-  if (!cheap && !s.immobilien.length) s.immobilien = IMMOBILIEN.map(x => [s.rng(), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+  // Jahr 2027: atk.sats.notes = eigene Texte je Treffer (sonst Moshes Immobilien), atk.sats.cheap = Text unter dem Mindestbetrag
+  const own = atk.sats.notes, key = own ? atk.name : null;
+  let list = own ? s.notes[key] || [] : s.immobilien;
+  if (!cheap && !list.length) { list = (own || IMMOBILIEN).map(x => [s.rng(), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]); if (own) s.notes[key] = list; else s.immobilien = list; }
   s.satsLost += amount;
-  ev.push({ type: 'satsLost', amount, note: cheap ? 'Dann eben Ratenzahlung.' : s.immobilien.pop() });
+  ev.push({ type: 'satsLost', amount, note: cheap ? atk.sats.cheap || 'Dann eben Ratenzahlung.' : list.pop() });
 }
 
 function stunEnemy(s, ms, ev) {
@@ -74,8 +107,13 @@ function stunEnemy(s, ms, ev) {
 
 function applySpecial(s, me, atk, ev) {
   const e = s.enemy;
-  const dealt = atk.damage > 0 ? hurt(e, atk.damage * me.power) : 0;
+  const dealt = atk.damage > 0 ? hurtEnemy(s, atk.damage * me.power * dealtK(s, me)) : 0;
   ev.push({ type: 'special', attack: atk, damage: dealt, fighter: me });
+  if (atk.away) { // Jahr 2027, Sonderaktion: der Boss ist ms lang weg (wie „nicht erschienen“), seine laufende Attacke verpufft
+    e.absentUntil = s.time + atk.away; e.warning = null;
+    e.nextFastAt = Math.max(e.nextFastAt, e.absentUntil + e.fastEvery); e.nextChargedAt = Math.max(e.nextChargedAt, e.absentUntil + CONST.STUN_GRACE);
+    ev.push({ type: 'away', ms: atk.away });
+  }
   if (atk.poison) { poison(e, atk.poison, s.time); ev.push({ type: 'poisoned', target: 'enemy', ms: atk.poison.ms }); }
   if (atk.stun) stunEnemy(s, atk.stun, ev);
   if (atk.weaken) { e.status.weakenedUntil = s.time + atk.weaken; ev.push({ type: 'weaken', ms: atk.weaken }); }
@@ -92,10 +130,11 @@ function resolveEnemyAttack(s, me, ev) {
   let factor = 1;
   if (e.status.weakenedUntil > s.time) factor *= CONST.WEAKEN_FACTOR;
   if (w.dodged) factor *= w.perfect ? 0 : CONST.DODGE_FACTOR;
-  const dealt = atk.damage > 0 ? hurt(me, atk.damage * factor) : 0;
+  const imm = immune(s, me, atk, w.kind); // Jahr 2027: dieser Rüther ist gegen die Attacke immun
+  const dealt = atk.damage > 0 && !imm ? hurt(me, atk.damage * factor * takenK(s, me, atk)) : 0;
   s.lastAttackAt = s.time; s.lastWarning = w;
-  ev.push({ type: 'enemyAttack', kind: w.kind, attack: atk, damage: dealt, dodged: w.dodged, perfect: !!w.perfect, fighter: me }); // fighter: KO-Wechsel im selben Schritt steht schon in s.active
-  if (!w.dodged) {
+  ev.push({ type: 'enemyAttack', kind: w.kind, attack: atk, damage: dealt, dodged: w.dodged, perfect: !!w.perfect, fighter: me, ...(imm && { immune: true }) }); // fighter: KO-Wechsel im selben Schritt steht schon in s.active
+  if (!w.dodged && !imm) {
     if (atk.poison) { poison(me, atk.poison, s.time); ev.push({ type: 'poisoned', target: 'me', ms: atk.poison.ms }); }
     if (atk.stun) { me.status.stunUntil = s.time + atk.stun; ev.push({ type: 'stun', target: 'me', ms: atk.stun }); }
     if (atk.sats) loseSats(s, atk, ev);
@@ -106,12 +145,16 @@ function resolveEnemyAttack(s, me, ev) {
       if (n > 0) ev.push({ type: 'heal', target: 'enemy', amount: heal(e, n) });
     }
     if (atk.strike) { s.strikeUntil = s.time + atk.strike; ev.push({ type: 'strike', ms: atk.strike }); }
+    if (atk.blackout) { s.blackoutUntil = s.time + atk.blackout; ev.push({ type: 'blackout', ms: atk.blackout }); } // Bild kurz schwarz
   }
+  // Jahr 2027, wirken immer (wie Heilung): Schild, Treffer auf den Boss selbst
+  if (atk.shield) { e.shieldUntil = s.time + atk.shield.ms; e.shieldBlock = Math.min(1, Math.max(0, atk.shield.block ?? 0.5)); ev.push({ type: 'shield', ms: atk.shield.ms, block: e.shieldBlock }); }
+  if (atk.self) ev.push({ type: 'selfHit', damage: hurt(e, atk.self) });
   if (atk.haste) { e.hasteUntil = s.time + atk.haste.ms; e.hasteEvery = atk.haste.every; } // Bulletproof Coffee: wirkt immer
   if (atk.heal) ev.push({ type: 'heal', target: 'enemy', amount: heal(e, atk.heal) });
   if (atk.summon) { // Gegner-Helfer, Ausweichen hilft nicht
     s.enemySummons = atk.summon.map(x => ({ id: x.id, name: x.name, damage: x.damage, nextAt: s.time + CONST.SUMMON_INTERVAL, until: s.time + atk.summonMs }));
-    ev.push({ type: 'enemySummoned', ids: atk.summon.map(x => x.id), names: atk.summon.map(x => x.name), ms: atk.summonMs });
+    ev.push({ type: 'enemySummoned', ids: atk.summon.map(x => x.id), names: atk.summon.map(x => x.name), ms: atk.summonMs, ...(atk.summon.some(x => x.art) && { arts: atk.summon.map(x => x.art || null) }) }); // arts (Jahr 2027): eigene Bildpfade der Helfer
   }
   e.warning = null;
   if (w.kind === 'fast') {
@@ -121,17 +164,25 @@ function resolveEnemyAttack(s, me, ev) {
     e.chargedIndex = (e.chargedIndex + 1) % e.charged.length;
     e.nextFastAt = Math.max(e.nextFastAt, s.time + 1000);
   }
+  if (atk.selfStun && alive(e)) stunEnemy(s, atk.selfStun, ev); // „Bot hängt“: er betäubt sich selbst
 }
 
 function rageStep(s, ev) {
   const e = s.enemy;
-  if (e.rage || !alive(e) || e.btc > CONST.RAGE_AT * e.maxBtc) return;
+  const c = e.rageCfg;
+  if (e.rage || !alive(e) || e.btc > (c?.at ?? CONST.RAGE_AT) * e.maxBtc) return;
   e.rage = true;
-  e.fastEvery = Math.min(e.fastEvery, CONST.RAGE_FAST_EVERY); // v8: schnellere Bosse werden in der Wut nicht langsamer
-  e.chargedEvery = Math.min(e.chargedEvery, CONST.RAGE_CHARGED_EVERY);
+  e.fastEvery = Math.min(e.fastEvery, c?.fastEvery ?? CONST.RAGE_FAST_EVERY); // v8: schnellere Bosse werden in der Wut nicht langsamer
+  e.chargedEvery = Math.min(e.chargedEvery, c?.chargedEvery ?? CONST.RAGE_CHARGED_EVERY);
   e.nextFastAt = s.time + e.fastEvery;
   e.nextChargedAt = Math.min(e.nextChargedAt, s.time + e.chargedEvery);
-  ev.push({ type: 'rage' });
+  if (c) { // benannte Wut-Phase: eigene Attacken, andere schnelle Attacke, Heilung; eine laufende Warnung bleibt
+    if (c.fast) e.fast = c.fast;
+    if (c.replace) { e.charged = c.replace; e.chargedIndex = 0; }
+    if (c.add) { e.chargedIndex = e.charged.length; e.charged = [...e.charged, ...c.add]; } // die neue kommt als Nächstes
+    if (c.heal) ev.push({ type: 'heal', target: 'enemy', amount: heal(e, c.heal) });
+  }
+  ev.push({ type: 'rage', ...(c?.name && { name: c.name }), ...(c?.art && { art: c.art }) });
 }
 
 function enemyStep(s, me, ev) {
@@ -230,6 +281,16 @@ function poisonStep(s, f, who, ev, dt) {
   if (s.time >= p.until) f.status.poison = null;
 }
 
+// Der nächste Gegner der Reihe tritt an: seine Uhren laufen ab jetzt + NEXT_MS, Helfer und Schild des alten sind weg
+function nextEnemy(s, ev) {
+  const prev = s.enemy, e = s.enemy = s.queue.shift(), off = s.time + NEXT_MS;
+  e.nextFastAt += off; e.nextChargedAt += off;
+  if (e.absentUntil) e.absentUntil += off;
+  s.enemySummons = []; s.strikeUntil = Math.min(s.strikeUntil, s.time);
+  applyRules(s);
+  ev.push({ type: 'enemyDown', enemy: prev }, { type: 'enemyNext', enemy: e, left: s.queue.length, ms: NEXT_MS });
+}
+
 function finish(s, won, reason, ev) {
   s.over = true; s.won = won; s.reason = reason;
   ev.push(won ? { type: 'win' } : { type: 'lose', reason });
@@ -254,7 +315,7 @@ export function tick(s, dt, input = {}) {
     if (meStunned) { ev.push({ type: 'stunnedTap' }); break; }
     if (s.tapCooldown > 0) break;
     if (absent(s)) { s.tapCooldown = CONST.FAST_COOLDOWN; ev.push({ type: 'absentTap' }); break; } // leerer Prüfungstisch: kein Schaden, keine Energie
-    const d = hurt(s.enemy, CONST.FAST_DAMAGE * me.power);
+    const d = hurtEnemy(s, CONST.FAST_DAMAGE * me.power * dealtK(s, me));
     me.energy = Math.min(CONST.MAX_ENERGY, me.energy + CONST.FAST_ENERGY);
     s.tapCooldown = CONST.FAST_COOLDOWN;
     ev.push({ type: 'fast', damage: d });
@@ -262,7 +323,7 @@ export function tick(s, dt, input = {}) {
   if (input.dodge) tryDodge(s, me, ev);
   if (input.special != null) {
     const atk = me.attacks[input.special];
-    if (atk && !meStunned && !absent(s) && s.time >= s.strikeUntil && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) {
+    if (atk && !atk.locked && !meStunned && !absent(s) && s.time >= s.strikeUntil && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) { // Jahr 2027: locked = für einen Zeitraum gesperrt (Grund als Text)
       me.energy -= atk.cost;
       if (atk.once) me.used[atk.name] = true;
       applySpecial(s, me, atk, ev);
@@ -281,7 +342,10 @@ export function tick(s, dt, input = {}) {
   poisonStep(s, me, 'me', ev, dt);
   poisonStep(s, s.enemy, 'enemy', ev, dt);
 
-  if (!alive(s.enemy)) return finish(s, true, 'ko', ev);
+  if (!alive(s.enemy)) {
+    if (!s.queue.length) return finish(s, true, 'ko', ev);
+    nextEnemy(s, ev);
+  }
   if (!alive(me)) {
     ev.push({ type: 'faint', fighter: me });
     const next = s.team.findIndex(alive);

@@ -4,6 +4,7 @@ import { RUETHERS, RUETHER_BY_ID, CONST } from './data.js';
 import { catchReward, questSats } from './progress.js';
 import { hashStr, seededRng } from './quests.js';
 import { doorsDone } from './advent.js';
+import { EXT } from './ext.js';
 
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 // save.event.ny, bei Bedarf angelegt (alte Stände und emptySaveV3 haben es nicht)
@@ -65,6 +66,7 @@ export function wrappedCards(save) {
     { id: 'sats', label: 'Sats verdient', value: nat(st.satsEarned), since: true, note: 'Christian sagt, das waren plus 70 Prozent.' },
     { id: 'days', label: 'Tage gespielt', value: nat(st.days), since: true, note: 'Hildegard hat mitgezählt.' },
     top?.n ? { id: 'top', label: 'Am häufigsten gefangen', value: top.n, unit: 'Mal', since: true, face: top.id, note: `${RUETHER_BY_ID[top.id].name} ist dir am häufigsten ins Netz gegangen.` } : null,
+    ...EXT.wrapped(save), // Jahr 2027: je Monat des Jahresplans eigene Karten (welt.js wrapped)
   ].filter(Boolean);
   return { cards, title: wrappedTitle(save), fav, level: save.trainerLevel || 1, name: save.profile?.nickname || 'Trainer' };
 }

@@ -1,0 +1,147 @@
+/* Jahresplan 2027: Monats-Rahmen (js/jahr/ui.js). Optik „Pixel-Kneipe“: harte Kanten, Versatz-Schatten ohne Unschärfe.
+   Die Monate bringen eigene Dateien mit (css/jahr/<monat>-a.css, -b.css) und färben über body[data-jahr~="<monat>"] um. */
+
+/* Banner auf der Karte und Eintrag im Quests-Tab */
+.jahr-teaser { gap: 10px; cursor: pointer; color: var(--paper); background: var(--night); }
+.jahr-entry.jahr-teaser { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+.jahr-teaser.hidden { display: none; }
+.jahr-teaser-face { flex: none; width: 32px; height: 32px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.jahr-teaser-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 700 13px/1.25 var(--font-body); }
+.jahr-teaser-text b { font: 700 16px/1.1 var(--font-pixel); }
+.jahr-teaser-go { flex: none; font: 700 22px/1 var(--font-pixel); }
+.jahr-teaser:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+
+/* Kopfzeile im Shop (welt.js band, BTC-Rabatt): Das Schild .x-sale hängt absolut am Thekenbild. Den Anker dafür setzte bisher nur
+   body.xmas (css/xmas.css); außerhalb der Weihnachtszeit rutschte das Schild an den unteren Bildschirmrand über die Artikel. */
+.shop-band { position: relative; }
+
+/* Event-Screen und Screen der Monats-Systeme */
+#screen-jahr, #screen-jahr-sys { background-color: var(--green-2); }
+/* Monatsnamen sind lang („Rüther GO × Wall Street“, „Mai: Vatertag und Bollerwagen“): kleiner und notfalls zweizeilig statt gekürzt */
+#screen-jahr .topbar h2, #screen-jahr-sys .topbar h2 { font-size: 17px; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.jahr-scroll, .jahr-sys-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.jahr-scroll .section-title { margin: 8px 0 0; color: var(--paper); }
+.jahr-scroll .hint { margin: 0; color: var(--paper-2); }
+.jahr-event { display: flex; flex-direction: column; gap: 10px; }
+.jahr-head, .jahr-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.jahr-card { grid-template-columns: auto minmax(0, 1fr) auto; }
+.jahr-card > .jahr-meta:first-child { grid-column: 1 / 3; }
+.jahr-head > .jahr-meta:first-child { grid-column: 1 / -1; }
+.jahr-head .frame, .jahr-card .frame { width: 48px; height: 48px; }
+.jahr-head .frame img, .jahr-card .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+.jahr-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jahr-meta b { font: 700 17px/1.15 var(--font-pixel); }
+.jahr-count, .jahr-reward { display: flex; align-items: center; gap: 4px; font: 700 14px/1.3 var(--font-pixel); }
+/* Karte einer Mission: Der Text ist ohne eigenen Kurztext das ganze Intro der Mission (bis zu 20 Zeilen bei 375 px, bei 13 Missionen
+   mehrere Bildschirme). Drei Zeilen reichen als Anreißer, das ganze Intro steht im Briefing. */
+.jahr-kurz { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.jahr-card.done { box-shadow: inset 6px 0 0 var(--amber), var(--shadow); }
+.jahr-card.locked { color: var(--ink-soft); background-color: var(--paper-2); }
+.jahr-go { min-height: 44px; padding: 4px 12px; font-size: 15px; }
+.jahr-go:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+.jahr-boss { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; }
+.jahr-prize { margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font: 700 14px/1.3 var(--font-pixel); color: var(--ink); background: var(--gold); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.jahr-prize.got { color: var(--ink-soft); background: var(--paper-2); }
+.jahr-prize .sub { font: 700 13px/1.3 var(--font-body); }
+
+/* „Rüther nach Wahl“ im Popup */
+.jahr-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.jahr-pick-one { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; font: 700 14px/1.1 var(--font-pixel); }
+.jahr-pick-one .frame { width: 56px; height: 56px; }
+.jahr-pick-one .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* Varianten und Kostüme der Monate: Overlay ÜBER dem echten Gesicht (Rahmen in Sammlung, Kampf, Fang, Dex und Marker auf der Karte).
+   Der Monat setzt in seiner eigenen Datei nur das Bild: .x-<variante>::before { background-image: url(../../art/jahr/<monat>/b/skin-<variante>.png); }
+   bzw. je Rüther .x-<variante>-<rüther>::before. Das Bild ist 64×64 mit durchsichtigem Gesichtsfeld; --skin-inset verschiebt es
+   (Hut höher: -40% -12% 20%, Brille mittig: 0). Kein var() für das Bild: Adressen in Variablen gelten ab der Datei, die sie einsetzt. */
+.x-skin { overflow: visible !important; }
+.dex-cell.x-skin { position: relative; }
+.x-skin::before { content: ''; position: absolute; inset: var(--skin-inset, -12%); z-index: 3; pointer-events: none; background: center / contain no-repeat; image-rendering: pixelated; }
+.x-skin-tag { color: var(--paper); background: var(--night); }
+.x-lock-tag { color: var(--paper); background: var(--ink-soft); }
+/* Zeilenabstand 24 px: Overlays ragen bis zur halben Feldhöhe über den Rahmen (Hasenohren, Grubenlampe) und lagen bei 8 px auf der Zeile darüber */
+.dex-skins { display: flex; flex-direction: column; gap: 24px; margin: 0 12px 16px; padding: 20px 12px 12px; }
+.dex-skin-row { display: grid; grid-template-columns: minmax(70px, 1.25fr) repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; } /* 70 px: „Vatertag“ brach bei 375 px als „Vatert-ag“ */
+
+/* Kartendeko der Monate (map.js setDeco): der Monat liefert das Markup, hier nur der Rahmen */
+.jahr-deco { display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.jahr-deco.leaflet-interactive { pointer-events: auto; cursor: pointer; }
+.jahr-deco img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* Kampf: neue Bausteine der Engine */
+#screen-battle.jahr-blackout::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none; background: #000; } /* Bild kurz schwarz */
+#screen-battle .enemy-sprite.shielded { outline: 4px solid var(--teal); outline-offset: 4px; }
+#screen-battle .special.bonus { color: var(--ink); background: var(--gold); }
+#screen-battle .special.bonus .smeta { font: 700 12px/1.2 var(--font-body); }
+
+/* ====================== Fundament 2: gemeinsame Mechaniken ====================== */
+
+/* Charter-Haunebu im Event-Screen, Chip mit Sats-Faktor neben dem Kurs */
+.jahr-charter .jahr-boss { width: 44px; height: 44px; }
+.jahr-satsk { background: var(--teal); color: var(--ink); }
+.jahr-satsk.crash { background: var(--brick, #B03B2B); color: var(--paper); }
+
+/* Gesperrte Fähigkeit: im Kampf (Spezial-Knopf mit Grund) und in der Quest (Schloss über dem Symbol) */
+#screen-battle .special.locked { color: var(--ink-soft); background: var(--paper-2); opacity: 1; }
+#screen-battle .special.locked .smeta { display: flex; align-items: center; gap: 4px; font: 700 12px/1.2 var(--font-body); white-space: normal; }
+.q-ab.locked::after { content: ''; position: absolute; inset: 0; z-index: 2; background: rgba(30, 42, 34, .55) url(../art/icon-lock.png) center / 22px no-repeat; image-rendering: pixelated; }
+
+/* Dunkle Karte mit Lichtkegel (map.js setDark): Leinwand über der ganzen Karte, die Augen der Rüther sind darauf gemalt */
+.jahr-dark { position: absolute; inset: 0; z-index: 640; width: 100%; height: 100%; pointer-events: none; }
+.jahr-dark.hidden { display: none; }
+.leaflet-marker-icon.dark-out { opacity: 0 !important; pointer-events: none; } /* Rüther im Dunkeln: nur ihre Augen auf der Leinwand */
+
+/* Geburtstag: Banner, Knopf im Profil, Szene um die Torte */
+.jahr-geb { background: var(--gold); color: var(--ink); }
+.jahr-profil:empty { display: none; }
+.jahr-profil .go-geb { width: 100%; min-height: 56px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--gold); }
+.jahr-profil .go-geb:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+.jahr-profil .go-geb .gt-text { display: flex; flex-direction: column; gap: 2px; }
+.jahr-profil .go-geb .gt-text b { font: 700 17px/1.15 var(--font-pixel); }
+.geb-szene { position: fixed; inset: 0; z-index: 2300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; background: var(--night, #1B2440); color: var(--paper); }
+.geb-titel { margin: 0; font: 700 26px/1.1 var(--font-pixel); text-align: center; text-shadow: 3px 3px 0 var(--ink); }
+.geb-kreis { position: relative; width: min(300px, 82vw); aspect-ratio: 1 / 0.82; margin-top: 30px; }
+.geb-gast { position: absolute; width: 23%; aspect-ratio: 1; transition: transform .2s steps(3); }
+.geb-gast img { width: 100%; height: 100%; image-rendering: pixelated; }
+.geb-gast.g0 { left: 3%; top: 26%; } .geb-gast.g1 { left: 22%; top: 2%; } .geb-gast.g2 { left: 55%; top: 2%; } .geb-gast.g4 { left: 74%; top: 26%; }
+.geb-gast.g3 { left: 79%; top: 68%; } /* Viktor steht etwas abseits */
+.geb-gast.spricht { transform: translateY(-8px) scale(1.12); z-index: 2; }
+.geb-torte { position: absolute; left: 30%; top: 48%; width: 40%; height: 34%; display: flex; align-items: flex-end; justify-content: center; background: #F4E8C8; border: 4px solid var(--ink); box-shadow: inset 0 -14px 0 #E58FB0, inset 0 10px 0 #FFFFFF, 6px 6px 0 var(--ink); color: var(--ink); }
+.geb-torte b { font: 700 18px/1.6 var(--font-pixel); }
+.geb-kerzen { position: absolute; left: 4%; right: 4%; bottom: 100%; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 3px 4px; }
+.geb-kerzen i { width: 4px; height: 12px; background: var(--teal); box-shadow: 0 -5px 0 var(--amber, #F2994A), 0 -8px 0 var(--gold); }
+.geb-blase { width: min(360px, 100%); min-height: 96px; display: flex; gap: 10px; align-items: flex-start; color: var(--ink); }
+.geb-blase b { font: 700 17px/1.2 var(--font-pixel); }
+.geb-blase p { margin: 2px 0 0; font: 700 15px/1.35 var(--font-body); }
+.geb-blase .geb-geschenk { color: var(--ink); background: var(--gold); padding: 4px 6px; border: 2px solid var(--ink); }
+.geb-blase.anzeige { background: #FFF36B; }
+.geb-kopf { flex: none; width: 48px; height: 48px; image-rendering: pixelated; object-fit: contain; border: 2px solid var(--ink); background: var(--paper-2); }
+.geb-weiter { min-width: 160px; min-height: 48px; }
+
+/* Vollbild-Clip im Takt (welt.js clip) */
+.jahr-clip { position: fixed; inset: 0; z-index: 2300; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(10, 12, 22, .96); }
+.jahr-clip-card { width: min(380px, 100%); display: flex; flex-direction: column; gap: 10px; align-items: stretch; color: var(--paper); text-align: center; }
+.jahr-clip-card h2 { margin: 0; font: 700 22px/1.1 var(--font-pixel); }
+.jahr-clip-card p { margin: 0; font: 700 14px/1.3 var(--font-body); }
+.jahr-clip-frame { aspect-ratio: 9 / 16; max-height: 62vh; background: #000; border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); overflow: hidden; }
+.jahr-clip-frame video { width: 100%; height: 100%; object-fit: cover; }
+.jahr-clip-skip { min-height: 48px; }
+.jahr-clip-skip:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+
+/* Mission mit allen fünf Rüthern (mission.units: 5): 5 Porträts, „Alle“ und 3 Fähigkeiten in einer Reihe auf 375 px, darunter umbrechen */
+.q-screen.five .q-team, .q-screen.five .q-powers { gap: 2px; }
+/* vier Rüther (mission.units: 4): 4 Porträts, „Alle“ und 3 Fähigkeiten passten bei 375 px nicht in die Reihe, die dritte Fähigkeit war abgeschnitten */
+.q-screen.four .q-team, .q-screen.four .q-powers { gap: 2px; }
+.q-screen.four .q-por { width: 38px; padding: 2px; }
+.q-screen.four .q-por img, .q-screen.four .q-hp { width: 32px; }
+.q-screen.four .q-por img { height: 32px; }
+.q-screen.five .q-por { width: 34px; padding: 2px; }
+.q-screen.five .q-por img, .q-screen.five .q-hp { width: 28px; }
+.q-screen.five .q-por img { height: 28px; }
+.q-screen.five .q-all { width: 30px; font-size: 11px; }
+.q-screen.five .q-ab { width: 44px; height: 44px; }
+.q-screen.five .q-ab > img { width: 34px; height: 34px; }
+@media (max-width: 366px) { .q-screen.five .q-row:first-child { flex-wrap: wrap; justify-content: center; } }
+/* Ergebnis einer Mission mit fünf Rüthern: fünf Gesichter in einer Reihe */
+.qr-faces:has(.frame:nth-child(5)) { gap: 6px; }
+.qr-faces:has(.frame:nth-child(5)) .frame img { width: 52px; height: 52px; }

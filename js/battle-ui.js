@@ -1,4 +1,5 @@
-import { CONST, RARITIES, RARITY_BY_ID, LINES, pickLine, levelLabel } from './data.js';
+import { CONST, RARITIES, RARITY_BY_ID, LINES, pickLine, levelLabel, bossArt } from './data.js';
+import { skinClass } from './ext.js';
 import { createBattle, tick, msToChargedWarn, absent } from './battle.js';
 import { sfx, haptic } from './audio.js';
 import { playSheet, propFx, confetti, floatText, btcRain, banner } from './fx.js';
@@ -29,7 +30,6 @@ const SNOW = ['#FFFFFF', '#C9D8E4', '#FFFFFF', '#E8F1F7'];
 // onEvent(e) für jedes Engine-Event, zusätzlich { type: 'combo', value } bei jeder Combo-Erhöhung.
 
 const sprite = id => `sprites/${id}.png`;
-const bossArt = id => `art/boss-${id}.png`;
 const BOSS_FALLBACK = 'sprites/unknown.png'; // fehlt art/boss-<id>.png noch (Spec v7 §7)
 const HAUNEBU_ART = 'art/fx-haunebu.png';
 const ICON_FALLBACK = 'art/icon-coin.png';
@@ -83,6 +83,11 @@ const LINE_MIN = 8000, LINE_SPREAD = 4000; // Gegner-Sprüche alle 8–12 s Spie
 const SAY_MS = 3000; // so lange steht ein Spruch in der Gegner-Blase
 // Betäubung des eigenen Rüthers je Gegner-Attacke (fx) als Text; alles andere zeigt den Firmware-Balken der PS3
 const STUN_TEXT = { wild: 'sprachlos', fan: 'benebelt', ray: 'im Strahl', causality: 'aus der Zeit gefallen', phone: 'am Telefon' };
+// >>> jahr:zusammenfuehrung  Warum: Betäubt eine Attacke mit eigener Animation (show, Baustein der Monate und der Rubberts), lief darüber
+// Michas PS3-Balken „Firmware-Update…“, weil nur bekannte fx einen Text haben (13 Attacken in 9 Monaten: Möwenschwarm, Nachschlag,
+// Ruhezeit …). Solche Attacken zeigen jetzt „betäubt“; der Balken bleibt den Attacken ohne fx-Text und ohne show (Michas Firmware-Update).
+export const stunText = atk => STUN_TEXT[atk?.fx] || (atk?.show ? 'betäubt' : null);
+// <<<
 // Moshe Hillel (v12, Anzeige): Anruf aus Zypern = Betäubung „am Telefon" (auch in meiner Leiste statt „betäubt"), Blase von seiner
 // Seite; Telegram-VIP-Gruppe = sechs Karten am linken Bühnenrand, eine je Sekunde mit dem Gift (6 s). Der Witz geht auf den Shop (§0)
 const PHONE_LINE = 'Herzlichen Glückwunsch, Sie wurden ausgewählt!';
@@ -120,7 +125,21 @@ const BOSS_HIT = {
   books: arcHit(slow(550)), code: arcHit(slow(900)), phone: Math.round(PHONE_MS * 0.65), telegram: arcHit(slow(800)),
   wild: atk => (atk.prop === 'family' ? 760 : atk.damage > 0 ? arcHit(slow(800)) : 0),
 };
-export const bossHitMs = atk => { const h = BOSS_HIT[atk.fx]; return (typeof h === 'function' ? h(atk) : h) || 0; };
+// Jahr 2027: Attacken der Monats-Bosse ohne eigene Animation beschreiben sie als Daten: atk.show = { src | prop, path, ms, size, text }.
+// path 'arc-to-me' (fliegt im Bogen, Vorgabe), 'drop-on-me' (fällt auf mich), 'crash-at-me', 'rise-at-enemy' (steigt bei ihm auf: Heilung,
+// Schild); ms = Flugdauer vor der Verlangsamung (schnell höchstens 600, Lade-Attacke höchstens 900, sonst schlägt es nach der Warnung ein)
+const showHit = S => { const ms = slow(S.ms || 700); return S.path === 'rise-at-enemy' ? 0 : S.path === 'drop-on-me' ? Math.round(ms * 0.72) : S.path === 'crash-at-me' ? Math.round(ms * 0.78) : arcHit(ms); };
+export const bossHitMs = atk => { const h = BOSS_HIT[atk.fx]; return (typeof h === 'function' ? h(atk) : h) ?? (atk.show ? showHit(atk.show) : 0); };
+// >>> jahr:m03-expo-b  Warum: Nimmt eine Attacke Sats (atk.sats), nannte das Overlay bei jeder Arena Moshes Immobilien und rechnete mit
+// seinen 10 % Rendite. Monats-Arenen zahlen aber laut arena.refund zurück (app.js bookArena: 0 = genau das Genommene, 0.1 = mit 10 %,
+// ohne refund gar nichts). Diese Zeile sagt für Monats-Arenen, was wirklich gebucht wird; Moshes Anzeige bleibt, wie sie war.
+export const satsZeile = (arena, lost, won) => (won && arena.refund != null
+  ? `Zurückgeholt: +${fmt(Math.round(lost * (1 + arena.refund)))} Sats${arena.refund > 0 ? ` (${Math.round(arena.refund * 100)} % Rendite)` : ''}`
+  : `Weg: ${fmt(lost)} Sats.${!won && arena.refund != null ? ' Ein Sieg hätte sie zurückgeholt.' : ''}`);
+// Chip unter dem Timer, solange eine Attacke Sats genommen hat: „Immobilien:“ gehört zu Moshes Anzeige. In den Monats-Arenen (Möwe,
+// Lambo-Guru, Sachbearbeiterin …) stand derselbe Text; dort heißt es jetzt wie in der Zeile des Overlays „Weg:“.
+export const chipLabel = arena => (arena?.jahr ? 'Weg:' : 'Immobilien:');
+// <<<
 // Wisch = Ausweichen, sobald der Finger SWIPE_PX weit gezogen ist, in jede Richtung (schon beim Ziehen, nicht erst beim Loslassen);
 // darunter ist es ein Tipp. Rückgabe: Richtung der Ausweich-Animation oder null
 export const SWIPE_PX = 28;
@@ -200,7 +219,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   // Animation Teile anlegt: prop/node/sheet/mega und later() merken sich dort, was beim Abbruch weg muss
   let bossShot = null, shot = null;
   let combo = 0, lastHitAt = -Infinity, stunTextAt = -Infinity, wasAbsent = false;
-  let pauseUntil = 0, heldBtc = null, nextLineAt = Infinity, sayTimer = 0, bossFx = '', bossHit = null;
+  let pauseUntil = 0, heldBtc = null, nextLineAt = Infinity, sayTimer = 0, bossFx = '', bossHit = null, bossAtk = null; // bossAtk: jahr:zusammenfuehrung (stunText)
   // Spieler-Leiste wie heldBtc: zeigt Treffer erst beim Einschlag (meHoldUntil) und nach einem K.o. den alten Rüther,
   // bis der neue hereinrutscht (shownMe); so passen Gesicht, Name, Balken und Knöpfe zusammen
   let shownMe = null, meHoldUntil = 0;
@@ -236,7 +255,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   }
   const setText = (n, s) => { if (n.textContent !== s) n.textContent = s; };
   const setWidth = (n, pct) => { const w = `${pct}%`; if (n.style.width !== w) n.style.width = w; };
-  const setFrame = f => { frame.className = `frame r-${f.rarity || 'normal'}${f.skin === 'fest' || f.skin === 'party' ? ` x-${f.skin}` : ''}`; }; // v18: Festliche tragen die Mütze
+  const setFrame = f => { frame.className = `frame r-${f.rarity || 'normal'}${skinClass(f.skin, f.id)}`; }; // v18: Festliche tragen die Mütze
 
   // ---------- Effekt-Elemente (fx.js; Verzögerungen nur über later(), damit stop() alles abräumt) ----------
   // Kampfeigener Knoten (Tipp-Ring, M&M-Splitter, Münz-Bahn, Mond), entfernt sich nach ms
@@ -329,7 +348,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   // Investment-Code (v12): Chip unter dem Timer zählt beim Einschlag hoch, die Immobilie schwebt zweizeilig mittig bei mir
   // (--fx-info-me-y: weicht Christian und Micha aus, z 6 unter Reitern und echten Gesichtern)
   function setChip() {
-    satsChip.innerHTML = `<span>Immobilien: </span><span>−${fmt(shownLost)} Sats</span>`;
+    satsChip.innerHTML = `<span>${chipLabel(ctx.arena)} </span><span>−${fmt(shownLost)} Sats</span>`;
     satsChip.classList.toggle('hidden', !shownLost);
     anim(satsChip, 'bump', 200);
   }
@@ -569,7 +588,12 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
       fx.prepend(p.el);
     },
   };
-  const run = (table, atk, me) => (table[atk.fx] || (() => 0))(atk, me);
+  const showFx = atk => { // Jahr 2027: Animation aus den Daten der Attacke (siehe showHit)
+    const S = atk.show, path = S.path || 'arc-to-me';
+    prop(S.prop || 'chart-up', path, { ms: slow(S.ms || 700), size: S.size || 128, ...(S.src && { src: S.src }) }, path === 'arc-to-me' ? { '--spin': '0deg' } : {});
+    if (S.text) later(() => mega(S.text), showHit(S));
+  };
+  const run = (table, atk, me) => (table[atk.fx] || (table === BOSS_FX && atk.show ? showFx : () => 0))(atk, me);
   // Boss-Animation mit Sammler b starten: alles, was sie anlegt, landet in b.parts/b.timers
   function own(b, fn) {
     const was = shot;
@@ -637,6 +661,23 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         if (now - stunTextAt > 1200) { stunTextAt = now; text('niemand da', 'enemy'); }
         break;
       }
+      // ---------- Jahr 2027: neue Bausteine der Engine ----------
+      case 'blackout': later(() => { el.classList.add('jahr-blackout'); later(() => el.classList.remove('jahr-blackout'), e.ms); }, batchDelay); break; // Bild kurz schwarz
+      case 'selfHit': later(() => { if (e.damage > 0) { num(`-${e.damage}`, 'enemy', 'hurt'); anim(enemySprite, 'shake', 300); } }, batchDelay); break;
+      case 'shield': later(() => { text('Schild!', 'enemy'); enemySprite.classList.add('shielded'); later(() => enemySprite.classList.remove('shielded'), e.ms); }, batchDelay); break;
+      case 'away': text('weg!', 'enemy'); break; // der Boss ist ms lang weg: render() blendet ihn wie „nicht erschienen“ aus (Klasse absent)
+      case 'enemyDown': hideSay(); cancelShot(); later(() => { enemySprite.classList.add('ko'); text(`${e.enemy.name} ist pleite!`, 'enemy'); sfx.play('win'); }, batchDelay); break;
+      case 'enemyNext': { // der nächste Gegner derselben Arena tritt an (mehrere nacheinander in einem Kampf)
+        const n = e.enemy;
+        later(() => {
+          enemySprite.className = 'enemy-sprite sprite'; stage.classList.remove('rage');
+          enemySprite.src = bossArt(n.id); bossFx = ''; bossAtk = null; nextLineAt = state.time + 800;
+          anim(enemySprite, 'slide-in', 500);
+          text(`${n.name} tritt an!`, 'enemy');
+          buildSpecials(); render();
+        }, batchDelay + Math.max(300, e.ms - 500));
+        break;
+      }
       case 'energyDrain': later(() => { if (e.amount > 0) { num(`-${e.amount} Mining`, 'me', 'hurt'); anim(mining, 'shake-x', 400); } else text('nichts zu holen', 'me', 'info', true); }, batchDelay); break;
       case 'strike': later(() => text('Streik!', 'me', 'hurt', true), batchDelay); break;
       case 'stunnedTap': { // höchstens ein „betäubt" gleichzeitig (lebt 1,2 s)
@@ -669,7 +710,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         anim(dodgeBtn, 'shake-x', 400);
         break;
       case 'enemyAttack': {
-        bossFx = e.attack.fx; bossHit = e.fighter; // eine Betäubung danach im selben Schritt gehört zu dieser Attacke
+        bossFx = e.attack.fx; bossHit = e.fighter; bossAtk = e.attack; // eine Betäubung danach im selben Schritt gehört zu dieser Attacke
         // Der Wurf fliegt seit der Warnung und schlägt jetzt ein; kam keiner (Aufholen, Heilung am Boss), startet die Animation jetzt
         const b = bossShot?.w.attack === e.attack ? bossShot : null;
         bossShot = null;
@@ -682,6 +723,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         }
         const ray = e.attack.fx === 'ray', at = ray ? 'beside' : 'me'; // im Strahl hängt mein echtes Gesicht am Anker: kein Einschlag, Zahl daneben
         if (e.perfect) later(() => sheet('sparkle', at === 'beside' ? 'me' : at, { size: 112, ms: 600 }), batchDelay); // pariert: kein Kratzer
+        if (e.immune) later(() => text('immun', 'me', 'heal', true), batchDelay); // Jahr 2027: Rüther-Regel des Bosses
         if (e.damage > 0) later(() => {
           if (e.dodged) { num(e.attack.fake ? fakeNum() : `-${e.damage}`, at); return; } // gestreift: kleine graue Zahl, kein Beben
           const q = quakeFor(e.damage, e.kind === 'charged');
@@ -701,7 +743,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         break;
       }
       case 'stun': {
-        const t = STUN_TEXT[bossFx]; // z. B. Viktors Argumentationslogik: sprachlos, keine PS3-Firmware
+        const t = stunText(bossAtk?.fx === bossFx ? bossAtk : { fx: bossFx }); // z. B. Viktors Argumentationslogik: sprachlos, keine PS3-Firmware (jahr:zusammenfuehrung: auch Attacken mit show)
         if (at === 'enemy') later(() => { for (let i = 0; i < 3; i++) later(() => num('Z', 'enemy', 'info', 1400), i * 450); }, batchDelay);
         else if (t) { // kein „betäubt" darüber; geht er am Treffer K.o., steht dort nur „… ist pleite!"
           stunTextAt = performance.now() + batchDelay;
@@ -722,12 +764,13 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         break;
       case 'summoned': showHelpers(helpers, e.ids || [], sprite, FREEZE.family); break;
       case 'summon': anim(helpers, 'hop', 300); num(`-${e.damage}`, 'enemy'); break;
-      case 'enemySummoned': showHelpers(enemyHelpers, e.ids || [], bossArt, WOLF_MS); break;
+      case 'enemySummoned': showHelpers(enemyHelpers, e.ids || [], id => e.arts?.[e.ids.indexOf(id)] || bossArt(id), WOLF_MS); break; // Jahr 2027: Helfer der Monats-Bosse mit eigenem Bild (summon[].art)
       case 'enemySummon': anim(enemyHelpers, 'hop', 300); if (e.damage > 0) dmgNum(e.damage, 'me'); break; // beide schlagen im selben Tick: nach KO kein „-0"
       case 'rage': // Wutphase: roter Pixel-Rahmen bleibt bis Kampfende, Boss rot getönt und wackelt, „WUT!", Plakette am Namen (render)
         stage.classList.add('rage');
         anim(enemySprite, 'rage-shake', 1000);
-        floatText(fx, 'WUT!', { ...TXT.enemy, kind: 'big wut', ms: 1200 }); // .wut liegt über den Tipp-Zahlen
+        floatText(fx, e.name ? `${e.name}!` : 'WUT!', { ...TXT.enemy, kind: 'big wut', ms: 1200 }); // .wut liegt über den Tipp-Zahlen; Jahr 2027: benannte Wut-Phase
+        if (e.art) enemySprite.src = e.art; // „Stein reißt, echtes Gesicht“
         sfx.play('rage'); haptic([30, 30, 30, 30, 80]);
         talk(pickLine(state.enemy.id, 'rage')); // v12: Moshe „Das Angebot ist gleich vorbei!"; Bosse ohne rage-Zeilen schweigen
         break;
@@ -788,7 +831,9 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
       const n = document.createElement('span'); n.className = 'sname'; n.textContent = a.name;
       const m = document.createElement('span'); m.className = 'smeta';
       const c = document.createElement('b'); c.textContent = a.cost;
-      m.append(icon('mining', 'ico-sm'), c, (a.damage ? ` · ${a.damage} Schaden` : '') + (a.heal ? ` · +${a.heal} BTC` : ''));
+      if (a.locked) { b.classList.add('locked'); m.append(icon('lock', 'ico-sm'), a.locked); } // Jahr 2027: gesperrt für einen Zeitraum, der Grund steht auf dem Knopf
+      else if (a.bonus) { b.classList.add('bonus'); m.textContent = a.text || 'einmal je Kampf'; } // Jahr 2027: einmalige Sonderaktion dieses Rüthers gegen diesen Boss
+      else m.append(icon('mining', 'ico-sm'), c, (a.damage ? ` · ${a.damage} Schaden` : '') + (a.heal ? ` · +${a.heal} BTC` : ''));
       b.append(n, m);
       b.addEventListener('click', () => { if (running && !state.over) input.special = i; });
       specials.appendChild(b);
@@ -834,6 +879,9 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     fill.classList.toggle('low', pct <= 25);
     const st = [f.status.poison && 'Gift', f.status.stunUntil > t && (p === mePanel ? meStun : 'betäubt'), f.status.weakenedUntil > t && 'geschwächt'].filter(Boolean).join(' · ');
     setText(p.querySelector('.status'), st);
+    // Jahr 2027: Klasse, solange der eigene Rüther betäubt ist (zusammen mit dem Status, also erst beim Einschlag). Die CSS einer Arena hängt
+    // daran, was die Betäubung dort bedeutet (Hausanschluss: die Bühne steht unter Wasser).
+    if (p === mePanel) el.classList.toggle('me-stunned', f.status.stunUntil > t);
   }
   function render() {
     const t = state.time, e = state.enemy, me = shownMe || state.team[state.active], frozen = paused();
@@ -872,7 +920,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     if (wasAbsent && !gone) { wasAbsent = false; anim(enemySprite, 'slide-in', 500); talk(ARRIVE_LINE); }
     specials.querySelectorAll('.special').forEach((b, i) => {
       const a = me.attacks[i];
-      const ok = !shownMe && !state.over && !frozen && !stunnedMe && !strike && !gone && me.energy >= a.cost && !(a.once && me.used[a.name]);
+      const ok = !a.locked && !shownMe && !state.over && !frozen && !stunnedMe && !strike && !gone && me.energy >= a.cost && !(a.once && me.used[a.name]);
       if (b.disabled === ok) b.disabled = !ok;
       b.classList.toggle('ready', ok);
     });
@@ -1093,6 +1141,9 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     const tax = won ? ctx.tax || 0 : 0; // v21: Stefans Übergewinnsteuer, wenn Christian im Team ist (app.js zieht sie ab)
     setText(satsNote, lost ? (won ? `Immobilien verkauft: +${fmt(refund)} Sats (${Math.round(CONST.AD_RENDITE * 100)} % Rendite)` : `In Immobilien verloren: ${fmt(lost)} Sats. Rückgabe ausgeschlossen.`)
       : tax ? `Christian ist im Team: ${fmt(tax)} Sats Übergewinnsteuer gehen an das Kollektiv.` : '');
+    // >>> jahr:m03-expo-b  Warum: siehe satsZeile oben (Monats-Arenen: Rückzahlung laut arena.refund statt Moshes Rendite)
+    if (lost && ctx.arena?.jahr) setText(satsNote, satsZeile(ctx.arena, lost, won));
+    // <<<
     satsNote.classList.toggle('hidden', !lost && !tax);
     overlay.classList.remove('hidden');
   }
@@ -1135,24 +1186,28 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     dodgeBtn.className = 'dodge-btn'; dodgeLabel.textContent = 'Ausweichen'; dodgeFill.style.width = '0%'; dodgeNote = null; lockText = ''; dodgeFloat = null;
     shownLost = 0; meStun = 'betäubt'; wasAbsent = false; specials.classList.remove('streik'); satsChip.className = 'sats-chip hidden'; satsNote.classList.add('hidden');
     resetCombo(); stunTextAt = -Infinity;
-    pauseUntil = 0; heldBtc = null; shownMe = null; meHoldUntil = 0; nextLineAt = Infinity; sayTimer = 0; bossFx = ''; bossHit = null;
+    pauseUntil = 0; heldBtc = null; shownMe = null; meHoldUntil = 0; nextLineAt = Infinity; sayTimer = 0; bossFx = ''; bossHit = null; bossAtk = null;
     sw.classList.add('hidden'); overlay.classList.add('hidden'); intro.classList.add('hidden'); hideSay();
     overlay.querySelector('.confetti').innerHTML = '';
     ptrs.clear(); input = freshInput(); bossShot = null; shot = null;
   }
 
   // sats (v12): aktueller Kontostand, Moshes Investment-Code nimmt davon (satsLost-Events an onEvent, Zeile im Overlay)
-  function start({ team, enemy, rng = Math.random, mode = 'arena', arena = null, arenaLevel = 1, reward = 0, masteredAfter = false, wild = null, shownLine = '', canRetry = null, sats = 0, tax = 0 }) {
+  // queue (Jahr 2027): weitere Gegner derselben Arena, die nacheinander antreten (battle.js createBattle)
+  function start({ team, enemy, queue = [], rng = Math.random, mode = 'arena', arena = null, arenaLevel = 1, reward = 0, masteredAfter = false, wild = null, shownLine = '', canRetry = null, sats = 0, tax = 0 }) {
     stop();
     const isWild = mode === 'wild';
     // Kampfdauer: Wildkampf 60 s, sonst die des Bosses (makeBoss übernimmt def.duration), ohne eigene die Engine-Vorgabe
-    state = createBattle({ team, enemy, rng, duration: isWild ? CONST.WILD_DURATION : enemy.duration || undefined, sats });
+    state = createBattle({ team, enemy, queue, rng, duration: isWild ? CONST.WILD_DURATION : queue.length ? undefined : enemy.duration || undefined, sats });
     const w = isWild ? { id: enemy.id, rarity: enemy.rarity || 'normal', name: enemy.name, ...wild } : null;
     ctx = { mode, arena, arenaLevel, reward, masteredAfter, wild: w, shownLine, canRetry, tax };
     ended = false; koPending = false; batchDelay = 0;
     // Bühne und Intro zeigen art/bg-<arena>.png, im Wildkampf art/bg-catch.png, bei der Beschwörung art/bg-mondbasis.png (css)
     const scene = isWild ? 'wild' : mode === 'haunebu' ? 'haunebu' : arena?.id;
     if (scene) el.dataset.arena = scene; else delete el.dataset.arena;
+    // absolute Adresse: css/battle.css setzt die Variable ein, ein relativer Pfad gälte dort ab css/
+    if (arena?.jahr) el.style.setProperty('--arena-bg', `url("${new URL(arena.bg?.includes('/') ? arena.bg : 'art/bg-menu.png', document.baseURI).href}")`); else el.style.removeProperty('--arena-bg'); // Jahr 2027: Monats-Arenen bringen den Pfad ihrer Kulisse mit (sonst css/battle.css über data-arena)
+    el.classList.remove('jahr-blackout');
     const me = state.team[state.active];
     enemySprite.src = w ? sprite(w.id) : bossArt(state.enemy.id);
     xmas = seasonNow().active;

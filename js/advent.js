@@ -3,6 +3,7 @@
 // ruether = empfohlener Rüther (null = frei), solo = nur dieser eine, notfalls als Leih-Exemplar.
 import { RUETHERS } from './data.js';
 import { newUid } from './progress.js';
+import { EXT } from './ext.js';
 
 const D = (id, title, theme, place, ruether = null, solo = false) => ({ id, title, theme, place, ruether, solo });
 export const DOORS = [
@@ -32,6 +33,9 @@ export const DOORS = [
   D('wunschzettel', 'Wunschzettel', 'haus', 'Hildegards Obergeschoss', 'christian'),
 ].map((d, i) => ({ ...d, day: i + 1 }));
 
+// Jahr 2027: Im Dezember 2027 ersetzen 24 neue Türen eines Monats die des Vorjahrs im selben Screen (EXT.doors, js/jahr/kern.js kalender).
+// Alles im Spiel fragt doorList(): die Türen des laufenden Kalenders.
+export const doorList = () => EXT.doors()?.doors || DOORS;
 export const DOOR_SATS = 2000, DOOR_XP = 60, DOOR_COINS = 3; // Super-Münzen an den Türen 6, 12, 18
 
 export const doorsDone = save => Object.keys(save.event?.doors || {}).length;
@@ -49,6 +53,8 @@ export function completeDoor(save, day, s, rng = Math.random) {
   save.items.supercoin += coins;
   let grand = null;
   if (doorsDone(save) === 24) {
+    const k = EXT.doors(); // Jahr 2: die Belohnung für alle 24 bestimmt der Kalender des Monats (z. B. „Rüther des Jahres“)
+    if (k) return { sats: DOOR_SATS, xp: DOOR_XP, coins, grand: k.grand(save, rng) || { pick: true } };
     const id = RUETHERS[Math.floor(rng() * RUETHERS.length) % RUETHERS.length].id;
     grand = { uid: newUid(save), id, rarity: 'legendaer', level: 1, caughtAt: 0, skin: 'fest' };
     save.box.push(grand);

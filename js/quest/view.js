@@ -22,7 +22,7 @@
 // v18 (Weihnachten): start({ …, festive, speedMult }): festive = Weihnachtsdeko über den alten Figuren (Mützen, Lichterketten, Pullis),
 //   speedMult = Tempo-Faktor der eigenen Einheiten. Event-Missionen (advent-missions.js) per id oder Objekt; neue Schauplätze, Winter,
 //   Objekte aus der Legende, Festquatschen, Weck-Leiste, Ofen-Uhr, Takt, Seife, Türen. onEnd: result auch 'half', dazu cost und caught.
-import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
+import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, maxUnitsOf, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
 import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
@@ -57,7 +57,7 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math
 const GOAL_ART = { steal: 'art/q-coin.png', sabotage: 'art/q-saucer.png', fetch: 'art/q-ps3.png', unplug: 'art/q-plug.png', valve: 'art/q-valve.png', ignite: 'art/q-tree.png' };
 const FACE_LEFT = new Set(['dackel']); // Sprite schaut nach links: Spiegeln umgekehrt
 const KIESER_LINES = [['bernd', 'Erst Kieser, dann Kaffee!'], ['viktor', 'Ich wollte doch nur nicht duschen …'], ['bernd', 'Danach bin ich so breit, ich pass durch keine Tür mehr!']];
-const NEW_GOAL = new Set(['do', 'bring', 'reach', 'laps', 'flee']); // v18: zählen gegen min
+const NEW_GOAL = new Set(['do', 'bring', 'reach', 'laps', 'flee', 'teller']); // v18: zählen gegen min (Jahr 2027: Teller loswerden)
 const HATS = new Set(['pinguin', 'dackel']), PULLIS = new Set(['berater']); // festive
 const MINI_W = 40; // Minikarte ab mehr als 40 Kacheln Breite
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE'); // landet in innerHTML: nie fremder Text (Koop-Events)
@@ -103,6 +103,8 @@ const HTML = `
     <span class="q-oven hidden"><i></i><b>Ofen</b><span class="bar"><span class="fill"></span></span></span>
     <span class="q-strikes hidden"><b></b></span>
     <span class="q-wake hidden"><b>Zzz</b><span class="bar"><span class="fill"></span></span></span>
+    <span class="q-wake q-meter hidden"><b></b><span class="bar"><span class="fill"></span></span></span>
+    <span class="q-wake q-light hidden"><b>Licht</b><span class="bar"><span class="fill"></span></span></span>
     <span class="q-takt hidden"><i></i><b></b><span class="bar"><span class="fill"></span></span></span>
   </div>
 </div>
@@ -136,7 +138,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   const alarmBox = $('.q-alarm'), alarmFill = $('.q-alarm .fill');
   const teamEl = $('.q-team'), powersEl = $('.q-powers'), pauseBtn = $('.q-pause'), extractBtn = $('.q-extract'), quitBtn = $('.q-quit');
   const aimEl = $('.q-aim'), aimOpts = $('.q-aim-opts'), pausedEl = $('.q-paused'), msgEl = $('.q-msg'), ringEl = $('.q-ring'), tutEl = $('.q-tut'), cardEl = $('.q-card'), stampEl = $('.q-stamp');
-  const xEl = $('.q-x'), ovenEl = $('.q-oven'), strikesEl = $('.q-strikes'), wakeEl = $('.q-wake'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
+  const xEl = $('.q-x'), ovenEl = $('.q-oven'), strikesEl = $('.q-strikes'), wakeEl = $('.q-wake'), meterEl = $('.q-meter'), lightEl = $('.q-light'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
   let festive = false, brokenN = 0; // v18
   const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
   const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
@@ -413,6 +415,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // ---------- Fähigkeiten: Kreismenü, Leiste und Zielmodus ----------
   function abilityBlocked(u, ab) {
     if (u.down) return 'Liegt flach.';
+    if (st.locked?.[ab.id]) return st.locked[ab.id]; // Jahr 2027: für einen Zeitraum gesperrt, der Grund steht da
     if (u.item) return 'Mit der PS3 im Arm geht das nicht.';
     if (ab.charges != null && !(u.charges[ab.id] > 0)) return `${ab.name}: für heute aufgebraucht.`;
     const left = (u.cd[ab.id] || 0) - st.time;
@@ -581,7 +584,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // Abklingzeit als Tortenstück und Sekunden, Ladungen als Zahl (Feierabend: 0 = aufgebraucht)
   function cdView(node, u, ab) {
     const left = Math.max(0, (u.cd[ab.id] || 0) - st.time), n = ab.charges != null ? u.charges[ab.id] || 0 : null;
-    node.classList.toggle('cool', left > 0 || n === 0 || !!u.item || u.down);
+    node.classList.toggle('cool', left > 0 || n === 0 || !!u.item || u.down || !!st.locked?.[ab.id]);
+    node.classList.toggle('locked', !!st.locked?.[ab.id]);
     node.style.setProperty('--cd', ab.cd ? (left / ab.cd).toFixed(3) : '0');
     setText(node.querySelector('.q-cd'), left > 0 ? `${Math.ceil(left / 1000)}` : '');
     if (n != null) setText(node.querySelector('.q-chg'), `${n}×`);
@@ -622,6 +626,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       setText(c, t);
       c.classList.toggle('hidden', !t);
       c.classList.toggle('ps3', !!u.item);
+      c.classList.toggle('txt', !u.item && !!u.thing); // Name der getragenen Sache: links bündig, eine Zeile (css/quest.css)
     }
     buildPowers();
     const one = sel.length === 1 ? st.units[sel[0]] : null;
@@ -645,7 +650,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   const setW = (node, k) => { const w = `${Math.round(clamp(k) * 100)}%`, f = node.querySelector('.fill'); if (f.style.width !== w) f.style.width = w; };
   function hudX() {
     const M = st.mission, tk = M.takt;
-    xEl.classList.toggle('hidden', !(st.oven || M.wake || tk || M.strikes));
+    xEl.classList.toggle('hidden', !(st.oven || M.wake || tk || M.strikes || M.meter || st.light));
     strikesEl.classList.toggle('hidden', !M.strikes);
     if (M.strikes) { setText(strikesEl.firstChild, `Erwischt ${st.strikes}/${M.strikes}`); strikesEl.classList.toggle('low', st.strikes >= M.strikes - 1); }
     ovenEl.classList.toggle('hidden', !st.oven);
@@ -659,12 +664,18 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     }
     wakeEl.classList.toggle('hidden', !M.wake);
     if (M.wake) { setW(wakeEl, st.wake); wakeEl.classList.toggle('low', st.wake >= 0.6); }
+    // Jahr 2027: Leiste der Mission (mission.meter, z. B. „Nass“) und Batterie des Lichtkegels (mission.light)
+    meterEl.classList.toggle('hidden', !M.meter);
+    if (M.meter) { setText(meterEl.querySelector('b'), M.meter.label || 'Leiste'); setW(meterEl, st.meter); meterEl.classList.toggle('low', st.meter >= 0.6); }
+    lightEl.classList.toggle('hidden', !st.light);
+    if (st.light) { setText(lightEl.querySelector('b'), M.light.label || 'Batterie'); setW(lightEl, st.light.left / st.light.ms); lightEl.classList.toggle('low', st.light.left / st.light.ms <= 0.25); }
     taktEl.classList.toggle('hidden', !tk);
     if (tk) {
       const ph = (st.time + (tk.offset || 0)) % (tk.a + tk.b), on = ph >= tk.a;
       setText(taktEl.querySelector('b'), on ? tk.label || 'läuft' : `${tk.label || 'Takt'}: Pause`);
       setW(taktEl, on ? 1 - (ph - tk.a) / tk.b : ph / tk.a);
       taktEl.classList.toggle('on', on);
+      taktEl.classList.toggle('lang', (tk.label || '').length > 34); // Jahr 2027: mit „: Pause“ breiter als die Zeile bei 375 px, die Leiste lag dann außerhalb des Bildes
     }
     // v19: „… werfen“, solange der gewählte Rüther eine Wurfsache trägt
     const thrower = actors().find(i => st.things[st.units[i].thing]?.throw);
@@ -897,7 +908,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         case 'fireSpotted':
           for (let k = 0; k < 2; k++) ring(e.x, e.y, 1.6, RED, 800, k * 250);
           if (e.enemies?.length) say({ e: e.enemies[0] }, e.say);
-          msg('Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600);
+          msg(st.mission.texts?.spotted || 'Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600); // Jahr 2027: texts.spotted, wenn kein Ranger löscht (Brandwache am Nubbel)
           sfx.play('warn');
           break;
         case 'bark':
@@ -994,7 +1005,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       case 'talk': {
         popAt.set(en, now());
         say({ e: e.enemy }, e.say, Math.min(5000, e.ms));
-        const bits = [e.took ? `${thingLabel(e.took)} weg!` : 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
+        // Jahr 2027: wer festhält, ohne zu reden (Mücke: „Gestochen!“), nennt es am Gegnertyp (heldText) oder an der Mission (texts.held)
+        const bits = [e.more ? (st.mission.teller?.more || 'Nachschlag! +1 Teller') : e.took ? `${thingLabel(e.took)} weg!` : ENEMY_TYPES[st.enemies[e.enemy]?.type]?.heldText || st.mission.texts?.held || 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
         bits.forEach((t, k) => later(() => { if (st) text({ u: e.unit }, t, k ? AMBER : RED, 14, 1500); }, k * 500));
         if (isMine(e.unit)) { sfx.play('warn'); haptic([40, 40, 40]); }
         break;
@@ -1040,6 +1052,20 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         sfx.play('win');
         break;
       case 'holdReady': text({ u: e.unit }, 'Fertig! Weg da!', GOLD, 15, 1400); sfx.play('coin'); break;
+      // ---------- Jahr 2027 ----------
+      case 'fireSpread':
+        burst(e.x, e.y - 0.5, 16, { kind: 'spark', colors: [GOLD, AMBER, RED], speed: 70, up: 60, grav: 40, ms: 900, size: 1.4 });
+        text({ x: e.x, y: e.y - 1.6 }, `${st.mission.texts?.spread || 'Das Feuer springt über!'} ${e.done}/${e.total}`, AMBER, 15, 1600);
+        sfx.play('hit');
+        break;
+      case 'fireBoost': text({ x: e.x, y: e.y - 1.4 }, st.mission.texts?.boost || 'Brandbeschleuniger!', AMBER, 14, 1400); break;
+      case 'doused':
+        text({ x: e.x, y: e.y - 1.4 }, `${st.mission.texts?.doused || 'Gelöscht!'} ${e.done}/${e.total}`, SKY, 15, 1600);
+        say({ e: e.enemy }, st.mission.lines?.[st.enemies[e.enemy]?.type]?.doused?.[0] || '', 2200);
+        break;
+      case 'zone': if (e.on) ring(e.x, e.y, e.r, SKY, 600); break;
+      case 'zoneHit': if (e.text) text({ u: e.unit }, e.text, RED, 15, 1300); pulseEdge(); sfx.play('warn'); break;
+      case 'lightOut': msg(st.mission.texts?.lightOut || 'Batterie leer.'); sfx.play('lose'); break;
       case 'bang':
         text({ x: e.x, y: e.y - 1.2 }, e.text, RED, 22, 1500);
         burst(e.x, e.y - 0.3, 18, { kind: 'spark', colors: [GOLD, RED, PAPER], speed: 110, up: 40, grav: 120, ms: 800, size: 1.5 });
@@ -1089,7 +1115,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function ability(e, u) {
     const x = e.x, y = e.y, ens = ids => ids.filter(i => i >= 0).map(i => st.enemies[i]);
     if (e.say) say({ u: e.unit }, e.say, e.ability === 'argue' ? 3200 : 2600);
-    switch (e.ability) {
+    switch (e.as || e.ability) { // Jahr 2027: as = Event-Fähigkeit, gezeichnet wie ihr Vorbild
       case 'plus70':
         doorAt.set(e.door, now());
         pop(fxArt('chart-up'), e.tx, e.ty - 0.4, { size: 48, ms: 1300, kind: 'rise' });
@@ -1433,6 +1459,13 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   }
   const label = (wx, wy, t, color = PAPER, size = 16) => labels.push({ wx, wy, t, color, size });
 
+  // Dunkel-Ebene der dunklen Missionen: so groß wie die Zeichenfläche, wird in jedem Bild neu gefüllt
+  let darkCv = null;
+  function darkLayer() {
+    darkCv ||= document.createElement('canvas');
+    if (darkCv.width !== cv.width || darkCv.height !== cv.height) { darkCv.width = cv.width; darkCv.height = cv.height; }
+    return darkCv.getContext('2d');
+  }
   function draw() {
     camera();
     labels = [];
@@ -1518,12 +1551,18 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (mapCv.outdoor[y * st.w + x]) snowfall(g, x, y, rt);
     }
     if (st.dark) { // Stromausfall: dunkel bis auf einen Lichtkreis um jeden Rüther (liegt unter den Figuren, Gesichter bleiben frei)
-      g.beginPath();
-      g.rect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE);
-      for (const u of st.units) { const q = upos(u), r = (3 + Math.sin(rt / 300 + u.i) * 0.08) * TILE; g.moveTo(q.x * TILE + r, q.y * TILE); g.arc(q.x * TILE, q.y * TILE, r, 0, 2 * Math.PI, true); }
-      for (const o of st.objs) if (o.bangAt > st.time) { const cx = (o.x + 0.5) * TILE, cy = (o.y + 0.5) * TILE, r = (1.3 + Math.sin(rt / 70) * 0.15) * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // v21: brennende Lunte leuchtet
-      for (const q of mapCv.lamps) if (lit(q) > 0.5) { const cx = (q.x + 0.5) * TILE, cy = (q.y + 0.9) * TILE, r = 2.3 * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // Laternen bleiben hell
-      g.fillStyle = 'rgba(6,8,18,.66)'; g.fill('evenodd');
+      // Die Kreise werden aus einer eigenen Dunkel-Ebene gestanzt. Als ein Pfad mit fill('evenodd') hoben sich zwei überlappende Kreise
+      // gegenseitig auf: Stand ein Rüther neben dem anderen (oder unter einer Laterne), war genau dort wieder dunkel.
+      const d = darkLayer(), hole = (x, y, r) => { d.moveTo(x + r, y); d.arc(x, y, r, 0, 2 * Math.PI); };
+      d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, cv.width, cv.height);
+      d.fillStyle = st.light ? 'rgba(4,5,12,.9)' : 'rgba(6,8,18,.66)'; d.fillRect(0, 0, cv.width, cv.height);
+      d.setTransform(g.getTransform()); d.globalCompositeOperation = 'destination-out'; d.fillStyle = '#000'; d.beginPath();
+      const R0 = st.light ? (st.light.left > 0 ? st.light.r : st.light.low) : 3; // Jahr 2027: Lichtkegel mit Batterie
+      for (const u of st.units) { const q = upos(u); hole(q.x * TILE, q.y * TILE, (R0 + Math.sin(rt / 300 + u.i) * 0.08) * TILE); }
+      for (const o of st.objs) if (o.bangAt > st.time) hole((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, (1.3 + Math.sin(rt / 70) * 0.15) * TILE); // v21: brennende Lunte leuchtet
+      for (const q of mapCv.lamps) if (lit(q) > 0.5) hole((q.x + 0.5) * TILE, (q.y + 0.9) * TILE, 2.3 * TILE); // Laternen bleiben hell
+      d.fill();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(d.canvas, 0, 0); g.restore();
     }
     if (st.mission.sight < 1) { g.fillStyle = 'rgba(196,206,222,.22)'; g.fillRect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE); } // v21 Nebel
   }
@@ -1543,6 +1582,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     const search = D.kind === 'search', art = D.art || (search ? 'q-kiste' : 'q-box'), spent = search ? o.open : o.count >= n;
     const user = st.units.find(u => u.busy?.kind === 'use' && u.busy.obj === o.id);
     shadow(x, y + 13, D.tall ? 30 : 24);
+    if (o.zoneOn) circle(x, y, D.zone.r * TILE, D.zone.color || SKY, 0.12); // Jahr 2027: Zone im Takt ist gerade an
     if (D.goal && !spent) { const k = (Math.sin(rt / 240 + o.id) + 1) / 2; g.fillStyle = `rgba(242,201,76,${0.14 + 0.18 * k})`; g.fillRect(x - 17, y - 17, 34, 34); } // Ziel leuchtet
     objArt(art, x, oy + (user && !user.busy.ready ? Math.round(Math.sin(gt / 60)) : 0), s, { dim: spent || o.cdUntil > st.time, rot: search && o.open ? 0.12 : 0 });
     if (search && o.open) {
@@ -1604,7 +1644,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         // brennt dauerhaft: Krone verkohlt in 3 Stufen, Flammen, Rauchsäule, Funken; beim Anzünden ein Flämmchen am Stamm
         const a = o.done ? age(o.litAt) : 0, burnt = o.done ? Math.min(3, 1 + Math.floor(a / 4000)) : 0, lit = st.units.find(u => u.busy?.obj === o.id);
         shadow(x, y + 13, 28);
-        sprite(burnt ? variant('art/q-tree.png', 'tint', '#2a1a10', burnt * 0.15) : img('art/q-tree.png'), x, y - 8, 44);
+        // >>> jahr:m02-alaaf-a  Warum: Was brennt, ist nicht immer ein Baum (Nubbel, Osterfeuer, Strohballen). mission.fire.art = Bild statt q-tree.
+        const treeArt = `art/${st.mission.fire?.art || 'q-tree'}.png`;
+        sprite(burnt ? variant(treeArt, 'tint', '#2a1a10', burnt * 0.15) : img(treeArt), x, y - 8, 44);
+        // <<<
         if (o.done) { smoke(g, x, y - 26, gt, clamp(a / 800)); flames(g, x, y - 10, gt, clamp(a / 500)); }
         else if ((rt / 1700 + o.id * 0.41) % 1 < 0.14) bitmap(g, 'spark', x + 11, y - 22, 1, GOLD);
         if (lit) flames(g, x, y + 10, gt, 0.3 + 0.5 * lit.busy.t / lit.busy.ms, 3, 12);
@@ -2086,6 +2129,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     for (const u of st.units) {
       const p = upos(u), x = p.x * TILE, y = p.y * TILE, on = sel.includes(u.i), src = face(u.id);
       const ph = gt / 105 + u.i * 1.7, moving = u.state === 'move' && p.moved;
+      if (st.mission.vehicle?.art && !u.down) objArt(st.mission.vehicle.art, x, y + 8, st.mission.vehicle.size || 44); // Jahr 2027: Fahrzeug unter dem Rüther
       const bob = moving ? -Math.abs(Math.sin(ph)) * 3 : 0, tilt = moving ? Math.sin(ph) * 0.09 : 0;
       let rise = 0, alpha = 1;
       // an Bord ist, wer auf der Plattform steht oder liegt (wie questSummary), der Rest bleibt sichtbar zurück
@@ -2268,8 +2312,14 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     for (const t of fx.texts) {
       const a = age(t.born), k = a / t.ms, p = at(t.ref), s = toScreen(p.x, p.y - (t.ref.u != null || t.ref.e != null ? 22 : 0));
       if (!vis(s)) continue;
-      g.font = `700 ${t.size}px "Pixelify Sans", ui-monospace, monospace`;
-      const hw = g.measureText(t.t).width / 2 + 2, hh = t.size / 2 + 2;
+      // Jahr 2027: Lange Schwebetexte („Gehackt. Zeigt jetzt die Wiederholung von gestern.“) liefen bei 375 px links und rechts aus dem
+      // Bild. Ein Text, der breiter als die Ansicht ist, wird kleiner; einer am Rand rückt ins Bild.
+      let size = t.size;
+      g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`;
+      let tw = g.measureText(t.t).width;
+      if (tw > vw - 12) { size = Math.max(9, Math.floor(size * (vw - 12) / tw)); g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`; tw = g.measureText(t.t).width; }
+      const hw = tw / 2 + 2, hh = size / 2 + 2;
+      s.x = Math.min(Math.max(s.x, hw + 4), Math.max(hw + 4, vw - hw - 4));
       let y = s.y - 30 * (1 - (1 - k) ** 2);
       for (let n = 0; n < 4; n++) {
         const f = blocks.find(r => (r.i == null || r.i !== t.ref.u) && s.x + hw > r.x && s.x - hw < r.x + r.w && y + hh > r.y && y - hh < r.y + r.h);
@@ -2277,7 +2327,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         y = f.y - hh - 2;
       }
       g.globalAlpha = clamp((1 - k) / 0.35);
-      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, t.size);
+      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, size);
       g.globalAlpha = 1;
       blocks.push({ x: s.x - hw, y: y - hh, w: 2 * hw, h: 2 * hh }); // gleichzeitige Texte am selben Anker stapeln sich
     }
@@ -2459,7 +2509,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     msg('Du spielst allein weiter.');
   }
 
-  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true } = {}) {
+  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
     festive = !!fest; brokenN = 0; eventRun = !!(m && EVENT_BY_ID[m.id]);
@@ -2476,8 +2526,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       return lo ? { ...x, loadout: lo } : x; // v10: createQuest liest team[i].loadout
     }).filter(Boolean);
     if (m?.solo) { const own = squad.filter(f => f.id === m.solo).sort((a, b) => b.maxBtc - a.maxBtc); if (own.length) squad = own; } // sein stärkstes Exemplar
-    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : 3, speedMult });
+    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : maxUnitsOf(m), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
     abs = st.units.map(u => abilitiesFor(u));
+    el.classList.toggle('five', st.units.length > 4);
+    el.classList.toggle('four', st.units.length === 4); // vier Rüther (Abschiedsessen, Muttertag): schmalere Porträts, sonst ragt die dritte Fähigkeit bei 375 px aus dem Bild // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
     th = THEMES[st.theme] || THEMES.neuschwabenland;
     el.dataset.theme = st.theme;
     const M = st.mission, oa = M.objective.art || (st.objective.thing && st.things[st.objective.thing]?.art) || Object.values(st.legend).find(D => D.goal)?.art; // v18
@@ -2507,8 +2559,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
-    const foes = st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face); // echte Gesichter der Rüther-Hindernisse
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
+      ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
     bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
@@ -2553,7 +2606,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   }
 
   // debug(): Zustand und Kachel → Bildschirmpunkt (CSS-px im Canvas) für Tests und das Debug-Panel
-  const debug = () => ({ st, paused, sel, aim, menuFor, cut: cut && cutEl.className, mini: !!mini, send, fx, ending, tile: (x, y) => toScreen(x * TILE, y * TILE),
+  // ff(ms): vorspulen mit denselben Schritten wie die Schleife (Browser-Prüfung: Wartezeiten und Durchhalte-Missionen)
+  const ff = ms => { for (let t = 0; t < ms && st && !st.over && !remote(); t += STEP) { snap(); feed(tick(st, STEP)); } };
+  const debug = () => ({ st, paused, sel, aim, menuFor, cut: cut && cutEl.className, mini: !!mini, send, ff, fx, ending, tile: (x, y) => toScreen(x * TILE, y * TILE),
     coop: coop && { role: coop.role, ready: coop.ready, gone: coop.gone, alone: coop.alone } });
   return { start, stop, send, setRival, debug };
 }

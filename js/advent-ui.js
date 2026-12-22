@@ -5,7 +5,8 @@
 // Silvester, Neujahr) und oben die Abschnitte der Phase (Wrapped, Bleigießen, Vorsätze; onSection(id)) samt ihrer Missionen,
 // darunter bleibt der Kalender zum Nachspielen.
 // teaserHtml(save, season, candles): Banner auf der Karte und Eintrag oben im Quests-Tab. playDoor(host, day): Übergang „Tür geht auf“.
-import { DOORS, doorState, doorsDone, DOOR_SATS, DOOR_XP, DOOR_COINS } from './advent.js';
+import { doorList, doorState, doorsDone, DOOR_SATS, DOOR_XP, DOOR_COINS } from './advent.js';
+import { EXT } from './ext.js';
 import { RUETHER_BY_ID } from './data.js';
 import { EVENT_SATS } from './progress.js';
 import { GRAND, itemName } from './xmas.js';
@@ -21,7 +22,7 @@ const STATE_TEXT = { locked: 'verschlossen', today: 'heute', open: 'offen', done
 
 export function teaserHtml(save, s, lit, head = null) {
   if (head) return `${kranzHtml(lit)}<span class="x-teaser-text"><b>${esc(head.title)}</b><span>${esc(head.line)}</span></span><span class="x-teaser-go">›</span>`; // v19: nach dem Advent
-  const n = doorsDone(save), today = s.today && !save.event?.doors?.[s.today] ? DOORS[s.today - 1] : null;
+  const n = doorsDone(save), today = s.today && !save.event?.doors?.[s.today] ? doorList()[s.today - 1] : null;
   const line = today ? `Tür ${today.day} wartet: ${today.title}` : n >= 24 ? 'Alle Türen geschafft. Der Stern leuchtet.' : s.today ? 'Die Tür von heute ist geschafft.' : 'Verpasste Türen kannst du nachspielen.';
   return `${kranzHtml(lit)}<span class="x-teaser-text"><b>Adventskalender · ${n} von 24</b><span>${esc(line)}</span></span><span class="x-teaser-go">›</span>`;
 }
@@ -54,7 +55,7 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection 
 
   const rewardLine = day => `${fmt(DOOR_SATS)}${ico('coin', 'ico-in')}· ${DOOR_XP} XP${coinsAt(day) ? ` · ${coinsAt(day)}× ${esc(itemName('supercoin', true))}` : ''}`;
   async function openInfo(day) {
-    const d = DOORS[day - 1], st = doorState(save, day, s), r = d.ruether && RUETHER_BY_ID[d.ruether];
+    const d = doorList()[day - 1], st = doorState(save, day, s), r = d.ruether && RUETHER_BY_ID[d.ruether];
     const owned = r && save.box.some(i => i.id === r.id);
     const rec = r
       ? `<div class="frame r-normal"><img src="sprites/${r.id}.png" alt=""></div><span>${d.solo ? 'Nur' : 'Empfohlen:'} <b>${esc(r.name)}</b>${d.solo ? (owned ? ' · solo' : ' · solo, als Leih-Exemplar') : ''}</span>`
@@ -63,7 +64,7 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection 
       <p class="x-place">${esc(d.place)}</p>
       <div class="x-rec">${rec}</div>
       <p class="x-reward">${st === 'done' ? 'Belohnung schon abgeholt. Nochmal spielen geht.' : `Belohnung: ${rewardLine(day)}`}</p>
-      ${doorsDone(save) === 23 && st !== 'done' && st !== 'locked' ? '<p class="x-reward">Die letzte Tür: dazu ein Festlicher Rüther in Legendär und der Stern auf dem Baum.</p>' : ''}
+      ${doorsDone(save) === 23 && st !== 'done' && st !== 'locked' ? `<p class="x-reward">${esc(EXT.doors()?.grandText || 'Die letzte Tür: dazu ein Festlicher Rüther in Legendär und der Stern auf dem Baum.')}</p>` : ''}
       ${st === 'locked' ? `<p class="x-lock">${ico('lock', 'ico-in')}Geht am ${day}. Dezember auf.</p>` : ''}
     </div>`;
     sfx.play('click');
@@ -80,7 +81,7 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection 
     $('.x-cal-tree').innerHTML = treeHtml(save.event?.doors, { lights: s.look === 'fest' });
     $('.x-cal-sub').textContent = n >= 24 ? 'Alle 24 Kugeln hängen. Der Stern leuchtet.' : `Jede geschaffte Tür hängt eine Kugel dran. Noch ${24 - n} bis zum Stern.`;
     $('.x-cal-kranz').innerHTML = kranzHtml(lit);
-    doorsEl.innerHTML = DOORS.map(d => {
+    doorsEl.innerHTML = doorList().map(d => {
       const st = doorState(save, d.day, s);
       const behind = d.day === 24 ? 'art/icon-star.png' : 'art/icon-coin.png';
       return `<button class="x-door s-${st}${coinsAt(d.day) || d.day === 24 ? ' bonus' : ''}" data-day="${d.day}" aria-label="Tür ${d.day}: ${esc(d.title)} (${STATE_TEXT[st]})">`
@@ -104,7 +105,8 @@ export function createAdventScreen({ el, onPlay, onPlayGrand, onBack, onSection 
     };
     // Missionen der laufenden Phase oben, die anderen unter dem Kalender, je Gruppe mit Überschrift.
     // Sichtbar nur, solange sie laut Datum spielbar ist (s[flag]); vorher und nach dem Fenster (To the Moon) gar nicht.
-    const shown = GRAND.filter(g => s[g.flag]);
+    const ohne = EXT.doors()?.ohne || []; // Jahr 2: große Missionen des Vorjahrs, die der neue Kalender ersetzt
+    const shown = GRAND.filter(g => s[g.flag] && !ohne.includes(g.id));
     const groups = [...new Set(shown.map(g => g.group))], group = name => `<h3 class="section-title">${esc(name)}</h3>${shown.filter(g => g.group === name).map(card).join('')}`;
     $('.x-grand-now').innerHTML = groups.filter(n => n === phase.title).map(group).join('');
     $('.x-grand-rest').innerHTML = groups.filter(n => n !== phase.title).map(group).join('');

@@ -3,6 +3,8 @@
 # und startet sich am Ende selbst neu (workflow_dispatch mit GITHUB_TOKEN, das ist erlaubt). Der Cron (watch) ist nur die
 # Absicherung: Er startet die Kette neu, falls sie gerissen ist, und schlägt fehl (Mail), wenn Nachrichten schon über 10 h
 # ungemergt auf dem Bus liegen. Merge-Regeln stehen in js/online-merge.js (dasselbe Modul wie im Spiel). Doku: online/README.md
+# Jahr 2027: Derselbe Lauf holt höchstens alle 30 Minuten den BTC-Kurs von Kraken (ohne Schlüssel) und schreibt ihn in state.json
+# (Feld kurs, js/kurs.js). Fällt der Ticker aus, bleibt der alte Stand stehen; das Spiel selbst ruft nie einen Ticker ab.
 name: Online-Sync
 
 on:

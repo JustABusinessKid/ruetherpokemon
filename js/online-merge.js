@@ -1,4 +1,5 @@
 import { RUETHERS, RUETHER_BY_ID, RARITIES, RARITY_BY_ID, ARENAS, ARENA_BY_ID } from './data.js';
+import { cleanKurs } from './kurs.js';
 
 // Online-Welt ohne Backend: signierte Nachrichten (ntfy.sh) werden in einen Stand gemergt.
 // Reine Funktionen ohne DOM, genutzt vom Client (js/online.js) und von der GitHub Action (tools/online-sync.mjs).
@@ -13,6 +14,34 @@ export const BUS_OVERLAP_S = 30; // ntfy schreibt seinen Cache gebündelt: etwas
 export const DUP_WINDOW_MS = 24 * 3600_000; // gleicher Feed-Text vom selben Spieler höchstens einmal in 24 h
 export const KINDS = ['catch', 'level', 'quest', 'fusion', 'achievement']; // Event-Arten der Clients ('arena' erzeugt nur der Merge)
 const MSG_KINDS = new Set(['sync', 'arena', 'event', 'wichtel']);
+// ---------- Jahr 2027: Nachrichtenarten und sync-Felder der Monate ----------
+// Monate melden eigene Arten an, ohne diese Datei zu ändern (js/jahr/kern.js ruft registerKind beim Einhängen; die GitHub Action
+// lädt dieselben Monate, tools/online-sync.mjs). Art = { clean(d) → bereinigtes d | null, apply(slot, { id, t, d, tm }, { players })
+// (ändert slot, das Fach dieser Art in state.x[art].d), load?(roh) → slot beim Laden }. Der Rahmen sorgt für: nur bekannte Spieler,
+// je Spieler nur neuere Nachrichten (state.x[art].t[id]; damit ist jeder Merge idempotent, auch Summen), Fach höchstens EXT_MAX
+// Zeichen JSON, ein Fehler in apply verwirft nur diese eine Nachricht.
+export const EXT_MAX = 20_000;
+const EXT_KINDS = new Map(), SYNC_FIELDS = new Map();
+export function registerKind(name, def) {
+  if (!/^[a-z0-9-]{3,32}$/.test(name) || MSG_KINDS.has(name)) throw new Error(`Nachrichtenart ${name} geht nicht`);
+  if (typeof def?.clean !== 'function' || typeof def.apply !== 'function') throw new Error(`Nachrichtenart ${name}: clean und apply nötig`);
+  EXT_KINDS.set(name, def);
+}
+// Zusatzfeld im sync eines Spielers (z. B. Depotwert für die Rangliste): landet bereinigt in players[id].x[name], fehlt es, bleibt der
+// Stand Byte für Byte wie vorher. clean(v) → Wert | null
+export function registerSyncField(name, cleanFn) {
+  if (!/^[a-z0-9]{2,16}$/.test(name) || typeof cleanFn !== 'function') throw new Error(`sync-Feld ${name} geht nicht`);
+  SYNC_FIELDS.set(name, cleanFn);
+}
+export const extKinds = () => [...EXT_KINDS.keys()];
+export const extSlot = (s, kind) => s?.x?.[kind]?.d ?? null;
+const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function cleanX(x) {
+  if (!plain(x) || !SYNC_FIELDS.size) return null;
+  const out = {};
+  for (const [k, f] of SYNC_FIELDS) { if (!Object.hasOwn(x, k)) continue; let v = null; try { v = f(x[k]); } catch { /* weg damit */ } if (v != null) out[k] = v; }
+  return Object.keys(out).length ? out : null;
+}
 // v18 Wichteln: Anzahl der Geschenke und Sprüche (Listen in js/wichtel.js). Eine Runde je Jahr; angenommen wird vom
 // 20.12. 0 Uhr bis 24.12. 0 Uhr deutscher Zeit (fest UTC+1), damit Geräte und Action unabhängig von ihrer Zeitzone gleich entscheiden.
 export const WICHTEL = { gifts: 3, lines: 8 };
@@ -48,6 +77,7 @@ export function clean(k, d) {
       sats: int(d.sats, 0, 1e9), dex: int(d.dex, 0, DEX_MAX), trophies: int(d.trophies, 0, 100_000),
       mastered: int(d.mastered, 0, ARENAS.length), level: int(d.level, 1, 999), xp: int(d.xp, 0, 1e9), leader: leaderOf(d.leader),
       ...(d.pulli === true && { pulli: true }), // v18: Strick-Rahmen (Hildegards Pulli), nur wenn vorhanden: alte Stände bleiben Byte für Byte gleich
+      ...(cleanX(d.x) && { x: cleanX(d.x) }), // Jahr 2027: sync-Felder der Monate
     };
   }
   if (k === 'arena') {
@@ -59,6 +89,7 @@ export function clean(k, d) {
     return KINDS.includes(d.kind) && text.length >= 3 ? { kind: d.kind, text } : null;
   }
   if (k === 'wichtel') return idx(d.g, WICHTEL.gifts) && idx(d.s, WICHTEL.lines) ? { g: d.g, s: d.s } : null; // nur bekannte Indizes, nichts wird geklemmt
+  if (EXT_KINDS.has(k)) { try { const c = EXT_KINDS.get(k).clean(d); return plain(c) ? c : null; } catch { return null; } } // Jahr 2027
   return null;
 }
 
@@ -91,7 +122,7 @@ export async function makeMessage(signer, k, d, t = Date.now()) {
 // Prüft eine Nachricht vom Bus. Ergebnis: bereinigte Nachricht oder null.
 export async function validate(m, now = Date.now()) {
   try {
-    if (!m || typeof m !== 'object' || m.v !== 1 || !MSG_KINDS.has(m.k)) return null;
+    if (!m || typeof m !== 'object' || m.v !== 1 || !(MSG_KINDS.has(m.k) || EXT_KINDS.has(m.k))) return null;
     if (!/^[\w-]{87}$/.test(m.pub) || !/^[\w-]{43}$/.test(m.id) || !/^[\w-]{86}$/.test(m.sig)) return null;
     if (!Number.isFinite(m.t) || m.t <= 0 || m.t > now + FUTURE_SLACK_MS) return null;
     if (enc(JSON.stringify(m)).length > MSG_MAX_BYTES) return null;
@@ -149,9 +180,21 @@ export function loadState(raw) {
     s.events.push({ at: time(e.at), nickname: str(e.nickname, 16), kind: e.kind, text: str(e.text, 160), m: str(e.m, 32) });
   }
   s.events.sort((a, b) => b.at - a.at).splice(FEED_MAX);
+  // Jahr 2027: echter BTC-Kurs (js/kurs.js). Schreibt nur die GitHub Action; fehlt er, bleibt der Stand wie vorher
+  { const k = cleanKurs(raw.kurs); if (k) s.kurs = k; }
   for (const [id, w] of Object.entries(raw.wichtel && typeof raw.wichtel === 'object' ? raw.wichtel : {})) {
     const d = clean('wichtel', w);
     if (d && own(s.players, id) && wichtelYear(time(w.t))) s.wichtel[id] = { ...d, t: time(w.t) };
+  }
+  // Jahr 2027: Fächer der Monats-Arten (x fehlt in alten Ständen und bleibt weg, solange keine solche Nachricht kam)
+  for (const [k, box] of Object.entries(plain(raw.x) ? raw.x : {})) {
+    const K = EXT_KINDS.get(k);
+    if (!K || !plain(box)) continue;
+    let d = null;
+    try { d = K.load ? K.load(box.d) : box.d; } catch { /* kaputtes Fach: leer */ }
+    if (!plain(d) || JSON.stringify(d).length > EXT_MAX) d = {};
+    const t = Object.fromEntries(Object.entries(plain(box.t) ? box.t : {}).filter(([id, v]) => own(s.players, id) && time(v)).map(([id, v]) => [id, time(v)]));
+    (s.x ||= {})[k] = { t, d };
   }
   return s;
 }
@@ -184,6 +227,15 @@ function apply(s, { k, id, t, d, sig }, tm) {
     // tm = ntfy-Zeit: eine nach dem 23.12. gesendete, rückdatierte Nachricht ändert die Zuteilung nicht mehr
     if (!wichtelYear(t) || (tm && wichtelYear(tm * 1000) !== wichtelYear(t)) || t <= (s.wichtel[id]?.t || 0)) return;
     s.wichtel[id] = { ...d, t };
+    return;
+  }
+  if (EXT_KINDS.has(k)) { // Jahr 2027: Art eines Monats
+    const box = ((s.x ||= {})[k] ||= { t: {}, d: {} });
+    if (t <= (box.t[id] || 0)) return; // alt oder doppelt
+    const before = JSON.stringify(box.d);
+    try { EXT_KINDS.get(k).apply(box.d, { id, t, d, tm }, { players: s.players }); } catch { box.d = JSON.parse(before); return; }
+    if (!plain(box.d) || JSON.stringify(box.d).length > EXT_MAX) { box.d = JSON.parse(before); return; }
+    box.t[id] = t;
     return;
   }
   const m = sig.slice(0, 16);
@@ -234,7 +286,7 @@ export function toAppState(s, now = Date.now(), me = {}) {
   const board = [...players].sort((a, b) => b.trophies - a.trophies || b.mastered - a.mastered || b.dex - a.dex || b.sats - a.sats).slice(0, BOARD_MAX);
   return {
     ok: true, now, arenas, nameTaken: nameTaken(s, me.id, me.nickname),
-    leaderboard: board.map(p => ({ nickname: p.nickname, avatar: p.avatar, sats: p.sats, dex: p.dex, trophies: p.trophies, mastered: p.mastered, level: p.level, leader: p.leader, online: on(p), me: !!me.id && p.id === me.id, ...(p.pulli && { pulli: true }) })),
+    leaderboard: board.map(p => ({ nickname: p.nickname, avatar: p.avatar, sats: p.sats, dex: p.dex, trophies: p.trophies, mastered: p.mastered, level: p.level, leader: p.leader, online: on(p), me: !!me.id && p.id === me.id, ...(p.pulli && { pulli: true }), ...(p.x && { x: p.x }) })),
     online: players.filter(on).length,
     feed: s.events.map(({ at, nickname, kind, text }) => ({ at, nickname, kind, text })),
   };

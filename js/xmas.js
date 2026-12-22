@@ -3,6 +3,7 @@
 import { RUETHER_BY_ID, SHOP } from './data.js';
 import { fighterStats, markFest } from './progress.js';
 import { completeDoor } from './advent.js';
+import { EXT, skinClass } from './ext.js';
 
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 const day0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -22,7 +23,8 @@ export function candles(d) {
 // ---------- Festliche Rüther (Spec §5.1) ----------
 export const FEST_SHARE = 0.12; // Anteil der neuen Spawns, vom 24. bis 29.12. doppelt
 export const festShare = s => (!s?.festive ? 0 : s.festiveDouble ? FEST_SHARE * 2 : FEST_SHARE);
-export const skinCls = inst => (inst?.skin === 'fest' ? ' x-fest' : inst?.skin === 'party' ? ' x-party' : ''); // v19: Partyhut
+// Jahr 2027: am eigenen Geburtstag tragen alle eigenen Rüther ohne Variante den Partyhut (EXT.hut, js/jahr/kern.js geburtstag)
+export const skinCls = inst => skinClass(inst?.skin, inst?.id) || (inst && !inst.skin && EXT.hut() ? ' x-party' : ''); // v19: Partyhut; Jahr 2027: Varianten der Monate (js/ext.js)
 
 // ---------- Team für Türchen und die großen Missionen ----------
 // Stärkstes eigenes Exemplar eines Rüthers; fehlt er, ein Leih-Exemplar (Level 1, normal). Das steht wie Moshe nie in save.box.
@@ -49,7 +51,7 @@ export function finishDoor(save, day, summary, s, rng = Math.random) {
   save.sats = nat(save.sats) - cost;
   const ok = summary?.result === 'success';
   const reward = ok ? completeDoor(save, day, s, rng) : null;
-  if (reward?.grand) markFest(save, reward.grand.id);
+  if (reward?.grand?.skin === 'fest') markFest(save, reward.grand.id);
   return { ok, reward, repeat: ok && !reward, cost };
 }
 
@@ -67,7 +69,7 @@ const X_ITEMS = {
   lockmodul: { name: 'Plätzchenduft', desc: 'Frisch aus Hildegards Ofen. 5 Minuten lang jede Minute 3 neue Rüthers direkt bei dir, alle in Fangreichweite. Die alten bleiben.', art: 'keks' },
   supercoin: { name: 'Schoko-Goldtaler', desc: 'Ein Wurf mit +50 % Fangchance. Wird beim Treffer verbraucht. Haltbar bis 2019.', art: 'taler' },
 };
-export const itemX = (id, on) => (on && X_ITEMS[id]) || null;
+export const itemX = (id, on) => (on && X_ITEMS[id]) || EXT.item(id) || null; // Jahr 2027: Monate benennen Artikel im Fenster um ({ name, desc, src })
 export const itemName = (id, on) => itemX(id, on)?.name || SHOP.find(i => i.id === id)?.name || id;
 
 // ---------- Ticker ----------

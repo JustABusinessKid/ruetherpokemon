@@ -8,12 +8,15 @@ const de = (n, digits) => n.toLocaleString('de-DE', { minimumFractionDigits: dig
 // auch wenn der Kurs gerade nicht lädt.
 const NEWS_MS = 9000;
 // v19: getChip() -> HTML eines Zusatz-Chips in derselben Zeile (Santa Rally, Crash), '' = keiner
-export function createTicker({ el, getLeaderId, getNews = () => [], getChip = () => '' }) {
+// Jahr 2027: getKurs() → undefined = wie bisher (eigener Abruf bei CoinGecko, bis 31.12.2026); ab 1.1.2027 kommt der echte Kurs aus der
+// Online-Welt (state.json, js/kurs.js): { eur, change } = anzeigen, null = keiner da (nichts zeigen). Dann ruft der Ticker nie selbst ab.
+export function createTicker({ el, getLeaderId, getNews = () => [], getChip = () => '', getKurs = () => undefined }) {
   let btc = null, at = 0, busy = false, newsAt = 0;
 
   function render() {
     const news = getNews(), line = news.length ? `<span class="t-news">${news[newsAt % news.length].replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</span>` : '';
-    const chip = getChip();
+    const chip = getChip(), k = getKurs();
+    if (k !== undefined) btc = k ? { eur: k.eur, eur_24h_change: k.change } : null;
     el.classList.toggle('hidden', !btc && !line && !chip);
     if (!btc) { el.innerHTML = line + chip; return; }
     const ch = btc.eur_24h_change;
@@ -23,7 +26,7 @@ export function createTicker({ el, getLeaderId, getNews = () => [], getChip = ()
       + chip;
   }
   async function load() {
-    if (busy) return;
+    if (busy || getKurs() !== undefined) return;
     busy = true;
     try {
       const res = await fetch(API, { signal: AbortSignal.timeout(TIMEOUT) });

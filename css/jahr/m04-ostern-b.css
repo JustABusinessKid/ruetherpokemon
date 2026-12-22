@@ -1,0 +1,55 @@
+/* Ostern und Frühjahrsputz: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m04b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m04-ostern"].
+   js/jahr/m04-ostern/welt.js look setzt dazu: ostern (26.3.–5.4.), putz (6.–30.4.), ostersonntag, aprilscherz. */
+
+/* ---------- Varianten: Overlay über dem echten Gesicht ---------- */
+.x-oster { --skin-inset: -46% -12% 26%; } /* Hasenohren stehen über dem Rahmen, der Haarreif liegt auf der Stirn */
+.x-oster::before { background-image: url(../../art/jahr/m04-ostern/b/skin-oster.png); }
+.x-putz::before { background-image: url(../../art/jahr/m04-ostern/b/skin-putz.png); } /* Kopftuch oben, Gummihandschuhe in den unteren Ecken */
+
+/* ---------- Ostern: Eiersuche. Jeder Rüther auf der Karte steckt in einem bemalten Ei, die Farbe des Eis ist die Seltenheit ---------- */
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon img.face { clip-path: ellipse(40% 46% at 50% 52%); border-color: transparent; background: none; box-shadow: none; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon::after { content: ''; position: absolute; inset: -17%; z-index: 2; pointer-events: none; background: url(../../art/jahr/m04-ostern/b/ei-normal.png) center / contain no-repeat; image-rendering: pixelated; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon.r-selten::after { background-image: url(../../art/jahr/m04-ostern/b/ei-selten.png); animation: map-bob 1.2s steps(1, end) infinite; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon.r-episch::after { background-image: url(../../art/jahr/m04-ostern/b/ei-episch.png); animation: map-bob .9s steps(1, end) infinite; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon.r-legendaer::after { background-image: url(../../art/jahr/m04-ostern/b/ei-legendaer.png); animation: map-bob .6s steps(1, end) infinite; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon.near::after { animation: map-hop .5s steps(1, end) infinite; } /* hüpft mit dem Gesicht (style.css) */
+/* Ostereier an den Markern: drei über jedem Arena-Schild, eins an jedem Stop */
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .arena-icon::before { content: ''; position: absolute; left: -8px; right: -8px; top: -19px; height: 20px; pointer-events: none; background: url(../../art/jahr/m04-ostern/b/deko-eier.png) center / contain no-repeat; image-rendering: pixelated; }
+body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .leaflet-marker-icon.stop-icon::after { content: ''; position: absolute; right: -6px; bottom: -4px; width: 14px; height: 14px; pointer-events: none; background: url(../../art/jahr/m04-ostern/b/deko-eier.png) 0 0 / auto 100% no-repeat; image-rendering: pixelated; }
+
+/* ---------- Frühjahrsputz: Wäscheleinen über den Arenen, Putzeimer an den Rüthern, Sperrmüllhaufen statt Dosenbier-Stops ---------- */
+body[data-jahr~="m04-ostern"][data-jahr~="putz"] .arena-icon::before { content: ''; position: absolute; left: -16px; right: -16px; top: -27px; height: 28px; pointer-events: none; background: url(../../art/jahr/m04-ostern/b/deko-leine.png) center / contain no-repeat; image-rendering: pixelated; }
+body[data-jahr~="m04-ostern"][data-jahr~="putz"] .spawn-icon::after { content: ''; position: absolute; left: -12px; bottom: -10px; z-index: 4; width: 24px; height: 24px; pointer-events: none; background: url(../../art/jahr/m04-ostern/b/deko-eimer.png) center / contain no-repeat; image-rendering: pixelated; }
+body[data-jahr~="m04-ostern"][data-jahr~="putz"] .stop-icon img, body[data-jahr~="m04-ostern"][data-jahr~="putz"] .stop-head-icon img { image-rendering: pixelated; }
+body[data-jahr~="m04-ostern"][data-jahr~="putz"] .stop-icon img { width: 32px; height: 32px; }
+
+/* ---------- Aprilscherz: vertauschte Gesichter. Es bleiben die echten Gesichter, nur falsch verteilt (alle <img> mit sprites/<rüther>.png) ---------- */
+body[data-jahr~="m04-ostern"][data-jahr~="aprilscherz"] img[src$="sprites/viktor.png"] { content: url(../../sprites/christian.png); }
+body[data-jahr~="m04-ostern"][data-jahr~="aprilscherz"] img[src$="sprites/christian.png"] { content: url(../../sprites/hildegard.png); }
+body[data-jahr~="m04-ostern"][data-jahr~="aprilscherz"] img[src$="sprites/hildegard.png"] { content: url(../../sprites/micha.png); }
+body[data-jahr~="m04-ostern"][data-jahr~="aprilscherz"] img[src$="sprites/micha.png"] { content: url(../../sprites/ramona.png); }
+body[data-jahr~="m04-ostern"][data-jahr~="aprilscherz"] img[src$="sprites/ramona.png"] { content: url(../../sprites/viktor.png); }
+/* Übernahme-Screen (Popup) */
+.m04b-ceo { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px; color: var(--ink); background: var(--gold); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.m04b-ceo img { width: 64px; height: 64px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--paper); }
+.m04b-ceo p { margin: 0; font: 700 15px/1.3 var(--font-body); }
+.m04b-liste { margin: 6px 0; padding-left: 20px; font: 700 14px/1.45 var(--font-body); text-align: left; } /* Popups sind mittig gesetzt: die Punkte standen links am Rand, der Text in der Mitte */
+
+/* ---------- Trödelalbum (Screen des Monats-Systems) ---------- */
+.m04b-album { display: flex; flex-direction: column; gap: 10px; }
+.m04b-kopf { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: start; }
+.m04b-kopf img { width: 48px; height: 48px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.m04b-kopf div { display: flex; flex-direction: column; gap: 4px; }
+.m04b-kopf b { font: 700 18px/1.15 var(--font-pixel); }
+.m04b-seite { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--paper); }
+.m04b-seite img { width: 28px; height: 28px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.m04b-seite span { margin-left: auto; font: 700 13px/1 var(--font-body); }
+.m04b-seite.voll span { color: var(--gold); }
+.m04b-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.m04b-stueck { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 8px; row-gap: 2px; padding: 8px; color: var(--ink-soft); background: var(--paper-2); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.m04b-stueck.da { color: var(--ink); background: var(--paper); }
+.m04b-bild { grid-row: 1 / 3; width: 48px; height: 48px; background: url(../../art/jahr/m04-ostern/b/troedel.png) 0 0 / 600% 400% no-repeat; image-rendering: pixelated; filter: brightness(0); opacity: .28; }
+.m04b-stueck.da .m04b-bild { filter: none; opacity: 1; }
+.m04b-stueck b { font: 700 14px/1.15 var(--font-pixel); overflow-wrap: anywhere; }
+.m04b-stueck .sub { font: 700 12px/1.3 var(--font-body); }
+@media (prefers-reduced-motion: reduce) { body[data-jahr~="m04-ostern"][data-jahr~="ostern"] .spawn-icon::after { animation: none !important; } }

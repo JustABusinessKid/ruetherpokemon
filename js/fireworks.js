@@ -350,7 +350,9 @@ export function createFireworks(canvas, opts = {}) {
     if (autoOn && clock >= autoNext) {
       autoNext = clock + 1500 + rnd() * 2300;
       const ax = (0.14 + rnd() * 0.72) * gw, ay = (0.14 + rnd() * 0.32) * gh;
-      if (rnd() < 0.08) salvo(ax, ay); else fire(ax, ay);
+      // Jahr 2027: autoColors = nur diese Palettenfarben (z. B. grün-lila am 31.10.), dann ohne bunte Batterie
+      if (autoColors) { const c = autoColors[Math.floor(rnd() * autoColors.length)]; fire(ax, ay, { color: c, color2: autoColors[(autoColors.indexOf(c) + 1) % autoColors.length] }); }
+      else if (rnd() < 0.08) salvo(ax, ay); else fire(ax, ay);
     }
     const ts = clock / 1000;
     wind = 5 * Math.sin(ts * 0.31) + 2 * Math.sin(ts * 0.83 + 1);
@@ -494,7 +496,7 @@ export function createFireworks(canvas, opts = {}) {
   }
 
   // ---------- Takt ----------
-  let rafId = 0, last = 0, paused = false, autoOn = false, autoNext = 0, fin = null, fAcc = 0, fN = 0;
+  let rafId = 0, last = 0, paused = false, autoOn = false, autoNext = 0, fin = null, fAcc = 0, fN = 0, autoColors = null;
   const idle = () => !autoOn && !fin && !n && !rn && !sn && !emN && !queue.length && !lit;
   function clear() { n = rn = sn = 0; queue.length = 0; for (const e of em) e.on = false; emN = 0; L?.fill(0); out?.fill(0); lit = false; ctx?.clearRect?.(0, 0, gw, gh); }
   // Schrittmodus: feste Zeit, ohne rAF. Lange Schritte werden in Teilschritte von höchstens 34 ms zerlegt.
@@ -596,7 +598,8 @@ export function createFireworks(canvas, opts = {}) {
   return {
     TYPES,
     // Dauerbetrieb: zufällige Raketen in ruhigem Takt (bei „Bewegung reduzieren“ nur eigene Raketen und das Finale)
-    start({ auto = true } = {}) { autoOn = !!auto && !reduced() && !fin; autoNext = clock + 600; wake(); },
+    // colors (Jahr 2027): Palettenindizes 0–8 (rot, gold, bernstein, türkis, grün, blau, lila, pink, weiß) für die zufälligen Raketen
+    start({ auto = true, colors = null } = {}) { autoColors = Array.isArray(colors) && colors.length ? colors : null; autoOn = !!auto && !reduced() && !fin; autoNext = clock + 600; wake(); },
     // Läuft aus: nichts Neues mehr, was fliegt, brennt ab; danach ist das Canvas leer und kein rAF mehr aktiv.
     // Kann gerade nichts laufen (pausiert, versteckt, kein rAF), wird sofort geleert.
     stop() { autoOn = false; queue.length = 0; for (const e of em) e.on = false; emN = 0; endFinale(false); if (canRun()) wake(); else { sleep(); clear(); } },
