@@ -2595,7 +2595,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, ...(M.bild?.bilder || []) /* ibiza:missionen */, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
-    await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));
+    await Promise.all([...ART, ...extra, ...foes, ...(M.bild?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
     bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
     mapCv = paintMap(st, th);

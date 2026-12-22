@@ -33,7 +33,7 @@ test('Unlimited Credits: angemeldet, zwei Varianten, zwölf Regale, alles vom St
   assert.ok(M && M.solo === 'ramona' && M.nofight && M.finish === 'goal' && M.bake.dir === 'art/ibiza/in-shop');
   for (const v of M.layouts[0].variants) {
     const st = start(v.id), u = st.units[0];
-    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.deepEqual(st.zug.ziel, [8, 20, 32]); assert.equal(st.objective.total, 33);
+    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.deepEqual(st.zug.ziel, [8, 20, 44]); assert.equal(st.objective.total, 45);
     const seen = new Set([`${Math.floor(u.x)},${Math.floor(u.y)}`]), q = [[Math.floor(u.x), Math.floor(u.y)]];
     while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (!seen.has(k) && st.walk.has(st.tiles[(y + dy) * st.w + x + dx])) { seen.add(k); q.push([x + dx, y + dy]); } } }
     for (const o of st.objs) assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => seen.has(`${o.x + dx},${o.y + dy}`)), `${o.ch} unerreichbar`);
@@ -121,15 +121,12 @@ for (const v of ['vormittag', 'bus']) test(`Unlimited Credits „${v}“: der Bo
   const out = [];
   for (const seed of [1, 2, 3, 7, 11]) {
     const { st, log } = bot(v, seed), z = w => log.filter(e => e.was === w);
-    out.push(`${Math.round(st.time / 1000)} s (${st.result} ${st.reason}, ${st.objective.done}/33, umgeworfen ${z('um').map(e => e.n).join('+') || 0}, Maita ${z('maita').length}, Abgaben ${z('ab').length}, Chaos ${st.meter.toFixed(2)}, festgehalten ${st.caught})`);
+    out.push(`${Math.round(st.time / 1000)} s (${st.result} ${st.reason}, ${st.objective.done}/45, umgeworfen ${z('um').map(e => e.n).join('+') || 0}, Maita ${z('maita').length}, Abgaben ${z('ab').length}, Chaos ${st.meter.toFixed(2)}, festgehalten ${st.caught})`);
     if (!process.env.LOCKER) assert.equal(st.result, 'success', `${v} Seed ${seed}: ${out.at(-1)}`);
   }
   console.log(`  ${v}: ${out.join('\n    ')}`);
 });
 
-test('Unlimited Credits: Wer nur stur das nächste Regal nimmt und lange Züge zieht, wirft ein Vielfaches um', () => {
-  const um = (b, l) => ['vormittag', 'bus'].flatMap(v => [1, 7].map(s => bot(v, s, l, b))).reduce((n, { log }) => n + log.filter(e => e.was === 'um').reduce((a, e) => a + e.n, 0), 0);
-  const klug = um(false, 5), stur = um(true, 11);
-  console.log(`  umgeworfen: aufmerksam ${klug}, stur ${stur}`);
-  assert.ok(stur > 1.5 * klug, `aufmerksam ${klug}, stur ${stur}`);
+test('Unlimited Credits: Wer nur stur das nächste Regal nimmt und auf niemanden achtet, bekommt Hausverbot', () => {
+  for (const v of ['vormittag', 'bus']) for (const lang of [5, 8, 11]) { const { st } = bot(v, 7, lang, true); assert.deepEqual([st.result, st.reason], ['fail', 'meter'], `${v}, Züge bis ${lang}`); }
 });

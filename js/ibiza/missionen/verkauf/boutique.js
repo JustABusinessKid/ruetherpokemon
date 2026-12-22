@@ -24,7 +24,7 @@ const REGALE = {
   n: ['w-andenken', 'Muschelkorb', 2, 'Die liegen draußen umsonst. Hier haben sie ein Preisschild. Besser.'],
   o: ['w-hut', 'Kappen', 1, 'Da steht IBIZA drauf. Falls ich vergesse, wo ich bin.'],
 };
-const offen = (o, w) => Math.max(0, w - REGALE[o.ch][2] + 1);   // so oft darf es bis zur Lieferung w leergekauft werden
+const offen = (o, w) => Math.max(0, w - REGALE[o.ch][2] + 1) + (w >= 3 ? 1 : 0);   // so oft darf es bis zur Lieferung w leergekauft werden (die letzte ist doppelt)
 export const WELLEN = 3;
 
 const zug = st => st.zug, ram = st => st.units[0];
@@ -192,15 +192,17 @@ function welle(st, ev, E) {
 const TUETE = ['tuete-a', 'tuete-b', 'tuete-c'];
 const glatt = new WeakMap(); // Tüte → gezeichnete Stelle (zwischen zwei Logik-Schritten weich)
 export const bild = {
+  gesichter: ['christian', 'viktor', 'maita'],
   bilder: [...TUETE.map(A), ...new Set(Object.values(REGALE).map(r => A(r[0])))],
   leiste: st => ({ text: 'Chaos im Laden', k: st.meter, low: st.meter >= 0.6 }),
   objekt(o, x, y, V) {
     const st = V.st;
     if (o.regal) {
       const n = offen(o, st.zug.welle) - o.count, hub = Math.sin(V.rt / 260 + o.id) * 2, an = st.units[0].busy?.obj === o.id;
-      if (n <= 0) { V.label(x, y - 6, 'leer', '#9AA0A6', 11); return true; }
-      V.g.fillStyle = `rgba(242,201,76,${0.16 + 0.14 * (Math.sin(V.rt / 240 + o.id) + 1) / 2})`; V.g.fillRect(x - 17, y - 20, 34, 38);
-      V.objArt(st.legend[o.ch].art, x + (an ? Math.round(Math.sin(V.rt / 50)) : 0), y - 12 + hub, 30);
+      if (n <= 0) { if (V.zoom > 0.7) V.label(x, y - 6, REGALE[o.ch][2] > st.zug.welle ? 'kommt noch' : 'leer', V.PAPER, 11); return true; }
+      const by = Math.round(y - 12 + hub), g = V.g; // Preistafel vor dem bunten Regal, sonst sieht man die Ware nicht
+      g.fillStyle = V.INK; g.fillRect(x - 16, by - 16, 32, 32); g.fillStyle = V.GOLD; g.fillRect(x - 14, by - 14, 28, 28); g.fillStyle = V.PAPER; g.fillRect(x - 12, by - 12, 24, 24);
+      V.objArt(st.legend[o.ch].art, x + (an ? Math.round(Math.sin(V.rt / 50)) : 0), by, 24);
       if (n > 1) V.label(x + 16, y - 20, `×${n}`, V.GOLD, 11);
       return true;
     }
@@ -210,7 +212,7 @@ export const bild = {
       if (weg > 0) { V.label(x, y, `${Math.ceil(weg / 1000)} s`, V.PAPER, 15); V.label(x, y + 16, 'bringt hoch', V.PAPER, 10); return true; }
       if (st.zug.tueten.length) V.circle(x, y, 22 + Math.sin(V.rt / 200) * 2, V.GREEN, 0.12);
       V.gesicht(wer, x, y - 3, 28);
-      V.label(x, y + 24, 'Abgabe', st.zug.tueten.length ? V.GREEN : V.PAPER, 11);
+      if (V.zoom > 0.7) V.label(x, y + 24, 'Abgabe', st.zug.tueten.length ? V.GREEN : V.PAPER, 11);
       return true;
     }
     if (o.ch === 'q') {
@@ -271,7 +273,7 @@ export const enemies = {
 const REG = ch => ({ art: A(REGALE[ch][0]), name: REGALE[ch][1], ms: 1200, quiet: true, n: 99 });
 export const credits = buehne('shop', {
   id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 600_000,
-  regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.004 }, padArt: A('schild'),
+  regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.004 },
   objective: { type: 'regel', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
   intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste. Christian und Viktor bringen alles aufs Zimmer.',
   hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um, geht zurück ins Regal und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links); sechs auf einmal senken das Chaos. Maita schnappt sich die letzte Tüte, der Spiegel lenkt sie ab, die Durchsage lockt alle nach vorn. Drei Lieferungen, dann die Kasse.',
@@ -306,7 +308,7 @@ export const credits = buehne('shop', {
     ],
     wellen: { 2: [{ type: 'iw-maita', at: [2, 8], dir: 0, patrol: [[2, 8, 2500], [12, 8, 2500], [12, 5, 2500]] }],
       3: [{ type: 'iw-touristin', at: [2, 8], dir: 0, patrol: [[2, 8, 3000, 0], [16, 8, 3000, 90]] }, { type: 'iw-touristin', at: [12, 13], dir: 0, patrol: [[12, 13, 3000, 270], [7, 10, 3000, 0], [7, 3, 3000, 90], [17, 3, 3000, 90]] }, { type: 'iw-tourist', at: [8, 9], dir: 270, patrol: [[8, 9, 3500, 270], [13, 5, 3500, 0], [2, 5, 3500, 90]] }] },
-    sagt: { 2: 'Zweite Lieferung: alle Regale wieder voll. Und Maita Krämer steht in der Tür.', 3: 'Letzte Lieferung! Draußen hält ein Reisebus.' },
+    sagt: { 2: 'Zweite Lieferung: alle Regale wieder voll. Und Maita Krämer steht in der Tür.', 3: 'Letzte Lieferung, doppelt so groß! Und draußen hält ein Reisebus.' },
   }, {
     id: 'bus', name: 'Der Reisebus steht draußen', desc: 'Vierzig Minuten Aufenthalt, und alle wollen in die Boutique. Die Gänge sind von Anfang an voll. Dafür kommt Maita erst, wenn der Bus wieder weg will.',
     enemies: [
@@ -316,6 +318,6 @@ export const credits = buehne('shop', {
     ],
     wellen: { 2: [{ type: 'iw-kundin', at: [8, 9], dir: 0, patrol: [[8, 9, 4000, 270], [7, 5, 4000, 90], [16, 5, 4000, 90]] }],
       3: [{ type: 'iw-maita', at: [2, 8], dir: 0, patrol: [[2, 8, 2500], [12, 8, 2500], [12, 5, 2500]] }] },
-    sagt: { 2: 'Zweite Lieferung! Es hat sich herumgesprochen, dass hier jemand alles kauft.', 3: 'Letzte Lieferung! Maita hat gehört, es gibt Handtaschen.' },
+    sagt: { 2: 'Zweite Lieferung! Es hat sich herumgesprochen, dass hier jemand alles kauft.', 3: 'Letzte Lieferung, doppelt so groß! Maita hat gehört, es gibt Handtaschen.' },
   }],
 });

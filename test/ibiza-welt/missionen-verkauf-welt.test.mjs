@@ -42,7 +42,7 @@ test('Unlimited Credits startet zu den Ladenzeiten; danach gehört der Laden Ram
 test('Gruppe verkauf: alle Bilder da, Texte ohne Emojis, Kennungen mit iw-', () => {
   for (const m of G.missions) {
     assert.equal(EVENT_BY_ID[m.id], m);
-    for (const p of [...Object.values(m.legend), ...Object.values(m.things), m.objective, { art: m.padArt }].map(D => D.art).concat(m.bild.bilder)) assert.ok(datei(`art/${p}.png`), p);
+    for (const p of [...Object.values(m.legend), ...Object.values(m.things), m.objective, ...(m.padArt ? [{ art: m.padArt }] : [])].map(D => D.art).concat(m.bild.bilder)) assert.ok(datei(`art/${p}.png`), p);
     assert.ok(!/\p{Extended_Pictographic}/u.test(JSON.stringify(m)), m.id);
   }
   for (const [id, T] of Object.entries(G.enemies)) { assert.ok(id.startsWith('iw-') && ENEMY_TYPES[id] === T); assert.ok(datei(T.face ? `sprites/${T.face}.png` : `art/${T.sprite}.png`), id); }
