@@ -2,7 +2,7 @@
 // Ablauf: anstehen (La Sal, Schlange gastro-la-sal) → Teller holen (in der Hand zu sehen) → an den Stationen bis zu fünf Sachen
 // auf den Teller (je Mahlzeit, Wochentag und Themenabend andere) → am Tisch hinsetzen und essen: erst dann wirkt, was drauf lag.
 // Getränke gibt es an der Getränkestation (sofort) und am Tisch (ein Kellner bringt sie).
-import { wirke, gilt, WT } from '../kern.js';
+import { wirke, gilt, sammle, WT } from '../kern.js';
 import { po, trank, ausschank, service, ALARM, HOSE, TROCKEN } from './bau.js';
 import { GERICHT, TELLER_MAX, st } from './stand.js';
 
@@ -18,11 +18,11 @@ function aufTeller(k, p) {
   if (t.length >= TELLER_MAX) { k.meld.push({ art: 'text', text: 'Der Teller ist voll. Höher stapelt nur Hildegard.' }); return; }
   t.push(p.id); k.meld.push({ art: 'text', text: `${p.name}: auf dem Teller (${t.length} von ${TELLER_MAX}).` });
 }
-// Posten vom Buffet: bestellen legt ihn auf den Teller, isst ist die Wirkung beim Essen. Mit Bedingung (Mahlzeit, Wochentag) steht er nur dann auf der Karte.
-function bf(id, name, text, isst, x = {}) { const p = po(id, name, text, null, { isst, ...(x.wenn && { versteckt: true }), ...x }); p.wirkung = k => aufTeller(k, p); GERICHT.set(p.id, p); return p; }
+// Posten vom Buffet: bestellen legt ihn auf den Teller, isst ist die Wirkung beim Essen (und erst dann steht er in der Sammlung). Mit Bedingung (Mahlzeit, Wochentag) steht er nur dann auf der Karte.
+function bf(id, name, text, isst, x = {}) { const p = po(id, name, text, null, { isst, ohneEintrag: true, ...(x.wenn && { versteckt: true }), ...x }); p.wirkung = k => aufTeller(k, p); GERICHT.set(p.id, p); return p; }
 function verzehre(k) {
   const s = st(k), namen = [];
-  for (const id of s.teller) { const p = GERICHT.get(id); if (p) { wirke(p.isst, k); namen.push(p.name); } }
+  for (const id of s.teller) { const p = GERICHT.get(id); if (p) { wirke(p.isst, k); sammle(k.s, 'gastro-speisen', id, k); namen.push(p.name); } }
   s.teller = [];
   if (namen.length) k.meld.push({ art: 'text', text: `Gegessen: ${namen.join(', ')}.` });
 }

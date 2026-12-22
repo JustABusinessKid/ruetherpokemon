@@ -24,7 +24,7 @@ export function po(id, name, text, wirkung, x = {}) { const { g, ...r } = x; ret
 // Alkohol zählt als Drink des Tages; wer voll ist, bekommt keinen mehr
 const VOLL = 'Für dich nur noch Wasser. Sagt die Theke. Freundlich. Zweimal.';
 export const trank = p => (p.wirkung && typeof p.wirkung === 'object' && !Array.isArray(p.wirkung) && p.wirkung.pegel >= 10
-  ? { ...p, wirkung: { ...p.wirkung, zaehle: 'gastro-drink' }, ...(!p.wenn && { wenn: { ohne: 'voll' }, sperre: VOLL }) } : p);
+  ? { ...p, wirkung: { ...p.wirkung, zaehle: 'gastro-drink' }, wenn: p.wenn ? { alle: [p.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: p.sperre || VOLL } : p);
 
 // Dieselben Posten an mehreren Ausschänken eines Lokals (Theke, Tische, Terrasse): je Ausschank eine Karte an ihrem Ort und eine Stelle
 // (oder an jedem Tisch eine). an: [{ k: 'tisch', ort, platz: 'theke' | 'tisch' | null (Mitte des Orts), jede, n, name, zeichen, sitz, bringt, text }]
@@ -82,3 +82,11 @@ export function mische(...teile) {
   }
   return out;
 }
+
+// Ein ganzes Lokal: Karte an allen Ausschänken, Regeln am Ort, Wirt, Belohnung für die ganze Karte (abschluss: wertet index.js jede Urlaubsminute aus)
+export function lokal(id, { karte, posten, an, orte = {}, runde, ...rest }) {
+  const { karten, punkte } = ausschank(id, { ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'gastro-cocktails', ...karte }, posten.map(trank), an);
+  return mische({ karten, punkte, orte, ...(runde && { abschluss: [{ karte: Object.keys(karten)[0], flag: `gastro-karte-${id}`, wirkung: { flag: { [`gastro-karte-${id}`]: true }, sammle: { 'gastro-hausrunde': `gastro-runde-${id}` }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', ...runde } }] }) }, rest);
+}
+// Stempel im Buffet-Pass
+export const stempel = id => ({ sammle: { 'gastro-buffet': `gastro-pass-${id}` } });
