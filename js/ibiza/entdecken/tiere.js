@@ -2,12 +2,9 @@
 // Sie reagieren (kommen, fliehen), lassen sich füttern und über mehrere Urlaubstage anfreunden (Gedächtnis freund: an so vielen Tagen
 // gefüttert oder stillgehalten), klauen (die Möwe nimmt den Teller) und füllen die Sammlung entdecken-tiere.
 import { hat, nimm, wirke } from '../kern.js';
-import { E, B, TIERE, FOTOS, und, HINWEISE } from './hilfen.js';
+import { E, B, TIERE, FOTOS, SARDINE, BROT, FEIGE, SCHOEN, plan, und, HINWEISE } from './hilfen.js';
 
-const REGEN = { wetter: ['regen', 'flut'] }, SCHOEN = { wetter: 'schoen' };
-// Tagesplan mit Ausweichen: Bei Regen und Flut gilt zu jeder Zeit der Ausweich-Eintrag (ohne Angabe: nicht zu sehen)
-const plan = (normal, regen = { weg: true }) => (regen === null ? normal : normal.flatMap(e => (e.weg ? [e] : [{ von: e.von, ...regen, wenn: REGEN }, e])));
-const SARDINE = E('sardine'), BROT = E('brotrest'), FEIGE = E('feige'), DOSE = E('f-leckerli');
+const DOSE = E('f-leckerli');
 const FUTTER = { [SARDINE]: 'Sardine geben', [BROT]: 'Brotreste hinstreuen', [FEIGE]: 'Feige geben', [DOSE]: 'Leckerli aus der Dose', 'liegen-broetchen': 'Brötchen teilen', 'gastro-teller': 'Den Teller hinstellen' };
 const BLEIBT = new Set([DOSE]);
 const ARTEN = {
