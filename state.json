@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797887391,
+ "lastMsgTime": 1797917116,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 197702,
+   "sats": 199963,
    "dex": 20,
    "trophies": 105,
    "mastered": 6,
    "level": 41,
-   "xp": 3420,
+   "xp": 3560,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797887391008
+   "t": 1797917116083
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1797917104408,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat Tür 22 im Adventskalender geschafft!",
+   "m": "KHu3NnJwgUQwwwAl"
+  },
   {
    "at": 1797879294794,
    "nickname": "Adolf",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
    "m": "Jhzi9INoVGsKklbu"
-  },
-  {
-   "at": 1796473372294,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Hildegard erschaffen!",
-   "m": "CG3PJMeUxvsJjzwc"
   }
  ],
  "wichtel": {
