@@ -15,7 +15,7 @@ export const jetzt = k => k.l.tag * 1440 + Math.floor(k.l.min);
 
 // Teile zu einem Paket zusammensetzen: Listen hängen aneinander, Tabellen verschmelzen (Sammlungen und Orte auch je Eintrag)
 const LISTEN = ['figuren', 'punkte', 'umwelt', 'nacht', 'sprueche', 'ereignisse', 'ansagen', 'wachen'];
-const TABELLEN = ['karten', 'dinge', 'groessen', 'zustaende', 'aktivitaeten', 'fahrzeuge'];
+const TABELLEN = ['karten', 'dinge', 'groessen', 'zustaende', 'aktivitaeten', 'fahrzeuge', 'schlangen'];
 export function fuege(id, ...teile) {
   const p = { id, orte: {}, sammlungen: {} };
   for (const key of LISTEN) p[key] = teile.flatMap(t => t[key] || []);

@@ -137,6 +137,10 @@ def klemmbrett(d):
     r(d, 23, 14, 29, 23, WOOD); r(d, 24, 16, 28, 22, WHITE); r(d, 25, 18, 27, 18, DARK); r(d, 25, 20, 27, 20, DARK); r(d, 13, 15, 18, 16, RED)
 
 
+def perlen(d):          # Gastgeber der Strandclubs: Leinen, Perlenkette, Tablett
+    r(d, 13, 15, 18, 15, GOLD); r(d, 15, 16, 16, 17, TEAL); r(d, 22, 18, 30, 19, (190, 196, 204)); r(d, 24, 13, 25, 17, PINK); r(d, 27, 14, 28, 17, GOLD)
+
+
 def flamingo():
     """Maskottchen: ein Mensch im Flamingo-Kostüm (rosa Bauch, langer Hals, Schnabel)."""
     im, d = new()
@@ -268,6 +272,36 @@ def i_blatt(d):         # Flipchartblatt mit Pyramide
     r(d, 5, 3, 26, 28, WHITE); r(d, 15, 7, 16, 9, RED); r(d, 13, 10, 18, 12, RED); r(d, 11, 13, 20, 15, GOLD); r(d, 9, 16, 22, 18, GOLD); r(d, 7, 19, 24, 21, TEAL); r(d, 9, 24, 20, 24, DARK)
 
 
+def i_fisch(d):
+    r(d, 6, 12, 21, 20, (120, 170, 210)); r(d, 9, 10, 18, 22, (120, 170, 210)); r(d, 22, 10, 25, 13, (90, 140, 190)); r(d, 22, 19, 25, 22, (90, 140, 190)); r(d, 20, 14, 23, 18, (90, 140, 190))
+    r(d, 9, 17, 18, 20, WHITE); r(d, 9, 13, 10, 14, INK); r(d, 13, 11, 13, 16, (90, 140, 190))
+
+
+def i_riff(d):          # Riff unter Wasser: Steine, Koralle, zwei Fische
+    r(d, 3, 18, 28, 27, (90, 110, 130)); r(d, 7, 14, 14, 18, (90, 110, 130)); r(d, 18, 15, 25, 18, (110, 130, 150)); r(d, 9, 8, 10, 14, RED); r(d, 7, 10, 12, 11, RED); r(d, 21, 9, 22, 15, PINK); r(d, 19, 11, 24, 12, PINK)
+    r(d, 13, 4, 17, 6, GOLD); r(d, 18, 5, 18, 5, GOLD); r(d, 5, 21, 8, 22, TEAL); r(d, 16, 22, 21, 23, (60, 160, 80))
+
+
+def i_horizont(d):      # die ganze Anlage, winzig, von weit draußen
+    r(d, 2, 20, 29, 25, (160, 220, 240)); r(d, 2, 17, 29, 19, SAND); r(d, 5, 11, 12, 16, WHITE); r(d, 14, 9, 20, 16, WHITE); r(d, 22, 12, 27, 16, WHITE)
+    for x in (6, 9, 15, 18, 23, 25):
+        r(d, x, 13, x, 14, BLUE)
+    r(d, 13, 12, 13, 16, WOOD); r(d, 11, 10, 15, 11, (60, 160, 80)); r(d, 4, 22, 9, 22, WHITE); r(d, 18, 23, 24, 23, WHITE)
+
+
+def flagge(farbe):
+    def paint(d):
+        r(d, 9, 2, 10, 29, WOOD); r(d, 11, 3, 25, 12, farbe); r(d, 11, 5, 23, 5, tuple(min(255, v + 40) for v in farbe)); r(d, 6, 28, 13, 30, SAND)
+    return paint
+
+
+def i_netz(d):          # Volleyballnetz mit Ball
+    r(d, 2, 8, 3, 29, WOOD); r(d, 28, 8, 29, 29, WOOD); r(d, 4, 9, 27, 10, WHITE); r(d, 4, 17, 27, 18, WHITE)
+    for x in range(6, 27, 4):
+        r(d, x, 11, x, 16, WHITE)
+    r(d, 13, 1, 18, 6, GOLD); r(d, 15, 1, 16, 6, WHITE)
+
+
 if __name__ == "__main__":
     figure("zauberer", DARK, (24, 24, 30), (40, 30, 26), legs=DARK, extra=zylinder)
     figure("saengerin", RED, (176, 59, 43), (240, 214, 130), legs=RED, shoes=GOLD, hair_style="long", extra=mikro)
@@ -286,10 +320,12 @@ if __name__ == "__main__":
     figure("luftmann", BLUE, (40, 100, 190), (150, 150, 156), legs=RED, hair_style="hat", extra=luft, bare_legs=True)
     figure("verleiher", TEAL, (40, 150, 140), (150, 150, 156), legs=SAND, hair_style="cap", skin=SKIN_D, extra=paddel, bare_legs=True)
     figure("retter", RED, (176, 59, 43), (240, 214, 130), legs=RED, hair_style="short", extra=fernglas, bare_legs=True)
+    figure("gastgeber", (250, 246, 230), (214, 206, 180), (60, 40, 30), legs=(214, 206, 180), shoes=WOOD, hair_style="tail", skin=SKIN_D, extra=perlen)
     figure("assistent", WHITE, (206, 212, 220), (70, 50, 40), legs=DARK, hair_style="short", extra=klemmbrett)
     flamingo()
     for n, f in [("stand", i_stand), ("scheibe", i_scheibe), ("karton", i_karton), ("burg-1", burg(1)), ("burg-2", burg(2)), ("burg-3", burg(3)), ("qualle", i_qualle),
                  ("boje", i_boje), ("insel", i_insel), ("flaschenpost", i_flaschenpost), ("fischer", i_fischer), ("muschel", i_muschel), ("kette", i_kette),
                  ("matratze", i_matratze), ("ball", i_ball), ("urkunde", i_urkunde), ("schild", i_schild), ("zettel", i_zettel), ("brille", i_brille), ("uhr", i_uhr),
-                 ("tuch", i_tuch), ("pendel", i_pendel), ("bild", i_bild), ("kuchen", i_kuchen), ("blatt", i_blatt)]:
+                 ("tuch", i_tuch), ("pendel", i_pendel), ("bild", i_bild), ("kuchen", i_kuchen), ("blatt", i_blatt),
+                 ("fisch", i_fisch), ("riff", i_riff), ("horizont", i_horizont), ("netz", i_netz), ("flagge-gruen", flagge((60, 160, 80))), ("flagge-gelb", flagge(GOLD)), ("flagge-rot", flagge(RED))]:
         icon(n, f)
