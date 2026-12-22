@@ -156,7 +156,7 @@ const brotkorb = (kurz, ort, i, sagt) => ({ id: E(`brot-${kurz}`), ort, platz: '
 
 export default {
   figuren: TIERLISTE.map(t => t.figur),
-  sammlungen: { [TIERE]: { name: 'Tiere der Anlage', text: 'Wer hier wirklich wohnt. Jedes hat einen Namen, ein Revier und seine Zeiten.', bild: B('t-katze-rot'), eintraege: [...TIERLISTE.map(t => t.eintrag), ...FERN],
+  sammlungen: { [TIERE]: { wenn: { gesammelt: { [TIERE]: 1 } }, name: 'Tiere der Anlage', text: 'Wer hier wirklich wohnt. Jedes hat einen Namen, ein Revier und seine Zeiten.', bild: B('t-katze-rot'), eintraege: [...TIERLISTE.map(t => t.eintrag), ...FERN],
     belohnung: [{ ab: 5, text: 'Fünf Tiere kennengelernt: 800 Sats vom Gärtner', wirkung: { sats: 800 } }, { ab: 12, text: 'Zwölf Tiere: eine Dose Sardinen aus der Küche', wirkung: { gib: { [SARDINE]: 4 }, ruf: { personal: 2 } } },
       { ab: 22, text: 'Zweiundzwanzig Tiere: 3.000 Sats', wirkung: { sats: 3000 } }, { alle: true, text: 'Alle Tiere: Ehrenmitglied im Tierschutzverein der Anlage (gibt es seit eben)', wirkung: { sats: 6000, laune: 20, tagebuch: 'Alle Tiere der Anlage kennengelernt. Sie kennen uns jetzt auch.' } }] } },
   dinge: {
@@ -186,7 +186,7 @@ export default {
       { sagt: 'Die Delfine springen. Du trittst in die Pedale. Es ist kein fairer Vergleich.', wirkung: [{ wenn: { einmal: E('delfinfreude') }, wirkung: { einmal: E('delfinfreude'), laune: 6 } }] }] },
   ],
   ereignisse: [
-    { id: E('flamingos'), name: 'Flamingos in den Salinen', text: 'In den Salinen stehen die Flamingos.', um: ['06:00', '19:30'], dauer: 80 },
+    { id: E('flamingos'), name: 'Flamingos in den Salinen', text: 'In den Salinen stehen die Flamingos.', um: ['05:35', '19:30'], dauer: 60 },
     { id: E('delfine'), name: 'Delfine vor dem Strand', text: 'Draußen vor dem Strand springen Delfine.', chance: 0.3, von: ['06:00', '10:00'], dauer: 50, wenn: { nicht: { wetter: 'flut' } }, tagebuch: 'Delfine vor dem Strand. Vom Ufer nur Punkte.' },
   ],
   aktivitaeten: {
