@@ -68,19 +68,23 @@ export function createWelt(env0) {
     nahe: (tags, r) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r)?.def || null : null; },
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
-  const sichern = () => { const u = fuehrer(), s = S(); if (u) { s.ort = { karte: karteId, x: Math.floor(u.x), y: Math.floor(u.y) }; if (s.in) s.fzg[s.in] = { tag: L.tag, karte: karteId, x: u.x, y: u.y }; } env.persist?.(); sichernAb = echt + 30_000; };
+  const sichern = () => { const u = fuehrer(), s = S(); if (u && !landung /* unterwegs auf eine andere Karte: Dort geht es weiter, auch wenn das Spiel beim Laden zugeht */) { s.ort = { karte: karteId, x: Math.floor(u.x), y: Math.floor(u.y) }; if (s.in) s.fzg[s.in] = { tag: L.tag, karte: karteId, x: u.x, y: u.y }; } env.persist?.(); sichernAb = echt + 30_000; };
+  // Was nur vom Dach über dem Kopf abhängt (Mittagshitze), meldet sich nicht an jeder Tür neu, und sein Ende gar nicht
+  const gemeldet = new Map(), amOrt = id => K.REG.zustaende.get(id)?.wenn?.draussen != null;
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
   function fertig(k, { nurMeld = false } = {}) {
-    const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand));
+    const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
-    for (const m of z) { effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
+    for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
     if (t.length || z.length) sag([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
     if (!nurMeld) ui?.hud(hud());
     return k;
   }
-  const sag = (t, ms = 2400) => { if (t) (v?.msg || env.toast || (() => {}))(t, ms); };
+  // Während die nächste Karte lädt, wartet die letzte Meldung (als Toast läge sie über der Knopfleiste)
+  let vorhin = null;
+  const sag = (t, ms = 2400) => { if (!t) return; if (!v && env.ui) vorhin = { t: vorhin && vorhin.t !== t ? `${vorhin.t.split(' · ').pop()} · ${t}` : t, ms: 3600 }; else (v?.msg || env.toast || (() => {}))(t, ms); };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
 
   // ---------- Die Gruppe: versetzen, Haltung, Plätze ----------
@@ -164,6 +168,9 @@ export function createWelt(env0) {
     s.vor += tagBeginn(L.tag + 1) + (um - K.TAG0) * K.MIN_MS - L.ms;
     effekt({ art: 'blende', gruppe: true });
     takt(0, true); sichern();
+    // Was die Nacht gebracht hat (Kater, Folgen von gestern, Bilanz), stand bisher nur im Tagebuch: Beim Aufwachen liest man es einmal
+    const l = s.buch.filter(e => e.tag === L.tag).map(e => e.text);
+    if (ui && l.length) nachher.push({ name: `${WT_NAME[K.WT[L.wt]]}, ${L.zeit}`, ohneMerk: true, rede: [{ sagt: l.slice(-4).join(' ') }] });
   }
   function komm(tags) {
     const u = fuehrer(), fig = u && W ? F.nahe(W, L, karteId, u.x, u.y, arr(tags), 40) : null;
@@ -775,7 +782,7 @@ export function createWelt(env0) {
     const neu = jetzt.filter(id => !alt.includes(id)), Zu = id => K.REG.zustaende.get(id) || {};
     if (neu.includes('zimmer-geduscht')) heile(s, 'dusche');
     if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(s, 'massage');
-    const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id));
+    const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id) && !amOrt(id));
     if (weg && !neu.length && !k.meld.some(m => m.text)) sag(`${Zu(weg).name}: vorbei.`, 2000);
     const stoert = warten && !warten.schlange && neu.find(id => id !== 'nass' && rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, betrunken); nass trocknet beim Sitzen
     if (stoert) wartenAus();
@@ -1066,6 +1073,8 @@ export function createWelt(env0) {
     else s.in = null;
     ui?.hud(hud()); if (akt) zeige(null);
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
+    if (vorhin) sag(vorhin.t, vorhin.ms);
+    vorhin = null; sichern(); // gleich gespeichert: Wer durch eine Tür geht und neu lädt, steht hinter der Tür
     return { takt, male, schirm, tipp, haltung, anFigur, umschauen, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)

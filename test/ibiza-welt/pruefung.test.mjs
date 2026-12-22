@@ -31,3 +31,16 @@ test('Sprechblasen: Reden zwei zugleich, liegen die Blasen übereinander statt a
   for (const a of rects) for (const b of rects) if (a !== b) assert.ok(a[0] >= b[2] || a[2] <= b[0] || a[1] >= b[3] || a[3] <= b[1], JSON.stringify([a, b]));
   assert.ok(K.REG && fakeG());
 });
+test('Spielstand: Geht das Spiel beim Laden der nächsten Karte zu, geht es dort weiter, und hinter jeder Tür ist sofort gespeichert', () => {
+  const T = testWelt({}), v = T.view('out', 60, 60);
+  T.welt.versetze('la-sal'); v.ebene.verlaesst();
+  assert.equal(T.welt.stand.ort.karte, 'la-sal', 'das Verlassen überschreibt das Ziel nicht');
+  T.view('la-sal', 22, 28); assert.equal(T.welt.stand.ort.karte, 'la-sal');
+  T.view('gym', 6, 6); assert.deepEqual([T.welt.stand.ort.karte, T.welt.stand.ort.x], ['gym', 6], 'durch eine Tür: gleich gespeichert');
+});
+test('Meldungen: Die Mittagshitze meldet sich nicht an jeder Tür neu', () => {
+  const T = testWelt({}); let v = T.view('out', 150, 172); T.welt.stelle({ zeit: '13:30', tag: 'mo' }); T.vor(1); T.vor(1);
+  assert.ok(T.welt.hud().zust.some(z => z.id === 'weltlauf-mittagshitze'));
+  for (let i = 0; i < 3; i++) { v.ebene.verlaesst(); v = T.view('gym', 6, 6); T.vor(1); v.ebene.verlaesst(); v = T.view('out', 150, 172); T.vor(1); }
+  assert.ok(T.e.gesagt.filter(t => /Mittagshitze/.test(t)).length <= 1, T.e.gesagt.filter(t => /Mittag/.test(t)).join('|'));
+});
