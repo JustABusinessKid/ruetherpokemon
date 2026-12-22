@@ -231,7 +231,7 @@ export function floodDraw(g, v, s, t, level, tw, th) {
   }
   // Treibgut: Liegen, Schwimmtiere, Dosenbier, Koffer
   const vx0 = v.x0 * TILE - 20, vy0 = v.y0 * TILE - 20, vx1 = v.x1 * TILE + 20, vy1 = v.y1 * TILE + 20, SPAN = 520;
-  for (let i = 0; i < (q > 0 ? TOYS : 140); i++) {
+  for (let i = 0, n = Math.min(q > 0 ? TOYS : 140, Math.ceil(W * H / 90_000)); i < n; i++) { // ibiza:missionen: kleine Innenkarten bekommen entsprechend weniger Treibgut
     const hx = rnd(i, 1, 90) * W;
     if (hx < vx0 - 80 || hx > vx1 + 80) continue;
     const ph = ((t * (9 + rnd(i, 3, 90) * 14) / 1000 + rnd(i, 4, 90) * SPAN) % SPAN) / SPAN, y = rnd(i, 2, 90) * H + (ph - 0.5) * SPAN;

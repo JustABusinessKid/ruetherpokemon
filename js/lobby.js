@@ -66,7 +66,11 @@ const hasItem = (save, m) => !m.needsItem || save.items?.[m.needsItem] >= 1;
 // Zusammenführung: dieselbe Stelle hatte m07-splash-a mit dem Feld lobby: [von, bis] gebaut; es gilt race: { from, to } für alle
 // (m05-rennen, m07-tretboot, m09-kanu; Test test/jahr/naehte.test.mjs).
 const raceTag = (s, ende) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d + (ende ? 1 : 0)).getTime(); };
-export const raceExtra = (t = now()) => Object.values(EVENT_BY_ID).filter(m => m?.race?.from && +t >= raceTag(m.race.from) && (!m.race.to || +t < raceTag(m.race.to, true)));
+// >>> ibiza:missionen  Warum: „Lobby-Rafting“ startet aus der Ibiza-Welt ins Quest-Rennen. race: { welt: true } = ohne Zeitraum, sobald die
+// Welt geladen ist (ihre Missionen stehen erst dann in EVENT_BY_ID); open({ mode, missionId }) öffnet die Lobby mit dieser Wahl.
+const weltRennen = m => !!m?.race?.welt;
+// <<<
+export const raceExtra = (t = now()) => Object.values(EVENT_BY_ID).filter(m => weltRennen(m) || (m?.race?.from && +t >= raceTag(m.race.from) && (!m.race.to || +t < raceTag(m.race.to, true))));
 const raceMission = (id, mode) => MISSION_BY_ID[id] || (mode === 'race' && raceExtra().find(m => m.id === id)) || null;
 // <<<
 const missionsFor = (save, mode) => (mode === 'coop' ? MISSIONS.filter(m => !m.solo && hasItem(save, m)) : mode === 'race' ? [...MISSIONS.filter(m => hasItem(save, m)), ...raceExtra()] : []); // jahr:m05-mai-a: dazu raceExtra()
@@ -540,12 +544,12 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
   });
 
   return {
-    open() {
+    open(wahl = null) {
       makeLink();
       $('.mp-apk').classList.toggle('hidden', /iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent || '')); // iPhone: keine APK anbieten
       isOpen = true;
       link.keepAwake(true);
-      if (!inRoom()) { them = null; game = null; mine.ready = false; mine.chosen = getSave().team.slice(0, LIMIT[mode]); refreshPicks(); }
+      if (!inRoom()) { them = null; game = null; mine.ready = false; mine.chosen = getSave().team.slice(0, LIMIT[mode]); refreshPicks(); if (wahl) setMode(wahl.mode, wahl.missionId); /* ibiza:missionen */ }
       el.querySelector('.mp-scroll').scrollTop = 0;
       render();
     },

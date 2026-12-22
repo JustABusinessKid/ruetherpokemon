@@ -1,0 +1,232 @@
+// „Abreise“, das Finale: alle fünf Rüthers, vier Abschnitte auf echten Karten (Flügel 3000, Außenkarte, Personalbereich, Dach der Lobby),
+// verbunden über start.weiter (regen.js). Der Koffer mit 70 Prozent mehr Inhalt ist die Mechanik: packen und gemeinsam zudrücken, zu
+// mehreren tragen (im tiefen Wasser schwimmt er), durch zwei Rolltore bringen, die jemand offen halten muss, und im Sturm aufs Landekreuz.
+import { buehne } from '../buehne.js';
+import { INNEN } from './innen.gen.js';
+import { AUSSEN } from './aussen.gen.js';
+import { A, felder } from './land-unter.js';
+
+export const ALLE = ['christian', 'hildegard', 'micha', 'viktor', 'ramona'];
+const GRUND = { timeMs: null, nofight: true, units: 5, besetzung: ALLE };
+const KOFFER = { art: A('q-koffer70'), label: 'Der Koffer', last: { r: 2.3, mal: [0.28, 0.5, 0.7, 0.88, 1], schwimmt: 0.95 } };
+const KRAEMER = {
+  maita: { sus: ['Ach. Ihr reist auch ab?'], talk: ['Wir haben einen Transfer. Privat. Er kommt nur gerade nicht.', 'Unser Gepäck ist schon geflogen. Mit eigenem Sitzplatz.', 'Das ist EIN Koffer? Mutig.', 'Wir müssen uns unbedingt mal treffen. Zu Hause. Wir melden uns!'], calm: ['Ich muss weiter. Termine.'] },
+  joerg: { sus: ['Moment. Sind Sie hier zuständig?'], talk: ['Das Zimmer kostet normalerweise vierhundert. Die Nacht. Trocken.', 'Ich habe in der Apotheke angerufen. Die sagen, das Wasser geht zurück.', 'Business hat Vorrang. Auch beim Schwimmen.'], calm: ['Ich muss dann auch wieder.'] },
+};
+
+// ---------- 1: Packen ----------
+const ZEUG = (art, name, only, onlyText, say) => ({ art: A(art), name, ms: 1200, quiet: true, gives: 'zeug', n: 1, only, onlyText, done: 'Kommt mit!', say });
+const packen = buehne('wing-3000', {
+  ...GRUND, id: 'iw-abreise-1', name: 'Abreise: Der Koffer', finish: 'goal', padArt: 'q-aushang', bake: INNEN['wing-3000'], start: [21, 24],
+  objective: { type: 'do', label: 'Alles einpacken und den Koffer zudrücken', art: A('q-koffer70') },
+  intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf, und durch die Halle kommt Gabrielle. Der Koffer steht im Flur und ist leer. Der Inhalt liegt in acht Zimmern, weil jeder Rüther sein Lager woanders hatte. Es ist 70 Prozent mehr als bei der Anreise. Christian nennt es Rendite.',
+  hint: 'Jeder trägt nur sein eigenes Zeug: Christian das Bier, Hildegard die Brötchen, Micha die Hardware-Wallets, Ramona die Tüten, Viktor das Duschgel, ungeöffnet. Handtuch-Schwäne und Bademäntel nimmt jeder. Alles in den Koffer im Flur. Ist er voll, müssen sich alle fünf daraufsetzen: Alle zum Koffer schicken, dann den Verschluss antippen.',
+  texts: {
+    success: 'Klick. Er ist zu. Fünf Rüthers sitzen auf einem Koffer, und keiner traut sich aufzustehen. Micha sagt, so fühlt sich ein volles Backup an.',
+    fail: 'Der Koffer bleibt offen.',
+    flut: 'Das Wasser war schneller. Im Flur treiben vierzig Brötchen, zwei Schwäne und ein Duschgel. Das Duschgel ist zum ersten Mal nass.',
+  },
+  lines: { maita: KRAEMER.maita, joerg: KRAEMER.joerg },
+  things: { zeug: { art: A('q-tueten'), label: 'Zeug', slow: 0.85 } },
+  legend: {
+    a: ZEUG('q-palette', 'Palette Dosenbier', 'christian', 'Das ist Christians Bier. Er zählt es.', 'Vierundzwanzig Dosen. Zu Hause sind die 70 Prozent mehr wert.'),
+    b: ZEUG('q-broetchen', 'Hildegards Brötchen', 'hildegard', 'Finger weg, das sind Hildegards Brötchen.', 'Vom Buffet. Vierzig Stück. Man weiß ja nie, was es im Flugzeug gibt.'),
+    m: ZEUG('q-wallet', 'PS3-Hardware-Wallets', 'micha', 'Micha sagt, nur er darf die anfassen. Wegen der Antistatik.', 'Restbestand. Der Strand war noch nicht so weit.'),
+    t: ZEUG('q-tueten', 'Tüten aus der Boutique', 'ramona', 'Ramona sieht dich an. Du stellst die Tüten wieder hin.', 'Unlimited Credits. Der Zettel hängt noch dran.'),
+    d: ZEUG('q-duschgel', 'Duschgel, ungeöffnet', 'viktor', 'Das trägt Viktor selbst. Als Beweisstück.', 'Zwei Wochen, volle Flasche. Ungeschlagen logisch.'),
+    s: ZEUG('q-schwan', 'Handtuch-Schwan', null, null, 'Der war im Preis drin.'),
+    e: ZEUG('q-bademantel', 'Bademantel', null, null, 'Da steht der Name vom Hotel drauf. Also gehört er zum Andenken.'),
+    k: { art: A('q-koffer70'), name: 'Der Koffer', ms: 700, quiet: true, needs: 'zeug', goal: true, n: 14, tall: false, done: 'Passt noch.' },
+    z: { art: A('q-tafel'), name: 'Verschluss', ms: 5000, quiet: true, goal: true, nach: 'k', nachText: 'Da liegt noch Zeug in den Zimmern.', zu: 5, zuText: 'Zu wenig Gewicht. Alle fünf müssen drauf.', done: 'KLICK!', say: 'Keiner bewegt sich.' },
+    // Fundstücke
+    f: { art: 'q-tuerschild', name: 'Schild an der Tür', ms: 1200, quiet: true, done: 'Gelesen.', say: '„Bitte nicht stören.“ Hing zwei Wochen. Viktor hat es ernst genommen.' },
+    g: { art: 'q-zettel', name: 'Rechnung der Minibar', ms: 1200, quiet: true, done: 'Eingesteckt.', say: 'Ein Wasser, sechs Euro. Christian rechnet es in Sats um und muss sich setzen.' },
+  },
+  setze: { '.': [[13, 8], [31, 8], [7, 20], [7, 21], [31, 20], [41, 20]], /* hier standen gemalte Gäste, das Bild ist jetzt leer */ P: [[23, 24], [22, 23]], k: [[22, 18]], z: [[21, 17]], f: [[36, 13]], g: [[14, 15]] },
+  flut: {
+    start: 0.02, rate: 0.085, ende: 0.62, tief: 0.4, tempo: { viktor: 0.8 },
+    hoehe: { grund: 0.27, rau: 0.03, punkte: [[22, 25, 8, -0.2], [22, 14, 20, -0.08]] },
+    strom: [{ r: [21, 16, 23, 23], v: [0, -0.2] }],
+    stufen: [{ ab: 0.12, text: 'Es kommt durch die Halle. Leise, aber es kommt.' }, { ab: 0.3, text: 'Der Flur steht unter Wasser. Die Pantoffeln sind schon abgereist.' }, { ab: 0.5, text: 'Jetzt aber.' }],
+    wetter: { rain: 0.7, dark: 0.55, storm: 0.6 },
+  },
+  layout: { id: 'fluegel' },
+  variants: [{
+    id: 'checkout', name: 'Check-out war um elf', desc: 'Die Putzkolonne will den Flur haben, der Page will den Koffer sehen. Das Zeug liegt so, wie es zwei Wochen lang lag.',
+    patch: felder({ a: [[2, 10], [25, 25]], b: [[6, 25], [42, 10]], m: [[19, 19], [32, 10]], t: [[35, 25], [1, 25]], d: [[30, 25], [40, 25]], s: [[8, 19], [36, 19]], e: [[2, 14], [26, 24]] }),
+    enemies: [
+      { type: 'iw-wischer', at: [6, 14], dir: 0, patrol: [[6, 14, 1500], [19, 14, 1500], [38, 14, 1500], [27, 15, 800]] },
+      { type: 'iw-page', at: [26, 15], dir: 0, patrol: [[26, 15, 2500, 0], [40, 15, 2000, 180]] },
+      { type: 'maita', at: [12, 13], dir: 180, look: [180, 0, 90], talks: 4500 },
+    ],
+  }, {
+    id: 'geraeumt', name: 'Zimmer schon geräumt', desc: 'Die Kolonne war schneller: Alles liegt jetzt in anderen Zimmern, ordentlich gestapelt. Dafür steht Jörg im Flur und erklärt jedem, was so ein Zimmer normalerweise kostet.',
+    patch: felder({ a: [[32, 10], [40, 25]], b: [[19, 19], [2, 10]], m: [[1, 25], [35, 25]], t: [[25, 25], [42, 10]], d: [[6, 25], [8, 19]], s: [[30, 25], [26, 24]], e: [[41, 14], [2, 14]] }),
+    enemies: [
+      { type: 'iw-wischer', at: [38, 13], dir: 180, patrol: [[38, 13, 1500], [24, 13, 1500], [5, 13, 1500]] },
+      { type: 'iw-brite', at: [10, 15], dir: 0, patrol: [[10, 15, 1500], [34, 15, 1500]] },
+      { type: 'joerg', at: [29, 14], dir: 0, look: [0, 180, 270], talks: 5000 },
+    ],
+  }],
+});
+
+// ---------- 2: Durch die Anlage ----------
+const anlage = buehne('out', {
+  ...GRUND, id: 'iw-abreise-2', name: 'Abreise: Der Flughafenbus', finish: 'goal', padArt: 'q-aushang', start: [75, 114],
+  objective: { type: 'do', label: 'Den Koffer zum Flughafen bringen', art: A('q-koffer70') },
+  intro: 'Der Flughafenbus wartet an der Vorfahrt. Der Koffer wiegt so viel wie Christian und Micha zusammen. Dazwischen liegt die Anlage, und die Anlage liegt unter Wasser.',
+  hint: 'Einer nimmt den Koffer, die anderen laufen mit: Je mehr Rüthers neben ihm gehen, desto schneller. Tippe die Gesichter an, um einzelne vorzuschicken. Wo das Wasser tief ist, vor allem auf der Straße, schwimmt der Koffer, da reicht einer. Erst zum Bus. Wer erwischt wird, steht fest, aber zu viert geht es weiter.',
+  texts: {
+    success: 'Die Küchentür am Lieferhof ist offen. Hinter euch fährt der Flughafenbus los. Seitwärts. Ohne Fahrer.',
+    fail: 'Der Koffer bleibt, wo er ist.',
+    burnt: 'Die Charter-Haunebu ist weg. Ihr verlängert um eine Nacht. Der Koffer verlängert auch. Er liegt im Pool.',
+  },
+  oven: { ms: 540_000, labels: ['Boarding: später', 'Boarding: bald', 'Boarding: jetzt', 'Boarding: letzter Aufruf!'] },
+  lines: { maita: KRAEMER.maita, joerg: KRAEMER.joerg, animateur: { talk: ['Abschieds-Aquagym! Alle! Auch der Koffer!', 'Ihr wollt schon weg? Heute ist Bingo!'] } },
+  things: { koffer: KOFFER, bier: { art: 'q-dose', label: 'Dosenbier', throw: { range: 6, r: 6, ms: 12_000, text: 'Zisch!' } } },
+  legend: {
+    k: { art: A('q-koffer70'), name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Und hoch. Nein, HOCH.' },
+    b: { art: A('q-bus'), name: 'Flughafenbus', ms: 3500, quiet: true, needs: 'koffer', keep: true, goal: true, cp: true, done: 'Straße gesperrt!', say: 'Der Fahrer sitzt auf dem Dach. „Flughafen? Straße ist weg. Aber auf der Lobby landet heute was. Hintenrum, durch den Lieferhof.“' },
+    l: { art: A('q-tafel'), name: 'Tür am Lieferhof', ms: 2500, quiet: true, needs: 'koffer', goal: true, nach: 'b', nachText: 'Erst mal zum Bus. Vielleicht fährt er ja.', done: 'Rein da!', say: '„Nur für Personal.“ Heute sind wir Personal.' },
+    c: { art: 'q-dose', name: 'Kiste Dosenbier', ms: 700, quiet: true, gives: 'bier', say: 'Wegzehrung. Oder Verhandlungsmasse.' },
+    g: { art: A('q-gully'), name: 'Gully', n: 0, zone: { r: 1.6, a: 4500, b: 3000, hold: 2200, cd: 5000, text: 'Strudel!', color: '#E8D3A6' } },
+    f: { art: A('q-flamingo'), name: 'Flamingo', ms: 1200, quiet: true, done: 'Quietsch.', say: 'Er will mit. Der Koffer ist aber zu.' },
+    p: { art: 'q-foto', name: 'Vergessenes Urlaubsfoto', ms: 1500, quiet: true, done: 'Eingesteckt.', say: 'Fünf Rüthers am Pool, erster Tag. Alle weiß. Einer im Schatten, trocken, dagegen.' },
+  },
+  setze: { P: [[77, 115]], k: [[79, 113]], c: [[71, 93]], f: [[84, 97]], p: [[80, 104]], l: [[67, 41]] },
+  flut: {
+    feld: 'art/ibiza/flood.png', hoehe: AUSSEN, start: 0.43, rate: 0.03, hoechst: 0.58, tief: 0.42, tiefMal: 0.8, tempo: { viktor: 0.8 },
+    strom: [{ r: [77, 44, 87, 49], v: [0.3, 0.15] }, { r: [70, 36, 76, 43], v: [0.2, 0.2] }, { r: [89, 60, 95, 71], v: [-0.12, 0.3] }],
+    stufen: [{ ab: 0.5, text: 'Auf der Straße fährt jetzt ein Tretboot. Es blinkt.' }],
+    wetter: { rain: 1, dark: 0.85, storm: 0.9 },
+  },
+  layout: { id: 'anlage' },
+  variants: [{
+    id: 'vorfahrt', name: 'Bus an der Vorfahrt', desc: 'Der Bus steht am Rondell, bis zu den Fenstern. Security hat die Zufahrt zum Lieferhof gesperrt, und auf der Terrasse des Xtra Time feiern die Engländer das Wetter.',
+    patch: felder({ b: [[86, 60]], g: [[84, 47], [92, 64]] }),
+    enemies: [
+      { type: 'iw-brite', at: [70, 90], dir: 0, patrol: [[70, 90, 1500], [79, 93, 1500], [84, 86, 1500]] },
+      { type: 'iw-brite', at: [80, 100], dir: 180, patrol: [[80, 100, 1500], [74, 97, 1500], [82, 92, 1500]] },
+      { type: 'animateur', at: [87, 80], dir: 180, look: [180, 90, 135], talks: 5000 },
+      { type: 'maita', at: [83, 56], dir: 90, look: [90, 60, 120], talks: 4500 },
+      { type: 'iw-security', at: [84, 49], dir: 90, patrol: [[84, 49, 1500], [78, 44, 1500], [72, 38, 2000]] },
+      { type: 'iw-security', at: [66, 38], dir: 0, look: [0, 45, 90] },
+    ],
+  }, {
+    id: 'stichstrasse', name: 'Bus hinter dem Theater', desc: 'Der Bus ist bis in die Stichstraße am Freilichttheater getrieben und steckt dort quer. Mehr Wasser, mehr Strömung, und Jörg Krämer verhandelt mit dem Fahrer.',
+    patch: felder({ b: [[90, 69]], g: [[84, 47], [88, 55]] }),
+    over: { flut: { feld: 'art/ibiza/flood.png', hoehe: AUSSEN, start: 0.5, rate: 0.025, hoechst: 0.6, tief: 0.42, tiefMal: 0.8, tempo: { viktor: 0.8 },
+      strom: [{ r: [77, 44, 87, 49], v: [0.4, 0.2] }, { r: [70, 36, 76, 43], v: [0.3, 0.3] }, { r: [89, 60, 95, 71], v: [-0.2, 0.45] }],
+      stufen: [{ ab: 0.55, text: 'Die Liegen der ersten Reihe sind jetzt die letzte Reihe.' }], wetter: { rain: 1, dark: 1, storm: 1 } } },
+    enemies: [
+      { type: 'iw-brite', at: [76, 88], dir: 0, patrol: [[76, 88, 1500], [84, 84, 1500], [79, 94, 1500]] },
+      { type: 'iw-page', at: [87, 74], dir: 90, patrol: [[87, 74, 1500], [87, 82, 1500]] },
+      { type: 'joerg', at: [92, 66], dir: 90, look: [90, 120, 60], talks: 5500 },
+      { type: 'animateur', at: [82, 57], dir: 0, look: [0, 90, 45], talks: 5000 },
+      { type: 'iw-security', at: [80, 45], dir: 0, patrol: [[80, 45, 1500], [72, 38, 1500], [66, 37, 1500]] },
+    ],
+  }],
+});
+
+// ---------- 3: Nur für Personal ----------
+const HEBEL = (name, x) => ({ art: A('q-hebel'), name, n: 0, tor: { felder: x, r: 1.6 } });
+const personal = buehne('personal', {
+  ...GRUND, id: 'iw-abreise-3', name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
+  objective: { type: 'do', label: 'Den Koffer die Treppe hochtragen', art: A('q-treppe') },
+  intro: 'Durch die Küche aufs Dach, hat der Busfahrer gesagt. Er hat nicht gesagt, dass die Rolltore zufallen, sobald man den Hebel loslässt. Und dass der Koch seit zwei Wochen einen Brötchendieb sucht.',
+  hint: 'Ein Rolltor ist nur offen, solange jemand am Hebel steht. Einer hält innen, die anderen gehen mit dem Koffer durch, dann hält draußen einer für den Letzten. Vor der Treppe sind es zwei Tore hintereinander mit zwei Hebeln in zwei Räumen: Zwei halten, drei tragen. Hoch geht es nur zu dritt. Die Ofenklingel lockt den Koch weg.',
+  texts: {
+    success: 'Drei tragen, zwei halten, einer flucht. Das sind sechs, sagt Micha. Der Koffer ist auf dem Dach. Der Koch hat vierzig Brötchen erkannt. Am Geruch.',
+    fail: 'Der Koffer bleibt im Personalbereich. Er bekommt einen Schichtplan.',
+    flut: 'Die Küche ist vollgelaufen. Der Koch steht auf der Arbeitsplatte und ruft die Gerichte aus. Alles ist jetzt Suppe.',
+  },
+  things: { koffer: KOFFER },
+  legend: {
+    k: { art: A('q-koffer70'), name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.' },
+    u: HEBEL('Hebel: Tor zur Anlieferung', [[37, 14], [38, 14]]),
+    v: HEBEL('Hebel: Treppentor vorn', [[39, 10]]),
+    q: HEBEL('Hebel: Treppentor hinten', [[39, 9]]),
+    t: { art: A('q-treppe'), name: 'Treppe aufs Dach', ms: 6000, noise: 6, needs: 'koffer', goal: true, zu: 3, zuText: 'Der muss zu dritt hoch. Mindestens.', done: 'Oben!' },
+    o: { art: 'q-oven', name: 'Ofenklingel', ms: 1200, quiet: true, n: 99, cd: 25_000, fuse: { ms: 2500, r: 16, text: 'DING! DING! DING!' }, done: 'Aufgezogen.', say: 'Gleich klingelt es. Dann rennt jeder, der kochen kann. Und Hildegard.' },
+    // Fundstücke
+    f: { art: 'q-aushang', name: 'Dienstplan', ms: 1200, quiet: true, done: 'Gelesen.', say: '„Rüther, H.: Buffet, 05:45, täglich.“ Sie haben sie eingeplant.' },
+    w: { art: 'q-weinschrank', name: 'Kühlschrank im Personalraum', ms: 1500, quiet: true, done: 'Zu. Schnell.', say: 'Vierzig Brötchen, beschriftet: „Beweismittel“.' },
+    s: { art: 'q-box', name: 'Kiste im Fundbüro', ms: 1500, quiet: true, done: 'Durchgesehen.', say: 'Eine PS3, abgegeben am ersten Tag. „Defekt oder Kunst“, steht auf dem Zettel. Micha hat Tränen in den Augen.' },
+  },
+  setze: { P: [[42, 18], [41, 20]], k: [[37, 19]], u: [[33, 20], [35, 12]], t: [[40, 4]], o: [[19, 21]], f: [[28, 13]], w: [[33, 4]], s: [[6, 6]] },
+  flut: {
+    start: 0, rate: 0.075, ende: 0.62, tief: 0.4, tempo: { viktor: 0.8 },
+    hoehe: { grund: 0.2, rau: 0.03, punkte: [[40, 19, 9, -0.12], [39, 5, 5, 0.25], [10, 19, 9, -0.05]] },
+    stufen: [{ ab: 0.14, text: 'Es kommt vom Lieferhof nach. Die Zwiebeln schwimmen vor.' }, { ab: 0.32, text: 'In der Spülküche spült es sich jetzt von selbst.' }, { ab: 0.48, text: 'Klack. Notbeleuchtung.', dunkel: true }],
+    wetter: { rain: 0.5, dark: 0.4, storm: 0.5 },
+  },
+  layout: { id: 'personal' },
+  variants: [{
+    id: 'kueche', name: 'Küche und Wäscherei', desc: 'Die Hebel für das Treppentor hängen in der Wäscherei und ganz hinten in der Küche. Die Küche gehört dem Koch.',
+    patch: felder({ v: [[16, 8]], q: [[22, 17]] }),
+    enemies: [
+      { type: 'iw-koch', at: [6, 18], dir: 0, patrol: [[6, 18, 2000], [17, 18, 1500], [15, 21, 1500]] },
+      { type: 'iw-wischer', at: [21, 7], dir: 180, patrol: [[21, 7, 1500], [16, 5, 1500]] },
+      { type: 'iw-security', at: [3, 12], dir: 0, patrol: [[3, 12, 2000], [22, 12, 1500], [33, 12, 2000]] },
+      { type: 'iw-page', at: [32, 7], dir: 90, look: [90, 180] },
+    ],
+  }, {
+    id: 'fundbuero', name: 'Fundbüro und Spülküche', desc: 'Heute hängen die Hebel im Fundbüro und in der Spülküche, also an beiden Enden des Gangs. Der Koch macht Pause im Gang, und die Pause ist lang.',
+    patch: felder({ v: [[2, 8]], q: [[25, 21]] }),
+    enemies: [
+      { type: 'iw-koch', at: [12, 12], dir: 0, patrol: [[12, 12, 2500], [26, 12, 1500], [27, 17, 1500]] },
+      { type: 'iw-wischer', at: [30, 12], dir: 180, patrol: [[30, 12, 1500], [39, 12, 1500], [33, 13, 1000]] },
+      { type: 'iw-page', at: [4, 5], dir: 90, look: [90, 0] },
+      { type: 'iw-security', at: [29, 18], dir: 180, patrol: [[29, 18, 2500], [25, 18, 1500]] },
+    ],
+  }],
+});
+
+// ---------- 4: Das Dach ----------
+const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 10], [23, 5], [29, 12], [20, 8], [33, 8]];
+const dach = buehne('dach-lobby', {
+  ...GRUND, id: 'iw-abreise-4', name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
+  wetter: { rain: 0.9, dark: 0.8, storm: 0.8 },
+  objective: { type: 'do', label: 'Landeplatz frei, Feuer an, Koffer aufs Kreuz', art: A('q-landekreuz') },
+  haunebu: { kommt: 24_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!' },
+  boeen: { a: 11_000, b: 3000, warn: 1800, v: [1.9, 0], lee: 2 },
+  intro: 'Das Dach der Lobby, der höchste trockene Punkt der Insel. Hier landet gleich die Charter-Haunebu. Auf dem Landeplatz liegen Handtücher. Die Engländer waren schon um sechs hier.',
+  hint: 'Sechs Handtücher wegräumen, vier Landefeuer in den Ecken anzünden und den Koffer aufs Kreuz stellen, dort zu dritt. Teilt euch auf. Kommt eine Bö, wird jeder geschoben, der frei steht: in den Windschatten von Mauern und Lüftern, oder an den Koffer. Den bewegt nichts. Die Engländer legen ihre Handtücher wieder hin. Wenn die Haunebu da ist: alle aufs Kreuz und Abheben.',
+  texts: {
+    success: 'Unter euch Playa Rüther: Der Pool ist braun, das Buffet hat noch auf, und auf dem Dach stehen drei Engländer und salutieren. Mit Handtuch. Hildegard packt die Brötchen aus. Keiner sagt etwas. Dann sagt Christian: „Nächstes Jahr wieder. Kostet dann 70 Prozent mehr.“',
+    fail: 'Die Haunebu dreht ab.',
+    abort: 'Ihr geht noch mal runter. Vielleicht gibt es noch Kaffee.',
+  },
+  lines: { maita: { ...KRAEMER.maita, talk: ['Dieser Flug ist reserviert. Da liegt unser Handtuch.', 'Wir fliegen nur mit Fluggesellschaften, die man kennt.', 'Ist da oben WLAN? Jana braucht WLAN.'] }, joerg: { ...KRAEMER.joerg, talk: ['Business boardet zuerst. Wir haben Priority.', 'Eine Haunebu. Im Preis inbegriffen? Bei uns war das ein Aufpreis.', 'Ich kenne den Piloten. Er ist Kunde. Rücken.'] } },
+  things: { koffer: KOFFER, bier: { art: 'q-dose', label: 'Letztes Dosenbier', throw: { range: 7, r: 7, ms: 14_000, text: 'Zisch!' } } },
+  legend: {
+    k: { art: A('q-koffer70'), name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Letztes Mal. Hebt aus den Knien.' },
+    p: { art: A('q-landekreuz'), name: 'Landekreuz', ms: 3000, quiet: true, needs: 'koffer', goal: true, zu: 3, zuText: 'Zum Abstellen braucht es drei. Sonst fällt er um, und dann bleibt er.', done: 'Steht!', say: 'Der Wind geht drum herum.' },
+    h: { art: A('q-handtuch'), name: 'Handtuch', ms: 1400, quiet: true, goal: true, n: 1, done: 'Abgeräumt.' },
+    f: { art: A('q-landefeuer'), name: 'Landefeuer', ms: 3200, quiet: true, goal: true, n: 1, done: 'Brennt!' },
+    b: { art: 'q-dose', name: 'Letztes Dosenbier', ms: 700, quiet: true, gives: 'bier', cd: 15_000, n: 99, say: 'Christian gibt es her. Freiwillig. Merkt euch den Tag.' },
+    s: { art: 'q-tv', name: 'Schüssel', ms: 1800, quiet: true, done: 'Gedreht.', say: 'Unten im Xtra Time läuft jetzt Bob Ross. Man hört die Engländer weinen.' },
+    m: { art: 'q-moewe', name: 'Möwe', ms: 1000, quiet: true, done: 'Sie bleibt.', say: 'Die Möwe schaut den Koffer an. Dann Hildegard. Dann fliegt sie lieber.' },
+  },
+  setze: { P: [[29, 6], [29, 7], [27, 8], [28, 8], [29, 8]], k: [[14, 26]], p: [[26, 7]], h: TUECHER, f: FEUER, b: [[12, 18]], s: [[13, 8]], m: [[32, 18]] },
+  layout: { id: 'dach' },
+  variants: [{
+    id: 'westwind', name: 'Westwind', desc: 'Der Wind kommt vom Meer und schiebt alles nach rechts. Drei Engländer bewachen die Handtücher, Krämers haben den Flug reserviert.',
+    enemies: [
+      { type: 'iw-brite', at: [24, 7], dir: 0, resets: 'h', talks: 3000, patrol: [[24, 7, 1500], [32, 7, 1500], [30, 11, 1500]] },
+      { type: 'iw-brite', at: [18, 10], dir: 180, resets: 'h', talks: 3000, patrol: [[18, 10, 1500], [25, 11, 1500], [19, 6, 1500]] },
+      { type: 'iw-security', at: [32, 22], dir: 270, patrol: [[32, 22, 2000], [32, 14, 1500], [35, 27, 1500]], talks: 3500 },
+      { type: 'maita', at: [30, 4], dir: 90, look: [90, 180, 60], talks: 4000 },
+    ],
+  }, {
+    id: 'nordost', name: 'Nordostwind bei Nacht', desc: 'Der Strom ist weg, man sieht nur, wo ein Rüther steht oder ein Feuer brennt. Der Wind drückt vom Land her schräg über das Dach.',
+    over: { dark: true, boeen: { a: 10_000, b: 3000, warn: 1800, v: [-1.6, 1.0], lee: 2 } },
+    enemies: [
+      { type: 'iw-brite', at: [28, 11], dir: 270, resets: 'h', talks: 3000, patrol: [[28, 11, 1500], [32, 5, 1500], [24, 6, 1500]] },
+      { type: 'iw-brite', at: [12, 12], dir: 0, talks: 3000, patrol: [[12, 12, 1500], [20, 11, 1500], [12, 20, 1500]] },
+      { type: 'joerg', at: [31, 9], dir: 180, look: [180, 90, 270], talks: 4500 },
+      { type: 'iw-page', at: [34, 20], dir: 270, patrol: [[34, 20, 1500], [31, 26, 1500], [18, 26, 1500]] },
+    ],
+  }],
+});
+export default [packen, anlage, personal, dach];

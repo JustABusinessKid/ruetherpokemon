@@ -5,6 +5,9 @@ import { findPath, castRay, lineOfSight, distField } from './path.js';
 import { MISSION_BY_ID, pickSetup, buildSetup, seeded } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { ABILITIES, FIXED, params, abilityDef, canUse } from './abilities.js';
+// >>> ibiza:missionen  Warum: Flut in Innenräumen, Tore, schwere Last, Böen, Haunebu (alles über Missionsdaten, beschrieben in flut.js)
+import { flutStart, flutStep, flutTempo, flutTrocken, gegnerTempo, torLauf, koeder, treibtLos, dabei, vorher, haunebuDa } from './flut.js';
+// <<<
 export { ABILITIES, POOLS, FIXED, params, EVENT_ABILITIES, abilityDef, canUse, eventPool } from './abilities.js';
 
 // Gegner-Typen (Spec §5.3, v9 §2.1). sight/angle: Kegel in Kacheln/Grad, speed Kacheln/s, dps Nahkampf pro s.
@@ -304,7 +307,7 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'tore', 'koeder'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -325,7 +328,7 @@ const FAIL = {
   locked: 'Das geht gerade nicht.', noPlate: 'Kein Teller mehr auf dem Tisch.', // Jahr 2027: gesperrte Fähigkeit (createQuest locked), Teller-Mechanik
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
-const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
+const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', flut: 'Alles unter Wasser.', verlust: 'Zu viel weggetrieben.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
 
 const rad = d => d * Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -343,7 +346,7 @@ export const tileAt = (st, x, y) => {
   return x < 0 || y < 0 || x >= st.w || y >= st.h ? '#' : st.tiles[y * st.w + x];
 };
 // v18: Viktors Giftgas-Wand (st.stink) hält Rüther auf
-const walkable = st => (x, y) => { const i = y * st.w + x; return st.walk.has(st.tiles[i]) && !(st.stink[i] > st.time); };
+const walkable = st => (x, y) => { const i = y * st.w + x; return st.walk.has(st.tiles[i]) && !(st.stink[i] > st.time) && !(st.flut && flutTrocken(st, i)); }; // ibiza:missionen: Boote fahren nur, wo Wasser steht
 // Gegner kommen nicht durch die Firewall (st.wall), Rüther schon
 const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return st.walk.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
 // Sicht blockieren Wände/Deckung, Gas und Nebel (st.smoke: Deobombe); die blickdichte Firewall (st.fwOpaque) nur für Gegner (foe)
@@ -357,10 +360,10 @@ const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); r
 // v18: mit wake.avoid meiden Rüther knarzende Dielen, wenn es einen anderen Weg gibt (jede Diele kostet CREAK_COST Kacheln Umweg).
 // Wer auf eine Diele tippt oder keinen anderen Weg hat, geht trotzdem drüber.
 const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0);
-const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : null);
+const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type && !ent.opt.tore ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : null);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
 const buzzed = (st, e) => e.buzzUntil > st.time; // nach dem Kaffee
-const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1); };
+const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1) * gegnerTempo(st, e, T.flying); }; // ibiza:missionen: auch Gegner waten
 const lvl = n => Math.min(3, Math.max(1, Math.floor(n) || 1));
 const quitting = e => e.state === 'task' && e.task.kind === 'feierabend';
 const isOut = e => e.state === 'ko' || quitting(e); // KO, gefesselt, gekündigt
@@ -494,6 +497,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   st.dmgScale = st.units.reduce((s, u) => s + u.maxHp, 0) / st.units.length / DMG_REF * (1 + LV_DPS * up);
   st.hpScale = 1 + LV_HP * up;
   for (const d of b.enemies) addEnemy(st, d);
+  flutStart(st); // ibiza:missionen
   return st;
 }
 
@@ -526,7 +530,7 @@ function addEnemy(st, d) {
 export function canExtract(st) {
   if (st.over || st.objective.done < st.objective.min) return false;
   const up = st.units.filter(u => !u.down);
-  return up.length > 0 && up.every(u => tileAt(st, u.x, u.y) === 'P');
+  return up.length > 0 && up.every(u => tileAt(st, u.x, u.y) === 'P') && haunebuDa(st); // ibiza:missionen: erst wenn die Charter-Haunebu gelandet ist
 }
 
 // Tratsch: Treffpunkt der Streithähne auf ihrem Weg zueinander (Mitte des Wegs), nicht die Luftlinien-Mitte in der Wand.
@@ -706,6 +710,7 @@ export function tick(st, dt, cmds = []) {
   spotFires(st, ev);
   fuses(st, ev);
   jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
+  flutStep(st, dt, ev, HELFER); // ibiza:missionen
   if (st.over) return ev;
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
@@ -758,6 +763,7 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
+  else if (o.type === 'tore') o.done = st.tor; // ibiza:missionen: Tore einer Rennstrecke der Reihe nach
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
@@ -781,6 +787,7 @@ function command(st, c, ev) {
   if (c.by && u.owner && u.owner !== c.by) return fail(ev, u, c.type, 'notYours');
   if (u.down) return fail(ev, u, c.type, 'down');
   if (u.held) return fail(ev, u, c.type, 'held'); // v18: festgequatscht
+  u.soll = null; // ibiza:missionen: ein neuer Befehl geht vor dem Warten auf Wasser
   if (c.type === 'soap') return dropSoap(st, u, ev);
   if (c.type === 'stop') { release(st, u, ev); cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
   // Fähigkeiten: c.ability, c.target, dazu je Zieltyp c.target2 {x,y}, c.dir 'h'|'v', c.face (Index des Teammitglieds)
@@ -946,7 +953,11 @@ function freeNear(st, u, tx, ty) {
 // ---------- Rüther ----------
 
 // v18: getragene Sache (things[name].slow), Plätzchentüte (slowK), Tempo-Faktor des Aufrufers (speedMult)
-const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (st.mission.vehicle?.speed ?? 1) * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
+const speedRoh = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (st.mission.vehicle?.speed ?? 1) * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
+// >>> ibiza:missionen  Warum: Schwimmen, Strömung und die Last zu mehreren ändern das Tempo (flut.js); HELFER = was flut.js aus der Engine braucht
+const speedOf = (st, u) => flutTempo(st, u, speedRoh);
+const HELFER = { end, pathTo, walk, line, reroute, cancelBusy, walkable, tempo: enemySpeed };
+// <<<
 
 // folgt ent.path (Kachelmitten); face=false lässt die Blickrichtung in Ruhe
 function walk(ent, speed, dt, face = true) {
@@ -1455,6 +1466,7 @@ function resolve(st, p, ev) {
     boom(st, p, ev);
   } else if (p.kind === 'dud') { // v19 Blindgänger: zischt nur, lockt kurz
     noise(st, p.x, p.y, p.r, 'fizz', ev, null, true, p.ms);
+    koeder(st, p, ev, HELFER); // ibiza:missionen: Rennfahrer halten an und fischen
   } else if (p.kind === 'family') {
     for (const i of p.targets) { const e = st.enemies[i]; if (!isOut(e)) ko(st, e, 'family', true, ev); }
     if (p.noise) noise(st, p.x, p.y, p.noise, 'familie', ev);
@@ -2027,6 +2039,7 @@ function checkUse(st, u, o, ev) {
   if (D.only && ![].concat(D.only).includes(u.id)) return no('only', { text: D.onlyText || 'Das muss jemand anders machen.' });
   // <<<
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
+  if (!vorher(st, D)) return no('needs', { text: D.nachText || 'Eins nach dem anderen.' }); // ibiza:missionen
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return no('noPlate');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
   if (D.gives && u.thing && (o.free || u.thing !== D.needs)) return no('hands');
@@ -2035,6 +2048,7 @@ function checkUse(st, u, o, ev) {
 
 function useStep(st, u, b, dt, ev) {
   const o = st.objs[b.obj], D = st.legend[o.ch], at = mid(o);
+  if (D.zu && dabei(st, o) < D.zu) { b.t = Math.max(0, b.t - 2 * dt); if (!b.wartet) { b.wartet = true; ev.push({ type: 'wartet', unit: u.i, obj: o.id, text: D.zuText || 'Dafür braucht es mehr Leute.' }); } return; } // ibiza:missionen: gemeinsam anpacken; wer zuerst da ist, wartet, lässt einer los, geht es zurück
   if (!D.quiet) workNoise(st, u, dt, ev);
   if (D.noise && st.time >= b.noiseAt && !muted(st, u)) { b.noiseAt = st.time + NOISE_EVERY; noise(st, at.x, at.y, D.noise, 'work', ev); } // §6.4 Lärm-Aktion (Sägen)
   if (st.over || b.t < b.ms) return;
@@ -2077,6 +2091,7 @@ function complete(st, u, o, ev) {
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
   if (D.light && st.light) { st.light.left = Math.min(st.light.ms, st.light.left + D.light); st.light.used++; e.light = st.light.left; } // Jahr 2027: Batterie
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
+  if (D.flut?.sofort && st.flut) st.flut.sog += D.flut.sofort; // ibiza:missionen: Gully auf, Tür auf
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
     setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
     if (D.clearSay) ev[ev.length - 1].say = D.clearSay; // der Spruch des Objekts geht vor den Aufgaben-Sprüchen des Typs
@@ -2088,12 +2103,12 @@ function complete(st, u, o, ev) {
 // Getragene Sache weg (abgenommen): Sie liegt wieder an ihrer Quelle, die Zutat dafür ist schon bezahlt (free)
 function dropThing(st, u) {
   const o = st.objs[u.thingFrom], D = o && st.legend[o.ch];
-  if (D && o.count > 0 && Number.isFinite(useN(D))) { o.count--; o.done = false; o.free = true; }
+  if (D && o.count > 0 && Number.isFinite(useN(D))) { o.count--; o.done = false; o.free = true; treibtLos(st, u, o); /* ibiza:missionen */ }
   u.thing = null; u.thingFrom = -1;
 }
 
 function resetObj(st, e, o, ev) { // §6.2 Zurücksetzer
-  if (!o?.count) return;
+  if (!o?.count || st.haunebu) return; // ibiza:missionen: ist die Haunebu gerufen, bleibt der Platz frei
   o.count = 0; o.done = false; o.free = !!st.legend[o.ch].needs;
   ev.push({ type: 'reset', enemy: e.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, say: line(st, e, 'reset') });
 }
@@ -2102,7 +2117,7 @@ function resetStep(st, e, ev) {
   let best = null, bd = Infinity;
   for (const o of st.objs) {
     const D = o.kind === 'obj' && o.count ? st.legend[o.ch] : null;
-    if (!D?.goal || D.kind === 'search' || (typeof e.opt.resets === 'string' && !e.opt.resets.includes(o.ch))) continue;
+    if (!(D?.goal || D?.resetbar /* ibiza:missionen: Sandsäcke */) || D.kind === 'search' || (typeof e.opt.resets === 'string' && !e.opt.resets.includes(o.ch))) continue;
     const d = dist(e, mid(o));
     if ((d <= RESET_R || (e.opt.resetAfter != null && st.time - o.doneAt >= e.opt.resetAfter)) && d < bd) { best = o; bd = d; }
   }
@@ -2153,6 +2168,7 @@ function toggleDoor(st, u, it, ev) {
 
 // ---------- Rüther: Kacheln (Eis, Dielen, Runden), Klirren, versperrte Wege ----------
 function reroute(st, u) {
+  if (st.flut?.boot && u.goal) u.soll = u.goal; // ibiza:missionen: aufgelaufen, weiter mit dem nächsten Schwall
   u.path = [];
   if (u.intent) u.intent.tx = null; // pursue plant neu
   else if (u.goal) { u.path = pathTo(st, u, u.goal.x, u.goal.y) || []; if (!u.path.length) u.goal = null; }
@@ -2245,6 +2261,7 @@ function baseStep(st, e, dt, ev, blk) {
 
 // §6.6 Wettrennen: läuft zu opt.to; ist er dort, ist die Mission verloren. Wachen mit Kegel halten auch ihn auf.
 function runStep(st, e, dt, ev, blk) {
+  if (e.opt.tore) return torLauf(st, e, dt, ev, HELFER); // ibiza:missionen
   const to = e.opt.to;
   if (!to) return;
   if (!e.path.length && Math.floor(e.x) === to[0] && Math.floor(e.y) === to[1]) return end(st, 'fail', 'race', ev);
