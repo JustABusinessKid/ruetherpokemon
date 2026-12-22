@@ -35,9 +35,9 @@ const tisch = (id, ort, karte, sagt, extra) => ({ id, ort, platz: 'tisch', jede:
 
 export default mische({
   karten: {
-    'gastro-first': { ...kellner, name: 'First', ort: 'first-wine.first', text: 'Die Portionen sind klein. Die Teller sind groß. Dazwischen liegt das Erlebnis.', warte: 5, art: 'essen', sammlung: 'gastro-speisen', warteText: 'Vier Leute richten eine Erbse aus. Mit Pinzette.', posten: FIRST },
-    'gastro-wine': { ...kellner, name: 'Wine', ort: 'first-wine.wine', text: 'Vierhundert Flaschen. Eine davon schaut zurück.', warte: 3, art: 'bar', sammlung: 'gastro-cocktails', warteText: 'Er riecht am Korken. Er nickt. Er riecht noch einmal, aus Freude.', posten: WINE },
-    'gastro-wine-theke': { ...kellner, name: 'Wine · Theke', ort: 'first-wine.theke', platz: 'theke', text: 'Im Stehen trinken heißt hier: Verkostung.', warte: 2, art: 'bar', sammlung: 'gastro-cocktails', warteText: 'Er dreht das Glas. Du drehst mit.', posten: WINE },
+    'gastro-first': { ...kellner, name: 'First', ort: 'first-wine.first', text: 'Die Portionen sind klein. Die Teller sind groß. Dazwischen liegt das Erlebnis.', warte: 3, art: 'essen', sammlung: 'gastro-speisen', warteText: 'Vier Leute richten eine Erbse aus. Mit Pinzette.', posten: FIRST },
+    'gastro-wine': { ...kellner, name: 'Wine', ort: 'first-wine.wine', text: 'Vierhundert Flaschen. Eine davon schaut zurück.', warte: 2, art: 'bar', sammlung: 'gastro-cocktails', warteText: 'Er riecht am Korken. Er nickt. Er riecht noch einmal, aus Freude.', posten: WINE },
+    'gastro-wine-theke': { ...kellner, name: 'Wine · Theke', ort: 'first-wine.theke', platz: 'theke', text: 'Im Stehen trinken heißt hier: Verkostung.', warte: 1.3, art: 'bar', sammlung: 'gastro-cocktails', warteText: 'Er dreht das Glas. Du drehst mit.', posten: WINE },
   },
   abschluss: [{ karte: 'gastro-wine', flag: 'gastro-karte-wine', wirkung: { flag: { 'gastro-karte-wine': true }, sammle: { 'gastro-hausrunde': 'gastro-runde-wine' }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', erholung: 10, ruf: { personal: 5 }, tagebuch: 'Alle Weine im Wine probiert. Ich sage jetzt „Abgang“.', sagt: 'Wine: ganze Karte. Der Sommelier siezt dich jetzt aus Respekt.' } }],
   orte: {

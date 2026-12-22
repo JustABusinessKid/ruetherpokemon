@@ -30,7 +30,7 @@ function anschreiben(k, club, euro) { // Service auf jeden Posten, Gedeck einmal
 }
 export const offen = (k, club) => Math.ceil(st(k).zeche[club]?.offen || 0);
 // Posten in Euro: Wirkung, Anschreiben, Schmerz (nur mit Christian); der Text nach dem Servieren rechnet um
-const eu = club => (id, name, text, euro, wirkung, x = {}) => { const alk = wirkung.pegel >= 10, { sagt, ...r } = x;
+const eu = club => (id, name, text, euro, wirkung, x = {}) => { const alk = wirkung.pegel >= 10, { sagt = `${name}. Auf einem sehr großen Tablett.`, ...r } = x;
   return po(id, name, text, [{ wirkung: { ...wirkung, ...(alk && { zaehle: ['gastro-drink', 'gastro-euro'] }), ...(!alk && { zaehle: [].concat(wirkung.zaehle || [], 'gastro-euro') }) } }, { wirkung: k => anschreiben(k, club, euro) }, { wenn: christian, wirkung: { laune: -2, zustand: { 'gastro-rechenschmerz': euro >= 40 ? 90 : 20 } } }],
     { ...r, euro, sagt: k => rechnet(k, euro, sagt), pleite: 'Dafür reichen die Sats nicht. Drüben ist alles gratis. Zur Erinnerung.', ...(alk && { wenn: r.wenn ? { alle: [r.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: r.sperre || 'Der Barkeeper schiebt die Karte zurück. Ihr Umsatz ist für heute erreicht.' }) }); };
 
@@ -93,8 +93,8 @@ const beachEssen = [
   B('energiekugeln', 'Drei Energiekugeln', 'Datteln, Nüsse, 4 Euro je Kugel.', 12, { satt: 8, 'gastro-zucker': 14, 'gastro-koffein': 9, zustand: { 'gastro-huepfer': 20 } }, { g: 'e-gross' }),
 ];
 
-const basis = { faktor: FAKTOR, warte: 3, ruf: 'personal', bringt: ['kellner', 'barkeeper'] };
-const bar = { ...basis, art: 'bar', sammlung: 'gastro-cocktails' }, essen = { ...basis, warte: 5, art: 'essen', sammlung: 'gastro-speisen' };
+const basis = { faktor: FAKTOR, warte: 1.6, ruf: 'personal', bringt: ['kellner', 'barkeeper'] };
+const bar = { ...basis, art: 'bar', sammlung: 'gastro-cocktails' }, essen = { ...basis, warte: 3, art: 'essen', sammlung: 'gastro-speisen' };
 const nurKarten = ({ karten, punkte }) => ({ karten, punkte });
 const runde = (club, karte, wirkung) => ({ karte, flag: `gastro-karte-${club}`, wirkung: { flag: { [`gastro-karte-${club}`]: true }, sammle: { 'gastro-hausrunde': `gastro-runde-${club}` }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', ...wirkung } });
 // Rechnung verlangen: Gedeck und Service, bar oder mit großer Geste, Diskussion, Spüle
@@ -120,7 +120,7 @@ const chef = (club, name, ort, von, bis, x) => ({ id: `gastro-chef-${club}`, nam
 
 const Nbar = nurKarten(ausschank('nassau', { ...bar, name: 'Nassau · Bar', text: 'Alles in Euro. Das Bändchen dürfen Sie gern ausziehen, es hilft hier nicht.', warteText: 'Der Barkeeper poliert den Preis.' }, [...nassau, FLASCHE], [{ ort: 'nassau.bar', platz: 'theke', n: 0, name: 'Bar (in Euro)' }, { k: 'tisch', ort: 'nassau', ohnePunkt: true, sitz: 'sitz' }]));
 const Nessen = nurKarten(ausschank('nassau-kueche', { ...essen, name: 'Nassau · Restaurant', text: 'Die Preise stehen klein daneben. Aus Rücksicht.', warteText: 'Der Teller wird noch fotografiert. Vom Koch.' }, nassauEssen, [{ ort: 'nassau', ohnePunkt: true, sitz: 'sitz' }]));
-const Nsushi = nurKarten(ausschank('sushi', { ...essen, warte: 3, name: 'Nassau · Sushi-Bar', text: 'Der Meister schneidet. Man spricht nur, wenn das Messer liegt.', warteText: 'Das Messer wird begrüßt. Dann der Fisch.' }, sushi, [{ ort: 'nassau.sushi', platz: 'theke', n: 0, name: 'Sushi-Bar (in Euro)', zeichen: 'teller' }]));
+const Nsushi = nurKarten(ausschank('sushi', { ...essen, warte: 2, name: 'Nassau · Sushi-Bar', text: 'Der Meister schneidet. Man spricht nur, wenn das Messer liegt.', warteText: 'Das Messer wird begrüßt. Dann der Fisch.' }, sushi, [{ ort: 'nassau.sushi', platz: 'theke', n: 0, name: 'Sushi-Bar (in Euro)', zeichen: 'teller' }]));
 const Tbar = nurKarten(ausschank('tanit', { ...bar, name: 'Nassau Tanit · Bar', text: 'Kleiner, lauter, genauso teuer. Sonntags mit Trommeln.', warteText: 'Er schüttelt im Takt. Der Takt ist lang.' }, tanit, [{ ort: 'nassau-tanit.bar', platz: 'theke', n: 0, name: 'Bar (in Euro)' }, { k: 'tisch', ort: 'nassau-tanit', ohnePunkt: true, sitz: 'sitz' }]));
 const Tessen = nurKarten(ausschank('tanit-kueche', { ...essen, name: 'Nassau Tanit · Küche', text: 'Fangfrisch. Auch die Preise.', warteText: 'Der Fischer legt gerade an.' }, tanitEssen, [{ ort: 'nassau-tanit', ohnePunkt: true, sitz: 'sitz' }]));
 const Bbar = nurKarten(ausschank('beachouse', { ...bar, name: 'Beachouse · Bar', text: 'Alles ist gesund, regional und kostet, was die Region hergibt.', warteText: 'Der Entsafter meditiert kurz.' }, beach, [{ ort: 'beachouse.bar', platz: 'theke', n: 0, name: 'Saftbar (in Euro)' }, { k: 'tisch', ort: 'beachouse', ohnePunkt: true, sitz: 'sitz' }]));

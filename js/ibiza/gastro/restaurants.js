@@ -15,7 +15,7 @@ export function gang(lokal, art, id, name, text, wirkung, x = {}) {
   return alkohol ? { ...p, wenn: p.wenn ? { alle: [p.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: p.sperre || 'Der Kellner stellt dir ein Wasser hin. Das ist die Antwort.' } : p;
 }
 const heuteTisch = l => ({ nicht: { einmal: `gastro-tisch-${l}` } }); // Merker steht auf heute: der Tisch ist reserviert
-const speisekarte = (lokal, name, text, posten, orte, x = {}) => Object.fromEntries(orte.map(([k, ort]) => [`gastro-${lokal}${k ? `-${k}` : ''}`, { name, text, ort, ai: true, warte: 4, ruf: 'personal', art: 'essen', sammlung: 'gastro-speisen', platz: 'sitz', bringt: ['kellner'], ...x, posten }]));
+const speisekarte = (lokal, name, text, posten, orte, x = {}) => Object.fromEntries(orte.map(([k, ort]) => [`gastro-${lokal}${k ? `-${k}` : ''}`, { name, text, ort, ai: true, warte: 2.5, ruf: 'personal', art: 'essen', sammlung: 'gastro-speisen', platz: 'sitz', bringt: [`kellner-${lokal}`], ...x, posten }]));
 // Gespräch am Tisch: Reservierung, Karte, Eigenheit des Hauses, Rechnung mit Trinkgeld
 const tisch = (lokal, k, ort, { sagt, extra = [], frei = null, rechnung, x = {} }) => ({ id: `gastro-${lokal}-t${k}`, ort, platz: 'tisch', jede: true, klein: true, name: 'Tisch', zeichen: 'teller', ohneMerk: true, ...x, rede: [
   ...(frei || []),
@@ -97,23 +97,23 @@ const FIGUERA = [
 // ---------- Reservierung: am Pult oder morgens per Telefon aus dem Zimmer ----------
 const VOLL_HEUTE = l => ({ zufall: [0.5, `gastro-voll-${l}`], zeit: ['12:00', '00:30'] }); // die Hälfte der Tage ab mittags ausgebucht; wer morgens anruft, bekommt immer einen
 const reservier = (l, name) => [
-  { text: `Tisch im ${name} für heute`.replace('im La Doña', 'bei La Doña'), wenn: { nicht: VOLL_HEUTE(l), einmal: `gastro-tisch-${l}` }, zeige: 'immer', sperre: 'Für heute geht da nichts mehr.', wirkung: { einmal: `gastro-tisch-${l}`, laune: 3, zaehle: 'gastro-reserviert', tagebuch: `Einen Tisch reserviert: ${name}.` }, sagt: `Notiert. ${name}, heute Abend, auf den Namen „Rüther mit H“.` },
-  { text: `Tisch im ${name} für morgen`.replace('im La Doña', 'bei La Doña'), wenn: { nicht: { flag: `gastro-morgen-${l}` } }, zeige: 'immer', sperre: 'Für morgen steht ihr schon im Buch.', wirkung: [{ wirkung: { flag: { [`gastro-morgen-${l}`]: true }, laune: 2, zaehle: 'gastro-reserviert' } }], sagt: `Morgen Abend, ${name}. Es steht im Buch. Mit Tinte.` }];
+  { text: `Tisch bei ${name} für heute`, wenn: { nicht: VOLL_HEUTE(l), einmal: `gastro-tisch-${l}` }, zeige: 'immer', sperre: 'Für heute geht da nichts mehr.', wirkung: { einmal: `gastro-tisch-${l}`, laune: 3, zaehle: 'gastro-reserviert', tagebuch: `Einen Tisch reserviert: ${name}.` }, sagt: `Notiert. ${name}, heute Abend, auf den Namen „Rüther mit H“.` },
+  { text: `Tisch bei ${name} für morgen`, wenn: { nicht: { flag: `gastro-morgen-${l}` } }, zeige: 'immer', sperre: 'Für morgen steht ihr schon im Buch.', wirkung: [{ wirkung: { flag: { [`gastro-morgen-${l}`]: true }, laune: 2, zaehle: 'gastro-reserviert' } }], sagt: `Morgen Abend, ${name}. Es steht im Buch. Mit Tinte.` }];
 // Neuer Urlaubstag: Was gestern für morgen reserviert wurde, gilt heute
 export function neuerTag(k) { for (const l of ['la-dona', 'il-palazzo']) if (k.s.flags[`gastro-morgen-${l}`]) wirke({ flagWeg: `gastro-morgen-${l}`, einmal: `gastro-tisch-${l}` }, k); }
 
 const donaOrte = [['', 'dona-palazzo.la-dona-a'], ['b', 'dona-palazzo.la-dona-b'], ['c', 'dona-palazzo.la-dona-c']], palazzoOrte = [['', 'dona-palazzo.il-palazzo-bar'], ['saal', 'dona-palazzo.il-palazzo-saal'], ['nord', 'dona-palazzo.il-palazzo-nord'], ['ost', 'dona-palazzo.il-palazzo-ost']];
 const TISCH_REGEL = (l, name) => ({ wenn: heuteTisch(l), sonst: `${name}: Ohne Tisch gibt es keine Karte. Das Pult steht am Eingang.` });
-const FESCH = { ...HOSE('Il Palazzo: nur mit langer Hose. Der Maître hat leihweise eine. Man sieht es ihr an.', 'gastro-maitre'), wenn: { traegt: { tag: 'lange-hose' } } };
+const FESCH = { ...HOSE('Nur mit langer Hose. Der Maître verleiht eine.', 'gastro-maitre'), wenn: { traegt: { tag: 'lange-hose' } } };
 const mexiko = [{ rauschen: { laut: 0.45, tief: 2000, welle: 0.2 }, musik: { bpm: 138, noten: [60, 64, 67, 72, 0, 67, 64, 0, 59, 62, 67, 71, 0, 67, 62, 0], form: 'sawtooth', laut: 0.14 } }];
 const italien = [{ rauschen: { laut: 0.3, tief: 1700 }, musik: { bpm: 84, noten: [64, 0, 63, 64, 0, 67, 0, 0, 62, 0, 61, 62, 0, 65, 0, 0], form: 'triangle', laut: 0.22 } }];
 
 const teile = {
   karten: {
     ...speisekarte('la-dona', 'La Doña', 'Mexikanisch. Die Schärfe steht in Totenköpfen daneben. Alle haben welche.', DONA, donaOrte, { warteText: 'In der Küche schreit jemand „¡Ándale!“. Das bist du. Dein Essen.' }),
-    ...speisekarte('il-palazzo', 'Il Palazzo', 'Italienisch. Tischdecken aus Stoff. Die Nonna sieht dich durch die Durchreiche.', PALAZZO, palazzoOrte, { warte: 5, warteText: 'Die Nonna probiert erst. Dann du.' }),
+    ...speisekarte('il-palazzo', 'Il Palazzo', 'Italienisch. Tischdecken aus Stoff. Die Nonna sieht dich durch die Durchreiche.', PALAZZO, palazzoOrte, { warteText: 'Die Nonna probiert erst. Dann du.' }),
     ...speisekarte('portofino', 'Portofino', 'Strandrestaurant. Barfuß bis sechs, danach mit Schuhen und Haltung.', PORTO, [['', 'portofino.halle'], ['pergola', 'portofino.pergola'], ['terrasse', 'portofino-terrasse']], { warteText: 'Der Koch geht zum Meer. Er kommt mit einem Eimer wieder.' }),
-    ...speisekarte('sa-figuera', 'Sa Figuera', 'Tapas unterm Feigenbaum. Jeder Happen hat einen Zahnstocher. Die Zahnstocher werden gezählt.', FIGUERA, [['', 'sa-figuera']], { warte: 3, warteText: 'Eine Feige fällt auf den Tisch. Das war noch nicht die Bestellung.' }),
+    ...speisekarte('sa-figuera', 'Sa Figuera', 'Tapas unterm Feigenbaum. Jeder Happen hat einen Zahnstocher. Die Zahnstocher werden gezählt.', FIGUERA, [['', 'sa-figuera']], { warte: 2, warteText: 'Eine Feige fällt auf den Tisch. Das war noch nicht die Bestellung.' }),
   },
   orte: {
     'dona-palazzo': { offen: [['18:00', '23:45']], zu: 'La Doña und Il Palazzo öffnen um sechs. Die Nonna schläft noch.', zugang: [TROCKEN('gastro-maitre'), NUECHTERN('Der Maître schüttelt den Kopf. Langsam. Italienisch.'), ALARM], klang: italien },

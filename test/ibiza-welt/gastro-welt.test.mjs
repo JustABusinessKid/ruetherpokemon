@@ -111,7 +111,7 @@ test('Drinks greifen in Gespräche und Zugang ein: Mut hilft beim Vordrängeln, 
 test('Punkt 8: Tore im Spiel. Bier fliegt, alle springen, der Bildschirm zeigt das Tor, man wird nass (und kommt so nicht ins La Sal); mit gutem Ruf feiert man mit', () => {
   for (const ruf of [0, 8, -9]) {
     const T = frisch(), v = T.view('xtra-time', 12, 8); T.welt.stelle({ zeit: '19:30', tag: 'mi' }); T.welt.stand.ruf.englaender = ruf; T.welt.takt(16);
-    const schirm = () => K.REG.punkte.get('gastro-schirm').schirm.find(e => K.gilt(e.wenn, T.welt.kontext()));
+    const schirm = () => K.REG.punkte.get('gastro-schirm-0').schirm.find(e => K.gilt(e.wenn, T.welt.kontext()));
     assert.equal(schirm().zeigt, 'bild');
     T.welt.stelle({ zeit: '19:59' }); T.vor(2); T.welt.takt(600); assert.equal(schirm().zeigt, 'fussball'); assert.ok(T.e.kulisse.rauschen.laut >= 0.8, 'Gegröle');
     const S = spiel(T.welt.lage.tag); assert.ok(S.tore.length >= 1 && S.heim !== S.gast); assert.match(schirm().text(T.welt.kontext()), /0:0/);
@@ -273,11 +273,12 @@ test('Spielstand: Teller, Tippzettel und offene Rechnungen überstehen Laden und
   assert.deepEqual(c, { teller: ['gastro-ruehrei', ...Array(4).fill('gastro-salat')], tipp: { tag: 12, wahl: 'h', sats: 5000 }, zeche: { nassau: { euro: 12, offen: 5, prell: true } } });
   assert.deepEqual(P.clean({ tipp: { tag: 'x', wahl: 'q' } }).tipp, null);
 });
-test('Notausgang: ein Bildschirm zeichnet das Programm-Bild (zeigt: bild) und lädt es vor', () => {
-  const T = frisch(), geladen = [], gemalt = [], view = T.view('xtra-time', 12, 8);
+test('Notausgang: ein Bildschirm zeichnet das Programm-Bild (zeigt: bild), lädt es vor und streckt es auf das Maß der gemalten Fernseher (mass)', () => {
+  const T = frisch(), geladen = [], gemalt = [], mass = [], view = T.view('xtra-time', 12, 8);
   view.ebene.verlaesst(); T.welt.stelle({ zeit: '13:00', tag: 'mi' });
   const v2 = { ...view, img: src => ({ src }), loadImg: src => geladen.push(src) }; v2.ebene = T.welt.betritt(v2.st, v2); T.welt.takt(16);
-  const g = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (im, ...r) => gemalt.push([im.src, r[2], r[3]]) : k in t ? t[k] : () => {}), set: (t, k, x) => { t[k] = x; return true; } });
+  const g = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (im, ...r) => gemalt.push([im.src, r[2], r[3]]) : k === 'scale' ? (...r) => mass.push(r) : k in t ? t[k] : () => {}), set: (t, k, x) => { t[k] = x; return true; } });
   v2.ebene.male('boden', g, { x0: 0, y0: 0, x1: 40, y1: 40 }, 0);
   assert.ok(geladen.includes('art/ibiza-welt/gastro/p-golf.png') && gemalt.filter(x => x[0].endsWith('p-golf.png') && x[1] === 22 && x[2] === 14).length === 8, 'acht Bildschirme, Golf am Mittag');
+  assert.deepEqual(mass, Array(8).fill([1, 2.1]));
 });

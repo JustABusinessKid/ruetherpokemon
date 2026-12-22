@@ -20,7 +20,9 @@ export function freiNr(ort, art, n = 0, was = null) {
 }
 
 // Posten einer Karte: po('mojito', 'Name', 'Text', { pegel: 20 }, { g: 'g-long', wenn, sperre, euro, preis, … })
-export function po(id, name, text, wirkung, x = {}) { const { g, ...r } = x; return { id: `gastro-${id}`, name, text, ...(g && { bild: BILD + g }), wirkung, ...r }; }
+// Wer keinen eigenen Satz zum Servieren hat, bekommt einen der üblichen (Glas oder Teller)
+const PROST = ['Zum Wohl.', 'Bitte sehr. Der Untersetzer bleibt hier.', 'Einmal, frisch und voll bis zum Rand.', 'Steht. Noch.', 'Auf das Buffet, das wir noch vor uns haben.', 'Prost. Auf plus 70 Prozent.'], MAHLZEIT = ['Guten Appetit.', 'Der Teller ist heiß. Das sagen sie erst jetzt.', 'Bitte sehr. Einmal für den Tisch mit dem Blick.', 'Es dampft. Du auch.', 'Lass es dir schmecken. Hildegard schaut.'];
+export function po(id, name, text, wirkung, x = {}) { const { g, ...r } = x, kurz = name.replace(/^\w+: /, ''); return { id: `gastro-${id}`, name, text, ...(g && { bild: BILD + g }), sagt: (g?.[0] === 'e' ? MAHLZEIT : PROST).map(t => `${kurz}. ${t}`), wirkung, ...r }; }
 // Alkohol zählt als Drink des Tages; wer voll ist, bekommt keinen mehr
 const VOLL = 'Für dich nur noch Wasser. Sagt die Theke. Freundlich. Zweimal.';
 export const trank = p => (p.wirkung && typeof p.wirkung === 'object' && !Array.isArray(p.wirkung) && p.wirkung.pegel >= 10
@@ -66,7 +68,7 @@ export function wirt(id, name, look, stand, [von, bis], x = {}) {
 // Bedienung am Tisch: eine kleine Gruppe mit Runde durch die Bereiche des Lokals (Tag „kellner“: bringt Bestellungen, sagt Zugangsregeln)
 export function service(id, name, orte, zeiten, x = {}) {
   const frei = x.ruhetag ? { nicht: { tag: x.ruhetag } } : null, drin = x.schoen ? { nicht: { wetter: ['regen', 'flut'] } } : null, wenn = frei && drin ? { alle: [frei, drin] } : frei || drin;
-  return { id: `gastro-kellner-${id}`, name, n: x.n || 2, versatz: 4, tags: ['personal', 'kellner'], look: { hemd: x.hemd || '#28282F', hose: '#28282F', hand: 'tablett' },
+  return { id: `gastro-kellner-${id}`, name, n: x.n || 2, versatz: 4, tags: ['personal', 'kellner', `kellner-${id}`], look: { hemd: x.hemd || '#28282F', hose: '#28282F', hand: 'tablett' },
     tag: [{ von: '05:30', weg: true }, ...zeiten.flatMap(([a, b]) => [{ von: a, runde: orte, takt: x.takt || 12, tut: 'bedient', ...(wenn && { wenn }) }, ...(wenn ? [{ von: a, weg: true }] : []), ...(b === '00:30' ? [] : [{ von: b, weg: true }])])],
     ...(x.nah && { nah: x.nah }), ...(x.plausch && { plausch: x.plausch }),
     rede: [{ wenn: { zustand: 'nass' }, sagt: 'Sie tropfen. Auf den Teppich. Der Teppich ist älter als ich.' }, ...(x.rede || []), { sagt: x.sagt || ['Kommt sofort.', 'Einen Moment, ich bin gleich bei Ihnen.'] }] };
@@ -85,7 +87,7 @@ export function mische(...teile) {
 
 // Ein ganzes Lokal: Karte an allen Ausschänken, Regeln am Ort, Wirt, Belohnung für die ganze Karte (abschluss: wertet index.js jede Urlaubsminute aus)
 export function lokal(id, { karte, posten, an, orte = {}, runde, ...rest }) {
-  const { karten, punkte } = ausschank(id, { ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'gastro-cocktails', ...karte }, posten.map(trank), an);
+  const { karten, punkte } = ausschank(id, { ai: true, warte: 1.3, ruf: 'personal', art: 'bar', sammlung: 'gastro-cocktails', ...karte }, posten.map(trank), an);
   return mische({ karten, punkte, orte, ...(runde && { abschluss: [{ karte: Object.keys(karten)[0], flag: `gastro-karte-${id}`, wirkung: { flag: { [`gastro-karte-${id}`]: true }, sammle: { 'gastro-hausrunde': `gastro-runde-${id}` }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', ...runde } }] }) }, rest);
 }
 // Stempel im Buffet-Pass

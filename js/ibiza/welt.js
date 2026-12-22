@@ -587,7 +587,7 @@ export function createWelt(env0) {
     else if (z === 'nachrichten') { R('#2b4a7a', 0, 0, 22, 14); R('#F6C9A8', 4, 3, 4, 4); R('#28282F', 3, 7, 6, 4); R('#FFFFFF', 11, 3, 8, 1); R('#FFFFFF', 11, 6, 6, 1); R('#E0634C', 0, 11, 22, 3); R('#FFFFFF', 22 - (t / 60) % 30, 12, 6, 1); }
     else if (z === 'musik') { R('#28282F', 0, 0, 22, 14); for (let i = 0; i < 7; i++) { const hh = 3 + Math.abs(Math.sin(t / 180 + i * 1.7)) * 9; R(i % 2 ? '#F28FB0' : '#3FC1B0', 1 + i * 3, 13 - hh, 2, hh); } }
     else if (z === 'kurs') { R('#10151a', 0, 0, 22, 14); for (let i = 0; i < 10; i++) { const hh = 2 + i * 0.9 + Math.sin(i * 2.3 + Math.floor(t / 900)) * 1.5; R('#F2994A', 1 + i * 2, 12 - hh, 1, 1); R('#F2994A', 1 + i * 2, 13 - hh, 1, hh * 0.3); } }
-    // >>> ibiza:gastro  Warum: eigenes Bildschirm-Programm (Darts, Boxen, Rennen, Quiz): { zeigt: 'bild', bild: '<art-Pfad>' } zeichnet ein PNG (44x28)
+    // >>> ibiza:gastro  Warum: eigenes Bildschirm-Programm (Darts, Boxen, Rennen, Quiz): { zeigt: 'bild', bild: '<art-Pfad>' } zeichnet ein PNG
     else if (z === 'bild') { R('#10151a', 0, 0, 22, 14); const im = e.bild && v.img(`art/${e.bild}.png`); if (im) g.drawImage(im, x0, y0, w, h); }
     // <<<
     else if (z === 'rauschen') { R('#555', 0, 0, 22, 14); for (let i = 0; i < 24; i++) R(K.rnd(i, Math.floor(t / 80)) > 0.5 ? '#EEE' : '#111', K.rnd(i, Math.floor(t / 80), 1) * 21, K.rnd(i, Math.floor(t / 80), 2) * 13, 1, 1); }
@@ -644,6 +644,9 @@ export function createWelt(env0) {
         if (q.p.ablage) { const a = q.p.ablage; F.maleDing(g, a.form || 'handtuch', a.farbe || F.lookVon(a.fig, null).hemd, q.x * TILE, q.y * TILE, 3 * US); continue; }
         if (q.p.zeichne?.form) F.maleDing(g, q.p.zeichne.form, q.p.zeichne.farbe, q.x * TILE, q.y * TILE, (q.p.zeichne.gross ?? 2.5) * US); // ein Ding liegt oder steht da (Sandsack, Koffer, Schild)
         if (q.p.fzg) { maleFahrzeug(g, K.REG.fahrzeuge.get(q.p.fzg), q.x * TILE, q.y * TILE, t, US); continue; }
+        // >>> ibiza:gastro  Warum: Bildschirme, die im Grundbild hochkant an der Wand hängen: mass: [Breite, Höhe] am Punkt streckt den Schirm (Faktoren auf 22x14)
+        if (q.p.schirm && q.p.mass) { g.save(); g.translate(Math.round(q.x * TILE), Math.round(q.y * TILE - 10)); g.scale(...q.p.mass); maleSchirm(g, schirmJetzt(q.p), 0, 0, t, US); g.restore(); continue; }
+        // <<<
         if (q.p.schirm) { maleSchirm(g, schirmJetzt(q.p), q.x * TILE, q.y * TILE - 10, t, US); continue; }
         if (q.p.klein && (!u || Math.hypot(q.x - u.x, q.y - u.y) > 9)) continue; // Liegen und Co. erst aus der Nähe
         if (q.p.bild) { const im = v.img(`art/${q.p.bild}.png`); if (im) g.drawImage(im, Math.round(q.x * TILE - 14 * US), Math.round(q.y * TILE - 14 * US), 28 * US, 28 * US); }

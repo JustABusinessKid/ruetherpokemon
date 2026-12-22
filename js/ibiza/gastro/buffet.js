@@ -19,7 +19,7 @@ function aufTeller(k, p) {
   t.push(p.id); k.meld.push({ art: 'text', text: `${p.name}: auf dem Teller (${t.length} von ${TELLER_MAX}).` });
 }
 // Posten vom Buffet: bestellen legt ihn auf den Teller, isst ist die Wirkung beim Essen (und erst dann steht er in der Sammlung). Mit Bedingung (Mahlzeit, Wochentag) steht er nur dann auf der Karte.
-function bf(id, name, text, isst, x = {}) { const p = po(id, name, text, null, { isst, ohneEintrag: true, ...(x.wenn && { versteckt: true }), ...x }); p.wirkung = k => aufTeller(k, p); GERICHT.set(p.id, p); return p; }
+function bf(id, name, text, isst, x = {}) { const p = po(id, name, text, null, { isst, ohneEintrag: true, ...(x.wenn && { versteckt: true }), ...x }); p.wirkung = k => aufTeller(k, p); p.sagt = `${name}: liegt auf dem Teller. Oder daneben.`; GERICHT.set(p.id, p); return p; }
 function verzehre(k) {
   const s = st(k), namen = [];
   for (const id of s.teller) { const p = GERICHT.get(id); if (p) { wirke(p.isst, k); sammle(k.s, 'gastro-speisen', id, k); namen.push(p.name); } }
@@ -229,9 +229,14 @@ export default {
     service('prunera', 'Kellner', ['sa-prunera.tische-nord', 'sa-prunera.tische-ost', 'sa-prunera.fluegel-ost', 'sa-prunera.tische-west'], [['07:20', '10:40'], ['18:20', '21:40']], { hemd: '#FFFFFF',
       nah: [{ wenn: { hat: 'gastro-teller' }, r: 3, sagt: 'Der Tisch am Fenster ist frei.', einmal: 'tag' }], plausch: [['Tisch zwölf will noch Brot.', 'Tisch zwölf will immer noch Brot.']],
       sagt: ['Wasser kommt. Brot kommt. Ich komme.', 'Hier ist es ruhiger als drüben im La Sal. Das sagen alle. Dann bleiben sie.'] }),
-    // Abends stehen Gäste vor dem La Sal an (morgens füllen Hildegard und die Engländer die Schlange)
-    { id: 'gastro-abendgast', n: 5, versatz: 14, look: {}, tag: [{ von: '05:30', weg: true }, { von: '18:02', schlange: 'gastro-la-sal', tut: 'steht fürs Abendessen an' }, { von: '18:30', ort: 'la-sal', platz: 'sitz', tut: 'isst zu Abend' }, { von: '20:10', weg: true }],
-      rede: [{ wenn: { tut: 'steht fürs Abendessen an' }, sagt: ['Um halb sieben machen sie auf. Wir stehen seit sechs.', 'Am Grill gibt es heute was Besonderes. Deshalb.'] }, { sagt: ['Der Nachtisch ist da hinten. Ich war schon zweimal.', 'Nehmen Sie das Eckstück. Vertrauen Sie mir.'] }] },
+    // Gäste, die zu jeder Mahlzeit vor dem La Sal anstehen (morgens sind Hildegard und die Engländer vor ihnen da)
+    { id: 'gastro-hungergast', name: 'Hungriger Gast', n: 5, versatz: 14, look: {}, tag: [{ von: '05:30', weg: true }, ...[['06:25', '07:00', '08:40', 'steht fürs Frühstück an'], ['12:38', '13:00', '14:20', 'steht fürs Mittagessen an'], ['18:02', '18:30', '20:10', 'steht fürs Abendessen an']].flatMap(([an, rein, weg, tut]) => [{ von: an, schlange: 'gastro-la-sal', tut }, { von: rein, ort: 'la-sal', platz: 'sitz', tut: 'isst' }, { von: weg, weg: true }])],
+      nah: [{ wenn: { zustand: 'gastro-gemerkt' }, r: 3, sagt: 'Der da. Der war das.', einmal: 'tag' }],
+      plausch: [['Bewegt sich was?', 'Einer hat das Bein gewechselt.'], { wenn: { ort: 'la-sal' }, zeilen: ['Das ist mein dritter Teller.', 'Das ist mein dritter Teller. Du hast meinen.'] }],
+      rede: [{ wenn: { tut: 'steht fürs Frühstück an' }, sagt: ['Um sieben geht die Tür auf. Ich träume seit vier davon.', 'Die Dame ganz vorn war schon da, als die Sonne noch weg war.'] },
+        { wenn: { tut: 'steht fürs Mittagessen an' }, sagt: 'Das Frühstück war um halb elf vorbei. Ich habe überlebt.' },
+        { wenn: { tut: 'steht fürs Abendessen an' }, sagt: ['Um halb sieben machen sie auf. Wir stehen seit sechs.', 'Am Grill gibt es heute was Besonderes. Deshalb.'] },
+        { sagt: ['Der Nachtisch ist da hinten. Ich war schon zweimal.', 'Nehmen Sie das Eckstück. Vertrauen Sie mir.'] }] },
   ],
   wachen: [{ id: 'gastro-tellerwache', tags: ['kellner'], wenn: { traegt: 'gastro-teller', nicht: { ort: ['la-sal', 'la-sal-terrasse', 'sa-prunera'] } }, r: 5, frist: 2, pause: 30, ruft: 'Der Teller bleibt bitte hier!',
     folge: { wirkung: [{ wirkung: k => { st(k).teller = []; } }, { wirkung: { nimm: 'gastro-teller', ruf: { personal: -1 }, laune: -2 } }], sagt: 'Der Kellner nimmt dir den Teller ab. Wortlos. Mit Blick.' } }],

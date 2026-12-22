@@ -51,7 +51,7 @@ const salinas = lokal('salinas', {
 
 // ---------- Piacere: Kaffee-Ecke. Koffein in Stufen, Kuchen im Glas ----------
 const piacere = lokal('piacere', {
-  karte: { name: 'Piacere', text: 'Eine Maschine wie ein Motorrad. Chiara fährt sie.', art: 'kaffee', warte: 1.5, warteText: 'Die Maschine faucht. Chiara faucht zurück.' },
+  karte: { name: 'Piacere', text: 'Eine Maschine wie ein Motorrad. Chiara fährt sie.', art: 'kaffee', warte: 1, warteText: 'Die Maschine faucht. Chiara faucht zurück.' },
   posten: [
     po('ristretto', 'Ristretto Notaria', 'Zwei Schlucke. Rechtskräftig.', { 'gastro-koffein': 34, kater: -12, laune: 1 }, { g: 'g-tasse' }),
     po('cappuccino', 'Cappuccino nach elf', 'Chiara macht ihn. Sie sagt nur kurz etwas auf Italienisch.', { 'gastro-koffein': 20, satt: 5, laune: 4, ruf: { personal: -1 } }, { g: 'g-tasse', wenn: { zeit: ['11:00', '20:00'] }, sperre: 'Vor elf ist es kein Skandal. Komm später wieder.', sagt: 'Chiara stellt ihn ab, ohne hinzusehen.' }),
@@ -122,7 +122,7 @@ const shake = lokal('shake', {
 
 // ---------- Olivera: die stille Poolbar unter Olivenbäumen. Kräuter, Säure, Langsamkeit ----------
 const olivera = lokal('olivera', {
-  karte: { name: 'Olivera', text: 'Unter alten Bäumen. Don Olivo misst nichts ab. Er erinnert sich.', warte: 3, warteText: 'Don Olivo pflückt erst noch etwas.' },
+  karte: { name: 'Olivera', text: 'Unter alten Bäumen. Don Olivo misst nichts ab. Er erinnert sich.', warte: 2, warteText: 'Don Olivo pflückt erst noch etwas.' },
   posten: [
     po('hierbas', 'Hierbas vom Großvater', 'Neunzehn Kräuter. Der Großvater kannte zwanzig.', { pegel: 24, 'gastro-saeure': -18, erholung: 5 }, { g: 'g-gruen', sagt: 'Der Magen sagt danke. Der Kopf wird später gefragt.' }),
     po('olivenmartini', 'Trockener als der August', 'Gin, eine Olive, Schweigen.', { pegel: 27, laune: -1, zustand: { 'gastro-zeitlupe': 40 } }, { g: 'g-martini', sagt: 'Alles wird langsamer. Die Olive war es zuerst.' }),

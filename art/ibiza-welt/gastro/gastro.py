@@ -1,5 +1,5 @@
 """Grafik des Ibiza-Pakets „gastro“: Gläser (g-), Essen (e-), Dinge (d-) und Bildschirm-Programm (p-). Von Hand gesetzte Pixel im Stil
-von art/kraemer.py: Raster 32x32, dunkelgrüne Kontur, verdoppelt auf 64x64 (Programm: 44x28, ohne Kontur).
+von art/kraemer.py: Raster 32x32, dunkelgrüne Kontur, verdoppelt auf 64x64 (Programm: 24x32 hochkant, ohne Kontur).
 Aufruf im Projektordner: python -B art/ibiza-welt/gastro/gastro.py
 """
 import math
@@ -470,57 +470,58 @@ def d_goldgabel(d):
     R(d, 11, 11, 20, 14, GOLD); R(d, 14, 15, 17, 29, GOLD); R(d, 14, 15, 14, 28, (255, 240, 170)); R(d, 11, 4, 11, 11, (255, 240, 170))
 
 
-# ---------- Bildschirm-Programm (44x28, der Rahmen skaliert auf den Bildschirm) ----------
+# ---------- Bildschirm-Programm (24x32 hochkant wie die Fernseher an der Wand des Xtra Time) ----------
 def programm(f):
-    im = Image.new("RGBA", (44, 28), (16, 21, 26, 255)); f(ImageDraw.Draw(im)); return im
+    im = Image.new("RGBA", (24, 32), (16, 21, 26, 255)); f(ImageDraw.Draw(im)); return im
 
 
 def p_tor(d):
-    R(d, 0, 0, 43, 27, (60, 160, 80)); R(d, 8, 5, 35, 6, SHINE); R(d, 8, 5, 9, 22, SHINE); R(d, 34, 5, 35, 22, SHINE)
-    for x in range(12, 34, 4):
-        d.line((x, 7, x, 22), fill=(150, 210, 160))
-    for y in range(9, 22, 4):
-        d.line((10, y, 33, y), fill=(150, 210, 160))
-    E(d, 19, 11, 26, 18, SHINE); R(d, 21, 13, 23, 15, INK); R(d, 0, 23, 43, 27, RED); R(d, 6, 25, 37, 25, SHINE)
+    R(d, 0, 0, 23, 31, (60, 160, 80)); R(d, 3, 6, 20, 7, SHINE); R(d, 3, 6, 4, 22, SHINE); R(d, 19, 6, 20, 22, SHINE)
+    for x in (8, 12, 16):
+        d.line((x, 8, x, 22), fill=(150, 210, 160))
+    for y in (11, 15, 19):
+        d.line((5, y, 18, y), fill=(150, 210, 160))
+    E(d, 8, 11, 15, 18, SHINE); R(d, 11, 13, 12, 15, INK); R(d, 0, 25, 23, 31, RED); R(d, 4, 28, 19, 28, SHINE)
 
 
 def p_darts(d):
-    R(d, 0, 0, 43, 27, (60, 30, 44)); E(d, 9, 1, 34, 26, INK)
+    R(d, 0, 0, 23, 31, (60, 30, 44)); E(d, 1, 5, 22, 26, INK)
     for i, c in enumerate((RED, CREAM, GREEN, CREAM, RED)):
-        E(d, 11 + i * 2, 3 + i * 2, 32 - i * 2, 24 - i * 2, c)
-    d.line((36, 4, 23, 12), fill=GOLD, width=2); d.line((38, 9, 24, 13), fill=(80, 160, 240), width=2)
+        E(d, 2 + i * 2, 6 + i * 2, 21 - i * 2, 25 - i * 2, c)
+    d.line((20, 2, 12, 15), fill=GOLD, width=2); d.line((23, 8, 14, 15), fill=(80, 160, 240), width=2); R(d, 3, 28, 20, 29, SHINE)
 
 
 def p_quiz(d):
-    R(d, 0, 0, 43, 27, (44, 70, 140)); R(d, 4, 3, 39, 10, CREAM); R(d, 7, 6, 32, 7, INK)
-    for x, y, c in ((4, 13, RED), (23, 13, GREEN), (4, 20, GOLD), (23, 20, (80, 160, 240))):
-        R(d, x, y, x + 16, y + 5, c); R(d, x + 2, y + 2, x + 10, y + 3, SHINE)
+    R(d, 0, 0, 23, 31, (44, 70, 140)); R(d, 2, 2, 21, 10, CREAM); R(d, 4, 4, 17, 5, INK); R(d, 4, 7, 12, 8, INK)
+    for i, c in enumerate((RED, GREEN, GOLD, (80, 160, 240))):
+        R(d, 2, 12 + i * 5, 21, 15 + i * 5, c); R(d, 4, 13 + i * 5, 12 - i, 14 + i * 5, SHINE)
 
 
 def p_rennen(d):
-    R(d, 0, 0, 43, 27, GREEN); R(d, 0, 8, 43, 23, (90, 90, 96))
-    for x in range(1, 44, 8):
-        R(d, x, 15, x + 3, 15, SHINE); R(d, x, 7, x + 3, 7, RED); R(d, x + 4, 7, x + 7, 7, SHINE)
-    for x, y, c in ((6, 10, RED), (24, 17, (80, 160, 240))):
-        R(d, x, y, x + 11, y + 3, c); R(d, x + 4, y - 1, x + 7, y, INK); R(d, x + 1, y + 3, x + 3, y + 4, INK); R(d, x + 8, y + 3, x + 10, y + 4, INK)
+    R(d, 0, 0, 23, 31, GREEN); R(d, 4, 0, 19, 31, (90, 90, 96))
+    for y in range(0, 32, 8):
+        R(d, 11, y, 12, y + 3, SHINE); R(d, 3, y, 4, y + 3, RED); R(d, 3, y + 4, 4, y + 7, SHINE); R(d, 19, y, 20, y + 3, RED); R(d, 19, y + 4, 20, y + 7, SHINE)
+    for x, y, c in ((6, 4, RED), (14, 17, (80, 160, 240))):
+        R(d, x, y, x + 3, y + 9, c); R(d, x + 1, y + 3, x + 2, y + 5, INK); R(d, x - 1, y + 1, x - 1, y + 2, INK); R(d, x + 4, y + 1, x + 4, y + 2, INK); R(d, x - 1, y + 7, x - 1, y + 8, INK); R(d, x + 4, y + 7, x + 4, y + 8, INK)
 
 
 def p_boxen(d):
-    R(d, 0, 0, 43, 27, (30, 34, 50)); R(d, 0, 20, 43, 27, (200, 206, 214))
-    for y in (6, 11, 16):
-        d.line((0, y, 43, y), fill=RED if y == 11 else SHINE)
-    for x, c, s in ((12, RED, 1), (28, (80, 140, 240), -1)):
-        E(d, x, 4, x + 4, 8, (242, 200, 160)); R(d, x, 9, x + 4, 15, (242, 200, 160)); R(d, x, 16, x + 4, 19, c); R(d, x, 20, x + 1, 24, (242, 200, 160)); R(d, x + 3, 20, x + 4, 24, (242, 200, 160)); X = x + 2 + s * 5; d.line((x + 2, 10, X, 9), fill=(242, 200, 160), width=2); E(d, X - 1, 7, X + 2, 10, c)
+    R(d, 0, 0, 23, 31, (30, 34, 50)); R(d, 0, 24, 23, 31, (200, 206, 214))
+    for y in (8, 14, 20):
+        d.line((0, y, 23, y), fill=RED if y == 14 else SHINE)
+    H = (242, 200, 160)
+    for x, c, s in ((3, RED, 1), (16, (80, 140, 240), -1)):
+        E(d, x, 5, x + 4, 10, H); R(d, x, 11, x + 4, 18, H); R(d, x, 19, x + 4, 22, c); R(d, x, 23, x + 1, 28, H); R(d, x + 3, 23, x + 4, 28, H); X = x + 2 + s * 5; d.line((x + 2, 13, X, 11), fill=H, width=2); E(d, X - 1, 9, X + 2, 12, c)
 
 
 def p_golf(d):
-    R(d, 0, 0, 43, 27, (150, 210, 240)); E(d, -10, 14, 54, 44, (100, 190, 100)); E(d, 22, 18, 38, 24, (140, 214, 130)); R(d, 30, 5, 30, 20, SHINE); d.polygon([(31, 5), (38, 7), (31, 10)], fill=RED); R(d, 12, 21, 13, 22, SHINE)
+    R(d, 0, 0, 23, 31, (150, 210, 240)); E(d, -12, 15, 34, 52, (100, 190, 100)); E(d, 6, 20, 20, 26, (140, 214, 130)); R(d, 14, 6, 14, 23, SHINE); d.polygon([(15, 6), (21, 8), (15, 11)], fill=RED); R(d, 7, 25, 8, 26, SHINE)
 
 
 def p_tabelle(d):
-    R(d, 0, 0, 43, 27, (20, 40, 60)); R(d, 0, 0, 43, 4, GOLD)
-    for i, y in enumerate(range(7, 26, 4)):
-        R(d, 3, y, 5, y + 1, SHINE); R(d, 8, y, 24 - i * 2, y + 1, (150, 190, 210)); R(d, 32, y, 34, y + 1, SHINE); R(d, 38, y, 40, y + 1, GREEN if i < 2 else RED)
+    R(d, 0, 0, 23, 31, (20, 40, 60)); R(d, 0, 0, 23, 4, GOLD)
+    for i, y in enumerate(range(7, 31, 4)):
+        R(d, 2, y, 3, y + 1, SHINE); R(d, 6, y, 15 - i, y + 1, (150, 190, 210)); R(d, 19, y, 21, y + 1, GREEN if i < 3 else RED)
 
 
 for f in (p_tor, p_darts, p_quiz, p_rennen, p_boxen, p_golf, p_tabelle):
