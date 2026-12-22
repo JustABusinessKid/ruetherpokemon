@@ -51,7 +51,9 @@ beim Start keinen fremden Server außer den OpenStreetMap-Kacheln.
   frei (`MISSIONS`, vorher unsichtbar): Notdienst in der Apotheke (Christian), Maitas Termin (Ramona), Das Resort (Micha),
   Die besseren Gäste (Hildegard), je 4.000 Sats. Karten und Abläufe in `js/quest/kraemer-missions.js` (aus Räumen gebaut, 64×56
   bis 96×64), Figuren und Gegenstände aus `art/kraemer.py`. In diesen Missionen gibt es keine Zeitgrenze; nach drei Verwarnungen
-  geht es zurück zum letzten Speicherpunkt (`strikes`, Objekte mit `cp`), Erledigtes bleibt. Sind alle vier geschafft und 35
+  geht es zurück zum letzten Speicherpunkt (`strikes`, Objekte mit `cp`), Erledigtes bleibt. Jede der vier Karten hat zwei Varianten,
+  einen zweiten Weg (Lieferantengang, Hintertür, Kellertür), eine Ablenkung, die Figuren in Hörweite anlockt (Klingel, Rufknopf,
+  Bingo-Gong), und zwei Fundstücke mit Spruch, die nicht zum Ziel zählen. Sind alle vier geschafft und 35
   Anfragen erreicht, bleibt der Termin stehen und das Finale „Das Treffen“ (Viktor, 12.000 Sats) ist spielbar; danach zählt es
   wieder von vorn.
 
