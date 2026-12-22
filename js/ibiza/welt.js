@@ -542,6 +542,7 @@ export function createWelt(env0) {
     if (s0.vor && s0.echt && jetzt - s0.echt > 600_000) s0.vor = 0; // nach einer Pause gilt wieder die gemeinsame Uhr
     s0.echt = jetzt;
     L = lage(jetzt, Date.now(), s0.vor);
+    if (!paused) nachspiel(); // ibiza:missionen
     if (!W || W.stand !== K.REG.stand) W = F.baue(env.karten, ORTE);
     if (L.sig !== alt.sig) lageNeu(alt);
     if (L.phase !== alt.phase || L.tag !== alt.tag) phaseNeu(alt);
@@ -797,7 +798,12 @@ export function createWelt(env0) {
     if (!z.ok) { sag(z.grund, 3000); const fig = z.wer && W && F.figur(W, z.wer); if (fig) blase(fig, z.grund); }
     return z.ok;
   }
-  function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); fertig(k); env.persist?.(); return r; }
+  // >>> ibiza:missionen  Warum: ein Nachspiel nach einer Mission (start.danach = [Gesprächsquellen]): öffnet sich von selbst, Seite für Seite,
+  // sobald die Gruppe wieder in der Welt steht. Das Finale erzählt damit den Urlaub zurück.
+  let nachher = [];
+  const nachspiel = () => { if (nachher.length && !blatt && v) oeffneRede(nachher.shift()); };
+  // <<<
+  function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); if (r?.ok) nachher = [...(K.REG.starts.get(id).danach || [])]; fertig(k); env.persist?.(); return r; }
   // Zum Testen stellen: { zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: {…}, neu: true,
   //   ereignis: '<kennung>' (die Uhr springt eine halbe Urlaubsminute vor seinen nächsten Beginn, auch bei Augenblicken) }
   function stelleWelt(x = {}) {
