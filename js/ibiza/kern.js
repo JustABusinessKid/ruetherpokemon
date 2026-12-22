@@ -645,6 +645,7 @@ export function reserviere(id, i, k) {
   const A = REG.aktivitaeten.get(id), st = platzStand(id, i, k);
   if (st.wer === 'ich') return { ok: false, grund: 'Das ist schon deine.' };
   if (st.wer) return { ok: false, grund: A.besetzt || 'Besetzt.', von: st };
+  if (!gilt(A.wenn, k)) return { ok: false, grund: A.sperre || 'Gerade nicht.' };
   if (!kannZahlen(A.kostet, k)) return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   zahle(A.kostet, k);
   const bis = k.l.ms + (A.min ?? 240) * MIN_MS;

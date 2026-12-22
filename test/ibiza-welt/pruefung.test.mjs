@@ -70,3 +70,10 @@ test('Gespräch: „Nichts, danke.“ steht unten, auch wenn andere Pakete etwas
   const w = T.welt.sprich('entdecken-ferrer').wahl; assert.match(w.at(-1).text, /^Nichts, danke/);
   const i = w.findIndex(o => /^Trinkgeld geben/.test(o.text)), n = T.e.sats; T.welt.waehle(i); assert.equal(T.e.sats, n - 100);
 });
+test('Liegen: Bei Flut kann man keine reservieren, danach wieder', () => {
+  const T = testWelt({ wetter: 'flut' }); T.view('out', 51.5, 112.5); T.welt.stelle({ zeit: '12:00', gib: { handtuch: 3 } });
+  const n = K.stellen('pool-palace', 'liege').length, frei = () => Array.from({ length: n }, (_, i) => i).find(i => !K.platzStand('liegen-liege', i, T.welt.kontext()).wer);
+  const i = frei(); assert.equal(K.reserviere('liegen-liege', i, T.welt.kontext()).ok, false);
+  T.welt.tun({ platz: ['liegen-liege', i] }); assert.equal(T.welt.blatt.frei, false); assert.match(T.welt.blatt.text, /Schwimmt/);
+  T.welt.zu(); T.welt.stelle({ wetter: 'schoen' }); assert.ok(K.reserviere('liegen-liege', frei(), T.welt.kontext()).ok);
+});

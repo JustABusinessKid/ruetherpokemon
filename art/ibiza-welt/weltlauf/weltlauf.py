@@ -17,6 +17,7 @@ GREEN, GREEN_D, TEAL, BLUE, BLUE_D = (60, 160, 80), (47, 107, 79), (63, 193, 176
 PINK, PURPLE, ORANGE, BROWN, BROWN_D = (242, 143, 176), (155, 107, 223), (242, 153, 74), (138, 93, 54), (90, 58, 30)
 BLACK, GREY, GREY_D, SAND, SAND_D, WATER, WATER_L = (30, 30, 36), (190, 196, 204), (120, 128, 138), (224, 200, 140), (196, 166, 104), (110, 176, 220), (176, 216, 240)
 MUD, MUD_D = (122, 92, 60), (92, 66, 42)
+FLUT, FLUT_L = (188, 150, 98), (232, 206, 152)  # Lehmwasser wie die Flut selbst (js/quest/ibiza-weather.js BANDS), nicht blau
 
 
 def new():
@@ -223,11 +224,11 @@ def sandsack(d):        # drei Sandsäcke gestapelt
 
 
 def pfuetze(d):
-    r(d, 5, 18, 26, 25, WATER); r(d, 8, 16, 22, 27, WATER); r(d, 9, 19, 14, 20, WATER_L); r(d, 18, 23, 21, 23, WATER_L); r(d, 3, 20, 4, 22, WATER); r(d, 27, 21, 28, 23, WATER)
+    r(d, 5, 18, 26, 25, FLUT); r(d, 8, 16, 22, 27, FLUT); r(d, 9, 19, 14, 20, FLUT_L); r(d, 18, 23, 21, 23, FLUT_L); r(d, 3, 20, 4, 22, FLUT); r(d, 27, 21, 28, 23, FLUT)
 
 
 def lache(d):           # große Wasserlache mit Glanz (wird in Kacheln geschnitten)
-    w, l = WATER + (225,), WATER_L + (240,)
+    w, l = FLUT + (225,), FLUT_L + (240,)
     r(d, 6, 9, 25, 24, w); r(d, 3, 12, 28, 21, w); r(d, 9, 6, 21, 27, w); r(d, 1, 14, 30, 18, w); r(d, 12, 4, 18, 28, w); r(d, 22, 7, 26, 9, w); r(d, 5, 22, 8, 25, w)
     r(d, 7, 12, 13, 12, l); r(d, 9, 13, 11, 13, l); r(d, 18, 9, 22, 9, l); r(d, 19, 20, 25, 20, l); r(d, 21, 21, 23, 21, l); r(d, 10, 23, 14, 23, l); r(d, 15, 16, 17, 16, WHITE + (240,)); r(d, 4, 16, 6, 16, l)
 

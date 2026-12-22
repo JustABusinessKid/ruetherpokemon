@@ -48,7 +48,7 @@ const RAEUMEN = { knopf: 'Handtuch wegräumen',
 const nichtMeine = k => { const [id, i] = k.f.tun.platz, A = REG.aktivitaeten.get(id); return !(k.s.plaetze[`${A.ort}:${A.platz}:${i}`] > k.l.ms); }; // die eigene Liege zeigt ihr eigenes Bild (tuchPunkte)
 function platzAkt([ort, platz, lage, wo]) {
   const club = lage === 'club', bett = platz === 'tagesbett';
-  return [aktId(ort, platz), { form: 'platz', name: NAME[platz], ort, platz, min: DAUER, teilen: ART, zeige: nichtMeine, nutzen: 'liegen-sonnen', verdraengen: RAEUMEN,
+  return [aktId(ort, platz), { form: 'platz', name: NAME[platz], ort, platz, min: DAUER, teilen: ART, zeige: nichtMeine, wenn: { nicht: { wetter: 'flut' } }, sperre: 'Schwimmt gerade. Ohne Gast, ohne Ziel.', nutzen: 'liegen-sonnen', verdraengen: RAEUMEN,
     kostet: club ? { sats: 900 } : bett ? { 'liegen-bettkarte': 1 } : { handtuch: 1 },
     pleite: club ? 'Im Strandclub kostet die Liege 900 Sats. Das Handtuch stellt der Club, die Rechnung auch.' : bett ? 'Tagesbetten gibt es nur mit Bettkarte. Die hat der Poolboy. Für Stammgäste.' : 'Ohne Handtuch keine Liege. Handtücher gibt es an der Handtuchausgabe.',
     knopf: club ? 'Liege mieten (900 Sats)' : bett ? 'Bettkarte hinlegen' : 'Handtuch drauf',

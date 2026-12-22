@@ -685,11 +685,11 @@ export function createWelt(env0) {
     K.aktAbbruch(akt, k); aktEnde(); fertig(k); zu();
   }
   function platzBlatt(id, i) {
-    const A = K.REG.aktivitaeten.get(id), st = K.platzStand(id, i, kx());
-    zeige({ art: 'platz', id, i, name: A.name, mein: st.wer === 'ich', frei: !st.wer, bis: st.bis ? K.hhmm(L.min + (st.bis - L.ms) / K.MIN_MS) : '',
+    const A = K.REG.aktivitaeten.get(id), st = K.platzStand(id, i, kx()), geht = K.gilt(A.wenn, kx());
+    zeige({ art: 'platz', id, i, name: A.name, mein: st.wer === 'ich', frei: !st.wer && geht, bis: st.bis ? K.hhmm(L.min + (st.bis - L.ms) / K.MIN_MS) : '',
       nehmen: st.wer === 'figur' && st.nurDing && st.figur.ablage?.nimm ? st.figur.ablage.nimm.knopf || 'Einstecken' : '',
       nutzen: st.wer === 'ich' && K.REG.aktivitaeten.has(A.nutzen) ? K.REG.aktivitaeten.get(A.nutzen).knopf || K.REG.aktivitaeten.get(A.nutzen).name : '', raeumen: st.wer === 'figur' && A.verdraengen && (st.nurDing || A.verdraengen.nurDing === false) ? A.verdraengen.knopf || 'Wegräumen' : '',
-      text: st.wer === 'ich' ? A.meins || 'Deine. Das Handtuch liegt.' : st.wer === 'spieler' ? `Belegt von ${st.name}.` : st.wer === 'gemalt' ? A.besetzt || 'Besetzt.' : st.wer === 'figur' ? (st.nurDing ? A.reserviert : A.besetzt) || `Belegt: ${st.figur.name || 'jemand'}.` : A.text || 'Frei.', knopf: A.knopf || 'Reservieren' });
+      text: st.wer === 'ich' ? A.meins || 'Deine. Das Handtuch liegt.' : st.wer === 'spieler' ? `Belegt von ${st.name}.` : st.wer === 'gemalt' ? A.besetzt || 'Besetzt.' : st.wer === 'figur' ? (st.nurDing ? A.reserviert : A.besetzt) || `Belegt: ${st.figur.name || 'jemand'}.`   : (geht ? A.text : A.sperre) || 'Frei.', knopf: A.knopf || 'Reservieren' });
   }
   function platzKnopf(was = '') {
     const b = blatt;
