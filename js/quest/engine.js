@@ -164,6 +164,70 @@ export const ENEMY_TYPES = {
     name: 'Schulsekretärin', sight: 5, angle: 110, speed: 1.8, hp: 70, dps: 3, sprite: 'q-tante', opt: { talks: 6000 },
     lines: { sus: ['Ja bitte? Haben Sie einen Termin?'], talk: ['Das Formular bitte in dreifacher Ausfertigung.', 'Der Direktor ist bis Januar nicht zu sprechen.', 'Pakete nur gegen Unterschrift. Und Ausweis.'], calm: ['Wo war ich? Ach, die Zeugnisse.'], wake: ['Kaffeepause schon vorbei?'] },
   },
+  // Termin mit Krämers (js/quest/kraemer-missions.js): Krämers quatschen fest, sie kämpfen nie. Maita hat ihr echtes Gesicht
+  // (sprites/maita.png) und einen schmalen, weiten Blick, der sich nicht dreht; Jana und Finn sind Statisten und sehen kaum etwas.
+  joerg: {
+    name: 'Jörg Krämer', sight: 6, angle: 80, speed: 2.2, hp: 120, dps: 4, sprite: 'q-joerg', opt: { talks: 9000 },
+    lines: { sus: ['Moment. Sind Sie Kunde oder Kollege?'], talk: ['Ich hab ja meine eigene Apotheke. Das wissen Sie, oder?', 'Ohne mich läuft der Laden nicht. Fragen Sie mal die Mädels.', 'Das Resort hat fünf Sterne. Landeskategorie, aber fünf.', 'Wir würden ja gern. Aber der Notdienst. Sie verstehen.', 'Der Wein lagert bei genau zwölf Grad. Zwölf.'],
+      reset: ['Wer hat das denn verstellt?'], calm: ['Ich muss dann auch wieder. Der Laden.'], wake: ['Wer steht an der Kasse?'] },
+  },
+  maita: {
+    name: 'Maita Krämer', sight: 8, angle: 40, speed: 1.8, hp: 120, dps: 4, face: 'maita', opt: { talks: 7000 },
+    lines: { sus: ['Ach. Ihr seid auch hier?'], talk: ['Wir müssen uns unbedingt mal treffen. Wir melden uns!', 'Wir sind gerade total im Stress, ihr kennt das ja nicht.', 'Das ist kein Botox. Das ist gute Genetik.', 'Die Liegen sind reserviert. Alle.', 'Wie, ihr fliegt nur einmal im Jahr?'],
+      reset: ['Die Serviette lag anders. Ich sehe das.', 'Wer hat hier eingedeckt? So geht das nicht.'], calm: ['Ich muss weiter. Termine.'], wake: ['Seh ich müde aus? Ich sehe nie müde aus.'] },
+  },
+  jana: {
+    name: 'Jana Krämer', sight: 2.5, angle: 60, speed: 1.8, hp: 60, dps: 2, sprite: 'q-jana', opt: { talks: 4000 },
+    lines: { sus: ['Kannst du kurz aus dem Bild?'], talk: ['Kannst du mal ein Foto von mir machen? Nee, höher.', 'Du stehst im Licht.', 'Wie viele Follower hast du so?'], calm: ['Egal. Ich nehm das andere.'], wake: ['Hab ich Empfang?'] },
+  },
+  finn: {
+    name: 'Finn Krämer', sight: 2, angle: 50, speed: 1.8, hp: 60, dps: 2, sprite: 'q-finn', opt: { talks: 3000 },
+    lines: { sus: ['Hm?'], talk: ['Hm? Ja. Keine Ahnung. Frag Papa.', 'WLAN-Passwort weiß ich nicht.', 'Bin gleich AFK.'], calm: ['Ok.'], wake: ['Was?'] },
+  },
+  pta: {
+    name: 'PTA', sight: 6, angle: 90, speed: 2.2, hp: 70, dps: 3, sprite: 'q-pta', opt: { talks: 5000 },
+    lines: { sus: ['Entschuldigung, Sie dürfen hier nicht hinter.'], talk: ['Hinter den HV-Tisch darf nur Personal.', 'Haben Sie ein Rezept? Dann bitte vorn anstellen.', 'Der Chef erklärt das gleich. Ausführlich.', 'Neu hier? Davon hat der Chef nichts gesagt.'], calm: ['Ich muss an die Rezeptur.'], wake: ['Hat es geklingelt?'] },
+  },
+  kundin: {
+    name: 'Stammkundin', sight: 4, angle: 110, speed: 1.6, hp: 60, dps: 2, sprite: 'q-tante', opt: { talks: 6000 },
+    lines: { sus: ['Junger Mann, arbeiten Sie hier?'], talk: ['Ich nehm die immer morgens, aber die sind jetzt gelb. Früher waren die weiß.', 'Haben Sie die Umschau schon? Die neue?', 'Mein Mann verträgt die nicht. Was nehmen Sie denn so?'], calm: ['Dann frag ich den Herrn Krämer.'], wake: ['Bin ich dran?'] },
+  },
+  bote: {
+    name: 'Fahrer vom Großhandel', sight: 6, angle: 70, speed: 2.6, hp: 80, dps: 4, sprite: 'q-kunde', opt: { talks: 5000 },
+    lines: { sus: ['Sie da. Wannen annehmen?'], talk: ['Einmal unterschreiben. Hier. Und hier.', 'Sieben Wannen, drei Kühlware. Wohin damit?', 'Ich steh in zweiter Reihe, das muss schnell gehen.'], calm: ['Dann stell ich es halt in den Hof.'], wake: ['Wo ist der Lieferschein?'] },
+  },
+  arzt: {
+    name: 'Arzt', sight: 6, angle: 70, speed: 2.2, hp: 90, dps: 4, sprite: 'q-arzt', opt: { talks: 7000 },
+    lines: { sus: ['Sind Sie die Elf-Uhr-Patientin?'], talk: ['Die Stirn würde ich machen. Und wenn wir schon dabei sind, die Lippen.', 'Das ist reine Vorsorge. Nur sieht man sie eben.', 'Setzen Sie sich. Das zwickt nur kurz.'], calm: ['Die Nächste, bitte.'], wake: ['Wo ist meine Assistenz?'] },
+  },
+  helferin: {
+    name: 'Arzthelferin', sight: 6, angle: 90, speed: 2.2, hp: 70, dps: 3, sprite: 'q-helferin', opt: { talks: 5000 },
+    lines: { sus: ['Haben Sie einen Termin?'], talk: ['Ohne Termin geht hier gar nichts. Der nächste freie ist im März.', 'Versichertenkarte, bitte. Die andere Seite.', 'Bitte im Wartezimmer Platz nehmen. In dem anderen.', 'Frau Krämer ist Stammpatientin. Sie nicht.'], calm: ['Das Telefon. Schon wieder.'], wake: ['Praxis Doktor … Moment.'] },
+  },
+  patientin: {
+    name: 'Patientin', sight: 4, angle: 110, speed: 1.6, hp: 60, dps: 2, sprite: 'q-tante', opt: { talks: 5000 },
+    lines: { sus: ['Sind Sie vor mir oder nach mir?'], talk: ['Sind Sie auch wegen der Stirn hier?', 'Ich lasse das nur ganz dezent machen. Sieht man gar nicht.', 'Die Krämer kommt immer vor mir dran. Immer.'], calm: ['Ich sitze hier seit zehn.'], wake: ['Wurde ich aufgerufen?'] },
+  },
+  kellner: {
+    name: 'Kellner', sight: 6, angle: 80, speed: 2.4, hp: 80, dps: 4, sprite: 'q-kellner', opt: { talks: 5000 },
+    lines: { sus: ['Darf ich Ihr Bändchen sehen?'], talk: ['Ohne Bändchen kein Buffet. Zimmernummer, bitte.', 'Der Herr Krämer hat schon für alle bestellt. Für alle anderen.', 'Darf es noch ein Wasser sein? Das kostet extra.'], calm: ['Tisch zwölf wartet.'], wake: ['Die Bestellung!'] },
+  },
+  animateur: {
+    name: 'Animateur', sight: 7, angle: 100, speed: 2.8, hp: 80, dps: 4, sprite: 'q-animateur', opt: { talks: 12000 },
+    lines: { sus: ['Hey! Du da! Bock auf Bewegung?'], talk: ['Wassergymnastik! Und eins! Und zwei! Und alle!', 'Nicht so schüchtern! Die Arme hoch!', 'Nachher ist Bingo. Du bist dabei. Ich hab dich eingetragen.'], calm: ['Wer will noch mal, wer hat noch nicht?'], wake: ['Und eins! Und … wo sind alle?'] },
+  },
+  gast: {
+    name: 'Großhändler', sight: 5, angle: 80, speed: 1.8, hp: 80, dps: 3, sprite: 'q-gast', opt: { talks: 6000 },
+    lines: { sus: ['Gehören Sie zum Service?'], talk: ['Wir beliefern vierhundert Apotheken. Vierhundert.', 'Der Jörg hat uns den Weinklimaschrank gezeigt. Zweimal.', 'Sagen Sie, wo ist hier das Gäste-WC?'], calm: ['Na dann. Zum Wohl.'], wake: ['Ist schon Nachtisch?'] },
+  },
+  gaestin: {
+    name: 'Frau vom Großhändler', sight: 5, angle: 90, speed: 1.8, hp: 70, dps: 3, sprite: 'q-gaestin', opt: { talks: 6000 },
+    lines: { sus: ['Ach, noch ein Gast?'], talk: ['Wir waren ja letztes Jahr auf den Malediven. Und Sie?', 'Die Maita sieht so frisch aus. Wie macht sie das nur.', 'Sind Sie auch aus der Branche?'], calm: ['Ich such mal meinen Mann.'], wake: ['Hab ich was verpasst?'] },
+  },
+  urlauber: {
+    name: 'Gast mit Bändchen', sight: 4, angle: 100, speed: 1.6, hp: 60, dps: 3, sprite: 'q-trinker', opt: { torkel: true, talks: 4000 },
+    lines: { sus: ['Kollege! Auch all inclusive?'], talk: ['Alles umsonst hier! Also, bezahlt. Aber umsonst!', 'Der Krämer von Liege vier hat mir die Preise erklärt. Zwei Stunden.', 'Noch einen! Kostet ja nix!'], calm: ['Wo war die Bar?'], wake: ['Ist schon Abendessen?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
@@ -342,7 +406,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
     delivered: 0, objective: null, gate: { x: b.gate[0], y: b.gate[1] }, lastSighting: null, nextId: 1, rng, dmgScale: 1, hpScale: 1,
     // v18
     legend, things: m.things || {}, zone: [], stink: new Float64Array(w * h), wake: 0, oven: m.oven ? { until: m.oven.ms, ms: m.oven.ms } : null,
-    soap: m.soap || 0, laps: 0, brought: 0, cost: 0, caught: 0, broken: [], taktB: false, fleeDone: false, dark: !!m.dark, winter: !!m.winter,
+    soap: m.soap || 0, laps: 0, brought: 0, cost: 0, caught: 0, strikes: 0, cp: null, thrown: 0, broken: [], taktB: false, fleeDone: false, dark: !!m.dark, winter: !!m.winter,
     speedMult: speedMult > 0 ? +speedMult : 1, lapK: m.objective.alert || 0, dyn: !!(m.closable || m.flee || m.key),
     taktAt: m.takt?.at ? { x: (b.mirror ? w - 1 - m.takt.at[0] : m.takt.at[0]) + 0.5, y: m.takt.at[1] + 0.5 } : null,
   };
@@ -393,7 +457,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
       abilities, charges, disguiseUntil: 0, disguiseK: 1, vpSend: null, quickSteal: false, zins: null, interest: 0, // v13: Zinseszins
       // v18: thing = getragene Sache (Name aus mission.things), held = steht fest { until, by }, slowK/tags dauerhaft langsamer (Plätzchentüte),
       // clink = Klirr-Leiste 0…1, lap = läuft gerade durchs Bild, tile = Kachelindex (Eis, Dielen)
-      thing: null, thingFrom: -1, held: null, immuneUntil: 0, slowK: 1, tags: [], clink: 0, lap: null, tile: p.y * w + p.x,
+      thing: null, thingFrom: -1, held: null, immuneUntil: 0, slowK: 1, tags: [], clink: 0, lap: null, tile: p.y * w + p.x, start: { x: p.x + 0.5, y: p.y + 0.5 },
 
       owner: f.owner === 'host' || f.owner === 'guest' ? f.owner : null,
     });
@@ -455,6 +519,7 @@ export function questSummary(st) {
     delivered: st.delivered, leftBehind, kieser: st.kieser, videos: st.videos, fine: st.fine,
     // v18: cost = Sats-Abzug durchs Festquatschen (wie fine vom Aufrufer abzuziehen), caught = wie oft festgequatscht; nur wenn es welche gab
     ...(st.cost || st.caught ? { cost: st.cost, caught: st.caught } : null),
+    ...(st.thrown ? { thrown: st.thrown } : null),
   };
 }
 
@@ -858,11 +923,23 @@ function walk(ent, speed, dt, face = true) {
   }
 }
 
+// Rauswurf (mission.strikes): zurück zum letzten Speicherpunkt (st.cp, gesetzt von Objekten mit cp: true) bzw. zum Start.
+// Was schon erledigt ist und was die Einheit trägt, bleibt; die Verwarnungen zählen wieder ab null.
+function throwOut(st, u, ev) {
+  const at = st.cp || u.start;
+  Object.assign(u, { x: at.x, y: at.y, tile: Math.floor(at.y) * st.w + Math.floor(at.x), path: [], goal: null, intent: null, busy: null, immuneUntil: st.time + 6000 });
+  st.strikes = 0; st.thrown++;
+  for (const e of st.enemies) if (e.state === 'talk' || e.state === 'suspicious') Object.assign(e, { state: 'patrol', reason: null, suspicion: 0, path: [], goal: null, target: null, until: 0, calmUntil: st.time + GRACE_MS });
+  ev.push({ type: 'thrown', unit: u.i, x: u.x, y: u.y, text: st.mission.texts?.thrown || 'Rausgeflogen.', cp: !!st.cp });
+}
+
 function updateUnit(st, u, dt, ev, blk) {
   if (u.disguiseUntil) disguise(st, u, ev);
   if (u.zins) compound(st, u, ev);
   if (u.held && st.time >= u.held.until) { // v18: Gespräch vorbei, kurz Ruhe vor dem nächsten
+    const out = u.held.out;
     u.held = null; u.immuneUntil = st.time + IMMUNE_MS;
+    if (out) return throwOut(st, u, ev);
     if (!u.intent && u.goal) u.path = pathTo(st, u, u.goal.x, u.goal.y) || []; // läuft danach weiter, wohin er wollte
     ev.push({ type: 'free', unit: u.i, x: u.x, y: u.y });
   }
@@ -1947,6 +2024,7 @@ function complete(st, u, o, ev) {
   o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
   if (D.cd) o.cdUntil = st.time + D.cd;
+  if (D.cp) { st.cp = { x: u.x, y: u.y }; st.strikes = 0; e.cp = true; } // Speicherpunkt (Krämer-Missionen)
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
@@ -2078,8 +2156,10 @@ function confront(st, e, u, ev) {
   if (tag) { u.tags.push(tag.id); u.slowK *= tag.slow ?? 0.75; }
   if (o.cost) st.cost += o.cost;
   u.held = { until: st.time + ms, by: e.i };
+  // Krämer-Missionen: mission.strikes Verwarnungen, bei der letzten fliegt die Einheit nach dem Gespräch raus (throwOut)
+  if (st.mission.strikes && ++st.strikes >= st.mission.strikes) u.held.out = true;
   Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
-  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || (o.confiscate && !took && line(st, e, 'help')) || line(st, e, 'talk') || line(st, e, 'alert') });
+  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, strikes: st.strikes, of: st.mission.strikes || 0, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || (o.confiscate && !took && line(st, e, 'help')) || line(st, e, 'talk') || line(st, e, 'alert') });
 }
 
 // §6.10: takt { a, b, offset, dir } am Gegner oder true = Takt der Mission (mission.takt { a, b, at:[x,y], label }): a ms aufmerksam, b ms weg

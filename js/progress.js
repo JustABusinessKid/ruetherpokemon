@@ -192,6 +192,9 @@ export const EVENT_SATS = {
   stillenacht: { coin: 0, base: 12_000, done: 0 }, // §4.2
   moon: { coin: 0, base: 10_000, done: 0 },             // v19 §4.3 To the Moon
   'kieser-neujahr': { coin: 0, base: 10_000, done: 0 }, // v19 §4.4
+  // Termin mit Krämers (js/quest/kraemer-missions.js): vier große Solo-Missionen und das Finale
+  'kr-apotheke': { coin: 0, base: 4000, done: 0 }, 'kr-termin': { coin: 0, base: 4000, done: 0 }, 'kr-resort': { coin: 0, base: 4000, done: 0 },
+  'kr-gaeste': { coin: 0, base: 4000, done: 0 }, 'kr-treffen': { coin: 0, base: 12_000, done: 0 },
 };
 export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || null;
 const QUEST_FAIL = 0.1;

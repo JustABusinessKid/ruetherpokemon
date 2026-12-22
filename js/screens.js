@@ -754,7 +754,7 @@ export function createQuestResultScreen({ el, onDone }) {
           <div class="qr-gain"><span class="big">+${fmt(reward?.sats || 0)}${ico('coin', 'ico-in')}</span>${fine ? `<span class="big fine">−${fmt(fine)}${ico('coin', 'ico-in')}</span>` : ''}<span class="big xp">+${fmt(reward?.xp || 0)} XP</span></div>
         </div>
         <p class="qr-text">${esc(summary.text || (ok ? mission.texts?.success : mission.texts?.fail) || '')}</p>
-        <button class="qr-done primary">${tg ? 'Zur Lobby' : event ? 'Zum Kalender' : 'Rückflug'}</button>`;
+        <button class="qr-done primary">${tg ? 'Zur Lobby' : event ? event.back || 'Zum Kalender' : 'Rückflug'}</button>`;
       if (tg?.race) setRace(tg.race);
     },
   };

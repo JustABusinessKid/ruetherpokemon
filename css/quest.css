@@ -418,7 +418,7 @@
 .q-x i { flex: none; width: 12px; height: 12px; border: 2px solid var(--ink); background-color: #EFE2BD; }
 .q-x .bar { flex: 1; min-width: 24px; height: 10px; }
 .q-x .fill { background-color: var(--gold); transition: width .25s steps(4, end); }
-.q-oven.low b, .q-wake.low b { color: #E0634C; }
+.q-oven.low b, .q-wake.low b, .q-strikes.low b { color: #E0634C; }
 .q-oven.low .fill { animation: q-blink .5s steps(2, end) infinite; }
 .q-wake .fill { background-color: #9fd0ea; }
 .q-wake.low .fill { background-color: var(--red); animation: q-blink .5s steps(2, end) infinite; }

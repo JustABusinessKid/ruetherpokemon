@@ -47,7 +47,7 @@ import { playScene, openWrapped, openBlei, hms as nyHms } from './silvester-ui.j
 import { btcRain } from './fx.js';
 import { ACHIEVEMENTS } from './data.js';
 import { createBescherung, hasPulli, giftSatsMult, questSpeedMult, hasKieserVoucher } from './bescherung.js';
-import { createKraemer, advance as krAdvance, entry as krEntry, eventText as krText, kraemer as krState, sheet as krSheet } from './kraemer.js';
+import { createKraemer, advance as krAdvance, entry as krEntry, eventText as krText, kraemer as krState, sheet as krSheet, meet as krMeet, FINALE as KR_FINALE, unlockedMissions as krUnlocked, finaleReady as krFinale } from './kraemer.js';
 
 const $ = s => document.querySelector(s);
 clockFromUrl(location.search); // v18: ?debug=1&date=2026-12-24T18:00 stellt die Event-Uhr, vor allem anderen
@@ -1076,7 +1076,7 @@ async function questHome() {
   if (run.event) { // v18: kein Rückflug, zurück zum Kalender
     questRun = null;
     if (!save.beam && locator.current) applyPos(locator.current); // in der Mission weitergegangen: Punkt nachziehen
-    showAdvent(run.doneDay);
+    if (run.event.kind === 'kraemer') { show('screen-kraemer'); kraemerScreen.show(); } else showAdvent(run.doneDay);
     return showLevelUps();
   }
   show('screen-map');
@@ -1116,7 +1116,15 @@ $('#screen-advent .x-gifts').addEventListener('click', () => { sfx.play('click')
 // ---------- Termin mit Krämers (js/kraemer.js) ----------
 // Jede Sekunde mit updateBanners: fällige Schritte der Buchung anwenden (nicht über Kampf, Fang, Quest oder Flug, dann eben danach),
 // Toast bzw. Screen auffrischen, Einstieg im Quests-Tab nachziehen.
-const kraemerScreen = createKraemer({ el: $('#screen-kraemer'), getSave: () => save, persist, toast, popup, sfx, haptic, onExit: () => show('screen-quests') });
+const kraemerScreen = createKraemer({ el: $('#screen-kraemer'), getSave: () => save, persist, toast, popup, sfx, haptic, onExit: () => show('screen-quests'), onMission: openKraemer });
+// Mission oder Finale starten: solo mit dem stärksten eigenen Exemplar (sonst Leih-Exemplar), nur wenn freigeschaltet bzw. der Termin steht
+async function openKraemer(id) {
+  const def = id === KR_FINALE.id ? (krFinale(save) ? KR_FINALE : null) : krUnlocked(save).find(m => m.id === id);
+  if (!def || (questRun && !questRun.ended) || flying) return;
+  const mission = await eventMission(id);
+  if (!mission) return toast('Diese Mission lädt nicht. Bitte Seite neu laden.', { icon: 'lock' });
+  launchEvent({ kind: 'kraemer', id, mission }, soloTeam(save, def.ruether));
+}
 const krEl = $('.kr-entry');
 let krHtml = '';
 function krTick() {
@@ -1171,7 +1179,7 @@ async function launchEvent(ev, insts) {
   flying = true; // sperrt Doppeltipps, solange Tür und Quest-Modus laden
   let setup = null;
   try {
-    await Promise.all([questScreenReady(), playDoor(document.body, ev.day)]);
+    await Promise.all([questScreenReady(), ev.kind === 'kraemer' ? null : playDoor(document.body, ev.day)]);
     const ids = new Set(insts.map(i => i.id)), twice = su => ev.mission.layouts.find(l => l.id === su.layoutId).variants.find(v => v.id === su.variantId).enemies.some(e => ids.has(e.type));
     for (let k = 0; k < 20 && (!setup || twice(setup)); k++) setup = pickSetup(ev.mission, Math.random); // möglichst keine Variante, in der ein Gewählter auch als Hindernis steht
     setup = { ...setup, ...(ev.kind === 'door' && { mirror: false }) }; // Türchen: eine Karte, nie gespiegelt
@@ -1205,11 +1213,12 @@ function endEvent(run, summary) {
     if (reward?.firstDone) online.postEvent('quest', `hat „${ev.mission.name}“ geschafft!`);
     const won = ['success', 'halb', 'half'].includes(summary.result);
     // v19: To the Moon schaltet beim ersten Erfolg den Böller für alle Rüther frei; Stefans Gutschein zahlt beim Kieser-Ansturm drauf
+    if (won && ev.id === KR_FINALE.id && krMeet(save, Date.now())) online.postEvent('quest', 'hat sich tatsächlich mit Krämers getroffen!'); // Termin mit Krämers: das Treffen zählt
     if (won && ev.id === 'moon') moonShow();
     if (won && ev.id === 'moon' && NY.unlockBoeller(save)) toast('Böller freigeschaltet: jeder Rüther hat ihn jetzt auf Stufe 1. Ausrüsten in der Sammlung.', { icon: 'star', kind: 'achievement' });
     if (won && ev.id === 'kieser-neujahr' && hasKieserVoucher(save)) { save.sats += NY.VOUCHER_SATS; toast(`Stefans Gutschein eingelöst: +${fmt(NY.VOUCHER_SATS)} Sats. Der Bulletproof Coffee geht aufs Haus.`, { kind: 'sats' }); }
     afterChange();
-    questResultScreen.show({ mission: ev.mission, setup: summary.setup || run.setup, summary, reward, team: run.insts, event: { grand: true } });
+    questResultScreen.show({ mission: ev.mission, setup: summary.setup || run.setup, summary, reward, team: run.insts, event: { grand: true, ...(ev.kind === 'kraemer' && { back: 'Zu Krämers' }) } });
   }
   show('screen-questresult');
 }

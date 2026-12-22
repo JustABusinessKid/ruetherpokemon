@@ -16,6 +16,7 @@ PHOTOS = {
     "Hildegard.jpeg": ("hildegard", (30, 20, 160, 150)),
     "Onkel Micha.jpg": ("micha", (80, 60, 300, 280)),
     "viktor.png": ("viktor", (80, 110, 340, 370)),   # Rückansicht, gewollt
+    "maita.jpg": ("maita", (90, 660, 1070, 1640)),    # Maita Krämer (Termin mit Krämers), keine Fangfigur
 }
 
 

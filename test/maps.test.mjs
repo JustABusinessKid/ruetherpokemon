@@ -191,7 +191,7 @@ test('Karten: große Weihnachtsmissionen (2 Karten mit je 2–3 Varianten)', () 
     for (const l of m.layouts) assert.ok(l.variants.length >= 2 && l.variants.length <= 3, `${m.id}/${l.id}: 2–3 Varianten`);
     checkMission(m, { event: true });
   }
-  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length + NEWYEAR_MISSIONS.length);
+  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length + NEWYEAR_MISSIONS.length + 5); // + 5 Krämer-Missionen (test/kraemer-missions.test.mjs)
 });
 
 test('Karten: Silvester- und Neujahrsmissionen (v19, 2 Karten mit je 2–3 Varianten)', () => {

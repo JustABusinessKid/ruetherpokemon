@@ -44,6 +44,24 @@
 @keyframes kr-dot { 0%, 100% { opacity: .15; } 34% { opacity: 1; } 67% { opacity: .15; } }
 .kr-storno { align-self: flex-start; min-height: 36px; padding: 4px 12px; font-size: 14px; }
 
+.kr-say { overflow: hidden; }
+.kr-face { float: left; width: 40px; height: 40px; margin: 0 8px 2px 0; border: 2px solid var(--ink); image-rendering: pixelated; }
+.kr-stamp.ok { color: var(--green); border-color: var(--green); }
+.kr-chip.mission { color: var(--paper); background: var(--red); }
+.kr-chip.met { color: var(--paper); background: var(--green); }
+
+/* Missionen */
+.kr-missions { display: flex; flex-direction: column; gap: 8px; margin: 0 16px; }
+.kr-missions:empty { display: none; }
+.kr-m { display: flex; align-items: center; gap: 10px; }
+.kr-m .frame img { display: block; width: 44px; height: 44px; }
+.kr-mtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kr-mtext b { font: 700 16px/1.2 var(--font-pixel); }
+.kr-m.big { box-shadow: inset 6px 0 0 var(--gold), var(--shadow); }
+.kr-m.done { background-color: var(--paper-2); }
+.kr-go { flex: none; min-height: 40px; padding: 4px 12px; font-size: 15px; }
+.kr-msg.mission { box-shadow: inset 6px 0 0 var(--gold), var(--shadow-sm); padding-left: 14px; }
+
 /* Kalender: je Tag eine Zeile, fünf Slots */
 .kr-cal { display: flex; flex-direction: column; gap: 6px; }
 .kr-day { display: grid; grid-template-columns: 52px repeat(5, 1fr); gap: 4px; align-items: center; }

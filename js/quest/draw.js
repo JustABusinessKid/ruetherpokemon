@@ -28,6 +28,15 @@ export const THEMES = {
   haus: { bg: '#1a1410', floor: 'plank', wall: 'tapete', cover: 'moebel', fir: true, out: 'rects', lights: true, cone: '#F4E8C8', coneK: 1.5, f1: '#b98a56', f2: '#a97a48', fd: '#7d5530', w1: '#5a3a24', w2: '#d9c9a0', w3: '#6b4a2a', wl: '#efe2bd', wf: '#b9a070', v1: '#8a4a3a', v2: '#6b3528', v3: '#3d1f16', d1: '#9a7a50', d2: '#5e4428', n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#8a2f2a', r2: '#c9a24a', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e', h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' },
   // v25: Viktors Schule (Tür 20): Linoleum, hell gestrichene Wände, Tische als Deckung, T-Reihen im Flur = Spinde
   schule: { bg: '#1a1410', floor: 'lino', wall: 'tapete', cover: 'desk', locker: true, lights: true, cone: '#F4E8C8', coneK: 1.5, f1: '#cfd6c4', f2: '#c3cbb7', fd: '#9ea791', w1: '#5a3a24', w2: '#d6dfc8', w3: '#6b4a2a', wl: '#eef3e2', wf: '#b9a070', v1: '#8a4a3a', v2: '#6b3528', v3: '#3d1f16', d1: '#9a7a50', d2: '#5e4428', n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#8a2f2a', r2: '#c9a24a', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e', h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' },
+  // Termin mit Krämers: vier Schauplätze aus vorhandenen Kachelarten, nur neu eingefärbt.
+  // Apotheke: helle Fliesen, Regalwände (shelf), Kartons, T-Reihe = Kommissionierautomat (belt)
+  apotheke: { bg: '#10201a', floor: 'lino', wall: 'shelf', cover: 'box', belt: true, cone: '#3F8EF5', coneK: 1.3, f1: '#eef2ee', f2: '#e2e8e2', fd: '#c2ccc4', w1: '#f4f4f0', w2: '#cfd8d0', w3: '#8fa096', wl: '#ffffff', v1: '#c99f68', v2: '#a47b48', v3: '#5e4426', d1: '#9aa3ab', d2: '#5f676f' },
+  // Praxis: helle Fliesen, weiße Bürowände, Möbel als Deckung, T-Reihe = Spinde, T einzeln = Wasserspender
+  praxis: { bg: '#1a1a22', floor: 'lino', wall: 'office', cover: 'moebel', locker: true, cone: '#3F8EF5', coneK: 1.3, f1: '#f3eef0', f2: '#e9e2e6', fd: '#cdc3c9', w1: '#f6f2f4', w2: '#e6dde2', w3: '#b7aab2', wl: '#ffffff', wf: '#e9a6bd', v1: '#dcc8a4', v2: '#ab8d5f', v3: '#5a4630', d1: '#9aa3ab', d2: '#5f676f' },
+  // Resort: Terrakotta-Fliesen, weiße Gebäude, Pool (W), Palmen, Liegen mit Handtuch (liege)
+  resort: { bg: '#10304a', floor: 'lino', wall: 'office', cover: 'liege', edge: true, palm: true, cone: '#3F8EF5', coneK: 1.3, f1: '#ecd9b8', f2: '#e2cda8', fd: '#c4ad86', w1: '#f4f2ec', w2: '#e4dfd4', w3: '#b5afa2', wl: '#ffffff', wf: '#6fb6e6', v1: '#f4e8c8', v2: '#3FC1B0', v3: '#B03B2B', d1: '#9aa3ab', d2: '#5f676f', q1: '#1f86b8', q2: '#2f9fd0', q3: '#6fc6ea', ql: '#d9f6ff', k1: '#e8e2d2', k2: '#d6cfbd', k3: '#b8b09e', s1: '#e9dba9', s2: '#d6c590', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#9a7a48', h1: '#3f9a4a', h2: '#2e7a3a', h3: '#1e5a2a', hl: '#7fd28a', p1: '#b08250', p2: '#7d5530' },
+  // Krämers Haus: helles Parkett, grau-weiße Wände, Designermöbel
+  villa: { bg: '#14161a', floor: 'plank', wall: 'tapete', cover: 'moebel', cone: '#3F8EF5', coneK: 1.3, f1: '#d8c7a8', f2: '#cdbb9a', fd: '#a8966f', w1: '#4a4f57', w2: '#e8e6e0', w3: '#6a6f77', wl: '#f7f5ef', wf: '#b9b3a6', v1: '#6f7783', v2: '#4d545e', v3: '#2c3138', d1: '#9aa3ab', d2: '#5f676f', r1: '#cfc6b4', r2: '#a8966f', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e', h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' },
   // Betriebsfeier: Teppichboden, Glaswände, Schreibtische und Buffet als Deckung, Bühne = Zielbereich oder Deko
   bank: { bg: '#10161f', floor: 'carpet', wall: 'glass', cover: 'buero', lights: true, cone: '#F2C94C', coneK: 1.4, f1: '#5f7186', f2: '#586a7e', fd: '#48586a', w1: '#3d4856', w2: '#7fa3bd', w3: '#262f3a', wl: '#cfe6f3', wf: '#a9cfe6', v1: '#dcc8a4', v2: '#ab8d5f', v3: '#5a4630', d1: '#9aa3ab', d2: '#5f676f', r1: '#8a2f2a', r2: '#c9a24a', t1: '#5cc06a', t2: '#2f8a3f', t3: '#1f5f2c', tr: '#7d5530' },
   // Rabino-Versandlager: Beton, Regale mit Kartons, Kartonstapel als Deckung, Förderband (T) als Deko
@@ -337,9 +346,19 @@ function shower(g, t, x, y) {
   px(g, INK, 0, 15, 16, 1);
 }
 
+// Sonnenliege mit Handtuch (reserviert), Farbe je Kachel fest
+function liege(g, x, y) {
+  const c = ['#3FC1B0', '#B03B2B', '#3F8EF5', '#E0A52B'][Math.floor(hash(x, y, 71) * 4) % 4];
+  g.fillStyle = 'rgba(30,42,34,.22)'; g.fillRect(4, 27, 26, 4);
+  px(g, INK, 1, 3, 14, 11); px(g, '#f7f5ef', 2, 4, 12, 9); px(g, '#d8d2c4', 2, 4, 3, 9);
+  px(g, c, 6, 5, 7, 7); px(g, '#f7f5ef', 6, 7, 7, 1); px(g, '#f7f5ef', 6, 10, 7, 1);
+  px(g, INK, 2, 14, 1, 2); px(g, INK, 13, 14, 1, 2);
+}
 function cover(g, t, st, x, y) {
   const r = k => hash(x, y, k + 50);
   if (t.cover === 'stehtisch') return stehtisch(g, t, x, y);
+  // Resort: draußen Liegen, in den Gebäuden (layout.indoor [[x0,y0,x1,y1]…], Karte ist nie gespiegelt) gedeckte Tische
+  if (t.cover === 'liege') return (st.layout?.indoor || []).some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1) ? buffet(g, t, x, y) : liege(g, x, y);
   if (t.cover === 'auto') return auto(g, t, st, x, y);
   if (t.cover === 'geraet') return bank(g, t, x, y);
   if (t.cover === 'moebel') return outside(st, t, x, y) ? snowman(g, t, x, y) : moebel(g, t, x, y);

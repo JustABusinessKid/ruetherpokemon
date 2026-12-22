@@ -48,7 +48,7 @@ const DOUBLE_MS = 350, DOUBLE_PX = 30, DRAG_PX = 10, SPREAD = 0.9; // SPREAD: Mi
 const RING_UP = 30; // Kreismenü: Abstand der oberen Plätze über der Rüther-Mitte (Gesicht bis Zoom 2 frei)
 const RING_W = [78, 100]; // Kreismenü: Abstand der Seitenplätze, weiter raus, wenn ein Teamkamerad drunter läge
 const SUS_BAR = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // Misstrauens-Balken nur bei eingeschaltetem Kegel
-const face = id => portraitOf(id) || 'sprites/unknown.png'; // Koop: ids kommen auch vom Host (Spec §0), nur bekannte (Rüther und Moshe, v13)
+const face = id => portraitOf(id) || (id === 'maita' ? 'sprites/maita.png' : 'sprites/unknown.png'); // maita: Gegnerfigur der Krämer-Missionen, kein Rüther // Koop: ids kommen auch vom Host (Spec §0), nur bekannte (Rüther und Moshe, v13)
 const fxArt = n => `art/fx-${n}.png`;
 const short = id => id[0].toUpperCase() + id.slice(1); // „Onkel Micha“ → Micha
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -101,6 +101,7 @@ const HTML = `
   <div class="q-rival hidden"><span class="q-rival-tag">Rennen</span><img alt=""><span class="q-rival-name"></span><b class="q-rival-n"></b></div>
   <div class="q-x hidden">
     <span class="q-oven hidden"><i></i><b>Ofen</b><span class="bar"><span class="fill"></span></span></span>
+    <span class="q-strikes hidden"><b></b></span>
     <span class="q-wake hidden"><b>Zzz</b><span class="bar"><span class="fill"></span></span></span>
     <span class="q-takt hidden"><i></i><b></b><span class="bar"><span class="fill"></span></span></span>
   </div>
@@ -135,7 +136,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   const alarmBox = $('.q-alarm'), alarmFill = $('.q-alarm .fill');
   const teamEl = $('.q-team'), powersEl = $('.q-powers'), pauseBtn = $('.q-pause'), extractBtn = $('.q-extract'), quitBtn = $('.q-quit');
   const aimEl = $('.q-aim'), aimOpts = $('.q-aim-opts'), pausedEl = $('.q-paused'), msgEl = $('.q-msg'), ringEl = $('.q-ring'), tutEl = $('.q-tut'), cardEl = $('.q-card'), stampEl = $('.q-stamp');
-  const xEl = $('.q-x'), ovenEl = $('.q-oven'), wakeEl = $('.q-wake'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
+  const xEl = $('.q-x'), ovenEl = $('.q-oven'), strikesEl = $('.q-strikes'), wakeEl = $('.q-wake'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
   let festive = false, brokenN = 0; // v18
   const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
   const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
@@ -644,13 +645,16 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   const setW = (node, k) => { const w = `${Math.round(clamp(k) * 100)}%`, f = node.querySelector('.fill'); if (f.style.width !== w) f.style.width = w; };
   function hudX() {
     const M = st.mission, tk = M.takt;
-    xEl.classList.toggle('hidden', !(st.oven || M.wake || tk));
+    xEl.classList.toggle('hidden', !(st.oven || M.wake || tk || M.strikes));
+    strikesEl.classList.toggle('hidden', !M.strikes);
+    if (M.strikes) { setText(strikesEl.firstChild, `Erwischt ${st.strikes}/${M.strikes}`); strikesEl.classList.toggle('low', st.strikes >= M.strikes - 1); }
     ovenEl.classList.toggle('hidden', !st.oven);
     if (st.oven) {
       const k = 1 - clamp((st.oven.until - st.time) / st.oven.ms), c = nuggetColor(k), dot = ovenEl.querySelector('i');
       if (dot.style.backgroundColor !== c) { dot.style.backgroundColor = c; ovenEl.querySelector('.fill').style.backgroundColor = c; }
       setW(ovenEl, k);
-      setText(ovenEl.querySelector('b'), k < 0.4 ? 'Ofen: blass' : k < 0.75 ? 'Ofen: goldbraun' : k < 0.92 ? 'Ofen: dunkel!' : 'Ofen: brennt an!');
+      const OL = M.oven.labels || ['Ofen: blass', 'Ofen: goldbraun', 'Ofen: dunkel!', 'Ofen: brennt an!']; // Krämer-Finale: Geduld statt Ofen
+      setText(ovenEl.querySelector('b'), OL[k < 0.4 ? 0 : k < 0.75 ? 1 : k < 0.92 ? 2 : 3]);
       ovenEl.classList.toggle('low', k >= 0.75);
     }
     wakeEl.classList.toggle('hidden', !M.wake);
@@ -979,7 +983,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         if (e.content === 'empty') { text(at, e.text, PAPER, 13, 1300); sfx.play('tap'); break; }
         if (e.text) text(at, e.text, GOLD, 15, 1600);
         else if (D.goal && Number.isFinite(e.n) && e.n < 1e9) text(at, e.n > 1 ? `${e.count}/${e.n}` : 'Erledigt!', GOLD, 15, 1400);
-        if (e.oven) text({ x: e.x, y: e.y - 1.6 }, 'Runtergedreht!', TEAL, 15, 1500);
+        if (e.oven) text({ x: e.x, y: e.y - 1.6 }, st.mission.oven?.did || 'Runtergedreht!', TEAL, 15, 1500);
+        if (e.cp) later(() => { if (st) text({ u: e.unit }, 'Gespeichert', TEAL, 14, 1600); }, 700);
         if (e.gives) { text({ u: e.unit }, thingLabel(e.gives), GOLD, 14, 1300); burst(e.x, e.y - 0.3, 6, { kind: 'spark', colors: [GOLD, PAPER], speed: 40, up: 30, ms: 600, size: 1.2 }); }
         else burst(e.x, e.y - 0.3, 8, { colors: [GOLD, PAPER], speed: 40, up: 40, ms: 600 });
         say({ u: e.unit }, e.say, 2200);
@@ -995,6 +1000,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         break;
       }
       case 'free': text({ u: e.unit }, 'Weiter!', TEAL, 13, 900); break;
+      case 'thrown': // Krämer-Missionen: nach der letzten Verwarnung zurück zum Speicherpunkt
+        text({ u: e.unit }, e.cp ? 'Zurück zum Speicherpunkt' : 'Zurück zum Eingang', RED, 15, 2600); msg(e.text);
+        if (isMine(e.unit)) { sfx.play('lose'); haptic([80, 40, 80]); cam.x = e.x * TILE; cam.y = e.y * TILE; follow = true; }
+        break;
       case 'creak':
         ring(e.x, e.y, 1.2, e.wake >= 0.6 ? RED : PAPER, 500);
         text({ x: e.x, y: e.y - 0.6 }, e.unit < 0 ? 'Zu laut!' : 'KNARZ!', e.wake >= 0.6 ? RED : PAPER, 15, 1000);

@@ -46,9 +46,14 @@ beim Start keinen fremden Server außer den OpenStreetMap-Kacheln.
 - Events: 18 bis 19 Uhr ist Rüther-Stunde (doppelte Spawns, 50 % mehr Sats). Jeden Tag ist ein anderer Rüther dreimal so häufig.
 
 - Termin mit Krämers (Quests-Tab, `js/kraemer.js`): Kalender der nächsten 14 Tage, freie Slots lassen sich anfragen. Krämers
-  bestätigen, buchen um, setzen auf die Warteliste und sagen am Ende ab, jedes Mal wegen einer ihrer Sidequests (`SIDEQUESTS`).
-  Je Absage 21 Sats Trostpflaster. Eine Buchung bleibt erst stehen, wenn jede Sidequest eine Mission hat (`mission`) und diese
-  geschafft ist; bis dahin endet jeder Ablauf (`PATTERNS`) mit einer Absage.
+  bestätigen, buchen um, setzen auf die Warteliste und sagen am Ende ab (Abläufe `PATTERNS`, Ausreden `SIDEQUESTS`), je Absage
+  21 Sats Trostpflaster. Nach 10, 15, 20 und 25 Anfragen ersetzt eine Nachricht die Absage und schaltet eine große Solo-Mission
+  frei (`MISSIONS`, vorher unsichtbar): Notdienst in der Apotheke (Christian), Maitas Termin (Ramona), Das Resort (Micha),
+  Die besseren Gäste (Hildegard), je 4.000 Sats. Karten und Abläufe in `js/quest/kraemer-missions.js` (aus Räumen gebaut, 64×56
+  bis 96×64), Figuren und Gegenstände aus `art/kraemer.py`. In diesen Missionen gibt es keine Zeitgrenze; nach drei Verwarnungen
+  geht es zurück zum letzten Speicherpunkt (`strikes`, Objekte mit `cp`), Erledigtes bleibt. Sind alle vier geschafft und 35
+  Anfragen erreicht, bleibt der Termin stehen und das Finale „Das Treffen“ (Viktor, 12.000 Sats) ist spielbar; danach zählt es
+  wieder von vorn.
 
 ## Weihnachten (v18, 1.12. bis 6.1.)
 
