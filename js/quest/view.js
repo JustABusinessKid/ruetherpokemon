@@ -1629,7 +1629,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         // brennt dauerhaft: Krone verkohlt in 3 Stufen, Flammen, Rauchsäule, Funken; beim Anzünden ein Flämmchen am Stamm
         const a = o.done ? age(o.litAt) : 0, burnt = o.done ? Math.min(3, 1 + Math.floor(a / 4000)) : 0, lit = st.units.find(u => u.busy?.obj === o.id);
         shadow(x, y + 13, 28);
-        sprite(burnt ? variant('art/q-tree.png', 'tint', '#2a1a10', burnt * 0.15) : img('art/q-tree.png'), x, y - 8, 44);
+        // >>> jahr:m02-alaaf-a  Warum: Was brennt, ist nicht immer ein Baum (Nubbel, Osterfeuer, Strohballen). mission.fire.art = Bild statt q-tree.
+        const treeArt = `art/${st.mission.fire?.art || 'q-tree'}.png`;
+        sprite(burnt ? variant(treeArt, 'tint', '#2a1a10', burnt * 0.15) : img(treeArt), x, y - 8, 44);
+        // <<<
         if (o.done) { smoke(g, x, y - 26, gt, clamp(a / 800)); flames(g, x, y - 10, gt, clamp(a / 500)); }
         else if ((rt / 1700 + o.id * 0.41) % 1 < 0.14) bitmap(g, 'spark', x + 11, y - 22, 1, GOLD);
         if (lit) flames(g, x, y + 10, gt, 0.3 + 0.5 * lit.busy.t / lit.busy.ms, 3, 12);
@@ -2534,7 +2537,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));

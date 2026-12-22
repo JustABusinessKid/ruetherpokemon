@@ -259,13 +259,27 @@ export function finishMission(save, id, summary, rng = Math.random) {
     j.ev.chap[c.id] = true;
     gained.push({ title: `Kapitel geschafft${c.title ? `: ${c.title}` : ''}`, lines: applyReward(save, m, c.reward, c.title || ev.title || m.name, rng) });
   }
-  if (ev.final && !j.ev.fin[ev.id] && Object.keys(ev.missions).every(q => doneQ(save, q))) {
+  if (ev.final && !j.ev.fin[ev.id] && Object.keys(ev.missions).every(q => doneQ(save, q)) && finalOk(save, m, ev)) { // jahr:m02-alaaf-a: finalOk, siehe unten
     j.ev.fin[ev.id] = true;
     gained.push({ title: `${ev.title || m.name}: alles geschafft`, lines: applyReward(save, m, ev.final.reward, ev.title || m.name, rng), final: true });
   }
   emit('quest', { id, result: summary.result, first: !!reward?.firstDone, summary });
   return { reward, gained, first: !!reward?.firstDone, m, ev, def };
 }
+// >>> jahr:m02-alaaf-a  Warum: „Karneval komplett“ verlangt laut Plan alle Missionen UND einen Sieg in einer Arena (Dreigestirn). Ein Event
+// kann dafür seiner Abschlussbelohnung eine Zusatzbedingung geben: final.wenn(c) mit dem Lese-Kontext (c.arena(id), c.done(id), c.inv(name) …).
+// Ohne wenn bleibt alles wie bisher. Wird die Bedingung erst nach der letzten Mission wahr (Arenasieg), bucht finalNachArena die Belohnung.
+const finalOk = (save, m, ev) => !ev.final?.wenn || !!safe(m, 'final.wenn', () => ev.final.wenn(ctxOf(save, m)));
+export function finalNachArena(save, m, rng = Math.random) {
+  const out = [];
+  for (const ev of m?.a?.events || []) {
+    if (!ev.final?.wenn || peek(save, m.id)?.ev.fin[ev.id] || !Object.keys(ev.missions).every(q => doneQ(save, q)) || !finalOk(save, m, ev)) continue;
+    monthSave(save, m.id).ev.fin[ev.id] = true;
+    out.push({ title: `${ev.title || m.name}: alles geschafft`, lines: applyReward(save, m, ev.final.reward, ev.title || m.name, rng), final: true });
+  }
+  return out;
+}
+// <<<
 
 // ---------- Arenen und Bosse (welt.js arenas, bosses, patches, battle) ----------
 // Arena = { id, name, address, boss | bosses: [ids nacheinander], levels, levelUnit, bg (Bildpfad), teil | from/to, bleibt (dauerhaft ab
@@ -319,6 +333,9 @@ export function modBoss(e, mods) {
 export function arenaWon(save, arena, { level, mastered, first }, rng = Math.random) {
   const m = MONTHS.get(arena.jahr), lines = m && arena.prize && mastered && first ? applyReward(save, m, arena.prize, arena.name, rng) : [];
   emit('arenaWin', { arena: arena.id, level, mastered, first });
+  // >>> jahr:m02-alaaf-a  Warum: Abschlussbelohnung eines Events, deren Zusatzbedingung (final.wenn) dieser Sieg erfüllt hat; eigene Meldung
+  for (const g of finalNachArena(save, m, rng)) env.toast?.(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' });
+  // <<<
   return lines;
 }
 
