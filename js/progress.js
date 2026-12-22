@@ -38,6 +38,10 @@ export function powerUp(save, uid) {
 
 // ---------- Fangen ----------
 export function catchChanceV3(base, rarityId, ringScale, superCoin) {
+  // >>> jahr:m03-expo-b  Warum: Zuschlag der Monate auf die Fangchance (welt.js fang, js/jahr/kern.js fangBonus; z. B. +1 % durch einen
+  // Gegenstand). Dafür gab es keinen Haken. Ohne eingehängte Monate oder ohne Zuschlag bleibt die Rechnung, wie sie war.
+  base += Number(EXT.fang?.()) || 0;
+  // <<<
   const c = base - rarityOf(rarityId).catchPenalty + ringBonus(ringScale).bonus + (superCoin ? CONST.SUPERCOIN_BONUS : 0);
   return Math.min(CONST.MAX_CATCH_CHANCE, Math.max(CONST.MIN_CATCH_CHANCE, Math.round(c * 100) / 100));
 }

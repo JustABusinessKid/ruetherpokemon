@@ -698,3 +698,26 @@ Object.assign(EXT, {
   adText: () => { const G = env.getSave() ? geburtstag(env.getSave()) : null; return G?.ich && G.g.anzeige ? G.g.anzeige : null; },
 });
 
+// >>> jahr:m03-expo-b  Warum: Dem März fehlten drei Dinge, die es als Baustein nicht gab. Alle drei allgemein und als Daten:
+// (1) Zuschlag auf die Fangchance (Erfolgs-Mindset-Kristall, +1 %): Die Fangchance (progress.js catchChanceV3) kannte keinen Haken.
+//     welt.js fang(z, c) → Zuschlag (0.01 = +1 %), gilt ab Monatsstart, je Monat höchstens 0,25. c = Lese-Kontext.
+// (2) Moshes Anzeige im Fenster eines Monats: eigener Text und eine kürzere Pause bis zum nächsten Fenster („taucht doppelt so oft
+//     auf“); EXT.adText kannte nur den Geburtstag, die Pause gar nichts.
+//     welt.js anzeige(z, c) → { text, pause } | null: text = Unterzeile der Anzeige, pause = Faktor (0 < pause ≤ 1) auf die Pause bis
+//     zum nächsten Fenster (js/app.js adTick). Gilt ab Monatsstart (der Monat entscheidet über z, wie lange); der Geburtstag geht vor.
+// (3) lesen(monat) → Lese-Kontext { z, done, arena, inv, sys, kurs, fach } eines Monats für sein eigenes System. api.state und api.inv
+//     legen den Teil des Monats im Spielstand an, sobald man hinsieht. Ein System, das nach seinem Fenster nur noch prüfen muss, ob
+//     etwas offen ist (Sekundentakt, sync), sieht damit nach, ohne den Spielstand anzufassen (sys = null: nie benutzt).
+export const lesen = id => (env.getSave() && MONTHS.has(id) ? ctxOf(env.getSave(), MONTHS.get(id)) : null);
+export const fangBonus = () => (env.getSave() ? gestartete().reduce((n, m) => { const k = m.b?.fang ? safe(m, 'fang', () => m.b.fang(zeit(m), lesen(m.id))) : 0; return n + (Number.isFinite(k) && k > 0 ? Math.min(k, 0.25) : 0); }, 0) : 0);
+export function anzeige() {
+  if (env.getSave()) for (const m of gestartete()) {
+    const a = m.b?.anzeige ? safe(m, 'anzeige', () => m.b.anzeige(zeit(m), lesen(m.id))) : null;
+    if (plain(a)) return { text: typeof a.text === 'string' ? a.text.slice(0, 120) : '', pause: a.pause > 0 && a.pause <= 1 ? a.pause : 1 };
+  }
+  return null;
+}
+// ad = Ergebnis von nextWindow (js/ad.js), alt = das Fenster davor: Hat nextWindow gerade die nächste Pause gewürfelt, wird sie gekürzt
+export function anzeigePause(ad, alt, jetzt) { if (ad && ad !== alt && ad.next > jetzt) ad.next = jetzt + Math.round((ad.next - jetzt) * (anzeige()?.pause ?? 1)); return ad; }
+{ const geburtstagsText = EXT.adText; Object.assign(EXT, { fang: fangBonus, adText: () => geburtstagsText() || anzeige()?.text || null }); }
+// <<<

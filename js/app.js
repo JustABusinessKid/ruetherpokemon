@@ -1069,6 +1069,10 @@ function adTick() {
   const now = Date.now(), onMap = !!save.profile && current === 'screen-map' && !busy();
   if (save.ad || onMap) {
     const ad = nextWindow(save.ad, now);
+    // >>> jahr:m03-expo-b  Warum: Im Fenster eines Monats kann Moshes Anzeige öfter kommen (welt.js anzeige → pause kürzt die gerade
+    // gewürfelte Pause bis zum nächsten Fenster, js/jahr/kern.js anzeigePause). Ohne Monat mit anzeige ändert sich nichts.
+    JAHR.anzeigePause(ad, save.ad, now);
+    // <<<
     if (ad !== save.ad) { if (!ad.next) adCollapsed = false; save.ad = ad; persist(); } // persist zeichnet über updateHud gleich mit
   }
   const st = adState(save.ad, now), phase = st.phase;
