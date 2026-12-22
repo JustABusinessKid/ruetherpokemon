@@ -10,7 +10,7 @@ export const an = (tag, wetter) => ({ tag, ...(wetter && { wetter }) });
 // plan(zeilen, ueber): zeilen = [[von, eintrag | [eintrag, …]], …] (bei gleicher Zeit gilt der erste, dessen wenn passt) ·
 // ueber = [{ …eintrag mit wenn, ab?, bis? }]: steht in jedem Zeitfenster (ab bis bis) vor den Zeilen, gilt also, sobald sein Ereignis läuft
 export function plan(zeilen, ueber = []) {
-  const slots = new Map(zeilen.map(([von, e]) => [von, [].concat(e)]));
+  const slots = new Map(zeilen.map(([von, e]) => [von, [].concat(e).sort((a, b) => (b.wenn === FLUT) - (a.wenn === FLUT))])); // bei Flut regnet es auch: Der Eintrag für die Flut geht vor
   for (const u of ueber) if (u.ab && !slots.has(u.ab)) slots.set(u.ab, []);
   const out = [];
   for (const [von, liste] of [...slots].sort((a, b) => min(a[0]) - min(b[0]))) {

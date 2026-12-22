@@ -6,7 +6,7 @@ import { WT, minuten, wirke, schreibe } from '../kern.js';
 import { plan, figur, bilder, SCHOEN, REGEN, FLUT, NACHFLUT, an, TSCHUESS } from './hilfe.js';
 
 const MA = 'familie-maita', JO = 'familie-joerg';
-const MO_WEG = { weg: true, wenn: an('mo') };
+const MO_WEG = { weg: true, wenn: { tag: 'mo', nicht: FLUT } }; // montags Ausflug; bei Hochwasser fährt kein Bus
 const TUCH = { form: 'handtuch', farbe: '#F4F1E4', bis: '19:00', name: 'Krämers Handtuch',
   nimm: { knopf: 'Einstecken', sagt: 'Weiß, schwer, mit nummerierter Edelstahlklammer. Das fällt auf.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [MA]: { tuch: '+1' } }, ruf: { kraemer: -5 }, tagebuch: 'Ein Handtuch von Krämers eingesteckt. Mit Klammer.' } } };
 
@@ -125,7 +125,7 @@ const zeilen = [
   ['05:30', [{ weg: true }]],
   ['06:40', [{ ort: 'pool-palace', platz: 'liege', reihe: 1, wenn: SCHOEN, legt: TUCH, jb: 'tuecher', m: ['belegt die Liegen', 'Vier Liegen, erste Reihe, Blick zum Becken. Die Klammern haben wir von zu Hause mitgebracht.', 'Um zwanzig vor sieben ist die Auswahl am besten. Das wissen hier sonst nur das Personal und die Engländer.'],
     j: ['trägt die Handtücher zu den Liegen', 'Vier Handtücher. Ich trage, Maita legt. Das ist Arbeitsteilung.', 'Als Apotheker stehe ich gern früh auf. Der Notdienst härtet ab.'] }]],
-  ['07:10', [{ ort: 'la-sal', platz: 'sitz', m: ['frühstückt, bevor die anderen kommen', 'Um zehn nach sieben ist das Buffet noch unberührt. Danach waren alle mit den Fingern dran.', 'Wir sitzen immer an diesem Tisch. Der Kellner weiß das.'],
+  ['07:10', [{ ort: 'la-sal.tische-fenster', platz: 'sitz', m: ['frühstückt am Fenster, bevor die anderen kommen', 'Um zehn nach sieben ist das Buffet noch unberührt. Danach waren alle mit den Fingern dran.', 'Wir sitzen immer an diesem Tisch. Am Fenster. Der Kellner weiß das.'],
     j: ['frühstückt und erklärt das Rührei', 'Das Rührei ist aus Pulver. Als Apotheker erkenne ich Pulver.', 'Ich nehme nur das Müsli. Und danach alles andere.'] }]],
   ['08:30', [{ ort: 'spa.empfang', platz: 'sitz', m: ['wartet im Zentropia auf ihren Termin', 'Ich habe einen Termin. Welchen, geht keinen was an. Man sieht danach nichts. Das ist ja der Sinn.', 'Der Termin war drei Monate ausgebucht. Wir haben den Urlaub danach gelegt.'],
     jo: { ort: 'lobby-palace.rezeption', platz: 'theke', tut: 'fragt an der Rezeption nach einem Upgrade', spruch: ['Wir sind zum achten Mal hier. Ich frage nur, ob das bei der Zimmervergabe bekannt ist.', 'Upgrade heißt nicht größer. Upgrade heißt: Die anderen sehen, dass man es hat.'] } }]],
@@ -207,7 +207,7 @@ const maita = figur({
   wahl: maitaWahl,
   sonst: ['Wir haben leider gar keine Zeit.', 'Ach. Ihr auch hier.'],
   nah: [
-    { wenn: LIEGE_WEG, r: 4, sagt: 'Unsere Liege. Jemand hat unser Handtuch weggeräumt. Jemand in deiner Größe.', wirkung: { ruf: { kraemer: -3 }, merkeBei: { [MA]: { liege: 0 }, [JO]: { liege: 0 }, 'familie-jana': { liege: 0 }, 'familie-finn': { liege: 0 } } } },
+    { wenn: LIEGE_WEG, r: 4, sagt: 'Jemand hat unser Handtuch weggeräumt. In deiner Größe.', wirkung: { ruf: { kraemer: -3 }, merkeBei: { [MA]: { liege: 0 }, [JO]: { liege: 0 }, 'familie-jana': { liege: 0 }, 'familie-finn': { liege: 0 } } } },
     { wenn: { merk: { tuch: 1 } }, sagt: 'Uns fehlt ein Handtuch. Mit Klammer.', wirkung: { ruf: { kraemer: -1 } } },
     { wenn: { zustand: ['betrunken', 'voll'] }, sagt: 'Jörg, guck nicht hin.', wirkung: { ruf: { kraemer: -1 } } },
     { wenn: { zustand: 'nass' }, sagt: 'Du tropfst. Auf unsere Seite.' },
@@ -219,7 +219,7 @@ const maita = figur({
     { r: 3, sagt: ['Ach. Ihr auch hier.', 'Wir haben leider gar keine Zeit.', 'Die Liegen sind alle belegt. Von uns.'], einmal: 'besuch' },
   ],
   plausch: [
-    ['Vierhundertachtzig, Maita. Regulär.', 'Sag es ruhig lauter, Jörg. Die am Nebentisch haben es noch nicht gehört.'],
+    ['Vierhundertachtzig, Maita. Regulär.', 'Lauter, Jörg. Am Nebentisch weiß es noch keiner.'],
     ['Die mit den Tüten gehört zu denen.', 'Zu welchen?', 'Zu denen. Guck nicht hin.'],
     { wenn: { wetter: 'nass' }, zeilen: ['Im Prospekt stand Sonne.', 'Ich habe den Prospekt dabei, Maita.', 'Dann zeig ihn dem Himmel.'] },
     { wenn: { bei: 'pool-palace' }, zeilen: ['Liegen alle vier Handtücher?', 'Ich habe zweimal gezählt.', 'Zähl noch mal.'] },
@@ -254,16 +254,18 @@ const joerg = figur({
   wahl: joergWahl,
   sonst: ['Ich bin Apotheker. Frag ruhig.', 'Wir sind zum achten Mal hier. Man kennt uns.'],
   nah: [
-    { wenn: { tut: AN_DER_BAR }, r: 4.5, einmal: 'besuch', sagt: ['Weißt du, was das Zimmer hier normalerweise kostet? 480. Die Nacht.', 'Regulär 480 die Nacht. Wir haben einen Tarif. Den gibt es nicht im Internet.', 'Der Cocktail kostet draußen 14 Euro. Hier nichts. Das muss man sich mal ausrechnen.'] },
-    { wenn: { zustand: 'verkatert' }, sagt: 'Kater? Das sehe ich als Apotheker von hier. Ich hätte da was.' },
+    { wenn: { tut: AN_DER_BAR }, r: 4.5, einmal: 'besuch', sagt: ['Weißt du, was das Zimmer hier normalerweise kostet?', 'Regulär 480 die Nacht. Wir haben da einen Tarif.', 'Der Cocktail kostet draußen 14 Euro. Rechne das mal aus.'] },
+    { wenn: { zustand: 'verkatert' }, sagt: 'Kater? Das sehe ich als Apotheker. Ich hätte da was.' },
     { wenn: { zustand: 'sonnenbrand' }, sagt: 'Sonnenbrand ersten Grades. Zweiten, wenn du so weitermachst.' },
     { wenn: { hat: 'familie-wohnrecht' }, sagt: 'Was hast du da? Einen Vertrag? Zeig mal. Ich lese alles.' },
     { wenn: { hat: 'zimmer-sonnencreme' }, sagt: 'Die Creme da kostet bei mir 9,95. Ich sage das nur.' },
-    { wenn: { band: 'gold' }, einmal: 'immer', sagt: 'Gold. Willkommen. Die Weinkarte im First kann ich dir vorlesen.' },
+    { wenn: { band: 'gold' }, einmal: 'immer', sagt: 'Gold. Willkommen. Ich lese dir im First die Weinkarte vor.' },
+    { wenn: { team: ['christian', 'micha'] }, sagt: 'Christian und Micha. Seid ihr auch regulär hier?' },
+    { wenn: { team: 'viktor' }, sagt: 'Viktor. Ich hätte da eine Seife. Rezeptfrei.', wirkung: { laune: 1 } },
     { r: 3, sagt: ['Ah. Die Verwandtschaft.', 'Ich bin Apotheker. Frag ruhig.', 'Wir sind zum achten Mal hier.'], einmal: 'besuch' },
   ],
   plausch: [
-    ['Regulär 480, Maita.', 'Das weiß ich, Jörg. Ich war dabei, als du es zum ersten Mal gesagt hast.'],
+    ['Regulär 480, Maita.', 'Das weiß ich, Jörg. Ich war dabei. Jedes Mal.'],
     ['Ich habe eben jemandem das Zimmer erklärt.', 'Wem?', 'Allen.'],
     { wenn: { wetter: 'nass' }, zeilen: ['Ich verlange Minderung.', 'Verlang sie leiser.'] },
   ],
