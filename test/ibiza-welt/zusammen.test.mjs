@@ -82,6 +82,9 @@ test('Leute aus der Menge (ohne Gespräch) rufen beim Tippen etwas herüber, kei
   assert.ok(l.some(o => { T.welt.zu(); T.v.ebene.tipp(o.p.x, o.p.y - 0.4); return T.welt.blasen.some(b => b.fig === o.fig) && !T.welt.blatt; }), 'keiner ruft etwas');
 });
 
+test('Im Zimmer: Tipp aufs Bett meint das Bett, auch wenn ein Handtuch-Tier darauf liegt', () => {
+  const T = bei('@zimmer', { zeit: '21:40', tag: 'mi' }); T.welt.takt(1100); T.v.ebene.male('boden', fakeG(), { x0: -4, y0: 6, x1: 14, y1: 30 }, 0); T.v.ebene.tipp(2.3, 21.9); T.sek(2); assert.equal(T.welt.blatt?.name, 'Bett');
+});
 test('Tipp auf den Tresen selbst öffnet die Karte der Bar, Tipp in den leeren Raum nicht', () => {
   const T = bei('xtra-time.bar', { zeit: '20:40', tag: 'mo' }); T.v.ebene.male('boden', fakeG(), { x0: 0, y0: 0, x1: 26, y1: 24 }, 0); T.welt.takt(1100);
   const g = T.welt.figuren.N.G['xtra-time']; assert.ok(!g.frei(7.5, 7.9)); T.v.ebene.tipp(7.5, 7.9); T.sek(2); assert.match(T.welt.blatt?.name || '', /Tresen|Xtra/);

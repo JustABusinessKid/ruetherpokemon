@@ -52,7 +52,7 @@ test('Trinkgeld von Hand: wirkt sofort bei der Abteilung, spricht sich mit Verz�
   T.welt.sprich('gaeste-poolboy'); assert.notEqual(waehle(T, /Trinkgeld geben/), erst, 'der Dank ändert sich'); zu(T);
   const f = S(T).flags['liegen-funk']; vor(T, 1); vor(T, 60);
   assert.ok(S(T).ruf.personal >= 1 && (S(T).flags['liegen-funk'] || 0) < f, 'nach einer Stunde kommt ein Teil an');
-  T.welt.tun({ wirkung: { schlafe: true } }); assert.ok(!S(T).flags['liegen-funk'] && S(T).ruf.personal >= 3, 'über Nacht der Rest'); assert.ok(buch(T).includes(NACHTS[rufStufe(T.welt.kontext()) + 2]), 'steht im Tagebuch, als Satz');
+  T.welt.tun({ wirkung: { schlafe: true } }); assert.ok(!S(T).flags['liegen-funk'] && S(T).ruf.personal >= 3, 'über Nacht der Rest'); assert.equal(buch(T).includes(NACHTS[2]), false, 'nichts Neues, kein Satz'); S(T).ruf.personal = 40; T.welt.tun({ wirkung: { schlafe: true } }); assert.ok(rufStufe(T.welt.kontext()) > 0 && buch(T).includes(NACHTS[rufStufe(T.welt.kontext()) + 2]), 'neue Stufe steht im Tagebuch, als Satz');
   assert.match(augen(T, 'gaeste-poolboy'), /gerade hin|persönlich abgewischt/);
 });
 

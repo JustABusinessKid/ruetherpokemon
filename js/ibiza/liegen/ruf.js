@@ -218,7 +218,8 @@ export function nacht(k) {
   if (f) sprich(k, f);
   const r = k.s.ruf.personal || 0;
   if (r < 0) wirke({ ruf: { personal: Math.min(-r, 1.5) } }, k); else if (r > 15) wirke({ ruf: { personal: -0.5 } }, k);
-  buch(k, NACHTS[rufStufe(k) + 2]);
+  const stufe = rufStufe(k); // nur wenn sich etwas geändert hat, nicht jeden Morgen derselbe Satz
+  if ((k.s.flags['liegen-stufe'] ?? 0) !== stufe) { k.s.flags['liegen-stufe'] = stufe; buch(k, NACHTS[stufe + 2]); }
   P(k).best = 0;
 }
 
