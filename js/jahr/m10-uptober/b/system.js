@@ -123,7 +123,7 @@ export function fallenFuerSieg(e, api) {
 export function sections(api) {
   const z = api.z, s = api.state, n = stempelZahl(s), out = [];
   if (z.teil.halloween) out.push({ id: 'geister', title: 'Geisterjagd', text: `${geisterZahl(s)} von 5 Geistern · ${api.inv.get(FALLE)} Geisterfallen. Die Geister spuken auf der Karte.`, go: 'Jagdbuch', face: `${B}/icon-falle.png`, done: s.meister });
-  out.push({ id: 'uptober', title: 'Uptober', text: s.rakete ? `${n} Stempel. Die Rakete ist gezündet.` : z.teil.uptober ? `${n} von ${UPTOBER.ziel} Stempeln. Jeder grüne Bitcoin-Tag gibt einen.` : `${n} von ${UPTOBER.ziel} Stempeln. Der Uptober ist abgerechnet.`, go: 'Stempelkarte', face: 'christian', done: s.rakete });
+  out.push({ id: 'uptober', title: 'Uptober', text: s.rakete ? `${n} Stempel. Die Rakete ist gezündet.` : z.teil.uptober ? `${n} von ${UPTOBER.ziel} Stempeln. Jeder grüne Bitcoin-Tag gibt einen.` : `${n > UPTOBER.ziel ? `${n} Stempel` : `${n} von ${UPTOBER.ziel} Stempeln`}. Der Uptober ist abgerechnet.`, go: 'Stempelkarte', face: 'christian', done: s.rakete });
   if (z.teil.uptober) out.push({ id: 'tachionen', title: 'Der Tachionenbitcoin ist zurück', text: 'Neuschwabenland, bis 24.10.: mehr HP, doppelte Belohnung. Die Charter-Haunebu fliegt gratis hin.', go: 'Hinfliegen', face: 'art/boss-tachionen.png', done: s.tachionen });
   return out;
 }
@@ -143,7 +143,7 @@ export function karteHtml(api) {
     <header class="m10b-kopf"><div class="frame r-legendaer${s.rakete ? ' x-skin x-rakete x-rakete-christian' : ''}"><img src="sprites/christian.png" alt=""></div>
       <div><b>Uptober</b><span class="sub">„Im Oktober steigt Bitcoin immer.“ Christian, Ex-Vice-President</span></div></header>
     <div class="m10b-tage">${tage.map((t, i) => { const st = tagStand(s, k, t, heute); return `<div class="m10b-tag s-${st}" title="${i + 1}.10.: ${titel[st]}"><i>${i + 1}</i></div>`; }).join('')}</div>
-    <p class="m10b-stand"><b>${n} von ${UPTOBER.ziel} Stempeln</b><span class="sub">1. bis 24.10.: Jeder Tag, an dem der echte Bitcoin-Kurs höher schließt als am Tag davor, gibt allen einen Stempel.</span></p>
+    <p class="m10b-stand"><b>${n > UPTOBER.ziel ? `${n} Stempel` : `${n} von ${UPTOBER.ziel} Stempeln`}</b><span class="sub">1. bis 24.10.: Jeder Tag, an dem der echte Bitcoin-Kurs höher schließt als am Tag davor, gibt allen einen Stempel.</span></p>
     <p class="m10b-live sub">${esc(live)}</p>
     <p class="jahr-prize${s.rakete ? ' got' : ''}">${s.rakete ? 'Abgeholt: Christian (Legendär) mit Rakete' : `Ab ${UPTOBER.ziel} Stempeln: Christian (Legendär) mit Rakete`}</p>
   </section>`;
