@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createQuest, tick, canExtract, addEnemyTypes, ENEMY_TYPES } from '../../js/quest/engine.js';
-import { tiefe, flutFeld, missionsWetter, helfer, imLee, unsichtbar, HOEHE } from '../../js/quest/flut.js';
+import { tiefe, flutFeld, missionsWetter, helfer, imLee, unsichtbar, wegweiser, runde, strecke, stroeme, hatWasDrin, HOEHE } from '../../js/quest/flut.js';
+import { treffer, trefferRadius, blickpunkt, amRand, antippbar } from '../../js/quest/tippen.js';
 import { setField, depthAt } from '../../js/quest/ibiza-weather.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
@@ -145,6 +146,68 @@ test('Haunebu: kommt nach dem Ziel, erst dann geht Abheben; danach ist es windst
   tick(st, 0, [{ type: 'extract' }]); assert.equal(st.result, 'success');
 });
 
+test('Der Koffer: über die Grenze hält er nur, solange jemand mit Eigenem draufsitzt; sonst springt das Letzte heraus', () => {
+  const Z = (vol, only) => ({ name: 'z', vol, ms: 100, quiet: true, gives: 'z', n: 1, only, treibt: { nach: [[18, 4]] } }), L = { k: { name: 'k', ms: 100, quiet: true, packt: true, n: 99 }, a: Z(60, 'christian'), b: Z(40, 'micha'), c: Z(20, 'christian'), d: Z(20, 'micha') };
+  const map = [[5, 1, 'a'], [5, 4, 'b'], [8, 1, 'c'], [8, 4, 'd'], [12, 3, 'k']].reduce((m, q) => mit(m, ...q), KARTE);
+  const st = kleine({ legend: L, things: { z: { label: 'z' } }, objective: { type: 'koffer', label: 'k' }, koffer: { ch: 'k', platz: 100, je: 20, ziel: 140, ruhe: 2000, zu: 1000, stur: { ramona: 'Nein.' } }, finish: 'goal' }, { map });
+  const id = ch => st.objs.find(o => o.ch === ch).id, hol = (u, ch) => { let e = lauf(st, 4500, [{ type: 'interact', unit: u, obj: id(ch) }]); return [...e, ...lauf(st, 5500, [{ type: 'interact', unit: u, obj: id('k') }])]; };
+  assert.equal(tick(st, T, [{ type: 'interact', unit: 0, obj: id('k') }]).find(e => e.type === 'fail').text, 'Nichts in der Hand, was da rein soll.');
+  assert.ok(tick(st, T, [{ type: 'interact', unit: 1, obj: id('a') }]).some(e => e.type === 'fail'), 'fremdes Zeug');
+  hol(0, 'a'); assert.equal(st.koffer.voll, 60); hol(1, 'b'); assert.equal(st.koffer.voll, 100);
+  assert.ok(hatWasDrin(st, st.units[0]) && !hatWasDrin(st, st.units[2]));
+  assert.ok(lauf(st, 6000, [{ type: 'move', unit: 2, to: { x: 13.5, y: 2.5 } }]).some(e => e.type === 'stur' && e.text === 'Nein.'));
+  hol(0, 'c'); assert.equal(st.koffer.voll, 120); lauf(st, 5000); assert.equal(st.koffer.voll, 120, 'zwei halten 140 aus'); assert.ok(!st.over && st.objective.done === 120);
+  lauf(st, 1500, [0, 1].map(unit => ({ type: 'move', unit, to: { x: 2.5, y: 2.5 + unit } })));
+  const ev = lauf(st, 4000), s = ev.find(e => e.type === 'springt'), c = st.objs[id('c')];
+  assert.ok(s && st.koffer.voll === 100, 'alle weg: Das Letzte springt heraus'); assert.ok(c.count === 0 && !unsichtbar(st, c) && Math.hypot(c.x - 12, c.y - 3) <= 6);
+  hol(0, 'c'); lauf(st, 3000, [{ type: 'interact', unit: 1, obj: id('d') }]); hol(1, 'd'); lauf(st, 6000, [{ type: 'interact', unit: 1, obj: id('k') }]);
+  if (!st.over) lauf(st, 12_000, [0, 1].map(unit => ({ type: 'move', unit, to: { x: 11.5 + 2 * unit, y: 3.5 } })));
+  assert.deepEqual([st.result, st.koffer.voll, st.objective.done], ['success', 140, 140]);
+});
+
+test('Runden: eigene Tore, eigener Wasserstand, eigene Strömung und Hindernisse je Runde; für zwei Spieler gleich', () => {
+  const runden = [{ name: 'a', pegel: 0.3, strom: [{ r: [1, 1, 18, 4], v: [0.3, 0] }], tore: [[8, 1, 8, 4], [15, 1, 15, 4]] }, { name: 'b', text: 'andersrum', pegel: 0.5, dunkel: true, strom: [{ r: [1, 1, 18, 4], v: [-0.3, 0] }], tore: [[8, 1, 8, 4]] }];
+  const bau = () => kleine({ objective: { type: 'tore', label: 't', runden }, flut: { hoehe: { grund: 0.1, rau: 0 }, start: 0.3 }, legend: { s: { name: 's', n: 0, runden: [1], zone: { r: 1, hold: 500 } } } }, { team: ['christian'], map: mit(KARTE, 10, 4, 's') });
+  const fahrt = pause => { const st = bau(), s = st.objs[0]; assert.equal(st.objective.total, 3); assert.equal(runde(st), 0); assert.ok(unsichtbar(st, s)); lauf(st, pause);
+    const a = stroeme(st)[0].v[0]; const ev = lauf(st, 9000, [{ type: 'move', unit: 0, to: { x: 16.5, y: 1.5 } }]); assert.equal(st.tor, 2); const R = ev.find(e => e.type === 'runde'); lauf(st, 12_000);
+    return { a, b: stroeme(st)[0].v[0], text: R.text, pegel: +st.flut.basis.toFixed(3), dunkel: st.dark, da: !unsichtbar(st, s), n: strecke(st).length }; };
+  assert.deepEqual(fahrt(0), { a: 0.3, b: -0.3, text: 'andersrum', pegel: 0.5, dunkel: true, da: true, n: 3 });
+  assert.deepEqual(fahrt(7000), fahrt(0), 'wer später kommt, findet dieselbe Runde vor');
+  const R = regen.missions.find(m => m.id === 'iw-rafting').objective.runden;
+  assert.equal(R.length, 4); assert.equal(new Set(R.map(r => JSON.stringify([r.tore, r.pegel, r.dunkel]))).size, 4);
+});
+
+test('Wegweiser: zeigt den Koffer und danach das nächste Ziel, nur wenn die Mission es verlangt', () => {
+  const L = { k: { name: 'k', art: 'k', ms: 100, quiet: true, gives: 'kof', n: 1, verschwindet: true }, b: { name: 'b', art: 'b', ms: 100, needs: 'kof', keep: true, goal: true }, l: { name: 'l', art: 'l', ms: 100, needs: 'kof', goal: true, nach: 'b' } };
+  const map = mit(mit(mit(KARTE, 5, 1, 'k'), 10, 1, 'b'), 16, 1, 'l'), bau = w => kleine({ wegweiser: w, legend: L, things: { kof: { art: 'kof', last: { mal: [1] } } } }, { map }), st = bau(true), arten = () => wegweiser(st).map(q => q.art);
+  assert.deepEqual(wegweiser(bau(false)), []); assert.deepEqual(arten(), ['k']);
+  lauf(st, 3000, [{ type: 'interact', unit: 0, obj: 0 }]); assert.deepEqual(arten(), ['kof', 'b']); assert.equal(st.tiles[st.w + 5], '.', 'wo der Koffer stand, kann man gehen');
+  lauf(st, 4000, [{ type: 'interact', unit: 0, obj: 1 }]); assert.deepEqual(arten(), ['kof', 'l']);
+});
+
+test('Tippen: neben einer Figur zählt das Feld oder das Objekt, auf ihr die Figur, in jedem Maßstab', () => {
+  const fig = (x, y, n = 'u') => ({ art: 'unit', ref: n, x, y, vor: 0 });
+  for (const f of [10, 16, 24, 32, 48]) { // Pixel je Feld: ganze Karte auf dem Handy bis nah heran
+    const o = { art: 'obj', ref: 'o', x: 100 + f, y: 100 };
+    assert.equal(treffer([fig(100, 100)], 100 + f, 100, f), null, `${f}: freies Feld daneben`);
+    assert.equal(treffer([{ ...fig(100, 100), art: 'enemy' }], 100, 100 + f, f), null, `${f}: freies Feld neben einem Gegner`);
+    assert.equal(treffer([fig(100, 100), o], 100 + f, 100, f).ref, 'o', `${f}: Objekt daneben`);
+    assert.equal(treffer([fig(100, 100), fig(100 + f, 100, 'v')], 100 + f, 100, f).ref, 'v', `${f}: die richtige von zweien`);
+    assert.equal(treffer([fig(100, 100), o], 100, 100, f).ref, 'u', `${f}: genau auf der Figur`);
+    assert.equal(treffer([fig(100, 100)], 100 + Math.min(20, f * 2), 100, f, true)?.ref, 'u', `${f}: Doppeltipp wählt mit vollem Daumen`);
+    assert.ok(trefferRadius('unit', f, true) >= 22 && trefferRadius('obj', f) >= 22, `${f}: Daumenkreis`);
+  }
+  assert.ok(trefferRadius('unit', 32) >= 22, 'ab Zoom 1 der volle Daumen');
+  assert.ok(antippbar({ done: false }, { n: 3 }) && antippbar({ done: false }, {}) && antippbar({}, undefined) && antippbar({}, { n: 0, tor: {} }) && !antippbar({}, { n: 0 }) && !antippbar({ done: true }, {}));
+});
+
+test('Kamera: folgt dem Koffer, sonst der Mitte oder der größten Gruppe; am Rand steht der Pfeil', () => {
+  const eng = [{ x: 10, y: 10 }, { x: 12, y: 10 }], weit = [...eng, { x: 60, y: 60 }];
+  assert.deepEqual(blickpunkt(eng, 6, 10), { x: 11, y: 10 }); assert.deepEqual(blickpunkt(weit, 6, 10), { x: 11, y: 10 }); assert.deepEqual(blickpunkt([...weit, { x: 30, y: 5, traegt: true }], 6, 10), { x: 30, y: 5 });
+  assert.equal(amRand(50, 50, 375, 600), null);
+  const r = amRand(2000, 300, 375, 600); assert.ok(Math.abs(r.x - 349) < 1 && r.y === 300 && r.w === 0); assert.ok(amRand(-50, 5000, 375, 600).y <= 574);
+});
+
 // ---------- Welt ----------
 const start = id => REG.starts.get(id), WETTER = w => testWelt({ wetter: w });
 test('Startpunkte: nur bei Regen bzw. nach den anderen Missionen, mit Sperrtext; Rennen steht in der Lobby', () => {
@@ -185,7 +248,8 @@ test('Abreise: Kette der vier Abschnitte, 12.000 Sats am Ende, Rückblick öffne
 test('Texte und Verdrahtung: Zahlen in den Texten stimmen, App verbindet Kette, Rennen und Besetzung', () => {
   const M = Object.fromEntries(regen.missions.map(m => [m.id, m]));
   assert.equal(M['iw-landunter'].legend.w.n, 10); assert.match(M['iw-landunter'].hint, /Zehn Koffer/);
-  assert.equal(M['iw-rafting'].objective.runden, 4); assert.match(M['iw-rafting'].objective.label, /vier Runden/);
+  assert.equal(M['iw-rafting'].objective.label, 'Vier Runden');
+  const vol = Object.values(M['iw-abreise-1'].legend).filter(D => D.only).reduce((s, D) => s + D.vol, 0); assert.ok(vol + 10 >= 168 && vol + 12 <= 170, 'eigenes Zeug und Krug oder Bademantel: genau voll');
   for (const m of regen.missions.slice(2)) assert.deepEqual(m.besetzung, ['christian', 'hildegard', 'micha', 'viktor', 'ramona']);
   const app = readFileSync(new URL('../../js/app.js', import.meta.url), 'utf8');
   for (const s of ['mission.besetzung', 'start.weiter', 'race?.welt', 'weltBuchung(', 'lobbyAusWelt']) assert.ok(app.includes(s), s);

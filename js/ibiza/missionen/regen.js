@@ -7,7 +7,7 @@ import abreise from './regen/abreise.js';
 import { enemies } from './regen/figuren.js';
 
 const NASS = { wetter: ['regen', 'flut', 'nachflut'] };
-const VORHER = ['missionen-buffet', 'missionen-hose', 'missionen-bier', 'missionen-liegen', 'missionen-sauna', 'missionen-masterclass', 'missionen-strandverkauf', 'missionen-credits'];
+const VORHER = ['missionen-buffet', 'missionen-hose', 'missionen-bier', 'missionen-liegenkrieg', 'missionen-sauna', 'missionen-masterclass', 'missionen-strandverkauf', 'missionen-credits'];
 const teil = (n, x) => ({ id: `missionen-abreise-${n}`, mission: `iw-abreise-${n}`, sats: 0, again: 0, ...x });
 
 export default {

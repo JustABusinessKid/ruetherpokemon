@@ -15,64 +15,70 @@ const KRAEMER = {
 };
 
 // ---------- 1: Packen ----------
-const ZEUG = (art, name, only, onlyText, say) => ({ art: A(art), name, ms: 1200, quiet: true, gives: 'zeug', n: 1, verschwindet: true, only, onlyText, done: 'Kommt mit!', say });
+// Der Koffer fasst 100 Prozent. Mehr geht nur, solange Rüthers daraufsitzen, je 14 Prozent, zu fünft also 70. Wer sitzt, holt nichts mehr; wer
+// aufsteht, dem fliegt das zuletzt Gepackte um die Ohren. Setzen tut sich nur, wer etwas Eigenes darin hat. Also: Reihenfolge planen, zuletzt
+// fünf passende Stücke von fünf verschiedenen Rüthers. Das Wasser hebt das Gepäck an und trägt es an die Enden des Flurs.
+const ENDEN = [[1, 15], [42, 15]];
+const ZEUG = (art, name, vol, only, onlyText, say) => ({ art: A(art), name, vol, ms: 900, quiet: true, gives: `z-${art}`, n: 1, only, onlyText, treibt: { tempo: 0.3, nach: ENDEN }, done: `${vol} %`, say });
+const VOR = { christian: 'Das ist Christians Bier. Er zählt es.', hildegard: 'Finger weg, das sind Hildegards Brötchen.', micha: 'Micha sagt, nur er darf die anfassen. Wegen der Antistatik.', ramona: 'Ramona sieht dich an. Du stellst die Tüte wieder hin.', viktor: 'Das trägt Viktor selbst. Als Beweisstück.' };
 const packen = buehne('wing-3000', {
   ...GRUND, id: 'iw-abreise-1', name: 'Abreise: Der Koffer', finish: 'goal', padArt: 'q-aushang', bake: INNEN['wing-3000'], start: [21, 24],
-  objective: { type: 'do', label: 'Packen und zudrücken', art: A('q-koffer70') },
-  intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf, und durch die Halle kommt Gabrielle. Der Koffer steht im Flur und ist leer. Der Inhalt liegt in acht Zimmern, weil jeder Rüther sein Lager woanders hatte. Es ist 70 Prozent mehr als bei der Anreise. Christian nennt es Rendite.',
-  hint: 'Jeder trägt nur sein eigenes Zeug: Christian das Bier, Hildegard die Brötchen, Micha die Hardware-Wallets, Ramona die Tüten, Viktor das Duschgel, ungeöffnet. Handtuch-Schwäne und Bademäntel nimmt jeder. Alles in den Koffer im Flur. Ist er voll, müssen sich alle fünf daraufsetzen: Alle zum Koffer schicken, dann den Verschluss antippen.',
+  objective: { type: 'koffer', label: 'Packen: 70 % mehr', art: A('q-koffer70') },
+  koffer: { ch: 'k', platz: 100, je: 14, ziel: 168, ruhe: 3500, zu: 3000, stur: {
+    christian: 'Ohne mein Bier setz ich mich da nicht drauf.', hildegard: 'Erst die Brötchen, Junge. Dann setz ich mich.', micha: 'Da ist noch keine einzige Wallet drin. Ich steh hier nur.', ramona: 'Und wo sind MEINE Tüten?', viktor: 'Kein Duschgel, kein Sitzen. Das muss man ausdiskutieren.' } },
+  intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf, und durch die Halle kommt Gabrielle. Ein Koffer für fünf Rüthers. Zurück ist es 70 Prozent mehr als auf der Hinreise. Christian nennt es Rendite, der Koffer nennt es Dehnungsfuge.',
+  hint: 'Der Koffer fasst 100 %. Jeder Rüther, der danebensteht, sitzt drauf und drückt 14 % mehr hinein, zu fünft also 70. Steht einer auf, springt das Letzte wieder heraus. Setzen will sich nur, wer etwas Eigenes drin hat. Es passt nicht alles: erst möglichst genau auf 100 % füllen, dann bringt jeder seinen 14er und bleibt sitzen. Ab 168 % drei Sekunden draufbleiben. Bademäntel und Schwäne nimmt der Page wieder ab.',
   texts: {
-    success: 'Klick. Er ist zu. Fünf Rüthers sitzen auf einem Koffer, und keiner traut sich aufzustehen. Micha sagt, so fühlt sich ein volles Backup an.',
+    success: 'Klick. Er ist zu. Fünf Rüthers sitzen auf einem Koffer, und keiner traut sich aufzustehen. Plus 70 Prozent, Christian hat es nachgerechnet. Micha sagt, so fühlt sich ein volles Backup an.',
     fail: 'Der Koffer bleibt offen.',
-    flut: 'Das Wasser war schneller. Im Flur treiben vierzig Brötchen, zwei Schwäne und ein Duschgel. Das Duschgel ist zum ersten Mal nass.',
+    flut: 'Das Wasser war schneller. Im Flur treiben vierzig Brötchen, ein Schwan und ein Duschgel. Das Duschgel ist zum ersten Mal nass.',
   },
-  lines: { maita: KRAEMER.maita, joerg: KRAEMER.joerg },
-  things: { zeug: { art: A('q-tueten'), label: 'Zeug', slow: 0.85 } },
+  lines: { maita: KRAEMER.maita, joerg: KRAEMER.joerg, 'iw-page': { sus: ['Moment. Ist das unser Bademantel?'], take: ['Der bleibt hier. Steht unser Name drin.', 'Das ist Inventar. Sie sind Gast. Gewesen.'] } },
+  things: { 'z-q-palette': { art: A('q-palette'), label: 'Bier', slow: 0.8 }, 'z-q-broetchen': { art: A('q-broetchen'), label: 'Brötchen', slow: 0.9 }, 'z-q-wallet': { art: A('q-wallet'), label: 'Wallets', slow: 0.95 }, 'z-q-tueten': { art: A('q-tueten'), label: 'Tüten', slow: 0.85 },
+    'z-q-duschgel': { art: A('q-duschgel'), label: 'Duschgel' }, 'z-q-schwan': { art: A('q-schwan'), label: 'Schwan' }, 'z-q-bademantel': { art: A('q-bademantel'), label: 'Bademantel' }, 'z-q-sangria': { art: A('q-sangria'), label: 'Krug', slow: 0.9 } },
   legend: {
-    a: ZEUG('q-palette', 'Palette Dosenbier', 'christian', 'Das ist Christians Bier. Er zählt es.', 'Vierundzwanzig Dosen. Zu Hause sind die 70 Prozent mehr wert.'),
-    b: ZEUG('q-broetchen', 'Hildegards Brötchen', 'hildegard', 'Finger weg, das sind Hildegards Brötchen.', 'Vom Buffet. Vierzig Stück. Man weiß ja nie, was es im Flugzeug gibt.'),
-    m: ZEUG('q-wallet', 'PS3-Hardware-Wallets', 'micha', 'Micha sagt, nur er darf die anfassen. Wegen der Antistatik.', 'Restbestand. Der Strand war noch nicht so weit.'),
-    t: ZEUG('q-tueten', 'Tüten aus der Boutique', 'ramona', 'Ramona sieht dich an. Du stellst die Tüten wieder hin.', 'Unlimited Credits. Der Zettel hängt noch dran.'),
-    d: ZEUG('q-duschgel', 'Duschgel, ungeöffnet', 'viktor', 'Das trägt Viktor selbst. Als Beweisstück.', 'Zwei Wochen, volle Flasche. Ungeschlagen logisch.'),
-    s: ZEUG('q-schwan', 'Handtuch-Schwan', null, null, 'Der war im Preis drin.'),
-    e: ZEUG('q-bademantel', 'Bademantel', null, null, 'Da steht der Name vom Hotel drauf. Also gehört er zum Andenken.'),
-    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 700, quiet: true, needs: 'zeug', goal: true, n: 18, done: 'Passt noch.' },
-    z: { art: A('q-tafel'), name: 'Verschluss', ms: 5000, quiet: true, goal: true, nach: 'k', nachText: 'Da liegt noch Zeug in den Zimmern.', zu: 5, zuText: 'Zu wenig Gewicht. Alle fünf müssen drauf.', done: 'KLICK!', say: 'Keiner bewegt sich.' },
+    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 500, quiet: true, packt: true, n: 999, done: 'Passt noch.' },
+    A: ZEUG('q-palette', 'Palette Dosenbier', 16, 'christian', VOR.christian, 'Vierundzwanzig Dosen. Zu Hause sind die 70 Prozent mehr wert.'), a: ZEUG('q-palette', 'Dosenbier, Restbestand', 14, 'christian', VOR.christian), 1: ZEUG('q-palette', 'Eine einzelne Dose', 6, 'christian', VOR.christian, 'Notreserve.'),
+    B: ZEUG('q-broetchen', 'Hildegards Brötchen', 12, 'hildegard', VOR.hildegard, 'Vom Buffet. Vierzig Stück. Man weiß ja nie, was es im Flugzeug gibt.'), b: ZEUG('q-broetchen', 'Brötchen, belegt', 14, 'hildegard', VOR.hildegard), 2: ZEUG('q-broetchen', 'Brötchen von gestern', 6, 'hildegard', VOR.hildegard),
+    M: ZEUG('q-wallet', 'PS3-Hardware-Wallets', 8, 'micha', VOR.micha, 'Restbestand. Der Strand war noch nicht so weit.'), m: ZEUG('q-wallet', 'Wallets, zweite Auflage', 14, 'micha', VOR.micha), 3: ZEUG('q-wallet', 'Ladekabel für die Wallets', 6, 'micha', VOR.micha, 'Passt nirgends rein. Kommt mit.'),
+    T: ZEUG('q-tueten', 'Tüten aus der Boutique', 18, 'ramona', VOR.ramona, 'Unlimited Credits. Der Zettel hängt noch dran.'), t: ZEUG('q-tueten', 'Noch eine Tüte', 14, 'ramona', VOR.ramona), 4: ZEUG('q-tueten', 'Tüte mit Tüten', 6, 'ramona', VOR.ramona, 'Kann man immer brauchen.'),
+    Q: ZEUG('q-duschgel', 'Duschgel, ungeöffnet', 4, 'viktor', VOR.viktor, 'Zwei Wochen, volle Flasche. Ungeschlagen logisch.'), q: ZEUG('q-duschgel', 'Duschgel, Familienflasche', 14, 'viktor', VOR.viktor, 'Hat ihm Hildegard eingepackt. Auch ungeöffnet.'), 5: ZEUG('q-duschgel', 'Shampoo-Pröbchen', 6, 'viktor', VOR.viktor),
+    s: ZEUG('q-schwan', 'Handtuch-Schwan', 8, null, null, 'Der war im Preis drin.'), e: ZEUG('q-bademantel', 'Bademantel', 12, null, null, 'Da steht der Name vom Hotel drauf. Also gehört er zum Andenken.'), g: ZEUG('q-sangria', 'Sangria-Krug', 10, null, null, 'Andenken. Halb voll, aus Gründen.'),
     // Fundstücke
     f: { art: 'q-tuerschild', name: 'Schild an der Tür', ms: 1200, quiet: true, done: 'Gelesen.', say: '„Bitte nicht stören.“ Hing zwei Wochen. Viktor hat es ernst genommen.' },
-    g: { art: 'q-zettel', name: 'Rechnung der Minibar', ms: 1200, quiet: true, done: 'Eingesteckt.', say: 'Ein Wasser, sechs Euro. Christian rechnet es in Sats um und muss sich setzen.' },
+    w: { art: 'q-zettel', name: 'Rechnung der Minibar', ms: 1200, quiet: true, done: 'Eingesteckt.', say: 'Ein Wasser, sechs Euro. Christian rechnet es in Sats um und muss sich setzen.' },
   },
-  setze: { '.': [[13, 8], [31, 8], [7, 20], [7, 21], [31, 20], [41, 20]], /* hier standen gemalte Gäste, das Bild ist jetzt leer */ P: [[23, 24], [22, 23]], k: [[22, 18]], z: [[21, 17]], f: [[36, 13]], g: [[14, 15]] },
+  setze: { '.': [[13, 8], [31, 8], [7, 20], [7, 21], [31, 20], [41, 20]], /* hier standen gemalte Gäste, das Bild ist jetzt leer */ P: [[23, 24], [22, 23]], k: [[22, 19]], f: [[36, 13]], w: [[14, 15]] },
   flut: {
-    start: 0.06, rate: 0.115, ende: 0.64, tief: 0.4, tempo: { viktor: 0.8 },
-    hoehe: { grund: 0.27, rau: 0.03, punkte: [[22, 25, 8, -0.2], [22, 14, 20, -0.08]] },
-    strom: [{ r: [21, 16, 23, 23], v: [0, -0.2] }],
-    stufen: [{ ab: 0.12, text: 'Es kommt durch die Halle. Leise, aber es kommt.' }, { ab: 0.3, text: 'Der Flur steht unter Wasser. Die Pantoffeln sind schon abgereist.' }, { ab: 0.5, text: 'Jetzt aber.' }],
+    start: 0.08, rate: 0.19, ende: 0.74, tief: 0.4, tiefMal: 0.85, tempo: { viktor: 0.85 },
+    hoehe: { grund: 0.29, rau: 0.03, punkte: [[22, 25, 8, -0.2], [22, 14, 22, -0.1]] },
+    strom: [{ r: [21, 16, 23, 23], v: [0, -0.2] }, { r: [2, 13, 20, 14], v: [-0.2, 0] }, { r: [24, 13, 42, 14], v: [0.2, 0] }],
+    stufen: [{ ab: 0.16, text: 'Es kommt durch die Halle. Leise, aber es kommt.' }, { ab: 0.3, text: 'Der Flur steht unter Wasser. Die Pantoffeln sind schon abgereist.' }, { ab: 0.38, text: 'Es läuft in die Zimmer. Was noch da liegt, schwimmt Richtung Flurende.' }, { ab: 0.56, text: 'Jetzt aber.' }],
     wetter: { rain: 0.7, dark: 0.55, storm: 0.6 },
   },
   layout: { id: 'fluegel' },
   variants: [{
-    id: 'checkout', name: 'Check-out war um elf', desc: 'Die Putzkolonne will den Flur haben, der Page will den Koffer sehen. Das Zeug liegt so, wie es zwei Wochen lang lag.',
-    patch: felder({ a: [[2, 10], [25, 25]], b: [[6, 25], [42, 10]], m: [[19, 19], [32, 10]], t: [[35, 25], [1, 25]], d: [[30, 25], [40, 25]], s: [[8, 19], [36, 19], [10, 14], [33, 14]], e: [[2, 14], [26, 24], [18, 13], [43, 14]] }),
+    id: 'checkout', name: 'Check-out war um elf', desc: 'Das Zeug liegt so, wie es zwei Wochen lang lag. Die Putzkolonne will den Flur haben, der Page schaut nach Bademänteln, Maita nach euch.',
+    patch: felder({ A: [[2, 10]], 1: [[25, 25]], a: [[19, 19]], B: [[42, 10]], 2: [[6, 25]], b: [[26, 24]], M: [[32, 10]], 3: [[18, 13]], m: [[8, 19]], T: [[35, 25]], 4: [[1, 25]], t: [[28, 14]], Q: [[40, 25]], 5: [[30, 25]], q: [[16, 15]], s: [[36, 19], [10, 14]], e: [[43, 14], [2, 14]], g: [[33, 14]] }),
     enemies: [
       { type: 'iw-wischer', at: [6, 14], dir: 0, patrol: [[6, 14, 1500], [19, 14, 1500], [38, 14, 1500], [27, 15, 800]] },
-      { type: 'iw-page', at: [26, 15], dir: 0, patrol: [[26, 15, 2500, 0], [40, 15, 2000, 180]] },
+      { type: 'iw-page', at: [26, 15], dir: 0, confiscate: true, nurSachen: ['z-q-bademantel', 'z-q-schwan'], talks: 3000, patrol: [[26, 15, 2500, 0], [40, 15, 2000, 180]] },
       { type: 'maita', at: [12, 13], dir: 180, look: [180, 0, 90], talks: 4500 },
     ],
   }, {
-    id: 'geraeumt', name: 'Zimmer schon geräumt', desc: 'Die Kolonne war schneller: Alles liegt jetzt in anderen Zimmern, ordentlich gestapelt. Dafür steht Jörg im Flur und erklärt jedem, was so ein Zimmer normalerweise kostet.',
-    patch: felder({ a: [[32, 10], [40, 25]], b: [[19, 19], [2, 10]], m: [[1, 25], [35, 25]], t: [[25, 25], [42, 10]], d: [[6, 25], [8, 19]], s: [[30, 25], [26, 24], [16, 14], [33, 13]], e: [[41, 14], [2, 14], [23, 13], [8, 14]] }),
+    id: 'geraeumt', name: 'Zimmer schon geräumt', desc: 'Die Kolonne war schneller: Alles liegt in anderen Zimmern, ordentlich nach Größe. Die passenden Stücke liegen am weitesten weg. Dafür erklärt Jörg im Flur, was so ein Zimmer normalerweise kostet.',
+    patch: felder({ A: [[25, 25]], 1: [[18, 13]], a: [[42, 10]], B: [[19, 19]], 2: [[28, 14]], b: [[2, 10]], M: [[26, 24]], 3: [[8, 19]], m: [[40, 25]], T: [[30, 25]], 4: [[16, 15]], t: [[1, 25]], Q: [[6, 25]], 5: [[33, 13]], q: [[35, 25]], s: [[32, 10], [23, 13]], e: [[41, 14], [2, 14]], g: [[8, 14]] }),
     enemies: [
       { type: 'iw-wischer', at: [38, 13], dir: 180, patrol: [[38, 13, 1500], [24, 13, 1500], [5, 13, 1500]] },
-      { type: 'iw-brite', at: [10, 15], dir: 0, patrol: [[10, 15, 1500], [34, 15, 1500]] },
-      { type: 'joerg', at: [29, 14], dir: 0, look: [0, 180, 270], talks: 5000 },
+      { type: 'iw-page', at: [12, 15], dir: 0, confiscate: true, nurSachen: ['z-q-bademantel', 'z-q-schwan'], talks: 3000, patrol: [[12, 15, 2000, 180], [4, 14, 2000, 0], [20, 14, 1500, 0]] },
+      { type: 'joerg', at: [30, 14], dir: 0, look: [0, 180, 270], talks: 4500 },
     ],
   }],
 });
 
 // ---------- 2: Durch die Anlage ----------
 const anlage = buehne('out', {
-  ...GRUND, id: 'iw-abreise-2', name: 'Abreise: Der Flughafenbus', finish: 'goal', padArt: 'q-aushang', start: [75, 114],
+  ...GRUND, id: 'iw-abreise-2', wegweiser: true, name: 'Abreise: Der Flughafenbus', finish: 'goal', padArt: 'q-aushang', start: [75, 114],
   objective: { type: 'do', label: 'Den Koffer zum Flughafen', art: A('q-koffer70') },
   intro: 'Der Flughafenbus wartet an der Vorfahrt. Der Koffer wiegt so viel wie Christian und Micha zusammen. Dazwischen liegt die Anlage, und die Anlage liegt unter Wasser.',
   hint: 'Einer nimmt den Koffer, die anderen laufen mit: je mehr, desto schneller. Im tiefen Wasser schwimmt er, da reicht einer. Erst zum Bus. Gleichzeitig kann einer allein die Schrankenkarte für den Lieferhof besorgen: Der Portier steht westlich der Lobby und nimmt nur Dosenbier. Einzelne Gesichter antippen schickt sie los.',
@@ -134,7 +140,7 @@ const anlage = buehne('out', {
 // ---------- 3: Nur für Personal ----------
 const HEBEL = (name, x) => ({ art: A('q-hebel'), name, n: 0, tor: { felder: x, r: 1.6 } });
 const personal = buehne('personal', {
-  ...GRUND, id: 'iw-abreise-3', name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
+  ...GRUND, id: 'iw-abreise-3', wegweiser: true, name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
   objective: { type: 'do', label: 'Koffer aufs Dach', art: A('q-treppe') },
   intro: 'Durch die Küche aufs Dach, hat der Busfahrer gesagt. Er hat nicht gesagt, dass die Rolltore zufallen, sobald man den Hebel loslässt. Und dass der Koch seit zwei Wochen einen Brötchendieb sucht.',
   hint: 'Ein Rolltor ist nur offen, solange jemand am Hebel steht: Einer hält innen, die anderen gehen mit dem Koffer durch, dann hält draußen einer für den Letzten. Der Lastenaufzug an der Treppe braucht seine Kurbel, die liegt in einer der Kisten. Davor sind zwei Tore mit zwei Hebeln in zwei Räumen: Zwei halten, drei tragen. Die Ofenklingel lockt den Koch weg.',
@@ -190,7 +196,7 @@ const personal = buehne('personal', {
 // ---------- 4: Das Dach ----------
 const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 10], [23, 5], [29, 12], [20, 8], [33, 8], [28, 4], [31, 10], [24, 8], [17, 6]];
 const dach = buehne('dach-lobby', {
-  ...GRUND, id: 'iw-abreise-4', name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
+  ...GRUND, id: 'iw-abreise-4', wegweiser: true, name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
   wetter: { rain: 0.9, dark: 0.8, storm: 0.8 },
   objective: { type: 'do', label: 'Landeplatz räumen', art: A('q-landekreuz') },
   haunebu: { kommt: 30_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!', da: 'Windstill. Die Engländer salutieren. Alle aufs Kreuz, dann Abheben.' },

@@ -17,10 +17,14 @@
 //   feld: 'pfad/flood.png'   Bild der Höhen (Außenkarte), sonst wird es aus hoehe gerechnet
 //   wetter: { rain, dark, storm } }   auch ohne Flut als mission.wetter; mission.frei = Innenkarte unter freiem Himmel (Dach)
 // Legende: gross: 90 (Bildgröße) · anker: true (erledigt: hält im Sturm fest) · fertig: 'bild' (danach), licht: true (leuchtet dann) · verschwindet: true (danach weg) · flut: { rate: -0.04 } (wirkt, solange benutzt), { sofort: -0.08 } · leck: true (Wasser sprudelt, bis es dicht ist)
-//   treibt: { tempo, wege: [[[x, y], …], …], ende: 'kreis' | 'weg' | 'bleibt', sperre: 't' }   treibt auf dem Weg, der an seinem Feld beginnt; 'weg' = am Ende verloren, außer sperre ist erledigt
+//   treibt: { tempo, wege: [[[x, y], …], …], ende: 'kreis' | 'weg' | 'bleibt', sperre: 't', nach: [[x, y], …] }   treibt auf dem Weg, der an seinem Feld beginnt; 'weg' = am Ende verloren, außer sperre ist erledigt; nach statt wege = treibt zur nächsten dieser Stellen
 //   nach: 'kb', nachText (erst wenn alle k und b erledigt sind) · zu: 5, zuText (so viele müssen dabeistehen) · tor: { felder: [[x, y], …], r } (offen, solange jemand am Schalter steht) · resetbar: true
-// Sachen: last: { r, mal: [allein, zu zweit, …], schwimmt }   Gegner: tore: true (fährt die Strecke), koeder: ms (hält beim Köder an), resetMax: 3 (so oft macht er rückgängig)
-// mission.objective { type: 'tore', tore: [[x0, y0, x1, y1], …], runden } · mission.boeen { a, b, warn, v: [vx, vy], lee } · mission.haunebu { kommt } · mission.antritt [x, y]
+// Sachen: last: { r, mal: [allein, zu zweit, …], schwimmt }   Gegner: nurSachen: ['hotel'] (confiscate nur dafür) · tore: true (fährt die Strecke), koeder: ms (hält beim Köder an), resetMax: 3 (so oft macht er rückgängig)
+//   vol: 14 (Platz im Koffer) · packt: true (nimmt alles mit vol) · runden: [2, 3] (nur in diesen Rennrunden da)
+// mission.koffer = { ch, platz: 104, je: 14, ziel: 170, ruhe: 3500, zu: 3000, stur: { viktor: 'Spruch' } }, objective { type: 'koffer' }:
+//   Mehr als platz passt nur hinein, wenn jemand daraufsitzt (danebensteht, Hände frei, nichts vor): je Rüther je Prozent. Wer noch nichts Eigenes
+//   (only) darin hat, setzt sich nicht. Zu voll länger als ruhe: Das zuletzt Gepackte springt heraus. Ab ziel und ausgehalten für zu ms ist er zu.
+// mission.objective { type: 'tore', tore: [[x0, y0, x1, y1], …], runden } · mission.boeen { a, b, warn, v: [vx, vy], lee } · mission.haunebu { kommt } · mission.antritt [x, y] · mission.wegweiser: true (Pfeile am Rand)
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mitte = o => ({ x: o.x + 0.5, y: o.y + 0.5 }), auf = (st, x, y) => Math.floor(y) * st.w + Math.floor(x);
 export const HOEHE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-', FEST = 2;
@@ -51,11 +55,12 @@ export function flutStart(st) {
     const D = o.kind === 'obj' ? st.legend[o.ch] : null, T = D?.treibt;
     if (!T) continue;
     st.tiles[o.y * st.w + o.x] = '.'; // schwimmt: man läuft darunter durch
-    o.weg = T.wege.find(w => w[0][0] === o.x && w[0][1] === o.y) || [[o.x, o.y]]; o.wi = 1;
+    o.weg = T.wege?.find(w => w[0][0] === o.x && w[0][1] === o.y) || [[o.x, o.y]]; o.wi = 1;
   }
   const at = M.antritt; // Start woanders als auf der Plattform (Dach: dort landet die Haunebu)
   if (at) st.units.forEach((u, k) => { const x = at[0] + (k % 3) + 0.5, y = at[1] + Math.floor(k / 3) + 0.5; Object.assign(u, { x, y, tile: auf(st, x, y), goal: { x: Math.floor(x), y: Math.floor(y) }, start: { x, y } }); });
-  if (O.type === 'tore') { st.tor = 0; st.objective.total = st.objective.min = O.tore.length * (O.runden || 1); }
+  if (M.koffer) { st.koffer = { inhalt: [], voll: 0, halt: 0, grenze: M.koffer.platz, ueber: 0, zu: 0, fertig: false, stur: {} }; st.objective.total = st.objective.min = M.koffer.ziel; }
+  if (O.type === 'tore') { st.tor = 0; st.objective.total = st.objective.min = strecke(st).length; }
 }
 
 export function flutStep(st, dt, ev, A) {
@@ -69,6 +74,8 @@ export function flutStep(st, dt, ev, A) {
     const K = M.takt, ph = K ? (st.time + (K.offset || 0)) % (K.a + K.b) - K.a : -1;
     S.pegel = S.basis + (F.welle && ph > 0 ? F.welle * Math.sin(Math.PI * ph / K.b) : 0);
     for (const u of st.units) u.wade = S.boot ? 0 : clamp(tiefe(st, u.x, u.y) / 0.25);
+    const R = st.tor != null ? rundeInfo(st) : null;
+    if (R?.pegel != null) S.basis += Math.sign(R.pegel - S.basis) * Math.min(Math.abs(R.pegel - S.basis), 0.02 * dt / 1000); // neue Runde, neuer Wasserstand
     const n = F.stufen?.[S.stufe];
     if (n && S.basis >= n.ab) { S.stufe++; if (n.dunkel) st.dark = true; ev.push({ type: 'flutStufe', text: n.text, dunkel: !!n.dunkel }); }
     if (F.ende && S.basis >= F.ende) return A.end(st, 'fail', 'flut', ev);
@@ -81,8 +88,11 @@ export function flutStep(st, dt, ev, A) {
   treibt(st, dt, ev, A);
   if (st.over) return;
   schalter(st, ev);
+  if (st.koffer) kofferStep(st, dt, ev, A);
   if (M.objective.type === 'tore') for (const u of st.units) if (st.tor < st.objective.total && inTor(torAt(st, st.tor), u)) {
-    st.tor++; ev.push({ type: 'tor', unit: u.i, n: st.tor, von: st.objective.total, runde: Math.floor(st.tor / M.objective.tore.length), x: u.x, y: u.y });
+    const vor = runde(st); st.tor++;
+    ev.push({ type: 'tor', unit: u.i, n: st.tor, von: st.objective.total, x: u.x, y: u.y });
+    if (st.tor < st.objective.total && runde(st) !== vor) { const R = rundeInfo(st); ev.push({ type: 'runde', n: runde(st) + 1, von: strecke(st).at(-1).r + 1, text: R?.text || '' }); if (R) st.dark = !!(R.dunkel || M.dark); }
   }
   if (st.haunebu && !st.haunebu.da0 && st.time >= st.haunebu.da) { // gelandet: Wind weg, alle anderen staunen; jetzt muss man nur noch einsteigen
     st.haunebu.da0 = true; st.boe = null;
@@ -103,6 +113,10 @@ function treibt(st, dt, ev, A) {
     da = true;
     const T = st.legend[o.ch].treibt;
     o.vx = o.vy = 0;
+    if (T.nach && o.wi >= o.weg.length && !o.count && !o.angekommen && tiefe(st, o.x + 0.5, o.y + 0.5) >= 0.05) { // jetzt schwimmt es: Weg zur nächsten Sammelstelle
+      const x = Math.floor(o.x), y = Math.floor(o.y), [n] = [...T.nach].sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y));
+      o.angekommen = true; o.weg = [[x, y], ...(A.pathTo(st, { x: x + 0.5, y: y + 0.5, type: 'ding', opt: {} }, n[0], n[1]) || []).map(q => [q.x, q.y])]; o.wi = 1;
+    }
     if (o.count || o.verloren || o.wi >= o.weg.length || tiefe(st, o.x + 0.5, o.y + 0.5) < 0.05 || st.units.some(u => u.busy?.obj === o.id)) continue;
     let left = (T.tempo ?? 0.3) * dt / 1000;
     while (left > 0 && o.wi < o.weg.length) {
@@ -124,10 +138,11 @@ export function treibtLos(st, u, o) {
   let best = 0; o.weg.forEach(([x, y], k) => { if (Math.hypot(x - o.x, y - o.y) < Math.hypot(o.weg[best][0] - o.x, o.weg[best][1] - o.y)) best = k; });
   o.wi = best;
 }
-export const unsichtbar = (st, o) => (!!o.weg && (o.verloren || o.count > 0)) || (o.done && !!st.legend[o.ch]?.verschwindet); // aufgesammelt, weggetrieben, abgeräumt
+export const unsichtbar = (st, o) => (!!o.weg && (o.verloren || o.count > 0)) || (!!st.legend[o.ch]?.runden && !st.legend[o.ch].runden.includes(runde(st))) || (o.done && !!st.legend[o.ch]?.verschwindet); // aufgesammelt, weggetrieben, abgeräumt
 
 // ---------- Tempo: Waten, Schwimmen, Strömung, Last ----------
-export const stromAt = (st, x, y) => st.mission.flut?.strom?.find(s => x >= s.r[0] && y >= s.r[1] && x < s.r[2] + 1 && y < s.r[3] + 1)?.v || null;
+export const stroeme = st => (st.tor != null && rundeInfo(st)?.strom) || st.mission.flut?.strom || [];
+export const stromAt = (st, x, y) => stroeme(st).find(s => x >= s.r[0] && y >= s.r[1] && x < s.r[2] + 1 && y < s.r[3] + 1)?.v || null;
 function mitStrom(st, e) {
   const v = e.path?.length ? stromAt(st, e.x, e.y) : null;
   if (!v) return 1;
@@ -156,7 +171,52 @@ export function flutTempo(st, u, roh) {
   return v;
 }
 export const gegnerTempo = (st, e, flying) => (!st.flut || flying ? 1 : e.opt.tore ? mitStrom(st, e) : 1 - 0.35 * clamp(tiefe(st, e.x, e.y) / 0.25));
+export const traegtLast = (st, u) => !!last(st, u);
+// mission.wegweiser: true → was gerade dran ist und am Bildrand gezeigt wird, wenn es außerhalb liegt: die schwere Last (liegend oder beim Träger),
+// Ziele, deren Sache schon jemand trägt, und Quellen, deren Sache noch gebraucht wird. [{ x, y, art, haupt }]
+export function wegweiser(st) {
+  if (!st.mission.wegweiser) return [];
+  const L = st.legend, out = [], hat = n => st.units.some(u => u.thing === n), braucht = n => st.objs.some(q => q.kind === 'obj' && L[q.ch].needs === n && !q.done && useAll(L[q.ch]));
+  for (const u of st.units) if (last(st, u)) out.push({ x: u.x, y: u.y, art: st.things[u.thing].art, haupt: true });
+  const da = new Set();
+  for (const o of st.objs) {
+    const D = o.kind === 'obj' ? L[o.ch] : null;
+    if (!D || da.has(o.ch) || o.done || !vorher(st, D) || !(D.needs ? hat(D.needs) : D.gives && D.kind !== 'search' && !hat(D.gives) && braucht(D.gives) && !D.treibt)) continue;
+    da.add(o.ch); out.push({ x: o.x + 0.5, y: o.y + 0.5, art: D.art, haupt: !!(st.things[D.gives]?.last || st.things[D.needs]?.last) });
+  }
+  return out;
+}
+const useAll = D => D.goal || D.gives;
 export const helfer = (st, u) => { const L = last(st, u); return L ? { n: 1 + st.units.filter(x => x !== u && !x.down && !x.held && dist(x, u) <= (L.r ?? 2.2)).length, von: L.mal.length, schwimmt: !!L.schwimmt && tiefe(st, u.x, u.y) >= 0.12 } : null; };
+
+// ---------- Der Koffer: 70 Prozent mehr ----------
+const eigen = (st, ch) => [].concat(st.legend[ch].only || []);
+export const sitztDrauf = (st, u) => !u.down && !u.thing && !u.busy && !u.intent && !u.path.length && st.objs.some(o => o.ch === st.mission.koffer.ch && dist(u, mitte(o)) <= 1.7);
+export const hatWasDrin = (st, u) => st.koffer.inhalt.some(id => eigen(st, st.objs[id].ch).includes(u.id));
+export const kofferVoll = st => st.koffer.inhalt.reduce((s, id) => s + st.legend[st.objs[id].ch].vol, 0);
+export function packen(st, u, ev) {
+  const o = st.objs[u.thingFrom];
+  st.koffer.inhalt.push(o.id); st.koffer.voll = kofferVoll(st);
+  u.thing = null; u.thingFrom = -1;
+  ev.push({ type: 'gepackt', unit: u.i, vol: st.legend[o.ch].vol, voll: st.koffer.voll });
+}
+function kofferStep(st, dt, ev, A) {
+  const K = st.koffer, M = st.mission.koffer, k = st.objs.find(o => o.ch === M.ch);
+  const drauf = st.units.filter(u => sitztDrauf(st, u)), halt = drauf.filter(u => hatWasDrin(st, u));
+  for (const u of drauf) if (!halt.includes(u) && K.voll > 0 && st.time >= (K.stur[u.i] || 0)) { K.stur[u.i] = st.time + 9000; ev.push({ type: 'stur', unit: u.i, text: M.stur?.[u.id] || 'Da ist nichts von mir drin.' }); }
+  K.halt = halt.length; K.grenze = M.platz + M.je * K.halt;
+  K.ueber = K.voll > K.grenze ? K.ueber + dt : Math.max(0, K.ueber - 2 * dt);
+  if (K.ueber >= M.ruhe) { // springt heraus: das Letzte zuerst, landet ein paar Felder weiter
+    const o = st.objs[K.inhalt.pop()], wo = [];
+    for (let y = k.y - 6; y <= k.y + 6; y++) for (let x = k.x - 6; x <= k.x + 6; x++) { const d = Math.hypot(x - k.x, y - k.y); if (d >= 2.5 && d <= 6 && st.walk.has(st.tiles[y * st.w + x]) && x >= 0 && x < st.w) wo.push([x, y]); }
+    const weg = wo.filter(([x, y]) => A.pathTo(st, { x: k.x + 0.5, y: k.y - 0.5, type: 'ding', opt: {} }, x, y)), [x, y] = (weg.length ? weg : wo)[Math.floor(st.rng() * (weg.length || wo.length))];
+    Object.assign(o, { x, y, count: 0, done: false, free: false, weg: [[x, y]], wi: 1, angekommen: true });
+    K.voll = kofferVoll(st); K.ueber = M.ruhe - 1300;
+    ev.push({ type: 'springt', obj: o.id, x: k.x + 0.5, y: k.y + 0.5, tx: x + 0.5, ty: y + 0.5, art: st.legend[o.ch].art, wer: st.units.find(u => eigen(st, o.ch).includes(u.id))?.i ?? null });
+  }
+  K.zu = K.voll >= M.ziel && K.voll <= K.grenze ? K.zu + dt : 0;
+  if (K.zu >= M.zu) K.fertig = true;
+}
 
 // ---------- gemeinsam anpacken, Halteschalter ----------
 export const vorher = (st, D) => !D.nach || st.objs.every(q => !q.ch || !D.nach.includes(q.ch) || q.done);
@@ -176,7 +236,12 @@ function schalter(st, ev) {
 }
 
 // ---------- Tore ----------
-export const torAt = (st, n) => st.mission.objective.tore[n % st.mission.objective.tore.length];
+// objective.runden: Zahl (jede Runde gleich, objective.tore) oder Liste [{ name, text, tore, pegel, strom, dunkel }]: Jede Runde hat eigene Tore und
+// eigenes Wasser. Maßgeblich ist die Runde des Spielers, nicht die Uhr: Zwei Spieler im Rennen finden dieselben Runden vor.
+export const strecke = st => (st.mission.objective.strecke ||= typeof st.mission.objective.runden === 'object' ? st.mission.objective.runden.flatMap((r, i) => r.tore.map(t => ({ t, r: i }))) : Array.from({ length: st.mission.objective.runden || 1 }, (_, i) => st.mission.objective.tore.map(t => ({ t, r: i }))).flat());
+export const torAt = (st, n) => strecke(st)[Math.min(n, strecke(st).length - 1)].t;
+export const runde = st => (st.mission.objective.type === 'tore' ? strecke(st)[Math.min(st.tor, strecke(st).length - 1)].r : -1);
+const rundeInfo = st => (typeof st.mission.objective.runden === 'object' ? st.mission.objective.runden[runde(st)] : null);
 const inTor = ([x0, y0, x1, y1], e) => e.x >= x0 && e.y >= y0 && e.x < x1 + 1 && e.y < y1 + 1;
 export function torLauf(st, e, dt, ev, A) {
   const alle = st.objective.total;
@@ -236,7 +301,7 @@ export const missionsWetter = st => (st?.flut || st?.mission.wetter ? { ...TROCK
 // Unter den Figuren: Lecks sprudeln, Strömung zieht sichtbar, Tore. t = echte Zeit, v = Ausschnitt in Feldern
 export function flutMale(g, st, v, t, TILE) {
   const px = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-  for (const s of st.mission.flut?.strom || []) { // Pfeile aus Schaum treiben mit der Strömung
+  for (const s of stroeme(st)) { // Pfeile aus Schaum treiben mit der Strömung
     const l = Math.hypot(...s.v), ux = s.v[0] / l, uy = s.v[1] / l;
     for (let y = Math.max(s.r[1], Math.floor(v.y0)); y <= Math.min(s.r[3], v.y1); y++) for (let x = Math.max(s.r[0], Math.floor(v.x0)); x <= Math.min(s.r[2], v.x1); x++) {
       if ((x * 7 + y * 13) % 5 > 1 || tiefe(st, x + 0.5, y + 0.5) < 0.04) continue;
@@ -259,9 +324,9 @@ export function flutMale(g, st, v, t, TILE) {
     }
   }
   if (st.mission.objective.type === 'tore') {
-    const n = st.mission.objective.tore.length;
-    st.mission.objective.tore.forEach(([x0, y0, x1, y1], i) => {
-      const dran = i === st.tor % n, quer = x1 - x0 >= y1 - y0, ax = (x0 + (quer ? 0 : 0.5)) * TILE, ay = (y0 + (quer ? 0.5 : 0)) * TILE, bx = (x1 + (quer ? 1 : 0.5)) * TILE, by = (y1 + (quer ? 0.5 : 1)) * TILE;
+    const S = strecke(st), r = runde(st), jetzt = torAt(st, st.tor);
+    S.filter(q => q.r === r).forEach(({ t: tor }) => {
+      const [x0, y0, x1, y1] = tor, dran = tor === jetzt, quer = x1 - x0 >= y1 - y0, ax = (x0 + (quer ? 0 : 0.5)) * TILE, ay = (y0 + (quer ? 0.5 : 0)) * TILE, bx = (x1 + (quer ? 1 : 0.5)) * TILE, by = (y1 + (quer ? 0.5 : 1)) * TILE;
       if (dran) { g.globalAlpha = 0.25 + 0.15 * Math.sin(t / 180); px('#F2C94C', x0 * TILE, y0 * TILE, (x1 - x0 + 1) * TILE, (y1 - y0 + 1) * TILE); g.globalAlpha = 1; }
       for (let k = 0; k <= 8; k++) px(dran ? (k % 2 ? '#F2C94C' : '#FFFFFF') : '#C9BFA5', ax + (bx - ax) * k / 8 - 2, ay + (by - ay) * k / 8 - 1 + Math.round(Math.sin(t / 300 + k)), 4, 3); // Leine mit Schwimmern
       for (const [qx, qy] of [[ax, ay], [bx, by]]) { const wy = qy + Math.round(Math.sin(t / 400 + qx) * 1.5); px('#1E2A22', qx - 6, wy - 13, 12, 17); px(dran ? '#F2994A' : '#A8764A', qx - 5, wy - 12, 10, 15); px('#FFFFFF', qx - 5, wy - 7, 10, 4); }
@@ -279,6 +344,13 @@ export function flutOben(g, st, upos, t, TILE, label, v) {
     g.restore();
   }
   for (const u of st.units) { const H = helfer(st, u); if (H && !st.over) { const p = upos(u); label(p.x * TILE, p.y * TILE + 30, H.schwimmt ? 'schwimmt' : `${H.n} von ${H.von} tragen`, H.schwimmt || H.n >= H.von ? '#3FC1B0' : H.n > 1 ? '#F2C94C' : '#E0634C', 12); } }
+  if (st.koffer && !st.over) { // Füllstand am Koffer: was drin ist, was er gerade aushält; zu voll = er bebt
+    const K = st.koffer, M = st.mission.koffer, o = st.objs.find(q => q.ch === M.ch), x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE, w = 72, px = (c, a, b, e, h) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), Math.round(e), h); }, max = M.platz + 5 * M.je, eng = K.voll > K.grenze;
+    px('#1E2A22', x - w / 2 - 2, y - 52, w + 4, 12); px('#E8D7A8', x - w / 2, y - 50, w, 8); px(eng ? (Math.floor(t / 120) % 2 ? '#E0634C' : '#F2C94C') : K.voll > M.platz ? '#F2994A' : '#5BB55A', x - w / 2, y - 50, w * Math.min(1, K.voll / max), 8);
+    px('#1E2A22', x - w / 2 + w * K.grenze / max - 1, y - 54, 3, 16);
+    label(x, y - 62, K.zu > 0 ? `Draufbleiben! ${Math.ceil((M.zu - K.zu) / 1000)}` : `${K.voll} % · hält ${K.grenze} %`, eng ? '#E0634C' : K.zu > 0 ? '#3FC1B0' : '#F4E8C8', 13);
+    for (const u of st.units) if (sitztDrauf(st, u) && K.voll > 0) { const p = upos(u), ok = hatWasDrin(st, u); label(p.x * TILE, p.y * TILE + 24, ok ? `+${M.je} %` : 'will nicht', ok ? '#3FC1B0' : '#E0634C', 11); }
+  }
   if (st.mission.boeen) {
     const B = st.mission.boeen, l = Math.hypot(...B.v);
     if (st.boe) {
@@ -294,9 +366,11 @@ export function flutEvent(e, st, V) {
   switch (e.type) {
     case 'flutStufe': V.msg(e.text, 3200); V.sfx.play(e.dunkel ? 'knall' : 'warn'); return true;
     case 'verloren': V.text({ x: e.x, y: e.y - 0.8 }, e.text, '#E0634C', 15, 2200); V.sfx.play('lose'); return true;
-    case 'tor': V.text({ u: e.unit }, `Tor ${e.n}/${e.von}`, '#F2C94C', 17, 1300); V.burst(e.x, e.y, 14, { colors: ['#FFF4DC', '#F2C94C'], speed: 70, up: 40, ms: 700 }); V.sfx.play('coin');
-      if (e.n < e.von && e.n % st.mission.objective.tore.length === 0) V.msg(e.von - e.n === st.mission.objective.tore.length ? 'Letzte Runde!' : `Runde ${e.runde + 1}`, 2200);
-      return true;
+    case 'gepackt': V.text({ u: e.unit }, `+${e.vol} %`, '#F2C94C', 17, 1200); V.sfx.play('catch'); return true;
+    case 'stur': V.say({ u: e.unit }, e.text, 3000); return true;
+    case 'springt': V.wurf(`art/${e.art}.png`, e.x, e.y - 0.4, e.tx, e.ty, 650, { size: 26, spin: 5 }); V.text({ x: e.x, y: e.y - 1.4 }, 'Plopp!', '#E0634C', 20, 1300); if (e.wer != null) V.say({ u: e.wer }, 'Das war MEINS!', 1800); V.sfx.play('throw'); return true;
+    case 'runde': V.msg(`Runde ${e.n} von ${e.von}. ${e.text}`, 4200); V.sfx.play('quest'); return true;
+    case 'tor': V.text({ u: e.unit }, `Tor ${e.n}/${e.von}`, '#F2C94C', 17, 1300); V.burst(e.x, e.y, 14, { colors: ['#FFF4DC', '#F2C94C'], speed: 70, up: 40, ms: 700 }); V.sfx.play('coin'); return true;
     case 'koeder': V.say({ e: e.enemy }, e.say, 2600); V.burst(e.x, e.y, 12, { colors: ['#F2C94C', '#FFFFFF'], speed: 50, up: 40, ms: 700 }); V.sfx.play('special'); return true;
     case 'schalter': V.text({ x: e.felder[0][0] + 0.5, y: e.felder[0][1] }, e.an ? 'offen' : 'zu', e.an ? '#5BB55A' : '#E0634C', 14, 1200); V.sfx.play('click'); return true;
     case 'boe': if (e.art === 'warn') { V.msg('Bö! In den Windschatten oder an den Koffer.', 1700); V.sfx.play('warn'); } else if (e.art === 'an') V.sfx.play('wave'); return true;

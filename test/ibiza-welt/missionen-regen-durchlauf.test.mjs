@@ -8,6 +8,7 @@ import { findPath } from '../../js/quest/path.js';
 import { seeded, buildSetup } from '../../js/quest/missions.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
+import { torAt, sitztDrauf } from '../../js/quest/flut.js';
 import { REG } from '../../js/ibiza/index.js';
 import regen from '../../js/ibiza/missionen/regen.js';
 
@@ -45,7 +46,7 @@ test('Karten: Objekte, Wege und Standorte sind vom Start aus erreichbar, alle Bi
     for (const e of V.enemies) for (const p of [e.at, ...(e.patrol || [])]) { assert.ok(ENEMY_TYPES[e.type], e.type); assert.ok(da(p[0], p[1]), `${wer}: ${e.type} ${p[0]},${p[1]}`); }
     for (const D of [...Object.values(m.legend), ...Object.values(m.things || {})]) assert.ok(existsSync(`art/${D.art}.png`), `${wer}: art/${D.art}.png`);
     for (const e of V.enemies) { const E = ENEMY_TYPES[e.type]; assert.ok(existsSync(E.face ? `sprites/${E.face}.png` : `art/${E.sprite}.png`), `${wer}: Bild ${e.type}`); }
-    for (const [ch, D] of Object.entries(m.legend)) { if (D.needs) assert.ok(m.things[D.needs]); if (D.treibt) for (const w of D.treibt.wege) for (const [x, y] of w) assert.ok(st.tiles[y * st.w + x] === '.' || st.tiles[y * st.w + x] === 'O' || st.tiles[y * st.w + x] === 'P', `${wer}: ${ch} treibt durch [${x}, ${y}] „${st.tiles[y * st.w + x]}“`); }
+    for (const [ch, D] of Object.entries(m.legend)) { if (D.needs) assert.ok(m.things[D.needs]); if (D.treibt?.wege) for (const w of D.treibt.wege) for (const [x, y] of w) assert.ok(st.tiles[y * st.w + x] === '.' || st.tiles[y * st.w + x] === 'O' || st.tiles[y * st.w + x] === 'P', `${wer}: ${ch} treibt durch [${x}, ${y}] „${st.tiles[y * st.w + x]}“`); }
     assert.ok(zu.size === 0 || [...zu].every(k => { const [x, y] = k.split(',').map(Number); return st.tiles[y * st.w + x] === '.'; }), `${wer}: Tor steht nicht auf einem Durchgang`);
     assert.ok(buildSetup(m, { layoutId: m.layouts[0].id, variantId: V.id }));
   }
@@ -72,22 +73,27 @@ for (const vi of [0, 1]) test(`iw-landunter Variante ${vi}: lösbar, mit und ohn
 
 for (const vi of [0, 1]) test(`iw-rafting Variante ${vi}: vier Runden vor den Gegnern`, () => {
   const st = starte('iw-rafting', vi); let letztes = -1;
-  const plan = () => { const [x0, y0, x1, y1] = M['iw-rafting'].objective.tore[st.tor % 10]; return geh((x0 + x1) >> 1, (y0 + y1) >> 1); };
+  const plan = () => { const [x0, y0, x1, y1] = torAt(st, st.tor); return geh((x0 + x1) >> 1, (y0 + y1) >> 1); };
   while (!st.over && st.time < 900_000) { const neu = st.tor !== letztes || (frei(st.units[0]) && st.time % 1000 === 0); if (neu) letztes = st.tor; for (const e of tick(st, T, neu ? [{ unit: 0, ...plan() }] : [])) log.push(e); }
-  console.log(`  Gegner: ${st.enemies.filter(e => e.tor != null).map(e => `${e.type} ${e.tor}/40`).join(', ')}`);
+  console.log(`  Gegner: ${st.enemies.filter(e => e.tor != null).map(e => `${e.type} ${e.tor}/${st.objective.total}`).join(', ')}`);
   erfolg(st, 'iw-rafting', vi);
 });
 
-const EIGEN = { a: 'christian', b: 'hildegard', m: 'micha', t: 'ramona', d: 'viktor' };
-for (const vi of [0, 1]) test(`iw-abreise-1 Variante ${vi}: alles gepackt, fünf auf dem Koffer`, () => {
-  const st = starte('iw-abreise-1', vi), k = objs(st, 'k')[0], z = objs(st, 'z')[0];
-  lauf(st, u => {
-    if (u.thing) return nimm(k);
-    const o = st.objs.filter(q => 'abmtdse'.includes(q.ch) && !q.count && (EIGEN[q.ch] ?? u.id) === u.id && !st.units.some(x => x !== u && (x.intent?.obj === q.id || x.busy?.obj === q.id))).sort((a, b) => 'se'.includes(a.ch) - 'se'.includes(b.ch) || weit(u, a) - weit(u, b))[0];
-    if (o) return nimm(o);
-    return weit(u, z) > 2.5 ? geh(z.x + 1, z.y) : u.i === 0 && k.done ? nimm(z) : null;
-  });
-  erfolg(st, 'iw-abreise-1', vi);
+// Packen: erst alles, was kein 14er ist, dann bringt jeder seinen 14er und bleibt sitzen
+for (const vi of [0, 1]) test(`iw-abreise-1 Variante ${vi}: Grundfüllung, dann fünf 14er, fünf auf dem Koffer`, () => {
+  for (const seed of [7, 1, 2]) {
+    const st = starte('iw-abreise-1', vi, seed), k = objs(st, 'k')[0], L = st.legend; let sprang = 0;
+    lauf(st, u => {
+      if (u.thing) return nimm(k);
+      const mein = st.objs.filter(q => L[q.ch].vol && !q.count && (L[q.ch].only ?? u.id) === u.id && !'es'.includes(q.ch) && !st.units.some(x => x !== u && (x.intent?.obj === q.id || x.busy?.obj === q.id))).sort((a, b) => weit(u, a) - weit(u, b));
+      const grund = mein.filter(q => L[q.ch].vol !== 14)[0]; if (grund) return nimm(grund);
+      const offen = st.objs.some(q => L[q.ch].vol && L[q.ch].vol !== 14 && !'es'.includes(q.ch) && !q.count) || st.units.some(x => x.thing && L[st.objs[x.thingFrom].ch].vol !== 14);
+      if (offen) return null;
+      const v14 = mein.find(q => L[q.ch].vol === 14); if (v14 && !(st.koffer.voll + 14 > 114 && st.units.filter(x => sitztDrauf(st, x)).length * 14 + 100 < st.koffer.voll)) return nimm(v14);
+      return sitztDrauf(st, u) ? null : geh(k.x, k.y);
+    });
+    erfolg(st, 'iw-abreise-1', vi);
+  }
 });
 
 // Koffer tragen: Träger zuerst, alle anderen mit demselben Ziel

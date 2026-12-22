@@ -6,7 +6,7 @@ import { MISSION_BY_ID, pickSetup, buildSetup, seeded } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { ABILITIES, FIXED, params, abilityDef, canUse } from './abilities.js';
 // >>> ibiza:missionen  Warum: Flut in Innenräumen, Tore, schwere Last, Böen, Haunebu (alles über Missionsdaten, beschrieben in flut.js)
-import { flutStart, flutStep, flutTempo, flutTrocken, gegnerTempo, torLauf, koeder, treibtLos, dabei, vorher, haunebuDa } from './flut.js';
+import { flutStart, flutStep, flutTempo, flutTrocken, gegnerTempo, torLauf, koeder, treibtLos, dabei, vorher, haunebuDa, packen, runde, unsichtbar } from './flut.js';
 // <<<
 export { ABILITIES, POOLS, FIXED, params, EVENT_ABILITIES, abilityDef, canUse, eventPool } from './abilities.js';
 
@@ -307,7 +307,7 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'tore', 'koeder', 'resetMax'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'tore', 'koeder', 'resetMax', 'nurSachen'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -763,6 +763,7 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
+  else if (o.type === 'koffer') o.done = st.koffer.fertig ? o.total : Math.min(st.koffer.voll, o.total - 1); // ibiza:missionen: voll zählt erst, wenn er zu ist
   else if (o.type === 'tore') o.done = st.tor; // ibiza:missionen: Tore einer Rennstrecke der Reihe nach
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
@@ -1781,7 +1782,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
+    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || (e.opt.nurSachen && !e.opt.nurSachen.includes(u.thing)) /* ibiza:missionen */ || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
     const d = dist(e, u);
@@ -2044,6 +2045,8 @@ function checkUse(st, u, o, ev) {
   if (D.only && ![].concat(D.only).includes(u.id)) return no('only', { text: D.onlyText || 'Das muss jemand anders machen.' });
   // <<<
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
+  if (D.packt && !st.legend[st.objs[u.thingFrom]?.ch]?.vol) return no('needs', { text: 'Nichts in der Hand, was da rein soll.' }); // ibiza:missionen: der Koffer
+  if (unsichtbar(st, o)) return no('done'); // in dieser Runde nicht da
   if (!vorher(st, D)) return no('needs', { text: D.nachText || 'Eins nach dem anderen.' }); // ibiza:missionen
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return no('noPlate');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
@@ -2088,6 +2091,7 @@ function complete(st, u, o, ev) {
   } else if (D.kind !== 'search' && o.count >= useN(D)) return fail(ev, u, 'interact', 'done', { obj: o.id });
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return fail(ev, u, 'interact', 'noPlate', { obj: o.id });
   if (need && !D.keep) { u.thing = null; u.thingFrom = -1; }
+  if (D.packt) packen(st, u, ev); // ibiza:missionen
   o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
   if (st.teller) tellerUse(st, u, o, D, e);
@@ -2096,6 +2100,7 @@ function complete(st, u, o, ev) {
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
   if (D.light && st.light) { st.light.left = Math.min(st.light.ms, st.light.left + D.light); st.light.used++; e.light = st.light.left; } // Jahr 2027: Batterie
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
+  if (D.verschwindet && o.done && st.tiles[o.y * st.w + o.x] === 'O') { st.tiles[o.y * st.w + o.x] = '.'; st.paths.clear(); } // ibiza:missionen: weg heißt auch: kein unsichtbares Hindernis
   if (D.flut?.sofort && st.flut) st.flut.sog += D.flut.sofort; // ibiza:missionen: Gully auf, Tür auf
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
     setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
@@ -2487,7 +2492,7 @@ const ZONE_CD = 3000;
 function zoneStep(st, dt, ev) {
   for (const o of st.objs) {
     const Z = o.kind === 'obj' ? st.legend[o.ch].zone : null;
-    if (!Z) continue;
+    if (!Z || (st.legend[o.ch].runden && !st.legend[o.ch].runden.includes(runde(st)))) continue; // ibiza:missionen: runden
     const on = !o.done && (Z.a == null || (st.time + (Z.offset || 0)) % (Z.a + Z.b) >= Z.a), at = mid(o);
     if (on !== !!o.zoneOn) { o.zoneOn = on; ev.push({ type: 'zone', obj: o.id, on, x: at.x, y: at.y, r: Z.r }); }
     if (!on) continue;
