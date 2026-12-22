@@ -187,9 +187,10 @@ test('Wegweiser: zeigt den Koffer und danach das nächste Ziel, nur wenn die Mis
 
 test('Tippen: neben einer Figur zählt das Feld oder das Objekt, auf ihr die Figur, in jedem Maßstab', () => {
   const fig = (x, y, n = 'u') => ({ art: 'unit', ref: n, x, y, vor: 0 });
-  for (const f of [10, 16, 24, 32, 48]) { // Pixel je Feld: ganze Karte auf dem Handy bis nah heran
+  for (const f of [6, 8.24, 10, 16, 24, 32, 48]) { // Pixel je Feld: ganze Karte auf dem Handy bis nah heran
     const o = { art: 'obj', ref: 'o', x: 100 + f, y: 100 };
     assert.equal(treffer([fig(100, 100)], 100 + f, 100, f), null, `${f}: freies Feld daneben`);
+    assert.equal(treffer([fig(100, 100 - 0.06 * f)], 100, 100 - 0.95 * f, f), null, `${f}: freies Feld darüber, trotz Bildversatz und Rundung`);
     assert.equal(treffer([{ ...fig(100, 100), art: 'enemy' }], 100, 100 + f, f), null, `${f}: freies Feld neben einem Gegner`);
     assert.equal(treffer([fig(100, 100), o], 100 + f, 100, f).ref, 'o', `${f}: Objekt daneben`);
     assert.equal(treffer([fig(100, 100), fig(100 + f, 100, 'v')], 100 + f, 100, f).ref, 'v', `${f}: die richtige von zweien`);

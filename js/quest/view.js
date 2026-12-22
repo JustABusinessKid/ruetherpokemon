@@ -369,19 +369,19 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Doppeltipp an derselben Bildschirmstelle: Die Kamera schwenkt nach dem ersten Tipp schon zur Figur, pick() träfe sie nicht mehr
     const t = performance.now();
     if (lastTap.u != null && t - lastTap.t < DOUBLE_MS && Math.hypot(sx - lastTap.sx, sy - lastTap.sy) < DOUBLE_PX) { const i = lastTap.u; lastTap = {}; return openMenu(i); }
-    // >>> ibiza:missionen  Warum: Weit herausgezoomt trifft ein einzelner Tipp nur noch die Figur selbst (tippen.js). Ein Doppeltipp in ihrer Nähe
-    // wählt sie trotzdem mit dem vollen Daumenkreis; der Laufbefehl des ersten Tipps wird dabei zurückgenommen.
-    if (feldTipp && t - feldTipp.t < DOUBLE_MS && Math.hypot(sx - feldTipp.sx, sy - feldTipp.sy) < DOUBLE_PX) {
+    // >>> ibiza:missionen  Warum: Weit herausgezoomt trifft ein einzelner Tipp nur noch die Figur selbst (tippen.js). Ein Doppeltipp aufs freie
+    // Feld in ihrer Nähe wählt sie trotzdem mit dem vollen Daumenkreis; der Laufbefehl des ersten Tipps wird dabei zurückgenommen. Nicht auf Objekten
+    // und nicht, wenn dazwischen jemand anders gewählt wurde: Dann sind es zwei Befehle.
+    if (feldTipp && t - feldTipp.t < DOUBLE_MS && String(feldTipp.ids) === String(actors()) && Math.hypot(sx - feldTipp.sx, sy - feldTipp.sy) < DOUBLE_PX) {
       const u = st.units.map(x => { const p = upos(x), s = toScreen(p.x * TILE, p.y * TILE - 2); return { x, art: 'unit', ref: x, vor: 0, ...s }; }).filter(q => !q.ref.down && isMine(q.ref.i)), h = treffer(u, sx, sy, TILE * zoom, true);
       if (h) { for (const i of feldTipp.ids) if (!st.units[i].busy) send({ type: 'stop', unit: i }); feldTipp = null; select([h.ref.i]); sfx.play('tap'); return; }
     }
-    feldTipp = { t, sx, sy, ids: actors() };
-    // <<<
     const hit = pick(sx, sy), w = toWorld(sx, sy);
+    feldTipp = hit ? null : { t, sx, sy, ids: actors() };
+    // <<<
     let wx = w.x / TILE, wy = w.y / TILE;
     if (hit?.kind === 'unit') {
       const i = hit.ref.i;
-      feldTipp = null;
       if (!isMine(i)) { lastTap = {}; return msg(`Das ist ${whose(coop.partner.name)} Rüther.`); }
       if (lastTap.u === i && t - lastTap.t < DOUBLE_MS) { lastTap = {}; return openMenu(i); }
       lastTap = { u: i, t, sx, sy };

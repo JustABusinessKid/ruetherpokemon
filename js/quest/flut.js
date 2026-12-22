@@ -345,7 +345,7 @@ export function flutOben(g, st, upos, t, TILE, label, v) {
   }
   for (const u of st.units) { const H = helfer(st, u); if (H && !st.over) { const p = upos(u); label(p.x * TILE, p.y * TILE + 30, H.schwimmt ? 'schwimmt' : `${H.n} von ${H.von} tragen`, H.schwimmt || H.n >= H.von ? '#3FC1B0' : H.n > 1 ? '#F2C94C' : '#E0634C', 12); } }
   if (st.koffer && !st.over) { // Füllstand am Koffer: was drin ist, was er gerade aushält; zu voll = er bebt
-    const K = st.koffer, M = st.mission.koffer, o = st.objs.find(q => q.ch === M.ch), x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE, w = 72, px = (c, a, b, e, h) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), Math.round(e), h); }, max = M.platz + 5 * M.je, eng = K.voll > K.grenze;
+    const K = st.koffer, M = st.mission.koffer, o = st.objs.find(q => q.ch === M.ch), x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE - 34 /* über den Köpfen der Sitzenden */, w = 72, px = (c, a, b, e, h) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), Math.round(e), h); }, max = M.platz + 5 * M.je, eng = K.voll > K.grenze;
     px('#1E2A22', x - w / 2 - 2, y - 52, w + 4, 12); px('#E8D7A8', x - w / 2, y - 50, w, 8); px(eng ? (Math.floor(t / 120) % 2 ? '#E0634C' : '#F2C94C') : K.voll > M.platz ? '#F2994A' : '#5BB55A', x - w / 2, y - 50, w * Math.min(1, K.voll / max), 8);
     px('#1E2A22', x - w / 2 + w * K.grenze / max - 1, y - 54, 3, 16);
     label(x, y - 62, K.zu > 0 ? `Draufbleiben! ${Math.ceil((M.zu - K.zu) / 1000)}` : `${K.voll} % · hält ${K.grenze} %`, eng ? '#E0634C' : K.zu > 0 ? '#3FC1B0' : '#F4E8C8', 13);

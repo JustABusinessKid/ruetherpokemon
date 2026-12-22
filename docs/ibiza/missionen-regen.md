@@ -26,8 +26,8 @@ Missionen den alten Raum. Ändert sich `art/ibiza/flood.png`, ebenfalls (Höhen 
 | Start | Ort | Bedingung | Kern |
 |---|---|---|---|
 | `missionen-landunter` | Rezeption | Wetter `regen`, `flut`, `nachflut` | Zehn Koffer, zwei Schrankkoffer (zu zweit), Hildegards Handtasche. Die Strömung trägt das Gepäck zur Terrasse hinaus; Sandsack davor hält es auf, staut aber das Wasser. Sandsäcke, Haupthahn, Gullys. Varianten `eingang`, `rueckseite` (trockene Stelle, Lecks, Handtasche anders) |
-| `missionen-rafting` | Eingangshalle | wie oben | Christian auf der Luftmatratze, zehn Tore, vier Runden. Strömung und Schwall: Untiefen sind nur in der hohen Phase befahrbar. Dosenbier hält den Flamingo auf. Varianten `flamingo`, `stromausfall` (dunkel, zweiter Gegner). Zu zweit als Quest-Rennen |
-| `missionen-abreise-1` | Zimmer 3102 | acht Missionen (Liste `VORHER` in `regen.js`) | Jeder Rüther trägt nur sein Zeug, dann alle fünf auf den Koffer |
+| `missionen-rafting` | Eingangshalle | wie oben | Christian auf der Luftmatratze, 39 Tore in vier verschiedenen Runden (`RUNDEN`): einfahren; Gegenrichtung mit gedrehter Strömung und Strudeln; Hochwasser mit treibenden Sofas; kurz, dunkel, Wasser fällt. Untiefen sind nur im Schwall befahrbar (in Runde 3 immer). Es zählt die eigene Runde, nicht die Uhr, also gleiche Bedingungen für beide. Dosenbier hält den Flamingo auf. Varianten `flamingo`, `kraemer` (zweiter Gegner, kürzerer Schwall). Zu zweit als Quest-Rennen |
+| `missionen-abreise-1` | Zimmer 3102 | acht Missionen (Liste `VORHER` in `regen.js`) | Der Koffer fasst 100 %, jeder Danebenstehende drückt 14 % mehr hinein, zu fünft 170. Setzen will sich nur, wer etwas Eigenes darin hat. Zu voll: Das zuletzt Gepackte springt heraus. Ziel 168 %, drei Sekunden halten. Eigenes Zeug und Krug (oder Bademantel) ergeben genau die Menge, Schwäne sind zu viel. Das Wasser treibt Liegengebliebenes an die Flurenden. Varianten `checkout`, `geraeumt` |
 | `missionen-abreise-2` | vor Flügel 3000 | Abschnitt 1 | Koffer zu mehreren tragen, im tiefen Wasser schwimmt er; zum Bus, daneben Bier → Portier → Schrankenkarte → Schranke |
 | `missionen-abreise-3` | Lieferhof | Abschnitt 2 | Rolltore mit Haltehebeln, Kurbel suchen, zwei halten und drei tragen |
 | `missionen-abreise-4` | Dach der Lobby | Abschnitt 3 | Handtücher, Landefeuer, Koffer aufs Kreuz, Böen, Landung, Abheben; 12.000 Sats, danach der Rückblick |
@@ -42,10 +42,11 @@ der Rezeption, Siegerpodest auf der Bühne, Rückblick am Glasdach.
 
 | Datei | Blöcke | Was |
 |---|---|---|
-| `js/quest/flut.js` | 1 (ganze Datei) | Flut mit Pegel, Zu- und Abfluss, Stufen, Strömung, Treibgut; Tore; schwere Last; gemeinsam anpacken; Halteschalter; Böen; Haunebu. Datenform steht im Kopf der Datei |
-| `js/quest/engine.js` | 2 und markierte Zeilen | Aufrufe von `flut.js`; Gegnerfelder `tore`, `koeder`, `resetMax`; Legende `zu`, `nach`, `resetbar`; geworfenes Treibgut schwimmt weiter |
-| `js/quest/view.js` | 3 und markierte Zeilen | Wasser, Regen und Waten auch in Missionen; Wasserstand als Leiste; Legende `gross`, `fertig`, `licht`, `verschwindet`. **Gilt für alle Missionen:** Sind mehrere Rüthers gewählt, geht zum Objekt, wer die verlangte Sache trägt oder darf; sonst wie bisher der Nächste |
-| `js/quest/ibiza-weather.js` | markierte Zeile | Treibgut-Menge nach Kartengröße (Außenkarte unverändert) |
+| `js/quest/flut.js` | 1 (ganze Datei) | Flut mit Pegel, Zu- und Abfluss, Stufen, Strömung, Treibgut; Tore; schwere Last; gemeinsam anpacken; Halteschalter; Böen; Haunebu. Koffer (`mission.koffer`, Legende `vol`, `packt`); Runden (`objective.runden` als Liste, Legende `runden`); Wegweiser (`mission.wegweiser`). Datenform steht im Kopf der Datei |
+| `js/quest/tippen.js` | 1 (ganze Datei) | reine Rechnung ohne DOM: Trefferflächen, Blickpunkt der Kamera, Stelle am Bildrand |
+| `js/quest/engine.js` | 2 und markierte Zeilen | Aufrufe von `flut.js`; Gegnerfelder `tore`, `koeder`, `resetMax`, `nurSachen`; Legende `zu`, `nach`, `resetbar`; geworfenes Treibgut schwimmt weiter |
+| `js/quest/view.js` | 5 und markierte Zeilen | Wasser, Regen und Waten auch in Missionen; Wasserstand als Leiste; Legende `gross`, `fertig`, `licht`, `verschwindet`. **Gilt für alle Missionen:** Sind mehrere Rüthers gewählt, geht zum Objekt, wer die verlangte Sache trägt oder darf; sonst wie bisher der Nächste. Figuren und Gegner fangen nur noch Tipps auf ihrem eigenen Feld ab (ab Zoom 1 unverändert); weit herausgezoomt wählt ein Doppeltipp aufs freie Feld die nächste Figur mit dem vollen Daumenkreis (22 px), die Gesichter in der Leiste wie immer. Fertig benutzte Objekte und Kulisse fangen keine Tipps ab. Bei weit verstreuter Auswahl folgt die Kamera dem Träger der schweren Last, sonst der größten Gruppe. Mit `wegweiser: true`: Bild und Pfeil am Rand für Koffer und nächstes Ziel, Antippen schwenkt hin |
+| `js/quest/ibiza-weather.js` | markierte Zeilen | Treibgut-Menge nach Kartengröße (Außenkarte unverändert); eine spät geladene Außenflut überschreibt nicht mehr die Innenkarte |
 | `js/app.js` | 2 und markierte Zeilen | `mission.besetzung`, `mission.race.welt` (allein oder zu zweit), `start.weiter` (nächster Abschnitt oder Pause), Buchung des Rennens in der Welt |
 | `js/lobby.js` | 1 | `race: { welt: true }`, `open({ mode, missionId })` |
 | `js/ibiza/welt.js` | 1 | `start.danach`: Gesprächsseiten nach einer Mission |
@@ -58,6 +59,9 @@ der Rezeption, Siegerpodest auf der Bühne, Rückblick am Glasdach.
 
 ## Offen
 
+- Startkennungen der Gruppe `essen` in `VORHER` (`missionen-buffet`, `missionen-hose`, `missionen-bier`) sind noch nicht abgeglichen.
+- Weit herausgezoomt fangen Objekte weiter Tipps im Umkreis von 22 px ab, das sind dort bis zu zweieinhalb Felder.
+- Land unter, `rueckseite`: Wer den Haupthahn dreht, während der Engländer in der Nähe ist, wird durch den Lärm immer wieder unterbrochen.
 - Quest-Rennen: Beide Spieler müssen über den Startpunkt in die Lobby gehen (die Welt lädt nur über den Debug-Einstieg). Geprüft in
   zwei Tabs über den lokalen Testweg, nie über das Internet.
 - Im Wegnetz der Innenräume bleiben die Felder der gemalten Gäste gesperrt; die Missionen geben sie über `setze: { '.': … }` frei.

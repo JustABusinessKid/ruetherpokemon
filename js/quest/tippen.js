@@ -3,10 +3,10 @@
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
 // Trefferfläche in Bildschirmpixeln, f = Pixel je Feld. Objekte und Liegende behalten den Daumenkreis von 22 px. Figuren gelten nur so weit,
-// wie sie stehen (0,7 Feld, mindestens 8 px): Ein Feld daneben ist das Feld. Ab 32 px je Feld (Zoom 1) ist alles wie zuvor. Weit herausgezoomt
+// wie sie stehen (0,7 Feld, sehr klein bis 0,85 Feld): Ein Feld daneben ist das Feld. Ab 32 px je Feld (Zoom 1) ist alles wie zuvor. Weit herausgezoomt
 // wählt dafür ein Doppeltipp mit dem vollen Daumenkreis (doppelt = true), und wie immer die Gesichter in der Leiste.
 export function trefferRadius(art, f, doppelt = false) {
-  if (art === 'unit' || art === 'enemy') return Math.max(0.7 * f, doppelt ? 22 : 8);
+  if (art === 'unit' || art === 'enemy') return Math.max(0.7 * f, doppelt ? 22 : Math.min(8, 0.85 * f));
   return Math.max(22, 0.6 * f);
 }
 // Kulisse (n: 0) und fertig Benutztes fängt keine Tipps mehr ab: Dort zählt das Feld. Halteschalter (tor) bleiben antippbar.
