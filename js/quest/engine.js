@@ -2014,6 +2014,10 @@ function checkUse(st, u, o, ev) {
   if (u.item) return no('carry');
   if (o.cdUntil > st.time) return no('wait');
   if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
+  // >>> jahr:m01-wallstreet-a  Warum: „Die Glocke läutet nur Viktor“. Ein Objekt, das nur bestimmte Rüther benutzen dürfen, gab es nicht
+  // (Legende only: 'viktor' oder ['viktor', …], onlyText = Meldung für alle anderen). Ohne only bleibt alles, wie es war.
+  if (D.only && ![].concat(D.only).includes(u.id)) return no('only', { text: D.onlyText || 'Das muss jemand anders machen.' });
+  // <<<
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return no('noPlate');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
