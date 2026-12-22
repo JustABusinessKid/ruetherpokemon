@@ -1,5 +1,7 @@
 # Ibiza-Welt, Paket „missionen“, Gruppe „verkauf“: Übergabe
 
+> **Zusammengeführt:** Stellen, Haken (`mission.regie`), Merker und offene Punkte stehen aktuell in `docs/ibiza-welt.md`, Abschnitt „Missionen“. Dieser Text beschreibt den Stand davor.
+
 Zwei Missionen, jede mit eigener Mechanik statt neuer Karten für alte Regeln. Dateien: `js/ibiza/missionen/verkauf.js` (Startpunkte,
 Folgen in der Welt), `js/ibiza/missionen/verkauf/strand.js`, `js/ibiza/missionen/verkauf/boutique.js`, Grafik
 `art/ibiza-welt/missionen/verkauf/` (`zeichnen.py`), CSS-Regel `.q-regel` in `css/ibiza/missionen.css`, Tests

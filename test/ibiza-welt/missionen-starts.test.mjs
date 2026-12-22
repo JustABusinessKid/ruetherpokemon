@@ -60,6 +60,10 @@ test('Tipp auf die Marke öffnet die Mission, egal wer gerade davorsteht; „Los
   }
 });
 
+test('Wer auf der Marke steht, tippt das Schild darüber an', () => {
+  const T = testWelt(), v = T.view('out', 58.5, 109.5); T.welt.stelle({ zeit: '11:00', tag: 'di' }); T.welt.takt(1100); v.ebene.tipp(58.5, 109.5 - 1.35); T.welt.takt(250); assert.equal(T.welt.blatt?.id, 'missionen-liegenkrieg');
+});
+
 test('Abreise: erst nach allen acht übrigen Missionen, von der Hose zählt der dritte Abschnitt; Regenmissionen sind keine Pflicht', () => {
   const T = testWelt(); T.view('wing-3000', 3, 22); const auf = () => K.missionOffen('missionen-abreise-1', T.welt.kontext()).ok, noetig = new Set(REG.starts.get('missionen-abreise-1').wenn.mission);
   assert.deepEqual([...noetig].filter(id => !REG.starts.has(id)), [], 'unbekannte Startkennung'); assert.equal(noetig.size, 8);

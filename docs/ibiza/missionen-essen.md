@@ -1,5 +1,7 @@
 # Ibiza-Welt, Missionsgruppe „essen“: Übergabe
 
+> **Zusammengeführt:** Stellen, Haken (`mission.regie`), Merker und offene Punkte stehen aktuell in `docs/ibiza-welt.md`, Abschnitt „Missionen“. Dieser Text beschreibt den Stand davor.
+
 „Buffet um sechs“ (Hildegard), „Lange Hose Pflicht“ (Viktor, drei Abschnitte) und „Nur noch Bier“ (Christian).
 
 ## Dateien

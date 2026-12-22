@@ -2741,7 +2741,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   // debug(): Zustand und Kachel → Bildschirmpunkt (CSS-px im Canvas) für Tests und das Debug-Panel
   // ff(ms): vorspulen mit denselben Schritten wie die Schleife (Browser-Prüfung: Wartezeiten und Durchhalte-Missionen)
-  const ff = ms => { for (let t = 0; t < ms && st && !st.over && !remote(); t += STEP) { snap(); feed(tick(st, STEP)); } };
+  const ff = ms => { const alle = []; for (let t = 0; t < ms && st && !st.over && !remote(); t += STEP) { snap(); const ev = tick(st, STEP); alle.push(...ev); feed(ev); } return alle; };
   const debug = () => ({ st, paused, sel, aim, menuFor, cut: cut && cutEl.className, mini: !!mini, send, ff, fx, ending, tile: (x, y) => toScreen(x * TILE, y * TILE),
     coop: coop && { role: coop.role, ready: coop.ready, gone: coop.gone, alone: coop.alone } });
   return { start, stop, send, setRival, debug };

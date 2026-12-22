@@ -1,5 +1,7 @@
 # Ibiza-Welt, Missionsgruppe „pool“: Übergabe
 
+> **Zusammengeführt:** Stellen, Haken (`mission.regie`), Merker und offene Punkte stehen aktuell in `docs/ibiza-welt.md`, Abschnitt „Missionen“. Dieser Text beschreibt den Stand davor.
+
 Drei Missionen auf den gebackenen Karten der Welt. Code `js/ibiza/missionen/pool.js` (Startpunkte, Wirkung, Folgen in der Welt) und
 `js/ibiza/missionen/pool/` (`liegen.js`, `sauna.js`, `masterclass.js`, `figuren.js`, `gemeinsam.js`), Grafik
 `art/ibiza-welt/missionen/pool/zeichne.py`, Tests `test/ibiza-welt/missionen-pool-*.test.mjs`.

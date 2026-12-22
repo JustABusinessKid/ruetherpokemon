@@ -598,7 +598,7 @@ export function createWelt(env0) {
     for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty) + (redet(fig) ? 0 : 0.5); if (d < bd && (redet(fig) || p.e?.tut)) { bd = d; best = { fig }; } } // Leute aus der Menge treten hinter Theke, Schild und Bekannte zurück
     // Tipp auf ein Möbel (Tresen, Regal, Podest): Gemeint ist die Stelle, die dazugehört, auch wenn sie zwei Felder daneben am Hocker liegt
     if (!best && nah > 1 && G() && !G().frei(tx, ty) && !G().wasser(tx, ty)) bd = 2.4;
-    for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = Math.hypot(q.x - tx, q.y - ty) - (q.p.start ? 0.6 : 0) /* ibiza:missionen: wer an der Startmarke steht, fängt den Tipp nicht ab */; if (d < bd && !(q.p.klein && d > nah)) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
+    for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = q.p.start ? Math.min(Math.hypot(q.x - tx, q.y - ty), Math.hypot(q.x - tx, q.y - 0.9 - ty)) - 0.6 : Math.hypot(q.x - tx, q.y - ty); /* ibiza:missionen: Fuß oder Schild der Startmarke; wer davorsteht, fängt den Tipp nicht ab */ if (d < bd && !(q.p.klein && d > nah)) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
     const g = G(), s = S();
     if (s.in && fzgWasser() && !best && g?.frei(tx, ty)) { aussteigen(false, { x: tx, y: ty }); return true; } // Tipp aufs Ufer: aussteigen
     // Zwei Stellen auf einem Fleck (Teller und Tasche, Tafel und Prospekte): Dort angekommen, fragt ein Blatt, welche gemeint war
@@ -745,7 +745,7 @@ export function createWelt(env0) {
         g.restore();
       }
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
-      for (const q of sichtP) if (q.p.start) zeichen(g, startZeichen(q.p.start), q.x * TILE, q.y * TILE, t, false); // ibiza:missionen: Startmarken verdeckt niemand
+      for (const q of sichtP) if (q.p.start) zeichen(g, startZeichen(q.p.start), q.x * TILE, q.y * TILE - (v.st.units.some(u => Math.hypot(u.x - q.x, u.y + 0.8 - q.y) < 0.9) ? 26 : 0), t, false); // ibiza:missionen: Startmarken verdeckt niemand, und sie verdecken kein Gesicht
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
       for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4]); }

@@ -41,7 +41,7 @@ export default {
   punkte: [
     // Nach dem Liegen-Krieg liegen am Pool fünf Rüther-Handtücher, und die Familie hat einen Stammplatz
     ...[[50, 96, 'a'], [57, 92, 'a'], [44, 106, 'a'], [60, 104, 'b'], [54, 110, 'b']].map(([x, y, l], i) => ({ ...TUCH, id: `missionen-pool-tuch${i + 1}`, at: [x, y], bild: A(`tuch-wir-${l}`) })),
-    { id: 'missionen-stammplatz', karte: 'out', at: [61, 111], name: 'Stammplatz', bild: A('regeln'), wenn: { flag: 'missionen-pool-koenig' },
+    { id: 'missionen-stammplatz', karte: 'out', at: [58, 113], name: 'Stammplatz', bild: A('regeln'), wenn: { flag: 'missionen-pool-koenig' },
       rede: [
         { wenn: { wetter: 'nass' }, sagt: '„Reserviert: Familie Rüther.“ Die Schrift läuft. Hildegards Handtuch liegt trotzdem noch da.' },
         { wenn: { einmal: 'missionen-stammplatz' }, sagt: '„Reserviert: Familie Rüther.“ Unterschrieben vom Poolboy. Mutter Rubbert hat ein Fragezeichen dahinter gemalt.', wahl: [

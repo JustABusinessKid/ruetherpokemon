@@ -16,7 +16,8 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
   assert.ok(Math.max(...Z.groesse) < 60_000, `Spielstand ${Math.max(...Z.groesse)} Zeichen`);
   assert.ok(Z.groesse.at(-1) - Z.groesse[9] < 8000, `wächst nicht endlos: ${Z.groesse}`);
   for (const e of Z.ereignisse) gesehen.add(e);
-  t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; Sats 20000 → ${T.e.sats}`);
+  const M = T.welt.stand.missionen, geschafft = Object.keys(M).filter(id => M[id].done); assert.ok(Z.missionen >= 10 && geschafft.length >= 5, `${Z.missionen} Missionen gestartet, geschafft: ${geschafft}`);
+  t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; ${Z.missionen} Missionen gestartet, ${geschafft.length} geschafft; Sats 20000 → ${T.e.sats}`);
 });
 test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
   assert.deepEqual([...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id), []);

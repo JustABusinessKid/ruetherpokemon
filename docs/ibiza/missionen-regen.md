@@ -1,5 +1,7 @@
 # Ibiza-Welt, Missionen, Gruppe `regen`: Übergabe
 
+> **Zusammengeführt:** Stellen, Haken (`mission.regie`), Merker und offene Punkte stehen aktuell in `docs/ibiza-welt.md`, Abschnitt „Missionen“. Dieser Text beschreibt den Stand davor.
+
 „Land unter in der Lobby“, „Lobby-Rafting“ (nur an Regentagen) und das Finale „Abreise“ in vier Abschnitten. Alles spielt auf den
 gebackenen Karten der Welt (`buehne()`).
 

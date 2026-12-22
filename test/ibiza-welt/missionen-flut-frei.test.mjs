@@ -52,6 +52,7 @@ test('Die Leute im Hochwasser: Die Putzkolonne schöpft, in der Lobby watet die 
   setField(flutFeld(st, 32, h)); const p = weltPegel(M, 0.6), l = F.sichtbar(T.welt.figuren, T.welt.lage, 'lobby-palace', { x0: 0, y0: 0, x1: 36, y1: 36 }, { n: 99 }), tief = l.map(o => depthAt(o.p.x * 32, o.p.y * 32, p));
   assert.ok(l.length > 25, `${l.length} Leute`); assert.ok(tief.filter(d => d > 0.02).length > l.length / 2); assert.ok(l.some(o => o.p.e?.tut === 'schöpft das Wasser wieder hinaus'));
   const nass = []; v.waten = (x, y) => nass.push([x, y]); const G = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true }); v.ebene.male('figuren', G, { x0: 0, y0: 0, x1: 36, y1: 36 }, 0); assert.ok(nass.length > 20);
+  assert.ok(depthAt(29.5 * 32, 37 * 32, 1) < 0 && depthAt(36.6 * 32, 20 * 32, 1) < 0, 'kein Wasser außerhalb des Hauses');
   setField(null);
 });
 
