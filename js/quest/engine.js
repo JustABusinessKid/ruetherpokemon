@@ -357,7 +357,13 @@ const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); r
 // v18: mit wake.avoid meiden Rüther knarzende Dielen, wenn es einen anderen Weg gibt (jede Diele kostet CREAK_COST Kacheln Umweg).
 // Wer auf eine Diele tippt oder keinen anderen Weg hat, geht trotzdem drüber.
 const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0);
-const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : null);
+// >>> ibiza:missionen  Warum: Missionen mit eigener Mechanik (Ware vergraben, Umtausch, Tütenschlange) brauchen eigenen Zustand und eigene
+// Regeln. mission.regeln (alles optional, siehe docs/ibiza/missionen-verkauf.md) hängt sie an feste Stellen der Engine: start, schritt,
+// befehl (Befehl { type: 'regel' }), kosten (Aufpreis je Kachel für eigene Einheiten), weg (Weg prüfen), darf und fertig (Objekt benutzen),
+// gestellt (statt Festquatschen), gegner (statt Patrouille), ziel (objective.type 'regel'). E = Werkzeuge der Engine. Ohne regeln ändert sich nichts.
+const regel = (st, name, ...a) => st.mission.regeln?.[name]?.(st, ...a, E);
+// <<<
+const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : !ent.type && st.mission.regeln?.kosten ? regel(st, 'kosten', ent) : null /* ibiza:missionen */);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
 const buzzed = (st, e) => e.buzzUntil > st.time; // nach dem Kaffee
 const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1); };
@@ -494,6 +500,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   st.dmgScale = st.units.reduce((s, u) => s + u.maxHp, 0) / st.units.length / DMG_REF * (1 + LV_DPS * up);
   st.hpScale = 1 + LV_HP * up;
   for (const d of b.enemies) addEnemy(st, d);
+  regel(st, 'start'); // ibiza:missionen
   return st;
 }
 
@@ -706,6 +713,7 @@ export function tick(st, dt, cmds = []) {
   spotFires(st, ev);
   fuses(st, ev);
   jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
+  regel(st, 'schritt', dt, ev); // ibiza:missionen
   if (st.over) return ev;
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
@@ -758,6 +766,7 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
+  else if (o.type === 'regel') Object.assign(o, regel(st, 'ziel')); // ibiza:missionen { done, total, min }
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
@@ -782,6 +791,7 @@ function command(st, c, ev) {
   if (u.down) return fail(ev, u, c.type, 'down');
   if (u.held) return fail(ev, u, c.type, 'held'); // v18: festgequatscht
   if (c.type === 'soap') return dropSoap(st, u, ev);
+  if (c.type === 'regel') return regel(st, 'befehl', u, c, ev); // ibiza:missionen
   if (c.type === 'stop') { release(st, u, ev); cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
   // Fähigkeiten: c.ability, c.target, dazu je Zieltyp c.target2 {x,y}, c.dir 'h'|'v', c.face (Index des Teammitglieds)
   if (c.type === 'move') {
@@ -789,6 +799,7 @@ function command(st, c, ev) {
     const t = freeNear(st, u, Math.floor(c.to.x), Math.floor(c.to.y));
     if (!t) return fail(ev, u, 'move', 'path');
     const { path } = t, to = { x: t.x, y: t.y };
+    if (regel(st, 'weg', u, path, ev) === false) return; // ibiza:missionen
     release(st, u, ev);
     cancelBusy(u, 'befehl', ev);
     u.intent = null; u.path = path; u.goal = to;
@@ -919,6 +930,7 @@ function pursue(st, u, ev, blk) {
   const cx = Math.floor(u.x), cy = Math.floor(u.y);
   if (path && !path.length && Math.hypot(u.x - cx - 0.5, u.y - cy - 0.5) > 0.05) path = [{ x: cx, y: cy }];
   if (!path || !path.length) { u.intent = null; return fail(ev, u, it.kind, path ? 'sight' : 'path', { ability: it.ability }); }
+  if (regel(st, 'weg', u, path, ev) === false) { u.intent = null; u.path = []; return; } // ibiza:missionen
   it.tx = tx; it.ty = ty; u.path = path;
 }
 
@@ -1807,6 +1819,7 @@ function updateEnemy(st, e, dt, ev, blk) {
     wake(st, e, ev);
   }
   if (e.state === 'task' && taskStep(st, e, dt, ev, blk)) return;
+  if (regel(st, 'gegner', e, dt, ev)) return; // ibiza:missionen
   // v18: Grundzustände (fliehen, rennen, jagen, schlafen), Festquatschen, im Takt wegschauen
   if (e.base && e.state === 'patrol') e.state = e.base;
   if (BASE.has(e.state)) return baseStep(st, e, dt, ev, blk);
@@ -2021,6 +2034,7 @@ function checkUse(st, u, o, ev) {
   const D = st.legend[o.ch], no = (r, extra) => fail(ev, u, 'interact', r, { obj: o.id, ...extra });
   if (u.item) return no('carry');
   if (o.cdUntil > st.time) return no('wait');
+  const eigen = regel(st, 'darf', u, o, ev); if (eigen != null) return eigen; // ibiza:missionen
   if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
   // >>> jahr:m01-wallstreet-a  Warum: „Die Glocke läutet nur Viktor“. Ein Objekt, das nur bestimmte Rüther benutzen dürfen, gab es nicht
   // (Legende only: 'viktor' oder ['viktor', …], onlyText = Meldung für alle anderen). Ohne only bleibt alles, wie es war.
@@ -2058,6 +2072,7 @@ function release(st, u, ev) {
 }
 
 function complete(st, u, o, ev) {
+  if (regel(st, 'fertig', u, o, ev)) return; // ibiza:missionen
   const D = st.legend[o.ch], at = mid(o), need = D.needs && !o.free;
   if (o.cdUntil > st.time || (need && u.thing !== D.needs)) return; // inzwischen abgenommen
   const e = { type: 'use', unit: u.i, obj: o.id, ch: o.ch, kind: D.kind || 'do', x: at.x, y: at.y, content: null, gives: null, text: D.done || null, say: D.say || null };
@@ -2197,6 +2212,7 @@ function clinkStep(st, u, dt, ev) {
 // §6.1/§6.11: statt Alarm steht die Einheit fest (talks ms), der Gegner redet (state 'talk'); tag = dauerhaft langsamer, cost = Sats,
 // confiscate = getragene Sache weg. Danach hat die Einheit kurz Ruhe (immuneUntil), der Gegner sieht GRACE_MS niemanden.
 function confront(st, e, u, ev) {
+  if (regel(st, 'gestellt', e, u, ev)) return; // ibiza:missionen
   const o = e.opt, ms = o.talks ?? st.mission.caughtMs ?? CAUGHT_MS, took = o.confiscate ? u.thing : null;
   st.alarmEver = true; st.caught++;
   cancelBusy(u, 'erwischt', ev);
@@ -2532,3 +2548,19 @@ function tellerUse(st, u, o, D, e) {
   T.taken[u.id] = had + 1; T.left = Math.max(0, T.left - 1);
   u.thing = null; u.thingFrom = -1; e.gives = null; e.teller = T.left; e.tellerTotal = T.total; e.text = M.mitText || `${u.name} nimmt einen mit.`;
 }
+
+// >>> ibiza:missionen  Warum: Werkzeuge für mission.regeln (oben), damit eigene Regeln die Bausteine der Engine nutzen statt sie nachzubauen.
+const E = {
+  noise, addEnemy, setTask, vanish, calm, stun, end, fail, walk, dist, mid, angTo, turnTo, investigate, tileAt, pathTo, enemySpeed, cancelBusy, updateObjective, line, isOut, REACH,
+  frei: (st, x, y) => st.walk.has(tileAt(st, x, y)),
+  sicht: (st, a, b) => lineOfSight(blocker(st), a.x, a.y, b.x, b.y),
+  // Einheit ms festhalten und den Gegner so lange reden lassen (wie confront, ohne dessen Folgen)
+  rede: (st, e, u, ms, ev, say, extra = {}) => {
+    cancelBusy(u, 'erwischt', ev);
+    Object.assign(u, { path: [], held: { until: st.time + ms, by: e.i } });
+    Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
+    st.caught++;
+    ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took: null, tag: null, cost: 0, x: e.x, y: e.y, say, ...extra });
+  },
+};
+// <<<
