@@ -49,11 +49,14 @@ export function clean(raw) {
       .slice(-LICHT.kerze.max).map(k => ({ lat: k.lat, lon: k.lon, bis: Math.floor(k.bis) })),
     netz: Object.fromEntries(WERKE.filter(w => Object.hasOwn(netz, w.k) && netz[w.k] === true).map(w => [w.k, true])),
     gesendet: Object.fromEntries(NETZ.filter(k => Object.hasOwn(ges, k) && zahl(ges[k], 0, 1e14) > 0).map(k => [k, zahl(ges[k], 0, 1e14)])),
-    an: r.an === true, gefeiert: r.gefeiert === true, ruether: r.ruether === true, ohne: r.ohne === true, gerochen: r.gerochen === true,
+    an: r.an === true, anTag: typeof r.anTag === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.anTag) ? r.anTag : '', gefeiert: r.gefeiert === true, ruether: r.ruether === true, ohne: r.ohne === true, gerochen: r.gerochen === true,
     verbraucht: zahl(r.verbraucht, 0, 1e6), stops: zahl(r.stops, 0, 1e6), faenge: zahl(r.faenge, 0, 1e6),
     siege: zahl(r.siege, 0, 1e6), kerzenN: zahl(r.kerzenN, 0, 1e6),
   };
 }
+
+// Kalendertag 'JJJJ-MM-TT' (Ortszeit): s.anTag merkt den Tag, an dem das Licht anging (Stromrechnung in der Nachfrist des Finales)
+export const tagVon = t => { const d = new Date(+t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // ---------- Licht ----------
 export const stufe = s => WERKE.filter(w => s.netz[w.k]).length;                 // Stadtteile am Netz, 0 bis 7
@@ -142,6 +145,7 @@ export function netzTick(s, api) {
   }
   if (!s.an && (api.done(FINALE) || plain(fach.licht))) {
     s.an = true;
+    s.anTag = tagVon(api.now());
     s.ohne = s.verbraucht === 0 && WERKE.some(w => api.done(w.mission)); // Erfolg „Ohne Batterie durch“
     out.push({ art: 'an' });
   }

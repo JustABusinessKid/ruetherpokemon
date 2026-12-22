@@ -10,10 +10,15 @@ import * as J from '../../js/jahr/index.js';
 import { setClock } from '../../js/clock.js';
 import { EXT } from '../../js/ext.js';
 import { RUETHERS, RUETHER_BY_ID } from '../../js/data.js';
-import { emptySaveV3, catchReward } from '../../js/progress.js';
+import { emptySaveV3, catchReward, migrate } from '../../js/progress.js';
+import { season } from '../../js/season.js';
+import { DOORS, doorList, doorState, doorsDone } from '../../js/advent.js';
+import { GIFTS, giftState, openGift } from '../../js/bescherung.js';
+import { packWichtel, openWichtel, wichtelReady } from '../../js/wichtel.js';
+import * as NY from '../../js/silvester.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { MISSIONS, pickSetup } from '../../js/quest/missions.js';
-import { soloTeam } from '../../js/xmas.js';
+import { soloTeam, finishDoor, GRAND, adventSundays } from '../../js/xmas.js';
 import { stunText, chipLabel } from '../../js/battle-ui.js';
 import { NEWS } from '../../js/jahr/m01-wallstreet/b/aktien.js';
 import { ARENA_DREIGESTIRN } from '../../js/jahr/m02-alaaf/missionen.js';
@@ -24,6 +29,8 @@ import { FINALE as M06_FINALE, GEWITTER as M06_GEWITTER } from '../../js/jahr/m0
 import { MOTIVE } from '../../js/jahr/m09-mosel/b/postkarten.js';
 import { WERKE, ART as NETZ_ART_B, FINALE as M11_FINALE } from '../../js/jahr/m11-blackout/b/system.js';
 import { amNetz, NETZ_ART } from '../../js/jahr/m11-blackout/missionen.js';
+import * as M12 from '../../js/jahr/m12-lichterkrieg/b/duell.js';
+import { ARENA as M12_ARENA } from '../../js/jahr/m12-lichterkrieg/b/system.js';
 
 const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const has = f => existsSync(new URL(`../../${f}`, import.meta.url));
@@ -45,27 +52,29 @@ function env(save, extra = {}) {
 }
 const OK = { result: 'success', reason: 'goal', score: 1, alarmFree: false };
 
-// Die zehn gebauten Monate (der Dezember folgt in Welle 2 und ist hier noch der leere Stub: Für ihn laufen die Prüfungen leer durch)
+// Alle elf Monate. Der Dezember (Welle 2) wird geprüft wie die anderen zehn; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
 const MONATE = J.MONATE;
 const missionen = m => (m.a?.missions || []).map(q => q.id);
 const termine = m => Object.assign({}, ...(m.a?.events || []).map(ev => Object.fromEntries(Object.entries(ev.missions).map(([id, d]) => [id, d.from || ev.from || m.from]))));
-// alle Belohnungen einer A-Hälfte: einmalige der Missionen, Kapitel, Abschluss
-const belohnungenA = m => (m.a?.events || []).flatMap(ev => [...Object.entries(ev.missions).map(([id, d]) => [id, d.once]), ...(ev.chapters || []).map(c => [`${ev.id}/${c.id}`, c.reward]), [`${ev.id}/final`, ev.final?.reward]]).filter(x => x[1]);
+// alle Belohnungen einer A-Hälfte: einmalige der Missionen, Kapitel, Abschluss; im Dezember dazu die Belohnung für alle 24 Türen
+const belohnungenA = m => [...(m.a?.events || []).flatMap(ev => [...Object.entries(ev.missions).map(([id, d]) => [id, d.once]), ...(ev.chapters || []).map(c => [`${ev.id}/${c.id}`, c.reward]), [`${ev.id}/final`, ev.final?.reward]]), ['kalender/grand', m.a?.kalender?.grand]].filter(x => x[1]);
 const kontext = (m, done) => ({ z: J.zeit(m), done, arena: () => ({ level: 1, mastered: false }), inv: () => 0, sys: null, kurs: null, fach: () => null });
 
 // ====================================================================================================================================
 // Teil 1: Verweise zwischen den Hälften, für alle Monate
 // ====================================================================================================================================
 
-test('Jeder Monat hat beide Hälften: Missionen mit Event von A, Welt von B (der Dezember kommt in Welle 2)', () => {
+test('Jeder Monat hat beide Hälften: Missionen mit Event von A (im Dezember dazu die 24 Türen im Kalender), Welt von B', () => {
   const gebaut = MONATE.filter(m => missionen(m).length);
-  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm02-alaaf', 'm03-expo', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout']);
+  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm02-alaaf', 'm03-expo', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout', 'm12-lichterkrieg']);
+  assert.equal(gebaut.length, MONATE.length, 'kein Monat ist mehr ein leerer Stub');
   for (const m of gebaut) {
     assert.ok((m.a.events || []).length >= 1, `${m.id}: A hat ein Event`);
     assert.ok((m.b.arenas || []).length >= 1 && m.b.system && m.b.wrapped, `${m.id}: B hat Arena, System und Wrapped-Karte`);
-    // jede Mission von A steht in genau einem Event (sonst wäre sie nicht spielbar)
-    const imEvent = m.a.events.flatMap(ev => Object.keys(ev.missions));
-    assert.deepEqual([...imEvent].sort(), missionen(m).sort(), `${m.id}: Missionen und Event-Einträge decken sich`);
+    // jede Mission von A steht in genau einem Event oder ist genau eine Tür des Kalenders (sonst wäre sie nicht spielbar); nie beides
+    const imEvent = m.a.events.flatMap(ev => Object.keys(ev.missions)), tueren = (m.a.kalender?.doors || []).map(d => d.id);
+    assert.deepEqual([...imEvent, ...tueren].sort(), missionen(m).sort(), `${m.id}: Missionen decken sich mit Event-Einträgen und Türen`);
+    assert.equal(tueren.length, m.id === 'm12-lichterkrieg' ? 24 : 0, `${m.id}: nur der Dezember hat einen Kalender, mit 24 Türen`);
     for (const ev of m.a.events) for (const c of ev.chapters || []) for (const id of c.missions) assert.ok(ev.missions[id], `${m.id}: Kapitel ${c.id} nennt ${id}`);
   }
 });
@@ -130,8 +139,8 @@ test('Inventar: Was A ins Inventar legt, liest jemand; was B aus dem Inventar ni
   }
   // die Namen aus der Tabelle „Feste Kennungen“, soweit A sie vergibt
   const gibt = id => [...new Set(belohnungenA(J.monat(id)).flatMap(([, rw]) => Object.keys(rw.give || {})))].sort();
-  assert.deepEqual([gibt('m04-ostern'), gibt('m06-sommerfest'), gibt('m07-splash'), gibt('m09-mosel'), gibt('m10-uptober'), gibt('m11-blackout')],
-    [['troedel'], ['bauplan', 'material'], ['bombe', 'schirm'], ['postkarte'], ['geisterfalle'], ['batterie']]);
+  assert.deepEqual([gibt('m04-ostern'), gibt('m06-sommerfest'), gibt('m07-splash'), gibt('m09-mosel'), gibt('m10-uptober'), gibt('m11-blackout'), gibt('m12-lichterkrieg')],
+    [['troedel'], ['bauplan', 'material'], ['bombe', 'schirm'], ['postkarte'], ['geisterfalle'], ['batterie'], ['deko']]);
 });
 
 test('Termine: Ein Erfolg, der an einer Mission hängt und erst später sichtbar wird, erscheint genau am Termin dieser Mission', () => {
@@ -154,7 +163,7 @@ test('Termine: Ein Erfolg, der an einer Mission hängt und erst später sichtbar
   setClock(null);
 });
 
-test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m02, m03, m05, m06, m09, m10, m11)', () => {
+test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m02, m03, m05, m06, m09, m10, m11, m12)', () => {
   const T = id => termine(J.monat(id)), ev = (id, e) => J.monat(id).a.events.find(x => x.id === e), name = id => EVENT_BY_ID[id].name;
   // m01: an jedem Missionstag (Kapitel) steht ein Kurssprung um Mitternacht in den Nachrichten der Rüther-Aktien
   const tage01 = [...new Set(Object.values(T('m01-wallstreet')).map(tagOf))].sort();
@@ -188,6 +197,14 @@ test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, sti
   assert.deepEqual(WERKE.map(w => w.mission), ev('m11-blackout', 'm11-blackout').chapters[0].missions);
   for (const w of WERKE) assert.deepEqual([w.ab, w.k], [a11[w.mission], w.mission.replace('m11-werk-', '')], `m11: ${w.mission}`);
   assert.deepEqual([NETZ_ART, M11_FINALE in a11], [NETZ_ART_B, true]);
+  // m12: Das Lichterduell von B (feste Winterzeit UTC+1) beginnt mit dem Monat und der ersten Mission von A und endet am Vorabend des
+  // Finales; die fünf Level der Arena (1. bis 4. Advent, Heiligabend) sind die Tage, an denen A die Advents-Missionen und das Finale bringt
+  const m12 = J.monat('m12-lichterkrieg'), a12 = T('m12-lichterkrieg'), cet = s => Date.parse(`${s}:00+01:00`), tt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  assert.deepEqual([M12.START, M12.ENDE], [cet(`${m12.from}T00:00`), cet('2027-12-23T18:00')]);
+  assert.deepEqual([a12['m12-stromkasten'], a12['m12-heiligabend'], M12.ENDE < cet(`${a12['m12-heiligabend']}T00:00`)], [m12.from, '2027-12-24', true]);
+  const vorgarten = m12.b.arenas.find(x => x.id === M12_ARENA);
+  assert.deepEqual(vorgarten.levels, ['1. Advent', '2. Advent', '3. Advent', '4. Advent', 'Heiligabend']);
+  assert.deepEqual(['m12-stromkasten', 'm12-gluehwein', 'm12-rentier', 'm12-tuev', 'm12-heiligabend'].map(id => a12[id]), [...adventSundays(2027).map(tt), '2027-12-24']);
 });
 
 // ====================================================================================================================================
@@ -215,7 +232,7 @@ function fakeEl() {
   return { classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, style: {}, dataset: {}, children: [], firstChild: null,
     querySelector: sel => (kids.has(sel) ? kids.get(sel) : kids.set(sel, fakeEl()).get(sel)), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, appendChild() {}, remove() {}, setAttribute() {}, focus() {} };
 }
-globalThis.document ??= { getElementById: () => fakeEl(), querySelector: () => fakeEl(), createElement: () => fakeEl(), addEventListener() {}, hidden: false };
+globalThis.document ??= { body: fakeEl(), getElementById: () => fakeEl(), querySelector: () => fakeEl(), createElement: () => fakeEl(), addEventListener() {}, hidden: false }; // body: Sekundentakte der Monate (Juli, November) setzen dort Klassen
 globalThis.location ??= { search: '?slot=1' };
 const { cleanStart, raceExtra } = await import('../../js/lobby.js');
 
@@ -397,6 +414,191 @@ test('Bausteine der Zusammenführung im Kern: Mission mit wenn(c), gesetzte Rüt
   const betaeuber = MONATE.flatMap(m => Object.values(m.b?.bosses || {})).flatMap(b => [b.fast, ...(b.charged || []), ...(b.rage?.add || []), ...(b.rage?.replace || [])]).filter(a => a?.stun);
   assert.ok(betaeuber.length >= 10);
   for (const a of betaeuber) assert.ok(stunText(a), `„${a.name}“ betäubt mit eigenem Text, nicht mit dem PS3-Balken`);
+});
+
+// ---------- Dezember (Welle 2): Nähte zwischen Missionen (A), Welt (B), dem Gerüst von 2026 und der Nachfrist ----------
+const DEZ = 'm12-lichterkrieg', M12_FINALE = 'm12-heiligabend', M12_SECHS = ['m12-stromkasten', 'm12-plaetzchen', 'm12-gluehwein', 'm12-geschenkeberg', 'm12-rentier', 'm12-tuev'];
+const zeilen = (log, wort) => log.filter(t => String(t).includes(wort));
+
+test('m12: Lichter-Deko der Missionen wird im Lichterduell zu Kisten (3 Lichterketten, 1 Rentier, 1 Stern), bis zur letzten Wertung am 23.12., 18 Uhr; danach geht keine Belohnung ins Leere', () => {
+  const m = J.monat(DEZ), ev = m.a.events[0], T = termine(m), inv = () => J.apiFor(m).inv.get('deko'), lager = save => ({ ...save.jahr[DEZ].sys.lager });
+  // sechs Missionen im Advent je 2 Kisten = 12; jede erscheint vor der letzten Wertung. Das Finale am 24.12. gibt Super-Münzen statt Deko
+  const gibt = Object.fromEntries(Object.entries(ev.missions).map(([id, d]) => [id, d.once?.give?.deko || 0]));
+  assert.deepEqual(gibt, { ...Object.fromEntries(M12_SECHS.map(id => [id, 2])), [M12_FINALE]: 0 });
+  for (const [id, n] of Object.entries(gibt)) assert.equal(n > 0, Date.parse(`${T[id]}T00:00:00+01:00`) < M12.ENDE, `${id}: Deko nur an Missionen, die vor der letzten Wertung erscheinen`);
+  assert.deepEqual([ev.missions[M12_FINALE].once, M12.QUELLE.kiste], [{ coins: 4 }, { kette: 3, rentier: 1, stern: 1 }]);
+  // im Advent: Die Kisten wandern mit dem Sekundentakt von B aus dem Inventar von A ins Deko-Lager
+  at('2027-12-19T12:00');
+  let save = fresh(), log = env(save);
+  J.tick();
+  for (const id of M12_SECHS) J.finishMission(save, id, OK);
+  assert.equal(inv(), 12);
+  J.tick();
+  assert.deepEqual([inv(), lager(save), M12.lichter(lager(save)), zeilen(log, 'Deko-Kiste für Hildegards Haus').length], [0, { kette: 36, rentier: 12, stern: 12 }, 12 * 105, 1]);
+  // Finale an Heiligabend: 12.000 Sats, vier Super-Münzen, der Lichterketten-Rüther; keine Deko, die niemand mehr aufhängen kann
+  at('2027-12-24T12:00'); J.tick();
+  const vorher = [save.sats, save.items.supercoin], r = J.finishMission(save, M12_FINALE, OK);
+  assert.deepEqual([save.sats - vorher[0], save.items.supercoin - vorher[1], r.gained[0].lines, inv(), J.pendingPick(save).pick.skin], [12_000, 4, ['+4 Super-Münzen'], 0, 'lichterkette']);
+  // eine Mission aus dem Advent, erst nach der letzten Wertung gespielt: Die Kiste wird 1:1 gegen Super-Münzen getauscht, nichts bleibt liegen
+  save = fresh(); log = env(save);
+  at('2027-12-23T17:59'); J.tick();
+  J.finishMission(save, 'm12-stromkasten', OK); J.tick();
+  assert.deepEqual([inv(), lager(save)], [0, { kette: 6, rentier: 2, stern: 2 }], 'eine Minute vor der Wertung zählt die Kiste noch');
+  for (const [tag, id] of [['2027-12-23T18:00', 'm12-plaetzchen'], ['2027-12-27T12:00', 'm12-rentier'], ['2028-01-06T20:00', 'm12-tuev']]) {
+    at(tag);
+    const muenzen = save.items.supercoin, tausch = zeilen(log, 'tauscht um: +2 Super-Münzen').length;
+    J.finishMission(save, id, OK);
+    assert.equal(inv(), 2, `${tag}: A legt die Kisten wie immer ins Inventar`);
+    J.tick();
+    assert.deepEqual([inv(), save.items.supercoin - muenzen, lager(save), zeilen(log, 'tauscht um: +2 Super-Münzen').length - tausch], [0, 2, { kette: 6, rentier: 2, stern: 2 }, 1], tag);
+  }
+  setClock(null);
+});
+
+test('m12: Varianten lichterkette (Abschluss des Events) und jahr2027 (alle 24 Türen) kommen mit Variante im Spielstand an; die Erfolge von B hängen an den Missionen von A und an der Arena, nicht am Lichterduell', () => {
+  const m = J.monat(DEZ), ev = m.a.events[0], T = termine(m);
+  assert.deepEqual(m.b.skins.map(s => [s.id, s.share, s.from, s.only]), [['lichterkette', 0.25, undefined, undefined], ['jahr2027', 0, '2027-12-24', undefined]]);
+  assert.deepEqual([ev.final.reward.ruether, m.a.kalender.grand.ruether], [{ rarity: 'legendaer', skin: 'lichterkette', id: 'choice' }, { rarity: 'legendaer', skin: 'jahr2027', id: 'random' }]);
+  // „Rüther des Jahres“ zeigt sich ab dem Tag, an dem die 24. Tür aufgeht
+  assert.deepEqual([season(new Date('2027-12-23T23:59')).doorMax, season(new Date(`${m.b.skins[1].from}T00:00`)).doorMax], [23, 24]);
+  const mine = () => EXT.achievements().map(a => a.id).filter(id => id.startsWith('m12-'));
+  const DREI = ['m12-heller', 'm12-strom-gezapft', 'm12-rentier-platt'];
+  at('2027-11-27T23:59'); assert.deepEqual(mine(), [], 'vor dem 1. Advent kein Erfolg des Dezembers');
+  at(`${T['m12-stromkasten']}T00:00`); assert.deepEqual(mine(), DREI);
+  at('2027-12-23T23:59'); assert.deepEqual(mine(), DREI, 'der Erfolg des Finales verrät vorher nichts');
+  at(`${T[M12_FINALE]}T00:00`); assert.deepEqual(mine(), [...DREI, 'm12-teller-los']);
+  // ein Spielstand: alle sieben Missionen, alle 24 Türen
+  at('2027-12-24T12:00');
+  const save = fresh(); env(save);
+  assert.equal(J.kalenderSync(save), true);
+  const neu = () => J.checkAchievements(save, 1).map(a => a.id).filter(id => id.startsWith('m12-'));
+  assert.deepEqual(neu(), []);
+  J.finishMission(save, 'm12-stromkasten', OK); assert.deepEqual(neu(), ['m12-strom-gezapft']);
+  J.finishMission(save, 'm12-rentier', OK); assert.deepEqual(neu(), ['m12-rentier-platt']);
+  for (const id of M12_SECHS) J.finishMission(save, id, OK);
+  assert.deepEqual([neu(), J.pendingPick(save)], [[], null], 'ohne das Finale weder Erfolg noch Rüther');
+  J.finishMission(save, M12_FINALE, OK);
+  assert.deepEqual([neu(), J.pendingPick(save).pick], [['m12-teller-los'], { rarity: 'legendaer', skin: 'lichterkette', why: ev.title }]);
+  const kette = J.claimPick(save, DEZ, 'hildegard'), s24 = season(new Date(2027, 11, 24, 12));
+  assert.deepEqual([kette.id, kette.rarity, kette.skin, save.box.at(-1).skin], ['hildegard', 'legendaer', 'lichterkette', 'lichterkette']);
+  let grand = null;
+  for (let d = 1; d <= 24; d++) grand = finishDoor(save, d, { result: 'success' }, s24).reward.grand;
+  assert.deepEqual([doorsDone(save), grand.rarity, grand.skin, save.box.at(-1).uid === grand.uid], [24, 'legendaer', 'jahr2027', true]);
+  assert.deepEqual(EXT.dexRows(save).filter(r => ['lichterkette', 'jahr2027'].includes(r.id)).map(r => [r.id, r.has.length]), [['lichterkette', 1], ['jahr2027', 1]], 'beide Varianten stehen im Dex');
+  // „Heller als die Rubberts“: Der Plan führt den Erfolg unter der Arena „Vorgarten Rubbert“ (Nummer 4). Er hängt an der gemeisterten Arena;
+  // ein gewonnenes Lichterduell allein bringt ihn nicht (dessen Lohn ist das Haus, das auf der Karte bleibt)
+  J.apiFor(m).state.ende = { h: 4200, r: 4000, sieger: 'h' };
+  assert.deepEqual([neu(), m.b.achievements.find(a => a.id === 'm12-heller').when(save, kontext(m, () => false))], [[], false]);
+  save.arenaMastered[M12_ARENA] = true;
+  assert.deepEqual(neu(), ['m12-heller']);
+  setClock(null);
+});
+
+test('m12: Ein Spielstand, der 2026 alles gemacht hat (24 Türen, Bescherung, Wichteln, große Missionen, Silvester), geht durch den Dezember 2027 und den Januar 2028: Kalender, Wichteln, Bescherung und Silvester laufen neu', () => {
+  const m = J.monat(DEZ), S = s => season(new Date(s)), d = s => new Date(s), laden = s => migrate(JSON.parse(JSON.stringify(s)));
+  let save = fresh('Adolf');
+  save.event = { doors: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 1, true])), wichtel: { g: 1, s: 1 },
+    gifts: { 24: true, 25: true, 26: { controller: true }, 27: { mult: 1.25, until: 1 }, 28: { deo: true }, 29: { kieser: true, until: 1 }, wichtel: { moshe: true } } };
+  Object.assign(NY.ny(save), { bonus: 2027, midnight: 2027, heard: 2027, treeOut: 2027, wrapped: 2026, crash: NY.dayId(d('2027-01-02T12:00')) });
+  for (const g of GRAND) save.questLog[g.id] = { done: true, best: 1 };
+  save = laden(save); env(save);
+  const alt = JSON.stringify(save.event);
+  assert.deepEqual([doorsDone(save), GIFTS.every(g => giftState(save, g.day, S('2026-12-30T12:00')) === 'open')], [24, true], 'so sah Weihnachten 2026 am Ende aus');
+  // 28. bis 30.11.2027: Der Monat läuft schon (Stromkasten, Lichterduell), der Kalender noch nicht. Die Merker bleiben, wie sie sind
+  at('2027-11-28T12:00'); J.tick();
+  assert.deepEqual([J.zeit(m).aktiv, J.kalender(), doorList() === DOORS, J.kalenderSync(save), JSON.stringify(save.event)], [true, null, true, false, alt]);
+  // 1.12.2027: Der Kalender Jahr 2 von A leert Türen, Bescherung und Wichteln, genau einmal, auch über Speichern und Laden hinweg
+  at('2027-12-01T08:00');
+  assert.deepEqual([J.kalender().id, J.kalenderSync(save), save.event.doors, save.event.gifts, save.event.wichtel, save.event.kal], [DEZ, true, {}, {}, null, DEZ]);
+  save = laden(save); env(save);
+  assert.deepEqual([J.kalenderSync(save), doorState(save, 1, S('2027-12-01T08:00')), doorList().map(x => x.id).join() === m.a.kalender.doors.map(x => x.id).join()], [false, 'today', true]);
+  // nur der Kalender leert: Weder A noch B ruft api.weihnachtenNeu() (ein zweites Leeren mitten im Dezember nähme geöffnete Türen wieder weg)
+  assert.doesNotMatch((quelle(m, 'a') + quelle(m, 'b')).replace(/\/\/[^\n]*/g, ''), /weihnachtenNeu/);
+  // Tag für Tag durch den Advent: jede Tür an ihrem Tag, das Lichterduell tickt daneben, die Türen bleiben stehen
+  let grand = null;
+  for (let tag = 1; tag <= 24; tag++) {
+    const wann = `2027-12-${String(tag).padStart(2, '0')}T12:00`, s = S(wann);
+    at(wann); J.tick();
+    assert.deepEqual([J.kalenderSync(save), doorState(save, tag, s), tag < 24 ? doorState(save, tag + 1, s) : 'locked'], [false, 'today', 'locked'], wann);
+    const r = finishDoor(save, tag, { result: 'success' }, s);
+    assert.deepEqual([r.ok, r.reward.sats, doorsDone(save)], [true, 2000, tag], wann);
+    grand = r.reward.grand;
+    if (tag === 19) assert.equal(packWichtel(save, s, 2, 3), false, 'vor dem 20.12. wird nicht gewichtelt');
+    if (tag === 21) { assert.equal(packWichtel(save, s, 2, 3), true, 'Wichteln 2027'); assert.deepEqual(save.event.wichtel, { g: 2, s: 3 }); }
+    if (tag === 23) assert.deepEqual(GIFTS.map(g => giftState(save, g.day, s)), GIFTS.map(() => 'locked'), 'die Bescherung von 2026 gilt nicht mehr als ausgepackt');
+  }
+  assert.deepEqual([grand.rarity, grand.skin], ['legendaer', 'jahr2027'], 'alle 24 Türen: der Rüther des Jahres');
+  // Bescherung 24. bis 29.12.2027 und das Wichtelgeschenk: jedes genau einmal
+  const s24 = S('2027-12-24T12:00');
+  assert.ok(wichtelReady(save, s24) && openWichtel(save, s24, [{ id: 'a', nickname: 'BTC', avatar: 'micha', g: 1, s: 2 }, { id: 'b', nickname: 'Adolf', avatar: 'micha', g: 2, s: 3 }], 'b'));
+  for (const g of GIFTS) {
+    const wann = `2027-12-${g.day}T12:00`;
+    at(wann); J.tick();
+    assert.deepEqual([giftState(save, g.day, S(wann)), !!openGift(save, g.day, S(wann), { now: +d(wann) }), openGift(save, g.day, S(wann)), J.kalenderSync(save)], ['ready', true, null, false], `Geschenk vom ${g.day}.12.2027`);
+  }
+  // Silvester 2027 und Neujahr 2028, obwohl die Merker von 2026/27 gesetzt waren
+  at('2027-12-31T23:30'); J.tick();
+  assert.equal(NY.loginBonus(save, d('2027-12-31T23:30'), S('2027-12-31T23:30')).year, 2028);
+  assert.deepEqual([NY.midnightDue(save, d('2028-01-01T00:30')), NY.vowsToHear(save, d('2028-01-01T10:00')), NY.crashDue(save, d('2028-01-02T10:00'), S('2028-01-02T10:00')), NY.treeOutDue(save, d('2028-01-06T18:00'))], [true, true, true, true]);
+  // bis zum 6.1. bleibt der Kalender Jahr 2 (Nachspielen), am 7.1. ist er weg; der Stand übersteht Speichern und Laden
+  at('2028-01-06T20:00'); J.tick();
+  assert.deepEqual([J.kalender().id, J.kalenderSync(save), doorsDone(save), S('2028-01-06T20:00').doorMax], [DEZ, false, 24, 24]);
+  at('2028-01-07T09:00'); J.tick();
+  assert.deepEqual([J.kalender(), doorList() === DOORS, J.kalenderSync(save), S('2028-01-07T09:00').active, save.event.kal], [null, true, false, false, DEZ]);
+  assert.deepEqual(laden(save).event, save.event);
+  setClock(null);
+});
+
+test('m12: Die großen Missionen von 2026 im Dezember 2027: „Heiligabend bei Hildegard“ weicht dem Finale „Heiligabend bei beiden“; „Stille Nacht“, „To the Moon“ und der Kieser-Ansturm erscheinen an denselben Tagen wie 2026, nichts steht doppelt', () => {
+  const m = J.monat(DEZ), ev = m.a.events[0], save = fresh(); env(save);
+  assert.deepEqual([m.a.kalender.ohne, GRAND.map(g => g.id)], [['heiligabend'], ['heiligabend', 'stillenacht', 'moon', 'kieser-neujahr']]);
+  // dieselbe Auswahl wie der Event-Screen (js/advent-ui.js braucht das DOM; hier steht seine Zeile)
+  assert.match(read('js/advent-ui.js'), /const ohne = EXT\.doors\(\)\?\.ohne \|\| \[\];[^\n]*\r?\n\s*const shown = GRAND\.filter\(g => s\[g\.flag\] && !ohne\.includes\(g\.id\)\);/);
+  const gross = t => { setClock(t); const s = season(t), ohne = EXT.doors()?.ohne || []; return GRAND.filter(g => s[g.flag] && !ohne.includes(g.id)); };
+  const gesehen = new Set();
+  for (let i = 0; i < 38; i++) {
+    const t27 = new Date(2027, 11, 1 + i, 12), wann = t27.toDateString();
+    const g26 = gross(new Date(2026, 11, 1 + i, 12)).map(g => g.id), g27 = gross(t27);
+    assert.deepEqual(g27.map(g => g.id), g26.filter(id => id !== 'heiligabend'), `${wann}: wie ein Jahr zuvor, nur ohne „Heiligabend bei Hildegard“`);
+    for (const g of g27) gesehen.add(g.id);
+    // nichts doppelt: Namen der großen Missionen, der sichtbaren Missionen des Lichterkriegs und der Türen des Tages
+    const sicht = J.eventVisible(m, ev) ? J.eventView(save, m, ev).chapters.flatMap(c => c.missions.map(q => EVENT_BY_ID[q.id].name)) : [];
+    const namen = [...g27.map(g => g.name), ...sicht, ...(J.kalender() ? doorList().map(x => x.title) : [])];
+    assert.equal(new Set(namen).size, namen.length, `${wann}: ${namen.join(' | ')}`);
+    assert.equal(namen.filter(n => /^Heiligabend/.test(n)).join(), t27 >= new Date(2027, 11, 24) && t27 < new Date(2028, 0, 7) ? 'Heiligabend bei beiden' : '', wann);
+  }
+  assert.deepEqual([...gesehen], ['stillenacht', 'moon', 'kieser-neujahr'], 'jede der drei erscheint 2027');
+  assert.deepEqual([gross(new Date(2026, 11, 24, 12)).map(g => g.id), gross(new Date(2027, 11, 24, 12)).map(g => g.id), EVENT_BY_ID[M12_FINALE].name], [['heiligabend'], [], 'Heiligabend bei beiden']);
+  setClock(null);
+});
+
+test('Nachfrist und Dezember: Vom 28. bis 30.11. stehen der Dezember (Stromkasten, Vorgarten Rubbert, Lichterduell) und das November-Finale „Licht an“ nebeneinander; das Dezember-Finale ist vom 24.12. bis 6.1. spielbar und braucht keine Nachfrist', () => {
+  const m11 = J.monat('m11-blackout'), m12 = J.monat(DEZ), ev12 = m12.a.events[0], save = fresh(); env(save);
+  for (const id of Object.keys(m11.a.events[0].missions)) if (id !== M11_FINALE) save.questLog[id] = { done: true, best: 1 };
+  const bild = () => J.schau(save).map(e => [e.m.id, e.nach, e.bis, e.events.flatMap(v => v.chapters.flatMap(c => c.missions.map(q => `${q.id}:${q.state}`))), e.arenas.map(a => a.id), e.sections.map(s => s.id)]);
+  const NOV = ['m11-blackout', true, '2027-11-30', [`${M11_FINALE}:open`], [], []], DEZ1 = [DEZ, false, null, ['m12-stromkasten:open'], [M12_ARENA], ['duell']];
+  at('2027-11-27T12:00');
+  assert.deepEqual(bild().map(e => [e[0], e[1]]), [['m11-blackout', false]], 'am Termin des November-Finales ist vom Dezember nichts zu sehen');
+  for (const tag of ['2027-11-28T00:00', '2027-11-29T12:00', '2027-11-30T23:59']) {
+    at(tag);
+    assert.deepEqual(bild(), [DEZ1, NOV], `${tag}: zwei Einträge, der laufende Monat zuerst`);
+    assert.deepEqual([J.look().ids, J.kalender()], [[DEZ], null], `${tag}: Look nur vom Dezember, der Kalender beginnt erst am 1.12.`);
+  }
+  // beide lassen sich nebeneinander spielen, jeder bucht in seinen Monat, und die Sekundentakte beider Systeme laufen
+  at('2027-11-29T12:00'); J.tick();
+  const r11 = J.finishMission(save, M11_FINALE, OK), r12 = J.finishMission(save, 'm12-stromkasten', OK);
+  assert.deepEqual([r11.m.id, r11.reward.sats, r12.m.id, r12.reward.sats, save.jahr[DEZ].inv.deko], ['m11-blackout', 12_000, DEZ, 4000, 2]);
+  J.tick(); J.tick();
+  assert.deepEqual([J.apiFor(m12).inv.get('deko'), { ...save.jahr[DEZ].sys.lager }, bild().map(e => e[0])], [0, { kette: 6, rentier: 2, stern: 2 }, [DEZ, 'm11-blackout']]);
+  at('2027-12-01T00:00');
+  assert.deepEqual(bild().map(e => [e[0], e[1]]), [[DEZ, false]], 'am 1.12. ist die Nachfrist des Novembers vorbei');
+  // Dezember: nichts trägt eine Nachfrist. Das Finale bleibt am 24.12. und ist bis zum Ende des Fensters am 6.1. spielbar (14 Tage)
+  assert.equal([...Object.values(ev12.missions), ...m12.b.arenas].some(x => 'nach' in x), false);
+  assert.deepEqual([ev12.missions[M12_FINALE].from, ev12.missions[M12_FINALE].to, ev12.to, m12.to, (J.bis(m12.to) - J.von(ev12.missions[M12_FINALE].from)) / 86_400_000], ['2027-12-24', undefined, undefined, '2028-01-06', 14]);
+  for (const id of M12_SECHS) save.questLog[id] = { done: true, best: 1 };
+  for (const [tag, soll] of [['2027-12-23T23:59', 'hidden'], ['2027-12-24T00:00', 'open'], ['2027-12-27T23:59', 'open'], ['2028-01-06T23:59', 'open'], ['2028-01-07T00:00', 'hidden']]) { at(tag); assert.equal(J.missionState(save, m12, ev12, M12_FINALE), soll, tag); }
+  assert.deepEqual([J.zeit(m12).nach, bild()], [false, []], 'am 7.1. ist der Dezember ohne Nachfrist weg');
+  setClock(null);
 });
 
 // ====================================================================================================================================

@@ -10,6 +10,7 @@ body[data-jahr~="m03-expo"] #screen-arena .arena-poster::after { content: ''; po
 /* Screen „Masterclass“: Reiter, Stundenplan, Downline, Zertifikat */
 .m03b-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .m03b-tabs button { min-height: 44px; padding: 4px 6px; font-size: 14px; }
+.m03b-tabs button.m03b-weg { display: none; } /* Nachfrist des Finales: nur noch das Zertifikat */
 .m03b-screen, .m03b-body { display: flex; flex-direction: column; gap: 10px; }
 .m03b-body .hint { margin: 0; }
 .m03b-kopf, .m03b-modul, .m03b-kandidat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }

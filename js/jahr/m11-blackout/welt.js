@@ -4,7 +4,7 @@
 // nur, was im Lichtkegel liegt. Sieben Umspannwerke (Missionen von Agent A) holen das Netz Stadtteil für Stadtteil zurück, für beide
 // Spieler gemeinsam (Online-Art m11-netz). Am 27.11. kommt mit dem Hauptschalter die Farbe zurück.
 import { merker } from '../muster.js';
-import { WERKE, NETZ, ART, LICHT, clean, stufe, radius, kerzenAn, lichtTick, beiStop, beiFang, beiSieg, netzTick, sendeTick, schalter, sichtbar, dekoUm } from './b/system.js';
+import { WERKE, NETZ, ART, LICHT, tagVon, clean, stufe, radius, kerzenAn, lichtTick, beiStop, beiFang, beiSieg, netzTick, sendeTick, schalter, sichtbar, dekoUm } from './b/system.js';
 import { zeige, mount, show, lebt, auftakt, lichtAn } from './b/ansicht.js';
 
 const P = 'art/jahr/m11-blackout/b/';
@@ -90,7 +90,9 @@ export default {
   }),
 
   // ---------- 27.11.: Stromrechnung. Christians Dosenbier-Wurf ist bis zum 1. Advent (28.11.) gesperrt ----------
-  sperren: [{ kampf: [DOSENBIER], quest: ['beer'], from: '2027-11-27', to: '2027-11-27', grund: 'Stromrechnung: kein Dosenbier bis zum 1. Advent.', wenn: c => !!c.sys?.an || c.done('m11-licht-an') }],
+  // Geht das Licht erst in der Nachfrist des Finales an (28. bis 30.11.), gilt die Sperre für den Rest dieses Tages (sys.anTag).
+  sperren: [{ kampf: [DOSENBIER], quest: ['beer'], from: '2027-11-27', to: '2027-11-27', grund: 'Stromrechnung: kein Dosenbier bis zum 1. Advent.', wenn: c => !!c.sys?.an || c.done('m11-licht-an') },
+    { kampf: [DOSENBIER], quest: ['beer'], from: '2027-11-28', to: '2027-11-30', grund: 'Stromrechnung: heute kein Dosenbier mehr.', wenn: c => c.sys?.anTag === tagVon(c.z.now) }],
 
   // ---------- 3.11.: Geburtstag des Spielers „BTC“ (jedes Jahr; Ablauf macht das Fundament) ----------
   geburtstag: { tag: '11-03', spieler: 'BTC', titel: 'Alles Gute, BTC!', kerzen: 21,
@@ -129,7 +131,10 @@ export default {
   system: {
     clean,
     tick(api) {
-      if (!api.z.aktiv) return zeige(null); // nach dem 27.11. ist die Karte wieder hell, der Stand bleibt, wie er ist
+      // Nach dem 27.11. ist die Karte wieder hell, der Stand bleibt, wie er ist. Nur in der Nachfrist des Finales läuft für den, der im
+      // Blackout dabei war, das Netz noch weiter: „Licht an“ mit Blende, Stromrechnung, Erfolg und Meldung an die Online-Welt.
+      const aktiv = api.z.aktiv;
+      if (!aktiv && !(api.z.nach && api.peek())) return zeige(null);
       const s = api.state, jetzt = +api.now();
       let neu = false;
       for (const e of netzTick(s, api)) {
@@ -138,12 +143,12 @@ export default {
         // Belohnung für alle sieben Stadtteile: legendärer Grubenlampen-Rüther nach Wahl (nicht, wenn schon einer in der Sammlung steht)
         if (e.art === 'ruether' && !api.box().some(i => i.skin === 'grubenlampe')) api.pick('legendaer', 'grubenlampe', 'Alle sieben Stadtteile am Netz');
       }
-      if (!s.an && !s.auftakt) { s.auftakt = neu = true; Promise.resolve(auftakt(api)).catch(() => {}); }
-      if (s.an && !s.gefeiert) { s.gefeiert = neu = true; zeige(s); lichtAn(api).catch(() => {}); }
-      if (!s.an && lichtTick(s, jetzt, api.inv) === 'leer') { neu = true; api.sfx('breakout'); api.toast(`${LICHT.quellen[s.quelle].name} leer. Du siehst fast nichts mehr.`, { icon: 'lightning' }); }
+      if (aktiv && !s.an && !s.auftakt) { s.auftakt = neu = true; Promise.resolve(auftakt(api)).catch(() => {}); }
+      if (s.an && !s.gefeiert) { s.gefeiert = neu = true; zeige(aktiv ? s : null); lichtAn(api).catch(() => {}); }
+      if (aktiv && !s.an && lichtTick(s, jetzt, api.inv) === 'leer') { neu = true; api.sfx('breakout'); api.toast(`${LICHT.quellen[s.quelle].name} leer. Du siehst fast nichts mehr.`, { icon: 'lightning' }); }
       if (sendeTick(s, api, jetzt)) neu = true;
-      zeige(s); lebt(api);
-      if (neu || Math.abs(jetzt - gespeichert) >= 60_000) { gespeichert = jetzt; api.save(); }
+      zeige(aktiv ? s : null); if (aktiv) lebt(api);
+      if (neu || (aktiv && Math.abs(jetzt - gespeichert) >= 60_000)) { gespeichert = jetzt; api.save(); }
     },
     sections: api => [{ id: 'netz', title: 'Netz zurück', face: 'christian', go: 'Öffnen', done: api.state.an,
       text: api.state.an ? 'Das Licht ist wieder an.' : `${stufe(api.state) ? amNetz(api.state) : 'Alles dunkel'} · ${LICHT.quellen[api.state.quelle].name}, ${radius(api.state)} m` }],

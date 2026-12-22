@@ -47,7 +47,7 @@ test('Mai A: ein Event mit vier Kapiteln, jede Mission genau einmal, Kennungen l
   assert.equal(a.kalender, undefined);
 });
 
-test('Mai A: vor dem 1.5. ist nichts zu sehen, jede Mission erscheint an ihrem Termin, nach dem 31.5. ist das Event weg', () => {
+test('Mai A: vor dem 1.5. ist nichts zu sehen, jede Mission erscheint an ihrem Termin, nach dem 31.5. bleibt nur die Nachfrist des Finales, am 4.6. ist das Event weg', () => {
   const save = fresh();
   at('2027-04-30T23:59');
   assert.deepEqual([J.zeit(MAI).aktiv, J.eventVisible(MAI, EV), sicht(save)], [false, false, []]);
@@ -67,8 +67,13 @@ test('Mai A: vor dem 1.5. ist nichts zu sehen, jede Mission erscheint an ihrem T
   at('2027-05-31T00:00');
   assert.deepEqual(sicht(save), ['maibaum:open', 'kundgebung:open', 'panne:open', 'muttertag:open', 'rennen:locked', 'leergut:locked', 'herrentag:locked']);
   at('2027-05-31T23:59'); assert.equal(J.eventVisible(MAI, EV), true, 'der 31.5. gehört ganz dazu');
+  // Nachfrist des Finales (nach: 3). Ohne die Panne ist der Herrentag gesperrt, und was gesperrt ist, zeigt die Nachfrist nicht
   at('2027-06-01T00:00');
-  assert.deepEqual([J.zeit(MAI).aktiv, J.zeit(MAI).vorbei, J.eventVisible(MAI, EV), sicht(save)], [false, true, false, []]);
+  assert.deepEqual([J.zeit(MAI).aktiv, J.zeit(MAI).vorbei, J.zeit(MAI).nach, J.eventVisible(MAI, EV), sicht(save)], [false, true, true, true, []]);
+  save.questLog['m05-panne'] = { done: true };
+  for (const t of ['2027-06-01T00:00', '2027-06-03T23:59']) { at(t); assert.deepEqual(sicht(save), ['herrentag:open'], t); }
+  at('2027-06-04T00:00');
+  assert.deepEqual([J.zeit(MAI).aktiv, J.zeit(MAI).vorbei, J.zeit(MAI).nach, J.eventVisible(MAI, EV), sicht(save)], [false, true, false, false, []]);
 });
 
 test('Mai A: Freischaltung. Rennen, Leergut und Herrentag gibt es erst, wenn der Bollerwagen wieder rollt (Panne)', () => {

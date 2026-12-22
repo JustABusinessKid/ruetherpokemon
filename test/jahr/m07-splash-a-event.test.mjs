@@ -48,7 +48,7 @@ test('m07 Event: ein Event mit vier Kapiteln und den sieben Missionen des Plans,
   for (const id of ['m07-rutsche', 'm07-aqua', 'm07-splash']) assert.equal(EVENT_BY_ID[id].solo, undefined);
 });
 
-test('m07 Event: vor dem 1.7. ist nichts sichtbar, jede Mission erscheint an ihrem Termin, nach dem 31.7. ist das Event weg und das Erspielte bleibt', () => {
+test('m07 Event: vor dem 1.7. ist nichts sichtbar, jede Mission erscheint an ihrem Termin, nach dem 31.7. bleibt nur die Nachfrist des Finales, am 4.8. ist das Event weg und das Erspielte bleibt', () => {
   const save = fresh(); env(save);
   at('2027-06-30T23:59');
   assert.equal(J.eventVisible(MON, EV), false);
@@ -65,7 +65,9 @@ test('m07 Event: vor dem 1.7. ist nichts sichtbar, jede Mission erscheint an ihr
   assert.equal(J.missionState(save, MON, EV, 'm07-splash'), 'locked');
   J.finishMission(save, 'm07-rutsche', OK);
   assert.equal(J.missionState(save, MON, EV, 'm07-splash'), 'open');
-  at('2027-08-01T00:00');
+  // Nachfrist des Finales (nach: 3): Vom 1. bis zum 3.8. steht nur noch „Der große Splash“ da
+  for (const t of ['2027-08-01T00:00', '2027-08-03T23:59']) { at(t); assert.deepEqual([J.eventVisible(MON, EV), sichtbar(save)], [true, ['m07-splash:open']], t); }
+  at('2027-08-04T00:00');
   assert.equal(J.eventVisible(MON, EV), false);
   assert.deepEqual(TERMINE.map(([id]) => J.missionState(save, MON, EV, id)), Array(7).fill('hidden'));
   assert.equal(save.questLog['m07-rutsche'].done, true);

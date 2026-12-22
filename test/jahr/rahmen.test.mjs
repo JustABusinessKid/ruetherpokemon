@@ -44,7 +44,7 @@ test('Ordner: jeder Monat hat seine Dateien für A (Missionen) und B (Welt); nic
   // dazu je Monat die ausführliche, abgenommene Planfassung aus dem Gesprächsprotokoll (Fundament 2): <monat>-plan.md, Juni als m06-plan.md
   // und der gemeinsame Auftrag an die Monats-Agenten (auftrag-monat.md); sonst liegt dort nichts
   for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^((${ids})-([ab]|plan)|m06-plan|auftrag-monat)\\.md$`), `docs/jahr/${f}`);
-  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs', 'naehte.test.mjs'];
+  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs', 'naehte.test.mjs', 'nachfrist.test.mjs', 'nachfrist-ui.test.mjs'];
   for (const f of ls('test/jahr/')) if (!eigen.includes(f)) assert.match(f, new RegExp(`^(${ids})-[ab]-[a-z0-9-]+\\.test\\.mjs$`), `test/jahr/${f}: Tests der Monate heißen <monat>-<a|b>-<name>.test.mjs`);
 });
 
@@ -85,7 +85,9 @@ test('Grundtabellen bleiben: Mit allen Monaten eingehängt zählen Missionen, Ar
   // was die Monate eingehängt haben, trägt ihre Kennung
   const months = new Set(PLAN.map(p => p[0]));
   for (const a of J.MONATE.flatMap(m => m.b.arenas || [])) assert.ok(a.id.startsWith(`${a.id.slice(0, 3)}-`) && months.has(J.MONATE.find(m => (m.b.arenas || []).includes(a)).id));
-  for (const [id, q] of Object.entries(EVENT_BY_ID)) if (/^m\d\d-/.test(id)) assert.ok(J.findMission(id), `Monats-Mission ${id} steht in einem Event`);
+  // Fundament (20): Die 24 Türen des Adventskalenders Jahr 2 stehen im kalender, nicht in events; jede andere Monats-Mission in einem Event
+  const tueren = new Set(J.MONATE.flatMap(m => (m.a.kalender?.doors || []).map(d => d.id)));
+  for (const [id, q] of Object.entries(EVENT_BY_ID)) if (/^m\d\d-/.test(id)) assert.equal(!!J.findMission(id), !tueren.has(id), `Monats-Mission ${id} steht in genau einem von beiden: Event oder Kalender`);
   for (const [id, x] of Object.entries(EVENT_ABILITIES)) assert.ok(id === 'boeller' || months.has(x.jahr), `Event-Fähigkeit ${id}`);
   for (const k of Object.values(EXT.skins)) assert.ok(months.has(k.jahr));
   assert.ok(BOSSES.stefan && BOSSES.tachionen && BOSSES.moshe);
@@ -93,7 +95,7 @@ test('Grundtabellen bleiben: Mit allen Monaten eingehängt zählen Missionen, Ar
 
 test('Zusammenspiel A und B eines Monats: Belohnungen nennen nur Varianten, die es gibt (sobald beide Seiten gefüllt sind)', () => {
   for (const m of J.MONATE) {
-    const skins = (m.b.skins || []).map(k => k.id), rewards = (m.a.events || []).flatMap(ev => [...(ev.chapters || []).map(c => c.reward), ev.final?.reward, ...Object.values(ev.missions).map(d => d.once)]).filter(Boolean);
+    const skins = (m.b.skins || []).map(k => k.id), rewards = [...(m.a.events || []).flatMap(ev => [...(ev.chapters || []).map(c => c.reward), ev.final?.reward, ...Object.values(ev.missions).map(d => d.once)]), m.a.kalender?.grand].filter(Boolean);
     if (!skins.length) continue; // B noch nicht da: applyReward vergibt dann ohne Variante, nichts bricht
     for (const r of [...rewards, ...(m.b.arenas || []).map(a => a.prize).filter(Boolean)]) if (r.ruether?.skin) assert.ok(skins.includes(r.ruether.skin), `${m.id}: Variante ${r.ruether.skin} fehlt in welt.js skins`);
   }

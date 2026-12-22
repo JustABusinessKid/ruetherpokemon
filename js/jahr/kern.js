@@ -25,6 +25,8 @@ export const bis = s => { const p = parts(s); return p.time ? von(s) : new Date(
 // f = [von, bis] (eins davon darf fehlen = offen) oder ein einzelner Tag als Text
 export const imFenster = (f, t = now()) => { const [a, b] = typeof f === 'string' ? [f, f] : f || []; return (!a || +t >= von(a)) && (!b || +t < bis(b)); };
 export const datum = s => { const p = parts(s); return `${p.day}.${p.m}.`; };
+// bis(s), n Tage später: Ende einer Nachfrist
+const spaeter = (s, n) => { const p = parts(s); return new Date(p.y, p.m - 1, p.day + (p.time ? 0 : 1) + n, p.h, p.mi).getTime(); };
 
 // ---------- Registry ----------
 const MONTHS = new Map(), THEME_BG = {}, HQ = [], KEY = /^[\w-]{1,48}$/;
@@ -39,16 +41,36 @@ const obj = v => (plain(v) ? v : {});
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 const fail = (m, text) => { throw new Error(`Jahr ${m.id}: ${text}`); };
 
-// Zeit-Info eines Monats für seine Haken: aktiv (im Fenster), gestartet, vorbei, teil[name], tag[name] (aus welt.js teile/tage)
+// Zeit-Info eines Monats für seine Haken: aktiv (im Fenster), gestartet, vorbei, teil[name], tag[name] (aus welt.js teile/tage),
+// nach (Monat vorbei, aber eine Mission oder Arena von ihm steht noch in der Nachfrist; erst beim Lesen berechnet)
 export function zeit(m, t = now()) {
   const b = m.b || {}, teil = {}, tag = {};
   for (const [k, f] of Object.entries(b.teile || {})) teil[k] = imFenster(f, t);
   for (const [k, d] of Object.entries(b.tage || {})) tag[k] = imFenster(d, t);
   // kurs: echter BTC-Kurs (js/kurs.js kursInfo) oder null, erst beim Lesen berechnet
-  return { id: m.id, now: new Date(+t), aktiv: imFenster([m.from, m.to], t), gestartet: +t >= von(m.from), vorbei: +t >= bis(m.to), teil, tag, get kurs() { return kurs(t); } };
+  return { id: m.id, now: new Date(+t), aktiv: imFenster([m.from, m.to], t), gestartet: +t >= von(m.from), vorbei: +t >= bis(m.to), teil, tag, get kurs() { return kurs(t); }, get nach() { return nachfrist(m, t) > 0; } };
 }
 // Fenster eines Bausteins (Arena, Variante): teil = Name aus welt.js teile, sonst from/to, sonst das Fenster des Monats
 const fensterOf = (m, x) => (x.teil ? m.b.teile?.[x.teil] || fail(m, `Teilfenster ${x.teil} fehlt`) : [x.from || m.from, x.to || m.to]);
+
+// ---------- Nachfrist ----------
+// nach: n an einer Event-Mission (missionen.js events[].missions[id]) oder an einer Arena (welt.js arenas[]): Nach dem Ende ihres
+// Fensters bleibt sie noch n Tage spielbar, auch über das Ende ihres Events und ihres Monats hinaus. Der Termin (from) ändert sich nicht.
+// In der Nachfrist bleibt nur der Einstieg zu ihr stehen (schau: eigener Banner, eigener Event-Screen); alle anderen Haken des Monats
+// (Deko, Stops, Spawns, Shop, Look, Sprüche) hängen weiter am Fenster des Monats und sind aus.
+// fristEnde: Ende der Nachfrist eines Fensters als Zeitpunkt (0 = es gibt keine). lauf: 0 = außerhalb, 1 = im Fenster, 2 = in der Nachfrist
+const fristEnde = (f, nach) => { const b = typeof f === 'string' ? f : f?.[1]; return b && nat(nach) ? spaeter(b, nat(nach)) : 0; };
+const lauf = (f, nach, t = now()) => (imFenster(f, t) ? 1 : +t < fristEnde(f, nach) && +t >= bis(typeof f === 'string' ? f : f[1]) ? 2 : 0);
+const missionFenster = (m, ev, d) => [d.from || ev.from || m.from, d.to || ev.to || m.to];
+// Monat vorbei und etwas von ihm steht noch in der Nachfrist: deren Ende als Zeitpunkt (das späteste), sonst 0
+function nachfrist(m, t = now()) {
+  if (+t < bis(m.to)) return 0;
+  let ende = 0;
+  const merk = (f, n) => { if (lauf(f, n, t) === 2) ende = Math.max(ende, fristEnde(f, n)); };
+  for (const ev of m.a?.events || []) for (const d of Object.values(ev.missions)) merk(missionFenster(m, ev, d), d.nach);
+  for (const a of m.b?.arenas || []) merk(fensterOf(m, a), a.nach);
+  return ende;
+}
 
 // m = { id, name, from, to, a (missionen.js), b (welt.js) }. Wirft bei doppelten Kennungen oder fehlenden Pflichtfeldern:
 // lieber beim Start (und im Test) scheitern als im Spiel still etwas überschreiben.
@@ -209,19 +231,22 @@ export function claimPick(save, monatId, ruetherId) {
 // ---------- Events: Kapitel mit Missionen (missionen.js events) ----------
 // Event = { id, title, intro, face, from, to, chapters: [{ id, title, text, missions: [ids], reward }], missions: { id: Def }, final: { text, reward } }
 // Def   = { from, to, sats (einmalig beim ersten Erfolg, enthält again), again (jeder weitere Erfolg, Vorgabe 10 %), solo: 'rüther',
-//           team: { min, max, only, exclude, fixed: [rüther …], hint }, recommend, needs: [Missions-ids], lock: 'Text', once: Belohnung, face, text, hq }
+//           team: { min, max, only, exclude, fixed: [rüther …], hint }, recommend, needs: [Missions-ids], lock: 'Text', once: Belohnung, face, text, hq,
+//           nach: n (Nachfrist: nach dem Ende des Fensters noch n Tage spielbar, siehe oben) }
 const againOf = d => nat(d.again ?? Math.round(nat(d.sats) * 0.1));
 const doneQ = (save, id) => !!save?.questLog?.[id]?.done;
-export const eventVisible = (m, ev, t = now()) => imFenster([ev.from || m.from, ev.to || m.to], t);
+// im eigenen Fenster, danach noch so lange, wie eine seiner Missionen in der Nachfrist steht
+export const eventVisible = (m, ev, t = now()) => imFenster([ev.from || m.from, ev.to || m.to], t) || Object.values(ev.missions).some(d => d.nach && lauf(missionFenster(m, ev, d), d.nach, t) === 2);
 // 'hidden' (Datum noch nicht da oder vorbei: gar nicht anzeigen) | 'locked' (needs fehlt) | 'open' | 'done' (nochmal spielbar)
+// In der Nachfrist zeigt sich eine Mission nur, wenn sie startbar ist: Was ihr fehlt, lässt sich dann nicht mehr nachholen (zu = 'hidden').
 export function missionState(save, m, ev, id, t = now()) {
-  const d = ev.missions[id];
-  if (!d || !imFenster([d.from || ev.from || m.from, d.to || ev.to || m.to], t)) return 'hidden';
-  if ((d.needs || []).some(q => !doneQ(save, q))) return 'locked';
+  const d = ev.missions[id], L = d ? lauf(missionFenster(m, ev, d), d.nach, t) : 0, zu = L === 2 ? 'hidden' : 'locked';
+  if (!L) return 'hidden';
+  if ((d.needs || []).some(q => !doneQ(save, q))) return zu;
   // >>> jahr:zusammenfuehrung  Warum: Eine Mission, deren Freischaltung nicht (nur) an eigenen Missionen hängt, sondern am Stand des Monats
   // (November: „Licht an“ öffnet, wenn alle sieben Stadtteile am Netz sind, egal welcher der beiden Spieler das Werk geschafft hat).
   // Def.wenn(c) mit dem Lese-Kontext, wie final.wenn: falsch = sichtbar gesperrt mit lock. Ohne wenn bleibt alles, wie es war.
-  if (d.wenn && !safe(m, 'mission.wenn', () => d.wenn(ctxOf(save, m, t)))) return 'locked';
+  if (d.wenn && !safe(m, 'mission.wenn', () => d.wenn(ctxOf(save, m, t)))) return zu;
   // <<<
   return doneQ(save, id) ? 'done' : 'open';
 }
@@ -230,6 +255,7 @@ export function eventView(save, m, ev, t = now()) {
   const j = peek(save, m.id), ids = Object.keys(ev.missions), card = id => {
     const d = ev.missions[id], q = EVENT_BY_ID[id];
     return { id, name: q.name, place: q.place || '', text: d.text || q.intro || '', face: d.face || d.solo || d.recommend || null, state: missionState(save, m, ev, id, t), from: d.from || null,
+      bis: lauf(missionFenster(m, ev, d), d.nach, t) === 2 ? tagKey(fristEnde(missionFenster(m, ev, d), d.nach) - 1) : null, // Nachfrist: letzter Tag
       sats: nat(d.sats), again: d.hq ? nat(d.sats) : againOf(d), solo: d.solo || null, lock: d.lock || '', log: save.questLog?.[id] || null };
   };
   const listed = new Set((ev.chapters || []).flatMap(c => c.missions));
@@ -304,8 +330,8 @@ export function finalNachArena(save, m, rng = Math.random) {
 // ---------- Arenen und Bosse (welt.js arenas, bosses, patches, battle) ----------
 // Arena = { id, name, address, boss | bosses: [ids nacheinander], levels, levelUnit, bg (Bildpfad), teil | from/to, bleibt (dauerhaft ab
 // from bzw. Monatsstart), charter (Fundament 2: Ziel der Charter-Haunebu; dann lat/lon), prize (Belohnung bei der ersten Meisterung),
-// refund (Faktor: im Kampf genommene Sats gibt es bei Sieg mal 1 + refund zurück), text }
-export const arenaVisible = (m, a, t = now()) => (a.bleibt ? +t >= von(a.from || m.from) : imFenster(fensterOf(m, a), t));
+// refund (Faktor: im Kampf genommene Sats gibt es bei Sieg mal 1 + refund zurück), text, nach: n (Nachfrist in Tagen, wie bei Missionen) }
+export const arenaVisible = (m, a, t = now()) => (a.bleibt ? +t >= von(a.from || m.from) : lauf(fensterOf(m, a), a.nach, t) > 0);
 export const arenasNow = (t = now()) => monate().flatMap(m => (m.b?.arenas || []).filter(a => arenaVisible(m, a, t)).map(a => ARENA_BY_ID[a.id]));
 // Boss mit den laufenden Patches: patches = [{ boss, from, to, charged: [dazu], fast, rules: [dazu], lines }] erweitert vorhandene Bosse
 export function bossDef(id, t = now()) {
@@ -492,8 +518,25 @@ export function tick() {
     if (T?.lauf && `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` >= (T.um || '00:00') && einmal(env.getSave(), `${m.id}:taeglich`, d)) safe(m, 'taeglich', () => T.lauf(apiFor(m), tagKey(d)));
   }
 }
-// Einstiege der Systeme im Event-Screen: [{ monat, id, title, text, go, face, done, disabled }]
-export const sections = () => aktive().flatMap(m => (safe(m, 'sections', () => m.b?.system?.sections?.(apiFor(m))) || []).map(s => ({ ...s, monat: m.id })));
+// Einstiege der Systeme im Event-Screen: [{ monat, id, title, text, go, face, done, disabled, nach }]. Im Fenster des Monats alle;
+// in der Nachfrist nur die mit nach: true (was am Finale hängt, z. B. ein Zertifikat).
+export const sections = () => alle().flatMap(m => { const z = zeit(m); return z.aktiv || z.nach ? (safe(m, 'sections', () => m.b?.system?.sections?.(apiFor(m))) || []).filter(s => z.aktiv || s.nach).map(s => ({ ...s, monat: m.id })) : []; });
+// Was Banner und Event-Screen zeigen, je Monat ein Eintrag: { m, nach, bis, events, arenas, sections, ziele }. Läuft der Monat, ist es
+// alles Sichtbare von ihm. Ist er vorbei, bleibt nur, was in der Nachfrist steht (nach: true, bis = ihr letzter Tag 'JJJJ-MM-TT'):
+// startbare Missionen, Arenen mit nach, Einstiege mit nach: true. So stehen an einer Monatsgrenze zwei Einträge nebeneinander, jeder mit
+// eigenem Banner und eigenem Screen; der laufende Monat zuerst.
+export function schau(save) {
+  const out = [];
+  for (const m of monate()) {
+    const z = zeit(m), ende = z.aktiv ? 0 : nachfrist(m);
+    if (!z.aktiv && !ende) continue;
+    const events = (m.a?.events || []).filter(ev => eventVisible(m, ev)).map(ev => eventView(save, m, ev)).filter(v => v.chapters.length);
+    const arenas = (m.b?.arenas || []).filter(a => (z.aktiv ? arenaVisible(m, a) : lauf(fensterOf(m, a), a.nach) === 2)).map(a => ARENA_BY_ID[a.id]);
+    const sec = sections().filter(s => s.monat === m.id), ziele = charterZiele().filter(x => x.monat === m.id);
+    if (events.length || arenas.length || sec.length || ziele.length) out.push({ m, nach: !z.aktiv, bis: ende ? tagKey(ende - 1) : null, events, arenas, sections: sec, ziele });
+  }
+  return out.sort((a, b) => a.nach - b.nach);
+}
 export const onSection = (monatId, id) => { const m = MONTHS.get(monatId); if (m) safe(m, 'onSection', () => m.b?.system?.onSection?.(id, apiFor(m))); };
 // sync-Felder für die Online-Welt (welt.js system.sync(api) → { feld: wert }), nur angemeldete Felder kommen an
 export function syncFields() {

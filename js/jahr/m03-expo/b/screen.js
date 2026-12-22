@@ -119,7 +119,9 @@ async function teilen(api) {
 const NEIN = { zu: 'Die Downline nimmt niemanden mehr auf.', voll: 'Die Pyramide ist voll.', exemplar: 'Dieses Exemplar geht nicht.', letzter: 'Einer muss noch arbeiten. Der Letzte bleibt draußen.' };
 function render() {
   if (!body || !cur) return;
-  body.parentElement.querySelectorAll('.m03b-tabs button').forEach(b => b.classList.toggle('primary', b.dataset.tab === tab));
+  const nach = !cur.z.aktiv; // Nachfrist des Finales: Stundenplan und Downline sind vorbei, es bleibt das Zertifikat (ohne Reiter)
+  if (nach) tab = 'zert';
+  body.parentElement.querySelectorAll('.m03b-tabs button').forEach(b => { b.classList.toggle('primary', b.dataset.tab === tab); b.classList.toggle('m03b-weg', nach); });
   body.innerHTML = tab === 'downline' ? downlineHtml(cur) : tab === 'zert' ? zertHtml(cur) : planHtml(cur);
   const cv = body.querySelector('canvas.m03b-zert');
   if (cv) zertCanvas(cur, cv).catch(e => console.warn('Zertifikat', e));
