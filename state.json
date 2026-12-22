@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1797967222,
+ "lastMsgTime": 1797968338,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 200437,
+   "sats": 200447,
    "dex": 20,
    "trophies": 105,
    "mastered": 6,
    "level": 41,
-   "xp": 3960,
+   "xp": 3980,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1797967222215
+   "t": 1797968338305
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -491,8 +491,8 @@
  },
  "kurs": {
   "v": 1,
-  "t": 1797966627674,
-  "eur": 42188.5,
+  "t": 1797968441296,
+  "eur": 42343.1,
   "days": {
    "2025-11-18": 80216.7,
    "2025-11-19": 79258.5,
@@ -893,7 +893,7 @@
    "2026-12-19": 44113.3,
    "2026-12-20": 43456.6,
    "2026-12-21": 42026.4,
-   "2026-12-22": 42188.5
+   "2026-12-22": 42343.1
   },
   "ath": 107424.9,
   "athTag": ""
