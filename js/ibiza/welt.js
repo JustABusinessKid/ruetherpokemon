@@ -444,9 +444,12 @@ export function createWelt(env0) {
     fertig(k);
     if (fig && W) { const u = fuehrer(); if (gehalten && gehalten !== fig) F.lasse(W, gehalten, L); if (!fig.lokal) F.halte(W, fig, L, u); gehalten = fig; } // sie bleibt stehen, solange man mit ihr spricht
     blatt = { art: 'rede', name: quelle.name || '', gesicht: quelle.gesicht || null, bild: quelle.bild || null, text: n?.sagt || extra.tut || quelle.text || '…', knoten: n, extra,
-      wahl: [...(n?.wahl || []), ...st.map(s => ({ mission: s.id, text: `Mission: ${s.name}` }))] };
+      wahl: ordne([...(n?.wahl || []), ...st.map(s => ({ mission: s.id, text: `Mission: ${s.name}` }))]) };
     ui?.blatt(blatt);
   }
+  // Verabschieden steht immer unten: Was andere Pakete an ein Gespräch hängen (Trinkgeld, Tipps), stand sonst unter „Nichts, danke.“
+  const TSCHUESS = /^(nichts(, danke)?|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
+  const ordne = l => [...l.filter(o => !TSCHUESS.test(o.text)), ...l.filter(o => TSCHUESS.test(o.text))];
   function waehle(i) {
     const b = blatt, o = b?.wahl?.[i];
     if (!o || b.art !== 'rede') return;
@@ -459,7 +462,7 @@ export function createWelt(env0) {
     if (!r.ok) return sag(r.sagt || 'Geht gerade nicht.');
     const t = [r.sagt, r.weiter?.sagt].filter(Boolean).join(' ');
     if (!t && !r.weiter) { zu(); return r.tun && tun(r.tun, b.knoten.quelle); }
-    blatt = { ...b, text: t, knoten: r.weiter || b.knoten, wahl: r.weiter?.wahl || [], dann: r.tun || null }; ui?.blatt(blatt);
+    blatt = { ...b, text: t, knoten: r.weiter || b.knoten, wahl: ordne(r.weiter?.wahl || []), dann: r.tun || null }; ui?.blatt(blatt);
   }
   function weiter() { const b = blatt; zu(); if (b?.dann) tun(b.dann, b.knoten?.quelle); }
   function oeffneKarte(id, sagt = '', um = null) {

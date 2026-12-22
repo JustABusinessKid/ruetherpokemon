@@ -65,3 +65,8 @@ test('Durchsagen: Mit Ansicht kommen sie nacheinander und keine geht verloren; w
   s.length = 0; const wann = []; for (let i = 0; i < 60; i++) { const n = s.length; t += 500; welt.takt(500); if (s.length > n) wann.push(s.length - n); }
   assert.ok(wann.every(n => n === 1), 'höchstens eine Meldung je Schritt');
 });
+test('Gespräch: „Nichts, danke.“ steht unten, auch wenn andere Pakete etwas anhängen, und jede Option tut, was draufsteht', () => {
+  const T = testWelt({ sats: 5000 }); T.view('personal', 6, 5); T.welt.stelle({ zeit: '11:00', tag: 'mi' });
+  const w = T.welt.sprich('entdecken-ferrer').wahl; assert.match(w.at(-1).text, /^Nichts, danke/);
+  const i = w.findIndex(o => /^Trinkgeld geben/.test(o.text)), n = T.e.sats; T.welt.waehle(i); assert.equal(T.e.sats, n - 100);
+});

@@ -29,7 +29,7 @@ const augen = (T, id) => { zu(T); T.welt.sprich(id); return waehle(T, /Unter vie
 
 test('Notausgang anhang: Trinkgeld und „Unter vier Augen“ hängen an jeder Figur mit dem Tag personal, eigene Optionen bleiben vorn, nichts doppelt', () => {
   const T = welt();
-  T.welt.sprich('gaeste-kellner'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Nichts', 'Trinkgeld geben (100 Sats)', 'Unter vier Augen …']); zu(T);
+  T.welt.sprich('gaeste-kellner'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Trinkgeld geben (100 Sats)', 'Unter vier Augen …', 'Nichts'], 'Verabschieden steht unten'); zu(T);
   T.welt.sprich('gaeste-barmann'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Trinkgeld geben', 'Unter vier Augen …'], 'eigenes Trinkgeld geht vor'); zu(T);
   T.welt.sprich('gaeste-security'); assert.equal(T.welt.blatt.wahl.length, 2, 'auch wer kein Gespräch hat'); zu(T);
   const def = { id: 'x', tags: ['gast'], rede: [{ sagt: 'a' }] }; assert.equal(K.mitAnhang(def), def, 'ohne Merkmal unverändert');

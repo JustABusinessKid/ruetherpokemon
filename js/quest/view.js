@@ -2415,7 +2415,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
         if (!f) break;
         y = f.y - hh - 2;
       }
-      if (welt) { if (namen.some(q => Math.abs(q.x - s.x) < q.hw + hw && Math.abs(q.y - y) < q.hh + hh - 3)) continue; namen.push({ x: s.x, y, hw, hh }); } // ibiza:welt  Gedränge: lieber ein Name weniger als zwei übereinander
+      if (welt) { if (namen.some(q => (Math.abs(q.x - s.x) < q.hw + hw && Math.abs(q.y - y) < q.hh + hh - 3) || (q.t === l.t && Math.hypot(q.x - s.x, q.y - y) < 90))) continue; namen.push({ x: s.x, y, hw, hh, t: l.t }); } // ibiza:welt  Gedränge: lieber ein Name weniger als zwei übereinander
       pixelText(l.t, Math.round(s.x), Math.round(y), l.color, l.size);
     }
     fx.bubbles = fx.bubbles.filter(b => gt - b.born < b.ms);
