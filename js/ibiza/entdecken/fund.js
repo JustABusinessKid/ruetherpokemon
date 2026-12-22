@@ -126,7 +126,7 @@ export const verlorenHeute = (k, f) => rnd(k.l.tag, hashStr(f.kurz)) < P(f) && (
 export const vermisst = k => F.filter(f => verlorenHeute(k, f));
 HINWEISE.spur = (k, wer = '') => { const v = vermisst(k); if (!v.length) return ''; const f = v[Math.floor(rnd(k.l.tag, 99, Math.floor(k.l.min / 30)) * v.length)]; return `${wer ? `${wer}: ` : ''}Richtung ${f.gegend.replace(/^(am|an der|im|in der|auf der) /, '')}. Da liegt etwas.`; };
 
-const abgabe = f => ({ text: `${f.name} abgeben`, wenn: { hat: DING(f) }, kostet: { [DING(f)]: 1 }, sagt: f.zimmer ? 'Mit Zimmeranhänger. Das hätten Sie auch selbst hinbringen können. Aber gut: eingetragen.' : f.von ? `Eingetragen. Gehört ${f.von.name}, das wissen wir hier schon.` : 'Eingetragen. Wenn sich in drei Tagen niemand meldet, gehört es dem Haus.',
+const abgabe = f => ({ text: `${f.name} abgeben`, wenn: { hat: DING(f) }, kostet: { [DING(f)]: 1 }, sagt: f.zimmer ? 'Mit Zimmeranhänger. Das hätten Sie auch selbst hinbringen können. Aber gut: eingetragen.' : f.von ? `Eingetragen. Vermisst von: ${f.von.name}. Das wissen wir hier schon.` : 'Eingetragen. Wenn sich in drei Tagen niemand meldet, gehört es dem Haus.',
   wirkung: [{ wirkung: { ruf: { personal: 1 }, zaehle: [E('zurueck'), E('buero')], laune: 2, tagebuch: `${f.name} im Fundbüro abgegeben.` } }, { wenn: { nicht: { flag: { [VERMERK]: 3 } } }, wirkung: { sats: Math.round(f.lohn * 0.4) } }, { wenn: { flag: { [VERMERK]: 3 } }, wirkung: { sats: Math.round(f.lohn * 0.15), sagt: 'Wegen der Vermerke: gekürzter Finderlohn.' } }] });
 function wachen(f) {
   const v = f.von, d = DING(f), auf = E(`auf-${f.kurz}`);
@@ -141,7 +141,7 @@ function wachen(f) {
         { text: 'Nein. Nie gesehen.', sagt: v.zweifel, wirkung: { merkeBei: { [v.figur]: { luege: '+1' } }, zaehle: E('behalten') } }, ...gegen] }] } },
     { id: E(`su-${f.kurz}`), ...wer, wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: d } }, { einmal: auf }, { einmal: E(`su-${f.kurz}`) }), r: 2.6, frist: 0.7, pause: 12, ruft: v.frage,
       folge: { wirkung: [nichtErwischt, { einmal: E(`su-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
-        { text: 'Ich halte die Augen offen.', sagt: 'Danke. Sag Bescheid.', wirkung: { tagebuch: `Suchauftrag von ${v.name}: ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } }, { text: 'Keine Zeit.', sagt: v.zweifel }] }] } },
+        { text: 'Ich halte die Augen offen.', sagt: 'Danke. Sag Bescheid.', wirkung: { tagebuch: `Suchauftrag (${v.name}): ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } }, { text: 'Keine Zeit.', sagt: v.zweifel }] }] } },
     ...(v.spaeter ? [{ id: E(`sp-${f.kurz}`), ...wer, wenn: und(k => k.s.merk[v.figur]?.fundtag < k.l.tag, { nicht: { hat: d } }, { nie: E(`sp-${f.kurz}`) }), r: 3, frist: 0.8, pause: 30, ruft: 'Da bist du ja!',
       folge: { wirkung: [nichtErwischt, { nie: E(`sp-${f.kurz}`), tagebuch: `${v.name} hat sich für ${f.name} revanchiert.` }], rede: [{ sagt: v.spaeter.sagt, wahl: [{ text: 'Danke!', wirkung: v.spaeter.wirkung }] }] } }] : []),
     ...(tragbar(f) ? [{ id: E(`er-${f.kurz}`), ...wer, wenn: { traegt: d }, r: 5, frist: 1.4, pause: 40, ruft: v.meins,
@@ -216,7 +216,7 @@ const ferrerRede = [
 function gast(g) {
   const meine = F.filter(f => f.von?.figur === E(g.kurz));
   return { id: E(g.kurz), name: g.name, bild: B(`g-${g.kurz}`), zeigName: true, tags: ['gast'], tag: g.tag, nah: g.nah, plausch: g.plausch,
-    rede: [...meine.map(f => ({ wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: DING(f) } }, { einmal: E(`auf-${f.kurz}`) }, { einmal: E(`su-${f.kurz}`) }), sagt: `${f.von.frage} ${f.von.wo}`, wirkung: { einmal: E(`su-${f.kurz}`), tagebuch: `Suchauftrag von ${g.name}: ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } })), ...g.rede] };
+    rede: [...meine.map(f => ({ wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: DING(f) } }, { einmal: E(`auf-${f.kurz}`) }, { einmal: E(`su-${f.kurz}`) }), sagt: `${f.von.frage} ${f.von.wo}`, wirkung: { einmal: E(`su-${f.kurz}`), tagebuch: `Suchauftrag (${g.name}): ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } })), ...g.rede] };
 }
 const GAESTE = [
   gast({ kurz: 'petersen', name: 'Frau Petersen', tag: plan([{ von: '05:30', weg: true }, { von: '08:00', ort: 'la-sal-terrasse', platz: 'sitz', tut: 'frühstückt und legt Wurst zur Seite' }, { von: '10:30', ort: 'garten-palace', platz: 'sitz', tut: 'wartet auf die Katzen' }, { von: '13:00', ort: 'lobby-palace.piacere', platz: 'theke' }, { von: '15:00', ort: 'garten-palace', platz: 'sitz', tut: 'wartet auf die Katzen' }, { von: '19:00', ort: 'la-sal-terrasse', platz: 'sitz' }, { von: '21:30', weg: true }], { ort: 'lobby-palace.sitzgruppe', platz: 'sitz' }),

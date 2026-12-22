@@ -24,7 +24,7 @@ test('Fotoalbum: große Zahl, draußen und in jedem Innenraum, viele mit Bedingu
 test('Jedes Motiv: Stelle erreichbar, ohne Kamera und ohne Bedingung unsichtbar, unter der Bedingung fotografierbar', () => {
   const kahn = new Set(); // Wasserfelder, die man vom Bootssteg aus erreicht
   for (const m of MOTIVE.filter(x => x.stelle)) {
-    const T = frisch({ sats: 9000, team: [...new Set([m.wenn?.team, 'christian', 'hildegard', 'viktor'].filter(Boolean))].slice(0, 3) }), p = REG.punkte.get(M(m)), f = punktFeld(p), boot = !Array.isArray(m.stelle);
+    const T = frisch({ sats: 9000, team: [...new Set([m.wenn?.team, 'christian', 'hildegard', 'viktor'].filter(Boolean))].slice(0, 3) }), p = REG.punkte.get(M(m)), f = punktFeld(p), boot = !!m.wenn?.fahrzeug;
     if (boot) {
       stell(T, 'out', 100, 188); T.welt.stelle({ wetter: 'schoen', zeit: '10:00' });
       assert.ok(T.welt.steigEin(BOOT), 'im Boot');

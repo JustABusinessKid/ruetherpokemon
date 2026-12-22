@@ -47,7 +47,8 @@ function tier(t) {
       { wenn: { merk: { freund: 1 } }, r: 3, sagt: laut[0], einmal: 'besuch' },
       { r: t.scheu ?? A.scheu, flieht: A.flieht ?? 5, einmal: 'besuch' }])];
   return {
-    figur: { id, name: t.name, bild, zeigName: true, tags: ['tier', t.art], ...(t.n && { n: t.n, zusammen: true, versatz: 0 }), tag: t.tag, nah,
+    figur: { id, name: t.name, bild, zeigName: !t.n, // eine Bande trägt ihren Namen nicht fünfmal übereinander
+      tags: ['tier', t.art], ...(t.n && { n: t.n, zusammen: true, versatz: 0 }), tag: t.tag, nah,
       rede: [{ wenn: { nicht: { gesammelt: { [TIERE]: id } } }, sagt: t.erst, wirkung: { sammle: { [TIERE]: id }, zaehle: E('tier') }, wahl }, { sagt: stufe, wahl }] },
     eintrag: { id, name: t.name, text: t.text, geheim: true, bild },
   };
@@ -172,9 +173,9 @@ export default {
     brotkorb('wine', 'first-wine-terrasse', 3, 'Brot zum Wein. Der Wein war schon weg.'),
     { id: E('feigenbaum'), ort: 'sa-figuera', platz: 'schirm', i: 2, name: 'Feigenbaum', zeichen: 'hand', klein: true, wenn: { einmal: E('feigenbaum') },
       tun: { wirkung: { gib: { [FEIGE]: 2 }, einmal: E('feigenbaum'), sonne: 2 }, sagt: 'Zwei reife Feigen. Sa Figuera heißt nicht umsonst so.' } },
-    // Salinen: Flamingos stehen nur während des Ereignisses im Wasser; von der Bank aus beobachtet man sie
-    ...[[22, 69], [20, 70], [21, 72], [23, 71]].map((at, i) => ({ id: E(`flamingo-${i}`), karte: 'out', at, passiv: true, bild: B('t-flamingo'), wenn: { ereignis: E('flamingos') } })),
-    { id: E('salinenbank'), karte: 'out', at: [36, 70], name: 'Blick über die Salinen', zeichen: 'stern', rede: [
+    // Salinen: Flamingos stehen nur während des Ereignisses im Wasser; vom Ufer hinter der Hecke aus beobachtet man sie
+    ...[[30, 61], [31, 60], [29, 63], [28, 61], [27, 64]].map((at, i) => ({ id: E(`flamingo-${i}`), karte: 'out', at, passiv: true, bild: B('t-flamingo'), wenn: { ereignis: E('flamingos') } })),
+    { id: E('salinenbank'), karte: 'out', at: [34, 62], zu: 'salinen', name: 'Blick über die Salinen', zeichen: 'stern', rede: [
       { wenn: { ereignis: E('flamingos'), nicht: { gesammelt: { [TIERE]: E('flamingos') } } }, sagt: 'Im flachen Wasser stehen Flamingos. Rosa, reglos, auf einem Bein.', wirkung: { sammle: { [TIERE]: E('flamingos') }, erholung: 4, zaehle: E('tier') } },
       { wenn: { ereignis: E('flamingos') }, sagt: 'Die Flamingos sind da. Einer wechselt das Bein. Sonst passiert nichts. Es ist herrlich.', wirkung: [{ wenn: { einmal: E('flamingoruhe') }, wirkung: { einmal: E('flamingoruhe'), erholung: 5, laune: 3 } }] },
       { sagt: 'Salz, Wasser, Wind. Die Flamingos kommen früh am Morgen und zur Dämmerung. Ramón, der Esel, weiß das. Er sagt nur nichts.' }] },

@@ -30,7 +30,7 @@ test('In jeder Ecke passt jemand auf: gesehen, angesprochen, Zähler; „Gehen�
   for (const o of ECKEN) {
     const r = erwischen(o); assert.ok(r, `${o.kurz}: hier wird man nie erwischt`);
     const { T } = r;
-    assert.ok(T.welt.blatt.art === 'rede' && T.welt.stand.zaehler[E(`ertappt-${o.kurz}`)] === 1, `${o.kurz} um ${r.z}`);
+    assert.ok(T.welt.blatt.art === 'rede' && T.welt.stand.zaehler[`wache:${E(`wache-${o.kurz}`)}`] === 1, `${o.kurz} um ${r.z}`);
     assert.ok(T.welt.blatt.wahl.length >= 4, 'Ausreden, Rennen, Gehen'); assert.equal(T.welt.blatt.text, o.sagt);
     const ruf = T.welt.stand.ruf.personal || 0; waehle(T, 'Schon gut, ich gehe.');
     assert.ok(T.welt.stand.ruf.personal < ruf && !(T.welt.stand.flags[VERMERK] > 0), 'beim ersten Mal nur Ruf');

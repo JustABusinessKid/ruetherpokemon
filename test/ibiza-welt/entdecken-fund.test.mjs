@@ -147,6 +147,6 @@ test('Suchauftrag: Wer etwas vermisst, spricht die Gruppe am selben Tag an und s
     aufTag(T, tag, '09:20');
     const b = treffen(T, f.von.figur, esc(f.von.wo)); assert.ok(b, `${f.kurz}: kein Suchauftrag`);
     if (b.wahl.length) waehle(T, 'Ich halte die Augen offen.');
-    assert.ok(T.welt.stand.buch.some(x => x.text.startsWith('Suchauftrag von') && x.text.includes(f.gegend)) && T.welt.stand.zaehler[E('auftrag')] === 1, f.kurz);
+    assert.ok(T.welt.stand.buch.some(x => x.text.startsWith('Suchauftrag (') && x.text.includes(f.gegend)) && T.welt.stand.zaehler[E('auftrag')] === 1, f.kurz);
   }
 });

@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 18: die Motive des Fotoalbums, nur Daten. Die Logik (Kamera, Blitz, Reaktionen, Kapitel, Tipps)
 // steht in fotos.js. Ein Motiv: [Kürzel, Name, Stelle, Bedingung, Text im Album, Tipp aus dem Mund einer Figur]. Stelle: [ort, platz, i, was]
-// (ein Feld daneben) oder { at: [x, y] } (auf dem Wasser). Porträts haben statt der Stelle die Figur und wo sie sich knipsen lässt.
+// (ein Feld daneben) oder { at: [x, y] } (festes Feld, meist auf dem Wasser). Porträts haben statt der Stelle die Figur und wo sie sich knipsen lässt.
 import { E, KITTEL, SARDINE, SCHOEN, TELE } from './hilfen.js';
 const z = (a, b, mehr = {}) => ({ zeit: [a, b], ...mehr });
 const N = w => ({ wetter: w }), BOOT = { fahrzeug: true };
@@ -133,7 +133,7 @@ export const KAPITEL = [
   ] },
   { id: 'tiere', name: 'Vor der Linse', lohn: { sats: 1200, gib: { [SARDINE]: 2 } }, lohnText: '1.200 Sats und Sardinen', motive: [
     ['eselgrinsen', 'Eselgrinsen', null, null, 'Oberlippe hoch, alle Zähne. Das Bild des Urlaubs.', 'Ramón, der Esel am Salzsee, grinst. Aber nur für Freunde.'],
-    ['flamingobein', 'Achtmal ein Bein', ['salinen', 'sitz', 0], { ereignis: E('flamingos') }, 'Acht Flamingos, acht Beine. Die anderen sind im Bauch.', 'Am Salzsee stehen Flamingos. Früh um sechs und wieder zur Dämmerung.'],
+    ['flamingobein', 'Achtmal ein Bein', { at: [33, 64], zu: 'salinen' }, { ereignis: E('flamingos') }, 'Acht Flamingos, acht Beine. Die anderen sind im Bauch.', 'Am Salzsee stehen Flamingos. Früh um sechs und wieder zur Dämmerung.'],
   ], portraets: [
     ['p-tigre', 'Tigre, im Dienst', E('tigre'), null, 'Er bewacht den Hof. Gegen wen, entscheidet er täglich neu.', 'Der rote Kater abends auf der Terrasse La Sal. Erst füttern, dann Foto.', 'Mrau. (Er setzt sich gerade hin.)', 1],
     ['p-senora', 'Señora Miau, am Tisch', E('senora'), null, 'Serviette liegt links. Sie hat Manieren.', 'Eine graue Dame frühstückt täglich auf der Terrasse La Sal. Auf vier Pfoten.', 'Miau. (Von links, bitte.)', 1],
