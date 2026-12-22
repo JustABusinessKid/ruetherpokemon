@@ -48,15 +48,14 @@ export function neben(ort, platz = null, i = 0, was = null) {
   const O = ORTE[ort], N = erreichbar(O.map), s = platz ? stellenVon(ort, platz, was)[i] : [(O.rect[0] + O.rect[2] + 1) / 2, (O.rect[1] + O.rect[3] + 1) / 2];
   if (!s) throw new Error(`entdecken: ${ort} hat keine Stelle ${platz} ${was ?? ''} Nr. ${i}`);
   const kand = [], r = platz ? 7 : Math.max(O.rect[2] - O.rect[0], O.rect[3] - O.rect[1]);
-  for (let y = Math.floor(s[1]) - r; y <= s[1] + r; y++) for (let x = Math.floor(s[0]) - r; x <= s[0] + r; x++) {
-    if (x < O.rect[0] || x > O.rect[2] || y < O.rect[1] || y > O.rect[3] || !N.frei(x, y) || vergeben.has(`${O.map}:${x},${y}`)) continue;
-    kand.push([x, y, Math.hypot(x + 0.5 - s[0], y + 0.5 - s[1])]);
-  }
+  for (let y = Math.floor(s[1]) - r; y <= s[1] + r; y++) for (let x = Math.floor(s[0]) - r; x <= s[0] + r; x++)
+    if (N.frei(x, y) && !vergeben.has(`${O.map}:${x},${y}`)) kand.push([x, y, Math.hypot(x + 0.5 - s[0], y + 0.5 - s[1])]);
   kand.sort((a, b) => a[2] - b[2]);
-  const f = kand.find(k => ortBei(O.map, k[0], k[1]) === ort) || kand[0];
+  const drin = kand.filter(([x, y]) => x >= O.rect[0] && x <= O.rect[2] && y >= O.rect[1] && y <= O.rect[3]); // sonst (Becken ohne Rand) das nächste Feld daneben
+  const f = drin.find(k => ortBei(O.map, k[0], k[1]) === ort) || drin[0] || kand[0];
   if (!f) throw new Error(`entdecken: ${ort} hat kein freies Feld`);
   vergeben.add(`${O.map}:${f[0]},${f[1]}`);
-  return { karte: O.map, at: [f[0], f[1]] };
+  return { karte: O.map, at: [f[0], f[1]], zu: ort }; // zu: zu welchem Ort der Punkt gehört (für die Zählung im Test)
 }
 
 // ---------- eigener Teil im Spielstand (k.s.pakete.entdecken) ----------
