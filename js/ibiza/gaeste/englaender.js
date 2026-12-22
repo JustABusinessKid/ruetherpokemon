@@ -112,10 +112,10 @@ const WHITE = { pool: 'pool-white-island', bar: 'olivera', kneipe: 'savina.savin
   shop: 'shop-wi.regale', vor: 'first-wine-terrasse', heimweg: 'vorfahrt-white-island', sammel: 'vorfahrt-white-island' };
 
 const gruppe = (id, n, P, x = {}) => figur({ id, name: 'Engländer', n, versatz: 20, tags: ['englaender', 'gast'], look: { hemd: '#FFFFFF' }, plan: plan(P), vor: VOR, wahl: WAHL, nah: NAH, plausch: PLAUSCH,
-  ueberall: [{ ...ALARM, ort: P.sammel }], sonst: 'All right?', ...x });
+  ueberall: [{ ...ALARM, ort: P.sammel }], sonst: 'All right?', warte: ['Here first. Again. It’s not a skill, it’s a calling.', 'When’s it start? Have we got time for one?'], ...x });
 
 // Junggesellen: sieben in rosa Hemden, immer zusammen. Schlafen morgens am Strand, trinken ab mittags aus Eimern.
-const JGA = figur({ id: 'gaeste-junggesellen', name: 'Junggeselle', n: 7, zusammen: true, tags: ['englaender', 'gast', 'jga'], look: { hemd: '#F28FB0', hut: 'kappe' }, vor: VOR, wahl: WAHL, nah: NAH, sonst: 'Stag do, mate. Don’t ask.',
+const JGA = figur({ id: 'gaeste-junggesellen', name: 'Junggeselle', n: 7, zusammen: true, tags: ['englaender', 'gast', 'jga'], look: { hemd: '#F28FB0', hut: 'kappe' }, vor: VOR, wahl: WAHL, nah: NAH, sonst: 'Stag do, mate. Don’t ask.', warte: ['Seven of us signed up. Six showed. Gary!', 'We’re stretching. This is stretching. With a bucket.'],
   plausch: [['Where’s Gary?', 'Which Gary?'], ['Who’s got the room key?', 'Who’s got the room?'], ['He’s getting married Saturday.', 'Does she know what he’s like?', 'That’s why it’s Saturday. Before she finds out.']],
   ueberall: [{ ...ALARM, ort: 'vorfahrt-palace' }, { wenn: { ereignis: 'weltlauf-jga' }, ort: 'xtra-time-terrasse', als: { hand: 'krug', bewegt: 'jubelt', rot: 0.8 }, tut: 'feiert den Junggesellenabschied', sag: ['GARY! GARY! GARY!', 'He’s tied to a sunbed somewhere. It’s tradition.'] }],
   plan: [

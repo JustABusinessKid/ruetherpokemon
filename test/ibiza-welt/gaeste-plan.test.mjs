@@ -129,6 +129,15 @@ test('Ereignisse werfen Tagesabläufe um: jede Animation und jedes fremde Ereign
   }
 });
 
+test('Zum Beginn einer Animation ist die Runde schon da: Animateure und Gäste sind vorher losgegangen und warten am Ort', () => {
+  for (const P of PROGRAMM) {
+    const w = P.wenn?.wetter === 'nass' ? 'regen' : 'schoen', vorher = um(P.um, P.tage[0], w, -4), wartet = meine.filter(f => /wartet, bis es losgeht/.test(eintrag(f, vorher)?.tut || ''));
+    assert.ok(wartet.length >= 3, `${P.id}: ${wartet.length} warten`);
+    const da = wartet.filter(f => { const p = F.stand(W, f, um(P.um, P.tage[0], w, 2), { n: 9 }); const e = eintrag(f, um(P.um, P.tage[0], w, 25)), O = K.ORTE[e.ort]; return p && p.karte === O.map && p.x >= O.rect[0] - 1 && p.x <= O.rect[2] + 2 && p.y >= O.rect[1] - 1 && p.y <= O.rect[3] + 2; });
+    assert.ok(da.length >= wartet.length * 0.5, `${P.id}: nur ${da.length} von ${wartet.length} sind zum Beginn da`);
+  }
+});
+
 test('Jede Stelle der Pläne ist mit der Wegsuche des Spiels zu Fuß erreichbar, auch in den Salinen (Notausgang figuren.js)', () => {
   const start = {}, gesehen = new Map();
   for (const [id, G] of Object.entries(W.N.G)) { const t = id === 'out' ? { x: 62, y: 60 } : W.N.kanten[id][0]; start[id] = F.naheFrei(G, t.x, t.y, 9); }

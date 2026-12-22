@@ -14,7 +14,7 @@ const TASCHEN = { text: 'Kurz auf die Sachen aufpassen', wenn: { einmal: 'gaeste
 
 // ---------- Rentnerpaare: als Erste beim Frühstück, Reihe zwei, Kaffee um halb vier, Bingo ganz vorn ----------
 const R = 'gaeste-rentner';
-const rentner = (id, P) => figur({ id, name: 'Rentnerpaar', n: 2, zusammen: true, tags: ['gast', 'rentner'], look: { haar: '#E8E0D0', kurz: false, hut: 'stroh' }, sonst: 'Schönen Tag noch.',
+const rentner = (id, P) => figur({ id, name: 'Rentnerpaar', n: 2, zusammen: true, tags: ['gast', 'rentner'], look: { haar: '#E8E0D0', kurz: false, hut: 'stroh' }, sonst: 'Schönen Tag noch.', warte: ['Eine halbe Stunde vorher. Dann hat man die Wahl beim Platz.', 'Es fängt gleich an. Wir üben schon einmal das Stehen.'],
   ueberall: [alarm(SAMMEL[P.seite], ['Wir waren als Erste draußen. Wie beim Frühstück.', 'Im Notfall nicht den Aufzug benutzen. Steht da. Liest keiner.'])],
   vor: [{ id: 'komplize', wenn: TUCH_HEUTE, einmal: 'tag', sagt: 'Wir haben das gesehen. Mit dem Handtuch. … Gut so. Um zwanzig nach sechs sind die wieder im Bett, da guckt keiner.', wirkung: { laune: 3, merkeBei: { [R]: { komplize: '+1' } } } }],
   wahl: [
@@ -70,7 +70,7 @@ const RENTNER = [rentner(R, RP), rentner(`${R}-2`, { ...RP, fluegel: 'wing-3000'
 
 // ---------- Familien: vier Leute, immer zusammen, der Tag richtet sich nach den Kindern ----------
 const FA = 'gaeste-familie';
-const familie = (id, P) => figur({ id, name: 'Familie', n: 4, zusammen: true, tags: ['gast', 'familie-gast'], look: {}, sonst: 'Moment. Wo ist der Kleine?',
+const familie = (id, P) => figur({ id, name: 'Familie', n: 4, zusammen: true, tags: ['gast', 'familie-gast'], look: {}, sonst: 'Moment. Wo ist der Kleine?', warte: ['Gleich geht es los. Gleich. Nein, gleich heißt nicht jetzt.', 'Wer noch mal muss, muss jetzt. … Alle. Natürlich.'],
   ueberall: [alarm(SAMMEL[P.seite], ['Eins, zwei. Beide da. Der Rest ist mir egal.', 'Nein, das ist kein Spiel. Doch, ihr dürft die Feuerwehr angucken.'])],
   wahl: [TASCHEN,
     BROT('Danke! Die haben seit zwanzig Minuten nichts gegessen. Bei denen ist das eine Hungersnot. Hier, davon haben wir zu viele.', { ...CHIP, merkeBei: { [FA]: { brot: '+1' } } }),
@@ -118,7 +118,7 @@ const FAMILIEN = [familie(FA, FP), familie(`${FA}-2`, { ...FP, fluegel: 'wing-20
 
 // ---------- Frühschwimmer: um sechs im Becken, dann Laufband, Salat, Aquajogging ----------
 const FS = 'gaeste-fruehschwimmer';
-const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.',
+const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.', warte: ['Ich wärme mich auf. Die anderen reden. Man sieht den Unterschied.'],
   ueberall: [alarm('vorfahrt-palace', 'Alarm? Ich bin im Trainingspuls. Ich bleibe in Bewegung.')],
   wahl: [
     { text: 'Eine Bahn mitschwimmen', wenn: { tut: 'zieht Bahnen, bevor die Handtücher kommen' }, sagt: 'Dann los. Rechts schwimmen, links überholen. Wir sind hier nicht im Kinderbecken.', tun: { aktivitaet: 'gaeste-bahnen' } },
@@ -160,7 +160,7 @@ const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: [
 
 // ---------- Paare: lange frühstücken, den ganzen Tag liegen, abends à la carte ----------
 const PA = 'gaeste-paar';
-const paar = (id, P) => figur({ id, name: 'Paar', n: 2, zusammen: true, tags: ['gast', 'paar'], look: {}, sonst: 'Wir sind im Urlaub.',
+const paar = (id, P) => figur({ id, name: 'Paar', n: 2, zusammen: true, tags: ['gast', 'paar'], look: {}, sonst: 'Wir sind im Urlaub.', warte: ['Er wollte nicht. Jetzt steht er hier. So läuft das bei uns.', 'Noch kann man gehen. Sie hält mich fest.'],
   ueberall: [alarm(SAMMEL[P.seite], ['Ist das eine Übung? Unsere Cocktails stehen noch am Pool.', 'Wenigstens stehen wir zusammen draußen.'])],
   wahl: [
     { text: 'Soll ich ein Foto von euch machen?', wenn: { einmal: 'gaeste-foto-heute' }, wirkung: { einmal: 'gaeste-foto-heute' }, chance: { basis: 0.7, zustand: { betrunken: -0.35, voll: -0.5 } },
@@ -211,7 +211,7 @@ const PAARE = [paar(PA, PP), paar(`${PA}-2`, { ...PP, fluegel: 'wing-5000', lieg
 
 // ---------- Leser: allein, mit Buch, an den stillen Orten der Anlage ----------
 const LE = 'gaeste-leser';
-const leser = (id, P) => figur({ id, name: 'Leser', n: 6, versatz: 30, tags: ['gast', 'leser'], look: { hand: 'buch', brille: true }, sonst: 'Mhm.',
+const leser = (id, P) => figur({ id, name: 'Leser', n: 6, versatz: 30, tags: ['gast', 'leser'], look: { hand: 'buch', brille: true }, sonst: 'Mhm.', warte: ['Ich sitze hier nur. Dass gleich etwas anfängt, ist Zufall.'],
   ueberall: [alarm(SAMMEL[P.seite], 'Ich war an der besten Stelle. Der Mörder wollte gerade gestehen.')],
   wahl: [
     { text: 'Was lesen Sie da?', sagt: ['Mord im All-inclusive. Der Täter ist der Animateur. Das weiß ich seit Seite neun.', 'Die Frau am Pool. Achthundert Seiten. Sie liegt seit siebenhundert am Pool.', 'Einen Reiseführer über Ibiza. Ich war noch nicht draußen.'] },
@@ -284,7 +284,7 @@ const SELFIE = figur({ id: SE, name: 'Selfie-Jäger', n: 5, versatz: 40, tags: [
 
 // ---------- Sportler: Tennis, Fußball, Volleyball, bei Regen Fitnessraum ----------
 const SP = 'gaeste-sportler';
-const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.',
+const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.', warte: ['Wir sind warm. Von uns aus kann es losgehen. Seit einer Stunde.', 'Ich dehne nur die Finger. Der Rest ist angeboren.'],
   ueberall: [alarm('vorfahrt-palace', 'Wir waren beim Stand von fünf zu vier. Das wird wiederholt.')],
   wahl: [
     { text: 'Darf ich mitspielen?', wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8 },

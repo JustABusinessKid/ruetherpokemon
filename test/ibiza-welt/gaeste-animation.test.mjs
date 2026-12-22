@@ -19,7 +19,7 @@ const album = T => Object.keys(S(T).alben['gaeste-stempel'] || {}).map(x => x.sl
 const punktVon = kurz => gaeste.punkte.find(p => p.id === `gaeste-spiel-${kurz}`);
 // Zum Beginn einer Animation springen, die Gruppe steht an ihrem Punkt
 function zu(T, kurz, { regen = false } = {}) {
-  const p = PROGRAMM.find(x => x.kurz === kurz.replace('-halle', '')), P = punktVon(kurz), O = K.ORTE[P.ort], s = K.stellen(P.ort, P.platz, P.was)[P.i ?? 0];
+  const p = PROGRAMM.find(x => x.kurz === kurz.replace('-halle', '')), P = punktVon(kurz), O = K.ORTE[P.ort], s = P.at || K.stellen(P.ort, P.platz, P.was)[P.i ?? 0];
   T.welt.stelle({ wetter: regen || p.wenn?.wetter === 'nass' ? 'regen' : 'schoen', ereignis: p.id });
   const G = F.baueNetz(T.env.karten).G[O.map], f = F.naheFrei(G, s[0], s[1], 6), v = T.view(O.map, f[0] + 0.5, f[1] + 0.5, 3);
   T.vor(1); T.vor(1); T.vor(1); T.welt.takt(1100);
@@ -185,8 +185,9 @@ test('Augenblicke, Kulisse und Musik: solange etwas läuft, sieht und hört man 
     assert.ok(T.welt.lage.ereignisse.includes(id), id); { const w = K.REG.ereignisse.get(id).wirkung, soll = [].concat(w).flatMap(q => [].concat((q.wirkung || q).effekt || [])).map(e => e.art); assert.deepEqual(T.welt.effekte.map(e => e.art), soll, `${id}: jeder Effekt findet seine Stelle`); assert.ok(T.welt.effekte.some(e => e.karte === karte), `${id}: Effekt im Bild`); }
     for (const e of ['boden', 'figuren', 'oben']) v.ebene.male(e, fakeG(), { x0: 0, y0: 0, x1: 224, y1: 224 }, 700);
   }
+  const N = frisch(); N.view('out', 60, 60); N.welt.stelle({ tag: 'mi', zeit: '11:05', wetter: 'schoen' }); for (let i = 0; i < 30; i++) { N.vor(1); assert.ok(!N.welt.lage.ereignisse.includes('gaeste-trockenwelle')); } N.welt.stelle({ zeit: '11:05', wetter: 'regen' }); for (let i = 0; i < 30; i++) { N.vor(1); assert.ok(!N.welt.lage.ereignisse.includes('gaeste-wasserwelle'), 'Augenblicke hängen am Wetter ihres Ereignisses'); }
   const T = frisch(); zu(T, 'wassergymnastik'); T.welt.takt(600); assert.match(T.welt.kulisse, /musik/, 'Musik am Becken');
-  const G = F.baueNetz(T.env.karten).G; for (const p of gaeste.punkte.filter(q => q.at)) assert.ok(G[p.karte].frei(p.at[0], p.at[1]) || G[p.karte].wasser(p.at[0], p.at[1]), `${p.id}: ${p.at}`);
+  const G = F.baueNetz(T.env.karten).G; for (const p of gaeste.punkte.filter(q => q.at)) { const g = G[p.karte || K.ORTE[p.ort].map]; assert.ok(g.frei(p.at[0], p.at[1]) || g.wasser(p.at[0], p.at[1]), `${p.id}: ${p.at}`); }
   for (const p of gaeste.punkte.filter(q => /tafel/.test(q.id))) { const O = K.ORTE[p.ort], s = K.stellen(p.ort, p.platz, p.was)[0], Q = frisch(); Q.view(O.map, s[0], s[1]); Q.welt.stelle({ zeit: '08:00', tag: 'mo' }); Q.welt.takt(1100); assert.match(Q.welt.punkt(p.id)?.text || '', /Montag: /, p.id); }
 });
 

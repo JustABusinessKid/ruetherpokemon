@@ -1,8 +1,10 @@
 // Ibiza-Welt, Paket „gaeste“: Baukasten. Aus einem Plan mit Sprüchen werden Tagesablauf (tag) und Gespräch (rede) einer Figur.
 // Jeder Planeintrag, an dem die Figur in der Welt ist, trägt tut (was sie dort tut) und sag (ihr Spruch dort):
+//   warte: Spruch, während sie auf den Beginn einer Animation wartet
 //   sag: 'Text' | ['Text', …] | { '<ort>': 'Text', … } (bei Runden: je Ort der Runde ein eigener Spruch)
 // So hat jede Figur zu jedem Ort und jeder Phase ihres Plans einen eigenen Spruch (test/ibiza-welt/gaeste-plan.test.mjs prüft es).
 import { minuten, hhmm, TAG1 } from '../kern.js';
+import { PROGRAMM_BY_ID } from './programm.js';
 
 export const SONNE = { wetter: 'schoen' };
 const und = (a, b) => (a && b ? { alle: [a, b] } : a || b);
@@ -10,7 +12,7 @@ const und = (a, b) => (a && b ? { alle: [a, b] } : a || b);
 export const wetter = (von, draussen, drinnen) => [{ von, ...draussen, wenn: und(draussen.wenn, SONNE) }, { von, ...drinnen }];
 // Sondereinträge (sonder: true): gelten nur während eines Ereignisses bzw. an bestimmten Wochentagen. Hat eine Zeit nur solche, setzt
 // der Baukasten dahinter fort, was vorher galt (sonst endete der Anspruch auf den Platz mit der Zeit des Sondereintrags).
-export const bei = (von, ereignis, e) => ({ von, ...e, wenn: und({ ereignis }, e.wenn), sonder: true });   // nur während dieses Ereignisses
+export const bei = (von, ereignis, e) => ({ von, ...e, wenn: und({ ereignis }, e.wenn), sonder: true, vorher: { id: ereignis, wenn: e.wenn } });   // nur während dieses Ereignisses
 export const am = (von, tag, e) => ({ von, ...e, wenn: und({ tag }, e.wenn), sonder: true });              // nur an diesen Wochentagen
 export const WEG = von => ({ von, weg: true });
 function fortsetzen(plan) {
@@ -21,7 +23,7 @@ function fortsetzen(plan) {
     if (eigen.length) std = eigen;
     out.push(...hier, ...(eigen.length ? [] : std.map(({ legt, ...e }) => ({ ...e, von }))));
   }
-  return out.map(({ sonder, ...e }) => e);
+  return out.map(({ sonder, vorher, ...e }) => e);
 }
 
 // Runden schon hier in einzelne Einträge auflösen: So lassen sich Einträge, die den ganzen Tag gelten (ueberall: Feueralarm),
@@ -35,10 +37,16 @@ function schritte(plan) {
   }
   return out;
 }
+// Wer bei einer Animation mitmacht, geht schon frueher Urlaubsminuten vorher los und wartet dort: So ist zum Beginn die Runde komplett, und
+// man sieht die Leute hinziehen. Ein Ereignis gilt erst ab seinem Beginn, darum hängt der Hinweg an Wochentag und Wetter des Programms.
+const hinweg = (plan, warte, frueher) => plan.flatMap(e => {
+  const P = warte && e.vorher && PROGRAMM_BY_ID[e.vorher.id];
+  return P ? [{ ...e, von: hhmm(minuten(P.um) - frueher), wenn: und(und({ tag: P.tage }, P.wenn), e.vorher.wenn), vorher: null, als: { ...e.als, bewegt: undefined }, tut: 'wartet, bis es losgeht', sag: warte }, { ...e, von: P.um }] : [e];
+});
 // → Figur für das Paket. vor: Gesprächseinträge vor den Sprüchen des Plans (Gedächtnis, Ruf, Ereignisse), wahl: Optionen unter jedem
 // Spruch, ueberall: Planeinträge ohne von, die zu jeder Zeit gelten, in der die Figur in der Welt ist (mit eigener Bedingung)
-export function figur({ plan, vor = [], wahl = [], sonst = '…', ueberall = [], ...rest }) {
-  const flach = fortsetzen(schritte(plan)), da =[...new Set(flach.filter(e => !e.weg).map(e => e.von))];
+export function figur({ plan, vor = [], wahl = [], sonst = '…', ueberall = [], warte = null, frueher = 28, ...rest }) {
+  const flach = fortsetzen(hinweg(schritte(plan), warte, frueher)), da = [...new Set(flach.filter(e => !e.weg).map(e => e.von))];
   const alle = [...da.flatMap(von => ueberall.map(e => ({ von, ...e }))), ...flach];
   const tag = [], auto = [], gesehen = new Set();
   for (const { sag, ...t } of alle) {
