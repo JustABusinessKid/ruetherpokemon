@@ -186,7 +186,7 @@ test('Sats zurück bei Sieg: Leasing-Rate genau das Genommene, Upsell mit 10 % R
   assert.ok(s.satsLost > 0);
 });
 
-test('Stände öffnen montags und bleiben bis zum 25.3., der Boss-Rush steht nur am 25.3.; vorher und nachher ist nichts da', () => {
+test('Stände öffnen montags und bleiben bis zum 25.3., der Boss-Rush steht am 25.3. und drei Tage Nachfrist; vorher und nachher ist nichts da', () => {
   const offen = () => J.arenasNow().filter(a => a.jahr === 'm03-expo').map(a => a.id);
   at('2027-02-28T23:59'); assert.deepEqual(offen(), []);
   at('2027-03-01T00:00'); assert.deepEqual(offen(), STAENDE.slice(0, 1));
@@ -197,7 +197,9 @@ test('Stände öffnen montags und bleiben bis zum 25.3., der Boss-Rush steht nur
   at('2027-03-24T23:59'); assert.deepEqual(offen(), STAENDE);
   at('2027-03-25T00:00'); assert.deepEqual(offen(), [...STAENDE, 'm03-rush']);
   at('2027-03-25T23:59'); assert.deepEqual(offen(), [...STAENDE, 'm03-rush']);
-  at('2027-03-26T00:00'); assert.deepEqual(offen(), []);
+  at('2027-03-26T00:00'); assert.deepEqual(offen(), ['m03-rush'], 'die Stände sind zu, der Boss-Rush hat drei Tage Nachfrist (nach: 3)');
+  at('2027-03-28T23:59'); assert.deepEqual(offen(), ['m03-rush']);
+  at('2027-03-29T00:00'); assert.deepEqual(offen(), []);
   for (const d of ['2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22']) assert.equal(new Date(`${d}T12:00`).getDay(), 1, `${d} ist ein Montag`);
   // virtuell wie Moshes Anzeige: kein Ort, kein Charter, erreichbar über den Event-Screen
   at('2027-03-25T12:00');

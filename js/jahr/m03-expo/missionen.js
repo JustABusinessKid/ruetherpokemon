@@ -26,7 +26,7 @@ export default {
       { id: 'modul4', title: 'Modul 4: Moshe', text: 'Woche 4, ab Montag, 22.3.: „Leben wie in Dubai.“ Der Meister selbst.', missions: ['m03-kulisse', 'm03-masterclass'], reward: COACH },
     ],
     // Stundenplan: jedes Modul beginnt montags (der Text des Kapitels nennt Woche und Datum, sichtbar erst ab diesem Tag), das Finale ist
-    // am letzten Tag und wird vorher nirgends genannt. Missionen 4.000 Sats, Finale 12.000.
+    // am letzten Tag und wird vorher nirgends genannt (nach: 3 = noch drei Tage danach spielbar, js/jahr/kern.js „Nachfrist“). Missionen 4.000 Sats, Finale 12.000.
     missions: {
       'm03-lambo': { from: '2027-03-01', sats: 4000, face: 'christian', team: { min: 1, max: 3, exclude: ['christian'], hint: 'Bis zu 3 Rüther. Christian steht schon am Lambo.' } },
       'm03-teilnehmer': { from: '2027-03-01', sats: 4000, solo: 'hildegard' },
@@ -35,7 +35,7 @@ export default {
       'm03-bot': { from: '2027-03-15', sats: 4000, face: 'micha', team: { fixed: ['micha', 'hildegard'] } },
       'm03-insider': { from: '2027-03-15', sats: 4000, solo: 'viktor' },
       'm03-kulisse': { from: '2027-03-22', sats: 4000, face: 'moshe', team: { min: 1, max: 3 } },
-      'm03-masterclass': { from: '2027-03-25', sats: 12_000, face: 'moshe', team: { min: 1, max: 3 } },
+      'm03-masterclass': { from: '2027-03-25', nach: 3, sats: 12_000, face: 'moshe', team: { min: 1, max: 3 } },
     },
     final: { text: 'Zertifikat „Zertifizierter Rabino Coach“' },
   }],

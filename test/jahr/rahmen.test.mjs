@@ -44,7 +44,7 @@ test('Ordner: jeder Monat hat seine Dateien für A (Missionen) und B (Welt); nic
   // dazu je Monat die ausführliche, abgenommene Planfassung aus dem Gesprächsprotokoll (Fundament 2): <monat>-plan.md, Juni als m06-plan.md
   // und der gemeinsame Auftrag an die Monats-Agenten (auftrag-monat.md); sonst liegt dort nichts
   for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^((${ids})-([ab]|plan)|m06-plan|auftrag-monat)\\.md$`), `docs/jahr/${f}`);
-  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs', 'naehte.test.mjs'];
+  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs', 'naehte.test.mjs', 'nachfrist.test.mjs', 'nachfrist-ui.test.mjs'];
   for (const f of ls('test/jahr/')) if (!eigen.includes(f)) assert.match(f, new RegExp(`^(${ids})-[ab]-[a-z0-9-]+\\.test\\.mjs$`), `test/jahr/${f}: Tests der Monate heißen <monat>-<a|b>-<name>.test.mjs`);
 });
 

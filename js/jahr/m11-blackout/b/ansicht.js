@@ -89,11 +89,12 @@ export function auftakt(api) {
   return api.popup({ title: 'Blackout', html: auftaktHtml(), buttons: [{ label: 'Licht suchen', primary: true }] });
 }
 // 27.11.: Die Farbe kommt zurück (Blende über dem ganzen Bild, die Karte blendet per CSS in Stufen auf), dann die Stromrechnung
-export const rechnungHtml = () => `<div class="m11b-szene">${reihe(true)}
+// heute = das Licht ging erst in der Nachfrist des Finales an (ab dem 1. Advent): Die Sperre gilt dann für den Rest dieses Tages
+export const rechnungHtml = (heute = false) => `<div class="m11b-szene">${reihe(true)}
   ${zeile('Hildegard', 'Christian. Die Stromrechnung. 21.000 Kilowattstunden in 27 Tagen.')}
   ${zeile('Christian', 'Das rechnet sich. Plus 70 Prozent.')}
-  ${zeile('Hildegard', 'Bis zum 1. Advent wirfst du hier kein Dosenbier mehr.')}
-  <p class="sub">Christians Dosenbier-Wurf ist bis zum 1. Advent gesperrt.</p></div>`;
+  ${zeile('Hildegard', heute ? 'Heute wirfst du hier kein Dosenbier mehr.' : 'Bis zum 1. Advent wirfst du hier kein Dosenbier mehr.')}
+  <p class="sub">Christians Dosenbier-Wurf ist ${heute ? 'heute' : 'bis zum 1. Advent'} gesperrt.</p></div>`;
 export async function lichtAn(api) {
   api.sfx('levelup'); api.haptic([40, 60, 80, 60, 160]);
   if (dom()) {
@@ -102,5 +103,5 @@ export async function lichtAn(api) {
     await new Promise(r => setTimeout(r, 3200));
     el.remove();
   }
-  return api.popup({ title: 'Licht an', icon: 'lightning', html: rechnungHtml(), buttons: [{ label: 'Weiter', primary: true }] });
+  return api.popup({ title: 'Licht an', icon: 'lightning', html: rechnungHtml(!api.z.aktiv), buttons: [{ label: 'Weiter', primary: true }] });
 }

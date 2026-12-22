@@ -52,7 +52,7 @@ export default {
       'm02-strandkorb': { from: '2027-02-15', sats: 4000, solo: 'hildegard' },
       'm02-fischbroetchen': { from: '2027-02-19', sats: 4000, solo: 'viktor' },
       'm02-kurkonzert': { from: '2027-02-23', sats: 4000, team: { fixed: ['christian', 'micha'] } },
-      'm02-abschied': { from: '2027-02-28', sats: 12_000, team: { min: 1, max: 4, exclude: ['hildegard'], hint: 'Bis zu vier Rüther. Hildegard sitzt schon am Tisch und passt auf, dass alle aufessen.' }, recommend: 'viktor',
+      'm02-abschied': { from: '2027-02-28', nach: 3, sats: 12_000, team: { min: 1, max: 4, exclude: ['hildegard'], hint: 'Bis zu vier Rüther. Hildegard sitzt schon am Tisch und passt auf, dass alle aufessen.' }, recommend: 'viktor',
         needs: ['m02-tisch', 'm02-strandkorb', 'm02-fischbroetchen', 'm02-kurkonzert'], lock: 'Erst die ganze Kur, dann das Abschiedsessen.' },
     },
     final: { text: 'Zingst komplett: alle fünf Missionen.', reward: OSTSEE },

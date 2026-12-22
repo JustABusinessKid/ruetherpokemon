@@ -40,7 +40,7 @@ export default {
       'm07-bierdusche': { from: '2027-07-15', sats: 4000, solo: 'christian', once: bomben(3) },
       'm07-aqua': { from: '2027-07-20', sats: 4000, team: { min: 1, max: 3 }, face: 'christian', once: schirme(1) },
       'm07-tretboot': { from: '2027-07-25', sats: 4000, team: { min: 1, max: 1, hint: 'Ein Boot, ein Rüther an den Pedalen.' }, face: 'micha', once: bomben(3) },
-      'm07-splash': { from: '2027-07-31', sats: 12_000, team: { min: 1, max: 4, exclude: ['hildegard'], hint: 'Hildegard rutscht selbst.' }, face: 'hildegard', needs: ['m07-rutsche'], lock: 'Ohne Plane keine Eröffnung: erst „Die Rutsche“.' },
+      'm07-splash': { from: '2027-07-31', nach: 3, sats: 12_000, team: { min: 1, max: 4, exclude: ['hildegard'], hint: 'Hildegard rutscht selbst.' }, face: 'hildegard', needs: ['m07-rutsche'], lock: 'Ohne Plane keine Eröffnung: erst „Die Rutsche“.' },
     },
     final: { text: 'Die Rutsche ist eröffnet, und ganz Hagen war dabei. Eine Genehmigung gibt es immer noch nicht.', reward: { ruether: { rarity: 'legendaer', skin: 'splash', id: 'choice' } } },
   }],

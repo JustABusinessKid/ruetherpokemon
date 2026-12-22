@@ -90,7 +90,7 @@ export default {
       'm11-werk-wehringhausen':  { from: '2027-11-18', sats: 4000, solo: 'ramona', scale: lampe },
       'm11-kommune':             { from: '2027-11-20', sats: 4000, team: { min: 1, max: 3 }, face: 'viktor', scale: lampe, once: { give: { batterie: 3 }, names: { batterie: 'Batterien' } } },
       'm11-werk-worringen':      { from: '2027-11-21', sats: 4000, team: { fixed: ['christian', 'hildegard', 'viktor', 'micha', 'ramona'] }, face: 'hildegard', scale: lampe },
-      'm11-licht-an':            { from: '2027-11-27', sats: 12_000, team: { min: 1, max: 5 }, face: 'hildegard', scale: lampe,
+      'm11-licht-an':            { from: '2027-11-27', nach: 3, sats: 12_000, team: { min: 1, max: 5 }, face: 'hildegard', scale: lampe,
         wenn: amNetz, lock: 'Erst müssen alle sieben Umspannwerke wieder laufen.' },
     },
   }],
