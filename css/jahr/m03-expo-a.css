@@ -1,1 +1,17 @@
 /* Rabino Expo: Stile von Agent A (Missionen). Nur Klassen mit dem Präfix .m03a- oder unter [data-theme^="m03-"]. */
+
+/* Finale „Masterclass sprengen“ geschafft: Das Ergebnis zeigt statt der Bühne den Flughafen, und Moshe rennt mit dem Koffer durchs Bild.
+   Der Ergebnis-Screen trägt die Kulisse des Schauplatzes als Hintergrundbild im style-Attribut (js/screens.js themeBg) und bei Erfolg
+   die Klasse .won: Daran hängt diese Regel, eine eigene Klasse gibt es dort nicht. Sie greift nur für das Bild bg-finale dieses Monats. */
+#screen-questresult.won[style*="jahr/m03-expo/a/bg-finale"] { background-image: url(../../art/jahr/m03-expo/a/bg-flughafen.png) !important; }
+#screen-questresult.won[style*="jahr/m03-expo/a/bg-finale"]::after {
+  content: ''; position: absolute; left: -96px; bottom: 8px; width: 96px; height: 64px; pointer-events: none;
+  background: url(../../art/jahr/m03-expo/a/moshe-koffer.png) center / contain no-repeat; image-rendering: pixelated;
+  animation: m03a-rennt 7s steps(56, end) infinite, m03a-hopst .32s steps(2, end) infinite;
+}
+/* bis an den rechten Rand, nicht darüber hinaus: sonst ließe sich der Screen seitlich schieben */
+@keyframes m03a-rennt { 0% { left: -96px; opacity: 1; } 85% { left: calc(100% - 96px); opacity: 1; } 86%, 100% { left: calc(100% - 96px); opacity: 0; } }
+@keyframes m03a-hopst { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  #screen-questresult.won[style*="jahr/m03-expo/a/bg-finale"]::after { animation: none; left: calc(50% - 48px); }
+}
