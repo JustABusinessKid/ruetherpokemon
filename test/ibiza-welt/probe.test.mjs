@@ -12,9 +12,9 @@ import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { makeFighter } from '../../js/battle.js';
 import { pruefePaket, pruefeNaehte, testWelt, fakeG } from './hilfe.mjs';
-import probe from './probe/paket.js';
+import { nurProbe } from './probe/allein.mjs';
 
-K.installiere(probe);
+nurProbe();
 const frisch = (x = {}) => { stelle({ versatz: 0 }); const T = testWelt(x); return T; };
 const laufe = (T, sek, schritt = 100) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } }; // echte Zeit vergeht (5 s = eine Urlaubsminute)
 const male = (v, sicht = { x0: 0, y0: 0, x1: 224, y1: 224 }, t = 1000) => { const g = fakeG(); for (const e of ['boden', 'figuren', 'oben']) v.ebene.male(e, g, sicht, t); v.ebene.schirm(g, 360, 640); return g; };

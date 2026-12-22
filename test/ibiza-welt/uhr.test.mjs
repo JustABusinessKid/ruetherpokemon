@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { uhr, lage, stelle, setWetter, wetter, ereignisZeit, ereignisZeiten, ereignisseAm, tagBeginn, tageslicht, PHASEN, TAG_MS, NACHFLUT_MS } from '../../js/ibiza/uhr.js';
 import { showers, rainDay } from '../../js/quest/ibiza-weather.js';
-import probe from './probe/paket.js';
+import { nurProbe } from './probe/allein.mjs';
 
-K.installiere(probe);
+nurProbe();
 const T0 = Date.UTC(2027, 7, 3, 9, 0);
 
 test('Urlaubszeit: ein Tag von 05:30 bis 00:30 dauert 95 Minuten, hängt nur an der Uhr, verschiebt sich von Tag zu Tag', () => {

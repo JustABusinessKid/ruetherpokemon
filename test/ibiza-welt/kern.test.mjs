@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { lage, setWetter, stelle, TAG_MS } from '../../js/ibiza/uhr.js';
-import probe from './probe/paket.js';
+import { nurProbe } from './probe/allein.mjs';
 
-K.installiere(probe);
+nurProbe();
 setWetter('schoen'); stelle({ versatz: 0 });
 const T0 = Date.UTC(2027, 7, 3, 9, 0);
 const sats = (n = 1000) => { const o = { n, get: () => o.n, add: x => { o.n += x; }, take: x => { o.n -= x; } }; return o; };
