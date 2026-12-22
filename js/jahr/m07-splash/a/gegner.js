@@ -34,7 +34,7 @@ export const GEGNER = {
   },
   // Schwan am Hengsteysee: gehört der Steg ihm, gehört er ihm. Auf dem Wasser hält er Tretboote auf.
   'm07-schwan': {
-    name: 'Schwan', sight: 4, angle: 140, speed: 2, hp: 50, dps: 3, sprite: A('q-schwan'), opt: { talks: 3500 },
+    name: 'Schwan', heldText: 'Angefaucht!', sight: 4, angle: 140, speed: 2, hp: 50, dps: 3, sprite: A('q-schwan'), opt: { talks: 3500 },
     lines: {
       sus: ['*Der Schwan hebt den Kopf.*'], talk: ['*ZISCH!*', '*Der Schwan stellt sich quer. Das ist sein See.*', '*Flügel breit. Hier kommt keiner vorbei.*'],
       calm: ['*Der Schwan putzt sich, als wäre nichts gewesen.*'], wake: ['*Zisch?*'],
@@ -74,7 +74,7 @@ export const GEGNER = {
     },
   },
   'm07-dlrg-boot': {
-    name: 'DLRG-Boot', sight: 6, angle: 70, speed: 2.4, hp: 90, dps: 4, sprite: A('q-dlrg-boot'), opt: { talks: 4000 },
+    name: 'DLRG-Boot', heldText: 'Aufgehalten!', sight: 6, angle: 70, speed: 2.4, hp: 90, dps: 4, sprite: A('q-dlrg-boot'), opt: { talks: 4000 },
     lines: {
       sus: ['Tretboot! Beidrehen!'], talk: ['Schwimmwesten-Kontrolle. Wie viele Personen an Bord?', 'Auf dem See gilt rechts vor links. Meistens.', 'Führerschein und Bootspapiere. War ein Witz. Trotzdem anhalten.'],
       calm: ['Gute Fahrt. Und nicht so spritzen.'], wake: ['Wo ist die Boje hin?'],

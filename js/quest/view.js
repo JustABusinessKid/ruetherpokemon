@@ -2311,8 +2311,14 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     for (const t of fx.texts) {
       const a = age(t.born), k = a / t.ms, p = at(t.ref), s = toScreen(p.x, p.y - (t.ref.u != null || t.ref.e != null ? 22 : 0));
       if (!vis(s)) continue;
-      g.font = `700 ${t.size}px "Pixelify Sans", ui-monospace, monospace`;
-      const hw = g.measureText(t.t).width / 2 + 2, hh = t.size / 2 + 2;
+      // Jahr 2027: Lange Schwebetexte („Gehackt. Zeigt jetzt die Wiederholung von gestern.“) liefen bei 375 px links und rechts aus dem
+      // Bild. Ein Text, der breiter als die Ansicht ist, wird kleiner; einer am Rand rückt ins Bild.
+      let size = t.size;
+      g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`;
+      let tw = g.measureText(t.t).width;
+      if (tw > vw - 12) { size = Math.max(9, Math.floor(size * (vw - 12) / tw)); g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`; tw = g.measureText(t.t).width; }
+      const hw = tw / 2 + 2, hh = size / 2 + 2;
+      s.x = Math.min(Math.max(s.x, hw + 4), Math.max(hw + 4, vw - hw - 4));
       let y = s.y - 30 * (1 - (1 - k) ** 2);
       for (let n = 0; n < 4; n++) {
         const f = blocks.find(r => (r.i == null || r.i !== t.ref.u) && s.x + hw > r.x && s.x - hw < r.x + r.w && y + hh > r.y && y - hh < r.y + r.h);
@@ -2320,7 +2326,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         y = f.y - hh - 2;
       }
       g.globalAlpha = clamp((1 - k) / 0.35);
-      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, t.size);
+      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, size);
       g.globalAlpha = 1;
       blocks.push({ x: s.x - hw, y: y - hh, w: 2 * hw, h: 2 * hh }); // gleichzeitige Texte am selben Anker stapeln sich
     }
