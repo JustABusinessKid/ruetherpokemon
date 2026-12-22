@@ -224,7 +224,7 @@ function spieler(ort, platz) {
 }
 function menuePunkt([ort, platz]) {
   const st = k => stand(k, ort, platz).art, A = preis(ort, platz);
-  return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: NAME[platz], ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
+  return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: { liege: 'Unsere Liege', tagesbett: 'Unser Tagesbett' }[platz] || 'Unser Handtuch', art: 'legen', ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
     { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz)[7], { text: 'Treiben lassen' }] },
     { id: 'meine', wenn: k => st(k) === 'ich', sagt: k => meineText(k, ort, platz), wahl: meine(ort, platz) },
     { wenn: k => st(k) === 'gerufen', sagt: k => `Du hast „Liege frei!“ gerufen. Das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'} ist unterwegs zur Ausgabe.`, wahl: [

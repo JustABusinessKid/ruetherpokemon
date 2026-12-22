@@ -45,7 +45,7 @@ export const REG = {
   groessen: new Map(), zustaende: new Map(), umwelt: [], nacht: [], sprueche: [], aktivitaeten: new Map(), themen: {}, ereignisse: new Map(),
   starts: new Map(), arten: new Map(), stand: 0, // stand zählt hoch, wenn sich die Registry ändert (figuren.js baut dann neu)
   fahrzeuge: new Map(), wachen: new Map(), schlangen: new Map(), ansagen: [],
-  vorfaelle: [], // was in einer Schlange passieren kann: [{ id, wenn, wer: 'vor' | 'hinter', sagt, wahl }]
+  vorfaelle: [], // was in einer Schlange passieren kann: [{ id, wenn, wer: 'vor' | 'hinter', figur: '<nur sie>', ab: so viele stehen mindestens davor, sagt, wahl }]
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
 };
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------

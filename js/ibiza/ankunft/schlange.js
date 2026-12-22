@@ -20,7 +20,10 @@ export const vorfaelle = [
   { id: 'ankunft-mutterblick', wer: 'vor', wenn: { team: 'hildegard' }, sagt: '„Entschuldigung, gehört die Dame zu Ihnen? Sie schaut mich an.“', wahl: [
     { text: 'Die schaut alle so an', wirkung: { schlange: 1 }, sagt: 'Er steckt das Hemd in die Hose und lässt euch vor. Sicher ist sicher.' },
     { text: 'Hildegard, lass das', wirkung: { laune: 3, sprich: { wer: 'hildegard', sagt: 'Der Junge hat nichts gegessen.' } }, sagt: 'Sie hört auf. Mit dem Sprechen. Nicht mit dem Schauen.' }] },
-  { id: 'ankunft-rechnung', wer: 'vor', wenn: { team: 'christian' }, sagt: '„Zwei Minuten pro Nase. Acht Nasen. Das sind sechzehn Minuten.“ Christian holt Luft.', wahl: [
+  { id: 'ankunft-hildegard', wer: 'vor', figur: 'familie-hildegard', sagt: '„Ihr seid spät. Um Viertel vor war hier noch Platz.“ Hinter ihr ist niemand. Außer euch.', wahl: [
+    { text: 'Dürfen wir vor?', chance: { basis: 0.35, ruf: { familie: 0.03 } }, gut: { sagt: '„Aber nur, weil ihr so dünn seid.“ Sie macht einen halben Schritt zur Seite. Mehr gab es noch nie.', wirkung: { schlange: 1, laune: 4 } }, schlecht: { sagt: '„Vor MIR?“ Mehr sagt sie nicht. Mehr braucht es nicht.', wirkung: { laune: -2 } } },
+    { text: 'Wir halten dir den Rücken frei', wirkung: { ruf: { familie: 2 }, gib: { 'liegen-broetchen': 1 }, laune: 2 }, sagt: 'Sie greift in die Handtasche. Ein Brötchen von gestern. „Für die Wartezeit.“' }] },
+  { id: 'ankunft-rechnung', wer: 'vor', ab: 4, wenn: { team: 'christian' }, sagt: '„Zwei Minuten pro Nase. Acht Nasen. Das sind sechzehn Minuten.“ Christian holt Luft.', wahl: [
     { text: 'Christian, sag nichts', wirkung: { laune: 2, sprich: { wer: 'christian', sagt: 'Plus 70 Prozent.' } }, sagt: 'Zu spät.' },
     { text: 'Rechnen lassen', wirkung: { laune: 1, erholung: -2 }, sagt: 'Er rechnet die Wartezeit in Sats um. Ihr verliert gerade Geld. Alle verlieren gerade Geld. Die Schlange wird still.' }] },
   { id: 'ankunft-kind', wer: 'hinter', sagt: 'Ein Kind zupft an euch. „Seid ihr berühmt? Mama sagt, ihr guckt so.“', wahl: [

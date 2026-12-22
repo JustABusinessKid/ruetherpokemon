@@ -484,6 +484,11 @@ export function createWelt(env0) {
     if (!akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     return true;
   }
+  // Zu einem Programmpunkt: genau dorthin, wo man mitmachen kann (der Punkt des Ereignisses), sonst zum Ort
+  function reiseZum(id, ort) {
+    const k = kx(), p = allePunkte().find(q => arr(q.wenn?.ereignis).includes(id) && Zei.jetztLos(q) && ['wetter', 'nicht'].every(x => !q.wenn[x] || K.gilt({ [x]: q.wenn[x] }, k)));
+    return reiseNach(p ? { ort, at: begehbar({ karte: p.karte, x: p.orte[0][0], y: p.orte[0][1] }) } : ort);
+  }
   function reiseAus(t = '') { if (!reise) return; reise = null; if (blatt?.art === 'reise') zeige(null); if (t) sag(t, 1800); sichern(); }
   function reiseSchritt(dt) {
     const R = reise, leg = R.legs[R.i], T = REISE[R.art], us = v?.st.units;
@@ -541,7 +546,7 @@ export function createWelt(env0) {
   function wartenAus(t = '') { if (!warten) return; const s0 = warten.schlange; warten = null; if (!s0) { loesePose('warten'); if (blatt?.art === 'wartet') zeige(null); sichern(); } if (t) sag(t, 3000); }
   // In der Schlange passiert etwas: Vordrängler, Gespräche, Gelegenheiten (vorfaelle der Pakete), höchstens dreimal je Anstehen
   function vorfall() {
-    const k = kx(), N = F.nachbarn(W, L), l = K.REG.vorfaelle.filter(x => N[x.wer || 'vor'] && S().einmal[`vf:${x.id}`] !== L.tag && (!x.schlange || arr(x.schlange).includes(akt.schlange)) && K.gilt(x.wenn, k)), x = l[Math.floor(rng() * l.length)];
+    const k = kx(), N = F.nachbarn(W, L), l = K.REG.vorfaelle.filter(x => { const f = N[x.wer || 'vor']?.def; return f && (x.figur ? x.figur === f.id : x.name || !Zei.benannt(f)) && akt.vorne >= (x.ab ?? 1); }).filter(x => S().einmal[`vf:${x.id}`] !== L.tag && (!x.schlange || arr(x.schlange).includes(akt.schlange)) && K.gilt(x.wenn, k)), x = l[Math.floor(rng() * l.length)];
     if (!x) return;
     vorfaelle++; S().einmal[`vf:${x.id}`] = L.tag;
     if (warten?.schlange) warten = null;
@@ -558,7 +563,7 @@ export function createWelt(env0) {
     const u = fuehrer(), da = new Set(), leute = [], sachen = [];
     if (!u || !W) return;
     for (const { fig, p } of F.sichtbar(W, L, karteId, { x0: u.x - 7, y0: u.y - 7, x1: u.x + 7, y1: u.y + 7 }, { n: 2 })) if (fig.def.name && redet(fig)) leute.push({ fig, x: p.x, y: p.y, d: Math.hypot(p.x - u.x, p.y - u.y) + (Zei.benannt(fig.def) ? 0 : 20) });
-    for (const q of punkteJetzt()) { const d = Math.hypot(q.x - u.x, q.y - u.y), geheim = Zei.artVon(q.p) === 'geheim'; if (!q.p.passiv && !q.p.ablage && !(q.st && q.st.wer) && q.p.name && d < (geheim ? Zei.GLITZER : 7)) sachen.push({ p: q.p, x: q.x, y: q.y, d }); }
+    for (const q of punkteJetzt()) { const d = Math.hypot(q.x - u.x, q.y - u.y), geheim = Zei.artVon(q.p) === 'geheim'; if (!q.p.passiv && !q.p.ablage && !(q.st && q.st.wer) && q.p.name && d < (geheim ? Zei.GLITZER : Zei.jetztLos(q.p) ? 30 : 7)) sachen.push({ p: q.p, x: q.x, y: q.y, d: Zei.jetztLos(q.p) ? 0 : d }); }
     const nimm = (l, n) => l.sort((a, b) => a.d - b.d).filter(q => { const id = q.fig ? q.fig.def.name : q.p.tun?.platz ? 'platz' : q.p.name; return !da.has(id) && da.add(id); }).slice(0, n), l = [...nimm(leute.filter(q => Zei.benannt(q.fig.def)), 5), ...nimm(sachen, 7), ...nimm(leute.filter(q => !Zei.benannt(q.fig.def)), 3)];
     // Drinnen auch, was weiter hinten wartet (Teller, Buffet, Tresen): Vom Eingang aus sieht man es sonst nicht
     if (karteId !== 'out') { const k = kx(), weit = []; for (const p of jeKarte.get(karteId) || []) if (!p.passiv && !p.ohneZeichen && p.name && Zei.WEITER.has(Zei.artVon(p))) { const o = punktStelle(p, S()), d = o && Math.hypot(o[0] - u.x, o[1] - u.y); if (o && d >= 7 && punktDa(p, o, k)) weit.push({ p, x: o[0], y: o[1], d, weit: true }); } l.push(...nimm(weit, 5)); }
@@ -1060,7 +1065,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, betritt, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, reiseNach, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, steigEin, steigAus: () => aussteigen(false), effekt, versetze,
+  const api = { anreise, betritt, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, steigEin, steigAus: () => aussteigen(false), effekt, versetze,
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get zeichen() { return zeichenL; }, get wachen() { return wach; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

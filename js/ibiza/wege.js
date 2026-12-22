@@ -72,7 +72,7 @@ export function auswege(ort, z, k) {
   const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
   const statt = (was = 'essen') => { const l = jetztOffen(k, was).filter(o => o !== raum && o !== ort); return l.length ? { text: was === 'essen' ? 'Wo gibt es jetzt etwas?' : 'Wo gibt es jetzt etwas zu trinken?', wohin: l.slice(0, 4) } : null; };
   if (z.art === 'zu') {
-    const a = naechsteOeffnung(z.ort || ort, k), A = a && a - k.l.min <= 45 && [...REG.aktivitaeten.values()].find(x => x.form === 'anstehen' && x.schlange?.endsWith(`-${raum}`) && k.orte.has(x.ort));
+    const a = naechsteOeffnung(z.ort || ort, k), A = a && a - k.l.min <= 90 && [...REG.aktivitaeten.values()].find(x => x.form === 'anstehen' && x.schlange?.endsWith(`-${raum}`) && k.orte.has(x.ort));
     if (A) out.push({ text: 'Hinten anstellen', tun: { aktivitaet: A.id } });
     if (a && a - k.l.min <= 240) out.push({ text: `Warten, bis geöffnet wird (${hhmm(a)})`, wirkung: { warte: { bis: hhmm(a) } } });
     if (/personal|dach-lobby|lager/.test(z.ort || ort)) out.push({ text: 'Später nochmal versuchen', sagt: a ? `Um ${hhmm(a)} sieht es besser aus.` : 'Morgen früh ist wieder auf.' });
@@ -126,11 +126,12 @@ export const WARTE_TEMPO = 60, SCHLANGE_TEMPO = 24; // so viel schneller läuft 
 export function warteZiele(k) { // bis wohin man warten kann: nächste Tagesphase, nächster Programmpunkt, nächste Mahlzeit
   const l = k.l, out = [], add = (min, text) => { if (min > l.min + 3 && min < TAG1 - 5 && !out.some(o => Math.abs(o.min - min) < 4)) out.push({ min, text: `${text} (${hhmm(min)})` }); };
   const p = programm(k), n = p.find(z => !z.laeuft && z.von > l.min + 3), i = PHASEN.findIndex(q => q.id === l.phase), e = p.find(z => !z.laeuft && z.id.startsWith('essen-'));
+  for (const z of p) if (!z.laeuft && k.s.einmal[`merken:${z.id}`] === l.tag) add(z.von, `Bis: ${z.name}`); // was man sich gemerkt hat, zuerst
   if (n) add(n.von, `Bis: ${n.name}`);
   if (PHASEN[i + 1]) add(PHASEN[i + 1].a, `Bis: ${PHASEN[i + 1].name}`);
   if (e) add(e.von, `Bis: ${e.name}`);
   const show = p.find(z => !z.laeuft && z.von >= 1200);
   if (show) add(show.von, `Bis: ${show.name}`);
   add(l.min + 60, 'Eine Stunde');
-  return out.slice(0, 4);
+  return out.slice(0, 5);
 }

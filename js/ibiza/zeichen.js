@@ -18,7 +18,7 @@ export const ARTEN = {
   machen: { wort: 'Ausprobieren', platte: '#3FC1B0', bild: INK, px: [[4, 0, 1, 9], [0, 4, 9, 1], [2, 2, 5, 5]] },
   ansehen: { wort: 'Ansehen', platte: '#E8D7A8', bild: INK, px: [[2, 2, 5, 1], [0, 3, 2, 2], [7, 3, 2, 2], [2, 5, 5, 1], [3, 3, 3, 2]] },
   fahren: { wort: 'Fahren', platte: '#B03B2B', bild: PAPER, px: [[0, 3, 5, 4], [6, 1, 3, 6], [1, 7, 2, 2], [6, 7, 2, 2], [INK, 7, 2, 1, 2]] },
-  geheim: { wort: 'Etwas glitzert', platte: null, bild: '#FFFFFF', px: [] },
+  geheim: { wort: 'Genauer hinsehen', platte: null, bild: '#FFFFFF', px: [] },
 };
 const KAUF = /laden|shop|mode|souvenir|kiosk|snack|regal|huete|puppe|sonne|karten|spiel|boutique|kuehl/;
 const merk = new WeakMap(); // Punkt → Art: hängt nur an den Paketdaten
@@ -59,16 +59,19 @@ export const bekannt = (s, p) => s.gesehen.includes(kurz(p));
 export function merke(s, p) { if (!p?.id || p.id.startsWith('ablage:')) return; const c = kurz(p); if (!s.gesehen.includes(c)) { s.gesehen.push(c); if (s.gesehen.length > 2500) s.gesehen.shift(); } }
 
 const VORRANG = new Set(['trinken', 'essen', 'reden', 'fahren', 'machen']); // wofür man hergekommen ist, geht vor Kleinkram
-export const WEITER = new Set([...VORRANG, 'kaufen', 'nehmen', 'legen']);
+export const WEITER = new Set([...VORRANG, 'kaufen', 'nehmen', 'setzen', 'legen']);
 export const NAH = 3.4, FERN = 7.5, GLITZER = 4, VOLL = 5, PUNKTE = 7;
+export const jetztLos = p => !!p.wenn?.ereignis && !p.klein && !p.passiv && !!(p.rede || p.tun);
 // Welche Zeichen sieht man? liste = [{ p, x, y, st }] (alle Stellen in der Nähe) → [{ p, x, y, art, stufe: 'voll' | 'punkt' | 'glitzer', neu, geht }], nahe zuerst
 export function auswahl(liste, u, k) {
   if (!u) return [];
   const out = [], l = liste.filter(q => !q.p.passiv && !q.p.ablage && !q.p.fzg && !(q.p.schirm && !q.p.tun && !q.p.rede) && !(q.st && q.st.wer)).map(q => ({ p: q.p, x: q.x, y: q.y, art: artVon(q.p), d: Math.hypot(q.x - u.x, q.y - u.y) })).map(q => ({ ...q, w: q.d - (VORRANG.has(q.art) ? 1.8 : 0) })).sort((a, b) => a.w - b.w);
   const frei = (q, r) => out.every(o => Math.hypot(o.x - q.x, o.y - q.y) >= r);
   const da = new Set();
-  let voll = 0, punkte = 0;
+  let voll = 0, punkte = 0, los = 0;
   for (const q of l) {
+    // Was gerade stattfindet (der Punkt gilt nur während eines Ereignisses), sieht man schon von Weitem
+    if (jetztLos(q.p) && q.art !== 'geheim' && q.d < 24 && los < 2) { los++; out.push({ ...q, stufe: 'voll', neu: true, geht: geht(q.p, k) }); continue; }
     if (q.art === 'mission') { out.push({ ...q, stufe: 'voll', neu: true, geht: true }); continue; }
     if (q.d > FERN) { if (!q.p.klein && !q.p.ohneZeichen && ['trinken', 'essen'].includes(q.art) && q.d < 14 && frei(q, 2)) out.push({ ...q, stufe: 'punkt', neu: false, geht: true }); continue; }
     if (q.art === 'geheim') { if (q.d <= GLITZER && frei(q, 0.7)) out.push({ ...q, stufe: 'glitzer', neu: true, geht: true }); continue; }

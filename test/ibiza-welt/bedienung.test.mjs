@@ -110,6 +110,8 @@ test('Schlange: „Warten“ lässt die Zeit laufen, dazwischen passiert etwas, 
 test('Vorfälle verschieben den Platz wirklich: vorlassen kostet einen, ein Dosenbier bringt einen', () => {
   const T = spiel({ ort: 'la-sal-terrasse', zeit: '18:20' }); T.welt.starteAkt('gastro-anstehen'); T.vor2(1); const v = () => { T.welt.figuren.schlangen.get('gastro-la-sal').pos = null; return F.gastStand(T.welt.figuren, T.welt.lage).vorne; }, a = v(); assert.ok(a >= 2);
   T.welt.tun({ wirkung: { schlange: 1 } }); const vor = v(); assert.ok(vor < a, `${a} → ${vor}`); T.welt.tun({ wirkung: { schlange: -1 } }); assert.ok(v() > vor, 'wieder zurück');
+  const H = spiel({ ort: 'la-sal-terrasse', zeit: '05:50' }); H.welt.starteAkt('gastro-anstehen'); H.vor2(1); assert.equal(F.nachbarn(H.welt.figuren, H.welt.lage).vor?.def.id, 'familie-hildegard'); H.welt.aktKnopf('schnell');
+  for (let i = 0; i < 40 && H.welt.blatt?.art !== 'rede'; i++) H.vor2(0.5); assert.equal(H.welt.blatt.name, 'Hildegard'); assert.match(H.welt.blatt.text, /Ihr seid spät/, 'Bekannte sagen nur, was zu ihnen gehört');
   assert.ok(REG.vorfaelle.length >= 6 && REG.vorfaelle.every(x => x.sagt && x.wahl.length >= 2));
 });
 test('Warten bis zum Programmpunkt: die Gruppe sitzt, die eigene Uhr ist danach voraus, läuft nie zurück und trifft nach einer Pause die gemeinsame', () => {
@@ -223,4 +225,9 @@ test('Eine Stelle, an die man nicht ganz herankommt, öffnet sich trotzdem, wenn
 test('Umschauen am Eingang des La Sal nennt auch Teller und Buffet weiter hinten', () => {
   const T = spiel({ karte: 'la-sal', x: 24.5, y: 29.5, zeit: '19:00' }); T.vor2(0.3); T.welt.umschauen(); const o = T.welt.blatt.wahl.find(q => q.text === 'Teller'); assert.ok(o && /weiter/.test(o.klein), T.welt.blatt.wahl.map(q => q.text).join(', '));
   T.welt.waehle(T.welt.blatt.wahl.indexOf(o)); T.vor2(3); assert.equal(K.hat(T.s(), 'gastro-teller'), 1);
+});
+test('Programm „Hin“ führt genau dorthin, wo man mitmachen kann; was gerade läuft, sieht man von Weitem', () => {
+  const T = spiel({ ort: 'bossa', zeit: '11:01', tag: 'mi' }), p = F.stelleVon(REG.punkte.get('gaeste-spiel-wassergymnastik'), ORTE); T.vor2(0.5);
+  assert.ok(T.welt.zeichen.some(q => q.p.id === 'gaeste-spiel-wassergymnastik' && q.stufe === 'voll' && q.d > Z.FERN), 'von der Bossa aus zu sehen');
+  T.welt.reiseZum('gaeste-wassergymnastik', 'pool-palace'); T.vor2(8); assert.ok(!T.welt.reise && Math.hypot(T.v.u.x - p.x, T.v.u.y - p.y) < 9, `${T.v.u.x}/${T.v.u.y}`); T.welt.zu(); T.welt.umschauen(); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Wassergymnastik'));
 });
