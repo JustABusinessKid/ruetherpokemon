@@ -44,7 +44,38 @@ export const REG = {
   pakete: new Map(), figuren: new Map(), orte: new Map(), punkte: new Map(), karten: new Map(), dinge: new Map(), sammlungen: new Map(),
   groessen: new Map(), zustaende: new Map(), umwelt: [], nacht: [], sprueche: [], aktivitaeten: new Map(), themen: {}, ereignisse: new Map(),
   starts: new Map(), arten: new Map(), stand: 0, // stand zählt hoch, wenn sich die Registry ändert (figuren.js baut dann neu)
+  fahrzeuge: new Map(), wachen: new Map(), schlangen: new Map(), ansagen: [],
 };
+// ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
+// Stellen sind [x, y, …] in Feldern mit Kommastelle (Feld = abgerundet). Jede Stelle steht bei genau einem Ort, dem kleinsten; ein
+// Innenraum sammelt hier die Stellen seiner Teilbereiche mit ein ('la-sal' = alle Stühle aller Bereiche des La Sal).
+let ORTE = {};
+const stellenCache = new Map();
+export function setOrte(o) { if (o && o !== ORTE) { ORTE = o; stellenCache.clear(); } }
+export const ortDaten = id => ORTE[id] || null;
+export function stellen(id, art, was = null) {
+  const key = `${id}|${art}|${was == null ? '' : arr(was).join(',')}`;
+  let l = stellenCache.get(key);
+  if (!l) {
+    l = [...(ORTE[id]?.spots?.[art] || [])];
+    for (const O of Object.values(ORTE)) if (O.teil === id) l.push(...(O.spots?.[art] || []));
+    if (was != null) l = l.filter(p => arr(was).includes(p[2]));
+    stellenCache.set(key, l);
+  }
+  return l;
+}
+// Plätze, auf denen im Grundbild schon ein gemalter Gast sitzt oder ein Auto steht (Art belegt: gleiche Koordinaten wie der Platz)
+export const gemalt = id => { let g = stellenCache.get(`${id}|#`); if (!g) stellenCache.set(`${id}|#`, g = new Set(stellen(id, 'belegt').map(p => `${p[0]},${p[1]}`))); return g; };
+export const istGemalt = (id, p) => gemalt(id).has(`${p[0]},${p[1]}`);
+// Ort als Verweis: '@zimmer' = der Ort, der im Merker zimmer steht („mein Zimmer“)
+export const ortRef = (v, k) => (typeof v === 'string' && v[0] === '@' ? k.s.flags[v.slice(1)] ?? null : v);
+// Steht die Reisegruppe in diesem Ort? Auch 'tag:verboten' (irgendein Ort mit dem Merkmal) und 'kind:zimmer' (irgendeiner dieser Art)
+const inOrt = (m, k) => { m = ortRef(m, k); if (!m) return false; if (k.orte.has(m)) return true; const [art, x] = m.split(':'); return x != null && [...k.orte].some(o => (art === 'tag' ? ORTE[o]?.tags.includes(x) : art === 'kind' && ORTE[o]?.kind === x)); };
+// Regeln, die für einen Ort gelten: seine eigenen, die seines Raums, seiner Art ('kind:zimmer') und seiner Merkmale ('tag:verboten')
+export function regelnFuer(id, mitRaum = true) {
+  const O = ORTE[id], keys = O ? [id, mitRaum && O.teil, `kind:${O.kind}`, ...O.tags.map(t => `tag:${t}`)] : [id];
+  return keys.map(key => key && REG.orte.get(key)).filter(Boolean);
+}
 const fail = (p, text) => { throw new Error(`Ibiza-Paket ${p?.id}: ${text}`); };
 // Jede Kennung, die ein Paket anlegt, beginnt mit „<paket>-“ (so stoßen acht Agenten nie zusammen). Ausnahme: das Grundpaket „basis“.
 const eigen = (p, id, was) => { if (!KENN.test(id || '') || (p.id !== 'basis' && !id.startsWith(`${p.id}-`))) fail(p, `${was} „${id}“: Kennung muss mit „${p.id}-“ beginnen`); };
@@ -55,9 +86,10 @@ export function installPaket(p) {
   if (!KENN.test(p?.id || '') || REG.pakete.has(p.id)) throw new Error(`Ibiza-Paket ${p?.id} geht nicht`);
   for (const f of p.figuren || []) { neu(p, REG.figuren, f.id, 'Figur'); if (!Array.isArray(f.tag) || !f.tag.length) fail(p, `Figur ${f.id} ohne Tagesablauf`); REG.figuren.set(f.id, { ...f, paket: p.id }); }
   for (const [id, o] of Object.entries(p.orte || {})) { // Funktion eines Ortes; die Lage steht in orte.gen.js. Mehrere Pakete dürfen denselben Ort erweitern.
-    const alt = REG.orte.get(id) || { id, zugang: [], wirkt: {}, tags: [] };
+    const alt = REG.orte.get(id) || { id, zugang: [], wirkt: {}, tags: [], klang: [] };
     if (o.offen && alt.offen) fail(p, `Ort ${id}: Öffnungszeiten hat schon ${alt.offenVon}`);
     REG.orte.set(id, { ...alt, ...(o.offen && { offen: o.offen, zu: o.zu, offenVon: p.id }), zugang: [...alt.zugang, ...arr(o.zugang)], tags: [...new Set([...alt.tags, ...arr(o.tags)])],
+      ...(o.dicht != null && { dicht: !!o.dicht }), ...(o.licht != null && { licht: +o.licht }), ...(o.frei != null && { frei: !!o.frei }), klang: [...alt.klang, ...arr(o.klang)],
       wirkt: Object.fromEntries([...new Set([...Object.keys(alt.wirkt), ...Object.keys(o.wirkt || {})])].map(g => [g, (alt.wirkt[g] || 0) + (o.wirkt?.[g] || 0)])) });
   }
   for (const x of p.punkte || []) { neu(p, REG.punkte, x.id, 'Punkt'); REG.punkte.set(x.id, { ...x, paket: p.id }); }
@@ -76,7 +108,15 @@ export function installPaket(p) {
   for (const x of p.sprueche || []) REG.sprueche.push({ ...x, paket: p.id });
   for (const x of liste(p.aktivitaeten)) { neu(p, REG.aktivitaeten, x.id, 'Aktivität'); REG.aktivitaeten.set(x.id, { ...x, paket: p.id }); }
   for (const [wt, t] of Object.entries(p.themen || {})) { if (!WT.includes(wt) || REG.themen[wt]) fail(p, `Themenabend ${wt} geht nicht`); eigen(p, t.id, 'Themenabend'); REG.themen[wt] = { von: '18:30', ...t, paket: p.id }; }
-  for (const x of p.ereignisse || []) { neu(p, REG.ereignisse, x.id, 'Ereignis'); REG.ereignisse.set(x.id, { dauer: 60, ...x, paket: p.id }); }
+  for (const x of p.ereignisse || []) {
+    neu(p, REG.ereignisse, x.id, 'Ereignis'); REG.ereignisse.set(x.id, { dauer: 60, ...x, paket: p.id });
+    // darin: Augenblicke innerhalb des Ereignisses (Tore während des Spiels). Jeder ist selbst ein Ereignis mit eigener Kennung.
+    for (const d of x.darin || []) { neu(p, REG.ereignisse, d.id, 'Augenblick'); REG.ereignisse.set(d.id, { dauer: 2, ...d, in: x.id, paket: p.id }); }
+  }
+  for (const x of liste(p.fahrzeuge)) { neu(p, REG.fahrzeuge, x.id, 'Fahrzeug'); REG.fahrzeuge.set(x.id, { auf: 'land', ...x, paket: p.id }); }
+  for (const x of liste(p.schlangen)) { neu(p, REG.schlangen, x.id, 'Schlange'); REG.schlangen.set(x.id, { takt: 2, abstand: 0.9, laenge: 14, ...x, paket: p.id }); }
+  for (const x of p.wachen || []) { neu(p, REG.wachen, x.id, 'Wache'); REG.wachen.set(x.id, { r: 5, frist: 2.5, pause: 20, ...x, paket: p.id }); }
+  for (const x of p.ansagen || []) REG.ansagen.push({ ...x, paket: p.id });
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
   for (const [name, def] of Object.entries(p.online?.kinds || {})) { if (!name.startsWith('ibiza-')) fail(p, `Online-Art ${name}: Kennung muss mit „ibiza-“ beginnen`); neu({ id: 'ibiza' }, REG.arten, name, 'Online-Art'); REG.arten.set(name, def); }
   // Karten mit sammlung: jeder Posten ist ein Eintrag der Sammlung (Cocktailkarte, Buffet-Pass), gesammelt wird beim Bestellen
@@ -93,7 +133,8 @@ export function installPaket(p) {
 // ein gültiger Stand heraus, nie ein Fehler. Pakete speichern Eigenes unter pakete[<paket>] (paket.clean prüft es) oder als Merker (flag).
 export function neuerStand() {
   return { v: 1, t: 0, tag: -1, werte: Object.fromEntries([...REG.groessen].map(([id, g]) => [id, g.start || 0])), zust: {}, flags: {}, tasche: {}, an: {}, band: 'blau',
-    ruf: {}, merk: {}, alben: {}, lohn: {}, buch: [], einmal: {}, heute: { max: {}, n: {} }, zaehler: {}, plaetze: {}, missionen: {}, pakete: {}, ort: null };
+    ruf: {}, merk: {}, alben: {}, lohn: {}, buch: [], einmal: {}, heute: { max: {}, n: {} }, zaehler: {}, plaetze: {}, missionen: {}, pakete: {}, ort: null,
+    vor: 0, echt: 0, in: null, fzg: {} }; // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen
 }
 const zahl = (v, a, b, d = 0) => (fin(v) ? clamp(+v, a, b) : d);
 const prim = v => typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? v : null;
@@ -119,6 +160,9 @@ export function cleanStand(raw) {
   s.missionen = map(r.missionen, k => k.length <= 48, v => (plain(v) ? { n: zahl(v.n, 0, 1e6) | 0, done: !!v.done } : null), 80);
   for (const [id, p] of REG.pakete) if (typeof p.clean === 'function') { try { s.pakete[id] = p.clean(r.pakete?.[id]); } catch { s.pakete[id] = p.clean(undefined); } }
   s.ort = plain(r.ort) && typeof r.ort.karte === 'string' && r.ort.karte.length <= 32 && fin(r.ort.x) && fin(r.ort.y) ? { karte: r.ort.karte, x: +r.ort.x, y: +r.ort.y } : null;
+  s.vor = zahl(r.vor, 0, 30 * 86_400_000); s.echt = zahl(r.echt, 0, 1e14);
+  s.in = REG.fahrzeuge.has(r.in) ? r.in : null;
+  s.fzg = map(r.fzg, k => REG.fahrzeuge.has(k), v => (plain(v) && fin(v.tag) && typeof v.karte === 'string' && v.karte.length <= 32 && fin(v.x) && fin(v.y) ? { tag: +v.tag, karte: v.karte, x: +v.x, y: +v.y } : null), 60);
   return s;
 }
 
@@ -131,7 +175,7 @@ const AKTIV = new WeakMap(); // Stand → Kennungen der gerade aktiven Zustände
 export const aktivVon = s => AKTIV.get(s) || [];
 const bandNr = b => Math.max(0, BAENDER.indexOf(b));
 export const hat = (s, id) => s.tasche[id] || 0;
-export const traegt = (s, x) => Object.values(s.an).some(id => id === x || (plain(x) && REG.dinge.get(id)?.tags?.includes(x.tag)));
+export const traegt = (s, x) => (plain(x) && x.platz ? arr(x.platz).some(p => !!s.an[p]) : Object.values(s.an).some(id => id === x || (plain(x) && REG.dinge.get(id)?.tags?.includes(x.tag)))); // Ding · { tag } · { platz: 'oben' } = irgendetwas an diesem Platz
 const merkVon = (k, key) => { const [a, b] = key.includes('.') ? key.split('.') : [k.f?.id, key]; return k.s.merk[a]?.[b]; };
 
 // ---------- Bedingungen ----------
@@ -145,11 +189,13 @@ const PRUEFER = {
   wetter: (v, k) => arr(v).some(w => k.l.wetter?.[w]),
   thema: (v, k) => (v === true ? !!k.l.thema : arr(v).includes(k.l.thema)),
   ereignis: (v, k) => (v === true ? k.l.ereignisse.length > 0 : arr(v).some(e => k.l.ereignisse.includes(e))),
-  ort: (v, k) => arr(v).some(o => k.orte.has(o)),
+  ort: (v, k) => arr(v).some(o => inOrt(o, k)),                 // auch '@zimmer' (Merker), 'tag:verboten', 'kind:zimmer'
+  ziel: (v, k) => arr(v).some(o => ortRef(o, k) === k.ziel),    // (in Zugangsregeln) der Ort, um den es geht: ziel: '@zimmer' = das eigene Zimmer
+  fahrzeug: (v, k) => (typeof v === 'boolean' ? !!k.s.in === v : arr(v).includes(k.s.in)), // die Gruppe sitzt in diesem (true: irgendeinem) Fahrzeug
   raum: (v, k) => arr(v).includes(k.karte),                     // 'out' oder Kennung des Innenraums, in dem der Spieler ist
-  bei: (v, k) => arr(v).includes(k.bei),                        // Ort, an dem die angesprochene Figur laut Plan gerade ist
+  bei: (v, k) => arr(v).some(o => o === k.bei || (k.bei && o === ORTE[k.bei]?.teil)), // Ort (oder dessen Raum), an dem die angesprochene Figur laut Plan gerade ist
   tut: (v, k) => arr(v).includes(k.tut),                        // was sie dort tut (tut des Planeintrags)
-  draussen: (v, k) => (k.karte === 'out') === v,
+  draussen: (v, k) => (k.karte === 'out' || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Karten mit frei: true, das Dach)
   zustand: (v, k) => arr(v).some(z => aktivVon(k.s).includes(z)),
   ohne: (v, k) => !arr(v).some(z => aktivVon(k.s).includes(z)),
   wert: (v, k) => Object.entries(v).every(([g, x]) => passt(k.s.werte[g], x)),
@@ -258,6 +304,12 @@ const WIRKER = {
   einmal: (v, k) => { for (const key of arr(v)) k.s.einmal[key] = k.l.tag; },
   nie: (v, k) => { for (const key of arr(v)) k.s.einmal[key] = IMMER; },
   zufall: (v, k) => { let r = k.rng(); for (const z of v) { if (r < z.p) return wirke(z.wirkung, k); r -= z.p; } }, // [{ p: 0.3, wirkung }, …], der Rest: nichts
+  // Aufträge an die Laufzeit (welt.js führt sie aus, sobald die Wirkung durch ist; ohne Ansicht stehen sie nur in k.meld)
+  effekt: (v, k) => { for (const e of arr(v)) k.meld.push({ art: 'auftrag', was: 'effekt', v: e, f: k.f }); },   // etwas fliegt, spritzt, blitzt, jubelt (siehe welt.js EFFEKTE)
+  ton: (v, k) => k.meld.push({ art: 'auftrag', was: 'ton', v }),                                               // Ton aus js/audio.js (sfx.play)
+  versetze: (v, k) => k.meld.push({ art: 'auftrag', was: 'versetze', v }),                                     // die Gruppe steht woanders: { ort, platz, i } | '@zimmer' | { karte, at }
+  schlafe: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlafe', v }),                                       // der Urlaubstag endet jetzt, weiter am nächsten Morgen (true | 'HH:MM')
+  komm: (v, k) => k.meld.push({ art: 'auftrag', was: 'komm', v }),                                             // die nächste Figur mit einem dieser Tags kommt zur Gruppe
   wenn: () => {}, // { wenn, wirkung }-Listen laufen über wirke unten
 };
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);
@@ -306,7 +358,7 @@ export function tick(s, k, dt) {
     for (const [g, G] of REG.groessen) { rate[g] = G.h || 0; if (G.mitte != null) rate[g] += Math.sign(G.mitte - s.werte[g]) * Math.min(G.zug ?? 2, Math.abs(G.mitte - s.werte[g]) / d); }
     for (const id of akt) plus(REG.zustaende.get(id).wirkt);
     for (const u of REG.umwelt) if (gilt(u.wenn, k)) plus(u.wirkt);
-    for (const o of k.orte) plus(REG.orte.get(o)?.wirkt);
+    for (const o of k.orte) for (const R of regelnFuer(o, false)) plus(R.wirkt);
     for (const [g, r] of Object.entries(rate)) if (r) aendere(s, g, r * d, k);
     for (const id of aktive(s, k)) if (!vor.includes(id)) { // neu begonnen
       const Z = REG.zustaende.get(id);
@@ -352,20 +404,28 @@ export function spruch(s, k) {
 
 // ---------- Orte: Öffnungszeiten und Zugang ----------
 // offen: [['07:00', '10:30'], …] | { mo: […], sonst: […] } | Bedingung · zugang: [{ wenn, sonst: 'Text', wer: Figur }]
-export function offen(id, k) {
-  const O = REG.orte.get(id), o = O?.offen;
+// Schlüssel in orte: Kennung aus orte.gen.js, 'kind:<art>' (alle Orte dieser Art) oder 'tag:<merkmal>'. Ein Bereich erbt die Regeln seines Raums.
+const offenRegel = (o, k) => {
   if (!o) return true;
   if (Array.isArray(o)) return inZeit(k.l.min, o);
   if (o.sonst || WT.some(w => o[w])) { const z = o[WT[k.l.wt]] ?? o.sonst; return z === true || (Array.isArray(z) && inZeit(k.l.min, z)); }
   return gilt(o, k);
-}
+};
+export const offen = (id, k) => regelnFuer(ortRef(id, k)).every(R => offenRegel(R.offen, k));
 export function zugang(id, k) {
-  const O = REG.orte.get(id);
-  if (!O) return { ok: true };
-  if (!offen(id, k)) return { ok: false, grund: O.zu || 'Geschlossen.' };
-  for (const z of O.zugang) if (!gilt(z.wenn, k)) return { ok: false, grund: z.sonst || 'Hier kommst du so nicht rein.', wer: z.wer || null };
-  return { ok: true };
+  id = ortRef(id, k);
+  const alt = k.ziel;
+  k.ziel = id; // Regeln dürfen nach dem Ort fragen, um den es geht (ziel: '@zimmer')
+  try {
+    for (const R of regelnFuer(id)) {
+      if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.' };
+      for (const z of R.zugang) if (!gilt(z.wenn, k)) return { ok: false, grund: z.sonst || 'Hier kommst du so nicht rein.', wer: z.wer || null };
+    }
+    return { ok: true };
+  } finally { k.ziel = alt; }
 }
+// Bereiche mit dicht: true lassen die Gruppe gar nicht erst hinein (Zimmertür, Sauna); sonst gelten Regeln nur an Raumtüren, Karten, Aktivitäten
+export const istDicht = id => regelnFuer(id, false).some(R => R.dicht);
 
 // ---------- Gespräche und Auswahl ----------
 // quelle = { id, rede: [Eintrag …] }. Der erste Eintrag, dessen wenn gilt, ist dran. Eintrag: { id?, wenn, einmal: 'tag' | 'immer', sagt,
@@ -418,7 +478,12 @@ export function waehle(n, i, k) {
 // ---------- Karten: Speisen, Getränke, Läden ----------
 // Karte: { id, name, ort, ai: true (all inclusive ab band, Vorgabe blau), band, preis, warte: Urlaubsminuten, ruf: 'personal', sammlung,
 //          posten: [{ id, name, text, bild, preis, band, wenn, sperre, wirkung, tagebuch, sagt }] }
+// Preis eines Postens: kostet: { ding: n } (Gutschein, Stempel) · euro: 14 (zum Tageskurs in Sats, beide Zahlen stehen auf der Karte) ·
+// preis: Sats · sonst all inclusive ab Bändchen (ai) oder der Preis der Karte
+export const satsJeEuro = k => Math.max(1, Math.round(k.env?.kurs?.() ?? 1500));
 export function preis(K, p, k) {
+  if (p.kostet) return { sats: 0, kostet: p.kostet };
+  if (p.euro != null) return { sats: Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)), euro: p.euro }; // faktor: Preisniveau der Karte fürs Spiel
   if (p.preis != null) return { sats: p.preis };
   if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit Bändchen „${p.band || K.band || 'blau'}“.` };
   return { sats: K.preis ?? 0 };
@@ -428,8 +493,9 @@ export function karte(id, k) {
   if (!K) return null;
   const z = K.ort ? zugang(K.ort, k) : { ok: true };
   return { K, ok: z.ok, grund: z.grund || '', ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
-    const pr = preis(K, p, k), ok = gilt(p.wenn, k);
-    return { p, sats: pr.sats, aus: !z.ok || !ok || !!pr.grund || (k.env?.sats?.get?.() ?? 0) < pr.sats, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || ((k.env?.sats?.get?.() ?? 0) < pr.sats ? 'Zu teuer.' : ''), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
+    const pr = preis(K, p, k), ok = gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
+    const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
+    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : ''), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
   }) };
 }
 // Wartezeit in echten ms: Grundzeit mal Andrang am Ort, Ruf beim Personal (Trinkgeld) und Zustand (wer sich danebenbenimmt, wartet)
@@ -442,7 +508,7 @@ export function bestelle(id, pid, k) {
   if (!v || !q) return { ok: false, grund: 'Das steht nicht auf der Karte.' };
   if (!v.ok) return { ok: false, grund: v.grund };
   if (q.aus) return { ok: false, grund: q.grund };
-  return { ok: true, warteMs: warteMs(v.K, k), sats: q.sats };
+  return { ok: true, warteMs: warteMs(v.K, k), sats: q.sats, kostet: q.kostet };
 }
 export function serviere(id, pid, k) {
   const b = bestelle(id, pid, k);
@@ -450,6 +516,7 @@ export function serviere(id, pid, k) {
   const K = REG.karten.get(id), p = K.posten.find(x => x.id === pid);
   k.f = { id: `karte:${id}` };
   if (b.sats) { k.env?.sats?.take?.(b.sats); k.meld.push({ art: 'sats', text: `−${b.sats} Sats` }); }
+  zahle(b.kostet, k);
   wirke(p.wirkung, k);
   wirke({ zaehle: [`karte:${id}`, K.art ? `art:${K.art}` : 'bestellt'] }, k);
   if (K.sammlung && !p.ohneEintrag) sammle(k.s, K.sammlung, p.id, k);
@@ -480,7 +547,8 @@ export function starte(id, k, x = {}) {
   if (A.form !== 'platz') zahle(A.kostet, k);
   k.f = { id: `akt:${id}` };
   if (A.form === 'dauer') return { ok: true, lauf: { id, form: 'dauer', rest: A.min ?? 10, sek: A.sek ?? clamp((A.min ?? 10) * 1.2, 4, 40), t: 0 } };
-  if (A.form === 'anstehen') return { ok: true, lauf: { id, form: 'anstehen', ms: warteMs({ warte: A.min ?? 3, ruf: A.ruf, ort: A.ort }, k), t: 0 } };
+  // anstehen: mit schlange stellt sich die Gruppe wirklich hinten an (welt.js meldet über k.schlange, wie viele noch vor ihr stehen)
+  if (A.form === 'anstehen') return { ok: true, lauf: { id, form: 'anstehen', ms: warteMs({ warte: A.min ?? 3, ruf: A.ruf, ort: A.ort }, k), t: 0, schlange: REG.schlangen.has(A.schlange) ? A.schlange : null, vorne: null, von: null } };
   if (A.form === 'weg') { wirke(A.start, k); return { ok: true, lauf: { id, form: 'weg', t: 0, sek: A.sek ?? 0 } }; }
   if (A.form === 'platz') return reserviere(id, x.i ?? 0, k);
   return { ok: false, grund: `Form ${A.form} gibt es nicht.` };
@@ -491,18 +559,22 @@ export function aktTakt(lauf, k, dtMs) {
   k.f = { id: `akt:${lauf.id}` };
   lauf.t += dtMs;
   if (lauf.form === 'dauer') {
-    if (A.ort && !k.orte.has(A.ort)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
+    if (A.ort && !inOrt(A.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
     const teil = Math.min(lauf.rest, (A.min ?? 10) * dtMs / (lauf.sek * 1000)); // die gefühlte Zeit läuft schneller als die Welt
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * teil / 60, k);
     lauf.rest -= teil;
     if (lauf.rest <= 1e-6) { wirke(A.ende, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
   } else if (lauf.form === 'anstehen') {
-    if (A.ort && !k.orte.has(A.ort)) return { fertig: 'weg' };
-    if (lauf.t >= lauf.ms) return { fertig: 'dran', tun: A.dran || null };
+    if (A.ort && !inOrt(A.ort, k)) return { fertig: 'weg' };
+    const q = lauf.schlange && k.schlange?.(lauf.schlange);
+    if (q) { // echte Schlange: dran ist, wer vorn steht, sobald bedient wird
+      lauf.vorne = q.vorne; lauf.von = Math.max(lauf.von ?? 0, q.vorne);
+      if (q.vorne <= 0 && q.offen) return { fertig: 'dran', tun: A.dran || null };
+    } else if (lauf.t >= lauf.ms) return { fertig: 'dran', tun: A.dran || null };
   } else if (lauf.form === 'weg') {
     const w = A.waechter?.length ? k.nahe?.(A.waechter, A.r ?? 3.5) : null;
     if (w) { k.f = w; wirke(A.erwischt, k); return { fertig: 'erwischt', wer: w, sagt: A.erwischtText || '' }; }
-    if (k.orte.has(A.ziel)) { wirke(A.geschafft, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'geschafft', sagt: A.geschafftText || '' }; }
+    if (k.orte.has(ortRef(A.ziel, k))) { wirke(A.geschafft, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'geschafft', sagt: A.geschafftText || '' }; }
     if (lauf.sek && lauf.t >= lauf.sek * 1000) { wirke(A.abbruch, k); return { fertig: 'zeit' }; }
   }
   return { fertig: null };
@@ -513,7 +585,8 @@ export function vordraengeln(lauf, k) {
   const A = REG.aktivitaeten.get(lauf.id), v = A.vor || { chance: 0.4, schlecht: { wirkung: { ruf: { [A.ruf || 'personal']: -2 }, laune: -3 } } };
   const gut = k.rng() < chance(v.chance ?? 0.4, k);
   wirke((gut ? v.gut : v.schlecht)?.wirkung, k);
-  if (gut) lauf.t = lauf.ms; else lauf.ms += 0.5 * lauf.ms;
+  if (lauf.schlange && k.schlange) k.schlange(lauf.schlange, gut ? v.plaetze ?? 3 : -(v.zurueck ?? 99)); // ein paar Plätze nach vorn oder zurück ans Ende
+  else if (gut) lauf.t = lauf.ms; else lauf.ms += 0.5 * lauf.ms;
   return { gut, sagt: (gut ? v.gut : v.schlecht)?.sagt || '' };
 }
 // Plätze (Liegen): belegt von einer Figur (k.besetzt), vom anderen Spieler (Online-Fach der Art teilen) oder von mir
@@ -521,9 +594,12 @@ export const platzKey = (A, i) => `${A.ort}:${A.platz}:${i}`;
 export function platzStand(id, i, k) {
   const A = REG.aktivitaeten.get(id), key = platzKey(A, i), f = A.teilen ? k.env?.online?.fach?.(A.teilen)?.[key] : null;
   if (k.s.plaetze[key] > k.l.ms) return { wer: 'ich', bis: k.s.plaetze[key] };
-  if (f && f.bis > k.l.ms && f.id !== k.env?.online?.ich?.()) return { wer: 'spieler', name: f.name || 'der andere', bis: f.bis };
-  const fig = k.besetzt?.(A.ort, A.platz, i);
-  return fig ? { wer: 'figur', figur: fig } : { wer: null };
+  // Das Online-Fach rechnet in echter Zeit (die eigene Uhr kann der Welt voraus sein: k.l.vor)
+  if (f && f.bis + (k.l.vor || 0) > k.l.ms && f.id !== k.env?.online?.ich?.()) return { wer: 'spieler', name: f.name || 'der andere', bis: f.bis + (k.l.vor || 0) };
+  const p = stellen(A.ort, A.platz)[i];
+  if (p && istGemalt(A.ort, p)) return { wer: 'gemalt' }; // im Grundbild sitzt dort schon jemand
+  const fig = k.besetzt?.(A.ort, A.platz, i); // Figur sitzt oder liegt dort, oder ihr Handtuch ({ …Figur, nurDing: true })
+  return fig ? { wer: 'figur', figur: fig, nurDing: !!fig.nurDing } : { wer: null };
 }
 export function reserviere(id, i, k) {
   const A = REG.aktivitaeten.get(id), st = platzStand(id, i, k);
@@ -533,15 +609,38 @@ export function reserviere(id, i, k) {
   zahle(A.kostet, k);
   const bis = k.l.ms + (A.min ?? 240) * MIN_MS;
   k.s.plaetze[platzKey(A, i)] = bis;
-  if (A.teilen) k.env?.online?.send?.(A.teilen, { p: platzKey(A, i), bis });
+  if (A.teilen) k.env?.online?.send?.(A.teilen, { p: platzKey(A, i), bis: bis - (k.l.vor || 0) });
   wirke(A.frei, k); wirke({ zaehle: `akt:${id}` }, k);
   return { ok: true, bis };
+}
+// Einen Platz räumen, auf dem nur das Ding einer Figur liegt (ihr Handtuch): verdraengen: { wenn, sperre, chance, gut: { wirkung, sagt },
+// schlecht: { wirkung, sagt }, nurDing: false (auch wenn sie selbst da liegt) }. Klappt es, gehört der Platz der Gruppe, und die Figur
+// findet ihn später besetzt vor. k.f ist dabei die Figur (merke landet in ihrem Gedächtnis).
+export function verdraenge(id, i, k) {
+  const A = REG.aktivitaeten.get(id), V = A?.verdraengen, st = V && platzStand(id, i, k);
+  if (!V || st.wer !== 'figur' || (V.nurDing !== false && !st.nurDing)) return { ok: false, grund: A?.besetzt || 'Besetzt.' };
+  k.f = st.figur;
+  if (!gilt(V.wenn, k)) return { ok: false, grund: V.sperre || 'Lieber nicht.' };
+  if (!kannZahlen(A.kostet, k)) return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
+  const gut = k.rng() < chance(V.chance ?? 1, k), z = (gut ? V.gut : V.schlecht) || {};
+  wirke(z.wirkung, k);
+  if (gut) { zahle(A.kostet, k); k.s.plaetze[platzKey(A, i)] = k.l.ms + (A.min ?? 240) * MIN_MS; wirke({ zaehle: `akt:${id}` }, k); }
+  return { ok: true, gut, sagt: z.sagt || '' };
+}
+// Platz wieder freigeben: was er gekostet hat (das Handtuch), kommt zurück in die Tasche
+export function gibFrei(id, i, k) {
+  const A = REG.aktivitaeten.get(id), key = platzKey(A, i);
+  if (!(k.s.plaetze[key] > k.l.ms)) return false;
+  delete k.s.plaetze[key];
+  if (A.teilen) k.env?.online?.send?.(A.teilen, { p: key, bis: 0 });
+  if (A.zurueck !== false) for (const [d, n] of Object.entries(A.kostet || {})) if (d !== 'sats') gib(k.s, d, n);
+  return true;
 }
 // Fertige Online-Art für geteilte Plätze: fach[platz] = { id, name, bis }. Wer zuerst kommt, hat ihn, bis die Zeit um ist; der
 // Besitzer darf verlängern oder freigeben (bis: 0). orte = erlaubte Anfänge des Schlüssels, max = längste Dauer in echten ms.
 export function platzArt({ orte = [], max = 6 * 3600_000 } = {}) {
   return {
-    clean: d => (typeof d?.p === 'string' && /^[a-z0-9:-]{3,64}$/.test(d.p) && (!orte.length || orte.some(o => d.p.startsWith(`${o}:`))) && fin(d.bis) && +d.bis >= 0 ? { p: d.p, bis: Math.floor(+d.bis) } : null),
+    clean: d => (typeof d?.p === 'string' && /^[a-z0-9:.-]{3,64}$/.test(d.p) && (!orte.length || orte.some(o => d.p.startsWith(`${o}:`))) && fin(d.bis) && +d.bis >= 0 ? { p: d.p, bis: Math.floor(+d.bis) } : null),
     apply(fach, { id, t, d }, { players }) {
       const alt = fach[d.p];
       if (alt && alt.id !== id && alt.bis > t) return; // gehört noch dem anderen

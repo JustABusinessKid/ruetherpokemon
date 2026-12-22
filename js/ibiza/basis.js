@@ -4,7 +4,9 @@
 // Pakete hängen eigene Größen, Zustände, Umwelt- und Nachtregeln genauso ein. Raten gelten je Urlaubsstunde, Werte laufen von 0 bis 100.
 export default {
   id: 'basis',
-  erstes: { gib: { handtuch: 1, zimmerkarte: 1 } },
+  erstes: { gib: { handtuch: 1, zimmerkarte: 1 }, flag: { zimmer: 'wing-3000.zimmer-3102' } }, // das eigene Zimmer steht im Merker zimmer ('@zimmer')
+  // Tageslicht und Himmel: Das Dach liegt unter freiem Himmel (Sonne, Regen wie draußen); Räume ohne Fenster bleiben vom Tageslicht unberührt
+  orte: { 'dach-lobby': { frei: true }, personal: { licht: 0 }, kongress: { licht: 0.2 }, spa: { licht: 0.3 }, gym: { licht: 0.6 }, 'lobby-palace': { licht: 0.6 } },
   groessen: {
     // plus: Faktor auf Zuwachs (voller Magen bremst den Pegel, leerer treibt ihn) · morgen: Wert nach der Nacht · mitte/zug: pendelt zurück
     satt: { name: 'Satt', start: 55, h: -7, morgen: 30 },

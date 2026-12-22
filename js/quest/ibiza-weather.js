@@ -45,7 +45,13 @@ export function forceToggle(ms) {
   force = null; return 'auto';
 }
 export const forceState = () => (force ? (force.hold ? 'storm' : 'drain') : 'auto');
+// >>> ibiza:welt  Test der Ibiza-Welt (js/ibiza/uhr.js setWetter): festes Wetter auch im Bild, null = wieder nach Plan
+const FIX = { schoen: CLEAR, nachflut: CLEAR, regen: { phase: 'pour', rain: 0.9, level: 0.1, dark: 0.9, sun: 0, storm: 0.5 }, flut: { phase: 'pour', rain: 1, level: 0.6, dark: 1, sun: 0, storm: 1 }, aufzug: { phase: 'build', rain: 0.1, level: 0, dark: 0.7, sun: 0, storm: 0 } };
+let fix = null;
+export function forceFix(name) { fix = FIX[name] || null; }
+// <<<
 export function weatherAt(ms) {
+  if (fix) return fix; // ibiza:welt
   if (force) {
     const s = force.s, w = showerAt(s, force.hold ? Math.min(ms - force.t0, s.build + s.pour - 1) : ms - force.t0);
     if (w) return w;

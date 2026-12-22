@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
-import { uhr, lage, stelle, setWetter, wetter, ereignisZeit, ereignisseAm, tagBeginn, tageslicht, PHASEN, TAG_MS, NACHFLUT_MS } from '../../js/ibiza/uhr.js';
+import { uhr, lage, stelle, setWetter, wetter, ereignisZeit, ereignisZeiten, ereignisseAm, tagBeginn, tageslicht, PHASEN, TAG_MS, NACHFLUT_MS } from '../../js/ibiza/uhr.js';
 import { showers, rainDay } from '../../js/quest/ibiza-weather.js';
 import probe from './probe/paket.js';
 
@@ -35,11 +35,25 @@ test('Stellen zum Testen: Uhrzeit und Wochentag springen vorwärts', () => {
 
 test('Themenabend und Ereignisse: je Tag aus dem Seed, für beide gleich; die Lage trägt sie und ihr Kennzeichen', () => {
   stelle({ versatz: 0 }); setWetter('schoen');
-  const E = K.REG.ereignisse.get('probe-bus'), tage = Array.from({ length: 200 }, (_, i) => ereignisZeit(E, i));
-  const n = tage.filter(Boolean).length;
-  assert.ok(n > 70 && n < 130, `etwa jeder zweite Tag (${n} von 200)`);
-  assert.deepEqual(ereignisZeit(E, 17), ereignisZeit(E, 17));
-  for (const z of tage.filter(Boolean)) assert.ok(z.von >= 9 * 60 && z.bis <= 12 * 60);
+  // gewürfelt, bis zu dreimal am Tag (mal: 3, chance 0,5), jedes Mal in seinem Drittel des Fensters
+  const E = K.REG.ereignisse.get('probe-regenbogen'), tage = Array.from({ length: 200 }, (_, i) => ereignisZeiten(E, i));
+  const n = tage.flat().length;
+  assert.ok(n > 240 && n < 360, `im Schnitt anderthalbmal am Tag (${n} in 200 Tagen)`);
+  assert.ok(tage.some(t => t.length === 0) && tage.some(t => t.length === 3));
+  assert.deepEqual(ereignisZeiten(E, 17), ereignisZeiten(E, 17));
+  for (const t of tage) t.forEach((z, i) => assert.ok(z.von >= 9 * 60 && z.bis <= 18 * 60 && z.bis - z.von === 20 && (!i || z.von >= t[i - 1].bis), 'im Fenster, hintereinander'));
+  // geplant, mehrmals am Tag (um als Liste)
+  assert.deepEqual(ereignisZeiten(K.REG.ereignisse.get('probe-bus'), 5), [{ von: 570, bis: 600 }, { von: 930, bis: 960 }]);
+  // Augenblicke im Ereignis: zwei bis vier Tore je Spiel, im Spiel, nie zwei zugleich
+  const Tor = K.REG.ereignisse.get('probe-tor'), zahlen = new Set();
+  for (let tag = 0; tag < 60; tag++) {
+    const tore = ereignisZeiten(Tor, tag);
+    zahlen.add(tore.length);
+    tore.forEach((z, i) => assert.ok(z.von >= 1200 && z.bis <= 1290 && z.bis - z.von === 2 && (!i || z.von > tore[i - 1].bis), `Tag ${tag}: Tor ${i}`));
+    assert.deepEqual(ereignisseAm(tag).filter(x => x.E.id === 'probe-tor').map(x => x.z), tore);
+  }
+  assert.deepEqual([...zahlen].sort(), [2, 3, 4]);
+  assert.deepEqual(ereignisZeit(Tor, 3), ereignisZeiten(Tor, 3)[0]);
   assert.deepEqual(ereignisseAm(3).find(x => x.E.id === 'probe-alarm').z, { von: 840, bis: 885 });
   stelle({ zeit: '14:10', tag: 'mo' }, T0);
   const L = lage(T0, T0);
@@ -50,11 +64,14 @@ test('Themenabend und Ereignisse: je Tag aus dem Seed, für beide gleich; die La
   assert.notEqual(L.sig, A.sig);
   stelle({ zeit: '19:00', tag: 'di' }, T0);
   assert.equal(lage(T0, T0).thema, null, 'nur montags');
-  // Ereignis mit Bedingung der Welt: bei Regen kein Reisebus
-  const tag = tage.findIndex(Boolean), z = ereignisZeit(E, tag), ms = tagBeginn(tag) + (z.von + 5 - K.TAG0) * K.MIN_MS;
+  // Ereignis mit Bedingung der Welt: bei Regen kein Regenbogen
+  const tag = tage.findIndex(t => t.length), z = ereignisZeit(E, tag), ms = tagBeginn(tag) + (z.von + 5 - K.TAG0) * K.MIN_MS;
   stelle({ versatz: 0 });
-  assert.ok(lage(ms, ms).ereignisse.includes('probe-bus'));
-  setWetter('regen'); assert.ok(!lage(ms, ms).ereignisse.includes('probe-bus')); setWetter('schoen');
+  assert.ok(lage(ms, ms).ereignisse.includes('probe-regenbogen'));
+  setWetter('regen'); assert.ok(!lage(ms, ms).ereignisse.includes('probe-regenbogen')); setWetter('schoen');
+  // die eigene Uhr kann der Welt voraus sein (Schlafen): dritter Wert von lage, steht in vor
+  const vor = lage(ms, ms, 3_600_000);
+  assert.deepEqual([vor.ms - lage(ms, ms).ms, vor.vor], [3_600_000, 3_600_000]);
 });
 
 test('Wetter: schließt an das vorhandene Unwetter an, danach gilt „nach der Flut“', () => {

@@ -1828,7 +1828,8 @@ async function ibizaWeltLaden() {
   weltIbiza = W.createWelt({
     stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
     sats: { get: () => save.sats, add: n => { save.sats += Math.max(0, Math.floor(n)); }, take: n => { save.sats = Math.max(0, save.sats - Math.max(0, Math.floor(n))); } },
-    team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), ui: U.createUi, startMission: ibizaMission,
+    team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), kulisse: p => sfx.kulisse(p), ton: x => sfx.ton(x), ui: U.createUi, startMission: ibizaMission,
+    versetze: o => { if (!flying) ibizaAn(o); }, kurs: () => { const k = JAHR.kurs(); return k?.eur > 0 ? 1e8 / k.eur : null; }, // andere Karte (Schlafen, Rauswurf); Sats je Euro zum Tageskurs
     online: { fach: kind => online.ext(kind), send: (kind, d) => online.sendExt(kind, d), ich: () => online.players().find(p => p.me)?.id ?? null },
   });
   if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__welt = weltIbiza; // Debug: Welt von außen stellen (docs/ibiza-welt.md)

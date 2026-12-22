@@ -103,7 +103,9 @@ test('Gespräch: erster passender Eintrag, Gedächtnis, etwas geben und bekommen
   assert.ok(r.ok && r.sagt === 'Na gut. Aber nur eins.' && !K.hat(k.s, 'dosenbier') && K.hat(k.s, 'probe-brot') === 1 && k.s.ruf.familie === 2);
   assert.equal(k.s.merk['probe-hildegard'].bier, 1);
   assert.equal(K.rede(H, k).sagt, 'Du schon wieder. Das Bier von neulich war warm.', 'sie merkt es sich');
-  assert.equal(K.rede(H, um('05:45', { bei: 'la-sal-tuer' })).sagt, 'Um Viertel vor sechs stehen hier nur die, die es ernst meinen.', 'je nach Ort ein anderer Spruch');
+  assert.equal(K.rede(H, um('05:45', { bei: 'la-sal-terrasse', tut: 'wartet aufs Frühstück' })).sagt, 'Um Viertel vor sechs stehen hier nur die, die es ernst meinen.', 'je nach Ort und Tätigkeit ein anderer Spruch');
+  const im = um('09:00', { bei: 'la-sal.tische-west' });
+  assert.ok(K.gilt({ bei: 'la-sal.tische-west' }, im) && K.gilt({ bei: 'la-sal' }, im) && !K.gilt({ bei: 'lobby-palace' }, im), 'bei: der Bereich oder sein Raum');
   assert.ok(K.chance({ basis: 0.3, ruf: { familie: 0.1 } }, k) > 0.45);
 });
 
@@ -117,8 +119,15 @@ test('Orte und Karten: Öffnungszeiten, Dresscode, Bändchen, all inclusive, Pre
   assert.equal(K.zugang('xtra-time', abend).grund, 'Nur mit goldenem Bändchen.');
   const k = um('20:30');
   const v = K.karte('probe-bar', k);
-  assert.deepEqual(v.posten.map(q => [q.p.id, q.sats, q.aus]), [['probe-schirmchen', 0, false], ['probe-zuckerbombe', 0, false], ['probe-gold', 0, true], ['probe-flasche', 300, false]]);
+  assert.deepEqual(v.posten.map(q => [q.p.id, q.sats, q.aus]), [['probe-schirmchen', 0, false], ['probe-zuckerbombe', 0, false], ['probe-gold', 0, true], ['probe-flasche', 300, false], ['probe-import', 3000, true], ['probe-pfand', 0, true]]);
   assert.match(v.posten[2].grund, /Bändchen „gold“/);
+  // Preis in zwei Währungen: Euro auf der Karte, bezahlt wird in Sats zum Tageskurs (env.kurs, sonst 1.500 je Euro); oder in Dingen
+  assert.deepEqual([v.posten[4].euro, v.posten[4].grund, v.posten[5].nimmt, v.posten[5].grund], [2, 'Zu teuer.', '2 Brötchen', 'Das hast du nicht.']);
+  const reich = um('20:30', { env: { sats: sats(9000), kurs: () => 1234.4 } });
+  assert.equal(K.karte('probe-bar', reich).posten[4].sats, 2468);
+  K.wirke({ gib: { 'probe-brot': 3 } }, reich);
+  assert.ok(K.serviere('probe-bar', 'probe-pfand', reich).ok && K.hat(reich.s, 'probe-brot') === 1 && reich.env.sats.n === 9000, 'bezahlt mit zwei Brötchen');
+  assert.ok(K.serviere('probe-bar', 'probe-import', reich).ok && reich.env.sats.n === 9000 - 2468);
   const lang = K.bestelle('probe-bar', 'probe-schirmchen', k).warteMs;
   assert.ok(K.trinkgeld('probe-bar', 300, k) && k.s.ruf.personal === 3 && k.env.sats.n === 700);
   K.wirke({ ruf: { personal: 20 } }, k);

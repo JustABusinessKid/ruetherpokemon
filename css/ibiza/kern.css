@@ -83,3 +83,16 @@
 .iw-lohn { margin: 6px 0 0; font-weight: 800; font-size: 12px; }
 .iw-lohn.da { color: var(--green); }
 .iw-lohn.da::before { content: '✓ '; }
+
+/* Fahrzeug: Aussteigen (oben links unter dem Ort) */
+.iw-hud .iw-raus { pointer-events: auto; background: var(--gold); }
+/* Unterwegs (Aktivität „weg“) bleibt die Karte bedienbar: schmales Blatt */
+.iw-blatt.iw-f-weg { max-height: 28%; padding: 6px 10px; }
+.iw-blatt.iw-f-weg .iw-kopfzeile { margin-bottom: 4px; }
+.iw-stand { font-weight: 800; }
+.iw-stand:empty { display: none; }
+.iw-posten em { text-align: right; }
+/* Effekt „bebt“: das Bild wackelt kurz */
+.q-screen.iw-bebt .q-cv { animation: iw-beben .12s linear infinite; }
+@keyframes iw-beben { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 75% { transform: translate(4px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .q-screen.iw-bebt .q-cv { animation: none; } }

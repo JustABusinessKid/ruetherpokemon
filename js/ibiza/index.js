@@ -1,7 +1,8 @@
 // Ibiza-Welt: die Pakete, fest verdrahtet. Wer die Welt braucht, lädt diese Datei (js/app.js beim Einstieg, tools/online-sync.mjs,
 // test/ibiza-welt/*): Sie hängt das Grundpaket und die neun Pakete über kern.js ein, meldet ihre Online-Arten an und trägt die
 // Missionen der Startpunkte in die Quest-Engine ein. Pakete fassen diese Datei nie an.
-import { installPaket } from './kern.js';
+import { installPaket, setOrte } from './kern.js';
+import { ORTE } from './orte.gen.js';
 import { registerKind } from '../online-merge.js';
 import { addEnemyTypes } from '../quest/engine.js';
 import { THEMES } from '../quest/draw.js';
@@ -32,6 +33,7 @@ export function installiere(p) {
   return p;
 }
 export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, missionen];
+setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 for (const p of PAKETE) installiere(p);
 export * from './kern.js';
-export { ORTE } from './orte.gen.js';
+export { ORTE };

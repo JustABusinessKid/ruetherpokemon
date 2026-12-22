@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { REG, ORTE, SCHLUESSEL, WIRK_SCHLUESSEL, WELT_SCHLUESSEL, WT, TAG0, TAG1, PLAETZE_AN, minuten, cleanStand, kontext } from '../../js/ibiza/index.js';
-import { lage, setWetter } from '../../js/ibiza/uhr.js';
-import { baue, gitter } from '../../js/ibiza/figuren.js';
-import { createWelt } from '../../js/ibiza/welt.js';
+import { REG, ORTE, SCHLUESSEL, WIRK_SCHLUESSEL, WELT_SCHLUESSEL, WT, TAG0, TAG1, PLAETZE_AN, minuten, cleanStand, kontext, stellen } from '../../js/ibiza/index.js';
+import { lage, setWetter, stelle as stelleUhr, PHASEN } from '../../js/ibiza/uhr.js';
+import { baue, gitter, stand, stelleVon, DING_FORM } from '../../js/ibiza/figuren.js';
+import { createWelt, EFFEKT_ARTEN, FAHRZEUG_FORMEN } from '../../js/ibiza/welt.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import AUSSEN, { INTERIORS } from '../../js/quest/ibiza.js';
@@ -20,20 +20,28 @@ const GESICHTER = new Set([...Object.keys(RUETHER_BY_ID), 'moshe', 'maita']);
 const FORMEN = ['dauer', 'anstehen', 'weg', 'platz'], HAT = ['strohhut', 'kappe', 'brille', 'hose', 'hemd', 'schuhe'];
 // Geruch: Stefan redet nie über Viktors Geruch (Projektregel)
 const GERUCH = /geruch|riech|stink|müffel|mief|deo/i;
+// Marken: Das Resort hat im Spiel keine Marke, Texte nennen keine Markennamen (Hotelketten, Getränke, Läden, Sender, Fluglinien).
+// Die Namen der Orte aus orte.gen.js und die Insider des Spiels (PS3, M&Ms, Kieser, Bitcoin) sind keine Verstöße.
+const MARKEN = /palladium|\btrs\b|hard rock|ushua|pacha|amnesia|coca.?cola|pepsi|fanta|sprite|red bull|heineken|san miguel|estrella|\bmahou\b|bacardi|aperol|jägermeister|smirnoff|absolut vodka|havana club|nutella|pringles|haribo|nestl|\btui\b|ryanair|eurowings|lufthansa|booking\.com|tripadvisor|airbnb|netflix|\bdazn\b|sky sport|adidas|\bnike\b|gucci|prada|rolex|mcdonald|burger king|starbucks|\bikea\b|\baldi\b|\blidl\b|matterport/i;
+// Ort in Paketdaten: Kennung aus orte.gen.js, '@merker' (Verweis) oder 'kind:<art>' / 'tag:<merkmal>' (alle Orte dieser Art)
+const ortDa = id => !!ORTE[id] || /^@[a-z0-9-]+$/.test(id) || (/^(kind|tag):/.test(id) && Object.values(ORTE).some(O => (id.startsWith('kind:') ? O.kind === id.slice(5) : O.tags.includes(id.slice(4)))));
+const echterOrt = id => (typeof id === 'string' && ORTE[id] ? id : null);
 
 // Welt ohne Ansicht für Tests: env-Attrappe mit eigenem Stand, Sats und Uhr. view() liefert die Attrappe der Quest-Ansicht.
 export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = ['christian', 'hildegard', 'viktor'], rng = () => 0.5, online = null, wetter = 'schoen' } = {}) {
   setWetter(wetter); // Tests laufen bei festem Wetter (sonst gälte der echte Regenplan von heute)
-  const e = { save: null, sats, t, gesagt: [], missionen: [], gesendet: [] };
+  const e = { save: null, sats, t, gesagt: [], missionen: [], gesendet: [], versetzt: [], kulisse: null, toene: [] };
   const env = { stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: KARTEN, now: () => e.t, rng, team: () => team, toast: x => e.gesagt.push(x),
     sats: { get: () => e.sats, add: n => { e.sats += n; }, take: n => { e.sats = Math.max(0, e.sats - n); } }, startMission: s => e.missionen.push(s),
+    versetze: o => e.versetzt.push(o), kulisse: p => { e.kulisse = p; }, ton: x => e.toene.push(x),
     online: online || { fach: () => ({}), send: (k, d) => { e.gesendet.push([k, d]); }, ich: () => 'ich' } };
   const welt = createWelt(env);
   // Attrappe der Ansicht: eine Figur der Reisegruppe steht auf (x, y) der Karte
-  const view = (karte = 'out', x = 60, y = 60) => {
-    const u = { i: 0, id: team[0], x, y, down: false };
-    const v = { st: { mission: { id: karte === 'out' ? 'ibiza-preview' : `ibiza-${karte}`, unitScale: 1 }, units: [u], speedMult: 1 }, TILE: 32, stage: null, el: null, u, ging: [],
-      msg: x => e.gesagt.push(x), sagt: (i, x) => e.gesagt.push(x), label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, geh: (a, b) => { v.ging.push([a, b]); u.x = a; u.y = b; } };
+  // n = so viele Figuren hat die Reisegruppe (Vorgabe eine; die Ansicht führt bis zu drei)
+  const view = (karte = 'out', x = 60, y = 60, n = 1) => {
+    const units = team.slice(0, n).map((id, i) => ({ i, id, x, y, down: false, path: [] })), u = units[0];
+    const v = { st: { mission: { id: karte === 'out' ? 'ibiza-preview' : `ibiza-${karte}`, unitScale: 1 }, units, speedMult: 1, walk: new Set('.DPX~Zki,:=_+'), paths: new Map() }, TILE: 32, stage: null, el: null, u, ging: [],
+      msg: x => e.gesagt.push(x), sagt: (i, x) => e.gesagt.push(x), label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, geh: (a, b) => { v.ging.push([a, b]); for (const q of units) { q.x = a; q.y = b; } } };
     v.ebene = welt.betritt(v.st, v);
     return v;
   };
@@ -48,18 +56,22 @@ const keysOrList = v => (plain(v) ? Object.keys(v) : arr(v).filter(x => typeof x
 export function verweise(daten) {
   const out = [], add = (art, id, wo) => out.push({ art, id, wo });
   walk(daten, (k, v, wo) => {
-    if (['hat', 'gib', 'nimm', 'trage'].includes(k)) for (const d of keysOrList(v)) add('ding', d, wo);
+    if (['hat', 'gib', 'nimm', 'trage'].includes(k) && !wo.endsWith('.legt.nimm')) for (const d of keysOrList(v)) add('ding', d, wo);
     else if (k === 'kostet') for (const d of keysOrList(v)) { if (d !== 'sats') add('ding', d, wo); }
     else if (k === 'traegt') for (const d of plain(v) ? Object.keys(v).filter(x => x !== 'tag' && typeof v[x] === 'number' && REG.dinge.has(x)) : arr(v).filter(x => typeof x === 'string')) add('ding', d, wo);
     else if (['zustand', 'ohne'].includes(k)) for (const z of keysOrList(v)) add('zustand', z, wo);
     else if (['wert', 'max', 'setze'].includes(k) && plain(v)) for (const g of Object.keys(v)) add('groesse', g, wo);
     else if (['sammle', 'gesammelt'].includes(k) && plain(v)) for (const [s, e] of Object.entries(v)) { add('sammlung', s, wo); for (const x of plain(e) ? e.heute || [] : arr(e)) if (typeof x === 'string') add('eintrag', `${s}/${x}`, wo); }
-    else if (['ort', 'bei', 'ziel'].includes(k)) for (const o of arr(v)) { if (typeof o === 'string') add('ort', o, wo); }
+    else if (['ort', 'bei', 'ziel', 'orte'].includes(k)) for (const o of plain(v) ? [] : arr(v)) { if (typeof o === 'string') add('ort', o, wo); }
     else if (k === 'runde') for (const o of arr(v)) add('ort', o, wo);
     else if (k === 'andrang' && plain(v)) add('ort', v.ort, wo);
     else if (k === 'merkeBei' && plain(v)) for (const f of Object.keys(v)) add('figur', f, wo);
     else if (k === 'merk' && plain(v)) for (const key of Object.keys(v)) { if (key.includes('.')) add('figur', key.split('.')[0], wo); }
-    else if (k === 'tun' && plain(v)) { if (v.karte) add('karte', v.karte, wo); if (v.aktivitaet) add('aktivitaet', v.aktivitaet, wo); if (v.mission) add('start', v.mission, wo); if (typeof v.album === 'string') add('sammlung', v.album, wo); }
+    else if (k === 'tun' && plain(v)) { if (v.karte) add('karte', v.karte, wo); if (v.aktivitaet) add('aktivitaet', v.aktivitaet, wo); if (v.mission) add('start', v.mission, wo); if (typeof v.album === 'string') add('sammlung', v.album, wo); if (v.fahrzeug) add('fahrzeug', v.fahrzeug, wo); }
+    else if (k === 'schlange' && typeof v === 'string') add('schlange', v, wo);
+    else if (k === 'nutzen' && typeof v === 'string') add('aktivitaet', v, wo);
+    else if (k === 'fahrzeug') for (const f of arr(v)) { if (typeof f === 'string') add('fahrzeug', f, wo); }
+    else if (k === 'mit' && typeof v === 'string') add('figur', v, wo);
     else if (k === 'dran' && plain(v)) { if (v.karte) add('karte', v.karte, wo); if (v.aktivitaet) add('aktivitaet', v.aktivitaet, wo); }
     else if (k === 'mission' && !wo.includes('.tun.') && !wo.includes('.starts')) for (const m of arr(v)) { if (typeof m === 'string' && wo.includes('wenn')) add('start', m, wo); }
     else if (k === 'ereignis') for (const e of arr(v)) { if (typeof e === 'string') add('ereignis', e, wo); }
@@ -72,7 +84,8 @@ export function verweise(daten) {
   return out;
 }
 const DA = { ding: id => REG.dinge.has(id), zustand: id => REG.zustaende.has(id), groesse: id => REG.groessen.has(id), sammlung: id => REG.sammlungen.has(id),
-  eintrag: id => { const [s, e] = id.split('/'); return !!REG.sammlungen.get(s)?.eintraege.some(x => x.id === e); }, ort: id => !!ORTE[id], figur: id => REG.figuren.has(id), karte: id => REG.karten.has(id),
+  eintrag: id => { const [s, e] = id.split('/'); return !!REG.sammlungen.get(s)?.eintraege.some(x => x.id === e); }, ort: ortDa, figur: id => REG.figuren.has(id), karte: id => REG.karten.has(id),
+  fahrzeug: id => REG.fahrzeuge.has(id), schlange: id => REG.schlangen.has(id),
   aktivitaet: id => REG.aktivitaeten.has(id), start: id => REG.starts.has(id), ereignis: id => REG.ereignisse.has(id), thema: id => Object.values(REG.themen).some(t => t.id === id),
   ruether: id => GESICHTER.has(id), art: id => REG.arten.has(id) };
 const paketVon = id => [...REG.pakete.keys()].filter(p => p !== 'basis').find(p => String(id).split('/').pop().startsWith(`${p}-`) || String(id).startsWith(`${p}-`) || String(id).startsWith(`ibiza-${p}`));
@@ -122,7 +135,13 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   const mein = m => [...m.values()].filter(x => x.paket === id);
   // Verweise auf Eigenes und auf das Grundpaket müssen stimmen; Verweise auf andere Pakete prüft naehte.test.mjs nach dem Zusammenführen
   for (const r of verweise(paket)) { const p = r.art === 'ort' || r.art === 'ruether' ? null : paketVon(r.id); if (!p || p === id) assert.ok(DA[r.art](r.id), `${r.wo}: ${r.art} „${r.id}“ gibt es nicht`); }
-  walk(paket, (k, v, wo) => { if (k === 'wenn' || k === 'zeige' && plain(v)) bedingung(v, wo, false); if (k === 'wirkung') wirkung(v, wo); if (k === 'bild' && typeof v === 'string') bild(v, wo); });
+  walk(paket, (k, v, wo) => {
+    if (k === 'wenn' || k === 'ausser' || k === 'zeige' && plain(v)) bedingung(v, wo, false);
+    if (['wirkung', 'ein', 'aus', 'zurueck'].includes(k) && (plain(v) || Array.isArray(v)) && !wo.includes('.kostet')) wirkung(v, wo);
+    if (k === 'bild' && typeof v === 'string') bild(v, wo);
+    if (k === 'effekt') for (const e of arr(v)) assert.ok(EFFEKT_ARTEN.includes(e?.art), `${wo}: Effekt „${e?.art}“ gibt es nicht (${EFFEKT_ARTEN.join(', ')})`);
+    if (typeof v === 'string') assert.ok(!MARKEN.test(v), `${wo}: „${v}“ nennt einen Markennamen`);
+  });
 
   // Figuren: vollständiger Tag (beginnt um 05:30), bekannte Orte und Plätze, Bedingungen nur aus der Welt, Bilder vorhanden
   for (const f of mein(REG.figuren)) {
@@ -133,30 +152,49 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
     f.tag.forEach((e, i) => {
       const w = `${was} Eintrag ${i}`, v = minuten(e.von);
       assert.ok(v >= TAG0 && v < TAG1, `${w}: von ${e.von} liegt nicht im Urlaubstag`);
-      assert.ok(e.weg || e.ort || e.runde?.length, `${w}: ort, runde oder weg nötig`);
-      for (const o of e.runde || (e.ort ? [e.ort] : [])) { assert.ok(ORTE[o], `${w}: Ort ${o} gibt es nicht`); if (e.platz) assert.ok(ORTE[o].spots?.[e.platz]?.length, `${w}: Ort ${o} hat keine Plätze „${e.platz}“`); }
+      assert.ok(e.weg || e.ort || e.runde?.length || e.schlange || e.mit, `${w}: ort, runde, schlange, mit oder weg nötig`);
+      for (const o of e.runde || (e.ort ? [e.ort] : [])) { assert.ok(ORTE[o], `${w}: Ort ${o} gibt es nicht`); if (e.platz) assert.ok(stellen(o, e.platz, e.was).length, `${w}: Ort ${o} hat keine Plätze „${e.platz}“${e.was ? ` (${e.was})` : ''}`); }
+      if (e.voll) assert.ok(ORTE[e.voll.ort], `${w}: voll.ort ${e.voll.ort} gibt es nicht`);
+      if (e.im) assert.equal(e.im, 'wasser', `${w}: im kennt nur 'wasser'`);
+      for (const d of [e.als?.hand, e.als?.form, e.legt?.form].filter(Boolean)) assert.ok(DING_FORM[d], `${w}: Ding-Form „${d}“ gibt es nicht (figuren.js DING_FORM)`);
+      if (e.legt?.nimm) wirkung(e.legt.nimm.wirkung, w);
       bedingung(e.wenn, w, true);
       for (const x of arr(e.wenn)) assert.ok(!x || (!('zeit' in x) && !('phase' in x)), `${w}: im Tagesablauf regelt „von“ die Zeit, nicht zeit oder phase`);
     });
     assert.ok(f.tag.some(e => !e.wenn && minuten(e.von) === TAG0), `${was}: um 05:30 braucht es einen Eintrag ohne Bedingung (sonst hängt die Figur bei falschem Wetter in der Luft)`);
     if (f.rede) rede(f, was);
+    if (f.look?.hand) assert.ok(DING_FORM[f.look.hand], `${was}: Ding-Form „${f.look.hand}“ gibt es nicht`);
+    for (const N of f.nah || []) { bedingung(N.wenn, `${was} nah`); wirkung(N.wirkung, `${was} nah`); assert.ok(N.sagt || N.wirkung, `${was}: nah ohne sagt und ohne wirkung`); assert.ok([undefined, 'tag', 'immer', 'besuch'].includes(N.einmal), `${was}: nah.einmal ${N.einmal}`); }
+    for (const z of f.plausch || []) { const zeilen = Array.isArray(z) ? z : z.zeilen; assert.ok(Array.isArray(zeilen) && zeilen.length >= 2 && zeilen.every(t => typeof t === 'string'), `${was}: plausch braucht mindestens zwei Zeilen`); if (!Array.isArray(z)) bedingung(z.wenn, `${was} plausch`); }
     if (/stefan/.test(f.id)) walk(f, (k, v, wo) => { if (typeof v === 'string') assert.ok(!GERUCH.test(v), `${wo}: Stefan redet nie über Viktors Geruch`); for (const s of arr(v)) if (typeof s === 'string') assert.ok(!GERUCH.test(s), `${wo}: Stefan redet nie über Viktors Geruch`); });
   }
-  if (mein(REG.figuren).length) { // der Plan lässt sich bauen, jede Figur ist zu jeder vollen Stunde irgendwo oder bewusst weg
-    const W = baue(KARTEN, ORTE);
-    for (const fig of W.figs.filter(x => x.def.paket === id)) assert.ok(fig.plan.length && fig.plan[0].von === TAG0, `Figur ${fig.id}: Plan beginnt um 05:30`);
+  if (mein(REG.figuren).length) { // der Plan lässt sich bauen; bei jedem Wetter ist jede Figur zu jeder Phase an einer Stelle, die es gibt, oder bewusst weg
+    const W = baue(KARTEN, ORTE), meine = W.figs.filter(x => x.def.paket === id), T0 = Date.UTC(2027, 7, 3, 9, 0);
+    for (const fig of meine) assert.ok(fig.plan.length && fig.plan[0].von === TAG0, `Figur ${fig.id}: Plan beginnt um 05:30`);
+    for (const fig of meine) for (const E of fig.plan) if (!E.weg) assert.ok(W.N.G[E.karte]?.frei(E.zx, E.zy), `Figur ${fig.id}: Eintrag ${E.ei} (${E.ort}) hat keine begehbare Stelle`);
+    for (const w of ['schoen', 'regen', 'flut', 'nachflut']) for (const P of PHASEN) {
+      stelleUhr({ versatz: 0 }); setWetter(w); stelleUhr({ zeit: P.von }, T0);
+      const L = lage(T0 + 200_000, T0);
+      for (const fig of meine.slice(0, 60)) assert.doesNotThrow(() => stand(W, fig, L), `Figur ${fig.id}: ${P.id} bei ${w}`);
+    }
+    stelleUhr({ versatz: 0 }); setWetter('schoen');
   }
   // Orte mit Funktion
   for (const [oid, o] of Object.entries(paket.orte || {})) {
-    assert.ok(ORTE[oid], `Ort ${oid} steht nicht in js/ibiza/orte.gen.js`);
+    assert.ok(ortDa(oid) && !oid.startsWith('@'), `Ort ${oid} steht nicht in js/ibiza/orte.gen.js (oder kind:/tag: ohne Treffer)`);
+    for (const kl of arr(o.klang)) { bedingung(kl.wenn, `Ort ${oid} klang`); assert.ok(kl.rauschen || kl.musik, `Ort ${oid}: klang braucht rauschen oder musik`); }
+    if (o.licht != null) assert.ok(o.licht >= 0 && o.licht <= 1, `Ort ${oid}: licht 0 bis 1`);
     if (Array.isArray(o.offen)) for (const z of o.offen) assert.ok(minuten(z[0]) < minuten(z[1]), `Ort ${oid}: Öffnungszeit ${z}`);
     for (const z of arr(o.zugang)) { bedingung(z.wenn, `Ort ${oid} Zugang`); assert.ok(z.sonst, `Ort ${oid}: Zugangsregel ohne Text (sonst)`); }
   }
   // Punkte: auffindbar, mit Folge
   for (const p of mein(REG.punkte)) {
-    assert.ok(p.at || ORTE[p.ort], `Punkt ${p.id}: ort oder at nötig`);
-    assert.ok(p.tun || p.rede, `Punkt ${p.id}: tun oder rede nötig`);
+    assert.ok(p.at || ortDa(p.ort || '') && !/^(kind|tag):/.test(p.ort), `Punkt ${p.id}: ort oder at nötig`);
+    assert.ok(p.tun || p.rede || p.schirm, `Punkt ${p.id}: tun, rede oder schirm nötig`);
     if (p.rede) rede(p, `Punkt ${p.id}`);
+    if (p.platz && echterOrt(p.ort)) assert.ok(stellen(p.ort, p.platz, p.was).length > (p.jede ? 0 : p.i ?? 0), `Punkt ${p.id}: Ort ${p.ort} hat keine Stelle ${p.platz}${p.was ? ` (${p.was})` : ''} Nr. ${p.i ?? 0}`);
+    if (p.jede) assert.ok(p.platz && echterOrt(p.ort), `Punkt ${p.id}: jede braucht ort und platz`);
+    for (const e of arr(p.schirm)) { bedingung(e.wenn, `Punkt ${p.id} schirm`); assert.ok(e.zeigt, `Punkt ${p.id}: schirm ohne zeigt`); }
     const O = ORTE[p.ort], G = gitter(KARTEN[p.karte || O?.map || 'out']);
     for (const a of p.at ? (Array.isArray(p.at[0]) ? p.at : [p.at]) : []) assert.ok(a[0] >= 0 && a[1] >= 0 && a[0] < G.w && a[1] < G.h, `Punkt ${p.id}: ${a} liegt nicht auf der Karte`);
   }
@@ -165,6 +203,8 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   for (const K of mein(REG.karten)) {
     assert.ok(K.name && K.posten.length, `Karte ${K.id}: Name und Posten`);
     if (K.ort) assert.ok(ORTE[K.ort], `Karte ${K.id}: Ort ${K.ort}`);
+    if (K.platz) assert.ok(stellen(K.ort, K.platz, K.was).length, `Karte ${K.id}: Ort ${K.ort} hat keine Plätze ${K.platz}`);
+    for (const q of K.posten) for (const d of Object.keys(q.kostet || {})) assert.ok(REG.dinge.has(d) || paketVon(d) !== id, `Karte ${K.id}: Posten ${q.id} kostet ${d}, das gibt es nicht`);
     for (const q of K.posten) { assert.ok(q.id?.startsWith(`${id}-`) && q.name, `Karte ${K.id}: Posten ${q.id} (Kennung beginnt mit ${id}-, Name)`); assert.ok(q.wirkung && (typeof q.wirkung === 'function' || Object.keys(q.wirkung).length), `Karte ${K.id}: Posten ${q.id} ohne Wirkung`); bedingung(q.wenn, `Posten ${q.id}`); }
     assert.equal(new Set(K.posten.map(q => q.id)).size, K.posten.length, `Karte ${K.id}: Posten doppelt`);
     assert.ok(ziele.some(r => r.art === 'karte' && r.id === K.id), `Karte ${K.id} lässt sich nirgends öffnen (tun: { karte })`);
@@ -172,7 +212,7 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   // Dinge: zu bekommen; Kleidung sieht man
   for (const D of mein(REG.dinge)) {
     assert.ok(D.name, `Ding ${D.id}: Name`);
-    if (D.platz) { assert.ok(PLAETZE_AN.includes(D.platz), `Ding ${D.id}: platz ${D.platz}`); assert.ok(HAT.includes(D.zeichne?.form) || D.zeichne?.bild, `Kleidung ${D.id}: zeichne { form | bild } nötig (man sieht sie an der Figur)`); bild(D.zeichne?.bild, `Kleidung ${D.id}`); }
+    if (D.platz) { assert.ok(PLAETZE_AN.includes(D.platz), `Ding ${D.id}: platz ${D.platz}`); assert.ok(HAT.includes(D.zeichne?.form) || (D.platz === 'hand' && DING_FORM[D.zeichne?.form]) || D.zeichne?.bild, `Kleidung ${D.id}: zeichne { form | bild } nötig (man sieht sie an der Figur; in der Hand eine Ding-Form)`); bild(D.zeichne?.bild, `Kleidung ${D.id}`); }
     if (D.benutzen) { bedingung(D.benutzen.wenn, `Ding ${D.id}`); wirkung(D.benutzen.wirkung, `Ding ${D.id}`); }
     assert.ok(id === 'basis' || ziele.some(r => r.art === 'ding' && r.id === D.id && /\.gib/.test(r.wo)), `Ding ${D.id} ist nirgends zu bekommen (gib)`);
   }
@@ -190,13 +230,37 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   for (const A of mein(REG.aktivitaeten)) {
     assert.ok(FORMEN.includes(A.form) && A.name, `Aktivität ${A.id}: form (${FORMEN.join(', ')}) und Name`);
     for (const w of ['start', 'abbruch', 'erwischt', 'geschafft', 'frei'].concat(A.form === 'dauer' ? ['ende'] : [])) wirkung(A[w], `Aktivität ${A.id}.${w}`);
-    if (A.form === 'platz') assert.ok(ORTE[A.ort]?.spots?.[A.platz]?.length, `Aktivität ${A.id}: Ort ${A.ort} hat keine Plätze ${A.platz}`);
-    else assert.ok(ziele.some(r => r.art === 'aktivitaet' && r.id === A.id), `Aktivität ${A.id} lässt sich nirgends starten (tun: { aktivitaet })`);
-    if (A.form === 'weg') assert.ok(ORTE[A.ziel], `Aktivität ${A.id}: Ziel ${A.ziel}`);
+    if (A.form === 'platz') assert.ok(ORTE[A.ort] && stellen(A.ort, A.platz).length, `Aktivität ${A.id}: Ort ${A.ort} hat keine Plätze ${A.platz}`);
+    else assert.ok(ziele.some(r => r.art === 'aktivitaet' && r.id === A.id), `Aktivität ${A.id} lässt sich nirgends starten (tun: { aktivitaet } oder nutzen an einem Platz)`);
+    if (A.form === 'weg') { assert.ok(ortDa(A.ziel || ''), `Aktivität ${A.id}: Ziel ${A.ziel}`); if (A.traegt) assert.ok(DING_FORM[A.traegt.form || 'tuete'], `Aktivität ${A.id}: traegt.form`); }
+    if (A.haltung) assert.ok(['sitzt', 'liegt', 'schwimmt', 'steht'].includes(A.haltung), `Aktivität ${A.id}: haltung ${A.haltung}`);
+    if (A.platz && A.form === 'dauer' && echterOrt(A.ort)) assert.ok(stellen(A.ort, A.platz, A.was).length, `Aktivität ${A.id}: Ort ${A.ort} hat keine Plätze ${A.platz}`);
+    if (A.verdraengen) for (const z of [A.verdraengen.gut, A.verdraengen.schlecht]) wirkung(z?.wirkung, `Aktivität ${A.id}.verdraengen`);
   }
+  // Fahrzeuge, Schlangen, Wachen, Ansagen
+  for (const Fz of mein(REG.fahrzeuge)) {
+    assert.ok(Fz.name && ['land', 'wasser'].includes(Fz.auf), `Fahrzeug ${Fz.id}: Name und auf ('land' | 'wasser')`);
+    const s = stelleVon(Fz, ORTE);
+    assert.ok(s, `Fahrzeug ${Fz.id}: Stelle (ort + platz + was oder at) gibt es nicht`);
+    assert.ok(FAHRZEUG_FORMEN.includes(Fz.zeichne?.form) || Fz.zeichne?.bild, `Fahrzeug ${Fz.id}: zeichne { form (${FAHRZEUG_FORMEN.join(', ')}) | bild }`); bild(Fz.zeichne?.bild, `Fahrzeug ${Fz.id}`);
+    if (Fz.auf === 'wasser') { const G = gitter(KARTEN[s.karte]); let nass = false; for (let dy = -8; dy <= 8 && !nass; dy++) for (let dx = -8; dx <= 8; dx++) if (G.wasser(s.x + dx, s.y + dy)) nass = true; assert.ok(nass, `Fahrzeug ${Fz.id}: kein Wasser in der Nähe seiner Stelle`); }
+  }
+  for (const Q of mein(REG.schlangen)) {
+    assert.ok(stelleVon(Q.kopf || Q, ORTE), `Schlange ${Q.id}: kopf (ort + platz oder at) gibt es nicht`);
+    assert.ok(Q.takt > 0, `Schlange ${Q.id}: takt in Urlaubsminuten`);
+    assert.ok(ziele.some(r => r.art === 'schlange' && r.id === Q.id), `Schlange ${Q.id}: niemand steht an (Planeintrag schlange oder Aktivität anstehen)`);
+  }
+  for (const R of mein(REG.wachen)) {
+    assert.ok(arr(R.tags).length || REG.figuren.has(R.figur), `Wache ${R.id}: tags oder figur nötig`);
+    assert.ok(R.orte || R.wenn, `Wache ${R.id}: orte oder wenn nötig (sonst gilt sie überall und immer)`);
+    assert.ok(R.folge && (R.folge.rede || R.folge.sagt || R.folge.wirkung), `Wache ${R.id}: folge { sagt | wirkung | rede } nötig`);
+    wirkung(R.folge.wirkung, `Wache ${R.id}`);
+    if (R.folge.rede) rede({ rede: R.folge.rede }, `Wache ${R.id}`);
+  }
+  for (const A of REG.ansagen.filter(x => x.paket === id)) { for (const ph of arr(A.phase)) assert.ok(PHASEN.some(P => P.id === ph), `Ansage: Phase ${ph} gibt es nicht`); assert.ok(A.text || A.wirkung, 'Ansage ohne text und wirkung'); }
   // Weltuhr
   for (const t of Object.values(REG.themen).filter(x => x.paket === id)) assert.ok(t.name && minuten(t.von) >= TAG0, `Themenabend ${t.id}`);
-  for (const E of mein(REG.ereignisse)) { assert.ok(E.name && E.dauer > 0, `Ereignis ${E.id}: Name und Dauer`); bedingung(E.wenn, `Ereignis ${E.id}`, true); }
+  for (const E of mein(REG.ereignisse)) { assert.ok(E.name && E.dauer > 0, `Ereignis ${E.id}: Name und Dauer`); bedingung(E.wenn, `Ereignis ${E.id}`, true); wirkung(E.wirkung, `Ereignis ${E.id}`); if (E.in) assert.ok(E.n != null || E.alle > 0, `Augenblick ${E.id}: n oder alle nötig`); }
   // Missionen
   for (const S of mein(REG.starts)) {
     assert.ok(S.name && EVENT_BY_ID[S.mission], `Startpunkt ${S.id}: Name und Mission ${S.mission} (quest.missions)`);

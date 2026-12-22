@@ -2,19 +2,24 @@
 // Wo eine Figur ist, ergibt sich allein aus ihrem Plan, der Lage (uhr.js) und der Karte: kein Zustand, der sich aufschaukelt, beide
 // Spieler sehen dasselbe. Sehr viele Figuren kosten fast nichts: Je Figur liegt ein Abschnitt im Zwischenspeicher („steht bis 10:30
 // an der Theke“), Wege (A*) werden nur für Figuren gesucht, die auf der gezeigten Karte im Bild laufen, höchstens ein paar je Bild.
+// Nur drei Dinge sind örtlich (jeder Spieler für sich): eine Figur bleibt stehen, solange man mit ihr spricht (halte/lasse), sie
+// kommt zur Gruppe (hole), und die Gruppe selbst steht in einer Schlange (W.gast).
 //
 // Figur (Paketdaten): { id, name, gesicht: 'hildegard' (sprites/hildegard.png, echtes Gesicht) | bild: 'ibiza-welt/gaeste/kellner' (art/…png)
-//   | look: { haut, haar, hemd, hose, hut: 'stroh' | 'kappe', brille, hand: 'dose' | 'tablett' | 'handtuch' | 'besen' | 'klemmbrett' | 'handy', rot: 0..1 },
-//   n: 12 (Gruppe gleicher Figuren, jede etwas anders), versatz: 10 (Minuten Streuung der Zeiten in der Gruppe), tags: ['personal'],
-//   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | 'bett' | …, wenn: Bedingung der Welt, als: { …look }, tut: 'Text',
-//           tags, weg: true (nicht in der Welt), runde: [ort, …] + takt: Minuten }], rede: […] }
-import { REG, MIN_MS, TAG0, rnd, hashStr, minuten, gilt } from './kern.js';
+//   | look: { haut, haar, hemd, hose, hut: 'stroh' | 'kappe', brille, hand: <Ding-Form>, rot: 0..1 },
+//   n: 12 (Gruppe gleicher Figuren, jede etwas anders), versatz: 10 (Minuten Streuung der Zeiten in der Gruppe), zusammen: true (die Gruppe
+//   geht gemeinsam und sitzt beieinander), tags: ['personal'],
+//   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
+//           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
+//           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
+import { REG, MIN_MS, TAG0, rnd, hashStr, minuten, gilt, stellen, istGemalt } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
 const GEH = 2.4, INK = '#1E2A22';         // Kacheln je echte Sekunde
+const ENDE = TAG0 + TAG_MS / MIN_MS;      // Ende des Urlaubstags in Minuten
 const FREI = new Set([...',._:=+P']);
-const HALTUNG = { liege: 'liegt', bett: 'liegt', sitz: 'sitzt', bank: 'sitzt' };
+const HALTUNG = { liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', bank: 'sitzt' };
 const HAUT = ['#F6C9A8', '#EDB48E', '#D99A6C', '#B9774E', '#F2A28C'], HAAR = ['#3A2A1E', '#6B4A2A', '#C9A24A', '#E8E0D0', '#B5532E', '#1E1E22'];
 const STOFF = ['#E0634C', '#3F8EF5', '#F2C94C', '#3FC1B0', '#F2994A', '#F28FB0', '#9B6BDF', '#FFFFFF', '#3CA050', '#28282F'];
 const oct = (dx, dy) => { dx = Math.abs(dx); dy = Math.abs(dy); return dx + dy - 0.59 * Math.min(dx, dy); };
@@ -22,12 +27,20 @@ const oct = (dx, dy) => { dx = Math.abs(dx); dy = Math.abs(dy); return dx + dy -
 // ---------- Karten: Raster und Türnetz ----------
 export function gitter(mission) {
   const rows = mission.layouts[0].map, h = rows.length, w = rows[0].length, tuer = new Set(Object.keys(mission.legend || {}));
-  return { w, h, rows, frei: (x, y) => x >= 0 && y >= 0 && x < w && y < h && (FREI.has(rows[y][x]) || tuer.has(rows[y][x])) };
+  const ch = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < w && y < h ? rows[y][x] : '#'; };
+  // frei = zu Fuß begehbar · wasser = Meer und Becken (Fahrzeuge, Schwimmen) · wand = versperrt die Sicht (Möbel nicht)
+  return { w, h, rows, frei: (x, y) => { const c = ch(x, y); return FREI.has(c) || tuer.has(c); }, wasser: (x, y) => ch(x, y) === 'W', wand: (x, y) => ch(x, y) === '#' };
 }
-function naheFrei(G, x, y, max = 6) { // nächstes begehbares Feld (Plätze liegen oft auf Möbeln)
+export function naheFrei(G, x, y, max = 6, ok = G.frei) { // nächstes begehbares Feld (Plätze liegen oft auf Möbeln)
   x = Math.floor(x); y = Math.floor(y);
-  for (let r = 0; r <= max; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && G.frei(x + dx, y + dy)) return [x + dx, y + dy];
+  for (let r = 0; r <= max; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(x + dx, y + dy)) return [x + dx, y + dy];
   return [x, y];
+}
+// Freie Sicht von a nach b: keine Wand dazwischen (Möbel, Büsche und Wasser versperren nichts)
+export function sieht(G, x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+  for (let i = 1; i < n; i++) if (G.wand(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
 }
 // karten = { out: Mission der Außenkarte, '<raum>': Mission des Innenraums } (js/quest/ibiza.js: default und INTERIORS)
 export function baueNetz(karten) {
@@ -92,45 +105,123 @@ function weg(N, leg, budget) { // Linienzug über die Feldmitten; null = diesmal
   N.wege.set(key, w = { pts, cum, len: cum[cum.length - 1] || 1 });
   return w;
 }
+function aufWeg(w, k) { // Punkt bei Anteil k des Wegs → [x, y, dx]
+  const s = k * w.len;
+  let j = 1;
+  while (j < w.cum.length - 1 && w.cum[j] < s) j++;
+  const p = w.pts[j - 1], q = w.pts[j], f = (s - w.cum[j - 1]) / ((w.cum[j] - w.cum[j - 1]) || 1);
+  return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, q[0] - p[0], q[1] - p[1]];
+}
 
 // ---------- Aufbau: aus den Paketdaten werden Figuren mit festem Tagesplan und festen Plätzen ----------
 const weltGilt = (b, L) => { try { return gilt(b, { l: L }); } catch { return false; } };
-function punktIn(G, rect, seed, salz) { // fester, begehbarer Punkt im Ort (für „steht herum“)
+function punktIn(G, rect, seed, salz, ok = G.frei) { // fester Punkt im Ort (für „steht herum“, „schwimmt“)
   const [x0, y0, x1, y1] = rect;
-  for (let i = 0; i < 16; i++) { const x = Math.floor(x0 + rnd(seed, salz, i * 2) * (x1 - x0 + 1)), y = Math.floor(y0 + rnd(seed, salz, i * 2 + 1) * (y1 - y0 + 1)); if (G.frei(x, y)) return [x, y]; }
-  return naheFrei(G, (x0 + x1) / 2, (y0 + y1) / 2, 12);
+  for (let i = 0; i < 16; i++) { const x = Math.floor(x0 + rnd(seed, salz, i * 2) * (x1 - x0 + 1)), y = Math.floor(y0 + rnd(seed, salz, i * 2 + 1) * (y1 - y0 + 1)); if (ok(x, y)) return [x, y]; }
+  return ok === G.frei ? naheFrei(G, (x0 + x1) / 2, (y0 + y1) / 2, 12) : null;
 }
-// W = { N: Türnetz, figs: […], ORTE, stand }. ORTE = js/ibiza/orte.gen.js
+// Stelle aus Paketdaten → { karte, x, y } (genau) | null. { ort, platz, i, was } = Stelle i dieser Art am Ort (ohne platz: Mitte des Orts) ·
+// { at: [x, y], karte } = Feld (seine Mitte)
+export function stelleVon(p, ORTE) {
+  if (!p) return null;
+  if (p.at) return { karte: p.karte || ORTE[p.ort]?.map || 'out', x: p.at[0] + 0.5, y: p.at[1] + 0.5 };
+  const O = ORTE[p.ort];
+  if (!O) return null;
+  const sp = p.platz ? stellen(p.ort, p.platz, p.was)[p.i ?? 0] : null;
+  return sp ? { karte: O.map, x: sp[0], y: sp[1] } : p.platz ? null : { karte: O.map, x: Math.floor((O.rect[0] + O.rect[2]) / 2) + 0.5, y: Math.floor((O.rect[1] + O.rect[3]) / 2) + 0.5 };
+}
+// Planeinträge einer Figur mit aufgelösten Runden und Begleitungen: [{ …Eintrag, von, bis (Minuten), ei, ti }]
+function roh(def, tiefe = 0) {
+  const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
+  def.tag.forEach((e, ei) => {
+    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 ? REG.figuren.get(e.mit) : null;
+    if (A) { // mit: sie tut in dieser Zeit, was die andere Figur tut, und bleibt neben ihr (gleicher Weg, Nachbarplatz)
+      const plan = roh(A, tiefe + 1), t0 = Math.max(-1, ...plan.filter(a => a.von <= v0).map(a => a.von));
+      plan.filter(a => a.von === t0 || (a.von > v0 && a.von < bis)).forEach((a, k) => out.push({ ...a, von: Math.max(a.von, v0), bis: Math.min(a.bis, bis), wenn: e.wenn && a.wenn ? { alle: [e.wenn, a.wenn] } : e.wenn || a.wenn,
+        als: e.als ?? a.als, tut: e.tut ?? a.tut, tags: e.tags, legt: e.legt, neben: a.neben || (A.n > 1 ? `${A.id}#0` : A.id), ei, ti: k }));
+    } else if (e.runde?.length) for (let k = 0, t = e.takt || 20; v0 + k * t < bis; k++) out.push({ ...e, ort: e.runde[k % e.runde.length], von: v0 + k * t, bis: Math.min(bis, v0 + (k + 1) * t), ei, ti: k });
+    else out.push({ ...e, von: v0, bis, ei, ti: 0 });
+  });
+  return out;
+}
+// Schlange: Stellplätze vom Kopf weg, in der genannten Richtung (ohne: dorthin, wo am meisten Platz ist); an Hindernissen biegt sie ab
+function baueSchlange(N, ORTE, def) {
+  const k = stelleVon(def.kopf || def, ORTE), G = k && N.G[k.karte];
+  if (!G) return null;
+  const s0 = naheFrei(G, k.x, k.y), lauf = (d, n = 30) => { let i = 0; while (i < n && G.frei(s0[0] + d[0] * (i + 1), s0[1] + d[1] * (i + 1))) i++; return i; };
+  let d = def.richtung || [[0, 1], [1, 0], [-1, 0], [0, -1]].sort((a, b) => lauf(b) - lauf(a))[0], x = s0[0] + 0.5, y = s0[1] + 0.5;
+  const slots = [[x, y]], ab = def.abstand || 0.9;
+  for (let i = 1; i < (def.laenge || 14); i++) {
+    const dir = [d, [-d[1], d[0]], [d[1], -d[0]]].find(q => G.frei(x + q[0] * ab, y + q[1] * ab));
+    if (!dir) break;
+    d = dir; x += d[0] * ab; y += d[1] * ab; slots.push([x, y]);
+  }
+  const O = ORTE[def.ort] || Object.entries(ORTE).filter(([, o]) => o.map === k.karte && s0[0] >= o.rect[0] && s0[0] <= o.rect[2] && s0[1] >= o.rect[1] && s0[1] <= o.rect[3]).sort((a, b) => (a[1].rect[2] - a[1].rect[0]) * (a[1].rect[3] - a[1].rect[1]) - (b[1].rect[2] - b[1].rect[0]) * (b[1].rect[3] - b[1].rect[1]))[0]?.[1];
+  return { id: def.id, def, karte: k.karte, slots, ort: ORTE[def.ort] ? def.ort : Object.keys(ORTE).find(id => ORTE[id] === O) || null, glieder: [], sig: null, d: null, pos: null };
+}
+// W = { N: Türnetz, figs: […], ORTE, stand, schlangen, ablagen, gast }. ORTE = js/ibiza/orte.gen.js
 export function baue(karten, ORTE, N = baueNetz(karten)) {
-  const W = { N, ORTE, figs: [], stand: REG.stand }, rang = new Map();
+  const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [];
+  for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
   for (const def of REG.figuren.values()) {
-    const n = Math.max(1, def.n | 0);
+    const n = Math.max(1, def.n | 0), plan = roh(def);
     for (let i = 0; i < n; i++) {
-      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null };
-      const schub = n > 1 ? Math.floor(rnd(fig.seed, 3) * (def.versatz ?? 10)) : 0, mein = new Map();
-      const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b);
-      def.tag.forEach((e, ei) => {
-        const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? TAG0 + TAG_MS / MIN_MS;
-        const teile = e.runde?.length ? Array.from({ length: Math.ceil((bis - v0) / (e.takt || 20)) }, (_, k) => ({ ...e, ort: e.runde[k % e.runde.length], von: v0 + k * (e.takt || 20) })) : [{ ...e, von: v0 }];
-        teile.forEach((t, ti) => {
-          const von = t.von > TAG0 ? t.von + schub : t.von, O = ORTE[t.ort], G = O && N.G[O.map];
-          if (t.weg || !O || !G) return fig.plan.push({ von, weg: true, wenn: t.wenn, ei });
-          const spots = t.platz ? O.spots?.[t.platz] : null, key = `${t.ort}|${t.platz}`;
-          let pi = -1, xy;
-          if (spots?.length) {
-            if (!mein.has(key)) { mein.set(key, rang.get(key) || 0); rang.set(key, (rang.get(key) || 0) + 1); } // jede Figur hat an jedem Ort ihren festen Platz
-            if (mein.get(key) < spots.length) { pi = mein.get(key); xy = spots[pi]; }
-          }
-          xy ||= punktIn(G, O.rect, fig.seed, ei * 31 + ti);
-          const z = naheFrei(G, xy[0], xy[1]);
-          const E = { von, ort: t.ort, karte: O.map, x: xy[0] + 0.5, y: xy[1] + 0.5, zx: z[0], zy: z[1], platz: pi >= 0 ? t.platz : null, pi, haltung: pi >= 0 ? HALTUNG[t.platz] || 'steht' : 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei };
-          E.e = E; fig.plan.push(E); // e = der Planeintrag selbst (Aussehen, Tätigkeit), auch unterwegs
-        });
-      });
+      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null };
+      const schub = n > 1 && !def.zusammen ? Math.floor(rnd(fig.seed, 3) * (def.versatz ?? 10)) : 0, ab = v => (v > TAG0 ? v + schub : v);
+      for (const t of plan) {
+        const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
+        if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei }); continue; }
+        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei: t.ei, ti: t.ti,
+          schlange: Q ? Q.id : null, legt: t.legt || null, neben: t.neben || (def.zusammen && i > 0 ? `${def.id}#0` : null), im: t.im || null, will: t };
+        E.e = E; fig.plan.push(E); // e = der Planeintrag selbst (Aussehen, Tätigkeit), auch unterwegs
+        if (Q) { fig.hatSchlange = true; Q.glieder.push({ fig, E }); } else if (t.platz) anspruch.push({ fig, E, t });
+      }
       fig.plan.sort((a, b) => a.von - b.von);
       W.figs.push(fig);
     }
   }
+  // Plätze: Wer zuerst kommt, hat ihn, solange er bleibt (oder sein Handtuch dort liegt). Gemalte Gäste (belegt) sitzen schon. Wer an einen
+  // Ort zurückkehrt, nimmt seinen Platz von vorhin, wenn er noch frei ist; wer jemanden begleitet, den nächsten daneben.
+  const besetztBis = new Map(), letzter = new Map(), pk = (karte, p) => `${karte}:${p[0]},${p[1]}`;
+  const nimm = (fig, E, t) => {
+    const list = stellen(t.ort, t.platz, t.was), key = `${t.ort}|${t.platz}|${t.was ?? ''}`, karte = ORTE[t.ort].map;
+    const ok = i => { const b = besetztBis.get(pk(karte, list[i])); return !istGemalt(t.ort, list[i]) && (!b || b.bis <= E.von || b.fig === fig); };
+    let pi = -1;
+    const stamm = fig.stamm.get(key), anker = E.neben && letzter.get(`${E.neben}|${t.ort}|${t.platz}`);
+    if (stamm != null && ok(stamm)) pi = stamm;
+    else if (anker) { let bd = 1e9; list.forEach((p, i) => { const d = Math.hypot(p[0] - anker[0], p[1] - anker[1]); if (d < bd && ok(i)) { bd = d; pi = i; } }); }
+    else if (list.length) {
+      const start = Math.floor(rnd(fig.seed, hashStr(key)) * list.length);
+      if (t.reihe != null) for (let k = 0; k < list.length && pi < 0; k++) { const i = (start + k) % list.length; if (list[i][2] === t.reihe && ok(i)) pi = i; }
+      for (let k = 0; k < list.length && pi < 0; k++) { const i = (start + k) % list.length; if (ok(i)) pi = i; }
+    }
+    if (pi < 0) return false;
+    const p = list[pi], bis = E.legt ? Math.max(E.bis, E.legt.bis ? minuten(E.legt.bis) : ENDE) : E.bis;
+    besetztBis.set(pk(karte, p), { bis, fig }); fig.stamm.set(key, pi); letzter.set(`${fig.id}|${t.ort}|${t.platz}`, p);
+    Object.assign(E, { ort: t.ort, raum: ORTE[t.ort].teil || null, karte, x: p[0], y: p[1], platz: t.platz, pi, haltung: t.haltung || HALTUNG[t.platz] || 'steht' });
+    if (E.legt) W.ablagen.push({ ...E.legt, id: `${fig.id}:${E.ei}:${E.ti}`, fig, E, karte, x: p[0], y: p[1], von: E.von, bis });
+    return true;
+  };
+  anspruch.sort((a, b) => a.E.von - b.E.von || (a.E.neben ? 1 : 0) - (b.E.neben ? 1 : 0) || a.fig.nr - b.fig.nr);
+  for (const { fig, E, t } of anspruch) if (!nimm(fig, E, t) && t.voll && ORTE[t.voll.ort]) { E.voll = true; if (!t.voll.platz || !nimm(fig, E, { ...t, ...t.voll })) Object.assign(E, { ort: t.voll.ort, raum: ORTE[t.voll.ort].teil || null, karte: ORTE[t.voll.ort].map }); }
+  // Lage jedes Eintrags: Platz, Wasser, Schlange oder ein fester Punkt im Ort; dazu das begehbare Feld, zu dem die Figur läuft
+  for (const fig of W.figs) for (const E of fig.plan) {
+    if (E.weg) continue;
+    const G = N.G[E.karte], Q = E.schlange && W.schlangen.get(E.schlange), O = ORTE[E.ort];
+    if (Q) { const s = Q.slots[Math.min(Q.slots.length - 1, Q.glieder.findIndex(g => g.E === E))] || Q.slots[0]; E.x = s[0]; E.y = s[1]; }
+    else if (E.pi < 0) {
+      const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
+      const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti));
+      E.x = xy[0] + 0.5; E.y = xy[1] + 0.5;
+      if (nass || b) E.haltung = 'schwimmt';
+      else if (E.neben) { E.x += 0.35; E.y += 0.2; } // zu zweit: nicht auf demselben Fleck
+    }
+    if (E.will?.haltung) E.haltung = E.will.haltung;
+    const z = naheFrei(G, E.x, E.y);
+    E.zx = z[0]; E.zy = z[1];
+    delete E.will;
+  }
+  for (const Q of W.schlangen.values()) Q.glieder.sort((a, b) => a.E.von - b.E.von || a.fig.nr - b.fig.nr);
   return W;
 }
 
@@ -144,6 +235,35 @@ function planIndex(fig, L, min) { // letzter Eintrag, dessen Zeit erreicht ist u
   }
   return best;
 }
+const msVon = (L, min) => tagBeginn(L.tag) + (min - TAG0) * MIN_MS;
+// Schlange bedienen: Ab „ab“ ist alle „takt“ Urlaubsminuten der Nächste dran, in der Reihenfolge der Ankunft. Je Lage einmal gerechnet.
+// → Map Eintrag → { a (Ankunft), x (geht aus der Schlange: bedient, oder der Plan ruft) } in Welt-ms
+function dienst(W, Q, L) {
+  if (Q.sig === L.sig) return Q.d;
+  const d = new Map(), fenster = Q.def.ab == null ? [[TAG0, ENDE]] : Array.isArray(Q.def.ab) ? (Array.isArray(Q.def.ab[0]) ? Q.def.ab : [Q.def.ab]).map(z => [minuten(z[0]), minuten(z[1])]) : [[minuten(Q.def.ab), ENDE]];
+  const offenAb = min => { for (const [a, b] of fenster) if (min < b) return Math.max(min, a); return Infinity; };
+  let frei = TAG0;
+  for (const g of Q.glieder) {
+    if (g.fig.plan[planIndex(g.fig, L, g.E.von)] !== g.E) continue; // heute nicht (Wetter, Ereignis)
+    const nach = g.fig.plan.find(e => e.von > g.E.von)?.von ?? ENDE, nach2 = g.fig.plan.find(e => e.von > nach)?.von ?? ENDE;
+    const s = offenAb(Math.max(g.E.von, frei)) + Q.def.takt;
+    if (s < Infinity) frei = s;
+    d.set(g.E, { fig: g.fig, a: msVon(L, g.E.von), x: msVon(L, Math.min(s, nach2)), dran: s <= nach2 });
+  }
+  Q.sig = L.sig; Q.pos = null;
+  return (Q.d = d);
+}
+export const schlangeOffen = (Q, L) => (Q.def.ab == null ? true : gilt({ zeit: Array.isArray(Q.def.ab) ? Q.def.ab : [Q.def.ab, '00:30'] }, { l: L }));
+// Welcher Planeintrag gilt jetzt? Wer in einer Schlange steht, bleibt, bis er dran war (auch über die Zeit des nächsten Eintrags hinaus),
+// und geht danach gleich weiter zum nächsten. → { i, ab (ms: seit wann, wenn es an der Schlange hing), bis (ms: bis wann höchstens), aus (Eintrag der Schlange) }
+function planJetzt(W, fig, L) {
+  const i = planIndex(fig, L, L.min);
+  if (!fig.hatSchlange || i < 0) return { i };
+  const e = fig.plan[i], j = planIndex(fig, L, e.von - 0.01), q = j >= 0 ? fig.plan[j] : null;
+  if (q?.schlange) { const x = dienst(W, W.schlangen.get(q.schlange), L).get(q)?.x ?? 0; return L.ms < x ? { i: j, bis: x } : { i, ab: x, aus: q }; }
+  if (e.schlange) { const x = dienst(W, W.schlangen.get(e.schlange), L).get(e)?.x ?? Infinity; return L.ms < x ? { i, bis: x } : { i: planIndex(fig, L, e.bis), ab: x, aus: e }; }
+  return { i };
+}
 const legBei = (c, ms) => { let t = c.start; for (const leg of c.legs) { if (ms < t + leg.ms) return { leg, k: (ms - t) / leg.ms }; t += leg.ms; } return null; };
 function grob(c, ms) { // Lage ohne Wegsuche (für den Start eines neuen Abschnitts)
   if (c.weg) return null;
@@ -152,68 +272,185 @@ function grob(c, ms) { // Lage ohne Wegsuche (für den Start eines neuen Abschni
   const b = legBei(c, ms);
   return b ? { karte: b.leg.karte, zx: Math.round(b.leg.x0 + (b.leg.x1 - b.leg.x0) * b.k), zy: Math.round(b.leg.y0 + (b.leg.y1 - b.leg.y0) * b.k) } : c.ziel;
 }
+const kopfVon = (W, e) => { const s = W.schlangen.get(e.schlange).slots[0]; return { karte: e.karte, zx: Math.floor(s[0]), zy: Math.floor(s[1]) }; };
 // Abschnitt = was für diese Figur gilt, bis sich ihr Plan oder die Lage ändert
 function abschnitt(W, fig, L, alt) {
-  const i = planIndex(fig, L, L.min), e = i >= 0 ? fig.plan[i] : null, t0 = tagBeginn(L.tag), nach = fig.plan.find(x => x.von > L.min);
-  const c = { sig: L.sig, tag: L.tag, ab: L.ms, bis: nach ? t0 + (nach.von - TAG0) * MIN_MS : t0 + TAG_MS, weg: !e || !!e.weg, e, ziel: e && !e.weg ? e : null, von: null, start: 0, ende: 0, legs: [] };
+  const pj = planJetzt(W, fig, L), i = pj.i, e = i >= 0 ? fig.plan[i] : null, t0 = tagBeginn(L.tag), nach = fig.plan.find(x => x.von > L.min);
+  const c = { sig: L.sig, tag: L.tag, ab: L.ms, bis: Math.min(nach ? t0 + (nach.von - TAG0) * MIN_MS : t0 + TAG_MS, pj.bis ?? Infinity), weg: !e || !!e.weg, e, ziel: e && !e.weg ? e : null, von: null, start: 0, ende: 0, legs: [] };
   if (c.weg) return c;
-  let start = t0 + (e.von - TAG0) * MIN_MS;
+  let start = pj.ab ?? t0 + (e.von - TAG0) * MIN_MS;
   const lageNeu = alt && !alt.weg && alt.tag === L.tag && alt.sig !== L.sig;
   if (lageNeu && alt.e === e) return { ...alt, sig: L.sig, ab: L.ms, bis: c.bis }; // die Lage hat sich geändert, ihr Plan nicht
   // Der Eintrag war schon fällig, als der alte Abschnitt begann: Dann hat die Lage sie umgeworfen (Regen!), sie geht von da los, wo sie gerade ist
   if (lageNeu && start <= alt.ab) { c.von = grob(alt, L.ms); start = L.ms; }
-  else { const j = planIndex(fig, L, e.von - 0.01); c.von = j >= 0 && !fig.plan[j].weg ? fig.plan[j] : null; }
+  else if (pj.aus) c.von = kopfVon(W, pj.aus); // sie war dran: vom Kopf der Schlange aus weiter
+  else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; }
   if (!c.von || (c.von.karte === e.karte && c.von.zx === e.zx && c.von.zy === e.zy)) { c.von = null; return c; }
   c.legs = route(W.N, c.von, e);
-  c.start = start + rnd(fig.seed, i) * 60_000; // nicht alle im Gleichschritt
+  c.start = pj.aus ? start : start + rnd(fig.seed, i) * (e.neben ? 4000 : 60_000); // nicht alle im Gleichschritt; wer begleitet, bleibt dran
+  if (e.neben && !lageNeu) c.start += 700;
   c.ende = c.start + c.legs.reduce((s, l) => s + l.ms, 0);
   return c;
 }
 const abschnittVon = (W, fig, L) => { const c = fig.c; return c && c.sig === L.sig && L.ms < c.bis && L.ms >= c.ab ? c : (fig.c = abschnitt(W, fig, L, c)); };
+// Platz in der Schlange: so viele stehen vor ihr (die früher kamen, schon da und noch nicht dran sind); alle Viertelsekunde neu gezählt
+function reihe(W, Q, L) {
+  if (Q.pos && Q.pos.sig === L.sig && Math.abs(L.ms - Q.pos.ms) < 250) return Q.pos;
+  const D = dienst(W, Q, L), idx = new Map(), gast = W.gast?.q === Q.id ? W.gast : null;
+  let n = 0, vorGast = -1;
+  for (const g of Q.glieder) { // in der Reihenfolge der Ankunft
+    const r = D.get(g.E);
+    if (!r || L.ms >= r.x) continue;
+    const c = abschnittVon(W, g.fig, L);
+    if (c.e !== g.E || L.ms < c.ende) continue; // noch nicht da
+    if (gast && vorGast < 0 && r.a >= gast.a) vorGast = n++; // hier steht die Gruppe
+    idx.set(g.E, n++);
+  }
+  if (gast && vorGast < 0) vorGast = n++;
+  return (Q.pos = { ms: L.ms, sig: L.sig, idx, n, gast: Math.max(0, vorGast) });
+}
+const platzIn = (Q, i) => { const s = Q.slots[Math.min(i, Q.slots.length - 1)], mehr = Math.max(0, i - Q.slots.length + 1); return [s[0] + (mehr ? ((mehr * 7) % 5 - 2) * 0.22 : 0), s[1] + (mehr ? ((mehr * 3) % 5 - 2) * 0.22 : 0)]; };
+function inSchlange(W, fig, c, L) { // rückt vor, sobald vorn jemand geht (örtlich weich gezogen)
+  const Q = W.schlangen.get(c.e.schlange), i = reihe(W, Q, L).idx.get(c.e) ?? 0, s = platzIn(Q, i);
+  const q = fig.q && fig.q.e === c.e ? fig.q : (fig.q = { e: c.e, x: s[0], y: s[1], ms: L.ms });
+  const d = Math.hypot(s[0] - q.x, s[1] - q.y), kann = GEH * 0.6 * Math.abs(L.ms - q.ms) / 1000, f = d <= kann || d > 6 ? 1 : kann / d, dx = s[0] - q.x;
+  q.x += (s[0] - q.x) * f; q.y += (s[1] - q.y) * f; q.ms = L.ms;
+  return { karte: c.e.karte, x: q.x, y: q.y, haltung: f < 1 ? 'geht' : 'steht', geht: f < 1, dx: f < 1 ? dx : -1, e: c.e, platz: i };
+}
+// Die Gruppe in der Schlange (örtlich): einreihen, vorrücken (vor > 0: so viele Plätze nach vorn, < 0: zurück ans Ende), Stand abfragen
+export function gastRein(W, L, id) { const Q = W.schlangen.get(id); if (!Q) return null; W.gast = { q: id, a: L.ms }; Q.pos = null; return gastStand(W, L); }
+export function gastRaus(W) { const Q = W.gast && W.schlangen.get(W.gast.q); W.gast = null; if (Q) Q.pos = null; }
+export function gastVor(W, L, n) {
+  const Q = W.gast && W.schlangen.get(W.gast.q);
+  if (!Q) return;
+  if (n < 0) W.gast.a = L.ms;
+  else { const vor = [...dienst(W, Q, L).values()].filter(r => r.a < W.gast.a && r.x > L.ms).sort((a, b) => b.a - a.a); if (vor.length) W.gast.a = vor[Math.min(n, vor.length) - 1].a - 1; }
+  Q.pos = null;
+}
+export function gastStand(W, L) { // → { vorne, offen, x, y, karte } | null
+  const Q = W.gast && W.schlangen.get(W.gast.q);
+  if (!Q) return null;
+  const vorne = reihe(W, Q, L).gast, s = platzIn(Q, vorne);
+  return { vorne, offen: schlangeOffen(Q, L), karte: Q.karte, x: s[0], y: s[1], n: Q.pos.n };
+}
 // → { karte, x, y, haltung, e (Planeintrag), geht, dx } | null (nicht in der Welt)
 export function stand(W, fig, L, budget = null) {
+  if (fig.lokal) return lokalStand(W, fig, L, budget);
   const c = abschnittVon(W, fig, L);
   if (c.weg) return null;
-  if (L.ms >= c.ende || !c.von) return c.ziel;
-  if (L.ms < c.start) return c.von.x != null ? c.von : { karte: c.von.karte, x: c.von.zx + 0.5, y: c.von.zy + 0.5, haltung: 'steht', e: c.e };
+  if (L.ms >= c.ende || !c.von) return c.e.schlange ? inSchlange(W, fig, c, L) : c.ziel;
+  if (L.ms < c.start) return c.von.x != null && !c.von.schlange ? c.von : { karte: c.von.karte, x: c.von.zx + 0.5, y: c.von.zy + 0.5, haltung: 'steht', e: c.e };
   const b = legBei(c, L.ms);
   if (!b) return c.ziel;
   const w = weg(W.N, b.leg, budget);
   if (!w) return { karte: b.leg.karte, x: b.leg.x0 + 0.5, y: b.leg.y0 + 0.5, haltung: 'geht', geht: true, dx: 1, e: c.e };
-  const s = b.k * w.len;
-  let j = 1;
-  while (j < w.cum.length - 1 && w.cum[j] < s) j++;
-  const p = w.pts[j - 1], q = w.pts[j], f = (s - w.cum[j - 1]) / ((w.cum[j] - w.cum[j - 1]) || 1);
-  return { karte: b.leg.karte, x: p[0] + (q[0] - p[0]) * f, y: p[1] + (q[1] - p[1]) * f, haltung: 'geht', geht: true, dx: q[0] - p[0], e: c.e };
+  const [x, y, dx, dy] = aufWeg(w, b.k), spur = (rnd(fig.seed, 9) - 0.5) * 0.56 + (c.e.neben ? 0.3 : 0), l = Math.hypot(dx, dy) || 1; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei
+  const sx = x - dy / l * spur, sy = y + dx / l * spur, G = W.N.G[b.leg.karte], ok = G.frei(sx, sy);
+  return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, e: c.e };
+}
+// ---------- Örtlich: stehen bleiben, herkommen ----------
+// halte: Die Figur bleibt, wo sie ist (Gespräch). hole: Sie geht zu (x, y) auf ihrer Karte und wartet dort. lasse: Sie geht von dort,
+// wo sie steht, zurück in ihren Plan (kein Sprung).
+export function halte(W, fig, L, zu = null) {
+  const p = fig.lokal ? lokalStand(W, fig, L, null) : stand(W, fig, L);
+  if (!p) return null;
+  fig.lokal = { p: { karte: p.karte, x: p.x, y: p.y, haltung: p.geht ? 'steht' : p.haltung, e: p.e, pi: p.geht ? -1 : p.pi ?? -1, dx: zu ? zu.x - p.x : p.dx || 1, lokal: true }, leg: null, start: 0 };
+  return fig.lokal.p;
+}
+export function hole(W, fig, L, x, y) {
+  const p = halte(W, fig, L), G = p && W.N.G[p.karte];
+  if (!p) return null;
+  const a = naheFrei(G, p.x, p.y), b = naheFrei(G, x, y);
+  fig.lokal.leg = { karte: p.karte, x0: a[0], y0: a[1], x1: b[0], y1: b[1], ms: dauer(a[0], a[1], b[0], b[1]) }; fig.lokal.start = L.ms;
+  fig.lokal.ziel = { ...p, x: b[0] + 0.5, y: b[1] + 0.5, haltung: 'steht', pi: -1 };
+  return fig.lokal;
+}
+function lokalStand(W, fig, L, budget) {
+  const l = fig.lokal;
+  if (!l.leg) return l.p;
+  const k = (L.ms - l.start) / l.leg.ms, w = k < 1 ? weg(W.N, l.leg, budget) : null;
+  if (k >= 1 || k < 0) return l.ziel;
+  if (!w) return l.p;
+  const [x, y, dx] = aufWeg(w, k);
+  return { karte: l.leg.karte, x, y, haltung: 'geht', geht: true, dx, e: l.p.e, lokal: true };
+}
+export function lasse(W, fig, L) {
+  const p = fig.lokal && lokalStand(W, fig, L, null);
+  if (!p) return;
+  fig.lokal = null; fig.q = null;
+  const c = fig.c = abschnitt(W, fig, L, null);
+  if (c.weg || !c.ziel) return;
+  c.von = null; c.legs = []; c.start = c.ende = 0;
+  if (c.e.schlange) { if (p.karte === c.e.karte) fig.q = { e: c.e, x: p.x, y: p.y, ms: L.ms }; return; } // rückt von dort wieder auf ihren Platz in der Schlange
+  if (p.karte === c.ziel.karte && Math.hypot(p.x - c.ziel.x, p.y - c.ziel.y) < 0.6) return; // war schon an ihrem Platz
+  const f = naheFrei(W.N.G[p.karte], p.x, p.y);
+  c.von = { karte: p.karte, zx: f[0], zy: f[1] }; c.legs = route(W.N, c.von, c.ziel); c.start = L.ms; c.ende = L.ms + c.legs.reduce((s, x) => s + x.ms, 0);
 }
 // Karte einer Figur ohne Wegsuche (zum Aussortieren)
-function karteVon(c, ms) { if (c.weg) return null; if (ms >= c.ende || !c.von) return c.ziel.karte; if (ms < c.start) return c.von.karte; return legBei(c, ms)?.leg.karte ?? c.ziel.karte; }
-// Alle Figuren, die auf dieser Karte im Ausschnitt v (Felder) sind: [{ fig, p }]. budget = { n: Wegsuchen in diesem Bild }
-export function sichtbar(W, L, karte, v, budget = { n: 3 }) {
+function karteVon(fig, c, ms) { if (fig.lokal) return fig.lokal.p.karte; if (c.weg) return null; if (ms >= c.ende || !c.von) return c.ziel.karte; if (ms < c.start) return c.von.karte; return legBei(c, ms)?.leg.karte ?? c.ziel.karte; }
+// Alle Figuren, die auf dieser Karte im Ausschnitt v (Felder) sind: [{ fig, p }]. budget = { n: Wegsuchen in diesem Bild }.
+// Wer steht oder geht, weicht Figuren aus, die schon dort sind, und den Stellen in meide ([{ x, y }]: die Reisegruppe).
+export function sichtbar(W, L, karte, v, budget = { n: 3 }, meide = null) {
   const out = [];
   for (const fig of W.figs) {
-    const c = abschnittVon(W, fig, L);
-    if (karteVon(c, L.ms) !== karte) continue;
-    const steht = L.ms >= c.ende || !c.von, z = steht ? c.ziel : null;
+    const c = fig.lokal ? null : abschnittVon(W, fig, L);
+    if (karteVon(fig, c, L.ms) !== karte) continue;
+    const steht = c && (L.ms >= c.ende || !c.von) && !c.e.schlange, z = steht ? c.ziel : null;
     if (z && v && (z.x < v.x0 || z.x > v.x1 || z.y < v.y0 || z.y > v.y1)) continue;
     const p = z || stand(W, fig, L, budget);
     if (!p || p.karte !== karte || (v && (p.x < v.x0 || p.x > v.x1 || p.y < v.y0 || p.y > v.y1))) continue;
     out.push({ fig, p });
   }
+  if (v && out.length < 400) weicheAus(W.N.G[karte], out, meide);
   return out;
 }
-// Wie viele Figuren sind gerade an diesem Ort angekommen (Andrang, Schlangen)?
-export function zaehle(W, L, ort) { let n = 0; for (const fig of W.figs) { const c = abschnittVon(W, fig, L); if (!c.weg && c.e.ort === ort && (L.ms >= c.ende || !c.von)) n++; } return n; }
-// Sitzt, liegt oder reserviert eine Figur den Platz i (Liege)? → Figur | null
-export function besetzt(W, L, ort, platz, i) { for (const fig of W.figs) { const c = abschnittVon(W, fig, L); if (!c.weg && c.e.ort === ort && c.e.platz === platz && c.e.pi === i) return fig; } return null; }
-// Figur mit einem der tags näher als r Felder an (x, y) auf dieser Karte → Figur | null (Wächter beim Schmuggeln)
-export function nahe(W, L, karte, x, y, tags, r) {
+const ENG = 0.62;
+function weicheAus(G, out, meide) {
+  const zellen = new Map(), key = (x, y) => (Math.floor(x) << 12) | Math.floor(y), nahe = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of zellen.get(key(x + dx, y + dy)) || []) { const d = Math.hypot(q.x - x, q.y - y); if (d < ENG) return [q, d]; } return null; };
+  const lege = q => { const k = key(q.x, q.y); (zellen.get(k) || zellen.set(k, []).get(k)).push(q); };
+  for (const q of meide || []) lege(q);
+  for (const o of out) if (o.p.pi >= 0 || o.p.e?.schlange || o.p.haltung === 'schwimmt') lege(o.p); // wer sitzt, liegt, ansteht oder schwimmt, bleibt
+  for (const o of out) {
+    const p = o.p;
+    if (p.pi >= 0 || p.e?.schlange || p.haltung === 'schwimmt') continue;
+    const t = nahe(p.x, p.y);
+    if (t) { // zur Seite: die nächste freie Stelle rund um den, der schon da steht (erst dicht daneben, dann einen Schritt weiter)
+      const [q, d] = t, a0 = d > 0.01 ? Math.atan2(p.y - q.y, p.x - q.x) : rnd(o.fig.seed, 11) * 6.283;
+      aussen: for (const r of [ENG * 1.05, ENG * 2, ENG * 3]) for (let i = 0; i < 8; i++) {
+        const a = a0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.785, x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r;
+        if (G.frei(x, y) && !nahe(x, y)) { o.p = { ...p, x, y }; break aussen; }
+      }
+    }
+    lege(o.p);
+  }
+}
+const amOrt = (e, ort) => e.ort === ort || e.raum === ort;
+// Wie viele Figuren sind gerade an diesem Ort angekommen (Andrang, Schlangen)? Ein Raum zählt seine Bereiche mit.
+export function zaehle(W, L, ort) { let n = 0; for (const fig of W.figs) { const c = abschnittVon(W, fig, L); if (!c.weg && amOrt(c.e, ort) && (L.ms >= c.ende || !c.von)) n++; } return n; }
+// Wer sitzt, liegt oder hat sein Ding liegen, je Urlaubsminute einmal eingesammelt: Map 'karte:x,y' → { fig, nurDing }
+function sitze(W, L) {
+  const key = `${L.sig}|${Math.floor(L.min)}`;
+  if (W.sitze?.key === key) return W.sitze.map;
+  const map = new Map();
+  for (const a of W.ablagen) if (L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von)] === a.E) map.set(`${a.karte}:${a.x},${a.y}`, { fig: a.fig, nurDing: true, ablage: a });
+  for (const fig of W.figs) { const c = abschnittVon(W, fig, L); if (!c.weg && c.e.pi >= 0) map.set(`${c.e.karte}:${c.e.x},${c.e.y}`, { fig, nurDing: false }); }
+  W.sitze = { key, map };
+  return map;
+}
+// Sitzt, liegt oder reserviert eine Figur diese Stelle? → { fig, nurDing (nur ihr Handtuch liegt da), ablage } | null
+export const besetztBei = (W, L, karte, p) => sitze(W, L).get(`${karte}:${p[0]},${p[1]}`) || null;
+export function besetzt(W, L, ort, platz, i) { const p = stellen(ort, platz)[i]; return p ? besetztBei(W, L, W.ORTE[ort].map, p)?.fig || null : null; }
+// Was Figuren hingelegt haben und gerade daliegt (Handtuch auf der Liege, Koffer): [{ id, fig, karte, x, y, form, farbe, … }]
+export const ablagen = (W, L, karte) => W.ablagen.filter(a => a.karte === karte && L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von)] === a.E);
+// Figur mit einem der tags (an der Figur oder am Planeintrag) näher als r Felder an (x, y) auf dieser Karte → Figur | null (Wächter).
+// mitSicht: nur, wenn keine Wand dazwischen ist
+export function nahe(W, L, karte, x, y, tags, r, mitSicht = false) {
   for (const fig of W.figs) {
-    if (!tags.some(t => fig.def.tags?.includes(t))) continue;
-    const c = abschnittVon(W, fig, L);
-    if (karteVon(c, L.ms) !== karte) continue;
+    const c = fig.lokal ? null : abschnittVon(W, fig, L);
+    if (karteVon(fig, c, L.ms) !== karte) continue;
+    if (!tags.some(t => fig.def.tags?.includes(t) || c?.e?.tags?.includes(t))) continue;
     const p = stand(W, fig, L, { n: 1 });
-    if (p && p.karte === karte && Math.hypot(p.x - x, p.y - y) <= r) return fig;
+    if (p && p.karte === karte && Math.hypot(p.x - x, p.y - y) <= r && (!mitSicht || sieht(W.N.G[karte], p.x, p.y, x, y))) return fig;
   }
   return null;
 }
@@ -221,32 +458,48 @@ export const figur = (W, id) => W.figs.find(f => f.id === id || f.def.id === id)
 
 // ---------- Zeichnen ----------
 const mix = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',')})`; };
+// Dinge als Pixelbild im 8er-Raster: [Farbe ('f' = die eigene), x, y, b, h]. Für die Hand einer Figur, für Hingelegtes, für das, was
+// die Gruppe trägt, und für das, was durch die Luft fliegt (welt.js).
+export const DING_FORM = {
+  dose: [['f', 3, 2, 2, 4], ['#FFFFFF', 3, 2, 2, 1]], tablett: [['#FFFFFF', 0, 5, 7, 1], ['#F2994A', 1, 3, 1, 2], ['#3FC1B0', 4, 3, 1, 2]], handtuch: [[INK, 0, 0, 8, 8], ['f', 0.5, 0.5, 7, 7], ['#FFFFFF', 0.5, 2, 7, 1], ['#FFFFFF', 0.5, 5, 7, 1]],
+  besen: [['#8A5D36', 3.5, -6, 1, 13], ['#F0D48A', 2.5, 6, 3, 2]], klemmbrett: [[INK, 2, 1, 4, 6], ['#FFFFFF', 2.5, 1.5, 3, 5]], handy: [[INK, 3, 1, 3, 5], ['#9fd0ea', 3.5, 1.5, 2, 4]],
+  teller: [[INK, 0, 3, 8, 3], ['#FFFFFF', 0.5, 3.5, 7, 2], ['f', 2, 2.5, 4, 2]], glas: [['#FFFFFF', 2, 1, 4, 1], ['f', 2.5, 2, 3, 3], ['#FFFFFF', 3.5, 5, 1, 2], ['#FFFFFF', 2.5, 7, 3, 1]],
+  krug: [[INK, 1, 0, 6, 8], ['f', 2, 2, 4, 5], ['#FFFFFF', 2, 1, 4, 1.5], [INK, 7, 2, 1, 4]], koffer: [[INK, 0, 1, 8, 7], ['f', 1, 2, 6, 5], [INK, 3, 0, 2, 1], ['#FFFFFF', 1, 4, 6, 1]],
+  tasche: [[INK, 1, 2, 6, 6], ['f', 2, 3, 4, 4], [INK, 2, 0, 1, 2], [INK, 5, 0, 1, 2]], tuete: [['f', 1, 2, 6, 6], ['#FFFFFF', 1, 2, 6, 1], [INK, 3, 0, 2, 2]], eis: [['#F0D48A', 3, 4, 2, 4], ['f', 2, 1, 4, 3]],
+  ball: [[INK, 1, 1, 6, 6], ['f', 2, 2, 4, 4], ['#FFFFFF', 2, 2, 2, 2]], zeitung: [['#FFFFFF', 0, 1, 8, 6], [INK, 1, 2, 6, 1], [INK, 1, 4, 4, 1]], kamera: [[INK, 0, 2, 8, 5], ['f', 3, 3, 3, 3], [INK, 2, 1, 2, 1]],
+  buch: [[INK, 1, 1, 6, 6], ['f', 2, 2, 4, 4]], eimer: [[INK, 1, 2, 6, 6], ['f', 2, 3, 4, 4], [INK, 1, 1, 6, 1]], wagen: [[INK, 0, 0, 8, 6], ['f', 1, 1, 6, 4], [INK, 1, 6, 2, 2], [INK, 5, 6, 2, 2]],
+  schild: [['#8A5D36', 3.5, 4, 1, 4], [INK, 0, 0, 8, 5], ['f', 1, 1, 6, 3]], broetchen: [[INK, 1, 2, 6, 5], ['#E0A860', 2, 3, 4, 3]], blumen: [['#3CA050', 3.5, 3, 1, 5], ['f', 2, 0, 4, 3]], schirm: [['#8A5D36', 3.5, 2, 1, 6], ['f', 0, 0, 8, 2], ['#FFFFFF', 2, 0, 2, 2]],
+  pokal: [['f', 2, 0, 4, 4], ['f', 3, 4, 2, 2], [INK, 2, 6, 4, 2]], ring: [['f', 1, 1, 6, 6], ['#9fd0ea', 3, 3, 2, 2]], brief: [['#FFFFFF', 0, 2, 8, 5], [INK, 0, 2, 8, 1]], schluessel: [['f', 1, 3, 3, 3], ['f', 4, 4, 4, 1], ['f', 6, 5, 1, 2]],
+};
+// Ding zeichnen: (x, y) = Mitte in Weltpixeln, u = Pixel je Rasterpunkt. Unbekannte Form: ein Kästchen in der Farbe.
+export function maleDing(g, form, farbe, x, y, u = 2) {
+  for (const [c, a, b, w, h] of DING_FORM[form] || [[INK, 1, 1, 6, 6], ['f', 2, 2, 4, 4]]) { g.fillStyle = c === 'f' ? farbe || '#F2C94C' : c; g.fillRect(Math.round(x + (a - 4) * u), Math.round(y + (b - 4) * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); }
+}
 export function lookVon(fig, e) {
   const s = fig.seed, d = fig.def.look || {};
   fig.look ||= { haut: d.haut || HAUT[Math.floor(rnd(s, 1) * HAUT.length)], haar: d.haar || HAAR[Math.floor(rnd(s, 2) * HAAR.length)], hemd: d.hemd || STOFF[Math.floor(rnd(s, 4) * STOFF.length)],
-    hose: d.hose || STOFF[Math.floor(rnd(s, 5) * STOFF.length)], hut: d.hut ?? (rnd(s, 6) < 0.2 ? 'stroh' : null), brille: d.brille ?? rnd(s, 7) < 0.15, hand: d.hand ?? null, rot: d.rot || 0, kurz: d.kurz ?? true };
+    hose: d.hose || STOFF[Math.floor(rnd(s, 5) * STOFF.length)], hut: d.hut ?? (rnd(s, 6) < 0.2 ? 'stroh' : null), brille: d.brille ?? rnd(s, 7) < 0.15, hand: d.hand ?? null, rot: d.rot || 0, kurz: d.kurz ?? true, handFarbe: d.handFarbe || null };
   return e?.als ? { ...fig.look, ...e.als } : fig.look;
 }
 // g ist auf Weltpixel gestellt; (x, y) = Füße in Weltpixeln, k = Größe. api = { img(src), faceFrame(g, bild, x, y, größe, seltenheit, opt) }
+// Haltungen: steht, geht, sitzt, liegt, schwimmt. als.bewegt: 'wippt' (trainiert), 'tanzt', 'jubelt', 'winkt'. p.hops = springt gerade (Jubel).
 export function male(g, fig, p, x, y, t, api, k = 1) {
   const L = lookVon(fig, p.e), u = 2 * k, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); };
-  if (L.form === 'handtuch') { R(INK, -4, -7, 8, 14); R(L.hemd, -3.5, -6.5, 7, 13); R('#FFFFFF', -3.5, -3, 7, 1); R('#FFFFFF', -3.5, 2, 7, 1); return; }
-  const haut = L.rot ? mix(L.haut, '#E5543C', Math.min(1, L.rot)) : L.haut, liegt = p.haltung === 'liegt', sitzt = p.haltung === 'sitzt';
-  const step = p.geht ? Math.floor(t / 170 + fig.seed) % 2 : -1, bild = fig.def.bild && api.img(`art/${fig.def.bild}.png`);
-  g.fillStyle = 'rgba(24,38,46,.28)'; g.fillRect(Math.round(x - 5 * u), Math.round(y - u), 10 * u, 2 * u);
-  if (bild) { const s = 30 * k; g.drawImage(bild, Math.round(x - s / 2), Math.round(y - s + 2), s, s); return; }
+  if (L.form && DING_FORM[L.form]) { maleDing(g, L.form, L.farbe || L.hemd, x, y - 6 * u, 1.75 * u); return; } // nur ein Ding liegt da (Handtuch)
+  const haut = L.rot ? mix(L.haut, '#E5543C', Math.min(1, L.rot)) : L.haut, liegt = p.haltung === 'liegt', sitzt = p.haltung === 'sitzt', nass = p.haltung === 'schwimmt';
+  const takt = Math.floor(t / 170 + fig.seed), step = p.geht ? takt % 2 : -1, bild = fig.def.bild && api.img(`art/${fig.def.bild}.png`), bw = p.geht ? null : p.hops ? 'jubelt' : L.bewegt;
+  const hopst = bw === 'jubelt' ? -Math.abs(Math.sin(t / 110 + fig.seed)) * 3 : bw === 'wippt' ? Math.round(Math.sin(t / 240 + fig.seed)) : 0, schiebt = bw === 'tanzt' ? Math.round(Math.sin(t / 200 + fig.seed) * 1.5) : 0;
+  if (nass) { g.fillStyle = 'rgba(255,255,255,.55)'; const r = 6 + Math.sin(t / 300 + fig.seed) * 1.5; g.fillRect(Math.round(x - r * u), Math.round(y - 5 * u), Math.round(2 * r * u), u); }
+  else { g.fillStyle = 'rgba(24,38,46,.28)'; g.fillRect(Math.round(x - 5 * u), Math.round(y - u), 10 * u, 2 * u); }
+  if (bild) { const s = 30 * k; g.drawImage(bild, Math.round(x - s / 2 + schiebt * u), Math.round(y - s + 2 + hopst * u), s, s); return; }
   if (liegt) { g.save(); g.translate(Math.round(x), Math.round(y - 3 * u)); g.rotate(-Math.PI / 2); g.translate(-Math.round(x), -Math.round(y) - 8 * u); }
-  const dy = sitzt ? 3 : 0;
-  if (!sitzt) { R(L.kurz ? haut : L.hose, -3, -5 + (step === 0 ? 1 : 0), 2, 5 - (step === 0 ? 1 : 0)); R(L.kurz ? haut : L.hose, 1, -5 + (step === 1 ? 1 : 0), 2, 5 - (step === 1 ? 1 : 0)); if (L.kurz) { R(L.hose, -3, -6, 2, 2); R(L.hose, 1, -6, 2, 2); } }
-  R(INK, -4, -11 + dy, 8, 7); R(L.hemd, -3, -10 + dy, 6, 5);
-  R(haut, -5, -10 + dy + (step === 0 ? 1 : 0), 1, 4); R(haut, 4, -10 + dy + (step === 1 ? 1 : 0), 1, 4);
-  const hx = p.dx < 0 ? -7 : 5;
-  if (L.hand === 'dose') R('#F2C94C', hx, -8 + dy, 2, 3);
-  else if (L.hand === 'tablett') { R('#FFFFFF', hx - 1, -11 + dy, 5, 1); R('#F2994A', hx, -13 + dy, 1, 2); R('#3FC1B0', hx + 2, -13 + dy, 1, 2); }
-  else if (L.hand === 'handtuch') R('#3F8EF5', hx, -10 + dy, 2, 6);
-  else if (L.hand === 'besen') { R('#8A5D36', hx + 0.5, -15 + dy, 1, 14); R('#F0D48A', hx - 0.5, -2 + dy, 3, 2); }
-  else if (L.hand === 'klemmbrett') { R(INK, hx, -10 + dy, 3, 4); R('#FFFFFF', hx + 0.5, -9.5 + dy, 2, 3); }
-  else if (L.hand === 'handy') { R(INK, hx, -11 + dy, 2, 3); R('#9fd0ea', hx + 0.5, -10.5 + dy, 1, 2); }
+  x += schiebt * u; y += hopst * u;
+  const dy = sitzt ? 3 : nass ? 6 : 0;
+  if (!sitzt && !nass) { R(L.kurz ? haut : L.hose, -3, -5 + (step === 0 ? 1 : 0), 2, 5 - (step === 0 ? 1 : 0)); R(L.kurz ? haut : L.hose, 1, -5 + (step === 1 ? 1 : 0), 2, 5 - (step === 1 ? 1 : 0)); if (L.kurz) { R(L.hose, -3, -6, 2, 2); R(L.hose, 1, -6, 2, 2); } }
+  if (nass) R(haut, -4, -11 + dy, 8, 2); else { R(INK, -4, -11 + dy, 8, 7); R(L.hemd, -3, -10 + dy, 6, 5); }
+  const hoch = bw === 'jubelt' || (bw === 'winkt' && takt % 4 < 2) || (bw === 'tanzt' && takt % 2);
+  if (!nass || hoch) { R(haut, -5, (hoch ? -14 : -10) + dy + (step === 0 ? 1 : 0), 1, 4); R(haut, 4, (hoch && bw !== 'winkt' ? -14 : -10) + dy + (step === 1 ? 1 : 0), 1, 4); }
+  if (L.hand && !nass) maleDing(g, L.hand, L.handFarbe || (L.hand === 'handtuch' ? '#3F8EF5' : '#F2C94C'), x + (p.dx < 0 ? -6 : 6) * u, y + (-8 + dy) * u, 0.8 * u);
   const gesicht = fig.def.gesicht && api.img(`sprites/${fig.def.gesicht}.png`);
   if (fig.def.gesicht) { // echtes Pixel-Gesicht als Kopf, nie ein gemalter Ersatz; solange das Bild lädt, ein leerer Rahmen
     g.save(); g.translate(Math.round(x), Math.round(y + (-19 + dy) * u)); g.scale(k, k);

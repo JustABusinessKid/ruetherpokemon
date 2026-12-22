@@ -7,7 +7,7 @@
 // zur selben echten Zeit spielt, trifft jeden Tag eine um drei Urlaubsstunden verschobene Tageszeit an. Das Wetter bleibt an der
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt } from './kern.js';
-import { weatherAt, showers } from '../quest/ibiza-weather.js';
+import { weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
 const EPOCHE = Date.UTC(2026, 0, 1, 4, 0); // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 15 Urlaubstage je echtem Tag)
@@ -49,8 +49,8 @@ const form = (phase, rain, level, nach) => {
 };
 const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0.9, 0.1, 0), flut: () => form('pour', 1, 0.6, 0), nachflut: () => form('clear', 0, 0, 0.8), aufzug: () => form('build', 0.1, 0, 0) };
 // Tests und Vorschau: Wetter der Welt festhalten ('schoen' | 'regen' | 'flut' | 'nachflut' | 'aufzug'), null = wieder nach Plan.
-// Das Bild der Ansicht folgt weiter dem echten Unwetter (dort der Knopf „Regen“); 'nachflut' braucht kein Bild und gilt sofort.
-export function setWetter(name) { zwang = FEST[name] ? name : null; }
+// Das Bild der Ansicht geht mit (Regen, Flut, klarer Himmel: forceFix in js/quest/ibiza-weather.js); 'nachflut' zeigt klaren Himmel.
+export function setWetter(name) { zwang = FEST[name] ? name : null; forceFix(zwang); }
 export function wetter(real = Date.now()) {
   if (zwang) return FEST[zwang]();
   const w = weatherAt(real), off = real - new Date(real).getTimezoneOffset() * 60_000, day = Math.floor(off / DAY), t = off - day * DAY;
@@ -63,28 +63,54 @@ export function wetter(real = Date.now()) {
 }
 
 // ---------- Ereignisse: geplant (tage + um) oder zufällig je Urlaubstag (chance, Fenster von: [a, b]) ----------
-// { id, name, text, tage: ['sa'], um: '11:00', chance: 0.2, von: ['10:00', '17:00'], dauer: 60, wenn: Bedingung der Welt, tagebuch }
-export function ereignisZeit(E, tag) {
-  const wt = WT[((tag % 7) + 7) % 7], h = hashStr(E.id);
-  if (E.tage && !E.tage.includes(wt)) return null;
-  if (rnd(tag, h, 1) >= (E.chance ?? (E.tage || E.um ? 1 : 0.15))) return null;
-  const a = minuten(E.um ?? E.von?.[0] ?? '10:00'), b = E.um ? a : minuten(E.von?.[1] ?? '18:00');
-  const von = Math.round(a + rnd(tag, h, 2) * Math.max(0, b - a - E.dauer));
-  return { von, bis: von + E.dauer };
+// { id, name, text, tage: ['sa'], um: '11:00' | ['11:00', '16:00'] (mehrmals am Tag), chance: 0.2, von: ['10:00', '17:00'], mal: 3 (so oft
+//   im Fenster, jedes Mal mit chance), dauer: 60, wenn: Bedingung der Welt, tagebuch, wirkung,
+//   darin: [{ id, name, text, n: 3 | [1, 4] | alle: 20 (Minuten), dauer: 2, chance, wenn, wirkung }] } (Augenblicke im Ereignis: Tore im Spiel)
+// → alle Zeiten des Ereignisses an diesem Urlaubstag: [{ von, bis }] (aus dem Seed, für beide gleich)
+export function ereignisZeiten(E, tag) {
+  const wt = WT[((tag % 7) + 7) % 7], h = hashStr(E.id), out = [];
+  if (E.in) { // Augenblick: in jedem Lauf des Ereignisses darüber n-mal bzw. alle x Minuten, nie dichter als Dauer + 1 Minute
+    const P = REG.ereignisse.get(E.in);
+    (P ? ereignisZeiten(P, tag) : []).forEach((z, j) => {
+      const len = z.bis - z.von, n = E.alle ? Math.floor((len - E.dauer) / E.alle) : Array.isArray(E.n) ? E.n[0] + Math.floor(rnd(tag, h, 10 + j) * (E.n[1] - E.n[0] + 1)) : E.n ?? 1, slot = len / Math.max(1, n);
+      for (let i = 0; i < n; i++) {
+        if (rnd(tag, h, 20 + j * 31 + i) >= (E.chance ?? 1)) continue;
+        const von = E.alle ? z.von + (i + 1) * E.alle : Math.round(z.von + i * slot + rnd(tag, h, 50 + j * 31 + i) * Math.max(0, slot - E.dauer - 1));
+        if (von + E.dauer <= z.bis && (!out.length || von > out[out.length - 1].bis)) out.push({ von, bis: von + E.dauer });
+      }
+    });
+    return out;
+  }
+  if (E.tage && !E.tage.includes(wt)) return out;
+  const p = E.chance ?? (E.tage || E.um ? 1 : 0.15);
+  if (E.um != null) (Array.isArray(E.um) ? E.um : [E.um]).forEach((u, i) => { if (rnd(tag, h, 1 + i * 7) < p) out.push({ von: minuten(u), bis: minuten(u) + E.dauer }); });
+  else {
+    const a = minuten(E.von?.[0] ?? '10:00'), b = minuten(E.von?.[1] ?? '18:00'), n = Math.max(1, E.mal | 0), slot = (b - a) / n;
+    for (let i = 0; i < n; i++) if (rnd(tag, h, 1 + i * 7) < p) { const von = Math.round(a + i * slot + rnd(tag, h, 2 + i * 7) * Math.max(0, slot - E.dauer)); out.push({ von, bis: von + E.dauer }); }
+  }
+  return out;
 }
-export const ereignisseAm = tag => [...REG.ereignisse.values()].map(E => ({ E, z: ereignisZeit(E, tag) })).filter(x => x.z).sort((a, b) => a.z.von - b.z.von);
+export const ereignisZeit = (E, tag) => ereignisZeiten(E, tag)[0] || null; // die erste Zeit des Tages
+// Tagesprogramm: jede Zeit jedes Ereignisses (und Augenblicks), sortiert; je Urlaubstag einmal gerechnet
+let programm = { tag: null, stand: -1, liste: [] };
+export function ereignisseAm(tag) {
+  if (programm.tag !== tag || programm.stand !== REG.stand) programm = { tag, stand: REG.stand, liste: [...REG.ereignisse.values()].flatMap(E => ereignisZeiten(E, tag).map(z => ({ E, z }))).sort((a, b) => a.z.von - b.z.von) };
+  return programm.liste;
+}
 
 // ---------- Lage: alles, was die Welt in diesem Augenblick ausmacht ----------
-// { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], sig }. sig ändert sich, wenn sich etwas ändert, das
-// Tagesabläufe umwirft (Tag, Wetter, Themenabend, Ereignis); die Uhrzeit selbst steht nicht darin.
-export function lage(ms = Date.now(), real = Date.now()) {
-  const L = { ...uhr(ms), wetter: wetter(real), thema: null, ereignisse: [] };
+// { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], sig, vor }. sig ändert sich, wenn sich etwas ändert, das
+// Tagesabläufe umwirft (Tag, Wetter, Themenabend, Ereignis); die Uhrzeit selbst steht nicht darin. vor = so viele ms ist diese Uhr der
+// echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
+export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
+  const L = { ...uhr(ms + vor), wetter: wetter(real), thema: null, ereignisse: [], vor: vor + versatz };
   const T = REG.themen[WT[L.wt]];
   if (T && L.min >= minuten(T.von) && (!T.bis || L.min < minuten(T.bis))) L.thema = T.id;
-  for (const E of REG.ereignisse.values()) {
-    const z = ereignisZeit(E, L.tag);
+  for (const { E, z } of ereignisseAm(L.tag)) {
+    if (L.min < z.von) break;
+    if (L.min >= z.bis || L.ereignisse.includes(E.id)) continue;
     let ok = false;
-    try { ok = !!z && L.min >= z.von && L.min < z.bis && gilt(E.wenn, { l: L }); } catch { /* Bedingung braucht den Spielstand: gilt in der Welt nie (Prüfpflicht) */ }
+    try { ok = gilt(E.wenn, { l: L }); } catch { /* Bedingung braucht den Spielstand: gilt in der Welt nie (Prüfpflicht) */ }
     if (ok) L.ereignisse.push(E.id);
   }
   L.sig = `${L.tag}|${L.wetter.key}|${L.thema || ''}|${L.ereignisse.join(',')}`;

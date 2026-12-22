@@ -2125,7 +2125,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const p = upos(u), x = p.x * TILE, y = p.y * TILE, on = sel.includes(u.i), src = face(u.id);
       const ph = gt / 105 + u.i * 1.7, moving = u.state === 'move' && p.moved;
       if (st.mission.vehicle?.art && !u.down) objArt(st.mission.vehicle.art, x, y + 8, st.mission.vehicle.size || 44); // Jahr 2027: Fahrzeug unter dem Rüther
-      const bob = moving ? -Math.abs(Math.sin(ph)) * 3 : 0, tilt = moving ? Math.sin(ph) * 0.09 : 0;
+      const wh = welt?.haltung?.(u) || null; // ibiza:welt  die Gruppe sitzt, liegt oder schwimmt (js/ibiza/welt.js)
+      const bob = moving ? -Math.abs(Math.sin(ph)) * 3 : 0, tilt = wh ? wh.dreh : moving ? Math.sin(ph) * 0.09 : 0;
       let rise = 0, alpha = 1;
       // an Bord ist, wer auf der Plattform steht oder liegt (wie questSummary), der Rest bleibt sichtbar zurück
       if (ending?.lift && st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P') { const k = clamp((rt - ending.at) / 1000); rise = k * 46; alpha = 1 - k; }
@@ -2141,7 +2142,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       }
       g.save();
       g.globalAlpha = alpha;
-      g.translate(Math.round(x), Math.round(y + bob - 2 - rise));
+      g.translate(Math.round(x), Math.round(y + bob - 2 - rise + (wh?.dy || 0)));
       g.rotate(u.down ? Math.PI / 2 : tilt);
       const vp = u.disguiseUntil > st.time && !u.down;
       if (vp) suit(g, 0, 0); // Vice President: Anzug unterm echten Gesicht
