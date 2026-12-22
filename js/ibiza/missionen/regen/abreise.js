@@ -15,7 +15,7 @@ const KRAEMER = {
 };
 
 // ---------- 1: Packen ----------
-const ZEUG = (art, name, only, onlyText, say) => ({ art: A(art), name, ms: 1200, quiet: true, gives: 'zeug', n: 1, only, onlyText, done: 'Kommt mit!', say });
+const ZEUG = (art, name, only, onlyText, say) => ({ art: A(art), name, ms: 1200, quiet: true, gives: 'zeug', n: 1, verschwindet: true, only, onlyText, done: 'Kommt mit!', say });
 const packen = buehne('wing-3000', {
   ...GRUND, id: 'iw-abreise-1', name: 'Abreise: Der Koffer', finish: 'goal', padArt: 'q-aushang', bake: INNEN['wing-3000'], start: [21, 24],
   objective: { type: 'do', label: 'Alles einpacken und den Koffer zudrücken', art: A('q-koffer70') },
@@ -87,7 +87,7 @@ const anlage = buehne('out', {
   legend: {
     r: { art: A('q-page'), gross: 44, name: 'Portier unterm Vordach', ms: 2500, quiet: true, needs: 'bier', gives: 'karte', n: 1, cp: true, done: 'Getauscht!', say: '„Schrankenkarte? Hab ich nie gesehen.“ Er sieht das Bier. „Ach, die.“' },
     j: { art: A('q-schranke'), gross: 56, name: 'Schranke am Lieferhof', ms: 2500, quiet: true, needs: 'karte', goal: true, n: 1, done: 'Offen!', say: 'Sie geht hoch. Daneben war die ganze Zeit Platz. Es geht ums Prinzip.' },
-    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Und hoch. Nein, HOCH.' },
+    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, verschwindet: true, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Und hoch. Nein, HOCH.' },
     b: { art: A('q-bus'), gross: 100, name: 'Flughafenbus', ms: 3500, quiet: true, needs: 'koffer', keep: true, goal: true, cp: true, done: 'Straße gesperrt!', say: 'Der Fahrer sitzt auf dem Dach. „Flughafen? Straße ist weg. Aber auf der Lobby landet heute was. Hintenrum, durch den Lieferhof.“' },
     l: { art: A('q-tafel'), name: 'Tür am Lieferhof', ms: 2500, quiet: true, needs: 'koffer', goal: true, nach: 'bj', nachText: 'Erst zum Bus, und die Schranke davor muss offen sein.', done: 'Rein da!', say: '„Nur für Personal.“ Heute sind wir Personal.' },
     c: { art: 'q-dose', name: 'Kiste Dosenbier', ms: 700, quiet: true, gives: 'bier', say: 'Wegzehrung. Oder Verhandlungsmasse.' },
@@ -145,7 +145,7 @@ const personal = buehne('personal', {
   },
   things: { koffer: KOFFER, kurbel: { art: A('q-kurbel'), label: 'Kurbel' } },
   legend: {
-    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.' },
+    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, verschwindet: true, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.' },
     c: { art: 'q-kiste', name: 'Kiste', kind: 'search', hits: 1, traps: 2, ms: 2200, quiet: true, gives: 'kurbel', done: 'Die Kurbel!', empty: 'Servietten.', trap: 'Vierzig Tischdecken. Auf dem Kopf.', trapMs: 4000, say: 'Beschriftet mit „Nicht Kurbel“. Clever.' },
     x: { art: A('q-kurbelkasten'), name: 'Lastenaufzug', ms: 3500, noise: 5, needs: 'kurbel', goal: true, n: 1, done: 'Läuft!', say: 'Er läuft. Er klingt nicht so, aber er läuft.' },
     u: HEBEL('Hebel: Tor zur Anlieferung', [[37, 14], [38, 14]]),
@@ -188,46 +188,46 @@ const personal = buehne('personal', {
 });
 
 // ---------- 4: Das Dach ----------
-const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 10], [23, 5], [29, 12], [20, 8], [33, 8]];
+const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 10], [23, 5], [29, 12], [20, 8], [33, 8], [28, 4], [31, 10], [24, 8], [17, 6]];
 const dach = buehne('dach-lobby', {
   ...GRUND, id: 'iw-abreise-4', name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
   wetter: { rain: 0.9, dark: 0.8, storm: 0.8 },
   objective: { type: 'do', label: 'Landeplatz frei, Feuer an, Koffer aufs Kreuz', art: A('q-landekreuz') },
-  haunebu: { kommt: 24_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!' },
+  haunebu: { kommt: 30_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!', da: 'Windstill. Die Engländer salutieren. Alle aufs Kreuz, dann Abheben.' },
   boeen: { a: 11_000, b: 3000, warn: 1800, v: [1.9, 0], lee: 2 },
   intro: 'Das Dach der Lobby, der höchste trockene Punkt der Insel. Hier landet gleich die Charter-Haunebu. Auf dem Landeplatz liegen Handtücher. Die Engländer waren schon um sechs hier.',
-  hint: 'Sechs Handtücher wegräumen, vier Landefeuer in den Ecken anzünden und den Koffer aufs Kreuz stellen, dort zu dritt. Teilt euch auf. Kommt eine Bö, wird jeder geschoben, der frei steht: in den Windschatten von Mauern und Lüftern, oder an den Koffer. Den bewegt nichts. Die Engländer legen ihre Handtücher wieder hin. Wenn die Haunebu da ist: alle aufs Kreuz und Abheben.',
+  hint: 'Zehn Handtücher weg, vier Landefeuer in den Ecken an (dafür Schnaps aus der Kiste holen) und den Koffer zu dritt aufs Kreuz. Teilt euch auf. Eine Bö schiebt jeden, der frei steht: in den Windschatten von Mauern und Lüftern oder an den Koffer, den bewegt nichts. Jeder Engländer hat drei Ersatzhandtücher und legt sie wieder hin. Ist die Haunebu gelandet: alle aufs Kreuz, Abheben.',
   texts: {
     success: 'Unter euch Playa Rüther: Der Pool ist braun, das Buffet hat noch auf, und auf dem Dach stehen drei Engländer und salutieren. Mit Handtuch. Hildegard packt die Brötchen aus. Keiner sagt etwas. Dann sagt Christian: „Nächstes Jahr wieder. Kostet dann 70 Prozent mehr.“',
     fail: 'Die Haunebu dreht ab.',
     abort: 'Ihr geht noch mal runter. Vielleicht gibt es noch Kaffee.',
   },
   lines: { maita: { ...KRAEMER.maita, talk: ['Dieser Flug ist reserviert. Da liegt unser Handtuch.', 'Wir fliegen nur mit Fluggesellschaften, die man kennt.', 'Ist da oben WLAN? Jana braucht WLAN.'] }, joerg: { ...KRAEMER.joerg, talk: ['Business boardet zuerst. Wir haben Priority.', 'Eine Haunebu. Im Preis inbegriffen? Bei uns war das ein Aufpreis.', 'Ich kenne den Piloten. Er ist Kunde. Rücken.'] } },
-  things: { koffer: KOFFER, bier: { art: 'q-dose', label: 'Letztes Dosenbier', throw: { range: 7, r: 7, ms: 14_000, text: 'Zisch!' } } },
+  things: { koffer: KOFFER, schnaps: { art: A('q-schnaps'), label: 'Schnaps', slow: 0.9 }, bier: { art: 'q-dose', label: 'Letztes Dosenbier', throw: { range: 7, r: 7, ms: 14_000, text: 'Zisch!' } } },
   legend: {
-    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Letztes Mal. Hebt aus den Knien.' },
-    p: { art: A('q-landekreuz'), gross: 44, name: 'Landekreuz', ms: 3000, quiet: true, needs: 'koffer', goal: true, zu: 3, zuText: 'Zum Abstellen braucht es drei. Sonst fällt er um, und dann bleibt er.', done: 'Steht!', say: 'Der Wind geht drum herum.' },
-    h: { art: A('q-handtuch'), name: 'Handtuch', ms: 1400, quiet: true, goal: true, n: 1, done: 'Abgeräumt.' },
-    f: { art: A('q-landefeuer'), gross: 40, name: 'Landefeuer', ms: 3200, quiet: true, goal: true, n: 1, done: 'Brennt!' },
+    k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, verschwindet: true, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.', say: 'Letztes Mal. Hebt aus den Knien.' },
+    p: { art: A('q-landekreuz'), gross: 44, name: 'Landekreuz', ms: 3000, quiet: true, needs: 'koffer', fertig: A('q-koffer70'), anker: true, goal: true, zu: 3, zuText: 'Zum Abstellen braucht es drei. Sonst fällt er um, und dann bleibt er.', done: 'Steht!', say: 'Der Wind geht drum herum.' },
+    h: { art: A('q-handtuch'), name: 'Handtuch', ms: 1400, quiet: true, goal: true, n: 1, verschwindet: true, done: 'Abgeräumt.' },
+    f: { art: A('q-landefeuer-aus'), fertig: A('q-landefeuer'), licht: true, gross: 40, name: 'Landefeuer', ms: 2600, quiet: true, needs: 'schnaps', goal: true, n: 1, done: 'Brennt!' },
+    o: { art: A('q-schnapskiste'), gross: 40, name: 'Schnapskiste vom Xtra Time', ms: 1000, quiet: true, gives: 'schnaps', say: '„Hierbas, Restposten.“ Brennt besser, als es schmeckt.' },
     b: { art: 'q-dose', name: 'Letztes Dosenbier', ms: 700, quiet: true, gives: 'bier', cd: 15_000, n: 99, say: 'Christian gibt es her. Freiwillig. Merkt euch den Tag.' },
     s: { art: 'q-tv', name: 'Schüssel', ms: 1800, quiet: true, done: 'Gedreht.', say: 'Unten im Xtra Time läuft jetzt Bob Ross. Man hört die Engländer weinen.' },
     m: { art: 'q-moewe', name: 'Möwe', ms: 1000, quiet: true, done: 'Sie bleibt.', say: 'Die Möwe schaut den Koffer an. Dann Hildegard. Dann fliegt sie lieber.' },
   },
-  setze: { P: [[29, 6], [29, 7], [27, 8], [28, 8], [29, 8]], k: [[14, 26]], p: [[26, 7]], h: TUECHER, f: FEUER, b: [[12, 18]], s: [[13, 8]], m: [[32, 18]] },
+  setze: { P: [[29, 6], [29, 7], [27, 8], [28, 8], [29, 8]], k: [[14, 26]], p: [[26, 7]], h: TUECHER, f: FEUER, o: [[12, 23], [33, 16]], b: [[12, 18]], s: [[13, 8]], m: [[32, 18]] },
   layout: { id: 'dach' },
   variants: [{
     id: 'westwind', name: 'Westwind', desc: 'Der Wind kommt vom Meer und schiebt alles nach rechts. Drei Engländer bewachen die Handtücher, Krämers haben den Flug reserviert.',
     enemies: [
-      { type: 'iw-brite', at: [24, 7], dir: 0, resets: 'h', talks: 3000, patrol: [[24, 7, 1500], [32, 7, 1500], [30, 11, 1500]] },
-      { type: 'iw-brite', at: [18, 10], dir: 180, resets: 'h', talks: 3000, patrol: [[18, 10, 1500], [25, 11, 1500], [19, 6, 1500]] },
-      { type: 'iw-security', at: [32, 22], dir: 270, patrol: [[32, 22, 2000], [32, 14, 1500], [35, 27, 1500]], talks: 3500 },
-      { type: 'maita', at: [30, 4], dir: 90, look: [90, 180, 60], talks: 4000 },
+      { type: 'iw-brite', at: [24, 7], dir: 0, resets: 'h', resetMax: 3, talks: 2500, patrol: [[24, 7, 1500], [32, 7, 1500], [30, 11, 1500]] },
+      { type: 'iw-brite', at: [18, 10], dir: 180, resets: 'h', resetMax: 3, talks: 2500, patrol: [[18, 10, 1500], [25, 11, 1500], [19, 6, 1500]] },
+      { type: 'maita', at: [31, 4], dir: 90, look: [90, 0, 60], talks: 3000 },
     ],
   }, {
     id: 'nordost', name: 'Nordostwind bei Nacht', desc: 'Der Strom ist weg, man sieht nur, wo ein Rüther steht oder ein Feuer brennt. Der Wind drückt vom Land her schräg über das Dach.',
     over: { dark: true, boeen: { a: 10_000, b: 3000, warn: 1800, v: [-1.6, 1.0], lee: 2 } },
     enemies: [
-      { type: 'iw-brite', at: [28, 11], dir: 270, resets: 'h', talks: 3000, patrol: [[28, 11, 1500], [32, 5, 1500], [24, 6, 1500]] },
+      { type: 'iw-brite', at: [28, 11], dir: 270, resets: 'h', resetMax: 3, talks: 2500, patrol: [[28, 11, 1500], [32, 5, 1500], [24, 6, 1500]] },
       { type: 'iw-brite', at: [13, 13], dir: 0, talks: 3000, patrol: [[13, 13, 1500], [20, 11, 1500], [12, 20, 1500]] },
       { type: 'joerg', at: [31, 9], dir: 180, look: [180, 90, 270], talks: 4500 },
       { type: 'iw-page', at: [34, 20], dir: 270, patrol: [[34, 20, 1500], [30, 25, 1500], [18, 25, 1500]] },

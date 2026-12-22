@@ -138,7 +138,8 @@ for (const vi of [0, 1]) test(`iw-abreise-4 Variante ${vi}: Dach räumen, Hauneb
     lauf(st, u => {
       if (st.haunebu) return st.pads.some(q => q.x === Math.floor(u.x) && q.y === Math.floor(u.y)) ? null : geh(st.pads[u.i].x, st.pads[u.i].y);
       if (u.i < 3 && !p.done) return u.thing || st.units.some(x => x.thing === 'koffer') ? (u.thing ? nimm(p) : weit(u, p) > 2.2 ? geh(p.x, p.y) : null) : weit(u, k) > 1.5 ? geh(k.x, k.y - (u.i % 2)) : u.i === 0 ? nimm(k) : null;
-      const o = naechstes(u, u.i === 3 ? 'f' : 'hf');
+      if (u.thing === 'schnaps') { const f = naechstes(u, 'f'); return f ? nimm(f) : null; }
+      const o = u.i >= 3 && naechstes(u, 'f') && st.units.filter(x => x.thing === 'schnaps').length < objs(st, 'f').filter(f => !f.done).length ? objs(st, 'o').sort((a, b) => weit(u, a) - weit(u, b))[0] : naechstes(u, 'h');
       return o ? nimm(o) : null;
     }, 900_000, () => canExtract(st));
     if (canExtract(st)) tick(st, 0, [{ type: 'extract' }]);

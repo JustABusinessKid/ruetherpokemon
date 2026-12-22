@@ -678,7 +678,7 @@ const profile = createProfileScreen({
     if (!save.profile) return;
     if (flying || questRun || $('.flight')) return toast('Erst landen.', { icon: 'haunebu' });
     sfx.play('click');
-    lobby.open(); weltFuerLobby(); /* ibiza:missionen */
+    lobby.open();
     show('screen-lobby');
   },
 });
@@ -1867,11 +1867,6 @@ function weltBuchung(id, summary) {
   const s = [...(weltStarts?.values() || [])].find(x => x.mission === id), r = s && weltIbiza?.missionEnde(s.id, summary);
   if (r?.sats) toast(`${s.name}: +${fmt(r.sats)} Sats`, { kind: 'sats' });
   return r || null;
-}
-// Die Lobby kennt die Rennen der Welt erst, wenn die Welt geladen ist: nur für Spielstände, die schon einmal dort waren
-async function weltFuerLobby() {
-  if (!save.ibiza || weltIbiza) return;
-  try { const [mod] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]); ibiza ||= { outside: mod.default, inside: mod.INTERIORS, back: null, room: null }; await ibizaWeltLaden(); } catch (e) { console.warn('Ibiza-Welt', e); }
 }
 async function zuZweit(mission) {
   if (!mission?.race?.welt) return false;

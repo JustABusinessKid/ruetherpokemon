@@ -399,7 +399,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       // >>> ibiza:missionen  Warum: Bei mehreren Gewählten ging immer der Nächste hin, auch wenn ein anderer die verlangte Sache trägt oder
       // nur einer darf („Dafür brauchst du: Der Koffer“, obwohl der Träger danebensteht). Jetzt geht, wer es kann, sonst wie bisher der Nächste.
       const kann = ids.filter(k => (!B?.needs || st.units[k].thing === B.needs) && (!B?.only || [].concat(B.only).includes(st.units[k].id)) && (!B?.gives || B.needs || !st.units[k].thing));
+      if (B?.zu && !kann.length) { for (const k of ids) send({ type: 'move', unit: k, to: { x: o.x + 0.5, y: o.y + 0.5 } }); return; } // mit anpacken: wer nichts trägt, stellt sich dazu
       const i = nearest(kann.length ? kann : ids, o.x + 0.5, o.y + 0.5);
+      if (B?.tor) return void send({ type: 'move', unit: i, to: { x: o.x + 0.5, y: o.y + 0.5 } }); // Halteschalter: hinstellen genügt, einer reicht
       // <<<
       send({ type: 'interact', unit: i, obj: o.id });
       for (const j of ids) if (j !== i) send({ type: 'move', unit: j, to: { x: o.x + 0.5, y: o.y + 0.5 } });
@@ -1583,6 +1585,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const R0 = st.light ? (st.light.left > 0 ? st.light.r : st.light.low) : 3; // Jahr 2027: Lichtkegel mit Batterie
       for (const u of st.units) { const q = upos(u); hole(q.x * TILE, q.y * TILE, (R0 + Math.sin(rt / 300 + u.i) * 0.08) * TILE); }
       for (const o of st.objs) if (o.bangAt > st.time) hole((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, (1.3 + Math.sin(rt / 70) * 0.15) * TILE); // v21: brennende Lunte leuchtet
+      for (const o of st.objs) if (o.done && st.legend[o.ch]?.licht) hole((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, (2.6 + Math.sin(rt / 110 + o.id) * 0.12) * TILE); // ibiza:missionen: Landefeuer
       for (const q of mapCv.lamps) if (lit(q) > 0.5) hole((q.x + 0.5) * TILE, (q.y + 0.9) * TILE, 2.3 * TILE); // Laternen bleiben hell
       d.fill();
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(d.canvas, 0, 0); g.restore();
@@ -1607,7 +1610,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     shadow(x, y + 13, D.tall ? 30 : 24);
     if (o.zoneOn) circle(x, y, D.zone.r * TILE, D.zone.color || SKY, 0.12); // Jahr 2027: Zone im Takt ist gerade an
     if (D.goal && !spent) { const k = (Math.sin(rt / 240 + o.id) + 1) / 2; g.fillStyle = `rgba(242,201,76,${0.14 + 0.18 * k})`; g.fillRect(x - 17, y - 17, 34, 34); } // Ziel leuchtet
-    objArt(art, x, oy + (user && !user.busy.ready ? Math.round(Math.sin(gt / 60)) : 0), s, { dim: spent || o.cdUntil > st.time, rot: search && o.open ? 0.12 : 0 });
+    const fertig = spent && D.fertig; // ibiza:missionen: fertig = Bild danach (Feuer brennt), licht = leuchtet dann
+    objArt(fertig || art, x, oy + (user && !user.busy.ready ? Math.round(Math.sin(gt / 60)) : 0), s, { dim: (spent && !fertig) || o.cdUntil > st.time, rot: search && o.open ? 0.12 : 0 });
+    if (fertig && D.licht) flames(g, x, oy - 2, gt, 0.55, 3, 10);
     if (search && o.open) {
       if (o.content === 'hit') { if (D.gives && !o.count) objArt(st.things[D.gives]?.art || D.gives, x, oy - 8, 18); else bitmap(g, 'star', x, oy - 12, 1.6, GOLD); }
       else if (o.content === 'trap') label(x, oy - 14, '!', RED, 16);

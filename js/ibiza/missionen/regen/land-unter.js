@@ -53,7 +53,7 @@ export default buehne('lobby-palace', {
   legend: {
     c: { art: A('q-koffer'), name: 'Koffer', ms: 700, quiet: true, gives: 'koffer', n: 1, treibt: { tempo: 0.15, wege: [...VORN, ...HINTEN, ...SALINAS], ende: 'weg', sperre: 't' }, verloren: 'Ab in den Pool!' },
     w: { art: A('q-gepaeckwagen'), name: 'Gepäckwagen', ms: 800, quiet: true, needs: 'koffer', goal: true, n: 10, done: 'Trocken!' },
-    x: { art: A('q-schrankkoffer'), name: 'Krämers Schrankkoffer', ms: 1500, quiet: true, gives: 'schrank', n: 1, zu: 2, zuText: 'Aluminium. Den hebt man zu zweit.', say: 'Handgepäck, sagen Krämers.' },
+    x: { art: A('q-schrankkoffer'), name: 'Krämers Schrankkoffer', ms: 1500, quiet: true, gives: 'schrank', n: 1, verschwindet: true, zu: 2, zuText: 'Aluminium. Den hebt man zu zweit.', say: 'Handgepäck, sagen Krämers.' },
     y: { art: A('q-stellplatz'), name: 'Stellplatz für Krämers', ms: 1500, quiet: true, needs: 'schrank', goal: true, n: 2, done: 'Abgestellt!', say: 'Es liegt ein Handtuch auf dem Stellplatz. Natürlich.' },
     h: { art: A('q-handtasche'), name: 'Hildegards Handtasche', ms: 900, quiet: true, gives: 'tasche', n: 1, treibt: { tempo: 0.34, wege: [[[3, 15], [18, 15], [18, 17], [3, 17]]], ende: 'kreis' }, say: 'Schwer. Da sind mindestens zwölf Brötchen drin.' },
     v: { art: A('q-brite-tasche'), name: 'Engländer mit Handtasche', ms: 2500, quiet: true, needs: 'bier', gives: 'tasche', n: 1, done: 'Tausch!', say: 'Er hatte sie als Hut auf. „Lovely hat, mate.“' },

@@ -307,7 +307,7 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
 const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'tore', 'koeder'];
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'tore', 'koeder', 'resetMax'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -794,6 +794,11 @@ function command(st, c, ev) {
   if (c.type === 'move') {
     if (!c.to) return fail(ev, u, 'move', 'target');
     const t = freeNear(st, u, Math.floor(c.to.x), Math.floor(c.to.y));
+    if (!t && st.flut?.boot && st.walk.has(tileAt(st, c.to.x, c.to.y))) { // ibiza:missionen: gerade zu flach: warten, bis der Schwall einen Weg öffnet
+      release(st, u, ev); cancelBusy(u, 'befehl', ev);
+      Object.assign(u, { intent: null, path: [], goal: null, soll: { x: Math.floor(c.to.x), y: Math.floor(c.to.y) } });
+      return ev.push({ type: 'wartet', unit: u.i, text: 'Zu flach. Er wartet auf den Schwall.' });
+    }
     if (!t) return fail(ev, u, 'move', 'path');
     const { path } = t, to = { x: t.x, y: t.y };
     release(st, u, ev);
@@ -2109,11 +2114,13 @@ function dropThing(st, u) {
 
 function resetObj(st, e, o, ev) { // §6.2 Zurücksetzer
   if (!o?.count || st.haunebu) return; // ibiza:missionen: ist die Haunebu gerufen, bleibt der Platz frei
+  e.resetN = (e.resetN || 0) + 1; // ibiza:missionen
   o.count = 0; o.done = false; o.free = !!st.legend[o.ch].needs;
   ev.push({ type: 'reset', enemy: e.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, say: line(st, e, 'reset') });
 }
 // Erledigtes Ziel in der Nähe (oder nach resetAfter ms überall): hingehen und rückgängig machen. true = unterwegs
 function resetStep(st, e, ev) {
+  if (e.opt.resetMax && (e.resetN || 0) >= e.opt.resetMax) return false; // ibiza:missionen: so oft kann er es rückgängig machen, danach hat er nichts mehr dabei
   let best = null, bd = Infinity;
   for (const o of st.objs) {
     const D = o.kind === 'obj' && o.count ? st.legend[o.ch] : null;

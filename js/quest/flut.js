@@ -16,10 +16,10 @@
 //   rest: { ch: 'k', wohin: 'w' }   so viele Sachen k müssen übrig bleiben, dass w noch voll wird, sonst gescheitert (Grund 'verlust')
 //   feld: 'pfad/flood.png'   Bild der Höhen (Außenkarte), sonst wird es aus hoehe gerechnet
 //   wetter: { rain, dark, storm } }   auch ohne Flut als mission.wetter; mission.frei = Innenkarte unter freiem Himmel (Dach)
-// Legende: gross: 90 (Bildgröße) · flut: { rate: -0.04 } (wirkt, solange benutzt), { sofort: -0.08 } · leck: true (Wasser sprudelt, bis es dicht ist)
+// Legende: gross: 90 (Bildgröße) · anker: true (erledigt: hält im Sturm fest) · fertig: 'bild' (danach), licht: true (leuchtet dann) · verschwindet: true (danach weg) · flut: { rate: -0.04 } (wirkt, solange benutzt), { sofort: -0.08 } · leck: true (Wasser sprudelt, bis es dicht ist)
 //   treibt: { tempo, wege: [[[x, y], …], …], ende: 'kreis' | 'weg' | 'bleibt', sperre: 't' }   treibt auf dem Weg, der an seinem Feld beginnt; 'weg' = am Ende verloren, außer sperre ist erledigt
 //   nach: 'kb', nachText (erst wenn alle k und b erledigt sind) · zu: 5, zuText (so viele müssen dabeistehen) · tor: { felder: [[x, y], …], r } (offen, solange jemand am Schalter steht) · resetbar: true
-// Sachen: last: { r, mal: [allein, zu zweit, …], schwimmt }   Gegner: tore: true (fährt die Strecke), koeder: ms (hält beim Köder an)
+// Sachen: last: { r, mal: [allein, zu zweit, …], schwimmt }   Gegner: tore: true (fährt die Strecke), koeder: ms (hält beim Köder an), resetMax: 3 (so oft macht er rückgängig)
 // mission.objective { type: 'tore', tore: [[x0, y0, x1, y1], …], runden } · mission.boeen { a, b, warn, v: [vx, vy], lee } · mission.haunebu { kommt } · mission.antritt [x, y]
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mitte = o => ({ x: o.x + 0.5, y: o.y + 0.5 }), auf = (st, x, y) => Math.floor(y) * st.w + Math.floor(x);
@@ -84,7 +84,13 @@ export function flutStep(st, dt, ev, A) {
   if (M.objective.type === 'tore') for (const u of st.units) if (st.tor < st.objective.total && inTor(torAt(st, st.tor), u)) {
     st.tor++; ev.push({ type: 'tor', unit: u.i, n: st.tor, von: st.objective.total, runde: Math.floor(st.tor / M.objective.tore.length), x: u.x, y: u.y });
   }
-  if (M.boeen) boeen(st, dt, ev, A);
+  if (st.haunebu && !st.haunebu.da0 && st.time >= st.haunebu.da) { // gelandet: Wind weg, alle anderen staunen; jetzt muss man nur noch einsteigen
+    st.haunebu.da0 = true; st.boe = null;
+    for (const e of st.enemies) { e.calmUntil = Infinity; if (e.state === 'suspicious' || e.state === 'talk') Object.assign(e, { state: 'patrol', suspicion: 0, path: [], goal: null, until: 0 }); }
+    for (const u of st.units) if (u.held) u.held.until = Math.min(u.held.until, st.time);
+    ev.push({ type: 'gelandet' });
+  }
+  if (M.boeen && !st.haunebu?.da0) boeen(st, dt, ev, A);
   if (M.haunebu && !st.haunebu && st.objective.done >= st.objective.min && st.objective.done > 0) { st.haunebu = { ab: st.time, da: st.time + M.haunebu.kommt }; ev.push({ type: 'haunebu', ms: M.haunebu.kommt }); }
 }
 export const haunebuDa = st => !st.mission.haunebu || (!!st.haunebu && st.time >= st.haunebu.da);
@@ -118,7 +124,7 @@ export function treibtLos(st, u, o) {
   let best = 0; o.weg.forEach(([x, y], k) => { if (Math.hypot(x - o.x, y - o.y) < Math.hypot(o.weg[best][0] - o.x, o.weg[best][1] - o.y)) best = k; });
   o.wi = best;
 }
-export const unsichtbar = (st, o) => !!o.weg && (o.verloren || o.count > 0); // aufgesammelt oder weggetrieben
+export const unsichtbar = (st, o) => (!!o.weg && (o.verloren || o.count > 0)) || (o.done && !!st.legend[o.ch]?.verschwindet); // aufgesammelt, weggetrieben, abgeräumt
 
 // ---------- Tempo: Waten, Schwimmen, Strömung, Last ----------
 export const stromAt = (st, x, y) => st.mission.flut?.strom?.find(s => x >= s.r[0] && y >= s.r[1] && x < s.r[2] + 1 && y < s.r[3] + 1)?.v || null;
@@ -197,7 +203,7 @@ export function koeder(st, p, ev, A) {
 // a ms Ruhe, b ms Bö in Richtung v (Felder/s). Sicher ist, wer etwas Festes im Windschatten hat (bis lee Felder gegen den Wind) oder an der schweren Last steht.
 export function imLee(st, u) {
   const B = st.mission.boeen, l = Math.hypot(...B.v), sx = -B.v[0] / l, sy = -B.v[1] / l;
-  if (st.units.some(c => last(st, c) && dist(c, u) <= 2.2)) return true;
+  if (st.units.some(c => last(st, c) && dist(c, u) <= 2.2) || st.objs.some(o => o.done && st.legend[o.ch]?.anker && dist(mitte(o), u) <= 3.2)) return true;
   for (let k = 1; k <= (B.lee ?? 2); k++) if (!st.walk.has(st.tiles[auf(st, u.x + sx * k, u.y + sy * k)])) return true;
   return false;
 }
@@ -295,6 +301,7 @@ export function flutEvent(e, st, V) {
     case 'schalter': V.text({ x: e.felder[0][0] + 0.5, y: e.felder[0][1] }, e.an ? 'offen' : 'zu', e.an ? '#5BB55A' : '#E0634C', 14, 1200); V.sfx.play('click'); return true;
     case 'boe': if (e.art === 'warn') { V.msg('Bö! In den Windschatten oder an den Koffer.', 1700); V.sfx.play('warn'); } else if (e.art === 'an') V.sfx.play('wave'); return true;
     case 'wartet': V.msg(e.text, 2600); return true;
+    case 'gelandet': V.msg(st.mission.haunebu.da || 'Gelandet. Alle auf die Plattform, dann abheben.', 5000); V.sfx.play('win'); return true;
     case 'haunebu': V.msg(st.mission.haunebu.text || 'Die Charter-Haunebu ist im Anflug.', 4200); V.sfx.play('ufo'); return true;
     default: return false;
   }
