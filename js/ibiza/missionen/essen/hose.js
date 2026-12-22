@@ -217,7 +217,7 @@ const zimmer = buehne('wing-3000', {
 });
 
 // ---------- 3: Zurück, und zwar trocken ----------
-const KIND_CD = 6000;
+const KIND_CD = 9000;
 const draussen = {
   bilder: ['hose', 'eis', 'sprenger', 'schild'].map(A).concat('q-dose'),
   start(st) { st.regie = { gesagt: 0 }; for (const e of st.enemies) if (e.opt.regie) Object.assign(e, { cd: 0, satt: false, ziel: 0 }); },
@@ -227,7 +227,7 @@ const draussen = {
     for (const e of st.enemies) {
       if (!e.opt.regie) continue;
       const d = abstand(e, u), kind = e.type === 'iw-kind';
-      if (!e.satt && t > e.cd && d < (kind ? 8 : 5) && !u.held) { // kommt näher
+      if (!e.satt && t > e.cd && d < (kind ? 8 : 5) && !u.held && u.busy?.obj == null) { // kommt näher
         gehZu(st, R, e, u, kind ? 2.9 : 1.9, dt, kind ? 1.9 : 0.9);
         if (d < (kind ? 2.1 : 1.15)) {
           if (u.thing === (kind ? 'eis' : 'dose')) { u.thing = null; u.thingFrom = -1; e.satt = true; e.hat = kind ? A('eis') : 'q-dose'; sage(ev, { e: e.i }, kind ? 'Schoko! Danke, Mann mit Hose!' : 'Mate! Best man on the island!', 2600); rufe(ev, e.x, e.y - 1.2, 'Lässt dich in Ruhe', F.gruen, { ton: 'coin' }); continue; }
@@ -273,7 +273,7 @@ const heim = buehne('out', {
     g: { art: 'q-schlauch', name: 'Gartenschlauch', ms: 900, quiet: true, done: 'Zugedreht.', say: 'Den kenne ich. Weihnachten. Wir reden nicht darüber.' },
   },
   start: [73, 117],
-  setze: { Z: [[116, 51], [117, 51], [116, 52], [117, 52], [118, 52], [117, 53], [118, 53]], 1: [[79, 108], [78, 98], [104, 62]], 2: [[83, 103], [80, 91], [110, 65]], 3: [[86, 85], [98, 64], [111, 55]], 4: [[93, 82], [105, 70]], e: [[77, 94]], k: [[79, 101], [103, 86]], f: [[87, 82], [107, 74]], h: [[104, 78]], g: [[77, 112]] },
+  setze: { Z: [[116, 51], [117, 51], [116, 52], [117, 52], [118, 52], [117, 53], [118, 53]], 1: [[79, 108], [78, 98], [104, 62]], 2: [[83, 103], [80, 91], [110, 65]], 3: [[86, 85], [98, 64], [111, 55]], 4: [[93, 82], [105, 70]], e: [[77, 94], [106, 78]], k: [[79, 101], [103, 86]], f: [[87, 82], [107, 74]], h: [[104, 78]], g: [[77, 112]] },
   layoutId: 'anlage', layout: { name: 'Vom Flügel 3000 zum Il Palazzo' },
   variants: [{
     id: 'rasen', name: 'Bewässerungsplan', desc: 'Heute laufen alle Rasensprenger. Ein Kind mit Wasserpistole wohnt am Theater, zwei Engländer haben am Weg einen Tisch aufgemacht.',
