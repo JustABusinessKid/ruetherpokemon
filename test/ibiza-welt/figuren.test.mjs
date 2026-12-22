@@ -7,10 +7,6 @@ import * as F from '../../js/ibiza/figuren.js';
 import { KARTEN, fakeG } from './hilfe.mjs';
 import probe from './probe/paket.js';
 
-// >>> ibiza:familie  Warum: Die Prüfungen hier zählen Figuren und Handtücher und meinen nur die des Probe-Pakets. Seit Pakete eigene Figuren
-// haben (Krämers belegen morgens Liegen, wie verlangt), läuft die Probe deshalb ohne die Figuren der Pakete. Keine Prüfung ist geändert.
-for (const id of [...K.REG.figuren.keys()]) K.REG.figuren.delete(id);
-// <<<
 K.installiere(probe);
 const T0 = Date.UTC(2027, 7, 3, 9, 0), N = F.baueNetz(KARTEN);
 // plus in echten ms: 5000 ms sind eine Urlaubsminute

@@ -30,6 +30,15 @@ export function gitter(mission) {
   const ch = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < w && y < h ? rows[y][x] : '#'; };
   const ok = new Uint8Array(w * h); // begehbare Felder als Raster: die Wegsuche fragt sehr oft
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (FREI.has(rows[y][x]) || tuer.has(rows[y][x])) ok[y * w + x] = 1;
+  // >>> ibiza:gaeste  Warum: Zwischen Möbeln, hinter Theken und auf Beckenrändern liegen einzelne freie Felder, die niemand erreicht (die
+  // Wegsuche schneidet keine Ecken). Figuren, die dort ihren Platz bekamen, liefen in gerader Linie durch die Wand. Taschen unter 30 Feldern gelten darum als zu.
+  const gesehen = new Uint8Array(w * h);
+  for (let i = 0; i < ok.length; i++) if (ok[i] && !gesehen[i]) {
+    const T = [i]; gesehen[i] = 1;
+    for (let q = 0; q < T.length; q++) { const j = T[q], x = j % w; for (const m of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) if (m >= 0 && m < ok.length && ok[m] && !gesehen[m]) { gesehen[m] = 1; T.push(m); } }
+    if (T.length < 30 && !T.some(j => tuer.has(rows[Math.floor(j / w)][j % w]))) for (const j of T) ok[j] = 0;
+  }
+  // <<<
   // frei = zu Fuß begehbar (Kommazahl erlaubt) · feld = dasselbe für ganze Felder innerhalb der Karte (Wegsuche) · wasser = Meer und
   // Becken (Fahrzeuge, Schwimmen) · wand = versperrt die Sicht (Möbel nicht)
   return { w, h, rows, frei: (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < w && y < h && ok[y * w + x] === 1; }, feld: (x, y) => ok[y * w + x] === 1,
@@ -122,6 +131,10 @@ const weltGilt = (b, L) => { try { return gilt(b, { l: L }); } catch { return fa
 function punktIn(G, rect, seed, salz, ok = G.frei) { // fester Punkt im Ort (für „steht herum“, „schwimmt“)
   const [x0, y0, x1, y1] = rect;
   for (let i = 0; i < 16; i++) { const x = Math.floor(x0 + rnd(seed, salz, i * 2) * (x1 - x0 + 1)), y = Math.floor(y0 + rnd(seed, salz, i * 2 + 1) * (y1 - y0 + 1)); if (ok(x, y)) return [x, y]; }
+  // >>> ibiza:gaeste  Warum: In Orten mit wenig begehbarer Fläche (Salinen: 190 von 3.000 Feldern) treffen die 16 Würfe oft nichts, und um die
+  // Mitte herum ist auch nichts frei: Die Figur stand dann im Wasser. Darum vor der Notlösung alle begehbaren Felder des Orts ansehen.
+  if (ok === G.frei) { const alle = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ok(x, y)) alle.push([x, y]); if (alle.length) return alle[Math.floor(rnd(seed, salz, 32) * alle.length)]; }
+  // <<<
   return ok === G.frei ? naheFrei(G, (x0 + x1) / 2, (y0 + y1) / 2, 12) : null;
 }
 // Stelle aus Paketdaten → { karte, x, y } (genau) | null. { ort, platz, i, was } = Stelle i dieser Art am Ort (ohne platz: Mitte des Orts) ·
