@@ -10,7 +10,7 @@
 import { buehne } from '../buehne.js';
 import { A } from './strand.js';
 
-export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.06, chaosMax: 5, chaosSeil: 0.05, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
+export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.08, chaosMax: 5, chaosSeil: 0.055, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
   folgt: 4.5, sieht: 900, pfiff: 9000, nah: 1.3, seilAb: 8, kasseAb: 15, reisst: 3, gefangen: 9000, gefangenMaita: 16_000, bon: 7000 };
 const Z = ZUG;
 
@@ -30,7 +30,7 @@ const REGALE = {
   o: ['w-hut', 'Kappen', 'V', 'Da steht IBIZA drauf. Falls ich vergesse, wo ich bin.'],
 };
 // Was ein Abschnitt zum Ziel beiträgt: jede Tüte, jeder Tourist, jeder Ständer, am Ende die Kasse
-const umfang = A => (A.art === 'laden' ? 1 : A.art === 'lasso' ? A.staender.length : A.regale.length + (A.gaeste || 0));
+const umfang = A => (A.art === 'laden' ? 1 : A.art === 'lasso' ? A.staender.length + (A.fang ? 1 : 0) : A.regale.length + (A.gaeste || 0));
 const AUFTRAG = { ziehen: 'Regale leerkaufen', sortiert: 'Sortiert abgeben', fuehrung: 'Touristen zum Bus', lasso: 'Ständer einkreisen', laden: 'Kasse einwickeln' };
 const jetzt = st => st.variant.plan[st.zug.nr], seil = st => ['lasso', 'laden'].includes(jetzt(st).art), max = st => (seil(st) ? Z.maxSeil : Z.max);
 
@@ -94,10 +94,10 @@ function umrunden(st, u, o, ev, E) {
   const i = R.map(([x, y], k) => [Math.hypot(x - ux, y - uy), k]).sort((a, b) => a[0] - b[0])[0][1];
   for (const d of [1, -1]) {
     const path = Array.from({ length: N }, (_, s) => { const [x, y] = R[(i + d * (s + 1) + N * 2) % N]; return { x, y }; });
-    if (path.every(p => E.frei(st, p.x, p.y)) && kreuzt(st, u, path, (T, x, y) => schlingen(T, { x, y }).some(P => kern(o).every(([a, b]) => drin(P, a, b)))) === 'zu') { u.path = path; u.goal = null; Object.assign(zug(st), { drueber: false, rund: o.id }); return true; }
+    if (path.every(p => E.frei(st, p.x, p.y)) && kreuzt(st, u, path, (T, x, y) => schlingen(T, { x, y }).some(P => kern(o).every(([a, b]) => drin(P, a, b)))) === 'zu') { u.path = path; u.goal = null; Object.assign(zug(st), { drueber: false, rund: o.id ?? null }); return true; }
   }
   zug(st).rund = null;
-  return E.fail(ev, u, 'interact', 'path', { obj: o.id, text: 'Da liegen meine Tüten im Weg. Erst den Zug strecken.' });
+  return E.fail(ev, u, 'interact', 'path', { obj: o.id ?? null, text: 'Da liegen meine Tüten im Weg. Erst den Zug strecken.' });
 }
 const drin = (poly, x, y) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) r = !r; } return r; };
 // Alle Schlingen, die gerade zu sind: Ramona steht dicht an einer ihrer hinteren Tüten
@@ -128,12 +128,25 @@ function schaffe(st, n, ev, E) {
 
 export const regeln = {
   start(st, E) {
-    st.zug = { tueten: [], spur: [{ x: ram(st).x, y: ram(st).y }], nr: 0, fertig: 0, hier: 0, trotz: 0, drueber: false, zahlt: false, rund: null };
+    st.zug = { tueten: [], spur: [{ x: ram(st).x, y: ram(st).y }], nr: 0, fertig: 0, hier: 0, trotz: 0, drueber: false, zahlt: false, rund: null, fange: null, fang: false };
     for (const o of st.objs) if (REGALE[o.ch]) o.regal = true;
     abschnitt(st, 0, [], E);
     E.updateObjective(st);
   },
   ziel(st) { const n = st.variant.plan.reduce((s, A) => s + umfang(A), 0); return { done: zug(st).fertig, total: n, min: n }; },
+
+  // Jemanden einwickeln (Tipp auf Maita oder die Reiseleiterin): hinlaufen und, wenn sie dann noch steht, einmal rum
+  befehl(st, u, c, ev, E) {
+    const S = zug(st), e = st.enemies[c.enemy], nein = text => E.fail(ev, u, 'regel', 'target', { text });
+    if (c.was !== 'einwickeln' || !e || e.state === 'ko') return nein('Da ist niemand.');
+    if (S.tueten.length < Z.seilAb) return nein(`Zum Einwickeln braucht der Zug acht Tüten. Es sind ${S.tueten.length}.`);
+    if (e.path.length) return nein('Sie läuft noch. Warte, bis sie stehen bleibt.');
+    const p = { x: Math.floor(e.x), y: Math.floor(e.y) }, R = ring(p.x - 1, p.y - 1, p.x + 1, p.y + 1);
+    if (!R.every(([x, y]) => E.frei(st, x, y))) return nein('Hier kommt der Zug nicht einmal rum. Zu eng.');
+    const wege = R.map(([x, y]) => E.pathTo(st, u, x, y)).filter(Boolean).sort((a, b) => a.length - b.length);
+    for (const path of wege) { if (kreuzt(st, u, path)) continue; E.cancelBusy(u, 'befehl', ev); Object.assign(u, { path, goal: null, intent: null }); Object.assign(S, { rund: null, fange: e.i, drueber: false }); return true; }
+    return nein('Da stehen meine Tüten im Weg.');
+  },
 
   // Wege: um den eigenen Zug und um stehende Leute herum, wenn es geht
   kosten(st) {
@@ -156,7 +169,7 @@ export const regeln = {
   // Führt der Weg durch die eigenen Tüten, sagt sie erst Bescheid; ein zweiter Tipp heißt: trotzdem
   weg(st, u, path, ev, E) {
     const S = zug(st), quer = kreuzt(st, u, path);
-    S.drueber = quer && S.trotz > st.time; S.rund = null; // neuer Befehl: Die Runde um den Ständer ist abgesagt
+    S.drueber = quer && S.trotz > st.time; S.rund = S.fange = null; // neuer Befehl: Die Runde um den Ständer ist abgesagt
     if (!quer || S.drueber) return true;
     S.trotz = st.time + 5000;
     E.fail(ev, u, 'move', 'path', { text: 'Da stehen meine Tüten! Noch mal tippen, dann steig ich drüber.' });
@@ -220,6 +233,10 @@ export const regeln = {
     if (S.drueber && u.path.length) { const i = trifft(S.tueten, u.x, u.y); if (i >= 0) return umwerfen(st, i, ev, E, null); }
     schlinge(st, ev, E);
     if (st.over) return;
+    if (S.fange != null && !u.held && !u.busy && !u.intent && !u.path.length) { // bei ihr angekommen: Schlinge legen, wenn sie noch dasteht
+      const e = st.enemies[S.fange]; S.fange = null;
+      if (e.path.length || S.tueten.length < Z.seilAb) melde(ev, 'entwischt', e, { enemy: e.i }); else umrunden(st, u, { x: Math.floor(e.x), y: Math.floor(e.y), ch: '-' }, ev, E);
+    }
     if (S.rund != null && !u.held && !u.busy && !u.intent && !u.path.length) { // unterwegs angesprochen worden: Runde zu Ende laufen
       const o = st.objs[S.rund];
       if (o.weg || o.count || S.zahlt || S.tueten.length < (o.ch === 'q' ? Z.kasseAb : Z.seilAb)) S.rund = null; else umrunden(st, u, o, ev, E);
@@ -300,13 +317,16 @@ function schlinge(st, ev, E) {
   const P = schlingen(S.tueten, u);
   if (!P.length) return;
   for (const p of P) {
+    if (jetzt(st) !== A) return; // mit der letzten Schlinge fing schon der nächste Abschnitt an
     const st1 = A.art === 'lasso' ? st.objs.filter(o => o.staender && !o.weg && drin(p, o.x + 0.5, o.y + 0.5)) : [];
     const leute = st.enemies.filter(e => e.state !== 'ko' && !hoertZu(st, e) && !((e.schlinge || 0) > st.time) && drin(p, e.x, e.y));
     for (const e of leute) {
       const ms = e.type === 'iw-maita' ? Z.gefangenMaita : Z.gefangen;
       Object.assign(e, { schlinge: st.time + ms + 4000, stolpert: st.time + ms + 1500 });
       E.setTask(st, e, { kind: 'schlinge', ms }, ev);
-      melde(ev, 'gefangen', e, { enemy: e.i, sagt: E.line(st, e, 'schlinge') || 'Moment. Wo ist denn hier der Ausgang?' });
+      const zaehlt = A.fang === e.type && !S.fang;
+      melde(ev, 'gefangen', e, { enemy: e.i, zaehlt, sagt: E.line(st, e, 'schlinge') || 'Moment. Wo ist denn hier der Ausgang?' });
+      if (zaehlt) { S.fang = true; u.path = []; schaffe(st, 1, ev, E); }
     }
     if (st1.length) {
       u.path = []; u.intent = null; u.goal = null;
@@ -341,7 +361,8 @@ function tafel(V, art, x, y, rahmen) {
 const glatt = new WeakMap(); // Tüte → gezeichnete Stelle (zwischen zwei Logik-Schritten weich)
 export const bild = {
   gesichter: ['christian', 'viktor', 'maita'],
-  auftrag: st => AUFTRAG[jetzt(st).art],
+  auftrag: st => { const A = jetzt(st), S = zug(st); return A.fang && !S.fang && S.hier === A.staender.length ? 'Reiseleiterin einwickeln' : AUFTRAG[A.art]; },
+  gegnerTipp: (st, e) => (['iw-maita', 'iw-reiseleiterin'].includes(e.type) && seil(st) ? { was: 'einwickeln', enemy: e.i } : null),
   tippbar: o => !(o.regal && o.done && !(o.staender && !o.weg)), // leere Regale fangen keine Tipps auf den Boden daneben ab
   bilder: [...['verkaeuferin', 'kundin', 'touristin', 'tourist', 'reiseleiterin'].map(A), ...TUETE.map(A), ...new Set(Object.values(REGALE).map(r => A(r[0])))],
   leiste: st => ({ text: 'Chaos im Laden', k: st.meter, low: st.meter >= 0.6 }),
@@ -384,6 +405,12 @@ export const bild = {
   boden(V) {
     const S = V.st.zug;
     for (const e of V.st.enemies) if (e.state !== 'ko') for (const p of e.path.slice(0, 9)) { V.g.fillStyle = e.type === 'iw-maita' ? 'rgba(224,99,76,.75)' : 'rgba(22,58,44,.45)'; V.g.fillRect((p.x + 0.5) * V.TILE - 3, (p.y + 0.5) * V.TILE - 3, 6, 6); } // Laufwege der Leute
+    const F = jetzt(V.st).fang, f = F && !S.fang && V.st.enemies.find(e => e.type === F && e.state !== 'ko');
+    if (f) { // Reiseleiterin gehört auch auf den Bon: Rahmen, sobald sie steht
+      const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5, steht = !f.path.length;
+      if (steht) { V.g.save(); V.g.setLineDash([7, 5]); V.g.lineDashOffset = -V.rt / 40; V.g.lineWidth = 3; V.g.strokeStyle = S.tueten.length >= Z.seilAb ? V.PINK : 'rgba(22,58,44,.4)'; V.g.strokeRect((fx - 1) * V.TILE, (fy - 1) * V.TILE, 2 * V.TILE, 2 * V.TILE); V.g.restore(); }
+      V.label(f.x * V.TILE, f.y * V.TILE + 24, 'auch einpacken', V.PINK, 11);
+    }
     if (S.zahlt) { const u = V.st.units[0]; V.g.strokeStyle = V.GOLD; V.g.lineWidth = 5; V.g.beginPath(); V.g.moveTo(u.x * V.TILE, u.y * V.TILE); for (const b of S.tueten) V.g.lineTo(b.x * V.TILE, b.y * V.TILE); V.g.stroke(); }
     for (let k = S.tueten.length - 1; k >= 0; k--) {
       const b = S.tueten[k], q = glatt.get(b) || { x: b.x, y: b.y };
@@ -414,7 +441,8 @@ export const bild = {
       case 'mit': V.say({ x: e.x, y: e.y - 0.6 }, e.sagt, 2400); V.text(at, 'hängt sich an', V.TEAL, 13, 1200); V.ton('catch'); break;
       case 'zaehlt': V.text({ e: e.enemy }, 'Moment. Sind das meine?', V.AMBER, 13, 1000); V.ton('warn'); break;
       case 'pfiff': V.say({ e: e.enemy }, e.sagt, 3400); V.text(at, 'TRIIIL!', V.RED, 20, 1500); V.ton('pfeifen'); V.puls(); V.haptic([60, 40, 60]); break;
-      case 'gefangen': V.say({ e: e.enemy }, e.sagt, 3000); V.text(at, 'eingewickelt!', V.TEAL, 15, 1500); V.ton('catch'); break;
+      case 'entwischt': V.text(at, 'Weg ist sie', V.AMBER, 14, 1400); V.ton('warn'); break;
+      case 'gefangen': V.say({ e: e.enemy }, e.sagt, 3000); V.text(at, e.zaehlt ? 'Mit auf den Bon!' : 'eingewickelt!', e.zaehlt ? V.GOLD : V.TEAL, e.zaehlt ? 18 : 15, 1700); V.ton('catch'); break;
       case 'paket': V.text(at, e.n > 1 ? `${e.n} auf einmal!` : 'Eingepackt!', V.GOLD, 18, 1700); if (e.n > 1) V.text({ x: e.x, y: e.y - 1.9 }, 'Doppelschleife: Chaos sinkt', V.TEAL, 13, 1900); V.burst(e.x, e.y - 0.3, 18, { colors: [V.GOLD, V.PINK, V.TEAL], up: 70 }); V.say({ u: e.unit }, e.sagt, 2800); V.ton('win'); break;
       case 'zahlt': V.text(at, 'SCHLEIFE SITZT!', V.GOLD, 20, 1800); V.msg('Der Bon druckt. Stillhalten, und keiner darf an die Schleife!', 4000); V.ton('coin'); break;
       case 'riss': V.text(at, 'Bon gerissen!', V.RED, 18, 1700); V.msg('Die Schleife ist auf. Noch mal einwickeln.', 2600); V.ton('lose'); V.puls(); break;
@@ -507,7 +535,7 @@ export const credits = buehne('shop', {
           { type: 'iw-tourist', at: [4, 8], dir: 0, patrol: [[4, 8, 3500, 0], [4, 5, 3500, 90]] },
           { type: 'iw-tourist', at: [17, 6], dir: 180, patrol: [[17, 6, 3500, 180], [15, 6, 3500, 90]] },
         ] },
-      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Auch die Reiseleiterin passt in die Schleife.', wege: { 'iw-reiseleiterin': [[3, 8, 6000], [13, 8, 4000]] },
+      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Die Reiseleiterin nimmt sie auch, die kann organisieren: antippen, wenn sie stehen bleibt.', fang: 'iw-reiseleiterin', wege: { 'iw-reiseleiterin': [[7, 10, 6000], [12, 9, 6000]] },
         leute: [{ type: 'iw-kundin', at: [2, 8], dir: 0, patrol: [[2, 8, 2500, 0], [16, 8, 2500, 270], [15, 5, 2500, 180]] }] },
       { art: 'laden', regale: 'abfgho', gehen: ['iw-kundin'], sagt: 'Siesta, die Kundschaft geht. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
     ],

@@ -30,12 +30,16 @@ const allein = v => { const st = start(v); st.enemies.length = 0; return st; };
 const zugMit = (st, n, fuer = null) => Array.from({ length: n }, (_, k) => ({ o: ch(st, 'a').id, x: 0, y: 0, kurz: true, art: 0, fuer: fuer?.[k] || 'V' }));
 const kaufe = (st, l, log) => { for (const c of l) { const n = st.zug.tueten.length; assert.ok(bis(st, nutze(ch(st, c)), () => st.zug.tueten.length > n, log), `Regal ${c}`); } };
 
+const stelle = e => Object.assign(e, { i: 0, state: 'patrol', x: 12.5, y: 9.5, path: [], goal: null, patrol: [], home: { x: 12, y: 9, wait: 0, dir: 0 }, stolpert: 1e9, schlinge: 0 });
 // Abschnitt nr stellen: alles davor gilt als geschafft (über die echte Abgabe, nicht am Zustand vorbei)
 function bisNr(st, nr) {
   const C = ch(st, 'C');
   while (st.zug.nr < nr) {
     const nr0 = st.zug.nr, A = st.variant.plan[nr0];
-    if (A.art === 'lasso') { for (const c of A.staender) { st.zug.tueten = zugMit(st, 9); const o = ch(st, c); setz(st, o.x, o.y - 1); st.units[0].immuneUntil = 1e9; const wer = st.enemies; st.enemies = []; tick(st, 0, [nutze(o)()]); bis(st, null, () => o.weg, [], 9000); st.enemies = wer; } continue; }
+    if (A.art === 'lasso') { for (const c of A.staender) { st.zug.tueten = zugMit(st, 9); const o = ch(st, c); setz(st, o.x, o.y - 1); st.units[0].immuneUntil = 1e9; const wer = st.enemies; st.enemies = []; tick(st, 0, [nutze(o)()]); bis(st, null, () => o.weg, [], 9000); st.enemies = wer; }
+      if (!A.fang) continue;
+      const wer = st.enemies, f = wer.find(e => e.type === A.fang); st.zug.tueten = zugMit(st, 9); setz(st, 12, 6); stelle(f); st.enemies = [f];
+      tick(st, 0, [{ type: 'regel', unit: 0, was: 'einwickeln', enemy: 0 }]); bis(st, null, () => st.zug.nr > nr0, [], 12_000); st.enemies = [...wer, ...st.enemies.slice(1)].map((e, i) => Object.assign(e, { i })); assert.equal(st.zug.nr, nr0 + 1, `${A.fang} eingewickelt`); continue; }
     const n = A.regale.length + (A.gaeste || 0);
     setz(st, 10, 12); C.wegBis = 0;
     st.zug.tueten = zugMit(st, n, Array(n).fill('C')); const wer = st.enemies; st.enemies = []; st.zug.hier = 0; tick(st, 0, [nutze(C)()]); bis(st, null, () => st.zug.nr > nr0, [], 3000); st.enemies = [...wer, ...st.enemies].map((e, i) => Object.assign(e, { i }));
@@ -47,7 +51,7 @@ test('Unlimited Credits: angemeldet, zwei Varianten, zwölf Regale, alles vom St
   assert.ok(M && M.solo === 'ramona' && M.nofight && M.finish === 'goal' && M.bake.dir === 'art/ibiza/in-shop');
   for (const v of M.layouts[0].variants) {
     const st = start(v.id), u = st.units[0];
-    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.equal(st.objective.total, v.id === 'bus' ? 31 : 27);
+    assert.equal(st.objs.filter(o => o.regal).length, 12); assert.equal(st.objective.total, v.id === 'bus' ? 32 : 27);
     const seen = new Set([`${Math.floor(u.x)},${Math.floor(u.y)}`]), q = [[Math.floor(u.x), Math.floor(u.y)]];
     while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (!seen.has(k) && st.walk.has(st.tiles[(y + dy) * st.w + x + dx])) { seen.add(k); q.push([x + dx, y + dy]); } } }
     for (const o of st.objs) assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => seen.has(`${o.x + dx},${o.y + dy}`)), `${o.ch} unerreichbar`);
@@ -144,6 +148,15 @@ test('„lasso“: ein Tipp führt einmal rum; zu kurz geht nicht; zwei Ständer
   assert.ok(m.schlinge > st.time && m.state === 'task'); assert.ok(log.some(e => e.was === 'gefangen'));
 });
 
+test('„einwickeln“: nur im Stehen, nur mit acht Tüten; der Tipp auf die Figur legt die Schlinge, danach ist sie abgehakt', () => {
+  const st = start('bus'), log = []; bisNr(st, 2); const m = st.enemies.find(e => e.type === 'iw-reiseleiterin'), B = () => ({ type: 'regel', unit: 0, was: 'einwickeln', enemy: 0 }); st.enemies = [stelle(m)];
+  assert.deepEqual(M.bild.gegnerTipp(st, m), { was: 'einwickeln', enemy: 0 }); assert.equal(M.bild.gegnerTipp(st, { type: 'iw-kundin' }), null);
+  st.zug.tueten = zugMit(st, 7); setz(st, 12, 6); assert.match(tick(st, 0, [B()])[0].text, /acht Tüten/);
+  st.zug.tueten = zugMit(st, 9); m.path = [{ x: 13, y: 9 }]; assert.match(tick(st, 0, [B()])[0].text, /läuft noch/); m.path = [];
+  Object.assign(m, { x: 7.5, y: 6.5 }); assert.match(tick(st, 0, [B()])[0].text, /Zu eng/); stelle(m);
+  const da = st.zug.fertig; tick(st, 0, [B()]); assert.ok(bis(st, null, () => st.zug.fang, log, 12_000)); assert.equal(st.zug.fertig, da + 1); assert.ok(log.some(e => e.was === 'gefangen' && e.zaehlt)); assert.equal(st.zug.tueten.length, 9);
+});
+
 test('„laden“: fünfzehn Tüten um die Kasse, der Bon druckt nur, solange die Schleife zu ist', () => {
   const st = start('vormittag'), log = []; bisNr(st, 3); st.enemies.length = 0; const q = ch(st, 'q');
   st.zug.tueten = zugMit(st, 12); setz(st, 14, 10); assert.match(tick(st, 0, [nutze(q)()])[0].text, /fünfzehn/);
@@ -170,7 +183,7 @@ export function bot(variantId, seed, lang = 5, blind = false) {
     }
     return r;
   };
-  const RUNDE = [[7, 8], [12, 11], [15, 11], [16, 8], [12, 5], [7, 5]]; let k = 0, raus = false;
+  const RUNDE = [[7, 8], [12, 11], [15, 11], [16, 8], [12, 5], [7, 5]]; let k = 0, raus = false, zu = 0;
   while (!st.over) {
     if (st.zug.zahlt) { bis(st, null, () => !st.zug.zahlt, log, 9000); continue; }
     const S = st.zug, A = st.variant.plan[S.nr], t0 = st.time, T0 = S.tueten, n = T0.length, da = S.fertig, last = T0.at(-1);
@@ -187,13 +200,17 @@ export function bot(variantId, seed, lang = 5, blind = false) {
       if (g >= 2 || (n && !wer.length && !R.length)) ziele = [C];
       else if ((n >= 2 || !R.length) && wer.length) { const w = wer[k++ % Math.min(2, wer.length)]; st.zug.trotz = 0; log.push(...tick(st, 0, [geh(Math.floor(w.x), Math.floor(w.y))()])); bis(st, null, () => S.tueten.length !== n || frei(u), log, 2500); bis(st, null, () => S.tueten.length !== n, log, 1200); ziele = null; }
       else ziele = R.length ? R : n ? [C] : [];
-    } else if (A.art === 'lasso') ziele = n >= 9 || !R.length ? st.objs.filter(o => o.staender && !o.weg) : R;
+    } else if (A.art === 'lasso') {
+      const S1 = st.objs.filter(o => o.staender && !o.weg), f = st.enemies.find(e => e.type === A.fang);
+      ziele = n < 9 && R.length ? R : S1;
+      if (A.fang && !S.fang && !S1.length && n >= 8 && !ziele.some(o => o.regal)) { st.zug.trotz = 0; const ev = tick(st, 0, [{ type: 'regel', unit: 0, was: 'einwickeln', enemy: f.i }]); log.push(...ev); if (ev.some(e => e.type === 'fail')) bis(st, null, () => false, log, 500); else { bis(st, null, () => S.fang || (frei(u) && S.fange == null), log, 9000); } ziele = null; }
+    }
     else ziele = n >= 16 ? [ch(st, 'q')] : R;
     if (ziele) {
       let los = null;
       for (const [z, r] of ziele.map(o => [o, risiko(o)]).sort((a, b) => a[1] - b[1])) { if (r >= 5 && n >= 2 && !blind) break; if (!blind) st.zug.trotz = 0; const ev = tick(st, 0, [nutze(z)()]); log.push(...ev); if (!ev.some(e => e.type === 'fail')) { los = z; break; } }
       if (los) bis(st, null, () => st.zug.tueten.length !== n || S.fertig !== da || (frei(u) && !S.zahlt), log, 12_000);
-      else if (n && ziele.length) { const [x, y] = RUNDE[k++ % RUNDE.length]; st.zug.trotz = 0; log.push(...tick(st, 0, [geh(x, y)()])); bis(st, null, () => frei(u), log, 1500); }
+      else if (n && ziele.length) { const [x, y] = RUNDE[k++ % RUNDE.length]; if (++zu % 12) st.zug.trotz = 0; /* eingesperrt: zweiter Tipp, drübersteigen */ log.push(...tick(st, 0, [geh(x, y)()])); bis(st, null, () => frei(u), log, 1500); }
       else bis(st, null, () => false, log, 400);
     }
     if (st.time === t0) log.push(...tick(st, T));
@@ -210,8 +227,8 @@ for (const v of ['vormittag', 'bus']) test(`Unlimited Credits „${v}“: der Bo
   }
   console.log(`  ${v}: ${out.join('\n    ')}`);
 });
-test('Unlimited Credits: Wer auf niemanden achtet, bekommt oft Hausverbot (aufmerksam gelingt jeder Lauf)', () => {
+test('Unlimited Credits: Wer auf niemanden achtet, bekommt in mindestens jedem zweiten Lauf Hausverbot', () => {
   const out = [];
   for (const v of ['vormittag', 'bus']) for (const s of [1, 7, 11]) { const { st, log } = bot(v, s, 9, true); out.push(`${v} ${st.result} ${st.reason} ${st.objective.done} ${Math.round(st.time / 1000)} ${log.filter(e => e.was === 'um').map(e => e.n).join('+')}`); }
-  if (process.env.LOCKER) console.log(out.join('\n')); else assert.ok(out.filter(x => /fail/.test(x)).length >= 2, out.join('\n'));
+  if (process.env.LOCKER) console.log(out.join('\n')); else assert.ok(out.filter(x => /fail/.test(x)).length >= 3, out.join('\n'));
 });

@@ -398,7 +398,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // <<<
     const ids = actors();
     if (hit?.kind === 'enemy') {
-      const e = hit.ref;
+      const e = hit.ref, eig = st.mission.bild?.gegnerTipp?.(st, e); // ibiza:missionen: Tipp auf eine Figur als Befehl
+      if (eig && ids.length) return void send({ type: 'regel', unit: ids[0], ...eig });
       inspect = { e: e.i, until: rt + 5000 };
       return;
     }
