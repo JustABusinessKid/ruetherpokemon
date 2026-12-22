@@ -22,7 +22,7 @@ import { html, screen, takt } from '../../js/jahr/m07-splash/b/screen.js';
 const M = J.monat('m07-splash');
 const at = s => setClock(new Date(s));
 const SYNC = { avatar: 'micha', sats: 5, dex: 4, trophies: 2, mastered: 1, level: 3, xp: 9, leader: null };
-const warte = () => new Promise(r => setTimeout(r, 30));
+const warte = () => new Promise(r => setTimeout(r, 250)); // Zusammenführung: Signieren und Mergen brauchen unter Last (voller Testlauf) mehr als die früheren 30 ms
 
 // Eine Online-Welt mit zwei Geräten: Jedes signiert seine Nachrichten selbst, die Welt prüft und führt sie zusammen wie die GitHub Action.
 async function zweiGeraete() {

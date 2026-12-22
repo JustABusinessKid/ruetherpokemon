@@ -34,7 +34,7 @@ function env(save, extra = {}) {
 }
 const api = () => J.apiFor(M);
 const tasche = (o = {}) => ({ o, get: k => o[k] || 0, add(k, n = 1) { o[k] = (o[k] || 0) + n; return o[k]; }, take(k, n = 1) { if ((o[k] || 0) < n) return false; o[k] -= n; return true; } });
-const still = () => new Promise(r => setTimeout(r, 30)); // die Attrappe der Online-Welt signiert und mergt asynchron
+const still = () => new Promise(r => setTimeout(r, 250)); // die Attrappe der Online-Welt signiert und mergt asynchron (Zusammenführung: 30 ms reichten im vollen Testlauf unter Last nicht immer)
 const SYNC = { avatar: 'micha', sats: 5, dex: 4, trophies: 2, mastered: 1, level: 3, xp: 9, leader: null };
 // Online-Welt als Attrappe mit der echten Zusammenführung: sendExt prüft, signiert und mergt wie Bus und GitHub Action
 async function onlineWelt() {
