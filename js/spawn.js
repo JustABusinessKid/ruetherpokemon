@@ -23,6 +23,10 @@ function makeSpawn(r, pos, now, rng, forceRarity, festive = 0, skins = []) {
 // pool: Ziehliste, der Rüther des Tages (featured) liegt FEATURED_WEIGHT-fach drin.
 // weights (Jahr 2027): { rüther-id: n } = liegt n-fach im Pool (Spawn-Regeln eines Monats), zusätzlich zum Rüther des Tages
 function spawnPool(player, arenas, ruethers, featured, weights = null) {
+  // >>> jahr:m10-uptober-b  Warum: Die Spawn-Regel „überall“ fehlte. weights.ueberall = [Rüther-ids] lässt ortsgebundene Rüther für die
+  // Dauer der Regel überall auftauchen (Schanzenfest am 28.10.: Hildegard überall und häufiger). Ohne das Feld bleibt alles wie vorher.
+  if (Array.isArray(weights?.ueberall)) ruethers = ruethers.map(r => (r.spawn !== 'anywhere' && weights.ueberall.includes(r.id) ? { ...r, spawn: 'anywhere' } : r));
+  // <<<
   const anywhere = ruethers.filter(r => r.spawn === 'anywhere');
   const local = ruethers
     .filter(r => r.spawn !== 'anywhere')
