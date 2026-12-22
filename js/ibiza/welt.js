@@ -72,19 +72,27 @@ export function createWelt(env0) {
   // Was nur vom Dach über dem Kopf abhängt (Mittagshitze), meldet sich nicht an jeder Tür neu, und sein Ende gar nicht
   const gemeldet = new Map(), amOrt = id => K.REG.zustaende.get(id)?.wenn?.draussen != null;
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
-  function fertig(k, { nurMeld = false } = {}) {
+  function fertig(k, { nurMeld = false, reihum = false } = {}) {
     const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
-    if (t.length || z.length) sag([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
+    if (t.length || z.length) (reihum ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
     if (!nurMeld) ui?.hud(hud());
     return k;
   }
   // Während die nächste Karte lädt, wartet die letzte Meldung (als Toast läge sie über der Knopfleiste)
   let vorhin = null;
-  const sag = (t, ms = 2400) => { if (!t) return; if (!v && env.ui) vorhin = { t: vorhin && vorhin.t !== t ? `${vorhin.t.split(' · ').pop()} · ${t}` : t, ms: 3600 }; else (v?.msg || env.toast || (() => {}))(t, ms); };
+  const sag = (t, ms = 2400) => { if (!t) return; if (!v && env.ui) vorhin = { t: vorhin && vorhin.t !== t ? `${vorhin.t.split(' · ').pop()} · ${t}` : t, ms: 3600 }; else { redetBis = echt + ms; (v?.msg || env.toast || (() => {}))(t, ms); } };
+  // Durchsagen und Ansagen kommen nacheinander: Beim Wechsel der Tagesphase sind es drei oder vier auf einmal, und nur die letzte war zu lesen.
+  // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
+  let ansagenL = [], redetBis = 0;
+  const durchsage = (t, ms) => {
+    if (!t || !env.ui) return sag(t, ms);
+    if (ansagenL.some(a => a.t.includes(t))) return;
+    ansagenL = [...ansagenL.filter(a => !t.includes(a.t)), { t, ms }].slice(-4);
+  };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
 
   // ---------- Die Gruppe: versetzen, Haltung, Plätze ----------
@@ -198,18 +206,18 @@ export function createWelt(env0) {
   }
   const fl = O => (O.rect[2] - O.rect[0]) * (O.rect[3] - O.rect[1]);
   function lageNeu(alt) {
-    const k = kx();
-    for (const id of L.ereignisse) if (!alt.ereignisse.includes(id)) { const E = K.REG.ereignisse.get(id); sag(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
-    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); sag(T.text || `Heute Abend: ${T.name}`, 3600); }
-    if (L.wetter.nachflut && !alt.wetter.nachflut) sag('Das Wasser ist weg. Der Rest nicht.', 3200);
-    fertig(k);
+    const k = kx(), neu = L.ereignisse.filter(id => !alt.ereignisse.includes(id));
+    for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
+    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
+    if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
+    fertig(k, { reihum: true });
   }
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
   function phaseNeu(alt) {
     const k = kx();
-    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && K.gilt(A.wenn, k)) { sag(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
+    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
     K.melde('phase', k, { neu: L.phase, alt: alt.phase });
-    fertig(k);
+    fertig(k, { reihum: true });
   }
   // Eine Tür bleibt zu: Wer dort steht, sagt warum, und es gibt immer einen Ausweg (wege.js auswege). Ohne Oberfläche (Tests) kommt der Grund auch als Meldung
   function tuerZu(ort, z, k = kx()) {
@@ -749,8 +757,9 @@ export function createWelt(env0) {
     K.lauf(s, k);
     if (Math.floor(L.min) !== Math.floor(alt.min)) K.melde('minute', k);
     zustandNeu(s, k);
-    fertig(k, { nurMeld: true });
+    fertig(k, { nurMeld: true, reihum: true });
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
+    if (ansagenL.length && v && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);

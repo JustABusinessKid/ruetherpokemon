@@ -1507,8 +1507,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }
     const W = st.w * TILE, H = st.h * TILE, hw = vw / 2 / zoom, hh = vh / 2 / zoom, m = 24;
     cam.x = W + 2 * m <= 2 * hw ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
-    const mu = welt ? m + 52 / zoom : m; // ibiza:welt  unten liegt die Knopfleiste: Ausgänge am Kartenrand bleiben darüber
-    cam.y = H + m + mu <= 2 * hh ? (H + mu - m) / 2 : clamp(cam.y, hh - m, H + mu - hh);
+    const mu = welt ? m + 52 / zoom : m, mo = welt ? m + 84 / zoom : m; // ibiza:welt  unten liegt die Knopfleiste, oben Uhr und Zustände: Ausgänge und Bühnen am Kartenrand bleiben frei
+    cam.y = H + mo + mu <= 2 * hh ? (H + mu - mo) / 2 : clamp(cam.y, hh - mo, H + mu - hh);
   }
 
   function sprite(im, x, y, s, { rot = 0, flip = false, alpha = 1 } = {}) {

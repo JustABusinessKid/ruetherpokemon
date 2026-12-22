@@ -184,7 +184,7 @@ test('Sandburg wächst in Stufen, donnerstags gewinnt die geschmückte; nachts i
 test('Jedes Ereignis des Pakets findet statt, hat Zeiten in vier Wochen und wird angesagt (Augenblicke über ihren Text oder ihre Wirkung)', () => {
   for (const E of strand.ereignisse) {
     let n = 0; for (let tag = 7000; tag < 7028; tag++) n += ereignisZeiten(E, tag).length; assert.ok(n > 0, E.id); assert.ok(E.text, `${E.id} wird angesagt`);
-    const T = frisch(); T.view('out', 60, 60); T.welt.stelle({ ereignis: E.id }); T.e.gesagt.length = 0; T.vor(2); assert.ok(T.welt.lage.ereignisse.includes(E.id), E.id); assert.ok(T.e.gesagt.some(x => x === E.text), `${E.id}: ${T.e.gesagt}`);
+    const T = frisch(); T.view('out', 95, 178); T.welt.stelle({ ereignis: E.id }); T.e.gesagt.length = 0; T.vor(2); assert.ok(T.welt.lage.ereignisse.includes(E.id), E.id); assert.ok(T.e.gesagt.some(x => (E.dach ? /^Heute im (Theater|Seminar)/.test(x) : x === E.text)), `${E.id}: ${T.e.gesagt}`); // am Strand (wege.js hoertMan); Sammelkennungen sagt der Eintrag des Tages an
     for (const d of E.darin || []) assert.ok(d.text || d.wirkung, d.id);
   }
 });

@@ -52,6 +52,9 @@ const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehspor
   'strand-minidisco': 'the-stage', 'strand-einlass': 'the-stage', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'strand-burgfest': 'volleyball', 'weltlauf-reisebus': 'vorfahrt-palace', 'weltlauf-shuttle': 'kreisel', 'weltlauf-jga': 'xtra-time', 'weltlauf-hochzeit': 'strand-mitte' };
 const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas' };
 export const NICHT_IM_PROGRAMM = new Set(['weltlauf-liegenstapeln', 'weltlauf-nachtruhe', 'weltlauf-jawort', 'weltlauf-brautstrauss', 'strand-bananenboot']); // Hausordnung und Teile eines größeren Programmpunkts
+// Was man nur mitbekommt, wenn man in der Nähe ist: Augenblicke eines Ereignisses (Tor, Jawort) und Kleinigkeiten am Strand. Alles andere sagt die Anlage durch
+const NUR_DORT = { 'weltlauf-jawort': 'strand-mitte', 'weltlauf-brautstrauss': 'strand-mitte', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'liegen-kontrolle': 'pool-palace', 'strand-streife': 'strand-palace', 'strand-quallen': 'strand-palace' };
+export const hoertMan = (E, l, karte, u) => { const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (karte !== 'out' || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
 export const ortVon = (id, l) => { const nass = l.wetter.regen || l.wetter.flut; return (nass && DRINNEN[id]) || WO[id] || (id.startsWith('strand-show-') ? (nass ? 'lobby-palace.salinas' : 'the-stage') : id.startsWith('strand-thema-') ? 'kongress' : null); };
 // Heute: Mahlzeiten im La Sal, der Themenabend und alles Angekündigte: [{ id, von, bis, name, ort, laeuft }] nach Zeit
 export function programm(k) {

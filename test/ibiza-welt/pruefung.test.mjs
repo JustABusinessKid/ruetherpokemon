@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { testWelt, fakeG } from './hilfe.mjs';
+import { testWelt, fakeG, KARTEN } from './hilfe.mjs';
+import { createWelt } from '../../js/ibiza/welt.js';
 
 test('Gespräch: Auch in einer Liste darf eine Zeile eine Funktion sein (Christian rechnet freitags im Nassau um)', () => {
   const T = testWelt({}); T.view('nassau', 10, 10); T.welt.stelle({ zeit: '11:15', tag: 'fr' });
@@ -50,4 +51,17 @@ test('Schwimmen: Die Gruppe ist im Becken, nicht auf dem Randfeld, das halb Pfla
   const G = T.welt.figuren.N.G.out;
   for (const q of T.welt.pose.pl) for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(G.wasser(q.x + a, q.y + b), JSON.stringify(q));
   assert.equal(v.st.units.length, 3);
+});
+test('Durchsagen: Mit Ansicht kommen sie nacheinander und keine geht verloren; was weit weg passiert, hört man nicht', () => {
+  const T = testWelt({}); T.view('wing-3000', 2, 19); T.welt.stelle({ zeit: '20:30', tag: 'sa' }); T.e.gesagt.length = 0;
+  for (let i = 0; i < 110; i++) T.vor(1);
+  assert.ok(!T.e.gesagt.some(t => /TOOOR|Er liegt/.test(t)), 'im Zimmer hört man kein Tor');
+  // mit Oberfläche: drei Ansagen zugleich um 18:30
+  const s = []; let t = Date.UTC(2027, 7, 3, 9, 0), stand = null; const still = new Proxy({}, { get: () => () => {} });
+  const welt = createWelt({ stand: { get: () => stand, set: x => { stand = x; } }, persist() {}, orte: K.ORTE, karten: KARTEN, now: () => t, rng: () => 0.5, team: () => ['viktor'], sats: { get: () => 100, add() {}, take() {} }, versetze() {}, startMission() {}, ui: () => still });
+  const u = { i: 0, id: 'viktor', x: 60, y: 60, down: false, path: [] }, v = { st: { mission: { id: 'ibiza-preview', unitScale: 1 }, units: [u], speedMult: 1, walk: new Set('.'), paths: new Map() }, TILE: 32, msg: x => s.push(x), sagt() {}, label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, geh() {} };
+  welt.betritt(v.st, v); welt.stelle({ zeit: '18:29', tag: 'mi' });
+  for (let i = 0; i < 40; i++) { t += 500; welt.takt(500); }
+  s.length = 0; const wann = []; for (let i = 0; i < 60; i++) { const n = s.length; t += 500; welt.takt(500); if (s.length > n) wann.push(s.length - n); }
+  assert.ok(wann.every(n => n === 1), 'höchstens eine Meldung je Schritt');
 });
