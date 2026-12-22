@@ -147,6 +147,22 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
   const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
 
+  // >>> ibiza:missionen  Warum: Anzeige zu mission.regeln (engine.js): mission.bild (alles optional) malt eigene Dinge (objekt statt des
+  // Legenden-Bilds, boden unter den Figuren, oben darüber), beantwortet Ereignisse, füllt die Leiste (mit mission.meter) und einen Knopf,
+  // der den Befehl { type: 'regel' } schickt. V = Zeichenwerkzeuge der Ansicht. Ohne bild bleibt alles, wie es war.
+  const regelBtn = document.createElement('button'); regelBtn.className = 'q-regel hidden'; soapBtn.after(regelBtn);
+  const V = { TILE, get st() { return st; }, get rt() { return rt; }, get gt() { return gt; }, get g() { return g; }, get zoom() { return zoom; }, img: src => img(src), sprite: (...a) => sprite(...a), objArt: (...a) => objArt(...a), shadow: (...a) => shadow(...a), label: (...a) => label(...a), circle: (...a) => circle(...a),
+    bitmap: (...a) => bitmap(g, ...a), gesicht: (id, x, y, s) => faceFrame(g, img(face(id)), x, y, s, 'normal'), bar: (...a) => bar(...a), upos: u => upos(u), text: (...a) => text(...a), say: (...a) => say(...a), burst: (...a) => burst(...a), ring: (...a) => ring(...a), msg: (...a) => msg(...a), wurf: (...a) => throwArc(...a), ton: n => sfx.play(n), haptic: m => haptic(m), puls: () => pulseEdge(),
+    GOLD, RED, GREEN, TEAL, AMBER, PINK, SKY, PAPER, INK };
+  regelBtn.addEventListener('click', () => { const i = actors()[0], k = i != null && st && !st.over ? st.mission.bild?.knopf?.(st, st.units[i]) : null; if (k?.cmd) send({ type: 'regel', unit: i, ...k.cmd }); });
+  function regelHud() {
+    const B = st.mission.bild, k = B?.knopf?.(st, st.units[actors()[0] ?? 0]), L = B?.leiste?.(st);
+    regelBtn.classList.toggle('hidden', !k);
+    if (B?.auftrag) setText(goalLabel, B.auftrag(st));
+    if (k) { setText(regelBtn, k.text); regelBtn.disabled = !k.cmd || st.over; }
+    if (L) { setText(meterEl.querySelector('b'), L.text); setW(meterEl, L.k); meterEl.classList.toggle('low', !!L.low); }
+  }
+  // <<<
   let st = null, th = null, mapCv = null, gasPat = null, deoPat = null, seq = 0, abs = []; // abs[i]: abilitiesFor(st.units[i]), fest für die Quest
   let mini = null, cut = null, caught = null, hasWater = false, catcher = {}; // mini: { s, base, was } solange offen; cut: laufende Cutscene
   const valveAt = new Map(), seenE = new Set(); // seenE: Gegner, die schon im Bild waren (Minikarte zeigt nur bekannte)
@@ -343,7 +359,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return best; }
     for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : 8); }
     for (const e of st.enemies) { if (e.gone) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o) && st.mission.bild?.tippbar?.(o) !== false /* ibiza:missionen */) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor
@@ -384,7 +400,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // <<<
     const ids = actors();
     if (hit?.kind === 'enemy') {
-      const e = hit.ref;
+      const e = hit.ref, eig = st.mission.bild?.gegnerTipp?.(st, e); // ibiza:missionen: Tipp auf eine Figur als Befehl
+      if (eig && ids.length) return void send({ type: 'regel', unit: ids[0], ...eig });
       inspect = { e: e.i, until: rt + 5000 };
       return;
     }
@@ -440,6 +457,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (why) { sfx.play('warn'); return msg(why); }
     select([i], { keepFollow: true });
     tutStep(2);
+    if (st.mission.bild?.sofort?.includes(id)) return void send({ type: 'ability', unit: i, ability: id, target: {} }); // ibiza:missionen: wirkt ohne Ziel
     aim = { unit: i, ab, first: null, face: i };
     aimEl.querySelector('.q-aim-ico').innerHTML = abIcon(ab);
     // Grundtext, ab Stufe 2 die Verbesserungen dazu
@@ -677,6 +695,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Jahr 2027: Leiste der Mission (mission.meter, z. B. „Nass“) und Batterie des Lichtkegels (mission.light)
     meterEl.classList.toggle('hidden', !M.meter);
     if (M.meter) { setText(meterEl.querySelector('b'), M.meter.label || 'Leiste'); setW(meterEl, st.meter); meterEl.classList.toggle('low', st.meter >= 0.6); }
+    regelHud(); // ibiza:missionen
     lightEl.classList.toggle('hidden', !st.light);
     if (st.light) { setText(lightEl.querySelector('b'), M.light.label || 'Batterie'); setW(lightEl, st.light.left / st.light.ms); lightEl.classList.toggle('low', st.light.left / st.light.ms <= 0.25); }
     taktEl.classList.toggle('hidden', !tk);
@@ -774,6 +793,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function handle(events) {
     for (const e of events) {
       const U = e.unit != null ? st.units[e.unit] : null;
+      if (st.mission.bild?.ereignis?.(e, V)) continue; // ibiza:missionen
       switch (e.type) {
         case 'path':
           if (!isMine(e.unit)) break; // Wege des Partners zeigt die gestrichelte Linie
@@ -1412,7 +1432,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     m.imageSmoothingEnabled = false;
     m.drawImage(miniBase.cv, 0, 0);
     for (const o of st.objs) {
-      if (o.kind === 'item' && o.taken && !o.delivered) continue;
+      if (o.gone || (o.kind === 'item' && o.taken && !o.delivered)) continue; // ibiza:missionen gone
       const open = o.kind === 'vault' ? o.coins > 0 : o.kind === 'item' ? !o.delivered : !o.done;
       box((o.x + 0.5) * s, (o.y + 0.5) * s, Math.max(3, Math.round(s * 0.7)), o.kind === 'tree' && o.done ? (Math.floor(rt / 220) % 2 ? RED : AMBER) : open ? GOLD : '#8a8f94');
     }
@@ -1506,9 +1526,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
     }
     if (hasWater) drawWater(view);
-    drawDoors(); drawObjs(); welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
+    drawDoors(); drawObjs(); st.mission.bild?.boden?.(V) /* ibiza:missionen */; welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
-    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); welt?.male('oben', g, view, rt);
+    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); st.mission.bild?.oben?.(V) /* ibiza:missionen */; welt?.male('oben', g, view, rt);
     if (wx && wxOut && wx.level > 0) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
@@ -1619,7 +1639,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function drawObjs() {
     for (const o of st.objs) {
       const x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE;
-      if (hiddenDoor(o)) continue;
+      if (hiddenDoor(o) || (o.kind === 'obj' && (o.gone || st.mission.bild?.objekt?.(o, x, y, V)))) continue; // ibiza:missionen
       if (o.kind === 'obj') { drawLegendObj(o, x, y); if (o.bangAt > st.time) fuseSpark(g, x + 10, y + 8, rt, clamp(1 - (o.bangAt - st.time) / st.legend[o.ch].fuse.ms)); } // v21: Lunte brennt
       else if (o.kind === 'soap') { if (!o.gone) { shadow(x, y + 8, 16); objArt('q-soap', x, y, 20); if ((rt / 900 + o.id * 0.3) % 1 < 0.2) bitmap(g, 'spark', x + 7, y - 7, 1, PAPER); } }
       else if (o.kind === 'vault') {
@@ -2565,7 +2585,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }).filter(Boolean);
     if (m?.solo) { const own = squad.filter(f => f.id === m.solo).sort((a, b) => b.maxBtc - a.maxBtc); if (own.length) squad = own; } // sein stärkstes Exemplar
     st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : maxUnitsOf(m), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
-    abs = st.units.map(u => abilitiesFor(u));
+    abs = st.units.map(u => abilitiesFor(u, st));
     el.classList.toggle('five', st.units.length > 4);
     el.classList.toggle('four', st.units.length === 4); // vier Rüther (Abschiedsessen, Muttertag): schmalere Porträts, sonst ragt die dritte Fähigkeit bei 375 px aus dem Bild // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
     th = THEMES[st.theme] || THEMES.neuschwabenland;
@@ -2592,15 +2612,16 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     sel = [me.i]; powersKey = ''; follow = true; zoom = M.zoom || 1.25; progAt = -1e9;
     cam = { x: me.x * TILE, y: me.y * TILE };
     resize();
-    if (M.bake) zoom = Math.max(1, Math.round(M.zoom * dpr)) / dpr; // v22: ganze Gerätepixel je Bildpixel
+    if (M.bake) zoom = M.zoomGenau ?? Math.max(1, Math.round(M.zoom * dpr)) / dpr; // ibiza:missionen: zoomGenau = Startausschnitt ohne Rundung
+    // v22: ganze Gerätepixel je Bildpixel
     if (M.nofight && !M.bake && fitZoom() * TILE >= 14) zoom = Math.min(1.25, fitZoom()); // v18: Türchen starten mit der ganzen Karte im Bild, wenn die Kacheln nicht kleiner als 14 px werden
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, ...(M.bild?.bilder || []) /* ibiza:missionen */, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
-    await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));
+    await Promise.all([...ART, ...extra, ...foes, ...(M.bild?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
     bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
     mapCv = paintMap(st, th);

@@ -1,1 +1,4 @@
 /* Ibiza-Welt, Paket „missionen“ (Missionen an Orten (zweite Welle): Startpunkte und Missionsdaten). Klassen beginnen mit .iw-missionen- */
+
+/* Gruppe verkauf: Knopf der Missionsregel (js/quest/view.js, mission.bild.knopf), z. B. „Eingraben (3)“ */
+.q-regel { flex: 0 1 auto !important; white-space: nowrap; background: var(--gold); color: var(--ink); }
