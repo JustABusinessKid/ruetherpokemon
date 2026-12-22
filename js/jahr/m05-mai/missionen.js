@@ -39,7 +39,7 @@ export default {
       'm05-rennen': { from: '2027-05-16', sats: 4000, team: { min: 1, max: 3, exclude: ['hildegard'], hint: 'Hildegard verkauft Kuchen an der Strecke.' }, recommend: 'micha', ...ROLLT,
         text: 'Drei Stempel und durchs Ziel, bevor der Junggesellenverein da ist. Zu zweit auf derselben Strecke: Profil, „Zusammen spielen“, Quest-Rennen.' },
       'm05-leergut': { from: '2027-05-22', sats: 4000, solo: 'christian', ...ROLLT, text: '40 Dosen zurückbringen. Der Automat nimmt 39.' },
-      'm05-herrentag': { from: '2027-05-31', sats: 12_000, team: { fixed: ['christian', 'micha', 'viktor'] }, face: 'hildegard', ...ROLLT, text: 'Die Tour endet bei Hildegard. Um sechs wird gegessen.' },
+      'm05-herrentag': { from: '2027-05-31', nach: 3, sats: 12_000, team: { fixed: ['christian', 'micha', 'viktor'] }, face: 'hildegard', ...ROLLT, text: 'Die Tour endet bei Hildegard. Um sechs wird gegessen.' },
     },
     final: { text: 'Die Tour ist zu Ende. Hildegard hat nachgezählt: alle da.', reward: { ruether: { rarity: 'legendaer', skin: 'vatertag', id: 'choice' } } },
   }],

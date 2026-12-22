@@ -81,7 +81,7 @@ const arenas = [
   stand(1, 'm03-guru-dropshipping', ['Bestellt', 'Versandt', 'Im Zoll', 'Beim Nachbarn', 'Nie angekommen'], { bg: `${A}bg-stand-dropshipping.png` }),
   stand(2, 'm03-guru-bot', ['Demo-Konto', 'Erstes Signal', '10x Hebel', '100x Hebel', 'Margin Call'], { bg: `${A}bg-stand-bot.png` }),
   stand(3, 'm03-guru-moshe', ['Gratis-Webinar', 'Premium', 'Premium Plus', 'Mentoring', 'Zypern'], { bg: `${A}bg-stand-moshe.png`, refund: 0.1 }),
-  { id: 'm03-rush', name: 'Rabino Expo: Boss-Rush', address: 'Die große Bühne. Nur am 25.3.', bosses: Object.keys(bosses), from: '2027-03-25', to: '2027-03-25', bg: `${A}bg-rush.png`, refund: 0.1,
+  { id: 'm03-rush', name: 'Rabino Expo: Boss-Rush', address: 'Die große Bühne. Vom 25. bis zum 28.3.', bosses: Object.keys(bosses), from: '2027-03-25', to: '2027-03-25', nach: 3, bg: `${A}bg-rush.png`, refund: 0.1,
     levels: ['Einlass', 'Keynote', 'Podium', 'Abschlussrabatt', 'Masterclass gesprengt'], text: 'Alle vier Gurus nacheinander in einem Kampf.' },
 ];
 
@@ -173,7 +173,8 @@ export default {
         { id: 'downline', title: 'Downline', go: 'Öffnen', face: 'moshe', done: l === 'raus',
           text: l === 'raus' ? `Ausgestiegen mit ${fmt(s.raus.sats)} Sats.` : l === 'kollaps' ? `Zusammengebrochen. ${fmt(s.kollaps.sats)} Sats weg.` : l === 'zu' ? 'Die Pyramide ist zusammengebrochen.'
             : s.mit.length ? `${s.mit.length} in der Downline · Topf ${fmt(topf(s.mit, t))} Sats` : 'Rekrutiere Rüther. Sie zahlen täglich Provision.' },
-        { id: 'zert', title: 'Zertifikat', text: fertig === 4 ? 'Zertifizierter Rabino Coach. Zum Teilen.' : `${fertig} von 4 Modulen abgeschlossen`, go: fertig === 4 ? 'Abholen' : 'Ansehen', face: 'moshe', done: fertig === 4 },
+        // nach: bleibt in der Nachfrist des Finales stehen (js/jahr/kern.js sections); der Screen zeigt dann nur noch diesen Reiter
+        { id: 'zert', nach: true, title: 'Zertifikat', text: fertig === 4 ? 'Zertifizierter Rabino Coach. Zum Teilen.' : `${fertig} von 4 Modulen abgeschlossen`, go: fertig === 4 ? 'Abholen' : 'Ansehen', face: 'moshe', done: fertig === 4 },
       ];
     },
     onSection(id, api) { zeigeTab(id); api.open(); },

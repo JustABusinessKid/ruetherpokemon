@@ -28,7 +28,7 @@ function fresh() {
 const ok = { result: 'success', score: 1, alarmFree: true };
 const sichtbar = save => J.eventView(save, MONAT, EV).chapters.flatMap(c => c.missions.map(q => q.id));
 
-test('Termine laut Plan: 1.6., 8.6., 15.6., 22.6., 26.6., 30.6.; vor dem Termin ist eine Mission nirgends zu sehen, nach dem 30.6. alles weg', () => {
+test('Termine laut Plan: 1.6., 8.6., 15.6., 22.6., 26.6., 30.6.; vor dem Termin ist eine Mission nirgends zu sehen, nach dem 30.6. bleibt nur die Nachfrist des Finales, am 4.7. alles weg', () => {
   const save = fresh();
   assert.deepEqual(Object.entries(EV.missions).map(([id, d]) => [id, d.from]), [['m06-woche1', '2027-06-01'], ['m06-woche2', '2027-06-08'], ['m06-woche3', '2027-06-15'],
     ['m06-woche4', '2027-06-22'], ['m06-gewitter', '2027-06-26'], ['m06-finale', '2027-06-30']]);
@@ -43,7 +43,9 @@ test('Termine laut Plan: 1.6., 8.6., 15.6., 22.6., 26.6., 30.6.; vor dem Termin 
   }
   // das Finale hängt an keiner anderen Mission (wer eine Woche verpasst hat, feiert trotzdem), die Wochen bleiben bis zum 30.6. nachspielbar
   assert.ok(Object.values(EV.missions).every(d => !d.needs && !d.to && !d.hq));
-  at('2027-07-01T00:00');
+  // Nachfrist des Finales (nach: 3): Vom 1. bis zum 3.7. steht nur noch das Sommerfest da
+  for (const t of ['2027-07-01T00:00', '2027-07-03T23:59']) { at(t); assert.deepEqual([J.eventVisible(MONAT, EV), sichtbar(save)], [true, ['m06-finale']], t); }
+  at('2027-07-04T00:00');
   assert.equal(J.eventVisible(MONAT, EV), false);
   assert.equal(J.missionState(save, MONAT, EV, 'm06-finale'), 'hidden');
   setClock(null);

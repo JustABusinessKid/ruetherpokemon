@@ -39,7 +39,7 @@ export default {
     missions: {
       'm10-suesses': { from: '2027-10-25', sats: 4000, solo: 'ramona', once: fallen(2) },
       'm10-hexenkueche': { from: '2027-10-27', sats: 4000, team: { min: 1, max: 4, exclude: ['hildegard'], hint: 'Bis zu vier Rüther. Hildegard kocht.' }, recommend: 'viktor', once: fallen(2) },
-      'm10-party': { from: '2027-10-31', sats: 12_000, team: { fixed: ['hildegard', 'christian', 'micha', 'ramona', 'viktor'] }, face: 'hildegard',
+      'm10-party': { from: '2027-10-31', nach: 3, sats: 12_000, team: { fixed: ['hildegard', 'christian', 'micha', 'ramona', 'viktor'] }, face: 'hildegard',
         needs: ['m10-suesses', 'm10-hexenkueche'], lock: 'Erst Süßes verteilen und die Suppe loswerden.', once: fallen(2) },
     },
     final: { text: 'Halloween überstanden.', reward: { ruether: { rarity: 'legendaer', skin: 'halloween', id: 'choice' } } },

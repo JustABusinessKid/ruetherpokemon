@@ -57,7 +57,11 @@ test('m10 A Termine: vor dem Datum ist nichts zu sehen (auch nicht gesperrt), je
   at('2027-10-30T23:59'); assert.deepEqual(sicht(save, HW), ['suesses:open', 'hexenkueche:open'], 'das Finale ist vor dem 31. nirgends zu sehen');
   at('2027-10-31T00:00'); assert.deepEqual(sicht(save, HW), ['suesses:open', 'hexenkueche:open', 'party:locked']);
   assert.equal(J.eventView(save, M, HW).chapters[1].missions[0].lock, 'Erst Süßes verteilen und die Suppe loswerden.');
-  at('2027-11-01T00:00'); assert.deepEqual([sicht(save, UP), sicht(save, HW)], [null, null], 'nach dem Monat sind beide Events weg');
+  // Nachfrist des Finales (nach: 3): Vom 1. bis zum 3.11. steht von Halloween nur noch die Party, und nur für den, der sie starten kann
+  at('2027-11-01T00:00'); assert.deepEqual([sicht(save, UP), sicht(save, HW)], [null, []], 'ohne Süßes und Suppe bleibt die Party zu: Die Nachfrist zeigt nichts');
+  for (const id of ['m10-suesses', 'm10-hexenkueche']) save.questLog[id] = { done: true };
+  for (const t of ['2027-11-01T00:00', '2027-11-03T23:59']) { at(t); assert.deepEqual([sicht(save, UP), sicht(save, HW)], [null, ['party:open']], t); }
+  at('2027-11-04T00:00'); assert.deepEqual([sicht(save, UP), sicht(save, HW)], [null, null], 'nach der Nachfrist sind beide Events weg');
   setClock(null);
 });
 

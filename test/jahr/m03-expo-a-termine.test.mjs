@@ -40,7 +40,7 @@ test('Masterclass: ein Event mit vier Modulen, acht Missionen, Terminen und Betr
   assert.deepEqual([questSats('m03-lambo'), questSats('m03-masterclass')], [{ coin: 0, base: 400, done: 0 }, { coin: 0, base: 1200, done: 0 }]);
 });
 
-test('Masterclass: vor dem Termin ist nichts zu sehen, jede Woche kommt ein Modul dazu, das Finale am 25.3., ab Karfreitag ist alles weg', () => {
+test('Masterclass: vor dem Termin ist nichts zu sehen, jede Woche kommt ein Modul dazu, das Finale am 25.3., ab Karfreitag bleibt nur seine Nachfrist, am 29.3. ist alles weg', () => {
   const save = fresh();
   assert.equal(sicht(save, '2027-02-28T23:59'), null);
   for (const id of Object.keys(PLAN)) assert.equal(J.missionState(save, MONAT, EV, id), 'hidden');
@@ -56,7 +56,12 @@ test('Masterclass: vor dem Termin ist nichts zu sehen, jede Woche kommt ein Modu
   assert.deepEqual(sicht(save, '2027-03-25T00:00').at(-1), ['modul4', ['kulisse', 'masterclass']]);
   assert.equal(J.missionState(save, MONAT, EV, 'm03-masterclass'), 'open', 'das Finale braucht keine andere Mission');
   assert.equal(sicht(save, '2027-03-25T23:59').length, 4);
-  assert.equal(sicht(save, '2027-03-26T00:00'), null, 'Karfreitag beginnt das April-Update');
+  // Karfreitag beginnt das April-Update: Vom Kurs bleibt drei Tage lang nur das Finale stehen (nach: 3)
+  for (const t of ['2027-03-26T00:00', '2027-03-28T23:59']) {
+    assert.deepEqual(sicht(save, t), [['modul4', ['masterclass']]], t);
+    for (const id of Object.keys(PLAN)) assert.equal(J.missionState(save, MONAT, EV, id), id === 'm03-masterclass' ? 'open' : 'hidden', `${t} ${id}`);
+  }
+  assert.equal(sicht(save, '2027-03-29T00:00'), null, 'nach der Nachfrist ist das Event weg');
   for (const id of Object.keys(PLAN)) assert.equal(J.missionState(save, MONAT, EV, id), 'hidden');
   assert.deepEqual(EXT.hq().filter(m => m.id.startsWith('m03-')), [], 'nichts bleibt in der Haunebu-Liste');
 });

@@ -246,8 +246,10 @@ test('Vor dem 1.3. gibt es das System nicht: kein Einstieg, kein Takt, der Spiel
   rekrutieren(api(), save.box[0].uid);
   at('2027-03-03T00:00');
   assert.equal(J.sections().find(s => s.id === 'downline').text, '1 in der Downline · Topf 40 Sats');
-  at('2027-03-26T00:00');
-  assert.deepEqual(J.sections().filter(s => s.monat === 'm03-expo'), [], 'nach dem Fenster ist der Einstieg weg');
+  // nach dem Fenster sind Stundenplan und Downline weg; das Zertifikat bleibt für die Nachfrist des Finales (26. bis 28.3.) stehen
+  for (const t of ['2027-03-26T00:00', '2027-03-28T23:59']) { at(t); assert.deepEqual(J.sections().filter(s => s.monat === 'm03-expo').map(s => s.id), ['zert'], t); }
+  at('2027-03-29T00:00');
+  assert.deepEqual(J.sections().filter(s => s.monat === 'm03-expo'), [], 'nach der Nachfrist ist der Einstieg weg');
   setClock(null);
 });
 

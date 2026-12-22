@@ -34,7 +34,7 @@ const hat = (ev, type, f = () => true) => ev.some(e => e.type === type && f(e));
 const use = (u, o) => ({ type: 'interact', unit: u.i, obj: o.id });
 
 // ---------- Termine, Freischaltung, Belohnungen ----------
-test('Termine: vor dem 1.11. ist nichts da, die Werke öffnen ab dem 3.11. alle drei Tage, das Finale am 27.11., am 28.11. ist das Event weg', () => {
+test('Termine: vor dem 1.11. ist nichts da, die Werke öffnen ab dem 3.11. alle drei Tage, das Finale am 27.11., ab dem 28.11. bleibt nur seine Nachfrist, am 1.12. ist das Event weg', () => {
   const save = fresh();
   at('2027-10-31T23:59');
   assert.equal(J.eventVisible(M, EV), false);
@@ -61,7 +61,12 @@ test('Termine: vor dem 1.11. ist nichts da, die Werke öffnen ab dem 3.11. alle 
   at('2027-11-01T10:00'); assert.deepEqual(J.eventView(save, M, EV).chapters.map(c => c.id), ['zuhause']);
   at('2027-11-04T10:00'); assert.deepEqual(J.eventView(save, M, EV).chapters.map(c => c.id), ['netz', 'zuhause']);
   at('2027-11-27T10:00'); assert.deepEqual(J.eventView(save, M, EV).chapters.map(c => c.id), ['netz', 'zuhause', 'lichtan']);
+  // Nachfrist des Finales (nach: 3): Vom 28. bis zum 30.11. steht nur noch „Licht an“ da, und nur wenn alle sieben Werke laufen
   at('2027-11-28T00:00');
+  assert.deepEqual([J.eventVisible(M, EV), sichtbar(save)], [true, []], 'ohne das Netz bleibt das Finale zu: Die Nachfrist zeigt nichts');
+  for (const id of WERKE) save.questLog[id] = { done: true };
+  for (const t of ['2027-11-28T00:00', '2027-11-30T23:59']) { at(t); assert.deepEqual([J.eventVisible(M, EV), sichtbar(save)], [true, [FINALE]], t); }
+  at('2027-12-01T00:00');
   assert.equal(J.eventVisible(M, EV), false);
   assert.ok(A.missions.every(q => J.missionState(save, M, EV, q.id) === 'hidden'));
   setClock(null);

@@ -7,6 +7,7 @@
 //            c.sys.stufen), hoch = höchster Ausbau, best = höchste Stufe je Stück,
 //   voll     alle sechs Stücke standen gleichzeitig auf Stufe 3, finale = Bonus des Finales ist ausgezahlt
 import * as B from './schanze.js';
+import { bis } from '../../kern.js';
 
 export const ARENA = 'm06-grillplatz';
 // Kennungen von Agent A, die hier nicht in der Tabelle „Feste Kennungen“ stehen (Annahme, siehe docs/jahr/m06-sommerfest-b.md)
@@ -20,8 +21,11 @@ export function clean(raw) {
     best: Object.fromEntries(B.IDS.map(s => [s, Object.hasOwn(best, s) ? int(best[s], 3) : 0])), voll: r.voll === true, finale: r.finale === true };
 }
 
-// Online zählen die Zeitstempel der Nachrichten (echte Zeit, js/online.js); ohne Online-Welt die Uhr des Spiels (auch die Test-Uhr)
-const uhr = api => (api.online.live ? Date.now() : +api.now());
+// Online zählen die Zeitstempel der Nachrichten (echte Zeit, js/online.js); ohne Online-Welt die Uhr des Spiels (auch die Test-Uhr).
+// Mit dem 30.6. ruht die Schanze: Danach verfällt nichts mehr, weil auch niemand mehr pflegen kann. Wer das Finale in seiner
+// Nachfrist spielt, bekommt Bonus und Feuerwerk deshalb für die Schanze, wie sie am Ende des Fests stand.
+const RUHE = bis('2027-06-30');
+const uhr = api => Math.min(RUHE, api.online.live ? Date.now() : +api.now());
 // Die Schanze, wie sie jetzt steht: { live, da (Stand geladen), t, ich (eigene Kennung im Fach), S (Stand mit Verfall) }
 export function sicht(api) {
   const live = api.online.live, roh = live ? api.online.fach(B.ART) : api.state.lokal, t = uhr(api);
@@ -116,7 +120,8 @@ export const on = {
 };
 
 export function tick(api) {
-  if (!api.z.aktiv) return;
+  // Nachfrist des Finales: nur noch der Bonus, falls die Schanze beim Erfolg noch nicht geladen war
+  if (!api.z.aktiv) { if (api.z.nach && api.done(FINALE) && !api.peek()?.sys?.finale && fest(api, sicht(api))) api.save(); return; }
   let neu = false;
   const kisten = api.inv.get('material'); // Materialkisten aus den Missionen (Inventar von Agent A)
   if (kisten && api.inv.take('material', kisten)) {

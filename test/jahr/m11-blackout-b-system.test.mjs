@@ -48,10 +48,10 @@ async function onlineWelt() {
 
 test('Spielstand: system.clean hält kaputte und bearbeitete Stände aus, begrenzt jeden Wert, ein alter Stand läuft weiter', () => {
   const frisch = clean(null);
-  assert.deepEqual(frisch, { t: 0, auftakt: false, quelle: 'handy', akku: 20 * MIN, lampe: 0, grube: 0, kerzen: [], netz: {}, gesendet: {}, an: false, gefeiert: false, ruether: false, ohne: false, gerochen: false,
+  assert.deepEqual(frisch, { t: 0, auftakt: false, quelle: 'handy', akku: 20 * MIN, lampe: 0, grube: 0, kerzen: [], netz: {}, gesendet: {}, an: false, anTag: '', gefeiert: false, ruether: false, ohne: false, gerochen: false,
     verbraucht: 0, stops: 0, faenge: 0, siege: 0, kerzenN: 0 });
   for (const x of [undefined, 'x', 42, [], [1, 2], { a: NaN }, () => 1, { kerzen: 'x', netz: [], gesendet: 5 }, { kerzen: [null, 5, {}, { lat: 'x' }] }]) assert.deepEqual(clean(x), frisch);
-  const wild = clean({ t: -5, auftakt: 'ja', quelle: 'sonne', akku: 9e12, lampe: -3, grube: 'voll', an: 1, ruether: 'true', verbraucht: -2, stops: 3.9, faenge: Infinity, siege: null, kerzenN: '7',
+  const wild = clean({ t: -5, auftakt: 'ja', quelle: 'sonne', akku: 9e12, lampe: -3, grube: 'voll', an: 1, anTag: '<script>', ruether: 'true', verbraucht: -2, stops: 3.9, faenge: Infinity, siege: null, kerzenN: '7',
     kerzen: [{ lat: 51, lon: 7, bis: 99.7 }, { lat: 91, lon: 7, bis: 5 }, { lat: 51, lon: 181, bis: 5 }, { lat: 51, lon: 7, bis: -1 }, { lat: NaN, lon: 7, bis: 5 }, { lat: 51, lon: 7, bis: 5, boese: '<script>' }],
     netz: { mitte: true, haspe: 'ja', mars: true, licht: true, __proto__: { boele: true } }, gesendet: { mitte: 5, mars: 9, haspe: -1, licht: 7.5 }, fremd: { a: 1 } });
   assert.deepEqual(wild, { ...frisch, akku: 20 * MIN, stops: 3, kerzen: [{ lat: 51, lon: 7, bis: 99 }, { lat: 51, lon: 7, bis: 5 }], netz: { mitte: true }, gesendet: { mitte: 5, licht: 7 } });

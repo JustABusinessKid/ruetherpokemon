@@ -44,7 +44,7 @@ export default {
       'm06-gewitter': { from: '2027-06-26', sats: 6000, team: { min: 2, max: 3, exclude: ['ramona', 'hildegard'], hint: 'Zwei oder drei Rüther: Einer hält den Pavillon, die anderen retten die Kette. Ramona und Hildegard sind schon draußen.' }, recommend: 'micha',
         once: { give: { material: 3 }, names: { material: KISTEN } } },
       // Finale: alle fünf. Wie viel Geduld die Gäste mitbringen, hängt an den Bauplänen (0 bis 6): je Bauplan 10 Sekunden mehr.
-      'm06-finale': { from: '2027-06-30', sats: 12_000, face: 'hildegard', team: { fixed: ['christian', 'hildegard', 'micha', 'viktor', 'ramona'] },
+      'm06-finale': { from: '2027-06-30', nach: 3, sats: 12_000, face: 'hildegard', team: { fixed: ['christian', 'hildegard', 'micha', 'viktor', 'ramona'] },
         scale: c => { const n = Math.min(6, c.inv('bauplan')); return n ? { over: { oven: { ...GEDULD, ms: GEDULD.ms + 10_000 * n } } } : null; } },
     },
     final: { text: 'Alle sechs Missionen geschafft: Das Sommerfest steht im Familienalbum.', reward: { ruether: { rarity: 'legendaer', skin: 'sommerfest', id: 'choice' } } },

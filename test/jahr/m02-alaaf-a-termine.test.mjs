@@ -40,7 +40,7 @@ test('Zwei Events: Karneval 1.–10.2. mit vier Missionen, Ostsee-Kur in Zingst 
   assert.ok(a.events.every(e => e.chapters.every(c => !c.reward)), 'der Plan nennt keine Kapitel-Belohnungen');
 });
 
-test('Termine: vor dem Datum ist eine Mission nirgends zu sehen, danach bis zum Ende ihres Events; nach dem Fenster ist das Event weg', () => {
+test('Termine: vor dem Datum ist eine Mission nirgends zu sehen, danach bis zum Ende ihres Events; nach dem Fenster (Finale: nach seiner Nachfrist) ist das Event weg', () => {
   const save = fresh(); env(save);
   for (const ev of a.events) for (const id of Object.keys(ev.missions)) save.questLog[id] = { done: true }; // Freischaltung hier ausblenden
   at('2027-01-31T23:59');
@@ -53,7 +53,9 @@ test('Termine: vor dem Datum ist eine Mission nirgends zu sehen, danach bis zum 
   assert.deepEqual([J.eventVisible(MONAT, KARNEVAL), zustand(save, KARNEVAL, 'm02-nubbel')], [false, 'hidden'], 'Aschermittwoch ist alles vorbei');
   const kur = { '2027-02-11T00:00': 1, '2027-02-14T23:59': 1, '2027-02-15T00:00': 2, '2027-02-19T00:00': 3, '2027-02-23T00:00': 4, '2027-02-27T23:59': 4, '2027-02-28T00:00': 5, '2027-02-28T23:59': 5 };
   for (const [t, n] of Object.entries(kur)) { at(t); assert.equal(sicht(save, ZINGST).length, n, `Zingst am ${t}: ${n} Missionen`); }
-  at('2027-03-01T00:00');
+  // Nachfrist des Finales (nach: 3): Vom 1. bis zum 3.3. steht vom Event nur noch das Abschiedsessen, am 4.3. ist das Event weg
+  for (const t of ['2027-03-01T00:00', '2027-03-03T23:59']) { at(t); assert.deepEqual([J.eventVisible(MONAT, ZINGST), sicht(save, ZINGST)], [true, ['m02-abschied:done']], t); }
+  at('2027-03-04T00:00');
   assert.deepEqual([J.eventVisible(MONAT, ZINGST), zustand(save, ZINGST, 'm02-abschied')], [false, 'hidden']);
   // jeder Termin liegt in seinem Event, keiner nach 21 Uhr, keiner hängt an einer Uhrzeit
   for (const ev of a.events) for (const d of Object.values(ev.missions)) { assert.ok(J.von(d.from) >= J.von(ev.from) && J.von(d.from) < J.bis(ev.to)); assert.equal(d.from.includes('T'), false); }
