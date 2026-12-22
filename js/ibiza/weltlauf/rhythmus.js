@@ -66,7 +66,7 @@ export default {
   // ---------- eigene Größen: laufen über mehrere Tage ----------
   groessen: {
     // Urlaubsstimmung: wächst mit dem, was man erlebt, und bleibt über Nacht (der Morgen nimmt ein wenig weg, gute Erholung gibt dazu)
-    'weltlauf-stimmung': { name: 'Urlaubsstimmung', start: 35, h: 0, morgen: (v, s) => v - 3 + (s.werte.erholung >= 60 ? 6 : 0) - ((s.werte.kater || 0) >= 30 ? 6 : 0) },
+    'weltlauf-stimmung': { name: 'Stimmung', start: 35, h: 0, morgen: (v, s) => v - 3 + (s.werte.erholung >= 60 ? 6 : 0) - ((s.werte.kater || 0) >= 30 ? 6 : 0) },
     'weltlauf-heimweh': { name: 'Heimweh', start: 18, h: -3, morgen: v => v * 0.7 },
     'weltlauf-trubel': { name: 'Trubel', start: 10, h: -28, morgen: 0 },
   },

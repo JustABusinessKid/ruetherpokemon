@@ -20,7 +20,7 @@ test('Sieben Abende, je Wochentag einer: Ansage, Deko, Musik und Gäste sind jed
     T.an('gavina'); T.welt.takt(600);
     if (!T.welt.lage.ereignisse.includes('weltlauf-stromausfall')) { assert.ok(JSON.parse(T.welt.kulisse).musik.noten.length >= 12, t.id); musik.add(T.welt.kulisse); }
     const rico = T.wo('weltlauf-rico'), g = T.wo('weltlauf-themengast'), tanz = T.wo('weltlauf-tanzgast');
-    assert.ok(rico[0].ort === 'the-stage' && g.length === 10 && tanz.length === 10, `${t.id}: Rico, zehn Gäste, zehn Tänzer`);
+    assert.ok(rico[0].ort === 'gavina' && g.length === 10 && tanz.length === 10, `${t.id}: Rico, zehn Gäste, zehn Tänzer`);
     gast.add(g[0].p.e.als.hemd);
     for (const id of [t.stand, t.station]) { const q = K.REG.punkte.get(id); assert.ok(q && T.punkt(id)?.art === (id === t.stand ? 'karte' : 'rede'), `${id} lässt sich öffnen`); }
     for (const x of THEMEN_PLAN) if (x.id !== t.id) { T.welt.zu(); assert.equal(T.welt.punkt(x.stand), null, `${x.stand} gibt es heute nicht`); }

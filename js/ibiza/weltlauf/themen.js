@@ -84,14 +84,15 @@ const ricoAbend = t => ({ wenn: { thema: t.id }, sagt: t.rico, wahl: [
   ...(t.kurz === 'karibik' ? [{ text: 'Blumenkette nehmen', wenn: { nicht: { hat: 'weltlauf-blumenkette' } }, sagt: 'Eine pro Gast. Ich zähle mit.', wirkung: { gib: { 'weltlauf-blumenkette': 1 }, trage: 'weltlauf-blumenkette' } }] : []),
   { text: 'Mit Attest: nicht mittanzen', wenn: { hat: 'weltlauf-attest' }, sagt: 'Ein Attest. Gegen Animation. Das hatte ich noch nie. Gilt.', wirkung: { 'weltlauf-trubel': -30, laune: 3 } },
   { text: 'Viel Spaß noch' }] });
+// Er steht vor der Theaterbar: Die Bühne selbst liegt unter ihrem Dach (Deck-Ebene), dort sähe ihn niemand.
 const rico = { id: 'weltlauf-rico', name: 'Rico', zeigName: true, tags: ['personal', 'animateur'], look: { haut: '#D99A6C', haar: '#1E1E22', hemd: '#F2994A', hose: '#3F8EF5', hand: 'klemmbrett' },
   tag: [{ von: '05:30', weg: true },
-    { von: '10:30', ort: 'the-stage', platz: 'buehne', wenn: { ereignis: 'weltlauf-streik' }, als: { hand: 'schild' }, tut: 'streikt' },
+    { von: '10:30', ort: 'gavina', wenn: { ereignis: 'weltlauf-streik' }, als: { hand: 'schild' }, tut: 'streikt' },
     { von: '10:30', ort: 'lobby-palace.buehne', platz: 'buehne', wenn: { wetter: NASS }, tut: 'rettet das Regenprogramm' },
     { von: '10:30', ort: 'pool-palace', tut: 'kündigt den Abend an', als: { bewegt: 'winkt' } },
     { von: '13:00', weg: true },
     { von: '18:30', ort: 'lobby-palace.buehne', platz: 'buehne', wenn: { thema: true, wetter: NASS }, als: { bewegt: 'winkt' }, tut: 'moderiert in der Halle' },
-    ...THEMEN.map(t => ({ von: '18:30', ort: 'the-stage', platz: 'buehne', wenn: { thema: t.id }, als: { hemd: t.farbe, bewegt: 'winkt' }, tut: `moderiert: ${t.name}` })),
+    ...THEMEN.map(t => ({ von: '18:30', ort: 'gavina', wenn: { thema: t.id }, als: { hemd: t.farbe, bewegt: 'winkt' }, tut: `moderiert: ${t.name}` })),
   ],
   nah: [
     { wenn: { thema: true, zustand: 'weltlauf-passend' }, r: 4, sagt: ['So gehört sich das!', 'Seht ihn euch an. Vorbildlich.'], einmal: 'tag', wirkung: { laune: 3 } },
