@@ -2482,6 +2482,26 @@ function zoneStep(st, dt, ev) {
 // ihn: festquatschen (nofight, talks) bzw. erwischt. Nach dem Gespräch lässt er GRACE_MS locker. Dazu passt das Ziel 'survive'.
 function stalkStep(st, e, dt, ev) {
   if (st.time < e.calmUntil) return;
+  // >>> jahr:m06-sommerfest-a  Warum: „Mücken meiden Viktor“ (Juni, Mückenabwehr). Ein Jäger mit opt.avoids = { unit: 'rüther', r: 3 }
+  // lässt jeden in Ruhe, der im Umkreis r dieses Rüthers steht (ihn selbst auch), und weicht selbst aus dem Umkreis zurück.
+  // Ohne avoids (oder ohne diesen Rüther im Team) läuft alles wie darunter.
+  const A = e.opt.avoids, S = A && st.units.find(x => x.id === A.unit && !x.down);
+  if (S) {
+    const R = A.r ?? 3;
+    if (dist(e, S) < R) { // zu nah dran: einen Schritt von ihm weg, wenn dort Boden ist
+      const a = dist(e, S) > 1e-6 ? angTo(S, e) : 0, d = enemySpeed(st, e) * dt / 1000, nx = e.x + Math.cos(a) * d, ny = e.y + Math.sin(a) * d;
+      e.path = [];
+      if (walkE(st)(Math.floor(nx), Math.floor(ny))) { e.x = nx; e.y = ny; e.dir = a; }
+      return;
+    }
+    const v = st.units.filter(x => !x.down && !x.held && st.time >= x.immuneUntil && dist(x, S) > R).sort((p, q) => dist(p, e) - dist(q, e))[0];
+    if (!v) return;
+    if (dist(e, v) <= MELEE) return soft(st, e) ? confront(st, e, v, ev) : catchUnit(st, e, v, ev);
+    if (st.time >= e.repathAt) { e.repathAt = st.time + 500; e.path = pathTo(st, e, Math.floor(v.x), Math.floor(v.y)) || []; }
+    if (e.path.length) walk(e, enemySpeed(st, e), dt);
+    return;
+  }
+  // <<<
   const u = st.units.filter(x => !x.down && !x.held && st.time >= x.immuneUntil).sort((a, b) => dist(a, e) - dist(b, e))[0];
   if (!u) return;
   if (dist(e, u) <= MELEE) return soft(st, e) ? confront(st, e, u, ev) : catchUnit(st, e, u, ev);
