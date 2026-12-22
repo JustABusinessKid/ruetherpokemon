@@ -377,7 +377,7 @@ export function ortBetreten(k, ort) {
 // ---------- Daten für das Paket ----------
 export const liegen = {
   dinge: { 'liegen-bettkarte': { name: 'Bettkarte', text: 'Fürs Tagesbett. Gibt es nur vom Poolboy, und nur für Leute, die er mag.', stapel: 1, bild: 'ibiza-welt/liegen/bettkarte' } },
-  karten: { 'liegen-service': { name: 'Liegenservice', text: 'Hand heben reicht. Meistens.', ai: true, warte: 4, ruf: 'personal', art: 'service', bringt: ['kellner', 'poolboy'], haltung: 'liegt', warteText: 'Der Kellner hat dich gesehen. Er tut noch so, als nicht.', posten: SERVICE } },
+  karten: { 'liegen-service': { name: 'Liegenservice', text: 'Hand heben reicht. Meistens.', ai: true, warte: 4, ruf: 'personal', art: 'service', bringt: ['kellner', 'poolboy'], haltung: 'liegt', warteText: 'Jemand hat dich gesehen. Er tut noch so, als nicht.', posten: SERVICE } },
   aktivitaeten: {
     ...Object.fromEntries(PLAETZE.map(platzAkt)),
     'liegen-sonnen': liegeAkt('Sonnen', 'Liegen. In der Sonne. Mehr nicht.', 60, 7, { erholung: 20, sonne: 16, laune: 4 }, 'sonnen', { knopf: 'Hinlegen' }),

@@ -67,7 +67,7 @@ function ansage(k) {
 }
 
 // ---------- Einstecken am Buffet ----------
-const GRIFF = { basis: 0.82, zustand: { betrunken: -0.2, voll: -0.35, 'liegen-unter-aufsicht': -0.3, 'liegen-ruf-stamm': 0.05, 'liegen-ruf-liebling': 0.1, 'liegen-ruf-unbeliebt': -0.08, 'liegen-ruf-verrufen': -0.15, 'zimmer-schick': 0.05, 'liegen-tipp-brot': 0.2, 'liegen-auge': 0.15 } };
+const GRIFF = { basis: 0.82, zustand: { betrunken: -0.2, voll: -0.35, 'liegen-unter-aufsicht': -0.3, 'liegen-ruf-stamm': 0.05, 'liegen-ruf-liebling': 0.1, 'liegen-ruf-unbeliebt': -0.08, 'liegen-ruf-verrufen': -0.15, 'zimmer-schick': 0.05, 'liegen-tipp-brot': 0.2, 'liegen-auge': 0.15, 'liegen-abgelenkt': 0.18 } };
 const kellnerNah = k => !!k.nahe?.(['kellner', 'security'], 4);
 function verwarne(k, nah) {
   const n = flPlus(k, 'liegen-verwarnung', 1);
@@ -209,7 +209,7 @@ function zimmerbuffet(k) {
   wirke({ satt: 80, laune: 15, erholung: 10, ruf: { familie: 5 }, sats: 2000, sammle: { 'liegen-hamster': 'liegen-h-buffet' }, zaehle: 'liegen-zimmerbuffet', tagebuch: 'Hildegards Zimmerbuffet in 3102. Es gab alles, was unten seit Tagen fehlt. Ohne Schlange.' }, k);
   sag(k, teamSagt(k));
 }
-const TELEFON = [{ sagt: k => ['„Junge! Gut, dass du anrufst. Am Buffet liegen Brötchen. Auf dem Zimmer liegen keine. Fällt dir etwas auf?“', '„Du rufst an? Dann hast du Zeit. Dann kannst du auch gehen.“', '„Der Aufschnitt war gut. Der von gestern nicht mehr.“', '„Die Kanne! Denk an die Kanne. Und an den Deckel.“', '„Ich sage nur: Kuchen.“'][stufeH(k) - 1], wahl: [
+const TELEFON = [{ sagt: k => (summe(P(k)) >= 12 ? ['„Junge! Der Schrank ist voll. Das ist kein Grund aufzuhören. Das ist ein Grund für einen zweiten Schrank.“'] : ['„Junge! Gut, dass du anrufst. Am Buffet liegen Brötchen. Auf dem Zimmer liegen keine. Fällt dir etwas auf?“', '„Du rufst an? Dann hast du Zeit. Dann kannst du auch gehen.“', '„Der Aufschnitt war gut. Der von gestern nicht mehr.“', '„Die Kanne! Denk an die Kanne. Und an den Deckel.“', '„Ich sage nur: Kuchen.“'])[summe(P(k)) >= 12 ? 0 : stufeH(k) - 1], wahl: [
   { text: 'Was soll ich holen?', sagt: k => { const m = mahlJetzt(k) || (k.l.min < 630 ? 'frueh' : 'abend'); return `„Zum ${MAHL[m].name}: ${liste(soll(k, m))}. ${mahlJetzt(k) ? 'Jetzt. Das Buffet ist offen.' : 'Wenn das Buffet aufmacht. Nicht vorher, nicht nachher.'}“`; } },
   { text: 'Wie stehe ich da?', sagt: k => { const m = k.s.merk['familie-hildegard'] || {}; return `„${m.lieferung || 0} Lieferungen. ${m.erwischt ? `${m.erwischt} Mal erwischt. Das merke ich mir.` : 'Nie erwischt. Bisher.'} ${m.verpasst ? `${m.verpasst} Mal nichts gebracht. Das merke ich mir auch.` : ''}“`; } },
   { text: 'Wo ist die Thermoskanne?', wenn: k => stufeH(k) >= 4 && !hat(k.s, 'liegen-thermoskanne') && !hat(k.s, 'liegen-kanne-voll') && !im(P(k), 'liegen-kanne-voll'), sagt: '„Im Schrank, oben links. Mit Deckel. Bring sie voll zurück.“', wirkung: { gib: { 'liegen-thermoskanne': 1 } } },
@@ -250,6 +250,8 @@ export const hamstern = {
   },
   zustaende: {
     'liegen-durchgewinkt': { name: 'Durchgewinkt', art: 'gut' },
+    // Ereignisse von weltlauf: Bei Stromausfall und Feueralarm guckt niemand auf Brötchen
+    'liegen-abgelenkt': { name: 'Keiner guckt', art: 'gut', wenn: { ereignis: ['weltlauf-stromausfall', 'weltlauf-feueralarm'] }, blick: 0.35, tagebuch: 'Alle hatten etwas anderes zu tun. Der Brotkorb stand allein da.', sprueche: { hildegard: ['Junge! Jetzt! Jetzt guckt keiner!'], christian: ['Antizyklisch handeln. Alle raus, wir rein.'] } },
     'liegen-gerade': { name: 'Von Hildegard zurechtgezupft', art: 'gut', blick: 0.85 },
     'liegen-unter-aufsicht': { name: 'Am Buffet unter Beobachtung', art: 'schlecht', sprueche: { alle: ['Der Kellner am Brotkorb guckt schon wieder.'], hildegard: ['Der guckt nur. Greif zu.'] } },
   },

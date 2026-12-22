@@ -126,6 +126,15 @@ test('Hildegards Wünsche steigen über die Urlaubstage bis zum ganzen Kuchen; a
   punkt(T, `liegen-lager-${[3, 2, 1, 0].find(i => K.gilt(REG.punkte.get(`liegen-lager-${i}`).wenn, T.welt.kontext()))}`); assert.ok(!opt(T, /Zimmerbuffet/), 'erst nach dem nächsten Kuchen wieder');
 });
 
+test('Stromausfall und Feueralarm lenken ab: Sichtweite schrumpft, einstecken klappt eher', () => {
+  for (const id of ['weltlauf-stromausfall', 'weltlauf-feueralarm']) {
+    const alt = REG.ereignisse.get(id); REG.ereignisse.set(id, { id, name: id, um: '09:40', dauer: 30, paket: 'weltlauf' }); REG.stand++;
+    const griff = zeit => { const T = welt({ rng: () => 0.9 }); T.welt.stelle({ zeit }); T.welt.takt(16); punkt(T, 'liegen-brotkorb'); waehle(T, /Brötchen einstecken/); return [K.blickVon(S(T)), hatD(T, 'broetchen')]; };
+    assert.deepEqual(griff('09:20'), [1, 0]); assert.deepEqual(griff('09:50'), [0.35, 1]);
+    if (alt) REG.ereignisse.set(id, alt); else REG.ereignisse.delete(id); REG.stand++;
+  }
+});
+
 test('Herausnehmen und wieder hineinlegen erfüllt keinen Auftrag', () => {
   const T = welt({}, 'wing-3000', 3.5, 20.5); vor(T, 1); K.gib(S(T), 'liegen-broetchen', 2); punkt(T, 'liegen-lager-0'); waehle(T, /Einlagern/); for (let i = 0; i < 4; i++) { waehle(T, /herausnehmen/); waehle(T, /Einlagern/); }
   assert.ok(!P(T).auf.ok && P(T).auf.ist['liegen-broetchen'] === 2);
