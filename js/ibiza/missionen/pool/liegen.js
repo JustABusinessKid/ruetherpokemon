@@ -25,10 +25,10 @@ export function beute(st, u) {
 }
 export const gehalten = st => alle(st, LIEGEN).filter(o => o.count > 0).length;
 
-const eigen = {
+const regie = {
   offen: st => st.time - st.iw.acht < HALTEN,
   sieht(st, e, u) { const w = WEM[e.type]; return w ? w.includes(beute(st, u)) && !(e.type === 'iw-poolboy' && u.thing !== 'fremd') : Math.hypot(e.x - u.x, e.y - u.y) < 2.6 && !(st.time < st.iw?.satt[e.i]); }, // dem Poolboy fällt nur auf, wer ein fremdes Handtuch trägt; der Animateur greift nur, wer ihm zu nahe kommt, und ist danach eine Weile zufrieden
-  schritt(st, dt, ev, K) {
+  vorab(st, dt, ev, K) {
     const S = start(st, () => ({ trug: [], bier: {}, satt: {}, legt: {}, alarm: false, ruhe: 0, acht: Infinity, warm: false, rufe: [240_000, 60_000, 20_000] })), liegen = alle(st, LIEGEN);
     for (const o of liegen) o.free = false; // nachgelegt oder zurückgeholt: das nächste Tauschen kostet wieder ein eigenes Handtuch
     // Wer hat gerade geworfen? Die Landung soll wissen, wessen Handtuch da fliegt
@@ -89,7 +89,7 @@ const BARLEUTE = [1, 2, 3].map(k => ({ type: 'iw-tuchtrupp', at: [50 + k, 117], 
 
 export const liegenkrieg = buehne('out', {
   ...BASIS, id: 'iw-liegenkrieg', name: 'Liegen-Krieg', place: 'Pool Palace', life: OUT.life, labels: [[58.9, 108.2, 'Stammplatz'], [47.6, 118.4, 'Bossa']],
-  timeMs: 300_000, nachlegen: 68_000, eigen,
+  timeMs: 300_000, nachlegen: 68_000, regie,
   objective: { type: 'do', label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
   intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Fünf haben die Engländer, drei die Rubberts, und alle liegen seit sechs Uhr in ihren Zimmern. In fünf Minuten zählt der Poolboy durch, und wer dann die Mehrheit hat, hat den Pool. Also: deren Handtuch runter, eures drauf.',
   hint: 'Herumlaufen darf jeder. Auffällig ist nur, wer gerade tauscht oder ein fremdes Handtuch trägt, und nur für die Besitzer. Den Poolboy stört nur das Tragen. Das fremde Handtuch werfen: Der Besitzer rennt hinterher. Oder am Handtuchwagen gegen ein frisches eigenes tauschen. Alle legen auf ihrer Runde nach. Dosenbier hält Engländer auf, das dritte legt sie schlafen. Die Glocke an der Bossa ruft zur Fischplatte. Haltet ihr sechs, steht die ganze Bar auf und legt nach. Wer alle acht zwanzig Sekunden hält, gewinnt vorzeitig.',

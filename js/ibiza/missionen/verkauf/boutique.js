@@ -6,7 +6,7 @@
 //   fuehrung   Touristen halten den Zug für ihre Führung und hängen sich an; sie müssen ungesehen an der Reiseleiterin vorbei zum Bus
 //   lasso      der Zug wird zum Seil: Ständer (und Leute) einkreisen; er bleibt jetzt dran und muss lang genug bleiben
 //   laden      Schluss: die ganze Kasse einwickeln und stillhalten, bis der Bon gedruckt ist
-// Regeln über mission.regeln (engine.js) und mission.bild (view.js), siehe docs/ibiza/missionen-verkauf.md.
+// Regeln und Bild über den Haken mission.regie (js/quest/engine.js, js/quest/view.js): regeln und bild unten, zusammengesetzt in der Mission.
 import { buehne } from '../buehne.js';
 import { A } from './strand.js';
 
@@ -224,7 +224,7 @@ export const regeln = {
     return false;
   },
 
-  schritt(st, dt, ev, E) {
+  vorab(st, dt, ev, E) {
     const S = zug(st), u = ram(st), kopf = S.spur[0];
     if (Math.hypot(u.x - kopf.x, u.y - kopf.y) > 0.04) S.spur.unshift({ x: u.x, y: u.y });
     const j = haenge(S.tueten, S.spur);
@@ -402,7 +402,10 @@ export const bild = {
     }
     return false;
   },
-  boden(V) {
+  male(ebene, st, V) {
+    if (ebene === 'gruppe') { const n = V.st.zug.tueten.length; if (n) { const p = V.upos(V.st.units[0]); V.label(p.x * V.TILE + 22, p.y * V.TILE - 22, `${n}`, n >= max(V.st) ? V.RED : V.GOLD, 15); }
+      for (const e of V.st.enemies) if (e.type === 'iw-reiseleiterin' && e.merkt > 0) V.bar(e.x * V.TILE, e.y * V.TILE - 26, 30, e.merkt / Z.sieht, V.RED, 4); }
+    if (ebene !== 'boden') return;
     const S = V.st.zug;
     for (const e of V.st.enemies) if (e.state !== 'ko') for (const p of e.path.slice(0, 9)) { V.g.fillStyle = e.type === 'iw-maita' ? 'rgba(224,99,76,.75)' : 'rgba(22,58,44,.45)'; V.g.fillRect((p.x + 0.5) * V.TILE - 3, (p.y + 0.5) * V.TILE - 3, 6, 6); } // Laufwege der Leute
     const F = jetzt(V.st).fang, f = F && !S.fang && V.st.enemies.find(e => e.type === F && e.state !== 'ko');
@@ -421,8 +424,6 @@ export const bild = {
       V.shadow(x, y + 9, 16); V.objArt(A(TUETE[b.art]), x, y - 1 - (V.st.units[0].path.length ? Math.abs(Math.sin(V.gt / 90 + k)) * 2 : 0), 24, { rot: Math.sin(V.gt / 160 + k) * 0.06 });
     }
   },
-  oben(V) { const n = V.st.zug.tueten.length; if (n) { const p = V.upos(V.st.units[0]); V.label(p.x * V.TILE + 22, p.y * V.TILE - 22, `${n}`, n >= max(V.st) ? V.RED : V.GOLD, 15); }
-    for (const e of V.st.enemies) if (e.type === 'iw-reiseleiterin' && e.merkt > 0) V.bar(e.x * V.TILE, e.y * V.TILE - 26, 30, e.merkt / Z.sieht, V.RED, 4); },
   ereignis(e, V) {
     if (e.type !== 'zug') return false;
     const at = { x: e.x, y: e.y - 1 };
@@ -470,14 +471,14 @@ export const enemies = {
 const REG = ch => ({ art: A(REGALE[ch][0]), name: REGALE[ch][1], ms: 1000, quiet: true, n: 99 });
 export const credits = buehne('shop', {
   id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 720_000, zoom: 1, zoomGenau: 0.75, unitScale: 1.2,
-  regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.005 },
+  regie: { ...regeln, ...bild }, meter: { label: 'Chaos im Laden', decay: 0.005 },
   // Dauer kürzer als Abklingzeit: Bestechen und M&Ms sind eine Atempause, kein Dauerzustand
   faehigkeiten: {
     mms: { ms: 8000, cd: 26_000, texts: ['Köder an einen Punkt. Der Nächste, der vorbeikommt, isst und steht 8 s still. Maita auch.', 'Wurf bis 6 Kacheln.', 'Familienpackung: reicht für zwei.'] },
     credits: { ms: 12_000, cd: 32_000, texts: ['Wer direkt neben ihr steht, bekommt Einkaufsgeld und zählt 12 s lang nach. Stolpert solange über nichts.', 'Gilt hier wie Stufe 1. Mehr als Unlimited geht nicht.', 'Gilt hier wie Stufe 1.'] },
     horde: { ms: 9000 },
   },
-  objective: { type: 'regel', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
+  objective: { type: 'regie', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
   intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste.',
   hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links). Spiegel und Durchsage lenken ab. Danach ändert sich die Aufgabe: Sie steht oben in der Leiste.',
   texts: {

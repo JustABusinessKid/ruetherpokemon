@@ -10,9 +10,9 @@ import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
 const STRAHL = { 'iw-spa': 0.13, 'iw-saunameister': 0.2 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
 export const HAHN_MS = 40_000;
 
-const eigen = {
+const regie = {
   sieht: (st, e) => !STRAHL[e.type], // den Strahl rechnet schritt, alle anderen sehen wie immer
-  schritt(st, dt, ev, K) {
+  vorab(st, dt, ev, K) {
     const S = start(st, () => ({ hahn: 0, bis: 0, jagt: {}, spruch: 0, guss: 0 })), u = st.units[0];
     const h = alle(st, 'h')[0], ofen = alle(st, 'o')[0];
     if (h && h.count > S.hahn) { S.hahn = h.count; S.bis = st.time + HAHN_MS; melde(ev, 'Das Wasser ist weg. Bis es jemand merkt.'); }
@@ -26,7 +26,7 @@ const eigen = {
     st.meter = Math.max(0, st.meter); // Wärme trocknet nicht unter null
     for (const e of st.enemies) {
       const k = STRAHL[e.type];
-      if (!k || e.calmUntil > st.time || u.held || u.immuneUntil > st.time || !K.sieht(st, e, u)) continue; // solange Hildegard redet, spritzt keine dazwischen
+      if (!k || e.calmUntil > st.time || u.held || u.immuneUntil > st.time || !K.sieht(st, e, u.x, u.y)) continue; // solange Hildegard redet, spritzt keine dazwischen
       st.meter = Math.min(1, st.meter + k * (1 - 0.5 * Math.min(1, K.dist(e, u) / 5)) * dt / 1000);
       if (st.time >= (S.jagt[e.i] || 0) && e.state !== 'task') { // hinterher, dorthin, wo sie ihn gerade sieht; nass macht nur, was der Kegel zeigt
         if (!S.jagt[e.i] || st.time > S.jagt[e.i] + 2500) sagt(ev, e, K.line(st, e, 'talk'));
@@ -44,7 +44,7 @@ const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, 
 const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.28 } };
 
 export const sauna = buehne('spa', {
-  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: null, eigen,
+  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: null, regie,
   meter: { label: 'Geduscht', decay: 0.018 },
   labels: [[29.5, 11.6, 'Sauna'], [32.6, 13.4, 'Dampfbad']],
   objective: { type: 'do', label: 'Drei Aufgüsse in der Sauna', art: A('ofen') },

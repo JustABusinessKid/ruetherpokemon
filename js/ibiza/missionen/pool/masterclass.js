@@ -26,7 +26,7 @@ export const gefolgeVon = (st, u) => st.enemies.filter(e => e.fg?.chef === u.i &
 const PLAETZE = [[2, 6], [4, 6], [6, 6], [10, 6], [12, 6], [14, 6], [3, 8], [5, 8], [7, 8], [10, 8], [12, 8], [14, 8], [2, 10], [5, 10], [11, 10], [13, 10]];
 const ZAHLWORT = ['ausverkauft', 'einen Platz', 'zwei Plätze', 'drei Plätze', 'vier Plätze', 'fünf Plätze', 'sechs Plätze', 'sieben Plätze', 'acht Plätze', 'neun Plätze', 'zehn Plätze', 'elf Plätze'];
 
-const eigen = {
+const regie = {
   sieht(st, e, u) {
     if (e.type === 'iw-moshe' && (st.iw?.voll || !st.mission.flyer)) return !!st.iw?.voll; // auf der Bühne freut er sich über jeden Teilnehmer, bis der Saal voll ist
     if (e.type in GEFOLGE || (st.iw?.zieht && CLOSER.has(e.type))) return false; // verkauft der Chef selbst, halten sich die Closer raus
@@ -39,7 +39,7 @@ const eigen = {
     if (c) K.setTask(st, c, { kind: 'imbiss', to: { x: p.x, y: p.y }, near: 1, ms: p.ms }, ev, 'Verpflegung! Endlich!');
     return true;
   },
-  schritt(st, dt, ev, K) {
+  vorab(st, dt, ev, K) {
     const S = start(st, () => { const mehr = ZEIT[st.units.length] || 1; st.oven.ms *= mehr; st.oven.until *= mehr; for (const e of st.enemies) if (e.type in GEFOLGE) e.fg = { chef: null, heim: { x: Math.floor(e.x), y: Math.floor(e.y) }, weg: 0, seh: 0, bis: 0, da: false, ko: 0, neu: 0 }; return { reihe: [], platz: 0 }; });
     nachschub(st, ev);
     const pult = st.objs.find(o => o.ch === 'm');
@@ -50,7 +50,7 @@ const eigen = {
     const leute = st.enemies.filter(e => e.fg && !e.gone), wachen = st.enemies.filter(e => CLOSER.has(e.type) && RUHIG.has(e.state) && !e.away && !(e.calmUntil > st.time));
     S.reihe = S.reihe.filter(e => e.fg.chef != null && !e.fg.da);
     for (const e of leute) {
-      const F = e.fg, speed = K.speed(st, e), geh = (x, y, nah = 0) => { if (st.time >= F.neu) { F.neu = st.time + 350; e.path = K.pathTo(st, e, x, y, nah) || []; } if (e.path.length) K.walk(e, (F.chef === 'moshe' ? KETTE : speed) * (F.weg ? 1.25 : 1), dt); };
+      const F = e.fg, speed = K.enemySpeed(st, e), geh = (x, y, nah = 0) => { if (st.time >= F.neu) { F.neu = st.time + 350; e.path = K.pathTo(st, e, x, y, nah) || []; } if (e.path.length) K.walk(e, (F.chef === 'moshe' ? KETTE : speed) * (F.weg ? 1.25 : 1), dt); };
       if (e.state === 'ko') { if ((F.ko += dt) > 9000) Object.assign(e, { state: 'folgt', tied: false, hp: e.maxHp }), F.ko = 0; continue; } // niemand bleibt liegen, sonst fehlt er am Ende
       if (e.state === 'patrol') Object.assign(e, { state: 'folgt', path: [], goal: null });
       if (e.state !== 'folgt') continue;
@@ -80,7 +80,7 @@ const eigen = {
         continue;
       }
       // Closer: wen sie lange genug sehen, den beraten sie
-      const c = F.chef !== 'moshe' && wachen.find(x => x.state !== 'talk' && K.sieht(st, x, e));
+      const c = F.chef !== 'moshe' && wachen.find(x => x.state !== 'talk' && K.sieht(st, x, e.x, e.y));
       F.seh = c ? F.seh + dt : Math.max(0, F.seh - dt);
       if (c && F.seh >= GREIF) {
         F.seh = 0; F.bis = st.time + BERATEN; F.bei = { x: c.x, y: c.y }; e.path = [];
@@ -120,7 +120,7 @@ function mosheZieht(st, S, m, dt, ev, K) {
 const STIFTE = { art: A('stifte'), ms: 3500, quiet: true, oven: true, n: 1, done: 'Eingesteckt!' };
 
 export const masterclass = buehne('kongress', {
-  ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, caughtMs: 4500, eigen,
+  ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, caughtMs: 4500, regie,
   labels: [[9, 14.9, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
   oven: { ms: 250_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
   objective: { type: 'bring', thing: 'gast', n: LEUTE + 1, label: 'Saal füllen, dann ans Pult', art: A('gast') },

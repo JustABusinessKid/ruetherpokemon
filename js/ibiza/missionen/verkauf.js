@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „missionen“, Gruppe „verkauf“: „Strandverkauf“ (Micha) und „Unlimited Credits“ (Ramona).
-// Beide Missionen haben eine eigene Mechanik über mission.regeln/mission.bild; Übergabe: docs/ibiza/missionen-verkauf.md
+// Beide Missionen haben eine eigene Mechanik über mission.regie; Übergabe: docs/ibiza/missionen-verkauf.md
 import { strandverkauf, enemies as strandLeute, A } from './verkauf/strand.js';
 import { credits, enemies as ladenLeute } from './verkauf/boutique.js';
 

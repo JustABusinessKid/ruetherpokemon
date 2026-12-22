@@ -1,4 +1,4 @@
-// Ibiza-Welt, Missionsgruppe „pool“: Karten und Bilder, Start aus der Welt, Buchung, was danach anders ist, und der Haken mission.eigen.
+// Ibiza-Welt, Missionsgruppe „pool“: Karten und Bilder, Start aus der Welt, Buchung, was danach anders ist, und der Haken mission.regie.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -77,14 +77,14 @@ test('pool: danach ist die Welt anders (Handtücher am Pool, Stammplatz, Schild 
   assert.equal(T.welt.stand.tasche['missionen-kugelschreiber'], 2, 'die Warteliste kostet zwölf Sats und bringt einen Stift');
 });
 
-test('Haken mission.eigen: schritt läuft je Schritt und darf beenden, sieht blendet aus, wurf übernimmt die Landung; ohne eigen bleibt alles', () => {
+test('Haken mission.regie: vorab läuft je Schritt und darf beenden, sieht blendet aus, wurf übernimmt die Landung; ohne regie bleibt alles', () => {
   const log = [], karte = ['########', '#PP....#', '#PP....#', '#......#', '########'];
-  const bau = eigen => createQuest({ mission: { id: 'iw-t', name: 't', nofight: true, timeMs: 9000, objective: { type: 'do', label: 'x' }, texts: { success: 's', fail: 'f' }, eigen, legend: { a: { art: 'q-box', name: 'a', goal: true } }, things: { w: { throw: { range: 4, r: 5, ms: 1000 } } },
+  const bau = regie => createQuest({ mission: { id: 'iw-t', name: 't', nofight: true, timeMs: 9000, objective: { type: 'do', label: 'x' }, texts: { success: 's', fail: 'f' }, regie, legend: { a: { art: 'q-box', name: 'a', goal: true } }, things: { w: { throw: { range: 4, r: 5, ms: 1000 } } },
     layouts: [{ id: 'l', gate: [1, 1], map: karte.map((r, i) => (i === 3 ? '#.....a#' : r)), variants: [{ id: 'v', enemies: [{ type: 'security', at: [5, 1], dir: 180, talks: 2000 }] }] }] }, setup: { layoutId: 'l', variantId: 'v', mirror: false, seed: 1 }, team: [makeFighter(RUETHER_BY_ID.micha)], rng: () => 0.5 });
   const lauf = (st, ms, c = []) => { const ev = []; for (let t = 0; t < ms && !st.over; t += 50) ev.push(...tick(st, 50, t ? [] : c)); return ev; };
-  const ohne = bau(undefined); lauf(ohne, 4000); assert.ok(ohne.caught > 0, 'ohne eigen sieht die Wache wie immer');
+  const ohne = bau(undefined); lauf(ohne, 4000); assert.ok(ohne.caught > 0, 'ohne regie sieht die Wache wie immer');
   const blind = bau({ sieht: () => false }); lauf(blind, 4000); assert.equal(blind.caught, 0);
-  const st = bau({ sieht: () => false, wurf: (s, p) => { log.push(p.thing); return true; }, schritt: (s, dt, ev, K) => { if (s.time >= 6000) K.end(s, 'success', 'goal', ev); } });
+  const st = bau({ sieht: () => false, wurf: (s, p) => { log.push(p.thing); return true; }, vorab: (s, dt, ev, K) => { if (s.time >= 6000) K.end(s, 'success', 'goal', ev); } });
   st.units[0].thing = 'w'; const ev = lauf(st, 3000, [{ type: 'throw', unit: 0, to: { x: 4.5, y: 2.5 } }]);
   assert.deepEqual(log, ['w']); assert.ok(!ev.some(e => e.type === 'noise'), 'die Mission hat die Landung übernommen');
   lauf(st, 5000); assert.deepEqual([st.result, Math.round(st.time)], ['success', 6000]);

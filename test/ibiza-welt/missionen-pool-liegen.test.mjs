@@ -107,7 +107,7 @@ test('Liegen-Krieg: den Poolboy stört das Tauschen nicht, nur das fremde Handtu
   const st = los(0), u = st.units[0]; nur(st, 'iw-poolboy'); const e = st.enemies.find(x => x.type === 'iw-poolboy' && !x.gone);
   Object.assign(e, { patrol: [], look: [], dir: 0, x: 52.5, y: 95.5, home: { x: 52, y: 95, wait: 0, dir: 0 } });
   stell(u, 54, 95); const eng = liegen(st).find(o => o.ch === 'e'); u.busy = { kind: 'use', obj: eng.id, t: 0, ms: 1e9 };
-  assert.equal(M.eigen.sieht(st, e, u), false, 'tauschen');
+  assert.equal(M.regie.sieht(st, e, u), false, 'tauschen');
   u.busy = null; Object.assign(u, { thing: 'fremd', thingFrom: eng.id }); eng.count = 1; eng.done = true;
   lauf(st, 4000); assert.equal(st.caught, 1, 'tragen');
 });

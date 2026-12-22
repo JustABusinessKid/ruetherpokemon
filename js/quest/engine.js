@@ -360,16 +360,24 @@ const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); r
 // v18: mit wake.avoid meiden Rüther knarzende Dielen, wenn es einen anderen Weg gibt (jede Diele kostet CREAK_COST Kacheln Umweg).
 // Wer auf eine Diele tippt oder keinen anderen Weg hat, geht trotzdem drüber.
 const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0);
-// >>> ibiza:missionen  Warum: Missionen mit eigener Mechanik (Ware vergraben, Umtausch, Tütenschlange) brauchen eigenen Zustand und eigene
-// Regeln. mission.regeln (alles optional, siehe docs/ibiza/missionen-verkauf.md) hängt sie an feste Stellen der Engine: start, schritt,
-// befehl (Befehl { type: 'regel' }), kosten (Aufpreis je Kachel für eigene Einheiten), weg (Weg prüfen), darf und fertig (Objekt benutzen),
-// gestellt (statt Festquatschen), gegner (statt Patrouille), ziel (objective.type 'regel'). E = Werkzeuge der Engine. Ohne regeln ändert sich nichts.
-const regel = (st, name, ...a) => st.mission.regeln?.[name]?.(st, ...a, E);
+// >>> ibiza:missionen  Der Haken mission.regie: So bringt eine Mission ihre eigene Mechanik mit, statt dass jede einzeln in der Engine steht.
+// Alles optional, ohne regie ändert sich nichts. R (letztes Argument) = Werkzeuge der Engine (REGIE unten), eigener Zustand am besten in st.regie.
+//   start(st, R) einmal nach createQuest · vorab(st, dt, ev, R) je Tick vor den Figuren · schritt(st, dt, ev, R) je Tick nach allen Figuren (sieht
+//   deren Ereignisse in ev), vor dem Ziel · ziel(st, R) → { done, total, min } für objective.type 'regie' (oder die Regie setzt st.objective selbst) ·
+//   offen(st, R) → true = Ziel erreicht, zählt aber noch nicht
+//   Befehle: befehl(st, u, c, ev, R) für { type: 'regel' } · weg(st, u, path, ev, R) → false = nicht laufen · kosten(st, ent, R) → (x, y) => Aufpreis je
+//   Feld · darf(st, u, o, ev, R) → true | false statt der Prüfung · fertig(st, u, o, ev, R) → true = Objekt selbst erledigt ·
+//   faehigkeit(st, u, id, stufe, p, ev, R) → != null = selbst erledigt · wurf(st, p, ev, R) → true = Landung einer Wurfsache selbst behandelt
+//   Gegner: sieht(st, e, u, R) → false = fällt ihm nicht auf · gegner(st, e, dt, ev, R) → true statt Patrouille · gestellt(st, e, u, ev, R) → true statt
+//   Festquatschen. Figuren mit regie: true bewegt nur die Regie (Zustand 'regie', ohne Kegel)
+//   Ansicht (js/quest/view.js, V = Zeichenwerkzeuge): male(ebene, st, V), objekt, ereignis, leiste, knopf, auftrag, tippbar, tipp, gegnerTipp, sofort, bilder, gesichter
+// Kein Bühnenwerk für andere: Flut, Koffer, Tore und schwere Lasten sind fertige Bausteine in js/quest/flut.js und laufen über Missionsdaten.
+const regie = (st, name, ...a) => st.mission.regie?.[name]?.(st, ...a, REGIE);
 // Werte einer Fähigkeit in dieser Mission: mission.faehigkeiten = { <id>: { ms, cd, texts … } } überschreibt einzelne Werte, wo eine
-// Fähigkeit die Mission sonst aushebelt (Dauer länger als Abklingzeit). regeln.faehigkeit übernimmt eine Fähigkeit ganz (true = erledigt).
+// Fähigkeit die Mission sonst aushebelt (Dauer länger als Abklingzeit). regie.faehigkeit übernimmt eine Fähigkeit ganz.
 const werte = (st, id, level) => ({ ...params(id, level), ...st.mission.faehigkeiten?.[id] });
 // <<<
-const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type && !ent.opt.tore ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : !ent.type && st.mission.regeln?.kosten ? regel(st, 'kosten', ent) : null /* ibiza:missionen */);
+const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type && !ent.opt.tore ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : !ent.type && st.mission.regie?.kosten ? regie(st, 'kosten', ent) : null /* ibiza:missionen */);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
 const buzzed = (st, e) => e.buzzUntil > st.time; // nach dem Kaffee
 const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1) * gegnerTempo(st, e, T.flying); }; // ibiza:missionen: auch Gegner waten
@@ -507,18 +515,9 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   st.hpScale = 1 + LV_HP * up;
   for (const d of b.enemies) addEnemy(st, d);
   flutStart(st); // ibiza:missionen
-  regel(st, 'start'); // ibiza:missionen
-  m.regie?.start?.(st, REGIE); // ibiza:missionen
+  regie(st, 'start'); // ibiza:missionen
   return st;
 }
-// >>> ibiza:missionen  Warum: Missionen mit eigener Spiellogik (Gefolge mit Eigenheiten, ein Fass, das leer läuft, im Sitzen unsichtbar) passen
-// nicht in die Daten-Bausteine. mission.regie = { start(st, R), schritt(st, dt, ev, R), male(ebene, st, V) } hängt sie als eigenes Modul ein:
-// start einmal nach createQuest, schritt je Tick nach allen Figuren (sieht deren Ereignisse in ev) und vor dem Ziel, male in der Ansicht
-// (view.js). Zustand der Regie: st.regie. Ziel { type: 'regie' }: die Regie setzt st.objective.done/total/min selbst. Figuren mit regie: true
-// bewegt nur die Regie (Zustand 'regie', ohne Kegel). R = Werkzeug der Engine. Ohne mission.regie ändert sich nichts.
-const REGIE = { noise: (...a) => noise(...a), pathTo: (...a) => pathTo(...a), walk: (...a) => walk(...a), end: (...a) => end(...a), line: (...a) => line(...a), stun: (...a) => stun(...a), confront: (...a) => confront(...a),
-  turnTo: (...a) => turnTo(...a), calm: (...a) => calm(...a), release: (...a) => release(...a), dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y), addEnemy: (...a) => addEnemy(...a) };
-// <<<
 
 function addEnemy(st, d) {
   const T = ENEMY_TYPES[d.type];
@@ -730,27 +729,20 @@ export function tick(st, dt, cmds = []) {
   fuses(st, ev);
   jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
   flutStep(st, dt, ev, HELFER); // ibiza:missionen
-  regel(st, 'schritt', dt, ev); // ibiza:missionen
+  if (!st.over) regie(st, 'vorab', dt, ev); // ibiza:missionen
   if (st.over) return ev;
-  // >>> ibiza:missionen  Warum: Missionen der Ibiza-Welt haben eigene Mechaniken (Gefolge, Wasserstrahl, Wertung beim Abpfiff). Statt jede
-  // einzeln in die Engine zu bauen, darf eine Mission sie mitbringen: mission.eigen = { schritt(st, dt, ev, K) je Schritt, sieht(st, e, u)
-  // → false = fällt diesem Gegner nicht auf, wurf(st, p, ev, K) → true = Landung einer Wurfsache selbst behandelt }. Ohne eigen wie bisher.
-  if (st.mission.eigen?.schritt) { st.mission.eigen.schritt(st, dt, ev, EIGEN); if (st.over) return ev; }
-  // <<<
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
   for (let k = 0, n = st.enemies.length; k < n && !st.paused && !st.over; k++) updateEnemy(st, st.enemies[k], dt, ev, blkE);
   if (st.over) return ev; // erwischt
-  if (st.mission.regie?.schritt && !st.paused) { st.mission.regie.schritt(st, dt, ev, REGIE); if (st.over) return ev; } // ibiza:missionen
+  if (!st.paused) regie(st, 'schritt', dt, ev); // ibiza:missionen
+  if (st.over) return ev;
   updateObjective(st);
   const o = st.objective;
   if (o.done !== done0) ev.push({ type: 'objective', kind: o.type, label: o.label, done: o.done, total: o.total, min: o.min, reached: o.done >= o.min });
   if (st.paused) return ev; // Kieser: Rest nach resume
-  // >>> ibiza:missionen  mission.eigen.offen(st) → true: Das Ziel ist erreicht, zählt aber noch nicht (z. B. erst eine Weile halten)
-  const offen = !!st.mission.eigen?.offen?.(st);
-  // <<<
-  if (st.mission.finish === 'goal' && o.done >= o.min && !offen) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
+  if (st.mission.finish === 'goal' && o.done >= o.min && !regie(st, 'offen') /* ibiza:missionen */) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
   // globaler Alarm
   if (!st.contact) st.alarm = Math.max(0, st.alarm - ALARM_DECAY * dt / 1000);
   if (!st.fullAlarm && st.alarm >= 0.999) {
@@ -767,8 +759,7 @@ export function tick(st, dt, cmds = []) {
   return ev;
 }
 
-// >>> ibiza:missionen  Werkzeug K für mission.eigen (oben) und das Bild eines Objekts: fertig = Bild, sobald es erledigt ist
-const EIGEN = { end, noise, confront, investigate, setTask, walk, turnTo, dist, angTo, pathTo, line, speed: enemySpeed, sieht: (st, e, p) => coneOn(e) && seesAt(st, e, p.x, p.y, blocker(st, true)) };
+// >>> ibiza:missionen  Bild eines Objekts: fertig = Bild, sobald es erledigt ist
 export const objBild = (D, erledigt) => (erledigt && D.fertig) || D.art;
 // <<<
 
@@ -797,12 +788,12 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
-  else if (o.type === 'regel') Object.assign(o, regel(st, 'ziel')); // ibiza:missionen { done, total, min }
+  else if (o.type === 'regie') Object.assign(o, regie(st, 'ziel')); // ibiza:missionen { done, total, min }; ohne ziel zählt die Regie selbst
   else if (o.type === 'koffer') o.done = st.koffer.fertig ? o.total : Math.min(st.koffer.voll, o.total - 1); // ibiza:missionen: voll zählt erst, wenn er zu ist
   else if (o.type === 'tore') o.done = st.tor; // ibiza:missionen: Tore einer Rennstrecke der Reihe nach
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
-  else if (o.type !== 'regie') o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0; // ibiza:missionen: 'regie' zählt selbst
+  else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
 }
 
 const fail = (ev, u, action, reason, extra = {}) => { ev.push({ type: 'fail', unit: u ? u.i : null, action, reason, text: FAIL[reason], ...extra }); return false; };
@@ -825,7 +816,7 @@ function command(st, c, ev) {
   if (u.held) return fail(ev, u, c.type, 'held'); // v18: festgequatscht
   u.soll = null; // ibiza:missionen: ein neuer Befehl geht vor dem Warten auf Wasser
   if (c.type === 'soap') return dropSoap(st, u, ev);
-  if (c.type === 'regel') return regel(st, 'befehl', u, c, ev); // ibiza:missionen
+  if (c.type === 'regel') return regie(st, 'befehl', u, c, ev); // ibiza:missionen
   if (c.type === 'stop') { release(st, u, ev); cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
   // Fähigkeiten: c.ability, c.target, dazu je Zieltyp c.target2 {x,y}, c.dir 'h'|'v', c.face (Index des Teammitglieds)
   if (c.type === 'move') {
@@ -838,7 +829,7 @@ function command(st, c, ev) {
     }
     if (!t) return fail(ev, u, 'move', 'path');
     const { path } = t, to = { x: t.x, y: t.y };
-    if (regel(st, 'weg', u, path, ev) === false) return; // ibiza:missionen
+    if (regie(st, 'weg', u, path, ev) === false) return; // ibiza:missionen
     release(st, u, ev);
     cancelBusy(u, 'befehl', ev);
     u.intent = null; u.path = path; u.goal = to;
@@ -893,7 +884,7 @@ function abilityIntent(st, u, c, ev) {
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
   if (why) return no(why);
-  if (regel(st, 'faehigkeit', u, id, own.level, p, ev) != null) return null; // ibiza:missionen
+  if (regie(st, 'faehigkeit', u, id, own.level, p, ev) != null) return null; // ibiza:missionen
   const it = { kind: 'ability', ability: id, range: p.range ?? 0, los: !!p.los, near: 0, target: null };
   const spot = q => q?.x != null && q.y != null && !SOLID.has(tileAt(st, q.x, q.y));
   const ground = q => spot(q) && WALK.has(tileAt(st, q.x, q.y)); // begehbar: Köder, Startpunkt der Kopie, Zielpunkte
@@ -970,7 +961,7 @@ function pursue(st, u, ev, blk) {
   const cx = Math.floor(u.x), cy = Math.floor(u.y);
   if (path && !path.length && Math.hypot(u.x - cx - 0.5, u.y - cy - 0.5) > 0.05) path = [{ x: cx, y: cy }];
   if (!path || !path.length) { u.intent = null; return fail(ev, u, it.kind, path ? 'sight' : 'path', { ability: it.ability }); }
-  if (regel(st, 'weg', u, path, ev) === false) { u.intent = null; u.path = []; return; } // ibiza:missionen
+  if (regie(st, 'weg', u, path, ev) === false) { u.intent = null; u.path = []; return; } // ibiza:missionen
   it.tx = tx; it.ty = ty; u.path = path;
 }
 
@@ -1510,7 +1501,7 @@ function resolve(st, p, ev) {
   } else if (p.kind === 'boeller') {
     boom(st, p, ev);
   } else if (p.kind === 'dud') { // v19 Blindgänger: zischt nur, lockt kurz
-    if (st.mission.eigen?.wurf?.(st, p, ev, EIGEN)) return; // >>> ibiza:missionen  Landung einer Wurfsache (mission.eigen, siehe tick; p.thing = welche) // <<<
+    if (regie(st, 'wurf', p, ev)) return; // ibiza:missionen: p.thing = was da landet
     noise(st, p.x, p.y, p.r, 'fizz', ev, null, true, p.ms);
     koeder(st, p, ev, HELFER); // ibiza:missionen: Rennfahrer halten an und fischen
   } else if (p.kind === 'family') {
@@ -1822,7 +1813,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (st.mission.eigen?.sieht?.(st, e, u) === false) continue; // >>> ibiza:missionen  wem fällt wer auf (mission.eigen, siehe tick) // <<<
+    if (regie(st, 'sieht', e, u) === false) continue; // ibiza:missionen: wem fällt wer auf
     if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && (typeof e.opt.confiscate === 'string' ? u.thing !== e.opt.confiscate : !u.thing) /* ibiza:missionen: confiscate: 'name' = sieht nur diese Sache */) || (e.opt.nurSachen && !e.opt.nurSachen.includes(u.thing)) /* ibiza:missionen */ || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
@@ -1866,7 +1857,7 @@ function updateEnemy(st, e, dt, ev, blk) {
     wake(st, e, ev);
   }
   if (e.state === 'task' && taskStep(st, e, dt, ev, blk)) return;
-  if (regel(st, 'gegner', e, dt, ev)) return; // ibiza:missionen
+  if (regie(st, 'gegner', e, dt, ev)) return; // ibiza:missionen
   // v18: Grundzustände (fliehen, rennen, jagen, schlafen), Festquatschen, im Takt wegschauen
   if (e.base && e.state === 'patrol') e.state = e.base;
   if (BASE.has(e.state)) return baseStep(st, e, dt, ev, blk);
@@ -2081,7 +2072,7 @@ function checkUse(st, u, o, ev) {
   const D = st.legend[o.ch], no = (r, extra) => fail(ev, u, 'interact', r, { obj: o.id, ...extra });
   if (u.item) return no('carry');
   if (o.cdUntil > st.time) return no('wait');
-  const eigen = regel(st, 'darf', u, o, ev); if (eigen != null) return eigen; // ibiza:missionen
+  const eigen = regie(st, 'darf', u, o, ev); if (eigen != null) return eigen; // ibiza:missionen
   if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
   // >>> jahr:m01-wallstreet-a  Warum: „Die Glocke läutet nur Viktor“. Ein Objekt, das nur bestimmte Rüther benutzen dürfen, gab es nicht
   // (Legende only: 'viktor' oder ['viktor', …], onlyText = Meldung für alle anderen). Ohne only bleibt alles, wie es war.
@@ -2123,7 +2114,7 @@ function release(st, u, ev) {
 }
 
 function complete(st, u, o, ev) {
-  if (regel(st, 'fertig', u, o, ev)) return; // ibiza:missionen
+  if (regie(st, 'fertig', u, o, ev)) return; // ibiza:missionen
   const D = st.legend[o.ch], at = mid(o), need = D.needs && !o.free;
   if (o.cdUntil > st.time || (need && u.thing !== D.needs)) return; // inzwischen abgenommen
   const e = { type: 'use', unit: u.i, obj: o.id, ch: o.ch, kind: D.kind || 'do', x: at.x, y: at.y, content: null, gives: null, text: D.done || null, say: D.say || null };
@@ -2269,7 +2260,7 @@ function clinkStep(st, u, dt, ev) {
 // §6.1/§6.11: statt Alarm steht die Einheit fest (talks ms), der Gegner redet (state 'talk'); tag = dauerhaft langsamer, cost = Sats,
 // confiscate = getragene Sache weg. Danach hat die Einheit kurz Ruhe (immuneUntil), der Gegner sieht GRACE_MS niemanden.
 function confront(st, e, u, ev) {
-  if (regel(st, 'gestellt', e, u, ev)) return; // ibiza:missionen
+  if (regie(st, 'gestellt', e, u, ev)) return; // ibiza:missionen
   const o = e.opt, ms = o.talks ?? st.mission.caughtMs ?? CAUGHT_MS, took = o.confiscate ? u.thing : null;
   st.alarmEver = true; st.caught++;
   cancelBusy(u, 'erwischt', ev);
@@ -2478,7 +2469,7 @@ function throwThing(st, u, it, ev) {
   if (!T) return fail(ev, u, 'throw', 'noThrow');
   const t = it.target, ms = Math.round(350 + 70 * dist(u, t));
   const q = st.objs[u.thingFrom]; // ibiza:missionen: geworfenes Treibgut schwimmt am Ziel weiter (zuwerfen, Hände frei machen)
-  if (q?.weg && q.count) { q.count--; q.done = false; treibtLos(st, t, q); }
+  if (q?.bahn && q.count) { q.count--; q.done = false; treibtLos(st, t, q); }
   u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
   st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000, thing: name });
   ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });
@@ -2609,9 +2600,9 @@ function tellerUse(st, u, o, D, e) {
   u.thing = null; u.thingFrom = -1; e.gives = null; e.teller = T.left; e.tellerTotal = T.total; e.text = M.mitText || `${u.name} nimmt einen mit.`;
 }
 
-// >>> ibiza:missionen  Warum: Werkzeuge für mission.regeln (oben), damit eigene Regeln die Bausteine der Engine nutzen statt sie nachzubauen.
-const E = {
-  noise, addEnemy, setTask, vanish, calm, stun, end, fail, walk, dist, mid, angTo, turnTo, investigate, tileAt, pathTo, enemySpeed, cancelBusy, updateObjective, line, isOut, REACH,
+// >>> ibiza:missionen  Warum: Werkzeuge R für mission.regie (oben), damit eigene Mechaniken die Bausteine der Engine nutzen statt sie nachzubauen.
+const REGIE = {
+  noise, addEnemy, setTask, vanish, calm, stun, release, confront, end, fail, walk, dist, mid, angTo, turnTo, investigate, tileAt, pathTo, enemySpeed, cancelBusy, updateObjective, line, isOut, REACH,
   frei: (st, x, y) => st.walk.has(tileAt(st, x, y)),
   sieht: (st, e, x, y) => coneOn(e) && seesAt(st, e, x, y, blocker(st, true)),
   sicht: (st, a, b) => lineOfSight(blocker(st), a.x, a.y, b.x, b.y),

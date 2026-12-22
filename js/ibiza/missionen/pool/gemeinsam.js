@@ -1,4 +1,4 @@
-// Missionsgruppe „pool“: was die drei Missionen teilen. Die eigenen Mechaniken laufen über mission.eigen (js/quest/engine.js, tick).
+// Missionsgruppe „pool“: was die drei Missionen teilen. Die eigenen Mechaniken laufen über mission.regie (js/quest/engine.js).
 export const A = n => `ibiza-welt/missionen/pool/${n}`;
 export const BASIS = { nofight: true, finish: 'goal', caughtMs: 4000 };
 export const alle = (st, ch) => st.objs.filter(o => o.kind === 'obj' && ch.includes(o.ch));

@@ -2,7 +2,7 @@
 // Mechanik: Menschenkenntnis und Schmuggel. Jeder Gast ist je Runde etwas anderes (kauft, petzt, bringt zurück); Ansprechen verrät es.
 // Die Streife sieht nur Ware, also muss die Ware verschwinden: überall im Sand vergraben, in der Strandmuschel verstecken. Wer
 // zurückgeben will, läuft Micha nach und lässt sich nur von Christian umstimmen. Engländer kaufen im Dreierpack, aber erst nach Dosenbier.
-// Regeln über mission.regeln (engine.js) und mission.bild (view.js), siehe docs/ibiza/missionen-verkauf.md.
+// Regeln und Bild über den Haken mission.regie (js/quest/engine.js, js/quest/view.js): regeln und bild unten, zusammengesetzt in der Mission.
 import { buehne } from '../buehne.js';
 import { seeded } from '../../../quest/missions.js';
 import { visibleCone } from '../../../quest/engine.js';
@@ -136,7 +136,7 @@ export const regeln = {
     return true;
   },
 
-  schritt(st, dt, ev, E) {
+  vorab(st, dt, ev, E) {
     const m = st.units[0], n = traegt(m);
     for (const o of st.objs) {
       if (!o.gast) continue;
@@ -246,7 +246,9 @@ export const bild = {
     if (o.merkt > 0) V.bar(x, y - 32, 30, o.merkt / H.petzMs, V.RED, 4);
     return true;
   },
-  boden(V) {
+  male(ebene, st, V) {
+    if (ebene === 'gruppe') { const u = V.st.units[0], n = traegt(u); if (n) { const p = V.upos(u); V.label(p.x * V.TILE + 20, p.y * V.TILE - 40, `×${n}`, V.GOLD, 14); } }
+    if (ebene !== 'boden') return;
     // Blick der Streife kräftiger als sonst: Auf hellem Sand geht der normale Sichtkegel unter. Rot, sobald Micha Ware trägt
     const heiss = traegt(V.st.units[0]) > 0, g = V.g;
     for (const e of V.st.enemies) if (e.type === 'iw-streife') {
@@ -256,7 +258,6 @@ export const bild = {
     }
     for (const o of V.st.objs) if (o.gast && o.typ === 'petzt' && o.bekannt) V.circle((o.x + 0.5) * V.TILE, (o.y + 0.5) * V.TILE, H.petzR * V.TILE, V.st.time < o.petztAt ? V.PAPER : V.RED, 0.06);
   },
-  oben(V) { const u = V.st.units[0], n = traegt(u); if (n) { const p = V.upos(u); V.label(p.x * V.TILE + 20, p.y * V.TILE - 40, `×${n}`, V.GOLD, 14); } },
   ereignis(e, V) {
     if (e.type === 'gone' && V.st.enemies[e.enemy]?.type.startsWith('iw-umtausch')) return true; // geht still, statt „Weg ist sie.“
     if (e.type === 'talk' && (e.beschlag || e.umtausch || e.hilde)) {
@@ -312,14 +313,14 @@ const FUND = (art, name, done, say) => ({ art, name, ms: 1500, quiet: true, done
 
 export const strandverkauf = buehne('out', {
   id: 'iw-strandverkauf', name: 'Strandverkauf', place: 'Strand vor dem Portofino', solo: 'micha', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 0.5, unitScale: 1.6,
-  regeln, bild, meter: { label: 'Lager' },
+  regie: { ...regeln, ...bild }, meter: { label: 'Lager' },
   // Dauer kürzer als Abklingzeit: Ein Controllerwurf verschafft Luft, schaltet die Streife aber nicht für die ganze Mission ab
   faehigkeiten: {
     wallet: { target: 'self', cd: 25_000, texts: ['Eine Wallet aus dem Rucksack, ohne zum Bollerwagen zu laufen.', 'Wie Stufe 1.', 'Gleich zwei.'] },
     controller: { ms: 6000, cd: 26_000, texts: ['Wer ihn abbekommt, liegt am Strand 6 s flach. Danach sieht er sich um.', 'Wirft weiter.', 'Trifft noch einen Zweiten daneben.'] },
     vibra: { ms: 4000, cd: 16_000, texts: ['Einer bleibt 4 s stehen und schaut aufs Handy. Am Strand ist der Empfang schlecht, das klappt nur alle 16 s.', 'Wie Stufe 1.', 'Der Nächste daneben schaut auch.'] },
   }, padArt: A('schild'),
-  objective: { type: 'regel', label: '10 Hardware-Wallets verkaufen', art: A('wallet') },
+  objective: { type: 'regie', label: '10 Hardware-Wallets verkaufen', art: A('wallet') },
   intro: 'Achtzehn PS3 im Handgepäck, jetzt mit Bitcoin-Zeichen drauf: Hardware-Wallets. Vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
   hint: 'Erst ansprechen: Dann weißt du, wer kauft, wer petzt und wer die Ware zurückbringt. Der Bollerwagen gibt drei Wallets her. Die Streife sieht nur, wer Ware trägt: „Eingraben“, warten, Haufen antippen. Petzen rufen die Streife, wenn Ware in ihren Kreis kommt; ein Eis hilft. Wer reklamiert, läuft dir nach: zu Christian lotsen. Engländer kaufen drei, nach einem Dosenbier.',
   texts: {

@@ -42,23 +42,23 @@ test('Unlimited Credits startet zu den Ladenzeiten; danach gehört der Laden Ram
 test('Gruppe verkauf: alle Bilder da, Texte ohne Emojis, Kennungen mit iw-', () => {
   for (const m of G.missions) {
     assert.equal(EVENT_BY_ID[m.id], m);
-    for (const p of [...Object.values(m.legend), ...Object.values(m.things), m.objective, ...(m.padArt ? [{ art: m.padArt }] : [])].map(D => D.art).concat(m.bild.bilder)) assert.ok(datei(`art/${p}.png`), p);
+    for (const p of [...Object.values(m.legend), ...Object.values(m.things), m.objective, ...(m.padArt ? [{ art: m.padArt }] : [])].map(D => D.art).concat(m.regie.bilder)) assert.ok(datei(`art/${p}.png`), p);
     assert.ok(!/\p{Extended_Pictographic}/u.test(JSON.stringify(m)), m.id);
   }
   for (const [id, T] of Object.entries(G.enemies)) { assert.ok(id.startsWith('iw-') && ENEMY_TYPES[id] === T); assert.ok(datei(T.face ? `sprites/${T.face}.png` : `art/${T.sprite}.png`), id); }
 });
 
-test('Engine-Einhängepunkte: mission.regeln wird an jeder Stelle gefragt, ohne regeln passiert nichts', () => {
+test('Haken mission.regie: jede Stelle wird gefragt, ohne regie passiert nichts', () => {
   const rufe = new Set(), R = (n, v) => (...a) => { rufe.add(n); return typeof v === 'function' ? v(...a) : v; };
-  const basis = { id: 'iw-t', theme: 'markt', nofight: true, finish: 'goal', timeMs: null, objective: { type: 'regel', label: 'x' }, texts: { success: '', fail: '' }, legend: { a: { art: 'q-box', name: 'a', ms: 100, quiet: true } }, gate: [1, 1],
+  const basis = { id: 'iw-t', theme: 'markt', nofight: true, finish: 'goal', timeMs: null, objective: { type: 'regie', label: 'x' }, texts: { success: '', fail: '' }, legend: { a: { art: 'q-box', name: 'a', ms: 100, quiet: true } }, gate: [1, 1],
     map: ['########', '#P....a#', '#......#', '########'], variants: [{ id: 'v', name: 'v', desc: '', enemies: [{ type: 'kunde', at: [4, 2], dir: 180, patrol: [[4, 2, 0], [5, 2, 0]] }] }] };
-  const neu = regeln => createQuest({ mission: { ...basis, regeln }, variant: 'v', team: [makeFighter(RUETHER_BY_ID.micha)], rng: () => 0.5 });
+  const neu = regie => createQuest({ mission: { ...basis, regie }, variant: 'v', team: [makeFighter(RUETHER_BY_ID.micha)], rng: () => 0.5 });
   let n = 0;
-  const st = neu({ start: R('start'), schritt: R('schritt'), befehl: R('befehl'), kosten: R('kosten', () => () => 0), weg: R('weg', () => n++ > 0), darf: R('darf'), gegner: R('gegner', false), gestellt: R('gestellt', true), fertig: R('fertig', (s, u, o) => { o.count = 1; return true; }), ziel: R('ziel', s => ({ done: s.objs[0].count, total: 1, min: 1 })) });
+  const st = neu({ start: R('start'), vorab: R('vorab'), schritt: R('schritt'), befehl: R('befehl'), kosten: R('kosten', () => () => 0), weg: R('weg', () => n++ > 0), darf: R('darf'), gegner: R('gegner', false), gestellt: R('gestellt', true), fertig: R('fertig', (s, u, o) => { o.count = 1; return true; }), ziel: R('ziel', s => ({ done: s.objs[0].count, total: 1, min: 1 })) });
   tick(st, 0, [{ type: 'regel', unit: 0 }]); tick(st, 0, [{ type: 'move', unit: 0, to: { x: 3.5, y: 1.5 } }]); assert.equal(st.units[0].path.length, 0, 'weg = false hält an');
   Object.assign(st.enemies[0], { suspicion: 0.99, x: 3.5, y: 1.5, dir: Math.PI }); tick(st, 50);
   tick(st, 0, [{ type: 'interact', unit: 0, obj: 0 }]); for (let i = 0; i < 100 && !st.over; i++) tick(st, 50);
-  assert.equal(st.result, 'success'); assert.deepEqual([...rufe].sort(), ['befehl', 'darf', 'fertig', 'gegner', 'gestellt', 'kosten', 'schritt', 'start', 'weg', 'ziel']);
+  assert.equal(st.result, 'success'); assert.deepEqual([...rufe].sort(), ['befehl', 'darf', 'fertig', 'gegner', 'gestellt', 'kosten', 'schritt', 'start', 'vorab', 'weg', 'ziel']);
   const ohne = createQuest({ mission: { ...basis, objective: { type: 'do', label: 'x' }, legend: { a: { ...basis.legend.a, goal: true } } }, variant: 'v', team: [makeFighter(RUETHER_BY_ID.micha)], rng: () => 0.5 }); ohne.enemies.length = 0;
   tick(ohne, 0, [{ type: 'regel', unit: 0 }, { type: 'interact', unit: 0, obj: 0 }]); for (let i = 0; i < 100 && !ohne.over; i++) tick(ohne, 50); assert.equal(ohne.result, 'success');
 });

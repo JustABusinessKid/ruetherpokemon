@@ -150,7 +150,7 @@ test('„lasso“: ein Tipp führt einmal rum; zu kurz geht nicht; zwei Ständer
 
 test('„einwickeln“: nur im Stehen, nur mit acht Tüten; der Tipp auf die Figur legt die Schlinge, danach ist sie abgehakt', () => {
   const st = start('bus'), log = []; bisNr(st, 2); const m = st.enemies.find(e => e.type === 'iw-reiseleiterin'), B = () => ({ type: 'regel', unit: 0, was: 'einwickeln', enemy: 0 }); st.enemies = [stelle(m)];
-  assert.deepEqual(M.bild.gegnerTipp(st, m), { was: 'einwickeln', enemy: 0 }); assert.equal(M.bild.gegnerTipp(st, { type: 'iw-kundin' }), null);
+  assert.deepEqual(M.regie.gegnerTipp(st, m), { was: 'einwickeln', enemy: 0 }); assert.equal(M.regie.gegnerTipp(st, { type: 'iw-kundin' }), null);
   st.zug.tueten = zugMit(st, 7); setz(st, 12, 6); assert.match(tick(st, 0, [B()])[0].text, /acht Tüten/);
   st.zug.tueten = zugMit(st, 9); m.path = [{ x: 13, y: 9 }]; assert.match(tick(st, 0, [B()])[0].text, /läuft noch/); m.path = [];
   Object.assign(m, { x: 7.5, y: 6.5 }); assert.match(tick(st, 0, [B()])[0].text, /Zu eng/); stelle(m);

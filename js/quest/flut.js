@@ -55,7 +55,7 @@ export function flutStart(st) {
     const D = o.kind === 'obj' ? st.legend[o.ch] : null, T = D?.treibt;
     if (!T) continue;
     st.tiles[o.y * st.w + o.x] = '.'; // schwimmt: man läuft darunter durch
-    o.weg = T.wege?.find(w => w[0][0] === o.x && w[0][1] === o.y) || [[o.x, o.y]]; o.wi = 1;
+    o.bahn = T.wege?.find(w => w[0][0] === o.x && w[0][1] === o.y) || [[o.x, o.y]]; o.wi = 1;
   }
   const at = M.antritt; // Start woanders als auf der Plattform (Dach: dort landet die Haunebu)
   if (at) st.units.forEach((u, k) => { const x = at[0] + (k % 3) + 0.5, y = at[1] + Math.floor(k / 3) + 0.5; Object.assign(u, { x, y, tile: auf(st, x, y), goal: { x: Math.floor(x), y: Math.floor(y) }, start: { x, y } }); });
@@ -109,21 +109,21 @@ export const haunebuDa = st => !st.mission.haunebu || (!!st.haunebu && st.time >
 function treibt(st, dt, ev, A) {
   let da = false;
   for (const o of st.objs) {
-    if (!o.weg) continue;
+    if (!o.bahn) continue;
     da = true;
     const T = st.legend[o.ch].treibt;
     o.vx = o.vy = 0;
-    if (T.nach && o.wi >= o.weg.length && !o.count && !o.angekommen && tiefe(st, o.x + 0.5, o.y + 0.5) >= 0.05) { // jetzt schwimmt es: Weg zur nächsten Sammelstelle
+    if (T.nach && o.wi >= o.bahn.length && !o.count && !o.angekommen && tiefe(st, o.x + 0.5, o.y + 0.5) >= 0.05) { // jetzt schwimmt es: Weg zur nächsten Sammelstelle
       const x = Math.floor(o.x), y = Math.floor(o.y), [n] = [...T.nach].sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y));
-      o.angekommen = true; o.weg = [[x, y], ...(A.pathTo(st, { x: x + 0.5, y: y + 0.5, type: 'ding', opt: {} }, n[0], n[1]) || []).map(q => [q.x, q.y])]; o.wi = 1;
+      o.angekommen = true; o.bahn = [[x, y], ...(A.pathTo(st, { x: x + 0.5, y: y + 0.5, type: 'ding', opt: {} }, n[0], n[1]) || []).map(q => [q.x, q.y])]; o.wi = 1;
     }
-    if (o.count || o.verloren || o.wi >= o.weg.length || tiefe(st, o.x + 0.5, o.y + 0.5) < 0.05 || st.units.some(u => u.busy?.obj === o.id)) continue;
+    if (o.count || o.verloren || o.wi >= o.bahn.length || tiefe(st, o.x + 0.5, o.y + 0.5) < 0.05 || st.units.some(u => u.busy?.obj === o.id)) continue;
     let left = (T.tempo ?? 0.3) * dt / 1000;
-    while (left > 0 && o.wi < o.weg.length) {
-      const [tx, ty] = o.weg[o.wi], dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-      if (d <= left) { o.x = tx; o.y = ty; left -= d; if (++o.wi >= o.weg.length && T.ende === 'kreis') o.wi = 0; } else { o.x += dx / d * left; o.y += dy / d * left; o.vx = dx / d; o.vy = dy / d; left = 0; }
+    while (left > 0 && o.wi < o.bahn.length) {
+      const [tx, ty] = o.bahn[o.wi], dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+      if (d <= left) { o.x = tx; o.y = ty; left -= d; if (++o.wi >= o.bahn.length && T.ende === 'kreis') o.wi = 0; } else { o.x += dx / d * left; o.y += dy / d * left; o.vx = dx / d; o.vy = dy / d; left = 0; }
     }
-    if (o.wi >= o.weg.length && T.ende === 'weg' && !st.objs.some(q => q.ch === T.sperre && q.done)) { o.verloren = o.done = true; ev.push({ type: 'verloren', obj: o.id, x: o.x + 0.5, y: o.y + 0.5, text: st.legend[o.ch].verloren || 'Weg.' }); }
+    if (o.wi >= o.bahn.length && T.ende === 'weg' && !st.objs.some(q => q.ch === T.sperre && q.done)) { o.verloren = o.done = true; ev.push({ type: 'verloren', obj: o.id, x: o.x + 0.5, y: o.y + 0.5, text: st.legend[o.ch].verloren || 'Weg.' }); }
   }
   const R = st.mission.flut?.rest;
   if (!da || !R) return;
@@ -133,12 +133,12 @@ function treibt(st, dt, ev, A) {
 }
 // Getragenes Treibgut fällt dort ins Wasser, wo der Träger steht, und treibt von der nächsten Stelle seines Wegs weiter
 export function treibtLos(st, u, o) {
-  if (!o?.weg) return;
+  if (!o?.bahn) return;
   o.x = Math.floor(u.x); o.y = Math.floor(u.y);
-  let best = 0; o.weg.forEach(([x, y], k) => { if (Math.hypot(x - o.x, y - o.y) < Math.hypot(o.weg[best][0] - o.x, o.weg[best][1] - o.y)) best = k; });
+  let best = 0; o.bahn.forEach(([x, y], k) => { if (Math.hypot(x - o.x, y - o.y) < Math.hypot(o.bahn[best][0] - o.x, o.bahn[best][1] - o.y)) best = k; });
   o.wi = best;
 }
-export const unsichtbar = (st, o) => (!!o.weg && (o.verloren || o.count > 0)) || (!!st.legend[o.ch]?.runden && !st.legend[o.ch].runden.includes(runde(st))) || (o.done && !!st.legend[o.ch]?.verschwindet); // aufgesammelt, weggetrieben, abgeräumt
+export const unsichtbar = (st, o) => (!!o.bahn && (o.verloren || o.count > 0)) || (!!st.legend[o.ch]?.runden && !st.legend[o.ch].runden.includes(runde(st))) || (o.done && !!st.legend[o.ch]?.verschwindet); // aufgesammelt, weggetrieben, abgeräumt
 
 // ---------- Tempo: Waten, Schwimmen, Strömung, Last ----------
 export const stroeme = st => (st.tor != null && rundeInfo(st)?.strom) || st.mission.flut?.strom || [];
@@ -210,7 +210,7 @@ function kofferStep(st, dt, ev, A) {
     const o = st.objs[K.inhalt.pop()], wo = [];
     for (let y = k.y - 6; y <= k.y + 6; y++) for (let x = k.x - 6; x <= k.x + 6; x++) { const d = Math.hypot(x - k.x, y - k.y); if (d >= 2.5 && d <= 6 && st.walk.has(st.tiles[y * st.w + x]) && x >= 0 && x < st.w) wo.push([x, y]); }
     const weg = wo.filter(([x, y]) => A.pathTo(st, { x: k.x + 0.5, y: k.y - 0.5, type: 'ding', opt: {} }, x, y)), [x, y] = (weg.length ? weg : wo)[Math.floor(st.rng() * (weg.length || wo.length))];
-    Object.assign(o, { x, y, count: 0, done: false, free: false, weg: [[x, y]], wi: 1, angekommen: true });
+    Object.assign(o, { x, y, count: 0, done: false, free: false, bahn: [[x, y]], wi: 1, angekommen: true });
     K.voll = kofferVoll(st); K.ueber = M.ruhe - 1300;
     ev.push({ type: 'springt', obj: o.id, x: k.x + 0.5, y: k.y + 0.5, tx: x + 0.5, ty: y + 0.5, art: st.legend[o.ch].art, wer: st.units.find(u => eigen(st, o.ch).includes(u.id))?.i ?? null });
   }

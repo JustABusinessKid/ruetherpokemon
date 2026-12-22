@@ -37,9 +37,9 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
     zeit(0.5); folge();
     return true;
   };
-  // ein offenes Blatt abarbeiten, wie es ein Spieler täte; nach 14 Schritten ist Schluss (sonst hinge er fest)
+  // ein offenes Blatt abarbeiten, wie es ein Spieler täte; nach 40 Schritten ist Schluss (sonst hinge er fest; an einer Karte bestellt er mit 65 % weiter, 14 Runden kommen vor)
   const blatt = () => {
-    for (let i = 0; i < 14 && T.welt.blatt; i++) {
+    for (let i = 0; i < 40 && T.welt.blatt; i++) {
       const b = T.welt.blatt;
       if (b.art === 'rede') {
         const frei = b.wahl.map((o, j) => ({ o, j })).filter(q => !q.o.aus && !q.o.mission);
