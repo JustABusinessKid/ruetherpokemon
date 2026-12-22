@@ -125,6 +125,13 @@ const BOSS_HIT = {
 // Schild); ms = Flugdauer vor der Verlangsamung (schnell höchstens 600, Lade-Attacke höchstens 900, sonst schlägt es nach der Warnung ein)
 const showHit = S => { const ms = slow(S.ms || 700); return S.path === 'rise-at-enemy' ? 0 : S.path === 'drop-on-me' ? Math.round(ms * 0.72) : S.path === 'crash-at-me' ? Math.round(ms * 0.78) : arcHit(ms); };
 export const bossHitMs = atk => { const h = BOSS_HIT[atk.fx]; return (typeof h === 'function' ? h(atk) : h) ?? (atk.show ? showHit(atk.show) : 0); };
+// >>> jahr:m03-expo-b  Warum: Nimmt eine Attacke Sats (atk.sats), nannte das Overlay bei jeder Arena Moshes Immobilien und rechnete mit
+// seinen 10 % Rendite. Monats-Arenen zahlen aber laut arena.refund zurück (app.js bookArena: 0 = genau das Genommene, 0.1 = mit 10 %,
+// ohne refund gar nichts). Diese Zeile sagt für Monats-Arenen, was wirklich gebucht wird; Moshes Anzeige bleibt, wie sie war.
+export const satsZeile = (arena, lost, won) => (won && arena.refund != null
+  ? `Zurückgeholt: +${fmt(Math.round(lost * (1 + arena.refund)))} Sats${arena.refund > 0 ? ` (${Math.round(arena.refund * 100)} % Rendite)` : ''}`
+  : `Weg: ${fmt(lost)} Sats.${!won && arena.refund != null ? ' Ein Sieg hätte sie zurückgeholt.' : ''}`);
+// <<<
 // Wisch = Ausweichen, sobald der Finger SWIPE_PX weit gezogen ist, in jede Richtung (schon beim Ziehen, nicht erst beim Loslassen);
 // darunter ist es ein Tipp. Rückgabe: Richtung der Ausweich-Animation oder null
 export const SWIPE_PX = 28;
@@ -1123,6 +1130,9 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     const tax = won ? ctx.tax || 0 : 0; // v21: Stefans Übergewinnsteuer, wenn Christian im Team ist (app.js zieht sie ab)
     setText(satsNote, lost ? (won ? `Immobilien verkauft: +${fmt(refund)} Sats (${Math.round(CONST.AD_RENDITE * 100)} % Rendite)` : `In Immobilien verloren: ${fmt(lost)} Sats. Rückgabe ausgeschlossen.`)
       : tax ? `Christian ist im Team: ${fmt(tax)} Sats Übergewinnsteuer gehen an das Kollektiv.` : '');
+    // >>> jahr:m03-expo-b  Warum: siehe satsZeile oben (Monats-Arenen: Rückzahlung laut arena.refund statt Moshes Rendite)
+    if (lost && ctx.arena?.jahr) setText(satsNote, satsZeile(ctx.arena, lost, won));
+    // <<<
     satsNote.classList.toggle('hidden', !lost && !tax);
     overlay.classList.remove('hidden');
   }
