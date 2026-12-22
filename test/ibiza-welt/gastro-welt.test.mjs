@@ -46,7 +46,7 @@ test('Punkt 6, Vordrängeln und Vorbeigehen: Der Kellner merkt es sich (längere
   T.welt.aktKnopf('ab');
   // ohne anzustehen in der ersten halben Stunde hinein
   const B = frisch(), vb = B.view('out', 56, 50); B.welt.stelle({ zeit: '07:05', tag: 'mi' }); B.welt.takt(16);
-  assert.equal(B.welt.darfDurch('la-sal'), true); vb.ebene.verlaesst(); B.view('la-sal', 30, 24); B.welt.takt(16);
+  assert.equal(B.welt.darfDurch('la-sal'), false, 'vor der Tür steht eine Schlange: erst wird gefragt'); B.welt.waehle(B.welt.blatt.wahl.findIndex(o => /Einfach durchgehen/.test(o.text))); B.welt.reiseAus(); vb.ebene.verlaesst(); B.view('la-sal', 30, 24); B.welt.takt(16);
   assert.ok(B.welt.stand.ruf.personal === -2 && B.e.gesagt.some(x => /an der Schlange vorbei/.test(x)));
   B.welt.takt(16); assert.match(B.welt.sprich('gastro-ober').text, /Sie kenne ich/, 'zweites Gespräch: er erinnert sich');
 });

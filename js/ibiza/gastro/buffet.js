@@ -32,10 +32,11 @@ const essen = (ort, stempel) => ({ form: 'dauer', name: 'Essen', text: 'Hinsetze
     { wenn: { zeit: FRUEH }, wirkung: { zustand: { 'gastro-grundlage': 240 } } },
     { wenn: { wert: { satt: 96 } }, wirkung: { zustand: { 'gastro-fresskoma': 90 } } },
     { wenn: { heute: { 'gastro-mahl': 3 } }, wirkung: { zustand: { 'gastro-fresskoma': 120 }, tagebuch: 'Der dritte Teller des Tages. Niemand hat gefragt, warum.' } }] });
+const buffetVon = essenId => (essenId === 'gastro-essen-sa-prunera' ? 'sa-prunera.buffet' : 'la-sal.buffet'); // dort stehen die Teller
 const tischRede = (essenId, trinken) => [
   { wenn: { hat: 'gastro-teller' }, sagt: k => { const t = st(k).teller.map(id => GERICHT.get(id)?.name).filter(Boolean); return t.length ? `Hier ist noch ein Stuhl frei. Auf dem Teller: ${t.join(', ')}.` : 'Hier ist noch ein Stuhl frei. Dein Teller ist noch leer. Die Stationen warten.'; },
-    wahl: [{ text: 'Hinsetzen und essen', wenn: k => st(k).teller.length > 0, zeige: 'immer', sperre: 'Mit leerem Teller isst es sich schlecht.', tun: { aktivitaet: essenId } }, { text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Erst noch etwas holen' }] },
-  { sagt: ['Hier ist noch ein Stuhl frei. Fehlt nur der Teller.', 'Frisch eingedeckt. Die Serviette ist ein Fächer.', 'Vier Stühle, ein Salzstreuer, kein Pfeffer.'], wahl: [{ text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Weitergehen' }] }];
+    wahl: [{ text: 'Hinsetzen und essen', wenn: k => st(k).teller.length > 0, zeige: 'immer', sperre: 'Mit leerem Teller isst es sich schlecht.', tun: { aktivitaet: essenId } }, { text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Erst noch etwas holen', wirkung: { reise: buffetVon(essenId) } }] },
+  { sagt: ['Hier ist noch ein Stuhl frei. Fehlt nur der Teller.', 'Frisch eingedeckt. Die Serviette ist ein Fächer.', 'Vier Stühle, ein Salzstreuer, kein Pfeffer.'], wahl: [{ text: 'Erst einen Teller holen', wirkung: { reise: buffetVon(essenId) } }, { text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Weitergehen' }] }];
 const tische = (id, ort, essenId, trinken, x = {}) => ({ id, ort, platz: 'tisch', jede: true, klein: true, name: 'Tisch', zeichen: 'teller', ohneMerk: true, ...x, rede: tischRede(essenId, trinken) });
 const tellerStapel = (id, ort) => ({ id, ort, platz: 'buffet', was: 'plates', jede: true, klein: true, name: 'Teller', zeichen: 'teller', wenn: { nicht: { hat: 'gastro-teller' } },
   tun: { wirkung: { gib: { 'gastro-teller': 1 }, trage: 'gastro-teller' }, sagt: 'Ein Teller. Warm, frisch aus der Maschine. Jetzt zu den Stationen.' } });
@@ -206,7 +207,7 @@ export default {
     { id: 'gastro-sp-saeule', ort: 'sa-prunera.tische-ost', platz: 'geraet', was: 'infosaeule', name: 'Infosäule', zeichen: 'frage', klein: true, tun: { album: 'gastro-buffet' } },
   ],
   aktivitaeten: {
-    'gastro-anstehen': { form: 'anstehen', name: 'Anstehen vor dem La Sal', text: 'Hinten anstellen. Vorn steht, wer um Viertel vor sechs da war.', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', min: 2, ruf: 'personal',
+    'gastro-anstehen': { form: 'anstehen', name: 'Anstehen vor dem La Sal', text: 'Hinten anstellen. Vorn steht, wer um Viertel vor sechs da war.', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', min: 2, ruf: 'personal', vorbei: { raum: 'la-sal', wenn: [{ zeit: ANSTURM, einmal: 'gastro-dran', ruf: { personal: { bis: 9.99 } } }] },
       dran: { wirkung: { einmal: 'gastro-dran', zustand: { 'gastro-frisch': 60 }, laune: 3, tagebuch: 'Vor dem La Sal angestanden. Und drangekommen.', versetze: { ort: 'la-sal.tische-fenster', platz: 'tuer' } }, sagt: 'Du bist dran. Guten Appetit.' },
       vor: { plaetze: 3, chance: { basis: 0.25, zustand: { 'gastro-mutig': 0.2, betrunken: -0.1, 'gastro-schluckauf': -0.15 }, ruf: { personal: 0.02 } },
         gut: { sagt: 'Drei Plätze weiter vorn. Keiner sagt etwas. Hildegard schaut.', wirkung: { ruf: { familie: -1 }, merkeBei: { 'familie-hildegard': { vorgedraengelt: '+1' } } } },

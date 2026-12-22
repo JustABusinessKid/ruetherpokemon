@@ -409,6 +409,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     let wx = w.x / TILE, wy = w.y / TILE;
     // ibiza:welt  Steht die ganze Gruppe auf der Liege oder vor der Theke, ist mit dem Tipp die Stelle gemeint, nicht ein Rüther (den wählt man unten)
     if (hit?.kind === 'unit' && welt && sel.length > 1 && sel.length === st.units.length && welt.tipp(wx, wy, 0.5) === true) return;
+    if (hit?.kind === 'unit' && welt) return welt.umschauen?.(); // ibiza:welt  Tipp auf die eigene Gruppe: Wer und was ist hier?
     if (hit?.kind === 'unit') {
       const i = hit.ref.i;
       if (!isMine(i)) { lastTap = {}; return msg(`Das ist ${whose(coop.partner.name)} Rüther.`); }
@@ -767,7 +768,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     setPaused(true);
     // v20: Türchen und Weihnachts-/Neujahrsmissionen laufen ohne Haunebu (vorher hieß es auch dort „Die Haunebu hebt ab“)
     const why = coop && !coop.alone ? 'Aufgeben beendet die Quest für euch beide.' : eventRun ? 'Du gehst ohne Beute. Die Mission zählt als nicht geschafft, du kannst sie aber nochmal spielen.' : 'Die Haunebu hebt ohne Beute ab. Die Quest zählt als nicht geschafft.';
-    const i = await popup({ title: 'Aufgeben?', html: `<p>${why}</p>`, buttons: [{ label: 'Weiterspielen', primary: true }, { label: 'Aufgeben', danger: true }] });
+    const i = await popup(welt ? { title: 'Abreisen?', html: '<p>Der Urlaub wartet hier auf euch. Beim nächsten Mal geht es an derselben Stelle weiter.</p>', buttons: [{ label: 'Bleiben', primary: true }, { label: 'Abreisen' }] } // ibiza:welt
+      : { title: 'Aufgeben?', html: `<p>${why}</p>`, buttons: [{ label: 'Weiterspielen', primary: true }, { label: 'Aufgeben', danger: true }] });
     quitAsk = false;
     if (run !== seq || !st || st.over) return;
     if (i === 1) send({ type: 'abort' }); else setPaused(was);
@@ -779,7 +781,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (e.key === ' ' && tut < 0 && cardEl.classList.contains('hidden')) { togglePause(); e.preventDefault(); }
     if (e.key === 'Escape') { endAim(); closeMenu(); closeMini(); }
   }
-  function onHide() { if (document.hidden && st && !st.over) setPaused(true); }
+  function onHide() { if (document.hidden && st && !st.over) setPaused(true); else if (!document.hidden && welt && !briefingOpen()) setPaused(false); /* ibiza:welt  dort gibt es keinen Knopf „Weiter“ */ }
 
   // ---------- Einstieg: Briefing und Tutorial ----------
   function showIntro(withTut) {
@@ -1569,7 +1571,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
       blitTop(g, mapCv, sx, sy, sw, sh);
-      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
     flutOben(g, st, upos, rt, TILE, label, view); // ibiza:missionen
     regie('oben');
@@ -2709,6 +2711,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);
     pad = st.pads.length ? { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } : null;
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
+    if (welt) sel = st.units.map(u => u.i); // ibiza:welt  im Urlaub geht die Gruppe zusammen
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
     running = true; paused = true; lastTs = 0;

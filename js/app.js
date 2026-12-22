@@ -1831,7 +1831,7 @@ $('#dbg-ibiza').addEventListener('click', async () => {
   questRun = null;
   // >>> ibiza:welt  mit Welt-Rahmen: weiter an der Stelle, an der man zuletzt war. Lädt die Welt nicht, bleibt es bei der reinen Vorschau.
   try { await ibizaWeltLaden(); } catch (e) { console.warn('Ibiza-Welt', e); }
-  if (weltIbiza) return ibizaAn(weltIbiza.stand.ort, true);
+  if (weltIbiza) { const neu = weltIbiza.anreise(); return ibizaAn(neu || weltIbiza.stand.ort); } // der erste Besuch beginnt mit der Ankunft, ohne Briefing
   // <<<
   await startIbiza(mod.default);
 });
