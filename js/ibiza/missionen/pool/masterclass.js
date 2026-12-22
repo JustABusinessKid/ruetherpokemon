@@ -86,8 +86,8 @@ const STIFTE = { art: A('stifte'), ms: 3500, quiet: true, oven: true, n: 1, done
 
 export const masterclass = buehne('kongress', {
   ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, caughtMs: 4500, eigen,
-  labels: [[8.5, 5.4, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
-  oven: { ms: 230_000, add: 40_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
+  labels: [[9, 14.9, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
+  oven: { ms: 250_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
   objective: { type: 'bring', thing: 'gast', n: LEUTE + 1, label: 'Saal füllen, dann ans Pult', art: A('gast') },
   intro: 'Moshe ist nach dem Frühjahr in der Sonne gelandet und hält die Masterclass jetzt für Urlauber, Saal Es Vedrà, mit Meerblick auf der Leinwand. „Nur noch zwölf Plätze“, steht auf dem Banner. Das stand da im März auch schon. Diesmal nehmen die Rüthers alle zwölf, und dann nehmen sie das Mikrofon. In den anderen Sälen sitzen ein Kegelclub, die Damen der Wassergymnastik und ein paar durstige Engländer, und die haben alle nichts vor.',
   hint: 'Stell dich zu den Leuten, dann laufen sie dir im Gänsemarsch nach: der Kegelclub und die Reisegruppe jedem, die Damen nur einem mit Kuchen vom Buffet, die Engländer nur einem mit Dosenbier vom Empfang. Closer greifen sich, wen sie im Gefolge sehen, und der geht danach zurück. Wer allein und mit leeren Händen läuft, ist ihnen egal. Der Gong am Buffet lockt sie weg, geworfener Kuchen auch. Sitzen zwölf, muss einer ans Rednerpult: Dreht sich Moshe zur Leinwand, ist der Weg frei. Oben läuft die Uhr der Unterschriften: Eingesteckte Kugelschreiber bringen Zeit, am meisten, wenn schon einige unterschrieben haben.',
@@ -126,7 +126,7 @@ export const masterclass = buehne('kongress', {
       ...[[18, 11], [19, 11], [19, 10]].map(at => ({ type: 'iw-kegler', at, dir: 90 })),
       ...[[28, 11], [29, 11], [29, 10], [29, 12]].map(at => ({ type: 'iw-dame', at, dir: 90 })),
       ...[[34, 12], [35, 12], [38, 10], [38, 12]].map(at => ({ type: 'iw-englaender', at, dir: 90 })),
-      ...[[23, 16], [24, 17], [24, 16]].map((at, i) => ({ type: 'iw-busgast', at, dir: 180, ab: 60_000 + i, abText: i ? null : 'Ein Reisebus hält. Drei Leute suchen das Klo und finden euch.' })),
+      ...[[20, 15], [21, 15], [20, 16]].map((at, i) => ({ type: 'iw-busgast', at, dir: 180, ab: 60_000 + i, abText: i ? null : 'Ein Reisebus hält. Drei Leute suchen das Klo und finden euch.' })),
     ],
   }, {
     id: 'kaffeepause', name: 'Kaffeepause', desc: 'Moshe steht selbst im Foyer und verteilt Flyer, der Einlass hat sich in den Saal gesetzt und bewacht die Tür von innen. Dafür sitzt Christian im Publikum gleich hinter der Tür und möchte über Rendite reden. Die Engländer haben sich nach vorn in Sa Conillera gesetzt, der Kegelclub ganz nach hinten.',

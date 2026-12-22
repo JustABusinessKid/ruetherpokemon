@@ -66,7 +66,7 @@ export default {
       rede: [
         { wenn: { einmal: 'missionen-warteliste' }, sagt: 'Über der Zwölf klebt ein Zettel: „Ausverkauft. Warteliste hier.“ Auf der Warteliste stehen der Kegelclub, viermal „Dave“ und ein Moshe.', wahl: [
           { text: 'Eintragen', kostet: { sats: 12 }, pleite: 'Nicht mal zwölf Sats. Genau die Zielgruppe.', sagt: 'Zwölf Sats Bearbeitungsgebühr. Dafür gibt es den Kugelschreiber.', wirkung: { gib: { 'missionen-kugelschreiber': 1 }, einmal: 'missionen-warteliste' } },
-          { text: 'Der Kegelbahn wegen fragen', sagt: 'Der Portier zeigt nach draußen. Der Kegelclub ist seit Stunden unterwegs dorthin.', wirkung: { laune: 3, einmal: 'missionen-warteliste' } },
+          { text: 'Nach der Kegelbahn fragen', sagt: 'Der Portier zeigt nach draußen. Der Kegelclub ist seit Stunden unterwegs dorthin.', wirkung: { laune: 3, einmal: 'missionen-warteliste' } },
           { text: 'Weitergehen' }] },
         { sagt: '„Ausverkauft.“ Daneben neu, mit Klebeband: „Nächste Masterclass: nur noch zwölf Plätze.“' },
       ] },

@@ -24,7 +24,7 @@ export const GEGNER = {
   }),
   // Kongresszentrum: die Closer und die vier Gruppen, die einem nachlaufen (masterclass.js; Sprüche mit, da, verloren, leer, heim)
   'iw-moshe': { name: 'Moshe Hillel', sight: 5.5, angle: 76, speed: 1.8, hp: 150, dps: 3, face: 'moshe', opt: { talks: 6000 }, lines: { wake: ['Wo ist mein Mikrofon?'], task: ['Moment, ich bin auf Sendung.'], taskEnd: ['Das kommt nicht ins Video.'] } }, // echtes Gesicht, Sprüche an der Mission
-  'iw-closer': T('Closer', 'q-closer', 5.5, 64, 2, 4500, {
+  'iw-closer': T('Closer', 'q-closer', 5, 64, 2, 4500, {
     sus: ['Sind das Ihre Leute?'], talk: ['Sie bringen eine Gruppe mit? Dann bekommen Sie Provision. Von sich selbst.', 'Haben Sie kurz sechs Stunden?', 'Der Preis gilt nur, solange ich rede.'], greift: ['Sie sehen aus wie jemand mit Potenzial!', 'Moment! Sie wollten doch gerade reich werden!'],
     calm: ['Kein Mindset, die Leute.'], wake: ['Wo ist mein Kugelschreiber?'], task: ['Networking! Endlich!'],
   }, { quits: true }),

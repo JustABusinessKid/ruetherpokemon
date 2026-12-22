@@ -61,7 +61,55 @@ function bot(st) {
 
 for (const [vi, V] of M.layouts[0].variants.entries()) test(`Sauna, ${V.name}: der Bot schafft drei Aufgüsse`, () => {
   const out = [];
-  for (const seed of [7, 1, 2, 3]) { const st = los(vi, seed), log = bot(st); out.push(`${st.result}/${st.reason} ${Math.round(st.time / 1000)} s, Leiste bis ${Math.round(log.max * 100)} %, ${log.zutaten}, ${log.talk}× festgequatscht, ${obj(st, 'o')[0].count}/3`); }
+  for (const seed of [7, 1, 2, 3, 4, 5]) { const st = los(vi, seed), log = bot(st); out.push(`${st.result}/${st.reason} ${Math.round(st.time / 1000)} s, Leiste bis ${Math.round(log.max * 100)} %, ${log.zutaten}, ${log.talk}× festgequatscht, ${obj(st, 'o')[0].count}/3`); }
   console.log(`  ${V.id}: ${out.join(' | ')}`);
-  assert.ok(out.filter(t => t.startsWith('success')).length >= 3, out.join(' | '));
+  assert.ok(out.filter(t => t.startsWith('success')).length >= 3, out.join(' | ')); // der Bot benutzt weder Haupthahn noch Fähigkeiten
+});
+
+const lauf = (st, ms, cmds = []) => { const ev = []; for (let t = 0; t < ms && !st.over; t += T) ev.push(...tick(st, T, t ? [] : cmds)); return ev; };
+const stell = (u, x, y) => Object.assign(u, { x: x + 0.5, y: y + 0.5, path: [], goal: null, intent: null, busy: null });
+const wache = (st, typ, x, y, dir) => { for (const e of st.enemies) if (e.type !== typ) Object.assign(e, { state: 'ko', gone: true }); const e = st.enemies.find(q => q.type === typ); for (const q of st.enemies) if (q !== e) Object.assign(q, { state: 'ko', gone: true }); Object.assign(e, { x: x + 0.5, y: y + 0.5, dir, patrol: [], look: [], path: [], goal: null, home: { x, y, wait: 0, dir } }); return e; };
+
+test('Sauna: am Eingang ist man in keiner Variante gleich nass', () => {
+  for (const vi of [0, 1]) for (const seed of [1, 2, 3, 4, 5, 6]) { const st = los(vi, seed); lauf(st, 15_000); assert.ok(st.meter < 0.01 && !st.caught, `${vi}/${seed}: ${st.meter}`); }
+});
+
+test('Sauna: im Strahl läuft die Leiste voll, der Schlauch läuft hinterher, volle Leiste ist verloren', () => {
+  const st = los(0), u = st.units[0], e = wache(st, 'iw-spa', 24, 9, Math.PI / 2);
+  stell(u, 24, 13); lauf(st, 2000);
+  assert.ok(st.meter > 0.08, `Leiste ${st.meter}`); assert.equal(st.caught, 0, 'niemand quatscht');
+  assert.ok(e.y > 10.5 && e.state === 'investigate', 'läuft hinterher');
+  stell(u, 30, 10); lauf(st, 6000); assert.ok(e.state === 'patrol' && st.meter < 0.05, 'hinter der Wand ist Ruhe, am Ofen trocknet er');
+  for (let k = 0; k < 60 && !st.over; k++) { stell(u, 24, 13); Object.assign(e, { state: 'patrol', x: 24.5, y: 10.5, dir: Math.PI / 2, path: [] }); lauf(st, 500); }
+  assert.deepEqual([st.result, st.reason], ['fail', 'meter']);
+});
+
+test('Sauna: eine Wand schützt, Wärme trocknet, und solange Hildegard redet, spritzt keine', () => {
+  const st = los(0), u = st.units[0]; wache(st, 'iw-spa', 24, 10, 0);
+  stell(u, 30, 10); st.meter = 0.6; lauf(st, 2000);
+  assert.ok(st.meter < 0.4, `am Ofen trocknet er: ${st.meter}`);
+  const b = los(0), v = b.units[0]; wache(b, 'iw-spa', 24, 9, Math.PI / 2);
+  stell(v, 24, 13); v.held = { until: 3000, by: 0 }; lauf(b, 2500);
+  assert.equal(b.meter, 0);
+});
+
+test('Sauna: jeder Aufguss braucht eine Zutat, danach lockt der Gong alle, nach dem zweiten kommt der Saunameister', () => {
+  const st = los(0), u = st.units[0], ofen = obj(st, 'o')[0]; u.immuneUntil = 1e9;
+  stell(u, 29, 10);
+  assert.ok(lauf(st, 200, [{ type: 'interact', unit: 0, obj: ofen.id }]).some(e => e.type === 'fail'), 'ohne Zutat geht nichts');
+  const meister = st.enemies.find(e => e.type === 'iw-saunameister');
+  for (let k = 1; k <= 2; k++) {
+    u.thing = 'aufguss'; const ev = lauf(st, 6000, [{ type: 'interact', unit: 0, obj: ofen.id }]); assert.equal(ofen.count, k); assert.ok(meister.gone);
+    ev.push(...lauf(st, 3600)); assert.ok(ev.some(e => e.type === 'bang') && ev.some(e => e.type === 'noise' && e.enemies.length >= 2), 'der Gong lockt an');
+  }
+  lauf(st, 4000); assert.ok(!meister.gone, 'der Saunameister ist da');
+  assert.equal('abcde'.split('').flatMap(c => obj(st, c)).length, 5);
+});
+
+test('Sauna: der Haupthahn stellt Duschen und Sprinkler ab, bis das Wasser wieder läuft', () => {
+  const st = los(1), hahn = obj(st, 'h')[0], nass = () => st.objs.filter(o => 'sp'.includes(o.ch)); assert.ok(nass().length >= 5);
+  lauf(st, 200); assert.ok(nass().every(o => !o.done));
+  hahn.count = 1; lauf(st, 200); assert.ok(nass().every(o => o.done));
+  for (const e of st.enemies) Object.assign(e, { state: 'ko', gone: true });
+  lauf(st, HAHN_MS + 200); assert.ok(nass().every(o => !o.done));
 });

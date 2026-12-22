@@ -17,7 +17,7 @@ const eigen = {
     const h = alle(st, 'h')[0], ofen = alle(st, 'o')[0];
     if (h && h.count > S.hahn) { S.hahn = h.count; S.bis = st.time + HAHN_MS; melde(ev, 'Das Wasser ist weg. Bis es jemand merkt.'); }
     if (S.bis && st.time >= S.bis) { S.bis = 0; melde(ev, 'Es gluckert in den Rohren: Das Wasser läuft wieder.'); }
-    for (const o of alle(st, 'sp')) o.done = S.bis > 0;
+    for (const o of alle(st, 'sp')) o.done = S.bis > 0 || !!u.held; // Haupthahn zu; und wer gerade festgequatscht wird, steht nicht auch noch unter der Dusche
     if (ofen.count > S.guss) {
       S.guss = ofen.count;
       if (S.guss === 2) for (const n of S.spaeter) n.ab = st.time + 6000; // der Saunameister kommt persönlich, sobald zwei Aufgüsse gelaufen sind
@@ -27,9 +27,8 @@ const eigen = {
     for (const e of st.enemies) {
       const k = STRAHL[e.type];
       if (!k || e.calmUntil > st.time || u.held || u.immuneUntil > st.time || !K.sieht(st, e, u)) continue; // solange Hildegard redet, spritzt keine dazwischen
-      const d = K.dist(e, u);
-      st.meter = Math.min(1, st.meter + k * (1 - 0.5 * Math.min(1, d / 5)) * dt / 1000);
-      if (st.time >= (S.jagt[e.i] || 0) && e.state !== 'task') { // hinterher: der Strahl folgt dorthin, wo er ihn gerade sieht
+      st.meter = Math.min(1, st.meter + k * (1 - 0.5 * Math.min(1, K.dist(e, u) / 5)) * dt / 1000);
+      if (st.time >= (S.jagt[e.i] || 0) && e.state !== 'task') { // hinterher, dorthin, wo sie ihn gerade sieht; nass macht nur, was der Kegel zeigt
         if (!S.jagt[e.i] || st.time > S.jagt[e.i] + 2500) sagt(ev, e, K.line(st, e, 'talk'));
         S.jagt[e.i] = st.time + 400;
         K.investigate(st, e, u, 0.4);
@@ -90,7 +89,7 @@ export const sauna = buehne('spa', {
     id: 'grundreinigung', name: 'Grundreinigung', desc: 'Nur zwei Schläuche sind unterwegs, dafür testet die Haustechnik heute die Sprinkler: Im Flur und im Ostflur regnet es im Takt. Hildegard hat sich mit einem Handtuch in den Ostflur gesetzt und wartet.',
     patch: [[15, 21, 'p'], [20, 21, 'p'], [23, 18, 'p'], [23, 12, 'p']],
     enemies: [
-      { type: 'iw-spa', at: [6, 20], dir: 0, patrol: [[7, 19, 3000, 90], [3, 21, 3000, 0], [10, 22, 3000, 0]] },
+      { type: 'iw-spa', at: [23, 22], dir: 180, patrol: [[23, 22, 2500, 180], [29, 21, 2500, 180], [24, 15, 2500, 90]] },
       { type: 'iw-spa', at: [29, 5], dir: 180, patrol: [[29, 5, 3000, 180], [24, 5, 3000, 90], [24, 14, 3000, 270]] },
       { type: 'putzkraft', at: [18, 22], dir: 0, talks: 4000, patrol: [[20, 23, 3000, 0], [14, 22, 3000, 180]] },
       { type: 'hildegard', at: [25, 9], dir: 90, talks: 4500, look: [90, 270] },
