@@ -15,7 +15,7 @@ const SCHOEN = 'schoen';
 const SCHATTEN = { eins: [{ draussen: false }, { ort: ['kind:poolbar', 'kind:terrasse', 'kind:bar', 'baumplatz'] }] };
 const STILL = ['salinen', 'zierbecken', 'zentropia-garten', 'baumplatz', 'minigolf', '@zimmer', 'spa', 'dach-lobby'];
 const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
-const STAPEL = [[44, 96], [60, 105], [38, 110]];
+const STAPEL = [[44, 98], [61, 103], [39, 110]];
 // Gedränge: an einem der Orte, in denen die Gruppe steht, sind viele Figuren (ein Raum zählt seine Bereiche mit)
 const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= ab);
 

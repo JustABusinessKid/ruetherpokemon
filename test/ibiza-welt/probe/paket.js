@@ -1,7 +1,17 @@
 // Probe-Paket (nur für Tests, im Spiel nie eingehängt): benutzt jeden Baustein des Welt-Rahmens einmal, als lauffähiges Beispiel.
 // Gleiche Form wie js/ibiza/<paket>/index.js. Bilder: nur vorhandene aus art/ und sprites/. Kein Inhalt der 33 Punkte.
 // Orte und Stellen: js/ibiza/orte.gen.js (docs/ibiza-welt.md „Ortsverzeichnis“).
-import { platzArt } from '../../../js/ibiza/kern.js';
+import { platzArt, REG, installPaket } from '../../../js/ibiza/kern.js';
+
+// >>> ibiza:weltlauf  Warum: Die Tests des Rahmens zählen genau (Ereignisse, Themenabend am Montag, Ansagen). Sobald ein Inhalts-Paket fertig ist, liefe sein Inhalt
+// mit: Das Probe-Paket läuft in Node deshalb allein mit dem Grundpaket, so wie zu der Zeit, als alle Pakete leer waren. Keine Prüfung ändert sich.
+if (!globalThis.window) {
+  const basis = REG.pakete.get('basis');
+  for (const v of Object.values(REG)) if (v instanceof Map) v.clear(); else if (Array.isArray(v)) v.length = 0;
+  for (const wt of Object.keys(REG.themen)) delete REG.themen[wt];
+  if (basis) installPaket(basis);
+}
+// <<<
 
 const raum = ['############', '#PP........#', '#....g.....#', '#..........#', '############'];
 

@@ -42,6 +42,7 @@ export function createUi(stage, welt) {
     platz: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}${b.bis ? ` Bis ${esc(b.bis)}.` : ''}</p><div class="iw-fuss">${b.frei ? `<button data-a="platz" class="primary">${esc(b.knopf)}</button>` : ''}${b.nutzen ? `<button data-a="platz" data-id="nutzen" class="primary">${esc(b.nutzen)}</button>` : ''}${b.mein ? '<button data-a="platz">Freigeben</button>' : ''}${b.raeumen ? `<button data-a="platz" data-id="raeumen">${esc(b.raeumen)}</button>` : ''}${b.nehmen ? `<button data-a="platz" data-id="nehmen">${esc(b.nehmen)}</button>` : ''}</div>`,
     fahrzeug: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-fuss">${b.ok ? `<button data-a="einsteigen" class="primary">${esc(b.knopf)}${b.kostet ? ` (${esc(b.kostet)})` : ''}</button>` : ''}<button data-a="zu">Lieber nicht</button></div>`,
     mission: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p>${b.ok ? `<p class="iw-text"><b>${fmt(b.sats)} Sats</b>${b.neu ? '' : ' (schon geschafft)'}</p><div class="iw-fuss"><button data-a="los" class="primary">Los</button><button data-a="zu">Später</button></div>` : ''}`,
+    // >>> ibiza:weltlauf  Warum: Der Test-Knopf zeigte nur die ersten 40 Ereignisse; zusammen haben die Pakete mehr, und jedes seltene Ereignis muss anspringbar sein (ohne slice)
     test: () => { const L = welt.lage, s = welt.stand; return `${kopf('Welt stellen (Test)')}
       <p class="iw-text">${esc(WT_NAME[WT[L.wt]])}, ${esc(L.zeit)} · Tag ${L.tag} · ${esc(L.sig)}</p>
       <div class="iw-fuss">${PHASEN.map(p => `<button data-a="zeit" data-id="${p.von}">${esc(p.name)}</button>`).join('')}</div>
@@ -49,7 +50,8 @@ export function createUi(stage, welt) {
       <div class="iw-fuss">${['schoen', 'regen', 'flut', 'nachflut'].map(w => `<button data-a="wetter" data-id="${w}">${w}</button>`).join('')}<button data-a="wetter" data-id="">Wetter nach Plan</button></div>
       <div class="iw-werte regler">${[...REG.groessen].map(([id, G]) => `<label><b>${esc(G.name)}</b><input type="range" min="0" max="100" value="${Math.round(s.werte[id])}" data-wert="${esc(id)}"></label>`).join('')}</div>
       <div class="iw-fuss"><button data-a="gib">Alle Dinge +1</button><button data-a="band">Bändchen wechseln</button><button data-a="neu">Stand zurücksetzen</button></div>
-      ${REG.ereignisse.size ? `<h4>Zum nächsten Ereignis springen</h4><div class="iw-fuss">${[...REG.ereignisse.values()].slice(0, 40).map(E => `<button data-a="ereignis" data-id="${esc(E.id)}">${esc(E.name || E.id)}</button>`).join('')}</div>` : ''}`; },
+      ${REG.ereignisse.size ? `<h4>Zum nächsten Ereignis springen</h4><div class="iw-fuss">${[...REG.ereignisse.values()].map(E => `<button data-a="ereignis" data-id="${esc(E.id)}">${esc(E.name || E.id)}</button>`).join('')}</div>` : ''}`; },
+    // <<<
   };
   function zeigeBlatt(b) {
     test = false;

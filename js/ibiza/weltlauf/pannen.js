@@ -1,7 +1,6 @@
 // Ibiza-Welt, Paket „weltlauf“, Punkt 31, zweiter Teil: Ereignisse, die etwas kaputt machen oder verschieben. Stromausfall, Feueralarm,
 // Poolsperrung, Wespenplage, Sandsturm, Magenverstimmung, Streik der Animation, Fluglotsenstreik. Alle gewürfelt (chance je Urlaubstag).
 // Jeder Block: Ansage, Figuren, sichtbare Änderung an Orten, geänderte Zugänge und Karten, Mitmachen mit Folge, Nachwirkung am nächsten Tag.
-import { wirke } from '../kern.js';
 import { BILD, TON, INNEN, auftritt, gross, jeTag, lief, klangAn, zugangAn, orteDerArt, orteMitTag, vereine } from './hilfe.js';
 
 const waehrend = id => ({ ereignis: `weltlauf-${id}` }), ohne = id => ({ nicht: waehrend(id) });
@@ -36,7 +35,7 @@ const strom = {
     { id: 'weltlauf-sicherung', karte: 'personal', at: [12, 11], name: 'Sicherungskasten', bild: BILD('sicherung'), zeichen: 'hand', wenn: SA, rede: [
       { wenn: { nicht: { einmal: 'weltlauf-hebel' } }, sagt: 'Der Kasten summt zufrieden. Nicht mehr anfassen.' },
       { sagt: 'Drei Hebel. Beschriftet mit „Eis“, „Licht“ und „Nicht anfassen“. Alle drei stehen auf Aus.', wahl: [...HEBEL.map(h => ({ text: `„${h}“ umlegen`,
-        wirkung: k => wirke(heuteHebel(k) === h ? { einmal: 'weltlauf-hebel', sats: 400, ruf: { personal: 4 }, flag: { 'weltlauf-h-strom': true }, sammle: { 'weltlauf-momente': 'weltlauf-m-strom' }, ton: TON.summen, effekt: { art: 'blitzt', ms: 300 }, ...HILFE, tagebuch: 'Den Strom wieder angeschaltet. Mit dem richtigen Hebel.' } : { laune: -4, erholung: -3, pegel: -10, ton: 'knall', effekt: [{ art: 'blitzt', farbe: '#9fd0ea' }, { art: 'bebt', gruppe: true }, { art: 'steigt', was: 'rauch', gruppe: true }] }, k),
+        wirkung: [{ wenn: k => heuteHebel(k) === h, wirkung: { einmal: 'weltlauf-hebel', sats: 400, ruf: { personal: 4 }, flag: { 'weltlauf-h-strom': true }, sammle: { 'weltlauf-momente': 'weltlauf-m-strom' }, ton: TON.summen, effekt: { art: 'blitzt', ms: 300 }, ...HILFE, tagebuch: 'Den Strom wieder angeschaltet. Mit dem richtigen Hebel.' } }, { wenn: k => heuteHebel(k) !== h, wirkung: { laune: -4, erholung: -3, pegel: -10, ton: 'knall', effekt: [{ art: 'blitzt', farbe: '#9fd0ea' }, { art: 'bebt', gruppe: true }, { art: 'steigt', was: 'rauch', gruppe: true }] } }],
         sagt: k => (heuteHebel(k) === h ? 'Klack. Es summt. Irgendwo jubelt ein Kühlschrank.' : 'Es knallt. Die Haare stehen. Falscher Hebel.') })), { text: 'Finger weg' }] }] },
     { id: 'weltlauf-tauende-minibar', ort: '@zimmer', platz: 'minibar', name: 'Tauende Minibar', zeichen: 'tropfen', wenn: { ...SA, einmal: 'weltlauf-minibar' }, rede: [{ sagt: 'Die Minibar tropft. Drei Dosen, zwei Schokoriegel, eine Entscheidung.', wahl: [
       { text: 'Alles einpacken und runter an die Bar', sagt: 'Im Dunkeln, durchs Treppenhaus, mit Tasche.', wirkung: { einmal: 'weltlauf-minibar' }, tun: { aktivitaet: 'weltlauf-minibar' } },
@@ -112,7 +111,7 @@ const pool = {
           { text: 'Tipp abgeben: ein Handtuch', sagt: '„Es ist IMMER auch ein Handtuch.“' }, { text: 'Weiter so.' }] }] },
     { id: 'weltlauf-ratlos', name: 'Ratloser Badegast', n: 6, versatz: 10, look: { hand: 'handtuch' }, tag: auftritt({ ort: 'pool-palace', wenn: PS, tut: 'steht am Absperrband' }), nah: [{ r: 3, sagt: ['Ich hab um sechs reserviert!', 'Es blubbert. Seit einer Stunde.', 'Angeblich ein Krokodil.'], einmal: 'tag' }], plausch: [['Was ist es?', 'Ich hab Zähne gesehen.'], ['Gehen wir ans Meer?', 'Da ist Sand.']] },
   ],
-  punkte: [{ id: 'weltlauf-poolband', ort: 'pool-palace', platz: 'einstieg', jede: true, passiv: true, bild: BILD('absperrung'), wenn: PS }, ...[[46, 97], [52, 101], [43, 107], [57, 104]].map((at, i) => ({ id: `weltlauf-poolband-${i}`, karte: 'out', at, passiv: true, bild: BILD('absperrung'), wenn: PS }))],
+  punkte: [{ id: 'weltlauf-poolband', ort: 'pool-palace', platz: 'einstieg', jede: true, passiv: true, bild: BILD('absperrung'), wenn: PS }, ...[[43, 99], [53, 103], [42, 106], [56, 104]].map((at, i) => ({ id: `weltlauf-poolband-${i}`, karte: 'out', at, passiv: true, bild: BILD('absperrung'), wenn: PS }))],
   sammlungen: moment('pool', 'Den Pool gerettet', 'Es war nicht das, was alle dachten.', 'Wenn der große Pool gesperrt ist, dem Taucher helfen.'),
   post: [{ id: 'pool', wenn: { flag: 'weltlauf-g-pool' }, text: k => `Fundsache mit Schleife: „Fürs Rausholen.“ Gemeint ist ${jeTag(POOLGRUND, { l: { tag: k.l.tag - 1 } }, 'pool')[0]}. Es ist nur ein Foto davon. Glück gehabt.`, wirkung: { sats: 300, laune: 4 } }],
   sprueche: [{ wenn: PS, wer: 'viktor', sagt: ['Der Pool ist zu. Endlich hört hier jemand auf mich.', 'Gesperrt. Ein guter Tag.'] }, { wenn: PS, wer: 'christian', sagt: 'Ein Pool weniger. Das Angebot sinkt, die Liegen steigen.' }],
@@ -143,7 +142,7 @@ const wespen = {
 };
 
 // ---------- Sandsturm: danach liegt bis zum Abend Sand auf der Anlage, und der Wind hat etwas freigelegt ----------
-const SS = waehrend('sandsturm'), SAND = [[46, 95], [70, 88], [58, 96], [84, 72], [52, 112], [96, 178], [108, 186]], OFFEN = ['pool-palace', 'pool-ovalada', 'garten-palace', ...orteMitTag('strand'), ...orteDerArt('platz', 'poolbar')];
+const SS = waehrend('sandsturm'), SAND = [[45, 94], [69, 91], [58, 95], [86, 70], [53, 110], [90, 184], [108, 184]], OFFEN = ['pool-palace', 'pool-ovalada', 'garten-palace', ...orteMitTag('strand'), ...orteDerArt('platz', 'poolbar')];
 const nachSturm = k => lief('weltlauf-sandsturm')(k);
 const sturm = {
   ereignisse: [{ id: 'weltlauf-sandsturm', name: 'Sandsturm', chance: 0.12, von: ['13:00', '18:00'], dauer: 45, wenn: { wetter: 'schoen' }, text: 'Der Himmel wird orange. Sandsturm! Alles, was nicht festgebunden ist, zieht um.', tagebuch: 'Sandsturm. Sand im Getränk, im Schuh, im Gespräch.', wirkung: [{ wenn: { draussen: true }, wirkung: { effekt: [{ art: 'fliegt', gruppe: true, was: 'handtuch', farbe: '#3F8EF5', n: 7, r: 7, pfuetze: false }, { art: 'bebt', gruppe: true }] } }] }],
@@ -177,7 +176,7 @@ const magen = {
           { text: 'Nichts. Noch.', sagt: 'Er schreibt „noch“ auf.' }] }] },
   ],
   punkte: [
-    ...[['a', 'out', [54, 47]], ['b', 'la-sal', [5, 6]], ['c', 'lobby-palace', [33, 5]], ['d', 'out', [164, 124]], ['e', 'sa-prunera', [23, 27]]].map(([x, karte, at]) => ({ id: `weltlauf-spender-${x}`, karte, at, name: 'Desinfektion', bild: BILD('spender'), zeichen: 'tropfen', wenn: MV, tun: { wirkung: { zustand: { [SAUBER]: 180 }, ton: 'tap' }, sagt: 'Kalt, glitschig, vernünftig. Die Tür geht jetzt auf.' } })),
+    ...[['a', 'out', [53, 47]], ['b', 'la-sal', [5, 6]], ['c', 'lobby-palace', [33, 5]], ['d', 'out', [164, 124]], ['e', 'sa-prunera', [23, 27]]].map(([x, karte, at]) => ({ id: `weltlauf-spender-${x}`, karte, at, name: 'Desinfektion', bild: BILD('spender'), zeichen: 'tropfen', wenn: MV, tun: { wirkung: { zustand: { [SAUBER]: 180 }, ton: 'tap' }, sagt: 'Kalt, glitschig, vernünftig. Die Tür geht jetzt auf.' } })),
     { id: 'weltlauf-schonkost', ort: 'lobby-palace.piacere', platz: 'theke', i: 1, name: 'Schonkost', zeichen: 'teller', wenn: MV, tun: { karte: 'weltlauf-schonkost' } }],
   karten: { 'weltlauf-schonkost': { name: 'Schonkost', text: 'Alles beige. Alles leise.', ort: 'lobby-palace.piacere', ai: true, warte: 1, ruf: 'personal', art: 'essen', platz: 'theke', posten: [
     { id: 'weltlauf-zwieback', name: 'Zwieback', text: 'Klingt lauter, als er schmeckt.', wirkung: { satt: 14, laune: -1 }, sagt: 'Staubt.' }, { id: 'weltlauf-kamille', name: 'Kamillentee', text: 'Hilft. Sagt Hildegard. Also hilft es.', wirkung: { ende: GRUMMEL, flagWeg: 'weltlauf-h-magen', erholung: 4 }, sagt: 'Warm. Ruhig da drin. Endlich.' },

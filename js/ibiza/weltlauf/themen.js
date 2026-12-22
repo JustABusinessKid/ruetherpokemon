@@ -56,7 +56,7 @@ const heuteThema = k => THEMEN.find(t => t.wt === WT[k.l.wt]);
 const SPASS = { zaehle: 'weltlauf-themenspass', 'weltlauf-stimmung': 8, 'weltlauf-trubel': 14 };   // wer mitmacht, nimmt etwas mit
 
 // ---------- Deko: dieselben Stellen, jeden Abend anders bestückt (reine Kulisse) ----------
-const WEG = [[80, 62], [84, 68], [88, 74], [92, 78], [70, 84], [62, 88]];   // Lichterweg von der Lobby zum Theater und zum Pool
+const WEG = [[82, 60], [86, 64], [89, 73], [87, 79], [70, 86], [62, 86]];   // Lichterweg von der Lobby zum Theater und zum Pool
 const deko = t => [
   { id: `weltlauf-deko-${t.kurz}-theater`, ort: 'the-stage', platz: 'schirm', jede: true, passiv: true, bild: BILD(`deko-${t.kurz}`), wenn: { thema: t.id } },
   { id: `weltlauf-deko-${t.kurz}-bar`, ort: 'gavina', platz: 'tisch', jede: true, passiv: true, bild: BILD(`tisch-${t.kurz}`), wenn: { thema: t.id } },
@@ -67,8 +67,8 @@ const deko = t => [
 ];
 // Stand und Station stehen am Theater; bei Regen dieselben in der Salinas-Halle
 const zweimal = (id, p, aussen, innen) => [{ ...p, id, karte: 'out', at: aussen, wenn: { ...p.wenn, nicht: { wetter: NASS } } }, { ...p, id: `${id}-innen`, karte: 'lobby-palace', at: innen, wenn: { ...p.wenn, wetter: NASS } }];
-const stand = t => zweimal(`weltlauf-stand-${t.kurz}`, { name: `Stand: ${t.name}`, bild: BILD('themenstand'), zeichen: 'glas', wenn: { thema: t.id }, tun: { karte: `weltlauf-karte-${t.kurz}` } }, [96, 80], [12, 14]);
-const station = (t, name, bild, rede) => zweimal(`weltlauf-station-${t.kurz}`, { name, bild: BILD(bild), zeichen: 'stern', wenn: { thema: t.id }, rede }, [99, 78], [15, 13]);
+const stand = t => zweimal(`weltlauf-stand-${t.kurz}`, { name: `Stand: ${t.name}`, bild: BILD('themenstand'), zeichen: 'glas', wenn: { thema: t.id }, tun: { karte: `weltlauf-karte-${t.kurz}` } }, [95, 85], [12, 14]);
+const station = (t, name, bild, rede) => zweimal(`weltlauf-station-${t.kurz}`, { name, bild: BILD(bild), zeichen: 'stern', wenn: { thema: t.id }, rede }, [91, 85], [15, 13]);
 const passend = { wenn: { zustand: 'weltlauf-passend' }, sperre: 'Nur für passend Angezogene.' };
 const karte = (t, text, posten) => ({ name: `Stand: ${t.name}`, text, ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'weltlauf-spezial', posten });
 

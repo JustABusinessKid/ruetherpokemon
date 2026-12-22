@@ -257,6 +257,15 @@ def muschel(d):
         r(d, x, 11, x, 23, (210, 110, 146))
 
 
+def flamingo(d):
+    r(d, 15, 20, 15, 29, RED_D); r(d, 13, 29, 16, 29, RED_D); r(d, 17, 20, 17, 23, RED_D); r(d, 16, 23, 17, 24, RED_D); r(d, 9, 13, 21, 19, PINK); r(d, 7, 14, 9, 17, PINK); r(d, 11, 15, 17, 17, (226, 116, 152)); r(d, 20, 5, 22, 15, PINK); r(d, 20, 3, 25, 6, PINK); r(d, 25, 5, 27, 7, BLACK); r(d, 23, 4, 23, 4, INK)
+
+
+def torte(d):           # Hochzeitstorte, drei Stöcke
+    r(d, 5, 20, 26, 27, CREAM); r(d, 8, 13, 23, 19, WHITE); r(d, 11, 7, 20, 12, CREAM); r(d, 5, 20, 26, 21, PINK); r(d, 8, 13, 23, 14, PINK); r(d, 11, 7, 20, 8, PINK); r(d, 3, 28, 28, 29, GREY)
+    r(d, 13, 2, 14, 6, BLACK); r(d, 17, 2, 18, 6, WHITE); r(d, 13, 1, 13, 1, PINK); r(d, 9, 23, 11, 25, RED); r(d, 20, 23, 22, 25, RED); r(d, 14, 16, 17, 17, RED)
+
+
 # ---------- Kleidung als Overlay ums Gesicht (gezeichnet 40 x 40 um die Kopfmitte, das Gesicht bleibt frei) ----------
 def piratenhut(d):
     r(d, 3, 4, 28, 7, BLACK); r(d, 7, 1, 24, 4, BLACK); r(d, 1, 6, 4, 7, BLACK); r(d, 27, 6, 30, 7, BLACK); r(d, 14, 2, 17, 4, WHITE); r(d, 15, 5, 16, 5, WHITE); r(d, 3, 7, 28, 7, GOLD)
@@ -286,8 +295,18 @@ BILDER = {
     "bus": bus, "feuerwehrauto": feuerwehrauto, "braut": braut, "braeutigam": braeutigam, "bogen": bogen, "junggeselle": junggeselle, "feuerwehr": feuerwehr, "wespen": wespen, "kerze": kerze,
     "absperrung": absperrung, "sicherung": sicherung, "teleskop": teleskop, "sand": sand, "spender": spender, "sandsack": sandsack, "pfuetze": pfuetze, "schlamm": schlamm, "liege-treibt": liege_treibt,
     "flipflop": flipflop, "ente": ente, "flaschenpost": flaschenpost, "schwimmfluegel": schwimmfluegel, "muschel": muschel, "piratenhut": piratenhut, "hasenohren": hasenohren,
-    "sprinkler": sprinkler, "liegenstapel": liegenstapel,
+    "sprinkler": sprinkler, "liegenstapel": liegenstapel, "flamingo": flamingo, "torte": torte,
 }
+GROSS = {"bus": 4, "feuerwehrauto": 4, "bogen": 3}  # was draußen größer als ein Punkt sein muss: n x n Kacheln <name>-<zeile><spalte> (gross() in hilfe.js)
+
+
+def kacheln(name, n):
+    im = Image.open(OUT / f"{name}.png").resize((64 * n, 64 * n), Image.NEAREST)
+    for i in range(n * n):
+        z, s = divmod(i, n)
+        im.crop((s * 64, z * 64, s * 64 + 64, z * 64 + 64)).save(OUT / f"{name}-{z}{s}.png")
+    print("ok", name, n * n, "Kacheln")
+
 OHNE_KONTUR = {"wespen", "pfuetze", "schlamm", "sand"}  # Flächen am Boden und der Schwarm wirken ohne Rand besser
 
 if __name__ == "__main__":
@@ -295,3 +314,5 @@ if __name__ == "__main__":
         im, d = new()
         BILDER[name](d)
         finish(im, name, kontur=name not in OHNE_KONTUR)
+        if name in GROSS:
+            kacheln(name, GROSS[name])
