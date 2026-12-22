@@ -496,6 +496,11 @@ export function male(g, fig, p, x, y, t, api, k = 1) {
   const hopst = bw === 'jubelt' ? -Math.abs(Math.sin(t / 110 + fig.seed)) * 3 : bw === 'wippt' ? Math.round(Math.sin(t / 240 + fig.seed)) : 0, schiebt = bw === 'tanzt' ? Math.round(Math.sin(t / 200 + fig.seed) * 1.5) : 0;
   if (nass) { g.fillStyle = 'rgba(255,255,255,.55)'; const r = 6 + Math.sin(t / 300 + fig.seed) * 1.5; g.fillRect(Math.round(x - r * u), Math.round(y - 5 * u), Math.round(2 * r * u), u); }
   else { g.fillStyle = 'rgba(24,38,46,.28)'; g.fillRect(Math.round(x - 5 * u), Math.round(y - u), 10 * u, 2 * u); }
+  // >>> ibiza:familie  Warum: Eine gezeichnete Figur (bild) stand auch auf Stuhl und Liege aufrecht da und hielt immer dasselbe in der Hand.
+  // bilder: { sitzt, liegt, <name> } an der Figur = weitere PNGs derselben Figur, gewählt am Planeintrag (als: { ansicht: '<name>' }) oder nach der Haltung
+  const anders = fig.def.bilder && ((!p.geht && fig.def.bilder[L.ansicht]) || fig.def.bilder[p.haltung]), abild = anders && api.img(`art/${anders}.png`);
+  if (abild) { const s = 30 * k; g.drawImage(abild, Math.round(x - s / 2 + schiebt * u), Math.round(y - s + 2 + hopst * u), s, s); return; }
+  // <<<
   if (bild) { const s = 30 * k; g.drawImage(bild, Math.round(x - s / 2 + schiebt * u), Math.round(y - s + 2 + hopst * u), s, s); return; }
   if (liegt) { g.save(); g.translate(Math.round(x), Math.round(y - 3 * u)); g.rotate(-Math.PI / 2); g.translate(-Math.round(x), -Math.round(y) - 8 * u); }
   x += schiebt * u; y += hopst * u;

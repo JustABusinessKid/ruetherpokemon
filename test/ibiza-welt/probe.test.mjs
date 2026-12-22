@@ -21,6 +21,10 @@ const male = (v, sicht = { x0: 0, y0: 0, x1: 224, y1: 224 }, t = 1000) => { cons
 const wo = (T, id) => { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage); return p && [p.x, p.y]; };
 
 test('Probe-Paket besteht die Pflichtprüfungen des Rahmens', () => { pruefePaket('probe', { ohneDateien: true }); pruefeNaehte(); });
+// >>> ibiza:familie  Warum: Ab hier zählen die Prüfungen Sprechblasen, Handtücher und Wartende und meinen nur das Probe-Paket (siehe
+// figuren.test.mjs): Die Figuren der anderen Pakete gehen vorher aus der Welt. Die Nähte oben sind da schon geprüft, keine Prüfung ist geändert.
+test('Für die Probe: nur die Figuren des Probe-Pakets sind in der Welt', () => { for (const [id, f] of [...K.REG.figuren]) if (f.paket !== 'probe') K.REG.figuren.delete(id); K.REG.stand++; assert.ok(K.REG.figuren.size > 5); });
+// <<<
 
 test('Welt starten: Startausstattung, eigenes Zimmer, Uhr und Ort in der Anzeige, Stand wird gesichert', () => {
   const T = frisch(), v = T.view('out', 55, 48);

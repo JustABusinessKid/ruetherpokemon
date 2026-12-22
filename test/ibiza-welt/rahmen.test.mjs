@@ -53,8 +53,8 @@ test('Grundpaket besteht die Pflichtprüfungen; Verweise zwischen den Paketen st
 
 // Wer über den Notausgang eine gemeinsame Datei ändert, trägt seinen Block hier ein (Datei: Anzahl der Blöcke „>>> ibiza:<paket>“).
 test('Notausgang-Blöcke in gemeinsamen Dateien: vollständige Liste', () => {
-  const erwartet = { 'js/app.js': { welt: 3 }, 'js/quest/view.js': { welt: 3 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 } };
-  const dateien = ['js', 'js/quest', 'js/jahr', 'js/net', 'css', 'tools'].flatMap(d => readdirSync(new URL(`../../${d}`, import.meta.url)).filter(f => /\.(js|mjs|css|py)$/.test(f)).map(f => `${d}/${f}`));
+  const erwartet = { 'js/app.js': { welt: 3 }, 'js/quest/view.js': { welt: 3 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 }, 'js/ibiza/figuren.js': { familie: 1 }, 'js/ibiza/welt.js': { familie: 1 } };
+  const dateien = ['js', 'js/ibiza', 'js/quest', 'js/jahr', 'js/net', 'css', 'tools'].flatMap(d => readdirSync(new URL(`../../${d}`, import.meta.url)).filter(f => /\.(js|mjs|css|py)$/.test(f)).map(f => `${d}/${f}`));
   const gefunden = {};
   for (const f of dateien) for (const m of lies(f).matchAll(/>>> ibiza:([a-z]+)/g)) ((gefunden[f] ||= {})[m[1]] = (gefunden[f][m[1]] || 0) + 1);
   assert.deepEqual(gefunden, erwartet);
