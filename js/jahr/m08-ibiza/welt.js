@@ -46,7 +46,7 @@ export default {
   kopf: (z, api) => kopf(z, api.ibiza(), api.peek()?.sys),
   banner: (z, api) => {
     const s = stand(api.ibiza()), regen = schauer(z.now, 1).length > 0;
-    return { title: 'Playa Rüther', face: 'hildegard', line: z.tag.abreise && !s?.weg ? 'Heute geht es nach Hause. Theoretisch.' : regen ? wetter(z.now) : s?.da ? `Urlaubstag ${s.tag}. Die Liegen sind schon weg.` : 'Die Charter-Haunebu fliegt nach Ibiza. All inclusive.' };
+    return { title: 'Playa Rüther', face: 'hildegard', line: !s?.da ? 'Die Charter-Haunebu fliegt nach Ibiza. All inclusive.' : z.tag.abreise && !s.weg ? 'Heute geht es nach Hause. Theoretisch.' : regen ? wetter(z.now) : `Urlaubstag ${s.tag}. Die Liegen sind schon weg.` };
   },
 
   // ---------- Ibiza-Rüther: Sonnenbrand, Sonnenbrille, Hotelbändchen über dem echten Gesicht (css/jahr/m08-ibiza.css) ----------
@@ -84,7 +84,7 @@ export default {
       if (api.z.vorbei && !api.z.nach && safeLeeren(api)) dirty = true;
       if (dirty) api.save();
     },
-    on: { welt(e, api) { besuch(api, e); } },
+    on: { welt(e, api) { besuch(api, e); if (!e.rein) belohne(api, stand(api.ibiza())); } }, // beim Verlassen gleich, damit der Event-Screen es schon zeigt
     sync: api => { const n = stand(api.ibiza())?.funde; return n ? { playa: n } : null; },
   },
   online: { sync: { playa: v => (Number.isInteger(v) && v >= 0 && v <= 5000 ? v : null) } },

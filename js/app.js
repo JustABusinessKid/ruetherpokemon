@@ -1880,7 +1880,7 @@ const weltMelden = rein => JAHR.emit('welt', { rein, alben: [...(weltAlben || []
 // Weiter an der Stelle, an der man zuletzt war; der erste Besuch beginnt mit der Ankunft
 function weltBetreten() {
   weltMelden(true);
-  return ibizaAn(weltIbiza.anreise() || weltIbiza.stand.ort);
+  return ibizaAn(weltIbiza.anreise() || weltIbiza.stand.ort, 'Landung');
 }
 function weltVerlassen(grund = '') {
   questRun = null;
@@ -1912,21 +1912,21 @@ async function ibizaWeltLaden() {
   return weltIbiza;
 }
 // In die Welt (zurück) an eine Stelle { karte, x, y }; ohne Stelle am Haupteingang
-async function ibizaAn(ort, intro = false) {
+async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), sonst erst, wenn es dauert
   const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null, d = o && ibiza.outside.doors?.[o.karte];
   // jahr:m08-ibiza: Ist die Karte nicht zu bekommen (Netz weg nach einer Mission oder beim Schlafen), geht es heim statt in ein schwarzes Bild
-  let warte = null;
-  const run = questRun, tafel = setTimeout(() => { warte = ladeTafel('Einen Moment'); }, 700);
+  let warte = titel ? ladeTafel(titel) : null;
+  const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment'); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
   flying = true;
   const da = await karteDa(karteVonOrt(o));
-  clearTimeout(tafel); warte?.remove(); flying = false;
-  if (questRun !== run) return;
-  if (!da) { questScreen?.stop(); return weltVerlassen('Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.'); }
+  flying = false;
+  if (questRun !== run) return weg();
+  if (!da) { weg(); questScreen?.stop(); return weltVerlassen('Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.'); }
   questRun = null;
   ibiza.room = o && o.karte !== 'out' ? o.karte : null;
   if (ibiza.room) ibiza.back = d ? { x: d[0], y: d[1] } : { x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] };
   if (o) weltIbiza?.lande(o);
-  return startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: intro && !o });
+  try { await startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: false }); } finally { weg(); }
 }
 // Mission von einem Startpunkt: mit der Reisegruppe (Solo-Mission: stärkstes eigenes Exemplar, sonst Leih-Exemplar), danach zurück (endEvent)
 // >>> ibiza:missionen  Warum: Quest-Rennen aus der Welt heraus (mission.race.welt: allein oder zu zweit über die Lobby), feste Besetzung

@@ -51,7 +51,7 @@ export function wetter(t) {
 
 // ---------- Etappen: Belohnungen für Fortschritt, ohne eine Mission zu verraten ----------
 export const ETAPPEN = [
-  { id: 'eingecheckt', name: 'Eingecheckt', ziel: 'Einchecken', ab: s => s.eingecheckt || s.abenteuer > 0, lohn: { coins: 2 }, text: '2 Super-Münzen' },
+  { id: 'eingecheckt', name: 'Eingecheckt', ziel: 'Einchecken', ab: s => s.eingecheckt || (s.da && s.abenteuer > 0), lohn: { coins: 2 }, text: '2 Super-Münzen' },
   { id: 'abenteuer3', name: 'Drei Abenteuer', ziel: 'Drei Abenteuer erleben', ab: s => s.abenteuer >= 3, lohn: { rarity: 'episch', id: 'random' }, text: 'ein Rüther (Episch, Ibiza)' },
   { id: 'funde60', name: '60 Entdeckungen', ziel: '60 Entdeckungen im Album', ab: s => s.funde >= 60, lohn: { coins: 3 }, text: '3 Super-Münzen' },
   { id: 'abenteuer6', name: 'Sechs Abenteuer', ziel: 'Sechs Abenteuer erleben', ab: s => s.abenteuer >= 6, lohn: { rarity: 'episch', id: 'choice' }, text: 'Rüther nach Wahl (Episch, Ibiza)' },
@@ -111,7 +111,7 @@ export function kopf(z, w, sys) {
   const voll = (s?.alben || []).filter(([id]) => y.alben[id]).map(([id, n]) => ({ name: y.alben[id][0], n, von: y.alben[id][1] })).sort((a, b) => b.n / b.von - a.n / a.von)[0];
   const neu = s && y.vorher ? [[s.abenteuer - y.vorher.abenteuer, 'Abenteuer', 'Abenteuer'], [s.funde - y.vorher.funde, 'Entdeckung', 'Entdeckungen']].filter(([n]) => n > 0).map(x => zahl(...x)).join(', ') : '';
   // je Art die nächste Etappe; die Abreise erst ab ihrem Termin
-  const naechste = ['abenteuer', 'funde'].map(a => offen.find(e => e.id.startsWith(a))).concat(offen.find(e => e.id === 'eingecheckt'), heim ? offen.find(e => e.termin) : null).filter(Boolean), hat = ETAPPEN.filter(e => y.lohn[e.id]);
+  const naechste = ['eingecheckt', 'abenteuer', 'funde', heim && 'abgereist'].map(a => a && offen.find(e => e.id.startsWith(a))).filter(Boolean), hat = ETAPPEN.filter(e => y.lohn[e.id]);
   return {
     face: 'hildegard',
     title: z.nach ? (s?.weg ? 'Letzte Urlaubstage' : 'Abreise') : s?.da ? `Urlaubstag ${s.tag}` : 'Einmal alles inklusive',

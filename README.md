@@ -213,7 +213,9 @@ und ausbauen (die erste Pool-Fähigkeit wird ausgerüstet) und mit „Quest star
 starten (Auswahl: Mission, Karte, Spiegelung; leer = Zufall). „Stefan ruft"
 startet „Nie wieder duschen" und löst sofort die Kieser-Cutscene aus.
 
-## Ibiza-Welt (Vorschau fürs August-Update)
+## Ibiza-Welt (August 2027)
+
+Im normalen Spiel fliegt die Charter-Haunebu vom 1.8. bis 3.9.2027 hin (`docs/jahr/m08-ibiza.md`).
 
 Im Test-Modus startet „Ibiza erkunden (Vorschau August)“ die offene Karte „Playa Rüther“: das ganze Resort an der Playa d'en Bossa zum
 Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hotelplan (Meer unten) und 560 × 560 m groß.
@@ -250,7 +252,7 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   (`js/quest/ibiza-weather.js`, Flutkarte `art/ibiza/flood.png` aus `python tools/ibiza/flood.py`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
-- **Welt-Rahmen (lebendige Welt, noch hinter dem Debug-Einstieg):** Über der Vorschau läuft der Rahmen aus `js/ibiza/` auf dem
+- **Welt-Rahmen (lebendige Welt):** Über der Vorschau läuft der Rahmen aus `js/ibiza/` auf dem
   Ortsverzeichnis: Figuren mit Tagesablauf (Plätze nach Ankunft, Schlangen, Handtücher, zu zweit, Sprechblasen und Plausch), Gespräche,
   Orte mit Öffnungszeiten, Zugang und Karten (inklusive, Sats, Euro zum Tageskurs, Dinge), Urlaubszustand, Tasche und Kleidung,
   Sammlungen, Weltuhr mit eigener Urlaubszeit (Phasen, Themenabende, Ereignisse mehrmals am Tag und mit Augenblicken darin),

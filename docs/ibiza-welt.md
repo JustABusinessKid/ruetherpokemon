@@ -23,7 +23,8 @@ Inhalt: Regeln · Was Tiefe hier heißt · Die 33 Punkte · Aufbau · Entscheidu
 - Nichts verlangt, an einen echten Ort zu gehen oder nach 21 Uhr zu spielen. Uhrzeiten der Welt sind Urlaubszeit (unten), man darf
   alles verpassen: Es kommt am nächsten Urlaubstag wieder.
 - Wenige Minispiele: Nebenbei-Aktivitäten nutzen die vier Formen des Rahmens und Gespräche mit Würfel, kein eigenes Minispiel.
-- Die Welt bleibt hinter dem Debug-Einstieg („Ibiza erkunden“). Nichts davon ist im normalen Spiel sichtbar.
+- Im normalen Spiel ist die Welt nur vom 1.8. bis 3.9.2027 offen (Charter-Haunebu, `docs/jahr/m08-ibiza.md`), sonst nur über den Debug-Einstieg
+  („Ibiza erkunden“).
 - Texte: Deutsch mit echten Umlauten, kurze Sätze, keine Emojis, Optik „Pixel-Kneipe“ (`css/theme.css`).
 - Reines JavaScript als ES-Module, kein Build, Node 20 muss alles laden können (die GitHub Action lädt `js/ibiza/index.js`). Kein DOM
   und kein `window` auf oberster Ebene. Zeit nie über `new Date()`, sondern über die Lage `k.l` (unten).
@@ -127,7 +128,7 @@ Welcher Baustein für welchen Punkt (als Einstieg, nicht als Grenze):
 - `js/ibiza/ui.js` + `css/ibiza/kern.css`: Oberfläche (Uhr, Zustände, Tasche, Tagebuch, Sammlungen, Gespräch, Karte, Aktivität, Platz,
   Fahrzeug, Mission, Test).
 - `js/ibiza/index.js`: hängt Grundpaket und Pakete ein (`installiere`), meldet das Ortsverzeichnis und die Online-Arten an, trägt
-  Missionen in die Quest-Engine ein. `js/app.js` lädt es erst beim Debug-Einstieg, `tools/online-sync.mjs` immer (Online-Arten).
+  Missionen in die Quest-Engine ein. `js/app.js` lädt es erst beim Hinfliegen, `tools/online-sync.mjs` immer (Online-Arten).
 - `js/ibiza/orte.gen.js`: das Ortsverzeichnis (erzeugt von `tools/ibiza/orte.py`, gehört dem Karten-Agenten; Pakete lesen es nur).
 - `js/ibiza/<paket>/index.js`: die Daten eines Pakets. Ein Paket ist ein Objekt (alle Schlüssel außer `id` optional):
 
