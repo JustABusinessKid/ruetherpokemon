@@ -1522,7 +1522,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
     }
     welt?.schirm(g, vw, vh); // ibiza:welt  Tageslicht
-    drawScreen(); regie('schirm');
+    regie('schirm'); /* ibiza:missionen: unter den Sprechblasen */ drawScreen();
     placeMenu(); placeTut();
   }
 
