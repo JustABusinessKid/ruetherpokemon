@@ -71,7 +71,7 @@ export const offenePost = k => POST.filter(b => k.s.einmal[`weltlauf-post-${b.id
 const briefe = [{ id: 'brief', sagt: k => { const b = offenePost(k)[0]; return b ? wort(b.text, k) : 'Das war alles. Für heute.'; },
   wirkung: k => { const b = offenePost(k)[0]; if (b) { k.s.einmal[`weltlauf-post-${b.id}`] = k.l.tag; wirke(b.wirkung, k); wirke({ zaehle: 'weltlauf-post' }, k); } },
   wahl: [{ text: 'Nächster Brief', wenn: k => offenePost(k).length > 0, sperre: 'Das war alles. Für heute.', weiter: 'brief' }, { text: 'Einstecken' }] }];
-const postPunkte = [['weltlauf-post', { ort: '@zimmer', platz: 'tisch' }, 'Post unter der Tür'], ['weltlauf-postfach', { ort: 'lobby-palace.rezeption', platz: 'theke', i: 7 }, 'Post im Fach 3102']]
+const postPunkte = [['weltlauf-post', { ort: '@zimmer', at: [3, 18] }, 'Post unter der Tür'], ['weltlauf-postfach', { ort: 'lobby-palace.rezeption', platz: 'theke', i: 7 }, 'Post im Fach 3102']]
   .map(([id, stelle, name]) => ({ id, ...stelle, name, zeichen: 'karte', zeichne: { form: 'brief', gross: 3 }, wenn: k => offenePost(k).length > 0, rede: briefe }));
 
 export default {

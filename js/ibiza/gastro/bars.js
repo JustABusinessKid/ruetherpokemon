@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „gastro“, Punkte 7 und 19: die Bars mit ihren eigenen Cocktailkarten. Jede hat einen Hauscharakter, einen Wirt mit
 // Schicht, eigene Geräusche, eigene Regeln und eine Belohnung für die ganze Karte. Alles inklusive (blaues Bändchen).
 import { gilt } from '../kern.js';
-import { po, lokal, wirt, service, mische, ausschank, ALARM, DRAUSSEN, NUECHTERN } from './bau.js';
+import { po, lokal, wirt, service, mische, ausschank, ALARM, DRAUSSEN, NUECHTERN, schauRede } from './bau.js';
 
 const RAUS = NUECHTERN('In dem Zustand gibt es hier nur noch einen Stuhl. Draußen.');
 const theke = (ort, n = 1) => ({ ort, platz: 'theke', n, name: 'Theke' });
@@ -89,9 +89,9 @@ const bossa = lokal('bossa', {
   ],
   an: [{ ...theke('bossa', 1), name: 'Hocker im Schatten' }, { ...theke('bossa', 9), k: 'west', name: 'Tresen' }],
   runde: { gib: { dosenbier: 3 }, ruf: { englaender: 4 }, tagebuch: 'Bossa: die ganze Karte. Die Engländer haben mitgezählt.', sagt: 'Bossa: ganze Karte. Die Engländer klatschen im Takt.' },
-  orte: { bossa: { offen: [['10:00', '18:30']], zu: 'Bossa hat zu. Die Poolbars schenken von zehn bis halb sieben aus.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ wenn: { ereignis: 'gastro-happyhour' }, rauschen: { laut: 0.7, tief: 2200 }, musik: { bpm: 126, noten: [48, 0, 60, 55, 48, 0, 63, 60], form: 'square', laut: 0.32 } }, { rauschen: { laut: 0.5, tief: 1800, welle: 0.2 }, musik: { bpm: 112, noten: [60, 0, 63, 67, 0, 63, 65, 0], form: 'square', laut: 0.2 } }] } },
+  orte: { bossa: { offen: [['10:00', '19:10']], zu: 'Bossa hat zu. Die Poolbars schenken von zehn bis sieben aus.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ wenn: { ereignis: 'gastro-happyhour' }, rauschen: { laut: 0.7, tief: 2200 }, musik: { bpm: 126, noten: [48, 0, 60, 55, 48, 0, 63, 60], form: 'square', laut: 0.32 } }, { rauschen: { laut: 0.5, tief: 1800, welle: 0.2 }, musik: { bpm: 112, noten: [60, 0, 63, 67, 0, 63, 65, 0], form: 'square', laut: 0.2 } }] } },
   ereignisse: [{ id: 'gastro-happyhour', name: 'Happy Hour an der Bossa', text: 'Happy Hour an der Bossa. Alles bleibt gratis, aber doppelt.', um: '17:00', dauer: 60, wenn: { nicht: { wetter: ['regen', 'flut'] } } }],
-  figuren: [wirt('dani', 'Dani', { hemd: '#F2994A', kurz: true, brille: true }, { ort: 'bossa', platz: 'personal' }, ['09:45', '18:40'], { karte: 'gastro-bossa', flag: 'gastro-karte-bossa', schoen: true, regen: { ort: 'lobby-palace.salinas' },
+  figuren: [wirt('dani', 'Dani', { hemd: '#F2994A', kurz: true, brille: true }, { ort: 'bossa', platz: 'personal' }, ['09:45', '19:15'], { karte: 'gastro-bossa', flag: 'gastro-karte-bossa', schoen: true, regen: { ort: 'lobby-palace.salinas' },
     haus: ['Was darf es sein? Groß oder Eimer?', 'Fünf Strohhalme oder einer? Ich urteile nicht.', 'Hinter dir ist frei. Der mit dem Sonnenbrand sitzt da nur noch aus Prinzip.'],
     tipp: ['Fang mit der Melone an. Der Eimer läuft nicht weg. Du auch nicht mehr.', 'Willst du eine fremde Liege? Dann erst eine Erste Reihe.', 'Um fünf ist Happy Hour. Da verdopple ich das Nichts.'],
     nah: [{ wenn: { traegt: 'gastro-kokosnuss' }, r: 3, sagt: 'Die Nuss lebt noch. Gut.', einmal: 'tag' }, { wenn: { zustand: 'nass' }, r: 3, sagt: 'Nass ist hier Dresscode.', einmal: 'tag' }],
@@ -115,8 +115,8 @@ const shake = lokal('shake', {
   ],
   an: [{ ...theke('shake-it', 1), name: 'Hocker' }, { ...theke('shake-it', 8), k: 'pool', name: 'Tresen zum Pool' }],
   runde: { 'gastro-zucker': 20, gib: { 'gastro-eis': 2 }, laune: 8, tagebuch: 'Shake It!: alle Mixer einmal. Die Zunge ist jetzt eine Farbkarte.', sagt: 'Shake It!: ganze Karte. Es gibt Eis dazu.' },
-  orte: { 'shake-it': { offen: [['10:30', '18:30']], zu: 'Shake It! hat zu. Die Mixer kühlen ab.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.55, tief: 3400, hoch: 500, welle: 0.6 }, musik: { bpm: 132, noten: [72, 76, 79, 76, 74, 77, 81, 0], form: 'square', laut: 0.18 } }] } },
-  figuren: [wirt('bea', 'Bea', { hemd: '#F28FB0', haar: '#3FC1B0', kurz: true }, { ort: 'shake-it', platz: 'personal' }, ['10:15', '18:40'], { karte: 'gastro-shake', flag: 'gastro-karte-shake', schoen: true, regen: { ort: 'savina.savina' },
+  orte: { 'shake-it': { offen: [['10:30', '19:10']], zu: 'Shake It! hat zu. Die Mixer kühlen ab.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.55, tief: 3400, hoch: 500, welle: 0.6 }, musik: { bpm: 132, noten: [72, 76, 79, 76, 74, 77, 81, 0], form: 'square', laut: 0.18 } }] } },
+  figuren: [wirt('bea', 'Bea', { hemd: '#F28FB0', haar: '#3FC1B0', kurz: true }, { ort: 'shake-it', platz: 'personal' }, ['10:15', '19:15'], { karte: 'gastro-shake', flag: 'gastro-karte-shake', schoen: true, regen: { ort: 'savina.savina' },
     haus: ['GESCHÜTTELT ODER GESCHÜTTELT?', 'WAS? DIE MIXER SIND SO LAUT.', 'BLAU IST AUS. SCHERZ. BLAU IST NIE AUS.'], tipp: ['DER EINHORNUNFALL. BRING EINEN FREUND MIT.', 'WENN DU ROT BIST: SONNENMILCH. TRINKBAR.'],
     nah: [{ wenn: { zustand: 'gastro-blaustich' }, r: 3, sagt: 'ZEIG DIE ZUNGE. SCHÖN BLAU.', einmal: 'tag', wirkung: { laune: 2 } }, { wenn: { zustand: 'gastro-zuckerschock' }, r: 3, sagt: 'DU REDEST GAR NICHT. DU SUMMST.', einmal: 'tag' }] })],
 });
@@ -137,8 +137,8 @@ const olivera = lokal('olivera', {
   ],
   an: [{ ...theke('olivera', 1), name: 'Hocker unterm Olivenbaum' }, { ...theke('olivera', 10), k: 'pool', name: 'Tresen' }],
   runde: { erholung: 15, zustand: { 'gastro-zen': 180 }, tagebuch: 'Olivera: ganze Karte. Don Olivo hat das zwanzigste Kraut verraten. Vergessen.', sagt: 'Olivera: ganze Karte. Don Olivo flüstert dir das zwanzigste Kraut ins Ohr. Du hast es schon vergessen.' },
-  orte: { olivera: { offen: [['11:00', '19:00']], zu: 'Olivera hat zu. Von elf bis sieben, dann schlafen die Bäume.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.3, tief: 5200, hoch: 2600, welle: 0.7 } }] } },
-  figuren: [wirt('olivo', 'Don Olivo', { hemd: '#8A9A5B', haar: '#EDEDED', hut: 'stroh' }, { ort: 'olivera', platz: 'personal' }, ['10:45', '19:10'], { karte: 'gastro-olivera', flag: 'gastro-karte-olivera', schoen: true, regen: { ort: 'savina.halle' },
+  orte: { olivera: { offen: [['11:00', '19:10']], zu: 'Olivera hat zu. Von elf bis sieben, dann schlafen die Bäume.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.3, tief: 5200, hoch: 2600, welle: 0.7 } }] } },
+  figuren: [wirt('olivo', 'Don Olivo', { hemd: '#8A9A5B', haar: '#EDEDED', hut: 'stroh' }, { ort: 'olivera', platz: 'personal' }, ['10:45', '19:15'], { karte: 'gastro-olivera', flag: 'gastro-karte-olivera', schoen: true, regen: { ort: 'savina.halle' },
     haus: ['Setz dich. Es dauert. Das ist das Gute daran.', 'Die Zikaden haben heute Mitgliederversammlung.'], tipp: ['Bei Sodbrennen: Hierbas. Bei Kummer: Hierbas. Bei Hierbas: Wasser.', 'Komm um drei wieder. Dann gibt es die Siesta.'],
     nah: [{ wenn: { zustand: 'gastro-koffeinrausch' }, r: 3, sagt: 'Langsam, Kind. Langsam.', einmal: 'tag', wirkung: { 'gastro-koffein': -10 } }, { wenn: { zustand: 'gastro-sodbrennen' }, r: 3, sagt: 'Der Magen. Ich sehe es. Hierbas.', einmal: 'tag' }],
     wahl: [{ text: 'Beim Olivenpflücken helfen', wenn: { einmal: 'gastro-pfluecken' }, zeige: 'immer', sperre: 'Für heute ist gepflückt.', sagt: 'Ihr pflückt. Keiner redet. Nach zehn Minuten sind es vier Oliven. Er ist zufrieden.', wirkung: { einmal: 'gastro-pfluecken', erholung: 12, laune: 4, sonne: 4, ruf: { personal: 3 }, tagebuch: 'Mit Don Olivo Oliven gepflückt. Vier Stück.' } }] })],
@@ -189,7 +189,8 @@ const savina = lokal('savina', {
   runde: { sats: 500, laune: 5, tagebuch: 'Savina: ganze Karte. Das WLAN-Passwort ist jetzt auswendig gelernt.', sagt: 'Savina: ganze Karte. Der Automat spuckt aus Respekt 500 Sats aus.' },
   orte: { 'savina.savina': { offen: [['09:00', '00:30']], zu: 'Savina öffnet um neun.', zugang: [ALARM], klang: [{ rauschen: { laut: 0.35, tief: 2400 }, musik: { bpm: 150, noten: [79, 0, 84, 0, 0, 88, 0, 0, 0, 79, 84, 0, 0, 0, 0, 0], form: 'square', laut: 0.13 } }] } },
   punkte: [
-    ...[21, 22, 23, 24].map((x, i) => ({ id: `gastro-savina-schirm-${i}`, karte: 'savina', at: [x, 1.62], name: 'Fernseher', passiv: true, mass: [1, 2.1], schirm: SAVINA_TV })), // an der Wand wie im Xtra Time; was läuft, sagt Inés
+    { id: 'gastro-savina-schirm', ort: 'savina.savina', platz: 'bildschirm', jede: true, name: 'Fernseher', schirm: SAVINA_TV, ohneMerk: true, rede: schauRede(SAVINA_TV, [
+      { text: 'Inés um den Ton bitten', wenn: { einmal: 'gastro-savina-ton' }, wirkung: { einmal: 'gastro-savina-ton', ruf: { personal: -1 }, laune: 3, ton: 'click' }, sagt: 'Sie macht lauter. Drei Leute setzen sich um. Jetzt weiß man wenigstens, warum er besorgt aussieht.' }]) },
     { id: 'gastro-automat', ort: 'savina.savina', platz: 'geraet', was: 'automat', jede: true, name: 'Spielautomat', zeichen: 'stern', rede: [{ sagt: ['Drei Walzen. Kirsche, Glocke, PS3. Einsatz: 100 Sats.', 'Der Automat blinkt. Er hat Zeit. Du nicht.'], wahl: [
       { text: 'Hebel ziehen (100 Sats)', kostet: { sats: 100 }, zeige: 'immer', pleite: 'Der Automat nimmt keine Versprechen.', chance: { basis: 0.3, zustand: { 'gastro-gluecksstraehne': 0.25 }, max: 0.6 }, gut: { sagt: 'Drei PS3. Es klimpert. Es hört nicht auf zu klimpern. 250 Sats.', wirkung: { sats: 250, laune: 6, zaehle: 'gastro-automat', ton: 'coin' } }, schlecht: { sagt: 'Kirsche, Glocke, Yellow Light. Nichts.', wirkung: { laune: -2, zaehle: 'gastro-automat' } } },
       { text: 'Dagegenhauen', chance: { basis: 0.2, zustand: { 'gastro-aufgepumpt': 0.3 } }, gut: { sagt: 'Es fällt ein Dosenbier heraus. Aus einem Spielautomaten. Keine Fragen.', wirkung: { gib: { dosenbier: 1 }, laune: 5 } }, schlecht: { sagt: 'Alarm. Der Automat petzt.', wirkung: { ruf: { personal: -2 }, ton: 'alarm' } } }, { text: 'Weitergehen' }] }] },
@@ -216,8 +217,8 @@ const gavina = lokal('gavina', {
   ],
   an: [tische('', 'gavina', { name: 'Theatertisch' })],
   runde: { gib: { 'gastro-schirmchen': 1 }, laune: 10, tagebuch: 'Gavina: ganze Karte. Standing Ovations, soweit das Stehen noch ging.', sagt: 'Gavina: ganze Karte. Der kleine Vorhang fällt. Du verbeugst dich.' },
-  orte: { gavina: { offen: [['18:00', '00:00']], zu: 'Gavina öffnet um sechs, zur ersten Klingel.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.35, tief: 1700, welle: 0.15 }, musik: { bpm: 104, noten: [55, 59, 62, 67, 0, 62, 59, 0], form: 'sawtooth', laut: 0.1 } }] } },
-  figuren: [wirt('zoe', 'Zoé', { hemd: '#6B2B6B', haar: '#B03B2B' }, { ort: 'gavina' }, ['17:45', '00:05'], { karte: 'gastro-gavina', flag: 'gastro-karte-gavina', schoen: true, haus: ['Du kommst zu früh, zu spät oder genau richtig. Dramaturgisch.', 'Willkommen. Du spielst heute den Gast.'], tipp: ['Vor der Show Komödie, danach Tragödie. Nie umgekehrt.', 'Lampenfieber. Und dann ab auf die Bühne.'],
+  orte: { gavina: { offen: [['17:30', '00:30']], zu: 'Gavina öffnet um halb sechs, lange vor der ersten Klingel.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.35, tief: 1700, welle: 0.15 }, musik: { bpm: 104, noten: [55, 59, 62, 67, 0, 62, 59, 0], form: 'sawtooth', laut: 0.1 } }] } },
+  figuren: [wirt('zoe', 'Zoé', { hemd: '#6B2B6B', haar: '#B03B2B' }, { ort: 'gavina' }, ['17:15', '00:30'], { karte: 'gastro-gavina', flag: 'gastro-karte-gavina', schoen: true, haus: ['Du kommst zu früh, zu spät oder genau richtig. Dramaturgisch.', 'Willkommen. Du spielst heute den Gast.'], tipp: ['Vor der Show Komödie, danach Tragödie. Nie umgekehrt.', 'Lampenfieber. Und dann ab auf die Bühne.'],
     nah: [{ wenn: { zustand: 'gastro-mutig' }, r: 3, sagt: 'Diese Haltung! Bühne ist da drüben.', einmal: 'tag' }],
     wahl: [{ text: 'Einen Monolog halten', chance: { basis: 0.3, zustand: { 'gastro-redselig': 0.3, 'gastro-mutig': 0.2, 'gastro-schluckauf': -0.3 } }, gut: { sagt: 'Du sprichst über das Buffet. Drei Tische weinen. Zoé auch.', wirkung: { laune: 12, ruf: { personal: 3 }, effekt: { art: 'jubelt', r: 8 }, tagebuch: 'In der Gavina einen Monolog über das Buffet gehalten. Tränen.' } }, schlecht: { sagt: 'Text vergessen. Der Souffleur ist ausgetrunken.', wirkung: { laune: -5, zustand: { 'gastro-schluckauf': 15 } } } }] }),
     service('gavina', 'Platzanweiser', ['gavina'], [['18:00', '00:00']], { n: 1, hemd: '#6B2B6B', schoen: true, sagt: ['Reihe eins, Tisch vier. Die Sicht ist gut, der Stuhl nicht.'] })],

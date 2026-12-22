@@ -8,10 +8,11 @@ import * as animation from './animation.js';
 
 export default {
   id: 'gaeste',
+  anhang: personal.anhang,
   figuren: [...englaender.figuren, ...urlauber.figuren, ...personal.figuren, ...animation.figuren],
   orte: animation.orte, punkte: animation.punkte, karten: animation.karten, dinge: animation.dinge, sammlungen: animation.sammlungen,
   zustaende: { ...urlauber.zustaende, ...animation.zustaende }, umwelt: englaender.umwelt, nacht: [...englaender.nacht, ...personal.nacht, ...animation.nacht], sprueche: animation.sprueche,
   aktivitaeten: { ...englaender.aktivitaeten, ...urlauber.aktivitaeten, ...animation.aktivitaeten },
   ereignisse: animation.ereignisse, ansagen: animation.ansagen, schlangen: urlauber.schlangen, wachen: personal.wachen,
-  on: { minute(k) { animation.on.minute(k); englaender.minute(k); } },
+  on: { minute: animation.on.minute },
 };

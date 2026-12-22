@@ -9,7 +9,7 @@ const HEFT = 'strand-programmheft', AUTO = 'strand-autogramme', URK = 'strand-ur
 const PODIUM = { karte: 'out', at: [100, 80] }, LOBBY = { karte: 'lobby-palace', at: [13, 12] };
 const SHOW = { mo: 'zauber', di: 'musical', mi: 'gaeste', do: 'karaoke', fr: 'hypnose', sa: 'akrobatik', so: 'feuer' };
 const SHOW_NAME = { mo: 'Zaubershow mit Magier Fabuloso', di: 'Musicalnacht: zwölf Musicals in vierzig Minuten', mi: 'Gästeshow: Talente aus Reihe eins bis vierunddreißig',
-  do: 'Karaoke mit Rico', fr: 'Hypnose mit Doktor Trance', sa: 'Akrobatik mit dem Trio Salto', so: 'Feuershow mit Ignacio' };
+  do: 'Karaoke mit Tino', fr: 'Hypnose mit Doktor Trance', sa: 'Akrobatik mit dem Trio Salto', so: 'Feuershow mit Ignacio' };
 const IM_THEATER = { ort: 'the-stage', wetter: 'schoen' };
 // Effekte auf der Bühne: draußen am Podium, bei Regen auf der Lobby-Bühne; Ton und Text nur für die, die dabei sind
 const buehne = (fx, extra = {}) => [
@@ -27,13 +27,15 @@ const AUFTRITT = { ab: ['23:59', '00:30'], abstand: 1.75, richtung: [0.65, -0.76
 const schlangen = { 'strand-podium': { ...AUFTRITT, kopf: PODIUM }, 'strand-podium-trio': { ...AUFTRITT, kopf: { karte: 'out', at: [99, 82] } },
   'strand-podium-lobby': { ...AUFTRITT, ort: 'lobby-palace.buehne', richtung: [1, 0], abstand: 1.3, kopf: { ort: 'lobby-palace.buehne', platz: 'buehne' } } };
 const WARTET = 'wartet auf den Auftritt', SPIELT = 'steht auf der Bühne', REGEN = 'spielt in der Lobby', DANACH = 'sitzt nach der Show an der Bar';
+// vor und nach dem Auftritt: draußen an der Theaterbar, bei Regen (dann hat sie zu) in der Lounge der Lobby
+const anDerBar = (von, t, tut) => [{ von, ort: 'gavina', platz: 'sitz', wenn: { ...t, ...DRAUSSEN }, tut }, { von, ort: 'lobby-palace.lounge', platz: 'sitz', wenn: t, tut }];
 function kuenstler({ id, name, bild, tage, n, bewegt, licht = [], vorher, oben, lobby, danach, groll }) {
   const t = { tag: tage };
   return { id: `strand-${id}`, name, bild: BILD(bild), zeigName: true, tags: ['strand-kuenstler'], ...(n && { n, zusammen: true }),
-    tag: [{ von: '05:30', weg: true }, { von: '19:15', ort: 'gavina', platz: 'sitz', wenn: t, tut: WARTET },
+    tag: [{ von: '05:30', weg: true }, ...anDerBar('19:15', t, WARTET),
       { von: '19:50', schlange: n ? 'strand-podium-trio' : 'strand-podium', wenn: { ...t, ...DRAUSSEN }, als: { bewegt }, tut: SPIELT }, { von: '19:50', schlange: 'strand-podium-lobby', wenn: t, als: { bewegt }, tut: REGEN },
-      { von: '21:14', ort: 'gavina', platz: 'sitz', wenn: t, tut: DANACH }, // aus einer Schlange ruft erst der übernächste Eintrag: um 21:15 ist Schluss
-      { von: '21:15', ort: 'gavina', platz: 'sitz', wenn: t, tut: DANACH }, { von: '22:30', weg: true }],
+      ...anDerBar('21:14', t, DANACH), // aus einer Schlange ruft erst der übernächste Eintrag: um 21:15 ist Schluss
+      ...anDerBar('21:15', t, DANACH), { von: '22:30', weg: true }],
     nah: [{ wenn: { zustand: 'strand-rampenlicht', tut: SPIELT }, r: 5, sagt: 'Näher! Ich beiße nicht. Selten.', einmal: 'besuch' }, { wenn: { tut: DANACH, merk: { buehne: 1 } }, r: 3, sagt: 'Da ist ja mein Freiwilliger!', einmal: 'tag' }],
     rede: [...licht,
       ...(groll ? [{ wenn: { tut: DANACH, merk: { [groll.key]: 1 } }, sagt: groll.sagt, wahl: [
@@ -59,7 +61,7 @@ const figuren = [
   kuenstler({ id: 'musical', name: 'Musical-Ensemble', bild: 'saengerin', tage: 'di', n: 3, bewegt: 'tanzt',
     vorher: 'Zwölf Musicals in vierzig Minuten. Irgendwas mit Katzen, irgendwas mit einer Maske, irgendwas mit einem Löwen. Die Übergänge sind hart.',
     oben: 'Wir singen, du hörst zu. So ist die Abmachung.', lobby: 'In der Lobby singen wir leiser. Sagen wir. Tun wir nicht.', danach: 'Autogramm? Von allen dreien? Das kostet drei Mal Applaus.' }),
-  kuenstler({ id: 'moderator', name: 'Rico', bild: 'moderator', tage: ['mi', 'do'], bewegt: 'winkt',
+  kuenstler({ id: 'moderator', name: 'Tino', bild: 'moderator', tage: ['mi', 'do'], bewegt: 'winkt',
     vorher: 'Die Liste liegt am Bühnenrand. Wer sich einträgt, kommt dran. Wer sich nicht einträgt, klatscht.', oben: 'Gleich. Erst Nummer vier. Die jongliert mit Buffetbrötchen.',
     lobby: 'Regen heißt: gleiche Show, nasse Schuhe, halbes Publikum.', danach: 'Du warst gut. Oder du warst nicht dran. Ich verwechsle das abends.',
     licht: [
@@ -76,7 +78,7 @@ const figuren = [
       { wenn: LICHT, sagt: 'Mikro ist an. Was singst du?', wahl: ['Sangria für alle', 'Die Liege ist mein', 'Halbpension im Herzen'].map(lied => ({ text: `„${lied}“`,
         chance: { basis: 0.35, zustand: { angeheitert: 0.2, betrunken: 0.3, voll: -0.25, 'strand-ohrwurm': 0.1 } },
         gut: { sagt: `„${lied}“. Die Engländer singen den Refrain mit, obwohl sie ihn nicht kennen.`, wirkung: { ...AB, laune: 14, ruf: { englaender: 2 }, effekt: { ...PODIUM, art: 'jubelt', r: 14 } } },
-        schlecht: { sagt: 'Der Ton war da. Nur woanders. Rico klatscht als Einziger, und der wird dafür bezahlt.', wirkung: { ...AB, laune: -5 } } })) }] }),
+        schlecht: { sagt: 'Der Ton war da. Nur woanders. Tino klatscht als Einziger, und der wird dafür bezahlt.', wirkung: { ...AB, laune: -5 } } })) }] }),
   kuenstler({ id: 'hypnotiseur', name: 'Doktor Trance', bild: 'hypnotiseur', tage: 'fr', bewegt: 'wippt',
     vorher: 'Ich hypnotisiere nur Freiwillige. Freiwillig ist, wer in den ersten Reihen sitzt.', oben: 'Schau nicht aufs Pendel. Zu spät.',
     lobby: 'In der Lobby hypnotisiere ich notfalls den Pianisten.', danach: 'Du willst ein Autogramm. Das wolltest du schon, bevor du es wusstest.',
@@ -94,9 +96,9 @@ const figuren = [
   // Publikum: strömt ab halb acht von den Plätzen der Anlage in die Reihen, danach wieder hinaus. Die Reihen 2 bis 4, 11 bis 13 und 27 bis 29
   // bleiben frei: Dort sitzt die Reisegruppe (Punkte strand-reihe-…), nie auf dem Platz einer Figur.
   ...[[1, 7], [5, 14], [6, 14], [7, 12], [9, 12], [15, 12], [18, 10], [21, 10], [24, 8], [31, 8], [33, 6]].map(([reihe, n], i) => ({ id: `strand-publikum-${reihe}`, n, versatz: 20, look: {}, tags: ['strand-publikum'], tag: [
-    { von: '05:30', weg: true }, { von: '19:20', ort: ['baumplatz', 'rondell', 'platz-lobby-west', 'gavina'][i % 4] },
+    { von: '05:30', weg: true }, { von: '19:20', ort: ['baumplatz', 'rondell', 'platz-lobby-west', 'gavina'][i % 4], wenn: DRAUSSEN }, { von: '19:20', weg: true },
     { von: '19:32', ort: 'the-stage', platz: 'sitz', reihe, wenn: DRAUSSEN }, ...(reihe < 6 ? [{ von: '19:32', ort: 'lobby-palace.sitzgruppe', platz: 'sitz' }] : [{ von: '19:32', weg: true }]),
-    { von: '21:15', ort: ['gavina', 'baumplatz', 'rondell', 'platz-lobby-west'][i % 4] }, { von: '21:40', weg: true }] })),
+    { von: '21:15', ort: ['gavina', 'baumplatz', 'rondell', 'platz-lobby-west'][i % 4], wenn: DRAUSSEN }, { von: '21:15', weg: true }, { von: '21:40', weg: true }] })),
   // Die Abordnung der Engländer: legt vor dem Einlass Handtücher in die erste Reihe, verschwindet und kommt zu spät zur Show
   { id: 'strand-platzhalter', name: 'Engländer', n: 6, zusammen: true, tags: ['englaender'], look: { hemd: '#FFFFFF', rot: 0.6 },
     tag: [{ von: '05:30', weg: true },
@@ -319,7 +321,7 @@ export default {
       { id: 'strand-p-kino', name: 'Kinderkino', text: 'Eine Qualle erklärt einem Krebs das Sparen.', hinweis: 'Um zwölf im Junior Club.' }],
       belohnung: [{ ab: 4, text: 'Vier Mal dabei', wirkung: { sats: 600 } }, { ab: 9, text: 'Stammgast: vorn ist immer ein Platz frei', wirkung: { flag: 'strand-stammgast', sats: 1500 } }] },
     [AUTO]: { name: 'Autogramme', text: 'Nach der Show sitzen die Künstler an der Theaterbar Gavina.', eintraege: [
-      { id: 'strand-a-zauberer', name: 'Magier Fabuloso', hinweis: 'Montags nach der Show.' }, { id: 'strand-a-musical', name: 'Musical-Ensemble', hinweis: 'Dienstags nach der Show.' }, { id: 'strand-a-moderator', name: 'Rico', hinweis: 'Mittwochs und donnerstags nach der Show.' },
+      { id: 'strand-a-zauberer', name: 'Magier Fabuloso', hinweis: 'Montags nach der Show.' }, { id: 'strand-a-musical', name: 'Musical-Ensemble', hinweis: 'Dienstags nach der Show.' }, { id: 'strand-a-moderator', name: 'Tino', hinweis: 'Mittwochs und donnerstags nach der Show.' },
       { id: 'strand-a-hypnotiseur', name: 'Doktor Trance', hinweis: 'Freitags nach der Show.' }, { id: 'strand-a-akrobaten', name: 'Trio Salto', hinweis: 'Samstags nach der Show.' }, { id: 'strand-a-feuerspucker', name: 'Ignacio', hinweis: 'Sonntags nach der Show.' }],
       belohnung: [{ alle: true, text: 'Alle sechs', wirkung: { sats: 1200, ruf: { personal: 3 } } }] },
     [URK]: { name: 'Urkunden', text: 'Was man in diesem Urlaub geworden ist.', bild: BILD('urkunde'), eintraege: [{ id: 'strand-u-talent', name: 'Talent des Abends', text: 'Erster Platz bei der Gästeshow.', hinweis: 'Mittwochs: eintragen, auftreten, gewinnen.' }],
@@ -353,7 +355,7 @@ export default {
       { id: 'strand-musical-mitsingen', name: 'Alle mitsingen', n: 1, dauer: 5, wirkung: [...buehne([{ art: 'jubelt', r: 14 }, { art: 'ruft', text: 'Und alle!' }]), { wenn: IM_THEATER, wirkung: { laune: 6, zustand: { 'strand-ohrwurm': 90 }, sagt: 'Alle singen mit. Du auch. Den Text kennt keiner, die Melodie jeder.' } }] }] },
     { id: 'strand-show-gaeste', name: SHOW_NAME.mi, tage: ['mi'], um: '20:00', dauer: 75, text: 'Heute im Theater: Gästeshow. Die Liste liegt beim Einlass am Bühnenrand.', darin: [
       { id: 'strand-gaeste-nummer', name: 'Nächste Nummer', n: [3, 4], wirkung: buehne([{ art: 'jubelt', r: 12 }, { art: 'ruft', text: 'Applaus!' }]) },
-      { id: 'strand-gaeste-dran', name: 'Nummer sieben', n: 1, dauer: 6, wirkung: holen({ nicht: { einmal: 'strand-angemeldet' } }, 'Nummer sieben! Das bist du. Rico winkt dich hoch.', 'Bei der Gästeshow aufgetreten.') }] },
+      { id: 'strand-gaeste-dran', name: 'Nummer sieben', n: 1, dauer: 6, wirkung: holen({ nicht: { einmal: 'strand-angemeldet' } }, 'Nummer sieben! Das bist du. Tino winkt dich hoch.', 'Bei der Gästeshow aufgetreten.') }] },
     { id: 'strand-show-karaoke', name: SHOW_NAME.do, tage: ['do'], um: '20:00', dauer: 75, text: 'Heute im Theater: Karaoke. Die Liste liegt beim Einlass am Bühnenrand.', darin: [
       { id: 'strand-karaoke-refrain', name: 'Refrain', n: [3, 4], wirkung: buehne([{ art: 'steigt', was: 'note', n: 8 }, { art: 'jubelt', r: 12 }]) },
       { id: 'strand-karaoke-dran', name: 'Dein Lied', n: 1, dauer: 6, wirkung: holen({ nicht: { einmal: 'strand-angemeldet' } }, 'Dein Name steht auf der Leinwand. Falsch geschrieben, aber gemeint bist du.', 'Beim Karaoke gesungen.') }] },

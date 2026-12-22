@@ -7,6 +7,8 @@ import * as F from '../../js/ibiza/figuren.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { frisch, laufe, micha, waehle } from './strand-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const HAENDLER = ['brillenmann', 'tuchfrau', 'obstmann', 'masseurin', 'zopffrau', 'luftmann'].map(x => `strand-${x}`);
 const wo = (T, id) => { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage); return p && { ort: p.e?.ort, x: p.x, y: p.y, geht: !!p.geht, tut: p.e?.tut, karte: p.karte, e: p.e }; };

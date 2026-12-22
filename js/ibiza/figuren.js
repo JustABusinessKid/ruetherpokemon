@@ -12,7 +12,7 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
+import { REG, MIN_MS, TAG0, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
@@ -145,8 +145,10 @@ export function stelleVon(p, ORTE) {
   const O = ORTE[p.ort];
   if (!O) return null;
   const sp = p.platz ? stellen(p.ort, p.platz, p.was)[p.i ?? 0] : null;
-  return sp ? { karte: O.map, x: sp[0], y: sp[1] } : p.platz ? null : { karte: O.map, x: Math.floor((O.rect[0] + O.rect[2]) / 2) + 0.5, y: Math.floor((O.rect[1] + O.rect[3]) / 2) + 0.5 };
+  return sp ? { karte: O.map, x: sp[0], y: sp[1], ...(p.platz === 'bildschirm' && schirmAn(sp)) } : p.platz ? null : { karte: O.map, x: Math.floor((O.rect[0] + O.rect[2]) / 2) + 0.5, y: Math.floor((O.rect[1] + O.rect[3]) / 2) + 0.5 };
 }
+// Ein Bildschirm hängt an der Wand: mass = seine Größe in Feldern, vor = das Bodenfeld, von dem aus man ihn sieht (orte.gen.js [x, y, was, b, h, vx, vy])
+export const schirmAn = sp => (sp[3] ? { mass: [sp[3], sp[4]], vor: [sp[5], sp[6]] } : null);
 // Planeinträge einer Figur mit aufgelösten Runden und Begleitungen: [{ …Eintrag, von, bis (Minuten), ei, ti }]
 function roh(def, tiefe = 0) {
   const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
@@ -176,6 +178,38 @@ function baueSchlange(N, ORTE, def) {
   const O = ORTE[def.ort] || Object.entries(ORTE).filter(([, o]) => o.map === k.karte && s0[0] >= o.rect[0] && s0[0] <= o.rect[2] && s0[1] >= o.rect[1] && s0[1] <= o.rect[3]).sort((a, b) => (a[1].rect[2] - a[1].rect[0]) * (a[1].rect[3] - a[1].rect[1]) - (b[1].rect[2] - b[1].rect[0]) * (b[1].rect[3] - b[1].rect[1]))[0]?.[1];
   return { id: def.id, def, karte: k.karte, slots, ort: ORTE[def.ort] ? def.ort : Object.keys(ORTE).find(id => ORTE[id] === O) || null, glieder: [], sig: null, d: null, pos: null };
 }
+// So nah dürfen besetzte Plätze einer Art beieinanderliegen (Felder); enger nur, wenn sonst nichts frei ist
+const ENGE = { sitz: 0.48, theke: 0.48, liege: 0.39, handtuch: 0.48, bank: 0.48 };
+// Wann kann ein Planeintrag gelten? Je Eintrag Abschnitte { m, bis }: m = Bits über 7 Wochentage × 4 Wetter, bis = dann ruft der nächste Eintrag,
+// der sicher gilt. Ereignisse „können“ an den Tagen gelten, an denen sie stattfinden dürfen.
+const WX = ['schoen', 'regen', 'flut', 'nachflut'].map(w => ({ [w]: true, klar: w === 'schoen' || w === 'nachflut', nass: w !== 'schoen', regen: w === 'regen' || w === 'flut' }));
+let maske = { stand: -1, map: new Map(), tage: [] };
+function masken(wenn) {
+  if (maske.stand !== REG.stand) maske = { stand: REG.stand, map: new Map(), tage: WT.map(wt => ({ thema: REG.themen[wt]?.id || null, ereignisse: [...REG.ereignisse.values()].filter(E => { const P = E.in ? REG.ereignisse.get(E.in) : E; return !P?.tage || P.tage.includes(wt); }).map(E => E.id) })) };
+  if (!wenn) return { kann: 0xFFFFFFF, sicher: 0xFFFFFFF };
+  let q = maske.map.get(wenn);
+  if (q) return q;
+  let kann = 0, sicher = 0;
+  for (let wt = 0; wt < 7; wt++) for (let w = 0; w < 4; w++) {
+    const T = maske.tage[wt], L = { tag: 0, wt, min: 720, zeit: '12:00', phase: 'pool', wetter: WX[w], thema: null, ereignisse: [], gestern: [] }, a = weltGilt(wenn, L), b = weltGilt(wenn, { ...L, thema: T.thema, ereignisse: T.ereignisse, gestern: T.ereignisse }), bit = 1 << (wt * 4 + w);
+    if (a || b) kann |= bit;
+    if (a && b) sicher |= bit;
+  }
+  maske.map.set(wenn, q = { kann, sicher });
+  return q;
+}
+function wann(def) {
+  const E = def.tag.map((e, i) => ({ i, von: minuten(e.von), ...masken(e.wenn) })).sort((a, b) => a.von - b.von || a.i - b.i), out = [];
+  E.forEach((e, k) => {
+    let m = e.kann;
+    for (let j = k - 1; j >= 0 && E[j].von === e.von; j--) m &= ~E[j].sicher; // bei gleicher Zeit gilt der zuerst genannte
+    const teile = [];
+    for (let j = k + 1; j < E.length && m; j++) if (E[j].von > e.von && m & E[j].sicher) { teile.push({ m: m & E[j].sicher, bis: E[j].von }); m &= ~E[j].sicher; }
+    if (m) teile.push({ m, bis: ENDE });
+    out[e.i] = teile;
+  });
+  return out;
+}
 // W = { N: Türnetz, figs: […], ORTE, stand, schlangen, ablagen, gast }. ORTE = js/ibiza/orte.gen.js
 export function baue(karten, ORTE, N = baueNetz(karten)) {
   const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [];
@@ -203,11 +237,20 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
   }
   // Plätze: Wer zuerst kommt, hat ihn, solange er bleibt (oder sein Handtuch dort liegt). Gemalte Gäste (belegt) sitzen schon. Wer an einen
   // Ort zurückkehrt, nimmt seinen Platz von vorhin, wenn er noch frei ist; wer jemanden begleitet, den nächsten daneben.
-  const besetztBis = new Map(), letzter = new Map(), pk = (karte, p) => `${karte}:${p[0]},${p[1]}`;
+  // Zwei Einträge stören sich nur, wenn sie an einem Tag bei einem Wetter zusammentreffen können (wann): Wer nur bei Regen oder nur freitags
+  // kommt, nimmt den anderen Tagen keinen Stuhl weg. Wo Stühle und Liegen enger stehen, als eine Figur breit ist, bleibt der Nachbarplatz frei.
+  const besetztBis = new Map(), letzter = new Map(), felder = new Map(), wannVon = new Map(), pk = (karte, p) => `${karte}:${p[0]},${p[1]}`, fk = (karte, x, y) => `${karte}:${Math.floor(x)},${Math.floor(y)}`;
+  const stoert = (z, fig, W0) => { for (const b of z) if (b.fig !== fig) for (const w of W0) if (b.m & w.m && b.von < w.bis && w.von < b.bis) return true; return false; };
   const nimm = (fig, E, t) => {
-    const list = stellen(t.ort, t.platz, t.was), key = `${t.ort}|${t.platz}|${t.was ?? ''}`, karte = ORTE[t.ort].map;
-    const ok = i => { const b = besetztBis.get(pk(karte, list[i])); return !istGemalt(t.ort, list[i]) && (!b || b.bis <= E.von || b.fig === fig); };
+    const list = stellen(t.ort, t.platz, t.was), key = `${t.ort}|${t.platz}|${t.was ?? ''}`, karte = ORTE[t.ort].map, eng = ENGE[t.platz] || 0;
+    if (!wannVon.has(fig.def)) wannVon.set(fig.def, wann(fig.def));
+    const schub = E.von - minuten(fig.def.tag[E.ei].von), bisL = E.legt ? (E.legt.bis ? minuten(E.legt.bis) : ENDE) : 0; // Runden und Begleitungen: ihr Abschnitt, sonst so lange, wie der Plan sie dort lässt
+    const roh1 = t.neben || E.ti || fig.def.tag[E.ei].runde || fig.def.tag[E.ei].mit, W0 = (wannVon.get(fig.def)[E.ei] || []).map(w => ({ m: w.m, von: E.von, bis: Math.max(bisL, roh1 ? E.bis : Math.min(ENDE, w.bis + (w.bis < ENDE ? schub : 0))) }));
+    const nah = p => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of felder.get(fk(karte, p[0] + a, p[1] + b)) || []) if (q.p !== p && Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < eng && stoert(q.z, fig, W0)) return true; return false; };
+    let luft = eng > 0;
+    const ok = i => { const b = besetztBis.get(pk(karte, list[i])); return !istGemalt(t.ort, list[i]) && (!b || !stoert(b.z, fig, W0)) && !(luft && nah(list[i])); };
     let pi = -1;
+    for (let runde = 0; runde < 2 && pi < 0; runde++, luft = false) { // erst mit Abstand; ist alles voll, rückt man zusammen
     const stamm = fig.stamm.get(key), anker = E.neben && letzter.get(`${E.neben}|${t.ort}|${t.platz}`);
     if (stamm != null && ok(stamm)) pi = stamm;
     else if (anker) { let bd = 1e9; list.forEach((p, i) => { const d = Math.hypot(p[0] - anker[0], p[1] - anker[1]); if (d < bd && ok(i)) { bd = d; pi = i; } }); }
@@ -216,9 +259,14 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
       if (t.reihe != null) for (let k = 0; k < list.length && pi < 0; k++) { const i = (start + k) % list.length; if (list[i][2] === t.reihe && ok(i)) pi = i; }
       for (let k = 0; k < list.length && pi < 0; k++) { const i = (start + k) % list.length; if (ok(i)) pi = i; }
     }
+      if (!eng) break;
+    }
     if (pi < 0) return false;
-    const p = list[pi], bis = E.legt ? Math.max(E.bis, E.legt.bis ? minuten(E.legt.bis) : ENDE) : E.bis;
-    besetztBis.set(pk(karte, p), { bis, fig }); fig.stamm.set(key, pi); letzter.set(`${fig.id}|${t.ort}|${t.platz}`, p);
+    const p = list[pi], bis = E.legt ? Math.max(E.bis, bisL) : E.bis, pkey = pk(karte, p);
+    let b = besetztBis.get(pkey);
+    if (!b) { besetztBis.set(pkey, b = { p, z: [] }); const f = fk(karte, p[0], p[1]); (felder.get(f) || felder.set(f, []).get(f)).push(b); }
+    for (const w of W0) b.z.push({ ...w, fig });
+    fig.stamm.set(key, pi); letzter.set(`${fig.id}|${t.ort}|${t.platz}`, p);
     Object.assign(E, { ort: t.ort, raum: ORTE[t.ort].teil || null, karte, x: p[0], y: p[1], platz: t.platz, pi, haltung: t.haltung || HALTUNG[t.platz] || 'steht' });
     if (E.legt) W.ablagen.push({ ...E.legt, id: `${fig.id}:${E.ei}:${E.ti}`, fig, E, karte, x: p[0], y: p[1], von: E.von, bis });
     return true;

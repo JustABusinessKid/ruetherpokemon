@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { testWelt, fakeG } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
 import gaeste from '../../js/ibiza/gaeste/index.js';
 import { E, tuecher } from '../../js/ibiza/gaeste/englaender.js';
+ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const frisch = (x = {}) => { stelle({ versatz: 0 }); return testWelt(x); };
 const laufe = (T, sek, schritt = 250) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } };
@@ -83,10 +84,9 @@ test('Punkt 2: Engländer sprechen einen von sich aus an, nehmen Bier unter dem 
 });
 
 test('Punkt 2: sie nehmen auch der Gruppe die reservierte Liege weg, sobald man vom Pool weg ist; das Handtuch gibt es zurück; Freunde behalten ihre', () => {
-  if (!K.REG.aktivitaeten.has('test-liege')) K.installPaket({ id: 'test', aktivitaeten: { 'test-liege': { form: 'platz', name: 'Liege', ort: 'pool-palace', platz: 'liege', kostet: { handtuch: 1 }, min: 600 } } });
   const reserviert = (ruf, x, y) => {
     const T = frisch({ rng: () => 0.01 }); T.view('out', x, y); T.welt.stelle({ zeit: '11:00', tag: 'di' }); T.welt.takt(16); K.wirke({ ruf: { englaender: ruf } }, T.welt.kontext());
-    const lg = K.stellen('pool-palace', 'liege'), i = lg.findIndex((p, j) => !K.platzStand('test-liege', j, T.welt.kontext()).wer); assert.ok(K.reserviere('test-liege', i, T.welt.kontext()).ok); T.vor(1); T.vor(1); return T; };
+    const lg = K.stellen('pool-palace', 'liege'), i = lg.findIndex((p, j) => !K.platzStand('liegen-liege', j, T.welt.kontext()).wer); assert.ok(K.reserviere('liegen-liege', i, T.welt.kontext()).ok); for (let m = 0; m < 30; m++) T.vor(1); return T; };
   assert.equal(Object.keys(S(reserviert(0, 50, 100)).plaetze).length, 1, 'wer am Pool bleibt, behält sie'); assert.equal(Object.keys(S(reserviert(8, 60, 60)).plaetze).length, 1, 'Freunde auch');
   const T = reserviert(0, 60, 60); assert.ok(!Object.keys(S(T).plaetze).length && !S(T).tasche.handtuch && S(T).merk[E].klau === 1);
   assert.match(T.welt.sprich(E).text, /That’s the law/); nimm(T, /Mein Handtuch, bitte/); T.welt.zu(); assert.ok(S(T).tasche.handtuch === 1 && S(T).merk[E].klau === 0);

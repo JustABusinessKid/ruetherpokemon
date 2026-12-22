@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { stelle, ereignisZeiten } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { testWelt, fakeG } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
 import gaeste from '../../js/ibiza/gaeste/index.js';
 import { PROGRAMM, heuteText, wann } from '../../js/ibiza/gaeste/programm.js';
 import { ANIM, FRAGEN, quizFrage, ziehung, bingoKarte } from '../../js/ibiza/gaeste/spiele.js';
+ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const frisch = (x = {}) => { stelle({ versatz: 0 }); return testWelt(x); };
 const laufe = (T, sek, schritt = 250) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } };

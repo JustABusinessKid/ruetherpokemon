@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { stelle, setWetter, ereignisZeiten } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { testWelt, fakeG } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
 import { TIERE, tierFuer, WOCHE } from '../../js/ibiza/zimmer/tiere.js';
 import { putzZeit, verliereKarte } from '../../js/ibiza/zimmer/zuhause.js';
 import { showers } from '../../js/quest/ibiza-weather.js';
 import { wetterbericht } from '../../js/ibiza/zimmer/auskunft.js';
+ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const P = K.REG.pakete.get('zimmer');
 const frisch = (x = {}) => { stelle({ versatz: 0 }); return testWelt({ sats: 20000, team: ['christian', 'hildegard'], ...x }); };

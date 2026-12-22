@@ -6,6 +6,8 @@ import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { ereignisZeiten, setWetter } from '../../js/ibiza/uhr.js';
 import { frisch, laufe, waehle } from './strand-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const da = (T, ort, f) => T.welt.figuren.figs.filter(x => { const p = F.stand(T.welt.figuren, x, T.welt.lage); return p && !p.geht && (p.e?.ort === ort || p.e?.raum === ort) && f(x); }).length;
 const vonMir = x => x.def.paket === 'strand', publikum = x => x.def.tags?.includes('strand-publikum');

@@ -153,7 +153,7 @@ test('Krämers: verabreden, verschoben, abgesagt, neue Ausreden, dann erarbeitet
 test('Krämers: Abendessen nur in langer Hose, freitags und montags steht das Programm im Weg, bei Hochwasser die Rezeption; wer nicht kommt, verliert Ruf', () => {
   const fest = (T, art, zeit) => { T.zeit(zeit); T.s().ruf.kraemer = 20; Object.assign(KR(T.welt.kontext()), { ab: 3, n: 4, t: { art, tag: T.welt.lage.tag, st: 'fest', mv: 0 } }); };
   const A = spiel({ zeit: '12:30', karte: 'dona-palazzo', x: 30, y: 36 }); fest(A, 'essen', '18:45');
-  assert.match(A.sprich('maita'), /Pünktlich/); assert.ok(!A.kann(/Dazusetzen/), 'in Badesachen nicht'); A.welt.stelle({ gib: { 'familie-hemd': 1 } }); A.welt.zu(); A.welt.benutze('familie-hemd');
+  assert.match(A.sprich('maita'), /Pünktlich/); assert.ok(!A.kann(/Dazusetzen/), 'in Badesachen nicht'); A.welt.stelle({ gib: { 'zimmer-hose': 1 } }); A.welt.zu(); A.welt.benutze('zimmer-hose');
   const sp = K.stellen('dona-palazzo.il-palazzo-saal', 'sitz')[0]; A.v.u.x = sp[0]; A.v.u.y = sp[1]; A.sprich('maita'); A.wahl(/Dazusetzen/); A.warte(16); assert.equal(A.s().band, 'gold', 'Jörg regelt das mit dem Bändchen');
   const B = spiel({ zeit: '12:30', tag: 'mi' }); fest(B, 'liege', '09:40'); B.geh('out', 60, 93); assert.equal(KR(B.welt.kontext()).t.art, 'liege');
   B.zeit('10:05'); assert.match(B.sprich('joerg'), /Liege links/); B.wahl(/Hinlegen/); assert.equal(B.welt.pose?.art, 'liegt'); B.welt.aktKnopf('ab'); assert.ok(B.s().ruf.kraemer === 17 && B.gesagt(/Mitten im Satz/) && KR(B.welt.kontext()).t === null);

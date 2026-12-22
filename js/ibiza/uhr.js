@@ -91,19 +91,25 @@ export function ereignisZeiten(E, tag) {
   return out;
 }
 export const ereignisZeit = (E, tag) => ereignisZeiten(E, tag)[0] || null; // die erste Zeit des Tages
+// Was gestern auf dem Programm stand (Bedingung gestern): Ereignisse und Themenabend. Das Wetter von gestern kennt der Plan nicht, wenn zählt also nicht.
+const gesternAm = tag => [...new Set(ereignisseAm(tag - 1, 1).map(x => x.E.id)), REG.themen[WT[(((tag - 1) % 7) + 7) % 7]]?.id].filter(Boolean);
 // Tagesprogramm: jede Zeit jedes Ereignisses (und Augenblicks), sortiert; je Urlaubstag einmal gerechnet
-let programm = { tag: null, stand: -1, liste: [] };
-export function ereignisseAm(tag) {
-  if (programm.tag !== tag || programm.stand !== REG.stand) programm = { tag, stand: REG.stand, liste: [...REG.ereignisse.values()].flatMap(E => ereignisZeiten(E, tag).map(z => ({ E, z }))).sort((a, b) => a.z.von - b.z.von) };
+const programme = [{ tag: null, stand: -1, liste: [] }, { tag: null, stand: -1, liste: [] }]; // heute und gestern
+export function ereignisseAm(tag, fach = 0) {
+  let programm = programme[fach];
+  if (programm.tag !== tag || programm.stand !== REG.stand) programm = programme[fach] = { tag, stand: REG.stand, liste: [...REG.ereignisse.values()].flatMap(E => ereignisZeiten(E, tag).map(z => ({ E, z }))).sort((a, b) => a.z.von - b.z.von) };
   return programm.liste;
 }
 
 // ---------- Lage: alles, was die Welt in diesem Augenblick ausmacht ----------
-// { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], sig, vor }. sig ändert sich, wenn sich etwas ändert, das
+// { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], gestern: [Kennungen], sig, vor }. sig ändert sich, wenn sich etwas ändert, das
 // Tagesabläufe umwirft (Tag, Wetter, Themenabend, Ereignis); die Uhrzeit selbst steht nicht darin. vor = so viele ms ist diese Uhr der
 // echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
+let gesternFach = { tag: null, stand: -1, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
-  const L = { ...uhr(ms + vor), wetter: wetter(real), thema: null, ereignisse: [], vor: vor + versatz };
+  const L = { ...uhr(ms + vor), wetter: wetter(real), thema: null, ereignisse: [], gestern: null, vor: vor + versatz };
+  if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand) gesternFach = { tag: L.tag, stand: REG.stand, ids: gesternAm(L.tag) };
+  L.gestern = gesternFach.ids;
   const T = REG.themen[WT[L.wt]];
   if (T && L.min >= minuten(T.von) && (!T.bis || L.min < minuten(T.bis))) L.thema = T.id;
   for (const { E, z } of ereignisseAm(L.tag)) {

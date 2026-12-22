@@ -20,7 +20,7 @@ export const ART = {
 };
 // Was an dem Wochentag auf dem Programm steht und dem Termin im Weg ist
 const PROGRAMM = {
-  essen: { fr: 'Freitags essen wir im Strandclub. Der Tisch ist seit Januar reserviert, und zwar für vier.' },
+  essen: { mo: 'Montags ruht im Il Palazzo die Nonna. Wir essen dann im First. Mit Gold. Du verstehst.', fr: 'Freitags essen wir im Strandclub. Der Tisch ist seit Januar reserviert, und zwar für vier.' },
   drink: {},
   liege: { mo: 'Montag ist der Ausflug in die Altstadt. Da liegen wir nicht, da werden wir geführt.', mi: 'Mittwoch ist Tennis. Der Platz ist für eine Stunde gebucht, wir brauchen drei.' },
 };
@@ -117,7 +117,7 @@ const treffenKnoten = { id: 'treffen', nur: true,
 const treffenEintrag = (art, sagt, text, extra = {}) => ({ wenn: k => treffenJetzt(k, art), sagt, wahl: [{ text, ...extra, tun: { aktivitaet: ART[art].akt } },
   { text: 'Ich muss leider absagen.', sagt: 'Du sagst ab. Uns. Das ist neu. Das merken wir uns.', wirkung: [{ wirkung: { ruf: { kraemer: -2 } } }, { wirkung: lassPlatzen }] }] });
 const treffenVorweg = wahl => [
-  treffenEintrag('essen', 'Ach. Du bist wirklich gekommen. Pünktlich sogar. Der Stuhl da ist frei. Der andere nicht.', 'Dazusetzen', { wenn: { traegt: [{ tag: 'lange-hose' }, { tag: 'schick' }] }, zeige: 'immer', sperre: 'Maita mustert dich: „Im Il Palazzo trägt man abends lang. Oder wenigstens ein Hemd.“' }),
+  treffenEintrag('essen', 'Ach. Du bist wirklich gekommen. Pünktlich sogar. Der Stuhl da ist frei. Der andere nicht.', 'Dazusetzen', { wenn: { traegt: { tag: 'lange-hose' } }, zeige: 'immer', sperre: 'Maita mustert dich: „Im Il Palazzo trägt man abends lang. Der Maître verleiht Hosen. Frag nicht, an wen vor dir.“' }),
   treffenEintrag('drink', 'Da bist du ja. Ein Glas. Wir haben gesagt: eine Stunde. Die Uhr läuft seit halb zehn.', 'Dazustellen'),
   treffenEintrag('liege', 'Die Liege links ist deine. Für eine Stunde. Das Handtuch darauf ist unseres, das bleibt liegen.', 'Hinlegen'),
   { wenn: k => KR(k).letzt === k.l.tag - 1, einmal: 'tag', sagt: 'Das war nett gestern. Das machen wir wieder. Irgendwann. Wir melden uns.', wahl },
@@ -155,8 +155,8 @@ const zeilen = [
   ['14:00', [MO_WEG,
     { ort: 'nassau.terrasse', platz: 'sitz', wenn: an('fr'), jb: 'karte', m: ['isst im Strandclub, wo es extra kostet', 'Freitags sind wir im Strandclub. Der ist nicht inklusive. Deshalb sind wir hier.', 'Hier sitzt man unter sich. Unter sich und der Rechnung.'],
       j: ['liest im Strandclub die Preise vor', 'Der Fisch: 38 Euro. Ich lese das nur vor, damit ihr es wisst. Wir nehmen zwei.', 'Hier ist nichts inklusive. Das nenne ich ehrlich.'] },
-    { ort: 'first-wine.first', platz: 'sitz', jb: 'karte', m: ['isst im First, mit goldenem Bändchen', 'Ins First kommt man nur mit Gold. Wir haben Gold. Seit dem dritten Aufenthalt.', 'Hier ist es ruhiger. Die mit Blau essen drüben. Am Buffet. Mit Tablett.'],
-      j: ['zeigt im First sein goldenes Bändchen', 'Gold. Siehst du? Das gibt es nicht zu kaufen. Also schon. Aber nicht billig.', 'Im First gibt es eine Weinkarte. Ich lese sie ganz. Jedes Mal.'] }]],
+    { ort: 'portofino.halle', platz: 'sitz', jb: 'karte', m: ['isst mittags im Portofino, mit Serviette', 'Mittags essen wir am Meer. Die mit den Tabletts essen drüben. Am Buffet. Im Stehen, gefühlt.', 'Der Tisch wackelt nicht. Ich habe das am ersten Tag klären lassen. Schriftlich.'],
+      j: ['fragt im Portofino nach dem Fisch von heute', 'Der Fisch ist von heute. Ich habe gefragt, von welchem Heute.', 'Beim Olivenöl zählt der Säuregrad. Den weiß der Kellner nicht. Ich schon.'] }]],
   ['15:30', [
     { ort: 'pool-palace', platz: 'tagesbett', wenn: SCHOEN, m: ['liegt auf dem Tagesbett', 'Das Tagesbett kostet extra. Das sieht man ihm an. Das soll man auch.', 'Von hier sehe ich unsere vier Liegen. Die halten wir natürlich trotzdem.'],
       j: ['erklärt, was das Tagesbett kostet', 'Tagesbett: 60 Euro. Am Tag. Dafür liegt man zehn Zentimeter höher als die anderen.', 'Mit Vorhang. Den zieht man nicht zu. Sonst sieht es ja keiner.'] },
@@ -167,6 +167,8 @@ const zeilen = [
   ['18:30', [
     { ort: 'nassau.restaurant', platz: 'sitz', wenn: an('fr'), jb: 'karte', m: ['isst im Nassau zu Abend', 'Freitagabend im Nassau. Der Tisch ist seit Januar reserviert.', 'Hier fragt keiner nach dem Bändchen. Hier fragt man nach der Karte.'],
       j: ['bestellt im Nassau den Wein nach Nummer', 'Ich nehme die 47. Nicht weil sie teuer ist. Weil ich sie aussprechen kann.', 'Sushi ist roher Fisch. Als Apotheker sehe ich das kritisch. Ich nehme es trotzdem.'] },
+    { ort: 'first-wine.first', platz: 'sitz', jb: 'karte', wenn: an('mo'), m: ['isst im First, mit goldenem Bändchen', 'Ins First kommt man nur mit Gold. Wir haben Gold. Seit dem dritten Aufenthalt.', 'Hier ist es ruhiger. Die mit Blau essen drüben. Am Buffet. Mit Tablett.'],
+      j: ['zeigt im First sein goldenes Bändchen', 'Gold. Siehst du? Das gibt es nicht zu kaufen. Also schon. Aber nicht billig.', 'Im First gibt es eine Weinkarte. Ich lese sie ganz. Jedes Mal.'] },
     { ort: 'dona-palazzo.il-palazzo-saal', platz: 'sitz', jb: 'karte', m: ['isst im Il Palazzo, Tisch am Fenster', 'Der Tisch am Fenster. Immer. Sonst sieht man uns ja nicht von draußen.', 'Hier isst man mit langer Hose. Das hält die Richtigen draußen. Die Falschen, meine ich.'],
       j: ['liest im Il Palazzo die Karte vor', 'Die Pasta ist hausgemacht. Steht da. Ich frage gleich nach, in welchem Haus.', 'Reservierung ist alles. Ich reserviere am Anreisetag für die ganze Woche.'] }]],
   ['20:00', [

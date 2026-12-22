@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 21: Fundbüro. Jede Fundsache taucht auf, jeder Besitzer bekommt, vermisst und erkennt sie.
 import test from 'node:test';
-import { K, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, BOOT, assert } from './entdecken-hilfe.mjs';
+import { K, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, insBoot, assert } from './entdecken-hilfe.mjs';
 import { FUNDE, STELLEN, dingVon, verlorenHeute, verliere, vermisst } from '../../js/ibiza/entdecken/fund.js';
 import { rnd, hashStr } from '../../js/ibiza/kern.js';
 import { tagBeginn, versatzVon, stelle as stelleUhr, uhr } from '../../js/ibiza/uhr.js';
@@ -120,7 +120,7 @@ test('Eigene Sachen gehen verloren (Filmriss, Wind auf dem Wasser) und lassen si
   for (const st of Object.values(STELLEN)) { const p = punktFeld(st); assert.ok(nahDran(p.karte, p.x, p.y), st.name); }
   K.nimm(s, 'zimmerkarte', 1); T.welt.zu(); stell(T, 'out', 50, 104); T.welt.punkt(E('fund-zimmerkarte')); assert.equal(K.hat(s, 'zimmerkarte'), 1, 'die eigene Zimmerkarte');
   // Wind auf dem Wasser: der Hut fliegt vom Boot und liegt dann am Strand
-  const W = frisch({ rng: () => 0 }); stell(W, 'out', 100, 188); W.welt.stelle({ zeit: '10:00', gib: { 'zimmer-strohhut': 1 } }); K.trage(W.welt.stand, 'zimmer-strohhut'); assert.ok(W.welt.steigEin(BOOT));
+  const W = frisch({ rng: () => 0 }); stell(W, 'out', 100, 188); W.welt.stelle({ zeit: '10:00', gib: { 'zimmer-strohhut': 1 } }); K.trage(W.welt.stand, 'zimmer-strohhut'); assert.ok(insBoot(W));
   for (let i = 0; i < 300 && K.hat(W.welt.stand, 'zimmer-strohhut'); i++) W.vor(1);
   assert.ok(!W.welt.stand.an.kopf && mein(W.welt.kontext()).weg['zimmer-strohhut']?.wo === 'strand' && W.welt.stand.in, 'Hut weg, Gruppe noch an Bord');
   assert.deepEqual(clean({ weg: { 'x y': 1, dosenbier: { tag: 3, wo: 'bar' } }, ziel: { a: 'b', 'entdecken-f-krimi': 4107 } }), { weg: { dosenbier: { tag: 3, wo: 'bar' } }, ziel: { 'entdecken-f-krimi': 4107 } });

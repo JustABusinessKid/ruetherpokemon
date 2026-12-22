@@ -135,14 +135,14 @@ function wachen(f) {
   const frage = k => `${v.frage}${k.s.merk[v.figur]?.luege ? ' Und diesmal ehrlich.' : ''} ${v.wo}`;
   const gegen = v.gegen ? [{ ...v.gegen, wenn: und({ hat: d }, v.gegen.wenn) }] : [];
   return [
-    { id: E(`fr-${f.kurz}`), ...wer, wenn: und({ hat: d }, tragbar(f) && { nicht: { traegt: d } }, { einmal: E(`fr-${f.kurz}`) }), r: 3, frist: 0.8, pause: 12, ruft: v.frage,
+    { id: E(`fr-${f.kurz}`), nebenbei: true, ...wer, wenn: und({ hat: d }, tragbar(f) && { nicht: { traegt: d } }, { einmal: E(`fr-${f.kurz}`) }), r: 3, frist: 0.8, pause: 12, ruft: v.frage,
       folge: { wirkung: [nichtErwischt, { einmal: E(`fr-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
         { text: 'Hier. Gefunden.', kostet: { [d]: 1 }, sagt: v.dank, wirkung: [{ wirkung: { sats: f.lohn, ruf: { [v.kreis]: 3 }, merkeBei: { [v.figur]: { fund: '+1' } }, zaehle: E('zurueck'), laune: 4, effekt: herz, tagebuch: `${f.name} zurückgegeben: ${v.name}.`, ...f.dankWirkung } }, { wirkung: gebracht(f) }] },
         { text: 'Nein. Nie gesehen.', sagt: v.zweifel, wirkung: { merkeBei: { [v.figur]: { luege: '+1' } }, zaehle: E('behalten') } }, ...gegen] }] } },
-    { id: E(`su-${f.kurz}`), ...wer, wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: d } }, { einmal: auf }, { einmal: E(`su-${f.kurz}`) }), r: 2.6, frist: 0.7, pause: 12, ruft: v.frage,
+    { id: E(`su-${f.kurz}`), nebenbei: true, ...wer, wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: d } }, { einmal: auf }, { einmal: E(`su-${f.kurz}`) }), r: 2.6, frist: 0.7, pause: 12, ruft: v.frage,
       folge: { wirkung: [nichtErwischt, { einmal: E(`su-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
         { text: 'Ich halte die Augen offen.', sagt: 'Danke. Sag Bescheid.', wirkung: { tagebuch: `Suchauftrag (${v.name}): ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } }, { text: 'Keine Zeit.', sagt: v.zweifel }] }] } },
-    ...(v.spaeter ? [{ id: E(`sp-${f.kurz}`), ...wer, wenn: und(k => k.s.merk[v.figur]?.fundtag < k.l.tag, { nicht: { hat: d } }, { nie: E(`sp-${f.kurz}`) }), r: 3, frist: 0.8, pause: 30, ruft: 'Da bist du ja!',
+    ...(v.spaeter ? [{ id: E(`sp-${f.kurz}`), nebenbei: true, ...wer, wenn: und(k => k.s.merk[v.figur]?.fundtag < k.l.tag, { nicht: { hat: d } }, { nie: E(`sp-${f.kurz}`) }), r: 3, frist: 0.8, pause: 30, ruft: 'Da bist du ja!',
       folge: { wirkung: [nichtErwischt, { nie: E(`sp-${f.kurz}`), tagebuch: `${v.name} hat sich für ${f.name} revanchiert.` }], rede: [{ sagt: v.spaeter.sagt, wahl: [{ text: 'Danke!', wirkung: v.spaeter.wirkung }] }] } }] : []),
     ...(tragbar(f) ? [{ id: E(`er-${f.kurz}`), ...wer, wenn: { traegt: d }, r: 5, frist: 1.4, pause: 40, ruft: v.meins,
       folge: { wirkung: { ruf: { [v.kreis]: -2 }, merkeBei: { [v.figur]: { dieb: '+1' } }, laune: -2, zaehle: E('erkannt') }, rede: [{ sagt: `${v.meins} Wo hast du das her?`, wahl: [

@@ -97,11 +97,11 @@ export const KAPITEL = [
     ['tellergebirge', 'Tellergebirge', ['personal.spuelkueche', 'geraet', 0, 'spuele'], null, 'Nordwand. Iker sichert ohne Seil.', 'In der Spülküche wächst ein Gebirge. Der Junge davor schläft im Stehen, so gegen vier.'],
     ['handtuchalpen', 'Dreihundert Handtücher', ['personal.waescherei', 'geraet', 0, 'mangel'], null, 'Morgen früh um sechs liegen sie alle am Pool. Ohne Menschen.', 'Die Wäscherei. Um eins ist da niemand außer dreihundert Handtüchern.'],
     ['regaldinge', 'Regal der einsamen Dinge', ['personal.fundbuero', 'regal', 0], null, 'Elf linke Schuhe. Kein rechter. Jemand sammelt die anderen.', 'Hinter dem Fundbüro steht ein Regal, das einen traurig macht. Vormittags, wenn Ferrer vorn sitzt.'],
-    ['pommessaecke', '400 Kilo Pommes', ['personal.lager', 'regal', 1], null, 'Kunst oder Lager? Ja.', 'Im Lager stapeln sie Pommes bis zur Decke. Ohne Schlüssel kommst du nur rein, wenn Paco räumt.'],
+    ['pommessaecke', '400 Kilo Pommes', ['personal.lager', 'regal', 1], null, 'Kunst oder Lager? Ja.', 'Im Lager stapeln sie Pommes bis zur Decke. Ohne Schlüssel kommst du nur rein, wenn Chema räumt.'],
     ['spindtuer', 'Die Spindtür', ['personal.personalraum', 'spind', 0], null, 'Innen hängt ein Bild vom Meer. Es liegt 200 Meter weiter.', 'Im Personalraum hat jemand ein Bild vom Meer im Spind. Vormittags ist da leer.'],
     ['fischaugen', 'Fisch, vierfach', ['personal.anlieferung', 'geraet', 2], null, 'Vier Fische, ein Gedanke: Eis.', 'In der Anlieferung liegt der Fisch auf Eis und guckt. Zwischen eins und zwei guckt nur er.'],
     ['treppe', 'Neununddreißig Stufen', ['personal.treppenhaus', 'tuer', 0], null, 'Auf Stufe zwölf steht mit Kreide: „Umkehren ist keine Schande.“', 'Das Treppenhaus zum Dach. Zieh dir einen Kittel an, dann hält dich keiner auf.'],
-    ['containerkater', 'Hof mit Kater', ['lieferhof', 'katze', 0], null, 'Er gehört nicht zum Hof. Der Hof gehört zu ihm.', 'Im Lieferhof sitzt Tigre auf den Kisten. Paco schläft nach eins direkt daneben.'],
+    ['containerkater', 'Hof mit Kater', ['lieferhof', 'katze', 0], null, 'Er gehört nicht zum Hof. Der Hof gehört zu ihm.', 'Im Lieferhof sitzt Tigre auf den Kisten. Chema schläft nach eins direkt daneben.'],
     ['maeher', 'Rasenmäher, Baujahr 1994', ['wirtschaftshof', 'liege', 0], null, 'Im Schuppen dahinter leuchten sechs kleine Augen.', 'Hinter dem Spa ist ein Wirtschaftshof. Señor Olmo macht um zwei Siesta.'],
     ['lichthof', 'Dach, letztes Licht', ['dach-lobby.lichthof', 'aussicht', 0], z('18:30', '21:30', { wetter: 'klar' }), 'Kies, Wind, Meer. Und niemand, der eine Liege reserviert.', 'Den besten Sonnenuntergang hat das Dach der Lobby. Abends ist es abgeschlossen. Mit einem Schlüssel, der gern verloren geht.'],
     ['vonoben', 'Salinas von oben', ['dach-lobby.glasdach', 'geraet', 0], null, 'Achtzig Köpfe, vier Glatzen. Eine davon winkt.', 'Vom Dach aus sieht man durchs Glas in die Halle. Man sieht vor allem Köpfe.'],
@@ -132,7 +132,7 @@ export const KAPITEL = [
     ['p-emil', 'Emil, 6, ohne Zahn', E('emil'), null, 'Er hat die Zunge durch die Lücke gesteckt. Auf eigenen Wunsch.', 'Emil will auf jedes Foto. Mit Zahnlücke.', 'MACH EIN FOTO VON MEINER LÜCKE!'],
   ] },
   { id: 'tiere', name: 'Vor der Linse', lohn: { sats: 1200, gib: { [SARDINE]: 2 } }, lohnText: '1.200 Sats und Sardinen', motive: [
-    ['eselgrinsen', 'Eselgrinsen', null, null, 'Oberlippe hoch, alle Zähne. Das Bild des Urlaubs.', 'Ramón, der Esel am Salzsee, grinst. Aber nur für Freunde.'],
+    ['eselgrinsen', 'Eselgrinsen', null, null, 'Oberlippe hoch, alle Zähne. Das Bild des Urlaubs.', 'Anselmo, der Esel am Salzsee, grinst. Aber nur für Freunde.'],
     ['flamingobein', 'Achtmal ein Bein', { at: [33, 64], zu: 'salinen' }, { ereignis: E('flamingos') }, 'Acht Flamingos, acht Beine. Die anderen sind im Bauch.', 'Am Salzsee stehen Flamingos. Früh um sechs und wieder zur Dämmerung.'],
   ], portraets: [
     ['p-tigre', 'Tigre, im Dienst', E('tigre'), null, 'Er bewacht den Hof. Gegen wen, entscheidet er täglich neu.', 'Der rote Kater abends auf der Terrasse La Sal. Erst füttern, dann Foto.', 'Mrau. (Er setzt sich gerade hin.)', 1],
@@ -143,7 +143,7 @@ export const KAPITEL = [
     ['p-kaeptn', 'Der Käpt’n auf Posten', E('kaeptn'), null, 'Der einzige Rettungsschwimmer der Anlage. Er schwimmt nicht.', 'Auf dem Rettungsturm sitzt eine Möwe, die sich für den Bademeister hält.', 'Krah. (Dienstlich.)'],
     ['p-chispa', 'Chispa wartet', E('chispa'), { ort: 'kreisel' }, 'Bus 14 kam. Sie hat nur kurz geguckt.', 'Am Kreisel wartet eine Hündin auf den Bus. Um neun und um drei.', 'Wff. (Sie schaut an dir vorbei, die Straße hinunter.)'],
     ['p-spatzen', 'Die Bande', E('spatzen'), null, 'Fünf Spatzen, ein Croissant, kein Zeuge.', 'Die Spatzen von der Terrasse La Sal. Zu fünft kriegst du sie nur, wenn Brot liegt.', 'Tschilp! (Alle fünf gleichzeitig.)'],
-    ['p-ramon', 'Ramón, frontal', E('ramon'), null, 'Er kaut. Er kaute. Er wird gekaut haben.', 'Am Zaun beim Salzsee steht ein Esel. Von vorn hat er am meisten Nase.', 'I-aah. (Er kommt näher, als die Linse erlaubt.)'],
+    ['p-ramon', 'Anselmo, frontal', E('ramon'), null, 'Er kaut. Er kaute. Er wird gekaut haben.', 'Am Zaun beim Salzsee steht ein Esel. Von vorn hat er am meisten Nase.', 'I-aah. (Er kommt näher, als die Linse erlaubt.)'],
     ['p-hector', 'Hector in der Ideallinie', E('hector'), null, 'Bahn drei gilt seitdem als Par 5.', 'Mittags liegt auf Bahn drei vom Minigolf eine Eidechse. Genau da, wo der Ball muss.', '(Hector bewegt sich nicht. Das ist sein Talent.)'],
   ] },
   { id: 'boot', name: 'Vom Wasser aus', lohn: { sats: 1500 }, lohnText: '1.500 Sats', motive: [

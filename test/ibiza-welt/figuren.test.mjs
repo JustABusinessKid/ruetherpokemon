@@ -20,7 +20,7 @@ test('Ortsverzeichnis: 348 Orte, Stellen mit Kommastelle auf der Karte; ein Raum
     assert.ok(O.name && G && O.rect.length === 4 && O.rect[0] <= O.rect[2] && O.rect[1] <= O.rect[3] && typeof O.kind === 'string' && Array.isArray(O.tags), `Ort ${id}`);
     for (const [art, sp] of Object.entries(O.spots || {})) for (const p of sp) {
       assert.ok(p[0] >= 0 && p[1] >= 0 && p[0] < G.w && p[1] < G.h, `Ort ${id}: Stelle ${art} ${p}`);
-      const f = F.naheFrei(G, p[0], p[1], 2);
+      const f = F.naheFrei(G, ...(art === 'bildschirm' ? p.slice(5) : p.slice(0, 2)), 2); // ein Bildschirm hängt an der Wand, davor liegt das Feld zum Hinsehen
       assert.ok(G.frei(f[0], f[1]), `Ort ${id}: von ${art} ${p} aus ist kein begehbares Feld in der Nähe`);
     }
   }

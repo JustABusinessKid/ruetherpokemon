@@ -91,6 +91,7 @@ const rico = { id: 'weltlauf-rico', name: 'Rico', zeigName: true, tags: ['person
     { von: '10:30', ort: 'lobby-palace.buehne', platz: 'buehne', wenn: { wetter: NASS }, tut: 'rettet das Regenprogramm' },
     { von: '10:30', ort: 'pool-palace', tut: 'kündigt den Abend an', als: { bewegt: 'winkt' } },
     { von: '13:00', weg: true },
+    { von: '18:30', ort: 'lobby-palace.salinas', wenn: { thema: true, wetter: NASS, ereignis: 'strand-show' }, als: { bewegt: 'winkt' }, tut: 'moderiert in der Halle' }, // die Bühne gehört bei Regen von acht bis Viertel nach neun der Show
     { von: '18:30', ort: 'lobby-palace.buehne', platz: 'buehne', wenn: { thema: true, wetter: NASS }, als: { bewegt: 'winkt' }, tut: 'moderiert in der Halle' },
     ...THEMEN.map(t => ({ von: '18:30', ort: 'gavina', wenn: { thema: t.id }, als: { hemd: t.farbe, bewegt: 'winkt' }, tut: `moderiert: ${t.name}` })),
   ],

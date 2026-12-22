@@ -39,7 +39,7 @@ test('Wer im gesperrten Bereich steht, wenn das Wasser kommt, wird hinausgewinkt
 });
 
 test('Nach der Flut: Liegen im Pool, Schlamm, Pfützen, Putzkolonne mit Besen, Beschwerden, Fotografen, ein Flamingo; der Pool sieht anders aus als sonst', () => {
-  const T = welt(); T.geh('out', 60, 64); T.welt.stelle({ zeit: '14:00' }); const trocken = sicht(T, /weltlauf-(lache|schlamm|liegeimpool|gut|sack|sperre|pfuetze)/); wetter(T, 'flut'); wetter(T, 'nachflut'); assert.ok(T.e.gesagt.some(t => /Freiwillige bitte zu Paco/.test(t))); T.vor(30);
+  const T = welt(); T.geh('out', 60, 64); T.welt.stelle({ zeit: '14:00' }); const trocken = sicht(T, /weltlauf-(lache|schlamm|liegeimpool|gut|sack|sperre|pfuetze)/); wetter(T, 'flut'); wetter(T, 'nachflut'); assert.ok(T.e.gesagt.some(t => /Freiwillige bitte zu Eusebio/.test(t))); T.vor(30);
   assert.equal(trocken, 0); assert.ok(sicht(T, /weltlauf-(lache|schlamm|liegeimpool|gut|sack|sperre|pfuetze)/) >= 40);
   assert.ok(T.wo('weltlauf-schieber').length === 6 && T.wo('weltlauf-schieber').every(p => p.p.e.als.hand === 'besen')); assert.equal(T.wo('weltlauf-beschwerde').length, 5); assert.equal(T.wo('weltlauf-katastrophentourist').length, 5); assert.ok(T.wo('weltlauf-badegast').every(p => p.tut === 'fotografiert die Schäden'));
   T.sprich('weltlauf-flamingo'); T.waehle(/Foto/); assert.ok(T.s().alben['weltlauf-momente']['weltlauf-m-flamingo'] != null); T.w = 0.1; T.geh('lobby-palace', 31, 24); T.sprich('weltlauf-beschwerde'); T.waehle(/Mitbeschweren/); assert.ok(T.e.sats === 50_600 && T.s().ruf.personal === -3);
@@ -51,7 +51,7 @@ test('Treibgut: jeden Tag woanders, in die Tasche, zurück an Herrn Pohlmann geg
   assert.match(T.sprich('weltlauf-sucher').text, /in der Tasche/); T.waehle(/Flaschenpost/); T.sprich('weltlauf-sucher'); T.waehle(/Badeente/); assert.ok(T.e.sats === 50_400 && !T.s().tasche['weltlauf-ente'] && T.s().merk['weltlauf-sucher'].zurueck === 2);
 });
 
-test('Aufräumen: drei Mal helfen, Paco dankt, am Morgen ein goldenes Bändchen, das um Mitternacht verfällt; Gummistiefel gegen Rutschen', () => {
+test('Aufräumen: drei Mal helfen, Eusebio dankt, am Morgen ein goldenes Bändchen, das um Mitternacht verfällt; Gummistiefel gegen Rutschen', () => {
   const T = welt({ wetter: 'nachflut' }); T.w = 0.9; T.geh('lobby-palace', 30, 29); T.welt.stelle({ zeit: '14:00' }); T.vor(1); assert.ok(T.aktiv('weltlauf-rutschig'));
   T.sprich('weltlauf-paco'); T.waehle(/Gummistiefel/); T.welt.takt(16); assert.ok(!T.aktiv('weltlauf-rutschig'), 'zwei linke, aber sie halten');
   assert.equal(T.punkt('weltlauf-schieberstelle').art, 'akt'); T.welt.aktKnopf('ab'); T.akt('weltlauf-wischen'); T.sprich('weltlauf-paco'); T.waehle(/Was fehlt noch/); assert.match(T.welt.blatt.text, /Noch zwei Sachen/);

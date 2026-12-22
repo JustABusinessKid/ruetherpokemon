@@ -135,7 +135,7 @@ const punkte = [
   { id: 'strand-aufsteller', ort: 'kongress.foyer', platz: 'tisch', i: 0, name: 'Wochenplan', zeichen: 'karte', rede: [{
     sagt: k => { const t = THEMA[WERKTAGS[k.l.wt]]; return `Kongresszentrum, heute: ${t ? `Saal Es Vedrà, 10:30 und 15:30: „${t[0]}“.` : 'kein Seminar (Sonntag).'} Sa Conillera: Verband der Frühreservierer (Mo bis Fr). Tagomago: Hochzeitsgesellschaft (Sa, So). S’Espalmador: Dartverband, ab 14 Uhr. Formentera: frei.`; },
     wahl: [{ text: 'Die ganze Woche lesen', sagt: Object.entries(THEMA).map(([wt, t]) => `${wt[0].toUpperCase()}${wt[1]}: ${t[0]}`).join(' · ') + ' · So: Der Erfolg ruht.' }, { text: 'Weiter' }] }] },
-  buffet('kaffee', 'coffee', 'Kaffee', { kater: -14, erholung: 3 }, 'Seminarkaffee. Dünn, heiß, gratis. Zwei von drei stimmen.', 'glas'),
+  buffet('kaffee', 'coffee', 'Seminarkaffee', { kater: -14, erholung: 3 }, 'Seminarkaffee. Dünn, heiß, gratis. Zwei von drei stimmen.', 'glas'),
   buffet('saft', 'juice', 'Saft', { satt: 5, laune: 1, pegel: -3 }, 'Orangensaft aus dem Spender. Er war einmal in der Nähe einer Orange.', 'glas'),
   buffet('obst', 'fruit', 'Obst', { satt: 9, laune: 1 }, 'Eine Banane mit Namensschild-Aufkleber.'),
   { id: 'strand-buffet-kuchen', ort: 'kongress.foyer', platz: 'buffet', was: 'cake', name: 'Kuchen', zeichen: 'teller', klein: true, wenn: { tag: WERKTAGS, zeit: ['09:30', '18:00'] }, rede: [{ sagt: 'Blechkuchen für Teilnehmer. Sehr viel Blechkuchen.', wahl: [

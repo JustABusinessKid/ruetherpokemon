@@ -190,12 +190,11 @@ const koch = (id, name, ort, n, zeiten, sagt) => ({ id: `gastro-${id}`, name, n,
 export default {
   schlangen: { 'gastro-la-sal': { kopf: { ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }, ort: 'la-sal-terrasse', ab: [['07:00', '10:30'], MITTAG, ABEND], takt: 2, richtung: [0, 1] } },
   orte: {
-    // Öffnungszeiten des La Sal stehen als Zugangsregel (nicht als offen): Das Probe-Paket der gemeinsamen Tests setzt offen für la-sal selbst.
-    'la-sal': { zugang: [{ wenn: { eins: [{ zeit: [['07:00', '10:30'], MITTAG, ABEND] }, { tag: 'so', zeit: ['10:30', '11:30'] }] }, sonst: 'La Sal hat zu. Frühstück ab sieben, mittags ab eins, abends ab halb sieben. Sonntags Frühstück bis halb zwölf.' },
+    'la-sal': { offen: { so: [FRUEH, MITTAG, ABEND], sonst: [['07:00', '10:30'], MITTAG, ABEND] }, zu: 'La Sal hat zu. Frühstück ab sieben, mittags ab eins, abends ab halb sieben. Sonntags Frühstück bis halb zwölf.', zugang: [
       TROCKEN(), HOSE('Abends nur mit langer Hose.'), ALARM], klang: [{ wenn: { zeit: FRUEH }, rauschen: { laut: 0.55, tief: 2600, hoch: 300 } }, { rauschen: { laut: 0.7, tief: 1900, hoch: 200 }, musik: { bpm: 84, noten: [64, 0, 67, 0, 71, 0, 67, 0], form: 'sine', laut: 0.12 } }] },
     'la-sal-terrasse': { klang: [{ wenn: { zeit: [['05:30', '07:00']] }, rauschen: { laut: 0.2, tief: 900 } }, { rauschen: { laut: 0.35, tief: 1600, welle: 0.25 } }] }, // ohne offen: Die Schlange steht hier schon um Viertel vor sechs
     'la-sal.kochstationen': { klang: [{ rauschen: { laut: 0.8, tief: 5200, hoch: 900 } }] },
-    'sa-prunera': { offen: { mi: [['07:30', '10:30']], sonst: [['07:30', '10:30'], ABEND] }, zu: 'Sa Prunera hat zu. Frühstück ab halb acht, abends ab halb sieben. Mittwochabend ist Ruhetag.',
+    'sa-prunera': { offen: [['07:15', '10:45'], MITTAG, ABEND], zu: 'Sa Prunera hat zu. Frühstück ab Viertel nach sieben, mittags ab eins, abends ab halb sieben. Dazwischen wird gewischt, als käme jemand.',
       zugang: [TROCKEN('gastro-kellner-prunera'), HOSE('Sa Prunera: abends nur mit langer Hose.', 'gastro-kellner-prunera'), ALARM], klang: [{ rauschen: { laut: 0.4, tief: 2200, hoch: 250 }, musik: { bpm: 72, noten: [57, 60, 64, 0, 62, 65, 69, 0], form: 'triangle', laut: 0.14 } }] },
   },
   punkte: [
@@ -203,9 +202,6 @@ export default {
     tellerStapel('gastro-ls-teller', 'la-sal'), tische('gastro-ls-tische', 'la-sal', 'gastro-essen-la-sal', 'gastro-ls-tisch'),
     tische('gastro-ls-terrasse', 'la-sal-terrasse', 'gastro-essen-terrasse', 'gastro-ls-tisch-terrasse', { wenn: { nicht: { wetter: ['regen', 'flut'] }, zeit: [['07:00', '11:30'], MITTAG, ABEND] } }),
     tellerStapel('gastro-sp-teller', 'sa-prunera'), tische('gastro-sp-tische', 'sa-prunera', 'gastro-essen-sa-prunera', 'gastro-sp-tisch'),
-    { id: 'gastro-ls-brotwagen', ort: 'la-sal.kuechennische', platz: 'geraet', was: 'brotwagen', name: 'Brotwagen', zeichen: 'hand', klein: true,
-      rede: [{ sagt: 'Der Brotwagen der Küche. Vierzig Brötchen, abgezählt. Ein Zettel: „Nicht für Gäste. Auch nicht für Mütter.“', wahl: [{ text: 'Eins nehmen', chance: { basis: 0.45, zustand: { 'gastro-mutig': 0.2, betrunken: -0.2 }, ruf: { personal: 0.02 } },
-        gut: { sagt: 'Keiner hat es gesehen. Es ist noch warm.', wirkung: { satt: 9, laune: 4, gib: { 'liegen-broetchen': 1 } } }, schlecht: { sagt: 'Die Küchentür geht auf. Jemand zählt. Neununddreißig.', wirkung: { ruf: { personal: -2 }, zustand: { 'gastro-gemerkt': 90 } } } }, { text: 'Finger weg' }] }] },
     { id: 'gastro-sp-saeule', ort: 'sa-prunera.tische-ost', platz: 'geraet', was: 'infosaeule', name: 'Infosäule', zeichen: 'frage', klein: true, tun: { album: 'gastro-buffet' } },
   ],
   aktivitaeten: {
@@ -225,8 +221,8 @@ export default {
         { wenn: { zeit: ABEND }, sagt: k => `Guten Abend. Am Grill heute: ${GRILL[WT[k.l.wt]]}. Teller links, Besteck am Tisch, Ellenbogen bei sich.` },
         { sagt: ['Guten Morgen. Freie Platzwahl. Die Fensterplätze sind seit sechs vergeben, gedanklich.', 'Teller links. Nachschlag ist erlaubt. Stapeln auch, aber wir sehen es.'] }] },
     koch('koch-ls', 'Koch', 'la-sal.kochstationen', 3, [['06:45', '10:45'], ['12:45', '15:15'], ['18:15', '21:45']], ['Noch eins? Es ist genug da. Es ist immer genug da.', 'Omelett mit allem? Mit allem.', 'Am Grill wird nicht gedrängelt. Am Grill wird gewartet.']),
-    koch('koch-sp', 'Koch an der Insel', 'sa-prunera.showcooking', 1, [['07:15', '10:45'], ['18:15', '21:45']], ['Schau zu. Jetzt kommt die Flamme.', 'Wer klatscht, bekommt die größere Portion. Das ist kein Witz.']),
-    service('prunera', 'Kellner', ['sa-prunera.tische-nord', 'sa-prunera.tische-ost', 'sa-prunera.fluegel-ost', 'sa-prunera.tische-west'], [['07:20', '10:40'], ['18:20', '21:40']], { hemd: '#FFFFFF',
+    koch('koch-sp', 'Koch an der Insel', 'sa-prunera.showcooking', 1, [['07:10', '10:45'], ['12:45', '15:05'], ['18:15', '21:45']], ['Schau zu. Jetzt kommt die Flamme.', 'Wer klatscht, bekommt die größere Portion. Das ist kein Witz.']),
+    service('prunera', 'Kellner', ['sa-prunera.tische-nord', 'sa-prunera.tische-ost', 'sa-prunera.fluegel-ost', 'sa-prunera.tische-west'], [['07:10', '10:40'], ['12:50', '15:00'], ['18:20', '21:40']], { hemd: '#FFFFFF',
       nah: [{ wenn: { hat: 'gastro-teller' }, r: 3, sagt: 'Der Tisch am Fenster ist frei.', einmal: 'tag' }], plausch: [['Tisch zwölf will noch Brot.', 'Tisch zwölf will immer noch Brot.']],
       sagt: ['Wasser kommt. Brot kommt. Ich komme.', 'Hier ist es ruhiger als drüben im La Sal. Das sagen alle. Dann bleiben sie.'] }),
     // Gäste, die zu jeder Mahlzeit vor dem La Sal anstehen (morgens sind Hildegard und die Engländer vor ihnen da)

@@ -91,7 +91,7 @@ export default {
     // Tageszeit und Licht: Der Zustand steht oben in der Anzeige, färbt das Bild und ändert, was die Zeit mit einem macht
     'weltlauf-morgenfrische': { name: 'Morgenfrische', art: 'gut', wenn: { zeit: ['05:30', '08:00'], draussen: true, wetter: SCHOEN }, wirkt: { erholung: 4, 'weltlauf-heimweh': -4 }, tempo: 1.08, sicht: { saett: 0.94, hell: 1.03 },
       sprueche: { hildegard: ['Um die Zeit ist die Luft noch gut.', 'Wer jetzt schläft, hat die Liegen nicht verdient.'], micha: ['Halb sechs. Um die Zeit geh ich sonst ins Bett.'], alle: ['So leer ist es hier sonst nie.'] } },
-    'weltlauf-mittagshitze': { name: 'Mittagshitze', art: 'schlecht', wenn: { zeit: ['12:30', '16:00'], draussen: true, wetter: SCHOEN, fahrzeug: false, nicht: { eins: [SCHATTEN, { traegt: { tag: 'sonnenschutz' } }, { zustand: 'nass' }] } },
+    'weltlauf-mittagshitze': { name: 'Mittagshitze', art: 'schlecht', wenn: { zeit: ['12:30', '16:00'], draussen: true, wetter: SCHOEN, fahrzeug: false, nicht: { eins: [SCHATTEN, { traegt: { tag: 'sonnenschutz' } }, { zustand: ['nass', 'zimmer-eingecremt', 'gaeste-eingecremt'] }] } },
       mal: { sonne: 1.5 }, wirkt: { sonne: 6, erholung: -5, laune: -2 }, tempo: 0.9, sicht: { hell: 1.12, saett: 1.15, kontrast: 1.05 }, tagebuch: 'Mittagshitze. Der Weg zur Poolbar war weiter als gedacht.',
       sprueche: { alle: ['Schatten. Egal welcher.', 'Der Boden ist Lava. Wirklich.'], viktor: ['Bei der Hitze geh ich erst recht nicht ins Wasser.'], hildegard: ['Kopfbedeckung! Wie oft denn noch.'], christian: ['Sonne ist gratis. Deshalb gibt es zu viel davon.'] } },
     'weltlauf-siesta': { name: 'Siesta', art: 'gut', wenn: { phase: 'siesta', wetter: 'klar', ohne: ['betrunken', 'voll'], eins: [SCHATTEN, { ort: '@zimmer' }] }, wirkt: { erholung: 14, 'weltlauf-trubel': -45 }, klang: { dumpf: 0.25 }, tempo: 0.92,
@@ -223,7 +223,7 @@ export default {
 
   punkte: [
     // Aushang mit dem Tagesprogramm (alle geplanten Ereignisse aller Pakete), dazu Postkarten gegen Heimweh
-    ...[['weltlauf-aushang', 'lobby-palace.rezeption'], ['weltlauf-aushang-wi', 'savina.halle']].map(([id, ort]) => ({ id, ort, platz: 'geraet', was: 'prospekte', name: 'Aushang und Postkarten', zeichen: 'karte', rede: [{ sagt: programm, wahl: [
+    ...[['weltlauf-aushang', 'lobby-palace', [34, 26]], ['weltlauf-aushang-wi', 'savina', [1, 15]]].map(([id, karte, at]) => ({ id, karte, at, name: 'Aushang und Postkarten', zeichen: 'karte', rede: [{ sagt: programm, wahl: [
       { text: 'Postkarte nach Hause (150 Sats)', wenn: { einmal: 'weltlauf-postkarte' }, zeige: 'immer', sperre: 'Heute ist schon eine unterwegs.', kostet: { sats: 150 }, pleite: 'Für die Briefmarke reicht es nicht.',
         sagt: '„Wetter gut, Essen viel, Liegen weg.“ Abgeschickt.', wirkung: { 'weltlauf-heimweh': -35, 'weltlauf-stimmung': 4, flag: { 'weltlauf-h-postkarte': true }, einmal: 'weltlauf-postkarte', zaehle: 'weltlauf-postkarte' } },
       { text: 'Und das Wetter?', sagt: wetterbericht },

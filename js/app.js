@@ -1849,6 +1849,7 @@ async function ibizaAn(ort, intro = false) {
   questRun = null;
   ibiza.room = o && o.karte !== 'out' ? o.karte : null;
   if (ibiza.room) ibiza.back = d ? { x: d[0], y: d[1] } : { x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] };
+  if (o) weltIbiza?.lande(o);
   return startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: intro && !o });
 }
 // Mission von einem Startpunkt: mit der Reisegruppe (Solo-Mission: stärkstes eigenes Exemplar, sonst Leih-Exemplar), danach zurück (endEvent)

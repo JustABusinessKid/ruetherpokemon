@@ -1,7 +1,6 @@
 // Ibiza-Welt, Paket „gaeste“, Punkt 2: die Engländer. Morgens Handtücher auf die erste Reihe, mittags Poolbar, nachmittags rot,
 // abends Sportsbar. Mit Dosenbier bestechbar: Gedächtnis und Ruf (Kreis englaender) wirken später (Platz am Tisch, freie Liegen,
 // sie decken einen bei der Aufsicht oder verpfeifen einen). Alle Engländer teilen ihr Gedächtnis unter der Kennung gaeste-englaender.
-import { REG, gibFrei, nimm, wirke, platzKey } from '../kern.js';
 import { figur, wetter, bei, am, WEG, SONNE, heute } from './bau.js';
 
 export const E = 'gaeste-englaender';
@@ -157,18 +156,4 @@ export const umwelt = [
   { wenn: { ort: ['bossa', 'olivera'], andrang: { ort: 'bossa', ab: 10 }, einmal: 'gaeste-ruhe' }, wirkt: { laune: 3, erholung: -4 } },
   { wenn: { ort: 'xtra-time', ereignis: 'gastro-spiel' }, wirkt: { laune: 4, erholung: -3 } },
 ];
-// Jede Urlaubsminute: Hat die Gruppe eine Liege reserviert (Paket liegen, Form platz) und ist nicht am Pool, nehmen die Engländer sie ihr
-// zwischen zehn und halb sechs irgendwann weg, höchstens einmal am Tag. Wer mit ihnen befreundet ist, behält sie.
-export function minute(k) {
-  if (!k.l.wetter?.schoen || k.l.min < 600 || k.l.min > 1050 || (k.s.ruf.englaender || 0) >= 6 || k.s.einmal['gaeste-klau-heute'] === k.l.tag) return;
-  for (const A of REG.aktivitaeten.values()) {
-    if (A.form !== 'platz' || A.platz !== 'liege' || !['pool-palace', 'pool-white-island'].includes(A.ort) || k.orte.has(A.ort)) continue;
-    for (const key of Object.keys(k.s.plaetze)) {
-      const i = +key.split(':')[2];
-      if (key !== platzKey(A, i) || !(k.s.plaetze[key] > k.l.ms) || k.rng() >= 0.03) continue;
-      gibFrei(A.id, i, k); if (A.kostet?.handtuch) nimm(k.s, 'handtuch', 1);
-      wirke({ einmal: 'gaeste-klau-heute', laune: -4, merkeBei: { [E]: { klau: 1 } }, sagt: 'Vom Pool hört man jemanden „Lovely!“ rufen. Es kommt von deiner Liege.', tagebuch: 'Die Engländer haben uns die Liege weggenommen. Mit unserem Handtuch drauf.' }, k);
-      return;
-    }
-  }
-}
+// Eine reservierte Liege nehmen sie der Gruppe weg, wenn sie allein daliegt: Das rechnet das Paket liegen (minute in liegen.js) und setzt hier merk.klau

@@ -14,7 +14,7 @@ const tu = (fach, id, t, d) => { const c = ART.clean(d); if (c) ART.apply(fach, 
 
 test('ibiza-liege ist im gemeinsamen Merge angemeldet; Müll wird abgelehnt', () => {
   assert.ok(extKinds().includes('ibiza-liege'));
-  const gut = [{ p: L1, bis: T0 }, { p: L1, bis: 0 }, { p: L1, tat: 'frei' }, { p: L1, tat: 'weg', bis: T0 }, { p: L1, tat: 'neben', n: L2, bis: T0 }, { p: 'strand-ost:handtuch:7', bis: T0 }, { p: 'spa.ruheraum:liege:2', bis: T0 }];
+  const gut = [{ p: L1, bis: T0 }, { p: L1, bis: 0 }, { p: L1, tat: 'frei' }, { p: L1, tat: 'weg', bis: T0 }, { p: L1, tat: 'neben', n: L2, bis: T0 }, { p: 'strand-ost:handtuch:7', bis: T0 }, { p: 'garten-nord:liege:2', bis: T0 }];
   for (const d of gut) assert.ok(ART.clean(d), JSON.stringify(d));
   const muell = [null, undefined, 7, 'x', [], {}, { p: L1 }, { p: L1, bis: 'morgen' }, { p: L1, bis: NaN }, { p: L1, bis: -1 }, { p: L1, bis: Infinity }, { p: 'post', bis: T0 }, { p: 'n', bis: T0 }, { p: '__proto__', bis: T0 }, { p: 'la-sal:liege:1', bis: T0 },
     { p: 'pool-palace:sitz:1', bis: T0 }, { p: 'pool-palace:liege:1234', bis: T0 }, { p: `${L1} `, bis: T0 }, { p: L1, tat: 'sprengen', bis: T0 }, { p: L1, tat: 'weg' }, { p: L1, tat: 'weg', bis: 0 }, { p: L1, tat: 'neben', bis: T0 }, { p: L1, tat: 'neben', n: L1, bis: T0 }, { p: L1, tat: 'neben', n: 'post', bis: T0 }];

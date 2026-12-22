@@ -47,6 +47,9 @@ export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = [
   };
   return { welt, e, env, view, vor: min => { e.t += min * 5000; welt.takt(16); } };
 }
+// Gewürfelte Ereignisse aus dem Programm nehmen (Stromausfall, Alarm, Magen, Streik …), für Tests, die einen gewöhnlichen Tag brauchen: Sie
+// finden dann an keinem Tag statt. ohneZufall('weltlauf') = nur die dieses Pakets.
+export function ohneZufall(...pakete) { for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in && (!pakete.length || pakete.includes(E.paket))) REG.ereignisse.set(id, { ...E, tage: [] }); REG.stand++; }
 // Zeichenkontext, der alles schluckt (Zeichnen darf in Node nicht werfen)
 export const fakeG = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 
@@ -76,6 +79,7 @@ export function verweise(daten) {
     else if (k === 'mission' && !wo.includes('.tun.') && !wo.includes('.starts')) for (const m of arr(v)) { if (typeof m === 'string' && wo.includes('wenn')) add('start', m, wo); }
     else if (k === 'ereignis') for (const e of arr(v)) { if (typeof e === 'string') add('ereignis', e, wo); }
     else if (k === 'thema' && typeof v === 'string') add('thema', v, wo);
+    else if (k === 'gestern' && /\.(wenn|ausser)\b/.test(wo)) for (const e of arr(v)) add('programm', e, wo);
     else if (k === 'team') for (const r of arr(v)) add('ruether', r, wo);
     else if (k === 'sammlung' && typeof v === 'string') add('sammlung', v, wo);
     else if (k === 'figur' && typeof v === 'string') add('figur', v, wo);
@@ -86,7 +90,7 @@ export function verweise(daten) {
 const DA = { ding: id => REG.dinge.has(id), zustand: id => REG.zustaende.has(id), groesse: id => REG.groessen.has(id), sammlung: id => REG.sammlungen.has(id),
   eintrag: id => { const [s, e] = id.split('/'); return !!REG.sammlungen.get(s)?.eintraege.some(x => x.id === e); }, ort: ortDa, figur: id => REG.figuren.has(id), karte: id => REG.karten.has(id),
   fahrzeug: id => REG.fahrzeuge.has(id), schlange: id => REG.schlangen.has(id),
-  aktivitaet: id => REG.aktivitaeten.has(id), start: id => REG.starts.has(id), ereignis: id => REG.ereignisse.has(id), thema: id => Object.values(REG.themen).some(t => t.id === id),
+  aktivitaet: id => REG.aktivitaeten.has(id), start: id => REG.starts.has(id), ereignis: id => REG.ereignisse.has(id), thema: id => Object.values(REG.themen).some(t => t.id === id), programm: id => REG.ereignisse.has(id) || Object.values(REG.themen).some(t => t.id === id),
   ruether: id => GESICHTER.has(id), art: id => REG.arten.has(id) };
 const paketVon = id => [...REG.pakete.keys()].filter(p => p !== 'basis').find(p => String(id).split('/').pop().startsWith(`${p}-`) || String(id).startsWith(`${p}-`) || String(id).startsWith(`ibiza-${p}`));
 const istStub = p => Object.keys(REG.pakete.get(p) || {}).length <= 1;
@@ -95,7 +99,7 @@ const istStub = p => Object.keys(REG.pakete.get(p) || {}).length <= 1;
 function bedingung(b, was, nurWelt = false) {
   if (b == null || typeof b === 'function' || typeof b === 'boolean') { assert.ok(!nurWelt || typeof b !== 'function', `${was}: in Tagesabläufen und Ereignissen keine Funktion als Bedingung`); return; }
   for (const x of arr(b)) for (const [k, v] of Object.entries(x)) {
-    assert.ok((nurWelt ? WELT_SCHLUESSEL : SCHLUESSEL).includes(k), `${was}: Bedingung „${k}“ ${nurWelt ? 'ist hier nicht erlaubt (nur zeit, tag, phase, wetter, thema, ereignis und nicht/alle/eins; in Tagesabläufen nie zeit oder phase)' : 'gibt es nicht'}`);
+    assert.ok((nurWelt ? WELT_SCHLUESSEL : SCHLUESSEL).includes(k), `${was}: Bedingung „${k}“ ${nurWelt ? 'ist hier nicht erlaubt (nur zeit, tag, phase, wetter, thema, ereignis, gestern und nicht/alle/eins; in Tagesabläufen nie zeit oder phase)' : 'gibt es nicht'}`);
     if (k === 'nicht') bedingung(v, was, nurWelt); else if (k === 'alle' || k === 'eins') for (const y of v) bedingung(y, was, nurWelt);
     if (k === 'tag') for (const t of arr(v)) assert.ok(WT.includes(t), `${was}: Wochentag ${t}`);
     if (k === 'zeit') for (const z of Array.isArray(v[0]) ? v : [v]) assert.ok(minuten(z[0]) >= TAG0 && minuten(z[1]) <= TAG1 && minuten(z[0]) < minuten(z[1]), `${was}: Zeitraum ${z} liegt nicht im Urlaubstag (05:30 bis 00:30)`);

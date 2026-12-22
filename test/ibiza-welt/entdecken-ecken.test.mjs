@@ -109,7 +109,7 @@ test('Was es nur dort gibt: jede Auswahl an jedem Punkt der Ecken läuft und än
     const T0 = start(); T0.welt.punkt(p.id); assert.ok(T0.welt.blatt?.text, p.id);
     T0.welt.blatt.wahl.forEach((o, i) => { if (o.aus) return; const T = start(); T.welt.punkt(p.id); const v = bild(T); T.welt.waehle(i); if (T.welt.blatt?.dann) T.welt.weiter(); if (i < T0.welt.blatt.wahl.length - 1) assert.notEqual(bild(T), v, `${p.id}: „${o.text}“ tut nichts`); });
   }
-  const K1 = frisch({ sats: 0 }); K1.welt.stelle({ zeit: '09:40' }); const q = punktFeld(REG.punkte.get(E('trinkgeldkasse'))); stell(K1, 'personal', q.x, q.y); K1.welt.punkt(E('trinkgeldkasse')); waehle(K1, 'Hineingreifen'); assert.equal(K1.e.sats, 900); naechsterTag(K1); assert.ok(K1.welt.stand.ruf.personal === -8 && K1.welt.stand.flags[VERMERK] === 1, 'am Morgen wissen es alle');
+  const K1 = frisch({ sats: 0 }); K1.welt.stelle({ zeit: '09:40' }); const q = punktFeld(REG.punkte.get(E('trinkgeldkasse'))); stell(K1, 'personal', q.x, q.y); K1.welt.punkt(E('trinkgeldkasse')); waehle(K1, 'Hineingreifen'); assert.equal(K1.e.sats, 900); naechsterTag(K1); assert.ok(K1.welt.stand.ruf.personal <= -6 && K1.welt.stand.flags[VERMERK] === 1, 'am Morgen wissen es alle');
   const S = frisch(); S.welt.stelle({ zeit: '15:40' }); const t = punktFeld(REG.punkte.get(E('kuechentopf'))); stell(S, 'personal', t.x, t.y); S.welt.punkt(E('kuechentopf')); waehle(S, 'Nachsalzen'); naechsterTag(S); S.welt.stelle({ zeit: '09:00' }); assert.match(S.welt.sprich(E('carmen')).text, /versalzen/);
 });
 

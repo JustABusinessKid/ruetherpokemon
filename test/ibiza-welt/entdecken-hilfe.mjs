@@ -15,7 +15,9 @@ const ORT_FUER = { 'familie-hildegard': 'la-sal-terrasse', 'familie-christian': 
 for (const id of new Set([...MOTIVE.map(m => m.figur), ...FUNDE.map(f => f.von?.figur)].filter(Boolean))) if (!REG.figuren.has(id)) REG.figuren.set(id, { id, name: id.split('-')[1], look: {}, tags: [id.startsWith('familie') ? 'familie' : 'personal'], paket: 'attrappe', tag: [{ von: '05:30', ort: ORT_FUER[id] || 'lobby-palace.salinas' }] });
 for (const m of MOTIVE) for (const b of arr(m.wenn)) for (const e of arr(b?.ereignis)) if (typeof e === 'string' && !REG.ereignisse.has(e)) REG.ereignisse.set(e, { id: e, name: e, um: '16:00', dauer: 60, paket: 'attrappe' });
 for (const [d, x] of Object.entries({ 'gastro-teller': { platz: 'hand' }, 'liegen-broetchen': {}, 'zimmer-strohhut': { platz: 'kopf', tags: ['sonnenschutz'] }, 'zimmer-hose': { platz: 'beine', tags: ['lange-hose', 'schick'] } })) if (!REG.dinge.has(d)) REG.dinge.set(d, { id: d, name: d, paket: 'attrappe', ...x });
-export const BOOT = [...REG.fahrzeuge.values()].find(f => f.auf === 'wasser')?.id || 'strand-tretboot';
+const BOOT = 'strand-tretboot';
+// Boot fahren: erst bei Pepe gemietet (Merker des Pakets strand), dann einsteigen
+export const insBoot = T => { Object.assign(T.welt.stand.flags, { 'strand-boot': 'tretboot', 'strand-boot-pfand': 'sats', 'strand-boot-bis': 1e12 }); return T.welt.steigEin(BOOT); };
 if (!REG.fahrzeuge.has(BOOT)) REG.fahrzeuge.set(BOOT, { id: BOOT, name: 'Tretboot', ort: 'wassersport', platz: 'boot', was: 'tretboot', auf: 'wasser', zeichne: { form: 'tretboot' }, paket: 'attrappe' });
 if (!Object.values(REG.themen).length) REG.themen.mo = { id: 'weltlauf-weiss', name: 'Attrappe', von: '18:30', paket: 'attrappe' };
 REG.stand++;

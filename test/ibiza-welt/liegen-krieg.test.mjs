@@ -32,8 +32,8 @@ const punkt = (T, ort, i, platz = 'liege') => { const b = T.welt.punkt(`liegen-m
 const nimm = (T, ort, i, platz = 'liege') => { T.welt.tun({ platz: [aktId(ort, platz), i] }); T.welt.platzKnopf(); };
 
 test('Jeder Ort mit Liegen, Tagesbetten und Handtuchplätzen: reservieren kostet, das Menü öffnet, einpacken gibt zurück', () => {
-  assert.ok(PLAETZE.length >= 25 && LIEGEN_ORTE.length >= 18);
-  for (const O of Object.keys(K.ORTE).filter(o => ['pool', 'strand', 'poolbar'].includes(K.ORTE[o].kind))) for (const platz of ['liege', 'tagesbett']) if (K.ORTE[o1(O)].spots[platz]?.length) assert.ok(PLAETZE.some(p => p[0] === O && p[1] === platz), `${O}: ${platz} ist nicht dabei`);
+  assert.ok(PLAETZE.length >= 21 && LIEGEN_ORTE.length >= 16);
+  for (const O of Object.keys(K.ORTE).filter(o => ['pool', 'strand', 'poolbar'].includes(K.ORTE[o].kind) && K.ORTE[o].teil !== 'spa')) for (const platz of ['liege', 'tagesbett']) if (K.ORTE[o1(O)].spots[platz]?.length) assert.ok(PLAETZE.some(p => p[0] === O && p[1] === platz), `${O}: ${platz} ist nicht dabei`);
   for (const [ort, platz, lage] of PLAETZE) {
     const map = K.ORTE[ort].map, r = K.ORTE[ort].rect, T = welt({}, map, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
     T.welt.stelle({ zeit: '12:00' });
@@ -142,7 +142,7 @@ test('Hausordnung für alle: die Liegenkontrolle räumt fremde Handtücher ohne 
 test('Erste Reihe ist umkämpft: sind die Engländer sauer, verliert man die unbewachte Liege an sie', () => {
   const T = welt({ rng: () => 0.01 }); T.welt.stelle({ zeit: '10:30' }); hin(T, 'pool-palace'); S(T).ruf.englaender = -8;
   const i = frei(T, 'pool-palace', 'liege', s => s[2] === 1); nimm(T, 'pool-palace', i); vor(T, 1); T.v.u.x = 60; T.v.u.y = 50; vor(T, 30);
-  assert.ok(!S(T).plaetze[`pool-palace:liege:${i}`] && S(T).zaehler['liegen-geschnappt'] === 1 && S(T).flags['liegen-abgabe'] === 1);
+  assert.ok(!S(T).plaetze[`pool-palace:liege:${i}`] && S(T).zaehler['liegen-geschnappt'] === 1 && S(T).merk['gaeste-englaender'].klau === 1 && !K.hat(S(T), 'handtuch'));
 });
 
 test('Liegen ist eine Urlaubshandlung: jede Art wirkt anders, je nach Schirm, Uhrzeit, Lage, Wetter und Ereignis; die Gruppe liegt sichtbar', () => {

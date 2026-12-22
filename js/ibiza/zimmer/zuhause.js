@@ -191,18 +191,18 @@ const WAGEN = [{ sagt: 'Der Putzwagen. Handtücher, Fläschchen, ein Kittel am H
   { text: 'Nichts anfassen' }] }];
 
 // ---------- Karten: Minibar und Zimmerservice ----------
-const bar = (id, name, text, max, wirkung, sats0 = 0, x = {}) => ({ id: `zimmer-mb-${id}`, name, text, wenn: k => (P(k).bar[`zimmer-mb-${id}`] || 0) < max, sperre: 'Leer. Aufgefüllt wird, wenn die Putzkolonne durch war.', ...x,
+const bar = (id, name, text, max, wirkung, sats0 = 0, x = {}) => ({ id: `zimmer-mb-${id}`, name, text, wenn: k => (P(k).bar[`zimmer-mb-${id}`] || 0) < max, sperre: 'Leer. Aufgefüllt wird, wenn die Putzkolonne durch war.', ...(sats0 && { rechnung: k => (k.s.band === 'gold' ? 0 : sats0) }), ...x,
   wirkung: [{ wirkung }, ...(sats0 ? [{ wenn: { nicht: { band: 'gold' } }, wirkung: { flag: { 'zimmer-rechnung': `+${sats0}` } } }] : []), { wirkung: k => { const b = P(k).bar; b[`zimmer-mb-${id}`] = (b[`zimmer-mb-${id}`] || 0) + 1; ordnung(k, -3); } }] });
 const offen = k => zahl(k, 'rechnung') < 3000;
 const dienst = (id, name, text, preis, wirkung, x = {}) => ({ id: `zimmer-zs-${id}`, name, text, preis, ...x, wenn: x.wenn ? [offen, x.wenn] : offen, sperre: x.sperre || 'Erst die Zimmerrechnung. Die Rezeption wartet.', wirkung: [{ wirkung }, { wirkung: k => ordnung(k, -6) }] });
 export const karten = {
-  'zimmer-minibar': { name: 'Minibar', ort: '@zimmer', warte: 0.2, art: 'minibar', text: 'Überall steht „inklusive“. Klein darunter: inklusive Zimmerrechnung. Wirklich frei sind Wasser und Limo, mit goldenem Bändchen alles.', posten: [
+  'zimmer-minibar': { name: 'Minibar', ort: '@zimmer', warte: 0.2, art: 'minibar', text: 'An der Tür steht „inklusive“. Klein darunter: inklusive Zimmerrechnung. Wirklich frei sind Wasser und Limo, mit goldenem Bändchen alles.', posten: [
     bar('wasser', 'Wasser', 'Still. Inklusive.', 2, { kater: -8, satt: 1 }),
     bar('limo', 'Limo', 'Orange. Sehr orange. Inklusive.', 2, { laune: 4, satt: 3 }),
-    bar('bier', 'Dosenbier', '250 Sats auf die Rechnung. Kalt, anders als das am Pool. Zum Mitnehmen.', 2, { gib: { dosenbier: 1 } }, 250),
-    bar('sekt', 'Piccolo', '600 Sats auf die Rechnung. Reicht für ein Glas und ein schlechtes Gewissen.', 1, { pegel: 16, laune: 6 }, 600),
-    bar('nuesse', 'Erdnüsse', '40 Gramm, abgezählt. 300 Sats auf die Rechnung.', 1, { satt: 8, laune: 1 }, 300),
-    bar('riegel', 'Schokoriegel', '200 Sats auf die Rechnung. Angetaut.', 1, { satt: 6, laune: 4 }, 200),
+    bar('bier', 'Dosenbier', 'Kalt, anders als das am Pool. Zum Mitnehmen.', 2, { gib: { dosenbier: 1 } }, 250),
+    bar('sekt', 'Piccolo', 'Reicht für ein Glas und ein schlechtes Gewissen.', 1, { pegel: 16, laune: 6 }, 600),
+    bar('nuesse', 'Erdnüsse', '40 Gramm, abgezählt.', 1, { satt: 8, laune: 1 }, 300),
+    bar('riegel', 'Schokoriegel', 'Angetaut.', 1, { satt: 6, laune: 4 }, 200),
     bar('linsen', 'Schokolinsen', 'Ramona hat nachgefüllt. Haltbar bis 2019.', 1, { gib: { 'zimmer-linsen': 2 } }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-linsen'] || 0) < 1, { team: 'ramona' }] }),
     bar('gruss', 'Gruß vom Haus', 'Ein Obstteller. Steht einfach da. Das Personal mag dich.', 1, { satt: 10, laune: 5 }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-gruss'] || 0) < 1, { ruf: { personal: 10 } }] })] },
   'zimmer-service': { name: 'Zimmerservice', ort: '@zimmer', warte: 9, ruf: 'personal', art: 'essen', bringt: ['page'], text: 'Die Karte liegt in einer Ledermappe. Bezahlt wird an der Tür.', warteText: 'Die Küche ist informiert. Der Weg ist weit.', posten: [

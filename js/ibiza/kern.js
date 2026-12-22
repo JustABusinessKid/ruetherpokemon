@@ -169,13 +169,13 @@ export function cleanStand(raw) {
   s.an = map(r.an, k => PLAETZE_AN.includes(k), (v, k) => (REG.dinge.get(v)?.platz === k && s.tasche[v] ? v : null));
   s.band = BAENDER.includes(r.band) ? r.band : 'blau';
   s.ruf = map(r.ruf, k => KENN.test(k), v => (fin(v) ? zahl(v, -50, 100) : null), 40);
-  s.merk = map(r.merk, k => k.length <= 48, v => { const m = map(v, k => k.length <= 24, prim, 16); return Object.keys(m).length ? m : null; });
+  s.merk = map(r.merk, k => k.length <= 48, v => { const m = map(v, k => k.length <= 24, prim, 60); return Object.keys(m).length ? m : null; });
   s.alben = map(r.alben, k => REG.sammlungen.has(k), (v, k) => map(v, e => REG.sammlungen.get(k).eintraege.some(x => x.id === e), x => (fin(x) ? +x : null)), 60);
   s.lohn = map(r.lohn, k => k.length <= 64, v => (v ? true : null));
   s.buch = (Array.isArray(r.buch) ? r.buch : []).filter(e => plain(e) && fin(e.tag) && fin(e.min) && typeof e.text === 'string').slice(-80).map(e => ({ tag: +e.tag, min: +e.min, text: e.text.slice(0, 160) }));
   s.einmal = map(r.einmal, k => k.length <= 64, v => (fin(v) ? +v : null), 2000);
-  s.heute = { max: map(r.heute?.max, k => REG.groessen.has(k), v => zahl(v, 0, 100)), n: map(r.heute?.n, k => k.length <= 48, v => zahl(v, 0, 1e6), 80) };
-  s.zaehler = map(r.zaehler, k => k.length <= 48, v => zahl(v, 0, 1e9), 200);
+  s.heute = { max: map(r.heute?.max, k => REG.groessen.has(k), v => zahl(v, 0, 100)), n: map(r.heute?.n, k => k.length <= 48, v => zahl(v, 0, 1e6), 400) };
+  s.zaehler = map(r.zaehler, k => k.length <= 48, v => zahl(v, 0, 1e9), 900);
   s.plaetze = map(r.plaetze, k => k.length <= 64, v => (fin(v) ? +v : null), 40);
   s.missionen = map(r.missionen, k => k.length <= 48, v => (plain(v) ? { n: zahl(v.n, 0, 1e6) | 0, done: !!v.done } : null), 80);
   for (const [id, p] of REG.pakete) if (typeof p.clean === 'function') { try { s.pakete[id] = p.clean(r.pakete?.[id]); } catch { s.pakete[id] = p.clean(undefined); } }
@@ -200,8 +200,8 @@ const merkVon = (k, key) => { const [a, b] = key.includes('.') ? key.split('.') 
 
 // ---------- Bedingungen ----------
 // Eine Bedingung ist ein Objekt; alle genannten Schlüssel müssen gelten. Liste = alle. Funktion (k) → bool ist der Notbehelf.
-// Schlüssel der Welt (auch in Tagesabläufen erlaubt): zeit, tag, phase, wetter, thema, ereignis, nicht, alle, eins.
-export const WELT_SCHLUESSEL = ['zeit', 'tag', 'phase', 'wetter', 'thema', 'ereignis', 'nicht', 'alle', 'eins'];
+// Schlüssel der Welt (auch in Tagesabläufen erlaubt): zeit, tag, phase, wetter, thema, ereignis, gestern, nicht, alle, eins.
+export const WELT_SCHLUESSEL = ['zeit', 'tag', 'phase', 'wetter', 'thema', 'ereignis', 'gestern', 'nicht', 'alle', 'eins'];
 const PRUEFER = {
   zeit: (v, k) => inZeit(k.l.min, v),
   tag: (v, k) => arr(v).includes(WT[k.l.wt]),
@@ -209,6 +209,7 @@ const PRUEFER = {
   wetter: (v, k) => arr(v).some(w => k.l.wetter?.[w]),
   thema: (v, k) => (v === true ? !!k.l.thema : arr(v).includes(k.l.thema)),
   ereignis: (v, k) => (v === true ? k.l.ereignisse.length > 0 : arr(v).some(e => k.l.ereignisse.includes(e))),
+  gestern: (v, k) => arr(v).some(e => k.l.gestern?.includes(e)), // Ereignis oder Themenabend stand gestern auf dem Programm (uhr.js; für beide Spieler gleich, auch wer nicht dabei war)
   ort: (v, k) => arr(v).some(o => inOrt(o, k)),                 // auch '@zimmer' (Merker), 'tag:verboten', 'kind:zimmer'
   ziel: (v, k) => arr(v).some(o => ortRef(o, k) === k.ziel),    // (in Zugangsregeln) der Ort, um den es geht: ziel: '@zimmer' = das eigene Zimmer
   fahrzeug: (v, k) => (typeof v === 'boolean' ? !!k.s.in === v : arr(v).includes(k.s.in)), // die Gruppe sitzt in diesem (true: irgendeinem) Fahrzeug
@@ -502,7 +503,7 @@ export function waehle(n, i, k) {
 // Karte: { id, name, ort, ai: true (all inclusive ab band, Vorgabe blau), band, preis, warte: Urlaubsminuten, ruf: 'personal', sammlung,
 //          posten: [{ id, name, text, bild, preis, band, wenn, sperre, wirkung, tagebuch, sagt }] }
 // Preis eines Postens: kostet: { ding: n } (Gutschein, Stempel) · euro: 14 (zum Tageskurs in Sats, beide Zahlen stehen auf der Karte) ·
-// preis: Sats · sonst all inclusive ab Bändchen (ai) oder der Preis der Karte
+// preis: Sats · rechnung: Sats, die der Posten erst später kostet (Zimmerrechnung; bucht seine Wirkung selbst) · sonst all inclusive ab Bändchen (ai) oder der Preis der Karte
 export const satsJeEuro = k => Math.max(1, Math.round(k.env?.kurs?.() ?? 1500));
 export function preis(K, p, k) {
   if (p.kostet) return { sats: 0, kostet: p.kostet };
@@ -518,7 +519,7 @@ export function karte(id, k) {
   return { K, ok: z.ok, grund: z.grund || '', ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
     const pr = preis(K, p, k), ok = gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
-    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : ''), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
+    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : ''), rechnung: (typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0, neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
   }) };
 }
 // Wartezeit in echten ms: Grundzeit mal Andrang am Ort, Ruf beim Personal (Trinkgeld) und Zustand (wer sich danebenbenimmt, wartet)

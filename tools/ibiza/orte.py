@@ -12,7 +12,7 @@ ORTE = { id: { name, map: 'out' | Innenraum-id, rect: [x0, y0, x1, y1] (Felder, 
 Arten: sitz [x, y(, reihe)] · tisch · theke (Hocker bzw. Stehplatz vor einer Theke) · personal [x, y, rolle] · buffet [x, y, was] · kasse ·
 liege [x, y, reihe] (1 = erste Reihe am Becken bzw. am Meer, 0 = einzeln) · tagesbett · bett · belegt (Plaetze aus sitz/theke/liege/
 tagesbett/parkplatz/handtuch, auf denen im Bild schon jemand ist bzw. ein Auto steht) · tuer [x, y, ziel] ('out:x,y' = Feld draussen) ·
-zimmertuer [x, y, nummer, offen 0|1] · geraet [x, y, was] · regal [x, y, was] · bildschirm [x, y, was] · becken [x, y, was] · einstieg ·
+zimmertuer [x, y, nummer, offen 0|1] · geraet [x, y, was] · regal [x, y, was] · bildschirm [x, y, was, breite, hoehe, vx, vy] (Mitte an der Wand, Groesse in Feldern, davor das naechste erreichbare Feld) · becken [x, y, was] · einstieg ·
 dusche · wc · minibar · safe · balkon · aufzug · spind · durchreiche · kuechentuer · buehne [x, y, was] · schirm · handtuch · parkplatz ·
 halt · bus · boot [x, y, was] · feld [x, y, sportart] · bahn [x, y, nr] · treff · verkauf · katze · gecko · moewe · muelleimer · turm · aussicht."""
 import collections, json, math, pathlib, sys
@@ -104,14 +104,14 @@ class Karte:
             if d <= far and (near is None or d < near[0]): near = (d, oid)
         return near and near[1]
 
-    def put(s, kind, x, y, *extra, ort=None, occ=False):
-        """Stelle in Feldern eintragen; False, wenn sie nicht erreichbar ist oder zu keinem Ort gehoert"""
+    def put(s, kind, x, y, *extra, ort=None, occ=False, vor=None):
+        """Stelle in Feldern eintragen; False, wenn sie nicht erreichbar ist oder zu keinem Ort gehoert. vor = Bodenstelle davor (Bildschirm an der Wand)"""
         x, y = round(x, 2), round(y, 2)             # geprueft wird, was im Verzeichnis steht
-        if not s.ok(x, y):
+        if not s.ok(*(vor or (x, y))):
             s.lost[kind + ":unerreichbar"] += 1
             if DEBUG: print(f"    {s.map}: {kind} {x:.2f}/{y:.2f} {extra} unerreichbar")
             return False
-        oid = ort or s.find(x, y)
+        oid = ort or s.find(*(vor or (x, y)))
         if not oid: s.lost[kind + ":ohne Ort"] += 1; return False
         p = [x, y]
         s.orte[oid]["spots"].setdefault(kind, []).append(p + list(extra))
@@ -352,6 +352,10 @@ def _wand(r, K, put):
         yy = y
         while yy < r.h and r.g[yy][x + w // 2] not in ".P": yy += 1
         if yy >= r.h or yy - y > 5: continue      # hoechstens zwei Moebelreihen vor der Wand (Polsterbank und Tische unter den Fernsehern)
+        if e[0] == "bildschirm":                 # haengt an der Wand (gemalt von infurn2.picture), angesehen wird er vom Boden davor
+            hh = kw.get("rows") or (h if h > 1 else 2 if r.facerow(x, y) == 2 else 1); vor = (x + w / 2, yy + 0.5); u = K.stand(*vor)
+            if u: put(e[0], x + w / 2, y + (8 + hh * 32 - (22 if hh > 1 else 8)) / 64, e[1], round(w - 8 / 32, 2), round((hh * 32 - (30 if hh > 1 else 16)) / 32, 2), *u, vor=vor)
+            continue
         put(e[0], x + w / 2, yy + 0.5, *(e[1:] or ((fv["kind"],) if name == "shelf" else ())))
 
 

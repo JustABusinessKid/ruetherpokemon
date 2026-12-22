@@ -16,9 +16,8 @@ export const PLAETZE = [
   ['pool-white-island', 'liege', 'pool', 'am Pool White Island'], ['olivera', 'liege', 'pool', 'an der Olivera'], ['zentropia-garten', 'liege', 'spa', 'im Garten des Zentropia'],
   ['strand-palace', 'liege', 'strand', 'am Strand vor dem Palace'], ['strand-mitte', 'liege', 'strand', 'am Strand'], ['strand-ost', 'liege', 'strand', 'am Oststrand'],
   ['strand-beachouse', 'liege', 'club', 'im Beachouse'], ['strand-tanit', 'liege', 'club', 'im Tanit'], ['strand-nassau', 'liege', 'club', 'im Nassau'],
-  ['pool-palace', 'tagesbett', 'bett', 'am Pool Palace'], ['pool-ovalada', 'tagesbett', 'bett', 'am ovalen Pool'], ['zentropia-garten', 'tagesbett', 'bett', 'im Garten des Zentropia'],
+  ['pool-palace', 'tagesbett', 'bett', 'am Pool Palace'], ['pool-ovalada', 'tagesbett', 'bett', 'am ovalen Pool'], // die Liegen im Zentropia selbst gehören dem Paket zimmer (Ruhen nach der Sauna)
   ['garten-palace', 'liege', 'garten', 'im Palace-Garten'], ['garten-white-island', 'liege', 'garten', 'im Garten von White Island'], ['garten-nord', 'liege', 'garten', 'im Nordgarten'], ['kinder-liegewiese', 'liege', 'kinder', 'auf der Kinderwiese'],
-  ['spa.beckenhalle', 'liege', 'spa', 'in der Beckenhalle'], ['spa.ruheraum', 'liege', 'spa', 'im Ruheraum'],
   ['strand-palace', 'handtuch', 'sand', 'im Sand vor dem Palace'], ['strand-mitte', 'handtuch', 'sand', 'im Sand'], ['strand-ost', 'handtuch', 'sand', 'im Sand am Oststrand'], ['wassersport', 'handtuch', 'sand', 'im Sand bei den Tretbooten'],
 ];
 export const LIEGEN_ORTE = [...new Set(PLAETZE.map(p => p[0]))];
@@ -332,10 +331,16 @@ export function minute(k) {
     if (p.lg[key] == null || k.orte.has(ort) ) { p.lg[key] = jetzt; continue; } // Gast in der Nähe: die Frist fängt von vorn an
     if ((jetzt - p.lg[key]) / MIN_MS >= frist(k)) { raeumeAb(k, key, I => `Hausordnung: Dein Handtuch ${I.wo} lag zu lange ohne Gast. Abgeräumt. Abzuholen an der Handtuchausgabe.`); wirke({ zaehle: 'liegen-abgeraeumt' }, k); }
   }
-  // Erste Reihe ist umkämpft: Wer weggeht, obwohl die Engländer sauer sind, verliert sie auch einmal an sie (höchstens einmal am Tag)
-  if ((k.s.ruf.englaender || 0) <= -4 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.l.min >= 540 && k.l.min < 1080) {
-    const key = eigene(k).map(([x]) => x).find(x => liegeInfo(x)?.reihe === 1 && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= 25);
-    if (key && k.rng() < 0.08 && raeumeAb(k, key, I => `Auf deiner Liege in der ersten Reihe ${I.wo} liegt jetzt ein Engländer. Dein Handtuch liegt an der Ausgabe. Gefaltet, immerhin.`)) wirke({ einmal: 'liegen-geschnappt', zaehle: 'liegen-geschnappt', laune: -4 }, k);
+  // Liegen am großen Pool sind umkämpft: Wer weggeht, verliert seine irgendwann zwischen zehn und halb sechs an die Engländer, je schlechter der
+  // Ruf bei ihnen, desto eher (höchstens einmal am Tag, nie bei Freunden). Das Handtuch hat dann der Engländer: Gespräch „geklaut“ im Paket gaeste.
+  const ruf = k.s.ruf.englaender || 0;
+  if (ruf < 6 && k.l.wetter.schoen && k.l.min >= 600 && k.l.min < 1050 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.rng() < (ruf <= -4 ? 0.08 : 0.03)) {
+    const key = eigene(k).map(([x]) => x).find(x => /^pool-(palace|white-island):liege:/.test(x) && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= (ruf <= -4 ? 5 : 20)), I = key && liegeInfo(key);
+    if (I && gibFrei(aktId(I.ort, I.platz), I.nr, k)) {
+      delete p.lg[key]; if (kostetTuch(key)) nimm(k.s, 'handtuch', 1);
+      sag(k, `Vom Pool hört man jemanden „Lovely!“ rufen. Es kommt von deiner Liege ${I.wo}.`);
+      wirke({ einmal: 'liegen-geschnappt', zaehle: 'liegen-geschnappt', laune: -4, merkeBei: { 'gaeste-englaender': { klau: 1 } }, tagebuch: 'Die Engländer haben uns die Liege weggenommen. Mit unserem Handtuch drauf.' }, k);
+    }
   }
   // Rache der Engländer am Morgen danach: Das erste Handtuch der Gruppe an einem Pool, auf dem keiner liegt, fliegt ins Becken
   if (k.s.flags['liegen-rache'] && k.l.min < 780) {

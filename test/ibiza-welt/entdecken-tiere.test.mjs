@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 23: Tiere. Jedes ist zu seiner Zeit da, reagiert, frisst, wird über Tage zum Freund oder klaut.
 import test from 'node:test';
-import { K, REG, frisch, laufe, stell, nahDran, waehle, naechsterTag, figAn, BOOT, punktFeld, assert } from './entdecken-hilfe.mjs';
+import { K, REG, frisch, laufe, stell, nahDran, waehle, naechsterTag, figAn, insBoot, punktFeld, assert } from './entdecken-hilfe.mjs';
 import { TIERLISTE, STILL } from '../../js/ibiza/entdecken/tiere.js';
 import { E, B, TIERE, FOTOS, SARDINE, BROT, FEIGE, erreichbar } from '../../js/ibiza/entdecken/hilfen.js';
 import { datei } from './hilfe.mjs';
@@ -73,7 +73,7 @@ test('Scheue fliehen, Hungrige kommen, Katzen laufen Viktor nach; Dachmöwen ruf
 test('Ferne Tiere: Flamingos zu ihrer Zeit am Salzsee, Schwarm und Delfine nur vom Boot; alle zusammen machen die Sammlung voll', () => {
   const T = frisch(), q = punktFeld(REG.punkte.get(E('salinenbank'))); T.welt.stelle({ zeit: '12:00' }); stell(T, 'out', q.x, q.y); T.welt.punkt(E('salinenbank')); assert.ok(!T.welt.stand.alben[TIERE]);
   T.welt.zu(); T.welt.stelle({ ereignis: E('flamingos') }); T.vor(1); T.welt.punkt(E('salinenbank')); assert.ok(T.welt.stand.alben[TIERE][E('flamingos')] != null);
-  T.welt.zu(); stell(T, 'out', 100, 188); T.welt.stelle({ wetter: 'schoen', zeit: '10:00' }); assert.ok(T.welt.punkt(E('schwarm')) == null, 'vom Strand aus nicht'); assert.ok(T.welt.steigEin(BOOT));
+  T.welt.zu(); stell(T, 'out', 100, 188); T.welt.stelle({ wetter: 'schoen', zeit: '10:00' }); assert.ok(T.welt.punkt(E('schwarm')) == null, 'vom Strand aus nicht'); assert.ok(insBoot(T));
   T.welt.takt(1100); T.welt.punkt(E('schwarm')); T.welt.zu(); T.welt.stelle({ ereignis: E('delfine') }); T.vor(1); T.welt.takt(1100); T.welt.punkt(E('delfine')); assert.ok(T.welt.stand.alben[TIERE][E('schwarm')] != null && T.welt.stand.alben[TIERE][E('delfine')] != null);
   const s0 = T.e.sats; for (const e of REG.sammlungen.get(TIERE).eintraege) K.sammle(T.welt.stand, TIERE, e.id, T.welt.kontext()); assert.ok(T.e.sats >= s0 + 800 + 3000 + 6000);
   assert.ok(REG.sammlungen.get(FOTOS).eintraege.some(e => e.id === E('m-eselgrinsen') && e.bild === B('m-eselgrinsen')));

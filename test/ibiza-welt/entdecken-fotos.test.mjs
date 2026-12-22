@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 18: Fotoalbum. Jedes Motiv und jedes Porträt wird unter seiner Bedingung wirklich fotografiert.
 import test from 'node:test';
-import { K, F, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, kamera, herstellen, assert, BOOT } from './entdecken-hilfe.mjs';
+import { K, F, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, kamera, herstellen, assert, insBoot } from './entdecken-hilfe.mjs';
 import { INTERIORS } from '../../js/quest/ibiza.js';
 import { MOTIVE, tippFuer, auftrag } from '../../js/ibiza/entdecken/fotos.js';
 import { KAPITEL } from '../../js/ibiza/entdecken/motive.js';
@@ -27,7 +27,7 @@ test('Jedes Motiv: Stelle erreichbar, ohne Kamera und ohne Bedingung unsichtbar,
     const T = frisch({ sats: 9000, team: [...new Set([m.wenn?.team, 'christian', 'hildegard', 'viktor'].filter(Boolean))].slice(0, 3) }), p = REG.punkte.get(M(m)), f = punktFeld(p), boot = !!m.wenn?.fahrzeug;
     if (boot) {
       stell(T, 'out', 100, 188); T.welt.stelle({ wetter: 'schoen', zeit: '10:00' });
-      assert.ok(T.welt.steigEin(BOOT), 'im Boot');
+      assert.ok(insBoot(T), 'im Boot');
       const G = T.welt.figuren.N.G.out;
       if (!kahn.size) { const q = [[Math.floor(T.v.u.x), Math.floor(T.v.u.y)]]; while (q.length) { const [x, y] = q.pop(), key = `${x},${y}`; if (kahn.has(key) || !G.wasser(x, y)) continue; kahn.add(key); q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } }
       assert.ok(kahn.has(`${f.x},${f.y}`), `${m.kurz}: vom Boot aus erreichbar`);

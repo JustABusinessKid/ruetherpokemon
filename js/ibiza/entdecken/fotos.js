@@ -57,7 +57,7 @@ const punkte = MOTIVE.filter(m => m.stelle).map(m => ({ id: M(m.kurz), ...(Array
 const KREIS = f => (/familie-(maita|joerg|jana|finn)/.test(f) ? 'kraemer' : f.startsWith('familie-') ? 'familie' : f === 'gaeste-englaender' ? 'englaender' : 'personal');
 const portraets = MOTIVE.filter(m => m.figur).map(m => {
   const tier = m.kap === 'tiere', w = { wirkung: klick(m) }, rest = { wirkung: k => { const x = (k.s.merk[m.figur] ||= {}); x.foto = (x.foto || 0) + 1; x.fototag = k.l.tag; kapitelPruefen(k); } };
-  return { id: E(`po-${m.kurz.slice(2)}`), figur: m.figur, tags: [m.figur], wenn: und(wennMotiv(m), m.freund && { merk: { [`${m.figur}.freund`]: m.freund } }), r: 3.2, frist: 0.7, pause: 180, ruft: m.ruft, // drei Minuten Ruhe: Mit der Kamera in der Hand soll nicht jeder Schritt ein Gespräch sein
+  return { id: E(`po-${m.kurz.slice(2)}`), nebenbei: true, figur: m.figur, tags: [m.figur], wenn: und(wennMotiv(m), m.freund && { merk: { [`${m.figur}.freund`]: m.freund } }), r: 3.2, frist: 0.7, pause: 180, ruft: m.ruft, // drei Minuten Ruhe: Mit der Kamera in der Hand soll nicht jeder Schritt ein Gespräch sein
     folge: { wirkung: [nichtErwischt], rede: [{ sagt: m.ruft, wahl: [
       { text: tier ? 'Ganz ruhig … abdrücken' : 'Abdrücken', sagt: `Klick: ${m.name}. ${m.text}`, wirkung: [w, rest, { wirkung: tier ? { effekt: herz } : { ruf: { [KREIS(m.figur)]: 1 } } }] },
       ...(tier ? [] : [{ text: 'So tun, als wäre es ein Selfie', chance: { basis: 0.6, zustand: { betrunken: -0.25, voll: -0.4 } }, gut: { sagt: `Klick: ${m.name}. ${m.text} Niemand hat etwas gemerkt. Das Bild ist dadurch besser.`, wirkung: [w, rest, { wirkung: { laune: 4 } }] }, schlecht: { sagt: 'Der Blitz war an.', wirkung: { ruf: { [KREIS(m.figur)]: -2 }, effekt: { art: 'blitzt' }, laune: -1 } } }]),
@@ -78,7 +78,7 @@ const NACH = [
   ['gaeste-englaender', 'p-englaender', 'The photo guy!', 'Mate, me mum has it on the fridge. Hier, für die Familie der Kunst.', [{ text: 'Cheers!', wirkung: { gib: { dosenbier: 2 }, ruf: { englaender: 3 } } }]],
   ['gaeste-security', 'p-security', 'Sie. Mit der Kamera.', 'Das Bild. Man sieht meine Hand. Die Hand ist jetzt bekannt.', [
     { text: 'Ich gebe es Ihnen.', sagt: 'Anständig. Ich habe Sie ab jetzt eine Weile nicht gesehen.', wirkung: { zustand: { [E('geduldet')]: 180 }, ruf: { personal: 2 } } }, { text: 'Kunstfreiheit.', sagt: 'Die gilt hier bis 23 Uhr.', wirkung: { ruf: { personal: -3 }, laune: 3 } }]],
-].map(([figur, motiv, ruft, sagt, wahl, wenn]) => ({ id: E(`po-nach-${motiv ? motiv.slice(2) : 'konto'}`), figur, tags: [figur], wenn: wenn ? und(wenn, { nie: E(`nach-${motiv || 'konto'}`) }) : und({ gesammelt: { [FOTOS]: M(motiv) } }, k => k.s.merk[figur]?.fototag < k.l.tag, { nie: E(`nach-${motiv || 'konto'}`) }), r: 3, frist: 0.8, pause: 30, ruft,
+].map(([figur, motiv, ruft, sagt, wahl, wenn]) => ({ id: E(`po-nach-${motiv ? motiv.slice(2) : 'konto'}`), nebenbei: true, figur, tags: [figur], wenn: wenn ? und(wenn, { nie: E(`nach-${motiv || 'konto'}`) }) : und({ gesammelt: { [FOTOS]: M(motiv) } }, k => k.s.merk[figur]?.fototag < k.l.tag, { nie: E(`nach-${motiv || 'konto'}`) }), r: 3, frist: 0.8, pause: 30, ruft,
   folge: { wirkung: [nichtErwischt, { nie: E(`nach-${motiv || 'konto'}`) }], rede: [{ sagt, wahl }] } }));
 
 // ---------- Tomás: Leihkamera, Tipps, Auftrag des Tages, Ausstellung ----------

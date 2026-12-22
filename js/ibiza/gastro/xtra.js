@@ -3,7 +3,7 @@
 // Spielplan und Torschützen hängen nur an der Tagesnummer: Beide Spieler sehen dasselbe Spiel.
 import { REG, rnd, hashStr, wirke, gilt } from '../kern.js';
 import { ereignisZeiten } from '../uhr.js';
-import { BILD, po, lokal, wirt, service, mische, ausschank, stempel, ALARM, NUECHTERN } from './bau.js';
+import { BILD, po, lokal, wirt, service, mische, ausschank, stempel, ALARM, NUECHTERN, schauRede } from './bau.js';
 import { st } from './stand.js';
 
 const FUSSBALL = ['di', 'mi', 'fr', 'sa', 'so'], IN = { ort: ['xtra-time', 'xtra-time-terrasse'] }, TIPP = 300;
@@ -49,6 +49,8 @@ const PROGRAMM = [
   alleSchirme('bild', 'p-golf', 'Golf. Es passiert nichts, in sehr hoher Auflösung.', { zeit: ['12:00', '15:00'] }),
   alleSchirme('bild', 'p-tabelle', k => { const S = spiel(k.l.tag); return S ? `Vorschau auf heute Abend, 20 Uhr: ${S.heim} gegen ${S.gast}. Drei Experten, vier Meinungen.` : 'Die Tabelle von gestern. Hafenstolz 04 hat noch ein Spiel weniger. Seit Jahren.'; }),
 ];
+
+const LIVE = ['gastro-spiel', 'gastro-darts', 'gastro-rennen', 'gastro-boxen'];
 
 const drinks = lokal('xtra', {
   karte: { name: 'Xtra Time', text: 'Sportsbar. Von der Decke hängen Schals, vom Tresen hängen Engländer.', warteText: 'Mick zapft. Er schaut dabei aufs Spiel. Das Glas läuft über.' },
@@ -103,9 +105,9 @@ const rest = {
   ],
   ansagen: [{ phase: 'show', wenn: { ort: 'xtra-time' }, text: k => { const S = spiel(k.l.tag); return S ? `Anpfiff: ${S.heim} gegen ${S.gast}. Mick macht lauter.` : 'Heute kein Fußball. Mick entschuldigt sich persönlich.'; } }],
   punkte: [
-    // Die acht Fernseher hängen im Grundbild hochkant an der Wand (Feldzeile 1,8), die Stellen „bildschirm“ des Verzeichnisses liegen davor auf dem Boden:
-    // Das Programm läuft deshalb an der Wand (nur zu sehen), angeschaut wird es vom Tisch aus
-    ...[9, 10, 12, 13, 15, 16, 18, 19].map((x, i) => ({ id: `gastro-schirm-${i}`, karte: 'xtra-time', at: [x, 1.62], name: 'Bildschirm', passiv: true, mass: [1, 2.1], schirm: PROGRAMM })),
+    { id: 'gastro-schirm', ort: 'xtra-time.bank', platz: 'bildschirm', jede: true, name: 'Bildschirm', schirm: PROGRAMM, ohneMerk: true, rede: schauRede(PROGRAMM, [
+      { text: 'Sitzen bleiben und mitfiebern', wenn: { ereignis: LIVE }, zeige: 'immer', sperre: 'Es läuft gerade nur die Vorschau.', tun: { aktivitaet: 'gastro-schauen' } },
+      { text: 'Was läuft diese Woche?', sagt: 'Dienstag, Mittwoch, Freitag und am Wochenende um acht Fußball. Montag Darts, Donnerstag Quiz. Sonntag um drei das Rennen, samstags spät Boxen. Der Rest der Woche ist Wiederholung.', wirkung: { tagebuch: 'Xtra Time: Fußball Di, Mi, Fr, Sa, So um acht. Mo Darts, Do Quiz.' } }]) },
     { id: 'gastro-tippbrett', ort: 'xtra-time.podest', platz: 'theke', i: 0, name: 'Tippbrett', zeichen: 'ball', rede: [
       { wenn: k => !spiel(k.l.tag), sagt: 'Das Tippbrett ist leer. Montag Darts, Donnerstag Quiz. Darauf nimmt Mick keine Wetten an. Nicht mehr.' },
       { wenn: k => st(k).tipp?.tag === k.l.tag, sagt: k => { const S = spielstand(k.l.tag, k.l.min), t = st(k).tipp; return `Dein Zettel hängt: ${wahlText(S, t.wahl)}. ${k.l.min < S.von ? 'Anpfiff ist um acht.' : `Es steht ${S.h}:${S.a}.`}`; } },
@@ -113,7 +115,7 @@ const rest = {
     { id: 'gastro-xt-tische', ort: 'xtra-time', platz: 'tisch', jede: true, klein: true, name: 'Tisch', zeichen: 'teller', ohneMerk: true, rede: [
       { wenn: { ereignis: 'gastro-spiel', ruf: { englaender: { bis: -5 } } }, sagt: 'Der Tisch ist frei. Bis du näher kommst. Dann liegen sechs Schals darauf.', wahl: [
         { text: 'Dosenbier auf den Tisch stellen', wenn: { hat: 'dosenbier' }, zeige: 'immer', sperre: 'Ohne Dosenbier keine Diplomatie.', kostet: { dosenbier: 1 }, wirkung: { ruf: { englaender: 5 } }, sagt: 'Die Schals verschwinden. Der Frieden kostet hier 0,5 Liter.' }, { text: 'Trotzdem an der Theke bestellen', tun: { karte: 'gastro-xtra' } }] },
-      { sagt: ['Der Tisch klebt. Das ist hier ein Qualitätsmerkmal.', 'Auf dem Tisch steht mit Kuli: „Hier saß Dave.“ Darunter: „Zu lange.“'], wahl: [{ text: 'Etwas trinken', tun: { karte: 'gastro-xtra-tisch' } }, { text: 'Etwas essen', tun: { karte: 'gastro-xtra-kueche' } }, { text: 'Auf die Bildschirme schauen', sagt: k => { const t = PROGRAMM.find(e => gilt(e.wenn, k)).text; return typeof t === 'function' ? t(k) : t; }, wirkung: { laune: 1 } }, { text: 'Sitzen bleiben und mitfiebern', wenn: { ereignis: ['gastro-spiel', 'gastro-darts', 'gastro-rennen', 'gastro-boxen'] }, zeige: 'immer', sperre: 'Gerade läuft nichts, wofür man sitzen bleibt.', tun: { aktivitaet: 'gastro-schauen' } }, { text: 'Weitergehen' }] }] },
+      { sagt: ['Der Tisch klebt. Das ist hier ein Qualitätsmerkmal.', 'Auf dem Tisch steht mit Kuli: „Hier saß Dave.“ Darunter: „Zu lange.“'], wahl: [{ text: 'Etwas trinken', tun: { karte: 'gastro-xtra-tisch' } }, { text: 'Etwas essen', tun: { karte: 'gastro-xtra-kueche' } }, { text: 'Auf die Bildschirme schauen', sagt: k => { const t = PROGRAMM.find(e => gilt(e.wenn, k)).text; return typeof t === 'function' ? t(k) : t; }, wirkung: { laune: 1 } }, { text: 'Sitzen bleiben und mitfiebern', wenn: { ereignis: LIVE }, zeige: 'immer', sperre: 'Gerade läuft nichts, wofür man sitzen bleibt.', tun: { aktivitaet: 'gastro-schauen' } }, { text: 'Weitergehen' }] }] },
     { id: 'gastro-stammhocker', ort: 'xtra-time.podest', platz: 'theke', i: 2, name: 'Dein Hocker', zeichen: 'stern', wenn: { flag: 'gastro-stammplatz' }, tun: { aktivitaet: 'gastro-stammsitzen' } },
     { id: 'gastro-billard', ort: 'xtra-time.billard', platz: 'geraet', was: 'billard', name: 'Billard', zeichen: 'ball', rede: [
       { wenn: { merk: { siege: 3 } }, einmal: 'immer', sagt: 'Drei Siege. An der Wand hängt jetzt ein Foto von deinem Rücken, wie er sich über den Tisch beugt.', wirkung: { ruf: { englaender: 3 }, laune: 6 } },
@@ -124,7 +126,7 @@ const rest = {
       { text: 'Rüther gegen England', chance: { basis: 0.5, zustand: { 'gastro-koffeinrausch': 0.25, 'gastro-aufgepumpt': 0.1, voll: -0.3 } }, gut: { sagt: '10:8. Das letzte Tor schoss der Mann ohne Kopf.', wirkung: { laune: 9, erholung: -2, zaehle: 'gastro-kicker', effekt: { art: 'jubelt', r: 6 } } }, schlecht: { sagt: 'Kurbeln verboten, sagen sie. Und kurbeln.', wirkung: { laune: -2, ruf: { englaender: 1 }, zaehle: 'gastro-kicker' } } }, { text: 'Später' }] }] },
   ],
   aktivitaeten: {
-    'gastro-schauen': { form: 'dauer', name: 'Mitfiebern', text: 'Sitzen, starren, besser wissen.', ort: 'xtra-time', platz: 'sitz', min: 15, sek: 7, wirkt: { laune: 24, erholung: 8, pegel: 6 }, wenn: { ereignis: ['gastro-spiel', 'gastro-darts', 'gastro-rennen', 'gastro-boxen'] }, sperre: 'Es läuft gerade nur die Vorschau.', fertig: 'Du hast jetzt eine Meinung zur Abseitsregel.', ende: { zaehle: 'gastro-geschaut', zustand: { 'gastro-redselig': 30 } } },
+    'gastro-schauen': { form: 'dauer', name: 'Mitfiebern', text: 'Sitzen, starren, besser wissen.', ort: 'xtra-time', platz: 'sitz', min: 15, sek: 7, wirkt: { laune: 24, erholung: 8, pegel: 6 }, wenn: { ereignis: LIVE }, sperre: 'Es läuft gerade nur die Vorschau.', fertig: 'Du hast jetzt eine Meinung zur Abseitsregel.', ende: { zaehle: 'gastro-geschaut', zustand: { 'gastro-redselig': 30 } } },
     'gastro-stammsitzen': { form: 'dauer', name: 'Stammplatz', text: 'Dein Hocker. Dein Name steht drauf. Fast richtig geschrieben.', ort: 'xtra-time', haltung: 'sitzt', min: 25, sek: 6, wirkt: { laune: 20, erholung: 24 }, fertig: 'Mick hat ungefragt etwas hingestellt.', ende: [{ wenn: { einmal: 'gastro-stammbier' }, wirkung: { einmal: 'gastro-stammbier', pegel: 12, laune: 4, sagt: 'Das Stammbier. Einmal am Tag, ohne Worte.' } }] },
   },
   figuren: [

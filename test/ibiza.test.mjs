@@ -256,7 +256,8 @@ test('Ibiza v31: jede Stelle des Verzeichnisses liegt auf der Karte und ist zu F
       for (const p of list) {
         n++;
         assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] >= 0 && p[1] >= 0 && p[0] < rows[0].length && p[1] < rows.length, `${id}: ${kind} ${p} außerhalb`);
-        assert.ok(nearReach(seen[o.map], p[0], p[1]), `${id}: ${kind} bei ${p} ist nicht erreichbar`);
+        const [px, py] = kind === 'bildschirm' ? [p[5], p[6]] : p; // hängt an der Wand: erreichbar ist das Feld davor
+        assert.ok(nearReach(seen[o.map], px, py), `${id}: ${kind} bei ${p} ist nicht erreichbar`);
       }
     }
     for (const p of o.spots.belegt || []) { // belegt verweist auf einen vorhandenen Platz

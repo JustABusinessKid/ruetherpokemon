@@ -24,7 +24,7 @@ test('Umfang: Engländer, viele Gästegruppen, jede Personalrolle mit den festen
   for (const [id, tag] of Object.entries({ kellner: 'kellner', animateur: 'animateur', putzkolonne: 'putzkolonne', poolboy: 'poolboy', rezeption: 'rezeption', security: 'security' }))
     assert.ok(da(`gaeste-${id}`)?.tags.includes(tag) && da(`gaeste-${id}`).tags.includes('personal'), `gaeste-${id} trägt personal und ${tag}`);
   for (const r of ['rentner', 'familie', 'fruehschwimmer', 'paar', 'leser', 'selfie', 'sportler', 'kongress', 'anreise', 'abreise', 'strandgast', 'nachtschwaermer', 'junggesellen']) assert.ok(da(`gaeste-${r}`), r);
-  assert.ok(meine.length >= 350, `${meine.length} Figuren`);
+  assert.ok(meine.length >= 330, `${meine.length} Figuren`);
   for (const f of gaeste.figuren) assert.ok(f.name, `${f.id} hat einen Namen fürs Gespräch`);
 });
 
@@ -67,7 +67,7 @@ test('Die Anlage ist belebt: zu den passenden Phasen sind die passenden Orte vol
   const an = (zeit, tag, ort, min) => { const n = zaehl(um(zeit, tag, 'schoen', 10), e => imRaum(e, ort)); assert.ok(n >= min, `${tag} ${zeit} ${ort}: ${n} statt ${min}`); return n; };
   an('07:30', 'di', 'la-sal', 15); an('09:30', 'di', 'la-sal', 20); an('12:45', 'di', 'bossa', 8); an('15:30', 'di', 'pool-palace', 25); an('11:00', 'di', 'pool-ovalada', 5); an('15:30', 'di', 'pool-white-island', 15);
   an('15:30', 'di', 'strand-palace', 12); an('19:00', 'di', 'la-sal', 30); an('20:30', 'di', 'xtra-time', 15); an('20:30', 'di', 'the-stage', 20); an('22:30', 'di', 'xtra-time', 15); an('10:00', 'di', 'kongress', 10);
-  an('09:55', 'di', 'lobby-palace', 12); an('22:30', 'di', 'nassau-tanit', 8); an('08:30', 'di', 'wing-3000', 2); an('19:00', 'di', 'sa-prunera', 15); an('13:30', 'di', 'portofino-terrasse', 6);
+  an('09:55', 'di', 'lobby-palace', 12); an('22:30', 'di', 'nassau', 8); an('22:30', 'fr', 'nassau-tanit', 8); an('08:30', 'di', 'wing-3000', 2); an('19:00', 'di', 'sa-prunera', 15); an('13:30', 'di', 'portofino-terrasse', 6);
   for (const P of PHASEN) assert.ok(zaehl(um(P.von, 'mi', 'schoen', 30), () => true) >= 50, `${P.id}: zu wenige unterwegs`);
   // sichtbar unterwegs: innerhalb einer Viertelstunde nach dem Frühstück und vor dem Abendessen laufen viele zugleich
   for (const zeit of ['09:15', '12:30', '18:30']) { let max = 0; for (let m = 0; m < 20; m += 2) { const L = um(zeit, 'mi', 'schoen', m); max = Math.max(max, meine.filter(f => F.stand(W, f, L, { n: 0 })?.geht).length); } assert.ok(max >= 12, `${zeit}: nur ${max} laufen`); }

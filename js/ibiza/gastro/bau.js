@@ -1,5 +1,6 @@
 // Ibiza-Welt, Paket „gastro“: Baukasten. Kleine Helfer, aus denen die Dateien dieses Ordners Karten, Stellen und Personal bauen.
 // Nichts hier kennt ein bestimmtes Lokal. Stellen zählt der Baukasten selbst aus orte.gen.js (kern.js kennt das Verzeichnis beim Laden noch nicht).
+import { gilt } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 
 export const BILD = 'ibiza-welt/gastro/';
@@ -92,3 +93,5 @@ export function lokal(id, { karte, posten, an, orte = {}, runde, ...rest }) {
 }
 // Stempel im Buffet-Pass
 export const stempel = id => ({ sammle: { 'gastro-buffet': `gastro-pass-${id}` } });
+// Ein Fernseher zum Hinsehen: erst sagt das Programm, was läuft (einmal am Tag hebt das die Laune), dann die Auswahl
+export const schauRede = (programm, wahl) => [{ sagt: k => { const t = programm.find(e => gilt(e.wenn, k)).text; return typeof t === 'function' ? t(k) : t; }, wirkung: [{ wenn: { einmal: 'gastro-hingesehen' }, wirkung: { einmal: 'gastro-hingesehen', laune: 2 } }], wahl: [...wahl, { text: 'Weitergehen' }] }];
