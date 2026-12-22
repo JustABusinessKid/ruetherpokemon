@@ -586,7 +586,7 @@ quest: { missions: [{ id: 'iw-buffet', … }], enemies: { 'iw-kellner': { … } 
 An der Stelle steht eine Markierung (mit `figur` über der Figur, die Mission ist dann eine Option im Gespräch). Antippen zeigt Name,
 Text und Belohnung; „Los“ startet die Mission mit der Reisegruppe (Missionen mit `solo` mit dem stärksten eigenen Exemplar). Danach
 steht man wieder an derselben Stelle, der Rahmen bucht: `sats` beim ersten Erfolg, `again` (Vorgabe 10 %) bei jedem weiteren,
-`wirkung`, Tagebuch. Geschafft = Bedingung `mission: '<start>'`.
+`wirkung`, Tagebuch. Geschafft = Bedingung `mission: '<start>'`. Alle elf Missionen, der Haken `mission.regie` und die Merker: Abschnitt „Missionen“.
 
 ### (11) Spielstand und Online-Welt
 
@@ -1004,6 +1004,75 @@ diesem Abschnitt widersprechen, gilt dieser.
   Schließzeit drinnen bleibt; ändern ließe es sich nur mit neuem Backen.
 - Unter Bäumen und Sonnenschirmen sind Figuren schlecht zu sehen (die eigene Gruppe scheint durch, die anderen nicht).
 
+## Missionen
+
+Die elf Missionen laufen seit dem 22.12.2026 in der Welt. Übergaben je Gruppe: `docs/ibiza/missionen-{pool,verkauf,regen,essen}.md`; wo sie
+diesem Abschnitt widersprechen (Haken `eigen`, `regeln`, `bild`, Stellen, „Offen“), gilt dieser.
+
+| Startpunkt | Quest | Stelle | Bedingung |
+|---|---|---|---|
+| `missionen-buffet` | `iw-buffet` | draußen 50/55 | 16:00–20:00, nicht bei Regen oder Flut |
+| `missionen-hose-karte` → `-hose-flur` → `missionen-hose` | `iw-hose-karte`, `-flur`, `-trocken` | Terrasse Il Palazzo 114/57 → `wing-3000` 21/22 → draußen 73/117 | 18:00–23:30, dann der Abschnitt davor |
+| `missionen-bier` | `iw-bier` | `xtra-time` 5/4 | 05:30–07:00 |
+| `missionen-liegenkrieg` | `iw-liegenkrieg` | draußen 58/109 | 07:00–18:00, `schoen` |
+| `missionen-sauna` | `iw-sauna` | `spa` 6/21 | 09:00–20:00 (bei Flut und danach hat das Zentropia zu) |
+| `missionen-masterclass` | `iw-masterclass` | `kongress` 19/16 | 10:00–19:00 |
+| `missionen-strandverkauf` | `iw-strandverkauf` | draußen 67,5/161,5 | 10:00–19:00, `schoen` |
+| `missionen-credits` | `iw-credits` | `shop` 11/10 | 09:00–21:00 |
+| `missionen-landunter`, `missionen-rafting` | `iw-…` | `lobby-palace` 28/24, 33/33 | `regen`, `flut`, `nachflut` |
+| `missionen-abreise-1` … `-4` | `iw-abreise-1` … `-4` | Zimmer 3102, draußen 75/115, draußen 67/39, `dach-lobby` 12/21 | die acht übrigen Missionen (von der Hose zählt der dritte Abschnitt; die beiden Regenmissionen sind keine Pflicht), dann der Abschnitt davor |
+
+- **Marke:** Ausruf = jetzt spielbar, Frage = gerade nicht (Antippen sagt, wann), Stern = geschafft. Sie liegt über allem und fängt den Tipp vor
+  Figuren; mindestens 1,2 Felder Platz zu jeder anderen Stelle (`missionen-starts.test.mjs` prüft Stelle, Weg, Öffnungszeit, Zugang, Tipp).
+- **Öffnungszeiten:** Das Xtra Time hat zusätzlich 05:30–07:00 offen und verkauft dann nur Bier (`nurBier` in `gastro/xtra.js`); Mick und die
+  letzten Fans sind da. Die Dachtür steht ab `missionen-abreise-3` immer offen.
+- **Auffindbar ohne Menü** (`missionen/folgen.js`): Figuren erwähnen einen Startpunkt, solange er weder entdeckt noch geschafft ist (`HINWEISE`,
+  an etwa jedem zweiten Tag, einmal am Tag); an der Rezeption hängt eine Zettelwand (`ZETTEL`, zwei am Tag). Kommt die Gruppe näher als 7 Felder,
+  gilt er als entdeckt (Merker `missionen-da-<start>`) und steht auf der Übersichtskarte (Knopf „Karte“), was drinnen liegt, an der Tür dorthin.
+
+### Ein Haken für eigene Mechanik: `mission.regie`
+
+Eine Mission bringt ihre Mechanik als Objekt mit, statt dass sie in der Engine steht. Alles optional; ohne `regie` ändert sich nichts. `R` = Werkzeuge
+der Engine (`REGIE` in `js/quest/engine.js`), `V` = Zeichenwerkzeuge (`js/quest/view.js`), Zustand in `st.regie`.
+
+| Stelle | Aufruf |
+|---|---|
+| Ablauf | `start(st, R)` · `vorab(st, dt, ev, R)` je Tick vor den Figuren · `schritt(st, dt, ev, R)` je Tick nach allen Figuren, vor dem Ziel |
+| Ziel | `objective: { type: 'regie' }` mit `ziel(st, R)` → `{ done, total, min }` oder die Regie setzt `st.objective` selbst · `offen(st, R)` → `true` = erreicht, zählt aber noch nicht |
+| Eigene Einheiten | `befehl(st, u, c, ev, R)` für den Befehl `{ type: 'regel' }` · `weg(st, u, path, ev, R)` → `false` hält an · `kosten(st, ent, R)` → Aufpreis je Feld · `darf`, `fertig(st, u, o, ev, R)` · `faehigkeit(st, u, id, stufe, p, ev, R)` · `wurf(st, p, ev, R)` |
+| Gegner | `sieht(st, e, u, R)` → `false` = fällt ihm nicht auf · `gegner(st, e, dt, ev, R)` statt Patrouille · `gestellt(st, e, u, ev, R)` statt Festquatschen · Figuren mit `regie: true` bewegt nur die Regie |
+| Bild | `male(ebene, st, V)` mit `'boden'`, `'figuren'`, `'gruppe'`, `'oben'`, `'schirm'` · `objekt(o, x, y, V)` · `ereignis(e, V)` · `bilder`, `gesichter` (vorladen) |
+| Bedienung | `leiste(st)`, `auftrag(st)`, `knopf(st, u)` · `tippbar(o)` · `tipp(sx, sy, st)` · `gegnerTipp(st, e)` · `sofort` (Fähigkeiten ohne Zielwahl) |
+
+Daneben als Daten: `mission.faehigkeiten` (Werte einzelner Fähigkeiten nur für diese Mission) und die Bausteine aus `js/quest/flut.js` (Flut, Treibgut, Koffer,
+Tore, schwere Last, Böen). `flut.js` bleibt eigenständig: Es sind fertige Bausteine über Missionsdaten, keine Mechanik einer einzelnen Mission. Treibgut
+trägt seinen Weg in `o.bahn` (nicht `o.weg`, das benutzt die Boutique).
+
+### Merker und Folgen
+
+| Merker (nach dem ersten Erfolg) | Punkte und Dinge danach | Wer einen darauf anspricht (bald und ab dem Tag danach) |
+|---|---|---|
+| `missionen-buffet` | Nachtischplatte | Hildegard, Oberkellner |
+| `missionen-hose-karte`, `-hose-flur`, `missionen-hose` | Kniefoto; `zimmer-hose` | Viktor, Maître Fausto, Montse |
+| `missionen-bier` | Krug mit Gravur | Christian, Mick, Fan im Trikot |
+| `missionen-pool-koenig` | fünf Handtücher, Stammplatz; `missionen-blumentuch`; Engländer klauen die eigene Liege seltener (`liegen`) | Engländer, Poolboys |
+| `missionen-sauna-trocken` | neues Schild | Saunameister, Empfang, Viktor |
+| `missionen-masterclass-voll` | Banner „Ausverkauft“; `missionen-kugelschreiber` | Moshe, Kevin, Dr. Seidel |
+| `missionen-wallets` (Zahl) | Kunde mit PS3; `missionen-wallet` | Micha, Strandstreife, Ray |
+| `missionen-boutique` | Schild der Inhaberin | Maita, Ramona, Verkäuferin |
+| `missionen-lobby-gerettet` | Aushang; `missionen-gummistiefel` | Rezeption, Hildegard, Eusebio |
+| `missionen-rafting-sieger` | Siegerpodest | Christian, Engländer, Ramón |
+| `missionen-koffer-gepackt`, `missionen-bus-weg`, `missionen-abgereist` | Rückblick am Glasdach; `missionen-kofferanhaenger` | Hildegard, Rafa |
+
+Texte und Zuordnung: `FOLGEN` in `js/ibiza/missionen/folgen.js` (Sprechblasen, höchstens 60 Zeichen), gehängt über `anhang`.
+
+### Hochwasser in der Lobby
+
+`FREI` in `js/ibiza/missionen/regen/frei.js` legt auf die Innenkarte `lobby-palace` das zerlegte Bild der Mission und `flutWelt: { hoehe, ab, mal }`: Steht der
+Pegel draußen über `ab`, steigt er innen mit (0,36 draußen = Pfützen am Eingang und an der Terrasse, 0,6 = mehr als die Hälfte, 0,72 = fast alles; vor dem La Sal
+bleibt es trocken) und läuft mit ihm ab. Nur Bild und Waten: Karte, Türen und Wege bleiben dieselben. Figuren stehen sichtbar im Wasser, draußen auch. Bei Flut
+schöpft die Putzkolonne, danach liegen die Lachen von `weltlauf` da, die hinteren bis „Wasser schieben“. Weitere Räume: `innen_flut.py`, Eintrag in `FREI`.
+
 ## Offen im Rahmen
 
 - Zwei-Spieler-Plätze sind gegen den echten Bus nicht geprüft (lokal ist die Online-Welt aus), nur der Merge im Test.
@@ -1013,4 +1082,4 @@ diesem Abschnitt widersprechen, gilt dieser.
 - Im Gedränge (mehr als 160 Figuren im Bild) weichen Figuren einander nicht aus. Örtliche Abweichungen (Figur bleibt stehen, kommt
   her) sieht der andere Spieler nicht.
 - Die Gruppe im Fahrzeug nimmt keine Figuren mit; Figuren selbst fahren keine Fahrzeuge.
-- Regen im Bild gibt es draußen und auf dem Dach; Flut nur draußen (Innenräume laufen nicht voll).
+- Regen im Bild gibt es draußen und auf dem Dach; Flut draußen und in der Lobby Palace, die übrigen Innenräume laufen nicht voll.

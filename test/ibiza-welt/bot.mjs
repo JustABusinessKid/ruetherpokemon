@@ -12,7 +12,7 @@ const BESUCH = Object.keys(ORTE).filter(id => !/^haus-|parkstreifen/.test(id) &&
 
 export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen', 'flut', 'nachflut', 'schoen', 'aufzug'], schritt = 9, team = ['christian', 'hildegard', 'viktor'], sats = 20_000, malen = true, melde = null } = {}) {
   stelle({ versatz: 0 });
-  const rng = mulberry(seed), T = testWelt({ sats, team, rng }), w = l => l[Math.floor(rng() * l.length)], Z = { reden: 0, wahl: 0, karten: 0, posten: 0, akt: 0, tueren: 0, abgewiesen: 0, wachen: 0, punkte: 0, dinge: 0, geld: new Map(), ereignisse: new Set(), groesse: [], sackgassen: [] };
+  const rng = mulberry(seed), T = testWelt({ sats, team, rng }), w = l => l[Math.floor(rng() * l.length)], Z = { reden: 0, wahl: 0, karten: 0, posten: 0, akt: 0, tueren: 0, abgewiesen: 0, wachen: 0, punkte: 0, dinge: 0, missionen: 0, geld: new Map(), ereignisse: new Set(), groesse: [], sackgassen: [] };
   const S = () => T.welt.stand;
   let v = T.view('out', 77.5, 57.5, 3), karte = 'out', was = 'start', alt = T.e.sats;
   const kasse = () => { const d = T.e.sats - alt; if (d) { const g = Z.geld.get(was) || { n: 0, sum: 0 }; g.n++; g.sum += d; Z.geld.set(was, g); alt = T.e.sats; } };
@@ -37,9 +37,9 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
     zeit(0.5); folge();
     return true;
   };
-  // ein offenes Blatt abarbeiten, wie es ein Spieler täte; nach 14 Schritten ist Schluss (sonst hinge er fest)
+  // ein offenes Blatt abarbeiten, wie es ein Spieler täte; nach 40 Schritten ist Schluss (sonst hinge er fest; an einer Karte bestellt er mit 65 % weiter, 14 Runden kommen vor)
   const blatt = () => {
-    for (let i = 0; i < 14 && T.welt.blatt; i++) {
+    for (let i = 0; i < 40 && T.welt.blatt; i++) {
       const b = T.welt.blatt;
       if (b.art === 'rede') {
         const frei = b.wahl.map((o, j) => ({ o, j })).filter(q => !q.o.aus && !q.o.mission);
@@ -56,6 +56,10 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
         assert.ok(!T.welt.akt, `${b.id} endet nie`);
       } else if (b.art === 'platz') { was = 'Liege'; T.welt.platzKnopf(b.nutzen && rng() < 0.7 ? 'nutzen' : b.raeumen && rng() < 0.4 ? 'raeumen' : ''); if (T.welt.blatt === b) T.welt.zu(); }
       else if (b.art === 'fahrzeug') { was = `Fahrzeug ${b.id}`; if (b.ok) { T.welt.steigEin(); zeit(5); } else T.welt.zu(); }
+      else if (b.art === 'mission' && b.ok) { // „Los“, zwei von drei gelingen; danach baut die App die Welt neu auf, wie nach jeder Mission
+        was = `Mission ${b.id}`; Z.missionen++; T.welt.missionLos(); assert.equal(T.e.missionen.at(-1)?.id, b.id); const o = S().ort; v.ebene.verlaesst();
+        T.welt.missionEnde(b.id, { result: rng() < 0.67 ? 'success' : 'fail' }); if (T.e.versetzt.length) folge(); else wechsel(o.karte, o.x + 0.5, o.y + 0.5);
+      }
       else T.welt.zu();
       kasse(); folge(); pruefe(was);
     }
@@ -79,6 +83,8 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
         if (l.length && rng() < 0.7) { const o = w(l); T.welt.sprich(o.fig.id); blatt(); }
         const P = [...REG.punkte.values()].filter(p => !p.passiv && (p.karte || ORTE[p.ort]?.map) === karte && !p.jede && !p.at?.[0]?.length), uu = v.st.units[0], pd = P.map(p => ({ p, s: F.stelleVon(p, ORTE) })).filter(q => q.s && Math.hypot(q.s.x - uu.x, q.s.y - uu.y) < 14);
         if (pd.length && rng() < 0.8) { const q = w(pd); Z.punkte++; was = `Punkt ${q.p.id}`; tippe(q.s.x, q.s.y); kasse(); blatt(); }
+        const M = [...REG.starts.values()].map(p => ({ p, s: p.at ? { karte: p.karte || ORTE[p.ort]?.map || 'out', x: p.at[0] + 0.5, y: p.at[1] + 0.5 } : F.stelleVon(p, ORTE) })).filter(q => q.s?.karte === karte && K.gilt(q.p.zeige, T.welt.kontext()) && Math.hypot(q.s.x - v.st.units[0].x, q.s.y - v.st.units[0].y) < 14);
+        if (M.length && rng() < 0.6) { const q = w(M); was = `Start ${q.p.id}`; tippe(q.s.x, q.s.y); blatt(); }
         const D = Object.keys(S().tasche);
         if (D.length && rng() < 0.25) { const d = w(D); was = `Ding ${d}`; Z.dinge++; T.welt.benutze(d); kasse(); folge(); if (T.welt.blatt) blatt(); }
       }

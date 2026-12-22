@@ -142,7 +142,10 @@ export function createWelt(env0) {
     if (!s) return false;
     const b = begehbar(s);
     aussteigen(true); loesePose(); pose = null; ziel = null;
-    if (b.karte === karteId) { setzeGruppe(b.x, b.y); letztOk = null; ortNeu(); sichern(); }
+    // >>> ibiza:missionen  Warum: Die Wirkung einer Mission (versetze: Viktor steht nach der Hose am Il Palazzo) läuft, wenn keine Welt im Bild ist
+    // (v ist null, karteId noch die Karte von vorher). War das dieselbe Karte, ging die Stelle verloren. Ohne Ansicht gilt jetzt der Weg über die App.
+    if (v && b.karte === karteId) { setzeGruppe(b.x, b.y); letztOk = null; ortNeu(); sichern(); }
+    // <<<
     else { const o = S().ort = { karte: b.karte, x: Math.floor(b.x), y: Math.floor(b.y) }; env.persist?.(); landung = o; env.versetze?.(o); } // andere Karte: die App lädt sie (js/app.js ibizaAn), betritt() stellt die Gruppe genau dorthin
     return true;
   }
@@ -233,6 +236,7 @@ export function createWelt(env0) {
       }
     }
     for (const key of nahDa) if (!da.has(key)) nahDa.delete(key);
+    for (const q of punkteJetzt()) if (q.p.start && !s.flags[`missionen-da-${q.p.start}`] && Math.hypot(q.x - u.x, q.y - u.y) < 7) s.flags[`missionen-da-${q.p.start}`] = true; // ibiza:missionen: entdeckt, steht ab jetzt auf der Übersichtskarte
     // Wachen: Figuren mit Blick. Sieht eine die Gruppe dort, wo sie nicht sein darf, läuft die Frist; danach ist man erwischt.
     // >>> ibiza:liegen  Warum: Zustände ändern, wie weit und wie schnell Wachen sehen (kern.js blickVon)
     const blick = K.blickVon(s);
@@ -343,7 +347,7 @@ export function createWelt(env0) {
       else if (typeof p.ort === 'string' && p.ort[0] === '@') out.push({ ...p, lose: true, karte: null, orte: [[0, 0]] }); // Ort aus einem Merker ('@zimmer'): erst zur Laufzeit bekannt
       else { const s = stelleP(p); if (s) out.push({ ...p, ...s }); }
     }
-    for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, name: st.name, zeichen: 'ausruf', wenn: st.zeige, tun: { mission: st.id }, ...s }); }
+    for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, start: st.id, name: st.name, zeichen: 'ausruf', wenn: st.zeige, tun: { mission: st.id }, ...s }); }
     for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { if (!K.istGemalt(A.ort, sp)) out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
     for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: { fahrzeug: Fz.id }, karte: null, orte: [[0, 0]] });
     punkteStand = K.REG.stand; startFig = new Set([...K.REG.starts.values()].map(s => s.figur).filter(Boolean));
@@ -542,6 +546,7 @@ export function createWelt(env0) {
     if (s0.vor && s0.echt && jetzt - s0.echt > 600_000) s0.vor = 0; // nach einer Pause gilt wieder die gemeinsame Uhr
     s0.echt = jetzt;
     L = lage(jetzt, Date.now(), s0.vor);
+    if (!paused) nachspiel(); // ibiza:missionen
     if (!W || W.stand !== K.REG.stand) W = F.baue(env.karten, ORTE);
     if (L.sig !== alt.sig) lageNeu(alt);
     if (L.phase !== alt.phase || L.tag !== alt.tag) phaseNeu(alt);
@@ -593,7 +598,7 @@ export function createWelt(env0) {
     for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty) + (redet(fig) ? 0 : 0.5); if (d < bd && (redet(fig) || p.e?.tut)) { bd = d; best = { fig }; } } // Leute aus der Menge treten hinter Theke, Schild und Bekannte zurück
     // Tipp auf ein Möbel (Tresen, Regal, Podest): Gemeint ist die Stelle, die dazugehört, auch wenn sie zwei Felder daneben am Hocker liegt
     if (!best && nah > 1 && G() && !G().frei(tx, ty) && !G().wasser(tx, ty)) bd = 2.4;
-    for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd && !(q.p.klein && d > nah)) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
+    for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = q.p.start ? Math.min(Math.hypot(q.x - tx, q.y - ty), Math.hypot(q.x - tx, q.y - 0.9 - ty)) - 0.6 : Math.hypot(q.x - tx, q.y - ty); /* ibiza:missionen: Fuß oder Schild der Startmarke; wer davorsteht, fängt den Tipp nicht ab */ if (d < bd && !(q.p.klein && d > nah)) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
     const g = G(), s = S();
     if (s.in && fzgWasser() && !best && g?.frei(tx, ty)) { aussteigen(false, { x: tx, y: ty }); return true; } // Tipp aufs Ufer: aussteigen
     // Zwei Stellen auf einem Fleck (Teller und Tasche, Tafel und Prospekte): Dort angekommen, fragt ein Blatt, welche gemeint war
@@ -706,7 +711,7 @@ export function createWelt(env0) {
           if (st.wer === 'ich' || st.wer === 'spieler') { F.maleDing(g, 'handtuch', st.wer === 'ich' ? TEAL : '#E0634C', q.x * TILE, q.y * TILE, 3 * US); continue; }
           if (st.wer) continue; // besetzt: kein Zeichen (da liegt jemand oder ein Handtuch)
         }
-        if (!q.p.ohneZeichen && !q.p.passiv) zeichen(g, q.p.zeichen, q.x * TILE, q.y * TILE, t, q.p.klein);
+        if (!q.p.ohneZeichen && !q.p.passiv && !q.p.start) zeichen(g, q.p.zeichen, q.x * TILE, q.y * TILE, t, q.p.klein);
       }
     } else if (ebene === 'figuren') {
       const u = fuehrer(), api = { img: v.img, faceFrame: v.faceFrame };
@@ -718,7 +723,7 @@ export function createWelt(env0) {
         if (fig.schaut?.bis > echt && !p.geht) p = o.p = { ...p, dx: fig.schaut.x - p.x };
         if (hopst(p)) p = o.p = { ...p, hops: true };
         const x = p.x * TILE, y = p.y * TILE + 12;
-        F.male(g, fig, p, x, y, t, api, US);
+        F.male(g, fig, p, x, y, t, api, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName)) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
@@ -740,6 +745,7 @@ export function createWelt(env0) {
         g.restore();
       }
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
+      for (const q of sichtP) if (q.p.start) zeichen(g, startZeichen(q.p.start), q.x * TILE, q.y * TILE - (v.st.units.some(u => Math.hypot(u.x - q.x, u.y + 0.8 - q.y) < 0.9) ? 26 : 0), t, false); // ibiza:missionen: Startmarken verdeckt niemand, und sie verdecken kein Gesicht
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
       for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4]); }
@@ -788,7 +794,7 @@ export function createWelt(env0) {
     if (s.in && z?.karte === id && z.tag === L.tag && g) { const f = F.naheFrei(g, z.x, z.y, 6, fzgWasser() ? g.wasser : g.frei); setzeGruppe(f[0] + 0.5, f[1] + 0.5); fahre(); ortNeu(); } // man saß im Boot: weiter an Bord
     else s.in = null;
     ui?.hud(hud()); if (akt) zeige(null);
-    return { takt, male, schirm, tipp, haltung, anFigur, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, tipp, haltung, anFigur, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   function darfDurch(target) {
@@ -797,7 +803,21 @@ export function createWelt(env0) {
     if (!z.ok) { sag(z.grund, 3000); const fig = z.wer && W && F.figur(W, z.wer); if (fig) blase(fig, z.grund); }
     return z.ok;
   }
-  function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); fertig(k); env.persist?.(); return r; }
+  // >>> ibiza:missionen  Warum: Startpunkte findet man an ihrem Ort. Marke: Ausruf = jetzt spielbar, Frage = gerade nicht (Antippen sagt, wann), Stern =
+  // geschafft. Die Übersichtskarte (view.js drawMini) zeigt nur, was man schon einmal gesehen hat; was drinnen liegt, an der Tür dorthin.
+  const startZeichen = id => (S().missionen[id]?.done ? 'stern' : K.missionOffen(id, kx()).ok ? 'ausruf' : 'frage');
+  function marken() {
+    allePunkte();
+    const s = S(), k = kx(), T = env.karten.out?.doors || {};
+    return punkte.filter(p => p.start && s.flags[`missionen-da-${p.start}`] && K.gilt(p.wenn, k)).map(p => { const o = p.karte === karteId ? p.orte[0] : karteId === 'out' ? T[p.karte] : null; return o && { x: o[0], y: o[1], id: p.start, farbe: { stern: TEAL, ausruf: GOLD, frage: PAPER }[startZeichen(p.start)] }; }).filter(Boolean);
+  }
+  // <<<
+  // >>> ibiza:missionen  Warum: ein Nachspiel nach einer Mission (start.danach = [Gesprächsquellen]): öffnet sich von selbst, Seite für Seite,
+  // sobald die Gruppe wieder in der Welt steht. Das Finale erzählt damit den Urlaub zurück.
+  let nachher = [];
+  const nachspiel = () => { if (nachher.length && !blatt && v) oeffneRede(nachher.shift()); };
+  // <<<
+  function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); if (r?.ok) nachher = [...(K.REG.starts.get(id).danach || [])]; fertig(k); env.persist?.(); return r; }
   // Zum Testen stellen: { zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: {…}, neu: true,
   //   ereignis: '<kennung>' (die Uhr springt eine halbe Urlaubsminute vor seinen nächsten Beginn, auch bei Augenblicken) }
   function stelleWelt(x = {}) {
@@ -816,7 +836,7 @@ export function createWelt(env0) {
     K.aktive(s, kx()); wahr = K.wahrnehmung(s); sichtAb = 0; ui?.hud(hud());
     return L;
   }
-  const api = { betritt, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, starteAkt, aktKnopf, platzKnopf, missionLos, tun, steigEin, steigAus: () => aussteigen(false), effekt, versetze,
+  const api = { betritt, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, starteAkt, aktKnopf, platzKnopf, missionLos, tun, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken,
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get wachen() { return wach; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

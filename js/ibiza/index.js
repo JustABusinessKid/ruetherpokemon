@@ -37,3 +37,4 @@ setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal,
 for (const p of PAKETE) installiere(p);
 export * from './kern.js';
 export { ORTE };
+export { FREI } from './missionen/regen/frei.js'; // Innenkarten, die bei Hochwasser volllaufen (js/app.js)

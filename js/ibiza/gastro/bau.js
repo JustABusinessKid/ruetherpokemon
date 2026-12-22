@@ -58,7 +58,7 @@ const TRINKGELD = { text: 'Trinkgeld über den Tresen schieben (200 Sats)', kost
 export function wirt(id, name, look, stand, [von, bis], x = {}) {
   const da = { von, ...stand, tut: 'steht hinter der Theke' };
   return { id: `gastro-${id}`, name, zeigName: true, tags: ['personal', 'barkeeper', ...(x.tags || [])], look: { hemd: '#28282F', ...look },
-    tag: [{ von: '05:30', weg: true }, ...(x.schoen ? [{ ...da, wenn: { nicht: { wetter: ['regen', 'flut'] } } }, x.regen ? { von, ...x.regen, tut: 'hilft drinnen aus', als: { hand: 'tablett' } } : { von, weg: true }] : [da]), ...(bis === '00:30' ? [] : [{ von: bis, weg: true }])],
+    tag: [...(x.frueh ? [{ ...da, von: '05:30' }, { von: x.frueh, weg: true }] /* frueh: steht nach der Nacht noch bis dahin am Tresen */ : [{ von: '05:30', weg: true }]), ...(x.schoen ? [{ ...da, wenn: { nicht: { wetter: ['regen', 'flut'] } } }, x.regen ? { von, ...x.regen, tut: 'hilft drinnen aus', als: { hand: 'tablett' } } : { von, weg: true }] : [da]), ...(bis === '00:30' ? [] : [{ von: bis, weg: true }])],
     nah: [...(x.nah || []), ...NAH], ...(x.plausch && { plausch: x.plausch }),
     rede: [...(x.rede || []),
       { wenn: { tut: 'hilft drinnen aus' }, sagt: 'Draußen regnet es in die Gläser. Ich helfe hier aus. Die Karte hat die Theke drüben.' },

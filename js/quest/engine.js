@@ -5,6 +5,9 @@ import { findPath, castRay, lineOfSight, distField } from './path.js';
 import { MISSION_BY_ID, pickSetup, buildSetup, seeded } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { ABILITIES, FIXED, params, abilityDef, canUse } from './abilities.js';
+// >>> ibiza:missionen  Warum: Flut in Innenräumen, Tore, schwere Last, Böen, Haunebu (alles über Missionsdaten, beschrieben in flut.js)
+import { flutStart, flutStep, flutTempo, flutTrocken, gegnerTempo, torLauf, koeder, treibtLos, dabei, vorher, haunebuDa, packen, runde, unsichtbar } from './flut.js';
+// <<<
 export { ABILITIES, POOLS, FIXED, params, EVENT_ABILITIES, abilityDef, canUse, eventPool } from './abilities.js';
 
 // Gegner-Typen (Spec §5.3, v9 §2.1). sight/angle: Kegel in Kacheln/Grad, speed Kacheln/s, dps Nahkampf pro s.
@@ -251,9 +254,9 @@ export function addEnemyTypes(defs) {
   }
 }
 
-export function abilitiesFor(u) {
+export function abilitiesFor(u, st = null) { // st: mit den Werten dieser Mission (ibiza:missionen)
   const list = typeof u === 'string' ? (FIXED[u] || []).map(id => ({ id, level: 1 })) : u?.abilities || [];
-  return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1] }));
+  return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1], ...st?.mission.faehigkeiten?.[id] }));
 }
 
 const SPEED = 3, SPEED_SLOW = { viktor: 2.6 }, ITEM_SLOW = 0.6, CARRY_MAX = 2;
@@ -303,8 +306,8 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // Fliehender Viktor: fear = ab diesem Wegabstand weicht er aus, panic = näher kommt ihm keiner (sonst gibt er auf), talkR/pairR/talkMs Diskussion,
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
-const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks'];
+const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk', 'regie' /* ibiza:missionen */]); // Grundzustände statt Patrouille
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'blind', 'tore', 'koeder', 'resetMax', 'nurSachen', 'regie', 'freund', 'ansprechbar' /* ibiza:missionen: siehe REGIE; freund = heller Rahmen, ansprechbar = Tippen läuft hin (view.js) */];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -325,7 +328,7 @@ const FAIL = {
   locked: 'Das geht gerade nicht.', noPlate: 'Kein Teller mehr auf dem Tisch.', // Jahr 2027: gesperrte Fähigkeit (createQuest locked), Teller-Mechanik
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
-const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
+const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', flut: 'Alles unter Wasser.', verlust: 'Zu viel weggetrieben.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
 
 const rad = d => d * Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -343,7 +346,7 @@ export const tileAt = (st, x, y) => {
   return x < 0 || y < 0 || x >= st.w || y >= st.h ? '#' : st.tiles[y * st.w + x];
 };
 // v18: Viktors Giftgas-Wand (st.stink) hält Rüther auf
-const walkable = st => (x, y) => { const i = y * st.w + x; return st.walk.has(st.tiles[i]) && !(st.stink[i] > st.time); };
+const walkable = st => (x, y) => { const i = y * st.w + x; return st.walk.has(st.tiles[i]) && !(st.stink[i] > st.time) && !(st.flut && flutTrocken(st, i)); }; // ibiza:missionen: Boote fahren nur, wo Wasser steht
 // Gegner kommen nicht durch die Firewall (st.wall), Rüther schon
 const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return st.walk.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
 // Sicht blockieren Wände/Deckung, Gas und Nebel (st.smoke: Deobombe); die blickdichte Firewall (st.fwOpaque) nur für Gegner (foe)
@@ -357,15 +360,32 @@ const blind = (st, e) => { const i = Math.floor(e.y) * st.w + Math.floor(e.x); r
 // v18: mit wake.avoid meiden Rüther knarzende Dielen, wenn es einen anderen Weg gibt (jede Diele kostet CREAK_COST Kacheln Umweg).
 // Wer auf eine Diele tippt oder keinen anderen Weg hat, geht trotzdem drüber.
 const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0);
-const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : null);
+// >>> ibiza:missionen  Der Haken mission.regie: So bringt eine Mission ihre eigene Mechanik mit, statt dass jede einzeln in der Engine steht.
+// Alles optional, ohne regie ändert sich nichts. R (letztes Argument) = Werkzeuge der Engine (REGIE unten), eigener Zustand am besten in st.regie.
+//   start(st, R) einmal nach createQuest · vorab(st, dt, ev, R) je Tick vor den Figuren · schritt(st, dt, ev, R) je Tick nach allen Figuren (sieht
+//   deren Ereignisse in ev), vor dem Ziel · ziel(st, R) → { done, total, min } für objective.type 'regie' (oder die Regie setzt st.objective selbst) ·
+//   offen(st, R) → true = Ziel erreicht, zählt aber noch nicht
+//   Befehle: befehl(st, u, c, ev, R) für { type: 'regel' } · weg(st, u, path, ev, R) → false = nicht laufen · kosten(st, ent, R) → (x, y) => Aufpreis je
+//   Feld · darf(st, u, o, ev, R) → true | false statt der Prüfung · fertig(st, u, o, ev, R) → true = Objekt selbst erledigt ·
+//   faehigkeit(st, u, id, stufe, p, ev, R) → != null = selbst erledigt · wurf(st, p, ev, R) → true = Landung einer Wurfsache selbst behandelt
+//   Gegner: sieht(st, e, u, R) → false = fällt ihm nicht auf · gegner(st, e, dt, ev, R) → true statt Patrouille · gestellt(st, e, u, ev, R) → true statt
+//   Festquatschen. Figuren mit regie: true bewegt nur die Regie (Zustand 'regie', ohne Kegel)
+//   Ansicht (js/quest/view.js, V = Zeichenwerkzeuge): male(ebene, st, V), objekt, ereignis, leiste, knopf, auftrag, tippbar, tipp, gegnerTipp, sofort, bilder, gesichter
+// Kein Bühnenwerk für andere: Flut, Koffer, Tore und schwere Lasten sind fertige Bausteine in js/quest/flut.js und laufen über Missionsdaten.
+const regie = (st, name, ...a) => st.mission.regie?.[name]?.(st, ...a, REGIE);
+// Werte einer Fähigkeit in dieser Mission: mission.faehigkeiten = { <id>: { ms, cd, texts … } } überschreibt einzelne Werte, wo eine
+// Fähigkeit die Mission sonst aushebelt (Dauer länger als Abklingzeit). regie.faehigkeit übernimmt eine Fähigkeit ganz.
+const werte = (st, id, level) => ({ ...params(id, level), ...st.mission.faehigkeiten?.[id] });
+// <<<
+const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type && !ent.opt.tore ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : !ent.type && st.mission.regie?.kosten ? regie(st, 'kosten', ent) : null /* ibiza:missionen */);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
 const buzzed = (st, e) => e.buzzUntil > st.time; // nach dem Kaffee
-const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1); };
+const enemySpeed = (st, e) => { const T = ENEMY_TYPES[e.type]; return T.speed * (buzzed(st, e) ? T.coffee.speed : 1) * gegnerTempo(st, e, T.flying); }; // ibiza:missionen: auch Gegner waten
 const lvl = n => Math.min(3, Math.max(1, Math.floor(n) || 1));
 const quitting = e => e.state === 'task' && e.task.kind === 'feierabend';
 const isOut = e => e.state === 'ko' || quitting(e); // KO, gefesselt, gekündigt
 const canTask = e => !isOut(e) && !TIMED.has(e.state);
-const coneOn = e => !e.away && (CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone)); // v18: away = schaut im Takt weg
+const coneOn = e => !e.away && !e.opt.blind /* ibiza:missionen: opt.blind = sieht niemanden, auch nicht beim Anrempeln */ && (CONE_ON.has(e.state) || (e.state === 'task' && e.task.cone)); // v18: away = schaut im Takt weg
 const nearest = (st, p, r, ok, n = Infinity) => st.enemies.filter(e => ok(e) && dist(e, p) <= r).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, n);
 const inRect = (f, x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1; };
 const zoneOf = (st, kind, p, flag) => st.effects.find(f => f.kind === kind && f.until > st.time && (!flag || f[flag]) && inRect(f, p.x, p.y));
@@ -494,6 +514,8 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   st.dmgScale = st.units.reduce((s, u) => s + u.maxHp, 0) / st.units.length / DMG_REF * (1 + LV_DPS * up);
   st.hpScale = 1 + LV_HP * up;
   for (const d of b.enemies) addEnemy(st, d);
+  flutStart(st); // ibiza:missionen
+  regie(st, 'start'); // ibiza:missionen
   return st;
 }
 
@@ -515,7 +537,7 @@ function addEnemy(st, d) {
     opt: { ...T.opt }, lines: d.lines || null, lookMs: 0, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
   };
   for (const k of OPT_KEYS) if (d[k] != null) e.opt[k] = d[k];
-  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : e.opt.stalks ? 'stalk' : null;
+  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : e.opt.stalks ? 'stalk' : e.opt.regie ? 'regie' : null;
   if (e.base) e.state = e.base;
   st.enemies.push(e);
   return e;
@@ -526,7 +548,7 @@ function addEnemy(st, d) {
 export function canExtract(st) {
   if (st.over || st.objective.done < st.objective.min) return false;
   const up = st.units.filter(u => !u.down);
-  return up.length > 0 && up.every(u => tileAt(st, u.x, u.y) === 'P');
+  return up.length > 0 && up.every(u => tileAt(st, u.x, u.y) === 'P') && haunebuDa(st); // ibiza:missionen: erst wenn die Charter-Haunebu gelandet ist
 }
 
 // Tratsch: Treffpunkt der Streithähne auf ihrem Weg zueinander (Mitte des Wegs), nicht die Luftlinien-Mitte in der Wand.
@@ -644,7 +666,7 @@ export function visibleCone(st, i) {
 export function abilityTargets(st, unit, abilityId) {
   const u = st.units[unit], own = u?.abilities.find(a => a.id === abilityId);
   if (!own) return [];
-  const id = own.id, p = params(id, own.level), out = [], inR = (q, r) => dist(q, u) <= r;
+  const id = own.id, p = werte(st, id, own.level), out = [], inR = (q, r) => dist(q, u) <= r;
   if (p.target === 'door') for (const d of st.doors) { if (d.locked && !d.opening) out.push({ door: d.id, ...mid(d), inRange: inR(mid(d), p.range) }); }
   if (p.target === 'enemy' || p.target === 'enemyThenPoint' || p.target === 'vaultOrDrone') for (const e of st.enemies) {
     if (enemyOk(id, e)) out.push({ enemy: e.i, x: e.x, y: e.y, inRange: inR(e, p.range) });
@@ -706,17 +728,21 @@ export function tick(st, dt, cmds = []) {
   spotFires(st, ev);
   fuses(st, ev);
   jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
+  flutStep(st, dt, ev, HELFER); // ibiza:missionen
+  if (!st.over) regie(st, 'vorab', dt, ev); // ibiza:missionen
   if (st.over) return ev;
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
   for (let k = 0, n = st.enemies.length; k < n && !st.paused && !st.over; k++) updateEnemy(st, st.enemies[k], dt, ev, blkE);
   if (st.over) return ev; // erwischt
+  if (!st.paused) regie(st, 'schritt', dt, ev); // ibiza:missionen
+  if (st.over) return ev;
   updateObjective(st);
   const o = st.objective;
   if (o.done !== done0) ev.push({ type: 'objective', kind: o.type, label: o.label, done: o.done, total: o.total, min: o.min, reached: o.done >= o.min });
   if (st.paused) return ev; // Kieser: Rest nach resume
-  if (st.mission.finish === 'goal' && o.done >= o.min) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
+  if (st.mission.finish === 'goal' && o.done >= o.min && !regie(st, 'offen') /* ibiza:missionen */) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
   // globaler Alarm
   if (!st.contact) st.alarm = Math.max(0, st.alarm - ALARM_DECAY * dt / 1000);
   if (!st.fullAlarm && st.alarm >= 0.999) {
@@ -732,6 +758,10 @@ export function tick(st, dt, cmds = []) {
   else if (st.oven && st.time >= st.oven.until) end(st, 'fail', 'burnt', ev); // v18 §6.9 Ofen-Uhr
   return ev;
 }
+
+// >>> ibiza:missionen  Bild eines Objekts: fertig = Bild, sobald es erledigt ist
+export const objBild = (D, erledigt) => (erledigt && D.fertig) || D.art;
+// <<<
 
 // result: 'success' | 'fail' | 'abort' | 'half' (v18: Stefan war schneller, halbe Belohnung); texts[reason] geht vor dem Standardtext
 function end(st, result, reason, ev) {
@@ -758,6 +788,9 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
+  else if (o.type === 'regie') Object.assign(o, regie(st, 'ziel')); // ibiza:missionen { done, total, min }; ohne ziel zählt die Regie selbst
+  else if (o.type === 'koffer') o.done = st.koffer.fertig ? o.total : Math.min(st.koffer.voll, o.total - 1); // ibiza:missionen: voll zählt erst, wenn er zu ist
+  else if (o.type === 'tore') o.done = st.tor; // ibiza:missionen: Tore einer Rennstrecke der Reihe nach
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
@@ -781,14 +814,22 @@ function command(st, c, ev) {
   if (c.by && u.owner && u.owner !== c.by) return fail(ev, u, c.type, 'notYours');
   if (u.down) return fail(ev, u, c.type, 'down');
   if (u.held) return fail(ev, u, c.type, 'held'); // v18: festgequatscht
+  u.soll = null; // ibiza:missionen: ein neuer Befehl geht vor dem Warten auf Wasser
   if (c.type === 'soap') return dropSoap(st, u, ev);
+  if (c.type === 'regel') return regie(st, 'befehl', u, c, ev); // ibiza:missionen
   if (c.type === 'stop') { release(st, u, ev); cancelBusy(u, 'befehl', ev); u.path = []; u.intent = null; u.goal = null; return; }
   // Fähigkeiten: c.ability, c.target, dazu je Zieltyp c.target2 {x,y}, c.dir 'h'|'v', c.face (Index des Teammitglieds)
   if (c.type === 'move') {
     if (!c.to) return fail(ev, u, 'move', 'target');
     const t = freeNear(st, u, Math.floor(c.to.x), Math.floor(c.to.y));
+    if (!t && st.flut?.boot && st.walk.has(tileAt(st, c.to.x, c.to.y))) { // ibiza:missionen: gerade zu flach: warten, bis der Schwall einen Weg öffnet
+      release(st, u, ev); cancelBusy(u, 'befehl', ev);
+      Object.assign(u, { intent: null, path: [], goal: null, soll: { x: Math.floor(c.to.x), y: Math.floor(c.to.y) } });
+      return ev.push({ type: 'wartet', unit: u.i, text: 'Zu flach. Er wartet auf den Schwall.' });
+    }
     if (!t) return fail(ev, u, 'move', 'path');
     const { path } = t, to = { x: t.x, y: t.y };
+    if (regie(st, 'weg', u, path, ev) === false) return; // ibiza:missionen
     release(st, u, ev);
     cancelBusy(u, 'befehl', ev);
     u.intent = null; u.path = path; u.goal = to;
@@ -838,11 +879,12 @@ const notReady = (st, u, id, p) => (u.cd[id] || 0) > st.time ? 'cd' : p.charges 
 function abilityIntent(st, u, c, ev) {
   const own = u.abilities.find(a => a.id === c.ability), t = c.target || {};
   if (!own) return fail(ev, u, 'ability', 'ability', { ability: c.ability });
-  const id = own.id, p = params(id, own.level), kind = p.target, no = r => fail(ev, u, 'ability', r, { ability: id });
+  const id = own.id, p = werte(st, id, own.level), kind = p.target, no = r => fail(ev, u, 'ability', r, { ability: id });
   if (st.locked[id]) return fail(ev, u, 'ability', 'locked', { ability: id, text: st.locked[id] }); // Jahr 2027: für einen Zeitraum gesperrt, mit Grund
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
   if (why) return no(why);
+  if (regie(st, 'faehigkeit', u, id, own.level, p, ev) != null) return null; // ibiza:missionen
   const it = { kind: 'ability', ability: id, range: p.range ?? 0, los: !!p.los, near: 0, target: null };
   const spot = q => q?.x != null && q.y != null && !SOLID.has(tileAt(st, q.x, q.y));
   const ground = q => spot(q) && WALK.has(tileAt(st, q.x, q.y)); // begehbar: Köder, Startpunkt der Kopie, Zielpunkte
@@ -919,6 +961,7 @@ function pursue(st, u, ev, blk) {
   const cx = Math.floor(u.x), cy = Math.floor(u.y);
   if (path && !path.length && Math.hypot(u.x - cx - 0.5, u.y - cy - 0.5) > 0.05) path = [{ x: cx, y: cy }];
   if (!path || !path.length) { u.intent = null; return fail(ev, u, it.kind, path ? 'sight' : 'path', { ability: it.ability }); }
+  if (regie(st, 'weg', u, path, ev) === false) { u.intent = null; u.path = []; return; } // ibiza:missionen
   it.tx = tx; it.ty = ty; u.path = path;
 }
 
@@ -946,7 +989,11 @@ function freeNear(st, u, tx, ty) {
 // ---------- Rüther ----------
 
 // v18: getragene Sache (things[name].slow), Plätzchentüte (slowK), Tempo-Faktor des Aufrufers (speedMult)
-const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (st.mission.vehicle?.speed ?? 1) * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
+const speedRoh = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (st.mission.vehicle?.speed ?? 1) * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
+// >>> ibiza:missionen  Warum: Schwimmen, Strömung und die Last zu mehreren ändern das Tempo (flut.js); HELFER = was flut.js aus der Engine braucht
+const speedOf = (st, u) => flutTempo(st, u, speedRoh);
+const HELFER = { end, pathTo, walk, line, reroute, cancelBusy, walkable, tempo: enemySpeed };
+// <<<
 
 // folgt ent.path (Kachelmitten); face=false lässt die Blickrichtung in Ruhe
 function walk(ent, speed, dt, face = true) {
@@ -1173,7 +1220,7 @@ function stun(st, e, reason, ms, ev, say, state = 'stunned', extra = {}) {
 }
 
 function cast(st, u, it, ev) {
-  const id = it.ability, own = u.abilities.find(a => a.id === id), p = params(id, own.level), t = it.target;
+  const id = it.ability, own = u.abilities.find(a => a.id === id), p = werte(st, id, own.level), t = it.target;
   const no = r => fail(ev, u, 'ability', r, { ability: id });
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
@@ -1454,7 +1501,9 @@ function resolve(st, p, ev) {
   } else if (p.kind === 'boeller') {
     boom(st, p, ev);
   } else if (p.kind === 'dud') { // v19 Blindgänger: zischt nur, lockt kurz
+    if (regie(st, 'wurf', p, ev)) return; // ibiza:missionen: p.thing = was da landet
     noise(st, p.x, p.y, p.r, 'fizz', ev, null, true, p.ms);
+    koeder(st, p, ev, HELFER); // ibiza:missionen: Rennfahrer halten an und fischen
   } else if (p.kind === 'family') {
     for (const i of p.targets) { const e = st.enemies[i]; if (!isOut(e)) ko(st, e, 'family', true, ev); }
     if (p.noise) noise(st, p.x, p.y, p.noise, 'familie', ev);
@@ -1764,7 +1813,8 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
-    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
+    if (regie(st, 'sieht', e, u) === false) continue; // ibiza:missionen: wem fällt wer auf
+    if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && (typeof e.opt.confiscate === 'string' ? u.thing !== e.opt.confiscate : !u.thing) /* ibiza:missionen: confiscate: 'name' = sieht nur diese Sache */) || (e.opt.nurSachen && !e.opt.nurSachen.includes(u.thing)) /* ibiza:missionen */ || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
     const d = dist(e, u);
@@ -1807,6 +1857,7 @@ function updateEnemy(st, e, dt, ev, blk) {
     wake(st, e, ev);
   }
   if (e.state === 'task' && taskStep(st, e, dt, ev, blk)) return;
+  if (regie(st, 'gegner', e, dt, ev)) return; // ibiza:missionen
   // v18: Grundzustände (fliehen, rennen, jagen, schlafen), Festquatschen, im Takt wegschauen
   if (e.base && e.state === 'patrol') e.state = e.base;
   if (BASE.has(e.state)) return baseStep(st, e, dt, ev, blk);
@@ -2021,12 +2072,16 @@ function checkUse(st, u, o, ev) {
   const D = st.legend[o.ch], no = (r, extra) => fail(ev, u, 'interact', r, { obj: o.id, ...extra });
   if (u.item) return no('carry');
   if (o.cdUntil > st.time) return no('wait');
+  const eigen = regie(st, 'darf', u, o, ev); if (eigen != null) return eigen; // ibiza:missionen
   if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
   // >>> jahr:m01-wallstreet-a  Warum: „Die Glocke läutet nur Viktor“. Ein Objekt, das nur bestimmte Rüther benutzen dürfen, gab es nicht
   // (Legende only: 'viktor' oder ['viktor', …], onlyText = Meldung für alle anderen). Ohne only bleibt alles, wie es war.
   if (D.only && ![].concat(D.only).includes(u.id)) return no('only', { text: D.onlyText || 'Das muss jemand anders machen.' });
   // <<<
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
+  if (D.packt && !st.legend[st.objs[u.thingFrom]?.ch]?.vol) return no('needs', { text: 'Nichts in der Hand, was da rein soll.' }); // ibiza:missionen: der Koffer
+  if (unsichtbar(st, o)) return no('done'); // in dieser Runde nicht da
+  if (!vorher(st, D)) return no('needs', { text: D.nachText || 'Eins nach dem anderen.' }); // ibiza:missionen
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return no('noPlate');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
   if (D.gives && u.thing && (o.free || u.thing !== D.needs)) return no('hands');
@@ -2035,6 +2090,7 @@ function checkUse(st, u, o, ev) {
 
 function useStep(st, u, b, dt, ev) {
   const o = st.objs[b.obj], D = st.legend[o.ch], at = mid(o);
+  if (D.zu && dabei(st, o) < D.zu) { b.t = Math.max(0, b.t - 2 * dt); if (!b.wartet) { b.wartet = true; ev.push({ type: 'wartet', unit: u.i, obj: o.id, text: D.zuText || 'Dafür braucht es mehr Leute.' }); } return; } // ibiza:missionen: gemeinsam anpacken; wer zuerst da ist, wartet, lässt einer los, geht es zurück
   if (!D.quiet) workNoise(st, u, dt, ev);
   if (D.noise && st.time >= b.noiseAt && !muted(st, u)) { b.noiseAt = st.time + NOISE_EVERY; noise(st, at.x, at.y, D.noise, 'work', ev); } // §6.4 Lärm-Aktion (Sägen)
   if (st.over || b.t < b.ms) return;
@@ -2058,6 +2114,7 @@ function release(st, u, ev) {
 }
 
 function complete(st, u, o, ev) {
+  if (regie(st, 'fertig', u, o, ev)) return; // ibiza:missionen
   const D = st.legend[o.ch], at = mid(o), need = D.needs && !o.free;
   if (o.cdUntil > st.time || (need && u.thing !== D.needs)) return; // inzwischen abgenommen
   const e = { type: 'use', unit: u.i, obj: o.id, ch: o.ch, kind: D.kind || 'do', x: at.x, y: at.y, content: null, gives: null, text: D.done || null, say: D.say || null };
@@ -2069,6 +2126,7 @@ function complete(st, u, o, ev) {
   } else if (D.kind !== 'search' && o.count >= useN(D)) return fail(ev, u, 'interact', 'done', { obj: o.id });
   if (D.tisch && st.teller && tellerFrei(st) <= 0) return fail(ev, u, 'interact', 'noPlate', { obj: o.id });
   if (need && !D.keep) { u.thing = null; u.thingFrom = -1; }
+  if (D.packt) packen(st, u, ev); // ibiza:missionen
   o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
   if (st.teller) tellerUse(st, u, o, D, e);
@@ -2077,6 +2135,8 @@ function complete(st, u, o, ev) {
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
   if (D.light && st.light) { st.light.left = Math.min(st.light.ms, st.light.left + D.light); st.light.used++; e.light = st.light.left; } // Jahr 2027: Batterie
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
+  if (D.verschwindet && o.done && st.tiles[o.y * st.w + o.x] === 'O') { st.tiles[o.y * st.w + o.x] = '.'; st.paths.clear(); } // ibiza:missionen: weg heißt auch: kein unsichtbares Hindernis
+  if (D.flut?.sofort && st.flut) st.flut.sog += D.flut.sofort; // ibiza:missionen: Gully auf, Tür auf
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
     setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
     if (D.clearSay) ev[ev.length - 1].say = D.clearSay; // der Spruch des Objekts geht vor den Aufgaben-Sprüchen des Typs
@@ -2088,21 +2148,23 @@ function complete(st, u, o, ev) {
 // Getragene Sache weg (abgenommen): Sie liegt wieder an ihrer Quelle, die Zutat dafür ist schon bezahlt (free)
 function dropThing(st, u) {
   const o = st.objs[u.thingFrom], D = o && st.legend[o.ch];
-  if (D && o.count > 0 && Number.isFinite(useN(D))) { o.count--; o.done = false; o.free = true; }
+  if (D && o.count > 0 && Number.isFinite(useN(D))) { o.count--; o.done = false; o.free = true; treibtLos(st, u, o); /* ibiza:missionen */ }
   u.thing = null; u.thingFrom = -1;
 }
 
 function resetObj(st, e, o, ev) { // §6.2 Zurücksetzer
-  if (!o?.count) return;
+  if (!o?.count || st.haunebu) return; // ibiza:missionen: ist die Haunebu gerufen, bleibt der Platz frei
+  e.resetN = (e.resetN || 0) + 1; // ibiza:missionen
   o.count = 0; o.done = false; o.free = !!st.legend[o.ch].needs;
   ev.push({ type: 'reset', enemy: e.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, say: line(st, e, 'reset') });
 }
 // Erledigtes Ziel in der Nähe (oder nach resetAfter ms überall): hingehen und rückgängig machen. true = unterwegs
 function resetStep(st, e, ev) {
+  if (e.opt.resetMax && (e.resetN || 0) >= e.opt.resetMax) return false; // ibiza:missionen: so oft kann er es rückgängig machen, danach hat er nichts mehr dabei
   let best = null, bd = Infinity;
   for (const o of st.objs) {
     const D = o.kind === 'obj' && o.count ? st.legend[o.ch] : null;
-    if (!D?.goal || D.kind === 'search' || (typeof e.opt.resets === 'string' && !e.opt.resets.includes(o.ch))) continue;
+    if (!(D?.goal || D?.resetbar /* ibiza:missionen: Sandsäcke */) || D.kind === 'search' || (typeof e.opt.resets === 'string' && !e.opt.resets.includes(o.ch))) continue;
     const d = dist(e, mid(o));
     if ((d <= RESET_R || (e.opt.resetAfter != null && st.time - o.doneAt >= e.opt.resetAfter)) && d < bd) { best = o; bd = d; }
   }
@@ -2153,6 +2215,7 @@ function toggleDoor(st, u, it, ev) {
 
 // ---------- Rüther: Kacheln (Eis, Dielen, Runden), Klirren, versperrte Wege ----------
 function reroute(st, u) {
+  if (st.flut?.boot && u.goal) u.soll = u.goal; // ibiza:missionen: aufgelaufen, weiter mit dem nächsten Schwall
   u.path = [];
   if (u.intent) u.intent.tx = null; // pursue plant neu
   else if (u.goal) { u.path = pathTo(st, u, u.goal.x, u.goal.y) || []; if (!u.path.length) u.goal = null; }
@@ -2197,6 +2260,7 @@ function clinkStep(st, u, dt, ev) {
 // §6.1/§6.11: statt Alarm steht die Einheit fest (talks ms), der Gegner redet (state 'talk'); tag = dauerhaft langsamer, cost = Sats,
 // confiscate = getragene Sache weg. Danach hat die Einheit kurz Ruhe (immuneUntil), der Gegner sieht GRACE_MS niemanden.
 function confront(st, e, u, ev) {
+  if (regie(st, 'gestellt', e, u, ev)) return; // ibiza:missionen
   const o = e.opt, ms = o.talks ?? st.mission.caughtMs ?? CAUGHT_MS, took = o.confiscate ? u.thing : null;
   st.alarmEver = true; st.caught++;
   cancelBusy(u, 'erwischt', ev);
@@ -2236,7 +2300,7 @@ function torkelPath(st, e, wp) {
 
 // ---------- Grundzustände: schlafen, Wettrennen, Verstärkung, fliehender Viktor ----------
 function baseStep(st, e, dt, ev, blk) {
-  if (e.state === 'sleep' || st.time < (e.opt.start || 0)) return;
+  if (e.state === 'sleep' || e.state === 'regie' || st.time < (e.opt.start || 0)) return;
   if (e.state === 'run') return runStep(st, e, dt, ev, blk);
   if (e.state === 'hunting') return chaseFlee(st, e, dt, ev);
   if (e.state === 'stalk') return stalkStep(st, e, dt, ev);
@@ -2245,6 +2309,7 @@ function baseStep(st, e, dt, ev, blk) {
 
 // §6.6 Wettrennen: läuft zu opt.to; ist er dort, ist die Mission verloren. Wachen mit Kegel halten auch ihn auf.
 function runStep(st, e, dt, ev, blk) {
+  if (e.opt.tore) return torLauf(st, e, dt, ev, HELFER); // ibiza:missionen
   const to = e.opt.to;
   if (!to) return;
   if (!e.path.length && Math.floor(e.x) === to[0] && Math.floor(e.y) === to[1]) return end(st, 'fail', 'race', ev);
@@ -2403,8 +2468,10 @@ function throwThing(st, u, it, ev) {
   const name = u.thing, T = name && st.things[name]?.throw;
   if (!T) return fail(ev, u, 'throw', 'noThrow');
   const t = it.target, ms = Math.round(350 + 70 * dist(u, t));
+  const q = st.objs[u.thingFrom]; // ibiza:missionen: geworfenes Treibgut schwimmt am Ziel weiter (zuwerfen, Hände frei machen)
+  if (q?.bahn && q.count) { q.count--; q.done = false; treibtLos(st, t, q); }
   u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
-  st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000 });
+  st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000, thing: name });
   ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });
 }
 
@@ -2461,7 +2528,7 @@ const ZONE_CD = 3000;
 function zoneStep(st, dt, ev) {
   for (const o of st.objs) {
     const Z = o.kind === 'obj' ? st.legend[o.ch].zone : null;
-    if (!Z) continue;
+    if (!Z || (st.legend[o.ch].runden && !st.legend[o.ch].runden.includes(runde(st)))) continue; // ibiza:missionen: runden
     const on = !o.done && (Z.a == null || (st.time + (Z.offset || 0)) % (Z.a + Z.b) >= Z.a), at = mid(o);
     if (on !== !!o.zoneOn) { o.zoneOn = on; ev.push({ type: 'zone', obj: o.id, on, x: at.x, y: at.y, r: Z.r }); }
     if (!on) continue;
@@ -2532,3 +2599,20 @@ function tellerUse(st, u, o, D, e) {
   T.taken[u.id] = had + 1; T.left = Math.max(0, T.left - 1);
   u.thing = null; u.thingFrom = -1; e.gives = null; e.teller = T.left; e.tellerTotal = T.total; e.text = M.mitText || `${u.name} nimmt einen mit.`;
 }
+
+// >>> ibiza:missionen  Warum: Werkzeuge R für mission.regie (oben), damit eigene Mechaniken die Bausteine der Engine nutzen statt sie nachzubauen.
+const REGIE = {
+  noise, addEnemy, setTask, vanish, calm, stun, release, confront, end, fail, walk, dist, mid, angTo, turnTo, investigate, tileAt, pathTo, enemySpeed, cancelBusy, updateObjective, line, isOut, REACH,
+  frei: (st, x, y) => st.walk.has(tileAt(st, x, y)),
+  sieht: (st, e, x, y) => coneOn(e) && seesAt(st, e, x, y, blocker(st, true)),
+  sicht: (st, a, b) => lineOfSight(blocker(st), a.x, a.y, b.x, b.y),
+  // Einheit ms festhalten und den Gegner so lange reden lassen (wie confront, ohne dessen Folgen)
+  rede: (st, e, u, ms, ev, say, extra = {}) => {
+    cancelBusy(u, 'erwischt', ev);
+    Object.assign(u, { path: [], held: { until: st.time + ms, by: e.i } });
+    Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
+    st.caught++;
+    ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took: null, tag: null, cost: 0, x: e.x, y: e.y, say, ...extra });
+  },
+};
+// <<<

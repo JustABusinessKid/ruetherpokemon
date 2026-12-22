@@ -6,6 +6,8 @@ import { ereignisZeiten } from '../uhr.js';
 import { BILD, po, lokal, wirt, service, mische, ausschank, stempel, ALARM, NUECHTERN, schauRede } from './bau.js';
 import { st } from './stand.js';
 
+const NURBIER = ['05:30', '07:00'], BIER = /pint|dosenbier/; // die Nacht klingt aus: Die Theke hat bis sieben offen, es gibt aber nur Bier (Startpunkt missionen-bier)
+const nurBier = l => l.map(p => (p.wenn || BIER.test(p.id) ? p : { ...p, wenn: { nicht: { zeit: NURBIER } }, sperre: 'Bis sieben nur Bier. Mick zeigt auf das Schild. Es ist handgeschrieben.' }));
 const FUSSBALL = ['di', 'mi', 'fr', 'sa', 'so'], IN = { ort: ['xtra-time', 'xtra-time-terrasse'] }, TIPP = 300;
 const VEREINE = ['Hafenstolz 04', 'Dock Rovers', 'Real Balkonia', 'FC Nachspielzeit', 'Sporting Handtuch', 'Union Liegestuhl', 'Inter Buffet', 'Wanderers United', 'Atlético Sonnenbrand', 'Rot-Weiß Abseits'];
 // Das Spiel dieses Urlaubstags: Mannschaften, Tore (Zeit und Seite), Anpfiff und Abpfiff · null = heute kein Fußball
@@ -54,7 +56,7 @@ const LIVE = ['gastro-spiel', 'gastro-darts', 'gastro-rennen', 'gastro-boxen'];
 
 const drinks = lokal('xtra', {
   karte: { name: 'Xtra Time', text: 'Sportsbar. Von der Decke hängen Schals, vom Tresen hängen Engländer.', warteText: 'Mick zapft. Er schaut dabei aufs Spiel. Das Glas läuft über.' },
-  posten: [
+  posten: nurBier([
     po('pintklein', 'Kleines Bier', 'Ein halber Liter. Klein heißt hier: für Anfänger.', { pegel: 20, satt: 4, laune: 3 }, { g: 'g-bier' }),
     po('pintgross', 'Großes Bier', 'Ein Liter. Mick braucht beide Hände. Du auch.', { pegel: 36, satt: 9, laune: 5 }, { g: 'g-krug' }),
     po('dosenbiertoast', 'Dosenbier, gezapft', 'Eine Dose, in ein Glas geschüttet. Christian nennt es Veredelung.', { pegel: 15, laune: 7, ruf: { englaender: 1 } }, { g: 'g-dose', sagt: 'Am Nebentisch hebt jemand sein Glas. Respekt.' }),
@@ -66,25 +68,25 @@ const drinks = lokal('xtra', {
     po('halbzeittee', 'Halbzeittee', 'Schwarz, mit Milch. Die Engländer nicken ehrfürchtig.', { 'gastro-koffein': 18, kater: -11, ruf: { englaender: 2 }, erholung: 2 }, { g: 'g-tasse', sagt: 'Erst die Milch oder erst der Tee? Es wird ganz still. Du hast richtig geraten.' }),
     po('meisterschale', 'Die Meisterschale', 'Eine Schale. Man trinkt sie zu dritt. Oder mit Ehrgeiz.', { pegel: 48, laune: 12, effekt: { art: 'jubelt', r: 10 } }, { g: 'g-gold', wenn: { ereignis: 'gastro-spiel' }, sperre: 'Nur solange Fußball läuft. Danach muss sie zurück in die Vitrine.' }),
     po('trikotwaesche', 'Trikotwäsche', 'Limo mit Schaum. Riecht nach Sieg und Weichspüler. Ohne Alkohol.', { 'gastro-zucker': 17, kater: -4, laune: 2, zaehle: 'gastro-wasser' }, { g: 'g-long' }),
-  ],
+  ]),
   an: [{ ort: 'xtra-time.bar', platz: 'theke', n: 0, name: 'Tresen' }, { k: 'podest', ort: 'xtra-time.podest', platz: 'theke', n: 0, name: 'Wandtresen' }, { k: 'terrasse', ort: 'xtra-time-terrasse', platz: 'tisch', jede: true, name: 'Terrassentisch', zeichen: 'glas', bringt: ['kellner', 'barkeeper'] },
     { k: 'tisch', ort: 'xtra-time', ohnePunkt: true, sitz: 'sitz', bringt: ['kellner', 'barkeeper'] }],
   runde: { ruf: { englaender: 8 }, gib: { dosenbier: 4 }, tagebuch: 'Xtra Time: ganze Karte. Die Engländer singen meinen Namen. Falsch, aber laut.', sagt: 'Xtra Time: ganze Karte. Die Engländer singen für dich. Falsch, aber laut.' },
 });
-const kueche = ausschank('xtra-kueche', { name: 'Xtra Time · Küche', text: 'Alles ist frittiert. Die Servietten vielleicht auch.', ai: true, warte: 2, ruf: 'personal', art: 'essen', sammlung: 'gastro-speisen', bringt: ['kellner', 'barkeeper'], warteText: 'Aus der Küche kommt ein Zischen. Das ist dein Essen oder der Koch.' }, [
+const kueche = ausschank('xtra-kueche', { name: 'Xtra Time · Küche', text: 'Alles ist frittiert. Die Servietten vielleicht auch.', ai: true, warte: 2, ruf: 'personal', art: 'essen', sammlung: 'gastro-speisen', bringt: ['kellner', 'barkeeper'], warteText: 'Aus der Küche kommt ein Zischen. Das ist dein Essen oder der Koch.' }, nurBier([
   po('fanteller', 'Fan-Teller', 'Pommes, Nuggets, Zwiebelringe. Vitamine sind im Ketchup.', { satt: 34, laune: 7, 'gastro-saeure': 12, zustand: { 'gastro-durst': 60 }, ...stempel('xtra-time') }, { g: 'e-teller' }),
   po('fluegel', 'Flügel, Stufe Schiedsrichter', 'So scharf, dass man pfeift.', { satt: 22, 'gastro-schaerfe': 62, 'gastro-mut': 8, ...stempel('xtra-time') }, { g: 'e-fluegel', sagt: 'Du pfeifst. Zwei Tische bleiben stehen.' }),
   po('burgerdoppelpass', 'Doppelpass-Burger', 'Zwei Etagen, einer davon für später. Es gibt kein Später.', { satt: 42, laune: 5, zustand: { 'gastro-grundlage': 120 }, ...stempel('xtra-time') }, { g: 'e-burger' }),
   po('fishchips', 'Fisch im Teigtrikot', 'Mit Essig. Die Engländer beobachten, ob du Essig nimmst.', { satt: 30, 'gastro-saeure': 9, ruf: { englaender: 1 }, laune: 3, ...stempel('xtra-time') }, { g: 'e-fisch', sagt: 'Du nimmst Essig. Es wird genickt.' }),
   po('nachosxl', 'Nachos für die ganze Kurve', 'Der Käse zieht Fäden bis zum Nachbartisch. So lernt man sich kennen.', { satt: 24, 'gastro-schaerfe': 16, laune: 8, ruf: { englaender: 2 } }, { g: 'e-nachos' }),
   po('brownie', 'Brownie in der dritten Halbzeit', 'Schwarz, schwer, warm.', { satt: 16, 'gastro-zucker': 26, erholung: 3 }, { g: 'e-dessert' }),
-], [{ ort: 'xtra-time', ohnePunkt: true, sitz: 'sitz' }]);
+]), [{ ort: 'xtra-time', ohnePunkt: true, sitz: 'sitz' }]);
 
 const TOR_FX = [{ art: 'fliegt', ort: 'xtra-time.tische', was: 'krug', n: 10, r: 6 }, { art: 'spritzt', ort: 'xtra-time.bank', farbe: '#F2C94C', n: 26, r: 4 }, { art: 'jubelt', ort: 'xtra-time.tische', r: 14 }, { art: 'ruft', ort: 'xtra-time.bank', text: 'TOOOR!' }];
 const FRAGE = (id, sagt, richtig, falsch, weiter) => ({ id, nur: true, sagt, wahl: [...falsch.map(t => ({ text: t, wirkung: { laune: -1 }, sagt: 'Falsch. Mick macht ein Geräusch wie eine Hupe.', weiter })), { text: richtig, wirkung: { merke: { quiz: '+1' }, laune: 2 }, sagt: 'Richtig. Am Nebentisch stöhnt jemand.', weiter }].sort((a, b) => (a.text < b.text ? -1 : 1)) });
 
 const rest = {
-  orte: { 'xtra-time': { offen: [['12:00', '00:30']], zu: 'Xtra Time öffnet um zwölf. Drinnen wird noch gewischt. Dringend.', zugang: [NUECHTERN('Mick steht in der Tür: „Du hattest genug für eine ganze Mannschaft.“'), ALARM],
+  orte: { 'xtra-time': { offen: [NURBIER, ['12:00', '00:30']], zu: 'Xtra Time macht bis zwölf sauber. Dringend. Von eins bis sieben gibt es nur Bier.', zugang: [NUECHTERN('Mick steht in der Tür: „Du hattest genug für eine ganze Mannschaft.“'), ALARM],
     klang: [{ wenn: { ereignis: 'gastro-tor' }, rauschen: { laut: 1, tief: 4200, hoch: 300 } }, { wenn: { ereignis: 'gastro-spiel' }, rauschen: { laut: 0.8, tief: 1400, welle: 0.35 }, musik: { bpm: 100, noten: [55, 55, 58, 55, 0, 60, 58, 0], form: 'sawtooth', laut: 0.13 } }, { wenn: { ereignis: ['gastro-darts', 'gastro-boxen'] }, rauschen: { laut: 0.65, tief: 1700, welle: 0.2 } }, { wenn: { ereignis: 'gastro-rennen' }, rauschen: { laut: 0.6, tief: 900, hoch: 120, welle: 0.8 } }, { rauschen: { laut: 0.35, tief: 1500 }, musik: { bpm: 96, noten: [60, 0, 64, 67, 0, 64, 62, 0], form: 'square', laut: 0.1 } }] },
   'xtra-time-terrasse': { offen: [['12:00', '00:30']], zu: 'Die Terrasse vom Xtra Time öffnet um zwölf.', klang: [{ wenn: { ereignis: 'gastro-spiel' }, rauschen: { laut: 0.5, tief: 1100, welle: 0.35 } }, { rauschen: { laut: 0.25, tief: 1500 } }] } },
   ereignisse: [
@@ -130,7 +132,7 @@ const rest = {
     'gastro-stammsitzen': { form: 'dauer', name: 'Stammplatz', text: 'Dein Hocker. Dein Name steht drauf. Fast richtig geschrieben.', ort: 'xtra-time', haltung: 'sitzt', min: 25, sek: 6, wirkt: { laune: 20, erholung: 24 }, fertig: 'Mick hat ungefragt etwas hingestellt.', ende: [{ wenn: { einmal: 'gastro-stammbier' }, wirkung: { einmal: 'gastro-stammbier', pegel: 12, laune: 4, sagt: 'Das Stammbier. Einmal am Tag, ohne Worte.' } }] },
   },
   figuren: [
-    wirt('mick', 'Mick', { hemd: '#B03B2B', haar: '#C98A3E' }, { ort: 'xtra-time.bar' }, ['11:45', '00:30'], { karte: 'gastro-xtra', flag: 'gastro-karte-xtra', haus: ['Was darf es sein, Chef? Wir haben Bier und Bier mit Schaum.', 'Setz dich, wo es klebt. Also irgendwo.'],
+    wirt('mick', 'Mick', { hemd: '#B03B2B', haar: '#C98A3E' }, { ort: 'xtra-time.bar' }, ['11:45', '00:30'], { frueh: '07:00', karte: 'gastro-xtra', flag: 'gastro-karte-xtra', haus: ['Was darf es sein, Chef? Wir haben Bier und Bier mit Schaum.', 'Setz dich, wo es klebt. Also irgendwo.'],
       tipp: ['Halbzeittee. Damit gewinnst du die Kurve.', 'Den Elfmeter nur mit Begleitperson.'],
       nah: [{ wenn: { flag: 'gastro-stammplatz' }, r: 4, sagt: 'Dein Hocker ist warm.', einmal: 'tag' }],
       rede: [{ wenn: { zaehler: { 'gastro-spielabend': 3 }, nicht: { flag: 'gastro-stammplatz' } }, sagt: 'Drei Sportabende. Und du kommst immer noch. Der Hocker da am Podest: deiner. Ich hab ein Schild gemacht. „Rüter“. Das H war aus.', wirkung: { flag: { 'gastro-stammplatz': true }, laune: 12, ruf: { englaender: 3, personal: 2 }, tagebuch: 'Stammplatz im Xtra Time. Mit Schild. Mit Schreibfehler.' } },
@@ -141,11 +143,12 @@ const rest = {
           wirkung: [{ wenn: { merk: { quiz: 5 } }, wirkung: { gib: { dosenbier: 6 }, laune: 15, ruf: { englaender: 3 }, nie: 'gastro-quizsieg', tagebuch: 'Pubquiz gewonnen. Fünf von fünf.', effekt: { art: 'jubelt', r: 12 } } }, { wenn: { merk: { quiz: [3, 4] } }, wirkung: { gib: { dosenbier: 2 }, laune: 5, tagebuch: 'Pubquiz: solides Mittelfeld.' } }, { wenn: { merk: { quiz: { bis: 2 } } }, wirkung: { laune: -4, tagebuch: 'Pubquiz: Letzter.' } }] }] }),
     { ...service('xtra', 'Bedienung', ['xtra-time.tische', 'xtra-time.nischen', 'xtra-time.lounge', 'xtra-time-terrasse'], [['12:00', '00:30']], { n: 2, hemd: '#B03B2B', takt: 10, sagt: ['Vorsicht, voll. Das Tablett auch.', 'Das ist nicht mein Bier auf dem Hemd. Das ist euer Bier auf meinem Hemd.'] }) },
     { id: 'gastro-fan', name: 'Fan im Trikot', n: 7, versatz: 18, tags: ['fan', 'englaender'], look: { hemd: '#FFFFFF', hand: 'krug', rot: 0.8, kurz: true },
-      tag: [{ von: '05:30', weg: true }, ...[['14:45', ['gastro-rennen'], { tag: 'so' }], ['16:45', null, null], ['19:30', ['gastro-tor', 'gastro-180', 'gastro-ko'], {}], ['23:30', null, null]].flatMap(([von, jubel, wenn]) => (!wenn ? [{ von, weg: true }] : [
+      tag: [{ von: '05:30', ort: 'xtra-time.tische', platz: 'sitz', tut: 'trinkt seit eins nur Bier' }, { von: '07:00', weg: true }, ...[['14:45', ['gastro-rennen'], { tag: 'so' }], ['16:45', null, null], ['19:30', ['gastro-tor', 'gastro-180', 'gastro-ko'], {}], ['23:30', null, null]].flatMap(([von, jubel, wenn]) => (!wenn ? [{ von, weg: true }] : [
         ...(jubel[0] === 'gastro-tor' ? [{ von, ort: 'xtra-time', platz: 'sitz', tut: 'jubelt', als: { hand: 'krug', rot: 0.9, bewegt: 'jubelt' }, wenn: { ereignis: jubel } }] : []), { von, ort: 'xtra-time', platz: 'sitz', tut: 'schaut Sport', ...(wenn.tag && { wenn }) }, ...(wenn.tag ? [{ von, weg: true }] : [])]))],
       nah: [{ wenn: { ereignis: 'gastro-spiel', ruf: { englaender: 5 } }, r: 3, sagt: 'Rüther! Rüther! Rüther!', einmal: 'tag', wirkung: { laune: 4 } }, { wenn: { ruf: { englaender: { bis: -5 } } }, r: 3, sagt: 'Handtuchdieb.', einmal: 'tag' }, { wenn: { zustand: 'gastro-heiser' }, r: 3, sagt: 'Schöne Stimme hattest du.', einmal: 'tag' }],
       plausch: [['Das war nie Abseits.', 'Das war sogar im Stehen Abseits.'], ['Noch eins?', 'Ich hab noch zwei.', 'Also noch eins.'], { wenn: { ereignis: 'gastro-spiel' }, zeilen: ['Den hätte meine Oma gehalten.', 'Deine Oma spielt bei Dock Rovers.'] }],
-      rede: [{ wenn: { ruf: { englaender: 10 } }, einmal: 'tag', sagt: 'Du bist einer von uns. Tut uns leid.', wirkung: { gib: { dosenbier: 2 }, laune: 5 } },
+      rede: [{ wenn: { tut: 'trinkt seit eins nur Bier' }, sagt: ['Nur noch Bier. Seit eins. Wir halten durch.', 'Frühstück? Das hier IST Frühstück.'] },
+        { wenn: { ruf: { englaender: 10 } }, einmal: 'tag', sagt: 'Du bist einer von uns. Tut uns leid.', wirkung: { gib: { dosenbier: 2 }, laune: 5 } },
         { wenn: { ereignis: 'gastro-spiel' }, sagt: ['Pscht. Doch, red weiter. Ist nur Einwurf.', 'Singst du mit? Der Text ist einfach. Es gibt keinen.'], wahl: [
           { text: 'Mitgrölen', chance: { basis: 0.45, wert: { pegel: 0.004 }, zustand: { 'gastro-mutig': 0.2, 'gastro-redselig': 0.1, 'gastro-schluckauf': -0.25, 'gastro-heiser': -0.3 } }, gut: { sagt: 'Du triffst keinen Ton. Genau richtig.', wirkung: { ruf: { englaender: 3 }, laune: 9, zustand: { 'gastro-heiser': 90 }, tagebuch: 'Mit den Engländern gesungen. Lautstärke: ja.', effekt: { art: 'steigt', was: 'note', n: 8 } } }, schlecht: { sagt: 'Falsche Strophe. Das war die Hymne vom Gegner.', wirkung: { ruf: { englaender: -2 }, laune: -3, zustand: { 'gastro-heiser': 45 } } } },
           { text: 'Für die anderen jubeln', chance: { basis: 0.15, zustand: { 'gastro-mutig': 0.15 } }, gut: { sagt: 'Kurze Stille. Dann lachen alle. Du lebst.', wirkung: { ruf: { englaender: 4 }, laune: 10 } }, schlecht: { sagt: 'Das Bier kommt diesmal nicht vom Himmel. Es kommt von vorn.', wirkung: { ruf: { englaender: -4 }, nass: 60, zustand: { 'gastro-bierdusche': 90 }, effekt: { art: 'fliegt', was: 'krug', n: 5 } } } },

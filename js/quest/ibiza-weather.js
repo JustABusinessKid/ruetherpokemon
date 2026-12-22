@@ -65,14 +65,17 @@ export function weatherAt(ms) {
 // ---------- 2. Flutkarte ----------
 let F = null, TH = null; // F: { url, w, h, d: Uint8Array, k: Weltpixel je Kartenpixel }; TH: Höhe je Feldmitte
 const chunks = new Map();
-export function setField(f) { F = f; TH = null; chunks.clear(); }
+let will = null; // ibiza:missionen: zuletzt verlangte Flutkarte. Lädt die Außenkarte noch, während schon eine Innenkarte gilt, darf sie sie nicht überschreiben
+export function setField(f) { F = f; will = f?.url || null; TH = null; chunks.clear(); }
 export async function loadField(url, worldW) {
+  will = url;
   if (F?.url === url) return;
   const im = new Image(); im.src = url; await im.decode();
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height).data, d = new Uint8Array(c.width * c.height);
   for (let i = 0; i < d.length; i++) d[i] = px[i * 4];
+  if (will !== url) { c.width = c.height = 0; return; }
   setField({ url, w: c.width, h: c.height, d, k: worldW / c.width });
   c.width = c.height = 0;
 }
@@ -231,7 +234,7 @@ export function floodDraw(g, v, s, t, level, tw, th) {
   }
   // Treibgut: Liegen, Schwimmtiere, Dosenbier, Koffer
   const vx0 = v.x0 * TILE - 20, vy0 = v.y0 * TILE - 20, vx1 = v.x1 * TILE + 20, vy1 = v.y1 * TILE + 20, SPAN = 520;
-  for (let i = 0; i < (q > 0 ? TOYS : 140); i++) {
+  for (let i = 0, n = Math.min(q > 0 ? TOYS : 140, Math.ceil(W * H / 90_000)); i < n; i++) { // ibiza:missionen: kleine Innenkarten bekommen entsprechend weniger Treibgut
     const hx = rnd(i, 1, 90) * W;
     if (hx < vx0 - 80 || hx > vx1 + 80) continue;
     const ph = ((t * (9 + rnd(i, 3, 90) * 14) / 1000 + rnd(i, 4, 90) * SPAN) % SPAN) / SPAN, y = rnd(i, 2, 90) * H + (ph - 0.5) * SPAN;

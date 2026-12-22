@@ -1359,6 +1359,12 @@ function endEvent(run, summary) {
     const r = weltIbiza?.missionEnde(ev.id, summary);
     toast(r?.ok ? `${ev.start.name}: geschafft${r.sats ? `, +${fmt(r.sats)} Sats` : ''}` : `${ev.start.name}: ${summary.text || 'nicht geschafft'}`, { icon: r?.ok ? 'star' : 'quest' });
     afterChange();
+    // >>> ibiza:missionen  Warum: eine Mission in mehreren Abschnitten (Finale „Abreise“). start.weiter = nächster Startpunkt: gleich weiter
+    // oder Pause; dann steht die Gruppe dort, wo es weitergeht (at am Startpunkt).
+    const next = r?.ok && ev.start.weiter ? weltStarts?.get(ev.start.weiter) : null;
+    if (next) return popup({ title: ev.start.name, html: `<p>${esc(summary.text || 'Geschafft.')}</p><p>Weiter geht es mit: <b>${esc(next.name)}</b></p>`, buttons: [{ label: 'Pause' }, { label: 'Weiter', primary: true }] })
+      .then(i => (i === 1 ? ibizaMission(next) : ibizaAn(next.at ? { karte: next.karte || 'out', x: next.at[0], y: next.at[1] } : save.ibiza?.ort)));
+    // <<<
     return ibizaAn(save.ibiza?.ort);
   }
   // <<<
@@ -1601,7 +1607,7 @@ const lobby = createLobby({
   el: $('#screen-lobby'),
   getSave: () => save,
   persist,
-  onExit() { together = null; show('screen-profile'); },
+  onExit() { together = null; if (lobbyAusWelt) { lobbyAusWelt = false; return ibizaAn(save.ibiza?.ort); } show('screen-profile'); }, // ibiza:missionen: aus der Welt geöffnet, zurück in die Welt
   onStart: startTogether,
   onRace(r) { // Rennen: Gegner-Chip im Quest-Screen, Live-Stand auf dem Ergebnis-Screen
     if (together?.mode !== 'race') return;
@@ -1653,6 +1659,7 @@ function endTogetherQuest(summary) {
   const jr = JAHR.finishMission(save, t.mission.id, summary);
   for (const g of jr?.gained || []) toast(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' });
   // <<<
+  if (!jr) weltBuchung(t.mission.id, summary); // ibiza:missionen: Rennen einer Mission der Ibiza-Welt bucht dort (questResult kennt sie nicht und liefert null)
   const reward = jr ? jr.reward : questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   afterChange();
@@ -1833,6 +1840,8 @@ let weltIbiza = null;
 async function ibizaWeltLaden() {
   if (weltIbiza) return weltIbiza;
   const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
+  weltStarts = I.REG.starts; // ibiza:missionen
+  for (const [id, x] of Object.entries(I.FREI)) ibiza.inside = { ...ibiza.inside, [id]: { ...ibiza.inside[id], ...x } }; // ibiza:missionen: Hochwasser in der Lobby
   weltIbiza = W.createWelt({
     stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
     sats: { get: () => save.sats, add: n => { save.sats += Math.max(0, Math.floor(n)); }, take: n => { save.sats = Math.max(0, save.sats - Math.max(0, Math.floor(n))); } },
@@ -1853,10 +1862,28 @@ async function ibizaAn(ort, intro = false) {
   return startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: intro && !o });
 }
 // Mission von einem Startpunkt: mit der Reisegruppe (Solo-Mission: stärkstes eigenes Exemplar, sonst Leih-Exemplar), danach zurück (endEvent)
+// >>> ibiza:missionen  Warum: Quest-Rennen aus der Welt heraus (mission.race.welt: allein oder zu zweit über die Lobby), feste Besetzung
+// (mission.besetzung: stärkstes eigenes Exemplar, sonst Leih-Exemplar), Buchung des Rennens am Startpunkt der Welt.
+let lobbyAusWelt = false, weltStarts = null;
+function weltBuchung(id, summary) {
+  const s = [...(weltStarts?.values() || [])].find(x => x.mission === id), r = s && weltIbiza?.missionEnde(s.id, summary);
+  if (r?.sats) toast(`${s.name}: +${fmt(r.sats)} Sats`, { kind: 'sats' });
+  return r || null;
+}
+async function zuZweit(mission) {
+  if (!mission?.race?.welt) return false;
+  const i = await popup({ title: mission.name, html: '<p>Allein gegen die Gegner im Spiel, oder zu zweit: Beide fahren dieselbe Strecke, jeder auf seinem Gerät. Wer mehr schafft, gewinnt den Bonus.</p>', buttons: [{ label: 'Zu zweit' }, { label: 'Allein', primary: true }] });
+  if (i !== 0) return false;
+  lobbyAusWelt = true; questScreen?.stop(); questRun = null;
+  lobby.open({ mode: 'race', missionId: mission.id }); show('screen-lobby');
+  return true;
+}
+// <<<
 async function ibizaMission(start) {
   const mission = await eventMission(start.mission), was = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   if (!mission || flying) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
-  const insts = mission.solo ? soloTeam(save, mission.solo) : was, setup = pickSetup(mission, Math.random);
+  if (await zuZweit(mission)) return; // ibiza:missionen
+  const insts = mission.besetzung ? mission.besetzung.flatMap(r => soloTeam(save, r)) : mission.solo ? soloTeam(save, mission.solo) : was, setup = pickSetup(mission, Math.random);
   questRun = { mission, setup, insts, event: { kind: 'ibiza', id: start.id, mission, start }, home: null, beam: null };
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
