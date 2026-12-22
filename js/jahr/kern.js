@@ -69,6 +69,10 @@ function nachfrist(m, t = now()) {
   const merk = (f, n) => { if (lauf(f, n, t) === 2) ende = Math.max(ende, fristEnde(f, n)); };
   for (const ev of m.a?.events || []) for (const d of Object.values(ev.missions)) merk(missionFenster(m, ev, d), d.nach);
   for (const a of m.b?.arenas || []) merk(fensterOf(m, a), a.nach);
+  // >>> jahr:m08-ibiza  Warum: Im August hängt das Finale nicht an einer Event-Mission, sondern an der offenen Welt. nach: n am Monat selbst
+  // (welt.js) lässt nach seinem Fenster n Tage lang stehen, was nach: true trägt (Charter-Ziel, Einstieg) und den Kopf.
+  merk([m.from, m.to], m.b?.nach);
+  // <<<
   return ende;
 }
 
@@ -505,6 +509,7 @@ export function apiFor(m) {
     // Beim Zusammenführen die eine Form für „Stand lesen, ohne ihn anzulegen“: api.stand (m01-B) und lesen(monat) (m03-B) sind darin aufgegangen.
     peek: () => { const j = peek(S(), m.id); return j ? { sys: j.sys, inv: { ...j.inv } } : null; },
     // <<<
+    ibiza: () => S().ibiza ?? null, // jahr:m08-ibiza: Stand der offenen Welt (kann fehlen oder kaputt sein), nur lesen
   };
 }
 // Ereignisse der App an die Systeme aller begonnenen Monate: system.on = { catch, stop, arenaWin, quest, buy, pos, day }(e, api)
@@ -533,7 +538,9 @@ export function schau(save) {
     const events = (m.a?.events || []).filter(ev => eventVisible(m, ev)).map(ev => eventView(save, m, ev)).filter(v => v.chapters.length);
     const arenas = (m.b?.arenas || []).filter(a => (z.aktiv ? arenaVisible(m, a) : lauf(fensterOf(m, a), a.nach) === 2)).map(a => ARENA_BY_ID[a.id]);
     const sec = sections().filter(s => s.monat === m.id), ziele = charterZiele().filter(x => x.monat === m.id);
-    if (events.length || arenas.length || sec.length || ziele.length) out.push({ m, nach: !z.aktiv, bis: ende ? tagKey(ende - 1) : null, events, arenas, sections: sec, ziele });
+    // jahr:m08-ibiza: kopf(z, api) → { face, title, text, zeilen: [[Name, Text]], lohn: [{ text, got }] } | null erzählt statt einer Missionsliste, wo man steht
+    const kopf = m.b?.kopf ? safe(m, 'kopf', () => m.b.kopf(z, apiFor(m))) : null;
+    if (events.length || arenas.length || sec.length || ziele.length) out.push({ m, nach: !z.aktiv, bis: ende ? tagKey(ende - 1) : null, events, arenas, sections: sec, ziele, ...(kopf && { kopf }) });
   }
   return out.sort((a, b) => a.nach - b.nach);
 }
@@ -613,15 +620,34 @@ export function missionFor(save, id, t = now()) {
 // text, arena }] (arena = vorhandene Arena als Ziel, z. B. 'huettenberg'; dann dürfen lat/lon fehlen).
 export function charterZiele(t = now()) {
   const out = [], ok = n => Number.isFinite(n);
-  for (const m of aktive(t)) {
-    for (const a of m.b?.arenas || []) if (a.charter && ok(a.lat) && ok(a.lon) && arenaVisible(m, a, t)) out.push({ id: a.id, name: a.name, lat: a.lat, lon: a.lon, text: a.text || '', arena: a.id, monat: m.id });
+  for (const m of alle()) {
+    const an = imFenster([m.from, m.to], t);
+    if (!an && !(m.b?.nach && nachfrist(m, t))) continue; // jahr:m08-ibiza: Ziele mit nach: true fliegt sie auch in der Nachfrist des Monats an
+    if (an) for (const a of m.b?.arenas || []) if (a.charter && ok(a.lat) && ok(a.lon) && arenaVisible(m, a, t)) out.push({ id: a.id, name: a.name, lat: a.lat, lon: a.lon, text: a.text || '', arena: a.id, monat: m.id });
     for (const z of safe(m, 'charter', () => m.b?.charter?.(zeit(m, t))) || []) {
       const a = z?.arena ? ARENA_BY_ID[z.arena] : null, lat = z?.lat ?? a?.lat, lon = z?.lon ?? a?.lon;
-      if (KEY.test(z?.id || '') && ok(lat) && ok(lon)) out.push({ id: z.id, name: z.name || a?.name || m.name, lat, lon, text: z.text || '', arena: a ? a.id : null, monat: m.id });
+      if ((an || z?.nach) && KEY.test(z?.id || '') && ok(lat) && ok(lon)) out.push({ id: z.id, name: z.name || a?.name || m.name, lat, lon, text: z.text || '', arena: a ? a.id : null, monat: m.id, ...(z.welt && { welt: true }) }); // welt: landet in der offenen Welt
     }
   }
   return out;
 }
+// >>> jahr:m08-ibiza  Warum: Der August spielt in der offenen Welt (js/ibiza/). Der Kern sagt nur, ob sie gerade offen ist (ein Charter-Ziel mit
+// welt: true), und was ein Monat an ihren Startpunkten zuhält: welt.js weltSperre(z, start) → Text | null. Außerhalb eines solchen Monats
+// (Debug-Einstieg) sperrt niemand etwas.
+export const weltZiel = (t = now()) => charterZiele(t).find(z => z.welt) || null;
+export function weltSperre(start, t = now()) {
+  const m = MONTHS.get(weltZiel(t)?.monat), r = m?.b?.weltSperre ? safe(m, 'weltSperre', () => m.b.weltSperre(zeit(m, t), String(start))) : null;
+  return typeof r === 'string' ? r : null;
+}
+// Konto der Welt: Einnahmen und Ausgaben zählen im normalen Spielstand, aber nie mit einem Sats-Faktor (Geburtstag, Santa Rally): Die Welt
+// zahlt auch Pfand und den Safe zurück, mit Faktor ×2 wäre jedes Ein- und Auszahlen Gewinn. save() = Spielstand, seh(d) = der Merker „zuletzt
+// gesehen“ der App geht mit. netto() = verdient seit dem letzten Aufruf, für die Statistik (nie unter 0).
+export function weltKonto(save, seh) {
+  let netto = 0;
+  const um = d => { const s = save(), neu = Math.max(0, nat(s.sats) + d), e = neu - nat(s.sats); s.sats = neu; netto += e; seh(e); };
+  return { get: () => save().sats, add: n => um(nat(n)), take: n => um(-nat(n)), netto() { const n = Math.max(0, netto); netto = 0; return n; } };
+}
+// <<<
 // Monats-Arenen mit Ort: Marker auf der Karte und Ziele der normalen Haunebu (dauerhafte Arenen auch nach dem Fenster)
 export const arenenMitOrt = (t = now()) => arenasNow(t).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
 

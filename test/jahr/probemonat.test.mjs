@@ -28,9 +28,11 @@ import { post } from '../../js/jahr/muster.js';
 import { pruefeA, pruefeB } from './hilfe.mjs';
 
 const base = { missions: MISSIONS.length, arenas: ARENAS.length, core: CORE_ARENAS.length, ach: ACHIEVEMENTS.length, quest: Object.keys(QUEST_SATS).length, event: Object.keys(EVENT_SATS).length };
+// Der echte August (m08-ibiza) ruht in dieser Datei: Der Probemonat hat das Fenster für sich, und die Listen zählen nur ihn.
+Object.assign(J.monat('m08-ibiza'), { from: '2099-01-01', to: '2099-01-02' });
 const PROBE = J.installMonth({ id: 'm99-probe', name: 'Probemonat', from: '2027-08-01', to: '2027-08-31', a, b });
 const at = s => setClock(new Date(s));
-// Der Probemonat liegt im August, dem einzigen Monat ohne Jahresplan. An seinen Rändern und danach liefern die echten Monate eigene
+// Der Probemonat liegt im August, der hier dafür frei ist. An seinen Rändern und danach liefern die echten Monate eigene
 // Einträge in dieselben Listen (Juli und September im Fenster, dazu alles Dauerhafte: Erfolge, Dex-Zeilen, Arenen, hq-Missionen, Patches).
 // eigen() nimmt aus einer Liste, was dem Probemonat gehört (Feld jahr oder monat, sonst Kennung m99-…).
 const eigen = list => list.filter(x => (x.jahr || x.monat || x.id || '').startsWith('m99-'));
@@ -422,9 +424,9 @@ test('Beweis: Der Probemonat brauchte keine Änderung an einer gemeinsamen Datei
   for (const f of readdirSync(new URL('test/', root))) if (f.endsWith('.mjs') && /m99-/.test(readFileSync(new URL(`test/${f}`, root), 'utf8'))) hits.push(`test/${f}`);
   assert.deepEqual(hits, []);
   assert.equal(J.MONATE.some(m => m.id === 'm99-probe'), false, 'steht nicht in der Registry der echten Monate');
-  // die gemeinsamen Dateien, die Monats-Agenten nie anfassen, kennen auch keinen der elf Monate beim Namen (außer Registry, index.html, sw.js)
+  // die gemeinsamen Dateien, die Monats-Agenten nie anfassen, kennen auch keinen der zwölf Monate beim Namen (außer Registry, index.html, sw.js)
   const shared = ['js/app.js', 'js/data.js', 'js/battle.js', 'js/battle-ui.js', 'js/progress.js', 'js/season.js', 'js/quest/engine.js', 'js/quest/draw.js', 'js/quest/view.js', 'js/online.js', 'js/online-merge.js',
     'js/spawn.js', 'js/stops.js', 'js/screens.js', 'js/map.js', 'js/xmas.js', 'js/ext.js', 'js/jahr/kern.js', 'js/jahr/ui.js', 'js/jahr/muster.js', 'tools/online-sync.mjs', 'tools/make_sw.py', 'css/jahr.css'];
-  for (const f of shared) assert.equal(/m(0[1-79]|1[0-2])-[a-z]+/.test(readFileSync(new URL(f, root), 'utf8').replace(/m\d\d-(wallstreet|alaaf|bombe|post|depot)[^\n]*\/\/[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), false, `${f} nennt einen Monat im Code`);
+  for (const f of shared) assert.equal(/m(0[1-9]|1[0-2])-[a-z]+/.test(readFileSync(new URL(f, root), 'utf8').replace(/m\d\d-(wallstreet|alaaf|bombe|post|depot)[^\n]*\/\/[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), false, `${f} nennt einen Monat im Code`);
   setClock(null);
 });

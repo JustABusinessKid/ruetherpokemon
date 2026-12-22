@@ -15,6 +15,8 @@ import { makeFighter, makeBoss, createBattle, tick as fight } from '../../js/bat
 import { GEGNER, BOSSE, SPRUECHE, BILD } from '../../js/jahr/figuren.js';
 import { datei } from './hilfe.mjs';
 
+// Der echte August (m08-ibiza) ruht in dieser Datei: Der Probemonat hat das Fenster für sich, und die Listen zählen nur ihn.
+Object.assign(J.monat('m08-ibiza'), { from: '2099-01-01', to: '2099-01-02' });
 const PROBE = J.monat('m99-probe') || J.installMonth({ id: 'm99-probe', name: 'Probemonat', from: '2027-08-01', to: '2027-08-31', a, b });
 const rng = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const F = (id, level = 5) => makeFighter(RUETHER_BY_ID[id], { uid: id, id, rarity: 'normal', level });

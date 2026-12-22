@@ -69,6 +69,8 @@ const raceTag = (s, ende) => { const [y, m, d] = String(s).split('-').map(Number
 // >>> ibiza:missionen  Warum: „Lobby-Rafting“ startet aus der Ibiza-Welt ins Quest-Rennen. race: { welt: true } = ohne Zeitraum, sobald die
 // Welt geladen ist (ihre Missionen stehen erst dann in EVENT_BY_ID); open({ mode, missionId }) öffnet die Lobby mit dieser Wahl.
 const weltRennen = m => !!m?.race?.welt;
+// jahr:m08-ibiza: In der Liste steht es nur, wenn es von der Startstelle der Welt aus gewählt ist (hier oder beim Gastgeber): kein Missionsmenü.
+const ohneWelt = (list, id) => list.filter(m => !weltRennen(m) || m.id === id);
 // <<<
 export const raceExtra = (t = now()) => Object.values(EVENT_BY_ID).filter(m => weltRennen(m) || (m?.race?.from && +t >= raceTag(m.race.from) && (!m.race.to || +t < raceTag(m.race.to, true))));
 const raceMission = (id, mode) => MISSION_BY_ID[id] || (mode === 'race' && raceExtra().find(m => m.id === id)) || null;
@@ -157,13 +159,13 @@ const HTML = `
 </div>
 <div class="mp-foot wood hidden"><span class="mp-status"></span><button class="mp-ready">Bereit</button><button class="mp-go primary hidden">Start</button></div>`;
 
-export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onRaceDone }) {
+export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onRaceDone, ladeMission }) {
   el.innerHTML = HTML;
   const $ = s => el.querySelector(s);
   const lag = Math.max(0, Math.min(2000, Number(new URLSearchParams(location.search).get('lag')) || 0)); // Playtest ?lag=150
   let link = null, isOpen = false, starting = false, closing = false, lostBanner = false;
   let searchAt = 0, nothingTimer = 0, foundName = '', saidConnect = false, showing = null; // showing: Code des offenen Fehler-Popups
-  let mode = 'duel', missionId = null;
+  let mode = 'duel', missionId = null, weltId = null; // weltId: Rennen der Ibiza-Welt, das gerade zur Wahl steht
   // v13: Weg 'nearby' (Vorgabe in der App und im Zwei-Fenster-Test ?slot=N) oder 'online' (Vorgabe im Browser);
   // room = Raumcode dieser Suche (nicht gespeichert, jedes Eröffnen würfelt neu)
   let way = appOnly(pickKind(), location.search) ? 'online' : 'nearby', room = null;
@@ -302,6 +304,19 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
     if (!closing) armHints();
     render();
   }
+  let laedt = null; // letzte Nachricht, die auf die Welt wartet
+  function nachladen(m) {
+    const erst = !laedt, l = link;
+    laedt = m;
+    if (!erst) return;
+    toast('Die Strecke lädt noch. Einen Moment.');
+    Promise.resolve(ladeMission?.()).catch(() => false).then(ok => {
+      const n = laedt; laedt = null;
+      if (link !== l || !inRoom()) return;
+      if (ok && raceMission(n.missionId, 'race')) onMessage(n);
+      else toast('Diese Strecke gibt es bei dir gerade nicht. Netz prüfen oder eine andere Mission wählen.');
+    });
+  }
   function sendState() {
     const save = getSave(), p = save.profile || {};
     link.send({ t: 'me', name: p.nickname || 'Trainer', avatar: p.avatar, level: save.trainerLevel || 1, version: VERSION });
@@ -313,6 +328,13 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
 
   function onMessage(m) {
     if (!them) them = fresh();
+    // >>> jahr:m08-ibiza  Warum: Wählt der Gastgeber ein Rennen der Ibiza-Welt („Lobby-Rafting“), kennt der Gast es erst, wenn seine Welt geladen
+    // ist (er kam vielleicht über das Profil). Dann lädt sie jetzt, und die Nachricht kommt danach noch einmal an. ladeMission() → Promise<bool>.
+    if ((m.t === 'mode' || m.t === 'start') && !isHost() && m.mode === 'race' && typeof m.missionId === 'string' && m.missionId.startsWith('iw-')) {
+      if (!raceMission(m.missionId, 'race')) return void nachladen(m);
+      weltId = m.missionId;
+    }
+    // <<<
     switch (m.t) {
       case 'me':
         them.info = { name: clip(m.name) || 'Partner', avatar: RUETHER_BY_ID[m.avatar] ? m.avatar : 'christian', level: Math.max(1, Math.min(999, Math.floor(Number(m.level)) || 1)), version: clip(m.version, 12) };
@@ -344,7 +366,7 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
   // Modus/Mission setzen (Host: eigene Wahl, Gast: mode-Nachricht). Jede Änderung setzt „Bereit“ zurück.
   function setMode(md, mid) {
     if (!LIMIT[md]) return false;
-    const list = missionsFor(getSave(), md);
+    const list = ohneWelt(missionsFor(getSave(), md), weltId);
     mode = md;
     missionId = md === 'duel' ? null : (list.find(x => x.id === mid) || list[0]).id;
     mine.ready = false;
@@ -473,7 +495,7 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
     const tag = host && !game ? 'button' : 'div';
     setHtml($('.mp-modes'), MODES.map(x => `<${tag} class="mp-mode${x.id === mode ? ' on' : ''}" data-mode="${x.id}"${tag === 'button' ? ` aria-pressed="${x.id === mode}"` : ''}>${ico(x.icon)}<span><b>${esc(x.name)}</b><span class="sub">${esc(x.text)}</span></span></${tag}>`).join('')
       + (host ? '' : `<p class="hint">${esc(n)} wählt den Modus.</p>`));
-    const list = missionsFor(getSave(), mode);
+    const list = ohneWelt(missionsFor(getSave(), mode), weltId);
     $('.mp-mission-box').classList.toggle('hidden', !list.length);
     setHtml($('.mp-missions'), list.map(m => `<${tag} class="mp-mission${m.id === missionId ? ' on' : ''}" data-id="${m.id}"><b>${esc(m.name)}</b><span class="sub">${esc(m.place)} · ${esc(m.objective.label)}${m.solo ? ` · Solo: ${esc(ruether(m.solo))}` : ''}</span></${tag}>`).join(''));
     // Eigenes Team: echte Gesichter mit Seltenheitsrahmen und Level, Reihenfolge als Etikett darunter (nichts liegt auf dem Gesicht)
@@ -549,7 +571,7 @@ export function createLobby({ el, getSave, persist, onExit, onStart, onRace, onR
       $('.mp-apk').classList.toggle('hidden', /iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent || '')); // iPhone: keine APK anbieten
       isOpen = true;
       link.keepAwake(true);
-      if (!inRoom()) { them = null; game = null; mine.ready = false; mine.chosen = getSave().team.slice(0, LIMIT[mode]); refreshPicks(); if (wahl) setMode(wahl.mode, wahl.missionId); /* ibiza:missionen */ }
+      if (!inRoom()) { them = null; game = null; mine.ready = false; mine.chosen = getSave().team.slice(0, LIMIT[mode]); refreshPicks(); weltId = wahl?.missionId || null; if (wahl) setMode(wahl.mode, wahl.missionId); else if (mode === 'race') setMode(mode, missionId); /* ibiza:missionen */ }
       el.querySelector('.mp-scroll').scrollTop = 0;
       render();
     },

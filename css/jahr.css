@@ -145,3 +145,8 @@
 /* Ergebnis einer Mission mit fünf Rüthern: fünf Gesichter in einer Reihe */
 .qr-faces:has(.frame:nth-child(5)) { gap: 6px; }
 .qr-faces:has(.frame:nth-child(5)) .frame img { width: 52px; height: 52px; }
+
+/* Kopf eines Monats ohne Missionsliste (welt.js kopf): Stand in Zeilen, Bezeichnung links */
+.jahr-stand { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font: 700 14px/1.35 var(--font-body); }
+.jahr-stand dt { font: 700 14px/1.35 var(--font-pixel); color: var(--ink-soft); }
+.jahr-stand dd { margin: 0; overflow-wrap: anywhere; }

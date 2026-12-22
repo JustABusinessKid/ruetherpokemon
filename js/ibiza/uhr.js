@@ -43,7 +43,10 @@ const DAY = 86_400_000, FLUT_AB = 0.3;
 export const NACHFLUT_MS = 25 * 60_000; // 25 echte Minuten = fünf Urlaubsstunden Aufräumen
 let zwang = null, hoch = false, nachAb = -1e15;
 const form = (phase, rain, level, nach) => {
-  const regen = rain > 0.15, flut = level > 0.25, nachflut = phase === 'clear' && nach > 0;
+  // Ablaufendes Wasser unter 0,25 zählt schon als „nach der Flut“: Vorher galt dort minutenlang weder Regen noch Flut noch danach, und die
+  // Startstellen der Regentage waren mitten im Hochwasser zu
+  const regen = rain > 0.15, flut = level > 0.25, nachflut = phase === 'clear' ? nach > 0 : phase === 'drain' && !regen && !flut;
+  if (nachflut && !nach) nach = 1;
   return { phase, regen, flut, nachflut, klar: phase === 'clear', schoen: phase === 'clear' && !nachflut, nass: regen || flut || nachflut, aufzug: phase === 'build',
     staerke: rain, pegel: level, nach, key: `${regen ? 'r' : ''}${flut ? 'f' : ''}${nachflut ? 'n' : ''}${phase === 'build' ? 'a' : ''}` };
 };

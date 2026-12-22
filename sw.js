@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '44f24ef7fdd0';
+const VERSION = '07fe626bf462';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -34,6 +34,7 @@ const PRECACHE = [
   'css/jahr/m06-sommerfest-b.css',
   'css/jahr/m07-splash-a.css',
   'css/jahr/m07-splash-b.css',
+  'css/jahr/m08-ibiza.css',
   'css/jahr/m09-mosel-a.css',
   'css/jahr/m09-mosel-b.css',
   'css/jahr/m10-uptober-a.css',
@@ -195,6 +196,8 @@ const PRECACHE = [
   'js/jahr/m07-splash/b/screen.js',
   'js/jahr/m07-splash/missionen.js',
   'js/jahr/m07-splash/welt.js',
+  'js/jahr/m08-ibiza/urlaub.js',
+  'js/jahr/m08-ibiza/welt.js',
   'js/jahr/m09-mosel/a/bau.js',
   'js/jahr/m09-mosel/a/platz.js',
   'js/jahr/m09-mosel/a/typen.js',
@@ -980,6 +983,16 @@ const PRECACHE = [
   'art/jahr/m07-splash/b/icon-schirm.png',
   'art/jahr/m07-splash/b/nass.png',
   'art/jahr/m07-splash/b/skin-splash.png',
+  'art/jahr/m08-ibiza/deko-hut.png',
+  'art/jahr/m08-ibiza/deko-liege.png',
+  'art/jahr/m08-ibiza/deko-schirm.png',
+  'art/jahr/m08-ibiza/icon-poolbar.png',
+  'art/jahr/m08-ibiza/icon-wohnrecht.png',
+  'art/jahr/m08-ibiza/skin-christian.png',
+  'art/jahr/m08-ibiza/skin-hildegard.png',
+  'art/jahr/m08-ibiza/skin-micha.png',
+  'art/jahr/m08-ibiza/skin-ramona.png',
+  'art/jahr/m08-ibiza/skin-viktor.png',
   'art/jahr/m09-mosel/a/ab-schoppen.png',
   'art/jahr/m09-mosel/a/q-angler.png',
   'art/jahr/m09-mosel/a/q-aushilfe.png',

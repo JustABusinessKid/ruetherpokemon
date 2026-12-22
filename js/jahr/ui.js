@@ -86,16 +86,22 @@ export function createJahr(env) {
       <button class="jahr-go primary" data-charter="${esc(z.id)}">Hinfliegen</button>
     </div>`;
 
+  // Kopf eines Monats ohne Missionsliste (welt.js kopf, js/jahr/kern.js schau): wo man steht, darunter gleich die Charter-Haunebu
+  const kopfHtml = k => `<div class="jahr-head panel">${face(k.face)}<div class="jahr-meta"><b>${esc(k.title)}</b><span class="sub">${esc(k.text)}</span></div></div>
+      ${k.zeilen?.length ? `<dl class="jahr-stand panel thin">${k.zeilen.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}`;
+  const lohnHtml = k => (k.lohn?.length ? `<h3 class="section-title">Belohnungen</h3>${k.lohn.map(l => `<p class="jahr-prize${l.got ? ' got' : ''}">${esc(l.text)}</p>`).join('')}` : '');
+
   function render() {
     const c = eintrag(cur);
     cur = c?.m.id || '';
     el.querySelector('.jahr-title').textContent = c?.m.name || 'Event';
     body.innerHTML = c ? `
       ${c.nach ? `<p class="hint">Der Monat ist vorbei. Das hier geht noch bis ${J.datum(c.bis)}</p>` : ''}
+      ${c.kopf ? `${kopfHtml(c.kopf)}${c.ziele.map(zielHtml).join('')}${lohnHtml(c.kopf)}` : ''}
       ${c.sections.map(sectionHtml).join('')}
       ${c.events.map(eventHtml).join('')}
       ${c.arenas.length ? `<h3 class="section-title">Arenen</h3>${c.arenas.map(arenaHtml).join('')}` : ''}
-      ${c.ziele.length ? `<h3 class="section-title">Charter-Haunebu</h3>${c.ziele.map(zielHtml).join('')}` : ''}` : '<p class="hint">Gerade läuft nichts.</p>';
+      ${c.ziele.length && !c.kopf ? `<h3 class="section-title">Charter-Haunebu</h3>${c.ziele.map(zielHtml).join('')}` : ''}` : '<p class="hint">Gerade läuft nichts.</p>';
   }
   body.addEventListener('click', e => {
     const b = e.target.closest('button.jahr-go');
@@ -136,9 +142,9 @@ export function createJahr(env) {
   function teaser(c) {
     const b = !c.nach && c.m.b?.banner ? (() => { try { return c.m.b.banner(J.zeit(c.m), J.apiFor(c.m)); } catch { return null; } })() : null;
     const ev = c.events[0], karten = c.events.flatMap(v => v.chapters.flatMap(k => k.missions)), open = karten.find(q => q.state === 'open');
-    const line = c.nach ? `Nur noch bis ${J.datum(c.bis)}: ${[...karten.map(q => q.name), ...c.arenas.map(a => a.name), ...c.sections.map(s => s.title)].slice(0, 2).join(', ')}`
+    const line = c.nach ? `Nur noch bis ${J.datum(c.bis)}: ${[...karten.map(q => q.name), ...c.arenas.map(a => a.name), ...c.sections.map(s => s.title), ...(c.kopf ? [c.kopf.title] : [])].slice(0, 2).join(', ')}`
       : b?.line || (open ? `Neu: ${open.name}` : ev ? `${ev.done} von ${ev.total} Missionen geschafft` : c.arenas[0] ? `Arena: ${c.arenas[0].name}` : c.sections[0]?.title || (c.ziele[0] ? `Charter: ${c.ziele[0].name}` : ''));
-    const art = b?.face || ev?.face || null;
+    const art = b?.face || ev?.face || c.kopf?.face || null;
     return `${art ? `<img class="jahr-teaser-face" src="${esc(faceSrc(art))}" alt="">` : ''}<span class="jahr-teaser-text"><b>${esc(b?.title || c.m.name)}</b><span>${esc(line)}</span></span><span class="jahr-teaser-go">›</span>`;
   }
   // Paare [Banner, Eintrag]: das erste steht in index.html, jedes weitere entsteht als Kopie direkt dahinter

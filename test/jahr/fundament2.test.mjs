@@ -20,9 +20,11 @@ import { wocheOf, wochenRang } from '../../js/jahr/muster.js';
 import { wrappedCards } from '../../js/silvester.js';
 import { readFileSync } from 'node:fs';
 
+// Der echte August (m08-ibiza) ruht in dieser Datei: Der Probemonat hat das Fenster für sich, und die Listen zählen nur ihn.
+Object.assign(J.monat('m08-ibiza'), { from: '2099-01-01', to: '2099-01-02' });
 const PROBE = J.monat('m99-probe') || J.installMonth({ id: 'm99-probe', name: 'Probemonat', from: '2027-08-01', to: '2027-08-31', a, b });
 const at = s => setClock(new Date(s));
-// Der Probemonat liegt im August, wo kein Monat des Jahresplans läuft. An seinen Rändern (31.7., September) liefern Juli und September
+// Der Probemonat liegt im August, der hier dafür frei ist. An seinen Rändern (31.7., September) liefern Juli und September
 // eigene Ziele und Karten: Dort zählt nur, was der Probemonat selbst beiträgt.
 const ziele = () => J.charterZiele().filter(z => z.monat === 'm99-probe');
 const rng = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };

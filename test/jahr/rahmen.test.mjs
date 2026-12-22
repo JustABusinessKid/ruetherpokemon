@@ -1,4 +1,4 @@
-// Jahresplan 2027: der Monats-Rahmen selbst. Verdrahtung der elf Monate (Registry, index.html, Service Worker, Ordner), die Regel
+// Jahresplan 2027: der Monats-Rahmen selbst. Verdrahtung der zwölf Monate (Registry, index.html, Service Worker, Ordner), die Regel
 // „der Kern importiert nie einen Monat“, und: Mit allen Monaten eingehängt bleiben die Grundtabellen des Spiels, wie sie sind.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,10 +18,12 @@ const read = p => readFileSync(new URL(p, root), 'utf8');
 const has = p => existsSync(fileURLToPath(new URL(p, root)));
 const ls = (p, opt) => readdirSync(new URL(p, root), opt);
 const PLAN = [['m01-wallstreet', '2027-01-07', '2027-01-31'], ['m02-alaaf', '2027-02-01', '2027-02-28'], ['m03-expo', '2027-03-01', '2027-03-25'], ['m04-ostern', '2027-03-26', '2027-04-30'],
-  ['m05-mai', '2027-05-01', '2027-05-31'], ['m06-sommerfest', '2027-06-01', '2027-06-30'], ['m07-splash', '2027-07-01', '2027-07-31'], ['m09-mosel', '2027-09-01', '2027-09-30'],
+  ['m05-mai', '2027-05-01', '2027-05-31'], ['m06-sommerfest', '2027-06-01', '2027-06-30'], ['m07-splash', '2027-07-01', '2027-07-31'], ['m08-ibiza', '2027-08-01', '2027-08-31'], ['m09-mosel', '2027-09-01', '2027-09-30'],
   ['m10-uptober', '2027-10-01', '2027-10-31'], ['m11-blackout', '2027-11-01', '2027-11-27'], ['m12-lichterkrieg', '2027-11-28', '2028-01-06']];
+// Der August ist einteilig: Missionen und Finale stehen in der offenen Welt (js/ibiza/), der Monat selbst ist nur welt.js und urlaub.js
+const EINTEILIG = 'm08-ibiza', ZWEI = PLAN.filter(([id]) => id !== EINTEILIG);
 
-test('Registry: die elf Monate des Plans mit ihren Fenstern, lückenlos verdrahtet, keine Überschneidung', () => {
+test('Registry: die zwölf Monate des Plans mit ihren Fenstern, lückenlos verdrahtet, keine Überschneidung', () => {
   assert.deepEqual(J.MONATE.map(m => [m.id, m.from, m.to]), PLAN);
   assert.deepEqual(J.monate().map(m => m.id), PLAN.map(p => p[0]));
   for (let i = 1; i < PLAN.length; i++) assert.ok(J.von(PLAN[i][1]) >= J.bis(PLAN[i - 1][2]), `${PLAN[i][0]} beginnt nach ${PLAN[i - 1][0]}`);
@@ -31,7 +33,9 @@ test('Registry: die elf Monate des Plans mit ihren Fenstern, lückenlos verdraht
 
 test('Ordner: jeder Monat hat seine Dateien für A (Missionen) und B (Welt); nichts liegt außerhalb der Aufteilung', () => {
   const html = read('index.html');
-  for (const [id] of PLAN) {
+  for (const f of [`js/jahr/${EINTEILIG}/welt.js`, `css/jahr/${EINTEILIG}.css`, `docs/jahr/${EINTEILIG}.md`, `test/jahr/${EINTEILIG}-welt.test.mjs`]) assert.ok(has(f), `${f} fehlt`);
+  assert.ok(html.includes(`<link rel="stylesheet" href="css/jahr/${EINTEILIG}.css">`));
+  for (const [id] of ZWEI) {
     for (const f of [`js/jahr/${id}/missionen.js`, `js/jahr/${id}/welt.js`, `css/jahr/${id}-a.css`, `css/jahr/${id}-b.css`, `art/jahr/${id}/a`, `art/jahr/${id}/b`, `docs/jahr/${id}-a.md`, `docs/jahr/${id}-b.md`,
       `test/jahr/${id}-a-missionen.test.mjs`, `test/jahr/${id}-b-welt.test.mjs`]) assert.ok(has(f), `${f} fehlt`);
     for (const s of ['a', 'b']) assert.ok(html.includes(`<link rel="stylesheet" href="css/jahr/${id}-${s}.css">`), `index.html bindet css/jahr/${id}-${s}.css ein`);
@@ -39,13 +43,13 @@ test('Ordner: jeder Monat hat seine Dateien für A (Missionen) und B (Welt); nic
     for (const e of ls(`js/jahr/${id}/`, { withFileTypes: true })) assert.ok(e.isDirectory() ? ['a', 'b'].includes(e.name) : ['missionen.js', 'welt.js'].includes(e.name), `js/jahr/${id}/${e.name} gehört weder A noch B`);
     for (const e of ls(`art/jahr/${id}/`, { withFileTypes: true })) assert.ok(e.isDirectory() && ['a', 'b'].includes(e.name), `art/jahr/${id}/${e.name}: Grafik liegt unter a/ oder b/`);
   }
-  const ids = PLAN.map(p => p[0]).join('|');
-  for (const f of ls('css/jahr/')) assert.match(f, new RegExp(`^(${ids})-[ab]\\.css$`), `css/jahr/${f}`);
+  const ids = ZWEI.map(p => p[0]).join('|');
+  for (const f of ls('css/jahr/')) assert.match(f, new RegExp(`^((${ids})-[ab]|${EINTEILIG})\\.css$`), `css/jahr/${f}`);
   // dazu je Monat die ausführliche, abgenommene Planfassung aus dem Gesprächsprotokoll (Fundament 2): <monat>-plan.md, Juni als m06-plan.md
   // und der gemeinsame Auftrag an die Monats-Agenten (auftrag-monat.md); sonst liegt dort nichts
-  for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^((${ids})-([ab]|plan)|m06-plan|auftrag-monat)\\.md$`), `docs/jahr/${f}`);
+  for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^((${ids})-([ab]|plan)|m06-plan|auftrag-monat|${EINTEILIG})\\.md$`), `docs/jahr/${f}`);
   const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs', 'naehte.test.mjs', 'nachfrist.test.mjs', 'nachfrist-ui.test.mjs'];
-  for (const f of ls('test/jahr/')) if (!eigen.includes(f)) assert.match(f, new RegExp(`^(${ids})-[ab]-[a-z0-9-]+\\.test\\.mjs$`), `test/jahr/${f}: Tests der Monate heißen <monat>-<a|b>-<name>.test.mjs`);
+  for (const f of ls('test/jahr/')) if (!eigen.includes(f)) assert.match(f, new RegExp(`^((${ids})-[ab]|${EINTEILIG})-[a-z0-9-]+\\.test\\.mjs$`), `test/jahr/${f}: Tests der Monate heißen <monat>-<a|b>-<name>.test.mjs`);
 });
 
 test('Verdrahtung: index.html, Service Worker, Online-Sync und Testbefehl nehmen die Monate mit', () => {
@@ -72,7 +76,7 @@ test('Richtung: Der Kern importiert nie einen Monat; nur app.js, der Online-Sync
 });
 
 test('Grundtabellen bleiben: Mit allen Monaten eingehängt zählen Missionen, Arenen, Erfolge und Belohnungstabellen des Grundspiels wie vorher', () => {
-  // Die alten Tests prüfen diese Zahlen ohne Monate. Hier dieselben Zahlen MIT allen elf Monaten: Monatsinhalte stehen in eigenen
+  // Die alten Tests prüfen diese Zahlen ohne Monate. Hier dieselben Zahlen MIT allen zwölf Monaten: Monatsinhalte stehen in eigenen
   // Tabellen (EVENT_BY_ID, ARENA_BY_ID, BOSSES, EXT.*), nie in den Listen, über die das Grundspiel zählt.
   assert.equal(MISSIONS.length, 7);
   assert.equal(Object.keys(QUEST_SATS).length, 7);

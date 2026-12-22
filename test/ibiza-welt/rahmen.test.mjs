@@ -24,13 +24,14 @@ test('Die neun Pakete und das Grundpaket sind fest verdrahtet: Code, CSS, Überg
   assert.ok(datei('docs/ibiza-welt.md'));
 });
 
-test('Die Welt bleibt hinter dem Debug-Einstieg: nichts lädt sie im normalen Spiel', () => {
+test('Die Welt lädt erst beim Hinfliegen (August, Debug-Einstieg): sonst holt sie im normalen Spiel nichts', () => {
   const app = lies('js/app.js'), html = lies('index.html');
   assert.ok(!/^import[^\n]*['"]\.\/ibiza\//m.test(app), 'js/app.js lädt js/ibiza nur dynamisch');
   assert.equal([...app.matchAll(/import\('\.\/ibiza\//g)].length, 3);
   assert.ok(app.indexOf("import('./ibiza/index.js')") > app.indexOf('async function ibizaWeltLaden'), 'nur in ibizaWeltLaden');
-  assert.equal([...app.matchAll(/ibizaWeltLaden\(\)/g)].length, 2, 'ein Aufruf (im Handler von dbg-ibiza) und die Funktion selbst');
-  assert.ok(/\$\('#dbg-ibiza'\)\.addEventListener[\s\S]{0,700}ibizaWeltLaden\(\)/.test(app));
+  assert.equal([...app.matchAll(/ibizaWeltLaden\(\)/g)].length, 2, 'ein Aufruf (in ibizaBereit) und die Funktion selbst');
+  assert.ok(/const ibizaBereit = [\s\S]{0,300}ibizaWeltLaden\(\)/.test(app));
+  assert.ok(/\$\('#dbg-ibiza'\)\.addEventListener[\s\S]{0,400}weltLaden\(\)/.test(app), 'der Debug-Einstieg nimmt denselben Weg');
   for (const f of ['js/quest/view.js', 'js/quest/engine.js', 'js/progress.js', 'js/audio.js', 'js/screens.js', 'js/map.js']) assert.ok(!/from '[^']*ibiza\/(kern|welt|ui|index|uhr|figuren)/.test(lies(f)), `${f} hängt nicht an js/ibiza`);
   assert.ok(!/iw-|screen-ibiza/.test(html), 'kein Markup der Welt in index.html (die Oberfläche entsteht erst in der Bühne)');
 });
@@ -54,7 +55,7 @@ test('Grundpaket besteht die Pflichtprüfungen; Verweise zwischen den Paketen st
 // Wer über den Notausgang eine gemeinsame Datei ändert, trägt seinen Block hier ein (Datei: Anzahl der Blöcke „>>> ibiza:<paket>“).
 test('Notausgang-Blöcke in gemeinsamen Dateien: vollständige Liste', () => {
   const erwartet = {
-    'js/app.js': { welt: 3, missionen: 2 }, 'js/lobby.js': { missionen: 1 }, 'js/quest/engine.js': { missionen: 5 }, 'js/quest/flut.js': { missionen: 1 }, 'js/quest/tippen.js': { missionen: 1 }, 'js/quest/view.js': { welt: 3, zimmer: 1, missionen: 9 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 },
+    'js/app.js': { welt: 2, missionen: 2 }, 'js/lobby.js': { missionen: 1 }, 'js/quest/engine.js': { missionen: 5 }, 'js/quest/flut.js': { missionen: 1 }, 'js/quest/tippen.js': { missionen: 1 }, 'js/quest/view.js': { welt: 3, zimmer: 1, missionen: 9 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 },
     'js/ibiza/kern.js': { weltlauf: 1, liegen: 2 }, 'js/ibiza/figuren.js': { gaeste: 2, familie: 1, liegen: 1 }, 'js/ibiza/ui.js': { liegen: 1, weltlauf: 1 },
     'js/ibiza/welt.js': { familie: 1, gastro: 2, zimmer: 1, liegen: 1, missionen: 3 },
   };

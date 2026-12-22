@@ -3,6 +3,7 @@
 //   HINWEISE Solange ein Startpunkt weder entdeckt noch geschafft ist, erwähnt ihn höchstens einmal am Tag jemand, der es wissen muss.
 //   ZETTEL   Eine Zettelwand an der Rezeption: zwei Zettel am Tag, nur zu Unentdecktem. Ein Missionsmenü gibt es nicht; gefunden wird vor Ort.
 // Merker „entdeckt“: missionen-da-<start> (setzt js/ibiza/welt.js, wenn die Gruppe der Marke nahe kommt). Sprechblasen fassen 60 Zeichen.
+import { missionOffen } from '../kern.js';
 const M = n => `missionen-${n}`;
 
 // [Mission, wer (Kennung oder „#tag“), kurz danach, später, Wirkung beim zweiten Mal]
@@ -58,7 +59,7 @@ export const anhang = [
     { wenn: { mission: M(n) }, r: 4, sagt: kurz, einmal: 'immer', wirkung: { einmal: `missionen-folge-${i}` } },
     { wenn: { mission: M(n), einmal: `missionen-folge-${i}` }, r: 4, sagt: spaeter, einmal: 'immer', ...(wirkung && { wirkung }) }] })),
   ...HINWEISE.map(([n, wer, sagt]) => ({ ...an(wer), nah: [{ wenn: { ...offen(n), ohne: 'nass' /* da weicht Viktor aus, das geht vor */, zufall: [0.5, `missionen-tipp-${n}`] }, r: 3.5, sagt, einmal: 'tag' }] })),
-  { figur: 'familie-hildegard', nah: [{ wenn: { mission: ['buffet', 'hose', 'bier', 'liegenkrieg', 'sauna', 'masterclass', 'strandverkauf', 'credits'].map(M), nicht: { mission: M('abreise-1') } }, r: 4, sagt: 'Der Koffer packt sich nicht von selbst. Zimmer 3102.', einmal: 'tag' }] },
+  { figur: 'familie-hildegard', nah: [{ wenn: k => missionOffen(M('abreise-1'), k).neu === true /* erst, wenn man wirklich packen darf */, r: 4, sagt: 'Der Koffer packt sich nicht von selbst. Zimmer 3102.', einmal: 'tag' }] },
 ];
 
 // Zettelwand: [Mission, Text]. Der Tag bestimmt, welche zwei hängen.

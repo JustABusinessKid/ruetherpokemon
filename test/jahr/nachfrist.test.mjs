@@ -17,7 +17,7 @@ const FINALE = [
   { m: 'm03-expo', ev: 'm03-kurs', id: 'm03-masterclass', tag: '2027-03-25', folge: 'm04-ostern', arena: 'm03-rush', einstieg: ['zert'] },
   { m: 'm05-mai', ev: 'm05-tour', id: 'm05-herrentag', tag: '2027-05-31', folge: 'm06-sommerfest' },
   { m: 'm06-sommerfest', ev: 'm06-sommerfest', id: 'm06-finale', tag: '2027-06-30', folge: 'm07-splash' },
-  { m: 'm07-splash', ev: 'm07-fest', id: 'm07-splash', tag: '2027-07-31', folge: null }, // im August läuft kein Monat des Plans
+  { m: 'm07-splash', ev: 'm07-fest', id: 'm07-splash', tag: '2027-07-31', folge: 'm08-ibiza' },
   { m: 'm10-uptober', ev: 'm10-halloween', id: 'm10-party', tag: '2027-10-31', folge: 'm11-blackout' },
   { m: 'm11-blackout', ev: 'm11-blackout', id: 'm11-licht-an', tag: '2027-11-27', folge: 'm12-lichterkrieg' },
 ];
@@ -95,7 +95,7 @@ test('In der Nachfrist steht vom abgelaufenen Monat nur das Finale da: keine and
       const e = eintrag(save, F.m), wann = `${F.m} +${n}`;
       assert.deepEqual([karten(e).map(q => q.id), e.arenas.map(a => a.id), e.sections.map(s => s.id), e.ziele], [[F.id], F.arena ? [F.arena] : [], F.einstieg || [], []], wann);
       const L = J.look();
-      assert.deepEqual(L.ids, F.folge ? [F.folge] : [], `${wann}: body[data-jahr] trägt nur den Folgemonat`);
+      assert.deepEqual(L.ids, [F.folge], `${wann}: body[data-jahr] trägt nur den Folgemonat`);
       assert.deepEqual(J.deco(POS).filter(d => d.jahr === F.m), [], `${wann}: Deko`);
       assert.deepEqual(J.shopItems().filter(i => i.jahr === F.m), [], `${wann}: Shop`);
       assert.deepEqual(J.spawnRules().skins.filter(k => (m.b.skins || []).some(x => x.id === k.id)), [], `${wann}: Varianten in den Spawns`);
@@ -103,10 +103,9 @@ test('In der Nachfrist steht vom abgelaufenen Monat nur das Finale da: keine and
       assert.deepEqual(J.sections().filter(s => s.monat === F.m).map(s => s.id), F.einstieg || [], `${wann}: Einstiege`);
       assert.ok(J.arenasNow().filter(a => a.jahr === F.m).every(a => a.bleibt || a.id === F.arena), `${wann}: nur dauerhafte Arenen und die mit Nachfrist`);
       assert.notEqual(J.dunkel()?.monat, F.m, `${wann}: dunkle Karte`);
-      // Stops kommen höchstens vom Folgemonat; ohne Folgemonat (August) gibt es weder Stops noch Sats-Faktor, Feuerwerk oder Clip
-      const folge = F.folge ? J.monat(F.folge) : null, soll = folge?.b.stops ? folge.b.stops(J.zeit(folge), J.apiFor(folge))?.name ?? null : null;
+      // Stops kommen höchstens vom Folgemonat
+      const folge = J.monat(F.folge), soll = folge.b.stops ? folge.b.stops(J.zeit(folge), J.apiFor(folge))?.name ?? null : null;
       assert.equal(J.stopRules()?.name ?? null, soll, `${wann}: Stops`);
-      if (!folge) assert.deepEqual([J.satsFaktor(save).teile, J.feuerwerk(), J.clip()], [[], null, null], wann);
     }
   }
   setClock(null);
@@ -118,7 +117,6 @@ test('Monatsgrenze: Nachfrist und Folgemonat stehen als zwei Einträge nebeneina
     env(save);
     at(`${plus(F.tag, 2)}T12:00`);
     const liste = J.schau(save);
-    if (!F.folge) { assert.deepEqual(liste.map(e => [e.m.id, e.nach]), [[F.m, true]], F.m); continue; }
     // auch der Dezember: Er beginnt am 28.11. mit „Stromkasten“, Arena und Lichterduell, das November-Finale steht bis zum 30.11. daneben
     assert.deepEqual(liste.map(e => [e.m.id, e.nach]), [[F.folge, false], [F.m, true]], `${F.m}: zwei Einträge`);
     // der Folgemonat zeigt genau das, was er ohne die Nachfrist zeigt

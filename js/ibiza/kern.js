@@ -698,6 +698,8 @@ export function platzArt({ orte = [], max = 6 * 3600_000 } = {}) {
 export function missionOffen(id, k) {
   const S = REG.starts.get(id);
   if (!S) return { ok: false, grund: 'Unbekannt.' };
+  const zu = k.env?.zu?.(id); // die App hält einen Startpunkt zu (im August die Abreise bis zu ihrem Termin): Text oder null
+  if (zu) return { ok: false, grund: zu, S };
   return gilt(S.wenn, k) ? { ok: true, S, neu: !k.s.missionen[id]?.done } : { ok: false, grund: S.sperre || 'Gerade nicht.', S };
 }
 export function missionEnde(id, summary, k) {
