@@ -6,7 +6,7 @@ import { createQuest, tick } from '../../js/quest/engine.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
-import { gehalten, beute, MEHRHEIT, BIER_VOLL } from '../../js/ibiza/missionen/pool/liegen.js';
+import { gehalten, beute, MEHRHEIT, BIER_VOLL, ALARM_AB, ALARM_AUS, HALTEN } from '../../js/ibiza/missionen/pool/liegen.js';
 
 const M = EVENT_BY_ID['iw-liegenkrieg'], T = 50;
 const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(v ^ (v >>> 15), v | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -62,7 +62,7 @@ test('Liegen-Krieg: ohne Handtücher zählt der Poolboy nach fünf Minuten für 
   assert.deepEqual([st.result, st.reason, Math.round(st.time / 1000)], ['fail', 'time', 300]);
 });
 
-test('Liegen-Krieg: Mehrheit beim Abpfiff gewinnt, eine weniger nicht, alle acht beenden sofort', () => {
+test('Liegen-Krieg: Mehrheit beim Abpfiff gewinnt, eine weniger nicht; alle acht muss man halten, bis der Poolboy herum ist', () => {
   for (const [n, soll] of [[MEHRHEIT, 'success'], [MEHRHEIT - 1, 'fail']]) {
     const st = los(0); nur(st); lauf(st, 100);
     st.iw.spaeter = [];
@@ -70,10 +70,23 @@ test('Liegen-Krieg: Mehrheit beim Abpfiff gewinnt, eine weniger nicht, alle acht
     lauf(st, 310_000);
     assert.deepEqual([st.result, st.reason], [soll, 'time'], `${n} Liegen`);
   }
-  const st = los(1); nur(st); lauf(st, 100);
+  const st = los(1); nur(st); lauf(st, 100); st.iw.ruhe = 1e9; // ohne die Bar
   for (const o of liegen(st)) o.count = 1;
-  lauf(st, 200);
-  assert.deepEqual([st.result, st.reason], ['success', 'goal']);
+  lauf(st, HALTEN - 1000); assert.ok(!st.over, 'noch nicht herum');
+  const o = liegen(st)[0]; o.count = 0; lauf(st, 100); o.count = 1; lauf(st, HALTEN - 1000); assert.ok(!st.over, 'fällt eine, fängt er von vorn an');
+  lauf(st, 1500); assert.deepEqual([st.result, st.reason], ['success', 'goal']);
+});
+
+test('Liegen-Krieg: beim Durchmarsch steht die Bar auf, so viele wie Rüther dabei sind, und geht wieder, wenn es reicht', () => {
+  for (const n of [1, 2, 3]) {
+    const st = los(0, 7, ['christian', 'hildegard', 'micha'].slice(0, n)), da = () => st.enemies.filter((e, i) => st.variant.enemies[i].bar && !e.gone); lauf(st, 100);
+    for (const e of st.enemies) if (!e.gone) Object.assign(e, { state: 'ko', gone: true });
+    const nimm = k => liegen(st).forEach((o, i) => { o.count = i < k ? 1 : 0; });
+    nimm(ALARM_AB - 1); lauf(st, 500); assert.equal(da().length, 0);
+    nimm(ALARM_AB); const ev = lauf(st, 500); assert.equal(da().length, n); assert.ok(ev.some(e => /An der Bossa stehen sie auf/.test(e.text || '')));
+    lauf(st, 90_000); assert.ok(gehalten(st) <= ALARM_AUS, `${n}: ohne Gegenwehr legen sie nach (${gehalten(st)})`);
+    lauf(st, 30_000); assert.equal(da().length, 0, 'danach sitzen sie wieder');
+  }
 });
 
 test('Liegen-Krieg: herumlaufen fällt keinem auf, tauschen und fremdes Handtuch tragen schon, aber nur dem Besitzer', () => {
@@ -88,6 +101,15 @@ test('Liegen-Krieg: herumlaufen fällt keinem auf, tauschen und fremdes Handtuch
   u.thingFrom = eng.id; eng.count = 1; eng.done = true; lauf(st, 4000);
   assert.equal(st.caught, 1, 'englisches Handtuch schon');
   assert.deepEqual([u.thing, eng.count], [null, 0], 'er nimmt es mit, die Liege ist wieder seine');
+});
+
+test('Liegen-Krieg: den Poolboy stört das Tauschen nicht, nur das fremde Handtuch in der Hand', () => {
+  const st = los(0), u = st.units[0]; nur(st, 'iw-poolboy'); const e = st.enemies.find(x => x.type === 'iw-poolboy' && !x.gone);
+  Object.assign(e, { patrol: [], look: [], dir: 0, x: 52.5, y: 95.5, home: { x: 52, y: 95, wait: 0, dir: 0 } });
+  stell(u, 54, 95); const eng = liegen(st).find(o => o.ch === 'e'); u.busy = { kind: 'use', obj: eng.id, t: 0, ms: 1e9 };
+  assert.equal(M.eigen.sieht(st, e, u), false, 'tauschen');
+  u.busy = null; Object.assign(u, { thing: 'fremd', thingFrom: eng.id }); eng.count = 1; eng.done = true;
+  lauf(st, 4000); assert.equal(st.caught, 1, 'tragen');
 });
 
 test('Liegen-Krieg: Nachlegen, neues Handtuch nötig, Pause danach', () => {

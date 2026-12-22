@@ -6,12 +6,12 @@ Drei Missionen auf den gebackenen Karten der Welt. Code `js/ibiza/missionen/pool
 
 | Mission | Start | Bedingung | Eigene Mechanik | Varianten |
 |---|---|---|---|---|
-| `iw-liegenkrieg` „Liegen-Krieg“ | `missionen-liegenkrieg`, draußen 58/109 am Pool Palace | 07:00–18:00, `wetter: 'schoen'` | Tauziehen um acht Liegen, Zählung nach 5:00 (fünf reichen, alle acht beenden sofort). Auffällig ist nur, wer tauscht oder ein fremdes Handtuch trägt, und nur für dessen Besitzer und den Poolboy | `handtuchtrupp`, `laenderspiel` |
+| `iw-liegenkrieg` „Liegen-Krieg“ | `missionen-liegenkrieg`, draußen 58/109 am Pool Palace | 07:00–18:00, `wetter: 'schoen'` | Tauziehen um acht Liegen, Zählung nach 5:00 (fünf reichen). Ab sechs gehaltenen Liegen steht die Bar auf und legt nach, bis nur noch fünf gehalten sind; alle acht gewinnen vorzeitig, wenn sie 20 s gehalten werden. Auffällig ist nur, wer tauscht oder ein fremdes Handtuch trägt, und nur für dessen Besitzer; der Poolboy achtet nur aufs Tragen | `handtuchtrupp`, `laenderspiel` |
 | `iw-sauna` „Duschpflicht vor der Sauna“ (Viktor solo) | `missionen-sauna`, `spa.empfang` 6/21 | 09:00–20:00 | Blickkegel = Wasserstrahl, Leiste „Geduscht“, Wärme trocknet, drei Aufgüsse mit Zutaten aus dem ganzen Spa, danach lockt der Gong alle an | `vormittag`, `grundreinigung` |
-| `iw-masterclass` „Masterclass Ibiza“ | `missionen-masterclass`, `kongress.foyer` 19/16 | 10:00–19:00 | Gefolge im Gänsemarsch (Kegelclub und Reisegruppe jedem, Damen dem Kuchen, Engländer dem Bier), zwölf Leute in den Saal, dann die Durchsage am Pult; Uhr der Unterschriften | `ausgebucht`, `kaffeepause` |
+| `iw-masterclass` „Masterclass Ibiza“ | `missionen-masterclass`, `kongress.foyer` 19/16 | 10:00–19:00 | Gefolge im Gänsemarsch (Kegelclub und Reisegruppe jedem, Damen dem Kuchen, Engländer dem Bier), zwölf Leute in den Saal, dann die Durchsage am Pult; Uhr der Unterschriften. Ab neun Leuten dreht es sich um: Moshe zieht selbst los und folgt dem nächsten Rüther, sein Megafon hängt ihm alle Leute an die Kette, die Closer halten sich raus; man läuft vor ihm her und zurück in den Saal | `ausgebucht`, `kaffeepause` |
 
-Kleinere Reisegruppen: langsameres Nachlegen (`WENIGE`), mehr Zeit (`ZEIT`), weniger Closer (`gruppe` am Gegner).
-Stellschrauben: `nachlegen` je Variante (Liegen), `STRAHL` und `meter.decay` (Sauna), `oven`, `GREIF`, `BERATEN` (Masterclass).
+Teamgröße: langsameres Nachlegen (`WENIGE`), so viele Bar-Engländer wie Rüther (`bar` am Gegner), mehr Zeit (`ZEIT`), weniger Closer (`gruppe` am Gegner).
+Stellschrauben: `nachlegen` je Variante, `ALARM_AB`, `ALARM_AUS`, `ALARM_PAUSE`, `HALTEN` (Liegen), `STRAHL` und `meter.decay` (Sauna), `oven`, `GREIF`, `BERATEN`, dazu `LOCKER`, `MEGA`, `KOEDER`, `M_TEMPO` für den Schlussteil (Masterclass).
 
 ## Merker und Dinge für andere Pakete
 
@@ -24,14 +24,28 @@ Stellschrauben: `nachlegen` je Variante (Liegen), `STRAHL` und `meter.decay` (Sa
 
 ## Änderungen an gemeinsamen Dateien (Blöcke `ibiza:missionen`)
 
-- `js/quest/engine.js` (4): `mission.eigen = { schritt, sieht, wurf }`, damit eine Mission ihre Mechanik selbst mitbringt, dazu Werkzeug `EIGEN`
+- `js/quest/engine.js` (5): `mission.eigen = { schritt, sieht, wurf, offen }`, damit eine Mission ihre Mechanik selbst mitbringt, dazu Werkzeug `EIGEN`
   und `objBild` (Legende `fertig` = Bild, sobald erledigt). Wurfsachen tragen in `st.pending` jetzt ihren Namen (`thing`).
+  `offen(st)` → true heißt: Ziel erreicht, zählt aber noch nicht (Liegen: erst 20 s halten).
 - `js/quest/view.js` (2): zeichnet `objBild`; mit `mission.lesen` bleibt der Schlusstext so lange stehen, wie man zum Lesen braucht
   (Ibiza-Missionen haben keinen Ergebnis-Screen, der Text stand nur 3,4 s).
 - `js/ibiza/missionen/buehne.js`: setzt `lesen: true` für alle Ibiza-Missionen.
 - Liste in `test/ibiza-welt/rahmen.test.mjs` ergänzt; andere Missionsgruppen erhöhen dieselben Zähler (Konflikt beim Zusammenführen).
 
+## Gespielte Zeiten (Spielzeit, von Hand, drei Rüther, Sauna solo)
+
+| Mission | Variante | Ergebnis | Zeit |
+|---|---|---|---|
+| Liegen-Krieg | `handtuchtrupp` | Sieg, 5 von 8, zwischendurch 7 | 300 s |
+| Liegen-Krieg | `laenderspiel` | Sieg, 5 von 8, zwischendurch 7 | 300 s |
+| Sauna | `vormittag` | Sieg, Leiste bis 64 %, dritter Anlauf | 267 s |
+| Sauna | `grundreinigung` | Sieg, Leiste bis 63 % | 411 s |
+| Masterclass | `ausgebucht` | Sieg, letzte drei Plätze 96 s, davon 35 s Leerlauf (Moshe außer Reichweite) | 200 s |
+| Masterclass | `kaffeepause` | Sieg, letzte drei Plätze 57 s | 225 s |
+
 ## Offen
 
+- Masterclass bleibt unter vier Minuten, und wer im Schlussteil Moshe abhängt (über 7 Felder), steht: Er wartet, bis jemand zurückkommt.
+- Mit einem oder zwei Rüthern sind Liegen-Krieg und Masterclass nur mit Bots gespielt, nicht von Hand.
 - Von Hand gespielt mit taktischer Pause und Schrittbefehlen über die Debug-Schnittstelle, nicht in Echtzeit mit dem Finger.
 - `sw.js` ist nicht neu erzeugt.

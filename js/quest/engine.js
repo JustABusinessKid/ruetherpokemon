@@ -721,7 +721,10 @@ export function tick(st, dt, cmds = []) {
   const o = st.objective;
   if (o.done !== done0) ev.push({ type: 'objective', kind: o.type, label: o.label, done: o.done, total: o.total, min: o.min, reached: o.done >= o.min });
   if (st.paused) return ev; // Kieser: Rest nach resume
-  if (st.mission.finish === 'goal' && o.done >= o.min) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
+  // >>> ibiza:missionen  mission.eigen.offen(st) → true: Das Ziel ist erreicht, zählt aber noch nicht (z. B. erst eine Weile halten)
+  const offen = !!st.mission.eigen?.offen?.(st);
+  // <<<
+  if (st.mission.finish === 'goal' && o.done >= o.min && !offen) { end(st, 'success', 'goal', ev); return ev; } // v18: Türchen enden mit dem Ziel, ohne Abheben
   // globaler Alarm
   if (!st.contact) st.alarm = Math.max(0, st.alarm - ALARM_DECAY * dt / 1000);
   if (!st.fullAlarm && st.alarm >= 0.999) {
