@@ -2420,6 +2420,8 @@ function throwThing(st, u, it, ev) {
   const name = u.thing, T = name && st.things[name]?.throw;
   if (!T) return fail(ev, u, 'throw', 'noThrow');
   const t = it.target, ms = Math.round(350 + 70 * dist(u, t));
+  const q = st.objs[u.thingFrom]; // ibiza:missionen: geworfenes Treibgut schwimmt am Ziel weiter (zuwerfen, Hände frei machen)
+  if (q?.weg && q.count) { q.count--; q.done = false; treibtLos(st, t, q); }
   u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
   st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000 });
   ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });

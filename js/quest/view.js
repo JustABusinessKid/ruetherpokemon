@@ -395,7 +395,12 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       return send({ type: 'interact', unit: i, obj: { unit: hit.ref.i } });
     }
     if (hit?.kind === 'obj') {
-      const o = hit.ref, i = nearest(ids, o.x + 0.5, o.y + 0.5);
+      const o = hit.ref, B = o.kind === 'obj' ? st.legend[o.ch] : null;
+      // >>> ibiza:missionen  Warum: Bei mehreren Gewählten ging immer der Nächste hin, auch wenn ein anderer die verlangte Sache trägt oder
+      // nur einer darf („Dafür brauchst du: Der Koffer“, obwohl der Träger danebensteht). Jetzt geht, wer es kann, sonst wie bisher der Nächste.
+      const kann = ids.filter(k => (!B?.needs || st.units[k].thing === B.needs) && (!B?.only || [].concat(B.only).includes(st.units[k].id)) && (!B?.gives || B.needs || !st.units[k].thing));
+      const i = nearest(kann.length ? kann : ids, o.x + 0.5, o.y + 0.5);
+      // <<<
       send({ type: 'interact', unit: i, obj: o.id });
       for (const j of ids) if (j !== i) send({ type: 'move', unit: j, to: { x: o.x + 0.5, y: o.y + 0.5 } });
       return;
@@ -1596,7 +1601,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     g.fillStyle = PAPER; g.fillRect(x - 3, y, 2, 2); g.fillRect(x - 1, y + 2, 2, 2); g.fillRect(x + 1, y, 2, 2); g.fillRect(x + 3, y - 2, 2, 2);
   }
   function drawLegendObj(o, x, y) {
-    const D = st.legend[o.ch], n = D.n ?? ((D.gives && !D.goal) || D.oven ? Infinity : 1), s = D.tall ? 42 : 30, oy = D.tall ? y - 8 : y - 1;
+    const D = st.legend[o.ch], n = D.n ?? ((D.gives && !D.goal) || D.oven ? Infinity : 1), s = D.gross || (D.tall ? 42 : 30), oy = D.gross ? y + 14 - D.gross / 2 : D.tall ? y - 8 : y - 1; /* ibiza:missionen: gross = Bildgröße in Pixeln */
     const search = D.kind === 'search', art = D.art || (search ? 'q-kiste' : 'q-box'), spent = search ? o.open : o.count >= n;
     const user = st.units.find(u => u.busy?.kind === 'use' && u.busy.obj === o.id);
     shadow(x, y + 13, D.tall ? 30 : 24);
@@ -1617,7 +1622,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   function drawObjs() {
     for (const o of st.objs) {
-      const x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE;
+      const x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE + (o.weg ? Math.round(Math.sin(rt / 420 + o.id) * 2) : 0); // ibiza:missionen: Treibgut schaukelt
       if (hiddenDoor(o) || unsichtbar(st, o)) continue;
       if (o.kind === 'obj') { drawLegendObj(o, x, y); if (o.bangAt > st.time) fuseSpark(g, x + 10, y + 8, rt, clamp(1 - (o.bangAt - st.time) / st.legend[o.ch].fuse.ms)); } // v21: Lunte brennt
       else if (o.kind === 'soap') { if (!o.gone) { shadow(x, y + 8, 16); objArt('q-soap', x, y, 20); if ((rt / 900 + o.id * 0.3) % 1 < 0.2) bitmap(g, 'spark', x + 7, y - 7, 1, PAPER); } }

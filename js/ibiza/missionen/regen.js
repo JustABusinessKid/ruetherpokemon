@@ -14,8 +14,8 @@ export default {
   missions: [landUnter, rafting, ...abreise], enemies, themes: {},
   starts: [
     { id: 'missionen-landunter', mission: 'iw-landunter', name: 'Land unter in der Lobby', ort: 'lobby-palace.rezeption', platz: 'theke', i: 3, wenn: NASS,
-      text: 'Die Lobby läuft voll. Sechs Koffer und Hildegards Handtasche schwimmen Richtung Terrasse. Bis zu drei Rüthers.', sperre: 'Noch ist hier alles trocken. An einem Regentag sieht das anders aus.',
-      sats: 4000, wirkung: { flag: { 'missionen-lobby-gerettet': true }, ruf: { personal: 5, familie: 6 }, nass: 60, laune: 8, gib: { 'missionen-gummistiefel': 1 } }, tagebuch: 'Hochwasser in der Lobby. Sechs Koffer gerettet und eine Handtasche voller Brötchen.' },
+      text: 'Die Lobby läuft voll. Das ganze Gepäck und Hildegards Handtasche schwimmen Richtung Terrasse. Bis zu drei Rüthers.', sperre: 'Noch ist hier alles trocken. An einem Regentag sieht das anders aus.',
+      sats: 4000, wirkung: { flag: { 'missionen-lobby-gerettet': true }, ruf: { personal: 5, familie: 6 }, nass: 60, laune: 8, gib: { 'missionen-gummistiefel': 1 } }, tagebuch: 'Hochwasser in der Lobby. Zehn Koffer gerettet und eine Handtasche voller Brötchen.' },
     { id: 'missionen-rafting', mission: 'iw-rafting', name: 'Lobby-Rafting', ort: 'lobby-palace.eingang', platz: 'geraet', was: 'gepaeckwagen', wenn: NASS,
       text: 'Christian, eine Luftmatratze, vier Runden durch die Lobby. Allein gegen die Engländer oder zu zweit als Quest-Rennen.', sperre: 'Zum Raften fehlt noch etwas. Wasser. Komm an einem Regentag wieder.',
       sats: 4000, wirkung: { flag: { 'missionen-rafting-sieger': true }, ruf: { englaender: 6, personal: -1 }, nass: 80, laune: 12 }, tagebuch: 'Lobby-Rafting gewonnen. Christian besteht auf einem Pokal.' },
@@ -37,7 +37,7 @@ export default {
   },
   punkte: [ // die Welt danach
     { id: 'missionen-dankschild', ort: 'lobby-palace.rezeption', platz: 'geraet', name: 'Aushang der Rezeption', zeichen: 'stern', wenn: { flag: 'missionen-lobby-gerettet' },
-      rede: [{ einmal: 'immer', sagt: '„Wir danken den Gästen Rüther für sechs Koffer. Der siebte bekommt eine eigene Suchmeldung.“ Darunter klebt ein Umschlag.', wahl: [{ text: 'Umschlag aufmachen', sagt: 'Trinkgeld. Rückwärts.', wirkung: { sats: 500, laune: 4 } }] },
+      rede: [{ einmal: 'immer', sagt: '„Wir danken den Gästen Rüther für zehn Koffer. Der elfte bekommt eine eigene Suchmeldung.“ Darunter klebt ein Umschlag.', wahl: [{ text: 'Umschlag aufmachen', sagt: 'Trinkgeld. Rückwärts.', wirkung: { sats: 500, laune: 4 } }] },
         { sagt: '„Hochwasserstand“, darunter ein Strich an der Wand. Daneben hat jemand „Christian“ geschrieben, auf Kniehöhe.' }] },
     { id: 'missionen-siegerpodest', ort: 'lobby-palace.buehne', platz: 'buehne', name: 'Siegerpodest', zeichne: { form: 'pokal', farbe: '#F2C94C' }, wenn: { flag: 'missionen-rafting-sieger' },
       rede: [{ einmal: 'tag', sagt: 'Eine Dose auf einem Teller: der Lobby-Cup. Die Engländer haben unterschrieben. Alle mit „Kevin“.', wahl: [{ text: 'Auf den Sieg', wirkung: { pegel: 6, laune: 6, ruf: { englaender: 1 } }, sagt: 'Schmeckt nach Teppich und Ruhm.' }, { text: 'Stehen lassen', sagt: 'Er glänzt.' }] },

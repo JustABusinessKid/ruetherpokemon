@@ -55,16 +55,19 @@ test('Karten: Objekte, Wege und Standorte sind vom Start aus erreichbar, alle Bi
 const landUnter = (st, mitDamm) => u => {
   if (u.thing === 'koffer') return nimm(objs(st, 'w')[0]);
   if (u.thing === 'tasche') return nimm(objs(st, 'g')[0]);
-  if (u.thing === 'sandsack') return nimm(objs(st, 'e')[0].done ? objs(st, 't')[0] : objs(st, 'e')[0]);
+  if (u.thing === 'schrank') return nimm(objs(st, 'y')[0]);
+  if (u.thing === 'sandsack') return objs(st, 'e')[0].done && objs(st, 't')[0].done ? { type: 'throw', to: { x: u.x, y: u.y } } : nimm(objs(st, 'e')[0].done ? objs(st, 't')[0] : objs(st, 'e')[0]);
   if (u.thing === 'bier') return nimm(objs(st, 'v')[0]);
   const tasche = [...objs(st, 'h'), ...objs(st, 'v')][0];
-  if (mitDamm && u.i === 1 && !objs(st, 'e')[0].done) return nimm(objs(st, 's')[0]);
+  if (mitDamm && u.i === 1 && st.time < 60_000 && !objs(st, 'e')[0].done) return nimm(objs(st, 's')[0]);
   if (u.i === 2 && !tasche.count) return nimm(tasche.ch === 'v' ? objs(st, 'b')[0] : tasche);
+  const x = objs(st, 'x').find(o => !o.count), tr = st.units.find(q => q.thing === 'schrank');
+  if (u.i < 2 && (tr || x) && (tasche.count || u.i === 0 || tr)) return tr ? geh(objs(st, 'y')[0].x, objs(st, 'y')[0].y + 1) : u.i === 0 ? nimm(x) : weit(u, x) > 2 ? geh(x.x, x.y) : null; // Schrankkoffer zu zweit
   const c = objs(st, 'c').filter(o => !o.count && !o.verloren && !st.units.some(x => x !== u && (x.intent?.obj === o.id || x.busy?.obj === o.id))).sort((a, b) => weit(u, a) - weit(u, b))[0];
-  return c && objs(st, 'w')[0].count + st.units.filter(x => x.thing === 'koffer').length < 6 ? nimm(c) : null;
+  return c && objs(st, 'w')[0].count + st.units.filter(x => x.thing === 'koffer').length < 10 ? nimm(c) : null;
 };
 for (const vi of [0, 1]) test(`iw-landunter Variante ${vi}: lösbar, mit und ohne Sandsäcke`, () => {
-  for (const damm of [true, false]) { const st = starte('iw-landunter', vi); lauf(st, landUnter(st, damm)); erfolg(st, 'iw-landunter', vi); }
+  for (const damm of [true, false]) for (const seed of [7, 1, 2]) { const st = starte('iw-landunter', vi, seed); lauf(st, landUnter(st, damm)); erfolg(st, 'iw-landunter', vi); }
 });
 
 for (const vi of [0, 1]) test(`iw-rafting Variante ${vi}: vier Runden vor den Gegnern`, () => {
@@ -96,12 +99,13 @@ const tragen = (st, ziel) => u => {
 };
 for (const vi of [0, 1]) test(`iw-abreise-2 Variante ${vi}: zum Bus und zum Lieferhof`, () => {
   const st = starte('iw-abreise-2', vi);
-  lauf(st, tragen(st, () => { const b = objs(st, 'b')[0]; return b.done ? objs(st, 'l')[0] : b; }));
+  const mit = tragen(st, () => { const b = objs(st, 'b')[0]; return b.done ? objs(st, 'l')[0] : b; }), j = objs(st, 'j')[0];
+  lauf(st, u => (u.i === 4 && !j.done ? nimm(u.thing === 'karte' ? j : objs(st, u.thing === 'bier' ? 'r' : 'c')[0]) : u.thing === 'koffer' && objs(st, 'b')[0].done && !j.done && weit(u, objs(st, 'l')[0]) < 2.5 ? null : mit(u)));
   erfolg(st, 'iw-abreise-2', vi);
 });
 
 for (const vi of [0, 1]) test(`iw-abreise-3 Variante ${vi}: zwei halten, drei tragen`, () => {
-  const st = starte('iw-abreise-3', vi), [u0, u1] = objs(st, 'u').sort((a, b) => b.y - a.y), v = objs(st, 'v')[0], q = objs(st, 'q')[0], t = objs(st, 't')[0], k = objs(st, 'k')[0];
+  const st = starte('iw-abreise-3', vi), [u0, u1] = objs(st, 'u').sort((a, b) => b.y - a.y), v = objs(st, 'v')[0], q = objs(st, 'q')[0], t = objs(st, 't')[0], k = objs(st, 'k')[0], x = objs(st, 'x')[0];
   const an = (u, o) => (weit(u, o) > 1.4 ? geh(o.x, o.y) : null), draussen = u => u.y < 14;
   let phase = 0;
   lauf(st, u => {
@@ -113,6 +117,12 @@ for (const vi of [0, 1]) test(`iw-abreise-3 Variante ${vi}: zwei halten, drei tr
       return draussen(u) ? null : geh(36 - u.i, 13);
     }
     if (phase === 1) return u.i === 3 ? an(u, u1) : u.i === 4 && weit(st.units[3], u1) <= 1.6 ? geh(38, 12) : null;
+    if (!x.done) { // erst die Kurbel: alle suchen, der Finder braucht das Treppentor (zwei halten)
+      const f = st.units.find(y => y.thing === 'kurbel'), c = objs(st, 'c').filter(o => !o.open && !st.units.some(y => y !== u && (y.intent?.obj === o.id || y.busy?.obj === o.id))).sort((a, b) => weit(u, a) - weit(u, b))[0];
+      if (!f) return u.thing || !c ? null : nimm(c);
+      const [h1, h2] = st.units.filter(y => y !== f && y.thing !== 'koffer');
+      return u === f ? (weit(h1, v) <= 1.6 && weit(h2, q) <= 1.6 ? nimm(x) : null) : u === h1 ? an(u, v) : u === h2 ? an(u, q) : null;
+    }
     if (u.i === 3) return an(u, v); if (u.i === 4) return an(u, q); // je ein Hebel des Treppentors
     if (weit(st.units[3], v) > 1.6 || weit(st.units[4], q) > 1.6) return null;
     return u.i === 0 ? (st.units.slice(1, 3).every(x => weit(x, t) <= 2.8) || u.y > 7 ? nimm(t) : null) : an(u, t);

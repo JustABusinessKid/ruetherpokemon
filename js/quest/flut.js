@@ -16,9 +16,9 @@
 //   rest: { ch: 'k', wohin: 'w' }   so viele Sachen k müssen übrig bleiben, dass w noch voll wird, sonst gescheitert (Grund 'verlust')
 //   feld: 'pfad/flood.png'   Bild der Höhen (Außenkarte), sonst wird es aus hoehe gerechnet
 //   wetter: { rain, dark, storm } }   auch ohne Flut als mission.wetter; mission.frei = Innenkarte unter freiem Himmel (Dach)
-// Legende: flut: { rate: -0.04 } (wirkt, solange benutzt), { sofort: -0.08 } · leck: true (Wasser sprudelt, bis es dicht ist)
+// Legende: gross: 90 (Bildgröße) · flut: { rate: -0.04 } (wirkt, solange benutzt), { sofort: -0.08 } · leck: true (Wasser sprudelt, bis es dicht ist)
 //   treibt: { tempo, wege: [[[x, y], …], …], ende: 'kreis' | 'weg' | 'bleibt', sperre: 't' }   treibt auf dem Weg, der an seinem Feld beginnt; 'weg' = am Ende verloren, außer sperre ist erledigt
-//   nach: 'k', nachText (erst wenn alle k erledigt sind) · zu: 5, zuText (so viele müssen dabeistehen) · tor: { felder: [[x, y], …], r } (offen, solange jemand am Schalter steht) · resetbar: true
+//   nach: 'kb', nachText (erst wenn alle k und b erledigt sind) · zu: 5, zuText (so viele müssen dabeistehen) · tor: { felder: [[x, y], …], r } (offen, solange jemand am Schalter steht) · resetbar: true
 // Sachen: last: { r, mal: [allein, zu zweit, …], schwimmt }   Gegner: tore: true (fährt die Strecke), koeder: ms (hält beim Köder an)
 // mission.objective { type: 'tore', tore: [[x0, y0, x1, y1], …], runden } · mission.boeen { a, b, warn, v: [vx, vy], lee } · mission.haunebu { kommt } · mission.antritt [x, y]
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -153,7 +153,7 @@ export const gegnerTempo = (st, e, flying) => (!st.flut || flying ? 1 : e.opt.to
 export const helfer = (st, u) => { const L = last(st, u); return L ? { n: 1 + st.units.filter(x => x !== u && !x.down && !x.held && dist(x, u) <= (L.r ?? 2.2)).length, von: L.mal.length, schwimmt: !!L.schwimmt && tiefe(st, u.x, u.y) >= 0.12 } : null; };
 
 // ---------- gemeinsam anpacken, Halteschalter ----------
-export const vorher = (st, D) => !D.nach || st.objs.every(q => q.ch !== D.nach || q.done);
+export const vorher = (st, D) => !D.nach || st.objs.every(q => !q.ch || !D.nach.includes(q.ch) || q.done);
 export const dabei = (st, o) => st.units.filter(u => !u.down && !u.held && dist(u, mitte(o)) <= 2.9).length;
 function schalter(st, ev) {
   for (const ch of Object.keys(st.legend)) { // alle Schalter mit demselben Zeichen gehören zu einem Tor
