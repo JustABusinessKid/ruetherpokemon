@@ -5,7 +5,8 @@ import { BILD, DRAUSSEN, DRINNEN, jeTag, jeTagWirkung, vorn } from './hilfe.js';
 
 const HEFT = 'strand-programmheft', AUTO = 'strand-autogramme', URK = 'strand-urkunden';
 // Stellen als Felder (at): In Effekten filtert was die Stellen eines Orts, ort + platz + was: 'stern' fände also keine
-const PODIUM = { karte: 'out', at: [101.6, 81.93] }, LOBBY = { karte: 'lobby-palace', at: [13, 12] };
+// Vor dem Dach: Das Zeltdach der Bühne liegt als Deck-Ebene über den Figuren, auf den Podiumsstellen selbst wäre niemand zu sehen
+const PODIUM = { karte: 'out', at: [100, 80] }, LOBBY = { karte: 'lobby-palace', at: [13, 12] };
 const SHOW = { mo: 'zauber', di: 'musical', mi: 'gaeste', do: 'karaoke', fr: 'hypnose', sa: 'akrobatik', so: 'feuer' };
 const SHOW_NAME = { mo: 'Zaubershow mit Magier Fabuloso', di: 'Musicalnacht: zwölf Musicals in vierzig Minuten', mi: 'Gästeshow: Talente aus Reihe eins bis vierunddreißig',
   do: 'Karaoke mit Rico', fr: 'Hypnose mit Doktor Trance', sa: 'Akrobatik mit dem Trio Salto', so: 'Feuershow mit Ignacio' };
@@ -16,14 +17,14 @@ const buehne = (fx, extra = {}) => [
   ...(Object.keys(extra).length ? [{ wenn: { ort: ['the-stage', 'lobby-palace.buehne'] }, wirkung: extra }] : []),
 ];
 // auf die Bühne geholt: nur draußen, nur wer nah genug sitzt oder steht (vorn) bzw. sich eingetragen hat
-const holen = (wenn, sagt, tagebuch) => [{ wenn: [IM_THEATER, wenn], wirkung: { versetze: PODIUM, zustand: { 'strand-rampenlicht': 15 }, sagt, tagebuch, zaehle: 'strand-buehne', effekt: { ...PODIUM, art: 'jubelt', r: 14 }, ton: 'special' } }];
+const holen = (wenn, sagt, tagebuch) => [{ wenn: [IM_THEATER, wenn], wirkung: { versetze: { karte: 'out', at: [99, 81] }, zustand: { 'strand-rampenlicht': 15 }, sagt, tagebuch, zaehle: 'strand-buehne', effekt: { ...PODIUM, art: 'jubelt', r: 14 }, ton: 'special' } }];
 const stempel = jeTagWirkung(Object.fromEntries(Object.entries(SHOW).map(([wt, s]) => [wt, { sammle: { [HEFT]: `strand-p-${s}` } }])));
 
 // ---------- Künstler: warten an der Theaterbar, stehen auf der Bühne, sitzen danach wieder an der Bar ----------
 // Wer auf der Bühne steht: Plätze vergibt der Rahmen für alle Wochentage auf einmal, drei Bühnenstellen reichen also nicht für sieben
-// Shows. Deshalb ist der Auftritt eine Schlange, die nie bedient wird: Wer heute dran ist, steht vorn am Podium, ein Trio nebeneinander.
+// Shows, und sie liegen unter dem Zeltdach. Deshalb ist der Auftritt eine Schlange, die nie bedient wird: Wer heute dran ist, steht vorn am Podium, ein Trio nebeneinander.
 const AUFTRITT = { ab: ['23:59', '00:30'], abstand: 1.75, richtung: [0.65, -0.76], ort: 'the-stage', laenge: 3 };
-const schlangen = { 'strand-podium': { ...AUFTRITT, kopf: { ort: 'the-stage', platz: 'buehne', i: 1 } }, 'strand-podium-trio': { ...AUFTRITT, kopf: { ort: 'the-stage', platz: 'buehne', i: 0 } },
+const schlangen = { 'strand-podium': { ...AUFTRITT, kopf: PODIUM }, 'strand-podium-trio': { ...AUFTRITT, kopf: { karte: 'out', at: [99, 82] } },
   'strand-podium-lobby': { ...AUFTRITT, ort: 'lobby-palace.buehne', richtung: [1, 0], abstand: 1.3, kopf: { ort: 'lobby-palace.buehne', platz: 'buehne' } } };
 const WARTET = 'wartet auf den Auftritt', SPIELT = 'steht auf der Bühne', REGEN = 'spielt in der Lobby', DANACH = 'sitzt nach der Show an der Bar';
 function kuenstler({ id, name, bild, tage, n, bewegt, licht = [], vorher, oben, lobby, danach, groll }) {
@@ -117,8 +118,8 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '08:45', ort: 'kids.anmeldung', platz: 'personal', tut: 'nimmt Kinder an' }, { von: '10:00', ort: 'kids.mini-club', platz: 'geraet', was: 'basteltisch', tut: 'bastelt Muschelketten' },
       { von: '12:00', ort: 'kids.junior-club', tut: 'startet das Kino' }, { von: '13:00', weg: true }, { von: '15:00', ort: 'kids.mini-club', platz: 'geraet', was: 'staffelei', tut: 'schminkt Kinder' },
       { von: '16:30', ort: 'kids.anmeldung', tut: 'probt die Minidisco' },
-      { von: '16:55', ort: 'the-stage', platz: 'buehne', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' },
-      { von: '18:05', ort: 'kids.anmeldung', platz: 'personal', tut: 'gibt Kinder zurück' }, { von: '19:15', weg: true }],
+      { von: '16:55', schlange: 'strand-podium-trio', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' },
+      { von: '18:04', ort: 'kids.anmeldung', platz: 'personal', tut: 'gibt Kinder zurück' }, { von: '18:05', ort: 'kids.anmeldung', platz: 'personal', tut: 'gibt Kinder zurück' }, { von: '19:15', weg: true }],
     nah: [{ wenn: { flag: 'strand-viktor-da', tut: 'gibt Kinder zurück' }, r: 5, sagt: 'Sie holen den Großen ab? Er wartet schon.', einmal: 'tag' },
       { wenn: { zustand: 'betrunken', bei: 'kids' }, r: 4, sagt: 'Die Bar ist drüben. Hier gibt es Apfelschorle.', einmal: 'tag', wirkung: { ruf: { personal: -1 } } }],
     plausch: [['Wer hat den Kleber gegessen?', '*winkt ab*'], { wenn: { ereignis: 'strand-minidisco' }, zeilen: ['Und links! Und rechts!', '*wackelt mit dem Schnabel*'] }],
@@ -150,7 +151,7 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'kids.anmeldung', platz: 'geraet', was: 'maskottchen', als: { bewegt: 'winkt' }, tut: 'winkt am Eingang' },
       { von: '11:00', runde: ['kinder-terrasse', 'spielplatz', 'kinder-liegewiese'], takt: 20, wenn: DRAUSSEN, als: { bewegt: 'winkt' }, tut: 'verteilt Programmzettel' }, { von: '11:00', ort: 'kids.mini-club', als: { bewegt: 'winkt' }, tut: 'winkt im Mini Club' },
       { von: '13:00', weg: true }, { von: '15:30', ort: 'kids.anmeldung', platz: 'geraet', was: 'maskottchen', als: { bewegt: 'winkt' }, tut: 'winkt am Eingang' },
-      { von: '16:55', ort: 'the-stage', platz: 'buehne', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '18:05', weg: true }],
+      { von: '16:55', schlange: 'strand-podium-trio', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '18:04', weg: true }, { von: '18:05', weg: true }],
     nah: [{ wenn: { zustand: ['betrunken', 'voll'] }, r: 3, flieht: 5, sagt: '*weicht aus*', einmal: 'besuch' }, { wenn: { tut: 'verteilt Programmzettel' }, r: 4, kommt: true, sagt: '*winkt mit einem Zettel*', einmal: 'tag', wirkung: { gib: { 'strand-programmzettel': 1 } } },
       { r: 3, sagt: '*winkt*', einmal: 'besuch' }],
     rede: [{ sagt: 'Der Flamingo sagt nichts. Er winkt. Aus dem Bauch schaut ein Gesicht, das seit sechs Stunden schwitzt.', wahl: [
@@ -225,9 +226,9 @@ const punkte = [
   block('vorn', 'Reihe 1 bis 8', [99, 79], { spaet: true, ruf: 0.3, text: 'Reihe eins bis acht. Von hier sieht man den Schweiß, und wer hier sitzt, wird gesehen.' }),
   block('mitte', 'Reihe 9 bis 20', [97, 78], { ruf: 0.45, text: 'Die Mitte. Gute Sicht, kein Risiko. Der Platz für Leute mit Rückfahrkarte.' }),
   block('hinten', 'Reihe 21 bis 34', [93, 75], { ruf: 0.65, text: 'Ganz hinten. Die Bar ist nah, die Bühne weit, und niemand weiß, wer gerufen hat.' }),
-  { id: 'strand-tanzflaeche', karte: 'out', at: [100, 81], name: 'Tanzfläche', zeichen: 'musik', wenn: { ereignis: 'strand-minidisco', wetter: 'schoen' }, rede: tanz },
+  { id: 'strand-tanzflaeche', karte: 'out', at: [97, 82], name: 'Tanzfläche', zeichen: 'musik', wenn: { ereignis: 'strand-minidisco', wetter: 'schoen' }, rede: tanz },
   { id: 'strand-tanzflaeche-innen', ort: 'kids.anmeldung', platz: 'theke', i: 3, name: 'Tanzfläche', zeichen: 'musik', wenn: { ereignis: 'strand-minidisco', nicht: { wetter: 'schoen' } }, rede: tanz },
-  { id: 'strand-anmeldeliste', karte: 'out', at: [101, 84], name: 'Liste am Bühnenrand', zeichen: 'karte', wenn: { ereignis: 'strand-einlass', tag: ['mi', 'do'], wetter: 'schoen', einmal: 'strand-angemeldet' },
+  { id: 'strand-anmeldeliste', karte: 'out', at: [97, 84], name: 'Liste am Bühnenrand', zeichen: 'karte', wenn: { ereignis: 'strand-einlass', tag: ['mi', 'do'], wetter: 'schoen', einmal: 'strand-angemeldet' },
     tun: { wirkung: { einmal: 'strand-angemeldet', tagebuch: 'In die Liste am Bühnenrand eingetragen.' }, sagt: 'Eingetragen. Nummer sieben von sieben. Zurück kann man nicht.' } },
   { id: 'strand-lobbyshow', ort: 'lobby-palace.buehne', platz: 'sitz', name: 'Regenprogramm', zeichen: 'musik', wenn: { ereignis: 'strand-show', nicht: { wetter: 'schoen' } },
     rede: [{ sagt: k => `Die Show ist wegen des Wetters in der Lobby. Heute: ${SHOW_NAME[['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'][k.l.wt]]}. Kleiner, lauter, trockener.`, wahl: [{ text: 'Zuschauen', tun: { aktivitaet: 'strand-zuschauen-lobby' } }, { text: 'Später' }] }] },

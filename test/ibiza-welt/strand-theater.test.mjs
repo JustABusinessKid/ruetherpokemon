@@ -23,7 +23,7 @@ for (const [tag, [show, wer]] of Object.entries(SHOWS)) test(`Show am ${tag}: an
   T.vor(4);
   assert.ok(da(T, 'the-stage', x => vonMir(x) && publikum(x)) > 90, 'die Reihen sind voll');
   const k = T.welt.figuren.figs.find(f => f.def.id === wer), p = F.stand(T.welt.figuren, k, T.welt.lage);
-  assert.ok(p.e.ort === 'the-stage' && Math.hypot(p.x - 102, p.y - 82.5) < 2.5 && p.e.als.bewegt, 'der Künstler steht auf der Bühne und bewegt sich');
+  assert.ok(p.e.ort === 'the-stage' && Math.hypot(p.x - 100.5, p.y - 80.5) < 2.5 && p.e.als.bewegt, 'der Künstler steht auf der Bühne und bewegt sich');
   T.welt.takt(600);
   assert.ok(T.e.kulisse?.musik, 'die Show ist zu hören');
   // jeder Augenblick dieser Show findet statt und tut etwas auf der Bühne

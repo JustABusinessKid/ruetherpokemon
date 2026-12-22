@@ -187,7 +187,7 @@ const karten = { 'strand-micha': { name: 'PC Sale, Außenstelle Strand', ort: 's
 
 export default {
   figuren, punkte, karten,
-  schlangen: { 'strand-micha-kunden': { kopf: { at: [43, 196] }, ort: 'strand-palace', richtung: [0, -1], ab: ['15:10', '17:00'], takt: 14, laenge: 6 } },
+  schlangen: { 'strand-micha-kunden': { kopf: { at: [43, 196] }, ort: 'strand-palace', richtung: [1, 0], ab: ['15:10', '17:00'], takt: 14, laenge: 6, abstand: 1.1 } },
   dinge: {
     'strand-brille': { name: 'Designerbrille', text: 'Ein Bügel länger als der andere. Handarbeit.', platz: 'augen', tags: ['sonnenbrille'], stapel: 1, bild: BILD('brille'), zeichne: { form: 'brille', farbe: '#F2C94C' } },
     'strand-brille-kaputt': { name: 'Kaputte Brille', text: 'Jetzt ein Monokel. Der Verkäufer steht auf Umtausch wie andere auf Regen.', stapel: 1, bild: BILD('brille') },
