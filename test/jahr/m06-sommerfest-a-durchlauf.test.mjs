@@ -102,11 +102,19 @@ test('Grillkohle: Hildegard mit dem Schlauch löscht einen brennenden Baum wiede
   steps(st, 3200, [{ type: 'interact', unit: 0, obj: dry.id }]);
   assert.equal(st.objective.done, 1);
   place(u, 3, 25);
-  const ev = steps(st, 30_000);
+  // Zusammenführung: Seit dem Block jahr:m04-ostern-a in js/quest/engine.js (spotFires) löscht Hildegard einen Baum nach dem anderen, und
+  // die zwei Bäume stecken sich wieder an. Der Stand nach festen 30 s hängt deshalb am Takt; geprüft wird der Moment des Löschens selbst.
+  const ev = [], brennt = () => [dry, at(st, 37, 12)].filter(o => o.done).length;
+  let geloescht = null;
+  for (let t = 0; t < 30_000 && !geloescht; t += T) {
+    const vorher = [st.objective.done, brennt()], e = tick(st, T, []);
+    ev.push(...e);
+    if (e.some(x => x.type === 'doused')) geloescht = { vorher, nachher: [st.objective.done, brennt()] };
+  }
   assert.ok(ev.some(e => e.type === 'fireSpread'), 'inzwischen brennt der nasse Nachbar mit');
   assert.ok(ev.some(e => e.type === 'fireSpotted' && /Garten|zündelt|Lagerfeuer/.test(e.say)), 'Hildegard sieht das Feuer und sagt ihren Spruch');
-  assert.ok(ev.some(e => e.type === 'doused'));
-  assert.deepEqual([st.objective.done, [dry, at(st, 37, 12)].filter(o => o.done).length], [1, 1], 'einer von beiden ist wieder aus');
+  assert.ok(geloescht, 'Hildegard löscht');
+  assert.deepEqual([geloescht.vorher, geloescht.nachher], [[2, 2], [1, 1]], 'einer von beiden ist wieder aus, das Ziel zählt live mit');
 });
 
 // ---------- Woche 2: Das Planschbecken ----------

@@ -63,6 +63,8 @@ const hasItem = (save, m) => !m.needsItem || save.items?.[m.needsItem] >= 1;
 // >>> jahr:m05-mai-a  Warum: Der Mai-Plan verlangt das Bollerwagen-Rennen „im vorhandenen Quest-Rennen-Modus“ (zwei Spieler, dieselbe
 // Strecke). Die Lobby kannte nur die Haunebu-Quests. Event-Missionen mit race: { from, to } in den Missionsdaten (EVENT_BY_ID) stehen
 // in diesem Zeitraum zusätzlich in der Liste des Quest-Rennens (nie im Koop); davor und danach kennt die Lobby sie nicht.
+// Zusammenführung: dieselbe Stelle hatte m07-splash-a mit dem Feld lobby: [von, bis] gebaut; es gilt race: { from, to } für alle
+// (m05-rennen, m07-tretboot, m09-kanu; Test test/jahr/naehte.test.mjs).
 const raceTag = (s, ende) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d + (ende ? 1 : 0)).getTime(); };
 export const raceExtra = (t = now()) => Object.values(EVENT_BY_ID).filter(m => m?.race?.from && +t >= raceTag(m.race.from) && (!m.race.to || +t < raceTag(m.race.to, true)));
 const raceMission = (id, mode) => MISSION_BY_ID[id] || (mode === 'race' && raceExtra().find(m => m.id === id)) || null;

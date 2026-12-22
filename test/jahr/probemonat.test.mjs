@@ -30,6 +30,12 @@ import { pruefeA, pruefeB } from './hilfe.mjs';
 const base = { missions: MISSIONS.length, arenas: ARENAS.length, core: CORE_ARENAS.length, ach: ACHIEVEMENTS.length, quest: Object.keys(QUEST_SATS).length, event: Object.keys(EVENT_SATS).length };
 const PROBE = J.installMonth({ id: 'm99-probe', name: 'Probemonat', from: '2027-08-01', to: '2027-08-31', a, b });
 const at = s => setClock(new Date(s));
+// Der Probemonat liegt im August, dem einzigen Monat ohne Jahresplan. An seinen Rändern und danach liefern die echten Monate eigene
+// Einträge in dieselben Listen (Juli und September im Fenster, dazu alles Dauerhafte: Erfolge, Dex-Zeilen, Arenen, hq-Missionen, Patches).
+// eigen() nimmt aus einer Liste, was dem Probemonat gehört (Feld jahr oder monat, sonst Kennung m99-…).
+const eigen = list => list.filter(x => (x.jahr || x.monat || x.id || '').startsWith('m99-'));
+// alles, was die Monate im Fenster zeigen, ungefiltert (für den Stand, bevor irgendein Monat begonnen hat)
+const sicht = save => [EXT.achievements().length, EXT.shop(save).length, EXT.stop(), EXT.item('supercoin'), EXT.band(), EXT.price(), EXT.hq().length, EXT.dexRows(save).length, EXT.board().length];
 const rng = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const F = (id, level = 5) => makeFighter(RUETHER_BY_ID[id], { uid: id, id, rarity: 'normal', level });
 function fresh() {
@@ -68,16 +74,27 @@ test('1 Zeitfenster: vor dem Start ist nichts sichtbar; Teilfenster, einzelne Ta
   let z = J.zeit(PROBE);
   assert.deepEqual({ aktiv: z.aktiv, gestartet: z.gestartet }, { aktiv: false, gestartet: false });
   assert.equal(J.arenasNow().some(x => x.jahr === 'm99-probe'), false);
-  assert.deepEqual([EXT.achievements().length, EXT.shop(save).length, EXT.stop(), EXT.item('supercoin'), EXT.band(), EXT.price(), EXT.hq().length, EXT.dexRows(save).length, EXT.board().length], [0, 0, null, null, null, 1, 0, 0, 0]);
-  assert.deepEqual(J.spawnRules(), { skins: [], weights: null, double: false });
-  assert.deepEqual([J.look().ids.includes('m99-probe'), J.look().news], [false, []]);
+  // eine Minute vor dem Start (am 31.7. läuft der Juli): nichts vom Probemonat, weder in den Listen noch als Stop, Artikel, Kopfzeile, Ticker
+  assert.deepEqual([eigen(EXT.achievements()), eigen(EXT.shop(save)), eigen(EXT.hq()), eigen(EXT.dexRows(save)), eigen(J.spawnRules().skins), eigen(J.sections())], [[], [], [], [], [], []]);
+  assert.deepEqual([EXT.stop()?.name === 'Hot-Dog-Stand', EXT.item('supercoin')?.name === 'Kamelle', EXT.band()?.title === 'Probe-Sale', J.spawnRules().weights?.hildegard === 3, J.look().ids.includes('m99-probe'), J.look().news.includes('Probe-Index: plus 70 Prozent.')],
+    [false, false, false, false, false, false]);
+  const brett = () => EXT.board().map(f => f({ x: { depot: 5 } })).includes('Depot 5');
+  assert.equal(brett(), false);
   assert.equal(J.eventVisible(PROBE, a.events[0]), false);
-  assert.deepEqual(J.checkAchievements(Object.assign(fresh(), { questLog: { 'm99-glocke': { done: true } } })), [], 'Erfolge gibt es erst ab dem Start');
+  assert.deepEqual(eigen(J.checkAchievements(Object.assign(fresh(), { questLog: { 'm99-glocke': { done: true } } }))), [], 'Erfolge gibt es erst ab dem Start');
+  assert.deepEqual(J.bossDef('stefan'), J.bossDef('stefan', new Date('2027-07-15T12:00')), 'der Patch des Probemonats (ab 11.8.) wirkt noch nicht');
+  // und bevor irgendein Monat begonnen hat (6.1.2027, der Januar beginnt am 7.1.): das Ganze ungefiltert, das Spiel zeigt nichts von den Monaten
+  at('2027-01-06T23:59');
+  assert.deepEqual(sicht(save), [0, 0, null, null, null, 1, 0, 0, 0]);
+  assert.deepEqual(J.spawnRules(), { skins: [], weights: null, double: false });
+  assert.deepEqual([J.look().ids, J.look().news], [[], []]);
+  assert.deepEqual(J.checkAchievements(Object.assign(fresh(), { questLog: { 'm99-glocke': { done: true }, 'm01-glocke': { done: true } } })), []);
   assert.deepEqual(J.sections(), []);
   assert.equal(J.bossDef('stefan'), BOSSES.stefan);
   at('2027-08-01T00:00');
   z = J.zeit(PROBE);
   assert.deepEqual({ aktiv: z.aktiv, teil: z.teil, tag: z.tag }, { aktiv: true, teil: { markt: true, finale: false }, tag: { glockentag: false } });
+  assert.equal(brett(), true, 'mit dem Start kommt die Ranglisten-Spalte des Probemonats dazu');
   at('2027-08-08T12:00'); assert.equal(J.zeit(PROBE).tag.glockentag, true);
   at('2027-08-10T23:59'); assert.equal(J.zeit(PROBE).teil.markt, true, 'das Enddatum gehört dazu');
   at('2027-08-11T00:00'); assert.equal(J.zeit(PROBE).teil.markt, false);
@@ -147,9 +164,9 @@ test('3 Missionen, Gegnertypen, Schauplätze, Gegenstände, Belohnungstabellen, 
   assert.equal(EXT.bg('m99-parkett'), 'art/bg-bank.png');
   assert.deepEqual(questSats('m99-glocke'), { coin: 0, base: 400, done: 0 });
   assert.deepEqual(questSats('m99-dauer'), { coin: 0, base: 12_000, done: 0 }, 'die dauerhafte Mission zahlt wie eine Haunebu-Quest');
-  assert.deepEqual(EXT.hq().map(m => m.id), ['m99-dauer']);
-  at('2029-01-01T10:00'); assert.deepEqual(EXT.hq().map(m => m.id), ['m99-dauer'], 'bleibt für immer in der Haunebu-Quest-Liste');
-  at('2027-08-02T10:00'); assert.deepEqual(EXT.hq(), [], 'aber nicht vor ihrem Termin');
+  assert.deepEqual(eigen(EXT.hq()).map(m => m.id), ['m99-dauer']);
+  at('2029-01-01T10:00'); assert.deepEqual(eigen(EXT.hq()).map(m => m.id), ['m99-dauer'], 'bleibt für immer in der Haunebu-Quest-Liste');
+  at('2027-08-02T10:00'); assert.deepEqual(eigen(EXT.hq()), [], 'aber nicht vor ihrem Termin');
   // die Event-Fähigkeit gehört dem Spieler erst nach der Belohnung, dann nur Hildegard
   assert.equal(visiblePool(save, 'hildegard').includes('m99-kuss'), false);
   J.applyReward(save, PROBE, { ability: 'm99-kuss' });
@@ -186,9 +203,10 @@ test('4 Arenen und Bosse: nur im Fenster oder dauerhaft, Level-Namen, Gegner nac
   assert.equal(RUETHER_BY_ID.christian.attacks[2].damage, 20, 'die Grunddaten bleiben');
   const same = [F('christian')]; assert.equal(J.modTeam(same, { hp: 1, reward: 1, power: 1 }), same, 'ohne Faktoren bleibt das Team dasselbe Objekt');
   // Patch an einem alten Boss ab Datum: fünfte Lade-Attacke und Sprüche
-  assert.equal(J.bossDef('stefan').charged.length, 4);
+  const vorher = J.bossDef('stefan').charged.length; // Grunddaten plus dauerhafte Patches der echten Monate
+  assert.ok(vorher >= BOSSES.stefan.charged.length);
   at('2027-08-11T10:00');
-  assert.deepEqual(J.bossDef('stefan').charged.map(c => c.name).slice(-1), ['Empfehlung des Hauses']);
+  assert.deepEqual([J.bossDef('stefan').charged.length, J.bossDef('stefan').charged.map(c => c.name).slice(-1)], [vorher + 1, ['Empfehlung des Hauses']]);
   assert.equal(BOSSES.stefan.charged.length, 4, 'die Grunddaten bleiben');
   J.look();
   const said = new Set(); for (let i = 0; i < 200; i++) said.add(pickLine('stefan', 'fight'));
@@ -271,14 +289,17 @@ test('6 Deko im Fenster: Stops, Artikelnamen, Shop-Einträge und Preisregel, Spa
   J.decoTap(deco[1]);
   assert.equal(save.jahr['m99-probe'].inv.ei, 1);
   at('2027-09-05T10:00');
-  assert.deepEqual([EXT.stop(), EXT.shop(save), J.deco({ lat: 51, lon: 7 }), J.look().ids.includes('m99-probe'), EXT.price()], [null, [], [], false, 1], 'nach dem Fenster ist die Deko weg');
+  // nach dem Fenster (am 5.9. läuft der September mit eigenem Stop und eigener Deko): vom Probemonat ist nichts mehr da
+  assert.deepEqual([EXT.stop()?.name === 'Hot-Dog-Stand', eigen(EXT.shop(save)), eigen(J.deco({ lat: 51, lon: 7 })), J.look().ids.includes('m99-probe'), EXT.band()?.title === 'Probe-Sale', J.buyShop(save, 'm99-brief', 1).ok],
+    [false, [], [], false, false, false], 'nach dem Fenster ist die Deko weg');
   assert.equal(log.filter(x => x.startsWith('toast')).length, 0);
 });
 
 test('7 Erfolge eines Monats: eigene Liste, erst ab dem Start sichtbar und prüfbar, zählen nicht in die alten', () => {
   const save = fresh(); env(save);
   at('2027-08-03T10:00');
-  assert.deepEqual(EXT.achievements().map(x => x.id), ['m99-glocke', 'm99-bulle', 'm99-reich']);
+  assert.deepEqual(eigen(EXT.achievements()).map(x => x.id), ['m99-glocke', 'm99-bulle', 'm99-reich']);
+  assert.deepEqual(EXT.achievements().map(x => x.id).slice(-3), ['m99-glocke', 'm99-bulle', 'm99-reich'], 'jeder Monat hängt seine Liste hinten an');
   assert.equal(EXT.achievements().some(x => 'when' in x), false);
   assert.deepEqual(J.checkAchievements(save, 77), []);
   save.questLog['m99-glocke'] = { done: true }; save.arenaMastered['m99-statue'] = true;
@@ -293,10 +314,17 @@ test('7 Erfolge eines Monats: eigene Liste, erst ab dem Start sichtbar und prüf
 });
 
 test('8 System eines Monats: eigener Teil im Spielstand mit Prüfung beim Laden, Sekundentakt, Ereignisse, schmale Schnittstelle', () => {
+  { // bevor irgendein Monat begonnen hat (6.1.2027), bleibt der ganze Spielstand unberührt
+    const s0 = fresh(); env(s0); at('2027-01-06T10:00');
+    J.tick(); J.emit('catch', { id: 'viktor' });
+    assert.equal(s0.jahr, undefined);
+  }
   const save = fresh(), log = env(save, { online: { live: true, sendExt: (k, d) => { log.push(`send:${k}:${JSON.stringify(d)}`); return Promise.resolve({}); }, ext: () => ({ box: {} }), players: () => [{ id: 'x', nickname: 'BTC' }], postEvent: (k, t) => log.push(`feed:${k}:${t}`) } });
+  // am 20.7. läuft der Juli und führt seinen eigenen Stand: vom Probemonat ist nichts im Spielstand
   at('2027-07-20T10:00');
   J.tick(); J.emit('catch', { id: 'viktor' });
-  assert.equal(save.jahr, undefined, 'vor dem Start läuft nichts und der Spielstand bleibt unberührt');
+  assert.equal(save.jahr?.['m99-probe'], undefined, 'vor dem Start läuft nichts und der Spielstand bleibt unberührt');
+  log.length = 0;
   at('2027-08-03T10:00');
   J.tick(); J.tick();
   J.emit('catch', { id: 'viktor', rarity: 'normal' }); J.emit('stop', { id: 's1' }); J.emit('pos', { lat: 1, lon: 2, real: true }); J.emit('pos', { lat: 1, lon: 2, real: false }); J.emit('day', { day: '2027-08-03' });

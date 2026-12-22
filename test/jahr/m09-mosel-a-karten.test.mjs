@@ -171,13 +171,13 @@ test('m09 A: Kapitel, Besetzung, Freischaltung des Finales und Belohnungen (4.00
   // Scheitern zahlt nichts und schaltet nichts frei
   let r = J.finishMission(save, 'm09-wohnwagen', { result: 'fail', score: 0 });
   assert.deepEqual([r.reward.sats, r.first, save.sats], [0, false, 0]);
-  // erste Mission: 4.000 Sats und zwei Postkarten-Motive, das Finale geht auf
+  // erste Mission: 4.000 Sats und eine Blanko-Postkarte, das Finale geht auf
   r = J.finishMission(save, 'm09-wohnwagen', ok, rng(3));
-  assert.deepEqual([r.reward.sats, r.first, save.sats, save.jahr['m09-mosel'].inv.postkarte], [4000, true, 4000, 2]);
-  assert.deepEqual(r.gained.map(g => [g.title, g.lines]), [['Wohnwagen einparken', ['+2 Postkarten-Motive']]]);
+  assert.deepEqual([r.reward.sats, r.first, save.sats, save.jahr['m09-mosel'].inv.postkarte], [4000, true, 4000, 1]);
+  assert.deepEqual(r.gained.map(g => [g.title, g.lines]), [['Wohnwagen einparken', ['+1 Blanko-Postkarte']]]);
   assert.equal(J.missionState(save, M, EV, 'm09-flammen'), 'open');
   r = J.finishMission(save, 'm09-wohnwagen', ok);
-  assert.deepEqual([r.reward.sats, r.gained.length, save.jahr['m09-mosel'].inv.postkarte], [400, 0, 2], 'noch einmal: 10 %, keine zweiten Postkarten');
+  assert.deepEqual([r.reward.sats, r.gained.length, save.jahr['m09-mosel'].inv.postkarte], [400, 0, 1], 'noch einmal: 10 %, keine zweite Postkarte');
   // Kapitel 1 geschafft: ein epischer Camping-Rüther (die Variante legt Agent B an; ohne sie kommt er ohne Variante)
   const box = save.box.length;
   r = J.finishMission(save, 'm09-duschpflicht', ok, rng(5));
@@ -185,20 +185,20 @@ test('m09 A: Kapitel, Besetzung, Freischaltung des Finales und Belohnungen (4.00
   assert.equal(save.box.length, box + 1);
   assert.equal(save.box.at(-1).rarity, 'episch');
   assert.ok([undefined, 'camping'].includes(save.box.at(-1).skin));
-  // Kapitel 2: 3.000 Sats und zwei Motive
+  // Kapitel 2: 3.000 Sats und eine Blanko-Postkarte
   J.finishMission(save, 'm09-fruehsport', ok);
   const s0 = save.sats; r = J.finishMission(save, 'm09-kiosk', ok);
   assert.equal(save.sats - s0, 4000 + 3000);
-  assert.deepEqual(r.gained.at(-1).lines, ['+3.000 Sats', '+2 Postkarten-Motive']);
+  assert.deepEqual(r.gained.at(-1).lines, ['+3.000 Sats', '+1 Blanko-Postkarte']);
   // Federweißer bringt Christians Event-Fähigkeit
   assert.equal(visiblePool(save, 'christian').includes('m09-schoppen'), false);
   J.finishMission(save, 'm09-weinlese', ok);
   r = J.finishMission(save, 'm09-federweisser', ok, rng(8));
-  assert.deepEqual(r.gained[0].lines, ['+2 Postkarten-Motive', 'Neue Fähigkeit: Ein Schoppen Federweißer']);
+  assert.deepEqual(r.gained[0].lines, ['+1 Blanko-Postkarte', 'Neue Fähigkeit: Ein Schoppen Federweißer']);
   assert.deepEqual([visiblePool(save, 'christian').includes('m09-schoppen'), visiblePool(save, 'micha').includes('m09-schoppen')], [true, false]);
   assert.equal(equipAbility(save, 'christian', 'm09-schoppen').ok, true);
   assert.deepEqual(loadoutFor(save, 'christian')[2], { id: 'm09-schoppen', level: 1 });
-  // Finale: 12.000, vier Motive, Kapitel 4 (zwei Super-Münzen, zwei Motive) und der legendäre Camping-Rüther nach Wahl
+  // Finale: 12.000, zwei Blanko-Postkarten, Kapitel 4 (zwei Super-Münzen, eine Blanko-Postkarte) und der legendäre Camping-Rüther nach Wahl
   J.finishMission(save, 'm09-kanu', ok);
   assert.equal(J.pendingPick(save), null);
   const s1 = save.sats, coins = save.items.supercoin || 0;
@@ -206,7 +206,7 @@ test('m09 A: Kapitel, Besetzung, Freischaltung des Finales und Belohnungen (4.00
   assert.equal(save.sats - s1, 12_000);
   assert.deepEqual(r.gained.map(g => [g.title, !!g.final]), [['Mosel in Flammen', false], ['Kapitel geschafft: Auf dem Fluss', false], ['Weinlese an der Mosel: alles geschafft', true]]);
   assert.equal((save.items.supercoin || 0) - coins, 2);
-  assert.equal(save.jahr['m09-mosel'].inv.postkarte, 7 * 2 + 4 + 2 + 2, '22 Motive aus Missionen und Kapiteln');
+  assert.equal(save.jahr['m09-mosel'].inv.postkarte, 7 * 1 + 2 + 1 + 1, '11 Blanko-Postkarten aus Missionen und Kapiteln: die Hälfte der 22 Fang-Motive von B, Fänge bleiben nötig (test/jahr/naehte.test.mjs)');
   const p = J.pendingPick(save);
   assert.deepEqual({ monat: p.monat, rarity: p.pick.rarity, n: p.options.length }, { monat: 'm09-mosel', rarity: 'legendaer', n: 5 });
   const inst = J.claimPick(save, 'm09-mosel', 'viktor');
@@ -216,7 +216,7 @@ test('m09 A: Kapitel, Besetzung, Freischaltung des Finales und Belohnungen (4.00
   // nach dem Fenster bleibt das Erspielte
   at('2027-10-05T12:00');
   assert.equal(save.questLog['m09-flammen'].done, true);
-  assert.equal(save.jahr['m09-mosel'].inv.postkarte, 22);
+  assert.equal(save.jahr['m09-mosel'].inv.postkarte, 11);
   setClock(null);
 });
 

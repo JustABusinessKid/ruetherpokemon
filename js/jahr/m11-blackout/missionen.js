@@ -28,6 +28,11 @@ function kerze(g, t, st, x, y, K) {            // Wohnung: Beistelltisch mit dre
   p('#5a3a24', 6, 11, 4, 4); p('#8a5d36', 4, 10, 8, 1);
   for (const [a, b] of [[5, 6], [8, 4], [10, 7]]) { p('#f4e8c8', a, b, 1, 10 - b); p('#E0A52B', a, b - 2, 1, 2); p('#F2C94C', a, b - 2, 1, 1); }
 }
+// Zusammenführung: Laut Plan bringt ein geschafftes Werk den Stadtteil für beide Spieler ans Netz. Das Finale hängt deshalb nicht an den
+// eigenen sieben Missionen (needs), sondern am gemeinsamen Netz-Stand von B: sys.netz (b/system.js netzTick, im Spielstand) bzw. das
+// Online-Fach m11-netz, Merker = Kennung des Werks ohne „m11-werk-“. Ohne Online-Welt und ohne Stand von B zählen die eigenen Missionen.
+export const NETZ_ART = 'm11-netz';
+export const amNetz = c => WERKE.every(q => { const k = q.id.replace('m11-werk-', ''); return c.done(q.id) || c.sys?.netz?.[k] === true || !!c.fach(NETZ_ART)?.[k]; });
 const KEGEL = { cone: '#F2C94C', coneK: 1.7 };   // Taschenlampen: gelbe Kegel mit Rand
 
 export default {
@@ -63,11 +68,13 @@ export default {
     intro: 'Seit dem 1.11., null Uhr, ist alles dunkel. Christians Mega-Farm in Hildegards Keller hat das Verbundnetz leergesaugt. Christian sagt dazu nur: „Hashrate läuft aber.“',
     chapters: [
       { id: 'netz', title: 'Netz zurück', text: 'Jedes Umspannwerk, in dem drei Regler auf Sollwert stehen, holt einen Stadtteil zurück ans Netz.',
-        missions: WERKE.map(q => q.id), reward: { ruether: { rarity: 'legendaer', skin: 'grubenlampe', id: 'choice' } } },
+        // Zusammenführung: Den legendären Grubenlampen-Rüther für alle sieben Stadtteile vergibt B (welt.js system.tick), weil der Fortschritt
+        // beiden Spielern gehört. Hier stand dieselbe Belohnung noch einmal als Kapitel-Belohnung: gestrichen, sonst gäbe es zwei.
+        missions: WERKE.map(q => q.id) },
       { id: 'zuhause', title: 'Zu Hause im Dunkeln', text: 'Bringt Batterien, aber keinen Stadtteil.', missions: NEBEN.map(q => q.id) },
       { id: 'lichtan', title: 'Licht an', missions: ['m11-licht-an'] },
     ],
-    // Termine: Nebenmissionen ab 1.11., Werke ab 3.11. alle drei Tage eins, Finale am 27.11. (braucht alle sieben Werke).
+    // Termine: Nebenmissionen ab 1.11., Werke ab 3.11. alle drei Tage eins, Finale am 27.11. (braucht alle sieben Stadtteile am Netz).
     // Je Mission 4.000 Sats, Finale 12.000; Nebenmissionen dazu einmalig Batterien ins Inventar des Monats (liest B über api.inv).
     // scale: Wer Batterien hat, spielt mit der Taschenlampe statt mit dem Handy-Licht (a/bau.js).
     missions: {
@@ -84,7 +91,7 @@ export default {
       'm11-kommune':             { from: '2027-11-20', sats: 4000, team: { min: 1, max: 3 }, face: 'viktor', scale: lampe, once: { give: { batterie: 3 }, names: { batterie: 'Batterien' } } },
       'm11-werk-worringen':      { from: '2027-11-21', sats: 4000, team: { fixed: ['christian', 'hildegard', 'viktor', 'micha', 'ramona'] }, face: 'hildegard', scale: lampe },
       'm11-licht-an':            { from: '2027-11-27', sats: 12_000, team: { min: 1, max: 5 }, face: 'hildegard', scale: lampe,
-        needs: WERKE.map(q => q.id), lock: 'Erst müssen alle sieben Umspannwerke wieder laufen.' },
+        wenn: amNetz, lock: 'Erst müssen alle sieben Umspannwerke wieder laufen.' },
     },
   }],
 };

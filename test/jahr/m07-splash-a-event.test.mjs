@@ -53,7 +53,7 @@ test('m07 Event: vor dem 1.7. ist nichts sichtbar, jede Mission erscheint an ihr
   at('2027-06-30T23:59');
   assert.equal(J.eventVisible(MON, EV), false);
   assert.deepEqual(TERMINE.map(([id]) => J.missionState(save, MON, EV, id)), Array(7).fill('hidden'));
-  assert.deepEqual(EXT.hq(), [], 'nichts in der Haunebu-Liste');
+  assert.deepEqual(EXT.hq().filter(q => q.id.startsWith('m07-')), [], 'nichts vom Juli in der Haunebu-Liste');
   TERMINE.forEach(([id, tag], i) => {
     at(`${tag}T00:00`);
     assert.equal(J.eventVisible(MON, EV), true);

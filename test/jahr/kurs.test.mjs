@@ -201,22 +201,24 @@ test('Effekte ab 1.1.2027: grüner Tag (Christian stärker, Kieser-Steuer doppel
 
 test('Allzeithoch: Sats-Regen genau einmal je Tag; ohne Kurs, bei Ausfall und vor dem 1.1.2027 passiert nichts und der Spielstand bleibt unberührt', () => {
   const save = fresh(), wild = { id: 'wild', boss: null }, kern = { hp: 1, reward: 1, power: 1 };
-  at('2027-06-01T12:00');
-  let log = env(save, stand('2027-06-01T12:00', { heute: 130_000, vortag: 120_000, ath: 130_000, athTag: '2027-06-01' }));
+  // 3.1. und 5.1.2027: der Kurs läuft schon (ab 1.1.), aber noch kein Monat des Jahresplans (m01 beginnt am 7.1.). Nur so gilt
+  // „der Spielstand bleibt unberührt, keine Effekte“ für das ganze Spiel und nicht nur für einen herausgefilterten Teil.
+  at('2027-01-03T12:00');
+  let log = env(save, stand('2027-01-03T12:00', { heute: 130_000, vortag: 120_000, ath: 130_000, athTag: '2027-01-03' }));
   assert.equal(J.kurs().ath, true);
   J.tick();
-  assert.deepEqual([save.sats, save.jahr['m00-kurs'].sys, log.filter(x => !x.startsWith('toast'))], [10_000 + BTC.regen, { regen: '2027-06-01' }, ['regen:21', 'save']]);
+  assert.deepEqual([save.sats, save.jahr['m00-kurs'].sys, log.filter(x => !x.startsWith('toast'))], [10_000 + BTC.regen, { regen: '2027-01-03' }, ['regen:21', 'save']]);
   assert.match(log.find(x => x.startsWith('toast')), /Allzeithoch! Sats-Regen: \+2\.100 Sats/);
   J.tick(); J.tick();
   assert.equal(save.sats, 10_000 + BTC.regen, 'nur einmal am Tag');
   assert.deepEqual(J.look().news[0], 'Allzeithoch! Sats-Regen für alle.');
   // beschäftigt (Kampf, Quest): der Regen wartet
-  const s2 = fresh(); env(s2, stand('2027-06-01T12:00', { heute: 130_000, vortag: 120_000, ath: 130_000, athTag: '2027-06-01' }), { busy: () => true });
+  const s2 = fresh(); env(s2, stand('2027-01-03T12:00', { heute: 130_000, vortag: 120_000, ath: 130_000, athTag: '2027-01-03' }), { busy: () => true });
   J.tick(); assert.equal(s2.sats, 10_000);
   // Rückfälle: ohne Online-Welt (null), Ticker ausgefallen (Stand zu alt), vor dem 1.1.2027
   for (const [wann, raw, warum] of [
-    ['2027-06-01T12:00', null, 'ohne Online-Welt'],
-    ['2027-06-03T12:00', stand('2027-06-01T12:00', { heute: 80_000, vortag: 120_000, ath: 130_000, athTag: '2027-06-01' }), 'Ticker ausgefallen'],
+    ['2027-01-03T12:00', null, 'ohne Online-Welt'],
+    ['2027-01-05T12:00', stand('2027-01-03T12:00', { heute: 80_000, vortag: 120_000, ath: 130_000, athTag: '2027-01-03' }), 'Ticker ausgefallen'],
     ['2026-12-30T12:00', stand('2026-12-30T12:00', { heute: 80_000, vortag: 120_000, ath: 80_000, athTag: '2026-12-30' }), 'vor dem 1.1.2027'],
   ]) {
     const s = fresh(); at(wann); log = env(s, raw);

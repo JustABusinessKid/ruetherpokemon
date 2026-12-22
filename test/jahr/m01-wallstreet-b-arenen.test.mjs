@@ -235,7 +235,8 @@ test('Deko im Januar: Hot-Dog-Stände statt Dosenbier-Stops, gelbe Taxis auf der
   at('2027-01-31T09:00');
   assert.equal(b.banner(J.zeit(M)).line, 'Heute läutet Viktor die Glocke.');
   at('2027-02-01T00:00');
-  assert.deepEqual([EXT.stop(), J.deco({ lat: 51, lon: 7 }), J.look().ids.includes(M.id)], [null, [], false]);
+  // ab dem 1.2. läuft der Februar mit Kölsch-Buden und eigener Deko: weg sein muss, was dem Januar gehört
+  assert.deepEqual([EXT.stop()?.name === 'Hot-Dog-Stand', J.deco({ lat: 51, lon: 7 }).filter(d => d.jahr === M.id), J.look().ids.includes(M.id)], [false, [], false]);
   J.look(); const danach = new Set(); for (let i = 0; i < 300; i++) danach.add(pickLine('viktor', 'appear'));
   assert.equal(danach.has('Diesmal geh ich rein. Nicht nur davor.'), false);
   // eigene CSS: Fackel an der Haunebu, Matsch auf der Karte, nur eigene Klassen

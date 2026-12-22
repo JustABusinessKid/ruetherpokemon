@@ -238,7 +238,7 @@ test('Vor dem 1.3. gibt es das System nicht: kein Einstieg, kein Takt, der Spiel
   const save = fresh(); env(save);
   at('2027-02-28T23:59');
   J.tick(); J.emit('stop', { id: 's', sats: 30 }); J.emit('quest', { id: 'm03-masterclass', result: 'success' });
-  assert.equal(save.jahr, undefined);
+  assert.equal(save.jahr?.[M.id], undefined);
   assert.deepEqual(J.sections().filter(s => s.monat === 'm03-expo'), []);
   at('2027-03-01T00:00');
   assert.deepEqual(J.sections().filter(s => s.monat === 'm03-expo').map(s => [s.id, s.title]), [['plan', 'Stundenplan'], ['downline', 'Downline'], ['zert', 'Zertifikat']]);
@@ -252,21 +252,26 @@ test('Vor dem 1.3. gibt es das System nicht: kein Einstieg, kein Takt, der Spiel
 });
 
 test('Nur lesen: Takt, sync, Einstiege, Anzeige, Fangchance und Shop legen nichts im Spielstand an, solange der Spieler nichts tut', () => {
-  const save = fresh(), log = env(save);
+  const save = fresh(), log = env(save), S = M.b.system;
   for (const wann of ['2027-03-05T12:00', KOLLAPS + H, '2027-07-15T12:00', '2028-02-01T12:00']) {
     at(wann);
     J.tick(); J.tick();
     J.syncFields(); J.sections(); J.anzeige(); EXT.adText(); EXT.fang(); EXT.shop(save); J.look(); J.deco({ lat: 51, lon: 7 }); J.checkAchievements(save); EXT.wrapped(save);
     J.emit('catch', { id: 'viktor', rarity: 'normal', skin: null }); J.emit('quest', { id: 'rabino', result: 'success' }); J.emit('day', { day: '2027-03-05' });
-    assert.equal(save.jahr, undefined, `${wann}: der Spielstand bleibt unberührt`);
+    assert.equal(save.jahr?.[M.id], undefined, `${wann}: der Spielstand bleibt unberührt`);
+    // Meldungen tragen keinen Monat, und andere Monate melden sich über den Rahmen zu Recht (Wasserbombe im Juli, „Stefan ruft“ dauerhaft):
+    // Für „der März meldet und speichert nichts“ deshalb dieselben Haken des März allein, mit derselben api
+    const n = log.length;
+    S.tick(api()); S.tick(api()); S.sync(api()); S.sections(api()); M.b.shop(J.zeit(M), api()); S.on.catch({ id: 'viktor', rarity: 'normal', skin: null }, api()); S.on.quest({ id: 'rabino', result: 'success' }, api());
+    assert.deepEqual(log.slice(n), [], `${wann}: der März meldet nichts`);
+    assert.equal(save.jahr?.[M.id], undefined, `${wann}: der Spielstand bleibt unberührt`);
   }
-  assert.deepEqual(log, []);
-  // lesen: der Lese-Kontext des Monats, ohne anzulegen; mit Stand zeigt er Inventar und System
-  assert.deepEqual([J.lesen('m03-expo').sys, J.lesen('m03-expo').inv('kristall'), J.lesen('gibtsnicht')], [null, 0, null]);
+  // api.peek (die gemeinsame Form, js/jahr/kern.js): liest den Monatsteil, ohne ihn anzulegen; mit Stand zeigt es Inventar und System
+  assert.deepEqual([api().peek(), save.jahr?.['m03-expo']], [null, undefined]);
   at('2027-03-05T12:00');
   api().inv.add('kristall'); rekrutieren(api(), save.box[0].uid);
-  assert.deepEqual([J.lesen('m03-expo').sys.mit.length, J.lesen('m03-expo').inv('kristall')], [1, 1]);
+  assert.deepEqual([api().peek().sys.mit.length, api().peek().inv.kristall], [1, 1]);
   J.setEnv({ getSave: () => null });
-  assert.deepEqual([J.lesen('m03-expo'), J.anzeige(), EXT.fang()], [null, null, 0], 'ohne Spielstand (Start der App) nichts');
+  assert.deepEqual([J.anzeige(), EXT.fang()], [null, 0], 'ohne Spielstand (Start der App) nichts');
   setClock(null);
 });

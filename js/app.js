@@ -1123,7 +1123,7 @@ let eventPick = null;
 const questTeam = createQuestTeamScreen({ el: $('#screen-questteam'), onEquip: equipQuestAbility,
   // >>> jahr:m01-wallstreet-a  Warum: gesetzte Rüther einer Monats-Mission (team.lead, js/jahr/kern.js teamRule) stehen nicht in der
   // Team-Wahl; sie kommen hier vor die Gewählten (stärkstes eigenes Exemplar, sonst Leih-Exemplar). Ohne lead ändert sich nichts.
-  onStart(id, uids) { if (eventPick) launchEvent(eventPick, [...(eventPick.kind === 'jahr' ? JAHR.teamRule(eventPick.def).lead || [] : []).flatMap(r => soloTeam(save, r)), ...uids.map(instById).filter(Boolean)]); else launchQuest(id, uids); },
+  onStart(id, uids) { const insts = uids.map(instById).filter(Boolean); if (eventPick) launchEvent(eventPick, eventPick.kind === 'jahr' ? JAHR.teamMitLead(eventPick.def, insts, r => soloTeam(save, r)) : insts); else launchQuest(id, uids); },
   // <<<
   onBack() { if (eventPick) { const k = eventPick.kind; eventPick = null; if (k === 'jahr') jahr.open(); else showAdvent(); } else show('screen-quests'); } });
 const questResultScreen = createQuestResultScreen({ el: $('#screen-questresult'), onDone: questHome });

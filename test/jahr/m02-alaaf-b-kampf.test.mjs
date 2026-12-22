@@ -161,7 +161,7 @@ test('Arenen: Alter Markt nur 4.–10.2., Seebrücke Zingst ab 11.2. und dauerha
   assert.deepEqual(J.charterZiele().map(z => [z.id, z.arena, z.lat, z.lon]), [['m02-seebruecke', 'm02-seebruecke', 54.4433, 12.6853]]);
   at('2027-02-28T23:59'); assert.equal(J.charterZiele().length, 1);
   at('2027-03-01T00:00');
-  assert.deepEqual([da(), J.charterZiele(), J.arenenMitOrt().map(a => a.id)], [['m02-seebruecke'], [], ['m02-seebruecke']], 'danach Ziel der normalen Haunebu');
+  assert.deepEqual([da(), J.charterZiele(), J.arenenMitOrt().filter(a => a.jahr === 'm02-alaaf').map(a => a.id)], [['m02-seebruecke'], [], ['m02-seebruecke']], 'danach Ziel der normalen Haunebu'); // daneben bleiben die drei Arenen des Januars
   at('2028-06-01T12:00'); assert.deepEqual(da(), ['m02-seebruecke'], 'bleibt');
   const alt = ARENA_BY_ID['m02-altermarkt'], see = ARENA_BY_ID['m02-seebruecke'];
   assert.deepEqual([alt.extra, see.extra, ARENAS.includes(alt), ARENAS.includes(see), alt.lat], [true, true, false, false, undefined]);

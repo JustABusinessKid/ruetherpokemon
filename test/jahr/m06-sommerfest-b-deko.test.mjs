@@ -73,8 +73,11 @@ test('Am 21.6., dem längsten Tag, bleibt die Karte bis 23 Uhr hell; sonst kommt
 
 test('Eiswagen statt Dosenbier-Stops (Dosen gibt es dort weiter), Sommer-Sprüche nur im Fenster', () => {
   const save = fresh(); J.setEnv({ getSave: () => save });
+  // am 31.5. läuft noch der Mai (Bierzelt-Stops, Mai-Sprüche): geprüft wird, dass nichts davon vom Sommerfest kommt
+  const sommer = Object.values(M.b.mix()).flatMap(x => Object.values(x).flat());
+  const gemischt = () => Object.values(J.lineMix() || {}).flatMap(x => Object.values(x).flat());
   at('2027-05-31T12:00');
-  assert.deepEqual([EXT.stop(), J.lineMix()], [null, null]);
+  assert.deepEqual([EXT.stop()?.name === 'Eiswagen', gemischt().filter(t => sommer.includes(t))], [false, []]);
   at('2027-06-05T12:00');
   const s = EXT.stop();
   assert.deepEqual([s.name, s.icon, s.cooling], ['Eiswagen', `${P}icon-eiswagen.png`, 'Das Eis muss erst nachfrieren.']);
@@ -84,7 +87,7 @@ test('Eiswagen statt Dosenbier-Stops (Dosen gibt es dort weiter), Sommer-Sprüch
   const said = new Set(); for (let i = 0; i < 300; i++) said.add(pickLine('ramona', 'fight'));
   assert.ok(said.has('Die Wespen wollen nur meine M&Ms.'), 'Sommer-Sprüche mischen sich unter die alten');
   at('2027-07-02T12:00'); J.look();
-  assert.equal(EXT.stop(), null, 'nach dem Fest wieder Dosenbier');
+  assert.deepEqual([EXT.stop()?.name === 'Eiswagen', gemischt().filter(t => sommer.includes(t))], [false, []], 'nach dem Fest kein Eiswagen und keine Sommer-Sprüche mehr (im Juli stehen die Stops des Summer Splash)');
   const danach = new Set(); for (let i = 0; i < 300; i++) danach.add(pickLine('ramona', 'fight'));
   assert.equal(danach.has('Die Wespen wollen nur meine M&Ms.'), false);
 });

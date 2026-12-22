@@ -27,9 +27,11 @@ function env(save) {
   J.setEnv({ getSave: () => save, persist: () => {}, toast: t => log.push(t), popup: async () => null, sfx: () => {}, haptic: () => {}, xp: () => {}, open: () => {}, back: () => {}, busy: () => false, online: null, pos: () => POS });
   return log;
 }
-// alles, was der Monat gerade zeigt (ohne die dauerhaften Teile)
-const bild = save => ({ look: J.look().looks, stop: EXT.stop()?.name ?? null, item: EXT.item('supercoin')?.name ?? null, skins: J.spawnRules().skins.map(k => k.id), double: J.spawnRules().double,
-  shop: EXT.shop(save).map(i => i.id), deko: J.deco(POS).map(d => d.id), dex: EXT.dexRows(save).map(r => r.id), sections: J.sections().length });
+// alles, was der Monat gerade zeigt (ohne die dauerhaften Teile). Nur der Februar: Am 31.1. läuft noch der Januar, am 1.3. schon der März, und
+// beide zeigen zu Recht ihr Eigenes. Shop, Deko, Einstiege, Varianten und Dex-Zeilen tragen ihren Monat, den Stop erkennt man am eigenen Namen
+const meins = k => EXT.skins[k.id].jahr === M.id, eigenerStop = n => (['Kölsch-Bude', 'Fischbude'].includes(n) ? n : null);
+const bild = save => ({ look: J.look().looks, stop: eigenerStop(EXT.stop()?.name), item: EXT.item('supercoin')?.name ?? null, skins: J.spawnRules().skins.filter(meins).map(k => k.id), double: J.spawnRules().double,
+  shop: EXT.shop(save).filter(i => i.jahr === M.id).map(i => i.id), deko: J.deco(POS).filter(d => d.jahr === M.id).map(d => d.id), dex: EXT.dexRows(save).filter(meins).map(r => r.id), sections: J.sections().filter(s => s.monat === M.id).length });
 const NICHTS = { look: [], stop: null, item: null, skins: [], double: false, shop: [], deko: [], dex: [], sections: 0 };
 
 test('Zeitfenster: vor dem 1.2. unsichtbar, Karneval 1.–9.2., Aschermittwoch ist alles vorbei, Ostsee 11.–28.2., danach ist die Deko weg', () => {
@@ -122,7 +124,7 @@ test('Kostüme: ein Viertel der Spawns im Fenster, Overlay-Klasse je Rüther üb
   assert.equal(skinCls(save.box.at(-2)), ' x-skin x-jeck x-jeck-viktor');
   assert.deepEqual([skinDex(save, 'jeck'), skinDex(save, 'ostsee')], [['viktor'], ['hildegard']]);
   at('2027-09-01T10:00');
-  assert.deepEqual(EXT.dexRows(save).map(r => [r.id, r.name, r.has]), [['jeck', 'Jeck', ['viktor']], ['ostsee', 'Ostsee', ['hildegard']]], 'nach dem Monat bleiben die Zeilen mit Einträgen');
+  assert.deepEqual(EXT.dexRows(save).filter(meins).map(r => [r.id, r.name, r.has]), [['jeck', 'Jeck', ['viktor']], ['ostsee', 'Ostsee', ['hildegard']]], 'nach dem Monat bleiben die Zeilen mit Einträgen'); // im September läuft die Mosel mit ihrer eigenen Zeile
   const back = migrate(JSON.parse(JSON.stringify(save)));
   assert.deepEqual(back.box.filter(i => i.skin).map(i => [i.id, i.skin]), [['viktor', 'jeck'], ['hildegard', 'ostsee']], 'das Kostüm übersteht das Laden');
 });

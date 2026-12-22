@@ -79,13 +79,14 @@ test('Besetzung im Event-Screen: Duos und Solos fest, Worringen alle fünf, Kerz
   assert.equal(start(FINALE, 0, 7, ['hildegard']).units.length, 1);
 });
 
-test('Belohnungen: je Mission 4.000 Sats, Finale 12.000, Nebenmissionen bringen Batterien, alle sieben Werke den legendären Grubenlampen-Rüther nach Wahl', () => {
+test('Belohnungen: je Mission 4.000 Sats, Finale 12.000, Nebenmissionen bringen Batterien; den Grubenlampen-Rüther für alle sieben Stadtteile vergibt B (eine Stelle)', () => {
   const save = fresh();
   at('2027-11-27T12:00');
   const view = J.eventView(save, M, EV), karten = Object.fromEntries(view.chapters.flatMap(c => c.missions).map(q => [q.id, q]));
   for (const id of [...WERKE, ...NEBEN]) assert.deepEqual([karten[id].sats, karten[id].again], [4000, 400], id);
   assert.deepEqual([karten[FINALE].sats, karten[FINALE].again, karten[FINALE].state, karten[FINALE].lock], [12_000, 1200, 'locked', 'Erst müssen alle sieben Umspannwerke wieder laufen.']);
-  assert.deepEqual(EV.missions[FINALE].needs, WERKE);
+  // Zusammenführung: gesperrt über wenn(c) = alle sieben Stadtteile am Netz (eigene Werke oder gemeinsamer Stand von B), nicht mehr über needs
+  assert.deepEqual([EV.missions[FINALE].needs, typeof EV.missions[FINALE].wenn], [undefined, 'function']);
   // gescheitert zahlt nichts
   let s0 = save.sats, r = J.finishMission(save, 'm11-kerzen', { result: 'fail', reason: 'abort', score: 0 });
   assert.deepEqual([r.reward.sats, save.sats - s0, r.gained], [0, 0, []]);
@@ -102,20 +103,15 @@ test('Belohnungen: je Mission 4.000 Sats, Finale 12.000, Nebenmissionen bringen 
   }
   assert.equal(summe, 12);
   assert.equal(J.missionState(save, M, EV, FINALE), 'locked', 'Nebenmissionen schalten das Finale nicht frei');
-  // Werke: 4.000 je Werk; erst das siebte bringt den legendären Rüther nach Wahl mit der Variante Grubenlampe
+  // Werke: 4.000 je Werk; das siebte öffnet das Finale. Der legendäre Grubenlampen-Rüther kommt nicht von hier: Ihn vergibt B, sobald alle
+  // sieben Stadtteile am Netz sind (js/jahr/m11-blackout/welt.js system.tick; geprüft in test/jahr/naehte.test.mjs).
   WERKE.forEach((id, k) => {
     s0 = save.sats; r = J.finishMission(save, id, OK);
     assert.equal(save.sats - s0, 4000, id);
     assert.equal(J.missionState(save, M, EV, FINALE), k === 6 ? 'open' : 'locked', `nach ${k + 1} Werken`);
-    if (k < 6) { assert.deepEqual(r.gained, []); assert.equal(J.pendingPick(save), null); }
-    else assert.deepEqual(r.gained.map(g => g.title), ['Kapitel geschafft: Netz zurück']);
+    assert.deepEqual(r.gained, []); assert.equal(J.pendingPick(save), null);
   });
-  assert.deepEqual(EV.chapters[0].reward, { ruether: { rarity: 'legendaer', skin: 'grubenlampe', id: 'choice' } });
-  const p = J.pendingPick(save);
-  assert.deepEqual({ monat: p.monat, rarity: p.pick.rarity, n: p.options.length }, { monat: 'm11-blackout', rarity: 'legendaer', n: 5 });
-  assert.equal(p.pick.skin, EXT.skins.grubenlampe ? 'grubenlampe' : undefined, 'die Variante legt B an; fehlt sie noch, kommt der Rüther ohne');
-  const inst = J.claimPick(save, 'm11-blackout', 'hildegard');
-  assert.deepEqual([inst.id, inst.rarity], ['hildegard', 'legendaer']);
+  assert.equal(EV.chapters[0].reward, undefined, 'keine zweite Vergabe als Kapitel-Belohnung');
   // Finale: 12.000, danach ist alles erledigt; es gibt keine weitere Abschlussbelohnung über den Plan hinaus
   s0 = save.sats; r = J.finishMission(save, FINALE, OK);
   assert.deepEqual([save.sats - s0, r.gained], [12_000, []]);
@@ -125,7 +121,6 @@ test('Belohnungen: je Mission 4.000 Sats, Finale 12.000, Nebenmissionen bringen 
   const back = migrate(JSON.parse(JSON.stringify(save)));
   assert.ok([...WERKE, FINALE].every(id => back.questLog[id].done));
   assert.equal(back.jahr['m11-blackout'].inv.batterie, 12);
-  assert.equal(back.jahr['m11-blackout'].ev.chap.netz, true);
   setClock(null);
 });
 

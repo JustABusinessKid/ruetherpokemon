@@ -154,6 +154,11 @@ test('Karneval komplett: alle vier Missionen UND das Dreigestirn, in beiden Reih
   const jeck = EXT.skins.jeck ? 'jeck' : undefined; // die Variante legt Agent B an; ohne sie vergibt der Rahmen den Rüther ohne Variante
   const arena = { id: ARENA_DREIGESTIRN, jahr: 'm02-alaaf', name: 'Alter Markt' };
   const alle = save => { for (const id of Object.keys(KARNEVAL.missions)) J.finishMission(save, id, OK); };
+  // Zusammenführung: Der Plan (Fassung 4) nennt zwei Belohnungen mit zwei Bedingungen. „Arena Alter Markt: ein legendärer Jeck nach Wahl“
+  // vergibt B beim ersten Sieg (js/jahr/m02-alaaf/b/system.js on.arenaWin, Grund „Dreigestirn gestürzt“), „Karneval komplett: alle Missionen
+  // und das Dreigestirn“ vergibt A als Abschluss (Grund „Karneval“). Hier zählt der Abschluss; der Preis der Arena liegt daneben.
+  const komplett = save => save.jahr?.['m02-alaaf']?.picks.filter(q => q.why === 'Karneval') || [];
+  const arenaPreis = save => save.jahr?.['m02-alaaf']?.picks.filter(q => q.why === 'Dreigestirn gestürzt') || [];
   at('2027-02-09T12:00');
   // erst die Missionen, dann die Arena
   let save = fresh(), log = env(save);
@@ -164,28 +169,31 @@ test('Karneval komplett: alle vier Missionen UND das Dreigestirn, in beiden Reih
   assert.equal(J.pendingPick(save), null);
   save.arenaLevels[ARENA_DREIGESTIRN] = 2; // ein Sieg: Level 2
   assert.deepEqual(J.arenaWon(save, arena, { level: 1, mastered: false, first: true }), [], 'die Zeilen der Arena bleiben ihr eigener Preis');
-  let p = J.pendingPick(save);
-  assert.deepEqual([p.monat, p.pick.rarity, p.pick.skin, p.pick.why], ['m02-alaaf', 'legendaer', jeck, 'Karneval']);
-  assert.equal(log.length, 1);
-  assert.match(log[0], /^Karneval: alles geschafft: Ein Rüther nach Wahl \(Legendär/);
+  assert.deepEqual(komplett(save).map(q => [q.rarity, q.skin, q.why]), [['legendaer', jeck, 'Karneval']]);
+  assert.deepEqual(arenaPreis(save).map(q => [q.rarity, q.skin]), EXT.skins.jeck ? [['legendaer', 'jeck']] : [], 'der Preis der Arena (B) ist ein zweiter, eigener Jeck');
+  const meldung = log.filter(x => /^Karneval/.test(x));
+  assert.equal(meldung.length, 1);
+  assert.match(meldung[0], /^Karneval: alles geschafft: Ein Rüther nach Wahl \(Legendär/);
   assert.equal(J.eventView(save, MONAT, KARNEVAL).final.got, true);
   J.arenaWon(save, arena, { level: 2, mastered: false, first: true }); J.finishMission(save, 'm02-nubbel', OK);
-  assert.equal(save.jahr['m02-alaaf'].picks.length, 1, 'nur einmal');
-  const inst = J.claimPick(save, 'm02-alaaf', 'ramona');
-  assert.deepEqual([inst.id, inst.rarity, inst.skin], ['ramona', 'legendaer', jeck]);
+  assert.deepEqual([komplett(save).length, arenaPreis(save).length], [1, EXT.skins.jeck ? 1 : 0], 'jeder nur einmal');
+  // beide Wahlen werden nacheinander eingelöst (die Oberfläche fragt zweimal)
+  const insts = [];
+  while (J.pendingPick(save)) insts.push(J.claimPick(save, 'm02-alaaf', 'ramona'));
+  assert.deepEqual(insts.map(i => [i.id, i.rarity, i.skin]), Array(EXT.skins.jeck ? 2 : 1).fill(['ramona', 'legendaer', jeck]));
   // erst die Arena, dann die letzte Mission
   save = fresh(); log = env(save);
   save.arenaMastered[ARENA_DREIGESTIRN] = true;
   J.arenaWon(save, arena, { level: 5, mastered: true, first: true });
-  assert.equal(J.pendingPick(save), null, 'ohne die Missionen auch nicht');
+  assert.deepEqual(komplett(save), [], 'ohne die Missionen auch nicht');
   for (const id of ['m02-koelsch', 'm02-kamelle', 'm02-zoch']) assert.equal(J.finishMission(save, id, OK).gained.some(g => g.final), false);
   const r = J.finishMission(save, 'm02-nubbel', OK);
   assert.deepEqual(r.gained.filter(g => g.final).map(g => g.title), ['Karneval: alles geschafft']);
-  assert.equal(J.pendingPick(save).pick.rarity, 'legendaer');
-  assert.deepEqual(log, [], 'hier meldet es das Ergebnis der Mission');
+  assert.deepEqual(komplett(save).map(q => q.rarity), ['legendaer']);
+  assert.deepEqual(log.filter(x => /^Karneval/.test(x)), [], 'hier meldet es das Ergebnis der Mission');
   // übersteht Speichern und Laden
   const back = migrate(JSON.parse(JSON.stringify(save)));
-  assert.deepEqual([back.jahr['m02-alaaf'].ev.fin, back.jahr['m02-alaaf'].picks.length], [{ 'm02-karneval': true }, 1]);
+  assert.deepEqual([back.jahr['m02-alaaf'].ev.fin, komplett(back).length], [{ 'm02-karneval': true }, 1]);
   // Events ohne Zusatzbedingung bleiben, wie sie waren: Zingst komplett = alle fünf Missionen
   assert.equal(ZINGST.final.wenn, undefined);
   setClock(null);

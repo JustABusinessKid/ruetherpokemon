@@ -88,7 +88,7 @@ export default {
     ],
     geschenke: [
       { von: 'christian', name: 'Bitcoin-Zettel', text: 'Echte Sats, von Hand aufgeschrieben. Nicht verlieren.', reward: { sats: 29_050 } },
-      { von: 'micha', name: 'PS3', text: 'Läuft fast. Die gehört ins Trödelalbum.', reward: { give: { troedel: 1 }, names: { troedel: 'Trödelstück: PS3' } } },
+      { von: 'micha', name: 'PS3', text: 'Läuft fast. Die gehört ins Trödelalbum.', reward: { give: { 'm04-ostern:troedel': 1 }, names: { 'm04-ostern:troedel': 'Trödelstück: PS3' } } }, // ins Trödelalbum des April (js/jahr/kern.js applyReward); ohne April bleibt sie im Bollerwagen
       { von: 'ramona', name: 'M&Ms von 2019', text: 'Die Tüte ist schon offen, dann hast du es leichter.', reward: { coins: 2, give: { mms: 1 }, names: { mms: 'Tüte M&Ms von 2019' } } },
       { von: 'hildegard', name: 'Ein Rüther nach Wahl', text: 'Such dir einen aus, Junge. Aber einen ordentlichen.', reward: { ruether: { rarity: 'legendaer', id: 'choice' } } },
       { von: 'viktor', name: 'Deo, ungeöffnet', text: 'Hab ich mal geschenkt bekommen. Ich brauch das nicht.', reward: { coins: 1, give: { deo: 1 }, names: { deo: 'Deo, ungeöffnet' } } },

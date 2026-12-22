@@ -107,25 +107,28 @@ test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Ka
   const save = fresh(), jeck = !!EXT.skins.vatertag; // die Variante legt Agent B an; fehlt sie noch, kommt der Rüther ohne Variante
   at('2027-05-31T12:00');
   const spiel = (id, sum = ok) => J.finishMission(save, id, sum, rng(5));
+  // Jede geschaffte Mission zählt bei Agent B 3 km der Bollerwagen-Tour (js/jahr/m05-mai/b/tour.js STUFEN). Deren Stufen kommen obendrauf und
+  // sind hier herausgerechnet: 5 km = 5.000 Sats und 2 Super-Münzen, 10 km = ein epischer Rüther, 20 km = ein Rüther nach Wahl.
+  const tour = () => { const st = save.jahr?.[MAI.id]?.sys?.stufen || []; return { sats: st.includes(5) ? 5000 : 0, coins: st.includes(5) ? 2 : 0, box: st.includes(10) ? 1 : 0, wahl: st.includes(20) ? 1 : 0 }; };
   // scheitern zahlt nichts
   let r = spiel('m05-maibaum', { result: 'fail', score: 0 });
   assert.deepEqual([r.reward.sats, r.first, r.gained, save.sats], [0, false, [], 0]);
   // Kapitel 1: zwei Missionen, dann 2 Super-Münzen
   r = spiel('m05-maibaum');
   assert.deepEqual([r.reward.sats, r.first, r.gained.length, save.sats], [4000, true, 0, 4000]);
-  const coins = save.items.supercoin || 0;
+  const coins = (save.items.supercoin || 0) - tour().coins;
   r = spiel('m05-kundgebung');
   assert.deepEqual([r.reward.sats, r.gained.map(g => [g.title, g.lines])], [4000, [['Kapitel geschafft: Tag der Arbeit', ['+2 Super-Münzen']]]]);
-  assert.equal(save.items.supercoin, coins + 2);
+  assert.equal(save.items.supercoin - tour().coins, coins + 2);
   // Wiederholung: 400, kein zweites Kapitel
   r = spiel('m05-maibaum');
-  assert.deepEqual([r.reward.sats, r.first, r.gained.length, save.sats], [400, false, 0, 8400]);
+  assert.deepEqual([r.reward.sats, r.first, r.gained.length, save.sats - tour().sats], [400, false, 0, 8400]);
   // Kapitel 2: epischer Rüther, zufällig, als Vatertags-Variante
-  const box = save.box.length;
+  const box = save.box.length - tour().box;
   spiel('m05-panne');
   r = spiel('m05-muttertag');
   assert.deepEqual(r.gained.map(g => g.title), ['Kapitel geschafft: Vatertag und Muttertag']);
-  assert.equal(save.box.length, box + 1);
+  assert.equal(save.box.length - tour().box, box + 1);
   assert.deepEqual([save.box.at(-1).rarity, save.box.at(-1).skin || null], ['episch', jeck ? 'vatertag' : null]);
   // Kapitel 3: 5.000 Sats
   spiel('m05-rennen');
@@ -133,6 +136,8 @@ test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Ka
   r = spiel('m05-leergut');
   assert.deepEqual([r.gained.map(g => [g.title, g.lines]), save.sats - s3], [[['Kapitel geschafft: Pfingsten', ['+5.000 Sats']]], 9000]);
   // Finale: 12.000, dazu der Abschluss: ein legendärer Rüther nach Wahl
+  // die Wahl der 20-km-Stufe gehört der Tour: einlösen, damit pendingPick nur noch die Wahl des Events zeigt
+  if (tour().wahl) { assert.equal(J.pendingPick(save).pick.why, 'Bollerwagen-Tour'); assert.ok(J.claimPick(save, 'm05-mai', 'viktor')); }
   assert.equal(J.pendingPick(save), null);
   const s4 = save.sats;
   r = spiel('m05-herrentag');
@@ -142,7 +147,7 @@ test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Ka
   assert.ok(J.claimPick(save, 'm05-mai', 'hildegard'));
   assert.deepEqual([save.box.at(-1).id, save.box.at(-1).rarity, J.pendingPick(save)], ['hildegard', 'legendaer', null]);
   // alles zusammen: 6 × 4.000 + 12.000 + 5.000 (Kapitel 3) + 400 (eine Wiederholung)
-  assert.equal(save.sats, 6 * 4000 + 12_000 + 5000 + 400);
+  assert.equal(save.sats - tour().sats, 6 * 4000 + 12_000 + 5000 + 400);
   // noch einmal das Finale: 1.200, keine zweite Abschlussbelohnung
   r = spiel('m05-herrentag');
   assert.deepEqual([r.reward.sats, r.gained.length, J.pendingPick(save)], [1200, 0, null]);

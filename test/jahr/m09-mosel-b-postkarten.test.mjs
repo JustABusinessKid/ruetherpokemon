@@ -330,7 +330,7 @@ test('Einstieg im Event-Screen, Wrapped-Karte, nichts vor dem Start', () => {
   const save = fresh(), log = env(save);
   at('2027-08-31T12:00');
   assert.deepEqual([J.sections().filter(s => s.monat === 'm09-mosel'), EXT.wrapped(save).filter(c => c.id === 'm09-album')], [[], []]);
-  J.tick(); assert.equal(save.jahr, undefined);
+  J.tick(); assert.equal(save.jahr?.[M.id], undefined); // nur der eigene Teil: Systeme früherer Monate laufen im Takt weiter
   at('2027-09-02T12:00');
   assert.deepEqual(J.sections().filter(s => s.monat === 'm09-mosel'), [{ id: 'karten', title: 'Postkarten', face: 'hildegard', go: 'Album', done: false, text: '0 von 30 Motiven · Album 0 Punkte · heute noch keine Karte verschickt', monat: 'm09-mosel' }]);
   J.onSection('m09-mosel', 'karten'); assert.equal(log.at(-1), 'open:m09-mosel');

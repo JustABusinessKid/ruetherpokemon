@@ -22,6 +22,9 @@ import { readFileSync } from 'node:fs';
 
 const PROBE = J.monat('m99-probe') || J.installMonth({ id: 'm99-probe', name: 'Probemonat', from: '2027-08-01', to: '2027-08-31', a, b });
 const at = s => setClock(new Date(s));
+// Der Probemonat liegt im August, wo kein Monat des Jahresplans läuft. An seinen Rändern (31.7., September) liefern Juli und September
+// eigene Ziele und Karten: Dort zählt nur, was der Probemonat selbst beiträgt.
+const ziele = () => J.charterZiele().filter(z => z.monat === 'm99-probe');
 const rng = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const F = (id, level = 5) => makeFighter(RUETHER_BY_ID[id], { uid: id, id, rarity: 'normal', level });
 function fresh(nickname = 'Sebi') {
@@ -40,7 +43,7 @@ function env(save, extra = {}) {
 
 test('Charter-Haunebu: Ziele eines Monats nur in dessen Fenster, kostenloser Flug ohne Haunebu-Fenster, dauerhafte Arenen danach als Haunebu-Ziele', () => {
   const save = fresh(), log = env(save);
-  at('2027-07-31T12:00'); assert.deepEqual([J.charterZiele(), J.arenenMitOrt().filter(x => x.jahr === 'm99-probe')], [[], []], 'vor dem Start gibt es kein Ziel und kein Schild');
+  at('2027-07-31T12:00'); assert.deepEqual([ziele(), J.arenenMitOrt().filter(x => x.jahr === 'm99-probe')], [[], []], 'vor dem Start gibt es kein Ziel und kein Schild');
   at('2027-08-05T12:00');
   assert.deepEqual(J.charterZiele(), [{ id: 'm99-statue', name: 'Bullen-Statue', lat: 40.7056, lon: -74.0134, text: 'Ohne Hinfahren.', arena: 'm99-statue', monat: 'm99-probe' }], 'Arena mit charter: true');
   at('2027-08-21T12:00');
@@ -61,7 +64,7 @@ test('Charter-Haunebu: Ziele eines Monats nur in dessen Fenster, kostenloser Flu
   endBeam(save);
   // nach dem Fenster: kein Charter mehr, die dauerhafte Arena bleibt mit Schild und ist normales Haunebu-Ziel
   at('2027-09-10T12:00');
-  assert.deepEqual([J.charterZiele(), J.arenenMitOrt().filter(x => x.jahr === 'm99-probe').map(x => x.id)], [[], ['m99-statue']]);
+  assert.deepEqual([ziele(), J.arenenMitOrt().filter(x => x.jahr === 'm99-probe').map(x => x.id)], [[], ['m99-statue']]);
   save.haunebuUntil = Date.now() + 60_000;
   assert.equal(startBeam(save, 'm99-statue', Date.now()).ok, true, 'Flug mit der normalen Haunebu');
   setClock(null);
@@ -333,16 +336,20 @@ test('Echte GPS-Meter ohne Flugmodus und Sprünge, Wochen-Rangliste zweier Spiel
 
 test('Rüther Wrapped mit Karten der Monate, Deko, die nach dem Fenster bleibt, Stop-Ereignis mit Ort, gemeinsamer Bau mit Zeitpunkt (Pflege und Verfall)', async () => {
   const save = fresh(); env(save);
-  at('2027-07-31T12:00'); const vor = wrappedCards(save).cards.length;
-  assert.equal(wrappedCards(save).cards.some(c => c.id === 'm99-depot'), false, 'vor dem Start keine Karte');
+  // Die echten Monate liefern eigene Karten und eigene bleibende Deko (zwischen dem 31.7. und dem 28.12. beginnen vier weitere):
+  // gezählt wird, was der Probemonat beiträgt, und dass die Karten des Grundspiels dabei bleiben, wie sie sind.
+  const probe = list => list.filter(c => (c.jahr || c.id).startsWith('m99-')), grund = list => list.filter(c => !/^m\d\d-/.test(c.id)).map(c => c.id);
+  at('2027-07-31T12:00'); const vor = wrappedCards(save).cards;
+  assert.deepEqual(probe(vor), [], 'vor dem Start keine Karte');
   at('2027-12-28T12:00');
   J.apiFor(PROBE).state.depot = 4321;
   const cards = wrappedCards(save).cards;
-  assert.deepEqual([cards.length, cards.at(-1)], [vor + 1, { id: 'm99-depot', label: 'Höchster Depotstand', value: 4321, unit: 'Sats', note: 'Probe-Index: plus 70 Prozent.', face: 'christian' }]);
+  assert.deepEqual([probe(cards), cards.at(-1).id, grund(cards)], [[{ id: 'm99-depot', label: 'Höchster Depotstand', value: 4321, unit: 'Sats', note: 'Probe-Index: plus 70 Prozent.', face: 'christian' }], 'm99-depot', grund(vor)],
+    'genau eine Karte mehr, hinter denen des Grundspiels');
   // Deko nach dem Fenster: nur wenn der Monat sie dauerhaft macht (hier: Lichter im Inventar)
-  assert.deepEqual(J.deco({ lat: 51, lon: 7 }), []);
+  assert.deepEqual(probe(J.deco({ lat: 51, lon: 7 })), []);
   J.apiFor(PROBE).inv.add('lichter');
-  assert.deepEqual(J.deco({ lat: 51, lon: 7 }).map(d => [d.id, d.jahr]), [['haus', 'm99-probe']]);
+  assert.deepEqual(probe(J.deco({ lat: 51, lon: 7 })).map(d => [d.id, d.jahr]), [['haus', 'm99-probe']]);
   at('2027-08-05T12:00'); assert.equal(J.deco({ lat: 51, lon: 7 }).some(d => d.id === 'haus'), false, 'im Fenster gilt deco');
   // Stop-Ereignis trägt Gebühr und Ort (Kerze am Stop = Lichtinsel)
   const got = [], on = b.system.on.stop; b.system.on.stop = e => got.push(e);
@@ -368,11 +375,19 @@ test('Die gemeinsamen Dateien des Fundaments 2 nennen keinen Monat beim Namen un
 
 test('Vor ihrem Datum ist keine der neuen Mechaniken sichtbar; ohne Monate verhält sich der Kern wie vorher', () => {
   const save = fresh(); env(save);
+  // eine Stunde vor dem Start des Probemonats: von ihm ist nichts da (am 31.7. läuft der Juli mit eigenem Charter-Ziel und eigenem Stand)
   at('2027-07-31T23:00');
-  assert.deepEqual([J.charterZiele(), J.dunkel(), J.clip(), J.feuerwerk(), J.kalender(), J.geburtstag(save), J.sperren(save), J.staerken(save), J.satsFaktor(save), EXT.doors(), EXT.hut(), EXT.adText()],
+  assert.deepEqual([ziele(), J.dunkel(), J.clip(), J.feuerwerk(), J.kalender(), J.geburtstag(save), J.sperren(save), J.staerken(save), J.satsFaktor(save), EXT.doors(), EXT.hut(), EXT.adText()],
     [[], null, null, null, null, null, { kampf: {}, quest: {} }, {}, { k: 1, teile: [] }, null, false, null]);
   J.tick();
-  assert.equal(save.jahr, undefined, 'der Spielstand bleibt unberührt');
+  assert.equal(save.jahr?.['m99-probe'], undefined, 'der Spielstand bleibt unberührt');
+  // und bevor irgendein Monat begonnen hat (3.1.2027, der Januar beginnt am 7.1.), gilt dasselbe für das ganze Spiel, ungefiltert
+  const s0 = fresh(); env(s0);
+  at('2027-01-03T23:00');
+  assert.deepEqual([J.charterZiele(), J.dunkel(), J.clip(), J.feuerwerk(), J.kalender(), J.geburtstag(s0), J.sperren(s0), J.staerken(s0), J.satsFaktor(s0), EXT.hut(), EXT.adText()],
+    [[], null, null, null, null, null, { kampf: {}, quest: {} }, {}, { k: 1, teile: [] }, false, null]);
+  J.tick();
+  assert.equal(s0.jahr, undefined, 'der Spielstand bleibt unberührt');
   // das laufende Weihnachts-/Neujahrs-Event 2026 und der Kalender 2026: unverändert
   at('2026-12-24T12:00');
   assert.deepEqual([J.kalender(), doorList(), J.kalenderSync(save), 'kal' in save.event, J.kurs(), J.satsFaktor(save).k, J.arenenMitOrt().length], [null, DOORS, false, false, null, 1, 0]);

@@ -83,6 +83,11 @@ const LINE_MIN = 8000, LINE_SPREAD = 4000; // Gegner-Sprüche alle 8–12 s Spie
 const SAY_MS = 3000; // so lange steht ein Spruch in der Gegner-Blase
 // Betäubung des eigenen Rüthers je Gegner-Attacke (fx) als Text; alles andere zeigt den Firmware-Balken der PS3
 const STUN_TEXT = { wild: 'sprachlos', fan: 'benebelt', ray: 'im Strahl', causality: 'aus der Zeit gefallen', phone: 'am Telefon' };
+// >>> jahr:zusammenfuehrung  Warum: Betäubt eine Attacke mit eigener Animation (show, Baustein der Monate und der Rubberts), lief darüber
+// Michas PS3-Balken „Firmware-Update…“, weil nur bekannte fx einen Text haben (13 Attacken in 9 Monaten: Möwenschwarm, Nachschlag,
+// Ruhezeit …). Solche Attacken zeigen jetzt „betäubt“; der Balken bleibt den Attacken ohne fx-Text und ohne show (Michas Firmware-Update).
+export const stunText = atk => STUN_TEXT[atk?.fx] || (atk?.show ? 'betäubt' : null);
+// <<<
 // Moshe Hillel (v12, Anzeige): Anruf aus Zypern = Betäubung „am Telefon" (auch in meiner Leiste statt „betäubt"), Blase von seiner
 // Seite; Telegram-VIP-Gruppe = sechs Karten am linken Bühnenrand, eine je Sekunde mit dem Gift (6 s). Der Witz geht auf den Shop (§0)
 const PHONE_LINE = 'Herzlichen Glückwunsch, Sie wurden ausgewählt!';
@@ -211,7 +216,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   // Animation Teile anlegt: prop/node/sheet/mega und later() merken sich dort, was beim Abbruch weg muss
   let bossShot = null, shot = null;
   let combo = 0, lastHitAt = -Infinity, stunTextAt = -Infinity, wasAbsent = false;
-  let pauseUntil = 0, heldBtc = null, nextLineAt = Infinity, sayTimer = 0, bossFx = '', bossHit = null;
+  let pauseUntil = 0, heldBtc = null, nextLineAt = Infinity, sayTimer = 0, bossFx = '', bossHit = null, bossAtk = null; // bossAtk: jahr:zusammenfuehrung (stunText)
   // Spieler-Leiste wie heldBtc: zeigt Treffer erst beim Einschlag (meHoldUntil) und nach einem K.o. den alten Rüther,
   // bis der neue hereinrutscht (shownMe); so passen Gesicht, Name, Balken und Knöpfe zusammen
   let shownMe = null, meHoldUntil = 0;
@@ -663,7 +668,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         const n = e.enemy;
         later(() => {
           enemySprite.className = 'enemy-sprite sprite'; stage.classList.remove('rage');
-          enemySprite.src = bossArt(n.id); bossFx = ''; nextLineAt = state.time + 800;
+          enemySprite.src = bossArt(n.id); bossFx = ''; bossAtk = null; nextLineAt = state.time + 800;
           anim(enemySprite, 'slide-in', 500);
           text(`${n.name} tritt an!`, 'enemy');
           buildSpecials(); render();
@@ -702,7 +707,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         anim(dodgeBtn, 'shake-x', 400);
         break;
       case 'enemyAttack': {
-        bossFx = e.attack.fx; bossHit = e.fighter; // eine Betäubung danach im selben Schritt gehört zu dieser Attacke
+        bossFx = e.attack.fx; bossHit = e.fighter; bossAtk = e.attack; // eine Betäubung danach im selben Schritt gehört zu dieser Attacke
         // Der Wurf fliegt seit der Warnung und schlägt jetzt ein; kam keiner (Aufholen, Heilung am Boss), startet die Animation jetzt
         const b = bossShot?.w.attack === e.attack ? bossShot : null;
         bossShot = null;
@@ -735,7 +740,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
         break;
       }
       case 'stun': {
-        const t = STUN_TEXT[bossFx]; // z. B. Viktors Argumentationslogik: sprachlos, keine PS3-Firmware
+        const t = stunText(bossAtk?.fx === bossFx ? bossAtk : { fx: bossFx }); // z. B. Viktors Argumentationslogik: sprachlos, keine PS3-Firmware (jahr:zusammenfuehrung: auch Attacken mit show)
         if (at === 'enemy') later(() => { for (let i = 0; i < 3; i++) later(() => num('Z', 'enemy', 'info', 1400), i * 450); }, batchDelay);
         else if (t) { // kein „betäubt" darüber; geht er am Treffer K.o., steht dort nur „… ist pleite!"
           stunTextAt = performance.now() + batchDelay;
@@ -1175,7 +1180,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     dodgeBtn.className = 'dodge-btn'; dodgeLabel.textContent = 'Ausweichen'; dodgeFill.style.width = '0%'; dodgeNote = null; lockText = ''; dodgeFloat = null;
     shownLost = 0; meStun = 'betäubt'; wasAbsent = false; specials.classList.remove('streik'); satsChip.className = 'sats-chip hidden'; satsNote.classList.add('hidden');
     resetCombo(); stunTextAt = -Infinity;
-    pauseUntil = 0; heldBtc = null; shownMe = null; meHoldUntil = 0; nextLineAt = Infinity; sayTimer = 0; bossFx = ''; bossHit = null;
+    pauseUntil = 0; heldBtc = null; shownMe = null; meHoldUntil = 0; nextLineAt = Infinity; sayTimer = 0; bossFx = ''; bossHit = null; bossAtk = null;
     sw.classList.add('hidden'); overlay.classList.add('hidden'); intro.classList.add('hidden'); hideSay();
     overlay.querySelector('.confetti').innerHTML = '';
     ptrs.clear(); input = freshInput(); bossShot = null; shot = null;

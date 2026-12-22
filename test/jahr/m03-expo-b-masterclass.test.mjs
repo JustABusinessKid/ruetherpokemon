@@ -41,8 +41,11 @@ const SUPER = 'Moshe: „Alles läuft super!“';
 
 test('Zeitfenster: vor dem 1.3. ist nichts sichtbar, im Fenster ist alles da, ab dem 26.3. ist die Deko weg', () => {
   const save = fresh(); env(save);
-  const sicht = () => ({ shop: EXT.shop(save).map(i => i.id), stop: EXT.stop()?.name ?? null, ach: EXT.achievements().filter(a => a.id.startsWith('m03-')).length, skins: J.spawnRules().skins.map(k => k.id),
-    news: J.look().news.length > 0, deko: J.deco({ lat: 51, lon: 7 }).length, band: EXT.band()?.title ?? null, board: EXT.board().length, anzeige: EXT.adText(), dex: EXT.dexRows(save).map(r => r.id), data: J.look().ids.includes('m03-expo') });
+  // nur der März: Am 28.2. läuft noch der Februar, am 26.3. schon der April, und beide zeigen zu Recht ihr Eigenes. Shop, Deko, Varianten und
+  // Dex-Zeilen tragen ihren Monat; Stop, Ticker und Ranglisten-Spalte nicht, die erkennt man am eigenen Namen, Text bzw. Titel
+  const meins = k => EXT.skins[k.id].jahr === M.id, eigenerStop = n => (n === 'Gratis-Webinar' ? n : null);
+  const sicht = () => ({ shop: EXT.shop(save).filter(i => i.jahr === M.id).map(i => i.id), stop: eigenerStop(EXT.stop()?.name), ach: EXT.achievements().filter(a => a.id.startsWith('m03-')).length, skins: J.spawnRules().skins.filter(meins).map(k => k.id),
+    news: J.look().news.some(n => M.b.news(z()).includes(n)), deko: J.deco({ lat: 51, lon: 7 }).filter(d => d.jahr === M.id).length, band: EXT.band()?.title ?? null, board: EXT.board().filter(f => f({ x: { m03titel: 1 } }) === titelText(1)).length, anzeige: EXT.adText(), dex: EXT.dexRows(save).filter(meins).map(r => r.id), data: J.look().ids.includes('m03-expo') });
   at('2027-02-28T23:59');
   assert.deepEqual(sicht(), { shop: [], stop: null, ach: 0, skins: [], news: false, deko: 0, band: null, board: 0, anzeige: null, dex: [], data: false });
   assert.deepEqual([z().aktiv, z().gestartet], [false, false]);
@@ -222,7 +225,7 @@ test('Coach-Rüther: Headset als Overlay über dem echten Gesicht, 25 % der Spaw
   assert.deepEqual(skinDex(save, 'coach'), ['viktor']);
   at('2027-03-26T12:00');
   assert.equal(anteil(), 0, 'nach dem Fenster keine neuen');
-  assert.deepEqual(EXT.dexRows(save).map(r => [r.id, r.has]), [['coach', ['viktor']]], 'die Dex-Zeile bleibt, sobald einer gefangen ist');
+  assert.deepEqual(EXT.dexRows(save).filter(r => EXT.skins[r.id].jahr === M.id).map(r => [r.id, r.has]), [['coach', ['viktor']]], 'die Dex-Zeile bleibt, sobald einer gefangen ist'); // am 26.3. läuft der April mit seiner eigenen Zeile
   assert.equal(migrate(JSON.parse(JSON.stringify(save))).box.at(-1).skin, 'coach');
   // das Overlay kommt aus der eigenen CSS und lässt das Gesicht frei; alle Bilder der CSS gibt es
   const css = readFileSync(new URL('../../css/jahr/m03-expo-b.css', import.meta.url), 'utf8');

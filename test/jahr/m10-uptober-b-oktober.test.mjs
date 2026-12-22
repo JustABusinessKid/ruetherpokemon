@@ -45,14 +45,18 @@ const okt = (von, werte) => Object.fromEntries(werte.map((v, i) => [`2027-10-${S
 const api = () => J.apiFor(M);
 const sys = save => save.jahr[ID].sys;
 const meine = list => list.filter(x => ['festtag', 'rakete', 'halloween', 'geist'].includes(x.id));
+// An den Monatsgrenzen liefern die Nachbarn (30.9. September, 1.11. November): dort zählt nur der eigene Anteil.
+// meins = Einträge dieses Monats (Deko trägt jahr, Einstiege und Charter-Ziele tragen monat); meinStop = der Stop, wenn er einer der beiden des Oktobers ist
+const meins = list => list.filter(x => (x.jahr ?? x.monat) === ID);
+const meinStop = () => { const s = EXT.stop(); return ['Süßigkeiten-Station', 'Schanzenfest-Stand'].includes(s?.name) ? s : null; };
 
 test('Zeitfenster: vor dem 1.10. ist nichts da; Uptober 1.–24.10., Halloween erst ab 25.10., Schanzenfest nur am 28.10., danach bleibt nur die Arena', () => {
   const save = fresh(); env(save);
   at('2027-09-30T23:59');
-  assert.deepEqual([J.arenasNow().some(a => a.jahr === ID), EXT.achievements().some(a => a.id.startsWith('m10-')), meine(J.spawnRules().skins).length, J.sections().length, J.charterZiele().length, J.look().ids.includes(ID), meine(EXT.dexRows(save)).length, EXT.stop(), J.deco(HAGEN).length, J.feuerwerk()],
+  assert.deepEqual([J.arenasNow().some(a => a.jahr === ID), EXT.achievements().some(a => a.id.startsWith('m10-')), meine(J.spawnRules().skins).length, meins(J.sections()).length, meins(J.charterZiele()).length, J.look().ids.includes(ID), meine(EXT.dexRows(save)).length, meinStop(), meins(J.deco(HAGEN)).length, J.feuerwerk()],
     [false, false, 0, 0, 0, false, 0, null, 0, null]);
   J.tick(); J.emit('arenaWin', { arena: 'neuschwabenland', level: 1 });
-  assert.equal(save.jahr, undefined, 'vor dem Start läuft nichts, der Spielstand bleibt unberührt');
+  assert.equal(save.jahr?.[ID], undefined, 'vor dem Start läuft nichts, der eigene Teil im Spielstand bleibt unberührt');
 
   at('2027-10-01T00:00');
   assert.deepEqual([J.look().ids.includes(ID), J.look().looks], [true, ['uptober']]);
@@ -93,7 +97,7 @@ test('Zeitfenster: vor dem 1.10. ist nichts da; Uptober 1.–24.10., Halloween e
   at('2027-10-31T12:00'); assert.deepEqual(J.feuerwerk(), { farben: [4, 6] }, 'Dauerfeuerwerk in Grün und Lila nur am 31.10.');
 
   at('2027-11-01T00:00');
-  assert.deepEqual([J.zeit(M).aktiv, EXT.stop(), J.deco(HAGEN), meine(J.spawnRules().skins), J.charterZiele().filter(z => z.monat === ID), J.feuerwerk(), J.sections().filter(s => s.monat === ID)], [false, null, [], [], [], null, []]);
+  assert.deepEqual([J.zeit(M).aktiv, meinStop(), meins(J.deco(HAGEN)), meine(J.spawnRules().skins), J.charterZiele().filter(z => z.monat === ID), J.feuerwerk(), J.sections().filter(s => s.monat === ID)], [false, null, [], [], [], null, []]);
   assert.deepEqual(J.arenasNow().filter(a => a.jahr === ID).map(a => a.id), ['m10-spukfestung'], 'die Spukfestung bleibt');
   assert.deepEqual(J.arenenMitOrt().filter(a => a.jahr === ID).map(a => a.id), ['m10-spukfestung'], 'und ist danach ein Ziel der normalen Haunebu');
   assert.equal(meine(EXT.dexRows(save)).length, 0, 'Dex-Zeilen ohne Eintrag verschwinden');
@@ -436,7 +440,7 @@ test('Geisterjagd: Erscheinungen sind fest am Ort und am Takt, in der Nähe, mit
   const deko = J.deco(HAGEN).filter(d => d.geist);
   assert.deepEqual(deko.map(d => [d.tap, d.cls, d.jahr, d.html]), a.map(g => [true, 'm10b-geist', ID, `<img src="sprites/${g.geist}.png" alt="">`]));
   assert.deepEqual(J.deco(null), [], 'ohne Ortung keine Deko');
-  at('2027-11-01T00:00'); assert.deepEqual(J.deco(HAGEN), []);
+  at('2027-11-01T00:00'); assert.deepEqual(meins(J.deco(HAGEN)), []); // ab 1.11. steht die Deko des Novembers
   setClock(null);
 });
 
@@ -504,7 +508,7 @@ test('Kostüme: Anteil an den Spawns nur 25.–31.10., je Rüther ein eigenes Ov
   const sp = lauf(), teil = sp.filter(s => s.skin === 'halloween').length / sp.length;
   assert.ok(teil > 0.2 && teil < 0.4, `rund 30 %: ${teil}`);
   assert.ok(sp.every(s => !s.skin || s.skin === 'halloween'), 'Rakete und Geist kommen nie als Spawn');
-  at('2027-11-01T12:00'); assert.equal(lauf().some(s => s.skin), false, 'danach keine neuen');
+  at('2027-11-01T12:00'); assert.equal(lauf().some(s => meine([{ id: s.skin }]).length > 0), false, 'danach keine neuen (Varianten des Novembers zählen hier nicht)');
   at('2027-10-26T12:00');
   for (const r of RUETHERS) catchReward(save, r.id, 'normal', 1, 'halloween');
   assert.deepEqual(save.box.slice(-5).map(i => skinCls(i)), RUETHERS.map(r => ` x-skin x-halloween x-halloween-${r.id}`));

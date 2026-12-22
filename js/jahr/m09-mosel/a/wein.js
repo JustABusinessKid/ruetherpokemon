@@ -156,9 +156,10 @@ const flussKarte = () => plan(84, 26)
   .put('s', [23, 18], [52, 9], [66, 14]).put('f', [8, 19]).put('w', [39, 20]);
 const kanu = {
   ...GRUND, id: 'm09-kanu', name: 'Kanutour', place: 'Auf der Mosel', theme: 'm09-fluss', padArt: A('q-steg'),
+  race: { from: '2027-09-22', to: '2027-09-30' }, // Zusammenführung: Quest-Rennen zweier Spieler laut Plan (js/lobby.js raceExtra), Termin der Mission bis Monatsende
   vehicle: { art: A('q-kanu'), water: true, speed: 1.4, size: 48 },
   objective: { type: 'do', label: 'Alle Bojen und das Ziel anfahren', art: A('q-boje') },
-  intro: 'Kanurennen auf der Mosel: vom Steg am Campingplatz flussabwärts bis zur Zielboje, und unterwegs muss jede der fünf Wendebojen angeschlagen werden. Stefan fährt außer Konkurrenz mit. Er schlägt keine Bojen an, weil Regeln ein Machtinstrument sind, und paddelt einfach geradeaus.',
+  intro: 'Kanurennen auf der Mosel: vom Steg am Campingplatz flussabwärts bis zur Zielboje, und unterwegs muss jede der fünf Wendebojen angeschlagen werden. Stefan fährt außer Konkurrenz mit. Er schlägt keine Bojen an, weil Regeln ein Machtinstrument sind, und paddelt einfach geradeaus. Adolf gegen BTC: Dieselbe Strecke steht unter „Zusammen spielen“ als Rennen.',
   hint: 'Jede Boje und zum Schluss das Ziel antippen. Ist Stefan vor dir an der Zielboje, hast du verloren. Um die Inseln führen zwei Fahrrinnen. Angler am Ufer und das Ausflugsschiff halten jeden auf, der ihnen vor die Nase paddelt, auch Stefan. Strudel halten fest, solange sie drehen. Zu zweit teilt ihr euch die Bojen auf.',
   texts: {
     success: 'Erster an der Zielboje, alle Bojen angeschlagen. Stefan kommt nach und erklärt, er sei moralischer Sieger, weil er keine Boje geschlagen habe. Dann fragt er, ob jemand sein Kanu zurückpaddelt. Er sei zu breit geworden.',

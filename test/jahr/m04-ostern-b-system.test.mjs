@@ -39,7 +39,7 @@ test('Zeitfenster: vor Karfreitag ist nichts sichtbar; Ostern 26.3.–5.4., Oste
   const save = fresh(); env(save);
   at('2027-03-25T23:59');
   assert.deepEqual([zeit().aktiv, zeit().gestartet], [false, false]);
-  assert.deepEqual([EXT.achievements().filter(a => a.id.startsWith('m04-')), EXT.dexRows(save).filter(r => ['oster', 'putz'].includes(r.id)), J.spawnRules().skins.filter(k => ['oster', 'putz'].includes(k.id)), J.sections(), J.clip(), J.charterZiele()], [[], [], [], [], null, []]);
+  assert.deepEqual([EXT.achievements().filter(a => a.id.startsWith('m04-')), EXT.dexRows(save).filter(r => ['oster', 'putz'].includes(r.id)), J.spawnRules().skins.filter(k => ['oster', 'putz'].includes(k.id)), J.sections().filter(s => s.monat === M.id), J.clip(), J.charterZiele()], [[], [], [], [], null, []]);
   assert.equal(J.look().ids.includes('m04-ostern'), false);
   J.tick(); J.emit('catch', { id: 'viktor', rarity: 'normal', skin: null });
   assert.equal(save.jahr?.['m04-ostern'], undefined, 'vor dem Start läuft nichts, der Spielstand bleibt unberührt');
@@ -59,9 +59,9 @@ test('Zeitfenster: vor Karfreitag ist nichts sichtbar; Ostern 26.3.–5.4., Oste
   at('2027-04-30T23:59'); assert.deepEqual([zeit().teil.putz, zeit().aktiv], [true, true]);
   for (const d of ['2027-03-27T12:00', '2027-04-02T12:00', '2027-04-20T12:00', '2027-08-15T12:00']) { at(d); J.tick(); J.syncFields(); W.banner(zeit(), J.apiFor(M)); J.sections(); }
   J.emit('catch', { id: 'viktor', rarity: 'normal', skin: null }); J.emit('stop', { id: 's', fee: 0 }); J.emit('buy', { id: 'supercoin', cost: 500, base: 500 }); J.emit('arenaWin', { arena: 'huettenberg', level: 1, mastered: false, first: true });
-  assert.equal(save.jahr, undefined, 'Takt, Banner, Einstieg, sync und die Ereignisse außerhalb des Fensters fassen den Spielstand ohne Anlass nicht an');
+  assert.deepEqual([save.jahr?.[M.id], JSON.stringify(save.jahr?.basis ?? null).includes(M.id)], [undefined, false], 'Takt, Banner, Einstieg, sync und die Ereignisse außerhalb des Fensters fassen den Spielstand ohne Anlass nicht an');
   at('2027-05-01T00:00');
-  assert.deepEqual([zeit().aktiv, zeit().vorbei, J.look().ids.includes('m04-ostern'), EXT.stop(), J.spawnRules().skins.filter(k => ['oster', 'putz'].includes(k.id)), J.sections()], [false, true, false, null, [], []]);
+  assert.deepEqual([zeit().aktiv, zeit().vorbei, J.look().ids.includes('m04-ostern'), W.stops(zeit()), EXT.stop()?.name === 'Sperrmüllhaufen', J.spawnRules().skins.filter(k => ['oster', 'putz'].includes(k.id)), J.sections().filter(s => s.monat === M.id)], [false, true, false, null, false, [], []]);
   assert.equal(EXT.achievements().filter(a => a.id.startsWith('m04-')).length, 6, 'die Erfolge bleiben im Profil');
   setClock(null);
 });
@@ -251,14 +251,14 @@ test('Notausgang aufpreis (js/jahr/kern.js): ohne Preisregel über 1 passiert ni
 test('Notausgang api.peek (js/jahr/kern.js): liest den Monatsteil, ohne ihn anzulegen', () => {
   const save = fresh(); env(save); const api = J.apiFor(M);
   at('2027-04-10T12:00');
-  assert.deepEqual([api.peek(), save.jahr], [null, undefined], 'noch nichts da: null, und es bleibt nichts zurück');
+  assert.deepEqual([api.peek(), save.jahr?.['m04-ostern']], [null, undefined], 'noch nichts da: null, und es bleibt nichts zurück');
   api.inv.add('troedel', 2); api.state.eier = 4;
   const p = api.peek();
   assert.deepEqual([p.inv, p.sys.eier, p.sys === save.jahr['m04-ostern'].sys], [{ troedel: 2 }, 4, true]);
   p.inv.troedel = 99; assert.equal(api.inv.get('troedel'), 2, 'das Inventar kommt als Kopie');
   const kern = readFileSync(new URL('../../js/jahr/kern.js', import.meta.url), 'utf8');
   assert.equal(kern.split('// >>> jahr:m04-ostern-b').length - 1, 2, 'zwei markierte Blöcke in kern.js: aufpreis und peek');
-  assert.equal(kern.split('// <<<').length - 1, 2);
+  assert.equal(kern.match(/\/\/ >>> jahr:m04-ostern-b[\s\S]*?\/\/ <<</g).length, 2, 'beide Blöcke sind geschlossen');
   setClock(null);
 });
 

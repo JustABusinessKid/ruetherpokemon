@@ -117,7 +117,7 @@ export default {
       if (api.busy()) return;
       const z = api.z;
       if (z.vorbei) { // Börsenschluss: 31.1. um Mitternacht, alles zum Schlusskurs in Sats. Wer im Januar nie da war, hat keinen Stand: nichts anfassen
-        if (!api.stand || api.stand.aus) return;
+        { const st = api.peek()?.sys; if (!st || st.aus) return; }
         const r = A.auszahlen(api);
         api.save();
         if (!r.zeilen.length) return;
@@ -143,7 +143,8 @@ export default {
     screen,
     on: {
       // Erfolg „Unlimited Credits“: Fifth Avenue geschafft, ohne dass jemand Ramona erwischt hat (Christian sperrt sonst die Karte)
-      quest(e, api) { if (e.id === 'm01-fifth' && e.result === 'success' && !e.summary?.caught) api.state.credits = true; },
+      // Kartensperre = Christian hält Ramona mit Tüte fest; nur das kostet in der Mission Sats (summary.cost, so meldet es A). summary.caught zählt auch die Detektive.
+      quest(e, api) { if (e.id === 'm01-fifth' && e.result === 'success' && !e.summary?.cost) api.state.credits = true; },
     },
     sync: api => (api.z.aktiv && !api.state.aus ? { depot: A.depotwert(api.state, api.now()) } : null),
   },

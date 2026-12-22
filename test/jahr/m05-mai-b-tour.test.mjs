@@ -31,13 +31,14 @@ function env(save, extra = {}) {
 }
 const sys = save => save.jahr?.[ID]?.sys;
 const stops = n => { for (let i = 0; i < n; i++) J.emit('stop', { id: `s${i}` }); };
+const mein = k => EXT.skins[k.id]?.jahr === ID; // Variante bzw. Dex-Zeile des Mai (an den Monatsgrenzen laufen die der Nachbarmonate)
 
 test('Zeitfenster: vor dem 1.5. nichts, vor Vatertag keine Tour, ab 6.5. zählt sie, nach dem 31.5. steht der Wagen', () => {
   const save = fresh(); env(save);
   at('2027-04-30T22:00');
   J.emit('stop', { id: 's' }); J.emit('catch', { id: 'viktor' }); J.tick();
   assert.equal(save.jahr?.[ID], undefined, 'vor dem Monat bleibt der Spielstand unberührt');
-  assert.deepEqual([J.sections().filter(s => s.monat === ID), EXT.achievements().filter(a => a.id.startsWith('m05')), EXT.stop(), J.deco({ lat: 51, lon: 7 }), J.spawnRules().skins, EXT.dexRows(save)], [[], [], null, [], [], []]);
+  assert.deepEqual([J.sections().filter(s => s.monat === ID), EXT.achievements().filter(a => a.id.startsWith('m05')), EXT.stop()?.name === 'Bierzelt', J.deco({ lat: 51, lon: 7 }).filter(d => d.jahr === ID), J.spawnRules().skins.filter(mein), EXT.dexRows(save).filter(mein)], [[], [], false, [], [], []]);
   at('2027-05-05T12:00');
   J.emit('stop', { id: 's' }); J.emit('catch', { id: 'viktor' }); J.emit('quest', { id: 'x', result: 'success' });
   assert.equal(meterOf(cleanSys(sys(save))), 0, 'vor Vatertag zählt nichts');
@@ -288,7 +289,8 @@ test('29.5.: Adolfs Geburtstag als Daten des Fundaments: Szene, fünf Geschenke,
     ['hildegard', 'Ein Rüther nach Wahl', ['Ein Rüther nach Wahl (Legendär)']],
     ['viktor', 'Deo, ungeöffnet', ['+1 Super-Münzen', '+1 Deo, ungeöffnet']]]);
   assert.deepEqual([r.titel, r.kerzen, r.schritte.length, r.anzeige, r.feed], ['Alles Gute, Adolf!', 1, 6, g.anzeige, 'hat heute Geburtstag!']);
-  assert.deepEqual([adolf.sats - sats, adolf.items.supercoin - coins, adolf.jahr[ID].inv, J.pendingPick(adolf).pick], [29_050, 3, { troedel: 1, mms: 1, deo: 1 }, { rarity: 'legendaer', why: 'Geschenk von Hildegard' }]);
+  // Zusammenführung: Michas PS3 liegt im Inventar des April und wird dort ins Trödelalbum geklebt (test/jahr/naehte.test.mjs); M&Ms und Deo fahren im Bollerwagen mit
+  assert.deepEqual([adolf.sats - sats, adolf.items.supercoin - coins, adolf.jahr[ID].inv, adolf.jahr['m04-ostern'].inv, J.pendingPick(adolf).pick], [29_050, 3, { mms: 1, deo: 1 }, { troedel: 1 }, { rarity: 'legendaer', why: 'Geschenk von Hildegard' }]);
   assert.equal(J.gebFeiern(adolf), null, 'einmal im Jahr');
   assert.deepEqual(J.checkAchievements(adolf, 1).map(a => a.id), ['m05-torte']);
   at('2027-05-30T09:00'); assert.deepEqual([J.geburtstag(adolf), EXT.hut(), J.satsFaktor(adolf).k], [null, false, 1]);
@@ -335,7 +337,7 @@ test('Variante „Vatertag“: ab Vatertag ein Fünftel der Spawns, Overlay übe
   catchReward(save, 'hildegard', 'selten', 5, 'vatertag');
   assert.equal(skinCls(save.box.at(-1)), ' x-skin x-vatertag x-vatertag-hildegard');
   at('2027-06-02T08:00');
-  assert.deepEqual([J.spawnRules().skins, EXT.dexRows(save).map(r => [r.id, r.has])], [[], [['vatertag', ['hildegard']]]]);
+  assert.deepEqual([J.spawnRules().skins.filter(mein), EXT.dexRows(save).filter(mein).map(r => [r.id, r.has])], [[], [['vatertag', ['hildegard']]]]);
   assert.equal(migrate(JSON.parse(JSON.stringify(save))).box.at(-1).skin, 'vatertag');
   const css = readFileSync(new URL('../../css/jahr/m05-mai-b.css', import.meta.url), 'utf8');
   assert.match(css, /\.x-vatertag::before \{ background-image: url\(\.\.\/\.\.\/art\/jahr\/m05-mai\/b\/skin-vatertag\.png\); \}/);
@@ -372,7 +374,7 @@ test('Deko: Maibäume an den Arenen den ganzen Mai, Bollerwagen auf der Karte ab
   assert.ok(mix.includes('Kenn ich schon. Den Vorschlag hatte ich 2019.'));
   assert.equal(mix.some(s => /geruch|stink|riech/i.test(s)), false);
   at('2027-06-01T12:00');
-  assert.deepEqual([J.deco(pos), EXT.stop()], [[], null], 'nach dem Mai ist die Deko weg');
+  assert.deepEqual([J.deco(pos).filter(d => d.jahr === ID), EXT.stop()?.name === 'Bierzelt'], [[], false], 'nach dem Mai ist die Deko weg');
 });
 
 test('Erfolge: die fünf aus dem Plan, „Arbeitslos aus Überzeugung“ auf Level 5, sichtbar erst ab dem 1.5.; Karte für Rüther Wrapped', () => {

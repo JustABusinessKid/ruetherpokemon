@@ -55,7 +55,7 @@ test('Vor dem 1.6.: kein Einstieg, kein Material, der Spielstand bleibt unberüh
   const vorher = JSON.stringify(api().state);
   J.emit('stop', { id: 's' }); J.emit('catch', { id: 'hildegard', rarity: 'normal' }); J.emit('arenaWin', { arena: 'm06-grillplatz' }); J.tick(); await gleich();
   assert.equal(JSON.stringify(api().state), vorher, 'nach dem Fest ist die Schanze fertig');
-  assert.deepEqual([J.sections().length, J.syncFields()], [0, undefined]);
+  assert.deepEqual([J.sections().filter(s => s.monat === 'm06-sommerfest').length, J.syncFields()], [0, undefined]);
 });
 
 test('Material gibt es nur durch Spielen: Stops, Fänge, Arenasiege. Nie an einen Ort oder eine Uhrzeit gebunden, nichts für Sats', () => {

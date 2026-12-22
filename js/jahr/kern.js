@@ -169,7 +169,14 @@ export function applyReward(save, m, rw, why = '', rng = Math.random) {
   if (!rw) return out;
   if (rw.sats) { save.sats += nat(rw.sats); out.push(`+${fmt(nat(rw.sats))} Sats`); }
   if (rw.coins) { save.items.supercoin = nat(save.items.supercoin) + nat(rw.coins); out.push(`+${nat(rw.coins)} Super-Münzen`); }
-  for (const [k, n] of Object.entries(rw.give || {})) if (KEY.test(k)) { j.inv[k] = nat(j.inv[k]) + nat(n); out.push(`+${nat(n)} ${rw.names?.[k] || k}`); }
+  // >>> jahr:zusammenfuehrung  Warum: Material, das ins Inventar eines anderen Monats gehört (Mai-Geburtstag: Michas PS3 ist ein Stück fürs
+  // Trödelalbum des April). give: { '<monat>:<name>': n } legt es dort ab, wenn es diesen Monat gibt und er begonnen hat; sonst liegt es
+  // unter <name> im eigenen Inventar. Namen ohne Doppelpunkt gehen wie bisher ins eigene Inventar. names nennt den Schlüssel, wie er in give steht.
+  for (const [key, n] of Object.entries(rw.give || {})) {
+    const [a, b] = key.split(':'), fremd = b != null && MONTHS.has(a) && zeit(MONTHS.get(a)).gestartet, inv = fremd ? monthSave(save, a).inv : j.inv, k = b ?? a;
+    if (KEY.test(k)) { inv[k] = nat(inv[k]) + nat(n); out.push(`+${nat(n)} ${rw.names?.[key] || k}`); }
+  }
+  // <<<
   if (rw.ability && EVENT_ABILITIES[rw.ability]?.jahr) { j.ab[rw.ability] = true; out.push(`Neue Fähigkeit: ${EVENT_ABILITIES[rw.ability].name}`); }
   const r = rw.ruether;
   if (r) {
@@ -211,6 +218,11 @@ export function missionState(save, m, ev, id, t = now()) {
   const d = ev.missions[id];
   if (!d || !imFenster([d.from || ev.from || m.from, d.to || ev.to || m.to], t)) return 'hidden';
   if ((d.needs || []).some(q => !doneQ(save, q))) return 'locked';
+  // >>> jahr:zusammenfuehrung  Warum: Eine Mission, deren Freischaltung nicht (nur) an eigenen Missionen hängt, sondern am Stand des Monats
+  // (November: „Licht an“ öffnet, wenn alle sieben Stadtteile am Netz sind, egal welcher der beiden Spieler das Werk geschafft hat).
+  // Def.wenn(c) mit dem Lese-Kontext, wie final.wenn: falsch = sichtbar gesperrt mit lock. Ohne wenn bleibt alles, wie es war.
+  if (d.wenn && !safe(m, 'mission.wenn', () => d.wenn(ctxOf(save, m, t)))) return 'locked';
+  // <<<
   return doneQ(save, id) ? 'done' : 'open';
 }
 const chapterDone = (save, ev, c) => c.missions.every(id => doneQ(save, id));
@@ -243,6 +255,11 @@ export function teamRule(def) {
   // <<<
   return { min: t.min ?? 1, max: t.max ?? CONST.TEAM_SIZE, exclude: [...new Set([...(t.exclude || []), ...(t.only ? all.filter(id => !t.only.includes(id)) : [])])], fixed: def.solo ? [def.solo] : t.fixed || null, hint: t.hint || '' };
 }
+// >>> jahr:m01-wallstreet-a  (Zusammenführung: aus js/app.js onStart hierher gezogen, damit es einen Test hat, test/jahr/naehte.test.mjs)
+// Team einer Monats-Mission beim Start: erst die gesetzten Rüther (team.lead; solo(rüther) → [Exemplar] = stärkstes eigenes, sonst
+// Leih-Exemplar), dann die in der Team-Wahl Gewählten. Ohne lead sind es genau die Gewählten.
+export const teamMitLead = (def, gewaehlt, solo) => [...(teamRule(def).lead || []).flatMap(solo), ...gewaehlt];
+// <<<
 // Mission geschafft oder gescheitert: bucht über questResult (Tabelle EXT.questSats: again je Erfolg, Trostgeld, Strafe, Bestwert,
 // save.questLog), dazu einmalig der Rest von sats und once, dann Kapitel- und Abschlussbelohnung. XP gibt der Aufrufer (reward.xp).
 // Rückgabe { reward (wie questResult), gained: [{ title, lines }] (für Toasts/Ergebnis), first }.
@@ -422,10 +439,6 @@ export function apiFor(m) {
   return {
     id: m.id, now, get z() { return zeit(m); },
     get state() { const j = mine(); return (j.sys ??= cleanSys(m, null) ?? {}); }, // eigener Teil im Spielstand (system.clean)
-    // >>> jahr:m01-wallstreet-b  Warum: Ein System, das nach seinem Fenster abrechnet (Auszahlung am Ende über api.z.vorbei), muss sehen, ob es
-    // überhaupt einen eigenen Stand gibt, ohne ihn anzulegen: api.state legt save.jahr[<monat>] bei jedem Spieler an, auch wenn er nie dabei war.
-    get stand() { return peek(S(), m.id)?.sys ?? null; }, // eigener Stand nur zum Lesen; null = es gibt keinen (legt nichts an)
-    // <<<
     save: () => env.persist?.(),
     sats: { get: () => nat(S().sats), add(n) { S().sats = nat(S().sats) + nat(n); return nat(n); }, take(n) { if (nat(S().sats) < nat(n)) return false; S().sats -= nat(n); return true; },
       // Faktor auf alle Sats-Belohnungen für ms Millisekunden (0,9 = −10 %; k 1 oder ms 0 = aufheben). name unterscheidet mehrere eines Monats
@@ -463,6 +476,7 @@ export function apiFor(m) {
     // >>> jahr:m04-ostern-b  Warum: tick, sync und dekoBleibt laufen ab Monatsstart für immer, und api.state/api.inv legen den Monatsteil im
     // Spielstand an. peek() liest ihn, ohne ihn anzulegen (null = noch nichts da): so prüft ein Monat im Takt, ob etwas aussteht (Rückzahlung,
     // Fundstücke), ohne jeden Spielstand anzufassen, der mit dem Monat nie zu tun hatte. Nur lesen: { sys, inv } sind Kopien bzw. der Stand selbst.
+    // Beim Zusammenführen die eine Form für „Stand lesen, ohne ihn anzulegen“: api.stand (m01-B) und lesen(monat) (m03-B) sind darin aufgegangen.
     peek: () => { const j = peek(S(), m.id); return j ? { sys: j.sys, inv: { ...j.inv } } : null; },
     // <<<
   };
@@ -717,21 +731,18 @@ Object.assign(EXT, {
   adText: () => { const G = env.getSave() ? geburtstag(env.getSave()) : null; return G?.ich && G.g.anzeige ? G.g.anzeige : null; },
 });
 
-// >>> jahr:m03-expo-b  Warum: Dem März fehlten drei Dinge, die es als Baustein nicht gab. Alle drei allgemein und als Daten:
+// >>> jahr:m03-expo-b  Warum: Dem März fehlten zwei Haken, die es als Baustein nicht gab. Beide allgemein und als Daten:
 // (1) Zuschlag auf die Fangchance (Erfolgs-Mindset-Kristall, +1 %): Die Fangchance (progress.js catchChanceV3) kannte keinen Haken.
 //     welt.js fang(z, c) → Zuschlag (0.01 = +1 %), gilt ab Monatsstart, je Monat höchstens 0,25. c = Lese-Kontext.
 // (2) Moshes Anzeige im Fenster eines Monats: eigener Text und eine kürzere Pause bis zum nächsten Fenster („taucht doppelt so oft
 //     auf“); EXT.adText kannte nur den Geburtstag, die Pause gar nichts.
 //     welt.js anzeige(z, c) → { text, pause } | null: text = Unterzeile der Anzeige, pause = Faktor (0 < pause ≤ 1) auf die Pause bis
 //     zum nächsten Fenster (js/app.js adTick). Gilt ab Monatsstart (der Monat entscheidet über z, wie lange); der Geburtstag geht vor.
-// (3) lesen(monat) → Lese-Kontext { z, done, arena, inv, sys, kurs, fach } eines Monats für sein eigenes System. api.state und api.inv
-//     legen den Teil des Monats im Spielstand an, sobald man hinsieht. Ein System, das nach seinem Fenster nur noch prüfen muss, ob
-//     etwas offen ist (Sekundentakt, sync), sieht damit nach, ohne den Spielstand anzufassen (sys = null: nie benutzt).
-export const lesen = id => (env.getSave() && MONTHS.has(id) ? ctxOf(env.getSave(), MONTHS.get(id)) : null);
-export const fangBonus = () => (env.getSave() ? gestartete().reduce((n, m) => { const k = m.b?.fang ? safe(m, 'fang', () => m.b.fang(zeit(m), lesen(m.id))) : 0; return n + (Number.isFinite(k) && k > 0 ? Math.min(k, 0.25) : 0); }, 0) : 0);
+// Den eigenen Stand liest ein System, ohne ihn anzulegen, über api.peek() (Block jahr:m04-ostern-b in apiFor).
+export const fangBonus = () => (env.getSave() ? gestartete().reduce((n, m) => { const k = m.b?.fang ? safe(m, 'fang', () => m.b.fang(zeit(m), ctxOf(env.getSave(), m))) : 0; return n + (Number.isFinite(k) && k > 0 ? Math.min(k, 0.25) : 0); }, 0) : 0);
 export function anzeige() {
   if (env.getSave()) for (const m of gestartete()) {
-    const a = m.b?.anzeige ? safe(m, 'anzeige', () => m.b.anzeige(zeit(m), lesen(m.id))) : null;
+    const a = m.b?.anzeige ? safe(m, 'anzeige', () => m.b.anzeige(zeit(m), ctxOf(env.getSave(), m))) : null;
     if (plain(a)) return { text: typeof a.text === 'string' ? a.text.slice(0, 120) : '', pause: a.pause > 0 && a.pause <= 1 ? a.pause : 1 };
   }
   return null;

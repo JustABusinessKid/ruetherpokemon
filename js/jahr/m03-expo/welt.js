@@ -3,7 +3,7 @@
 // mit geheimem Zusammenbruch (b/downline.js), Coach-Rüther, Stundenplan und Zertifikat (b/screen.js), Deko, Erfolge.
 // Die Gurus sind ausgedacht. Der Witz geht aufs Abzock-Genre (Kurse, Gurus, Shop), nie auf Personen.
 import { BOSSES, ARENAS } from '../../data.js';
-import { von, lesen } from '../kern.js';
+import { von } from '../kern.js';
 import { MODULE, stufe, modulOf, topf, lage, clean, kollabieren } from './b/downline.js';
 import { GURUS, STAENDE, moduleFertig, titelText, titelOf, EBOOKS } from './b/plan.js';
 import { screen, zeigeTab, anruf, fluchtSzene } from './b/screen.js';
@@ -109,8 +109,8 @@ function mix(z) {
 }
 
 // ---------- Upsells im Shop: alles andere ist gratis ----------
-// hat = Besitz aus dem Inventar des Monats, nur gelesen (lesen legt nichts im Spielstand an)
-const besitz = api => { const c = lesen(api.id); return k => c?.inv(k) || 0; };
+// hat = Besitz aus dem Inventar des Monats, nur gelesen (api.peek legt nichts im Spielstand an)
+const besitz = api => { const inv = api.peek()?.inv; return k => inv?.[k] || 0; };
 const shop = (z, api, hat = besitz(api)) => [
   { id: 'm03-premium', name: 'Premium-Modul', src: `${A}icon-premium.png`, cost: 2999, fixed: true, note: 'Nur noch 3 Plätze!',
     desc: 'Das nächste Level deiner finanziellen Reise. Enthalten: der Titel „Premium-Mitglied“.', off: hat('premium') ? 'Premium' : '', owned: hat('premium') ? 'Titel: Premium-Mitglied' : '',
@@ -158,7 +158,7 @@ export default {
     // Läuft ab dem 1.3. für immer weiter (ein Stand mit Mitgliedern kann Monate später geladen werden). Deshalb erst nur lesen:
     // Wer nie in der Downline war, bekommt durch den Takt nichts in den Spielstand.
     tick(api) {
-      const offen = lesen(api.id)?.sys;
+      const offen = api.peek()?.sys;
       if (!offen?.mit?.length && offen?.flucht !== 1) return;
       if (kollabieren(api)) {
         api.sfx('lose'); api.haptic([80, 60, 80]);
@@ -167,7 +167,7 @@ export default {
       if (api.state.flucht === 1 && !api.busy()) { api.state.flucht = 2; api.save(); fluchtSzene(api); }
     },
     sections(api) {
-      const s = lesen(api.id)?.sys || clean(null), t = +api.now(), l = lage(s, api.z, t), n = modulOf(t), fertig = moduleFertig(api.done);
+      const s = api.peek()?.sys || clean(null), t = +api.now(), l = lage(s, api.z, t), n = modulOf(t), fertig = moduleFertig(api.done);
       return [
         { id: 'plan', title: 'Stundenplan', text: `Modul ${n + 1} von 4: ${GURUS[n]}`, go: 'Ansehen', face: 'moshe' },
         { id: 'downline', title: 'Downline', go: 'Öffnen', face: 'moshe', done: l === 'raus',

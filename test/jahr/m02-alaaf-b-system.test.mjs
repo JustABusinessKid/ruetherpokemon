@@ -216,7 +216,7 @@ test('Stefan ruft „Heute Abend Küstenbengel?“: ab 11.2. dauerhaft nach jede
 
 test('Moshe verkauft „Der Kamelle-Code“: im Shop und als Händler auf der Karte, kostet Sats, bringt nichts, nur einmal, nur im Karneval', async () => {
   const save = fresh(), log = env(save);
-  at('2027-01-31T12:00'); assert.deepEqual(EXT.shop(save), []);
+  at('2027-01-31T12:00'); assert.deepEqual(EXT.shop(save).filter(i => i.jahr === M.id), []); // am 31.1. steht noch der Artikel des Januars im Shop
   at('2027-02-03T12:00');
   const item = EXT.shop(save)[0];
   assert.deepEqual({ id: item.id, name: item.name, cost: item.cost, owned: item.owned, off: item.off }, { id: 'm02-kamellecode', name: 'Der Kamelle-Code', cost: 1111, owned: '', off: undefined });
