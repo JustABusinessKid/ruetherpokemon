@@ -705,7 +705,13 @@ export function createWelt(env0) {
     if (was === 'nehmen') { const st = K.platzStand(b.id, b.i, k); zeige(null); return st.figur?.ablage ? tun({ nimm: st.figur.ablage }) : null; } // das Handtuch einstecken (legt.nimm am Planeintrag der Figur)
     if (was === 'raeumen') { const r = K.verdraenge(b.id, b.i, k); fertig(k); sag(r.ok ? r.sagt || (r.gut ? 'Jetzt ist es deine.' : 'Das ging schief.') : r.grund); sichtAb = 0; return zu(); }
     if (b.mein) { K.gibFrei(b.id, b.i, k); sag('Freigegeben.'); }
-    else { const r = K.reserviere(b.id, b.i, k); fertig(k); sag(r.ok ? A.geschafftText || 'Reserviert.' : r.grund); }
+    else {
+      const r = K.reserviere(b.id, b.i, k); fertig(k); sag(r.ok ? A.geschafftText || 'Reserviert.' : r.grund);
+      // Und jetzt? Gleich das Blatt der eigenen Liege (Hinlegen, Dösen, Lesen): Unter dem Schirm fand man sie danach nicht wieder
+      sichtAb = 0;
+      const q = r.ok && sp && punkteJetzt().find(z => z.p.rede && !z.p.passiv && !z.p.ablage && Math.hypot(z.x - sp[0], z.y - sp[1]) < 0.1);
+      if (q) return oeffnePunkt(q.p, q.x, q.y);
+    }
     sichtAb = 0; zu();
   }
   function missionBlatt(id) {

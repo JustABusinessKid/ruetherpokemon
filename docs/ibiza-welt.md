@@ -1114,6 +1114,22 @@ Pegel draußen über `ab`, steigt er innen mit (0,36 draußen = Pfützen am Eing
 bleibt es trocken) und läuft mit ihm ab. Nur Bild und Waten: Karte, Türen und Wege bleiben dieselben. Figuren stehen sichtbar im Wasser, draußen auch. Bei Flut
 schöpft die Putzkolonne, danach liegen die Lachen von `weltlauf` da, die hinteren bis „Wasser schieben“. Weitere Räume: `innen_flut.py`, Eintrag in `FREI`.
 
+## Durchgang durch die ganze Welt
+
+Nach der Zusammenführung ist die Welt am 22.12.2026 einmal ganz durchgespielt worden (33 Punkte, elf Missionen, Regen und Flut, Neuladen, 30 Minuten am
+Stück). Je Fehler ein Test in `test/ibiza-welt/pruefung.test.mjs`. Was dabei im Rahmen dazukam:
+
+- **Durchsagen** (Ereignisse, Phasen, Themenabend) kommen nacheinander, höchstens vier warten, nach einer Viertelstunde verfallen sie. Was auf einen Tipp
+  oder als Folge eines Ereignisses gesagt wird, geht vor. Augenblicke (`darin`) und die Ereignisse in `NUR_DORT` (`wege.js`) hört man nur in der Nähe.
+- **Morgen:** Nach dem Schlafen steht einmal da, was die Nacht gebracht hat (die letzten vier Zeilen des Tagebuchs von heute).
+- `verteilt: true` an einer Gruppe: Die Kollegen beginnen ihre Runde an verschiedenen Stationen (Kellner). Nicht für Wachen, deren Lücken jemand verrät.
+- `wenn` und `sperre` gelten auch an Aktivitäten der Form `platz` (bei Flut keine Liege). Nach dem Reservieren öffnet sich gleich das Blatt der eigenen Stelle.
+- Texte: Auch eine Zeile in einer Liste darf eine Funktion sein. Verabschieden („Nichts, danke.“, „Bis später.“) rutscht in jedem Gespräch nach unten.
+- Bild: Figuren ohne echtes Gesicht und ohne Bewegung kommen aus einem Bildvorrat (`figuren.js` `vorrat`). Sprechblasen stapeln sich, meiden die Gesichter
+  der Gruppe und verdrängen Namen. Oben bleibt Platz für die Uhr, damit Bühnen am Kartenrand zu sehen sind.
+- Gespeichert wird alle zehn Sekunden, hinter jeder Tür und beim Verlassen der App (`welt.sichern()`).
+- Missionen: `ohneUhr: 'Es eilt'` ersetzt „Keine Eile“, wo ohne Uhr trotzdem etwas ausgeht.
+
 ## Offen im Rahmen
 
 - Zwei-Spieler-Plätze sind gegen den echten Bus nicht geprüft (lokal ist die Online-Welt aus), nur der Merge im Test.

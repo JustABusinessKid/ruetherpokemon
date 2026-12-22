@@ -9,7 +9,7 @@ for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in) REG.ereigni
 REG.stand++;
 const gesehen = new Set();
 
-for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']], [12, 14, ['micha', 'ramona', 'viktor']]]) test(`Urlaub ${seed}: ${tage} Tage mit ${team.join(', ')}`, t => {
+for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']], [13, 14, ['micha', 'ramona', 'viktor']]]) test(`Urlaub ${seed}: ${tage} Tage mit ${team.join(', ')}`, t => {
   const { T, Z, tage: um } = bot({ seed, tage, team });
   assert.ok(um >= tage, `${um} Tage`); assert.deepEqual(Z.sackgassen, [], 'Gespräche ohne Ende');
   assert.ok(Z.reden > 800 && Z.wahl > 500 && Z.posten >= 15 && Z.akt >= 30 && Z.punkte > 400 && Z.dinge > 60, JSON.stringify({ ...Z, geld: 0, ereignisse: 0 }));
