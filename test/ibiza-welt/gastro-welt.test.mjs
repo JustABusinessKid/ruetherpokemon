@@ -271,6 +271,10 @@ test('Ereignisse des Pakets finden statt und wirken (Piano, Happy Hour, Gitarre,
 test('Spielstand: Teller, Tippzettel und offene Rechnungen überstehen Laden und Müll', () => {
   const c = P.clean({ teller: ['gastro-ruehrei', 'quatsch', 7, ...Array(9).fill('gastro-salat')], tipp: { tag: 12.7, wahl: 'h', sats: 1e9 }, zeche: { nassau: { euro: 12.2, offen: 5, prell: 1 }, mars: { euro: 5 }, beachouse: { offen: 'x' } } });
   assert.deepEqual(c, { teller: ['gastro-ruehrei', ...Array(4).fill('gastro-salat')], tipp: { tag: 12, wahl: 'h', sats: 5000 }, zeche: { nassau: { euro: 12, offen: 5, prell: true } } });
+  // Über Nacht wird abgeräumt: Teller mit Inhalt, Eimer, Kokosnuss
+  const T = frisch(); T.view('la-sal', 12, 12); T.welt.stelle({ zeit: '20:00', tag: 'mi', gib: { 'gastro-teller': 1, 'gastro-eimer': 1, 'gastro-kokosnuss': 1 } }); T.welt.stand.pakete.gastro.teller = ['gastro-salat'];
+  K.trage(T.welt.stand, 'gastro-eimer'); T.welt.takt(16); assert.ok(an(T, 'gastro-eimertraeger'), 'der Eimer am Strohhalm');
+  T.welt.stelle({ zeit: '06:00' }); assert.ok(!['gastro-teller', 'gastro-eimer', 'gastro-kokosnuss'].some(d => K.hat(T.welt.stand, d)) && !T.welt.stand.pakete.gastro.teller.length && !T.welt.stand.an.hand);
   assert.deepEqual(P.clean({ tipp: { tag: 'x', wahl: 'q' } }).tipp, null);
 });
 test('Notausgang: ein Bildschirm zeichnet das Programm-Bild (zeigt: bild), lädt es vor und streckt es auf das Maß der gemalten Fernseher (mass)', () => {

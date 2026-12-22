@@ -1,5 +1,6 @@
 // Ibiza-Welt, Paket „gastro“, Punkte 7 und 19: die Bars mit ihren eigenen Cocktailkarten. Jede hat einen Hauscharakter, einen Wirt mit
 // Schicht, eigene Geräusche, eigene Regeln und eine Belohnung für die ganze Karte. Alles inklusive (blaues Bändchen).
+import { gilt } from '../kern.js';
 import { po, lokal, wirt, service, mische, ausschank, ALARM, DRAUSSEN, NUECHTERN } from './bau.js';
 
 const RAUS = NUECHTERN('In dem Zustand gibt es hier nur noch einen Stuhl. Draußen.');
@@ -169,6 +170,7 @@ const toni = lokal('toni', {
     nah: [{ wenn: { hat: 'dosenbier' }, r: 3, sagt: 'Die Dose bleibt zu, ja?', einmal: 'tag' }] })],
 });
 
+const SAVINA_TV = [{ wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus', text: 'Dunkel. Wie alles.' }, { wenn: { ereignis: 'gastro-spiel' }, zeigt: 'fussball', text: 'Hier läuft dasselbe Spiel wie im Xtra Time. Nur ohne Geschrei.' }, { wenn: { zeit: ['12:00', '15:00'] }, zeigt: 'kurs', text: 'Der Bitcoin-Kurs. Der Balken geht nach oben. Christian sagt, das ist normal.' }, { zeigt: 'nachrichten', text: 'Nachrichten ohne Ton. Der Sprecher sieht besorgt aus. Vermutlich das Wetter.' }];
 // ---------- Savina: Lobbybar White Island. Automaten, Nachrichten auf vier Fernsehern, WLAN in Bestform ----------
 const savina = lokal('savina', {
   karte: { name: 'Savina', text: 'Lobbybar im White Island. Vier Fernseher, zwei Automaten, ein WLAN-Passwort auf Nachfrage.', warteText: 'Die Bestellung wird übertragen. 34 Prozent.' },
@@ -187,7 +189,7 @@ const savina = lokal('savina', {
   runde: { sats: 500, laune: 5, tagebuch: 'Savina: ganze Karte. Das WLAN-Passwort ist jetzt auswendig gelernt.', sagt: 'Savina: ganze Karte. Der Automat spuckt aus Respekt 500 Sats aus.' },
   orte: { 'savina.savina': { offen: [['09:00', '00:30']], zu: 'Savina öffnet um neun.', zugang: [ALARM], klang: [{ rauschen: { laut: 0.35, tief: 2400 }, musik: { bpm: 150, noten: [79, 0, 84, 0, 0, 88, 0, 0, 0, 79, 84, 0, 0, 0, 0, 0], form: 'square', laut: 0.13 } }] } },
   punkte: [
-    { id: 'gastro-savina-schirm', ort: 'savina.savina', platz: 'bildschirm', jede: true, name: 'Fernseher', schirm: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus', text: 'Dunkel. Wie alles.' }, { wenn: { ereignis: 'gastro-spiel' }, zeigt: 'fussball', text: 'Hier läuft dasselbe Spiel wie im Xtra Time. Nur ohne Geschrei.' }, { wenn: { zeit: ['12:00', '15:00'] }, zeigt: 'kurs', text: 'Der Bitcoin-Kurs. Der Balken geht nach oben. Christian sagt, das ist normal.' }, { zeigt: 'nachrichten', text: 'Nachrichten ohne Ton. Der Sprecher sieht besorgt aus. Vermutlich das Wetter.' }] },
+    ...[21, 22, 23, 24].map((x, i) => ({ id: `gastro-savina-schirm-${i}`, karte: 'savina', at: [x, 1.62], name: 'Fernseher', passiv: true, mass: [1, 2.1], schirm: SAVINA_TV })), // an der Wand wie im Xtra Time; was läuft, sagt Inés
     { id: 'gastro-automat', ort: 'savina.savina', platz: 'geraet', was: 'automat', jede: true, name: 'Spielautomat', zeichen: 'stern', rede: [{ sagt: ['Drei Walzen. Kirsche, Glocke, PS3. Einsatz: 100 Sats.', 'Der Automat blinkt. Er hat Zeit. Du nicht.'], wahl: [
       { text: 'Hebel ziehen (100 Sats)', kostet: { sats: 100 }, zeige: 'immer', pleite: 'Der Automat nimmt keine Versprechen.', chance: { basis: 0.3, zustand: { 'gastro-gluecksstraehne': 0.25 }, max: 0.6 }, gut: { sagt: 'Drei PS3. Es klimpert. Es hört nicht auf zu klimpern. 250 Sats.', wirkung: { sats: 250, laune: 6, zaehle: 'gastro-automat', ton: 'coin' } }, schlecht: { sagt: 'Kirsche, Glocke, Yellow Light. Nichts.', wirkung: { laune: -2, zaehle: 'gastro-automat' } } },
       { text: 'Dagegenhauen', chance: { basis: 0.2, zustand: { 'gastro-aufgepumpt': 0.3 } }, gut: { sagt: 'Es fällt ein Dosenbier heraus. Aus einem Spielautomaten. Keine Fragen.', wirkung: { gib: { dosenbier: 1 }, laune: 5 } }, schlecht: { sagt: 'Alarm. Der Automat petzt.', wirkung: { ruf: { personal: -2 }, ton: 'alarm' } } }, { text: 'Weitergehen' }] }] },
@@ -195,7 +197,7 @@ const savina = lokal('savina', {
   figuren: [wirt('ines', 'Inés', { hemd: '#3F8EF5', haar: '#28282F' }, { ort: 'savina.savina', platz: 'personal' }, ['08:45', '00:30'], { karte: 'gastro-savina', flag: 'gastro-karte-savina',
     haus: ['Was darf es sein? Das Passwort steht auf dem Untersetzer.', 'Willkommen im White Island. Hier ist alles wie drüben, nur weißer.'], tipp: ['Vor dem Automaten: Drei Kirschen.', 'Wer etwas sucht, trinkt Drahtlos. Man sieht danach mehr.'],
     nah: [{ wenn: { team: 'micha' }, r: 3, sagt: 'Nein. Der Router bleibt zu.', einmal: 'tag' }],
-    wahl: [{ text: 'Das WLAN-Passwort, bitte', sagt: k => (k.team.includes('micha') ? '„Das Passwort ist: passwort.“ Micha weint fast. Er verschlüsselt in Gedanken schon alles neu.' : '„Das Passwort ist: passwort.“ Sie sagt es, ohne rot zu werden.'), wirkung: { laune: 2, flag: { 'gastro-wlan': true } } }] }),
+    wahl: [{ text: 'Was läuft da oben?', sagt: k => SAVINA_TV.find(e => gilt(e.wenn, k)).text, wirkung: { laune: 1 } }, { text: 'Das WLAN-Passwort, bitte', sagt: k => (k.team.includes('micha') ? '„Das Passwort ist: passwort.“ Micha weint fast. Er verschlüsselt in Gedanken schon alles neu.' : '„Das Passwort ist: passwort.“ Sie sagt es, ohne rot zu werden.'), wirkung: { laune: 2, flag: { 'gastro-wlan': true } } }] }),
     service('savina', 'Kellnerin', ['savina.savina', 'savina.halle'], [['09:00', '00:30']], { n: 1, hemd: '#3F8EF5' })],
 });
 

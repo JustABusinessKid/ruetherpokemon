@@ -32,7 +32,7 @@ export const offen = (k, club) => Math.ceil(st(k).zeche[club]?.offen || 0);
 // Posten in Euro: Wirkung, Anschreiben, Schmerz (nur mit Christian); der Text nach dem Servieren rechnet um
 const eu = club => (id, name, text, euro, wirkung, x = {}) => { const alk = wirkung.pegel >= 10, { sagt = `${name}. Auf einem sehr großen Tablett.`, ...r } = x;
   return po(id, name, text, [{ wirkung: { ...wirkung, ...(alk && { zaehle: ['gastro-drink', 'gastro-euro'] }), ...(!alk && { zaehle: [].concat(wirkung.zaehle || [], 'gastro-euro') }) } }, { wirkung: k => anschreiben(k, club, euro) }, { wenn: christian, wirkung: { laune: -2, zustand: { 'gastro-rechenschmerz': euro >= 40 ? 90 : 20 } } }],
-    { ...r, euro, sagt: k => rechnet(k, euro, sagt), pleite: 'Dafür reichen die Sats nicht. Drüben ist alles gratis. Zur Erinnerung.', ...(alk && { wenn: r.wenn ? { alle: [r.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: r.sperre || 'Der Barkeeper schiebt die Karte zurück. Ihr Umsatz ist für heute erreicht.' }) }); };
+    { ...r, euro, sagt: k => rechnet(k, euro, sagt), pleite: 'Zu teuer. Hinter der Düne ist alles gratis.', ...(alk && { wenn: r.wenn ? { alle: [r.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: r.sperre || 'Der Barkeeper schiebt die Karte zurück. Ihr Umsatz ist für heute erreicht.' }) }); };
 
 const N = eu('nassau'), T = eu('nassau-tanit'), B = eu('beachouse');
 const nassau = [

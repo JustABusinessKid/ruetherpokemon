@@ -1,8 +1,9 @@
 // Ibiza-Welt, Paket „gastro“, Punkt 20: die Bestellrestaurants. Tisch (La Doña und Il Palazzo mit Reservierung), Karte in Gängen, der
 // Kellner bringt es, jedes Gericht wirkt anders, am Ende die Rechnung (inklusive, mit Unterschrift und Trinkgeld). Wer drei Gänge schafft,
 // ist im Zustand „Drei Gänge“. La Doña (Mexiko), Il Palazzo (Italien, Dresscode), Portofino (Strand), Sa Figuera (Tapas unterm Feigenbaum).
-import { wirke, WT } from '../kern.js';
+import { wirke, nimm, WT } from '../kern.js';
 import { po, service, mische, stempel, ALARM, DRAUSSEN, HOSE, TROCKEN, NUECHTERN } from './bau.js';
+import { st } from './stand.js';
 
 const GANG = { v: 'Vorspeise', h: 'Hauptgang', d: 'Dessert', g: 'Dazu' };
 // Ein Posten der Speisekarte: Gang zählen (gastro-<lokal>-v/h/d), Hauptgang stempelt den Buffet-Pass, der dritte Gang schließt das Menü ab
@@ -99,8 +100,8 @@ const VOLL_HEUTE = l => ({ zufall: [0.5, `gastro-voll-${l}`], zeit: ['12:00', '0
 const reservier = (l, name) => [
   { text: `Tisch bei ${name} für heute`, wenn: { nicht: VOLL_HEUTE(l), einmal: `gastro-tisch-${l}` }, zeige: 'immer', sperre: 'Für heute geht da nichts mehr.', wirkung: { einmal: `gastro-tisch-${l}`, laune: 3, zaehle: 'gastro-reserviert', tagebuch: `Einen Tisch reserviert: ${name}.` }, sagt: `Notiert. ${name}, heute Abend, auf den Namen „Rüther mit H“.` },
   { text: `Tisch bei ${name} für morgen`, wenn: { nicht: { flag: `gastro-morgen-${l}` } }, zeige: 'immer', sperre: 'Für morgen steht ihr schon im Buch.', wirkung: [{ wirkung: { flag: { [`gastro-morgen-${l}`]: true }, laune: 2, zaehle: 'gastro-reserviert' } }], sagt: `Morgen Abend, ${name}. Es steht im Buch. Mit Tinte.` }];
-// Neuer Urlaubstag: Was gestern für morgen reserviert wurde, gilt heute
-export function neuerTag(k) { for (const l of ['la-dona', 'il-palazzo']) if (k.s.flags[`gastro-morgen-${l}`]) wirke({ flagWeg: `gastro-morgen-${l}`, einmal: `gastro-tisch-${l}` }, k); }
+// Neuer Urlaubstag: Was gestern für morgen reserviert wurde, gilt heute; Teller, Eimer, Kokosnuss und Leihhose sind über Nacht abgeräumt
+export function neuerTag(k) { st(k).teller = []; for (const d of ['gastro-teller', 'gastro-eimer', 'gastro-kokosnuss', 'gastro-leihhose']) nimm(k.s, d); for (const l of ['la-dona', 'il-palazzo']) if (k.s.flags[`gastro-morgen-${l}`]) wirke({ flagWeg: `gastro-morgen-${l}`, einmal: `gastro-tisch-${l}` }, k); }
 
 const donaOrte = [['', 'dona-palazzo.la-dona-a'], ['b', 'dona-palazzo.la-dona-b'], ['c', 'dona-palazzo.la-dona-c']], palazzoOrte = [['', 'dona-palazzo.il-palazzo-bar'], ['saal', 'dona-palazzo.il-palazzo-saal'], ['nord', 'dona-palazzo.il-palazzo-nord'], ['ost', 'dona-palazzo.il-palazzo-ost']];
 const TISCH_REGEL = (l, name) => ({ wenn: heuteTisch(l), sonst: `${name}: Ohne Tisch gibt es keine Karte. Das Pult steht am Eingang.` });
