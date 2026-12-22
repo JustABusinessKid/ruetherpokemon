@@ -14,7 +14,7 @@ const PLAN = {
   'weltlauf-jga': [['weltlauf-jga', 'weltlauf-junggeselle'], []], 'weltlauf-hochzeit': [['weltlauf-braut', 'weltlauf-braeutigam', 'weltlauf-trauzeuge', 'weltlauf-gast-a', 'weltlauf-gast-b', 'weltlauf-brautmutter'], ['weltlauf-bogen-11', 'weltlauf-hochzeitstafel', 'weltlauf-gaestebuch'], 'strand-mitte'],
   'weltlauf-promi': [['weltlauf-promi', 'weltlauf-paparazzo'], []], 'weltlauf-sternschnuppen': [['weltlauf-sterngucker', 'weltlauf-astronom'], ['weltlauf-teleskop']],
   'weltlauf-stromausfall': [['weltlauf-elektriker', 'weltlauf-kerzenkellner'], ['weltlauf-kerze-a', 'weltlauf-sicherung', 'weltlauf-notbar', 'weltlauf-tauende-minibar'], 'lobby-palace.sitzgruppe'], 'weltlauf-feueralarm': [['weltlauf-bademantel-0', 'weltlauf-bademantel-1', 'weltlauf-bademantel-2', 'weltlauf-zaehlerin', 'weltlauf-feuerwehrmann'], ['weltlauf-loeschzug-11', 'weltlauf-freies-buffet'], 'platz-lobby-west'],
-  'weltlauf-poolsperrung': [['weltlauf-taucher', 'weltlauf-ratlos'], ['weltlauf-poolband', 'weltlauf-poolband-1'], 'pool-palace'], 'weltlauf-wespen': [['weltlauf-wespe', 'weltlauf-wedler'], ['weltlauf-marmelade', 'weltlauf-wespentisch-7'], 'la-sal-terrasse'],
+  'weltlauf-poolsperrung': [['weltlauf-taucher', 'weltlauf-ratlos'], ['weltlauf-poolband', 'weltlauf-poolband-1'], 'pool-palace'], 'weltlauf-wespen': [['weltlauf-wespe', 'weltlauf-wedler'], ['weltlauf-marmelade', 'weltlauf-wespentisch-0'], 'la-sal-terrasse'],
   'weltlauf-sandsturm': [['weltlauf-schirmjaeger'], ['weltlauf-sandhaufen-0'], 'pool-palace'], 'weltlauf-magen': [['weltlauf-bleich', 'weltlauf-arzt'], ['weltlauf-spender-a', 'weltlauf-schonkost']], 'weltlauf-streik': [['weltlauf-streikposten'], ['weltlauf-ersatz'], 'the-stage'],
   'weltlauf-fluglotsen': [['weltlauf-gestrandet'], ['weltlauf-kofferberg-0', 'weltlauf-hotline'], 'lobby-palace.eingang'], 'weltlauf-liegenstapeln': [['weltlauf-stapler'], []], 'weltlauf-nachtruhe': [[], []],
 };
@@ -143,7 +143,7 @@ test('Poolsperrung: Becken zu, die Badegäste weichen aus; wer dem Taucher hilft
 test('Wespen: sie kommen, wenn man süß riecht, stechen, eine Zwiebel hilft, eine Falle beendet es', () => {
   const T = welt(); T.w = 0.3; T.an('la-sal-terrasse'); T.zu('weltlauf-wespen', 2); T.welt.stelle({ gib: { 'weltlauf-torte': 1 } });
   const w = T.wo('weltlauf-wespe')[0]; for (const u of T.v.st.units) { u.x = w.x + 3; u.y = w.y; } for (let i = 0; i < 8; i++) T.welt.takt(250); assert.ok(T.aktiv('weltlauf-gestochen') && T.welt.figuren.figs.some(f => f.def.id === 'weltlauf-wespe' && f.lokal), 'der Schwarm kommt her und sticht');
-  T.sprich('weltlauf-wedler'); T.waehle(/Zwiebel drauf/); T.welt.takt(16); assert.ok(!T.aktiv('weltlauf-gestochen')); T.punkt('weltlauf-marmelade'); T.waehle(/Falle/); assert.equal(T.punkt('weltlauf-marmelade'), null); assert.ok(!K.gilt(K.REG.punkte.get('weltlauf-wespentisch-7').wenn, T.welt.kontext())); T.morgen(); assert.ok(offenePost(T.welt.kontext()).some(b => b.id === 'wespen'));
+  T.sprich('weltlauf-wedler'); T.waehle(/Zwiebel drauf/); T.welt.takt(16); assert.ok(!T.aktiv('weltlauf-gestochen')); T.punkt('weltlauf-marmelade'); T.waehle(/Falle/); assert.equal(T.punkt('weltlauf-marmelade'), null); assert.ok(!K.gilt(K.REG.punkte.get('weltlauf-wespentisch-0').wenn, T.welt.kontext())); T.morgen(); assert.ok(offenePost(T.welt.kontext()).some(b => b.id === 'wespen'));
 });
 
 test('Sandsturm: ohne Brille sieht man nichts, die Badegäste fliehen, danach liegt Sand da und darunter etwas', () => {

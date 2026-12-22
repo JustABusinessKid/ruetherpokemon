@@ -6,7 +6,7 @@ import { REG, WT, hhmm, aktivVon, schreibe } from '../kern.js';
 import { ereignisseAm, WT_NAME } from '../uhr.js';
 import { showers } from '../../quest/ibiza-weather.js';
 import { ORTE } from '../orte.gen.js';
-import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag, klangAn } from './hilfe.js';
+import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag, klangAn, flaeche } from './hilfe.js';
 import { SCHLAGZEILEN, RUECKBLICK } from './texte.js';
 import { SHOWTEXT, NACHTTEXT } from './themen.js';
 
@@ -17,7 +17,8 @@ const STILL = ['salinen', 'zierbecken', 'zentropia-garten', 'baumplatz', 'minigo
 const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
 const STAPEL = [[44, 98], [61, 103], [39, 110]];
 // Gedränge: an einem der Orte, in denen die Gruppe steht, sind viele Figuren (ein Raum zählt seine Bereiche mit)
-const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= ab);
+// gemessen an der Fläche: Vierzehn Leute füllen die Salinas-Halle, am großen Pool verlaufen sie sich
+const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= Math.max(ab, flaeche(o) / 25));
 
 // ---------- Aushang, Zeitung, Wetterbericht ----------
 export function programm(k) {
@@ -247,7 +248,7 @@ export default {
     { id: 'weltlauf-oliven', ort: 'baumplatz', platz: 'treff', name: 'Schatten unter den Oliven', zeichen: 'bett', wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-nickerchen' } },
     // abends: Sonnenuntergang von der Bank am Salzsee und von der Terrasse, gestapelte Liegen am Pool
     { id: 'weltlauf-abendbank', ort: 'salinen', platz: 'sitz', name: 'Bank am Salzsee', zeichen: 'stern', wenn: { zeit: ['19:00', '20:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sonnenuntergang' } },
-    { id: 'weltlauf-abendtisch', ort: 'la-sal-terrasse', platz: 'tisch', i: 2, name: 'Tisch mit Blick auf den Salzsee', zeichen: 'stern', wenn: { zeit: ['19:00', '20:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sonnenuntergang' } },
+    { id: 'weltlauf-abendtisch', karte: 'out', at: [45, 48], name: 'Tisch mit Blick auf den Salzsee', zeichen: 'stern', wenn: { zeit: ['19:00', '20:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sonnenuntergang' } },
     ...STAPEL.map((at, i) => ({ id: `weltlauf-liegenstapel-${i}`, karte: 'out', at, passiv: true, bild: BILD('liegenstapel'), wenn: { zeit: ['18:40', '00:30'], nicht: { wetter: ['regen', 'flut'] } } })),
     // nachts: Sterne am Strand, der Pool (gesperrt, also reizvoll), die Suppe in der Kaffee-Ecke
     { id: 'weltlauf-sterne', ort: 'strand-mitte', platz: 'verkauf', i: 0, name: 'Sternenhimmel', zeichen: 'stern', wenn: { zeit: ['21:30', '00:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sterne' } },

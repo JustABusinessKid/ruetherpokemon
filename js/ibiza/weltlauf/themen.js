@@ -57,18 +57,19 @@ const SPASS = { zaehle: 'weltlauf-themenspass', 'weltlauf-stimmung': 8, 'weltlau
 
 // ---------- Deko: dieselben Stellen, jeden Abend anders bestückt (reine Kulisse) ----------
 const WEG = [[82, 60], [86, 64], [89, 73], [87, 79], [70, 86], [62, 86]];   // Lichterweg von der Lobby zum Theater und zum Pool
+// Am Theater und am Rand der Terrasse: neben, nicht unter den Schirmen (die liegen auf der Deck-Ebene und würden alles verdecken)
+const THEATER = [[90, 84], [99, 85], [104, 76], [104, 71]], TERRASSE = [[49.7, 42], [48.9, 43.8], [46.3, 45.7], [42.8, 49.4]];
 const deko = t => [
-  { id: `weltlauf-deko-${t.kurz}-theater`, ort: 'the-stage', platz: 'schirm', jede: true, passiv: true, bild: BILD(`deko-${t.kurz}`), wenn: { thema: t.id } },
+  ...[['theater', THEATER, 'deko'], ['terrasse', TERRASSE, 'tisch']].flatMap(([wo, orte, b]) => orte.map((at, i) => ({ id: `weltlauf-deko-${t.kurz}-${wo}${i}`, karte: 'out', at, passiv: true, bild: BILD(`${b}-${t.kurz}`), wenn: { thema: t.id } }))),
   { id: `weltlauf-deko-${t.kurz}-bar`, ort: 'gavina', platz: 'tisch', jede: true, passiv: true, bild: BILD(`tisch-${t.kurz}`), wenn: { thema: t.id } },
   { id: `weltlauf-deko-${t.kurz}-pool`, ort: 'pool-palace', platz: 'einstieg', jede: true, passiv: true, bild: BILD(`deko-${t.kurz}`), wenn: { thema: t.id } },
-  { id: `weltlauf-deko-${t.kurz}-terrasse`, ort: 'la-sal-terrasse', platz: 'tisch', jede: true, passiv: true, bild: BILD(`tisch-${t.kurz}`), wenn: { thema: t.id } },
   { id: `weltlauf-deko-${t.kurz}-lobby`, ort: 'lobby-palace.buehne', platz: 'buehne', passiv: true, bild: BILD(`deko-${t.kurz}`), wenn: { thema: t.id } },
   ...WEG.map((at, i) => ({ id: `weltlauf-deko-${t.kurz}-weg${i}`, karte: 'out', at, passiv: true, bild: BILD(`deko-${t.kurz}`), wenn: { thema: t.id } })),
 ];
 // Stand und Station stehen am Theater; bei Regen dieselben in der Salinas-Halle
 const zweimal = (id, p, aussen, innen) => [{ ...p, id, karte: 'out', at: aussen, wenn: { ...p.wenn, nicht: { wetter: NASS } } }, { ...p, id: `${id}-innen`, karte: 'lobby-palace', at: innen, wenn: { ...p.wenn, wetter: NASS } }];
 const stand = t => zweimal(`weltlauf-stand-${t.kurz}`, { name: `Stand: ${t.name}`, bild: BILD('themenstand'), zeichen: 'glas', wenn: { thema: t.id }, tun: { karte: `weltlauf-karte-${t.kurz}` } }, [95, 85], [12, 14]);
-const station = (t, name, bild, rede) => zweimal(`weltlauf-station-${t.kurz}`, { name, bild: BILD(bild), zeichen: 'stern', wenn: { thema: t.id }, rede }, [91, 85], [15, 13]);
+const station = (t, name, bild, rede) => zweimal(`weltlauf-station-${t.kurz}`, { name, bild: BILD(bild), zeichen: 'stern', wenn: { thema: t.id }, rede }, [93, 88], [15, 13]);
 const passend = { wenn: { zustand: 'weltlauf-passend' }, sperre: 'Nur für passend Angezogene.' };
 const karte = (t, text, posten) => ({ name: `Stand: ${t.name}`, text, ai: true, warte: 2, ruf: 'personal', art: 'bar', sammlung: 'weltlauf-spezial', posten });
 
@@ -240,13 +241,13 @@ export default {
   figuren: [
     rico,
     // Gäste, die abends zum Thema kommen: sitzen an der Theaterbar bzw. tanzen am Theater (Weiß und Karibik: am Pool), bei Regen in der Halle
-    { id: 'weltlauf-themengast', n: 10, versatz: 25, look: { hand: 'glas' }, tag: [{ von: '05:30', weg: true }, { von: '18:45', ort: 'lobby-palace.salinas', platz: 'sitz', voll: { ort: 'lobby-palace' }, wenn: { thema: true, wetter: NASS }, tut: 'feiert in der Halle' },
+    { id: 'weltlauf-themengast', n: 10, versatz: 25, look: { hand: 'glas' }, tag: [{ von: '05:30', weg: true }, { von: '18:45', ort: 'lobby-palace.salinas', wenn: { thema: true, wetter: NASS }, tut: 'feiert in der Halle' },
       ...THEMEN.map(t => ({ von: '18:45', ort: 'gavina', platz: 'sitz', voll: { ort: 'the-stage' }, wenn: { thema: t.id }, als: { hemd: t.farbe, hand: 'glas' }, tut: `feiert: ${t.name}` })), { von: '23:40', weg: true }],
       nah: [{ wenn: { zustand: 'weltlauf-passend' }, r: 3, sagt: ['Schick!', 'Du passt hier rein.', 'Setz dich zu uns!'], einmal: 'tag', wirkung: { laune: 2 } }, { wenn: { zustand: 'weltlauf-unpassend' }, r: 3, sagt: ['Das Thema war angekündigt.', 'Mutig.'], einmal: 'tag' }],
       plausch: [['Letzte Woche war der Abend besser.', 'Letzte Woche warst du nicht da.'], ['Wer ist der mit dem Klemmbrett?', 'Rico. Er sieht alles.'], { wenn: { thema: 'weltlauf-weiss' }, zeilen: ['Ist das Weiß oder Creme?', 'Das ist ein Bademantel.'] },
         { wenn: { thema: 'weltlauf-gala' }, zeilen: ['Wo sitzt der Kapitän?', 'Das ist ein Hotel.'] }, { wenn: { thema: 'weltlauf-neunziger' }, zeilen: ['Das Lied kenn ich!', 'Das ist der Feueralarm vom Probelauf.'] }] },
     { id: 'weltlauf-tanzgast', n: 10, versatz: 30, look: {}, tag: [{ von: '05:30', weg: true }, { von: '19:15', ort: 'lobby-palace.buehne', wenn: { thema: true, wetter: NASS }, als: { bewegt: 'tanzt' }, tut: 'tanzt in der Halle' },
-      ...THEMEN.map(t => ({ von: '19:15', ort: ['weiss', 'karibik'].includes(t.kurz) ? 'pool-palace' : 'the-stage', wenn: { thema: t.id }, als: { hemd: t.farbe, bewegt: 'tanzt' }, tut: `tanzt: ${t.name}` })), { von: '23:55', weg: true }],
+      ...THEMEN.map(t => ({ von: '19:15', ort: ['weiss', 'karibik'].includes(t.kurz) ? 'pool-palace' : 'gavina', wenn: { thema: t.id }, als: { hemd: t.farbe, bewegt: 'tanzt' }, tut: `tanzt: ${t.name}` })), { von: '23:55', weg: true }],
       nah: [{ r: 2.5, sagt: ['Tanz mit!', 'Platz da!', 'Wuhu!'], einmal: 'besuch' }] },
     // Samstags zieht die Polonaise durch die Anlage
     { id: 'weltlauf-polonaise', n: 8, zusammen: true, look: {}, tag: [{ von: '05:30', weg: true }, { von: '19:30', runde: ['the-stage', 'platz-lobby-west', 'pool-palace', 'xtra-time-terrasse'], takt: 15, wenn: { thema: 'weltlauf-schlager', nicht: { wetter: NASS } }, als: { bewegt: 'tanzt', hemd: '#F28FB0' }, tut: 'zieht als Polonaise durch die Anlage' }, { von: '23:30', weg: true }],
@@ -284,4 +285,4 @@ export default {
   ],
 };
 // Für Tests und die Übergabe: je Themenabend, was man davon sehen kann
-export const THEMEN_PLAN = THEMEN.map(t => ({ ...t, deko: [`weltlauf-deko-${t.kurz}-theater#0`, `weltlauf-deko-${t.kurz}-pool#0`], stand: `weltlauf-stand-${t.kurz}`, station: `weltlauf-station-${t.kurz}`, karte: `weltlauf-karte-${t.kurz}` }));
+export const THEMEN_PLAN = THEMEN.map(t => ({ ...t, stand: `weltlauf-stand-${t.kurz}`, station: `weltlauf-station-${t.kurz}`, karte: `weltlauf-karte-${t.kurz}` }));

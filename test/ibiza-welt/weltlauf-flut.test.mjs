@@ -10,7 +10,7 @@ const wetter = (T, w) => { T.e.gesagt.length = 0; T.welt.stelle({ wetter: w }); 
 const sicht = (T, re) => [...K.REG.punkte.values()].filter(p => re.test(p.id) && K.gilt(p.wenn, T.welt.kontext())).length;
 
 test('Regen: Durchsage, die Badegäste fliehen vom Pool in die Lobby, das Xtra Time füllt sich, Eimer und Kartenrunde stehen da', () => {
-  const T = welt(); T.an('pool-palace'); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.vor(1); const vorher = T.wo('weltlauf-badegast'); assert.ok(vorher.filter(p => p.karte === 'out').length === 16);
+  const T = welt(); T.an('pool-palace'); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.vor(1); const vorher = T.wo('weltlauf-badegast'); assert.ok(vorher.filter(p => p.karte === 'out').length === 12);
   wetter(T, 'regen'); assert.ok(T.e.gesagt.some(t => /Programm zieht in die Salinas-Halle/.test(t)) && T.welt.effekte.some(e => e.was === 'handtuch'));
   T.vor(1); assert.ok(T.wo('weltlauf-badegast').some(p => p.karte === 'out'), 'sie sind erst unterwegs'); T.vor(30);
   assert.ok(T.wo('weltlauf-badegast').every(p => p.karte === 'lobby-palace') && T.wo('weltlauf-regengast').every(p => ['xtra-time', 'lobby-palace'].includes(p.karte)));

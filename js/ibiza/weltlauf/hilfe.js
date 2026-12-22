@@ -12,6 +12,7 @@ export const lief = (id, wann = 'heute') => k => !!teil(k)?.[wann]?.includes(id)
 export const geplant = (id, tag) => { const E = REG.ereignisse.get(id); return !!E && ereignisZeiten(E, tag).length > 0; };
 // Tagesablauf einer Figur, die es nur gibt, wenn etwas läuft: sonst ist sie nicht in der Welt. Bei gleicher Zeit gilt der erste Eintrag,
 // dessen Bedingung stimmt: also die engste Bedingung (der Augenblick im Ereignis) zuerst nennen.
+// Plätze (platz) nennt so ein Auftritt nur, wenn er sie braucht: Der Rahmen vergibt sie für den ganzen Tag, auch an Tagen ohne das Ereignis.
 export const auftritt = (...e) => [{ von: '05:30', weg: true }, ...e.map(x => ({ von: '05:31', ...x }))];
 export const orteDerArt = (...arten) => Object.keys(ORTE).filter(id => arten.includes(ORTE[id].kind));
 export const orteMitTag = (...tags) => Object.keys(ORTE).filter(id => tags.some(t => ORTE[id].tags.includes(t)));
@@ -52,8 +53,8 @@ export function vereine(...teile) {
 export const klangAn = (orte, klang) => Object.fromEntries(orte.map(o => [o, { klang }]));
 export const zugangAn = (orte, zugang) => Object.fromEntries(orte.map(o => [o, { zugang }]));
 // Ein großes Bild (Bus, Feuerwehrauto, Hochzeitsbogen) aus n × n Punkten: weltlauf.py schneidet es in Kacheln <bild>-<zeile><spalte>.
-// 33/32 Feld Abstand = die Zeichenbreite eines Punkts draußen (28 px mal 1,2), die Kacheln schließen also aneinander an.
-export const gross = (id, bild, n, [x, y], extra) => Array.from({ length: n * n }, (_, i) => { const r = Math.floor(i / n), c = i % n; return { id: `${id}-${r}${c}`, passiv: true, bild: BILD(`${bild}-${r}${c}`), karte: 'out', at: [x + c * 1.03125, y + r * 1.03125], ...extra }; });
+// Abstand = die Zeichenbreite eines Punkts: draußen 28 px mal 1,2, innen 28 px. So schließen die Kacheln aneinander an.
+export const gross = (id, bild, n, [x, y], extra) => { const d = !extra?.karte || extra.karte === 'out' ? 1.03125 : 0.875; return Array.from({ length: n * n }, (_, i) => { const r = Math.floor(i / n), c = i % n; return { id: `${id}-${r}${c}`, passiv: true, bild: BILD(`${bild}-${r}${c}`), karte: 'out', at: [x + c * d, y + r * d], ...extra }; }); };
 export const flaeche = id => (ORTE[id].rect[2] - ORTE[id].rect[0]) * (ORTE[id].rect[3] - ORTE[id].rect[1]);
 // alle Innenkarten
 export const INNEN = [...new Set(Object.values(ORTE).map(O => O.map))].filter(m => m !== 'out');

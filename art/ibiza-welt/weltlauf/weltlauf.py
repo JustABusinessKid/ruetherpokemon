@@ -226,6 +226,12 @@ def pfuetze(d):
     r(d, 5, 18, 26, 25, WATER); r(d, 8, 16, 22, 27, WATER); r(d, 9, 19, 14, 20, WATER_L); r(d, 18, 23, 21, 23, WATER_L); r(d, 3, 20, 4, 22, WATER); r(d, 27, 21, 28, 23, WATER)
 
 
+def lache(d):           # große Wasserlache mit Glanz (wird in Kacheln geschnitten)
+    w, l = WATER + (225,), WATER_L + (240,)
+    r(d, 6, 9, 25, 24, w); r(d, 3, 12, 28, 21, w); r(d, 9, 6, 21, 27, w); r(d, 1, 14, 30, 18, w); r(d, 12, 4, 18, 28, w); r(d, 22, 7, 26, 9, w); r(d, 5, 22, 8, 25, w)
+    r(d, 7, 12, 13, 12, l); r(d, 9, 13, 11, 13, l); r(d, 18, 9, 22, 9, l); r(d, 19, 20, 25, 20, l); r(d, 21, 21, 23, 21, l); r(d, 10, 23, 14, 23, l); r(d, 15, 16, 17, 16, WHITE + (240,)); r(d, 4, 16, 6, 16, l)
+
+
 def schlamm(d):
     r(d, 4, 19, 27, 26, MUD); r(d, 8, 16, 23, 28, MUD); r(d, 10, 20, 13, 21, MUD_D); r(d, 18, 23, 22, 24, MUD_D); r(d, 14, 17, 16, 17, MUD_D); r(d, 24, 14, 25, 15, MUD); r(d, 5, 15, 6, 16, MUD)
 
@@ -293,11 +299,11 @@ BILDER = {
     "deko-gala": deko_gala, "tisch-gala": tisch_gala, "deko-neunziger": deko_neunziger, "tisch-neunziger": tisch_neunziger, "deko-schlager": deko_schlager, "tisch-schlager": tisch_schlager,
     "deko-karibik": deko_karibik, "tisch-karibik": tisch_karibik, "fotowand": fotowand, "schatz": schatz, "limbo": limbo, "paella": paella, "themenstand": themenstand,
     "bus": bus, "feuerwehrauto": feuerwehrauto, "braut": braut, "braeutigam": braeutigam, "bogen": bogen, "junggeselle": junggeselle, "feuerwehr": feuerwehr, "wespen": wespen, "kerze": kerze,
-    "absperrung": absperrung, "sicherung": sicherung, "teleskop": teleskop, "sand": sand, "spender": spender, "sandsack": sandsack, "pfuetze": pfuetze, "schlamm": schlamm, "liege-treibt": liege_treibt,
+    "absperrung": absperrung, "sicherung": sicherung, "teleskop": teleskop, "sand": sand, "spender": spender, "sandsack": sandsack, "pfuetze": pfuetze, "lache": lache, "lache-klein": lache, "schlamm": schlamm, "liege-treibt": liege_treibt,
     "flipflop": flipflop, "ente": ente, "flaschenpost": flaschenpost, "schwimmfluegel": schwimmfluegel, "muschel": muschel, "piratenhut": piratenhut, "hasenohren": hasenohren,
     "sprinkler": sprinkler, "liegenstapel": liegenstapel, "flamingo": flamingo, "torte": torte,
 }
-GROSS = {"bus": 4, "feuerwehrauto": 4, "bogen": 3}  # was draußen größer als ein Punkt sein muss: n x n Kacheln <name>-<zeile><spalte> (gross() in hilfe.js)
+GROSS = {"bus": 4, "feuerwehrauto": 4, "bogen": 3, "lache": 4, "lache-klein": 3}  # was draußen größer als ein Punkt sein muss: n x n Kacheln <name>-<zeile><spalte> (gross() in hilfe.js)
 
 
 def kacheln(name, n):
@@ -307,7 +313,7 @@ def kacheln(name, n):
         im.crop((s * 64, z * 64, s * 64 + 64, z * 64 + 64)).save(OUT / f"{name}-{z}{s}.png")
     print("ok", name, n * n, "Kacheln")
 
-OHNE_KONTUR = {"wespen", "pfuetze", "schlamm", "sand"}  # Flächen am Boden und der Schwarm wirken ohne Rand besser
+OHNE_KONTUR = {"wespen", "pfuetze", "lache", "lache-klein", "schlamm", "sand"}  # Flächen am Boden und der Schwarm wirken ohne Rand besser
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or BILDER):

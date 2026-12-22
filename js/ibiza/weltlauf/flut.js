@@ -3,7 +3,7 @@
 // Kette reicht Sandsäcke. Nach der Flut (wetter: 'nachflut', 25 echte Minuten) treiben Liegen im Pool, die Lobby ist nass und rutschig, zwei
 // Wege sind gesperrt, Treibgut liegt herum, und wer mit aufräumt, hat am nächsten Morgen ein goldenes Bändchen. Geliehen.
 import { REG } from '../kern.js';
-import { BILD, TON, INNEN, auftritt, klangAn, zugangAn, vereine } from './hilfe.js';
+import { BILD, TON, INNEN, auftritt, gross, klangAn, zugangAn, vereine } from './hilfe.js';
 
 const NASS = ['regen', 'flut'], REGEN = { wetter: NASS }, FLUT = { wetter: 'flut' }, NACH = { wetter: 'nachflut' }, WASSER = { wetter: ['flut', 'nachflut'] };
 const HILFE = { zaehle: ['weltlauf-geholfen', 'weltlauf-aufraeumen'] };
@@ -63,19 +63,19 @@ const flut = {
 
   figuren: [
     // Badegäste, die bei jedem Wetter etwas Neues tun: liegen, fliehen, ausweichen, Schäden fotografieren
-    { id: 'weltlauf-badegast', name: 'Badegast', n: 16, versatz: 20, look: {}, tag: [{ von: '05:30', weg: true },
-      { von: '10:35', schlange: 'weltlauf-flucht', wenn: { ereignis: 'weltlauf-feueralarm' }, tut: 'steht nass am Rand' }, { von: '10:35', ort: 'lobby-palace.salinas', platz: 'sitz', voll: { ort: 'lobby-palace' }, wenn: { eins: [REGEN, { ereignis: 'weltlauf-sandsturm' }] }, als: { hand: 'handtuch' }, tut: 'ist nach innen geflohen' },
-      { von: '10:35', ort: 'pool-palace', wenn: NACH, als: { hand: 'handy' }, tut: 'fotografiert die Schäden' }, { von: '10:35', ort: 'pool-ovalada', platz: 'liege', voll: { ort: 'pool-ovalada' }, wenn: { ereignis: 'weltlauf-poolsperrung' }, tut: 'ist an den anderen Pool ausgewichen' },
+    { id: 'weltlauf-badegast', name: 'Badegast', n: 12, versatz: 20, look: {}, tag: [{ von: '05:30', weg: true },
+      { von: '10:35', schlange: 'weltlauf-flucht', wenn: { ereignis: 'weltlauf-feueralarm' }, tut: 'steht nass am Rand' }, { von: '10:35', ort: 'lobby-palace.salinas', wenn: { eins: [REGEN, { ereignis: 'weltlauf-sandsturm' }] }, als: { hand: 'handtuch' }, tut: 'ist nach innen geflohen' },
+      { von: '10:35', ort: 'pool-palace', wenn: NACH, als: { hand: 'handy' }, tut: 'fotografiert die Schäden' }, { von: '10:35', ort: 'pool-ovalada', haltung: 'liegt', wenn: { ereignis: 'weltlauf-poolsperrung' }, tut: 'ist an den anderen Pool ausgewichen' },
       { von: '10:35', ort: 'pool-palace', platz: 'liege', voll: { ort: 'pool-ovalada' }, tut: 'liegt' }, { von: '18:20', weg: true }],
       nah: [{ wenn: { tut: 'ist nach innen geflohen' }, r: 3, sagt: ['Mein Buch liegt noch draußen.', 'Das Handtuch liegt noch. Es zählt.', 'Es hört gleich auf. Bestimmt.'], einmal: 'tag' }, { wenn: { tut: 'fotografiert die Schäden' }, r: 3, sagt: ['Da schwimmt meine Liege!', 'Das glaubt mir zu Hause keiner.'], einmal: 'tag' }],
       plausch: [{ wenn: REGEN, zeilen: ['Letztes Jahr war das Wetter besser.', 'Letztes Jahr waren wir zu Hause.'] }, { wenn: NACH, zeilen: ['Ist das deine Liege?', 'Das war mal Reihe eins.'] }, ['Cremst du mir den Rücken?', 'Schon wieder?']] },
-    { id: 'weltlauf-regengast', name: 'Gestrandeter Badegast', n: 12, versatz: 15, look: { hand: 'glas' }, tag: auftritt({ ort: 'xtra-time', platz: 'sitz', voll: { ort: 'lobby-palace.salinas' }, wenn: REGEN, tut: 'wartet, bis es aufhört' }), nah: [{ r: 2.5, sagt: ['Regen ist auch nur Wasser von oben.', 'Noch eins, dann hört es auf.'], einmal: 'tag' }], plausch: [['Schwimmt unser Auto?', 'Wir sind geflogen.'], ['Hörst du das?', 'Das ist der Magen.']] },
+    { id: 'weltlauf-regengast', name: 'Gestrandeter Badegast', n: 12, versatz: 15, look: { hand: 'glas' }, tag: auftritt({ ort: 'xtra-time', wenn: REGEN, tut: 'wartet, bis es aufhört' }), nah: [{ r: 2.5, sagt: ['Regen ist auch nur Wasser von oben.', 'Noch eins, dann hört es auf.'], einmal: 'tag' }], plausch: [['Schwimmt unser Auto?', 'Wir sind geflogen.'], ['Hörst du das?', 'Das ist der Magen.']] },
     { id: 'weltlauf-kartenspieler', name: 'Kartenrunde', n: 4, zusammen: true, look: { haar: '#E8E0D0', brille: true }, tag: auftritt({ ort: 'lobby-palace.sitzgruppe', platz: 'sitz', wenn: REGEN, als: { hand: 'brief' }, tut: 'spielt Karten' }), nah: [{ r: 3, sagt: ['Uns fehlt einer. Seit 1987.', 'Psst. Er überlegt.'], einmal: 'tag' }], plausch: [['Wer gibt?', 'Immer der, der fragt.'], ['Achtzehn.', 'Wir spielen Mau-Mau.']],
       rede: [{ sagt: 'Regen! Endlich. Den ganzen Urlaub warten wir auf Regen. Mitspielen?', wahl: [
         { text: 'Mitspielen (Einsatz 200 Sats)', wenn: { einmal: 'weltlauf-karten' }, zeige: 'immer', sperre: 'Heute spielt keiner mehr gegen euch. Aus Prinzip.', kostet: { sats: 200 }, pleite: '„Ohne Einsatz ist es nur Papier.“', chance: { basis: 0.45, zustand: { betrunken: -0.2, voll: -0.35, erholt: 0.1 } }, wirkung: { einmal: 'weltlauf-karten', 'weltlauf-stimmung': 5 }, gut: { sagt: 'Gewonnen. Sie zählen die Karten nach. Zweimal.', wirkung: { sats: 500, laune: 6, sammle: { 'weltlauf-momente': 'weltlauf-m-karten' }, tagebuch: 'Bei Regen gegen vier Rentner gewonnen.' } }, schlecht: { sagt: 'Verloren. Einer hatte sechs Asse. Niemand fragt.', wirkung: { laune: -1, sammle: { 'weltlauf-momente': 'weltlauf-m-karten' }, tagebuch: 'Bei Regen gegen vier Rentner verloren. Sechs Asse.' } } },
         { text: 'Nur zugucken', wirkung: { erholung: 2, 'weltlauf-trubel': -5 }, sagt: 'Es passiert nichts. Sehr lange. Schön.' }] }] },
     // Personal im Ausnahmezustand
-    { id: 'weltlauf-paco', name: 'Paco, Hausmeister', zeigName: true, tags: ['personal', 'putzkolonne'], look: { haut: '#D99A6C', haar: '#1E1E22', hemd: '#3CA050', hose: '#345CA0', kurz: false, hand: 'besen' }, tag: auftritt({ ort: 'lobby-palace.eingang', wenn: REGEN, tut: 'kämpft mit dem Wasser' }, { ort: 'platz-lobby-west', platz: 'treff', wenn: NACH, tut: 'leitet das Aufräumen' }),
+    { id: 'weltlauf-paco', name: 'Paco, Hausmeister', zeigName: true, tags: ['personal', 'putzkolonne'], look: { haut: '#D99A6C', haar: '#1E1E22', hemd: '#3CA050', hose: '#345CA0', kurz: false, hand: 'besen' }, tag: auftritt({ ort: 'lobby-palace.eingang', wenn: REGEN, tut: 'kämpft mit dem Wasser' }, { ort: 'platz-lobby-west', wenn: NACH, tut: 'leitet das Aufräumen' }),
       nah: [{ wenn: { ...NACH, heute: { 'weltlauf-aufraeumen': 1 } }, r: 4, sagt: 'Da sind meine Leute! Weiter so!', einmal: 'tag', wirkung: { laune: 3 } }, { r: 4, sagt: ['Einen Besen! Wer hat einen Besen?', 'Das Wasser war schneller. Diesmal.'], einmal: 'tag' }],
       rede: [
         { wenn: { heute: { 'weltlauf-aufraeumen': 3 }, einmal: 'weltlauf-lohn' }, sagt: 'Dreimal angepackt. Freiwillig. Im Urlaub! Ich hab der Chefin Bescheid gesagt. Schaut morgen früh in die Post.', wirkung: { einmal: 'weltlauf-lohn', sats: 600, ruf: { personal: 5 }, flag: { 'weltlauf-h-aufgeraeumt': true }, sammle: { 'weltlauf-momente': 'weltlauf-m-aufgeraeumt' }, tagebuch: 'Nach der Flut mit aufgeräumt. Paco hat gesungen.' } },
@@ -119,6 +119,9 @@ const flut = {
     ...[[46, 100], [51, 99], [56, 101], [48, 103], [50, 109], [58, 99]].map((at, i) => ({ id: `weltlauf-liegeimpool-${i}`, karte: 'out', at, passiv: true, bild: BILD('liege-treibt'), wenn: NACH })),
     ...[[78, 55], [78, 57], [67, 69], [66, 68], [53, 48], [66, 40], [68, 40], [73, 118], [72, 119]].map((at, i) => ({ id: `weltlauf-sack-${i}`, karte: 'out', at, passiv: true, bild: BILD('sandsack'), wenn: WASSER })),
     ...[[8, 22], [15, 26], [27, 12], [30, 28], [25, 27], [32, 24], [18, 27], [11, 27], [27, 6]].map((at, i) => ({ id: `weltlauf-nass-${i}`, karte: 'lobby-palace', at, passiv: true, bild: BILD('pfuetze'), wenn: { wetter: ['regen', 'flut', 'nachflut'] } })),
+    // Das Wasser steht in der Halle: große Lachen, bei Flut alle, danach nur noch die am Eingang
+    ...[[23.6, 23.4, 4], [28.4, 25.8, 4], [2, 25.8, 3], [6.2, 25.8, 3], [12.6, 25.8, 3], [17.2, 25.8, 3], [24.6, 13.4, 3], [29.6, 13.2, 3], [26.4, 4.6, 3]].flatMap(([x, y, n], i) => gross(`weltlauf-see-${i}`, n === 3 ? 'lache-klein' : 'lache', n, [x, y], { karte: 'lobby-palace', wenn: i < 4 ? WASSER : FLUT })),
+    ...[[58, 62.4], [80, 57], [47, 91.4]].flatMap((at, i) => gross(`weltlauf-teich-${i}`, 'lache', 4, at, { wenn: NACH })),
     ...[[7, 23], [16, 27], [29, 14]].map((at, i) => ({ id: `weltlauf-eimer-${i}`, karte: 'lobby-palace', at, passiv: true, zeichne: { form: 'eimer', farbe: '#3F8EF5' }, wenn: REGEN })),
     { id: 'weltlauf-rutschschild', karte: 'lobby-palace', at: [28, 32], name: 'Achtung, nass', zeichen: 'ausruf', klein: true, zeichne: { form: 'schild', farbe: '#F2C94C', gross: 3 }, wenn: WASSER, tun: { sagt: '„Vorsicht, nass.“ Das Schild selbst liegt im Wasser.' , wirkung: { laune: 1 } } },
     ...[[81, 132], [80, 138], [69, 133], [138, 57], [136, 62]].map((at, i) => ({ id: `weltlauf-sperre-${i}`, karte: 'out', at, passiv: true, bild: BILD('absperrung'), wenn: WASSER })),
