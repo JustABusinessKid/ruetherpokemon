@@ -1,1 +1,63 @@
 /* Lichterkrieg mit den Rubberts: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m12b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m12-lichterkrieg"]. */
+
+/* ---------- Varianten: Overlay über dem echten Gesicht ---------- */
+/* Lichterkette: Die Kette liegt um den Rahmen, das Gesichtsfeld bleibt frei. Zwei Bilder wechseln sich ab = Blinken. */
+.x-lichterkette::before { background-image: url(../../art/jahr/m12-lichterkrieg/b/skin-lichterkette-a.png); animation: m12b-blinken 1.2s steps(1, end) infinite; }
+@keyframes m12b-blinken { 50% { background-image: url(../../art/jahr/m12-lichterkrieg/b/skin-lichterkette-b.png); } }
+/* Rüther des Jahres: Krone über dem Kopf, Medaille unten rechts */
+.x-jahr2027::before { background-image: url(../../art/jahr/m12-lichterkrieg/b/skin-jahr2027.png); }
+
+/* ---------- Karte: die beiden Häuser an der Hüttenbergstraße, Stefan mit Schild ---------- */
+.m12b-haus.an { animation: m12b-funkeln 1.6s steps(1, end) infinite; }
+@keyframes m12b-funkeln { 50% { filter: brightness(1.2) saturate(1.2); } }
+.m12b-stefan { animation: m12b-protest 1.4s steps(1, end) infinite; }
+@keyframes m12b-protest { 50% { translate: 0 -2px; } }
+
+/* ---------- Kampf im Vorgarten Rubbert ---------- */
+/* Blinkmodus: Das Bild ist nicht schwarz, sondern grell. Harte Stufen, höchstens zwei Wechsel je Sekunde. */
+#screen-battle[data-arena="m12-vorgarten"].jahr-blackout::after { background: #FFF3C4; animation: m12b-blenden 1s steps(1, end) infinite; }
+@keyframes m12b-blenden { 50% { background: #F2C94C; } }
+/* Sicherung raus: Der Schild kommt mit derselben Attacke, dann ist es wirklich dunkel. */
+#screen-battle[data-arena="m12-vorgarten"].jahr-blackout:has(.enemy-sprite.shielded)::after { background: #000; animation: none; }
+
+/* ---------- Screen „Lichterduell“ ---------- */
+.m12b-duell { flex: none; display: flex; flex-direction: column; gap: 10px; }
+.m12b-duell .section-title { margin: 8px 0 0; color: var(--paper); }
+.m12b-duell .sub { font: 700 13px/1.3 var(--font-body); }
+.m12b-strasse { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 6px; padding: 12px 8px 10px; color: var(--paper); background: #0C101E; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+.m12b-seite { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font: 700 14px/1.2 var(--font-pixel); }
+.m12b-seite img { width: min(128px, 36vw); height: auto; image-rendering: pixelated; }
+.m12b-seite b { font: 700 16px/1.1 var(--font-pixel); }
+.m12b-seite.vorn b { color: var(--gold); }
+.m12b-gegen { align-self: center; font: 700 14px/1 var(--font-pixel); font-style: normal; color: var(--paper-2); }
+.m12b-kopf { display: flex; flex-direction: column; gap: 4px; }
+.m12b-kopf b { font: 700 19px/1.15 var(--font-pixel); }
+.m12b-lager { display: flex; flex-direction: column; gap: 8px; }
+.m12b-lager p { margin: 0; }
+.m12b-sorte { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.m12b-sorte img { width: 40px; height: 40px; image-rendering: pixelated; }
+.m12b-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m12b-meta b { font: 700 17px/1.15 var(--font-pixel); }
+.m12b-go { min-height: 44px; padding: 4px 12px; font-size: 15px; }
+.m12b-go:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+.m12b-rang { display: flex; flex-direction: column; gap: 6px; }
+.m12b-rang p { margin: 0; }
+.m12b-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; font: 700 15px/1.2 var(--font-pixel); }
+.m12b-zeile b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m12b-zeile.ich b { text-decoration: underline; }
+.m12b-stefan-zeile { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 8px; }
+.m12b-stefan-zeile img { width: 32px; height: 32px; image-rendering: pixelated; }
+
+/* ---------- Szenen im Popup: Einzug der Rubberts, Ergebnis, Stromrechnung ---------- */
+.m12b-szene { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.m12b-szene p { margin: 0; }
+.m12b-reihe { display: flex; justify-content: center; align-items: end; gap: 6px; padding: 10px 6px; background: #0C101E; border: 3px solid var(--ink); }
+.m12b-fig { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.m12b-fig.echt { border: 2px solid var(--ink); background: var(--ink); }
+.m12b-fig.an { animation: m12b-funkeln 1.6s steps(1, end) infinite; }
+.m12b-posten { display: flex; justify-content: space-between; gap: 10px; font: 700 14px/1.3 var(--font-pixel); }
+.m12b-posten.summe { padding-top: 4px; border-top: 3px solid var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .x-lichterkette::before, .m12b-haus.an, .m12b-stefan, .m12b-fig.an, #screen-battle[data-arena="m12-vorgarten"].jahr-blackout::after { animation: none; }
+}
