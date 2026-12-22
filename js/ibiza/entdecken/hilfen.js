@@ -72,6 +72,3 @@ export const mein = k => (k.s.pakete.entdecken ||= clean(null));
 // Auskünfte, die eine Datei der anderen gibt (fund.js, ecken.js und fotos.js tragen sich ein): spur(k, wer) = wo heute etwas liegt,
 // funk(k) = wo das Personal gerade ist, tipp(k, kapitel?) = Hinweis auf ein fehlendes Motiv
 export const HINWEISE = { spur: () => '', funk: () => '', tipp: () => '' };
-// Wache, die nur anspricht (Besitzer fragt, Figur posiert): Sie zählt nicht als „erwischt“. Der Rahmen hat gerade gezählt; das nimmt es
-// zurück (und räumt den Zähler der Wache weg: Der Spielstand hält höchstens 200 Zähler für alle Pakete zusammen).
-export const nichtErwischt = k => { for (const m of [k.s.zaehler, k.s.heute.n]) { if (m.erwischt > 0) m.erwischt--; for (const z of Object.keys(m)) if (/^wache:entdecken-(fr|su|sp|po)-/.test(z)) delete m[z]; } };

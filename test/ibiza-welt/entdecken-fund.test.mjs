@@ -146,6 +146,7 @@ test('Suchauftrag: Wer etwas vermisst, spricht die Gruppe am selben Tag an und s
     const T = frisch(); stell(T, 'out', 77, 57); T.welt.stelle({ wetter: 'schoen' });
     let tag = T.welt.lage.tag + 1; while (rnd(tag, hashStr(f.kurz)) >= (f.p ?? 0.35)) tag++;
     aufTag(T, tag, '09:20');
+    for (const o of FUNDE) if (o !== f) T.welt.stand.einmal[E(`su-${o.kurz}`)] = tag; // von sich aus fragen höchstens zwei am Tag: hier nur dieser
     const b = treffen(T, f.von.figur, esc(f.von.wo)); assert.ok(b, `${f.kurz}: kein Suchauftrag`);
     if (b.wahl.length) waehle(T, 'Ich halte die Augen offen.');
     assert.ok(T.welt.stand.buch.some(x => x.text.startsWith('Suchauftrag (') && x.text.includes(f.gegend)) && T.welt.stand.zaehler[E('auftrag')] === 1, f.kurz);

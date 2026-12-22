@@ -267,7 +267,8 @@ export function createWelt(env0) {
     wachPause.set(R.id, echt + R.pause * 1000);
     F.hole(W, fig, L, u.x - 1.3, u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
     blase(fig, text(R.ruft, k) || 'Halt!'); ziel = null; setzeGruppe(u.x, u.y);
-    K.wirke({ zaehle: ['erwischt', `wache:${R.id}`] }, k); K.wirke(Fo.wirkung, k);
+    if (!R.nebenbei) K.wirke({ zaehle: ['erwischt', `wache:${R.id}`] }, k); // angesprochen ist nicht erwischt
+    K.wirke(Fo.wirkung, k);
     fertig(k);
     if (Fo.rede) oeffneRede({ id: fig.def.id, name: fig.def.name || R.name || '', gesicht: fig.def.gesicht, bild: fig.def.bild, rede: Fo.rede, ohneMerk: true }, {}, fig);
     else sag(text(Fo.sagt, k) || 'Erwischt!', 3000);
@@ -653,12 +654,12 @@ export function createWelt(env0) {
     if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
   }
   // <<<
-  function maleBlase(g, x, y, t) {
+  function maleBlase(g, x, y, t, rand = null) { // rand = [links, rechts] in Weltpixeln: Die Blase bleibt ganz im Bild
     g.font = '700 11px sans-serif';
-    const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), bx = Math.round(x - w / 2), by = Math.round(y - 18);
+    const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), mitte = rand && rand[1] - rand[0] > w ? Math.max(rand[0] + w / 2, Math.min(rand[1] - w / 2, x)) : x, bx = Math.round(mitte - w / 2), by = Math.round(y - 18);
     g.fillStyle = INK; g.fillRect(bx - 2, by - 2, w + 4, 20); g.fillRect(Math.round(x) - 3, by + 16, 6, 5);
     g.fillStyle = PAPER; g.fillRect(bx, by, w, 16); g.fillRect(Math.round(x) - 1, by + 16, 2, 3);
-    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText?.(t, Math.round(x), by + 8.5);
+    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText?.(t, Math.round(mitte), by + 8.5);
   }
   function maleFx(g, e, TILE, t) {
     const k = (echt - e.t0) / e.ms, x0 = e.x * TILE, y0 = e.y * TILE, aus = k > 0.85 ? (1 - k) / 0.15 : 1;
@@ -733,7 +734,7 @@ export function createWelt(env0) {
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
-      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text); }
+      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4]); }
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer

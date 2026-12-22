@@ -241,10 +241,9 @@ export default {
           schlecht: { sagt: 'Dann wird die Tagungspauschale fällig: 150 Sats.', wirkung: { sats: -150, ruf: { personal: -1 } } } },
         { text: 'Weglaufen', sagt: 'Du läufst. Er ruft dir die Nummer der Hotline hinterher.', wirkung: { versetze: { karte: 'out', at: [97, 105] }, ruf: { personal: -1 } } }] }] } },
     // Moshe gehört „familie“. Was im Seminar geschah, sagt er einem beim nächsten Mal in der Lobby: Er kommt her und spricht einen an.
-    // Der Rahmen zählt das als „erwischt“; das nimmt die Folge sofort wieder zurück (angesprochen ist nicht erwischt).
     { id: 'strand-moshe-lobby', nebenbei: true, figur: MOSHE, tags: ['familie'], orte: ['lobby-palace'], r: 6, frist: 0.8, pause: 40, ruft: 'Moment! Wir kennen uns!',
       wenn: { einmal: 'strand-moshe-lobby', eins: [PARTNER, { flag: 'strand-interessent' }, { merk: { [`${MOSHE}.stoerer`]: 1 } }, { merk: { [`${MOSHE}.kritisch`]: 1 } }, { merk: { [`${MOSHE}.buehne`]: 1 } }, { merk: { [`${MOSHE}.gekuendigt`]: 1 } }] },
-      folge: { wirkung: [{ wirkung: k => { for (const z of [k.s.zaehler, k.s.heute.n]) if (z.erwischt > 0) z.erwischt--; } }, { wirkung: { einmal: 'strand-moshe-lobby' } }], rede: [
+      folge: { wirkung: [{ wirkung: { einmal: 'strand-moshe-lobby' } }], rede: [
         { wenn: { merk: { stoerer: 1 } }, sagt: 'Sie waren das mit dem Zwischenruf. Kritische Geister sind meine besten Kunden. Nach dem dritten Seminar.', wirkung: { merke: { stoerer: 0 } }, wahl: [{ text: 'Ich komme wieder. Zum Stören.', sagt: 'Kommen Sie. Jeder Besuch zählt. Ich zähle mit.' }, { text: 'Nie im Leben.', sagt: 'Nie ist auch nur ein langes Noch-nicht.' }] },
         { wenn: { merk: { gekuendigt: 1 } }, sagt: 'Sie haben gekündigt. Ich bin nicht böse. Ich bin enttäuscht. Das ist teurer.', wirkung: { merke: { gekuendigt: 0 } }, wahl: [{ text: 'Es war die beste Entscheidung des Urlaubs.', sagt: 'Die zweitbeste. Die beste wäre Platin gewesen.', wirkung: { laune: 4 } }] },
         { wenn: { merk: { kritisch: 1 } }, sagt: 'Die Frage nach den Wohnungen. Ich habe darüber nachgedacht. Die Antwort kostet 500 Sats und heißt Bronze.', wirkung: { merke: { kritisch: 0 } }, wahl: [{ text: 'Und wo stehen sie nun?', sagt: 'In Ihrer Vorstellung. Das ist die beste Lage.', wirkung: { laune: 3 } }] },

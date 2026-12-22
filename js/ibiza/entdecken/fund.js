@@ -2,10 +2,10 @@
 // einen Besitzer und eine Geschichte. Man kann sie zurückbringen (dem Besitzer, an seine Zimmertür oder ins Fundbüro), behalten (jede
 // nützt etwas, aber der Besitzer sucht und erkennt sie) oder gegen den Besitzer verwenden. Eigene Sachen kann man auch verlieren.
 // Besitzer aus anderen Paketen (familie, gaeste) hängen über Wachen mit figur an: Sie sprechen die Gruppe an, ohne dass es als
-// „erwischt“ zählt (nichtErwischt), und erkennen ihre Sache, wenn man sie trägt.
+// „erwischt“ zählt (nebenbei), und erkennen ihre Sache, wenn man sie trägt.
 import { REG, hat, nimm, gib, wirke, rnd, hashStr, satsJeEuro } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { E, B, stellenVon, FUND, VERMERK, HAUSVERBOT, GEDULDET, SARDINE, STRAUSS, und, wo, neben, plan, nichtErwischt, mein, HINWEISE } from './hilfen.js';
+import { E, B, stellenVon, FUND, VERMERK, HAUSVERBOT, GEDULDET, SARDINE, STRAUSS, und, wo, neben, plan, mein, HINWEISE } from './hilfen.js';
 
 const herz = { art: 'steigt', was: 'herz', n: 3 }, LESEBRILLE = E('f-lesebrille');
 const heute = (k, key, w) => (k.s.einmal[key] !== k.l.tag ? { einmal: key, ...w } : null); // Wirkung nur einmal am Tag (für Funktionen)
@@ -136,14 +136,14 @@ function wachen(f) {
   const gegen = v.gegen ? [{ ...v.gegen, wenn: und({ hat: d }, v.gegen.wenn) }] : [];
   return [
     { id: E(`fr-${f.kurz}`), nebenbei: true, ...wer, wenn: und({ hat: d }, tragbar(f) && { nicht: { traegt: d } }, { einmal: E(`fr-${f.kurz}`) }), r: 3, frist: 0.8, pause: 12, ruft: v.frage,
-      folge: { wirkung: [nichtErwischt, { einmal: E(`fr-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
+      folge: { wirkung: [{ einmal: E(`fr-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
         { text: 'Hier. Gefunden.', kostet: { [d]: 1 }, sagt: v.dank, wirkung: [{ wirkung: { sats: f.lohn, ruf: { [v.kreis]: 3 }, merkeBei: { [v.figur]: { fund: '+1' } }, zaehle: E('zurueck'), laune: 4, effekt: herz, tagebuch: `${f.name} zurückgegeben: ${v.name}.`, ...f.dankWirkung } }, { wirkung: gebracht(f) }] },
         { text: 'Nein. Nie gesehen.', sagt: v.zweifel, wirkung: { merkeBei: { [v.figur]: { luege: '+1' } }, zaehle: E('behalten') } }, ...gegen] }] } },
-    { id: E(`su-${f.kurz}`), nebenbei: true, ...wer, wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: d } }, { einmal: auf }, { einmal: E(`su-${f.kurz}`) }), r: 2.6, frist: 0.7, pause: 12, ruft: v.frage,
-      folge: { wirkung: [nichtErwischt, { einmal: E(`su-${f.kurz}`) }], rede: [{ sagt: frage, wahl: [
+    { id: E(`su-${f.kurz}`), nebenbei: true, ...wer, wenn: und({ zufall: [P(f), f.kurz] }, f.wenn, { nicht: { hat: d } }, { einmal: auf }, { einmal: E(`su-${f.kurz}`) }, { heute: { [E('gefragt')]: { bis: 1 } } }), r: 2.6, frist: 0.7, pause: 12, ruft: v.frage,
+      folge: { wirkung: [{ einmal: E(`su-${f.kurz}`), zaehle: E('gefragt') }] /* höchstens zwei am Tag fragen von sich aus, die anderen muss man ansprechen */, rede: [{ sagt: frage, wahl: [
         { text: 'Ich halte die Augen offen.', sagt: 'Danke. Sag Bescheid.', wirkung: { tagebuch: `Suchauftrag (${v.name}): ${f.name}, ${f.gegend}.`, zaehle: E('auftrag') } }, { text: 'Keine Zeit.', sagt: v.zweifel }] }] } },
     ...(v.spaeter ? [{ id: E(`sp-${f.kurz}`), nebenbei: true, ...wer, wenn: und(k => k.s.merk[v.figur]?.fundtag < k.l.tag, { nicht: { hat: d } }, { nie: E(`sp-${f.kurz}`) }), r: 3, frist: 0.8, pause: 30, ruft: 'Da bist du ja!',
-      folge: { wirkung: [nichtErwischt, { nie: E(`sp-${f.kurz}`), tagebuch: `${v.name} hat sich für ${f.name} revanchiert.` }], rede: [{ sagt: v.spaeter.sagt, wahl: [{ text: 'Danke!', wirkung: v.spaeter.wirkung }] }] } }] : []),
+      folge: { wirkung: [{ nie: E(`sp-${f.kurz}`), tagebuch: `${v.name} hat sich für ${f.name} revanchiert.` }], rede: [{ sagt: v.spaeter.sagt, wahl: [{ text: 'Danke!', wirkung: v.spaeter.wirkung }] }] } }] : []),
     ...(tragbar(f) ? [{ id: E(`er-${f.kurz}`), ...wer, wenn: { traegt: d }, r: 5, frist: 1.4, pause: 40, ruft: v.meins,
       folge: { wirkung: { ruf: { [v.kreis]: -2 }, merkeBei: { [v.figur]: { dieb: '+1' } }, laune: -2, zaehle: E('erkannt') }, rede: [{ sagt: `${v.meins} Wo hast du das her?`, wahl: [
         { text: 'Gefunden. Wollte es gerade bringen.', kostet: { [d]: 1 }, sagt: 'Hättest du auch gleich bringen können.', wirkung: { ruf: { [v.kreis]: 1 }, zaehle: E('zurueck') } },
