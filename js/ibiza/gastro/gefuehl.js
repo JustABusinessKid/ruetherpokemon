@@ -64,6 +64,7 @@ export const zustaende = {
   'gastro-spendabel': { name: 'Große Geste', art: 'gut', warte: 0.5, wirkt: { laune: 8 }, sicht: { hell: 1.08, saett: 1.15 }, sprueche: { alle: ['Alle schauen. Zu Recht.'], christian: ['Ich habe weggesehen. Ich sehe es trotzdem.'] } },
   'gastro-hochnaesig': { name: 'Nase oben', art: 'gut', warte: 0.8, wirkt: { laune: 2, erholung: 3 }, sicht: { kontrast: 1.05 }, sprueche: { alle: ['Im La Sal? Mit Teller? Selbst?'], ramona: ['Hier gibt es bestimmt auch Kundenkarten.'] } },
   'gastro-meeresbrise': { name: 'Meeresbrise', art: 'gut', wirkt: { erholung: 7, sonne: -3 }, sicht: { hell: 1.04 }, sprueche: { alle: ['Man schmeckt das Salz. In der Luft diesmal.'] } },
+  'gastro-lieferant': { name: 'Weinlieferant', art: 'gut', sprueche: { alle: ['Vorsicht, Wein! Vorsicht, wichtig!'], hildegard: ['Heb aus den Knien.'] } },
   // aus dem, was die Gruppe trägt oder wo sie Stammgast ist
   'gastro-eimertraeger': { name: 'Eimer am Strohhalm', art: 'schlecht', wenn: { traegt: 'gastro-eimer' }, wirkt: { pegel: 16, laune: 4, 'gastro-zucker': 8 }, tempo: 0.9, tagebuch: 'Mit dem Sangria-Eimer unterwegs gewesen.',
     sprueche: { alle: ['Der Eimer wird nicht leerer. Ich schon.'], hildegard: ['Aus einem Eimer. In deinem Alter.'] } },

@@ -587,6 +587,9 @@ export function createWelt(env0) {
     else if (z === 'nachrichten') { R('#2b4a7a', 0, 0, 22, 14); R('#F6C9A8', 4, 3, 4, 4); R('#28282F', 3, 7, 6, 4); R('#FFFFFF', 11, 3, 8, 1); R('#FFFFFF', 11, 6, 6, 1); R('#E0634C', 0, 11, 22, 3); R('#FFFFFF', 22 - (t / 60) % 30, 12, 6, 1); }
     else if (z === 'musik') { R('#28282F', 0, 0, 22, 14); for (let i = 0; i < 7; i++) { const hh = 3 + Math.abs(Math.sin(t / 180 + i * 1.7)) * 9; R(i % 2 ? '#F28FB0' : '#3FC1B0', 1 + i * 3, 13 - hh, 2, hh); } }
     else if (z === 'kurs') { R('#10151a', 0, 0, 22, 14); for (let i = 0; i < 10; i++) { const hh = 2 + i * 0.9 + Math.sin(i * 2.3 + Math.floor(t / 900)) * 1.5; R('#F2994A', 1 + i * 2, 12 - hh, 1, 1); R('#F2994A', 1 + i * 2, 13 - hh, 1, hh * 0.3); } }
+    // >>> ibiza:gastro  Warum: eigenes Bildschirm-Programm (Darts, Boxen, Rennen, Quiz): { zeigt: 'bild', bild: '<art-Pfad>' } zeichnet ein PNG (44x28)
+    else if (z === 'bild') { R('#10151a', 0, 0, 22, 14); const im = e.bild && v.img(`art/${e.bild}.png`); if (im) g.drawImage(im, x0, y0, w, h); }
+    // <<<
     else if (z === 'rauschen') { R('#555', 0, 0, 22, 14); for (let i = 0; i < 24; i++) R(K.rnd(i, Math.floor(t / 80)) > 0.5 ? '#EEE' : '#111', K.rnd(i, Math.floor(t / 80), 1) * 21, K.rnd(i, Math.floor(t / 80), 2) * 13, 1, 1); }
     else { R(e.farbe || '#2F6B4F', 0, 0, 22, 14); R('#FFFFFF', 3, 4, 16, 1); R('#FFFFFF', 3, 7, 12, 1); R('#FFFFFF', 3, 10, 14, 1); }
   }
@@ -717,6 +720,9 @@ export function createWelt(env0) {
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of K.REG.figuren.values()) { if (f.gesicht) v.loadImg?.(`sprites/${f.gesicht}.png`); if (f.bild) v.loadImg?.(`art/${f.bild}.png`); }
     for (const D of [...K.REG.dinge.values(), ...K.REG.punkte.values(), ...K.REG.fahrzeuge.values()]) for (const b of [D.zeichne?.bild, D.bild]) if (b) v.loadImg?.(`art/${b}.png`);
+    // >>> ibiza:gastro  Warum: die Bilder dieses Programms vorladen wie alle anderen Bilder der Pakete
+    for (const P of K.REG.punkte.values()) for (const e of arr(P.schirm)) if (e.bild) v.loadImg?.(`art/${e.bild}.png`);
+    // <<<
     ui ||= env.ui?.(view.stage, api) || null;
     ui?.an(view.el);
     takt(0, true);
