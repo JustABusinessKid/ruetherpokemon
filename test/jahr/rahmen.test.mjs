@@ -41,8 +41,9 @@ test('Ordner: jeder Monat hat seine Dateien für A (Missionen) und B (Welt); nic
   }
   const ids = PLAN.map(p => p[0]).join('|');
   for (const f of ls('css/jahr/')) assert.match(f, new RegExp(`^(${ids})-[ab]\\.css$`), `css/jahr/${f}`);
-  for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^(${ids})-[ab]\\.md$`), `docs/jahr/${f}`);
-  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe'];
+  // dazu je Monat die ausführliche, abgenommene Planfassung aus dem Gesprächsprotokoll (Fundament 2): <monat>-plan.md, Juni als m06-plan.md
+  for (const f of ls('docs/jahr/')) assert.match(f, new RegExp(`^((${ids})-([ab]|plan)|m06-plan)\\.md$`), `docs/jahr/${f}`);
+  const eigen = ['hilfe.mjs', 'rahmen.test.mjs', 'kampf.test.mjs', 'engine.test.mjs', 'probemonat.test.mjs', 'probe', 'kurs.test.mjs', 'fundament2.test.mjs', 'teller.test.mjs'];
   for (const f of ls('test/jahr/')) if (!eigen.includes(f)) assert.match(f, new RegExp(`^(${ids})-[ab]-[a-z0-9-]+\\.test\\.mjs$`), `test/jahr/${f}: Tests der Monate heißen <monat>-<a|b>-<name>.test.mjs`);
 });
 
@@ -53,6 +54,10 @@ test('Verdrahtung: index.html, Service Worker, Online-Sync und Testbefehl nehmen
   for (const g of ["'css/jahr/*.css'", "'js/jahr/**/*.js'", "'art/jahr/**/*.png'"]) assert.ok(mk.includes(g), `tools/make_sw.py: ${g}`);
   for (const f of ['js/ext.js', 'js/jahr/kern.js', 'js/jahr/ui.js', 'js/jahr/index.js', 'js/jahr/muster.js', 'css/jahr.css', 'js/jahr/m01-wallstreet/missionen.js', 'js/jahr/m12-lichterkrieg/welt.js', 'css/jahr/m07-splash-b.css']) assert.ok(sw.includes(`'${f}'`), `sw.js: ${f}`);
   assert.match(read('tools/online-sync.mjs'), /import '\.\.\/js\/jahr\/index\.js'/);
+  // Fundament 2: gemeinsame Dateien und Bilder sind im Service Worker, die Registry hängt Figuren und BTC-Kurs ein
+  for (const f of ['js/kurs.js', 'js/jahr/btc.js', 'js/jahr/figuren.js', 'js/jahr/feier.js', 'art/boss-vater-rubbert.png', 'art/boss-mutter-rubbert.png', 'art/q-teller.png']) assert.ok(sw.includes(`'${f}'`), `sw.js: ${f}`);
+  for (const s of ['id="jahr-geb"', 'class="jahr-profil"']) assert.ok(html.includes(s), `index.html: ${s}`);
+  assert.match(read('js/jahr/index.js'), /import '\.\/figuren\.js';[\s\S]*installMonth\(\{ id: 'm00-kurs', name: 'BTC-Kurs', from: KURS_AB, to: '2099-12-31', intern: true, b: btc \}\)/);
   for (const f of ['README.md', 'docs/jahr-2027.md']) assert.ok(read(f).includes('node --test "test/*.test.mjs" "test/jahr/*.test.mjs"'), `${f} nennt den Testbefehl mit test/jahr`);
 });
 

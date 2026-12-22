@@ -17,6 +17,11 @@ export const EXT = {
   bg: () => null,          // (thema) → Bildpfad der Kulisse fürs Missions-Ergebnis | null
   hq: () => [],            // () → Monats-Missionen, die dauerhaft in der Haunebu-Quest-Liste stehen (Missionsobjekte)
   locked: () => new Set(), // (save) → uids der Exemplare, die ein Monats-System gerade sperrt (kein Team, kein Verkauf, kein Füttern)
+  // Fundament 2
+  doors: () => null,       // () → Adventskalender Jahr 2 { id, doors: [24], grand(save, rng), grandText, ohne } | null (js/advent.js doorList)
+  hut: () => false,        // () → heute hat dieser Spieler Geburtstag: Partyhut an seinen Rahmen (js/xmas.js skinCls)
+  adText: () => null,      // () → Text für Moshes Anzeige (Geburtstagsanzeige) | null
+  wrapped: () => [],       // (save) → zusätzliche Karten für „Rüther Wrapped“ [{ id, label, value, unit, note, face }] (js/silvester.js)
 };
 
 // CSS-Klassen einer Variante am Rahmen/Marker: Festlich und Party wie bisher, Monats-Varianten „x-skin x-<id> x-<id>-<rüther>“

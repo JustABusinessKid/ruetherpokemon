@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { monat, von, bis, imFenster } from '../../js/jahr/index.js';
 import { RUETHERS, RUETHER_BY_ID, BOSSES, ARENA_BY_ID, RARITY_BY_ID } from '../../js/data.js';
 import { EXT } from '../../js/ext.js';
-import { createQuest, tick, ENEMY_TYPES } from '../../js/quest/engine.js';
+import { createQuest, tick, ENEMY_TYPES, abilityDef } from '../../js/quest/engine.js';
 import { THEMES } from '../../js/quest/draw.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { makeFighter, makeBoss, createBattle, tick as fight } from '../../js/battle.js';
@@ -37,11 +37,11 @@ export function pruefeA(id) {
   }
   for (const t of Object.keys(a.themes || {})) { assert.ok(t.startsWith(`${k}-`), `Schauplatz ${t}: Kennung beginnt mit ${k}-`); assert.equal(THEMES[t], a.themes[t]); }
   for (const [t, p] of Object.entries(a.themeBg || {})) pfad(p, `Kulisse ${t}`);
-  const inEvent = new Set((a.events || []).flatMap(ev => Object.keys(ev.missions)));
+  const inEvent = new Set([...(a.events || []).flatMap(ev => Object.keys(ev.missions)), ...(a.kalender?.doors || []).map(d => d.id)]); // Fundament 2: Türen des Kalenders zählen wie ein Event
   for (const q of a.missions || []) {
     assert.ok(q.id.startsWith(`${k}-`), `Mission ${q.id}: Kennung beginnt mit ${k}-`);
     assert.equal(EVENT_BY_ID[q.id], q, `Mission ${q.id} eingehängt`);
-    assert.ok(inEvent.has(q.id), `Mission ${q.id} steht in keinem Event (events[].missions)`);
+    assert.ok(inEvent.has(q.id), `Mission ${q.id} steht in keinem Event (events[].missions) und ist keine Tür des Kalenders`);
     assert.ok(THEMES[q.theme], `Mission ${q.id}: Schauplatz ${q.theme} unbekannt`);
     assert.ok(q.name && q.objective?.label && q.texts?.success && q.texts?.fail && q.layouts?.length, `Mission ${q.id}: name, objective, texts, layouts`);
     for (const D of [...Object.values(q.legend || {}), ...q.layouts.flatMap(l => Object.values(l.legend || {})), ...Object.values(q.things || {})]) if (D.art) bild(D.art, `Mission ${q.id}`);
@@ -50,10 +50,15 @@ export function pruefeA(id) {
       for (const v of l.variants) {
         for (const e of v.enemies) assert.ok(ENEMY_TYPES[e.type], `Mission ${q.id}/${v.id}: Gegnertyp ${e.type} unbekannt`);
         // startet und rechnet 5 s mit der echten Engine
-        const st = createQuest({ mission: q, setup: { layoutId: l.id, variantId: v.id, mirror: false, seed: 7 }, team: team(q.solo ? [q.solo] : undefined), rng: seeded(7) });
+        const st = createQuest({ mission: q, setup: { layoutId: l.id, variantId: v.id, mirror: false, seed: 7 }, team: team(q.solo ? [q.solo] : q.units > 3 ? RUETHERS.map(r => r.id).slice(0, q.units) : undefined), rng: seeded(7), maxUnits: q.units || 3 });
         for (let i = 0; i < 100 && !st.over; i++) tick(st, 50);
       }
     }
+  }
+  if (a.kalender) { // Fundament 2: Adventskalender Jahr 2
+    assert.equal(a.kalender.doors.length, 24, 'Kalender: 24 Türen');
+    for (const d of a.kalender.doors) { assert.ok(EVENT_BY_ID[d.id] && d.title, `Kalender: Tür ${d.id} braucht Mission und title`); if (d.ruether) assert.ok(RUETHER_BY_ID[d.ruether], `Kalender: Tür ${d.id} ruether`); }
+    belohnung(a.kalender.grand, 'Kalender grand');
   }
   for (const ev of a.events || []) {
     assert.ok(ev.id.startsWith(`${k}-`), `Event ${ev.id}: Kennung beginnt mit ${k}-`);
@@ -110,6 +115,9 @@ export function pruefeB(id) {
   const ids = (b.achievements || []).map(a => a.id);
   assert.equal(new Set(ids).size, ids.length, 'Erfolge: doppelte Kennung');
   for (const a of b.achievements || []) assert.ok(a.id.startsWith(`${k}-`) && a.name && a.desc && typeof a.when === 'function', `Erfolg ${a.id}: Kennung ${k}-…, name, desc, when`);
+  // Fundament 2: Geburtstag, Sperren und Stärkungen als Daten
+  if (b.geburtstag) { const g = b.geburtstag; assert.match(g.tag, /^\d\d-\d\d$/, 'geburtstag.tag MM-TT'); assert.ok(g.spieler && Array.isArray(g.geschenke || []), 'geburtstag: spieler, geschenke'); for (const x of g.geschenke || []) { assert.ok(x.von && (x.text || x.name), 'Geschenk: von und text'); if (typeof x.reward !== 'function') belohnung(x.reward, `Geschenk von ${x.von}`); } }
+  for (const x of [...(b.sperren || []), ...(b.staerken || [])]) { assert.ok(x.grund, 'Sperre/Stärkung braucht grund'); for (const n of x.kampf || []) assert.ok(RUETHERS.some(r => r.attacks.some(q => q.name === n)), `Sperre/Stärkung: Attacke ${n} unbekannt`); for (const n of x.quest || []) assert.ok(abilityDef(n), `Sperre: Fähigkeit ${n} unbekannt`); }
   const sys = b.system;
   if (sys?.clean) {
     const frisch = sys.clean(null);
@@ -126,7 +134,7 @@ export function pruefeB(id) {
   // Haken, die im Fenster laufen: mit der Zeit-Info jedes Tages einmal aufrufen, nichts wirft
   for (let t = von(m.from); t < bis(m.to); t += 86_400_000) {
     const z = { id, now: new Date(t + 43_200_000), aktiv: true, gestartet: true, vorbei: false, teil: Object.fromEntries(Object.entries(b.teile || {}).map(([n, f]) => [n, imFenster(f, t + 43_200_000)])), tag: Object.fromEntries(Object.entries(b.tage || {}).map(([n, d]) => [n, imFenster(d, t + 43_200_000)])) };
-    for (const h of ['look', 'stops', 'items', 'price', 'band', 'spawn', 'news', 'mix', 'board']) assert.doesNotThrow(() => b[h]?.(z), `${h} am ${z.now.toLocaleDateString('de-DE')}`);
+    for (const h of ['look', 'stops', 'items', 'price', 'band', 'spawn', 'news', 'mix', 'board', 'charter', 'clip', 'feuerwerk']) assert.doesNotThrow(() => b[h]?.(z), `${h} am ${z.now.toLocaleDateString('de-DE')}`);
   }
 }
 export { RUETHERS };

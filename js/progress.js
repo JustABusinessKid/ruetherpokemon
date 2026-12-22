@@ -176,7 +176,7 @@ export function extendHaunebu(save, now) {
   save.sats -= CONST.HAUNEBU_EXTEND_COST;
   save.haunebuUntil += CONST.HAUNEBU_EXTEND_MS;
   const beam = activeBeam(save, now);
-  if (beam) beam.until = save.haunebuUntil;
+  if (beam && !beam.charter) beam.until = save.haunebuUntil;
   return { ok: true, until: save.haunebuUntil };
 }
 // Flüge sind im Fenster frei und beliebig oft; der Beam endet mit dem Fenster. from = Heimatort, bleibt beim Weiterspringen.
@@ -186,7 +186,15 @@ export function startBeam(save, arenaId, now, from = save.beam?.from ?? null) {
   save.beam = { arenaId, until: save.haunebuUntil, from };
   return { ok: true, until: save.haunebuUntil };
 }
-export const activeBeam = (save, now) => (save.beam && save.beam.until > now && haunebuActive(save, now) ? save.beam : null);
+export const activeBeam = (save, now) => (save.beam && save.beam.until > now && (save.beam.charter || haunebuActive(save, now)) ? save.beam : null);
+// Jahr 2027: Charter-Haunebu. Kostenloser Flug zu einem Ziel eines Monats (js/jahr/kern.js charterZiele), ohne Hitler-Kampf und ohne
+// Haunebu-Fenster: Der Flug trägt sein eigenes Ende (CHARTER_MS) und sein Ziel { name, lat, lon, arena } in save.beam.charter.
+export const CHARTER_MS = 20 * 60_000;
+export function startCharter(save, ziel, now, from = save.beam?.from ?? null, ms = CHARTER_MS) {
+  if (!ziel || typeof ziel.id !== 'string' || !Number.isFinite(ziel.lat) || !Number.isFinite(ziel.lon)) return { ok: false, reason: 'ziel' };
+  save.beam = { arenaId: ziel.id, until: now + ms, from, charter: { name: String(ziel.name || 'Ziel').slice(0, 60), lat: ziel.lat, lon: ziel.lon, arena: typeof ziel.arena === 'string' ? ziel.arena : null } };
+  return { ok: true, until: save.beam.until };
+}
 export function endBeam(save) { save.beam = null; }
 
 // ---------- v8/v9: Haunebu-Quests (Spec v8 §5.1, §5.6; v9 §7) ----------
@@ -523,11 +531,12 @@ function upgradeToV3({ flugscheibe, ...s }) {
     victoryShown: !!s.victoryShown,
     haunebuUntil: Number.isFinite(s.haunebuUntil) ? s.haunebuUntil : 0,
     questLog: obj(s.questLog),
-    beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' ? s.beam : null,
+    beam: s.beam && typeof s.beam.arenaId === 'string' && typeof s.beam.until === 'number' && (!s.beam.charter || (Number.isFinite(s.beam.charter?.lat) && Number.isFinite(s.beam.charter?.lon))) ? s.beam : null, // Jahr 2027: charter = Ziel der Charter-Haunebu
     questAbilities: cleanQuestAbilities(s.questAbilities),
     festive: Object.fromEntries(Object.keys(obj(s.festive)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
     party: Object.fromEntries(Object.keys(obj(s.party)).filter(k => own(RUETHER_BY_ID, k)).map(k => [k, true])),
-    event: { ...(obj(s.event).ny && typeof obj(s.event).ny === 'object' && { ny: cleanNy(obj(s.event).ny) }), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
+    event: { ...(typeof obj(s.event).kal === 'string' && /^[\w-]{1,48}$/.test(obj(s.event).kal) && { kal: obj(s.event).kal }), ...(obj(s.event).ny && typeof obj(s.event).ny === 'object' && { ny: cleanNy(obj(s.event).ny) }), // kal: Adventskalender Jahr 2 (js/jahr/kern.js kalenderSync)
+       gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
     ...(s.kieser && { kieser: cleanKieser(s.kieser) }),
     // Jahr 2027: Dex-Zeilen der Varianten und der Spielstand der Monate (js/jahr/kern.js prüft seinen Teil selbst); nur wenn vorhanden

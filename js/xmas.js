@@ -23,7 +23,8 @@ export function candles(d) {
 // ---------- Festliche Rüther (Spec §5.1) ----------
 export const FEST_SHARE = 0.12; // Anteil der neuen Spawns, vom 24. bis 29.12. doppelt
 export const festShare = s => (!s?.festive ? 0 : s.festiveDouble ? FEST_SHARE * 2 : FEST_SHARE);
-export const skinCls = inst => skinClass(inst?.skin, inst?.id); // v19: Partyhut; Jahr 2027: Varianten der Monate (js/ext.js)
+// Jahr 2027: am eigenen Geburtstag tragen alle eigenen Rüther ohne Variante den Partyhut (EXT.hut, js/jahr/kern.js geburtstag)
+export const skinCls = inst => skinClass(inst?.skin, inst?.id) || (inst && !inst.skin && EXT.hut() ? ' x-party' : ''); // v19: Partyhut; Jahr 2027: Varianten der Monate (js/ext.js)
 
 // ---------- Team für Türchen und die großen Missionen ----------
 // Stärkstes eigenes Exemplar eines Rüthers; fehlt er, ein Leih-Exemplar (Level 1, normal). Das steht wie Moshe nie in save.box.
@@ -50,7 +51,7 @@ export function finishDoor(save, day, summary, s, rng = Math.random) {
   save.sats = nat(save.sats) - cost;
   const ok = summary?.result === 'success';
   const reward = ok ? completeDoor(save, day, s, rng) : null;
-  if (reward?.grand) markFest(save, reward.grand.id);
+  if (reward?.grand?.skin === 'fest') markFest(save, reward.grand.id);
   return { ok, reward, repeat: ok && !reward, cost };
 }
 

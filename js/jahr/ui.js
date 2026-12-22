@@ -7,6 +7,7 @@ import { RUETHER_BY_ID, RARITY_BY_ID, BOSSES, levelLabel, bossArt } from '../dat
 import { arenaReward } from '../progress.js';
 import { esc, ico, popup } from '../ui.js';
 import { EXT, skinClass } from '../ext.js';
+import { createFeier } from './feier.js';
 
 const fmt = n => n.toLocaleString('de-DE');
 const faceSrc = f => (!f ? '' : f.includes('/') ? f : `sprites/${f}.png`);
@@ -24,7 +25,8 @@ export function rewardText(rw) {
 }
 
 // env: { el, sysEl, banner, entry, getSave, persist, toast, sfx, haptic, show(screenId), current(), xp, busy, online, pos,
-//        onMission(id), onArena(id), changed() (nach Buchungen: Erfolge prüfen, speichern) }
+//        onMission(id), onArena(id), changed() (nach Buchungen: Erfolge prüfen, speichern),
+//        Fundament 2: kurs() (roher BTC-Stand), onCharter(id) (Charter-Flug starten), fx: { regen, feuerwerk }, gebBanner, gebProfil (Elemente) }
 export function createJahr(env) {
   const { el, sysEl, banner, entry, getSave } = env;
   el.innerHTML = '<header class="topbar wood"><button class="back">‹ Quests</button><h2 class="jahr-title"></h2></header><div class="jahr-scroll"></div>';
@@ -39,8 +41,8 @@ export function createJahr(env) {
       if (!J.zeit(m).aktiv) continue;
       const events = (m.a?.events || []).filter(ev => J.eventVisible(m, ev)).map(ev => J.eventView(save, m, ev)).filter(v => v.chapters.length);
       const arenas = (m.b?.arenas || []).filter(a => J.arenaVisible(m, a)).map(a => J.arenasNow().find(x => x.id === a.id)).filter(Boolean);
-      const sections = J.sections().filter(s => s.monat === m.id);
-      if (events.length || arenas.length || sections.length) out.push({ m, events, arenas, sections });
+      const sections = J.sections().filter(s => s.monat === m.id), ziele = J.charterZiele().filter(z => z.monat === m.id);
+      if (events.length || arenas.length || sections.length || ziele.length) out.push({ m, events, arenas, sections, ziele });
     }
     return out;
   }
@@ -80,14 +82,22 @@ export function createJahr(env) {
       <button class="jahr-go${s.disabled ? '' : ' primary'}" data-section="${esc(s.id)}" data-monat="${esc(s.monat)}" ${s.disabled ? 'disabled' : ''}>${esc(s.go || 'Öffnen')}</button>
     </div>`;
 
+  // Charter-Haunebu: kostenloser Flug zu einem Schauplatz des Monats, solange sein Fenster läuft
+  const zielHtml = z => `<div class="jahr-card jahr-charter panel thin">
+      <img class="jahr-boss" src="art/icon-haunebu.png" alt="">
+      <div class="jahr-meta"><b>${esc(z.name)}</b><span class="sub">${esc(z.text || 'Die Charter-Haunebu bringt dich hin und wieder zurück. Kostet nichts.')}</span></div>
+      <button class="jahr-go primary" data-charter="${esc(z.id)}">Hinfliegen</button>
+    </div>`;
+
   function render() {
     const list = content();
     el.querySelector('.jahr-title').textContent = list[0]?.m.name || 'Event';
-    body.innerHTML = list.map(({ m, events, arenas, sections }) => `
+    body.innerHTML = list.map(({ m, events, arenas, sections, ziele }) => `
       ${list.length > 1 ? `<h3 class="section-title">${esc(m.name)}</h3>` : ''}
       ${sections.map(sectionHtml).join('')}
       ${events.map(eventHtml).join('')}
-      ${arenas.length ? `<h3 class="section-title">Arenen</h3>${arenas.map(arenaHtml).join('')}` : ''}`).join('') || '<p class="hint">Gerade läuft nichts.</p>';
+      ${arenas.length ? `<h3 class="section-title">Arenen</h3>${arenas.map(arenaHtml).join('')}` : ''}
+      ${ziele.length ? `<h3 class="section-title">Charter-Haunebu</h3>${ziele.map(zielHtml).join('')}` : ''}`).join('') || '<p class="hint">Gerade läuft nichts.</p>';
   }
   body.addEventListener('click', e => {
     const b = e.target.closest('button.jahr-go');
@@ -95,6 +105,7 @@ export function createJahr(env) {
     env.sfx?.play('click');
     if (b.dataset.mission) env.onMission(b.dataset.mission);
     else if (b.dataset.arena) env.onArena(b.dataset.arena);
+    else if (b.dataset.charter) env.onCharter?.(b.dataset.charter);
     else if (b.dataset.section) { J.onSection(b.dataset.monat, b.dataset.section); env.changed?.(); if (env.current() === 'screen-jahr') render(); }
   });
   el.querySelector('.back').addEventListener('click', () => env.show('screen-quests'));
@@ -124,7 +135,7 @@ export function createJahr(env) {
     if (!c || !getSave()?.profile) return '';
     const b = J.zeit(c.m) && c.m.b?.banner ? (() => { try { return c.m.b.banner(J.zeit(c.m), J.apiFor(c.m)); } catch { return null; } })() : null;
     const ev = c.events[0], open = ev?.chapters.flatMap(k => k.missions).find(q => q.state === 'open');
-    const line = b?.line || (open ? `Neu: ${open.name}` : ev ? `${ev.done} von ${ev.total} Missionen geschafft` : c.arenas[0] ? `Arena: ${c.arenas[0].name}` : c.sections[0]?.title || '');
+    const line = b?.line || (open ? `Neu: ${open.name}` : ev ? `${ev.done} von ${ev.total} Missionen geschafft` : c.arenas[0] ? `Arena: ${c.arenas[0].name}` : c.sections[0]?.title || (c.ziele[0] ? `Charter: ${c.ziele[0].name}` : ''));
     const art = b?.face || ev?.face || null;
     return `${art ? `<img class="jahr-teaser-face" src="${esc(faceSrc(art))}" alt="">` : ''}<span class="jahr-teaser-text"><b>${esc(b?.title || c.m.name)}</b><span>${esc(line)}</span></span><span class="jahr-teaser-go">›</span>`;
   }
@@ -160,13 +171,15 @@ export function createJahr(env) {
   function tick() {
     if (!getSave()?.profile || env.busy()) return;
     J.tick();
+    feier.tick(); // Fundament 2: Geburtstag, Grüße, Vollbild-Clip
     const cur = env.current();
-    if ((cur === 'screen-map' || cur === 'screen-jahr') && Date.now() >= pickLater && document.getElementById('popup').classList.contains('hidden')) askPick();
+    if ((cur === 'screen-map' || cur === 'screen-jahr') && Date.now() >= pickLater && !feier.busy() && document.getElementById('popup').classList.contains('hidden')) askPick();
   }
 
   J.setEnv({
     getSave, persist: env.persist, toast: env.toast, popup, sfx: n => env.sfx?.play(n), haptic: env.haptic, xp: env.xp, open: openSys, back: open,
-    busy: env.busy, online: env.online, pos: env.pos,
+    busy: env.busy, online: env.online, pos: env.pos, kurs: env.kurs, charter: env.onCharter, fx: env.fx,
   });
-  return { open, openSys, render, applyLook, tick, askPick, refresh() { if (env.current() === 'screen-jahr') render(); } };
+  const feier = createFeier({ getSave, current: env.current, busy: env.busy, toast: env.toast, sfx: env.sfx, haptic: env.haptic, online: env.online, changed: env.changed, banner: env.gebBanner, profil: env.gebProfil });
+  return { open, openSys, render, applyLook, tick, askPick, feier, refresh() { if (env.current() === 'screen-jahr') render(); } };
 }

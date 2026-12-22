@@ -322,9 +322,10 @@ const FAIL = {
   occupied: 'Besetzt. Erst muss der da weg.', noThrow: 'Damit lässt sich nichts werfen.', held: 'Kommt gerade nicht weg.', needs: 'Dafür fehlt noch was.', hands: 'Hände voll.', wait: 'Noch nicht wieder.', noSoap: 'Keine Seife mehr.',
   blocked: 'Da steht jemand in der Tür.', noDoor: 'Die Tür bleibt, wie sie ist.', locked: 'Abgeschlossen. Dafür braucht es den Schlüssel.',
   noViewer: 'Keine Wache in der Nähe, die das Video sieht.', noLoot: 'Nichts zu verzinsen.', // v13 Moshe
+  locked: 'Das geht gerade nicht.', noPlate: 'Kein Teller mehr auf dem Tisch.', // Jahr 2027: gesperrte Fähigkeit (createQuest locked), Teller-Mechanik
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
-const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.' };
+const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
 
 const rad = d => d * Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -401,7 +402,9 @@ function resolveSetup(m, setup, variant, rng) {
 // v11 Koop: maxUnits (Koop 4, alle Karten haben 9 Plattform-Felder); team[i].owner 'host'|'guest' wird unit.owner (sonst null).
 // v18: speedMult = Tempo-Faktor der eigenen Einheiten; Mission auch aus EVENT_BY_ID; layout.over und variant.over überschreiben Missionsfelder
 // (z. B. Stromausfall: over: { dark: true }); legend = Objekte je Karten-Zeichen (Mission, vom Layout ergänzt).
-export function createQuest({ mission, setup, variant, team, rng = Math.random, maxUnits = 3, speedMult = 1 }) {
+// Jahr 2027 (Fundament 2): locked = { fähigkeit: Grund } sperrt einzelne Fähigkeiten für diese Runde (js/jahr/kern.js sperren);
+// mission.units = Teamgröße der Mission (Vorgabe 3, z. B. 5 = alle Rüther; der Aufrufer reicht sie als maxUnits durch).
+export function createQuest({ mission, setup, variant, team, rng = Math.random, maxUnits = 3, speedMult = 1, locked = null }) {
   const m0 = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
   if (!m0) throw new Error('Unbekannte Mission');
   if (!team?.length) throw new Error('Kein Team');
@@ -426,6 +429,9 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
     // Jahr 2027: walk = begehbare Kacheln (mit Fahrzeug auf dem Wasser auch W), light = Lichtkegel mit Batterie, meter = Leiste der
     // Mission (nass …), siehe unten „Jahr 2027“
     walk: m.vehicle?.water ? BOAT : WALK, meter: 0,
+    locked: locked && typeof locked === 'object' ? { ...locked } : {},
+    // Teller-Mechanik (mission.teller, siehe unten): left = noch auf dem Tisch oder in der Hand, total = Ziel (wächst mit jedem Nachschlag)
+    teller: m.teller ? { left: Math.max(1, m.teller.n | 0), total: Math.max(1, m.teller.n | 0), more: 0, taken: {} } : null,
     light: m.light ? { left: m.light.ms, ms: m.light.ms, r: m.light.r ?? 3, low: m.light.low ?? 1.2, used: 0 } : null,
     taktAt: m.takt?.at ? { x: (b.mirror ? w - 1 - m.takt.at[0] : m.takt.at[0]) + 0.5, y: m.takt.at[1] + 0.5 } : null,
   };
@@ -456,7 +462,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   }
   const type = m.objective.type;
   const total = type === 'steal' ? st.objs.reduce((s, o) => s + (o.coins || 0), 0) : COUNTED[type] ? st.objs.filter(o => o.kind === COUNTED[type]).length
-    : type === 'do' ? st.objs.reduce((s, o) => s + goalN(st, o), 0) : type === 'laps' || type === 'bring' ? m.objective.n ?? 1 : 1;
+    : type === 'do' ? st.objs.reduce((s, o) => s + goalN(st, o), 0) : type === 'laps' || type === 'bring' ? m.objective.n ?? 1 : type === 'teller' ? st.teller?.total ?? 1 : 1;
   st.objective = { type, label: m.objective.label, done: 0, total, min: m.objective.min ?? total, thing: m.objective.thing ?? null };
   // Start auf der Plattform, von der Mitte aus
   const cx = st.pads.reduce((s, p) => s + p.x, 0) / st.pads.length, cy = st.pads.reduce((s, p) => s + p.y, 0) / st.pads.length;
@@ -540,6 +546,7 @@ export function questSummary(st) {
     ...(st.cost || st.caught ? { cost: st.cost, caught: st.caught } : null),
     ...(st.thrown ? { thrown: st.thrown } : null),
     ...(st.light ? { light: { left: st.light.left, used: st.light.used } } : null), ...(st.mission.meter ? { meter: st.meter } : null), // Jahr 2027
+    ...(st.teller ? { teller: { total: st.teller.total, more: st.teller.more } } : null),
   };
 }
 
@@ -749,6 +756,7 @@ function updateObjective(st) {
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
+  else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
 }
 
@@ -828,6 +836,7 @@ function abilityIntent(st, u, c, ev) {
   const own = u.abilities.find(a => a.id === c.ability), t = c.target || {};
   if (!own) return fail(ev, u, 'ability', 'ability', { ability: c.ability });
   const id = own.id, p = params(id, own.level), kind = p.target, no = r => fail(ev, u, 'ability', r, { ability: id });
+  if (st.locked[id]) return fail(ev, u, 'ability', 'locked', { ability: id, text: st.locked[id] }); // Jahr 2027: für einen Zeitraum gesperrt, mit Grund
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
   if (why) return no(why);
@@ -2006,6 +2015,7 @@ function checkUse(st, u, o, ev) {
   if (o.cdUntil > st.time) return no('wait');
   if (occupied(st, o)) return no('occupied'); // v19: ein blocker sitzt drauf
   if (D.kind === 'search' ? o.open && !(o.content === 'hit' && D.gives && !o.count) : o.count >= useN(D)) return no('done');
+  if (D.tisch && st.teller && tellerFrei(st) <= 0) return no('noPlate');
   if (D.needs && !o.free && u.thing !== D.needs) return no('needs', { text: `Dafür brauchst du: ${thingName(st, D.needs)}.` });
   if (D.gives && u.thing && (o.free || u.thing !== D.needs)) return no('hands');
   return true;
@@ -2045,9 +2055,11 @@ function complete(st, u, o, ev) {
     if (o.content !== 'hit') { e.text = D.empty || 'Leer.'; return ev.push(e); }
     e.text = D.done || 'Gefunden!';
   } else if (D.kind !== 'search' && o.count >= useN(D)) return fail(ev, u, 'interact', 'done', { obj: o.id });
+  if (D.tisch && st.teller && tellerFrei(st) <= 0) return fail(ev, u, 'interact', 'noPlate', { obj: o.id });
   if (need && !D.keep) { u.thing = null; u.thingFrom = -1; }
   o.count++; o.doneAt = st.time; o.done = D.kind === 'search' || o.count >= useN(D);
   if (D.gives) { u.thing = D.gives; u.thingFrom = o.id; e.gives = D.gives; }
+  if (st.teller) tellerUse(st, u, o, D, e);
   if (D.cd) o.cdUntil = st.time + D.cd;
   if (D.cp) { st.cp = { x: u.x, y: u.y }; st.strikes = 0; e.cp = true; } // Speicherpunkt (Krämer-Missionen)
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
@@ -2185,7 +2197,9 @@ function confront(st, e, u, ev) {
   // Krämer-Missionen: mission.strikes Verwarnungen, bei der letzten fliegt die Einheit nach dem Gespräch raus (throwOut)
   if (st.mission.strikes && ++st.strikes >= st.mission.strikes) u.held.out = true;
   Object.assign(e, { state: 'talk', reason: null, until: st.time + ms, suspicion: 0, path: [], goal: null, bait: null, seen: -1, target: { x: u.x, y: u.y } });
-  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, strikes: st.strikes, of: st.mission.strikes || 0, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, say: (took && line(st, e, 'take')) || (o.confiscate && !took && line(st, e, 'help')) || line(st, e, 'talk') || line(st, e, 'alert') });
+  const more = st.teller ? nachschlag(st) : 0; // Jahr 2027: gesehen = Nachschlag (+1 Teller) statt Verwarnung
+  ev.push({ type: 'talk', enemy: e.i, unit: u.i, ms, took, strikes: st.strikes, of: st.mission.strikes || 0, tag: tag ? tag.id : null, tagLabel: tag?.label || null, cost: o.cost || 0, x: e.x, y: e.y, ...(more && { more, tellerLeft: st.teller.left, tellerTotal: st.teller.total }), say: (more && line(st, e, 'nachschlag')) || (took && line(st, e, 'take')) || (o.confiscate && !took && line(st, e, 'help')) || line(st, e, 'talk') || line(st, e, 'alert') });
+  if (more && st.mission.teller.max && st.teller.total > st.mission.teller.max) end(st, 'fail', 'teller', ev);
 }
 
 // §6.10: takt { a, b, offset, dir } am Gegner oder true = Takt der Mission (mission.takt { a, b, at:[x,y], label }): a ms aufmerksam, b ms weg
@@ -2464,4 +2478,25 @@ function stalkStep(st, e, dt, ev) {
   if (dist(e, u) <= MELEE) return soft(st, e) ? confront(st, e, u, ev) : catchUnit(st, e, u, ev);
   if (st.time >= e.repathAt) { e.repathAt = st.time + 500; e.path = pathTo(st, e, Math.floor(u.x), Math.floor(u.y)) || []; }
   if (e.path.length) walk(e, enemySpeed(st, e), dt);
+}
+
+// ---------- Fundament 2: Teller-Mechanik (Zingst „Ein Tisch für die Rubberts“, „Das Abschiedsessen“, Dezember-Finale) ----------
+// mission.teller = { n: 4 (Teller am Anfang), max: 10 (so viele darf das Ziel höchstens werden, sonst gescheitert; ohne max nie),
+//   thing: 'teller' (Name der getragenen Sache aus mission.things), mitnehmen: { viktor: 1 } (dieser Rüther lässt so viele Teller direkt
+//   am Tisch verschwinden: „Viktor nimmt mit“) }, objective: { type: 'teller', label }, finish: 'goal'.
+// Legende: Tisch { tisch: true, gives: 'teller', ms } gibt einen Teller in die Hand, solange noch welche stehen; Ablageorte
+//   { ablage: true, needs: 'teller', n: 2 (so viele passen hinein), cd: ms (Möwen: Pause bis zum nächsten), quiet, done: 'Platsch.' }
+//   lassen ihn verschwinden. Wer von einer Wache angesprochen wird (gesehen, Festquatschen), bekommt Nachschlag: ein Teller mehr auf
+//   dem Tisch, das Ziel wächst um 1 (statt Verwarnung oder Leben). Sprüche dazu: lines.nachschlag am Gegnertyp oder an der Mission.
+const tellerFrei = st => st.teller.left - st.units.filter(u => u.thing === (st.mission.teller.thing || 'teller')).length;
+function nachschlag(st) { const T = st.teller; T.left++; T.total++; T.more++; return 1; }
+function tellerUse(st, u, o, D, e) {
+  const T = st.teller, M = st.mission.teller, thing = M.thing || 'teller';
+  if (D.ablage) { T.left = Math.max(0, T.left - 1); e.teller = T.left; e.tellerTotal = T.total; return; }
+  if (!D.tisch || u.thing !== thing) return;
+  const n = M.mitnehmen?.[u.id] || 0, had = T.taken[u.id] || 0;
+  if (had >= n) return;
+  // nimmt ihn mit: der Teller ist weg, die Hand bleibt frei
+  T.taken[u.id] = had + 1; T.left = Math.max(0, T.left - 1);
+  u.thing = null; u.thingFrom = -1; e.gives = null; e.teller = T.left; e.tellerTotal = T.total; e.text = M.mitText || `${u.name} nimmt einen mit.`;
 }

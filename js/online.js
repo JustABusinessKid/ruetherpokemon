@@ -111,6 +111,7 @@ export function createOnline({ config, getPayload, onState }) {
           snapAt = Date.now();
           // nur einen neueren Stand übernehmen: hängt die Action, behält der Client, was er schon gemergt hat
           if (fresh.lastMsgTime > snapTime) { snap = fresh; snapTime = fresh.lastMsgTime; } // Bus ab dessen lastMsgTime neu lesen
+          else if (fresh.kurs && fresh.kurs.t > (snap.kurs?.t || 0)) snap = { ...snap, kurs: fresh.kurs }; // Jahr 2027: der Kurs kommt auch ohne neue Nachrichten
         }
       } catch { /* kein/kaputter Snapshot: nur Bus */ }
     }
@@ -216,6 +217,9 @@ export function createOnline({ config, getPayload, onState }) {
     },
     // Fach einer Monats-Art aus dem letzten Stand ({} = noch nichts da), null = noch kein Stand geladen
     ext(kind) { return lastPoll ? structuredClone(snap.x?.[kind]?.d ?? {}) : null; },
+    // Jahr 2027: echter BTC-Kurs aus dem Snapshot (state.json, Feld kurs; js/kurs.js kursInfo macht daraus die Sicht des Spiels).
+    // null = keiner da (lokal, Test-Topic ohne Snapshot, noch kein Stand). Das Spiel ruft selbst nie einen Ticker ab.
+    kurs() { return snap.kurs || null; },
     // Spieler der Online-Welt mit Kennung (für Geschenke an den anderen Spieler): [{ id, nickname, avatar, me, t }]
     players() { return Object.entries(snap.players).map(([id, p]) => ({ id, nickname: p.nickname, avatar: p.avatar, me: id === signer?.id, t: p.t, ...(p.x && { x: p.x }) })); },
     // Teilnehmer dieses Jahres [{ id, nickname, avatar, g, s }]; null, solange noch kein Stand geladen ist (dann wichtelt Moshe)

@@ -1,4 +1,5 @@
 import { RUETHERS, RUETHER_BY_ID, RARITIES, RARITY_BY_ID, ARENAS, ARENA_BY_ID } from './data.js';
+import { cleanKurs } from './kurs.js';
 
 // Online-Welt ohne Backend: signierte Nachrichten (ntfy.sh) werden in einen Stand gemergt.
 // Reine Funktionen ohne DOM, genutzt vom Client (js/online.js) und von der GitHub Action (tools/online-sync.mjs).
@@ -179,6 +180,8 @@ export function loadState(raw) {
     s.events.push({ at: time(e.at), nickname: str(e.nickname, 16), kind: e.kind, text: str(e.text, 160), m: str(e.m, 32) });
   }
   s.events.sort((a, b) => b.at - a.at).splice(FEED_MAX);
+  // Jahr 2027: echter BTC-Kurs (js/kurs.js). Schreibt nur die GitHub Action; fehlt er, bleibt der Stand wie vorher
+  { const k = cleanKurs(raw.kurs); if (k) s.kurs = k; }
   for (const [id, w] of Object.entries(raw.wichtel && typeof raw.wichtel === 'object' ? raw.wichtel : {})) {
     const d = clean('wichtel', w);
     if (d && own(s.players, id) && wichtelYear(time(w.t))) s.wichtel[id] = { ...d, t: time(w.t) };

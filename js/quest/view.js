@@ -57,7 +57,7 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math
 const GOAL_ART = { steal: 'art/q-coin.png', sabotage: 'art/q-saucer.png', fetch: 'art/q-ps3.png', unplug: 'art/q-plug.png', valve: 'art/q-valve.png', ignite: 'art/q-tree.png' };
 const FACE_LEFT = new Set(['dackel']); // Sprite schaut nach links: Spiegeln umgekehrt
 const KIESER_LINES = [['bernd', 'Erst Kieser, dann Kaffee!'], ['viktor', 'Ich wollte doch nur nicht duschen …'], ['bernd', 'Danach bin ich so breit, ich pass durch keine Tür mehr!']];
-const NEW_GOAL = new Set(['do', 'bring', 'reach', 'laps', 'flee']); // v18: zählen gegen min
+const NEW_GOAL = new Set(['do', 'bring', 'reach', 'laps', 'flee', 'teller']); // v18: zählen gegen min (Jahr 2027: Teller loswerden)
 const HATS = new Set(['pinguin', 'dackel']), PULLIS = new Set(['berater']); // festive
 const MINI_W = 40; // Minikarte ab mehr als 40 Kacheln Breite
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE'); // landet in innerHTML: nie fremder Text (Koop-Events)
@@ -415,6 +415,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // ---------- Fähigkeiten: Kreismenü, Leiste und Zielmodus ----------
   function abilityBlocked(u, ab) {
     if (u.down) return 'Liegt flach.';
+    if (st.locked?.[ab.id]) return st.locked[ab.id]; // Jahr 2027: für einen Zeitraum gesperrt, der Grund steht da
     if (u.item) return 'Mit der PS3 im Arm geht das nicht.';
     if (ab.charges != null && !(u.charges[ab.id] > 0)) return `${ab.name}: für heute aufgebraucht.`;
     const left = (u.cd[ab.id] || 0) - st.time;
@@ -583,7 +584,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   // Abklingzeit als Tortenstück und Sekunden, Ladungen als Zahl (Feierabend: 0 = aufgebraucht)
   function cdView(node, u, ab) {
     const left = Math.max(0, (u.cd[ab.id] || 0) - st.time), n = ab.charges != null ? u.charges[ab.id] || 0 : null;
-    node.classList.toggle('cool', left > 0 || n === 0 || !!u.item || u.down);
+    node.classList.toggle('cool', left > 0 || n === 0 || !!u.item || u.down || !!st.locked?.[ab.id]);
+    node.classList.toggle('locked', !!st.locked?.[ab.id]);
     node.style.setProperty('--cd', ab.cd ? (left / ab.cd).toFixed(3) : '0');
     setText(node.querySelector('.q-cd'), left > 0 ? `${Math.ceil(left / 1000)}` : '');
     if (n != null) setText(node.querySelector('.q-chg'), `${n}×`);
@@ -1001,7 +1003,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       case 'talk': {
         popAt.set(en, now());
         say({ e: e.enemy }, e.say, Math.min(5000, e.ms));
-        const bits = [e.took ? `${thingLabel(e.took)} weg!` : 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
+        const bits = [e.more ? (st.mission.teller?.more || 'Nachschlag! +1 Teller') : e.took ? `${thingLabel(e.took)} weg!` : 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
         bits.forEach((t, k) => later(() => { if (st) text({ u: e.unit }, t, k ? AMBER : RED, 14, 1500); }, k * 500));
         if (isMine(e.unit)) { sfx.play('warn'); haptic([40, 40, 40]); }
         break;
@@ -2483,7 +2485,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     msg('Du spielst allein weiter.');
   }
 
-  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true } = {}) {
+  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
     festive = !!fest; brokenN = 0; eventRun = !!(m && EVENT_BY_ID[m.id]);
@@ -2500,8 +2502,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       return lo ? { ...x, loadout: lo } : x; // v10: createQuest liest team[i].loadout
     }).filter(Boolean);
     if (m?.solo) { const own = squad.filter(f => f.id === m.solo).sort((a, b) => b.maxBtc - a.maxBtc); if (own.length) squad = own; } // sein stärkstes Exemplar
-    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : 3, speedMult });
+    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : Math.min(5, Math.max(1, m?.units | 0) || 3), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
     abs = st.units.map(u => abilitiesFor(u));
+    el.classList.toggle('five', st.units.length > 4); // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
     th = THEMES[st.theme] || THEMES.neuschwabenland;
     el.dataset.theme = st.theme;
     const M = st.mission, oa = M.objective.art || (st.objective.thing && st.things[st.objective.thing]?.art) || Object.values(st.legend).find(D => D.goal)?.art; // v18

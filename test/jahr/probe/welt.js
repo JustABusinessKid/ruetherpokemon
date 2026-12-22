@@ -1,8 +1,10 @@
 // Probemonat (nur für Tests, im Spiel nie eingehängt): Seite B = Welt. Nutzt jeden Erweiterungspunkt von B einmal.
 // Gleiche Form wie js/jahr/<monat>/welt.js.
-import { jeSpieler, summe, merker, postfach } from '../../../js/jahr/muster.js';
+import { jeSpieler, summe, merker, postfach, jeWoche } from '../../../js/jahr/muster.js';
+import { imFenster } from '../../../js/jahr/kern.js';
 
 const int = (v, min, max) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.floor(+v))) : null);
+const am = (z, tag) => imFenster(tag, z.now); // Fundament 2: eigene Tage, ohne die Zeit-Info des Probemonats zu ändern
 
 export default {
   teile: { markt: ['2027-08-01', '2027-08-10'], finale: ['2027-08-20', '2027-08-25'] },
@@ -43,6 +45,26 @@ export default {
   mix: () => ({ christian: { fight: ['Ich war an der Wall Street.'] } }),
   board: () => [row => (row.x?.depot != null ? `Depot ${row.x.depot}` : '')],
   battle: ({ z, arena, done }) => ({ ...(arena.id === 'm99-statue' && done('m99-glocke') && { hp: 0.8 }), ...(arena.id === 'huettenberg' && z.tag.glockentag && { reward: 3 }), ...(z.tag.glockentag && { attacks: { 'Werfen mit Dosenbier': 2, 'Giftgas': 0 } }) }),
+  // ---------- Fundament 2 ----------
+  sats: z => (am(z, '2027-08-27') ? { k: 0.9, text: 'Nass' } : 1),                          // Faktor auf Sats-Belohnungen im Fenster
+  sperren: [{ kampf: ['Werfen mit Dosenbier'], quest: ['beer'], from: '2027-08-27', to: '2027-09-03', grund: 'Fastenzeit: kein Dosenbier bis zum 3.9.' },
+    { kampf: ['Giftgas'], from: '2027-08-27', to: '2027-08-27', grund: 'Nur nach dem Finale.', wenn: c => c.done('m99-flucht') }],
+  staerken: [{ kampf: ['Handtaschen-Hieb'], faktor: 2, from: '2027-08-30', to: '2027-08-30', grund: 'Fastenbrechen' }],
+  charter: z => (z.teil.finale ? [{ id: 'm99-hagen', name: 'Hagen, Schanzenfest', arena: 'huettenberg', text: 'Nur im Finale.' }] : []),
+  dunkel: (z, api) => (am(z, '2027-08-28') ? { r: 60 + 20 * api.inv.get('batterie'), farbe: '#9B4DFF', inseln: [{ lat: 51.001, lon: 7, r: 30 }], wolke: ['viktor'] } : null),
+  clip: z => (am(z, '2027-08-29') ? { jede: 120_000, skipAb: 20_000, titel: 'Probe-Clip' } : null),
+  feuerwerk: z => (am(z, '2027-08-30') ? { farben: [4, 6] } : null),
+  geburtstag: { tag: '08-26', spieler: 'Sebi', titel: 'Alles Gute, Sebi!', kerzen: 21,
+    szene: [{ face: 'hildegard', text: 'Junge, komm mal her!' }, { face: 'christian', text: 'Plus 70 Prozent mehr Lebensjahre.' }],
+    geschenke: [
+      { von: 'christian', name: 'Kursgeschenk', text: 'Nach echter Änderung seit dem 1.1.', reward: c => ({ sats: c.kurs ? Math.max(500, Math.round(1000 * (1 + c.kurs.seitStart / 100))) : 1000 }) },
+      { von: 'micha', name: 'PS3-Netzteil', text: 'Gebraucht.', reward: { give: { troedel: 1 }, names: { troedel: 'Trödelstück' } } },
+      { von: 'hildegard', name: 'Ein Rüther nach Wahl', text: 'Such dir einen aus.', reward: { ruether: { rarity: 'legendaer', id: 'choice' } } },
+    ],
+    anzeige: 'Nur heute: Der Investment-Code als Geburtstagsedition.', extras: { sats: 2, licht: 2 },
+    andere: { feed: 'hat heute Geburtstag!', knopf: 'Gratulieren', art: 'geschenk', dank: 'Dein Geschenk ist unterwegs.' } },
+  wrapped: c => [{ id: 'm99-depot', label: 'Höchster Depotstand', value: c.sys?.depot || 0, unit: 'Sats', note: 'Probe-Index: plus 70 Prozent.', face: 'christian' }],   // Karte für Rüther Wrapped
+  dekoBleibt: (z, pos, api) => (z.vorbei && api.inv.get('lichter') ? [{ id: 'haus', lat: pos.lat, lon: pos.lon + 0.002, html: '<img src="art/icon-star.png" alt="">' }] : []),               // Deko, die nach dem Fenster bleibt
   achievements: [
     { id: 'm99-glocke', name: 'Die Glocke', desc: 'Läute die Glocke.', icon: 'star', when: (save, c) => c.done('m99-glocke') },
     { id: 'm99-bulle', name: 'Bulle gezähmt', desc: 'Meistere die Bullen-Statue.', icon: 'trophy', when: (save, c) => c.arena('m99-statue').mastered },
@@ -64,6 +86,8 @@ export default {
       buy(e, api) { api.state.log.push(`buy:${e.id}`); },
     },
     sync: api => ({ depot: api.state.depot }),
+    // Fundament 2: tägliche Wertung um 18 Uhr, eine Feed-Meldung für die ganze Online-Welt
+    taeglich: { um: '18:00', lauf(api, tag) { api.state.log.push(`wertung:${tag}`); api.online.feedEinmal('wertung', 'Lichtwertung: die Probe führt.'); } },
   },
   online: {
     kinds: {
@@ -71,6 +95,8 @@ export default {
       'm99-bau': summe({ holz: 50, nagel: 200 }, { max: 120 }),
       'm99-netz': merker(['haspe', 'boele']),
       'm99-post': postfach(d => (int(d?.motiv, 0, 29) == null ? null : { motiv: int(d.motiv, 0, 29) }), { max: 3, proTag: 2 }),
+      'm99-pflege': summe({ holz: 50 }, { max: 500, zeit: true }),                                              // Fundament 2: gemeinsamer Bau mit Zeitpunkt des letzten Beitrags
+      'm99-woche': jeWoche(d => (int(d?.km, 0, 500) == null ? null : { km: int(d.km, 0, 500) }), { wochen: 2 }), // Fundament 2: Wochen-Rangliste
     },
     sync: { depot: v => int(v, 0, 1e9) },
   },

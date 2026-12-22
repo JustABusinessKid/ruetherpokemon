@@ -1,4 +1,4 @@
-import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, CORE_ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, pickLine, setFestiveLines } from './data.js';
+import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, BOSSES, ARENAS, CORE_ARENAS, ARENA_BY_ID, AD_ARENA, RARITY_BY_ID, SHOP, pickLine, setFestiveLines } from './data.js';
 import * as storage from './storage.js';
 import { createLocator, distance, offsetPoint, geoHint } from './geo.js';
 import { updateSpawns, lureWave, lureTrim } from './spawn.js';
@@ -14,7 +14,7 @@ import {
   catchReward, arenaWin, arenaReward, arenaScale, powerUp, buyItem, lureActive, dexCount, DEX_TOTAL, addXp, fuse, migrate,
   pickFood, feed, sell, sellDuplicates, levelUpUids, haunebuWin, startBeam, activeBeam, endBeam,
   haunebuActive, extendHaunebu, questsUnlocked, questResult, fighterStats, buyAbility, upgradeAbility, equipAbility, loadoutFor, mosheUnlocked, mosheInst,
-  kieserWin, kieserTax, breitMult, BREIT_MS, BREIT_MULT, KIESER_CREDIT_MAX,
+  kieserWin, kieserTax, breitMult, BREIT_MS, BREIT_MULT, KIESER_CREDIT_MAX, startCharter, CHARTER_MS,
 } from './progress.js';
 import { playSummon, playBeam, playReturn } from './flight.js';
 import { makeWild } from './wild.js';
@@ -37,7 +37,7 @@ import { nextWindow, openWindow, adState, adRefund, sellBook, hms, AD_NOTE_MS } 
 // v18 Weihnachten
 import { now as eventNow, seasonNow, setClock, clockFromUrl } from './clock.js';
 import { candles, festShare, soloTeam, teamRule, finishDoor, gluehwein, GLUEH_SWAY_MS, itemName, XNEWS, AD_XMAS, GRAND } from './xmas.js';
-import { DOORS, doorState, completeDoor, doorsDone } from './advent.js';
+import { doorList, doorState, completeDoor, doorsDone } from './advent.js';
 import { createAdventScreen, teaserHtml, playDoor } from './advent-ui.js';
 import { installArt } from './xmas-art.js';
 import { createSnow } from './snow.js';
@@ -51,6 +51,7 @@ import { createBescherung, hasPulli, giftSatsMult, questSpeedMult, hasKieserVouc
 import * as JAHR from './jahr/index.js';
 import { createJahr } from './jahr/ui.js';
 import { EXT } from './ext.js';
+import { KURS_AB } from './kurs.js';
 import { createKraemer, advance as krAdvance, entry as krEntry, eventText as krText, kraemer as krState, sheet as krSheet, meet as krMeet, FINALE as KR_FINALE, unlockedMissions as krUnlocked, finaleReady as krFinale } from './kraemer.js';
 
 const $ = s => document.querySelector(s);
@@ -149,7 +150,19 @@ function teamInstances() {
   save.team = save.team.filter(uid => (instById(uid) && !lock.has(uid)) || (uid === 'moshe' && mosheUnlocked(save)));
   return save.team.map(instById).filter(Boolean);
 }
-const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => [...(seasonNow().active ? XNEWS : []), ...jahrNews], getChip: () => rallyChip });
+// Jahr 2027: echter BTC-Kurs ab 1.1.2027 aus der Online-Welt (state.json, js/kurs.js). Davor fragt der Ticker wie bisher selbst.
+// Debug: ?debug=1&kurs=heute:vortag:start[:allzeithoch] speist einen Stand zur Event-Uhr ein (ohne Online-Welt prüfbar).
+const dbgKurs = (() => {
+  const q = new URLSearchParams(location.search), [heute, vortag, start, ath] = (q.get('kurs') || '').split(':').map(Number);
+  if (q.get('debug') !== '1' || !(heute > 0)) return null;
+  const tag = t => new Date(+t + 3_600_000).toISOString().slice(0, 10);
+  return () => { const t = +eventNow(), d = tag(t); return { v: 1, t, eur: heute, days: { [`${d.slice(0, 4)}-01-01`]: start || vortag || heute, [tag(t - 86_400_000)]: vortag || heute, [d]: heute }, ath: ath || Math.max(heute, vortag || 0, start || 0), athTag: ath && heute >= ath ? d : '' }; };
+})();
+const kursRaw = () => (dbgKurs ? dbgKurs() : online.kurs());
+const kursTicker = () => { if (+eventNow() < JAHR.von(KURS_AB)) return undefined; const k = JAHR.kurs(); return k ? { eur: k.eur, change: k.change } : null; };
+// Chip neben dem Kurs: laufende Faktoren auf Sats-Belohnungen (nass −10 %, Geburtstag ×2 …)
+const satsChip = () => JAHR.satsFaktor(save).teile.map(t => `<span class="ny-rally jahr-satsk${t.k < 1 ? ' crash' : ''}" title="Faktor auf jede Sats-Belohnung">${esc(t.text)} ${t.k < 1 ? `−${Math.round((1 - t.k) * 100)} %` : `×${t.k.toLocaleString('de-DE')}`}</span>`).join('');
+const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => [...(seasonNow().active ? XNEWS : []), ...jahrNews], getChip: () => rallyChip + (save.profile ? satsChip() : ''), getKurs: kursTicker });
 // Level-Ups nach Siegen (levelUpUids-Ergebnis): ein Toast für alle, nach den Erfolgs-Toasts (sonst verdrängt, max. 3 sichtbar)
 function levelUpToast(ups) {
   ups = ups.filter(u => instById(u.uid));
@@ -169,8 +182,11 @@ function persist() {
   if (seenSats != null && save.sats > seenSats) {
     // v19 Santa Rally (und Blei-Bonus): die EINE Stelle für den Aufschlag. Jeder Zuwachs seit dem letzten Speichern zählt genau einmal,
     // Ausgaben nie. ponytail: auch Rückzahlungen und Verkäufe zählen als Zuwachs (wie schon bei satsEarned).
-    const extra = NY.rallyBonus(save.sats - seenSats, NY.bonusPct(save, eventNow(), seasonNow()));
+    const gain = save.sats - seenSats, extra = NY.rallyBonus(gain, NY.bonusPct(save, eventNow(), seasonNow()));
+    // Jahr 2027: Faktor auf Sats-Belohnungen (js/jahr/kern.js satsFaktor: nass −10 %, Geburtstag doppelt …), an derselben einen Stelle
+    const K = JAHR.satsFaktor(save), plus = K.k !== 1 ? Math.max(-gain, Math.round(gain * (K.k - 1))) : 0;
     if (extra) { save.sats += extra; rallyToast(extra); }
+    if (plus) { save.sats += plus; faktorToast(plus, K.teile.map(t => t.text).join(', ')); }
     save.stats.satsEarned = (save.stats.satsEarned || 0) + save.sats - seenSats;
   }
   seenSats = save.sats;
@@ -197,6 +213,11 @@ const syncStored = () => { if (storage.changed()) adoptStored(); };
 window.addEventListener('storage', e => { if (e.key === storage.KEY || e.key === null) syncStored(); });
 window.addEventListener('pageshow', e => { if (e.persisted) syncStored(); }); // aus dem Back-Forward-Cache: Events verpasst
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncStored(); });
+let faktorSum = 0, faktorT = 0;
+function faktorToast(n, text) {
+  faktorSum += n; clearTimeout(faktorT);
+  faktorT = setTimeout(() => { if (faktorSum) toast(`${text}: ${faktorSum > 0 ? '+' : '−'}${fmt(Math.abs(faktorSum))} Sats`, { kind: 'sats' }); faktorSum = 0; }, 900);
+}
 function updateHud() {
   document.querySelectorAll('.topbar .sats-chip').forEach(b => { b.lastChild.textContent = fmt(save.sats); }); // Münz-Icon steht im HTML davor
   $('#hud-dex').textContent = `Dex ${dexCount(save)}/${DEX_TOTAL}`;
@@ -213,6 +234,8 @@ function updateHud() {
       globalOwner: g ? { owner: g.owner, mine: !!g.mine } : null,
     });
   }
+  // Jahr 2027: Arenen der Monate mit Ort als Schilder auf der Karte (Ziel der Charter-Haunebu, nach dem Fenster der normalen Haunebu)
+  map.setJahrArenas(JAHR.arenenMitOrt().map(a => ({ a, info: { level: save.arenaLevels[a.id] || 1, mastered: !!save.arenaMastered[a.id], ownerId: instById(save.arenaOwners[a.id])?.id || null, globalOwner: st?.arenas?.[a.id] ? { owner: st.arenas[a.id].owner, mine: !!st.arenas[a.id].mine } : null } })), a => openJahrArena(a.id, ''));
   updateBanners();
   applyLook();
 }
@@ -233,6 +256,7 @@ function updateBanners() {
   adTick();
   nyTick(); // v19
   krTick();
+  map.setDark(save.profile ? JAHR.dunkel() : null); // Jahr 2027: dunkle Karte mit Lichtkegel (welt.js dunkel)
   jahr.tick(); // Jahr 2027: Systeme der Monate, offene Belohnungen
 }
 
@@ -269,6 +293,7 @@ function dailyCheck() {
   if (!save.profile || checkedDay === dayKey() || busy()) return;
   today = checkedDay = dayKey();
   ensureDailyQuests(save, today);
+  JAHR.kalenderSync(save); // Jahr 2027: Adventskalender Jahr 2 beginnt mit leeren Türen
   JAHR.emit('day', { day: today });
   const st = applyStreak(save, today);
   if (st) {
@@ -309,6 +334,7 @@ const map = createMap({
   onSpawnTap(s) {
     if (!pos) return toast('Keine Ortung.');
     const d = distance(pos, s);
+    if (!map.lit(s)) return toast(JAHR.dunkel()?.text || 'Zu dunkel.', { icon: 'map' }); // Jahr 2027: dunkle Karte, nur im Licht
     if (d >= CONST.CATCH_RANGE) return toast(reachText(d, CONST.CATCH_RANGE), { icon: 'map' });
     sfx.play('click');
     openSpawn = s;
@@ -327,7 +353,7 @@ const map = createMap({
       level,
       mastered: !!save.arenaMastered[a.id],
       ownerName: owner ? `${RUETHER_BY_ID[owner.id].name} (${RARITY_BY_ID[owner.rarity].name}, Lv. ${owner.level})` : null,
-      bossBtc: Math.floor(BOSSES[a.boss].btc * arenaScale(level)),
+      bossBtc: Math.round(Math.floor(JAHR.bossDef(a.boss).btc * arenaScale(level)) * JAHR.battleMods(save, a, teamInstances().map(i => i.id)).hp), // Jahr 2027: Faktoren der Monate (Tachionenbitcoin mit dem BTC-Kurs)
       globalOwner: g ? { ...g, mine: !!g.mine } : null,
       flugscheibe: haunebuActive(save, Date.now()),
     });
@@ -335,6 +361,7 @@ const map = createMap({
   },
   onStopTap(s) {
     if (!pos) return toast('Keine Ortung.');
+    if (!map.lit(s)) return toast(JAHR.dunkel()?.text || 'Zu dunkel.', { icon: 'map' });
     const d = distance(pos, s);
     if (d >= CONST.STOP_RANGE) return toast(reachText(d, CONST.STOP_RANGE), { icon: 'map' });
     if (!stopReady(save, s.id, Date.now())) return toast(JAHR.stopRules()?.cooling || (seasonNow().active ? 'Der Glühwein zieht noch.' : 'Dieser Stop kühlt noch ab.'));
@@ -515,6 +542,7 @@ function equipQuestAbility(rid, aid) {
   else toast('Erst kaufen, dann ausrüsten.');
   return res;
 }
+const SHOP_COST = Object.fromEntries(SHOP.map(i => [i.id, i.cost]));
 const shopFactor = () => NY.shopMult(seasonNow()) * EXT.price(); // Preisfaktor des Tages: Crash (v19) mal Preisregel des Monats (Jahr 2027)
 const dex = createDexScreen({ el: $('#screen-dex'), onBack() { show('screen-collection'); } });
 const shop = createShopScreen({
@@ -527,8 +555,9 @@ const shop = createShopScreen({
       if (r.ok) { sfx.play('coin'); if (r.text) toast(r.text, { icon: 'coin' }); afterChange(); } else toast(r.reason === 'sats' ? 'Nicht genug Sats.' : 'Das geht gerade nicht.');
       return r;
     }
-    const res = buyItem(save, id, Date.now(), shopFactor()); // v19: Crash = halber Preis; Jahr 2027: Preisregel des Monats
+    const vorher = save.sats, res = buyItem(save, id, Date.now(), shopFactor()); // v19: Crash = halber Preis; Jahr 2027: Preisregel des Monats
     if (res.ok) {
+      JAHR.emit('buy', { id, cost: vorher - save.sats, base: SHOP_COST[id] ?? vorher - save.sats }); // Jahr 2027: base = Preis ohne Aufschlag (Aprilscherz: Differenz zurück)
       sfx.play('coin');
       const x = seasonNow().active;
       toast(id === 'lockmodul' ? `${itemName('lockmodul', x)} aktiv! Jede Minute ${CONST.LURE_WAVE} neue Rüther direkt bei dir.` : id === 'investmentcode' ? 'Danke für Ihren Einkauf. Versand aus Zypern.' : `${itemName('supercoin', x)} gekauft`,
@@ -651,14 +680,14 @@ const stopScreen = createStopScreen({
     const r = spinReward(Math.random), rule = JAHR.stopRules(); // Jahr 2027: Stops im Fenster eines Monats (mult = Sats-Faktor, fee = Gebühr)
     r.wheel = r.sats;
     if (rule?.mult > 0) r.sats = Math.round(r.sats * rule.mult);
-    if (rule?.fee > 0) { const fee = Math.min(save.sats, Math.floor(rule.fee)); save.sats -= fee; r.note = `${rule.feeText || 'Gebühr'}: −${fee} Sats`; }
+    if (rule?.fee > 0) { r.fee = Math.min(save.sats, Math.floor(rule.fee)); save.sats -= r.fee; r.note = `${rule.feeText || 'Gebühr'}: −${r.fee} Sats`; }
     useStop(save, stop.id, Date.now());
     save.sats += r.sats;
     if (r.superCoin) save.items.supercoin = (save.items.supercoin || 0) + 1;
     sfx.play('spin');
     gainXp(r.xp);
     trackQuest(save, 'stop');
-    JAHR.emit('stop', { id: stop.id, name: stop.name, sats: r.sats, superCoin: !!r.superCoin });
+    JAHR.emit('stop', { id: stop.id, name: stop.name, sats: r.sats, superCoin: !!r.superCoin, fee: r.fee || 0, lat: stop.lat, lon: stop.lon }); // lat/lon: Lichtinsel an diesem Stop (dunkle Karte)
     afterChange();
     renderStops();
     if (seasonNow().active) { // v18: der dritte Glühwein in einer Stunde lässt die Karte schwanken (sobald man wieder draufschaut)
@@ -693,13 +722,12 @@ function teamFighters() {
 function startBattle(a) {
   const { uids, team } = teamFighters();
   const level = save.arenaLevels[a.id] || 1;
-  const tax = a.id === 'kieser' ? kieserTax(arenaReward(level), team.map(f => f.id)) : 0; // v21: Übergewinnsteuer, wenn Christian mitkämpft
-  // Jahr 2027: Faktoren der Monate (HP, Belohnung, Stärke), Patches an vorhandenen Bossen, mehrere Gegner nacheinander (a.bosses)
+  // Jahr 2027: Faktoren der Monate (HP, Belohnung, Stärke, Boss-Schaden, Steuer), Patches an vorhandenen Bossen, mehrere Gegner nacheinander (a.bosses)
   const mods = JAHR.battleMods(save, a, team.map(f => f.id)), reward = Math.round(arenaReward(level) * mods.reward);
+  const tax = a.id === 'kieser' ? Math.round(kieserTax(arenaReward(level), team.map(f => f.id)) * (mods.tax ?? 1)) : 0; // v21: Übergewinnsteuer, wenn Christian mitkämpft (grüner BTC-Tag: doppelt)
   fight = { arena: a, uids, satsLost: 0, tax, bonus: reward - arenaReward(level) };
   const [enemy, ...queue] = (a.bosses || [a.boss]).map(id => {
-    const e = makeBoss(JAHR.bossDef(id), level);
-    if (mods.hp !== 1) e.btc = e.maxBtc = Math.max(1, Math.round(e.btc * mods.hp));
+    const e = JAHR.modBoss(makeBoss(JAHR.bossDef(id), level), mods);
     if (debugWeakBoss) e.btc = 20;
     return e;
   });
@@ -775,12 +803,12 @@ function bookMoshe(won, lost) {
 let arenaBack = ''; // 'jahr' = Arena-Screen kam vom Event-Screen eines Monats
 const arenaScreen = createArenaScreen({ el: $('#screen-arena'), bosses: BOSSES, onBack() { if (arenaBack === 'jahr') jahr.open(); else show('screen-map'); }, onFight: startBattle, onBeam: beamTo });
 // Jahr 2027: Arena eines Monats vom Event-Screen aus, ohne hinzugehen (Kampf wie jede Arena: Level, Besitzer, Rangliste)
-function openJahrArena(id) {
+function openJahrArena(id, back = 'jahr') {
   const a = JAHR.arenasNow().find(x => x.id === id);
   if (!a) return;
   const level = save.arenaLevels[a.id] || 1, owner = instById(save.arenaOwners[a.id]), g = online.lastState?.arenas?.[a.id], team = teamInstances();
   const mods = JAHR.battleMods(save, a, team.map(i => i.id));
-  arenaBack = 'jahr';
+  arenaBack = back;
   arenaScreen.show(a, { distanceM: null, remote: true, note: a.text || 'Von hier aus erreichbar, du musst nirgends hin.', teamSize: team.length, level, mastered: !!save.arenaMastered[a.id],
     ownerName: owner ? `${RUETHER_BY_ID[owner.id].name} (${RARITY_BY_ID[owner.rarity].name}, Lv. ${owner.level})` : null,
     bossBtc: Math.round(Math.floor(JAHR.bossDef(a.boss).btc * arenaScale(level)) * mods.hp), globalOwner: g ? { ...g, mine: !!g.mine } : null, reward: Math.round(arenaReward(level) * mods.reward) });
@@ -898,7 +926,7 @@ async function pickBeamTarget() {
   if (flying || questRun || !haunebuActive(save, Date.now())) return;
   sfx.play('click');
   const here = activeBeam(save, Date.now())?.arenaId;
-  const rows = [...ARENAS].sort((a, b) => !!b.haunebuOnly - !!a.haunebuOnly).map(a => {
+  const rows = [...ARENAS, ...JAHR.arenenMitOrt()].sort((a, b) => !!b.haunebuOnly - !!a.haunebuOnly).map(a => { // Jahr 2027: dazu die Arenen der Monate mit Ort (dauerhafte auch nach ihrem Fenster)
     const d = homePos ? distance(homePos, a) : null;
     const town = a.address.match(/\d{5} ([^\s,(]+)/)?.[1] || a.address.split(', ').pop();
     const where = `${town} · ${a.haunebuOnly ? 'Nur mit Haunebu' : d == null ? 'Entfernung unbekannt' : d < CONST.ARENA_RANGE ? 'in Reichweite' : distText(d)}`;
@@ -926,6 +954,25 @@ async function beamTo(a) {
   if (!activeBeam(save, Date.now())) return returnHome(); // Fenster lief im Flug ab: gleich zurück statt „noch 0:00"
   land(a);
   toast(`Gelandet: ${a.name} · noch ${clock(save.haunebuUntil - Date.now())}`, { icon: 'haunebu' });
+}
+// Jahr 2027: Charter-Haunebu. Kostenloser Flug zu einem Schauplatz des laufenden Monats (js/jahr/kern.js charterZiele), ohne Hitler-Kampf
+// und ohne Haunebu-Fenster. Der Flug liegt wie ein Arena-Flug in save.beam (mit charter = Ziel) und endet nach CHARTER_MS oder über
+// den Chip „Nach Hause“. Am Ziel steht man wie beim Beamen: Fangen, Stops, Arena des Monats über ihr Schild.
+const beamPlace = b => (!b ? null : b.charter ? { id: b.arenaId, name: b.charter.name, lat: b.charter.lat, lon: b.charter.lon } : ARENA_BY_ID[b.arenaId] || null);
+async function charterTo(id) {
+  const z = JAHR.charterZiele().find(x => x.id === id);
+  if (!z) return false;
+  if (flying || (questRun && !questRun.ended)) { toast('Die Haunebu ist gerade unterwegs.', { icon: 'haunebu' }); return false; }
+  if (!startCharter(save, z, Date.now(), homePos || save.beam?.from || null).ok) return false;
+  persist();
+  if (current !== 'screen-map') show('screen-map');
+  flying = true;
+  await playBeam(document.body, { map, to: landPoint(z), label: z.name }).catch(() => {});
+  flying = false; // vor land(): setFake ruft onPosition sofort
+  if (!activeBeam(save, Date.now())) { returnHome(); return true; }
+  land(z);
+  toast(`Gelandet: ${z.name}. Die Charter-Haunebu wartet ${CHARTER_MS / 60000} Minuten, kostenlos.`, { icon: 'haunebu' });
+  return true;
 }
 // Landeplatz 40 m nördlich der Arena (nicht auf ihrem Schild). Die Haunebu fliegt gleich dorthin, sonst setzte der Punkt erst auf
 // dem Schild auf und spränge nach dem Absetzen samt Kamera weiter
@@ -978,10 +1025,11 @@ async function returnHome() {
 const BEAM_WAIT = ['screen-battle', 'screen-catch', 'screen-stop', 'screen-victory', 'screen-questteam', 'screen-quest', 'screen-questresult', 'screen-lobby', 'screen-duel', 'screen-advent', 'screen-jahr', 'screen-jahr-sys'];
 let haunebuWasActive = haunebuActive(save, Date.now()), haunebuWarned = 0;
 function beamTick() {
-  const now = Date.now(), active = haunebuActive(save, now), left = (save.haunebuUntil || 0) - now, chip = $('#beam-chip');
+  const now = Date.now(), active = haunebuActive(save, now), charter = activeBeam(save, now)?.charter ? save.beam : null, left = (charter ? charter.until : save.haunebuUntil || 0) - now, chip = $('#beam-chip');
   $('#btn-haunebu').classList.toggle('hidden', !active);
-  chip.classList.toggle('hidden', !active);
-  if (active) chip.querySelector('.beam-left').textContent = clock(left);
+  chip.classList.toggle('hidden', !active && !charter);
+  if (active || charter) chip.querySelector('.beam-left').textContent = clock(left);
+  { const label = charter ? 'Charter ' : 'Haunebu ', node = chip.childNodes[1]; if (node && node.textContent !== label) node.textContent = label; } // Jahr 2027: Charter-Flug zählt im selben Chip
   document.querySelectorAll('#popup .hb-left[data-until]').forEach(n => { n.textContent = clock(n.dataset.until - now); }); // offene Flug-Popups zählen mit
   if (active && left <= 60_000 && haunebuWarned !== save.haunebuUntil && !questRun) {
     haunebuWarned = save.haunebuUntil;
@@ -995,6 +1043,11 @@ $('#btn-haunebu').addEventListener('click', pickBeamTarget);
 $('#beam-chip').addEventListener('click', async () => {
   const b = activeBeam(save, Date.now());
   if (!b) return pickBeamTarget();
+  if (b.charter) { // Jahr 2027: Charter-Flug, kostenlos, ohne Verlängern
+    const j = await popup({ title: 'Charter-Haunebu', html: `<p>Noch <span class="hb-left" data-until="${b.until}">${clock(b.until - Date.now())}</span> am Ziel: ${esc(b.charter.name)}.</p><p class="sub">Der Flug kostet nichts. Danach bringt dich die Haunebu zurück.</p>`, buttons: [{ label: 'Bleiben' }, { label: 'Nach Hause', primary: true }] });
+    if (j === 1) returnHome();
+    return;
+  }
   const i = await popup({
     title: 'Haunebu-Flug',
     html: `<p>Noch <span class="hb-left" data-until="${b.until}">${clock(b.until - Date.now())}</span> am Ziel: ${esc(ARENA_BY_ID[b.arenaId]?.name || 'Arena')}.</p><p class="sub">Bis dahin fliegst du über den Haunebu-Knopf frei weiter.</p>`,
@@ -1101,7 +1154,7 @@ async function launchQuest(id, uids, { setup = null, kieser = false } = {}) {
   // v10: je Einheit die ausgerüsteten Fähigkeiten mit Stufe (auch am Kämpfer, so liest createQuest sie als team[i].loadout)
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id] || QUEST_UNITS[i.id], i), loadout: loadouts[k] }));
-  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()) }); // v18: festive = Weihnachtsdeko in der Quest
+  await questScreen.start({ mission, setup: questRun.setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()), locked: JAHR.sperren(save).quest }); // v18: festive = Weihnachtsdeko in der Quest; Jahr 2027: gesperrte Fähigkeiten
   if (questRun?.kieser && current === 'screen-quest') { // Debug „Stefan ruft": Briefing zu, dann holt Stefan Viktor sofort
     $('#screen-quest .q-go')?.click();
     questScreen.send?.({ type: 'catch' });
@@ -1134,7 +1187,7 @@ async function questHome() {
     return showLevelUps();
   }
   show('screen-map');
-  const now = Date.now(), open = haunebuActive(save, now), b = activeBeam(save, now), arena = b ? ARENA_BY_ID[b.arenaId] : null;
+  const now = Date.now(), open = haunebuActive(save, now), b = activeBeam(save, now), arena = beamPlace(b);
   if (!arena && save.beam) { endBeam(save); persist(); } // Fenster zu: der Arena-Flug endet, es geht nach Hause
   flying = true;
   if (arena) await playBeam(document.body, { map, to: landPoint(arena), label: arena.name }).catch(() => {});
@@ -1176,12 +1229,15 @@ const jahr = createJahr({
   getSave: () => save, persist, toast, sfx, haptic, show, current: () => current, xp: gainXp, online,
   busy: () => flying || !!$('.flight') || JAHR_BUSY.includes(current),
   pos: () => (pos ? { lat: pos.lat, lon: pos.lon, real: !locator.isFake } : null),
-  onMission: openJahrMission, onArena: openJahrArena, changed: afterChange,
+  onMission: openJahrMission, onArena: id => openJahrArena(id), changed: afterChange,
+  // Fundament 2: BTC-Kurs, Charter-Haunebu, Effekte, Geburtstag
+  kurs: kursRaw, onCharter: id => charterTo(id), fx: { regen: n => btcRain($('.map-wrap'), { n, ms: 2200 }), feuerwerk: o => fwShow(o) },
+  gebBanner: $('#jahr-geb'), gebProfil: $('.jahr-profil'),
 });
 async function openJahrMission(id) {
   const hit = JAHR.findMission(id);
   if (!hit || !['open', 'done'].includes(JAHR.missionState(save, hit.m, hit.ev, id)) || (questRun && !questRun.ended) || flying) return;
-  const mission = await eventMission(id);
+  const mission = (await eventMission(id)) && JAHR.missionFor(save, id); // Fundament 2: scale = Mission aus dem Stand des Monats skaliert
   if (!mission) return toast('Diese Mission lädt nicht. Bitte Seite neu laden.', { icon: 'lock' });
   const ev = { kind: 'jahr', id, mission, def: hit.def }, rule = JAHR.teamRule(hit.def);
   if (rule.fixed) return launchEvent(ev, rule.fixed.flatMap(r => soloTeam(save, r))); // feste Besetzung: stärkstes eigenes Exemplar, sonst Leih-Exemplar
@@ -1221,7 +1277,7 @@ async function eventMission(id) {
   return eventMissions?.[id] || null;
 }
 async function openDoor(day) {
-  const door = DOORS[day - 1];
+  const door = doorList()[day - 1];
   if (!door || doorState(save, day, seasonNow()) === 'locked' || (questRun && !questRun.ended) || flying) return;
   const mission = await eventMission(door.id);
   if (!mission) return toast('Diese Tür wird gerade noch gebaut.', { icon: 'lock' });
@@ -1265,7 +1321,7 @@ async function launchEvent(ev, insts) {
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   const fighters = insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] }));
-  await questScreen.start({ mission: ev.mission, setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()) });
+  await questScreen.start({ mission: ev.mission, setup, team: insts, fighters, loadouts, rng: Math.random, festive: seasonNow().active, speedMult: questSpeedMult(save, Date.now()), locked: JAHR.sperren(save).quest });
 }
 // Ergebnis verbuchen: Tür über finishDoor (einmalige Belohnung, summary.cost abgezogen), große Mission über questResult (EVENT_SATS)
 function endEvent(run, summary) {
@@ -1325,7 +1381,7 @@ function applyLook() {
   { const news = jahr.applyLook(); if (news.join('|') !== jahrNews.join('|')) { jahrNews = news; ticker.refresh(); } } // Jahr 2027: body[data-jahr], Sprüche, Banner und Ticker der laufenden Monate
   snow.set({ confetti: s.look === 'silvester' }); // Konfetti statt Schneefall
   for (const b of [$('#advent-banner'), $('.x-advent-entry')]) { b.classList.toggle('hidden', !teaser); if (b.innerHTML !== teaser) b.innerHTML = teaser; }
-  adSub.textContent = s.look === 'advent' ? AD_XMAS : adSubText; // „bis Heiligabend“ nur bis zum 23.
+  adSub.textContent = EXT.adText() || (s.look === 'advent' ? AD_XMAS : adSubText); // „bis Heiligabend“ nur bis zum 23.; Jahr 2027: Moshes Geburtstagsanzeige
   snowSync();
 }
 $('#advent-banner').addEventListener('click', () => { sfx.play('click'); showAdvent(); });
@@ -1396,7 +1452,10 @@ function rallyToast(extra) {
 // 23 bis 3 Uhr (season().fireworks) über Karte und Menüs; in Kampf, Quest, Duell und Fang pausiert es. Tipp auf die Karte = Rakete,
 // gedrückt halten = Batterie. Jeder Knall: Ton, Haptik und ein kurzer Lichtschein in seiner Farbe.
 const FW_OFF = ['screen-battle', 'screen-quest', 'screen-duel', 'screen-catch', 'screen-onboarding'];
-let fw = null, fwTried = null, fwOn = false, fwForce = false, bangAt = 0, whistleAt = 0, crackleAt = 0;
+let fw = null, fwTried = null, fwOn = false, fwForce = false, fwKey = '', bangAt = 0, whistleAt = 0, crackleAt = 0;
+// Jahr 2027: Feuerwerk im Fenster eines Monats (welt.js feuerwerk → { farben: [Palette 0–8] }), z. B. grün-lila am 31.10.
+const fwColors = () => { const f = JAHR.feuerwerk(); return f?.farben.length ? f.farben : null; };
+const fwPick = c => (c ? { color: c[Math.floor(Math.random() * c.length)], color2: c[Math.floor(Math.random() * c.length)] } : undefined);
 const nyFlashEl = $('#ny-flash');
 function nyFlash(color = '#FFF') {
   nyFlashEl.style.background = color;
@@ -1410,10 +1469,11 @@ const fwOpts = {
 };
 const fireworks = () => (fwTried ||= import('./fireworks.js').then(m => (fw = m.createFireworks($('#fireworks'), fwOpts))).catch(e => { console.warn('Feuerwerk', e); return null; }));
 async function fwSync(s) {
-  const want = (s.fireworks || fwForce) && !!save.profile;
+  const jf = JAHR.feuerwerk(), colors = jf?.farben.length ? jf.farben : null, key = colors ? colors.join() : '';
+  const want = (s.fireworks || fwForce || !!jf) && !!save.profile;
   if (want && !fw) await fireworks();
   if (!fw) return;
-  if (want !== fwOn) { fwOn = want; $('#fireworks').classList.toggle('hidden', !want); document.body.classList.toggle('ny-night', want); if (want) { fw.resize?.(); fw.start({ auto: true }); } else fw.stop(); } // ny-night: Karte abdunkeln
+  if (want !== fwOn || (want && key !== fwKey)) { fwOn = want; fwKey = key; $('#fireworks').classList.toggle('hidden', !want); document.body.classList.toggle('ny-night', want); if (want) { fw.resize?.(); fw.start({ auto: true, colors }); } else fw.stop(); } // ny-night: Karte abdunkeln
   if (fwOn) fw.pause(FW_OFF.includes(current) || document.hidden);
 }
 { // eigene Raketen: kurzer Tipp auf die Karte (nicht auf Marker), Halten ab 550 ms = Batterie; Ziehen (Karte schieben) zählt nicht
@@ -1424,18 +1484,21 @@ async function fwSync(s) {
     const p = down = { x: e.clientX, y: e.clientY, t: performance.now(), hold: setTimeout(() => { if (down === p) { p.fired = true; fw.battery(p.x, p.y); haptic(40); } }, 550) };
   });
   mapEl.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) drop(); });
-  mapEl.addEventListener('pointerup', () => { if (down && !down.fired && fwOn) fw.launch(down.x, down.y); drop(); });
+  mapEl.addEventListener('pointerup', () => { if (down && !down.fired && fwOn) fw.launch(down.x, down.y, fwPick(fwColors())); drop(); });
   mapEl.addEventListener('pointercancel', drop);
 }
 // v21 To the Moon geschafft: grün-lila Raketen über dem Ergebnis (auch außerhalb der Feuerwerkszeit, danach wieder aus)
-async function moonShow() {
-  const f = await fireworks(), c = $('#fireworks');
+// Jahr 2027: dieselbe Show als Haken für die Monate (api.fx.feuerwerk({ farben: [Palette 0–8], n })), Farben abwechselnd
+const moonShow = () => fwShow({ farben: [6, 4], n: 9 });
+async function fwShow({ farben = [6, 4], n = 9 } = {}) {
+  const f = await fireworks(), c = $('#fireworks'), F = (Array.isArray(farben) ? farben : []).filter(x => Number.isInteger(x) && x >= 0 && x <= 8);
   if (!f) return;
-  const was = fwOn;
+  if (!F.length) F.push(6, 4);
+  const was = fwOn, N = Math.min(40, Math.max(1, n | 0));
   if (!was) { c.classList.remove('hidden'); f.resize?.(); f.start({ auto: false }); }
   f.pause(false);
-  for (let k = 0; k < 9; k++) setTimeout(() => f.launch(innerWidth * (0.2 + 0.6 * Math.random()), innerHeight * (0.12 + 0.25 * Math.random()), { type: ['kugel', 'ring', 'palme', 'doppel'][k % 4], color: k % 2 ? 6 : 4, color2: k % 2 ? 4 : 6 }), 400 + k * 420);
-  if (!was) setTimeout(() => { if (!fwOn) { f.stop(); c.classList.add('hidden'); } }, 8000);
+  for (let k = 0; k < N; k++) setTimeout(() => f.launch(innerWidth * (0.2 + 0.6 * Math.random()), innerHeight * (0.12 + 0.25 * Math.random()), { type: ['kugel', 'ring', 'palme', 'doppel'][k % 4], color: F[(k + 1) % F.length], color2: F[k % F.length] }), 400 + k * 420);
+  if (!was) setTimeout(() => { if (!fwOn) { f.stop(); c.classList.add('hidden'); } }, 4200 + N * 420);
 }
 // Mitternacht: Finale über den ganzen Bildschirm, Erfolg, Feed-Eintrag. Ohne Feuerwerks-Modul steht die Jahreszahl als Szene da.
 async function runMidnight(d, test = false) {
@@ -1621,7 +1684,7 @@ $('#dbg-gps').addEventListener('click', () => { stopBeam(); gpsBack(); toast('GP
 $('#dbg-haunebu').addEventListener('click', () => { save.haunebuUntil = Date.now() + CONST.HAUNEBU_USE_MS; afterChange(); toast('Haunebu für 10 Minuten'); });
 // v18: Event-Uhr stellen (leer = echte Zeit); alles Saisonale zeichnet sich neu
 function dbgClock(d) {
-  setClock(d); applyLook(); renderStops(); show(current);
+  setClock(d); if (save.profile && JAHR.kalenderSync(save)) persist(); applyLook(); renderStops(); show(current);
   toast(d ? `Event-Uhr: ${eventNow().toLocaleString('de-DE')}` : 'Event-Uhr: echte Zeit');
 }
 $('#dbg-date').addEventListener('change', e => dbgClock(e.target.value ? new Date(e.target.value) : null));
@@ -1768,10 +1831,11 @@ setHapticsEnabled(save.settings.haptics !== false);
 // Haunebu-Flug über Neuladen: noch aktiv → ohne Animation wieder hin, abgelaufen → aufräumen
 const beamAtStart = activeBeam(save, Date.now());
 try { // v14: ein Fehler beim Wiederherstellen des Flugs darf den Start nicht töten (sonst kommt nie ein Update an)
-  if (beamAtStart && ARENA_BY_ID[beamAtStart.arenaId]) { homePos = beamAtStart.from || null; land(ARENA_BY_ID[beamAtStart.arenaId]); } // homePos: Entfernungen im Popup, Rückflugziel bei neuem Flug
+  if (beamAtStart && beamPlace(beamAtStart)) { homePos = beamAtStart.from || null; land(beamPlace(beamAtStart)); } // homePos: Entfernungen im Popup, Rückflugziel bei neuem Flug
   else if (save.beam) endBeam(save);
 } catch (e) { console.error(e); endBeam(save); }
 if (!save.beam && save.settings.flight && save.settings.flightPos) locator.setFake(save.settings.flightPos); // Flugmodus über Neustart
+if (save.profile) JAHR.kalenderSync(save); // Jahr 2027: Adventskalender Jahr 2 (gespeichert wird mit der nächsten Buchung)
 updateHud();
 ticker.refresh();
 // Service Worker: wird in index.html registriert, noch bevor ein Modul laden kann (so kommt ein Update auch nach einem Startfehler an)

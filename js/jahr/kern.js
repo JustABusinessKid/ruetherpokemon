@@ -13,6 +13,9 @@ import { EVENT_BY_ID } from '../quest/advent-missions.js';
 import { EVENT_ABILITIES } from '../quest/abilities.js';
 import { registerKind, registerSyncField } from '../online-merge.js';
 import { questResult, grantRuether, skinDex } from '../progress.js';
+import { kursInfo } from '../kurs.js';
+import { distance } from '../geo.js';
+import { postfach, post } from './muster.js';
 
 // ---------- Zeit ----------
 // Daten als 'JJJJ-MM-TT' oder 'JJJJ-MM-TTThh:mm' in Ortszeit. von = Beginn; bis = Ende (ohne Uhrzeit: Ende dieses Tages, also inklusive).
@@ -25,10 +28,12 @@ export const datum = s => { const p = parts(s); return `${p.day}.${p.m}.`; };
 
 // ---------- Registry ----------
 const MONTHS = new Map(), THEME_BG = {}, HQ = [], KEY = /^[\w-]{1,48}$/;
-export const monate = () => [...MONTHS.values()];
+// intern: true = Dauer-Baustein des Fundaments (BTC-Kurs, js/jahr/btc.js): läuft über dieselben Haken, ist aber kein Monat des Plans
+const alle = () => [...MONTHS.values()];
+export const monate = () => alle().filter(m => !m.intern);
 export const monat = id => MONTHS.get(id) || null;
-const aktive = (t = now()) => monate().filter(m => imFenster([m.from, m.to], t));
-const gestartete = (t = now()) => monate().filter(m => +t >= von(m.from));
+const aktive = (t = now()) => alle().filter(m => imFenster([m.from, m.to], t));
+const gestartete = (t = now()) => alle().filter(m => +t >= von(m.from));
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const obj = v => (plain(v) ? v : {});
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
@@ -39,7 +44,8 @@ export function zeit(m, t = now()) {
   const b = m.b || {}, teil = {}, tag = {};
   for (const [k, f] of Object.entries(b.teile || {})) teil[k] = imFenster(f, t);
   for (const [k, d] of Object.entries(b.tage || {})) tag[k] = imFenster(d, t);
-  return { id: m.id, now: new Date(+t), aktiv: imFenster([m.from, m.to], t), gestartet: +t >= von(m.from), vorbei: +t >= bis(m.to), teil, tag };
+  // kurs: echter BTC-Kurs (js/kurs.js kursInfo) oder null, erst beim Lesen berechnet
+  return { id: m.id, now: new Date(+t), aktiv: imFenster([m.from, m.to], t), gestartet: +t >= von(m.from), vorbei: +t >= bis(m.to), teil, tag, get kurs() { return kurs(t); } };
 }
 // Fenster eines Bausteins (Arena, Variante): teil = Name aus welt.js teile, sonst from/to, sonst das Fenster des Monats
 const fensterOf = (m, x) => (x.teil ? m.b.teile?.[x.teil] || fail(m, `Teilfenster ${x.teil} fehlt`) : [x.from || m.from, x.to || m.to]);
@@ -73,6 +79,10 @@ export function installMonth(m) {
       if (d.hq) HQ.push({ m, ev, id, d });
     }
   }
+  if (a.kalender) { // Adventskalender Jahr 2: 24 Türen, jede eine Mission aus missions
+    const k = a.kalender;
+    if (!Array.isArray(k.doors) || k.doors.length !== 24 || k.doors.some(d => !d?.id || !d.title || !(a.missions || []).some(q => q.id === d.id))) fail(m, 'Kalender braucht 24 Türen { id, title }, jede mit Mission in missions');
+  }
   // ----- B: Welt -----
   for (const [id, d] of Object.entries(b.bosses || {})) {
     if (BOSSES[id] || !d.fast || !Array.isArray(d.charged) || !(d.btc > 0)) fail(m, `Boss ${id} geht nicht`);
@@ -90,6 +100,8 @@ export function installMonth(m) {
     fensterOf(m, k);
     EXT.skins[k.id] = { ...k, jahr: m.id };
   }
+  if (b.geburtstag && !(/^\d\d-\d\d$/.test(b.geburtstag.tag || '') && typeof b.geburtstag.spieler === 'string' && b.geburtstag.spieler.length >= 2)) fail(m, 'geburtstag braucht tag (MM-TT) und spieler');
+  for (const x of [...(b.sperren || []), ...(b.staerken || [])]) if (!x.grund || !(Array.isArray(x.kampf) || Array.isArray(x.quest))) fail(m, 'sperren/staerken brauchen grund und kampf oder quest');
   for (const [name, def] of Object.entries(b.online?.kinds || {})) registerKind(name, def);
   for (const [name, f] of Object.entries(b.online?.sync || {})) registerSyncField(name, f);
   MONTHS.set(m.id, m);
@@ -121,9 +133,28 @@ function cleanMonth(m, raw) {
 // Unbekannte Schlüssel (Monat in diesem Stand der App nicht eingehängt) bleiben als Objekte erhalten, damit nichts verloren geht
 export function cleanJahr(raw) {
   const out = {};
-  for (const [k, v] of Object.entries(obj(raw))) if (MONTHS.has(k)) out[k] = cleanMonth(MONTHS.get(k), v); else if (KEY.test(k) && plain(v)) out[k] = v;
+  for (const [k, v] of Object.entries(obj(raw))) if (k === BASIS) out[k] = cleanBasis(v); else if (MONTHS.has(k)) out[k] = cleanMonth(MONTHS.get(k), v); else if (KEY.test(k) && plain(v)) out[k] = v;
   return out;
 }
+// save.jahr.basis: Stand der gemeinsamen Mechaniken (Fundament 2), gehört keinem Monat:
+// fx: [{ id, k, until, text }] Sats-Faktoren auf Zeit, geb: { monat: Jahr } gefeierte Geburtstage, gruss: bis zu diesem Zeitpunkt sind
+// Grüße des anderen Spielers ausgepackt, mal: { schlüssel: Tag } „einmal am Tag“-Merker
+const BASIS = 'basis', MAL = /^[\w:-]{1,64}$/;
+function cleanBasis(raw) {
+  const r = obj(raw), zeit0 = v => (Number.isFinite(+v) && +v > 0 ? +v : 0);
+  return {
+    fx: (Array.isArray(r.fx) ? r.fx : []).filter(f => plain(f) && MAL.test(f.id || '') && Number.isFinite(f.k) && f.k >= 0 && f.k <= 10 && zeit0(f.until)).slice(-12)
+      .map(f => ({ id: f.id, k: f.k, until: zeit0(f.until), text: typeof f.text === 'string' ? f.text.slice(0, 40) : '' })),
+    geb: Object.fromEntries(Object.entries(obj(r.geb)).filter(([k, v]) => KEY.test(k) && nat(v)).slice(-20).map(([k, v]) => [k, nat(v)])),
+    gruss: zeit0(r.gruss),
+    mal: Object.fromEntries(Object.entries(obj(r.mal)).filter(([k, v]) => MAL.test(k) && typeof v === 'string' && v.length <= 10).slice(-80)),
+  };
+}
+const basis = save => ((save.jahr ||= {})[BASIS] ||= cleanBasis(null));
+const basisPeek = save => save?.jahr?.[BASIS] || null;
+const tagKey = (t = now()) => { const d = new Date(+t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// true genau einmal je Tag und Schlüssel (danach false bis morgen)
+function einmal(save, key, t = now()) { const b = basis(save), tag = tagKey(t); if (!MAL.test(key) || b.mal[key] === tag) return false; b.mal[key] = tag; return true; }
 export function monthSave(save, id) { const j = (save.jahr ||= {}); return (j[id] ||= cleanMonth(MONTHS.get(id), null)); }
 const peek = (save, id) => save?.jahr?.[id] || null; // nur lesen, legt nichts an
 
@@ -249,19 +280,34 @@ export function bossDef(id, t = now()) {
 // attacks = { 'Name der Spezial-Attacke': Faktor } auf den Schaden einer Attacke des eigenen Teams (0 = die Attacke fehlt in diesem Kampf).
 // ctx = { z, arena, boss, team: [Rüther-ids], done(missionsId), save (nur lesen) }; arena.id ist im Wildkampf 'wild', gegen Hitler 'haunebu'
 // (dort zählen nur power und attacks).
+// Fundament 2: dazu dmg (Faktor auf den Schaden des Bosses), tax (Faktor auf Stefans Übergewinnsteuer in der Kieser-Arena), units =
+// { rüther: Faktor } (Stärke nur dieses Rüthers), locks = { 'Attacke': Grund } (gesperrt, bleibt mit Grund sichtbar: welt.js sperren),
+// Stärkungen aus welt.js staerken. Die Zusatzfelder stehen nur im Ergebnis, wenn sie etwas ändern.
 export function battleMods(save, arena, team = [], t = now()) {
-  const k = { hp: 1, reward: 1, power: 1 }, attacks = {};
+  const k = { hp: 1, reward: 1, power: 1, dmg: 1, tax: 1 }, attacks = {}, units = {};
+  const mul = (o, src) => { for (const [name, f] of Object.entries(src || {})) if (Number.isFinite(f) && f >= 0) o[name] = (o[name] ?? 1) * f; };
   for (const m of gestartete(t)) {
     const r = safe(m, 'battle', () => m.b?.battle?.({ z: zeit(m, t), arena, boss: arena.boss, team, done: id => doneQ(save, id), save }));
     for (const f of Object.keys(k)) if (Number.isFinite(r?.[f]) && r[f] > 0) k[f] *= r[f];
-    for (const [name, f] of Object.entries(r?.attacks || {})) if (Number.isFinite(f) && f >= 0) attacks[name] = (attacks[name] ?? 1) * f;
+    mul(attacks, r?.attacks); mul(units, r?.units);
   }
-  return Object.keys(attacks).length ? { ...k, attacks } : k;
+  for (const [name, x] of Object.entries(staerken(save, t))) attacks[name] = (attacks[name] ?? 1) * x.k;
+  const locks = sperren(save, t).kampf, has = o => Object.keys(o).length > 0;
+  return { hp: k.hp, reward: k.reward, power: k.power, ...(has(attacks) && { attacks }), ...(has(units) && { units }), ...(has(locks) && { locks }), ...(k.dmg !== 1 && { dmg: k.dmg }), ...(k.tax !== 1 && { tax: k.tax }) };
 }
 // Faktoren auf ein Kampf-Team anwenden (Kämpfer aus makeFighter): Stärke, Schaden einzelner Attacken, gesperrte Attacken (Faktor 0)
 export function modTeam(team, mods) {
-  if (mods.power === 1 && !mods.attacks) return team;
-  return team.map(f => ({ ...f, power: f.power * mods.power, ...(mods.attacks && { attacks: f.attacks.filter(a => mods.attacks[a.name] !== 0).map(a => (mods.attacks[a.name] != null && a.damage ? { ...a, damage: Math.round(a.damage * mods.attacks[a.name]) } : a)) }) }));
+  if (mods.power === 1 && !mods.attacks && !mods.units && !mods.locks) return team;
+  const A = mods.attacks || {}, L = mods.locks || {};
+  const atk = a => { const x = A[a.name] != null && a.damage ? { ...a, damage: Math.round(a.damage * A[a.name]) } : a; return L[a.name] ? { ...x, locked: L[a.name] } : x; };
+  return team.map(f => ({ ...f, power: f.power * mods.power * (mods.units?.[f.id] ?? 1), ...((mods.attacks || mods.locks) && { attacks: f.attacks.filter(a => A[a.name] !== 0).map(atk) }) }));
+}
+// Faktoren auf einen Boss anwenden (Gegner aus makeBoss): HP und Schaden seiner Attacken (auch der Wut-Phase)
+export function modBoss(e, mods) {
+  const d = mods.dmg ?? 1, sc = a => (a && d !== 1 ? { ...a, damage: Math.round((a.damage || 0) * d) } : a);
+  if (mods.hp !== 1) e.btc = e.maxBtc = Math.max(1, Math.round(e.btc * mods.hp));
+  if (d !== 1) { e.fast = sc(e.fast); e.charged = e.charged.map(sc); if (e.rageCfg) e.rageCfg = { ...e.rageCfg, ...(e.rageCfg.fast && { fast: sc(e.rageCfg.fast) }), ...(e.rageCfg.add && { add: e.rageCfg.add.map(sc) }), ...(e.rageCfg.replace && { replace: e.rageCfg.replace.map(sc) }) }; }
+  return e;
 }
 // Nach einem Arenasieg: Preis der ersten Meisterung, Haken arenaWin. Rückgabe: Zeilen für die Anzeige
 export function arenaWon(save, arena, { level, mastered, first }, rng = Math.random) {
@@ -293,10 +339,12 @@ export function lineMix(t = now()) {
 export function look(t = now()) {
   const ms = aktive(t), mix = lineMix(t);
   setLineMix(mix);
-  return { ids: ms.map(m => m.id), looks: ms.map(m => hook(m, 'look')).filter(Boolean), news: ms.flatMap(m => hook(m, 'news') || []) };
+  return { ids: ms.filter(m => !m.intern).map(m => m.id), looks: ms.map(m => hook(m, 'look')).filter(Boolean), news: ms.flatMap(m => hook(m, 'news') || []) };
 }
 export const stopRules = () => firstOf('stops');
-export const deco = pos => aktive().flatMap(m => (hook(m, 'deco', pos, apiFor(m)) || []).map(d => ({ ...d, jahr: m.id })));
+// deco im Fenster; dekoBleibt(z, pos, api) auch nach dem Fenster (z. B. das geschmückte Haus, wenn der Monat es dauerhaft macht)
+export const deco = pos => [...aktive().flatMap(m => (hook(m, 'deco', pos, apiFor(m)) || []).map(d => ({ ...d, jahr: m.id }))),
+  ...gestartete().flatMap(m => (m.b?.dekoBleibt ? hook(m, 'dekoBleibt', pos, apiFor(m)) || [] : []).map(d => ({ ...d, jahr: m.id })))];
 export const decoTap = d => { const m = MONTHS.get(d.jahr); if (m) safe(m, 'onDeco', () => m.b?.onDeco?.(d, apiFor(m))); };
 export const shopItems = () => aktive().flatMap(m => (hook(m, 'shop', apiFor(m)) || []).map(i => ({ ...i, jahr: m.id })));
 // Kauf eines Monats-Artikels: Preis (mit Preisregel, außer fixed) abziehen, dann buy(api) des Monats. { ok, reason }
@@ -308,9 +356,13 @@ export function buyShop(save, id, mult = 1) {
   save.sats -= cost;
   const r = safe(m, 'shop.buy', () => item.buy?.(apiFor(m))) || {};
   if (r.ok === false) { save.sats += cost; return { ok: false, reason: r.reason || 'nein' }; }
-  emit('buy', { id, cost });
+  emit('buy', { id, cost, base: nat(item.cost) }); // base = Preis ohne Preisregel
   return { ok: true, cost, text: r.text || '' };
 }
+
+// Lese-Kontext eines Monats (Erfolge, Sperren, Skalierung, Geschenke): { z, done(mission), arena(id), inv(name), sys, kurs, fach(art) }
+const ctxOf = (save, m, t = now()) => ({ z: zeit(m, t), done: id => doneQ(save, id), arena: id => ({ level: save.arenaLevels[id] || 1, mastered: !!save.arenaMastered[id] }),
+  inv: k => nat(peek(save, m.id)?.inv[k]), sys: peek(save, m.id)?.sys || null, get kurs() { return kurs(t); }, fach: kind => env.online?.ext?.(kind) ?? null });
 
 // ---------- Erfolge (welt.js achievements: { id, name, desc, icon, when(save, ctx) }) ----------
 // Geprüft, sobald der Monat begonnen hat (auch nach seinem Fenster: dauerhafte Arenen); vorher sind sie nirgends sichtbar.
@@ -318,15 +370,14 @@ export function checkAchievements(save, stamp = Date.now(), t = now()) {
   const fresh = [];
   for (const m of gestartete(t)) for (const a of m.b?.achievements || []) {
     if (save.achievements[a.id]) continue;
-    const ctx = { z: zeit(m, t), done: id => doneQ(save, id), arena: id => ({ level: save.arenaLevels[id] || 1, mastered: !!save.arenaMastered[id] }), inv: k => nat(peek(save, m.id)?.inv[k]), sys: peek(save, m.id)?.sys || null };
-    if (safe(m, `Erfolg ${a.id}`, () => a.when?.(save, ctx))) { save.achievements[a.id] = stamp; save.sats += CONST.ACHIEVEMENT_SATS; fresh.push(a); }
+    if (safe(m, `Erfolg ${a.id}`, () => a.when?.(save, ctxOf(save, m, t)))) { save.achievements[a.id] = stamp; save.sats += CONST.ACHIEVEMENT_SATS; fresh.push(a); }
   }
   return fresh;
 }
 
 // ---------- System eines Monats (welt.js system) ----------
 // env = Umgebung der App (js/jahr/ui.js setzt sie; Tests geben eine eigene): { getSave, persist, toast, popup, sfx, haptic, xp, open,
-// back, busy, online, pos, kurs, charter }. Monate bekommen nie den Spielstand selbst, nur diese schmale Schnittstelle.
+// back, busy, online, pos, kurs (roher Stand aus state.json), charter(id), fx: { regen, feuerwerk } }. Monate bekommen nie den Spielstand selbst, nur diese schmale Schnittstelle.
 let env = { getSave: () => null };
 export function setEnv(e) { env = { ...env, ...e }; }
 export function apiFor(m) {
@@ -335,7 +386,10 @@ export function apiFor(m) {
     id: m.id, now, get z() { return zeit(m); },
     get state() { const j = mine(); return (j.sys ??= cleanSys(m, null) ?? {}); }, // eigener Teil im Spielstand (system.clean)
     save: () => env.persist?.(),
-    sats: { get: () => nat(S().sats), add(n) { S().sats = nat(S().sats) + nat(n); return nat(n); }, take(n) { if (nat(S().sats) < nat(n)) return false; S().sats -= nat(n); return true; } },
+    sats: { get: () => nat(S().sats), add(n) { S().sats = nat(S().sats) + nat(n); return nat(n); }, take(n) { if (nat(S().sats) < nat(n)) return false; S().sats -= nat(n); return true; },
+      // Faktor auf alle Sats-Belohnungen für ms Millisekunden (0,9 = −10 %; k 1 oder ms 0 = aufheben). name unterscheidet mehrere eines Monats
+      faktor(k, ms, text = '', name = '') { const b = basis(S()), id = `${m.id}:${name}`, t = +now(); b.fx = b.fx.filter(f => f.id !== id && f.until > t); if (Number.isFinite(k) && k >= 0 && k !== 1 && ms > 0 && MAL.test(id)) b.fx.push({ id, k, until: t + ms, text: String(text).slice(0, 40) }); },
+      faktoren: () => satsFaktor(S()) },
     coins: { get: () => nat(S().items.supercoin), add(n) { S().items.supercoin = nat(S().items.supercoin) + nat(n); } },
     box: () => S().box.map(i => ({ ...i })), team: () => [...S().team],
     give: (id, rarity = 'legendaer', skin = null) => grantRuether(S(), id, rarity, skin, Date.now()),
@@ -347,16 +401,37 @@ export function apiFor(m) {
     xp: n => env.xp?.(n), toast: (...a) => env.toast?.(...a), popup: o => env.popup?.(o) ?? Promise.resolve(null), sfx: n => env.sfx?.(n), haptic: p => env.haptic?.(p),
     open: () => env.open?.(m.id), back: () => env.back?.(), busy: () => !!env.busy?.(), pos: () => env.pos?.() ?? null,
     online: { get live() { return !!env.online?.live; }, send: (kind, d) => env.online?.sendExt?.(kind, d) ?? Promise.resolve(null), fach: kind => env.online?.ext?.(kind) ?? null,
-      players: () => env.online?.players?.() ?? [], feed: (text, kind = 'achievement') => env.online?.postEvent?.(kind, text) },
+      players: () => env.online?.players?.() ?? [], feed: (text, kind = 'achievement') => env.online?.postEvent?.(kind, text),
+      // eine Feed-Meldung je Tag und Schlüssel für die ganze Online-Welt: nur der „Sprecher“ sendet (siehe sprecher()). true = gesendet
+      feedEinmal(key, text) { if (!einmal(S(), `${m.id}:feed:${key}`) || !sprecher()) return false; env.online?.postEvent?.('achievement', text); return true; } },
     // nur Dezember 2027 („Gerüst 2026 läuft wieder“): Merker des Vorjahres leeren, damit Kalender, Bescherung und Wichteln neu beginnen
     weihnachtenNeu() { const e = (S().event ||= {}); e.doors = {}; e.gifts = {}; e.wichtel = null; },
-    kurs: () => env.kurs?.() ?? null,          // Anschluss Fundament 2: BTC-Kurs aus state.json
-    charter: id => env.charter?.(id) ?? false, // Anschluss Fundament 2: Charter-Haunebu zu einer Arena mit charter: true
+    kurs: () => kurs(),                        // echter BTC-Kurs (js/kurs.js kursInfo) oder null
+    charter: id => env.charter?.(id) ?? false, // Charter-Haunebu: kostenloser Flug zu einem Ziel aus charterZiele() (true = gestartet)
+    einmalAmTag: key => einmal(S(), `${m.id}:${key}`), // true genau einmal je Tag (Geschenk, Postkarte, Wertung)
+    // echte Meter seit der letzten Position (für on.pos): zählt nur echtes GPS, keine Sprünge (schneller als maxKmh) und keine Pausen über 10 Minuten
+    weg(e, { maxKmh = 25, t = Date.now() } = {}) {
+      const last = WEG.get(m.id);
+      if (!e?.real || !Number.isFinite(e.lat) || !Number.isFinite(e.lon)) { WEG.delete(m.id); return 0; }
+      WEG.set(m.id, { lat: e.lat, lon: e.lon, t });
+      if (!last || t <= last.t || t - last.t > 600_000) return 0;
+      const d = distance(last, e);
+      return d / ((t - last.t) / 3_600_000) / 1000 > maxKmh ? 0 : d;
+    },
+    fx: { regen: (n = 18) => env.fx?.regen?.(n), feuerwerk: o => env.fx?.feuerwerk?.(o) }, // Sats-Regen über der Karte, Feuerwerk { farben: [Palette 0–8], n }
   };
 }
 // Ereignisse der App an die Systeme aller begonnenen Monate: system.on = { catch, stop, arenaWin, quest, buy, pos, day }(e, api)
 export function emit(name, e) { if (env.getSave()) for (const m of gestartete()) safe(m, `on.${name}`, () => m.b?.system?.on?.[name]?.(e, apiFor(m))); }
-export function tick() { if (env.getSave()) for (const m of gestartete()) safe(m, 'tick', () => m.b?.system?.tick?.(apiFor(m))); }
+export function tick() {
+  if (!env.getSave()) return;
+  for (const m of gestartete()) {
+    safe(m, 'tick', () => m.b?.system?.tick?.(apiFor(m)));
+    // tägliche Wertung zu fester Uhrzeit: system.taeglich = { um: 'hh:mm', lauf(api, tag) }, einmal je Tag ab dieser Uhrzeit
+    const T = m.b?.system?.taeglich, d = now();
+    if (T?.lauf && `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` >= (T.um || '00:00') && einmal(env.getSave(), `${m.id}:taeglich`, d)) safe(m, 'taeglich', () => T.lauf(apiFor(m), tagKey(d)));
+  }
+}
 // Einstiege der Systeme im Event-Screen: [{ monat, id, title, text, go, face, done, disabled }]
 export const sections = () => aktive().flatMap(m => (safe(m, 'sections', () => m.b?.system?.sections?.(apiFor(m))) || []).map(s => ({ ...s, monat: m.id })));
 export const onSection = (monatId, id) => { const m = MONTHS.get(monatId); if (m) safe(m, 'onSection', () => m.b?.system?.onSection?.(id, apiFor(m))); };
@@ -364,7 +439,211 @@ export const onSection = (monatId, id) => { const m = MONTHS.get(monatId); if (m
 export function syncFields() {
   const out = {};
   if (env.getSave()) for (const m of gestartete()) Object.assign(out, safe(m, 'sync', () => m.b?.system?.sync?.(apiFor(m))));
+  if (geburtstag(env.getSave())?.ich) out.hut = true; // Partyhut am Geburtstag, für die Rangliste des anderen Spielers
   return Object.keys(out).length ? out : undefined;
+}
+
+// ====================== Fundament 2: gemeinsame Mechaniken (Datenformen und Beispiele: docs/jahr-2027.md) ======================
+const WEG = new Map(); // api.weg: letzte echte Position je Monat (nur im Speicher)
+const gleich = (a, b) => typeof a === 'string' && typeof b === 'string' && a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
+
+// ---------- BTC-Kurs ----------
+// env.kurs() liefert den rohen Stand aus state.json (js/online.js kurs()); kursInfo macht daraus die Sicht des Spiels. Je Minute gemerkt.
+let kursMerk = { raw: undefined, min: -1, info: null };
+export function kurs(t = now()) {
+  const raw = env.kurs?.() ?? null, min = Math.floor(+t / 60_000);
+  if (kursMerk.raw !== raw || kursMerk.min !== min) kursMerk = { raw, min, info: kursInfo(raw, +t) };
+  return kursMerk.info;
+}
+
+// ---------- Faktor auf Sats-Belohnungen ----------
+// Quellen: api.sats.faktor(k, ms, text) (auf Zeit, im Spielstand), welt.js sats(z, api) → Zahl | { k, text } (im Fenster), Geburtstag.
+// Die App wendet ihn an einer Stelle an (js/app.js persist: Zuwachs zwischen zwei Speicherungen, wie die Santa Rally).
+export function satsFaktor(save, t = now()) {
+  const teile = [];
+  for (const f of basisPeek(save)?.fx || []) if (f.until > +t && f.k !== 1) teile.push({ k: f.k, text: f.text, until: f.until });
+  for (const m of aktive(t)) {
+    const r = safe(m, 'sats', () => m.b?.sats?.(zeit(m, t), apiFor(m))), k = typeof r === 'number' ? r : r?.k;
+    if (Number.isFinite(k) && k >= 0 && k !== 1) teile.push({ k, text: r?.text || m.name });
+  }
+  const G = geburtstag(save, t);
+  if (G?.ich) teile.push({ k: G.g.extras?.sats ?? 2, text: 'Geburtstag' });
+  return { k: teile.reduce((a, x) => a * x.k, 1), teile };
+}
+
+// ---------- Fähigkeiten sperren und stärken ----------
+// welt.js sperren: [{ kampf: ['Werfen mit Dosenbier'], quest: ['beer'], from, to, grund, wenn(c) }], staerken: [{ kampf: [...], faktor: 2,
+// from, to, grund, wenn(c) }]. Eigene Daten from/to (auch über das Fenster des Monats hinaus), wenn = Bedingung mit dem Lese-Kontext.
+const gilt = (save, m, x, t) => imFenster([x.from || m.from, x.to || m.to], t) && (!x.wenn || !!safe(m, 'wenn', () => x.wenn(ctxOf(save, m, t))));
+export function sperren(save, t = now()) {
+  const kampf = {}, quest = {};
+  for (const m of gestartete(t)) for (const x of m.b?.sperren || []) {
+    if (!gilt(save, m, x, t)) continue;
+    for (const n of x.kampf || []) kampf[n] ||= x.grund;
+    for (const n of x.quest || []) quest[n] ||= x.grund;
+  }
+  return { kampf, quest };
+}
+export function staerken(save, t = now()) {
+  const out = {};
+  for (const m of gestartete(t)) for (const x of m.b?.staerken || []) {
+    if (!(x.faktor > 0) || !gilt(save, m, x, t)) continue;
+    for (const n of x.kampf || []) out[n] = { k: (out[n]?.k ?? 1) * x.faktor, grund: x.grund };
+  }
+  return out;
+}
+
+// ---------- Missionen, die aus dem Stand des Monats skalieren ----------
+// events[].missions[id].scale(c) → { over: { Missionsfelder }, enemies: [zusätzliche Gegner in jeder Variante], variants: [nur diese ids] }
+// c = Lese-Kontext. Die App startet die Mission über missionFor(); ohne scale ist es die Mission selbst.
+export function missionFor(save, id, t = now()) {
+  const q = EVENT_BY_ID[id], hit = findMission(id);
+  const s = hit?.def.scale ? safe(hit.m, 'scale', () => hit.def.scale(ctxOf(save, hit.m, t))) : null;
+  if (!q || !plain(s)) return q || null;
+  const layouts = q.layouts.map(l => ({ ...l, variants: (Array.isArray(s.variants) ? l.variants.filter(v => s.variants.includes(v.id)) : l.variants)
+    .map(v => (Array.isArray(s.enemies) ? { ...v, enemies: [...v.enemies, ...s.enemies] } : v)) })).filter(l => l.variants.length);
+  return { ...q, ...obj(s.over), layouts: layouts.length ? layouts : q.layouts };
+}
+
+// ---------- Charter-Haunebu ----------
+// Ziele im Fenster eines Monats, Flug kostenlos: Arenen mit charter: true (lat, lon) und welt.js charter(z) → [{ id, name, lat, lon,
+// text, arena }] (arena = vorhandene Arena als Ziel, z. B. 'huettenberg'; dann dürfen lat/lon fehlen).
+export function charterZiele(t = now()) {
+  const out = [], ok = n => Number.isFinite(n);
+  for (const m of aktive(t)) {
+    for (const a of m.b?.arenas || []) if (a.charter && ok(a.lat) && ok(a.lon) && arenaVisible(m, a, t)) out.push({ id: a.id, name: a.name, lat: a.lat, lon: a.lon, text: a.text || '', arena: a.id, monat: m.id });
+    for (const z of safe(m, 'charter', () => m.b?.charter?.(zeit(m, t))) || []) {
+      const a = z?.arena ? ARENA_BY_ID[z.arena] : null, lat = z?.lat ?? a?.lat, lon = z?.lon ?? a?.lon;
+      if (KEY.test(z?.id || '') && ok(lat) && ok(lon)) out.push({ id: z.id, name: z.name || a?.name || m.name, lat, lon, text: z.text || '', arena: a ? a.id : null, monat: m.id });
+    }
+  }
+  return out;
+}
+// Monats-Arenen mit Ort: Marker auf der Karte und Ziele der normalen Haunebu (dauerhafte Arenen auch nach dem Fenster)
+export const arenenMitOrt = (t = now()) => arenasNow(t).filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon));
+
+// ---------- Dunkle Karte mit Lichtkegel ----------
+// welt.js dunkel(z, api) → { r (Meter um den Spieler), farbe, inseln: [{ lat, lon, r }], augen (Rüther im Dunkeln als Augenpaar),
+// wolke: [Rüther als grüne Wolke], text (Hinweis beim Tippen ins Dunkle) } | null. Am Geburtstag gilt extras.licht als Faktor auf r.
+export function dunkel(t = now()) {
+  for (const m of aktive(t)) {
+    const d = safe(m, 'dunkel', () => m.b?.dunkel?.(zeit(m, t), apiFor(m)));
+    if (!d || !(d.r > 0)) continue;
+    const G = env.getSave() ? geburtstag(env.getSave(), t) : null;
+    return { farbe: '#F2C94C', augen: true, wolke: [], text: 'Zu dunkel. Geh näher ran.', ...d, inseln: (d.inseln || []).filter(i => Number.isFinite(i?.lat) && Number.isFinite(i.lon) && i.r > 0), r: d.r * (G?.ich ? G.g.extras?.licht ?? 1 : 1), monat: m.id };
+  }
+  return null;
+}
+// Liegt p im Licht? pos = Spieler (null = keine Ortung: nur die Inseln leuchten)
+export const imLicht = (d, pos, p) => !d || (!!pos && distance(pos, p) <= d.r) || d.inseln.some(i => distance(i, p) <= i.r);
+export const meter = distance; // Meter zwischen zwei Punkten { lat, lon }
+
+// ---------- Vollbild-Clip im Takt, Feuerwerk im Fenster ----------
+// welt.js clip(z) → { jede: ms, skipAb: ms, videos: 'moshe' | [Pfade], titel, text } | null; feuerwerk(z) → { farben: [Palette 0–8] } | null
+export function clip(t = now()) {
+  for (const m of aktive(t)) { const c = safe(m, 'clip', () => m.b?.clip?.(zeit(m, t))); if (c && c.jede > 0) return { skipAb: 20_000, videos: 'moshe', titel: '', text: '', ...c, monat: m.id }; }
+  return null;
+}
+export const clipFaellig = (c, last, t = Date.now()) => !!c && t - last >= c.jede;
+export function feuerwerk(t = now()) {
+  for (const m of aktive(t)) { const f = safe(m, 'feuerwerk', () => m.b?.feuerwerk?.(zeit(m, t))); if (f) return { farben: Array.isArray(f.farben) ? f.farben.filter(c => Number.isInteger(c) && c >= 0 && c <= 8) : [] }; }
+  return null;
+}
+
+// ---------- Geburtstag eines Spielers (jedes Jahr) ----------
+// welt.js geburtstag = { tag: 'MM-TT', spieler: 'Adolf', titel, szene: [{ face, text }], geschenke: [{ von, name, text, reward | (c) => reward }],
+//   anzeige: 'Text für Moshes Anzeige', kerzen: 21, extras: { sats: 2, licht: 2 }, andere: { feed, knopf, art: 'geschenk' | 'kerze', text, dank } }
+// Gilt ab dem Start des Monats jedes Jahr an diesem Tag, auch nach dem Fenster. Erkannt am Online-Spieler: der Name, unter dem dieses
+// Gerät in der Online-Welt steht (ohne Online-Welt der Name im Profil). ich: true (Geburtstagskind), false (der andere), null (noch unbekannt).
+const mmtt = t => { const d = new Date(+t); return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const meinName = save => (env.online?.live ? env.online.players?.().find(p => p.me)?.nickname ?? null : save?.profile?.nickname ?? null);
+export function geburtstag(save, t = now()) {
+  if (!save?.profile) return null;
+  for (const m of gestartete(t)) {
+    const g = m.b?.geburtstag;
+    if (!g || g.tag !== mmtt(t)) continue;
+    const name = meinName(save), jahr = new Date(+t).getFullYear();
+    return { m, g, jahr, ich: name == null ? null : gleich(name, g.spieler), gefeiert: basisPeek(save)?.geb[m.id] === jahr, gegruesst: basisPeek(save)?.mal[`${m.id}:gruss`] === tagKey(t) };
+  }
+  return null;
+}
+// Geburtstagskind öffnet das Spiel: Geschenke buchen (einmal je Jahr). Rückgabe für die Szene:
+// { titel, kerzen, schritte: [{ face, text }], geschenke: [{ von, name, text, lines }], anzeige, feed } oder null
+export function gebFeiern(save, t = now(), rng = Math.random) {
+  const G = geburtstag(save, t);
+  if (!G?.ich || G.gefeiert) return null;
+  const { m, g } = G, c = ctxOf(save, m, t);
+  basis(save).geb[m.id] = G.jahr;
+  const geschenke = (g.geschenke || []).map(x => {
+    const rw = typeof x.reward === 'function' ? safe(m, 'Geschenk', () => x.reward(c)) : x.reward;
+    return { von: x.von, name: x.name || '', text: x.text || '', lines: applyReward(save, m, rw, `Geschenk von ${RUETHER_BY_ID[x.von]?.name || x.name || 'der Familie'}`, rng) };
+  });
+  return { titel: g.titel || `Alles Gute, ${g.spieler}!`, kerzen: nat(g.kerzen) || 1, schritte: g.szene || [], geschenke, anzeige: g.anzeige || '', feed: g.andere?.feed || 'hat heute Geburtstag!' };
+}
+// Grüße an den anderen Spieler: eine Nachrichtenart des Rahmens ('jahr-gruss', Muster postfach, höchstens einer je Absender und Tag).
+// { to, a: 'g', r, s, l, v } = Geschenk aus der eigenen Box (Rüther, Seltenheit, Level, Variante), { to, a: 'k' } = Kerze.
+const cleanGruss = d => (d?.a === 'k' ? { a: 'k' } : d?.a === 'g' && Object.hasOwn(RUETHER_BY_ID, d.r) && Object.hasOwn(RARITY_BY_ID, d.s)
+  ? { a: 'g', r: d.r, s: d.s, l: Math.min(CONST.LEVEL_MAX, Math.max(1, nat(d.l))), ...(typeof d.v === 'string' && (Object.hasOwn(EXT.skins, d.v) || d.v === 'fest' || d.v === 'party') && { v: d.v }) } : null);
+registerKind('jahr-gruss', postfach(cleanGruss, { max: 20, proTag: 1 }));
+registerSyncField('hut', v => (v === true ? true : null));
+// Der andere Spieler gratuliert: uid = Exemplar aus der eigenen Box (bei art 'kerze' egal). Eine Online-Nachricht.
+// { ok, reason: 'kein' | 'schon' | 'offline' | 'exemplar', kerze, inst }
+export async function gratulieren(uid = null, t = now()) {
+  let save = env.getSave();
+  const G = geburtstag(save, t);
+  if (!G || G.ich !== false) return { ok: false, reason: 'kein' };
+  if (G.gegruesst) return { ok: false, reason: 'schon' };
+  const to = env.online?.players?.().find(p => !p.me && gleich(p.nickname, G.g.spieler))?.id, kerze = G.g.andere?.art === 'kerze';
+  if (!to) return { ok: false, reason: 'offline' };
+  const pick = sv => sv.box.find(i => i.uid === uid && !sv.team.includes(i.uid) && !EXT.locked(sv).has(i.uid));
+  let inst = kerze ? null : pick(save);
+  if (!kerze && !inst) return { ok: false, reason: 'exemplar' };
+  const sent = await env.online.sendExt?.('jahr-gruss', kerze ? { to, a: 'k' } : { to, a: 'g', r: inst.id, s: inst.rarity, l: inst.level, ...(inst.skin && { v: inst.skin }) });
+  if (!sent) return { ok: false, reason: 'offline' };
+  save = env.getSave(); // der Spielstand kann inzwischen aus einem anderen Tab übernommen sein
+  if (!kerze) { inst = pick(save); if (inst) save.box = save.box.filter(i => i !== inst); }
+  basis(save).mal[`${G.m.id}:gruss`] = tagKey(t);
+  return { ok: true, kerze, inst };
+}
+// Grüße auspacken, die seit dem letzten Mal für mich angekommen sind: [{ von, kerze, inst }]. Geschenke landen in der Box.
+export function grussEmpfangen(save) {
+  const fach = env.online?.ext?.('jahr-gruss'), ps = env.online?.players?.() || [], me = ps.find(p => p.me)?.id;
+  if (!fach || !me || !save?.profile) return [];
+  const neu = post(fach, me, basisPeek(save)?.gruss || 0);
+  if (!neu.length) return [];
+  basis(save).gruss = Math.max(...neu.map(x => x.t));
+  return neu.map(x => {
+    const inst = x.a === 'g' ? grantRuether(save, x.r, x.s, x.v || null, Date.now()) : null;
+    if (inst) inst.level = Math.min(CONST.LEVEL_MAX, Math.max(1, nat(x.l)));
+    return { von: ps.find(p => p.id === x.from)?.nickname || 'Jemand', kerze: x.a === 'k', inst };
+  });
+}
+// Sprecher der Online-Welt: Von allen Spielern, die in den letzten 36 Stunden da waren, sendet nur der mit der kleinsten Kennung
+// gemeinsame Feed-Meldungen (tägliche Wertung): so steht sie einmal im Feed, nicht einmal je Gerät. Ohne Online-Welt: ich.
+export function sprecher(t = Date.now()) {
+  const ps = (env.online?.players?.() || []).filter(p => p.me || t - p.t < 36 * 3600_000).sort((a, b) => (a.id < b.id ? -1 : 1));
+  return !ps.length || !!ps[0].me;
+}
+
+// ---------- Adventskalender Jahr 2 ----------
+// missionen.js kalender = { doors: [24 × { id (Mission), title, place, theme, ruether, solo }], from: 'JJJJ-12-01' (Vorgabe: 1.12. im Jahr
+// des Monatsstarts), grand: { ruether: { rarity, skin, id } } (alle 24), grandText, ohne: [ids der alten großen Missionen, die nicht
+// wieder erscheinen] }. Solange der Monat läuft, ersetzen diese Türen die des Vorjahrs im selben Screen (js/advent.js doorList);
+// kalenderSync leert beim ersten Mal die Merker des Vorjahrs (Türen, Bescherung, Wichteln), damit das Gerüst neu beginnt.
+export function kalender(t = now()) {
+  for (const m of aktive(t)) {
+    const k = m.a?.kalender;
+    if (!k || +t < von(k.from || `${m.from.slice(0, 4)}-12-01`)) continue;
+    return { id: m.id, doors: k.doors.map((d, i) => ({ place: '', theme: '', ruether: null, solo: false, ...d, day: i + 1 })), grandText: k.grandText || '', ohne: k.ohne || [],
+      grand: (save, rng = Math.random) => { const before = save.box.length; applyReward(save, m, k.grand || { ruether: { rarity: 'legendaer', id: 'random' } }, 'Adventskalender', rng); return save.box.length > before ? save.box.at(-1) : null; } };
+  }
+  return null;
+}
+export function kalenderSync(save, t = now()) {
+  const k = kalender(t), e = save && (save.event ||= {});
+  if (!k || !e || e.kal === k.id) return false;
+  Object.assign(e, { doors: {}, gifts: {}, wichtel: null, kal: k.id });
+  return true;
 }
 
 // ---------- Haken in js/ext.js setzen (einmal, beim Laden dieses Moduls) ----------
@@ -377,9 +656,18 @@ Object.assign(EXT, {
   price: () => aktive().reduce((k, m) => { const p = hook(m, 'price'); return Number.isFinite(p) && p > 0 ? k * p : k; }, 1),
   band: () => firstOf('band'),
   achievements: () => gestartete().flatMap(m => (m.b?.achievements || []).map(({ when, ...a }) => a)),
-  board: () => aktive().flatMap(m => hook(m, 'board') || []),
+  // Zusatz je Ranglisten-Zeile; an einem Geburtstag dazu der Partyhut des Geburtstagskinds (sync-Feld hut)
+  board: () => [...aktive().flatMap(m => hook(m, 'board') || []), ...(gestartete().some(m => m.b?.geburtstag?.tag === mmtt(now())) ? [row => (row.x?.hut ? 'hat heute Geburtstag' : '')] : [])],
   dexRows: save => Object.values(EXT.skins).map(k => ({ id: k.id, name: k.name, only: k.only || null, has: skinDex(save, k.id) })).filter(r => r.has.length || skinAktiv(EXT.skins[r.id])),
   bg: theme => THEME_BG[theme] || null,
   hq: () => HQ.filter(h => +now() >= von(h.d.from || h.ev.from || h.m.from)).map(h => EVENT_BY_ID[h.id]),
   locked: save => new Set(Object.values(save?.jahr || {}).flatMap(v => (Array.isArray(v?.locks) ? v.locks : []))),
+  // Fundament 2
+  doors: () => kalender(),
+  // Rüther Wrapped: Karten der Monate (welt.js wrapped(c) → [{ id, label, value, unit, note, face }]), sobald der Monat begonnen hat
+  wrapped: save => gestartete().flatMap(m => (m.b?.wrapped ? safe(m, 'wrapped', () => m.b.wrapped(ctxOf(save, m))) || [] : []))
+    .filter(c => plain(c) && typeof c.label === 'string' && Number.isFinite(c.value)).slice(0, 24).map(c => ({ ...c, id: `${c.id || c.label}` })),
+  hut: () => !!(env.getSave() && geburtstag(env.getSave())?.ich),
+  adText: () => { const G = env.getSave() ? geburtstag(env.getSave()) : null; return G?.ich && G.g.anzeige ? G.g.anzeige : null; },
 });
+

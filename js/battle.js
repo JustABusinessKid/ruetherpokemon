@@ -323,7 +323,7 @@ export function tick(s, dt, input = {}) {
   if (input.dodge) tryDodge(s, me, ev);
   if (input.special != null) {
     const atk = me.attacks[input.special];
-    if (atk && !meStunned && !absent(s) && s.time >= s.strikeUntil && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) {
+    if (atk && !atk.locked && !meStunned && !absent(s) && s.time >= s.strikeUntil && me.energy >= atk.cost && !(atk.once && me.used[atk.name])) { // Jahr 2027: locked = für einen Zeitraum gesperrt (Grund als Text)
       me.energy -= atk.cost;
       if (atk.once) me.used[atk.name] = true;
       applySpecial(s, me, atk, ev);

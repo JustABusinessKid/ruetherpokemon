@@ -731,7 +731,8 @@ export function createQuestResultScreen({ el, onDone }) {
       <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}${skinCls(inst)}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
       <h2 class="qr-title">${ok ? `Tür ${door.day} geschafft!` : summary.reason === 'caught' ? 'Erwischt!' : summary.result === 'abort' ? 'Abgebrochen' : 'Nicht geschafft'}</h2>
       <p class="qr-mission">${door.day}. ${esc(door.title)} · ${esc(door.place)}</p>
-      ${g ? `<div class="x-grand-prize panel"><div class="frame r-legendaer x-fest"><img src="${spriteOf(g.id)}" alt=""><span class="shine"></span></div><b>Festlicher ${esc(defOf(g.id).name)}</b><span>Legendär · alle 24 Türen geschafft. Der Stern auf deinem Baum leuchtet.</span></div>` : ''}
+      ${g?.pick ? '<div class="x-grand-prize panel"><b>Ein Rüther nach Wahl</b><span>Legendär · alle 24 Türen geschafft. Der Stern auf deinem Baum leuchtet.</span></div>'
+        : g ? `<div class="x-grand-prize panel"><div class="frame r-legendaer${skinCls(g)}"><img src="${spriteOf(g.id)}" alt=""><span class="shine"></span></div><b>${g.skin === 'fest' ? 'Festlicher ' : ''}${esc(defOf(g.id).name)}${EXT.skins[g.skin] ? ` (${esc(EXT.skins[g.skin].name)})` : ''}</b><span>Legendär · alle 24 Türen geschafft. Der Stern auf deinem Baum leuchtet.</span></div>` : ''}
       <div class="qr-card panel">
         ${o ? `<div class="qr-row"><span>${esc(mission.objective?.label || 'Ziel')}</span><b>${o.done}/${o.total}</b></div>` : ''}
         <div class="qr-row"><span>Zeit</span><b>${clock(summary.timeMs || 0)}</b></div>

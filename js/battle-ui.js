@@ -816,7 +816,8 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
       const n = document.createElement('span'); n.className = 'sname'; n.textContent = a.name;
       const m = document.createElement('span'); m.className = 'smeta';
       const c = document.createElement('b'); c.textContent = a.cost;
-      if (a.bonus) { b.classList.add('bonus'); m.textContent = a.text || 'einmal je Kampf'; } // Jahr 2027: einmalige Sonderaktion dieses Rüthers gegen diesen Boss
+      if (a.locked) { b.classList.add('locked'); m.append(icon('lock', 'ico-sm'), a.locked); } // Jahr 2027: gesperrt für einen Zeitraum, der Grund steht auf dem Knopf
+      else if (a.bonus) { b.classList.add('bonus'); m.textContent = a.text || 'einmal je Kampf'; } // Jahr 2027: einmalige Sonderaktion dieses Rüthers gegen diesen Boss
       else m.append(icon('mining', 'ico-sm'), c, (a.damage ? ` · ${a.damage} Schaden` : '') + (a.heal ? ` · +${a.heal} BTC` : ''));
       b.append(n, m);
       b.addEventListener('click', () => { if (running && !state.over) input.special = i; });
@@ -901,7 +902,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     if (wasAbsent && !gone) { wasAbsent = false; anim(enemySprite, 'slide-in', 500); talk(ARRIVE_LINE); }
     specials.querySelectorAll('.special').forEach((b, i) => {
       const a = me.attacks[i];
-      const ok = !shownMe && !state.over && !frozen && !stunnedMe && !strike && !gone && me.energy >= a.cost && !(a.once && me.used[a.name]);
+      const ok = !a.locked && !shownMe && !state.over && !frozen && !stunnedMe && !strike && !gone && me.energy >= a.cost && !(a.once && me.used[a.name]);
       if (b.disabled === ok) b.disabled = !ok;
       b.classList.toggle('ready', ok);
     });

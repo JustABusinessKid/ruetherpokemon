@@ -13,14 +13,15 @@ export const jeSpieler = clean => ({ clean, apply(fach, { id, t, d }) { fach[id]
 
 // 2) Gemeinsame Summe (gemeinsamer Bau, gemeinsames Schmücken): Nachricht { feld: n, … } zählt dazu.
 //    felder = { name: Höchstwert je Nachricht }; fach = { sum: { feld: n }, von: { id: { feld: n } } } (von = Beitrag je Spieler, für die
-//    Beitrags-Rangliste). max = Deckel der Summe je Feld.
-export function summe(felder, { max = 1e9 } = {}) {
+//    Beitrags-Rangliste). max = Deckel der Summe je Feld. zeit: true = dazu fach.zeit = { feld: Zeitpunkt des letzten Beitrags }
+//    (Pflege und Verfall: der Monat rechnet aus Summe und vergangener Zeit, was noch steht).
+export function summe(felder, { max = 1e9, zeit = false } = {}) {
   const names = Object.keys(felder);
   return {
     clean(d) { const o = {}; for (const k of names) { const n = int(d?.[k], 0, felder[k]); if (n > 0) o[k] = n; } return Object.keys(o).length ? o : null; },
-    apply(fach, { id, d }) {
+    apply(fach, { id, t, d }) {
       const sum = (fach.sum ||= {}), mine = ((fach.von ||= {})[id] ||= {});
-      for (const k of names) { const n = Math.min(d[k] || 0, max - (sum[k] || 0)); if (n > 0) { sum[k] = (sum[k] || 0) + n; mine[k] = (mine[k] || 0) + n; } }
+      for (const k of names) { const n = Math.min(d[k] || 0, max - (sum[k] || 0)); if (n > 0) { sum[k] = (sum[k] || 0) + n; mine[k] = (mine[k] || 0) + n; if (zeit) (fach.zeit ||= {})[k] = Math.max(fach.zeit[k] || 0, t); } }
     },
   };
 }
@@ -52,3 +53,17 @@ export function postfach(cleanInhalt, { max = 20, proTag = 1e9 } = {}) {
 }
 // Was im Postfach für mich liegt und neuer ist als seit (Zeitpunkt der zuletzt ausgepackten Nachricht)
 export const post = (fach, me, seit = 0) => (fach?.box?.[me] || []).filter(x => x.t > seit);
+
+// 5) Wochen-Rangliste (Fundament 2): ein Wert je Spieler und Woche, der letzte gewinnt: fach = { [woche]: { [id]: { ...d, t } } }.
+//    Wochen beginnen montags (feste Zeit UTC+1); das Fach hebt die letzten `wochen` Wochen auf. Lesen: fach[wocheOf(Date.now())].
+export const wocheOf = t => Math.floor((tagOf(t) + 3) / 7); // der 1.1.1970 war ein Donnerstag
+export const jeWoche = (clean, { wochen = 8 } = {}) => ({
+  clean,
+  apply(fach, { id, t, d }) {
+    (fach[wocheOf(t)] ||= {})[id] = { ...d, t };
+    for (const w of Object.keys(fach).map(Number).sort((a, b) => a - b).slice(0, -wochen)) delete fach[w];
+  },
+});
+// Rangliste einer Woche aus dem Fach: [{ id, nickname, ...d }] absteigend nach feld (players = api.online.players())
+export const wochenRang = (fach, woche, feld, players = []) => Object.entries(fach?.[woche] || {})
+  .map(([id, d]) => ({ ...d, id, nickname: players.find(p => p.id === id)?.nickname || '?' })).sort((a, b) => (b[feld] || 0) - (a[feld] || 0));

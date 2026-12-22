@@ -102,3 +102,14 @@ Danach einmal unter Actions „Online-Sync“ → „Run workflow“ starten. Da
 - Die Kette belegt rund um die Uhr einen Runner. Das ist nur in öffentlichen Repos kostenlos; in einem privaten Repo wären die Freiminuten nach gut einem Tag weg.
 - GitHub pausiert geplante Workflows nach 60 Tagen ohne Aktivität im Repo, dann steht auch die Kette. Unter Actions wieder einschalten und einmal „Run workflow“.
 - Läuft gar kein Lauf länger als 12 h (GitHub-Störung, Workflow deaktiviert), gehen die Nachrichten dazwischen verloren, weil ntfy sie nur 12 h hält. Die Überwachung meldet das ab 10 h Rückstand, solange der Cron noch läuft.
+
+## Echter BTC-Kurs (Jahr 2027, Variante A)
+
+Derselbe Lauf der Action (`tools/online-sync.mjs`) holt höchstens alle 30 Minuten den BTC-Kurs in Euro von Kraken (öffentlich, ohne
+Schlüssel: `Ticker?pair=XBTEUR`; beim ersten Lauf und nach Lücken dazu Tages- und Wochenkerzen für Verlauf und Allzeithoch) und
+schreibt ihn in `state.json` unter `kurs`: `{ v, t, eur, days: { 'JJJJ-MM-TT': Kurs }, ath, athTag }` (400 Tage Verlauf, Tage in
+fester Zeit UTC+1). Das Spiel ruft nie selbst einen Ticker ab, es liest nur diesen Stand (`js/online.js` `kurs()`, `js/kurs.js`
+`kursInfo`). Ist der Stand älter als 36 Stunden (Ticker oder Action ausgefallen), tut das Spiel, als gäbe es keinen Kurs. Ein neues
+Allzeithoch ab dem 1.1.2027 hängt die Action einmal am Tag als Feed-Meldung an (`nickname: 'Bitcoin'`). Fällt der Ticker aus, bleibt
+der alte Stand stehen und der Merge der Nachrichten läuft normal weiter (Warnung im Log, kein roter Lauf).
+Test-Topics (`ONLINE_TOPIC=…`) holen keinen Kurs, außer mit `ONLINE_KURS=1`; `--check` fragt den Ticker nie.

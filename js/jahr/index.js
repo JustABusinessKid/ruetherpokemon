@@ -2,6 +2,9 @@
 // test/jahr/*): Sie hängt jeden Monat über js/jahr/kern.js ins Spiel. Fenster laut Plan; was innerhalb passiert (Teilfenster, Tage,
 // Termine der Missionen), steht in den Dateien des Monats. Monats-Agenten fassen diese Datei nie an.
 import { installMonth } from './kern.js';
+import './figuren.js'; // Fundament 2: Stefan und die Rubberts als Gegnertypen und Bosse, vor den Monaten
+import btc from './btc.js';
+import { KURS_AB } from '../kurs.js';
 import a01 from './m01-wallstreet/missionen.js';
 import b01 from './m01-wallstreet/welt.js';
 import a02 from './m02-alaaf/missionen.js';
@@ -39,4 +42,7 @@ export const MONATE = [
   { id: 'm12-lichterkrieg', name: 'Lichterkrieg mit den Rubberts', from: '2027-11-28', to: '2028-01-06', a: a12, b: b12 },
 ];
 for (const m of MONATE) installMonth(m);
+// Fundament 2: echter BTC-Kurs ab 1.1.2027 als Dauer-Baustein (intern: kein Monat des Plans, nicht in monate()). Nach den Monaten,
+// damit deren Shop-Kopfzeile und Spawn-Gewichte Vorrang haben.
+installMonth({ id: 'm00-kurs', name: 'BTC-Kurs', from: KURS_AB, to: '2099-12-31', intern: true, b: btc });
 export * from './kern.js';

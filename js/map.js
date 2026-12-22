@@ -86,6 +86,39 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
   // höchstens STEP_MAX; css/xmas.css lässt sie verblassen
   const stepLayer = L.layerGroup().addTo(map), STEP_M = 7, STEP_MAX = 14;
   const decoLayer = L.layerGroup().addTo(map); // Jahr 2027: Kartendeko und Fundstücke der Monate (setDeco)
+  const jahrLayer = L.layerGroup().addTo(map); // Jahr 2027: Arenen der Monate mit Ort (setJahrArenas), Ziele der Charter-Haunebu
+  // Jahr 2027: dunkle Karte mit Lichtkegel (setDark). Eine Leinwand über der ganzen Karte verdeckt alles außerhalb des Lichts; darauf
+  // leuchten die Augen der Rüther im Dunkeln (Viktor als grüne Wolke). dark = { r, farbe, inseln: [{ lat, lon, r }], augen, wolke } oder null
+  let dark = null, darkKey = '', darkCv = null, stopList = [], stopReady = () => true;
+  const lights = () => (!dark ? [] : [...(map.hasLayer(player) ? [{ lat: player.getLatLng().lat, lon: player.getLatLng().lng, r: dark.r }] : []), ...dark.inseln]);
+  const lit = p => !dark || lights().some(l => distance(l, p) <= l.r);
+  function drawDark() {
+    if (!darkCv) return;
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    if (darkCv.width !== w || darkCv.height !== h) { darkCv.width = w; darkCv.height = h; }
+    const g = darkCv.getContext('2d');
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(5, 6, 14, .97)';
+    g.fillRect(0, 0, w, h);
+    const z = map.getZoom(), spots = lights().map(l => { const p = map.latLngToContainerPoint([l.lat, l.lon]); return { x: p.x, y: p.y, r: Math.max(12, l.r / mPerPx(l.lat, z)) }; });
+    g.globalCompositeOperation = 'destination-out'; // Licht schneidet Löcher mit weichem Rand
+    for (const c of spots) { const f = g.createRadialGradient(c.x, c.y, c.r * 0.55, c.x, c.y, c.r); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 6.2832); g.fill(); }
+    g.globalCompositeOperation = 'source-over'; // warmer Schein in der Farbe des Monats
+    g.globalAlpha = 0.16; g.fillStyle = dark.farbe;
+    for (const c of spots) { g.beginPath(); g.arc(c.x, c.y, c.r * 0.8, 0, 6.2832); g.fill(); }
+    g.globalAlpha = 1;
+    if (!dark.augen) return;
+    for (const { s } of spawnMarkers) { // Augenpaar (bzw. Wolke) für jeden Rüther außerhalb des Lichts, in harten Pixeln
+      if (lit(s)) continue;
+      const p = map.latLngToContainerPoint([s.lat, s.lon]), x = Math.round(p.x), y = Math.round(p.y);
+      if (dark.wolke.includes(s.ruetherId)) { g.fillStyle = '#4E9A34'; g.fillRect(x - 12, y - 2, 14, 10); g.fillStyle = '#6FBF4A'; g.fillRect(x - 6, y - 8, 16, 12); g.fillStyle = '#8FD86A'; g.fillRect(x + 2, y - 4, 10, 8); }
+      else { g.fillStyle = 'rgba(242, 201, 76, .35)'; g.fillRect(x - 11, y - 5, 10, 10); g.fillRect(x + 1, y - 5, 10, 10); g.fillStyle = '#FFE9A8'; g.fillRect(x - 9, y - 3, 6, 6); g.fillRect(x + 3, y - 3, 6, 6); }
+    }
+  }
+  // Rüther außerhalb des Lichts sind nicht zu sehen und nicht antippbar (Klasse dark-out); Stops im Dunkeln verschwinden ganz
+  function darkMarkers() { for (const { s, m } of spawnMarkers) m.getElement()?.classList.toggle('dark-out', !lit(s)); }
   let steps = [], stepAt = null, stepN = 0, snowy = false;
   function footprint(pos) {
     if (!snowy || !pos) { stepAt = pos; return; }
@@ -127,6 +160,7 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
       const ll = [pos.lat, pos.lon];
       player.setLatLng(ll); pulse.setLatLng(ll);
       if (!map.hasLayer(player)) { pulse.addTo(map); player.addTo(map); }
+      if (dark) { this.setStops(stopList, stopReady); darkMarkers(); drawDark(); } // Jahr 2027: das Licht geht mit
       if (!centered) { map.setView(ll, zoom(pos.lat)); centered = true; }
       else if (following) map.panTo(ll, { animate: true, duration: 0.5 });
     },
@@ -137,6 +171,7 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
     setSpawns(spawns) {
       spawnLayer.clearLayers();
       spawnMarkers = spawns.map(s => ({ s, m: L.marker([s.lat, s.lon], { icon: spriteIcon(s.ruetherId, s.rarity, reachOf(s), s.skin), zIndexOffset: 1000 }).addTo(spawnLayer).on('click', () => onSpawnTap(s)) }));
+      if (dark) { darkMarkers(); drawDark(); }
     },
     // pos = Spielerposition oder null (keine Ortung: Kreis weg, Marker neutral)
     setReach(pos) {
@@ -150,12 +185,41 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
     },
     // readyFn(stop) -> bool: false = in Abkühlung (grau)
     setStops(stops, readyFn = () => true) {
+      stopList = stops; stopReady = readyFn;
       stopLayer.clearLayers();
       for (const s of stops) {
+        if (!lit(s)) continue; // Jahr 2027: dunkle Karte, Stops nur im Licht
         L.marker([s.lat, s.lon], { icon: stopIcon(readyFn(s)), zIndexOffset: 500 }).addTo(stopLayer).on('click', () => onStopTap?.(s));
       }
     },
     setArena(id, info) { arenaMarkers[id].setIcon(arenaIcon(info, id)); },
+    // Jahr 2027: Arenen der Monate mit Ort (list = [{ a: Arena mit lat/lon, info }]): Schild wie jede Arena, Tipp öffnet sie ohne Ortsprüfung
+    setJahrArenas(list = [], onTap = null) {
+      const key = JSON.stringify(list.map(x => [x.a.id, x.info]));
+      if (key === jahrLayer.key) return;
+      jahrLayer.key = key;
+      jahrLayer.clearLayers();
+      for (const { a, info } of list) L.marker([a.lat, a.lon], { icon: arenaIcon(info, a.id), zIndexOffset: 1500 }).addTo(jahrLayer).on('click', () => onTap?.(a));
+    },
+    // Jahr 2027: dunkle Karte mit Lichtkegel. cfg = { r (Meter um den Spieler), farbe, inseln: [{ lat, lon, r }], augen, wolke: [Rüther] }
+    // oder null (hell). Außerhalb des Lichts: Stops unsichtbar, Rüther nur als Augenpaar (wolke: grüne Wolke), nichts ist antippbar
+    // (die App fragt lit()).
+    setDark(cfg) {
+      const key = cfg ? JSON.stringify(cfg) : '';
+      if (key === darkKey) return;
+      darkKey = key;
+      dark = cfg ? { inseln: [], wolke: [], ...cfg } : null;
+      if (dark && !darkCv) {
+        darkCv = Object.assign(document.createElement('canvas'), { className: 'jahr-dark' }); el.appendChild(darkCv);
+        map.on('move zoom zoomend resize', drawDark);
+      }
+      if (darkCv) darkCv.classList.toggle('hidden', !dark);
+      el.classList.toggle('jahr-dunkel', !!dark);
+      this.setStops(stopList, stopReady);
+      darkMarkers();
+      drawDark();
+    },
+    lit,
     // Jahr 2027: Kartendeko und antippbare Fundstücke eines Monats. list = [{ id, lat, lon, html, cls, size, tap }]: html wird so
     // eingesetzt (kommt aus dem Code des Monats, nie von außen), size = Kantenlänge in px (Vorgabe 40), tap = antippbar (dann onTap(d)).
     // Ebene unter den Rüthern (zIndexOffset 300 bzw. 700 für Antippbares).
