@@ -181,7 +181,7 @@ test('Auswege wirken: abtrocknen, bis zur Öffnung warten, anderswo essen', () =
 test('Ankunft: Shuttle, Rezeption, Bändchen und Karte, aufs Zimmer, Jörg klopft, das Programm liegt da; davor gibt es nichts umsonst', () => {
   stelle({ versatz: 0 }); const T = spiel({ zeit: '20:00' }); T.v.ebene.verlaesst(); T.e.save = null;
   const o = T.welt.anreise(); assert.deepEqual([o.karte, T.welt.lage.zeit, T.s().band, K.hat(T.s(), 'zimmerkarte')], ['out', '14:00', 'ohne', 0]); assert.equal(T.welt.anreise(), null, 'nur einmal');
-  T.v = null; T.zeig('out', o.x + 0.5, o.y + 0.5); assert.match(T.welt.blatt.name, /Kalle/); T.waehle(/Einchecken/); T.welt.weiter();
+  T.v = null; T.zeig('out', o.x + 0.5, o.y + 0.5); assert.match(T.welt.blatt.name, /Kalle/); assert.ok(!T.welt.blatt.wahl.some(o => o.mission), 'wer keine Figur ist, bietet keine Mission an'); T.waehle(/Einchecken/); T.welt.weiter();
   assert.equal(T.s().an.hand, 'ankunft-koffer'); assert.match(T.welt.hud().ziel, /Rezeption/); T.setz('bossa'); T.welt.oeffneKarte('gastro-bossa'); assert.ok(T.welt.blatt.posten.every(p => p.aus || p.sats), 'ohne Bändchen nichts inklusive'); T.welt.zu();
   T.welt.reiseNach('lobby-palace.rezeption'); T.vor2(16); assert.match(T.welt.blatt?.text || '', /Rüther/); T.waehle(/Mit H/); assert.equal(T.s().band, 'blau'); T.waehle(/Zimmer/); assert.equal(K.hat(T.s(), 'zimmerkarte'), 1); assert.match(T.welt.blatt.text, /lange Hose/);
   T.waehle(/Page/); T.vor2(16); assert.ok(T.welt.kontext().orte.has(ZIMMER)); assert.match(T.welt.blatt.text, /Schwan/); T.waehle(/Koffer/); assert.ok(!K.hat(T.s(), 'ankunft-koffer')); assert.equal(T.welt.blatt.name, 'Jörg'); T.waehle(/Normalerweise/); T.welt.weiter();

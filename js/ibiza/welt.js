@@ -424,7 +424,7 @@ export function createWelt(env0) {
   };
   const zu = () => { if (blatt) { zeige(null); sichern(); } };
   function oeffneRede(quelle, extra = {}, fig = null) {
-    const k = kx({ f: quelle, ...extra }), n = quelle.rede?.length ? K.rede(quelle, k) : null, st = [...K.REG.starts.values()].filter(s => s.figur === quelle.id && K.missionOffen(s.id, k).ok);
+    const k = kx({ f: quelle, ...extra }), n = quelle.rede?.length ? K.rede(quelle, k) : null, st = [...K.REG.starts.values()].filter(s => s.figur && s.figur === quelle.id && K.missionOffen(s.id, k).ok);
     fertig(k);
     if (fig && W) { const u = fuehrer(); if (gehalten && gehalten !== fig) F.lasse(W, gehalten, L); if (!fig.lokal) F.halte(W, fig, L, u); gehalten = fig; } // sie bleibt stehen, solange man mit ihr spricht
     blatt = { art: 'rede', name: quelle.name || '', gesicht: quelle.gesicht || null, bild: quelle.bild || null, text: n?.sagt || extra.tut || quelle.text || '…', knoten: n, extra,
