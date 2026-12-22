@@ -10,30 +10,31 @@ const B = 'ibiza-welt/zimmer/';
 export const KLEIDUNG = {
   'zimmer-strohhut': { name: 'Strohhut', text: 'Schützt vor Sonne und vor Stil.', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.45 }, zeichne: { form: 'strohhut', farbe: '#F0D48A' }, preis: 600 },
   'zimmer-kappe': { name: 'Kappe „Playa“', text: 'Schirm nach vorn. Nach hinten nur unter Aufsicht.', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.65 }, zeichne: { form: 'kappe', farbe: '#E0634C' }, preis: 400 },
-  'zimmer-sombrero': { name: 'Sombrero XXL', text: 'Falsches Land, richtiger Schatten. Passt durch keine Tür gerade.', platz: 'kopf', tags: ['sonnenschutz', 'peinlich'], schutz: { sonne: 0.3 }, zeichne: { bild: `${B}k-sombrero` }, bild: `${B}k-sombrero`, preis: 900 },
-  'zimmer-fischerhut': { name: 'Fischerhut', text: 'Sieht nach Angeln aus. Geangelt wird am Buffet.', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.55 }, zeichne: { bild: `${B}k-fischerhut` }, bild: `${B}k-fischerhut`, preis: 500 },
-  'zimmer-saunahut': { name: 'Saunahut', text: 'Filz. Hält den Kopf kühl, sagt der Saunameister. Er trägt keinen.', platz: 'kopf', tags: ['badesachen'], zeichne: { bild: `${B}k-saunahut` }, bild: `${B}k-saunahut`, preis: 350 },
+  'zimmer-sombrero': { name: 'Sombrero XXL', text: 'Falsches Land, richtiger Schatten. Passt durch keine Tür gerade.', platz: 'kopf', tags: ['sonnenschutz', 'peinlich'], schutz: { sonne: 0.3 }, zeichne: { bild: `${B}k-sombrero` }, preis: 900 },
+  'zimmer-fischerhut': { name: 'Fischerhut', text: 'Sieht nach Angeln aus. Geangelt wird am Buffet.', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.55 }, zeichne: { bild: `${B}k-fischerhut` }, preis: 500 },
+  'zimmer-saunahut': { name: 'Saunahut', text: 'Filz. Hält den Kopf kühl, sagt der Saunameister. Er trägt keinen.', platz: 'kopf', tags: ['badesachen'], zeichne: { bild: `${B}k-saunahut` }, preis: 350 },
   'zimmer-sonnenbrille': { name: 'Sonnenbrille', text: 'Macht alles dunkler. Auch den Kater.', platz: 'augen', tags: ['sonnenbrille'], zeichne: { form: 'brille', farbe: '#F2C94C' }, preis: 450 },
   'zimmer-designerbrille': { name: 'Designer-Sonnenbrille', text: 'Kostet mehr als die Minibar. Sieht aus wie die für 450.', platz: 'augen', tags: ['sonnenbrille', 'schick'], zeichne: { form: 'brille', farbe: '#FFFFFF' }, euro: 120, safe: true },
-  'zimmer-taucherbrille': { name: 'Taucherbrille', text: 'Unter Wasser sieht man alles. Vor allem Beine.', platz: 'augen', tags: ['badesachen'], zeichne: { bild: `${B}k-taucherbrille` }, bild: `${B}k-taucherbrille`, preis: 400 },
+  'zimmer-taucherbrille': { name: 'Taucherbrille', text: 'Unter Wasser sieht man alles. Vor allem Beine.', platz: 'augen', tags: ['badesachen'], zeichne: { bild: `${B}k-taucherbrille` }, preis: 400 },
   'zimmer-hemd': { name: 'Leinenhemd', text: 'Knittert schon beim Ansehen. Gilt hier als schick.', platz: 'oben', tags: ['schick'], zeichne: { form: 'hemd', farbe: '#9fd0ea' }, preis: 900 },
   'zimmer-weisseshemd': { name: 'Weißes Hemd', text: 'Für die Weiße Nacht. Bis zum ersten Rotwein.', platz: 'oben', tags: ['schick', 'weiss'], zeichne: { form: 'hemd', farbe: '#FFFFFF' }, preis: 1000 },
-  'zimmer-hawaiihemd': { name: 'Hawaiihemd', text: 'Papageien. Sehr viele Papageien.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-hawaiihemd` }, bild: `${B}k-hawaiihemd`, preis: 700 },
-  'zimmer-shirt-insel': { name: 'Souvenir-Shirt „Falsche Insel“', text: 'Aufdruck von der Nachbarinsel. Deshalb halber Preis.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-shirt-insel` }, bild: `${B}k-shirt-insel`, preis: 500 },
-  'zimmer-shirt-70': { name: 'Shirt „Plus 70 Prozent“', text: 'Ein Pfeil nach oben. Christian hat drei davon bestellt.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-shirt-70` }, bild: `${B}k-shirt-70`, preis: 700 },
-  'zimmer-bademantel': { name: 'Bademantel', text: 'Weiß, flauschig, mit Wappen. Außerhalb des Spas eine Aussage.', platz: 'oben', tags: ['badesachen', 'weiss'], zeichne: { bild: `${B}k-bademantel` }, bild: `${B}k-bademantel`, preis: 1500 },
-  'zimmer-kittel': { name: 'Kittel der Putzkolonne', text: 'Mit Namensschild: „Conchi“. Wer ihn trägt, wird nach dem Weg gefragt.', platz: 'oben', tags: ['kittel'], zeichne: { bild: `${B}k-kittel` }, bild: `${B}k-kittel` },
+  'zimmer-hawaiihemd': { name: 'Hawaiihemd', text: 'Papageien. Sehr viele Papageien.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-hawaiihemd`, farbe: '#E0634C' }, preis: 700 },
+  'zimmer-shirt-insel': { name: 'Souvenir-Shirt „Falsche Insel“', text: 'Aufdruck von der Nachbarinsel. Deshalb halber Preis.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-shirt-insel`, farbe: '#F6E278' }, preis: 500 },
+  'zimmer-shirt-70': { name: 'Shirt „Plus 70 Prozent“', text: 'Ein Pfeil nach oben. Christian hat drei davon bestellt.', platz: 'oben', tags: ['peinlich'], zeichne: { bild: `${B}k-shirt-70`, farbe: '#2B3A5C' }, preis: 700 },
+  'zimmer-bademantel': { name: 'Bademantel', text: 'Weiß, flauschig, mit Wappen. Außerhalb des Spas eine Aussage.', platz: 'oben', tags: ['badesachen', 'weiss'], zeichne: { bild: `${B}k-bademantel`, farbe: '#FCFAF3' }, preis: 1500 },
+  'zimmer-kittel': { name: 'Kittel der Putzkolonne', text: 'Mit Namensschild: „Conchi“. Wer ihn trägt, wird nach dem Weg gefragt.', platz: 'oben', tags: ['kittel'], zeichne: { bild: `${B}k-kittel`, farbe: '#96C8E2' } },
   'zimmer-polo': { name: 'Poloshirt in Hausfarben', text: 'Restposten. Sieht aus wie Dienstkleidung. Ist keine.', platz: 'oben', tags: ['kittel'], zeichne: { form: 'hemd', farbe: '#28282F' }, preis: 600 },
-  'zimmer-sakko': { name: 'Leinensakko', text: 'Für Leute, die im Urlaub Termine haben.', platz: 'oben', tags: ['schick'], zeichne: { bild: `${B}k-sakko` }, bild: `${B}k-sakko`, euro: 160, safe: true },
+  'zimmer-sakko': { name: 'Leinensakko', text: 'Für Leute, die im Urlaub Termine haben.', platz: 'oben', tags: ['schick'], zeichne: { bild: `${B}k-sakko`, farbe: '#D6BE96' }, euro: 160, safe: true },
   'zimmer-hose': { name: 'Lange Hose', text: 'Für den Dresscode. Bei 30 Grad eine Charakterfrage.', platz: 'beine', tags: ['lange-hose'], zeichne: { form: 'hose', farbe: '#28282F' }, preis: 800 },
   'zimmer-weissehose': { name: 'Weiße Leinenhose', text: 'Lang, weiß, durchsichtig bei Gegenlicht.', platz: 'beine', tags: ['lange-hose', 'weiss', 'schick'], zeichne: { form: 'hose', farbe: '#FFFFFF' }, preis: 1100 },
-  'zimmer-badehose': { name: 'Badehose', text: 'Mit Flamingos. Trocknet nie ganz.', platz: 'beine', tags: ['badesachen'], zeichne: { bild: `${B}k-badehose` }, bild: `${B}k-badehose`, preis: 500 },
+  'zimmer-badehose': { name: 'Badehose', text: 'Mit Flamingos. Trocknet nie ganz.', platz: 'beine', tags: ['badesachen'], zeichne: { bild: `${B}k-badehose` }, preis: 500 },
   'zimmer-flipflops': { name: 'Flip-Flops', text: 'Man hört dich kommen.', platz: 'fuss', tags: ['badesachen'], zeichne: { form: 'schuhe', farbe: '#3FC1B0' }, preis: 300 },
   'zimmer-schuhe': { name: 'Lederschuhe', text: 'Geschlossen. Im August.', platz: 'fuss', tags: ['schick'], zeichne: { form: 'schuhe', farbe: '#6B4A2A' }, euro: 90 },
   'zimmer-schirm': { name: 'Regenschirm', text: 'Mit Hotelwappen. Hält den halben Regen ab.', platz: 'hand', schutz: { nass: 0.25 }, zeichne: { form: 'schirm', farbe: '#E0634C' }, preis: 500 },
-  'zimmer-schwimmring': { name: 'Schwimmring', text: 'Flamingo. Um den Bauch oder um den Hals, je nach Tagesform.', platz: 'hand', tags: ['badesachen'], zeichne: { bild: `${B}k-schwimmring` }, bild: `${B}k-schwimmring`, preis: 450 },
+  'zimmer-schwimmring': { name: 'Schwimmring', text: 'Flamingo. Um den Bauch oder um den Hals, je nach Tagesform.', platz: 'hand', tags: ['badesachen'], zeichne: { bild: `${B}k-schwimmring` }, preis: 450 },
   'zimmer-strandball': { name: 'Strandball', text: 'Hält bis zum ersten Engländer.', platz: 'hand', zeichne: { form: 'ball', farbe: '#F2994A' }, preis: 250 },
 };
+for (const [id, D] of Object.entries(KLEIDUNG)) D.bild = `${B}i-${id.slice(7)}`; // Symbol für Tasche, Laden und Garderobe (zeichne ist das Stück an der Figur; farbe färbt den Körper beim Sitzen)
 const peinlichText = { familie: 'Die Familie schaut. Genommen wird es trotzdem.', kraemer: '„Oh. Das hätten wir auch fast gekauft.“', englaender: '„Cheers, mate!“ Das Geschenk kreist schon.', personal: '„Für mich? Das dürfen wir eigentlich nicht.“ Eingesteckt ist es schnell.' };
 export const SACHEN = {
   'zimmer-sonnencreme': { name: 'Sonnencreme LSF 50', text: 'Weiß wie die Wand. Hält drei Stunden, bis zum nächsten Wasser.', stapel: 3, bild: `${B}d-sonnencreme`,
@@ -144,7 +145,7 @@ export const karten = {
 
 // ---------- Sammlung: Garderobe ----------
 export const sammlungen = {
-  'zimmer-garderobe': { name: 'Garderobe', text: 'Jedes Kleidungsstück der Anlage, einmal besessen.', bild: `${B}k-hawaiihemd`,
+  'zimmer-garderobe': { name: 'Garderobe', text: 'Jedes Kleidungsstück der Anlage, einmal besessen.', bild: `${B}i-hawaiihemd`,
     eintraege: Object.entries(KLEIDUNG).map(([id, D]) => ({ id, name: D.name, text: D.text, bild: D.bild, hinweis: id === 'zimmer-kittel' ? 'Hängt an einem Wagen auf dem Flur.' : D.euro ? 'In der Boutique am Strand. In Euro.' : D.tags?.includes('badesachen') ? 'Am Strand oder im Spa.' : 'In einem der Läden.' })),
     belohnung: [{ ab: 3, text: 'Drei Stücke: Kassenbon-Bonus', wirkung: { sats: 300 } }, { ab: 6, text: 'Sechs Stücke: Stammkunde (10 Prozent zurück)', wirkung: { tagebuch: 'Stammkunde im Laden. Man kennt die Größe.', ruf: { personal: 2 } } },
       { ab: 12, text: 'Zwölf Stücke: zwei Gutscheine', wirkung: { gib: { 'zimmer-gutschein': 2 } } }, { alle: true, text: 'Alles anprobiert', wirkung: { sats: 3000, ruf: { personal: 5 }, tagebuch: 'Die ganze Kollektion. Ramona ist stolz.' } }] },
@@ -231,7 +232,8 @@ export const punkte = [
 export const orte = {
   shop: { offen: [['09:00', '22:00']], zu: 'Der Laden hat zu. Geöffnet von neun bis zehn.', zugang: [{ wenn: { ohne: ['nass'] }, sonst: 'Tropfnass in den Laden? Erst abtrocknen.', wer: 'zimmer-verkauf' }],
     klang: [{ musik: { bpm: 104, noten: [64, 67, 71, 67, 62, 66, 69, 66], form: 'triangle', laut: 0.22 } }] },
+  'nassau.boutique': { offen: [['11:00', '22:00']], zu: 'Die Boutique öffnet um elf. In Euro.' },
   'shop-wi': { offen: [['09:00', '22:00']], zu: 'Der Laden hat zu. Geöffnet von neun bis zehn.', zugang: [{ wenn: { ohne: ['nass'] }, sonst: 'Mit nassen Sachen nicht an die Ware.', wer: 'zimmer-verkauf-wi' }],
     klang: [{ musik: { bpm: 112, noten: [60, 64, 67, 72, 67, 64], form: 'triangle', laut: 0.22 } }] },
 };
-export const umkleiden = ['shop.mode', 'shop-wi.mode', 'spa.umkleide', 'nassau.boutique'];
+export const umkleiden = ['shop', 'shop-wi', 'spa.umkleide', 'nassau.boutique'];

@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „zimmer“: gemeinsame Helfer der Teile (Zuhause, Shops, Rezeption, Zentropia, Handtuch-Tiere).
 // Der eigene Teil im Spielstand (k.s.pakete.zimmer) hält, was sich nicht als Merker sagen lässt: Schrank, Safe-Inhalt, Spind, Minibar.
 // Alles Einfache steht als Merker „zimmer-…“ in k.s.flags (so können Bedingungen in den Daten danach fragen).
-import { REG, wirke, gib, nimm, hat, trage, lege, hhmm } from '../kern.js';
+import { REG, wirke, gib, nimm, trage, lege } from '../kern.js';
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const zahlen = (o, ok, max = 99) => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([k, v]) => ok(k) && Number.isFinite(+v) && +v >= 1).slice(0, 60).map(([k, v]) => [k, Math.min(max, Math.floor(+v))]));
@@ -19,9 +19,11 @@ export const m = (k, key) => k.s.flags[`zimmer-${key}`];
 export const zahl = (k, key) => +k.s.flags[`zimmer-${key}`] || 0;
 export const setze = (k, key, v) => { if (v == null || v === false || v === 0 || v === '') delete k.s.flags[`zimmer-${key}`]; else k.s.flags[`zimmer-${key}`] = v; };
 export const sag = (k, text) => { if (text) k.meld.push({ art: 'text', text }); };
+// Zeitpunkt als Zahl (Urlaubstag und Minute), jetzt plus x Minuten · seit(k, 'karte-weg') = Urlaubsminuten seit diesem Merker (negativ: liegt noch vor uns)
+export const stempel = (k, plus = 0) => k.l.tag * 2000 + Math.floor(k.l.min + plus);
+export const seit = (k, key) => { const v = zahl(k, key), t = Math.floor(v / 2000); return v ? (k.l.tag - t) * 1140 + Math.floor(k.l.min) - (v - t * 2000) : 0; };
 export const imZimmer = k => !!k.s.flags.zimmer && k.orte.has(k.s.flags.zimmer);
 export const sats = k => k.env?.sats?.get?.() ?? 0;
-export const uhr = k => hhmm(k.l.min);
 export const ding = id => REG.dinge.get(id);
 export const mit = (k, wer) => k.team.includes(wer);
 export const ordnung = (k, d) => setze(k, 'ordnung', Math.max(1, Math.min(100, (m(k, 'ordnung') == null ? 80 : zahl(k, 'ordnung')) + d)));
@@ -55,4 +57,3 @@ export function schenke(k, id, wert = 2, texte = {}) {
   sag(k, texte[kreis] || `${f.name || 'Jemand'} freut sich. Sichtlich.`);
   return true;
 }
-export const hatNoch = (k, id) => hat(k.s, id) > 0;

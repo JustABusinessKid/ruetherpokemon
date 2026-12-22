@@ -3,7 +3,7 @@
 // verändert sich: Ordnung, Minibar, frische Handtücher und das Handtuch-Tier hängen daran, ob die Putzkolonne durch war und was auf dem
 // Kopfkissen lag. Auf den Fluren: fremde Türen bleiben zu, hinter manchen hört man etwas (Sammlung Flurfunk).
 import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon } from '../kern.js';
-import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, lagere, hole, ding, kleider } from './gemein.js';
+import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
 import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
 import { DUSCH_REDE, terminTakt } from './spa.js';
@@ -41,7 +41,7 @@ function schlaf(k) {
   const pegel = k.s.heute.max.pegel || 0, late = !!m(k, 'late');
   let um = late ? '10:00' : m(k, 'weckruf') || null;
   if (!um && pegel >= 60) { um = '09:15'; setze(k, 'verschlafen', 1); }
-  setze(k, 'bett', 1);
+  setze(k, 'bett', 1); P(k).tag = k.l.tag;
   wirke({ tagebuch: late ? 'Ins Bett. Morgen wird ausgeschlafen.' : um === '09:15' ? 'Ins Bett gefallen. Ohne Weckruf.' : 'Ins eigene Bett.', schlafe: um || true }, k);
 }
 function neuerTag(k) {
@@ -52,6 +52,7 @@ function neuerTag(k) {
     wirke({ ruf: { [kreis]: 2 * zahl(k, `post-${kreis}`) }, laune: 3, tagebuch: kreis === 'kraemer' ? 'Die Postkarte ist angekommen. Krämers haben sie an die Kasse der Apotheke gehängt.' : 'Die Postkarte ist angekommen. Sie hängt jetzt am Kühlschrank auf der Schanze.' }, k);
     setze(k, `post-${kreis}`, null);
   }
+  if (zahl(k, 'rechnung') >= 3000) wirke({ ruf: { personal: -1 }, tagebuch: `Unter der Tür liegt ein Umschlag: Zimmerrechnung, ${zahl(k, 'rechnung')} Sats. Unterstrichen.` }, k);
   if (!m(k, 'bett')) return;
   setze(k, 'bett', null);
   if (direkt) {
@@ -62,14 +63,15 @@ function neuerTag(k) {
     if (m(k, 'late')) { plus += 15; text.push('Ausgeschlafen bis zehn. Das Frühstück ist fast vorbei.'); }
     else if (m(k, 'verschlafen')) text.push('Verschlafen. Kein Weckruf, zu viel Pegel.');
     else if (m(k, 'weckruf')) text.push(`Der Weckruf. Es ist ${m(k, 'weckruf')}.`);
-    if (rnd(k.l.tag, 3104) < (WT[k.l.wt] === 'so' ? 0.5 : 0.3)) { // nebenan wurde gefeiert
+    if (m(k, 'ruhe')) text.push('Nebenan war es still. Der Brief der Rezeption hat gewirkt.');
+    else if (rnd(k.l.tag, 3104) < (WT[k.l.wt] === 'so' ? 0.5 : 0.3)) { // nebenan wurde gefeiert
       if (hat(s, 'zimmer-ohrstoepsel')) text.push('Nebenan wurde gesungen. Mit Ohrstöpseln ein Gerücht.');
       else { plus -= 12; setze(k, 'laerm', k.l.tag); text.push('Nebenan wurde bis vier gesungen. Die Rezeption sollte das wissen.'); }
     }
     wirke({ erholung: plus, kater: -6, tagebuch: text.join(' ') || 'Im eigenen Bett geschlafen.' }, k);
     sag(k, text.join(' '));
   }
-  for (const key of ['late', 'verschlafen', 'kissen']) setze(k, key, null);
+  for (const key of ['late', 'verschlafen', 'kissen', 'ruhe']) setze(k, key, null);
   ordnung(k, -18);
 }
 // Wer mit Pegel unterwegs ist, verliert beim Wechsel der Tagesphase gern die Zimmerkarte (je Urlaubstag und Phase fest; die Hülle aus dem Laden schützt)
@@ -80,11 +82,10 @@ function kartenPech(k) {
 }
 export function verliereKarte(k) {
   if (!nimm(k.s, 'zimmerkarte', 1)) return;
-  setze(k, 'karte-weg', k.l.tag * 2000 + Math.floor(k.l.min)); // Tag und Minute: das Fundbüro braucht eine Weile
+  setze(k, 'karte-weg', stempel(k)); // das Fundbüro braucht eine Weile (rezeption.js)
   wirke({ zaehle: 'zimmer-karte-weg', tagebuch: 'Irgendwo ist die Zimmerkarte geblieben.' }, k);
   sag(k, 'Irgendetwas fehlt in der Tasche.');
 }
-export const kartenAlter = k => { const v = zahl(k, 'karte-weg'); return v ? (k.l.tag - Math.floor(v / 2000)) * 1140 + Math.floor(k.l.min) - (v % 2000) : 0; }; // Urlaubsminuten seit dem Verlust
 // Filmriss (Pegel über 92): Am Abend wurde eine Runde geschmissen. Was im Safe lag, liegt noch da.
 function filmriss(k) {
   const weg = Math.min(1000, Math.round(sats(k) * 0.1 / 50) * 50);
@@ -101,6 +102,8 @@ function umgezogen(k) {
   wirke({ zaehle: 'zimmer-oeffentlich', laune: -1, tagebuch: 'Mitten im Gang umgezogen. Es gab Zuschauer.' }, k);
   sag(k, 'Umgezogen, wo alle zuschauen. Im Zimmer oder in der Umkleide geht das ohne Publikum.');
 }
+// Geduscht hat nur, wer dabei war: Kommt Viktor erst nach der Dusche ins Team, zählt sie für ihn nicht
+const duschFrage = k => { if (mit(k, 'viktor') && m(k, 'ohne-viktor')) { delete k.s.zust['zimmer-geduscht']; setze(k, 'ohne-viktor', null); } };
 function balkonSturm(k) {
   if (!zahl(k, 'tuch-balkon') || !(k.l.wetter.regen || k.l.wetter.flut) || k.s.einmal['zimmer-sturm'] === k.l.tag) return;
   k.s.einmal['zimmer-sturm'] = k.l.tag;
@@ -108,10 +111,13 @@ function balkonSturm(k) {
 }
 export const on = {
   tag: neuerTag,
-  minute(k) { putzTakt(k); terminTakt(k); balkonSturm(k); umgezogen(k); },
+  minute(k) { duschFrage(k); putzTakt(k); terminTakt(k); balkonSturm(k); umgezogen(k); },
   phase: kartenPech,
   ort(k, ort) {
+    duschFrage(k);
+    if (!imZimmer(k)) setze(k, 'drin', null);
     if (ort !== k.s.flags.zimmer) return;
+    if (hat(k.s, 'zimmerkarte')) setze(k, 'drin', 1); // wer drin ist, darf sich drin bewegen, auch wenn die Karte danach im Safe liegt
     if (m(k, 'gemacht')) { setze(k, 'gemacht', null); sag(k, `Das Zimmer ist gemacht. Auf dem Bett: ${TIER[m(k, 'tier')]?.name || 'ein gefaltetes Handtuch. Kein Tier'}.`); }
     else if (ordnungVon(k) < 30 && k.s.einmal['zimmer-chaos'] !== k.l.tag) { k.s.einmal['zimmer-chaos'] = k.l.tag; sag(k, 'Das Zimmer sieht aus wie Michas Laden nach dem Sale.'); }
   },
@@ -199,7 +205,7 @@ export const karten = {
     bar('riegel', 'Schokoriegel', '200 Sats aufs Zimmer. Angetaut.', 1, { satt: 6, laune: 4 }, 200),
     bar('linsen', 'Schokolinsen', 'Ramona hat nachgefüllt. Haltbar bis 2019.', 1, { gib: { 'zimmer-linsen': 2 } }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-linsen'] || 0) < 1, { team: 'ramona' }] }),
     bar('gruss', 'Gruß vom Haus', 'Ein Obstteller. Steht einfach da. Das Personal mag dich.', 1, { satt: 10, laune: 5 }, 0, { versteckt: true, wenn: [k => (P(k).bar['zimmer-mb-gruss'] || 0) < 1, { ruf: { personal: 10 } }] })] },
-  'zimmer-service': { name: 'Zimmerservice', ort: '@zimmer', warte: 9, ruf: 'personal', art: 'essen', bringt: ['kellner'], text: 'Die Karte liegt in einer Ledermappe. Bezahlt wird an der Tür.', warteText: 'Die Küche ist informiert. Der Weg ist weit.', posten: [
+  'zimmer-service': { name: 'Zimmerservice', ort: '@zimmer', warte: 9, ruf: 'personal', art: 'essen', bringt: ['page'], text: 'Die Karte liegt in einer Ledermappe. Bezahlt wird an der Tür.', warteText: 'Die Küche ist informiert. Der Weg ist weit.', posten: [
     dienst('fruehstueck', 'Frühstück ans Bett', 'Rührei, Brötchen, Kaffee, eine Rose. Bis elf.', 1200, { satt: 45, kater: -15, laune: 6, tagebuch: 'Frühstück ans Bett. Die Schlange vor dem La Sal stand ohne uns.' }, { wenn: { zeit: ['06:30', '11:00'] }, sperre: 'Frühstück gibt es bis elf. Oder die Rechnung ist offen.' }),
     { id: 'zimmer-zs-gutschein', name: 'Frühstück ans Bett (Gutschein)', text: 'Die Rezeption zahlt. Bis elf.', kostet: { 'zimmer-gutschein': 1 }, wenn: { zeit: ['06:30', '11:00'] }, sperre: 'Frühstück gibt es bis elf.', versteckt: true, wirkung: { satt: 45, kater: -15, laune: 8 } },
     dienst('sandwich', 'Club-Sandwich', 'Drei Etagen, ein Spieß, Pommes im Körbchen.', 900, { satt: 38, laune: 3 }),
@@ -271,7 +277,7 @@ export const punkte = [
   raum('minibar', { platz: 'minibar', name: 'Minibar', zeichen: 'glas', klein: true, tun: { karte: 'zimmer-minibar' } }),
   raum('safe', { platz: 'safe', name: 'Safe', zeichen: 'safe', klein: true, ohneMerk: true, rede: [
     { wenn: { flag: 'zimmer-safe-zu' }, sagt: 'Der Safe ist gesperrt. Drei falsche Codes. Die Haustechnik kommt über die Rezeption.' },
-    { wenn: { nicht: { flag: 'zimmer-safe-code' } }, sagt: 'Der Safe steht offen und ist leer. Erst einen Code wählen. Und merken: Der Safe merkt ihn sich, du musst es auch.', wahl: [
+    { wenn: { nicht: { flag: 'zimmer-safe-code' } }, sagt: k => `Der Safe steht offen. ${zahl(k, 'safe') || Object.keys(P(k).safe).length ? safeInhalt(k) : 'Er ist leer.'} Erst einen Code wählen. Und merken: Der Safe merkt ihn sich, du musst es auch.`, wahl: [
       ...CODES.map(c => ({ text: c, wirkung: { flag: { 'zimmer-safe-code': c } }, weiter: 'offen' })), { text: 'Später' }] },
     { sagt: k => (aktivVon(k.s).some(z => z === 'betrunken' || z === 'voll') ? 'Der Safe ist zu. Die Ziffern tanzen. Welcher Code war es?' : 'Der Safe ist zu. Welcher Code war es?'), wahl: [
       ...CODES.flatMap(c => [{ text: k => tanzt(k, c), wenn: k => m(k, 'safe-code') === c, wirkung: { flagWeg: 'zimmer-safe-fehl' }, weiter: 'offen' }, { text: k => tanzt(k, c), wenn: k => m(k, 'safe-code') !== c, wirkung: falsch, sagt: k => k.zt }]), { text: 'Lieber nicht raten' }] },
@@ -320,6 +326,12 @@ export const punkte = [
       ...[['05:30', 'Hildegard-Zeit'], ['06:45', 'vor dem Frühstück'], ['08:30', 'ausgeschlafen']].map(([z, t]) => ({ text: `${z} (${t})`, wirkung: { flag: { 'zimmer-weckruf': z } }, sagt: `Weckruf um ${z}. Jeden Morgen, bis du ihn abbestellst.` })),
       { text: 'Abbestellen', wenn: { flag: 'zimmer-weckruf' }, wirkung: { flagWeg: 'zimmer-weckruf' }, sagt: 'Kein Weckruf mehr. Auf eigene Gefahr.' }, { text: 'Auflegen' }] }] }),
   raum('schild', { at: [3, 16], name: 'Türschild', zeichen: 'tuer', klein: true, ohneMerk: true, rede: [{ sagt: k => (m(k, 'dnd') ? 'Das Schild „Bitte nicht stören“ hängt draußen.' : 'Am Türgriff innen hängt das Schild „Bitte nicht stören“.'), wahl: [...SCHILD, { text: 'Weiter' }] }] }),
+  // Was man dem Zimmer ansieht: Sachen auf dem Boden, Trinkgeld und Schokotaler auf dem Kissen
+  raum('chaos-1', { at: [2, 19], passiv: true, bild: `${B}z-haufen`, wenn: k => ordnungVon(k) < 60 }),
+  raum('chaos-2', { at: [2.1, 22], passiv: true, bild: `${B}z-tuete`, wenn: k => ordnungVon(k) < 45 }),
+  raum('chaos-3', { at: [2, 16.6], passiv: true, bild: `${B}z-koffer`, wenn: k => ordnungVon(k) < 30 }),
+  raum('kissengeld', { at: [0.7, 21.2], passiv: true, bild: `${B}z-geld`, wenn: { flag: { 'zimmer-tip': 1 } } }),
+  raum('schokotaler', { at: [1.7, 20.4], passiv: true, bild: `${B}z-taler`, wenn: { flag: 'zimmer-hupferl' } }),
   raum('tuch-haengt', { at: [2, 25], passiv: true, zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-balkon' } }),
   { id: 'zimmer-dnd-schild', karte: 'wing-3000', at: [4, 15], passiv: true, bild: `${B}z-dnd`, wenn: { flag: 'zimmer-dnd' } },
   { id: 'zimmer-tuch-unten', karte: 'out', at: [73, 119], name: 'Ein Handtuch im Beet', zeichen: 'lupe', zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-unten' },
@@ -329,6 +341,6 @@ export const punkte = [
   { id: 'zimmer-aufzug-wi', ort: 'savina.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', ohneMerk: true, rede: AUFZUG },
 ];
 export const orte = {
-  'kind:zimmer': { dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { hat: 'zimmerkarte' }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
-  'kind:zimmerfluegel': { klang: [{ rauschen: { laut: 0.1, tief: 260 } }] },
+  'kind:zimmer': { offen: [['05:30', '00:30']], zu: 'Zu.', dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { eins: [{ hat: 'zimmerkarte' }, { flag: 'zimmer-drin' }] }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu. Ersatz gibt es an der Rezeption.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
+  'kind:zimmerfluegel': { offen: [['05:30', '00:30']], zu: 'Der Flügel ist zu.', klang: [{ rauschen: { laut: 0.1, tief: 260 } }] },
 };

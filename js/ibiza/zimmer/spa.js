@@ -45,7 +45,7 @@ const ANW = [
 const termin = k => (m(k, 'termin-was') && m(k, 'termin-tag') === k.l.tag ? { was: m(k, 'termin-was'), um: zahl(k, 'termin-um'), A: ANW.find(a => a.id === m(k, 'termin-was')) } : null);
 const status = k => { const t = termin(k); return !t ? null : k.l.min < t.um - 5 ? 'frueh' : k.l.min <= t.um + 25 ? 'jetzt' : 'spaet'; };
 function buche(k, A) {
-  const um = Math.ceil((k.l.min + 15 + Math.min(40, k.zaehle('spa') * 5) + zahl(k, 'noshow') * 30) / 30) * 30;
+  const um = Math.min(1230, Math.ceil((k.l.min + 15 + Math.min(40, k.zaehle('spa') * 5) + Math.min(2, zahl(k, 'noshow')) * 30) / 30) * 30); // spätestens 20:30, das Spa schließt um neun
   setze(k, 'termin-was', A.id); setze(k, 'termin-um', um); setze(k, 'termin-tag', k.l.tag);
   k.zt = `${A.name}: ${hhmm(um)}, Behandlungsraum ${A.raum}. Bitte geduscht und pünktlich. Wer zu spät kommt, hat bezahlt.`;
 }
@@ -165,7 +165,7 @@ const anwendung = A => [`zimmer-a-${A.id}`, { form: 'dauer', name: A.name, text:
   ende: [{ wirkung: { ...A.ende, ...S('anwendung'), zaehle: 'zimmer-anwendung', tagebuch: `${A.name} im Zentropia.` } }, { wirkung: k => { terminWeg(k); setze(k, 'noshow', null); } }], abbruch: [{ wirkung: { laune: -2, sagt: 'Mittendrin aufgestanden. Die Masseurin schaut dir nach.' } }, { wirkung: terminWeg }] }];
 export const aktivitaeten = {
   'zimmer-duschen': { form: 'dauer', name: 'Duschen', text: 'Wasser von oben.', haltung: 'steht', min: 6, sek: 3, wirkt: { kater: -40, erholung: 20 },
-    ende: [{ wirkung: { zustand: { 'zimmer-geduscht': 180 }, ende: [...WASCH, 'zimmer-verschwitzt'], zaehle: 'zimmer-dusche', effekt: { art: 'spritzt', gruppe: true } } },
+    ende: [{ wirkung: k => setze(k, 'ohne-viktor', k.team.includes('viktor') ? null : 1) }, { wirkung: { zustand: { 'zimmer-geduscht': 180 }, ende: [...WASCH, 'zimmer-verschwitzt'], zaehle: 'zimmer-dusche', effekt: { art: 'spritzt', gruppe: true } } },
       { wenn: { zustand: 'zimmer-aufgeheizt' }, wirkung: { ende: 'zimmer-aufgeheizt', zustand: { 'zimmer-abgekuehlt': 20 }, sagt: 'Kalt abgebraust. Zählt als Abkühlen.' } },
       { wenn: { hat: 'handtuch' }, wirkung: { nass: 15 } }, { wenn: { nicht: { hat: 'handtuch' } }, wirkung: { nass: 60, sagt: 'Kein Handtuch dabei. Lufttrocknen.' } }] },
   'zimmer-sauna': { form: 'dauer', name: 'Sauna', text: 'Neunzig Grad. Niemand redet.', ort: 'spa.sauna', haltung: 'sitzt', min: 15, sek: 6, wirkt: { erholung: 24, kater: -30, satt: -10, pegel: -12 },
