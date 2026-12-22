@@ -665,7 +665,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     hudX();
     goalN.classList.toggle('done', o.done >= o.min);
     const left = st.timeLimit == null ? Infinity : st.timeLimit - st.time;
-    setText(timeEl, left === Infinity ? 'Keine Eile' : mmss(left));
+    setText(timeEl, left === Infinity ? st.mission.ohneUhr || 'Keine Eile' : mmss(left));
     timeEl.classList.toggle('low', left < 30_000);
     const note = noteText();
     setText(noteEl, note);
@@ -791,7 +791,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     cardEl.innerHTML = `<p class="q-card-place">${esc(m.place)}</p><h2>${esc(m.name)}</h2>`
       + `<p class="q-card-var">${where}<b>Variante: ${esc(v.name)}.</b> ${esc(v.desc)}</p><p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-melee">${esc(m.nofight ? (m.fines ? 'Festquatschen kostet Zeit, ein Ranger kostet Sats.' : 'Erwischt kostet Zeit, nicht Leben.') : MELEE_HINT)}</p>${warn}`
       + `<div class="q-card-team">${st.units.map(u => `<img class="r-${esc(u.rarity)}" src="${face(u.id)}" alt="${esc(short(u.id))}">`).join('')}</div>`
-      + `<p class="q-card-meta">${esc(m.objective.label)} · ${st.timeLimit == null ? 'Keine Eile' : mmss(st.timeLimit)}${solo}${coop ? ` · Koop mit ${esc(coop.partner.name)}` : ''}</p><button class="primary q-go">Los!</button>`;
+      + `<p class="q-card-meta">${esc(m.objective.label)} · ${st.timeLimit == null ? m.ohneUhr || 'Keine Eile' /* ibiza:missionen: ohneUhr = warum es trotzdem eilt */ : mmss(st.timeLimit)}${solo}${coop ? ` · Koop mit ${esc(coop.partner.name)}` : ''}</p><button class="primary q-go">Los!</button>`;
     cardEl.classList.remove('hidden');
     cardEl.querySelector('.q-go').addEventListener('click', () => {
       if (goWait()) return;

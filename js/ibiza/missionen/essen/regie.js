@@ -60,7 +60,7 @@ export function kegel(V, st, e, farbe, k) {
 }
 // Zeiger am Bildrand auf alles, was gerade außerhalb liegt: ziele = [{ x, y (Kacheln), gesicht | bild, obj, genau, farbe, blinkt }]. Antippen läuft hin (tippZeiger).
 export function zeiger(V, st, ziele, oben = 44) {
-  const { g } = V, boxen = (st.regie.zeiger = []), rand = 24, x0 = rand, x1 = V.vw - rand - 44, y0 = oben + rand, y1 = V.vh - rand - 8;
+  const { g } = V, boxen = (st.regie.zeiger = []), rand = 24, x0 = rand, x1 = V.vw - rand - 62 /* rechts oben: Zoom und „Karte“ */, y0 = oben + rand, y1 = V.vh - rand - 8;
   for (const z of ziele) {
     const s = V.toScreen(z.x * V.TILE, z.y * V.TILE);
     if (s.x > 0 && s.x < V.vw && s.y > oben && s.y < V.vh) continue;

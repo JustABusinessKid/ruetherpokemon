@@ -120,7 +120,7 @@ const regie = {
 const FAM = [{ type: 'hildegard', at: [23, 8], dir: 180 }, { type: 'viktor', at: [2, 8], dir: 0 }, { type: 'micha', at: [18, 17], dir: 180 }, { type: 'ramona', at: [13, 12], dir: 270 }].map(e => ({ ...e, regie: true, freund: true, ansprechbar: true }));
 const E = (i, ...patrol) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i % 3], at: [10 + i % 8, 5], dir: 90, regie: true, ansprechbar: true, fest: true, ...(patrol.length ? { patrol } : {}) });
 export default buehne('xtra-time', {
-  id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, nofight: true, finish: 'goal', solo: 'christian', regie, meter: { label: 'Schlange sauer', decay: 0.02 },
+  id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'christian', regie, meter: { label: 'Schlange sauer', decay: 0.02 },
   objective: { type: 'regie', label: 'Krüge verteilt', art: A('bier') },
   intro: 'Von eins bis sieben gibt es hier nur noch Bier. Christian hält das für ein ausgereiftes Konzept. Ein Fass ist noch da. Die Familie hat Durst, die Engländer auch, und die sind mehr. Zwanzig Krüge für die anderen. Und einen für den Vorstand.',
   hint: 'Am Hahn zapfen (höchstens vier Krüge), dann zu den Gesichtern laufen, ausgeschenkt wird von selbst. Wer in dich reinläuft, verschüttet einen. Drängelst du dich vor, wird die Schlange sauer. Ein Krug auf einem Stehtisch lockt alle an. Beim Fußball stehen sie still, nach dem Tor wollen alle ein neues. Wer eine Dose bekommt, bleibt sitzen.',

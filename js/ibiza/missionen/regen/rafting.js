@@ -29,7 +29,7 @@ const RUNDEN = [
 const SOFAS = [[[24, 22], [24, 9], [32, 9], [32, 25], [24, 25]], [[30, 6], [24, 6], [24, 15], [33, 15]], [[19, 27], [4, 27], [4, 25], [19, 25]], [[17, 15], [3, 15], [3, 17], [17, 17]]];
 
 export default buehne('lobby-palace', {
-  id: 'iw-rafting', name: 'Lobby-Rafting', timeMs: null, nofight: true, finish: 'goal', solo: 'christian', padArt: A('q-startfeld'), bake: INNEN['lobby-palace'],
+  id: 'iw-rafting', name: 'Lobby-Rafting', timeMs: null, ohneUhr: 'Rennen', nofight: true, finish: 'goal', solo: 'christian', padArt: A('q-startfeld'), bake: INNEN['lobby-palace'],
   race: { welt: true },
   vehicle: { art: A('q-matratze'), water: true, speed: 1.05, size: 54 },
   objective: { type: 'tore', label: 'Vier Runden', art: A('q-matratze'), runden: RUNDEN },

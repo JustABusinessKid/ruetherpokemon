@@ -26,7 +26,7 @@ export const FLUT = {
 };
 
 export default buehne('lobby-palace', {
-  id: 'iw-landunter', name: 'Land unter in der Lobby', timeMs: null, nofight: true, finish: 'goal', padArt: 'q-aushang', bake: INNEN['lobby-palace'],
+  id: 'iw-landunter', name: 'Land unter in der Lobby', timeMs: null, ohneUhr: 'Es steigt', nofight: true, finish: 'goal', padArt: 'q-aushang', bake: INNEN['lobby-palace'],
   objective: { type: 'do', label: 'Gepäck retten', art: A('q-koffer') },
   start: [29, 23],
   intro: 'Gabrielle steht in der Lobby. Der Bus aus dem Norden hat vor zehn Minuten Gepäck abgeladen, jetzt schwimmt es. Irgendwo dazwischen treibt Hildegards Handtasche, und in der ist alles: Lesebrille, Brötchen, dreitausend Fotos vom Enkel.',

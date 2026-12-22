@@ -161,7 +161,7 @@ function wegTrocken(st, e, ziel, trocken) {
 
 const E = (at, patrol, i = 0) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i], at, dir: 90, patrol });
 export default buehne('out', {
-  id: 'iw-buffet', name: 'Buffet um sechs', timeMs: null, nofight: true, finish: 'goal', solo: 'hildegard', life: null, labels: [], regie,
+  id: 'iw-buffet', name: 'Buffet um sechs', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'hildegard', life: null, labels: [], regie,
   objective: { type: 'regie', label: 'Familie am Tisch', art: NACHTISCH[0] },
   intro: 'Sechs Uhr. Der Nachtisch steht heute draußen auf der Terrasse, und die Engländer wissen es schon. Christian klebt am Hocker, Viktor diskutiert, Micha lädt, Ramona kauft. Hildegard holt sie. Alle vier. Ohne Nachtisch war das hier kein Urlaub.',
   hint: 'Lauf zu jedem hin, dann sagt er, was ihn hält. Wer mitkommt, läuft hinterher und kann unterwegs hängen bleiben: Christian an Bars (solange die Dose voll ist, nicht), Viktor an allem Blauen, Micha im WLAN, Ramona beim Verkäufer. Danebenstehen holt ihn zurück. Die Gesichter am Bildrand kannst du antippen.',

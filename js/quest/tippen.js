@@ -38,6 +38,7 @@ export function blickpunkt(punkte, hw, hh) {
 export function amRand(x, y, vw, vh, r = 26) {
   if (x >= 0 && y >= 0 && x <= vw && y <= vh) return null;
   const cx = vw / 2, cy = vh / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - r) / Math.max(1e-6, Math.abs(dx)), (cy - r) / Math.max(1e-6, Math.abs(dy)));
-  return { x: cx + dx * k, y: cy + dy * k, w: Math.atan2(dy, dx) };
+  const X = cx + dx * k, Y = cy + dy * k;
+  return { x: X, y: X > vw - 90 && Y < 170 ? 170 : Y, w: Math.atan2(dy, dx) }; // rechts oben liegen Zoom und „Karte“: Dort war der Pfeil verdeckt
 }
 // <<<
