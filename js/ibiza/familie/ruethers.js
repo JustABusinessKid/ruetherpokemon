@@ -194,7 +194,7 @@ function messen(k, i) {
   if (b === 4 && k.s.einmal['familie-wlan-fund'] !== k.l.tag) wirke({ einmal: 'familie-wlan-fund', flag: { 'familie-wlan-ort': WLAN[i].name }, tagebuch: `Volle Balken ${WLAN[i].name}. Micha muss das wissen.`, effekt: { art: 'steigt', was: 'stern', gruppe: true }, ton: 'coin' }, k);
 }
 export const wlanPunkte = WLAN.map((w, i) => ({ id: `familie-wlan-${w.id}`, ...w.stelle, name: 'Netz messen', zeichen: 'frage', wenn: { nicht: { einmal: 'familie-wlan-auftrag' } },
-  tun: { wirkung: [{ wirkung: { sammle: { 'familie-wlan': `familie-wlan-${w.id}` }, zaehle: 'familie-wlan' } }, { wirkung: k => messen(k, i) }] } }));
+  tun: { wirkung: [{ wirkung: k => messen(k, i) }, { wirkung: { sammle: { 'familie-wlan': `familie-wlan-${w.id}` }, zaehle: 'familie-wlan' } }] } })); // erst die Balken: Es werden nur drei Meldungen auf einmal gezeigt
 export const wlanEintraege = WLAN.map(w => ({ id: `familie-wlan-${w.id}`, name: `Messpunkt ${w.name}`, text: 'Gemessen. Micha hat es notiert.', hinweis: 'Micha sucht Netz. Frag ihn.' }));
 
 const michaWahl = [

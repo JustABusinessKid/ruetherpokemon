@@ -11,7 +11,7 @@ const TUCH = { form: 'handtuch', farbe: '#F4F1E4', bis: '19:00', name: 'Krämers
   nimm: { knopf: 'Einstecken', sagt: 'Weiß, schwer, mit nummerierter Edelstahlklammer. Das fällt auf.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [MA]: { tuch: '+1' } }, ruf: { kraemer: -5 }, tagebuch: 'Ein Handtuch von Krämers eingesteckt. Mit Klammer.' } } };
 
 // ---------- Die Verabredung ----------
-// Stand im eigenen Teil des Spielstands (pakete.familie.kr): n Anfragen, ab Absagen seit dem letzten Treffen, vs Verschiebungen,
+// Stand im eigenen Teil des Spielstands (pakete.familie.kr): n Anfragen, a verbrauchte Ausreden (keine zweimal hintereinander), ab Absagen seit dem letzten Treffen, vs Verschiebungen,
 // tr Treffen, letzt Tag des letzten Treffens, t = laufender Termin { art, tag, st: 'ok' (mit Bleistift) | 'fest', mv }
 export const ART = {
   essen: { name: 'Abendessen', wo: 'Il Palazzo', um: '18:30', ab: '17:00', bis: '20:00', ort: 'dona-palazzo', akt: 'familie-treffen-essen', kleid: ' Abends trägt man dort lang.' },
@@ -26,11 +26,14 @@ const PROGRAMM = {
 };
 const AUSREDEN = {
   essen: ['Der Tisch im Il Palazzo ist für vier. Jana und Finn zählen doppelt.', 'An dem Abend sitzen Bekannte vom Nachbartisch bei uns. Wichtige Bekannte.', 'Jörg verträgt abends nichts Schweres. Und nichts Leichtes in Gesellschaft.',
-    'Die Show fängt um acht an, und Maita braucht eine Stunde für die erste Reihe.', 'Wir haben an dem Abend schon reserviert. Für uns. Das war ein Versehen, lässt sich aber nicht ändern.'],
+    'Die Show fängt um acht an, und Maita braucht eine Stunde für die erste Reihe.', 'Wir haben an dem Abend schon reserviert. Für uns. Das war ein Versehen, lässt sich aber nicht ändern.',
+    'Finn isst an dem Abend mit. Das kommt zweimal im Jahr vor, das müssen wir ausnutzen.', 'Maita hat an dem Tag ihren Termin im Zentropia. Danach darf sie zwei Tage nicht kauen.', 'Der Küchenchef hat Jörg gegrüßt. Wir möchten das an dem Abend vertiefen.'],
   drink: ['Jörg muss um zwanzig vor sieben raus. Die Liegen belegen sich nicht von selbst.', 'An dem Abend hat der Barkeeper Dienst, der Jörg kennt. Das wird dann privat.', 'Nach neun trinkt Maita nichts mehr. Außer es fragt jemand anders.',
-    'Wir müssen an dem Abend die Fotos vom Tag sortieren. Es sind über vierhundert.', 'Jörg hat für den Abend ein Telefonat mit der Apotheke angesetzt. Die Vertretung findet den Schlüssel nicht.'],
+    'Wir müssen an dem Abend die Fotos vom Tag sortieren. Es sind über vierhundert.', 'Jörg hat für den Abend ein Telefonat mit der Apotheke angesetzt. Die Vertretung findet den Schlüssel nicht.',
+    'An dem Abend ist Vollmond. Den wollen wir vom Balkon aus sehen. Allein. Zu viert.', 'Jörg hält an dem Abend an der Bar einen kleinen Vortrag über Magnesium. Es haben sich schon Leute hingesetzt.', 'Wir packen an dem Abend die Koffer um. Der eine wiegt mehr als der andere. Das sieht man.'],
   liege: ['Die vierte Liege ist für die Taschen.', 'Jana braucht zwei Liegen. Eine für das Licht.', 'Auf der Liege daneben liegt schon Jörgs Zeitung. Seit Dienstag.',
-    'Neben uns liegt an dem Tag ein Ehepaar aus Düsseldorf. Die kennen wir vom letzten Jahr. Vom Sehen.', 'Wir drehen die Liegen an dem Tag zur Sonne. Dann ist daneben kein Platz mehr.'],
+    'Neben uns liegt an dem Tag ein Ehepaar aus Düsseldorf. Die kennen wir vom letzten Jahr. Vom Sehen.', 'Wir drehen die Liegen an dem Tag zur Sonne. Dann ist daneben kein Platz mehr.',
+    'An dem Tag liegt Maita auf der linken Seite. Da darf links keiner liegen. Und rechts auch nicht.', 'Jörg testet an dem Tag vier Liegen im Vergleich. Er macht eine Tabelle.', 'Finn braucht den Schatten. Den ganzen.'],
 };
 const WETTER_AUSREDE = { regen: 'Bei dem Wetter hat Maita ihren Termin im Zentropia vorgezogen. Der geht dann bis abends.', flut: 'Bei Hochwasser verhandelt Jörg an der Rezeption über die Erstattung. Das dauert.' };
 const BESTAETIGT = ['Passt! {wann}, {um} Uhr, {wo}. Ist fest eingetragen. Diesmal wirklich.', 'Super, wir freuen uns. {wann}, {um} Uhr, {wo}. Steht im Kalender. Mit Bleistift.', 'Bestätigt: {wann}, {um} Uhr, {wo}. Da kommt uns garantiert nichts dazwischen.', 'Perfekt. {wann}, {um} Uhr, {wo}. Das halten wir uns komplett frei.'];
@@ -39,17 +42,17 @@ const wtVon = tag => WT[((tag % 7) + 7) % 7];
 const wann = (k, tag) => (tag === k.l.tag ? 'heute' : tag === k.l.tag + 1 ? 'morgen' : tag === k.l.tag + 2 ? 'übermorgen' : `am ${TAGNAME[wtVon(tag)]}`);
 const gross = s => s[0].toUpperCase() + s.slice(1);
 
-export const krLeer = () => ({ n: 0, ab: 0, vs: 0, tr: 0, letzt: -1, t: null });
+export const krLeer = () => ({ n: 0, a: 0, ab: 0, vs: 0, tr: 0, letzt: -1, t: null });
 export function krClean(r) {
   const p = r && typeof r === 'object' && !Array.isArray(r) ? r : {}, z = (v, max = 1e6) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
   const t = p.t && typeof p.t === 'object' && ART[p.t.art] && Number.isFinite(+p.t.tag) ? { art: p.t.art, tag: Math.floor(+p.t.tag), st: p.t.st === 'fest' ? 'fest' : 'ok', mv: z(p.t.mv, 9) } : null;
-  return { n: z(p.n), ab: z(p.ab), vs: z(p.vs), tr: z(p.tr), letzt: Number.isFinite(+p.letzt) ? Math.floor(+p.letzt) : -1, t };
+  return { n: z(p.n), a: z(p.a), ab: z(p.ab), vs: z(p.vs), tr: z(p.tr), letzt: Number.isFinite(+p.letzt) ? Math.floor(+p.letzt) : -1, t };
 }
 export const KR = k => ((k.s.pakete.familie ||= {}).kr ||= krLeer());
 // Die Auflösung muss man sich erarbeiten: drei Absagen aushalten und zehn Punkte Ruf bei Krämers
 export const reif = k => KR(k).ab >= 3 && (k.s.ruf.kraemer || 0) >= 10;
 const freierTag = (art, tag) => { while (PROGRAMM[art][wtVon(tag)]) tag++; return tag; };
-const ausrede = (k, t) => { const kr = KR(k), L = AUSREDEN[t.art]; return (k.l.wetter?.flut && WETTER_AUSREDE.flut) || (k.l.wetter?.regen && WETTER_AUSREDE.regen) || L[(kr.n * 3 + kr.ab + kr.vs) % L.length]; };
+const ausrede = (k, t) => { const kr = KR(k), L = AUSREDEN[t.art]; return (k.l.wetter?.flut && WETTER_AUSREDE.flut) || (k.l.wetter?.regen && WETTER_AUSREDE.regen) || L[kr.a++ % L.length]; };
 
 export function frage(k, art) {
   const kr = KR(k);
@@ -76,7 +79,7 @@ export function schritt(k, gefragt = false) {
   else if (jetzt < ende && reif(k)) { t.st = 'fest'; text = `Krämers: Na gut. Es bleibt dabei: ${wann(k, t.tag)}, ${A.um} Uhr, ${A.wo}. Eine Stunde. Danach müssen wir direkt los.${A.kleid}`; }
   else if (jetzt < ende && !t.mv && kr.n % 2 === 1) { const g = ausrede(k, t); t.tag++; t.mv = 1; kr.vs++; text = `Krämers: Kleine Änderung. ${g} Wir haben dich auf ${wann(k, t.tag)} geschoben.`; }
   else { const g = ausrede(k, t); kr.ab++; kr.t = null; wirke({ sats: 21 }, k); text = `Krämers: Wir müssen leider absagen. ${g} Das lässt sich nicht verschieben.`; }
-  schreibe(k.s, k.l, text);
+  schreibe(k.s, k.l, text.length > 160 ? text.slice(0, text.lastIndexOf('. ', 158) + 1) : text); // das Tagebuch fasst 160 Zeichen: ganze Sätze
   if (!gefragt) k.meld.push({ art: 'text', text });
   return text;
 }
