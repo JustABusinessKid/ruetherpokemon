@@ -3,7 +3,8 @@
 // wird, Hildegards Urteil und ihre steigenden Wünsche über mehrere Urlaubstage.
 // Hildegard selbst (familie-hildegard) gehört dem Paket familie. Hier spricht sie am Zimmertelefon und über ihre Zettel; was sie von
 // den Lieferungen weiß, steht in ihrem Gedächtnis (merk familie-hildegard: broetchen, lieferung, erwischt, verpasst), dort kann familie anknüpfen.
-import { hat, gib, nimm, traegt, gilt, wirke, chance } from '../kern.js';
+import { hat, gib, nimm, traegt, gilt, wirke, chance, setOrte, stellen } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 import { P, sag, fl, flPlus, buch, zuf } from './hilfe.js';
 
 // Schmuggelgut und wie viel Platz es braucht
@@ -12,6 +13,7 @@ export const LAGERBAR = Object.keys(GROESSE);
 const WORT = { 'liegen-broetchen': 'Brötchen', 'liegen-butter': 'Butter', 'liegen-aufschnitt': 'Aufschnitt', 'liegen-obst': 'Obst', 'liegen-kanne-voll': 'Kanne Kaffee', 'liegen-kuchen': 'ganzer Kuchen' };
 const STAPEL = { 'liegen-broetchen': 6, 'liegen-butter': 8, 'liegen-aufschnitt': 4, 'liegen-obst': 6, 'liegen-kanne-voll': 1, 'liegen-kuchen': 1 };
 const liste = o => Object.entries(o).map(([d, n]) => `${n} ${WORT[d]}`).join(', ') || 'nichts';
+setOrte(ORTE); // die Stellen unten werden beim Laden gebraucht, bevor index.js das Verzeichnis meldet
 export const last = s => LAGERBAR.reduce((n, d) => n + hat(s, d) * GROESSE[d], 0);
 // Wo etwas hineinpasst: Kleidung und Tasche zählen → [[Name, Platz], …]
 export function verstecke(k) {
@@ -105,7 +107,9 @@ const LOS = [
   { text: 'Ab aufs Zimmer, mit der Tüte', wenn: k => last(k.s) > 0 && !hat(k.s, 'liegen-kuchen') && !!hat(k.s, 'liegen-tuete'), tun: { aktivitaet: 'liegen-schmuggeln-tuete' } },
   { text: 'Ab aufs Zimmer, mit dem ganzen Kuchen', wenn: k => !!hat(k.s, 'liegen-kuchen'), tun: { aktivitaet: 'liegen-schmuggeln-kuchen' } },
 ];
-const stationPunkt = S => ({ id: S.id, ort: S.ort, platz: S.platz, was: S.was, name: S.name, zeichen: 'hand', klein: true, wenn: { zeit: ESSENSZEIT }, rede: [{ id: 'buffet', sagt: k => [S.da, auftragText(k), platzText(k)].filter(Boolean).join(' '), wahl: [
+// Die Stationen stehen einen Schritt neben der Stelle: Auf der Stelle selbst hat das Paket gastro seine Punkte (Teller füllen), beide bleiben antippbar
+const neben = S => { const [x, y] = stellen(S.ort, S.platz, S.was).at(-1); return { karte: ORTE[S.ort].map, at: [x - 0.5 + (S.dx ?? 0), y - 0.5 + (S.dy ?? 0.45)] }; };
+const stationPunkt = S => ({ id: S.id, ...neben(S), name: S.name, zeichen: 'hand', klein: true, wenn: { zeit: ESSENSZEIT }, rede: [{ id: 'buffet', sagt: k => [S.da, auftragText(k), platzText(k)].filter(Boolean).join(' '), wahl: [
   ...S.griffe.map(G => ({ text: G.text, zeige: 'immer', kostet: G.kostet, pleite: G.pleite,
     wenn: k => (!G.ab || stufeH(k) >= G.ab) && (G.ding === 'liegen-tuete' ? !hat(k.s, G.ding) : frei(k) >= GROESSE[G.ding] && hat(k.s, G.ding) < STAPEL[G.ding]),
     sperre: G.sperre || (G.ding === 'liegen-tuete' ? 'Eine Tüte reicht. Zwei sind ein Geständnis.' : 'Mehr passt nicht. Die Hose spannt, das Handtuch auch.'),
@@ -205,21 +209,21 @@ function zimmerbuffet(k) {
   wirke({ satt: 80, laune: 15, erholung: 10, ruf: { familie: 5 }, sats: 2000, sammle: { 'liegen-hamster': 'liegen-h-buffet' }, zaehle: 'liegen-zimmerbuffet', tagebuch: 'Hildegards Zimmerbuffet in 3102. Es gab alles, was unten seit Tagen fehlt. Ohne Schlange.' }, k);
   sag(k, teamSagt(k));
 }
-const LAGER = [{ id: 'lager', sagt: lagerText, wahl: [
-  { text: 'Einlagern', wenn: k => last(k.s) > 0, wirkung: k => liefere(k, false), weiter: 'lager' },
-  { text: 'Ein Brötchen herausnehmen', wenn: k => im(P(k), 'liegen-broetchen') > 0 && hat(k.s, 'liegen-broetchen') < 6, sagt: 'Eins weniger. Hildegard führt Buch. Im Kopf.', weiter: 'lager',
-    wirkung: k => { const p = P(k), e = p.lager.find(x => x[0] === 'liegen-broetchen'); e[1]--; p.lager = p.lager.filter(x => x[1] > 0); k.s.flags['liegen-lager'] = summe(p); if (p.auf?.ist['liegen-broetchen']) p.auf.ist['liegen-broetchen']--; gib(k.s, 'liegen-broetchen', 1); } },
-  { text: 'Trinkgeld aufs Kopfkissen legen (200 Sats)', wenn: { einmal: 'liegen-kissen' }, zeige: 'immer', sperre: 'Heute liegt schon etwas auf dem Kissen.', kostet: { sats: 200 }, pleite: 'Dafür reicht es gerade nicht.', sagt: 'Zwei Scheine aufs Kissen. Die Putzkolonne sieht ab jetzt nur noch das Kissen.', wirkung: { einmal: 'liegen-kissen', flag: { 'liegen-abt-putzkolonne': '+3', 'liegen-funk': '+1' } } },
-  { text: 'Zimmerbuffet eröffnen', wenn: k => !!k.s.flags['liegen-h-finale'] && summe(P(k)) >= 8, sagt: 'Hildegard deckt das Bett. Als Tisch. Sie hat an alles gedacht, sogar an die Reihenfolge der Schlange: sie zuerst.', wirkung: zimmerbuffet },
-  { text: 'Schrank zu' }] }];
-const lagerPunkt = (n, wenn, bild) => ({ id: `liegen-lager-${n}`, ort: '@zimmer', platz: 'geraet', was: 'sideboard', name: 'Schrank', bild: `ibiza-welt/liegen/${bild}`, ohneZeichen: true, wenn, rede: LAGER });
 const TELEFON = [{ sagt: k => ['„Junge! Gut, dass du anrufst. Am Buffet liegen Brötchen. Auf dem Zimmer liegen keine. Fällt dir etwas auf?“', '„Du rufst an? Dann hast du Zeit. Dann kannst du auch gehen.“', '„Der Aufschnitt war gut. Der von gestern nicht mehr.“', '„Die Kanne! Denk an die Kanne. Und an den Deckel.“', '„Ich sage nur: Kuchen.“'][stufeH(k) - 1], wahl: [
   { text: 'Was soll ich holen?', sagt: k => { const m = mahlJetzt(k) || (k.l.min < 630 ? 'frueh' : 'abend'); return `„Zum ${MAHL[m].name}: ${liste(soll(k, m))}. ${mahlJetzt(k) ? 'Jetzt. Das Buffet ist offen.' : 'Wenn das Buffet aufmacht. Nicht vorher, nicht nachher.'}“`; } },
   { text: 'Wie stehe ich da?', sagt: k => { const m = k.s.merk['familie-hildegard'] || {}; return `„${m.lieferung || 0} Lieferungen. ${m.erwischt ? `${m.erwischt} Mal erwischt. Das merke ich mir.` : 'Nie erwischt. Bisher.'} ${m.verpasst ? `${m.verpasst} Mal nichts gebracht. Das merke ich mir auch.` : ''}“`; } },
   { text: 'Wo ist die Thermoskanne?', wenn: k => stufeH(k) >= 4 && !hat(k.s, 'liegen-thermoskanne') && !hat(k.s, 'liegen-kanne-voll') && !im(P(k), 'liegen-kanne-voll'), sagt: '„Im Schrank, oben links. Mit Deckel. Bring sie voll zurück.“', wirkung: { gib: { 'liegen-thermoskanne': 1 } } },
   { text: 'Ich mach das nicht mehr.', sagt: '„So. Dann esse ich eben trocken Zwieback. Macht ja nichts.“ Sie legt nicht auf. Sie wartet.', wirkung: { ruf: { familie: -1 }, laune: -3 } },
   { text: 'Auflegen' }] }];
-
+const LAGER = [{ id: 'lager', sagt: lagerText, wahl: [
+  { text: 'Einlagern', wenn: k => last(k.s) > 0, wirkung: k => liefere(k, false), weiter: 'lager' },
+  { text: 'Ein Brötchen herausnehmen', wenn: k => im(P(k), 'liegen-broetchen') > 0 && hat(k.s, 'liegen-broetchen') < 6, sagt: 'Eins weniger. Hildegard führt Buch. Im Kopf.', weiter: 'lager',
+    wirkung: k => { const p = P(k), e = p.lager.find(x => x[0] === 'liegen-broetchen'); e[1]--; p.lager = p.lager.filter(x => x[1] > 0); k.s.flags['liegen-lager'] = summe(p); if (p.auf?.ist['liegen-broetchen']) p.auf.ist['liegen-broetchen']--; gib(k.s, 'liegen-broetchen', 1); } },
+  { text: 'Trinkgeld aufs Kopfkissen legen (200 Sats)', wenn: { einmal: 'liegen-kissen' }, zeige: 'immer', sperre: 'Heute liegt schon etwas auf dem Kissen.', kostet: { sats: 200 }, pleite: 'Dafür reicht es gerade nicht.', sagt: 'Zwei Scheine aufs Kissen. Die Putzkolonne sieht ab jetzt nur noch das Kissen.', wirkung: { einmal: 'liegen-kissen', flag: { 'liegen-abt-putzkolonne': '+3', 'liegen-funk': '+1' } } },
+  { text: 'Zimmerbuffet eröffnen', wenn: k => !!k.s.flags['liegen-h-finale'] && summe(P(k)) >= 8, sagt: 'Hildegard deckt das Bett. Als Tisch. Sie hat an alles gedacht, sogar an die Reihenfolge der Schlange: sie zuerst.', wirkung: zimmerbuffet },
+  { text: 'Hildegard anrufen', tun: { rede: { id: 'liegen-telefon', name: 'Hildegard am Zimmertelefon', gesicht: 'hildegard', rede: TELEFON } } },
+  { text: 'Schrank zu' }] }];
+const lagerPunkt = (n, wenn, bild) => ({ id: `liegen-lager-${n}`, ort: '@zimmer', at: [4, 22.6], name: 'Vorratsschrank', bild: `ibiza-welt/liegen/${bild}`, ohneZeichen: true, wenn, rede: LAGER });
 export const minute = k => { auftrag(k); };
 
 // ---------- Daten für das Paket ----------
@@ -254,7 +258,6 @@ export const hamstern = {
     lagerPunkt(0, { flag: { 'liegen-lager': { bis: 0 } } }, 'lager-0'), lagerPunkt(1, { flag: { 'liegen-lager': [1, 7] } }, 'lager-1'), lagerPunkt(2, { flag: { 'liegen-lager': [8, 19] } }, 'lager-2'), lagerPunkt(3, { flag: { 'liegen-lager': 20 } }, 'lager-3'),
     { id: 'liegen-lager-minibar', ort: '@zimmer', platz: 'minibar', passiv: true, wenn: { flag: { 'liegen-lager': 12 } }, bild: 'ibiza-welt/liegen/stapel' },
     { id: 'liegen-lager-balkon', ort: '@zimmer', platz: 'balkon', passiv: true, wenn: { flag: { 'liegen-lager': 30 } }, bild: 'ibiza-welt/liegen/stapel' },
-    { id: 'liegen-telefon', ort: '@zimmer', platz: 'sitz', i: 0, name: 'Hildegard am Zimmertelefon', gesicht: 'hildegard', zeichen: 'frage', klein: true, rede: TELEFON },
   ],
   aktivitaeten: {
     'liegen-schmuggeln': schmuggel('Brötchen schmuggeln', 'Aufs Zimmer. Zügig, aber nicht so, dass es zügig aussieht.', 3, 1, 'broetchen', '#E0A860'),
@@ -288,5 +291,5 @@ export const hamstern = {
     { wenn: { flag: { 'liegen-lager': 12 }, ort: '@zimmer' }, wer: 'christian', sagt: 'Das ist kein Schrank mehr. Das ist ein Depot. Plus 70 Prozent seit Montag.' },
   ],
   // Für die Prüfung des Rahmens sichtbar: woher die Dinge kommen (Stationen) und welche Einträge der Code vergibt (liefere, zimmerbuffet)
-  daten: { stationen: STATIONEN, vergibt: { sammle: { 'liegen-hamster': ['liegen-h-erste', 'liegen-h-butter', 'liegen-h-aufschnitt', 'liegen-h-kanne', 'liegen-h-kuchen', 'liegen-h-lauf', 'liegen-h-warm', 'liegen-h-dutzend', 'liegen-h-buffet'] } } },
+  daten: { zupft: { zustand: ['liegen-gerade', 'liegen-unter-aufsicht', 'liegen-durchgewinkt'] }, stationen: STATIONEN, vergibt: { sammle: { 'liegen-hamster': ['liegen-h-erste', 'liegen-h-butter', 'liegen-h-aufschnitt', 'liegen-h-kanne', 'liegen-h-kuchen', 'liegen-h-lauf', 'liegen-h-warm', 'liegen-h-dutzend', 'liegen-h-buffet'] } } },
 };

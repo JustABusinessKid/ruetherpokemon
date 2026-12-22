@@ -410,5 +410,5 @@ export const liegen = {
     { wenn: { ort: 'tag:strandclub' }, wer: 'christian', sagt: '900 Sats für eine Liege. Das sind am Pool null. Ich rechne das gleich hoch.' },
     { wenn: { ort: 'tag:strandclub' }, wer: 'ramona', sagt: 'Hier gibt es die Liege mit Getränk. Das ist quasi geschenkt.' },
   ],
-  daten: { beob: BEOB }, // für die Prüfung des Rahmens sichtbar: jede Beobachtung ist ein Eintrag der Sammlung
+  daten: { beob: BEOB, neben: { zustand: { 'liegen-nachbar': DAUER } } }, // für die Prüfung des Rahmens sichtbar: jede Beobachtung ist ein Eintrag der Sammlung; tat und minute setzen liegen-nachbar
 };
