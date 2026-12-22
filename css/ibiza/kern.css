@@ -1,0 +1,100 @@
+/* Ibiza-Welt: Oberfläche des Welt-Rahmens (js/ibiza/ui.js) über der Quest-Bühne. Optik „Pixel-Kneipe“: harte Kanten, Versatz-Schatten
+   ohne Unschärfe, keine Verläufe. Klassen des Rahmens beginnen mit .iw-, die der Pakete mit .iw-<paket>-. Pakete ändern diese Datei nie. */
+
+/* In der Welt gibt es kein Missionsziel und keine Uhr der Mission: Die Kopfleiste weicht der Weltuhr auf der Bühne. */
+.q-screen.q-welt .q-top { display: none; }
+/* Meldungen der Bühne stehen in der Welt oben (unten liegen die Knopfleiste und die Blätter) */
+.q-screen.q-welt .q-msg { top: 22%; bottom: auto; z-index: 8; }
+
+/* Wahrnehmung: Zustände färben das Bild (Kater blass und grell, gute Laune satt) und lassen es schwanken (Pegel). */
+.q-screen.q-welt .q-cv { filter: var(--iw-filter, none); }
+.q-screen.iw-schwankt .q-cv { transform-origin: 50% 60%; animation: iw-schwank 6s ease-in-out infinite; }
+@keyframes iw-schwank {
+  0%, 100% { transform: scale(1.09) rotate(calc(var(--iw-schwank, 0) * -2.6deg)) translateX(calc(var(--iw-schwank, 0) * -9px)); }
+  50% { transform: scale(1.09) rotate(calc(var(--iw-schwank, 0) * 2.6deg)) translateX(calc(var(--iw-schwank, 0) * 9px)); }
+}
+@media (prefers-reduced-motion: reduce) { .q-screen.iw-schwankt .q-cv { animation: none; } }
+
+.iw { position: absolute; inset: 0; z-index: 5; pointer-events: none; font: 600 13px/1.35 var(--font-body); color: var(--ink); }
+.iw.hidden, .iw .hidden { display: none; }
+.iw-leiste, .iw-blatt { pointer-events: auto; }
+
+/* Weltuhr, Ort, Zustände (oben links; rechts stehen die Zoom-Knöpfe der Bühne) */
+.iw-hud { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 72px); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* Das Pausen-Band der Bühne läge sonst unter der Weltuhr */
+.q-screen.q-welt .q-paused { top: 96px; }
+.iw-uhr { display: flex; align-items: baseline; gap: 8px; padding: 3px 8px; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
+.iw-zeit { font: 700 18px/1 var(--font-pixel); white-space: nowrap; }
+.iw-phase { font-weight: 800; font-size: 12px; }
+.iw-ort { padding: 1px 6px; font-weight: 800; font-size: 11px; color: var(--paper); background: var(--green-2); border: 2px solid var(--ink); }
+.iw-ort:empty { display: none; }
+.iw-zust { display: flex; flex-wrap: wrap; gap: 3px; }
+.iw-zust i { padding: 1px 5px; font-style: normal; font-weight: 800; font-size: 11px; background: var(--paper-2); border: 2px solid var(--ink); }
+.iw-zust i.gut { background: var(--teal); }
+.iw-zust i.schlecht { background: var(--amber); }
+.iw-zust.frei { margin: 6px 0; }
+
+/* Tasche, Tagebuch, Album (unten links) */
+.iw-leiste { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+.iw button { min-height: 36px; padding: 4px 10px; font: 800 13px/1.2 var(--font-body); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); text-align: left; }
+.iw button.primary, .iw button.gold { background: var(--gold); }
+.iw button.aus, .iw li.aus button { color: var(--ink-soft); background: var(--paper-2); box-shadow: none; }
+.iw-leiste .iw-testknopf { background: var(--paper-2); }
+
+/* Blatt: Gespräch, Karte, Tasche, Tagebuch, Sammlungen, Aktivität, Mission */
+.iw-blatt { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 6; max-height: 64%; overflow: auto; overscroll-behavior: contain; padding: 10px; background-color: var(--paper);
+  background-image: var(--dither-paper); background-size: 4px 4px; border: 3px solid var(--ink); box-shadow: var(--shadow); touch-action: pan-y; }
+.iw-blatt.iw-b-buch, .iw-blatt.iw-b-album, .iw-blatt.iw-b-alben, .iw-blatt.iw-b-test { top: 6px; max-height: none; } /* eigener Screen */
+.iw-kopfzeile { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.iw-kopfzeile b { flex: 1; min-width: 0; font: 700 18px/1.1 var(--font-pixel); }
+.iw-kopfzeile button { min-width: 36px; text-align: center; font-size: 18px; }
+.iw-ruf, .iw-band { padding: 1px 6px; font-weight: 800; font-size: 11px; border: 2px solid var(--ink); background: var(--paper-2); white-space: nowrap; }
+.iw-band-blau { color: #fff; background: #2b6fd1; }
+.iw-band-gold { background: var(--gold); }
+.iw-text { margin: 0 0 8px; }
+.iw-blatt h4 { margin: 10px 0 4px; font: 700 15px/1 var(--font-pixel); }
+.iw-rede { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.iw-kopf { flex: none; width: 56px; height: 56px; image-rendering: pixelated; background: var(--paper-2); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
+.iw-name { display: block; font: 700 16px/1.1 var(--font-pixel); margin-bottom: 2px; }
+.iw-rede p { margin: 0; font-size: 14px; }
+.iw-wahl { display: flex; flex-direction: column; gap: 6px; }
+.iw-wahl button small, .iw-posten small { display: block; font-weight: 600; font-size: 11px; color: var(--ink-soft); }
+.iw-posten, .iw-album, .iw-buch { list-style: none; margin: 0; padding: 0; }
+.iw-posten li { margin-bottom: 6px; }
+.iw-posten button { display: flex; align-items: center; gap: 8px; width: 100%; }
+.iw-posten button img, .iw-album img, .iw-leer { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.iw-posten button span { flex: 1; min-width: 0; }
+.iw-posten em { flex: none; font-style: normal; font-size: 12px; white-space: nowrap; }
+.iw-neu { margin-left: 6px; padding: 0 4px; font-style: normal; font-size: 10px; color: var(--paper); background: var(--red); }
+.iw-fuss { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.iw-bar { height: 14px; background: var(--paper-2); border: 2px solid var(--ink); }
+.iw-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.iw-bar.klein { flex: 1; height: 10px; }
+.iw-werte { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.iw-werte > span, .iw-werte label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.iw-werte b { flex: none; width: 62px; font-size: 12px; }
+.iw-werte input { flex: 1; min-width: 0; }
+.iw-buch li { padding: 3px 0; border-bottom: 2px dotted var(--paper-2); }
+.iw-buch li b { font-family: var(--font-pixel); margin-right: 4px; }
+.iw-album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.iw-album li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; text-align: center; background: var(--paper-2); border: 2px solid var(--ink); opacity: .55; }
+.iw-album li.da { opacity: 1; background: var(--paper); box-shadow: var(--shadow-sm); }
+.iw-album li b { font-size: 12px; }
+.iw-album li small { font-size: 10px; color: var(--ink-soft); }
+.iw-leer { background: var(--ink-soft); }
+.iw-lohn { margin: 6px 0 0; font-weight: 800; font-size: 12px; }
+.iw-lohn.da { color: var(--green); }
+.iw-lohn.da::before { content: '✓ '; }
+
+/* Fahrzeug: Aussteigen (oben links unter dem Ort) */
+.iw-hud .iw-raus { pointer-events: auto; background: var(--gold); }
+/* Unterwegs (Aktivität „weg“) bleibt die Karte bedienbar: schmales Blatt */
+.iw-blatt.iw-f-weg { max-height: 28%; padding: 6px 10px; }
+.iw-blatt.iw-f-weg .iw-kopfzeile { margin-bottom: 4px; }
+.iw-stand { font-weight: 800; }
+.iw-stand:empty { display: none; }
+.iw-posten em { text-align: right; }
+/* Effekt „bebt“: das Bild wackelt kurz */
+.q-screen.iw-bebt .q-cv { animation: iw-beben .12s linear infinite; }
+@keyframes iw-beben { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 75% { transform: translate(4px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .q-screen.iw-bebt .q-cv { animation: none; } }

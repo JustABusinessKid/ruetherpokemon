@@ -283,3 +283,88 @@ Neue Quelle: Die Matterport-Rundgänge von Spa (`YnXr3tVjmTP`) und Il Palazzo (`
 - **Ruckeln bei Flut**: Höhe und Schlieren je Zelle werden je Flutstück einmal vorgerechnet (`prepChunk`), das Nachziehen bei steigendem
   Pegel ist nur noch ein Vergleich je Zelle; höchstens ein Stück je Bild; Abdunklung ohne `multiply`; die Qualitätsstufe fällt schon
   unter 40 Bildern je Sekunde und nimmt dann Strömungsstriche, Wolken und Regenschichten weg. Auf Sebis Handy nicht gemessen.
+
+## v31 (22.12.2026): Ortsverzeichnis für die lebendige Welt, Räume für „verbotene Ecken“, Fitnessraum, eigenes Zimmer
+
+Auftrag: Aus der Kulisse wird eine Welt (Figuren mit Tagesablauf, jeder Ort mit Funktion, Missionen starten am Ort). Dafür braucht es
+(1) ein maschinenlesbares Verzeichnis aller Orte und Stellen, das mit der gebackenen Karte übereinstimmt, und (2) die Räume, die die Welt
+braucht und die es noch nicht gab.
+
+### Ortsverzeichnis `js/ibiza/orte.gen.js` (erzeugt, nicht von Hand ändern)
+
+- `tools/ibiza/orte.py` schreibt es bei jedem `game.write` mit (voller Bake, `export.py part`, `export.py rooms`), einzeln mit
+  `python tools/ibiza/orte.py` (4 s, `-v` nennt jede verworfene Stelle). Quelle sind dieselben Daten wie für Bild und Kollision:
+  außen `props.all_props()` (jede Liege, jeder Tisch, Schirm, jedes Auto so, wie es gezeichnet ist), Becken, Sportplätze und
+  Parkbuchten aus OSM/`features.py`, das Feldraster mit Türen aus `game.build`; innen die Raumpläne.
+- Innen melden die Möbel ihre Stellen selbst: `room.spot(art, px, py, …)` steht in `infurn.py`/`infurn2.py` an derselben Stelle wie das
+  Zeichnen (Stuhl, Hocker, Sofaplatz, Bett, Liege, Gerät …), kann also nicht auseinanderlaufen. Wanddeko mit Bedeutung (Fernseher,
+  Aufzug, Küchentür, Durchreiche, Regal, Spind) liest `orte._wand` aus der Deko-Liste. Teilbereiche eines Raums stehen als
+  `room.zone(id, name, art, (x0, y0, x1, y1), merkmale…)` am Plan in `rooms_*.py`.
+- Aufbau: `ORTE[id] = { name, map: 'out' | Raum, rect: [x0, y0, x1, y1] (Felder, einschließlich), kind, tags, teil?, spots }`. Innen ist
+  die id des Raums der ganze Raum, Teilbereiche heißen `raum.bereich` mit `teil: 'raum'`. Jede Stelle steht bei genau EINEM Ort: beim
+  kleinsten Rechteck, in dem sie liegt (außen fangen drei Rahmen `garten-*` und die Strandabschnitte den Rest auf). Gebäude mit Tür
+  sind außen eigene Orte `haus-<raum>` mit ihren Türen.
+- Stellen sind `[x, y, …]` in Feldern (Kommazahl; Feld = abgerundet). Regel, vom Test geprüft: jede Stelle liegt höchstens ein Feld
+  (Abstand zum Feldrand, auch schräg) von einem zu Fuß erreichbaren Feld. Möbel sind nicht begehbar, der Platz davor ist es. Was die
+  Regel nicht erfüllt, steht nicht im Verzeichnis (geschlossene Zimmer, Boote auf dem Meer, die hinteren Köpfe der drei kleinen Säle).
+- Arten: `sitz [x, y(, reihe)]`, `tisch`, `theke` (Hocker bzw. Stehplatz vor einem Tresen), `personal [x, y, rolle]` (hinter Theke oder
+  Station; bei rundum geschlossenen Bars an den Tresen herangezogen), `buffet [x, y, was]`, `kasse`, `liege [x, y, reihe]` (1 = erste
+  Reihe am Becken bzw. am Meer, 0 = einzeln), `tagesbett`, `bett`, `belegt [x, y]` (Plätze, auf denen im Bild schon ein Gast gemalt ist
+  bzw. ein Auto steht: gleiche Koordinaten wie der Platz), `tuer [x, y, ziel]` (`out:x,y` = Feld draußen), `zimmertuer [x, y, nummer,
+  offen]`, `geraet [x, y, was]`, `regal`, `bildschirm`, `becken`, `einstieg`, `dusche`, `wc`, `minibar`, `safe`, `balkon`, `aufzug`, `spind`,
+  `durchreiche`, `kuechentuer`, `buehne`, `schirm`, `handtuch`, `parkplatz`, `halt`, `bus`, `boot`, `feld`, `bahn`, `treff`, `verkauf`,
+  `katze`, `gecko`, `moewe`, `muelleimer`, `turm`, `aussicht`.
+- `ORTE_STAND` = Prüfsumme je Karte (FNV-1a über das Feldraster). `test/ibiza.test.mjs` rechnet sie aus `js/quest/ibiza.js` nach und
+  schlägt an, wenn das Verzeichnis älter ist als die Karte.
+- Stand: 348 Orte (70 außen, 27 Räume, 251 Teilbereiche, davon 128 Zimmer), rund 10 650 Stellen.
+- Rechnerisch gesetzt, nicht gezeichnet: Pooleinstiege (die vier äußersten Randpunkte je Becken, Leitern gibt es im Bild nicht),
+  Treffpunkte (Mitte von Plätzen und Zufahrten), Haltepunkte der Strandverkäufer (alle 28 m, 9 m vor der Wasserlinie).
+- **Ausgedacht:** die festen Plätze der Tiere (`KATZEN`, `MOEWEN` in `orte.py`, Geckos an jeder Laterne und an den Klimageräten). Tiere
+  stehen in keiner Quelle; gewählt sind Stellen, die es auf der Karte gibt (Tonnen im Lieferhof, Schuppenzeile, Terrassen, Turm, Boote).
+- Im Bild der Innenräume sind weiterhin Gäste und Personal gemalt (`belegt` nennt die besetzten Plätze). Draußen liegen sie auf der
+  Ebene `ppl`. Wer Figuren setzt, nimmt freie Plätze oder muss die gemalten in Kauf nehmen.
+
+### Neue Räume und Stellen (27 Innenkarten, 29 Türen)
+
+| Was | Belegt durch | Ausgedacht |
+| --- | --- | --- |
+| **Fitnessraum** `gym` (`rooms_d.py`), Tür „Gym“ führt jetzt hierher statt ins Zentropia | Lage und Umriss: Hotelplan Nr. 10 „Gimnasio“, OSM 367057349, Orthofoto (Riegel 15,6 × 4,5 m, Anbau 6 × 4,6 m); „Fully equipped gym“, Cardio und Kraft: Hotelseite | welche Geräte wo stehen (kein Rundgang, kein Foto von innen) |
+| **Personalbereich** `personal`: Küche hinter La Sal, Spülküche, Anlieferung, Personalgang, Wäscherei, Personalraum, Gepäckraum mit Fundbüro, Treppe aufs Dach | nur die Anschlüsse: Schwingtüren in der Rückwand von La Sal (Rundgang), Lieferhof an der Nordseite (Orthofoto), Dachhaus (Orthofoto), Gepäckaufbewahrung (Datenblatt) | **alles Übrige**: Aufteilung, Größe, Einrichtung; die Tür „Nur für Personal“ rechts der Rezeption |
+| **Dach der Lobby** `dach-lobby`, nur über die Treppe im Personalbereich | Orthofoto (gedreht, Raster 2,5 m): Kiesdach 37 × 35 m, Wartungsstreifen mit Klimageräten, 28 Lüfterhauben an den abgelesenen Stellen, Lichthof, Schüssel, Glas-/Solardach der Halle | dass man durch das Dachhaus hinaufkommt; die Karte ist um 90° gedreht und unten um 3 Felder gekürzt (Ausgang muss in der Südwand liegen) |
+| **Lieferhof** außen: 6 Container, 4 Paletten, Lieferwagen, Tür in den Personalbereich (Feld 67/42 über `features.DOORS`: die automatische Regel sucht südlich einer Wand, der Hof liegt nördlich); drei falsche Sonnenschirme mit Liegen entfernt | Orthofoto: Hof nördlich des Hauses mit Zufahrt vom Parkplatz, Reihe an der Grenze, Lagerfläche; die „Schirme“ waren weiße Tanks und Dachaufbauten | was genau dort steht (bei 12 cm je Pixel nicht zu erkennen) |
+| **Zentropia**: Umkleide mit Duschen, Sauna, Dampfbad am Ostflur | Hotelseite Spa: „Sauna & Turkish bath“ | Lage im Haus und Einrichtung (im Rundgang nicht zu sehen) |
+| **Zimmer**: Schrank mit Safe am Eingang, Minibar im Sideboard, Zimmernummern (Nord ungerade, Süd gerade, Schilder im Flur korrigiert) | Hotelseite: „minibar, safe“ in allen Kategorien | wo im Zimmer; die Nummern |
+| **Eigenes Zimmer** = Zimmer 3102 (Flügel 3000, Erdgeschoss, Terrasse zum Pool Palace): immer offen, niemand gemalt, Minibar sichtbar, Merkmal `eigenes-zimmer` | Zimmergrundriss wie alle (Rundgang Deluxe) | welches Zimmer es ist |
+| **Wassersport** am Strand: zwei Tretboote auf dem Sand bei den Kajaks | Hotelseite: „non-motorised water sports“ | Lage; im Orthofoto ist keine Station zu sehen |
+| **First** und **Wine** als zwei Bereiche (`first-wine.first`, `.wine`), geteilt am Mittelgang | Rundgang: ein Restaurant, eine Theke, Mittelgang zwischen den Zelten | welche Seite wie heißt |
+| **Fundbüro**: `lobby-palace.rezeption` trägt das Merkmal `fundbuero` (Ausgabe am Tresen), das Lager ist `personal.fundbuero` | Rezeption, Gepäckaufbewahrung (Datenblatt) | das Fundbüro als Raum |
+| Duschen am Zentropia-Außenbecken (4 Stellen am Kabinenhaus) | Rundgang: „weißer Kubus mit 4 Duschnischen“ | welche Seite |
+
+### Fehler, die dabei auffielen und behoben sind
+
+- **Il Palazzo war nicht betretbar:** In `dona_palazzo` hatte die Mauer des großen Raums die Spalte 44 und die Zeile 31 überschrieben;
+  großer Raum, Flur und beide Nebenräume lagen hinter einer Wand. Jetzt offen (20 Tische mehr erreichbar).
+- **Kongress:** Die Stuhlblöcke in Es Vedrà waren massive Möbel, innen kam man an keinen Stuhl. Jetzt begehbar wie im Freilichttheater.
+- **Notausgang-Schild:** hing in Räumen mit Seitentür an der letzten Seitentür statt am Ausgang (`inroom.py`, Schleifenvariable).
+- **Baumkronen wechselten bei jedem Bake die Form:** `sprites.crown` würfelte mit `hash(kind)`, und das ist in Python je Prozess
+  anders. Ein voller Bake änderte deshalb rund 110 Stücke der Ebene `top`, ein Teil-Bake passte an den Blockgrenzen nicht zum Rest.
+  Jetzt `zlib.crc32`: Derselbe Stand backt bitgleich (geprüft: Block nach dem vollen Bake noch einmal einzeln gebacken, kein
+  Unterschied). Dieser Commit enthält deshalb einmalig alle Kronen-Stücke neu.
+- `export.py rooms <id> …` backt einzelne Innenräume (24 s statt 6,5 min für alle). Ein voller Bake dauert hier rund 20 min.
+
+### Geprüft und offen
+
+- Angesehen (Render mit darübergelegten Orten und Stellen, Skripte im Scratchpad): Pool Palace mit Bossa, The Stage mit Gavina,
+  Nassau-Strand, Kinderwelt/Parkplatz/Kreisel, Lieferhof (neben dem Orthofoto), Wassersport; innen Lobby, La Sal, La Doña · Il Palazzo,
+  Zentropia, Xtra Time, First Wine, Flügel 3000, Fitnessraum, Personalbereich, Dach.
+- Nicht einzeln angesehen: die übrigen 7 Flügel, Sa Prunera, Kongress, Kinderclub, Shops, Portofino, Savina, die drei Strandclubs
+  (nur Zahlen und Tests), Pool Ovalada, Pool White Island, Sportplätze, Minigolf.
+- Auf dem Hotelplan, aber nicht auf der Karte: Handtuchausgabe (Plan „3“, am Pool Palace und bei Olivera), Toiletten („4“), Courtesy
+  Rooms („5“), Business Corner („6“), Travel-Club-Schalter („7“, „8“), Aussichtspunkt „U“, POP Fitness Area „M“. Baby, Kids und Junior
+  Club sind laut Plan drei einzelne Häuser (F, G, H), auf der Karte eine Innenkarte. Gavina und Toni Go's Shack haben keinen
+  gezeichneten Tresen (Gavina: gerader Tresen mit 8 Hockern laut Foto), also keine Thekenplätze. Bühnenhaus von The Stage fehlt.
+- Die drei kleinen Kongress-Säle sind hinter dem U-Tisch nicht begehbar (Flipchart, Fernseher dort stehen nicht im Verzeichnis).
+- `README.md` nannte noch 24 Innenkarten und 27 Türschilder: beim Zusammenführen mit dem Welt-Rahmen nachgezogen (27 Innenkarten, 29 Türen).
+- Der Welt-Rahmen benutzt das Verzeichnis so, wie es hier steht (`docs/ibiza-welt.md`, Abschnitt „Ortsverzeichnis“): Ein Raum sammelt die
+  Stellen seiner Teilbereiche, `belegt` hält Figuren und Gruppe von gemalten Gästen fern, `kind` und `tags` tragen Regeln für viele
+  Orte (`kind:zimmer`, `tag:verboten`), das eigene Zimmer ist `wing-3000.zimmer-3102`. An der gebackenen Karte wurde dafür nichts geändert.

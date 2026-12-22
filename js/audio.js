@@ -20,12 +20,23 @@ function withCtx(fn) {
   const c = ctx;
   c.resume().then(() => { if (c.state === 'running') fn(c); }).catch(() => {});
 }
+// >>> ibiza:welt  Klangfarbe für alles (Ibiza-Welt: verkatert klingt die Welt dumpf). Ohne klang() geht jeder Ton wie bisher direkt hinaus.
+let klangNode = null; // { c, lp }
+const out = c => (klangNode?.c === c ? klangNode.lp : c.destination);
+function klang({ dumpf = 0 } = {}) {
+  if (!(dumpf > 0.02)) { const k = klangNode; klangNode = null; try { k?.lp.disconnect(); } catch { /* egal */ } return; }
+  withCtx(c => {
+    if (klangNode?.c !== c) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(c.destination); klangNode = { c, lp }; }
+    klangNode.lp.frequency.setTargetAtTime(9000 - 8200 * Math.min(1, dumpf), c.currentTime, 0.4);
+  });
+}
+// <<<
 function tone({ f = 440, f2 = null, type = 'square', t = 0.08, g = 0.25, delay = 0 }) { withCtx(c => {
   const o = c.createOscillator(), v = c.createGain(), t0 = c.currentTime + delay;
   o.type = type; o.frequency.setValueAtTime(f, t0);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t);
   v.gain.setValueAtTime(g, t0); v.gain.exponentialRampToValueAtTime(0.001, t0 + t);
-  o.connect(v).connect(c.destination); o.start(t0); o.stop(t0 + t + 0.02);
+  o.connect(v).connect(out(c)); o.start(t0); o.stop(t0 + t + 0.02);
 }); }
 const seq = (freqs, opts, gap) => freqs.forEach((f, i) => tone({ ...opts, f, delay: i * gap, ...(opts.last && i === freqs.length - 1 ? opts.last : {}) }));
 
@@ -106,7 +117,7 @@ function hiss(t, g) { withCtx(c => {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
   const src = c.createBufferSource(), v = c.createGain();
   src.buffer = buf; v.gain.value = g;
-  src.connect(v).connect(c.destination); src.start();
+  src.connect(v).connect(out(c)); src.start();
 }); }
 
 // Haunebu: Theremin-Sweep, Sinus rauf und runter, Vibrato wird immer wabbeliger (~2,6 s)
@@ -121,7 +132,7 @@ function theremin() { withCtx(c => {
   v.gain.setValueAtTime(0.001, t0); v.gain.exponentialRampToValueAtTime(0.2, t0 + 0.25);
   v.gain.setValueAtTime(0.2, t0 + 2.1); v.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
   lfo.connect(depth).connect(o.frequency);
-  o.connect(v).connect(c.destination);
+  o.connect(v).connect(out(c));
   o.start(t0); lfo.start(t0); o.stop(t0 + 2.65); lfo.stop(t0 + 2.65);
 }); }
 
@@ -139,7 +150,7 @@ function rain(level) {
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), v = c.createGain();
       src.buffer = buf; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 700; lp.type = 'lowpass'; lp.frequency.value = 6500; v.gain.value = 0;
-      src.connect(hp).connect(lp).connect(v).connect(c.destination); src.start();
+      src.connect(hp).connect(lp).connect(v).connect(out(c)); src.start();
       rainNode = { c, src, v, lp };
     }
     rainNode.v.gain.setTargetAtTime(0.1 * Math.min(1, level), c.currentTime, 0.5);
@@ -151,11 +162,61 @@ function thunder(power = 0.7) { withCtx(c => {
   for (let i = 0; i < n; i++) { const k = i / n; last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5 * (k < 0.03 ? k / 0.03 : Math.pow(1 - k, 1.7)) * (0.7 + 0.3 * Math.sin(k * 41)); }
   const src = c.createBufferSource(), lp = c.createBiquadFilter(), v = c.createGain();
   src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 180 + 520 * p; v.gain.value = 0.45 + 0.55 * p;
-  src.connect(lp).connect(v).connect(c.destination); src.start();
+  src.connect(lp).connect(v).connect(out(c)); src.start();
 }); }
 
+// >>> ibiza:welt  Geräuschkulisse eines Ortes (Daten aus den Paketen, docs/ibiza-welt.md): Rauschen in Schleife (Meer, Stimmen, Küche)
+// und eine kleine Tonfolge in Schleife (Musik). kulisse(null) = Stille. Alles läuft durch die Klangfarbe (out), also dumpf im Kater.
+//   { rauschen: { laut: 0..1, tief: Hz (Tiefpass), hoch: Hz (Hochpass), welle: Hz (schwillt an und ab) },
+//     musik: { bpm, noten: [MIDI-Nummer | 0 = Pause | [mehrere]], form: 'square' | 'triangle' | 'sine' | 'sawtooth', laut: 0..1, oktave } }
+let kul = null; // { key, c, src, v, lfo, timer }
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function kulisseAus() {
+  const k = kul; kul = null;
+  if (!k) return;
+  clearInterval(k.timer);
+  try { k.v?.gain.setTargetAtTime(0, k.c.currentTime, 0.4); } catch { /* egal */ }
+  setTimeout(() => { try { k.src?.stop(); k.lfo?.stop(); } catch { /* egal */ } }, 2500);
+}
+function kulisse(p) {
+  const key = p && enabled ? JSON.stringify(p) : '';
+  if (kul?.key === key) return;
+  kulisseAus();
+  if (!key) return;
+  kul = { key, c: null, src: null, v: null, lfo: null, timer: 0 };
+  const mein = kul, R = p.rauschen, M = p.musik;
+  if (M?.noten?.length) { // die Tonfolge läuft über den Zeitgeber, jeder Ton durch tone() (also nur, solange der Ton an und frei ist)
+    let i = 0;
+    const schritt = 60 / Math.max(30, Math.min(300, M.bpm || 110));
+    mein.timer = setInterval(() => {
+      const n = M.noten[i++ % M.noten.length];
+      for (const m of Array.isArray(n) ? n : [n]) if (m > 0) tone({ f: hz(m + 12 * (M.oktave || 0)), type: M.form || 'triangle', t: schritt * 0.9, g: 0.07 * Math.min(1, M.laut ?? 0.5) });
+    }, schritt * 1000);
+  }
+  if (R) withCtx(c => {
+    if (kul !== mein) return;
+    const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), v = c.createGain(), laut = 0.09 * Math.min(1, R.laut ?? 0.5);
+    src.buffer = buf; src.loop = true; hp.type = 'highpass'; hp.frequency.value = R.hoch || 150; lp.type = 'lowpass'; lp.frequency.value = R.tief || 1800; v.gain.value = 0;
+    src.connect(hp).connect(lp).connect(v).connect(out(c)); src.start();
+    v.gain.setTargetAtTime(laut, c.currentTime, 0.8);
+    if (R.welle) { const lfo = c.createOscillator(), tiefe = c.createGain(); lfo.frequency.value = R.welle; tiefe.gain.value = laut * 0.7; lfo.connect(tiefe).connect(v.gain); lfo.start(); mein.lfo = lfo; }
+    Object.assign(mein, { c, src, v });
+  });
+}
+// Ton aus Daten: Name aus SFX oder { f, f2, type, t, g } bzw. eine Folge davon (im Abstand ihrer Dauer)
+function ton(x) {
+  if (typeof x === 'string') return SFX[x]?.();
+  let delay = 0;
+  for (const o of Array.isArray(x) ? x : [x]) { if (o?.f > 0) tone({ g: 0.2, ...o, delay }); delay += (o?.t || 0.08) + 0.02; }
+}
+// <<<
 export const sfx = {
   rain(level) { try { rain(level); } catch { /* kein Audio */ } },
+  klang(k) { try { klang(k); } catch { /* kein Audio */ } }, // ibiza:welt
+  kulisse(p) { try { kulisse(p); } catch { /* kein Audio */ } }, // ibiza:welt
+  ton(x) { if (enabled) try { ton(x); } catch { /* kein Audio */ } }, // ibiza:welt
   thunder(power) { if (enabled) try { thunder(power); } catch { /* kein Audio */ } },
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
   setFestive(b) { festive = !!b; },

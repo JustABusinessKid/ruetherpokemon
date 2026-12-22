@@ -128,7 +128,11 @@ const HTML = `
   <div class="q-row q-ctrl"><button class="q-pause">Pause</button><button class="q-soap hidden">Seife</button><button class="q-throw hidden">Werfen</button><button class="q-extract primary" disabled>Abheben</button><button class="q-quit danger">Aufgeben</button></div>
 </div>`;
 
-export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
+export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = null }) {
+  // >>> ibiza:welt  Weltebene der Ibiza-Welt (js/ibiza/welt.js, docs/ibiza-welt.md): world.betritt(st, weltApi) liefert für eine
+  // Ibiza-Karte { takt, male, schirm, tipp, verlaesst }, sonst null. Ohne world (alle anderen Missionen) ändert sich nichts.
+  let welt = null;
+  // <<<
   let eventRun = false; // v20: Event-Mission (Türchen, Weihnachten, Neujahr): ohne Haunebu
   el.classList.add('q-screen');
   el.innerHTML = HTML;
@@ -339,7 +343,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return best; }
     for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : 8); }
     for (const e of st.enemies) { if (e.gone) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor
@@ -362,7 +366,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     // Doppeltipp an derselben Bildschirmstelle: Die Kamera schwenkt nach dem ersten Tipp schon zur Figur, pick() träfe sie nicht mehr
     const t = performance.now();
     if (lastTap.u != null && t - lastTap.t < DOUBLE_MS && Math.hypot(sx - lastTap.sx, sy - lastTap.sy) < DOUBLE_PX) { const i = lastTap.u; lastTap = {}; return openMenu(i); }
-    const hit = pick(sx, sy), w = toWorld(sx, sy), wx = w.x / TILE, wy = w.y / TILE;
+    const hit = pick(sx, sy), w = toWorld(sx, sy);
+    let wx = w.x / TILE, wy = w.y / TILE;
+    // ibiza:welt  Steht die ganze Gruppe auf der Liege oder vor der Theke, ist mit dem Tipp die Stelle gemeint, nicht ein Rüther (den wählt man unten)
+    if (hit?.kind === 'unit' && welt && sel.length > 1 && sel.length === st.units.length && welt.tipp(wx, wy, 0.5) === true) return;
     if (hit?.kind === 'unit') {
       const i = hit.ref.i;
       if (!isMine(i)) { lastTap = {}; return msg(`Das ist ${whose(coop.partner.name)} Rüther.`); }
@@ -372,6 +379,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       return;
     }
     lastTap = {};
+    // >>> ibiza:welt  Figuren und Stellen der Welt gehen vor; ein Punkt als Antwort verschiebt das Ziel (Zustand der Reisegruppe)
+    if (welt) { const q = welt.tipp(wx, wy); if (q === true) return; if (q) { wx = q.x; wy = q.y; } }
+    // <<<
     const ids = actors();
     if (hit?.kind === 'enemy') {
       const e = hit.ref;
@@ -1437,7 +1447,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     }
     const W = st.w * TILE, H = st.h * TILE, hw = vw / 2 / zoom, hh = vh / 2 / zoom, m = 24;
     cam.x = W + 2 * m <= 2 * hw ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
-    cam.y = H + 2 * m <= 2 * hh ? H / 2 : clamp(cam.y, hh - m, H + m - hh);
+    const mu = welt ? m + 52 / zoom : m; // ibiza:welt  unten liegt die Knopfleiste: Ausgänge am Kartenrand bleiben darüber
+    cam.y = H + m + mu <= 2 * hh ? (H + mu - m) / 2 : clamp(cam.y, hh - m, H + mu - hh);
   }
 
   function sprite(im, x, y, s, { rot = 0, flip = false, alpha = 1 } = {}) {
@@ -1492,22 +1503,24 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
     }
     if (hasWater) drawWater(view);
-    drawDoors(); drawObjs(); drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
+    drawDoors(); drawObjs(); welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
-    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); drawUnits();
+    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); welt?.male('oben', g, view, rt);
     if (wx && wxOut && wx.level > 0) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
       blitTop(g, mapCv, sx, sy, sw, sh);
-      for (const u of st.units) { const p = upos(u); g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2)); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
+    welt?.male('ganz-oben', g, view, rt); // ibiza:welt
     if (wx && wxOut) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (wx) { // v26: Wolken, Gewitterlicht, Regen, Blitz, Regenbogen; unter Beschriftung und Anzeigen
-      const r = skyDraw(g, { vw, vh, dpr, cam, zoom, t: rt, dt: frameDt, wx, indoor: !wxOut });
+      const r = skyDraw(g, { vw, vh, dpr, cam, zoom, t: rt, dt: frameDt, wx, indoor: !wxOut && !welt?.frei?.() }); // ibiza:welt frei = Karte unter freiem Himmel (Dach)
       wxQ = r.q;
       if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
     }
+    welt?.schirm(g, vw, vh); // ibiza:welt  Tageslicht
     drawScreen();
     placeMenu(); placeTut();
   }
@@ -2124,13 +2137,26 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     g.fillStyle = color; g.fillRect(Math.round(x - w / 2), Math.round(y), Math.round(w * clamp(k)), h);
   }
 
+  // >>> ibiza:zimmer  Warum: Das durchscheinende Gesicht über Kronen und Schirmen deckte die Kleidung zu (Hut, Brille, Hemd). Gesicht und alles,
+  // was die Weltebene an der Figur zeichnet (anFigur), kommen erst zusammen auf ein eigenes Bild, dann als Ganzes durchscheinend ins Spiel.
+  let geistCv = null;
+  function geist(u) {
+    geistCv ||= Object.assign(document.createElement('canvas'), { width: 352, height: 352 });
+    const c = geistCv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 352, 352); c.setTransform(4, 0, 0, 4, 176, 176); c.imageSmoothingEnabled = false;
+    faceFrame(c, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) });
+    welt.anFigur(c, u, rt);
+    g.imageSmoothingEnabled = true; g.drawImage(geistCv, -44, -44, 88, 88); g.imageSmoothingEnabled = false;
+  }
+  // <<<
   function drawUnits() {
     const US = st.mission.unitScale || 1;
     for (const u of st.units) {
       const p = upos(u), x = p.x * TILE, y = p.y * TILE, on = sel.includes(u.i), src = face(u.id);
       const ph = gt / 105 + u.i * 1.7, moving = u.state === 'move' && p.moved;
       if (st.mission.vehicle?.art && !u.down) objArt(st.mission.vehicle.art, x, y + 8, st.mission.vehicle.size || 44); // Jahr 2027: Fahrzeug unter dem Rüther
-      const bob = moving ? -Math.abs(Math.sin(ph)) * 3 : 0, tilt = moving ? Math.sin(ph) * 0.09 : 0;
+      const wh = welt?.haltung?.(u) || null; // ibiza:welt  die Gruppe sitzt, liegt oder schwimmt (js/ibiza/welt.js)
+      const bob = moving ? -Math.abs(Math.sin(ph)) * 3 : 0, tilt = wh ? wh.dreh : moving ? Math.sin(ph) * 0.09 : 0;
       let rise = 0, alpha = 1;
       // an Bord ist, wer auf der Plattform steht oder liegt (wie questSummary), der Rest bleibt sichtbar zurück
       if (ending?.lift && st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P') { const k = clamp((rt - ending.at) / 1000); rise = k * 46; alpha = 1 - k; }
@@ -2146,7 +2172,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       }
       g.save();
       g.globalAlpha = alpha;
-      g.translate(Math.round(x), Math.round(y + bob - 2 - rise));
+      g.translate(Math.round(x), Math.round(y + bob - 2 - rise + (wh?.dy || 0)));
       g.rotate(u.down ? Math.PI / 2 : tilt);
       const vp = u.disguiseUntil > st.time && !u.down;
       if (vp) suit(g, 0, 0); // Vice President: Anzug unterm echten Gesicht
@@ -2393,6 +2419,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     } else if (st.over) overClock += real;
     if (!st.over && !paused && !warned && st.timeLimit != null && st.timeLimit - st.time <= 60_000) { warned = true; msg('Noch 1 Minute!'); sfx.play('warn'); }
     gt = Math.max(0, st.time - istep() + (remote() ? Math.min(acc, istep()) : acc) + overClock);
+    welt?.takt(real, paused); // ibiza:welt
     if (vw && vh) draw();
     hud();
     progress();
@@ -2509,6 +2536,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     msg('Du spielst allein weiter.');
   }
 
+  // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
+  const weltApi = { get st() { return st; }, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n), sagt: (i, t, ms) => say({ u: i }, t, ms),
+    fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),
+    geh: (x, y) => { for (const i of (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
+  // <<<
   async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
@@ -2576,6 +2608,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
     doorH = st.doors.map(d => doorHoriz(st, d));
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);
     pad = st.pads.length ? { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } : null;
+    welt = world?.betritt(st, weltApi) || null; // ibiza:welt
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
     running = true; paused = true; lastTs = 0;
@@ -2588,6 +2621,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
   function stop() {
     seq++;
     running = false;
+    welt?.verlaesst(); welt = null; // ibiza:welt
     bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
     sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus
     cancelAnimationFrame(raf); raf = 0;

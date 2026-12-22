@@ -1137,7 +1137,7 @@ const loadQuestView = () => (questView ||= import('./quest/view.js').catch(e => 
 // Ein Quest-Screen für Solo, Koop und Rennen; onProgress geht nur im Rennen an den Partner (lobby.progress prüft das)
 async function questScreenReady() {
   const view = await loadQuestView();
-  questScreen ||= view.createQuestScreen({ el: $('#screen-quest'), onEnd: endQuest, onProgress: p => lobby.progress(p), onPortal: ibizaPortal });
+  questScreen ||= view.createQuestScreen({ el: $('#screen-quest'), onEnd: endQuest, onProgress: p => lobby.progress(p), onPortal: ibizaPortal, world: { betritt: (st, v) => weltIbiza?.betritt(st, v) || null } }); // ibiza:welt world = Weltebene der Ibiza-Welt
   if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__quest = questScreen; // Debug: Zustand/Befehle von außen (Tests)
   return questScreen;
 }
@@ -1354,6 +1354,14 @@ async function launchEvent(ev, insts) {
 function endEvent(run, summary) {
   const ev = run.event;
   if (ev.kind === 'preview') { show('screen-map'); return; } // v21: Ibiza-Vorschau, nichts zu verbuchen
+  // >>> ibiza:welt  Mission von einem Startpunkt der Welt: buchen (js/ibiza/kern.js missionEnde) und zurück an dieselbe Stelle
+  if (ev.kind === 'ibiza') {
+    const r = weltIbiza?.missionEnde(ev.id, summary);
+    toast(r?.ok ? `${ev.start.name}: geschafft${r.sats ? `, +${fmt(r.sats)} Sats` : ''}` : `${ev.start.name}: ${summary.text || 'nicht geschafft'}`, { icon: r?.ok ? 'star' : 'quest' });
+    afterChange();
+    return ibizaAn(save.ibiza?.ort);
+  }
+  // <<<
   if (ev.kind === 'jahr') { // Jahr 2027: Mission eines Monats. Buchung, Kapitel- und Abschlussbelohnung in js/jahr/kern.js finishMission
     const r = JAHR.finishMission(save, ev.id, summary);
     if (r?.reward) gainXp(r.reward.xp);
@@ -1781,6 +1789,7 @@ function outsideAt(m, x, y) {
 }
 async function ibizaPortal(target, at, name) {
   if (!ibiza || flying) return;
+  if (weltIbiza && !weltIbiza.darfDurch(target)) return; // ibiza:welt  Öffnungszeiten, Bändchen, Dresscode
   flying = true;
   // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
   const from = ibiza.room || null, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
@@ -1813,8 +1822,47 @@ $('#dbg-ibiza').addEventListener('click', async () => {
   const [mod] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
   ibiza = { outside: mod.default, inside: mod.INTERIORS, back: null, room: null };
   questRun = null;
+  // >>> ibiza:welt  mit Welt-Rahmen: weiter an der Stelle, an der man zuletzt war. Lädt die Welt nicht, bleibt es bei der reinen Vorschau.
+  try { await ibizaWeltLaden(); } catch (e) { console.warn('Ibiza-Welt', e); }
+  if (weltIbiza) return ibizaAn(weltIbiza.stand.ort, true);
+  // <<<
   await startIbiza(mod.default);
-}); // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
+});
+// >>> ibiza:welt  Welt-Rahmen der Ibiza-Welt (js/ibiza/*, docs/ibiza-welt.md). Lädt erst beim Debug-Einstieg; im normalen Spiel ist nichts davon da.
+let weltIbiza = null;
+async function ibizaWeltLaden() {
+  if (weltIbiza) return weltIbiza;
+  const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
+  weltIbiza = W.createWelt({
+    stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
+    sats: { get: () => save.sats, add: n => { save.sats += Math.max(0, Math.floor(n)); }, take: n => { save.sats = Math.max(0, save.sats - Math.max(0, Math.floor(n))); } },
+    team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), kulisse: p => sfx.kulisse(p), ton: x => sfx.ton(x), ui: U.createUi, startMission: ibizaMission,
+    versetze: o => { if (!flying) ibizaAn(o); }, kurs: () => { const k = JAHR.kurs(); return k?.eur > 0 ? 1e8 / k.eur : null; }, // andere Karte (Schlafen, Rauswurf); Sats je Euro zum Tageskurs
+    online: { fach: kind => online.ext(kind), send: (kind, d) => online.sendExt(kind, d), ich: () => online.players().find(p => p.me)?.id ?? null },
+  });
+  if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__welt = weltIbiza; // Debug: Welt von außen stellen (docs/ibiza-welt.md)
+  return weltIbiza;
+}
+// In die Welt (zurück) an eine Stelle { karte, x, y }; ohne Stelle am Haupteingang
+async function ibizaAn(ort, intro = false) {
+  const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null, d = o && ibiza.outside.doors?.[o.karte];
+  questRun = null;
+  ibiza.room = o && o.karte !== 'out' ? o.karte : null;
+  if (ibiza.room) ibiza.back = d ? { x: d[0], y: d[1] } : { x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] };
+  if (o) weltIbiza?.lande(o);
+  return startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: intro && !o });
+}
+// Mission von einem Startpunkt: mit der Reisegruppe (Solo-Mission: stärkstes eigenes Exemplar, sonst Leih-Exemplar), danach zurück (endEvent)
+async function ibizaMission(start) {
+  const mission = await eventMission(start.mission), was = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
+  if (!mission || flying) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
+  const insts = mission.solo ? soloTeam(save, mission.solo) : was, setup = pickSetup(mission, Math.random);
+  questRun = { mission, setup, insts, event: { kind: 'ibiza', id: start.id, mission, start }, home: null, beam: null };
+  show('screen-quest');
+  const loadouts = insts.map(i => loadoutFor(save, i.id));
+  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, locked: JAHR.sperren(save).quest });
+}
+// <<< // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
 // v10: alle Quest-Fähigkeiten gratis auf Stufe 3, die erste Pool-Fähigkeit ausgerüstet
 $('#dbg-abilities').addEventListener('click', () => {
   for (const rid of Object.keys(FIXED)) save.questAbilities[rid] = { levels: Object.fromEntries([...FIXED[rid], ...POOLS[rid]].map(aid => [aid, 3])), slot: POOLS[rid][0] };

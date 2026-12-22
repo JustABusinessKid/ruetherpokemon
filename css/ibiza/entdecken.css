@@ -1,0 +1,4 @@
+/* Ibiza-Welt, Paket „entdecken“ (Fotoalbum, Fundbüro, verbotene Ecken, Tiere der Anlage). Klassen beginnen mit .iw-entdecken- */
+/* Die Fotos sind kleine Bilder (64x64), im Album in voller Größe statt als Symbol; Fundstücke und Tiere etwas größer als sonst */
+.iw-album img[src*="ibiza-welt/entdecken/m-"] { width: 80px; height: 80px; border: 2px solid var(--ink); }
+.iw-album img[src*="ibiza-welt/entdecken/f-"], .iw-album img[src*="ibiza-welt/entdecken/t-"], .iw-album img[src*="ibiza-welt/entdecken/k-"] { width: 48px; height: 48px; }

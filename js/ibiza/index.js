@@ -1,0 +1,39 @@
+// Ibiza-Welt: die Pakete, fest verdrahtet. Wer die Welt braucht, lädt diese Datei (js/app.js beim Einstieg, tools/online-sync.mjs,
+// test/ibiza-welt/*): Sie hängt das Grundpaket und die neun Pakete über kern.js ein, meldet ihre Online-Arten an und trägt die
+// Missionen der Startpunkte in die Quest-Engine ein. Pakete fassen diese Datei nie an.
+import { installPaket, setOrte } from './kern.js';
+import { ORTE } from './orte.gen.js';
+import { registerKind } from '../online-merge.js';
+import { addEnemyTypes } from '../quest/engine.js';
+import { THEMES } from '../quest/draw.js';
+import { MISSION_BY_ID } from '../quest/missions.js';
+import { EVENT_BY_ID } from '../quest/advent-missions.js';
+import basis from './basis.js';
+import familie from './familie/index.js';
+import gaeste from './gaeste/index.js';
+import gastro from './gastro/index.js';
+import zimmer from './zimmer/index.js';
+import entdecken from './entdecken/index.js';
+import strand from './strand/index.js';
+import weltlauf from './weltlauf/index.js';
+import liegen from './liegen/index.js';
+import missionen from './missionen/index.js';
+
+// Ein Paket einhängen (auch das Probe-Paket der Tests): Daten in die Registry, Online-Arten in den Merge, Missionen in die Engine.
+// quest = { missions: [Missionsdaten wie in docs/jahr-2027.md (3)], enemies: { … }, themes: { … } }; Kennungen beginnen mit „iw-“
+// (nicht „ibiza-“: So heißen die Karten der Welt, die Ansicht hängt daran Wetter und Tür-Editor).
+export function installiere(p) {
+  installPaket(p);
+  for (const [name, def] of Object.entries(p.online?.kinds || {})) registerKind(name, def);
+  const q = p.quest || {};
+  for (const id of [...Object.keys(q.enemies || {}), ...Object.keys(q.themes || {}), ...(q.missions || []).map(m => m.id)]) if (!String(id).startsWith('iw-')) throw new Error(`Ibiza-Paket ${p.id}: Quest-Kennung ${id} muss mit „iw-“ beginnen`);
+  addEnemyTypes(q.enemies);
+  for (const [id, t] of Object.entries(q.themes || {})) { if (THEMES[id] && THEMES[id] !== t) throw new Error(`Ibiza-Paket ${p.id}: Schauplatz ${id} gibt es schon`); THEMES[id] = t; }
+  for (const m of q.missions || []) { if (MISSION_BY_ID[m.id] || (EVENT_BY_ID[m.id] && EVENT_BY_ID[m.id] !== m)) throw new Error(`Ibiza-Paket ${p.id}: Mission ${m.id} gibt es schon`); EVENT_BY_ID[m.id] = m; }
+  return p;
+}
+export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, missionen];
+setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
+for (const p of PAKETE) installiere(p);
+export * from './kern.js';
+export { ORTE };

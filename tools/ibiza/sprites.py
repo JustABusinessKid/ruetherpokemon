@@ -1,6 +1,6 @@
 """Gezeichnete Objekte der Ibiza-Welt als RGBA-Bilder (Pixel-Art ohne Kantenglaettung), zwischengespeichert nach Art und Variante.
 Jede Funktion liefert (bild, ankerx, ankery): der Anker ist der Punkt des Bildes, der auf der Bodenposition des Objekts liegt."""
-import functools, math
+import functools, math, zlib
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
@@ -62,7 +62,7 @@ def palm(var, R):
 @functools.lru_cache(None)
 def crown(var, R, kind="ficus"):
     """Runde Laubkrone aus Buckeln. kind: ficus, olive, pine, tamarisk"""
-    rng = N.rnd(2000 + var * 13 + R + hash(kind) % 97)
+    rng = N.rnd(2000 + var * 13 + R + zlib.crc32(kind.encode()) % 97)      # v31: nicht hash(kind), das ist je Prozess anders (Kronen wechselten bei jedem Bake die Form)
     hi, mid, lo, deep = {"ficus": (P.V1, P.V2, P.V3, P.V4), "olive": (P.OL0, P.OL1, P.OL2, (62, 84, 62)),
                          "pine": (P.PN0, P.PN1, P.PN2, P.PN3), "tamarisk": (P.V0, P.V1, P.V2, P.V3)}[kind]
     S = 2 * R + 10

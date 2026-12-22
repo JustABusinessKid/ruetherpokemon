@@ -28,11 +28,11 @@ def kongress():
     # Glasfront (die Oval-Terrasse davor liegt auf der Aussenkarte)
     p.cut(20, "g")
     p.exit(22)
-    return Room("Kongresszentrum", str(p), floor="oak", wall="orange",
+    room = Room("Kongresszentrum", str(p), floor="oak", wall="orange",
         floors={",": "sandcarpet", ":": "paving", "^": "grass"},
         walls={"S": dict(deco=G.picture("screen")), "V": dict(deco=G.picture("tv")), "K": dict(deco=G.door((26, 26, 30), "curtain")), "A": dict(deco=G.picture("abstract")),
                "E": dict(deco=G.door((190, 150, 100), "wood")), "D": dict(deco=G.picture("plan")), "g": dict(style="glass"), "e": dict(style="hedge")},
-        legend={"L": dict(item=G.stand("lectern")), "f": dict(item=G.stand("flip")), "s": dict(item=G.seats((226, 210, 180))),
+        legend={"L": dict(item=G.stand("lectern")), "f": dict(item=G.stand("flip")), "s": dict(item=G.seats((226, 210, 180)), walk=True),       # v31: zwischen den Stuhlreihen kann man gehen
                 "u": dict(item=F.table("square", (236, 224, 200), chairc=(226, 150, 96), guests=0.5, sets=False)),
                 "r": dict(item=F.table("round", cloth=(255, 255, 255), chairc=(226, 210, 180), guests=0.5, deco="number")),
                 "q": dict(item=F.counter("white", (250, 250, 250), ["papers", "monitor", "flowers"], staff=2)), "R": dict(item=G.stand("rollup")),
@@ -40,6 +40,14 @@ def kongress():
                 "P": dict(item=F.plant("palm")), "o": dict(item=F.lamp("disc"), walk=True), "h": dict(item=G.stand("hightable")),
                 "y": dict(item=G.tree("olive", 30), floor="paving"), "w": dict(item=G.parasol("white", 24), floor="paving")},
         labels={"1": "Es Vedrà · 278 m²", "2": "Sa Conillera", "3": "Tagomago", "4": "S'Espalmador", "5": "Formentera · 210 m²", "6": "Anmeldung", "7": "Oval-Terrasse"})
+    room.zone('es-vedra', 'Saal Es Vedrà', 'saal', (1, 3, 15, 12), 'buehne', 'stuhlreihen', 'leinwand')
+    room.zone('sa-conillera', 'Saal Sa Conillera', 'saal', (17, 3, 20, 12), 'u-form')
+    room.zone('tagomago', 'Saal Tagomago', 'saal', (22, 3, 25, 12), 'u-form')
+    room.zone('s-espalmador', "Saal S'Espalmador", 'saal', (27, 3, 30, 12), 'u-form')
+    room.zone('formentera', 'Saal Formentera', 'saal', (32, 3, 42, 12), 'runde-tische', 'leinwand')
+    room.zone('foyer', 'Kongress · Foyer', 'halle', (1, 13, 42, 18), 'anmeldung', 'kaffee')
+    room.spot("buehne", 8.5 * T, 4.5 * T, "podium")
+    return room
 
 
 def spa():
@@ -65,11 +73,17 @@ def spa():
     # ---- Spinning-Raum
     p.r(26, 15, 34, 25, "#").r(27, 18, 33, 24, "=").t(27, 16, "·WWW·W·").t(26, 21, "=")
     p.t(28, 19, "iiii").t(28, 22, "iiii").t(33, 19, "z").t(33, 24, "E").t(30, 24, "8")
+    # ---- v31 Umkleide, Sauna, Dampfbad am Ostflur. Belegt ist nur, dass es sie gibt (Hotelseite: „Sauna & Turkish bath“); im Rundgang
+    # sind sie nicht zu sehen, Lage und Einrichtung sind ausgedacht (in den freien Block noerdlich des Spinning-Raums gesetzt).
+    p.r(26, 0, 34, 14, "#").r(28, 3, 33, 6, ".").r(26, 5, 27, 5, ".").t(28, 1, "PPPP")
+    p.r(28, 7, 30, 8, "V").r(32, 7, 33, 8, "Y").v(29, 7, "..").v(32, 7, "..").r(28, 9, 30, 13, "+").r(32, 9, 33, 13, "~")
+    p.t(30, 5, "BB").t(33, 3, "H").t(33, 5, "H").t(29, 3, "5").r(28, 12, 30, 13, "j").t(28, 9, "J").t(30, 10, "6").v(33, 10, "yyy").t(32, 11, "9")
     p.g[25][5] = "x"
     room = Room("Zentropia Spa · Gym", str(p), floor="stone", wall="white",
-        floors={"_": "paving", "=": "darkwood", ";": "travertine"},
+        floors={"_": "paving", "=": "darkwood", ";": "travertine", "+": "wood", "~": "bath"},
         walls={"N": dict(deco=G.shelf("products", (240, 236, 228), lit=True)), "A": dict(deco=G.picture("abstract")), "Q": dict(deco=G.picture("clock")),
-               "W": dict(deco=G.window("garden", shaft=True)), "I": dict(deco=G.door(kind="niche"), split=1), "X": dict(style="stonewall"), "G": dict(style="glass"), "e": dict(style="hedge")},
+               "W": dict(deco=G.window("garden", shaft=True)), "I": dict(deco=G.door(kind="niche"), split=1), "X": dict(style="stonewall"), "G": dict(style="glass"), "e": dict(style="hedge"),
+               "P": dict(deco=G.lockers((176, 150, 110)), split=2), "V": dict(style="sauna"), "Y": dict(style="tile")},
         legend={"r": dict(item=F.counter("weave", (250, 248, 240), ["towels", "monitor", "towels", "flowers"], staff=2, role="spa")),
                 "k": dict(item=F.plant("cactus")), "K": dict(item=G.tree("palm", 28), floor="paving"), "C": dict(item=F.column((150, 150, 150), "stone")),
                 "t": dict(item=F.table("square", (206, 226, 232), chairc=(40, 40, 46), style="rattan", guests=0.4, sets=False)), "T": dict(item=F.table("round", (176, 126, 78), chairc=(40, 40, 46), style="rattan", guests=0.4, sets=False)),
@@ -80,8 +94,24 @@ def spa():
                 "O": dict(item=G.water((110, 216, 236), (150, 146, 138), people=0.05), floor="paving"), "b": dict(item=G.piece("blade"), floor="paving", split=1),
                 "u": dict(item=G.parasol("grey", 26), floor="paving"), "D": dict(item=G.daybed(), floor="paving"),
                 "M": dict(item=G.massage()), "q": dict(item=F.counter("dark", (104, 64, 40), ["towels", "flowers", "bottles"], hgt=12)), "U": dict(item=G.water((240, 250, 252), (250, 250, 250), "cold")),
-                "i": dict(item=G.gym("spin"), floor="darkwood"), "z": dict(item=F.who("anim"), floor="darkwood"), "E": dict(item=F.kiosk("water"), floor="darkwood")},
-        labels={"1": "Empfang Zentropia", "2": "Beckenhalle", "3": "Ruheraum · Tauchbecken", "4": "Whirlpool", "7": "Behandlungsräume", "8": "Spinning"})
+                "i": dict(item=G.gym("spin"), floor="darkwood"), "z": dict(item=F.who("anim"), floor="darkwood"), "E": dict(item=F.kiosk("water"), floor="darkwood"),
+                "H": dict(item=G.shower(), floor="bath"), "j": dict(item=G.sauna("bench"), floor="wood"), "J": dict(item=G.sauna("stove"), floor="wood"),
+                "y": dict(item=G.bench((226, 236, 240)), floor="bath")},
+        labels={"1": "Empfang Zentropia", "2": "Beckenhalle", "3": "Ruheraum · Tauchbecken", "4": "Whirlpool", "7": "Behandlungsräume", "8": "Spinning",
+                "5": "Umkleide · Duschen", "6": "Sauna", "9": "Dampfbad"})
+    room.zone('empfang', 'Zentropia · Empfang', 'rezeption', (1, 18, 10, 24), 'empfang', 'handtuecher')
+    room.zone('beckenhalle', 'Zentropia · Beckenhalle', 'pool', (1, 14, 22, 16), 'becken', 'liegen')
+    room.zone('ruheraum', 'Zentropia · Ruheraum', 'ruhe', (12, 18, 18, 20), 'liegen')
+    room.zone('tauchbecken', 'Zentropia · Tauchbecken', 'pool', (19, 18, 22, 20), 'eisbad')
+    room.zone('flur', 'Zentropia · Flur', 'halle', (11, 21, 25, 24), 'bank')
+    room.zone('ostflur', 'Zentropia · Ostflur', 'halle', (23, 3, 27, 20), 'gang')
+    room.zone('whirlpool', 'Zentropia · Whirlpool', 'pool', (19, 9, 22, 12), 'jacuzzi')
+    room.zone('behandlung-1', 'Zentropia · Behandlungsraum 1', 'behandlung', (14, 3, 17, 5), 'massage')
+    room.zone('behandlung-2', 'Zentropia · Behandlungsraum 2', 'behandlung', (19, 3, 22, 5), 'massage')
+    room.zone('spinning', 'Spinning-Terrasse', 'fitness', (27, 18, 33, 24), 'spinning')
+    room.zone('umkleide', 'Zentropia · Umkleide und Duschen', 'umkleide', (28, 3, 33, 6), 'spinde', 'duschen')
+    room.zone('sauna', 'Zentropia · Sauna', 'sauna', (28, 9, 30, 13), 'sauna')
+    room.zone('dampfbad', 'Zentropia · Dampfbad', 'sauna', (32, 9, 33, 13), 'dampfbad')
     return room
 
 
@@ -93,12 +123,16 @@ def shop(name="Boutique · Gift Shop", wi=False):
     p.t(13, 12, "rrrr").t(1, 12, "P").t(18, 3, "m").t(10, 9, "g").t(5, 6, "g").t(16, 6, "2")
     if not wi: p.t(0, 8, "L")                       # Tuer zur Lobby (Shop liegt an deren Rueckwand links)
     p.exit(9)
-    return Room(name, str(p), floor="stone" if not wi else "wood", wall="cream" if not wi else "white",
+    room = Room(name, str(p), floor="stone" if not wi else "wood", wall="cream" if not wi else "white",
         walls={"S": dict(deco=G.shelf("goods", (236, 228, 210))), "F": dict(deco=G.fridge("drinks")), "M": dict(deco=G.door((64, 176, 170), "curtain")), "L": dict(enter="lobby-palace", name="Lobby")},
         legend={"a": dict(item=G.gondola("goods")), "b": dict(item=G.gondola("sun")), "c": dict(item=G.gondola("snacks")), "d": dict(item=G.gondola("toys")),
                 "h": dict(item=G.clothes("round")), "m": dict(item=G.clothes("mannequin")), "s": dict(item=G.clothes("spinner")), "k": dict(item=G.clothes("basket")),
                 "r": dict(item=F.counter("white", (250, 246, 236), ["register", "papers", "flowers"], staff=1)), "P": dict(item=F.plant("palm")), "g": dict(item=F.who("guest"))},
         labels={"1": name.split(" · ")[0], "2": "Strandmode · Hüte"})
+    room.zone('kasse', 'Shop · Kasse', 'kasse', (12, 11, 17, 13), 'kasse')
+    room.zone('regale', 'Shop · Regale', 'shop', (1, 3, 12, 10), 'regale', 'snacks', 'sonnencreme')
+    room.zone('mode', 'Shop · Strandmode und Hüte', 'shop', (13, 3, 18, 10), 'mode', 'huete')
+    return room
 
 
 def kids():
@@ -121,7 +155,7 @@ def kids():
     p.wall(0, 15, 39, 16, gaps=[(6, 15), (6, 16), (19, 15), (19, 16), (32, 15), (32, 16)]).t(9, 15, "PP").t(14, 15, "HHH").t(23, 15, "PP").t(35, 15, "H")
     p.t(15, 18, "rrrr").t(22, 19, "X").t(2, 18, "ff").t(2, 20, "u").t(4, 20, "u").t(36, 18, "Z").t(30, 19, "a").t(10, 20, "n").t(26, 21, "n").t(12, 19, "4")
     p.exit(20)
-    return Room("Baby · Mini · Junior Club", str(p), floor="wood", wall="kids",
+    room = Room("Baby · Mini · Junior Club", str(p), floor="wood", wall="kids",
         floors={";": "mats", ":": "mats", ",": "slate"},
         walls={"T": dict(deco=G.shelf("toys", (250, 250, 250))), "W": dict(deco=G.window("garden")), "D": dict(deco=G.picture("board", (250, 200, 60))),
                "S": dict(deco=G.picture("screen")), "V": dict(deco=G.picture("tv")), "P": dict(deco=G.picture("abstract")), "H": dict(deco=G.picture("photo"), split=1)},
@@ -132,6 +166,11 @@ def kids():
                 "u": dict(item=F.pouf((250, 150, 60), "beanbag")), "j": dict(item=F.who("guest", kid=True)),
                 "r": dict(item=F.counter("teal", (250, 250, 250), ["papers", "monitor", "flowers"], staff=1, role="anim")), "X": dict(item=G.kids("mascot")), "Z": dict(item=F.kiosk("water"))},
         labels={"1": "Baby Club · 1 bis 3", "2": "Mini Club", "3": "Junior Club · Kino", "4": "Anmeldung"})
+    room.zone('baby-club', 'Baby Club', 'kinderclub', (1, 3, 11, 14), 'kinder', 'baby')
+    room.zone('mini-club', 'Mini Club', 'kinderclub', (13, 3, 25, 14), 'kinder', 'basteln', 'rutsche')
+    room.zone('junior-club', 'Junior Club · Kino und Konsolen', 'kinderclub', (27, 3, 38, 14), 'jugend', 'kino', 'konsole')
+    room.zone('anmeldung', 'Kinderclub · Anmeldung', 'rezeption', (1, 15, 38, 22), 'anmeldung', 'maskottchen')
+    return room
 
 
 def beachclub(name, style):
@@ -154,7 +193,7 @@ def beachclub(name, style):
         p.t(12, 7, "1").t(9, 12, "2").t(22, 13, "3").t(5, 12, "o").t(15, 12, "o")
         p.r(10, 15, 12, 17, ".").exit(11)
     col = {"nassau": ((252, 250, 244), (120, 190, 200)), "tanit": ((252, 250, 244), (226, 120, 90)), "beachouse": ((236, 220, 190), (150, 170, 120))}[style]
-    return Room(name, str(p), floor="deck", wall={"nassau": "white", "tanit": "bamboo", "beachouse": "slat"}[style],
+    room = Room(name, str(p), floor="deck", wall={"nassau": "white", "tanit": "bamboo", "beachouse": "slat"}[style],
         floors={"=": "deck", ":": "sand", "~": "sea"},
         walls={"K": dict(deco=G.passthru()), "E": dict(deco=G.door((190, 150, 100), "swing")), "S": dict(deco=G.shelf("bottles", (150, 110, 70), lit=True)), "A": dict(deco=G.picture("abstract")),
                "W": dict(deco=G.window("garden", shaft=False)), "e": dict(style="bamboo")},
@@ -168,6 +207,15 @@ def beachclub(name, style):
                 "u": dict(item=G.parasol("straw" if style == "beachouse" else "white", 22), floor="sand"), "T": dict(item=G.torch(), floor="sand"),
                 "Y": dict(item=G.tree("palm", 34), floor="sand"), "g": dict(item=F.who("guest"), floor="sand"), "C": dict(item=F.column((236, 228, 210)))},
         labels={"1": name, "2": "Restaurant", "3": "Terrasse" if style == "tanit" else "Yoga"})
+    if style == "tanit":
+        room.zone('bar', 'Nassau Tanit · Bar', 'bar', (1, 3, 20, 6), 'bar', 'dj')
+        room.zone('restaurant', 'Nassau Tanit · Restaurant', 'restaurant', (1, 7, 20, 10), 'tische')
+        room.zone('terrasse', 'Nassau Tanit · überdachte Terrasse', 'terrasse', (1, 11, 20, 15), 'tische', 'meerblick')
+    else:
+        room.zone('bar', 'Beachouse · Bar', 'bar', (7, 3, 17, 8), 'bar', 'dj')
+        room.zone('restaurant', 'Beachouse · Restaurant', 'restaurant', (1, 9, 19, 17), 'tische')
+        room.zone('yoga', 'Beachouse · Yoga-Deck', 'fitness', (20, 9, 24, 17), 'yoga', 'lounge')
+    return room
 
 
 def nassau():
@@ -190,7 +238,7 @@ def nassau():
     p.t(14, 9, "1").t(10, 5, "2").t(20, 5, "3").t(3, 6, "4").t(9, 14, "5").t(23, 6, "6")
     p.r(13, 16, 14, 17, ".").exit(14)
     navy = (40, 60, 120)
-    return Room("Nassau Beach Club", str(p), floor="deck", wall="azulejo",
+    room = Room("Nassau Beach Club", str(p), floor="deck", wall="azulejo",
         walls={"S": dict(deco=G.shelf("bottles", (236, 228, 210), lit=True)), "E": dict(deco=G.door((236, 228, 210), "swing"), split=1), "K": dict(deco=G.passthru()),
                "A": dict(deco=G.picture("neon")), "M": dict(deco=G.picture("mirror", (200, 204, 210)))},
         legend={"b": dict(item=F.counter("white", (250, 246, 236), ["taps", "bottles", "glasses", "ice", "fruit", "bottles"], stools="s", stoolc=(226, 210, 180), staff=3, sit=0.6, hgt=15)),
@@ -202,6 +250,13 @@ def nassau():
                 "h": dict(item=G.clothes("round")), "m": dict(item=G.clothes("mannequin")), "d": dict(item=G.dj()), "B": dict(item=G.piece("buddha")),
                 "C": dict(item=F.column((250, 250, 248))), "P": dict(item=F.plant("palm"))},
         labels={"1": "Nassau Beach Club", "2": "Bar", "3": "Sushi-Bar", "4": "Lounge · DJ", "5": "Terrasse", "6": "Boutique"})
+    room.zone('bar', 'Nassau · Bar', 'bar', (6, 3, 16, 6), 'bar')
+    room.zone('sushi', 'Nassau · Sushi-Bar', 'bar', (17, 3, 22, 6), 'sushi')
+    room.zone('boutique', 'Nassau · Boutique', 'shop', (23, 3, 25, 5), 'mode')
+    room.zone('restaurant', 'Nassau · Restaurant', 'restaurant', (6, 7, 25, 11), 'tische', 'polsterbank')
+    room.zone('lounge', 'Nassau · Lounge mit DJ', 'lounge', (1, 5, 4, 11), 'dj', 'sofas')
+    room.zone('terrasse', 'Nassau · Terrasse unter dem Sonnensegel', 'terrasse', (1, 12, 26, 17), 'tische', 'meerblick', 'buddha')
+    return room
 
 
 def xtra_time():
@@ -254,6 +309,13 @@ def xtra_time():
     F.beams(room, (4.5, 7.5, 10.5), 5, 25, (232, 120, 40))
     for x in (10, 15, 20):
         for y in (5.5, 8.5): F.lampat(room, (x + 0.5) * T, y * T, "dome")
+    room.zone('bar', 'Xtra Time · Bar', 'bar', (5, 5, 7, 9), 'bar', 'theke')
+    room.zone('podest', 'Xtra Time · Podest mit Wandtresen', 'bar', (1, 6, 4, 12), 'theke')
+    room.zone('bank', 'Xtra Time · Polsterbank unter den Fernsehern', 'bar', (8, 3, 19, 5), 'bildschirme', 'fussball')
+    room.zone('tische', 'Xtra Time · Tische', 'bar', (8, 6, 19, 8), 'tische')
+    room.zone('nischen', 'Xtra Time · Sitznischen auf dem Podest', 'bar', (8, 9, 19, 13), 'nischen')
+    room.zone('lounge', 'Xtra Time · Lounge', 'lounge', (20, 3, 24, 13), 'sessel', 'leinwand')
+    room.zone('billard', 'Xtra Time · Billard und Kicker', 'spiel', (15, 14, 19, 21), 'billard', 'kicker')
     return room
 
 
@@ -278,6 +340,11 @@ def first_wine():
                 "T": dict(item=F.table("square", cloth=(250, 236, 150), check=(226, 180, 60), chairc=(236, 190, 80), style="rattan", guests=0.6))},
         labels={"1": "First, Wine"})
     for x0, y0 in ((1, 6), (9, 6), (1, 13), (9, 13)): G.tentroof(room, x0, y0, x0 + 7, y0 + 6)
+    # v31: „First“ und „Wine“ als zwei Bereiche, geteilt am Mittelgang zwischen den Zelten. Der Rundgang zeigt EIN Restaurant mit einer Theke;
+    # welche Seite wie heisst, ist ausgedacht (Wine = die Seite mit dem Rankgitter und den Weinregal-Stelen zur Theke hin).
+    room.zone('theke', 'First, Wine · Theke', 'bar', (1, 3, 16, 6), 'theke', 'wein')
+    room.zone('first', 'First', 'restaurant', (1, 7, 8, 28), 'tische', 'zugang')
+    room.zone('wine', 'Wine', 'restaurant', (9, 7, 16, 20), 'tische', 'wein', 'rankgitter')
     return room
 
 
@@ -306,6 +373,9 @@ def portofino():
                 "w": dict(item=F.table("square", (176, 126, 78), chairc=(60, 56, 54), guests=0.6), floor="darkwood"), "u": dict(item=G.parasol("white", 26), floor="darkwood")},
         labels={"1": "Theke", "2": "Portofino", "3": "Pergola-Terrasse"})
     F.beams(room, (6.5, 9.5, 12.5, 15.5), 1, 18, (250, 250, 248))
+    room.zone('theke', 'Portofino · Theke', 'buffet', (20, 3, 30, 6), 'theke', 'buffet')
+    room.zone('halle', 'Portofino · Halle', 'restaurant', (20, 7, 38, 15), 'tische', 'sofa', 'haengesessel')
+    room.zone('pergola', 'Portofino · Pergola-Terrasse', 'terrasse', (1, 5, 19, 17), 'tische', 'meerblick')
     return room
 
 
@@ -331,6 +401,9 @@ def savina():
                 "b": dict(item=F.counter("weave", (206, 200, 190), ["taps", "bottles", "glasses", "coffee", "glasses"], stools="s", stoolc=(226, 196, 150), staff=2, sit=0.6, hgt=15, lampk="disc", lamps=5)),
                 "t": dict(item=F.table("round", (226, 196, 150), chairc=(64, 176, 170), guests=0.5)), "A": dict(item=F.arcade())},
         labels={"1": "Rezeption White Island", "2": "Savina · Sports Corner"})
+    room.zone('rezeption', 'Rezeption White Island', 'rezeption', (1, 3, 16, 6), 'rezeption', 'check-in')
+    room.zone('halle', 'Halle White Island', 'lounge', (1, 7, 16, 18), 'sitzgruppe', 'geldautomat')
+    room.zone('savina', 'Savina · Lobbybar', 'bar', (18, 3, 28, 18), 'bar', 'bildschirme', 'spielautomaten')
     return room
 
 

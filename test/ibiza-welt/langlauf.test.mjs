@@ -1,0 +1,23 @@
+// Ibiza-Welt: Langläufer. Zwei Bots machen Urlaub (bot.mjs), mit wechselndem Wetter und jedem Ereignis, das es gibt: kein Fehler, kein Blatt, das
+// nicht mehr aufgeht, jede Bestellung kommt, jede Aktivität endet, der Spielstand übersteht jeden Morgen Speichern und Laden und bleibt klein.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { REG } from '../../js/ibiza/index.js';
+import { bot } from './bot.mjs';
+
+for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in) REG.ereignisse.set(id, { ...E, chance: 1 }); // alles Gewürfelte findet jeden Tag statt
+REG.stand++;
+const gesehen = new Set();
+
+for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']], [12, 14, ['micha', 'ramona', 'viktor']]]) test(`Urlaub ${seed}: ${tage} Tage mit ${team.join(', ')}`, t => {
+  const { T, Z, tage: um } = bot({ seed, tage, team });
+  assert.ok(um >= tage, `${um} Tage`); assert.deepEqual(Z.sackgassen, [], 'Gespräche ohne Ende');
+  assert.ok(Z.reden > 800 && Z.wahl > 500 && Z.posten >= 15 && Z.akt >= 30 && Z.punkte > 400 && Z.dinge > 60, JSON.stringify({ ...Z, geld: 0, ereignisse: 0 }));
+  assert.ok(Math.max(...Z.groesse) < 60_000, `Spielstand ${Math.max(...Z.groesse)} Zeichen`);
+  assert.ok(Z.groesse.at(-1) - Z.groesse[9] < 8000, `wächst nicht endlos: ${Z.groesse}`);
+  for (const e of Z.ereignisse) gesehen.add(e);
+  t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; Sats 20000 → ${T.e.sats}`);
+});
+test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
+  assert.deepEqual([...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id), []);
+});

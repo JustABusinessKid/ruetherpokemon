@@ -5,7 +5,10 @@ import hashlib, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILES = ['./', 'index.html', 'style.css', 'manifest.json']
 # Jahr 2027: css/jahr, js/jahr und art/jahr mit allen Unterordnern (jeder Monat hat eigene Ordner, Agenten legen dort frei Dateien an)
-for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
+# Ibiza-Welt: css/ibiza, js/ibiza (mit dem Ortsverzeichnis orte.gen.js) und art/ibiza-welt genauso (je Paket ein Ordner).
+# Bewusst nicht dabei: die gebackene Karte art/ibiza/ (auch die Innenkarten in-gym, in-personal, in-dach-lobby): rund 14 MB, die
+# Ansicht lädt ihre Bildstücke bei Bedarf.
+for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
     FILES += sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
 
 h = hashlib.sha256()

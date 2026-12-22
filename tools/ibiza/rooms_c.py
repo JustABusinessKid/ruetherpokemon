@@ -15,8 +15,12 @@ def _h(a, b, k=0):
     return float(N.hash2(np.int64(a), np.int64(b), k))
 
 
-def wing(num, style, north, south, seed, suites=()):
-    """num: 2000…9000, style: 'palace' | 'wi', north/south: Ausblick (garden, pool, sea, pond, street), suites: Suedzimmer mit Jacuzzi-Terrasse"""
+def wing(num, style, north, south, seed, suites=(), own=None):
+    """num: 2000…9000, style: 'palace' | 'wi', north/south: Ausblick (garden, pool, sea, pond, street), suites: Suedzimmer mit Jacuzzi-Terrasse,
+    own: Suedzimmer (Index), das als „eigenes Zimmer“ der Welt dient: immer offen, niemand drin, Minibar sichtbar.
+    v31: Zimmernummern (Nord ungerade, Sued gerade), in jedem Zimmer ein Schrank mit Safe am Eingang und die Minibar im Sideboard
+    (Hotelseite: „minibar, safe“ in allen Kategorien; wo im Zimmer, ist nicht belegt), Zonen und Stellen fuers Ortsverzeichnis."""
+    zones, spots = [], []
     pal_ = style == "palace"
     W = 2 * (N_ROOMS * 5 + 1) + 3
     p = Plan(W, 30, " ")
@@ -40,6 +44,7 @@ def wing(num, style, north, south, seed, suites=()):
             bedx, boardx, walkx = (x + 2, x, x + 1) if mir else (x, x + 3, x + 2)
             # ---- Nordzimmer: Fenster/Balkon oben, Tuer unten
             hn = _h(seed, idx, 1); openn = hn < 0.5
+            nn, ns = num + 101 + 2 * idx, num + 102 + 2 * idx
             p.r(x, 6, x + 3, 10, ".")
             p.t(x + (0 if mir else 1), 4, "WWW").t(x + (3 if mir else 0), 4, "A")
             p.t(bedx, 6, "ss").r(bedx, 7, bedx + 1, 8, "V" if mir else "B").r(bedx, 9, bedx + 1, 10, ";")
@@ -49,21 +54,29 @@ def wing(num, style, north, south, seed, suites=()):
             if openn: p.r(walkx, 11, walkx, 12, ".")
             else: p.t(walkx, 11, "E")
             if _h(seed, idx, 2) < 0.4: p.t(walkx, 8, "g")
+            p.t(boardx, 10, "S")
+            zones.append((f"zimmer-{nn}", f"Zimmer {nn}", "zimmer", (x, 6, x + 3, 12), "offen" if openn else "zu", "nord"))
+            spots += [("zimmertuer", walkx + 0.5, 13.5, nn, int(openn)), ("minibar", boardx + 0.5, 8.5)]
             if pal_: p.t(x + 1, 2, "T").t(x + 3, 2, "R" if _h(seed, idx, 4) < 0.3 else "=")
             # ---- Suedzimmer: Tuer oben, Terrasse/Balkon unten
-            hs = _h(seed, idx, 5); opens = hs < 0.55 or idx in suites
+            hs = _h(seed, idx, 5); mine = idx == own; opens = hs < 0.55 or idx in suites or mine
             p.r(x, 18, x + 3, 22, ".")
             p.t(walkx, 16, "D" if not opens else "·").t(boardx, 16, "M").t(bedx, 16, "A")
             p.r(bedx, 18, bedx + 1, 19, ";").t(bedx, 18, "tk" if not mir else "kt").t(bedx + (1 if mir else 0), 19, "h")
-            p.r(bedx, 20, bedx + 1, 21, "V" if mir else "B").t(bedx, 22, "ss").v(boardx, 20, "ddd")
-            if hs > 0.65: p.t(boardx, 19, "c")
+            p.r(bedx, 20, bedx + 1, 21, "V" if mir else "B").t(bedx, 22, "nn" if mine else "ss").v(boardx, 20, "ddd")      # eigenes Zimmer: niemand auf dem Sofa
+            if hs > 0.65 and not mine: p.t(boardx, 19, "c")
             if opens: p.r(walkx, 16, walkx, 17, ".")
             p.t(walkx, 23, "G")                                # offene Schiebetuer zur Terrasse
-            if _h(seed, idx, 6) < 0.35: p.t(walkx, 20, "g")
-            if _h(seed, idx, 7) < 0.14: p.t(walkx, 21, "z")
+            if _h(seed, idx, 6) < 0.35 and not mine: p.t(walkx, 20, "g")
+            if _h(seed, idx, 7) < 0.14 and not mine: p.t(walkx, 21, "z")
+            p.t(boardx, 18, "S")
+            if mine: p.t(boardx, 19, "m").t(walkx, 20, "7")
+            zones.append((f"zimmer-{ns}", f"Zimmer {ns}", "zimmer", (x, 16, x + 3, 25), "offen" if opens else "zu", "sued", *(("suite", "jacuzzi") if idx in suites else ()),
+                          *(("eigenes-zimmer",) if mine else ())))
+            spots += [("zimmertuer", walkx + 0.5, 15.5, ns, int(opens)), ("balkon", walkx + 0.5, 24.5)] + ([] if mine else [("minibar", boardx + 0.5, 20.5)])
             if idx in suites: p.r(x, 24, x + 1, 25, "j").t(x + 3, 24, "L")
             elif not pal_: p.t(x, 24, "HH").t(x + 3, 25, "T")
-            else: p.t(x, 24, "T").r(x + 3, 24, x + 3, 25, "L" if south in ("pool", "sea") else "=")
+            else: p.t(x, 24, "T").r(x + 3, 24, x + 3, 25, ("l" if mine else "L") if south in ("pool", "sea") else "=")
             if i < N_ROOMS - 1 or side == 0: p.r(x + 4, 24, x + 4, 25, "r")
     p.r(hall - 1, 24, hall - 1, 25, "#")
     # Flur: Wagen, Eismaschine, Pflanzen, Lampen
@@ -86,7 +99,7 @@ def wing(num, style, north, south, seed, suites=()):
     bedc = (196, 110, 80) if pal_ else (206, 56, 120)          # Rundgaenge: Palace terrakotta, White Island magenta
     runc = (214, 198, 168) if pal_ else (196, 70, 130)
     wood = (222, 196, 150)
-    return Room(f"Flügel {num}", str(p), floor="wood" if pal_ else "honey", wall="white",
+    room = Room(f"Flügel {num}", str(p), floor="wood" if pal_ else "honey", wall="white",
         floors={",": "sandcarpet" if pal_ else "bluecarpet", "=": "deck", "^": "grass", "~": "pond", "_": "asphalt", "w": "pool" if "pool" in (north, south) else "sea",
                 "S": "sea", ":": "sand", "p": "paving", ";": "bath"},
         walls={"W": dict(deco=G.window(north, curtain=(226, 214, 190) if pal_ else (150, 152, 160))), "A": dict(deco=G.picture("sea" if pal_ else "abstract")),
@@ -99,14 +112,22 @@ def wing(num, style, north, south, seed, suites=()):
                 "G": dict(floor="deck", walk=True), "T": dict(item=G.roomitem("btable"), floor="deck"), "R": dict(item=F.plant("flowers"), floor="deck"),
                 "L": dict(item=G.lounger(0.5, robe=False), floor="deck"), "H": dict(item=G.roomitem("hammock"), floor="deck"), "j": dict(item=G.roomitem("jacuzzi"), floor="deck"),
                 "K": dict(item=G.roomitem("hkcart")), "I": dict(item=G.roomitem("ice")), "P": dict(item=F.plant("palm" if pal_ else "ficus")), "o": dict(item=F.lamp("disc"), walk=True),
-                "C": dict(item=F.cases(3)), "Y": dict(item=G.tree("palm", 30)), "U": dict(item=G.parasol("white", 22))},
-        labels={"1": f"Zimmer {num + 101}–{num + 104}", "3": f"Zimmer {num + 105}–{num + 108}", "5": f"Flügel {num}", "6": "Aufzug · Treppenhaus"})
+                "C": dict(item=F.cases(3)), "Y": dict(item=G.tree("palm", 30)), "U": dict(item=G.parasol("white", 22)),
+                "S": dict(item=G.roomitem("safe")), "m": dict(item=G.roomitem("minibar")),
+                "n": dict(item=F.sofa((226, 214, 190), bedc, "s", 0)), "l": dict(item=G.lounger(0, robe=False), floor="deck")},
+        labels={"1": f"Zimmer {num + 101}–{num + 108}", "3": f"Zimmer {num + 109}–{num + 116}", "5": f"Flügel {num}", "6": "Aufzug · Treppenhaus",
+                "7": f"Zimmer {num + 102 + 2 * (own or 0)}"})
+    room.zone("flur", f"Flügel {num} · Flur", "flur", (1, 13, W - 2, 15), "flur", "putzwagen", "eismaschine")
+    room.zone("halle", f"Flügel {num} · Halle mit Aufzug", "halle", (hall, 16, hall + 2, 25), "aufzug", "eingang")
+    for z in zones: room.zone(*z)
+    for kind, x, y, *extra in spots: room.spot(kind, x * 32, y * 32, *extra)
+    return room
 
 
 def build():
     return {
         "wing-2000": lambda: wing(2000, "palace", "pond", "pool", 21, suites=(1, 6)),
-        "wing-3000": lambda: wing(3000, "palace", "pool", "pool", 31, suites=(3,)),
+        "wing-3000": lambda: wing(3000, "palace", "pool", "pool", 31, suites=(3,), own=0),      # Zimmer 3102: das eigene Zimmer der Welt (Blick zum Pool Palace)
         "wing-4000": lambda: wing(4000, "palace", "garden", "pool", 41, suites=(5,)),
         "wing-5000": lambda: wing(5000, "palace", "garden", "sea", 51, suites=(0, 2, 7)),
         "wing-6000": lambda: wing(6000, "wi", "pool", "sea", 61),

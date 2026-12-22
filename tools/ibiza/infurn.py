@@ -104,6 +104,8 @@ def table(shape="round", top=(226, 196, 150), cloth=None, chairc=(96, 168, 172),
                 seat += [(-hw - 9, sy, "w"), (hw + 9, sy, "e")]
         occ = [r0.random() < guests for _ in seat]
         c = cloth or top
+        room.spot("tisch", cx, cy)
+        for (dx, dy, bk), o in zip(seat, occ): room.spot("sitz", cx + dx, cy + dy, occ=o)
 
         def draw(d, im):
             r = rng_of(x, y, 3)
@@ -149,6 +151,9 @@ def table(shape="round", top=(226, 196, 150), cloth=None, chairc=(96, 168, 172),
 def sofa(col=(244, 238, 224), cush=(70, 120, 190), face="s", guests=0.3):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        for i in range(w if face in ("s", "n") else h):
+            qx, qy = (a + 16 + i * T, (b + e) // 2 + (3 if face == "s" else -3)) if face in ("s", "n") else ((a + c) // 2 + (3 if face == "e" else -3), b + 16 + i * T)
+            room.spot("sitz", qx, qy, occ=N.hash2(int(qx), int(qy), 3) < guests)
 
         def draw(d, im):
             room.shadow(a + 1, b + 4, c - 1, e - 2)
@@ -169,6 +174,7 @@ def sofa(col=(244, 238, 224), cush=(70, 120, 190), face="s", guests=0.3):
 def armchair(col=(120, 40, 50), guests=0.35, face="s"):
     def item(room, x, y, w, h):
         a, b = x * T, y * T
+        room.spot("sitz", a + 16, b + 18, occ=N.hash2(int(a), int(b), 4) < guests)
 
         def draw(d, im):
             room.shadow(a + 3, b + 5, a + T - 3, b + T - 3)
@@ -184,6 +190,7 @@ def armchair(col=(120, 40, 50), guests=0.35, face="s"):
 def pouf(col=(64, 190, 186), kind="pouf"):
     def item(room, x, y, w, h):
         cx, cy = x * T + 16, y * T + 18
+        room.spot("sitz", cx, cy, occ=N.hash2(int(cx), int(cy), 4) < 0.3)
 
         def draw(d, im):
             room.shadow(cx - 11, cy - 6, cx + 11, cy + 9, 1)
@@ -313,10 +320,27 @@ def _tops(d, r, a, b, c, e, items):
             d.rectangle([qx - 5, qy - 3, qx + 5, qy + 3], fill=(252, 252, 252), outline=(160, 160, 160)); d.line([(qx - 3, qy - 1), (qx + 3, qy - 1)], fill=(120, 120, 130)); d.line([(qx - 3, qy + 1), (qx + 1, qy + 1)], fill=(120, 120, 130))
 
 
+BUFFET = {"chafing", "food", "salad", "fruit", "cake", "juice", "plates"}     # Tresen mit Essen zum Selbstholen = Buffet (Ortsverzeichnis)
+
+
 def counter(front="wood", top=(246, 240, 226), items="bottles", stools=None, stoolc=(250, 250, 246), staff=0, role="staff", hgt=14, guard=False, lampk=None, sit=0.45, lamps=0):
     """Tresen als Feldstueck. stools: 'n'|'s'|'w'|'e' Hocker auf dieser Seite (ragen ins Nachbarfeld), staff hinter dem Tresen (Gegenseite)."""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T + 2, (x + w) * T, (y + h) * T - 2
+        # Stellen: Hocker = Thekenplaetze; ohne Hocker je Feld ein Tresenstueck (orte.py macht daraus Stehplaetze davor); Personal dahinter
+        if stools in ("n", "s"):
+            for i in range(int(w * T / 26)):
+                sx = a + 14 + i * 26; sy = b - 14 if stools == "n" else e + 11
+                room.spot("theke", sx, sy, occ=N.hash2(int(sx), int(b if stools == "n" else e), 7) < sit)
+        elif stools in ("w", "e"):
+            for i in range(int(h * T / 26)):
+                sy = b + 12 + i * 26; sx = a - 12 if stools == "w" else c + 12
+                room.spot("theke", sx, sy, occ=N.hash2(int(sx), int(sy), 7) < sit)
+        else:
+            its = [items] if isinstance(items, str) else list(items or [""])
+            cells = [(x + i, y + j) for j in range(h) for i in range(w)]
+            for k, (qx, qy) in enumerate(cells): room.spot("tresen", (qx + 0.5) * T, (qy + 0.5) * T, its[k * len(its) // len(cells)], bool(guard) or bool(BUFFET & set(its)), staff > 0)
+        for i in range(staff): room.spot("personal", a + (c - a) * (i + 0.5) / staff, e + 12 if stools == "n" else b + 3, role)
 
         def draw(d, im):
             r = rng_of(x, y, 7)
@@ -356,6 +380,11 @@ def island(front="green", top=(236, 230, 214), stoolc=(250, 250, 246), staff=2, 
     def item(room, x, y, w, h):
         cx, cy = (x + w / 2) * T, (y + h / 2) * T; rx, ry = w * T / 2 - 12, h * T / 2 - 12
         col = FRONT[front]
+        for i in range(int((rx + ry) * 3.14 / 30)):
+            t = i * math.tau / int((rx + ry) * 3.14 / 30); up = math.sin(t) < 0.2
+            sx, sy = cx + math.cos(t) * (rx + 13), cy + (0 if up else 12) + math.sin(t) * (ry + 11)
+            room.spot("theke", sx, sy, occ=N.hash2(int(sx), int(sy), 7) < sit)
+        for i in range(staff): room.spot("personal", cx - rx * 0.4 + i * rx * 0.8 / max(1, staff - 1), cy + 6, "staff")
 
         def draw(d, im):
             r = rng_of(x, y, 9)
@@ -392,6 +421,8 @@ def grill(kind="grill"):
     """Show-Cooking: Platte mit Flammen, Koch dahinter"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T + 2, (x + w) * T, (y + h) * T - 2
+        for i in range(w): room.spot("tresen", (x + i + 0.5) * T, (y + 0.5) * T, kind, True, True)
+        for i in range(max(1, w // 2)): room.spot("personal", a + (i + 0.5) * (c - a) / max(1, w // 2), b + 4, "chef")
 
         def draw(d, im):
             for i in range(max(1, w // 2)): person(d, a + (i + 0.5) * (c - a) / max(1, w // 2), b + 4, int(a + i * 17 + b), "chef", sit=True)
@@ -501,6 +532,7 @@ def column(col=(238, 232, 220), kind="round"):
 def pooltable():
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T + 4, (x + w) * T - 2, (y + h) * T - 6
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, "billard")
 
         def draw(d, im):
             room.shadow(a, b, c, e + 8)
@@ -517,6 +549,7 @@ def pooltable():
 def foosball():
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 3, y * T + 6, (x + w) * T - 3, (y + h) * T - 6
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, "kicker")
 
         def draw(d, im):
             room.shadow(a, b, c, e + 6)
@@ -531,6 +564,7 @@ def foosball():
 def arcade(col=(40, 60, 140)):
     def item(room, x, y, w, h):
         a, b = x * T, y * T
+        room.spot("geraet", a + 16, b + 16, "automat")
 
         def draw(d, im):
             room.shadow(a + 4, b + 10, a + 28, b + 30)
@@ -545,6 +579,7 @@ def trolley():
     """Gepaeckwagen aus Messing mit Koffern"""
     def item(room, x, y, w, h):
         a, b = x * T + 2, y * T + 4
+        room.spot("geraet", a + 14, b + 12, "gepaeckwagen")
 
         def draw(d, im):
             room.shadow(a, b + 10, a + 28, b + 26)
@@ -559,6 +594,7 @@ def trolley():
 def cases(n=3):
     def item(room, x, y, w, h):
         a, b = x * T + 3, y * T + 8
+        room.spot("geraet", x * T + 16, y * T + 16, "koffer")
 
         def draw(d, im):
             for i in range(n):
@@ -573,6 +609,7 @@ def cases(n=3):
 def kiosk(kind="info"):
     def item(room, x, y, w, h):
         a, b = x * T, y * T
+        room.spot("geraet", a + 16, b + 16, {"atm": "geldautomat", "brochure": "prospekte", "water": "wasserspender"}.get(kind, "infosaeule"))
 
         def draw(d, im):
             room.shadow(a + 6, b + 12, a + 26, b + 30)

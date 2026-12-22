@@ -557,6 +557,26 @@ def wall_shadow(d, p, x, y):
 reg("wall", wall, shadow=wall_shadow)
 
 
+# ---------- v31 Lieferhof: Muellcontainer, Palette mit Kisten ----------
+def skip(im, d, p, x, y):
+    a = p.get("ang", 0); c = p.get("col", (60, 120, 70))
+    rect(d, x, y, a, -9, -6, 9, 6, fill=c, outline=P.INK); rect(d, x, y, a, -9, -6, 9, -1, fill=dark(c, 0.75), outline=P.INK)
+    for q in ((-7, 6), (7, 6)): d.point(R([q], a, x, y)[0], fill=P.INK)
+
+
+reg("skip", skip, shadow=lambda d, p, x, y: rect(d, x + 3, y + 3, p.get("ang", 0), -9, -6, 9, 6, fill=1))
+
+
+def crates(im, d, p, x, y):
+    d.rectangle([x - 11, y - 8, x + 11, y + 8], fill=P.W1, outline=P.W3)
+    for i, (qx, qy) in enumerate(((-6, -4), (4, -4), (-6, 3), (4, 3))):
+        c = [P.RED, P.BLUE, P.YELLOW, (96, 150, 90)][(i + int(p["x"])) % 4]
+        d.rectangle([x + qx - 4, y + qy - 3, x + qx + 4, y + qy + 3], fill=c, outline=P.INK); d.line([(x + qx - 3, y + qy), (x + qx + 3, y + qy)], fill=dark(c, 0.7))
+
+
+reg("crates", crates, shadow=lambda d, p, x, y: d.rectangle([x - 8, y - 5, x + 14, y + 11], fill=1))
+
+
 def swimmer(im, d, p, x, y):
     if not SP.PEOPLE: return
     rng = N.rnd(p.get("seed", 1))

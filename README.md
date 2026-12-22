@@ -10,7 +10,9 @@ gibt es nicht mehr, Higgsfield ist abgeschaltet.
     python tools/serve.py 8000
 
 Dann `http://localhost:8000` öffnen (`tools/serve.py` schickt `no-store`,
-damit der Browser geänderte Module neu lädt). Auf dem Handy braucht die
+damit der Browser geänderte Module neu lädt; auf `http://localhost` meldet
+`index.html` keinen Service Worker an und räumt einen alten ab, jede Datei
+kommt also frisch vom Server). Auf dem Handy braucht die
 Ortung HTTPS. Live unter `https://justabusinesskid.github.io/ruetherpokemon/`
 (GitHub Pages). Leaflet 1.9.4 liegt unter `vendor/leaflet/`, die Karte braucht
 beim Start keinen fremden Server außer den OpenStreetMap-Kacheln.
@@ -226,10 +228,19 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   Portofino, Savina, Sa Prunera, First, Wine, Olivera, dazu Brücke, Minigolf, Strandclubs und die Salinen mit Flamingos.
 - **Leben:** Liegen mit Gästen, Schirme, Autos, Busse und Boote sind gezeichnet; Spaziergänger, Schwimmer, Taxi, Segler, Jetski, Möwen
   und die Uferwellen bewegen sich (`js/quest/ibiza-life.js`, reine Kulisse ohne Spielwirkung).
-- **Innenräume:** 27 Türschilder führen mit Ladebildschirm in 24 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m; `tools/ibiza/inroom.py`,
-  `infurn*.py`, `rooms_a/b/c.py`). Aufteilung und Einrichtung nach den offiziellen 3D-Rundgängen des Hotels: Lobby/Salinas, La Sal, Sa Prunera,
+- **Innenräume:** 29 Türen führen mit Ladebildschirm in 27 ebenfalls gebackene Innenkarten (1 Feld = 1,25 m; `tools/ibiza/inroom.py`,
+  `infurn*.py`, `rooms_a/b/c/d.py`). Aufteilung und Einrichtung nach den offiziellen 3D-Rundgängen des Hotels: Lobby/Salinas, La Sal, Sa Prunera,
   La Doña + Il Palazzo (eine Karte, gemeinsame Bar), Xtra Time, First, Wine, Zentropia, Zimmer der 8 Flügel. Ohne Rundgang: Kongress (offizieller
   Tagungsplan), Portofino, Savina, Shops, Kinderclub, Strandclubs (nach Fotos). Befunde: `docs/superpowers/research/2026-12-15-ibiza-innen.md`.
+  Seit v31 dazu, für die lebendige Welt: der **Fitnessraum** (eigene Tür, Lage nach Hotelplan), der **Personalbereich** hinter der Tür „Nur
+  für Personal“ rechts der Rezeption (Küche des La Sal, Spülküche, Anlieferung zum Lieferhof, Personalgang, Wäscherei, Personalraum,
+  Gepäckraum mit Fundbüro), von dort die Treppe aufs **Dach der Lobby**, Sauna, Dampfbad und Umkleide im Zentropia, Safe und Minibar in
+  allen Zimmern und das **eigene Zimmer 3102** im Flügel 3000 (immer offen, niemand gemalt). Was davon belegt und was ausgedacht ist:
+  `tools/ibiza/NOTES.md`, Abschnitt v31.
+- **Ortsverzeichnis:** `js/ibiza/orte.gen.js` nennt jeden Ort der Anlage mit seinen Stellen (348 Orte: 70 außen, 27 Räume, 251
+  Teilbereiche, davon 128 Zimmer; rund 10 650 Stellen: jeder Stuhl, jede Liege mit Reihe, Theken, Buffetstationen, Türen, Geräte,
+  Bildschirme, Boote, feste Plätze der Tiere, dazu die Plätze, auf denen im Bild schon ein Gast gemalt ist). Es entsteht bei jedem Bake
+  aus denselben Daten wie Bild und Kollision (`tools/ibiza/orte.py`), `test/ibiza.test.mjs` prüft es gegen die Karte.
   Grundrisse nach der Draufsicht der Rundgänge im Feldraster; nur der Innenraum (Terrassen, Strand, Meer liegen auf der Außenkarte). Türen
   führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen
   (Salinas-Terrasse); Ankunft immer an der Gegentür (`ibizaPortal` in `js/app.js`, `Room.doors` in `tools/ibiza/inroom.py`).
@@ -239,13 +250,25 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   (`js/quest/ibiza-weather.js`, Flutkarte `art/ibiza/flood.png` aus `python tools/ibiza/flood.py`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
-- **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume
-  `python tools/ibiza/export.py rooms`, ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
+- **Welt-Rahmen (lebendige Welt, noch hinter dem Debug-Einstieg):** Über der Vorschau läuft der Rahmen aus `js/ibiza/` auf dem
+  Ortsverzeichnis: Figuren mit Tagesablauf (Plätze nach Ankunft, Schlangen, Handtücher, zu zweit, Sprechblasen und Plausch), Gespräche,
+  Orte mit Öffnungszeiten, Zugang und Karten (inklusive, Sats, Euro zum Tageskurs, Dinge), Urlaubszustand, Tasche und Kleidung,
+  Sammlungen, Weltuhr mit eigener Urlaubszeit (Phasen, Themenabende, Ereignisse mehrmals am Tag und mit Augenblicken darin),
+  Effekte im Bild, Bildschirme, Geräuschkulisse je Ort, Nebenbei-Aktivitäten (die Gruppe sitzt, liegt, schwimmt, steht an), Fahrzeuge
+  auch auf dem Wasser, Wachen mit Blick in verbotenen Ecken, Zimmertüren mit Zimmerkarte, das eigene Zimmer (Schlafen beendet den
+  Urlaubstag), Tageslicht auch innen, Missions-Startpunkte, Spielstand `save.ibiza`. Die Inhalte bauen neun Pakete
+  (`js/ibiza/<paket>/`), jedes nur in seinen Dateien. Arbeitsanweisung, Datenformen und Prüfpflichten: `docs/ibiza-welt.md`; Tests
+  `test/ibiza-welt/` (das Probe-Paket `test/ibiza-welt/probe/paket.js` benutzt jeden Baustein einmal). Acht Inhalts-Pakete sind
+  zusammengeführt (rund 975 Figuren, 105 Ereignisse, 27 Sammlungen; Abschnitt „Zusammenführung“ dort): `zusammen.test.mjs` prüft das
+  Zusammenspiel, `langlauf.test.mjs` lässt zwei Bots je 14 Urlaubstage laufen.
+- **Neu backen:** `python tools/ibiza/bake.py all` (rund 20 Minuten, schreibt `art/ibiza/`, `js/quest/ibiza.js` und `js/ibiza/orte.gen.js`),
+  nur die Innenräume `python tools/ibiza/export.py rooms` (einzelne: `rooms <id> …`), nur das Ortsverzeichnis `python tools/ibiza/orte.py`,
+  ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
   Aufbau und offene Punkte: `tools/ibiza/NOTES.md`. Danach `python tools/make_sw.py`.
 
 ## Tests
 
-    node --test "test/*.test.mjs" "test/jahr/*.test.mjs"
+    node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs"
 
 `test/jahr/` gehört zum Jahresplan 2027 (Monats-Rahmen, siehe [docs/jahr-2027.md](docs/jahr-2027.md)): `rahmen`, `kampf`, `engine` und
 `probemonat` prüfen den Rahmen, je Monat gibt es `<monat>-a-*.test.mjs` (Missionen) und `<monat>-b-*.test.mjs` (Welt).

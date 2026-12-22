@@ -9,6 +9,7 @@ import { ONLINE } from '../js/data.js';
 import { loadState, merge, readBus, busUrl, FEED_MAX } from '../js/online-merge.js';
 import { holeKurs, kursSchritt, kursFaellig, athEvent, KURS_AB, kursTag } from '../js/kurs.js';
 import '../js/jahr/index.js'; // Jahr 2027: hängt die Monate ein (ihre Nachrichtenarten, sync-Felder und Arenen), sonst verwürfe der Merge sie
+import '../js/ibiza/index.js'; // Ibiza-Welt: Online-Arten der Pakete („Liege frei!“)
 
 const SEED = new URL('../online/state.seed.json', import.meta.url);
 // ntfy hält Nachrichten 12 h. Liegt die älteste ungemergte länger als 10 h dort, steht die Kette (bald gehen Nachrichten verloren).
