@@ -12,7 +12,7 @@ const gratis = { ruf: { personal: 12 } };
 
 // ---------- Beschwerden ----------
 // beleg: Stimmt es, sieht die Rezeption das im Computer (hohe Chance, große Entschädigung). Sonst ist es frech und klappt selten.
-// folge: was sich dadurch wirklich ändert, über die Entschädigung hinaus.
+// Ohne beleg gibt es keinen Beweis. folge: was sich dadurch wirklich ändert, über die Entschädigung hinaus.
 const KLAGEN = [
   { id: 'laerm', name: 'Lärm von nebenan', text: '„Nebenan wurde bis vier gesungen.“', beleg: k => m(k, 'laerm') === k.l.tag, folge: { flag: 'zimmer-ruhe' },
     gut: 'Das steht hier schon. Dreimal. Nebenan bekommt heute einen Brief unter der Tür.', schlecht: 'Laut Protokoll war es still. Laut Protokoll ist es hier immer still.' },
@@ -28,11 +28,11 @@ const KLAGEN = [
     gut: 'Schon wieder? Der Herr sagt, er sei hier Partner. Wir prüfen das seit März.', schlecht: 'Welcher Herr? Haben Sie etwas unterschrieben? Bitte sagen Sie: nein.' },
   { id: 'warten', name: 'Die Wartezeit', text: '„Ich habe hier eine halbe Ewigkeit angestanden.“', beleg: k => !!k.s.heute.n['akt-zimmer-schlange'], folge: { einmal: 'zimmer-vortritt' },
     gut: 'Ich habe Sie stehen sehen. Heute kommen Sie direkt zu mir. Hinten herum.', schlecht: 'Hier war den ganzen Tag niemand. Ich hätte es gemerkt, ich habe gewartet.' },
-  { id: 'blick', name: 'Kein Meerblick', text: '„Vom Balkon sieht man das Meer nur, wenn man sich hinauslehnt.“', beleg: () => false, folge: { flag: 'zimmer-kissen' },
+  { id: 'blick', name: 'Kein Meerblick', text: '„Vom Balkon sieht man das Meer nur, wenn man sich hinauslehnt.“', folge: { flag: 'zimmer-kissen' },
     gut: 'Hinauslehnen ist verboten. Sie bekommen ein drittes Kissen. Damit sitzen Sie höher.', schlecht: 'Im Vertrag steht „Meerblick möglich“. Möglich ist er.' },
 ];
 const KLAGE_CHANCE = basis => ({ basis, ruf: { personal: 0.01 }, traegt: { schick: 0.1, peinlich: -0.1, badesachen: -0.05 }, zustand: { betrunken: -0.25, voll: -0.5, 'zimmer-querulant': -0.2 } });
-const klage = K => [true, false].map(belegt => ({ text: K.text, wenn: [{ einmal: `zimmer-kl-${K.id}` }, k => !!K.beleg(k) === belegt], chance: KLAGE_CHANCE(belegt ? 0.8 : 0.22), wirkung: { einmal: `zimmer-kl-${K.id}`, zaehle: 'zimmer-klage' },
+const klage = K => (K.beleg ? [true, false] : [false]).map(belegt => ({ text: K.text, wenn: [{ einmal: `zimmer-kl-${K.id}` }, k => !!K.beleg?.(k) === belegt], chance: KLAGE_CHANCE(belegt ? 0.8 : 0.22), wirkung: { einmal: `zimmer-kl-${K.id}`, zaehle: 'zimmer-klage' },
   gut: { sagt: K.gut, wirkung: [{ wirkung: { sammle: { 'zimmer-beschwerden': `zimmer-b-${K.id}` }, tagebuch: `Beschwerde an der Rezeption: ${K.name}. Mit Erfolg.` } }, { wirkung: K.folge }], weiter: belegt ? 'sorry' : 'klein' },
   schlecht: { sagt: K.schlecht, wirkung: { ruf: { personal: -2 }, laune: -3, zustand: { 'zimmer-querulant': 300 }, tagebuch: `Beschwerde an der Rezeption: ${K.name}. Abgelehnt.` } } }));
 
