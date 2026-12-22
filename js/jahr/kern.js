@@ -232,6 +232,12 @@ export function findMission(id) {
 // Team-Regel für die Team-Wahl (wie xmas.js teamRule): fixed = feste Besetzung ohne Wahl, only/exclude schränken ein
 export function teamRule(def) {
   const t = def.team || {}, all = RUETHERS.map(r => r.id);
+  // >>> jahr:m01-wallstreet-a  Warum: „Christian + 1“ = ein Rüther ist gesetzt, der Rest wird gewählt. fixed kennt nur die feste Besetzung
+  // ohne Wahl, only keine Pflicht. team.lead: [rüther …] sind immer dabei (stärkstes eigenes Exemplar, sonst Leih-Exemplar, wie bei solo);
+  // min/max zählen das ganze Team, die Team-Wahl zeigt nur den Rest. Ohne lead bleibt die Regel, wie sie war.
+  const lead = !def.solo && !t.fixed && Array.isArray(t.lead) ? t.lead.filter(id => all.includes(id)) : [];
+  if (lead.length) return { min: Math.max(0, (t.min ?? 1) - lead.length), max: Math.max(0, (t.max ?? CONST.TEAM_SIZE) - lead.length), exclude: [...new Set([...lead, ...(t.exclude || []), ...(t.only ? all.filter(id => !t.only.includes(id)) : [])])], fixed: null, hint: t.hint || '', lead };
+  // <<<
   return { min: t.min ?? 1, max: t.max ?? CONST.TEAM_SIZE, exclude: [...new Set([...(t.exclude || []), ...(t.only ? all.filter(id => !t.only.includes(id)) : [])])], fixed: def.solo ? [def.solo] : t.fixed || null, hint: t.hint || '' };
 }
 // Mission geschafft oder gescheitert: bucht über questResult (Tabelle EXT.questSats: again je Erfolg, Trostgeld, Strafe, Bestwert,
