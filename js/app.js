@@ -1841,6 +1841,7 @@ async function ibizaWeltLaden() {
   if (weltIbiza) return weltIbiza;
   const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
   weltStarts = I.REG.starts; // ibiza:missionen
+  for (const [id, x] of Object.entries(I.FREI)) ibiza.inside = { ...ibiza.inside, [id]: { ...ibiza.inside[id], ...x } }; // ibiza:missionen: Hochwasser in der Lobby
   weltIbiza = W.createWelt({
     stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
     sats: { get: () => save.sats, add: n => { save.sats += Math.max(0, Math.floor(n)); }, take: n => { save.sats = Math.max(0, save.sats - Math.max(0, Math.floor(n))); } },

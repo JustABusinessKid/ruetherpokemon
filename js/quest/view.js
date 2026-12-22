@@ -31,7 +31,7 @@ import { lifeDraw } from './ibiza-life.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor, buildingDoors } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
-import { missionsWetter, flutFeld, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
+import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
 import { treffer, blickpunkt, amRand, antippbar } from './tippen.js';
 // <<<
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
@@ -325,7 +325,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // v26: Ibiza-Unwetter (ibiza-weather.js). wx = Wetter dieses Bildes (null außerhalb der Ibiza-Welt), wxOut = draußen (Regen und Flut sichtbar).
   // Der Knopf der Vorschau löst ein Unwetter aus, beendet es und gibt wieder an den Zeitplan ab.
   const wxBtn = $('.q-wxbtn'), WX_LABEL = { auto: 'Regen', storm: 'Stopp', drain: 'Plan' };
-  let wx = null, wxOut = false, wxPhase = 'clear', wxLoud = -1, wxQ = 2;
+  let wx = null, wxOut = false, wxNass = false /* hier steht Wasser auf dem Boden: draußen, Flut-Mission, Lobby der freien Welt */, wxPhase = 'clear', wxLoud = -1, wxQ = 2;
   // v28: draußen in der Ibiza-Welt sind Türen (legend.enter) unsichtbar und nicht einzeln antippbar; bDoor findet zum Gebäude die Tür
   let bDoor = null;
   const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
@@ -334,6 +334,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function wxFrame() {
     wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(Date.now()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
+    if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
+    wxNass = wxOut || !!st.flut || !!st.mission.flutWelt;
     if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
       if (wx.phase === 'build') msg('Da zieht was auf. Gabrielle ist zurück.', 3200);
       else if (wx.phase === 'drain' && wxPhase !== 'clear') msg('Es klart auf. Das Wasser läuft ab.', 3000);
@@ -342,7 +344,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }
     const loud = paused ? 0 : Math.round(wx.rain * (wxOut || st.mission.frei ? 1 : 0.35) * 20) / 20;
     if (loud !== wxLoud) { wxLoud = loud; sfx.rain(loud); }
-    if (!st.flut) for (const u of st.units) u.wade = wxOut && wx.level > 0 ? clamp(depthAt(u.x * TILE, u.y * TILE, wx.level) / 0.25) : 0;
+    if (!st.flut) for (const u of st.units) u.wade = wxNass && wx.level > 0 ? clamp(depthAt(u.x * TILE, u.y * TILE, wx.level) / 0.25) : 0;
   }
   $('.q-zin').addEventListener('click', () => stepZoom(1));
   $('.q-zout').addEventListener('click', () => stepZoom(-1));
@@ -1551,10 +1553,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     wxFrame();
     if (mapCv.baked && sw > 0 && sh > 0) { // v30: Menschen der Kulisse nur bei gutem Wetter (blenden mit dem ersten Regen aus, nach dem Ablaufen wieder ein)
-      const a = wx ? Math.min(1 - clamp((wx.rain - 0.03) / 0.2), 1 - clamp(wx.level * 12)) : 1;
+      const a = wx ? Math.min(st.mission.flutWelt ? 1 : 1 - clamp((wx.rain - 0.03) / 0.2) /* drinnen vertreibt sie erst das Wasser */, 1 - clamp(wx.level * 12)) : 1;
       if (a > 0.02) { g.globalAlpha = a; blitPpl(g, mapCv, sx, sy, sw, sh); g.globalAlpha = 1; }
     }
-    if (wx && (wxOut || st.flut)) { // v26: Flutflächen und Treibgut unter den Figuren; v27: was hoch ist, ragt heraus (Ebene obj über dem Wasser)
+    if (wx && wxNass) { // v26: Flutflächen und Treibgut unter den Figuren; v27: was hoch ist, ragt heraus (Ebene obj über dem Wasser)
       floodDraw(g, view, s, rt, wx.level, st.w, st.h);
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
     }
@@ -1562,7 +1564,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     drawDoors(); flutMale(g, st, view, rt, TILE); /* ibiza:missionen */ drawObjs(); regie('boden'); /* ibiza:missionen */ welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
     drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); regie('figuren'); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); regie('gruppe'); welt?.male('oben', g, view, rt);
-    if (wx && (wxOut || st.flut) && wx.level > 0 && !st.mission.vehicle) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
+    if (wx && wxNass && wx.level > 0 && !st.mission.vehicle) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
     if (st.flut) for (const e of st.enemies) if (!e.gone && !e.opt.tore && !ENEMY_TYPES[e.type].flying) { const p = pos(e); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, st.flut.pegel), rt); } // ibiza:missionen: auch die anderen stehen im Wasser
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
@@ -2632,7 +2634,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
 
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
-  const weltApi = { get st() { return st; }, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n), sagt: (i, t, ms) => say({ u: i }, t, ms),
+  const weltApi = { get st() { return st; }, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n), sagt: (i, t, ms) => say({ u: i }, t, ms),
     fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),
     geh: (x, y) => { for (const i of (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
   // <<<
@@ -2675,6 +2677,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     doorBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); doorBtn.classList.toggle('on', doorEd.active); doorEd.refresh();
     wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; bDoor = null; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
     if (st.flut && !M.flut.feld) setField(flutFeld(st, TILE)); // ibiza:missionen: Höhen der Innenkarte wie in der Engine
+    else if (M.flutWelt) setField(flutFeld(st, TILE, hoehen(st, M.flutWelt.hoehe)));
     else if (wxOut) loadField(`${st.mission.bake.dir}/flood.png`, st.w * TILE).catch(() => {}); // v26: Flutkarte; fehlt sie, regnet es ohne Überschwemmung
     hasWater = st.tiles.includes('W'); miniBase = null;
     buildTeam();

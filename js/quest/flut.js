@@ -290,11 +290,14 @@ function boeen(st, dt, ev, A) {
 
 // ====================== Bild (view.js) ======================
 // Höhenfeld für ibiza-weather.js setField, aus denselben Höhen wie die Engine: zwei Zellen je Feld, dazwischen glättet heightAt
-export function flutFeld(st, TILE) {
+export function flutFeld(st, TILE, hoehe = st.flut.h) {
   const w = st.w * 2, h = st.h * 2, d = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = st.flut.h[(y >> 1) * st.w + (x >> 1)]; d[y * w + x] = v >= FEST ? 255 : Math.min(254, Math.round(v * 254)); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = hoehe[(y >> 1) * st.w + (x >> 1)]; d[y * w + x] = v >= FEST ? 255 : Math.min(254, Math.round(v * 254)); }
   return { url: `flut:${st.mission.id}:${st.variantId}`, w, h, d, k: TILE / 2 };
 }
+// Freie Welt: mission.flutWelt = { hoehe (wie flut.hoehe), ab, mal } an einer Innenkarte. Nur Bild und Waten, keine Regeln: Der Pegel innen folgt dem
+// Pegel draußen, sobald der über ab steht. null = diese Karte läuft nicht voll.
+export const weltPegel = (M, level) => (M?.flutWelt ? clamp((level - M.flutWelt.ab) * M.flutWelt.mal) : null);
 const TROCKEN = Object.freeze({ phase: 'flut', rain: 0, level: 0, dark: 0, sun: 0, storm: 0 });
 export const missionsWetter = st => (st?.flut || st?.mission.wetter ? { ...TROCKEN, ...(st.mission.flut?.wetter || st.mission.wetter), level: st.flut?.pegel || 0 } : null);
 

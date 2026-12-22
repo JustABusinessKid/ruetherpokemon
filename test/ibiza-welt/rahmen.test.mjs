@@ -56,7 +56,7 @@ test('Notausgang-Blöcke in gemeinsamen Dateien: vollständige Liste', () => {
   const erwartet = {
     'js/app.js': { welt: 3, missionen: 2 }, 'js/lobby.js': { missionen: 1 }, 'js/quest/engine.js': { missionen: 5 }, 'js/quest/flut.js': { missionen: 1 }, 'js/quest/tippen.js': { missionen: 1 }, 'js/quest/view.js': { welt: 3, zimmer: 1, missionen: 9 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 },
     'js/ibiza/kern.js': { weltlauf: 1, liegen: 2 }, 'js/ibiza/figuren.js': { gaeste: 2, familie: 1, liegen: 1 }, 'js/ibiza/ui.js': { liegen: 1, weltlauf: 1 },
-    'js/ibiza/welt.js': { familie: 1, gastro: 2, zimmer: 1, liegen: 1, missionen: 2 },
+    'js/ibiza/welt.js': { familie: 1, gastro: 2, zimmer: 1, liegen: 1, missionen: 3 },
   };
   const dateien = ['js', 'js/quest', 'js/jahr', 'js/net', 'js/ibiza', 'css', 'css/ibiza', 'tools', 'test/ibiza-welt', 'test/ibiza-welt/probe'].flatMap(d => readdirSync(new URL(`../../${d}`, import.meta.url)).filter(f => /\.(js|mjs|css|py)$/.test(f)).map(f => `${d}/${f}`));
   const gefunden = {};
