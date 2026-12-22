@@ -1,4 +1,5 @@
-import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, portraitOf, RARITIES, RARITY_BY_ID, SHOP, QUESTS, ACHIEVEMENTS, ARENAS, CORE_ARENAS, levelLabel } from './data.js';
+import { CONST, RUETHERS, RUETHER_BY_ID, QUEST_UNITS, portraitOf, RARITIES, RARITY_BY_ID, SHOP, QUESTS, ACHIEVEMENTS, ARENAS, CORE_ARENAS, levelLabel, bossArt } from './data.js';
+import { EXT } from './ext.js'; // Jahr 2027: Haken der Monate (Shop, Stops, Dex-Zeilen, Erfolge, Rangliste)
 import { fighterStats, levelCost, DEX_TOTAL, dexCount, arenaReward, canFuse, nextRarity, levelProgress, pickFood, sell, sellDuplicates,
   summonCost, haunebuActive, questsUnlocked, QUEST_SATS, abilityLevel, buyAbility, upgradeAbility, loadoutFor, MOSHE_WINS, mosheUnlocked, mosheInst } from './progress.js';
 import { esc, popup, ico, kitName } from './ui.js';
@@ -16,7 +17,7 @@ import { shopMult } from './silvester.js';
 import { pulliClass } from './bescherung.js';
 import { doorsDone } from './advent.js';
 
-const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : inst?.skin === 'party' ? '<span class="ribbon x-party-tag">Party</span>' : ''); // v18, v19
+const festTag = inst => (inst?.skin === 'fest' ? '<span class="ribbon x-fest-tag">Festlich</span>' : inst?.skin === 'party' ? '<span class="ribbon x-party-tag">Party</span>' : EXT.skins[inst?.skin] ? `<span class="ribbon x-skin-tag">${esc(EXT.skins[inst.skin].name)}</span>` : ''); // v18, v19, Jahr 2027: Varianten der Monate
 
 const fmt = n => n.toLocaleString('de-DE');
 // Restzeit „7:41"
@@ -37,7 +38,8 @@ const defOf = id => RUETHER_BY_ID[id] || QUEST_UNITS[id];
 // v13 §1: Team-Wahl und Koop-Raster: Box-Exemplare (Team zuerst, dann Seltenheit, Level), dahinter Moshe, sobald er frei ist
 export const questTeamList = save => {
   const order = uid => { const i = save.team.indexOf(uid); return i < 0 ? 9 : i; };
-  const list = [...save.box].sort((a, b) => order(a.uid) - order(b.uid) || rarityRank(b.rarity) - rarityRank(a.rarity) || b.level - a.level);
+  const lock = EXT.locked(save); // Jahr 2027: gesperrte Exemplare (z. B. in der Downline) spielen nicht mit
+  const list = save.box.filter(i => !lock.has(i.uid)).sort((a, b) => order(a.uid) - order(b.uid) || rarityRank(b.rarity) - rarityRank(a.rarity) || b.level - a.level);
   if (mosheUnlocked(save)) list.push(mosheInst(save));
   return list;
 };
@@ -236,7 +238,7 @@ export function createCollectionScreen({ el, onTeamChange, onPowerUp, onFuse, on
     row.innerHTML = `
       <div class="frame r-${inst.rarity}${skinCls(inst)}"><img src="sprites/${inst.id}.png" alt=""><span class="shine"></span></div>
       <div class="imeta">
-        <div class="iname"><span class="ribbon r-${inst.rarity}">${r.name}</span>${festTag(inst)}<span class="badge-pixel">Lv. ${inst.level}</span>${idx >= 0 ? `<span class="order">Team ${idx + 1}</span>` : ''}</div>
+        <div class="iname"><span class="ribbon r-${inst.rarity}">${r.name}</span>${festTag(inst)}${EXT.locked(save).has(inst.uid) ? '<span class="ribbon x-lock-tag">Gesperrt</span>' : ''}<span class="badge-pixel">Lv. ${inst.level}</span>${idx >= 0 ? `<span class="order">Team ${idx + 1}</span>` : ''}</div>
         <div class="sub">${statLine(inst)}</div>
       </div>
       <div class="iactions">
@@ -343,6 +345,13 @@ export function createDexScreen({ el, onBack }) {
           grid.insertAdjacentHTML('beforeend', `<div class="dex-cell x-party-cell ${has ? 'has x-party' : 'missing'}"><img src="sprites/${has ? def.id : 'unknown'}.png" alt="${has ? 'Party' : ''}"></div>`);
         }
       }
+      // Jahr 2027: je Variante eines Monats eine eigene Zeile unter dem Raster (zählt nicht in die 20); sichtbar im Fenster oder sobald eine gefangen ist
+      el.querySelector('.dex-skins')?.remove();
+      const rows = EXT.dexRows(save);
+      if (rows.length) grid.insertAdjacentHTML('afterend', `<div class="dex-skins panel">${rows.map(r => `<div class="dex-skin-row"><div class="dex-name">${esc(r.name)}</div>${RUETHERS.filter(d => !r.only || r.only.includes(d.id)).map(d => {
+        const has = r.has.includes(d.id);
+        return `<div class="dex-cell ${has ? `has x-skin x-${r.id} x-${r.id}-${d.id}` : 'missing'}"><img src="sprites/${has ? d.id : 'unknown'}.png" alt="${has ? esc(d.name) : ''}"></div>`;
+      }).join('')}</div>`).join('')}</div>`);
     },
   };
 }
@@ -401,8 +410,10 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
     // v18: Ramonas Weihnachts-Sale-Schild im Kopfbild (echtes Gesicht), Lockmodul und Super-Münze heißen und sehen anders aus (xmas.js itemX)
     const xmas = seasonNow().active, band = el.querySelector('.shop-band');
     band.toggleAttribute('aria-hidden', !xmas);
-    mult = shopMult(seasonNow()); // v19: Crash am 2.1., Shop-Artikel und Beschwörung zum halben Preis
-    band.innerHTML = mult < 1 ? '<div class="x-sale ny-dip"><img src="sprites/christian.png" alt="Christian"><div><b>Crash! Alles zum halben Preis.</b><span>Christian: „Ich kaufe den Dip.“</span></div></div>'
+    mult = shopMult(seasonNow()) * EXT.price(); // v19: Crash am 2.1., Shop-Artikel und Beschwörung zum halben Preis; Jahr 2027: Preisregel des Monats
+    const jb = EXT.band(); // Jahr 2027: Kopfzeile des Monats { face (Rüther-id oder Bildpfad), title, text }
+    if (jb) band.removeAttribute('aria-hidden');
+    band.innerHTML = jb ? `<div class="x-sale jahr-band"><img src="${esc(jb.face?.includes('/') ? jb.face : `sprites/${jb.face || 'moshe'}.png`)}" alt=""><div><b>${esc(jb.title)}</b><span>${esc(jb.text || '')}</span></div></div>` : mult < 1 ? '<div class="x-sale ny-dip"><img src="sprites/christian.png" alt="Christian"><div><b>Crash! Alles zum halben Preis.</b><span>Christian: „Ich kaufe den Dip.“</span></div></div>'
       : xmas ? '<div class="x-sale"><img src="sprites/ramona.png" alt="Ramona"><div><b>Ramonas Weihnachts-Sale</b><span>Alles muss raus. Preise wie immer.</span></div></div>' : '';
     for (const item of SHOP) {
       const x = itemX(item.id, xmas);
@@ -414,7 +425,7 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
       const div = document.createElement('div');
       div.className = 'shop-item panel thin';
       div.innerHTML = `
-        ${x ? `<img class="ico icon" src="${artUrl(x.art)}" alt="">` : ico(kitName(item.icon) || 'shop', 'icon')}
+        ${x ? `<img class="ico icon" src="${x.src ? esc(x.src) : artUrl(x.art)}" alt="">` : ico(kitName(item.icon) || 'shop', 'icon')}
         <div class="meta"><div class="iname">${x?.name || item.name}</div><div class="sub">${x?.desc || item.desc}</div>${deal}<div class="sub owned">${owned}</div></div>
         ${item.id === 'haunebu' ? haunebuButton() : item.id === 'investmentcode' ? bookButtons(item) : `<button class="buy primary" ${save.sats < price(item) ? 'disabled' : ''}>${fmt(price(item))}${ico('coin')}</button>${mult < 1 ? `<div class="sub was">statt <s>${fmt(item.cost)}</s></div>` : ''}`}`;
       div.querySelectorAll('.buy').forEach(b => b.addEventListener('click', e => {
@@ -425,6 +436,16 @@ export function createShopScreen({ el, onBuy, onSell, onBack }) {
         render();
         if (res.ok) { const d = list.querySelector(`.shop-item:nth-child(${SHOP.indexOf(item) + 1})`); d?.classList.add('bought'); setTimeout(() => d?.classList.remove('bought'), 600); }
       }));
+      list.appendChild(div);
+    }
+    // Jahr 2027: Einträge der Monate { id, name, desc, src, cost, owned, note }; der Kauf läuft über onBuy(id) (app.js → Monat)
+    for (const item of EXT.shop(save)) {
+      const div = document.createElement('div'), cost = item.fixed ? item.cost : price(item);
+      div.className = 'shop-item panel thin jahr-item';
+      div.innerHTML = `${item.src ? `<img class="ico icon" src="${esc(item.src)}" alt="">` : ico('shop', 'icon')}
+        <div class="meta"><div class="iname">${esc(item.name)}</div><div class="sub">${esc(item.desc || '')}</div>${item.note ? `<div class="sub ad-deal">${esc(item.note)}</div>` : ''}<div class="sub owned">${esc(item.owned || '')}</div></div>
+        <button class="buy primary" ${item.off || save.sats < cost ? 'disabled' : ''}>${item.off ? esc(item.off) : `${fmt(cost)}${ico('coin')}`}</button>`;
+      div.querySelector('.buy').addEventListener('click', () => { const res = onBuy(item.id); render(); if (res?.ok) { const d = list.querySelector(`.jahr-item:nth-child(${[...list.children].indexOf(div) + 1})`); d?.classList.add('bought'); } });
       list.appendChild(div);
     }
   }
@@ -446,17 +467,19 @@ export function createArenaScreen({ el, bosses, onFight, onBeam, onBack }) {
   beam.innerHTML = `${ico('haunebu')}Mit der Haunebu hinfliegen`;
   sprite.addEventListener('error', () => { if (!sprite.src.endsWith('/unknown.png')) sprite.src = 'sprites/unknown.png'; }); // Boss-Grafik fehlt noch
   return {
-    show(a, { distanceM, teamSize, level, mastered, ownerName, bossBtc, globalOwner = null, flugscheibe = false }) {
+    // remote (Jahr 2027): Arena eines Monats, über den Event-Screen geöffnet: kein Ort nötig; note = Zeile statt der Entfernung
+    show(a, { distanceM, teamSize, level, mastered, ownerName, bossBtc, globalOwner = null, flugscheibe = false, remote = false, note = '', reward = arenaReward(level) }) {
       arena = a;
       el.dataset.arena = a.id;
-      const boss = bosses[a.boss];
+      const boss = bosses[a.boss || a.bosses?.[0]];
+      el.querySelector('.back').textContent = remote ? '‹ Zurück' : '‹ Karte';
       el.querySelector('.arena-name').textContent = a.name;
-      el.querySelector('.arena-poster').style.backgroundImage = `url(art/bg-${a.bg || a.id}.png)`; // v21: Kieser hat eine eigene Arena-Kulisse
-      sprite.src = `art/boss-${boss.id}.png`;
-      el.querySelector('.boss-name').textContent = `Boss: ${boss.name} · ${bossBtc} BTC`;
+      el.querySelector('.arena-poster').style.backgroundImage = a.bg?.includes('/') ? `url(${a.bg})` : `url(art/bg-${a.bg || (a.jahr ? 'menu' : a.id)}.png)`; // v21: Kieser hat eine eigene Arena-Kulisse; Jahr 2027: Monats-Arenen mit Pfad
+      sprite.src = bossArt(boss.id);
+      el.querySelector('.boss-name').textContent = a.bosses?.length > 1 ? `${a.bosses.length} Gegner nacheinander: ${a.bosses.map(id => bosses[id]?.name).join(', ')}` : `Boss: ${boss.name} · ${bossBtc} BTC`;
       el.querySelector('.level').innerHTML = mastered ? `${ico('trophy')}Arena gemeistert (Lv. 5)` : `${ico('star')}Arena ${levelLabel(a, level)} (von ${CONST.ARENA_LEVELS})`;
       el.querySelector('.address').textContent = a.haunebuOnly ? `${a.address} · Nur mit der Haunebu erreichbar` : a.address;
-      el.querySelector('.distance').textContent = distanceM == null ? 'Entfernung unbekannt (keine Ortung)' : `Entfernung: ${distText(distanceM)}`;
+      el.querySelector('.distance').textContent = remote ? note : distanceM == null ? 'Entfernung unbekannt (keine Ortung)' : `Entfernung: ${distText(distanceM)}`;
       const go = el.querySelector('.global-owner');
       let text;
       if (!globalOwner) text = 'Noch von niemandem gehalten.';
@@ -469,8 +492,8 @@ export function createArenaScreen({ el, bosses, onFight, onBeam, onBack }) {
       go.innerHTML = `${ico('map')}<span>${esc(text)}</span>`;
       go.classList.toggle('mine', !!globalOwner?.mine);
       el.querySelector('.owner').textContent = ownerName ? `Dein Besitzer hier: ${ownerName}` : 'Du hast diese Arena noch nicht erobert.';
-      el.querySelector('.reward').innerHTML = `Belohnung: ${fmt(arenaReward(level))}${ico('coin')}`;
-      const inRange = distanceM != null && distanceM < CONST.ARENA_RANGE;
+      el.querySelector('.reward').innerHTML = `Belohnung: ${fmt(reward)}${ico('coin')}`;
+      const inRange = remote || (distanceM != null && distanceM < CONST.ARENA_RANGE);
       let status = '';
       if (!inRange && a.haunebuOnly) status = flugscheibe ? 'Flieg mit der Haunebu hin.' : 'Beschwöre die Haunebu im Shop und besiege Hitler.';
       else if (!inRange) status = distanceM == null ? `Du musst näher als ${CONST.ARENA_RANGE} m ran.` : `Zu weit weg (${distText(distanceM)}). Näher als ${CONST.ARENA_RANGE} m ran.`;
@@ -491,6 +514,7 @@ export function createVictoryScreen({ el, onBack }) {
 // ---------- Quests ----------
 // v8 §5.1: oben „Haunebu-Quests" (gesperrt: Fortschritt + fehlende Arenen; frei: Haunebu-Status + Missionen mit Bestwert).
 // onClaim(id) -> { sats, xp } | null  (Toast macht der App-Code); onQuestStart(missionId); onShop()
+const themeBg = theme => EXT.bg(theme) || `art/bg-${THEME_BG[theme] || 'menu'}.png`; // Jahr 2027: Schauplätze der Monate bringen ihre Kulisse mit
 const THEME_BG = { neuschwabenland: 'neuschwabenland', hangar: 'neuschwabenland', pcsale: 'pcsale', keller: 'keller', mosel: 'mosel', bruch: 'ranger', zypern: 'anzeige', haus: 'haus', bank: 'bank', lager: 'lager' }; // v18: neue Schauplätze (markt hat noch keine Kulisse: Rückfall bg-menu)
 // Bestwert mit Einheit in Einzahl/Mehrzahl („1 Baum", „3 Bäume"); Missionen ohne Einheit nur die Zahl
 const BEST_UNIT = { steal: ['Münze', 'Münzen'], sabotage: ['Flugscheibe', 'Flugscheiben'], fetch: ['PS3', 'PS3'], unplug: ['Stecker', 'Stecker'], valve: ['Anschluss', 'Anschlüsse'], ignite: ['Baum', 'Bäume'] };
@@ -527,14 +551,14 @@ export function createQuestsScreen({ el, onClaim, onQuestStart, onShop, onAdvent
       ? `<div class="big">Haunebu bereit</div><div class="sub">noch <span class="hb-left">${clock(save.haunebuUntil - now)}</span> · nach der Quest fliegt sie euch zurück</div>`
       : '<div class="big">Kapere zuerst die Haunebu</div><div class="sub">Beschwöre sie im Shop und besiege Hitler. Danach hast du 10 Minuten für Quests und Flüge.</div>'}
       </div>${active ? '' : '<button class="hq-shop primary">Zum Shop</button>'}</div>`
-      + MISSIONS.map(m => {
-        const log = save.questLog?.[m.id], r = QUEST_SATS[m.id];
+      + [...MISSIONS, ...EXT.hq()].map(m => { // Jahr 2027: dazu Monats-Missionen, die dauerhaft bleiben
+        const log = save.questLog?.[m.id], r = QUEST_SATS[m.id] || questSats(m.id);
         // v9 §3: Solo-Mission ohne Team-Wahl, gesperrt ohne den Rüther in der Box; sein echtes Gesicht steht auf der Kachel
         const solo = m.solo && RUETHER_BY_ID[m.solo];
         // v12 §4: needsItem (Rabino Empire HQ braucht den Investment-Code aus dem Shop; verkauft = wieder gesperrt)
         const needs = m.needsItem && !(save.items?.[m.needsItem] >= 1), locked = (solo && !save.box.some(i => i.id === m.solo)) || needs;
         return `<div class="mission-card" data-id="${m.id}">
-          <div class="m-art" style="background-image:url(art/bg-${THEME_BG[m.theme] || 'menu'}.png)">${solo ? `<img class="m-solo" src="${spriteOf(m.solo)}" alt="${esc(solo.name)}">` : ''}</div>
+          <div class="m-art" style="background-image:url(${themeBg(m.theme)})">${solo ? `<img class="m-solo" src="${spriteOf(m.solo)}" alt="${esc(solo.name)}">` : ''}</div>
           <div class="m-meta">
             <div class="m-name">${esc(m.name)}${log?.done ? ` ${ico('trophy', 'ico-in')}` : ''}</div>
             <div class="sub">${esc(m.place)} · ${m.timeMs ? `${Math.round(m.timeMs / 60000)} Min.` : 'Keine Eile'}${solo ? ` · nur ${esc(solo.name)}` : ''}</div>
@@ -701,7 +725,7 @@ export function createQuestResultScreen({ el, onDone }) {
   // v18 Türchen: Belohnung der Tür (bei Wiederholung „schon abgeholt“), der Festliche Legendäre der 24. Tür groß
   function showDoor({ mission, summary, team, event }) {
     const { door, res } = event, ok = res.ok, rw = res.reward, o = summary.objective, g = rw?.grand;
-    el.style.backgroundImage = `url(art/bg-${THEME_BG[mission.theme] || 'menu'}.png)`;
+    el.style.backgroundImage = `url(${themeBg(mission.theme)})`;
     el.classList.toggle('won', ok);
     body.innerHTML = `
       <div class="qr-faces">${team.map((inst, i) => `<div class="frame r-${RARITY_BY_ID[inst.rarity] ? inst.rarity : 'normal'}${skinCls(inst)}" style="--d:${i * 120}ms"><img src="${spriteOf(inst.id)}" alt="${esc(defOf(inst.id)?.name || '')}"><span class="shine"></span></div>`).join('')}</div>
@@ -731,7 +755,7 @@ export function createQuestResultScreen({ el, onDone }) {
       const r = questSats(mission.id) || {}, kieser = summary.kieser || 0, prepaid = reward?.prepaid || 0, videos = summary.videos || 0, fine = reward?.fine || 0, caught = summary.reason === 'caught';
       const gross = ok ? r.coin * (summary.score || 0) + r.base + r.done + (summary.alarmFree ? r.clean || 0 : 0) : 0; // Summe vor Moshes Videos (questResult): der Abzug greift nur bei Erfolg und nie unter 0
       const left = summary.leftBehind || 0; // K.o. neben der Plattform liegengelassen: je Kopf −1 Wertung (engine questSummary)
-      el.style.backgroundImage = `url(art/bg-${THEME_BG[mission.theme] || 'menu'}.png)`;
+      el.style.backgroundImage = `url(${themeBg(mission.theme)})`;
       el.classList.toggle('won', ok);
       const clean = summary.alarmFree ? `nie ausgelöst${ok && r.clean ? ` · +${fmt(r.clean)} Bonus` : ''}` : 'ausgelöst';
       body.innerHTML = `
@@ -751,6 +775,7 @@ export function createQuestResultScreen({ el, onDone }) {
           ${reward?.cost ? `<div class="qr-row fine"><span>Upgrade gekauft</span><b>−${fmt(reward.cost)}</b></div>` : ''}
           ${caught || fine ? `<div class="qr-row fine"><span>Strafe</span><b>−${fmt(fine)}${fine < (summary.fine || 0) ? ' (mehr war nicht da)' : ''}</b></div>` : ''}
           <div class="qr-row"><span>Bestwert</span><b>${reward ? `${bestText(mission, reward.best)}${reward.newBest ? ' · neu!' : ''}` : '–'}</b></div>
+          ${(event?.rows || []).map(([k, v]) => `<div class="qr-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}
           <div class="qr-gain"><span class="big">+${fmt(reward?.sats || 0)}${ico('coin', 'ico-in')}</span>${fine ? `<span class="big fine">−${fmt(fine)}${ico('coin', 'ico-in')}</span>` : ''}<span class="big xp">+${fmt(reward?.xp || 0)} XP</span></div>
         </div>
         <p class="qr-text">${esc(summary.text || (ok ? mission.texts?.success : mission.texts?.fail) || '')}</p>
@@ -785,6 +810,8 @@ export function createLeaderboardScreen({ el }) {
           <div class="lstats"><div class="tr">${ico('trophy', 'ico-in')}${p.trophies | 0}</div><div class="sub">Dex ${p.dex | 0}/${DEX_TOTAL}</div></div>`;
         row.querySelector('.n').textContent = p.nickname || '?';
         row.querySelector('.lsub').innerHTML = `Lv. ${Number(p.level) || 1} · ${fmt(p.sats | 0)}${ico('coin', 'ico-in')}${p.mastered ? `· ${ico('star', 'ico-in')}${p.mastered | 0}` : ''}`;
+        const more = EXT.board().map(f => f(p)).filter(Boolean); // Jahr 2027: Zusatzangaben der Monate (z. B. Depotwert), als Text
+        if (more.length) row.querySelector('.lmeta').insertAdjacentHTML('beforeend', `<div class="lsub jahr-lsub">${more.map(esc).join(' · ')}</div>`);
         list.appendChild(row);
       });
       const now = Date.now(); // v20: jetzt, nicht der Zeitpunkt des Stands (sonst stimmen „vor 5 Min.“-Angaben bei altem Stand nicht)
@@ -863,9 +890,9 @@ export function createProfileScreen({ el, onRename, onAvatar, onSettings, onShar
       ['quest', `${dexCount(save)}/${DEX_TOTAL}`, 'Dex'], ['star', `${mastered}/${ARENAS.length}`, 'Gemeistert'], ['lightning', fmt(st.fusions || 0), 'Fusionen'],
     ];
     $('.stats-grid').innerHTML = tiles.map(([i, v, k]) => `<div class="stat px-circle">${ico(i, 's-ico')}<div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
-    const got = save.achievements || {};
-    $('.ach-count').textContent = `${ACHIEVEMENTS.filter(a => got[a.id]).length}/${ACHIEVEMENTS.length}`;
-    $('.ach-grid').innerHTML = ACHIEVEMENTS.map(a =>
+    const got = save.achievements || {}, ACH = [...ACHIEVEMENTS, ...EXT.achievements()]; // Jahr 2027: dazu die Erfolge der Monate, die schon begonnen haben
+    $('.ach-count').textContent = `${ACH.filter(a => got[a.id]).length}/${ACH.length}`;
+    $('.ach-grid').innerHTML = ACH.map(a =>
       `<div class="ach${got[a.id] ? '' : ' locked'}" title="${esc(a.desc)}">${ico(got[a.id] ? kitName(a.icon) || 'star' : 'lock', 'a-ico')}<div class="a-name">${esc(a.name)}</div>${got[a.id] ? '' : `<div class="a-desc">${esc(a.desc)}</div>`}</div>`).join('');
     $('.set-sound').checked = save.settings?.sound !== false;
     $('.set-haptics').checked = save.settings?.haptics !== false;
@@ -915,7 +942,7 @@ export function createStopScreen({ el, onSpin, onDone }) {
   const KIND = { pub: 'Kneipe', bar: 'Bar', biergarten: 'Biergarten', cafe: 'Café', fast_food: 'Imbiss', convenience: 'Kiosk', kiosk: 'Kiosk', supermarket: 'Supermarkt', alcohol: 'Spirituosenladen', beverages: 'Getränkemarkt' };
   wheel.innerHTML = '<canvas width="60" height="60"></canvas>' + SECTORS.map((s, i) => `<span style="--a:${i * 60 + 30}deg">${typeof s === 'number' ? s : ico('coin')}</span>`).join('');
   drawCoaster(wheel.querySelector('canvas'));
-  let stop = null, state = 'idle', timer = null, xmas = false; // xmas: Glühweinbude statt Dosenbier-Stop (v18)
+  let stop = null, state = 'idle', timer = null, xmas = false, look = null; // xmas: Glühweinbude statt Dosenbier-Stop (v18)
   back.addEventListener('click', () => { if (state === 'idle') onDone(); });
   btn.addEventListener('click', () => {
     if (state === 'done') return onDone();
@@ -931,7 +958,8 @@ export function createStopScreen({ el, onSpin, onDone }) {
     wheel.style.setProperty('--turn', `${360 * 5 - (idx * 60 + 30) + jitter}deg`);
     timer = setTimeout(() => {
       result.innerHTML = `+${r.sats | 0}${ico('coin', 'ico-in')}· +${r.xp | 0} XP${r.superCoin ? ` · ${ico('coin', 'ico-in')}${esc(itemName('supercoin', xmas))}!` : ''}`
-        + (xmas ? `<span class="x-glueh-say">Ein Glühwein. ${esc(GLUEH_SAY[Math.floor(Math.random() * GLUEH_SAY.length)])}</span>` : '');
+        + (r.note ? `<span class="x-glueh-say">${esc(r.note)}</span>` : '')
+        + (look?.say?.length ? `<span class="x-glueh-say">${esc(look.say[Math.floor(Math.random() * look.say.length)])}</span>` : xmas ? `<span class="x-glueh-say">Ein Glühwein. ${esc(GLUEH_SAY[Math.floor(Math.random() * GLUEH_SAY.length)])}</span>` : '');
       result.classList.add('show');
       btn.textContent = 'Weiter';
       btn.disabled = false;
@@ -948,7 +976,10 @@ export function createStopScreen({ el, onSpin, onDone }) {
       if (x !== xmas) { xmas = x; drawCoaster(wheel.querySelector('canvas'), xmas); }
       el.classList.toggle('x-glueh', xmas);
       if (xmas && s.name === 'Dosenbier-Stop') el.querySelector('.stop-name').textContent = 'Glühweinbude';
-      el.querySelector('.stop-sub').textContent = `${xmas ? 'Glühweinbude' : 'Dosenbier-Stop'} · ${KIND[s.kind] || 'Laden'}`;
+      look = EXT.stop(); // Jahr 2027: Stops im Fenster eines Monats { name, icon, say }
+      el.querySelector('.stop-head-icon img').src = look?.icon || 'art/icon-beer.png';
+      if (look && s.name === 'Dosenbier-Stop') el.querySelector('.stop-name').textContent = look.name;
+      el.querySelector('.stop-sub').textContent = `${look?.name || (xmas ? 'Glühweinbude' : 'Dosenbier-Stop')} · ${KIND[s.kind] || 'Laden'}`;
       result.textContent = '';
       result.classList.remove('show');
       btn.textContent = 'Drehen';

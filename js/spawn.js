@@ -4,8 +4,9 @@ import { rollRarity } from './progress.js';
 import { signRoom, faceGap } from './map.js';
 
 // festive: Anteil Festlicher Rüther (xmas.js festShare). Nur dann wird dafür gewürfelt, sonst bleibt die Zufallsfolge wie bisher.
-function makeSpawn(r, pos, now, rng, forceRarity, festive = 0) {
-  return {
+// skins (Jahr 2027): Varianten der laufenden Monate [{ id, share, only?: [Rüther] }]; gewürfelt wird nur, wenn es welche gibt
+function makeSpawn(r, pos, now, rng, forceRarity, festive = 0, skins = []) {
+  const s = {
     id: `${r.id}-${now}-${Math.floor(rng() * 1e6)}`,
     ruetherId: r.id,
     lat: pos.lat,
@@ -14,17 +15,20 @@ function makeSpawn(r, pos, now, rng, forceRarity, festive = 0) {
     rarity: forceRarity || rollRarity(rng),
     ...(festive > 0 && rng() < festive && { skin: 'fest' }),
   };
+  if (!s.skin) for (const k of skins) if ((!k.only || k.only.includes(r.id)) && rng() < k.share) { s.skin = k.id; break; }
+  return s;
 }
 
 // Wer hier auftauchen darf: Anywhere-Rüther überall, ortsgebundene nur in LOCAL_ZONE ihrer Arena.
 // pool: Ziehliste, der Rüther des Tages (featured) liegt FEATURED_WEIGHT-fach drin.
-function spawnPool(player, arenas, ruethers, featured) {
+// weights (Jahr 2027): { rüther-id: n } = liegt n-fach im Pool (Spawn-Regeln eines Monats), zusätzlich zum Rüther des Tages
+function spawnPool(player, arenas, ruethers, featured, weights = null) {
   const anywhere = ruethers.filter(r => r.spawn === 'anywhere');
   const local = ruethers
     .filter(r => r.spawn !== 'anywhere')
     .map(r => ({ r, arena: arenas.find(a => a.id === r.spawn) }))
     .filter(x => x.arena && distance(player, x.arena) <= CONST.LOCAL_ZONE);
-  const pool = [...anywhere, ...local.map(x => x.r)].flatMap(r => (r.id === featured ? Array(CONST.FEATURED_WEIGHT).fill(r) : [r]));
+  const pool = [...anywhere, ...local.map(x => x.r)].flatMap(r => Array((r.id === featured ? CONST.FEATURED_WEIGHT : 1) * Math.max(1, Math.floor(weights?.[r.id] || 1))).fill(r));
   return { anywhere, local, pool };
 }
 
@@ -34,14 +38,14 @@ function spawnPool(player, arenas, ruethers, featured) {
 // (m) zu den Gesichtern, die schon liegen (map.js faceGap: 48-px-Gesichter bei Zoom 16 decken sich sonst, in der Rüther-Stunde fast
 // immer). Neue Spawns würfeln bis zu 40-mal, bis die Stelle frei ist; die Schilder gehen vor: findet sich keine ganz freie Stelle,
 // der erste Wurf neben ihnen, sonst der letzte (an Worringen/Keller ist der Ring der Ramona zu 73 % gesperrt).
-export function updateSpawns({ spawns, player, arenas, ruethers, now, rng, lure = false, forceRarity = null, featured = null, avoid = signRoom(arenas), gap, festive = 0 }) {
+export function updateSpawns({ spawns, player, arenas, ruethers, now, rng, lure = false, forceRarity = null, featured = null, avoid = signRoom(arenas), gap, festive = 0, skins = [], weights = null }) {
   if (!player) return [];
   gap ??= faceGap(player.lat);
   const list = spawns.filter(s => s.expires > now && distance(player, s) <= CONST.SPAWN_FORGET);
   const min = lure ? CONST.LURE_SPAWN_MIN : CONST.SPAWN_MIN;
   const max = lure ? CONST.LURE_SPAWN_MAX : CONST.SPAWN_MAX;
   const target = min + Math.floor(rng() * (max - min + 1));
-  const { anywhere, local, pool } = spawnPool(player, arenas, ruethers, featured);
+  const { anywhere, local, pool } = spawnPool(player, arenas, ruethers, featured, weights);
 
   const place = (r) => {
     const loc = local.find(x => x.r.id === r.id);
@@ -54,7 +58,7 @@ export function updateSpawns({ spawns, player, arenas, ruethers, now, rng, lure 
       if (!list.some(s => inBlock({ ...s, r: gap }, p))) { ok = p; break; }
       ok ||= p;
     }
-    const s = makeSpawn(r, ok || p, now, rng, forceRarity, festive);
+    const s = makeSpawn(r, ok || p, now, rng, forceRarity, festive, skins);
     forceRarity = null; // nur der erste neue Spawn
     return s;
   };
@@ -97,9 +101,9 @@ export function lureTrim({ spawns, player, now, keep = null }) {
 const LURE_STEP = 40, LURE_GAP = 33; // m; LURE_GAP gilt ohne lureRoom (≈ 52 px bei Zoom 17 in Hagen)
 // Sperrquadrat b = { lat, lon, r }: halbe Kantenlänge r in m, die Karte ist genordet
 const inBlock = (b, p) => distance(b, { lat: p.lat, lon: b.lon }) < b.r && distance(b, { lat: b.lat, lon: p.lon }) < b.r;
-export function lureWave({ player, ruethers, arenas, now, rng, spawns = [], featured = null, avoid = [], gap = LURE_GAP, festive = 0 }) {
+export function lureWave({ player, ruethers, arenas, now, rng, spawns = [], featured = null, avoid = [], gap = LURE_GAP, festive = 0, skins = [], weights = null }) {
   if (!player) return [];
-  const { pool } = spawnPool(player, arenas, ruethers, featured);
+  const { pool } = spawnPool(player, arenas, ruethers, featured, weights);
   const step = Math.max(LURE_STEP, gap + 0.5), n = Math.floor(CONST.LURE_RING[1] / step), cells = [];
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if ((i || j) && Math.hypot(i, j) * step <= CONST.LURE_RING[1]) cells.push([i, j]);
   for (let k = cells.length - 1; k > 0; k--) { const m = Math.floor(rng() * (k + 1)); [cells[k], cells[m]] = [cells[m], cells[k]]; }
@@ -108,7 +112,7 @@ export function lureWave({ player, ruethers, arenas, now, rng, spawns = [], feat
     if (out.length >= CONST.LURE_WAVE) break;
     const p = offsetPoint(player, i * step, j * step);
     if (taken.some(s => inBlock({ ...s, r: gap }, p)) || avoid.some(b => inBlock(b, p))) continue;
-    const s = { ...makeSpawn(pool[Math.floor(rng() * pool.length)], p, now, rng, null, festive), lure: true }; // lure: Karte hält den Lock-Zoom
+    const s = { ...makeSpawn(pool[Math.floor(rng() * pool.length)], p, now, rng, null, festive, skins), lure: true }; // lure: Karte hält den Lock-Zoom
     out.push(s);
     taken.push(s);
   }

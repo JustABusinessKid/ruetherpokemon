@@ -47,6 +47,10 @@ import { playScene, openWrapped, openBlei, hms as nyHms } from './silvester-ui.j
 import { btcRain } from './fx.js';
 import { ACHIEVEMENTS } from './data.js';
 import { createBescherung, hasPulli, giftSatsMult, questSpeedMult, hasKieserVoucher } from './bescherung.js';
+// Jahr 2027: der Monats-Rahmen. index.js hängt die elf Monate ein (vor storage.load: der Spielstand kennt dann ihre Arenen und Varianten)
+import * as JAHR from './jahr/index.js';
+import { createJahr } from './jahr/ui.js';
+import { EXT } from './ext.js';
 import { createKraemer, advance as krAdvance, entry as krEntry, eventText as krText, kraemer as krState, sheet as krSheet, meet as krMeet, FINALE as KR_FINALE, unlockedMissions as krUnlocked, finaleReady as krFinale } from './kraemer.js';
 
 const $ = s => document.querySelector(s);
@@ -141,10 +145,11 @@ const instById = uid => save.box.find(i => i.uid === uid);
 // v13: die uid 'moshe' (Quest-Charakter, progress.js mosheInst) darf im Team stehen, ist aber kein Exemplar: Arena, Anführer,
 // Siegesscreen und Online-Leader überspringen ihn; nur Quests (launchQuest, questFighters) kennen ihn
 function teamInstances() {
-  save.team = save.team.filter(uid => instById(uid) || (uid === 'moshe' && mosheUnlocked(save)));
+  const lock = EXT.locked(save); // Jahr 2027: von einem Monats-System gesperrte Exemplare stehen nicht im Team
+  save.team = save.team.filter(uid => (instById(uid) && !lock.has(uid)) || (uid === 'moshe' && mosheUnlocked(save)));
   return save.team.map(instById).filter(Boolean);
 }
-const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => (seasonNow().active ? XNEWS : []), getChip: () => rallyChip });
+const ticker = createTicker({ el: $('#btc-ticker'), getLeaderId: () => teamInstances()[0]?.id, getNews: () => [...(seasonNow().active ? XNEWS : []), ...jahrNews], getChip: () => rallyChip });
 // Level-Ups nach Siegen (levelUpUids-Ergebnis): ein Toast für alle, nach den Erfolgs-Toasts (sonst verdrängt, max. 3 sichtbar)
 function levelUpToast(ups) {
   ups = ups.filter(u => instById(u.uid));
@@ -156,6 +161,7 @@ function leaderInfo() {
   const l = teamInstances()[0];
   return l ? { id: l.id, rarity: l.rarity, level: l.level } : null;
 }
+let jahrNews = []; // Jahr 2027: Ticker-Zeilen der laufenden Monate (applyLook)
 let seenSats = null; // v18: verdiente Sats fürs Wrapped
 function persist() {
   if (storage.changed()) return adoptStored(); // anderer Tab war schneller: nie dessen neueren Stand überschreiben
@@ -227,6 +233,7 @@ function updateBanners() {
   adTick();
   nyTick(); // v19
   krTick();
+  jahr.tick(); // Jahr 2027: Systeme der Monate, offene Belohnungen
 }
 
 // XP, Erfolge, Quests nach jedem Ereignis. Level-up-Popups warten, bis Fangsequenz bzw. Kampf vorbei sind.
@@ -246,7 +253,7 @@ function showLevelUps() {
   }
 }
 function afterChange() {
-  for (const a of [...checkAchievements(save, Date.now()), ...NY.checkEventAchievements(save, ACHIEVEMENTS, Date.now())]) { // v19: dazu die Erfolge des Events
+  for (const a of [...checkAchievements(save, Date.now()), ...NY.checkEventAchievements(save, ACHIEVEMENTS, Date.now()), ...JAHR.checkAchievements(save, Date.now())]) { // v19: dazu die Erfolge des Events; Jahr 2027: und der Monate
     sfx.play('quest');
     toast(`Erfolg: ${a.name} (+${CONST.ACHIEVEMENT_SATS} Sats)`, { icon: a.icon, kind: 'achievement' });
   }
@@ -262,6 +269,7 @@ function dailyCheck() {
   if (!save.profile || checkedDay === dayKey() || busy()) return;
   today = checkedDay = dayKey();
   ensureDailyQuests(save, today);
+  JAHR.emit('day', { day: today });
   const st = applyStreak(save, today);
   if (st) {
     sfx.play('coin');
@@ -281,6 +289,7 @@ const online = createOnline({
       sats: save.sats, dex: dexCount(save), trophies: save.stats.arenaWins,
       mastered: ARENAS.filter(a => save.arenaMastered[a.id]).length, level: save.trainerLevel, xp: save.xp, leader: leaderInfo(), // v12: ohne Anzeige-Arena
       ...(hasPulli(save) && { pulli: true }), // v18
+      x: JAHR.syncFields(), // Jahr 2027: sync-Felder der Monate (nur angemeldete kommen an)
     };
   },
   onState(st) {
@@ -308,6 +317,7 @@ const map = createMap({
     show('screen-catch');
   },
   onArenaTap(a) {
+    arenaBack = '';
     const level = save.arenaLevels[a.id] || 1;
     const owner = instById(save.arenaOwners[a.id]);
     const g = online.lastState?.arenas?.[a.id];
@@ -327,7 +337,7 @@ const map = createMap({
     if (!pos) return toast('Keine Ortung.');
     const d = distance(pos, s);
     if (d >= CONST.STOP_RANGE) return toast(reachText(d, CONST.STOP_RANGE), { icon: 'map' });
-    if (!stopReady(save, s.id, Date.now())) return toast(seasonNow().active ? 'Der Glühwein zieht noch.' : 'Dieser Stop kühlt noch ab.');
+    if (!stopReady(save, s.id, Date.now())) return toast(JAHR.stopRules()?.cooling || (seasonNow().active ? 'Der Glühwein zieht noch.' : 'Dieser Stop kühlt noch ab.'));
     sfx.play('click');
     stopScreen.show(s);
     show('screen-stop');
@@ -341,7 +351,7 @@ let spawnTimer = null, nextWaveAt = 0;
 // wave: Kauf/Debug erzwingt eine Lockmodul-Welle. Sonst kommt sie, wenn sie fällig ist (Timer, erste Ortung) oder wenn im
 // Umkreis SPAWN_FORGET nichts mehr liegt (Flug, Landen, Beamen); Gehen startet während des Lockmoduls keine Extra-Welle.
 function refreshSpawns(wave = false) {
-  const now = Date.now(), lure = lureActive(save, now);
+  const now = Date.now(), lure = lureActive(save, now), sr = JAHR.spawnRules(); // Jahr 2027: Varianten und Spawn-Regeln der laufenden Monate
   const live = s => s.expires > now && (!pos || distance(pos, s) <= CONST.SPAWN_FORGET); // nicht abgelaufen, nicht vergessen
   const waveNow = lure && (wave || now >= nextWaveAt || (!!pos && !spawns.some(live)));
   if (waveNow) {
@@ -351,13 +361,13 @@ function refreshSpawns(wave = false) {
     // Gesichter nicht aufeinander, nicht auf Arena-Schilder (Besitzer-Foto) und nicht unter Haunebu- oder Folge-Knopf
     const room = map.lureRoom(pos, [$('#btn-haunebu'), $('#btn-locate')]);
     const old = lureTrim({ spawns, player: pos, now, keep });
-    const fresh = lureWave({ player: pos, ruethers: RUETHERS, arenas: ARENAS, now, rng: Math.random, spawns: old, featured: featuredRuether(today), festive: festShare(seasonNow()), ...room });
+    const fresh = lureWave({ player: pos, ruethers: RUETHERS, arenas: ARENAS, now, rng: Math.random, spawns: old, featured: featuredRuether(today), festive: festShare(seasonNow()), skins: sr.skins, weights: sr.weights, ...room });
     if (debugLegendary && fresh.length) fresh.at(-1).rarity = 'legendaer';
     spawns = [...old, ...fresh];
     nextWaveAt = pos ? now + CONST.LURE_INTERVAL : 0; // ohne Ortung kommt die Welle beim ersten Fix
     if (fresh.length) { map.wave(); if (current === 'screen-map') sfx.play('wave'); }
   } else if (!lure) {
-    spawns = updateSpawns({ spawns, player: pos, arenas: ARENAS, ruethers: RUETHERS, now, rng: Math.random, lure: isHappyHour(), forceRarity: debugLegendary ? 'legendaer' : null, featured: featuredRuether(today), festive: festShare(seasonNow()) });
+    spawns = updateSpawns({ spawns, player: pos, arenas: ARENAS, ruethers: RUETHERS, now, rng: Math.random, lure: isHappyHour() || sr.double, forceRarity: debugLegendary ? 'legendaer' : null, featured: featuredRuether(today), festive: festShare(seasonNow()), skins: sr.skins, weights: sr.weights });
     nextWaveAt = 0;
   } else spawns = spawns.filter(live);
   // Lock-Zoom bleibt, solange noch Wellen-Gesichter liegen (leben länger als das Lockmodul, bei Zoom 16 decken sie sich)
@@ -373,7 +383,9 @@ function refreshSpawns(wave = false) {
 spawnTimer = setTimeout(refreshSpawns, CONST.SPAWN_INTERVAL);
 
 // ---------- Stops ----------
-function renderStops() { map.setStops(stops, s => stopReady(save, s.id, Date.now())); }
+function renderStops() { map.setStops(stops, s => stopReady(save, s.id, Date.now())); renderDeco(); }
+// Jahr 2027: Kartendeko und Fundstücke der laufenden Monate (welt.js deco), neu mit den Stops (alle 30 s, bei neuer Position)
+function renderDeco() { map.setDeco(pos ? JAHR.deco(pos) : [], d => { JAHR.decoTap(d); afterChange(); renderDeco(); }); }
 let stopSeq = 0;
 async function refreshStops(force = false) {
   if (!pos) return;
@@ -399,6 +411,7 @@ const locator = createLocator({
   onPosition(p) {
     pos = p;
     if (!save.beam) homePos = p; // Startpunkt für den Rückflug der Haunebu
+    JAHR.emit('pos', { lat: p.lat, lon: p.lon, real: !locator.isFake }); // Jahr 2027: real = echtes GPS (kein Flugmodus, kein Beamen)
     if (flying || questRun) return; // echtes GPS mitten im Flug oder in der Quest: Marker bleibt bei der Scheibe
     applyPos(p);
   },
@@ -430,7 +443,8 @@ function registerCatch(spawn) {
   { const m = giftSatsMult(save, Date.now()), extra = Math.round(r.sats * (m - 1)); if (extra) { save.sats = Math.max(0, save.sats + extra); sats += extra; } } // v18: Ramonas Schoko-Weihnachtsmänner
   trackQuest(save, 'catch');
   if (spawn.rarity !== 'normal') trackQuest(save, 'catchRare');
-  if (spawn.rarity === 'legendaer') online.postEvent('catch', `hat einen legendären ${spawn.skin === 'fest' ? 'Festlichen ' : ''}${RUETHER_BY_ID[spawn.ruetherId].name} gefangen!`);
+  JAHR.emit('catch', { id: spawn.ruetherId, rarity: spawn.rarity, skin: spawn.skin || null });
+  if (spawn.rarity === 'legendaer') online.postEvent('catch', `hat einen legendären ${spawn.skin === 'fest' ? 'Festlichen ' : ''}${RUETHER_BY_ID[spawn.ruetherId].name}${EXT.skins[spawn.skin] ? ` (${EXT.skins[spawn.skin].name})` : ''} gefangen!`);
   return { sats, newDex: r.newDex };
 }
 function removeSpawn(spawn) { spawns = spawns.filter(s => s.id !== spawn.id); map.setSpawns(spawns); }
@@ -446,6 +460,7 @@ const collection = createCollectionScreen({
     return res;
   },
   onFuse(id, rarityId) {
+    if (save.box.some(i => i.id === id && i.rarity === rarityId && EXT.locked(save).has(i.uid))) { toast('Eins davon ist gerade gesperrt.'); return { ok: false }; } // Jahr 2027
     const res = fuse(save, id, rarityId, Date.now());
     if (!res.ok) return res;
     sfx.play('levelup'); haptic([30, 40, 60]);
@@ -457,6 +472,7 @@ const collection = createCollectionScreen({
   },
   onFeed(targetUid) {
     const foodUid = pickFood(save, targetUid);
+    if (EXT.locked(save).has(foodUid) || EXT.locked(save).has(targetUid)) { toast('Dieses Exemplar ist gerade gesperrt.'); return { ok: false, reason: 'falsch', foodUid: null }; } // Jahr 2027
     if (!foodUid) { toast('Kein passendes Duplikat zum Füttern.'); return { ok: false, reason: 'falsch', foodUid: null }; }
     const res = feed(save, targetUid, foodUid);
     if (res.ok) {
@@ -468,12 +484,14 @@ const collection = createCollectionScreen({
     return { ...res, foodUid };
   },
   onSell(uid) {
+    if (EXT.locked(save).has(uid)) { toast('Dieses Exemplar ist gerade gesperrt.'); return { ok: false, reason: 'gesperrt' }; } // Jahr 2027
     const res = sell(save, uid);
     if (res.ok) { save.stats.sold = (save.stats.sold || 0) + 1; sfx.play('coin'); toast(`Verkauft: +${fmt(res.sats)} Sats`, { kind: 'sats' }); afterChange(); } // sold: fürs Wrapped (v19)
     else toast(res.reason === 'team' ? 'Teammitglieder verkaufst du nicht.' : res.reason === 'letztes' ? 'Das letzte Exemplar dieser Seltenheit bleibt.' : 'Das geht nicht.');
     return res;
   },
   onSellDuplicates(id) {
+    if (save.box.some(i => i.id === id && EXT.locked(save).has(i.uid))) { toast('Eins davon ist gerade gesperrt.'); return { count: 0, sats: 0 }; } // Jahr 2027
     const res = sellDuplicates(save, id);
     if (res.count) { save.stats.sold = (save.stats.sold || 0) + res.count; sfx.play('coin'); toast(`${res.count} ${res.count === 1 ? "Duplikat" : "Duplikate"} für ${fmt(res.sats)} Sats verkauft`, { kind: 'sats' }); afterChange(); }
     return res;
@@ -497,13 +515,19 @@ function equipQuestAbility(rid, aid) {
   else toast('Erst kaufen, dann ausrüsten.');
   return res;
 }
+const shopFactor = () => NY.shopMult(seasonNow()) * EXT.price(); // Preisfaktor des Tages: Crash (v19) mal Preisregel des Monats (Jahr 2027)
 const dex = createDexScreen({ el: $('#screen-dex'), onBack() { show('screen-collection'); } });
 const shop = createShopScreen({
   el: $('#screen-shop'),
   onBuy(id) {
     if (id === 'haunebu-extend') return extendFlight(); // Fenster inzwischen zu: Hinweis, keine Beschwörung
     if (id === 'haunebu') return buyHaunebu();
-    const res = buyItem(save, id, Date.now(), NY.shopMult(seasonNow())); // v19: Crash = halber Preis
+    if (EXT.shop(save).some(i => i.id === id)) { // Jahr 2027: Artikel eines Monats
+      const r = JAHR.buyShop(save, id, shopFactor());
+      if (r.ok) { sfx.play('coin'); if (r.text) toast(r.text, { icon: 'coin' }); afterChange(); } else toast(r.reason === 'sats' ? 'Nicht genug Sats.' : 'Das geht gerade nicht.');
+      return r;
+    }
+    const res = buyItem(save, id, Date.now(), shopFactor()); // v19: Crash = halber Preis; Jahr 2027: Preisregel des Monats
     if (res.ok) {
       sfx.play('coin');
       const x = seasonNow().active;
@@ -624,13 +648,17 @@ const profile = createProfileScreen({
 const stopScreen = createStopScreen({
   el: $('#screen-stop'),
   onSpin(stop) {
-    const r = spinReward(Math.random);
+    const r = spinReward(Math.random), rule = JAHR.stopRules(); // Jahr 2027: Stops im Fenster eines Monats (mult = Sats-Faktor, fee = Gebühr)
+    r.wheel = r.sats;
+    if (rule?.mult > 0) r.sats = Math.round(r.sats * rule.mult);
+    if (rule?.fee > 0) { const fee = Math.min(save.sats, Math.floor(rule.fee)); save.sats -= fee; r.note = `${rule.feeText || 'Gebühr'}: −${fee} Sats`; }
     useStop(save, stop.id, Date.now());
     save.sats += r.sats;
     if (r.superCoin) save.items.supercoin = (save.items.supercoin || 0) + 1;
     sfx.play('spin');
     gainXp(r.xp);
     trackQuest(save, 'stop');
+    JAHR.emit('stop', { id: stop.id, name: stop.name, sats: r.sats, superCoin: !!r.superCoin });
     afterChange();
     renderStops();
     if (seasonNow().active) { // v18: der dritte Glühwein in einer Stunde lässt die Karte schwanken (sobald man wieder draufschaut)
@@ -666,14 +694,20 @@ function startBattle(a) {
   const { uids, team } = teamFighters();
   const level = save.arenaLevels[a.id] || 1;
   const tax = a.id === 'kieser' ? kieserTax(arenaReward(level), team.map(f => f.id)) : 0; // v21: Übergewinnsteuer, wenn Christian mitkämpft
-  fight = { arena: a, uids, satsLost: 0, tax };
-  const enemy = makeBoss(BOSSES[a.boss], level);
-  if (debugWeakBoss) enemy.btc = 20;
+  // Jahr 2027: Faktoren der Monate (HP, Belohnung, Stärke), Patches an vorhandenen Bossen, mehrere Gegner nacheinander (a.bosses)
+  const mods = JAHR.battleMods(save, a, team.map(f => f.id)), reward = Math.round(arenaReward(level) * mods.reward);
+  fight = { arena: a, uids, satsLost: 0, tax, bonus: reward - arenaReward(level) };
+  const [enemy, ...queue] = (a.bosses || [a.boss]).map(id => {
+    const e = makeBoss(JAHR.bossDef(id), level);
+    if (mods.hp !== 1) e.btc = e.maxBtc = Math.max(1, Math.round(e.btc * mods.hp));
+    if (debugWeakBoss) e.btc = 20;
+    return e;
+  });
   show('screen-battle');
-  battleScreen.start({ team, enemy, rng: Math.random, mode: 'arena', arena: a, arenaLevel: level, reward: arenaReward(level) - tax, tax, masteredAfter: level >= CONST.ARENA_LEVELS, canRetry: () => canRefight(a), sats: save.sats });
+  battleScreen.start({ team: JAHR.modTeam(team, mods), enemy, queue, rng: Math.random, mode: 'arena', arena: a, arenaLevel: level, reward: reward - tax, tax, masteredAfter: level >= CONST.ARENA_LEVELS, canRetry: () => canRefight(a), sats: save.sats });
 }
 // „Nochmal": echte Arenen, solange das Haunebu-Fenster nicht zu ist; die Anzeige, solange ihr Fenster offen ist (Spec v12 §1)
-const canRefight = a => (a.virtual ? adOpen() : !beamOver());
+const canRefight = a => (a.virtual ? adOpen() : a.jahr ? JAHR.arenasNow().includes(a) : !beamOver()); // Jahr 2027: Monats-Arenen, solange ihr Fenster offen ist
 
 // Wildkampf (Spec §2): Sieg fängt, Niederlage/Zeit lässt ihn abhauen, Aufgeben behält den Spawn
 // Was bookWild am Ende wirklich gutschreibt: Siegbonus + Fang-Sats (+ Happy Hour) + Dex-Bonus
@@ -686,7 +720,7 @@ function startWild(spawn) {
   const level = Math.min(CONST.LEVEL_MAX, Math.max(1, 1 + Math.floor(Math.random() * (save.trainerLevel || 1))));
   const enemy = makeWild(def, { rarity: spawn.rarity, level });
   if (debugWeakBoss) enemy.btc = 20;
-  const { uids, team } = teamFighters();
+  const { uids, team: plain } = teamFighters(), team = JAHR.modTeam(plain, JAHR.battleMods(save, { id: 'wild', boss: null }, plain.map(f => f.id))); // Jahr 2027: Stärke und Attacken-Faktoren der Monate
   fight = { spawn, uids };
   show('screen-battle');
   battleScreen.start({ team, enemy, rng: Math.random, mode: 'wild', wild: { id: def.id, rarity: spawn.rarity, name: def.name }, reward: wildReward(def.id, spawn.rarity) });
@@ -706,13 +740,16 @@ function bookWild({ spawn, uids }, { won, reason, activeIndex = 0 }) {
   afterChange();
   return { ups, msg };
 }
-function bookArena(arena, uids, won, lost = 0, tax = 0) {
-  const msg = arena.virtual ? bookMoshe(won, lost) : '';
+function bookArena(arena, uids, won, lost = 0, tax = 0, bonus = 0) {
+  let msg = arena.virtual ? bookMoshe(won, lost) : '';
   if (!won) { afterChange(); return { msg }; }
   const wasUnlocked = questsUnlocked(save), first = !save.arenaMastered[arena.id];
   const w = arenaWin(save, arena.id, uids[0]); // v13: der erste echte Kämpfer, nie 'moshe'
   const kieser = arena.id === 'kieser' ? kieserWin(save, Date.now(), dayKey()) : null; // v21: vorgeturnt, „breit"
   if (tax) save.sats = Math.max(0, save.sats - tax);
+  if (bonus) save.sats = Math.max(0, save.sats + bonus); // Jahr 2027: Belohnungs-Faktor eines Monats (arenaWin hat die normale Belohnung gebucht)
+  if (arena.refund != null && lost) { const back = Math.round(lost * (1 + arena.refund)); save.sats += back; msg = `Zurückgeholt: +${fmt(back)} Sats`; } // Monats-Arena: im Kampf Genommenes kommt bei Sieg zurück
+  const prize = JAHR.arenaWon(save, arena, { level: w.level, mastered: w.mastered, first }); // Preis der ersten Meisterung, Haken arenaWin
   gainXp(CONST.XP_ARENA * w.level);
   trackQuest(save, 'arenaWin');
   const ups = levelUpUids(save, uids);
@@ -722,7 +759,7 @@ function bookArena(arena, uids, won, lost = 0, tax = 0) {
   if (!arena.virtual) online.syncNow({ force: true }).then(() => online.claimArena(arena.id, w.level, leader)).then(() => updateHud()); // v20: Trophäe gleich online, nicht erst nach der 5-Minuten-Sperre // v12: die Anzeige hat keinen Besitzer, keinen Marker
   if (w.mastered && first) online.postEvent('achievement', `hat ${arena.name} gemeistert!`);
   afterChange();
-  return { ups, msg, kieser, unlocked: !wasUnlocked && questsUnlocked(save) };
+  return { ups, msg, kieser, prize, unlocked: !wasUnlocked && questsUnlocked(save) };
 }
 // v12 §2: Sieg über Moshe zahlt die in Immobilien verlorenen Sats plus AD_RENDITE zurück, sonst sind sie weg; ohne Verlust keine
 // Zeile. stats.moshe zählt für den Erfolg „Nicht reingefallen" (quests.js). Die Zeile zeigt das Kampf-Overlay (battle-ui.js) selbst;
@@ -735,7 +772,20 @@ function bookMoshe(won, lost) {
   } else if (lost) line = `In Immobilien verloren: ${fmt(lost)} Sats. Rückgabe ausgeschlossen.`;
   return line;
 }
-const arenaScreen = createArenaScreen({ el: $('#screen-arena'), bosses: BOSSES, onBack() { show('screen-map'); }, onFight: startBattle, onBeam: beamTo });
+let arenaBack = ''; // 'jahr' = Arena-Screen kam vom Event-Screen eines Monats
+const arenaScreen = createArenaScreen({ el: $('#screen-arena'), bosses: BOSSES, onBack() { if (arenaBack === 'jahr') jahr.open(); else show('screen-map'); }, onFight: startBattle, onBeam: beamTo });
+// Jahr 2027: Arena eines Monats vom Event-Screen aus, ohne hinzugehen (Kampf wie jede Arena: Level, Besitzer, Rangliste)
+function openJahrArena(id) {
+  const a = JAHR.arenasNow().find(x => x.id === id);
+  if (!a) return;
+  const level = save.arenaLevels[a.id] || 1, owner = instById(save.arenaOwners[a.id]), g = online.lastState?.arenas?.[a.id], team = teamInstances();
+  const mods = JAHR.battleMods(save, a, team.map(i => i.id));
+  arenaBack = 'jahr';
+  arenaScreen.show(a, { distanceM: null, remote: true, note: a.text || 'Von hier aus erreichbar, du musst nirgends hin.', teamSize: team.length, level, mastered: !!save.arenaMastered[a.id],
+    ownerName: owner ? `${RUETHER_BY_ID[owner.id].name} (${RARITY_BY_ID[owner.rarity].name}, Lv. ${owner.level})` : null,
+    bossBtc: Math.round(Math.floor(JAHR.bossDef(a.boss).btc * arenaScale(level)) * mods.hp), globalOwner: g ? { ...g, mine: !!g.mine } : null, reward: Math.round(arenaReward(level) * mods.reward) });
+  show('screen-arena');
+}
 // Statistik und Tagesquests aus Kampf und Duell (special, gelungenes dodge, combo); gespeichert wird mit dem Ergebnis
 function fightEvent(e) {
   if (e.type === 'special') { save.stats.specials = (save.stats.specials || 0) + 1; trackQuest(save, 'special'); }
@@ -751,7 +801,7 @@ const battleScreen = createBattleScreen({
   onResult(res) {
     const f = fight;
     if (!f || f.booked) return;
-    f.booked = f.spawn ? bookWild(f, res) : f.haunebu ? bookHaunebu(res.won) : bookArena(f.arena, f.uids, res.won, f.satsLost || 0, f.tax || 0);
+    f.booked = f.spawn ? bookWild(f, res) : f.haunebu ? bookHaunebu(res.won) : bookArena(f.arena, f.uids, res.won, f.satsLost || 0, f.tax || 0, f.bonus || 0);
   },
   onEnd(res) {
     const f = fight, b = f.booked || {};
@@ -766,6 +816,8 @@ const battleScreen = createBattleScreen({
       if (b.kieser?.breit) toast(`Breit nach Kieser: dein Team ist ${BREIT_MS / 60000} Minuten lang ${Math.round((BREIT_MULT - 1) * 100)} % stärker.`, { icon: 'lightning', kind: 'achievement' });
       if (b.kieser?.credit) toast(`Vorgeturnt: Dein nächstes Kieser-Training in „Nie wieder duschen“ kostet nichts (${b.kieser.credits}/${KIESER_CREDIT_MAX}).`, { icon: 'lightning' });
       if (res.won && CORE_ARENAS.every(a => save.arenaMastered[a.id]) && !save.victoryShown) { save.victoryShown = true; persist(); show('screen-victory'); return showLevelUps(); }
+      if (b.prize?.length) toast(`${f.arena.name} gemeistert: ${b.prize.join(', ')}`, { icon: 'star', kind: 'achievement' }); // Jahr 2027
+      if (f.arena.jahr && arenaBack === 'jahr') { jahr.open(); return showLevelUps(); } // Monats-Arena: zurück zum Event-Screen
     }
     show('screen-map');
     showLevelUps();
@@ -787,7 +839,7 @@ function showVictoryFace() {
 // Kauf beschwört die Flugscheibe (Preis steigt je Beschwörung), Hitler steigt aus. Sieg öffnet ein 10-Minuten-Fenster mit freien Flügen.
 function buyHaunebu() {
   if (!teamInstances().length) { toast('Stell erst ein Team auf. Hitler gibt die Scheibe nicht kampflos her.'); return { ok: false, reason: 'team' }; }
-  const res = buyItem(save, 'haunebu', Date.now(), NY.shopMult(seasonNow())); // merkt die bezahlte Beschwörung (summonPending), bis der Kampf entschieden ist
+  const res = buyItem(save, 'haunebu', Date.now(), shopFactor()); // merkt die bezahlte Beschwörung (summonPending), bis der Kampf entschieden ist
   if (!res.ok) { toast(res.reason === 'aktiv' ? 'Die Haunebu ist gerade im Einsatz.' : 'Nicht genug Sats.'); return res; }
   sfx.play('coin');
   persist();
@@ -796,7 +848,7 @@ function buyHaunebu() {
   return res;
 }
 function startHaunebu(shownLine = '') {
-  const { uids, team } = teamFighters();
+  const { uids, team: plain } = teamFighters(), team = JAHR.modTeam(plain, JAHR.battleMods(save, { id: 'haunebu', boss: 'hitler' }, plain.map(f => f.id)));
   const enemy = makeBoss(BOSSES.hitler, 1);
   if (debugWeakBoss) enemy.btc = 20;
   fight = { haunebu: true, uids };
@@ -923,7 +975,7 @@ async function returnHome() {
 }
 // Jede Sekunde (updateBanners): Knopf und Countdown-Chip nur im Fenster, Toast + Haptik bei 1:00 und am Ende (nicht während
 // einer Quest, die läuft weiter); Fenster zu → Rückflug, aber nicht mitten im Kampf, Fang, Stop, Siegesscreen, Team-Wahl oder Quest
-const BEAM_WAIT = ['screen-battle', 'screen-catch', 'screen-stop', 'screen-victory', 'screen-questteam', 'screen-quest', 'screen-questresult', 'screen-lobby', 'screen-duel', 'screen-advent'];
+const BEAM_WAIT = ['screen-battle', 'screen-catch', 'screen-stop', 'screen-victory', 'screen-questteam', 'screen-quest', 'screen-questresult', 'screen-lobby', 'screen-duel', 'screen-advent', 'screen-jahr', 'screen-jahr-sys'];
 let haunebuWasActive = haunebuActive(save, Date.now()), haunebuWarned = 0;
 function beamTick() {
   const now = Date.now(), active = haunebuActive(save, now), left = (save.haunebuUntil || 0) - now, chip = $('#beam-chip');
@@ -1000,7 +1052,7 @@ adEl.querySelector('.ad-buy').addEventListener('click', () => {
 let eventPick = null;
 const questTeam = createQuestTeamScreen({ el: $('#screen-questteam'), onEquip: equipQuestAbility,
   onStart(id, uids) { if (eventPick) launchEvent(eventPick, uids.map(instById).filter(Boolean)); else launchQuest(id, uids); },
-  onBack() { if (eventPick) { eventPick = null; showAdvent(); } else show('screen-quests'); } });
+  onBack() { if (eventPick) { const k = eventPick.kind; eventPick = null; if (k === 'jahr') jahr.open(); else showAdvent(); } else show('screen-quests'); } });
 const questResultScreen = createQuestResultScreen({ el: $('#screen-questresult'), onDone: questHome });
 let questScreen = null, questView = null;
 // Der Quest-Modus (js/quest/view.js) lädt erst beim ersten Abflug
@@ -1014,8 +1066,9 @@ async function questScreenReady() {
 }
 // v9 §3: Solo-Missionen nehmen das stärkste Exemplar dieses Rüthers
 const soloInst = id => save.box.filter(i => i.id === id).sort((a, b) => fighterStats(RUETHER_BY_ID[b.id], b).btc - fighterStats(RUETHER_BY_ID[a.id], a).btc)[0] || null;
+const hqMission = id => MISSION_BY_ID[id] || EXT.hq().find(m => m.id === id) || null; // Jahr 2027: dazu Monats-Missionen, die dauerhaft bleiben
 async function openQuest(id) {
-  const m = MISSION_BY_ID[id];
+  const m = hqMission(id);
   if (!m || !questsUnlocked(save)) return;
   if (m.needsItem && !(save.items[m.needsItem] >= 1)) return toast('Die Adresse steht im Impressum des Investment-Codes (Shop).', { icon: 'lock' }); // v12 §4
   if (!haunebuActive(save, Date.now())) {
@@ -1031,7 +1084,7 @@ async function openQuest(id) {
 }
 // opts.setup: feste Karte (Debug), sonst gewürfelt; opts.kieser: Debug „Stefan ruft" direkt nach dem Start
 async function launchQuest(id, uids, { setup = null, kieser = false } = {}) {
-  const mission = MISSION_BY_ID[id];
+  const mission = hqMission(id);
   if (!mission || questRun || flying) return;
   const pick = uid => (uid === 'moshe' ? mosheUnlocked(save) && mosheInst(save) : instById(uid)); // v13: Moshe ist kein Exemplar
   const insts = mission.solo ? [soloInst(mission.solo)].filter(Boolean) : uids.map(pick).filter(Boolean);
@@ -1063,6 +1116,7 @@ function endQuest(summary) {
   if (run.event) return endEvent(run, summary);
   const reward = questResult(save, run.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
+  JAHR.emit('quest', { id: run.mission.id, result: summary.result, first: !!reward?.firstDone, summary }); // Jahr 2027: auch Haunebu-Quests melden sich bei den Monats-Systemen
   if (reward?.firstDone) online.postEvent('quest', `hat die Haunebu-Quest „${run.mission.name}“ geschafft!`);
   else if (reward?.newBest && summary.result === 'success') online.postEvent('quest', `hat in „${run.mission.name}“ einen neuen Bestwert geholt!`); // v20: auch nach dem ersten Mal etwas im Feed
   afterChange();
@@ -1076,7 +1130,7 @@ async function questHome() {
   if (run.event) { // v18: kein Rückflug, zurück zum Kalender
     questRun = null;
     if (!save.beam && locator.current) applyPos(locator.current); // in der Mission weitergegangen: Punkt nachziehen
-    if (run.event.kind === 'kraemer') { show('screen-kraemer'); kraemerScreen.show(); } else showAdvent(run.doneDay);
+    if (run.event.kind === 'kraemer') { show('screen-kraemer'); kraemerScreen.show(); } else if (run.event.kind === 'jahr') jahr.open(); else showAdvent(run.doneDay);
     return showLevelUps();
   }
   show('screen-map');
@@ -1113,6 +1167,26 @@ function showAdvent(justDone = 0) {
 }
 const bescherung = createBescherung({ el: $('#screen-bescherung'), getSave: () => save, persist, toast, sfx, haptic, now: eventNow, online, onExit: () => showAdvent() });
 $('#screen-advent .x-gifts').addEventListener('click', () => { sfx.play('click'); bescherung.open(); show('screen-bescherung'); });
+// ---------- Jahr 2027: Monats-Rahmen (js/jahr/kern.js, js/jahr/ui.js) ----------
+// Event-Screen → Mission (Team-Wahl oder feste Besetzung) → Quest-Screen → Ergebnis → Event-Screen. Wie die großen Missionen: ohne Haunebu,
+// ohne Flug. questRun.event = { kind: 'jahr', id, mission, def }.
+const JAHR_BUSY = ['screen-battle', 'screen-catch', 'screen-quest', 'screen-duel', 'screen-onboarding', 'screen-questteam', 'screen-questresult'];
+const jahr = createJahr({
+  el: $('#screen-jahr'), sysEl: $('#screen-jahr-sys'), banner: $('#jahr-banner'), entry: $('.jahr-entry'),
+  getSave: () => save, persist, toast, sfx, haptic, show, current: () => current, xp: gainXp, online,
+  busy: () => flying || !!$('.flight') || JAHR_BUSY.includes(current),
+  pos: () => (pos ? { lat: pos.lat, lon: pos.lon, real: !locator.isFake } : null),
+  onMission: openJahrMission, onArena: openJahrArena, changed: afterChange,
+});
+async function openJahrMission(id) {
+  const hit = JAHR.findMission(id);
+  if (!hit || !['open', 'done'].includes(JAHR.missionState(save, hit.m, hit.ev, id)) || (questRun && !questRun.ended) || flying) return;
+  const mission = await eventMission(id);
+  if (!mission) return toast('Diese Mission lädt nicht. Bitte Seite neu laden.', { icon: 'lock' });
+  const ev = { kind: 'jahr', id, mission, def: hit.def }, rule = JAHR.teamRule(hit.def);
+  if (rule.fixed) return launchEvent(ev, rule.fixed.flatMap(r => soloTeam(save, r))); // feste Besetzung: stärkstes eigenes Exemplar, sonst Leih-Exemplar
+  pickEventTeam(ev, rule.hint || (rule.max > 1 ? `Bis zu ${rule.max} Rüther.` : 'Ein Rüther.'), hit.def.recommend || null);
+}
 // ---------- Termin mit Krämers (js/kraemer.js) ----------
 // Jede Sekunde mit updateBanners: fällige Schritte der Buchung anwenden (nicht über Kampf, Fang, Quest oder Flug, dann eben danach),
 // Toast bzw. Screen auffrischen, Einstieg im Quests-Tab nachziehen.
@@ -1168,10 +1242,10 @@ function pickEventTeam(ev, hint, recommend = null) {
   eventPick = ev;
   // Wer auf der Karte als Hindernis steht, spielt nicht mit (stünde sonst doppelt da); außer es bliebe sonst niemand übrig
   // (nur wer in JEDER Variante dasteht; bei den großen Missionen würfelt launchEvent dazu eine Variante ohne die Gewählten)
-  const rule = teamRule(ev), vars = ev.mission.layouts.flatMap(l => l.variants);
+  const rule = ev.kind === 'jahr' ? JAHR.teamRule(ev.def) : teamRule(ev), vars = ev.mission.layouts.flatMap(l => l.variants);
   const exclude = [...new Set([...rule.exclude, ...RUETHERS.map(r => r.id).filter(id => vars.every(v => v.enemies.some(e => e.type === id)))])];
   if (save.box.filter(i => !exclude.includes(i.id)).length >= rule.min) rule.exclude = exclude;
-  questTeam.show(save, ev.mission, { event: true, ...rule, hint, recommend, go: ev.kind === 'door' ? 'Tür öffnen' : 'Los', back: '‹ Kalender' });
+  questTeam.show(save, ev.mission, { event: true, ...rule, hint, recommend, go: ev.kind === 'door' ? 'Tür öffnen' : 'Los', back: ev.kind === 'jahr' ? '‹ Zurück' : '‹ Kalender' });
   show('screen-questteam');
 }
 async function launchEvent(ev, insts) {
@@ -1179,7 +1253,7 @@ async function launchEvent(ev, insts) {
   flying = true; // sperrt Doppeltipps, solange Tür und Quest-Modus laden
   let setup = null;
   try {
-    await Promise.all([questScreenReady(), ev.kind === 'kraemer' ? null : playDoor(document.body, ev.day)]);
+    await Promise.all([questScreenReady(), ev.kind === 'kraemer' || ev.kind === 'jahr' ? null : playDoor(document.body, ev.day)]);
     const ids = new Set(insts.map(i => i.id)), twice = su => ev.mission.layouts.find(l => l.id === su.layoutId).variants.find(v => v.id === su.variantId).enemies.some(e => ids.has(e.type));
     for (let k = 0; k < 20 && (!setup || twice(setup)); k++) setup = pickSetup(ev.mission, Math.random); // möglichst keine Variante, in der ein Gewählter auch als Hindernis steht
     setup = { ...setup, ...(ev.kind === 'door' && { mirror: false }) }; // Türchen: eine Karte, nie gespiegelt
@@ -1197,6 +1271,15 @@ async function launchEvent(ev, insts) {
 function endEvent(run, summary) {
   const ev = run.event;
   if (ev.kind === 'preview') { show('screen-map'); return; } // v21: Ibiza-Vorschau, nichts zu verbuchen
+  if (ev.kind === 'jahr') { // Jahr 2027: Mission eines Monats. Buchung, Kapitel- und Abschlussbelohnung in js/jahr/kern.js finishMission
+    const r = JAHR.finishMission(save, ev.id, summary);
+    if (r?.reward) gainXp(r.reward.xp);
+    if (r?.first) online.postEvent('quest', `hat „${ev.mission.name}“ geschafft!`);
+    for (const g of r?.gained || []) { toast(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' }); if (g.final) online.postEvent('achievement', `hat „${r.ev.title || r.m.name}“ komplett geschafft!`); }
+    afterChange();
+    questResultScreen.show({ mission: ev.mission, setup: summary.setup || run.setup, summary, reward: r?.reward, team: run.insts, event: { grand: true, back: 'Zurück', rows: (r?.gained || []).map(g => [g.title, g.lines.join(', ') || 'geschafft']) } });
+    return show('screen-questresult');
+  }
   if (ev.kind === 'door') {
     const res = finishDoor(save, ev.day, summary, seasonNow());
     if (res.reward) {
@@ -1239,6 +1322,7 @@ function applyLook() {
   const head = ph.id === 'advent' ? null : { title: `${ph.title} · Kalender ${doorsDone(save)} von 24`, line: NY.msToMidnight(d) ? countdownLine(d) : secs[0] ? `${secs[0].title}${secs.length > 1 ? ` und ${secs.length - 1} mehr` : ''}` : 'Missionen und verpasste Türen nachspielen.' };
   const teaser = s.active && save.profile ? teaserHtml(save, s, candles(d), head) : '';
   nyRender(s, d);
+  { const news = jahr.applyLook(); if (news.join('|') !== jahrNews.join('|')) { jahrNews = news; ticker.refresh(); } } // Jahr 2027: body[data-jahr], Sprüche, Banner und Ticker der laufenden Monate
   snow.set({ confetti: s.look === 'silvester' }); // Konfetti statt Schneefall
   for (const b of [$('#advent-banner'), $('.x-advent-entry')]) { b.classList.toggle('hidden', !teaser); if (b.innerHTML !== teaser) b.innerHTML = teaser; }
   adSub.textContent = s.look === 'advent' ? AD_XMAS : adSubText; // „bis Heiligabend“ nur bis zum 23.

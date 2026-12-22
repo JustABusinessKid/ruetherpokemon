@@ -776,7 +776,17 @@ export function fuseSpark(g, x, y, t, k) {
 }
 
 // Eine Kachel malen (Ursprung = linke obere Ecke der Kachel). b = blocks(st) bei Themen mit Rand.
+// Jahr 2027: Ein Thema darf eigene Kachelmaler mitbringen: t.paint = { wall, cover, deco, floor, water }(g, t, st, x, y, K) malt die
+// Kachel ganz selbst (Ursprung = linke obere Ecke, 16×16 Kunst-Pixel über K.px). Liefert der Maler false, malt das Thema wie sonst.
+const KIT = { px, hash, P, TILE };
+function paintOwn(g, t, st, x, y, ch) {
+  const f = ch === '#' ? t.paint.wall : ch === '~' ? t.paint.cover : ch === 'T' ? t.paint.deco : ch === 'W' ? t.paint.water : t.paint.floor;
+  if (!f) return false;
+  if (ch === '~' || ch === 'T') floor(g, t, st, x, y); // Boden unter Deckung und Deko
+  return f(g, t, st, x, y, KIT) !== false;
+}
 function paintTile(g, t, st, b, x, y) {
+  if (t.paint && paintOwn(g, t, st, x, y, st.tiles[y * st.w + x])) return;
   const i = y * st.w + x, ch = st.tiles[i], same = k => (dx, dy) => tileAt(st, x + dx, y + dy) === k, out = outside(st, t, x, y);
   const rowT = ch === 'T' && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => same('T')(dx, dy)), hedgeT = rowT && !t.belt && !t.lamp && !t.locker;
   if (ch === '#') {

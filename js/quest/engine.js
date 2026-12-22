@@ -236,6 +236,21 @@ export const ENEMY_TYPES = {
 
 // Fähigkeiten einer Einheit (st.units[i]) mit Stufe, zusammengeführten Werten (params) und Text der Stufe.
 // Mit einer Rüther-id statt Einheit: die 2 festen auf Stufe 1 (Spielstand ohne Loadout).
+// Jahr 2027: Gegnertypen eines Monats (js/jahr/kern.js ruft das beim Einhängen). Gleiche Felder wie oben; sprite darf einen Ordner
+// tragen ('jahr/m01-wallstreet/a/q-broker' → art/jahr/m01-wallstreet/a/q-broker.png). special: true = gilt als Spezialgegner
+// (Fähigkeiten wirken kürzer), quits: true = lässt sich mit „Feierabend!“ kündigen, fire: true = löscht Feuer.
+export function addEnemyTypes(defs) {
+  for (const [id, T] of Object.entries(defs || {})) {
+    if (ENEMY_TYPES[id] && ENEMY_TYPES[id] !== T) throw new Error(`Gegnertyp ${id} gibt es schon`);
+    for (const k of ['sight', 'angle', 'speed', 'hp', 'dps']) if (!Number.isFinite(T[k])) throw new Error(`Gegnertyp ${id}: ${k} fehlt`);
+    if (!T.name || !(T.sprite || T.face)) throw new Error(`Gegnertyp ${id}: name und sprite oder face nötig`);
+    T.lines ||= {};
+    ENEMY_TYPES[id] = T;
+    if (T.special) SPECIAL.add(id);
+    if (T.quits) QUITS.add(id);
+  }
+}
+
 export function abilitiesFor(u) {
   const list = typeof u === 'string' ? (FIXED[u] || []).map(id => ({ id, level: 1 })) : u?.abilities || [];
   return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1] }));
@@ -281,15 +296,15 @@ const QUEUE_NEAR = 2.3;
 // V Wasseranschluss (fest, Sicht frei), B Baum zum Anzünden und T Baum/Deko (fest, blockieren Sicht), W Wasser (nicht begehbar, Sicht frei)
 // v18: Z Zielbereich, k knarzende Diele, i Eisplatte (nur Rüther, bricht nach dem Betreten zu W); O/Q Objekt aus der Legende (Q blockiert Sicht)
 // v21: , : = _ + sind Rasen, Sand, Holzdeck, Asphalt, Sportplatz (Ibiza-Welt: nur noch für Kollision und Übersicht, die Karte ist gebacken)
-const WALK = new Set('.DPX~Zki,:=_+'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
+const WALK = new Set('.DPX~Zki,:=_+'), BOAT = new Set('.DPX~Zki,:=_+W'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
 // v18 §6: Werte der neuen Mechaniken (Mission kann die meisten überschreiben)
 const USE_MS = 3000, SEARCH_MS = 2500, TRAP_MS = 4000, NOISE_EVERY = 1500, CAUGHT_MS = 4000, GRACE_MS = 4000, IMMUNE_MS = 2500;
 const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_MS = 1500, RUN_HOLD = 3000, RUN_FREE = 5000, SOAP_MS = 600;
 // Fliehender Viktor: fear = ab diesem Wegabstand weicht er aus, panic = näher kommt ihm keiner (sonst gibt er auf), talkR/pairR/talkMs Diskussion,
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
-const BASE = new Set(['flee', 'run', 'hunting', 'sleep']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal'];
+const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks'];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -309,7 +324,7 @@ const FAIL = {
   noViewer: 'Keine Wache in der Nähe, die das Video sieht.', noLoot: 'Nichts zu verzinsen.', // v13 Moshe
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
-const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“' };
+const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.' };
 
 const rad = d => d * Math.PI / 180;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -327,9 +342,9 @@ export const tileAt = (st, x, y) => {
   return x < 0 || y < 0 || x >= st.w || y >= st.h ? '#' : st.tiles[y * st.w + x];
 };
 // v18: Viktors Giftgas-Wand (st.stink) hält Rüther auf
-const walkable = st => (x, y) => { const i = y * st.w + x; return WALK.has(st.tiles[i]) && !(st.stink[i] > st.time); };
+const walkable = st => (x, y) => { const i = y * st.w + x; return st.walk.has(st.tiles[i]) && !(st.stink[i] > st.time); };
 // Gegner kommen nicht durch die Firewall (st.wall), Rüther schon
-const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return WALK.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
+const walkE = st => (x, y) => { const i = y * st.w + x, c = st.tiles[i]; return st.walk.has(c) && c !== 'i' && !(st.wall[i] > st.time); };
 // Sicht blockieren Wände/Deckung, Gas und Nebel (st.smoke: Deobombe); die blickdichte Firewall (st.fwOpaque) nur für Gegner (foe)
 const blocker = (st, foe = false, thermal = false) => (x, y) => { // v21 thermal: Wärmebildkamera sieht durch Deckung ~
   if (x < 0 || y < 0 || x >= st.w || y >= st.h) return true;
@@ -406,8 +421,12 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
     delivered: 0, objective: null, gate: { x: b.gate[0], y: b.gate[1] }, lastSighting: null, nextId: 1, rng, dmgScale: 1, hpScale: 1,
     // v18
     legend, things: m.things || {}, zone: [], stink: new Float64Array(w * h), wake: 0, oven: m.oven ? { until: m.oven.ms, ms: m.oven.ms } : null,
-    soap: m.soap || 0, laps: 0, brought: 0, cost: 0, caught: 0, strikes: 0, cp: null, thrown: 0, broken: [], taktB: false, fleeDone: false, dark: !!m.dark, winter: !!m.winter,
+    soap: m.soap || 0, laps: 0, brought: 0, cost: 0, caught: 0, strikes: 0, cp: null, thrown: 0, broken: [], taktB: false, fleeDone: false, dark: !!m.dark || !!m.light, winter: !!m.winter,
     speedMult: speedMult > 0 ? +speedMult : 1, lapK: m.objective.alert || 0, dyn: !!(m.closable || m.flee || m.key),
+    // Jahr 2027: walk = begehbare Kacheln (mit Fahrzeug auf dem Wasser auch W), light = Lichtkegel mit Batterie, meter = Leiste der
+    // Mission (nass …), siehe unten „Jahr 2027“
+    walk: m.vehicle?.water ? BOAT : WALK, meter: 0,
+    light: m.light ? { left: m.light.ms, ms: m.light.ms, r: m.light.r ?? 3, low: m.light.low ?? 1.2, used: 0 } : null,
     taktAt: m.takt?.at ? { x: (b.mirror ? w - 1 - m.takt.at[0] : m.takt.at[0]) + 0.5, y: m.takt.at[1] + 0.5 } : null,
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -487,7 +506,7 @@ function addEnemy(st, d) {
     opt: { ...T.opt }, lines: d.lines || null, lookMs: 0, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
   };
   for (const k of OPT_KEYS) if (d[k] != null) e.opt[k] = d[k];
-  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : null;
+  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : e.opt.stalks ? 'stalk' : null;
   if (e.base) e.state = e.base;
   st.enemies.push(e);
   return e;
@@ -520,13 +539,14 @@ export function questSummary(st) {
     // v18: cost = Sats-Abzug durchs Festquatschen (wie fine vom Aufrufer abzuziehen), caught = wie oft festgequatscht; nur wenn es welche gab
     ...(st.cost || st.caught ? { cost: st.cost, caught: st.caught } : null),
     ...(st.thrown ? { thrown: st.thrown } : null),
+    ...(st.light ? { light: { left: st.light.left, used: st.light.used } } : null), ...(st.mission.meter ? { meter: st.meter } : null), // Jahr 2027
   };
 }
 
 // ---------- v11 Koop: Schnappschuss (Host → Gast) ----------
 // Alles außer dem Statischen (gleich aus createQuest mit gleichen Argumenten). Rasterflächen dünn als [i, bis, i, bis, …], nur aktive.
 // ponytail: immer volle Schnappschüsse (ca. 6–8 KB); Deltas erst, wenn es über echtes Bluetooth ruckelt.
-const STATIC = new Set(['tiles', 'paths', 'rng', 'mission', 'variant', 'layout', 'theme', 'w', 'h', 'gate', 'pads', 'spots', 'setup', 'legend', 'things', 'zone', 'taktAt']);
+const STATIC = new Set(['tiles', 'paths', 'rng', 'mission', 'variant', 'layout', 'theme', 'w', 'h', 'gate', 'pads', 'spots', 'setup', 'legend', 'things', 'zone', 'taktAt', 'walk']);
 const GRIDS = new Set(['gas', 'smoke', 'wall', 'fwOpaque', 'stink']);
 const KEEP = new Set(['units', 'enemies', 'objs', 'doors']); // Objekt-Identität bleibt (die View hängt Interpolation per WeakMap daran)
 // JSON-fest: Unendlich → ±MAX_VALUE (vergleicht sich gleich), undefined/NaN → null, Kommazahlen auf 3 Stellen, -0 → 0
@@ -675,6 +695,8 @@ export function tick(st, dt, cmds = []) {
   assignBaits(st, ev);
   spotFires(st, ev);
   fuses(st, ev);
+  jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
+  if (st.over) return ev;
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
@@ -696,7 +718,7 @@ export function tick(st, dt, cmds = []) {
   }
   if (st.fullAlarm && st.time >= st.reinforceAt) { st.reinforceAt += REINFORCE_MS; reinforce(st, ev); }
   if (st.units.every(u => u.down)) end(st, 'fail', 'allDown', ev);
-  else if (st.timeLimit != null && st.time >= st.timeLimit) end(st, o.type === 'steal' && o.done >= o.min ? 'success' : 'fail', 'time', ev);
+  else if (st.timeLimit != null && st.time >= st.timeLimit) end(st, (o.type === 'steal' || o.type === 'survive') && o.done >= o.min ? 'success' : 'fail', 'time', ev);
   else if (st.oven && st.time >= st.oven.until) end(st, 'fail', 'burnt', ev); // v18 §6.9 Ofen-Uhr
   return ev;
 }
@@ -726,6 +748,7 @@ function updateObjective(st) {
   else if (o.type === 'laps') o.done = st.laps;
   else if (o.type === 'bring') o.done = st.brought;
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
+  else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
 }
 
@@ -893,10 +916,10 @@ function pursue(st, u, ev, blk) {
 // unerreichbare Kacheln (Schilfinsel) überspringen. ponytail: dann ein A* je Kandidat (≤ 49), reicht für einzelne Tipps
 function freeNear(st, u, tx, ty) {
   const taken = new Set(st.units.filter(o => o !== u && !o.down).map(o => { const g = o.goal || o.path[o.path.length - 1] || { x: Math.floor(o.x), y: Math.floor(o.y) }; return g.y * st.w + g.x; }));
-  const at = tileAt(st, tx, ty), pad = at === 'P', ground = WALK.has(at), c = [];
+  const at = tileAt(st, tx, ty), pad = at === 'P', ground = st.walk.has(at), c = [];
   for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 3; x <= tx + 3; x++) {
     const i = y * st.w + x;
-    if (x < 0 || y < 0 || x >= st.w || y >= st.h || !WALK.has(st.tiles[i]) || taken.has(i)) continue;
+    if (x < 0 || y < 0 || x >= st.w || y >= st.h || !st.walk.has(st.tiles[i]) || taken.has(i)) continue;
     c.push({ x, y, p: pad && st.tiles[i] !== 'P' ? 1 : 0, r: Math.max(Math.abs(x - tx), Math.abs(y - ty)), d: Math.hypot(x - tx, y - ty) });
   }
   c.sort((a, b) => a.p - b.p || a.r - b.r || a.d - b.d);
@@ -911,7 +934,7 @@ function freeNear(st, u, tx, ty) {
 // ---------- Rüther ----------
 
 // v18: getragene Sache (things[name].slow), Plätzchentüte (slowK), Tempo-Faktor des Aufrufers (speedMult)
-const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
+const speedOf = (st, u) => (SPEED_SLOW[u.id] || SPEED) * (u.item ? ITEM_SLOW : 1) * (u.thing ? st.things[u.thing]?.slow ?? 1 : 1) * u.slowK * st.speedMult * (st.mission.vehicle?.speed ?? 1) * (1 - 0.4 * (u.wade || 0)); // v26: wade = Fluttiefe 0..1 (Ibiza-Unwetter)
 
 // folgt ent.path (Kachelmitten); face=false lässt die Blickrichtung in Ruhe
 function walk(ent, speed, dt, face = true) {
@@ -1146,9 +1169,10 @@ function cast(st, u, it, ev) {
   const e = t.enemy != null ? st.enemies[t.enemy] : null;
   if (e && !enemyOk(id, e)) return no('target');
   if (e) u.dir = angTo(u, e);
-  const base = { type: 'ability', unit: u.i, ability: id, level: own.level, name: abilityDef(id).name, x: u.x, y: u.y };
+  const A = abilityDef(id); // Jahr 2027: as = Event-Fähigkeit eines Monats, die wie eine vorhandene wirkt (eigene Werte, Name, Spruch)
+  const base = { type: 'ability', unit: u.i, ability: id, level: own.level, name: A.name, x: u.x, y: u.y, ...(A.as && { as: A.as }) };
   const flight = q => Math.round(350 + 70 * dist(u, q));
-  switch (id) {
+  switch (A.as || id) {
     case 'plus70': {
       const d = st.doors[t.door];
       d.opening = true;
@@ -1198,7 +1222,7 @@ function cast(st, u, it, ev) {
     }
     case 'junge': {
       const ms = dur(e, p), at = { x: u.x, y: u.y };
-      ev.push({ ...base, enemy: e.i, tx: e.x, ty: e.y, ms, say: 'Junge, komm mal her!' });
+      ev.push({ ...base, enemy: e.i, tx: e.x, ty: e.y, ms, say: A.say || 'Junge, komm mal her!' });
       setTask(st, e, { kind: 'junge', to: at, near: REACH, ms, face: at, calm: p.calm || 0 }, ev, 'Ich hab doch gar nix gemacht!');
       break;
     }
@@ -1236,7 +1260,7 @@ function cast(st, u, it, ev) {
     }
     case 'argue': {
       const two = second(st, e, p.second);
-      ev.push({ ...base, enemy: e.i, tx: e.x, ty: e.y, ms: p.ms, say: ARGUE, second: two ? two.i : -1 });
+      ev.push({ ...base, enemy: e.i, tx: e.x, ty: e.y, ms: p.ms, say: A.say || ARGUE, second: two ? two.i : -1 });
       stun(st, e, 'argue', p.ms, ev, '…');
       if (two) stun(st, two, 'argue', p.ms, ev, '…', 'stunned', { listener: true });
       break;
@@ -1385,6 +1409,7 @@ function resolve(st, p, ev) {
     if (p.noise) noise(st, d.x + 0.5, d.y + 0.5, p.noise, 'tuer', ev);
   } else if (p.kind === 'beer') {
     noise(st, p.x, p.y, p.p.r, 'can', ev);
+    fireBoost(st, p, ev); // Jahr 2027: Dosenbier als Brandbeschleuniger
     if (p.p.puddle) {
       const f = { id: st.nextId++, kind: 'puddle', x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5, until: st.time + p.p.puddle, ms: p.p.puddle, slip: p.p.slip };
       st.effects.push(f);
@@ -1826,7 +1851,7 @@ function updateEnemy(st, e, dt, ev, blk) {
     const fire = e.reason === 'fire';
     if (!e.until) e.until = st.time + (fire ? DOUSE_MS : e.lookMs || NOISE_MS);
     if (fire) turnTo(e, angTo(e, e.target), dt); else scan(st, e, dt, angTo(e, e.target));
-    if (st.time >= e.until) calm(st, e, ev);
+    if (st.time >= e.until) { if (fire) doused(st, e, ev); calm(st, e, ev); }
   }
 }
 
@@ -2026,6 +2051,7 @@ function complete(st, u, o, ev) {
   if (D.cd) o.cdUntil = st.time + D.cd;
   if (D.cp) { st.cp = { x: u.x, y: u.y }; st.strikes = 0; e.cp = true; } // Speicherpunkt (Krämer-Missionen)
   if (D.fuse) { o.bangAt = st.time + D.fuse.ms; e.fuse = D.fuse.ms; } // v21: Zündschnur, der Knall kommt später (fuses)
+  if (D.light && st.light) { st.light.left = Math.min(st.light.ms, st.light.left + D.light); st.light.used++; e.light = st.light.left; } // Jahr 2027: Batterie
   if (D.oven && st.oven) { st.oven.until = Math.min(st.time + st.oven.ms, st.oven.until + (D.add ?? st.mission.oven.add ?? 30_000)); e.oven = st.oven.until; } // §6.9 runterdrehen
   if (D.clears) for (const x of st.enemies) if (x.opt.blocker && !isOut(x)) {
     setTask(st, x, { kind: 'leave', to: st.gate, near: REACH, ms: 500, end: st.time + QUIT_MS }, ev, 'Kuchen? Ich komme!');
@@ -2187,6 +2213,7 @@ function baseStep(st, e, dt, ev, blk) {
   if (e.state === 'sleep' || st.time < (e.opt.start || 0)) return;
   if (e.state === 'run') return runStep(st, e, dt, ev, blk);
   if (e.state === 'hunting') return chaseFlee(st, e, dt, ev);
+  if (e.state === 'stalk') return stalkStep(st, e, dt, ev);
   fleeStep(st, e, dt, ev);
 }
 
@@ -2353,4 +2380,88 @@ function throwThing(st, u, it, ev) {
   u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
   st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000 });
   ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });
+}
+
+// ====================== Jahr 2027: Bausteine für die Monats-Missionen (alle über Missionsdaten) ======================
+
+// Durchhalten, Leiste, Batterie, Feuer, Zonen: ein Schritt je Tick
+function jahrStep(st, dt, ev) {
+  const M = st.mission;
+  if (M.meter && st.meter > 0) st.meter = Math.max(0, st.meter - (M.meter.decay ?? 0.02) * dt / 1000);
+  // Lichtkegel mit Batterie: mission.light { ms, r, low, move }. Die Batterie läuft (mit move nur, solange jemand geht); leer = nur noch
+  // der kleine Kreis low. Objekte mit light: ms laden nach. Wachen sehen wie bei dark halb so weit.
+  const L = st.light;
+  if (L && L.left > 0 && (!M.light.move || st.units.some(u => !u.down && u.path.length))) {
+    L.left = Math.max(0, L.left - dt);
+    if (!L.left) ev.push({ type: 'lightOut' });
+  }
+  if (M.fire?.spread) fireSpread(st, ev);
+  zoneStep(st, dt, ev);
+}
+
+// Feuer breitet sich aus: mission.fire { spread: ms, r, boost, boostR, douse }. Ein brennender Baum (B) steckt spread ms nach dem
+// Anzünden alle Bäume im Umkreis r an (Vorgabe 2,5), einmal je Baum. Dosenbier in boostR (Vorgabe 2) neben einem brennenden Baum
+// kürzt seine Zeit auf boost (Vorgabe 0,5). Mit douse: true macht Löschen (Gegnertyp mit fire: true) den Baum wieder aus.
+function fireSpread(st, ev) {
+  const F = st.mission.fire;
+  for (const o of st.objs) {
+    if (o.kind !== 'tree' || !o.done || o.spread || st.time < o.litAt + F.spread * (o.fast ? F.boost ?? 0.5 : 1)) continue;
+    o.spread = true;
+    for (const q of st.objs) {
+      if (q.kind !== 'tree' || q.done || dist(mid(o), mid(q)) > (F.r ?? 2.5)) continue;
+      q.done = true; q.litAt = st.time; q.spotted = false; q.spread = false; q.fast = false;
+      ev.push({ type: 'fireSpread', from: o.id, obj: q.id, x: q.x + 0.5, y: q.y + 0.5, done: doneCount(st, 'tree'), total: st.objective.total });
+    }
+  }
+}
+function fireBoost(st, p, ev) {
+  const F = st.mission.fire;
+  if (!F?.spread) return;
+  for (const o of st.objs) if (o.kind === 'tree' && o.done && !o.spread && !o.fast && dist(mid(o), p) <= (F.boostR ?? 2)) { o.fast = true; ev.push({ type: 'fireBoost', obj: o.id, x: o.x + 0.5, y: o.y + 0.5 }); }
+}
+function doused(st, e, ev) {
+  if (!st.mission.fire?.douse) return;
+  const o = st.objs.find(q => q.kind === 'tree' && q.done && dist(mid(q), e.target) < 0.1);
+  if (!o) return;
+  Object.assign(o, { done: false, litAt: 0, spotted: false, spread: false, fast: false });
+  ev.push({ type: 'doused', enemy: e.i, obj: o.id, x: o.x + 0.5, y: o.y + 0.5, done: doneCount(st, 'tree'), total: st.objective.total });
+}
+
+// Zone im Takt: Legenden-Objekt mit zone { r, a, b, offset, meter, noise, hold, moving, text }. Ohne a/b immer an, sonst a ms aus und
+// b ms an. Solange sie an ist, trifft sie jede stehende Einheit im Umkreis r (mit moving nur, wer sich bewegt): meter füllt die
+// Leiste der Mission je Sekunde (mission.meter { label, decay, text }; voll = gescheitert, Grund 'meter'), noise lockt Wachen im
+// Umkreis an (Bewegungsmelder), hold hält die Einheit ms fest. Ein erledigtes Objekt (benutzt, n erreicht) schaltet seine Zone ab.
+const ZONE_CD = 3000;
+function zoneStep(st, dt, ev) {
+  for (const o of st.objs) {
+    const Z = o.kind === 'obj' ? st.legend[o.ch].zone : null;
+    if (!Z) continue;
+    const on = !o.done && (Z.a == null || (st.time + (Z.offset || 0)) % (Z.a + Z.b) >= Z.a), at = mid(o);
+    if (on !== !!o.zoneOn) { o.zoneOn = on; ev.push({ type: 'zone', obj: o.id, on, x: at.x, y: at.y, r: Z.r }); }
+    if (!on) continue;
+    for (const u of st.units) {
+      if (u.down || dist(u, at) > Z.r || (Z.moving && !u.path.length)) continue;
+      if (Z.meter) {
+        st.meter = Math.min(1, st.meter + Z.meter * dt / 1000);
+        if (st.meter >= 1) return end(st, 'fail', 'meter', ev);
+      }
+      if ((Z.noise || Z.hold) && st.time >= (o.zoneCd || 0)) {
+        o.zoneCd = st.time + (Z.cd ?? ZONE_CD);
+        if (Z.noise) noise(st, at.x, at.y, Z.noise, 'sensor', ev);
+        if (Z.hold && !u.held) { cancelBusy(u, 'erwischt', ev); u.path = []; u.held = { until: st.time + Z.hold, by: -1 }; }
+        ev.push({ type: 'zoneHit', obj: o.id, unit: u.i, x: at.x, y: at.y, text: Z.text || null });
+      }
+    }
+  }
+}
+
+// Umgekehrte Flucht: Gegner mit stalks: true (ab start ms) weiß immer, wo die Rüther sind, und läuft dem nächsten nach. Erreicht er
+// ihn: festquatschen (nofight, talks) bzw. erwischt. Nach dem Gespräch lässt er GRACE_MS locker. Dazu passt das Ziel 'survive'.
+function stalkStep(st, e, dt, ev) {
+  if (st.time < e.calmUntil) return;
+  const u = st.units.filter(x => !x.down && !x.held && st.time >= x.immuneUntil).sort((a, b) => dist(a, e) - dist(b, e))[0];
+  if (!u) return;
+  if (dist(e, u) <= MELEE) return soft(st, e) ? confront(st, e, u, ev) : catchUnit(st, e, u, ev);
+  if (st.time >= e.repathAt) { e.repathAt = st.time + 500; e.path = pathTo(st, e, Math.floor(u.x), Math.floor(u.y)) || []; }
+  if (e.path.length) walk(e, enemySpeed(st, e), dt);
 }

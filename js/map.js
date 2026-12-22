@@ -5,6 +5,7 @@
 // v8: wave() = Puls der Lockmodul-Welle, setLure() = enger Zoom während des Lockmoduls (lureZoom: nach Breitengrad, die Welle liegt eng um den Spieler).
 import { CONST } from './data.js';
 import { distance, offsetPoint } from './geo.js';
+import { EXT, skinClass } from './ext.js';
 
 const HAGEN = [51.36, 7.47];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -23,7 +24,7 @@ const kellerBadge = `<span class="keller-badge">${pxSvg(STAIRS, 'stairs', '0 0 8
 // v18: skin 'fest' = Mütze über dem Rahmen und Schnee-Aura (css/xmas.css .x-fest), das Gesicht bleibt frei
 function spriteIcon(id, rarity = 'normal', reach = '', skin = '') {
   const star = rarity === 'legendaer' ? '<img class="star" src="art/icon-star.png" alt="">' : '';
-  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}${skin === 'fest' || skin === 'party' ? ` x-${skin}` : ''}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  return L.divIcon({ className: `spawn-icon r-${rarity} ${reach}${skinClass(skin, id)}`, html: `<img class="face" src="sprites/${id}.png" alt="">${star}`, iconSize: [48, 48], iconAnchor: [24, 24] });
 }
 // Keller liegt nur 29 m neben Worringen: Schild nach rechts versetzt, sonst decken sich die Marker bei Zoom 16
 const arenaAnchor = id => (id === 'keller' ? [-20, 12] : [24, 24]);
@@ -67,7 +68,8 @@ export function lureRoom(pos, arenas, side, boxes = []) {
   ];
   return { avoid, gap: 2 * FACE * m };
 }
-const stopIcon = ready => L.divIcon({ className: 'stop-icon px-circle' + (ready ? '' : ' cooling'), html: '<img src="art/icon-beer.png" alt="">', iconSize: [40, 40], iconAnchor: [20, 20] });
+// Jahr 2027: Im Fenster eines Monats tragen die Stops dessen Bild (EXT.stop().icon)
+const stopIcon = ready => L.divIcon({ className: 'stop-icon px-circle' + (ready ? '' : ' cooling'), html: `<img src="${esc(EXT.stop()?.icon || 'art/icon-beer.png')}" alt="">`, iconSize: [40, 40], iconAnchor: [20, 20] });
 
 export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFollowChange }) {
   const map = L.map(el, { zoomControl: false, zoomSnap: 0.25 }).setView(HAGEN, 15);
@@ -83,6 +85,7 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
   // v18: Fußspuren im Schnee hinter dem eigenen Marker (nur im Event, setSnow): alle STEP_M ein Abdruck, abwechselnd links/rechts,
   // höchstens STEP_MAX; css/xmas.css lässt sie verblassen
   const stepLayer = L.layerGroup().addTo(map), STEP_M = 7, STEP_MAX = 14;
+  const decoLayer = L.layerGroup().addTo(map); // Jahr 2027: Kartendeko und Fundstücke der Monate (setDeco)
   let steps = [], stepAt = null, stepN = 0, snowy = false;
   function footprint(pos) {
     if (!snowy || !pos) { stepAt = pos; return; }
@@ -153,6 +156,17 @@ export function createMap({ el, arenas, onSpawnTap, onArenaTap, onStopTap, onFol
       }
     },
     setArena(id, info) { arenaMarkers[id].setIcon(arenaIcon(info, id)); },
+    // Jahr 2027: Kartendeko und antippbare Fundstücke eines Monats. list = [{ id, lat, lon, html, cls, size, tap }]: html wird so
+    // eingesetzt (kommt aus dem Code des Monats, nie von außen), size = Kantenlänge in px (Vorgabe 40), tap = antippbar (dann onTap(d)).
+    // Ebene unter den Rüthern (zIndexOffset 300 bzw. 700 für Antippbares).
+    setDeco(list = [], onTap = null) {
+      decoLayer.clearLayers();
+      for (const d of list) {
+        const s = d.size || 40;
+        const m = L.marker([d.lat, d.lon], { icon: L.divIcon({ className: `jahr-deco ${d.cls || ''}`, html: d.html || '', iconSize: [s, s], iconAnchor: [s / 2, s / 2] }), interactive: !!d.tap, zIndexOffset: d.tap ? 700 : 300 }).addTo(decoLayer);
+        if (d.tap) m.on('click', () => onTap?.(d));
+      }
+    },
     // v8 Lockmodul-Welle: ein Pixel-Ring läuft einmal vom Spieler nach außen (style.css .player-pulse.wave), bis über die äußersten
     // Wellen-Gesichter (LURE_RING[1] + halbes Gesicht) beim Lock-Zoom; den hat die Karte beim Kauf noch nicht (setLure kommt danach)
     wave() {

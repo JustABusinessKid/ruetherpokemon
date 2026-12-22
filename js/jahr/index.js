@@ -1,0 +1,42 @@
+// Jahresplan 2027: die elf Monate, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
+// test/jahr/*): Sie hängt jeden Monat über js/jahr/kern.js ins Spiel. Fenster laut Plan; was innerhalb passiert (Teilfenster, Tage,
+// Termine der Missionen), steht in den Dateien des Monats. Monats-Agenten fassen diese Datei nie an.
+import { installMonth } from './kern.js';
+import a01 from './m01-wallstreet/missionen.js';
+import b01 from './m01-wallstreet/welt.js';
+import a02 from './m02-alaaf/missionen.js';
+import b02 from './m02-alaaf/welt.js';
+import a03 from './m03-expo/missionen.js';
+import b03 from './m03-expo/welt.js';
+import a04 from './m04-ostern/missionen.js';
+import b04 from './m04-ostern/welt.js';
+import a05 from './m05-mai/missionen.js';
+import b05 from './m05-mai/welt.js';
+import a06 from './m06-sommerfest/missionen.js';
+import b06 from './m06-sommerfest/welt.js';
+import a07 from './m07-splash/missionen.js';
+import b07 from './m07-splash/welt.js';
+import a09 from './m09-mosel/missionen.js';
+import b09 from './m09-mosel/welt.js';
+import a10 from './m10-uptober/missionen.js';
+import b10 from './m10-uptober/welt.js';
+import a11 from './m11-blackout/missionen.js';
+import b11 from './m11-blackout/welt.js';
+import a12 from './m12-lichterkrieg/missionen.js';
+import b12 from './m12-lichterkrieg/welt.js';
+
+export const MONATE = [
+  { id: 'm01-wallstreet', name: 'Rüther GO × Wall Street', from: '2027-01-07', to: '2027-01-31', a: a01, b: b01 },
+  { id: 'm02-alaaf', name: 'Alaaf & Ahoi', from: '2027-02-01', to: '2027-02-28', a: a02, b: b02 },
+  { id: 'm03-expo', name: 'Rabino Expo', from: '2027-03-01', to: '2027-03-25', a: a03, b: b03 },
+  { id: 'm04-ostern', name: 'Ostern und Frühjahrsputz', from: '2027-03-26', to: '2027-04-30', a: a04, b: b04 },
+  { id: 'm05-mai', name: 'Mai: Vatertag und Bollerwagen', from: '2027-05-01', to: '2027-05-31', a: a05, b: b05 },
+  { id: 'm06-sommerfest', name: 'Sommerfest auf der Schanze', from: '2027-06-01', to: '2027-06-30', a: a06, b: b06 },
+  { id: 'm07-splash', name: 'Hagener Summer Splash', from: '2027-07-01', to: '2027-07-31', a: a07, b: b07 },
+  { id: 'm09-mosel', name: 'Weinlese an der Mosel', from: '2027-09-01', to: '2027-09-30', a: a09, b: b09 },
+  { id: 'm10-uptober', name: 'Uptober und Halloween', from: '2027-10-01', to: '2027-10-31', a: a10, b: b10 },
+  { id: 'm11-blackout', name: 'Blackout', from: '2027-11-01', to: '2027-11-27', a: a11, b: b11 },
+  { id: 'm12-lichterkrieg', name: 'Lichterkrieg mit den Rubberts', from: '2027-11-28', to: '2028-01-06', a: a12, b: b12 },
+];
+for (const m of MONATE) installMonth(m);
+export * from './kern.js';

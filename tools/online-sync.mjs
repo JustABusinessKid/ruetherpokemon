@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ONLINE } from '../js/data.js';
 import { loadState, merge, readBus, busUrl } from '../js/online-merge.js';
+import '../js/jahr/index.js'; // Jahr 2027: hängt die Monate ein (ihre Nachrichtenarten, sync-Felder und Arenen), sonst verwürfe der Merge sie
 
 const SEED = new URL('../online/state.seed.json', import.meta.url);
 // ntfy hält Nachrichten 12 h. Liegt die älteste ungemergte länger als 10 h dort, steht die Kette (bald gehen Nachrichten verloren).

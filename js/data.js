@@ -236,7 +236,10 @@ export const ARENAS = [
 ];
 export const CORE_ARENAS = ARENAS.filter(a => !a.extra);
 // v21: „Lv. 3 · Nicht erschienen · 100 kg" (Kieser), sonst „Lv. 3"
-export const levelLabel = (a, level) => { const l = a?.levels?.[level - 1]; return `Lv. ${level}${l ? ` · ${l[0]} · ${l[1]} kg` : ''}`; };
+// Jahr 2027: levels auch als bloße Namen ('Abschlag') oder [Name] ohne Gewicht; levelUnit ersetzt „kg“
+export const levelLabel = (a, level) => { const l = a?.levels?.[level - 1], n = Array.isArray(l) ? l[0] : l, w = Array.isArray(l) ? l[1] : null; return `Lv. ${level}${n ? ` · ${n}${w != null ? ` · ${w} ${a.levelUnit || 'kg'}` : ''}` : ''}`; };
+// Bild eines Bosses: art/boss-<id>.png, Monats-Bosse bringen ihren Pfad mit (BOSSES[id].art)
+export const bossArt = id => BOSSES[id]?.art || `art/boss-${id}.png`;
 
 // spawn: 'anywhere' oder die id der Arena, um die der Rüther auftaucht.
 // attacks = Spezial-Attacken: cost = Energie, fx = Animation (siehe battle-ui.js)
@@ -521,10 +524,12 @@ export const XLINES = {
     fight: ['Lieferung bis Heiligabend. Welches Jahr, steht im Kleingedruckten.', 'Verschenke finanzielle Freiheit. Rückgabe ausgeschlossen.', 'Über 1.000 Millionäre haben es schon unterm Baum.', 'Geschenkverpackung kostet 500 Sats extra.'],
   },
 };
-let festiveLines = false;
+let festiveLines = false, mixLines = null;
 export function setFestiveLines(on) { festiveLines = !!on; }
+// Jahr 2027: Sprüche der laufenden Monate, beigemischt wie die Weihnachtssprüche ({ id: { art: [...] } } oder null)
+export function setLineMix(o) { mixLines = o || null; }
 export const pickLine = (id, kind, rng = Math.random) => {
-  const base = LINES[id]?.[kind] || [], x = (festiveLines && XLINES[id]?.[kind]) || [];
+  const base = LINES[id]?.[kind] || [], x = [...((festiveLines && XLINES[id]?.[kind]) || []), ...(mixLines?.[id]?.[kind] || [])];
   // Wutphase im Event: nur der Weihnachtsspruch (sonst ginge er zwischen den alten unter)
   const list = kind === 'rage' && x.length ? x : [...base, ...x];
   return list.length ? list[Math.floor(rng() * list.length)] : '';

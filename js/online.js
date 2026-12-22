@@ -203,6 +203,21 @@ export function createOnline({ config, getPayload, onState }) {
       if (!snap.players[signer.id]) await api.syncNow({ force: true });
       return publish('wichtel', d);
     },
+    // Jahr 2027: Nachricht einer Monats-Art senden (online-merge.js registerKind). Wie beim Wichteln: nur bekannte Spieler, darum
+    // notfalls erst der sync. Ergebnis: lastState, null = nicht gesendet (offline, Name vergeben, ungültig). Jede Nachricht kostet
+    // ntfy-Kontingent (250 am Tag je IP): Monate senden gebündelt und selten, nie im Sekundentakt.
+    async sendExt(kind, data) {
+      const d = live && getPayload() && clean(kind, data);
+      if (!d) return null;
+      await api.fetchState();
+      if (lastState?.nameTaken || !await getSigner()) return null;
+      if (!snap.players[signer.id]) await api.syncNow({ force: true });
+      return publish(kind, d);
+    },
+    // Fach einer Monats-Art aus dem letzten Stand ({} = noch nichts da), null = noch kein Stand geladen
+    ext(kind) { return lastPoll ? structuredClone(snap.x?.[kind]?.d ?? {}) : null; },
+    // Spieler der Online-Welt mit Kennung (für Geschenke an den anderen Spieler): [{ id, nickname, avatar, me, t }]
+    players() { return Object.entries(snap.players).map(([id, p]) => ({ id, nickname: p.nickname, avatar: p.avatar, me: id === signer?.id, t: p.t, ...(p.x && { x: p.x }) })); },
     // Teilnehmer dieses Jahres [{ id, nickname, avatar, g, s }]; null, solange noch kein Stand geladen ist (dann wichtelt Moshe)
     get wichtel() { return lastPoll ? wichtelList(snap, new Date().getFullYear()) : null; },
     // Online-Kennung für Export/Import: ohne sie ist man auf dem neuen Gerät ein Fremder mit vergebenem Namen

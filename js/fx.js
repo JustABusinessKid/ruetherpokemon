@@ -69,10 +69,11 @@ export function spinCoin(parent, { x = '50%', y = '50%', size = 48 } = {}) {
 // Requisit art/fx-<name>.png auf einem CSS-Pfad (Klasse path-<path>, Keyframes path-<path>). opts.html landet im Requisit.
 // rider = Rüther-id → sein echtes Gesicht sprites/<id>.png sitzt im Requisit (Rahmen in riderRarity);
 // Lage/Größe/Ebene über die Variablen --rider-x/-y/-size/-z/-filter am Requisit (css/theme.css).
-export function propFx(parent, name, path, { ms = 900, size = 160, delay = 0, html = '', rider = '', riderRarity = 'normal' } = {}) {
+// src (Jahr 2027): eigener Bildpfad statt art/fx-<name>.png (Requisiten der Monats-Bosse)
+export function propFx(parent, name, path, { ms = 900, size = 160, delay = 0, html = '', rider = '', riderRarity = 'normal', src = '' } = {}) {
   const el = make(`fx-prop path-${path}`, { '--ms': `${ms}ms`, '--size': px(size) });
   el.dataset.path = path;
-  el.innerHTML = `<img src="art/fx-${esc(name)}.png" alt="">${html}`
+  el.innerHTML = `<img src="${esc(src || `art/fx-${name}.png`)}" alt="">${html}`
     + (rider ? `<img class="rider r-${esc(riderRarity)}" src="sprites/${esc(rider)}.png" alt="">` : '');
   const img = el.firstElementChild;
   img.addEventListener('error', () => { if (!img.src.endsWith(PROP_FALLBACK)) img.src = PROP_FALLBACK; });

@@ -1,6 +1,7 @@
 import { CONST, RARITIES, RARITY_BY_ID, RUETHERS, RUETHER_BY_ID, SHOP, ARENAS, ARENA_BY_ID, CORE_ARENAS } from './data.js';
 import { ringBonus } from './catch-logic.js';
 import { POOLS, FIXED, EVENT_ABILITIES, canUse, eventPool } from './quest/abilities.js';
+import { EXT } from './ext.js';
 
 // ---------- Seltenheit ----------
 export function rollRarity(rng) {
@@ -51,9 +52,10 @@ export function newUid(save) {
 export function catchReward(save, id, rarityId, now = 0, skin = null) {
   const r = rarityOf(rarityId);
   const uid = newUid(save);
-  save.box.push({ uid, id, rarity: r.id, level: 1, caughtAt: now, ...(SKINS.includes(skin) && { skin }) });
+  save.box.push({ uid, id, rarity: r.id, level: 1, caughtAt: now, ...(isSkin(skin) && { skin }) });
   if (skin === 'fest') markFest(save, id);
   if (skin === 'party') markParty(save, id);
+  if (EXT.skins[skin]) markSkin(save, skin, id);
   const key = `${id}:${r.id}`;
   const newDex = !save.dex[key];
   if (newDex) save.dex[key] = true;
@@ -66,6 +68,21 @@ export function catchReward(save, id, rarityId, now = 0, skin = null) {
 }
 export const DEX_TOTAL = RUETHERS.length * RARITIES.length;
 export const SKINS = ['fest', 'party']; // party kommt mit v19 (Silvester)
+// Jahr 2027: Varianten der Monate stehen in EXT.skins (js/ext.js). Dex-Zeile je Variante in save.skins = { variante: { rüther: true } };
+// sie bleibt, auch wenn das Exemplar verkauft wird und das Fenster vorbei ist.
+export const isSkin = skin => SKINS.includes(skin) || (typeof skin === 'string' && Object.hasOwn(EXT.skins, skin));
+export function markSkin(save, skin, id) { ((save.skins ||= {})[skin] ||= {})[id] = true; }
+export const skinDex = (save, skin) => RUETHERS.filter(r => save.skins?.[skin]?.[r.id] || save.box.some(i => i.id === r.id && i.skin === skin)).map(r => r.id);
+// Exemplar als Belohnung (legendärer Rüther nach Wahl, Kapitel-Belohnung …): in die Box, in den Dex, Variante in ihre Dex-Zeile
+export function grantRuether(save, id, rarity = 'legendaer', skin = null, now = 0) {
+  if (!RUETHER_BY_ID[id] || !RARITY_BY_ID[rarity]) return null;
+  const inst = { uid: newUid(save), id, rarity, level: 1, caughtAt: now, ...(isSkin(skin) && { skin }) };
+  save.box.push(inst);
+  save.dex[`${id}:${rarity}`] = true;
+  if (skin === 'fest') markFest(save, id); else if (skin === 'party') markParty(save, id); else if (inst.skin) markSkin(save, skin, id);
+  if (save.team.length < CONST.TEAM_SIZE) save.team.push(inst.uid);
+  return inst;
+}
 // Dex-Zeile „Festlich“: je Rüther ein Feld, außerhalb der 20 normalen Kombinationen; bleibt, auch wenn das Exemplar verkauft wird
 export function markFest(save, id) { (save.festive ||= {})[id] = true; }
 export const festDex = save => RUETHERS.filter(r => save.festive?.[r.id] || save.box.some(i => i.id === r.id && i.skin === 'fest')).map(r => r.id);
@@ -196,7 +213,7 @@ export const EVENT_SATS = {
   'kr-apotheke': { coin: 0, base: 4000, done: 0 }, 'kr-termin': { coin: 0, base: 4000, done: 0 }, 'kr-resort': { coin: 0, base: 4000, done: 0 },
   'kr-gaeste': { coin: 0, base: 4000, done: 0 }, 'kr-treffen': { coin: 0, base: 12_000, done: 0 },
 };
-export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || null;
+export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || (Object.hasOwn(EXT.questSats, id) ? EXT.questSats[id] : null) || null; // Jahr 2027: Monats-Missionen in eigener Tabelle
 const QUEST_FAIL = 0.1;
 const nat = n => (Number.isFinite(+n) ? Math.max(0, Math.floor(+n)) : 0);
 // v13 §1: Moshe als Quest-Charakter, ohne eigenes Spielstand-Feld: frei ab MOSHE_WINS Siegen in Rabino Empire HQ (questResult zählt
@@ -252,7 +269,7 @@ const isFixed = (rid, aid) => !!FIXED[rid]?.includes(aid);
 // v19: Event-Fähigkeiten (abilities.js EVENT_ABILITIES, der Böller) gibt es nicht zu kaufen: Nach dem ersten Erfolg von „To the Moon“
 // (save.event.ny.boeller, js/silvester.js unlockBoeller) hat sie jeder Rüther gratis auf Stufe 1, Stufen 2 und 3 zum üblichen Preis.
 // Vorher kennt sie weder der Pool noch die Oberfläche (visiblePool).
-const eventOwned = save => (save?.event?.ny?.boeller ? Object.keys(EVENT_ABILITIES) : []);
+const eventOwned = save => { const more = EXT.abilities(save); return Object.keys(EVENT_ABILITIES).filter(id => (id === 'boeller' ? !!save?.event?.ny?.boeller : more.includes(id))); }; // Jahr 2027: dazu die der Monate
 const hasEventAb = (save, rid, aid) => !!EVENT_ABILITIES[aid] && eventOwned(save).includes(aid) && canUse(aid, rid);
 export const visiblePool = (save, rid) => eventPool(rid, eventOwned(save));
 const isPool = (rid, aid, save) => !!POOLS[rid]?.includes(aid) || hasEventAb(save, rid, aid);
@@ -458,7 +475,7 @@ function cleanBox(list, nextUid) {
   for (const i of list) {
     if (!i || typeof i !== 'object' || !own(RUETHER_BY_ID, i.id)) continue;
     const inst = { ...i, rarity: own(RARITY_BY_ID, i.rarity) ? i.rarity : 'normal', level: Math.min(CONST.LEVEL_MAX, Math.max(1, nat(i.level))) };
-    if (!SKINS.includes(inst.skin)) delete inst.skin;
+    if (!isSkin(inst.skin)) delete inst.skin;
     if ((typeof i.uid === 'string' ? i.uid : Number.isFinite(i.uid)) && !seen.has(i.uid)) seen.add(i.uid); else fix.push(inst); // Test-Stände nutzen auch Zahlen
     box.push(inst);
   }
@@ -513,6 +530,9 @@ function upgradeToV3({ flugscheibe, ...s }) {
     event: { ...(obj(s.event).ny && typeof obj(s.event).ny === 'object' && { ny: cleanNy(obj(s.event).ny) }), gifts: obj(obj(s.event).gifts), wichtel: obj(s.event).wichtel && typeof obj(s.event).wichtel === 'object' ? obj(s.event).wichtel : null, doors: Object.fromEntries(Object.keys(obj(obj(s.event).doors)).filter(k => +k >= 1 && +k <= 24 && String(+k) === k).map(k => [k, true])) },
     ad: s.ad && Number.isFinite(s.ad.until) ? { until: nat(s.ad.until), next: nat(s.ad.next), extended: !!s.ad.extended } : null,
     ...(s.kieser && { kieser: cleanKieser(s.kieser) }),
+    // Jahr 2027: Dex-Zeilen der Varianten und der Spielstand der Monate (js/jahr/kern.js prüft seinen Teil selbst); nur wenn vorhanden
+    ...(s.skins && typeof s.skins === 'object' && { skins: Object.fromEntries(Object.entries(obj(s.skins)).filter(([k]) => /^[\w-]{1,32}$/.test(k)).map(([k, v]) => [k, Object.fromEntries(Object.keys(obj(v)).filter(id => own(RUETHER_BY_ID, id)).map(id => [id, true]))])) }),
+    ...(s.jahr && typeof s.jahr === 'object' && !Array.isArray(s.jahr) && { jahr: EXT.save ? EXT.save(s.jahr) : Object.fromEntries(Object.entries(s.jahr).filter(([k, v]) => /^[\w-]{1,32}$/.test(k) && v && typeof v === 'object' && !Array.isArray(v))) }),
   };
 }
 // v21: Das Mitternachts-Finale gibt es nur am 31.12. ab 23 Uhr bis 1.1. 2 Uhr. Wurde es außerhalb davon ausgelöst (Debug

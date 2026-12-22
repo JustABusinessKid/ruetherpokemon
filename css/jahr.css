@@ -1,0 +1,65 @@
+/* Jahresplan 2027: Monats-Rahmen (js/jahr/ui.js). Optik „Pixel-Kneipe“: harte Kanten, Versatz-Schatten ohne Unschärfe.
+   Die Monate bringen eigene Dateien mit (css/jahr/<monat>-a.css, -b.css) und färben über body[data-jahr~="<monat>"] um. */
+
+/* Banner auf der Karte und Eintrag im Quests-Tab */
+.jahr-teaser { gap: 10px; cursor: pointer; color: var(--paper); background: var(--night); }
+.jahr-entry.jahr-teaser { display: flex; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+.jahr-teaser.hidden { display: none; }
+.jahr-teaser-face { flex: none; width: 32px; height: 32px; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--ink); }
+.jahr-teaser-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 700 13px/1.25 var(--font-body); }
+.jahr-teaser-text b { font: 700 16px/1.1 var(--font-pixel); }
+.jahr-teaser-go { flex: none; font: 700 22px/1 var(--font-pixel); }
+.jahr-teaser:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+
+/* Event-Screen und Screen der Monats-Systeme */
+#screen-jahr, #screen-jahr-sys { background-color: var(--green-2); }
+.jahr-scroll, .jahr-sys-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.jahr-scroll .section-title { margin: 8px 0 0; color: var(--paper); }
+.jahr-scroll .hint { margin: 0; color: var(--paper-2); }
+.jahr-event { display: flex; flex-direction: column; gap: 10px; }
+.jahr-head, .jahr-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.jahr-card { grid-template-columns: auto minmax(0, 1fr) auto; }
+.jahr-card > .jahr-meta:first-child { grid-column: 1 / 3; }
+.jahr-head > .jahr-meta:first-child { grid-column: 1 / -1; }
+.jahr-head .frame, .jahr-card .frame { width: 48px; height: 48px; }
+.jahr-head .frame img, .jahr-card .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+.jahr-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jahr-meta b { font: 700 17px/1.15 var(--font-pixel); }
+.jahr-count, .jahr-reward { display: flex; align-items: center; gap: 4px; font: 700 14px/1.3 var(--font-pixel); }
+.jahr-card.done { box-shadow: inset 6px 0 0 var(--amber), var(--shadow); }
+.jahr-card.locked { color: var(--ink-soft); background-color: var(--paper-2); }
+.jahr-go { min-height: 44px; padding: 4px 12px; font-size: 15px; }
+.jahr-go:disabled { opacity: 1; color: var(--ink-soft); background: var(--paper-2); }
+.jahr-boss { width: 56px; height: 56px; image-rendering: pixelated; object-fit: contain; }
+.jahr-prize { margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font: 700 14px/1.3 var(--font-pixel); color: var(--ink); background: var(--gold); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); }
+.jahr-prize.got { color: var(--ink-soft); background: var(--paper-2); }
+.jahr-prize .sub { font: 700 13px/1.3 var(--font-body); }
+
+/* „Rüther nach Wahl“ im Popup */
+.jahr-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.jahr-pick-one { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; font: 700 14px/1.1 var(--font-pixel); }
+.jahr-pick-one .frame { width: 56px; height: 56px; }
+.jahr-pick-one .frame img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* Varianten und Kostüme der Monate: Overlay ÜBER dem echten Gesicht (Rahmen in Sammlung, Kampf, Fang, Dex und Marker auf der Karte).
+   Der Monat setzt in seiner eigenen Datei nur das Bild: .x-<variante>::before { background-image: url(../../art/jahr/<monat>/b/skin-<variante>.png); }
+   bzw. je Rüther .x-<variante>-<rüther>::before. Das Bild ist 64×64 mit durchsichtigem Gesichtsfeld; --skin-inset verschiebt es
+   (Hut höher: -40% -12% 20%, Brille mittig: 0). Kein var() für das Bild: Adressen in Variablen gelten ab der Datei, die sie einsetzt. */
+.x-skin { overflow: visible !important; }
+.dex-cell.x-skin { position: relative; }
+.x-skin::before { content: ''; position: absolute; inset: var(--skin-inset, -12%); z-index: 3; pointer-events: none; background: center / contain no-repeat; image-rendering: pixelated; }
+.x-skin-tag { color: var(--paper); background: var(--night); }
+.x-lock-tag { color: var(--paper); background: var(--ink-soft); }
+.dex-skins { display: flex; flex-direction: column; gap: 8px; margin: 0 12px 16px; padding: 12px; }
+.dex-skin-row { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; }
+
+/* Kartendeko der Monate (map.js setDeco): der Monat liefert das Markup, hier nur der Rahmen */
+.jahr-deco { display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.jahr-deco.leaflet-interactive { pointer-events: auto; cursor: pointer; }
+.jahr-deco img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* Kampf: neue Bausteine der Engine */
+#screen-battle.jahr-blackout::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none; background: #000; } /* Bild kurz schwarz */
+#screen-battle .enemy-sprite.shielded { outline: 4px solid var(--teal); outline-offset: 4px; }
+#screen-battle .special.bonus { color: var(--ink); background: var(--gold); }
+#screen-battle .special.bonus .smeta { font: 700 12px/1.2 var(--font-body); }
