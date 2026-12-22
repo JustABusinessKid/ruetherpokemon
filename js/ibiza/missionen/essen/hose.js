@@ -1,15 +1,14 @@
 // „Lange Hose Pflicht“ (Viktor), drei Abschnitte auf drei Karten, jeder mit eigenem Kniff:
 //   1 Il Palazzo / La Doña: Die Zimmerkarte steckt in Hildegards Handtasche. Kellner sehen nur nackte Beine. Verstecken heißt hinsetzen.
 //   2 Flügel 3000: Die Hose ist in der Wäsche. Sie liegt auf einem fahrenden Wagen, und den darf man nur anfassen, wenn keiner schaut.
-//   3 Außenkarte: mit trockener Hose zurück. Rasensprenger, Kinder mit Wasserpistolen, Engländer mit vollen Krügen.
+//   3 Außenkarte (trocken.js): mit trockener Hose zurück, auf einem von drei Wegen, und dann der Auftritt vor denselben Kellnern.
 import { ORTE } from '../../orte.gen.js';
 import { buehne } from '../buehne.js';
-import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, zeiger, tippZeiger, streifen, schrift } from './regie.js';
+import trocken from './trocken.js';
+import { A, F, abstand, benutzt, wuerfel, sage, rufe, beine, imBlick, blase, kegel, zeiger, tippZeiger, streifen, schrift } from './regie.js';
 
 const BIG = { timeMs: null, nofight: true, finish: 'goal', solo: 'viktor' };
 const PERSONAL = /^iw-(kellner|oberkellner)/;
-// Viktors Beine: Kleidung unter dem echten Gesicht (nie darüber)
-const beine = (V, st, bild, size = 19) => { const p = V.upos(st.units[0]); V.sprite(V.img(`art/${A(bild)}.png`), p.x * V.TILE, p.y * V.TILE + 17, size); };
 
 // ---------- 1: Il Palazzo ----------
 const frei = (() => { // Stühle und Hocker, auf denen niemand gemalt sitzt
@@ -19,7 +18,7 @@ const frei = (() => { // Stühle und Hocker, auf denen niemand gemalt sitzt
 })();
 const TUCH_MS = 13_000, BESTELLT = 8000, GEDULD = 5;
 const saal = {
-  bilder: ['bermuda', 'tuch', 'speisekarte', 'handtasche', 'zimmerkarte', 'schild'].map(A),
+  bilder: ['bermuda', 'tuch', 'speisekarte', 'handtasche', 'zimmerkarte', 'schild', 'stuhl', 'hose'].map(A),
   start(st) { st.regie = { karte: false, raus: 0, platz: null, still: 0, sitzt: 0, tuch: 0, deckung: null, kellner: -1, ruf: 0 }; st.objective.total = st.objective.min = 2; st.units[0].immuneUntil = 4000; },
   schritt(st, dt, ev, R) {
     const S = st.regie, u = st.units[0], t = st.time;
@@ -62,10 +61,24 @@ const saal = {
       for (const q of frei) { const d = abstand(q, u); if (d > 7 || d < 0.2) continue; const k = 5 + Math.sin(V.rt / 250 + q.x) * 1.2; g.globalAlpha = Math.min(1, (7.4 - d) / 3); g.fillStyle = F.ink; g.fillRect(q.x * TILE - k - 1, q.y * TILE - k - 1, 2 * k + 2, 2 * k + 2); g.fillStyle = F.gruen; g.fillRect(q.x * TILE - k, q.y * TILE - k, 2 * k, 2 * k); g.fillStyle = F.papier; g.fillRect(q.x * TILE - 2, q.y * TILE - 2, 4, 4); g.globalAlpha = 1; }
       return;
     }
-    if (ebene === 'figuren') { if (S.deckung === 'tuch') beine(V, st, 'tuch', 26); else if (!S.platz) beine(V, st, 'bermuda'); return; }
+    if (ebene === 'figuren') { // Was sieht der Kellner? Nackte Beine: Kegel rot, Blickstrahl auf die Knie, Bermuda in der Gedankenblase. Mit Deckung: Kegel grün, er denkt an Stuhl, Tuch oder Karte
+      const nackt = !S.deckung, raus = u.held?.out, puls = nackt && st.enemies.some(e => PERSONAL.test(e.type) && imBlick(st, e, u));
+      for (const e of st.enemies) if (PERSONAL.test(e.type)) {
+        const q = V.pos(e), x = q.x * TILE, y = q.y * TILE;
+        if (raus && e.i === u.held.by) { blase(V, x, y, 'bermuda', F.rot, true); continue; }
+        if (S.deckung === 'tuer' || !imBlick(st, e, u)) continue;
+        kegel(V, st, e, nackt ? F.rot : F.gruen, nackt ? 0.4 : 0.22);
+        if (nackt) { g.strokeStyle = F.rot; g.lineWidth = 3; g.setLineDash([7, 5]); g.lineDashOffset = -V.rt / 30; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(p.x * TILE, p.y * TILE + 17); g.stroke(); g.setLineDash([]); }
+        blase(V, x, y, nackt ? 'bermuda' : { platz: 'stuhl', tuch: 'tuch', karte: 'speisekarte' }[S.deckung], nackt ? F.rot : F.gruen);
+      }
+      if (puls || raus) { g.fillStyle = `rgba(224,99,76,${0.45 + 0.3 * Math.sin(V.rt / 90)})`; g.beginPath(); g.arc(p.x * TILE, p.y * TILE + 17, 17, 0, 7); g.fill(); }
+      if (S.deckung === 'tuch') beine(V, st, 'tuch', 26); else if (!S.platz) beine(V, st, 'bermuda', puls || raus ? 27 : 19);
+      return;
+    }
     if (ebene === 'oben') {
       const x = p.x * TILE, y = p.y * TILE;
       if (S.platz) { g.fillStyle = F.ink; g.fillRect(x - 17, y + 9, 34, 11); g.fillStyle = '#F7F5EF'; g.fillRect(x - 16, y + 10, 32, 9); g.fillStyle = F.rot; g.fillRect(x - 16, y + 13, 32, 2); if (S.kellner < 0) V.bar(x, y + 22, 30, 1 - S.sitzt / BESTELLT, F.gruen, 3); }
+      if (u.held?.out) { blase(V, x - 25, y - 4, 'bermuda', F.rot, true, 34); g.fillStyle = F.papier; g.fillRect(x - 5, y - 47, 7, 4); g.fillRect(x + 1, y - 51, 3, 12); blase(V, x + 25, y - 4, 'hose', F.gruen, false, 34); } // Rauswurf: das nicht, das ja
       if (u.thing === 'tuch') V.bar(x, y + 32, 30, S.tuch / TUCH_MS, S.tuch < 4000 ? F.rot : F.gold, 4);
       return;
     }
@@ -127,7 +140,7 @@ const flur = {
   start(st) {
     const folge = ['leggings', 'schlafanzug', 'badehose'].map(x => [st.rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const wagen = st.enemies.filter(e => e.type === 'iw-putzkraft').map((e, i) => ({ e: e.i, x: e.x + 1.1, y: e.y, folge: [] })), mit = Math.floor(st.rng() * wagen.length) % wagen.length;
-    folge.splice(1 + Math.floor(st.rng() * 2), 0, 'hose');
+    folge.splice(2 + Math.floor(st.rng() * 2), 0, 'hose'); // nie obenauf: als dritter oder vierter Sack
     wagen.forEach((w, i) => { w.folge = i === mit ? folge : ['leggings', 'schlafanzug', 'badehose']; });
     st.regie = { wagen, griff: 0, an: -1, weiss: false, erwischt: 0, versucht: 0 };
     st.objective.total = st.objective.min = 3; Object.assign(st.units[0], { thing: 'karte', thingFrom: -1, immuneUntil: 0 });
@@ -216,72 +229,4 @@ const zimmer = buehne('wing-3000', {
   }],
 });
 
-// ---------- 3: Zurück, und zwar trocken ----------
-const KIND_CD = 9000;
-const draussen = {
-  bilder: ['hose', 'eis', 'sprenger', 'schild'].map(A).concat('q-dose'),
-  start(st) { st.regie = { gesagt: 0 }; for (const e of st.enemies) if (e.opt.regie) Object.assign(e, { cd: 0, satt: false, ziel: 0 }); },
-  schritt(st, dt, ev, R) {
-    const S = st.regie, u = st.units[0], t = st.time, nass = (k, x) => { st.meter = Math.min(1, st.meter + k); if (x) rufe(ev, u.x, u.y - 1.5, x, F.blau, { ton: 'warn', funken: 10, farben: ['#50BEEB', '#A6ECF6'], wackel: true }); };
-    if (benutzt(ev, 'f').length) { st.meter = Math.max(0, st.meter - 0.5); rufe(ev, u.x, u.y - 1.5, 'Trocken geföhnt!', F.gold, { ton: 'win' }); }
-    for (const e of st.enemies) {
-      if (!e.opt.regie) continue;
-      const d = abstand(e, u), kind = e.type === 'iw-kind';
-      if (!e.satt && t > e.cd && d < (kind ? 8 : 5) && !u.held && u.busy?.obj == null) { // kommt näher
-        gehZu(st, R, e, u, kind ? 2.9 : 1.9, dt, kind ? 1.9 : 0.9);
-        if (d < (kind ? 2.1 : 1.15)) {
-          if (u.thing === (kind ? 'eis' : 'dose')) { u.thing = null; u.thingFrom = -1; e.satt = true; e.hat = kind ? A('eis') : 'q-dose'; sage(ev, { e: e.i }, kind ? 'Schoko! Danke, Mann mit Hose!' : 'Mate! Best man on the island!', 2600); rufe(ev, e.x, e.y - 1.2, 'Lässt dich in Ruhe', F.gruen, { ton: 'coin' }); continue; }
-          e.cd = t + (kind ? KIND_CD : 9000); e.path = [];
-          if (kind) { nass(0.15, 'Pschhht!'); sage(ev, { e: e.i }, wuerfel(st, ['Voll getroffen!', 'Du bist nass!', 'Noch mal!']), 1600); }
-          else { nass(0.24, 'Bier auf der Hose!'); u.held = { until: t + 1600, by: e.i }; u.path = []; u.busy = null; sage(ev, { e: e.i }, wuerfel(st, ['VIKTOR! Schicke Hose!', 'Look at him! A gentleman!']), 2200); }
-        }
-        continue;
-      }
-      const w = e.patrol[e.ziel % e.patrol.length]; // sonst ihre Runde
-      if (w && gehZu(st, R, e, { x: w.x + 0.5, y: w.y + 0.5 }, kind ? 2.4 : 1.5, dt, 0.7)) { e.warte = (e.warte || 0) + dt; if (e.warte > w.wait) { e.warte = 0; e.ziel++; } }
-    }
-    for (const [ab, x] of [[0.35, 'Das war Wasser. Ich hab es genau gespürt.'], [0.65, 'Noch so ein Ding, und ich zieh sie aus.']]) if (st.meter > ab && S.gesagt < ab) { S.gesagt = ab; sage(ev, { u: 0 }, x, 2800); }
-  },
-  tipp: tippZeiger,
-  male(ebene, st, V) {
-    const { g, TILE } = V, u = st.units[0];
-    if (ebene === 'boden') { for (const o of st.objs) if (st.legend[o.ch].zone) { const Z = st.legend[o.ch].zone, x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE, ph = (st.time + (Z.offset || 0)) % (Z.a + Z.b), an = ph >= Z.a; g.strokeStyle = 'rgba(80,190,235,.55)'; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.arc(x, y, Z.r * TILE, 0, 7); g.stroke(); g.setLineDash([]); if (!an) V.bar(x, y + 20, 26, 1 - ph / Z.a, F.gruen, 4); } return; }
-    if (ebene === 'figuren') { beine(V, st, 'hose', 24); for (const e of st.enemies) if (e.hat) { const p = V.pos(e); V.sprite(V.img(`art/${e.hat}.png`), p.x * TILE + 12, p.y * TILE - 4, 16); } return; }
-    if (ebene === 'oben') { // Strahlen der Rasensprenger
-      for (const o of st.objs) if (o.zoneOn) { const r = st.legend[o.ch].zone.r * TILE, x = (o.x + 0.5) * TILE, y = (o.y + 0.5) * TILE; g.fillStyle = 'rgba(190,240,255,.85)'; for (let k = 0; k < 26; k++) { const a = k * 0.2417 * 2 * Math.PI + V.rt / 900, q = ((V.rt / 620 + k * 0.137) % 1); g.fillRect(Math.round(x + Math.cos(a) * r * q), Math.round(y + Math.sin(a) * r * q - Math.sin(q * Math.PI) * 20), 3, 3); } }
-      const p = V.upos(u); if (st.meter > 0.3) { g.fillStyle = '#50BEEB'; for (let k = 0; k < 3; k++) { const q = (V.rt / 700 + k / 3) % 1; g.fillRect(p.x * TILE - 7 + k * 7, p.y * TILE + 20 + q * 10, 2, 4); } }
-      return;
-    }
-    if (ebene === 'schirm') zeiger(V, st, [{ x: st.zone[4].x + 0.5, y: st.zone[4].y + 0.5, genau: true, bild: A('schild'), farbe: F.gold }], 4);
-  },
-};
-const sprenger = (offset, r = 3) => ({ art: A('sprenger'), name: 'Rasensprenger', n: 0, quiet: true, zone: { r, a: 4200, b: 3600, offset, meter: 0.17, color: '#50BEEB' } });
-const R0 = (type, ...patrol) => ({ type, at: patrol[0].slice(0, 2), dir: 90, regie: true, ansprechbar: true, fest: true, patrol: patrol.map(p => [...p.slice(0, 2), p[2] ?? 2000]) });
-const heim = buehne('out', {
-  ...BIG, id: 'iw-hose-trocken', name: 'Lange Hose Pflicht: Trocken bleiben', life: null, labels: [], timeMs: 200_000, regie: draussen, meter: { label: 'Hose nass', decay: 0.006 },
-  objective: { type: 'reach', label: 'Trocken zum Eingang', art: A('hose') },
-  intro: 'Die Hose sitzt. Jetzt nur noch zurück zum Il Palazzo. Einmal quer durch die Anlage, vorbei an allem, was Viktor am Urlaub nicht leiden kann: Rasensprenger, Kinder mit Wasserpistolen und Leute mit vollen Krügen, die ihn umarmen wollen. In gut drei Minuten macht die Küche zu.',
-  hint: 'Der grüne Balken zeigt, wie lange ein Sprenger noch Pause macht. Kindern gibst du ein Eis, Engländern eine Dose, dann lassen sie dich in Ruhe. Händetrockner machen die Hose wieder trocken. Ist die Leiste voll, ist die Hose durch.',
-  texts: { success: 'Der Oberkellner prüft den Saum. Er nickt. Viktor sitzt am Tisch, in langer Hose, trocken, unbesiegt. Die Küche hat noch Brot.', fail: 'Kein Abendessen.', meter: 'Die Hose ist durch. Der Oberkellner sieht die Tropfen an, dann Viktor, dann wieder die Tropfen. „Sie haben geduscht?“ Schlimmer kann man ihn nicht beleidigen.', time: 'Die Küche hat zu. Viktor steht in langer Hose vor einer dunklen Tür und hat trotzdem recht.' },
-  things: { eis: { art: A('eis'), label: 'Eis' }, dose: { art: 'q-dose', label: 'Dosenbier' } },
-  legend: {
-    1: sprenger(0), 2: sprenger(2600), 3: sprenger(5200), 4: sprenger(1300, 3.4),
-    e: { art: A('eis'), name: 'Eistruhe', ms: 900, quiet: true, gives: 'eis', done: 'Ein Eis. Für die anderen.', say: 'Bestechung ist auch nur Pädagogik.' },
-    k: { art: A('kuehlbox'), name: 'Kühlbox der Engländer', ms: 900, quiet: true, gives: 'dose', done: 'Eine Dose.', say: 'Christian nennt das Betriebsmittel.' },
-    f: { art: A('foen'), name: 'Händetrockner', ms: 3200, quiet: true, n: 2, done: 'Warme Luft. Kein Wasser.', say: 'Das ist die einzige Dusche, die ich gelten lasse.' },
-    h: { art: 'q-aushang', name: 'Aushang am Theater', ms: 900, quiet: true, done: 'Heute: Schaumparty.', say: 'Schaum ist Seife mit Anlauf.' },
-    g: { art: 'q-schlauch', name: 'Gartenschlauch', ms: 900, quiet: true, done: 'Zugedreht.', say: 'Den kenne ich. Weihnachten. Wir reden nicht darüber.' },
-  },
-  start: [73, 117],
-  setze: { Z: [[116, 51], [117, 51], [116, 52], [117, 52], [118, 52], [117, 53], [118, 53]], 1: [[79, 108], [78, 98], [104, 62]], 2: [[83, 103], [80, 91], [110, 65]], 3: [[86, 85], [98, 64], [111, 55]], 4: [[93, 82], [105, 70]], e: [[77, 94], [106, 78]], k: [[79, 101], [103, 86]], f: [[87, 82], [107, 74]], h: [[104, 78]], g: [[77, 112]] },
-  layoutId: 'anlage', layout: { name: 'Vom Flügel 3000 zum Il Palazzo' },
-  variants: [{
-    id: 'rasen', name: 'Bewässerungsplan', desc: 'Heute laufen alle Rasensprenger. Ein Kind mit Wasserpistole wohnt am Theater, zwei Engländer haben am Weg einen Tisch aufgemacht.',
-    enemies: [R0('iw-kind', [100, 76], [94, 86], [106, 82]), R0('iw-englaender', [81, 92], [87, 84]), R0('iw-englaender-3', [98, 70], [104, 74]), R0('iw-englaender-2', [109, 60], [106, 68]), { type: 'maita', at: [101, 66], dir: 45, look: [45, 135] }],
-  }, {
-    id: 'kinder', name: 'Kindergeburtstag', desc: 'Der halbe Rasen bleibt heute trocken, dafür feiert der Kinderclub draußen. Mit fünf Wasserpistolen und einem Animateur, der jeden mitmachen lässt.',
-    patch: [[79, 108, ','], [80, 91, '.'], [98, 64, ','], [110, 65, ','], [105, 70, '.']],
-    enemies: [R0('iw-kind', [80, 93], [82, 104]), R0('iw-kind', [95, 85], [98, 88]), R0('iw-kind', [102, 78], [108, 82]), R0('iw-kind', [106, 70], [100, 68]), R0('iw-kind', [110, 62], [106, 58]), R0('iw-englaender-3', [96, 78], [104, 74]), { type: 'animateur', at: [98, 82], dir: 90, patrol: [[98, 84, 2500], [106, 76, 2500]] }],
-  }],
-});
-export default [karte, zimmer, heim];
+export default [karte, zimmer, trocken];

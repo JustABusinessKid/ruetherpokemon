@@ -76,6 +76,14 @@ def pistole(d):  # Kind: kleiner Kopf voran, bunte Wasserpistole, Schwimmring
         r(d, x, 20, x + 2, 23, RED)
 
 
+def giesskanne(d):  # Gärtner: Strohhut, Ventilschlüssel
+    r(d, 7, 5, 24, 6, (240, 212, 138)); r(d, 11, 2, 20, 5, (240, 212, 138)); r(d, 11, 4, 20, 4, GRN); r(d, 25, 13, 26, 25, (150, 156, 166)); r(d, 23, 12, 28, 13, (150, 156, 166)); r(d, 11, 18, 20, 24, (60, 110, 80))
+
+
+def duschkopf(d):  # Frau vom Spa: weißer Kittel, Handtuch, Duschkopf wie ein Zepter
+    r(d, 25, 8, 26, 24, (190, 196, 204)); r(d, 22, 5, 28, 8, (206, 212, 220)); r(d, 22, 9, 22, 10, (140, 210, 240)); r(d, 24, 10, 24, 11, (140, 210, 240)); r(d, 27, 9, 28, 11, (140, 210, 240)); r(d, 5, 17, 8, 25, TEAL); r(d, 5, 20, 8, 20, W)
+
+
 # ---------- Nachtisch ----------
 def flan(d):
     r(d, 6, 23, 25, 25, W); r(d, 9, 14, 22, 22, (246, 214, 120)); r(d, 8, 18, 23, 22, (246, 214, 120)); r(d, 10, 11, 21, 14, (170, 96, 40)); r(d, 9, 15, 10, 19, (170, 96, 40)); r(d, 19, 15, 20, 18, (170, 96, 40)); r(d, 12, 12, 14, 12, (214, 150, 90))
@@ -181,6 +189,16 @@ def foen(d):  # Händetrockner
     r(d, 7, 6, 24, 20, W); r(d, 7, 6, 24, 8, (206, 212, 220)); r(d, 11, 11, 20, 14, (150, 156, 166)); r(d, 12, 20, 19, 22, (90, 98, 108)); r(d, 10, 25, 12, 28, GOLD); r(d, 15, 25, 17, 28, GOLD); r(d, 20, 25, 22, 28, GOLD)
 
 
+def sonnenschirm(d):
+    r(d, 15, 13, 16, 28, HOLZ); r(d, 3, 11, 28, 13, W); r(d, 6, 8, 25, 11, W); r(d, 10, 5, 21, 8, W); r(d, 14, 3, 17, 5, W)
+    r(d, 9, 9, 12, 13, TEAL); r(d, 19, 9, 22, 13, TEAL); r(d, 12, 6, 14, 9, TEAL); r(d, 17, 6, 19, 9, TEAL); r(d, 3, 13, 5, 13, TEAL); r(d, 26, 13, 28, 13, TEAL)
+
+
+def wasserwagen(d):  # Straßenreinigung von der Seite, Bürsten vorn
+    r(d, 2, 9, 20, 21, (240, 140, 50)); r(d, 2, 9, 20, 11, (255, 180, 90)); r(d, 21, 12, 28, 21, W); r(d, 23, 13, 27, 17, (140, 210, 240)); r(d, 5, 13, 17, 18, W); r(d, 7, 14, 15, 17, (63, 142, 245))
+    r(d, 4, 21, 9, 26, INK); r(d, 6, 23, 7, 24, C); r(d, 20, 21, 25, 26, INK); r(d, 22, 23, 23, 24, C); r(d, 26, 24, 30, 27, (63, 142, 245)); r(d, 11, 5, 14, 8, GOLD)
+
+
 def schild(d):
     r(d, 6, 4, 25, 20, (120, 30, 40)); r(d, 8, 6, 23, 18, C); r(d, 11, 8, 14, 16, INK); r(d, 16, 8, 19, 16, INK); r(d, 11, 8, 19, 9, INK); r(d, 15, 21, 16, 28, HOLZ_D); r(d, 11, 28, 20, 29, HOLZ_D)
 
@@ -193,11 +211,13 @@ if __name__ == "__main__":
     figure("braeutigam", (240, 150, 180), (210, 110, 145), (110, 70, 40), legs=(240, 240, 244), hair_style="short", extra=schleier)
     figure("rentner", (214, 200, 150), (184, 168, 118), (214, 214, 220), legs=(150, 136, 110), shoes=(120, 100, 80), hair_style="cap", glasses=True, extra=koffer)
     figure("kind", (63, 193, 176), (40, 150, 136), (240, 200, 90), legs=(240, 130, 60), shoes=(240, 130, 60), hair_style="cap", extra=pistole)
+    figure("gaertner", (91, 150, 90), (66, 120, 66), (110, 90, 60), legs=(90, 80, 60), shoes=(70, 50, 36), hair_style="short", extra=giesskanne)
+    figure("spadame", W, (206, 212, 220), (60, 44, 40), legs=W, shoes=TEAL, hair_style="tail", extra=duschkopf, collar=TEAL)
     figure("verkaeufer", (242, 153, 74), (212, 120, 50), (50, 36, 30), legs=(230, 220, 200), hair_style="short", extra=bauchladen)
     figure("putzkraft", (110, 180, 200), (84, 150, 170), (90, 50, 36), legs=(84, 150, 170), shoes=W, hair_style="tail", extra=eimer)
     figure("oberkellner", (70, 24, 34), (50, 14, 24), (30, 26, 26), legs=(26, 26, 32), hair_style="side", extra=fliege, smile=False)
     for n, f in [("flan", flan), ("torte", torte), ("eis", eis), ("melone", melone), ("pudding", pudding), ("kuehlbox", kuehlbox), ("glocke", glocke), ("stuhl", stuhl), ("fass", fass), ("hahn", hahn), ("bier", bier),
                  ("bohle", bohle), ("schirm", schirm), ("hose", hose((44, 48, 60), (28, 30, 40))), ("bermuda", hose((242, 153, 74), (212, 120, 50), True, (W, TEAL, GOLD))), ("leggings", hose((240, 80, 150), (200, 50, 120), False, ((255, 200, 60),))),
                  ("badehose", hose(TEAL, (40, 150, 136), True, (W,))), ("schlafanzug", hose((170, 200, 236), (130, 160, 206), False, (W, GOLD))), ("tuch", tuch), ("speisekarte", speisekarte), ("handtasche", handtasche),
-                 ("zimmerkarte", zimmerkarte), ("waeschewagen", waeschewagen), ("telefon", telefon), ("sprenger", sprenger), ("foen", foen), ("schild", schild)]:
+                 ("zimmerkarte", zimmerkarte), ("waeschewagen", waeschewagen), ("telefon", telefon), ("sprenger", sprenger), ("foen", foen), ("schild", schild), ("sonnenschirm", sonnenschirm), ("wasserwagen", wasserwagen)]:
         icon(n, f)

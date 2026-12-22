@@ -1,4 +1,6 @@
 // Ibiza-Welt, Missionsgruppe „essen“: Handwerkszeug der drei Regien (mission.regie, js/quest/engine.js „REGIE“). Rein, ohne DOM.
+import { ENEMY_TYPES, visibleCone } from '../../../quest/engine.js';
+import { lineOfSight } from '../../../quest/path.js';
 export const A = n => `ibiza-welt/missionen/essen/${n}`;                       // Bild im Ordner der Gruppe
 export const F = { ink: '#1E2A22', papier: '#F4E8C8', gold: '#F2C94C', rot: '#E0634C', gruen: '#5BB55A', tuerkis: '#3FC1B0', blau: '#50BEEB', grau: '#9AA0A6' };
 export const abstand = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -12,7 +14,10 @@ export const rufe = (ev, x, y, text, farbe = F.gold, mehr = {}) => ev.push({ typ
 export function gehZu(st, R, e, ziel, tempo, dt, nah = 1.1, weg = null) {
   if (abstand(e, ziel) <= nah) { e.path = []; return true; }
   if (st.time >= e.repathAt || !e.path.length) {
-    if (st.time >= e.repathAt) { e.repathAt = st.time + 450; e.path = (weg ? weg(e, ziel) : R.pathTo(st, e, Math.floor(ziel.x), Math.floor(ziel.y), nah < 1 ? 0 : 1)) || []; }
+    if (st.time >= e.repathAt) {
+      const p = weg ? weg(e, ziel) : R.pathTo(st, e, Math.floor(ziel.x), Math.floor(ziel.y), nah < 1 ? 0 : 1);
+      e.path = p || []; e.repathAt = st.time + (p ? 450 : 1500); // kein Weg: nicht ständig die ganze Karte absuchen
+    }
     if (!e.path.length && nah < 1 && Math.floor(e.x) === Math.floor(ziel.x) && Math.floor(e.y) === Math.floor(ziel.y)) e.path = [{ x: Math.floor(ziel.x), y: Math.floor(ziel.y) }]; // schon auf dem Feld, aber mitten im Schritt: noch in die Mitte
     if (!e.path.length) return false;
   }
@@ -30,7 +35,29 @@ export function rueck(st, e, andere, dt) {
   }
 }
 
+// Hat Figur e die Figur u gerade im Kegel (Reichweite, Winkel, keine Wand dazwischen)? Unabhängig davon, ob sie sich an ihr stört
+const ZU = new Set('#LCSK~BTQ');
+export function imBlick(st, e, u) {
+  if (e.away || e.gone || !['patrol', 'suspicious', 'investigate', 'distracted'].includes(e.state)) return false;
+  const T = ENEMY_TYPES[e.type], d = abstand(e, u), a = Math.abs(((Math.atan2(u.y - e.y, u.x - e.x) - e.dir + 3 * Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+  return d < 0.9 || (d <= T.sight && a <= T.angle * Math.PI / 360 && lineOfSight((x, y) => ZU.has(st.tiles[y * st.w + x]), e.x, e.y, u.x, u.y));
+}
+
 // ---------- Ansicht ----------
+// Viktors Beine: Kleidung unter dem echten Gesicht (nie darüber)
+export const beine = (V, st, bild, size = 19) => { const p = V.upos(st.units[0]); V.sprite(V.img(`art/${A(bild)}.png`), p.x * V.TILE, p.y * V.TILE + 17, size); };
+// Gedankenblase mit Bild über einer Figur, auf Wunsch rot durchgestrichen
+export function blase(V, x, y, bild, farbe, durch = false, size = 28) {
+  const { g } = V, s = size, by = y - 24 - s;
+  g.fillStyle = F.ink; g.fillRect(x - s / 2 - 2, by - 2, s + 4, s + 4); g.fillRect(x - 3, by + s + 3, 6, 5); g.fillStyle = farbe; g.fillRect(x - s / 2, by, s, s); g.fillRect(x - 2, by + s + 4, 4, 3); g.fillStyle = F.papier; g.fillRect(x - s / 2 + 3, by + 3, s - 6, s - 6);
+  V.sprite(V.img(`art/${A(bild)}.png`), x, by + s / 2, s - 5);
+  if (durch) { g.strokeStyle = F.rot; g.lineWidth = 4; g.beginPath(); g.moveTo(x - s / 2 + 4, by + 4); g.lineTo(x + s / 2 - 4, by + s - 4); g.moveTo(x + s / 2 - 4, by + 4); g.lineTo(x - s / 2 + 4, by + s - 4); g.stroke(); }
+}
+// Sichtkegel einer Figur in einer Farbe übermalen
+export function kegel(V, st, e, farbe, k) {
+  const p = visibleCone(st, e.i), { g } = V; if (p.length < 3) return;
+  g.globalAlpha = k; g.fillStyle = farbe; g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q.x * V.TILE, q.y * V.TILE) : g.moveTo(q.x * V.TILE, q.y * V.TILE))); g.closePath(); g.fill(); g.globalAlpha = 1;
+}
 // Zeiger am Bildrand auf alles, was gerade außerhalb liegt: ziele = [{ x, y (Kacheln), gesicht | bild, obj, genau, farbe, blinkt }]. Antippen läuft hin (tippZeiger).
 export function zeiger(V, st, ziele, oben = 44) {
   const { g } = V, boxen = (st.regie.zeiger = []), rand = 24, x0 = rand, x1 = V.vw - rand - 44, y0 = oben + rand, y1 = V.vh - rand - 8;

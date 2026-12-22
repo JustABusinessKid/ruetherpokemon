@@ -35,4 +35,12 @@ export default {
     name: 'Kind mit Wasserpistole', sight: 0, angle: 0, speed: 2.8, hp: 30, dps: 1, sprite: A('kind'),
     lines: { talk: ['Peng!'], calm: ['Och.'], wake: ['Weiter!'] },
   },
+  'iw-gaertner': {
+    name: 'Gärtner', sight: 0, angle: 0, speed: 1.9, hp: 60, dps: 1, sprite: A('gaertner'),
+    lines: { talk: ['Wer dreht hier dauernd ab?'], calm: ['Rasen trinkt auch.'], wake: ['Mein Schlüssel!'] },
+  },
+  'iw-spadame': {
+    name: 'Frau vom Zentropia', sight: 0, angle: 0, speed: 2.2, hp: 60, dps: 1, sprite: A('spadame'),
+    lines: { talk: ['Duschen. Vor allem.'], calm: ['Ich rieche Sie noch.'], wake: ['Wo ist mein Duschkopf?'] },
+  },
 };
