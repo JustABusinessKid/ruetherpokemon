@@ -25,8 +25,8 @@ const CHECKIN = { name: 'Rezeption', ohneMerk: true, rede: [
     wahl: [{ text: 'Der Page soll uns hinbringen', wirkung: { reise: '@zimmer' } }, { text: 'Wir laufen selbst', sagt: '„Raus, links, am Pool vorbei. Die goldenen Punkte sind von uns.“' }] }] };
 const JOERG = { name: 'Jörg', bild: 'ibiza-welt/familie/joerg', ohneMerk: true, rede: [
   { sagt: 'Es klopft. Draußen steht Jörg im Tennishemd. „Ach. Rüthers. Ihr auch hier? Wir haben die Suite. Normalerweise 480 die Nacht.“', wahl: [
-    { text: 'Normalerweise?', sagt: '„Wir zahlen natürlich weniger. Frag nicht. Frag ruhig. Wir sind nachher an der Bossa. Bis dann, falls ihr es findet.“', wirkung: [{ wirkung: { ruf: { kraemer: 2 } } }, { wirkung: FERTIG }], tun: { heute: true } },
-    { text: 'Wir haben Meerblick.', sagt: '„Schön. Wir haben Meer.“ Er schaut auf den Balkon. „Bossa, nachher. Maita hat Liegen. Vier.“', wirkung: [{ wirkung: { laune: 2, ruf: { kraemer: 1 } } }, { wirkung: FERTIG }], tun: { heute: true } }] }] };
+    { text: 'Normalerweise?', sagt: '„Wir zahlen natürlich weniger. Frag nicht. Frag ruhig. Wir liegen gleich am Pool Palace, erste Reihe. Bis dann, falls ihr es findet.“', wirkung: [{ wirkung: { ruf: { kraemer: 2 } } }, { wirkung: FERTIG }], tun: { heute: true } },
+    { text: 'Wir haben Meerblick.', sagt: '„Schön. Wir haben Meer.“ Er schaut auf den Balkon. „Pool Palace, gleich. Maita hat Liegen. Vier.“', wirkung: [{ wirkung: { laune: 2, ruf: { kraemer: 1 } } }, { wirkung: FERTIG }], tun: { heute: true } }] }] };
 const ZIMMER = { name: 'Zimmer 3102', ohneMerk: true, rede: [
   { sagt: 'Tür auf, kalte Luft. Auf dem Bett sitzt ein Schwan aus Handtuch. Er schaut zur Minibar.', wirkung: k => { nimm(k.s, 'ankunft-koffer', 1); wirke({ erholung: 8, laune: 5, flag: { [SCHRITT]: 3 }, tagebuch: 'Koffer aufs Bett. Balkontür auf. Urlaub.' }, k); }, wahl: [{ text: 'Koffer hin, Balkon auf', tun: { rede: JOERG } }] }] };
 const oeffne = (rede, k) => wirke({ tun: { rede, frei: true } }, k);

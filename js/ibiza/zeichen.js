@@ -15,7 +15,7 @@ export const ARTEN = {
   setzen: { wort: 'Hinsetzen', platte: '#3F6FB5', bild: PAPER, px: [[1, 0, 2, 9], [3, 4, 5, 2], [6, 6, 2, 3]] },
   legen: { wort: 'Hinlegen', platte: '#3F6FB5', bild: PAPER, px: [[0, 2, 1, 6], [1, 3, 2, 2], [1, 5, 8, 2], [8, 7, 1, 1]] },
   tuer: { wort: 'Tür', platte: '#8A5D36', bild: PAPER, px: [[2, 0, 5, 9], [INK, 5, 4, 1, 1]] },
-  machen: { wort: 'Mitmachen', platte: '#3FC1B0', bild: INK, px: [[4, 0, 1, 9], [0, 4, 9, 1], [2, 2, 5, 5]] },
+  machen: { wort: 'Ausprobieren', platte: '#3FC1B0', bild: INK, px: [[4, 0, 1, 9], [0, 4, 9, 1], [2, 2, 5, 5]] },
   ansehen: { wort: 'Ansehen', platte: '#E8D7A8', bild: INK, px: [[2, 2, 5, 1], [0, 3, 2, 2], [7, 3, 2, 2], [2, 5, 5, 1], [3, 3, 3, 2]] },
   fahren: { wort: 'Fahren', platte: '#B03B2B', bild: PAPER, px: [[0, 3, 5, 4], [6, 1, 3, 6], [1, 7, 2, 2], [6, 7, 2, 2], [INK, 7, 2, 1, 2]] },
   geheim: { wort: 'Etwas glitzert', platte: null, bild: '#FFFFFF', px: [] },
@@ -41,8 +41,8 @@ function rechne(p) {
   if (p.zeichen === 'tuer') return 'tuer';
   if (/dusche|waschbecken|spender/.test(p.id)) return 'machen';
   if (p.zeichen === 'bett') return 'legen';
-  if (/-(ls|sp|xt)-t(ische|errasse)|-tisch$|^gastro-(la-dona|il-palazzo|portofino|sa-figuera|nassau|nassau-tanit|beachouse)-t/.test(p.basis || p.id)) return 'setzen';
-  if (t.wirkung?.gib || (p.zeichen === 'hand' && t.wirkung) || (p.zeichen === 'teller' && t.wirkung)) return 'nehmen';
+  if (/-(ls|sp|xt)-t(ische|errasse)|-tisch$|^gastro-(la-dona|il-palazzo|portofino|sa-figuera|nassau|nassau-tanit|beachouse)-t|^strand-reihe-/.test(p.basis || p.id)) return 'setzen';
+  if (/^Einstecken/.test(p.name || '') || t.wirkung?.gib || (p.zeichen === 'hand' && t.wirkung) || (p.zeichen === 'teller' && t.wirkung)) return 'nehmen';
   if (['stern', 'ball', 'musik'].includes(p.zeichen)) return 'machen';
   return 'ansehen';
 }
@@ -58,22 +58,41 @@ const kurz = p => hashStr(p.basis || p.id).toString(36);
 export const bekannt = (s, p) => s.gesehen.includes(kurz(p));
 export function merke(s, p) { if (!p?.id || p.id.startsWith('ablage:')) return; const c = kurz(p); if (!s.gesehen.includes(c)) { s.gesehen.push(c); if (s.gesehen.length > 2500) s.gesehen.shift(); } }
 
+const VORRANG = new Set(['trinken', 'essen', 'reden', 'fahren', 'machen']); // wofür man hergekommen ist, geht vor Kleinkram
+export const WEITER = new Set([...VORRANG, 'kaufen', 'nehmen', 'legen']);
 export const NAH = 3.4, FERN = 7.5, GLITZER = 4, VOLL = 5, PUNKTE = 7;
 // Welche Zeichen sieht man? liste = [{ p, x, y, st }] (alle Stellen in der Nähe) → [{ p, x, y, art, stufe: 'voll' | 'punkt' | 'glitzer', neu, geht }], nahe zuerst
 export function auswahl(liste, u, k) {
   if (!u) return [];
-  const out = [], l = liste.filter(q => !q.p.passiv && !q.p.ablage && !q.p.fzg && !(q.p.schirm && !q.p.tun && !q.p.rede) && !(q.st && q.st.wer)).map(q => ({ p: q.p, x: q.x, y: q.y, art: artVon(q.p), d: Math.hypot(q.x - u.x, q.y - u.y) })).sort((a, b) => a.d - b.d);
+  const out = [], l = liste.filter(q => !q.p.passiv && !q.p.ablage && !q.p.fzg && !(q.p.schirm && !q.p.tun && !q.p.rede) && !(q.st && q.st.wer)).map(q => ({ p: q.p, x: q.x, y: q.y, art: artVon(q.p), d: Math.hypot(q.x - u.x, q.y - u.y) })).map(q => ({ ...q, w: q.d - (VORRANG.has(q.art) ? 1.8 : 0) })).sort((a, b) => a.w - b.w);
   const frei = (q, r) => out.every(o => Math.hypot(o.x - q.x, o.y - q.y) >= r);
+  const da = new Set();
   let voll = 0, punkte = 0;
   for (const q of l) {
     if (q.art === 'mission') { out.push({ ...q, stufe: 'voll', neu: true, geht: true }); continue; }
     if (q.d > FERN) { if (!q.p.klein && !q.p.ohneZeichen && ['trinken', 'essen'].includes(q.art) && q.d < 14 && frei(q, 2)) out.push({ ...q, stufe: 'punkt', neu: false, geht: true }); continue; }
     if (q.art === 'geheim') { if (q.d <= GLITZER && frei(q, 0.7)) out.push({ ...q, stufe: 'glitzer', neu: true, geht: true }); continue; }
     if (q.p.ohneZeichen) continue; // das Ding selbst ist zu sehen
-    if (q.d <= NAH && voll < VOLL && frei(q, 0.95)) { voll++; out.push({ ...q, stufe: 'voll', neu: !bekannt(k.s, q.p), geht: geht(q.p, k) }); }
+    const gleich = q.p.basis || (q.p.tun?.platz ? `platz:${q.p.tun.platz[0]}` : null), schon = gleich && da.has(gleich); // fünf Tellerstapel: einer groß, die anderen als Punkt
+    if (gleich) da.add(gleich);
+    if (q.w <= NAH && voll < VOLL && !schon && frei(q, 0.95)) { voll++; out.push({ ...q, stufe: 'voll', neu: !bekannt(k.s, q.p), geht: geht(q.p, k) }); }
     else if (punkte < PUNKTE && frei(q, 1.1)) { punkte++; out.push({ ...q, stufe: 'punkt', neu: !bekannt(k.s, q.p), geht: true }); }
   }
   return out;
+}
+// Wo steht das Zeichen? Über seiner Stelle, aber nie auf einem echten Gesicht der Gruppe und nie auf einem anderen Zeichen: Dann rückt es daneben.
+// Setzt sx, sy (Mitte des Zeichens in Feldern); ein Tipp darauf meint die Stelle (welt.js tipp)
+const RUECK = [[0, 0], [1.05, 0], [-1.05, 0], [0, -1], [1.05, -1], [-1.05, -1], [2.1, 0], [-2.1, 0], [2.1, -1], [-2.1, -1]];
+export function platziere(l, gesichter) {
+  const da = [];
+  for (const q of l) {
+    q.sx = q.x; q.sy = q.y - (q.stufe === 'voll' ? 0.66 : 0.12);
+    if (q.stufe !== 'voll') continue;
+    const frei = ([a, b]) => gesichter.every(f => Math.abs(q.x + a - f.x) > 0.98 || Math.abs(q.y - 0.66 + b - f.y) > 0.98) && da.every(o => Math.abs(q.x + a - o.sx) > 0.95 || Math.abs(q.y - 0.66 + b - o.sy) > 0.95);
+    const [a, b] = RUECK.find(frei) || [0, 0];
+    q.sx += a; q.sy += b; da.push(q);
+  }
+  return l;
 }
 export function male(g, q, x, y, t) {
   const A = ARTEN[q.art] || ARTEN.ansehen, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(a), Math.round(b), Math.round(w), Math.round(h)); };
@@ -82,6 +101,7 @@ export function male(g, q, x, y, t) {
     const n = Math.round(Math.sin(a / 0.7 * Math.PI) * 6); R('#FFFFFF', x - 1, y - 8 - n, 2, 2 * n + 2); R('#FFFFFF', x - n, y - 8, 2 * n + 2, 2); return;
   }
   if (q.stufe === 'punkt') { R(INK, x - 5, y - 9, 10, 10); R(A.platte, x - 3, y - 7, 6, 6); return; }
+  if (q.sx != null && Math.abs(q.sx - q.x) > 0.2) { const X = x + (q.sx - q.x) * 32, Y = y + (q.sy + 0.66 - q.y) * 32, n = 5; for (let i = 0; i < n; i++) R(INK, x + (X - x) * i / n - 1, y - 6 + (Y - 14 - y) * i / n, 3, 3); x = X; y = Y; } else if (q.sx != null) y += (q.sy + 0.66 - q.y) * 32;
   const u = 2, w = 9 * u, m = q.art === 'mission', by = Math.round(y - 30 + (m ? Math.sin(t / 240) * 3 : q.neu ? Math.sin(t / 420 + x) * 1.5 : 0)), bx = Math.round(x - w / 2);
   g.globalAlpha = q.neu || m ? 1 : 0.72; // schon benutzt: tritt zurück
   R(INK, bx - 5, by - 5, w + 10, w + 10); R(q.geht ? A.platte : '#9AA0A6', bx - 3, by - 3, w + 6, w + 6);

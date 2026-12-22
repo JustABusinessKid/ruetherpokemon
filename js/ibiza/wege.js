@@ -67,31 +67,33 @@ export const naechster = k => programm(k).find(z => !z.laeuft && z.von - k.l.min
 // ---------- Auswege: Eine Tür bleibt zu, und jetzt? ----------
 // z = Ergebnis von zugang() → [{ text, wirkung | tun, sagt }] für das Gespräch an der Tür. Es ist immer mindestens einer dabei, der weiterführt.
 const fragt = (b, re) => re.test(JSON.stringify(b || ''));
+// rein: Ist das Hindernis weg, gehen sie gleich hinein
 export function auswege(ort, z, k) {
-  const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
+  const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
   const statt = (was = 'essen') => { const l = jetztOffen(k, was).filter(o => o !== raum && o !== ort); return l.length ? { text: was === 'essen' ? 'Wo gibt es jetzt etwas?' : 'Wo gibt es jetzt etwas zu trinken?', wohin: l.slice(0, 4) } : null; };
   if (z.art === 'zu') {
-    const a = naechsteOeffnung(z.ort || ort, k);
+    const a = naechsteOeffnung(z.ort || ort, k), A = a && a - k.l.min <= 45 && [...REG.aktivitaeten.values()].find(x => x.form === 'anstehen' && x.schlange?.endsWith(`-${raum}`) && k.orte.has(x.ort));
+    if (A) out.push({ text: 'Hinten anstellen', tun: { aktivitaet: A.id } });
     if (a && a - k.l.min <= 240) out.push({ text: `Warten, bis geöffnet wird (${hhmm(a)})`, wirkung: { warte: { bis: hhmm(a) } } });
     if (/personal|dach-lobby|lager/.test(z.ort || ort)) out.push({ text: 'Später nochmal versuchen', sagt: a ? `Um ${hhmm(a)} sieht es besser aus.` : 'Morgen früh ist wieder auf.' });
     else if (ortDaten(z.ort || ort)?.kind === 'zimmer') out.push(geh('@zimmer', 'Zu unserem Zimmer'));
   } else {
     if (fragt(b, /lange-hose/) && !fragt(b, /"nicht":\{"traegt"/)) {
       const eigene = Object.keys(s.tasche).find(d => REG.dinge.get(d)?.platz === 'beine' && REG.dinge.get(d).tags?.includes('lange-hose'));
-      if (eigene) out.push({ text: `${REG.dinge.get(eigene).name} anziehen`, wirkung: { trage: eigene }, sagt: 'Knie bedeckt. Bitte sehr, bitte rein.' });
+      if (eigene) out.push({ text: `${REG.dinge.get(eigene).name} anziehen`, wirkung: { trage: eigene, ...rein }, sagt: 'Knie bedeckt. Bitte sehr, bitte rein.' });
       else {
-        out.push({ text: 'Leihhose nehmen (hängt am Haken neben der Tür)', wirkung: { gib: { 'gastro-leihhose': 1 }, trage: 'gastro-leihhose', laune: -1, tagebuch: 'Eine Leihhose getragen. Größe 58. Mit Gummizug.' }, sagt: 'Größe 58, Gummizug, Geschichte. Um Mitternacht wird sie abgeholt. Jetzt dürft ihr rein.' });
+        out.push({ text: 'Leihhose nehmen (hängt am Haken neben der Tür)', wirkung: { gib: { 'gastro-leihhose': 1 }, trage: 'gastro-leihhose', laune: -1, tagebuch: 'Eine Leihhose getragen. Größe 58. Mit Gummizug.', ...rein }, sagt: 'Größe 58, Gummizug, Geschichte. Um Mitternacht wird sie abgeholt.' });
         if (offen('shop', k)) out.push(geh('shop', 'Eine kaufen: Laden in der Lobby'));
       }
     }
     if (fragt(b, /"(ohne|zustand)":(\[[^\]]*)?"nass"/) && !gilt({ ohne: 'nass' }, k)) {
-      if (hat(s, 'handtuch')) out.push({ text: 'Abtrocknen', wirkung: { setze: { nass: 5 } }, sagt: 'Einmal rubbeln, zweimal tropfen, fertig. Trocken genug.' });
+      if (hat(s, 'handtuch')) out.push({ text: 'Abtrocknen', wirkung: { setze: { nass: 5 }, ...rein }, sagt: 'Einmal rubbeln, zweimal tropfen, fertig. Trocken genug.' });
       else out.push({ text: 'Kurz abtropfen (15 Minuten)', wirkung: { setze: { nass: 30 }, warte: 15 } });
     }
     if (fragt(b, /zimmerkarte/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: neue Zimmerkarte'));
     if (fragt(b, /"ziel":"@zimmer"/)) out.push(geh('@zimmer', 'Zu unserem Zimmer'));
     if (fragt(b, /"band":"gold"/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: nach dem goldenen Bändchen fragen'));
-    if (fragt(b, /desinfiziert/)) out.push({ text: 'Hände desinfizieren', wirkung: { zustand: { 'weltlauf-desinfiziert': 240 } }, sagt: 'Es riecht nach Arztpraxis. Jetzt dürft ihr rein.' });
+    if (fragt(b, /desinfiziert/)) out.push({ text: 'Hände desinfizieren', wirkung: { zustand: { 'weltlauf-desinfiziert': 240 }, ...rein }, sagt: 'Es riecht nach Arztpraxis.' });
     if (fragt(b, /zimmer-geduscht/)) out.push({ text: 'Wo ist die Dusche?', sagt: 'In der Umkleide, gleich nebenan. Handtuch nicht vergessen.' });
     else if (fragt(b, /zimmer-schuhe/)) out.push({ text: 'Straßenkleidung ablegen', wirkung: { lege: ['beine', 'fuss', 'oben'] }, sagt: 'Alles in den Spind. So geht es.' });
     if (fragt(b, /"hat":"handtuch"/)) out.push(geh('spa.empfang', 'Zum Empfang: Handtuch holen'));
@@ -102,6 +104,7 @@ export function auswege(ort, z, k) {
     if (fragt(b, /gastro-knoblauch/)) out.push({ text: 'Zwei Stunden lüften', wirkung: { ende: 'gastro-knoblauch', warte: 120 } });
     const E = ['weltlauf-feueralarm', 'weltlauf-stromausfall', 'weltlauf-poolsperrung', 'weltlauf-streik'].find(e => fragt(b, new RegExp(e)) && k.l.ereignisse.includes(e)), ende = E && ereignisseAm(k.l.tag).find(({ E: Q, z: q }) => Q.id === E && q.bis > k.l.min)?.z.bis;
     if (ende && ende - k.l.min <= 180) out.push({ text: `Abwarten (bis etwa ${hhmm(ende)})`, wirkung: { warte: { bis: hhmm(ende) } } });
+    if (ende && E === 'weltlauf-feueralarm') out.push(geh('vorfahrt-palace', 'Zum Sammelplatz, da stehen alle'));
     if (ende && E === 'weltlauf-poolsperrung') out.push(geh('pool-ovalada', 'Zum ovalen Pool'));
     if (fragt(b, /"wetter"/) && k.l.wetter.nass) out.push(...['lobby-palace.salinas', 'xtra-time'].filter(o => zugang(o, k).ok && o !== ort).slice(0, 1).map(o => geh(o, `Ins Trockene: ${nameVon(o, s)}`)));
   }

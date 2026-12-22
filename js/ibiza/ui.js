@@ -136,10 +136,11 @@ export function createUi(stage, welt) {
       if (key === hudKey) return;
       hudKey = key;
       $('.iw-zeit').textContent = `${h.tag.slice(0, 2)} ${h.zeit}`;
-      $('.iw-phase').textContent = [h.thema || h.phase, h.wetter !== 'Sonne' ? h.wetter : ''].filter(Boolean).join(' · ');
+      $('.iw-phase').textContent = [h.los ? h.phase : h.thema || h.phase, h.wetter !== 'Sonne' ? h.wetter : ''].filter(Boolean).join(' · ');
       $('.iw-ort').textContent = h.akt || (h.fzg ? `${h.fzg} · ${h.ort}` : h.ort);
       $('.iw-raus').classList.toggle('hidden', !h.fzg);
       $('.iw-naechstes').textContent = h.naechstes ? `dann ${h.naechstes}` : '';
+      $('.iw-phase').classList.toggle('los', h.los);
       const wz = $('.iw-wegzu'); wz.classList.toggle('hidden', !h.ziel); wz.textContent = h.ziel ? `Weg: ${h.ziel} ×` : '';
       // Die zwei wichtigsten stehen da, der Rest als Zahl; ein neuer blinkt kurz auf, auch wenn er sonst nicht dabei wäre
       const l = h.zust, vorn = [...l.slice(0, 2), ...l.slice(2).filter(z => h.neu.includes(z.id)).slice(0, 1)];

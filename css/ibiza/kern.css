@@ -115,7 +115,7 @@
 .iw-zust i.neu { animation: iw-neu .3s steps(2, end) 8; }
 @keyframes iw-neu { 50% { background: var(--gold); transform: translateY(-2px); } }
 /* Auswahl: Gesicht oder Zeichen vor dem Namen */
-.iw-wahl button.mit { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.iw-wahl button.mit { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 48px; }
 .iw-ikon { flex: none; width: 36px; height: 36px; image-rendering: pixelated; background: var(--paper-2); border: 2px solid var(--ink); }
 .iw-ikon.blank { height: 38px; border: 0; background: none; }
 .iw-mini { background: linear-gradient(var(--haar) 0 25%, var(--haut) 0 55%, var(--hemd) 0); box-shadow: inset 6px 0 0 var(--paper-2), inset -6px 0 0 var(--paper-2); }
@@ -144,3 +144,5 @@
 .iw-blatt.iw-b-reise { padding: 6px 10px; }
 .iw-b-reise .iw-kopfzeile { margin-bottom: 2px; }
 .iw-b-reise .iw-fuss { margin-top: 2px; }
+.iw-kopfzeile button[data-a='runter'] { font-size: 13px; }
+.iw-phase.los { padding: 0 5px; color: var(--paper); background: var(--red); }

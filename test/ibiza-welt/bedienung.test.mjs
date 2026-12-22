@@ -42,7 +42,7 @@ test('Zeichen im Zimmer: höchstens fünf große, die nächsten zuerst; was benu
   const l = T.welt.zeichen, voll = l.filter(q => q.stufe === 'voll');
   assert.ok(voll.length >= 3 && voll.length <= Z.VOLL, `${voll.length} große`);
   assert.ok(l.length < K.REG.punkte.size && l.filter(q => q.stufe === 'punkt').length <= Z.PUNKTE);
-  for (let i = 1; i < voll.length; i++) assert.ok(voll[i].d >= voll[i - 1].d);
+  for (let i = 1; i < voll.length; i++) assert.ok(voll[i].w >= voll[i - 1].w);
   const q = voll[0]; assert.ok(q.neu);
   T.welt.punkt(q.p.id); T.welt.zu(); T.vor2(0.5); assert.equal(T.welt.zeichen.find(z => z.p.id === q.p.id)?.neu, false);
   assert.ok(K.cleanStand(JSON.parse(JSON.stringify(T.s()))).gesehen.length === 1, 'bleibt im Spielstand');
@@ -164,7 +164,7 @@ test('Dresscode am ersten Abend: Die Tür sagt, wo es eine Hose gibt, und die Le
 });
 test('Keine Tür ohne Ausweg: zwei Urlaubstage lang, jede halbe Stunde, jeder Ort mit Regel, in jedem Zustand', () => {
   const T = spiel({ zeit: '06:00', tag: 'mo' }), orte = Object.keys(ORTE).filter(o => ORTE[o].kind !== 'zimmer').concat(ZIMMER, 'wing-3000.zimmer-3101'); let zu = 0;
-  const pruefe = (o, wo) => { const k = T.welt.kontext(), z = K.zugang(o, k); if (z.ok) return; zu++; const l = W.auswege(o, z, k); assert.ok(l.length, `${wo}: ${o} ohne Ausweg (${z.grund})`); for (const a of l) assert.ok(a.wirkung || a.sagt || a.wohin?.length, `${wo}: ${o} „${a.text}“ tut nichts`); };
+  const pruefe = (o, wo) => { const k = T.welt.kontext(), z = K.zugang(o, k); if (z.ok) return; zu++; const l = W.auswege(o, z, k); assert.ok(l.length, `${wo}: ${o} ohne Ausweg (${z.grund})`); for (const a of l) assert.ok(a.wirkung || a.tun || a.sagt || a.wohin?.length, `${wo}: ${o} „${a.text}“ tut nichts`); };
   for (const tag of ['mo', 'di']) for (let m = 330; m < 1470; m += 30) { T.welt.stelle({ zeit: K.hhmm(m), tag }); T.welt.zu(); for (const o of orte) pruefe(o, `${tag} ${K.hhmm(m)}`); }
   for (const x of [{ werte: { nass: 90 } }, { werte: { pegel: 95 } }, { band: 'ohne' }]) { T.welt.stelle({ zeit: '19:00', tag: 'mo', werte: { nass: 0, pegel: 0 }, ...x }); T.welt.takt(600); for (const o of orte) pruefe(o, JSON.stringify(x)); }
   K.nimm(T.s(), 'zimmerkarte', 1); pruefe(ZIMMER, 'ohne Karte'); assert.ok(zu > 1000);
@@ -172,6 +172,7 @@ test('Keine Tür ohne Ausweg: zwei Urlaubstage lang, jede halbe Stunde, jeder Or
 test('Auswege wirken: abtrocknen, bis zur Öffnung warten, anderswo essen', () => {
   const T = spiel({ zeit: '13:20' }); T.welt.stelle({ werte: { nass: 90 } }); T.welt.takt(600); assert.equal(T.welt.darfDurch('la-sal'), false); T.waehle(/Abtrocknen/); T.welt.zu(); T.vor2(0.5); assert.equal(T.welt.darfDurch('la-sal'), true);
   const U = spiel({ zeit: '17:30', x: 54, y: 47 }); U.welt.darfDurch('la-sal'); U.waehle(/Warten, bis geöffnet/); U.vor2(8); assert.ok(U.welt.lage.min >= 1110 && !U.welt.warten, U.welt.lage.zeit);
+  const Q = spiel({ zeit: '18:20', x: 54, y: 47 }); Q.welt.darfDurch('la-sal'); Q.waehle(/Hinten anstellen/); assert.equal(Q.welt.akt?.id, 'gastro-anstehen');
   const V = spiel({ zeit: '16:00', x: 54, y: 47 }); V.welt.darfDurch('la-sal'); V.waehle(/Wo gibt es jetzt/); assert.match(V.welt.blatt.text, /Jetzt offen/); const o = V.welt.blatt.wahl[0]; V.welt.waehle(0); assert.ok(V.welt.reise && V.s().kennt.length, o.text);
 });
 
@@ -207,4 +208,19 @@ test('Ein Rüther trifft sich selbst: beide sagen etwas, beim zweiten Mal etwas 
     T.welt.zu(); T.welt.sprich(`familie-${wer}`); assert.ok(!T.welt.blatt.wahl.some(o => /allein lassen/.test(o.text)), 'einmal am Tag');
   }
   const O = spiel({ zeit: '08:30', team: ['christian'] }); O.welt.sprich('familie-hildegard'); assert.ok(!O.welt.blatt.wahl.some(o => /allein lassen/.test(o.text)), 'nur mit ihr im Team');
+});
+test('Zeichen liegen nie auf einem Gesicht der Gruppe und nie aufeinander; ein Tipp aufs Zeichen meint seine Stelle', () => {
+  const T = spiel({ ort: ZIMMER }); T.v.st.units.forEach((u, i) => { u.x = 2.5 + i * 0.95; u.y = 20.5; }); T.vor2(0.5);
+  const l = T.welt.zeichen.filter(q => q.stufe === 'voll'); assert.ok(l.length >= 3);
+  for (const q of l) { for (const u of T.v.st.units) assert.ok(Math.abs(q.sx - u.x) > 0.9 || Math.abs(q.sy - u.y) > 0.9, `${q.p.id} auf ${u.id}`); for (const o of l) if (o !== q) assert.ok(Math.abs(q.sx - o.sx) > 0.9 || Math.abs(q.sy - o.sy) > 0.9, `${q.p.id} auf ${o.p.id}`); }
+  const q = l.at(-1); T.v.ebene.tipp(q.sx, q.sy); T.vor2(3); assert.ok(T.s().gesehen.includes(K.hashStr(q.p.basis || q.p.id).toString(36)) || T.welt.blatt?.auswahl, q.p.id);
+});
+test('Eine Stelle, an die man nicht ganz herankommt, öffnet sich trotzdem, wenn die Gruppe davor nicht weiterkommt', () => {
+  const T = spiel({ karte: 'la-sal', x: 27.5, y: 28.5, zeit: '19:00' }); T.v.geh = () => {}; // sie bleibt stecken
+  const p = K.stellen('la-sal', 'tisch').map(([x, y]) => ({ x, y, d: Math.hypot(x - T.v.u.x, y - T.v.u.y) })).filter(q => q.d > 2.4 && q.d < 4.1).sort((a, b) => a.d - b.d)[0]; assert.ok(p);
+  T.vor2(0.5); T.v.ebene.tipp(p.x, p.y); if (T.welt.blatt?.auswahl) T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Tisch/.test(o.text))); T.vor2(2); assert.ok(T.welt.blatt, 'nichts geht auf');
+});
+test('Umschauen am Eingang des La Sal nennt auch Teller und Buffet weiter hinten', () => {
+  const T = spiel({ karte: 'la-sal', x: 24.5, y: 29.5, zeit: '19:00' }); T.vor2(0.3); T.welt.umschauen(); const o = T.welt.blatt.wahl.find(q => q.text === 'Teller'); assert.ok(o && /weiter/.test(o.klein), T.welt.blatt.wahl.map(q => q.text).join(', '));
+  T.welt.waehle(T.welt.blatt.wahl.indexOf(o)); T.vor2(3); assert.equal(K.hat(T.s(), 'gastro-teller'), 1);
 });
