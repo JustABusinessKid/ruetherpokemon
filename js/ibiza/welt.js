@@ -1010,7 +1010,11 @@ export function createWelt(env0) {
       // die Gruppe selbst: Fahrzeug unter ihr, Körper zur Haltung (das echte Gesicht zeichnet die Ansicht darüber)
       if (reise?.art === 'zug') v.st.units.forEach((q, i) => { const p = v.upos(q); maleZug(g, p.x * TILE, p.y * TILE + 8, i); });
       const Fz = s.in && K.REG.fahrzeuge.get(s.in);
-      if (Fz && u) { const p = v.upos(u); maleFahrzeug(g, Fz, p.x * TILE, p.y * TILE + 8 * US, t, US * 1.25); }
+      if (Fz && u) { // unter allen, die drinsitzen: Die Gruppe fächert auf, ein Fahrzeug nur unter dem ersten Gesicht war kaum zu sehen
+        const l = v.st.units.map(q => v.upos(q)), n = l.length;
+        g.save(); g.translate(Math.round(l.reduce((a, q) => a + q.x, 0) / n * TILE), Math.round(l.reduce((a, q) => a + q.y, 0) / n * TILE + 14 * US)); g.scale(1 + 0.42 * (n - 1), 1);
+        maleFahrzeug(g, Fz, 0, 0, t, US * 1.4); g.restore();
+      }
       if (pose && pose.art !== 'steht') for (const q of v.st.units) {
         const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = Object.values(s.an).map(id => K.REG.dinge.get(id)).find(D => D?.platz === 'oben')?.zeichne?.farbe || TEAL, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
         if (pose.art === 'sitzt') { R(INK, -9, 10, 18, 11); R(hemd, -8, 11, 16, 9); R(INK, -9, 19, 7, 9); R(INK, 2, 19, 7, 9); R('#F6C9A8', -8, 20, 5, 7); R('#F6C9A8', 3, 20, 5, 7); }

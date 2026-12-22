@@ -8,7 +8,7 @@ const DOSE = E('f-leckerli');
 const FUTTER = { [SARDINE]: 'Sardine geben', [BROT]: 'Brotreste hinstreuen', [FEIGE]: 'Feige geben', [DOSE]: 'Leckerli aus der Dose', 'liegen-broetchen': 'Brötchen teilen', 'gastro-teller': 'Den Teller hinstellen' };
 const BLEIBT = new Set([DOSE]);
 const ARTEN = {
-  katze: { futter: [SARDINE, DOSE, 'gastro-teller'], laut: ['Miau.', 'Mau?'], scheu: 2.6, scheuText: 'Sie mustert dich aus sicherer Entfernung.', halb: 'Sie bleibt sitzen. Das ist bei Katzen schon viel.', knopf: 'Streicheln', streichel: 'Schnurrt. Lauter als die Klimaanlage.' },
+  katze: { futter: [SARDINE, DOSE, 'gastro-teller'], laut: ['Miau.', 'Mau?'], scheu: 2.6, scheuText: 'Mustert dich aus sicherer Entfernung.', halb: 'Bleibt sitzen. Das ist bei Katzen schon viel.', knopf: 'Streicheln', streichel: 'Schnurrt. Lauter als die Klimaanlage.' },
   gecko: { futter: [], still: true, laut: ['Tk-tk.', 'Tk.'], scheu: 2.2, flieht: 4, scheuText: 'Klebt an der Wand und tut, als wäre er Putz.', halb: 'Er bleibt sitzen und blinzelt nicht. Kann er auch nicht.', knopf: 'Hand hinhalten', streichel: 'Er läuft dir über die Hand. Kalt. Trocken. Eine Ehre.' },
   moewe: { futter: [BROT, SARDINE, 'liegen-broetchen', 'gastro-teller'], laut: ['Krah.', 'KRAH!'], scheu: 2.2, flieht: 6, scheuText: 'Sie tut unbeteiligt. Das ist ihr Beruf.', halb: 'Sie bleibt stehen und schätzt deine Taschen.', knopf: 'Zunicken', streichel: 'Sie nickt zurück. Unter Kollegen.' },
   spatz: { futter: [BROT, 'liegen-broetchen'], laut: ['Tschilp.', 'Tschilp-tschilp!'], scheu: 2.4, scheuText: 'Fünf Köpfe drehen sich gleichzeitig.', halb: 'Sie hüpfen näher. Zentimeterweise.', knopf: 'Hand aufhalten', streichel: 'Einer landet auf deinem Finger. Wiegt nichts.' },
