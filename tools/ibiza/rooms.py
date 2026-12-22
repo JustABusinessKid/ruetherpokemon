@@ -1,9 +1,9 @@
 """Die Innenraeume der Ibiza-Welt (1 Feld = 1,25 m), Aufteilung und Einrichtung nach den offiziellen 3D-Rundgaengen
 (docs/superpowers/research/2026-12-15-ibiza-innen.md, „Dritte Runde“). Jedes Modul liefert build() -> {id: Funktion -> Room};
 export.py backt die Bilder, game.py schreibt die Spieldaten."""
-import rooms_a, rooms_b, rooms_c
+import rooms_a, rooms_b, rooms_c, rooms_d
 
-MODS = (rooms_a, rooms_b, rooms_c)
+MODS = (rooms_a, rooms_b, rooms_c, rooms_d)
 
 
 def build(only=None):

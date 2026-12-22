@@ -116,7 +116,7 @@ def fields(G, bmask):
                 ang = a + math.radians(f.get("face", -90)) + (_h(x, y, 24) - 0.5) * f.get("turn", 0.12)
                 kind = f.get("kind", "bed")
                 if kind == "bed":
-                    out.append(_obj("bed", x + jx, y + jy, ang=ang, seed=int(h * 1e6), occ=_h(x, y, 25) < f.get("occ", 0.5), towel=_h(x, y, 26) < 0.6, style=f.get("style", "taupe")))
+                    out.append(_obj("bed", x + jx, y + jy, ang=ang, seed=int(h * 1e6), occ=_h(x, y, 25) < f.get("occ", 0.5), towel=_h(x, y, 26) < 0.6, style=f.get("style", "taupe"), fy=round(y0 + j * sy, 1)))     # fy: Reihe im Feld (orte.py)
                 else:
                     out.append(_obj(kind, x + jx, y + jy, ang=ang, **f.get("args", {})))
                 pe = f.get("parasol_every", 2)
@@ -149,7 +149,8 @@ def air_parasols(G, bmask):
     f = F.DATA / "parasols.json"
     if not f.exists(): return []
     out = []
-    skip = [b["rect"] for b in features.BEDFIELDS] + [(160, 118, 206, 158), (76, 120, 114, 152), (-40, 114, 0, 140)]
+    skip = [b["rect"] for b in features.BEDFIELDS] + [(160, 118, 206, 158), (76, 120, 114, 152), (-40, 114, 0, 140),
+                                                      (-160, -212, -96, -160)]     # v31 Lieferhof: die weissen Flecken dort sind Tanks und Dachaufbauten, keine Schirme
     pm = S.mask_poly([p["m"] for p in S.pools()]); pd = ndi.distance_transform_edt(~pm) / S.GP
     for x, y, r in json.loads(f.read_text(encoding="utf-8")):
         if not _inframe(x, y, 3) or any(a - 2 < x < c + 2 and b - 2 < y < d + 2 for a, b, c, d in skip): continue

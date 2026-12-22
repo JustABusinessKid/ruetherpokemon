@@ -258,6 +258,7 @@ def water(col=(110, 216, 236), rim=(150, 152, 156), kind="pool", people=0.0):
     """Becken (Feldstueck, nicht begehbar): Rand, Wasser mit Lichtnetz; kind: pool, jacuzzi (Blubber), cold"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 3, y * T + 3, (x + w) * T - 3, (y + h) * T - 3
+        room.spot("becken", (a + c) / 2, (b + e) / 2, kind); room.spot("einstieg", c - 9, b + 2)       # Leiter oben rechts
 
         def draw(d, im):
             d.rounded_rectangle([a - 5, b - 5, c + 5, e + 5], 6, fill=rim, outline=INK)
@@ -288,6 +289,7 @@ def lounger(occ=0.5, col=(246, 246, 244), frame=(160, 162, 168), robe=True):
         for i in range(w):
             a, b = (x + i) * T + 4, y * T + 2
             hh = h * T - 6
+            room.spot("liege", a + 11, b + hh / 2, 0, occ=N.hash2(int(a), int(b), 6) < occ)
 
             def draw(d, im, a=a, b=b, i=i):
                 room.shadow(a, b + 4, a + 22, b + hh)
@@ -305,6 +307,7 @@ def lounger(occ=0.5, col=(246, 246, 244), frame=(160, 162, 168), robe=True):
 def massage():
     def item(room, x, y, w, h):
         a, b = x * T + 4, y * T + 2
+        room.spot("geraet", (x + w / 2) * T, (y + h / 2) * T, "massageliege")
 
         def draw(d, im):
             hh = h * T - 6
@@ -322,6 +325,9 @@ def sauna(kind="bench"):
     """Saunabank in zwei Stufen (Feldstueck) oder Ofen"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        if kind == "stove": room.spot("geraet", (a + c) / 2, (b + e) / 2, "saunaofen")
+        else:
+            for i in range(w): room.spot("sitz", a + i * T + 16, b + 16, occ=N.hash2(x + i, y, 8) < 0.5)
 
         def draw(d, im):
             if kind == "stove":
@@ -340,6 +346,7 @@ def sauna(kind="bench"):
 def shower():
     def item(room, x, y, w, h):
         a, b = x * T, y * T
+        room.spot("dusche", a + 16, b + 16)
         room.add(b + T, lambda d, im: (d.rectangle([a + 2, b + 2, a + T - 2, b + T - 2], fill=(206, 224, 228), outline=(150, 180, 190)), d.ellipse([a + 12, b + 12, a + 20, b + 20], fill=(150, 156, 164), outline=INK),
                                        [d.line([(a + 6 + k * 5, b + 6), (a + 6 + k * 5, b + 26)], fill=(190, 226, 240)) for k in range(5)]))
         room.top(lambda d, im: d.ellipse([a + 9, b - 16, a + 23, b - 8], fill=(200, 204, 210, 255), outline=INK + (255,)))
@@ -349,6 +356,8 @@ def shower():
 def bench(col=(196, 150, 100)):
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T + 8, (x + w) * T - 2, (y + h) * T - 8
+        for j in range(h):
+            for i in range(w): room.spot("sitz", (x + i + 0.5) * T, (y + j + 0.5) * T)
 
         def draw(d, im):
             room.shadow(a, b, c, e + 4); box(d, a, b + 6, c, e + 4, 6, col, dark(col, 0.7))
@@ -363,6 +372,8 @@ def gym(kind="tread"):
         for i in range(w if kind in ("tread", "bike", "xtrain", "spin") else 1):
             a, b = (x + i) * T, y * T
             hh = h * T
+            single = kind in ("tread", "bike", "xtrain", "spin", "press", "ball")
+            room.spot("geraet", a + (16 if single else w * T / 2), b + hh / 2, {"tread": "laufband", "bike": "ergometer", "spin": "spinning-rad", "xtrain": "crosstrainer", "rack": "hantelregal", "press": "hantelbank", "mat": "matte", "ball": "gymnastikball"}[kind])
 
             def draw(d, im, a=a, b=b, i=i):
                 room.shadow(a + 4, b + 8, a + 28, b + hh - 4)
@@ -403,6 +414,7 @@ def gondola(kind="goods", wood=(236, 228, 210)):
     """Verkaufsregal mitten im Raum: Ware von oben und an der Front"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T + 6, (x + w) * T - 2, (y + h) * T - 2
+        room.spot("regal", (a + c) / 2, (b + e) / 2, kind)
         cols = {"goods": [P.RED, P.BLUE, P.YELLOW, P.TEAL, P.PINK, P.ORANGE, P.WH0, P.PURPLE], "snacks": [(236, 200, 90), (200, 60, 50), (60, 110, 190), (120, 180, 80)],
                 "sun": [(250, 160, 60), (250, 220, 90), (250, 250, 250), (60, 150, 190)], "toys": [P.RED, P.BLUE, P.YELLOW, (96, 196, 130), P.PINK]}[kind]
 
@@ -422,6 +434,7 @@ def gondola(kind="goods", wood=(236, 228, 210)):
 def clothes(kind="round"):
     def item(room, x, y, w, h):
         cx, cy = (x + w / 2) * T, (y + h / 2) * T + 4
+        room.spot("regal", cx, cy, {"round": "kleiderstaender", "mannequin": "schaufensterpuppe", "spinner": "postkarten", "basket": "huete"}[kind])
 
         def draw(d, im):
             if kind == "round":
@@ -456,6 +469,7 @@ def clothes(kind="round"):
 def kids(kind="ballpit"):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, {"ballpit": "baellebad", "slide": "rutsche", "kitchen": "spielkueche", "table": "basteltisch", "crib": "gitterbett", "blocks": "baukloetze", "mascot": "maskottchen", "console": "konsole", "easel": "staffelei"}.get(kind, kind))
 
         def draw(d, im):
             if kind == "ballpit":
@@ -513,6 +527,7 @@ def bed(kind="king", run=(214, 198, 168), cush=(196, 110, 80)):
     """Bett mit Kopfteil an der Nordseite (Feldstueck 2 x 2 oder 1 x 2)"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T - 4, (x + w) * T - 2, (y + h) * T - 4
+        room.spot("bett", (x + w / 2) * T, (y + h / 2) * T)
 
         def draw(d, im):
             if kind in ("west", "east"):      # Kopfteil an der Seitenwand, Bett liegt quer
@@ -550,6 +565,15 @@ def bed(kind="king", run=(214, 198, 168), cush=(196, 110, 80)):
 def roomitem(kind="night"):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        mx, my = (a + c) / 2, (b + e) / 2
+        if kind in ("minibar", "safe", "wc"): room.spot(kind, mx, my)
+        elif kind == "toilet": room.spot("wc", mx, my)
+        elif kind == "btable": room.spot("tisch", mx, my); room.spot("sitz", mx - 13, my); room.spot("sitz", mx + 13, my)
+        elif kind == "jacuzzi": room.spot("becken", mx, my, "jacuzzi", occ=(x + y) % 2 == 0)
+        elif kind == "hammock": room.spot("liege", mx, my, 0, occ=bool((x + y) % 2))
+        elif kind in ("hkcart", "ice", "wardrobe", "luggage", "tvboard", "sink", "bath", "desk", "washer", "linen", "mangle", "bin", "crates"):
+            room.spot("geraet", mx, my, {"hkcart": "putzwagen", "ice": "eismaschine", "wardrobe": "schrank", "luggage": "kofferbock", "tvboard": "fernseher", "sink": "waschbecken", "bath": "wanne", "desk": "schreibtisch",
+                                        "washer": "waschmaschine", "linen": "waeschewagen", "mangle": "mangel", "bin": "muelltonne", "crates": "kisten"}[kind])
 
         def draw(d, im):
             if kind == "night":
@@ -603,6 +627,31 @@ def roomitem(kind="night"):
                 d.rectangle([c - 12, b - 8, c - 4, b + 14], fill=(90, 140, 200), outline=INK)
             elif kind == "ice":
                 room.shadow(a + 4, b + 10, a + 28, b + 30); d.rectangle([a + 4, b - 14, a + 28, b + 30], fill=(200, 204, 210), outline=INK); d.rectangle([a + 7, b - 10, a + 25, b + 4], fill=(150, 210, 240), outline=INK); d.rectangle([a + 10, b + 10, a + 22, b + 20], fill=(60, 66, 76))
+            elif kind == "safe":           # Schrank am Zimmereingang mit dem Safe (Hotelseite: „Electronic safe“)
+                d.rectangle([a + 3, b - 22, c - 3, e - 2], fill=(222, 196, 150), outline=INK); d.line([((a + c) / 2, b - 21), ((a + c) / 2, b - 6)], fill=INK)
+                d.rectangle([a + 7, b - 3, c - 7, b + 15], fill=(70, 74, 82), outline=INK); d.ellipse([a + 12, b + 2, a + 20, b + 10], fill=(150, 154, 162), outline=INK); d.point((a + 16, b + 6), fill=(120, 220, 160))
+            elif kind == "washer":         # Waschmaschinen in einer Reihe
+                for i in range(w):
+                    q = a + i * T
+                    d.rectangle([q + 2, b - 12, q + 30, e - 2], fill=(236, 238, 242), outline=INK); d.ellipse([q + 7, b + 1, q + 25, b + 19], fill=(90, 130, 170), outline=INK); d.ellipse([q + 10, b + 4, q + 22, b + 16], fill=(150, 190, 220))
+                    d.rectangle([q + 5, b - 9, q + 14, b - 4], fill=(60, 64, 72)); d.point((q + 25, b - 7), fill=(120, 220, 160))
+            elif kind == "linen":          # Waeschewagen mit weissem Sack
+                room.shadow(a + 3, b + 12, c - 3, e - 2); d.rectangle([a + 4, b + 8, c - 4, e - 6], fill=(150, 154, 162), outline=INK)
+                d.ellipse([a + 5, b - 4, c - 5, b + 16], fill=(250, 250, 250), outline=(170, 170, 170)); d.arc([a + 9, b, c - 9, b + 10], 200, 340, fill=(200, 200, 200))
+                for q in (a + 7, c - 7): d.ellipse([q - 3, e - 7, q + 3, e - 1], fill=INK)
+            elif kind == "mangle":         # Mangel: breite Walze ueber dem Tisch
+                room.shadow(a + 2, b + 10, c - 2, e - 2); box(d, a + 2, b + 16, c - 2, e - 4, 12, (200, 204, 210), (150, 156, 164))
+                d.rounded_rectangle([a + 5, b + 1, c - 5, b + 10], 4, fill=(236, 236, 232), outline=INK); d.rectangle([a + 9, b + 10, c - 9, b + 17], fill=(252, 252, 252), outline=(190, 190, 190))
+            elif kind == "bin":            # Rollcontainer fuer Muell
+                for i in range(w):
+                    q = a + i * T; cc = [(60, 120, 70), (70, 90, 150), (110, 110, 116), (190, 150, 50)][(x + i) % 4]
+                    room.shadow(q + 4, b + 10, q + 28, e - 2); d.rectangle([q + 5, b + 2, q + 27, e - 6], fill=cc, outline=INK); d.rectangle([q + 4, b - 3, q + 28, b + 4], fill=dark(cc, 0.75), outline=INK)
+                    for v_ in (q + 8, q + 24): d.ellipse([v_ - 3, e - 7, v_ + 3, e - 1], fill=INK)
+            elif kind == "crates":         # gestapelte Getraenke- und Gemuesekisten
+                room.shadow(a + 3, b + 12, c - 3, e - 2)
+                for k in range(3 * w):
+                    q = a + 3 + (k // 3) * T + (k % 2) * 10; v_ = e - 14 - (k % 3) * 9; cc = [(200, 60, 50), (60, 110, 190), (236, 200, 90), (96, 150, 90)][(x + k) % 4]
+                    d.rectangle([q, v_, q + 16, v_ + 10], fill=cc, outline=INK); d.line([(q + 2, v_ + 3), (q + 14, v_ + 3)], fill=dark(cc, 0.7)); d.line([(q + 2, v_ + 6), (q + 14, v_ + 6)], fill=dark(cc, 0.7))
             elif kind == "tvboard":
                 room.shadow(a + 2, b + 14, c - 2, e - 4); box(d, a + 2, b + 20, c - 2, e - 4, 8, (222, 196, 150), (190, 160, 116))
                 d.rectangle([a + 8, b - 8, c - 8, b + 12], fill=(18, 20, 26), outline=INK); d.rectangle([a + 10, b - 6, c - 10, b + 10], fill=(40, 60, 90)); d.line([(a + 12, b - 3), (a + 22, b - 3)], fill=(120, 160, 220))
@@ -614,6 +663,7 @@ def roomitem(kind="night"):
 def kitchen(kind="steel"):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T + 2, (x + w) * T, (y + h) * T - 2
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, {"stove": "herd", "sink": "spuele", "fridge": "kuehlschrank"}.get(kind, "arbeitsplatte"))
 
         def draw(d, im):
             room.shadow(a, b, c, e)
@@ -643,6 +693,7 @@ def kitchen(kind="steel"):
 def dj():
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T + 2, (x + w) * T, (y + h) * T - 2
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, "dj-pult"); room.spot("personal", (a + c) / 2, b + 3, "dj")
 
         def draw(d, im):
             person(d, (a + c) / 2, b + 3, x * 3 + y, "dj", sit=True)
@@ -658,6 +709,7 @@ def daybed(col=(252, 250, 244), wood=(190, 150, 100), canopy=True):
     """Lounge-Bett mit Kissen, optional weisser Baldachin (Deck-Ebene)"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T + 2, (x + w) * T - 2, (y + h) * T - 2
+        room.spot("tagesbett", (a + c) / 2, (b + e) / 2, occ=N.hash2(x, y, 5) < 0.6)
 
         def draw(d, im):
             room.shadow(a, b + 6, c, e)
@@ -717,6 +769,9 @@ def seats(col=(226, 210, 180), face="n", crowd=0.45):
     """Stuhlreihen (4 Stuehle je Feld), Blick nach Norden zur Leinwand"""
     def item(room, x, y, w, h):
         from infurn import chair
+        for j in range(h * 2):
+            for i in range(w * 2): room.spot("sitz", x * T + 8 + i * 16, y * T + 9 + j * 16, j + 1, occ=N.hash2(x * 2 + i, y * 2 + j, 44) < crowd)      # dritter Wert: Reihe von vorn
+
         def draw(d, im):
             for j in range(h * 2):
                 for i in range(w * 2):
@@ -730,6 +785,9 @@ def seats(col=(226, 210, 180), face="n", crowd=0.45):
 def stand(kind="lectern"):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        if kind == "lectern": room.spot("buehne", a + 16, b + 16, "rednerpult")
+        elif kind == "hightable": room.spot("tisch", a + 16, b + 12); room.spot("theke", a + 2, b + 28, occ=N.hash2(x, y, 9) < 0.7); room.spot("theke", a + 30, b + 28, occ=N.hash2(x + 1, y, 9) < 0.7)
+        elif kind in ("flip", "piano"): room.spot("geraet", (a + c) / 2, (b + e) / 2, {"flip": "flipchart", "piano": "klavier"}[kind])
 
         def draw(d, im):
             if kind == "lectern":
@@ -765,6 +823,9 @@ def piece(kind="showcase", col=None):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
         cx = (a + c) / 2
+        if kind == "hangchair": room.spot("sitz", cx, (b + e) / 2)
+        elif kind == "stele": room.spot("regal", cx, (b + e) / 2, "wein")
+        elif kind in ("showcase", "softice", "buddha", "board", "trampoline"): room.spot("geraet", cx, (b + e) / 2, {"showcase": "vitrine", "softice": "softeis", "buddha": "buddha", "board": "sideboard", "trampoline": "trampolin"}[kind])
 
         def draw(d, im):
             if kind == "showcase":            # Glasvitrine auf goldener Stele (Xtra Time)
@@ -821,6 +882,28 @@ def piece(kind="showcase", col=None):
     return item
 
 
+def roof(kind="ac"):
+    """Dachaufbauten (Dach der Lobby, nach dem Orthofoto): ac Klimageraet, vent Luefterhaube, dish Schuessel"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        if kind == "ac": room.spot("geraet", (a + c) / 2, (b + e) / 2, "klimageraet")
+        elif kind == "dish": room.spot("geraet", (a + c) / 2, (b + e) / 2, "schuessel")
+
+        def draw(d, im):
+            if kind == "ac":
+                room.shadow(a + 2, b + 8, c - 2, e - 2); box(d, a + 2, b + 14, c - 2, e - 3, 12, (206, 210, 214), (160, 166, 172))
+                for i in range(max(1, w)):
+                    q = a + i * T + 16; d.ellipse([q - 9, b + 3, q + 9, b + 13], fill=(70, 74, 82), outline=INK); d.line([(q - 8, b + 8), (q + 8, b + 8)], fill=(150, 154, 162)); d.line([(q, b + 4), (q, b + 12)], fill=(150, 154, 162))
+                for v_ in range(int(a) + 5, int(c) - 3, 4): d.line([(v_, e - 12), (v_, e - 5)], fill=(130, 136, 142))
+            elif kind == "vent":
+                room.shadow(a + 9, b + 14, a + 23, b + 24, 1); d.rectangle([a + 11, b + 12, a + 21, b + 24], fill=(120, 124, 130), outline=INK); d.rectangle([a + 8, b + 7, a + 24, b + 13], fill=(170, 174, 180), outline=INK)
+            elif kind == "dish":
+                room.shadow(a + 6, b + 16, a + 26, b + 28, 1); d.line([(a + 16, b + 26), (a + 16, b + 12)], fill=(90, 94, 102), width=3)
+                d.ellipse([a + 3, b - 6, a + 29, b + 16], fill=(244, 244, 240), outline=INK); d.ellipse([a + 8, b - 2, a + 22, b + 9], fill=(214, 216, 214)); d.line([(a + 16, b + 4), (a + 24, b - 8)], fill=(90, 94, 102), width=2)
+        room.add(e - 2, draw)
+    return item
+
+
 def tentroof(room, x0, y0, x1, y1):
     """weisses Pyramiden-Zeltdach auf Stahlstuetzen (Deck-Ebene, durchscheinend) ueber dem Feldrechteck"""
     a, b, c, e = x0 * T + 4, y0 * T - 18, (x1 + 1) * T - 4, (y1 + 1) * T - 22
@@ -860,6 +943,7 @@ def slounger(occ=0.5, col=(240, 228, 204)):
         for i in range(h):
             a, b = x * T + 2, (y + i) * T + 6
             ww = w * T - 4
+            room.spot("liege", a + ww / 2, b + 9, 0, occ=N.hash2(x, y + i, 6) < occ)
 
             def draw(d, im, a=a, b=b, i=i):
                 room.shadow(a, b + 4, a + ww, b + 18)
@@ -874,6 +958,7 @@ def slounger(occ=0.5, col=(240, 228, 204)):
 def cart(kind="bread"):
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, "brotwagen")
 
         def draw(d, im):
             room.shadow(a + 3, b + 10, c - 3, e - 2)

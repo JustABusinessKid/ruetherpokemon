@@ -111,12 +111,13 @@ def part(x0, y0, x1, y1, procs=3):
     print(f"{len(blocks)} Bloecke {blocks}, {time.time() - t0:.0f}s")
 
 
-def rooms_out():
-    """Innenraeume backen: art/ibiza/in-<id>/<ebene>-0-<x>-<y>.webp -> {id: bake}"""
+def rooms_out(only=None, old=None):
+    """Innenraeume backen: art/ibiza/in-<id>/<ebene>-0-<x>-<y>.webp -> {id: bake}. only = Raum-Kennungen: nur diese neu, der Rest aus old."""
     import rooms
-    out = {}
-    for old in OUT.glob("in-*"): shutil.rmtree(old)          # Raeume, die es nicht mehr gibt, bleiben sonst liegen
-    for rid, r in rooms.build().items():
+    out = dict(old or {}) if only else {}
+    for d in OUT.glob("in-*"):
+        if not only or d.name[3:] in only: shutil.rmtree(d)   # Raeume, die es nicht mehr gibt, bleiben sonst liegen
+    for rid, r in rooms.build(only or None).items():
         base, top = r.render()
         d = OUT / f"in-{rid}"; d.mkdir(parents=True, exist_ok=True)
         tops = []; h = hashlib.sha256()
@@ -154,9 +155,11 @@ def main(procs=6):
 if __name__ == "__main__":
     if "part" in sys.argv:       # python export.py part X0 Y0 X1 Y1 (Meter): nur die beruehrten Bloecke der Aussenkarte
         part(*(float(v) for v in sys.argv[sys.argv.index("part") + 1:sys.argv.index("part") + 5]))
-    elif "rooms" in sys.argv:    # nur die Innenraeume neu backen, Aussenkarte bleibt
+    elif "rooms" in sys.argv:    # nur die Innenraeume neu backen, Aussenkarte bleibt; mit Kennungen dahinter nur diese Raeume (python export.py rooms spa gym)
         import game, json, re
         src = (F.ROOT / "js/quest/ibiza.js").read_text(encoding="utf-8")
-        game.write(json.loads(re.search(r'"bake":(\{.*?\}),"life"', src).group(1)), rooms_out())
+        only = sys.argv[sys.argv.index("rooms") + 1:]
+        old = {rid: m["bake"] for rid, m in json.loads(re.search(r"export const INTERIORS = (\{.*\});", src).group(1)).items()}
+        game.write(json.loads(re.search(r'"bake":(\{.*?\}),"life"', src).group(1)), rooms_out(only, old))
     else:
         main()

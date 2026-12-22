@@ -57,8 +57,9 @@ def salinas_lobby():
     p.r(26, 17, 32, 19, "#").t(26, 18, "ii·NNNN").t(26, 21, "rrrrrr").t(29, 23, "1")
     # ---- Eingangsbereich
     p.t(24, 30, "sss").t(25, 31, "f").t(24, 32, "nnn").t(23, 34, "a").t(34, 24, "k").t(33, 31, "y").t(32, 30, "e").t(34, 33, "z").t(34, 28, "P").t(23, 23, "P").t(29, 27, "o")
+    p.v(35, 20, "pp")                                 # v31: Tuer „Nur fuer Personal“ rechts der Anmeldung (ausgedacht) -> Personalgang, Fundbuero
     p.exit(29)
-    return Room("Lobby Select Palace · Salinas", str(p), floor="stone", wall="cream",
+    room = Room("Lobby Select Palace · Salinas", str(p), floor="stone", wall="cream",
         floors={";": "bluecarpet", ",": "honey"},
         walls={"i": dict(deco=G.door(kind="lift"), split=1), "N": dict(deco=G.picture("panel"), split=2),
                "W": dict(deco=G.window("garden", curtain=(236, 226, 200)), split=2), "K": dict(style="teal"), "G": dict(style="glass"),
@@ -66,7 +67,7 @@ def salinas_lobby():
                "X": dict(deco=G.door((236, 240, 240), "glass"), split=2), "j": dict(enter="xtra-time", name="Eingang Xtra Time"),
                "H": dict(deco=G.shelf("goods", (236, 228, 210)), split=2), "O": dict(deco=G.door((236, 240, 240), "glass"), split=2),
                "h": dict(enter="shop", name="Shop"), "D": dict(deco=G.door((236, 240, 240), "glass"), split=2),
-               "u": dict(enter="out", at=(-129, -116), name="Durchgang"),
+               "u": dict(enter="out", at=(-129, -116), name="Durchgang"), "p": dict(enter="personal", name="Nur für Personal"),
                "Y": dict(enter="out", at=(-91.25, -91.25), name="Terrasse")},
         legend={"r": dict(item=F.counter("travertine", (250, 244, 230), ["monitor", "papers", "bell", "monitor", "flowers", "monitor"], staff=3)),
                 "s": dict(item=F.sofa(CREAM, (70, 120, 190), "s")), "n": dict(item=F.sofa(CREAM, (250, 250, 250), "n")), "c": dict(item=F.armchair(CREAM)),
@@ -86,6 +87,17 @@ def salinas_lobby():
                 "m": dict(item=F.table("round", WHITE, seats=0, guests=0, sets=False)), "g": dict(item=F.armchair(WHITE, 0.4))},
         labels={"1": "Rezeption", "2": "Salinas Lobby Bar", "3": "Salinas", "4": "Piacere Coffee Corner", "5": "Shop", "6": "La Sal",
                 "7": "Xtra Time", "8": "Bühne", "9": "Durchgang"})
+    room.zone("rezeption", "Rezeption Palace", "rezeption", (23, 16, 34, 25), "rezeption", "fundbuero", "check-in")
+    room.zone("sitzgruppe", "Lobby · Sitzgruppe hinter der Rezeption", "lounge", (23, 7, 34, 15), "sitzgruppe")
+    room.zone("rueckwand", "Lobby · Shop-Eingang, Durchgang, Tür La Sal", "halle", (23, 3, 35, 6), "shop-eingang")
+    room.zone("eingang", "Lobby · Eingangshalle", "halle", (23, 26, 34, 34), "eingang", "geldautomat", "gepaeck")
+    room.zone("salinas", "Salinas-Halle", "bar", (1, 13, 21, 27), "tische", "sofas")
+    room.zone("buehne", "Salinas · Bühne", "buehne", (9, 9, 19, 12), "buehne", "live-musik")
+    room.zone("lounge", "Salinas · Lounge am Fenster", "lounge", (1, 11, 8, 12), "sofas")
+    room.zone("bar", "Salinas Lobby Bar", "bar", (1, 28, 14, 34), "bar", "theke")
+    room.zone("piacere", "Piacere · Kaffee-Ecke", "bar", (15, 28, 21, 34), "kaffee", "kuchen")
+    room.spot("buehne", 13.5 * T, 12.5 * T, "podium")
+    return room
 
 
 def la_sal():
@@ -97,6 +109,7 @@ def la_sal():
     p = Plan(47, 31, " ")
     p.r(0, 4, 46, 30, "#").r(1, 7, 45, 29, ".").t(1, 5, "·······BBBBBBB" + "·······" + "BBBBBBBBBBBBBBBBBBBBBBB·").t(8, 6, "BBBBBBB").t(22, 6, "BBBBBBBBBBBBBBBBBBBBBBB")
     p.r(14, 0, 22, 6, "#").r(15, 3, 21, 6, ".").t(17, 1, "EE").t(19, 4, "c")               # Nische zu den Kuechentueren
+    p.t(17, 2, "KK")                                                                      # v31: die Schwingtueren fuehren in den Personalbereich
     p.r(1, 0, 7, 6, "#").r(2, 3, 6, 6, ".").t(3, 1, "DD").t(3, 2, "yy").t(5, 4, "4")          # Zugang von der Lobby
     # Kochstationen
     p.t(8, 8, "hhhhh").t(23, 8, "uuuu").t(29, 8, "ZZZ").t(33, 8, "uu").t(36, 8, "GGG").t(39, 8, "hhhh").t(26, 10, "1")
@@ -115,7 +128,8 @@ def la_sal():
     p.r(1, 30, 45, 30, "g").r(22, 24, 25, 29, ".").exit(24)      # Weg vom Terrassenausgang in die Halle frei
     room = Room("La Sal", str(p), floor="honey", wall="white",
         walls={"B": dict(style="bluetile"), "E": dict(deco=G.door((176, 126, 78), "swing"), split=1, style="slatwood"), "g": dict(style="glass"),
-               "D": dict(deco=G.door((236, 240, 240), "glass"), split=2), "y": dict(enter="lobby-palace", name="Lobby")},
+               "D": dict(deco=G.door((236, 240, 240), "glass"), split=2), "y": dict(enter="lobby-palace", name="Lobby"),
+               "K": dict(enter="personal", name="Küche · nur für Personal", style="slatwood")},
         legend={"G": dict(item=F.grill("grill")), "Z": dict(item=F.grill("pizza")),
                 "h": dict(item=F.counter("gold", (250, 250, 248), ["chafing", "chafing", "food", "chafing", "plates"], guard=True, staff=1, role="chef")),
                 "u": dict(item=F.counter("gold", (250, 250, 248), ["food", "chafing", "salad", "plates"], guard=True, staff=1, role="chef")),
@@ -132,6 +146,14 @@ def la_sal():
     G.hood(room, 29, 8, 31, 8); G.hood(room, 36, 8, 38, 8)
     for x, y in cols:
         for dx, dy in ((-0.2, 0.3), (1.2, 0.3)): F.lampat(room, (x + dx) * T, (y + dy) * T, "globe")
+    room.zone("zugang", "La Sal · Zugang von der Lobby", "halle", (2, 3, 6, 6), "eingang")
+    room.zone("kuechennische", "La Sal · Nische vor der Küche", "halle", (15, 3, 21, 6), "kuechenzugang")
+    room.zone("kochstationen", "La Sal · Kochstationen", "buffet", (7, 7, 45, 9), "show-cooking", "grill", "pizza", "pasta")
+    room.zone("buffet", "La Sal · Buffetinseln", "buffet", (9, 10, 20, 19), "buffet", "obst", "salat", "kuchen")
+    room.zone("getraenke", "La Sal · Getränkestation", "buffet", (43, 12, 45, 16), "saft", "kaffee")
+    room.zone("tische-west", "La Sal · Tische im Westen", "restaurant", (1, 10, 8, 20), "tische")
+    room.zone("tische-ost", "La Sal · Tische im Osten", "restaurant", (21, 10, 42, 20), "tische")
+    room.zone("tische-fenster", "La Sal · Tische an der Glasfront", "restaurant", (1, 21, 45, 29), "tische", "terrassenblick")
     return room
 
 
@@ -172,6 +194,15 @@ def sa_prunera():
     for i in range(36):          # weisse Akustikscheiben unter der Decke
         cx, cy = (3 + (i * 7) % 41) * T, (5 + (i * 5) % 17) * T
         room.top(lambda d, im, cx=cx, cy=cy, i=i: d.ellipse([cx - 22 - (i % 3) * 6, cy - 44 - (i % 3) * 3, cx + 22 + (i % 3) * 6, cy - 18 + (i % 3) * 3], fill=(255, 255, 255, 60), outline=(255, 255, 255, 140)))
+    room.zone("showcooking", "Sa Prunera · Show-Cooking-Insel", "buffet", (19, 11, 27, 18), "show-cooking", "grill")
+    room.zone("buffet", "Sa Prunera · Buffetinseln", "buffet", (13, 8, 18, 18), "buffet", "salat", "kuchen")
+    room.zone("getraenke", "Sa Prunera · Getränkestation", "buffet", (30, 15, 32, 20), "saft", "kaffee")
+    room.zone("tische-nord", "Sa Prunera · Tische an der Rückwand", "restaurant", (2, 3, 44, 8), "tische")
+    room.zone("tische-ost", "Sa Prunera · Tische am Fenster", "restaurant", (33, 9, 44, 22), "tische", "weinregal")
+    room.zone("tische-west", "Sa Prunera · Tische im Westen", "restaurant", (2, 9, 12, 22), "tische")
+    room.zone("fluegel-ost", "Sa Prunera · Seitenflügel Ost", "restaurant", (28, 23, 44, 28), "tische")
+    room.zone("fluegel-west", "Sa Prunera · Seitenflügel West", "restaurant", (2, 23, 11, 26), "tische")
+    room.zone("zugang", "Sa Prunera · Zugang", "halle", (22, 23, 25, 29), "eingang")
     return room
 
 
@@ -196,9 +227,9 @@ def dona_palazzo():
     p.t(28, 29, "LLLLLLL").t(25, 29, "II").v(27, 31, "eee").t(27, 34, "bbbbbbbb").v(24, 32, "kk").t(31, 36, "4").t(35, 38, "P")
     p.g[39][29] = "x"
     # ---- Il Palazzo: Raum an der Bar, grosser Raum, Kueche, Flur, zwei Nebenraeume
-    room(37, 31, 47, 37, ".", "M"); room(45, 31, 56, 45, ".", "M"); p.r(45, 31, 47, 37, ".").r(36, 34, 36, 36, "c")
+    room(37, 31, 47, 37, ".", "M"); room(45, 31, 56, 45, ".", "M"); p.r(44, 31, 47, 37, ".").r(36, 34, 36, 36, "c")      # v31: Spalte 44 war zugemauert, Il Palazzo dahinter unerreichbar
     p.r(48, 26, 53, 30, "#").t(48, 29, "TTTT")
-    room(54, 22, 56, 30, ".", None); p.r(54, 28, 56, 30, ".")
+    room(54, 22, 56, 30, ".", None); p.r(54, 28, 56, 31, ".")      # v31: bis Zeile 31, sonst trennt die eigene Mauer den Flur vom grossen Raum
     room(58, 19, 67, 27, ".", "M"); room(58, 31, 67, 38, ".", "M"); p.t(57, 23, ".").t(57, 24, ".").t(57, 35, ".").t(57, 36, ".")
     p.t(39, 29, "G").t(43, 29, "N").t(60, 17, "G").t(64, 17, "G").t(60, 29, "E").t(65, 29, "G")
     for x in (38, 40, 42, 44): p.t(x, 32, "u")
@@ -228,6 +259,15 @@ def dona_palazzo():
                 "s": dict(item=F.counter("stone", (250, 250, 246), ["bread", "glasses", "cake"], hgt=13)),
                 "o": dict(item=F.lamp("black5"), walk=True), "Y": dict(item=F.plant("ficus"))},
         labels={"1": "La Doña · Raum C", "2": "La Doña · Ziegelraum", "3": "La Doña", "4": "Bar", "7": "Il Palazzo", "8": "Il Palazzo · großer Raum", "9": "Il Palazzo · Nebenraum"})
+    for zid, name, kind, rect, tags in (
+            ("la-dona-c", "La Doña · Raum C", "restaurant", (8, 3, 15, 16), ("tische", "mexikanisch")), ("la-dona-b", "La Doña · Ziegelraum", "restaurant", (1, 17, 16, 30), ("tische", "mexikanisch", "kamin")),
+            ("la-dona-a", "La Doña · Raum an der Bar", "restaurant", (9, 31, 23, 38), ("tische", "mexikanisch")), ("bar", "Bar von La Doña und Il Palazzo", "bar", (24, 31, 36, 38), ("bar", "eingang")),
+            ("il-palazzo-bar", "Il Palazzo · Raum an der Bar", "restaurant", (37, 31, 44, 37), ("tische", "italienisch")),
+            ("il-palazzo-saal", "Il Palazzo · großer Raum", "restaurant", (45, 31, 56, 45), ("tische", "italienisch")),
+            ("il-palazzo-flur", "Il Palazzo · Flur an der Küche", "halle", (54, 22, 57, 30), ("kuechenzugang",)),
+            ("il-palazzo-nord", "Il Palazzo · Nebenraum Nord", "restaurant", (58, 19, 67, 27), ("tische", "italienisch")),
+            ("il-palazzo-ost", "Il Palazzo · Nebenraum Ost", "restaurant", (57, 31, 67, 38), ("tische", "italienisch", "anrichte"))):
+        room_.zone(zid, name, kind, rect, *tags)
     return room_
 
 
