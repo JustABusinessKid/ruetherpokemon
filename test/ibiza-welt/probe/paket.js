@@ -46,6 +46,9 @@ export default {
     // Wächter mit Blick im Personalgang; im Wasser schwimmt jemand
     { id: 'probe-waechter', name: 'Aufsicht', tags: ['aufsicht'], look: { hemd: '#28282F', hand: 'klemmbrett' }, tag: [{ von: '05:30', ort: 'personal.gang' }] },
     { id: 'probe-schwimmer', look: {}, tag: [{ von: '05:30', weg: true }, { von: '10:00', ort: 'pool-palace', im: 'wasser', als: { bewegt: 'winkt' } }, { von: '18:00', weg: true }] },
+    // Tier an seinem festen Platz: kommt her, wenn die Gruppe ein Brötchen hat, sonst läuft es weg
+    { id: 'probe-katze', name: 'Katze', look: { hemd: '#8A5D36', hose: '#8A5D36', haut: '#8A5D36' }, tags: ['tier'], tag: [{ von: '05:30', ort: 'lieferhof', platz: 'katze' }],
+      nah: [{ wenn: { hat: 'probe-brot' }, r: 5, kommt: true, sagt: 'Miau.', einmal: 'besuch', wirkung: { effekt: { art: 'steigt', was: 'herz' } } }, { r: 2.5, flieht: 6, einmal: 'besuch' }] },
   ],
   // Schlange: Stellplätze vom Kopf weg; ab „ab“ ist alle „takt“ Urlaubsminuten der Nächste dran
   schlangen: { 'probe-la-sal': { kopf: { ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }, ort: 'la-sal-terrasse', ab: '07:00', takt: 2 } },
@@ -114,6 +117,8 @@ export default {
     // das eigene Zimmer: schlafen beendet den Urlaubstag; die Minibar; schwimmen im Pool
     { id: 'probe-bett', ort: '@zimmer', platz: 'bett', name: 'Bett', zeichen: 'bett', rede: [{ sagt: 'Dein Bett. Frisch gemacht, Handtuch-Schwan inklusive.', wahl: [{ text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett.', wirkung: { schlafe: true, tagebuch: 'Früh ins Bett.' } }, { text: 'Mittagsschlaf', tun: { aktivitaet: 'probe-nickerchen' } }, { text: 'Noch nicht' }] }] },
     { id: 'probe-becken', ort: 'pool-palace', platz: 'einstieg', i: 2, name: 'Einstieg', zeichen: 'tropfen', wenn: { wetter: 'schoen' }, tun: { aktivitaet: 'probe-schwimmen' } },
+    // reine Kulisse ohne Antippen: ein Ding steht da (hier nur nach der Flut)
+    { id: 'probe-sandsack', karte: 'out', at: [66, 43], passiv: true, wenn: { wetter: 'nachflut' }, zeichne: { form: 'tasche', farbe: '#C9A24A' } },
     { id: 'probe-aufzug', ort: 'lobby-palace.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', tun: { wirkung: { versetze: { ort: '@zimmer', platz: 'balkon' } }, sagt: 'Dritter Stock. Oder so.' } },
   ],
 

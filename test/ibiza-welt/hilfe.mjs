@@ -164,7 +164,7 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
     assert.ok(f.tag.some(e => !e.wenn && minuten(e.von) === TAG0), `${was}: um 05:30 braucht es einen Eintrag ohne Bedingung (sonst hängt die Figur bei falschem Wetter in der Luft)`);
     if (f.rede) rede(f, was);
     if (f.look?.hand) assert.ok(DING_FORM[f.look.hand], `${was}: Ding-Form „${f.look.hand}“ gibt es nicht`);
-    for (const N of f.nah || []) { bedingung(N.wenn, `${was} nah`); wirkung(N.wirkung, `${was} nah`); assert.ok(N.sagt || N.wirkung, `${was}: nah ohne sagt und ohne wirkung`); assert.ok([undefined, 'tag', 'immer', 'besuch'].includes(N.einmal), `${was}: nah.einmal ${N.einmal}`); }
+    for (const N of f.nah || []) { bedingung(N.wenn, `${was} nah`); wirkung(N.wirkung, `${was} nah`); assert.ok(N.sagt || N.wirkung || N.kommt || N.flieht, `${was}: nah ohne sagt, wirkung, kommt und flieht`); assert.ok([undefined, 'tag', 'immer', 'besuch'].includes(N.einmal), `${was}: nah.einmal ${N.einmal}`); }
     for (const z of f.plausch || []) { const zeilen = Array.isArray(z) ? z : z.zeilen; assert.ok(Array.isArray(zeilen) && zeilen.length >= 2 && zeilen.every(t => typeof t === 'string'), `${was}: plausch braucht mindestens zwei Zeilen`); if (!Array.isArray(z)) bedingung(z.wenn, `${was} plausch`); }
     if (/stefan/.test(f.id)) walk(f, (k, v, wo) => { if (typeof v === 'string') assert.ok(!GERUCH.test(v), `${wo}: Stefan redet nie über Viktors Geruch`); for (const s of arr(v)) if (typeof s === 'string') assert.ok(!GERUCH.test(s), `${wo}: Stefan redet nie über Viktors Geruch`); });
   }
@@ -190,7 +190,8 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   // Punkte: auffindbar, mit Folge
   for (const p of mein(REG.punkte)) {
     assert.ok(p.at || ortDa(p.ort || '') && !/^(kind|tag):/.test(p.ort), `Punkt ${p.id}: ort oder at nötig`);
-    assert.ok(p.tun || p.rede || p.schirm, `Punkt ${p.id}: tun, rede oder schirm nötig`);
+    assert.ok(p.tun || p.rede || p.schirm || (p.passiv && (p.bild || p.zeichne?.form)), `Punkt ${p.id}: tun, rede oder schirm nötig (oder passiv: true mit bild bzw. zeichne.form als reine Kulisse)`);
+    if (p.zeichne?.form) assert.ok(DING_FORM[p.zeichne.form], `Punkt ${p.id}: Ding-Form „${p.zeichne.form}“ gibt es nicht`);
     if (p.rede) rede(p, `Punkt ${p.id}`);
     if (p.platz && echterOrt(p.ort)) assert.ok(stellen(p.ort, p.platz, p.was).length > (p.jede ? 0 : p.i ?? 0), `Punkt ${p.id}: Ort ${p.ort} hat keine Stelle ${p.platz}${p.was ? ` (${p.was})` : ''} Nr. ${p.i ?? 0}`);
     if (p.jede) assert.ok(p.platz && echterOrt(p.ort), `Punkt ${p.id}: jede braucht ort und platz`);

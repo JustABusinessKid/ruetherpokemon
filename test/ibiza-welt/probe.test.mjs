@@ -533,3 +533,27 @@ test('Tageslicht auch innen (je nach Raum), das Dach liegt unter freiem Himmel; 
   T.welt.stelle({ wetter: 'schoen' }); assert.deepEqual([weatherAt(Date.now()).phase, weatherAt(Date.now()).rain], ['clear', 0]);
   setWetter(null);
 });
+
+test('Tiere und Kulisse: die Katze kommt, wenn man ein Brötchen hat, sonst läuft sie weg; Dinge als Kulisse sind nicht antippbar', () => {
+  const T = frisch(), v = T.view('out', 60, 36), abstand = () => { const [x, y] = wo(T, 'probe-katze'); return Math.hypot(x - v.u.x, y - v.u.y); };
+  T.welt.stelle({ zeit: '12:00', flag: { 'probe-ausweis': true } }); T.welt.takt(16);
+  const [kx, ky] = wo(T, 'probe-katze');
+  assert.ok(K.stellen('lieferhof', 'katze').some(p => p[0] === kx && p[1] === ky), 'an ihrem festen Platz aus dem Ortsverzeichnis');
+  v.u.x = kx + 2; v.u.y = ky; laufe(T, 0.6);
+  const d0 = abstand(); laufe(T, 3);
+  assert.ok(abstand() > d0 + 2, `ohne Brötchen läuft sie weg (${d0.toFixed(1)} → ${abstand().toFixed(1)})`);
+  v.u.x = 60; v.u.y = 36; laufe(T, 12);
+  assert.deepEqual(wo(T, 'probe-katze'), [kx, ky], 'und kommt später zurück an ihren Platz');
+  K.gib(T.welt.stand, 'probe-brot', 1);
+  v.u.x = kx + 4; v.u.y = ky; laufe(T, 0.6);
+  assert.ok(T.welt.blasen.some(b => b.text === 'Miau.') && T.welt.effekte.some(e => e.was === 'herz'));
+  laufe(T, 3);
+  assert.ok(abstand() < 2, 'mit Brötchen kommt sie her');
+  male(v, { x0: 50, y0: 28, x1: 85, y1: 50 });
+  // Kulisse: nur nach der Flut, kein Tipp
+  assert.equal(T.welt.punkt('probe-sandsack'), null);
+  T.welt.stelle({ wetter: 'nachflut' }); T.welt.takt(16);
+  v.u.x = 60; v.u.y = 36;
+  assert.equal(v.ebene.tipp(66.5, 43.5), false, 'ein Tipp darauf ist ein normaler Laufbefehl');
+  male(v, { x0: 50, y0: 28, x1: 85, y1: 50 });
+});

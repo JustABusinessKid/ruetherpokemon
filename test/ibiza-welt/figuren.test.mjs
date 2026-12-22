@@ -221,7 +221,7 @@ test('Leistung: 3.000 Figuren kosten je Bild im Mittel weniger als 2 ms (nur rec
   };
   const spiel = messe(16), hetze = messe(25_000); // wie im Spiel (60 Bilder je Sekunde) und als Härtetest (jedes Bild fünf Urlaubsminuten weiter, lauter Planwechsel)
   assert.ok(spiel.gesehen > 50, `es ist jemand im Bild (${spiel.gesehen.toFixed(0)} Figuren)`);
-  // gemessen: 0,4 ms im Spiel, 1,6 ms im Härtetest. Die Schranken lassen Luft für einen ausgelasteten Rechner (lastabhängig: einzeln nachprüfen).
+  // gemessen: 0,5 ms im Spiel, 1,8 ms im Härtetest. Die Schranken lassen Luft für einen ausgelasteten Rechner (lastabhängig: einzeln nachprüfen).
   assert.ok(spiel.mittel < 2, `im Spiel im Mittel ${spiel.mittel.toFixed(2)} ms je Bild`);
   assert.ok(hetze.mittel < 8, `im Härtetest im Mittel ${hetze.mittel.toFixed(2)} ms je Bild`);
 });

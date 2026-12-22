@@ -401,7 +401,7 @@ export function sichtbar(W, L, karte, v, budget = { n: 3 }, meide = null) {
     if (!p || p.karte !== karte || (v && (p.x < v.x0 || p.x > v.x1 || p.y < v.y0 || p.y > v.y1))) continue;
     out.push({ fig, p });
   }
-  if (v && out.length < 400) weicheAus(W.N.G[karte], out, meide);
+  if (v && out.length <= 160) weicheAus(W.N.G[karte], out, meide); // ponytail: im Gedränge (mehr als 160 im Bild) spart sich das Ausweichen; Raster je Figur zwischenspeichern, falls das je stört
   return out;
 }
 const ENG = 0.62;
