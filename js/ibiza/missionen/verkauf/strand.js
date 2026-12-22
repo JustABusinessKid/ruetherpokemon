@@ -209,6 +209,7 @@ function bier(st, u, o, ev) {
 // ---------- Anzeige ----------
 const MARKE = { kauft: ['kauft', 'GREEN'], petzt: ['petzt', 'RED'], zurueck: ['bringt zurück', 'AMBER'], still: ['schleckt Eis', 'PINK'] };
 export const bild = {
+  tippbar: o => !(o.gast && (o.count || o.typ === 'still' || o.unterwegs)), // Erledigte fangen keine Tipps auf den Sand daneben ab
   bilder: [A('wallet'), A('haufen'), A('eis'), 'q-dose', ...Object.values(GAESTE).map(g => bildVon(g[0]))],
   leiste: st => ({ text: `Lager ${st.hv.lager} · Beschlagnahmt ${st.hv.weg}`, k: st.hv.lager / H.lager, low: H.lager - st.hv.weg - H.ziel < H.trage }),
   knopf: (st, u) => (traegt(u) ? { text: `Eingraben (${traegt(u)})`, cmd: { was: 'graben' } } : null),

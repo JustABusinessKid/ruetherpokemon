@@ -358,7 +358,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return best; }
     for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : 8); }
     for (const e of st.enemies) { if (e.gone) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o) && st.mission.bild?.tippbar?.(o) !== false /* ibiza:missionen */) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor

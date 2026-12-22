@@ -49,7 +49,8 @@ test('Unlimited Credits: Jede Tüte hängt an der Spur, im festen Abstand; Abgab
   let vor = u; for (const b of t) { const d = Math.hypot(b.x - vor.x, b.y - vor.y); assert.ok(d > 0.4 && d < 1.05, `Abstand ${d}`); vor = b; }
   assert.equal(st.objective.done, 0, 'erst die Abgabe zählt');
   const C = ch(st, 'C'); assert.ok(bis(st, nutze(C), () => st.zug.da === 4, log)); assert.equal(st.zug.tueten.length, 0); assert.equal(st.objective.done, 4);
-  kaufe(st, ['g'], log); assert.equal(tick(st, 0, [nutze(C)()])[0].type, 'fail');
+  kaufe(st, ['g'], log); const da = C.wegBis; assert.ok(da > st.time);
+  tick(st, 0, [nutze(C)()]); assert.ok(bis(st, null, () => st.zug.da === 5, log), 'sie wartet an der Tür, ein Tipp genügt'); assert.ok(st.time >= da && log.some(e => e.was === 'gleich'));
 });
 
 test('Unlimited Credits: Wer hineinläuft, wirft ab dieser Stelle alles um; die Ware ist wieder im Regal, Chaos steigt', () => {
@@ -105,7 +106,7 @@ export function bot(variantId, seed, lang = 5, blind = false) {
   };
   const RUNDE = [[7, 8], [12, 11], [15, 11], [16, 8], [12, 5], [7, 5]]; let k = 0;
   while (!st.over) {
-    const S = st.zug, t0 = st.time, genug = st.enemies.some(e => e.type === 'iw-maita') ? lang - 1 : lang, R = st.objs.filter(o => o.regal && !o.done), tuer = ['C', 'V'].map(c => ch(st, c)).filter(o => o.cdUntil <= st.time);
+    const S = st.zug, t0 = st.time, genug = st.enemies.some(e => e.type === 'iw-maita') ? lang - 1 : lang, R = st.objs.filter(o => o.regal && !o.done), tuer = ['C', 'V'].map(c => ch(st, c)).filter(o => !(o.wegBis > st.time));
     const ziele = S.da >= S.ziel.at(-1) ? [ch(st, 'q')] : S.tueten.length >= genug || (!R.length && S.tueten.length) ? tuer : R, n = S.tueten.length, da = S.da;
     // steht der eigene Zug im Weg, nimmt er ein anderes Ziel oder dreht erst eine Runde
     let los = null;

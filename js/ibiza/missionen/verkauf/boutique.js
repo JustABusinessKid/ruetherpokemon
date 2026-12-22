@@ -122,7 +122,12 @@ export const regeln = {
     if (o.ch === 'C' || o.ch === 'V') {
       const n = S.tueten.length;
       if (!n) return true;
-      S.tueten = []; S.da += n; o.cdUntil = st.time + st.legend[o.ch].pause;
+      if (o.wegBis > st.time) { // noch oben: Ramona bleibt an der Tür stehen und versucht es gleich wieder
+        if (S.wartet !== o.wegBis) { S.wartet = o.wegBis; melde(ev, 'gleich', E.mid(o), {}); }
+        u.intent = { kind: 'interact', obj: o.id, range: E.REACH, near: E.REACH };
+        return true;
+      }
+      S.tueten = []; S.da += n; o.wegBis = st.time + st.legend[o.ch].pause;
       if (n >= Z.trink) st.meter = Math.max(0, st.meter - Z.trinkgeld);
       melde(ev, 'ab', E.mid(o), { unit: u.i, n, wer: o.ch === 'C' ? 'christian' : 'viktor', trink: n >= Z.trink, sagt: ABGABE[o.ch][Math.floor(st.rng() * ABGABE[o.ch].length) % ABGABE[o.ch].length] });
       if (S.welle < WELLEN && S.da >= S.ziel[S.welle - 1]) welle(st, ev, E);
@@ -193,7 +198,8 @@ const TUETE = ['tuete-a', 'tuete-b', 'tuete-c'];
 const glatt = new WeakMap(); // Tüte → gezeichnete Stelle (zwischen zwei Logik-Schritten weich)
 export const bild = {
   gesichter: ['christian', 'viktor', 'maita'],
-  bilder: [...TUETE.map(A), ...new Set(Object.values(REGALE).map(r => A(r[0])))],
+  tippbar: o => !(o.regal && o.done), // leere Regale fangen keine Tipps auf den Boden daneben ab
+  bilder: [...['verkaeuferin', 'kundin', 'touristin', 'tourist'].map(A), ...TUETE.map(A), ...new Set(Object.values(REGALE).map(r => A(r[0])))],
   leiste: st => ({ text: 'Chaos im Laden', k: st.meter, low: st.meter >= 0.6 }),
   objekt(o, x, y, V) {
     const st = V.st;
@@ -207,7 +213,7 @@ export const bild = {
       return true;
     }
     if (o.ch === 'C' || o.ch === 'V') {
-      const weg = o.cdUntil - st.time, wer = o.ch === 'C' ? 'christian' : 'viktor';
+      const weg = (o.wegBis || 0) - st.time, wer = o.ch === 'C' ? 'christian' : 'viktor';
       V.shadow(x, y + 13, 24);
       if (weg > 0) { V.label(x, y, `${Math.ceil(weg / 1000)} s`, V.PAPER, 15); V.label(x, y + 16, 'bringt hoch', V.PAPER, 10); return true; }
       if (st.zug.tueten.length) V.circle(x, y, 22 + Math.sin(V.rt / 200) * 2, V.GREEN, 0.12);
@@ -247,8 +253,9 @@ export const bild = {
         V.text(at, `${e.n} ${e.n === 1 ? 'Tüte' : 'Tüten'} umgeworfen!`, V.RED, 16, 1700);
         if (e.enemy >= 0) V.say({ e: e.enemy }, e.sagt, 2600); else V.say({ u: 0 }, 'Meine eigenen Tüten! Wer hat die da hingestellt?', 2600);
         V.ton('glas'); V.puls(); V.haptic([60, 40, 60]); break;
+      case 'gleich': V.text(at, 'Gleich wieder da', V.PAPER, 13, 1600); break;
       case 'wartet': V.text({ e: e.enemy }, 'Moment …', V.AMBER, 13, 1500); break;
-      case 'maita': V.say({ e: e.enemy }, e.sagt, 3200); V.text(at, 'Maita nimmt die letzte Tüte!', V.RED, 14, 1800); V.ton('steal'); break;
+      case 'maita': V.say({ e: e.enemy }, e.sagt, 3200); V.text(at, 'Maita schnappt zu!', V.RED, 14, 1800); V.ton('steal'); break;
       case 'welle': V.msg(e.text, 4200); for (const i of e.enemies) V.ring(V.st.enemies[i].x, V.st.enemies[i].y, 1.4, V.AMBER, 900); V.ton('quest'); break;
       case 'kasse': V.msg('Alle Regale leer. Fehlt nur noch der Laden selbst: ab zur Kasse!', 3600); V.ton('levelup'); break;
       case 'laden': V.say({ u: e.unit }, e.sagt, 4000); V.text(at, 'GENEHMIGT!', V.GOLD, 24, 2200); V.burst(e.x, e.y - 0.5, 30, { colors: [V.GOLD, V.PAPER, V.PINK], speed: 120, up: 90, ms: 1200 }); V.ton('win'); break;
@@ -272,8 +279,8 @@ export const enemies = {
 
 const REG = ch => ({ art: A(REGALE[ch][0]), name: REGALE[ch][1], ms: 1200, quiet: true, n: 99 });
 export const credits = buehne('shop', {
-  id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 600_000,
-  regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.004 },
+  id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 0.5, unitScale: 1.4,
+  regeln, bild, meter: { label: 'Chaos im Laden', decay: 0.005 },
   objective: { type: 'regel', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
   intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste. Christian und Viktor bringen alles aufs Zimmer.',
   hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um, geht zurück ins Regal und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links); sechs auf einmal senken das Chaos. Maita schnappt sich die letzte Tüte, der Spiegel lenkt sie ab, die Durchsage lockt alle nach vorn. Drei Lieferungen, dann die Kasse.',
@@ -307,7 +314,7 @@ export const credits = buehne('shop', {
       { type: 'iw-kundin', at: [6, 5], dir: 0, patrol: [[6, 5, 5000, 90], [6, 9, 5000, 90]] },
     ],
     wellen: { 2: [{ type: 'iw-maita', at: [2, 8], dir: 0, patrol: [[2, 8, 2500], [12, 8, 2500], [12, 5, 2500]] }],
-      3: [{ type: 'iw-touristin', at: [2, 8], dir: 0, patrol: [[2, 8, 3000, 0], [16, 8, 3000, 90]] }, { type: 'iw-touristin', at: [12, 13], dir: 0, patrol: [[12, 13, 3000, 270], [7, 10, 3000, 0], [7, 3, 3000, 90], [17, 3, 3000, 90]] }, { type: 'iw-tourist', at: [8, 9], dir: 270, patrol: [[8, 9, 3500, 270], [13, 5, 3500, 0], [2, 5, 3500, 90]] }] },
+      3: [{ type: 'iw-touristin', at: [2, 8], dir: 0, patrol: [[2, 8, 3000, 0], [16, 8, 3000, 90]] }, { type: 'iw-tourist', at: [8, 9], dir: 270, patrol: [[8, 9, 3500, 270], [13, 5, 3500, 0], [2, 5, 3500, 90]] }] },
     sagt: { 2: 'Zweite Lieferung: alle Regale wieder voll. Und Maita Krämer steht in der Tür.', 3: 'Letzte Lieferung, doppelt so groß! Und draußen hält ein Reisebus.' },
   }, {
     id: 'bus', name: 'Der Reisebus steht draußen', desc: 'Vierzig Minuten Aufenthalt, und alle wollen in die Boutique. Die Gänge sind von Anfang an voll. Dafür kommt Maita erst, wenn der Bus wieder weg will.',
