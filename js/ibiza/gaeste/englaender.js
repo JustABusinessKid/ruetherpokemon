@@ -13,7 +13,7 @@ const LIEGT = ['liegt rot in der Sonne', 'liegt am ersten Tag noch weiß in der 
 const TUCH_FOLGE = { gib: { handtuch: 1 }, ruf: { englaender: -3 }, merkeBei: { [E]: { tuch: '+1' } }, einmal: 'gaeste-tuch-heute', zaehle: 'gaeste-tuch' };
 // Das angetippte Handtuch verschwindet für heute (derselbe Merker, den der Rahmen beim Einstecken über das Platz-Blatt setzt)
 const tuchWeg = k => { const id = k.f?.ablage?.id; if (id) k.s.einmal[`ab:${id}`] = k.l.tag; };
-const HANDTUCH = { form: 'handtuch', bis: '17:30', name: 'Handtuch der Engländer',
+const HANDTUCH = { form: 'handtuch', farbe: '#B03B2B', bis: '17:30', name: 'Handtuch der Engländer',
   nimm: { knopf: 'Einstecken', sagt: 'Ein Handtuch mehr. Irgendwo zählt jemand nach.', wirkung: TUCH_FOLGE },
   rede: [{ sagt: ['Ein Handtuch mit Löwenwappen. Es liegt seit sechs hier. Sein Besitzer liegt woanders.', 'Ein Handtuch. Sorgfältig ausgebreitet, an allen vier Ecken beschwert. Von wem, sieht man nicht.', 'Reihe eins, bester Blick. Reserviert von jemandem, der gerade schläft.'], wahl: [
     { text: 'Einstecken', sagt: 'Ein Handtuch mehr. Irgendwo zählt jemand nach.', wirkung: [{ wirkung: TUCH_FOLGE }, { wirkung: tuchWeg }] },
@@ -43,8 +43,8 @@ const VOR = [
       gut: { sagt: 'Must’ve been them lot from the other pool. Typical.', wirkung: { einmal: 'gaeste-tuch-geklaert' } },
       schlecht: { sagt: 'Right. I’m telling the pool lad. He likes a chat.', wirkung: { ruf: { englaender: -3 }, einmal: ['gaeste-tuch-geklaert', 'gaeste-verpfiffen'], tagebuch: 'Die Engländer haben uns beim Poolboy verpfiffen. Wegen eines Handtuchs.' } } }] },
   // Jemand hat diese Woche ihr Handtuch weggeräumt (das Paket liegen merkt es an der Figur: liege)
-  { id: 'geraeumt', wenn: { merk: { [`${E}.liege`]: 1 } }, einmal: 'tag', sagt: 'Someone moved me towel this week. Tall. German. Looked a lot like you.', wahl: [
-    { text: 'Ein Dosenbier, und wir reden nicht mehr davon', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'What towel. Cheers.', wirkung: { merkeBei: { [E]: { liege: 0, bier: '+1' } }, ruf: { englaender: 3 } } },
+  { id: 'geraeumt', wenn: { eins: [{ merk: { [`${E}.liege`]: 1 } }, { merk: { [`${E}-wi.liege`]: 1 } }] }, einmal: 'tag', sagt: 'Someone moved me towel this week. Tall. German. Looked a lot like you.', wahl: [
+    { text: 'Ein Dosenbier, und wir reden nicht mehr davon', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'What towel. Cheers.', wirkung: { merkeBei: { [E]: { liege: 0, bier: '+1' }, [`${E}-wi`]: { liege: 0 } }, ruf: { englaender: 3 } } },
     { text: 'Die Liege war frei.', sagt: 'It had a towel on it. That’s the law.', wirkung: { ruf: { englaender: -1 } } }] },
   { id: 'gruss', wenn: { merk: { [`${E}.gruss`]: 1 } }, einmal: 'tag', sagt: 'Someone left a tinny under me towel. That you? Absolute legend.', wirkung: { merkeBei: { [E]: { gruss: 0 } }, laune: 3 }, wahl: WAHL },
   { id: 'stamm', wenn: { merk: { [`${E}.bier`]: 4 } }, einmal: 'tag', sagt: 'It’s the beer German! Lads! Make room!', wirkung: { laune: 3 }, wahl: WAHL },
@@ -104,11 +104,11 @@ const PALACE = { pool: 'pool-palace', bar: 'bossa', kneipe: 'xtra-time', regen: 
 const WHITE = { pool: 'pool-white-island', bar: 'olivera', kneipe: 'savina.savina', regen: { ort: 'savina.halle', tut: 'wartet bei Regen in der Halle auf besseres Wetter', sag: ['Forecast says sun. Forecast’s a liar.', 'We’ve got cards. Nobody knows the rules.'] }, essen: 'sa-prunera', abendessen: 'sa-prunera', terrasse: 'sa-figuera',
   shop: 'shop-wi.regale', vor: 'first-wine-terrasse', heimweg: 'vorfahrt-white-island', sammel: 'vorfahrt-white-island' };
 
-const gruppe = (id, n, P, x = {}) => figur({ id, n, versatz: 20, tags: ['englaender', 'gast'], look: { hemd: '#FFFFFF' }, plan: plan(P), vor: VOR, wahl: WAHL, nah: NAH, plausch: PLAUSCH,
+const gruppe = (id, n, P, x = {}) => figur({ id, name: 'Engländer', n, versatz: 20, tags: ['englaender', 'gast'], look: { hemd: '#FFFFFF' }, plan: plan(P), vor: VOR, wahl: WAHL, nah: NAH, plausch: PLAUSCH,
   ueberall: [{ ...ALARM, ort: P.sammel }], sonst: 'All right?', ...x });
 
 // Junggesellen: sieben in rosa Hemden, immer zusammen. Schlafen morgens am Strand, trinken ab mittags aus Eimern.
-const JGA = figur({ id: 'gaeste-junggesellen', n: 7, zusammen: true, tags: ['englaender', 'gast', 'jga'], look: { hemd: '#F28FB0', hut: 'kappe' }, vor: VOR, wahl: WAHL, nah: NAH, sonst: 'Stag do, mate. Don’t ask.',
+const JGA = figur({ id: 'gaeste-junggesellen', name: 'Junggeselle', n: 7, zusammen: true, tags: ['englaender', 'gast', 'jga'], look: { hemd: '#F28FB0', hut: 'kappe' }, vor: VOR, wahl: WAHL, nah: NAH, sonst: 'Stag do, mate. Don’t ask.',
   plausch: [['Where’s Gary?', 'Which Gary?'], ['Who’s got the room key?', 'Who’s got the room?'], ['He’s getting married Saturday.', 'Does she know what he’s like?', 'That’s why it’s Saturday. Before she finds out.']],
   ueberall: [{ ...ALARM, ort: 'vorfahrt-palace' }, { wenn: { ereignis: 'weltlauf-jga' }, ort: 'xtra-time-terrasse', als: { hand: 'krug', bewegt: 'jubelt', rot: 0.8 }, tut: 'feiert den Junggesellenabschied', sag: ['GARY! GARY! GARY!', 'He’s tied to a sunbed somewhere. It’s tradition.'] }],
   plan: [

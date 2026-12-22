@@ -6,7 +6,11 @@ import { lage, stelle, setWetter } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { KARTEN, fakeG } from './hilfe.mjs';
 import probe from './probe/paket.js';
+import { nurRahmen } from './gaeste-nur-rahmen.mjs'; // ibiza:gaeste
 
+// >>> ibiza:gaeste  Warum: Diese Tests prüfen den Rahmen mit dem Probe-Paket allein; die Inhalte der echten Pakete sitzen sonst auf denselben Stühlen.
+nurRahmen();
+// <<<
 K.installiere(probe);
 const T0 = Date.UTC(2027, 7, 3, 9, 0), N = F.baueNetz(KARTEN);
 // plus in echten ms: 5000 ms sind eine Urlaubsminute

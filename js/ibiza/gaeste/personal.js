@@ -53,7 +53,7 @@ const K_NAH = [
   { r: 2.5, sagt: gruss, einmal: 'tag' }];
 const K_PLAUSCH = [['Tisch neun will die Rechnung.', 'Wir haben keine Rechnungen.', 'Sag du es ihm.'], ['Wie viele noch?', 'Zweihundert Gedecke.', 'Und danach?', 'Abendessen.'], ['Wer hat die Fünf?', 'Die Fünf ist seit Dienstag beleidigt.'],
   { wenn: { ereignis: 'gastro-tor' }, zeilen: ['Tor.', 'Ich hole den Wischer.'] }, { wenn: { wetter: 'regen' }, zeilen: ['Alle kommen rein.', 'Alle. Gleichzeitig. Nass.'] }];
-const kellner = (id, n, x) => figur({ id, n, versatz: x.versatz ?? 10, tags: ['personal', 'kellner'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'tablett', hut: '', ...x.look }, vor: K_VOR, wahl: K_WAHL, nah: K_NAH, plausch: K_PLAUSCH, sonst: 'Sofort.',
+const kellner = (id, n, x) => figur({ id, name: 'Kellner', n, versatz: x.versatz ?? 10, tags: ['personal', 'kellner'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'tablett', hut: '', ...x.look }, vor: K_VOR, wahl: K_WAHL, nah: K_NAH, plausch: K_PLAUSCH, sonst: 'Sofort.',
   ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'zählt beim Feueralarm die Gäste durch', ['Zweihundertvierzig. Einer fehlt. Der sitzt noch am Buffet, wetten.', 'Bitte Ruhe bewahren. Und die Teller stehen lassen. Die TELLER stehen lassen.']), ...(x.ueberall || [])], plan: x.plan });
 // Teildienst im Restaurant: Frühstück, mittags draußen, Zimmerstunde, Abendessen
 const teildienst = R => [
@@ -155,7 +155,7 @@ const B_NAH = [
   { wenn: { merk: { [`${BK}.tip`]: 2 } }, r: 3, sagt: 'Mein Lieblingsgast! Wie immer?', einmal: 'tag' },
   { r: 2.5, sagt: ['Was darf es sein?', 'Hola! Durst?'], einmal: 'tag' }];
 const B_PLAUSCH = [['Eis ist alle.', 'Um elf?', 'Engländer.'], ['Wie viele Schirmchen haben wir noch?', 'Vierhundert.', 'Das reicht bis vier.']];
-const bar = (id, n, B) => figur({ id, n, versatz: 0, tags: ['personal', 'kellner', 'barkeeper'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hand: 'glas', hut: '' }, wahl: B_WAHL, nah: B_NAH, plausch: B_PLAUSCH, sonst: 'Sofort!',
+const bar = (id, n, B) => figur({ id, name: 'Barkeeper', n, versatz: 0, tags: ['personal', 'kellner', 'barkeeper'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hand: 'glas', hut: '' }, wahl: B_WAHL, nah: B_NAH, plausch: B_PLAUSCH, sonst: 'Sofort!',
   ueberall: [alarm(B.sammel || 'vorfahrt-palace', 'steht beim Feueralarm am Sammelplatz und zählt Flaschen', 'Die Bar ist unbewacht. Das ist der eigentliche Notfall.')],
   plan: [WEG('05:30'), UMZ(hhmm(minuten(B.von) - 20)),
     ...(B.draussen ? wetter(B.von, { ort: B.ort, platz: 'personal', was: B.was, tut: 'mixt an der Bar', sag: B.sag }, { ort: 'personal.lager', tut: 'zählt bei Regen im Lager Flaschen', sag: 'Die Poolbar hat bei Regen zu. Ich zähle Flaschen. Es sind viele. Ich zähle langsam.' })
@@ -196,7 +196,7 @@ const KO_NAH = [
   { wenn: { zustand: 'hungrig' }, r: 3, sagt: 'Der Magen von dem da knurrt lauter als meine Abzugshaube.' },
   { wenn: { merk: { [`${KO}.lob`]: 2 } }, r: 3, sagt: 'Mein Fan! Heute gibt es etwas Besonderes.', einmal: 'tag' },
   { r: 2.5, sagt: ['Heiß! Vorsicht!', 'Frisch aus der Pfanne!'], einmal: 'tag' }];
-const koch = (id, n, C) => figur({ id, n, versatz: 0, tags: ['personal', 'koch'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hut: '', hand: 'teller' }, wahl: KO_WAHL, nah: KO_NAH, sonst: 'Gleich. Es brennt an.',
+const koch = (id, n, C) => figur({ id, name: id === 'gaeste-spueler' ? 'Spüler' : 'Koch', n, versatz: 0, tags: ['personal', 'koch'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hut: '', hand: 'teller' }, wahl: KO_WAHL, nah: KO_NAH, sonst: 'Gleich. Es brennt an.',
   plausch: [['Salz?', 'War schon drin.', 'Dann noch mal.'], ['Wie viele Eier noch?', 'Sechs Paletten.', 'Das reicht bis neun.'], ['Wer hat den Koriander bestellt?', 'Keiner. Er ist einfach da. Wie immer.']],
   ueberall: [alarm(C.sammel || 'lieferhof', 'steht beim Feueralarm im Hof', 'Ich war es nicht. Diesmal wirklich nicht.')], plan: C.plan });
 const KOECHE = [
@@ -263,7 +263,7 @@ const PU_FLUT = (ort, sag) => ({ wenn: { wetter: 'nachflut' }, ort, als: { hand:
 function putz(fl, i) {
   const paare = tuerPaare(fl), nr = fl.slice(5), a = i ? `${PU}-${nr}` : PU, b = `${PU}-${nr}b`, wi = +nr >= 6000, halle = `${fl}.halle`, flur = `${fl}.flur`;
   const gang = (von, takt, liste, x) => liste.map((p, k) => ({ von: hhmm(minuten(von) + k * takt), ort: flur, platz: 'zimmertuer', was: p, ...x }));
-  const gemein = { tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hut: '' }, vor: PU_VOR(fl), wahl: PU_WAHL(fl), nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Gleich, guapo.',
+  const gemein = { name: 'Putzkolonne', tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hut: '' }, vor: PU_VOR(fl), wahl: PU_WAHL(fl), nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Gleich, guapo.',
     ueberall: [PU_FLUT(wi ? 'savina.halle' : 'lobby-palace.eingang', ['Das Wasser will raus. Ich helfe ihm. Seit einer Stunde.', 'Marmor und Schlamm. Ich hatte gestern erst poliert.']),
       alarm(wi ? 'vorfahrt-white-island' : 'vorfahrt-palace', 'steht beim Feueralarm am Sammelplatz', 'Sechzehn Zimmer leer. Ich habe an jede Tür geklopft. Die Zehn hat nicht aufgemacht.')] };
   const zimmer = { als: { hand: 'besen' }, tut: 'macht die Zimmer', sag: ['Sechzehn Zimmer bis elf. In jedem liegt ein nasses Handtuch auf dem Boden. In jedem.', 'In der Minibar fehlen drei Wasser. Auf dem Balkon stehen drei Flaschen. Zufall.', 'Ich klopfe dreimal. Wer dann noch schläft, kriegt frische Handtücher vor die Tür.'] };
@@ -286,8 +286,8 @@ function putz(fl, i) {
       { von: '14:10', ort: halle, als: { hand: 'besen' }, tut: 'fegt die Halle', sag: 'Die Halle fege ich zuletzt. Dann kommt einer mit Sandschuhen. Jeden Tag derselbe.' },
       WEG('14:45')] }),
     // der Putzwagen fährt mit: steht an der Tür gegenüber, ist selbst ansprechbar (frisches Handtuch, mit Risiko)
-    { id: `${a}-wagen`, name: 'Putzwagen', tags: ['putzwagen'], look: {}, tag: [WEG('05:30'), { von: '07:30', mit: a, als: { form: 'wagen', farbe: '#3FC1B0' }, tut: 'steht voll beladen im Flur' }, WEG('10:45'), { von: '11:15', mit: a, als: { form: 'wagen', farbe: '#3FC1B0' }, tut: 'steht voll beladen im Flur' }, WEG('14:00'),
-      { von: '18:30', mit: a, als: { form: 'wagen', farbe: '#3FC1B0' }, tut: 'steht voll beladen im Flur' }, WEG('19:40')],
+    { id: `${a}-wagen`, name: 'Putzwagen', bild: 'ibiza-welt/gaeste/putzwagen', tags: ['putzwagen'], tag: [WEG('05:30'), { von: '07:30', mit: a, als: {}, tut: 'steht voll beladen im Flur' }, WEG('10:45'), { von: '11:15', mit: a, als: {}, tut: 'steht voll beladen im Flur' }, WEG('14:00'),
+      { von: '18:30', mit: a, als: {}, tut: 'steht voll beladen im Flur' }, WEG('19:40')],
       rede: [{ sagt: ['Ein Putzwagen. Handtücher, Seife, kleine Shampoos. Niemand guckt. Vielleicht.', 'Der Wagen steht da. Vierzig frische Handtücher. Abgezählt, sagt man.'], wahl: [
         { text: 'Ein frisches Handtuch nehmen', wenn: { einmal: 'gaeste-wagentuch-heute' }, wirkung: { einmal: 'gaeste-wagentuch-heute' }, chance: { basis: 0.55, ruf: { personal: 0.02 }, traegt: { kittel: 0.35 }, zustand: { betrunken: -0.25, voll: -0.4 } },
           gut: { sagt: 'Eins weniger. Fällt bei vierzig nicht auf.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [PU]: { wagen: '+1' } } } },
@@ -296,7 +296,7 @@ function putz(fl, i) {
   ];
 }
 const FLUEGEL = ['wing-3000', 'wing-2000', 'wing-4000', 'wing-5000', 'wing-6000', 'wing-7000', 'wing-8000', 'wing-9000'];
-const hallenPutz = (id, n, H) => figur({ id, n, versatz: 20, tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hand: 'besen', hut: '' }, wahl: [trinkgeld(PU, ['Gracias. Das passiert hier selten.', 'Für mich? Sonst kriegen das immer die an der Bar.'], 200, 2), blume(PU)], nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Füße hoch, bitte.',
+const hallenPutz = (id, n, H) => figur({ id, name: id === 'gaeste-waescherei' ? 'Wäscherei' : 'Putzkolonne', n, versatz: 20, tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hand: 'besen', hut: '' }, wahl: [trinkgeld(PU, ['Gracias. Das passiert hier selten.', 'Für mich? Sonst kriegen das immer die an der Bar.'], 200, 2), blume(PU)], nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Füße hoch, bitte.',
   ueberall: [PU_FLUT(H.flut, ['Erst das Wasser, dann der Schlamm, dann die Liegen. Eine Liege steht an der Rezeption und will einchecken.', 'Ich schiebe seit einer Stunde. Das Wasser kommt hinten wieder rein.']), alarm(H.sammel, 'fegt beim Feueralarm den Sammelplatz', 'Wenn schon alle hier stehen, kann ich auch fegen.')], plan: H.plan });
 const PUTZ = [...FLUEGEL.flatMap(putz),
   hallenPutz('gaeste-putz-lobby', 3, { flut: 'lobby-palace.eingang', sammel: 'vorfahrt-palace', plan: [
@@ -322,7 +322,7 @@ const PUTZ = [...FLUEGEL.flatMap(putz),
 // ================= Gärtner =================
 const GA = 'gaeste-gaertner';
 const GARTEN = ['garten-palace', 'zierbecken', 'garten-nord', 'rondell', 'garten-white-island', 'minigolf'];
-const GAERTNER = figur({ id: GA, n: 4, versatz: 45, tags: ['personal', 'gaertner'], look: { hemd: '#3CA050', hose: '#8A5D36', hut: 'stroh', hand: 'eimer' }, sonst: 'Nicht auf den Rasen.',
+const GAERTNER = figur({ id: GA, name: 'Gärtner', n: 4, versatz: 45, tags: ['personal', 'gaertner'], look: { hemd: '#3CA050', hose: '#8A5D36', hut: 'stroh', hand: 'eimer' }, sonst: 'Nicht auf den Rasen.',
   wahl: [
     { text: 'Darf ich eine Blüte haben?', wenn: { einmal: 'gaeste-blume-heute' }, sagt: 'Eine. Vom Hibiskus. Wenn einer fragt: Sie ist runtergefallen.', wirkung: { gib: { 'gaeste-blume': 1 }, einmal: 'gaeste-blume-heute', merkeBei: { [GA]: { blume: '+1' } } } },
     { text: 'Was blüht hier eigentlich?', sagt: ['Hibiskus, Bougainvillea, Oleander. Der Oleander ist giftig. Das steht nirgends. Schönen Urlaub.', 'Die Palmen sind echt. Die Kokosnüsse hänge ich jeden Morgen ab. Versicherung.', 'Der Rasen ist aus England importiert. Deshalb fühlen die sich hier so wohl.'] },
@@ -359,7 +359,7 @@ const PB_NAH = [
   { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Schatten ist da drüben. Ich stelle Ihnen einen Schirm hin.', wirkung: { sonne: -4 } },
   { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Nicht ins Tiefe, bitte. Ich habe heute schon zwei rausgeholt.' },
   { r: 2.5, sagt: ['Bitte nicht vom Rand springen.', 'Liege gefällig? Reihe drei hat noch.'], einmal: 'tag' }];
-const poolboy = (id, n, P) => figur({ id, n, versatz: 20, tags: ['personal', 'poolboy'], look: { hemd: '#FFFFFF', hose: '#E0634C', hut: 'kappe', hand: 'besen' }, wahl: PB_WAHL, nah: PB_NAH, sonst: 'Gleich. Ich habe einen Schwimmflügel im Filter.',
+const poolboy = (id, n, P) => figur({ id, name: 'Poolboy', n, versatz: 20, tags: ['personal', 'poolboy'], look: { hemd: '#FFFFFF', hose: '#E0634C', hut: 'kappe', hand: 'besen' }, wahl: PB_WAHL, nah: PB_NAH, sonst: 'Gleich. Ich habe einen Schwimmflügel im Filter.',
   plausch: [['Wie viele Handtücher um sechs?', 'Achtunddreißig.', 'Und Menschen?', 'Null.'], ['Der Filter ist zu.', 'Was ist es diesmal?', 'Ein Gebiss.'], { wenn: { wetter: 'nachflut' }, zeilen: ['Die Liegen schwimmen.', 'Dann hol das Netz.'] }],
   ueberall: [{ wenn: { wetter: 'nachflut' }, ort: P.pool, im: 'wasser', tut: 'fischt nach der Flut Liegen aus dem Pool', sag: ['Vierzehn Liegen im tiefen Teil. Auf einer liegt noch das Handtuch.', 'Normalerweise fische ich Blätter. Heute Möbel.'] },
     alarm(P.sammel, 'pfeift beim Feueralarm alle aus dem Wasser', 'Alle raus! Ja, auch Sie auf der Luftmatratze.')],
@@ -412,7 +412,7 @@ const RZ_NAH = [
   { r: 2.5, sagt: k => (k.l.min < 720 ? 'Guten Morgen! Gut geschlafen?' : k.l.min < 1140 ? 'Guten Tag!' : 'Guten Abend!'), einmal: 'tag' }];
 const RZ_PLAUSCH = [['Die 4112 will Meerblick.', 'Die 4112 hat Meerblick.', 'Sie will mehr Meer.'], ['Wer hat die Zimmerkarten sortiert?', 'Niemand.', 'Das erklärt einiges.'], ['Wie viele Anreisen?', 'Vierzig. Und ein Koffer ohne Gast.'],
   { wenn: { wetter: 'regen' }, zeilen: ['Jetzt kommen sie alle und fragen nach dem Wetter.', 'Sag: morgen Sonne.', 'Das sage ich seit Dienstag.'] }];
-const empfang = (id, n, x) => figur({ id, n, versatz: 0, tags: ['personal', 'rezeption'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hut: '', hand: 'klemmbrett' }, vor: RZ_VOR, wahl: RZ_WAHL, nah: RZ_NAH, plausch: RZ_PLAUSCH, sonst: 'Einen Moment, bitte.',
+const empfang = (id, n, x) => figur({ id, name: 'Rezeption', n, versatz: 0, tags: ['personal', 'rezeption'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hut: '', hand: 'klemmbrett' }, vor: RZ_VOR, wahl: RZ_WAHL, nah: RZ_NAH, plausch: RZ_PLAUSCH, sonst: 'Einen Moment, bitte.',
   ueberall: [alarm(x.sammel, 'hakt beim Feueralarm die Zimmerliste ab', ['Zimmer 3102? Sind Sie das? Dann sind Sie gerettet. Bitte hier unterschreiben.', 'Bitte bleiben Sie am Sammelplatz. Die Bar ist kein Sammelplatz.'])], plan: x.plan });
 const amPult = (von, ort, tut, sag) => ({ von, ort, platz: 'personal', was: 'staff', tut, sag });
 const EMPFANG = [
@@ -433,7 +433,7 @@ const EMPFANG = [
     { von: '11:30', ort: 'savina.halle', tut: 'ordnet die Prospekte', sag: 'Minigolf, Tretboot, Seminar. Die Prospekte vom Seminar gehen am besten. Die legt jemand nach.' },
     amPult('12:00', 'savina.rezeption', 'checkt am Nachmittag ein', ['Ihr Zimmer ist im anderen Haus. Dreihundert Meter. Der Page fährt Sie. Wenn er wach ist.', 'Das goldene Bändchen gibt es hier. Wenn man es gebucht hat. Sonst gibt es Blau.']),
     amPult('18:00', 'savina.rezeption', 'hat Abenddienst in White Island', ['Abends ist es hier still. Bis die Savina-Bar das Spiel zeigt.', 'Ein Gast hat nach dem Weg zum Meer gefragt. Um elf. In Badehose. Ich habe ihm ein Handtuch mitgegeben.'])] }),
-  figur({ id: 'gaeste-spa', n: 2, versatz: 0, tags: ['personal', 'spa'], look: { hemd: '#FFFFFF', hose: '#FFFFFF', kurz: false, hut: '' }, sonst: 'Pst.',
+  figur({ id: 'gaeste-spa', name: 'Spa-Empfang', n: 2, versatz: 0, tags: ['personal', 'spa'], look: { hemd: '#FFFFFF', hose: '#FFFFFF', kurz: false, hut: '' }, sonst: 'Pst.',
     wahl: [trinkgeld(RZ, ['Namasté. Oder wie man hier sagt: gracias.'], 100, 1),
       { text: 'Nacken kurz durchkneten? (einmal am Tag)', wenn: { einmal: 'gaeste-nacken-heute' }, wirkung: { einmal: 'gaeste-nacken-heute' }, chance: { basis: 0.3, ruf: { personal: 0.05 }, zustand: { 'gaeste-zerrung': 0.3 } },
         gut: { sagt: 'Setzen Sie sich. Zwei Minuten. Sie sind verspannt wie ein Liegestuhl.', wirkung: { erholung: 12, laune: 3, ende: 'gaeste-zerrung' } }, schlecht: { sagt: 'Massagen bitte mit Termin. Der nächste freie ist am Donnerstag. In drei Wochen.', wirkung: { laune: -1 } } },
@@ -445,7 +445,7 @@ const EMPFANG = [
       { von: '13:00', ort: 'spa.flur', tut: 'füllt im Flur das Gurkenwasser auf', sag: 'Gurkenwasser. Schmeckt nach nichts. Kostet nichts. Alle lieben es.' },
       { von: '13:30', ort: 'spa.empfang', platz: 'personal', was: 'spa', tut: 'vergibt Massagetermine', sag: ['Heute ist voll. Morgen ist voll. Es regnet, also wollen alle.', 'Die Hot-Stone-Massage? Die Steine sind gerade im Urlaub. Scherz. Um vier.'] },
       WEG('20:00')] }),
-  figur({ id: 'gaeste-page', n: 3, versatz: 20, tags: ['personal', 'page'], look: { hemd: '#B03B2B', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'koffer' }, sonst: 'Sofort. Der Koffer geht vor.',
+  figur({ id: 'gaeste-page', name: 'Page', n: 3, versatz: 20, tags: ['personal', 'page'], look: { hemd: '#B03B2B', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'koffer' }, sonst: 'Sofort. Der Koffer geht vor.',
     vor: [{ id: 'shuttle', nur: true, sagt: 'Wohin? Festhalten müssen Sie sich selbst.', wahl: [...SHUTTLE.map(([text, ort]) => ({ text, kostet: { sats: 80 }, pleite: 'Achtzig Sats. Die haben Sie gerade nicht.', zeige: 'immer', sagt: 'Einsteigen. Füße rein. Der Wagen hat keine Türen.', wirkung: { versetze: { ort }, zaehle: 'gaeste-shuttle', laune: 1, merkeBei: { 'gaeste-page': { fahrt: '+1' } } } })), { text: 'Doch nicht' }] }],
     wahl: [
       { text: 'Golfwagen-Shuttle (80 Sats)', sagt: 'Der Wagen steht draußen.', weiter: 'shuttle' },
@@ -492,7 +492,7 @@ const SC_NAH = [
   { wenn: { zaehler: { erwischt: 1 } }, r: 4, sagt: 'Ich behalte Sie im Auge.', einmal: 'tag' },
   { wenn: BLIND, r: 3, sagt: '…', einmal: 'tag' },
   { r: 2.5, sagt: ['Guten Tag.', 'Alles in Ordnung hier.'], einmal: 'tag' }];
-const security = (id, n, x) => figur({ id, n, versatz: x.versatz ?? 30, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', brille: true, hand: 'handy' }, vor: SC_VOR, wahl: SC_WAHL, nah: SC_NAH, sonst: 'Weitergehen.',
+const security = (id, n, x) => figur({ id, name: 'Security', n, versatz: x.versatz ?? 30, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', brille: true, hand: 'handy' }, vor: SC_VOR, wahl: SC_WAHL, nah: SC_NAH, sonst: 'Weitergehen.',
   plausch: [['Tür eins?', 'Zu.', 'Tür zwei?', 'Auch zu. Glaube ich.'], ['Hast du den vom Dach gesehen?', 'Welchen?', 'Dann war da keiner.'], ['Was war das für ein Geräusch?', 'Die Katze.', 'Die Katze hat geniest?']],
   ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'regelt beim Feueralarm den Sammelplatz', ['Zügig, nicht rennen. Zügig. Das ist kein Büfett.', 'Alle hierher. Nein, nicht zur Bar. Hierher.']), ...(x.ueberall || [])], plan: x.plan });
 const NACHTRUNDE = ['pool-palace', 'pool-ovalada', 'bruecke', 'strand-palace', 'wirtschaftshof', 'parkplatz-nord'];
@@ -526,7 +526,7 @@ const SECURITY = [
     WEG('22:30')] }),
 ];
 const SONSTIGE = [
-  figur({ id: 'gaeste-rettung', n: 2, versatz: 0, tags: ['personal', 'rettung'], look: { hemd: '#E0634C', hose: '#E0634C', hut: 'kappe', brille: true }, sonst: 'Zwischen den Fahnen schwimmen.',
+  figur({ id: 'gaeste-rettung', name: 'Rettungsschwimmer', n: 2, versatz: 0, tags: ['personal', 'rettung'], look: { hemd: '#E0634C', hose: '#E0634C', hut: 'kappe', brille: true }, sonst: 'Zwischen den Fahnen schwimmen.',
     wahl: [
       { text: 'Ist Baden erlaubt?', sagt: k => (k.l.wetter?.schoen ? 'Grüne Fahne. Schwimmen Sie. Aber nicht bis zu den Tretbooten. Die lenken nicht.' : 'Rote Fahne. Bei dem Wetter geht keiner rein. Auch nicht „nur kurz“.') },
       { text: 'Schon jemanden gerettet heute?', sagt: ['Zwei Luftmatratzen und einen Hut. Der Hut hat sich bedankt.', 'Einen Engländer. Er stand im Knietiefen und rief um Hilfe. Sein Bier trieb ab.', 'Ein Tretboot. Es fuhr im Kreis. Seit einer Stunde. Sie hatten nur links getreten.'], wirkung: { merkeBei: { 'gaeste-rettung': { plausch: '+1' } } } },
@@ -537,7 +537,7 @@ const SONSTIGE = [
       ...wetter('09:30', { ort: 'rettungsturm', platz: 'turm', tut: 'sitzt auf dem Rettungsturm', sag: ['Von hier oben sehe ich alles. Vor allem die, die so tun, als könnten sie schwimmen.', 'Der Turm ist kein Fotostudio. Das sage ich vierzigmal am Tag.'] }, { ort: 'rettungsturm', tut: 'zieht bei Regen die rote Fahne auf', sag: 'Rot. Heißt: Niemand geht rein. Einer versucht es immer.' }),
       ...wetter('14:00', { runde: ['strand-mitte', 'wassersport', 'strand-palace'], takt: 30, tut: 'geht am Wasser Streife', sag: { 'strand-mitte': 'Am Wasser entlang. Jeder dritte fragt nach Quallen. Es gibt keine. Heute.', wassersport: 'Die Tretboote zähle ich abends. Es sind immer weniger als morgens.', 'strand-palace': 'Vor dem Palace liegen die meisten. Im Wasser sind die wenigsten. Gut für mich.' } }, { ort: 'portofino.halle', tut: 'trinkt im Portofino Kaffee und guckt aufs Meer', sag: 'Dienst ist Dienst. Ich gucke aufs Meer. Von drinnen.' }),
       WEG('18:30')] }),
-  figur({ id: 'gaeste-techniker', n: 1, tags: ['personal', 'techniker'], look: { hemd: '#3F8EF5', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'eimer' }, sonst: 'Gleich. Erst muss ich wissen, was es ist.',
+  figur({ id: 'gaeste-techniker', name: 'Techniker', n: 1, tags: ['personal', 'techniker'], look: { hemd: '#3F8EF5', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'eimer' }, sonst: 'Gleich. Erst muss ich wissen, was es ist.',
     wahl: [
       { text: 'Die Klimaanlage in 3102 … (ein Dosenbier)', wenn: { hat: 'dosenbier', nicht: { flag: 'gaeste-klima' } }, kostet: { dosenbier: 1 }, sagt: 'Die 3102? Die steht auf „Eco“. Ich stelle sie auf „Urlaub“. Heute Nacht schlafen Sie wie im Kühlhaus.', wirkung: { flag: 'gaeste-klima', merkeBei: { 'gaeste-techniker': { bier: '+1' } }, tagebuch: 'Der Techniker stellt die Klimaanlage um. Gegen ein Dosenbier.' } },
       { text: 'Was ist heute kaputt?', sagt: ['Der Aufzug im Flügel 4000, die Eismaschine im 2000er und mein Rücken.', 'Nichts. Das macht mir Sorgen.', 'Die Klimaanlage auf dem Dach macht ein Geräusch. Entweder ein Lager oder eine Möwe.'] },
@@ -551,7 +551,7 @@ const SONSTIGE = [
       PAUSE('12:00'),
       { von: '12:45', runde: ['wing-2000.flur', 'wing-3000.flur', 'personal.gang', 'dach-lobby.klimageraete'], takt: 35, tut: 'geht die Störungsliste ab', sag: { 'wing-2000.flur': 'Die Eismaschine im 2000er macht Eis. Zu viel. Der Flur ist ein Gletscher.', 'wing-3000.flur': 'Im 3000er klemmt eine Balkontür. Der Gast sitzt draußen. Seit dem Frühstück.', 'personal.gang': 'Im Gang tropft ein Rohr. In einen Eimer. Der Eimer ist die Reparatur.', 'dach-lobby.klimageraete': 'Noch mal aufs Dach. Die Möwe hat das Kabel wieder rausgezogen.' } },
       WEG('16:30')] }),
-  figur({ id: 'gaeste-lieferant', n: 2, versatz: 15, tags: ['personal', 'lieferant'], look: { hemd: '#F2C94C', hose: '#3F8EF5', hut: 'kappe', hand: 'koffer' }, sonst: 'Wohin damit?',
+  figur({ id: 'gaeste-lieferant', name: 'Lieferant', n: 2, versatz: 15, tags: ['personal', 'lieferant'], look: { hemd: '#F2C94C', hose: '#3F8EF5', hut: 'kappe', hand: 'koffer' }, sonst: 'Wohin damit?',
     wahl: [
       { text: 'Was ist in den Kisten?', sagt: ['Dosenbier. Vierzig Paletten. Für eine Woche. Die Engländer.', 'Eier. Sechstausend. Fahren Sie mal mit sechstausend Eiern über diese Straße.', 'Sonnencreme. Faktor fünfzig. Die liegt im Shop wie Blei. Faktor vier ist ausverkauft.'] },
       { text: 'Fällt da eine Dose vom Wagen? (200 Sats)', kostet: { sats: 200 }, pleite: 'Ohne Sats fällt nichts.', zeige: 'immer', sagt: 'Hoppla. Zwei Dosen. Direkt in Ihre Hand. So ein Zufall.', wirkung: { gib: { dosenbier: 2 }, zaehle: 'gaeste-dose', merkeBei: { 'gaeste-lieferant': { dose: '+1' } } } }],
@@ -566,7 +566,79 @@ const SONSTIGE = [
       WEG('16:15')] }),
 ];
 
-export const figuren = [...KELLNER, ...BARS, ...KOECHE, ...PUTZ, GAERTNER, ...POOLBOYS, ...EMPFANG, ...SECURITY, ...SONSTIGE];
+// ================= Läden, Fundbüro, Kongress, DJs =================
+const VK = 'gaeste-verkauf';
+const verkauf = (id, O) => figur({ id, name: 'Verkauf', n: 1, tags: ['personal', 'verkauf'], look: { hemd: '#F2994A', hose: '#28282F', kurz: false, hut: '' }, sonst: 'Tüte?',
+  wahl: [
+    { text: 'Was geht heute am besten?', sagt: k => (k.l.wetter?.nass ? 'Regenschirme. Ich habe vier. Seit heute früh habe ich null.' : k.l.min < 720 ? 'Sonnencreme, Faktor vier. Fünfzig liegt da drüben. Die staubt.' : k.l.min < 1080 ? 'Aftersun. Die von heute früh kommen alle wieder.' : 'Kopfschmerztabletten. Die kaufen sie abends schon für morgen. Vorbildlich.') },
+    { text: 'Handeln: Geht da noch was?', wenn: { einmal: 'gaeste-handeln-heute' }, wirkung: { einmal: 'gaeste-handeln-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.2, 'gaeste-blamiert': -0.1 } },
+      gut: { sagt: 'Der Preis ist der Preis. Aber hier, eine Quietscheente. Die ist unverkäuflich. Im wahrsten Sinn.', wirkung: { gib: { 'gaeste-ente': 1 }, laune: 3, merkeBei: { [VK]: { ente: '+1' } } } },
+      schlecht: { sagt: 'Das ist ein Hotelshop. Hier wird nicht gehandelt. Hier wird gestaunt.', wirkung: { laune: -1, merkeBei: { [VK]: { feilscher: '+1' } } } } },
+    { text: 'Drei Handtücher zurückgeben (für 150 Sats)', wenn: { hat: { handtuch: 3 } }, kostet: { handtuch: 3 }, sagt: 'Die sind vom Pool. Mit Löwe. Ich frage nicht. Ich kaufe.', wirkung: { sats: 150, merkeBei: { [VK]: { hehler: '+1' } }, ruf: { englaender: -1 } } }],
+  nah: [{ wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Aftersun, zweites Regal. Nehmen Sie zwei.' }, { wenn: { zustand: 'nass' }, r: 3, sagt: 'Nichts anfassen, bitte. Erst abtropfen.' }, { wenn: { merk: { [`${VK}.hehler`]: 1 } }, r: 3, sagt: 'Haben Sie wieder … Ware?', einmal: 'tag' }, { r: 2.5, sagt: ['Nur gucken? Alle gucken nur.', 'Postkarten sind im Angebot. Seit 2011.'], einmal: 'tag' }],
+  plausch: [['Haben Sie das auch in Groß?', 'Das ist groß.'], ['Wo sind die Briefmarken?', 'Aus.', 'Seit wann?', 'Seit E-Mail.']],
+  ueberall: [alarm(O.sammel, 'schließt beim Feueralarm die Kasse ab', 'Kasse zu, Licht aus, raus. In dieser Reihenfolge.')],
+  plan: [WEG('05:30'),
+    { von: '08:30', ort: O.regale, als: { hand: 'tasche' }, tut: 'füllt die Regale auf', sag: ['Vierzig Flaschen Faktor vier. Bis Mittag sind die weg.', 'Die Krokodile puste ich selbst auf. Drei am Tag. Mehr schafft keiner.'] },
+    { von: '09:30', ort: O.kasse, platz: 'personal', tut: 'steht vormittags an der Kasse', sag: ['Ein Eis, eine Zeitung, ein Eimer. Alle kaufen dasselbe. Nacheinander.', 'Die Dame mit den Plastiktüten war schon dreimal da. Sie sagt, es ist im Angebot. Es ist nichts im Angebot.'] },
+    { von: '14:00', ort: O.mode, tut: 'faltet die Strohhüte wieder in Form', sag: ['Jeder setzt sie auf, keiner kauft sie. Ich forme sie abends zurück.', 'Der Hut steht jedem. Sage ich. Beruflich.'] },
+    { von: '15:30', ort: O.kasse, platz: 'personal', tut: 'steht nachmittags an der Kasse', sag: ['Nachmittags kommen die Roten. Aftersun, Aftersun, Aftersun. Und eine Dose Bier.', 'Um sechs will immer einer eine lange Hose. Wegen des Restaurants. Um Viertel nach sechs kommt der nächste.'] },
+    { von: '20:30', ort: O.regale, tut: 'räumt abends die Postkarten gerade', sag: 'Zweihundert Postkarten. Verkauft: eine. Er wollte die Rückseite als Notizzettel.' },
+    WEG('21:30')] });
+const DJ = 'gaeste-dj';
+const dj = (id, O) => figur({ id, name: 'DJ', n: 1, tags: ['personal', 'dj'], look: { hemd: '#28282F', hose: '#28282F', brille: true, hut: 'kappe' }, sonst: 'Gleich kommt der Drop.',
+  wahl: [
+    { text: 'Einen Musikwunsch äußern', wenn: { einmal: 'gaeste-wunsch-heute' }, wirkung: { einmal: 'gaeste-wunsch-heute' }, chance: { basis: 0.35, traegt: { sonnenbrille: 0.2, schick: 0.1 }, zustand: { betrunken: 0.1, voll: -0.4, 'gaeste-blamiert': -0.1 } },
+      gut: { sagt: 'Kenne ich nicht. Spiele ich trotzdem. … Alle tanzen. Respekt.', wirkung: { laune: 7, effekt: [{ art: 'steigt', was: 'note', n: 8 }, { art: 'jubelt', r: 8, gruppe: true }], merkeBei: { [DJ]: { wunsch: '+1' } }, tagebuch: 'Der DJ hat unser Lied gespielt. Er kannte es nicht. Es lief trotzdem.' } },
+      schlecht: { sagt: 'Schlager? Hier? Raus. Nein, bleib. Aber sag das nie wieder.', wirkung: { laune: -2, zustand: { 'gaeste-blamiert': 30 }, merkeBei: { [DJ]: { schlager: '+1' } } } } },
+    { text: 'Wann kommt der Drop?', sagt: ['Gleich.', 'Der Drop kommt, wenn er bereit ist.', 'Der war vorhin. Du hast geblinzelt.'] },
+    { text: 'Ein Dosenbier aufs Pult stellen', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Nicht neben die Regler! … Danke. Das nächste Lied ist für dich.', wirkung: { laune: 3, ruf: { personal: 1 }, effekt: { art: 'steigt', was: 'note', n: 5 }, merkeBei: { [DJ]: { bier: '+1' } } } }],
+  nah: [{ wenn: { merk: { [`${DJ}.schlager`]: 1 } }, r: 4, sagt: 'Achtung, da kommt der mit dem Schlager.', einmal: 'tag' }, { wenn: { traegt: { tag: 'sonnenbrille' } }, r: 3, sagt: 'Brille drinnen. Du hast es verstanden.' }, { r: 3, sagt: ['Hände hoch!', 'Seid ihr da?'], einmal: 'tag' }],
+  plausch: [['Kannst du leiser?', 'Was?', 'LEISER!', 'Danke!']],
+  ueberall: [alarm(O.sammel, 'nickt beim Feueralarm im Takt mit', 'Der Alarm hat hundertzwanzig Schläge. Damit kann ich arbeiten.')],
+  plan: [WEG('05:30'),
+    { von: O.von, ort: O.pult, platz: O.platz, was: O.was, tut: 'legt am Nachmittag ruhig auf', sag: O.sag },
+    { von: '18:00', ort: O.ess, tut: 'isst, bevor es laut wird', sag: 'Ich esse leise. Ist ein Ausgleich.' },
+    { von: '18:45', ort: O.pult, platz: O.platz, was: O.was, als: { bewegt: 'tanzt' }, tut: 'legt am Abend auf', sag: O.sag2 }] });
+const HO = 'gaeste-hostess';
+const LADEN = [
+  verkauf(VK, { regale: 'shop.regale', kasse: 'shop.kasse', mode: 'shop.mode', sammel: 'vorfahrt-palace' }), verkauf(`${VK}-wi`, { regale: 'shop-wi.regale', kasse: 'shop-wi.kasse', mode: 'shop-wi.mode', sammel: 'vorfahrt-white-island' }),
+  dj(DJ, { von: '14:00', pult: 'nassau.lounge', platz: 'personal', was: 'dj', ess: 'nassau.terrasse', sammel: 'vorfahrt-white-island', sag: ['Nachmittags lege ich so auf, dass keiner merkt, dass ich auflege.', 'Ein Lied. Drei Stunden. Es entwickelt sich.'], sag2: ['Jetzt wird es ernst. Jetzt kommt die zweite Note.', 'Der Buddha auf der Terrasse nickt. Ich schwöre.'] }),
+  dj(`${DJ}-tanit`, { von: '15:00', pult: 'nassau-tanit.bar', platz: 'personal', was: 'dj', ess: 'nassau-tanit.terrasse', sammel: 'vorfahrt-white-island', sag: ['Im Tanit spiele ich gegen die Wellen. Die haben mehr Bass.', 'Ich habe zwölftausend Lieder dabei. Gewünscht wird immer dasselbe.'], sag2: ['Um zehn klettert einer auf den Tisch. Um elf fällt er runter. Ich mische das ein.', 'Der Bass wackelt an den Gläsern. Der Barkeeper hält sie fest.'] }),
+  dj(`${DJ}-beach`, { von: '16:00', pult: 'beachouse.bar', platz: 'personal', was: 'dj', ess: 'beachouse.restaurant', sammel: 'zufahrt-strand', sag: ['Das hier ist der Sonnenuntergangs-Mix. Er beginnt um vier. Sicherheitshalber.', 'Nebenan ist Yoga. Wir haben uns auf hundert Schläge geeinigt.'], sag2: ['Um Mitternacht mache ich aus. Dann singt der Strand allein weiter. Falsch.', 'Barfuß im Sand klingt jeder Schritt gleich. Das ist mein Schlagzeug.'] }),
+  figur({ id: 'gaeste-fundbuero', name: 'Fundbüro', n: 1, tags: ['personal', 'fundbuero'], look: { hemd: '#9B6BDF', hose: '#28282F', kurz: false, brille: true, hut: '', hand: 'klemmbrett' }, sonst: 'Nummer ziehen. Wir haben keine Nummern.',
+    wahl: [
+      { text: 'Was wird hier am meisten verloren?', sagt: ['Einzelne Flip-Flops. Vierzig linke, zwei rechte. Fragen Sie mich nicht.', 'Zimmerkarten, Sonnenbrillen, Ehemänner. Die Ehemänner holt immer jemand ab.', 'Handtücher. Mit Löwe. Die melden sie einzeln. Unter Tränen.'] },
+      { text: 'Ein gefundenes Handtuch abgeben', wenn: { hat: 'handtuch', nicht: { einmal: 'gaeste-tuch-heute' } }, kostet: { handtuch: 1 }, sagt: 'Mit Löwe. Ehrlich währt am längsten. Ich rufe in der Sportsbar an.', wirkung: { ruf: { englaender: 2, personal: 1 }, einmal: 'gaeste-tuch-geklaert', merkeBei: { 'gaeste-fundbuero': { ehrlich: '+1' } }, tagebuch: 'Ein Handtuch im Fundbüro abgegeben. Reihe eins atmet auf.' } },
+      { text: 'Ich vermisse eine Quietscheente', wenn: { einmal: 'gaeste-entenmeldung-heute' }, wirkung: { einmal: 'gaeste-entenmeldung-heute' }, chance: { basis: 0.35, ruf: { personal: 0.03 }, zustand: { betrunken: -0.15 } },
+        gut: { sagt: 'Gelb? Schaut etwas vorwurfsvoll? Hier. Bitte unterschreiben Sie. Dreimal.', wirkung: { gib: { 'gaeste-ente': 1 }, laune: 2 } }, schlecht: { sagt: 'Beschreiben Sie die Ente. … Das trifft auf alle vierzehn zu. Kommen Sie mit einem Foto wieder.', wirkung: { laune: -1 } } }],
+    nah: [{ wenn: { traegt: { tag: 'kittel' } }, r: 3, sagt: 'Ah, die Aushilfe. Die Flip-Flops bitte nach Größe.' }, { wenn: { zaehler: { erwischt: 1 } }, r: 3, sagt: 'Diesmal wirklich das Fundbüro? Oder wieder „verlaufen“?', einmal: 'tag' }, { r: 2.5, sagt: ['Verloren oder gefunden?', 'Bitte nichts anlehnen.'], einmal: 'tag' }],
+    plausch: [['Hat jemand ein Gebiss abgegeben?', 'Drei. Welche Größe?'], ['Der Koffer tickt.', 'Das ist der Wecker. Der tickt seit Juni.']],
+    ueberall: [alarm('lieferhof', 'rettet beim Feueralarm die Kiste mit den Brillen', 'Vierzig Sonnenbrillen. Und keine gehört mir.')],
+    plan: [WEG('05:30'),
+      { von: '08:00', ort: 'personal.fundbuero', platz: 'personal', was: 'fundbuero', tut: 'sortiert die Fundsachen von gestern', sag: ['Von gestern: drei Schuhe, ein Hörgerät, ein Brautstrauß. Der Brautstrauß macht mir Sorgen.', 'Links Schuhe, rechts Brillen, in der Mitte alles, worüber keiner reden will.'] },
+      { von: '12:30', ort: 'personal.personalraum', platz: 'sitz', als: { hand: 'glas' }, tut: 'macht Mittag und trägt dabei eine fremde Sonnenbrille', sag: 'Die trage ich nur ein. Falls der Besitzer kommt, ist sie bequem.' },
+      { von: '13:15', ort: 'personal.fundbuero', platz: 'personal', was: 'fundbuero', tut: 'nimmt Verlustmeldungen auf', sag: ['Name, Zimmer, was fehlt, seit wann Sie es nicht vermissen.', 'Er hat seinen Koffer gemeldet. Er stand daneben.'] },
+      { von: '18:00', ort: 'lobby-palace.rezeption', als: { hand: 'tasche' }, tut: 'bringt die Zimmerkarten zur Rezeption zurück', sag: 'Vierzehn Zimmerkarten heute. Eine davon ist eine Kundenkarte vom Baumarkt.' },
+      WEG('18:40')] }),
+  figur({ id: HO, name: 'Kongressempfang', n: 2, versatz: 0, tags: ['personal', 'hostess'], look: { hemd: '#3F8EF5', hose: '#28282F', kurz: false, hut: '', hand: 'klemmbrett' }, sonst: 'Ihr Namensschild, bitte.',
+    wahl: [
+      { text: 'Ein Namensschild mitnehmen', wenn: { einmal: 'gaeste-schild-heute' }, wirkung: { einmal: 'gaeste-schild-heute' }, chance: { basis: 0.35, traegt: { schick: 0.35, 'lange-hose': 0.15 }, zustand: { nass: -0.3, betrunken: -0.25, 'gaeste-blamiert': -0.1 } },
+        gut: { sagt: 'Herr … Doktor … ich lese es nicht. Bitte sehr. Der Kaffee steht links.', wirkung: { kater: -10, satt: 6, laune: 4, ruf: { personal: 1 }, merkeBei: { [HO]: { doktor: '+1' } }, tagebuch: 'Auf dem Kongress als Doktor geführt worden. Der Kaffee war gut.' } },
+        schlecht: { sagt: 'Sie stehen nicht auf der Liste. Und Sie stehen in einer Pfütze.', wirkung: { laune: -1, merkeBei: { [HO]: { abgewiesen: '+1' } } } } },
+      { text: 'Was läuft heute in welchem Saal?', sagt: ['Es Vedrà: das Seminar mit den Ferienwohnrechten. Formentera: Synergien. Tagomago: weiß keiner.', 'In vier Sälen wird über Zeitmanagement geredet. Alle haben überzogen.'] }],
+    nah: [{ wenn: { merk: { [`${HO}.doktor`]: 1 } }, r: 3, sagt: 'Guten Tag, Herr Doktor!', einmal: 'tag' }, { wenn: { zustand: 'nass' }, r: 3, sagt: 'Der Pool ist auf der anderen Seite.' }, { r: 2.5, sagt: ['Willkommen beim Kongress.', 'Sind Sie Teilnehmer oder verlaufen?'], einmal: 'tag' }],
+    plausch: [['Wie viele Schilder sind noch da?', 'Vierzig.', 'Und Teilnehmer?', 'Am Pool.']],
+    ueberall: [alarm('vorfahrt-palace', 'zählt beim Feueralarm Krawatten', 'Dreiundzwanzig Krawatten. Es fehlen zwölf. Die sind an der Poolbar.')],
+    plan: [WEG('05:30'),
+      { von: '08:15', ort: 'kongress.foyer', platz: 'personal', was: 'staff', tut: 'sortiert die Namensschilder', sag: ['Alphabetisch. Bis der Erste „nur kurz“ sucht.', 'Es gibt drei Müller. Alle drei haben das falsche Schild. Sie sind zufrieden.'] },
+      { von: '10:00', ort: 'kongress.foyer', platz: 'personal', was: 'staff', tut: 'steht am Kongressempfang', sag: ['Der Kaffee ist für Teilnehmer. Ich erkenne Teilnehmer an den Augenringen.', 'Ab elf schleichen sie einzeln raus. Mit Handtuch unter dem Jackett.'] },
+      { von: '14:00', ort: 'kongress.foyer', platz: 'personal', was: 'staff', tut: 'weckt nach der Mittagspause die Teilnehmer', sag: 'In Saal Tagomago schläft einer auf dem Flipchart. Ich habe ihm „Vision“ auf die Stirn geschrieben. Er merkt es morgen.' },
+      { von: '17:30', ort: 'kongress.foyer', als: { hand: 'glas' }, tut: 'räumt im Foyer die Gläser weg', sag: 'Vierzig Gläser, elf Visitenkarten, ein Schuh. Kongress.' },
+      WEG('18:45')] }),
+];
+
+export const figuren = [...KELLNER, ...BARS, ...KOECHE, ...PUTZ, GAERTNER, ...POOLBOYS, ...EMPFANG, ...SECURITY, ...SONSTIGE, ...LADEN];
 
 // Wachen des Pakets: die Handtuch-Streife am Pool (wenn die Engländer einen verpfiffen haben) und der Türsteher für Volltrunkene.
 // Die Regeln für verbotene Ecken gehören dem Paket entdecken; es nutzt dafür die Tags security und putzkolonne dieser Figuren.

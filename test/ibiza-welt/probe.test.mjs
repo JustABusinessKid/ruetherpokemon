@@ -13,7 +13,11 @@ import { RUETHER_BY_ID } from '../../js/data.js';
 import { makeFighter } from '../../js/battle.js';
 import { pruefePaket, pruefeNaehte, testWelt, fakeG } from './hilfe.mjs';
 import probe from './probe/paket.js';
+import { nurRahmen } from './gaeste-nur-rahmen.mjs'; // ibiza:gaeste
 
+// >>> ibiza:gaeste  Warum: Diese Tests prüfen den Rahmen mit dem Probe-Paket allein; die Inhalte der echten Pakete sitzen sonst auf denselben Stühlen.
+nurRahmen();
+// <<<
 K.installiere(probe);
 const frisch = (x = {}) => { stelle({ versatz: 0 }); const T = testWelt(x); return T; };
 const laufe = (T, sek, schritt = 100) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } }; // echte Zeit vergeht (5 s = eine Urlaubsminute)

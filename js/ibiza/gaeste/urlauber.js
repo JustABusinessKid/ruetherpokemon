@@ -14,7 +14,7 @@ const TASCHEN = { text: 'Kurz auf die Sachen aufpassen', wenn: { einmal: 'gaeste
 
 // ---------- Rentnerpaare: als Erste beim Frühstück, Reihe zwei, Kaffee um halb vier, Bingo ganz vorn ----------
 const R = 'gaeste-rentner';
-const rentner = (id, P) => figur({ id, n: 2, zusammen: true, tags: ['gast', 'rentner'], look: { haar: '#E8E0D0', kurz: false, hut: 'stroh' }, sonst: 'Schönen Tag noch.',
+const rentner = (id, P) => figur({ id, name: 'Rentnerpaar', n: 2, zusammen: true, tags: ['gast', 'rentner'], look: { haar: '#E8E0D0', kurz: false, hut: 'stroh' }, sonst: 'Schönen Tag noch.',
   ueberall: [alarm(SAMMEL[P.seite], ['Wir waren als Erste draußen. Wie beim Frühstück.', 'Im Notfall nicht den Aufzug benutzen. Steht da. Liest keiner.'])],
   vor: [{ id: 'komplize', wenn: TUCH_HEUTE, einmal: 'tag', sagt: 'Wir haben das gesehen. Mit dem Handtuch. … Gut so. Um zwanzig nach sechs sind die wieder im Bett, da guckt keiner.', wirkung: { laune: 3, merkeBei: { [R]: { komplize: '+1' } } } }],
   wahl: [
@@ -40,7 +40,7 @@ const rentner = (id, P) => figur({ id, n: 2, zusammen: true, tags: ['gast', 'ren
       { ort: P.lobby, platz: 'sitz', als: { hand: 'zeitung' }, tut: 'liest bei Regen die Zeitung von gestern', sag: 'Die ist von gestern. Bei uns zu Hause regnet es auch, steht hier.' }),
     ...(P.schlange ? [{ von: '06:40', schlange: 'gastro-la-sal', ort: 'la-sal-terrasse', tut: 'steht vor dem Frühstück an', sag: 'Um sieben machen die auf. Wir sind seit zwanzig vor da. Sicher ist sicher.' }] : []),
     { von: '07:00', ort: P.essen, platz: 'sitz', als: { hand: 'teller' }, tut: 'frühstückt pünktlich um sieben', sag: ['Um sieben ist das Rührei noch warm. Um acht nicht mehr.', 'Den Tisch am Fenster haben wir seit Montag. Das wissen hier alle.'] },
-    bei('08:15', 'gaeste-fruehsport', { ort: 'strand-palace', als: { bewegt: 'winkt' }, tut: 'macht bei der Strandgymnastik mit', sag: 'Arme kreisen geht. Bei den Knien kreist nur noch die Animateurin.' }),
+    bei('08:15', 'gaeste-fruehsport', { ort: 'volleyball', als: { bewegt: 'winkt' }, tut: 'macht bei der Strandgymnastik mit', sag: 'Arme kreisen geht. Bei den Knien kreist nur noch die Animateurin.' }),
     ...wetter('08:50', { ort: P.pool, platz: 'liege', reihe: 2, voll: { ort: P.garten }, legt: { form: 'zeitung', bis: '13:00', name: 'Zeitung von gestern' }, tut: 'liegt in Reihe zwei', sag: ['Reihe eins? Da liegen seit sechs Handtücher. Menschen haben wir noch keine gesehen.', 'Reihe zwei ist auch schön. Man sieht nur nichts.'] },
       { ort: P.lobby, platz: 'sitz', als: { hand: 'zeitung' }, tut: 'löst bei Regen Kreuzworträtsel', sag: 'Fluss in Italien mit zwei Buchstaben. Das kommt jedes Mal.' }),
     bei('10:00', 'gaeste-boccia', { ort: 'volleyball', als: { hand: 'ball' }, tut: 'spielt Boccia', sag: ['Das ist keine Kugel, das ist Präzisionsarbeit.', 'Er hat die Brille nicht auf. Deshalb gewinne ich.'] }),
@@ -70,7 +70,7 @@ const RENTNER = [rentner(R, RP), rentner(`${R}-2`, { ...RP, fluegel: 'wing-3000'
 
 // ---------- Familien: vier Leute, immer zusammen, der Tag richtet sich nach den Kindern ----------
 const FA = 'gaeste-familie';
-const familie = (id, P) => figur({ id, n: 4, zusammen: true, tags: ['gast', 'familie-gast'], look: {}, sonst: 'Moment. Wo ist der Kleine?',
+const familie = (id, P) => figur({ id, name: 'Familie', n: 4, zusammen: true, tags: ['gast', 'familie-gast'], look: {}, sonst: 'Moment. Wo ist der Kleine?',
   ueberall: [alarm(SAMMEL[P.seite], ['Eins, zwei. Beide da. Der Rest ist mir egal.', 'Nein, das ist kein Spiel. Doch, ihr dürft die Feuerwehr angucken.'])],
   wahl: [TASCHEN,
     BROT('Danke! Die haben seit zwanzig Minuten nichts gegessen. Bei denen ist das eine Hungersnot. Hier, davon haben wir zu viele.', { ...CHIP, merkeBei: { [FA]: { brot: '+1' } } }),
@@ -118,7 +118,7 @@ const FAMILIEN = [familie(FA, FP), familie(`${FA}-2`, { ...FP, fluegel: 'wing-20
 
 // ---------- Frühschwimmer: um sechs im Becken, dann Laufband, Salat, Aquajogging ----------
 const FS = 'gaeste-fruehschwimmer';
-const FRUEH = figur({ id: FS, n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.',
+const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.',
   ueberall: [alarm('vorfahrt-palace', 'Alarm? Ich bin im Trainingspuls. Ich bleibe in Bewegung.')],
   wahl: [
     { text: 'Eine Bahn mitschwimmen', wenn: { tut: 'zieht Bahnen, bevor die Handtücher kommen' }, sagt: 'Dann los. Rechts schwimmen, links überholen. Wir sind hier nicht im Kinderbecken.', tun: { aktivitaet: 'gaeste-bahnen' } },
@@ -140,7 +140,7 @@ const FRUEH = figur({ id: FS, n: 8, versatz: 12, tags: ['gast', 'sportlich'], lo
     ...wetter('06:00', { ort: 'pool-palace', im: 'wasser', tut: 'zieht Bahnen, bevor die Handtücher kommen', sag: ['Um sechs gehört der Pool mir. Und denen mit den Handtüchern. Aber die gehen wieder.', 'Achtunddreißig. Neununddreißig. Nicht ansprechen. Vierzig.'] },
       { ort: 'spa.beckenhalle', im: 'wasser', tut: 'schwimmt bei Regen im Hallenbecken', sag: 'Zwölf Meter. Ich wende öfter, als ich schwimme.' }),
     { von: '07:15', ort: 'la-sal', platz: 'sitz', als: { hand: 'teller' }, tut: 'frühstückt Haferflocken mit Wasser', sag: ['Haferflocken. Mit Wasser. Das Buffet weint.', 'Vierzig Meter Buffet, und ich esse Flocken. Charakter.'] },
-    bei('08:15', 'gaeste-fruehsport', { ort: 'strand-palace', als: { bewegt: 'winkt' }, tut: 'dehnt sich bei der Strandgymnastik', sag: 'Das ist kein Sport, das ist Aufwärmen. Für das Aufwärmen.' }),
+    bei('08:15', 'gaeste-fruehsport', { ort: 'volleyball', als: { bewegt: 'winkt' }, tut: 'dehnt sich bei der Strandgymnastik', sag: 'Das ist kein Sport, das ist Aufwärmen. Für das Aufwärmen.' }),
     { von: '08:50', ort: 'gym.cardio', platz: 'geraet', was: ['laufband', 'crosstrainer', 'ergometer'], als: { bewegt: 'wippt' }, tut: 'läuft auf dem Laufband', sag: ['Zehn Kilometer. Dann zweites Frühstück.', 'Draußen ist das Meer. Ich sehe es auf dem Bildschirm.'] },
     ...wetter('10:30', { ort: 'pool-ovalada', im: 'wasser', tut: 'schwimmt gegen die Luftmatratzen an', sag: ['Um die Zeit ist das kein Schwimmen mehr. Das ist Slalom.', 'Ein Krokodil hat mich geschnitten. Aufblasbar. Trotzdem.'] },
       { ort: 'spa.spinning', platz: 'geraet', was: 'spinning-rad', als: { bewegt: 'wippt' }, tut: 'fährt bei Regen Spinning', sag: 'Vierzig Kilometer. Ich bin immer noch im selben Raum.' }),
@@ -160,7 +160,7 @@ const FRUEH = figur({ id: FS, n: 8, versatz: 12, tags: ['gast', 'sportlich'], lo
 
 // ---------- Paare: lange frühstücken, den ganzen Tag liegen, abends à la carte ----------
 const PA = 'gaeste-paar';
-const paar = (id, P) => figur({ id, n: 2, zusammen: true, tags: ['gast', 'paar'], look: {}, sonst: 'Wir sind im Urlaub.',
+const paar = (id, P) => figur({ id, name: 'Paar', n: 2, zusammen: true, tags: ['gast', 'paar'], look: {}, sonst: 'Wir sind im Urlaub.',
   ueberall: [alarm(SAMMEL[P.seite], ['Ist das eine Übung? Unsere Cocktails stehen noch am Pool.', 'Wenigstens stehen wir zusammen draußen.'])],
   wahl: [
     { text: 'Soll ich ein Foto von euch machen?', wenn: { einmal: 'gaeste-foto-heute' }, wirkung: { einmal: 'gaeste-foto-heute' }, chance: { basis: 0.7, zustand: { betrunken: -0.35, voll: -0.5 } },
@@ -210,7 +210,7 @@ const PAARE = [paar(PA, PP), paar(`${PA}-2`, { ...PP, fluegel: 'wing-5000', lieg
 
 // ---------- Leser: allein, mit Buch, an den stillen Orten der Anlage ----------
 const LE = 'gaeste-leser';
-const leser = (id, P) => figur({ id, n: 6, versatz: 30, tags: ['gast', 'leser'], look: { hand: 'buch', brille: true }, sonst: 'Mhm.',
+const leser = (id, P) => figur({ id, name: 'Leser', n: 6, versatz: 30, tags: ['gast', 'leser'], look: { hand: 'buch', brille: true }, sonst: 'Mhm.',
   ueberall: [alarm(SAMMEL[P.seite], 'Ich war an der besten Stelle. Der Mörder wollte gerade gestehen.')],
   wahl: [
     { text: 'Was lesen Sie da?', sagt: ['Mord im All-inclusive. Der Täter ist der Animateur. Das weiß ich seit Seite neun.', 'Die Frau am Pool. Achthundert Seiten. Sie liegt seit siebenhundert am Pool.', 'Einen Reiseführer über Ibiza. Ich war noch nicht draußen.'] },
@@ -251,7 +251,7 @@ leser(`${LE}-2`, { seite: 'w', fluegel: 'wing-6000', fruehstueck: 'sa-figuera', 
 // ---------- Selfie-Jäger: den ganzen Tag unterwegs zu den Motiven der Anlage ----------
 const SE = 'gaeste-selfie';
 const MOTIVE = ['zierbecken', 'bruecke', 'rondell', 'baumplatz', 'pool-palace', 'strand-palace', 'rettungsturm', 'salinen'];
-const SELFIE = figur({ id: SE, n: 5, versatz: 40, tags: ['gast', 'selfie'], look: { hand: 'handy', hut: 'stroh', brille: true }, sonst: 'Warte, ich bin gerade live.',
+const SELFIE = figur({ id: SE, name: 'Selfie-Jäger', n: 5, versatz: 40, tags: ['gast', 'selfie'], look: { hand: 'handy', hut: 'stroh', brille: true }, sonst: 'Warte, ich bin gerade live.',
   ueberall: [alarm('vorfahrt-palace', 'Ich streame den Alarm. Vierzig Zuschauer. Das ist mein bester Tag.')],
   wahl: [
     { text: 'Soll ich das Foto machen?', wenn: { einmal: 'gaeste-selfie-heute' }, wirkung: { einmal: 'gaeste-selfie-heute' }, chance: { basis: 0.5, zustand: { betrunken: -0.3, voll: -0.5 }, traegt: { sonnenbrille: 0.1 } },
@@ -283,7 +283,7 @@ const SELFIE = figur({ id: SE, n: 5, versatz: 40, tags: ['gast', 'selfie'], look
 
 // ---------- Sportler: Tennis, Fußball, Volleyball, bei Regen Fitnessraum ----------
 const SP = 'gaeste-sportler';
-const SPORT = figur({ id: SP, n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.',
+const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.',
   ueberall: [alarm('vorfahrt-palace', 'Wir waren beim Stand von fünf zu vier. Das wird wiederholt.')],
   wahl: [
     { text: 'Darf ich mitspielen?', wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8 },
@@ -323,7 +323,7 @@ const SPORT = figur({ id: SP, n: 10, versatz: 15, tags: ['gast', 'sportlich'], l
 
 // ---------- Kongressgäste: Montag bis Freitag im Anzug, auch am Pool ----------
 const KO = 'gaeste-kongress';
-const KONGRESS = figur({ id: KO, n: 14, versatz: 10, tags: ['gast', 'kongress'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hand: 'klemmbrett', hut: '' }, sonst: 'Wir sind gleich wieder im Plenum.',
+const KONGRESS = figur({ id: KO, name: 'Kongressgast', n: 14, versatz: 10, tags: ['gast', 'kongress'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hand: 'klemmbrett', hut: '' }, sonst: 'Wir sind gleich wieder im Plenum.',
   ueberall: [{ wenn: { ereignis: 'weltlauf-feueralarm', tag: ['mo', 'di', 'mi', 'do', 'fr'] }, ort: 'vorfahrt-palace', tut: 'steht beim Feueralarm am Sammelplatz', sag: 'Laut Tagesordnung war das nicht vorgesehen.' },
     { wenn: { ereignis: 'strand-seminar', tag: ['mo', 'di', 'mi', 'do', 'fr'] }, ort: 'kongress.es-vedra', platz: 'sitz', tut: 'sitzt im Seminar im Saal Es Vedrà', sag: ['Er sagt, mein Geld soll für mich arbeiten. Meins ist offenbar auch im Urlaub.', 'Ich wollte zum Workshop nebenan. Jetzt habe ich drei Prospekte.'] }],
   wahl: [
@@ -357,7 +357,7 @@ const KONGRESS = figur({ id: KO, n: 14, versatz: 10, tags: ['gast', 'kongress'],
 
 // ---------- An- und Abreise: Koffer, Bus, Schlange an der Rezeption ----------
 const AN = 'gaeste-anreise', AB = 'gaeste-abreise';
-const anreise = (id, t, fl) => figur({ id, n: 8, versatz: 12, tags: ['gast', 'anreise'], look: { hand: 'koffer', kurz: false }, sonst: 'Wir sind gerade erst angekommen.',
+const anreise = (id, t, fl) => figur({ id, name: 'Neuer Gast', n: 8, versatz: 12, tags: ['gast', 'anreise'], look: { hand: 'koffer', kurz: false }, sonst: 'Wir sind gerade erst angekommen.',
   wahl: [
     { text: 'Den Weg zum Zimmer zeigen', wenn: { einmal: 'gaeste-weg-heute' }, sagt: k => (k.s.an.oben === 'gaeste-teamshirt' ? 'Danke! Sie arbeiten ja hier. Für Sie. Stimmt so.' : 'Danke! Sind Sie schon lange da? Man sieht es an der Farbe.'),
       wirkung: [{ wirkung: { einmal: 'gaeste-weg-heute', laune: 2, merkeBei: { [AN]: { weg: '+1' } } } }, { wenn: { traegt: 'gaeste-teamshirt' }, wirkung: { sats: 200 } }, { wenn: { nicht: { traegt: 'gaeste-teamshirt' } }, wirkung: { sats: 50 } }] },
@@ -382,7 +382,7 @@ const anreise = (id, t, fl) => figur({ id, n: 8, versatz: 12, tags: ['gast', 'an
     heim('22:00', fl, 'findet das Zimmer beim zweiten Versuch', 'Das war vorhin die falsche Etage. Glaube ich.'),
     WEG('22:15'),
   ] });
-const ABREISE = figur({ id: AB, n: 8, versatz: 12, tags: ['gast', 'abreise'], look: { hand: 'koffer', kurz: false, rot: 0.5 }, sonst: 'Wir müssen zum Bus.',
+const ABREISE = figur({ id: AB, name: 'Abreisender Gast', n: 8, versatz: 12, tags: ['gast', 'abreise'], look: { hand: 'koffer', kurz: false, rot: 0.5 }, sonst: 'Wir müssen zum Bus.',
   wahl: [
     { text: 'Beim Koffer helfen (bis zum Bus)', wenn: { einmal: 'gaeste-koffer-heute', tut: ['wartet in der Lobby auf den Bus', 'steht zum Auschecken an'] }, sagt: 'Würden Sie? Der hat ein Rad verloren. Der Bus hält am Kreisel.', wirkung: { einmal: 'gaeste-koffer-heute' }, tun: { aktivitaet: 'gaeste-koffer' } },
     { text: 'Wie war der Urlaub?', sagt: ['Vier Sterne. Einer Abzug für die Handtücher in Reihe eins.', 'Zwei Kilo mehr und ein Bingo-Bademantel. Erfolgreich.', 'Zwei Tage Regen, fünf Tage Sonnenbrand. Ausgeglichen.'] },
@@ -403,7 +403,7 @@ const ABREISE = figur({ id: AB, n: 8, versatz: 12, tags: ['gast', 'abreise'], lo
 
 // ---------- Strandgäste: Liege am Meer, baden, Fisch mit Meerblick ----------
 const ST = 'gaeste-strandgast';
-const STRAND = figur({ id: ST, n: 18, versatz: 30, tags: ['gast', 'strandgast'], look: { hut: 'stroh' }, sonst: 'Schön hier.',
+const STRAND = figur({ id: ST, name: 'Strandgast', n: 18, versatz: 30, tags: ['gast', 'strandgast'], look: { hut: 'stroh' }, sonst: 'Schön hier.',
   ueberall: [alarm('zufahrt-strand', 'Feueralarm? Wir stehen am Meer. Das ist der sicherste Platz der Anlage.')],
   wahl: [TASCHEN,
     { text: 'Ist das Wasser warm?', sagt: k => (k.l.wetter?.schoen ? (k.l.min < 660 ? 'Morgens nicht. Morgens ist es ehrlich.' : 'Bis zu den Knien warm. Ab da ist es Meer.') : 'Bei dem Wetter ist das Wasser wärmer als die Luft. Rein gehe ich trotzdem nicht.') },
@@ -433,7 +433,7 @@ const STRAND = figur({ id: ST, n: 18, versatz: 30, tags: ['gast', 'strandgast'],
 
 // ---------- Nachtschwärmer: schlafen bis mittags, abends in den Strandclubs ----------
 const NA = 'gaeste-nachtschwaermer';
-const NACHT = figur({ id: NA, n: 12, versatz: 30, tags: ['gast', 'nacht'], look: { hemd: '#28282F', brille: true, hut: '' }, sonst: 'Später.',
+const NACHT = figur({ id: NA, name: 'Nachtschwärmer', n: 12, versatz: 30, tags: ['gast', 'nacht'], look: { hemd: '#28282F', brille: true, hut: '' }, sonst: 'Später.',
   wahl: [
     { text: 'Mittanzen', wenn: { tut: ['steht vor dem DJ-Pult', 'tanzt, bis der Tag endet'] }, sagt: 'Komm rein. Nicht denken. Nur nicken.', tun: { aktivitaet: 'gaeste-tanzen' } },
     { text: 'Wo ist heute was los?', sagt: ['Ab neun im Tanit. Ab elf im Beachouse. Davor nirgends. Davor schlafe ich.', 'Im Nassau legt einer auf. Er spielt ein Lied. Seit drei Stunden. Es ist gut.', 'Hier drin gibt es um zehn Quiz. Das meinst du nicht, oder?'] },
