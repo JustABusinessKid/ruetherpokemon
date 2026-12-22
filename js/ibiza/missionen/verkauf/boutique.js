@@ -68,7 +68,8 @@ function haenge(tueten, spur) {
 }
 // Läuft sie auf diesem Weg in den eigenen Zug? Die ersten Tüten hängen an ihrer Hand und zählen nicht (frei)
 const TRIFFT = 0.42, trifft = (tueten, x, y) => tueten.findIndex((b, k) => k >= Z.frei && !b.kurz && Math.hypot(b.x - x, b.y - y) < TRIFFT);
-function kreuzt(st, u, path) {
+// Mit zu(T, x, y): Ist die Schlinge vorher zu, hält sie dort an, und was danach käme, zählt nicht ('zu')
+function kreuzt(st, u, path, zu = null) {
   const S = zug(st);
   if (S.tueten.length <= Z.frei) return false;
   const T = S.tueten.map(b => ({ ...b })), spur = [{ x: u.x, y: u.y }, ...S.spur];
@@ -76,6 +77,7 @@ function kreuzt(st, u, path) {
   for (const p of path) for (let zx = p.x + 0.5, zy = p.y + 0.5, d; (d = Math.hypot(zx - x, zy - y)) > 0.01;) {
     const f = Math.min(1, 0.15 / d); x += (zx - x) * f; y += (zy - y) * f;
     spur.unshift({ x, y }); haenge(T, spur);
+    if (zu?.(T, x, y)) return 'zu';
     if (trifft(T, x, y) >= 0) return true;
   }
   return false;
@@ -85,24 +87,25 @@ function kreuzt(st, u, path) {
 const ring = (x0, y0, x1, y1) => { const r = []; for (let x = x0; x < x1; x++) r.push([x, y0]); for (let y = y0; y < y1; y++) r.push([x1, y]); for (let x = x1; x > x0; x--) r.push([x, y1]); for (let y = y1; y > y0; y--) r.push([x0, y]); return r; };
 const KASSE = { ring: ring(12, 11, 17, 13), ecken: [[13.5, 12.5], [16.5, 12.5]] };
 const ringUm = o => (o.ch === 'q' ? KASSE.ring : ring(o.x - 1, o.y - 1, o.x + 1, o.y + 1));
-// Einmal rum, in der Richtung, in der der eigene Zug nicht im Weg liegt. Ein Tipp auf den Ständer genügt; von Hand laufen geht genauso
+const kern = o => (o.ch === 'q' ? KASSE.ecken : [[o.x + 0.5, o.y + 0.5]]);
+// Einmal rum, in der Richtung, in der sich die Schlinge schließt, ohne dass der eigene Zug im Weg liegt. Ein Tipp auf den Ständer genügt; von Hand laufen geht genauso
 function umrunden(st, u, o, ev, E) {
   const R = ringUm(o), N = R.length, ux = Math.floor(u.x), uy = Math.floor(u.y);
   const i = R.map(([x, y], k) => [Math.hypot(x - ux, y - uy), k]).sort((a, b) => a[0] - b[0])[0][1];
   for (const d of [1, -1]) {
-    const path = Array.from({ length: N - 1 }, (_, s) => { const [x, y] = R[(i + d * (s + 1) + N * 2) % N]; return { x, y }; });
-    if (path.every(p => E.frei(st, p.x, p.y)) && !kreuzt(st, u, path.slice(0, N - 2))) { u.path = path; u.goal = null; zug(st).drueber = false; return true; }
+    const path = Array.from({ length: N }, (_, s) => { const [x, y] = R[(i + d * (s + 1) + N * 2) % N]; return { x, y }; });
+    if (path.every(p => E.frei(st, p.x, p.y)) && kreuzt(st, u, path, (T, x, y) => schlingen(T, { x, y }).some(P => kern(o).every(([a, b]) => drin(P, a, b)))) === 'zu') { u.path = path; u.goal = null; zug(st).drueber = false; return true; }
   }
   return E.fail(ev, u, 'interact', 'path', { obj: o.id, text: 'Da liegen meine Tüten im Weg. Erst den Zug strecken.' });
 }
 const drin = (poly, x, y) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) r = !r; } return r; };
 // Alle Schlingen, die gerade zu sind: Ramona steht dicht an einer ihrer hinteren Tüten
-function schlingen(st, nah = Z.nah) {
-  const T = zug(st).tueten, u = ram(st), out = [];
+function schlingen(T, u, nah = Z.nah) {
+  const out = [];
   for (let k = T.length - 1; k >= 5; k--) if (!T[k].kurz && Math.hypot(T[k].x - u.x, T[k].y - u.y) < nah) out.push([u, ...T.slice(0, k + 1)]);
   return out;
 }
-const umKasse = st => schlingen(st, Z.nah + 0.4).some( // etwas Luft: Der Zug ruckt noch nach, wenn sie stehen bleibt
+const umKasse = st => schlingen(zug(st).tueten, ram(st), Z.nah + 0.4).some( // etwas Luft: Der Zug ruckt noch nach, wenn sie stehen bleibt
   p => KASSE.ecken.every(([x, y]) => drin(p, x, y)));
 
 // Nächster Abschnitt: Regale füllen, Leute kommen, neue Regel ansagen
@@ -289,7 +292,7 @@ function zaehlt(st, e, dt, ev, E) {
 function schlinge(st, ev, E) {
   const S = zug(st), A = jetzt(st), u = ram(st), q = st.objs.find(o => o.ch === 'q');
   if (S.zahlt) { if (u.busy?.obj === q.id && umKasse(st)) return; S.zahlt = false; if (u.busy?.obj === q.id) E.cancelBusy(u, 'befehl', ev); melde(ev, 'riss', E.mid(q), {}); return; }
-  const P = schlingen(st);
+  const P = schlingen(S.tueten, u);
   if (!P.length) return;
   for (const p of P) {
     const st1 = A.art === 'lasso' ? st.objs.filter(o => o.staender && !o.weg && drin(p, o.x + 0.5, o.y + 0.5)) : [];
