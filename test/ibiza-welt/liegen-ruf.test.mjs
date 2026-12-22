@@ -153,5 +153,5 @@ test('Zimmer: für Freunde ein Elefant aus sieben Handtüchern, für Unbeliebte 
 
 test('Sammlung „Aufs Haus“: alle Einträge sind oben erspielt; die Belohnungen (Dankeskarte, Bändchen) kommen und wirken', () => {
   const T = welt(), k = T.welt.kontext(), S0 = REG.sammlungen.get('liegen-haus'); S0.eintraege.forEach((e, i) => { K.sammle(S(T), 'liegen-haus', e.id, k); if (i === 1) assert.equal(K.hat(S(T), 'liegen-dankkarte'), 1); });
-  assert.equal(S(T).band, 'gold'); assert.equal(T.e.sats, 20_000 + 2500 + 5000);
+  assert.equal(S(T).band, 'gold'); assert.equal(T.e.sats, 20_000 + 1200 + 2000);
 });

@@ -5,7 +5,7 @@
 export const GERICHT = new Map();   // Kennung → Posten vom Buffet (isst = Wirkung beim Essen); füllt buffet.js
 export const CLUBS = ['nassau', 'nassau-tanit', 'beachouse']; // Kennung = Karte des Innenraums
 export const TELLER_MAX = 5;
-const zahl = (v, max = 1e6) => (Number.isFinite(+v) ? Math.max(0, Math.min(max, Math.round(+v))) : 0);
+const zahl = (v, max = 1e6) => (Number.isFinite(+v) ? Math.max(0, Math.min(max, Math.round(+v * 100) / 100)) : 0); // Euro mit Cent
 
 export function clean(raw) {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, zeche = {};

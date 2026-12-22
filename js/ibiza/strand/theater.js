@@ -319,7 +319,7 @@ export default {
       { id: 'strand-p-minidisco', name: 'Minidisco', text: 'Flügel, Flügel, Schnabel, Drehung.', hinweis: 'Nachmittags vor der Bühne. Mittanzen.' },
       ...Object.entries(SHOW).map(([wt, s]) => ({ id: `strand-p-${s}`, name: SHOW_NAME[wt].split(/[:,]| mit /)[0], text: SHOW_NAME[wt], hinweis: `${{ mo: 'Montags', di: 'Dienstags', mi: 'Mittwochs', do: 'Donnerstags', fr: 'Freitags', sa: 'Samstags', so: 'Sonntags' }[wt]} um acht im Theater. Hinsetzen und zuschauen.` })),
       { id: 'strand-p-kino', name: 'Kinderkino', text: 'Eine Qualle erklärt einem Krebs das Sparen.', hinweis: 'Um zwölf im Junior Club.' }],
-      belohnung: [{ ab: 4, text: 'Vier Mal dabei', wirkung: { sats: 600 } }, { ab: 9, text: 'Stammgast: vorn ist immer ein Platz frei', wirkung: { flag: 'strand-stammgast', sats: 1500 } }] },
+      belohnung: [{ ab: 4, text: 'Vier Mal dabei', wirkung: { sats: 600 } }, { ab: 9, text: 'Stammgast: vorn ist immer ein Platz frei', wirkung: { flag: 'strand-stammgast', sats: 1500 } }, { alle: true, text: 'Das ganze Heft', wirkung: { sats: 1500, laune: 10 } }] },
     [AUTO]: { name: 'Autogramme', text: 'Nach der Show sitzen die Künstler an der Theaterbar Gavina.', eintraege: [
       { id: 'strand-a-zauberer', name: 'Magier Fabuloso', hinweis: 'Montags nach der Show.' }, { id: 'strand-a-musical', name: 'Musical-Ensemble', hinweis: 'Dienstags nach der Show.' }, { id: 'strand-a-moderator', name: 'Tino', hinweis: 'Mittwochs und donnerstags nach der Show.' },
       { id: 'strand-a-hypnotiseur', name: 'Doktor Trance', hinweis: 'Freitags nach der Show.' }, { id: 'strand-a-akrobaten', name: 'Trio Salto', hinweis: 'Samstags nach der Show.' }, { id: 'strand-a-feuerspucker', name: 'Ignacio', hinweis: 'Sonntags nach der Show.' }],

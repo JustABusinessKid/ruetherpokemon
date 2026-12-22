@@ -410,7 +410,7 @@ export const liegen = {
   ],
   sammlungen: {
     [B]: { name: 'Von der Liege aus', text: 'Was man sieht, wenn man nur hinguckt.', eintraege: BEOB.map(b => ({ id: b.wirkung.sammle[B], name: b.name, text: b.wirkung.sagt, hinweis: 'Leute beobachten. Woanders. Oder später.' })),
-      belohnung: [{ ab: 5, text: 'Fünf Beobachtungen', wirkung: { sats: 600, laune: 5 } }, { ab: 10, text: 'Zehn Beobachtungen', wirkung: { sats: 1500, ruf: { personal: 2 } } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 4000 } }] },
+      belohnung: [{ ab: 5, text: 'Fünf Beobachtungen', wirkung: { sats: 600, laune: 5 } }, { ab: 10, text: 'Zehn Beobachtungen', wirkung: { sats: 1000, ruf: { personal: 2 } } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 2000 } }] },
   },
   ereignisse: [{ id: 'liegen-kontrolle', name: 'Liegenkontrolle', text: 'Der Poolboy kontrolliert die Liegen. Hausordnung, Paragraf vier.', chance: 0.6, von: ['09:30', '12:00'], dauer: 25, wenn: { wetter: 'schoen' }, wirkung: kontrolle }],
   nacht: [

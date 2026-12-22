@@ -197,14 +197,14 @@ const koch = (id, n, C) => figur({ id, name: id === 'gaeste-spueler' ? 'Spüler'
   plausch: [['Salz?', 'War schon drin.', 'Dann noch mal.'], ['Wie viele Eier noch?', 'Sechs Paletten.', 'Das reicht bis neun.'], ['Wer hat den Koriander bestellt?', 'Keiner. Er ist einfach da. Wie immer.']],
   ueberall: [alarm(C.sammel || 'lieferhof', 'steht beim Feueralarm im Hof', 'Ich war es nicht. Diesmal wirklich nicht.')], plan: C.plan });
 const KOECHE = [
-  koch(KO, 3, { plan: [
-    { von: '05:30', ort: 'personal.kueche', platz: 'personal', tut: 'schneidet seit halb sechs Obst', sag: ['Melone, Ananas, Melone. Um sieben muss das aussehen wie ein Garten.', 'Um die Zeit rede ich nur mit dem Messer.'] },
+  koch(KO, 2, { plan: [
+    { von: '05:30', ort: 'personal.kueche', platz: 'personal', was: 'koch', tut: 'schneidet seit halb sechs Obst', sag: ['Melone, Ananas, Melone. Um sieben muss das aussehen wie ein Garten.', 'Um die Zeit rede ich nur mit dem Messer.'] },
     { von: '06:45', ort: 'la-sal.kochstationen', platz: 'personal', was: 'chef', tut: 'brät Eier an der Station', sag: ['Spiegelei, Rührei, Omelett. Bitte nicht alle drei auf einmal bestellen. Doch. Jeden Morgen.', 'Der Herr dort will sein Ei „wie zu Hause“. Ich war nie bei ihm zu Hause.'] },
-    { von: '10:30', ort: 'personal.kueche', platz: 'personal', tut: 'räumt die Frühstücksstation in die Küche', sag: 'Das Rührei von elf Uhr isst die Katze. Offiziell gibt es keine Katze.' },
+    { von: '10:30', ort: 'personal.kueche', platz: 'personal', was: 'koch', tut: 'räumt die Frühstücksstation in die Küche', sag: 'Das Rührei von elf Uhr isst die Katze. Offiziell gibt es keine Katze.' },
     PAUSE('11:15'),
-    { von: '12:00', ort: 'personal.kueche', platz: 'personal', tut: 'bereitet das Abendbuffet vor', sag: ['Vierzig Kilo Kartoffeln. Geschält von Hand. Meiner.', 'Mittags wird hier gekocht, was abends „frisch“ heißt. Es ist ja frisch. Von mittags.'] },
+    { von: '12:00', ort: 'personal.kueche', platz: 'personal', was: 'koch', tut: 'bereitet das Abendbuffet vor', sag: ['Vierzig Kilo Kartoffeln. Geschält von Hand. Meiner.', 'Mittags wird hier gekocht, was abends „frisch“ heißt. Es ist ja frisch. Von mittags.'] },
     LUFT('15:00'), WEG('15:25'), UMZ('17:30'),
-    { von: '17:50', ort: 'personal.kueche', platz: 'personal', tut: 'würzt ein letztes Mal nach', sag: 'Noch Salz. Die Hälfte sagt gleich „zu salzig“, die andere „fad“. Also stimmt es.' },
+    { von: '17:50', ort: 'personal.kueche', platz: 'personal', was: 'koch', tut: 'würzt ein letztes Mal nach', sag: 'Noch Salz. Die Hälfte sagt gleich „zu salzig“, die andere „fad“. Also stimmt es.' },
     { von: '18:20', ort: 'la-sal.kochstationen', platz: 'personal', was: 'chef', tut: 'grillt an der Showstation', sag: ['Medium? Hier gibt es durch und sehr durch. Es ist ein Buffet.', 'Die Flamme mache ich extra hoch. Für die Fotos. Das Fleisch kann nichts dafür.'] },
     { von: '21:40', ort: 'personal.spuelkueche', tut: 'schrubbt die Platten', sag: 'Die Platte war mal silbern. Ich bringe sie wieder hin. Bis morgen früh.' },
     UMZ('22:15'), WEG('22:30')] }),
@@ -225,10 +225,10 @@ const KOECHE = [
     { von: '19:30', ort: 'nassau.sushi', platz: 'personal', was: 'chef', tut: 'rollt Sushi im Takt der Musik', sag: ['Der DJ gibt hundertzwanzig Schläge vor. Ich rolle im Takt.', 'Das Boot mit sechzig Stück ist für zwei Personen. Die schaffen es nie. Die bestellen es immer.'] },
     WEG('23:00')] }),
   koch('gaeste-spueler', 1, { plan: [
-    { von: '05:30', ort: 'personal.spuelkueche', platz: 'personal', als: { hand: 'eimer' }, tut: 'spült die Gläser der Nacht', sag: ['Vierhundert Gläser von gestern. Die Engländer waren fleißig.', 'Ich sehe nie, wer daraus trinkt. Nur, was übrig bleibt.'] },
-    { von: '10:45', ort: 'personal.spuelkueche', platz: 'personal', als: { hand: 'eimer' }, tut: 'spült das Frühstücksgeschirr', sag: 'Zweitausend Teller. Auf jedem ein Rest Rührei. Jeden Tag.' },
+    { von: '05:30', ort: 'personal.spuelkueche', als: { hand: 'eimer' }, tut: 'spült die Gläser der Nacht', sag: ['Vierhundert Gläser von gestern. Die Engländer waren fleißig.', 'Ich sehe nie, wer daraus trinkt. Nur, was übrig bleibt.'] },
+    { von: '10:45', ort: 'personal.spuelkueche', als: { hand: 'eimer' }, tut: 'spült das Frühstücksgeschirr', sag: 'Zweitausend Teller. Auf jedem ein Rest Rührei. Jeden Tag.' },
     LUFT('13:00'), WEG('13:30'),
-    { von: '18:00', ort: 'personal.spuelkueche', platz: 'personal', als: { hand: 'eimer' }, tut: 'spült, was das Abendessen übrig lässt', sag: ['Die Maschine läuft durch bis Mitternacht. Ich auch.', 'Wenn ein Teller zurückkommt wie neu, war es ein Kind. Oder der Fisch.'] }] }),
+    { von: '18:00', ort: 'personal.spuelkueche', als: { hand: 'eimer' }, tut: 'spült, was das Abendessen übrig lässt', sag: ['Die Maschine läuft durch bis Mitternacht. Ich auch.', 'Wenn ein Teller zurückkommt wie neu, war es ein Kind. Oder der Fisch.'] }] }),
 ];
 
 // ================= Putzkolonne =================
@@ -311,7 +311,7 @@ const PUTZ = [...FLUEGEL.flatMap(putz),
     { von: '14:00', ort: 'personal.waescherei', tut: 'holt frische Lappen', sag: 'Zwanzig Lappen am Tag. Die Lobby ist groß und die Gäste sind nass.' },
     WEG('14:30'),
     { von: '22:00', runde: ['la-sal.tische-ost', 'la-sal.buffet', 'la-sal.tische-fenster'], takt: 25, tut: 'wischt nachts das Restaurant', sag: { 'la-sal.tische-ost': 'Nachts gehört das La Sal mir. Und einem Gecko. Wir teilen uns das.', 'la-sal.buffet': 'Unter dem Buffet liegt jeden Abend eine Kartoffel. Immer genau eine.', 'la-sal.tische-fenster': 'Am Fenster kleben Kinderhände. Bis auf einen Meter zwanzig. Darüber ist es sauber.' } }] }),
-  hallenPutz('gaeste-waescherei', 2, { flut: 'personal.gang', sammel: 'lieferhof', plan: [
+  hallenPutz('gaeste-waescherei', 1, { flut: 'personal.gang', sammel: 'lieferhof', plan: [
     { von: '05:30', ort: 'personal.waescherei', platz: 'personal', was: 'waescherei', als: { hand: 'handtuch' }, tut: 'wäscht vierhundert Handtücher', sag: ['Vierhundert Handtücher am Tag. Die Hälfte lag nie auf einem Menschen. Nur auf Liegen.', 'Die mit dem Löwen sind nicht von uns. Die waschen wir trotzdem mit.'] },
     ...wetter('09:00', { runde: ['spa.empfang', 'pool-palace', 'personal.waescherei'], takt: 25, als: { hand: 'handtuch' }, tut: 'fährt frische Handtücher aus', sag: { 'spa.empfang': 'Im Spa wollen sie die weichen. Es sind dieselben. Ich sage, es sind die weichen.', 'pool-palace': 'Am Pool gebe ich vierzig aus und bekomme zwölf zurück. Der Rest reserviert.', 'personal.waescherei': 'Hier hinten ist es warm und laut. Wie am Pool. Nur ohne Pool.' } },
       { ort: 'personal.waescherei', platz: 'personal', was: 'waescherei', als: { hand: 'handtuch' }, tut: 'trocknet bei Regen alles doppelt', sag: 'Bei Regen kommt alles nass zurück. Auch das, was trocken rausging.' }),
@@ -577,7 +577,7 @@ const verkauf = (id, O) => figur({ id, name: 'Verkauf', n: 1, tags: ['personal',
     { text: 'Handeln: Geht da noch was?', wenn: { einmal: 'gaeste-handeln-heute' }, wirkung: { einmal: 'gaeste-handeln-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.2, 'gaeste-blamiert': -0.1 } },
       gut: { sagt: 'Der Preis ist der Preis. Aber hier, eine Quietscheente. Die ist unverkäuflich. Im wahrsten Sinn.', wirkung: { gib: { 'gaeste-ente': 1 }, laune: 3, merkeBei: { [VK]: { ente: '+1' } } } },
       schlecht: { sagt: 'Das ist ein Hotelshop. Hier wird nicht gehandelt. Hier wird gestaunt.', wirkung: { laune: -1, merkeBei: { [VK]: { feilscher: '+1' } } } } },
-    { text: 'Drei Handtücher zurückgeben (für 150 Sats)', wenn: { hat: { handtuch: 3 } }, kostet: { handtuch: 3 }, sagt: 'Die sind vom Pool. Mit Löwe. Ich frage nicht. Ich kaufe.', wirkung: { sats: 150, merkeBei: { [VK]: { hehler: '+1' } }, ruf: { englaender: -1 } } }],
+    { text: 'Drei Handtücher zurückgeben (für 150 Sats)', wenn: { hat: { handtuch: 3 }, einmal: 'gaeste-hehler-heute' }, kostet: { handtuch: 3 }, sagt: 'Die sind vom Pool. Mit Löwe. Ich frage nicht. Ich kaufe.', wirkung: { einmal: 'gaeste-hehler-heute', sats: 150, merkeBei: { [VK]: { hehler: '+1' } }, ruf: { englaender: -1 } } }],
   nah: [{ wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Aftersun, zweites Regal. Nehmen Sie zwei.' }, { wenn: { zustand: 'nass' }, r: 3, sagt: 'Nichts anfassen, bitte. Erst abtropfen.' }, { wenn: { merk: { [`${VK}.hehler`]: 1 } }, r: 3, sagt: 'Haben Sie wieder … Ware?', einmal: 'tag' }, { r: 2.5, sagt: ['Nur gucken? Alle gucken nur.', 'Postkarten sind im Angebot. Seit 2011.'], einmal: 'tag' }],
   plausch: [['Haben Sie das auch in Groß?', 'Das ist groß.'], ['Wo sind die Briefmarken?', 'Aus.', 'Seit wann?', 'Seit E-Mail.']],
   ueberall: [alarm(O.sammel, 'schließt beim Feueralarm die Kasse ab', 'Kasse zu, Licht aus, raus. In dieser Reihenfolge.')],

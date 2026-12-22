@@ -226,7 +226,7 @@ test('Von der Liege aus: jede der Beobachtungen ist zu machen; die Belohnungen k
     for (let n = 0; n < 20 && S(T).alben['liegen-beobachtet']?.[id] == null; n++) K.wirke(REG.aktivitaeten.get('liegen-gucken').ende, k);
     assert.ok(S(T).alben['liegen-beobachtet'][id] != null, `${id} kommt ins Album`);
   }
-  assert.equal(Object.keys(S(T).alben['liegen-beobachtet']).length, REG.sammlungen.get('liegen-beobachtet').eintraege.length); assert.equal(T.e.sats, 5000 + 600 + 1500 + 4000);
+  assert.equal(Object.keys(S(T).alben['liegen-beobachtet']).length, REG.sammlungen.get('liegen-beobachtet').eintraege.length); assert.equal(T.e.sats, 5000 + 600 + 1000 + 2000);
 });
 
 test('Bilder: eigenes Handtuch, Frist, Stammgast, Regen haben je ein eigenes Bild; Spielstand hält Müll aus und bleibt stabil', () => {

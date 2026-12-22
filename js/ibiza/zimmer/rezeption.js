@@ -43,7 +43,8 @@ const bestelle = min => k => setze(k, 'karte-neu', stempel(k, min));
 const rest = k => Math.max(1, Math.ceil(-seit(k, 'karte-neu')));
 // ---------- Bändchen ----------
 const bisMitternacht = k => { setze(k, 'upgrade', k.l.tag); wirke({ band: 'gold' }, k); };
-const goldEcht = k => k.s.band === 'gold' && !m(k, 'upgrade');
+const GELIEHEN = ['strand-band-geliehen', 'weltlauf-leihgold']; // Gold auf Zeit aus anderen Paketen (Moshes Partnerband, Dank fürs Aufräumen)
+const goldEcht = k => k.s.band === 'gold' && !m(k, 'upgrade') && !GELIEHEN.some(f => k.s.flags[f]);
 const VIP = { ruf: { personal: 0.015 }, traegt: { schick: 0.2, 'zimmer-designerbrille': 0.1, peinlich: -0.15, badesachen: -0.1, kittel: -0.2 }, zustand: { betrunken: -0.2, voll: -0.4, 'zimmer-querulant': -0.15 } };
 const vip = (text, basis, wenn, gut, schlecht) => ({ text, wenn: [{ einmal: 'zimmer-vip', nicht: { band: 'gold' } }, wenn], chance: { basis, ...VIP }, wirkung: { einmal: 'zimmer-vip' },
   gut: { sagt: gut, wirkung: [{ wirkung: bisMitternacht }, { wirkung: { zaehle: 'zimmer-erschlichen', tagebuch: 'Ein goldenes Bändchen erschlichen. Es gilt bis Mitternacht, wie bei Aschenputtel.' } }] },
@@ -125,13 +126,13 @@ export const SCHALTER = [
     { text: '200 Sats', wirkung: { sats: 200 }, sagt: 'Aus der Kaffeekasse. Schämen Sie sich ruhig ein bisschen.' }] },
 
   { id: 'band', nur: true, sagt: k => (k.s.band === 'ohne' ? 'Kein Bändchen. Dann gibt es am Buffet auch nur Blicke.' : m(k, 'upgrade') ? 'Gold, aber nur bis Mitternacht. Ich sehe das am Glanz.' : k.s.band === 'gold' ? 'Gold. Damit kommen Sie überall rein, wo es leise ist.' : 'Blau. Alles inklusive, außer dem, was Spaß macht.'), wahl: [
-    { text: 'Gold kaufen (6.000 Sats)', wenn: k => !goldEcht(k), kostet: { sats: GOLD }, pleite: 'Gold kostet Geld. Der Name ist ein Hinweis.', wirkung: { band: 'gold', flagWeg: ['zimmer-upgrade', 'zimmer-band-war'], tagebuch: 'Goldenes Bändchen gekauft. Man geht sofort langsamer.' }, sagt: 'Klick. Gold steht Ihnen. Bitte nicht abschneiden, auch nicht zum Angeben.' },
+    { text: 'Gold kaufen (6.000 Sats)', wenn: k => !goldEcht(k), kostet: { sats: GOLD }, pleite: 'Gold kostet Geld. Der Name ist ein Hinweis.', wirkung: { band: 'gold', flag: 'zimmer-goldkauf', flagWeg: ['zimmer-upgrade', 'zimmer-band-war', ...GELIEHEN], tagebuch: 'Goldenes Bändchen gekauft. Man geht sofort langsamer.' }, sagt: 'Klick. Gold steht Ihnen. Bitte nicht abschneiden, auch nicht zum Angeben.' },
     vip('„Wir sind VIP. Das muss im Computer stehen.“', 0.2, { nicht: { team: 'christian' } }, 'Im Computer steht nichts. Aber wie Sie das sagen. Gold, bis Mitternacht.', 'Im Computer steht: Vorsicht, behauptet VIP zu sein. Mit Ausrufezeichen.'),
     vip('Christian zeigt seine Visitenkarte', 0.38, { team: 'christian' }, '„Vice President.“ Der Mann am Tresen wird blass und greift zum Gold. Bis Mitternacht.', '„Vice President.“ „Ehemalig“, liest die Rezeption vor. Laut.'),
     { text: k => (m(k, 'band-war') === 'gold' ? 'Ersatz für mein goldenes (1.200 Sats)' : 'Ersatz für mein blaues (400 Sats)'), wenn: { nicht: { band: 'blau' } }, wirkung: k => { const gold = m(k, 'band-war') === 'gold', p = gold ? 1200 : 400; if (sats(k) < p) { k.zt = `Das macht ${p} Sats. Die haben Sie nicht. Der Page leiht nichts.`; return; } wirke({ sats: -p, band: gold ? 'gold' : 'blau', flagWeg: 'zimmer-band-war' }, k); k.zt = 'Neues Bändchen, eine Spur enger. Damit das nicht noch mal passiert.'; }, sagt: k => k.zt },
     { text: '„Es ist im Pool aufgegangen.“', wenn: [{ nicht: { band: 'blau' } }, { einmal: 'zimmer-band-kulanz' }], chance: { basis: 0.35, ruf: { personal: 0.02 }, zustand: { nass: 0.25, betrunken: -0.2, voll: -0.4 } }, wirkung: { einmal: 'zimmer-band-kulanz' },
       gut: { sagt: 'Das passiert nie. Außer Ihnen. Blau, ohne Gebühr.', wirkung: { band: 'blau', flagWeg: 'zimmer-band-war' } }, schlecht: { sagt: 'Die Dinger halten einen Orkan aus. Ich habe es selbst getestet.', wirkung: { laune: -2 }, weiter: 'band' } },
-    { text: 'Gold gegen Blau tauschen (2.000 Sats zurück)', wenn: goldEcht, wirkung: { band: 'blau', sats: 2000, tagebuch: 'Gold zurückgegeben. Die Leute grüßen schon weniger.' }, sagt: 'Rückgabe. Der Glanz war gemietet.' },
+    { text: 'Gold gegen Blau tauschen (2.000 Sats zurück)', wenn: k => goldEcht(k) && !!m(k, 'goldkauf'), wirkung: { band: 'blau', flagWeg: 'zimmer-goldkauf', sats: 2000, tagebuch: 'Gold zurückgegeben. Die Leute grüßen schon weniger.' }, sagt: 'Rückgabe. Der Glanz war gemietet.' },
     zurueck('Etwas anderes')] },
 
   { id: 'auskunft', nur: true, sagt: 'Was möchten Sie wissen?', wahl: [

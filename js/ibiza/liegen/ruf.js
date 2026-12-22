@@ -266,7 +266,7 @@ export const ruf = {
     { id: 'liegen-post-auge', name: 'Ein Auge zugedrückt', text: 'Die Security hat eine Palme bewacht. Anderthalb Stunden.', hinweis: 'Auch Security ist käuflich. Mit Freundlichkeit.' },
     { id: 'liegen-post-brett', name: 'Am Schwarzen Brett', text: 'Der Dankeszettel hängt. Jemand hat zurückgeschrieben: „Gern.“', hinweis: 'Im Personalraum gibt es ein Brett.', bild: 'ibiza-welt/liegen/brett' },
     { id: 'liegen-post-brief', name: 'Brief vom Direktor', text: '„Sehr geehrte Familie Rüffer, Sie sind uns die Liebsten.“', hinweis: 'Wenn das ganze Haus dich mag.', geheim: true }],
-    belohnung: [{ ab: 2, text: 'Zwei Einträge: eine Dankeskarte', wirkung: { gib: { 'liegen-dankkarte': 1 } } }, { ab: 5, text: 'Fünf Einträge', wirkung: { sats: 2500 } }, { alle: true, text: 'Alles: das goldene Bändchen, vom Direktor persönlich', wirkung: { band: 'gold', sats: 5000 } }] } },
+    belohnung: [{ ab: 2, text: 'Zwei Einträge: eine Dankeskarte', wirkung: { gib: { 'liegen-dankkarte': 1 } } }, { ab: 5, text: 'Fünf Einträge', wirkung: { sats: 1200 } }, { alle: true, text: 'Alles: das goldene Bändchen, vom Direktor persönlich', wirkung: { band: 'gold', sats: 2000 } }] } },
   nacht: [{ wirkung: nacht }],
   sprueche: [
     { wenn: { heute: { trinkgeld: 3 } }, wer: 'christian', sagt: 'Drei Trinkgelder heute. Ich buche das als Marketing.' },
