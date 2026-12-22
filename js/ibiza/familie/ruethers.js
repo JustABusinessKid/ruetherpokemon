@@ -111,7 +111,7 @@ const christianWahl = [
   { text: 'Dosenbier geben', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: ['Dosenbier ist auch eine Anlageklasse. Du verstehst was vom Geschäft.', 'Lauwarm. Wie die Zinsen. Danke.', 'Das trage ich als Einlage ein.'], wirkung: { merke: { bier: '+1' }, ruf: { familie: 1 }, effekt: { art: 'steigt', was: 'herz' } } },
   { text: k => `Dosenbier verkaufen (Kurs heute: ${bierKurs(k)} Sats)`, wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: k => (bierKurs(k) >= 180 ? 'Zu dem Kurs kaufe ich. Morgen ist es mehr wert. Oder leer.' : 'Der Kurs ist im Keller. Ich nehme es trotzdem. Aus Mitleid.'), wirkung: k => wirke({ sats: bierKurs(k), zaehle: 'familie-bierhandel' }, k) },
   { text: '500 Sats anlegen', wenn: { nicht: { flag: 'familie-anlage' } }, kostet: { sats: 500 }, pleite: 'Dafür reichen deine Sats nicht.', zeige: 'immer', sagt: 'Angelegt. Morgen früh sind es plus 70 Prozent. Wie immer. Frag nicht, worin.', wirkung: { flag: { 'familie-anlage': 1 }, tagebuch: '500 Sats bei Christian angelegt. Er sagt: plus 70 Prozent.' } },
-  { text: 'Soll ich dir den Platz vor dem Bildschirm halten?', wenn: { tut: C_XTRA, zeit: ['17:00', '20:00'], einmal: 'familie-platz-xtra' }, sagt: 'Mitte, dritte Reihe, freie Sicht. Wer sich da hinsetzt, zahlt Standgebühr. Ich hole Bier.', tun: { aktivitaet: 'familie-platz-xtra' } },
+  { text: 'Soll ich dir den Platz vor dem Bildschirm halten?', wenn: { tut: C_XTRA, ort: 'xtra-time', zeit: ['17:00', '20:00'], einmal: 'familie-platz-xtra' }, sagt: 'Mitte, dritte Reihe, freie Sicht. Wer sich da hinsetzt, zahlt Standgebühr. Ich hole Bier.', tun: { aktivitaet: 'familie-platz-xtra' } },
   { text: 'Was hältst du von Ferienwohnrechten?', wenn: { eins: [{ hat: 'familie-wohnrecht' }, { hat: 'familie-prospekt' }, { flag: 'familie-vermittler' }], nicht: { hat: 'familie-rechnung' } }, sagt: 'Ich war Vice President. Ich erkenne ein Schneeballsystem am Prospekt. Hier, ich rechne es dir auf den Bierdeckel. Zeig ihm das.', wirkung: { gib: { 'familie-rechnung': 1 }, merke: { moshe: 1 } } },
   TSCHUESS,
 ];
@@ -195,7 +195,7 @@ function messen(k, i) {
 }
 export const wlanPunkte = WLAN.map((w, i) => ({ id: `familie-wlan-${w.id}`, ...w.stelle, name: 'Netz messen', zeichen: 'frage', wenn: { nicht: { einmal: 'familie-wlan-auftrag' } },
   tun: { wirkung: [{ wirkung: k => messen(k, i) }, { wirkung: { sammle: { 'familie-wlan': `familie-wlan-${w.id}` }, zaehle: 'familie-wlan' } }] } })); // erst die Balken: Es werden nur drei Meldungen auf einmal gezeigt
-export const wlanEintraege = WLAN.map(w => ({ id: `familie-wlan-${w.id}`, name: `Messpunkt ${w.name}`, text: 'Gemessen. Micha hat es notiert.', hinweis: 'Micha sucht Netz. Frag ihn.' }));
+export const wlanEintraege = WLAN.map(w => ({ id: `familie-wlan-${w.id}`, name: `Messpunkt ${w.name}`, bild: w.id === 'dach' ? 'q-schuessel' : 'q-router', text: 'Gemessen. Micha hat es notiert.', hinweis: 'Micha sucht Netz. Frag ihn.' }));
 
 const michaWahl = [
   { text: 'Soll ich dir eine Stelle mit Netz suchen?', wenn: { einmal: 'familie-wlan-auftrag' }, sagt: 'Irgendwo in der Anlage gibt es heute volle Balken. Jeden Tag woanders. Miss an den Stellen mit dem Fragezeichen: Je mehr Balken, desto näher. Ich suche seit dem Frühstück.', wirkung: { einmal: 'familie-wlan-auftrag', tagebuch: 'Micha sucht Netz. Zwölf Messpunkte, eine Stelle mit vollen Balken.' } },

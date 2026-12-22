@@ -145,6 +145,7 @@ test('Krämers: verabreden, verschoben, abgesagt, neue Ausreden, dann erarbeitet
   assert.doesNotMatch(T.wahl(/Bleibt es bei/), /Es bleibt dabei/, 'ohne Ruf bleibt es beim Bleistift');
   T.s().ruf.kraemer = 12; KR(T.welt.kontext()).ab = 3; KR(T.welt.kontext()).t = null; T.nacht('13:30'); T.sprich('maita'); T.wahl(/mal treffen/); T.wahl(/Drink an der Lobby/); T.sprich('joerg'); T.wahl(/mal treffen/);
   assert.match(T.wahl(/Bleibt es bei/), /Es bleibt dabei: morgen, 21:30/); T.nacht('21:40'); T.geh('lobby-palace', 10, 31);
+  T.geh('out', 60, 60); assert.doesNotMatch(T.sprich('maita'), /Ein Glas/, 'unterwegs trifft man sie, aber das ist nicht das Treffen'); T.geh('lobby-palace', 10, 31);
   assert.match(T.sprich('maita'), /Ein Glas/); const v = T.e.sats; T.wahl(/Dazustellen/); assert.equal(T.welt.akt?.id, 'familie-treffen-drink'); T.warte(16);
   assert.ok(T.e.sats === v + 2000 && T.album('kraemer') && T.hat('familie-brause') === 2 && T.flag('kraemer-treffen') && KR(T.welt.kontext()).tr === 1 && KR(T.welt.kontext()).ab === 0);
   T.nacht('13:30'); assert.match(T.sprich('maita'), /nett gestern/); assert.match(T.sprich('hildegard'), /Ihr wart bei Krämers/);

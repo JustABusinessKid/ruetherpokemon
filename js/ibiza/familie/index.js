@@ -22,7 +22,7 @@ const aktivitaeten = {
   'familie-essen-bringen': { form: 'weg', name: 'Essen ins Xtra Time bringen', text: 'Hildegards Teller für Christian. Kellner sehen so etwas nicht gern.', start: { einmal: 'familie-essen-bringen' }, ziel: 'xtra-time', waechter: ['kellner'], r: 2.2, tempo: 0.9, traegt: { form: 'teller', farbe: '#E0A860' },
     erwischt: { ruf: { personal: -2 }, laune: -2, tagebuch: 'Mit Hildegards Teller erwischt worden.' }, erwischtText: 'Der Kellner nimmt den Teller. „Essen bleibt im Restaurant.“',
     geschafft: { merkeBei: { [CH]: { essen: 1 }, [HI]: { bote: 1 } }, ruf: { familie: 2 }, tagebuch: 'Christian das Essen von Hildegard gebracht.' }, geschafftText: 'Der Teller ist im Xtra Time. Jetzt nur noch Christian.', abbruch: { satt: 15, sagt: 'Du hast den Teller selbst gegessen.', ruf: { familie: -1 } } },
-  'familie-tueten': { form: 'weg', name: 'Ramonas Tüten tragen', text: 'Sechs Tüten zur Rezeption im Haupthaus. Unten in einer ist Eis.', start: { einmal: 'familie-tueten' }, ziel: 'lobby-palace.rezeption', sek: 200, tempo: 0.8, traegt: { form: 'tuete', farbe: '#F2C94C' },
+  'familie-tueten': { form: 'weg', name: 'Ramonas Tüten tragen', text: 'Sechs Tüten zur Rezeption im Haupthaus. Unten in einer ist Eis.', start: { einmal: 'familie-tueten' }, ziel: 'lobby-palace.rezeption', sek: 130, tempo: 0.8, traegt: { form: 'tuete', farbe: '#F2C94C' },
     geschafft: [{ wirkung: merkTag(RA, 'traeger') }, { wirkung: { ruf: { familie: 3 }, laune: 2, tagebuch: 'Ramonas Tüten zur Rezeption getragen. Alle sechs.' } }], geschafftText: 'Alle sechs Tüten abgegeben. Die Rezeption hat ein eigenes Regal dafür.',
     abbruch: { merkeBei: { [RA]: { fallen: 1 } }, ruf: { familie: -1 }, sagt: 'Das Eis ist durch. Die Tüten bleiben, wo sie sind.' } },
   ...kraemerAkt, ...stefanAkt, ...mosheAkt,
@@ -43,20 +43,20 @@ const dinge = {
   'familie-stirnband': { name: 'Stefans Stirnband', text: 'Rot. Verliehen für drei Tage Training am Stück.', stapel: 1, bild: b('stirnband'), platz: 'kopf', zeichne: { bild: b('stirnband-an') } },
 };
 
-const ein = (id, name, text, hinweis) => ({ id: `familie-a-${id}`, name, text, hinweis });
+const ein = (id, bild, name, text, hinweis) => ({ id: `familie-a-${id}`, bild, name, text, hinweis });
 const sammlungen = {
   // Beide Alben erscheinen erst, wenn etwas darin steht (vorher weiß man ja nichts davon)
-  'familie-album': { name: 'Familienalbum', text: 'Was man mit der Verwandtschaft erlebt haben muss.', wenn: { gesammelt: { 'familie-album': 1 } }, eintraege: [
-    ein('brille', 'Die Lesebrille', 'Gefunden, gebracht, belohnt.', 'Frag Hildegard, ob es etwas zu tun gibt.'), ein('rat', 'Familienrat', 'Hildegard führt Buch.', 'Sonntags um fünf in der Lobby.'),
-    ein('rendite', 'Plus 70 Prozent', 'Es gab wirklich Geld zurück.', 'Leg bei Christian etwas an.'), ein('netz', 'Volle Balken', 'Micha hat geweint. Innerlich.', 'Such Micha die Stelle mit Netz.'),
-    ein('wallet', 'Die PS3-Wallet', 'Das Update ist durch.', 'Micha braucht mehrere Tage Netz.'), ein('dusche', 'Viktor hat geduscht', 'Es gibt keine Zeugen.', 'Gewinn ein Streitgespräch. Drei Runden.'),
-    ein('preis', 'Regulär 480', 'Bis zum Ende zugehört.', 'Lass dir von Jörg das Zimmer erklären.'), ein('kraemer', 'Eine Stunde mit Krämers', 'Danach mussten sie leider los.', 'Verabrede dich. Und noch mal. Und noch mal.'),
-    ein('verkauft', 'Eigentum für Jörg', 'Woche 47 hat einen neuen Besitzer.', 'Wer hält sich für etwas Besseres?'), ein('breit', 'Bewegung', 'Drei Tage am Stück bei Stefan.', 'Ein Satz am Tag, drei Tage lang.'),
-    ein('eigentum', 'Herr Eigentümer', 'Unterschrieben. Leider.', 'Bleib bei Moshe einfach sitzen.'), ein('nein', 'Dreimal Nein', 'Moshe zitiert dich jetzt.', 'Wimmel Moshe an drei Tagen ab.'),
-    ein('chef', 'Der Anruf beim Chef', 'Du warst selbst am Apparat.', 'Lass dir den Chef geben.'), ein('viktor', 'Die Börse von außen', 'Moshe hat bezahlt, damit es aufhört.', 'Als Vermittler kann man jeden schicken.'),
-    ein('konter', 'Der Bierdeckel', 'Minus 340 Prozent.', 'Christian kann rechnen.'), ein('zurueck', 'Geld zurück', 'Das hat vor dir noch keiner geschafft.', 'Such das Studio. Es ist im Haus.')],
+  'familie-album': { name: 'Familienalbum', bild: b('stulle'), text: 'Was man mit der Verwandtschaft erlebt haben muss.', wenn: { gesammelt: { 'familie-album': 1 } }, eintraege: [
+    ein('brille', b('lesebrille'), 'Die Lesebrille', 'Gefunden, gebracht, belohnt.', 'Frag Hildegard, ob es etwas zu tun gibt.'), ein('rat', 'q-aushang', 'Familienrat', 'Hildegard führt Buch.', 'Sonntags um fünf in der Lobby.'),
+    ein('rendite', 'icon-btc', 'Plus 70 Prozent', 'Es gab wirklich Geld zurück.', 'Leg bei Christian etwas an.'), ein('netz', 'q-router', 'Volle Balken', 'Micha hat geweint. Innerlich.', 'Such Micha die Stelle mit Netz.'),
+    ein('wallet', 'q-ps3', 'Die PS3-Wallet', 'Das Update ist durch.', 'Micha braucht mehrere Tage Netz.'), ein('dusche', 'q-soap', 'Viktor hat geduscht', 'Es gibt keine Zeugen.', 'Gewinn ein Streitgespräch. Drei Runden.'),
+    ein('preis', b('joerg'), 'Regulär 480', 'Bis zum Ende zugehört.', 'Lass dir von Jörg das Zimmer erklären.'), ein('kraemer', b('joerg-bar'), 'Eine Stunde mit Krämers', 'Danach mussten sie leider los.', 'Verabrede dich. Und noch mal. Und noch mal.'),
+    ein('verkauft', b('joerg-karte'), 'Eigentum für Jörg', 'Woche 47 hat einen neuen Besitzer.', 'Wer hält sich für etwas Besseres?'), ein('breit', b('stirnband'), 'Bewegung', 'Drei Tage am Stück bei Stefan.', 'Ein Satz am Tag, drei Tage lang.'),
+    ein('eigentum', b('wohnrecht'), 'Herr Eigentümer', 'Unterschrieben. Leider.', 'Bleib bei Moshe einfach sitzen.'), ein('nein', b('prospekt'), 'Dreimal Nein', 'Moshe zitiert dich jetzt.', 'Wimmel Moshe an drei Tagen ab.'),
+    ein('chef', 'q-phone', 'Der Anruf beim Chef', 'Du warst selbst am Apparat.', 'Lass dir den Chef geben.'), ein('viktor', 'fx-chart-up', 'Die Börse von außen', 'Moshe hat bezahlt, damit es aufhört.', 'Als Vermittler kann man jeden schicken.'),
+    ein('konter', b('rechnung'), 'Der Bierdeckel', 'Minus 340 Prozent.', 'Christian kann rechnen.'), ein('zurueck', 'icon-coin', 'Geld zurück', 'Das hat vor dir noch keiner geschafft.', 'Such das Studio. Es ist im Haus.')],
   belohnung: [{ ab: 5, text: 'Fünf Erlebnisse: Hildegard legt etwas dazu', wirkung: { sats: 800, ruf: { familie: 3 } } }, { ab: 10, text: 'Zehn Erlebnisse: die Familie redet über dich', wirkung: { sats: 2000, ruf: { familie: 5, kraemer: 5 } } }, { alle: true, text: 'Alles erlebt', wirkung: { sats: 5000, band: 'gold' } }] },
-  'familie-wlan': { name: 'Michas Netzkarte', text: 'Zwölf Messpunkte, jeden Tag ein anderer mit vollen Balken.', wenn: { gesammelt: { 'familie-wlan': 1 } }, eintraege: wlanEintraege,
+  'familie-wlan': { name: 'Michas Netzkarte', bild: 'q-router', text: 'Zwölf Messpunkte, jeden Tag ein anderer mit vollen Balken.', wenn: { gesammelt: { 'familie-wlan': 1 } }, eintraege: wlanEintraege,
     belohnung: [{ ab: 6, text: 'Halbe Karte', wirkung: { gib: { 'familie-raubkopie': 2 } } }, { alle: true, text: 'Ganze Karte: Micha druckt sie aus', wirkung: { sats: 1500, ruf: { familie: 4 } } }] },
 };
 

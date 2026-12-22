@@ -29,8 +29,8 @@ export const stefanAkt = {
 };
 
 const stefanWahl = [
-  { text: 'Trainierst du mit mir?', wenn: { tut: IM_GYM, heute: { 'familie-satz': { bis: 2 } } }, weiter: 'training' },
-  { text: 'Zeig mir eine Übung für zwischendurch.', wenn: { nicht: { tut: IM_GYM }, heute: { 'familie-satz': { bis: 2 } } }, sagt: ['Liegestütze. Zwanzig. Hier. Der Boden gehört allen.', 'Runter. Langsam. Der Boden läuft nicht weg.'], tun: { aktivitaet: 'familie-liegestuetze' } },
+  { text: 'Trainierst du mit mir?', wenn: { ort: 'gym', heute: { 'familie-satz': { bis: 2 } } }, weiter: 'training' },
+  { text: 'Zeig mir eine Übung für zwischendurch.', wenn: { nicht: { ort: 'gym' }, heute: { 'familie-satz': { bis: 2 } } }, sagt: ['Liegestütze. Zwanzig. Hier. Der Boden gehört allen.', 'Runter. Langsam. Der Boden läuft nicht weg.'], tun: { aktivitaet: 'familie-liegestuetze' } },
   { text: 'Was soll ich essen?', weiter: 'ernaehrung' },
   { text: 'Soll ich dir Butter holen?', wenn: { tut: IM_GYM, einmal: 'familie-butter' }, sagt: 'Würdest du? Am Buffet im La Sal, bei den Tellern. Aber die gute. Und lass dich nicht vom Kellner erwischen, der macht auch nur seine Arbeit.', wirkung: { einmal: 'familie-butter' } },
   { text: 'Einen Kaffee mit Butter, bitte.', wenn: { tut: AM_KAFFEE, einmal: 'familie-kaffee' }, sagt: ['Zwei Stück Butter, zwanzig Sekunden rühren. Nicht schlürfen. Aufnehmen.', 'Das ist kein Kaffee. Das ist eine Haltung. Hier.'], wirkung: { einmal: 'familie-kaffee', gib: { 'familie-butterkaffee': 1 } } },

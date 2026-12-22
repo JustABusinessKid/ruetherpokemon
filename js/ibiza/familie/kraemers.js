@@ -83,7 +83,8 @@ export function schritt(k, gefragt = false) {
   if (!gefragt) k.meld.push({ art: 'text', text });
   return text;
 }
-export const treffenJetzt = (k, art) => { const t = KR(k).t, A = ART[art]; return !!t && t.st === 'fest' && t.art === art && t.tag === k.l.tag && k.l.min >= minuten(A.um) - 30 && k.l.min < minuten(A.bis) && String(k.bei || '').startsWith(A.ort); };
+// Treffen geht nur am Treffpunkt: Krämers sind laut Plan dort, und die Gruppe steht auch da (nicht unterwegs auf dem Weg dahin)
+export const treffenJetzt = (k, art) => { const t = KR(k).t, A = ART[art]; return !!t && t.st === 'fest' && t.art === art && t.tag === k.l.tag && k.l.min >= minuten(A.um) - 30 && k.l.min < minuten(A.bis) && String(k.bei || '').startsWith(A.ort) && k.orte.has(A.ort); };
 function treffenEnde(k) { const kr = KR(k); kr.tr++; kr.ab = 0; kr.letzt = k.l.tag; kr.t = null; }
 const lassPlatzen = k => { KR(k).t = null; };
 
