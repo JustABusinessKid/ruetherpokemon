@@ -2,7 +2,7 @@
 // Karten, Aktivitäten, Missionsstart. Optik „Pixel-Kneipe“ (css/theme.css, css/ibiza/kern.css). Die Welt (welt.js) liefert fertige
 // Modelle (blatt, hud); hier wird nur gezeichnet und geklickt. Pakete fassen diese Datei nie an.
 import { esc } from '../ui.js';
-import { REG, hhmm, TAG0, WT } from './kern.js';
+import { REG, hhmm, TAG0, WT, rufWort, rufName } from './kern.js'; // rufWort, rufName: Notausgang liegen
 import { PHASEN, WT_NAME } from './uhr.js';
 
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE');
@@ -22,16 +22,18 @@ export function createUi(stage, welt) {
   const RENDER = {
     rede: b => `<div class="iw-rede">${bild(b)}<div><b class="iw-name">${esc(b.name)}</b><p>${esc(b.text)}</p></div></div>
       <div class="iw-wahl">${b.wahl.length ? b.wahl.map((o, i) => `<button data-a="wahl" data-i="${i}" class="${o.aus ? 'aus' : ''}${o.mission ? ' gold' : ''}">${esc(o.text)}${o.aus && o.grund ? `<small>${esc(o.grund)}</small>` : ''}</button>`).join('') : `<button data-a="weiter" class="primary">${b.dann ? 'Weiter' : 'Alles klar'}</button>`}</div>`,
-    karte: b => `${kopf(b.name, b.ruf != null ? `<span class="iw-ruf">Ruf ${Math.round(b.ruf)}</span>` : '')}${b.text ? `<p class="iw-text">${esc(b.text)}</p>` : ''}
+    // >>> ibiza:liegen  Warum: Ruf als Wort statt als nackte Zahl, sobald ein Paket Worte liefert (kern.js rufWort); hier und im Tagebuch
+    karte: b => `${kopf(b.name, b.ruf != null ? `<span class="iw-ruf">Ruf: ${esc(rufWort(REG.karten.get(b.id)?.ruf, b.ruf))}</span>` : '')}${b.text ? `<p class="iw-text">${esc(b.text)}</p>` : ''}
       <ul class="iw-posten">${b.posten.map(p => `<li class="${p.aus ? 'aus' : ''}"><button data-a="bestell" data-id="${esc(p.id)}">${p.bild ? `<img src="art/${esc(p.bild)}.png" alt="">` : ''}<span><b>${esc(p.name)}${p.neu ? '<i class="iw-neu">neu</i>' : ''}</b><small>${esc(p.aus && p.grund ? p.grund : p.text)}</small></span><em>${p.nimmt ? esc(p.nimmt) : p.euro != null ? `${fmt(p.euro)} €<br>${fmt(p.sats)} Sats` : p.sats ? `${fmt(p.sats)} Sats` : 'inklusive'}</em></button></li>`).join('')}</ul>
       ${b.trinkgeld ? '<div class="iw-fuss"><button data-a="trinkgeld">Trinkgeld geben (100 Sats)</button></div>' : ''}`,
+    // <<<
     warte: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-bar"><i></i></div>`,
     tasche: b => `${kopf('Tasche', `<span class="iw-band iw-band-${esc(b.band)}">Bändchen: ${esc(b.band)}</span>`)}
       ${b.dinge.length ? `<ul class="iw-posten">${b.dinge.map(d => `<li><button data-a="ding" data-id="${esc(d.id)}">${d.bild ? `<img src="art/${esc(d.bild)}.png" alt="">` : ''}<span><b>${esc(d.name)}${d.n > 1 ? ` ×${d.n}` : ''}${d.an ? '<i class="iw-neu">an</i>' : ''}</b><small>${esc(d.text)}</small></span><em>${d.platz ? (d.an ? 'Ausziehen' : 'Anziehen') : d.nutzbar ? 'Benutzen' : ''}</em></button></li>`).join('')}</ul>` : '<p class="iw-text">Leer. Wie der Kühlschrank zu Hause.</p>'}`,
     buch: b => `${kopf('Urlaubstagebuch')}
       <div class="iw-werte">${b.werte.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>
       ${b.zust.length ? `<div class="iw-zust frei">${b.zust.map(z => `<i class="${esc(z.art)}">${esc(z.name)}</i>`).join('')}</div>` : ''}
-      ${b.ruf.length ? `<p class="iw-text">Ruf: ${b.ruf.map(([k, n]) => `${esc(k)} ${Math.round(n)}`).join(' · ')}</p>` : ''}
+      ${b.ruf.length ? `<p class="iw-text">Ruf: ${b.ruf.map(([k, n]) => `${esc(rufName(k))}: ${esc(rufWort(k, n))}`).join(' · ')}</p>` : ''}
       <h4>Heute</h4>${b.heute.length ? `<ol class="iw-buch">${b.heute.map(e => `<li><b>${zeit(e.min)}</b> ${esc(e.text)}</li>`).join('')}</ol>` : '<p class="iw-text">Noch nichts. Der Tag ist jung.</p>'}
       ${b.gestern.length ? `<h4>Gestern</h4><ol class="iw-buch">${b.gestern.map(e => `<li><b>${zeit(e.min)}</b> ${esc(e.text)}</li>`).join('')}</ol>` : ''}`,
     alben: b => `${kopf('Sammlungen')}${b.liste.length ? `<ul class="iw-posten">${b.liste.map(a => `<li><button data-a="album" data-id="${esc(a.id)}">${a.bild ? `<img src="art/${esc(a.bild)}.png" alt="">` : ''}<span><b>${esc(a.name)}</b><small>${esc(a.text)}</small></span><em>${a.n}/${a.von}</em></button></li>`).join('')}</ul>` : '<p class="iw-text">Noch keine Sammlung entdeckt.</p>'}`,

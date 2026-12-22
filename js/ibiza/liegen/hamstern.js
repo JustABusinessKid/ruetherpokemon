@@ -65,7 +65,7 @@ function ansage(k) {
 }
 
 // ---------- Einstecken am Buffet ----------
-const GRIFF = { basis: 0.82, zustand: { betrunken: -0.2, voll: -0.35, 'liegen-unter-aufsicht': -0.3, 'liegen-ruf-stamm': 0.05, 'liegen-ruf-liebling': 0.1, 'liegen-ruf-unbeliebt': -0.08, 'liegen-ruf-verrufen': -0.15, 'zimmer-schick': 0.05 } };
+const GRIFF = { basis: 0.82, zustand: { betrunken: -0.2, voll: -0.35, 'liegen-unter-aufsicht': -0.3, 'liegen-ruf-stamm': 0.05, 'liegen-ruf-liebling': 0.1, 'liegen-ruf-unbeliebt': -0.08, 'liegen-ruf-verrufen': -0.15, 'zimmer-schick': 0.05, 'liegen-tipp-brot': 0.2, 'liegen-auge': 0.15 } };
 const kellnerNah = k => !!k.nahe?.(['kellner', 'security'], 4);
 function verwarne(k, nah) {
   const n = flPlus(k, 'liegen-verwarnung', 1);
@@ -201,14 +201,14 @@ function zimmerbuffet(k) {
   const p = P(k);
   let rest = 12;
   p.lager = p.lager.map(([d, n, t]) => { const x = Math.min(n, rest); rest -= x; return [d, n - x, t]; }).filter(e => e[1] > 0);
-  k.s.flags['liegen-lager'] = summe(p);
+  k.s.flags['liegen-lager'] = summe(p); delete k.s.flags['liegen-h-finale']; // das nächste erst nach dem nächsten Kuchen
   wirke({ satt: 80, laune: 15, erholung: 10, ruf: { familie: 5 }, sats: 2000, sammle: { 'liegen-hamster': 'liegen-h-buffet' }, zaehle: 'liegen-zimmerbuffet', tagebuch: 'Hildegards Zimmerbuffet in 3102. Es gab alles, was unten seit Tagen fehlt. Ohne Schlange.' }, k);
   sag(k, teamSagt(k));
 }
 const LAGER = [{ id: 'lager', sagt: lagerText, wahl: [
   { text: 'Einlagern', wenn: k => last(k.s) > 0, wirkung: k => liefere(k, false), weiter: 'lager' },
   { text: 'Ein Brötchen herausnehmen', wenn: k => im(P(k), 'liegen-broetchen') > 0 && hat(k.s, 'liegen-broetchen') < 6, sagt: 'Eins weniger. Hildegard führt Buch. Im Kopf.', weiter: 'lager',
-    wirkung: k => { const p = P(k), e = p.lager.find(x => x[0] === 'liegen-broetchen'); e[1]--; p.lager = p.lager.filter(x => x[1] > 0); k.s.flags['liegen-lager'] = summe(p); gib(k.s, 'liegen-broetchen', 1); } },
+    wirkung: k => { const p = P(k), e = p.lager.find(x => x[0] === 'liegen-broetchen'); e[1]--; p.lager = p.lager.filter(x => x[1] > 0); k.s.flags['liegen-lager'] = summe(p); if (p.auf?.ist['liegen-broetchen']) p.auf.ist['liegen-broetchen']--; gib(k.s, 'liegen-broetchen', 1); } },
   { text: 'Trinkgeld aufs Kopfkissen legen (200 Sats)', wenn: { einmal: 'liegen-kissen' }, zeige: 'immer', sperre: 'Heute liegt schon etwas auf dem Kissen.', kostet: { sats: 200 }, pleite: 'Dafür reicht es gerade nicht.', sagt: 'Zwei Scheine aufs Kissen. Die Putzkolonne sieht ab jetzt nur noch das Kissen.', wirkung: { einmal: 'liegen-kissen', flag: { 'liegen-abt-putzkolonne': '+3', 'liegen-funk': '+1' } } },
   { text: 'Zimmerbuffet eröffnen', wenn: k => !!k.s.flags['liegen-h-finale'] && summe(P(k)) >= 8, sagt: 'Hildegard deckt das Bett. Als Tisch. Sie hat an alles gedacht, sogar an die Reihenfolge der Schlange: sie zuerst.', wirkung: zimmerbuffet },
   { text: 'Schrank zu' }] }];
@@ -225,7 +225,13 @@ export const minute = k => { auftrag(k); };
 // ---------- Daten für das Paket ----------
 const schmuggel = (name, text, r, tempo, form, farbe) => ({ form: 'weg', name, text, ziel: '@zimmer', waechter: ['kellner', 'putzkolonne', 'security'], r, tempo, traegt: { form, farbe },
   start: { zaehle: 'liegen-los' }, erwischt: { merke: { brot: '+1' }, zaehle: 'liegen-gestellt' }, erwischtText: 'Jemand vom Personal stellt sich in den Weg.', geschafft: k => liefere(k, true), abbruch: { laune: -1 } });
+// Hildegard selbst, wo sie auch steht (Figur von familie): Auftrag, Stand der Dinge
+const VOR_ORT = { figur: 'familie-hildegard', wahl: [{ text: 'Was soll aufs Zimmer?', weiter: 'liegen-hildegard' }], rede: [{ id: 'liegen-hildegard', nur: true, sagt: TELEFON[0].sagt, wahl: [
+  ...TELEFON[0].wahl.slice(0, 2),
+  { text: 'Taschen zeigen', wenn: k => last(k.s) > 0, sagt: k => `„${last(k.s) >= 8 ? 'Sehr gut. Und jetzt lauf, als hättest du nichts.' : 'Das ist alles? Damit kommt man nicht mal bis zum Mittag.'}“ Sie zieht dir das Hemd gerade.`, wirkung: k => wirke({ laune: 2, ...(k.s.einmal['liegen-gerade'] !== k.l.tag && { einmal: 'liegen-gerade', ruf: { familie: 1 }, zustand: { 'liegen-gerade': 60 } }) }, k) },
+  { text: 'Später, Mutter' }] }] };
 export const hamstern = {
+  anhang: [VOR_ORT],
   dinge: {
     'liegen-broetchen': { name: 'Brötchen', text: 'Vom Buffet. Offiziell nicht.', stapel: 6, bild: 'ibiza-welt/liegen/broetchen', benutzen: { wirkung: { satt: 12 }, sagt: 'Trocken.' } },
     'liegen-butter': { name: 'Butter', text: 'Zehn Gramm in Gold. Schmilzt in der Hosentasche.', stapel: 8, bild: 'ibiza-welt/liegen/butter', benutzen: { wirkung: { satt: 3, laune: -1 }, sagt: 'Pur. Warum.' } },
@@ -240,6 +246,7 @@ export const hamstern = {
   },
   zustaende: {
     'liegen-durchgewinkt': { name: 'Durchgewinkt', art: 'gut' },
+    'liegen-gerade': { name: 'Von Hildegard zurechtgezupft', art: 'gut', blick: 0.85 },
     'liegen-unter-aufsicht': { name: 'Am Buffet unter Beobachtung', art: 'schlecht', sprueche: { alle: ['Der Kellner am Brotkorb guckt schon wieder.'], hildegard: ['Der guckt nur. Greif zu.'] } },
   },
   punkte: [
@@ -254,7 +261,7 @@ export const hamstern = {
     'liegen-schmuggeln-tuete': schmuggel('Mit der Tüte aufs Zimmer', 'Die Tüte knistert. Jeder Kellner hört Papier auf zwanzig Meter.', 4.5, 0.85, 'tuete', '#E8D8B0'),
     'liegen-schmuggeln-kuchen': schmuggel('Ein ganzer Kuchen unterwegs', 'Ein Kuchen hat keine unauffällige Seite.', 6, 0.75, 'teller', '#C98A4A'),
   },
-  wachen: [{ id: 'liegen-brotwache', name: 'Personal', tags: ['kellner', 'security', 'putzkolonne'], wenn: k => last(k.s) > 0 && !k.orte.has(k.s.flags.zimmer), ausser: { zustand: 'liegen-durchgewinkt' }, r: 7, frist: 1.2, pause: 45, ruft: 'Moment mal. Was ist das da?', folge: { rede: AUSREDEN } }],
+  wachen: [{ id: 'liegen-brotwache', name: 'Personal', tags: ['kellner', 'security', 'putzkolonne'], wenn: k => last(k.s) > 2 && !k.orte.has(k.s.flags.zimmer), ausser: { zustand: 'liegen-durchgewinkt' }, r: 7, frist: 1.2, pause: 45, ruft: 'Moment mal. Was ist das da?', folge: { rede: AUSREDEN } }],
   sammlungen: { 'liegen-hamster': { name: 'Hildegards Vorratsbuch', text: 'Was es aufs Zimmer geschafft hat. Sie führt es. Im Kopf, und hier.', eintraege: [
     { id: 'liegen-h-erste', name: 'Erste Lieferung', text: 'Das erste Brötchen im Schrank. „Na bitte.“', hinweis: 'Etwas vom Buffet aufs Zimmer bringen.' },
     { id: 'liegen-h-butter', name: 'Butter', text: 'Butter in der Minibar. Neben dem Wasser für 90 Sats.', hinweis: 'Hildegard wird Butter wollen.' },

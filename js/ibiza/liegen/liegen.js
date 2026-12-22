@@ -3,7 +3,8 @@
 // Der Rahmen stellt Plätze (Aktivität platz mit teilen, nutzen, verdraengen). Dieses Paket legt an jede Liege einen eigenen Punkt mit
 // Gespräch, der erscheint, sobald dort etwas ist, womit man mehr tun kann als reservieren: die eigene Liege, das Handtuch einer Figur,
 // die Liege des anderen Spielers. Er liegt vor dem Platz-Punkt des Rahmens und fängt den Tipp ab.
-import { REG, MIN_MS, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei } from '../kern.js';
+import { REG, MIN_MS, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
 import { notizen } from './online.js';
@@ -16,10 +17,13 @@ export const PLAETZE = [
   ['strand-palace', 'liege', 'strand', 'am Strand vor dem Palace'], ['strand-mitte', 'liege', 'strand', 'am Strand'], ['strand-ost', 'liege', 'strand', 'am Oststrand'],
   ['strand-beachouse', 'liege', 'club', 'im Beachouse'], ['strand-tanit', 'liege', 'club', 'im Tanit'], ['strand-nassau', 'liege', 'club', 'im Nassau'],
   ['pool-palace', 'tagesbett', 'bett', 'am Pool Palace'], ['pool-ovalada', 'tagesbett', 'bett', 'am ovalen Pool'], ['zentropia-garten', 'tagesbett', 'bett', 'im Garten des Zentropia'],
+  ['garten-palace', 'liege', 'garten', 'im Palace-Garten'], ['garten-white-island', 'liege', 'garten', 'im Garten von White Island'], ['garten-nord', 'liege', 'garten', 'im Nordgarten'], ['kinder-liegewiese', 'liege', 'kinder', 'auf der Kinderwiese'],
+  ['spa.beckenhalle', 'liege', 'spa', 'in der Beckenhalle'], ['spa.ruheraum', 'liege', 'spa', 'im Ruheraum'],
   ['strand-palace', 'handtuch', 'sand', 'im Sand vor dem Palace'], ['strand-mitte', 'handtuch', 'sand', 'im Sand'], ['strand-ost', 'handtuch', 'sand', 'im Sand am Oststrand'], ['wassersport', 'handtuch', 'sand', 'im Sand bei den Tretbooten'],
 ];
 export const LIEGEN_ORTE = [...new Set(PLAETZE.map(p => p[0]))];
-export const aktId = (ort, platz) => (ort === 'pool-palace' && platz === 'liege' ? 'liegen-liege' : `liegen-${platz}-${ort}`);
+const kurz = ort => ort.replace('.', '-');
+export const aktId = (ort, platz) => (ort === 'pool-palace' && platz === 'liege' ? 'liegen-liege' : `liegen-${platz}-${kurz(ort)}`);
 const NAME = { liege: 'Liege', tagesbett: 'Tagesbett', handtuch: 'Platz im Sand' };
 const DAUER = 240, FRIST_FREMD = 120;          // Urlaubsminuten: so lange hält ein Handtuch; ab dann greift bei fremden die Hausordnung
 // Hausordnung für die Gruppe: so lange darf das eigene Handtuch ohne Gast liegen (Urlaubsminuten), je nach Ruf beim Personal und beim Poolboy
@@ -42,9 +46,10 @@ const RAEUMEN = { knopf: 'Handtuch wegräumen',
     { wenn: istKreis('englaender'), wirkung: { ruf: { englaender: -2 } } }, { wenn: istKreis('kraemer'), wirkung: { ruf: { kraemer: -3 } } }, { wenn: istKreis('familie'), wirkung: { ruf: { familie: -2 } } },
     { wirkung: { merke: { gesehen: '+1' }, zaehle: 'daneben', laune: -2 } }] } };
 
+const nichtMeine = k => { const [id, i] = k.f.tun.platz, A = REG.aktivitaeten.get(id); return !(k.s.plaetze[`${A.ort}:${A.platz}:${i}`] > k.l.ms); }; // die eigene Liege zeigt ihr eigenes Bild (tuchPunkte)
 function platzAkt([ort, platz, lage, wo]) {
   const club = lage === 'club', bett = platz === 'tagesbett';
-  return [aktId(ort, platz), { form: 'platz', name: NAME[platz], ort, platz, min: DAUER, teilen: ART, nutzen: 'liegen-sonnen', verdraengen: RAEUMEN,
+  return [aktId(ort, platz), { form: 'platz', name: NAME[platz], ort, platz, min: DAUER, teilen: ART, zeige: nichtMeine, nutzen: 'liegen-sonnen', verdraengen: RAEUMEN,
     kostet: club ? { sats: 900 } : bett ? { 'liegen-bettkarte': 1 } : { handtuch: 1 },
     pleite: club ? 'Im Strandclub kostet die Liege 900 Sats. Das Handtuch stellt der Club, die Rechnung auch.' : bett ? 'Tagesbetten gibt es nur mit Bettkarte. Die hat der Poolboy. Für Stammgäste.' : 'Ohne Handtuch keine Liege. Handtücher gibt es an der Handtuchausgabe.',
     knopf: club ? 'Liege mieten (900 Sats)' : bett ? 'Bettkarte hinlegen' : 'Handtuch drauf',
@@ -60,10 +65,10 @@ export function liegeInfo(key) {
   return pl && sp ? { ort, platz, nr: +nr, lage: pl[2], wo: pl[3], reihe: platz === 'liege' ? sp[2] || 0 : 0, schirm: schirmBei(ort, platz, +nr) } : null;
 }
 // Was das Liegen bringt, über die Grundwirkung der Aktivität hinaus: je Lage, Reihe, Tageszeit, Wetter, Schirm und Ereignis
-export function ertrag(k, was) {
+export function ertrag(k, was) { // was: sonnen | schatten | doesen | lesen | gucken
   const p = P(k), I = liegeInfo(p.jetzt) || { lage: 'pool', reihe: 2, schirm: false, wo: '' }, m = k.l.min, w = k.l.wetter, e = {}, t = [];
   const plus = (g, n) => { e[g] = (e[g] || 0) + n; }, mittag = m >= 720 && m < 960, siesta = m >= 900 && m < 1020, abend = m >= 1110, hell = w.schoen && m >= 600 && m < 1110;
-  const ruhe = { spa: 10, bett: 7, strand: 5, sand: 3, pool: I.reihe === 1 ? 0 : I.reihe >= 3 ? 5 : 2, club: -4, kinder: -7 }[I.lage] ?? 0, vorn = I.reihe === 1 || I.lage === 'bett';
+  const ruhe = { spa: 10, garten: 7, bett: 7, strand: 5, sand: 3, pool: I.reihe === 1 ? 0 : I.reihe >= 3 ? 5 : 2, club: -4, kinder: -7 }[I.lage] ?? 0, vorn = I.reihe === 1 || I.lage === 'bett';
   const sonneAb = n => { if (hell) plus('sonne', n); };
   if (was === 'sonnen') {
     sonneAb(mittag ? 16 : 6); plus('laune', vorn ? 4 : 1);
@@ -146,7 +151,7 @@ function meine(ort, platz) {
     lieg('Schirm aufspannen, in den Schatten', 'liegen-schatten', { wenn: k => schirmBei(ort, platz, k.f.nr), zeige: 'immer', sperre: 'Hier steht kein Schirm. Die Liegen mit Schirm sind seit sechs weg.' }),
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: 'Faktor 50. Fühlt sich an wie Fensterkitt, hält aber.', wirkung: { zustand: { 'liegen-eingecremt': 180 }, zaehle: 'liegen-eingecremt' }, weiter: 'meine' },
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
-    { text: 'Liegenservice rufen', wirkung: los, tun: { karte: 'liegen-service' } },
+    { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
   ];
 }
@@ -174,7 +179,7 @@ function tuchText(k, ort, platz) {
   return `${a?.name || 'Ein Handtuch'}. Es liegt seit ${hhmm(a?.von ?? k.l.min)} hier${I?.reihe === 1 ? ', erste Reihe' : ''}. Vom Besitzer keine Spur.`;
 }
 const fremde = (ort, platz) => [
-  { text: 'Wegräumen und die Liege nehmen', wirkung: k => { const r = verdraenge(aktId(ort, platz), k.f.nr, k); sag(k, r.ok ? r.sagt : r.grund); if (r.ok && r.gut) P(k).lg[`${ort}:${platz}:${k.f.nr}`] = k.l.ms; } },
+  { text: 'Wegräumen und die Liege nehmen', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`, r = verdraenge(aktId(ort, platz), k.f.nr, k); sag(k, r.ok ? r.sagt : r.grund); if (r.ok && r.gut) { P(k).lg[key] = k.l.ms; k.env?.online?.send?.(ART, { p: key, bis: k.s.plaetze[key] - (k.l.vor || 0) }); } } },
   { text: 'Mit einem Handtuch aus der letzten Reihe tauschen', chance: { basis: 0.8, zustand: { betrunken: -0.2, voll: -0.3 } },
     gut: { sagt: 'Getauscht. Dieses liegt jetzt ganz hinten, das von hinten bei dir in der Hand. Die Liege ist frei.', wirkung: k => nimmWeg(k, ort, platz, 'tausch') },
     schlecht: { sagt: 'Mitten im Tausch guckt jemand hoch. Beide Handtücher liegen wieder, wo sie lagen.', wirkung: k => gesehen(k, ort, platz, 2) } },
@@ -210,7 +215,7 @@ function spieler(ort, platz) {
 }
 function menuePunkt([ort, platz]) {
   const st = k => stand(k, ort, platz).art, A = preis(ort, platz);
-  return { id: `liegen-m-${platz}-${ort}`, ort, platz, jede: true, name: NAME[platz], ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
+  return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: NAME[platz], ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
     { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz)[7], { text: 'Treiben lassen' }] },
     { id: 'meine', wenn: k => st(k) === 'ich', sagt: k => meineText(k, ort, platz), wahl: meine(ort, platz) },
     { wenn: k => st(k) === 'gerufen', sagt: k => `Du hast „Liege frei!“ gerufen. Das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'} ist unterwegs zur Ausgabe.`, wahl: [
@@ -245,10 +250,55 @@ const AUSGABE = [
     { text: 'Noch eins, unter der Hand (300 Sats)', wenn: k => hat(k.s, 'handtuch') < 3, kostet: { sats: 300 }, pleite: 'Unter der Hand kostet. Auch hier.', sagt: 'Der Stapel ist heute irgendwie höher. Bitte.', wirkung: { gib: { handtuch: 1 }, flag: { 'liegen-abt-poolboy': '+2', 'liegen-funk': '+1' } } },
     { text: 'Bettkarte fürs Tagesbett', wenn: k => (rufStufe(k) >= 2 || fl(k, 'liegen-abt-poolboy') >= 8) && !hat(k.s, 'liegen-bettkarte'), zeige: 'immer', sperre: 'Tagesbetten sind reserviert. Für Stammgäste. Und für Leute, die der Poolboy mag.', sagt: 'Die Bettkarte. Nicht knicken, nicht verleihen, nicht den Engländern zeigen.', wirkung: { gib: { 'liegen-bettkarte': 1 }, sammle: { 'liegen-haus': 'liegen-post-bettkarte' } } },
     { text: 'Wann ist heute Kontrolle?', wenn: { zustand: ['liegen-ruf-gern', 'liegen-ruf-stamm', 'liegen-ruf-liebling'] }, zeige: 'immer', sperre: 'Darüber spricht man hier nicht mit jedem.', sagt: kontrollText },
+    { text: 'Vorn noch etwas frei?', wenn: k => rufStufe(k) >= 2 && k.s.einmal['liegen-gefallen-poolboy'] !== k.l.tag && hat(k.s, 'handtuch') > 0, zeige: 'immer', sperre: 'Vorn ist voll. Für Stammgäste mit Handtuch ist vorn nie voll. Einmal am Tag.', wirkung: k => { wirke({ einmal: 'liegen-gefallen-poolboy' }, k); vorn(k); } },
     { text: 'Beim Liegenrücken helfen', wenn: { zeit: ['18:00', '21:00'], einmal: 'liegen-ruecken' }, zeige: 'immer', sperre: 'Liegen werden abends gerückt. Einmal. Das reicht dem Poolboy.', tun: { aktivitaet: 'liegen-ruecken' } },
     { text: 'Danke, nichts' }] },
 ];
 const ausgabe = p => ({ name: 'Handtuchausgabe', zeichen: 'tuch', rede: AUSGABE, ...p });
+
+// Bessere Plätze für Leute, die der Poolboy mag: die nächste freie Liege in der ersten Reihe, ohne Suchen und ohne Handtuch-Krieg
+export function vorn(k) {
+  const nah = LIEGEN_ORTE.find(o => k.orte.has(o) && spots(o, 'liege').some(s => s[2] === 1)), ort = nah || 'pool-palace', id = aktId(ort, 'liege');
+  const i = hat(k.s, 'handtuch') ? spots(ort, 'liege').findIndex((s, j) => s[2] === 1 && !platzStand(id, j, k).wer) : -1;
+  if (i < 0) { sag(k, 'Vorn ist wirklich voll. Oder dein Handtuch fehlt. Er hebt die Schultern.'); return false; }
+  const key = `${ort}:liege:${i}`, bis = k.l.ms + DAUER * MIN_MS;
+  nimm(k.s, 'handtuch', 1); k.s.plaetze[key] = bis; P(k).lg[key] = k.l.ms;
+  k.env?.online?.send?.(ART, { p: key, bis: bis - (k.l.vor || 0) });
+  const text = `Der Poolboy legt dein Handtuch in die erste Reihe ${liegeInfo(key).wo}. Keiner sagt etwas. Alle gucken.`;
+  sag(k, text); wirke({ zaehle: 'liegen-reserviert', laune: 5, sammle: { 'liegen-haus': 'liegen-post-reihe' }, tagebuch: text }, k);
+  return true;
+}
+
+// ---------- Liegenservice: eigene Karte, dazu die Karte der nächsten Bar (Paket gastro) ----------
+const posten = (id, name, text, wirkung, sagt, x = {}) => ({ id: `liegen-s-${id}`, name, text, wirkung, sagt, ...x });
+const SERVICE = [
+  posten('wasser', 'Wasser, kalt', 'Mit Gurke. Die Gurke zählt als Salat.', { kater: -10, laune: 2, erholung: 2 }, 'Kalt. Der Kopf bedankt sich.'),
+  posten('eiskaffee', 'Eiskaffee', 'Mehr Eis als Kaffee.', { kater: -14, laune: 5, satt: 4 }, 'Der Strohhalm biegt sich schon.'),
+  posten('spiess', 'Obstspieß', 'Melone, Ananas, eine Kirsche, die gewinnt.', { satt: 9, laune: 4 }, 'Im Liegen gegessen. Drei Flecken, alle verschieden.'),
+  posten('sandwich', 'Club-Sandwich', 'Vier Etagen. Ein Zahnstocher hält alles zusammen.', { satt: 28, laune: 5 }, 'Die unterste Etage gehört jetzt der Liege.'),
+  posten('dose', 'Dosenbier, im Eimer', 'Für den Handtuch-Frieden. Oder für dich.', { gib: { dosenbier: 1 } }, 'Eisgekühlt. Für ungefähr vier Minuten.'),
+  posten('tuch', 'Kaltes Tuch', 'Auf die Stirn. Riecht nach Minze.', { sonne: -10, erholung: 6 }, 'Zisch. Das war die Stirn.'),
+  posten('frisch', 'Handtuch wenden lassen', 'Der Poolboy dreht dich um. Also das Handtuch.', { laune: 8, erholung: 5, tagebuch: 'Wenden lassen. Beide Seiten gleich.' }, 'Von beiden Seiten gleich. Wie ein Steak.', { wenn: { zustand: ['liegen-ruf-stamm', 'liegen-ruf-liebling'] }, sperre: 'Das macht er nur für Stammgäste.' }),
+];
+const EIGENE = SERVICE.length, HAUS = { 'strand-beachouse': 'beachouse', 'strand-tanit': 'nassau-tanit', 'strand-nassau': 'nassau' };
+export function fuelleService(k, key) {
+  SERVICE.length = EIGENE;
+  const ort = String(key).split(':')[0], raum = HAUS[ort], mitte = o => { const r = ORTE[o].rect; return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; }, m = ORTE[ort] ? mitte(ort) : [0, 0];
+  const bars = [...REG.karten.values()].filter(K => K.paket !== 'liegen' && ORTE[K.ort] && K.art === 'bar' && zugang(K.ort, k).ok && (raum ? K.ort === raum || ORTE[K.ort].teil === raum : ORTE[K.ort].map === 'out'));
+  const weit = K => { const [x, y] = mitte(K.ort); return Math.hypot(x - m[0], y - m[1]); }, K = bars.sort((a, b) => weit(a) - weit(b))[0];
+  for (const q of K?.posten || []) SERVICE.push({ ...q, id: `liegen-von-${q.id}`, text: `${q.text || ''} (${K.name})`.trim(), ...(q.preis == null && q.euro == null && !q.kostet && !K.ai && { preis: K.preis ?? 0 }), ...(!q.band && K.band && { band: K.band }),
+    wirkung: [{ wirkung: q.wirkung }, ...(K.sammlung && !q.ohneEintrag ? [{ wirkung: { sammle: { [K.sammlung]: q.id } } }] : []), { wirkung: { zaehle: 'art:bar' } }] }); // zählt für die Cocktailkarte, als hätte man an der Bar gesessen
+  return K || null;
+}
+
+// ---------- Handtücher im Bild: je Zustand ein anderes ----------
+const tuchPunkte = ([ort, platz]) => {
+  const key = k => `${ort}:${platz}:${k.f.nr}`, mein = k => k.s.plaetze[key(k)] > k.l.ms, rest = k => frist(k) - (k.l.ms - (P(k).lg[key(k)] ?? k.l.ms)) / MIN_MS;
+  const andere = k => { const f = k.env?.online?.fach?.(ART)?.[key(k)]; return !!f && f.bis + (k.l.vor || 0) > k.l.ms && f.id !== k.env.online.ich?.() && !mein(k); }, frei = k => P(k).ol[key(k)] > k.l.ms;
+  const T = [['meins', k => mein(k) && rest(k) >= 20 && rufStufe(k) < 2 && !k.l.wetter.nass], ['flausch', k => mein(k) && rest(k) >= 20 && rufStufe(k) >= 2 && !k.l.wetter.nass], ['nass', k => mein(k) && rest(k) >= 20 && !!k.l.wetter.nass],
+    ['frist', k => mein(k) && rest(k) < 20], ['spieler', k => andere(k) && !frei(k)], ['frei', k => andere(k) && frei(k)]];
+  return T.map(([art, wenn]) => ({ id: `liegen-t-${art}-${platz}-${kurz(ort)}`, ort, platz, jede: true, passiv: true, bild: `ibiza-welt/liegen/tuch-${art}`, name: 'Handtuch', wenn }));
+};
 
 // ---------- Hausordnung, Rache, Post vom anderen Spieler (jede Urlaubsminute) ----------
 function raeumeAb(k, key, text) {
@@ -262,11 +312,17 @@ function raeumeAb(k, key, text) {
 export function minute(k) {
   const p = P(k), jetzt = k.l.ms, meineKeys = eigene(k).map(([key]) => key);
   for (const key of Object.keys(p.lg)) if (!meineKeys.includes(key)) delete p.lg[key];
+  if (p.jetzt && !k.orte.has(p.jetzt.split(':')[0])) p.jetzt = ''; // aufgestanden und weggegangen
   for (const key of Object.keys(p.ol)) if (!(p.ol[key] > jetzt)) delete p.ol[key];
   for (const key of meineKeys) {
     const ort = key.split(':')[0];
-    if (p.lg[key] == null || k.orte.has(ort) || p.jetzt === key) { p.lg[key] = jetzt; continue; } // Gast in der Nähe: die Frist fängt von vorn an
+    if (p.lg[key] == null || k.orte.has(ort) ) { p.lg[key] = jetzt; continue; } // Gast in der Nähe: die Frist fängt von vorn an
     if ((jetzt - p.lg[key]) / MIN_MS >= frist(k)) { raeumeAb(k, key, I => `Hausordnung: Dein Handtuch ${I.wo} lag zu lange ohne Gast. Abgeräumt. Abzuholen an der Handtuchausgabe.`); wirke({ zaehle: 'liegen-abgeraeumt' }, k); }
+  }
+  // Erste Reihe ist umkämpft: Wer weggeht, obwohl die Engländer sauer sind, verliert sie auch einmal an sie (höchstens einmal am Tag)
+  if ((k.s.ruf.englaender || 0) <= -4 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.l.min >= 540 && k.l.min < 1080) {
+    const key = eigene(k).map(([x]) => x).find(x => liegeInfo(x)?.reihe === 1 && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= 25);
+    if (key && k.rng() < 0.08 && raeumeAb(k, key, I => `Auf deiner Liege in der ersten Reihe ${I.wo} liegt jetzt ein Engländer. Dein Handtuch liegt an der Ausgabe. Gefaltet, immerhin.`)) wirke({ einmal: 'liegen-geschnappt', zaehle: 'liegen-geschnappt', laune: -4 }, k);
   }
   // Rache der Engländer am Morgen danach: Das erste Handtuch der Gruppe an einem Pool, auf dem keiner liegt, fliegt ins Becken
   if (k.s.flags['liegen-rache'] && k.l.min < 780) {
@@ -281,6 +337,7 @@ export function minute(k) {
   const on = k.env?.online, ich = on?.ich?.(), f = ich ? on.fach?.(ART) : null;
   for (const n of notizen(f, ich, p.post)) {
     p.post = n.t;
+    if (n.t < jetzt - (k.l.vor || 0) - 6 * 3600_000) continue; // alte Post: die Liege wäre längst abgelaufen
     const I = liegeInfo(n.p), wer = n.name || 'Der andere', wo = I?.wo || 'am Pool';
     if (n.tat === 'neben') { wirke({ laune: 4, zustand: { 'liegen-nachbar': DAUER }, tagebuch: `${wer} hat sein Handtuch ${wo} neben deins gelegt.`, sagt: `${wer} liegt jetzt neben dir ${wo}.` }, k); continue; }
     if (k.s.plaetze[n.p] > jetzt) { delete k.s.plaetze[n.p]; delete p.lg[n.p]; if (kostetTuch(n.p)) flPlus(k, 'liegen-abgabe', 1); }
@@ -306,6 +363,8 @@ export function ortBetreten(k, ort) {
 
 // ---------- Daten für das Paket ----------
 export const liegen = {
+  dinge: { 'liegen-bettkarte': { name: 'Bettkarte', text: 'Fürs Tagesbett. Gibt es nur vom Poolboy, und nur für Leute, die er mag.', stapel: 1, bild: 'ibiza-welt/liegen/bettkarte' } },
+  karten: { 'liegen-service': { name: 'Liegenservice', text: 'Hand heben reicht. Meistens.', ai: true, warte: 4, ruf: 'personal', art: 'service', bringt: ['kellner', 'poolboy'], haltung: 'liegt', warteText: 'Der Kellner hat dich gesehen. Er tut noch so, als nicht.', posten: SERVICE } },
   aktivitaeten: {
     ...Object.fromEntries(PLAETZE.map(platzAkt)),
     'liegen-sonnen': liegeAkt('Sonnen', 'Liegen. In der Sonne. Mehr nicht.', 60, 7, { erholung: 20, sonne: 16, laune: 4 }, 'sonnen', { knopf: 'Hinlegen' }),
@@ -322,6 +381,7 @@ export const liegen = {
   },
   punkte: [
     ...PLAETZE.map(menuePunkt),
+    ...PLAETZE.flatMap(tuchPunkte),
     ...PLAETZE.filter(p => p[1] === 'liege' && ['pool', 'kinder', 'strand'].includes(p[2]) && spots(p[0], 'liege').some(s => s[2] === 1)).map(p => schildPunkt(p[0])),
     ausgabe({ id: 'liegen-ausgabe-palace', karte: 'out', at: [54, 116], bild: 'ibiza-welt/liegen/wagen' }),
     ausgabe({ id: 'liegen-ausgabe-island', karte: 'out', at: [172, 133], bild: 'ibiza-welt/liegen/wagen' }),

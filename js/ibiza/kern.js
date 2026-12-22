@@ -45,6 +45,7 @@ export const REG = {
   groessen: new Map(), zustaende: new Map(), umwelt: [], nacht: [], sprueche: [], aktivitaeten: new Map(), themen: {}, ereignisse: new Map(),
   starts: new Map(), arten: new Map(), stand: 0, // stand zählt hoch, wenn sich die Registry ändert (figuren.js baut dann neu)
   fahrzeuge: new Map(), wachen: new Map(), schlangen: new Map(), ansagen: [],
+  anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
 };
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
 // Stellen sind [x, y, …] in Feldern mit Kommastelle (Feld = abgerundet). Jede Stelle steht bei genau einem Ort, dem kleinsten; ein
@@ -117,6 +118,8 @@ export function installPaket(p) {
   for (const x of liste(p.schlangen)) { neu(p, REG.schlangen, x.id, 'Schlange'); REG.schlangen.set(x.id, { takt: 2, abstand: 0.9, laenge: 14, ...x, paket: p.id }); }
   for (const x of p.wachen || []) { neu(p, REG.wachen, x.id, 'Wache'); REG.wachen.set(x.id, { r: 5, frist: 2.5, pause: 20, ...x, paket: p.id }); }
   for (const x of p.ansagen || []) REG.ansagen.push({ ...x, paket: p.id });
+  for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
+  Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
   for (const [name, def] of Object.entries(p.online?.kinds || {})) { if (!name.startsWith('ibiza-')) fail(p, `Online-Art ${name}: Kennung muss mit „ibiza-“ beginnen`); neu({ id: 'ibiza' }, REG.arten, name, 'Online-Art'); REG.arten.set(name, def); }
   // Karten mit sammlung: jeder Posten ist ein Eintrag der Sammlung (Cocktailkarte, Buffet-Pass), gesammelt wird beim Bestellen
@@ -128,6 +131,20 @@ export function installPaket(p) {
   REG.pakete.set(p.id, p); REG.stand++;
   return p;
 }
+// >>> ibiza:liegen  Warum: Trinkgeld und Ruf gelten bei jedem Personal, dessen Figuren einem anderen Paket gehören (Punkt 27), und der Ruf soll nirgends als nackte Zahl stehen.
+// anhang: [{ tags: ['personal'] | figur: '<id>', wahl: [Option …], rede: [Eintrag mit id und nur …], nah: [ … ] }]: Ein Paket hängt etwas an alle
+// Figuren mit einem Merkmal. Optionen stehen am Ende jedes Einstiegs (statt: 'Wort' = nur, wenn dort noch keine Option das Wort nennt), nah kommt zuerst dran.
+export function mitAnhang(def) {
+  const A = REG.anhang.filter(x => (x.figur ? x.figur === def.id : arr(x.tags).some(t => def.tags?.includes(t))));
+  if (!A.length) return def;
+  const wahl = A.flatMap(x => x.wahl || []), dazu = e => wahl.filter(o => !o.statt || !(e.wahl || []).some(q => typeof q.text === 'string' && q.text.includes(o.statt)));
+  const eigene = def.rede?.length ? def.rede : [{ sagt: def.text || '' }];
+  return { ...def, nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...(e.wahl || []), ...dazu(e)] })), ...A.flatMap(x => x.rede || [])] };
+}
+// rufworte: { personal: { name: 'Personal', stufen: [[30, 'Liebling des Hauses'], …, [-50, 'verrufen']] } } (absteigend) → Wort statt Zahl; ohne Worte die Zahl
+export const rufWort = (kreis, n) => REG.rufworte[kreis]?.stufen.find(([ab]) => n >= ab)?.[1] ?? String(Math.round(n));
+export const rufName = kreis => REG.rufworte[kreis]?.name || kreis;
+// <<<
 // ---------- Spielstand save.ibiza ----------
 // Alles, was die Welt behält, steht hier. cleanStand hält jeden Unsinn aus (alter, kaputter oder bearbeiteter Stand): Es kommt immer
 // ein gültiger Stand heraus, nie ein Fehler. Pakete speichern Eigenes unter pakete[<paket>] (paket.clean prüft es) oder als Merker (flag).
@@ -349,6 +366,9 @@ export function wahrnehmung(s) {
   }
   return w;
 }
+// >>> ibiza:liegen  Warum: Der Ruf entscheidet, wie genau das Personal hinsieht (Punkt 27). blick am Zustand = Faktor auf Sichtweite und Tempo von Wachen und Wächtern (ohne: 1)
+export const blickVon = s => aktivVon(s).reduce((f, id) => f * (REG.zustaende.get(id)?.blick ?? 1), 1);
+// <<<
 // dt Urlaubsminuten vergehen: Größen laufen (eigene Rate, aktive Zustände, Umwelt, Orte), Zustände beginnen und enden
 export function tick(s, k, dt) {
   dt = clamp(dt, 0, 240);
@@ -572,7 +592,7 @@ export function aktTakt(lauf, k, dtMs) {
       if (q.vorne <= 0 && q.offen) return { fertig: 'dran', tun: A.dran || null };
     } else if (lauf.t >= lauf.ms) return { fertig: 'dran', tun: A.dran || null };
   } else if (lauf.form === 'weg') {
-    const w = A.waechter?.length ? k.nahe?.(A.waechter, A.r ?? 3.5) : null;
+    const w = A.waechter?.length ? k.nahe?.(A.waechter, (A.r ?? 3.5) * blickVon(k.s)) : null;
     if (w) { k.f = w; wirke(A.erwischt, k); return { fertig: 'erwischt', wer: w, sagt: A.erwischtText || '' }; }
     if (k.orte.has(ortRef(A.ziel, k))) { wirke(A.geschafft, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'geschafft', sagt: A.geschafftText || '' }; }
     if (lauf.sek && lauf.t >= lauf.sek * 1000) { wirke(A.abbruch, k); return { fertig: 'zeit' }; }
