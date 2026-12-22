@@ -231,3 +231,6 @@ test('Programm „Hin“ führt genau dorthin, wo man mitmachen kann; was gerade
   assert.ok(T.welt.zeichen.some(q => q.p.id === 'gaeste-spiel-wassergymnastik' && q.stufe === 'voll' && q.d > Z.FERN), 'von der Bossa aus zu sehen');
   T.welt.reiseZum('gaeste-wassergymnastik', 'pool-palace'); T.vor2(8); assert.ok(!T.welt.reise && Math.hypot(T.v.u.x - p.x, T.v.u.y - p.y) < 9, `${T.v.u.x}/${T.v.u.y}`); T.welt.zu(); T.welt.umschauen(); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Wassergymnastik'));
 });
+test('Bett: Wer ausschläft, wacht erst zum Frühstück auf', () => {
+  const T = spiel({ ort: ZIMMER, zeit: '22:00' }), tag = T.welt.lage.tag; T.welt.punkt('zimmer-bett'); T.waehle(/Ausschlafen/); assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit], [tag + 1, '07:30']);
+});

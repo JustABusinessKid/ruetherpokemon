@@ -37,9 +37,9 @@ function putzTakt(k) {
 }
 
 // ---------- Schlafen und der Morgen danach ----------
-function schlaf(k) {
+function schlaf(k, bis = null) {
   const pegel = k.s.heute.max.pegel || 0, late = !!m(k, 'late');
-  let um = late ? '10:00' : m(k, 'weckruf') || null;
+  let um = late ? '10:00' : m(k, 'weckruf') || bis;
   if (!um && pegel >= 60) { um = '09:15'; setze(k, 'verschlafen', 1); }
   setze(k, 'bett', 1); P(k).tag = k.l.tag;
   wirke({ tagebuch: late ? 'Ins Bett. Morgen wird ausgeschlafen.' : um === '09:15' ? 'Ins Bett gefallen. Ohne Weckruf.' : 'Ins eigene Bett.', schlafe: um || true }, k);
@@ -255,7 +255,8 @@ const fluegel = n => [
     tun: { wirkung: [{ wenn: { nicht: { hat: { 'zimmer-eiswuerfel': 3 } } }, wirkung: { gib: { 'zimmer-eiswuerfel': 1 }, ton: 'glas' } }], sagt: 'Es rumpelt. Dann fällt Eis heraus. Meistens in den Becher.' } }];
 export const punkte = [
   raum('bett', { at: [1.8, 21.4], name: 'Bett', zeichen: 'bett', klein: true, rede: [{ sagt: bettText, wahl: [
-    { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: schlaf },
+    { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: k => schlaf(k) },
+    { text: 'Ausschlafen (bis halb acht)', wenn: { zeit: ['20:00', '00:30'] }, wirkung: k => schlaf(k, '07:30'), sagt: 'Kein Wecker. Hildegard steht ohne euch an.' },
     { text: 'Mittagsschlaf', wenn: { zeit: ['11:00', '19:00'] }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Schokotaler essen', wenn: { flag: 'zimmer-hupferl' }, wirkung: { laune: 4, satt: 2, flagWeg: 'zimmer-hupferl' }, sagt: 'Zartbitter. Vom Haus.' },
     { text: 'Trinkgeld aufs Kissen legen (100 Sats)', kostet: { sats: 100 }, pleite: 'Dafür reichen die Sats nicht.', wirkung: { flag: { 'zimmer-tip': '+100' } }, sagt: k => `Auf dem Kissen liegen jetzt ${zahl(k, 'tip')} Sats. Die Putzkolonne faltet nach Tarif.` },

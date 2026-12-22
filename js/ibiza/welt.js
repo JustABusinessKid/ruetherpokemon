@@ -563,10 +563,10 @@ export function createWelt(env0) {
     const u = fuehrer(), da = new Set(), leute = [], sachen = [];
     if (!u || !W) return;
     for (const { fig, p } of F.sichtbar(W, L, karteId, { x0: u.x - 7, y0: u.y - 7, x1: u.x + 7, y1: u.y + 7 }, { n: 2 })) if (fig.def.name && redet(fig)) leute.push({ fig, x: p.x, y: p.y, d: Math.hypot(p.x - u.x, p.y - u.y) + (Zei.benannt(fig.def) ? 0 : 20) });
-    for (const q of punkteJetzt()) { const d = Math.hypot(q.x - u.x, q.y - u.y), geheim = Zei.artVon(q.p) === 'geheim'; if (!q.p.passiv && !q.p.ablage && !(q.st && q.st.wer) && q.p.name && d < (geheim ? Zei.GLITZER : Zei.jetztLos(q.p) ? 30 : 7)) sachen.push({ p: q.p, x: q.x, y: q.y, d: Zei.jetztLos(q.p) ? 0 : d }); }
+    for (const q of punkteJetzt()) { const d = Math.hypot(q.x - u.x, q.y - u.y), geheim = Zei.artVon(q.p) === 'geheim'; if (!q.p.passiv && !q.p.ablage && !(q.st && q.st.wer) && q.p.name && d < (geheim ? Zei.GLITZER : Zei.jetztLos(q.p) ? 30 : 7)) sachen.push({ p: q.p, x: q.x, y: q.y, d: Zei.jetztLos(q.p) ? 0 : d + (Zei.heimlich(q.p) ? 4 : 0) }); }
     const nimm = (l, n) => l.sort((a, b) => a.d - b.d).filter(q => { const id = q.fig ? q.fig.def.name : q.p.tun?.platz ? 'platz' : q.p.name; return !da.has(id) && da.add(id); }).slice(0, n), l = [...nimm(leute.filter(q => Zei.benannt(q.fig.def)), 5), ...nimm(sachen, 7), ...nimm(leute.filter(q => !Zei.benannt(q.fig.def)), 3)];
     // Drinnen auch, was weiter hinten wartet (Teller, Buffet, Tresen): Vom Eingang aus sieht man es sonst nicht
-    if (karteId !== 'out') { const k = kx(), weit = []; for (const p of jeKarte.get(karteId) || []) if (!p.passiv && !p.ohneZeichen && p.name && Zei.WEITER.has(Zei.artVon(p))) { const o = punktStelle(p, S()), d = o && Math.hypot(o[0] - u.x, o[1] - u.y); if (o && d >= 7 && punktDa(p, o, k)) weit.push({ p, x: o[0], y: o[1], d, weit: true }); } l.push(...nimm(weit, 5)); }
+    if (karteId !== 'out') { const k = kx(), weit = []; for (const p of jeKarte.get(karteId) || []) if (!p.passiv && !p.ohneZeichen && p.name && Zei.WEITER.has(Zei.artVon(p))) { const o = punktStelle(p, S()), d = o && Math.hypot(o[0] - u.x, o[1] - u.y); if (o && d >= 7 && punktDa(p, o, k)) weit.push({ p, x: o[0], y: o[1], d, weit: true }); } l.push(...nimm(weit, 9)); }
     if (!l.length) return sag('Hier ist gerade niemand. Auch mal schön.');
     waehlbar(l, 'Umschauen', ortName ? `${ortName}. Antippen geht hin.` : 'Antippen geht hin.');
   }

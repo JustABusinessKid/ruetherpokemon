@@ -61,11 +61,12 @@ export function merke(s, p) { if (!p?.id || p.id.startsWith('ablage:')) return; 
 const VORRANG = new Set(['trinken', 'essen', 'reden', 'fahren', 'machen']); // wofür man hergekommen ist, geht vor Kleinkram
 export const WEITER = new Set([...VORRANG, 'kaufen', 'nehmen', 'setzen', 'legen']);
 export const NAH = 3.4, FERN = 7.5, GLITZER = 4, VOLL = 5, PUNKTE = 7;
+export const heimlich = p => /^Einstecken/.test(p.name || ''); // Schmuggelgut drängt sich nicht vor den Hunger
 export const jetztLos = p => !!p.wenn?.ereignis && !p.klein && !p.passiv && !!(p.rede || p.tun);
 // Welche Zeichen sieht man? liste = [{ p, x, y, st }] (alle Stellen in der Nähe) → [{ p, x, y, art, stufe: 'voll' | 'punkt' | 'glitzer', neu, geht }], nahe zuerst
 export function auswahl(liste, u, k) {
   if (!u) return [];
-  const out = [], l = liste.filter(q => !q.p.passiv && !q.p.ablage && !q.p.fzg && !(q.p.schirm && !q.p.tun && !q.p.rede) && !(q.st && q.st.wer)).map(q => ({ p: q.p, x: q.x, y: q.y, art: artVon(q.p), d: Math.hypot(q.x - u.x, q.y - u.y) })).map(q => ({ ...q, w: q.d - (VORRANG.has(q.art) ? 1.8 : 0) })).sort((a, b) => a.w - b.w);
+  const out = [], l = liste.filter(q => !q.p.passiv && !q.p.ablage && !q.p.fzg && !(q.p.schirm && !q.p.tun && !q.p.rede) && !(q.st && q.st.wer)).map(q => ({ p: q.p, x: q.x, y: q.y, art: artVon(q.p), d: Math.hypot(q.x - u.x, q.y - u.y) })).map(q => ({ ...q, w: q.d - (VORRANG.has(q.art) ? 1.8 : 0) + (heimlich(q.p) ? 1.2 : 0) })).sort((a, b) => a.w - b.w);
   const frei = (q, r) => out.every(o => Math.hypot(o.x - q.x, o.y - q.y) >= r);
   const da = new Set();
   let voll = 0, punkte = 0, los = 0;
