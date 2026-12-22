@@ -40,8 +40,12 @@ FLOORS = {
     "multiwood": ((196, 150, 100), (150, 104, 70), (96, 66, 46)), "chevron": ((236, 200, 110), (150, 154, 160), (40, 42, 48)),
     "travertine": ((240, 226, 196), (230, 214, 182), (200, 182, 148)), "platform": ((170, 124, 84), (150, 106, 70), (104, 72, 46)),
     "lily": (P.L1, (96, 150, 110), (60, 110, 80)), "salt": ((236, 214, 222), (206, 212, 228), (176, 190, 214)),
+    # v31: Flachdach (Kies, weisse Dachbahn), Glasdach und Blick in die Tiefe (beide nicht begehbar), Treppenstufen
+    "gravel": ((150, 158, 142), (138, 146, 130), (116, 124, 110)), "roofwhite": ((238, 238, 232), (226, 226, 220), (196, 196, 190)),
+    "glassroof": ((150, 196, 220), (96, 140, 176), (52, 76, 110)), "tiefe": ((96, 100, 96), (80, 84, 82), (60, 64, 64)),
+    "stairs": ((206, 206, 202), (186, 186, 182), (140, 140, 138)),
 }
-SCENERY = {"sea", "pool", "pond", "lily", "salt"}          # nicht begehbar
+SCENERY = {"sea", "pool", "pond", "lily", "salt", "glassroof", "tiefe"}          # nicht begehbar
 # Wandstile: Name -> (Flaeche, Sockelzone oder None, Fussleiste, Muster)
 WALLS = {
     "cream": ((248, 240, 222), (232, 220, 196), (176, 160, 132), None), "white": ((250, 249, 245), None, (190, 188, 180), None),
@@ -77,6 +81,7 @@ class Room:
         s.g = [["#"] * s.w for _ in range(s.h)]
         s.items, s.tops, s.lights, s.labels, s.wallart = [], [], [], [], []
         s.doors, s.doorcells = {}, []
+        s.spots, s.zones = {}, []     # Stellen und Teilbereiche fuers Ortsverzeichnis (orte.py)
         need = []
         for y in range(s.h):
             for x in range(s.w):
@@ -149,6 +154,17 @@ class Room:
     def add(s, ybottom, fn): s.items.append((ybottom, len(s.items), fn))
     def top(s, fn): s.tops.append(fn)
     def lamp(s, px, py, r=70, k=1.0): s.lights.append((px, py, r, k))
+
+    def spot(s, kind, px, py, *extra, occ=False):
+        """Stelle fuers Ortsverzeichnis (orte.py): Art, Lage in Pixeln (wird zu Feldern); occ = dort ist schon ein Gast gemalt"""
+        p = [round(px / T, 2), round(py / T, 2)]
+        s.spots.setdefault(kind, []).append(p + list(extra))
+        if occ: s.spots.setdefault("belegt", []).append(p)
+
+    def zone(s, zid, name, kind, rect, *tags):
+        """Teilbereich des Raums als eigener Ort: rect = (x0, y0, x1, y1) in Feldern, einschliesslich"""
+        s.zones.append((zid, name, kind, list(tags), rect))
+        return s
 
     def facerow(s, x, y):
         """0 = keine Flaeche (Krone), 1 = untere Flaeche, 2 = obere Flaeche"""
@@ -295,7 +311,7 @@ class Room:
             base = Image.fromarray(a.astype(np.uint8), "RGBA")
         top = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dt = ImageDraw.Draw(top)
         for fn in s.tops: fn(dt, top)
-        qa, qb = (ex * T, ey * T) if s.side == "s" else (-999, -999)
+        qa, qb = (s.exit[0] * T, s.exit[1] * T) if s.side == "s" else (-999, -999)      # v31: am Ausgang (ex, ey standen nach der Schleife oben auf der letzten Seitentuer)
         dt.rectangle([qa + 6, qb - 4, qa + T - 7, qb + 5], fill=(40, 150, 90, 255), outline=P.INK + (255,)); dt.rectangle([qa + 9, qb - 1, qa + T - 12, qb + 2], fill=(250, 250, 250, 255))   # Notausgang-Schild
         return base, top
 
@@ -404,6 +420,19 @@ def _floor(rgb, m, kind, X, Y):
         rgb[m & (N.hash2(X, Y // 2, 3) < 0.06)] = P.G3
     elif kind == "asphalt":
         rgb[m] = P.A1; rgb[m & (h1 < 0.06)] = P.A2
+    elif kind == "gravel":         # Kiesdach: gesprenkelt, Bahnenstoesse alle 4 Felder
+        rgb[m] = c1; rgb[m & (h1 < 0.22)] = c0; rgb[m & (h1 > 0.86)] = c2
+        rgb[m & ((X % 128 == 0) | (Y % 128 == 0))] = c2
+    elif kind == "roofwhite":
+        rgb[m] = c1; rgb[m & (N.hash2(X // 64, Y // 32, 520) > 0.6)] = c0; rgb[m & ((X % 64 == 0) | (Y % 32 == 0))] = c2
+    elif kind == "glassroof":      # Glasdach mit Sprossen und Solarfeldern
+        rgb[m] = c1; rgb[m & (N.hash2(X // 32, Y // 48, 521) > 0.55)] = c2
+        rgb[m & (((X + Y) % 48 < 4) & (N.hash2(X // 32, Y // 48, 522) > 0.4))] = c0
+        rgb[m & ((X % 32 < 2) | (Y % 48 < 2))] = (226, 230, 232)
+    elif kind == "tiefe":          # Blick vom Dach nach unten
+        rgb[m] = c1; rgb[m & (N.fbm(X, Y, 50, 523, 2) > 0.58)] = c0; rgb[m & (h1 < 0.04)] = c2
+    elif kind == "stairs":
+        rgb[m] = c1; rgb[m & (Y % 8 < 2)] = c2; rgb[m & (Y % 8 == 2)] = c0
     elif kind in ("sea", "pool", "pond", "salt"):
         v = N.fbm(X, Y, 44, 509, 2); v2 = N.fbm(X + 300, Y, 44, 510, 2)
         rgb[m] = c1

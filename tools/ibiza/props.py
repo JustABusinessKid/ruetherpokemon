@@ -74,7 +74,7 @@ def _pool_rings(G, bmask):
                         ang = math.atan2(ny, nx)
                         if slot in (0, 1) and not taken[gy, gx]:
                             h = _h(x, y, 6)
-                            out.append(dict(k="bed", x=px, y=py, ang=ang, seed=int(h * 1e6), occ=h < 0.52, towel=_h(x, y, 7) < 0.6, style=cfg.get("style", "taupe")))
+                            out.append(dict(k="bed", x=px, y=py, ang=ang, seed=int(h * 1e6), occ=h < 0.52, towel=_h(x, y, 7) < 0.6, style=cfg.get("style", "taupe"), pool=cfg.get("name"), row=row + 1))      # pool, row: fuers Ortsverzeichnis (orte.py)
                             taken[max(0, gy - 2):gy + 3, max(0, gx - 2):gx + 3] = True
                         elif slot == 2 and _h(x, y, 8) < 0.7 and not ptaken[gy, gx] and not (F.DATA / "parasols.json").exists():   # Schirme stehen sonst nach dem Orthofoto (placed.air_parasols)
                             ptaken[max(0, gy - 9):gy + 10, max(0, gx - 9):gx + 10] = True
@@ -152,7 +152,7 @@ DRAW_SHADOW = {}
 
 # Was aus Flutwasser herausragt (Ebene obj, js/quest/ibiza-weather.js): alles Hohe. Liegen, Handtuecher und Liegende gehen unter.
 TALL = {"car", "bus", "palm", "crown", "bush", "table", "balibed", "barhut", "bench", "bin", "boat", "bollard", "busstop", "cart", "daybed",
-        "fishslide", "flag", "golf", "lamp", "lifeguard", "mushroom", "pergola", "playtower", "pot", "sign", "stage", "tent", "totem", "volley", "wall"}
+        "fishslide", "flag", "golf", "lamp", "lifeguard", "mushroom", "pergola", "playtower", "pot", "sign", "stage", "tent", "totem", "volley", "wall", "skip", "crates"}
 
 
 def draw(base, top, px0, py0, only=None):

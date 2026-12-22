@@ -113,6 +113,7 @@ PLACES = [
     (-112, -138, "Rezeption Palace · Salinas · Piacere", "lobby-palace"),
     (-129, -116, "Lobby · Durchgang", "lobby-palace"),      # Innenecke am Pflaster, von Sebi im Bildschirmfoto eingezeichnet
     (-166, -172, "La Sal", "la-sal"),
+    (-128, -190, "Lieferhof", None),                        # v31: Anlieferung an der Nordseite des Haupthauses (Orthofoto); Tuer siehe DOORS
     (-104, -106, "Shop", "shop"),
     (-116, -72, "Xtra Time", "xtra-time"),
     (-190, -88, "Flügel 2000", "wing-2000"),
@@ -132,7 +133,7 @@ PLACES = [
     (-12, 14, "Brücke", None),
     (13, -158, "La Doña · Il Palazzo", "dona-palazzo"),
     (0, -184, "Zentropia Spa", "spa"),
-    (-24, -158, "Gym", "spa"),
+    (-24, -158, "Gym", "gym"),                               # v31: eigener Innenraum (vorher fuehrte die Tuer ins Zentropia)
     (24, -131, "Baby · Mini · Junior Club", "kids"),
     (31, -113, "Wasserpark", None),
     (44, -98, "Toni Go's Shack", None),
@@ -159,6 +160,9 @@ PLACES = [
     (186, 156, "Nassau Beach Club", "nassau"),
     (-250, -190, "Ses Salines", None),
 ]
+# Tueren auf einem bestimmten Feld der Aussenkarte, gleiches Format wie doors_user.json (das bleibt Sebis Liste aus dem Tuer-Editor).
+# v31: Die automatische Regel sucht ein Feld suedlich einer Wand; der Lieferhof liegt aber noerdlich des Hauses.
+DOORS = [dict(map="out", x=67, y=42, to="personal", note="Lieferhof · Anlieferung")]      # im Einschnitt zwischen den beiden Dachspitzen
 START = (-72, -139)      # Vorfahrt der Lobby Palace: Ankunft mit dem Taxi
 GOAL = (17, 172)         # Rettungsturm am Strand
 
@@ -246,6 +250,14 @@ PROPS = [
     dict(k="boat", x=32, y=216, ang=0.3, kind="pedalo"), dict(k="boat", x=38, y=219, ang=-0.2, kind="pedalo", col=_P.RED), dict(k="boat", x=124, y=217, ang=1.2, kind="pedalo", col=_P.TEAL),
     dict(k="boat", x=-58, y=188, ang=0.1, kind="kayak"), dict(k="boat", x=-57, y=190, ang=0.1, kind="kayak", col=_P.YELLOW), dict(k="boat", x=-56, y=192, ang=0.1, kind="kayak", col=_P.BLUE),
     dict(k="boat", x=-110, y=222, ang=0.4, kind="kayak", col=_P.RED),
+    # v31 Lieferhof noerdlich des Haupthauses (Orthofoto: Hof mit Zufahrt vom Parkplatz, Containerreihe an der Grenze zum Parkplatz,
+    # Lagerflaeche im Nordwesten; was genau dort steht, ist bei 12 cm je Pixel nicht zu erkennen: Container, Paletten, Lieferwagen)
+    dict(k="skip", x=-116, y=-203, ang=1.05), dict(k="skip", x=-113.6, y=-198.6, ang=1.05, col=(70, 90, 150)), dict(k="skip", x=-111.2, y=-194.2, ang=1.05, col=(190, 150, 50)),
+    dict(k="skip", x=-108.8, y=-189.8, ang=1.05), dict(k="skip", x=-120.5, y=-186, ang=0.6, col=(110, 110, 116)), dict(k="skip", x=-118, y=-184.6, ang=0.6, col=(70, 90, 150)),
+    dict(k="crates", x=-135, y=-196.5), dict(k="crates", x=-132.6, y=-194), dict(k="crates", x=-137.2, y=-193.4), dict(k="crates", x=-127, y=-188),
+    dict(k="car", x=-121, y=-191.5, ang=0.95, seed=3, kind="van"),
+    # v31 Wassersport am Strand (Hotelseite: „non-motorised water sports“; Lage ausgedacht, bei den Kajaks): zwei Tretboote auf dem Sand
+    dict(k="boat", x=-51.5, y=190.5, ang=1.45, kind="pedalo"), dict(k="boat", x=-48.5, y=191.2, ang=1.6, kind="pedalo", col=_P.RED),
     # Vorfahrten, Kreisel, Bus
     dict(k="busstop", x=33, y=-17), dict(k="bus", x=49, y=-44, ang=0.6, col=(52, 110, 190), stripe=(236, 236, 232)), dict(k="bus", x=27, y=-53, ang=-1.0),
     dict(k="pergola", x=-93, y=-141, w=11, h=7, ang=0.35, col=_P.W1), dict(k="sign", x=-72, y=-158, w=30), dict(k="cart", x=-88, y=-133, ang=0.4), dict(k="car", x=-76, y=-146, ang=2.4, seed=5, kind="taxi"),

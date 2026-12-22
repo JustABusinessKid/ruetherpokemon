@@ -100,7 +100,7 @@ def build(bake, room_bakes):
     # von Sebi im Tuer-Editor der Vorschau eingezeichnet (js/quest/ibiza-doors.js -> doors_user.json): Feld und Ziel sind massgeblich.
     # Eine eigene Tuer ersetzt die automatisch gesetzte Tuer desselben Raums, wenn die naeher als 12 Felder liegt (sonst ist sie ein
     # weiterer Eingang, z. B. Salinas-Bar an der Lobby); "-" entfernt die automatische Tuer in der Naehe.
-    user = [d for d in json.loads((pathlib.Path(__file__).parent / "doors_user.json").read_text(encoding="utf-8")) if d.get("map") == "out"]
+    user = [d for d in json.loads((pathlib.Path(__file__).parent / "doors_user.json").read_text(encoding="utf-8")) if d.get("map") == "out"] + features.DOORS
     gone = [(d["x"], d["y"]) for d in user if d["to"] == "-"]
     for x, y, name, room in features.PLACES:
         tx, ty = tile(x, y)
@@ -185,5 +185,7 @@ def write(bake, room_bakes):
           f"export default {json.dumps(mission, ensure_ascii=False, separators=(',', ':'))};\n"
           f"// Innenkarten, Schlüssel = enter der Türen\nexport const INTERIORS = {json.dumps(rooms, ensure_ascii=False, separators=(',', ':'))};\n")
     (F.ROOT / "js/quest/ibiza.js").write_text(js, encoding="utf-8", newline="\n")
+    import orte
+    orte.write(mission, rooms)                  # v31: Ortsverzeichnis js/ibiza/orte.gen.js, immer zusammen mit den Spieldaten
 
 
