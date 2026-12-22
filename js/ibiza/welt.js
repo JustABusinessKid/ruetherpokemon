@@ -91,7 +91,7 @@ export function createWelt(env0) {
   const durchsage = (t, ms) => {
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
-    ansagenL = [...ansagenL.filter(a => !t.includes(a.t)), { t, ms }].slice(-4);
+    ansagenL = [...ansagenL.filter(a => !t.includes(a.t)), { t, ms, um: L.ms }].slice(-4);
   };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
 
@@ -210,7 +210,7 @@ export function createWelt(env0) {
     for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
     if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
     if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
-    fertig(k, { reihum: true });
+    fertig(k); // was das Ereignis mit der Gruppe macht (gekentert, Bier beim Tor), steht sofort da
   }
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
   function phaseNeu(alt) {
@@ -759,6 +759,7 @@ export function createWelt(env0) {
     zustandNeu(s, k);
     fertig(k, { nurMeld: true, reihum: true });
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
+    ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
     wahr = K.wahrnehmung(s);
