@@ -731,13 +731,14 @@ export function sprecher(t = Date.now()) {
 // ---------- Adventskalender Jahr 2 ----------
 // missionen.js kalender = { doors: [24 × { id (Mission), title, place, theme, ruether, solo }], from: 'JJJJ-12-01' (Vorgabe: 1.12. im Jahr
 // des Monatsstarts), grand: { ruether: { rarity, skin, id } } (alle 24), grandText, ohne: [ids der alten großen Missionen, die nicht
-// wieder erscheinen] }. Solange der Monat läuft, ersetzen diese Türen die des Vorjahrs im selben Screen (js/advent.js doorList);
+// wieder erscheinen], controller: Nummer der Tür, die Michas Geschenk in der Bescherung aufwertet (js/bescherung.js controllerDoor;
+// ohne Angabe Tür 19 wie 2026) }. Solange der Monat läuft, ersetzen diese Türen die des Vorjahrs im selben Screen (js/advent.js doorList);
 // kalenderSync leert beim ersten Mal die Merker des Vorjahrs (Türen, Bescherung, Wichteln), damit das Gerüst neu beginnt.
 export function kalender(t = now()) {
   for (const m of aktive(t)) {
     const k = m.a?.kalender;
     if (!k || +t < von(k.from || `${m.from.slice(0, 4)}-12-01`)) continue;
-    return { id: m.id, doors: k.doors.map((d, i) => ({ place: '', theme: '', ruether: null, solo: false, ...d, day: i + 1 })), grandText: k.grandText || '', ohne: k.ohne || [],
+    return { id: m.id, doors: k.doors.map((d, i) => ({ place: '', theme: '', ruether: null, solo: false, ...d, day: i + 1 })), grandText: k.grandText || '', ohne: k.ohne || [], controller: k.controller || null,
       grand: (save, rng = Math.random) => { const before = save.box.length; applyReward(save, m, k.grand || { ruether: { rarity: 'legendaer', id: 'random' } }, 'Adventskalender', rng); return save.box.length > before ? save.box.at(-1) : null; } };
   }
   return null;

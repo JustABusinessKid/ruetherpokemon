@@ -108,7 +108,7 @@ test('m07 Event: Belohnungen je Mission (einmalig und fürs Wiederholen), Materi
   assert.ok([undefined, 'splash'].includes(save.box.at(-1).skin), 'mit der Splash-Variante, sobald Agent B sie angelegt hat');
   // Kapitel 2: Ganz Hagen wird nass
   x = spiele('m07-nass');
-  assert.deepEqual([x.sats, x.zeilen], [4000, ['+1 Schirme']]);
+  assert.deepEqual([x.sats, x.zeilen], [4000, ['+1 Schirm']]);
   const coins = save.items?.supercoin || 0;
   x = spiele('m07-bierdusche');
   assert.deepEqual([x.sats, x.titel], [4000, ['Die Bierdusche', 'Kapitel geschafft: Ganz Hagen wird nass']]);
@@ -116,7 +116,7 @@ test('m07 Event: Belohnungen je Mission (einmalig und fürs Wiederholen), Materi
   assert.ok(x.zeilen.includes('+2 Super-Münzen') && (save.items?.supercoin || 0) >= coins, 'Kapitel 2: zwei Super-Münzen und ein Schirm');
   // Kapitel 3: Am Hengsteysee
   x = spiele('m07-aqua');
-  assert.deepEqual([x.sats, x.zeilen], [4000, ['+1 Schirme']]);
+  assert.deepEqual([x.sats, x.zeilen], [4000, ['+1 Schirm']]);
   x = spiele('m07-tretboot');
   assert.deepEqual([x.sats, x.titel], [4000, ['Tretboot-Rennen', 'Kapitel geschafft: Am Hengsteysee']]);
   assert.deepEqual(inv(), { bombe: 17, schirm: 3 });

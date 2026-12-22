@@ -33,7 +33,8 @@ export default {
   },
   arenas: [{ id: SYS.ARENA, name: 'Grillplatz der Rubberts', address: 'Rütherschanze, Langeler Weg 23, 50769 Köln', bosses: ['m06-vater', 'm06-mutter', 'm06-stefan'],
     levels: ['Vorspeise', 'Fischplatte', 'Hauptgang', 'Nachschlag', 'Nachtisch beim Küstenbengel'], bg: `${P}bg-grillplatz.png`,
-    bleibt: true, charter: true, lat: 51.063367, lon: 6.87197, text: 'Die Rubberts haben sich den besten Platz auf dem Sommerfest gesichert.' }],
+    // 78 m nördlich und 52 m östlich der Rütherschanze: frei von deren Schild, dem Keller und dem Jobcenter (Mai), das genau am alten Platz steht
+    bleibt: true, charter: true, lat: 51.063839, lon: 6.872999, text: 'Die Rubberts haben sich den besten Platz auf dem Sommerfest gesichert.' }],
 
   // ---------- Varianten: Sommer-Rüther mit Sonnenbrille und Hawaiihemd (Overlay über dem echten Gesicht, css/jahr/m06-sommerfest-b.css) ----------
   skins: [{ id: 'sommerfest', name: 'Sommer', share: 0.25 }],

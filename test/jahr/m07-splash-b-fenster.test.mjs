@@ -143,7 +143,7 @@ test('Dateien: jedes Bild, das Code und CSS nennen, liegt in art/jahr/m07-splash
   for (const u of urls) { assert.match(u, /^\.\.\/\.\.\/art\/jahr\/m07-splash\/b\/[\w-]+\.png$/); assert.ok(existsSync(fileURLToPath(new URL(u.replace('../../', ''), root))), `${u} fehlt`); }
   for (const n of ['deco-fontaene', 'deco-kanone', 'deco-spritzer', 'nass', 'skin-splash']) assert.ok(urls.some(u => u.endsWith(`/${n}.png`)), `CSS nutzt ${n}.png`);
   // Wasserfontänen an den Markern, Wasserkanone an der Haunebu, Wasser über dem Bildschirm, tropfende Rüther, Bühne unter Wasser
-  for (const s of ['.spawn-icon::after', '.haunebu-fab::before', '.flight .fl-body::after', '.m07b-spritzer', '.m07b-nass-viktor', '[data-arena="m07-hausanschluss"] .fx:has(.fx-prop.path-bar-on-me)::before']) assert.ok(css.includes(s), `CSS: ${s}`);
+  for (const s of ['.spawn-icon::after', '.haunebu-fab::before', '.flight .fl-body::after', '.m07b-spritzer', '.m07b-nass-viktor', '[data-arena="m07-hausanschluss"].me-stunned .fx::before']) assert.ok(css.includes(s), `CSS: ${s}`);
   // jede Regel beginnt mit .m07b-, .x-splash, body[data-jahr~="m07-splash"] oder der eigenen Arena (sie bleibt nach dem Juli)
   const ohne = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/@media[^{]+\{/g, '');
   for (const sel of ohne.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).flatMap(s => s.split(/,\s*(?![^(]*\))/)).map(s => s.trim()).filter(Boolean))

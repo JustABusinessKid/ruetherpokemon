@@ -73,14 +73,14 @@ export const ENEMIES = {
     },
   },
   'm09-dampfer': {
-    name: 'Ausflugsschiff', sight: 3.5, angle: 200, speed: 1.5, hp: 300, dps: 0, sprite: A('q-dampfer'), special: true, opt: { talks: 4000 },
+    name: 'Ausflugsschiff', heldText: 'Aufgehalten!', sight: 3.5, angle: 200, speed: 1.5, hp: 300, dps: 0, sprite: A('q-dampfer'), special: true, opt: { talks: 4000 },
     lines: {
       sus: ['TUUUT!'], talk: ['TUUUT! Vorfahrt für die Fahrgastschifffahrt!', 'Durchsage: Links sehen Sie ein Kanu. Es hat keine Vorfahrt.', 'Bitte nicht am Rumpf festhalten. Kaffee und Kuchen nur für Fahrgäste.'],
       calm: ['Leinen los.'], wake: ['Maschine läuft.'],
     },
   },
   'm09-schwan': {
-    name: 'Schwan', sight: 3, angle: 140, speed: 2.4, hp: 40, dps: 3, sprite: A('q-schwan'), opt: { talks: 3000 },
+    name: 'Schwan', heldText: 'Angefaucht!', sight: 3, angle: 140, speed: 2.4, hp: 40, dps: 3, sprite: A('q-schwan'), opt: { talks: 3000 },
     lines: { sus: ['*zisch*'], talk: ['FAUCH!', '*schlägt mit den Flügeln*'], calm: ['*gründelt*'], wake: ['*schüttelt sich*'] },
   },
   // Gegner im Kanurennen: sehen nichts, paddeln nur zum Ziel. Wer zuerst da ist, gewinnt.

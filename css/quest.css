@@ -426,12 +426,14 @@
 .q-x b { flex: none; font: 800 11px/1 var(--font-body); color: var(--paper-2); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .q-x i { flex: none; width: 12px; height: 12px; border: 2px solid var(--ink); background-color: #EFE2BD; }
 .q-x .bar { flex: 1; min-width: 24px; height: 10px; }
-.q-x .fill { background-color: var(--gold); transition: width .25s steps(4, end); }
+/* display: block: Die Füllung ist ein <span>; als Inline-Element hatte sie weder Breite noch Höhe, Ofen, Zzz, Leiste, Licht und Takt blieben leer */
+.q-x .fill { display: block; background-color: var(--gold); transition: width .25s steps(4, end); }
 .q-oven.low b, .q-wake.low b, .q-strikes.low b { color: #E0634C; }
 .q-oven.low .fill { animation: q-blink .5s steps(2, end) infinite; }
 .q-wake .fill { background-color: #9fd0ea; }
 .q-wake.low .fill { background-color: var(--red); animation: q-blink .5s steps(2, end) infinite; }
 .q-takt i { background-color: #5a5f66; }
+.q-takt.lang b { font-size: 10px; letter-spacing: 0; } /* lange Takt-Texte („Mutter Rubbert stimmt „O Tannenbaum“ an: Pause“) passen so samt Leiste in die Zeile */
 .q-takt.on i { background-color: var(--red); animation: q-blink 1s steps(2, end) infinite; }
 .q-takt.on b { color: var(--gold); }
 .q-takt.on .fill { background-color: #5BB55A; }

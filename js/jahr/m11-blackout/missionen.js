@@ -42,7 +42,7 @@ export default {
       lines: { sus: ['Ist da wer?', 'Stehen bleiben. Meine Batterie ist gleich leer.', 'Da war doch ein Licht.'],
         talk: ['Betriebsgelände. Den Ausweis, bitte.', 'Seit dem Blackout hab ich Nachtschicht. Auch tagsüber.', 'Ohne Strom keine Stechuhr. Ich schreib die Stunden auf den Arm.', 'Hier dreht keiner an irgendwas. Anweisung von oben.'],
         calm: ['War wohl eine Ratte.', 'Ich spar mir die Batterie.'], wake: ['Wer hat das Licht ausgemacht? Ach so.'] } },
-    'm11-hund': { name: 'Wachhund', sight: 7, angle: 150, speed: 3.4, hp: 40, dps: 5, bark: true, sprite: art('hund'), opt: { talks: 3000 },
+    'm11-hund': { name: 'Wachhund', heldText: 'Gestellt!', sight: 7, angle: 150, speed: 3.4, hp: 40, dps: 5, bark: true, sprite: art('hund'), opt: { talks: 3000 },
       lines: { sus: ['*schnüffel*', 'Wuff?'], talk: ['GRRRR.', 'WAU! WAU! WAU!'], calm: ['*legt sich hin*', '*kratzt sich*'], wake: ['*jault*'] } },
     'm11-monteur': { name: 'Monteur der Stadtwerke', sight: 9, angle: 100, speed: 1.9, hp: 70, dps: 5, sprite: art('monteur'), quits: true, opt: { talks: 6000 },
       lines: { sus: ['Kollege? Hast du den Zwölfer?', 'Wer läuft da ohne Helm rum?'],

@@ -977,7 +977,9 @@ export function buildSetup(m, { layoutId, variantId, mirror = false, seed = 0 } 
   const enemies = variant.enemies.map(e => {
     let at = e.at, dir = e.dir ?? 0, patrol = e.patrol, look = e.look;
     const k = patrol?.length > 1 ? Math.floor(rng() * patrol.length) : 0; // 0 = Start wie gebaut
-    if (k) { patrol = rot(patrol, k); at = patrol[0]; dir = patrol[0][3] ?? degTo(patrol[0], patrol[1]); }
+    // Jahr 2027: fest: true = diese Figur startet immer am gebauten Punkt (wer genau einmal von A nach B läuft, stand sonst in der
+    // Hälfte der Starts schon am Ziel: Hildegard auf der Rutsche). Der Zufall wird trotzdem gezogen, die anderen Wachen bleiben gleich.
+    if (k && !e.fest) { patrol = rot(patrol, k); at = patrol[0]; dir = patrol[0][3] ?? degTo(patrol[0], patrol[1]); }
     const j = !patrol?.length && look?.length > 1 ? Math.floor(rng() * look.length) : 0;
     if (j) { look = rot(look, j); dir = look[0]; }
     const out = { ...e, at: [X(at[0]), at[1]], dir: D(dir) };

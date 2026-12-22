@@ -879,6 +879,9 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
     fill.classList.toggle('low', pct <= 25);
     const st = [f.status.poison && 'Gift', f.status.stunUntil > t && (p === mePanel ? meStun : 'betäubt'), f.status.weakenedUntil > t && 'geschwächt'].filter(Boolean).join(' · ');
     setText(p.querySelector('.status'), st);
+    // Jahr 2027: Klasse, solange der eigene Rüther betäubt ist (zusammen mit dem Status, also erst beim Einschlag). Die CSS einer Arena hängt
+    // daran, was die Betäubung dort bedeutet (Hausanschluss: die Bühne steht unter Wasser).
+    if (p === mePanel) el.classList.toggle('me-stunned', f.status.stunUntil > t);
   }
   function render() {
     const t = state.time, e = state.enemy, me = shownMe || state.team[state.active], frozen = paused();

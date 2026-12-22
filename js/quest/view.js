@@ -683,6 +683,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       setText(taktEl.querySelector('b'), on ? tk.label || 'läuft' : `${tk.label || 'Takt'}: Pause`);
       setW(taktEl, on ? 1 - (ph - tk.a) / tk.b : ph / tk.a);
       taktEl.classList.toggle('on', on);
+      taktEl.classList.toggle('lang', (tk.label || '').length > 34); // Jahr 2027: mit „: Pause“ breiter als die Zeile bei 375 px, die Leiste lag dann außerhalb des Bildes
     }
     // v19: „… werfen“, solange der gewählte Rüther eine Wurfsache trägt
     const thrower = actors().find(i => st.things[st.units[i].thing]?.throw);
@@ -1012,7 +1013,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       case 'talk': {
         popAt.set(en, now());
         say({ e: e.enemy }, e.say, Math.min(5000, e.ms));
-        const bits = [e.more ? (st.mission.teller?.more || 'Nachschlag! +1 Teller') : e.took ? `${thingLabel(e.took)} weg!` : 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
+        // Jahr 2027: wer festhält, ohne zu reden (Mücke: „Gestochen!“), nennt es am Gegnertyp (heldText) oder an der Mission (texts.held)
+        const bits = [e.more ? (st.mission.teller?.more || 'Nachschlag! +1 Teller') : e.took ? `${thingLabel(e.took)} weg!` : ENEMY_TYPES[st.enemies[e.enemy]?.type]?.heldText || st.mission.texts?.held || 'Festgequatscht!', e.tagLabel ? `+ ${e.tagLabel}` : '', e.cost ? `−${fmt(e.cost)} Sats` : ''].filter(Boolean);
         bits.forEach((t, k) => later(() => { if (st) text({ u: e.unit }, t, k ? AMBER : RED, 14, 1500); }, k * 500));
         if (isMine(e.unit)) { sfx.play('warn'); haptic([40, 40, 40]); }
         break;
@@ -1465,6 +1467,13 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   const label = (wx, wy, t, color = PAPER, size = 16) => labels.push({ wx, wy, t, color, size });
 
+  // Dunkel-Ebene der dunklen Missionen: so groß wie die Zeichenfläche, wird in jedem Bild neu gefüllt
+  let darkCv = null;
+  function darkLayer() {
+    darkCv ||= document.createElement('canvas');
+    if (darkCv.width !== cv.width || darkCv.height !== cv.height) { darkCv.width = cv.width; darkCv.height = cv.height; }
+    return darkCv.getContext('2d');
+  }
   function draw() {
     camera();
     labels = [];
@@ -1551,13 +1560,18 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (mapCv.outdoor[y * st.w + x]) snowfall(g, x, y, rt);
     }
     if (st.dark) { // Stromausfall: dunkel bis auf einen Lichtkreis um jeden Rüther (liegt unter den Figuren, Gesichter bleiben frei)
-      g.beginPath();
-      g.rect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE);
+      // Die Kreise werden aus einer eigenen Dunkel-Ebene gestanzt. Als ein Pfad mit fill('evenodd') hoben sich zwei überlappende Kreise
+      // gegenseitig auf: Stand ein Rüther neben dem anderen (oder unter einer Laterne), war genau dort wieder dunkel.
+      const d = darkLayer(), hole = (x, y, r) => { d.moveTo(x + r, y); d.arc(x, y, r, 0, 2 * Math.PI); };
+      d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, cv.width, cv.height);
+      d.fillStyle = st.light ? 'rgba(4,5,12,.9)' : 'rgba(6,8,18,.66)'; d.fillRect(0, 0, cv.width, cv.height);
+      d.setTransform(g.getTransform()); d.globalCompositeOperation = 'destination-out'; d.fillStyle = '#000'; d.beginPath();
       const R0 = st.light ? (st.light.left > 0 ? st.light.r : st.light.low) : 3; // Jahr 2027: Lichtkegel mit Batterie
-      for (const u of st.units) { const q = upos(u), r = (R0 + Math.sin(rt / 300 + u.i) * 0.08) * TILE; g.moveTo(q.x * TILE + r, q.y * TILE); g.arc(q.x * TILE, q.y * TILE, r, 0, 2 * Math.PI, true); }
-      for (const o of st.objs) if (o.bangAt > st.time) { const cx = (o.x + 0.5) * TILE, cy = (o.y + 0.5) * TILE, r = (1.3 + Math.sin(rt / 70) * 0.15) * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // v21: brennende Lunte leuchtet
-      for (const q of mapCv.lamps) if (lit(q) > 0.5) { const cx = (q.x + 0.5) * TILE, cy = (q.y + 0.9) * TILE, r = 2.3 * TILE; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 2 * Math.PI, true); } // Laternen bleiben hell
-      g.fillStyle = st.light ? 'rgba(4,5,12,.9)' : 'rgba(6,8,18,.66)'; g.fill('evenodd');
+      for (const u of st.units) { const q = upos(u); hole(q.x * TILE, q.y * TILE, (R0 + Math.sin(rt / 300 + u.i) * 0.08) * TILE); }
+      for (const o of st.objs) if (o.bangAt > st.time) hole((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, (1.3 + Math.sin(rt / 70) * 0.15) * TILE); // v21: brennende Lunte leuchtet
+      for (const q of mapCv.lamps) if (lit(q) > 0.5) hole((q.x + 0.5) * TILE, (q.y + 0.9) * TILE, 2.3 * TILE); // Laternen bleiben hell
+      d.fill();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(d.canvas, 0, 0); g.restore();
     }
     if (st.mission.sight < 1) { g.fillStyle = 'rgba(196,206,222,.22)'; g.fillRect(v.x0 * TILE - TILE, v.y0 * TILE - TILE, (v.x1 - v.x0 + 2) * TILE, (v.y1 - v.y0 + 2) * TILE); } // v21 Nebel
   }
@@ -2308,8 +2322,14 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     for (const t of fx.texts) {
       const a = age(t.born), k = a / t.ms, p = at(t.ref), s = toScreen(p.x, p.y - (t.ref.u != null || t.ref.e != null ? 22 : 0));
       if (!vis(s)) continue;
-      g.font = `700 ${t.size}px "Pixelify Sans", ui-monospace, monospace`;
-      const hw = g.measureText(t.t).width / 2 + 2, hh = t.size / 2 + 2;
+      // Jahr 2027: Lange Schwebetexte („Gehackt. Zeigt jetzt die Wiederholung von gestern.“) liefen bei 375 px links und rechts aus dem
+      // Bild. Ein Text, der breiter als die Ansicht ist, wird kleiner; einer am Rand rückt ins Bild.
+      let size = t.size;
+      g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`;
+      let tw = g.measureText(t.t).width;
+      if (tw > vw - 12) { size = Math.max(9, Math.floor(size * (vw - 12) / tw)); g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`; tw = g.measureText(t.t).width; }
+      const hw = tw / 2 + 2, hh = size / 2 + 2;
+      s.x = Math.min(Math.max(s.x, hw + 4), Math.max(hw + 4, vw - hw - 4));
       let y = s.y - 30 * (1 - (1 - k) ** 2);
       for (let n = 0; n < 4; n++) {
         const f = blocks.find(r => (r.i == null || r.i !== t.ref.u) && s.x + hw > r.x && s.x - hw < r.x + r.w && y + hh > r.y && y - hh < r.y + r.h);
@@ -2317,7 +2337,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
         y = f.y - hh - 2;
       }
       g.globalAlpha = clamp((1 - k) / 0.35);
-      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, t.size);
+      pixelText(t.t, Math.round(s.x), Math.round(y), t.color, size);
       g.globalAlpha = 1;
       blocks.push({ x: s.x - hw, y: y - hh, w: 2 * hw, h: 2 * hh }); // gleichzeitige Texte am selben Anker stapeln sich
     }
@@ -2604,7 +2624,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
 
   // debug(): Zustand und Kachel → Bildschirmpunkt (CSS-px im Canvas) für Tests und das Debug-Panel
-  const debug = () => ({ st, paused, sel, aim, menuFor, cut: cut && cutEl.className, mini: !!mini, send, fx, ending, tile: (x, y) => toScreen(x * TILE, y * TILE),
+  // ff(ms): vorspulen mit denselben Schritten wie die Schleife (Browser-Prüfung: Wartezeiten und Durchhalte-Missionen)
+  const ff = ms => { for (let t = 0; t < ms && st && !st.over && !remote(); t += STEP) { snap(); feed(tick(st, STEP)); } };
+  const debug = () => ({ st, paused, sel, aim, menuFor, cut: cut && cutEl.className, mini: !!mini, send, ff, fx, ending, tile: (x, y) => toScreen(x * TILE, y * TILE),
     coop: coop && { role: coop.role, ready: coop.ready, gone: coop.gone, alone: coop.alone } });
   return { start, stop, send, setRival, debug };
 }

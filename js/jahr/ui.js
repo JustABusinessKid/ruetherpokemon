@@ -50,7 +50,7 @@ export function createJahr(env) {
       ${face(q.face)}
       <div class="jahr-meta"><b>${esc(q.name)}${done ? ` ${ico('trophy', 'ico-in')}` : ''}</b>
         <span class="sub">${esc([q.place, q.bis ? `nur noch bis ${J.datum(q.bis)}` : q.from ? `seit ${J.datum(q.from)}` : '', q.solo ? `nur ${RUETHER_BY_ID[q.solo]?.name || q.solo}` : ''].filter(Boolean).join(' · '))}</span>
-        <span class="sub">${esc(locked ? q.lock || 'Noch gesperrt.' : q.text)}</span>
+        <span class="sub jahr-kurz">${esc(locked ? q.lock || 'Noch gesperrt.' : q.text)}</span>
         <span class="jahr-reward">${ico('coin', 'ico-in')}${done ? `${fmt(q.again)} je weiterem Erfolg` : fmt(q.sats)}</span></div>
       <button class="jahr-go${locked ? '' : ' primary'}" data-mission="${esc(q.id)}" ${locked ? 'disabled' : ''}>${locked ? ico('lock', 'ico-sm') : done ? 'Nochmal' : 'Spielen'}</button>
     </div>`;
@@ -91,7 +91,7 @@ export function createJahr(env) {
     cur = c?.m.id || '';
     el.querySelector('.jahr-title').textContent = c?.m.name || 'Event';
     body.innerHTML = c ? `
-      ${c.nach ? `<p class="hint">Der Monat ist vorbei. Das hier geht noch bis ${J.datum(c.bis)}.</p>` : ''}
+      ${c.nach ? `<p class="hint">Der Monat ist vorbei. Das hier geht noch bis ${J.datum(c.bis)}</p>` : ''}
       ${c.sections.map(sectionHtml).join('')}
       ${c.events.map(eventHtml).join('')}
       ${c.arenas.length ? `<h3 class="section-title">Arenen</h3>${c.arenas.map(arenaHtml).join('')}` : ''}

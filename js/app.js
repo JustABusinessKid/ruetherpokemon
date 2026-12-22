@@ -347,13 +347,17 @@ const map = createMap({
     const level = save.arenaLevels[a.id] || 1;
     const owner = instById(save.arenaOwners[a.id]);
     const g = online.lastState?.arenas?.[a.id];
+    const mods = JAHR.battleMods(save, a, teamInstances().map(i => i.id)); // Jahr 2027: Faktoren der Monate (Tachionenbitcoin mit dem BTC-Kurs)
     arenaScreen.show(a, {
       distanceM: pos ? distance(pos, a) : null,
       teamSize: teamInstances().length,
       level,
       mastered: !!save.arenaMastered[a.id],
       ownerName: owner ? `${RUETHER_BY_ID[owner.id].name} (${RARITY_BY_ID[owner.rarity].name}, Lv. ${owner.level})` : null,
-      bossBtc: Math.round(Math.floor(JAHR.bossDef(a.boss).btc * arenaScale(level)) * JAHR.battleMods(save, a, teamInstances().map(i => i.id)).hp), // Jahr 2027: Faktoren der Monate (Tachionenbitcoin mit dem BTC-Kurs)
+      bossBtc: Math.round(Math.floor(JAHR.bossDef(a.boss).btc * arenaScale(level)) * mods.hp),
+      // Belohnung wie im Kampf gebucht (startBattle): Die Zahl am Schild blieb bei der einfachen, auch wenn ein Monat sie verdoppelt
+      // (Tachionenbitcoin im Uptober) oder verdreifacht (Hüttenbergstraße am Schanzenfest).
+      reward: Math.round(arenaReward(level) * mods.reward),
       globalOwner: g ? { ...g, mine: !!g.mine } : null,
       flugscheibe: haunebuActive(save, Date.now()),
     });
@@ -1505,7 +1509,11 @@ async function fwSync(s) {
   if (want && !fw) await fireworks();
   if (!fw) return;
   if (want !== fwOn || (want && key !== fwKey)) { fwOn = want; fwKey = key; $('#fireworks').classList.toggle('hidden', !want); document.body.classList.toggle('ny-night', want); if (want) { fw.resize?.(); fw.start({ auto: true, colors }); } else fw.stop(); } // ny-night: Karte abdunkeln
-  if (fwOn) fw.pause(FW_OFF.includes(current) || document.hidden);
+  // Pausiert bleibt das letzte Bild auf der Fläche stehen: Eine Rakete hing dann eingefroren über Kampf, Fang und Mission (am 31.10. mit
+  // Dauerfeuerwerk in jedem Finale). Solange pausiert ist, ist die Fläche deshalb unsichtbar.
+  const off = fwOn && (FW_OFF.includes(current) || document.hidden);
+  if (fwOn) fw.pause(off);
+  $('#fireworks').style.visibility = off ? 'hidden' : '';
 }
 { // eigene Raketen: kurzer Tipp auf die Karte (nicht auf Marker), Halten ab 550 ms = Batterie; Ziehen (Karte schieben) zählt nicht
   let down = null;

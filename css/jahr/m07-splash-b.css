@@ -57,17 +57,15 @@ body[data-jahr~="m07-splash"] .flight .fl-body::before {
 @keyframes m07b-tropfen { to { background-position: 200% 0; } }
 
 /* ---------- Arena „Hüttenbergstraße, Hausanschluss“: Rohrbruch = Betäubung, die Bühne steht unter Wasser ----------
-   Solange die Betäubung läuft, zeigt battle-ui.js den Balken „bar-on-me“; hier wird daraus der Wasserstand. */
-#screen-battle[data-arena="m07-hausanschluss"] .fx:has(.fx-prop.path-bar-on-me)::before {
+   Solange die Betäubung läuft, trägt der Kampf-Screen die Klasse „me-stunned“ (js/battle-ui.js). Vorher hing der Wasserstand am
+   Firmware-Balken „bar-on-me“; den zeigt eine Betäubung mit eigener Animation seit dem Zusammenführen nicht mehr. */
+#screen-battle[data-arena="m07-hausanschluss"].me-stunned .fx::before {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 0; pointer-events: none;
   background: repeating-linear-gradient(90deg, #AAECE2 0 8px, transparent 8px 20px) 0 0 / 40px 4px repeat-x, rgba(63, 193, 176, .62);
   border-top: 4px solid #2A8C96; animation: m07b-flut .8s steps(4, end) infinite, m07b-steigt .4s steps(4, end) both;
 }
 @keyframes m07b-flut { to { background-position: 40px 0, 0 0; } }
 @keyframes m07b-steigt { from { height: 0; } }
-#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me > img { visibility: hidden; }
-#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me .fw-label { font-size: 0; }
-#screen-battle[data-arena="m07-hausanschluss"] .fx-prop.path-bar-on-me .fw-label::after { content: 'Land unter'; font: 800 12px/1.15 var(--font-body); }
 
 /* ---------- Screen „Wasserbomben“ ---------- */
 .m07b-wb { display: flex; flex-direction: column; gap: 10px; }

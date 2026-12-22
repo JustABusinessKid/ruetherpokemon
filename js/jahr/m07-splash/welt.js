@@ -8,6 +8,8 @@ import { screen, takt } from './b/screen.js';
 
 const B = 'art/jahr/m07-splash/b/';
 const seit = (tag, t) => imFenster([tag, null], t);
+// Vorrat gegen die Grenze von Eimer und Schirmständer. Belohnungen der Missionen legen darüber hinaus ab (17 Bomben bei Eimer 6): dann nur die Zahl
+const stand = (n, max) => (n > max ? `${n}` : `${n} von ${max}`);
 
 // Erfolge. ab = Termin der Mission von Agent A: Vorher ist der Erfolg nirgends zu sehen (Updates sind Überraschungen).
 const ERFOLGE = [
@@ -93,7 +95,7 @@ export default {
       takt(api);
     },
     sections: api => [{ id: 'bomben', title: 'Wasserbomben', face: 'hildegard', go: 'Werfen',
-      text: `Eimer ${api.inv.get('bombe')} von ${EIMER} · Schirme ${api.inv.get('schirm')} von ${SCHIRME} · heute ${heute(api)} von ${PRO_TAG} geworfen` }],
+      text: `Eimer ${stand(api.inv.get('bombe'), EIMER)} · Schirme ${stand(api.inv.get('schirm'), SCHIRME)} · heute ${heute(api)} von ${PRO_TAG} geworfen` }],
     onSection(id, api) { if (id === 'bomben') api.open(); },
     screen,
     on: {

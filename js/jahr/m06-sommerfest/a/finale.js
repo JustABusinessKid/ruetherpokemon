@@ -21,6 +21,7 @@ export default {
     fail: 'Das Sommerfest fällt aus.',
     burnt: 'Die Gäste sind gegangen. Die Rubberts haben die Reste eingepackt, auch die, die keine Reste waren. Moshe hat als Einziger etwas verkauft.',
     abort: 'Abgebrochen. Das Fest findet ohne euch statt, sagt Mutter Rubbert.',
+    cost: 'Bei Moshe gekauft',   // Zeile im Ergebnis, sonst „Upgrade gekauft“ (Rabino Empire)
   },
   lines: {
     moshe: { sus: ['Moment. Haben Sie schon bestellt?'], talk: ['Eingeladen bin ich nicht. Ein Angebot habe ich trotzdem.', 'Der Investment-Code, Sommer-Edition. Nur heute, nur hier.', 'Schreib GRILL in die Kommentare.', 'Zwölf Gäste bestellen gerade. Du jetzt auch.'], calm: ['Der ruft zurück. Die rufen alle zurück.'], coffee: ['Hallo Freunde, ich bin hier auf einem exklusiven Event …', 'Drei Grill-Tricks, die Banken dir verschweigen …'], buzz: ['Video ist online! Weiter geht’s!'] },

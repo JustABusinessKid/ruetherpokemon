@@ -42,7 +42,9 @@ body[data-jahr~="m09-mosel"] .leaflet-marker-icon.spawn-icon:nth-child(even):not
 
 .m09b-schreiben { display: flex; flex-direction: column; gap: 10px; }
 .m09b-schreiben > .m09b-karte + .m09b-text { margin-top: -13px; }
-.m09b-wahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 132px; overflow-y: auto; padding: 3px; }
+/* grid-auto-rows: Ab neun Motiven (dritte Zeile) drückte die Höchsthöhe die Zeilen zusammen, die Karten lagen übereinander. Jetzt behält
+   jede Zeile ihre Höhe, und die Auswahl rollt. */
+.m09b-wahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: 132px; overflow-y: auto; padding: 3px; }
 .m09b-mini, .m09b-platz { position: relative; display: block; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .m09b-mini .m09b-karte, .m09b-platz .m09b-karte { border-width: 2px; box-shadow: none; }
 .m09b-mini.an .m09b-karte, .m09b-kopf.an, .m09b-an button.an { outline: 3px solid var(--teal); }

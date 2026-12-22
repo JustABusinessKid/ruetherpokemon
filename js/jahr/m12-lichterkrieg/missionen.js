@@ -31,7 +31,8 @@ export default {
   // „Rüther des Jahres“ (Variante jahr2027 von Agent B). ohne: „Heiligabend bei Hildegard“ von 2026 erscheint nicht wieder, an seiner
   // Stelle steht das Finale „Heiligabend bei beiden“; die übrigen großen Missionen von 2026 gehören zum Gerüst und bleiben.
   kalender: { doors: TUEREN.map(t => t.door), grand: { ruether: { rarity: 'legendaer', skin: 'jahr2027', id: 'random' } },
-    grandText: 'Die letzte Tür: dazu der legendäre Rüther des Jahres und der Stern auf dem Baum.', ohne: ['heiligabend'] },
+    grandText: 'Die letzte Tür: dazu der legendäre Rüther des Jahres und der Stern auf dem Baum.', ohne: ['heiligabend'],
+    controller: 9 }, // Tür 9 „Die Weihnachts-PS3“: Michas Geschenk in der Bescherung hängt 2027 an ihr (2026 war es Tür 19)
   events: [{
     id: 'm12-lichterkrieg', title: 'Lichterkrieg mit den Rubberts', face: 'hildegard',
     intro: 'Die Rubberts sind für den Dezember ins Nachbarhaus von Hildegard gezogen und schmücken gegen sie an. Zwölftausend Lämpchen, ein Rentier mit Gebläse, und Stefan steht mit einem Schild davor.',
