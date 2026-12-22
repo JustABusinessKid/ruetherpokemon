@@ -103,7 +103,7 @@ const figuren = [
   club('nassau', 'strand-nassau', 'Valentina', '355 Liegen, und trotzdem ist nur diese eine richtig. Raten Sie, was sie kostet.'),
 ];
 
-const MUSCHEL = [[[8, 201], [14, 202], [20, 201]], [[33, 199], [37, 199], [45, 198]], [[68, 193], [74, 192], [79, 191]], [[109, 189], [115, 189], [122, 189]], [[152, 190], [163, 189], [170, 189]], [[199, 190], [210, 190], [218, 191]]];
+const MUSCHEL = [[[8, 201], [14, 202], [20, 201]], [[33, 199], [37, 199], [45, 198]], [[66, 194], [74, 192], [79, 191]], [[109, 189], [115, 189], [120, 189]], [[152, 190], [163, 189], [170, 189]], [[199, 190], [209, 192], [219, 192]]];
 const punkte = [
   badestelle('palace', [50, 197]), badestelle('mitte', [81, 191]), badestelle('turm', [131, 190]), badestelle('ost', [181, 189]),
   flagge('gruen', GRUEN, 'Grün. Rein mit euch.'), flagge('gelb', GELB, 'Gelb. Strömung. Bis zum Bauch ist es Urlaub, danach ist es Reisen.'), flagge('rot', ROT, 'Rot. Das Meer hat heute geschlossene Gesellschaft.'),
@@ -112,7 +112,7 @@ const punkte = [
   ...[1, 2, 3].map(n => ({ id: `strand-burg-${n}`, karte: 'out', at: [BURG_AT[0], BURG_AT[1] + 1], passiv: true, bild: BILD(`burg-${n}`), wenn: n < 3 ? STUFE(n) : { heute: { 'strand-burg': 3 } } })),
   ...MUSCHEL.map((at, i) => ({ id: `strand-muschel-${i}`, karte: 'out', at, wechselt: true, name: 'Muschel', bild: BILD('muschel'), ohneZeichen: true, klein: true, wenn: { einmal: `strand-muschel-${i}`, eins: [{ wetter: 'nachflut' }, { zufall: [0.75, `strand-muschel-${i}`, 'fund'] }] },
     tun: { wirkung: [{ wirkung: { gib: { 'strand-muschel': 1 }, einmal: `strand-muschel-${i}`, zaehle: 'strand-muscheln', laune: 1 } }, { wenn: { wetter: 'nachflut' }, wirkung: { gib: { 'strand-muschel': 1 } } }], sagt: 'Eine Muschel. Man hört das Meer darin. Und ganz leise die Animation.' } })),
-  { id: 'strand-treibgut', karte: 'out', at: [[56, 194], [97, 188], [144, 189], [190, 188]], wechselt: true, name: 'Treibgut', zeichen: 'lupe', wenn: { wetter: 'nachflut', einmal: 'strand-treibgut' }, tun: { wirkung: { einmal: 'strand-treibgut', tagebuch: 'Nach der Flut lag am Strand, was gestern noch Mobiliar war.', zufall: [{ p: 0.4, wirkung: { gib: { dosenbier: 2 }, sagt: 'Zwei Dosenbier, vom Meer gekühlt.' } }, { p: 0.35, wirkung: { gib: { handtuch: 1 }, sagt: 'Ein Handtuch. Es war einmal Reihe eins.' } }, { p: 0.25, wirkung: { gib: { 'strand-ball': 1 }, sagt: 'Ein Wasserball. Zurück aus Formentera.' } }] } } },
+  { id: 'strand-treibgut', karte: 'out', at: [[58, 195], [94, 190], [147, 188], [192, 189]], wechselt: true, name: 'Treibgut', zeichen: 'lupe', wenn: { wetter: 'nachflut', einmal: 'strand-treibgut' }, tun: { wirkung: { einmal: 'strand-treibgut', tagebuch: 'Nach der Flut lag am Strand, was gestern noch Mobiliar war.', zufall: [{ p: 0.4, wirkung: { gib: { dosenbier: 2 }, sagt: 'Zwei Dosenbier, vom Meer gekühlt.' } }, { p: 0.35, wirkung: { gib: { handtuch: 1 }, sagt: 'Ein Handtuch. Es war einmal Reihe eins.' } }, { p: 0.25, wirkung: { gib: { 'strand-ball': 1 }, sagt: 'Ein Wasserball. Zurück aus Formentera.' } }] } } },
   ...[[100, 200], [118, 196], [88, 197], [126, 198]].map((at, i) => ({ id: `strand-qualle-${i}`, karte: 'out', at, passiv: true, bild: BILD('qualle'), wenn: QUALLEN })),
 ];
 

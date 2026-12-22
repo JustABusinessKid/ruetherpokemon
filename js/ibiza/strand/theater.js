@@ -26,7 +26,7 @@ function kuenstler({ id, name, bild, tage, n, bewegt, licht = [], vorher, oben, 
     tag: [{ von: '05:30', weg: true }, { von: '19:15', ort: 'gavina', platz: 'sitz', wenn: t, tut: WARTET },
       { von: '19:55', ...PODIUM, i: undefined, wenn: { ...t, ...DRAUSSEN }, als: { bewegt }, tut: SPIELT }, { von: '19:55', ...LOBBY, wenn: t, als: { bewegt }, tut: REGEN },
       { von: '21:15', ort: 'gavina', platz: 'sitz', wenn: t, tut: DANACH }, { von: '22:30', weg: true }],
-    nah: [{ wenn: { tut: DANACH, merk: { buehne: 1 } }, r: 3, sagt: 'Da ist ja mein Freiwilliger!', einmal: 'tag' }],
+    nah: [{ wenn: { zustand: 'strand-rampenlicht', tut: SPIELT }, r: 5, sagt: 'Näher! Ich beiße nicht. Selten.', einmal: 'besuch' }, { wenn: { tut: DANACH, merk: { buehne: 1 } }, r: 3, sagt: 'Da ist ja mein Freiwilliger!', einmal: 'tag' }],
     rede: [...licht,
       ...(groll ? [{ wenn: { tut: DANACH, merk: { [groll.key]: 1 } }, sagt: groll.sagt, wahl: [
         { text: 'Dosenbier geben', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Verziehen. Bitte sehr, mit Widmung.', wirkung: { sammle: { [AUTO]: `strand-a-${id}` }, merke: { [groll.key]: 0 } } },
@@ -314,7 +314,8 @@ export default {
       { id: 'strand-a-zauberer', name: 'Magier Fabuloso', hinweis: 'Montags nach der Show.' }, { id: 'strand-a-musical', name: 'Musical-Ensemble', hinweis: 'Dienstags nach der Show.' }, { id: 'strand-a-moderator', name: 'Rico', hinweis: 'Mittwochs und donnerstags nach der Show.' },
       { id: 'strand-a-hypnotiseur', name: 'Doktor Trance', hinweis: 'Freitags nach der Show.' }, { id: 'strand-a-akrobaten', name: 'Trio Salto', hinweis: 'Samstags nach der Show.' }, { id: 'strand-a-feuerspucker', name: 'Ignacio', hinweis: 'Sonntags nach der Show.' }],
       belohnung: [{ alle: true, text: 'Alle sechs', wirkung: { sats: 1200, ruf: { personal: 3 } } }] },
-    [URK]: { name: 'Urkunden', text: 'Was man in diesem Urlaub geworden ist.', bild: BILD('urkunde'), eintraege: [{ id: 'strand-u-talent', name: 'Talent des Abends', text: 'Erster Platz bei der Gästeshow.', hinweis: 'Mittwochs: eintragen, auftreten, gewinnen.' }] },
+    [URK]: { name: 'Urkunden', text: 'Was man in diesem Urlaub geworden ist.', bild: BILD('urkunde'), eintraege: [{ id: 'strand-u-talent', name: 'Talent des Abends', text: 'Erster Platz bei der Gästeshow.', hinweis: 'Mittwochs: eintragen, auftreten, gewinnen.' }],
+      belohnung: [{ ab: 3, text: 'Drei Urkunden', wirkung: { sats: 500 } }, { ab: 7, text: 'Lebenslauf aus einem Urlaub', wirkung: { sats: 1500, gib: { dosenbier: 3 } } }] },
   },
   aktivitaeten: {
     'strand-zuschauen': { form: 'dauer', name: 'Show ansehen', text: 'Sitzen, schauen, klatschen. Wer nah an der Bühne sitzt, hat mehr davon und mehr zu befürchten.', ort: 'the-stage', platz: 'sitz', min: 25, sek: 9,

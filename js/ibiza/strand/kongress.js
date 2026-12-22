@@ -26,8 +26,8 @@ const raus = { versetze: FOYER, ruf: { personal: -2 }, laune: -2 };
 const figuren = [
   // Zuhörer: kommen zehn Minuten vorher, sitzen, jubeln auf Kommando, stehen danach am Buffet
   { id: 'strand-zuhoerer', name: 'Seminarteilnehmer', n: 28, versatz: 8, look: { kurz: false }, tags: ['strand-zuhoerer'],
-    tag: [{ von: '05:30', weg: true }, ...['10:20', '15:20'].flatMap(von => { const [h, m] = von.split(':').map(Number), nach = `${h + 1}:${m + 40}`.replace(':60', ':00'), weg = `${h + 2}:${m + 20}`;
-      return [{ von, ort: SAAL, platz: 'sitz', wenn: { tag: WERKTAGS }, als: { hand: 'klemmbrett' }, tut: 'sitzt im Seminar' }, { von: nach.replace(/^(\d+):00$/, (_, x) => `${+x + 1}:00`), ort: 'kongress.foyer', wenn: { tag: WERKTAGS }, als: { hand: 'glas' }, tut: 'steht am Buffet' }, { von: weg, weg: true }]; })],
+    tag: [{ von: '05:30', weg: true }, ...[['10:20', '12:00', '12:40'], ['15:20', '17:00', '17:40']].flatMap(([von, nach, weg]) => [
+      { von, ort: SAAL, platz: 'sitz', wenn: { tag: WERKTAGS }, als: { hand: 'klemmbrett' }, tut: 'sitzt im Seminar' }, { von: nach, ort: 'kongress.foyer', wenn: { tag: WERKTAGS }, als: { hand: 'glas' }, tut: 'steht am Buffet' }, { von: weg, weg: true }])],
     nah: [{ wenn: { hat: 'strand-namensschild', tut: 'steht am Buffet' }, r: 2.5, sagt: 'Ah, ein Kollege! Welche Stufe?', einmal: 'tag' }],
     plausch: [['Ich bin seit Montag hier.', 'Ich seit Silber.'], ['Hast du schon jemanden geworben?', 'Meine Mutter. Sie spricht nicht mehr mit mir.'], { wenn: SEMINAR, zeilen: ['Pst.', 'Er meint mich. Er meint immer mich.'] }],
     rede: [{ wenn: { tut: 'sitzt im Seminar' }, sagt: ['Pst. Gleich kommt der Teil mit dem Abbuchungsauftrag.', 'Ich schreibe mit. Bisher steht da: „Erfolg“.'], wahl: [{ text: 'Daneben hinsetzen', tun: { aktivitaet: 'strand-zuhoeren' } }, { text: 'Weitergehen' }] },
