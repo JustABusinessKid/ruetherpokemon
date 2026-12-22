@@ -27,7 +27,7 @@ const FLUT = {
 
 export default buehne('lobby-palace', {
   id: 'iw-landunter', name: 'Land unter in der Lobby', timeMs: null, nofight: true, finish: 'goal', padArt: 'q-aushang', bake: INNEN['lobby-palace'],
-  objective: { type: 'do', label: 'Koffer und Handtasche retten', art: A('q-koffer') },
+  objective: { type: 'do', label: 'Gepäck retten', art: A('q-koffer') },
   start: [29, 23],
   intro: 'Gabrielle steht in der Lobby. Der Bus aus dem Norden hat vor zehn Minuten Gepäck abgeladen, jetzt schwimmt es. Irgendwo dazwischen treibt Hildegards Handtasche, und in der ist alles: Lesebrille, Brötchen, dreitausend Fotos vom Enkel.',
   hint: 'Zehn Koffer aus dem Wasser und auf den Gepäckwagen, dazu Krämers zwei Schrankkoffer (die trägt man zu zweit) und die Handtasche. Die Strömung zieht sie zur Terrasse links hinaus: Ein Sandsack dort hält sie auf, aber dann läuft auch nichts mehr ab. Sandsäcke an der undichten Tür, Haupthahn und Gullys bremsen das Wasser. Koffer kann man sich zuwerfen, Dosenbier lockt Engländer weg.',

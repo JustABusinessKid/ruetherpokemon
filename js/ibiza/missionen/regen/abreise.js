@@ -18,7 +18,7 @@ const KRAEMER = {
 const ZEUG = (art, name, only, onlyText, say) => ({ art: A(art), name, ms: 1200, quiet: true, gives: 'zeug', n: 1, verschwindet: true, only, onlyText, done: 'Kommt mit!', say });
 const packen = buehne('wing-3000', {
   ...GRUND, id: 'iw-abreise-1', name: 'Abreise: Der Koffer', finish: 'goal', padArt: 'q-aushang', bake: INNEN['wing-3000'], start: [21, 24],
-  objective: { type: 'do', label: 'Alles einpacken und den Koffer zudrücken', art: A('q-koffer70') },
+  objective: { type: 'do', label: 'Packen und zudrücken', art: A('q-koffer70') },
   intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf, und durch die Halle kommt Gabrielle. Der Koffer steht im Flur und ist leer. Der Inhalt liegt in acht Zimmern, weil jeder Rüther sein Lager woanders hatte. Es ist 70 Prozent mehr als bei der Anreise. Christian nennt es Rendite.',
   hint: 'Jeder trägt nur sein eigenes Zeug: Christian das Bier, Hildegard die Brötchen, Micha die Hardware-Wallets, Ramona die Tüten, Viktor das Duschgel, ungeöffnet. Handtuch-Schwäne und Bademäntel nimmt jeder. Alles in den Koffer im Flur. Ist er voll, müssen sich alle fünf daraufsetzen: Alle zum Koffer schicken, dann den Verschluss antippen.',
   texts: {
@@ -135,7 +135,7 @@ const anlage = buehne('out', {
 const HEBEL = (name, x) => ({ art: A('q-hebel'), name, n: 0, tor: { felder: x, r: 1.6 } });
 const personal = buehne('personal', {
   ...GRUND, id: 'iw-abreise-3', name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
-  objective: { type: 'do', label: 'Den Koffer die Treppe hochtragen', art: A('q-treppe') },
+  objective: { type: 'do', label: 'Koffer aufs Dach', art: A('q-treppe') },
   intro: 'Durch die Küche aufs Dach, hat der Busfahrer gesagt. Er hat nicht gesagt, dass die Rolltore zufallen, sobald man den Hebel loslässt. Und dass der Koch seit zwei Wochen einen Brötchendieb sucht.',
   hint: 'Ein Rolltor ist nur offen, solange jemand am Hebel steht: Einer hält innen, die anderen gehen mit dem Koffer durch, dann hält draußen einer für den Letzten. Der Lastenaufzug an der Treppe braucht seine Kurbel, die liegt in einer der Kisten. Davor sind zwei Tore mit zwei Hebeln in zwei Räumen: Zwei halten, drei tragen. Die Ofenklingel lockt den Koch weg.',
   texts: {
@@ -192,13 +192,13 @@ const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 1
 const dach = buehne('dach-lobby', {
   ...GRUND, id: 'iw-abreise-4', name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
   wetter: { rain: 0.9, dark: 0.8, storm: 0.8 },
-  objective: { type: 'do', label: 'Landeplatz frei, Feuer an, Koffer aufs Kreuz', art: A('q-landekreuz') },
+  objective: { type: 'do', label: 'Landeplatz räumen', art: A('q-landekreuz') },
   haunebu: { kommt: 30_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!', da: 'Windstill. Die Engländer salutieren. Alle aufs Kreuz, dann Abheben.' },
   boeen: { a: 11_000, b: 3000, warn: 1800, v: [1.9, 0], lee: 2 },
   intro: 'Das Dach der Lobby, der höchste trockene Punkt der Insel. Hier landet gleich die Charter-Haunebu. Auf dem Landeplatz liegen Handtücher. Die Engländer waren schon um sechs hier.',
   hint: 'Zehn Handtücher weg, vier Landefeuer in den Ecken an (dafür Schnaps aus der Kiste holen) und den Koffer zu dritt aufs Kreuz. Teilt euch auf. Eine Bö schiebt jeden, der frei steht: in den Windschatten von Mauern und Lüftern oder an den Koffer, den bewegt nichts. Jeder Engländer hat drei Ersatzhandtücher und legt sie wieder hin. Ist die Haunebu gelandet: alle aufs Kreuz, Abheben.',
   texts: {
-    success: 'Unter euch Playa Rüther: Der Pool ist braun, das Buffet hat noch auf, und auf dem Dach stehen drei Engländer und salutieren. Mit Handtuch. Hildegard packt die Brötchen aus. Keiner sagt etwas. Dann sagt Christian: „Nächstes Jahr wieder. Kostet dann 70 Prozent mehr.“',
+    success: 'Unter euch Playa Rüther: Der Pool ist braun, das Buffet hat noch auf, und auf dem Dach stehen zwei Engländer und salutieren. Mit Handtuch. Hildegard packt die Brötchen aus. Keiner sagt etwas. Dann sagt Christian: „Nächstes Jahr wieder. Kostet dann 70 Prozent mehr.“',
     fail: 'Die Haunebu dreht ab.',
     abort: 'Ihr geht noch mal runter. Vielleicht gibt es noch Kaffee.',
   },
@@ -217,7 +217,7 @@ const dach = buehne('dach-lobby', {
   setze: { P: [[29, 6], [29, 7], [27, 8], [28, 8], [29, 8]], k: [[14, 26]], p: [[26, 7]], h: TUECHER, f: FEUER, o: [[12, 23], [33, 16]], b: [[12, 18]], s: [[13, 8]], m: [[32, 18]] },
   layout: { id: 'dach' },
   variants: [{
-    id: 'westwind', name: 'Westwind', desc: 'Der Wind kommt vom Meer und schiebt alles nach rechts. Drei Engländer bewachen die Handtücher, Krämers haben den Flug reserviert.',
+    id: 'westwind', name: 'Westwind', desc: 'Der Wind kommt vom Meer und schiebt alles nach rechts. Zwei Engländer bewachen die Handtücher, Maita hat den Flug reserviert.',
     enemies: [
       { type: 'iw-brite', at: [24, 7], dir: 0, resets: 'h', resetMax: 3, talks: 2500, patrol: [[24, 7, 1500], [32, 7, 1500], [30, 11, 1500]] },
       { type: 'iw-brite', at: [18, 10], dir: 180, resets: 'h', resetMax: 3, talks: 2500, patrol: [[18, 10, 1500], [25, 11, 1500], [19, 6, 1500]] },

@@ -1659,8 +1659,8 @@ function endTogetherQuest(summary) {
   const jr = JAHR.finishMission(save, t.mission.id, summary);
   for (const g of jr?.gained || []) toast(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' });
   // <<<
-  const wr = jr ? null : weltBuchung(t.mission.id, summary); // ibiza:missionen: Rennen einer Mission der Ibiza-Welt bucht dort
-  const reward = jr ? jr.reward : wr ? null : questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
+  if (!jr) weltBuchung(t.mission.id, summary); // ibiza:missionen: Rennen einer Mission der Ibiza-Welt bucht dort (questResult kennt sie nicht und liefert null)
+  const reward = jr ? jr.reward : questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   afterChange();
   const race = t.mode === 'race' ? { rival: { ...t.partner, done: 0, total: 0 }, mine: { score: summary.score } } : null;
