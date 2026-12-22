@@ -33,8 +33,8 @@ export const TON = {
 };
 
 // Teile zu einem Paket zusammensetzen: Listen werden aneinandergehängt, Tabellen vereint, Orte je Schlüssel zusammengelegt
-const LISTEN = ['figuren', 'punkte', 'umwelt', 'nacht', 'sprueche', 'ereignisse', 'ansagen', 'wachen', 'puls', 'wetterlage'];
-const TABELLEN = ['karten', 'dinge', 'groessen', 'zustaende', 'aktivitaeten', 'themen', 'schlangen', 'fahrzeuge'];
+const LISTEN = ['figuren', 'punkte', 'umwelt', 'nacht', 'sprueche', 'ereignisse', 'ansagen', 'wachen', 'puls', 'wetterlage', 'post'];
+const TABELLEN = ['karten', 'dinge', 'groessen', 'zustaende', 'aktivitaeten', 'themen', 'schlangen', 'fahrzeuge', 'ende'];
 export function vereine(...teile) {
   const out = { orte: {}, sammlungen: {} };
   for (const key of LISTEN) out[key] = teile.flatMap(t => t[key] || []);
@@ -42,11 +42,18 @@ export function vereine(...teile) {
   for (const t of teile) for (const tab of [].concat(t.orte || [])) for (const [id, o] of Object.entries(tab)) {   // orte: eine Tabelle oder mehrere
     const a = out.orte[id] ||= { zugang: [], klang: [], wirkt: {} };
     a.zugang.push(...(o.zugang || [])); a.klang.push(...(o.klang || []));
+    if (o.dicht) a.dicht = true;
     for (const [g, v] of Object.entries(o.wirkt || {})) a.wirkt[g] = (a.wirkt[g] || 0) + v;
   }
-  for (const t of teile) for (const [id, S] of Object.entries(t.sammlungen || {})) { const a = out.sammlungen[id] ||= { ...S, eintraege: [] }; a.eintraege.push(...(S.eintraege || [])); }
+  for (const t of teile) for (const [id, S] of Object.entries(t.sammlungen || {})) { const a = out.sammlungen[id] ||= { ...S, eintraege: [] }; a.eintraege.push(...(S.eintraege || [])); for (const key of ['name', 'text', 'belohnung']) if (S[key]) a[key] = S[key]; }
   return out;
 }
 // Derselbe klang an vielen Orten (jeder Ort bekommt seine eigene Liste)
 export const klangAn = (orte, klang) => Object.fromEntries(orte.map(o => [o, { klang }]));
 export const zugangAn = (orte, zugang) => Object.fromEntries(orte.map(o => [o, { zugang }]));
+// Ein großes Bild (Bus, Feuerwehrauto, Hochzeitsbogen) aus n × n Punkten: weltlauf.py schneidet es in Kacheln <bild>-<zeile><spalte>.
+// 33/32 Feld Abstand = die Zeichenbreite eines Punkts draußen (28 px mal 1,2), die Kacheln schließen also aneinander an.
+export const gross = (id, bild, n, [x, y], extra) => Array.from({ length: n * n }, (_, i) => { const r = Math.floor(i / n), c = i % n; return { id: `${id}-${r}${c}`, passiv: true, bild: BILD(`${bild}-${r}${c}`), karte: 'out', at: [x + c * 1.03125, y + r * 1.03125], ...extra }; });
+export const flaeche = id => (ORTE[id].rect[2] - ORTE[id].rect[0]) * (ORTE[id].rect[3] - ORTE[id].rect[1]);
+// alle Innenkarten
+export const INNEN = [...new Set(Object.values(ORTE).map(O => O.map))].filter(m => m !== 'out');

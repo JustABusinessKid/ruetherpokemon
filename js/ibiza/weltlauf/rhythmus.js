@@ -8,6 +8,7 @@ import { showers } from '../../quest/ibiza-weather.js';
 import { ORTE } from '../orte.gen.js';
 import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag, klangAn } from './hilfe.js';
 import { SCHLAGZEILEN, RUECKBLICK } from './texte.js';
+import { SHOWTEXT, NACHTTEXT } from './themen.js';
 
 const SCHOEN = 'schoen';
 // Schatten gibt es drinnen, an den Bars, auf den Terrassen und unter den Olivenbäumen (die Gärten selbst liegen in der Sonne)
@@ -15,7 +16,6 @@ const SCHATTEN = { eins: [{ draussen: false }, { ort: ['kind:poolbar', 'kind:ter
 const STILL = ['salinen', 'zierbecken', 'zentropia-garten', 'baumplatz', 'minigolf', '@zimmer', 'spa', 'dach-lobby'];
 const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
 const STAPEL = [[44, 96], [60, 105], [38, 110]];
-const flaeche = id => (ORTE[id].rect[2] - ORTE[id].rect[0]) * (ORTE[id].rect[3] - ORTE[id].rect[1]);
 // Gedränge: an einem der Orte, in denen die Gruppe steht, sind viele Figuren (ein Raum zählt seine Bereiche mit)
 const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= ab);
 
@@ -154,9 +154,9 @@ export default {
     { phase: 'siesta', text: k => (k.karte === 'out' ? 'Siesta. Die Animation macht Pause. Im Schatten wird geschnarcht.' : 'Siesta. Draußen ist jetzt niemand, der bei Verstand ist.') },
     { phase: 'siesta', wenn: { eins: [SCHATTEN, { ort: '@zimmer' }] }, wirkung: { erholung: 3 } },
     { phase: 'nachmittag', text: 'Durchsage: „Kaffee und Kuchen an den Poolbars. Ab sechs werden die Liegen gestapelt.“', wirkung: { ton: TON.durchsage } },
-    { phase: 'abendessen', text: 'Gong. Abendessen. Lange Hose, wer eine hat.', wirkung: { ton: TON.gong }, tagebuch: 'Abend. Die Anlage zieht sich um.' },
-    { phase: 'show', text: 'Durchsage: „Showtime am Theater! Die Plätze vorn sind seit sieben belegt.“', wirkung: { ton: TON.durchsage } },
-    { phase: 'nacht', text: k => (k.karte === 'out' ? 'Halb zehn. Die Lichterketten gehen an, die Kinder aus.' : 'Halb zehn. Draußen gehen die Lichterketten an.'), tagebuch: 'Halb zehn. Jetzt gehört die Anlage den Erwachsenen.' },
+    { phase: 'abendessen', text: k => `Gong. Abendessen. ${REG.themen[WT[k.l.wt]]?.text || 'Lange Hose, wer eine hat.'}`, wirkung: { ton: TON.gong }, tagebuch: 'Abend. Die Anlage zieht sich um.' },
+    { phase: 'show', text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Durchsage: „Showtime! Wegen Wasser in der Salinas-Halle. Bitte die Füße heben.“' : SHOWTEXT[k.l.thema] || 'Durchsage: „Showtime am Theater! Die Plätze vorn sind seit sieben belegt.“'), wirkung: { ton: TON.durchsage } },
+    { phase: 'nacht', text: k => NACHTTEXT[k.l.thema] || (k.karte === 'out' ? 'Halb zehn. Die Lichterketten gehen an, die Kinder aus.' : 'Halb zehn. Draußen gehen die Lichterketten an.'), tagebuch: 'Halb zehn. Jetzt gehört die Anlage den Erwachsenen.' },
   ],
 
   ereignisse: [
@@ -298,4 +298,3 @@ export function bilanz(k) {
   const neu = Object.values(k.s.alben['weltlauf-momente'] || {}).filter(t => t === k.l.tag - 1).length, best = summe(n, 'karte:');
   schreibe(k.s, k.l, `Bilanz von gestern (Tag ${(p.tage - 1) % 7 + 1} von 7): ${zahlwort(best)} ${best === 1 ? 'Bestellung' : 'Bestellungen'}, Pegel bis ${Math.round(max.pegel || 0)}, Sonne bis ${Math.round(max.sonne || 0)}${neu ? `, ${zahlwort(neu)} ${neu === 1 ? 'neuer Urlaubsmoment' : 'neue Urlaubsmomente'}` : ''}.`);
 }
-export const flaecheVon = flaeche;

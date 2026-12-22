@@ -2,7 +2,7 @@
 // an der Theaterbar, am Pool, auf der Terrasse und in der Lobby), die Musik, das Verhalten (Chefanimateur Rico, Themengäste, die
 // Polonaise), hat einen Dresscode über Kleidungs-Tags, einen Stand mit eigener Karte und eine eigene Station zum Mitmachen.
 // Bei Regen zieht der Abend in die Salinas-Halle um. Andere Pakete hängen sich über die Kennungen in THEMEN an (thema: 'weltlauf-weiss' …).
-import { REG, WT } from '../kern.js';
+import { WT } from '../kern.js';
 import { BILD, TON, stelleHeute } from './hilfe.js';
 
 const NASS = ['regen', 'flut'];
@@ -284,4 +284,3 @@ export default {
 };
 // Für Tests und die Übergabe: je Themenabend, was man davon sehen kann
 export const THEMEN_PLAN = THEMEN.map(t => ({ ...t, deko: [`weltlauf-deko-${t.kurz}-theater#0`, `weltlauf-deko-${t.kurz}-pool#0`], stand: `weltlauf-stand-${t.kurz}`, station: `weltlauf-station-${t.kurz}`, karte: `weltlauf-karte-${t.kurz}` }));
-export const themaHeute = k => REG.themen[WT[k.l.wt]] || null;
