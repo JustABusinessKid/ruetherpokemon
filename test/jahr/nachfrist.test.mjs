@@ -55,7 +55,7 @@ test('Daten: Die sieben Finale und der Boss-Rush tragen nach: 3, ihr Termin ist 
   }
   const rush = J.monat('m03-expo').b.arenas.find(a => a.id === 'm03-rush');
   assert.deepEqual([rush.from, rush.to, rush.nach], ['2027-03-25', '2027-03-25', 3]);
-  const mit = J.monate().filter(m => !['m12-lichterkrieg', 'm98-frist'].includes(m.id)).flatMap(m => [...(m.a?.events || []).flatMap(ev => Object.entries(ev.missions).filter(([, d]) => d.nach).map(([id]) => id)), ...(m.b?.arenas || []).filter(a => a.nach).map(a => a.id)]);
+  const mit = J.monate().filter(m => m.id !== 'm98-frist').flatMap(m => [...(m.a?.events || []).flatMap(ev => Object.entries(ev.missions).filter(([, d]) => d.nach).map(([id]) => id)), ...(m.b?.arenas || []).filter(a => a.nach).map(a => a.id)]);
   assert.deepEqual(mit.sort(), [...FINALE.map(F => F.id), 'm03-rush'].sort());
   // Januar: „Die Glocke“ beginnt am 28.1. und läuft im Fenster des Monats bis zum 31.1., also vier Tage ohne Nachfrist
   const glocke = J.monat('m01-wallstreet').a.events[0].missions['m01-glocke'];
@@ -119,10 +119,8 @@ test('Monatsgrenze: Nachfrist und Folgemonat stehen als zwei Einträge nebeneina
     at(`${plus(F.tag, 2)}T12:00`);
     const liste = J.schau(save);
     if (!F.folge) { assert.deepEqual(liste.map(e => [e.m.id, e.nach]), [[F.m, true]], F.m); continue; }
-    // der Dezember zeigt an seinen ersten Tagen von sich aus noch nichts im Event-Screen (sein Kalender beginnt am 1.12.): dann steht die Nachfrist allein
-    const zwei_ = liste.length === 2 || F.folge !== 'm12-lichterkrieg';
-    assert.deepEqual(liste.map(e => [e.m.id, e.nach]), zwei_ ? [[F.folge, false], [F.m, true]] : [[F.m, true]], `${F.m}: zwei Einträge`);
-    if (!zwei_) continue;
+    // auch der Dezember: Er beginnt am 28.11. mit „Stromkasten“, Arena und Lichterduell, das November-Finale steht bis zum 30.11. daneben
+    assert.deepEqual(liste.map(e => [e.m.id, e.nach]), [[F.folge, false], [F.m, true]], `${F.m}: zwei Einträge`);
     // der Folgemonat zeigt genau das, was er ohne die Nachfrist zeigt
     const folge = J.monat(F.folge), solo = (folge.a?.events || []).filter(ev => J.eventVisible(folge, ev)).map(ev => J.eventView(save, folge, ev)).filter(v => v.chapters.length);
     assert.deepEqual(JSON.parse(JSON.stringify(liste[0].events)), JSON.parse(JSON.stringify(solo)), `${F.folge}: Missionen unberührt`);

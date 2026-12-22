@@ -109,10 +109,10 @@ test('Wichteln und Bescherung 2027: laufen mit geleerten Merkern neu, der Stand 
   api().state.lager = { kette: 3, rentier: 0, stern: 0 }; await haengen(api());
   assert.deepEqual(save.event.doors, { 1: true, 24: true }, 'der Monat fasst die Merker des Gerüsts nie an');
   assert.equal(giftState(save, 24, S('2027-12-24T12:00')), 'open', 'ohne Leeren gälte die Bescherung von 2026 als ausgepackt');
-  // Der Rahmen leert sie mit dem Adventskalender Jahr 2 (kalenderSync, Agent A); dieselbe Wirkung hat api.weihnachtenNeu()
-  assert.deepEqual([J.kalender(), doorList() === DOORS, J.kalenderSync(save)], [null, true, false], 'in dieser Hälfte gibt es noch keinen Kalender Jahr 2');
-  api().weihnachtenNeu();
-  assert.deepEqual([save.event.doors, save.event.gifts, save.event.wichtel], [{}, {}, null]);
+  // Zusammenführung: Der Adventskalender Jahr 2 von Agent A ist da. Der Rahmen leert die Merker mit ihm (kalenderSync: js/app.js ruft es
+  // beim Laden und einmal je Tag), genau einmal; diese Hälfte ruft api.weihnachtenNeu() nicht selbst (test/jahr/naehte.test.mjs).
+  assert.deepEqual([J.kalender().id, doorList() === DOORS, J.kalenderSync(save), J.kalenderSync(save)], [ID, false, true, false], 'der Kalender Jahr 2 leert die Merker von 2026, einmal');
+  assert.deepEqual([save.event.doors, save.event.gifts, save.event.wichtel, save.event.kal], [{}, {}, null, ID]);
   const duell = JSON.stringify(save.jahr[ID]);
   // Wichteln 20. bis 23.12.2027 (feste deutsche Zeit, wie die Wertung des Lichterduells)
   assert.deepEqual([wichtelYear(Date.UTC(2027, 11, 19, 22, 59)), wichtelYear(Date.UTC(2027, 11, 19, 23)), wichtelYear(Date.UTC(2027, 11, 23, 22, 59)), wichtelYear(Date.UTC(2027, 11, 23, 23))], [0, 2027, 2027, 0]);

@@ -84,7 +84,7 @@ test('m12 A Besetzung: Micha und Christian am Stromkasten, Viktor mit den Plätz
   for (const id of Object.keys(EV.missions)) { const fix = [...(regel(id).fixed || []), ...(regel(id).lead || [])]; for (const V of EVENT_BY_ID[id].layouts[0].variants) for (const e of V.enemies) assert.ok(!fix.includes(e.type), `${id}: ${e.type}`); }
 });
 
-test('m12 A Belohnungen: 4.000 je Mission, Finale 12.000, danach 10 %, Scheitern zahlt nichts; je Mission einmalig Lichter-Deko fürs Lichterduell', () => {
+test('m12 A Belohnungen: 4.000 je Mission, Finale 12.000, danach 10 %, Scheitern zahlt nichts; je Mission im Advent einmalig Lichter-Deko fürs Lichterduell, am Finale Super-Münzen', () => {
   const save = fresh();
   at('2027-12-24T12:00');
   let r = J.finishMission(save, 'm12-stromkasten', FAIL);
@@ -99,7 +99,8 @@ test('m12 A Belohnungen: 4.000 je Mission, Finale 12.000, danach 10 %, Scheitern
   assert.equal(J.finishMission(save, FINALE, FAIL).reward.sats, 0);
   const vorher = save.sats;
   r = J.finishMission(save, FINALE, OK);
-  assert.deepEqual([save.sats - vorher, deko(save)], [12_000, 16]);
+  // Zusammenführung: Das Finale liegt nach der letzten Lichtwertung (23.12.), Deko ginge ins Leere. Es gibt stattdessen vier Super-Münzen.
+  assert.deepEqual([save.sats - vorher, deko(save), save.items.supercoin, r.gained[0].lines], [12_000, 12, 4, ['+4 Super-Münzen']]);
   // alle sieben: legendärer Lichterketten-Rüther nach Wahl (die Variante legt Agent B an; fehlt sie noch, gibt es ihn ohne Variante)
   const skin = Object.hasOwn(EXT.skins, 'lichterkette') ? { skin: 'lichterkette' } : {};
   assert.deepEqual(r.gained.at(-1).final && J.pendingPick(save).pick, { rarity: 'legendaer', ...skin, why: 'Lichterkrieg mit den Rubberts' });

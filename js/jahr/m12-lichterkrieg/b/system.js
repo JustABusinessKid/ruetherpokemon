@@ -101,13 +101,13 @@ export function tick(api) {
   }
   if (api.online.live && !st.netz) st.netz = neu = true;
   const v = sicht(api, st);
-  if (v.offen) { // Deko-Kisten aus den Missionen (Inventar von Agent A)
-    const kisten = api.peek()?.inv.deko || 0;
-    if (kisten && api.inv.take('deko', kisten)) {
-      const was = Object.fromEntries(D.IDS.map(k => [k, kisten * D.QUELLE.kiste[k]]));
-      api.toast(`Deko-Kiste für Hildegards Haus: ${rein(api, was)}`, { icon: 'bag' });
-      neu = true;
-    }
+  // Deko-Kisten aus den Missionen (Inventar von Agent A). Zusammenführung: Nach der letzten Wertung lässt sich nichts mehr aufhängen;
+  // eine Kiste aus einer Mission, die erst dann gespielt wird, ginge ins Leere. Sie wird 1:1 gegen eine Super-Münze getauscht.
+  const kisten = v.offen || v.t >= D.ENDE ? api.peek()?.inv.deko || 0 : 0;
+  if (kisten && api.inv.take('deko', kisten)) {
+    if (v.offen) api.toast(`Deko-Kiste für Hildegards Haus: ${rein(api, Object.fromEntries(D.IDS.map(k => [k, kisten * D.QUELLE.kiste[k]])))}`, { icon: 'bag' });
+    else { api.coins.add(kisten); api.toast(`Der Lichterkrieg ist entschieden, für Deko ist es zu spät. Hildegard tauscht um: +${kisten} ${kisten === 1 ? 'Super-Münze' : 'Super-Münzen'}.`, { icon: 'bag' }); }
+    neu = true;
   }
   // Lichtwertung: die letzte, die schon fällig war (18 Uhr). Wer später öffnet, sieht sie dann. Feed: einmal für die ganze Online-Welt
   const d = Math.min(D.ltag(v.t) - 1, D.L1);

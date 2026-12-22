@@ -14,7 +14,9 @@ import './a/tueren1.js';
 import './a/tueren2.js';
 import { TUEREN } from './a/tuer.js';
 
-// Lichter-Deko fürs Lichterduell (System von Agent B): einmalig beim ersten Erfolg ins Inventar des Monats (feste Kennung „deko“)
+// Lichter-Deko fürs Lichterduell (System von Agent B): einmalig beim ersten Erfolg ins Inventar des Monats (feste Kennung „deko“).
+// Zusammenführung: Deko zählt nur bis zur letzten Lichtwertung am 23.12., 18 Uhr. Das Finale am 24.12. gibt deshalb keine Deko, sondern
+// Super-Münzen (im Dezember die Schoko-Goldtaler des Gerüsts); eine Kiste aus einer später gespielten Mission tauscht B genauso um.
 const deko = n => ({ give: { deko: n }, names: { deko: 'Lichter-Deko' } });
 const VORHER = ['m12-stromkasten', 'm12-plaetzchen', 'm12-gluehwein', 'm12-geschenkeberg', 'm12-rentier', 'm12-tuev'];
 
@@ -50,7 +52,7 @@ export default {
       'm12-rentier': { from: '2027-12-12', sats: 4000, solo: 'viktor', once: deko(2) },
       'm12-tuev': { from: '2027-12-19', sats: 4000, team: { min: 1, max: 3, hint: 'Bis zu drei Rüther. Zu dritt klebt es sich am schnellsten.' }, recommend: 'hildegard', once: deko(2) },
       'm12-heiligabend': { from: '2027-12-24', sats: 12_000, team: { min: 1, max: 5, hint: 'Bis zu fünf Rüther. Viktor steckt zwei Teller ein, Ramona einen.' }, recommend: 'viktor', face: 'hildegard',
-        needs: VORHER, lock: 'Erst die sechs Missionen im Advent, dann wird gegessen.', once: deko(4) },
+        needs: VORHER, lock: 'Erst die sechs Missionen im Advent, dann wird gegessen.', once: { coins: 4 } },
     },
     final: { text: 'Sieben Missionen, ein Heiligabend an einem Tisch: Der Lichterkrieg ist geschlagen.', reward: { ruether: { rarity: 'legendaer', skin: 'lichterkette', id: 'choice' } } },
   }],
