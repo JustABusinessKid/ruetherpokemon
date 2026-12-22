@@ -57,7 +57,7 @@ export const anhang = [
   ...FOLGEN.map(([n, wer, kurz, spaeter, wirkung], i) => ({ ...an(wer), nah: [ // einmal: '<kennung>' gilt, solange es heute noch nicht gesetzt ist: Das Zweite kommt frühestens am Tag nach dem Ersten
     { wenn: { mission: M(n) }, r: 4, sagt: kurz, einmal: 'immer', wirkung: { einmal: `missionen-folge-${i}` } },
     { wenn: { mission: M(n), einmal: `missionen-folge-${i}` }, r: 4, sagt: spaeter, einmal: 'immer', ...(wirkung && { wirkung }) }] })),
-  ...HINWEISE.map(([n, wer, sagt]) => ({ ...an(wer), nah: [{ wenn: { ...offen(n), zufall: [0.5, `missionen-tipp-${n}`] }, r: 3.5, sagt, einmal: 'tag' }] })),
+  ...HINWEISE.map(([n, wer, sagt]) => ({ ...an(wer), nah: [{ wenn: { ...offen(n), ohne: 'nass' /* da weicht Viktor aus, das geht vor */, zufall: [0.5, `missionen-tipp-${n}`] }, r: 3.5, sagt, einmal: 'tag' }] })),
   { figur: 'familie-hildegard', nah: [{ wenn: { mission: ['buffet', 'hose', 'bier', 'liegenkrieg', 'sauna', 'masterclass', 'strandverkauf', 'credits'].map(M), nicht: { mission: M('abreise-1') } }, r: 4, sagt: 'Der Koffer packt sich nicht von selbst. Zimmer 3102.', einmal: 'tag' }] },
 ];
 
