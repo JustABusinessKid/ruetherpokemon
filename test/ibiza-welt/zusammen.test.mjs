@@ -71,6 +71,11 @@ test('Anstehen vor dem La Sal: Die Gruppe steht im Freien, das Blatt nennt die U
   T.min(45); T.sek(3); assert.ok(!T.welt.akt, `um ${T.welt.lage.zeit} noch in der Schlange`);
 });
 
+test('Tipp auf die Gruppe selbst: Liegt genau darunter eine Stelle, ist die gemeint; daneben nicht', () => {
+  const T = bei('lobby-palace.rezeption', { zeit: '10:00' }), q = T.welt.figuren && F.stelleVon(REG.punkte.get('zimmer-p-rezeption'), ORTE);
+  T.karte('lobby-palace', q.x, q.y); T.welt.takt(1100); assert.equal(T.v.ebene.tipp(q.x + 0.1, q.y, 0.5), true); T.welt.zu(); assert.notEqual(T.v.ebene.tipp(q.x + 0.1, q.y + 0.9, 0.3), true);
+});
+
 // ---------- Personal und Öffnungszeiten ----------
 test('Hinter jeder Theke steht, wer dort hingehört: kein Name doppelt, eine Person im Fundbüro, kein Personal ohne eigenen Platz', () => {
   const namen = new Map(); for (const f of REG.figuren.values()) if (f.name && !(f.n > 1) && f.zeigName) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);
@@ -126,6 +131,10 @@ test('Zimmerkarte verloren: eine Stunde liegt sie am Pool, danach im Fundbüro, 
   const { verliereKarte } = await import('../../js/ibiza/zimmer/zuhause.js'), T = bei('pool-palace', { zeit: '12:00' }), an = id => { const k = T.welt.kontext(), p = REG.punkte.get(id); k.f = p; return K.gilt(p.wenn, k); };
   K.nimm(T.s, 'zimmerkarte'); assert.ok(!an('entdecken-fund-zimmerkarte')); K.gib(T.s, 'zimmerkarte'); verliereKarte(T.welt.kontext()); assert.deepEqual([an('entdecken-fund-zimmerkarte'), an('zimmer-p-fundkarte')], [true, false]);
   T.min(61); assert.deepEqual([an('entdecken-fund-zimmerkarte'), an('zimmer-p-fundkarte')], [false, true]); T.karte('personal', 20, 18); T.welt.punkt('zimmer-p-fundkarte'); assert.ok(K.hat(T.s, 'zimmerkarte') && T.s.alben['entdecken-fund']['entdecken-f-zimmerkarte'] != null);
+});
+test('Handtuch der Engländer weggeräumt: Es liegt nicht mehr im Bild, das eigene liegt da; der Besitzer steht mittags daneben', () => {
+  const T = bei('pool-palace', { zeit: '08:10', tag: 'di', rng: () => 0.01 }), k = () => T.welt.kontext(), da = i => F.ablagen(T.welt.figuren, T.welt.lage, 'out').find(a => a.x === L[i][0] && a.y === L[i][1]), L = K.stellen('pool-palace', 'liege');
+  const i = L.findIndex((_, j) => { const st = K.platzStand('liegen-liege', j, k()); return st.nurDing && st.figur.id === 'gaeste-englaender'; }), a = da(i); K.gib(T.s, 'handtuch'); assert.ok(K.verdraenge('liegen-liege', i, k()).gut); assert.equal(T.s.einmal[`ab:${a.id}`], T.welt.lage.tag); assert.equal(K.platzStand('liegen-liege', i, k()).wer, 'ich');
 });
 test('Liegenklau hat eine Regel: Die Engländer nehmen eine unbewachte Liege, einmal am Tag, das Handtuch gibt es von ihnen zurück; Freunden nie', () => {
   const nimmt = (ruf, tage = 1) => { const T = bei('pool-palace', { zeit: '10:40', tag: 'di', rng: () => 0.01 }); T.s.ruf.englaender = ruf; const l = K.stellen('pool-palace', 'liege'); for (let r = 0; r < tage; r++) { const i = l.findIndex((_, j) => !K.platzStand('liegen-liege', j, T.welt.kontext()).wer); K.gib(T.s, 'handtuch'); K.reserviere('liegen-liege', i, T.welt.kontext()); for (const u of T.v.st.units) { u.x = 60; u.y = 60; } T.min(40); } return T; };

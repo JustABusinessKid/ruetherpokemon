@@ -33,9 +33,9 @@ const essen = (ort, stempel) => ({ form: 'dauer', name: 'Essen', text: 'Hinsetze
     { wenn: { wert: { satt: 96 } }, wirkung: { zustand: { 'gastro-fresskoma': 90 } } },
     { wenn: { heute: { 'gastro-mahl': 3 } }, wirkung: { zustand: { 'gastro-fresskoma': 120 }, tagebuch: 'Der dritte Teller des Tages. Niemand hat gefragt, warum.' } }] });
 const tischRede = (essenId, trinken) => [
-  { wenn: { hat: 'gastro-teller' }, sagt: k => { const t = st(k).teller.map(id => GERICHT.get(id)?.name).filter(Boolean); return t.length ? `Ein freier Tisch. Auf dem Teller: ${t.join(', ')}.` : 'Ein freier Tisch. Dein Teller ist noch leer. Die Stationen warten.'; },
+  { wenn: { hat: 'gastro-teller' }, sagt: k => { const t = st(k).teller.map(id => GERICHT.get(id)?.name).filter(Boolean); return t.length ? `Hier ist noch ein Stuhl frei. Auf dem Teller: ${t.join(', ')}.` : 'Hier ist noch ein Stuhl frei. Dein Teller ist noch leer. Die Stationen warten.'; },
     wahl: [{ text: 'Hinsetzen und essen', wenn: k => st(k).teller.length > 0, zeige: 'immer', sperre: 'Mit leerem Teller isst es sich schlecht.', tun: { aktivitaet: essenId } }, { text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Erst noch etwas holen' }] },
-  { sagt: ['Ein freier Tisch. Fehlt nur der Teller.', 'Frisch eingedeckt. Die Serviette ist ein Fächer.', 'Vier Stühle, ein Salzstreuer, kein Pfeffer.'], wahl: [{ text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Weitergehen' }] }];
+  { sagt: ['Hier ist noch ein Stuhl frei. Fehlt nur der Teller.', 'Frisch eingedeckt. Die Serviette ist ein Fächer.', 'Vier Stühle, ein Salzstreuer, kein Pfeffer.'], wahl: [{ text: 'Etwas zu trinken bestellen', tun: { karte: trinken } }, { text: 'Weitergehen' }] }];
 const tische = (id, ort, essenId, trinken, x = {}) => ({ id, ort, platz: 'tisch', jede: true, klein: true, name: 'Tisch', zeichen: 'teller', ohneMerk: true, ...x, rede: tischRede(essenId, trinken) });
 const tellerStapel = (id, ort) => ({ id, ort, platz: 'buffet', was: 'plates', jede: true, klein: true, name: 'Teller', zeichen: 'teller', wenn: { nicht: { hat: 'gastro-teller' } },
   tun: { wirkung: { gib: { 'gastro-teller': 1 }, trage: 'gastro-teller' }, sagt: 'Ein Teller. Warm, frisch aus der Maschine. Jetzt zu den Stationen.' } });

@@ -649,6 +649,7 @@ export function verdraenge(id, i, k) {
   if (!kannZahlen(A.kostet, k)) return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   const gut = k.rng() < chance(V.chance ?? 1, k), z = (gut ? V.gut : V.schlecht) || {};
   wirke(z.wirkung, k);
+  if (gut && st.nurDing && st.figur.ablage) k.s.einmal[`ab:${st.figur.ablage.id}`] = k.l.tag; // das fremde Handtuch ist weg, auch im Bild
   if (gut) { zahle(A.kostet, k); k.s.plaetze[platzKey(A, i)] = k.l.ms + (A.min ?? 240) * MIN_MS; wirke({ zaehle: `akt:${id}` }, k); }
   return { ok: true, gut, sagt: z.sagt || '' };
 }

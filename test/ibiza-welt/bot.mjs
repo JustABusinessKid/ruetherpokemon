@@ -74,7 +74,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
       if (geh(w(BESUCH))) {
         zeit(1.5); folge(); if (T.welt.blatt) { Z.wachen += (S().zaehler.erwischt || 0) - wache0; blatt(); }
         const u = v.st.units[0];
-        if (malen) { v.ebene.male('boden', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('figuren', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('oben', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.schirm(fakeG(), 390, 800); }
+        if (malen) { v.ebene.male('boden', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('figuren', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('oben', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('ganz-oben', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.schirm(fakeG(), 390, 800); }
         const l = nah();
         if (l.length && rng() < 0.7) { const o = w(l); T.welt.sprich(o.fig.id); blatt(); }
         const P = [...REG.punkte.values()].filter(p => !p.passiv && (p.karte || ORTE[p.ort]?.map) === karte && !p.jede && !p.at?.[0]?.length), uu = v.st.units[0], pd = P.map(p => ({ p, s: F.stelleVon(p, ORTE) })).filter(q => q.s && Math.hypot(q.s.x - uu.x, q.s.y - uu.y) < 14);

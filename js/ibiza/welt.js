@@ -581,9 +581,9 @@ export function createWelt(env0) {
   }
 
   // ---------- Weltebene der Ansicht ----------
-  function tipp(tx, ty) {
+  function tipp(tx, ty, nah = 1.1) {
     if (blatt && !unterwegs()) { if (blatt.art !== 'akt' && blatt.art !== 'warte') zu(); return true; } // unterwegs (weg) läuft man weiter
-    let best = null, bd = 1.1;
+    let best = null, bd = nah;
     for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty); if (d < bd && (fig.def.rede?.length || fig.def.text || p.e?.tut)) { bd = d; best = { fig }; } }
     for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
     const g = G(), s = S();
@@ -730,9 +730,10 @@ export function createWelt(env0) {
         anFigur(g, u, t, an, A);
         g.restore();
       }
+    } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
-      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - 34 * US, b.text); }
+      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text); }
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer

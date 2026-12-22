@@ -569,9 +569,11 @@ export function male(g, fig, p, x, y, t, api, k = 1) {
   // >>> ibiza:familie  Warum: Eine gezeichnete Figur (bild) stand auch auf Stuhl und Liege aufrecht da und hielt immer dasselbe in der Hand.
   // bilder: { sitzt, liegt, <name> } an der Figur = weitere PNGs derselben Figur, gewählt am Planeintrag (als: { ansicht: '<name>' }) oder nach der Haltung
   const anders = fig.def.bilder && ((!p.geht && fig.def.bilder[L.ansicht]) || fig.def.bilder[p.haltung]), abild = anders && api.img(`art/${anders}.png`);
-  if (abild) { const s = 30 * k; g.drawImage(abild, Math.round(x - s / 2 + schiebt * u), Math.round(y - s + 2 + hopst * u), s, s); return; }
+  // Im Wasser schaut nur der Oberkörper heraus (sonst stand Stefan bei der Wassergymnastik auf dem Becken)
+  const male1 = im => { const s = 30 * k, h = nass ? 0.6 : 1, w = im.width || 32; g.drawImage(im, 0, 0, w, (im.height || w) * h, Math.round(x - s / 2 + schiebt * u), Math.round(y - s * h + 2 + hopst * u), s, s * h); };
+  if (abild) { male1(abild); return; }
   // <<<
-  if (bild) { const s = 30 * k; g.drawImage(bild, Math.round(x - s / 2 + schiebt * u), Math.round(y - s + 2 + hopst * u), s, s); return; }
+  if (bild) { male1(bild); return; }
   if (liegt) { g.save(); g.translate(Math.round(x), Math.round(y - 3 * u)); g.rotate(-Math.PI / 2); g.translate(-Math.round(x), -Math.round(y) - 8 * u); }
   x += schiebt * u; y += hopst * u;
   const dy = sitzt ? 3 : nass ? 6 : 0;
