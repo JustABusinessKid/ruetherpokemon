@@ -197,6 +197,10 @@ export function createWelt(env0) {
   function ortNeu() {
     const u = fuehrer(), neu = new Set();
     if (u) for (const [id, O] of Object.entries(ORTE)) if (O.map === karteId && (id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
+    // Wer für eine Aktivität auf einer Stelle des Orts sitzt oder liegt, ist an diesem Ort, auch wenn sie ein Stück über seinen Rand ragt (184 Stellen tun
+    // das): Dort brach das Sonnen sonst sofort mit „Abgebrochen“ ab
+    const A = akt && pose?.fuer === 'akt' && K.REG.aktivitaeten.get(akt.id)?.ort, hier = A && K.ortRef(A, { s: S() });
+    if (hier && ORTE[hier]?.map === karteId) neu.add(hier);
     const dazu = [...neu].filter(o => !orte.has(o));
     orte = neu;
     const kleinster = [...neu].sort((a, b) => fl(ORTE[a]) - fl(ORTE[b]))[0];
@@ -914,7 +918,7 @@ export function createWelt(env0) {
     const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), mitte = rand && rand[1] - rand[0] > w ? Math.max(rand[0] + w / 2, Math.min(rand[1] - w / 2, x)) : x, bx = Math.round(mitte - w / 2);
     let by = Math.round(y - 18);
     if (boxen) { // zwei reden zugleich: die spätere Blase steht darüber, Namen darunter fallen weg
-      for (let n = 0; n < 4; n++) { const q = boxen.find(b => bx - 2 < b.x1 && bx + w + 2 > b.x0 && by - 2 < b.y1 && by + 18 > b.y0); if (!q) break; by = Math.round(q.y0 - 23); }
+      for (let n = 0; n < 8; n++) { const q = boxen.find(b => bx - 2 < b.x1 && bx + w + 2 > b.x0 && by - 2 < b.y1 && by + 18 > b.y0); if (!q) break; by = Math.round(q.y0 - 23); }
       boxen.push({ x0: bx - 2, x1: bx + w + 2, y0: by - 2, y1: by + 18 }); v.decke?.(bx - 2, by - 2, bx + w + 2, by + 18);
     }
     g.fillStyle = INK; g.fillRect(bx - 2, by - 2, w + 4, 20); g.fillRect(Math.round(x) - 3, by + 16, 6, 5);
@@ -1041,7 +1045,7 @@ export function createWelt(env0) {
       if (!reise) maleWegweiser(g, TILE, t);
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
-      const boxen = [];
+      const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
       for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
     }
   }
