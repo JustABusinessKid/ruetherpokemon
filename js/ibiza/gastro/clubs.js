@@ -9,7 +9,7 @@ export const FAKTOR = 0.025; // Preisniveau fürs Spiel: 14 € kosten rund 525 
 export const inSats = (euro, k) => Math.round(euro * satsJeEuro(k) * FAKTOR);
 const GEDECK = 6, SERVICE = 0.15, fmt = n => n.toLocaleString('de-DE');
 // Christian ist dabei, wenn er mitreist oder danebensteht
-export const christian = k => k.team.includes('christian') || k.nahe?.(['familie'], 5)?.id === 'familie-christian';
+export const christian = k => k.team.includes('christian') || !!k.nahe?.(['familie-christian'], 5); // auch vom Nachbartisch aus
 const RECHNET = [
   (s, e) => `${e} Euro. Das sind ${s} Sats. Dafür bekam ich früher eine Krawatte.`,
   (s, e) => `${s} Sats! 2012 hätte man dafür den Club gekriegt.`,

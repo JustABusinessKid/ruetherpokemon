@@ -513,15 +513,17 @@ export function besetzt(W, L, ort, platz, i) { const p = stellen(ort, platz)[i];
 export const ablagen = (W, L, karte) => W.ablagen.filter(a => a.karte === karte && L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von)] === a.E);
 // Figur mit einem der tags (an der Figur oder am Planeintrag) näher als r Felder an (x, y) auf dieser Karte → Figur | null (Wächter).
 // mitSicht: nur, wenn keine Wand dazwischen ist
+// Die nächste, nicht die erstbeste; in tags darf auch die Kennung einer Figur stehen
 export function nahe(W, L, karte, x, y, tags, r, mitSicht = false) {
+  let best = null;
   for (const fig of W.figs) {
     const c = fig.lokal ? null : abschnittVon(W, fig, L);
     if (karteVon(fig, c, L.ms) !== karte) continue;
-    if (!tags.some(t => fig.def.tags?.includes(t) || c?.e?.tags?.includes(t))) continue;
-    const p = stand(W, fig, L, { n: 1 });
-    if (p && p.karte === karte && Math.hypot(p.x - x, p.y - y) <= r && (!mitSicht || sieht(W.N.G[karte], p.x, p.y, x, y))) return fig;
+    if (!tags.some(t => t === fig.def.id || fig.def.tags?.includes(t) || c?.e?.tags?.includes(t))) continue;
+    const p = stand(W, fig, L, { n: 1 }), d = p && p.karte === karte ? Math.hypot(p.x - x, p.y - y) : Infinity;
+    if (d <= r && (!mitSicht || sieht(W.N.G[karte], p.x, p.y, x, y))) { best = fig; r = d; }
   }
-  return null;
+  return best;
 }
 export const figur = (W, id) => W.figs.find(f => f.id === id || f.def.id === id) || null;
 

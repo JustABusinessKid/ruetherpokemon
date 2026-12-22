@@ -149,7 +149,10 @@ export const KAPITEL = [
   { id: 'boot', name: 'Vom Wasser aus', lohn: { sats: 1500 }, lohnText: '1.500 Sats', motive: [
     ['anlage', 'Die Anlage, klein', { at: [100, 206] }, BOOT, 'Von hier sieht man keinen einzigen Engländer. Man hört sie nur.', 'Miete ein Tretboot und dreh dich draußen um. So still ist es hier sonst nie.'],
     ['turmhinten', 'Turm von hinten', { at: [126, 202] }, BOOT, 'Auf der Rückseite steht: „Zurück“.', 'Vom Wasser aus hat der Rettungsturm eine Rückseite. Da steht was.'],
-    ['boje', 'Boje mit Meinung', { at: [82, 208] }, BOOT, 'Jemand hat ihr ein Gesicht gemalt. Sie ist nicht begeistert.', 'Weiter links draußen schwimmt eine Boje mit Gesicht.'],
+    ['boje', 'Boje mit Meinung', { at: [112, 211] }, BOOT, 'Jemand hat ihr ein Gesicht gemalt. Sie ist nicht begeistert.', 'Draußen vor der Mitte schwimmt eine Boje. Sie hat eine Glocke und ein Gesicht.'],
+    ['badeinsel', 'Britisches Überseegebiet', { at: [78, 207] }, { fahrzeug: true, wetter: 'schoen' }, 'Zwei Quadratmeter Holz, eine Flagge, kein Schatten.', 'Fahr zur Badeinsel links draußen. Die Engländer haben sie im Juli annektiert.'],
+    ['fischerboot', 'Der Fischer schaut zurück', { at: [150, 207] }, { fahrzeug: true, wetter: 'schoen' }, 'Er sagt, Tretboote verscheuchen die Fische. Die Fische sagen nichts.', 'Rechts draußen liegt ein Fischerboot. Der Mann darin mag keine Kameras. Fotografier das Boot.'],
+    ['bananenboot', 'Fünf auf der Banane', { at: [104, 204] }, { fahrzeug: true, ereignis: 'strand-bananenboot' }, 'Vier auf der Banane. Der Fünfte ist der weiße Fleck im Wasser.', 'Kurz vor zwölf, um zwanzig nach zwei und nach vier fährt das Bananenboot. Sei draußen, wenn es kippt.'],
     ['bootschatten', 'Schatten auf dem Grund', { at: [112, 203] }, { fahrzeug: true, zeit: ['11:00', '16:00'] }, 'Vier Pedale, sechs Beine, ein Fisch, der Platz macht.', 'Mittags vom Boot aus senkrecht nach unten fotografieren. Da fährst du nochmal.'],
     ['bootabend', 'Sonne geht baden', { at: [92, 212] }, { fahrzeug: true, zeit: ['18:30', '21:00'] }, 'Sie geht ohne Handtuch.', 'Der Sonnenuntergang vom Boot aus. Vergiss die Rückgabe nicht.'],
     ['nassaublick', '181 Schirme, von vorn', { at: [170, 206] }, BOOT, 'Wie eine Armee, die sich hingelegt hat.', 'Fahr mit dem Boot nach rechts bis vor den Nassau. Dann siehst du die Schirme in Reih und Glied.'],
@@ -169,6 +172,9 @@ export const KAPITEL = [
     ['minidisco', 'Minidisco, erste Reihe', ['the-stage', 'sitz', 30], { ereignis: 'strand-minidisco' }, 'Vierzig Kinder können den Tanz. Ein Vater kann ihn auch.', 'Minidisco im Theater. Fotografier nicht die Kinder, fotografier den Vater, der alles mitmacht.'],
     ['show', 'Scheinwerferlicht', ['the-stage', 'sitz', 300], { ereignis: 'strand-show' }, 'Glitzer, Nebel, ein Zauberer sucht seinen Assistenten.', 'Abends bei der Show aus der Mitte. Ohne Blitz. Also doch mit.'],
     ['seminar', 'Wer hat noch Fragen?', ['kongress.es-vedra', 'sitz', 100], { ereignis: 'strand-seminar' }, 'Alle Hände oben. Moshe hatte gefragt, wer reich werden will.', 'In Moshes Seminar heben irgendwann alle die Hand. Da musst du fertig sein.'],
+    ['feuershow', 'Ignacio atmet aus', ['the-stage', 'sitz', 120], { ereignis: 'strand-show-feuer' }, 'Drei Meter Flamme, zwei Augenbrauen weniger.', 'Sonntags spuckt im Theater einer Feuer. Setz dich nicht so weit vor. Wegen der Kamera.'],
+    ['michastand', 'Einzelhandel', ['strand-palace', 'handtuch', 3], { zeit: ['15:00', '17:00'], wetter: 'schoen' }, 'Ein Handtuch, vierzig Scheiben, null Quittungen.', 'Nachmittags verkauft am Strand vor dem Palace einer vom Handtuch aus. Er sagt, er kennt dich nicht.'],
+    ['schnuppe', 'Einmal wünschen', ['salinen'], { ereignis: 'weltlauf-sternschnuppen' }, 'Man sieht einen Strich. Der Strich ist der Wunsch.', 'In manchen klaren Nächten fallen am Salzsee die Sterne. Halt drauf und rühr dich nicht.'],
     ['themenabend', 'Alle gleich verkleidet', ['lobby-palace.lounge', 'sitz', 1], { thema: true }, 'Einer hat den falschen Abend erwischt. Er zieht es durch.', 'An jedem Themenabend sitzt in der Lounge am Fenster einer, der sich im Tag geirrt hat.'],
   ] },
   { id: 'selbst', name: 'Du selbst', lohn: { sats: 1800, laune: 10 }, lohnText: '1.800 Sats', motive: [

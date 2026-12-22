@@ -245,6 +245,8 @@ const GAESTE = [
     rede: [{ wenn: { tut: 'angelt' }, sagt: ['Seit 1987 beißt hier nichts. Aber morgens springen manchmal Delfine. Die sieht man nur vom Boot richtig.', 'Bei Sonnenaufgang läuft am Oststrand ein Krebs. Seitwärts. Ich nenne ihn Kneifer. Er mich nichts.', 'Vor dem Wassersport steht ein Schwarm unter dem Boot. Hunderte. Ich fange trotzdem keinen.'] }, { sagt: 'Angeln ist Sitzen mit Ausrede.' }] }),
 ];
 
+// Urlaubsminuten seit dem Verlust der Zimmerkarte (Merker zimmer-karte-weg = Tag * 2000 + Minute, Paket zimmer); ohne Verlust (verpfändet, beim Page): unendlich
+const kartenAlter = k => { const v = +k.s.flags['zimmer-karte-weg'] || 0; return v ? (k.l.tag - Math.floor(v / 2000)) * 1140 + k.l.min - v % 2000 : Infinity; };
 export default {
   figuren: [
     { id: E('ferrer'), name: 'Frau Ferrer', bild: B('g-ferrer'), zeigName: true, tags: ['personal', 'fundbuero'],
@@ -256,7 +258,7 @@ export default {
   dinge: { ...Object.fromEntries(F.map(f => [DING(f), { name: f.name, text: f.text, stapel: 1, bild: B(`f-${f.kurz}`), ...f.nutzen }])),
     [E('emilbild')]: { name: 'Emils Bild', text: 'Du, mit sehr großem Kopf. Daneben ein Teddy oder ein Auto.', stapel: 1, bild: B('d-emilbild'), benutzen: { bleibt: true, wirkung: k => wirke(heute(k, E('emilblick'), { laune: 4 }), k), sagt: 'Man wird sentimental. Der Kopf ist wirklich sehr groß.' } } },
   sammlungen: { [FUND]: { name: 'Fundbuch', text: 'Was auf der Anlage liegen bleibt. Jedes Stück mit Besitzer und Geschichte.', bild: B('f-teddy'),
-    eintraege: F.map(f => ({ id: DING(f), name: f.name, text: `${f.story}${f.von ? ` Besitzer: ${f.von.name}.` : f.zimmer ? ' Besitzer: ein Zimmer, die Nummer hängt dran.' : ''}`, geheim: true, bild: B(`f-${f.kurz}`) })),
+    eintraege: [{ id: E('f-zimmerkarte'), name: 'Die eigene Zimmerkarte', text: 'Verloren, vermisst, gefunden. Besitzer: du.', geheim: true, bild: 'ibiza-welt/entdecken/f-zimmerkarte' }, ...F.map(f => ({ id: DING(f), name: f.name, text: `${f.story}${f.von ? ` Besitzer: ${f.von.name}.` : f.zimmer ? ' Besitzer: ein Zimmer, die Nummer hängt dran.' : ''}`, geheim: true, bild: B(`f-${f.kurz}`) }))],
     belohnung: [{ ab: 5, text: 'Fünf Fundsachen: 600 Sats', wirkung: { sats: 600 } }, { ab: 12, text: 'Zwölf Fundsachen: Spürnase (findet mehr)', wirkung: { flag: E('spuernase'), sagt: 'Du siehst jetzt, was andere übersehen.' } },
       { ab: 24, text: 'Vierundzwanzig Fundsachen: 2.500 Sats', wirkung: { sats: 2500 } }, { alle: true, text: 'Alles gefunden: Frau Ferrer schreibt dich ins Buch. Vorn.', wirkung: { sats: 5000, ruf: { personal: 10 }, tagebuch: 'Das Fundbuch ist voll. Frau Ferrer hat genickt. Das gilt hier als Orden.' } }] } },
   zustaende: {
@@ -271,8 +273,9 @@ export default {
         sagt: k => `${f.name}. ${f.text}${f.zimmer ? ` Nummer: ${mein(k).ziel[DING(f)]}.` : ''}` } })),
     ...TUEREN,
     // die eigene Zimmerkarte (Paket zimmer nimmt sie einem ab): Sie liegt dann am Pool, jeden Tag woanders
-    { id: E('fund-zimmerkarte'), ...wo('pool-palace', 'schirm', [8, 30, 49], 'pool-palace', 'tagesbett', [0, 3]), name: 'Da liegt etwas', zeichen: 'karte', klein: true, wenn: { nicht: { hat: 'zimmerkarte' } },
-      tun: { wirkung: { gib: { zimmerkarte: 1 }, zaehle: E('gefunden'), tagebuch: 'Die eigene Zimmerkarte wiedergefunden. Am Pool, wo sonst.' }, sagt: 'Deine Zimmerkarte. Sie lag unter einer Liege. Da liegen sie alle.' } },
+    { id: E('fund-zimmerkarte'), ...wo('pool-palace', 'schirm', [8, 30, 49], 'pool-palace', 'tagesbett', [0, 3]), name: 'Da liegt etwas', zeichen: 'karte', klein: true, wenn: k => !k.s.tasche.zimmerkarte && kartenAlter(k) < 60, // eine Stunde lang, dann hat sie jemand im Fundbüro abgegeben (Paket zimmer)
+     
+      tun: { wirkung: { gib: { zimmerkarte: 1 }, flagWeg: 'zimmer-karte-weg', sammle: { [FUND]: E('f-zimmerkarte') }, zaehle: E('gefunden'), tagebuch: 'Die eigene Zimmerkarte wiedergefunden. Am Pool, wo sonst.' }, sagt: 'Deine Zimmerkarte. Sie lag unter einer Liege. Da liegen sie alle.' } },
     // wo eigene Sachen liegen bleiben (heute und morgen, danach im Fundbüro)
     ...Object.entries(STELLEN).map(([id, s]) => ({ id: E(`meins-${id}`), ort: s.ort, platz: s.platz, i: s.i, name: 'Das kennst du doch', zeichen: 'lupe', wenn: k => wegBei(k, id).length > 0,
       tun: { wirkung: k => { const n = holeAlle(k, wegBei(k, id)); wirke({ sagt: `Wieder da: ${n.join(', ')}.`, laune: 3, tagebuch: `Wiedergefunden ${s.name}: ${n.join(', ')}.` }, k); } } })),

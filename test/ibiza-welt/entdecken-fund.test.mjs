@@ -6,6 +6,7 @@ import { rnd, hashStr } from '../../js/ibiza/kern.js';
 import { tagBeginn, versatzVon, stelle as stelleUhr, uhr } from '../../js/ibiza/uhr.js';
 import { E, B, FUND, VERMERK, mein, clean, erreichbar } from '../../js/ibiza/entdecken/hilfen.js';
 import { datei } from './hilfe.mjs';
+import { verliereKarte } from '../../js/ibiza/zimmer/zuhause.js';
 
 const aufTag = (T, tag, zeit = '12:00') => { stelleUhr({ versatz: versatzVon() + tagBeginn(tag) - uhr(T.e.t).ms + 60_000 }); T.welt.stelle({ zeit }); T.welt.takt(16); };
 const holen = (T, f) => { // zum nächsten Urlaubstag springen, an dem sie liegt, und sie aufheben
@@ -118,7 +119,7 @@ test('Eigene Sachen gehen verloren (Filmriss, Wind auf dem Wasser) und lassen si
   assert.ok(verliere(T.welt.kontext(), 'pool')); naechsterTag(T, 2); T.welt.stelle({ zeit: '09:30' }); stell(T, 'lobby-palace', 32, 23);
   s.zaehler[E('zurueck')] = 1; T.welt.sprich(E('ferrer')); assert.match(waehle(T, 'Ist etwas für mich abgegeben worden?'), /kostenlos: Dosenbier/); assert.equal(K.hat(s, 'dosenbier'), 1);
   for (const st of Object.values(STELLEN)) { const p = punktFeld(st); assert.ok(nahDran(p.karte, p.x, p.y), st.name); }
-  K.nimm(s, 'zimmerkarte', 1); T.welt.zu(); stell(T, 'out', 50, 104); T.welt.punkt(E('fund-zimmerkarte')); assert.equal(K.hat(s, 'zimmerkarte'), 1, 'die eigene Zimmerkarte');
+  verliereKarte(T.welt.kontext()); T.welt.zu(); stell(T, 'out', 50, 104); T.welt.punkt(E('fund-zimmerkarte')); assert.equal(K.hat(s, 'zimmerkarte'), 1, 'die eigene Zimmerkarte');
   // Wind auf dem Wasser: der Hut fliegt vom Boot und liegt dann am Strand
   const W = frisch({ rng: () => 0 }); stell(W, 'out', 100, 188); W.welt.stelle({ zeit: '10:00', gib: { 'zimmer-strohhut': 1 } }); K.trage(W.welt.stand, 'zimmer-strohhut'); assert.ok(insBoot(W));
   for (let i = 0; i < 300 && K.hat(W.welt.stand, 'zimmer-strohhut'); i++) W.vor(1);
