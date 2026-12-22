@@ -375,4 +375,6 @@ test('Ibiza: Türschilder versperren keinen Weg (Gang zwischen Hecke und La Sal)
   const st = createQuest({ mission: ibiza, setup: pickSetup(ibiza, () => 0), team: [makeFighter(RUETHER_BY_ID.christian)], rng: () => 0.5 }), u = st.units[0];
   u.x = 55.5; u.y = 44.5; tick(st, 50, [{ type: 'move', unit: 0, to: { x: 54.5, y: 48.5 } }]);
   assert.ok(u.path.length > 0 && u.path.length < 10, `${u.path.length} Schritte`);
+  u.path = []; tick(st, 50, [{ type: 'move', unit: 0, to: { x: 55.5, y: 46.5 } }]); // auf der Tür selbst bleibt keiner stehen, sonst trifft der nächste Tipp ihn statt der Tür
+  const z = u.path.at(-1); assert.ok(z && !(z.x === 55 && z.y === 46), JSON.stringify(z));
 });

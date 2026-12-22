@@ -90,7 +90,7 @@ export function createUi(stage, welt) {
     an(r) { root = r; root.classList.add('q-welt'); el.classList.remove('hidden'); },
     aus() { el.classList.add('hidden'); zeigeBlatt(null); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
     blatt: zeigeBlatt,
-    fortschritt(k, t = null) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; },
+    fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
     hud(h) {
       const key = JSON.stringify(h);

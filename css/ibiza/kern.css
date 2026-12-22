@@ -21,6 +21,8 @@
 
 /* Weltuhr, Ort, Zustände (oben links; rechts stehen die Zoom-Knöpfe der Bühne) */
 .iw-hud { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 72px); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+/* Das Pausen-Band der Bühne läge sonst unter der Weltuhr */
+.q-screen.q-welt .q-paused { top: 96px; }
 .iw-uhr { display: flex; align-items: baseline; gap: 8px; padding: 3px 8px; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
 .iw-zeit { font: 700 18px/1 var(--font-pixel); white-space: nowrap; }
 .iw-phase { font-weight: 800; font-size: 12px; }

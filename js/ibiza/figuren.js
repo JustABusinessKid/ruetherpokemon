@@ -400,7 +400,8 @@ export function gastStand(W, L) { // → { vorne, offen, x, y, karte } | null
   const Q = W.gast && W.schlangen.get(W.gast.q);
   if (!Q) return null;
   const vorne = reihe(W, Q, L).gast, s = platzIn(Q, vorne);
-  return { vorne, offen: schlangeOffen(Q, L), karte: Q.karte, x: s[0], y: s[1], n: Q.pos.n };
+  const ab = [].concat(Q.def.ab || []).flat().filter((z, i, l) => l.length < 2 || i % 2 === 0).find(z => minuten(z) > L.min); // wann es das nächste Mal weitergeht
+  return { vorne, offen: schlangeOffen(Q, L), auf: ab || null, karte: Q.karte, x: s[0], y: s[1], n: Q.pos.n };
 }
 // → { karte, x, y, haltung, e (Planeintrag), geht, dx } | null (nicht in der Welt)
 export function stand(W, fig, L, budget = null) {

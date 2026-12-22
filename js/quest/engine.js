@@ -296,7 +296,7 @@ const QUEUE_NEAR = 2.3;
 // V Wasseranschluss (fest, Sicht frei), B Baum zum Anzünden und T Baum/Deko (fest, blockieren Sicht), W Wasser (nicht begehbar, Sicht frei)
 // v18: Z Zielbereich, k knarzende Diele, i Eisplatte (nur Rüther, bricht nach dem Betreten zu W); O/Q Objekt aus der Legende (Q blockiert Sicht)
 // v21: , : = _ + sind Rasen, Sand, Holzdeck, Asphalt, Sportplatz (Ibiza-Welt: nur noch für Kollision und Übersicht, die Karte ist gebacken)
-const WALK = new Set('.DPX~Zki,:=_+'), BOAT = new Set('.DPX~Zki,:=_+W'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
+const WALK = new Set('.DPX~Zki,:=_+°'), BOAT = new Set('.DPX~Zki,:=_+W°'), OPAQUE = new Set('#LCSK~BTQ'), SOLID = new Set('#LCSKVBTOQ');
 // v18 §6: Werte der neuen Mechaniken (Mission kann die meisten überschreiben)
 const USE_MS = 3000, SEARCH_MS = 2500, TRAP_MS = 4000, NOISE_EVERY = 1500, CAUGHT_MS = 4000, GRACE_MS = 4000, IMMUNE_MS = 2500;
 const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_MS = 1500, RUN_HOLD = 3000, RUN_FREE = 5000, SOAP_MS = 600;
@@ -441,7 +441,7 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (legend[rows[y][x]]) { // Objekt aus der Legende: count = wie oft erledigt, open/content beim Suchen, cdUntil Sperre, free = Zutat schon bezahlt
       st.objs.push({ id: st.objs.length, kind: 'obj', ch: rows[y][x], x, y, count: 0, done: false, doneAt: 0, open: false, content: null, cdUntil: 0, free: false });
-      st.tiles.push(legend[rows[y][x]].tall ? 'Q' : legend[rows[y][x]].enter ? '.' : 'O'); // Türschilder (offene Karte Ibiza) stehen niemandem im Weg: Das am La Sal sperrte den Gang zwischen Hecke und Haus
+      st.tiles.push(legend[rows[y][x]].tall ? 'Q' : legend[rows[y][x]].enter ? '°' : 'O'); // ° = Türschild (offene Karte Ibiza): Man geht darüber (das am La Sal sperrte sonst den Gang zwischen Hecke und Haus), bleibt aber nicht darauf stehen
       continue;
     }
     if (rows[y][x] === 'Z') st.zone.push({ x, y });
@@ -931,7 +931,7 @@ function freeNear(st, u, tx, ty) {
   const at = tileAt(st, tx, ty), pad = at === 'P', ground = st.walk.has(at), c = [];
   for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 3; x <= tx + 3; x++) {
     const i = y * st.w + x;
-    if (x < 0 || y < 0 || x >= st.w || y >= st.h || !st.walk.has(st.tiles[i]) || taken.has(i)) continue;
+    if (x < 0 || y < 0 || x >= st.w || y >= st.h || !st.walk.has(st.tiles[i]) || st.tiles[i] === '°' || taken.has(i)) continue;
     c.push({ x, y, p: pad && st.tiles[i] !== 'P' ? 1 : 0, r: Math.max(Math.abs(x - tx), Math.abs(y - ty)), d: Math.hypot(x - tx, y - ty) });
   }
   c.sort((a, b) => a.p - b.p || a.r - b.r || a.d - b.d);

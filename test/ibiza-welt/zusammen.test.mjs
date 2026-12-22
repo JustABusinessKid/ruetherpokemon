@@ -65,6 +65,12 @@ test('An der Hauswand nennt die Anzeige die nächste Tür, nicht alles, was im G
   const T = bei('la-sal-terrasse', { zeit: '06:00' }); T.karte('out', 57.5, 44.5); assert.equal(T.welt.hud().ort, 'Vor: La Sal');
 });
 
+test('Anstehen vor dem La Sal: Die Gruppe steht im Freien, das Blatt nennt die Uhrzeit, ab sieben rückt sie auf und ist drin', () => {
+  const T = bei('la-sal-terrasse', { zeit: '06:40', tag: 'di' }); T.karte('out', 54.5, 51.5, 3); T.welt.starteAkt('gastro-anstehen'); assert.ok(T.welt.akt?.schlange, 'steht an'); T.sek(4);
+  const q = F.gastStand(T.welt.figuren, T.welt.lage); assert.deepEqual([q.offen, q.auf], [false, '07:00']); const g = T.welt.figuren.N.G.out; for (const u of T.v.st.units) assert.ok(!g.wand(u.x, u.y), `${u.x}/${u.y} steht in der Wand`);
+  T.min(45); T.sek(3); assert.ok(!T.welt.akt, `um ${T.welt.lage.zeit} noch in der Schlange`);
+});
+
 // ---------- Personal und Öffnungszeiten ----------
 test('Hinter jeder Theke steht, wer dort hingehört: kein Name doppelt, eine Person im Fundbüro, kein Personal ohne eigenen Platz', () => {
   const namen = new Map(); for (const f of REG.figuren.values()) if (f.name && !(f.n > 1) && f.zeigName) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);

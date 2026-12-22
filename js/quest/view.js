@@ -343,7 +343,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return best; }
     for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : 8); }
     for (const e of st.enemies) { if (e.gone) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE);
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o)) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor
@@ -1445,7 +1445,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }
     const W = st.w * TILE, H = st.h * TILE, hw = vw / 2 / zoom, hh = vh / 2 / zoom, m = 24;
     cam.x = W + 2 * m <= 2 * hw ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
-    cam.y = H + 2 * m <= 2 * hh ? H / 2 : clamp(cam.y, hh - m, H + m - hh);
+    const mu = welt ? m + 52 / zoom : m; // ibiza:welt  unten liegt die Knopfleiste: Ausgänge am Kartenrand bleiben darüber
+    cam.y = H + m + mu <= 2 * hh ? (H + mu - m) / 2 : clamp(cam.y, hh - m, H + mu - hh);
   }
 
   function sprite(im, x, y, s, { rot = 0, flip = false, alpha = 1 } = {}) {

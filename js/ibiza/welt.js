@@ -86,7 +86,7 @@ export function createWelt(env0) {
   }
   function haltePose() {
     if (!pose || !v) return;
-    v.st.units.forEach((u, i) => { const n = pose.pl.length, q = pose.pl[Math.min(i, n - 1)], mehr = Math.max(0, i - n + 1); u.x = q.x + mehr * 0.7; u.y = q.y + mehr * 0.25; u.path = []; u.goal = null; u.intent = null; });
+    v.st.units.forEach((u, i) => { const n = pose.pl.length, q = pose.pl[Math.min(i, n - 1)], mehr = Math.max(0, i - n + 1), r = mehr && G()?.wand(q.x + mehr * 0.7, q.y + mehr * 0.25) ? -1 : 1; u.x = q.x + r * mehr * 0.7; u.y = q.y + mehr * 0.25; /* nebeneinander, aber nicht in der Hauswand */ u.path = []; u.goal = null; u.intent = null; });
   }
   function loesePose(fuer = null) {
     if (!pose || (fuer && pose.fuer !== fuer)) return;
@@ -468,9 +468,10 @@ export function createWelt(env0) {
   function aktEnde() { if (akt?.schlange && W) { F.gastRaus(W); if (pose?.fuer === 'akt') pose.zurueck = { ...pose.pl[0] }; } akt = null; loesePose('akt'); } // aus der Schlange tritt man dort, wo man stand
   function aktSchritt(dt) {
     const k = kx(), A = K.REG.aktivitaeten.get(akt.id);
-    if (akt.schlange && pose && W) { const q = F.gastStand(W, L); if (q) { const p = pose.pl[0], d = Math.hypot(q.x - p.x, q.y - p.y), f = Math.min(1, 1.6 * dt / 1000 / (d || 1)); p.x += (q.x - p.x) * f; p.y += (q.y - p.y) * f; } } // vorrücken
+    const q = akt.schlange && W ? F.gastStand(W, L) : null;
+    if (pose) { if (q) { const p = pose.pl[0], d = Math.hypot(q.x - p.x, q.y - p.y), f = Math.min(1, 1.6 * dt / 1000 / (d || 1)); p.x += (q.x - p.x) * f; p.y += (q.y - p.y) * f; } } // vorrücken
     const r = K.aktTakt(akt, k, dt);
-    if (blatt?.art === 'akt') ui?.fortschritt(akt.form === 'dauer' ? 1 - akt.rest / (A.min ?? 10) : akt.form === 'anstehen' ? (akt.vorne != null ? 1 - akt.vorne / Math.max(1, akt.von) : akt.t / akt.ms) : akt.sek ? akt.t / (akt.sek * 1000) : 0, akt.vorne != null ? (akt.vorne > 0 ? `Noch ${akt.vorne} vor dir.` : 'Gleich dran.') : '');
+    if (blatt?.art === 'akt') ui?.fortschritt(akt.form === 'dauer' ? 1 - akt.rest / (A.min ?? 10) : akt.form === 'anstehen' ? (akt.vorne != null ? 1 - akt.vorne / Math.max(1, akt.von) : akt.t / akt.ms) : akt.sek ? akt.t / (akt.sek * 1000) : 0, akt.vorne != null ? `${akt.vorne > 0 ? `Noch ${akt.vorne} vor dir.` : q && !q.offen ? 'Du stehst vorn.' : 'Gleich dran.'}${q && !q.offen && q.auf ? ` Um ${q.auf} geht es los.` : ''}` : '', akt.vorne == null || akt.vorne > 0);
     if (!r.fertig) return;
     aktEnde(); fertig(k);
     if (blatt?.art === 'akt') zeige(null);
