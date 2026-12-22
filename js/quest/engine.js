@@ -707,6 +707,11 @@ export function tick(st, dt, cmds = []) {
   fuses(st, ev);
   jahrStep(st, dt, ev); // Jahr 2027: Feuer breitet sich aus, Batterie, Zonen im Takt
   if (st.over) return ev;
+  // >>> ibiza:missionen  Warum: Missionen der Ibiza-Welt haben eigene Mechaniken (Gefolge, Wasserstrahl, Wertung beim Abpfiff). Statt jede
+  // einzeln in die Engine zu bauen, darf eine Mission sie mitbringen: mission.eigen = { schritt(st, dt, ev, K) je Schritt, sieht(st, e, u)
+  // → false = fällt diesem Gegner nicht auf, wurf(st, p, ev, K) → true = Landung einer Wurfsache selbst behandelt }. Ohne eigen wie bisher.
+  if (st.mission.eigen?.schritt) { st.mission.eigen.schritt(st, dt, ev, EIGEN); if (st.over) return ev; }
+  // <<<
   effectsStep(st, dt, ev);
   const blk = blocker(st), blkE = blocker(st, true);
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
@@ -732,6 +737,11 @@ export function tick(st, dt, cmds = []) {
   else if (st.oven && st.time >= st.oven.until) end(st, 'fail', 'burnt', ev); // v18 §6.9 Ofen-Uhr
   return ev;
 }
+
+// >>> ibiza:missionen  Werkzeug K für mission.eigen (oben) und das Bild eines Objekts: fertig = Bild, sobald es erledigt ist
+const EIGEN = { end, noise, confront, investigate, setTask, walk, turnTo, dist, angTo, pathTo, line, speed: enemySpeed, sieht: (st, e, p) => coneOn(e) && seesAt(st, e, p.x, p.y, blocker(st, true)) };
+export const objBild = (D, erledigt) => (erledigt && D.fertig) || D.art;
+// <<<
 
 // result: 'success' | 'fail' | 'abort' | 'half' (v18: Stefan war schneller, halbe Belohnung); texts[reason] geht vor dem Standardtext
 function end(st, result, reason, ev) {
@@ -1454,6 +1464,7 @@ function resolve(st, p, ev) {
   } else if (p.kind === 'boeller') {
     boom(st, p, ev);
   } else if (p.kind === 'dud') { // v19 Blindgänger: zischt nur, lockt kurz
+    if (st.mission.eigen?.wurf?.(st, p, ev, EIGEN)) return; // >>> ibiza:missionen  Landung einer Wurfsache (mission.eigen, siehe tick; p.thing = welche) // <<<
     noise(st, p.x, p.y, p.r, 'fizz', ev, null, true, p.ms);
   } else if (p.kind === 'family') {
     for (const i of p.targets) { const e = st.enemies[i]; if (!isOut(e)) ko(st, e, 'family', true, ev); }
@@ -1764,6 +1775,7 @@ function lookFor(st, e, blk, skip = -1) {
   const T = ENEMY_TYPES[e.type];
   let best = null;
   for (const u of st.units) {
+    if (st.mission.eigen?.sieht?.(st, e, u) === false) continue; // >>> ibiza:missionen  wem fällt wer auf (mission.eigen, siehe tick) // <<<
     if (u.i === skip || u.held || u.immuneUntil > st.time || (e.opt.confiscate && !e.opt.always && !u.thing) || !sees(st, e, u, blk)) continue; // v18: wer festgequatscht ist, hat Ruhe; confiscate sieht nur Träger (mit always auch Leerhände)
     let k = 1;
     if (u.disguiseUntil > st.time && e.state !== 'alert') { if (!T.clipboard) continue; k = u.disguiseK; }
@@ -2404,7 +2416,7 @@ function throwThing(st, u, it, ev) {
   if (!T) return fail(ev, u, 'throw', 'noThrow');
   const t = it.target, ms = Math.round(350 + 70 * dist(u, t));
   u.thing = null; u.thingFrom = -1; u.dir = angTo(u, t);
-  st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000 });
+  st.pending.push({ at: st.time + ms, kind: 'dud', x: t.x, y: t.y, r: T.r ?? 4, ms: T.ms ?? 4000, thing: name });
   ev.push({ type: 'throw', unit: u.i, thing: name, x: u.x, y: u.y, tx: t.x, ty: t.y, ms, text: T.text || 'Pfffft …' });
 }
 
