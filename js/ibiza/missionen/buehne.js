@@ -1,7 +1,8 @@
 // Ibiza-Welt, Paket „missionen“: eine Mission auf einer echten gebackenen Karte der Welt spielen (derselbe Raum, dieselben Bilder).
 //   buehne('la-sal', { id: 'iw-…', start: [x, y], setze: { A: [[x, y], …] }, zu: 'xK', variants: […], …übrige Missionsfelder })
 // start = linke obere Ecke des Startfelds (2 × 2, muss begehbar sein). setze legt Objekte der eigenen legend auf Felder. Die Türen der
-// Welt sind in der Mission Wände, sonst liefe man mitten im Spiel hinaus. karte 'out' = die Außenkarte.
+// Welt sind in der Mission Wände, sonst liefe man mitten im Spiel hinaus. karte 'out' = die Außenkarte. lesen = der Schlusstext bleibt
+// stehen, bis man ihn gelesen hat (es gibt danach keinen Ergebnis-Screen).
 import OUT, { INTERIORS } from '../../quest/ibiza.js';
 
 export function buehne(karte, { start, setze = {}, variants, layoutId = 'ort', legend = {}, layout = {}, ...mission }) {
@@ -16,6 +17,6 @@ export function buehne(karte, { start, setze = {}, variants, layoutId = 'ort', l
     if (rows[y][x] === 'P') throw new Error(`${mission.id}: Objekt ${ch} [${x}, ${y}] liegt auf dem Startfeld`);
     rows[y][x] = ch;
   }
-  return { theme: m.theme, place: 'Playa Rüther', zoom: m.zoom, unitScale: m.unitScale, bake: m.bake, mirror: false, ...mission, legend,
+  return { theme: m.theme, place: 'Playa Rüther', zoom: m.zoom, unitScale: m.unitScale, bake: m.bake, mirror: false, lesen: true, ...mission, legend,
     layouts: [{ id: layoutId, name: m.name, ...layout, gate: start, map: rows.map(r => r.join('')), variants }] };
 }

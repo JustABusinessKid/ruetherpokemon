@@ -22,7 +22,7 @@
 // v18 (Weihnachten): start({ …, festive, speedMult }): festive = Weihnachtsdeko über den alten Figuren (Mützen, Lichterketten, Pullis),
 //   speedMult = Tempo-Faktor der eigenen Einheiten. Event-Missionen (advent-missions.js) per id oder Objekt; neue Schauplätze, Winter,
 //   Objekte aus der Legende, Festquatschen, Weck-Leiste, Ofen-Uhr, Takt, Seife, Türen. onEnd: result auch 'half', dazu cost und caught.
-import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, maxUnitsOf, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
+import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, maxUnitsOf, objBild, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
 import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
@@ -1292,7 +1292,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       stampEl.className = `q-stamp ${e.result}`;
       ending.ready = true;
     }, lift ? 1500 : 400);
-    later(finish, lift ? 4200 : 3400);
+    // >>> ibiza:missionen  Warum: Missionen der Ibiza-Welt haben keinen Ergebnis-Screen, der Schlusstext stand nur 3,4 s im Bild. Mit
+    // mission.lesen (setzt buehne.js) bleibt er so lange, wie man zum Lesen braucht; ein Tipp geht wie bisher sofort weiter.
+    later(finish, st.mission.lesen ? Math.max(3400, e.text.length * 55) : lift ? 4200 : 3400);
+    // <<<
   }
   function finish() {
     if (!ending?.ready || ended) return;
@@ -1592,12 +1595,15 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   function drawLegendObj(o, x, y) {
     const D = st.legend[o.ch], n = D.n ?? ((D.gives && !D.goal) || D.oven ? Infinity : 1), s = D.tall ? 42 : 30, oy = D.tall ? y - 8 : y - 1;
-    const search = D.kind === 'search', art = D.art || (search ? 'q-kiste' : 'q-box'), spent = search ? o.open : o.count >= n;
+    const search = D.kind === 'search', spent = search ? o.open : o.count >= n;
+    // >>> ibiza:missionen  Warum: Ein getauschtes Handtuch zeigt das neue statt des abgedunkelten alten (Legende fertig, objBild in engine.js)
+    const art = objBild(D, spent) || (search ? 'q-kiste' : 'q-box');
+    // <<<
     const user = st.units.find(u => u.busy?.kind === 'use' && u.busy.obj === o.id);
     shadow(x, y + 13, D.tall ? 30 : 24);
     if (o.zoneOn) circle(x, y, D.zone.r * TILE, D.zone.color || SKY, 0.12); // Jahr 2027: Zone im Takt ist gerade an
     if (D.goal && !spent) { const k = (Math.sin(rt / 240 + o.id) + 1) / 2; g.fillStyle = `rgba(242,201,76,${0.14 + 0.18 * k})`; g.fillRect(x - 17, y - 17, 34, 34); } // Ziel leuchtet
-    objArt(art, x, oy + (user && !user.busy.ready ? Math.round(Math.sin(gt / 60)) : 0), s, { dim: spent || o.cdUntil > st.time, rot: search && o.open ? 0.12 : 0 });
+    objArt(art, x, oy + (user && !user.busy.ready ? Math.round(Math.sin(gt / 60)) : 0), s, { dim: (spent && !D.fertig) || o.cdUntil > st.time, rot: search && o.open ? 0.12 : 0 });
     if (search && o.open) {
       if (o.content === 'hit') { if (D.gives && !o.count) objArt(st.things[D.gives]?.art || D.gives, x, oy - 8, 18); else bitmap(g, 'star', x, oy - 12, 1.6, GOLD); }
       else if (o.content === 'trap') label(x, oy - 14, '!', RED, 16);
