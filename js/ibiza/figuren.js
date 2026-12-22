@@ -28,8 +28,12 @@ const oct = (dx, dy) => { dx = Math.abs(dx); dy = Math.abs(dy); return dx + dy -
 export function gitter(mission) {
   const rows = mission.layouts[0].map, h = rows.length, w = rows[0].length, tuer = new Set(Object.keys(mission.legend || {}));
   const ch = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < w && y < h ? rows[y][x] : '#'; };
-  // frei = zu Fuß begehbar · wasser = Meer und Becken (Fahrzeuge, Schwimmen) · wand = versperrt die Sicht (Möbel nicht)
-  return { w, h, rows, frei: (x, y) => { const c = ch(x, y); return FREI.has(c) || tuer.has(c); }, wasser: (x, y) => ch(x, y) === 'W', wand: (x, y) => ch(x, y) === '#' };
+  const ok = new Uint8Array(w * h); // begehbare Felder als Raster: die Wegsuche fragt sehr oft
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (FREI.has(rows[y][x]) || tuer.has(rows[y][x])) ok[y * w + x] = 1;
+  // frei = zu Fuß begehbar (Kommazahl erlaubt) · feld = dasselbe für ganze Felder innerhalb der Karte (Wegsuche) · wasser = Meer und
+  // Becken (Fahrzeuge, Schwimmen) · wand = versperrt die Sicht (Möbel nicht)
+  return { w, h, rows, frei: (x, y) => { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < w && y < h && ok[y * w + x] === 1; }, feld: (x, y) => ok[y * w + x] === 1,
+    wasser: (x, y) => ch(x, y) === 'W', wand: (x, y) => ch(x, y) === '#' };
 }
 export function naheFrei(G, x, y, max = 6, ok = G.frei) { // nächstes begehbares Feld (Plätze liegen oft auf Möbeln)
   x = Math.floor(x); y = Math.floor(y);
@@ -98,7 +102,7 @@ function weg(N, leg, budget) { // Linienzug über die Feldmitten; null = diesmal
   let w = N.wege.get(key);
   if (w) return w;
   if (budget && budget.n-- <= 0) return null;
-  const G = N.G[leg.karte], p = G && findPath(G.w, G.h, G.frei, leg.x0, leg.y0, leg.x1, leg.y1, 0);
+  const G = N.G[leg.karte], p = G && findPath(G.w, G.h, G.feld, leg.x0, leg.y0, leg.x1, leg.y1, 0);
   const pts = [[leg.x0 + 0.5, leg.y0 + 0.5], ...(p?.length ? p : [{ x: leg.x1, y: leg.y1 }]).map(q => [q.x + 0.5, q.y + 0.5])], cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   if (N.wege.size > 800) N.wege.clear();
@@ -166,7 +170,8 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
   for (const def of REG.figuren.values()) {
     const n = Math.max(1, def.n | 0), plan = roh(def);
     for (let i = 0; i < n; i++) {
-      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null };
+      const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null, spur: 0 };
+      fig.spur = (rnd(fig.seed, 9) - 0.5) * 0.56; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei
       const schub = n > 1 && !def.zusammen ? Math.floor(rnd(fig.seed, 3) * (def.versatz ?? 10)) : 0, ab = v => (v > TAG0 ? v + schub : v);
       for (const t of plan) {
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
@@ -219,7 +224,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     if (E.will?.haltung) E.haltung = E.will.haltung;
     const z = naheFrei(G, E.x, E.y);
     E.zx = z[0]; E.zy = z[1];
-    delete E.will;
+    E.will = null; // nicht löschen: delete macht aus dem Eintrag ein langsames Objekt, und planIndex liest ihn in jedem Bild
   }
   for (const Q of W.schlangen.values()) Q.glieder.sort((a, b) => a.E.von - b.E.von || a.fig.nr - b.fig.nr);
   return W;
@@ -344,8 +349,8 @@ export function stand(W, fig, L, budget = null) {
   if (!b) return c.ziel;
   const w = weg(W.N, b.leg, budget);
   if (!w) return { karte: b.leg.karte, x: b.leg.x0 + 0.5, y: b.leg.y0 + 0.5, haltung: 'geht', geht: true, dx: 1, e: c.e };
-  const [x, y, dx, dy] = aufWeg(w, b.k), spur = (rnd(fig.seed, 9) - 0.5) * 0.56 + (c.e.neben ? 0.3 : 0), l = Math.hypot(dx, dy) || 1; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei
-  const sx = x - dy / l * spur, sy = y + dx / l * spur, G = W.N.G[b.leg.karte], ok = G.frei(sx, sy);
+  const [x, y, dx, dy] = aufWeg(w, b.k), spur = fig.spur + (c.e.neben ? 0.3 : 0), l = Math.hypot(dx, dy) || 1;
+  const sx = x - dy / l * spur, sy = y + dx / l * spur, ok = W.N.G[b.leg.karte].frei(sx, sy);
   return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, e: c.e };
 }
 // ---------- Örtlich: stehen bleiben, herkommen ----------

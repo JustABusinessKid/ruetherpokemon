@@ -404,6 +404,10 @@ test('Zimmer: fremde Zimmertüren bleiben zu, das eigene nur mit Zimmerkarte; sc
   assert.ok(T.e.gesagt.includes('Ohne Zimmerkarte bleibt die Tür zu.'));
   K.gib(T.welt.stand, 'zimmerkarte', 1);
   gehe(3.5, 20.5);
+  // die Minibar: eine Karte an einem Ort aus dem Merker ('@zimmer'), bezahlt in Sats
+  assert.deepEqual([T.welt.punkt('probe-minibar').art, T.welt.blatt.posten.map(p => p.sats)], ['karte', [150, 90]]);
+  T.welt.bestelle('probe-wasser'); T.welt.takt(40_000);
+  assert.equal(T.e.sats, 4910); T.welt.zu();
   // schlafen: der Urlaubstag endet, es ist der nächste Morgen, die Nacht hat gewirkt (Kater), die eigene Uhr ist der Welt voraus
   const tag = T.welt.lage.tag;
   assert.equal(T.welt.punkt('probe-bett').art, 'rede');

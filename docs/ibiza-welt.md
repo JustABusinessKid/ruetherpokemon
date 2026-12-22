@@ -440,7 +440,8 @@ karten: {
   `klein: true` = kleines Zeichen, erst aus der Nähe. `passiv: true` = nicht antippbar (Kulisse). `wenn` = sichtbar.
 - **`tun`:** `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
   `{ rede: [ … ] }` · `{ wirkung, sagt }` (benutzen, kaufen, abgeben).
-- **Karte:** `ai: true` = all inclusive ab Bändchen `band` (Vorgabe `blau`). **Preis je Posten** in einer von vier Währungen:
+- **Karte:** `ort` = wo sie gilt (seine Öffnungszeiten und Zugangsregeln; darf `'@zimmer'` sein: die Minibar). `ai: true` = all
+  inclusive ab Bändchen `band` (Vorgabe `blau`). **Preis je Posten** in einer von vier Währungen:
   nichts (inklusive) · `preis` in Sats · `euro` (steht in Euro auf der Karte, bezahlt wird in Sats zum Tageskurs des Spiels, ohne
   Kurs 1.500 Sats je Euro; `faktor` an der Karte skaliert das Preisniveau; die Karte zeigt beide Zahlen) · `kostet: { ding: n }`
   (Gutschein, Stempel, Brötchen). Bestellen hat eine Wartezeit: `warte` Urlaubsminuten mal Andrang am Ort, Ruf im Kreis `ruf` und

@@ -208,8 +208,8 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   const ziele = verweise([...REG.pakete.values()]);
   for (const K of mein(REG.karten)) {
     assert.ok(K.name && K.posten.length, `Karte ${K.id}: Name und Posten`);
-    if (K.ort) assert.ok(ORTE[K.ort], `Karte ${K.id}: Ort ${K.ort}`);
-    if (K.platz) assert.ok(stellen(K.ort, K.platz, K.was).length, `Karte ${K.id}: Ort ${K.ort} hat keine Plätze ${K.platz}`);
+    if (K.ort) assert.ok(ortDa(K.ort) && !/^(kind|tag):/.test(K.ort), `Karte ${K.id}: Ort ${K.ort}`);
+    if (K.platz && echterOrt(K.ort)) assert.ok(stellen(K.ort, K.platz, K.was).length, `Karte ${K.id}: Ort ${K.ort} hat keine Plätze ${K.platz}`);
     for (const q of K.posten) for (const d of Object.keys(q.kostet || {})) assert.ok(REG.dinge.has(d) || paketVon(d) !== id, `Karte ${K.id}: Posten ${q.id} kostet ${d}, das gibt es nicht`);
     for (const q of K.posten) { assert.ok(q.id?.startsWith(`${id}-`) && q.name, `Karte ${K.id}: Posten ${q.id} (Kennung beginnt mit ${id}-, Name)`); assert.ok(q.wirkung && (typeof q.wirkung === 'function' || Object.keys(q.wirkung).length), `Karte ${K.id}: Posten ${q.id} ohne Wirkung`); bedingung(q.wenn, `Posten ${q.id}`); }
     assert.equal(new Set(K.posten.map(q => q.id)).size, K.posten.length, `Karte ${K.id}: Posten doppelt`);

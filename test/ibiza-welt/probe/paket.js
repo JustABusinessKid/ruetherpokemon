@@ -75,6 +75,8 @@ export default {
       { id: 'probe-import', name: 'Importbier', text: 'Steht in Euro auf der Karte.', euro: 2, ohneEintrag: true, wirkung: { pegel: 12 } },
       { id: 'probe-pfand', name: 'Brötchen gegen Schnaps', text: 'Tauschgeschäft.', kostet: { 'probe-brot': 2 }, ohneEintrag: true, wirkung: { pegel: 18 } },
     ] },
+    // Karte an einem Ort aus einem Merker: die Minibar im eigenen Zimmer (nicht inklusive)
+    'probe-minibar': { name: 'Minibar', ort: '@zimmer', preis: 150, posten: [{ id: 'probe-nuesse', name: 'Nüsse', text: 'Vierzig Gramm. Abgezählt.', wirkung: { satt: 6 } }, { id: 'probe-wasser', name: 'Wasser', text: 'Still. Teuer.', preis: 90, wirkung: { kater: -8 } }] },
   },
   // (4) Urlaubsgefühl: eigene Größe, eigener Zustand mit Wahrnehmung, Umwelt, Nacht, Spruch der eigenen Rüther
   groessen: { 'probe-zucker': { name: 'Zucker', h: -30 } },
@@ -116,6 +118,7 @@ export default {
     { id: 'probe-teller', ort: 'la-sal.buffet', platz: 'buffet', was: 'plates', jede: true, name: 'Teller', zeichen: 'teller', klein: true, wenn: { nicht: { hat: 'probe-teller' } }, tun: { wirkung: { gib: { 'probe-teller': 1 }, trage: 'probe-teller' }, sagt: 'Ein Teller. Jetzt drauf damit.' } },
     // das eigene Zimmer: schlafen beendet den Urlaubstag; die Minibar; schwimmen im Pool
     { id: 'probe-bett', ort: '@zimmer', platz: 'bett', name: 'Bett', zeichen: 'bett', rede: [{ sagt: 'Dein Bett. Frisch gemacht, Handtuch-Schwan inklusive.', wahl: [{ text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett.', wirkung: { schlafe: true, tagebuch: 'Früh ins Bett.' } }, { text: 'Mittagsschlaf', tun: { aktivitaet: 'probe-nickerchen' } }, { text: 'Noch nicht' }] }] },
+    { id: 'probe-minibar', ort: '@zimmer', platz: 'minibar', name: 'Minibar', zeichen: 'glas', klein: true, tun: { karte: 'probe-minibar' } },
     { id: 'probe-becken', ort: 'pool-palace', platz: 'einstieg', i: 2, name: 'Einstieg', zeichen: 'tropfen', wenn: { wetter: 'schoen' }, tun: { aktivitaet: 'probe-schwimmen' } },
     // reine Kulisse ohne Antippen: ein Ding steht da (hier nur nach der Flut)
     { id: 'probe-sandsack', karte: 'out', at: [66, 43], passiv: true, wenn: { wetter: 'nachflut' }, zeichne: { form: 'tasche', farbe: '#C9A24A' } },
