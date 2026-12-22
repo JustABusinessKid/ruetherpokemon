@@ -2600,7 +2600,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, ...(M.regie?.bilder || []) /* ibiza:missionen */, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), ...(M.regie?.bilder || []) /* ibiza:missionen */, M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));

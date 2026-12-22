@@ -139,7 +139,10 @@ export function createWelt(env0) {
     if (!s) return false;
     const b = begehbar(s);
     aussteigen(true); loesePose(); pose = null; ziel = null;
-    if (b.karte === karteId) { setzeGruppe(b.x, b.y); letztOk = null; ortNeu(); sichern(); }
+    // >>> ibiza:missionen  Warum: Die Wirkung einer Mission (versetze: Viktor steht nach der Hose am Il Palazzo) läuft, wenn keine Welt im Bild ist
+    // (v ist null, karteId noch die Karte von vorher). War das dieselbe Karte, ging die Stelle verloren. Ohne Ansicht gilt jetzt der Weg über die App.
+    if (v && b.karte === karteId) { setzeGruppe(b.x, b.y); letztOk = null; ortNeu(); sichern(); }
+    // <<<
     else { const o = S().ort = { karte: b.karte, x: Math.floor(b.x), y: Math.floor(b.y) }; env.persist?.(); env.versetze?.(o); } // andere Karte: die App lädt sie (js/app.js ibizaAn)
     return true;
   }

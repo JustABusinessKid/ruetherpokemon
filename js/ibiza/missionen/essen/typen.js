@@ -16,11 +16,11 @@ export default {
     lines: { talk: ['Uhr? Brille? Beides?'], calm: ['Guter Preis!'], wake: ['Alles echt!'] },
   },
   'iw-kellner': {
-    name: 'Kellner', sight: 5, angle: 70, speed: 1.9, hp: 70, dps: 2, sprite: 'q-kellner', opt: { talks: 2600 },
+    name: 'Kellner', sight: 4.4, angle: 64, speed: 1.8, hp: 70, dps: 2, sprite: 'q-kellner', opt: { talks: 2600 },
     lines: { sus: ['Moment. Sind das Knie?'], talk: ['Mein Herr. Die Hose. Es fehlt die Hälfte.', 'Bermuda ist eine Insel, keine Abendgarderobe.', 'Darf ich Ihnen die Tür empfehlen?'], calm: ['Tisch neun wartet.'], wake: ['Wo war ich? Der Wein.'], heard: ['Klirrt da was?'] },
   },
   'iw-oberkellner': {
-    name: 'Oberkellner', sight: 6, angle: 60, speed: 1.8, hp: 90, dps: 2, sprite: A('oberkellner'), opt: { talks: 3000 },
+    name: 'Oberkellner', sight: 4.8, angle: 60, speed: 1.8, hp: 90, dps: 2, sprite: A('oberkellner'), opt: { talks: 3000 },
     lines: { sus: ['Ich sehe Haut.'], talk: ['Lange. Hose. Zwei Wörter.', 'Wir hatten das Gespräch bereits. Vor vier Minuten.', 'Ihr Bein ist hier nicht reserviert.'], calm: ['Haltung.'], wake: ['Contenance.'] },
   },
   'iw-putzkraft': {

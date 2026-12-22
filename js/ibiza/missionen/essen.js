@@ -24,4 +24,17 @@ export default {
       wenn: { zeit: ['05:30', '07:00'] }, sperre: 'Nur noch Bier gibt es hier zwischen 1 und 7 Uhr. Jetzt gibt es alles. Christian findet das unübersichtlich.', sats: 4000,
       wirkung: { ruf: { englaender: 6, familie: 3 }, flag: { 'missionen-bier': true }, pegel: 14, laune: 8 }, tagebuch: 'Ein Fass, zwanzig Krüge für die Familie, einer für den Vorstand. Christian hat geliefert.' },
   ],
+  // Was die Missionen in der Welt hinterlassen (Merker: missionen-buffet, missionen-hose, missionen-bier)
+  punkte: [
+    { id: 'missionen-nachtischplatte', at: [50, 57], name: 'Nachtischplatte', zeichen: 'teller', wenn: { flag: 'missionen-buffet', zeit: ['16:00', '21:30'], nicht: { wetter: ['regen', 'flut'] } }, rede: [
+      { einmal: 'tag', sagt: 'Ein Flan mit Zettel: „Für den, der die Familie geholt hat. Nicht für Christian. Hildegard.“', wirkung: { satt: 18, laune: 6, tagebuch: 'Hildegard hat einen Flan aufgehoben.' } },
+      { sagt: 'Leer. Unter Hildegards Zettel steht jetzt in anderer Schrift: „War lecker. Plus 70 Prozent.“' }] },
+    { id: 'missionen-kniefoto', ort: 'il-palazzo-terrasse', platz: 'tisch', i: 1, name: 'Aushang am Eingang', zeichen: 'lupe', wenn: { flag: 'missionen-hose-karte' }, rede: [
+      { wenn: { flag: 'missionen-hose' }, einmal: 'tag', sagt: 'Ein Foto von zwei Knien, durchgestrichen. Darunter neu: „Dieser Herr besitzt eine Hose.“ Der Oberkellner nickt dir zu.', wirkung: { laune: 4, ruf: { personal: 1 } } },
+      { wenn: { flag: 'missionen-hose' }, sagt: '„Dieser Herr besitzt eine Hose.“ Jemand hat einen Stern danebengemalt.' },
+      { sagt: 'Ein Foto von zwei Knien. „Zutritt nur bedeckt.“ Die Knie kommen dir bekannt vor.', wirkung: { laune: 1 } }] },
+    { id: 'missionen-stammkrug', ort: 'xtra-time.bar', platz: 'theke', i: 3, name: 'Krug mit Gravur', zeichen: 'glas', wenn: { flag: 'missionen-bier', nicht: { zeit: ['05:30', '07:00'] } }, rede: [
+      { einmal: 'tag', sagt: '„C. Rüther, Vorstand Bier.“ Der Krug ist voll, und dahinter steht eine Dose für unterwegs.', wirkung: { pegel: 12, laune: 5, gib: { dosenbier: 1 } } },
+      { sagt: 'Leer. In der Schlange dahinter sagt jemand leise: „That’s him.“', wirkung: { ruf: { englaender: 1 } } }] },
+  ],
 };

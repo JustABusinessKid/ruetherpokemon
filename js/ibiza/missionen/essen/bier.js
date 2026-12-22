@@ -17,7 +17,7 @@ const regie = {
   bilder: ['bier', 'fass', 'hahn', 'schirm'].map(A).concat('q-dose', 'q-tablett'),
   start(st) {
     const L = {}; for (const id of Object.keys(WILL)) L[id] = { e: st.enemies.find(e => e.type === id), will: WILL[id], n: 0, ab: 0 };
-    const voll = st.mission.fass || 84;
+    const voll = st.mission.fass || 88;
     st.regie = { L, fass: voll, voll, tablett: 0, eigenes: false, tv: 0, lock: null, stoss: 0, kette: [], mit: 0, leer: false };
     let k = 0;
     for (const e of st.enemies) if (/^iw-(engl|braeut)/.test(e.type)) {
@@ -79,11 +79,11 @@ const regie = {
       if (t > S.mit + 14_000 && !u.held && K.some(q => abstand(q, u) < 0.7)) { S.mit = t + 2600; u.held = { until: S.mit, by: a.i }; u.path = []; u.busy = null; u.intent = null; u.goal = null; if (S.tablett) kipp(1, 'Mitgezogen!'); else rufe(ev, u.x, u.y - 1.4, 'Mitgezogen!', F.rot, { ton: 'warn' }); sage(ev, { e: a.i }, 'Hände auf die Schultern! Und kick!', 2200); }
       if (t < S.mit && u.held) { const p = a.spur[Math.min(a.spur.length - 1, K.length * 6)]; if (p) { u.x = p.x; u.y = p.y; } }
     }
-    const fertig = Object.values(S.L).reduce((s, m) => s + m.n, 0);
+    const fertig = Object.values(S.L).reduce((s, m) => s + m.n, 0), fehlt = st.objective.total - 1 - fertig;
+    if (!fehlt && !S.eigenes && S.tablett) { S.tablett--; S.eigenes = true; rufe(ev, u.x, u.y - 1.4, 'Eins für mich!', F.gold, { ton: 'win', funken: 18 }); } // steht noch eins auf dem Tablett, ist es seins
     st.objective.done = fertig + +S.eigenes;
     if (!S.leer && S.fass <= 10) { S.leer = true; ev.push({ type: 'regie', msg: 'Das Fass klingt hohl. Noch zehn Krüge.', ton: 'warn' }); }
-    if (S.fass <= 0 && !S.eigenes && Object.values(S.L).reduce((a, m) => a + m.will - m.n, 0) + 1 > S.tablett) R.end(st, 'fail', 'leer', ev);
-    else if (S.fass <= 0 && !S.eigenes && Object.values(S.L).every(m => m.n === m.will)) { if (S.tablett) { S.tablett--; S.eigenes = true; st.objective.done = st.objective.total; } }
+    if (S.fass <= 0 && !S.eigenes && fehlt + 1 > S.tablett) R.end(st, 'fail', 'leer', ev);
   },
   tipp: tippZeiger,
   male(ebene, st, V) {
@@ -117,8 +117,8 @@ const regie = {
     zeiger(V, st, z, 44);
   },
 };
-const FAM = [{ type: 'hildegard', at: [23, 8], dir: 180 }, { type: 'viktor', at: [2, 8], dir: 0 }, { type: 'micha', at: [18, 16], dir: 180 }, { type: 'ramona', at: [13, 12], dir: 270 }].map(e => ({ ...e, regie: true, freund: true, ansprechbar: true }));
-const E = (i, ...patrol) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i % 3], at: [10 + i % 8, 5], dir: 90, regie: true, fest: true, ...(patrol.length ? { patrol } : {}) });
+const FAM = [{ type: 'hildegard', at: [23, 8], dir: 180 }, { type: 'viktor', at: [2, 8], dir: 0 }, { type: 'micha', at: [18, 17], dir: 180 }, { type: 'ramona', at: [13, 12], dir: 270 }].map(e => ({ ...e, regie: true, freund: true, ansprechbar: true }));
+const E = (i, ...patrol) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i % 3], at: [10 + i % 8, 5], dir: 90, regie: true, ansprechbar: true, fest: true, ...(patrol.length ? { patrol } : {}) });
 export default buehne('xtra-time', {
   id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, nofight: true, finish: 'goal', solo: 'christian', regie, meter: { label: 'Schlange sauer', decay: 0.02 },
   objective: { type: 'regie', label: 'Krüge verteilt', art: A('bier') },
@@ -142,7 +142,7 @@ export default buehne('xtra-time', {
     enemies: [...FAM, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => E(i))],
   }, {
     id: 'polonaise', name: 'Junggesellenabschied', desc: 'Der Bräutigam trägt Schleier und führt eine Polonaise durch den ganzen Laden. Wer sie berührt, tanzt mit. Vier Einzelkämpfer trinken nebenher.',
-    over: { polonaise: true, fass: 92 },
+    over: { polonaise: true, fass: 98 },
     enemies: [...FAM, { type: 'iw-braeutigam', at: [20, 12], dir: 180, regie: true, fest: true, patrol: [[17, 12, 300], [17, 7, 300], [9, 7, 300], [7, 4, 2500], [9, 5, 300], [19, 5, 300], [20, 8, 300], [21, 12, 9000], [3, 13, 3000], [12, 13, 300]] }, ...[1, 2, 3, 4].map(i => E(i, [20, 12, 1])), ...[0, 1, 2, 3].map(i => E(i))],
   }],
 });
