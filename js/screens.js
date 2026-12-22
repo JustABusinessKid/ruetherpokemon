@@ -518,7 +518,8 @@ const themeBg = theme => EXT.bg(theme) || `art/bg-${THEME_BG[theme] || 'menu'}.p
 const THEME_BG = { neuschwabenland: 'neuschwabenland', hangar: 'neuschwabenland', pcsale: 'pcsale', keller: 'keller', mosel: 'mosel', bruch: 'ranger', zypern: 'anzeige', haus: 'haus', bank: 'bank', lager: 'lager' }; // v18: neue Schauplätze (markt hat noch keine Kulisse: Rückfall bg-menu)
 // Bestwert mit Einheit in Einzahl/Mehrzahl („1 Baum", „3 Bäume"); Missionen ohne Einheit nur die Zahl
 const BEST_UNIT = { steal: ['Münze', 'Münzen'], sabotage: ['Flugscheibe', 'Flugscheiben'], fetch: ['PS3', 'PS3'], unplug: ['Stecker', 'Stecker'], valve: ['Anschluss', 'Anschlüsse'], ignite: ['Baum', 'Bäume'] };
-const bestText = (m, n) => { const u = m.loot === 'q-sack' ? ['Sack', 'Säcke'] : BEST_UNIT[m.objective.type]; return u ? countText(n, u) : String(n); }; // v12: Rabino trägt Säcke statt Münzen
+const bestText = (m, n) => { const u = m.objective.unit || (m.loot === 'q-sack' ? ['Sack', 'Säcke'] : BEST_UNIT[m.objective.type]); // Jahr 2027: objective.unit = eigene Einheit („5 Nubbel“ statt „5 Bäume“)
+  return u ? countText(n, u) : String(n); }; // v12: Rabino trägt Säcke statt Münzen
 // v9: Strafe, wenn ein Gegner der Mission erwischen kann (Ranger: fine), sonst 0
 const missionFine = m => Math.max(0, ...m.layouts.flatMap(l => l.variants.flatMap(v => v.enemies.map(e => ENEMY_TYPES[e.type]?.fine || 0))));
 const variantCount = m => m.layouts.reduce((n, l) => n + l.variants.length, 0);
@@ -736,7 +737,7 @@ export function createQuestResultScreen({ el, onDone }) {
       <div class="qr-card panel">
         ${o ? `<div class="qr-row"><span>${esc(mission.objective?.label || 'Ziel')}</span><b>${o.done}/${o.total}</b></div>` : ''}
         <div class="qr-row"><span>Zeit</span><b>${clock(summary.timeMs || 0)}</b></div>
-        ${res.cost ? `<div class="qr-row fine"><span>Upgrade gekauft</span><b>−${fmt(res.cost)}</b></div>` : ''}
+        ${res.cost ? `<div class="qr-row fine"><span>${esc(mission.texts?.cost || 'Upgrade gekauft')}</span><b>−${fmt(res.cost)}</b></div>` : ''}
         ${rw?.coins ? `<div class="qr-row"><span>${esc(itemName('supercoin', true))}</span><b>+${rw.coins}</b></div>` : ''}
         <div class="qr-row"><span>Türchen-Belohnung</span><b>${rw ? 'abgeholt' : res.repeat ? 'schon abgeholt' : 'wartet noch'}</b></div>
         <div class="qr-row"><span>Dein Baum</span><b>${event.done} von 24 Kugeln</b></div>
@@ -773,7 +774,7 @@ export function createQuestResultScreen({ el, onDone }) {
           ${r.video ? `<div class="qr-row${videos && ok ? ' fine' : ''}"><span>Moshes Videos</span><b>${videos ? `${videos}×${ok ? ` · −${fmt(Math.min(videos * r.video, gross))}` : ''}` : 'keine'}</b></div>` : ''}
           ${left ? `<div class="qr-row fine"><span>Liegengelassen</span><b>${left} · −${left} Wertung${ok && r.coin ? ` · −${fmt(left * r.coin)}` : ''}</b></div>` : ''}
           ${reward?.half ? '<div class="qr-row fine"><span>Stefan war schneller</span><b>halbe Belohnung · Kieser +1</b></div>' : ''}
-          ${reward?.cost ? `<div class="qr-row fine"><span>Upgrade gekauft</span><b>−${fmt(reward.cost)}</b></div>` : ''}
+          ${reward?.cost ? `<div class="qr-row fine"><span>${esc(mission.texts?.cost || 'Upgrade gekauft')}</span><b>−${fmt(reward.cost)}</b></div>` : ''}
           ${caught || fine ? `<div class="qr-row fine"><span>Strafe</span><b>−${fmt(fine)}${fine < (summary.fine || 0) ? ' (mehr war nicht da)' : ''}</b></div>` : ''}
           <div class="qr-row"><span>Bestwert</span><b>${reward ? `${bestText(mission, reward.best)}${reward.newBest ? ' · neu!' : ''}` : '–'}</b></div>
           ${(event?.rows || []).map(([k, v]) => `<div class="qr-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}

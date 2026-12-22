@@ -22,7 +22,7 @@
 // v18 (Weihnachten): start({ …, festive, speedMult }): festive = Weihnachtsdeko über den alten Figuren (Mützen, Lichterketten, Pullis),
 //   speedMult = Tempo-Faktor der eigenen Einheiten. Event-Missionen (advent-missions.js) per id oder Objekt; neue Schauplätze, Winter,
 //   Objekte aus der Legende, Festquatschen, Weck-Leiste, Ofen-Uhr, Takt, Seife, Türen. onEnd: result auch 'half', dazu cost und caught.
-import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
+import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, maxUnitsOf, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
 import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
@@ -626,6 +626,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       setText(c, t);
       c.classList.toggle('hidden', !t);
       c.classList.toggle('ps3', !!u.item);
+      c.classList.toggle('txt', !u.item && !!u.thing); // Name der getragenen Sache: links bündig, eine Zeile (css/quest.css)
     }
     buildPowers();
     const one = sel.length === 1 ? st.units[sel[0]] : null;
@@ -906,7 +907,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
         case 'fireSpotted':
           for (let k = 0; k < 2; k++) ring(e.x, e.y, 1.6, RED, 800, k * 250);
           if (e.enemies?.length) say({ e: e.enemies[0] }, e.say);
-          msg('Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600);
+          msg(st.mission.texts?.spotted || 'Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600); // Jahr 2027: texts.spotted, wenn kein Ranger löscht (Brandwache am Nubbel)
           sfx.play('warn');
           break;
         case 'bark':
@@ -2505,9 +2506,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal }) {
       return lo ? { ...x, loadout: lo } : x; // v10: createQuest liest team[i].loadout
     }).filter(Boolean);
     if (m?.solo) { const own = squad.filter(f => f.id === m.solo).sort((a, b) => b.maxBtc - a.maxBtc); if (own.length) squad = own; } // sein stärkstes Exemplar
-    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : Math.min(5, Math.max(1, m?.units | 0) || 3), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
+    st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : maxUnitsOf(m), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
     abs = st.units.map(u => abilitiesFor(u));
-    el.classList.toggle('five', st.units.length > 4); // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
+    el.classList.toggle('five', st.units.length > 4);
+    el.classList.toggle('four', st.units.length === 4); // vier Rüther (Abschiedsessen, Muttertag): schmalere Porträts, sonst ragt die dritte Fähigkeit bei 375 px aus dem Bild // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
     th = THEMES[st.theme] || THEMES.neuschwabenland;
     el.dataset.theme = st.theme;
     const M = st.mission, oa = M.objective.art || (st.objective.thing && st.things[st.objective.thing]?.art) || Object.values(st.legend).find(D => D.goal)?.art; // v18

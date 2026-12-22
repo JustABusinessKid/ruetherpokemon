@@ -89,7 +89,7 @@ export async function zertCanvas(api, cv = Object.assign(document.createElement(
   if (headset.naturalWidth) c.drawImage(headset, fx - S * 0.12, fy - S * 0.12, S * 1.24, S * 1.24); // wie die Variante „Coach“: Overlay über dem echten Gesicht
   text(api.nickname() || RUETHER_BY_ID[id]?.name || 'Du', W / 2, 520, `700 54px ${px}`, INK);
   text('ist ab sofort', W / 2, 572, `700 26px ${px}`, '#4A5A4F');
-  text('Zertifizierter Rabino Coach', W / 2, 626, `700 46px ${px}`, RED);
+  text('Zertifizierter Rabino Coach', W / 2, 626, `700 42px ${px}`, RED); // 46 px stieß links und rechts an den Papierrand
   text('4 von 4 Modulen · in 4 Wochen · gratis', W / 2, 682, `700 26px ${px}`, INK);
   if (api.inv.get('premium')) { c.fillStyle = INK; c.fillRect(214, 712, 292, 48); c.fillStyle = GOLD; c.fillRect(218, 716, 284, 40); text('Premium-Mitglied', W / 2, 737, `700 28px ${px}`, INK); }
   c.fillStyle = INK; c.fillRect(84, 842, 250, 4);                                                       // Unterschrift
@@ -97,7 +97,7 @@ export async function zertCanvas(api, cv = Object.assign(document.createElement(
   c.textAlign = 'center';
   c.fillStyle = INK; c.beginPath(); c.arc(548, 820, 66, 0, 7); c.fill(); c.fillStyle = GOLD; c.beginPath(); c.arc(548, 820, 58, 0, 7); c.fill(); // Siegel
   text('4,9 / 5', 548, 808, `700 30px ${px}`, INK); text('Sterne', 548, 840, `700 20px ${px}`, INK);
-  text('Rüther GO · März 2027 · Berechtigt zu nichts', W / 2, 912, `700 18px ${px}`, PAPER);
+  text('Rüther GO · März 2027 · Berechtigt zu nichts', W / 2, 946, `700 18px ${px}`, PAPER); // auf dem dunklen Außenrand (932–960); bei 912 lag die helle Zeile halb auf Papier und Goldrand
   return cv;
 }
 // Teilen als Datei über den Teilen-Dialog, sonst herunterladen (wie beim Wrapped). Rückgabe: Hinweis für den Toast

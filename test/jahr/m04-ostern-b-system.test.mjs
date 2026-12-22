@@ -339,7 +339,7 @@ test('Trödelalbum: der Screen zeichnet vier Seiten mit 24 Feldern; fehlende St�
   assert.match(root.innerHTML, /0 von 24 Stücken[\s\S]*noch 3[\s\S]*heute 0 von 2/);
   api.state.album[7] = 1; api.state.seit = 2; scr.show(api);
   assert.match(root.innerHTML, /1 von 24 Stücken[\s\S]*noch 1/);
-  assert.match(root.innerHTML, /m04b-stueck da"><span class="m04b-bild" style="background-position:20% 33\.3\d+%"><\/span><b>Kundenkarte, abgelaufen<\/b>/, 'Bild aus dem Bogen: Spalte 2, Zeile 2');
+  assert.match(root.innerHTML, /m04b-stueck da"><span class="m04b-bild" style="background-position:20% 33\.3\d+%"><\/span><b>Kunden\u00ADkarte, abgelaufen<\/b>/, 'Bild aus dem Bogen: Spalte 2, Zeile 2'); // weiches Trennzeichen: bei 375 px rutschte sonst das Komma allein in die nächste Zeile
   W.system.onSection('album', api);
   setClock(null);
 });

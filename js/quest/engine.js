@@ -404,6 +404,9 @@ function resolveSetup(m, setup, variant, rng) {
 // (z. B. Stromausfall: over: { dark: true }); legend = Objekte je Karten-Zeichen (Mission, vom Layout ergänzt).
 // Jahr 2027 (Fundament 2): locked = { fähigkeit: Grund } sperrt einzelne Fähigkeiten für diese Runde (js/jahr/kern.js sperren);
 // mission.units = Teamgröße der Mission (Vorgabe 3, z. B. 5 = alle Rüther; der Aufrufer reicht sie als maxUnits durch).
+// Wie viele Rüther eine Mission höchstens mitnimmt: mission.units (1 bis 5), ohne Angabe 3. Die Ansicht (view.js) fragt hier,
+// damit die Regel einen Test hat: Math.max(1, undefined | 0) || 3 ergab 1, jede Mission ohne units lief im Browser mit einem Rüther.
+export const maxUnitsOf = m => Math.min(5, Math.max(1, (m?.units | 0) || 3));
 export function createQuest({ mission, setup, variant, team, rng = Math.random, maxUnits = 3, speedMult = 1, locked = null }) {
   const m0 = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
   if (!m0) throw new Error('Unbekannte Mission');

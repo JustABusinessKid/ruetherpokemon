@@ -14,11 +14,11 @@ import { emptySaveV3, catchReward } from '../../js/progress.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { MISSIONS, pickSetup } from '../../js/quest/missions.js';
 import { soloTeam } from '../../js/xmas.js';
-import { stunText } from '../../js/battle-ui.js';
+import { stunText, chipLabel } from '../../js/battle-ui.js';
 import { NEWS } from '../../js/jahr/m01-wallstreet/b/aktien.js';
 import { ARENA_DREIGESTIRN } from '../../js/jahr/m02-alaaf/missionen.js';
 import { MODUL_MISSIONEN } from '../../js/jahr/m03-expo/b/plan.js';
-import { anzahl, N as ALBUM } from '../../js/jahr/m04-ostern/b/troedel.js';
+import { anzahl, N as ALBUM, STUECKE as TROEDEL } from '../../js/jahr/m04-ostern/b/troedel.js';
 import { STUECKE } from '../../js/jahr/m06-sommerfest/b/schanze.js';
 import { FINALE as M06_FINALE, GEWITTER as M06_GEWITTER } from '../../js/jahr/m06-sommerfest/b/system.js';
 import { MOTIVE } from '../../js/jahr/m09-mosel/b/postkarten.js';
@@ -434,4 +434,52 @@ test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nen
   const sonst = ['js/data.js', 'js/battle.js', 'js/season.js', 'js/clock.js', 'js/stops.js', 'js/screens.js', 'js/map.js', 'js/xmas.js', 'js/ext.js', 'js/online.js', 'js/online-merge.js', 'js/kurs.js', 'js/ticker.js', 'js/quest/draw.js', 'js/quest/missions.js',
     'js/jahr/ui.js', 'js/jahr/muster.js', 'js/jahr/btc.js', 'js/jahr/figuren.js', 'js/jahr/feier.js', 'js/jahr/index.js', 'index.html', 'tools/make_sw.py', 'tools/online-sync.mjs', 'css/jahr.css'];
   for (const f of sonst) assert.doesNotMatch(read(f), />>> jahr:/, f);
+});
+
+// Browser-Prüfung Januar bis Mai: Was erst auf dem Bildschirm auffiel und im Rahmen behoben ist, bleibt behoben.
+test('Browser-Prüfung m01–m05: Texte, Einheiten und Layout-Regeln des Rahmens', () => {
+  const mission = (monat, id) => J.monat(monat).a.missions.find(q => q.id === id);
+  // Ergebnis-Screen: Die Zeile für abgezogene Sats hieß überall „Upgrade gekauft“ (Kartensperre an der Fifth Avenue, Wolf an der Glocke)
+  assert.deepEqual([mission('m01-wallstreet', 'm01-fifth').texts.cost, mission('m01-wallstreet', 'm01-glocke').texts.cost], ['Karte gesperrt', 'Penny-Stocks vom Wolf']);
+  const screens = read('js/screens.js'), view = read('js/quest/view.js');
+  assert.equal(screens.match(/esc\(mission\.texts\?\.cost \|\| 'Upgrade gekauft'\)/g).length, 2, 'beide Ergebnis-Zeilen');
+  // Nubbel: „Ein Ranger …“ und „5 Bäume“ kamen aus dem Bruch
+  const nubbel = mission('m02-alaaf', 'm02-nubbel');
+  assert.match(nubbel.texts.spotted, /^Die Brandwache /);
+  assert.deepEqual(nubbel.objective.unit, ['Nubbel', 'Nubbel']);
+  assert.match(view, /msg\(st\.mission\.texts\?\.spotted \|\| 'Ein Ranger hat/);
+  assert.match(screens, /const u = m\.objective\.unit \|\| \(m\.loot === 'q-sack'/);
+  // Chip im Kampf: „Immobilien:“ nur bei Moshes Anzeige, in Monats-Arenen „Weg:“
+  assert.deepEqual([chipLabel({ id: 'x', jahr: 'm02-alaaf' }), chipLabel({ id: 'schanze' }), chipLabel(null)], ['Weg:', 'Immobilien:', 'Immobilien:']);
+  // Abschluss ohne Belohnung stand als „Alles geschafft: “ mit leerem Ende im Event-Screen (js/jahr/ui.js braucht das DOM: Funktion aus dem Quelltext)
+  const finalLabel = new Function('esc', 'rewardText', `return ${read('js/jahr/ui.js').match(/export const finalLabel = (f => [^\n]+);/)[1]}`)(s => s, () => 'X');
+  assert.deepEqual([{ got: false }, { got: true }, { reward: { sats: 1 }, got: false }, { reward: { sats: 1 }, got: true }].map(finalLabel),
+    ['Wenn alles geschafft ist', 'Alles geschafft', 'Alles geschafft: X', 'Abschluss-Belohnung abgeholt']);
+  // Monate dürfen erst etwas öffnen, wenn der Startbildschirm weg ist (Kater-Screen lag unter dem Splash und war danach „gezeigt“)
+  const app = read('js/app.js');
+  assert.match(app, /busy: \(\) => !jahrStarted \|\| flying/);
+  assert.match(app, /show\('screen-map'\);[^\n]*\n\s*jahrStarted = true;/);
+  // Layout bei 375 px
+  const jahr = read('css/jahr.css'), quest = read('css/quest.css');
+  assert.match(jahr, /\.shop-band \{ position: relative; \}/, 'Shop-Schild hängt am Band, nicht am Bildschirm');
+  assert.match(jahr, /#screen-jahr \.topbar h2, #screen-jahr-sys \.topbar h2 \{[^}]*-webkit-line-clamp: 2/, 'lange Monatsnamen: zwei Zeilen');
+  assert.match(jahr, /\.dex-skins \{[^}]*gap: 24px/, 'Varianten im Dex: Overlays ragen über den Rahmen');
+  assert.match(jahr, /\.dex-skin-row \{[^}]*minmax\(70px, 1\.25fr\)/, 'Name der Variante bricht nicht mitten im Wort');
+  assert.match(jahr, /\.q-screen\.four /, 'vier Rüther und drei Fähigkeiten in einer Zeile');
+  assert.match(view, /classList\.toggle\('four', st\.units\.length === 4\)/);
+  assert.match(quest, /\.q-x \{ flex-wrap: wrap;/, 'Erwischt und Takt nebeneinander liefen aus dem Bild');
+  assert.match(quest, /\.q-por:has\(\+ \.q-por\) \.q-carry\.txt \{ max-width: 54px; \}/, 'Trage-Namen mehrerer Rüther liegen nicht übereinander');
+  assert.match(view, /classList\.toggle\('txt', !u\.item && !!u\.thing\)/);
+  assert.match(read('css/jahr/m01-wallstreet-b.css'), /\.x-wallstreet \{ --skin-inset: -4% -12% -8%; \}/, 'Sakko bleibt im Rahmen der Sammlung');
+  const m04 = read('css/jahr/m04-ostern-b.css');
+  // Trödelalbum: Die Namensspalte fasst bei 375 px elf Zeichen. Längere Wörter tragen ein weiches Trennzeichen (Teil samt Trennstrich ≤ 11),
+  // sonst bricht die Zeile mitten in der Silbe oder das Komma rutscht allein nach unten.
+  const teile = name => name.split(/\s+/).flatMap(w => w.replace(/[\u00AD]/g, '-\u00AD').replace(/-(?!\u00AD|$)/g, '-\u00AD').split('\u00AD'));
+  assert.deepEqual(TROEDEL.filter(s => teile(s.name).some(w => w.length > 11)).map(s => s.name), []);
+  assert.deepEqual(teile('Fenster\u00ADputzmittel, nie'), ['Fenster-', 'putzmittel,', 'nie']);
+  assert.match(m04, /\.m04b-liste \{[^}]*text-align: left/);
+  // Zertifikat (Canvas 720×960): Titelzeile im Papier, Fußzeile auf dem dunklen Rand
+  const zert = read('js/jahr/m03-expo/b/screen.js');
+  assert.match(zert, /'Zertifizierter Rabino Coach', W \/ 2, 626, `700 42px /);
+  assert.match(zert, /Berechtigt zu nichts', W \/ 2, 946,/);
 });

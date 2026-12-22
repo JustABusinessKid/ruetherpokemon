@@ -10,7 +10,7 @@ import b from './probe/welt.js';
 import { setClock } from '../../js/clock.js';
 import { RUETHERS, RUETHER_BY_ID, BOSSES, LINES, bossArt } from '../../js/data.js';
 import { emptySaveV3, catchReward, loadoutFor } from '../../js/progress.js';
-import { createQuest, tick, questSummary, ENEMY_TYPES } from '../../js/quest/engine.js';
+import { createQuest, tick, questSummary, maxUnitsOf, ENEMY_TYPES } from '../../js/quest/engine.js';
 import { makeFighter, makeBoss, createBattle, tick as fight } from '../../js/battle.js';
 import { GEGNER, BOSSE, SPRUECHE, BILD } from '../../js/jahr/figuren.js';
 import { datei } from './hilfe.mjs';
@@ -137,7 +137,9 @@ test('Mission mit allen fünf Rüthern: mission.units hebt die Grenze von drei a
   for (let i = 0; i < 100; i++) tick(st, 50);
   assert.equal(st.over, false);
   // die Ansicht reicht mission.units durch, der Rahmen erlaubt die Team-Wahl bis fünf
-  assert.match(readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), /maxUnits: coop \? COOP\.MAX_UNITS : Math\.min\(5, Math\.max\(1, m\?\.units \| 0\) \|\| 3\)/);
+  // (der alte Ausdruck „Math.max(1, m?.units | 0) || 3“ ergab ohne units 1: Im Browser lief jede Mission ohne units mit einem einzigen Rüther)
+  assert.match(readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), /maxUnits: coop \? COOP\.MAX_UNITS : maxUnitsOf\(m\)/);
+  assert.deepEqual([undefined, {}, { units: 0 }, { units: 1 }, { units: 4 }, { units: 5 }, { units: 9 }].map(maxUnitsOf), [3, 3, 3, 1, 4, 5, 5]);
   assert.deepEqual(J.teamRule(a.events[1].missions['m99-tisch']), { min: 1, max: 5, exclude: [], fixed: null, hint: '' });
   assert.equal(a.missions.find(q => q.id === 'm99-tisch').units, 5);
 });

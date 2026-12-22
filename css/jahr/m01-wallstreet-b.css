@@ -1,7 +1,7 @@
 /* Rüther GO × Wall Street: Stile von Agent B (Welt). Nur Klassen mit dem Präfix .m01b-, Varianten .x-<variante> und Regeln unter body[data-jahr~="m01-wallstreet"]. */
 
 /* ---------- Wall-Street-Rüther: Kragen, Krawatte, Hosenträger und Sakko UNTER dem echten Gesicht (das Bild füllt nur seine unteren 8 Zeilen) ---------- */
-.x-wallstreet { --skin-inset: -4% -12% -20%; }
+.x-wallstreet { --skin-inset: -4% -12% -8%; } /* unten nur knapp über den Rahmen: mit -20% lag das Sakko in der Sammlung auf der Zeile darunter */
 .x-wallstreet::before { background-image: url(../../art/jahr/m01-wallstreet/b/skin-wallstreet.png); }
 
 /* ---------- Deko im Januar ---------- */

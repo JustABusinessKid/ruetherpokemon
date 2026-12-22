@@ -1244,10 +1244,13 @@ $('#screen-advent .x-gifts').addEventListener('click', () => { sfx.play('click')
 // Event-Screen → Mission (Team-Wahl oder feste Besetzung) → Quest-Screen → Ergebnis → Event-Screen. Wie die großen Missionen: ohne Haunebu,
 // ohne Flug. questRun.event = { kind: 'jahr', id, mission, def }.
 const JAHR_BUSY = ['screen-battle', 'screen-catch', 'screen-quest', 'screen-duel', 'screen-onboarding', 'screen-questteam', 'screen-questresult'];
+// Erst wenn der Startbildschirm weg ist, dürfen die Monate etwas öffnen: Der Sekundentakt lief schon unter dem Splash, ein System öffnete
+// dort seinen Screen (Kater am Aschermittwoch), und der Start schaltete danach auf die Karte zurück. Der Merker „einmal gezeigt“ stand da schon.
+let jahrStarted = false;
 const jahr = createJahr({
   el: $('#screen-jahr'), sysEl: $('#screen-jahr-sys'), banner: $('#jahr-banner'), entry: $('.jahr-entry'),
   getSave: () => save, persist, toast, sfx, haptic, show, current: () => current, xp: gainXp, online,
-  busy: () => flying || !!$('.flight') || JAHR_BUSY.includes(current),
+  busy: () => !jahrStarted || flying || !!$('.flight') || JAHR_BUSY.includes(current),
   pos: () => (pos ? { lat: pos.lat, lon: pos.lon, real: !locator.isFake } : null),
   onMission: openJahrMission, onArena: id => openJahrArena(id), changed: afterChange,
   // Fundament 2: BTC-Kurs, Charter-Haunebu, Effekte, Geburtstag
@@ -1869,4 +1872,5 @@ setTimeout(() => {
   setTimeout(() => $('#splash').remove(), 400);
   if (!save.profile) { onboarding.start({ profileOnly: save.seen.onboarding || save.box.length > 0 }); show('screen-onboarding'); }
   else { if (!resumeSummon()) show('screen-map'); online.syncNow().then(() => online.fetchState()); newsCheck(); } // Karte mit Tagescheck
+  jahrStarted = true;
 }, CONST.SPLASH_MS);

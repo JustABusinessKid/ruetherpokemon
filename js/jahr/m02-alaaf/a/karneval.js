@@ -234,12 +234,13 @@ export const nubbel = {
   ...EVENT, id: 'm02-nubbel', name: 'Nubbelverbrennung', place: 'Im Veedel, Veilchendienstag kurz vor Mitternacht', theme: 'm02-veedel', timeMs: 300_000, dark: true, sight: 1.5,
   fire: { spread: 9000, r: 3, boost: 0.4, boostR: 2.5, douse: true, art: A('q-nubbel') },
   takt: { a: 12_000, b: 8000, at: [22, 20], label: 'Die Anklage wird verlesen' },
-  objective: { type: 'ignite', label: 'Alle fünf Nubbel zugleich brennen lassen', art: A('q-nubbel') },
+  objective: { type: 'ignite', label: 'Alle fünf Nubbel zugleich brennen lassen', art: A('q-nubbel'), unit: ['Nubbel', 'Nubbel'] },
   intro: 'Wer hat drei Kränze nicht bezahlt? Wer hat das Kamelle-Lager leergeräumt? Wer hat den Zoch gekapert? Der Nubbel. Solange die Strohpuppen hängen, steht die Schuld der ganzen Session im Raum, und der Trauerredner hat eine sehr genaue Liste. Also brennen heute Nacht alle fünf Nubbel im Veedel: zwei an den Kneipen, drei auf dem Platz. Vor Mitternacht.',
   hint: 'Anzünden dauert 3 s. Die Brandwache bemerkt ein Feuer nach 5 s, läuft hin und löscht es: Es zählt nur, wenn alle fünf zugleich brennen. Die drei Nubbel auf dem Platz stecken sich nach ein paar Sekunden gegenseitig an, Dosenbier daneben beschleunigt das. Während die Anklage verlesen wird, schaut die Trauergemeinde zum Redner. Die Kirchenglocke lockt die Brandwache weg.',
   texts: {
     success: 'Fünf Nubbel brennen, die Trauergemeinde heult, der Redner streicht seine Liste durch. Drei Kränze, ein Lager, ein Zoch: alles dem Nubbel sein Schuld. Die Familie ist unschuldig. Bis zur nächsten Session.',
     fail: 'Die Nubbel hängen noch. Und die Liste auch.',
+    spotted: 'Die Brandwache hat das Feuer gesehen und kommt löschen. Weg da!',   // sonst meldet die Ansicht „Ein Ranger …“ (Feuer im Bruch)
     time: 'Mitternacht. Aschermittwoch. Die Nubbel hängen noch, und der Redner liest jetzt die Liste mit Namen vor.',
   },
   legend: {

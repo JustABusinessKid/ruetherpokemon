@@ -186,6 +186,7 @@ export const glocke = {
   texts: {
     success: 'BIMM. BIMM. BIMM. Viktor läutet die Glocke der New Yorker Börse, und unten auf dem Parkett bleibt alles stehen. Konfetti aus Aktienzertifikaten regnet auf die Broker. Hildegard ruft von der Tür: „Junge! Schön gemacht. Jetzt wird gegessen.“ Der Handel beginnt eine Minute zu spät. Zum ersten Mal riecht es hier nach etwas anderem als Geld.',
     fail: 'Die Glocke schweigt. Viktor steht wieder nur davor.',
+    cost: 'Penny-Stocks vom Wolf',   // Zeile im Ergebnis für die 500 Sats je Gespräch mit dem Wolf
     thrown: 'Die Security bringt euch hinaus. Viktor ruft: „Ich komme wieder! Ich stand hier schon mal!“',
   },
   things: { schluessel: { art: 'q-key', label: 'Balkonschlüssel' }, zertifikate: { art: `${A}q-zertifikat`, label: 'Zertifikate' } },

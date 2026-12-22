@@ -136,6 +136,9 @@ export const bossHitMs = atk => { const h = BOSS_HIT[atk.fx]; return (typeof h =
 export const satsZeile = (arena, lost, won) => (won && arena.refund != null
   ? `Zurückgeholt: +${fmt(Math.round(lost * (1 + arena.refund)))} Sats${arena.refund > 0 ? ` (${Math.round(arena.refund * 100)} % Rendite)` : ''}`
   : `Weg: ${fmt(lost)} Sats.${!won && arena.refund != null ? ' Ein Sieg hätte sie zurückgeholt.' : ''}`);
+// Chip unter dem Timer, solange eine Attacke Sats genommen hat: „Immobilien:“ gehört zu Moshes Anzeige. In den Monats-Arenen (Möwe,
+// Lambo-Guru, Sachbearbeiterin …) stand derselbe Text; dort heißt es jetzt wie in der Zeile des Overlays „Weg:“.
+export const chipLabel = arena => (arena?.jahr ? 'Weg:' : 'Immobilien:');
 // <<<
 // Wisch = Ausweichen, sobald der Finger SWIPE_PX weit gezogen ist, in jede Richtung (schon beim Ziehen, nicht erst beim Loslassen);
 // darunter ist es ein Tipp. Rückgabe: Richtung der Ausweich-Animation oder null
@@ -345,7 +348,7 @@ export function createBattleScreen({ el, onEnd, onResult, onEvent }) {
   // Investment-Code (v12): Chip unter dem Timer zählt beim Einschlag hoch, die Immobilie schwebt zweizeilig mittig bei mir
   // (--fx-info-me-y: weicht Christian und Micha aus, z 6 unter Reitern und echten Gesichtern)
   function setChip() {
-    satsChip.innerHTML = `<span>Immobilien: </span><span>−${fmt(shownLost)} Sats</span>`;
+    satsChip.innerHTML = `<span>${chipLabel(ctx.arena)} </span><span>−${fmt(shownLost)} Sats</span>`;
     satsChip.classList.toggle('hidden', !shownLost);
     anim(satsChip, 'bump', 200);
   }

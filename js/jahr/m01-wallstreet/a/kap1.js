@@ -154,6 +154,7 @@ export const fifth = {
   texts: {
     success: 'Fünf Tüten stehen im Hotelzimmer, ausgepackt wird keine davon. Ramona legt sich aufs Bett: „Feierabend.“ Christian rechnet auf dem Flur aus, wie viele Bitcoin das gewesen wären. Er braucht dafür den Taschenrechner und einen Stuhl.',
     fail: 'Im Hotelzimmer stehen zu wenige Tüten.',
+    cost: 'Karte gesperrt',   // Zeile im Ergebnis für die 400 Sats je Kartensperre (sonst „Upgrade gekauft“)
     time: 'Die Läden machen zu. „Feierabend!“, ruft der Verkäufer. Ramona hasst es, wenn andere das sagen.',
   },
   things: { tuete: { art: `${A}q-tuete`, label: 'Tüte', slow: 0.85 } },

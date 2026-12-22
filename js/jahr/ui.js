@@ -24,6 +24,10 @@ export function rewardText(rw) {
   return out.join(' · ');
 }
 
+// Kopfzeile des Abschlusses im Event-Screen. Ein Abschluss ohne Belohnung (nur Text, Januar und März) stand als „Alles geschafft: “ mit
+// leerem Ende da.
+export const finalLabel = f => (f.reward ? (f.got ? 'Abschluss-Belohnung abgeholt' : `Alles geschafft: ${esc(rewardText(f.reward))}`) : f.got ? 'Alles geschafft' : 'Wenn alles geschafft ist');
+
 // env: { el, sysEl, banner, entry, getSave, persist, toast, sfx, haptic, show(screenId), current(), xp, busy, online, pos,
 //        onMission(id), onArena(id), changed() (nach Buchungen: Erfolge prüfen, speichern),
 //        Fundament 2: kurs() (roher BTC-Stand), onCharter(id) (Charter-Flug starten), fx: { regen, feuerwerk }, gebBanner, gebProfil (Elemente) }
@@ -64,7 +68,7 @@ export function createJahr(env) {
       ${v.chapters.map(c => `${c.title ? `<h3 class="section-title">${esc(c.title)}${c.got ? ` ${ico('trophy', 'ico-in')}` : ''}</h3>` : ''}
         ${c.text ? `<p class="hint">${esc(c.text)}</p>` : ''}${c.missions.map(q => missionCard(c, q)).join('')}
         ${c.reward ? `<p class="jahr-prize${c.got ? ' got' : ''}">${c.got ? 'Kapitel-Belohnung abgeholt' : `Kapitel-Belohnung: ${esc(rewardText(c.reward))}`}</p>` : ''}`).join('')}
-      ${v.final ? `<p class="jahr-prize final${v.final.got ? ' got' : ''}">${v.final.got ? 'Abschluss-Belohnung abgeholt' : `Alles geschafft: ${esc(rewardText(v.final.reward))}`}${v.final.text ? `<span class="sub">${esc(v.final.text)}</span>` : ''}</p>` : ''}
+      ${v.final ? `<p class="jahr-prize final${v.final.got ? ' got' : ''}">${finalLabel(v.final)}${v.final.text ? `<span class="sub">${esc(v.final.text)}</span>` : ''}</p>` : ''}
     </div>`;
   const arenaHtml = a => {
     const save = getSave(), level = save.arenaLevels[a.id] || 1, mastered = !!save.arenaMastered[a.id], ids = a.bosses || [a.boss];
