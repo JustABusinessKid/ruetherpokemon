@@ -158,10 +158,9 @@ test('Unter Kronen und Schirmen: Figuren nahe der Gruppe werden über der Deck-E
 // ---------- 7 Sackgassen ----------
 test('Dresscode am ersten Abend: Die Tür sagt, wo es eine Hose gibt, und die Leihhose öffnet sie', () => {
   for (const o of ['la-sal', 'sa-prunera']) {
-    const T = spiel({ zeit: '18:40' }); assert.equal(T.welt.darfDurch(o), false); assert.ok(T.welt.blatt.wahl.some(q => /Laden in der Lobby/.test(q.text)), 'kaufen');
+    const T = spiel({ zeit: '19:20' }); assert.equal(T.welt.darfDurch(o), false); assert.ok(T.welt.blatt.wahl.some(q => /Laden in der Lobby/.test(q.text)), 'kaufen');
     T.waehle(/Leihhose/); assert.equal(T.s().an.beine, 'gastro-leihhose'); T.welt.zu(); assert.equal(T.welt.darfDurch(o), true);
-    const U = spiel({ zeit: '18:40' }); U.welt.stelle({ gib: { 'zimmer-hose': 1 } }); U.welt.darfDurch(o); U.waehle(/Lange Hose anziehen/); U.welt.zu(); assert.equal(U.welt.darfDurch(o), true, 'eigene Hose aus der Tasche');
-    U.welt.stelle({ zeit: '18:41' });
+    const U = spiel({ zeit: '19:20' }); U.welt.stelle({ gib: { 'zimmer-hose': 1 } }); U.welt.darfDurch(o); U.waehle(/Lange Hose anziehen/); U.welt.zu(); assert.equal(U.welt.darfDurch(o), true, 'eigene Hose aus der Tasche');
   }
 });
 test('Keine Tür ohne Ausweg: zwei Urlaubstage lang, jede halbe Stunde, jeder Ort mit Regel, in jedem Zustand', () => {
@@ -233,4 +232,9 @@ test('Programm „Hin“ führt genau dorthin, wo man mitmachen kann; was gerade
 });
 test('Bett: Wer ausschläft, wacht erst zum Frühstück auf', () => {
   const T = spiel({ ort: ZIMMER, zeit: '22:00' }), tag = T.welt.lage.tag; T.welt.punkt('zimmer-bett'); T.waehle(/Ausschlafen/); assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit], [tag + 1, '07:30']);
+});
+test('An der Schlange vorbei: Ein Blatt fragt vorher; anstellen oder mit den Folgen durchgehen', () => {
+  const neu = () => { const T = spiel({ x: 54, y: 47, zeit: '18:32' }); T.welt.stelle({ gib: { 'zimmer-hose': 1 } }); T.welt.benutze('zimmer-hose'); return T; };
+  const T = neu(); T.welt.reiseNach('la-sal'); T.vor2(4); assert.match(T.welt.blatt.text, /stehen an|steht schon an/); assert.equal(T.karte(), 'out'); T.waehle(/Hinten anstellen/); assert.equal(T.welt.akt?.id, 'gastro-anstehen');
+  const U = neu(), r = U.s().ruf.personal || 0; assert.equal(U.welt.darfDurch('la-sal'), false); U.waehle(/Einfach durchgehen/); U.vor2(5); assert.equal(U.karte(), 'la-sal'); assert.equal(U.s().ruf.personal, r - 2);
 });

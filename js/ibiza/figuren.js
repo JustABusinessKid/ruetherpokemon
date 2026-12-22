@@ -439,6 +439,8 @@ export function gastRueck(W, L, n = 1) {
   const D = dienst(W, Q, L), { idx, gast } = reihe(W, Q, L), g = Q.glieder.find(x => idx.get(x.E) === gast + n);
   W.gast.a = g ? D.get(g.E).a + 1 : L.ms; Q.pos = null;
 }
+// Wie viele stehen gerade in dieser Schlange (ohne die Gruppe)?
+export function inReihe(W, L, id) { const Q = W.schlangen.get(id); return Q ? reihe(W, Q, L).idx.size : 0; }
 // Wer steht direkt vor und hinter der Gruppe? → { vor, hinter } (Figuren oder null)
 export function nachbarn(W, L) {
   const Q = W.gast && W.schlangen.get(W.gast.q), out = { vor: null, hinter: null };

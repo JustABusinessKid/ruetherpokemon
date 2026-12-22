@@ -207,7 +207,7 @@ export default {
     { id: 'gastro-sp-saeule', ort: 'sa-prunera.tische-ost', platz: 'geraet', was: 'infosaeule', name: 'Infosäule', zeichen: 'frage', klein: true, tun: { album: 'gastro-buffet' } },
   ],
   aktivitaeten: {
-    'gastro-anstehen': { form: 'anstehen', name: 'Anstehen vor dem La Sal', text: 'Hinten anstellen. Vorn steht, wer um Viertel vor sechs da war.', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', min: 2, ruf: 'personal',
+    'gastro-anstehen': { form: 'anstehen', name: 'Anstehen vor dem La Sal', text: 'Hinten anstellen. Vorn steht, wer um Viertel vor sechs da war.', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', min: 2, ruf: 'personal', vorbei: { raum: 'la-sal', wenn: [{ zeit: ANSTURM, einmal: 'gastro-dran', ruf: { personal: { bis: 9.99 } } }] },
       dran: { wirkung: { einmal: 'gastro-dran', zustand: { 'gastro-frisch': 60 }, laune: 3, tagebuch: 'Vor dem La Sal angestanden. Und drangekommen.', versetze: { ort: 'la-sal.tische-fenster', platz: 'tuer' } }, sagt: 'Du bist dran. Guten Appetit.' },
       vor: { plaetze: 3, chance: { basis: 0.25, zustand: { 'gastro-mutig': 0.2, betrunken: -0.1, 'gastro-schluckauf': -0.15 }, ruf: { personal: 0.02 } },
         gut: { sagt: 'Drei Plätze weiter vorn. Keiner sagt etwas. Hildegard schaut.', wirkung: { ruf: { familie: -1 }, merkeBei: { 'familie-hildegard': { vorgedraengelt: '+1' } } } },

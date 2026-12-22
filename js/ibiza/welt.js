@@ -210,6 +210,17 @@ export function createWelt(env0) {
     oeffneRede({ id: `tuer:${id}`.slice(0, 48), name: fig?.def.name || Wege.nameVon(id, S()), gesicht: fig?.def.gesicht, bild: fig?.def.bild, ohneMerk: true, rede: [{ sagt: z.grund, wahl: [...l.map(({ wohin, ...o }) => (wohin ? { ...o, weiter: 'wohin' } : o)), { text: 'Schon gut' }] },
       ...(w ? [{ id: 'wohin', nur: true, sagt: 'Jetzt offen ist:', wahl: [...w.wohin.map(o => ({ text: `${Wege.nameVon(o, S())} (${Wege.zeitText(o, k)})`, wirkung: { kennt: Wege.planOrt(o, S())?.ort || o, reise: o } })), { text: 'Schon gut' }] }] : [])] });
   }
+  // Vor der Tür steht eine Schlange, und daran vorbeizugehen hat Folgen (vorbei an der Aktivität anstehen): Dann fragt ein Blatt, bevor es passiert
+  let vorbeiAn = null;
+  function schlangeFragt(raum) {
+    const k = kx(), A = [...K.REG.aktivitaeten.values()].find(x => x.vorbei?.raum === raum && K.gilt(x.vorbei.wenn, k)), n = A && W ? F.inReihe(W, L, A.schlange) : 0;
+    if (!A || !n || akt || karteId === raum) return false;
+    if (vorbeiAn === `${raum}:${L.tag}`) { vorbeiAn = null; return false; }
+    oeffneRede({ id: `tuer:${raum}`, name: Wege.nameVon(raum, S()), ohneMerk: true, rede: [{ sagt: n === 1 ? 'Einer steht schon an. Er hat euch gesehen.' : `${n} Leute stehen an. Alle schauen, ob ihr das auch seht.`, wahl: [
+      { text: 'Hinten anstellen', ...(orte.has(A.ort) ? { tun: { aktivitaet: A.id } } : { wirkung: { reise: A.ort } }) },
+      { text: 'Einfach durchgehen', wirkung: () => { vorbeiAn = `${raum}:${L.tag}`; reiseNach(raum); } }, { text: 'Schon gut' }] }] });
+    return true;
+  }
   // Bereiche mit dicht: true (Zimmertür, Sauna): Wer die Regel nicht erfüllt, kommt nicht hinein und steht wieder davor
   function dichtSchritt(k) {
     const u = fuehrer();
@@ -512,6 +523,7 @@ export function createWelt(env0) {
       ortNeu(); sichern(); dann?.();
     } else {
       if (n.karte !== 'out' && !K.zugang(n.karte, kx()).ok) { reise = null; if (blatt?.art === 'reise') zeige(null); return void darfDurch(n.karte); }
+      if (n.karte !== 'out' && schlangeFragt(n.karte)) { reise = null; return; }
       landung = S().ort = { karte: n.karte, x: n.x0, y: n.y0 }; env.persist?.(); env.versetze?.(landung);
     }
   }
@@ -760,7 +772,7 @@ export function createWelt(env0) {
     if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(s, 'massage');
     const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id));
     if (weg && !neu.length && !k.meld.some(m => m.text)) sag(`${Zu(weg).name}: vorbei.`, 2000);
-    const stoert = warten && !warten.schlange && neu.find(id => rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, nass, betrunken)
+    const stoert = warten && !warten.schlange && neu.find(id => id !== 'nass' && rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, betrunken); nass trocknet beim Sitzen
     if (stoert) wartenAus();
   }
   function erinnere(s) { // Programmpunkte, die man sich gemerkt hat: zehn Minuten vorher
@@ -893,7 +905,24 @@ export function createWelt(env0) {
     } else if (e.art === 'ruft' && e.text) maleBlase(g, x0, y0 - 30 - Math.min(1, k * 6) * 6, e.text);
   }
   const hopst = p => fx.some(e => e.art === 'jubelt' && e.karte === karteId && Math.hypot(e.x - p.x, e.y - p.y) <= e.r);
-  const DURCH = 8;
+  const DURCH = 7;
+  // Wo draußen etwas über den Köpfen hängt (Kronen, Schirme, Segel): einmal aus der gröbsten Stufe der Deck-Ebene gelesen, vier Punkte je Feld.
+  // Nur dort muss eine Figur doppelt gezeichnet werden. Ohne Bilder (Tests) oder bis sie da sind, gilt überall „darunter“
+  let dach = null;
+  function dachLaden() {
+    const B = env.karten.out?.bake;
+    if (dach || typeof document === 'undefined' || !B) return;
+    const G0 = W.N.G.out, w = G0.w * 4, h = G0.h * 4;
+    dach = { w, h, a: null };
+    Promise.all([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => new Promise(res => { const im = new Image(); im.onload = () => res([im, x, y]); im.onerror = () => res(null); im.src = `${B.dir}/top-3-${x}-${y}.webp?v=${B.v}`; }))).then(l => {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), q = c.getContext('2d', { willReadFrequently: true });
+      for (const z of l) if (z) q.drawImage(z[0], z[1] * 512, z[2] * 512);
+      const d = q.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+      for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 60 ? 1 : 0;
+      dach.a = a;
+    }).catch(() => {});
+  }
+  const unterDach = p => { if (!dach?.a) return true; const x = Math.floor(p.x * 4), y = Math.floor((p.y - 0.3) * 4), at = (a, b) => dach.a[(y + b) * dach.w + x + a]; return !!(at(0, 0) || at(-2, -1) || at(2, -1) || at(0, -3)); };
   // Goldene Punkte am Boden zeigen den Weg zum gewählten Ziel (Hotelplan: „Weg zeigen“, Ankunft)
   function maleWegweiser(g, TILE, t) {
     const ort = S().flags['ziel-ort'], u = fuehrer();
@@ -967,7 +996,7 @@ export function createWelt(env0) {
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
       const u = fuehrer(), api = { img: v.img, faceFrame: v.faceFrame };
       // Kronen und Schirme um die Gruppe werden durchscheinend: Wer darunter sitzt, ist noch einmal halb zu sehen (nur nicht über den echten Gesichtern der Gruppe)
-      if (karteId === 'out' && u) { let n = 0; g.globalAlpha = 0.55; for (const o of gezeigt) if (Math.hypot(o.p.x - u.x, o.p.y - u.y) < DURCH && v.st.units.every(q => { const z = v.upos(q); return Math.abs(z.x - o.p.x) > 1.05 || o.p.y - z.y > 1.7 || z.y - o.p.y > 1; }) && n++ < 60) F.male(g, o.fig, o.p, o.p.x * TILE, o.p.y * TILE + 12, t, api, US); g.globalAlpha = 1; }
+      if (karteId === 'out' && u) { dachLaden(); let n = 0; g.globalAlpha = 0.55; for (const o of gezeigt) if (Math.hypot(o.p.x - u.x, o.p.y - u.y) < DURCH && unterDach(o.p) && v.st.units.every(q => { const z = v.upos(q); return Math.abs(z.x - o.p.x) > 1.05 || o.p.y - z.y > 1.7 || z.y - o.p.y > 1; }) && n++ < 36) F.male(g, o.fig, o.p, o.p.x * TILE, o.p.y * TILE + 12, t, api, US); g.globalAlpha = 1; }
       if (echt >= zeichenAb) { zeichenAb = echt + 300; zeichenL = Zei.platziere(Zei.auswahl(punkteJetzt(), u, kx()), v.st.units.map(q => v.upos(q))); }
       if (!blatt || unterwegs()) for (let i = zeichenL.length - 1; i >= 0; i--) { const q = zeichenL[i]; if (q.x > view.x0 && q.x < view.x1 && q.y > view.y0 && q.y < view.y1) Zei.male(g, q, q.x * TILE, q.y * TILE, t); }
       const erstes = blatt ? null : zeichenL.find(q => q.stufe === 'voll' && q.d < 2.6); // das nächste hat einen Namen
@@ -1032,8 +1061,9 @@ export function createWelt(env0) {
   function darfDurch(target) {
     if (!ORTE[target] && !K.REG.orte.has(target)) return true;
     const z = K.zugang(target, kx());
-    if (!z.ok) { ziel = null; reise = null; tuerZu(target, z); }
-    return z.ok;
+    if (!z.ok) { ziel = null; reise = null; tuerZu(target, z); return false; }
+    if (schlangeFragt(target)) { ziel = null; reise = null; return false; }
+    return true;
   }
   function missionEnde(id, summary) { const k = kx(), r = K.missionEnde(id, summary, k); fertig(k); env.persist?.(); return r; }
   // Zum Testen stellen: { zeit: '18:30', tag: 'sa', wetter: 'regen', werte: { pegel: 70 }, gib: { dosenbier: 3 }, band: 'gold', flag: {…}, neu: true,

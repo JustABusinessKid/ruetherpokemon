@@ -169,8 +169,9 @@ jeder Neustart sehen dieselbe Welt. Das Wetter bleibt an der echten Uhr (`js/que
 Ein Schauer mit Ablaufen dauert etwa einen halben Urlaubstag, danach gilt 25 echte Minuten „nach der Flut“.
 
 **Schlafen und die eigene Uhr.** Wer schläft (Wirkung `schlafe`), beendet seinen Urlaubstag sofort: Die eigene Uhr springt auf 05:30
-des nächsten Tags, die Nacht wirkt (Kater, Erholung), und die eigene Uhr ist der gemeinsamen danach voraus (`stand.vor`). Nach zehn
-echten Minuten Pause gilt wieder die gemeinsame Uhr. Was zwei Spieler teilen (reservierte Liegen), rechnet deshalb in echter Zeit.
+des nächsten Tags, die Nacht wirkt (Kater, Erholung), und die eigene Uhr ist der gemeinsamen danach voraus (`stand.vor`). Dasselbe tun
+Warten, der Weg über den Plan und die Anreise. In einer Pause ab zehn echten Minuten bleibt die eigene Uhr stehen, bis die gemeinsame
+aufgeholt hat; zurück springt sie nie. Was zwei Spieler teilen (reservierte Liegen), rechnet deshalb in echter Zeit.
 
 **Urlaubsgefühl (4).** Sieben Größen von 0 bis 100 statt einer Zahl: `satt`, `pegel`, `sonne`, `erholung`, `laune`, `nass`, `kater`.
 Sie laufen mit der Urlaubszeit (auch während die App zu war, höchstens vier Stunden nachgeholt), beeinflussen sich (voller Magen
@@ -622,9 +623,10 @@ Figur daneben (mit `mit` oder `zusammen` ist das die Begleitung). Die eigenen R�
 
 ### (13) Bedienung
 
-Oben links: Wochentag, Urlaubszeit, Phase bzw. Themenabend, Wetter, Ort (im Fahrzeug mit dessen Namen und dem Knopf „Aussteigen“),
-aktive Zustände. Unten links: Tasche (Dinge benutzen, Kleidung an und aus, Bändchen), Tagebuch (Größen, Zustände, Ruf, heute und
-gestern), Album (Sammlungen), Test. Gespräch, Karte, Aktivität, Platz, Fahrzeug und Mission erscheinen als Blatt unten. Pakete bauen
+Oben links: Wochentag, Urlaubszeit, Phase bzw. Themenabend (oder rot, was gerade ungeplant los ist), Wetter, der nächste Programmpunkt, Ort (im
+Fahrzeug mit dessen Namen und dem Knopf „Aussteigen“), die zwei wichtigsten Zustände und die Zahl der übrigen. Unten: Heute (Programm, Warten),
+Plan, Umschauen, Tasche (Dinge benutzen, Kleidung an und aus, Bändchen), Mehr (Tagebuch, Album, Befinden, Abreisen, Test). Näheres: „Bedienung und
+Spielfluss“. Gespräch, Karte, Aktivität, Platz, Fahrzeug und Mission erscheinen als Blatt unten. Pakete bauen
 keine eigene Oberfläche; fehlt etwas, Notausgang (unten). Eigene CSS nur für eigene Bilder: `css/ibiza/<paket>.css`, Klassen
 `.iw-<paket>-…`.
 
@@ -763,6 +765,7 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 | Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
 | Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
 | Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe); `strand-stufe` (Vertrag aus Moshes Seminar: 1 Bronze, 2 Silber, 3 Gold) |
+| Merker der Bedienung | `ziel-ort` (Wegweiser), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 
@@ -1002,13 +1005,51 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Die ins Kartenbild gebackenen Gäste (Restaurants, Bars, Theater) sitzen rund um die Uhr da. Das sieht nur, wer über die
   Schließzeit drinnen bleibt; ändern ließe es sich nur mit neuem Backen.
-- Unter Bäumen und Sonnenschirmen sind Figuren schlecht zu sehen (die eigene Gruppe scheint durch, die anderen nicht).
+
+## Bedienung und Spielfluss
+
+Nach der Zusammenführung aus zwei am Stück gespielten Urlaubstagen entstanden. Code: `zeichen.js`, `zustand.js`, `wege.js` (alle ohne DOM), Laufzeit in
+`welt.js`, Blätter in `ui.js`, Inhalte im Paket `ankunft` (`js/ibiza/ankunft/`, ohne eigenes CSS und eigene Grafik). Tests: `test/ibiza-welt/bedienung.test.mjs`.
+
+**Zeichen (`zeichen.js`).** Die Art einer Stelle folgt aus ihren Daten (`tun`, Aktivität, Karte, `zeichen`): Mission, Reden, Bestellen, Essen, Kaufen, Nehmen,
+Hinsetzen, Hinlegen, Tür, Ausprobieren, Fahren, Ansehen. Ein Punkt darf sie mit `art` selbst nennen; `geheim: true` heißt: verrät sich nicht. Höchstens
+fünf große Zeichen, die nächsten zuerst (wofür man herkommt, geht vor Kleinkram), dahinter Punkte; gleiche Stationen nur einmal groß. Grau und
+durchgestrichen = geht gerade nicht, goldene Ecke = noch nie benutzt, blass = bekannt (`stand.gesehen`). Motive, Funde, WLAN: ein Glitzern ab vier Feldern,
+für alle gleich. Punkte mit `wenn: { ereignis }` sieht man von Weitem, solange es läuft. Zeichen liegen nie auf einem Gesicht der Gruppe.
+
+**Zustände (`zustand.js`).** Jeder Zustand braucht dort einen Satz (was, wodurch, was hilft); ein Test verlangt ihn, das Paket `missionen` darf stattdessen
+`erklaert: 'Text'` am Zustand setzen. `rang` ordnet nach Wichtigkeit. Beginn: ein Satz und ein Zeichen über der Gruppe; Schlechtes meldet auch sein Ende.
+`HEILT` macht wahr, was als Hilfe dasteht (Dusche, Bad, Massage, Hinlegen, Trinkgeld, Reiseapotheke).
+
+**Wege (`wege.js`).** `PLAN` = 52 Orte des Hotelplans. Auf dem Plan steht ein Ort nach Besuch, Hinweis (Wirkung `kennt`), Blick ins Programm oder im
+Vorbeifahren mit dem Zug (`stand.kennt`). „Hinlaufen“: Die Gruppe geht ihren Weg wirklich, auch durch Türen, viermal so schnell wie die Uhr; die eigene Uhr
+läuft mit. „Weg zeigen“ legt goldene Punkte. Bummelzug: sechs Haltestellen (`HALTE`). Zwei Golfwagen (Fahrzeuge). Wirkung `reise: '<ort>'`.
+
+**Warten.** `warte: 60` oder `warte: { bis: '18:30' }`; im Programm „Bis: …“ auf Bank, Liege oder am Tresen (sonst geht die Gruppe erst dorthin). Eine
+Urlaubsstunde dauert fünf Sekunden, jede Minute findet statt. Hunger, Sonnenbrand und Gespräche unterbrechen. In der Schlange läuft die Zeit mit „Warten“
+24-fach; höchstens dreimal passiert etwas (`vorfaelle: [{ id, wer: 'vor' | 'hinter', figur, ab, wenn, sagt, wahl }]` am Paket, Wirkung `schlange: ±n`).
+
+**Gedränge.** Liegt mehreres unter dem Finger, fragt ein Blatt mit Gesicht und Name, Benannte zuerst; genau getroffen geht direkt. „Umschauen“ (auch ein Tipp
+auf die eigene Gruppe) nennt Leute und Stellen ringsum, drinnen auch weiter hinten.
+
+**Auswege.** Jede abgewiesene Tür, Karte und Aktivität öffnet ein Gespräch mit mindestens einem Ausweg (`auswege`): warten, anstellen, Leihhose oder Laden,
+abtrocknen, Rezeption, was jetzt offen hat. Ein Test geht zwei Tage lang jede halbe Stunde alle Orte durch. Neue Zugangsregeln brauchen dort nur etwas, wenn
+der allgemeine Ausweg nicht passt. `vorbei: { raum, wenn }` an einer Aktivität `anstehen`: Vor dem Vorbeigehen wird gefragt.
+
+**Kronen, Wege.** Figuren unter Kronen, Schirmen und Segeln werden im Umkreis von sieben Feldern halb durchsichtig darübergezeichnet (nur wo die Deck-Ebene
+etwas hat). Gäste mit Tag `gast` bummeln zwischendurch zu einem Ort in der Nähe und zurück; ihr Platz bleibt ihrer. Mittags sind rund 55 statt 22 unterwegs.
+
+**Ankunft.** `anreise: { zeit, ort, wirkung }` am Paket läuft einmal vor dem ersten Betreten (`welt.anreise()`, `js/app.js`): Shuttle, Rezeption (Bändchen,
+Karte, Plan), Zimmer, Jörg, Programm. Überspringbar. Alte Stände beginnen nicht von vorn.
+
+**Doppelgänger.** Trifft ein Rüther der Gruppe seine Weltfigur, sagen beide etwas (Wirkung `sprich: { wer, sagt }`), jeden Tag etwas anderes; „Die zwei kurz
+allein lassen“ hat einmal am Tag eine Folge (`ankunft/doppelt.js`).
 
 ## Offen im Rahmen
 
 - Zwei-Spieler-Plätze sind gegen den echten Bus nicht geprüft (lokal ist die Online-Welt aus), nur der Merge im Test.
 - Die Geräuschkulisse ist nur per Test belegt (die Welt meldet die richtigen Daten an `js/audio.js`); gehört hat sie noch niemand.
-- Wer schläft, ist der gemeinsamen Uhr bis zur nächsten Pause voraus und sieht in dieser Zeit einen anderen Urlaubstag als der
+- Wer schläft oder wartet, ist der gemeinsamen Uhr bis zur nächsten Pause voraus und sieht in dieser Zeit einen anderen Urlaubstag als der
   andere Spieler (Ereignisse, Wochentag). Geteilte Plätze stimmen trotzdem (echte Zeit).
 - Im Gedränge (mehr als 160 Figuren im Bild) weichen Figuren einander nicht aus. Örtliche Abweichungen (Figur bleibt stehen, kommt
   her) sieht der andere Spieler nicht.
