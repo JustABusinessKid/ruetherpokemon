@@ -106,7 +106,7 @@ const stefan = figur({
     { wenn: { band: 'gold' }, einmal: 'immer', sagt: 'Goldenes Bändchen. Klassengesellschaft am Handgelenk.' },
     { wenn: { team: 'viktor' }, sagt: 'Viktor! Gute Grundspannung. Wie immer.' },
     { wenn: { team: 'hildegard' }, sagt: 'Hildegard steht drei Stunden an. Das ist Isometrie.' },
-    { wenn: { team: 'christian' }, sagt: 'Christian. Zwölf Uhr und noch kein Satz gemacht.' },
+    { wenn: { team: 'christian' }, sagt: 'Christian. Seit Tagen hier und noch kein Satz gemacht.' },
     { wenn: { ereignis: 'gastro-spiel' }, sagt: 'Zweiundzwanzig laufen, tausend sitzen. Falsch rum.' },
     { wenn: { ereignis: 'strand-minidisco' }, sagt: 'Die Kinder hüpfen. Beste Cardio der Anlage.' },
     { wenn: { zeit: ['06:00', '07:00'] }, sagt: 'So früh? Du meinst es ernst.' },

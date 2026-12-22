@@ -66,7 +66,7 @@ const vertrag = art => ({ id: `pfand-${art}`, nur: true, sagt: 'Und das Pfand? S
   { text: 'Doch nicht.' }] });
 
 const figuren = [{ id: PEPE, name: 'Pepe', bild: BILD('verleiher'), zeigName: true, tags: ['personal'],
-  tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'wassersport', wenn: DRAUSSEN, tut: 'bewacht die Boote' }, { von: '09:00', ort: 'haus-beachouse', tut: 'wartet auf besseres Wetter' }, { von: '19:00', weg: true }],
+  tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'wassersport', platz: 'boot', was: 'kajak', wenn: DRAUSSEN, tut: 'bewacht die Boote' }, { von: '09:00', ort: 'haus-beachouse', tut: 'wartet auf besseres Wetter' }, { von: '19:00', weg: true }],
   nah: [{ wenn: { flag: 'strand-boot-weg' }, r: 6, kommt: true, sagt: 'Du! Wo ist mein Boot?', einmal: 'tag' }, { wenn: KAPITAEN, r: 4, sagt: 'Käpt’n am Strand!', einmal: 'tag' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Du fährst heute nichts. Nicht mal Rolltreppe.', einmal: 'tag' }, { r: 3, sagt: ['Boot?', 'Meer ist heute auf.'], einmal: 'besuch' }],
   plausch: [['Wie viele Boote sind draußen?', 'Zwei. Und eins, das ich nicht vermietet habe.'], { wenn: DRINNEN, zeilen: ['Das wird heute nichts mehr.', 'Das Meer hat Ruhetag.'] }],
   rede: [

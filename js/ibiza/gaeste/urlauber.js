@@ -82,7 +82,7 @@ const familie = (id, P) => figur({ id, name: 'Familie', n: 4, zusammen: true, ta
     { wenn: { traegt: 'gaeste-teamshirt' }, r: 3, sagt: 'Entschuldigung, wann ist Minidisco?' },
     { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Kommt, wir gehen da lang.' },
     { wenn: { zustand: 'nass' }, r: 3, sagt: 'Guck, der Mann ist auch reingefallen!' },
-    { r: 2.5, sagt: ['Nicht rennen am Beckenrand!', 'Nein. Kein Eis. Es ist neun Uhr.', 'Hast du Sonnencreme im Auge? Zeig mal.'], einmal: 'tag' }],
+    { r: 2.5, sagt: ['Nicht rennen am Beckenrand!', 'Nein. Kein Eis. Das letzte klebt noch an Papa.', 'Hast du Sonnencreme im Auge? Zeig mal.'], einmal: 'tag' }],
   plausch: [['Hast du die Schwimmflügel?', 'Ich dachte, du.'], ['Ich brauche Urlaub.', 'Wir sind im Urlaub.', 'Eben.'], ['Wo ist der Kleine?', 'Bei dir.', 'Nein.'],
     { wenn: { wetter: 'regen' }, zeilen: ['Was machen wir jetzt?', 'Was wir zu Hause auch machen. Nur teurer.'] }],
   plan: [
