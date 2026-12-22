@@ -386,6 +386,17 @@ export function buyShop(save, id, mult = 1) {
   return { ok: true, cost, text: r.text || '' };
 }
 
+// >>> jahr:m04-ostern-b  Warum: Die Preisregel eines Monats (welt.js price) erreicht nur den Shop. Der Aprilscherz verteuert laut Plan auch
+// Power-Ups und Fähigkeiten (Kauf, Upgrade) um 50 % und zahlt um Mitternacht alles zurück. aufpreis() zieht nach einem solchen Kauf den
+// Anteil der Preisregel über 1 nach (höchstens, was da ist) und meldet ihn als Kauf (on.buy mit base = Preis ohne Aufschlag).
+// Ohne Preisregel über 1 passiert nichts, auch kein Ereignis. Rückgabe: der Aufpreis in Sats. Aufrufer: js/app.js (onPowerUp, abilityPaid).
+export function aufpreis(save, id, base) {
+  const k = EXT.price(), b = nat(base), auf = k > 1 ? Math.min(nat(save.sats), Math.ceil(b * (k - 1))) : 0;
+  if (auf > 0) { save.sats -= auf; emit('buy', { id, cost: b + auf, base: b }); }
+  return auf;
+}
+// <<<
+
 // Lese-Kontext eines Monats (Erfolge, Sperren, Skalierung, Geschenke): { z, done(mission), arena(id), inv(name), sys, kurs, fach(art) }
 const ctxOf = (save, m, t = now()) => ({ z: zeit(m, t), done: id => doneQ(save, id), arena: id => ({ level: save.arenaLevels[id] || 1, mastered: !!save.arenaMastered[id] }),
   inv: k => nat(peek(save, m.id)?.inv[k]), sys: peek(save, m.id)?.sys || null, get kurs() { return kurs(t); }, fach: kind => env.online?.ext?.(kind) ?? null });
@@ -449,6 +460,11 @@ export function apiFor(m) {
       return d / ((t - last.t) / 3_600_000) / 1000 > maxKmh ? 0 : d;
     },
     fx: { regen: (n = 18) => env.fx?.regen?.(n), feuerwerk: o => env.fx?.feuerwerk?.(o) }, // Sats-Regen über der Karte, Feuerwerk { farben: [Palette 0–8], n }
+    // >>> jahr:m04-ostern-b  Warum: tick, sync und dekoBleibt laufen ab Monatsstart für immer, und api.state/api.inv legen den Monatsteil im
+    // Spielstand an. peek() liest ihn, ohne ihn anzulegen (null = noch nichts da): so prüft ein Monat im Takt, ob etwas aussteht (Rückzahlung,
+    // Fundstücke), ohne jeden Spielstand anzufassen, der mit dem Monat nie zu tun hatte. Nur lesen: { sys, inv } sind Kopien bzw. der Stand selbst.
+    peek: () => { const j = peek(S(), m.id); return j ? { sys: j.sys, inv: { ...j.inv } } : null; },
+    // <<<
   };
 }
 // Ereignisse der App an die Systeme aller begonnenen Monate: system.on = { catch, stop, arenaWin, quest, buy, pos, day }(e, api)
