@@ -13,7 +13,7 @@ export default {
     sats: 4000, wirkung: { ruf: { englaender: 3, familie: 2, personal: -2 }, flag: { 'missionen-wallets': '+10' }, merkeBei: { 'familie-micha': { wallets: true } } },
     tagebuch: 'Mit Micha zehn PS3 als Hardware-Wallets am Strand verkauft. Umtausch ausgeschlossen, sagt er.',
   }, {
-    id: W2, mission: 'iw-credits', name: 'Unlimited Credits', karte: 'shop', at: [11.5, 11.5],
+    id: W2, mission: 'iw-credits', name: 'Unlimited Credits', karte: 'shop', at: [11, 10],
     text: 'Ramona steht mitten in der Boutique und schaut die Regale an wie andere Leute das Meer. „Alles“, sagt sie. „Wir fangen bei den Hüten an.“',
     wenn: { zeit: ['09:00', '21:00'] }, sperre: 'Die Boutique öffnet um neun und schließt um neun. Ramona steht trotzdem schon davor.',
     sats: 4000, wirkung: { ruf: { personal: 3, kraemer: -2, familie: 1 }, flag: { 'missionen-boutique': true }, merkeBei: { 'familie-ramona': { laden: true }, 'familie-maita': { taschen: true } } },

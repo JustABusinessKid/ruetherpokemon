@@ -5,7 +5,7 @@
 import { wirke, zugang, minuten, rnd, hashStr, gilt } from '../kern.js';
 import { E, B, VERMERK, GEDULDET, HAUSVERBOT, ABGELENKT, SCHLUESSEL, SARDINE, BROT, STRAUSS, KITTEL, und, neben, plan, einmalAm, ortName, HINWEISE } from './hilfen.js';
 
-const ERTAPPT = E('ertappt'), WACHT = 'aufpasser', LIEFERSCHEIN = E('f-lieferschein'), DACHOFFEN = E('dachoffen');
+const ERTAPPT = E('ertappt'), WACHT = 'aufpasser', LIEFERSCHEIN = E('f-lieferschein'), DACHOFFEN = E('dachoffen'), KOFFER = { mission: 'missionen-abreise-3' }; // KOFFER: beim Finale steht die Dachtür offen, und danach auch
 const TON_KLINGEL = [{ f: 880, t: 0.12 }, { f: 660, t: 0.25 }];
 
 // ---------- wer aufpasst ----------
@@ -189,7 +189,7 @@ export default {
     // Lager: offen, wenn Chema ein- und ausräumt; mittags und nachts nur mit dem Generalschlüssel
     'personal.lager': { dicht: true, offen: { eins: [{ zeit: [['06:00', '13:00'], ['15:00', '21:30']] }, { hat: SCHLUESSEL }] }, zu: 'Das Lager ist abgeschlossen. Wer den Generalschlüssel fände, käme hinein.' },
     // Dach: offen, solange der Haustechniker oben ist oder man ihm die Leiter gehalten hat; sonst mit Schlüssel. Bei Unwetter bleibt es zu.
-    'dach-lobby': { offen: { eins: [{ zeit: [['10:00', '11:30'], ['14:00', '18:00']] }, { hat: SCHLUESSEL }, { nicht: { einmal: DACHOFFEN } }] }, zu: 'Die Dachtür ist abgeschlossen. Rafa hat einen Schlüssel. Und irgendwo liegt noch einer.', zugang: [{ wenn: { nicht: { wetter: 'flut' } }, sonst: 'Oben schüttet es. Die Tür drückt der Wind zu.' }], klang: [{ rauschen: { laut: 0.35, tief: 420, welle: 0.15 } }] },
+    'dach-lobby': { offen: { eins: [{ zeit: [['10:00', '11:30'], ['14:00', '18:00']] }, { hat: SCHLUESSEL }, { nicht: { einmal: DACHOFFEN } }, KOFFER] }, zu: 'Die Dachtür ist abgeschlossen. Rafa hat einen Schlüssel. Und irgendwo liegt noch einer.', zugang: [{ wenn: { eins: [{ nicht: { wetter: 'flut' } }, KOFFER] }, sonst: 'Oben schüttet es. Die Tür drückt der Wind zu.' }], klang: [{ rauschen: { laut: 0.35, tief: 420, welle: 0.15 } }] },
     lieferhof: { dicht: true, offen: [['05:30', '22:00']], zu: 'Das Tor zum Lieferhof ist zu. Ab halb sechs kommt der erste Wagen.', klang: [{ wenn: { zeit: ['05:30', '10:00'] }, rauschen: { laut: 0.4, tief: 260, welle: 0.5 } }] },
   },
   wachen,

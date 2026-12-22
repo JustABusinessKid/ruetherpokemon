@@ -1476,6 +1476,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (e.state === 'alert') box(p.x * s, p.y * s, Math.round(z / 2), RED);
       if (im) { m.imageSmoothingEnabled = true; m.drawImage(im, p.x * s - z / 2, p.y * s - z / 2, z, z); m.imageSmoothingEnabled = false; }
     }
+    for (const q of welt?.marken?.() || []) { const x = Math.round(q.x * s), y = Math.round(q.y * s); box(x, y, 6, '#B03B2B'); m.fillStyle = q.farbe; m.fillRect(x - 1, y - 4, 3, 5); m.fillRect(x - 1, y + 2, 3, 2); } // ibiza:missionen: entdeckte Startpunkte
     const hw = vw / 2 / zoom / TILE * s, hh = vh / 2 / zoom / TILE * s, cx = cam.x / TILE * s, cy = cam.y / TILE * s;
     m.strokeStyle = INK; m.lineWidth = 3; m.strokeRect(cx - hw, cy - hh, 2 * hw, 2 * hh);
     m.strokeStyle = PAPER; m.lineWidth = 1; m.strokeRect(cx - hw, cy - hh, 2 * hw, 2 * hh);
