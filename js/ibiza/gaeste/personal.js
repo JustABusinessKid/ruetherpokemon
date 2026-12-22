@@ -296,7 +296,13 @@ function putz(fl, i) {
   ];
 }
 const FLUEGEL = ['wing-3000', 'wing-2000', 'wing-4000', 'wing-5000', 'wing-6000', 'wing-7000', 'wing-8000', 'wing-9000'];
-const hallenPutz = (id, n, H) => figur({ id, name: id === 'gaeste-waescherei' ? 'Wäscherei' : 'Putzkolonne', n, versatz: 20, tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hand: 'besen', hut: '' }, wahl: [trinkgeld(PU, ['Gracias. Das passiert hier selten.', 'Für mich? Sonst kriegen das immer die an der Bar.'], 200, 2), blume(PU)], nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Füße hoch, bitte.',
+const HELFEN = [
+  { text: 'Beim Zusammenlegen helfen', wenn: { tut: ['wäscht vierhundert Handtücher', 'mangelt Bettlaken', 'trocknet bei Regen alles doppelt', 'legt die Wäsche für morgen bereit'], einmal: 'gaeste-falten-heute' }, wirkung: { einmal: 'gaeste-falten-heute' }, chance: { basis: 0.5, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5 } },
+    gut: { sagt: 'Kante auf Kante. Sie haben das schon einmal gemacht. Nehmen Sie eins mit. Trocken, warm, ohne Löwe.', wirkung: { gib: { handtuch: 1 }, ruf: { personal: 3 }, laune: 2, merkeBei: { [PU]: { falten: '+1' } }, tagebuch: 'In der Wäscherei Laken gefaltet. Freiwillig. Im Urlaub.' } },
+    schlecht: { sagt: 'Das ist kein gefaltetes Laken. Das ist ein Laken, das aufgegeben hat.', wirkung: { laune: -1, merkeBei: { [PU]: { geknuddelt: '+1' } } } } },
+  { text: 'Haben Sie heute etwas gefunden?', wenn: { einmal: 'gaeste-fundtasche-heute' }, wirkung: { einmal: 'gaeste-fundtasche-heute' }, chance: { basis: 0.4, ruf: { personal: 0.03 } }, gut: { sagt: 'In einem Bademantel: ein Chip von der Animation. Mir nützt er nichts. Ich darf nicht mitmachen. Zum Glück.', wirkung: { gib: { 'gaeste-chip': 1 } } }, schlecht: { sagt: 'Einen Löffel, zwei Pflaster und eine Telefonnummer. Die Nummer habe ich weggeworfen. Sie war von 2019.', wirkung: { laune: 1 } } },
+];
+const hallenPutz = (id, n, H) => figur({ id, name: id === 'gaeste-waescherei' ? 'Wäscherei' : 'Putzkolonne', n, versatz: 20, tags: ['personal', 'putzkolonne'], look: { hemd: '#3FC1B0', hose: '#FFFFFF', kurz: false, hand: 'besen', hut: '' }, wahl: [trinkgeld(PU, ['Gracias. Das passiert hier selten.', 'Für mich? Sonst kriegen das immer die an der Bar.'], 200, 2), blume(PU), ...HELFEN], nah: PU_NAH, plausch: PU_PLAUSCH, sonst: 'Füße hoch, bitte.',
   ueberall: [PU_FLUT(H.flut, ['Erst das Wasser, dann der Schlamm, dann die Liegen. Eine Liege steht an der Rezeption und will einchecken.', 'Ich schiebe seit einer Stunde. Das Wasser kommt hinten wieder rein.']), alarm(H.sammel, 'fegt beim Feueralarm den Sammelplatz', 'Wenn schon alle hier stehen, kann ich auch fegen.')], plan: H.plan });
 const PUTZ = [...FLUEGEL.flatMap(putz),
   hallenPutz('gaeste-putz-lobby', 3, { flut: 'lobby-palace.eingang', sammel: 'vorfahrt-palace', plan: [
