@@ -303,8 +303,8 @@ const CREAK_COST = 6, WAKE_STEP = 0.34, WAKE_DECAY = 0.02, RESET_R = 1.6, RESET_
 // Fliehender Viktor: fear = ab diesem Wegabstand weicht er aus, panic = näher kommt ihm keiner (sonst gibt er auf), talkR/pairR/talkMs Diskussion,
 // stay = so lange im Ziel, bis es zählt
 const FLEE = { fear: 6, panic: 1.6, talkR: 2.2, pairR: 4, talkMs: 4000, stay: 1500 };
-const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk']); // Grundzustände statt Patrouille
-const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks'];
+const BASE = new Set(['flee', 'run', 'hunting', 'sleep', 'stalk', 'regie' /* ibiza:missionen */]); // Grundzustände statt Patrouille
+const OPT_KEYS = ['always', 'talks', 'tag', 'cost', 'confiscate', 'resets', 'resetAfter', 'sleeps', 'takt', 'torkel', 'flee', 'runner', 'to', 'start', 'hunts', 'blocker', 'thermal', 'stalks', 'regie', 'freund', 'ansprechbar' /* ibiza:missionen: siehe REGIE; freund = heller Rahmen, ansprechbar = Tippen läuft hin (view.js) */];
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CONE_ON = new Set(['patrol', 'suspicious', 'investigate', 'alert', 'distracted']);
 const CALM = new Set(['patrol', 'suspicious', 'investigate', 'distracted']); // ablenkbar
@@ -494,8 +494,17 @@ export function createQuest({ mission, setup, variant, team, rng = Math.random, 
   st.dmgScale = st.units.reduce((s, u) => s + u.maxHp, 0) / st.units.length / DMG_REF * (1 + LV_DPS * up);
   st.hpScale = 1 + LV_HP * up;
   for (const d of b.enemies) addEnemy(st, d);
+  m.regie?.start?.(st, REGIE); // ibiza:missionen
   return st;
 }
+// >>> ibiza:missionen  Warum: Missionen mit eigener Spiellogik (Gefolge mit Eigenheiten, ein Fass, das leer läuft, im Sitzen unsichtbar) passen
+// nicht in die Daten-Bausteine. mission.regie = { start(st, R), schritt(st, dt, ev, R), male(ebene, st, V) } hängt sie als eigenes Modul ein:
+// start einmal nach createQuest, schritt je Tick nach allen Figuren (sieht deren Ereignisse in ev) und vor dem Ziel, male in der Ansicht
+// (view.js). Zustand der Regie: st.regie. Ziel { type: 'regie' }: die Regie setzt st.objective.done/total/min selbst. Figuren mit regie: true
+// bewegt nur die Regie (Zustand 'regie', ohne Kegel). R = Werkzeug der Engine. Ohne mission.regie ändert sich nichts.
+const REGIE = { noise: (...a) => noise(...a), pathTo: (...a) => pathTo(...a), walk: (...a) => walk(...a), end: (...a) => end(...a), line: (...a) => line(...a), stun: (...a) => stun(...a), confront: (...a) => confront(...a),
+  turnTo: (...a) => turnTo(...a), calm: (...a) => calm(...a), release: (...a) => release(...a), dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y), addEnemy: (...a) => addEnemy(...a) };
+// <<<
 
 function addEnemy(st, d) {
   const T = ENEMY_TYPES[d.type];
@@ -515,7 +524,7 @@ function addEnemy(st, d) {
     opt: { ...T.opt }, lines: d.lines || null, lookMs: 0, base: null, away: false, gasAt: 0, freeUntil: 0, tk: 0, inZ: 0, cornered: false,
   };
   for (const k of OPT_KEYS) if (d[k] != null) e.opt[k] = d[k];
-  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : e.opt.stalks ? 'stalk' : null;
+  e.base = e.opt.flee ? 'flee' : e.opt.runner ? 'run' : e.opt.hunts ? 'hunting' : e.opt.sleeps ? 'sleep' : e.opt.stalks ? 'stalk' : e.opt.regie ? 'regie' : null;
   if (e.base) e.state = e.base;
   st.enemies.push(e);
   return e;
@@ -712,6 +721,7 @@ export function tick(st, dt, cmds = []) {
   for (const u of st.units) updateUnit(st, u, dt, ev, blk);
   for (let k = 0, n = st.enemies.length; k < n && !st.paused && !st.over; k++) updateEnemy(st, st.enemies[k], dt, ev, blkE);
   if (st.over) return ev; // erwischt
+  if (st.mission.regie?.schritt && !st.paused) { st.mission.regie.schritt(st, dt, ev, REGIE); if (st.over) return ev; } // ibiza:missionen
   updateObjective(st);
   const o = st.objective;
   if (o.done !== done0) ev.push({ type: 'objective', kind: o.type, label: o.label, done: o.done, total: o.total, min: o.min, reached: o.done >= o.min });
@@ -760,7 +770,7 @@ function updateObjective(st) {
   else if (o.type === 'flee') o.done = st.fleeDone ? 1 : 0;
   else if (o.type === 'survive') o.done = st.time >= (st.mission.objective.ms ?? st.timeLimit ?? Infinity) ? 1 : 0; // Jahr 2027: durchhalten
   else if (o.type === 'teller') { const T = st.teller; o.total = o.min = T.total; o.done = T.total - T.left; } // Jahr 2027: Teller loswerden, das Ziel wächst mit jedem Nachschlag
-  else o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0;
+  else if (o.type !== 'regie') o.done = st.objs.some(x => x.kind === 'plug' && x.done) ? 1 : 0; // ibiza:missionen: 'regie' zählt selbst
 }
 
 const fail = (ev, u, action, reason, extra = {}) => { ev.push({ type: 'fail', unit: u ? u.i : null, action, reason, text: FAIL[reason], ...extra }); return false; };
@@ -2236,7 +2246,7 @@ function torkelPath(st, e, wp) {
 
 // ---------- Grundzustände: schlafen, Wettrennen, Verstärkung, fliehender Viktor ----------
 function baseStep(st, e, dt, ev, blk) {
-  if (e.state === 'sleep' || st.time < (e.opt.start || 0)) return;
+  if (e.state === 'sleep' || e.state === 'regie' || st.time < (e.opt.start || 0)) return;
   if (e.state === 'run') return runStep(st, e, dt, ev, blk);
   if (e.state === 'hunting') return chaseFlee(st, e, dt, ev);
   if (e.state === 'stalk') return stalkStep(st, e, dt, ev);

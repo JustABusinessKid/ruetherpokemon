@@ -363,6 +363,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       throwArm = -1;
       return send({ type: 'throw', unit: i, to: { x: q.x / TILE, y: q.y / TILE } });
     }
+    const eigen = st.mission.regie?.tipp?.(sx, sy, st); // ibiza:missionen: Randzeiger und eigene Knöpfe der Regie
+    if (eigen) { if (eigen !== true) for (const i of actors()) send(eigen.obj != null ? { type: 'interact', unit: i, obj: eigen.obj } : { type: 'move', unit: i, to: eigen }); return; }
     // Doppeltipp an derselben Bildschirmstelle: Die Kamera schwenkt nach dem ersten Tipp schon zur Figur, pick() träfe sie nicht mehr
     const t = performance.now();
     if (lastTap.u != null && t - lastTap.t < DOUBLE_MS && Math.hypot(sx - lastTap.sx, sy - lastTap.sy) < DOUBLE_PX) { const i = lastTap.u; lastTap = {}; return openMenu(i); }
@@ -381,6 +383,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (welt) { const q = welt.tipp(wx, wy); if (q === true) return; if (q) { wx = q.x; wy = q.y; } }
     // <<<
     const ids = actors();
+    if (hit?.kind === 'enemy' && hit.ref.opt?.ansprechbar && ids.length) { for (const i of ids) send({ type: 'move', unit: i, to: { x: hit.ref.x, y: hit.ref.y } }); return; } // ibiza:missionen: zu der Figur hinlaufen
     if (hit?.kind === 'enemy') {
       const e = hit.ref;
       inspect = { e: e.i, until: rt + 5000 };
@@ -957,6 +960,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function v10Event(e) {
     const en = e.enemy != null ? st.enemies[e.enemy] : null;
     switch (e.type) {
+      case 'regie': regieEvent(e); break; // ibiza:missionen
       case 'task': say({ e: e.enemy }, e.say); if (e.kind === 'sale' || e.kind === 'raubkopie') popAt.set(en, now()); break;
       case 'taskEnd':
         say({ e: e.enemy }, e.say);
@@ -1500,15 +1504,16 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
     }
     if (hasWater) drawWater(view);
-    drawDoors(); drawObjs(); welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
+    drawDoors(); drawObjs(); regie('boden') /* ibiza:missionen */; welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
-    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); welt?.male('oben', g, view, rt);
+    drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); regie('figuren'); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); welt?.male('oben', g, view, rt);
     if (wx && wxOut && wx.level > 0) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
       blitTop(g, mapCv, sx, sy, sw, sh);
       for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
+    regie('oben');
     if (wx && wxOut) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (wx) { // v26: Wolken, Gewitterlicht, Regen, Blitz, Regenbogen; unter Beschriftung und Anzeigen
@@ -1517,10 +1522,30 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
     }
     welt?.schirm(g, vw, vh); // ibiza:welt  Tageslicht
-    drawScreen();
+    drawScreen(); regie('schirm');
     placeMenu(); placeTut();
   }
 
+  // >>> ibiza:missionen  Warum: mission.regie (js/quest/engine.js) zeichnet ihre eigenen Dinge: male(ebene, st, V) mit ebene 'boden' (unter den
+  // Figuren), 'figuren' (über den Gegnern, unter den Rüthern), 'oben' (über allem, auch Baumkronen) in Weltpixeln, 'schirm' in Bildschirmpixeln.
+  // tipp(sx, sy, st) (Bildschirmpixel) darf einen Tipp übernehmen: { x, y } = dorthin laufen, { obj } = Objekt benutzen, true = erledigt.
+  const V = { g, TILE, img, loadImg, face, faceFrame, bitmap, sprite, objArt, bar, shadow, circle, pos, upos, toScreen, pixelText, label: (...a) => label(...a),
+    get rt() { return rt; }, get gt() { return gt; }, get vw() { return vw; }, get vh() { return vh; }, get zoom() { return zoom; }, get auswahl() { return sel; },
+    get feld() { const a = vw / 2 / zoom / TILE, b = vh / 2 / zoom / TILE, x = cam.x / TILE, y = cam.y / TILE; return { x0: Math.max(0, Math.floor(x - a)), y0: Math.max(0, Math.floor(y - b)), x1: Math.min(st.w - 1, Math.ceil(x + a)), y1: Math.min(st.h - 1, Math.ceil(y + b)) }; } }; // sichtbare Felder
+  const regie = ebene => { if (st.mission.regie?.male) { g.save(); st.mission.regie.male(ebene, st, V); g.restore(); } };
+  // Ereignis { type: 'regie', … } der Regie: sagt (Blase) und text (Schwebetext) an ref { u } | { e } | { x, y }, msg, ton, ring, funken, wirf
+  function regieEvent(e) {
+    const ref = e.ref || { x: e.x, y: e.y };
+    if (e.sagt) say(ref, e.sagt, e.ms || 2600);
+    if (e.text) text(ref, e.text, e.farbe || GOLD, e.size || 15, e.ms || 1500);
+    if (e.msg) msg(e.msg, 3000);
+    if (e.ton) sfx.play(e.ton);
+    if (e.ring) ring(e.x, e.y, e.ring, e.farbe || GOLD, 900);
+    if (e.funken) burst(e.x, e.y, e.funken, { colors: e.farben || [GOLD, PAPER], speed: 70, up: 50, grav: 160, ms: 700, size: 3 });
+    if (e.wirf) throwArc(`art/${e.wirf.bild}.png`, e.x, e.y, e.wirf.x, e.wirf.y, e.wirf.ms || 600, { size: e.wirf.size || 18 });
+    if (e.wackel) { pulseEdge(); haptic([40, 40, 40]); }
+  }
+  // <<<
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
   function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null); }
 
@@ -1971,7 +1996,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const sy = y - 3 - lift - (p.moved && !fly ? Math.abs(Math.sin(ph)) * 2 : 0), rot = lying ? Math.PI / 2 : doze ? (left ? -0.35 : 0.35) : walk;
       if (T.face) { // v18: Rüther als Hindernis: echtes Gesicht im roten Rahmen, nie getönt oder verdeckt
         g.save(); g.translate(Math.round(x), Math.round(sy)); g.rotate(rot);
-        foeFace(g, img(src), 0, 0, 28);
+        if (e.opt.freund) faceFrame(g, img(src), 0, 0, 28, null, { color: TEAL }); else /* ibiza:missionen */ foeFace(g, img(src), 0, 0, 28);
         g.restore();
       } else if (im || img(src)) sprite(im || img(src), x, sy, s, { rot, flip: left !== FACE_LEFT.has(e.type) });
       else { g.fillStyle = INK; g.fillRect(x - 8, sy - 13, 16, 26); g.fillStyle = '#8a8f94'; g.fillRect(x - 7, sy - 4, 14, 16); g.fillStyle = '#d8b38f'; g.fillRect(x - 5, sy - 12, 10, 8); } // Bild fehlt noch
@@ -2575,7 +2600,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, ...(M.regie?.bilder || []) /* ibiza:missionen */, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...st.units.map(u => face(u.id))].map(loadImg));
