@@ -63,6 +63,10 @@ def _(d):
     d.line((9, 11, 11, 11), fill=(255, 255, 255, 220))
 def oben(d, c, c2):
     p(d, c, (3, 31), (3, 26), (6, 24), (25, 24), (28, 26), (28, 31)); r(d, 3, 30, 28, 31, c2); r(d, 6, 27, 6, 31, c2); r(d, 25, 27, 25, 31, c2)
+def knopfhemd(name, c, c2, kragen):
+    @bild(f"k-{name}")
+    def _(d): oben(d, c, c2); p(d, kragen, (11, 24), (15, 27), (16, 27), (20, 24)); r(d, 14, 24, 17, 24, SKIN); px(d, kragen, (16, 29), (16, 31)); r(d, 20, 27, 22, 28, c2)
+knopfhemd("hemd", (159, 208, 234), (120, 174, 204), W); knopfhemd("weisseshemd", W, S, SS); knopfhemd("polo", (56, 56, 66), (34, 34, 42), (110, 110, 126))
 @bild("k-hawaiihemd")
 def _(d):
     oben(d, RED, (190, 76, 58)); p(d, W, (12, 24), (15, 27), (16, 27), (19, 24))

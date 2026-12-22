@@ -131,7 +131,7 @@ test('Karte bestellen: die Gruppe sitzt am Tresen, jemand bringt es; Preise inkl
   T.welt.buch();
   assert.ok(T.welt.blatt.heute.some(e => /Probe-Cocktailkarte: Zuckerbombe/.test(e.text)) && T.welt.blatt.werte.length === 8 && T.welt.blatt.zust.length >= 2);
   T.welt.album();
-  assert.deepEqual(T.welt.blatt.liste.map(a => [a.id, a.n, a.von]), [['probe-cocktails', 2, 3], ['probe-fotos', 0, 2]]);
+  assert.deepEqual(T.welt.blatt.liste.filter(a => a.id.startsWith('probe-')).map(a => /* ibiza:zimmer: die Pakete bringen eigene Sammlungen mit */ [a.id, a.n, a.von]), [['probe-cocktails', 2, 3], ['probe-fotos', 0, 2]]);
   T.welt.album('probe-fotos');
   assert.deepEqual(T.welt.blatt.eintraege.map(e => [e.name, e.text]), [['Pool im Regen', 'Nur bei Regen.'], ['???', 'Ganz früh.']]);
 });

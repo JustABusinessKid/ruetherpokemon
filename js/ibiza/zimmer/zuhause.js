@@ -341,6 +341,6 @@ export const punkte = [
   { id: 'zimmer-aufzug-wi', ort: 'savina.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', ohneMerk: true, rede: AUFZUG },
 ];
 export const orte = {
-  'kind:zimmer': { offen: [['05:30', '00:30']], zu: 'Zu.', dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { eins: [{ hat: 'zimmerkarte' }, { flag: 'zimmer-drin' }] }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu. Ersatz gibt es an der Rezeption.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
+  'kind:zimmer': { offen: [['05:30', '00:30']], zu: 'Zu.', dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { eins: [{ hat: 'zimmerkarte' }, { flag: 'zimmer-drin' }] }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
   'kind:zimmerfluegel': { offen: [['05:30', '00:30']], zu: 'Der Flügel ist zu.', klang: [{ rauschen: { laut: 0.1, tief: 260 } }] },
 };
