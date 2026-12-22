@@ -87,7 +87,7 @@ export default buehne('lobby-palace', {
   }, {
     id: 'rueckseite', name: 'Es kommt von hinten', desc: 'Diesmal drückt es durch den Durchgang neben dem Shop. Trocken ist nur die Schwelle am Haupteingang, das Gepäck stand hinten bei den Sofas. Und die Handtasche trägt ein Engländer. Auf dem Kopf.',
     patch: felder({ c: HINTEN.map(w => w[0]), w: [[27, 32]], g: [[31, 32]], y: [[33, 33]], x: [[33, 4], [3, 14]], e: [[30, 4]], v: [[9, 26]], m: [[24, 26]] }),
-    over: { flut: { ...FLUT, hoehe: { ...FLUT.hoehe, punkte: [[29, 34, 8, 0.52], [29, 4, 9, -0.13], [22, 26, 6, -0.05], [2, 20, 6, -0.1], [13, 13, 5, 0.1], [9, 19, 7, -0.04]] } } },
+    over: { intro: 'Gabrielle steht in der Lobby. Der Bus aus dem Norden hat vor zehn Minuten Gepäck abgeladen, jetzt schwimmt es. Hildegards Handtasche hat ein Engländer gerettet, sagt er, und in der ist alles: Lesebrille, Brötchen, dreitausend Fotos vom Enkel.', flut: { ...FLUT, hoehe: { ...FLUT.hoehe, punkte: [[29, 34, 8, 0.52], [29, 4, 9, -0.13], [22, 26, 6, -0.05], [2, 20, 6, -0.1], [13, 13, 5, 0.1], [9, 19, 7, -0.04]] } } },
     enemies: [
       { type: 'iw-wischer', at: [33, 5], dir: 180, resets: 'e', patrol: [[33, 5, 1500], [25, 4, 1500], [25, 15, 1200], [33, 14, 800]] },
       { type: 'iw-wischer', at: [24, 25], dir: 90, patrol: [[24, 25, 1200], [33, 25, 1500], [33, 28, 1000]] },

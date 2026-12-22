@@ -83,3 +83,8 @@ test('Liegen-Krieg: Über jeder der acht umkämpften Liegen steht ein Fähnchen,
   const objs = [...'eeefrssmn'].slice(0, 8).map((ch, i) => ({ kind: 'obj', ch, x: i, y: 0, count: i < 2 ? 1 : 0 }));
   male('oben', { objs }, V); assert.equal(farben.filter(c => c === 'wir').length, 2); assert.equal(farben.filter(c => c[0] === '#').length, 6);
 });
+test('Missionen: Das Briefing nennt die Karte ohne „Vorschau“, und wo etwas ausgeht, steht nicht „Keine Eile“', async () => {
+  const { EVENT_BY_ID } = await import('../../js/quest/advent-missions.js');
+  for (const s of K.REG.starts.values()) assert.doesNotMatch(EVENT_BY_ID[s.mission].layouts[0].name, /Vorschau/, s.id);
+  for (const id of ['iw-buffet', 'iw-bier', 'iw-landunter', 'iw-rafting', 'iw-masterclass']) assert.ok(EVENT_BY_ID[id].timeMs == null && EVENT_BY_ID[id].ohneUhr, id);
+});

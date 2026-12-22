@@ -18,5 +18,5 @@ export function buehne(karte, { start, setze = {}, variants, layoutId = 'ort', l
     rows[y][x] = ch;
   }
   return { theme: m.theme, place: 'Playa Rüther', zoom: m.zoom, unitScale: m.unitScale, bake: m.bake, mirror: false, lesen: true, ...mission, legend,
-    layouts: [{ id: layoutId, name: m.name, ...layout, gate: start, map: rows.map(r => r.join('')), variants }] };
+    layouts: [{ id: layoutId, name: m.name.replace(' (Vorschau)', ''), ...layout, gate: start, map: rows.map(r => r.join('')), variants }] };
 }
