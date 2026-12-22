@@ -62,6 +62,7 @@ function gruss(k) {
   if (traegt(s, 'zimmer-kittel')) return 'Conchi, du hast doch heute frei. Oh. Verzeihung.';
   if ((z['zimmer-oeffentlich'] || 0) > zahl(k, 'umzug-gesagt')) { setze(k, 'umzug-gesagt', z['zimmer-oeffentlich']); return 'Kleiner Hinweis des Hauses: Umkleiden haben wir. Im Spa. Auch auf Ihrem Zimmer. Nicht im Gang.'; }
   if (zahl(k, 'dnd-tage') >= 3) return `Bei Ihnen hängt seit ${zahl(k, 'dnd-tage')} Tagen das Schild. Die Putzkolonne hat eine Wette laufen. Geht es Ihnen gut?`;
+  if (Object.keys(s.alben['entdecken-fund'] || {}).length >= 3 && k.l.wt % 2) return 'Sie sind doch die, die ständig etwas finden. Das Fundbüro hat Ihretwegen ein zweites Regal.';
   if (ruf >= 15) return 'Da sind Sie ja! Für Sie habe ich immer Zeit. Für die anderen nicht.';
   if (ruf <= -8) return 'Ja, bitte. Nummer ziehen. Der Automat ist kaputt.';
   return [...(wer.includes('hildegard') ? ['Frau Rüther. Das Buffet öffnet um sieben. Auch heute.'] : []), ...(wer.includes('ramona') ? ['Frau Rüther, der Laden hat angerufen. Ihre Größe ist da.'] : []), 'Buenos días. Womit kann ich helfen, und seit wann?', 'Willkommen an der Rezeption. Das Lächeln ist inklusive.', 'Einen Moment. Noch einen. So. Bitte?'];
