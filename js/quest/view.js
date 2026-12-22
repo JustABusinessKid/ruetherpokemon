@@ -158,6 +158,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function regelHud() {
     const B = st.mission.bild, k = B?.knopf?.(st, st.units[actors()[0] ?? 0]), L = B?.leiste?.(st);
     regelBtn.classList.toggle('hidden', !k);
+    if (B?.auftrag) setText(goalLabel, B.auftrag(st));
     if (k) { setText(regelBtn, k.text); regelBtn.disabled = !k.cmd || st.over; }
     if (L) { setText(meterEl.querySelector('b'), L.text); setW(meterEl, L.k); meterEl.classList.toggle('low', !!L.low); }
   }
@@ -453,6 +454,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (why) { sfx.play('warn'); return msg(why); }
     select([i], { keepFollow: true });
     tutStep(2);
+    if (st.mission.bild?.sofort?.includes(id)) return void send({ type: 'ability', unit: i, ability: id, target: {} }); // ibiza:missionen: wirkt ohne Ziel
     aim = { unit: i, ab, first: null, face: i };
     aimEl.querySelector('.q-aim-ico').innerHTML = abIcon(ab);
     // Grundtext, ab Stufe 2 die Verbesserungen dazu
@@ -2560,7 +2562,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }).filter(Boolean);
     if (m?.solo) { const own = squad.filter(f => f.id === m.solo).sort((a, b) => b.maxBtc - a.maxBtc); if (own.length) squad = own; } // sein stärkstes Exemplar
     st = createQuest({ mission: m, setup, variant, team: squad, rng, maxUnits: coop ? COOP.MAX_UNITS : maxUnitsOf(m), speedMult, locked }); // Jahr 2027: mission.units (bis 5), gesperrte Fähigkeiten
-    abs = st.units.map(u => abilitiesFor(u));
+    abs = st.units.map(u => abilitiesFor(u, st));
     el.classList.toggle('five', st.units.length > 4);
     el.classList.toggle('four', st.units.length === 4); // vier Rüther (Abschiedsessen, Muttertag): schmalere Porträts, sonst ragt die dritte Fähigkeit bei 375 px aus dem Bild // Jahr 2027: fünf Rüther, schmalere Porträts (css/jahr.css)
     th = THEMES[st.theme] || THEMES.neuschwabenland;
@@ -2587,7 +2589,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     sel = [me.i]; powersKey = ''; follow = true; zoom = M.zoom || 1.25; progAt = -1e9;
     cam = { x: me.x * TILE, y: me.y * TILE };
     resize();
-    if (M.bake) zoom = Math.max(1, Math.round(M.zoom * dpr)) / dpr; // v22: ganze Gerätepixel je Bildpixel
+    if (M.bake) zoom = M.zoomGenau ?? Math.max(1, Math.round(M.zoom * dpr)) / dpr; // ibiza:missionen: zoomGenau = Startausschnitt ohne Rundung
+    // v22: ganze Gerätepixel je Bildpixel
     if (M.nofight && !M.bake && fitZoom() * TILE >= 14) zoom = Math.min(1.25, fitZoom()); // v18: Türchen starten mit der ganzen Karte im Bild, wenn die Kacheln nicht kleiner als 14 px werden
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);

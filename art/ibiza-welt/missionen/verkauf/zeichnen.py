@@ -84,6 +84,7 @@ figur("verkaeuferin", hemd=BLACK, hose=BLACK, haar=(80, 40, 40), frisur="dutt", 
 figur("kundin", haut=TAN, hemd=ORANGE, hose=WHITE, haar=BLACK, frisur="lang", extra=lambda d: (r(d, 23, 18, 28, 24, BROWN), r(d, 24, 16, 27, 17, BROWN)))
 figur("touristin", haut=RED, hemd=TEAL, hose=(200, 190, 150), haar=GREY, frisur="stroh", extra=lambda d: (r(d, 13, 17, 18, 21, BLACK), r(d, 15, 18, 16, 20, (140, 210, 240))))
 figur("tourist", haut=RED, hemd=(230, 110, 80), hose=(120, 130, 80), haar=GREY, frisur="kappe", brille=BLACK, extra=lambda d: (r(d, 11, 17, 12, 18, GOLD), r(d, 16, 19, 17, 20, GOLD), r(d, 19, 16, 20, 17, GOLD), r(d, 23, 14, 23, 24, GREY), r(d, 22, 10, 28, 14, RED)))
+figur("reiseleiterin", haut=TAN, hemd=(63, 142, 245), hose=(36, 44, 84), haar=(176, 59, 43), frisur="lang", beine=(36, 44, 84), extra=lambda d: (r(d, 24, 1, 24, 22, GREY), r(d, 25, 1, 30, 6, GOLD), r(d, 13, 16, 18, 17, WHITE)))
 
 
 # ---------- Dinge ----------

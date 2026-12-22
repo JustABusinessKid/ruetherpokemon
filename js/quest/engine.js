@@ -251,9 +251,9 @@ export function addEnemyTypes(defs) {
   }
 }
 
-export function abilitiesFor(u) {
+export function abilitiesFor(u, st = null) { // st: mit den Werten dieser Mission (ibiza:missionen)
   const list = typeof u === 'string' ? (FIXED[u] || []).map(id => ({ id, level: 1 })) : u?.abilities || [];
-  return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1] }));
+  return list.map(({ id, level }) => ({ ...abilityDef(id), ...params(id, level), level, text: abilityDef(id).texts[level - 1], ...st?.mission.faehigkeiten?.[id] }));
 }
 
 const SPEED = 3, SPEED_SLOW = { viktor: 2.6 }, ITEM_SLOW = 0.6, CARRY_MAX = 2;
@@ -362,6 +362,9 @@ const creaky = st => (x, y) => (st.tiles[y * st.w + x] === 'k' ? CREAK_COST : 0)
 // befehl (Befehl { type: 'regel' }), kosten (Aufpreis je Kachel für eigene Einheiten), weg (Weg prüfen), darf und fertig (Objekt benutzen),
 // gestellt (statt Festquatschen), gegner (statt Patrouille), ziel (objective.type 'regel'). E = Werkzeuge der Engine. Ohne regeln ändert sich nichts.
 const regel = (st, name, ...a) => st.mission.regeln?.[name]?.(st, ...a, E);
+// Werte einer Fähigkeit in dieser Mission: mission.faehigkeiten = { <id>: { ms, cd, texts … } } überschreibt einzelne Werte, wo eine
+// Fähigkeit die Mission sonst aushebelt (Dauer länger als Abklingzeit). regeln.faehigkeit übernimmt eine Fähigkeit ganz (true = erledigt).
+const werte = (st, id, level) => ({ ...params(id, level), ...st.mission.faehigkeiten?.[id] });
 // <<<
 const pathTo = (st, ent, tx, ty, near = 0) => findPath(st.w, st.h, ent.type ? walkE(st) : walkable(st), Math.floor(ent.x), Math.floor(ent.y), tx, ty, near, !ent.type && st.mission.wake?.avoid ? creaky(st) : !ent.type && st.mission.regeln?.kosten ? regel(st, 'kosten', ent) : null /* ibiza:missionen */);
 const rollMs = (st, [a, b]) => a + st.rng() * (b - a);
@@ -651,7 +654,7 @@ export function visibleCone(st, i) {
 export function abilityTargets(st, unit, abilityId) {
   const u = st.units[unit], own = u?.abilities.find(a => a.id === abilityId);
   if (!own) return [];
-  const id = own.id, p = params(id, own.level), out = [], inR = (q, r) => dist(q, u) <= r;
+  const id = own.id, p = werte(st, id, own.level), out = [], inR = (q, r) => dist(q, u) <= r;
   if (p.target === 'door') for (const d of st.doors) { if (d.locked && !d.opening) out.push({ door: d.id, ...mid(d), inRange: inR(mid(d), p.range) }); }
   if (p.target === 'enemy' || p.target === 'enemyThenPoint' || p.target === 'vaultOrDrone') for (const e of st.enemies) {
     if (enemyOk(id, e)) out.push({ enemy: e.i, x: e.x, y: e.y, inRange: inR(e, p.range) });
@@ -849,11 +852,12 @@ const notReady = (st, u, id, p) => (u.cd[id] || 0) > st.time ? 'cd' : p.charges 
 function abilityIntent(st, u, c, ev) {
   const own = u.abilities.find(a => a.id === c.ability), t = c.target || {};
   if (!own) return fail(ev, u, 'ability', 'ability', { ability: c.ability });
-  const id = own.id, p = params(id, own.level), kind = p.target, no = r => fail(ev, u, 'ability', r, { ability: id });
+  const id = own.id, p = werte(st, id, own.level), kind = p.target, no = r => fail(ev, u, 'ability', r, { ability: id });
   if (st.locked[id]) return fail(ev, u, 'ability', 'locked', { ability: id, text: st.locked[id] }); // Jahr 2027: für einen Zeitraum gesperrt, mit Grund
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
   if (why) return no(why);
+  if (regel(st, 'faehigkeit', u, id, own.level, p, ev) != null) return null; // ibiza:missionen
   const it = { kind: 'ability', ability: id, range: p.range ?? 0, los: !!p.los, near: 0, target: null };
   const spot = q => q?.x != null && q.y != null && !SOLID.has(tileAt(st, q.x, q.y));
   const ground = q => spot(q) && WALK.has(tileAt(st, q.x, q.y)); // begehbar: Köder, Startpunkt der Kopie, Zielpunkte
@@ -1185,7 +1189,7 @@ function stun(st, e, reason, ms, ev, say, state = 'stunned', extra = {}) {
 }
 
 function cast(st, u, it, ev) {
-  const id = it.ability, own = u.abilities.find(a => a.id === id), p = params(id, own.level), t = it.target;
+  const id = it.ability, own = u.abilities.find(a => a.id === id), p = werte(st, id, own.level), t = it.target;
   const no = r => fail(ev, u, 'ability', r, { ability: id });
   if (u.item) return no('carry');
   const why = notReady(st, u, id, p);
@@ -2553,6 +2557,7 @@ function tellerUse(st, u, o, D, e) {
 const E = {
   noise, addEnemy, setTask, vanish, calm, stun, end, fail, walk, dist, mid, angTo, turnTo, investigate, tileAt, pathTo, enemySpeed, cancelBusy, updateObjective, line, isOut, REACH,
   frei: (st, x, y) => st.walk.has(tileAt(st, x, y)),
+  sieht: (st, e, x, y) => coneOn(e) && seesAt(st, e, x, y, blocker(st, true)),
   sicht: (st, a, b) => lineOfSight(blocker(st), a.x, a.y, b.x, b.y),
   // Einheit ms festhalten und den Gegner so lange reden lassen (wie confront, ohne dessen Folgen)
   rede: (st, e, u, ms, ev, say, extra = {}) => {

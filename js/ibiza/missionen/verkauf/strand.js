@@ -72,6 +72,19 @@ export const regeln = {
     melde(ev, 'graben', o, { unit: u.i, n: o.drin });
   },
 
+  // Hardware-Wallet-Umbau: Tresore und Drohnen gibt es am Strand nicht. Micha bastelt aus dem Rucksack eine Wallet aus dem Lager fertig,
+  // ohne zum Bollerwagen zu laufen (Stufe 3: zwei). Getragen wird sie trotzdem, die Streife sieht sie also
+  faehigkeit(st, u, id, stufe, p, ev, E) {
+    if (id !== 'wallet') return null;
+    const n = traegt(u), k = Math.min(stufe >= 3 ? 2 : 1, H.trage - n, st.hv.lager), nein = text => E.fail(ev, u, 'ability', 'target', { ability: id, text });
+    if (u.thing && !n) return nein('Erst die Hände frei machen.');
+    if (k <= 0) return nein(st.hv.lager ? 'Mehr als drei trägt er nicht.' : 'Das Lager ist leer.');
+    st.hv.lager -= k; nimmt(u, k); u.cd[id] = st.time + p.cd;
+    for (const o of st.objs) if (o.ch === 'd') o.done = !st.hv.lager;
+    melde(ev, 'umbau', u, { unit: u.i, n: k });
+    return true;
+  },
+
   darf(st, u, o, ev, E) {
     const nein = (text, grund = 'needs') => E.fail(ev, u, 'interact', grund, { obj: o.id, text }), n = traegt(u);
     if (o.gone) return nein('Da ist nichts mehr.', 'done');
@@ -209,6 +222,7 @@ function bier(st, u, o, ev) {
 // ---------- Anzeige ----------
 const MARKE = { kauft: ['kauft', 'GREEN'], petzt: ['petzt', 'RED'], zurueck: ['bringt zurück', 'AMBER'], still: ['schleckt Eis', 'PINK'] };
 export const bild = {
+  sofort: ['wallet'],
   tippbar: o => !(o.gast && (o.count || o.typ === 'still' || o.unterwegs)), // Erledigte fangen keine Tipps auf den Sand daneben ab
   bilder: [A('wallet'), A('haufen'), A('eis'), 'q-dose', ...Object.values(GAESTE).map(g => bildVon(g[0]))],
   leiste: st => ({ text: `Lager ${st.hv.lager} · Beschlagnahmt ${st.hv.weg}`, k: st.hv.lager / H.lager, low: H.lager - st.hv.weg - H.ziel < H.trage }),
@@ -258,6 +272,7 @@ export const bild = {
       case 'fragt': sagt(4200); V.ton('tap'); break;
       case 'verkauft': V.text(at, e.n > 1 ? `${e.n} verkauft!` : 'Verkauft!', V.GOLD, 17, 1500); V.wurf(`art/${A('wallet')}.png`, V.st.units[e.unit].x, V.st.units[e.unit].y - 0.4, e.x, e.y, 350, { size: 20, spin: 0 }); V.burst(e.x, e.y - 0.4, 10, { colors: [V.GOLD, V.PAPER], up: 50 }); V.say({ u: e.unit }, e.pitch, 2600); if (e.sagt) sagt(3000); V.ton('coin'); break;
       case 'lager': case 'raus': V.text({ u: e.unit }, `+${e.n} Wallets`, V.GOLD, 14, 1200); V.ton('catch'); break;
+      case 'umbau': V.text({ u: e.unit }, `+${e.n} aus dem Rucksack`, V.GOLD, 14, 1400); V.say({ u: e.unit }, 'Klebeband drauf. Fertig ist das Wallet.', 2200); V.ton('catch'); break;
       case 'graben': case 'rein': V.text(at, e.was === 'graben' ? 'Vergraben' : 'Versteckt', V.TEAL, 15, 1200); V.burst(e.x, e.y, 14, { colors: ['#e2c482', '#f0d698', '#c9a86a'], up: 60, size: 4 }); V.ton('step'); break;
       case 'moment': sagt(1800); V.text(at, 'Petze!', V.RED, 14, 1200); V.ton('warn'); break;
       case 'petzt': sagt(3000); V.msg('Verpfiffen! Die Streife kommt. Ware weg oder Beine in die Hand.', 2800); V.ton('alarm'); V.puls(); break;
@@ -297,7 +312,13 @@ const FUND = (art, name, done, say) => ({ art, name, ms: 1500, quiet: true, done
 
 export const strandverkauf = buehne('out', {
   id: 'iw-strandverkauf', name: 'Strandverkauf', place: 'Strand vor dem Portofino', solo: 'micha', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 0.5, unitScale: 1.6,
-  regeln, bild, meter: { label: 'Lager' }, padArt: A('schild'),
+  regeln, bild, meter: { label: 'Lager' },
+  // Dauer kürzer als Abklingzeit: Ein Controllerwurf verschafft Luft, schaltet die Streife aber nicht für die ganze Mission ab
+  faehigkeiten: {
+    wallet: { target: 'self', cd: 25_000, texts: ['Eine Wallet aus dem Rucksack, ohne zum Bollerwagen zu laufen.', 'Wie Stufe 1.', 'Gleich zwei.'] },
+    controller: { ms: 6000, cd: 26_000, texts: ['Wer ihn abbekommt, liegt am Strand 6 s flach. Danach sieht er sich um.', 'Wirft weiter.', 'Trifft noch einen Zweiten daneben.'] },
+    vibra: { ms: 4000, cd: 16_000, texts: ['Einer bleibt 4 s stehen und schaut aufs Handy. Am Strand ist der Empfang schlecht, das klappt nur alle 16 s.', 'Wie Stufe 1.', 'Der Nächste daneben schaut auch.'] },
+  }, padArt: A('schild'),
   objective: { type: 'regel', label: '10 Hardware-Wallets verkaufen', art: A('wallet') },
   intro: 'Achtzehn PS3 im Handgepäck, jetzt mit Bitcoin-Zeichen drauf: Hardware-Wallets. Vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
   hint: 'Erst ansprechen: Dann weißt du, wer kauft, wer petzt und wer die Ware zurückbringt. Der Bollerwagen gibt drei Wallets her. Die Streife sieht nur, wer Ware trägt: „Eingraben“, warten, Haufen antippen. Petzen rufen die Streife, wenn Ware in ihren Kreis kommt; ein Eis hilft. Wer reklamiert, läuft dir nach: zu Christian lotsen. Engländer kaufen drei, nach einem Dosenbier.',
