@@ -1625,7 +1625,12 @@ function endTogetherQuest(summary) {
   const t = together;
   if (t.booked) return;
   t.booked = true;
-  const reward = questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
+  // >>> jahr:m05-mai-a  Warum: Eine Monats-Mission im Quest-Rennen (Bollerwagen-Rennen, Notausgang in js/lobby.js) bucht wie im
+  // Event-Screen über finishMission: einmalige Belohnung, Kapitel und Abschluss. null = keine Monats-Mission, dann wie bisher.
+  const jr = JAHR.finishMission(save, t.mission.id, summary);
+  for (const g of jr?.gained || []) toast(`${g.title}${g.lines.length ? `: ${g.lines.join(', ')}` : ''}`, { icon: 'star', kind: 'achievement' });
+  // <<<
+  const reward = jr ? jr.reward : questResult(save, t.mission.id, summary.result, summary.score, summary.alarmFree, { kieser: summary.kieser, videos: summary.videos, fine: summary.fine, cost: summary.cost });
   if (reward) gainXp(reward.xp);
   afterChange();
   const race = t.mode === 'race' ? { rival: { ...t.partner, done: 0, total: 0 }, mine: { score: summary.score } } : null;
