@@ -25,7 +25,19 @@ export function beute(st, u) {
 }
 export const gehalten = st => alle(st, LIEGEN).filter(o => o.count > 0).length;
 
+// Zwischen sechzig gemalten Liegen sah man die acht umkämpften nicht: Über jeder steht ein Fähnchen in der Farbe des Besitzers, über den eigenen ein Haken
+const FAHNE = { eng: '#E0634C', rub: '#F28FB0', kra: '#F4E8C8' };
+function male(ebene, st, V) {
+  if (ebene !== 'oben') return;
+  const g = V.g, R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  for (const o of alle(st, LIEGEN)) {
+    const wir = o.count > 0, x = (o.x + 0.5) * V.TILE, y = o.y * V.TILE - 22 + (wir ? 0 : Math.round(Math.sin(V.rt / 300 + o.x) * 2));
+    R(V.INK, x - 2, y + 4, 4, 18); R(V.INK, x - 2, y - 8, 22, 15); R(wir ? V.TEAL : FAHNE[KREIS[o.ch]], x, y - 6, 18, 11);
+    if (wir) { for (const [a, b] of [[4, -1], [6, 1], [8, -1], [10, -3], [12, -5]]) R(V.INK, x + a, y + b, 3, 3); }
+  }
+}
 const regie = {
+  male,
   offen: st => st.time - st.iw.acht < HALTEN,
   sieht(st, e, u) { const w = WEM[e.type]; return w ? w.includes(beute(st, u)) && !(e.type === 'iw-poolboy' && u.thing !== 'fremd') : Math.hypot(e.x - u.x, e.y - u.y) < 2.6 && !(st.time < st.iw?.satt[e.i]); }, // dem Poolboy fällt nur auf, wer ein fremdes Handtuch trägt; der Animateur greift nur, wer ihm zu nahe kommt, und ist danach eine Weile zufrieden
   vorab(st, dt, ev, K) {
