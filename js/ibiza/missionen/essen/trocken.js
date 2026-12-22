@@ -3,7 +3,7 @@
 // „Lüften“: Viktors Wirkung auf andere, die mit nasser Hose nachlässt und die Frau vom Spa anlockt. Am Ende der Auftritt: Dieselben Kellner
 // wie in Teil 1 schauen wieder auf seine Beine, und diesmal sollen sie es.
 import { buehne } from '../buehne.js';
-import { A, F, abstand, benutzt, wuerfel, sage, rufe, gehZu, beine, imBlick, blase, kegel, zeiger, tippZeiger, streifen, schrift } from './regie.js';
+import { A, F, abstand, benutzt, wuerfel, sage, rufe, gehZu, rueck, beine, imBlick, blase, kegel, zeiger, tippZeiger, streifen, schrift } from './regie.js';
 
 const PLATZ = [111, 46, 121, 58], VOR = { x: 117.5, y: 49.5 }, TUER = { x: 121.5, y: 47.5 };   // Vorplatz des Il Palazzo, seine Mitte, die Tür
 const STRASSE = [[93, 61], [127, 87]], FAHRT = 14_000, HALT = 3500;                             // Straßenreinigung: hin und her
@@ -88,8 +88,10 @@ const regie = {
         }
         continue;
       }
+      if (kind && e.satt && !e.raus && S.phase !== 'weg') { e.raus = true; e.ziel = 0; e.path = []; e.patrol = [{ x: 106 + (S.rand = (S.rand || 0) + 1) % 6, y: 57, wait: 1e9 }]; } // zufriedene Kinder schauen vom Rand zu, statt vor den Kellnern herumzulaufen
       lauf(e, kind ? 2.4 : 1.5);
     }
+    if (S.phase !== 'weg') for (const e of st.enemies) if (e.state === 'regie' && !e.gone && e !== S.ober) rueck(st, e, [u, ...st.enemies.filter(o => !o.gone)], dt); // niemand steht in jemandem drin
     if (st.over) return;
     // --- Der Auftritt: erst drei Kellner, dann der Oberkellner. Stillstehen, trocken sein, gesehen werden
     if (S.phase === 'weg' && inPlatz(u)) { S.phase = 'auftritt'; S.cp = { x: u.x, y: u.y }; ev.push({ type: 'regie', msg: 'Da sind sie wieder. Diesmal sollen sie hinschauen.', ton: 'quest' }); }
@@ -149,7 +151,8 @@ const regie = {
       const w = S.wagen, wx = w.x * TILE, wy = w.y * TILE; if (!w.steht) V.circle(wx, wy, 3.2 * TILE, F.blau, 0.14); V.shadow(wx, wy + 24, 50); V.sprite(V.img(`art/${A('wasserwagen')}.png`), wx, wy, 60, { flip: !w.hin });
       if (S.phase !== 'weg') for (const e of st.enemies) {
         const q = V.pos(e), x = q.x * TILE, y = q.y * TILE;
-        if (e.type === 'iw-kellner') { if (e.ja) { V.label(x, y - 24, 'überzeugt', F.gruen, 11); continue; } const sieht = t >= (e.weg || 0) && imBlick(st, e, u), ok = st.meter < NASS_AB; if (sieht) { kegel(V, st, e, ok ? F.gruen : F.blau, 0.35); blase(V, x, y, ok ? 'hose' : 'sprenger', ok ? F.gruen : F.blau); } else blase(V, x, y, 'bermuda', F.grau); if (e.schau) V.bar(x, y + 18, 30, e.schau / SCHAU, F.gold, 4); }
+        if (e.type === 'iw-kellner') { if (e.ja) { g.fillStyle = F.ink; g.fillRect(x + 6, y - 24, 16, 14); g.fillStyle = F.gruen; g.fillRect(x + 7, y - 23, 14, 12); g.fillStyle = F.papier; g.fillRect(x + 9, y - 17, 3, 3); g.fillRect(x + 11, y - 15, 3, 3); g.fillRect(x + 13, y - 17, 3, 3); g.fillRect(x + 15, y - 20, 3, 3); continue; } // Haken an der Schulter statt Schrift: Drei Schilder lagen übereinander
+          const sieht = t >= (e.weg || 0) && imBlick(st, e, u), ok = st.meter < NASS_AB; if (sieht) { kegel(V, st, e, ok ? F.gruen : F.blau, 0.35); blase(V, x, y, ok ? 'hose' : 'sprenger', ok ? F.gruen : F.blau); } else blase(V, x, y, 'bermuda', F.grau); if (e.schau) V.bar(x, y + 18, 30, e.schau / SCHAU, F.gold, 4); }
         if (e === S.ober) { V.bar(x, y + 18, 34, S.checkT / PRUEF, F.gold, 5); blase(V, x, y, st.meter < (S.check === N - 1 ? 0.35 : NASS_AB) ? 'hose' : 'sprenger', st.meter < (S.check === N - 1 ? 0.35 : NASS_AB) ? F.gruen : F.blau); }
       }
       beine(V, st, 'beine-lang');
@@ -210,7 +213,7 @@ export default buehne('out', {
   }, {
     id: 'kinder', name: 'Kindergeburtstag', desc: 'Der halbe Rasen bleibt heute trocken, dafür feiert der Kinderclub draußen: sechs Wasserpistolen, verteilt auf alle Wege, und ein Animateur, der jeden mitmachen lässt.',
     over: { sturm: 3 },
-    patch: [[79, 108, ','], [92, 81, '.'], [75, 98, '.'], [98, 66, ','], [106, 69, ','], [110, 65, ',']],
+    patch: [[79, 108, ','], [92, 81, '.'], [75, 98, '.'], [98, 66, ','], [106, 69, ','], [110, 65, ','], [104, 62, ',']], // ohne den Sprenger bei 104/62: Wer vor ihm auf seinen Takt wartete, stand genau auf der Spur der Straßenreinigung
     enemies: [...KELLNER, R0('iw-gaertner', [103, 60], [94, 78]), R0('iw-spadame', [98, 56], [107, 48]), R0('iw-kind', [82, 92], [82, 104]), R0('iw-kind', [94, 80], [98, 88]), R0('iw-kind', [101, 68], [108, 78]), R0('iw-kind', [110, 62], [106, 58]), R0('iw-kind', [114, 96], [112, 84]), R0('iw-kind', [121, 74], [120, 66]), R0('iw-englaender-3', [97, 74], [104, 74]), R0('iw-englaender', [100, 52], [96, 60]), { type: 'animateur', at: [98, 84], dir: 90, patrol: [[98, 84, 2500], [106, 76, 2500]], talks: 6000 }],
   }],
 });

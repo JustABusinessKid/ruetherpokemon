@@ -152,10 +152,11 @@ const schluss = (...bleiben) => {
 };
 const kette = st => st.enemies.filter(e => e.fg?.chef === 'moshe' && !e.fg.da);
 
-test('Masterclass, Schlussteil: ab neun Leuten zieht Moshe los, vorher nicht; er folgt nur, wer nah genug vor ihm läuft', () => {
+test('Masterclass, Schlussteil: ab neun Leuten zieht Moshe los, vorher nicht; abgehängt kommt er nach, bis er wieder jemanden vor sich hat', () => {
   const v = los(0); v.brought = LOCKER - 1; lauf(v, 500); assert.ok(!v.iw.zieht);
   const { st, m } = schluss(); assert.ok(st.iw.zieht);
-  const x0 = m.x; lauf(st, 2000); assert.equal(m.x, x0, 'niemand in der Nähe: er bleibt stehen');
+  const x1 = m.x, y1 = m.y, u0 = st.units[0], w = () => Math.hypot(u0.x - m.x, u0.y - m.y), w0 = w(); lauf(st, 2000); assert.ok(w() < w0 - 1.5, 'niemand in der Nähe: er kommt nach'); lauf(st, 20_000); assert.ok(m.x !== x1 && st.caught >= 1, 'und bleibt nie für immer stehen');
+  Object.assign(m, { x: x1, y: y1, path: [], calmUntil: 0, state: 'zieht' }); st.iw.hat = {}; for (const u of st.units) Object.assign(u, { held: null, immuneUntil: 0 }); const x0 = m.x; st.caught = 0;
   stell(st.units[0], 29, 17); lauf(st, 800); assert.ok(m.x > x0 + 1, 'er läuft hinterher');
   lauf(st, 4000); assert.equal(st.caught, 1, 'eingeholt: er lässt unterschreiben');
 });

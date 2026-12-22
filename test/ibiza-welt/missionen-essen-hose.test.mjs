@@ -81,8 +81,15 @@ function heimweg(v, seed, route) {
 }
 for (const v of ['rasen', 'kinder']) test(`Trocken bleiben, ${v}: mehrere Wege führen zum Il Palazzo und durch den Auftritt`, () => {
   const out = [];
-  for (const route of v === 'rasen' ? ['klinkerweg', 'spa', 'parkplatz'] : ['spa', 'parkplatz']) { const { st, R, an } = heimweg(v, 1, route); assert.equal(st.result, 'success', `${route}: ${st.reason}, durch ${R.durch}`); assert.deepEqual([st.objective.done, R.ja, R.check], [5, 3, 5]); assert.ok(st.time > 90_000, 'kein Spaziergang'); out.push(`${route} ${sek(st)} (an ${Math.round(an / 1000)} s, durch ${R.durch})`); }
+  for (const route of ['klinkerweg', 'spa', 'parkplatz']) { const { st, R, an } = heimweg(v, 1, route); assert.equal(st.result, 'success', `${route}: ${st.reason}, durch ${R.durch}`); assert.deepEqual([st.objective.done, R.ja, R.check], [5, 3, 5]); assert.ok(st.time > 90_000, 'kein Spaziergang'); out.push(`${route} ${sek(st)} (an ${Math.round(an / 1000)} s, durch ${R.durch})`); }
   console.log(`  ${v}: ${out.join(' / ')}`);
+});
+
+test('Trocken bleiben, kinder: der Klinkerweg geht mit jedem Seed; beim Auftritt steht niemand in jemandem, zufriedene Kinder gehen an den Rand', () => {
+  for (const seed of [2, 5, 8]) { const { st, R } = heimweg('kinder', seed, 'klinkerweg'); assert.equal(st.result, 'success', `Seed ${seed}: ${st.reason}, durch ${R.durch}`); assert.ok(R.durch <= 1); }
+  const S = spiel('iw-hose-trocken', 'kinder', 1), { st, u } = S; Object.assign(u, { x: 116.5, y: 52.5, immuneUntil: 1e9 }); S.warte(200); const kinder = st.enemies.filter(e => e.type === 'iw-kind').slice(0, 4);
+  kinder.forEach((e, i) => Object.assign(e, { x: 115.5 + i * 0.1, y: 54.5, cd: 1e9, satt: i < 2, path: [], patrol: [{ x: 115, y: 54, wait: 1e9 }], ziel: 0 })); S.warte(9000);
+  for (const [i, a] of kinder.slice(2).entries()) for (const b of kinder.slice(3 + i)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.8, 'zwei Kinder übereinander'); assert.ok(kinder.slice(0, 2).every(e => e.y > 56 && e.x < 113), 'zufrieden heißt: am Rand');
 });
 
 test('Trocken bleiben: stur geradeaus ist die Hose dreimal durch; Trödeln schließt die Küche', () => {

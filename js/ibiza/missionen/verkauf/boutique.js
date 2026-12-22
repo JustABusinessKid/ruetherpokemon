@@ -116,11 +116,12 @@ function abschnitt(st, nr, ev, E) {
   if (A.art !== 'laden') for (const o of st.objs) if (o.regal) { o.vorrat = A.regale.includes(o.ch) ? A.stueck || 1 : 0; o.done = !o.vorrat; }
   if (A.art === 'lasso') for (const o of st.objs) if (A.staender.includes(o.ch)) Object.assign(o, { staender: true, weg: false, done: false });
   if (nr) st.meter *= Z.aufgeraeumt; // zwischen zwei Abschnitten räumt die Verkäuferin auf
-  for (const e of st.enemies) if (A.gehen?.includes(e.type) && e.state !== 'ko') E.setTask(st, e, { kind: 'leave', to: st.gate, near: E.REACH, ms: 300, end: st.time + 20_000 }, ev, 'Siesta? Dann komm ich morgen wieder.');
+  if (A.gehen) schickeHeim(st, A.gehen, ev, E);
   for (const e of st.enemies) if (A.wege?.[e.type]) Object.assign(e, { patrol: A.wege[e.type].map(([x, y, wait]) => ({ x, y, wait, dir: null })), wp: 0, path: [], goal: null }); // neue Runde
   const neu = (A.leute || []).map(d => E.addEnemy(st, d).i);
   if (nr) melde(ev, 'abschnitt', E.mid(st.objs.find(o => o.ch === 'q')), { nr, art: A.art, enemies: neu, text: A.sagt });
 }
+const schickeHeim = (st, typen, ev, E) => { for (const e of st.enemies) if (typen.includes(e.type) && e.state !== 'ko' && e.task?.kind !== 'leave') E.setTask(st, e, { kind: 'leave', to: st.gate, near: E.REACH, ms: 300, end: st.time + 20_000 }, ev, 'Siesta? Dann komm ich morgen wieder.'); };
 function schaffe(st, n, ev, E) {
   const S = zug(st); S.fertig += n; S.hier += n;
   if (S.hier >= umfang(jetzt(st)) && S.nr + 1 < st.variant.plan.length) { S.hier = 0; abschnitt(st, S.nr + 1, ev, E); }
@@ -334,6 +335,7 @@ function schlinge(st, ev, E) {
       st.meter = Math.max(0, st.meter - (st1.length > 1 ? 0.3 : 0.05));
       melde(ev, 'paket', E.mid(st1[0]), { unit: u.i, n: st1.length, sagt: PAKET[S.fertig % PAKET.length] });
       schaffe(st, st1.length, ev, E);
+      if (A.heim && jetzt(st) === A && st.objs.filter(o => o.staender && !o.weg).length <= A.heim.rest) schickeHeim(st, A.heim.wer, ev, E); // zum Schluss wird es ruhiger, sonst reißt der volle Zug am letzten Ständer immer wieder
       return;
     }
     if (A.art === 'laden' && !q.count && !u.held && KASSE.ecken.every(([x, y]) => drin(p, x, y))) {
@@ -375,7 +377,7 @@ export const bild = {
       tafel(V, st.legend[o.ch].art, x, y - 10, lang ? V.GOLD : V.PAPER);
       return true;
     }
-    if (o.staender && o.weg) { V.objArt(A(TUETE[o.id % 3]), x, y - 8, 28); if (V.zoom > 0.7) V.label(x, y + 16, 'eingepackt', V.GOLD, 10); return true; }
+    if (o.staender && o.weg) { V.objArt(A(TUETE[o.id % 3]), x, y - 8, 28); V.bitmap('star', x + 12, y + 4, 1.4, V.GOLD); return true; } // Stern statt Schrift: „eingepackt“ stand oben rechts übereinander
     if (o.regal) {
       if (!(o.vorrat > 0)) return true;
       const an = st.units[0].busy?.obj === o.id, f = A1.art === 'sortiert' ? FARBE[REGALE[o.ch][2]] : V.GOLD;
@@ -536,7 +538,7 @@ export const credits = buehne('shop', {
           { type: 'iw-tourist', at: [4, 8], dir: 0, patrol: [[4, 8, 3500, 0], [4, 5, 3500, 90]] },
           { type: 'iw-tourist', at: [17, 6], dir: 180, patrol: [[17, 6, 3500, 180], [15, 6, 3500, 90]] },
         ] },
-      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Die Reiseleiterin nimmt sie auch, die kann organisieren: antippen, wenn sie stehen bleibt.', fang: 'iw-reiseleiterin', wege: { 'iw-reiseleiterin': [[7, 10, 6000], [12, 9, 6000]] },
+      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Die Reiseleiterin nimmt sie auch, die kann organisieren: antippen, wenn sie stehen bleibt.', fang: 'iw-reiseleiterin', heim: { rest: 2, wer: ['iw-kundin'] }, wege: { 'iw-reiseleiterin': [[7, 10, 6000], [12, 9, 6000]] },
         leute: [{ type: 'iw-kundin', at: [2, 8], dir: 0, patrol: [[2, 8, 2500, 0], [16, 8, 2500, 270], [15, 5, 2500, 180]] }] },
       { art: 'laden', regale: 'abfgho', gehen: ['iw-kundin'], sagt: 'Siesta, die Kundschaft geht. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
     ],

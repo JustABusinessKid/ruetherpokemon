@@ -196,7 +196,7 @@ test('Tippen: neben einer Figur zählt das Feld oder das Objekt, auf ihr die Fig
     assert.equal(treffer([fig(100, 100), fig(100 + f, 100, 'v')], 100 + f, 100, f).ref, 'v', `${f}: die richtige von zweien`);
     assert.equal(treffer([fig(100, 100), o], 100, 100, f).ref, 'u', `${f}: genau auf der Figur`);
     assert.equal(treffer([fig(100, 100)], 100 + Math.min(20, f * 2), 100, f, true)?.ref, 'u', `${f}: Doppeltipp wählt mit vollem Daumen`);
-    assert.ok(trefferRadius('unit', f, true) >= 22 && trefferRadius('obj', f) >= 22, `${f}: Daumenkreis`);
+    assert.ok(trefferRadius('unit', f, true) >= 22 && trefferRadius('down', f) >= 22, `${f}: Daumenkreis`); assert.ok(trefferRadius('obj', f) >= 12 && (f >= 12 ? trefferRadius('obj', f) <= Math.max(1.05 * f, 22) && trefferRadius('obj', f) < 1.5 * Math.max(f, 15) : true), `${f}: Objekte höchstens gut ein Feld`);
   }
   assert.ok(trefferRadius('unit', 32) >= 22, 'ab Zoom 1 der volle Daumen');
   assert.ok(antippbar({ done: false }, { n: 3 }) && antippbar({ done: false }, {}) && antippbar({}, undefined) && antippbar({}, { n: 0, tor: {} }) && !antippbar({}, { n: 0 }) && !antippbar({ done: true }, {}));

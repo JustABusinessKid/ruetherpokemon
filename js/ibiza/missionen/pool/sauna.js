@@ -8,7 +8,7 @@ import { buehne } from '../buehne.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
 
 const STRAHL = { 'iw-spa': 0.13, 'iw-saunameister': 0.2 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
-export const HAHN_MS = 40_000;
+export const HAHN_MS = 40_000, SCHONUNG = 60_000; // in der ersten Minute ist die erste volle Leiste nur eine Verwarnung
 
 const regie = {
   sieht: (st, e) => !STRAHL[e.type], // den Strahl rechnet schritt, alle anderen sehen wie immer
@@ -34,6 +34,11 @@ const regie = {
         K.investigate(st, e, u, 0.4);
       }
       if (st.time >= S.spruch) { S.spruch = st.time + 900; ev.push({ type: 'zoneHit', unit: 0, x: u.x, y: u.y, text: 'Nass!' }); }
+    }
+    if (st.meter >= 1 && st.time < SCHONUNG && !S.verwarnt) { // wer gleich am Anfang in drei Schläuche läuft, darf es einmal besser machen
+      S.verwarnt = true; st.meter = 0.4;
+      for (const e of st.enemies) if (STRAHL[e.type]) Object.assign(e, { calmUntil: st.time + 5000, ...(e.state === 'investigate' && { state: 'patrol', path: [], goal: null }) });
+      melde(ev, 'Verwarnung! „Beim nächsten Mal gilt das als Dusche.“ Fünf Sekunden Ruhe.');
     }
     if (st.meter >= 1) K.end(st, 'fail', 'meter', ev);
   },

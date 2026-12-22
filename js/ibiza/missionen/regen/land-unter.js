@@ -61,7 +61,7 @@ export default buehne('lobby-palace', {
     s: { art: A('q-sandsack'), name: 'Sandsäcke', ms: 900, quiet: true, gives: 'sandsack', say: 'Aus dem Beachvolleyballfeld. Endlich benutzt das mal jemand.' },
     e: { art: A('q-schwelle'), name: 'Undichte Tür', ms: 2200, quiet: true, needs: 'sandsack', n: 2, resetbar: true, leck: true, flut: { rate: -0.026 }, done: 'Dichter.' },
     t: { art: A('q-schwelle'), name: 'Terrassentür', ms: 2200, quiet: true, needs: 'sandsack', n: 1, flut: { rate: 0.02 }, done: 'Hier geht kein Koffer mehr raus.', say: 'Raus geht nichts mehr. Das Wasser leider auch nicht.' },
-    r: { art: 'q-valve', name: 'Haupthahn', ms: 5000, noise: 6, n: 1, leck: true, flut: { rate: -0.036 }, done: 'Zugedreht!', say: 'Kein Wasser mehr in der Leitung. Nur noch überall sonst.' },
+    r: { art: 'q-valve', name: 'Haupthahn', ms: 5000, noise: 4 /* mit 6 hörte ihn der Engländer von der Treppe aus und kam immer wieder */, n: 1, leck: true, flut: { rate: -0.036 }, done: 'Zugedreht!', say: 'Kein Wasser mehr in der Leitung. Nur noch überall sonst.' },
     l: { art: A('q-gully'), name: 'Gully', ms: 3500, noise: 5, n: 2, cd: 40_000, flut: { sofort: -0.055 }, done: 'Gluck, gluck, gluck.', say: 'Drei Servietten, ein Stempelheft und eine Badehose. Jetzt läuft es.' },
     b: { art: 'q-dose', name: 'Dosenbier am Tresen', ms: 700, quiet: true, gives: 'bier', say: 'All inclusive heißt auch: bei Hochwasser.' },
     // Fundstücke

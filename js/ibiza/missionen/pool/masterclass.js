@@ -110,7 +110,13 @@ function mosheZieht(st, S, m, dt, ev, K) {
   const u = st.units.filter(x => !x.down && !x.held && !(x.immuneUntil > st.time) && K.dist(x, m) <= KOEDER)
     .sort((a, b) => (S.hat[a.i] > st.time) - (S.hat[b.i] > st.time) || K.dist(a, m) - K.dist(b, m))[0]; // wer gerade unterschrieben hat, ist als Letzter wieder dran
   if (st.time >= S.ruft) { S.ruft = st.time + 5000; sagt(ev, m, K.line(st, m, u ? 'zieht' : 'wartet')); }
-  if (!u) { m.path = []; return true; }
+  if (!u) { // abgehängt: Er kommt nach, bis er wieder jemanden vor sich hat (gegriffen wird erst aus der Nähe)
+    const v = st.units.filter(x => !x.down).sort((a, b) => K.dist(a, m) - K.dist(b, m))[0];
+    if (v && K.dist(v, m) > KOEDER - 1 && st.time >= S.wo) { S.wo = st.time + 500; m.path = K.pathTo(st, m, Math.floor(v.x), Math.floor(v.y), 1) || []; }
+    if (v && K.dist(v, m) <= KOEDER - 1) m.path = []; // steht nur noch jemand da, der gerade Ruhe hat: warten
+    if (m.path.length) K.walk(m, M_TEMPO, dt);
+    return true;
+  }
   if (K.dist(u, m) < 1.25) { S.hat[u.i] = st.time + 16_000; K.confront(st, m, u, ev); return true; }
   if (st.time >= S.wo) { S.wo = st.time + 300; m.path = K.pathTo(st, m, Math.floor(u.x), Math.floor(u.y)) || []; }
   if (m.path.length) K.walk(m, M_TEMPO, dt);

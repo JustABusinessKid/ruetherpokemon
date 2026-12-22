@@ -7,7 +7,7 @@ import { findPath, lineOfSight } from '../../js/quest/path.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
-import { HAHN_MS } from '../../js/ibiza/missionen/pool/sauna.js';
+import { HAHN_MS, SCHONUNG } from '../../js/ibiza/missionen/pool/sauna.js';
 
 const M = EVENT_BY_ID['iw-sauna'], T = 50;
 const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(v ^ (v >>> 15), v | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -80,7 +80,9 @@ test('Sauna: im Strahl läuft die Leiste voll, der Schlauch läuft hinterher, vo
   assert.ok(st.meter > 0.08, `Leiste ${st.meter}`); assert.equal(st.caught, 0, 'niemand quatscht');
   assert.ok(e.y > 10.5 && e.state === 'investigate', 'läuft hinterher');
   stell(u, 30, 10); lauf(st, 6000); assert.ok(e.state === 'patrol' && st.meter < 0.05, 'hinter der Wand ist Ruhe, am Ofen trocknet er');
-  for (let k = 0; k < 60 && !st.over; k++) { stell(u, 24, 13); Object.assign(e, { state: 'patrol', x: 24.5, y: 10.5, dir: Math.PI / 2, path: [] }); lauf(st, 500); }
+  let warnung = 0;
+  for (let k = 0; k < 160 && !st.over; k++) { stell(u, 24, 13); Object.assign(e, { state: 'patrol', x: 24.5, y: 10.5, dir: Math.PI / 2, path: [] }); if (lauf(st, 500).some(q => /Verwarnung/.test(q.text || ''))) { warnung++; assert.ok(st.time < SCHONUNG && st.meter < 0.5); } }
+  assert.equal(warnung, 1, 'in der ersten Minute gibt es genau eine Verwarnung');
   assert.deepEqual([st.result, st.reason], ['fail', 'meter']);
 });
 

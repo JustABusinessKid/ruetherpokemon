@@ -2,11 +2,13 @@
 // von 22 px um eine Figur Tipps ab, die zwei Felder daneben lagen; bei „Alle“ mit weit verstreuten Rüthers stand die Kamera in der leeren Mitte.
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
-// Trefferfläche in Bildschirmpixeln, f = Pixel je Feld. Objekte und Liegende behalten den Daumenkreis von 22 px. Figuren gelten nur so weit,
+// Trefferfläche in Bildschirmpixeln, f = Pixel je Feld. Liegende behalten den Daumenkreis von 22 px, Objekte auch, solange er nicht über das Nachbarfeld
+// hinausreicht (weit herausgezoomt waren 22 px zweieinhalb Felder: dann gut ein Feld, mindestens 12 px). Figuren gelten nur so weit,
 // wie sie stehen (0,7 Feld, sehr klein bis 0,85 Feld): Ein Feld daneben ist das Feld. Ab 32 px je Feld (Zoom 1) ist alles wie zuvor. Weit herausgezoomt
 // wählt dafür ein Doppeltipp mit dem vollen Daumenkreis (doppelt = true), und wie immer die Gesichter in der Leiste.
 export function trefferRadius(art, f, doppelt = false) {
   if (art === 'unit' || art === 'enemy') return Math.max(0.7 * f, doppelt ? 22 : Math.min(8, 0.85 * f));
+  if (art === 'obj' || art === 'door') return Math.max(0.6 * f, Math.min(22, Math.max(12, 1.05 * f)));
   return Math.max(22, 0.6 * f);
 }
 // Kulisse (n: 0) und fertig Benutztes fängt keine Tipps mehr ab: Dort zählt das Feld. Halteschalter (tor) bleiben antippbar.
