@@ -582,15 +582,23 @@ export function createWelt(env0) {
   }
 
   // ---------- Weltebene der Ansicht ----------
+  const redet = fig => fig.def.rede?.length || fig.def.text;
+  function zuruf(fig) { // ein Satz aus dem, was die Figur ohnehin sagt; sonst, was sie gerade tut
+    const l = [...arr(fig.def.nah).filter(N => !N.wenn).flatMap(N => arr(N.sagt)), ...arr(fig.def.plausch).filter(z => !z.wenn).flatMap(z => arr(z.zeilen || z))].filter(t => typeof t === 'string');
+    return l.length ? l[Math.floor(rng() * l.length)] : `(${F.stand(W, fig, L)?.e?.tut || 'nickt'})`;
+  }
   function tipp(tx, ty, nah = 1.1) {
     if (blatt && !unterwegs()) { if (blatt.art !== 'akt' && blatt.art !== 'warte') zu(); return true; } // unterwegs (weg) läuft man weiter
     let best = null, bd = nah;
-    for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty); if (d < bd && (fig.def.rede?.length || fig.def.text || p.e?.tut)) { bd = d; best = { fig }; } }
-    for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
+    for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty) + (redet(fig) ? 0 : 0.5); if (d < bd && (redet(fig) || p.e?.tut)) { bd = d; best = { fig }; } } // Leute aus der Menge treten hinter Theke, Schild und Bekannte zurück
+    // Tipp auf ein Möbel (Tresen, Regal, Podest): Gemeint ist die Stelle, die dazugehört, auch wenn sie zwei Felder daneben am Hocker liegt
+    if (!best && nah > 1 && G() && !G().frei(tx, ty) && !G().wasser(tx, ty)) bd = 2.4;
+    for (const q of punkteJetzt()) { if (q.p.passiv || (q.p.klein && bd > nah)) continue; const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; best = { p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y) }; } }
     const g = G(), s = S();
     if (s.in && fzgWasser() && !best && g?.frei(tx, ty)) { aussteigen(false, { x: tx, y: ty }); return true; } // Tipp aufs Ufer: aussteigen
     // Zwei Stellen auf einem Fleck (Teller und Tasche, Tafel und Prospekte): Dort angekommen, fragt ein Blatt, welche gemeint war
     if (best?.p) { const auch = punkteJetzt().filter(q => q.p !== best.p && !q.p.passiv && !q.p.ablage && !best.p.ablage && !(q.p.paket && q.p.paket === best.p.paket) && Math.hypot(q.x - best.x, q.y - best.y) < 0.62 && !(q.p.tun?.karte && q.p.tun.karte === best.p.tun?.karte)); if (auch.length) best.auch = auch; }
+    if (best?.fig && !redet(best.fig)) { blase(best.fig, zuruf(best.fig)); best.fig.schaut = { x: tx, bis: echt + 1500 }; return true; } // wer nichts zu besprechen hat, ruft nur etwas herüber
     if (best) { ziel = { ...best, bis: echt + 20_000 }; zielAb = 0; if (best.p) { if (g && !g.frei(best.zx, best.zy)) { const f = nahFrei(g, best.zx, best.zy); ziel.zx = f[0]; ziel.zy = f[1]; } } zielSchritt(); return true; }
     ziel = null;
     return wahr?.tipp ? { x: tx + (rng() - 0.5) * 2 * wahr.tipp, y: ty + (rng() - 0.5) * 2 * wahr.tipp } : false; // betrunken tippt man daneben

@@ -76,6 +76,17 @@ test('Tipp auf die Gruppe selbst: Liegt genau darunter eine Stelle, ist die geme
   T.karte('lobby-palace', q.x, q.y); T.welt.takt(1100); assert.equal(T.v.ebene.tipp(q.x + 0.1, q.y, 0.5), true); T.welt.zu(); assert.notEqual(T.v.ebene.tipp(q.x + 0.1, q.y + 0.9, 0.3), true);
 });
 
+test('Leute aus der Menge (ohne Gespräch) rufen beim Tippen etwas herüber, kein Blatt; die Theke dahinter geht vor', () => {
+  const T = bei('bossa', { zeit: '18:50', tag: 'mo' }); T.v.ebene.male('boden', fakeG(), { x0: 30, y0: 100, x1: 60, y1: 130 }, 0); T.v.ebene.male('figuren', fakeG(), { x0: 30, y0: 100, x1: 60, y1: 130 }, 0);
+  const l = F.sichtbar(T.welt.figuren, T.welt.lage, 'out', { x0: 40, y0: 108, x1: 54, y1: 124 }).filter(o => !o.fig.def.rede?.length && !o.fig.def.text); assert.ok(l.length, 'keiner da');
+  assert.ok(l.some(o => { T.welt.zu(); T.v.ebene.tipp(o.p.x, o.p.y - 0.4); return T.welt.blasen.some(b => b.fig === o.fig) && !T.welt.blatt; }), 'keiner ruft etwas');
+});
+
+test('Tipp auf den Tresen selbst öffnet die Karte der Bar, Tipp in den leeren Raum nicht', () => {
+  const T = bei('xtra-time.bar', { zeit: '20:40', tag: 'mo' }); T.v.ebene.male('boden', fakeG(), { x0: 0, y0: 0, x1: 26, y1: 24 }, 0); T.welt.takt(1100);
+  const g = T.welt.figuren.N.G['xtra-time']; assert.ok(!g.frei(7.5, 7.9)); T.v.ebene.tipp(7.5, 7.9); T.sek(2); assert.match(T.welt.blatt?.name || '', /Tresen|Xtra/);
+});
+
 // ---------- Personal und Öffnungszeiten ----------
 test('Hinter jeder Theke steht, wer dort hingehört: kein Name doppelt, eine Person im Fundbüro, kein Personal ohne eigenen Platz', () => {
   const namen = new Map(); for (const f of REG.figuren.values()) if (f.name && !(f.n > 1) && f.zeigName) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);
