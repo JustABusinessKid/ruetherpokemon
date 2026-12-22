@@ -75,7 +75,10 @@ export function installMonth(m) {
       if (EXT.questSats[id]) fail(m, `Mission ${id} steht in zwei Events`);
       // Tabelle für questResult: bezahlt wird je Erfolg again, der Rest von sats kommt einmalig mit dem ersten Erfolg (finishMission).
       // hq = bleibt dauerhaft in der Haunebu-Quest-Liste und zahlt wie die alten Haunebu-Quests jedes Mal voll (table überschreibt).
-      EXT.questSats[id] = d.hq ? d.table || { coin: 0, base: nat(d.sats), done: 0 } : { coin: 0, base: againOf(d), done: 0 };
+      // >>> jahr:m04-ostern-a  Warum: „je mehr brennt, desto mehr Sats“ (Osterfeuer XXL) braucht Sats je Punkt (coin) auch bei einer
+      // Mission, die nicht dauerhaft in der Haunebu-Liste bleibt. table galt bisher nur mit hq; ohne table bleibt alles, wie es war.
+      EXT.questSats[id] = d.hq ? d.table || { coin: 0, base: nat(d.sats), done: 0 } : d.table || { coin: 0, base: againOf(d), done: 0 };
+      // <<<
       if (d.hq) HQ.push({ m, ev, id, d });
     }
   }
