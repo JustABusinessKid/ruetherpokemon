@@ -1498,7 +1498,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
       blitTop(g, mapCv, sx, sy, sw, sh);
-      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = 0.45; g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
     if (wx && wxOut) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2119,6 +2119,18 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     g.fillStyle = color; g.fillRect(Math.round(x - w / 2), Math.round(y), Math.round(w * clamp(k)), h);
   }
 
+  // >>> ibiza:zimmer  Warum: Das durchscheinende Gesicht über Kronen und Schirmen deckte die Kleidung zu (Hut, Brille, Hemd). Gesicht und alles,
+  // was die Weltebene an der Figur zeichnet (anFigur), kommen erst zusammen auf ein eigenes Bild, dann als Ganzes durchscheinend ins Spiel.
+  let geistCv = null;
+  function geist(u) {
+    geistCv ||= Object.assign(document.createElement('canvas'), { width: 352, height: 352 });
+    const c = geistCv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 352, 352); c.setTransform(4, 0, 0, 4, 176, 176); c.imageSmoothingEnabled = false;
+    faceFrame(c, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) });
+    welt.anFigur(c, u, rt);
+    g.imageSmoothingEnabled = true; g.drawImage(geistCv, -44, -44, 88, 88); g.imageSmoothingEnabled = false;
+  }
+  // <<<
   function drawUnits() {
     const US = st.mission.unitScale || 1;
     for (const u of st.units) {

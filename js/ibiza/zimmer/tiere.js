@@ -64,7 +64,7 @@ export const sammlungen = {
 
 // Das Tier von heute liegt am Kopfende des Betts. Ein Punkt je Tier (sichtbar ist nur das, das gerade da liegt).
 const weg = (T, text) => ({ flag: { 'zimmer-tier-zorn': '+1' }, flagWeg: 'zimmer-tier', ruf: { personal: -2 }, merkeBei: { 'gaeste-putzkolonne': { tier: '+1' } }, zaehle: 'zimmer-tier-weg', tagebuch: text });
-export const punkte = TIERE.map(T => ({ id: `zimmer-tier-${T.id}`, ort: '@zimmer', at: [1, 20], name: T.name, bild: T.bild, zeichen: 'stern', klein: true, wenn: k => m(k, 'tier') === T.id, ohneMerk: true, rede: [
+export const punkte = TIERE.map(T => ({ id: `zimmer-tier-${T.id}`, ort: '@zimmer', at: [1.6, 20.2], name: T.name, bild: T.bild, ohneZeichen: true, wenn: k => m(k, 'tier') === T.id, ohneMerk: true, rede: [
   { sagt: k => `${T.text}${k.s.alben['zimmer-tiere']?.[T.eid] != null ? ' Schon im Album.' : ''}`, wahl: [
     { text: 'Fotografieren (ins Album)', wenn: { nicht: { gesammelt: { 'zimmer-tiere': [T.eid] } } }, wirkung: { sammle: { 'zimmer-tiere': T.eid }, effekt: { art: 'blitzt' }, laune: 2 }, sagt: 'Klick. Im Album.' },
     { text: 'Zerlegen (ein Handtuch mehr)', wenn: { nicht: { hat: { handtuch: 3 } } }, wirkung: { gib: { handtuch: 1 }, ...weg(T, `${T.name} zerlegt. Es war nur ein Handtuch. Sagt man sich.`) },

@@ -254,7 +254,7 @@ const fluegel = n => [
   { id: `zimmer-eis-${n}`, ort: `wing-${n}.flur`, platz: 'geraet', was: 'eismaschine', name: 'Eismaschine', zeichen: 'glas', klein: true,
     tun: { wirkung: [{ wenn: { nicht: { hat: { 'zimmer-eiswuerfel': 3 } } }, wirkung: { gib: { 'zimmer-eiswuerfel': 1 }, ton: 'glas' } }], sagt: 'Es rumpelt. Dann fällt Eis heraus. Meistens in den Becher.' } }];
 export const punkte = [
-  raum('bett', { platz: 'bett', name: 'Bett', zeichen: 'bett', rede: [{ sagt: bettText, wahl: [
+  raum('bett', { at: [1.8, 21.4], name: 'Bett', zeichen: 'bett', klein: true, rede: [{ sagt: bettText, wahl: [
     { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: schlaf },
     { text: 'Mittagsschlaf', wenn: { zeit: ['11:00', '19:00'] }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Schokotaler essen', wenn: { flag: 'zimmer-hupferl' }, wirkung: { laune: 4, satt: 2, flagWeg: 'zimmer-hupferl' }, sagt: 'Zartbitter. Vom Haus.' },
@@ -317,7 +317,7 @@ export const punkte = [
       { sagt: 'Der Fernseher. Kanal eins ist das Hotel selbst.', wahl: [
         { text: 'Hotelkanal: Tagesprogramm', sagt: programm }, { text: 'Wetterkanal', sagt: wetterbericht }, { text: 'Kurskanal', sagt: kurs },
         { text: 'Eine halbe Stunde schauen', tun: { aktivitaet: 'zimmer-fernsehen' } }, { text: 'Aus' }] }] }),
-  raum('telefon', { at: [2, 22], name: 'Telefon', zeichen: 'karte', klein: true, ohneMerk: true, rede: [
+  raum('telefon', { at: [4, 21.9], name: 'Telefon', zeichen: 'karte', klein: true, ohneMerk: true, rede: [
     { sagt: 'Das Telefon. Auf jeder Taste ein Bildchen.', wahl: [
       { text: 'Zimmerservice', tun: { karte: 'zimmer-service' } }, { text: 'Weckruf bestellen', weiter: 'weck' },
       { text: 'Rezeption: Was ist heute los?', sagt: programm },
@@ -330,8 +330,8 @@ export const punkte = [
   raum('chaos-1', { at: [2, 19], passiv: true, bild: `${B}z-haufen`, wenn: k => ordnungVon(k) < 60 }),
   raum('chaos-2', { at: [2.1, 22], passiv: true, bild: `${B}z-tuete`, wenn: k => ordnungVon(k) < 45 }),
   raum('chaos-3', { at: [2, 16.6], passiv: true, bild: `${B}z-koffer`, wenn: k => ordnungVon(k) < 30 }),
-  raum('kissengeld', { at: [0.7, 21.2], passiv: true, bild: `${B}z-geld`, wenn: { flag: { 'zimmer-tip': 1 } } }),
-  raum('schokotaler', { at: [1.7, 20.4], passiv: true, bild: `${B}z-taler`, wenn: { flag: 'zimmer-hupferl' } }),
+  raum('kissengeld', { at: [0.85, 21], passiv: true, bild: `${B}z-geld`, wenn: { flag: { 'zimmer-tip': 1 } } }),
+  raum('schokotaler', { at: [0.85, 20.2], passiv: true, bild: `${B}z-taler`, wenn: { flag: 'zimmer-hupferl' } }),
   raum('tuch-haengt', { at: [2, 25], passiv: true, zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-balkon' } }),
   { id: 'zimmer-dnd-schild', karte: 'wing-3000', at: [4, 15], passiv: true, bild: `${B}z-dnd`, wenn: { flag: 'zimmer-dnd' } },
   { id: 'zimmer-tuch-unten', karte: 'out', at: [73, 119], name: 'Ein Handtuch im Beet', zeichen: 'lupe', zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-unten' },

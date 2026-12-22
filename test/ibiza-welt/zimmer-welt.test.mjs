@@ -310,3 +310,11 @@ test('Wetterkanal: Der nächste Guss stimmt mit dem Schauerplan der Welt überei
   const c = P.clean({ schrank: { 'zimmer-hose': 2, quatsch: 3, 'zimmer-hemd': 'x' }, safe: 7, spind: { beine: 'zimmer-hose', nase: 'zimmer-hose' }, bar: { 'zimmer-mb-bier': 99 }, tag: 'x' });
   assert.deepEqual(c, { schrank: { 'zimmer-hose': 2 }, safe: {}, spind: { beine: 'zimmer-hose' }, an: {}, bar: { 'zimmer-mb-bier': 9 }, tag: -1 });
 });
+
+test('Notausgang (welt.js anFigur, view.js geist): Kleidung, Sonnenbrand und Bändchen stehen für die Ansicht einzeln bereit, damit das durchscheinende Gesicht sie nicht zudeckt', async () => {
+  const { readFileSync } = await import('node:fs'), T = frisch(), v = hin(T, '@zimmer'), bilder = []; T.welt.stelle({ gib: { 'zimmer-sombrero': 1 }, werte: { sonne: 90 } }); T.welt.takt(16);
+  v.img = src => { bilder.push(src); return { width: 64 }; };
+  const zeichne = () => { let n = 0; const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => { n++; }), set: (t, k, x) => { t[k] = x; return true; } }); v.ebene.anFigur(g, v.u, 0); return n; };
+  const nackt = zeichne(); assert.ok(nackt > 0 && !bilder.length, 'Sonnenbrand und Bändchen'); T.welt.benutze('zimmer-sombrero'); assert.equal(zeichne(), nackt + 1); assert.ok(bilder.includes('art/ibiza-welt/zimmer/k-sombrero.png'));
+  assert.match(readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), /if \(welt\?\.anFigur\) geist\(u\); else faceFrame/, 'ohne Weltebene bleibt alles beim Alten');
+});

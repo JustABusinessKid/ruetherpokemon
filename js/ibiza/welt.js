@@ -608,6 +608,18 @@ export function createWelt(env0) {
     else if (z.form === 'schuhe') { R(INK, -10, 20, 9, 5); R(INK, 1, 20, 9, 5); R(c, -9, 21, 7, 3); R(c, 2, 21, 7, 3); }
     else if (F.DING_FORM[z.form]) F.maleDing(g, z.form, c, x + 17, y + 6, 2);
   }
+  // >>> ibiza:zimmer  Warum: Die Ansicht legt die Gesichter der Gruppe noch einmal halb durchsichtig über Kronen und Schirme (view.js) und
+  // deckte damit Hut, Brille, Hemd und Sonnenbrand zu. Alles, was an einer eigenen Figur zu sehen ist (Mitte 0/0), steht deshalb hier für beide.
+  const getragen = () => Object.values(S().an).map(id => K.REG.dinge.get(id)).filter(Boolean);
+  function anFigur(g, u, t, an = getragen(), A = akt?.form === 'weg' && K.REG.aktivitaeten.get(akt.id)) {
+    const s = S();
+    if (wahr?.rot && !u.down) { g.fillStyle = `rgba(229,84,60,${(0.4 * wahr.rot).toFixed(2)})`; g.fillRect(-12, -12, 24, 24); }
+    if (pose?.art !== 'liegt') for (const D of an) kleidung(g, D, 0, 0);
+    if (A?.traegt && u === fuehrer()) F.maleDing(g, A.traegt.form || 'tuete', A.traegt.farbe || PAPER, 17, 6, 2); // was die Gruppe gerade schleppt (Aktivität weg)
+    if (s.band !== 'ohne' && pose?.art !== 'liegt') { g.fillStyle = INK; g.fillRect(10, 8, 7, 7); g.fillStyle = s.band === 'gold' ? GOLD : '#3F8EF5'; g.fillRect(11, 9, 5, 5); }
+    if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
+  }
+  // <<<
   function maleBlase(g, x, y, t) {
     g.font = '700 11px sans-serif';
     const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), bx = Math.round(x - w / 2), by = Math.round(y - 18);
@@ -675,15 +687,11 @@ export function createWelt(env0) {
         else if (pose.art === 'liegt') { R(INK, 12, -7, 27, 14); R(hemd, 13, -6, 14, 12); R('#F6C9A8', 27, -5, 11, 4); R('#F6C9A8', 27, 1, 11, 4); }
       }
     } else if (ebene === 'oben') {
-      const an = Object.values(s.an).map(id => K.REG.dinge.get(id)).filter(Boolean), A = akt?.form === 'weg' && K.REG.aktivitaeten.get(akt.id);
+      const an = getragen(), A = akt?.form === 'weg' && K.REG.aktivitaeten.get(akt.id);
       for (const u of v.st.units) {
         const p = v.upos(u), x = p.x * TILE, y = p.y * TILE - 2;
         g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(US, US);
-        if (wahr?.rot && !u.down) { g.fillStyle = `rgba(229,84,60,${(0.4 * wahr.rot).toFixed(2)})`; g.fillRect(-12, -12, 24, 24); }
-        if (pose?.art !== 'liegt') for (const D of an) kleidung(g, D, 0, 0);
-        if (A?.traegt && u === fuehrer()) F.maleDing(g, A.traegt.form || 'tuete', A.traegt.farbe || PAPER, 17, 6, 2); // was die Gruppe gerade schleppt (Aktivität weg)
-        if (s.band !== 'ohne' && pose?.art !== 'liegt') { g.fillStyle = INK; g.fillRect(10, 8, 7, 7); g.fillStyle = s.band === 'gold' ? GOLD : '#3F8EF5'; g.fillRect(11, 9, 5, 5); }
-        if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
+        anFigur(g, u, t, an, A);
         g.restore();
       }
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
@@ -724,7 +732,7 @@ export function createWelt(env0) {
     if (s.in && z?.karte === id && z.tag === L.tag && g) { const f = F.naheFrei(g, z.x, z.y, 6, fzgWasser() ? g.wasser : g.frei); setzeGruppe(f[0] + 0.5, f[1] + 0.5); fahre(); ortNeu(); } // man saß im Boot: weiter an Bord
     else s.in = null;
     ui?.hud(hud());
-    return { takt, male, schirm, tipp, haltung, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, tipp, haltung, anFigur, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   function darfDurch(target) {
