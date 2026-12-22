@@ -88,3 +88,10 @@ test('Missionen: Das Briefing nennt die Karte ohne „Vorschau“, und wo etwas 
   for (const s of K.REG.starts.values()) assert.doesNotMatch(EVENT_BY_ID[s.mission].layouts[0].name, /Vorschau/, s.id);
   for (const id of ['iw-buffet', 'iw-bier', 'iw-landunter', 'iw-rafting', 'iw-masterclass']) assert.ok(EVENT_BY_ID[id].timeMs == null && EVENT_BY_ID[id].ohneUhr, id);
 });
+test('Spielstand aus der Vorschau vor dem Hotelplan: lädt vollständig, ohne neue Ankunft, und besuchte Orte stehen auf dem Plan', () => {
+  const T = testWelt({}); T.view('out', 60, 60); T.welt.stelle({ zeit: '13:20' }); const alt = JSON.parse(JSON.stringify(T.welt.stand));
+  delete alt.kennt; delete alt.gesehen; Object.assign(alt, { ort: { karte: 'out', x: 60, y: 60 }, tasche: { dosenbier: 2 }, zaehler: { 'karte:gastro-bossa': 3, 'akt:zimmer-sauna': 1 } });
+  const N = testWelt({}); N.e.save = alt; assert.equal(N.welt.anreise(), null); N.view('out', 60, 60);
+  assert.equal(N.welt.stand.tasche.dosenbier, 2); N.welt.plan(); const da = N.welt.blatt.orte.map(o => o.ort);
+  assert.ok(da.includes('bossa') && da.includes('spa'), da.join());
+});

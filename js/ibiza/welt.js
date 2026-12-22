@@ -58,6 +58,8 @@ export function createWelt(env0) {
       s = K.cleanStand(s); sauber.add(s); env.stand.set(s);
       for (const p of K.REG.pakete.values()) if (p.erstes && s.einmal[`start:${p.id}`] == null) K.wirke({ ...p.erstes, nie: `start:${p.id}` }, K.kontext(s, L, { env }));
       if (!s.flags.zimmer && ORTE[ZUHAUSE]) s.flags.zimmer = ZUHAUSE;
+      // Stand von vor dem Hotelplan: Wo man schon bestellt oder etwas gemacht hat, war man auch
+      if (!s.kennt.length && s.ort) Wege.lerne(s, Object.keys(s.zaehler).map(z => (z.startsWith('karte:') ? K.REG.karten.get(z.slice(6)) : z.startsWith('akt:') ? K.REG.aktivitaeten.get(z.slice(4)) : null)?.ort).filter(o => ORTE[o]));
     }
     return s;
   }
