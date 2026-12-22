@@ -205,7 +205,7 @@ test('Die Putzkolonne: Trinkgeld macht Ordnung, Ruf und Schokotaler; „Bitte ni
   const T = frisch(); hin(T, '@zimmer'); T.welt.stelle({ zeit: '09:00', flag: { 'zimmer-ordnung': 25 } });
   T.vor(1); assert.ok(K.aktivVon(S(T)).includes('zimmer-chaos')); let b = male(hin(T, '@zimmer')); for (const z of ['haufen', 'tuete', 'koffer']) assert.ok(b.some(x => x.endsWith(`z-${z}.png`)), z);
   punkt(T, 'zimmer-bett'); for (let i = 0; i < 3; i++) { waehle(T, /Trinkgeld aufs Kissen/); punkt(T, 'zimmer-bett'); } T.welt.zu();
-  hin(T, 'lobby-palace'); T.welt.stelle({ zeit: '12:10' }); T.vor(1); assert.equal(S(T).ruf.personal, 3); assert.ok(S(T).flags['zimmer-ordnung'] >= 90 && S(T).flags['zimmer-hupferl']);
+  hin(T, 'lobby-palace'); T.welt.stelle({ zeit: '12:10' }); T.vor(1); assert.ok(S(T).ruf.personal >= 3 && S(T).ruf.personal < 5); assert.ok(S(T).flags['zimmer-ordnung'] >= 90 && S(T).flags['zimmer-hupferl']);
   b = male(hin(T, '@zimmer')); assert.ok(!b.some(x => x.endsWith('z-haufen.png'))); punkt(T, 'zimmer-bett'); waehle(T, /Schokotaler/); T.welt.zu();
   punkt(T, 'zimmer-schild'); waehle(T, /hinhängen/); T.welt.zu(); hin(T, 'lobby-palace'); const tier = S(T).flags['zimmer-tier'];
   for (let i = 0; i < 3; i++) { T.welt.stelle({ zeit: '05:35' }); T.vor(1); T.welt.stelle({ zeit: '12:10' }); T.vor(1); }

@@ -10,7 +10,6 @@ export const fl = (k, f) => +k.s.flags[f] || 0;                            // Me
 export const flPlus = (k, f, d) => { const v = Math.round((fl(k, f) + d) * 10) / 10; if (v) k.s.flags[f] = v; else delete k.s.flags[f]; return v; };
 export const spots = (ort, platz) => ORTE[ort]?.spots?.[platz] || [];      // Außenorte haben keine Teilbereiche: gleiche Reihenfolge wie K.stellen
 export const zuf = (k, liste) => liste[Math.floor(k.rng() * liste.length)];
-export const entdeckt = sid => k => Object.keys(k.s.alben[sid] || {}).length > 0; // eine Sammlung steht erst im Album, wenn der erste Eintrag da ist
 export const buch = (k, text) => wirke({ tagebuch: text }, k);
 // Stufen des Rufs beim Personal (Zustände in ruf.js): −2 verrufen … 3 Liebling des Hauses
 export const rufStufe = k => { const r = k.s.ruf.personal || 0; return r >= 30 ? 3 : r >= 15 ? 2 : r >= 5 ? 1 : r > -5 ? 0 : r > -15 ? -1 : -2; };

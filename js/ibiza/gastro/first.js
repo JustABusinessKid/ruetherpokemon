@@ -41,9 +41,10 @@ export default mische({
   },
   abschluss: [{ karte: 'gastro-wine', flag: 'gastro-karte-wine', wirkung: { flag: { 'gastro-karte-wine': true }, sammle: { 'gastro-hausrunde': 'gastro-runde-wine' }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', erholung: 10, ruf: { personal: 5 }, tagebuch: 'Alle Weine im Wine probiert. Ich sage jetzt „Abgang“.', sagt: 'Wine: ganze Karte. Der Sommelier siezt dich jetzt aus Respekt.' } }],
   orte: {
-    'first-wine': { offen: { di: false, sonst: [['18:30', '23:30']] }, zu: 'First und Wine: ab halb sieben. Dienstags wird das Silber gezählt.',
+    'first-wine': { offen: { eins: [{ nicht: { tag: 'di' }, zeit: ['18:30', '23:30'] }, { ereignis: 'weltlauf-promi' }] }, // beim Promi-Gerücht auch tagsüber: geschlossene Gesellschaft, hinein kommt, wer eingeweiht ist (weltlauf)
+      zu: 'First und Wine: ab halb sieben. Dienstags wird das Silber gezählt.',
       zugang: [{ wenn: { nicht: RAUS }, sonst: 'Für heute sind Sie hier bekannt. Leider.' },
-        { wenn: { eins: [{ band: 'gold' }, { hat: 'gastro-bastelband' }, { zustand: 'gastro-lieferant' }, EINLASS] }, sonst: 'First und Wine: nur mit goldenem Bändchen. Ihres ist … blau.' },
+        { wenn: { eins: [{ band: 'gold' }, { hat: 'gastro-bastelband' }, { zustand: 'gastro-lieferant' }, EINLASS, { ereignis: 'weltlauf-promi', eins: [{ zustand: 'weltlauf-beruehmt' }, { merk: { 'weltlauf-promi.weiss': true } }] }] }, sonst: 'First und Wine: nur mit goldenem Bändchen. Ihres ist … blau.' },
         TROCKEN('gastro-sommelier'), { ...HOSE('Auch Gold braucht hier Beine. Bedeckte.', 'gastro-sommelier'), wenn: { eins: [{ traegt: { tag: 'lange-hose' } }, { zustand: 'gastro-lieferant' }] } },
         { wenn: { ohne: ['betrunken', 'voll'] }, sonst: 'Wir empfehlen einen Spaziergang. Einen langen.' }, ALARM],
       klang: [{ rauschen: { laut: 0.12, tief: 900 }, musik: { bpm: 60, noten: [72, 0, 76, 0, 79, 0, 83, 0, 81, 0, 76, 0, 0, 0, 0, 0], form: 'sine', laut: 0.2 } }] },

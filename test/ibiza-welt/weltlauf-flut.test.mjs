@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { offenePost } from '../../js/ibiza/weltlauf/index.js';
 import { welt } from './weltlauf-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+ohneZufall('weltlauf'); // hier geht es ums Wetter: Stromausfall und Alarm prüft weltlauf-ereignisse
 
 const wetter = (T, w) => { T.e.gesagt.length = 0; T.welt.stelle({ wetter: w }); T.vor(1); };
 const sicht = (T, re) => [...K.REG.punkte.values()].filter(p => re.test(p.id) && K.gilt(p.wenn, T.welt.kontext())).length;
@@ -61,4 +63,4 @@ test('Aufräumen: drei Mal helfen, Eusebio dankt, am Morgen ein goldenes Bändch
   const U = welt({ wetter: 'nachflut' }); U.geh('lobby-palace', 32, 23); U.vor(1); U.s().flags['weltlauf-g-aufgeraeumt'] = true; U.s().band = 'gold'; assert.match(U.punkt('weltlauf-postfach').text, /Gold habt ihr schon/); U.morgen(); assert.equal(U.s().band, 'gold', 'eigenes Gold bleibt');
 });
 
-test('Bei jedem Wetter hat die Lobby ihre eigene Kulisse', () => { const k = new Set(); for (const w of ['schoen', 'regen', 'flut']) { const T = welt({ wetter: w }); T.geh('lobby-palace', 30, 28); T.welt.stelle({ zeit: '14:00' }); while (T.welt.lage.ereignisse.length) T.welt.stelle({ versatz: 0 }, T.e.t += 95 * 60_000); T.welt.takt(600); k.add(T.welt.kulisse); } assert.equal(k.size, 3); });
+test('Bei jedem Wetter hat die Lobby ihre eigene Kulisse', () => { const k = new Set(); for (const w of ['schoen', 'regen', 'flut']) { const T = welt({ wetter: w }); T.geh('lobby-palace', 30, 28); T.welt.stelle({ zeit: '14:00' }); T.welt.takt(600); k.add(T.welt.kulisse); } assert.equal(k.size, 3); });

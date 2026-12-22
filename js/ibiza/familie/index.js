@@ -92,7 +92,7 @@ const sprueche = [
 
 // Über Nacht: Christians Anlage arbeitet, Michas Update lädt, das Wohnrecht kostet, Stefans Übungen melden sich
 function neuerTag(k) {
-  const f = k.s.flags, micha = (k.s.merk[MI] ||= {}), lohn = k.s.einmal['familie-wlan-lohn'];
+  const f = k.s.flags, micha = k.s.merk[MI] || {}, lohn = k.s.einmal['familie-wlan-lohn'];
   if (f['familie-anlage']) f['familie-rendite'] = true;
   if (lohn != null && lohn < k.l.tag && micha.geladen !== lohn) { micha.geladen = lohn; micha.update = k.l.tag; f['familie-update'] = Math.min(100, (+f['familie-update'] || 0) + 34); }
   if (k.s.tasche['familie-wohnrecht']) wirke({ sats: f['familie-wohnrecht-plus'] ? -40 : -80, tagebuch: 'Nebenkosten für Woche 47 abgebucht.', sagt: 'Nebenkosten Ferienwohnrecht' }, k);

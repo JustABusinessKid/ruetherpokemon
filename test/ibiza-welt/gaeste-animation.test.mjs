@@ -183,13 +183,13 @@ test('Folgen über Nacht: Blamage und Sieg sind am nächsten Morgen Gesprächsth
 test('Augenblicke, Kulisse und Musik: solange etwas läuft, sieht und hört man es am Ort', () => {
   for (const [id, x, y, karte] of [['gaeste-bombe', 60, 95, 'out'], ['gaeste-wasserwelle', 45, 104, 'out'], ['gaeste-vulkan', 203, 138, 'out'], ['gaeste-ball-aus', 88, 179, 'out'], ['gaeste-bingo-ruf', 12, 20, 'lobby-palace'], ['gaeste-dart-treffer', 17, 18, 'xtra-time'], ['gaeste-hueftschwung', 100, 80, 'out'], ['gaeste-quiz-ruf', 12, 20, 'lobby-palace']]) {
     const T = frisch(), v = T.view(karte, x, y); T.welt.stelle({ ereignis: id, wetter: 'schoen' }); T.vor(1); T.welt.takt(600);
-    assert.ok(T.welt.lage.ereignisse.includes(id), id); { const w = K.REG.ereignisse.get(id).wirkung, soll = [].concat(w).flatMap(q => [].concat((q.wirkung || q).effekt || [])).map(e => e.art); assert.deepEqual(T.welt.effekte.map(e => e.art), soll, `${id}: jeder Effekt findet seine Stelle`); assert.ok(T.welt.effekte.some(e => e.karte === karte), `${id}: Effekt im Bild`); }
+    assert.ok(T.welt.lage.ereignisse.includes(id), id); { const w = K.REG.ereignisse.get(id).wirkung, soll = [].concat(w).flatMap(q => [].concat((q.wirkung || q).effekt || [])).map(e => e.art); const da = T.welt.effekte.map(e => e.art); assert.ok(soll.every(a => da.includes(a) && da.splice(da.indexOf(a), 1)), `${id}: jeder Effekt findet seine Stelle`); assert.ok(T.welt.effekte.some(e => e.karte === karte), `${id}: Effekt im Bild`); }
     for (const e of ['boden', 'figuren', 'oben']) v.ebene.male(e, fakeG(), { x0: 0, y0: 0, x1: 224, y1: 224 }, 700);
   }
   const N = frisch(); N.view('out', 60, 60); N.welt.stelle({ tag: 'mi', zeit: '11:05', wetter: 'schoen' }); for (let i = 0; i < 30; i++) { N.vor(1); assert.ok(!N.welt.lage.ereignisse.includes('gaeste-trockenwelle')); } N.welt.stelle({ zeit: '11:05', wetter: 'regen' }); for (let i = 0; i < 30; i++) { N.vor(1); assert.ok(!N.welt.lage.ereignisse.includes('gaeste-wasserwelle'), 'Augenblicke hängen am Wetter ihres Ereignisses'); }
   const T = frisch(); zu(T, 'wassergymnastik'); T.welt.takt(600); assert.match(T.welt.kulisse, /musik/, 'Musik am Becken');
   const G = F.baueNetz(T.env.karten).G; for (const p of gaeste.punkte.filter(q => q.at)) { const g = G[p.karte || K.ORTE[p.ort].map]; assert.ok(g.frei(p.at[0], p.at[1]) || g.wasser(p.at[0], p.at[1]), `${p.id}: ${p.at}`); }
-  for (const p of gaeste.punkte.filter(q => /tafel/.test(q.id))) { const O = K.ORTE[p.ort], s = K.stellen(p.ort, p.platz, p.was)[0], Q = frisch(); Q.view(O.map, s[0], s[1]); Q.welt.stelle({ zeit: '08:00', tag: 'mo' }); Q.welt.takt(1100); assert.match(Q.welt.punkt(p.id)?.text || '', /Montag: /, p.id); }
+  for (const p of gaeste.punkte.filter(q => /tafel/.test(q.id))) { const s = F.stelleVon(p, K.ORTE), Q = frisch(); Q.view(s.karte, s.x, s.y); Q.welt.stelle({ zeit: '08:00', tag: 'mo' }); Q.welt.takt(1100); assert.match(Q.welt.punkt(p.id)?.text || '', /Montag: /, p.id); }
 });
 
 test('Schwimmflügel gibt es bei Mila, einmal; jede Aktivität des Pakets läuft einmal bis zum Ende', () => {

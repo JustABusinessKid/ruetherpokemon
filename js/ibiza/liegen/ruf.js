@@ -3,7 +3,7 @@
 // nur dort) und der Funk (Merker liegen-funk: was sich erst herumsprechen muss; jede Urlaubsstunde ein Teil, über Nacht der Rest).
 // Andere Pakete zahlen ein über die Wirkung ruf: { personal } (sofort) und die Zähler in ZAHLT (spricht sich herum). Liste: docs/ibiza/liegen.md.
 import { REG, hat, wirke, gilt } from '../kern.js';
-import { P, sag, fl, flPlus, buch, rufStufe, zuf, entdeckt } from './hilfe.js';
+import { P, sag, fl, flPlus, buch, rufStufe, zuf } from './hilfe.js';
 import { vorn } from './liegen.js';
 
 export const ABT = ['kellner', 'poolboy', 'putzkolonne', 'rezeption', 'security', 'animateur'];
@@ -257,7 +257,7 @@ export const ruf = {
   },
   dinge: { 'liegen-dankkarte': { name: 'Dankeskarte', text: '„Für das beste Team der Insel.“ Vorgedruckt, aber ehrlich gemeint. Hilft beim Entschuldigen.', stapel: 1, bild: 'ibiza-welt/liegen/dankkarte' } },
   wachen: [{ id: 'liegen-bandkontrolle', name: 'Personal', tags: ['kellner', 'security', 'rezeption'], orte: ['kind:restaurant', 'kind:bar', 'kind:poolbar', 'kind:lobby', 'kind:pool'], wenn: { zustand: ['liegen-ruf-unbeliebt', 'liegen-ruf-verrufen'], einmal: 'liegen-bandkontrolle' }, r: 5, frist: 1.5, pause: 60, ruft: 'Kleinen Moment. Bändchen.', folge: { wirkung: { einmal: 'liegen-bandkontrolle' }, rede: BAND } }],
-  sammlungen: { 'liegen-haus': { name: 'Aufs Haus', text: 'Was es nur für Leute gibt, die man hier mag.', wenn: entdeckt('liegen-haus'), eintraege: [
+  sammlungen: { 'liegen-haus': { name: 'Aufs Haus', text: 'Was es nur für Leute gibt, die man hier mag.', eintraege: [
     { id: 'liegen-post-getraenk', name: 'Aufs Haus', text: 'Kam ungefragt. Stand auf keiner Rechnung.', hinweis: 'Wer Trinkgeld gibt, bekommt irgendwann etwas zurück.' },
     { id: 'liegen-post-bettkarte', name: 'Die Bettkarte', text: 'Ein Tagesbett mit Dach. Für Stammgäste.', hinweis: 'Der Poolboy vergibt sie. Nicht an jeden.', bild: 'ibiza-welt/liegen/bettkarte' },
     { id: 'liegen-post-reihe', name: 'Reihe eins, persönlich', text: 'Der Poolboy hat die Liege freigehalten. Mit dem eigenen Ellbogen.', hinweis: 'Den Poolboy unter vier Augen fragen.' },

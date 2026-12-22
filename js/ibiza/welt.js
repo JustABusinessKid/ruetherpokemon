@@ -38,6 +38,7 @@ export function createWelt(env0) {
   const ORTE = env.orte, sauber = new WeakSet(), rng = env.rng || Math.random;
   K.setOrte(ORTE);
   let W = null, L = lage(env.now()), v = null, ui = null, karteId = 'out', orte = new Set(), ortName = '';
+  let jeKarte = new Map(), bildRect = null; // Punkte je Karte · Ausschnitt des letzten Bilds (Felder)
   let blatt = null, ziel = null, akt = null, warte = null, wahr = null, gezeigt = [], punkte = null, punkteStand = -1, sichtP = [], sichtAb = 0;
   let spruchAb = 30_000, sichernAb = 0, zielAb = 0, hudAb = 0, echt = 0, startFig = new Set();
   // örtlich, nicht im Spielstand: Effekte, Sprechblasen, Haltung der Gruppe, gehaltene und gerufene Figuren, Wachen, Kulisse
@@ -341,21 +342,27 @@ export function createWelt(env0) {
     for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { if (!K.istGemalt(A.ort, sp)) out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
     for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: { fahrzeug: Fz.id }, karte: null, orte: [[0, 0]] });
     punkteStand = K.REG.stand; startFig = new Set([...K.REG.starts.values()].map(s => s.figur).filter(Boolean));
+    jeKarte = new Map(); for (const p of out) { const key = p.fzg || p.lose ? '*' : p.karte; (jeKarte.get(key) || jeKarte.set(key, []).get(key)).push(p); }
     return (punkte = out);
   }
   // sichtbare Punkte dieser Karte mit ihrer Stelle von heute (wechselt: true = jeden Urlaubstag eine andere aus at); dazu, was Figuren hingelegt haben
+  // Draußen sind es Tausende (jede Liege in jedem Zustand): Geprüft wird nur, was im Bild oder nah an der Gruppe ist, einmal je Sekunde
+  function punktStelle(p, s) {
+    if (p.fzg) { if (s.in === p.fzg) return null; const z = fzgOrt(p.fzg); return z && z.karte === karteId ? [z.x, z.y] : null; }
+    if (p.lose) { const z = stelle(p); return z && z.karte === karteId ? [z.x, z.y] : null; }
+    return p.karte !== karteId ? null : p.orte.length > 1 && p.wechselt ? p.orte[Math.floor(K.rnd(L.tag, K.hashStr(p.id)) * p.orte.length)] : p.orte[0];
+  }
+  function punktDa(p, o, k) { k.f = p; return K.gilt(p.wenn, k) ? { p, x: o[0], y: o[1], st: p.tun?.platz && p.paket ? K.platzStand(p.tun.platz[0], p.tun.platz[1], k) : null } : null; }
   function punkteJetzt() {
     if (echt < sichtAb) return sichtP;
-    const k = kx(), s = S();
-    sichtP = [];
-    for (const p of allePunkte()) {
-      let o;
-      if (p.fzg) { if (s.in === p.fzg) continue; const z = fzgOrt(p.fzg); if (!z || z.karte !== karteId) continue; o = [z.x, z.y]; }
-      else if (p.lose) { const z = stelle(p); if (!z || z.karte !== karteId) continue; o = [z.x, z.y]; }
-      else if (p.karte !== karteId) continue;
-      else o = p.orte[p.wechselt ? Math.floor(K.rnd(L.tag, K.hashStr(p.id)) * p.orte.length) : 0];
-      k.f = p;
-      if (K.gilt(p.wenn, k)) sichtP.push({ p, x: o[0], y: o[1] });
+    const k = kx(), s = S(), u = fuehrer(), B = bildRect, RAND = 8, nah = 14;
+    const x0 = Math.min(B?.x0 ?? 0, u?.x - nah || 0) - RAND, x1 = Math.max(B?.x1 ?? 1e3, u?.x + nah || 0) + RAND, y0 = Math.min(B?.y0 ?? 0, u?.y - nah || 0) - RAND, y1 = Math.max(B?.y1 ?? 1e3, u?.y + nah || 0) + RAND;
+    sichtP = []; allePunkte();
+    for (const l of [jeKarte.get(karteId), jeKarte.get('*')]) for (const p of l || []) {
+      const o = punktStelle(p, s);
+      if (!o || o[0] < x0 || o[0] > x1 || o[1] < y0 || o[1] > y1) continue;
+      const q = punktDa(p, o, k);
+      if (q) sichtP.push(q);
     }
     if (W) for (const a of F.ablagen(W, L, karteId)) if (s.einmal[`ab:${a.id}`] !== L.tag) sichtP.push({ p: { id: `ablage:${a.id}`, name: a.name || 'Handtuch', ablage: a, ohneZeichen: true, klein: true, passiv: !(a.nimm || a.rede), rede: a.rede, tun: a.nimm ? { nimm: a } : null }, x: a.x, y: a.y });
     meine = new Set(Object.entries(s.plaetze).filter(([, bis]) => bis > L.ms).map(([key]) => { const [o, pl, i] = key.split(':'), p = ORTE[o]?.map === karteId ? K.stellen(o, pl)[+i] : null; return p ? `${p[0]},${p[1]}` : ''; }));
@@ -436,7 +443,9 @@ export function createWelt(env0) {
   const buch = () => { const s = S(); zeige({ art: 'buch', tag: L.tag, heute: s.buch.filter(e => e.tag === L.tag), gestern: s.buch.filter(e => e.tag === L.tag - 1), werte: [...K.REG.groessen].map(([id, Gr]) => ({ id, name: Gr.name, v: Math.round(s.werte[id]) })), zust: hud().zust, ruf: Object.entries(s.ruf) }); };
   function album(sid = null) {
     const s = S(), k = kx();
-    if (!sid) return zeige({ art: 'alben', liste: [...K.REG.sammlungen.values()].filter(A => K.gilt(A.wenn, k)).map(A => ({ id: A.id, name: A.name, text: A.text || '', bild: A.bild || null, ...K.albumStand(s, A.id) })) });
+    // Eine Sammlung steht da, sobald sie den ersten Eintrag hat (oder ihr wenn gilt: die Kamera liegt in der Tasche); die übrigen warten als Zahl
+    const da = [...K.REG.sammlungen.values()].filter(A => Object.keys(s.alben[A.id] || {}).length || (A.wenn && K.gilt(A.wenn, k)));
+    if (!sid) return zeige({ art: 'alben', rest: K.REG.sammlungen.size - da.length, liste: da.map(A => ({ id: A.id, name: A.name, text: A.text || '', bild: A.bild || null, ...K.albumStand(s, A.id) })) });
     const A = K.REG.sammlungen.get(sid);
     if (A) zeige({ art: 'album', id: sid, name: A.name, text: A.text || '', ...K.albumStand(s, sid), eintraege: A.eintraege.map(e => { const da = s.alben[sid]?.[e.id] != null; return { id: e.id, da, name: da || !e.geheim ? e.name : '???', text: da ? e.text || '' : e.hinweis || '', bild: da ? e.bild || null : null }; }),
       belohnung: A.belohnung.map((b, i) => ({ text: b.text || (b.alle ? 'Alle gesammelt' : `${b.ab} gesammelt`), da: !!s.lohn[`${sid}:${i}`] })) });
@@ -666,6 +675,8 @@ export function createWelt(env0) {
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
+      if (bildRect && (Math.abs(bildRect.x0 - view.x0) > 5 || Math.abs(bildRect.y0 - view.y0) > 5 || Math.abs(bildRect.x1 - view.x1) > 5)) sichtAb = Math.min(sichtAb, echt); // die Kamera ist weitergezogen
+      if (!bildRect || sichtAb <= echt) bildRect = { x0: view.x0, y0: view.y0, x1: view.x1, y1: view.y1 };
       const u = fuehrer(), k = kx();
       for (const q of punkteJetzt()) {
         if (q.x < view.x0 || q.x > view.x1 || q.y < view.y0 || q.y > view.y1) continue;
@@ -677,7 +688,7 @@ export function createWelt(env0) {
         if (q.p.klein && (!u || Math.hypot(q.x - u.x, q.y - u.y) > 9)) continue; // Liegen und Co. erst aus der Nähe
         if (q.p.bild) { const im = v.img(`art/${q.p.bild}.png`); if (im) g.drawImage(im, Math.round(q.x * TILE - 14 * US), Math.round(q.y * TILE - 14 * US), 28 * US, 28 * US); }
         if (q.p.tun?.platz) {
-          const st = K.platzStand(q.p.tun.platz[0], q.p.tun.platz[1], k);
+          const st = q.st || K.platzStand(q.p.tun.platz[0], q.p.tun.platz[1], k);
           if (st.wer === 'ich' || st.wer === 'spieler') { F.maleDing(g, 'handtuch', st.wer === 'ich' ? TEAL : '#E0634C', q.x * TILE, q.y * TILE, 3 * US); continue; }
           if (st.wer) continue; // besetzt: kein Zeichen (da liegt jemand oder ein Handtuch)
         }
@@ -741,7 +752,7 @@ export function createWelt(env0) {
   function betritt(st, view) {
     const id = karteVon(st.mission);
     if (!id || !env.karten[id]) return null; // nur die Karten der Welt, keine Mission
-    v = view; karteId = id; ziel = null; gezeigt = []; sichtAb = 0; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400;
+    v = view; karteId = id; ziel = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400;
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     blatt = null; warte = null;
     for (const f of K.REG.figuren.values()) { if (f.gesicht) v.loadImg?.(`sprites/${f.gesicht}.png`); if (f.bild) v.loadImg?.(`art/${f.bild}.png`); }
@@ -793,6 +804,6 @@ export function createWelt(env0) {
   const api = { betritt, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, starteAkt, aktKnopf, platzKnopf, missionLos, tun, steigEin, steigAus: () => aussteigen(false), effekt, versetze,
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get wachen() { return wach; },
-    sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { sichtAb = 0; const q = punkteJetzt().find(z => z.p.id === id); if (q) oeffnePunkt(q.p, q.x, q.y); return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
+    sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
   return api;
 }

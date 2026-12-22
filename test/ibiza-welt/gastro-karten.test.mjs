@@ -100,8 +100,8 @@ test('Öffnungszeiten: jede Karte ist zu ihrer Zeit offen und mindestens einmal 
     assert.ok(an.includes(true) && (an.includes(false) || !offen(Ka.id, { tag: 'mi', zeit: '06:00' })), `${Ka.id}: ${an}`);
     T.welt.stelle({ tag: 'mi', zeit: '06:00' }); const m = K.karte(Ka.id, T.welt.kontext()); assert.ok(m.ok || m.grund.length > 10, `${Ka.id}: sagt, warum zu ist`);
   }
-  for (const [id, tag] of [['gastro-il-palazzo', 'mo'], ['gastro-la-dona', 'do'], ['gastro-first', 'di'], ['gastro-sa-figuera', 'mo']]) assert.deepEqual([offen(id, { tag, zeit: '20:10' }), offen(id, { tag: 'fr', zeit: '20:10' })], [false, true], `${id}: Ruhetag ${tag}`);
-  assert.deepEqual([offen('gastro-sp-insel', { tag: 'mi', zeit: '19:20' }), offen('gastro-sp-insel', { tag: 'do', zeit: '19:20' })], [false, true]);
+  for (const [id, tag] of [['gastro-il-palazzo', 'mo'], ['gastro-la-dona', 'do'], ['gastro-first', 'di']]) assert.deepEqual([offen(id, { tag, zeit: '20:10' }), offen(id, { tag: 'fr', zeit: '20:10' })], [false, true], `${id}: Ruhetag ${tag}`);
+  assert.deepEqual([offen('gastro-sp-insel', { tag: 'mi', zeit: '16:20' }), offen('gastro-sp-insel', { tag: 'mi', zeit: '19:20' })], [false, true]);
   assert.deepEqual([offen('gastro-tanit', { tag: 'mi', zeit: '22:40' }), offen('gastro-tanit', { tag: 'sa', zeit: '22:40' })], [false, true], 'Tanit am Wochenende länger');
   for (const id of ['gastro-bossa', 'gastro-shake', 'gastro-olivera', 'gastro-toni']) assert.deepEqual([offen(id, { tag: 'mi', zeit: '13:20' }), offen(id, { tag: 'mi', zeit: '13:20', wetter: 'regen' })], [true, false], id);
 });

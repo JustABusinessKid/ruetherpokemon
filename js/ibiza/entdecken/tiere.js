@@ -157,7 +157,7 @@ const brotkorb = (kurz, ort, i, sagt) => ({ id: E(`brot-${kurz}`), ort, platz: '
 
 export default {
   figuren: TIERLISTE.map(t => t.figur),
-  sammlungen: { [TIERE]: { wenn: { gesammelt: { [TIERE]: 1 } }, name: 'Tiere der Anlage', text: 'Wer hier wirklich wohnt. Jedes hat einen Namen, ein Revier und seine Zeiten.', bild: B('t-katze-rot'), eintraege: [...TIERLISTE.map(t => t.eintrag), ...FERN],
+  sammlungen: { [TIERE]: { name: 'Tiere der Anlage', text: 'Wer hier wirklich wohnt. Jedes hat einen Namen, ein Revier und seine Zeiten.', bild: B('t-katze-rot'), eintraege: [...TIERLISTE.map(t => t.eintrag), ...FERN],
     belohnung: [{ ab: 5, text: 'Fünf Tiere kennengelernt: 800 Sats vom Gärtner', wirkung: { sats: 800 } }, { ab: 12, text: 'Zwölf Tiere: eine Dose Sardinen aus der Küche', wirkung: { gib: { [SARDINE]: 4 }, ruf: { personal: 2 } } },
       { ab: 22, text: 'Zweiundzwanzig Tiere: 3.000 Sats', wirkung: { sats: 3000 } }, { alle: true, text: 'Alle Tiere: Ehrenmitglied im Tierschutzverein der Anlage (gibt es seit eben)', wirkung: { sats: 6000, laune: 20, tagebuch: 'Alle Tiere der Anlage kennengelernt. Sie kennen uns jetzt auch.' } }] } },
   dinge: {

@@ -3,7 +3,7 @@
 // (Urlaubsstimmung, Heimweh, Trubel), Sprüche der eigenen Rüther zur Tageszeit, Stellen, die nur zu ihrer Zeit etwas tun,
 // die Nacht mit ihren Folgen und das Tagebuch, das den Tag nacherzählt (Haken in index.js).
 import { REG, WT, hhmm, aktivVon, schreibe } from '../kern.js';
-import { ereignisseAm, WT_NAME } from '../uhr.js';
+import { tagesplan, WT_NAME } from '../uhr.js';
 import { showers } from '../../quest/ibiza-weather.js';
 import { ORTE } from '../orte.gen.js';
 import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag, klangAn, flaeche } from './hilfe.js';
@@ -22,7 +22,7 @@ const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= Math.max(ab, f
 
 // ---------- Aushang, Zeitung, Wetterbericht ----------
 export function programm(k) {
-  const T = REG.themen[WT[k.l.wt]], z = ereignisseAm(k.l.tag).filter(({ E, z }) => !E.in && E.um != null && z.von > k.l.min).slice(0, 5).map(({ E, z }) => `${hhmm(z.von)} ${E.name}`);
+  const T = REG.themen[WT[k.l.wt]], z = tagesplan(k.l).filter(z => z.von > k.l.min).slice(0, 5).map(z => `${hhmm(z.von)} ${z.name}`);
   return `Heute, ${WT_NAME[WT[k.l.wt]]}: ${z.length ? z.join(' · ') : 'für heute steht nichts mehr an'}.${T && k.l.thema !== T.id ? ` Abends: ${T.name}.` : T ? ` Jetzt: ${T.name}.` : ''}`;
 }
 // Das Wetter hängt an der echten Uhr (js/quest/ibiza-weather.js): Der Bericht liest den Schauerplan und rechnet in Urlaubsstunden um
@@ -92,7 +92,7 @@ export default {
     'weltlauf-morgenfrische': { name: 'Morgenfrische', art: 'gut', wenn: { zeit: ['05:30', '08:00'], draussen: true, wetter: SCHOEN }, wirkt: { erholung: 4, 'weltlauf-heimweh': -4 }, tempo: 1.08, sicht: { saett: 0.94, hell: 1.03 },
       sprueche: { hildegard: ['Um die Zeit ist die Luft noch gut.', 'Wer jetzt schläft, hat die Liegen nicht verdient.'], micha: ['Halb sechs. Um die Zeit geh ich sonst ins Bett.'], alle: ['So leer ist es hier sonst nie.'] } },
     'weltlauf-mittagshitze': { name: 'Mittagshitze', art: 'schlecht', wenn: { zeit: ['12:30', '16:00'], draussen: true, wetter: SCHOEN, fahrzeug: false, nicht: { eins: [SCHATTEN, { traegt: { tag: 'sonnenschutz' } }, { zustand: ['nass', 'zimmer-eingecremt', 'gaeste-eingecremt'] }] } },
-      mal: { sonne: 1.5 }, wirkt: { sonne: 6, erholung: -5, laune: -2 }, tempo: 0.9, sicht: { hell: 1.12, saett: 1.15, kontrast: 1.05 }, tagebuch: 'Mittagshitze. Der Weg zur Poolbar war weiter als gedacht.',
+      mal: { sonne: 1.5 }, wirkt: { erholung: -5, laune: -2 }, tempo: 0.9, sicht: { hell: 1.12, saett: 1.15, kontrast: 1.05 }, tagebuch: 'Mittagshitze. Der Weg zur Poolbar war weiter als gedacht.',
       sprueche: { alle: ['Schatten. Egal welcher.', 'Der Boden ist Lava. Wirklich.'], viktor: ['Bei der Hitze geh ich erst recht nicht ins Wasser.'], hildegard: ['Kopfbedeckung! Wie oft denn noch.'], christian: ['Sonne ist gratis. Deshalb gibt es zu viel davon.'] } },
     'weltlauf-siesta': { name: 'Siesta', art: 'gut', wenn: { phase: 'siesta', wetter: 'klar', ohne: ['betrunken', 'voll'], eins: [SCHATTEN, { ort: '@zimmer' }] }, wirkt: { erholung: 14, 'weltlauf-trubel': -45 }, klang: { dumpf: 0.25 }, tempo: 0.92,
       tagebuch: 'Siesta im Schatten. Niemand wollte etwas.', sprueche: { alle: ['Pssst. Siesta.', 'Nur kurz die Augen zu.'], hildegard: ['Mittagsruhe ist von eins bis drei. Hier eben von drei bis fünf.'], viktor: ['Im Schatten ist es am trockensten.'] } },

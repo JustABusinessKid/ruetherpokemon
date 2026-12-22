@@ -761,7 +761,7 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 | Ereignisse | `weltlauf-reisebus`, `weltlauf-hochzeit`, `weltlauf-jga`, `weltlauf-stromausfall`, `weltlauf-feueralarm`; `gastro-spiel` mit dem Augenblick `gastro-tor`; `gaeste-wassergymnastik`, `gaeste-bingo`, `gaeste-bogenschiessen`; `strand-minidisco`, `strand-show`, `strand-seminar` |
 | Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
 | Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
-| Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe) |
+| Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe); `strand-stufe` (Vertrag aus Moshes Seminar: 1 Bronze, 2 Silber, 3 Gold) |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 

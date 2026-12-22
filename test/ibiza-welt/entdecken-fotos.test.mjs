@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 18: Fotoalbum. Jedes Motiv und jedes Porträt wird unter seiner Bedingung wirklich fotografiert.
 import test from 'node:test';
-import { K, F, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, kamera, herstellen, assert, insBoot } from './entdecken-hilfe.mjs';
+import { K, F, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, kamera, herstellen, assert, insBoot, andereWachen } from './entdecken-hilfe.mjs';
 import { INTERIORS } from '../../js/quest/ibiza.js';
 import { MOTIVE, tippFuer, auftrag } from '../../js/ibiza/entdecken/fotos.js';
 import { KAPITEL } from '../../js/ibiza/entdecken/motive.js';
@@ -63,7 +63,7 @@ test('Jedes Porträt: Die Figur ist irgendwann da, fragt von sich aus, lässt si
       if (T.welt.blatt?.text !== m.ruft) continue;
       waehle(T, /drücken/i);
       assert.ok(habe(T, M(m)) && T.welt.stand.merk[m.figur].foto === 1, m.kurz);
-      assert.equal(T.welt.stand.zaehler.erwischt || 0, 0, 'Posieren ist kein Erwischtwerden');
+      assert.equal(T.welt.stand.zaehler.erwischt || 0, andereWachen(T), 'Posieren ist kein Erwischtwerden');
       assert.ok(!Object.keys(T.welt.stand.zaehler).some(z => z.startsWith('wache:entdecken-po-')), 'kein Zähler je Porträt im Spielstand');
       ok = true; break;
     }

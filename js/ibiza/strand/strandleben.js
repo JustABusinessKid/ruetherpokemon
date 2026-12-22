@@ -149,7 +149,7 @@ export default {
   },
   ereignisse: [
     { id: 'strand-quallen', name: 'Quallenalarm', chance: 0.35, von: ['11:00', '17:30'], dauer: 110, wenn: DRAUSSEN, text: 'Quallenalarm am Strand. Das Wasser hat Besuch.', tagebuch: 'Quallen vor dem Strand. Lila, viele, gelassen.' },
-    { id: 'strand-volleyball', name: 'Beachvolleyball', um: ['11:20', '16:30'], dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
+    { id: 'strand-volleyball', name: 'Beachvolleyball', um: '11:20', dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
     { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['do'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
   ],
   ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Am Turm hängt die rote Flagge.' : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],

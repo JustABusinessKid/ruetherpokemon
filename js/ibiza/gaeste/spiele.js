@@ -9,7 +9,7 @@ const E = 'gaeste-englaender', RENTNER = 'gaeste-rentner', LESER = 'gaeste-leser
 export const MIT = kurz => `gaeste-mit-${kurz}`; // Tagesmerker: heute mitgemacht
 const BILD = n => `ibiza-welt/gaeste/${n}`;
 const ZUSCHAUEN = { text: 'Zuschauen und klatschen', tun: { aktivitaet: 'gaeste-zuschauen' } };
-const NEIN = { text: 'Nein. Danke. Nein.', sagt: ['Ein Nein ist ein Ja, das sich noch nicht traut.', 'Nein? Steht nicht im Programm.', 'Ich schreibe dich als „vielleicht“ auf.'], wirkung: { merkeBei: { [ANIM]: { nein: '+1' } } } };
+const NEIN = { text: 'Nein. Danke. Nein.', sagt: ['„Danke“ hab ich gehört. Den Rest hat die Musik verschluckt.', 'Nein? Steht nicht im Programm.', 'Ich schreibe dich als „vielleicht“ auf.'], wirkung: { merkeBei: { [ANIM]: { nein: '+1' } } } };
 // Was jeden Würfel beim Mitmachen verschiebt: Nüchtern, erholt und beschwingt hilft; Schwimmflügel helfen niemandem außer beim Springen
 const FORM = { betrunken: -0.22, voll: -0.4, verkatert: -0.1, urlaubsreif: -0.08, erholt: 0.1, 'gaeste-beschwingt': 0.08, 'gaeste-zerrung': -0.18 };
 export const BLAMAGE = { zustand: { 'gaeste-blamiert': 90 }, laune: -4, zaehle: 'gaeste-blamage', merkeBei: { [ANIM]: { blamage: '+1' } }, sammle: { 'gaeste-stempel': 'gaeste-stempel-blamage' } };

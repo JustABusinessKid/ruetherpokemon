@@ -17,7 +17,7 @@ test('Sieben Abende, je Wochentag einer: Ansage, Deko, Musik und Gäste sind jed
     assert.equal(T.welt.lage.thema, t.id); assert.equal(T.welt.hud().thema, t.name);
     const k = T.welt.kontext(), deko = [...K.REG.punkte.values()].filter(p => p.id.startsWith('weltlauf-deko-') && K.gilt(p.wenn, k));
     assert.ok(deko.length >= 10 && deko.every(p => p.id.includes(`-${t.kurz}-`)), `${t.id}: nur die eigene Deko (${deko.length})`);
-    T.an('gavina'); T.welt.takt(600);
+    T.an('gavina'); T.welt.stelle({ zeit: '21:20' }); T.welt.takt(600); // nach der Show: vorher schweigt die Musik des Abends
     if (!T.welt.lage.ereignisse.includes('weltlauf-stromausfall')) { assert.ok(JSON.parse(T.welt.kulisse).musik.noten.length >= 12, t.id); musik.add(T.welt.kulisse); }
     const rico = T.wo('weltlauf-rico'), g = T.wo('weltlauf-themengast'), tanz = T.wo('weltlauf-tanzgast');
     assert.ok(rico[0].ort === 'gavina' && g.length === 10 && tanz.length === 10, `${t.id}: Rico, zehn Gäste, zehn Tänzer`);
@@ -57,8 +57,8 @@ test('Stationen: Foto, Schatz, Trinkspruch, Karaoke, Polonaise, Limbo hinterlass
   T.punkt('weltlauf-stand-weiss'); T.welt.bestelle('weltlauf-rotwein'); T.welt.takt(40_000); T.welt.takt(16); assert.ok(T.aktiv('weltlauf-fleck'), 'Rotwein auf Weiß');
   abend(T, THEMEN[2]); assert.equal(T.punkt('weltlauf-schatz'), null, 'ohne Karte kein Kreuz'); T.punkt('weltlauf-station-piraten'); const wo = T.welt.blatt.text; T.waehle(/Suchen/);
   const s0 = T.e.sats; T.punkt('weltlauf-schatz'); assert.ok(T.e.sats === s0 + 800 && T.s().tasche['weltlauf-dublone'] === 3 && /„.+“/.test(wo));
-  abend(T, THEMEN[3]); T.punkt('weltlauf-station-gala'); T.waehle(/Trinkspruch/); assert.equal(T.s().ruf.kraemer, 2);
-  abend(T, THEMEN[4]); T.punkt('weltlauf-station-neunziger'); T.waehle(/Handtuch auf Liege/); assert.equal(T.s().ruf.englaender, 2);
+  abend(T, THEMEN[3]); T.punkt('weltlauf-station-gala'); const kr = T.s().ruf.kraemer || 0; T.waehle(/Trinkspruch/); assert.equal(T.s().ruf.kraemer, kr + 2);
+  abend(T, THEMEN[4]); T.punkt('weltlauf-station-neunziger'); const en = T.s().ruf.englaender || 0; T.waehle(/Handtuch auf Liege/); assert.equal(T.s().ruf.englaender, en + 2);
   abend(T, THEMEN[5]); T.punkt('weltlauf-station-schlager'); T.waehle(/Einreihen/); assert.equal(T.welt.akt.id, 'weltlauf-polonaise'); assert.ok(T.wo('weltlauf-polonaise').length === 8, 'acht ziehen mit');
   for (const u of T.v.st.units) { u.x = 52.5; u.y = 95.5; } T.welt.takt(300); T.welt.takt(300); assert.ok(!T.welt.akt && K.traegt(T.s(), 'weltlauf-glitzerhut'));
   T.an('gavina'); abend(T, THEMEN[6]); T.punkt('weltlauf-station-karibik'); T.waehle(/Drunter/); T.waehle(/Weiter/); T.waehle(/Alles oder nichts/); assert.ok(T.s().tasche['weltlauf-limbopokal'] === 1 && M()['weltlauf-m-limbo'] != null);

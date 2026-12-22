@@ -190,8 +190,9 @@ const koch = (id, name, ort, n, zeiten, sagt) => ({ id: `gastro-${id}`, name, n,
 export default {
   schlangen: { 'gastro-la-sal': { kopf: { ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }, ort: 'la-sal-terrasse', ab: [['07:00', '10:30'], MITTAG, ABEND], takt: 2, richtung: [0, 1] } },
   orte: {
-    'la-sal': { offen: { so: [FRUEH, MITTAG, ABEND], sonst: [['07:00', '10:30'], MITTAG, ABEND] }, zu: 'La Sal hat zu. Frühstück ab sieben, mittags ab eins, abends ab halb sieben. Sonntags Frühstück bis halb zwölf.', zugang: [
-      TROCKEN(), HOSE('Abends nur mit langer Hose.'), ALARM], klang: [{ wenn: { zeit: FRUEH }, rauschen: { laut: 0.55, tief: 2600, hoch: 300 } }, { rauschen: { laut: 0.7, tief: 1900, hoch: 200 }, musik: { bpm: 84, noten: [64, 0, 67, 0, 71, 0, 67, 0], form: 'sine', laut: 0.12 } }] },
+    'la-sal': { offen: { eins: [{ zeit: [['07:00', '10:30'], MITTAG, ABEND] }, { tag: 'so', zeit: FRUEH }, { ereignis: 'weltlauf-feueralarm' }] }, // beim Alarm steht alles offen, nur von vorn kommt keiner hinein (weltlauf)
+      zu: 'La Sal hat zu. Frühstück ab sieben, mittags ab eins, abends ab halb sieben. Sonntags Frühstück bis halb zwölf.', zugang: [
+      TROCKEN(), HOSE('Abends nur mit langer Hose.')], klang: [{ wenn: { zeit: FRUEH }, rauschen: { laut: 0.55, tief: 2600, hoch: 300 } }, { rauschen: { laut: 0.7, tief: 1900, hoch: 200 }, musik: { bpm: 84, noten: [64, 0, 67, 0, 71, 0, 67, 0], form: 'sine', laut: 0.12 } }] },
     'la-sal-terrasse': { klang: [{ wenn: { zeit: [['05:30', '07:00']] }, rauschen: { laut: 0.2, tief: 900 } }, { rauschen: { laut: 0.35, tief: 1600, welle: 0.25 } }] }, // ohne offen: Die Schlange steht hier schon um Viertel vor sechs
     'la-sal.kochstationen': { klang: [{ rauschen: { laut: 0.8, tief: 5200, hoch: 900 } }] },
     'sa-prunera': { offen: [['07:15', '10:45'], MITTAG, ABEND], zu: 'Sa Prunera hat zu. Frühstück ab Viertel nach sieben, mittags ab eins, abends ab halb sieben. Dazwischen wird gewischt, als käme jemand.',

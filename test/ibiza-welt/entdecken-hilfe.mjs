@@ -23,6 +23,8 @@ if (!Object.values(REG.themen).length) REG.themen.mo = { id: 'weltlauf-weiss', n
 REG.stand++;
 
 export { K, F, REG, arr };
+// so oft wurde die Gruppe von echten Wachen anderer Pakete erwischt (die stehen in der vollen Welt auch da)
+export const andereWachen = T => Object.entries(T.welt.stand.zaehler).reduce((n, [z, x]) => n + (z.startsWith('wache:') ? x : 0), 0);
 export const frisch = (x = {}) => { stelleUhr({ versatz: 0 }); return testWelt(x); };
 export const laufe = (T, sek, schritt = 250) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } };
 // Die Gruppe auf ein Feld stellen (Karte wechseln, wenn nötig)

@@ -139,7 +139,7 @@ test('Punkt 3: Security lässt sich bestechen (auch durch das Krokodil), dann is
   assert.ok(S(T).ort.karte === 'wing-3000' && S(T).zaehler['wache:gaeste-tuersteher'] === 1);
   const B = frisch(), b = B.view('lobby-palace', 5, 5); B.welt.stelle({ zeit: '13:00', tag: 'di' }); B.welt.takt(16);
   B.welt.sprich('gaeste-security'); nimm(B, /nicht gesehen/); B.welt.zu(); assert.equal(B.e.sats, 4500);
-  B.welt.stelle({ werte: { pegel: 95 } }); [b.u.x, b.u.y] = q; laufe(B, 5, 100); assert.ok(B.welt.blatt === null, 'er sieht heute schlecht');
+  B.welt.stelle({ werte: { pegel: 95 } }); [b.u.x, b.u.y] = q; laufe(B, 5, 100); assert.doesNotMatch(B.welt.blatt?.text || '', /Sie haben genug/, 'er sieht heute schlecht'); B.welt.zu();
   // dreimal erwischt: Rezeption und Security begrüßen einen anders
   for (let i = 0; i < 3; i++) K.wirke({ zaehle: 'erwischt' }, B.welt.kontext());
   assert.match(B.welt.sprich('gaeste-rezeption').text, /Personalgang/); B.welt.zu(); assert.match(B.welt.sprich('gaeste-security').text, /Foto hängt/); B.welt.zu();

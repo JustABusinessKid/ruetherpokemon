@@ -5,7 +5,7 @@
 // den Lieferungen weiß, steht in ihrem Gedächtnis (merk familie-hildegard: broetchen, lieferung, erwischt, verpasst), dort kann familie anknüpfen.
 import { hat, gib, nimm, traegt, gilt, wirke, chance, setOrte, stellen } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { P, sag, fl, flPlus, buch, zuf, entdeckt } from './hilfe.js';
+import { P, sag, fl, flPlus, buch, zuf } from './hilfe.js';
 
 // Schmuggelgut und wie viel Platz es braucht
 export const GROESSE = { 'liegen-broetchen': 2, 'liegen-butter': 1, 'liegen-aufschnitt': 1, 'liegen-obst': 2, 'liegen-kanne-voll': 2, 'liegen-kuchen': 8 };
@@ -267,7 +267,7 @@ export const hamstern = {
     'liegen-schmuggeln-kuchen': schmuggel('Ein ganzer Kuchen unterwegs', 'Ein Kuchen hat keine unauffällige Seite.', 6, 0.75, 'teller', '#C98A4A'),
   },
   wachen: [{ id: 'liegen-brotwache', name: 'Personal', tags: ['kellner', 'security', 'putzkolonne'], wenn: k => last(k.s) > 2 && !k.orte.has(k.s.flags.zimmer), ausser: { zustand: 'liegen-durchgewinkt' }, r: 7, frist: 1.2, pause: 45, ruft: 'Moment mal. Was ist das da?', folge: { rede: AUSREDEN } }],
-  sammlungen: { 'liegen-hamster': { name: 'Hildegards Vorratsbuch', text: 'Was es aufs Zimmer geschafft hat. Sie führt es. Im Kopf, und hier.', wenn: entdeckt('liegen-hamster'), eintraege: [
+  sammlungen: { 'liegen-hamster': { name: 'Hildegards Vorratsbuch', text: 'Was es aufs Zimmer geschafft hat. Sie führt es. Im Kopf, und hier.', eintraege: [
     { id: 'liegen-h-erste', name: 'Erste Lieferung', text: 'Das erste Brötchen im Schrank. „Na bitte.“', hinweis: 'Etwas vom Buffet aufs Zimmer bringen.' },
     { id: 'liegen-h-butter', name: 'Butter', text: 'Butter in der Minibar. Neben dem Wasser für 90 Sats.', hinweis: 'Hildegard wird Butter wollen.' },
     { id: 'liegen-h-aufschnitt', name: 'Aufschnitt', text: 'In einer Serviette, die ihr Bestes gegeben hat.', hinweis: 'Ab dem dritten Tag.' },

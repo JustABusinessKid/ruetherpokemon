@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „entdecken“, Punkt 21: Fundbüro. Jede Fundsache taucht auf, jeder Besitzer bekommt, vermisst und erkennt sie.
 import test from 'node:test';
-import { K, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, insBoot, assert } from './entdecken-hilfe.mjs';
+import { K, REG, frisch, laufe, stell, punktFeld, nahDran, waehle, naechsterTag, figAn, insBoot, andereWachen, assert } from './entdecken-hilfe.mjs';
 import { FUNDE, STELLEN, dingVon, verlorenHeute, verliere, vermisst } from '../../js/ibiza/entdecken/fund.js';
 import { rnd, hashStr } from '../../js/ibiza/kern.js';
 import { tagBeginn, versatzVon, stelle as stelleUhr, uhr } from '../../js/ibiza/uhr.js';
@@ -53,7 +53,7 @@ test('Jede Fundsache: aufheben, ins Fundbuch, dem Besitzer zurückgeben (Lohn, R
       const r0 = T.welt.stand.ruf[f.von.kreis] || 0;
       assert.match(waehle(T, 'Hier. Gefunden.'), esc(f.von.dank.slice(0, 20)));
       assert.ok(!K.hat(T.welt.stand, dingVon(f)) && T.e.sats >= s0 + f.lohn && T.welt.stand.ruf[f.von.kreis] === r0 + 3 && T.welt.stand.merk[f.von.figur].fund === 1, f.kurz);
-      assert.equal(T.welt.stand.zaehler.erwischt || 0, 0);
+      assert.equal(T.welt.stand.zaehler.erwischt || 0, andereWachen(T));
       if (f.von.spaeter) { T.welt.zu(); naechsterTag(T); const w = treffen(T, f.von.figur, esc(f.von.spaeter.sagt.slice(0, 25))); assert.ok(w, `${f.kurz}: kommt am nächsten Tag nicht darauf zurück`); waehle(T, 'Danke!'); assert.ok(T.welt.stand.einmal[E(`sp-${f.kurz}`)] === 1e9); }
     } else if (f.zimmer) {
       const nr = mein(T.welt.kontext()).ziel[dingVon(f)], p = REG.punkte.get(E(`tuer-${nr}`)); assert.ok(p, `Tür ${nr}`);

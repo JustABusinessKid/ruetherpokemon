@@ -146,7 +146,7 @@ test('Erste Reihe ist umkämpft: sind die Engländer sauer, verliert man die unb
 });
 
 test('Liegen ist eine Urlaubshandlung: jede Art wirkt anders, je nach Schirm, Uhrzeit, Lage, Wetter und Ereignis; die Gruppe liegt sichtbar', () => {
-  const T = welt({}, 'out', 55, 105, 3); T.welt.stelle({ zeit: '12:30', gib: { 'zimmer-sonnencreme': 1 } }); hin(T, 'pool-palace');
+  const T = welt({}, 'out', 55, 105, 3); T.welt.stelle({ zeit: '12:30', gib: { 'zimmer-sonnencreme': 1 }, werte: { sonne: 10 } }); hin(T, 'pool-palace');
   const mit = frei(T, 'pool-palace', 'liege', (s, i) => liegeInfo(`pool-palace:liege:${i}`).schirm), ohne = frei(T, 'pool-palace', 'liege', (s, i) => !liegeInfo(`pool-palace:liege:${i}`).schirm);
   assert.ok(mit >= 0 && ohne >= 0);
   nimm(T, 'pool-palace', mit); punkt(T, 'pool-palace', mit); assert.match(T.welt.blatt.text, /mit Schirm/);

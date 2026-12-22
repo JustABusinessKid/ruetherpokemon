@@ -1,12 +1,12 @@
 // Ibiza-Welt, Paket „zimmer“: Auskunft (Rezeption, Telefon, Hotelkanal). Das Tagesprogramm kommt aus der Weltuhr (alle Ereignisse aller
 // Pakete), das Wetter aus der Lage und dem Schauerplan der echten Uhr.
 import { REG, WT, hhmm, minuten, satsJeEuro } from '../kern.js';
-import { ereignisseAm } from '../uhr.js';
+import { tagesplan } from '../uhr.js';
 import { showers } from '../../quest/ibiza-weather.js';
 
 export function programm(k) {
-  const L = k.l, T = REG.themen[WT[L.wt]], rest = ereignisseAm(L.tag).filter(({ E, z }) => !E.in && E.name && z.bis > L.min);
-  const zeilen = rest.slice(0, 5).map(({ E, z }) => `${z.von <= L.min ? 'jetzt' : hhmm(z.von)} ${E.name}`);
+  const L = k.l, T = REG.themen[WT[L.wt]], rest = tagesplan(L);
+  const zeilen = rest.slice(0, 5).map(z => `${z.von <= L.min ? 'jetzt' : hhmm(z.von)} ${z.name}`);
   if (T && (!T.bis || L.min < minuten(T.bis))) zeilen.push(`${T.von} ${T.name}`);
   return zeilen.length ? `Heute noch: ${zeilen.join(' · ')}.` : 'Heute steht nichts mehr im Programm. Außer Buffet.';
 }

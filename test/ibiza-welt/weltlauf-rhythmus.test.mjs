@@ -69,7 +69,7 @@ test('Die Nacht: Suppe und Wasser senken den Kater, Postkarte das Heimweh, das T
   assert.ok(ohne.s().werte.kater > mit.s().werte.kater + 10, `${ohne.s().werte.kater} gegen ${mit.s().werte.kater}`);
   assert.ok(mit.buch(/Suppe von Mitternacht/) && mit.buch(/Bilanz von gestern \(Tag 1 von 7\): eine Bestellung, Pegel bis 90/));
   const T = welt(); T.geh('lobby-palace', 33, 23); T.welt.stelle({ zeit: '10:00', tag: 'mi', werte: { 'weltlauf-heimweh': 90 } });
-  assert.ok(T.aktiv('weltlauf-hat-heimweh')); T.punkt('weltlauf-aushang'); assert.match(T.welt.blatt.text, /Heute, Mittwoch: .*Shuttle.*Piratenabend/); T.waehle(/Postkarte/);
+  assert.ok(T.aktiv('weltlauf-hat-heimweh')); T.punkt('weltlauf-aushang'); assert.match(T.welt.blatt.text, /Heute, Mittwoch: .*Seminar: Denk dich reich.*Piratenabend/); T.waehle(/Postkarte/);
   assert.ok(T.s().werte['weltlauf-heimweh'] < 56 && T.e.sats === 49_850); T.morgen();
   assert.ok(T.s().werte['weltlauf-heimweh'] < 35 && T.buch(/Postkarte ist unterwegs/));
 });

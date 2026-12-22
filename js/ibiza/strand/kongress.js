@@ -14,7 +14,7 @@ const THEMA = {
   di: ['Das Stufenmodell', 'Bronze, Silber, Gold, Platin, Diamant. Jede Stufe kostet mehr. Daran erkennt man, dass sie mehr wert ist.'],
   mi: ['Denk dich reich', 'Schließ die Augen. Stell dir dein Konto vor. Jetzt stell es dir bei mir vor.'],
   do: ['Passives Einkommen', 'Passives Einkommen heißt: Du tust nichts, und das Geld kommt. Bei mir klappt das schon.'],
-  fr: ['Abschlusstechnik', 'Ein Nein ist ein Ja, das noch nicht unterschrieben hat.'],
+  fr: ['Abschlusstechnik', 'Fragen Sie nie, ob jemand kaufen will. Fragen Sie, mit welchem Stift.'],
   sa: ['Masterclass Ibiza', 'Die Masterclass. Wer heute bucht, bekommt die Stufe von gestern zum Preis von morgen.'],
 };
 const STUFE = n => ({ flag: { 'strand-stufe': { ist: n } } }), OHNE = { flag: { 'strand-stufe': { bis: 0 } } }, PARTNER = { flag: { 'strand-stufe': 1 } };
@@ -41,6 +41,9 @@ const figuren = [
     nah: [{ wenn: { zustand: 'strand-hypnotisiert', ...OHNE }, r: 5, kommt: true, sagt: 'Sie schauen so einverstanden!', einmal: 'tag' }, { wenn: { ...OHNE, nicht: { hat: 'strand-namensschild' } }, r: 3, sagt: 'Schon registriert?', einmal: 'tag' }],
     rede: [
       { wenn: { zustand: 'strand-hypnotisiert', ...OHNE }, sagt: 'Sie nicken ja schon. Hier, hier und hier. Fertig. Willkommen in Woche 47.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Unter Hypnose ein Ferienwohnrecht unterschrieben. Woche 47.' }, wahl: [{ text: 'Gack.' }] },
+      { wenn: { hat: 'familie-wohnrecht', ...OHNE }, einmal: 'immer', sagt: 'Moment, die Liste. Sie haben Woche 47 schon? Vom Chef persönlich, aus der Lobby? Dann fehlt Ihnen nur noch die andere Hälfte von Woche 47.', wahl: [
+        { text: 'Bronze zum Eigentümerpreis (250 Sats)', kostet: { sats: 250 }, zeige: 'immer', pleite: 'Nicht einmal der halbe Preis ist drin.', sagt: 'Zweimal Woche 47. Sie sind jetzt Ihr eigener Nachbar.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Woche 47 zum zweiten Mal gekauft. Diesmal mit Blick auf den Lieferhof.' } },
+        { text: 'Wie oft ist Woche 47 schon verkauft?', sagt: 'Das ist eine sehr gute Frage. Kevin blättert. Kevin blättert sehr lange. Kevin geht Kaffee holen und lässt 100 Sats liegen.', wirkung: { sats: 100, laune: 4 } }, { text: 'Eine reicht mir.' }] },
       { wenn: { tag: 'so', ...PARTNER }, sagt: 'Sonntags nehme ich Kündigungen an. Theoretisch.', wahl: [
         { text: 'Kündigen', chance: { basis: 0.6, hat: { 'strand-flipchartblatt': 0.3 }, zustand: { 'strand-motiviert': -0.3 } },
           gut: { sagt: 'Dreifach ausgefüllt, zweifach gestempelt. Sie sind frei. Ich darf Sie trotzdem weiter anrufen.', wirkung: kuendigen },
@@ -209,7 +212,7 @@ export default {
       ende: { tagebuch: 'Im Saal Formentera geschlafen. Niemand hat es gemerkt, auch die Klimaanlage nicht.', effekt: { art: 'steigt', was: 'z', gruppe: true } } },
   },
   ereignisse: [
-    { id: 'strand-seminar', name: 'Moshes Seminar', tage: WERKTAGS, um: ['10:30', '15:30'], dauer: 90, text: 'Im Saal Es Vedrà beginnt Moshes Seminar. Der Eintritt ist frei. Noch.', darin: [
+    { id: 'strand-seminar', dach: true, name: 'Moshes Seminar', tage: WERKTAGS, um: ['10:30', '15:30'], dauer: 90, text: 'Im Saal Es Vedrà beginnt Moshes Seminar. Der Eintritt ist frei. Noch.', darin: [
       { id: 'strand-seminar-applaus', name: 'Applaus auf Kommando', n: [3, 4], wirkung: [{ wirkung: { effekt: [{ ...PODIUM, art: 'jubelt', r: 12 }, { ...PODIUM, art: 'ruft', text: 'Ich bin ein Gewinner!' }] } }, { wenn: { ort: SAAL }, wirkung: { laune: 2, ton: 'win' } }] },
       { id: 'strand-seminar-freiwillig', name: 'Freiwilliger gesucht', n: 1, dauer: 6, wirkung: [{ wenn: { ort: SAAL }, wirkung: { versetze: PODIUM, zustand: { 'strand-rampenlicht': 15 }, zaehle: 'strand-gezerrt', effekt: { ...PODIUM, art: 'jubelt', r: 12 },
         sagt: 'Moshe zeigt auf dich. „Sie da! Kommen Sie hoch!“ Zwei Zuhörer schieben von hinten.', tagebuch: 'In Moshes Seminar auf die Bühne gezerrt worden.' } }] }] },
@@ -239,12 +242,15 @@ export default {
         { text: 'Weglaufen', sagt: 'Du läufst. Er ruft dir die Nummer der Hotline hinterher.', wirkung: { versetze: { karte: 'out', at: [97, 105] }, ruf: { personal: -1 } } }] }] } },
     // Moshe gehört „familie“. Was im Seminar geschah, sagt er einem beim nächsten Mal in der Lobby: Er kommt her und spricht einen an.
     // Der Rahmen zählt das als „erwischt“; das nimmt die Folge sofort wieder zurück (angesprochen ist nicht erwischt).
-    { id: 'strand-moshe-lobby', figur: MOSHE, tags: ['familie'], orte: ['lobby-palace'], r: 6, frist: 0.8, pause: 40, ruft: 'Moment! Wir kennen uns!',
+    { id: 'strand-moshe-lobby', nebenbei: true, figur: MOSHE, tags: ['familie'], orte: ['lobby-palace'], r: 6, frist: 0.8, pause: 40, ruft: 'Moment! Wir kennen uns!',
       wenn: { einmal: 'strand-moshe-lobby', eins: [PARTNER, { flag: 'strand-interessent' }, { merk: { [`${MOSHE}.stoerer`]: 1 } }, { merk: { [`${MOSHE}.kritisch`]: 1 } }, { merk: { [`${MOSHE}.buehne`]: 1 } }, { merk: { [`${MOSHE}.gekuendigt`]: 1 } }] },
       folge: { wirkung: [{ wirkung: k => { for (const z of [k.s.zaehler, k.s.heute.n]) if (z.erwischt > 0) z.erwischt--; } }, { wirkung: { einmal: 'strand-moshe-lobby' } }], rede: [
         { wenn: { merk: { stoerer: 1 } }, sagt: 'Sie waren das mit dem Zwischenruf. Kritische Geister sind meine besten Kunden. Nach dem dritten Seminar.', wirkung: { merke: { stoerer: 0 } }, wahl: [{ text: 'Ich komme wieder. Zum Stören.', sagt: 'Kommen Sie. Jeder Besuch zählt. Ich zähle mit.' }, { text: 'Nie im Leben.', sagt: 'Nie ist auch nur ein langes Noch-nicht.' }] },
         { wenn: { merk: { gekuendigt: 1 } }, sagt: 'Sie haben gekündigt. Ich bin nicht böse. Ich bin enttäuscht. Das ist teurer.', wirkung: { merke: { gekuendigt: 0 } }, wahl: [{ text: 'Es war die beste Entscheidung des Urlaubs.', sagt: 'Die zweitbeste. Die beste wäre Platin gewesen.', wirkung: { laune: 4 } }] },
         { wenn: { merk: { kritisch: 1 } }, sagt: 'Die Frage nach den Wohnungen. Ich habe darüber nachgedacht. Die Antwort kostet 500 Sats und heißt Bronze.', wirkung: { merke: { kritisch: 0 } }, wahl: [{ text: 'Und wo stehen sie nun?', sagt: 'In Ihrer Vorstellung. Das ist die beste Lage.', wirkung: { laune: 3 } }] },
+        { wenn: [PARTNER, { hat: 'familie-wohnrecht' }, { nie: 'strand-doppelt' }], sagt: 'Zweimal Woche 47! Einmal Lieferhof, einmal Innenlage. Wissen Sie, was das heißt? Sie können sich selbst besuchen.', wirkung: { nie: 'strand-doppelt' }, wahl: [
+          { text: 'Ich verlange Mengenrabatt.', chance: { basis: 0.45, zustand: { betrunken: -0.2 }, traegt: { schick: 0.15 } }, gut: { sagt: 'Mengenrabatt. Das hat noch keiner gesagt. Ich bin fast stolz. 300 Sats, und wir reden nie wieder darüber.', wirkung: { sats: 300, laune: 5 } }, schlecht: { sagt: 'Rabatt gibt es ab drei. Ich habe da noch Woche 47.', wirkung: { laune: -2 } } },
+          { text: 'Dann ziehe ich bei mir aus.', sagt: 'Nur sonntags. In dreifacher Ausfertigung. Von beiden.', wirkung: { laune: 2 } }] },
         { wenn: STUFE(3), sagt: 'Mein Gold-Partner! Für Sie habe ich etwas Neues: Platin. Es ist wie Gold, nur teurer.', wahl: [{ text: 'Was kann Platin?', sagt: 'Es kostet mehr. Das ist das Feature.' }, { text: 'Ich bleibe bei Gold.', sagt: 'Bleiben ist Rückschritt. Aber bitte.' }] },
         { wenn: PARTNER, sagt: 'Mein Partner! Wie fühlt sich Woche 47 an? Man spürt sie schon, oder?', wahl: [{ text: 'Ich will kündigen.', sagt: 'Kündigen ist ein Wort für Leute ohne Vision. Kevin. Sonntags.' }, { text: 'Großartig.', sagt: 'So klingt Silber. Kevin wartet im Foyer.', wirkung: { laune: 1 } }] },
         { wenn: { merk: { buehne: 1 } }, sagt: 'Der Gewinner von der Bühne! Sie haben Präsenz. Präsenz gibt es bei mir ab Silber.', wirkung: { merke: { buehne: 0 } }, wahl: [{ text: 'Ich war nicht freiwillig oben.', sagt: 'Die Besten sind es nie.' }] },

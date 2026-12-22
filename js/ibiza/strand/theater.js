@@ -108,7 +108,7 @@ const figuren = [
       { von: '20:05', ort: 'the-stage', platz: 'sitz', reihe: 1, wenn: DRAUSSEN, als: { hand: 'krug', rot: 0.8 }, tut: 'kommt zu spät und sitzt trotzdem vorn' }, { von: '21:15', weg: true }],
     nah: [{ wenn: { merk: { tuch: 1 } }, r: 3, sagt: 'Oi! Wo ist mein Handtuch, mate?', einmal: 'tag' }, { wenn: { ruf: { englaender: 6 } }, r: 3, sagt: 'Setz dich zu uns, mate!', einmal: 'tag', wirkung: { einmal: 'strand-platz-frei' } }],
     rede: [
-      { wenn: { merk: { tuch: 1 } }, sagt: 'Hier lag ein Handtuch. Ein rotes. Seit zwanzig vor sieben. Das ist bei uns Gesetz.', wahl: [
+      { wenn: { merk: { tuch: 1 } }, sagt: 'Hier lag ein Handtuch. Ein rotes. Seit zwanzig vor sieben. So steht das bei uns in der Hymne.', wahl: [
         { text: 'Handtuch zurückgeben', kostet: { handtuch: 1 }, zeige: 'immer', pleite: 'Du hast kein Handtuch.', sagt: 'Fair play. Setz dich dazu.', wirkung: { merke: { tuch: 0 }, ruf: { englaender: 4 }, einmal: 'strand-platz-frei' } },
         { text: 'Dosenbier anbieten', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Ein Bier ist auch ein Handtuch. Irgendwie.', wirkung: { merke: { tuch: 0 }, ruf: { englaender: 3 } } },
         { text: 'Keine Ahnung.', chance: { basis: 0.35, zustand: { betrunken: -0.2 }, traegt: { sonnenbrille: 0.2 } }, gut: { sagt: 'Hm. Muss der Wind gewesen sein.', wirkung: { merke: { tuch: 0 } } }, schlecht: { sagt: 'Du wirst rot. Und nicht von der Sonne.', wirkung: { ruf: { englaender: -2 }, laune: -3 } } }] },
@@ -346,7 +346,7 @@ export default {
       darin: [{ id: 'strand-polonaise', name: 'Polonaise', n: 1, dauer: 4, wirkung: [...buehne([{ art: 'jubelt', r: 10 }, { art: 'ruft', text: 'Polonaise!' }]),
         { wenn: { ort: 'the-stage', wetter: 'schoen' }, wirkung: { laune: 5, zaehle: 'strand-polonaise', sagt: 'Polonaise! Der Flamingo führt, eine kleine klebrige Hand greift nach deiner.', tagebuch: 'In die Polonaise geraten. Es gab kein Entkommen.' } }] }] },
     { id: 'strand-einlass', name: 'Einlass im Theater', um: '19:30', dauer: 30, text: 'Einlass im Theater. Wer vorn sitzen will, geht jetzt.' },
-    { id: 'strand-show', name: 'Show im Theater', um: '20:00', dauer: 75, text: 'Im Theater The Stage beginnt die Show. Bei Regen in der Lobby.', wirkung: buehne([{ art: 'steigt', was: 'stern', n: 6 }], { ton: 'levelup' }) },
+    { id: 'strand-show', dach: true, name: 'Show im Theater', um: '20:00', dauer: 75, text: 'Im Theater The Stage beginnt die Show. Bei Regen in der Lobby.', wirkung: buehne([{ art: 'steigt', was: 'stern', n: 6 }], { ton: 'levelup' }) },
     { id: 'strand-show-zauber', name: SHOW_NAME.mo, tage: ['mo'], um: '20:00', dauer: 75, text: 'Heute im Theater: Zaubershow mit Magier Fabuloso.', darin: [
       { id: 'strand-zauber-trick', name: 'Trick', n: [3, 4], wirkung: buehne([{ art: 'steigt', was: 'stern', n: 8 }, { art: 'ruft', text: 'Tadaa!' }], { ton: 'special' }) },
       { id: 'strand-zauber-freiwillig', name: 'Freiwilliger gesucht', n: 1, dauer: 6, wirkung: holen(vorn(5), 'Der Magier zeigt auf dich. Die Reihe hinter dir schiebt.', 'Auf die Bühne geholt. Der Magier brauchte einen Freiwilligen.') }] },

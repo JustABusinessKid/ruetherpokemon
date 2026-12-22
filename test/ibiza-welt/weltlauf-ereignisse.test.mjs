@@ -65,7 +65,7 @@ test('Shuttle: Ausflug kostet, dauert, bringt einen Magneten gegen Heimweh', () 
 test('Junggesellenabschied und Hochzeit sind eine Geschichte: Wasser am Freitag macht am Samstag zum Gast, am Sonntag weiß es die Brautmutter', () => {
   const T = welt(); T.w = 0.01; T.geh('out', 47, 113); T.zu('weltlauf-jga', 4);
   assert.ok(T.wo('weltlauf-junggeselle')[0].ort === T.wo('weltlauf-jga')[0].ort, 'der Hase ist bei seiner Gruppe'); T.sprich('weltlauf-junggeselle'); T.waehle(/Wasser/);
-  T.sprich('weltlauf-junggeselle'); T.waehle(/Bauchladen/); T.welt.bestelle('weltlauf-ohren'); T.welt.takt(40_000); assert.ok(K.traegt(T.s(), { tag: 'weltlauf-jga' })); assert.equal(K.zugang('first-wine', T.welt.kontext()).grund, 'Mit Hasenohren nicht. Auch nicht mit schönen.');
+  T.sprich('weltlauf-junggeselle'); T.waehle(/Bauchladen/); T.welt.bestelle('weltlauf-ohren'); T.welt.takt(40_000); assert.ok(K.traegt(T.s(), { tag: 'weltlauf-jga' })); T.welt.stelle({ zeit: '19:00', band: 'gold', gib: { 'zimmer-hose': 1 } }); K.trage(T.s(), 'zimmer-hose'); assert.equal(K.zugang('first-wine', T.welt.kontext()).grund, 'Mit Hasenohren nicht. Auch nicht mit schönen.');
   T.sprich('weltlauf-jga'); T.waehle(/Mitziehen/); assert.ok(T.welt.akt.id === 'weltlauf-mitziehen' && T.s().zust['weltlauf-jga-dabei']); for (const u of T.v.st.units) { u.x = 72; u.y = 88.4; } T.welt.takt(300); T.welt.takt(300);
   assert.ok(!T.welt.akt && T.s().flags['weltlauf-h-jga'], JSON.stringify(T.e.gesagt.slice(-3)));
   T.morgen(); assert.ok(T.s().werte.kater >= 20 && T.buch(/Filmriss/), 'der Morgen danach'); T.geh('lobby-palace', 32, 23); assert.match(T.punkt('weltlauf-postfach').text, /Bring dich mit/); assert.equal(T.s().tasche['weltlauf-einladung'], 1);
@@ -93,7 +93,7 @@ test('Hochzeit bei Regen: das Paar steht auf der Bühne in der Lobby', () => { c
 
 test('Promi-Gerücht: Geheimnis hüten oder verkaufen, beides kommt am Morgen an; mit Sonnenbrille ist man selbst der Promi', () => {
   for (const verrat of [false, true]) {
-    const T = welt(); T.geh('out', 119, 45); T.zu('weltlauf-promi', 3); assert.equal(K.zugang('first-wine', T.welt.kontext()).ok, false, 'geschlossene Gesellschaft'); T.sprich('weltlauf-promi'); T.waehle(/Wer bist du/); assert.match(T.welt.blatt.text, /Zahnarzt/); T.waehle(/sicher/); assert.equal(K.zugang('first-wine', T.welt.kontext()).ok, true);
+    const T = welt(); T.geh('out', 119, 45); T.zu('weltlauf-promi', 3); K.gib(T.s(), 'zimmer-hose'); K.trage(T.s(), 'zimmer-hose'); assert.equal(K.zugang('first-wine', T.welt.kontext()).ok, false, 'geschlossene Gesellschaft'); T.sprich('weltlauf-promi'); T.waehle(/Wer bist du/); assert.match(T.welt.blatt.text, /Zahnarzt/); T.waehle(/sicher/); assert.equal(K.zugang('first-wine', T.welt.kontext()).ok, true);
     if (verrat) { T.sprich('weltlauf-paparazzo'); T.waehle(/verraten/); assert.match(T.sprich('weltlauf-promi').text, /Wurzelbehandlung/); }
     T.morgen(); assert.deepEqual(offenePost(T.welt.kontext()).map(b => b.id), [verrat ? 'promi-verrat' : 'promi-schutz']);
   }

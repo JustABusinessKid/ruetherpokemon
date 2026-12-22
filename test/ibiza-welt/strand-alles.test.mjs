@@ -8,7 +8,9 @@ import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { testWelt, fakeG } from './hilfe.mjs';
-import { micha } from './strand-hilfe.mjs';
+import { allein } from './probe/allein.mjs';
+
+allein('familie', 'strand'); // der Kletterer zählt die eigenen Einträge: ohne das, was andere Pakete an Figuren hängen; das Zusammenspiel prüft zusammen.test.mjs
 
 const MICHA = 'familie-micha', PEPE = 'strand-verleiher', ZOEPFE = { 'strand-zopf': 2 };
 const M = (id, m) => ({ merk: { [id]: m } });
@@ -18,6 +20,7 @@ const STAENDE = [
   { gib: { dosenbier: 12, handtuch: 3, zimmerkarte: 1, 'strand-muschel': 12, 'strand-fisch': 2, 'strand-pendel': 1, 'strand-scheibe': 2, 'strand-ball': 1, 'strand-muschelkette': 1, 'liegen-broetchen': 2 } },
   { zustand: ['strand-rampenlicht'] }, { zustand: ['strand-hypnotisiert', 'strand-verbrannt', 'strand-kinderfrei'] }, { zustand: ['strand-paniert'] },
   { einmal: ['strand-backstage', 'strand-angemeldet', 'strand-minidisco', 'strand-platz-frei'] }, { einmal: ['strand-backstage', 'strand-kiste', 'strand-kbuffet', 'strand-licht'] }, { einmal: ['strand-micha-gewarnt', 'strand-kasse', 'strand-nachschub', 'strand-scheibe-kaputt', 'strand-volley', 'strand-schatz', 'strand-torte', 'strand-fischer', 'strand-sandbank'] },
+  { gib: { 'familie-wohnrecht': 1 } }, { flag: { 'strand-stufe': 1 }, gib: { 'familie-wohnrecht': 1 } },
   { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-uhr': 1, dosenbier: 3 } }, { flag: { 'strand-stufe': 2 } }, { flag: { 'strand-stufe': 3 } }, { flag: { 'strand-viktor-da': true }, gib: { 'strand-abholzettel': 1 } },
   { flag: { ...ZOEPFE, 'strand-micha-sauer': true, 'strand-ehrenhaendler': true }, gib: { 'strand-muschel': 4, dosenbier: 4 }, einmal: ['strand-gemogelt'] }, { nie: ['strand-mappe', 'strand-blatt'] },
   { merk: Object.fromEntries(['zauberer', 'brillenmann', 'tuchfrau', 'obstmann', 'masseurin', 'zopffrau', 'luftmann', 'platzhalter'].map(x => [`strand-${x}`, { entlarvt: 1, sauer: 2, tuch: 1 }])), gib: { dosenbier: 3, handtuch: 2 } },
@@ -31,7 +34,7 @@ const LAGEN = [];
 for (const tag of ['mo', 'mi', 'do', 'sa']) for (const zeit of ['09:10', '10:40', '12:20', '15:30', '16:35', '17:30', '18:45', '19:40', '19:56', '20:20', '21:30']) LAGEN.push({ tag, zeit });
 for (const tag of ['di', 'fr', 'so']) for (const zeit of ['11:00', '19:40', '20:30', '21:30']) LAGEN.push({ tag, zeit });
 for (const [tag, zeit] of [['mo', '11:00'], ['do', '17:30'], ['mi', '20:20'], ['di', '15:30']]) LAGEN.push({ tag, zeit, wetter: 'regen' });
-LAGEN.push({ tag: 'mo', zeit: '15:20', ereignis: 'strand-streife' }, { tag: 'do', zeit: '14:00', ereignis: 'strand-quallen' }, { tag: 'mi', zeit: '12:00', wetter: 'nachflut' }, { tag: 'do', zeit: '15:40' }, ...['di', 'mi', 'fr'].map(tag => ({ tag, zeit: '15:30', ohneMicha: true })));   // drei Tage: an einem davon ist sicher keine Streife
+LAGEN.push({ tag: 'mo', zeit: '15:20', ereignis: 'strand-streife' }, { tag: 'do', zeit: '14:00', ereignis: 'strand-quallen' }, { tag: 'mi', zeit: '12:00', wetter: 'nachflut' }, { tag: 'do', zeit: '15:40' }, { tag: 'mo', zeit: '11:40' }, ...['di', 'mi', 'fr'].map(tag => ({ tag, zeit: '15:30', ohneMicha: true })));   // drei Tage: an einem davon ist sicher keine Streife
 for (const tag of ['mo', 'di', 'fr', 'sa', 'so']) LAGEN.push({ tag, zeit: '20:20', wetter: 'regen' });
 
 const setze = (s, x, L) => { // Stand direkt herstellen
@@ -53,7 +56,7 @@ const CLUBKARTEN = ['beachouse', 'nassau', 'nassau-tanit'].map(ort => ({ id: `te
 test('Jeder Eintrag, jede Option, jeder Punkt und jede Figur kommt in der Laufzeit vor; nichts wirft, alles zeichnet', () => {
   if (!K.REG.dinge.has('liegen-broetchen')) K.REG.dinge.set('liegen-broetchen', { id: 'liegen-broetchen', name: 'Brötchen', paket: 'test' });
   if (!K.REG.sammlungen.has('entdecken-fotos')) K.REG.sammlungen.set('entdecken-fotos', { id: 'entdecken-fotos', name: 'Fotos', eintraege: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, name: id })), belohnung: [], paket: 'test' });
-  micha(); for (const k of CLUBKARTEN) K.REG.karten.set(k.id, k);
+  for (const k of CLUBKARTEN) K.REG.karten.set(k.id, k);
   const W0 = K.REG, meine = [...W0.figuren.values()].filter(f => f.paket === 'strand'), punkte = [...W0.punkte.values()].filter(p => p.paket === 'strand');
   const offen = new Map(), da = new Set(), defs = new Set(), akt = new Set(), karten = new Set();
   const merke = (q, wo) => (q.rede || []).forEach((e, i) => { offen.set(e, `${wo} Eintrag ${e.id ?? i}: ${String(typeof e.sagt === 'function' ? '…' : e.sagt).slice(0, 60)}`); (e.wahl || []).forEach(o => offen.set(o, `${wo} Eintrag ${e.id ?? i} Option „${o.text}“`)); });

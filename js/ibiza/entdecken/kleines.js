@@ -59,7 +59,7 @@ const golf = BAHN.map(([name, text, p], i) => { const key = E(`bahn-${i + 1}`), 
 
 export default {
   punkte: [...punkte, ...golf], nacht,
-  sammlungen: { [KARTE]: { wenn: { gesammelt: { [KARTE]: 1 } }, name: 'Entdeckerkarte', text: 'Ein Stempel für jeden Ort, an dem etwas zu finden war.', bild: B('d-karte'),
+  sammlungen: { [KARTE]: { name: 'Entdeckerkarte', text: 'Ein Stempel für jeden Ort, an dem etwas zu finden war.', bild: B('d-karte'),
     eintraege: LISTE.map(x => ({ id: E(kennung(x)), name: (x.titel || ORTE[x.ort].name.replace('Gebäude: ', '')).slice(0, 48), text: x.name, hinweis: 'Noch nicht erkundet.' })),
     belohnung: [{ ab: 15, text: 'Fünfzehn Orte: 500 Sats', wirkung: { sats: 500 } }, { ab: 40, text: 'Vierzig Orte: Ortskenntnis (findet mehr)', wirkung: { flag: E('ortskenntnis'), sagt: 'Du kennst dich hier aus. Man sieht mehr, wenn man nicht mehr sucht.' } }, { ab: 80, text: 'Achtzig Orte: 3.000 Sats', wirkung: { sats: 3000 } }, { alle: true, text: 'Alle Orte: Die Rezeption fragt dich nach dem Weg', wirkung: { sats: 8000, ruf: { personal: 10 }, tagebuch: 'Jeden Winkel der Anlage gesehen. Die Rezeption fragt jetzt uns nach dem Weg.' } }] } },
   zustaende: {

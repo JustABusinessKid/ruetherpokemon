@@ -255,7 +255,7 @@ export default {
     ...GAESTE],
   dinge: { ...Object.fromEntries(F.map(f => [DING(f), { name: f.name, text: f.text, stapel: 1, bild: B(`f-${f.kurz}`), ...f.nutzen }])),
     [E('emilbild')]: { name: 'Emils Bild', text: 'Du, mit sehr großem Kopf. Daneben ein Teddy oder ein Auto.', stapel: 1, bild: B('d-emilbild'), benutzen: { bleibt: true, wirkung: k => wirke(heute(k, E('emilblick'), { laune: 4 }), k), sagt: 'Man wird sentimental. Der Kopf ist wirklich sehr groß.' } } },
-  sammlungen: { [FUND]: { wenn: { gesammelt: { [FUND]: 1 } }, name: 'Fundbuch', text: 'Was auf der Anlage liegen bleibt. Jedes Stück mit Besitzer und Geschichte.', bild: B('f-teddy'),
+  sammlungen: { [FUND]: { name: 'Fundbuch', text: 'Was auf der Anlage liegen bleibt. Jedes Stück mit Besitzer und Geschichte.', bild: B('f-teddy'),
     eintraege: F.map(f => ({ id: DING(f), name: f.name, text: `${f.story}${f.von ? ` Besitzer: ${f.von.name}.` : f.zimmer ? ' Besitzer: ein Zimmer, die Nummer hängt dran.' : ''}`, geheim: true, bild: B(`f-${f.kurz}`) })),
     belohnung: [{ ab: 5, text: 'Fünf Fundsachen: 600 Sats', wirkung: { sats: 600 } }, { ab: 12, text: 'Zwölf Fundsachen: Spürnase (findet mehr)', wirkung: { flag: E('spuernase'), sagt: 'Du siehst jetzt, was andere übersehen.' } },
       { ab: 24, text: 'Vierundzwanzig Fundsachen: 2.500 Sats', wirkung: { sats: 2500 } }, { alle: true, text: 'Alles gefunden: Frau Ferrer schreibt dich ins Buch. Vorn.', wirkung: { sats: 5000, ruf: { personal: 10 }, tagebuch: 'Das Fundbuch ist voll. Frau Ferrer hat genickt. Das gilt hier als Orden.' } }] } },
