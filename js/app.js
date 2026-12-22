@@ -821,6 +821,10 @@ function fightEvent(e) {
   if (e.type === 'combo') { if (e.value > (save.stats.maxCombo || 0)) save.stats.maxCombo = e.value; if (e.value >= 8) trackQuest(save, 'combo8'); }
   // v12 §2: Moshes Investment-Code nimmt echte Sats, sofort vom Konto (HUD); die Rückzahlung kommt mit dem Sieg (bookMoshe)
   if (e.type === 'satsLost' && fight && e.amount > 0) { fight.satsLost = (fight.satsLost || 0) + e.amount; save.sats = Math.max(0, save.sats - e.amount); persist(); }
+  // >>> jahr:m05-mai-b  Warum: Monats-Systeme erfahren sonst nichts aus einem laufenden Kampf. Die Wut-Phase eines Arena-Bosses geht als
+  // Ereignis 'rage' an system.on.rage(e, api) (Mai: die „Sanktion“ der Sachbearbeiterin sperrt kurz die Ramona-Exemplare der Box).
+  if (e.type === 'rage' && fight?.arena) JAHR.emit('rage', { arena: fight.arena.id, name: e.name || '' });
+  // <<<
 }
 const battleScreen = createBattleScreen({
   el: $('#screen-battle'),
