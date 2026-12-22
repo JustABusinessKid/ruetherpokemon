@@ -471,7 +471,7 @@ export const istDicht = id => regelnFuer(id, false).some(R => R.dicht);
 // quelle = { id, rede: [Eintrag …] }. Der erste Eintrag, dessen wenn gilt, ist dran. Eintrag: { id?, wenn, einmal: 'tag' | 'immer', sagt,
 // wirkung, wahl: [Option …] }. Option: { text, wenn, zeige: 'immer' + sperre, kostet: { ding: n } | { sats: n }, chance + gut/schlecht,
 // sagt, wirkung, weiter: 'id', tun: { karte | aktivitaet | mission | rede | album } }.
-const wort = (t, k, salz = 0) => { const v = typeof t === 'function' ? t(k) : t; return Array.isArray(v) ? v[Math.floor(rnd(k.l.tag, hashStr(k.f?.id || ''), salz + (k.s.merk[k.f?.id]?.n || 0)) * v.length)] : v || ''; };
+const wort = (t, k, salz = 0) => { const v = typeof t === 'function' ? t(k) : t; return Array.isArray(v) ? wort(v[Math.floor(rnd(k.l.tag, hashStr(k.f?.id || ''), salz + (k.s.merk[k.f?.id]?.n || 0)) * v.length)], k, salz) : v || ''; }; // auch in einer Liste darf eine Zeile eine Funktion sein
 const kannZahlen = (c, k) => !c || Object.entries(c).every(([d, n]) => (d === 'sats' ? (k.env?.sats?.get?.() ?? 0) >= n : hat(k.s, d) >= n));
 const zahle = (c, k) => { for (const [d, n] of Object.entries(c || {})) { if (d === 'sats') { k.env?.sats?.take?.(n); k.meld.push({ art: 'sats', text: `−${n} Sats` }); } else nimm(k.s, d, n); } };
 // Chance 0..1: Zahl oder { basis, wert: { pegel: -0.004 }, zustand: { betrunken: -0.2 }, traegt: { '<ding|tag>': 0.2 }, ruf: { personal: 0.02 }, hat: { ding: 0.1 } }

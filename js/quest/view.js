@@ -2404,6 +2404,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const p = helperAt(h, gt), s = toScreen(p.x, p.fy), r = 14 * zoom;
       faces.push({ i: null, down: false, x: s.x - r, y: s.y - r, w: 2 * r, h: 2 * r });
     }
+    const namen = [];
     for (const l of labels) { // Gegner-Beschriftungen rutschen über ein echtes Gesicht, statt es zu verdecken
       const s = toScreen(l.wx, l.wy);
       if (!vis(s)) continue;
@@ -2414,6 +2415,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
         if (!f) break;
         y = f.y - hh - 2;
       }
+      if (welt) { if (namen.some(q => Math.abs(q.x - s.x) < q.hw + hw && Math.abs(q.y - y) < q.hh + hh - 3)) continue; namen.push({ x: s.x, y, hw, hh }); } // ibiza:welt  Gedränge: lieber ein Name weniger als zwei übereinander
       pixelText(l.t, Math.round(s.x), Math.round(y), l.color, l.size);
     }
     fx.bubbles = fx.bubbles.filter(b => gt - b.born < b.ms);
@@ -2636,7 +2638,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
 
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
-  const weltApi = { get st() { return st; }, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n), sagt: (i, t, ms) => say({ u: i }, t, ms),
+  const weltApi = { get st() { return st; }, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
+    // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
+    decke: (x0, y0, x1, y1) => { labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
+    sagt: (i, t, ms) => say({ u: i }, t, ms),
     fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),
     geh: (x, y) => { for (const i of (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
   // <<<

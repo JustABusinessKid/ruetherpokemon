@@ -159,7 +159,8 @@ export function stelleVon(p, ORTE) {
 // Ein Bildschirm hängt an der Wand: mass = seine Größe in Feldern, vor = das Bodenfeld, von dem aus man ihn sieht (orte.gen.js [x, y, was, b, h, vx, vy])
 export const schirmAn = sp => (sp[3] ? { mass: [sp[3], sp[4]], vor: [sp[5], sp[6]] } : null);
 // Planeinträge einer Figur mit aufgelösten Runden und Begleitungen: [{ …Eintrag, von, bis (Minuten), ei, ti }]
-function roh(def, tiefe = 0) {
+// dreh: Die Kollegen einer Gruppe mit verteilt: true beginnen ihre Runde an verschiedenen Stationen (sonst stehen fünf Kellner auf einem Fleck)
+function roh(def, tiefe = 0, dreh = 0) {
   const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
   def.tag.forEach((e, ei) => {
     const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 ? REG.figuren.get(e.mit) : null;
@@ -167,8 +168,8 @@ function roh(def, tiefe = 0) {
       const plan = roh(A, tiefe + 1), t0 = Math.max(-1, ...plan.filter(a => a.von <= v0).map(a => a.von));
       plan.filter(a => a.von === t0 || (a.von > v0 && a.von < bis)).forEach((a, k) => out.push({ ...a, von: Math.max(a.von, v0), bis: Math.min(a.bis, bis), wenn: e.wenn && a.wenn ? { alle: [e.wenn, a.wenn] } : e.wenn || a.wenn,
         als: e.als ?? a.als, tut: e.tut ?? a.tut, tags: e.tags, legt: e.legt, neben: a.neben || (A.n > 1 ? `${A.id}#0` : A.id), ei, ti: k }));
-    } else if (e.runde?.length) for (let k = 0, t = e.takt || 20; v0 + k * t < bis; k++) out.push({ ...e, ort: e.runde[k % e.runde.length], von: v0 + k * t, bis: Math.min(bis, v0 + (k + 1) * t), ei, ti: k });
-    else out.push({ ...e, von: v0, bis, ei, ti: 0 });
+    } else if (e.runde?.length) for (let k = 0, t = e.takt || 20; v0 + k * t < bis; k++) out.push({ ...e, ort: e.runde[(k + dreh) % e.runde.length], von: v0 + k * t, bis: Math.min(bis, v0 + (k + 1) * t), ei, ti: k });
+    else out.push({ ...e, ...(e.kreis && dreh && { ort: e.kreis[(e.nr + dreh) % e.kreis.length] }), von: v0, bis, ei, ti: 0 }); // kreis, nr: schon aufgelöste Runde (gaeste/bau.js)
   });
   return out;
 }
@@ -227,8 +228,9 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
     const def = mitAnhang(roheDef);
     // <<<
-    const n = Math.max(1, def.n | 0), plan = roh(def);
+    const n = Math.max(1, def.n | 0);
     for (let i = 0; i < n; i++) {
+      const plan = roh(def, 0, def.verteilt ? i : 0);
       const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null, spur: 0,
         bummelt: !!def.tags?.includes('gast') && !def.tags.includes('englaender') && !def.zeigName && !def.gesicht };
       fig.spur = (rnd(fig.seed, 9) - 0.5) * 0.56; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei

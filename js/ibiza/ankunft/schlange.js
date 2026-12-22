@@ -26,7 +26,7 @@ export const vorfaelle = [
   { id: 'ankunft-rechnung', wer: 'vor', ab: 4, wenn: { team: 'christian' }, sagt: '„Zwei Minuten pro Nase. Acht Nasen. Das sind sechzehn Minuten.“ Christian holt Luft.', wahl: [
     { text: 'Christian, sag nichts', wirkung: { laune: 2, sprich: { wer: 'christian', sagt: 'Plus 70 Prozent.' } }, sagt: 'Zu spät.' },
     { text: 'Rechnen lassen', wirkung: { laune: 1, erholung: -2 }, sagt: 'Er rechnet die Wartezeit in Sats um. Ihr verliert gerade Geld. Alle verlieren gerade Geld. Die Schlange wird still.' }] },
-  { id: 'ankunft-kind', wer: 'hinter', sagt: 'Ein Kind zupft an euch. „Seid ihr berühmt? Mama sagt, ihr guckt so.“', wahl: [
+  { id: 'ankunft-kind', wer: 'hinter', name: 'Kind', sagt: 'Ein Kind zupft an euch. „Seid ihr berühmt? Mama sagt, ihr guckt so.“', wahl: [
     { text: 'Ja', wirkung: { laune: 5 }, sagt: 'Ihr schreibt ein Autogramm auf eine Serviette. Mama googelt. Mama sagt nichts.' },
     { text: 'Nur hier', wirkung: { laune: 3, erholung: 2 }, sagt: 'Das Kind nickt und stellt sich ab jetzt neben euch. Mit euch ist es weniger langweilig.' }] },
 ];

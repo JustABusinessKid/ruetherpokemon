@@ -14,7 +14,7 @@ const REZEPTION = ['lobby-palace.rezeption', 'savina.rezeption'];
 // Anreise ist nachmittags um zwei: noch kein Bändchen, noch keine Karte, die Koffer in der Hand
 const anreise = { zeit: '14:00', ort: { karte: 'out', x: 91, y: 58 }, wirkung: { band: 'ohne', nimm: 'zimmerkarte', gib: { 'ankunft-koffer': 1 }, trage: 'ankunft-koffer', flag: { [SCHRITT]: 1, 'ziel-ort': 'lobby-palace.rezeption' }, kennt: 'lobby-palace', nie: 'ankunft-da' } };
 const ueberspringen = { text: 'Ankunft überspringen', wirkung: k => { gib(k.s, 'zimmerkarte', 1); nimm(k.s, 'ankunft-koffer', 1); k.s.band = 'blau'; wirke({ ...FERTIG, kennt: FERTIG.kennt }, k); }, sagt: 'Kalle bringt die Koffer aufs Zimmer. Bändchen und Karte habt ihr schon am Arm und in der Tasche.' };
-const BUS = { name: 'Kalle, Shuttle', bild: null, ohneMerk: true, rede: [{ sagt: 'Playa Rüther, Endstation. Drei Leute, sieben Koffer. Rezeption ist die große Tür. Ich zähle bis drei, dann bin ich weg.', wahl: [
+const BUS = { name: 'Kalle, Shuttle', bild: null, ohneMerk: true, rede: [{ sagt: k => `Playa Rüther, Endstation. ${['Ein Gast', 'Zwei Leute', 'Drei Leute'][Math.min(3, k.team.length || 1) - 1]}, sieben Koffer. Rezeption ist die große Tür. Ich zähle bis drei, dann bin ich weg.`, wahl: [
   { text: 'Einchecken', wirkung: { tagebuch: 'Angekommen. Die Luft ist warm, der Koffer schwer.' }, sagt: 'Immer den goldenen Punkten nach. Die hat das Hotel verlegt. Glaube ich.' }, ueberspringen] }] };
 const heuteText = k => { const l = programm(k).filter(z => !z.laeuft && (z.thema || /show-|bingo|spiel|minidisco/.test(z.id))).slice(0, 2); return l.length ? `Heute noch: ${l.map(z => `${hhmm(z.von)} ${z.name}`).join(', ')}. ` : ''; };
 const CHECKIN = { name: 'Rezeption', ohneMerk: true, rede: [

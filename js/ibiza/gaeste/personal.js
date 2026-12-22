@@ -53,7 +53,7 @@ const K_NAH = [
   { r: 2.5, sagt: gruss, einmal: 'tag' }];
 const K_PLAUSCH = [['Tisch neun will die Rechnung.', 'Wir haben keine Rechnungen.', 'Sag du es ihm.'], ['Wie viele noch?', 'Zweihundert Gedecke.', 'Und danach?', 'Abendessen.'], ['Wer hat die Fünf?', 'Die Fünf ist seit Dienstag beleidigt.'],
   { wenn: { ereignis: 'gastro-tor' }, zeilen: ['Tor.', 'Ich hole den Wischer.'] }, { wenn: { wetter: 'regen' }, zeilen: ['Alle kommen rein.', 'Alle. Gleichzeitig. Nass.'] }];
-const kellner = (id, n, x) => figur({ id, name: 'Kellner', n, versatz: x.versatz ?? 10, tags: ['personal', 'kellner'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'tablett', hut: '', ...x.look }, vor: K_VOR, wahl: K_WAHL, nah: K_NAH, plausch: K_PLAUSCH, sonst: 'Sofort.',
+const kellner = (id, n, x) => figur({ id, name: 'Kellner', n, verteilt: true, versatz: x.versatz ?? 10, tags: ['personal', 'kellner'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'tablett', hut: '', ...x.look }, vor: K_VOR, wahl: K_WAHL, nah: K_NAH, plausch: K_PLAUSCH, sonst: 'Sofort.',
   ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'zählt beim Feueralarm die Gäste durch', ['Zweihundertvierzig. Einer fehlt. Der sitzt noch am Buffet, wetten.', 'Bitte Ruhe bewahren. Und die Teller stehen lassen. Die TELLER stehen lassen.']), ...(x.ueberall || [])], plan: x.plan });
 // Teildienst im Restaurant: Frühstück, mittags draußen, Zimmerstunde, Abendessen
 const teildienst = R => [

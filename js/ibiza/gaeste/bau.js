@@ -33,7 +33,7 @@ function schritte(plan) {
   for (const e of plan) {
     if (!e.runde?.length) { out.push(e); continue; }
     const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? TAG1, { runde, takt = 20, ...rest } = e;
-    for (let k = 0; v0 + k * takt < bis; k++) out.push({ ...rest, von: hhmm(v0 + k * takt), ort: runde[k % runde.length] });
+    for (let k = 0; v0 + k * takt < bis; k++) out.push({ ...rest, von: hhmm(v0 + k * takt), ort: runde[k % runde.length], kreis: runde, nr: k });
   }
   return out;
 }

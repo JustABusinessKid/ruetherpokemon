@@ -81,7 +81,7 @@ export function createWelt(env0) {
     return k;
   }
   const sag = (t, ms = 2400) => { if (t) (v?.msg || env.toast || (() => {}))(t, ms); };
-  const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? x[Math.floor(rng() * x.length)] : x || ''; };
+  const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
 
   // ---------- Die Gruppe: versetzen, Haltung, Plätze ----------
   function setzeGruppe(x, y) { for (const u of v?.st.units || []) { u.x = x; u.y = y; u.path = []; u.goal = null; u.intent = null; } }
@@ -886,9 +886,14 @@ export function createWelt(env0) {
     if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
   }
   // <<<
-  function maleBlase(g, x, y, t, rand = null) { // rand = [links, rechts] in Weltpixeln: Die Blase bleibt ganz im Bild
+  function maleBlase(g, x, y, t, rand = null, boxen = null) { // rand = [links, rechts] in Weltpixeln: Die Blase bleibt ganz im Bild
     g.font = '700 11px sans-serif';
-    const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), mitte = rand && rand[1] - rand[0] > w ? Math.max(rand[0] + w / 2, Math.min(rand[1] - w / 2, x)) : x, bx = Math.round(mitte - w / 2), by = Math.round(y - 18);
+    const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), mitte = rand && rand[1] - rand[0] > w ? Math.max(rand[0] + w / 2, Math.min(rand[1] - w / 2, x)) : x, bx = Math.round(mitte - w / 2);
+    let by = Math.round(y - 18);
+    if (boxen) { // zwei reden zugleich: die spätere Blase steht darüber, Namen darunter fallen weg
+      for (let n = 0; n < 4; n++) { const q = boxen.find(b => bx - 2 < b.x1 && bx + w + 2 > b.x0 && by - 2 < b.y1 && by + 18 > b.y0); if (!q) break; by = Math.round(q.y0 - 23); }
+      boxen.push({ x0: bx - 2, x1: bx + w + 2, y0: by - 2, y1: by + 18 }); v.decke?.(bx - 2, by - 2, bx + w + 2, by + 18);
+    }
     g.fillStyle = INK; g.fillRect(bx - 2, by - 2, w + 4, 20); g.fillRect(Math.round(x) - 3, by + 16, 6, 5);
     g.fillStyle = PAPER; g.fillRect(bx, by, w, 16); g.fillRect(Math.round(x) - 1, by + 16, 2, 3);
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText?.(t, Math.round(mitte), by + 8.5);
@@ -1009,7 +1014,8 @@ export function createWelt(env0) {
       if (!reise) maleWegweiser(g, TILE, t);
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
-      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4]); }
+      const boxen = [];
+      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer
