@@ -19,7 +19,7 @@ function gefahr(st, x, y) {
   const p = { x: x + 0.5, y: y + 0.5 };
   let k = 0;
   for (const e of st.enemies) {
-    if (e.type in GEFOLGE || e.away || e.state === 'ko' || e.state === 'talk' || (e.type === 'moshe' && !st.mission.flyer)) continue;
+    if (e.type in GEFOLGE || e.away || e.state === 'ko' || e.state === 'talk' || (e.type === 'iw-moshe' && !st.mission.flyer && !st.iw?.voll)) continue;
     const w = d(e, p);
     if (w > 6 || !lineOfSight((a, b) => st.tiles[b * st.w + a] === '#', e.x, e.y, p.x, p.y)) continue;
     if (Math.cos(e.dir - Math.atan2(p.y - e.y, p.x - e.x)) > 0.78 || w < 1.5) k += 12;
@@ -32,6 +32,12 @@ function bot(st) {
   const log = { talk: 0, beraten: 0 }, frei = (x, y) => st.walk.has(st.tiles[y * st.w + x]), plan = st.units.map(() => null);
   while (!st.over && st.time < 900_000) {
     const cmds = [];
+    if (st.iw?.voll) { // Saal voll: der Nächste ans Pult, sobald Moshe zur Leinwand schaut
+      const u = st.units.filter(x => !x.held).sort((a, b) => d(a, { x: 2, y: 5 }) - d(b, { x: 2, y: 5 }))[0], pult = obj(st, 'm')[0];
+      if (u && !(st.time % 250) && !u.busy && !u.intent) cmds.push(d(u, { x: 2.5, y: 8 }) > 2.5 && d(u, mitte(pult)) > 3 ? { type: 'move', unit: u.i, to: { x: 1, y: 8 } } : gefahr(st, 2, 5) < 10 ? { type: 'interact', unit: u.i, obj: pult.id } : { type: 'stop', unit: u.i });
+      for (const e of tick(st, T, cmds)) if (e.type === 'talk') log.talk++;
+      continue;
+    }
     if (!(st.time % 250)) for (const u of st.units) {
       if (u.busy || u.held || u.intent) continue;
       const zug = gefolgeVon(st, u), hier = gefahr(st, Math.floor(u.x), Math.floor(u.y));
@@ -56,9 +62,9 @@ function bot(st) {
   return log;
 }
 
-for (const [vi, V] of M.layouts[0].variants.entries()) for (const n of [3, 1]) test(`Masterclass, ${V.name}: der Bot füllt den Saal mit ${n} Rüthern`, () => {
+for (const [vi, V] of M.layouts[0].variants.entries()) for (const n of [3, 2, 1]) test(`Masterclass, ${V.name}: der Bot füllt den Saal mit ${n} Rüthern`, () => {
   const out = [];
-  for (const seed of [7, 1, 2, 3]) { const st = los(vi, seed, ['hildegard', 'christian', 'micha'].slice(0, n)), log = bot(st); out.push(`${st.result}/${st.reason} ${Math.round(st.time / 1000)} s, ${st.brought}/12, ${log.talk}× festgequatscht, ${log.beraten}× beraten`); }
+  for (const seed of [7, 1, 2, 3]) { const st = los(vi, seed, ['hildegard', 'christian', 'micha'].slice(0, n)), log = bot(st); out.push(`${st.result}/${st.reason} ${Math.round(st.time / 1000)} s, ${st.brought}/13, ${log.talk}× festgequatscht, ${log.beraten}× beraten`); }
   console.log(`  ${V.id}, ${n}: ${out.join(' | ')}`);
   assert.ok(out.filter(t => t.startsWith('success')).length >= 3, out.join(' | '));
 });

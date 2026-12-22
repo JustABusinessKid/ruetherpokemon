@@ -65,7 +65,7 @@ export const liegenkrieg = buehne('out', {
   timeMs: 300_000, nachlegen: 38_000, eigen,
   objective: { type: 'do', label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
   intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Fünf haben die Engländer, drei die Rubberts, und alle liegen seit sechs Uhr in ihren Zimmern. In fünf Minuten zählt der Poolboy durch, und wer dann die Mehrheit hat, hat den Pool. Also: deren Handtuch runter, eures drauf.',
-  hint: 'Herumlaufen darf jeder. Auffällig ist nur, wer gerade tauscht oder ein fremdes Handtuch trägt, und das merken nur die Besitzer und der Poolboy. Ein fremdes Handtuch loswerden: werfen, dann rennt der Besitzer hinterher, oder am Handtuchwagen gegen ein frisches eigenes tauschen. Engländer legen auf ihrer Runde nach, Dosenbier hält sie auf, das dritte legt sie schlafen. Die Glocke an der Bossa ruft zur Fischplatte. Alle acht Liegen auf einmal beenden den Krieg sofort.',
+  hint: 'Herumlaufen darf jeder. Auffällig ist nur, wer gerade tauscht oder ein fremdes Handtuch trägt, und nur für die Besitzer und den Poolboy. Das fremde Handtuch werfen: Der Besitzer rennt hinterher. Oder am Handtuchwagen gegen ein frisches eigenes tauschen. Alle legen auf ihrer Runde nach. Dosenbier hält Engländer auf, das dritte legt sie schlafen. Die Glocke an der Bossa ruft zur Fischplatte. Haltet ihr alle acht auf einmal, ist sofort Schluss.',
   texts: {
     success: 'Der Poolboy zählt zweimal und schreibt „Rüther“ auf sein Klemmbrett. Die Engländer sagen „fair play“ und bestellen eine Runde. Mutter Rubbert sagt, das Handtuch lag da zuerst. Hildegard liegt schon. Ab jetzt steht sie dafür um fünf auf.',
     fail: 'Der Pool gehört den anderen.',
@@ -94,7 +94,7 @@ export const liegenkrieg = buehne('out', {
   },
   start: [58, 109],
   setze: { e: [[50, 96], [57, 92], [44, 106], [49, 112]], f: [[42, 100]], r: [[57, 106]], s: [[60, 104], [54, 110]], h: [[60, 111]], b: [[57, 111]], w: [[47, 94], [46, 110], [62, 98]], g: [[51, 116]], k: [[60, 91]], q: [[61, 113]] },
-  layoutId: 'pool',
+  layoutId: 'pool', layout: { name: 'Pool Palace' },
   variants: [{
     id: 'handtuchtrupp', name: 'Der Handtuchtrupp', desc: 'Zwei Engländer laufen Streife und legen nach, bei Halbzeit kommt Verstärkung aus den Zimmern. Mutter Rubbert pendelt zwischen ihren Liegen, Vater Rubbert hält eine persönlich warm.',
     enemies: [
@@ -108,7 +108,7 @@ export const liegenkrieg = buehne('out', {
     ],
   }, {
     id: 'laenderspiel', name: 'Länderspiel', desc: 'An der Bossa läuft Fußball. Fällt ein Tor, schauen alle Engländer zur Bar und lassen ihre Handtücher Handtücher sein. Dafür haben Krämers zwei Liegen belegt, und Maita übersieht nichts, was geradeaus liegt.',
-    over: { nachlegen: 38_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'TOR! Alle schauen zur Bar' },
+    over: { nachlegen: 38_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
       intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Vier haben die Engländer, zwei die Rubberts, zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. In fünf Minuten zählt der Poolboy durch, und wer dann die Mehrheit hat, hat den Pool. An der Bossa läuft Fußball. Das ist eure Chance.' },
     patch: [[50, 96, '.'], [49, 94, 'e'], [57, 92, 'm'], [60, 104, '.'], [64, 99, 'n'], [62, 98, '.'], [66, 97, 'w']],
     enemies: [

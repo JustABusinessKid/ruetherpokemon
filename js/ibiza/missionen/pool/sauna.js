@@ -50,7 +50,7 @@ export const sauna = buehne('spa', {
   labels: [[29.5, 11.6, 'Sauna'], [32.6, 13.4, 'Dampfbad']],
   objective: { type: 'do', label: 'Drei Aufgüsse in der Sauna', art: A('ofen') },
   intro: 'Viktor will in die Sauna. Am Eingang hängt ein Schild: „Vor der Sauna bitte duschen.“ Viktor hat das ausdiskutiert, mit dem Schild, und das Schild hatte keine Argumente. Schwitzen ist Duschen von innen, ungeschlagen logisch. Das Personal sieht das anders und hat Schläuche. Drei Aufgüsse will er schaffen, trocken.',
-  hint: 'Blau ist Wasser: Wer im Blick der Spa-Leute steht, wird abgespritzt, und sie laufen hinterher, bis eine Wand dazwischen ist. Ist die Leiste „Geduscht“ voll, war es das. Am Handtuchwärmer und am Saunaofen trocknet Viktor wieder. Für jeden Aufguss braucht er eine Zutat, fünf sind im Spa verteilt, drei reichen. Nach jedem Aufguss geht der Gong, und alle kommen in die Sauna: vorher raus, das Dampfbad nebenan ist ein gutes Versteck. Solange Hildegard auf Viktor einredet, traut sich keine mit dem Schlauch dazwischen. Der Haupthahn oben im Flur dreht den Duschen eine Weile das Wasser ab.',
+  hint: 'Blau ist Wasser: Wer im Blick der Spa-Leute steht, wird abgespritzt. Wird der Strahl gelb, laufen sie hinterher, bis eine Wand dazwischen ist. Ist die Leiste „Geduscht“ voll, war es das. Am Handtuchwärmer und am Saunaofen trocknet Viktor wieder. Für jeden Aufguss braucht er eine Zutat, fünf sind im Spa verteilt, drei reichen. Nach jedem Aufguss geht der Gong, und alle kommen in die Sauna: vorher raus, das Dampfbad nebenan ist ein gutes Versteck. Solange Hildegard auf Viktor einredet, traut sich keine mit dem Schlauch dazwischen. Der Haupthahn oben im Flur dreht den Duschen eine Weile das Wasser ab.',
   texts: {
     success: 'Drei Aufgüsse, null Duschen. Das Personal steht mit den Schläuchen vor der Glastür und schaut zu. Viktor sitzt auf der obersten Bank und erklärt den drei anderen, dass Schweiß sich selbst reinigt. Nach vier Minuten hat er die Sauna für sich.',
     fail: 'Die Sauna bleibt zu.',
@@ -75,7 +75,7 @@ export const sauna = buehne('spa', {
   },
   start: [4, 22],
   setze: { o: [[28, 9]], a: [[17, 3]], b: [[33, 24]], c: [[9, 20]], d: [[1, 14]], e: [[12, 18]], s: [[31, 6]], h: [[24, 3]], w: [[16, 23]], l: [[8, 22]], q: [[28, 3]] },
-  layoutId: 'zentropia',
+  layoutId: 'zentropia', layout: { name: 'Zentropia Spa' },
   variants: [{
     id: 'vormittag', name: 'Voller Vormittag', desc: 'Drei Mitarbeiterinnen mit Schläuchen drehen ihre Runden durch Flur, Ostflur und Umkleide. Nach dem zweiten Aufguss kommt der Saunameister persönlich, mit Kübel.',
     enemies: [

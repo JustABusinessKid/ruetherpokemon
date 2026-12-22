@@ -1290,7 +1290,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       stampEl.className = `q-stamp ${e.result}`;
       ending.ready = true;
     }, lift ? 1500 : 400);
-    later(finish, lift ? 4200 : 3400);
+    // >>> ibiza:missionen  Warum: Missionen der Ibiza-Welt haben keinen Ergebnis-Screen, der Schlusstext stand nur 3,4 s im Bild. Mit
+    // mission.lesen (setzt buehne.js) bleibt er so lange, wie man zum Lesen braucht; ein Tipp geht wie bisher sofort weiter.
+    later(finish, st.mission.lesen ? Math.max(3400, e.text.length * 55) : lift ? 4200 : 3400);
+    // <<<
   }
   function finish() {
     if (!ending?.ready || ended) return;

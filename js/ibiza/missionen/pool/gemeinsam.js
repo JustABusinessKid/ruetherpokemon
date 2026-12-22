@@ -7,11 +7,11 @@ export const alle = (st, ch) => st.objs.filter(o => o.kind === 'obj' && ch.inclu
 export const sagt = (ev, e, say) => { if (say) ev.push({ type: 'calm', enemy: e.i, x: e.x, y: e.y, say }); };
 export const melde = (ev, text) => ev.push({ type: 'fail', unit: null, action: 'info', reason: 'info', text });
 
-// Eigener Zustand je Lauf (st.iw). Gegner mit „ab: ms“ in den Missionsdaten sind bis dahin nicht da (gone) und kommen dann dazu.
+// Eigener Zustand je Lauf (st.iw). „gruppe: 3“ = steht nur da, wenn so viele Rüther dabei sind. Gegner mit „ab: ms“ in den Missionsdaten sind bis dahin nicht da (gone) und kommen dann dazu.
 export function start(st, extra) {
   if (st.iw) return st.iw;
   st.iw = { spaeter: [], ...extra() };
-  st.variant.enemies.forEach((d, i) => { if (d.ab != null) { const e = st.enemies[i]; Object.assign(e, { state: 'ko', reason: 'ab', gone: true }); st.iw.spaeter.push({ e, ab: d.ab, text: d.abText }); } });
+  st.variant.enemies.forEach((d, i) => { if (d.gruppe > st.units.length) Object.assign(st.enemies[i], { state: 'ko', reason: 'ab', gone: true }); else if (d.ab != null) { const e = st.enemies[i]; Object.assign(e, { state: 'ko', reason: 'ab', gone: true }); st.iw.spaeter.push({ e, ab: d.ab, text: d.abText }); } });
   return st.iw;
 }
 export function nachschub(st, ev) {
