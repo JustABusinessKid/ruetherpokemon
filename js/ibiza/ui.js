@@ -54,7 +54,7 @@ export function createUi(stage, welt) {
     platz: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}${b.bis ? ` Bis ${esc(b.bis)}.` : ''}</p><div class="iw-fuss">${b.frei ? `<button data-a="platz" class="primary">${esc(b.knopf)}</button>` : ''}${b.nutzen ? `<button data-a="platz" data-id="nutzen" class="primary">${esc(b.nutzen)}</button>` : ''}${b.mein ? '<button data-a="platz">Freigeben</button>' : ''}${b.raeumen ? `<button data-a="platz" data-id="raeumen">${esc(b.raeumen)}</button>` : ''}${b.nehmen ? `<button data-a="platz" data-id="nehmen">${esc(b.nehmen)}</button>` : ''}</div>`,
     fahrzeug: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-fuss">${b.ok ? `<button data-a="einsteigen" class="primary">${esc(b.knopf)}${b.kostet ? ` (${esc(b.kostet)})` : ''}</button>` : ''}<button data-a="zu">Lieber nicht</button></div>`,
     mission: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p>${b.ok ? `<p class="iw-text"><b>${fmt(b.sats)} Sats</b>${b.neu ? '' : ' (schon geschafft)'}</p><div class="iw-fuss"><button data-a="los" class="primary">Los</button><button data-a="zu">Später</button></div>` : ''}`,
-    heute: b => `${kopf(`${b.tag}, ${b.zeit}`, `<span class="iw-ruf">${esc(b.wetter)}</span>`)}
+    heute: b => `${kopf(`${b.tag}, ${b.zeit}`, `<span class="iw-ruf">${esc(b.wetter)}</span>${b.warten.length ? '<button data-a="runter">Warten</button>' : ''}`)}
       ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${esc(p.name)}<small>${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}</small></span>${p.laeuft ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort ? `<button data-a="hin" data-id="${esc(p.ort)}">Hin</button>` : ''}</li>`).join('')}</ul>` : '<p class="iw-text">Für heute ist alles gelaufen. Bett oder Bar.</p>'}
       ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">Auf Bank, Liege oder am Tresen.</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
     plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf('Hotelplan')}<div class="iw-planbox"><canvas class="iw-plan" width="640" height="640"></canvas></div>
@@ -109,6 +109,7 @@ export function createUi(stage, welt) {
     else if (a === 'test') zeigeTest();
     else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
     else if (a === 'mehr') welt.mehr(); else if (a === 'hin') welt.reiseNach(id); else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
+    else if (a === 'runter') blattEl.scrollTop = 1e6;
     else if (a === 'warten') welt.warteBis(+id); else if (a === 'wartenaus') welt.wartenAus(); else if (a === 'reiseaus') welt.reiseAus();
     else if (a === 'abreise') { welt.zu(); root?.querySelector('.q-quit')?.click(); }
     else { // Test-Blatt

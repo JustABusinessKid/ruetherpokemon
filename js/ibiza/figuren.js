@@ -304,7 +304,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
   for (const fig of W.figs) if (fig.bummelt) for (const E of fig.plan) { // wohin man von hier aus bummelt; wer bei einem Ereignis mitmacht, bleibt dabei
     if (E.weg || E.karte !== 'out' || E.schlange || E.haltung === 'schwimmt' || E.ti || E.bis - E.von < 40 || /wartet/.test(E.tut || '') || /ereignis/.test(JSON.stringify(E.wenn || ''))) continue;
     const nah = ziele.map(z => ({ z, d: Math.hypot(z[0] - E.zx, z[1] - E.zy) })).filter(q => q.d > 11 && q.d < 48).sort((a, b) => a.d - b.d).slice(0, 5).map(q => q.z);
-    if (nah.length) E.bummel = nah;
+    if (nah.length) E.ziele = nah;
   }
   for (const Q of W.schlangen.values()) Q.glieder.sort((a, b) => a.E.von - b.E.von || a.fig.nr - b.fig.nr);
   return W;
@@ -374,7 +374,7 @@ function abschnitt(W, fig, L, alt) {
   c.legs = route(W.N, c.von, e);
   // nicht alle im Gleichschritt: Gäste brechen über eine halbe Urlaubsstunde verteilt auf, zu einem Programmpunkt zügig. Eine Gruppe (zusammen) geht
   // gemeinsam los, wer jemanden begleitet (mit), bleibt dran
-  const spanne = e.bummel && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
+  const spanne = e.ziele && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
   if (pj.aus) c.start = start;
   else if (fig.def.zusammen) c.start = start + rnd(hashStr(fig.def.id), i) * spanne + fig.i * 500;
   else c.start = start + rnd(fig.seed, i) * (e.neben ? 4000 : spanne) + (e.neben && !lageNeu ? 700 : 0);
@@ -384,7 +384,7 @@ function abschnitt(W, fig, L, alt) {
 const anfuehrer = e => hashStr(e.neben.split('#')[0]) | 0;
 // Ist die Figur gerade auf einem Bummel? → { hin: Abschnitt, k: 0..1 hin, null = schaut sich um, zurueck } | null. Rechnet nur mit der Uhr (für beide Spieler gleich)
 function bummel(fig, c, L) {
-  const e = c.e, Z = e?.bummel;
+  const e = c.e, Z = e?.ziele;
   if (!Z || fig.lokal) return null;
   const wer = e.neben ? anfuehrer(e) : fig.seed, P = BUMMEL_MIN * MIN_MS, u = L.ms - tagBeginn(L.tag) + rnd(wer, 21) * P, slot = Math.floor(u / P), t = u - slot * P, z = Z[Math.floor(rnd(wer, slot, e.von) * Z.length)];
   const ms = dauer(e.zx, e.zy, z[0], z[1]), ab = L.ms - t;
@@ -436,8 +436,8 @@ export function gastVor(W, L, n) {
 export function gastRueck(W, L, n = 1) {
   const Q = W.gast && W.schlangen.get(W.gast.q);
   if (!Q) return;
-  const nach = [...dienst(W, Q, L).values()].filter(r => r.a > W.gast.a && r.a <= L.ms && r.x > L.ms).sort((a, b) => a.a - b.a);
-  W.gast.a = n <= nach.length ? nach[n - 1].a + 1 : L.ms; Q.pos = null;
+  const D = dienst(W, Q, L), { idx, gast } = reihe(W, Q, L), g = Q.glieder.find(x => idx.get(x.E) === gast + n);
+  W.gast.a = g ? D.get(g.E).a + 1 : L.ms; Q.pos = null;
 }
 // Wer steht direkt vor und hinter der Gruppe? → { vor, hinter } (Figuren oder null)
 export function nachbarn(W, L) {

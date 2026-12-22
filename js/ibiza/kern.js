@@ -385,6 +385,14 @@ export function wahrnehmung(s) {
 export const blickVon = s => aktivVon(s).reduce((f, id) => f * (REG.zustaende.get(id)?.blick ?? 1), 1);
 // <<<
 // dt Urlaubsminuten vergehen: Größen laufen (eigene Rate, aktive Zustände, Umwelt, Orte), Zustände beginnen und enden
+// Zustände, die seit vor begonnen haben: Tagebuch und Meldung
+function beginnt(s, k, vor) {
+  for (const id of aktive(s, k)) if (!vor.includes(id)) {
+    const Z = REG.zustaende.get(id);
+    if (Z.tagebuch && s.einmal[`z:${id}`] !== k.l.tag) { s.einmal[`z:${id}`] = k.l.tag; schreibe(s, k.l, Z.tagebuch); }
+    k.meld.push({ art: 'zustand', text: Z.beginn || Z.name, zustand: id });
+  }
+}
 export function tick(s, k, dt) {
   dt = clamp(dt, 0, 240);
   for (let rest = dt; rest > 0.001; rest -= 10) {
@@ -395,11 +403,7 @@ export function tick(s, k, dt) {
     for (const u of REG.umwelt) if (gilt(u.wenn, k)) plus(u.wirkt);
     for (const o of k.orte) for (const R of regelnFuer(o, false)) plus(R.wirkt);
     for (const [g, r] of Object.entries(rate)) if (r) aendere(s, g, r * d, k);
-    for (const id of aktive(s, k)) if (!vor.includes(id)) { // neu begonnen
-      const Z = REG.zustaende.get(id);
-      if (Z.tagebuch && s.einmal[`z:${id}`] !== k.l.tag) { s.einmal[`z:${id}`] = k.l.tag; schreibe(s, k.l, Z.tagebuch); }
-      k.meld.push({ art: 'zustand', text: Z.beginn || Z.name, zustand: id });
-    }
+    beginnt(s, k, vor);
   }
 }
 // Neuer Urlaubstag: erst die Regeln der Nacht (Kater …), dann der Morgen. Lag mehr als ein Tag dazwischen, beginnt ein frischer Tag.
@@ -426,7 +430,7 @@ export function lauf(s, k) {
   const dt = (l.ms - s.t) / MIN_MS;
   if (dt < 0) s.t = l.ms;
   else if (dt >= 0.2) { tick(s, k, dt); s.t = l.ms; }
-  else aktive(s, k);
+  else beginnt(s, k, AKTIV.has(s) ? aktivVon(s) : aktive(s, k)); // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
   return k;
 }
 // Spruch eines eigenen Rüthers zum Zustand der Reisegruppe: { wer, text } | null. Zustände tragen sprueche: { alle: […], christian: […] },

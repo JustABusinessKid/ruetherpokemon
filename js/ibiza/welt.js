@@ -8,7 +8,7 @@ import * as K from './kern.js';
 import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
-import { hinweis, zeichenVon, nebenbei, sortiert, zustandBlatt, heile } from './zustand.js';
+import { hinweis, zeichenVon, nebenbei, sortiert, rang, zustandBlatt, heile } from './zustand.js';
 import * as Wege from './wege.js';
 
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
@@ -170,7 +170,7 @@ export function createWelt(env0) {
   // Einer aus der Gruppe sagt etwas (kurz nach der Figur, die ihn angesprochen hat)
   const spaeter = [];
   const sprich = x => { const i = v?.st.units.findIndex(u => u.id === x.wer) ?? -1; if (i >= 0) spaeter.push({ ab: echt + 1300, fn: () => v?.sagt(i, text(x.sagt, kx()), 3200) }); };
-  const AUFTRAG = { effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => (t.frei && blatt ? null : tun(t, f)), schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
+  const AUFTRAG = { effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) tun(t, f); }, /* frei: nur, wenn gerade nichts offen ist; unterwegs erst bei der Ankunft */ schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
   function ortNeu() {
@@ -464,6 +464,8 @@ export function createWelt(env0) {
     const Or = ORTE[ort], g = Or && W.N.G[Or.map];
     if (!g) return null;
     if (Or.map === ort) { const e = W.N.kanten.out?.find(q => q.zu === ort) || Object.values(W.N.kanten).flat().find(q => q.zu === ort); return e ? { karte: ort, x: e.zx + 0.5, y: e.zy + 0.5 } : null; } // ein ganzer Raum: gleich hinter seiner Tür
+    const P = ['theke', 'treff', 'einstieg'].map(q => Or.spots?.[q]).find(q => q?.length); // vor den Tresen, zum Treffpunkt, an den Beckenrand
+    if (P) { const q = P[P.length >> 1], f = F.naheFrei(g, q[0], q[1], 5); if (g.frei(f[0], f[1])) return { karte: Or.map, x: f[0] + 0.5, y: f[1] + 0.5 }; }
     const [x0, y0, x1, y1] = Or.rect, mx = (x0 + x1 + 1) / 2, my = (y0 + y1 + 1) / 2;
     let best = null; // das begehbare Feld, das der Mitte am nächsten ist (die Mitte eines Pools ist Wasser)
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g.frei(x, y)) { const d = Math.hypot(x + 0.5 - mx, y + 0.5 - my); if (!best || d < best.d) best = { d, x: x + 0.5, y: y + 0.5 }; }
@@ -751,7 +753,7 @@ export function createWelt(env0) {
     if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(s, 'massage');
     const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id));
     if (weg && !neu.length && !k.meld.some(m => m.text)) sag(`${Zu(weg).name}: vorbei.`, 2000);
-    const stoert = warten && !warten.schlange && neu.find(id => Zu(id).art === 'schlecht' && !nebenbei(id));
+    const stoert = warten && !warten.schlange && neu.find(id => rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, nass, betrunken)
     if (stoert) wartenAus();
   }
   function erinnere(s) { // Programmpunkte, die man sich gemerkt hat: zehn Minuten vorher
@@ -955,6 +957,8 @@ export function createWelt(env0) {
       if (karteId === 'out' && u) { let n = 0; g.globalAlpha = 0.55; for (const o of gezeigt) if (Math.hypot(o.p.x - u.x, o.p.y - u.y) < DURCH && n++ < 60) F.male(g, o.fig, o.p, o.p.x * TILE, o.p.y * TILE + 12, t, api, US); g.globalAlpha = 1; }
       if (echt >= zeichenAb) { zeichenAb = echt + 300; zeichenL = Zei.auswahl(punkteJetzt(), u, kx()); }
       if (!blatt || unterwegs()) for (let i = zeichenL.length - 1; i >= 0; i--) { const q = zeichenL[i]; if (q.x > view.x0 && q.x < view.x1 && q.y > view.y0 && q.y < view.y1) Zei.male(g, q, q.x * TILE, q.y * TILE, t); }
+      const erstes = blatt ? null : zeichenL.find(q => q.stufe === 'voll' && q.d < 2.6); // das nächste hat einen Namen
+      if (erstes?.p.name) v.label(erstes.x * TILE, erstes.y * TILE - 46, erstes.p.name, PAPER, 12);
       if (!reise) maleWegweiser(g, TILE, t);
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);

@@ -105,7 +105,7 @@
 .q-screen.q-welt .q-mapbtn, .q-screen.q-welt:not(.iw-testan) .q-doorbtn, .q-screen.q-welt:not(.iw-testan) .q-wxbtn { display: none; }
 .iw-leiste { right: 8px; gap: 5px; }
 .iw-leiste button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 6px; text-align: center; }
-.iw .iw-uhr { pointer-events: auto; min-height: 0; flex-wrap: wrap; max-width: 250px; row-gap: 1px; padding: 5px 8px; }
+.iw .iw-uhr { pointer-events: auto; min-height: 0; flex-wrap: wrap; justify-content: flex-start; max-width: 250px; row-gap: 1px; padding: 5px 8px; }
 .iw-naechstes { flex-basis: 100%; font-weight: 700; font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .iw-naechstes:empty { display: none; }
 .iw .iw-wegzu { pointer-events: auto; min-height: 28px; padding: 1px 8px; font-size: 12px; background: var(--gold); }
