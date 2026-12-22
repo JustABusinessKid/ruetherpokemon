@@ -45,11 +45,11 @@ export function imBlick(st, e, u) {
 
 // ---------- Ansicht ----------
 // Viktors Beine: Kleidung unter dem echten Gesicht (nie darüber)
-export const beine = (V, st, bild, size = 19) => { const p = V.upos(st.units[0]); V.sprite(V.img(`art/${A(bild)}.png`), p.x * V.TILE, p.y * V.TILE + 17, size); };
-// Gedankenblase mit Bild über einer Figur, auf Wunsch rot durchgestrichen
+export const beine = (V, st, bild, size = 26) => { const p = V.upos(st.units[0]); V.sprite(V.img(`art/${A(bild)}.png`), p.x * V.TILE, p.y * V.TILE + 12 + size * 0.38, size); };
+// Bildblase unter einer Figur (darüber liegen die Sprechblasen), auf Wunsch rot durchgestrichen
 export function blase(V, x, y, bild, farbe, durch = false, size = 28) {
-  const { g } = V, s = size, by = y - 24 - s;
-  g.fillStyle = F.ink; g.fillRect(x - s / 2 - 2, by - 2, s + 4, s + 4); g.fillRect(x - 3, by + s + 3, 6, 5); g.fillStyle = farbe; g.fillRect(x - s / 2, by, s, s); g.fillRect(x - 2, by + s + 4, 4, 3); g.fillStyle = F.papier; g.fillRect(x - s / 2 + 3, by + 3, s - 6, s - 6);
+  const { g } = V, s = size, by = y + 30;
+  g.fillStyle = F.ink; g.fillRect(x - s / 2 - 2, by - 2, s + 4, s + 4); g.fillRect(x - 3, by - 8, 6, 6); g.fillStyle = farbe; g.fillRect(x - s / 2, by, s, s); g.fillRect(x - 2, by - 6, 4, 6); g.fillStyle = F.papier; g.fillRect(x - s / 2 + 3, by + 3, s - 6, s - 6);
   V.sprite(V.img(`art/${A(bild)}.png`), x, by + s / 2, s - 5);
   if (durch) { g.strokeStyle = F.rot; g.lineWidth = 4; g.beginPath(); g.moveTo(x - s / 2 + 4, by + 4); g.lineTo(x + s / 2 - 4, by + s - 4); g.moveTo(x + s / 2 - 4, by + 4); g.lineTo(x - s / 2 + 4, by + s - 4); g.stroke(); }
 }

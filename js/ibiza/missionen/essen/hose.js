@@ -18,7 +18,7 @@ const frei = (() => { // Stühle und Hocker, auf denen niemand gemalt sitzt
 })();
 const TUCH_MS = 13_000, BESTELLT = 8000, GEDULD = 5;
 const saal = {
-  bilder: ['bermuda', 'tuch', 'speisekarte', 'handtasche', 'zimmerkarte', 'schild', 'stuhl', 'hose'].map(A),
+  bilder: ['bermuda', 'beine-kurz', 'tuch', 'speisekarte', 'handtasche', 'zimmerkarte', 'schild', 'stuhl', 'hose'].map(A),
   start(st) { st.regie = { karte: false, raus: 0, platz: null, still: 0, sitzt: 0, tuch: 0, deckung: null, kellner: -1, ruf: 0 }; st.objective.total = st.objective.min = 2; st.units[0].immuneUntil = 4000; },
   schritt(st, dt, ev, R) {
     const S = st.regie, u = st.units[0], t = st.time;
@@ -68,17 +68,17 @@ const saal = {
         if (raus && e.i === u.held.by) { blase(V, x, y, 'bermuda', F.rot, true); continue; }
         if (S.deckung === 'tuer' || !imBlick(st, e, u)) continue;
         kegel(V, st, e, nackt ? F.rot : F.gruen, nackt ? 0.4 : 0.22);
-        if (nackt) { g.strokeStyle = F.rot; g.lineWidth = 3; g.setLineDash([7, 5]); g.lineDashOffset = -V.rt / 30; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(p.x * TILE, p.y * TILE + 17); g.stroke(); g.setLineDash([]); }
+        if (nackt) { g.strokeStyle = F.rot; g.lineWidth = 3; g.setLineDash([7, 5]); g.lineDashOffset = -V.rt / 30; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(p.x * TILE, p.y * TILE + 26); g.stroke(); g.setLineDash([]); }
         blase(V, x, y, nackt ? 'bermuda' : { platz: 'stuhl', tuch: 'tuch', karte: 'speisekarte' }[S.deckung], nackt ? F.rot : F.gruen);
       }
-      if (puls || raus) { g.fillStyle = `rgba(224,99,76,${0.45 + 0.3 * Math.sin(V.rt / 90)})`; g.beginPath(); g.arc(p.x * TILE, p.y * TILE + 17, 17, 0, 7); g.fill(); }
-      if (S.deckung === 'tuch') beine(V, st, 'tuch', 26); else if (!S.platz) beine(V, st, 'bermuda', puls || raus ? 27 : 19);
+      if (puls || raus) { g.fillStyle = `rgba(224,99,76,${0.45 + 0.3 * Math.sin(V.rt / 90)})`; g.beginPath(); g.arc(p.x * TILE, p.y * TILE + 26, 18, 0, 7); g.fill(); }
+      if (S.deckung === 'tuch') beine(V, st, 'tuch', 26); else if (!S.platz) beine(V, st, 'beine-kurz', puls || raus ? 34 : 26);
       return;
     }
     if (ebene === 'oben') {
       const x = p.x * TILE, y = p.y * TILE;
       if (S.platz) { g.fillStyle = F.ink; g.fillRect(x - 17, y + 9, 34, 11); g.fillStyle = '#F7F5EF'; g.fillRect(x - 16, y + 10, 32, 9); g.fillStyle = F.rot; g.fillRect(x - 16, y + 13, 32, 2); if (S.kellner < 0) V.bar(x, y + 22, 30, 1 - S.sitzt / BESTELLT, F.gruen, 3); }
-      if (u.held?.out) { blase(V, x - 25, y - 4, 'bermuda', F.rot, true, 34); g.fillStyle = F.papier; g.fillRect(x - 5, y - 47, 7, 4); g.fillRect(x + 1, y - 51, 3, 12); blase(V, x + 25, y - 4, 'hose', F.gruen, false, 34); } // Rauswurf: das nicht, das ja
+      if (u.held?.out) { blase(V, x - 25, y + 20, 'bermuda', F.rot, true, 36); g.fillStyle = F.papier; g.fillRect(x - 5, y + 66, 7, 4); g.fillRect(x + 1, y + 62, 3, 12); blase(V, x + 25, y + 20, 'hose', F.gruen, false, 36); } // Rauswurf: das nicht, das ja
       if (u.thing === 'tuch') V.bar(x, y + 32, 30, S.tuch / TUCH_MS, S.tuch < 4000 ? F.rot : F.gold, 4);
       return;
     }
@@ -136,12 +136,13 @@ const karte = buehne('dona-palazzo', {
 // ---------- 2: Flügel 3000 ----------
 const SACK = { leggings: ['Kieser-Leggings', 'Pink. Größe „breit“. Die gehört nicht mir.'], schlafanzug: ['Schlafanzughose', 'Mit Sternen. Lang ist sie. Nein.'], badehose: ['Badehose', 'Badehose? Ich hab nicht mal eine Badekappe.'], hose: ['Lange Hose', 'Meine. Frisch gewaschen. Eine Unverschämtheit.'] };
 const flur = {
-  bilder: ['bermuda', 'hose', 'leggings', 'schlafanzug', 'badehose', 'waeschewagen', 'schild'].map(A),
+  bilder: ['bermuda', 'beine-kurz', 'hose', 'leggings', 'schlafanzug', 'badehose', 'waeschewagen', 'schild'].map(A),
   start(st) {
     const folge = ['leggings', 'schlafanzug', 'badehose'].map(x => [st.rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const wagen = st.enemies.filter(e => e.type === 'iw-putzkraft').map((e, i) => ({ e: e.i, x: e.x + 1.1, y: e.y, folge: [] })), mit = Math.floor(st.rng() * wagen.length) % wagen.length;
     folge.splice(2 + Math.floor(st.rng() * 2), 0, 'hose'); // nie obenauf: als dritter oder vierter Sack
     wagen.forEach((w, i) => { w.folge = i === mit ? folge : ['leggings', 'schlafanzug', 'badehose']; });
+    if (wagen.length > 1) wagen[mit].folge = [...folge.filter(x => x !== 'hose').slice(0, 2), 'hose']; // zwei Wagen: je drei Säcke, von außen gleich
     st.regie = { wagen, griff: 0, an: -1, weiss: false, erwischt: 0, versucht: 0 };
     st.objective.total = st.objective.min = 3; Object.assign(st.units[0], { thing: 'karte', thingFrom: -1, immuneUntil: 0 });
   },
@@ -164,6 +165,7 @@ const flur = {
     if (w && S.weiss && !w.schiebt && !u.path.length && !u.busy && !u.held && u.thing !== 'hose' && w.folge.length) {
       S.griff += dt;
       if (S.griff >= 2300) {
+        if (!S.versucht && S.wagen.length > 1 && w.folge.includes('hose')) { const o = S.wagen.find(q => q !== w); [w.folge, o.folge] = [o.folge, w.folge]; } // der zuerst durchwühlte Wagen ist nie der richtige
         S.griff = 0; const x = w.folge.shift(); S.versucht++;
         if (u.thing === 'karte' || SACK[u.thing]) u.thing = null;
         u.thing = x; u.thingFrom = -1; sage(ev, { u: 0 }, SACK[x][1], 3200); rufe(ev, w.x, w.y - 1.3, SACK[x][0] + (x === 'hose' ? '!' : '?'), x === 'hose' ? F.gold : F.grau, { ton: x === 'hose' ? 'win' : 'tap', funken: x === 'hose' ? 16 : 0 });
@@ -180,7 +182,7 @@ const flur = {
     if (ebene === 'boden') return;
     if (ebene === 'figuren') {
       for (const w of S.wagen) { const x = w.x * TILE, y = w.y * TILE - 4, j = w.schiebt ? Math.round(Math.sin(V.rt / 70)) : 0; V.shadow(x, y + 17, 30); if (S.weiss && w.folge.length && !w.schiebt) { g.fillStyle = `rgba(242,201,76,${0.25 + 0.15 * Math.sin(V.rt / 220)})`; g.fillRect(x - 21, y - 20, 42, 42); } V.sprite(V.img(`art/${A('waeschewagen')}.png`), x, y + j, 40, { flip: Math.cos(st.enemies[w.e].dir) < 0 }); if (w.folge.length) V.label(x, y - 24, `${w.folge.length} ${w.folge.length === 1 ? 'Sack' : 'Säcke'}`, F.papier, 11); else V.label(x, y - 24, 'leer', F.grau, 11); const e = st.enemies[w.e], rest = (e.waitUntil - st.time) / 9000; if (S.weiss && !w.schiebt && e.state === 'patrol' && Math.abs(e.y - 14.5) > 2 && rest > 0) V.bar(x, y - 37, 34, rest, rest < 0.3 ? F.rot : F.gruen, 4); } // so lange putzt sie noch im Zimmer
-      beine(V, st, 'bermuda'); return;
+      beine(V, st, 'beine-kurz'); return;
     }
     if (ebene === 'oben') { if (S.griff > 0) V.bar(p.x * TILE, p.y * TILE - 34, 36, S.griff / 2300, F.gold, 5); return; }
     if (ebene !== 'schirm') return;
