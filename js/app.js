@@ -482,6 +482,9 @@ const collection = createCollectionScreen({
   onTeamChange(team) { save.team = team; persist(); },
   onPowerUp(uid) {
     const res = powerUp(save, uid);
+    // >>> jahr:m04-ostern-b  Warum: Preisregel eines Monats über 1 (Aprilscherz +50 %) gilt laut Plan auch für Power-Ups; js/jahr/kern.js aufpreis
+    if (res.ok) res.cost += JAHR.aufpreis(save, 'powerup', res.cost);
+    // <<<
     if (res.ok) { sfx.play('levelup'); toast(`Level ${res.level}! −${fmt(res.cost)} Sats`, { kind: 'level' }); trackQuest(save, 'powerup'); afterChange(); }
     else if (res.reason === 'sats') toast('Nicht genug Sats.');
     return res;
@@ -532,6 +535,9 @@ const collection = createCollectionScreen({
 // v10 §1: Quest-Fähigkeiten gehören dem Rüther; Kaufen/Upgrade ziehen Sats ab, Ausrüsten ist gratis. persist speichert und synct.
 const abName = aid => `„${abilityDef(aid).name.replace(/[\u00AD„“]/g, '')}“`; // in Anführungszeichen (Moshes Namen sind Sätze), ohne Trennstellen des Kreismenüs
 function abilityPaid(res, aid, what) {
+  // >>> jahr:m04-ostern-b  Warum: Preisregel eines Monats über 1 (Aprilscherz +50 %) gilt laut Plan auch für Kauf und Upgrade von Fähigkeiten; js/jahr/kern.js aufpreis
+  if (res.ok) res.cost += JAHR.aufpreis(save, `ability:${aid}`, res.cost);
+  // <<<
   if (res.ok) { sfx.play('levelup'); haptic(30); toast(`${abName(aid)} ${what(res)}! −${fmt(res.cost)} Sats`, { kind: 'level' }); persist(); }
   else toast(res.reason === 'sats' ? 'Nicht genug Sats.' : res.reason === 'max' ? 'Schon auf Stufe 3.' : res.reason === 'gesperrt' ? 'Moshe arbeitet noch nicht für dich. Räume Rabino Empire HQ dreimal aus.' : 'Das geht nicht.');
   return res;
@@ -869,6 +875,9 @@ function buyHaunebu() {
   if (!teamInstances().length) { toast('Stell erst ein Team auf. Hitler gibt die Scheibe nicht kampflos her.'); return { ok: false, reason: 'team' }; }
   const res = buyItem(save, 'haunebu', Date.now(), shopFactor()); // merkt die bezahlte Beschwörung (summonPending), bis der Kampf entschieden ist
   if (!res.ok) { toast(res.reason === 'aktiv' ? 'Die Haunebu ist gerade im Einsatz.' : 'Nicht genug Sats.'); return res; }
+  // >>> jahr:m04-ostern-b  Warum: Die Beschwörung verlässt onBuy vor dem emit('buy') der Shop-Artikel. Ohne das Ereignis sieht kein Monat ihren Aufpreis (Aprilscherz: Differenz zurück); docs/jahr-2027.md nennt die Haunebu beim Ereignis buy
+  JAHR.emit('buy', { id: 'haunebu', cost: res.cost, base: Math.round(res.cost / shopFactor()) });
+  // <<<
   sfx.play('coin');
   persist();
   const line = pickLine('hitler', 'appear'); // steht im Banner; das Kampf-Intro nimmt dann einen anderen
