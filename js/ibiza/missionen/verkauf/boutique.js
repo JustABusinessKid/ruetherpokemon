@@ -10,7 +10,7 @@
 import { buehne } from '../buehne.js';
 import { A } from './strand.js';
 
-export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.06, chaosMax: 5, chaosSeil: 0.045, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
+export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.06, chaosMax: 5, chaosSeil: 0.05, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
   folgt: 4.5, sieht: 900, pfiff: 9000, nah: 1.3, seilAb: 8, kasseAb: 15, reisst: 3, gefangen: 9000, gefangenMaita: 16_000, bon: 6000 };
 const Z = ZUG;
 
@@ -94,8 +94,9 @@ function umrunden(st, u, o, ev, E) {
   const i = R.map(([x, y], k) => [Math.hypot(x - ux, y - uy), k]).sort((a, b) => a[0] - b[0])[0][1];
   for (const d of [1, -1]) {
     const path = Array.from({ length: N }, (_, s) => { const [x, y] = R[(i + d * (s + 1) + N * 2) % N]; return { x, y }; });
-    if (path.every(p => E.frei(st, p.x, p.y)) && kreuzt(st, u, path, (T, x, y) => schlingen(T, { x, y }).some(P => kern(o).every(([a, b]) => drin(P, a, b)))) === 'zu') { u.path = path; u.goal = null; zug(st).drueber = false; return true; }
+    if (path.every(p => E.frei(st, p.x, p.y)) && kreuzt(st, u, path, (T, x, y) => schlingen(T, { x, y }).some(P => kern(o).every(([a, b]) => drin(P, a, b)))) === 'zu') { u.path = path; u.goal = null; Object.assign(zug(st), { drueber: false, rund: o.id }); return true; }
   }
+  zug(st).rund = null;
   return E.fail(ev, u, 'interact', 'path', { obj: o.id, text: 'Da liegen meine Tüten im Weg. Erst den Zug strecken.' });
 }
 const drin = (poly, x, y) => { let r = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) r = !r; } return r; };
@@ -127,7 +128,7 @@ function schaffe(st, n, ev, E) {
 
 export const regeln = {
   start(st, E) {
-    st.zug = { tueten: [], spur: [{ x: ram(st).x, y: ram(st).y }], nr: 0, fertig: 0, hier: 0, trotz: 0, drueber: false, zahlt: false };
+    st.zug = { tueten: [], spur: [{ x: ram(st).x, y: ram(st).y }], nr: 0, fertig: 0, hier: 0, trotz: 0, drueber: false, zahlt: false, rund: null };
     for (const o of st.objs) if (REGALE[o.ch]) o.regal = true;
     abschnitt(st, 0, [], E);
     E.updateObjective(st);
@@ -155,7 +156,7 @@ export const regeln = {
   // Führt der Weg durch die eigenen Tüten, sagt sie erst Bescheid; ein zweiter Tipp heißt: trotzdem
   weg(st, u, path, ev, E) {
     const S = zug(st), quer = kreuzt(st, u, path);
-    S.drueber = quer && S.trotz > st.time;
+    S.drueber = quer && S.trotz > st.time; S.rund = null; // neuer Befehl: Die Runde um den Ständer ist abgesagt
     if (!quer || S.drueber) return true;
     S.trotz = st.time + 5000;
     E.fail(ev, u, 'move', 'path', { text: 'Da stehen meine Tüten! Noch mal tippen, dann steig ich drüber.' });
@@ -219,6 +220,10 @@ export const regeln = {
     if (S.drueber && u.path.length) { const i = trifft(S.tueten, u.x, u.y); if (i >= 0) return umwerfen(st, i, ev, E, null); }
     schlinge(st, ev, E);
     if (st.over) return;
+    if (S.rund != null && !u.held && !u.busy && !u.intent && !u.path.length) { // unterwegs angesprochen worden: Runde zu Ende laufen
+      const o = st.objs[S.rund];
+      if (o.weg || o.count || S.zahlt || S.tueten.length < (o.ch === 'q' ? Z.kasseAb : Z.seilAb)) S.rund = null; else umrunden(st, u, o, ev, E);
+    }
     for (const e of st.enemies) {
       if (e.beriet) e.opt.blind = e.beriet > st.time; // nach einer Beratung lässt die Verkäuferin sie eine Weile in Ruhe
       if (e.state === 'ko' || (e.stolpert || 0) > st.time || STARR.has(e.state)) continue;
@@ -448,10 +453,10 @@ export const credits = buehne('shop', {
   intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste.',
   hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links). Spiegel und Durchsage lenken ab. Danach ändert sich die Aufgabe: Sie steht oben in der Leiste.',
   texts: {
-    success: 'Regale leer, Kasse gekauft, Laden gekauft. Der Bon ist elf Meter lang, unten steht „Unlimited Credits: genehmigt“. Ramonas erste Amtshandlung als Inhaberin: Sie dreht das Schild um. „Feierabend.“ Christian hat aufgehört zu rechnen. Er sitzt einfach nur da.',
+    success: 'Regale leer, Ständer eingepackt, die Kasse trägt eine Schleife. Der Bon ist elf Meter lang, unten steht „Unlimited Credits: genehmigt“. Ramonas erste Amtshandlung als Inhaberin: Sie dreht das Schild um. „Feierabend.“ Christian hat aufgehört zu rechnen. Er sitzt einfach nur da.',
     fail: 'In den Regalen hängt noch was. Das ist kein leergekaufter Laden, das ist ein Laden.',
     time: 'Siesta. Die Verkäuferin schließt ab: „Feierabend!“ Ramona hasst es, wenn andere das sagen.',
-    meter: 'Überall Tüten, dazwischen eine Reisegruppe. Hausverbot bis morgen. Ramona fragt, was das Hausverbot kostet. Sie nimmt zwei.',
+    meter: 'Überall Tüten, dazwischen die Kundschaft. Hausverbot bis morgen. Ramona fragt, was das Hausverbot kostet. Sie nimmt zwei.',
   },
   things: {},
   legend: {
