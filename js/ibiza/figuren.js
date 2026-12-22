@@ -613,7 +613,31 @@ export function lookVon(fig, e) {
 }
 // g ist auf Weltpixel gestellt; (x, y) = Füße in Weltpixeln, k = Größe. api = { img(src), faceFrame(g, bild, x, y, größe, seltenheit, opt) }
 // Haltungen: steht, geht, sitzt, liegt, schwimmt. als.bewegt: 'wippt' (trainiert), 'tanzt', 'jubelt', 'winkt'. p.hops = springt gerade (Jubel).
+// Vorrat fertiger Bilder: Wer gewürfelt aussieht und nur steht, sitzt oder geht, wird je Aussehen und Schritt einmal gemalt und danach kopiert
+// (im vollen Theater sind das 190 Figuren mit je 15 Rechtecken). Ohne DOM (Tests) oder bei Bewegung (tanzt, winkt) wird wie bisher gemalt.
+const VORRAT = new Map(), VORRAT_MAX = 600;
+function vorrat(fig, p, t, api, k) {
+  const D = fig.def;
+  if (typeof document === 'undefined' || D.gesicht || D.bild || D.bilder || p.hops || (p.haltung !== 'steht' && p.haltung !== 'sitzt' && p.haltung !== 'geht')) return null;
+  const schritt = p.geht ? Math.floor(t / 170 + fig.seed) % 2 : -1, links = p.dx < 0, m = fig.vorrat;
+  if (m && m.e === p.e && m.h === p.haltung && m.schritt === schritt && m.links === links && m.k === k) return m.c;
+  const L = lookVon(fig, p.e);
+  if (L.form || (L.bewegt && !p.geht)) return null;
+  const key = [L.haut, L.haar, L.hemd, L.hose, L.hut, L.brille, L.hand, L.handFarbe, L.rot, L.kurz, p.haltung, schritt, links, k].join('|');
+  let c = VORRAT.get(key);
+  if (!c) {
+    if (VORRAT.size >= VORRAT_MAX) VORRAT.clear();
+    const u = 2 * k, cv = document.createElement('canvas'), ox = Math.ceil(14 * u), oy = Math.ceil(24 * u); cv.width = 2 * ox; cv.height = oy + Math.ceil(8 * u);
+    maleEcht(cv.getContext('2d'), fig, p, ox, oy, t, api, k); VORRAT.set(key, c = { cv, ox, oy });
+  }
+  fig.vorrat = { e: p.e, h: p.haltung, schritt, links, k, c };
+  return c;
+}
 export function male(g, fig, p, x, y, t, api, k = 1) {
+  const c = vorrat(fig, p, t, api, k);
+  if (c) g.drawImage(c.cv, Math.round(x) - c.ox, Math.round(y) - c.oy); else maleEcht(g, fig, p, x, y, t, api, k);
+}
+function maleEcht(g, fig, p, x, y, t, api, k) {
   if (p.haltung === 'liegt' && !fig.def.gesicht) k *= 0.72; // Liegen stehen paarweise 0,45 Felder auseinander: so passt jeder auf seine (echte Gesichter bleiben groß)
   const L = lookVon(fig, p.e), u = 2 * k, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.max(1, Math.round(w * u)), Math.max(1, Math.round(h * u))); };
   if (L.form && DING_FORM[L.form]) { maleDing(g, L.form, L.farbe || L.hemd, x, y - 6 * u, 1.75 * u); return; } // nur ein Ding liegt da (Handtuch)

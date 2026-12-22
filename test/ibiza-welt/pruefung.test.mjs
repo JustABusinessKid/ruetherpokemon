@@ -95,3 +95,17 @@ test('Spielstand aus der Vorschau vor dem Hotelplan: lädt vollständig, ohne ne
   assert.equal(N.welt.stand.tasche.dosenbier, 2); N.welt.plan(); const da = N.welt.blatt.orte.map(o => o.ort);
   assert.ok(da.includes('bossa') && da.includes('spa'), da.join());
 });
+test('Zeichnen: Gewürfelte Figuren kommen aus dem Vorrat, bewegte, echte Gesichter und Schritte werden richtig unterschieden', () => {
+  let neu = 0, kopien = 0; const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document = { createElement: () => { neu++; return { getContext: ctx }; } };
+  try {
+    const g = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? () => { kopien++; } : k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } }), api = { img: () => null, faceFrame() {} };
+    const fig = { seed: 5, def: { look: {} }, look: null }, p = (x = {}) => ({ haltung: 'steht', dx: 1, e: null, ...x });
+    for (let i = 0; i < 20; i++) F.male(g, fig, p(), 10, 10, i * 17, api, 1);
+    assert.deepEqual([neu, kopien], [1, 20], 'einmal gemalt, zwanzigmal kopiert');
+    for (let i = 0; i < 40; i++) F.male(g, fig, p({ haltung: 'geht', geht: true }), 10, 10, i * 17, api, 1);
+    assert.equal(neu, 3, 'zwei Schritte = zwei Bilder');
+    const n = kopien; F.male(g, fig, p({ hops: true }), 10, 10, 0, api, 1); F.male(g, fig, p({ e: { als: { bewegt: 'tanzt' } } }), 10, 10, 0, api, 1); F.male(g, { seed: 1, def: { gesicht: 'viktor' }, look: null }, p(), 10, 10, 0, api, 1);
+    assert.equal(kopien, n, 'Jubel, Tanz und echte Gesichter werden gemalt');
+  } finally { delete globalThis.document; }
+});
