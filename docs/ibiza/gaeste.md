@@ -1,5 +1,7 @@
 # Ibiza-Welt, Paket „gaeste“: Übergabe
 
+Stand vor der Zusammenführung: `gaeste-fundbuero` und `gaeste-nur-rahmen.mjs` gibt es nicht mehr, siehe `docs/ibiza-welt.md`, „Zusammenführung“.
+
 Punkte 2 (Engländer und übrige Gäste), 3 (Personal), 26 (Animation mit Stempelkarte). Stand 2026-12-22.
 
 ## Dateien

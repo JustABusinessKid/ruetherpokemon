@@ -258,7 +258,9 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   auch auf dem Wasser, Wachen mit Blick in verbotenen Ecken, Zimmertüren mit Zimmerkarte, das eigene Zimmer (Schlafen beendet den
   Urlaubstag), Tageslicht auch innen, Missions-Startpunkte, Spielstand `save.ibiza`. Die Inhalte bauen neun Pakete
   (`js/ibiza/<paket>/`), jedes nur in seinen Dateien. Arbeitsanweisung, Datenformen und Prüfpflichten: `docs/ibiza-welt.md`; Tests
-  `test/ibiza-welt/` (das Probe-Paket `test/ibiza-welt/probe/paket.js` benutzt jeden Baustein einmal).
+  `test/ibiza-welt/` (das Probe-Paket `test/ibiza-welt/probe/paket.js` benutzt jeden Baustein einmal). Acht Inhalts-Pakete sind
+  zusammengeführt (rund 975 Figuren, 105 Ereignisse, 27 Sammlungen; Abschnitt „Zusammenführung“ dort): `zusammen.test.mjs` prüft das
+  Zusammenspiel, `langlauf.test.mjs` lässt zwei Bots je 14 Urlaubstage laufen.
 - **Neu backen:** `python tools/ibiza/bake.py all` (rund 20 Minuten, schreibt `art/ibiza/`, `js/quest/ibiza.js` und `js/ibiza/orte.gen.js`),
   nur die Innenräume `python tools/ibiza/export.py rooms` (einzelne: `rooms <id> …`), nur das Ortsverzeichnis `python tools/ibiza/orte.py`,
   ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).

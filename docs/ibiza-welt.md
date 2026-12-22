@@ -6,7 +6,7 @@ die Inhalte, jeder in einem eigenen Git-Worktree und nur in den Dateien seines P
 `test/ibiza-welt/probe/paket.js` (das Probe-Paket), durchgespielt in `test/ibiza-welt/probe.test.mjs`.
 
 Inhalt: Regeln · Was Tiefe hier heißt · Die 33 Punkte · Aufbau · Entscheidungen · Ortsverzeichnis · Bausteine (Bedingung, Wirkung,
-1 bis 21) · Feste Kennungen · Wem welche Datei gehört · Prüfpflichten · Starten und Stellen · Offen.
+1 bis 21) · Feste Kennungen · Wem welche Datei gehört · Prüfpflichten · Starten und Stellen · Zusammenführung · Offen.
 
 ## Regeln
 
@@ -275,6 +275,7 @@ der Notbehelf (nicht in Tagesabläufen und Ereignissen).
 | `phase` | `'fruehstueck'` | Phase: `frueh` 05:30, `fruehstueck` 07:00, `pool` 10:30, `mittag` 13:00, `siesta` 15:00, `nachmittag` 17:00, `abendessen` 18:30, `show` 20:00, `nacht` 21:30 bis 00:30 |
 | `wetter` | `'regen'`, `['flut', 'nachflut']` | `schoen` (klar und nicht nach der Flut), `klar`, `regen`, `flut`, `nachflut`, `nass` (eines der drei), `aufzug` |
 | `thema`, `ereignis` | `'weltlauf-weiss'`, `'gastro-tor'`, `true` | Themenabend bzw. Ereignis (oder Augenblick) läuft (`true` = irgendeines) |
+| `gestern` | `'weltlauf-stromausfall'` | Ereignis oder Themenabend lief am Vortag |
 | `ort` | `'la-sal'`, `'@zimmer'`, `'tag:verboten'`, `'kind:pool'` | Spieler steht in diesem Ort (Rechteck); Verweis auf einen Merker; irgendein Ort mit dem Merkmal bzw. der Art |
 | `raum`, `draussen` | `'out'`, `'la-sal'`, `true` | auf dieser Karte; unter freiem Himmel (draußen oder auf dem Dach) |
 | `ziel` | `'@zimmer'` | (in Zugangsregeln) der Ort, um dessen Tür es geht |
@@ -291,7 +292,7 @@ der Notbehelf (nicht in Tagesabläufen und Ereignissen).
 | `nicht`, `alle`, `eins` | `{ nicht: { wetter: 'regen' } }` | Verschachtelung |
 
 In Tagesabläufen (`figuren[].tag[].wenn`) und Ereignissen sind nur die Schlüssel der Welt erlaubt: `tag`, `wetter`, `thema`,
-`ereignis`, `nicht`, `alle`, `eins` (die Uhrzeit regelt `von`).
+`ereignis`, `gestern`, `nicht`, `alle`, `eins` (die Uhrzeit regelt `von`).
 
 ### Wirkung
 
@@ -702,7 +703,7 @@ Figuren mit einem der `tags` (an der Figur oder am Planeintrag; oder `figur: '<i
 Die Figur kommt her (`ruft` als Sprechblase), `folge.wirkung` läuft, dann `folge.rede` als Gespräch mit ihr (Ausrede mit Würfel,
 Bestechen, Gehen) oder nur `folge.sagt`. Hinausleiten ist die Wirkung `versetze`. `pause` = Sekunden Ruhe danach. Ohne `orte` gilt
 die Regel überall (dann entscheidet `wenn`: Security bringt Volltrunkene aus der Lobby, Kellner sehen das Brötchen in der Hand).
-Der Rahmen zählt `erwischt` und `wache:<id>`. Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
+Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`: Die Figur will nur etwas fragen). Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
 
 ### (18) Bildschirme
 
@@ -872,6 +873,136 @@ Konsole ohne Fehler; gibt es keine Browser-Werkzeuge, steht das im Bericht.
 - In Tests: `testWelt({ t, sats, team, rng, online, wetter })` → `{ welt, e, view(karte, x, y, n), vor(minuten) }` (`n` = Figuren der
   Gruppe; `e.gesagt`, `e.versetzt`, `e.toene`, `e.kulisse`, `e.gesendet`, `e.missionen` halten fest, was die Welt nach außen tat);
   `fakeG()` für das Zeichnen. Echte Zeit vergeht mit `T.e.t += ms; T.welt.takt(ms)` (Figuren, die herkommen oder fliehen, brauchen sie).
+
+## Zusammenführung
+
+Alle acht Inhalts-Pakete laufen seit dem 22.12.2026 gemeinsam. Die Übergaben `docs/ibiza/<paket>.md` beschreiben den Stand davor; wo sie
+diesem Abschnitt widersprechen, gilt dieser.
+
+**Im Rahmen geändert**
+
+- Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
+  nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
+- Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“.
+- Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe). Ernste Wachen gehen vor, und angesprochen zählt nicht als
+  `erwischt`. Suchaufträge kommen höchstens zweimal am Tag ungefragt.
+- Ereignisse: `dach: true` = Dach über anderen Ereignissen, steht nicht im Tagesprogramm. `tagesplan(l)` (`uhr.js`) liefert Aushang und
+  Rezeption dasselbe Programm: nur Angekündigtes, nichts Gewürfeltes, nur was bei dem Wetter stattfindet.
+- Stellen `bildschirm` liegen an der Wand: `[x, y, was, breite, hoehe, vx, vy]`, (vx, vy) = Feld davor, von dem aus man sie antippt.
+- Platzvergabe: Einträge nehmen einander nur einen Platz weg, wenn sie sich treffen können (Wochentag und Wetter). Liegen, Stühle und
+  Handtücher werden mit Mindestabstand vergeben (`ENGE`), erst bei Andrang rückt man zusammen; Liegende werden kleiner gezeichnet.
+- Zwei Stellen verschiedener Pakete auf einem Fleck: Ein Blatt fragt, welche gemeint ist. Ein Tipp auf ein Möbel meint die Stelle davor,
+  ein Tipp auf die ganze gewählte Gruppe die Stelle unter ihr. Figuren ohne `rede` rufen etwas herüber, statt ein Blatt zu öffnen.
+- Das Blatt einer laufenden `weg`-Aktivität bleibt nach Gesprächen und Türen. `versetze: '@zimmer'` landet im Zimmer.
+- Türschilder (`legend.enter`) sind in `js/quest/engine.js` begehbar (Kachel `°`), aber kein Ziel: Das Schild am La Sal versperrte den
+  Gang zwischen Hecke und Haus (Umweg 158 Felder). Ausgänge am Kartenrand liegen über der Knopfleiste und gehen beim Tippen vor.
+- Sammlungen erscheinen mit dem ersten Eintrag (oder wenn `wenn` gilt), der Rest steht als Zahl im Album.
+- Spielstand: bis 60 Merker je Figur, 900 Zähler, 400 Tageszähler; Tagesmerker des Rahmens verfallen über Nacht.
+
+**Zwischen den Paketen geändert**
+
+- Öffnungszeiten stehen nur in `offen` (La Sal nicht mehr als `zugang`); Tagespläne der Gäste passen dazu.
+- Liegenklau: eine Regel in `liegen`, sie setzt `gaeste-englaender.klau`. Rückgabe weiter über das Gespräch in `gaeste`.
+- Fundbüro: nur noch `entdecken-ferrer` (Tag `fundbuero`); `gaeste-fundbuero` gibt es nicht mehr. Hauptkennung `gaeste-barkeeper` steht an
+  der Lobby-Bar. Jeder angezeigte Name kommt einmal vor (Ausnahme Torben: freitags Junggeselle, samstags Bräutigam).
+- Zimmerkarte: eine Stunde am Pool (`entdecken`), danach im Fundbüro (`zimmer`), beides füllt das Fundbuch.
+- Feste Kennungen dazu: `strand-stufe`, `strand-band-geliehen`, `weltlauf-leihgold`, `zimmer-karte-weg`, `zimmer-goldkauf`.
+- Tests: `probe/allein.mjs` isoliert Pakete (`nurProbe()`, `allein(...)`), `ohneZufall(...)` schaltet Gewürfeltes ab, `zusammen.test.mjs` prüft
+  die Nähte mit echten Gegenstücken, `langlauf.test.mjs` fährt zwei Bots (`bot.mjs`) je 14 Urlaubstage.
+
+**Belohnungen (Sats, ganze Sammlung):** 1.000 bis 18.600, grob nach Zahl der Einträge. Gedeckelt sind Spielautomat (zehnmal am Tag), Wechselstube
+(ein Gewinn am Tag), Handtuch-Ankauf (einmal am Tag). Gold-Rückgabe bringt nur Geld, wenn es gekauft war.
+
+**Kennungen aller Pakete** (ohne Vorsilbe; `name-… (n)` = n Kennungen mit diesem Anfang)
+
+| Vorsilbe | Art (Zahl) | Kennungen |
+|---|---|---|
+| `familie-` | Figuren (11) | hildegard, christian, micha, ramona, viktor, maita, joerg, jana, finn, stefan, moshe |
+| `familie-` | Karten (1) | reiseapotheke |
+| `familie-` | Dinge (12) | stulle, mms, lesebrille, hemd, raubkopie, brause, prospekt, wohnrecht, rechnung, butter, butterkaffee, stirnband |
+| `familie-` | Sammlungen (2) | album, wlan |
+| `familie-` | Ereignisse (1) | familienrat |
+| `familie-` | Aktivitäten (14) | platzhalten, platz-xtra, essen-bringen, tueten, treffen-essen, treffen-drink, treffen-liege, liegen-wache, zug, druecken, dehnen, liegestuetze, butter-bringen, moshe-warten |
+| `familie-` | Zustände (6) | trocken, zerredet, flau, breit, muskelkater, wach |
+| `familie-` | Punkte (15) | brille, butter-buffet, wlan-automat, wlan-pool, wlan-bruecke, wlan-baumplatz, wlan-minigolf, wlan-turm, wlan-kongress, wlan-dach, wlan-salinen, wlan-wi, wlan-zierbecken, wlan-kicker, studio |
+| `gaeste-` | Figuren (120) | englaender, englaender-wi, junggesellen, rentner-… (8), familie-… (8), fruehschwimmer, paar-… (14), leser, leser-2, selfie, sportler, kongress, anreise, anreise-2, abreise, strandgast, nachtschwaermer, kellner-… (11), barkeeper-… (7), koch-… (4), spueler, putzkolonne-… (24), putz-lobby, waescherei, gaertner, poolboy-… (3), rezeption-… (3), spa, page, security-… (4), rettung, techniker, lieferant, verkauf, verkauf-wi, dj-… (3), hostess, animateur-… (4), maskottchen |
+| `gaeste-` | Karten (1) | gewinne |
+| `gaeste-` | Dinge (10) | chip, ente, handtuchschwan, blume, krimi, teamshirt, pokal, bademantel, krokodil, fluegel |
+| `gaeste-` | Sammlungen (1) | stempel |
+| `gaeste-` | Ereignisse (24) | fruehsport, bogenschiessen, pfeil-daneben, boccia, nachmessen, minigolf, vulkan, wassergymnastik, wasserwelle, trockengym, trockenwelle, arschbombe, bombe, dart, dart-treffer, aquajogging, volleyball, ball-aus, bingo, bingo-ruf, tanzkurs, hueftschwung, quiz, quiz-ruf |
+| `gaeste-` | Aktivitäten (16) | tischplatz, tischplatz-wi, englische-reihe, englische-reihe-wi, taschenwache, bahnen, tanzen, koffer, kurs-fruehsport, kurs-wassergymnastik, kurs-trockengym, kurs-aquajogging, kurs-tanzkurs, kurs-tanzkurs-halle, zuschauen, boxen |
+| `gaeste-` | Zustände (4) | eingecremt, beschwingt, zerrung, blamiert |
+| `gaeste-` | Schlangen (1) | checkin |
+| `gaeste-` | Wachen (2) | tuchstreife, tuersteher |
+| `gaeste-` | Punkte (41) | spiel-… (14), tafel-… (7), gewinnregal, kulisse-… (19) |
+| `gastro-` | Figuren (41) | ober, koch-ls, koch-sp, kellner-… (13), hungergast, ramon, pianist, chiara, dani, bea, olivo, toni, ines, zoe, lucamiguel, mick, fan, maitre, nonna, gitarrist, sommelier, goldgast, bruno, sushimeister, nuria, sol, chef-… (3) |
+| `gastro-` | Karten (65) | ls-… (12), sp-… (8), salinas-… (3), piacere, bossa, bossa-west, shake, shake-pool, olivera, olivera-pool, toni, savina, savina-tisch, gavina, grenze, foyer, xtra-… (5), la-… (3), il-… (4), portofino-… (3), sa-figuera, first, wine, wine-theke, nassau-… (3), sushi, tanit-… (3), beachouse-… (3) |
+| `gastro-` | Dinge (12) | teller, kokosnuss, eimer, becher, eis, doggybag, leihhose, schirmchen, bastelband, tippzettel, beleg, goldgabel |
+| `gastro-` | Sammlungen (4) | cocktails, hausrunde, speisen, buffet |
+| `gastro-` | Ereignisse (14) | piano, pianowunsch, happyhour, spiel, tor, darts, 180, quiz, rennen, unfall, boxen, ko, gitarre, trommeln |
+| `gastro-` | Aktivitäten (10) | anstehen, essen-la-sal, essen-terrasse, essen-sa-prunera, schauen, stammsitzen, haengen, lieferung, abwasch, yogastunde |
+| `gastro-` | Zustände (47) | zuckerschock, koffeinrausch, mutig, feuer, sodbrennen, redselig, tanzlaune, schluckauf, hirnfrost, blaustich, rosabrille, goldblick, gruenefee, knoblauch, weinselig, grundlage, fresskoma, vitamin, bierdusche, gemerkt, menue, frisch, zen, kuehl, durst, aufgepumpt, grossspurig, plus70, abstand, schwarzweiss, seegang, huepfer, zeitlupe, nostalgie, empfang, koffeinkick, gluecksstraehne, heiser, rechenschmerz, spendabel, hochnaesig, meeresbrise, lieferant, eimertraeger, kokos, stammgast, feinschmecker |
+| `gastro-` | Größen (5) | zucker, koffein, mut, schaerfe, saeure |
+| `gastro-` | Schlangen (1) | la-sal |
+| `gastro-` | Wachen (5) | tellerwache, bandkontrolle, inkasso-nassau, inkasso-nassau-tanit, inkasso-beachouse |
+| `gastro-` | Punkte (80) | schlange, ls-… (13), sp-… (10), salinas-… (3), piacere-p, bossa-p, bossa-west-p, shake-p, shake-pool-p, olivera-p, olivera-pool-p, toni-p, basteltisch, savina-… (3), automat, gavina-p, grenze-p, foyer-p, xtra-… (3), schirm, tippbrett, xt-tische, stammhocker, billard, kicker, la-… (3), il-… (4), portofino-… (3), sa-figuera-t, haengesessel, telefon, first-tisch, first-pult, wine-tisch, wine-tresen, weinkiste, nassau-… (5), sushi-p, tanit-p, beachouse-p, beachouse-t, yoga |
+| `zimmer-` | Figuren (8) | verkauf, verkauf-wi, saunameister, empfang, masseurin, abreise, anreise, page |
+| `zimmer-` | Karten (17) | huete, mode, puppe, sonnenregal, souvenirs, postkarten, spielzeug, snacks, wi-strand, wi-spiel, wi-sonne, wi-snacks, boutique, spa-shop, teebar, minibar, service |
+| `zimmer-` | Dinge (42) | strohhut, kappe, sombrero, fischerhut, saunahut, sonnenbrille, designerbrille, taucherbrille, hemd, weisseshemd, hawaiihemd, shirt-insel, shirt-70, bademantel, kittel, polo, sakko, hose, weissehose, badehose, flipflops, schuhe, schirm, schwimmring, strandball, sonnencreme, sonnenoel, aftersun, ohrstoepsel, kartenhuelle, magnet, schneekugel, esel, postkarte, post, linsen, wasserpistole, seife, eiswuerfel, gutschein, tier, altekarte |
+| `zimmer-` | Sammlungen (5) | garderobe, spa, tiere, flurfunk, beschwerden |
+| `zimmer-` | Ereignisse (2) | aufguss, spinning |
+| `zimmer-` | Aktivitäten (27) | duschen, sauna, dampfbad, tauchen, whirlpool, bahnen, aussenbecken, ruhen, beckenruhe, tagesbett, laufband, rad, hantelbank, dehnen, spinning, a-massage, a-steine, a-gurke, a-kur, nickerchen, aufraeumen, fernsehen, sonnenbad, balkonsitzen, sitzung, anstehen, busschlange |
+| `zimmer-` | Zustände (23) | schick, tourist, getoent, flausch, eingecremt, oel, rabatt, geduscht, viktor-sauer, aufgeheizt, abgekuehlt, tiefenentspannt, kreislauf, verschwitzt, fit, pump, muskelkater, massiert, chaos, daheim, gebuegelt, querulant, vip |
+| `zimmer-` | Fahrzeuge (1) | gepaeckwagen |
+| `zimmer-` | Schlangen (1) | rezeption |
+| `zimmer-` | Wachen (1) | saunaregeln |
+| `zimmer-` | Punkte (131) | p-… (56), tier-… (20), bett, schrank, minibar, safe, balkon, balkonliege, balkontisch, dusche, waschbecken, wc, tv, telefon, schild, chaos-… (3), kissengeld, schokotaler, tuch-haengt, tuch-unten, dnd-schild, tuer-… (8), aufzug-… (10), wagen-… (8), eis-… (8) |
+| `entdecken-` | Figuren (49) | ferrer, petersen, brinkmann, emil, okafor, solveig, tomas, seidel, hein, tigre, senora, tinto, flaca, duquesa, mama, kaetzchen, mimi, diesel, gregor, pepe, lola, don, ruediger, gisela, kaeptn, jonathan, olga, brigitte, praktikant, dachmoewen, spatzen, tauben, hector, ramon, goldi, chispa, erizo, murci, kroete, kneifer, hoppo, ortega, carmen, iker, montse, paco, rafa, olmo, luz |
+| `entdecken-` | Karten (1) | versteigerung |
+| `entdecken-` | Dinge (48) | f-… (39), emilbild, brotrest, sardine, feige, kittel, strauss, regenschirm, kamera, tele |
+| `entdecken-` | Sammlungen (4) | fund, tiere, fotos, karte |
+| `entdecken-` | Ereignisse (3) | versteigerung, flamingos, delfine |
+| `entdecken-` | Aktivitäten (7) | yoga, stillhalten, spuelen, falten, leiter, pommesschlaf, dachliege |
+| `entdecken-` | Zustände (15) | spuernase, abgeschirmt, geduldet, abgelenkt, hausverbot, auf-der-buehne, vermerkt, lobbykalt, lobbyheiss, getarnt, ortskenntnis, ohrwurm, duftend, gepudert, gestreckt |
+| `entdecken-` | Wachen (127) | fr-… (28), su-… (28), sp-… (14), er-… (4), wache-… (15), po-… (38) |
+| `entdecken-` | Punkte (479) | fund-… (40), tuer-… (71), meins-… (3), fundkasten, poolgrund, brot-… (5), feigenbaum, flamingo-… (5), salinenbank, schwarm, delfine, schichtplan, gangwagen, kuechentopf, kuehlschrank, kochbuch, tellerturm, kittelhaken, waeschewagen, restekoffer, fundregal, palette, pommesberg, kaffeeautomat, trinkgeldkasse, schwarzesbrett, lieferklingel, fischkiste, hintertuer, jacke, fernglas, dachliege, regler, hofpalette, container, beet, schlauch, mikrofon, rampe, m-… (136), einwegkamera, ausstellung, o-… (177), bahn-… (6) |
+| `strand-` | Figuren (47) | zauberer, musical, moderator, hypnotiseur, akrobaten, feuerspucker, publikum-… (11), platzhalter, betreuerin, maskottchen, kinder-a, kinder-b, eltern, ordner, zuhoerer, assistent, saaldiener, tagung, hochzeitsgast, dart, brillenmann, tuchfrau, obstmann, masseurin, zopffrau, luftmann, streifengang, kundschaft, verleiher, retter, badende, joggerin, volley-team, volley-gegner, gastgeber-… (3) |
+| `strand-` | Karten (1) | micha |
+| `strand-` | Dinge (22) | abholzettel, programmzettel, viktorbild, zylinder, federboa, pendel, muschelkette, wohnrecht, namensschild, flipchartblatt, kuchen, brille, brille-kaputt, uhr, schirm, tuch, matratze, ball, scheibe, fisch, muetze, muschel |
+| `strand-` | Sammlungen (6) | programmheft, autogramme, urkunden, basar, katalog, logbuch |
+| `strand-` | Ereignisse (40) | minidisco, polonaise, einlass, show, show-zauber, zauber-trick, zauber-freiwillig, show-musical, musical-ton, musical-mitsingen, show-gaeste, gaeste-nummer, gaeste-dran, show-karaoke, karaoke-refrain, karaoke-dran, show-hypnose, hypnose-huhn, hypnose-freiwillig, show-akrobatik, akro-salto, akro-wurf, show-feuer, feuer-stoss, feuer-finale, seminar, seminar-applaus, seminar-freiwillig, thema-mo, thema-di, thema-mi, thema-do, thema-fr, thema-sa, streife, bananenboot, quallen, volleyball, schmetterball, burgfest |
+| `strand-` | Aktivitäten (22) | zuschauen, zuschauen-lobby, warten, baellebad, gitterbett, kino, zuhoeren, saalschlaf, massage, standdienst, nachschub, inselliegen, riff, schwimmen, weitraus, uebung, burgbau, eingraben, joggen, bett-beachouse, bett-nassau-tanit, bett-nassau |
+| `strand-` | Zustände (19) | rampenlicht, ohrwurm, geschminkt, kinderfrei, hypnotisiert, zersaegt, russ, motiviert, zoepfe, magen, abgefaerbt, geschmeidig, verspannt, verbrannt, paniert, eingespielt, clubgefuehl, burg-fertig, burg-schmuck |
+| `strand-` | Fahrzeuge (3) | tretboot, kajak, luftmatratze |
+| `strand-` | Schlangen (4) | podium, podium-trio, podium-lobby, micha-kunden |
+| `strand-` | Wachen (7) | saalverweis, wache-tagung, wache-hochzeit, wache-dart, buffetwache, moshe-lobby, kontrolle |
+| `strand-` | Punkte (74) | reihe-… (3), tanzflaeche, tanzflaeche-innen, anmeldeliste, lobbyshow, requisiten, kuenstlerbuffet, lichtpult, programmtafel, wasserspender, baellebad, gitterbett, rutsche, konsole, kino, fernseher, pult, leinwand, leinwand-formentera, stufenmodell, aufsteller, buffet-… (4), tagungsmappe, torte, dartscheibe, flipchart, saalschlaf, fundschild, micha-streife, micha-leer, michas-stand, karton, see-… (7), fern-… (6), kreuz, bad-… (4), flagge-… (3), netz, burg-… (4), muschel-… (6), treibgut, qualle-… (4) |
+| `weltlauf-` | Figuren (49) | gaertner, nachtwache, stapler, rico, themengast, tanzgast, polonaise, neuling, reiseleiterin, busfahrer, ausfluegler, jga, junggeselle, braeutigam, braut, trauzeuge, gast-a, gast-b, brautmutter, promi, paparazzo, sterngucker, astronom, elektriker, kerzenkellner, bademantel-… (3), zaehlerin, feuerwehrmann, taucher, ratlos, wespe, wedler, schirmjaeger, bleich, arzt, streikposten, gestrandet, sucher, badegast, regengast, kartenspieler, paco, schieber, sackkette, beschwerde, katastrophentourist, flamingo |
+| `weltlauf-` | Karten (13) | nachtkueche, karte-weiss, karte-spanisch, karte-piraten, karte-gala, karte-neunziger, karte-schlager, karte-karibik, bauchladen, tafel, notbar, schonkost, flutbar |
+| `weltlauf-` | Dinge (23) | gutschein, leihhemd, rose, piratenhut, fliege, neonbrille, glitzerhut, blumenkette, dublone, limbopokal, magnet, hasenohren, einladung, torte, brautstrauss, autogramm, attest, ente, flipflop, flaschenpost, schwimmfluegel, muschel, gummistiefel |
+| `weltlauf-` | Sammlungen (2) | momente, spezial |
+| `weltlauf-` | Ereignisse (20) | liegenstapeln, nachtruhe, reisebus, shuttle, jga, jga-aufgabe, hochzeit, jawort, brautstrauss, promi, sternschnuppen, schnuppe, stromausfall, feueralarm, poolsperrung, wespen, sandsturm, magen, streik, fluglotsen |
+| `weltlauf-` | Aktivitäten (20) | sonnenaufgang, sonnenuntergang, bank, nickerchen, sterne, nachtbaden, stapeln, polonaise, koffer, ausflug, mitziehen, minibar, demo, warteschleife, regentanz, sandsack, wischen, bergen, schaufeln-0, schaufeln-1 |
+| `weltlauf-` | Zustände (32) | anreise, angekommen, letzter-tag, urlaubsmodus, kopf-im-buero, hat-heimweh, reizueberflutet, morgenfrische, mittagshitze, siesta, goldene-stunde, abendkuehle, nachtstille, ausgeruht, passend, unpassend, fleck, ruecken, jga-dabei, hochzeitsgast, beruehmt, sternennacht, dunkel, notlicht, gestochen, sandig, durchblick, desinfiziert, grummeln, rutschig, lagerkoller, regengemuetlich |
+| `weltlauf-` | Größen (3) | stimmung, heimweh, trubel |
+| `weltlauf-` | Fahrzeuge (1) | matratze |
+| `weltlauf-` | Schlangen (11) | checkin, altar, altar-innen, spalier-a, spalier-b, sammel-0, sammel-1, sammel-2, flucht, kette, beschwerde |
+| `weltlauf-` | Wachen (3) | ruhestoerung, geschlossen, feuerwache |
+| `weltlauf-` | Punkte (492) | aushang, aushang-wi, zeitung, infoschirm, sonnenaufgang, sprinkler-… (5), bank, oliven, abendbank, abendtisch, liegenstapel-… (3), sterne, nachtpool, nachtkueche, deko-… (119), stand-… (14), paellapfanne-0, paellapfanne-1, station-… (14), schatz, bus-… (16), shuttlebus-… (16), shuttle-tuer, bogen-… (10), blumen-… (4), hochzeitstafel, hochzeitstafel-innen, gaestebuch, gaestebuch-innen, strauss, strauss-innen, teleskop, kerze-… (6), notbar, sicherung, tauende-minibar, loeschzug-… (16), sammelschild, freies-buffet, poolband-… (5), marmelade, wespentisch-… (3), sandhaufen-… (7), spender-… (5), schonkost, ersatz, kofferberg-… (6), hotline, gut-… (4), regentanz, sandsackstapel, flutbar, flutbar-innen, schieberstelle, treibliege, schaufel-0, schaufel-1, pfuetze-… (3), lache-… (10), schlamm-… (8), liegeimpool-… (6), sack-… (9), nass-… (9), see-… (95), teich-… (48), eimer-… (3), rutschschild, sperre-… (5), post, postfach |
+| `liegen-` | Karten (1) | service |
+| `liegen-` | Dinge (12) | bettkarte, dankkarte, broetchen, butter, aufschnitt, obst, kuchen, thermoskanne, kanne-voll, tuete, beutel, handtasche |
+| `liegen-` | Sammlungen (3) | beobachtet, haus, hamster |
+| `liegen-` | Ereignisse (1) | kontrolle |
+| `liegen-` | Aktivitäten (32) | liege, liege-pool-ovalada, liege-kinderpool-palace, liege-pool-white-island, liege-olivera, liege-zentropia-garten, liege-strand-palace, liege-strand-mitte, liege-strand-ost, liege-strand-beachouse, liege-strand-tanit, liege-strand-nassau, tagesbett-pool-palace, tagesbett-pool-ovalada, liege-garten-palace, liege-garten-white-island, liege-garten-nord, liege-kinder-liegewiese, handtuch-strand-palace, handtuch-strand-mitte, handtuch-strand-ost, handtuch-wassersport, sonnen, schatten, doesen, lesen, gucken, ruecken, tabletts, schmuggeln, schmuggeln-tuete, schmuggeln-kuchen |
+| `liegen-` | Zustände (16) | eingecremt, nachbar, ruf-verrufen, ruf-unbeliebt, ruf-gern, ruf-stamm, ruf-liebling, tipp, tipp-brot, tipp-flur, auge, tisch, durchgewinkt, abgelenkt, gerade, unter-aufsicht |
+| `liegen-` | Wachen (2) | bandkontrolle, brotwache |
+| `liegen-` | Punkte (182) | m-… (22), t-… (132), schild-… (5), ausgabe-… (4), waescheregal, brett, kaffeekasse, riesentier, lappen, brotkorb, brotwagen, aufschnitt, obstkorb, kuchenplatte, kaffeestation, prunera-obst, prunera-kuchen, lager-… (6) |
+
+**Offen**
+
+- Die ins Kartenbild gebackenen Gäste (Restaurants, Bars, Theater) sitzen rund um die Uhr da. Das sieht nur, wer über die
+  Schließzeit drinnen bleibt; ändern ließe es sich nur mit neuem Backen.
+- Unter Bäumen und Sonnenschirmen sind Figuren schlecht zu sehen (die eigene Gruppe scheint durch, die anderen nicht).
 
 ## Offen im Rahmen
 
