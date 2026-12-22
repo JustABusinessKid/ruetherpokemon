@@ -89,7 +89,10 @@ export function installPaket(p) {
     const alt = REG.orte.get(id) || { id, zugang: [], wirkt: {}, tags: [], klang: [] };
     if (o.offen && alt.offen) fail(p, `Ort ${id}: Öffnungszeiten hat schon ${alt.offenVon}`);
     REG.orte.set(id, { ...alt, ...(o.offen && { offen: o.offen, zu: o.zu, offenVon: p.id }), zugang: [...alt.zugang, ...arr(o.zugang)], tags: [...new Set([...alt.tags, ...arr(o.tags)])],
-      ...(o.dicht != null && { dicht: !!o.dicht }), ...(o.licht != null && { licht: +o.licht }), ...(o.frei != null && { frei: !!o.frei }), klang: [...alt.klang, ...arr(o.klang)],
+      ...(o.dicht != null && { dicht: !!o.dicht }), ...(o.licht != null && { licht: +o.licht }), ...(o.frei != null && { frei: !!o.frei }),
+      // >>> ibiza:weltlauf  Warum: Ereignis und Themenabend müssen die Grundkulisse eines Orts übertönen können, egal welches Paket früher eingehängt wurde: klang-Einträge mit vor: true stehen vorn (das Feld vor selbst bleibt nicht in den Daten)
+      klang: [...arr(o.klang).filter(x => x.vor).map(({ vor, ...x }) => x), ...alt.klang, ...arr(o.klang).filter(x => !x.vor)],
+      // <<<
       wirkt: Object.fromEntries([...new Set([...Object.keys(alt.wirkt), ...Object.keys(o.wirkt || {})])].map(g => [g, (alt.wirkt[g] || 0) + (o.wirkt?.[g] || 0)])) });
   }
   for (const x of p.punkte || []) { neu(p, REG.punkte, x.id, 'Punkt'); REG.punkte.set(x.id, { ...x, paket: p.id }); }
