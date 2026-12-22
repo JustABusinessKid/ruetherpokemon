@@ -1,4 +1,4 @@
-// Jahresplan 2027: die elf Monate, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
+// Jahresplan 2027: die zwölf Monate, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
 // test/jahr/*): Sie hängt jeden Monat über js/jahr/kern.js ins Spiel. Fenster laut Plan; was innerhalb passiert (Teilfenster, Tage,
 // Termine der Missionen), steht in den Dateien des Monats. Monats-Agenten fassen diese Datei nie an.
 import { installMonth } from './kern.js';
@@ -19,6 +19,7 @@ import a06 from './m06-sommerfest/missionen.js';
 import b06 from './m06-sommerfest/welt.js';
 import a07 from './m07-splash/missionen.js';
 import b07 from './m07-splash/welt.js';
+import b08 from './m08-ibiza/welt.js'; // August: die Missionen stehen in der offenen Welt (js/ibiza/), hier nur Einstieg und Drumherum
 import a09 from './m09-mosel/missionen.js';
 import b09 from './m09-mosel/welt.js';
 import a10 from './m10-uptober/missionen.js';
@@ -36,6 +37,7 @@ export const MONATE = [
   { id: 'm05-mai', name: 'Mai: Vatertag und Bollerwagen', from: '2027-05-01', to: '2027-05-31', a: a05, b: b05 },
   { id: 'm06-sommerfest', name: 'Sommerfest auf der Schanze', from: '2027-06-01', to: '2027-06-30', a: a06, b: b06 },
   { id: 'm07-splash', name: 'Hagener Summer Splash', from: '2027-07-01', to: '2027-07-31', a: a07, b: b07 },
+  { id: 'm08-ibiza', name: 'Playa Rüther', from: '2027-08-01', to: '2027-08-31', a: {}, b: b08 },
   { id: 'm09-mosel', name: 'Weinlese an der Mosel', from: '2027-09-01', to: '2027-09-30', a: a09, b: b09 },
   { id: 'm10-uptober', name: 'Uptober und Halloween', from: '2027-10-01', to: '2027-10-31', a: a10, b: b10 },
   { id: 'm11-blackout', name: 'Blackout', from: '2027-11-01', to: '2027-11-27', a: a11, b: b11 },

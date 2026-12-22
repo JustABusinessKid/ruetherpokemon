@@ -36,6 +36,7 @@ import { treffer, blickpunkt, amRand, antippbar } from './tippen.js';
 // <<<
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
+import { now as eventNow } from '../clock.js'; // Wetter der Ibiza-Welt: Event-Uhr wie die Welt selbst
 import { RUETHER_BY_ID, QUEST_UNITS, portraitOf } from '../data.js';
 import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
@@ -330,9 +331,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   let bDoor = null;
   const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
   const wxSync = () => { const f = forceState(); wxBtn.textContent = WX_LABEL[f]; wxBtn.classList.toggle('on', f !== 'auto'); };
-  wxBtn.addEventListener('click', () => { forceToggle(Date.now()); wxSync(); });
+  wxBtn.addEventListener('click', () => { forceToggle(+eventNow()); wxSync(); });
   function wxFrame() {
-    wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(Date.now()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
+    wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(+eventNow()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
     if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
     wxNass = wxOut || !!st.flut || !!st.mission.flutWelt;
@@ -2377,7 +2378,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (mapCv?.baked) { // v23: Karten- und Laderstand klein unten links; fehlen Stücke länger als 3 s, steht dort wie viele und warum
       const b = bakedStats(mapCv), late = b.wait && b.age > 3000;
       g.font = '10px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom';
-      const t = `${b.v}·${b.rev}${b.blank ? `·leer ${b.blank}` : ''}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}`;
+      const t = globalThis.__quest ? `${b.v}·${b.rev}${b.blank ? `·leer ${b.blank}` : ''}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}` : late ? `Langsames Netz, die Karte lädt nach: ${b.wait}` : ''; // Kartenstand nur mit ?debug=1
       if (late) { g.fillStyle = 'rgba(30,42,34,.75)'; g.fillRect(0, vh - 16, Math.min(vw, g.measureText(t).width + 10), 16); }
       g.fillStyle = late ? '#ffe9a8' : 'rgba(255,255,255,.45)'; g.fillText(t, 5, vh - 3);
     }

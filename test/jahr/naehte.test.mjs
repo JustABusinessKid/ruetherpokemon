@@ -52,8 +52,9 @@ function env(save, extra = {}) {
 }
 const OK = { result: 'success', reason: 'goal', score: 1, alarmFree: false };
 
-// Alle elf Monate. Der Dezember (Welle 2) wird geprüft wie die anderen zehn; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
-const MONATE = J.MONATE;
+// Die elf Monate aus zwei Hälften. Der August (m08-ibiza) hat keine: Seine Missionen stehen in der offenen Welt (js/ibiza/), eigene Tests in
+// m08-ibiza-*.test.mjs. Der Dezember (Welle 2) wird geprüft wie die anderen zehn; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
+const MONATE = J.MONATE.filter(m => m.id !== 'm08-ibiza');
 const missionen = m => (m.a?.missions || []).map(q => q.id);
 const termine = m => Object.assign({}, ...(m.a?.events || []).map(ev => Object.fromEntries(Object.entries(ev.missions).map(([id, d]) => [id, d.from || ev.from || m.from]))));
 // alle Belohnungen einer A-Hälfte: einmalige der Missionen, Kapitel, Abschluss; im Dezember dazu die Belohnung für alle 24 Türen
@@ -608,20 +609,20 @@ test('Nachfrist und Dezember: Vom 28. bis 30.11. stehen der Dezember (Stromkaste
 test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nennt einen Monat im Code', () => {
   const DATEIEN = ['js/app.js', 'js/battle-ui.js', 'js/lobby.js', 'js/progress.js', 'js/spawn.js', 'js/quest/engine.js', 'js/quest/view.js', 'js/jahr/kern.js'];
   const ERWARTET = {
-    'js/app.js': ['m04-ostern-b', 'm04-ostern-b', 'm05-mai-b', 'm04-ostern-b', 'm03-expo-b', 'm01-wallstreet-a', 'm05-mai-a'],
+    'js/app.js': ['m04-ostern-b', 'm04-ostern-b', 'm05-mai-b', 'm04-ostern-b', 'm03-expo-b', 'm01-wallstreet-a', 'm05-mai-a', 'm08-ibiza'],
     'js/battle-ui.js': ['zusammenfuehrung', 'm03-expo-b', 'm03-expo-b'],
-    'js/lobby.js': ['m05-mai-a'],
+    'js/lobby.js': ['m05-mai-a', 'm08-ibiza'],
     'js/progress.js': ['m03-expo-b'],
     'js/spawn.js': ['m10-uptober-b'],
     'js/quest/engine.js': ['m04-ostern-a', 'm01-wallstreet-a', 'm06-sommerfest-a'],
     'js/quest/view.js': ['m02-alaaf-a'],
-    'js/jahr/kern.js': ['m04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'm02-alaaf-a', 'm02-alaaf-a', 'm04-ostern-b', 'm04-ostern-b', 'm03-expo-b'],
+    'js/jahr/kern.js': ['m08-ibiza', 'm04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'm02-alaaf-a', 'm02-alaaf-a', 'm04-ostern-b', 'm04-ostern-b', 'm08-ibiza', 'm03-expo-b'],
   };
   for (const f of DATEIEN) {
     const s = read(f), auf = [...s.matchAll(/\/\/ >>> jahr:([a-z0-9-]+)/g)].map(x => x[1]), bloecke = s.match(/\/\/ >>> jahr:[a-z0-9-]+[\s\S]*?\/\/ <<</g) || [];
     assert.deepEqual(auf, ERWARTET[f], `${f}: Blöcke in dieser Reihenfolge`);
     assert.equal(bloecke.length, auf.length, `${f}: jeder Block ist geschlossen`);
-    for (const b of bloecke) assert.doesNotMatch(b.replace(/\/\/[^\n]*/g, ''), /['"`]m(0[1-79]|1[0-2])-|monat\s*===|\.id\s*===\s*['"]m\d/, `${f}: Block nennt einen Monat im Code\n${b.slice(0, 200)}`);
+    for (const b of bloecke) assert.doesNotMatch(b.replace(/\/\/[^\n]*/g, ''), /['"`]m(0[1-9]|1[0-2])-|monat\s*===|\.id\s*===\s*['"]m\d/, `${f}: Block nennt einen Monat im Code\n${b.slice(0, 200)}`);
   }
   // js/app.js braucht das DOM und läuft nicht im Test: Jeder Block dort ist eine Zeile, die eine getestete Funktion des Kerns ruft.
   // Geprüft wird, dass sie dasteht, und dass Kauf-Haken sich nicht doppelt auswirken (jeder Kaufweg meldet genau einmal).

@@ -979,6 +979,7 @@ const beamPlace = b => (!b ? null : b.charter ? { id: b.arenaId, name: b.charter
 async function charterTo(id) {
   const z = JAHR.charterZiele().find(x => x.id === id);
   if (!z) return false;
+  if (z.welt) return weltFlug(z); // jahr:m08-ibiza: landet in der offenen Welt
   if (flying || (questRun && !questRun.ended)) { toast('Die Haunebu ist gerade unterwegs.', { icon: 'haunebu' }); return false; }
   if (!startCharter(save, z, Date.now(), homePos || save.beam?.from || null).ok) return false;
   persist();
@@ -1353,7 +1354,7 @@ async function launchEvent(ev, insts) {
 // Ergebnis verbuchen: Tür über finishDoor (einmalige Belohnung, summary.cost abgezogen), große Mission über questResult (EVENT_SATS)
 function endEvent(run, summary) {
   const ev = run.event;
-  if (ev.kind === 'preview') { show('screen-map'); return; } // v21: Ibiza-Vorschau, nichts zu verbuchen
+  if (ev.kind === 'preview') return weltVerlassen(); // v21: Ibiza-Welt, gebucht wird dort
   // >>> ibiza:welt  Mission von einem Startpunkt der Welt: buchen (js/ibiza/kern.js missionEnde) und zurück an dieselbe Stelle
   if (ev.kind === 'ibiza') {
     const r = weltIbiza?.missionEnde(ev.id, summary);
@@ -1609,6 +1610,7 @@ const lobby = createLobby({
   persist,
   onExit() { together = null; if (lobbyAusWelt) { lobbyAusWelt = false; return ibizaAn(save.ibiza?.ort); } show('screen-profile'); }, // ibiza:missionen: aus der Welt geöffnet, zurück in die Welt
   onStart: startTogether,
+  ladeMission: () => (JAHR.weltZiel() ? ibizaBereit().then(() => true, () => false) : Promise.resolve(!!weltIbiza)), // jahr:m08-ibiza: Der Gast kennt das Rennen der Welt erst, wenn sie geladen ist
   onRace(r) { // Rennen: Gegner-Chip im Quest-Screen, Live-Stand auf dem Ergebnis-Screen
     if (together?.mode !== 'race') return;
     if (current === 'screen-quest' && !together.booked) questScreen?.setRival(r.rival);
@@ -1799,7 +1801,7 @@ async function ibizaPortal(target, at, name) {
   if (weltIbiza && !weltIbiza.darfDurch(target)) return; // ibiza:welt  Öffnungszeiten, Bändchen, Dresscode
   flying = true;
   // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
-  const from = ibiza.room || null, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
+  const from = ibiza.room || null, zurueck = ibiza.back, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
   let m;
   if (out) m = outsideAt(ibiza.outside, +out[1], +out[2]);
   else if (!into) m = outsideAt(ibiza.outside, ibiza.back.x, ibiza.back.y);
@@ -1814,11 +1816,10 @@ async function ibizaPortal(target, at, name) {
     const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));
     if (y >= 0) m = outsideAt(m, rows[y].indexOf(ch), y);
   }
-  ibiza.room = into && m ? target : null;
-  const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
-  scr.innerHTML = `<div class="q-loading-card"><p class="q-loading-place">Playa Rüther</p><h2>${esc(into ? m?.name || name : 'Draußen')}</h2><div class="q-loading-bar"><i></i></div></div>`;
-  document.body.appendChild(scr);
+  const scr = ladeTafel(into ? m?.name || name : 'Draußen');
   try {
+    if (m && !(await karteDa(m))) { ibiza.back = zurueck; return toast('Kein Netz. Die Tür klemmt. Gleich noch mal versuchen.', { icon: 'lock' }); } // jahr:m08-ibiza
+    ibiza.room = into && m ? target : null;
     if (m) await Promise.all([startIbiza(m, { intro: false }), new Promise(r => setTimeout(r, 900))]);
   } finally { scr.remove(); flying = false; }
 }
@@ -1826,25 +1827,83 @@ $('#dbg-ibiza').addEventListener('click', async () => {
   debug.classList.add('hidden');
   if ((questRun && !questRun.ended) || flying) return;
   if (!teamInstances().length) return toast('Stell erst ein Team auf.');
-  const [mod] = await Promise.all([import('./quest/ibiza.js'), questScreenReady()]);
-  ibiza = { outside: mod.default, inside: mod.INTERIORS, back: null, room: null };
-  questRun = null;
-  // >>> ibiza:welt  mit Welt-Rahmen: weiter an der Stelle, an der man zuletzt war. Lädt die Welt nicht, bleibt es bei der reinen Vorschau.
-  try { await ibizaWeltLaden(); } catch (e) { console.warn('Ibiza-Welt', e); }
-  if (weltIbiza) { const neu = weltIbiza.anreise(); return ibizaAn(neu || weltIbiza.stand.ort); } // der erste Besuch beginnt mit der Ankunft, ohne Briefing
-  // <<<
-  await startIbiza(mod.default);
+  if (await weltLaden()) return weltBetreten();
 });
-// >>> ibiza:welt  Welt-Rahmen der Ibiza-Welt (js/ibiza/*, docs/ibiza-welt.md). Lädt erst beim Debug-Einstieg; im normalen Spiel ist nichts davon da.
+// >>> jahr:m08-ibiza  Warum: Im August fliegt die Charter-Haunebu in die offene Welt (js/jahr/kern.js weltZiel). Die Welt (rund 2 MB JavaScript)
+// lädt erst hier, mit Anzeige, und bevor es losgeht. Das JavaScript liegt im Service Worker, die gebackene Karte nicht: Ohne Netz bliebe das
+// Bild schwarz, deshalb müssen erst ihre gröbsten Stücke da sein (sie füllen jede Lücke, js/quest/draw.js bakedMap).
+function ladeTafel(titel, text = '') {
+  const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
+  scr.innerHTML = `<div class="q-loading-card" role="status"><p class="q-loading-place">Playa Rüther</p><h2>${esc(titel)}</h2><div class="q-loading-bar"><i></i></div><p class="q-loading-text">${esc(text)}</p></div>`;
+  document.body.appendChild(scr);
+  const langsam = setTimeout(() => { scr.classList.add('lange'); scr.querySelector('.q-loading-text').textContent = 'Das Netz ist langsam. Es lädt noch.'; }, 6000);
+  return { remove() { clearTimeout(langsam); scr.remove(); } };
+}
+const binnen = (p, ms) => { let t; return Promise.race([p, new Promise((_, nein) => { t = setTimeout(() => nein(new Error('Zeit um')), ms); })]).finally(() => clearTimeout(t)); };
+async function karteDa(m) {
+  const b = m?.bake, L = b ? b.levels - 1 : 0, S = b ? (b.chunk << L) / 32 : 1, { map: rows } = m.layouts[0], urls = [];
+  if (!b) return true;
+  for (let y = 0; y * S < rows.length; y++) for (let x = 0; x * S < rows[0].length; x++) urls.push(`${b.dir}/base-${L}-${x}-${y}.webp?v=${b.v}`);
+  try { await binnen(Promise.all(urls.map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(`HTTP ${r.status}`); await r.blob(); })), 25_000); return true; } catch (e) { console.warn('Ibiza-Karte', e); return false; }
+}
+let ibizaLaedt = null; // läuft oder fertig; nach einem Fehlschlag darf es noch einmal versucht werden
+const ibizaBereit = () => (ibizaLaedt ||= Promise.all([import('./quest/ibiza.js'), questScreenReady()])
+  .then(([mod]) => { ibiza ||= { outside: mod.default, inside: mod.INTERIORS, back: null, room: null }; return ibizaWeltLaden(); }).catch(e => { ibizaLaedt = null; throw e; }));
+const karteVonOrt = o => (o && ibiza.inside[o.karte]) || ibiza.outside;
+// Laden mit Anzeige. true = Welt und Karte sind da; sonst steht da, woran es liegt, und man kann es gleich noch einmal versuchen
+async function weltLaden() {
+  for (;;) {
+    const tafel = ladeTafel('Charter-Haunebu', 'Anschnallen. Es geht nach Ibiza.');
+    flying = true;
+    let da = false, geladen = false;
+    try { if (navigator.onLine !== false) { await binnen(ibizaBereit(), 60_000); geladen = true; da = await karteDa(karteVonOrt(save.ibiza?.ort)); } } catch (e) { console.warn('Ibiza-Welt', e); }
+    tafel.remove(); flying = false;
+    if (da) return true;
+    const offline = navigator.onLine === false;
+    const i = await popup({ title: 'Die Haunebu bleibt am Boden', html: `<p>${offline ? 'Kein Internet. Ibiza ist zu groß fürs Handgepäck, ohne Netz fliegt sie nicht.' : 'Ibiza lädt gerade nicht. Das Netz ist zu langsam oder weg.'}</p><p class="sub">Dein Urlaub ist gespeichert.${offline || geladen ? '' : ' Hilft „Noch mal“ nicht, die Seite neu laden.'}</p>`, buttons: [{ label: 'Später' }, { label: 'Noch mal', primary: true }] });
+    if (i !== 1 || flying || (questRun && !questRun.ended)) return false;
+  }
+}
+async function weltFlug(z) {
+  if (flying || (questRun && !questRun.ended)) { toast('Die Haunebu ist gerade unterwegs.', { icon: 'haunebu' }); return false; }
+  if (!teamInstances().length) { toast('Stell erst ein Team auf. Allein fliegt keiner in den Urlaub.', { icon: 'lock' }); return false; }
+  if (!(await weltLaden())) return false;
+  if (current !== 'screen-map') show('screen-map');
+  flying = true;
+  await playBeam(document.body, { map, to: z, label: z.name }).catch(() => {});
+  flying = false;
+  if (pos) { map.setPlayer(pos); map.follow(pos); } // auf der Karte steht man danach wieder, wo man wirklich ist
+  await weltBetreten();
+  return true;
+}
+const weltMelden = rein => JAHR.emit('welt', { rein, alben: [...(weltAlben || [])].map(([id, S]) => [id, S.name, S.eintraege.length]) });
+// Weiter an der Stelle, an der man zuletzt war; der erste Besuch beginnt mit der Ankunft
+function weltBetreten() {
+  weltMelden(true);
+  return ibizaAn(weltIbiza.anreise() || weltIbiza.stand.ort);
+}
+function weltVerlassen(grund = '') {
+  questRun = null;
+  save.stats.satsEarned = (save.stats.satsEarned || 0) + konto.netto(); // Statistik: was der Besuch eingebracht hat
+  weltMelden(false);
+  afterChange();
+  const z = JAHR.weltZiel();
+  if (z) jahr.open(z.monat); else show('screen-map');
+  if (grund) toast(grund, { icon: 'haunebu' });
+}
+const konto = JAHR.weltKonto(() => save, d => { if (seenSats != null) seenSats += d; });
+let weltAlben = null;
+// <<<
+// >>> ibiza:welt  Welt-Rahmen der Ibiza-Welt (js/ibiza/*, docs/ibiza-welt.md). Lädt erst beim Hinfliegen (ibizaBereit); sonst ist nichts davon da.
 let weltIbiza = null;
 async function ibizaWeltLaden() {
   if (weltIbiza) return weltIbiza;
   const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
-  weltStarts = I.REG.starts; // ibiza:missionen
+  weltStarts = I.REG.starts; weltAlben = I.REG.sammlungen; // ibiza:missionen, jahr:m08-ibiza
   for (const [id, x] of Object.entries(I.FREI)) ibiza.inside = { ...ibiza.inside, [id]: { ...ibiza.inside[id], ...x } }; // ibiza:missionen: Hochwasser in der Lobby
   weltIbiza = W.createWelt({
     stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
-    sats: { get: () => save.sats, add: n => { save.sats += Math.max(0, Math.floor(n)); }, take: n => { save.sats = Math.max(0, save.sats - Math.max(0, Math.floor(n))); } },
+    sats: konto, zu: id => JAHR.weltSperre(id), // jahr:m08-ibiza: Konto ohne Sats-Faktor; Startpunkte, die der Monat noch zuhält
     team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), kulisse: p => sfx.kulisse(p), ton: x => sfx.ton(x), ui: U.createUi, startMission: ibizaMission,
     versetze: o => { if (!flying) ibizaAn(o); }, kurs: () => { const k = JAHR.kurs(); return k?.eur > 0 ? 1e8 / k.eur : null; }, // andere Karte (Schlafen, Rauswurf); Sats je Euro zum Tageskurs
     online: { fach: kind => online.ext(kind), send: (kind, d) => online.sendExt(kind, d), ich: () => online.players().find(p => p.me)?.id ?? null },
@@ -1855,6 +1914,14 @@ async function ibizaWeltLaden() {
 // In die Welt (zurück) an eine Stelle { karte, x, y }; ohne Stelle am Haupteingang
 async function ibizaAn(ort, intro = false) {
   const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null, d = o && ibiza.outside.doors?.[o.karte];
+  // jahr:m08-ibiza: Ist die Karte nicht zu bekommen (Netz weg nach einer Mission oder beim Schlafen), geht es heim statt in ein schwarzes Bild
+  let warte = null;
+  const run = questRun, tafel = setTimeout(() => { warte = ladeTafel('Einen Moment'); }, 700);
+  flying = true;
+  const da = await karteDa(karteVonOrt(o));
+  clearTimeout(tafel); warte?.remove(); flying = false;
+  if (questRun !== run) return;
+  if (!da) { questScreen?.stop(); return weltVerlassen('Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.'); }
   questRun = null;
   ibiza.room = o && o.karte !== 'out' ? o.karte : null;
   if (ibiza.room) ibiza.back = d ? { x: d[0], y: d[1] } : { x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] };
@@ -1883,6 +1950,7 @@ async function ibizaMission(start) {
   const mission = await eventMission(start.mission), was = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   if (!mission || flying) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
   if (await zuZweit(mission)) return; // ibiza:missionen
+  if (!(await karteDa(mission))) { toast('Kein Netz. Die Mission lädt nicht.', { icon: 'lock' }); if (!questRun || questRun.ended) return ibizaAn(save.ibiza?.ort); return; } // jahr:m08-ibiza
   const insts = mission.besetzung ? mission.besetzung.flatMap(r => soloTeam(save, r)) : mission.solo ? soloTeam(save, mission.solo) : was, setup = pickSetup(mission, Math.random);
   questRun = { mission, setup, insts, event: { kind: 'ibiza', id: start.id, mission, start }, home: null, beam: null };
   show('screen-quest');

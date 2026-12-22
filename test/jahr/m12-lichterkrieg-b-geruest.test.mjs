@@ -173,7 +173,7 @@ test('Rüther Wrapped 2027 (27. bis 31.12.): das ganze Jahr mit den Bestwerten d
   env(save);
   at('2027-12-28T12:00');
   const karten = EXT.wrapped(save), je = id => karten.filter(k => k.id.startsWith(id.slice(0, 3)));
-  for (const k of karten) assert.ok(/^m(0[1-79]|1[0-2])-/.test(k.id) && typeof k.label === 'string' && Number.isFinite(k.value), `${k.id}: Karte mit Zahl`);
+  for (const k of karten) assert.ok(/^m(0[1-9]|1[0-2])-/.test(k.id) && typeof k.label === 'string' && Number.isFinite(k.value), `${k.id}: Karte mit Zahl`);
   assert.ok(karten.length <= 24 && karten.length === J.MONATE.reduce((n, m) => n + je(m.id).length, 0), 'keine Karte fällt hinten herunter');
   assert.deepEqual(karten.find(k => k.id === 'm01-depot')?.label, 'Höchster Depotstand');
   assert.equal(karten.find(k => k.id === 'm01-depot').value, 43_210);
@@ -181,7 +181,7 @@ test('Rüther Wrapped 2027 (27. bis 31.12.): das ganze Jahr mit den Bestwerten d
     { id: 'm12-duell', label: 'Lichterduell gegen die Rubberts', value: 4160, unit: 'Lichter', face: 'hildegard', note: 'Gewonnen. Die Rubberts kamen auf 4.056. Hildegards Haus leuchtet das ganze Jahr.' },
     { id: 'm12-lichter', label: 'Selbst an Hildegards Haus gehängt', value: 1200 + 750 + 600, unit: 'Lichter', face: 'christian', note: '120 Lichterketten, 30 Rentiere, 12 Sterne.' },
   ]);
-  for (const id of ['m02-alaaf', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel']) assert.ok(je(id).length >= 1, `${id}: Bestwert des Monats-Events`);
+  for (const id of ['m02-alaaf', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm08-ibiza', 'm09-mosel']) assert.ok(je(id).length >= 1, `${id}: Bestwert des Monats-Events`);
   // im Wrapped des Spiels: die alten Karten zuerst, dann die des Jahres; 2026 gesehen heißt nicht 2027 gesehen
   const W = NY.wrappedCards(save), ids = W.cards.map(c => c.id);
   assert.deepEqual(ids.slice(0, 3), ['catches', 'fav', 'arena']);

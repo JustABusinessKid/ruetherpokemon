@@ -730,7 +730,7 @@ export function createWelt(env0) {
     const raffer = paused ? 1 : warten ? warten.f : reise && v ? REISE[reise.art].uhr : 1;
     if (raffer > 1) s0.vor += Math.min(dt * (raffer - 1), 0.9 * K.MIN_MS); // höchstens eine Urlaubsminute je Schritt: Jede Minute der Welt findet statt
     s0.echt = jetzt;
-    L = lage(jetzt, Date.now(), s0.vor);
+    L = lage(jetzt, jetzt, s0.vor); // das Wetter folgt derselben Uhr (?date=)
     if (!paused) nachspiel(); // ibiza:missionen
     if (!W || W.stand !== K.REG.stand) W = F.baue(env.karten, ORTE);
     if (L.sig !== alt.sig) lageNeu(alt);
@@ -1092,8 +1092,8 @@ export function createWelt(env0) {
     if (x.zeit != null || x.tag != null || x.versatz != null) stelleUhr(x, env.now() + S().vor);
     const E = x.ereignis && K.REG.ereignisse.get(x.ereignis);
     if (E) for (let tag = L.tag; tag < L.tag + 60; tag++) {
-      const z = ereignisZeiten(E, tag).find(q => tagBeginn(tag) + (q.von - K.TAG0) * K.MIN_MS > lage(env.now(), Date.now(), S().vor).ms + K.MIN_MS);
-      if (z) { stelleUhr({ versatz: versatzVon() + tagBeginn(tag) + (z.von - 0.5 - K.TAG0) * K.MIN_MS - lage(env.now(), Date.now(), S().vor).ms }); break; }
+      const z = ereignisZeiten(E, tag).find(q => tagBeginn(tag) + (q.von - K.TAG0) * K.MIN_MS > lage(env.now(), env.now(), S().vor).ms + K.MIN_MS);
+      if (z) { stelleUhr({ versatz: versatzVon() + tagBeginn(tag) + (z.von - 0.5 - K.TAG0) * K.MIN_MS - lage(env.now(), env.now(), S().vor).ms }); break; }
     }
     if ('wetter' in x) setWetter(x.wetter);
     takt(0, true); // neue Lage: Ansagen, Tageswechsel, die übersprungene Zeit vergeht (höchstens vier Stunden)
@@ -1108,9 +1108,9 @@ export function createWelt(env0) {
   function anreise() {
     const s = S(), P = [...K.REG.pakete.values()].find(p => p.anreise);
     if (!P || s.ort || s.einmal['ankunft-da'] != null) return null;
-    const A = P.anreise, min = K.minuten(A.zeit), l = lage(env.now(), Date.now(), s.vor);
+    const A = P.anreise, min = K.minuten(A.zeit), l = lage(env.now(), env.now(), s.vor);
     s.vor += ((min - l.min + (min < l.min ? K.TAG1 - K.TAG0 : 0)) * K.MIN_MS); s.echt = env.now(); s.tag = -1;
-    L = lage(env.now(), Date.now(), s.vor); K.wirke(A.wirkung, kx());
+    L = lage(env.now(), env.now(), s.vor); K.wirke(A.wirkung, kx());
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }

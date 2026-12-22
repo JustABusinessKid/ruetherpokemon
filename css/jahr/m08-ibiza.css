@@ -1,0 +1,31 @@
+/* Playa Rüther (August): Varianten .x-ibiza, Deko unter body[data-jahr~="m08-ibiza"], Ladeanzeige beim Hinfliegen (js/app.js ladeTafel). */
+
+/* ---------- Ibiza-Rüther: Sonnenbrand, Sonnenbrille auf dem Kopf, Hotelbändchen. Je Rüther ein Overlay, das echte Gesicht bleibt darunter ---------- */
+.x-ibiza-christian::before { background-image: url(../../art/jahr/m08-ibiza/skin-christian.png); }
+.x-ibiza-hildegard::before { background-image: url(../../art/jahr/m08-ibiza/skin-hildegard.png); }
+.x-ibiza-micha::before { background-image: url(../../art/jahr/m08-ibiza/skin-micha.png); }
+.x-ibiza-ramona::before { background-image: url(../../art/jahr/m08-ibiza/skin-ramona.png); }
+.x-ibiza-viktor::before { background-image: url(../../art/jahr/m08-ibiza/skin-viktor.png); }
+
+/* ---------- Deko im August ---------- */
+/* Sonnenschirm neben jedem Rüther, jeder zweite hat eine Liege */
+body[data-jahr~="m08-ibiza"] .leaflet-marker-icon.spawn-icon::after {
+  content: ''; position: absolute; left: -30px; bottom: -10px; z-index: -1; width: 36px; height: 36px; pointer-events: none;
+  background: url(../../art/jahr/m08-ibiza/deko-schirm.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m08-ibiza"] .leaflet-marker-icon.spawn-icon:nth-child(even)::after { background-image: url(../../art/jahr/m08-ibiza/deko-liege.png); }
+body[data-jahr~="m08-ibiza"] .stop-icon img { width: 32px; height: 32px; image-rendering: pixelated; }
+/* Die Haunebu macht Urlaub: Strohhut am Knopf und auf der Kuppel */
+body[data-jahr~="m08-ibiza"] .haunebu-fab::before {
+  content: ''; position: absolute; left: 50%; top: -18px; width: 32px; height: 32px; margin-left: -16px; pointer-events: none;
+  background: url(../../art/jahr/m08-ibiza/deko-hut.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m08-ibiza"] .flight .fl-body::after {
+  content: ''; position: absolute; left: 36%; top: -14%; width: 28%; aspect-ratio: 1; pointer-events: none;
+  background: url(../../art/jahr/m08-ibiza/deko-hut.png) center / contain no-repeat; image-rendering: pixelated;
+}
+
+/* ---------- Ladeanzeige: Dauert es länger, läuft der Balken immer wieder durch ---------- */
+.q-loading-text { min-height: 20px; margin: 12px 0 0; font: 700 14px/1.35 var(--font-body); }
+.q-loading.lange .q-loading-bar i { animation: m08-lade 1.4s steps(12, end) infinite; }
+@keyframes m08-lade { from { width: 0; } to { width: 100%; } }
