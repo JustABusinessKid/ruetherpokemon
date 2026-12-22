@@ -12,7 +12,7 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, rnd, hashStr, minuten, gilt, stellen, istGemalt } from './kern.js';
+import { REG, MIN_MS, TAG0, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
@@ -180,7 +180,10 @@ function baueSchlange(N, ORTE, def) {
 export function baue(karten, ORTE, N = baueNetz(karten)) {
   const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [];
   for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
-  for (const def of REG.figuren.values()) {
+  for (const roheDef of REG.figuren.values()) {
+    // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
+    const def = mitAnhang(roheDef);
+    // <<<
     const n = Math.max(1, def.n | 0), plan = roh(def);
     for (let i = 0; i < n; i++) {
       const fig = { id: n > 1 ? `${def.id}#${i}` : def.id, def, i, nr: W.figs.length, seed: (hashStr(def.id) + i * 7919) | 0, plan: [], c: null, look: null, stamm: new Map(), hatSchlange: false, lokal: null, q: null, spur: 0 };

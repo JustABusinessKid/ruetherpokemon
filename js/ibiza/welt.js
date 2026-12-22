@@ -227,15 +227,18 @@ export function createWelt(env0) {
     }
     for (const key of nahDa) if (!da.has(key)) nahDa.delete(key);
     // Wachen: Figuren mit Blick. Sieht eine die Gruppe dort, wo sie nicht sein darf, läuft die Frist; danach ist man erwischt.
+    // >>> ibiza:liegen  Warum: Zustände ändern, wie weit und wie schnell Wachen sehen (kern.js blickVon)
+    const blick = K.blickVon(s);
+    // <<<
     if (!blatt && !akt) for (const R of K.REG.wachen.values()) {
       const st = wach.get(R.id) || wach.set(R.id, { t: 0, fig: null }).get(R.id);
       let sieht = null;
       if (echt >= (wachPause.get(R.id) || 0)) {
         const k = kx();
         if ((!R.orte || arr(R.orte).some(o => K.gilt({ ort: o }, k))) && K.gilt(R.wenn, k) && !(R.ausser && K.gilt(R.ausser, k)))
-          sieht = um.find(({ fig, p }) => (R.figur ? fig.def.id === R.figur : arr(R.tags).some(t => fig.def.tags?.includes(t) || p.e?.tags?.includes(t))) && Math.hypot(p.x - u.x, p.y - u.y) <= R.r && F.sieht(g, p.x, p.y, u.x, u.y))?.fig || null;
+          sieht = um.find(({ fig, p }) => (R.figur ? fig.def.id === R.figur : arr(R.tags).some(t => fig.def.tags?.includes(t) || p.e?.tags?.includes(t))) && Math.hypot(p.x - u.x, p.y - u.y) <= R.r * blick && F.sieht(g, p.x, p.y, u.x, u.y))?.fig || null;
       }
-      if (sieht) { st.fig = sieht; st.t += dt; sieht.schaut = { x: u.x, bis: echt + 600 }; if (st.t >= R.frist * 1000) { st.t = 0; erwischt(R, sieht); return; } }
+      if (sieht) { st.fig = sieht; st.t += dt; sieht.schaut = { x: u.x, bis: echt + 600 }; if (st.t >= R.frist * 1000 / blick) { st.t = 0; erwischt(R, sieht); return; } }
       else { st.t = Math.max(0, st.t - dt * 0.6); if (!st.t) st.fig = null; }
     }
     // Plausch: Figuren, die beieinander stehen, reden miteinander (plausch: [['Zeile A', 'Zeile B', …], …] an der Figur)
