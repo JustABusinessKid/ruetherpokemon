@@ -239,13 +239,17 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   (`js/quest/ibiza-weather.js`, Flutkarte `art/ibiza/flood.png` aus `python tools/ibiza/flood.py`).
 - **Laden:** Bildstücke kommen über eine Warteschlange (6 gleichzeitig, Neuversuch nach Fehlern); die gröbste Stufe und der Startausschnitt
   sind vor dem ersten Bild da, fehlende Stücke füllt die gröbere Stufe (`bakedMap`, `blitBaked`, `bakedWarm` in `js/quest/draw.js`).
+- **Welt-Rahmen (lebendige Welt, noch hinter dem Debug-Einstieg):** Über der Vorschau läuft der Rahmen aus `js/ibiza/` (Figuren mit
+  Tagesablauf, Gespräche, Orte mit Karten, Urlaubszustand, Tasche und Kleidung, Sammlungen, Weltuhr mit eigener Urlaubszeit,
+  Nebenbei-Aktivitäten, Missions-Startpunkte, Spielstand `save.ibiza`). Die Inhalte bauen neun Pakete (`js/ibiza/<paket>/`), jedes
+  nur in seinen Dateien. Arbeitsanweisung, Datenformen und Prüfpflichten: `docs/ibiza-welt.md`; Tests `test/ibiza-welt/`.
 - **Neu backen:** `python tools/ibiza/bake.py all` (etwa 7 Minuten, schreibt `art/ibiza/` und `js/quest/ibiza.js`), nur die Innenräume
   `python tools/ibiza/export.py rooms`, ein Ausschnitt zur Kontrolle `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter).
   Aufbau und offene Punkte: `tools/ibiza/NOTES.md`. Danach `python tools/make_sw.py`.
 
 ## Tests
 
-    node --test "test/*.test.mjs" "test/jahr/*.test.mjs"
+    node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs"
 
 `test/jahr/` gehört zum Jahresplan 2027 (Monats-Rahmen, siehe [docs/jahr-2027.md](docs/jahr-2027.md)): `rahmen`, `kampf`, `engine` und
 `probemonat` prüfen den Rahmen, je Monat gibt es `<monat>-a-*.test.mjs` (Missionen) und `<monat>-b-*.test.mjs` (Welt).

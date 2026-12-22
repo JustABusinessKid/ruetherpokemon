@@ -20,12 +20,23 @@ function withCtx(fn) {
   const c = ctx;
   c.resume().then(() => { if (c.state === 'running') fn(c); }).catch(() => {});
 }
+// >>> ibiza:welt  Klangfarbe für alles (Ibiza-Welt: verkatert klingt die Welt dumpf). Ohne klang() geht jeder Ton wie bisher direkt hinaus.
+let klangNode = null; // { c, lp }
+const out = c => (klangNode?.c === c ? klangNode.lp : c.destination);
+function klang({ dumpf = 0 } = {}) {
+  if (!(dumpf > 0.02)) { const k = klangNode; klangNode = null; try { k?.lp.disconnect(); } catch { /* egal */ } return; }
+  withCtx(c => {
+    if (klangNode?.c !== c) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(c.destination); klangNode = { c, lp }; }
+    klangNode.lp.frequency.setTargetAtTime(9000 - 8200 * Math.min(1, dumpf), c.currentTime, 0.4);
+  });
+}
+// <<<
 function tone({ f = 440, f2 = null, type = 'square', t = 0.08, g = 0.25, delay = 0 }) { withCtx(c => {
   const o = c.createOscillator(), v = c.createGain(), t0 = c.currentTime + delay;
   o.type = type; o.frequency.setValueAtTime(f, t0);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + t);
   v.gain.setValueAtTime(g, t0); v.gain.exponentialRampToValueAtTime(0.001, t0 + t);
-  o.connect(v).connect(c.destination); o.start(t0); o.stop(t0 + t + 0.02);
+  o.connect(v).connect(out(c)); o.start(t0); o.stop(t0 + t + 0.02);
 }); }
 const seq = (freqs, opts, gap) => freqs.forEach((f, i) => tone({ ...opts, f, delay: i * gap, ...(opts.last && i === freqs.length - 1 ? opts.last : {}) }));
 
@@ -106,7 +117,7 @@ function hiss(t, g) { withCtx(c => {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
   const src = c.createBufferSource(), v = c.createGain();
   src.buffer = buf; v.gain.value = g;
-  src.connect(v).connect(c.destination); src.start();
+  src.connect(v).connect(out(c)); src.start();
 }); }
 
 // Haunebu: Theremin-Sweep, Sinus rauf und runter, Vibrato wird immer wabbeliger (~2,6 s)
@@ -121,7 +132,7 @@ function theremin() { withCtx(c => {
   v.gain.setValueAtTime(0.001, t0); v.gain.exponentialRampToValueAtTime(0.2, t0 + 0.25);
   v.gain.setValueAtTime(0.2, t0 + 2.1); v.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
   lfo.connect(depth).connect(o.frequency);
-  o.connect(v).connect(c.destination);
+  o.connect(v).connect(out(c));
   o.start(t0); lfo.start(t0); o.stop(t0 + 2.65); lfo.stop(t0 + 2.65);
 }); }
 
@@ -139,7 +150,7 @@ function rain(level) {
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const src = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), v = c.createGain();
       src.buffer = buf; src.loop = true; hp.type = 'highpass'; hp.frequency.value = 700; lp.type = 'lowpass'; lp.frequency.value = 6500; v.gain.value = 0;
-      src.connect(hp).connect(lp).connect(v).connect(c.destination); src.start();
+      src.connect(hp).connect(lp).connect(v).connect(out(c)); src.start();
       rainNode = { c, src, v, lp };
     }
     rainNode.v.gain.setTargetAtTime(0.1 * Math.min(1, level), c.currentTime, 0.5);
@@ -151,11 +162,12 @@ function thunder(power = 0.7) { withCtx(c => {
   for (let i = 0; i < n; i++) { const k = i / n; last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5 * (k < 0.03 ? k / 0.03 : Math.pow(1 - k, 1.7)) * (0.7 + 0.3 * Math.sin(k * 41)); }
   const src = c.createBufferSource(), lp = c.createBiquadFilter(), v = c.createGain();
   src.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = 180 + 520 * p; v.gain.value = 0.45 + 0.55 * p;
-  src.connect(lp).connect(v).connect(c.destination); src.start();
+  src.connect(lp).connect(v).connect(out(c)); src.start();
 }); }
 
 export const sfx = {
   rain(level) { try { rain(level); } catch { /* kein Audio */ } },
+  klang(k) { try { klang(k); } catch { /* kein Audio */ } }, // ibiza:welt
   thunder(power) { if (enabled) try { thunder(power); } catch { /* kein Audio */ } },
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
   setFestive(b) { festive = !!b; },
