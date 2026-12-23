@@ -64,8 +64,8 @@ const RUHE = satt(40_000), regie = {
 };
 
 const ZUTAT = { gives: 'aufguss', n: 1, ms: 2200, quiet: true };
-const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, a: 4500, b: 3000, meter: 0.28 } };
-const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.28 } };
+const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, a: 4500, b: 3000, meter: 0.18 } };
+const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.18 } };
 
 export const sauna = buehne('spa', {
   ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], ruftSelbst: true, regie: ansage(regie, zeigt),
