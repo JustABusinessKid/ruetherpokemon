@@ -29,12 +29,13 @@ export const heiligabend = {
       const ruhig = st.objs.filter(o => o.kind === 'obj' && st.legend[o.ch].ablage && !(o.cdUntil > st.time) && o.count < st.legend[o.ch].n && SICHER[st.variantId].includes(o.ch));
       const T = st.mission.takt, singt = st.time % (T.a + T.b) >= T.a && T.a + T.b - st.time % (T.a + T.b) > 4500, tafel = alle(st, 't').filter(o => TISCH[st.variantId].includes(o.x));
       const traegt = u => u.thing === 'teller', voll = st.teller.left > st.units.filter(traegt).length; // steht auf der Tafel noch einer?
-      const l = st.units.filter(u => traegt(u) || voll).flatMap(u => (traegt(u) && ruhig.length ? ruhig : !traegt(u) && singt && Math.hypot(u.x - 23, u.y - 13) < 8 ? tafel : [warte(u)]).map(o => ({ ...o, wer: u.i })));
+      const l = st.units.flatMap(u => (traegt(u) && ruhig.length ? ruhig : !traegt(u) && voll && singt && Math.hypot(u.x - 23, u.y - 13) < 8 ? tafel : [warte(u)]).map(o => ({ ...o, wer: u.i })));
       const steht = l.filter(o => { const u = st.units[o.wer]; return !u.path.length && !u.intent && !u.busy && !u.held && (o.id != null || Math.hypot(u.x - o.x, u.y - o.y) > 2); });
-      const tun = steht.filter(o => o.id != null);
-      return tun.length ? tun : steht.length ? steht : l;
+      // zuerst weg von der Tafel (auch wer dort keinen Teller mehr braucht: sonst steht er da und bekommt Nachschlag), dann holen, dann warten
+      const weg = steht.filter(o => o.ch !== 't' && Math.hypot(st.units[o.wer].x - 24, st.units[o.wer].y - 19) < 6), tun = steht.filter(o => o.id != null);
+      return [weg, tun, steht, l].find(x => x.length);
     },
-    text: (st, z) => (!z.ch ? (st.units[z.wer].thing ? 'Warten, bis die Katze wieder Hunger hat' : 'Warten in der Gasse, bis sie singt') : z.ch === 't' ? 'Teller holen: Festtafel' : `Loswerden: ${st.legend[z.ch].name}`),
+    text: (st, z) => (!z.ch ? (st.units[z.wer].thing ? 'Warten, bis die Katze wieder Hunger hat' : 'Verstecken in der Gasse, bis sie singt') : z.ch === 't' ? 'Teller holen: Festtafel' : `Loswerden: ${st.legend[z.ch].name}`),
   }),
   tipps: [
     { id: 'm12-singt', wann: { ab: 2000 }, sagt: 'Solange Mutter Rubbert „O Tannenbaum“ singt, sieht sie nichts. Dann holen und los.' },

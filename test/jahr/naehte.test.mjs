@@ -615,7 +615,7 @@ test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nen
     'js/progress.js': ['m03-expo-b'],
     'js/spawn.js': ['m10-uptober-b'],
     'js/quest/engine.js': ['m04-ostern-a', 'm01-wallstreet-a', 'm06-sommerfest-a'],
-    'js/quest/view.js': ['m02-alaaf-a'],
+    'js/quest/view.js': ['m02-alaaf-a', 'm02-alaaf-a'],
     'js/jahr/kern.js': ['m08-ibiza', 'm04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'm02-alaaf-a', 'm02-alaaf-a', 'm04-ostern-b', 'm04-ostern-b', 'm08-ibiza', 'm03-expo-b'],
   };
   for (const f of DATEIEN) {
