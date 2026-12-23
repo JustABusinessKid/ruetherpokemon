@@ -1,5 +1,6 @@
 // Rabino Expo, Modul 1 (ab 1.3.2027): der Lambo-Guru. Missionen „Lambo-Fotoshooting“ und „Teilnehmer retten“.
-import { plan, BASIS, A } from './karte.js';
+import { plan, BASIS, A, obj, offen, traegt, tragen, platz } from './karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 // ---------- Lambo-Fotoshooting (40×26, bis zu drei Rüther, Christian steht im Weg) ----------
 // Drei Leasingverträge aus dem gemieteten Lambo holen (einer je Gang) und an die Infotafel hängen. Closer nehmen den Vertrag wieder ab
@@ -8,8 +9,20 @@ const lambo = {
   ...BASIS, id: 'm03-lambo', name: 'Lambo-Fotoshooting', place: 'Rabino Expo, Halle 1', theme: 'm03-messe', finish: 'goal',
   takt: { a: 12000, b: 6000, at: [33, 12], label: 'Blitzlicht' },
   objective: { type: 'do', label: 'Leasingverträge an die Infotafel hängen', art: A('q-vertrag') },
-  intro: 'Modul 1: „Mein erster Lambo“. Der Lambo-Guru posiert vor einem gelben Sportwagen, der ihm gehört, sagt er. Im Handschuhfach liegen drei Leasingverträge, und keiner läuft auf seinen Namen. Holt sie heraus und hängt sie an die Infotafel, wo alle Teilnehmer sie lesen können. Christian steht am Podest und ist begeistert.',
-  hint: 'Jeder trägt einen Vertrag. Closer nehmen ihn wieder ab, dann liegt er wieder im Lambo. Zum Podest führen drei Wege: vorn an Christian vorbei, hinten durch den Lieferantengang oder unten am Südausgang entlang. Wenn der Fotograf blitzt, posieren am Podest alle und sehen nichts. Der Gong am Glücksrad lockt alle in Hörweite an.',
+  regie: fuehrung({ schritte: [{
+    fertig: st => obj(st, 'i')[0].count >= 3, ziele: st => tragen(st, 'vertrag', obj(st, 'a'), obj(st, 'i'), 3 - obj(st, 'i')[0].count),
+    text: (st, z) => (z?.ch === 'i' ? 'Vertrag aufhängen: Infotafel, links' : `Vertrag holen: gelber Lambo, ${obj(st, 'a')[0].y > 18 ? 'unten ' : ''}rechts`),
+  }] }),
+  labels: [[33.5, 14.5, 'Podest'], [35.5, 23.6, 'Südausgang'], [14.5, 15.6, 'Infotafel'], [20, 1.4, 'Lieferantengang']],
+  intro: 'Der gelbe Sportwagen gehört dem Lambo-Guru, sagt der Lambo-Guru. Im Handschuhfach liegen drei Leasingverträge, und keiner läuft auf ihn. Christian steht daneben und ist begeistert.',
+  hint: 'Holt die drei Verträge aus dem Lambo und hängt sie an die Infotafel, wo alle sie lesen.',
+  tipps: [
+    { id: 'alle', sagt: 'Jeder trägt einen Vertrag. Wer gehen soll, wählst du unten aus.', wann: { ab: 1500, wenn: st => st.units.length > 1 } },
+    { id: 'christian', sagt: 'Christian erklärt jedem die Rendite. Aus seinem Kegel bleiben, sonst dauert es.', wann: { gegner: 'christian', r: 7 } },
+    { id: 'blitz', sagt: 'Steht oben „Blitzlicht“, posieren am Podest alle und sehen nichts. Dann zugreifen.', wann: { nah: 'a', r: 9 }, variante: 'shooting' },
+    { id: 'closer', sagt: 'Closer nehmen den Vertrag wieder ab. Dann liegt er wieder im Lambo.', wann: { hand: 'vertrag' } },
+    { id: 'gong', sagt: 'Der Gong lockt alle in Hörweite hierher. Drücken und weg.', wann: { nah: 'g' } },
+  ],
   texts: {
     success: 'Drei Verträge an der Infotafel: Tagesmiete, Kilometerbegrenzung, Rückgabe bis 18 Uhr. Die Teilnehmer lesen. Der Lambo-Guru erklärt, das sei eine Steuersache. Christian fragt, ob man den Wagen auch in Bitcoin leasen kann. Um 18 Uhr holt ihn der Verleih ab.',
     fail: 'Die Verträge bleiben im Handschuhfach. Der Lambo gehört weiter dem Guru. Sagt der Guru.',
@@ -33,7 +46,7 @@ const lambo = {
       .block(4, 4, 9, 6).block(13, 4, 18, 6).block(22, 4, 27, 6)        // obere Standreihe, dahinter der Lieferantengang
       .block(8, 11, 13, 14).block(18, 11, 23, 14)                       // mittlere Stände
       .block(10, 19, 15, 21).block(20, 19, 25, 21)                      // untere Stände
-      .v('T', 28, 8, 10).v('T', 28, 14, 17).h('T', 8, 29, 34).h('T', 17, 29, 34) // Roll-ups rund ums Podest: offen vorn, hinten rechts, unten rechts
+      .v('T', 28, 8, 9).v('T', 28, 15, 17).h('T', 8, 29, 34).h('T', 17, 29, 34) // Roll-ups rund ums Podest: offen vorn, hinten rechts, unten rechts
       .room(2, 21, 4, 23, 'P')
       .put('a', [33, 12]).put('i', [14, 12]).put('g', [16, 22]).put('p', [19, 10]).put('k', [37, 12])
       .put('~', [11, 8], [12, 8], [20, 8], [21, 8], [16, 16], [17, 16], [25, 16], [26, 13], [5, 16], [6, 16], [30, 20], [31, 20], [34, 5], [35, 5], [31, 10], [31, 15], [2, 9], [3, 9], [28, 22], [18, 2], [19, 2], [29, 2], [9, 2])
@@ -41,13 +54,13 @@ const lambo = {
     variants: [{
       id: 'shooting', name: 'Fotoshooting', desc: 'Der Lambo-Guru posiert am Podest, der Fotograf blitzt alle paar Sekunden. Christian steht vorn am Durchgang und erklärt jedem die Rendite. Zwei Closer laufen die Gänge ab.',
       enemies: [
-        { type: 'christian', at: [30, 12], dir: 180, look: [180, 135, 225] },
-        { type: 'm03-lambo-guru', at: [35, 10], dir: 180, patrol: [[35, 10, 4000, 180], [35, 15, 4000, 180]], takt: true },
-        { type: 'm03-crew', at: [31, 14], dir: 315, look: [315, 0], takt: true },
+        { type: 'christian', at: [30, 10], dir: 180, look: [180, 225] },
+        { type: 'm03-lambo-guru', at: [36, 15], dir: 270, patrol: [[36, 15, 4000, 270], [37, 15, 4000, 270]], takt: true }, // posiert für den Fotografen
+        { type: 'm03-crew', at: [36, 10], dir: 90, look: [90, 60], takt: true },
         { type: 'm03-closer', at: [4, 9], dir: 0, confiscate: true, patrol: [[4, 9, 1500], [26, 9, 1500]] },
-        { type: 'm03-closer', at: [16, 17], dir: 0, confiscate: true, patrol: [[16, 17, 2000], [26, 17, 2000], [26, 23, 2000], [17, 23, 2000]] },
+        { type: 'm03-closer', at: [16, 23], dir: 0, confiscate: true, patrol: [[16, 23, 2000], [26, 23, 2000], [26, 19, 2000]] },
         { type: 'm03-teilnehmer', at: [6, 2], dir: 0, patrol: [[6, 2, 3000], [30, 2, 3000]] },
-        { type: 'm03-teilnehmer', at: [15, 9], dir: 90, look: [90, 180] },
+        { type: 'm03-teilnehmer', at: [9, 9], dir: 90, look: [90, 180] },
         { type: 'security', at: [36, 21], dir: 180, look: [180, 270] },
       ],
     }, {
@@ -55,11 +68,11 @@ const lambo = {
       over: { takt: null },
       patch: [[33, 12, '.'], [35, 22, 'a']],
       enemies: [
-        { type: 'christian', at: [32, 22], dir: 180, look: [180, 225, 135] },
+        { type: 'christian', at: [30, 18], dir: 180, look: [180, 225] },
         { type: 'm03-lambo-guru', at: [32, 12], dir: 180, patrol: [[32, 12, 5000, 180], [36, 12, 5000, 270]] },
         { type: 'm03-crew', at: [30, 13], dir: 0, look: [0, 90] },
         { type: 'm03-closer', at: [26, 9], dir: 180, confiscate: true, patrol: [[26, 9, 1500], [4, 9, 1500]] },
-        { type: 'm03-closer', at: [27, 18], dir: 90, confiscate: true, patrol: [[27, 18, 2500], [27, 23, 2500]] },
+        { type: 'm03-closer', at: [27, 17], dir: 180, confiscate: true, patrol: [[27, 17, 2500], [17, 17, 2500]] },
         { type: 'm03-closer', at: [20, 2], dir: 0, confiscate: true, patrol: [[20, 2, 2500], [36, 2, 2500], [36, 6, 2500]] },
         { type: 'm03-teilnehmer', at: [15, 9], dir: 90, look: [90, 180] },
         { type: 'm03-teilnehmer', at: [7, 17], dir: 0, patrol: [[7, 17, 3000], [7, 10, 3000]] },
@@ -75,10 +88,23 @@ const WEG = { art: A('q-teilnehmer'), ms: 3000, quiet: true, gives: 'teilnehmer'
 const teilnehmer = {
   ...BASIS, id: 'm03-teilnehmer', name: 'Teilnehmer retten', place: 'Rabino Expo, Seminarsaal', theme: 'm03-messe', solo: 'hildegard', finish: 'goal',
   takt: { a: 14000, b: 7000, at: [15, 2], label: 'Kontoauszug-Show' },
-  oven: { ms: 130_000, add: 40_000, did: 'Einer weniger am Tisch!', labels: ['Teilnehmer: hören zu', 'Teilnehmer: nicken', 'Teilnehmer: zücken den Stift', 'Teilnehmer: unterschreiben!'] },
+  oven: { ms: 130_000, add: 40_000, did: 'Einer weniger am Tisch!', labels: ['Noch hören sie zu', 'Sie nicken schon', 'Sie zücken den Stift', 'Sie unterschreiben!'] },
   objective: { type: 'bring', thing: 'teilnehmer', n: 4, label: 'Teilnehmer vor die Tür bringen', art: A('q-teilnehmer') },
-  intro: 'Das Gratis-Webinar ist vorbei, jetzt kommt der Teil mit dem Kugelschreiber. Vier Teilnehmer sitzen im Saal vor einem Vertrag über das „Lambo-Mindset-Paket“. Hildegard holt sie raus, bevor sie unterschreiben: einen nach dem anderen, am Ohr, bis vor die Tür.',
-  hint: 'Hildegard bringt immer nur einen. Sieht ein Closer sie mit einem Teilnehmer, sitzt der gleich wieder an seinem Tisch. Jeder Abgeholte bringt Zeit zurück. Während der Kontoauszug-Show schauen die Closer zur Bühne. „Junge, komm mal her!“ zieht auch einen Closer vom Tisch weg, und die Kaffeeglocke im Catering lockt alle in Hörweite an. Durchs Catering führt ein zweiter Weg ins Foyer.',
+  ohneUhr: 'Eilt!',
+  regie: fuehrung({ schritte: [{
+    fertig: st => st.brought >= 4, ziele: st => tragen(st, 'teilnehmer', offen(st, 'tuvw'), platz(st, A('q-teilnehmer'))),
+    text: (st, z) => (traegt(st, 'teilnehmer') ? 'Vor die Tür bringen: unten links' : z?.x > 31 ? 'Teilnehmer abholen: Catering, rechts' : 'Teilnehmer abholen: Tisch im Saal'),
+  }] }),
+  labels: [[15.5, 3.5, 'Bühne'], [35, 1.4, 'Catering'], [20, 23.6, 'Foyer'], [3.5, 20.5, 'Ausgang']],
+  intro: 'Das Gratis-Webinar ist vorbei, jetzt kommt der Teil mit dem Kugelschreiber. Vier Teilnehmer sitzen vor einem Vertrag über das „Lambo-Mindset-Paket“. Hildegard holt sie da raus, am Ohr.',
+  hint: 'Bring alle vier vor die Tür, einen nach dem anderen, bevor sie unterschreiben.',
+  tipps: [
+    { id: 'uhr', sagt: 'Der Balken oben läuft bis zur Unterschrift. Jeder Abgeholte bringt Zeit zurück.', wann: { ab: 1500 } },
+    { id: 'closer', sagt: 'Sieht ein Closer euch beide, sitzt der Teilnehmer gleich wieder am Tisch. Aus den Kegeln bleiben.', wann: { hand: 'teilnehmer' } },
+    { id: 'show', sagt: 'Kontoauszug-Show: Jetzt schauen die Closer im Saal zur Bühne.', wann: { wenn: st => st.taktB }, variante: 'vortrag' },
+    { id: 'junge', sagt: '„Junge, komm mal her!“ unten rechts holt auch einen Closer vom Weg.', wann: { gegner: 'm03-closer', nach: 'closer' } },
+    { id: 'glocke', sagt: 'Die Kaffeeglocke lockt alle in Hörweite ins Catering.', wann: { nah: 'g' } },
+  ],
   texts: {
     success: 'Vier Teilnehmer stehen vor der Tür und haben noch ihr Geld. Hildegard verteilt Plätzchen und eine Standpauke. Drinnen sucht ein Closer vier Kugelschreiber.',
     fail: 'Im Saal wird unterschrieben.',

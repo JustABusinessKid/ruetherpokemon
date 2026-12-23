@@ -45,14 +45,18 @@ Zeitfenster (Takt der Mission, Zone im Takt, Uhr oder Zurücksetzer auf Runde) u
 
 Die Kniffe je Mission:
 
-- `m03-lambo`: Closer nehmen den Vertrag ab (liegt dann wieder im Lambo), beim Blitzlicht sehen Guru und Fotograf nichts, drei Zugänge zum Podest.
+- `m03-lambo`: Closer nehmen den Vertrag ab (liegt dann wieder im Lambo), beim Blitzlicht sehen Guru und Fotograf nichts, drei Zugänge zum Podest. Guru und Fotograf stehen sich rechts gegenüber, Christian vorn links: Der Weg zum Lambo ist mit einem Bogen um die Kegel zu schaffen.
 - `m03-teilnehmer`: Ziel `bring` (4 Teilnehmer zur Fußmatte), Uhr `oven` 130 s, jeder Abgeholte bringt 40 s; Closer setzen den Teilnehmer zurück an den Tisch; Hildegards „Junge, komm mal her!“ zieht Closer weg (eigener Spruch).
-- `m03-zypern`: alle drei Paletten gleichzeitig beklebt (`do`, zählt live); Ramona (`resets`) kommt auf ihrer Runde an jeder vorbei.
-- `m03-paketflut`: Kontrolleure mit `confiscate` an Rampe, oberem Gang und Pausenraum; Lichtschranke als Zone im Takt am Haupttor, dazu Rolltor und Seitentür.
-- `m03-bot`: Christian mit `resets` und `resetAfter: 15000`; Bewegungsmelder als Zone im Takt; Lamellenvorhänge als Deckung; Hildegard hält Christian mit „Junge, komm mal her!“ fest.
-- `m03-insider`: Tür `L` mit VIP-Bändchen aus der Garderobe (suchen) oder ohne Bändchen durch die Küche; jede Chatgruppe knallt nach dem Gerücht (`fuse`).
+- `m03-zypern`: alle drei Paletten gleichzeitig beklebt (`do`, zählt live); Ramona (`resets`) kommt auf ihrer Runde an jeder vorbei. Die Rolle Etiketten bleibt in der Hand (`keep`), die Spur führt immer hinter Ramona her (`hinterher` in `karte.js`).
+- `m03-paketflut`: Kontrolleure mit `confiscate` an Rampe, oberem Gang und Pausenraum; Lichtschranke als Zone im Takt am Rolltor, dazu Haupttor (nächster Weg, frei) und Seitentür.
+- `m03-bot`: Christian mit `resets` und `resetAfter: 30000`; Bewegungsmelder als Zone im Takt; Lamellenvorhänge als Deckung; Hildegard hält Christian mit „Junge, komm mal her!“ fest.
+- `m03-insider`: Tür `L` mit VIP-Bändchen aus der Garderobe (suchen) oder ohne Bändchen durch die Küche; mit Bändchen lassen Türsteher und Kellner Viktor in Ruhe (`tarnung`); jede Chatgruppe knallt nach dem Gerücht (`fuse`).
 - `m03-kulisse`: Brecheisen vom Werkzeugwagen (`keep`), jede Stütze fällt mit Knall; Kulisse als T-Reihe mit Bühnentür und zwei Enden.
-- `m03-masterclass`: fünf Schritte (Lambo-Schlüssel in die Rückgabe-Box, Bestellungen stornieren, Bot-Kabel, Beamer mit Stick aus der Garderobe, Saalmikrofon). Der Beamer gibt den Bühnenpass für den Aufgang `L`; die Bühnenkante ist eine Reihe Deko-Objekte (kein Weg, freie Sicht). Danach zurück zur Plattform („Abgang“).
+- `m03-masterclass`: fünf Schritte (Lambo-Schlüssel in die Rückgabe-Box, Bestellungen stornieren, Bot-Kabel, Beamer mit Stick aus der Garderobe, Saalmikrofon). Der Beamer gibt den Bühnenpass für den Aufgang `L`; die Bühnenkante ist eine Reihe Deko-Objekte (kein Weg, freie Sicht). Danach zurück zur Plattform („Abgang“); dabei schaut keiner mehr hin (`tarnung`). Keine Verwarnungen, kein Rauswurf: Abgenommenes liegt wieder dort, wo man es geholt hat.
+
+Führung: Jede Mission hat eine `regie: fuehrung({…})` (`js/quest/schritte.js`): ein Auftrag „was: wo“ mit Spur, dazu Raumnamen (`labels`) und
+Regeln erst, wenn man sie braucht (`tipps`). Was sich wiederholt (holen und bringen, hinter dem Zurücksetzer her, Himmelsrichtung im Text), steht in
+`karte.js` und gilt auch für Ostern. Beweis: `test/jahr/m03-expo-a-anzeige.test.mjs` spielt jede Mission nur nach der Anzeige.
 
 ## Eigene Entscheidungen (im Plan offen)
 
@@ -64,8 +68,8 @@ Die Kniffe je Mission:
   verpasst, verpasst Finale, Modul 4 und das Zertifikat. Wenn das nicht gewollt ist: `events[0].to` verlängern.
 - Abschluss des Events ohne eigene Belohnung (der Plan nennt nur Modul-Belohnungen und das Zertifikat).
 - Besetzung, wo der Plan nichts sagt: Lambo, Kulisse und Finale mit bis zu 3 Rüthern; beim Lambo ohne Christian.
-- Karten mittelgroß (40×26 bis 44×28), nur das Finale groß (60×40) mit Verwarnungen und Speicherpunkten. Nie gespiegelt.
-- Zahlen der Kniffe (Uhr 130 s, +40 s, `resetAfter` 15 s, Takte) nach den Bot-Durchläufen gesetzt, nicht von Hand gespielt.
+- Karten mittelgroß (40×26 bis 44×28), nur das Finale groß (60×40). Nie gespiegelt.
+- Zahlen der Kniffe (Uhr 130 s, +40 s, `resetAfter` 30 s, Takte) nach den Bot-Durchläufen gesetzt, nicht von Hand gespielt.
 - „Paketflut“: nur drei der Lagerarbeiter nehmen Pakete ab, die anderen halten nur auf (mit fünf Kontrolleuren kam der sture Bot nicht durch).
 - „Hinter der Kulisse“: Brecheisen als Zwischenschritt dazu (sonst war die Mission in einer Minute vorbei).
 - Ergebnis-Kulissen: neu gezeichnet `bg-expo`, `bg-finale`, `bg-flughafen`; sonst vorhandene (`art/bg-lager.png`, `bg-keller.png`, `bg-bank.png`, `bg-video.png`).
@@ -73,7 +77,9 @@ Die Kniffe je Mission:
 
 ## Notausgang
 
-Keiner. Keine gemeinsame Datei geändert. Eine Besonderheit in der eigenen CSS: Die Regel für das Finale hängt nicht an einer Klasse
+Einer: `js/quest/schritte.js`, `schritt()`. `ziele(st)` lief erst, nachdem `st.regie.ziel` schon null war; eine Mission konnte das gezeigte Ziel
+nicht festhalten (`jeder` in `karte.js`), und die Spur sprang unterwegs zwischen zwei ähnlich weiten Zielen. Jetzt läuft `ziele(st)` davor.
+Test in `m03-expo-a-anzeige.test.mjs`, Eintrag in `naehte.test.mjs`. Eine Besonderheit in der eigenen CSS: Die Regel für das Finale hängt nicht an einer Klasse
 `.m03a-…`, sondern an `#screen-questresult.won[style*="jahr/m03-expo/a/bg-finale"]`, weil der Ergebnis-Screen keine eigene Klasse je
 Mission trägt. Sie greift nur für dieses eine Bild (Test in `m03-expo-a-karten.test.mjs`).
 

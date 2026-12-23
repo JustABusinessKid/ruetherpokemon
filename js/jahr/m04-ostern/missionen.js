@@ -16,9 +16,9 @@ const osterstrauch = (g, t, st, x, y, K) => { // Vase mit Zweigen und bunten Eie
   for (const [bx, by, h] of [[7, 2, 8], [5, 4, 6], [10, 3, 7], [3, 6, 4], [12, 6, 4]]) K.px(g, '#6b4423', bx, by, 1, h);
   [[6, 1, '#B03B2B'], [3, 4, '#F2C94C'], [11, 2, '#3FC1B0'], [12, 5, '#E0634C'], [4, 7, '#A24FE0'], [9, 5, '#5BB55A']].forEach(([ex, ey, c]) => { K.px(g, INK, ex, ey, 3, 4); K.px(g, c, ex + 1, ey + 1, 1, 2); });
 };
-const ps3turm = (g, t, st, x, y, K) => { // vier Konsolen übereinander
-  K.px(g, INK, 2, 1, 12, 14);
-  for (let k = 0; k < 4; k++) { K.px(g, k % 2 ? '#2c3038' : '#1b1e24', 3, 2 + k * 3, 10, 3); K.px(g, '#9aa3ab', 3, 4 + k * 3, 10, 1); K.px(g, K.hash(x, y, k) < 0.4 ? '#B03B2B' : '#3F8EF5', 11, 3 + k * 3, 1, 1); }
+const ps3turm = (g, t, st, x, y, K) => { // PS3-Turm unter der Plane: der bleibt (die fünf für den Sperrmüll stehen offen, art/…/q-ps3turm)
+  K.px(g, INK, 2, 2, 12, 13); K.px(g, '#7c8594', 3, 3, 10, 11); K.px(g, '#98a1b0', 3, 3, 10, 2); K.px(g, '#656d7b', 5 + Math.floor(K.hash(x, y) * 3), 6, 1, 8); K.px(g, '#656d7b', 10, 5, 1, 9);
+  K.px(g, '#d9b98a', 2, 9, 12, 1); K.px(g, '#d9b98a', 7, 8, 2, 3);
 };
 const dosenregal = (g, t, st, x, y, K) => { // Regal mit bunten Dosen
   K.px(g, INK, 1, 1, 14, 14); K.px(g, '#8a5d36', 2, 2, 12, 12);
@@ -41,13 +41,13 @@ export default {
   enemies: {
     // Ranger wie im Original (erwischt, 10.000 Sats Strafe, löscht), dazu das Funkgerät: Der erste Alarm ist gleich der volle (whistle: 1)
     'm04-ranger': {
-      name: 'Ranger vom Bruch', sight: 8, angle: 50, speed: 2.3, hp: 80, dps: 6, catches: 'caught', fine: 10_000, fire: true, whistle: 1, special: true, sprite: 'q-ranger',
-      lines: { sus: ['Moment, das ist kein Osterhase ...', 'Hier ist Betreten verboten. Auch an Feiertagen.'], alert: ['*Funkgerät* Leitstelle, es brennt im Bruch! Feuerwehr!', 'Halt! Naturschutzgebiet!'], caught: ['Das wird teuer!'],
+      name: 'Ranger vom Bruch', sight: 7, angle: 50, speed: 2.3, hp: 80, dps: 6, catches: 'caught', fine: 10_000, fire: true, whistle: 1, special: true, sprite: 'q-ranger',
+      lines: { sus: ['Moment, das ist kein Osterhase ...', 'Hier ist Betreten verboten. Auch an Feiertagen.'], alert: ['*Funkgerät* Leitstelle, es brennt im Bruch! Feuerwehr!', 'Halt! Naturschutzgebiet!'], caught: ['Das wird teuer!'], talk: ['Verwarnung! Name? Rüther. Natürlich Rüther.', 'Das ist ein Naturschutzgebiet. Ich schreib euch auf. Mit Bleistift. Noch.', 'Osterfeuer? Hier? Zeigt mal die Genehmigung.'],
         fire: ['FEUER! Wo ist die Feuerpatsche?', 'Es brennt im Bruch! Schon wieder!'], calm: ['War wohl ein Osterhase.', 'Ich zähl weiter Kraniche.'], wake: ['Wo ist mein Fernglas?'] },
     },
     'm04-feuerwehr': {
       name: 'Feuerwehr', sight: 6, angle: 80, speed: 2.6, hp: 100, dps: 6, catches: 'caught', fine: 10_000, fire: true, special: true, sprite: A('q-feuerwehr'),
-      lines: { sus: ['Sie da! Weg vom Brandherd!'], alert: ['Stehen bleiben! Wer zündelt, zahlt den Einsatz!', 'Da läuft einer! Hinterher!'], caught: ['Das wird teuer! Der Einsatz kostet extra.'],
+      lines: { sus: ['Sie da! Weg vom Brandherd!'], alert: ['Stehen bleiben! Wer zündelt, zahlt den Einsatz!', 'Da läuft einer! Hinterher!'], caught: ['Das wird teuer! Der Einsatz kostet extra.'], talk: ['Weg vom Brandherd! Das ist eine Verwarnung.'],
         fire: ['Wasser marsch!', 'Schlauch an Baum zwei! Wasser marsch!'], calm: ['Brandwache bleibt.', 'Wer macht so was an Ostern?'], wake: ['Wo ist der Verteiler?'] },
     },
     // Hildegard mit dem Gartenschlauch: echtes Gesicht, löscht hinter den Rüthern her und quatscht fest, erwischt aber nicht
@@ -64,7 +64,7 @@ export default {
     // Rütherschanze zu Ostern: Dielen und Tapete wie Hildegards Haus, ohne Schnee und Lichterketten; T = Osterstrauch; layout.aussen = Garten
     'm04-schanze': { bg: '#1a1410', floor: 'plank', wall: 'tapete', cover: 'moebel', cone: '#F4E8C8', coneK: 1.5, f1: '#b98a56', f2: '#a97a48', fd: '#7d5530', w1: '#5a3a24', w2: '#e2d6a8', w3: '#6b4a2a', wl: '#f3e9c4', wf: '#b9a070', v1: '#8a4a3a', v2: '#6b3528', v3: '#3d1f16', d1: '#9a7a50', d2: '#5e4428', r1: '#4f8f4a', r2: '#F2C94C',
       paint: { deco: osterstrauch, floor(g, t, st, x, y, K) { if (!inRects(st.layout?.aussen, x, y)) return false; rasen(g, x, y, K); }, cover(g, t, st, x, y, K) { if (!inRects(st.layout?.aussen, x, y)) return false; rasen(g, x, y, K); busch(g, K); } } },
-    // Michas PS3-Lager: Linoleum, dunkle Regale, Kartons; T = PS3-Turm; layout.aussen = Straße
+    // Michas PS3-Lager: Linoleum, dunkle Regale, Kartons; T = PS3-Turm unter der Plane; layout.aussen = Straße
     'm04-ps3lager': { bg: '#14171c', floor: 'lino', wall: 'shelf', cover: 'box', cone: '#3F8EF5', coneK: 1.3, f1: '#b9b4a6', f2: '#aea99b', fd: '#8d887b', w1: '#4a5262', w2: '#2c313c', w3: '#1b1e26', wl: '#6a7488', v1: '#c99f68', v2: '#a47b48', v3: '#5e4426', d1: '#9aa3ab', d2: '#5f676f',
       paint: { deco: ps3turm, floor(g, t, st, x, y, K) { if (!inRects(st.layout?.aussen, x, y)) return false; asphalt(g, x, y, K); }, cover(g, t, st, x, y, K) { if (!inRects(st.layout?.aussen, x, y)) return false; asphalt(g, x, y, K); sperrkarton(g, K); } } },
     // Ramonas Wohnung: helle Fliesen, rosa Tapete; T = Regal mit bunten Dosen

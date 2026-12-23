@@ -233,12 +233,16 @@ test('Osterfeuer XXL: Hildegard löscht mit dem Gartenschlauch und quatscht fest
   assert.ok(has(evb, 'talk') && !b.over && b.fine === 0);
 });
 
-test('Osterfeuer XXL: der erste Alarm ruft die Feuerwehr, Ranger und Feuerwehr erwischen mit 10.000 Sats Strafe', () => {
+test('Osterfeuer XXL: der erste Alarm ruft die Feuerwehr, Ranger und Feuerwehr verwarnen dreimal und erwischen dann mit 10.000 Sats Strafe', () => {
+  const ernst = st => { st.regie.mahnung = 3; tick(st, 50); }; // die Verwarnungen sind verbraucht
   for (const t of ['m04-ranger', 'm04-feuerwehr']) assert.deepEqual([ENEMY_TYPES[t].catches, ENEMY_TYPES[t].fine, ENEMY_TYPES[t].fire], ['caught', 10_000, true], t);
   assert.deepEqual([M['m04-osterfeuer'].fines, M['m04-osterfeuer'].reinforce, ENEMY_TYPES['m04-ranger'].whistle], [true, 'm04-feuerwehr', 1]);
   const st = start('m04-osterfeuer', 0, ['christian']), u = st.units[0], r = who(st, 'm04-ranger');
   away(st);
   post(r, 20, 35, 180); place(u, 14, 35);
+  assert.ok(has(run(st, 8000), 'talk') && !st.over && st.alarm === 0, 'die erste Verwarnung: reden statt Strafe');
+  assert.equal(st.regie.mahnung, 1);
+  ernst(st); r.calmUntil = 0; u.immuneUntil = 0; u.held = null; post(r, 20, 35, 180); place(u, 14, 35);
   const ev = [];
   for (let t = 0; t < 8000 && !ev.some(e => e.type === 'alert'); t += 50) ev.push(...tick(st, 50));
   assert.ok(has(ev, 'alert') && has(ev, 'fullAlarm'), 'ein Alarm genügt');
@@ -249,7 +253,7 @@ test('Osterfeuer XXL: der erste Alarm ruft die Feuerwehr, Ranger und Feuerwehr e
   assert.ok(re.enemies.every(i => st.enemies[i].type === 'm04-feuerwehr'));
   // erwischt: Mission vorbei, 10.000 Sats Strafe (auch die Feuerwehr greift zu)
   for (const typ of ['m04-ranger', 'm04-feuerwehr']) {
-    const c = start('m04-osterfeuer', 0, ['christian']); away(c);
+    const c = start('m04-osterfeuer', 0, ['christian']); away(c); ernst(c);
     const e = who(c, 'm04-ranger'); e.type = typ;
     Object.assign(e, { x: 10.5, y: 35.5, state: 'alert', suspicion: 1, lastSeen: { x: 9.5, y: 35.5 } }); place(c.units[0], 9, 35);
     const end = run(c, 2000).find(x => x.type === 'end');
@@ -305,7 +309,7 @@ test('M&Ms von 2019: sieben Jahrgänge, jeder aufgegessene bringt Zeit; ohne Ess
 // ---------- Lüften bei Viktor ----------
 test('Lüften bei Viktor: ohne Gasmaske kein Fenster, jeder braucht seine eigene; Viktor macht zu; der Mief füllt die Leiste, der Wäschekorb stellt ihn ab', () => {
   const m = M['m04-lueften'], st = start('m04-lueften', 0, ['christian', 'ramona']), [a, b] = st.units, viktor = who(st, 'viktor');
-  assert.deepEqual([objs(st, 'f').length, st.objective.total, viktor.opt.resets, viktor.opt.resetAfter], [4, 4, 'f', 30_000]);
+  assert.deepEqual([objs(st, 'f').length, st.objective.total, viktor.opt.resets, viktor.opt.resetAfter], [4, 4, 'f', 45_000]);
   away(st);
   const f1 = objAt(st, 7, 1), kiste = objs(st, 'm')[0];
   place(a, 7, 2); place(b, 3, 20);
@@ -315,9 +319,9 @@ test('Lüften bei Viktor: ohne Gasmaske kein Fenster, jeder braucht seine eigene
   a.thing = 'maske';
   run(st, 4500, [use(0, f1)]);
   assert.deepEqual([f1.count, a.thing, st.objective.done], [1, 'maske', 1], 'die Maske bleibt auf');
-  // nach 30 s geht Viktor von selbst hin und macht zu
+  // nach 45 s geht Viktor von selbst hin und macht zu
   place(a, 40, 26); place(b, 40, 27);
-  const ev = run(st, 45_000), re = ev.find(e => e.type === 'reset');
+  const ev = run(st, 60_000), re = ev.find(e => e.type === 'reset');
   assert.ok(re && st.enemies[re.enemy] === viktor && re.obj === f1.id);
   assert.ok(m.lines.viktor.reset.includes(re.say), re.say);
   assert.deepEqual([f1.count, st.objective.done], [0, 0]);
@@ -325,7 +329,7 @@ test('Lüften bei Viktor: ohne Gasmaske kein Fenster, jeder braucht seine eigene
   const s2 = start('m04-lueften'); away(s2);
   const socke = objAt(s2, 20, 15);
   place(s2.units[0], 21, 15);
-  const end = run(s2, 15_000).find(e => e.type === 'end');
+  const end = run(s2, 20_000).find(e => e.type === 'end');
   assert.deepEqual([end.result, end.reason, end.text], ['fail', 'meter', m.texts.meter]);
   // wegräumen stellt die Zone ab, die Leiste klingt wieder ab
   const s3 = start('m04-lueften'); away(s3);
@@ -343,15 +347,14 @@ test('Lüften bei Viktor: ohne Gasmaske kein Fenster, jeder braucht seine eigene
 });
 
 // ---------- Der Keller ----------
-test('Der Keller: je Lamelle ein frischer Wedel, die Heizung hält im Takt fest, Christian baut die Pyramide wieder auf, drei Verwarnungen von Hildegard führen zum Speicherpunkt', () => {
+test('Der Keller: je Lamelle ein frischer Wedel, die Heizung hält im Takt fest, Christian baut die Pyramide wieder auf, was im Leergut ist, bleibt; Hildegard hält auf, wirft aber niemanden hinaus', () => {
   const m = M['m04-keller'], st = start('m04-keller', 0, ['micha']), u = st.units[0], christian = who(st, 'christian');
-  assert.deepEqual([st.objective.total, m.strikes, m.theme, christian.opt.resets, christian.opt.resetAfter], [6, 3, 'keller', 'p', 45_000]);
+  assert.deepEqual([st.objective.total, m.strikes, m.theme, christian.opt.resets, christian.opt.resetAfter], [6, undefined, 'keller', 'p', 45_000]);
   away(st);
   // Wedel: einer je Lamelle
   const schrank = objs(st, 'w')[0], lam = objs(st, 'h');
   place(u, 3, 3); run(st, 2500, [use(0, schrank)]);
   assert.equal(u.thing, 'wedel');
-  assert.ok(st.cp, 'der Putzschrank ist ein Speicherpunkt');
   place(u, 23, 4);
   let ev = [];
   for (let k = 0; k < 6 && !lam[0].count; k++) ev = ev.concat(run(st, 5000, [use(0, lam[0])])); // zwischen zwei Heißluft-Stößen
@@ -367,24 +370,21 @@ test('Der Keller: je Lamelle ein frischer Wedel, die Heizung hält im Takt fest,
     u.held = null; place(u, 24, 29); run(st, 4000, [use(0, pyr)]);
     assert.equal(u.thing, 'dosen');
     assert.ok(has(run(st, 300, [use(0, pyr)]), 'fail'), 'mit vollen Händen keine zweite Ladung');
-    place(u, 48, 3); run(st, 2500, [use(0, leer)]);
+    place(u, 28, 13); run(st, 2500, [use(0, leer)]);
     assert.equal(u.thing, null);
   }
   assert.deepEqual([pyr.count, st.objective.done], [3, 4]);
   place(u, 3, 30);
   const re = run(st, 90_000).find(e => e.type === 'reset');
   assert.ok(re && st.enemies[re.enemy] === christian && m.lines.christian.reset.includes(re.say), re?.say);
-  assert.deepEqual([pyr.count, st.objective.done], [0, 1]);
-  // Hildegard: dritte Verwarnung = zurück zum Speicherpunkt, Erledigtes bleibt
+  assert.deepEqual([pyr.count, st.objective.done], [0, 4], 'die Pyramide steht wieder, die Dosen im Leergut zählen trotzdem');
+  // Hildegard hält auf; auch beim dritten Mal bleibt man, wo man ist, mit dem Wedel in der Hand
   const b = start('m04-keller', 0, ['micha']), v = b.units[0], hilde = who(b, 'hildegard');
   away(b);
   place(v, 3, 3); run(b, 2500, [use(0, objs(b, 'w')[0])]);
-  const cp = { ...b.cp };
   post(hilde, 30, 14, 180);
-  const log = {};
-  for (let t = 0; t < 120_000 && !b.thrown; t += 50) { if (!v.held && !v.path.length && Math.hypot(v.x - 26.5, v.y - 14.5) > 1) tick(b, 0, [{ type: 'move', unit: 0, to: { x: 26.5, y: 14.5 } }]); for (const e of tick(b, 50)) log[e.type] = (log[e.type] || 0) + 1; }
-  assert.deepEqual([b.thrown, log.talk], [1, 3]);
-  assert.ok(Math.hypot(v.x - cp.x, v.y - cp.y) < 0.01 && v.thing === 'wedel', 'am Putzschrank, den Wedel noch in der Hand');
+  for (let t = 0; t < 120_000 && b.caught < 3; t += 50) { if (!v.held && !v.path.length && Math.hypot(v.x - 26.5, v.y - 14.5) > 1) tick(b, 0, [{ type: 'move', unit: 0, to: { x: 26.5, y: 14.5 } }]); tick(b, 50); }
+  assert.deepEqual([b.caught, b.thrown, v.thing], [3, 0, 'wedel']);
   assert.ok(m.lines.hildegard.talk.some(l => /Handschuh/.test(l)) && /Handschuh/.test(m.texts.success));
 });
 
@@ -430,9 +430,10 @@ test('m04 Texte: Sprüche im Ton der Personen, Stefan sagt nichts über Viktors 
   assert.match(JSON.stringify(M['m04-lueften'].lines.viktor), /ausdiskutieren/);
   assert.match(JSON.stringify(M['m04-osterfeuer'].texts), /Naturschutzgebiet/);
   assert.match(JSON.stringify(M['m04-keller'].lines.christian), /Deutschen Bank/);
-  // Hinweise nennen die Zahlen, die auch gelten
-  assert.match(M['m04-osterfeuer'].hint, /nach 6 s/); assert.equal(M['m04-osterfeuer'].fire.spread, 6000);
-  assert.match(M['m04-osterfeuer'].hint, /Mindestens 21 Bäume/); assert.match(M['m04-osterfeuer'].hint, /10\.000 Sats/);
-  assert.match(M['m04-lueften'].hint, /30 Sekunden/);
-  assert.match(M['m04-eierversteck'].hint, /einer Minute/);
+  // Aufgabe und Regeln nennen die Zahlen, die auch gelten
+  const regeln = id => [M[id].hint, ...M[id].tipps.map(t => t.sagt)].join(' ');
+  assert.match(regeln('m04-osterfeuer'), /nach 6 s/); assert.equal(M['m04-osterfeuer'].fire.spread, 6000);
+  assert.match(M['m04-osterfeuer'].hint, /21 Bäume/); assert.match(M['m04-osterfeuer'].hint, /10\.000 Sats/);
+  assert.match(regeln('m04-lueften'), /45 Sekunden/);
+  assert.match(regeln('m04-eierversteck'), /einer Minute/);
 });
