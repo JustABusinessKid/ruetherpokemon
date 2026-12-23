@@ -55,7 +55,7 @@ function abdruck(links, w) {
   bilder.set(k, cv);
   return cv;
 }
-export function malSpur(g, pts, { TILE, t }) {
+export function malSpur(g, pts, { TILE, t, dunkel = false }) {
   if (pts.length < 2) return;
   const a0 = g.globalAlpha, welle = (t / 95) % 22;
   for (const s of tritte(pts)) {
@@ -63,6 +63,9 @@ export function malSpur(g, pts, { TILE, t }) {
     const im = abdruck(s.links, s.w); if (!im) return;
     const n = s.weg / SCHRITT, d = Math.abs(n - welle), hell = Math.max(0, 1 - d / 2.5); // eine Welle läuft vom Rüther zum Ziel
     g.globalAlpha = a0 * (0.78 + 0.22 * hell) * Math.min(1, (WEIT - s.weg) / AUS) * Math.min(1, (s.weg - 0.5) / 0.6 + 0.2);
+    // >>> jahr:m11-blackout-a  Warum: Auf Schwarz wirkten die Abdrücke wie aufgeklebt. dunkel: Jeder Tritt glimmt und legt etwas Licht auf den Boden
+    if (dunkel) { const b = g.globalAlpha, x = Math.round(s.x * TILE), y = Math.round(s.y * TILE); g.fillStyle = '#F2B92E'; for (const [r, k] of [[17, 0.07], [11, 0.12]]) { g.globalAlpha = b * k * (1 + hell); g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); } g.globalAlpha = b; }
+    // <<<
     g.drawImage(im, Math.round(s.x * TILE - 15), Math.round(s.y * TILE - 15 - hell * 2));
   }
   g.globalAlpha = a0;
