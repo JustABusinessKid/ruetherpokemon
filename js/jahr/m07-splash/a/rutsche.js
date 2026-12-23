@@ -2,7 +2,8 @@
 // Heringe aus Hildegards Garage (g) → Abschnitte a, b, c, d. Die Nachbarn parken drauf: einer dreht seine Runde und stellt sich auf
 // jeden festen Abschnitt, an dem er vorbeikommt (resets), einer wäscht sein Auto genau an einem Abschnitt (blocker). Wege, ihn
 // loszuwerden: Türklingel (lockt weg), Halteverbotsschild vom Anhänger an den Laternenmast (vertreibt alle Dauerparker).
-import { plan, A, BASIS } from './bau.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { plan, A, BASIS, stellen, holBring, besetzt } from './bau.js';
 
 // Die Hüttenbergstraße von oben (Hildegards Haus, Nr. 55) nach unten: Fahrbahn mit der Plane in der Mitte, Gehwege, Vorgärten,
 // links und rechts je fünf Häuser. Auch das Finale spielt hier.
@@ -20,11 +21,32 @@ export function strasse() {
     .put('~', [9, 12], [20, 22], [9, 39], [20, 43]);                                                          // Mülltonnen
 }
 
+// Was gerade dran ist: Heringe an freie Abschnitte. Bleibt nur der besetzte übrig, geht es um den Dauerparker: Schild, oder die Klingel,
+// wenn alle die Hände voll haben.
+const WO = { a: 'vor Nummer 51', b: 'an der Einfahrt', c: 'in der Kurve', d: 'ganz unten' };
+const heringe = holBring('g', 'hering', 'abcd', (st, o) => !o.done && !besetzt(st, o));
+function naechstes(st) {
+  const l = heringe(st);
+  if (l.length || !stellen(st, 'abcd').some(o => besetzt(st, o))) return l;
+  if (st.units.some(u => u.thing === 'schild')) return stellen(st, 'h');
+  const leer = st.units.find(u => !u.thing);
+  return leer ? stellen(st, 'v').map(o => ({ ...o, wer: leer.i })) : stellen(st, 'q');
+}
+const zeile = (st, z) => ({ g: 'Heringe holen: Garage, oben links', v: 'Halteverbot holen: Anhänger, oben rechts', h: 'Schild aufhängen: Laterne in der Mitte', q: 'Weglocken: Türklingel nebenan' })[z?.ch]
+  || (z ? `${z.free ? 'Zugeparkt, neu festmachen' : 'Plane festmachen'}: ${WO[z.ch]}` : 'Plane festmachen: vier Stellen');
+
 export const rutsche = {
   ...BASIS, id: 'm07-rutsche', name: 'Die Rutsche', place: 'Hüttenbergstraße, Hagen', theme: 'm07-strasse',
   objective: { type: 'do', label: 'Alle vier Abschnitte gleichzeitig festmachen', art: A('q-anker') },
-  intro: 'Hildegard hat den Hagener Summer Splash ausgerufen: die Hüttenbergstraße runter als Wasserrutsche, ganz Hagen ist eingeladen. Eine Genehmigung gibt es nicht, eine Plane schon. Hildegard und Micha machen sie an vier Stellen fest. Die Nachbarn sehen das anders: Wo eine Plane liegt, ist für sie immer noch ein Parkplatz.',
-  hint: 'Heringe gibt es in Hildegards Garage oben links, jeder trägt einen Satz. Alle vier Abschnitte müssen gleichzeitig halten: Der Nachbar auf seiner Runde stellt sich auf jeden festen Abschnitt, an dem er vorbeikommt. Ein zugeparkter Abschnitt braucht keinen neuen Hering, nur noch einmal Hand anlegen. Wo einer sein Auto wäscht, ist besetzt: Die Türklingel lockt ihn weg, ein Halteverbotsschild vom Anhänger oben rechts am Laternenmast vertreibt ihn ganz.',
+  regie: fuehrung({ schritte: [{ text: zeile, ziele: naechstes, fertig: st => stellen(st, 'abcd').every(o => o.done) }] }),
+  intro: 'Hildegard macht aus der Hüttenbergstraße eine Wasserrutsche, ganz Hagen ist eingeladen. Eine Genehmigung gibt es nicht, eine Plane schon. Für die Nachbarn ist sie nur ein neuer Parkplatz.',
+  hint: 'Macht die Plane an vier Stellen mit Heringen fest. Die goldene Spur zeigt, was als Nächstes dran ist.',
+  tipps: [
+    { id: 'tragen', sagt: 'Jeder trägt einen Satz Heringe, einer reicht für einen Abschnitt. Zu zweit geht es doppelt so schnell.', wann: { hand: 'hering' } },
+    { id: 'zurueck', sagt: 'Der Nachbar hat auf der Plane geparkt. Noch einmal festmachen, neue Heringe braucht es dafür nicht.', wann: { wenn: st => st.objs.find(o => o.free && !o.done) } },
+    { id: 'besetzt', sagt: 'Hier steht einer und geht nicht weg. Das Halteverbot vom Anhänger vertreibt ihn, die Türklingel lockt ihn kurz weg.', wann: { wenn: st => stellen(st, 'bc').find(o => besetzt(st, o) && st.units.some(u => Math.hypot(u.x - o.x, u.y - o.y) < 6)) } },
+    { id: 'kegel', sagt: 'Wer in einen Blickkegel läuft, wird festgequatscht. Das kostet Zeit, sonst nichts.', wann: { erwischt: 1 } },
+  ],
   texts: {
     success: 'Vier Abschnitte, eine Plane, kein einziges Auto. Hildegard dreht den Hahn auf: „Junge, das läuft!“ Micha rutscht Probe und ist nach zwei Metern wieder raus, weil das Handy vibriert hat.',
     fail: 'Die Plane liegt lose in der Kurve, und obendrauf steht ein Kombi.',
@@ -59,16 +81,15 @@ export const rutsche = {
       id: 'waschtag', name: 'Samstag, Waschtag', desc: 'An der Einfahrt wäscht einer seinen Kombi und rührt sich nicht vom Fleck. Sein Nachbar läuft die Straße ab und sucht einen Parkplatz, den er schon hat. Am Gartenzaun steht die Nachbarin, gegenüber ein Dackel.',
       enemies: [
         { type: 'm07-nachbar', at: [18, 20], dir: 180, look: [180, 90], blocker: true, lines: { talk: ['Ich wasch hier mein Auto. Jeden Samstag. Seit es Samstage gibt.', 'Erst einschäumen, dann abledern. Da stört die Plane.'] } },
-        { type: 'm07-nachbar', at: [11, 6], dir: 90, resets: true, patrol: [[11, 6, 2000], [11, 45, 2000], [18, 45, 2000], [18, 6, 2000]] },
+        { type: 'm07-nachbar', at: [11, 6], dir: 90, resets: true, resetMax: 3, patrol: [[11, 6, 2000], [11, 45, 2000], [18, 45, 2000], [18, 6, 2000]] },
         { type: 'tante', at: [7, 24], dir: 0, look: [0, 315, 45] },
         { type: 'dackel', at: [22, 33], dir: 270, patrol: [[22, 33, 2500], [22, 29, 2500]] },
       ],
     }, {
-      id: 'feierabend', name: 'Feierabendverkehr', desc: 'Alle kommen nach Hause und wollen auf ihren Platz. In der Kurve lädt einer Getränkekisten aus, der Nachbar dreht seine Runde heute andersherum, und oben auf dem Gehweg steht noch einer und guckt.',
+      id: 'feierabend', name: 'Feierabendverkehr', desc: 'Alle kommen nach Hause und wollen auf ihren Platz. In der Kurve lädt einer Getränkekisten aus, der Nachbar dreht seine Runde heute andersherum, und die Nachbarin am Zaun guckt zu.',
       enemies: [
         { type: 'm07-nachbar', at: [11, 30], dir: 0, look: [0, 270], blocker: true, lines: { talk: ['Ich lad hier nur kurz aus. Zwölf Kisten.', 'Die Kurve ist mein Stellplatz. Steht im Mietvertrag. Glaub ich.'] } },
-        { type: 'm07-nachbar', at: [18, 6], dir: 90, resets: true, patrol: [[18, 6, 2000], [18, 45, 2000], [11, 45, 2000], [11, 6, 2000]] },
-        { type: 'm07-nachbar', at: [20, 5], dir: 90, patrol: [[20, 5, 3000, 180], [20, 20, 3000, 180]] },
+        { type: 'm07-nachbar', at: [18, 6], dir: 90, resets: true, resetMax: 3, patrol: [[18, 6, 2000], [18, 45, 2000], [11, 45, 2000], [11, 6, 2000]] },
         { type: 'tante', at: [22, 12], dir: 180, look: [180, 135, 225] },
         { type: 'dackel', at: [8, 40], dir: 270, patrol: [[8, 40, 2500], [8, 33, 2500]] },
       ],
