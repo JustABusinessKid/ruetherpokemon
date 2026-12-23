@@ -8,6 +8,8 @@ import { monat } from '../../js/jahr/index.js';
 import { createQuest, tick } from '../../js/quest/engine.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
+import { voraus } from '../../js/jahr/m07-splash/a/nass.js';
+import { spieleNachAnzeige } from '../anzeige.mjs';
 import { RUTSCHZEIT } from '../../js/jahr/m07-splash/a/splash.js';
 
 const M = Object.fromEntries(monat('m07-splash').a.missions.map(m => [m.id, m]));
@@ -155,7 +157,7 @@ function nassBot(st, route) {
     const [x, y, ch, len] = route[i], cmds = [];
     if (Math.floor(u.x) === x && Math.floor(u.y) === y && !u.path.length) { i++; continue; }
     if (idle(u) && st.time - last >= 300 && (!ch || frei(ch, len))) { cmds.push(move(x, y)); last = st.time; }
-    schritt(st, cmds, log, e => { if (e.type === 'thrown') i = 0; });
+    schritt(st, cmds, log);
   }
   warte(st, 2000, log);
   return log;
@@ -173,15 +175,15 @@ test('m07-nass: Viktor kommt trocken vom Bahnhof zum PC Sale, in beiden Variante
 });
 test('m07-nass: im Kreis einer Bande füllt sich die Nass-Leiste nur, solange gespritzt wird; voll = gescheitert mit eigenem Text; die Leiste trocknet', () => {
   const st = start('m07-nass'), u = st.units[0], b = obj(st, '0'), Z = st.legend['0'].zone;
-  assert.deepEqual([b.x, b.y, Z.offset, st.objs.filter(o => st.legend[o.ch]?.zone?.meter === 0.5).length], [8, 32, 0, 10]);
+  assert.deepEqual([b.x, b.y, Z.offset, st.objs.filter(o => st.legend[o.ch]?.zone?.meter === 0.35).length], [8, 32, 0, 10]);
   setze(st, u, 8, 34); u.immuneUntil = 1e9;
   warte(st, Z.a - 100);
   assert.equal(st.meter, 0, 'beim Pumpen bleibt er trocken');
   warte(st, 1000);
-  assert.ok(st.meter > 0.3 && st.meter < 0.6, `eine Sekunde Strahl: ${st.meter}`);
+  assert.ok(st.meter > 0.25 && st.meter < 0.4, `eine Sekunde Strahl: ${st.meter}`);
   setze(st, u, 8, 38);
   const nass = st.meter; warte(st, 10_000);
-  assert.ok(st.meter < nass && st.meter > nass - 0.2, 'trocknet langsam');
+  assert.ok(st.meter < nass && st.meter > nass - 0.25, 'trocknet langsam');
   setze(st, u, 8, 34);
   let ende = null; while (!st.over) for (const e of tick(st, T, [])) if (e.type === 'end') ende = e;
   assert.deepEqual([ende.result, ende.reason], ['fail', 'meter']);
@@ -189,25 +191,27 @@ test('m07-nass: im Kreis einer Bande füllt sich die Nass-Leiste nur, solange ge
   // der Rasensprenger im Volkspark ebenso, nur schwächer
   const p = start('m07-nass'), s = obj(p, 's'); setze(p, p.units[0], s.x + 1, s.y); p.units[0].immuneUntil = 1e9;
   warte(p, 7000);
-  assert.ok(p.meter > 0.5 && !p.over);
+  assert.ok(p.meter > 0.5 && p.meter < 1 && !p.over);
 });
-test('m07-nass: der dritte Treffer wirft Viktor zum letzten Unterstand zurück, die Verfolger kommen erst nach ihrer Startzeit', () => {
+test('m07-nass: ein Treffer hält kurz auf und macht etwas nass, wirft aber nie zurück und lässt nie allein scheitern; unter dem Dach trocknet Viktor ab; der Verfolger kommt erst nach seiner Startzeit', () => {
   const st = start('m07-nass'), u = st.units[0], halt = objs(st, 'u').find(o => o.x === 14), log = {};
   const jaeger = st.enemies.filter(e => e.opt.stalks);
-  assert.deepEqual(jaeger.map(e => e.opt.start), [30_000, 55_000]);
-  setze(st, u, 14, 43);
-  assert.ok(bis(st, () => use(halt), () => halt.count === 1, log, 5000));
-  assert.ok(st.cp && Math.hypot(st.cp.x - 14.5, st.cp.y - 43.5) < 1.5, 'Speicherpunkt an der Bushaltestelle');
-  warte(st, 29_000 - st.time, log);
-  assert.deepEqual(jaeger.map(e => [e.x, e.y]), [[3.5, 44.5], [5.5, 44.5]], 'vor der Startzeit stehen sie');
-  // Viktor bleibt auf dem Schulhof stehen, mitten auf der Runde eines Kindes und im Weg der Verfolger: dreimal gestellt, dann zurück
+  assert.deepEqual(jaeger.map(e => e.opt.start), [45_000]);
+  warte(st, 44_000, log);
+  assert.deepEqual(jaeger.map(e => [e.x, e.y]), [[3.5, 44.5]], 'vor der Startzeit steht er');
+  // Viktor bleibt auf dem Schulhof stehen, mitten auf der Runde eines Kindes
   setze(st, u, 14, 36);
-  while (!st.over && st.thrown < 1 && st.time < 300_000) { if (!u.held && Math.floor(u.x) !== 14 && st.thrown < 1) setze(st, u, 14, 36); schritt(st, [], log); }
-  assert.equal(st.thrown, 1, 'nicht zurückgeworfen');
-  assert.ok(log.talk >= 3 && log.thrown === 1);
-  assert.ok(Math.hypot(u.x - st.cp.x, u.y - st.cp.y) < 0.01, 'steht wieder am Unterstand');
-  assert.equal(st.strikes, 0);
-  assert.equal(st.over, false, 'Treffer allein lassen die Mission nicht scheitern');
+  while (!st.over && st.caught < 8 && st.time < 400_000) schritt(st, [], log);
+  assert.ok(st.caught === 8 && !st.over && st.thrown === 0 && !st.mission.strikes);
+  assert.ok(Math.hypot(u.x - 14.5, u.y - 36.5) < 0.1, 'er steht noch, wo er stand');
+  assert.ok(st.meter > 0.2 && st.meter <= 0.9, `nass ${st.meter}`);
+  u.immuneUntil = 1e9;
+  assert.ok(bis(st, () => use(halt), () => halt.count === 1, log, 20_000));
+  assert.ok(st.meter < 0.01, 'trocken');
+});
+test('m07-nass: Wer an jedem Kreis wartet, solange es oben steht, bleibt fast trocken', () => {
+  const m = M['m07-nass'], tu = max => st => { max.v = Math.max(max.v, st.meter); const u = st.units[0], v = voraus(st); return /warten/.test(m.regie.auftrag(st)) && Math.hypot(v.o.x + 0.5 - u.x, v.o.y + 0.5 - u.y) < 3.6 ? { type: 'stop', unit: 0 } : null; };
+  for (const variante of [0, 1]) for (const seed of [1, 2, 3]) { const max = { v: 0 }, { st } = spieleNachAnzeige(m, { seed, variante, tu: tu(max) }); assert.equal(st.result, 'success'); assert.ok(max.v < 0.75 && st.time < 120_000, `${variante}/${seed}: nass ${max.v}, ${st.time} ms`); }
 });
 
 // ---------- 4 Die Bierdusche ----------
@@ -215,7 +219,7 @@ function bierBot(st, zuLange = false) {
   const u = st.units[0], x = obj(st, 'x'), quellen = ['u', 'q', 'v'].map(c => obj(st, c)), log = {}; let last = -1e9;
   while (!st.over && st.time < 600_000 && !(zuLange && log.bang)) {
     const cmds = [];
-    if (idle(u) && st.time - last >= 1000) { last = st.time; cmds.push(u.thing === 'bier' ? use(x) : use(naechstes(u, quellen))); }
+    if (idle(u) && st.time - last >= 1000) { last = st.time; cmds.push(u.thing === 'bier' ? use(x) : use(naechstes(u, quellen.filter(o => !o.done)))); }
     let weg = false;
     schritt(st, cmds, log, e => { if (e.type === 'holdReady') weg = true; });
     if (weg && !zuLange) schritt(st, [move(x.x, x.y + 2)], log);   // Druck steht: sofort weg, dann zählt es
@@ -244,12 +248,12 @@ test('m07-bierdusche: wer an der Kanone zu lange pumpt, dem fliegt das Pack um d
   assert.equal(st.legend.x.hold.text, 'ÜBERDRUCK!');
   // Hildegard nimmt ab, was er trägt; das Pack liegt danach wieder an seiner Quelle (die ist unerschöpflich)
   const b = start('m07-bierdusche'), h = b.enemies.find(e => e.type === 'hildegard'), l = {};
-  assert.ok(h.opt.confiscate && h.opt.always);
+  assert.ok(h.opt.confiscate && !h.opt.always, 'ohne Bier lässt sie ihn in Ruhe');
   assert.ok(bis(b, () => use(obj(b, 'u')), () => b.units[0].thing === 'bier', l));
   setze(b, b.units[0], 24, 14);   // auf der Terrasse, vor ihrer Nase
   warte(b, 8000, l);
   assert.ok(l.took >= 1 && b.units[0].thing === null, 'das Bier ist weg');
-  assert.equal(b.strikes, 1);
+  assert.equal(b.thrown, 0);
 });
 
 // ---------- 5 Aqua-Kieser ----------

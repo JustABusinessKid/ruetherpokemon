@@ -43,7 +43,7 @@ export const rutsche = {
   hint: 'Macht die Plane an vier Stellen mit Heringen fest. Die goldene Spur zeigt, was als Nächstes dran ist.',
   tipps: [
     { id: 'tragen', sagt: 'Jeder trägt einen Satz Heringe, einer reicht für einen Abschnitt. Zu zweit geht es doppelt so schnell.', wann: { hand: 'hering' } },
-    { id: 'zurueck', sagt: 'Der Nachbar hat auf der Plane geparkt. Noch einmal festmachen, neue Heringe braucht es dafür nicht.', wann: { wenn: st => st.objs.find(o => o.free && !o.done) } },
+    { id: 'wieder', sagt: 'Der Nachbar hat auf der Plane geparkt. Noch einmal festmachen, neue Heringe braucht es dafür nicht.', wann: { wenn: st => st.objs.find(o => o.free && !o.done) } },
     { id: 'besetzt', sagt: 'Hier steht einer und geht nicht weg. Das Halteverbot vom Anhänger vertreibt ihn, die Türklingel lockt ihn kurz weg.', wann: { wenn: st => stellen(st, 'bc').find(o => besetzt(st, o) && st.units.some(u => Math.hypot(u.x - o.x, u.y - o.y) < 6)) } },
     { id: 'kegel', sagt: 'Wer in einen Blickkegel läuft, wird festgequatscht. Das kostet Zeit, sonst nichts.', wann: { erwischt: 1 } },
   ],
