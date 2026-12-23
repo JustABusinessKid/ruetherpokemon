@@ -414,7 +414,7 @@ export function tageswechsel(s, k, tage) {
   } else for (const [id, G] of REG.groessen) s.werte[id] = G.start || 0;
   s.heute = { max: { ...s.werte }, n: {} }; s.zust = {};
   // Tagesmerker verfallen, Merker für immer (IMMER) bleiben. Die des Rahmens (Gespräch, nah, Zustand, Handtuch) zählen nur am selben Tag, die der Pakete dürfen als Datum gelesen werden
-  for (const key of Object.keys(s.einmal)) if (s.einmal[key] < k.l.tag - (/^(r|nah|z|ab):/.test(key) ? 0 : 14)) delete s.einmal[key];
+  for (const key of Object.keys(s.einmal)) if (s.einmal[key] < k.l.tag - (/^(r|nah|z|ab|ruf):/.test(key) ? 0 : 14)) delete s.einmal[key];
   for (const key of Object.keys(s.plaetze)) if (!(s.plaetze[key] > k.l.ms)) delete s.plaetze[key];
   melde('tag', k);
 }

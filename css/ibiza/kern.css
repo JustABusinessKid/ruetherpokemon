@@ -150,3 +150,4 @@
 .iw-phase.los { padding: 0 5px; color: var(--paper); background: var(--red); }
 /* Toasts der App (Mission geschafft, Sats) lagen in der Welt über Knopfleiste und Blatt: dort erscheinen sie unter der Meldung */
 body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
+.iw-anruf { padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); }

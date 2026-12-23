@@ -14,7 +14,7 @@ export const vorfaelle = [
   { id: 'ankunft-bierhandel', wer: 'vor', sagt: 'Er schaut auf eure Tasche. „Für ein Dosenbier hab ich hier nie gestanden.“', wahl: [
     { text: 'Ein Dosenbier geben', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Ihr habt keins. Schade.', wirkung: { schlange: 1, ruf: { englaender: 1 } }, sagt: 'Zisch. Er tritt zur Seite, ihr tretet vor. So einfach ist Diplomatie.' },
     { text: 'Wir warten lieber', sagt: '„Respekt“, sagt er und wartet auch.' }] },
-  { id: 'ankunft-muenze', name: 'Auf dem Boden', sagt: 'Zwischen den Füßen der Schlange glänzt etwas. Bisher hat es nur ihr gesehen.', wahl: [
+  { id: 'ankunft-muenze', name: 'Auf dem Boden', ruft: '(schaut auf den Boden)', sagt: 'Zwischen den Füßen der Schlange glänzt etwas. Bisher hat es nur ihr gesehen.', wahl: [
     { text: 'Fuß drauf', wirkung: { sats: 60, laune: 2 }, sagt: 'Ihr bückt euch, um „den Schuh zu binden“. Bei Flipflops. Keiner fragt.' },
     { text: 'Laut fragen, wem das gehört', wirkung: { ruf: { personal: 2, englaender: 1 }, laune: 2 }, sagt: 'Elf Leute melden sich. Der Kellner nimmt es an sich und merkt sich euer Gesicht. Im Guten.' }] },
   { id: 'ankunft-mutterblick', wer: 'vor', wenn: { team: 'hildegard' }, sagt: '„Entschuldigung, gehört die Dame zu Ihnen? Sie schaut mich an.“', wahl: [

@@ -51,7 +51,8 @@ test('Stören: es klappt oder zwei Saaldiener bringen einen hinaus; in der Lobby
   assert.ok(v.u.y > 12 && T.welt.stand.ruf.personal < 0, 'im Foyer abgesetzt'); T.welt.zu();
   const L = frisch(); L.e.save = JSON.parse(JSON.stringify(T.e.save)); const l = L.view('lobby-palace', 20, 20); L.welt.stelle({ zeit: '14:00', tag: 'do' }); L.vor(1);
   const p = F.stand(L.welt.figuren, F.figur(L.welt.figuren, 'familie-moshe'), L.welt.lage); assert.ok(p.karte === 'lobby-palace');
-  l.u.x = p.x + 1.5; l.u.y = p.y + 1; laufe(L, 3);
+  l.u.x = p.x + 1.5; l.u.y = p.y + 1; laufe(L, 3); assert.ok(!L.welt.blatt && !L.welt.anliegen, 'nicht gleich nach dem Kartenwechsel'); for (let i = 0; i < 20 && !L.welt.anliegen; i++) { const q = F.stand(L.welt.figuren, F.figur(L.welt.figuren, 'familie-moshe'), L.welt.lage); l.u.x = q.x + 1.5; l.u.y = q.y + 1; laufe(L, 1); }
+  assert.ok(!L.welt.blatt && L.welt.blasen.some(b => /Wir kennen uns/.test(b.text)), 'er ruft, ein Blatt geht nicht auf'); L.welt.antworten();
   assert.ok(L.welt.blatt?.art === 'rede' && /Zwischenruf/.test(L.welt.blatt.text), `Moshe in der Lobby: ${L.welt.blatt?.text}`);
   assert.equal(L.welt.stand.zaehler.erwischt || 0, 0, 'angesprochen ist nicht erwischt'); waehle(L, 'Nie im Leben'); L.welt.zu(); laufe(L, 50);
   assert.equal(L.welt.blatt, null, 'einmal am Tag'); assert.equal(L.welt.stand.merk['familie-moshe'].stoerer, 0);

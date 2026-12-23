@@ -76,7 +76,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
       if (rng() < 0.06) setWetter(w(wetter));
       const wache0 = S().zaehler.erwischt || 0;
       if (geh(w(BESUCH))) {
-        zeit(1.5); folge(); if (T.welt.blatt) { Z.wachen += (S().zaehler.erwischt || 0) - wache0; blatt(); }
+        zeit(1.5); folge(); if (T.welt.anliegen) { Z.anliegen = (Z.anliegen || 0) + 1; assert.ok(!T.welt.blatt || T.welt.blatt.art === 'akt', 'ungefragt geht kein Blatt auf'); if (rng() < 0.6) T.welt.antworten(); else zeit(15); } if (T.welt.blatt) { Z.wachen += (S().zaehler.erwischt || 0) - wache0; blatt(); }
         const u = v.st.units[0];
         if (malen) { v.ebene.male('boden', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('figuren', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('oben', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.male('ganz-oben', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); v.ebene.schirm(fakeG(), 390, 800); }
         const l = nah();

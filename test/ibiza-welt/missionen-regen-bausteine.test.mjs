@@ -240,6 +240,7 @@ test('Abreise: Kette der vier Abschnitte, 12.000 Sats am Ende, Rückblick öffne
   for (const id of kette.slice(1)) assert.ok(start(id).at && start(id).karte, `${id}: Stelle zum Weitermachen`);
   const X = WETTER('schoen'); X.view('dach-lobby', 12, 20); X.welt.stand.zaehler.bestellt = 7; X.welt.stand.zaehler.erwischt = 2;
   const s0 = X.e.sats; X.welt.missionEnde('missionen-abreise-4', { result: 'success' }); assert.equal(X.e.sats, s0 + 12_000);
+  X.e.t += 50; X.welt.takt(50); assert.equal(X.welt.blatt, null, 'nicht gleich nach dem Kartenwechsel'); X.e.t += 8000; X.welt.takt(8000);
   const seiten = []; for (let i = 0; i < 12; i++) { X.e.t += 50; X.welt.takt(50); if (X.welt.blatt) { seiten.push(X.welt.blatt); X.welt.zu(); } }
   assert.deepEqual(seiten.map(b => b.gesicht).filter(Boolean), ['hildegard', 'christian', 'micha', 'ramona', 'viktor']); assert.equal(seiten.length, danach.length);
   assert.match(seiten[0].text, /2 Mal/); assert.match(seiten[1].text, /7 Mal bestellt/);

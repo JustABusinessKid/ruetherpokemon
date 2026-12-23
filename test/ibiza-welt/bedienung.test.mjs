@@ -104,14 +104,14 @@ test('Jeder Ort auf dem Plan und jede Haltestelle ist zu Fuß erreichbar', () =>
 test('Schlange: „Warten“ lässt die Zeit laufen, dazwischen passiert etwas, das den Platz ändert', () => {
   const T = spiel({ ort: 'la-sal-terrasse', zeit: '18:20', rng: () => 0.3 }); T.welt.starteAkt('gastro-anstehen'); T.vor2(1);
   assert.ok(T.welt.akt?.vorne > 0, `${T.welt.akt?.vorne} vor uns`); const min = T.welt.lage.min, t = T.e.t; T.welt.aktKnopf('schnell');
-  let faelle = 0; for (let i = 0; i < 160 && T.welt.akt; i++) { T.vor2(0.5); if (T.welt.blatt?.art === 'rede' && T.welt.akt) { faelle++; const j = T.welt.blatt.wahl.findIndex(o => !o.aus); if (j >= 0) T.welt.waehle(j); else T.welt.weiter(); if (T.welt.blatt?.art === 'rede') T.welt.weiter(); } }
+  let faelle = 0; for (let i = 0; i < 160 && T.welt.akt; i++) { T.vor2(0.5); assert.ok(T.welt.blatt?.art !== 'rede', 'nichts öffnet sich von selbst'); if (T.welt.anliegen) T.welt.antworten(); if (T.welt.blatt?.art === 'rede' && T.welt.akt) { faelle++; const j = T.welt.blatt.wahl.findIndex(o => !o.aus); if (j >= 0) T.welt.waehle(j); else T.welt.weiter(); if (T.welt.blatt?.art === 'rede') T.welt.weiter(); } }
   assert.ok(!T.welt.akt, 'dran'); assert.ok(faelle >= 1 && faelle <= 3, `${faelle} Vorfälle`); assert.ok(T.welt.lage.min - min > (T.e.t - t) / 5000 * 3, 'schneller als die Uhr');
 });
 test('Vorfälle verschieben den Platz wirklich: vorlassen kostet einen, ein Dosenbier bringt einen', () => {
   const T = spiel({ ort: 'la-sal-terrasse', zeit: '18:20' }); T.welt.starteAkt('gastro-anstehen'); T.vor2(1); const v = () => { T.welt.figuren.schlangen.get('gastro-la-sal').pos = null; return F.gastStand(T.welt.figuren, T.welt.lage).vorne; }, a = v(); assert.ok(a >= 2);
   T.welt.tun({ wirkung: { schlange: 1 } }); const vor = v(); assert.ok(vor < a, `${a} → ${vor}`); T.welt.tun({ wirkung: { schlange: -1 } }); assert.ok(v() > vor, 'wieder zurück');
   const H = spiel({ ort: 'la-sal-terrasse', zeit: '05:50' }); H.welt.starteAkt('gastro-anstehen'); H.vor2(1); assert.equal(F.nachbarn(H.welt.figuren, H.welt.lage).vor?.def.id, 'familie-hildegard'); H.welt.aktKnopf('schnell');
-  for (let i = 0; i < 40 && H.welt.blatt?.art !== 'rede'; i++) H.vor2(0.5); assert.equal(H.welt.blatt.name, 'Hildegard'); assert.match(H.welt.blatt.text, /Ihr seid spät/, 'Bekannte sagen nur, was zu ihnen gehört');
+  for (let i = 0; i < 40 && !H.welt.anliegen; i++) H.vor2(0.5); assert.ok(H.welt.blatt.art === 'akt' && H.welt.blatt.anruf.name === 'Hildegard', 'im Blatt der Schlange steht, wer etwas will'); H.welt.antworten(); assert.equal(H.welt.blatt.name, 'Hildegard'); assert.match(H.welt.blatt.text, /Ihr seid spät/, 'Bekannte sagen nur, was zu ihnen gehört');
   assert.ok(REG.vorfaelle.length >= 6 && REG.vorfaelle.every(x => x.sagt && x.wahl.length >= 2));
 });
 test('Warten bis zum Programmpunkt: die Gruppe sitzt, die eigene Uhr ist danach voraus, läuft nie zurück und trifft nach einer Pause die gemeinsame', () => {
