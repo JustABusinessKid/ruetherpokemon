@@ -90,11 +90,11 @@ const hand = (st, z) => {
   return z?.wurf ? { type: 'throw', unit: u.i, to: mid(z) } : null;
 };
 // Obergrenzen je Tür: [Sekunden, erwischt]. Der Spieler wartet nie auf eine Lücke, er läuft einfach los.
-const GRENZE = { default: [65, 4], 4: [100, 3], 3: [75, 6], 8: [75, 6], 17: [50, 6], 19: [90, 4] };
+const GRENZE = { default: [65, 4], 4: [100, 3], 3: [75, 6], 8: [75, 6], 17: [50, 6], 18: [65, 6], 19: [90, 4] };
 TUEREN.forEach((id, i) => {
-  test(`${id} „${Q[id].name}“ (${Q[id].place}): nur nach der Anzeige zu schaffen, jede Variante, allein und zu zweit`, () => {
+  test(`${id} „${Q[id].name}“ (${Q[id].place}): nur nach der Anzeige zu schaffen, jede Variante, allein, zu zweit und zu dritt`, () => {
     const m = Q[id], [maxS, maxE] = GRENZE[i + 1] || GRENZE.default, out = [];
-    m.layouts[0].variants.forEach((V, variante) => { for (const team of m.solo ? [[m.solo]] : [['christian', 'hildegard'], ['micha']]) for (const seed of [1, 7, 11]) {
+    m.layouts[0].variants.forEach((V, variante) => { for (const team of m.solo ? [[m.solo]] : [['christian', 'hildegard'], ['micha'], ['christian', 'hildegard', 'micha']]) for (const seed of [1, 7, 11]) {
       const { st, auftraege } = spieleNachAnzeige(m, { variante, seed, team, tu: hand, max: 300_000 }), wo = `${id}/${V.id} ${team} Seed ${seed}`, s = Math.round(st.time / 1000);
       assert.deepEqual([st.result, st.reason], ['success', 'goal'], `${wo}: ${st.result} ${st.reason} nach ${s} s, ${auftraege.join(' > ')}`);
       assert.ok(s <= maxS && st.caught <= maxE, `${wo}: ${s} s, ${st.caught}-mal erwischt`);
@@ -205,7 +205,7 @@ test('Tür 13 (Grillplatz): solange Vater Rubbert am Grill steht, ist er besetzt
 test('Tür 15 (Hüttenbergstraße): wer im Kreis der Schneekanone stehen bleibt, schneit ein', () => {
   const st = allein(start('m12-tuer-15')), u = st.units[0];
   setze(st, u, 6, 20);
-  const end = typ(lauf(st, 40_000), 'end')[0];
+  const end = typ(lauf(st, 80_000), 'end')[0];
   assert.deepEqual([end.result, end.reason, end.text], ['fail', 'meter', Q['m12-tuer-15'].texts.meter]);
   assert.equal(objs(st, '1').length + objs(st, '2').length + objs(st, '3').length + objs(st, '4').length, 4);
 });

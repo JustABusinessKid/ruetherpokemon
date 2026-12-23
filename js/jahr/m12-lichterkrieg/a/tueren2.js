@@ -124,7 +124,7 @@ tuer(14, { ruether: null }, {
 });
 
 // ---------- 15 · Juli · Hüttenbergstraße: Schneekanonen im Takt, Schnee-Leiste ----------
-const KANONE = offset => ({ art: art('schneekanone'), name: 'Schneekanone', n: 0, zone: { r: 1.8, a: 3500, b: 2500, offset, meter: 0.14, color: '#dde7ef' } });
+const KANONE = offset => ({ art: art('schneekanone'), name: 'Schneekanone', n: 0, zone: { r: 1.8, a: 3500, b: 2500, offset, meter: 0.11, color: '#dde7ef' } });
 const oben = (st, u) => st.zone.some(z => z.x === Math.floor(u.x) && z.y === Math.floor(u.y));
 tuer(15, { ruether: null }, {
   name: 'Die Rodelbahn', place: 'Hagen, Hüttenbergstraße', theme: 'm12-rodelbahn',
@@ -135,7 +135,7 @@ tuer(15, { ruether: null }, {
   hint: 'Alle müssen die Straße hinauf, an den Schneekanonen vorbei.',
   schritte: [{
     text: (st, z) => (!z ? 'Kurz warten: Die Schneekanone pustet' : st.units.some(u => oben(st, u)) ? 'Nachkommen: Oben fehlt noch jemand' : 'Hinauf zum Start: ganz oben'),
-    ziele: st => st.units.filter(u => !oben(st, u) && !st.objs.some(o => o.zoneOn && o.y < u.y && u.y - o.y < 5)).flatMap(u => st.zone.slice(2).map(z => ({ x: z.x, y: z.y, wer: u.i }))),
+    ziele: st => st.units.filter(u => !oben(st, u) && !st.objs.some(o => o.zoneOn && o.y < u.y && u.y - o.y < 5)).flatMap(u => st.zone.filter(z => !st.units.some(v => v !== u && Math.floor(v.x) === z.x && Math.floor(v.y) === z.y)).map(z => ({ x: z.x, y: z.y, wer: u.i }))), // nur freie Felder: Auf ein besetztes kommt der Letzte nie
     fertig: st => st.units.every(u => oben(st, u)),
   }],
   tipps: [{ sagt: 'Im weißen Kreis schneit man ein, solange die Kanone pustet. Kurz warten, bis der Kreis weg ist, dann durch.', wann: { nah: '1234', r: 4.5 } },

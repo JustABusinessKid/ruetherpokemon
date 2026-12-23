@@ -668,7 +668,9 @@ tuer(12, { ruether: 'christian' }, {
     ziele(st) {
       const [m] = objekte(st, 'm'), [g] = objekte(st, 'g'), traeger = st.units.filter(u => u.thing === 'kette');
       if (st.units.some(u => u.busy?.obj === m.id) || !st.enemies.some(e => Math.hypot(e.x - m.x, e.y - m.y) < 6.5)) return traeger.map(u => ({ ...m, wer: u.i }));
-      return g.cdUntil > st.time ? traeger.map(u => ({ x: 10, y: 14, wer: u.i })) : [g];
+      if (!(g.cdUntil > st.time)) return [g];
+      const amSeil = st.units.filter(u => !u.held && Math.hypot(u.x - g.x, u.y - g.y) < 6); // wer geläutet hat, muss auch weg: Dorthin rennen gleich alle
+      return (amSeil.length ? amSeil : traeger).map(u => ({ x: 10, y: u.thing ? 14 : 16, wer: u.i }));
     },
   }],
   tipps: [{ sagt: 'Gleich läutet es, dann rennen alle hierher. Vorher weg, auf die andere Seite.', wann: { getan: 'g' } },
