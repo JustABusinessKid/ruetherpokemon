@@ -194,7 +194,16 @@ export function createWelt(env0) {
   // Einer aus der Gruppe sagt etwas (kurz nach der Figur, die ihn angesprochen hat)
   const spaeter = [];
   const sprich = x => { const i = v?.st.units.findIndex(u => u.id === x.wer) ?? -1; if (i >= 0) spaeter.push({ ab: echt + 1300, fn: () => v?.sagt(i, text(x.sagt, kx()), 3200) }); };
-  const AUFTRAG = { effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) tun(t, f); }, /* frei: nur, wenn gerade nichts offen ist; unterwegs erst bei der Ankunft */ schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
+  // Auf die Bühne: Einer verlässt seinen Sitz, die anderen bleiben sitzen; ist das Blatt zu, sitzt er wieder
+  function auftritt(x) {
+    const us = v?.st.units, s = stelle(x);
+    if (!us || !pose || !s || s.karte !== karteId) return;
+    const b = begehbar(s), i = Math.max(0, x.wer ? us.findIndex(u => u.id === x.wer) : 0);
+    pose.sitz ||= pose.pl; pose.pl = us.map((u, j) => (j === i ? { x: b.x, y: b.y, art: 'steht' } : pose.pl[j]?.art === 'steht' ? { ...(pose.sitz[Math.min(j, pose.sitz.length - 1)]) } : { x: u.x, y: u.y }));
+    haltePose();
+  }
+  const abtritt = () => { if (pose?.sitz) { pose.pl = pose.sitz; pose.sitz = null; haltePose(); } };
+  const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) tun(t, f); }, /* frei: nur, wenn gerade nichts offen ist; unterwegs erst bei der Ankunft */ schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
   function ortNeu() {
@@ -467,11 +476,12 @@ export function createWelt(env0) {
   }
 
   // ---------- Blätter: Gespräch, Karte, Tasche, Tagebuch, Album, Aktivität, Mission, Platz, Fahrzeug ----------
-  const aktBlatt = () => { const A = K.REG.aktivitaeten.get(akt.id); return { art: 'akt', id: akt.id, form: akt.form, name: A.name, text: A.text || '', k: 0, vor: akt.form === 'anstehen', schnell: !!akt.schnell, anruf: anliegen ? { name: anliegen.quelle.name, text: anliegen.ruft } : null }; };
+  const aktBlatt = () => { const A = K.REG.aktivitaeten.get(akt.id); return { art: 'akt', id: akt.id, form: akt.form, name: A.name, text: A.text || '', k: 0, vor: akt.form === 'anstehen', schnell: !!akt.schnell, schau: !!akt.bis, anruf: anliegen ? { name: anliegen.quelle.name, text: anliegen.ruft } : null }; };
   const unterwegs = () => blatt?.art === 'reise' || (blatt?.art === 'akt' && blatt.form === 'weg'); // etwas wird gerade irgendwohin gebracht: Man läuft und spricht weiter
   const zeige = b => {
     const zu = !b;
     if (warten && b?.art !== 'wartet' && !warten.schlange) wartenAus();
+    if (zu) abtritt();
     if (zu && akt) b = aktBlatt(); // solange etwas läuft, bleibt sein Blatt mit „Abbrechen“ (auch nach einem Gespräch und hinter jeder Tür)
     blatt = b; ui?.blatt(b);
     if (zu) { ruheBis = Math.max(ruheBis, echt + 5000); loesePose('blatt'); if (gehalten) { if (W) F.lasse(W, gehalten, L); geholt = geholt.filter(x => x.fig !== gehalten); gehalten = null; } }
@@ -700,6 +710,15 @@ export function createWelt(env0) {
     const q = akt.schlange && W ? F.gastStand(W, L) : null;
     if (pose) { if (q) { const p = pose.pl[0], d = Math.hypot(q.x - p.x, q.y - p.y), f = Math.min(1, 1.6 * dt / 1000 / (d || 1)); p.x += (q.x - p.x) * f; p.y += (q.y - p.y) * f; } } // vorrücken
     const r = K.aktTakt(akt, k, dt);
+    if (akt.bis && !r.fertig) { // Vorstellung: der Balken ist der Abend, darunter steht die Nummer, und zu jeder gibt es eine Szene
+      const E = K.REG.ereignisse.get(akt.bis), z = ereignisZeiten(E, L.tag).find(q => L.min >= q.von && L.min < q.bis), N = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(q => q.in && A.szenen?.some(s => s.nummer === q.id));
+      if (blatt?.art === 'akt') {
+        if (z) ui?.fortschritt((L.min - z.von) / (z.bis - z.von), N ? `Gerade: ${N.name}` : 'Umbau. Jemand räuspert sich.');
+        const s = A.szenen?.find(q => L.ereignisse.includes(q.nummer) && !akt.gesehen.includes(q.nummer) && K.gilt(q.wenn, k));
+        if (s) { akt.gesehen.push(s.nummer); const d = K.REG.figuren.get(s.figur) || {}; oeffneRede({ id: s.figur || akt.id, name: s.name || d.name || A.name, gesicht: s.gesicht || d.gesicht, bild: s.bild || d.bild, rede: s.rede, ohneMerk: true }); }
+      }
+      return;
+    }
     if (blatt?.art === 'akt') ui?.fortschritt(akt.form === 'dauer' ? 1 - akt.rest / (A.min ?? 10) : akt.form === 'anstehen' ? (akt.vorne != null ? 1 - akt.vorne / Math.max(1, akt.von) : akt.t / akt.ms) : akt.sek ? akt.t / (akt.sek * 1000) : 0, akt.vorne != null ? `${akt.vorne > 0 ? `Noch ${akt.vorne} vor dir.` : q && !q.offen ? 'Du stehst vorn.' : 'Gleich dran.'}${q && !q.offen && q.auf ? ` Um ${q.auf} geht es los.` : ''}` : '', akt.vorne == null || akt.vorne > 0);
     if (!r.fertig) {
       if (akt.schlange && blatt?.art === 'akt') {
@@ -794,7 +813,7 @@ export function createWelt(env0) {
     echt += dt;
     const alt = L, s0 = S(), jetzt = env.now();
     if (s0.vor && s0.echt && jetzt - s0.echt > 600_000) s0.vor = Math.max(0, s0.vor - (jetzt - s0.echt)); // in einer Pause holt die gemeinsame Uhr auf; zurück springt die eigene nie
-    const raffer = paused ? 1 : warten ? warten.f : reise && v ? REISE[reise.art].uhr : 1;
+    const raffer = paused ? 1 : warten ? warten.f : akt?.bis && blatt?.art === 'akt' ? K.REG.aktivitaeten.get(akt.id).tempo ?? 1 : reise && v ? REISE[reise.art].uhr : 1;
     if (raffer > 1) s0.vor += Math.min(dt * (raffer - 1), 0.9 * K.MIN_MS); // höchstens eine Urlaubsminute je Schritt: Jede Minute der Welt findet statt
     s0.echt = jetzt;
     L = lage(jetzt, jetzt, s0.vor); // das Wetter folgt derselben Uhr (?date=)
@@ -832,7 +851,7 @@ export function createWelt(env0) {
     fx = fx.filter(e => echt - e.t0 < e.ms); blasen = blasen.filter(b => b.bis > echt);
     if (v && echt >= spruchAb) { // ein eigener Rüther sagt, wie es ihm geht
       spruchAb = echt + 45_000 + rng() * 40_000;
-      const sp = (!blatt || unterwegs()) && K.spruch(s, kx());
+      const sp = (!blatt || unterwegs() || (akt?.bis && blatt.art === 'akt')) && K.spruch(s, kx());
       if (sp) { const i = v.st.units.findIndex(u => u.id === sp.wer); v.sagt(i >= 0 ? i : 0, sp.text, 3200); }
     }
     if (echt >= sichernAb) sichern();
@@ -1068,6 +1087,7 @@ export function createWelt(env0) {
         maleFahrzeug(g, Fz, 0, 0, t, US * 1.4); g.restore();
       }
       if (pose && pose.art !== 'steht') for (const q of v.st.units) {
+        if (pose.pl[q.i]?.art === 'steht') continue; // steht gerade auf der Bühne
         const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = Object.values(s.an).map(id => K.REG.dinge.get(id)).find(D => D?.platz === 'oben')?.zeichne?.farbe || TEAL, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
         if (pose.art === 'sitzt') { R(INK, -9, 10, 18, 11); R(hemd, -8, 11, 16, 9); R(INK, -9, 19, 7, 9); R(INK, 2, 19, 7, 9); R('#F6C9A8', -8, 20, 5, 7); R('#F6C9A8', 3, 20, 5, 7); }
         else if (pose.art === 'liegt') { R(INK, 12, -7, 27, 14); R(hemd, 13, -6, 14, 12); R('#F6C9A8', 27, -5, 11, 4); R('#F6C9A8', 27, 1, 11, 4); }
@@ -1097,7 +1117,7 @@ export function createWelt(env0) {
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer
-  const haltung = u => (reise?.art === 'fuss' ? { dreh: Math.sin(echt / 75 + (u?.i || 0) * 1.7) * 0.1, dy: -Math.abs(Math.sin(echt / 75 + (u?.i || 0) * 1.7)) * 4 } : !pose ? null : pose.art === 'liegt' ? { dreh: -Math.PI / 2, dy: 0 } : pose.art === 'sitzt' ? { dreh: 0, dy: 3 } : pose.art === 'schwimmt' ? { dreh: Math.sin(echt / 500) * 0.05, dy: 2, nass: true } : { dreh: 0, dy: 0 });
+  const haltung = u => (reise?.art === 'fuss' ? { dreh: Math.sin(echt / 75 + (u?.i || 0) * 1.7) * 0.1, dy: -Math.abs(Math.sin(echt / 75 + (u?.i || 0) * 1.7)) * 4 } : !pose || pose.pl[u?.i]?.art === 'steht' ? null : pose.art === 'liegt' ? { dreh: -Math.PI / 2, dy: 0 } : pose.art === 'sitzt' ? { dreh: 0, dy: 3 } : pose.art === 'schwimmt' ? { dreh: Math.sin(echt / 500) * 0.05, dy: 2, nass: true } : { dreh: 0, dy: 0 });
   // Tageslicht als Schleier (Bildschirmkoordinaten), innen schwächer (orte: { '<raum>': { licht: 0..1 } }, Vorgabe 0,45; unter freiem Himmel 1);
   // dazu Blitz und Blende der Effekte. Das Schwanken und die Farben macht die Oberfläche über CSS (ui.sicht).
   function schirm(g, vw, vh) {

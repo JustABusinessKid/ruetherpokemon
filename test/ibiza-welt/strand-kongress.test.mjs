@@ -37,11 +37,12 @@ test('Reinplatzen: alle Köpfe drehen sich, Moshe merkt es sich; hinsetzen, zuh�
   T.welt.stelle({ zeit: '10:40', tag: 'di' }); T.vor(5); T.e.gesagt.length = 0;
   v.u.x = 8.5; v.u.y = 9.5; T.welt.takt(16);
   assert.ok(T.e.gesagt.some(x => /Achtundzwanzig Köpfe/.test(x)) && T.welt.stand.merk['familie-moshe'].geplatzt === 1 && T.welt.effekte.some(e => e.text === 'Ein Spätentschlossener!'));
-  T.welt.punkt('strand-pult'); waehle(T, 'Hinsetzen'); if (T.welt.blatt?.dann) T.welt.weiter(); assert.equal(T.welt.pose.art, 'sitzt'); laufe(T, 11);
+  T.welt.punkt('strand-pult'); waehle(T, 'Hinsetzen'); if (T.welt.blatt?.dann) T.welt.weiter(); assert.equal(T.welt.pose.art, 'sitzt');
+  const durch = X => { for (let i = 0; i < 80 && X.welt.akt; i++) { laufe(X, 2); if (X.welt.blatt?.art === 'rede') { if (X.welt.blatt.wahl.length) X.welt.waehle(X.welt.blatt.wahl.findIndex(o => !o.aus)); if (X.welt.blatt?.art === 'rede' && !X.welt.blatt.wahl.length) X.welt.weiter(); } } }; durch(T);
   assert.ok(K.aktivVon(T.welt.stand).includes('strand-motiviert') && album(T, 'strand-programmheft').includes('strand-p-seminar-di') && T.welt.stand.merk['familie-moshe'].gehoert === 1);
-  const G = frisch({ rng: () => 0 }), g = G.view('kongress', 8, 9); G.welt.stelle({ ereignis: 'strand-seminar-freiwillig' }); g.u.x = 8.5; g.u.y = 9.5; G.vor(2);
-  assert.equal(G.welt.stand.zaehler['strand-gezerrt'], 1); assert.match(G.welt.punkt('strand-pult').text, /unser Freiwilliger/); waehle(G, '„Ich bin ein Gewinner!“'); G.welt.zu(); G.welt.takt(16);
-  assert.ok(G.welt.stand.merk['familie-moshe'].buehne === 1 && K.aktivVon(G.welt.stand).includes('strand-motiviert'));
+  // wer sitzt, wird nach vorn gewinkt (Szene in der Aktivität); wer nur im Saal steht, bleibt unbehelligt
+  assert.ok(T.welt.stand.zaehler['strand-gezerrt'] === 1 && T.welt.stand.merk['familie-moshe'].buehne === 1);
+  const G = frisch({ rng: () => 0 }), g = G.view('kongress', 8, 9); G.welt.stelle({ zeit: '11:22', tag: 'di' }); g.u.x = 8.5; g.u.y = 9.5; G.vor(2); assert.ok(!G.welt.stand.zaehler['strand-gezerrt'] && g.u.x === 8.5);
 });
 
 test('Stören: es klappt oder zwei Saaldiener bringen einen hinaus; in der Lobby spricht Moshe einen darauf an, einmal', () => {

@@ -244,6 +244,7 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
     else assert.ok(ziele.some(r => r.art === 'aktivitaet' && r.id === A.id), `Aktivität ${A.id} lässt sich nirgends starten (tun: { aktivitaet } oder nutzen an einem Platz)`);
     if (A.form === 'weg') { assert.ok(ortDa(A.ziel || ''), `Aktivität ${A.id}: Ziel ${A.ziel}`); if (A.traegt) assert.ok(DING_FORM[A.traegt.form || 'tuete'], `Aktivität ${A.id}: traegt.form`); }
     if (A.haltung) assert.ok(['sitzt', 'liegt', 'schwimmt', 'steht'].includes(A.haltung), `Aktivität ${A.id}: haltung ${A.haltung}`);
+    for (const z of A.szenen || []) { assert.ok(A.bis && (REG.ereignisse.has(z.nummer) || paketVon(z.nummer) !== id), `Aktivität ${A.id}: Szene ${z.nummer}`); bedingung(z.wenn, `Szene ${z.nummer}`); rede(z, `Szene ${z.nummer}`); }
     if (A.platz && A.form === 'dauer' && echterOrt(A.ort)) assert.ok(stellen(A.ort, A.platz, A.was).length, `Aktivität ${A.id}: Ort ${A.ort} hat keine Plätze ${A.platz}`);
     if (A.verdraengen) for (const z of [A.verdraengen.gut, A.verdraengen.schlecht]) wirkung(z?.wirkung, `Aktivität ${A.id}.verdraengen`);
   }
@@ -270,7 +271,7 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   for (const A of REG.ansagen.filter(x => x.paket === id)) { for (const ph of arr(A.phase)) assert.ok(PHASEN.some(P => P.id === ph), `Ansage: Phase ${ph} gibt es nicht`); assert.ok(A.text || A.wirkung, 'Ansage ohne text und wirkung'); }
   // Weltuhr
   for (const t of Object.values(REG.themen).filter(x => x.paket === id)) assert.ok(t.name && minuten(t.von) >= TAG0, `Themenabend ${t.id}`);
-  for (const E of mein(REG.ereignisse)) { assert.ok(E.name && E.dauer > 0, `Ereignis ${E.id}: Name und Dauer`); bedingung(E.wenn, `Ereignis ${E.id}`, true); wirkung(E.wirkung, `Ereignis ${E.id}`); if (E.in) assert.ok(E.n != null || E.alle > 0, `Augenblick ${E.id}: n oder alle nötig`); }
+  for (const E of mein(REG.ereignisse)) { assert.ok(E.name && E.dauer > 0, `Ereignis ${E.id}: Name und Dauer`); bedingung(E.wenn, `Ereignis ${E.id}`, true); wirkung(E.wirkung, `Ereignis ${E.id}`); if (E.in) assert.ok(E.n != null || E.alle > 0 || E.ab >= 0, `Augenblick ${E.id}: n, alle oder ab nötig`); }
   // Missionen
   for (const S of mein(REG.starts)) {
     assert.ok(S.name && EVENT_BY_ID[S.mission], `Startpunkt ${S.id}: Name und Mission ${S.mission} (quest.missions)`);

@@ -5,6 +5,7 @@
 // Witze nur über Geschäft und Genre: Ferienwohnrechte, Erfolgsseminare, Stufenmodelle.
 import { wirke } from '../kern.js';
 import { BILD, jeTag, jeTagWirkung } from './hilfe.js';
+import { foto } from './shows.js';
 
 const HEFT = 'strand-programmheft', URK = 'strand-urkunden', MOSHE = 'familie-moshe', SAAL = 'kongress.es-vedra';
 const WERKTAGS = ['mo', 'di', 'mi', 'do', 'fr', 'sa'], SEMINAR = { ereignis: 'strand-seminar' };
@@ -119,6 +120,33 @@ const pult = [
       schlecht: { sagt: 'Zwei Saaldiener, vier Hände, eine Tür.', wirkung: { ...raus, zaehle: 'strand-gestoert', merkeBei: { [MOSHE]: { stoerer: '+1' } } } } },
     { text: 'Unterschreiben', sagt: 'Das macht Kevin im Foyer. Ich mache nur die Träume.' },
     { text: 'Wieder gehen' }] }];
+// Im Seminar sitzen: Zu jeder Nummer des Vormittags kommt eine Szene (Aktivität strand-zuhoeren). Was man hier tut, weiß Moshe in der Lobby noch
+const M = m => ({ merkeBei: { [MOSHE]: m } }), SAALJUBEL = { effekt: { ...PODIUM, art: 'jubelt', r: 12 } }, HOCH = { auftritt: PODIUM };
+const w = (...l) => l.map(x => (typeof x === 'function' ? x : { wirkung: x }));
+const SZENEN = [
+  { nummer: 'strand-seminar-applaus', name: 'Moshe', gesicht: 'moshe', rede: [{ sagt: '„Alle aufstehen! Sagen Sie Ihrem Nachbarn: Ich bin ein Gewinner!“ Achtundzwanzig Leute stehen auf. Der Nachbar links schaut euch erwartungsvoll an.', wahl: [
+    { text: '„Ich bin ein Gewinner.“', sagt: '„Ich auch“, sagt er und weint. Er heißt Uwe. Uwe ist seit Dienstag hier.', wirkung: w({ laune: 5, zaehle: 'strand-mitgemacht' }, SAALJUBEL) },
+    { text: '„Du schuldest mir noch zwanzig Euro.“', chance: { basis: 0.35, zustand: { 'strand-motiviert': 0.2 } }, gut: { sagt: 'Uwe zahlt. Er denkt, es gehört dazu.', wirkung: { sats: 300, laune: 8 } }, schlecht: { sagt: '„Erfolg schuldet niemandem etwas“, sagt Uwe. Er macht das schon länger.', wirkung: { laune: 2 } } },
+    { text: 'Sitzen bleiben', sagt: 'Ihr seid der Einzige, der sitzt. Moshe schaut euch an wie einen Kontostand.', wirkung: w({ erholung: 3 }, M({ kritisch: '+1' })) },
+    { text: 'Christian sagt es zu Moshe', wenn: { team: 'christian' }, sagt: '„Plus 70 Prozent. DAS ist ein Gewinner.“ Moshe schreibt „70 %“ ans Flipchart und unterstreicht es. Es steht jetzt auch in den Unterlagen.', wirkung: w({ laune: 9, sats: 170, ruf: { familie: 1 } }, SAALJUBEL) }] }] },
+  { nummer: 'strand-seminar-formular', name: 'Kevin', bild: BILD('assistent'), rede: [{ sagt: 'Ein Klemmbrett geht durch die Reihen. Oben steht „Anwesenheit“. Weiter unten steht etwas anderes, in sehr kleiner Schrift. Es ist bei euch angekommen.', wahl: [
+    { text: 'Mit „Dave, Zimmer 2107“ unterschreiben', sagt: 'Dave bekommt morgen Post. Und übermorgen. Und bis an sein Lebensende im November.', wirkung: w({ laune: 9, merkeBei: { 'gaeste-englaender': { post: '+1' } }, tagebuch: 'Dave ist jetzt Ferienwohnrecht-Interessent. Er weiß es noch nicht.' }) },
+    { text: 'Das Kleingedruckte vorlesen, laut', chance: { basis: 0.5, traegt: { 'zimmer-designerbrille': 0.1 }, hat: { 'familie-lesebrille': 0.3 }, zustand: { betrunken: -0.2 } }, gut: { sagt: '„… sowie die Niere.“ Nein, „die Miete“. Zu spät. Vier Leute sind schon weg.', wirkung: w({ laune: 11, zaehle: 'strand-kritisch' }, M({ kritisch: '+1' })) }, schlecht: { sagt: 'Es ist zu klein. Ihr lest: „Milben, Wiener, Haftpflicht.“ Klingt fair.', wirkung: { laune: 3 } } },
+    { text: 'Ein Papierflugzeug daraus falten', chance: 0.6, gut: { sagt: 'Es fliegt. Es fliegt sehr schön. Es landet auf Moshes Pult, Spitze voran, genau auf „Gold“.', wirkung: w({ laune: 10 }, M({ stoerer: '+1' }), SAALJUBEL) }, schlecht: { sagt: 'Es landet bei Kevin. Kevin faltet es auf. „Unterschrift fehlt.“', wirkung: { laune: -1 } } },
+    { text: 'Einfach weitergeben', wirkung: { erholung: 2 } }] }] },
+  { nummer: 'strand-seminar-freiwillig', name: 'Moshe', gesicht: 'moshe', rede: [{ sagt: 'Moshe zeigt auf euch. „Sie da! Kommen Sie hoch!“ Zwei Zuhörer schieben von hinten. Uwe schiebt am meisten.', wahl: [
+    { text: 'Hochgehen', sagt: 'Von oben sieht man, dass alle dasselbe mitgeschrieben haben: „Erfolg“.', wirkung: w(HOCH, { zustand: { 'strand-rampenlicht': 15 }, zaehle: 'strand-gezerrt', tagebuch: 'In Moshes Seminar auf die Bühne gezerrt worden.' }, SAALJUBEL), weiter: 'oben' },
+    { text: 'Viktor vorschicken', wenn: { team: 'viktor' }, sagt: '„Was hindert Sie am Erfolg?“ „Nichts. Ich habe ihn abgelehnt.“ Moshe hat dafür keine Folie. Er blättert. Er blättert lange.', wirkung: w({ auftritt: { ...PODIUM, wer: 'viktor' } }, { laune: 13, ruf: { familie: 1 } }, M({ kritisch: '+1', buehne: '+1' }), foto('seminar'), SAALJUBEL) },
+    { text: 'Uwe hochschieben', sagt: 'Uwe hat darauf gewartet. Uwe hat eine Rede vorbereitet. Uwe hat Karteikarten.', wirkung: { laune: 7 } }] },
+    { id: 'oben', nur: true, sagt: '„Sagen Sie es. Laut. Für alle: Ich bin ein Gewinner!“ Das Mikro ist an. Kevin hält einen Stift bereit. Nur so.', wahl: [
+      { text: '„Ich bin ein Gewinner!“', sagt: 'Der Saal jubelt. Ihr auch, kurz. Dann fällt euch auf, dass ihr nichts gewonnen habt.', wirkung: w({ laune: 8, zaehle: 'strand-mitgemacht' }, M({ buehne: '+1' }), foto('seminar'), SAALJUBEL) },
+      { text: '„Ich bin Bronze und bleibe Bronze.“', chance: { basis: 0.5, zustand: { betrunken: 0.2 } }, gut: { sagt: 'Gelächter. Echtes. Moshe lacht mit, eine halbe Sekunde zu spät.', wirkung: w({ laune: 10 }, M({ kritisch: '+1' }), foto('seminar')) }, schlecht: { sagt: 'Humor ist Stufe zwei, sagt Moshe. Kostet extra.', wirkung: { laune: -3 } } },
+      { text: 'Das Mikro behalten und Handtücher verkaufen', kostet: { handtuch: 1 }, zeige: 'immer', pleite: 'Ihr habt kein Handtuch dabei.', chance: { basis: 0.45, zustand: { 'strand-motiviert': 0.2 }, traegt: { schick: 0.15 } }, gut: { sagt: '„Wer heute kauft, liegt morgen vorn!“ Sechs Hände gehen hoch. Moshe macht sich Notizen. Zum ersten Mal er.', wirkung: w({ sats: 600, laune: 13 }, M({ konkurrenz: '+1' }), foto('seminar'), SAALJUBEL) }, schlecht: { sagt: 'Einer fragt nach der Rendite. Ihr habt keine Folie dafür.', wirkung: w({ laune: -2, gib: { handtuch: 1 } }) } }] }] },
+  { nummer: 'strand-seminar-heute', name: 'Moshe', gesicht: 'moshe', rede: [{ sagt: '„Und das alles nur HEUTE! Nur für die nächsten zehn Minuten! Die Türen gehen jetzt …“ Kevin steht an der Tür. Kevin ist die Tür.', wahl: [
+    { text: 'Zehn Minuten einfach sitzen bleiben', sagt: 'Um Minute elf senkt sich der Preis. Um Minute zwölf gibt es einen Kugelschreiber dazu. Um Minute dreizehn schwitzt er.', wirkung: w({ laune: 9, einmal: 'strand-ausgesessen' }, M({ kritisch: '+1' })) },
+    { text: 'Uwe aufhalten', chance: { basis: 0.4, zustand: { 'strand-motiviert': -0.1 }, hat: { 'strand-flipchartblatt': 0.3 } }, gut: { sagt: '„Uwe. Woche 47.“ Uwe schaut auf seinen Vertrag. Auf seinen anderen Vertrag. Uwe geht jetzt schwimmen.', wirkung: w({ laune: 11, zaehle: 'strand-befreit', ruf: { personal: 1 } }, M({ abgeworben: '+1' }), { tagebuch: 'Uwe vor dem vierten Ferienwohnrecht bewahrt.' }) }, schlecht: { sagt: 'Uwe ist jetzt Platin. Er sieht glücklich aus. Es ist nicht die Aufgabe von Leuten im Urlaub, das zu ändern.', wirkung: { laune: -1 } } },
+    { text: 'Zum Buffet, bevor die anderen kommen', sagt: 'Kevin lässt euch durch, wer Hunger hat, ist gleich wieder da. Ihr habt vier Minuten Vorsprung auf achtundzwanzig Teller.', wirkung: { satt: 18, laune: 4, zaehle: 'strand-buffet' } }] }] },
+];
 const buffet = (id, was, name, wirkung, sagt, zeichen = 'teller') => ({ id: `strand-buffet-${id}`, ort: 'kongress.foyer', platz: 'buffet', was, jede: true, name, zeichen, klein: true, wenn: { tag: WERKTAGS, zeit: ['09:30', '18:00'] },
   tun: { wirkung: { ...wirkung, zaehle: 'strand-buffet' }, sagt } });
 
@@ -205,7 +233,7 @@ export default {
       { id: 'strand-u-dart', name: 'Hundertachtzig', text: 'Drei Pfeile, drei Mal Triple 20.', hinweis: 'Nachmittags im Saal S’Espalmador.', geheim: true }] },
   },
   aktivitaeten: {
-    'strand-zuhoeren': { form: 'dauer', name: 'Im Seminar sitzen', text: 'Zuhören, nicken, nichts unterschreiben.', ort: SAAL, platz: 'sitz', min: 30, sek: 9, wenn: SEMINAR, sperre: 'Gerade ist kein Seminar.', wirkt: { erholung: -10, laune: 10 },
+    'strand-zuhoeren': { form: 'dauer', bis: 'strand-seminar', tempo: 7, ab: 25, szenen: SZENEN, name: 'Im Seminar sitzen', text: 'Zuhören, nicken, nichts unterschreiben.', ort: SAAL, platz: 'sitz', wenn: SEMINAR, sperre: 'Gerade ist kein Seminar.', wirkt: { erholung: -5, laune: 4 }, umzug: 'Alarm. Der Saal leert sich. Moshe nennt es eine Pause mit Mehrwert.', fertig: 'Applaus. Draußen steht Kevin mit dem Stift.',
       ende: [...jeTagWirkung(Object.fromEntries(Object.keys(THEMA).map(wt => [wt, { sammle: { [HEFT]: `strand-p-seminar-${wt}` } }]))),
         { wirkung: { zustand: { 'strand-motiviert': 120 }, merkeBei: { [MOSHE]: { gehoert: '+1' } }, zaehle: 'strand-seminar', tagebuch: 'Eine halbe Stunde Seminar. Das Buffet war besser.' } }] },
     'strand-saalschlaf': { form: 'dauer', name: 'Nickerchen im leeren Saal', text: 'Kopf auf den Tisch. Die Klimaanlage summt.', ort: 'kongress.formentera', platz: 'sitz', min: 60, sek: 8, wirkt: { erholung: 45, sonne: -10 },
@@ -213,9 +241,10 @@ export default {
   },
   ereignisse: [
     { id: 'strand-seminar', dach: true, name: 'Moshes Seminar', tage: WERKTAGS, um: ['10:30', '15:30'], dauer: 90, text: 'Im Saal Es Vedrà beginnt Moshes Seminar. Der Eintritt ist frei. Noch.', darin: [
-      { id: 'strand-seminar-applaus', name: 'Applaus auf Kommando', n: [3, 4], wirkung: [{ wirkung: { effekt: [{ ...PODIUM, art: 'jubelt', r: 12 }, { ...PODIUM, art: 'ruft', text: 'Ich bin ein Gewinner!' }] } }, { wenn: { ort: SAAL }, wirkung: { laune: 2, ton: 'win' } }] },
-      { id: 'strand-seminar-freiwillig', name: 'Freiwilliger gesucht', n: 1, dauer: 6, wirkung: [{ wenn: { ort: SAAL }, wirkung: { versetze: PODIUM, zustand: { 'strand-rampenlicht': 15 }, zaehle: 'strand-gezerrt', effekt: { ...PODIUM, art: 'jubelt', r: 12 },
-        sagt: 'Moshe zeigt auf dich. „Sie da! Kommen Sie hoch!“ Zwei Zuhörer schieben von hinten.', tagebuch: 'In Moshes Seminar auf die Bühne gezerrt worden.' } }] }] },
+      { id: 'strand-seminar-applaus', name: 'Ich bin ein Gewinner', ab: 8, dauer: 10, wirkung: [{ wirkung: { effekt: [{ ...PODIUM, art: 'jubelt', r: 12 }, { ...PODIUM, art: 'ruft', text: 'Ich bin ein Gewinner!' }] } }, { wenn: { ort: SAAL }, wirkung: { laune: 2, ton: 'win' } }] },
+      { id: 'strand-seminar-freiwillig', name: 'Freiwilliger gesucht', ab: 50, dauer: 10, wirkung: [{ wirkung: { effekt: [{ ...PODIUM, art: 'jubelt', r: 12 }, { ...PODIUM, art: 'ruft', text: 'Sie da! Kommen Sie hoch!' }] } }] },
+      { id: 'strand-seminar-formular', name: 'Die Anwesenheitsliste', ab: 28, dauer: 10, wirkung: { effekt: { ...PODIUM, art: 'ruft', text: 'Bitte alle eintragen!' } } },
+      { id: 'strand-seminar-heute', name: 'Nur heute', ab: 72, dauer: 10, wirkung: { effekt: [{ ...PODIUM, art: 'ruft', text: 'NUR HEUTE!' }, { ...PODIUM, art: 'steigt', was: 'stern', n: 8 }] } }] },
     ...Object.entries(THEMA).map(([wt, t]) => ({ id: `strand-thema-${wt}`, name: `Seminar: ${t[0]}`, tage: [wt], um: ['10:30', '15:30'], dauer: 90, text: `Heute im Seminar: „${t[0]}“.` })),
   ],
   wachen: [

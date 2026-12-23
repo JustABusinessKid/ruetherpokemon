@@ -68,13 +68,14 @@ export function wetter(real = Date.now()) {
 // ---------- Ereignisse: geplant (tage + um) oder zufällig je Urlaubstag (chance, Fenster von: [a, b]) ----------
 // { id, name, text, tage: ['sa'], um: '11:00' | ['11:00', '16:00'] (mehrmals am Tag), chance: 0.2, von: ['10:00', '17:00'], mal: 3 (so oft
 //   im Fenster, jedes Mal mit chance), dauer: 60, wenn: Bedingung der Welt, tagebuch, wirkung,
-//   darin: [{ id, name, text, n: 3 | [1, 4] | alle: 20 (Minuten), dauer: 2, chance, wenn, wirkung }] } (Augenblicke im Ereignis: Tore im Spiel)
+//   darin: [{ id, name, text, n: 3 | [1, 4] | alle: 20 (Minuten) | ab: 12 (Minuten nach dem Beginn), dauer: 2, chance, wenn, wirkung }] } (Augenblicke im Ereignis: Tore im Spiel)
 // → alle Zeiten des Ereignisses an diesem Urlaubstag: [{ von, bis }] (aus dem Seed, für beide gleich)
 export function ereignisZeiten(E, tag) {
   const wt = WT[((tag % 7) + 7) % 7], h = hashStr(E.id), out = [];
   if (E.in) { // Augenblick: in jedem Lauf des Ereignisses darüber n-mal bzw. alle x Minuten, nie dichter als Dauer + 1 Minute
     const P = REG.ereignisse.get(E.in);
     (P ? ereignisZeiten(P, tag) : []).forEach((z, j) => {
+      if (E.ab != null) { out.push({ von: z.von + E.ab, bis: Math.min(z.bis, z.von + E.ab + E.dauer) }); return; } // fester Platz im Ablauf (Nummern einer Show)
       const len = z.bis - z.von, n = E.alle ? Math.floor((len - E.dauer) / E.alle) : Array.isArray(E.n) ? E.n[0] + Math.floor(rnd(tag, h, 10 + j) * (E.n[1] - E.n[0] + 1)) : E.n ?? 1, slot = len / Math.max(1, n);
       for (let i = 0; i < n; i++) {
         if (rnd(tag, h, 20 + j * 31 + i) >= (E.chance ?? 1)) continue;

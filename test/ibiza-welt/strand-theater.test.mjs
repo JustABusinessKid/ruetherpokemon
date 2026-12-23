@@ -30,6 +30,7 @@ for (const [tag, [show, wer]] of Object.entries(SHOWS)) test(`Show am ${tag}: an
   assert.ok(T.e.kulisse?.musik, 'die Show ist zu hören');
   // jeder Augenblick dieser Show findet statt und tut etwas auf der Bühne
   const E = K.REG.ereignisse.get(`strand-show-${show}`), arten = new Set();
+  assert.ok(E.darin.length >= 5);
   for (const d of E.darin) { const z = ereignisZeiten(K.REG.ereignisse.get(d.id), T.welt.lage.tag); assert.ok(z.length >= 1, `${d.id} findet statt`); }
   for (let i = 0; i < 74; i++) { T.vor(1); for (const e of T.welt.effekte) if (e.karte === 'out' && e.x > 95) arten.add(e.art); }
   assert.ok(arten.size >= 2, `Effekte auf der Bühne: ${[...arten]}`);
@@ -37,7 +38,7 @@ for (const [tag, [show, wer]] of Object.entries(SHOWS)) test(`Show am ${tag}: an
   T.welt.stelle({ zeit: '20:10', tag, werte: { laune: 40 } }); T.welt.zu();
   v.u.x = 97.5; v.u.y = 78.5; T.vor(1); T.welt.punkt('strand-reihe-mitte'); waehle(T, 'Hinsetzen'); if (T.welt.blatt?.dann) T.welt.weiter();
   assert.equal(T.welt.pose?.art, 'sitzt', 'die Gruppe sitzt in der Reihe');
-  laufe(T, 11);
+  for (let i = 0; i < 40 && T.welt.akt; i++) { laufe(T, 3); if (T.welt.blatt?.art === 'rede') { if (T.welt.blatt.wahl.length) T.welt.waehle(T.welt.blatt.wahl.findIndex(o => !o.aus)); if (T.welt.blatt?.art === 'rede') T.welt.weiter(); } }
   assert.ok(T.welt.stand.werte.laune > 48 && album(T, 'strand-programmheft').includes(`strand-p-${show}`), 'gesehen: Laune und Programmheft');
   T.welt.stelle({ zeit: '21:55' }); T.vor(1);
   assert.equal(da(T, 'the-stage', publikum), 0, 'danach strömen sie wieder weg');
@@ -48,9 +49,8 @@ test('Bei Regen zieht die Show in die Lobby: Künstler, Publikum, Zuschauen dort
   T.welt.stelle({ zeit: '20:10', tag: 'mo' }); T.vor(6);
   assert.equal(da(T, 'the-stage', vonMir), 0);
   assert.equal(da(T, 'lobby-palace', x => x.def.id === 'strand-zauberer'), 1);
-  assert.match(T.welt.punkt('strand-lobbyshow').text, /in der Lobby/); waehle(T, 'Zuschauen'); if (T.welt.blatt?.dann) T.welt.weiter();
-  laufe(T, 10);
-  assert.ok(album(T, 'strand-programmheft').includes('strand-p-zauber') && v.st.units.length === 2);
+  assert.match(T.welt.punkt('strand-lobbyshow').text, /in der Lobby/); waehle(T, 'Ganz vorn'); if (T.welt.blatt?.dann) T.welt.weiter();
+  assert.ok(T.welt.akt.id === 'strand-zuschauen-lobby' && T.welt.pose.art === 'sitzt' && v.st.units.length === 2); // der Ablauf selbst: strand-shows.test.mjs
 });
 
 test('Einlass lohnt sich: früh sitzt man vorn, später ist vorn dicht; mit Dosenbier bei den Engländern oder als Stammgast nicht; Handtuch klauen rächt sich', () => {
@@ -73,27 +73,11 @@ test('Einlass lohnt sich: früh sitzt man vorn, später ist vorn dicht; mit Dose
   assert.match(U.welt.sprich('strand-platzhalter').text, /Hier lag ein Handtuch/);
 });
 
-test('Auf die Bühne geholt: wer vorn sitzt, landet beim Zauberer; Autogramm nach der Show; wer den Trick verrät, muss erst Bier geben', () => {
-  const T = frisch({ rng: () => 0 }), v = T.view('out', 103, 82);
-  T.welt.stelle({ ereignis: 'strand-zauber-freiwillig' }); v.u.x = 102.5; v.u.y = 81.5; T.vor(2);
-  assert.ok(K.aktivVon(T.welt.stand).includes('strand-rampenlicht') && T.welt.stand.zaehler['strand-buehne'] === 1, 'der Magier hat gezeigt');
-  const s0 = T.e.sats; assert.match(T.welt.sprich('strand-zauberer').text, /Freiwilliger/); waehle(T, 'Den Trick verraten'); T.welt.zu();
-  assert.ok(T.welt.stand.merk['strand-zauberer'].entlarvt === 1 && T.e.sats === s0);
-  T.welt.stelle({ zeit: '21:30' }); T.vor(2);
+test('Autogramm nach der Show; wer den Trick verrät, muss erst Bier geben', () => {
+  const T = frisch(); T.view('out', 97.5, 86.5); T.welt.stelle({ zeit: '21:30', tag: 'mo' }); T.vor(2); T.welt.stand.merk['strand-zauberer'] = { entlarvt: 1 };
   assert.match(T.welt.sprich('strand-zauberer').text, /Der mit dem Ärmel/, 'er hat sich das Gesicht gemerkt'); T.welt.zu();
   T.welt.stelle({ gib: { dosenbier: 1 } }); T.welt.sprich('strand-zauberer'); waehle(T, 'Dosenbier'); T.welt.zu();
   assert.deepEqual(album(T, 'strand-autogramme'), ['strand-a-zauberer']);
-  // hinten bleibt man unbehelligt
-  const H = frisch({ rng: () => 0 }), h = H.view('out', 92, 75); H.welt.stelle({ ereignis: 'strand-zauber-freiwillig' }); h.u.x = 92.5; h.u.y = 74.5; H.vor(2);
-  assert.ok(!H.welt.stand.zaehler['strand-buehne']);
-});
-
-test('Gästeshow: eintragen, drankommen, gewinnen; die Urkunde bleibt', () => {
-  const T = frisch({ rng: () => 0 }), v = T.view('out', 101, 83);
-  T.welt.stelle({ zeit: '19:40', tag: 'mi' }); T.vor(1); T.welt.punkt('strand-anmeldeliste');
-  T.welt.stelle({ ereignis: 'strand-gaeste-dran' }); v.u.x = 92; v.u.y = 75; T.vor(2);
-  assert.match(T.welt.sprich('strand-moderator').text, /Nummer sieben/); waehle(T, 'Hildegard singt'); T.welt.zu();
-  assert.deepEqual(album(T, 'strand-urkunden'), ['strand-u-talent']);
 });
 
 test('Drei Zwischenrufe: der Ordner bringt einen hinaus; hinter die Bühne nur mit Ausrede; das Lichtpult macht alles dunkel', () => {
@@ -116,14 +100,13 @@ test('Minidisco am Nachmittag: Animateure und Kinder tanzen, Mitmachen wirkt je 
   assert.ok(T.welt.lage.ereignisse.includes('strand-minidisco') && T.e.gesagt.some(x => /^Minidisco/.test(x)));
   assert.ok(da(T, 'the-stage', x => x.def.tags?.includes('strand-kind')) >= 12 && da(T, 'the-stage', x => ['strand-betreuerin', 'strand-maskottchen'].includes(x.def.id)) === 2, 'Kinder, Nuria und der Flamingo tanzen');
   T.welt.takt(600); assert.equal(T.e.kulisse.musik.bpm, 138);
-  const c = opt => K.chance(K.REG.punkte.get('strand-tanzflaeche').rede[1].wahl[0].chance, T.welt.kontext());
-  const nuechtern = c(); T.welt.stelle({ werte: { pegel: 70 } }); const blau = c(); T.welt.stelle({ werte: { pegel: 95 } }); const voll = c();
-  assert.ok(blau > nuechtern && voll < nuechtern, 'angetrunken tanzt es sich leichter, voll nicht mehr');
+  const c = () => K.chance(K.REG.aktivitaeten.get('strand-tanzen').szenen.find(z => z.nummer === 'strand-disco-stopp').rede[0].wahl[0].chance, T.welt.kontext());
+  const nuechtern = c(); T.welt.stelle({ werte: { pegel: 70 } }); assert.ok(c() < nuechtern, 'betrunken kippt man beim Stopptanz');
   T.welt.stelle({ werte: { pegel: 0, laune: 50 } });
   T.welt.punkt('strand-tanzflaeche'); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Viktor vorschicken') && !T.welt.blatt.wahl.some(o => o.text === 'Micha vorschicken'), 'wer mitreist, kann vorgeschickt werden');
-  waehle(T, 'Mittanzen'); T.welt.weiter(); T.welt.takt(100);
+  waehle(T, 'Mittanzen'); for (let i = 0; i < 60 && T.welt.akt; i++) { laufe(T, 2); if (T.welt.blatt?.art === 'rede') { T.welt.waehle(0); if (T.welt.blatt?.art === 'rede') T.welt.weiter(); } }
   assert.ok(K.aktivVon(T.welt.stand).includes('strand-ohrwurm') && album(T, 'strand-programmheft').includes('strand-p-minidisco'));
-  assert.match(T.welt.punkt('strand-tanzflaeche').text, /heute schon getanzt/); T.welt.zu();
+  assert.match(K.REG.punkte.get('strand-tanzflaeche').rede[0].sagt, /heute schon getanzt/); assert.ok(K.gilt(K.REG.punkte.get('strand-tanzflaeche').rede[0].wenn, T.welt.kontext()));
   const R = frisch({ wetter: 'regen' }); R.view('kids', 20, 18); R.welt.stelle({ ereignis: 'strand-minidisco' }); setWetter('regen'); R.vor(8);
   assert.equal(da(R, 'the-stage', vonMir), 0); assert.ok(da(R, 'kids', x => x.def.tags?.includes('strand-kind')) >= 12); assert.ok(R.welt.punkt('strand-tanzflaeche-innen')?.text);
 });

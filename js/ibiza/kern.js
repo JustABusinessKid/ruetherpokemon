@@ -338,6 +338,7 @@ const WIRKER = {
   komm: (v, k) => k.meld.push({ art: 'auftrag', was: 'komm', v }),                                             // die nächste Figur mit einem dieser Tags kommt zur Gruppe
   kennt: (v, k) => { for (const o of arr(v)) if (o && !k.s.kennt.includes(o)) k.s.kennt.push(o); },             // Orte stehen ab jetzt auf dem Hotelplan (Hinweis bekommen)
   tun: (v, k) => k.meld.push({ art: 'auftrag', was: 'tun', v, f: k.f }),                                       // danach etwas öffnen (dieselben Formen wie tun am Punkt)
+  auftritt: (v, k) => k.meld.push({ art: 'auftrag', was: 'auftritt', v }),                                     // einer aus der Gruppe steht auf der Bühne, bis das Blatt zugeht: { karte, at, wer: 'hildegard' (sonst der Erste) }
   schlange: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlange', v }),                                     // in der Schlange n Plätze vor (> 0) oder zurück (< 0)
   sprich: (v, k) => k.meld.push({ art: 'auftrag', was: 'sprich', v }),                                         // einer aus der Gruppe sagt etwas: { wer: 'hildegard', sagt: 'Text' }
   reise: (v, k) => k.meld.push({ art: 'auftrag', was: 'reise', v }),                                           // die Gruppe macht sich auf den Weg: '<ort>' oder { ort, art: 'zug' }
@@ -574,6 +575,8 @@ export function trinkgeld(id, sats, k) {
 
 // ---------- Nebenbei-Aktivitäten ----------
 // Vier Formen statt eigener Minispiele. Auswahl mit Würfel (mitmachen, Bingo, Bogenschießen) ist ein Gespräch mit chance.
+//  dauer:    { …, bis: '<ereignis>', tempo: 5, ab: 20, szenen: [{ nummer: '<augenblick>', wenn, figur, rede }] } = eine Vorstellung: dauert, bis das Ereignis vorbei ist,
+//            die eigene Uhr läuft tempo-mal so schnell, zu jedem Augenblick öffnet sich seine Szene; gesehen (ende) ist sie ab so vielen Urlaubsminuten
 //  dauer:    { form: 'dauer', name, text, min: Urlaubsminuten Wirkung, sek: echte Dauer, ort, wirkt: { erholung: 60 } je Stunde, ende, abbruch, haltung }
 //  anstehen: { form: 'anstehen', name, ort, min: Grundzeit, ruf, dran: tun, vor: { chance, gut, schlecht } }
 //  weg:      { form: 'weg', name, text, start: Wirkung, ziel: Ort, waechter: ['personal'], r: 3.5, sek, erwischt, geschafft, abbruch }
@@ -586,6 +589,7 @@ export function starte(id, k, x = {}) {
   if (!kannZahlen(A.kostet, k) && A.form !== 'platz') return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   if (A.form !== 'platz') zahle(A.kostet, k);
   k.f = { id: `akt:${id}` };
+  if (A.form === 'dauer' && A.bis) return { ok: true, lauf: { id, form: 'dauer', bis: A.bis, rest: 1, min: 0, ms: k.l.ms, t: 0, gesehen: [] } };
   if (A.form === 'dauer') return { ok: true, lauf: { id, form: 'dauer', rest: A.min ?? 10, sek: A.sek ?? clamp((A.min ?? 10) * 1.2, 4, 40), t: 0 } };
   // anstehen: mit schlange stellt sich die Gruppe wirklich hinten an (welt.js meldet über k.schlange, wie viele noch vor ihr stehen)
   if (A.form === 'anstehen') return { ok: true, lauf: { id, form: 'anstehen', ms: warteMs({ warte: A.min ?? 3, ruf: A.ruf, ort: A.ort }, k), t: 0, schlange: REG.schlangen.has(A.schlange) ? A.schlange : null, vorne: null, von: null } };
@@ -600,6 +604,13 @@ export function aktTakt(lauf, k, dtMs) {
   lauf.t += dtMs;
   if (lauf.form === 'dauer') {
     if (A.ort && !inOrt(A.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
+    if (lauf.bis) {
+      const min = clamp((k.l.ms - lauf.ms) / MIN_MS, 0, 60); lauf.ms = k.l.ms; lauf.min += min;
+      for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
+      if (!k.l.ereignisse.includes(lauf.bis)) { const sah = schauEnde(lauf, k); return { fertig: 'ende', sagt: sah ? A.fertig || '' : '' }; }
+      if (!gilt(A.wenn, k)) { schauEnde(lauf, k); return { fertig: 'weg', sagt: A.umzug || '' }; } // Regen mitten in der Vorstellung
+      return { fertig: null };
+    }
     const teil = Math.min(lauf.rest, (A.min ?? 10) * dtMs / (lauf.sek * 1000)); // die gefühlte Zeit läuft schneller als die Welt
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * teil / 60, k);
     lauf.rest -= teil;
@@ -619,7 +630,8 @@ export function aktTakt(lauf, k, dtMs) {
   }
   return { fertig: null };
 }
-export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
+function schauEnde(lauf, k) { const A = REG.aktivitaeten.get(lauf.id), sah = lauf.min >= (A.ab ?? 0); wirke(sah ? A.ende : A.abbruch, k); if (sah) wirke({ zaehle: `akt:${lauf.id}` }, k); return sah; }
+export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
 // Vordrängeln in der Schlange: klappt es, ist man sofort dran
 export function vordraengeln(lauf, k) {
   const A = REG.aktivitaeten.get(lauf.id), v = A.vor || { chance: 0.4, schlecht: { wirkung: { ruf: { [A.ruf || 'personal']: -2 }, laune: -3 } } };
