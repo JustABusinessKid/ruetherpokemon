@@ -90,5 +90,5 @@ Jeweils `?debug=1&slot=7&date=…`, im Debug-Menü „Alle Rüthers fangen“, d
 - Alles im Browser (keine Browser-Werkzeuge für Monats-Agenten): Optik der Paletten, Kachelmaler und Sprites im Spiel, Event-Screen,
   Lesbarkeit der Texte, Ton.
 - Schwierigkeit für Menschen. Gemessen ist nur der Testspieler, der stur der Anzeige folgt (30 Seeds je Variante, alle geschafft; Median bis Maximum): Eierversteck
-  63–118 s, Frühstück 153–276 s, Osterfeuer 69–188 s, PS3-Lager 61–224 s, M&Ms 90–100 s, Lüften 55–61 s, Keller 204–251 s.
+  63–118 s, Frühstück 143–296 s, Osterfeuer 66–148 s, PS3-Lager 58–237 s, M&Ms 90–100 s, Lüften 55–61 s, Keller 204–251 s.
 - Zusammenspiel mit der Hälfte von B (Varianten, Trödelalbum).

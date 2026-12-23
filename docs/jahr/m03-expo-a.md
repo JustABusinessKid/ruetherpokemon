@@ -77,7 +77,9 @@ Regeln erst, wenn man sie braucht (`tipps`). Was sich wiederholt (holen und brin
 
 ## Notausgang
 
-Keiner. Keine gemeinsame Datei geändert. Eine Besonderheit in der eigenen CSS: Die Regel für das Finale hängt nicht an einer Klasse
+Einer: `js/quest/schritte.js`, `schritt()`. `ziele(st)` lief erst, nachdem `st.regie.ziel` schon null war; eine Mission konnte das gezeigte Ziel
+nicht festhalten (`jeder` in `karte.js`), und die Spur sprang unterwegs zwischen zwei ähnlich weiten Zielen. Jetzt läuft `ziele(st)` davor.
+Test in `m03-expo-a-anzeige.test.mjs`, Eintrag in `naehte.test.mjs`. Eine Besonderheit in der eigenen CSS: Die Regel für das Finale hängt nicht an einer Klasse
 `.m03a-…`, sondern an `#screen-questresult.won[style*="jahr/m03-expo/a/bg-finale"]`, weil der Ergebnis-Screen keine eigene Klasse je
 Mission trägt. Sie greift nur für dieses eine Bild (Test in `m03-expo-a-karten.test.mjs`).
 

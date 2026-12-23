@@ -160,7 +160,7 @@ const fruehstueck = {
     variants: [{
       id: 'halbzehn', name: 'Kurz nach halb zehn', desc: 'Stefan läuft den Flur auf und ab und sucht jemanden für Kieser. Eine Tante steht schon in der Küche, die andere bewundert das Wohnzimmer.',
       enemies: [
-        { type: 'stefan', at: [4, 17], dir: 0, confiscate: true, patrol: [[4, 17, 3000], [44, 17, 3000]] },
+        { type: 'stefan', at: [4, 17], dir: 0, confiscate: true, patrol: [[4, 17, 7000], [44, 17, 7000]] },
         { type: 'tante', at: [8, 8], dir: 180, look: [180, 90, 0] },
         { type: 'tante', at: [33, 7], dir: 0, patrol: [[33, 7, 3000], [43, 12, 3000]] },
       ],
@@ -255,9 +255,9 @@ const osterfeuer = {
         { type: 'm04-schlauch', at: [20, 30], dir: 270, patrol: [[20, 30, 3000], [14, 16, 3000], [22, 9, 3000], [14, 16, 3000]] },
       ],
     }, {
-      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer steht am Hochsitz im Westen, einer läuft das Westufer ab, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
+      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer läuft das Westufer ab, einer bewacht den Holzsteg, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
       enemies: [
-        { type: 'm04-ranger', at: [3, 12], dir: 0, look: [0, 45, 315] },
+        { type: 'm04-ranger', at: [29, 30], dir: 0, look: [0, 90, 270] },
         { type: 'm04-ranger', at: [24, 3], dir: 180, patrol: [[24, 3, 3000, 180], [24, 10, 2000, 180]] },
         { type: 'm04-ranger', at: [36, 20], dir: 0, patrol: [[36, 20, 2500], [56, 22, 2500], [56, 36, 2500], [36, 37, 2500]] },
         { type: 'm04-schlauch', at: [44, 10], dir: 90, patrol: [[44, 10, 3000], [44, 18, 3000], [35, 30, 3000], [44, 18, 3000]] },

@@ -35,7 +35,7 @@ for (const [id, [sekunden, erwischt, ...teams]] of Object.entries(GRENZE)) test(
   for (const t of m.tipps) assert.ok(t.sagt.length <= 140, `${id}: Regel zu lang (${t.sagt.length}): ${t.sagt}`);
   m.layouts[0].variants.forEach((v, variante) => {
     for (const team of teams) for (let seed = 1; seed <= 12; seed++) {
-      const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu }), tag = `${id}/${v.id} zu ${team.length}, Seed ${seed}`;
+      const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu, pause: seed % 2 ? 1500 : 700 }), tag = `${id}/${v.id} zu ${team.length}, Seed ${seed}`;
       assert.equal(st.thrown, 0);
         assert.equal(st.result, 'success', `${tag}: ${st.result} ${st.reason} bei „${auftraege.at(-1)}“`);
       assert.ok(st.time <= sekunden * 1000 && st.caught <= erwischt, `${tag}: ${Math.round(st.time / 1000)} s, ${st.caught}× erwischt`);

@@ -65,9 +65,9 @@ const ps3lager = {
     id: 'haus', name: 'Haus, Garage und Straße', gate: [4, 2], aussen: [[1, 1, 8, 28]],
     map: ps3haus().rows(),
     variants: [{
-      id: 'vormittag', name: 'Vormittag', desc: 'Micha dreht seine Runde durch Flur, Lager und Küche und zählt nach. Christian sitzt im großen Lager und schraubt Festplatten aus, weil auf einer die Wallet sein könnte.',
+      id: 'vormittag', name: 'Vormittag', desc: 'Micha dreht seine Runde durch Küche und Zockerzimmer und zählt nach. Christian sitzt im großen Lager und schraubt Festplatten aus, weil auf einer die Wallet sein könnte.',
       enemies: [
-        { type: 'micha', at: [20, 15], dir: 0, confiscate: true, patrol: [[20, 15, 3000], [28, 15, 3000], [28, 24, 3000], [18, 24, 3000]] },
+        { type: 'micha', at: [29, 26], dir: 180, confiscate: true, patrol: [[29, 26, 3000], [18, 24, 3000]] },
         { type: 'christian', at: [32, 3], dir: 180, confiscate: true, look: [180, 225] },
       ],
     }, {
