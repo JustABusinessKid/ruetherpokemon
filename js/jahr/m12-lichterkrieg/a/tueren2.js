@@ -610,7 +610,7 @@ tuer(23, { ruether: 'micha' }, {
     fertig: st => !offen(st, 'ab').length,
     ziele: st => (amRegler(st) ? [] : bleib(st, offen(st, 'ab'))),
   }],
-  tipps: [{ sagt: 'Steht „Weg da!“ über dem Regler, sofort weglaufen: Dann bleibt er richtig stehen. Zu lange gedreht heißt Knall, und die Wache kommt.', wann: { wenn: st => !!amRegler(st) } }],
+  tipps: [{ sagt: 'Blinkt „Weg da!“ über dem Regler, sofort weglaufen. Zu lange gedreht heißt Knall, und die Wache kommt.', wann: { nah: 'ab', r: 8 } }],
   texts: { success: 'Beide Nadeln stehen im Grünen. Hagen hält durch bis Neujahr, einschließlich zwölftausend Lämpchen in der Hüttenbergstraße. Micha lädt bei der Gelegenheit sein Handy.', fail: 'Die Regler stehen zu tief. Um 18 Uhr wird es dunkel.' },
   legend: {
     a: REGLER('Regler Nord', 'Ein Strich über normal. Das ist der Rubbert-Zuschlag.'), b: REGLER('Regler Süd', 'Im November waren es drei. Man wird bescheiden.'),
