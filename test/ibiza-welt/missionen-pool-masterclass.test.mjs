@@ -155,6 +155,7 @@ const kette = st => st.enemies.filter(e => e.fg?.chef === 'moshe' && !e.fg.da);
 test('Masterclass, Schlussteil: ab neun Leuten zieht Moshe los, vorher nicht; abgehängt kommt er nach, bis er wieder jemanden vor sich hat', () => {
   const v = los(0); v.brought = LOCKER - 1; lauf(v, 500); assert.ok(!v.iw.zieht);
   const { st, m } = schluss(); assert.ok(st.iw.zieht);
+  for (const e of st.enemies) if (e.fg) e.gone = true; // ohne Urlauber in Reichweite: Hier geht es nur ums Nachlaufen, mit genug Kette ginge er in den Saal
   const x1 = m.x, y1 = m.y, u0 = st.units[0], w = () => Math.hypot(u0.x - m.x, u0.y - m.y), w0 = w(); lauf(st, 2000); assert.ok(w() < w0 - 1.5, 'niemand in der Nähe: er kommt nach'); lauf(st, 20_000); assert.ok(m.x !== x1 && st.caught >= 1, 'und bleibt nie für immer stehen');
   Object.assign(m, { x: x1, y: y1, path: [], calmUntil: 0, state: 'zieht' }); st.iw.hat = {}; for (const u of st.units) Object.assign(u, { held: null, immuneUntil: 0 }); const x0 = m.x; st.caught = 0;
   stell(st.units[0], 29, 17); lauf(st, 800); assert.ok(m.x > x0 + 1, 'er läuft hinterher');
@@ -169,6 +170,12 @@ test('Masterclass, Schlussteil: das Megafon holt die Leute ohne Kuchen und Bier,
   const u = st.units[0]; u.thing = 'kuchen'; const c = typ(st, 'iw-closer')[0];
   stell(u, 33, 17); Object.assign(c, { state: 'patrol', x: 30.5, y: 17.5, dir: 0, path: [], suspicion: 0 });
   assert.ok(!lauf(st, 1500).some(e => e.text === 'Einer wird beraten!')); assert.equal(st.caught, 0);
+});
+
+test('Masterclass, Schlussteil: hat Moshe genug an der Kette, bringt er sie von selbst in den Saal, auch wenn jeder Rüther weit weg steht', () => {
+  const { st, m } = schluss(), k = st.enemies.filter(e => e.type === 'iw-dame').slice(0, 3);
+  Object.assign(m, { x: 24.5, y: 16.5 }); k.forEach((e, i) => Object.assign(e, { x: 25.5 + i, y: 16.5 })); lauf(st, 30_000);
+  assert.equal(st.brought, LEUTE); assert.ok(st.iw.voll);
 });
 
 test('Masterclass, Schlussteil: die Kette zählt an der Saaltür, bei zwölf geht Moshe zurück auf die Bühne', () => {
