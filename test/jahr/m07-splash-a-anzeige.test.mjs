@@ -13,6 +13,7 @@ const PLAN = [
   ['m07-nass', [undefined], 180, 6],
   ['m07-bierdusche', [undefined], 240, 7, st => (/weggehen/.test(st.mission.regie.auftrag(st)) ? { type: 'move', unit: 0, to: { x: 30.5, y: 18.5 } } : null)],
   ['m07-aqua', [['christian'], ['christian', 'micha', 'ramona']], 160, 8],
+  ['m07-tretboot', [['christian'], ['viktor']], 105, 7],
 ];
 for (const [id, teams, sek, max, tu] of PLAN) test(`${id}: Wer nur der Anzeige folgt, schafft jede Variante`, () => {
   const m = M[id], out = [];

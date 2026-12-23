@@ -4,7 +4,7 @@
 // jeder wählt seine eigenen. Dazu Kinder auf Streife und ein Verfolger (stalks): Ein Treffer hält kurz auf und macht etwas nass.
 // Unter jeder Bushaltestelle trocknet Viktor ganz ab, die Führung geht deshalb von Dach zu Dach und sagt an jeder Bande, wann er durchkann.
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, A, BASIS, stellen } from './bau.js';
+import { plan, A, BASIS, stellen, meide } from './bau.js';
 
 const SPALTEN = [[1, 6], [10, 19], [23, 32], [36, 45], [49, 58], [62, 71]], ZEILEN = [[1, 8], [12, 19], [23, 30], [34, 41], [45, 49]];
 const KX = [8, 21, 34, 47, 60], KY = [43, 32, 21, 10];   // Mitten der Kreuzungen, von links und von unten gezählt
@@ -56,17 +56,16 @@ export const nass = {
   ...BASIS, id: 'm07-nass', name: 'Nicht nass werden', place: 'Hagen, Innenstadt', theme: 'm07-stadt', solo: 'viktor',
   meter: { label: 'Nass', decay: 0.02 },
   objective: { type: 'reach', label: 'Trocken zum PC Sale kommen' },
-  regie: fuehrung({
+  regie: meide(fuehrung({
     schritte: [
       { ziele: daecher, fertig: st => !daecher(st).length, text: (st, z) => strecke(st, `Abtrocknen: Haltestelle ${DACH[z?.x] || 'suchen'}`) },
       { ziele: () => [{ x: 66, y: 6, art: 'q-pc' }], fertig: () => false, text: st => strecke(st, 'Ins Trockene: PC Sale, oben rechts') },
     ],
     mit: {
-      start(st) { st.regie = { kreise: new Set(stellen(st, '0123456789stvwx').flatMap(o => { const l = [], r = st.legend[o.ch].zone.r; for (let y = o.y - 3; y <= o.y + 3; y++) for (let x = o.x - 3; x <= o.x + 3; x++) if (Math.hypot(x - o.x, y - o.y) <= r) l.push(y * st.w + x); return l; })) }; },
       fertig(st, u, o) { if (o.ch === 'u') st.meter = 0; },                                              // unter dem Dach trocknet er ab
       gestellt(st) { st.meter = Math.max(st.meter, Math.min(0.9, st.meter + 0.15)); },                     // ein Treffer allein lässt nie scheitern
     },
-  }),
+  }), 'stvwx'),
   intro: 'Ganz Hagen hat eine Wasserpistole, und ganz Hagen hat dasselbe Ziel: Viktor endlich nass machen. Er muss vom Bahnhof zu Michas PC Sale, dem einzigen Ort in Hagen, an dem Wasser verboten ist.',
   hint: 'Lauf von Haltestelle zu Haltestelle, dort trocknet Viktor ab. Ist die Leiste „Nass“ voll, hat er geduscht.',
   tipps: [

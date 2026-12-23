@@ -38,3 +38,14 @@ export const rivale = (typ, vor, lauf) => ({
     return { text: `${lauf} ${uhr(ms)}`, k: R.von ? 1 - R.rest / R.von : 0, low: ms < 20_000 };
   },
 });
+// Die Spur macht einen Bogen um die Kreise dieser Objekte (Zonen), so wie um Blickkegel. Verträgt sich mit jeder fuehrung().
+export function meide(F, zeichen, rand = 0) {
+  const kosten = F.kosten;
+  F.kosten = (st, ...a) => {
+    const Z = st.regie; // ponytail: Objekte stehen fest, ein Mal je Mission rechnen reicht
+    Z.kreise ??= stellen(st, zeichen).flatMap(o => { const l = [], r = st.legend[o.ch].zone.r + rand, n = Math.ceil(r); for (let y = o.y - n; y <= o.y + n; y++) for (let x = o.x - n; x <= o.x + n; x++) if (Math.hypot(x - o.x, y - o.y) <= r) l.push(y * st.w + x); return l; });
+    for (const i of Z.kreise) Z.kegel.add(i);
+    return kosten(st, ...a);
+  };
+  return F;
+}
