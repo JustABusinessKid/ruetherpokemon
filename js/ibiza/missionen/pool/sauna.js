@@ -8,19 +8,19 @@
 //   Der Haupthahn im Flur stellt alle Duschen für eine Weile ab.
 import { buehne } from '../buehne.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
-import { ansage } from '../ansage.js';
+import { ansage, nah } from '../ansage.js';
 
-const STRAHL = { 'iw-spa': 0.11, 'iw-saunameister': 0.16 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
+const STRAHL = { 'iw-spa': 0.08, 'iw-saunameister': 0.11 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
 export const GLUT = [210_000, 180_000, 120_000]; // so lange reicht die Glut am Anfang, nach dem ersten, nach dem zweiten Aufguss
 const GLUT_RUFT = [[60_000, 'Der Ofen knackt. Noch eine Minute Glut.'], [30_000, 'Noch dreißig Sekunden. Der Ofen ist nur noch lauwarm beleidigt.'], [10_000, 'ZEHN SEKUNDEN!']];
-export const HAHN_MS = 40_000; // die erste volle Leiste ist nur eine Verwarnung
+export const HAHN_MS = 40_000; // die erste volle Leiste je Aufguss ist nur eine Verwarnung
 
 // Was jetzt dran ist: Zutat holen, auf den Ofen, nach dem Gong ins Dampfbad, bis alle nachgesehen haben
 const DAMPF = { x: 32, y: 14, art: A('ofen') }, VERSTECKT_MS = 9000;
 const zeigt = st => {
   const u = st.units[0], S = st.iw, o = alle(st, 'o')[0];
   if (S.gong && st.time < S.gong + VERSTECKT_MS && o.count < 3) return { text: 'Der Gong! Verstecken: Dampfbad', zu: [DAMPF] };
-  if (st.meter > 0.7) return { text: 'Fast geduscht. Trocknen: Handtuchwärmer', zu: alle(st, 'w') };
+  if (st.meter > 0.6) { const [w] = nah(st, u, alle(st, 'wo')); return { text: `Fast geduscht. Trocknen: ${w.ch === 'w' ? 'Handtuchwärmer' : 'Saunaofen'}`, zu: [w] }; }
   return u.thing ? { text: `Aufguss ${o.count + 1} von 3: Ofen in der Sauna`, zu: [o] } : { text: `Zutat holen (Aufguss ${o.count + 1} von 3)`, zu: alle(st, 'abcde').filter(z => !z.count) };
 };
 const regie = {
@@ -32,7 +32,7 @@ const regie = {
     if (S.bis && st.time >= S.bis) { S.bis = 0; melde(ev, 'Es gluckert in den Rohren: Das Wasser läuft wieder.'); }
     for (const o of alle(st, 'sp')) o.done = S.bis > 0 || !!u.held; // Haupthahn zu; und wer gerade festgequatscht wird, steht nicht auch noch unter der Dusche
     if (ofen.count > S.guss) {
-      S.guss = ofen.count; S.gong = st.time;
+      S.guss = ofen.count; S.gong = st.time; S.verwarnt = false;
       st.timeLimit = Math.max(st.time + 1000, st.time + (GLUT[S.guss] ?? 0)); S.ruft = 0; // frisch angeheizt
       if (S.guss === 1) melde(ev, 'Der Ofen glüht wieder. Drei Minuten Glut.');
       if (S.guss === 2) melde(ev, 'Feierabend! Der Hausmeister zieht den Stecker. Die Glut reicht noch für einen Aufguss.');

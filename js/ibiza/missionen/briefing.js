@@ -104,7 +104,7 @@ export const BRIEFING = {
     tipps: [
       R('zutat', 'Jeder Aufguss braucht eine Zutat. Fünf liegen im Spa herum, drei reichen. Die Spur führt zur nächsten.', { ab: 1200 }),
       R('strahl', 'Blau ist Wasser. Wer im Blick der Spa-Leute steht, wird abgespritzt, und sie laufen hinterher. Hinter der nächsten Wand ist Ruhe.', { gegner: 'iw-spa', r: 8 }),
-      R('leiste', 'Die Leiste heißt „Geduscht“. Voll heißt: Verwarnung. Beim zweiten Mal war es eine Dusche. Offiziell.', { leiste: 0.1 }),
+      R('leiste', 'Die Leiste heißt „Geduscht“. Voll heißt: Verwarnung. Beim zweiten Mal war es eine Dusche. Jeder Aufguss löscht die Verwarnung.', { leiste: 0.1 }),
       R('waermer', 'Wärme trocknet: der Handtuchwärmer hier und der Saunaofen selbst.', { nah: 'w', r: 5 }),
       R('dusche', 'Duschen und Sprinkler gehen im Takt an. Dazwischen passt ein Viktor durch.', { nah: 'sp', r: 4.5 }),
       R('ofen', 'Damit in die Sauna, auf den Ofen. Die Uhr oben ist die Glut: Jeder Aufguss heizt nach.', { hand: 'aufguss' }),

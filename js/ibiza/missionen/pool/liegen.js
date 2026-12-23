@@ -43,7 +43,7 @@ const zeigt = st => {
   if (u.thing === 'fremd') return { text: 'Fremdes Handtuch tauschen: Handtuchwagen', zu: fuer(alle(st, 'w')) };
   if (u.thing !== 'eigen') return { text: 'Handtuch holen: Stapel', zu: fuer(alle(st, 'h')) };
   const vergeben = new Set(st.units.filter(x => x !== u).map(x => x.intent?.obj ?? x.busy?.obj)), l = nah(st, u, alle(st, LIEGEN).filter(o => !o.count && !vergeben.has(o.id)).map(o => ({ ...o, wer: u.i }))), frei = l.filter(o => !st.enemies.some(e => !e.gone && e.state !== 'sleep' && WEM[e.type]?.includes(KREIS[o.ch]) && !(st.time < st.iw.satt[e.i]) && Math.hypot(e.x - o.x - 0.5, e.y - o.y - 0.5) < (st.regie.kegel.has(o.y * st.w + o.x) ? 9 : 4)));
-  if (n >= MEHRHEIT) return { text: `Fünf Liegen halten: noch ${Math.max(0, Math.ceil((st.iw.seit + HALTEN - st.time) / 1000)) || HALTEN / 1000} Sekunden` }; // ab sechs steht die Bar auf: Wer mehr will, probiert es selbst
+  if (n >= MEHRHEIT) return { text: `Fünf Liegen halten: noch ${Math.max(0, Math.ceil((Math.min(st.iw.seit, st.time) + HALTEN - st.time) / 1000))} s` }; // ab sechs steht die Bar auf: Wer mehr will, probiert es selbst
   return frei.length ? { text: `Handtuch auflegen: Liege (${n} von ${MEHRHEIT})`, zu: frei.slice(0, 1) } : { text: 'Kurz warten: Die Besitzer schauen hin' };
 };
 const regie = {

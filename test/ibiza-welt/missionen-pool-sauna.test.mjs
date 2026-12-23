@@ -81,8 +81,8 @@ test('Sauna: im Strahl läuft die Leiste voll, der Schlauch läuft hinterher, vo
   assert.ok(e.y > 10.5 && e.state === 'investigate', 'läuft hinterher');
   stell(u, 30, 10); lauf(st, 6000); assert.ok(e.state === 'patrol' && st.meter < 0.05, 'hinter der Wand ist Ruhe, am Ofen trocknet er');
   let warnung = 0;
-  for (let k = 0; k < 160 && !st.over; k++) { stell(u, 24, 13); Object.assign(e, { state: 'patrol', x: 24.5, y: 10.5, dir: Math.PI / 2, path: [] }); if (lauf(st, 500).some(q => /Verwarnung/.test(q.text || ''))) { warnung++; assert.ok(st.meter < 0.5); } }
-  assert.equal(warnung, 1, 'in der ersten Minute gibt es genau eine Verwarnung');
+  for (let k = 0; k < 300 && !st.over; k++) { stell(u, 24, 13); Object.assign(e, { state: 'patrol', x: 24.5, y: 10.5, dir: Math.PI / 2, path: [] }); if (lauf(st, 500).some(q => /Verwarnung/.test(q.text || ''))) { warnung++; assert.ok(st.meter < 0.5); } }
+  assert.equal(warnung, 1, 'ohne Aufguss gibt es genau eine Verwarnung');
   assert.deepEqual([st.result, st.reason], ['fail', 'meter']);
 });
 
