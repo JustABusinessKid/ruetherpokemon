@@ -1,14 +1,26 @@
 // Mai 2027, 22.5.: „Leergut“ (Getränkemarkt, 44×28, Christian allein). 40 Dosen vom Vatertag müssen zurück: drei Säcke zu je
 // dreizehn Dosen in den Automaten (39). Die vierzigste hat eine Beule, der Automat nimmt sie nicht, also diskutiert Christian
 // sie an Kasse 1 persönlich aus. Der Sack klappert: wer zu lange am Stück läuft, lockt an. Der Getränkemarkt ist ausgedacht.
-import { plan, MAI, ART } from './bau.js';
+import { plan, MAI, ART, R, lotse } from './bau.js';
 
 export default [{
   ...MAI, id: 'm05-leergut', name: 'Leergut', place: 'Getränkemarkt, Leergutannahme', theme: 'm05-markt', solo: 'christian',
   padArt: `${ART}q-bollerwagen`,
   objective: { type: 'do', label: '40 Dosen zurückbringen', art: 'q-dose' },
-  intro: 'Vom Vatertag sind 40 Dosen übrig. Leer. Christian hat nachgerechnet: 40 mal 25 Cent sind zehn Euro, und zehn Euro sind in Bitcoin irgendwann ein Haus. Er bringt sie zurück, in drei Säcken zu je dreizehn. Bleibt eine. Die hat eine Beule.',
-  hint: 'Säcke holt ihr am Bollerwagen im Eingang, immer einen. Der Sack klappert: Lauft in Etappen, sonst kommt jemand nachsehen. Zur Leergutannahme geht es durch den Laden oder an den Kassen vorbei durchs Lager. Die vierzigste Dose liegt im Wagen: erst am rechten Automaten probieren, dann zu Kasse 1. Die Durchsage an der Information lockt alle in Hörweite dorthin.',
+  intro: 'Vom Vatertag sind 40 leere Dosen übrig. Das sind zehn Euro, und zehn Euro sind in Bitcoin irgendwann ein Haus. Drei Säcke zu je dreizehn, bleibt eine. Die hat eine Beule.',
+  hint: 'Bring die Säcke zum Automaten oben rechts und kümmere dich dann um die letzte Dose. Immer der Spur nach.',
+  regie: lotse({ ziele: 'aj', texte: {
+    b: st => `Sack ${st.objs.find(o => o.ch === 'a').count + 1} von 3 holen: Bollerwagen, links`, a: 'Sack abgeben: Automat, oben rechts',
+    v: 'Letzte Dose holen: Bollerwagen, links', x: 'Dose 40 einwerfen: Klappe unterm Automat', j: 'Dose ausdiskutieren: Kasse 1, unten',
+  } }),
+  tipps: [
+    R('klappert', 'Der Sack klappert, wenn du lange am Stück läufst. Dann kommt jemand nachsehen.', { hand: 'sack' }),
+    R('reden', 'Alle hier haben eine Meinung zu deinen Dosen. Anhören kostet ein paar Sekunden.', { erwischt: 1 }),
+    R('beule', 'Die mit der Beule. Der Automat hat auch dafür eine Klappe.', { hand: 'dose40' }),
+    R('kasse', '„Gebinde nicht erkannt.“ Dann eben persönlich, an Kasse 1. Christian hat Zeit.', { hand: 'beule' }),
+    R('durchsage', 'Die Durchsage an der Information lockt alle in Hörweite dorthin.', { nah: 'd' }),
+    R('schluss', 'Noch drei Minuten bis Ladenschluss. Dann fährt das Rolltor runter.', { rest: 180_000 }, { variante: 'ladenschluss' }),
+  ],
   texts: {
     success: '39 Dosen im Automaten: 9,75 Euro. Die vierzigste hat Christian an Kasse 1 persönlich ausdiskutiert, zwanzig Minuten, mit Verweis auf seine Zeit als Vice President: 25 Cent, bar auf die Hand. Macht zehn Euro. Er legt sie an. Plus 70 Prozent, irgendwann.',
     fail: 'Die Dosen fahren wieder mit nach Hause.',
@@ -26,14 +38,14 @@ export default [{
     putzkraft: { talk: ['Nicht mit dem tropfenden Sack über den nassen Boden!', 'Hier wird gewischt. Außen rum.'] },
   },
   things: {
-    sack: { art: `${ART}q-dosensack`, label: 'Sack mit 13 Dosen', slow: 0.8, clink: { ms: 1500, r: 5, rest: 600 } },
+    sack: { art: `${ART}q-dosensack`, label: 'Sack mit 13 Dosen', slow: 0.9, clink: { ms: 1500, r: 5, rest: 600 } },
     dose40: { art: `${ART}q-dose40`, label: 'Dose 40' }, beule: { art: `${ART}q-dose40`, label: 'Dose 40, abgelehnt' },
   },
   legend: {
     b: { art: `${ART}q-bollerwagen`, name: 'Bollerwagen mit Leergut', ms: 1500, quiet: true, gives: 'sack', say: 'Dreizehn Stück. Sauber gezählt, wie bei der Deutschen Bank.' },
-    a: { art: `${ART}q-automat`, name: 'Leergutautomat', ms: 5000, needs: 'sack', goal: true, n: 3, done: 'Dreizehn Dosen durch.', say: 'Null Komma zwei fünf mal dreizehn. Das läuft.' },
+    a: { art: `${ART}q-automat`, name: 'Leergutautomat', ms: 3000, needs: 'sack', goal: true, n: 3, done: 'Dreizehn Dosen durch.', say: 'Null Komma zwei fünf mal dreizehn. Das läuft.' },
     v: { art: `${ART}q-dose40`, name: 'Die vierzigste Dose', ms: 1000, quiet: true, gives: 'dose40', n: 1, done: 'Eingesteckt.', say: 'Die letzte. Die hat eine Beule. Das ist Charakter.' },
-    x: { art: `${ART}q-automat`, name: 'Leergutautomat, rechte Klappe', ms: 5000, needs: 'dose40', gives: 'beule', n: 1, done: '„Gebinde nicht erkannt.“', say: 'Nicht erkannt? Die ist von derselben Palette wie die anderen 39!' },
+    x: { art: `${ART}q-automat`, name: 'Leergutautomat, rechte Klappe', ms: 3000, needs: 'dose40', gives: 'beule', n: 1, done: '„Gebinde nicht erkannt.“', say: 'Nicht erkannt? Die ist von derselben Palette wie die anderen 39!' },
     j: { art: 'q-tresen', name: 'Kasse 1', ms: 6000, quiet: true, needs: 'beule', goal: true, done: '25 Cent. Bar auf die Hand.', say: 'Deutsche Bank ist kein Geringverdiener. Aber Pfand ist Pfand.' },
     // Ablenkung und Fundstücke
     d: { art: 'q-mikro', name: 'Durchsage an der Information', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 14, text: 'BITTE DIE 17 AN DIE INFORMATION!' }, done: 'Gleich knackt der Lautsprecher.', say: 'Die 17 bitte. Wer immer die 17 ist.' },
@@ -56,27 +68,25 @@ export default [{
         [33, 3], [34, 3], [39, 23], [40, 23], [8, 23], [34, 10], [35, 10], [29, 2], [3, 3], [18, 19], [24, 25], [25, 25])
       .rows(),
     variants: [{
-      id: 'samstag', name: 'Samstagvormittag', desc: 'Der Laden ist voll. Hildegard sucht in Gang drei den richtigen Sprudel, Ramona hat das Dosenbier-Angebot entdeckt, der Detektiv dreht seine Runde, an Kasse 2 steht eine Schlange, und ein Kunde läuft vor den Kassen auf und ab und sucht die kürzeste. Der Marktleiter pendelt zwischen Lager und Leergutannahme.',
+      id: 'samstag', name: 'Samstagvormittag', desc: 'Der Laden ist voll. Hildegard sucht in Gang drei den richtigen Sprudel, Ramona hat das Dosenbier-Angebot entdeckt, der Detektiv dreht seine Runde, an Kasse 2 steht eine Schlange, und ein Kunde läuft vor den Kassen auf und ab und sucht die kürzeste. Der Marktleiter zählt im Lager Kästen.',
       enemies: [
-        { type: 'm05-marktleiter', at: [37, 17], dir: 270, patrol: [[37, 17, 4000, 180], [37, 9, 4000, 0]] },
+        { type: 'm05-marktleiter', at: [37, 17], dir: 270, look: [270, 180] },
         { type: 'm05-kassiererin', at: [34, 24], dir: 180, look: [180, 270] },
         { type: 'kunde', at: [29, 24], dir: 0, look: [0, 270] },
         { type: 'kunde', at: [28, 25], dir: 0, look: [0, 90] },
         { type: 'kunde', at: [13, 22], dir: 0, patrol: [[13, 22, 3000, 90], [27, 22, 3000, 90]] },
-        { type: 'kunde', at: [9, 6], dir: 90, patrol: [[9, 6, 2500], [9, 15, 2500]] },
         { type: 'hildegard', at: [14, 8], dir: 90, look: [90, 270], tag: { id: 'wasser', slow: 0.8, label: 'Kasten Wasser' } },
         { type: 'ramona', at: [24, 2], dir: 90, look: [90, 180, 0] },
-        { type: 'detektiv', at: [3, 2], dir: 0, patrol: [[3, 2, 1500], [29, 2, 1500], [29, 18, 1500], [3, 18, 1500]] },
+        { type: 'detektiv', at: [3, 2], dir: 0, patrol: [[3, 2, 1500], [24, 2, 1500], [24, 18, 1500], [3, 18, 1500]] },
       ],
     }, {
-      id: 'ladenschluss', name: 'Kurz vor Ladenschluss', desc: 'In acht Minuten fährt das Rolltor runter, oben läuft die Zeit. Der Laden ist fast leer, dafür wird gewischt, der Detektiv steht an der Tür zur Leergutannahme, und der Marktleiter macht seine Abschlussrunde durch die Kassenzone.',
+      id: 'ladenschluss', name: 'Kurz vor Ladenschluss', desc: 'In acht Minuten fährt das Rolltor runter, oben läuft die Zeit. Der Laden ist fast leer, dafür wird gewischt, der Detektiv steht vorn an der Information, Hildegard sucht im Lager den stillen Sprudel, und der Marktleiter macht seine Abschlussrunde durch die Kassenzone.',
       over: { timeMs: 480_000 },
       enemies: [
-        { type: 'm05-marktleiter', at: [14, 24], dir: 0, patrol: [[14, 24, 3000], [40, 25, 3000], [37, 17, 3000], [40, 25]] },
-        { type: 'detektiv', at: [29, 6], dir: 180, look: [180, 90, 270] },
+        { type: 'm05-marktleiter', at: [14, 24], dir: 0, patrol: [[14, 24, 4000], [26, 25, 4000]] },
+        { type: 'detektiv', at: [3, 4], dir: 0, look: [0, 90, 270] },
         { type: 'putzkraft', at: [9, 19], dir: 0, patrol: [[9, 19, 2500], [24, 19, 2500]] },
-        { type: 'putzkraft', at: [19, 2], dir: 90, patrol: [[19, 2, 2500], [19, 12, 2500]] },
-        { type: 'hildegard', at: [35, 8], dir: 0, look: [0, 270], tag: { id: 'wasser', slow: 0.8, label: 'Kasten Wasser' } },
+        { type: 'hildegard', at: [40, 16], dir: 0, look: [0, 90], tag: { id: 'wasser', slow: 0.8, label: 'Kasten Wasser' } },
         { type: 'kunde', at: [29, 24], dir: 0, look: [0, 270] },
       ],
     }],
