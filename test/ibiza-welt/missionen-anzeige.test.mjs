@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import '../../js/ibiza/index.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { spieleNachAnzeige } from '../anzeige.mjs';
+import { amZiel } from '../../js/quest/tippen.js';
 import { TU, mitAllen, mitHandy } from './missionen-anzeige-tu.mjs';
 
 const GRENZEN = { // id: [Sekunden, erwischt]
@@ -40,4 +41,8 @@ for (const id of Object.keys(GRENZEN)) test(`${id}: auch am Handy mit wenig Sich
 });
 test('iw-landunter allein: „zu zweit“ heißt nie mehr Leute, als da sind', () => {
   for (const variante of [0, 1]) assert.equal(spieleNachAnzeige(EVENT_BY_ID['iw-landunter'], { variante, team: ['ramona'] }).st.result, 'success');
+});
+test('Endet die Spur auf einer Figur, gilt der Tipp auf sie dem Ziel', () => {
+  const st = { regie: { ziel: { x: 9.5, y: 4.5 } } };
+  assert.ok(amZiel(st, { x: 10, y: 5 })); assert.ok(!amZiel(st, { x: 11, y: 5 })); assert.ok(!amZiel({ regie: { ziel: { id: 3, x: 9.5, y: 4.5 } } }, { x: 10, y: 5 })); assert.ok(!amZiel({}, { x: 10, y: 5 }));
 });

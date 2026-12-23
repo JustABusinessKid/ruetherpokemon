@@ -8,7 +8,7 @@
 //   Der Haupthahn im Flur stellt alle Duschen für eine Weile ab.
 import { buehne } from '../buehne.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
-import { ansage, nah } from '../ansage.js';
+import { ansage, nah, satt } from '../ansage.js';
 
 const STRAHL = { 'iw-spa': 0.08, 'iw-saunameister': 0.11 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
 export const GLUT = [210_000, 180_000, 120_000]; // so lange reicht die Glut am Anfang, nach dem ersten, nach dem zweiten Aufguss
@@ -23,9 +23,10 @@ const zeigt = st => {
   if (st.meter > 0.6) { const [w] = nah(st, u, alle(st, 'wo')); return { text: `Fast geduscht. Trocknen: ${w.ch === 'w' ? 'Handtuchwärmer' : 'Saunaofen'}`, zu: [w] }; }
   return u.thing ? { text: `Aufguss ${o.count + 1} von 3: Ofen in der Sauna`, zu: [o] } : { text: `Zutat holen (Aufguss ${o.count + 1} von 3)`, zu: alle(st, 'abcde').filter(z => !z.count) };
 };
-const regie = {
-  sieht: (st, e) => !STRAHL[e.type], // den Strahl rechnet schritt, alle anderen sehen wie immer
+const RUHE = satt(40_000), regie = {
+  sieht: (st, e) => !STRAHL[e.type] && RUHE.sieht(st, e) !== false, // den Strahl rechnet schritt, alle anderen sehen wie immer
   vorab(st, dt, ev, K) {
+    RUHE.vorab(st);
     const S = start(st, () => ({ hahn: 0, bis: 0, jagt: {}, spruch: 0, guss: 0, ruft: 0 })), u = st.units[0];
     const h = alle(st, 'h')[0], ofen = alle(st, 'o')[0];
     if (h && h.count > S.hahn) { S.hahn = h.count; S.bis = st.time + HAHN_MS; melde(ev, 'Das Wasser ist weg. Bis es jemand merkt.'); }

@@ -36,7 +36,7 @@ import { doorEditor, buildingDoors } from './ibiza-doors.js';
 import { kartenEbene } from './boden.js';
 import { spurAn, spurSchalten } from './spur.js';
 import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
-import { treffer, blickpunkt, amRand, antippbar } from './tippen.js';
+import { treffer, blickpunkt, amRand, antippbar, amZiel } from './tippen.js';
 // <<<
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
 import { makeFighter } from '../battle.js';
@@ -438,7 +438,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // <<<
     // ibiza:missionen: regie.bleibt(st, u) → true = geht nicht mit, wenn mehrere losgeschickt werden (steht am Hebel eines Tors); einzeln gewählt geht er
     const alle = actors(), los = alle.length > 1 ? alle.filter(i => !st.mission.regie?.bleibt?.(st, st.units[i])) : alle, ids = los.length ? los : alle;
-    if (hit?.kind === 'enemy' && hit.ref.opt?.ansprechbar && ids.length) { for (const i of ids) { const e = hit.ref, u = st.units[i], k = 1.4 / Math.max(1.4, Math.hypot(u.x - e.x, u.y - e.y)); send({ type: 'move', unit: i, to: { x: e.x + (u.x - e.x) * k, y: e.y + (u.y - e.y) * k } }); } return; } // ibiza:missionen: neben die Figur laufen, nicht auf sie drauf
+    if (hit?.kind === 'enemy' && (hit.ref.opt?.ansprechbar || (amZiel(st, hit.ref) && !st.mission.regie?.gegnerTipp?.(st, hit.ref))) && ids.length) { for (const i of ids) { const e = hit.ref, u = st.units[i], k = 1.4 / Math.max(1.4, Math.hypot(u.x - e.x, u.y - e.y)); send({ type: 'move', unit: i, to: { x: e.x + (u.x - e.x) * k, y: e.y + (u.y - e.y) * k } }); } return; } // ibiza:missionen: neben die Figur laufen, nicht auf sie drauf
     if (hit?.kind === 'enemy') {
       const e = hit.ref, eig = st.mission.regie?.gegnerTipp?.(st, e); // ibiza:missionen: Tipp auf eine Figur als Befehl
       if (eig && ids.length) return void send({ type: 'regel', unit: ids[0], ...eig });

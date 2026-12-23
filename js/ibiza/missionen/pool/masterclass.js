@@ -71,7 +71,7 @@ const regie = {
     return true;
   },
   vorab(st, dt, ev, K) {
-    const S = start(st, () => { const mehr = ZEIT[st.units.length] || 1; st.oven.ms *= mehr; st.oven.until *= mehr; for (const e of st.enemies) if (e.type in GEFOLGE) e.fg = { chef: null, heim: { x: Math.floor(e.x), y: Math.floor(e.y) }, weg: 0, seh: 0, bis: 0, da: false, ko: 0, neu: 0 }; return { reihe: [], platz: 0, plan: [], satt: {} }; });
+    const S = start(st, () => { const mehr = ZEIT[st.units.length] || 1; st.oven.ms *= mehr; st.oven.until *= mehr; for (const e of st.enemies) if (e.type in GEFOLGE) e.opt = { ...e.opt, ansprechbar: true }, e.fg = { chef: null, heim: { x: Math.floor(e.x), y: Math.floor(e.y) }, weg: 0, seh: 0, bis: 0, da: false, ko: 0, neu: 0 }; return { reihe: [], platz: 0, plan: [], satt: {} }; });
     for (const u of st.units) if (u.thing && !leuteFuer(st, u.thing)) u.thing = null; // keiner mehr da, der Kuchen oder Bier will: aufgegessen, Hände frei
     for (const u of st.units) u.slowK = gefolgeVon(st, u).length ? 0.85 : 1; // mit Gefolge so, dass alle mitkommen
     for (const e of st.enemies) if (e.state === 'talk') S.satt[e.i] = e.type === 'christian' ? 1e9 : st.time + 20_000;

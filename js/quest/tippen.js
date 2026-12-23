@@ -13,6 +13,8 @@ export function trefferRadius(art, f, doppelt = false) {
 }
 // Kulisse (n: 0) und fertig Benutztes fängt keine Tipps mehr ab: Dort zählt das Feld. Halteschalter (tor) bleiben antippbar.
 export const antippbar = (o, D) => !D || !!D.tor || (D.n !== 0 && !o.done);
+// Endet die Spur (regie.ziel) auf einer Figur, oder steht dort gerade eine, gilt der Tipp auf sie dem Ziel: Früher ging nur ihr Name auf, und keiner lief los
+export const amZiel = (st, e) => { const z = st.regie?.ziel; return !!z && z.id == null && dist(e.x, e.y, z.x + 0.5, z.y + 0.5) < 0.8; };
 // liste: [{ art, ref, x, y, vor }] in Bildschirmpixeln, vor = Vorrang (px; negativ = Nachrang). Der nächste Treffer oder null.
 export function treffer(liste, sx, sy, f, doppelt = false) {
   let best = null;
