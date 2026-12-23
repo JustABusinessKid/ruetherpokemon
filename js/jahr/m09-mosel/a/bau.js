@@ -22,3 +22,5 @@ function wrap(g) {
 export const GRUND = { timeMs: null, nofight: true, mirror: false, finish: 'goal' };
 // Bildname eines eigenen Bildes (art/jahr/m09-mosel/a/<name>.png) für Missionsdaten und Gegnertypen
 export const A = name => `jahr/m09-mosel/a/${name}`;
+// Bausteine für die Führung (Ziele, Bogen um Kreise, Leiste für Wettläufer): dieselben wie im Juli
+export { stellen, holBring, meide, rivale, imTakt } from '../../m07-splash/a/bau.js';

@@ -8,7 +8,7 @@ import { monat } from '../../js/jahr/index.js';
 import { createQuest, tick } from '../../js/quest/engine.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
-import { voraus } from '../../js/jahr/m07-splash/a/nass.js';
+import { voraus } from '../../js/jahr/m07-splash/a/bau.js';
 import { spieleNachAnzeige } from '../anzeige.mjs';
 import { RUTSCHZEIT } from '../../js/jahr/m07-splash/a/splash.js';
 

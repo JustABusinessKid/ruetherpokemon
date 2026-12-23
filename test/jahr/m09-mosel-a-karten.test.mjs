@@ -61,8 +61,8 @@ test('m09 A: die acht Missionen des Plans mit den festen Kennungen, Texten, Bild
     if (q.objective.art) assert.ok(existsSync(`art/${q.objective.art}.png`), `${q.id}: Ziel-Symbol`);
     if (q.key) assert.ok(q.things[q.key] && q.layouts[0].map.some(r => r.includes('L')), `${q.id}: Schlüssel und Tür`);
   }
-  // große Karten und Karten mit Verwarnungen haben Speicherpunkte
-  for (const id of ['m09-wohnwagen', 'm09-duschpflicht', 'm09-flammen']) assert.ok(Q[id].strikes >= 3 && [...Q[id].layouts[0].map.join('')].filter(c => Q[id].legend[c]?.cp).length >= 3, `${id}: Verwarnungen und Speicherpunkte`);
+  // niemand fliegt zurück an den Anfang
+  for (const id of ['m09-wohnwagen', 'm09-duschpflicht']) assert.ok(!Q[id].strikes && !Q[id].texts.thrown, `${id}: Rauswurf`);
   assert.deepEqual(IDS.map(id => `${Q[id].layouts[0].map[0].length}x${Q[id].layouts[0].map.length}`), ['44x30', '64x48', '30x22', '36x24', '46x32', '36x24', '84x26', '56x36']);
   // Besetzung laut Plan: zwei ausdrückliche Solo-Missionen (Viktor, Ramona), Christian fährt und trinkt allein, Christian und Micha lesen
   assert.deepEqual(IDS.map(id => Q[id].solo || null), ['christian', 'viktor', null, 'ramona', null, 'christian', null, null]);

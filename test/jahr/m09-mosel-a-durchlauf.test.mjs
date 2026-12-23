@@ -195,6 +195,9 @@ test('Wohnwagen: das Gespann ist langsamer als zu Fuß; wer an den Zelten entlan
   const x0 = u.x; run(a, log, 1000);
   assert.ok(Math.abs((u.x - x0) - 3 * 0.8) < 0.3, `Tempo ${(u.x - x0).toFixed(2)} Kacheln/s statt 2,4`);
   run(a, log, 6000);
+  assert.ok(a.meter < 0.5 && !a.over, `wer ein Feld am Zelt antippt, fährt bis dahin durch die Wegmitte und reißt höchstens eins (${a.meter})`);
+  put(a, u, 1, 3); u.path = [2, 3, 4, 5, 6, 7, 8].map(x => ({ x, y: 3 }));   // stur an den Schnüren entlang
+  run(a, log, 6000);
   assert.deepEqual([a.result, a.reason], ['fail', 'meter']);
   assert.ok(log.zoneHit >= 2, 'RATSCH!');
   const b = start('m09-wohnwagen'), v = b.units[0], lb = {};
@@ -203,19 +206,21 @@ test('Wohnwagen: das Gespann ist langsamer als zu Fuß; wer an den Zelten entlan
   assert.deepEqual([b.meter, b.over, Math.floor(v.x)], [0, false, 8], 'eine Reihe weiter passiert nichts');
 });
 
-test('Wohnwagen: Hildegard läuft hinterher, hält mit Anweisungen auf und bricht das Einparken ab; die vierte Verwarnung wirft zurück zur letzten Markierung', () => {
+test('Wohnwagen: Hildegard läuft hinterher, hält mit Anweisungen auf und bricht das Einparken ab; danach lässt sie ihn eine Weile, niemand wirft zurück', () => {
   const st = start('m09-wohnwagen'), u = st.units[0], log = {}, hilde = typ(st, 'hildegard');
-  run(st, log, 6500);
-  assert.deepEqual([Math.floor(hilde.x), log.talk || 0], [7, 0], 'bis 7 s steht sie an der Schranke');
+  run(st, log, 19_500);
+  assert.deepEqual([Math.floor(hilde.x), log.talk || 0], [7, 0], 'bis 20 s steht sie an der Schranke');
   const m = objs(st, 'm')[0];
-  put(st, u, 2, 4); st.cp = { x: 2.5, y: 4.5 };      // steht an der ersten Markierung; ein früherer Speicherpunkt liegt genau hier
-  Object.assign(hilde, { x: 8.5, y: 4.5, path: [] }); // und Hildegard ist schon fast da
+  put(st, u, 2, 4);                                  // steht an der ersten Markierung
+  Object.assign(hilde, { x: 7.5, y: 4.5, path: [] }); // und Hildegard ist schon fast da
   until(st, log, () => use(m), () => log.talk >= 1, { maxMs: 20_000 });
   assert.deepEqual([log.interactCancel, m.count, u.held?.by], [1, 0, hilde.i], 'erwischt beim Einparken: von vorn');
-  until(st, log, () => go(2, 4), () => st.thrown >= 1, { maxMs: 200_000 });
-  assert.equal(st.thrown, 1);
-  assert.ok(log.talk >= 4);
-  assert.deepEqual([u.x, u.y, st.strikes], [2.5, 4.5, 0]);
+  wait(st, log, () => !u.held, 10_000);
+  until(st, log, () => use(m), () => m.count > 0, { maxMs: 12_000 });
+  assert.deepEqual([m.count, log.talk, st.thrown], [1, 1, 0], 'danach hat er Ruhe und schafft die Markierung');
+  run(st, log, 60_000);
+  assert.ok(log.talk >= 3, 'dann ist sie wieder da');
+  assert.deepEqual([st.thrown, st.over], [0, false]);
 });
 
 // ---------- 2 Duschpflicht ----------
@@ -226,22 +231,23 @@ test('Duschpflicht: im Duschraum laufen die Duschen im Takt, wer darunter stehen
   put(st, u, 28, 22); u.immuneUntil = 1e9;
   run(st, log, 4500); assert.equal(st.meter, 0, 'solange sie aus sind, passiert nichts');
   run(st, log, 4000);
-  assert.deepEqual([st.result, st.reason], ['fail', 'meter']);
-  assert.ok(st.time > 6000 && st.time < 9000, `nass nach ${st.time} ms`);
+  assert.ok(st.meter > 0.7 && !st.over, `ein Schauer ist noch nicht das Ende (${st.meter})`);
+  run(st, log, 9000);
+  assert.deepEqual([st.result, st.reason], ['fail', 'meter'], 'der zweite schon');
   const tr = start('m09-duschpflicht'), lt = {};
   run(tr, lt, 20_000);
   assert.deepEqual([tr.meter, tr.over], [0, false]);
 });
 
-test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasserhahn, Automat gibt die Marke, jede Stufe ist ein Speicherpunkt', () => {
+test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasserhahn, Automat gibt die Marke', () => {
   const st = start('m09-duschpflicht'), u = st.units[0], log = {}, door = st.doors.find(x => x.locked);
   assert.deepEqual([door.x, door.y], [40, 22]);
   const ev = tick(st, 50, [{ type: 'door', unit: 0, door: door.id }]);
   assert.equal(ev.find(e => e.type === 'fail')?.reason, 'locked');
   u.immuneUntil = 1e9;
   assert.equal(tick(st, 50, [use(objs(st, 'w')[0])]).find(e => e.type === 'fail')?.reason, 'needs', 'der Wasserhahn braucht das Handtuch');
-  assert.ok(doCh(st, log, 'h')); assert.equal(u.thing, 'handtuch'); const cp1 = { ...st.cp };
-  doCh(st, log, 'w'); assert.equal(u.thing, 'nass'); assert.notDeepEqual(st.cp, cp1);
+  assert.ok(doCh(st, log, 'h')); assert.equal(u.thing, 'handtuch');
+  doCh(st, log, 'w'); assert.equal(u.thing, 'nass');
   put(st, u, 35, 24);
   doCh(st, log, 'a'); assert.equal(u.thing, 'marke');
   put(st, u, 39, 22);

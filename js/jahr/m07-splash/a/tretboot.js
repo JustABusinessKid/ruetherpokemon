@@ -24,7 +24,7 @@ export const tretboot = {
   regie: meide(fuehrung({
     schritte: [{ ziele: st => stellen(st, 'o').filter(o => !o.done), fertig: st => stellen(st, 'o').every(o => o.done), text: st => `Nächste Boje anfahren: noch ${stellen(st, 'o').filter(o => !o.done).length}` }],
     mit: rivale('m07-stefan-boot', 'Stefan startet in', 'Stefan im Ziel in'),
-  }), 'af', 0.5),
+  }), 'af', { rand: 0.5 }),
   intro: 'Das Tretboot-Rennen des Summer Splash. Stefan hat das Boot mit dem Schwanenhals behalten und nimmt die direkte Linie. Ein Rüther tritt, der Rest der Familie steht am Ufer und ruft Ratschläge.',
   hint: 'Fahr alle zehn Bojen an, bevor Stefan am Ziel ist. Die Spur führt zur nächsten, die Reihenfolge ist egal.',
   tipps: [

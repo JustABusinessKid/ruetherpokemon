@@ -4,7 +4,7 @@
 // jeder wählt seine eigenen. Dazu Kinder auf Streife und ein Verfolger (stalks): Ein Treffer hält kurz auf und macht etwas nass.
 // Unter jeder Bushaltestelle trocknet Viktor ganz ab, die Führung geht deshalb von Dach zu Dach und sagt an jeder Bande, wann er durchkann.
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, A, BASIS, stellen, meide } from './bau.js';
+import { plan, A, BASIS, stellen, meide, voraus, imTakt } from './bau.js';
 
 const SPALTEN = [[1, 6], [10, 19], [23, 32], [36, 45], [49, 58], [62, 71]], ZEILEN = [[1, 8], [12, 19], [23, 30], [34, 41], [45, 49]];
 const KX = [8, 21, 34, 47, 60], KY = [43, 32, 21, 10];   // Mitten der Kreuzungen, von links und von unten gezählt
@@ -30,25 +30,7 @@ const strasse = (x, y) => (x === 21 || x === 47 || y === 10 || y === 32 ? '_' : 
 const bande = k => ({ art: A('q-bande'), name: 'Wasserpistolen-Bande', n: 0, tall: true, zone: { r: 2.4, a: 5000, b: 3000, offset: (k * 2900) % 8000, meter: 0.35, color: '#3F8EF5' } });
 const sprenger = offset => ({ art: A('q-sprenger'), name: 'Rasensprenger', n: 0, zone: { r: 1.8, a: 3500, b: 2500, offset, meter: 0.25, color: '#3F8EF5' } });
 
-// Welcher Kreis liegt auf den nächsten Metern der Spur? { o, Z, weg = Felder, bis Viktor hindurch ist, drin }
-const TEMPO = 2.6;
-export function voraus(st) {
-  const u = st.units[0], P = [u, ...st.regie.spur.map(p => ({ x: p.x + 0.5, y: p.y + 0.5 }))], kreise = st.objs.filter(o => st.legend[o.ch]?.zone?.meter);
-  let weg = 0, t = null;
-  for (let i = 1; i < P.length && weg < 11; i++) for (let l = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y), d = 0; d < l; d += 0.5, weg += 0.5) {
-    const x = P[i - 1].x + (P[i].x - P[i - 1].x) * d / l, y = P[i - 1].y + (P[i].y - P[i - 1].y) * d / l;
-    const o = (t ? [t.o] : weg < 5 ? kreise : []).find(k => Math.hypot(k.x + 0.5 - x, k.y + 0.5 - y) <= st.legend[k.ch].zone.r + 0.2);
-    if (o) t = { o, Z: st.legend[o.ch].zone, weg: weg + 0.5, drin: t ? t.drin : weg === 0 }; else if (t) return t;
-  }
-  return t;
-}
-function strecke(st, ziel) {
-  const v = voraus(st);
-  if (!v) return ziel;
-  const ph = (st.time + v.Z.offset) % (v.Z.a + v.Z.b), was = /\d/.test(v.o.ch) ? 'die Bande' : 'der Sprenger';
-  if (v.drin) return ph < v.Z.a ? 'Schnell durch, gleich spritzt es' : 'Raus hier: Viktor wird nass';
-  return ph < v.Z.a && v.Z.a - ph > v.weg / TEMPO * 1000 ? `Jetzt durch: ${was} pumpt` : `Vor dem Kreis warten: ${was} spritzt`;
-}
+const strecke = (st, ziel) => imTakt(st, ziel, o => (/\d/.test(o.ch) ? 'die Bande' : 'der Sprenger'), { warte: 'spritzt', los: 'pumpt' });
 const DACH = { 14: 'am Schulhof', 27: 'am Volkspark', 40: 'am Markt', 59: 'an der Drogerie' };
 const daecher = st => stellen(st, 'u').filter(o => !o.count && o.x > st.units[0].x - 5);   // wer schon weiter ist, muss nicht zurück
 

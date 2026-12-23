@@ -38,14 +38,35 @@ export const rivale = (typ, vor, lauf) => ({
     return { text: `${lauf} ${uhr(ms)}`, k: R.von ? 1 - R.rest / R.von : 0, low: ms < 20_000 };
   },
 });
-// Die Spur macht einen Bogen um die Kreise dieser Objekte (Zonen), so wie um Blickkegel. Verträgt sich mit jeder fuehrung().
-export function meide(F, zeichen, rand = 0) {
+// Die Spur macht einen Bogen um die Kreise dieser Objekte (Zonen), so wie um Blickkegel; preis macht sie teurer als die.
+export function meide(F, zeichen, { rand = 0, preis = 0 } = {}) {
   const kosten = F.kosten;
   F.kosten = (st, ...a) => {
     const Z = st.regie; // ponytail: Objekte stehen fest, ein Mal je Mission rechnen reicht
-    Z.kreise ??= stellen(st, zeichen).flatMap(o => { const l = [], r = st.legend[o.ch].zone.r + rand, n = Math.ceil(r); for (let y = o.y - n; y <= o.y + n; y++) for (let x = o.x - n; x <= o.x + n; x++) if (Math.hypot(x - o.x, y - o.y) <= r) l.push(y * st.w + x); return l; });
+    Z.kreise ??= new Set(stellen(st, zeichen).flatMap(o => { const l = [], r = st.legend[o.ch].zone.r + rand, n = Math.ceil(r); for (let y = o.y - n; y <= o.y + n; y++) for (let x = o.x - n; x <= o.x + n; x++) if (Math.hypot(x - o.x, y - o.y) <= r) l.push(y * st.w + x); return l; }));
     for (const i of Z.kreise) Z.kegel.add(i);
-    return kosten(st, ...a);
+    const k = kosten(st, ...a);
+    return (x, y) => k(x, y) + (Z.kreise.has(y * st.w + x) ? preis : 0);
   };
   return F;
+}
+// Welcher Kreis im Takt (Zone mit meter) liegt auf den nächsten Metern der Spur? { o, Z, weg = Felder, bis der Rüther hindurch ist, drin }
+const TEMPO = 2.6;
+export function voraus(st) {
+  const u = st.units[0], P = [u, ...st.regie.spur.map(p => ({ x: p.x + 0.5, y: p.y + 0.5 }))], kreise = st.objs.filter(o => st.legend[o.ch]?.zone?.meter && st.legend[o.ch].zone.a);
+  let weg = 0, t = null;
+  for (let i = 1; i < P.length && weg < 11; i++) for (let l = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y), d = 0; d < l; d += 0.5, weg += 0.5) {
+    const x = P[i - 1].x + (P[i].x - P[i - 1].x) * d / l, y = P[i - 1].y + (P[i].y - P[i - 1].y) * d / l;
+    const o = (t ? [t.o] : weg < 5 ? kreise : []).find(k => Math.hypot(k.x + 0.5 - x, k.y + 0.5 - y) <= st.legend[k.ch].zone.r + 0.2);
+    if (o) t = { o, Z: st.legend[o.ch].zone, weg: weg + 0.5, drin: t ? t.drin : weg === 0 }; else if (t) return t;
+  }
+  return t;
+}
+// Schritttext, der an so einem Kreis sagt, ob man warten oder durchgehen soll; sonst der Text des Schritts
+export function imTakt(st, text, wer, { warte, los }) {
+  const v = voraus(st);
+  if (!v) return text;
+  const ph = (st.time + (v.Z.offset || 0)) % (v.Z.a + v.Z.b), an = ph >= v.Z.a, name = st.units[0].name.split(' ')[0];
+  if (v.drin) return an ? `Raus hier: ${name} wird nass` : 'Schnell durch, gleich spritzt es';
+  return !an && v.Z.a - ph > v.weg / TEMPO * 1000 ? `Jetzt durch: ${wer(v.o)} ${los}` : `Vor dem Kreis warten: ${wer(v.o)} ${warte}`;
 }
