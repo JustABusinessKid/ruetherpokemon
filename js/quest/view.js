@@ -372,9 +372,15 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // ibiza:missionen: Trefferflächen in tippen.js (Figuren fingen weit herausgezoomt Tipps daneben ab)
     const f = TILE * zoom, alles = [], consider = (art, ref, wx, wy, vor = 0) => { const s = toScreen(wx, wy); alles.push({ art, ref, x: s.x, y: s.y, vor }); };
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return treffer(alles, sx, sy, f); }
-    for (const u of st.units) { const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : Math.min(8, f / 4)); }
+    // >>> jahr:m02-alaaf-a  Warum: Stehen mehrere Rüther vor dem Ziel, das die Führung zeigt (regie.ziel), fächern ihre Gesichter darüber auf, und jeder
+    // Tipp aufs Ziel wählte nur einen anderen Rüther. Das gezeigte Ziel geht jetzt vor wie eine Tür; ohne Führung ändert sich nichts.
+    // Ist das Ziel kein Objekt (Ladefläche), fängt dort kein anderer Rüther den Tipp ab, solange der Gemeinte gewählt ist; ihn wählt man unten.
+    const ziel = st.regie?.ziel, zeigt = o => ziel?.id != null && ziel.id === o.id;
+    const imWeg = u => !!ziel && ziel.id == null && !u.down && !sel.includes(u.i) && sel.includes(st.regie.wer) && Math.hypot(u.x - ziel.x - 0.5, u.y - ziel.y - 0.5) < 1;
+    // <<<
+    for (const u of st.units) { if (imWeg(u)) continue; const p = upos(u); consider(u.down ? 'down' : 'unit', u, p.x * TILE, p.y * TILE - 2, u.down ? 0 : Math.min(8, f / 4)); }
     for (const e of st.enemies) { if (e.gone || e.opt.tore /* ibiza:missionen: Rennfahrer fangen keine Tipps ab */) continue; const p = pos(e); consider('enemy', e, p.x * TILE, p.y * TILE - 4); }
-    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o) && !unsichtbar(st, o) && antippbar(o, st.legend[o.ch]) && st.mission.regie?.tippbar?.(o) !== false /* ibiza:missionen */) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
+    for (const o of st.objs) if (!(o.kind === 'item' && o.taken) && !o.gone && !hiddenDoor(o) && !unsichtbar(st, o) && antippbar(o, st.legend[o.ch]) && st.mission.regie?.tippbar?.(o) !== false /* ibiza:missionen */) consider('obj', o, (o.x + 0.5) * TILE, (o.y + 0.5) * TILE, st.legend[o.ch]?.enter || zeigt(o) ? 14 : 0); // Tür unter dem Finger geht vor den, der gerade davorsteht
     for (const d of st.doors) {
       if (d.locked && !d.opening) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE);
       else if (st.mission.closable && !d.locked) consider('door', d, (d.x + 0.5) * TILE, (d.y + 0.5) * TILE, -10); // v18: Tür auf/zu, alles andere geht vor

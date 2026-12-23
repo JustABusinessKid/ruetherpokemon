@@ -26,9 +26,9 @@ const NACHSCHLAG = {
 const tellerSchritt = {
   fertig: st => st.teller.left <= 0,
   ziele(st) {
-    const voll = st.units.filter(u => !u.down && u.thing === 'teller'), obj = f => st.objs.filter(o => o.kind === 'obj' && f(st.legend[o.ch], o));
+    const da = st.units.filter(u => !u.down), voll = da.filter(u => u.thing === 'teller'), obj = f => st.objs.filter(o => o.kind === 'obj' && f(st.legend[o.ch], o));
     const ablage = obj((D, o) => D.ablage && o.count < D.n && o.cdUntil <= st.time), jeder = (us, l) => us.flatMap(u => l.map(o => ({ ...o, wer: u.i })));
-    return st.teller.left > voll.length && voll.length < st.units.length ? jeder(st.units.filter(u => !u.down && !u.thing), obj(D => D.tisch)) : jeder(voll, ablage);
+    return voll.length ? jeder(voll, ablage) : jeder(da, obj(D => D.tisch)); // Teller für Teller, damit am Tisch nicht alle herumstehen
   },
   text: (st, o) => (!o || st.legend[o.ch].tisch ? 'Teller holen, wenn die Rubberts bestellen' : `Teller loswerden: ${st.legend[o.ch].name}`),
 };

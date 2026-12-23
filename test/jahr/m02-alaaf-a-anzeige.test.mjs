@@ -6,6 +6,8 @@ import { monat } from '../../js/jahr/index.js';
 import { createQuest, tick } from '../../js/quest/engine.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
+import { readFileSync } from 'node:fs';
+import { treffer } from '../../js/quest/tippen.js';
 import { spieleNachAnzeige } from '../anzeige.mjs';
 
 const MS = monat('m02-alaaf').a.missions, M = Object.fromEntries(MS.map(m => [m.id, m]));
@@ -65,4 +67,13 @@ test('Teller: Volle Kübel und satte Möwen zeigt die Führung nicht mehr; ist d
   assert.equal(sagt(), 'Teller loswerden: Möwe');
   u.thing = null; st.teller.left = 0;
   assert.equal(sagt(), 'Geschafft!');
+});
+
+test('Tippen: Das gezeigte Ziel geht vor die Gesichter, die davor stehen (js/quest/view.js, pick)', () => {
+  const f = 40, gesicht = { art: 'unit', ref: 'viktor', x: 100, y: 98, vor: 8 }, ziel = vor => ({ art: 'obj', ref: 'tisch', x: 104, y: 110, vor });
+  assert.equal(treffer([gesicht, ziel(0)], 104, 101, f).ref, 'viktor', 'vorher: der Tipp auf den Tisch wählt Viktor');
+  assert.equal(treffer([gesicht, ziel(14)], 104, 101, f).ref, 'tisch');
+  const view = readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8');
+  assert.match(view, /st\.legend\[o\.ch\]\?\.enter \|\| zeigt\(o\) \? 14 : 0/);
+  assert.match(view, /if \(imWeg\(u\)\) continue;/, 'Ladefläche: wer darauf steht, fängt den Tipp nicht ab');
 });

@@ -17,7 +17,7 @@ export const koelsch = {
   hint: 'Bring drei Kölschkränze einzeln zum Bollerwagen auf der Straße.',
   tipps: [
     { id: 'klirren', sagt: 'Der volle Kranz klirrt beim Laufen. Ab und zu kurz stehen bleiben, dann hört ihn keiner.', wann: { hand: 'kranz' } },
-    { id: 'koebes', sagt: 'Köbes nehmen dir den Kranz ab, jeder nur einmal. Mit leeren Händen bist du für sie nur ein Gast.', wann: { gegner: 'm02-koebes', ab: 1500 } },
+    { id: 'koebes', sagt: 'Der Köbes nimmt dir den Kranz einmal ab, dann schreibt er ihn auf den Deckel.', wann: { gegner: 'm02-koebes', ab: 1500 } },
     { id: 'hildegard', sagt: 'Hildegard findet, du hast genug, und nimmt dir den Kranz ab. Nach dem zweiten Mal lässt sie dich.', wann: { gegner: 'hildegard', ab: 1500 } },
     { id: 'schunkeln', sagt: 'Steht oben „Alle schunkeln“, schaut keiner der Jecken hin.', wann: { gegner: 'm02-jeck' }, variante: 'sitzung' },
     { id: 'glocke', sagt: 'Die Glocke läutet zur Lokalrunde. Alle in Hörweite laufen hin.', wann: { nah: 'g' } },
@@ -61,7 +61,7 @@ export const koelsch = {
       enemies: [
         { type: 'hildegard', at: [19, 16], dir: 270, confiscate: true, always: true, patrol: [[19, 16, 6000, 270], [15, 12, 4000, 0]] },
         { type: 'm02-koebes', at: [12, 9], dir: 0, confiscate: true, patrol: [[12, 9, 2000], [24, 9, 2000], [24, 17, 2000], [12, 17, 2000]] },
-        { type: 'm02-koebes', at: [36, 15], dir: 180, confiscate: true, patrol: [[36, 15, 4000, 180], [30, 9, 3000, 270]] },
+        { type: 'm02-koebes', at: [36, 15], dir: 180, patrol: [[36, 15, 4000, 180], [30, 9, 3000, 270]] },
         { type: 'm02-jeck', at: [18, 11], dir: 180, look: [180, 270], takt: true },
         { type: 'm02-jeck', at: [22, 14], dir: 180, look: [180, 90], takt: true },
         { type: 'm02-jeck', at: [16, 16], dir: 0, look: [0, 270], takt: true },
@@ -73,7 +73,7 @@ export const koelsch = {
       enemies: [
         { type: 'hildegard', at: [22, 4], dir: 180, confiscate: true, always: true, patrol: [[22, 4, 5000, 180], [21, 12, 6000, 90]] },
         { type: 'm02-koebes', at: [12, 9], dir: 0, confiscate: true, patrol: [[12, 9, 2000], [24, 9, 2000]] },
-        { type: 'm02-koebes', at: [36, 15], dir: 180, confiscate: true, patrol: [[36, 15, 4000, 180], [30, 9, 3000, 270]] },
+        { type: 'm02-koebes', at: [36, 15], dir: 180, patrol: [[36, 15, 4000, 180], [30, 9, 3000, 270]] },
         { type: 'm02-jeck', at: [5, 5], dir: 0, look: [0, 270] },
         { type: 'm02-jeck', at: [8, 3], dir: 180, look: [180, 90] },
         { type: 'm02-jeck', at: [22, 14], dir: 180, look: [180, 90] },

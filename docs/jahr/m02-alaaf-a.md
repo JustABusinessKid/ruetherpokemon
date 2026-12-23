@@ -26,7 +26,7 @@
   `EXT.hq().filter(m => m.id.startsWith('m99-'))` (Zeile 71: Länge; Zeilen 150–152: Listen).
 - `test/jahr/rahmen.test.mjs` „Ordner: …“ reißt schon auf dem Ausgangsstand (Commit 77440c2), unabhängig von dieser Arbeit: Die Datei
   `docs/jahr/auftrag-monat.md` passt nicht auf das Muster für `docs/jahr/`.
-- Zwei Notausgang-Blöcke in gemeinsamen Dateien, siehe unten. `js/quest/view.js` (Bild der brennenden Ziele) braucht vermutlich auch
+- Drei Notausgang-Blöcke in gemeinsamen Dateien, siehe unten. `js/quest/view.js` (Bild der brennenden Ziele) braucht vermutlich auch
   der April (Osterfeuer): Baut dort jemand denselben Schalter, bitte einen behalten.
 
 ## Was gebaut ist
@@ -39,14 +39,14 @@ Alle Kennungen beginnen mit `m02-`. Dateien: `js/jahr/m02-alaaf/missionen.js` (E
 |---|---|---|
 | Fr 5.2. Kölsch-Nachschub | `m02-koelsch`, `a/karneval.js` | Christian solo, 40×26. Drei Kränze von drei Zapfstellen (Theke, Gewölbekeller, Biergarten) zum Bollerwagen. Der Kranz klirrt beim Rennen, Köbes nehmen ihn wieder ab, Hildegard hält immer auf („Junge, du hast genug!“). Wege: Schwemme, Küche, Kellerluke (Plus 70 Prozent). Varianten `sitzung`, `kehraus`. |
 | Sa 6.2. Kamelle-Lager | `m02-kamelle`, `a/karneval.js` | Micha solo, 38×24, Schauplatz `pcsale`. Vier Kartons Kamelle aus neun suchen und zum Kombi tragen. Fünf Minuten: „Es ist fünf vor sechs“, um Punkt sechs schließt Ramona ab. Varianten `ladenschluss`, `inventur`. |
-| Mo 8.2. Zoch kapern | `m02-zoch`, `a/karneval.js` | Bis drei Rüther, 56×34, drei Verwarnungen und Speicherpunkte. Schlüssel am Bagagewagen suchen, Wagentür aufschließen, drei Säcke Kamelle und die Zugmaschine. Menge hinter Gittern (schaut weg, wenn Kamelle fliegen; Viktors Giftgas räumt eine Schneise), Zugordner, Pferde, Funkenmariechen, Unterführung als zweiter Weg. Auf dem Wagen: Moshe (Prinz), Christian (Bauer), Viktor (Jungfrau). Varianten `dreigestirn`, `stau` (ohne Jungfrau: die spielt, wenn Viktor im Team ist). 12.000 Sats, einmalig die Fähigkeit Bützchen. |
+| Mo 8.2. Zoch kapern | `m02-zoch`, `a/karneval.js` | Bis drei Rüther, 56×34, ohne Rauswurf. Schlüssel am Bagagewagen suchen, Wagentür aufschließen, drei Säcke Kamelle und die Zugmaschine. Menge hinter Gittern (schaut weg, wenn Kamelle fliegen; Viktors Giftgas räumt eine Schneise), Zugordner, Pferde, Funkenmariechen, Unterführung als zweiter Weg. Auf dem Wagen: Moshe (Prinz), Christian (Bauer), Viktor (Jungfrau). Varianten `dreigestirn`, `stau` (ohne Jungfrau: die spielt, wenn Viktor im Team ist). 12.000 Sats, einmalig die Fähigkeit Bützchen. |
 | Bützchen | `m02-buetzchen`, `missionen.js` | Hildegard, wirkt wie Viktors Argumentationslogik: eine Wache bis 4 Kacheln steht 6 s (Stufe 2: 9 s, Stufe 3: eine zweite daneben), Abklingzeit 25 s. |
 | Di 9.2. Nubbelverbrennung | `m02-nubbel`, `a/karneval.js` | Bis drei Rüther, 44×28, Nacht. Fünf Nubbel müssen zugleich brennen (Ziel `ignite` wie „Feuer im Bruch“, mit Ausbreitung, Dosenbier als Brandbeschleuniger und Brandwache, die wieder löscht). Fünf Minuten bis Mitternacht. Die Schuld an Kränzen, Kamelle und Zoch trägt der Nubbel. Varianten `trauerzug`, `kehraus`. |
-| ab 11.2. Ein Tisch für die Rubberts | `m02-tisch` (hq), `a/zingst.js` | Bis drei Rüther, zwei Karten 34×22 (`futterkutter`, `kuestenbengel`), je zwei Varianten, wird gespiegelt. Teller-Mechanik: 4 Teller, höchstens 9, Viktor nimmt einen mit; Kübel, Reling bzw. Sandeimer, Möwen. Stefan, Mutter und Vater Rubbert, Kellner („Empfehlung des Hauses“). Fenster: „Die Rubberts bestellen nach“. Bleibt ab 11.2. dauerhaft in der Haunebu-Quest-Liste (Ziel Zingst, 4.000 je Erfolg). |
-| 15.2. Strandkorb-Krieg | `m02-strandkorb`, `a/zingst.js` | Hildegard solo, 40×24. Handtuchstapel holen, vier Körbe reservieren; Mutter Rubbert legt auf ihrer Runde ihr Handtuch drüber (Zurücksetzer), es zählt nur, wenn alle vier zugleich liegen. Möwen klauen den Stapel. Varianten `morgenrunde`, `fruehaufsteher` (Vater Rubbert setzt sich nach drei Minuten in einen Korb: verloren). |
-| 19.2. Fischbrötchen-Flucht | `m02-fischbroetchen`, `a/zingst.js` | Viktor solo, 44×24, fünf Minuten. Drei Brötchen einzeln zur Mülltonne. Eine Möwe verfolgt Viktor ohne Sicht (`stalks`) und nimmt ab, Möwen auf Posten sehen nur Träger. Hilfen: Argumentationslogik, Kabine mit zwei schließbaren Türen, Brötchen als Köder werfen. Varianten `nebensaison`, `hochsaison`. |
+| ab 11.2. Ein Tisch für die Rubberts | `m02-tisch` (hq), `a/zingst.js` | Bis drei Rüther, zwei Karten 34×22 (`futterkutter`, `kuestenbengel`), je zwei Varianten, wird gespiegelt. Teller-Mechanik: 4 Teller, jeder Nachschlag einer mehr (kein Fehlschlag, wer zweimal gegeben hat, hat genug), Viktor nimmt einen mit; Kübel, Reling bzw. Sandeimer, Möwen. Stefan, Mutter und Vater Rubbert, Kellner („Empfehlung des Hauses“). Fenster: „Die Rubberts bestellen nach“. Bleibt ab 11.2. dauerhaft in der Haunebu-Quest-Liste (Ziel Zingst, 4.000 je Erfolg). |
+| 15.2. Strandkorb-Krieg | `m02-strandkorb`, `a/zingst.js` | Hildegard solo, 40×24. Handtuchstapel holen, vier Körbe reservieren; Mutter Rubbert legt auf ihrer Runde ihr Handtuch drüber (Zurücksetzer), es zählt nur, wenn alle vier zugleich liegen. Möwen klauen den Stapel. Varianten `morgenrunde`, `fruehaufsteher` (Uhr auf 3:30, dann sitzt Vater Rubbert im Korb: verloren). |
+| 19.2. Fischbrötchen-Flucht | `m02-fischbroetchen`, `a/zingst.js` | Viktor solo, 44×24, sechs Minuten. Drei Brötchen einzeln zur Mülltonne. Eine Möwe verfolgt Viktor ohne Sicht (`stalks`) und nimmt ab, Möwen auf Posten sehen nur Träger. Hilfen: Argumentationslogik, Kabine mit zwei schließbaren Türen, Brötchen als Köder werfen. Varianten `nebensaison`, `hochsaison`. |
 | 23.2. Kurkonzert | `m02-kurkonzert`, `a/zingst.js` | Christian und Micha fest, 44×26. Schlüssel in der Garderobe suchen (oder Plus 70 Prozent), Kurtaxe-Kasse zum Auto; die Kasse klimpert, der Kurdirektor nimmt sie wieder mit. Die Rubberts in der ersten Reihe „klatschen falsch“: Sie sind genau dann aufmerksam, wenn das Publikum zur Bühne schaut. Varianten `nachmittag`, `zugabe`. |
-| 28.2. Das Abschiedsessen | `m02-abschied`, `a/zingst.js` | Bis vier Rüther (Hildegard sitzt am Tisch), 60×30, beide Lokale auf einer Karte. 8 Teller, höchstens 16, Viktor nimmt zwei mit. Alle Rubberts, beide Kellner, Hildegard gibt Nachschlag. Varianten `abschied`, `umgekehrt`. 12.000 Sats; Erfolgstext endet mit „Satt geworden (gelogen)“. |
+| 28.2. Das Abschiedsessen | `m02-abschied`, `a/zingst.js` | Bis vier Rüther (Hildegard sitzt am Tisch), 60×30, beide Lokale auf einer Karte. 8 Teller, Viktor nimmt zwei mit. Alle Rubberts, beide Kellner, Hildegard gibt Nachschlag. Varianten `abschied`, `umgekehrt`. 12.000 Sats; Erfolgstext endet mit „Satt geworden (gelogen)“. |
 | Event Karneval | `m02-karneval`, `missionen.js` | 1.–10.2., Kapitel „Vor dem Zoch“, „Rosenmontag“, „Veilchendienstag“. Abschluss: legendärer Jeck nach Wahl für alle vier Missionen und einen Sieg über das Dreigestirn. |
 | Event Zingst | `m02-zingst`, `missionen.js` | 11.–28.2., Kapitel „Anreise“, „Kurbetrieb“, „Abreise“. Abschluss: legendärer Ostsee-Rüther nach Wahl für alle fünf Missionen. |
 | Gegnertypen | `a/schauplatz.js` | `m02-koebes`, `m02-jeck`, `m02-ordner`, `m02-pferd`, `m02-mariechen`, `m02-feuerwehr` (löscht), `m02-redner`, `m02-kellner` (kündbar), `m02-moewe` (fliegt, nimmt ab), `m02-vermieter`, `m02-kurgast`, `m02-kurdirektor`. Dazu die vorhandenen Rüther, Moshe, Stefan und die Rubberts mit eigenen Sprüchen je Mission. |
@@ -74,11 +74,23 @@ Belohnungen: 4.000 Sats je Mission beim ersten Erfolg, danach 10 %; Zoch kapern 
 - Kamelle-Lager: „Ramona schließt um 18 Uhr ab“ ist eine Zeitgrenze von fünf Minuten in der Mission, kein Termin mit Uhrzeit.
 - Fischbrötchen-Flucht: genau **eine** verfolgende Möwe. Mit zweien kam der Test-Bot nie mehr los (jede hält 2,5 s fest, die andere
   wartet schon), das wäre auch für Spieler eine Falle.
-- Nubbelverbrennung: fünf Nubbel statt einem, damit „Feuer im Bruch“ (mehrere Brandstellen, Löschen) trägt. Zeitgrenzen (Nubbel,
-  Fischbrötchen, Kamelle je fünf Minuten) stammen von mir.
+- Nubbelverbrennung: fünf Nubbel statt einem, damit „Feuer im Bruch“ (mehrere Brandstellen, Löschen) trägt. Zeitgrenzen (Nubbel
+  und Kamelle fünf, Fischbrötchen sechs Minuten) stammen von mir.
 - Bützchen: Werte wie im Beispiel des Fundaments (4 Kacheln, 6 s, 25 s Abklingzeit).
 - Zingst liegt für die Haunebu bei 54.4358, 12.6876 (Ortsmitte).
 - Lokale: Die Karten zeigen Terrasse, Gastraum und Strandkörbe, kein Wort über Essen oder Sauberkeit; ein Test prüft die Texte darauf.
+
+## Verständlichkeit (Umbau 2026-12)
+
+Alle neun Missionen führen mit `fuehrung` (`js/quest/schritte.js`): Auftrag oben, Spur auf dem Boden, Pfeil am Ziel. Bausteine `tragen`,
+`tuer`, `genug` aus `js/jahr/m01-wallstreet/a/fuehrung.js`; `tuer(text, q, holen)` führt vorher zum Schlüssel, `tragen` zählt mehrere Treffer je
+Suchgruppe und Ziele mit `n` > 1. Die Teller-Führung (`tellerSchritt`) steht in `a/zingst.js`, die der Nubbel in `a/karneval.js`.
+
+- Briefing: höchstens drei Sätze Geschichte, ein Satz Hinweis; die Regeln kommen als `tipps`, wenn sie dran sind.
+- Kein Rauswurf, keine Verwarnungen, keine Speicherpunkte. Wer zweimal festgequatscht hat (Hildegard, Moshe, die Rubberts, Möwen, Kurdirektor
+  …), hat genug und lässt einen in Ruhe, mit eigener Meldung. Jedes Gespräch dauert höchstens 3,5 s.
+- Weniger Figuren: Köbes, Jecken, Ordner, Kellner, Kurgäste und Möwen etwa halbiert, die Menge am Zugweg steht vor allem an den Lücken im Gitter.
+- Ziele aus den Ecken unter den Knöpfen geholt (Fass, Ausschank, Karton, Kisten, ein Kübel).
 
 ## Notausgang-Blöcke
 
@@ -87,12 +99,22 @@ Belohnungen: 4.000 Sats je Mission beim ersten Erfolg, danach 10 %; Zoch kapern 
    „Karneval komplett“ zusätzlich einen Arenasieg. Neu: `final.wenn(c)` mit dem Lese-Kontext. Ohne `wenn` ändert sich nichts. Wird die
    Bedingung erst nach der letzten Mission wahr, bucht `arenaWon` die Belohnung und meldet sie als eigene Zeile.
    Test: `test/jahr/m02-alaaf-a-termine.test.mjs` „Karneval komplett …“.
-2. **`js/quest/view.js`**, Zeilen 1632–1635 und ein Eintrag in Zeile 2540 (Vorladen). Grund: Brennende Ziele (`B`) wurden immer als
+2. **`js/quest/view.js`**, Zeichnen der Ziele und ein Eintrag beim Vorladen. Grund: Brennende Ziele (`B`) wurden immer als
    Baum `art/q-tree.png` gezeichnet. Neu: `mission.fire.art` nennt das Bild (hier der Nubbel). Ohne Angabe wie bisher.
    Test: `test/jahr/m02-alaaf-a-durchlauf.test.mjs` „Nubbelverbrennung …“ (prüft die Daten und die Stelle im Quelltext; gezeichnet
    wird im Browser).
+3. **`js/quest/view.js`**, `pick()`, Zeilen 375–381, dazu `imWeg(u)` und `zeigt(o)` in den Schleifen direkt darunter. Grund: Standen mehrere
+   Rüther vor dem Ziel, das die Führung zeigt, wählte jeder Tipp aufs Ziel nur einen von ihnen, der Gemeinte lief nie los (Browser:
+   Tisch im Küstenbengel und Kurkonzert blieben so hängen). Neu: Das gezeigte Objekt geht vor wie eine Tür; auf einer Ladefläche fängt
+   kein anderer Rüther den Tipp ab, solange der Gemeinte gewählt ist. Gilt in allen Monaten mit Führung, ohne Führung bleibt alles gleich.
+   Test: `test/jahr/m02-alaaf-a-anzeige.test.mjs` „Tippen: …“ (Rechnung und Stelle im Quelltext; das Verhalten ist im Browser geprüft).
+
+`test/anzeige.mjs` übergibt `maxUnits: m.units || 3`, sonst spielte der Testspieler das Abschiedsessen nur zu dritt.
 
 ## Tests
+
+`test/jahr/m02-alaaf-a-anzeige.test.mjs`: Ein Testspieler ohne Vorwissen folgt nur der Anzeige, je Mission, Karte, Variante und Teamgröße vier
+Seeds bis zum Erfolg, mit Obergrenzen für Zeit und Erwischtwerden; dazu Textlängen und Ziele abseits der Knöpfe.
 
 `node --test "test/jahr/m02-alaaf-a-*.test.mjs"`: Karten-Prüfung aller Karten und Varianten (Tisch auch gespiegelt), je Mission,
 Karte und Variante drei Durchläufe mit der echten Engine bis zum Erfolg, Mechaniken je Mission, Termine, Freischaltung, Besetzung,
@@ -134,8 +156,8 @@ Jeweils `?debug=1&slot=7&date=…`, im Debug-Menü „Alle Rüthers fangen“, d
 - Alles Sichtbare: Kachelmaler in der echten Ansicht (ich habe sie nur über eine nachgebaute Zeichenfläche als Bild gerendert und
   angesehen), Zusammenspiel mit den Standard-Kacheln der Themen (Wände, Rasen, Laternen), Lesbarkeit der Figuren auf den Karten,
   Kulissen im Ergebnis-Screen, der Nubbel als brennendes Ziel.
-- Schwierigkeit mit Menschen. Bekannt aus den Durchläufen: Nubbelverbrennung solo ist knapp (bis 253 s von 300 bei zwölf Seeds),
-  Zoch kapern kostet den ungeschickten Bot bis zu sieben Rauswürfe.
+- Schwierigkeit mit Menschen. Im Browser mit Zeiger-Tipps nur nach der Anzeige bis zum Erfolg gespielt,
+  jede Karte und Variante; das schleicht nicht und wartet nicht, ein Mensch hat es leichter.
 - Team-Wahl und Start über die Oberfläche (Variante ohne Jungfrau bei Viktor im Team ist nur als Regel der App nachgelesen, nicht
   durchgeklickt), Haunebu-Flug nach Zingst nach dem Monat.
 - Spiel auf dem Stand des Partners: mit B nur gegen den leeren Stub geprüft.
