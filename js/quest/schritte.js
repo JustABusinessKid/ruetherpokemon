@@ -52,6 +52,10 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
         if (e.opt.blind || st.units.every(u => Math.hypot(e.x - u.x, e.y - u.y) > 26)) continue;
         for (let y = ey - r; y <= ey + r; y++) for (let x = ex - r; x <= ex + r; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && R.sieht(st, e, x + 0.5, y + 0.5)) Z.kegel.add(y * st.w + x);
       }
+      // >>> jahr:m11-blackout-a  Warum: Kameras und Bewegungsmelder (Zonen im Takt) lagen mitten auf der Spur, sie führte den Spieler hinein.
+      // Jetzt macht sie einen Bogen darum wie um Blickkegel; gibt es keinen anderen Weg, geht sie hindurch.
+      for (const o of st.objs) { const q = o.kind === 'obj' && !o.done && st.legend[o.ch].zone; if (q?.noise || q?.hold || q?.meter) for (let y = Math.floor(o.y - q.r); y <= o.y + q.r + 1; y++) for (let x = Math.floor(o.x - q.r); x <= o.x + q.r + 1; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && Math.hypot(x - o.x, y - o.y) <= q.r) Z.kegel.add(y * st.w + x); }
+      // <<<
       const s = schritte[Z.i];
       const alt = Z.ziel && s?.ch?.includes(Z.ziel.ch) && !Z.ziel.count ? Z.ziel : null; // einmal gezeigt, bleibt es dabei, bis es erledigt ist
       Z.ziel = null; Z.spur = [];
@@ -75,8 +79,11 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
       const Z = st.regie, T = V.TILE, z = Z.ziel;
       if (!z) return;
       const x = (z.x + 0.5) * T, y = (z.y + 0.5) * T;
-      if (ebene === 'boden') { malZiel(V.g, x, y + 8, V.rt); if (spurAn()) { const u = V.upos(st.units[Z.wer]); malSpur(V.g, [[u.x, u.y], ...Z.spur.map(p => [p.x + 0.5, p.y + 0.5]), [z.x + 0.5, z.y + 0.5]], { TILE: T, t: V.rt }); } }
-      else if (ebene === 'oben') malPfeil(V.g, x, y - 36, V.rt);
+      // >>> jahr:m11-blackout-a  Warum: In dunklen Missionen lag die Spur unter der Dunkelheit und war außerhalb des Lichtkreises weg. Dort malt
+      // sie die Ebene 'dunkel' (js/quest/view.js, über der Dunkelheit, unter Kegeln und Figuren), mit Schein (spur.js).
+      if (ebene === (st.dark ? 'dunkel' : 'boden')) { malZiel(V.g, x, y + 8, V.rt); if (spurAn()) { const u = V.upos(st.units[Z.wer]); malSpur(V.g, [[u.x, u.y], ...Z.spur.map(p => [p.x + 0.5, p.y + 0.5]), [z.x + 0.5, z.y + 0.5]], { TILE: T, t: V.rt, dunkel: st.dark }); } }
+      // <<<
+      if (ebene === 'oben') malPfeil(V.g, x, y - 36, V.rt);
     },
   };
   for (const k of Object.keys(mit || {})) F[k] ??= mit[k]; // alles, was die Führung nicht selbst macht (sieht, fertig, knopf, leiste, …)
