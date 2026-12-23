@@ -1,7 +1,8 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
 import { REG, WT, TAG1, ortDaten, offen, zugang, hat, minuten, hhmm, gilt } from './kern.js';
-import { PHASEN, tagesplan, ereignisseAm } from './uhr.js';
+import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
+export { ortVon };
 
 // ---------- Hotelplan ----------
 // [Ort, Name auf dem Plan, Art] · Innenräume stehen mit ihrer Außentür auf dem Plan
@@ -46,26 +47,29 @@ const ESSEN = ['la-sal', 'sa-prunera', 'portofino', 'sa-figuera', 'dona-palazzo'
 export const jetztOffen = (k, was = 'essen') => (was === 'essen' ? ESSEN : TRINKEN).filter(o => ortDaten(o) && zugang(o, k).ok && !(o === 'savina' && !offen('savina.savina', k)));
 
 // ---------- Programm mit Ort ----------
-const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehsport': 'volleyball', 'gaeste-bogenschiessen': 'multisport', 'gaeste-boccia': 'volleyball', 'gaeste-minigolf': 'minigolf', 'gaeste-wassergymnastik': 'pool-palace', 'gaeste-trockengym': 'lobby-palace.salinas', 'gaeste-arschbombe': 'pool-palace',
-  'gaeste-dart': 'xtra-time', 'gaeste-aquajogging': 'pool-ovalada', 'gaeste-volleyball': 'volleyball', 'gaeste-bingo': 'lobby-palace.salinas', 'gaeste-tanzkurs': 'the-stage', 'gaeste-quiz': 'lobby-palace.salinas', 'gastro-piano': 'lobby-palace.salinas', 'gastro-happyhour': 'bossa', 'gastro-spiel': 'xtra-time',
-  'gastro-darts': 'xtra-time', 'gastro-quiz': 'xtra-time', 'gastro-rennen': 'xtra-time', 'gastro-boxen': 'xtra-time', 'gastro-gitarre': 'sa-figuera', 'gastro-trommeln': 'nassau-tanit', 'zimmer-aufguss': 'spa', 'zimmer-spinning': 'spa', 'entdecken-versteigerung': 'lobby-palace.rezeption', 'entdecken-flamingos': 'salinen',
-  'strand-minidisco': 'the-stage', 'strand-einlass': 'the-stage', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'strand-burgfest': 'volleyball', 'weltlauf-reisebus': 'vorfahrt-palace', 'weltlauf-shuttle': 'kreisel', 'weltlauf-jga': 'xtra-time', 'weltlauf-hochzeit': 'strand-mitte' };
-const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas' };
 export const NICHT_IM_PROGRAMM = new Set(['weltlauf-liegenstapeln', 'weltlauf-nachtruhe', 'weltlauf-jawort', 'weltlauf-brautstrauss', 'strand-bananenboot']); // Hausordnung und Teile eines größeren Programmpunkts
 // Was man nur mitbekommt, wenn man in der Nähe ist: Augenblicke eines Ereignisses (Tor, Jawort) und Kleinigkeiten am Strand. Alles andere sagt die Anlage durch
 const NUR_DORT = { 'weltlauf-jawort': 'strand-mitte', 'weltlauf-brautstrauss': 'strand-mitte', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'liegen-kontrolle': 'pool-palace', 'strand-streife': 'strand-palace', 'strand-quallen': 'strand-palace' };
 export const hoertMan = (E, l, karte, u) => { const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (karte !== 'out' || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
-export const ortVon = (id, l) => { const nass = l.wetter.regen || l.wetter.flut; return (nass && DRINNEN[id]) || WO[id] || (id.startsWith('strand-show-') ? (nass ? 'lobby-palace.salinas' : 'the-stage') : id.startsWith('strand-thema-') ? 'kongress' : null); };
 // Heute: Mahlzeiten im La Sal, der Themenabend und alles Angekündigte: [{ id, von, bis, name, ort, laeuft }] nach Zeit
 export function programm(k) {
   const l = k.l, out = [], T = REG.themen[WT[l.wt]], nass = l.wetter.regen || l.wetter.flut;
   for (const [von, bis, name] of [['07:00', l.wt === 6 ? '11:30' : '10:30', 'Frühstück'], ['13:00', '15:00', 'Mittagessen'], ['18:30', '21:30', 'Abendessen']]) if (minuten(bis) > l.min) out.push({ id: `essen-${von}`, von: minuten(von), bis: minuten(bis), name, ort: 'la-sal' });
   if (T && minuten(T.bis || '00:30') > l.min) out.push({ id: T.id, von: minuten(T.von), bis: minuten(T.bis || '00:30'), name: T.name, ort: nass ? 'lobby-palace.salinas' : 'the-stage', thema: true });
   for (const z of tagesplan(l)) if (!NICHT_IM_PROGRAMM.has(z.id)) out.push({ ...z, ort: ortVon(z.id, l) });
-  return out.map(z => ({ ...z, laeuft: l.min >= z.von })).sort((a, b) => a.von - b.von || b.bis - a.bis);
+  // Was ausfällt oder umzieht, bleibt stehen und sagt es: durchgestrichen, mit Grund
+  for (const a of ausfaelle(l)) if (!NICHT_IM_PROGRAMM.has(a.id)) { const z = out.find(q => q.id === a.id && q.von === a.von); if (z) z.ausfall = a; else if (!a.statt) out.push({ id: a.id, von: a.von, bis: a.bis, name: a.name, ort: null, ausfall: a }); else { const e = out.find(q => q.name === a.statt); if (e) e.ausfall = { ...a, name: e.name, fuer: a.name }; } }
+  return out.map(z => ({ ...z, laeuft: l.min >= z.von && !['aus', 'spaeter'].includes(z.ausfall?.art) })).sort((a, b) => a.von - b.von || b.bis - a.bis);
+}
+// Was dazu im Programm steht: „fällt aus (Regen)“, „verlegt (Regen)“ …
+export const ausfallText = a => (!a ? '' : a.art === 'aus' ? `fällt aus (${a.grund})` : a.art === 'pause' ? `unterbrochen (${a.grund})` : a.art === 'spaeter' ? `erst ab ${hhmm(a.ab)} (${a.grund})` : a.fuer ? `statt ${a.fuer} (${a.grund})` : `verlegt (${a.grund})`);
+// Durchsage, wenn etwas neu ausfällt: höchstens zwei Namen je Art, nur was in den nächsten vier Stunden dran wäre
+export function absage(l, s) {
+  const nah = l.filter(a => a.art !== 'pause'), namen = q => `${q.slice(0, 2).map(a => a.name.split(':')[0]).join(', ')}${q.length > 2 ? ` und ${q.length - 2} mehr` : ''}`, von = art => nah.filter(a => a.art === art), aus = von('aus'), sp = von('spaeter'), v = von('verlegt').filter(a => a.ort);
+  return [aus.length && `Fällt aus: ${namen(aus)}. Grund: ${aus[0].grund}.`, sp.length && `Später: ${namen(sp)}. Grund: ${sp[0].grund}.`, v.length && `Verlegt: ${v[0].statt || v[0].name.split(':')[0]} (${nameVon(v[0].ort, s)}).`].filter(Boolean).join(' ');
 }
 // Der nächste Punkt, zu dem man noch hingehen kann (Mahlzeiten zählen nur, wenn man hungrig werden könnte)
-export const naechster = k => programm(k).find(z => !z.laeuft && z.von - k.l.min <= 150 && !(z.id.startsWith('essen-') && k.s.werte.satt > 70)) || null;
+export const naechster = k => programm(k).find(z => !z.laeuft && z.ausfall?.art !== 'aus' && z.von - k.l.min <= 150 && !(z.id.startsWith('essen-') && k.s.werte.satt > 70)) || null;
 
 // ---------- Auswege: Eine Tür bleibt zu, und jetzt? ----------
 // z = Ergebnis von zugang() → [{ text, wirkung | tun, sagt }] für das Gespräch an der Tür. Es ist immer mindestens einer dabei, der weiterführt.
@@ -128,7 +132,7 @@ export const HALTE = [
 export const WARTE_TEMPO = 60, SCHLANGE_TEMPO = 24; // so viel schneller läuft die eigene Uhr: eine Urlaubsstunde in fünf Sekunden, eine Schlange in wenigen
 export function warteZiele(k) { // bis wohin man warten kann: nächste Tagesphase, nächster Programmpunkt, nächste Mahlzeit
   const l = k.l, out = [], add = (min, text) => { if (min > l.min + 3 && min < TAG1 - 5 && !out.some(o => Math.abs(o.min - min) < 4)) out.push({ min, text: `${text} (${hhmm(min)})` }); };
-  const p = programm(k), n = p.find(z => !z.laeuft && z.von > l.min + 3), i = PHASEN.findIndex(q => q.id === l.phase), e = p.find(z => !z.laeuft && z.id.startsWith('essen-'));
+  const p = programm(k).filter(z => z.ausfall?.art !== 'aus'), n = p.find(z => !z.laeuft && z.von > l.min + 3), i = PHASEN.findIndex(q => q.id === l.phase), e = p.find(z => !z.laeuft && z.id.startsWith('essen-'));
   for (const z of p) if (!z.laeuft && k.s.einmal[`merken:${z.id}`] === l.tag) add(z.von, `Bis: ${z.name}`); // was man sich gemerkt hat, zuerst
   if (n) add(n.von, `Bis: ${n.name}`);
   if (PHASEN[i + 1]) add(PHASEN[i + 1].a, `Bis: ${PHASEN[i + 1].name}`);

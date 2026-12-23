@@ -104,6 +104,52 @@ export function ereignisseAm(tag, fach = 0) {
   return programm.liste;
 }
 
+// ---------- Wo etwas stattfindet ----------
+const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehsport': 'volleyball', 'gaeste-bogenschiessen': 'multisport', 'gaeste-boccia': 'volleyball', 'gaeste-minigolf': 'minigolf', 'gaeste-wassergymnastik': 'pool-palace', 'gaeste-trockengym': 'lobby-palace.salinas', 'gaeste-arschbombe': 'pool-palace',
+  'gaeste-dart': 'xtra-time', 'gaeste-aquajogging': 'pool-ovalada', 'gaeste-volleyball': 'volleyball', 'gaeste-bingo': 'lobby-palace.salinas', 'gaeste-tanzkurs': 'the-stage', 'gaeste-quiz': 'lobby-palace.salinas', 'gastro-piano': 'lobby-palace.salinas', 'gastro-happyhour': 'bossa', 'gastro-spiel': 'xtra-time',
+  'gastro-darts': 'xtra-time', 'gastro-quiz': 'xtra-time', 'gastro-rennen': 'xtra-time', 'gastro-boxen': 'xtra-time', 'gastro-gitarre': 'sa-figuera', 'gastro-trommeln': 'nassau-tanit', 'zimmer-aufguss': 'spa', 'zimmer-spinning': 'spa', 'entdecken-versteigerung': 'lobby-palace.rezeption', 'entdecken-flamingos': 'salinen',
+  'strand-minidisco': 'the-stage', 'strand-einlass': 'the-stage', 'strand-show': 'the-stage', 'strand-seminar': 'kongress', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'strand-burgfest': 'volleyball', 'weltlauf-reisebus': 'vorfahrt-palace', 'weltlauf-shuttle': 'kreisel', 'weltlauf-jga': 'xtra-time', 'weltlauf-hochzeit': 'strand-mitte' };
+// Zieht bei allem außer schönem Wetter um (auch bei Wolken und nach der Flut: Dieselbe Bedingung haben die Auftritte)
+const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas', 'strand-show': 'lobby-palace.salinas' };
+const ERSATZ = { 'gaeste-wassergymnastik': 'gaeste-trockengym' }; // was bei Regen an seiner Stelle läuft
+export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null); };
+
+// ---------- Was sich ausschließt ----------
+// Ein Ereignis sperrt andere: sperrt: { grund: 'Poolsperrung', orte: ['pool-palace'], ereignisse: ['strand-minidisco', 'gaeste-' (Anfang einer Kennung)],
+//   pausiert: ['gastro-spiel'] (läuft weiter, die Figuren gehen selbst damit um; im Programm steht „unterbrochen“) }.
+// Solange es läuft, findet das Programm an diesen Orten nicht statt. Bleibt danach noch REST Zeit, geht es verspätet los oder weiter, sonst fällt es aus.
+// Bekannt ist eine Sperre erst, wenn sie da ist: Vorher steht das Programm da wie immer.
+const REST = 15, passtAuf = (l, id) => (l || []).some(e => (e.endsWith('-') ? id.startsWith(e) : id === e));
+const amOrt = (S, id, l) => { const o = ortVon(id, l); return !!o && (S.orte || []).some(q => o === q || o.startsWith(`${q}.`)); };
+// → { grund, art: 'aus' | 'spaeter' | 'pause', ab } | null: was dieser Lauf (z) des Ereignisses im Augenblick davon hat
+function sperre(E, z, l) {
+  if (E.sperrt) return null;
+  for (const { E: B, z: b } of ereignisseAm(l.tag)) {
+    if (b.von > l.min) break;
+    if (!B.sperrt || b.bis <= z.von || b.von >= z.bis || !gilt(B.wenn, { l })) continue;
+    const S = B.sperrt, grund = S.grund || B.name;
+    if (passtAuf(S.pausiert, E.id)) { if (l.min < b.bis) return { grund, art: 'pause', ab: b.bis, laeuft: true }; continue; }
+    if (!passtAuf(S.ereignisse, E.id) && !amOrt(S, E.id, l)) continue;
+    if (z.bis - b.bis < REST) return { grund, art: 'aus' };
+    if (l.min < b.bis) return { grund, art: z.von < b.von ? 'pause' : 'spaeter', ab: b.bis };
+  }
+  return null;
+}
+const wetterGrund = w => (w.flut ? 'Hochwasser' : w.regen ? 'Regen' : w.nachflut ? 'alles nass' : 'es zieht zu');
+// Was vom angekündigten Programm heute noch ausfällt, unterbrochen ist, später beginnt oder umzieht: [{ id, name, von, bis, art: 'aus' | 'pause' | 'spaeter' | 'verlegt', grund, ab, ort, statt }]
+export function ausfaelle(l) {
+  const out = [], trocken = { ...l, wetter: FEST.schoen() };
+  for (const { E, z } of ereignisseAm(l.tag)) {
+    if (E.in || E.dach || E.chance != null || !E.name || z.bis <= l.min) continue;
+    const x = { id: E.id, name: E.name, von: z.von, bis: z.bis }, S = sperre(E, z, l);
+    let ok = false; try { ok = gilt(E.wenn, { l }); } catch { continue; }
+    if (!ok) { if (gilt(E.wenn, { l: trocken })) { const e = REG.ereignisse.get(ERSATZ[E.id]); out.push({ ...x, grund: wetterGrund(l.wetter), ...(e && gilt(e.wenn, { l }) ? { art: 'verlegt', statt: e.name, ort: ortVon(e.id, l) } : { art: 'aus' }) }); } }
+    else if (S) out.push({ ...x, ...S });
+    else if (ortVon(E.id, l) !== ortVon(E.id, trocken)) out.push({ ...x, art: 'verlegt', grund: wetterGrund(l.wetter), ort: ortVon(E.id, l) });
+  }
+  return out;
+}
+
 // ---------- Lage: alles, was die Welt in diesem Augenblick ausmacht ----------
 // { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], gestern: [Kennungen], sig, vor }. sig ändert sich, wenn sich etwas ändert, das
 // Tagesabläufe umwirft (Tag, Wetter, Themenabend, Ereignis); die Uhrzeit selbst steht nicht darin. vor = so viele ms ist diese Uhr der
@@ -120,14 +166,17 @@ export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
     if (L.min >= z.bis || L.ereignisse.includes(E.id)) continue;
     let ok = false;
     try { ok = gilt(E.wenn, { l: L }); } catch { /* Bedingung braucht den Spielstand: gilt in der Welt nie (Prüfpflicht) */ }
-    if (ok) L.ereignisse.push(E.id);
+    if (!ok) continue;
+    const P = E.in ? REG.ereignisse.get(E.in) : E, q = E.in ? ereignisZeiten(P, L.tag).find(q => L.min >= q.von && L.min < q.bis) || z : z, S = sperre(P, q, L); // ein Augenblick fällt mit seinem Ereignis aus
+    if (!S || S.laeuft) L.ereignisse.push(E.id);
   }
   L.sig = `${L.tag}|${L.wetter.key}|${L.thema || ''}|${L.ereignisse.join(',')}`;
   return L;
 }
 // Was heute noch auf dem Programm steht (Aushang, Rezeption, Fernseher): [{ id, von, bis, name }]. Nur Angekündigtes: nichts Gewürfeltes (ein Stromausfall
 // hängt nicht aus), nichts, was bei diesem Wetter ausfällt, keine Sammelkennung (dach: true, das Seminar an sich; genannt wird das Thema von heute).
-export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }); } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
+// Was ausfällt, steht nicht darin (ausfaelle nennt es)
+export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }) && sperre(E, z, l)?.art !== 'aus'; } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
 export const phaseName = id => PHASEN.find(p => p.id === id)?.name || '';
 
 // Tageslicht als Schleier über dem Bild: [r, g, b, Deckkraft]. Morgens warm, abends golden, nachts blau.

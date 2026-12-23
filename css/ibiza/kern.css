@@ -128,6 +128,8 @@
 .iw-prog small, .iw-orte small { display: block; font-weight: 600; font-size: 11px; color: var(--ink-soft); }
 .iw-prog button { flex: none; padding: 4px 8px; font-size: 12px; }
 .iw-prog li.laeuft > b { color: var(--red); }
+.iw-prog li.aus { opacity: .75; }
+.iw-prog small em { font-style: normal; font-weight: 800; color: var(--red); }
 .iw-planbox { display: flex; justify-content: center; }
 .iw-plan { width: 100%; max-width: 460px; aspect-ratio: 1; border: 3px solid var(--ink); image-rendering: pixelated; }
 .iw-planwahl p { margin: 6px 0 0; }

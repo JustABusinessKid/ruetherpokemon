@@ -5,7 +5,7 @@
 //         orte (orte.gen.js), now() → ms, online: { fach(art), send(art, d), ich() }, startMission(start), versetze({ karte, x, y }) (andere Karte),
 //         klang({ dumpf }), kulisse(daten | null), ton(name | daten), kurs() → Sats je Euro, ui(stage, welt), rng }
 import * as K from './kern.js';
-import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, WT_NAME } from './uhr.js';
+import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, zustandBlatt, heile } from './zustand.js';
@@ -211,11 +211,16 @@ export function createWelt(env0) {
     if (dazu.length) { const k = kx(); for (const o of dazu) K.melde('ort', k, o); fertig(k); }
   }
   const fl = O => (O.rect[2] - O.rect[0]) * (O.rect[3] - O.rect[1]);
+  const abgesagt = new Set();
   function lageNeu(alt) {
     const k = kx(), neu = L.ereignisse.filter(id => !alt.ereignisse.includes(id));
     for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
     if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
     if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
+    // Was dadurch ausfällt, später beginnt oder umzieht, sagt die Anlage durch (jedes einmal)
+    const weg = ausfaelle(L).filter(a => a.von - L.min <= 240 && !Wege.NICHT_IM_PROGRAMM.has(a.id) && !abgesagt.has(`${L.tag}:${a.id}:${a.von}:${a.art}`));
+    for (const a of weg) abgesagt.add(`${L.tag}:${a.id}:${a.von}:${a.art}`);
+    if (weg.length) durchsage(Wege.absage(weg, S()), 4200);
     fertig(k); // was das Ereignis mit der Gruppe macht (gekentert, Bier beim Tor), steht sofort da
   }
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
@@ -614,7 +619,7 @@ export function createWelt(env0) {
   function heute() { // Tagesprogramm: Wer es liest, kennt danach die Orte darin
     const k = kx(), l = Wege.programm(k), s = S();
     Wege.lerne(s, l.map(z => z.ort).filter(Boolean));
-    zeige({ art: 'heute', tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L.wetter), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L.wetter), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {
@@ -816,7 +821,8 @@ export function createWelt(env0) {
   function erinnere(s) { // Programmpunkte, die man sich gemerkt hat: zehn Minuten vorher
     if (Math.floor(L.min) === wegAb) return;
     wegAb = Math.floor(L.min);
-    for (const z of Wege.programm(kx())) if (s.einmal[`merken:${z.id}`] === L.tag && !z.laeuft && z.von - L.min <= 10) { delete s.einmal[`merken:${z.id}`]; env.ton?.('quest'); if (warten && !warten.schlange) wartenAus(); sag(`Gleich um ${K.hhmm(z.von)}: ${z.name}${z.ort ? `, ${Wege.nameVon(z.ort, s)}` : ''}.`, 4500); }
+    for (const z of Wege.programm(kx())) if (s.einmal[`merken:${z.id}`] === L.tag && z.ausfall?.art === 'aus') { delete s.einmal[`merken:${z.id}`]; env.ton?.('warn'); sag(`${z.name}: ${Wege.ausfallText(z.ausfall)}.`, 4500); }
+    else if (s.einmal[`merken:${z.id}`] === L.tag && !z.laeuft && z.von - L.min <= 10) { delete s.einmal[`merken:${z.id}`]; env.ton?.('quest'); if (warten && !warten.schlange) wartenAus(); sag(`Gleich um ${K.hhmm(z.von)}: ${z.name}${z.ort ? `, ${Wege.nameVon(z.ort, s)}` : ''}.`, 4500); }
   }
   function zielSchritt() {
     const u = fuehrer();

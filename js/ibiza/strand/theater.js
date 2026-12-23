@@ -10,6 +10,8 @@ const PODIUM = { karte: 'out', at: [100, 80] }, LOBBY = { karte: 'lobby-palace',
 const SHOW = { mo: 'zauber', di: 'musical', mi: 'gaeste', do: 'karaoke', fr: 'hypnose', sa: 'akrobatik', so: 'feuer' };
 const SHOW_NAME = { mo: 'Zaubershow mit Magier Fabuloso', di: 'Musicalnacht: zwölf Musicals in vierzig Minuten', mi: 'Gästeshow: Talente aus Reihe eins bis vierunddreißig',
   do: 'Karaoke mit Tino', fr: 'Hypnose mit Doktor Trance', sa: 'Akrobatik mit dem Trio Salto', so: 'Feuershow mit Ignacio' };
+// Streik und Sandsturm: keine Minidisco vor der Bühne (uhr.js sperrt), also tanzt dort auch niemand
+const STREIK = { ereignis: 'weltlauf-streik' }, TANZ_DRAUSSEN = { ...DRAUSSEN, nicht: { ereignis: ['weltlauf-streik', 'weltlauf-sandsturm'] } };
 const IM_THEATER = { ort: 'the-stage', wetter: 'schoen' };
 // Effekte auf der Bühne: draußen am Podium, bei Regen auf der Lobby-Bühne; Ton und Text nur für die, die dabei sind
 const buehne = (fx, extra = {}) => [
@@ -120,7 +122,7 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '08:45', ort: 'kids.anmeldung', platz: 'personal', tut: 'nimmt Kinder an' }, { von: '10:00', ort: 'kids.mini-club', platz: 'geraet', was: 'basteltisch', tut: 'bastelt Muschelketten' },
       { von: '12:00', ort: 'kids.junior-club', tut: 'startet das Kino' }, { von: '13:00', weg: true }, { von: '15:00', ort: 'kids.mini-club', platz: 'geraet', was: 'staffelei', tut: 'schminkt Kinder' },
       { von: '16:30', ort: 'kids.anmeldung', tut: 'probt die Minidisco' },
-      { von: '16:55', schlange: 'strand-podium-trio', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' },
+      { von: '16:55', ort: 'gavina', wenn: STREIK, als: { hand: 'schild' }, tut: 'streikt mit' }, { von: '16:55', schlange: 'strand-podium-trio', wenn: TANZ_DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco vor' },
       { von: '18:04', ort: 'kids.anmeldung', platz: 'personal', tut: 'gibt Kinder zurück' }, { von: '18:05', ort: 'kids.anmeldung', platz: 'personal', tut: 'gibt Kinder zurück' }, { von: '19:15', weg: true }],
     nah: [{ wenn: { flag: 'strand-viktor-da', tut: 'gibt Kinder zurück' }, r: 5, sagt: 'Sie holen den Großen ab? Er wartet schon.', einmal: 'tag' },
       { wenn: { zustand: 'betrunken', bei: 'kids' }, r: 4, sagt: 'Die Bar ist drüben. Hier gibt es Apfelschorle.', einmal: 'tag', wirkung: { ruf: { personal: -1 } } }],
@@ -145,6 +147,7 @@ const figuren = [
       { wenn: { tut: 'schminkt Kinder' }, sagt: 'Kinderschminken. Tiger, Schmetterling oder Pirat. Erwachsene zahlen mit Würde.', wahl: [
         { text: 'Als Tiger schminken lassen', wenn: { ohne: 'strand-geschminkt' }, zeige: 'immer', sperre: 'Du bist schon ein Tiger.', sagt: 'Stillhalten. So. Jetzt fauchen.', wirkung: { zustand: { 'strand-geschminkt': 240 }, laune: 6, tagebuch: 'Als Tiger geschminkt worden. Es hält bis zum Abendessen.' } },
         { text: 'Lieber nicht' }] },
+      { wenn: { tut: 'streikt mit' }, sagt: 'Heute keine Minidisco. Ich habe es den Kindern erklärt. Sie wollen jetzt auch streiken. Gegen Brokkoli.', wahl: [{ text: 'Solidarität!', wirkung: { ruf: { personal: 1 } } }, { text: 'Und wer tanzt jetzt?', sagt: 'Keiner. Hörst du das? Das ist Ruhe. Unheimlich.', wirkung: { erholung: 2 } }] },
       { wenn: { tut: 'tanzt die Minidisco vor' }, sagt: 'Mitmachen! Die Tanzfläche ist da, wo die Kinder sind.' },
       { wenn: { tut: 'probt die Minidisco' }, sagt: 'Gleich ist Minidisco. Vier Bewegungen. Die Kinder können sie, die Eltern filmen sie.' },
       { wenn: { tut: 'startet das Kino' }, sagt: 'Kino ist um zwölf im Junior Club. Eine Qualle erklärt einem Krebs das Sparen. Pädagogisch wertvoll.' },
@@ -153,7 +156,7 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'kids.anmeldung', platz: 'geraet', was: 'maskottchen', als: { bewegt: 'winkt' }, tut: 'winkt am Eingang' },
       { von: '11:00', runde: ['kinder-terrasse', 'spielplatz', 'kinder-liegewiese'], takt: 20, wenn: DRAUSSEN, als: { bewegt: 'winkt' }, tut: 'verteilt Programmzettel' }, { von: '11:00', ort: 'kids.mini-club', als: { bewegt: 'winkt' }, tut: 'winkt im Mini Club' },
       { von: '13:00', weg: true }, { von: '15:30', ort: 'kids.anmeldung', platz: 'geraet', was: 'maskottchen', als: { bewegt: 'winkt' }, tut: 'winkt am Eingang' },
-      { von: '16:55', schlange: 'strand-podium-trio', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '18:04', weg: true }, { von: '18:05', weg: true }],
+      { von: '16:55', ort: 'gavina', wenn: STREIK, als: { bewegt: 'winkt' }, tut: 'streikt mit' }, { von: '16:55', schlange: 'strand-podium-trio', wenn: TANZ_DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt die Minidisco' }, { von: '18:04', weg: true }, { von: '18:05', weg: true }],
     nah: [{ wenn: { zustand: ['betrunken', 'voll'] }, r: 3, flieht: 5, sagt: '*weicht aus*', einmal: 'besuch' }, { wenn: { tut: 'verteilt Programmzettel' }, r: 4, kommt: true, sagt: '*winkt mit einem Zettel*', einmal: 'tag', wirkung: { gib: { 'strand-programmzettel': 1 } } },
       { r: 3, sagt: '*winkt*', einmal: 'besuch' }],
     rede: [{ sagt: 'Der Flamingo sagt nichts. Er winkt. Aus dem Bauch schaut ein Gesicht, das seit sechs Stunden schwitzt.', wahl: [
@@ -165,14 +168,14 @@ const figuren = [
   ...[['a', 8, 2], ['b', 6, 1]].map(([x, n, reihe]) => ({ id: `strand-kinder-${x}`, name: 'Kind', n, versatz: 8, bild: BILD(`kind-${x}`), tags: ['strand-kind'],
     tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'kids.mini-club', tut: 'malt' }, { von: '12:00', ort: 'kids.junior-club', tut: 'schaut Kino' }, { von: '13:00', weg: true },
       { von: '15:00', ort: 'spielplatz', wenn: DRAUSSEN, tut: 'tobt auf dem Spielplatz' }, { von: '15:00', ort: 'kids.mini-club', tut: 'wartet aufs Schminken' }, { von: '16:30', ort: 'kids.anmeldung', tut: 'probt die Minidisco' },
-      { von: '16:55', ort: 'the-stage', platz: 'sitz', reihe, haltung: 'steht', wenn: DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt Minidisco' }, { von: '18:00', weg: true }],
+      { von: '16:55', ort: 'spielplatz', wenn: { ...STREIK, ...DRAUSSEN }, tut: 'tobt auf dem Spielplatz' }, { von: '16:55', ort: 'the-stage', platz: 'sitz', reihe, haltung: 'steht', wenn: TANZ_DRAUSSEN, als: { bewegt: 'tanzt' }, tut: 'tanzt Minidisco' }, { von: '16:55', ort: 'kids.anmeldung', als: { bewegt: 'tanzt' }, tut: 'tanzt Minidisco' }, { von: '18:00', weg: true }],
     nah: [{ wenn: { zustand: 'strand-geschminkt' }, r: 3, sagt: 'Bist du auch ein Tiger?', einmal: 'tag', wirkung: { laune: 3 } }, { wenn: { zustand: 'strand-zoepfe' }, r: 3, sagt: 'Die hat Zöpfe wie meine Schwester!', einmal: 'tag' }],
     rede: [{ wenn: { tut: 'tanzt Minidisco' }, sagt: 'Du musst mitmachen! Alle müssen mitmachen!' },
       { sagt: ['Kannst du den Flamingo-Tanz?', 'Mein Papa liegt seit sechs am Pool.', 'Ich bin fünf. Und du?'], wahl: [
         { text: 'Abklatschen', wenn: { einmal: 'strand-abklatschen' }, zeige: 'immer', sperre: 'Heute schon abgeklatscht.', sagt: 'Patsch. Klebrig.', wirkung: { laune: 3, einmal: 'strand-abklatschen' } },
         { text: 'Muschel schenken', kostet: { 'strand-muschel': 1 }, zeige: 'immer', pleite: 'Du hast keine Muschel.', sagt: 'Die schönste Muschel der Welt. Bis zur nächsten.', wirkung: { laune: 5, ruf: { personal: 1 } } }] }] })),
   { id: 'strand-eltern', n: 8, versatz: 6, look: { hand: 'handy' }, tags: ['strand-publikum'],
-    tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'kids.anmeldung' }, { von: '09:15', weg: true }, { von: '16:55', ort: 'the-stage', platz: 'sitz', reihe: 6, wenn: DRAUSSEN }, { von: '16:55', ort: 'kids.anmeldung' }, { von: '18:05', weg: true }] },
+    tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'kids.anmeldung' }, { von: '09:15', weg: true }, { von: '16:55', ort: 'the-stage', platz: 'sitz', reihe: 6, wenn: TANZ_DRAUSSEN }, { von: '16:55', ort: 'kids.anmeldung' }, { von: '18:05', weg: true }] },
   // Ordner am Einlass (Tisch am Aufgang): lässt hinter die Bühne oder nicht, bringt Störer hinaus
   { id: 'strand-ordner', name: 'Ordner', look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'klemmbrett' }, zeigName: true, tags: ['personal', 'security', 'strand-ordner'],
     tag: [{ von: '05:30', weg: true }, { von: '16:50', ort: 'the-stage', platz: 'tisch', wenn: DRAUSSEN, tut: 'steht am Aufgang' }, { von: '16:50', ort: 'lobby-palace.eingang', tut: 'steht am Aufgang' }, { von: '21:30', weg: true }],

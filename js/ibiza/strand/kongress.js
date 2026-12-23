@@ -26,11 +26,11 @@ const raus = { versetze: FOYER, ruf: { personal: -2 }, laune: -2 };
 const figuren = [
   // Zuhörer: kommen zehn Minuten vorher, sitzen, jubeln auf Kommando, stehen danach am Buffet
   { id: 'strand-zuhoerer', name: 'Seminarteilnehmer', n: 28, versatz: 8, look: { kurz: false }, tags: ['strand-zuhoerer'],
-    tag: [{ von: '05:30', weg: true }, ...[['10:20', '12:00', '12:40'], ['15:20', '17:00', '17:40']].flatMap(([von, nach, weg]) => [
+    tag: [{ von: '05:30', weg: true }, ...['10:20', '15:20'].map(von => ({ von, ort: 'parkplatz-kongress', wenn: { tag: WERKTAGS, ereignis: 'weltlauf-feueralarm' }, als: { hand: 'klemmbrett' }, tut: 'wartet draußen auf das Ende des Alarms' })), ...[['10:20', '12:00', '12:40'], ['15:20', '17:00', '17:40']].flatMap(([von, nach, weg]) => [
       { von, ort: SAAL, platz: 'sitz', wenn: { tag: WERKTAGS }, als: { hand: 'klemmbrett' }, tut: 'sitzt im Seminar' }, { von: nach, ort: 'kongress.foyer', wenn: { tag: WERKTAGS }, als: { hand: 'glas' }, tut: 'steht am Buffet' }, { von: weg, weg: true }])],
     nah: [{ wenn: { hat: 'strand-namensschild', tut: 'steht am Buffet' }, r: 2.5, sagt: 'Ah, ein Kollege! Welche Stufe?', einmal: 'tag' }],
     plausch: [['Ich bin seit Montag hier.', 'Ich seit Silber.'], ['Hast du schon jemanden geworben?', 'Meine Mutter. Sie spricht nicht mehr mit mir.'], { wenn: SEMINAR, zeilen: ['Pst.', 'Er meint mich. Er meint immer mich.'] }],
-    rede: [{ wenn: { tut: 'sitzt im Seminar' }, sagt: ['Pst. Gleich kommt der Teil mit dem Abbuchungsauftrag.', 'Ich schreibe mit. Bisher steht da: „Erfolg“.'], wahl: [{ text: 'Daneben hinsetzen', tun: { aktivitaet: 'strand-zuhoeren' } }, { text: 'Weitergehen' }] },
+    rede: [{ wenn: { tut: 'wartet draußen auf das Ende des Alarms' }, sagt: 'Moshe sagt, der Alarm ist eine Übung in Loslassen. Kostet nichts extra. Noch.' }, { wenn: { tut: 'sitzt im Seminar' }, sagt: ['Pst. Gleich kommt der Teil mit dem Abbuchungsauftrag.', 'Ich schreibe mit. Bisher steht da: „Erfolg“.'], wahl: [{ text: 'Daneben hinsetzen', tun: { aktivitaet: 'strand-zuhoeren' } }, { text: 'Weitergehen' }] },
       { sagt: ['Ich bin jetzt Silber. Es fühlt sich an wie Bronze, nur teurer.', 'Zwei Wochen im Jahr gehören mir. Welche, erfahre ich im Herbst.', 'Mein Schwager ist Gold. Wir reden nicht mehr.'], wahl: [
         { text: 'Zum Aussteigen raten', chance: { basis: 0.3, hat: { 'strand-flipchartblatt': 0.3 }, zustand: { 'strand-motiviert': -0.2 } },
           gut: { sagt: 'Stimmt eigentlich. Er legt sein Namensschild aufs Buffet und geht zum Strand.', wirkung: { laune: 6, zaehle: 'strand-befreit', merkeBei: { [MOSHE]: { abgeworben: '+1' } } } },

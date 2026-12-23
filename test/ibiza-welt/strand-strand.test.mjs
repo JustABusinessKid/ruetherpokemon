@@ -172,8 +172,8 @@ test('Beachvolleyball: drei Ballwechsel, üben hilft, Sieg gibt die Urkunde, Nie
   const [, c] = spiel(0.6, T => { T.welt.stand.zust['strand-eingespielt'] = T.welt.lage.ms + 1e7; }); assert.match(c, /3 von 3|2 von 3/, 'eingespielt trifft man, was sonst danebengeht'); assert.match(spiel(0.6)[1], /Null/);
 });
 
-test('Sandburg wächst in Stufen, donnerstags gewinnt die geschmückte; nachts ist sie weg; Muscheln liegen täglich woanders', () => {
-  const T = frisch({ rng: () => 0.5 }), v = T.view('out', 84, 188); T.welt.stelle({ zeit: '12:10', tag: 'do', gib: { 'strand-muschel': 2 } }); T.vor(1); v.u.x = 84.5; v.u.y = 188.5;
+test('Sandburg wächst in Stufen, mittwochs gewinnt die geschmückte; nachts ist sie weg; Muscheln liegen täglich woanders', () => {
+  const T = frisch({ rng: () => 0.5 }), v = T.view('out', 84, 188); T.welt.stelle({ zeit: '12:10', tag: 'mi', gib: { 'strand-muschel': 2 } }); T.vor(1); v.u.x = 84.5; v.u.y = 188.5;
   const bild = () => { T.welt.takt(1100); return ['1', '2', '3'].filter(n => K.gilt(K.REG.punkte.get(`strand-burg-${n}`).wenn, T.welt.kontext())); };
   assert.deepEqual(bild(), []); for (const n of ['1', '2', '3']) { T.welt.punkt('strand-burg'); waehle(T, n === '1' ? 'Eine Burg bauen' : 'Weiterbauen'); if (T.welt.blatt?.dann) T.welt.weiter(); laufe(T, 8); assert.deepEqual(bild(), [n]); }
   T.welt.punkt('strand-burg'); waehle(T, 'Mit Muscheln'); T.welt.zu(); T.welt.stelle({ zeit: '16:10' }); T.vor(1); assert.match(T.welt.punkt('strand-burg').text, /Die Jury ist da/); waehle(T, 'Die Burg vorstellen'); T.welt.zu(); assert.ok(album(T, 'strand-urkunden').includes('strand-u-burg'));
