@@ -24,6 +24,22 @@ for (const id of Object.keys(GRENZE)) {
   });
 }
 
+// Große Teams: Der Testspieler spielt mit so vielen Rüthern, wie die Mission erlaubt; wer gerade nichts zu tun hat, darf nicht im Blick stehen bleiben
+test('m12-heiligabend: zu dritt, zu viert und zu fünft klappt es immer, in denselben Grenzen', () => {
+  const id = 'm12-heiligabend', [sek, mal] = GRENZE[id], out = [];
+  for (const vi of [0, 1]) for (const n of [3, 4, 5]) {
+    const l = [];
+    for (let seed = 1; seed <= 8; seed++) {
+      const { st } = spieleNachAnzeige(Q[id], { seed, variante: vi, team: TEAM[id].slice(0, n), tu: TU[id] });
+      assert.equal(st.units.length, n);
+      assert.ok(st.result === 'success' && st.time < sek * 1000 && st.caught <= mal, `${id} Variante ${vi} zu ${n} Seed ${seed}: ${st.result} ${st.reason}, ${Math.round(st.time / 1000)} s, ${st.caught}× festgequatscht`);
+      l.push(`${Math.round(st.time / 1000)}/${st.caught}`);
+    }
+    out.push(`V${vi} zu ${n}: ${l.join(' ')}`);
+  }
+  console.log(`  ${id}: ${out.join(' | ')}`);
+});
+
 test('Lichterkrieg A: Kein Ziel liegt in der oberen rechten Ecke der Karte, dort sitzen die Knöpfe zum Zoomen und für die Karte', () => {
   for (const id of Object.keys(GRENZE)) for (const V of Q[id].layouts[0].variants) {
     const rows = Q[id].layouts[0].map.map(r => r.split('')); for (const [x, y, ch] of V.patch || []) rows[y][x] = ch;

@@ -171,9 +171,15 @@ const ZUENDEN = { ms: 3500, quiet: true, needs: 'batterie', goal: true, done: 'D
 // Acht Ziele, die Reihenfolge der Anzeige: Bowle und Batterien, zuletzt die Laternen (Stefan pustet sie aus, höchstens zweimal)
 const offen = (st, chs) => st.objs.filter(o => o.kind === 'obj' && chs.includes(o.ch) && !o.count);
 const partyZiele = st => {
-  const plaetze = offen(st, 'gl'), bowle = offen(st, 'b'), traeger = einer(st, st.units.filter(u => u.thing === 'batterie'));
-  if (!plaetze.length && !bowle.length) return offen(st, 'q');
-  return traeger.length ? traeger.flatMap(u => plaetze.map(o => ({ ...o, wer: u.i }))) : bowle.length ? bowle : st.objs.filter(o => o.ch === 'c');
+  const hin = u => u.intent?.obj ?? u.busy?.obj, hat = u => u.thing === 'batterie';
+  // ein Ziel, zu dem schon ein anderer unterwegs ist, braucht keinen zweiten; wer läuft oder arbeitet, behält seines
+  const fuer = (u, l) => { const eigen = l.filter(o => o.id === hin(u)), rest = l.filter(o => !st.units.some(x => x !== u && hin(x) === o.id)); return (eigen.length ? eigen : rest).map(o => ({ ...o, wer: u.i })); };
+  const plaetze = offen(st, 'gl'), bowle = offen(st, 'b'), wagen = st.objs.filter(o => o.ch === 'c');
+  const holen = st.units.filter(u => hat(u) || hin(u) === wagen[0].id).length < plaetze.length; // liegt noch keiner für jeden Platz bereit?
+  const l = st.units.flatMap(u => (hat(u) && plaetze.length ? fuer(u, plaetze) : !plaetze.length && !bowle.length ? fuer(u, offen(st, 'q')) : [...fuer(u, bowle), ...(holen || hin(u) === wagen[0].id ? wagen.map(o => ({ ...o, wer: u.i })) : [])]));
+  // geführt wird, wer gerade nichts zu tun hat, erst die mit einer Batterie: So bekommen alle nacheinander etwas in die Hand
+  const steht = l.filter(o => { const u = st.units[o.wer]; return !u.path.length && !u.intent && !u.busy && !u.held; });
+  return [steht.filter(o => hat(st.units[o.wer])), steht.filter(o => o.ch === 'b'), steht, l.filter(o => o.wer === st.regie.wer), l].find(x => x.length) || [];
 };
 const PARTY_TEXT = { b: 'Bowle ansetzen: Stehtisch, links oben', c: 'Batterie holen: Bollerwagen, Parkplatz', g: 'Batterie zünden: Platz Grün, ganz rechts', l: 'Batterie zünden: Platz Lila, ganz rechts', q: 'Laterne anzünden: vor der Schanze' };
 const party = {
@@ -230,15 +236,15 @@ const party = {
       id: 'mitternacht', name: 'Kurz vor Mitternacht', desc: 'Stefan läuft vor der Schanze auf und ab und pustet Kerzen aus. Das Ordnungsamt dreht seine Runde über das Abschussfeld, und eine Nachbarin steht am Parkplatz und zählt Autos.',
       enemies: [
         { type: 'stefan', at: [16, 9], dir: 0, resets: 'q', resetMax: 2, patrol: [[16, 9, 3000, 0], [31, 9, 3000, 180]] },
-        { type: 'ordnungsamt', at: [39, 6], dir: 0, always: false, takt: { a: 7000, b: 6000 }, patrol: [[39, 6, 2500, 90], [45, 6], [45, 25, 2500, 270], [39, 25]] },
+        { type: 'ordnungsamt', at: [39, 6], dir: 0, always: false, takt: { a: 5000, b: 8000 }, patrol: [[39, 6, 2500, 90], [45, 6], [45, 25, 2500, 270], [39, 25]] },
         { type: 'tante', at: [14, 25], dir: 180, look: [180, 270], takt: { a: 3500, b: 8500, dir: 0 } },
       ],
     }, {
       id: 'nachbarn', name: 'Die Nachbarn beschweren sich', desc: 'Zwei Streifen vom Ordnungsamt: eine auf dem Abschussfeld, eine quer über die Wiese. Die Nachbarin läuft am Parkplatz auf und ab, Stefan pustet weiter Kerzen aus.',
       enemies: [
         { type: 'stefan', at: [31, 9], dir: 180, resets: 'q', resetMax: 2, patrol: [[31, 9, 3000, 180], [16, 9, 3000, 0]] },
-        { type: 'ordnungsamt', at: [45, 25], dir: 270, always: false, takt: { a: 7000, b: 6000 }, patrol: [[45, 25, 2500, 270], [45, 6], [39, 6, 2500, 90], [39, 25]] },
-        { type: 'ordnungsamt', at: [10, 14], dir: 0, always: false, takt: { a: 7000, b: 6000 }, patrol: [[10, 14, 3000, 0], [32, 18, 3000, 180]] },
+        { type: 'ordnungsamt', at: [45, 25], dir: 270, always: false, takt: { a: 5000, b: 8000 }, patrol: [[45, 25, 2500, 270], [45, 6], [39, 6, 2500, 90], [39, 25]] },
+        { type: 'ordnungsamt', at: [10, 14], dir: 0, always: false, takt: { a: 5000, b: 8000 }, patrol: [[10, 14, 3000, 0], [32, 18, 3000, 180]] },
         { type: 'tante', at: [9, 24], dir: 0, patrol: [[9, 24, 3000, 270], [18, 24, 3000, 270]], takt: { a: 3500, b: 8500, dir: 270 } },
       ],
     }],
