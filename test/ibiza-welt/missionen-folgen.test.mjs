@@ -62,3 +62,16 @@ test('Nach dem Liegen-Krieg klauen die Engländer die Liege seltener', () => {
   const oft = flag => { let n = 0; for (let i = 0; i < 40; i++) { const T = testWelt({ rng: () => ((i * 7919 + n) % 100) / 1000 }); T.view('out', 58, 104); T.welt.stelle({ zeit: '10:30', tag: 'di', ...(flag && { flag: { 'missionen-pool-koenig': true } }) }); const k = T.welt.kontext(); k.s.plaetze['pool-palace:liege:3'] = k.l.ms + 9e6; T.view('spa', 6, 20); for (let m = 0; m < 60; m++) T.vor(1); if (T.welt.stand.heute.n['liegen-geschnappt']) n++; } return n; };
   const ohne = oft(false), mit = oft(true); assert.ok(mit < ohne, `${mit} statt ${ohne}`);
 });
+
+test('„Heute“, „Man hört“: jede offene Mission wird genannt, sobald sie geht, mit Ort und Weg dorthin; Geschafftes nicht mehr', () => {
+  const gesehen = new Set();
+  for (const wetter of ['schoen', 'regen']) for (const zeit of ['06:00', '10:30', '17:00', '19:00']) {
+    const T = testWelt({ wetter }); T.view('out', 75, 114); T.welt.stelle({ zeit, tag: 'di' }); T.welt.heute(); const l = T.welt.blatt.gehoert;
+    assert.ok(l.length >= 1 && l.length <= 4); for (const g of l) { if (g.jetzt) gesehen.add(g.text); assert.ok(g.wo && g.wo !== g.ort && g.wann, g.text); }
+    for (const g of l) { T.welt.zu(); assert.ok(T.welt.reiseNach(g.ort), `kein Weg: ${g.ort}`); T.welt.zu(); }
+  }
+  assert.ok(gesehen.size >= 9, [...gesehen].join('\n'));
+  const T = testWelt(); T.view('out', 75, 114); T.welt.missionEnde('missionen-hose-karte', { result: 'success' }); T.welt.zu(); T.welt.stelle({ zeit: '18:30', tag: 'di' }); T.welt.heute();
+  const t = T.welt.blatt.gehoert.map(g => g.text); assert.ok(t.includes('Lange Hose Pflicht: Die Wäsche') && !t.some(x => /Il Palazzo komm/.test(x)), t.join('\n'));
+  assert.ok(!t.some(x => /Abreise/.test(x)), 'die Abreise kommt erst, wenn sie dran ist');
+});

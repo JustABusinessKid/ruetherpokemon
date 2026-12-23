@@ -1,9 +1,10 @@
 // Ibiza-Welt, Paket „missionen“: was die Welt von den Missionen weiß. Drei Sachen, alle über vorhandene Bausteine (anhang mit nah, Punkte):
 //   FOLGEN   Wer dabei war, spricht die Gruppe darauf an: einmal beim nächsten Treffen, einmal ab dem Urlaubstag danach.
 //   HINWEISE Solange ein Startpunkt weder entdeckt noch geschafft ist, erwähnt ihn höchstens einmal am Tag jemand, der es wissen muss.
+//   GEHOERT  Dasselbe im Blatt „Heute“ unter „Man hört“: höchstens vier Zeilen, was gerade geht zuerst, mit Ort, Zeit und „Hin“.
 //   ZETTEL   Eine Zettelwand an der Rezeption: zwei Zettel am Tag, nur zu Unentdecktem. Ein Missionsmenü gibt es nicht; gefunden wird vor Ort.
 // Merker „entdeckt“: missionen-da-<start> (setzt js/ibiza/welt.js, wenn die Gruppe der Marke nahe kommt). Sprechblasen fassen 60 Zeichen.
-import { missionOffen } from '../kern.js';
+import { missionOffen, gilt, REG } from '../kern.js';
 const M = n => `missionen-${n}`;
 
 // [Mission, wer (Kennung oder „#tag“), kurz danach, später, Wirkung beim zweiten Mal]
@@ -61,6 +62,22 @@ export const anhang = [
   ...HINWEISE.map(([n, wer, sagt]) => ({ ...an(wer), nah: [{ wenn: { ...offen(n), ohne: 'nass' /* da weicht Viktor aus, das geht vor */, zufall: [0.5, `missionen-tipp-${n}`] }, r: 3.5, sagt, einmal: 'tag' }] })),
   { figur: 'familie-hildegard', nah: [{ wenn: k => missionOffen(M('abreise-1'), k).neu === true /* erst, wenn man wirklich packen darf */, r: 4, sagt: 'Der Koffer packt sich nicht von selbst. Zimmer 3102.', einmal: 'tag' }] },
 ];
+
+// „Man hört“ im Blatt „Heute“: Unentdecktes als Satz dessen, der es weiß, Entdecktes und der nächste Teil einer Geschichte mit Namen
+const WO = { buffet: 'la-sal', 'hose-karte': 'il-palazzo-terrasse', 'hose-flur': 'wing-3000.halle', hose: 'pool-ovalada', bier: 'xtra-time', liegenkrieg: 'pool-palace', sauna: 'spa', masterclass: 'kongress', strandverkauf: 'portofino', credits: 'shop',
+  landunter: 'lobby-palace', rafting: 'lobby-palace', 'abreise-1': '@zimmer', 'abreise-2': 'pool-ovalada', 'abreise-3': 'lieferhof', 'abreise-4': 'dach-lobby' };
+const wann = ({ zeit, wetter, nicht }) => [zeit && `${zeit[0]} bis ${zeit[1]}`, wetter && (wetter === 'schoen' ? 'nur bei Sonne' : 'nur bei Regen'), nicht?.wetter && 'nicht bei Regen'].filter(Boolean).join(', ');
+export function gehoert(k) {
+  const out = [];
+  for (const [n, ort] of Object.entries(WO)) {
+    const S = REG.starts.get(M(n)), H = HINWEISE.find(h => h[0] === n), wer = H && (REG.figuren.get(H[1])?.name || { '#poolboy': 'Poolboy', '#rezeption': 'Rezeption' }[H[1]]);
+    if (k.s.missionen[M(n)]?.done || !gilt(S.zeige, k)) continue;
+    const { ok, grund } = missionOffen(M(n), k), da = k.s.flags[`missionen-da-${M(n)}`];
+    if (!da && !H && !ok) continue; // davon weiß noch keiner
+    out.push({ jetzt: ok, text: H && !da ? `${wer}: „${H[2]}“` : S.name, wann: wann(S.wenn) || (ok ? '' : grund), ort });
+  }
+  return out.sort((a, b) => b.jetzt - a.jetzt).slice(0, 4);
+}
 
 // Zettelwand: [Mission, Text]. Der Tag bestimmt, welche zwei hängen.
 export const ZETTEL = [
