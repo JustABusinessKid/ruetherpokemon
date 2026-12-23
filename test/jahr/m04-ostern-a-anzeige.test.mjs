@@ -34,6 +34,9 @@ for (const [id, [sekunden, erwischt, ...teams]] of Object.entries(GRENZE)) test(
   assert.equal(new Set(m.tipps.map(t => t.id)).size, m.tipps.length);
   for (const t of m.tipps) assert.ok(t.sagt.length <= 140, `${id}: Regel zu lang (${t.sagt.length}): ${t.sagt}`);
   m.layouts[0].variants.forEach((v, variante) => {
+    // schon hinter dem Briefing steht die erste Aufgabe, nicht „Kurz warten“ und nicht der zweite Schritt
+    const erst = m.regie.auftrag(spieleNachAnzeige(m, { variante, team: teams[0], max: 0 }).st);
+    assert.doesNotMatch(erst, /Kurz warten|Sperrmüll/, `${id}/${v.id}: ${erst}`); assert.ok(erst.length <= 42, erst);
     for (const team of teams) for (let seed = 1; seed <= 12; seed++) {
       const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu, pause: seed % 2 ? 1500 : 700 }), tag = `${id}/${v.id} zu ${team.length}, Seed ${seed}`;
       assert.equal(st.thrown, 0);

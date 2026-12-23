@@ -26,7 +26,7 @@ const ps3lager = {
   objective: { type: 'bring', thing: 'turm', n: 5, label: 'Fünf PS3-Türme zum Sperrmüll bringen', art: A('q-ps3turm') },
   regie: fuehrung({ schritte: [{
     fertig: st => st.brought >= 5, ziele: st => tragen(st, 'turm', offen(st, 't'), platz(st, A('q-ps3turm')), 3),
-    text: (st, z) => (z?.ch === 't' ? `PS3-Turm holen: ${wo(st, z)}` : 'Zum Sperrmüll bringen: Straße, links'),
+    text: (st, z) => (z?.ch === 't' ? `PS3-Turm holen: ${wo(st, z)}` : !st.time ? 'PS3-Türme holen: im Haus' : 'Zum Sperrmüll bringen: Straße, links'),
   }] }),
   labels: [[4.5, 11.6, 'Straße'], [16, 21.6, 'Zockerzimmer'], [16, 10.6, 'Flur'], [16, 1.6, 'Garage'], [40, 1.6, 'Großes Lager'], [29, 10.6, 'Lager'], [29, 21.6, 'Küche']],
   intro: 'Frühjahrsputz, Woche 1: Bei Micha stehen PS3-Türme bis unter die Decke, und Hildegard hat Sperrmüll bestellt. Micha hat sie selbst rausgetragen und danach einzeln wieder reingeholt. Jetzt macht es die Familie.',
@@ -183,7 +183,7 @@ const lueften = {
   objective: { type: 'do', label: 'Alle vier Fenster gleichzeitig offen halten', art: A('q-fenster') },
   regie: fuehrung({ schritte: [{
     fertig: st => !offen(st, 'f').length, ziele: st => tragen(st, 'maske', obj(st, 'm'), hinterher(st, 'viktor', offen(st, 'f'), 15), offen(st, 'f').length),
-    text: (st, z) => (z?.ch === 'm' ? 'Gasmaske holen: Kiste im Treppenhaus' : z ? `Fenster aufmachen: ${wo(st, z)}` : 'Kurz warten: Viktor steht noch davor'),
+    text: (st, z) => (z?.ch === 'm' ? 'Gasmaske holen: Kiste im Treppenhaus' : z ? `Fenster aufmachen: ${wo(st, z)}` : st.time ? 'Kurz warten: Viktor steht noch davor' : 'Gasmaske holen: Kiste im Treppenhaus'),
   }] }),
   labels: [[22, 1.6, 'Wohnzimmer'], [24, 14.6, 'Flur'], [6.5, 18.6, 'Treppenhaus']],
   intro: 'Frühjahrsputz, Woche 3: Viktors Wohnung. Geputzt wird hier nicht, das hat Hildegard aufgegeben, es wird gelüftet. Viktor hält Durchzug für eine Erfindung der Fensterindustrie.',

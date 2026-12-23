@@ -10,7 +10,7 @@ const bot = {
   objective: { type: 'do', label: 'Alle drei Kabel gleichzeitig ziehen', art: 'q-kabel' },
   regie: fuehrung({ schritte: [{
     fertig: st => !offen(st, 'k').length, ziele: st => verteilt(st, hinterher(st, 'christian', offen(st, 'k'), 14)),
-    text: (st, z) => (z ? `Kabel ziehen: Schrank ${wo(st, z)}` : 'Kurz warten: Christian steht noch davor'),
+    text: (st, z) => (z ? `Kabel ziehen: Schrank ${wo(st, z)}` : st.time ? 'Kurz warten: Christian steht noch davor' : 'Kabel ziehen: Schrank im Serverraum'),
   }] }),
   labels: [[36, 20.5, 'Leitstand'], [18.5, 10.5, 'Mittelgang']],
   intro: 'Modul 3: „Geld verdienen im Schlaf“. Der Trading-Bot des Gurus läuft mit tausendfachem Hebel und dem Geld der Teilnehmer. Christian hat sein Depot angeschlossen und steckt jedes Kabel wieder ein.',

@@ -24,7 +24,7 @@ const eierversteck = {
   objective: { type: 'do', min: 6, label: 'Sechs Eier gleichzeitig versteckt halten', art: A('q-ei') },
   regie: fuehrung({ schritte: [{
     fertig: () => false, ziele: st => hinterher(st, 'ramona', offen(st, 'e'), 25),
-    text: (st, z) => (z ? `Ei verstecken: Nest ${wo(st, z)}` : 'Kurz warten: Ramona steht noch davor'),
+    text: (st, z) => (z ? `Ei verstecken: Nest ${wo(st, z)}` : st.time ? 'Kurz warten: Ramona steht noch davor' : 'Eier in den Nestern verstecken'),
   }] }),
   labels: [[21.5, 1.6, 'Anlieferung'], [6, 8.4, 'Büro'], [22, 7.6, 'Hochregale'], [38, 7.4, 'Retouren'], [22, 24.6, 'Gang zum Laden']],
   intro: 'Micha versteckt die Ostereier dieses Jahr im Lager von PC Sale, zwischen Retouren und Raubkopien. Ramona macht dort gerade Inventur. Was sie findet, isst sie.',
@@ -222,7 +222,7 @@ const osterfeuer = {
   fines: true, reinforce: 'm04-feuerwehr', exitLabel: 'Abhauen',
   fire: { spread: 6000, r: 2.6, boost: 0.4, boostR: 2.5, douse: true },
   objective: { type: 'ignite', min: 21, label: 'Den Bruch niederbrennen' },
-  regie: fuehrung({ mit: verwarnung, schritte: [{ fertig: () => false, ziele: zuendeln, text: (st, z) => ({ jagd: 'Weglaufen! Alle zum Auto, unten links', heim: 'Es reicht! Zum Auto, dann „Abhauen“' }[st.regie.lage] || (z ? `Baum anzünden: ${wo(st, z)}${st.objective.done < 21 ? `, noch ${21 - st.objective.done}` : ''}` : 'Kurz warten: An jedem Herd steht einer')) }] }),
+  regie: fuehrung({ mit: verwarnung, schritte: [{ fertig: () => false, ziele: zuendeln, text: (st, z) => ({ jagd: 'Weglaufen! Alle zum Auto, unten links', heim: 'Es reicht! Zum Auto, dann „Abhauen“' }[st.regie.lage] || (z ? `Baum anzünden: ${wo(st, z)}${st.objective.done < 21 ? `, noch ${21 - st.objective.done}` : ''}` : st.time ? 'Kurz warten: An jedem Herd steht einer' : 'Bäume anzünden, bis 21 brennen')) }] }),
   labels: [[29.5, 16, 'Furt'], [53.5, 29.4, 'Rangerstation'], [29.5, 31.4, 'Holzsteg'], [4, 33.4, 'Auto']],
   intro: 'Letztes Mal waren es drei Bäume. Dieses Jahr soll der ganze Worringer Bruch brennen, sagt Christian, das sei Tradition und gut für den Kurs. Angemeldet ist davon nichts.',
   hint: 'Zündet an, bis 21 Bäume brennen, und haut mit dem Auto ab. Dreimal wird verwarnt, danach kostet es 10.000 Sats.',
