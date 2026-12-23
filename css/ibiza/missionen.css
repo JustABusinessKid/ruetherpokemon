@@ -17,3 +17,5 @@
 .q-card-regeln.neu li { border-left-color: var(--ink-soft); }
 
 .q-regel { flex: 0 1 auto !important; white-space: nowrap; background: var(--gold); color: var(--ink); }
+/* „Man hört“ im Blatt „Heute“: Platz für „jetzt“ */
+.iw-hoert li > b { width: 56px; }

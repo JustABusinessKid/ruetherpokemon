@@ -2453,7 +2453,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       g.save(); g.translate(Math.round(r.x), Math.round(r.y)); g.rotate(r.w);
       g.fillStyle = INK; g.beginPath(); g.moveTo(25, 0); g.lineTo(12, -11); g.lineTo(12, 11); g.closePath(); g.fill(); g.restore();
       g.fillStyle = INK; g.fillRect(Math.round(r.x) - 17, Math.round(r.y) - 17, 34, 34); g.fillStyle = q.haupt ? GOLD : '#E8D7A8'; g.fillRect(Math.round(r.x) - 15, Math.round(r.y) - 15, 30, 30);
-      const im = img(`art/${q.art}.png`); if (im) { g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(r.x) - 13, Math.round(r.y) - 13, 26, 26); }
+      const src = `art/${q.art}.png`; loadImg(src); const im = img(src); /* auch Gesichter, die sonst keiner lädt */ if (im) { g.imageSmoothingEnabled = false; g.drawImage(im, Math.round(r.x) - 13, Math.round(r.y) - 13, 26, 26); }
     }
     // <<<
     if (rt - flashAt < 260) { g.fillStyle = `rgba(255,244,200,${0.55 * (1 - (rt - flashAt) / 260)})`; g.fillRect(0, 0, vw, vh); } // v19: Blitz beim Böller
