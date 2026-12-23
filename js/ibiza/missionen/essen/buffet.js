@@ -3,6 +3,7 @@
 // sie als Gefolge zum Tisch. Unterwegs hat jeder seine Macke (Bar, Wasser, WLAN, Verkäufer) und seinen Nutzen. Logik: regie unten.
 import { findPath } from '../../../quest/path.js';
 import { buehne } from '../buehne.js';
+import { ansage, bei, nah } from '../ansage.js';
 import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, rueck, zeiger, tippZeiger, streifen, schrift } from './regie.js';
 
 export const NACHTISCH = ['flan', 'torte', 'eis', 'melone', 'pudding'].map(A);
@@ -36,6 +37,7 @@ const regie = {
   },
   schritt(st, dt, ev, R) {
     const S = st.regie, u = st.units[0], t = st.time, { L, zug } = S;
+    for (const e of ev) if (e.type === 'talk') st.enemies[e.enemy].genug = true;
     // --- die vier: überreden, mitlaufen, hängen bleiben, sitzen
     if (benutzt(ev, 'k').length) for (const e of st.enemies) if (ESSER.test(e.type)) { e.glocke = t + 26_000; } // Glocke an der Poolbar: Happy Hour (Lärm macht die Engine)
     for (const id of Object.keys(L)) {
@@ -78,6 +80,7 @@ const regie = {
     const alle = [u, ...Object.values(L).map(m => m.e)];
     for (const id of zug) rueck(st, L[id].e, alle, dt);
     function mit(id) { const m = L[id], T = SPRUCH[id]; Object.assign(m, { wie: 'folgt', drin: 0, frei: t + 9000, bis: t + 45_000 }); zug.push(id); sage(ev, { e: m.e.i }, T.ja, 3200); rufe(ev, m.e.x, m.e.y - 1.2, `${NAME[id]} kommt mit`, F.tuerkis, { ton: 'catch' }); }
+    u.slowK = zug.includes('micha') ? 0.78 : zug.length ? 0.92 : 1; // mit Gefolge geht Hildegard so, dass alle mitkommen
     // --- Nutzen im Gefolge: Viktor schafft Platz, Christian gibt einen aus
     const V = L.viktor.wie === 'folgt' ? L.viktor.e : null, C = L.christian.wie === 'folgt' ? L.christian.e : null;
     for (const e of st.enemies) {
@@ -107,6 +110,12 @@ const regie = {
     const da = Object.values(L).filter(m => m.wie === 'tisch').length;
     st.objective.done = da;
     if (da < 4 && S.portionen < FAMILIE) R.end(st, 'fail', 'leer', ev);
+  },
+  sieht: (st, e) => !e.genug, // jeder hält Hildegard nur einmal auf, danach hat er alles gesagt
+  // Weg und Spur mit Gefolge: um Viktors Wasser, Christians Bars und Michas Netz herum
+  kosten(st) {
+    const S = st.regie, z = [...(S.zug.includes('christian') ? BARS : []), ...(S.zug.includes('micha') ? NETZ : [])], v = S.zug.includes('viktor');
+    return (x, y) => (v && S.nass[y * st.w + x] ? 30 : 0) + (z.some(q => Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < q.r + 1) ? 10 : 0) + (S.kegel?.has(y * st.w + x) ? 6 : 0);
   },
   tipp: tippZeiger,
   male(ebene, st, V) {
@@ -159,9 +168,23 @@ function wegTrocken(st, e, ziel, trocken) {
   return findPath(st.w, st.h, geht, Math.floor(e.x), Math.floor(e.y), Math.floor(ziel.x), Math.floor(ziel.y), 1.5);
 }
 
+// Was jetzt dran ist: wer hängt, wird geholt; wer mitläuft, kommt an den Tisch; sonst der Nächste, erst fragen, dann besorgen, was er will
+const HOLT = { christian: ['b', 'Dosenbier holen: Kühlbox'], micha: ['r', 'Stecker ziehen: WLAN-Router'], ramona: ['s', 'Sale beenden: Schild an der Boutique'] };
+const zeigt = st => {
+  const { L, zug } = st.regie, u = st.units[0], wer = w => nah(st, u, Object.keys(L).filter(id => L[id].wie === w).map(id => ({ id, x: L[id].e.x, y: L[id].e.y })));
+  const zu = p => [bei(p, { art: `../sprites/${p.id}` })], [h] = wer('haengt'), [s] = wer('sitzt');
+  if (h) return { text: `${NAME[h.id]} hängt fest: danebenstellen`, zu: zu(h) };
+  if (zug.length) return { text: `${zug.map(id => NAME[id]).join(' und ')} zum Tisch bringen`, zu: [{ x: 47, y: 59, art: NACHTISCH[0] }] };
+  if (!s) return { text: 'Alle sitzen' };
+  if (u.thing === 'dose' && L.christian.wie === 'sitzt') return { text: 'Dosenbier bringen: zu Christian', zu: zu({ id: 'christian', x: L.christian.e.x, y: L.christian.e.y }) };
+  const off = Object.keys(HOLT).find(id => L[id].wie === 'sitzt' && L[id].gefragt), da = off && st.objs.filter(o => o.ch === HOLT[off][0] && !o.done);
+  if (off && da.length) return { text: HOLT[off][1], zu: nah(st, u, da).slice(0, 1) };
+  if (off && off !== 'christian') return { text: `${NAME[off]} abholen`, zu: zu({ id: off, x: L[off].e.x, y: L[off].e.y }) };
+  return { text: s.id === 'viktor' && L.viktor.drin ? 'Viktor ausreden lassen: stehen bleiben' : `${NAME[s.id]} abholen: hinlaufen`, zu: zu(s) };
+};
 const E = (at, patrol, i = 0) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i], at, dir: 90, patrol });
 export default buehne('out', {
-  id: 'iw-buffet', name: 'Buffet um sechs', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'hildegard', life: null, labels: [], regie,
+  id: 'iw-buffet', name: 'Buffet um sechs', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'hildegard', life: null, labels: [], regie: ansage(regie, zeigt),
   objective: { type: 'regie', label: 'Familie am Tisch', art: NACHTISCH[0] },
   texts: {
     success: 'Alle fünf sitzen. Christian rechnet aus, was der Flan auf dem Schwarzmarkt bringt, Viktor isst mit ungewaschenen Händen, und Hildegard sagt zum ersten Mal in diesem Urlaub nichts. Sie hat den Mund voll.',

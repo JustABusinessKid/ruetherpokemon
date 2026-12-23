@@ -15,7 +15,7 @@ for (const v of Object.keys(WEGE)) test(`Die Karte, ${v}: von Stuhl zu Stuhl zur
   assert.ok(r, 'es gibt einen sauberen Weg'); assert.equal(r.S.st.result, 'success'); assert.equal(r.S.st.regie.raus, 0); console.log(`  ${v}: ${sek(r.S.st)}, Pausen ${r.plan.map(x => x / 1000).join(' ')}`);
 });
 
-test('Die Karte: Beine zählen: im Sitzen, mit Tischtuch (nur kurz) und mit Speisekarte (nur im Stehen) sieht keiner etwas, sonst fliegt Viktor raus; fünfmal ist Hausverbot', () => {
+test('Die Karte: Beine zählen: im Sitzen, mit Tischtuch (nur kurz) und mit Speisekarte (nur im Stehen) sieht keiner etwas, sonst ist Viktor erwischt; fünfmal ist Hausverbot', () => {
   const S = spiel('iw-hose-karte', 'nord', 1), { st, u } = S, R = st.regie, k = st.enemies.find(e => e.type === 'iw-kellner');
   const vor = () => { Object.assign(k, { x: u.x + 2, y: u.y, dir: Math.PI, path: [], state: 'patrol', suspicion: 0, calmUntil: 0, waitUntil: st.time + 9000, waitDir: Math.PI }); };
   u.x = 30.5; u.y = 36.5; u.immuneUntil = 0; S.warte(700); assert.ok(R.platz, 'setzt sich auf den Hocker'); vor(); k.y = u.y; S.warte(3000); assert.equal(st.caught, 0);
@@ -25,12 +25,12 @@ test('Die Karte: Beine zählen: im Sitzen, mit Tischtuch (nur kurz) und mit Spei
   assert.deepEqual([st.result, st.reason], ['fail', 'haus']);
 });
 
-test('Die Karte: wer mit der Zimmerkarte erwischt wird, muss sie noch einmal holen; wer zu lange sitzt, wird bedient', () => {
+test('Die Karte: wer erwischt wird, sitzt auf dem nächsten Stuhl und behält seinen Weg; mit der Karte knotet Hildegard das Tuch, dann stört sich keiner mehr; wer zu lange sitzt, wird bedient', () => {
   const S = spiel('iw-hose-karte', 'nord', 2), { st, u } = S, R = st.regie, h = S.obj('h')[0], k = st.enemies.find(e => e.type === 'iw-kellner');
-  u.x = 66.5; u.y = 26.5; u.immuneUntil = 1e9; S.nutze(h); assert.ok(R.karte && h.done); u.immuneUntil = 0; R.platz = null;
-  for (let n = 0; n < 200 && !R.raus; n++) { u.path = [{ x: Math.floor(u.x), y: Math.floor(u.y) }]; Object.assign(k, { x: u.x + 1.5, y: u.y, dir: Math.PI, state: 'patrol', calmUntil: 0 }); S.takt(); }
-  assert.deepEqual([R.karte, h.done, st.objective.done], [false, false, 0]); S.warte(4000); assert.ok(Math.hypot(u.x - 28.5, u.y - 37.5) < 1.5, 'steht wieder vor der Tür');
-  const B = spiel('iw-hose-karte', 'nord', 2); B.u.x = 42.5; B.u.y = 35.5; B.u.immuneUntil = 0; B.warte(600); assert.ok(B.st.regie.platz); B.warte(20_000, () => B.st.regie.raus > 0); assert.equal(B.st.regie.raus, 1, 'der Kellner nimmt die Bestellung auf');
+  const vor = n => { for (let i = 0; i < n && !R.raus; i++) { u.path = [{ x: Math.floor(u.x), y: Math.floor(u.y) }]; R.platz = null; Object.assign(k, { x: u.x + 1.5, y: u.y, dir: Math.PI, state: 'patrol', calmUntil: 0 }); S.takt(); } };
+  Object.assign(u, { x: 45.5, y: 34.5, immuneUntil: 0 }); vor(200); assert.equal(R.raus, 1); S.warte(6000); assert.ok(R.platz && Math.hypot(u.x - 45.5, u.y - 34.5) < 5, 'sitzt gleich nebenan, nicht vor der Tür'); assert.equal(st.over, false);
+  R.raus = 0; Object.assign(u, { x: 66.5, y: 26.5, immuneUntil: 1e9 }); R.platz = null; S.nutze(h); assert.ok(R.karte && h.done && u.thing === 'tuch'); u.immuneUntil = 0; vor(200); assert.deepEqual([R.raus, R.karte, st.objective.done], [0, true, 1], 'mit Knoten sieht keiner Beine');
+  const B = spiel('iw-hose-karte', 'nord', 2); B.u.x = 42.5; B.u.y = 35.5; B.u.immuneUntil = 0; B.warte(600); assert.ok(B.st.regie.platz); B.warte(19_000); assert.equal(B.st.regie.raus, 0, 'zwanzig Sekunden Ruhe'); B.warte(20_000, () => B.st.regie.raus > 0); assert.equal(B.st.regie.raus, 1, 'der Kellner nimmt die Bestellung auf');
 });
 
 const wagen = (S, R, u) => { const w = R.wagen.filter(q => q.folge.length && !q.schiebt && Math.abs(S.st.enemies[q.e].y - 14.5) > 2.5).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0]; return w && Math.hypot(w.x - u.x, w.y - u.y) > 1.4 ? { type: 'move', unit: 0, to: { x: w.x, y: 15 } } : null; };
@@ -112,10 +112,10 @@ test('Trocken bleiben, Lüften: vertreibt Kinder und Engländer, reicht mit nass
   const S = spiel('iw-hose-trocken', 'kinder', 1), { st, u } = S, R = st.regie, kind = st.enemies.find(e => e.type === 'iw-kind'), spa = st.enemies.find(e => e.type === 'iw-spadame'); st.enemies.splice(0, st.enemies.length, kind, spa);
   const stell = () => { Object.assign(u, { x: 98.5, y: 76.5, path: [], held: null }); Object.assign(kind, { x: 102.5, y: 77.5, flucht: 0, cd: 1e9 }); Object.assign(spa, { x: 98.5, y: 62.5, cd: 0 }); };
   st.meter = 0.9; assert.ok(radius(st) < 3); stell(); R.lueften = true; S.takt(); assert.equal(kind.flucht, 0, 'zu nass, reicht nicht bis zu ihm');
-  st.meter = 0; stell(); R.lueften = true; S.takt(); assert.equal(kind.flucht, 0, 'Abklingzeit'); R.duft = 0; R.spur = 0; stell(); S.warte(300); assert.ok(!spa.jagt, 'aus der Ferne riecht sie nichts');
+  st.meter = 0; stell(); R.lueften = true; S.takt(); assert.equal(kind.flucht, 0, 'Abklingzeit'); R.duft = 0; R.faehrte = 0; stell(); S.warte(300); assert.ok(!spa.jagt, 'aus der Ferne riecht sie nichts');
   R.lueften = true; S.takt(); assert.ok(kind.flucht > st.time); const d = Math.hypot(kind.x - u.x, kind.y - u.y); S.warte(3000); assert.ok(Math.hypot(kind.x - u.x, kind.y - u.y) > d + 2, 'läuft weg'); assert.ok(spa.jagt, 'die Frau vom Spa hat die Spur');
   st.meter = 0; assert.ok(S.warte(20_000, () => st.meter > 0.2), 'und braust ihn ab');
-  const p = m => m.regie.tipp; S.st.regie.knopf = { x: 40, y: 500 }; assert.equal(p(st.mission)(45, 505, st), true); assert.equal(R.lueften, true, 'der Knopf lüftet'); R.zeiger = [{ x: 200, y: 60, zu: { x: 117, y: 49, genau: true } }]; assert.equal(p(st.mission)(200, 60, st), null, 'unterwegs kein Autopilot zum Ziel'); R.phase = 'auftritt'; assert.ok(p(st.mission)(200, 60, st));
+  const p = m => m.regie.tipp; S.st.regie.knopf = { x: 40, y: 500 }; assert.equal(p(st.mission)(45, 505, st), true); assert.equal(R.lueften, true, 'der Knopf lüftet'); R.zeiger = [{ x: 200, y: 60, zu: { x: 117, y: 49, genau: true } }]; assert.equal(p(st.mission)(200, 60, st), null, 'daneben tippt niemand auf Lüften');
 });
 
 test('Der Auftritt: Kellner müssen die trockene Hose im Stehen sehen, nasse zählt nicht, Überzeugte fangen Kinder ab, der Oberkellner prüft fünfmal', () => {
@@ -128,12 +128,12 @@ test('Der Auftritt: Kellner müssen die trockene Hose im Stehen sehen, nasse zä
   for (let i = 0; i < 1400 && !st.over; i++) { st.meter = 0; for (const e of st.enemies) if (e.type === 'iw-kind') e.satt = true; S.takt(); } assert.equal(st.result, 'success'); assert.equal(R.check, 5);
 });
 
-test('Die Karte zeigt im Bild, was zählt: im Kegel mit nackten Beinen rot mit Bermuda in der Gedankenblase, mit Deckung grün, beim Rauswurf Bermuda gegen Hose', async () => {
+test('Die Karte zeigt im Bild, was zählt: im Kegel mit nackten Beinen rot mit Bermuda in der Gedankenblase, mit Deckung grün, beim Erwischen Bermuda gegen Hose', async () => {
   const { fakeG } = await import('./hilfe.mjs'), S = spiel('iw-hose-karte', 'nord', 1), { st, u } = S, k = st.enemies.find(e => e.type === 'iw-kellner'), nichts = () => {};
   const male = () => { const bilder = [], farben = [], g = fakeG(), G = new Proxy(g, { set(t, a, v) { if (a === 'fillStyle' || a === 'strokeStyle') farben.push(v); t[a] = v; return true; } }); const V = { g: G, TILE: 32, img: x => x, sprite: x => bilder.push(x), bar: nichts, label: nichts, pos: e => e, upos: q => q, rt: 1, gt: 1, feld: { x0: 0, y0: 0, x1: 1, y1: 1 } }; for (const e of ['figuren', 'oben']) st.mission.regie.male(e, st, V); return { bilder: bilder.map(b => b.split('/').pop()), farben }; };
   st.enemies.splice(0, st.enemies.length, k, st.enemies.find(e => e.type === 'hildegard')); k.i = 0; Object.assign(u, { x: 33.5, y: 37.5, immuneUntil: 1e9 }); Object.assign(k, { x: 36.5, y: 37.5, dir: Math.PI, path: [], waitUntil: 1e9 }); st.regie.deckung = null;
   let b = male(); assert.ok(b.bilder.includes('beine-kurz.png') && b.bilder.includes('bermuda.png'), 'an den Beinen und in der Blase'); assert.ok(b.farben.includes('#E0634C'));
   st.regie.deckung = 'karte'; b = male(); assert.ok(b.bilder.includes('speisekarte.png') && b.farben.includes('#5BB55A') && !b.farben.includes('#E0634C'));
   st.regie.deckung = null; k.dir = 0; b = male(); assert.ok(b.bilder.includes('beine-kurz.png') && !b.bilder.includes('bermuda.png'), 'schaut keiner, keine Blase');
-  u.held = { until: 1e9, by: 0, out: true }; b = male(); assert.ok(b.bilder.includes('hose.png'), 'Rauswurf: das nicht, das ja');
+  u.held = { until: 1e9, by: 0, beine: true }; b = male(); assert.ok(b.bilder.includes('hose.png'), 'Erwischt: das nicht, das ja');
 });

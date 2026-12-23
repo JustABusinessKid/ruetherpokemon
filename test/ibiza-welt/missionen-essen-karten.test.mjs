@@ -65,8 +65,8 @@ test('essen: das Zeichnen der Regie hält jede Ebene und jeden Zustand aus (Attr
       toScreen: (x, y) => ({ x: x / 4 - 200, y: y / 4 }), rt: 100, gt: 100, vw: 375, vh: 640, zoom: 1, auswahl: [0], feld: { x0: 0, y0: 0, x1: 12, y1: 20 } };
     for (let i = 0; i < 12; i++) { S.warte(4000); for (const e of ['boden', 'figuren', 'oben', 'schirm']) assert.doesNotThrow(() => m.regie.male(e, st, V), `${m.id}/${v.id} ${e}`); if (st.over) break; }
     for (const b of st.regie.zeiger || []) assert.ok(b.x >= 0 && b.x <= 375 && b.y >= 0 && b.y <= 640, `${m.id}: Zeiger im Bild`);
-    const z = st.regie.zeiger?.[0]; if (z) assert.equal(!!m.regie.tipp(z.x, z.y, st), st.regie.phase !== 'weg', `${m.id}: Zeiger lässt sich antippen, nur auf dem Heimweg in der trockenen Hose zeigt er bloß die Richtung`);
-    assert.equal(m.regie.tipp(-99, -99, st), null);
+    const z = st.regie.zeiger?.[0]; if (z) assert.ok(m.regie.tipp(z.x, z.y, st), `${m.id}: Zeiger lässt sich antippen`);
+    assert.equal(m.regie.tipp?.(-99, -99, st) ?? null, null);
   }
   assert.ok(readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8').includes("regie('schirm')"));
 });

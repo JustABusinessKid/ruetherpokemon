@@ -3,7 +3,8 @@
 // „Lüften“: Viktors Wirkung auf andere, die mit nasser Hose nachlässt und die Frau vom Spa anlockt. Am Ende der Auftritt: Dieselben Kellner
 // wie in Teil 1 schauen wieder auf seine Beine, und diesmal sollen sie es.
 import { buehne } from '../buehne.js';
-import { A, F, abstand, benutzt, wuerfel, sage, rufe, gehZu, rueck, beine, imBlick, blase, kegel, zeiger, tippZeiger, streifen, schrift } from './regie.js';
+import { ansage, bei, nah } from '../ansage.js';
+import { A, F, abstand, benutzt, wuerfel, sage, rufe, gehZu, rueck, beine, imBlick, blase, kegel, streifen, schrift } from './regie.js';
 
 const PLATZ = [111, 46, 121, 58], VOR = { x: 117.5, y: 49.5 }, TUER = { x: 121.5, y: 47.5 };   // Vorplatz des Il Palazzo, seine Mitte, die Tür
 const STRASSE = [[93, 61], [127, 87]], FAHRT = 14_000, HALT = 3500;                             // Straßenreinigung: hin und her
@@ -17,7 +18,7 @@ export const radius = st => LUEFTEN.r * (1 - 0.6 * st.meter);
 const regie = {
   bilder: ['hose', 'beine-lang', 'eis', 'sprenger', 'schild', 'sonnenschirm', 'wasserwagen', 'bermuda'].map(A).concat('q-dose', 'q-valve', 'fx-gas'),
   start(st) {
-    st.regie = { durch: 0, stuerme: 0, spritz: 0, cp: { ...st.units[0].start }, ruhe: 0, zu: {}, schirm: 0, duft: 0, duftAn: 0, spur: 0, lueften: false, phase: 'weg', ja: 0, ober: null, check: 0, checkT: 0, gesagt: 0, wagen: wagenBei(0) };
+    st.regie = { durch: 0, stuerme: 0, spritz: 0, cp: { ...st.units[0].start }, ruhe: 0, zu: {}, schirm: 0, duft: 0, duftAn: 0, faehrte: 0, lueften: false, aus: {}, phase: 'weg', ja: 0, ober: null, check: 0, checkT: 0, gesagt: 0, wagen: wagenBei(0) };
     st.objective.total = st.objective.min = 5;
     for (const e of st.enemies) { if (e.opt.regie) Object.assign(e, { cd: 0, satt: false, ziel: 0, flucht: 0 }); if (e.type === 'iw-kellner') e.calmUntil = 1e12; } // die Kellner werden nie misstrauisch, sie schauen nur
   },
@@ -38,7 +39,7 @@ const regie = {
     // --- Werkzeug: Händetrockner (Speicherpunkt), Schirm, Hähne
     if (benutzt(ev, 'f').length) { st.meter = Math.max(0, st.meter - 0.5); S.cp = { x: u.x, y: u.y }; rufe(ev, u.x, u.y - 1.5, 'Trocken geföhnt!', F.gold, { ton: 'win' }); }
     if (benutzt(ev, 's').length) S.schirm = 0.75;
-    for (const ch of ['x', 'y']) if (benutzt(ev, ch).length) { S.zu[ch] = true; for (const o of st.objs) if (st.legend[o.ch].kreis === ch) o.done = true; S.cp = { x: u.x, y: u.y }; rufe(ev, u.x, u.y - 1.6, 'Wasser ab!', F.gruen, { ton: 'win' }); }
+    for (const ch of ['x', 'y']) if (benutzt(ev, ch).length) { S.zu[ch] = S.aus[ch] = true; for (const o of st.objs) if (st.legend[o.ch].kreis === ch) o.done = true; S.cp = { x: u.x, y: u.y }; rufe(ev, u.x, u.y - 1.6, 'Wasser ab!', F.gruen, { ton: 'win' }); }
     // --- Wasser: Sprenger und Straßenreinigung
     for (const o of st.objs) if (o.zoneOn && abstand(u, { x: o.x + 0.5, y: o.y + 0.5 }) <= st.legend[o.ch].zone.r) nass(st.legend[o.ch].nass * dt / 1000);
     S.wagen = wagenBei(t); if (!S.wagen.steht && abstand(u, S.wagen) < 3.2) nass(0.3 * dt / 1000);
@@ -46,10 +47,10 @@ const regie = {
     if (S.lueften) {
       S.lueften = false;
       if (t >= S.duft && !u.held) {
-        S.duft = t + LUEFTEN.cd; S.duftAn = t + 1600; S.spur = t + LUEFTEN.spur; const r = radius(st); let n = 0;
+        S.duft = t + LUEFTEN.cd; S.duftAn = t + 1600; S.faehrte = t + LUEFTEN.spur; const r = radius(st); let n = 0;
         ev.push({ type: 'regie', x: u.x, y: u.y, ring: r, farbe: '#9BE36B', ton: 'gas', text: 'Arme hoch', size: 14 });
         for (const e of st.enemies) if (abstand(e, u) < r && e.type !== 'iw-spadame') {
-          if (e.type === 'iw-oberkellner') { S.checkT = 0; e.flucht = t + 3500; sage(ev, { e: e.i }, 'Moment. Frische Luft.', 2000); continue; }
+          if (e.type === 'iw-oberkellner') { e.flucht = t + 1500; sage(ev, { e: e.i }, 'Moment. Frische Luft.', 2000); continue; }
           if (e.type === 'iw-kellner') { e.waitUntil = Math.max(e.waitUntil, t + 2500); e.dir = Math.atan2(e.y - u.y, e.x - u.x); e.weg = t + 2500; sage(ev, { e: e.i }, 'Ich muss kurz … dorthin schauen.', 1800); continue; }
           n++; e.flucht = t + LUEFTEN.flucht; e.calmUntil = Math.max(e.calmUntil, t + LUEFTEN.flucht); e.suspicion = 0; e.path = []; e.repathAt = 0; sage(ev, { e: e.i }, wuerfel(st, e.type === 'iw-kind' ? ['Iiiih!', 'MAMA!', 'Der war nicht duschen!'] : ['Mate. MATE.', 'Puh. Ich geh mal … weiter.', 'Ach du liebe Güte.']), 1700);
         }
@@ -69,7 +70,7 @@ const regie = {
         continue;
       }
       if (e.type === 'iw-spadame') { // riecht ihn aus der Nähe, nach dem Lüften quer über die Anlage
-        const jagt = t > e.cd && !u.held && (d < 6.5 * (1 - 0.6 * st.meter) || (t < S.spur && d < 18));
+        const jagt = t > e.cd && !u.held && (d < 6.5 * (1 - 0.6 * st.meter) || (t < S.faehrte && d < 18));
         if (jagt && !e.jagt) sage(ev, { e: e.i }, wuerfel(st, ['SIE! Duschen! Sofort!', 'Ich habe Sie gerochen, bevor ich Sie gesehen habe.']), 2400);
         e.jagt = jagt;
         if (!jagt) { lauf(e, 1.6); continue; }
@@ -112,7 +113,7 @@ const regie = {
       const o = S.ober, d = abstand(o, u);
       if (o.state !== 'regie') S.checkT = 0;
       else if (t < o.flucht) gehZu(st, R, o, TUER, 2.4, dt, 0.7);
-      else if (d > 1.9) { S.checkT = Math.max(0, S.checkT - dt); gehZu(st, R, o, u, 1.9, dt, 1.5); }
+      else if (d > 1.9) { gehZu(st, R, o, u, 1.9, dt, 1.5); }
       else {
         o.path = []; R.turnTo(o, Math.atan2(u.y - o.y, u.x - o.x), dt);
         const letzte = S.check === N - 1;
@@ -136,9 +137,14 @@ const regie = {
     for (const [ab, x] of [[0.35, 'Das war Wasser. Ich hab es genau gespürt.'], [0.7, 'Noch so ein Ding, und ich zieh sie aus.']]) if (st.meter > ab && S.gesagt < ab) { S.gesagt = ab; sage(ev, { u: 0 }, x, 2800); }
     st.objective.done = S.phase === 'weg' ? 0 : 1 + S.ja + +(S.check >= N);
   },
+  // Wege und Spur machen einen Bogen um Sprenger, die gerade laufen können
+  kosten(st) {
+    const Z = st.objs.filter(o => st.legend[o.ch].zone && !o.done).map(o => [o.x, o.y, st.legend[o.ch].zone.r + 0.5]);
+    return (x, y) => (Z.some(([a, b, r]) => Math.abs(x - a) <= r && Math.hypot(x - a, y - b) <= r) ? 12 : 0) + (st.regie.kegel?.has(y * st.w + x) ? 3 : 0);
+  },
   tipp(sx, sy, st) {
     const k = st.regie.knopf; if (k && Math.abs(k.x - sx) < 34 && Math.abs(k.y - sy) < 34) { st.regie.lueften = true; return true; }
-    return st.regie.phase === 'weg' ? null : tippZeiger(sx, sy, st); // unterwegs zeigt der Randzeiger nur die Richtung: Den Weg sucht der Spieler aus, ein Tipp daneben schickt ihn nicht quer durchs Wasser
+    return null;
   },
   male(ebene, st, V) {
     const S = st.regie, { g, TILE } = V, u = st.units[0], p = V.upos(u), t = st.time, px = p.x * TILE, py = p.y * TILE;
@@ -171,19 +177,30 @@ const regie = {
     }
     if (ebene !== 'schirm') return;
     streifen(V, 26);
-    const T = S.phase === 'weg' ? 'Zum Il Palazzo' : S.phase === 'auftritt' ? 'In den Blick stellen und stillstehen' : S.check === N - 1 ? 'Stillhalten. Kein Tropfen mehr.' : 'Stillhalten';
-    schrift(V, `${T} · durch ${S.durch}/3`, 8, 13, S.durch === 2 ? F.rot : F.papier, 13, true);
+    schrift(V, `Durchgeweicht ${S.durch} von 3`, 8, 13, S.durch === 2 ? F.rot : F.papier, 13, true);
     const k = (S.knopf = { x: 40, y: V.vh - 58 }), an = t >= S.duft; g.fillStyle = F.ink; g.fillRect(k.x - 32, k.y - 32, 64, 64); g.fillStyle = an ? '#9BE36B' : '#5f6b63'; g.fillRect(k.x - 30, k.y - 30, 60, 60); g.fillStyle = F.papier; g.fillRect(k.x - 26, k.y - 26, 52, 52); const im = V.img('art/fx-gas.png'); if (im) g.drawImage(im, k.x - 20, k.y - 25, 40, 40); if (!an) { g.fillStyle = 'rgba(30,42,34,.6)'; g.fillRect(k.x - 26, k.y - 26, 52, 52 * (S.duft - t) / LUEFTEN.cd); } schrift(V, 'Lüften', k.x, k.y + 19, F.ink, 13);
-    const naechster = S.phase === 'auftritt' ? st.enemies.filter(e => e.type === 'iw-kellner' && !e.ja).map(e => ({ x: e.x, y: e.y, bild: A('schild'), farbe: F.gold })) : [{ ...(S.phase === 'weg' ? VOR : S.ober), genau: true, bild: A('schild'), farbe: F.gold }];
-    zeiger(V, st, naechster, 28);
   },
+};
+const zeigt = st => {
+  const S = st.regie, u = st.units[0], ob = ch => st.objs.filter(o => ch.includes(o.ch) && !(o.cdUntil > st.time)), grenze = S.check === N - 1 ? 0.35 : NASS_AB;
+  const foen = nah(st, u, ob('f')).filter(o => abstand(o, u) < (S.phase === 'weg' ? 14 : 30));
+  if (st.meter > (S.phase === 'weg' ? 0.55 : grenze - 0.04) && foen.length) return { text: 'Hose trocknen: Händetrockner', zu: foen.slice(0, 1) };
+  if (S.phase === 'ober') return { text: `Stillhalten: Der Oberkellner prüft ${S.check}/${N}` };
+  if (S.phase === 'auftritt') {
+    const k = nah(st, u, st.enemies.filter(e => e.type === 'iw-kellner' && !e.ja));
+    if (k.some(e => e.schau > 0 && imBlick(st, e, u))) return { text: 'Stillstehen: Er schaut auf die Hose' };
+    return { text: `Vor den Kellner stellen: ${S.ja + 1} von 3`, zu: k.map(e => bei({ x: e.x + Math.cos(e.dir) * 1.8, y: e.y + Math.sin(e.dir) * 1.8 }, { art: A('hose') })) };
+  }
+  if (!S.aus.x) return { text: 'Wasser abdrehen: Haupthahn Süd', zu: ob('x') };
+  if (!S.aus.y) return { text: 'Wasser abdrehen: Haupthahn Garten', zu: ob('y') };
+  return { text: 'Zu den Kellnern: Vorplatz Il Palazzo', zu: [bei(VOR, { art: A('schild') })] };
 };
 const takt = (kreis, offset, r = 3) => ({ art: A('sprenger'), name: 'Rasensprenger', n: 0, quiet: true, kreis, nass: 0.17, zone: { r, a: 4200, b: 3600, offset } });
 const dauer = (kreis, r = 3.3) => ({ art: A('sprenger'), name: 'Rasensprenger, Dauerbetrieb', n: 0, quiet: true, kreis, nass: 0.2, zone: { r } });
 const R0 = (type, ...patrol) => ({ type, at: patrol[0].slice(0, 2), dir: 90, regie: true, ansprechbar: type !== 'iw-gaertner' && type !== 'iw-spadame', fest: true, patrol: patrol.map(p => [...p.slice(0, 2), p[2] ?? 2000]) });
 const KELLNER = [{ type: 'iw-kellner', at: [114, 49], dir: 180, patrol: [[114, 49, 4200, 180], [117, 50, 4200, 180]] }, { type: 'iw-kellner', at: [119, 47], dir: 180, patrol: [[119, 47, 4200, 180], [118, 46, 4200, 90]] }, { type: 'iw-kellner', at: [117, 56], dir: 270, patrol: [[117, 56, 4200, 270], [116, 54, 4200, 0]] }]; // zwei auf dem Vorplatz, einer auf der Terrasse
 export default buehne('out', {
-  id: 'iw-hose-trocken', name: 'Lange Hose Pflicht: Trocken bleiben', life: null, nofight: true, finish: 'goal', solo: 'viktor', timeMs: 480_000, regie, meter: { label: 'Hose nass', decay: 0.006 },
+  id: 'iw-hose-trocken', name: 'Lange Hose Pflicht: Trocken bleiben', life: null, nofight: true, finish: 'goal', solo: 'viktor', timeMs: 480_000, regie: ansage(regie, zeigt), meter: { label: 'Hose nass', decay: 0.006 },
   labels: [[88, 111, 'Parkplatz: Kinder'], [80, 108, 'Klinkerweg: Sprenger'], [87, 80, 'Links am Spa vorbei'], [97, 77, 'Rechts Klinkerweg']],
   objective: { type: 'regie', label: 'Der Auftritt', art: A('hose') },
   texts: { success: 'Der Oberkellner hängt das Foto von Viktors Knien ab. Alle Kellner stehen Spalier. Viktor geht hindurch, in langer, trockener Hose, setzt sich neben Hildegard und sagt: „Ich wollte sowieso Brot.“', fail: 'Kein Abendessen.', meter: 'Die Hose ist durch, zum dritten Mal. Der Oberkellner sieht die Tropfen an, dann Viktor. „Sie haben geduscht?“ Schlimmer kann man ihn nicht beleidigen.', time: 'Die Küche hat zu. Viktor steht in langer Hose vor einer dunklen Tür und hat trotzdem recht.' },

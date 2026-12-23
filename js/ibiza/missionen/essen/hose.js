@@ -1,11 +1,14 @@
 // „Lange Hose Pflicht“ (Viktor), drei Abschnitte auf drei Karten, jeder mit eigenem Kniff:
-//   1 Il Palazzo / La Doña: Die Zimmerkarte steckt in Hildegards Handtasche. Kellner sehen nur nackte Beine. Verstecken heißt hinsetzen.
+//   1 Il Palazzo / La Doña: Die Zimmerkarte steckt in Hildegards Handtasche. Kellner sehen nur nackte Beine. Verstecken heißt hinsetzen: Die Führung
+//     geht von Stuhl zu Stuhl und sagt, wann die Luft rein ist. Erwischt = der Kellner setzt Viktor auf den nächsten Stuhl. Zurück geht es mit
+//     Hildegards Tischdecke um die Beine, da stört sich keiner mehr.
 //   2 Flügel 3000: Die Hose ist in der Wäsche. Sie liegt auf einem fahrenden Wagen, und den darf man nur anfassen, wenn keiner schaut.
 //   3 Außenkarte (trocken.js): mit trockener Hose zurück, auf einem von drei Wegen, und dann der Auftritt vor denselben Kellnern.
 import { ORTE } from '../../orte.gen.js';
 import { buehne } from '../buehne.js';
+import { ansage, bei } from '../ansage.js';
 import trocken from './trocken.js';
-import { A, F, abstand, benutzt, wuerfel, sage, rufe, beine, imBlick, blase, kegel, zeiger, tippZeiger, streifen, schrift } from './regie.js';
+import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, beine, imBlick, blase, kegel, streifen, schrift } from './regie.js';
 
 const BIG = { timeMs: null, nofight: true, finish: 'goal', solo: 'viktor' };
 const PERSONAL = /^iw-(kellner|oberkellner)/;
@@ -16,45 +19,61 @@ const frei = (() => { // Stühle und Hocker, auf denen niemand gemalt sitzt
   for (const o of Object.values(ORTE)) if (o.map === 'dona-palazzo') { const b = new Set((o.spots.belegt || []).map(p => `${p[0]},${p[1]}`)); for (const p of [...(o.spots.sitz || []), ...(o.spots.theke || [])]) if (!b.has(`${p[0]},${p[1]}`)) out.push({ x: p[0], y: p[1] }); }
   return out;
 })();
-const TUCH_MS = 13_000, BESTELLT = 8000, GEDULD = 5;
+const TUCH_MS = 13_000, BESTELLT = 20_000, GEDULD = 5, ETAPPE = 11; // ETAPPE = Felder bis zum nächsten Stuhl
 const saal = {
   bilder: ['bermuda', 'beine-kurz', 'tuch', 'speisekarte', 'handtasche', 'zimmerkarte', 'schild', 'stuhl', 'hose'].map(A),
-  start(st) { st.regie = { karte: false, raus: 0, platz: null, still: 0, sitzt: 0, tuch: 0, deckung: null, kellner: -1, ruf: 0 }; st.objective.total = st.objective.min = 2; st.units[0].immuneUntil = 4000; },
+  start(st) { st.regie = { karte: false, raus: 0, platz: null, still: 0, sitzt: 0, tuch: 0, deckung: null, kellner: -1, ruf: 0, plan: 0, stuhl: null, frei: true }; st.objective.total = st.objective.min = 2; st.units[0].immuneUntil = 4000; },
   schritt(st, dt, ev, R) {
     const S = st.regie, u = st.units[0], t = st.time;
-    if (benutzt(ev, 'h').length) { S.karte = true; rufe(ev, u.x, u.y - 1.6, 'Zimmerkarte!', F.gold, { ton: 'win', funken: 14, msg: 'Jetzt mit der Karte zurück zum Eingang.' }); }
-    for (const e of ev) if (e.type === 'talk' && PERSONAL.test(st.enemies[e.enemy].type)) { // erwischt: hinaus vor die Tür, die Karte bleibt drin
-      S.raus++; u.held.out = true;
-      if (S.karte) { S.karte = false; for (const o of st.objs) if (o.ch === 'h') Object.assign(o, { count: 0, done: false }); rufe(ev, u.x, u.y - 2.2, 'Karte wieder weg!', F.rot); }
-      if (S.raus >= GEDULD) return R.end(st, 'fail', 'haus', ev);
+    if (benutzt(ev, 'h').length) { // Hildegard hilft: Zurück muss sich Viktor nicht mehr verstecken
+      S.karte = true; Object.assign(u, { thing: 'tuch', thingFrom: -1 }); S.tuch = Infinity;
+      rufe(ev, u.x, u.y - 1.6, 'Zimmerkarte!', F.gold, { ton: 'win', funken: 14, msg: 'Hildegard knotet Viktor ihre Tischdecke um. Damit sieht keiner mehr Beine.' });
     }
+    // Erwischt: Der Kellner setzt ihn auf den nächsten freien Stuhl, und es geht von dort weiter
+    const setzen = () => {
+      S.raus++; u.held.beine = true; S.sitzt = 0; S.kellner = -1; S.stuhl = null; S.plan = 0;
+      const q = frei.reduce((a, p) => (abstand(p, u) < abstand(a, u) ? p : a)); S.platz = q; Object.assign(u, { x: q.x, y: q.y, goal: null, intent: null });
+      if (S.raus >= GEDULD) R.end(st, 'fail', 'haus', ev);
+    };
+    for (const e of [...ev]) if (e.type === 'talk' && PERSONAL.test(st.enemies[e.enemy].type)) { setzen(); if (st.over) return; }
     // Hinsetzen: neben einem freien Stuhl stehen bleiben
     const geht = u.path.length || u.busy || u.intent || u.held;
-    if (geht) { S.still = 0; if (S.platz) { S.platz = null; S.sitzt = 0; if (S.kellner >= 0) { const e = st.enemies[S.kellner]; if (e.state === 'distracted') R.calm(st, e, ev); S.kellner = -1; } } }
+    if (u.held?.beine) S.sitzt = 0;
+    else if (geht) { S.still = 0; if (S.platz) { S.platz = null; S.sitzt = 0; if (S.kellner >= 0) { const e = st.enemies[S.kellner]; if (e.state === 'distracted') R.calm(st, e, ev); S.kellner = -1; } } }
     else if (!S.platz) {
       S.still += dt;
-      if (S.still > 250) { const q = frei.filter(p => abstand(p, u) < 1.45).sort((a, b) => abstand(a, u) - abstand(b, u))[0]; if (q) { S.platz = q; S.sitzt = 0; Object.assign(u, { x: q.x, y: q.y, goal: null }); rufe(ev, q.x, q.y - 1, 'Beine unterm Tisch', F.gruen, { size: 13, ton: 'tap' }); } }
+      if (S.still > 250) { const q = frei.filter(p => abstand(p, u) < 1.8).sort((a, b) => abstand(a, u) - abstand(b, u))[0]; if (q) { S.platz = q; S.sitzt = 0; Object.assign(u, { x: q.x, y: q.y, goal: null }); rufe(ev, q.x, q.y - 1, 'Beine unterm Tisch', F.gruen, { size: 13, ton: 'tap' }); } }
     } else {
       S.sitzt += dt;
       if (S.sitzt > BESTELLT && S.kellner < 0) { // wer sitzt, wird irgendwann bedient
         const e = st.enemies.filter(x => x.type === 'iw-kellner' && x.state === 'patrol' && abstand(x, u) < 16).sort((a, b) => abstand(a, u) - abstand(b, u))[0];
         const p = e && R.pathTo(st, e, Math.floor(u.x), Math.floor(u.y), 1.5);
-        if (p) { Object.assign(e, { state: 'distracted', reason: 'noise', target: { x: u.x, y: u.y }, until: 0, goal: null, path: p }); S.kellner = e.i; sage(ev, { e: e.i }, 'Haben Sie schon gewählt?', 2400); rufe(ev, u.x, u.y - 1.4, 'Kellner kommt!', F.rot, { ton: 'warn' }); }
+        if (p) { Object.assign(e, { state: 'distracted', reason: 'noise', target: { x: u.x, y: u.y }, until: 0, goal: null, path: p }); S.kellner = e.i; sage(ev, { e: e.i }, 'Haben Sie schon gewählt?', 2400); rufe(ev, u.x, u.y - 1.4, 'Kellner kommt! Weiter!', F.rot, { ton: 'warn' }); }
         else S.sitzt = BESTELLT - 2000;
       }
-      if (S.kellner >= 0) { const e = st.enemies[S.kellner]; if (e.state !== 'distracted') { S.kellner = -1; S.sitzt = 0; } else if (abstand(e, u) < 1.8) { S.platz = null; S.kellner = -1; R.confront(st, e, u, ev); const k = ev[ev.length - 1]; k.say = 'Und zu trinken? … Was ist das da unten? BERMUDA?'; S.raus++; u.held.out = true; if (S.raus >= GEDULD) return R.end(st, 'fail', 'haus', ev); if (S.karte) { S.karte = false; for (const o of st.objs) if (o.ch === 'h') Object.assign(o, { count: 0, done: false }); } } }
+      if (S.kellner >= 0) { const e = st.enemies[S.kellner]; if (e.state !== 'distracted') { S.kellner = -1; S.sitzt = 0; } else if (abstand(e, u) < 1.8) { S.platz = null; S.kellner = -1; R.confront(st, e, u, ev); const k = ev[ev.length - 1]; k.say = 'Und zu trinken? … Was ist das da unten? BERMUDA?'; setzen(); if (st.over) return; } }
     }
     // Deckung: Tisch, Tischtuch (rutscht beim Gehen), Speisekarte (nur im Stehen)
     if (benutzt(ev, 't').length) S.tuch = TUCH_MS;
     if (u.thing === 'tuch' && u.path.length) { S.tuch -= dt; if (S.tuch <= 0) { u.thing = null; u.thingFrom = -1; rufe(ev, u.x, u.y - 1.4, 'Das Tuch rutscht!', F.rot, { ton: 'warn' }); } }
     S.deckung = st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P' ? 'tuer' : S.platz ? 'platz' : u.thing === 'tuch' ? 'tuch' : u.thing === 'karte' && !u.path.length ? 'karte' : null;
     if (S.deckung) u.immuneUntil = Math.max(u.immuneUntil, t + 80);
-    // Hildegard ruft quer durchs Lokal, wenn sie die Beine sieht
+    // Hildegard ruft quer durchs Lokal, wenn sie die Beine sieht (nur ein Spruch: Die Kellner haben zu tun)
     const h = st.enemies.find(e => e.type === 'hildegard');
-    if (!S.deckung && t > S.ruf && abstand(h, u) < 3.4 && !u.busy) { S.ruf = t + 12_000; sage(ev, { e: h.i }, wuerfel(st, ['Viktor! In kurzen Hosen! Alle gucken!', 'Junge, zieh dir was an! HIER WIRD GEGESSEN!']), 3000); R.noise(st, h.x, h.y, 9, 'familie', ev, h); }
+    if (!S.deckung && t > S.ruf && abstand(h, u) < 3.4 && !u.busy) { S.ruf = t + 12_000; sage(ev, { e: h.i }, wuerfel(st, ['Viktor! In kurzen Hosen! Alle gucken!', 'Junge, zieh dir was an! HIER WIRD GEGESSEN!']), 3000); }
+    // Wo geht es weiter? Der fernste freie Stuhl, der auf dem Weg zur Handtasche in einer Etappe liegt, und ob dorthin gerade ein Kellner schaut
+    if (!S.karte && t >= S.plan && st.regie.kegel) {
+      S.plan = t + 300;
+      const o = st.objs.find(q => q.ch === 'h'), p = R.pathTo(st, u, o.x, o.y, 1) || [], hier = S.platz || u;
+      if (S.platz || !S.stuhl) {
+        S.stuhl = null;
+        if (p.length > ETAPPE) for (let i = 0; i < p.length && (i < ETAPPE || !S.stuhl); i++) { const m = mitte([p[i].x, p[i].y]), q = frei.filter(c => abstand(c, m) < 2.3 && abstand(c, hier) > 3).sort((a, b) => abstand(a, m) - abstand(b, m))[0]; if (q) { S.stuhl = q; S.bis = i; } }
+      }
+      const strecke = S.stuhl ? p.slice(0, Math.max(2, S.bis)) : p.slice(0, ETAPPE);
+      S.frei = !strecke.some(q => st.regie.kegel.has(q.y * st.w + q.x));
+    }
     st.objective.done = S.karte ? 1 + +(st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P') : 0;
   },
-  tipp: tippZeiger,
   male(ebene, st, V) {
     const S = st.regie, { g, TILE } = V, u = st.units[0], p = V.upos(u);
     if (ebene === 'boden') { // freie Stühle in der Nähe
@@ -62,7 +81,7 @@ const saal = {
       return;
     }
     if (ebene === 'figuren') { // Was sieht der Kellner? Nackte Beine: Kegel rot, Blickstrahl auf die Knie, Bermuda in der Gedankenblase. Mit Deckung: Kegel grün, er denkt an Stuhl, Tuch oder Karte
-      const nackt = !S.deckung, raus = u.held?.out, puls = nackt && st.enemies.some(e => PERSONAL.test(e.type) && imBlick(st, e, u));
+      const nackt = !S.deckung, raus = u.held?.beine, puls = nackt && st.enemies.some(e => PERSONAL.test(e.type) && imBlick(st, e, u));
       for (const e of st.enemies) if (PERSONAL.test(e.type)) {
         const q = V.pos(e), x = q.x * TILE, y = q.y * TILE;
         if (raus && e.i === u.held.by) { blase(V, x, y, 'bermuda', F.rot, true); continue; }
@@ -78,21 +97,25 @@ const saal = {
     if (ebene === 'oben') {
       const x = p.x * TILE, y = p.y * TILE;
       if (S.platz) { g.fillStyle = F.ink; g.fillRect(x - 17, y + 9, 34, 11); g.fillStyle = '#F7F5EF'; g.fillRect(x - 16, y + 10, 32, 9); g.fillStyle = F.rot; g.fillRect(x - 16, y + 13, 32, 2); if (S.kellner < 0) V.bar(x, y + 22, 30, 1 - S.sitzt / BESTELLT, F.gruen, 3); }
-      if (u.held?.out) { blase(V, x - 25, y + 20, 'bermuda', F.rot, true, 36); g.fillStyle = F.papier; g.fillRect(x - 5, y + 66, 7, 4); g.fillRect(x + 1, y + 62, 3, 12); blase(V, x + 25, y + 20, 'hose', F.gruen, false, 36); } // Rauswurf: das nicht, das ja
-      if (u.thing === 'tuch') V.bar(x, y + 32, 30, S.tuch / TUCH_MS, S.tuch < 4000 ? F.rot : F.gold, 4);
+      if (u.held?.beine) { blase(V, x - 25, y + 20, 'bermuda', F.rot, true, 36); g.fillStyle = F.papier; g.fillRect(x - 5, y + 66, 7, 4); g.fillRect(x + 1, y + 62, 3, 12); blase(V, x + 25, y + 20, 'hose', F.gruen, false, 36); } // Rauswurf: das nicht, das ja
+      if (u.thing === 'tuch' && !S.karte) V.bar(x, y + 32, 30, S.tuch / TUCH_MS, S.tuch < 4000 ? F.rot : F.gold, 4);
       return;
     }
     if (ebene !== 'schirm') return;
     streifen(V, 40);
-    const T = { tuer: ['Vor der Tür. Hier darf jeder stehen.', F.papier], platz: ['Sitzt. Keiner sieht die Beine.', F.gruen], tuch: [`Tischtuch hält noch ${Math.ceil(S.tuch / 1000)} s`, F.gold], karte: ['Liest die Karte. Nicht bewegen.', F.gruen] }[S.deckung] || (u.thing === 'karte' ? ['Beine frei! Stehen bleiben und lesen.', F.rot] : ['Beine frei!', F.rot]);
-    schrift(V, T[0], 8, 12, T[1], 14, true); schrift(V, `Rausgeflogen ${S.raus}/${GEDULD}`, 8, 30, S.raus >= GEDULD - 1 ? F.rot : F.papier, 12, true);
-    const o = st.objs.find(q => q.ch === 'h');
-    zeiger(V, st, S.karte ? [{ x: st.gate.x + 0.5, y: st.gate.y + 0.5, genau: true, bild: A('schild'), farbe: F.gold }] : [{ x: o.x + 0.5, y: o.y + 0.5, bild: A('handtasche'), farbe: F.gold }], 42);
+    const T = { tuer: ['Vor der Tür. Hier darf jeder stehen.', F.papier], platz: ['Sitzt. Keiner sieht die Beine.', F.gruen], tuch: [S.karte ? 'Hildegards Knoten hält.' : `Tischtuch hält noch ${Math.ceil(S.tuch / 1000)} s`, F.gold], karte: ['Liest die Karte. Nicht bewegen.', F.gruen] }[S.deckung] || (u.thing === 'karte' ? ['Beine frei! Stehen bleiben und lesen.', F.rot] : ['Beine frei!', F.rot]);
+    schrift(V, T[0], 8, 12, T[1], 14, true); schrift(V, `Erwischt ${S.raus} von ${GEDULD}`, 8, 30, S.raus >= GEDULD - 1 ? F.rot : F.papier, 12, true);
   },
+};
+const saalZeigt = st => {
+  const S = st.regie, u = st.units[0], h = st.objs.find(o => o.ch === 'h');
+  if (S.karte) return { text: 'Zurück zum Eingang: Die Decke hält', zu: [{ x: st.gate.x, y: st.gate.y, art: A('schild') }] };
+  if (S.platz && !S.frei && S.kellner < 0 && S.sitzt < 12_000) return { text: 'Sitzen bleiben: Ein Kellner schaut hin' };
+  return S.stuhl ? { text: S.platz ? 'Jetzt! Zum nächsten Stuhl' : 'Hinsetzen: grüner Stuhl', zu: [bei(S.stuhl, { art: A('stuhl') })] } : { text: 'Zimmerkarte: Hildegards Handtasche', zu: [h] };
 };
 const K = (at, patrol, mehr = {}) => ({ type: 'iw-kellner', at, dir: 0, patrol, ...mehr });
 const karte = buehne('dona-palazzo', {
-  ...BIG, id: 'iw-hose-karte', name: 'Lange Hose Pflicht: Die Karte', regie: saal, objective: { type: 'regie', label: 'Zimmerkarte holen', art: A('zimmerkarte') },
+  ...BIG, id: 'iw-hose-karte', name: 'Lange Hose Pflicht: Die Karte', regie: ansage(saal, saalZeigt), objective: { type: 'regie', label: 'Zimmerkarte holen', art: A('zimmerkarte') },
   texts: { success: 'Viktor hat die Karte. Der Oberkellner hält ihm die Tür auf und sagt: „Bis gleich. Mit Hose.“ Viktor sagt, das sei Auslegungssache.', fail: 'Die Hose bleibt im Zimmer.', haus: 'Hausverbot bis morgen. Am Eingang hängt jetzt ein Foto von Viktors Knien.', thrown: 'Der Oberkellner begleitet Viktor hinaus. Mit Blick nach oben.' },
   lines: { hildegard: { sus: ['Junge?'], calm: ['Iss was.'] }, joerg: { talk: ['Bermuda? Bei uns im Golfclub wäre das ein Ausschluss.', 'Ich trage hier Leinen. Italienisch. Fühlen Sie mal. Nein, doch nicht.'] } },
   things: { tuch: { art: A('tuch'), label: 'Tischtuch' }, karte: { art: A('speisekarte'), label: 'Speisekarte' } },
@@ -113,7 +136,7 @@ const karte = buehne('dona-palazzo', {
       { type: 'hildegard', at: [64, 25], dir: 90, regie: true, freund: true },
       { type: 'iw-oberkellner', at: [34, 37], dir: 180, look: [180, 225], takt: { a: 5000, b: 5500, dir: 0, offset: 5200 } },
       K([25, 36], [[25, 36, 3500, 0], [25, 31, 4500, 90]]), K([39, 33], [[39, 33, 4000, 270], [42, 33, 4000, 270]]),
-      K([48, 37], [[48, 37, 2500, 90], [54, 39, 3000, 90], [50, 42, 3500, 180]]), K([55, 25], [[55, 25, 4000, 0], [55, 34, 3500, 90]]),
+      K([48, 37], [[48, 37, 2500, 90], [54, 39, 3000, 90], [50, 42, 3500, 180]]),
       K([61, 23], [[61, 23, 3000, 180], [66, 21, 2500, 90], [61, 25, 3000, 0]]), K([18, 35], [[18, 35, 3000, 0], [12, 34, 3000, 0]]), K([13, 26], [[7, 25, 3000], [14, 28, 3000]]),
       { type: 'joerg', at: [60, 36], dir: 180, look: [180, 90] },
     ],
@@ -125,15 +148,17 @@ const karte = buehne('dona-palazzo', {
       { type: 'hildegard', at: [13, 5], dir: 0, regie: true, freund: true },
       { type: 'iw-oberkellner', at: [34, 37], dir: 180, look: [180, 225], takt: { a: 5000, b: 5500, dir: 0, offset: 5200 } },
       K([33, 36], [[33, 36, 3500, 180], [40, 35, 4500, 0]]), K([22, 33], [[22, 33, 3500, 270], [17, 33, 3000, 270]], { takt: true }), K([10, 34], [[10, 34, 4000, 270], [10, 37, 4000, 90]], { takt: true }),
-      K([6, 20], [[6, 20, 2500, 0], [11, 20, 2500, 180], [6, 25, 2500, 0]], { takt: true }), K([11, 27], [[11, 27, 2500, 270], [11, 19, 2500, 90]], { takt: true }), K([12, 6], [[12, 6, 4000, 180], [12, 12, 4000, 0]]),
-      { type: 'joerg', at: [16, 18], dir: 180, look: [180, 90], takt: true },
+      K([6, 20], [[6, 20, 2500, 0], [11, 20, 2500, 180], [6, 25, 2500, 0]], { takt: true }), K([11, 27], [[11, 27, 2500, 270], [11, 19, 2500, 90]], { takt: true }),
+      { type: 'joerg', at: [4, 27], dir: 270, look: [270, 0], takt: true },
     ],
   }],
 });
 
 // ---------- 2: Flügel 3000 ----------
 const SACK = { leggings: ['Kieser-Leggings', 'Pink. Größe „breit“. Die gehört nicht mir.'], schlafanzug: ['Schlafanzughose', 'Mit Sternen. Lang ist sie. Nein.'], badehose: ['Badehose', 'Badehose? Ich hab nicht mal eine Badekappe.'], hose: ['Lange Hose', 'Meine. Frisch gewaschen. Eine Unverschämtheit.'] };
+const PUTZ_MS = 15_000; // so lange putzt sie in einem Zimmer: reicht für den Weg zum Wagen und drei Säcke
 const flur = {
+  sieht: (st, e) => /^iw-putz/.test(e.type), // Nur die Putzkolonne stört sich daran, dass Viktor am Wagen steht
   bilder: ['bermuda', 'beine-kurz', 'hose', 'leggings', 'schlafanzug', 'badehose', 'waeschewagen', 'schild'].map(A),
   start(st) {
     const folge = ['leggings', 'schlafanzug', 'badehose'].map(x => [st.rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -170,16 +195,15 @@ const flur = {
         if (x !== 'hose' && !w.folge.length) ev.push({ type: 'regie', msg: 'Dieser Wagen ist leer. Es gibt noch einen.' });
       }
     } else S.griff = 0;
-    // Viktor wohnt hier: Auf dem Flur darf er sein. Am Wagen nicht, und nicht mit fremder Wäsche
-    if (!(w || SACK[u.thing])) u.immuneUntil = Math.max(u.immuneUntil, t + 80);
+    // Viktor wohnt hier: Auf dem Flur darf er sein, nur am Wagen nicht
+    if (!w) u.immuneUntil = Math.max(u.immuneUntil, t + 80);
     st.objective.done = u.thing === 'hose' ? 2 + +(st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P') : +S.weiss;
   },
-  tipp: tippZeiger,
   male(ebene, st, V) {
     const S = st.regie, { g, TILE } = V, u = st.units[0], p = V.upos(u);
     if (ebene === 'boden') return;
     if (ebene === 'figuren') {
-      for (const w of S.wagen) { const x = w.x * TILE, y = w.y * TILE - 4, j = w.schiebt ? Math.round(Math.sin(V.rt / 70)) : 0; V.shadow(x, y + 17, 30); if (S.weiss && w.folge.length && !w.schiebt) { g.fillStyle = `rgba(242,201,76,${0.25 + 0.15 * Math.sin(V.rt / 220)})`; g.fillRect(x - 21, y - 20, 42, 42); } V.sprite(V.img(`art/${A('waeschewagen')}.png`), x, y + j, 40, { flip: Math.cos(st.enemies[w.e].dir) < 0 }); if (w.folge.length) V.label(x, y - 24, `${w.folge.length} ${w.folge.length === 1 ? 'Sack' : 'Säcke'}`, F.papier, 11); else V.label(x, y - 24, 'leer', F.grau, 11); const e = st.enemies[w.e], rest = (e.waitUntil - st.time) / 9000; if (S.weiss && !w.schiebt && e.state === 'patrol' && Math.abs(e.y - 14.5) > 2 && rest > 0) V.bar(x, y - 37, 34, rest, rest < 0.3 ? F.rot : F.gruen, 4); } // so lange putzt sie noch im Zimmer
+      for (const w of S.wagen) { const x = w.x * TILE, y = w.y * TILE - 4, j = w.schiebt ? Math.round(Math.sin(V.rt / 70)) : 0; V.shadow(x, y + 17, 30); if (S.weiss && w.folge.length && !w.schiebt) { g.fillStyle = `rgba(242,201,76,${0.25 + 0.15 * Math.sin(V.rt / 220)})`; g.fillRect(x - 21, y - 20, 42, 42); } V.sprite(V.img(`art/${A('waeschewagen')}.png`), x, y + j, 40, { flip: Math.cos(st.enemies[w.e].dir) < 0 }); if (w.folge.length) V.label(x, y - 24, `${w.folge.length} ${w.folge.length === 1 ? 'Sack' : 'Säcke'}`, F.papier, 11); else V.label(x, y - 24, 'leer', F.grau, 11); const e = st.enemies[w.e], rest = (e.waitUntil - st.time) / PUTZ_MS; if (S.weiss && !w.schiebt && e.state === 'patrol' && Math.abs(e.y - 14.5) > 2 && rest > 0) V.bar(x, y - 37, 34, rest, rest < 0.3 ? F.rot : F.gruen, 4); } // so lange putzt sie noch im Zimmer
       beine(V, st, 'beine-kurz'); return;
     }
     if (ebene === 'oben') { if (S.griff > 0) V.bar(p.x * TILE, p.y * TILE - 34, 36, S.griff / 2300, F.gold, 5); return; }
@@ -188,15 +212,25 @@ const flur = {
     const w = S.wagen[S.an];
     const T = u.thing === 'hose' ? ['Die Hose! Raus hier.', F.gold] : !S.weiss ? [u.thing === 'karte' ? 'Zimmer 3102 aufschließen' : 'Im Schrank nachsehen', F.papier] : w ? (w.schiebt ? ['Sie schiebt noch. Warten.', F.rot] : ['Stehen bleiben und wühlen', F.gruen]) : SACK[u.thing] ? ['Falsche Hose. Weg damit.', F.rot] : ['Warten, bis sie im Zimmer ist', F.papier];
     schrift(V, T[0], 8, 12, T[1], 14, true); schrift(V, `Erwischt ${S.erwischt}/4`, 8, 30, S.erwischt >= 3 ? F.rot : F.papier, 12, true);
-    const o = st.objs.find(q => q.ch === 'w');
-    zeiger(V, st, u.thing === 'hose' ? [{ x: st.gate.x + 1, y: st.gate.y + 0.5, genau: true, bild: A('schild') }] : S.weiss ? S.wagen.filter(q => q.folge.length).map(q => ({ x: q.x, y: q.y, bild: A('waeschewagen') })) : [{ x: o.x + 0.5, y: o.y + 0.5, bild: 'q-spind', obj: u.thing === 'karte' ? null : o.id }], 42);
   },
 };
+const flurZeigt = st => {
+  const S = st.regie, u = st.units[0], d = st.doors[0], putzt = w => st.enemies[w.e], weg = w => !w.schiebt && Math.abs(putzt(w).y - 14.5) > 2;
+  if (u.thing === 'hose') return { text: 'Die Hose! Hinaus: Treppe unten', zu: [{ x: st.gate.x, y: st.gate.y, art: A('schild') }] };
+  if (d.locked) return { text: 'Aufschließen: Zimmer 3102, links', zu: [{ x: d.x, y: d.y, tuer: d.id, art: A('zimmerkarte') }] };
+  if (!S.weiss) return { text: 'Hose holen: Kleiderschrank in 3102', zu: st.objs.filter(o => o.ch === 'w') };
+  const w = S.wagen[S.an], kommt = w && (!weg(w) || (putzt(w).waitUntil - st.time < 1200 && S.griff < 1200));
+  if (kommt) return { text: 'Weg vom Wagen: Sie kommt!', zu: [{ x: w.x < 24 ? w.x + 5 : w.x - 5, y: 14, art: A('schild') }] };
+  if (w?.folge.length) return { text: 'Wühlen: stehen bleiben' };
+  const l = S.wagen.filter(q => q.folge.length && weg(q) && putzt(q).waitUntil - st.time > 3500 + abstand(q, u) * 380); // schafft er es noch hin?
+  const vor = S.wagen.filter(q => q.folge.length).sort((a, b) => abstand(a, u) - abstand(b, u))[0];
+  return l.length ? { text: SACK[u.thing] ? 'Falsche Hose: weiter wühlen im Wagen' : 'Wäschewagen durchwühlen: Sie putzt', zu: l.map(q => bei({ x: q.x, y: 15.5 }, { art: A('waeschewagen') })) } : { text: 'Mitgehen und warten, bis sie putzt', zu: abstand(vor, u) > 6 ? [{ x: vor.x + (u.x < vor.x ? -4.5 : 4.5), y: 14, art: A('waeschewagen') }] : [] };
+};
 // Runde einer Putzkraft: je Halt erst auf den Flur vor die Tür, dann ins Zimmer (dort putzt sie), dann wieder auf den Flur
-const putzt = (...halte) => halte.flatMap(([x, y, ms = 9000, fx = x]) => [[fx, 14, 600], [x, y, ms, y < 13 ? 270 : 90], [fx, 14, 300]]);
+const putzt = (...halte) => halte.flatMap(([x, y, ms = PUTZ_MS, fx = x]) => [[fx, 14, 600], [x, y, ms, y < 13 ? 270 : 90], [fx, 14, 300]]);
 const wirf = { range: 6, r: 7, ms: 9000 };
 const zimmer = buehne('wing-3000', {
-  ...BIG, id: 'iw-hose-flur', name: 'Lange Hose Pflicht: Die Wäsche', key: 'karte', regie: flur, objective: { type: 'regie', label: 'Hose finden', art: A('hose') },
+  ...BIG, id: 'iw-hose-flur', name: 'Lange Hose Pflicht: Die Wäsche', key: 'karte', regie: ansage(flur, flurZeigt), objective: { type: 'regie', label: 'Hose finden', art: A('hose') },
   texts: { success: 'Frisch gewaschen. Gebügelt. Mit Falte. Viktor zieht sie an wie ein Beweismittel.', fail: 'Die Hose ist weg.', dusche: 'Die Putzkolonne hat Viktor geduscht. Mit Seife. Mit Bürste. Er redet seitdem nur noch über Anwälte.', talk: 'Finger weg!' },
   lines: { micha: { talk: ['Nicht bewegen. Du stehst im Signal.', 'Drei Balken, genau hier. Seit Montag. Ich wohn jetzt auf dem Flur.', 'Suchst du die Hose? Die Hildegard hat gesagt, ich soll nichts sagen.'], sus: ['Lag? Oder kommt da wer?'] }, 'iw-putzkraft': { sus: ['Señor?'], talk: ['Finger weg! Ist gewaschen!', 'Das ist nicht Ihr Sack.', 'Sie müssen auch gewaschen werden, glaube ich.'] } },
   things: { karte: { art: A('zimmerkarte'), label: 'Zimmerkarte' }, ...Object.fromEntries(Object.entries(SACK).map(([id, [label]]) => [id, { art: A(id), label, ...(id === 'hose' ? {} : { throw: wirf }) }])) },
@@ -220,7 +254,7 @@ const zimmer = buehne('wing-3000', {
     id: 'zwei', name: 'Zwei Wagen', desc: 'Zwei Putzkräfte, zwei Wagen, und nur in einem steckt die Hose. Sie treffen sich in der Mitte und reden dann über die Gäste. Vor allem über einen.',
     enemies: [
       { type: 'iw-putzkraft', at: [31, 14], dir: 0, fest: true, patrol: putzt([31, 9], [27, 20], [31, 19], [37, 20], [41, 9], [41, 19]) },
-      { type: 'iw-putzkraft', at: [7, 14], dir: 0, fest: true, patrol: putzt([7, 19], [17, 20, 10_000], [3, 9, 9000, 4], [17, 20]) },
+      { type: 'iw-putzkraft', at: [7, 14], dir: 0, fest: true, patrol: putzt([7, 19], [17, 20], [3, 9, PUTZ_MS, 4], [17, 20]) },
       { type: 'iw-englaender-2', at: [25, 13], dir: 180, patrol: [[25, 13, 2500], [42, 15, 2500], [10, 15, 2500]] },
       { type: 'micha', at: [12, 15], dir: 0, look: [0, 180, 270], talks: 3500 },
     ],

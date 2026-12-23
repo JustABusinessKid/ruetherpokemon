@@ -1,11 +1,12 @@
 // „Nur noch Bier“ (Christian, Xtra Time): Zwischen 1 und 7 Uhr gibt es nur Bier, und das Fass ist endlich. Jeder Engländer holt sich selbst eins,
 // setzt sich, trinkt, kommt wieder. Christian trägt ein Tablett durch dieses Hin und Her. Lenken statt schleichen: Lockbier, Fußball, Dosen.
 import { buehne } from '../buehne.js';
+import { ansage, bei, nah } from '../ansage.js';
 import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, zeiger, tippZeiger, streifen, schrift } from './regie.js';
 
 const HAHN = { x: 6.5, y: 5.5 }, SCHLANGE = [[5, 4], [5, 3], [6, 3], [7, 3], [8, 3], [11, 4], [17, 4], [19, 4], [20, 3]];  // Reihe 4 bleibt frei: da läuft Christian
 const TEMPO = [1, 0.97, 0.92, 0.85, 0.76], TRAGEN = 4;
-const WILL = { hildegard: 3, viktor: 6, micha: 6, ramona: 5 };
+const WILL = { hildegard: 2, viktor: 4, micha: 4, ramona: 4 };
 const DANKE = {
   hildegard: ['Bier? Morgens um sechs? Na gut. Stell hin.', 'Hast du auch was gegessen, Junge?'], viktor: ['Bier ist flüssig. Aber wenigstens kein Wasser.', 'Noch eins. Wir sind mitten in der Diskussion.', 'Hopfen ist ein Kraut. Das ist quasi Salat.', 'Mein Argument steht noch. Ich nicht.'],
   micha: ['Leg es auf die Bande. Ich hab gleich gewonnen.', 'Gegen wen? Gegen mich. Ist knapp.', 'Lag im Handgelenk. Noch eins.', 'Letzte Runde. Sag ich seit zwei.'], ramona: ['Umsonst? Dann zwei.', 'Kann man die Krüge mitnehmen?', 'Ich hab schon drei in der Tasche. Krüge.'],
@@ -18,7 +19,7 @@ const regie = {
   start(st) {
     const L = {}; for (const id of Object.keys(WILL)) L[id] = { e: st.enemies.find(e => e.type === id), will: WILL[id], n: 0, ab: 0 };
     const voll = st.mission.fass || 88;
-    st.regie = { L, fass: voll, voll, tablett: 0, eigenes: false, tv: 0, lock: null, stoss: 0, kette: [], mit: 0, leer: false };
+    st.regie = { L, fass: voll, voll, tablett: 0, eigenes: false, tv: 0, lock: null, stoss: 0, kette: [], mit: -10_000, leer: false };
     let k = 0;
     for (const e of st.enemies) if (/^iw-(engl|braeut)/.test(e.type)) {
       if (e.opt.freund) continue;
@@ -76,7 +77,7 @@ const regie = {
       if (abstand(a, HAHN) > 6) a.genommen = false;
       if (!a.spur.length || abstand(a, a.spur[0]) > 0.15) { a.spur.unshift({ x: a.x, y: a.y }); if (a.spur.length > 60) a.spur.pop(); }
       K.forEach((q, i) => { if (i) { const p = a.spur[Math.min(a.spur.length - 1, i * 6)]; if (p) { q.dir = Math.atan2(p.y - q.y, p.x - q.x) || q.dir; q.x = p.x; q.y = p.y; } } });
-      if (t > S.mit + 14_000 && !u.held && K.some(q => abstand(q, u) < 0.7)) { S.mit = t + 2600; u.held = { until: S.mit, by: a.i }; u.path = []; u.busy = null; u.intent = null; u.goal = null; if (S.tablett) kipp(1, 'Mitgezogen!'); else rufe(ev, u.x, u.y - 1.4, 'Mitgezogen!', F.rot, { ton: 'warn' }); sage(ev, { e: a.i }, 'Hände auf die Schultern! Und kick!', 2200); }
+      if (t > S.mit + 24_000 && !u.held && K.some(q => abstand(q, u) < 0.7)) { S.mit = t + 2600; u.held = { until: S.mit, by: a.i }; u.path = []; u.busy = null; u.intent = null; u.goal = null; if (S.tablett) kipp(1, 'Mitgezogen!'); else rufe(ev, u.x, u.y - 1.4, 'Mitgezogen!', F.rot, { ton: 'warn' }); sage(ev, { e: a.i }, 'Hände auf die Schultern! Und kick!', 2200); }
       if (t < S.mit && u.held) { const p = a.spur[Math.min(a.spur.length - 1, K.length * 6)]; if (p) { u.x = p.x; u.y = p.y; } }
     }
     const fertig = Object.values(S.L).reduce((s, m) => s + m.n, 0), fehlt = st.objective.total - 1 - fertig;
@@ -117,10 +118,21 @@ const regie = {
     zeiger(V, st, z, 44);
   },
 };
+// Was jetzt dran ist: Tablett füllen, dann leer tragen, zum Nächsten zuerst. Zapfen läuft mit einem Tipp auf den Hahn je Krug
+const NAME = { hildegard: 'Hildegard', viktor: 'Viktor', micha: 'Micha', ramona: 'Ramona' };
+const zeigt = st => {
+  const S = st.regie, u = st.units[0], h = st.objs.filter(o => o.ch === 'h'), offen = Object.entries(S.L).filter(([, m]) => m.n < m.will), fehlt = offen.reduce((n, [, m]) => n + m.will - m.n, 0), voll = Math.min(TRAGEN, fehlt);
+  if (!fehlt) return { text: 'Eins für dich: noch mal zapfen', zu: h };
+  if (!S.tablett) S.bringt = false; else if (S.tablett >= voll) S.bringt = true;
+  if (!S.bringt && abstand(u, HAHN) > 4 && S.tablett) S.bringt = true; // schon unterwegs
+  if (!S.bringt) return { text: `Bier zapfen: Hahn an der Theke (${S.tablett}/${voll})`, zu: h };
+  const [m] = nah(st, u, offen.map(([id, q]) => ({ id, x: q.e.x, y: q.e.y })));
+  return { text: `Bier bringen: zu ${NAME[m.id]}`, zu: [bei(m, { art: `../sprites/${m.id}` })] };
+};
 const FAM = [{ type: 'hildegard', at: [23, 8], dir: 180 }, { type: 'viktor', at: [2, 8], dir: 0 }, { type: 'micha', at: [18, 17], dir: 180 }, { type: 'ramona', at: [13, 12], dir: 270 }].map(e => ({ ...e, regie: true, freund: true, ansprechbar: true }));
 const E = (i, ...patrol) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-englaender-3'][i % 3], at: [10 + i % 8, 5], dir: 90, regie: true, ansprechbar: true, fest: true, ...(patrol.length ? { patrol } : {}) });
 export default buehne('xtra-time', {
-  id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'christian', regie, meter: { label: 'Schlange sauer', decay: 0.02 },
+  id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'christian', regie: ansage(regie, zeigt), meter: { label: 'Schlange sauer', decay: 0.02 },
   objective: { type: 'regie', label: 'Krüge verteilt', art: A('bier') },
   texts: { success: 'Sieben Uhr. Aus dem Hahn kommt noch ein Seufzer. Alle Rüthers haben ein Bier, Christian hat seins, und in der Schlange steht ein Engländer und fragt höflich nach Kaffee.', fail: 'Das Fass ist leer.', leer: 'Der Hahn hustet. Leer. Christian klopft ans Fass, wie man an eine Bank klopft. Keiner macht auf.' },
   things: { dose: { art: 'q-dose', label: 'Dosenbier' } },

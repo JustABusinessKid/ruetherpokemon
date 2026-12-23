@@ -12,9 +12,9 @@ function runde(v, seed) {
   }
   return S;
 }
-for (const v of ['fruehschoppen', 'polonaise']) test(`Nur noch Bier, ${v}: zwanzig Krüge für die Familie, einer für Christian, bevor das Fass leer ist`, () => {
+for (const v of ['fruehschoppen', 'polonaise']) test(`Nur noch Bier, ${v}: vierzehn Krüge für die Familie, einer für Christian, bevor das Fass leer ist`, () => {
   const out = [];
-  for (const seed of [7, 1, 2]) { const { st } = runde(v, seed); assert.equal(st.result, 'success', `Seed ${seed}: ${st.reason}, Fass ${st.regie.fass}`); assert.deepEqual([st.objective.done, st.objective.total], [21, 21]); assert.ok(st.time > 140_000); out.push(`${sek(st)}, Fass ${st.regie.fass}`); }
+  for (const seed of [7, 1, 2]) { const { st } = runde(v, seed); assert.equal(st.result, 'success', `Seed ${seed}: ${st.reason}, Fass ${st.regie.fass}`); assert.deepEqual([st.objective.done, st.objective.total], [15, 15]); assert.ok(st.time > 90_000); out.push(`${sek(st)}, Fass ${st.regie.fass}`); }
   console.log(`  ${v}: ${out.join(' / ')}`);
 });
 
