@@ -34,4 +34,23 @@ Unentdeckte erscheinen als Satz der Figur, die den Hinweis gibt, nicht mit dem N
 
 ## Im Browser bis zum Erfolg gespielt (375 px, Zeigerereignisse auf der Spielfläche, 23.12.2026)
 
-ZEITEN
+Ein Skript tippt auf Spur und Ziel und lässt nach jedem Tipp 0,7 s Spielzeit vergehen; ein Mensch, der liest, braucht länger.
+
+| Mission | Variante: Zeit / erwischt |
+|---|---|
+| Buffet | `abend` 290 s / 7 · `bus` 250 s / 7 |
+| Lange Hose 1 | `nord` 61 s / 0 · `geburtstag` 57 s / 1 |
+| Lange Hose 2 | `eine` 83 s / 2 · `zwei` 86 s / 0 |
+| Lange Hose 3 | `rasen` 111 s / 1 · `kinder` 134 s / 1 |
+| Nur noch Bier | `fruehschoppen` 157 s / 0 · `polonaise` 274 s / 0 |
+| Liegen-Krieg | `handtuchtrupp` 126 s / 3 · `laenderspiel` 100 s / 4 |
+| Sauna | `vormittag` 123 s / 1 · `grundreinigung` 132 s / 4 |
+| Masterclass | `ausgebucht` 142 s / 4 · `kaffeepause` 93 s / 6 |
+| Strandverkauf | `mittag` 260 s / 6 · `siesta` 283 s / 8 |
+| Unlimited Credits | `vormittag` 265 s / 7 · `bus` 239 s / 5 |
+| Land unter | `eingang` 249 s / 8 · `rueckseite` 346 s / 9 |
+| Rafting | `flamingo` 250 s / 3 · `kraemer` 251 s / 4 |
+| Abreise 1 | `checkout` 300 s / 5 · `geraeumt` 229 s / 4 |
+| Abreise 2 | `vorfahrt` 124 s / 6 · `stichstrasse` 130 s / 5 |
+| Abreise 3 | `kueche` 114 s / 5 · `fundbuero` 112 s / 6 |
+| Abreise 4 | `westwind` 133 s / 5 · `nordost` 139 s / 6 |
