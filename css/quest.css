@@ -13,6 +13,7 @@
 .q-goal { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .q-goal-ico { flex: none; width: 24px; height: 24px; image-rendering: pixelated; }
 .q-goal-label { flex: 1; min-width: 0; font: 800 13px/1.2 var(--font-body); color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-goal-label.zwei { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; min-height: 2.4em; align-content: center; }
 .q-goal-n {
   flex: none; padding: 2px 8px;
   font: 700 18px/1.1 var(--font-pixel); font-variant-numeric: tabular-nums; color: var(--paper);

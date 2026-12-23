@@ -2676,7 +2676,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     soapBtn.classList.toggle('hidden', !M.soap);
     alarmBox.classList.toggle('hidden', !!M.nofight); // niemand schlägt Alarm
     el.classList.toggle('q-event', !!M.nofight);
-    setText(goalLabel, st.objective.label);
+    setText(goalLabel, st.objective.label); goalLabel.classList.toggle('zwei', !!st.mission.regie?.zweizeilig); // schritte.js: Schritt und Ort brauchen zwei Zeilen
     const types = [...new Set([...st.enemies.map(e => e.type), st.mission.reinforce])].map(t => ENEMY_TYPES[t]).filter(Boolean);
     catcher = M.nofight && !M.fines ? {} : { kieser: types.some(T => T.catches === 'kieser'), video: types.some(T => T.catches === 'video'), fine: Math.max(0, ...types.map(T => T.fine || 0)) };
     timeEl.classList.toggle('calm', st.timeLimit == null);
