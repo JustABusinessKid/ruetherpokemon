@@ -1,12 +1,14 @@
 // Rüther GO × Wall Street, Kapitel 1 „Anreise“ (ab 7.1.2027): Landeplatz Dach (bis 3 Rüther) und Fifth Avenue (Ramona solo).
 // Datenform: docs/superpowers/specs/2026-12-10-v18-missions-authoring.md. Je Mission zwei Karten mit je zwei Varianten, gespiegelt möglich.
 import { plan } from './karte.js';
+import { tragen, genug } from './fuehrung.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 const A = 'jahr/m01-wallstreet/a/';
 
 // ---------- Landeplatz Dach ----------
 // Kette: Plane aus dem Technikraum holen (w) → an einer der drei Ösen (o) rund um die Haunebu festzurren. Jeder trägt eine Plane.
-// Hildegard holt zum Essen: Wer zum zweiten Mal erwischt wird (egal von wem), steht danach wieder an der Haunebu (strikes).
+// Hildegard ruft zum Essen und hält auf; nach dem zweiten Mal hat sie genug und lässt alle in Ruhe (genug). Zurückgeworfen wird niemand.
 const dachOst = plan(40, 26)
   .room(1, 1, 38, 24)
   .block(1, 1, 8, 6).room(2, 2, 7, 5).put('D', [8, 4], [5, 6])              // Treppenhaus
@@ -33,14 +35,23 @@ const dachWest = plan(38, 28)
 
 const HILDE_ESSEN = { talks: 7000, lines: { talk: ['Junge, komm mal her! Es gibt Essen.', 'Um sechs wird gegessen. Auch in New York.', 'Du kommst jetzt mit runter. Die Suppe wird kalt.', 'Auf dem Dach rumturnen, aber keinen Hunger haben!'], sus: ['Junge? Bist du das da oben?'], calm: ['Ich halte es warm. Aber nicht ewig.'] } };
 export const dach = {
-  id: 'm01-dach', name: 'Landeplatz Dach', place: 'Hoteldach, Midtown Manhattan', theme: 'm01-dach', timeMs: null, nofight: true, finish: 'goal', strikes: 2, padArt: 'q-saucer',
+  id: 'm01-dach', name: 'Landeplatz Dach', place: 'Hoteldach, Midtown Manhattan', theme: 'm01-dach', timeMs: null, nofight: true, finish: 'goal', padArt: 'q-saucer',
   objective: { type: 'do', label: 'Haunebu mit 3 Planen tarnen', art: `${A}q-plane` },
-  intro: 'Die Haunebu steht auf dem Hoteldach, und das Hotel weiß nichts davon. Im Technikraum liegen Abdeckplanen. Drei davon an den Ösen rund um die Landestelle festgezurrt, und das Ding geht als Klimaanlage durch. Als sehr runde Klimaanlage.',
-  hint: 'Jeder Rüther trägt eine Plane. Die Lüftung am Aufzugshaus scheppert, wenn man sie anwirft, und lockt die Security dorthin. Hildegard findet, es ist Essenszeit: Wer zum zweiten Mal erwischt wird, sitzt erst einmal unten am Tisch und fängt an der Haunebu wieder an.',
+  intro: 'Die Haunebu steht auf dem Hoteldach, und das Hotel weiß nichts davon. Mit drei Planen drüber geht sie als Klimaanlage durch. Als sehr runde Klimaanlage.',
+  hint: 'Holt Planen aus dem Technikraum und zurrt sie an den drei Ösen rund um die Haunebu fest.',
+  tipps: [
+    { id: 'plane', sagt: 'Jeder trägt eine Plane. Unten auf „Alle“ tippen, dann kommen alle mit.', wann: { ab: 1500 } },
+    { id: 'security', sagt: 'Wer im Lichtkegel steht, wird festgequatscht. Das kostet ein paar Sekunden, sonst nichts.', wann: { gegner: ['m01-security', 'm01-page'], r: 9 } },
+    { id: 'lueftung', sagt: 'Die Lüftung scheppert, wenn man sie anwirft. Das lockt die Security hin.', wann: { nah: 'f' } },
+    { id: 'hildegard', sagt: 'Hildegard ruft zum Essen. Nach dem zweiten Nachschlag lässt sie euch in Ruhe.', wann: { gegner: 'hildegard' } },
+  ],
+  regie: fuehrung({
+    schritte: [tragen({ paare: [{ sache: 'plane', q: 'w', z: 'o' }], holen: 'Plane holen: Technikraum', bringen: 'Plane festzurren: Öse an der Haunebu' })],
+    mit: genug({ hildegard: { n: 2, msg: 'Hildegard hat aufgegeben. Sie stellt euch die Suppe warm.' } }),
+  }),
   texts: {
     success: 'Drei Planen, kein Stück Haunebu mehr zu sehen. Der Hausmeister notiert: „Neue Klimaanlage auf dem Dach. Sehr rund. Brummt nicht.“ Viktor schaut über die Brüstung Richtung Süden. Da unten ist die Börse.',
     fail: 'Die Haunebu steht unverhüllt auf dem Dach. Die ersten Hubschrauber kreisen schon.',
-    thrown: 'Abgeführt, direkt an Hildegards Tisch. Nach dem Nachtisch geht es an der Haunebu weiter.',
   },
   things: { plane: { art: `${A}q-plane`, label: 'Plane', slow: 0.8 } },
   legend: {
@@ -60,28 +71,25 @@ export const dach = {
         { type: 'm01-security', at: [25, 3], dir: 0, patrol: [[25, 3, 1500], [37, 3, 1500], [37, 10, 1500], [25, 10, 1500]] },
         { type: 'm01-security', at: [3, 23], dir: 0, patrol: [[3, 23, 2500], [26, 20, 2500]] },
         { type: 'm01-security', at: [25, 18], dir: 0, look: [0, 90, 180] },
-        { type: 'm01-page', at: [24, 12], dir: 0, patrol: [[24, 12, 3000], [33, 11, 3000]] },
         { type: 'hildegard', at: [4, 3], dir: 0, stalks: true, start: 30_000, talks: HILDE_ESSEN.talks },
       ],
     }, {
-      id: 'nacht', name: 'Nachtschicht', desc: 'Es ist dunkel, alle sehen nur halb so weit. Dafür sind vier Wachleute unterwegs, und Hildegard steht an der Treppenhaustür und ruft.',
+      id: 'nacht', name: 'Nachtschicht', desc: 'Es ist dunkel, alle sehen nur halb so weit. Dafür sind drei Wachleute unterwegs, und Hildegard steht an der Treppenhaustür und ruft.',
       over: { dark: true },
       enemies: [
         { type: 'm01-security', at: [25, 10], dir: 0, patrol: [[25, 10, 1500], [37, 10, 1500], [37, 14, 1500], [25, 14, 1500]] },
         { type: 'm01-security', at: [3, 23], dir: 0, patrol: [[3, 23, 2000], [18, 22, 2000], [18, 17, 2000], [4, 15, 2000]] },
         { type: 'm01-security', at: [27, 21], dir: 180, look: [180, 270] },
-        { type: 'm01-security', at: [34, 14], dir: 90, look: [90, 180, 0] },
         { type: 'hildegard', at: [9, 5], dir: 0, look: [0, 45, 90], talks: HILDE_ESSEN.talks },
       ],
     }],
   }, {
     id: 'west', name: 'Dach, Westflügel', gate: [31, 4], map: dachWest,
     variants: [{
-      id: 'essen', name: 'Essenszeit', desc: 'In der Dachbar wird geputzt, drumherum läuft die Security, am Technikraum steht ein Posten. Nach einer halben Minute kommt Hildegard die Treppe hoch und läuft jedem nach, den sie findet.',
+      id: 'essen', name: 'Essenszeit', desc: 'Um die Dachbar läuft die Security, am Technikraum steht ein Posten. Nach einer halben Minute kommt Hildegard die Treppe hoch und läuft jedem nach, den sie findet.',
       enemies: [
         { type: 'm01-security', at: [12, 9], dir: 0, patrol: [[12, 9, 1500], [24, 9, 1500], [24, 17, 1500], [12, 17, 1500]] },
         { type: 'm01-security', at: [2, 18], dir: 270, patrol: [[2, 18, 2500], [2, 12, 2500]] },
-        { type: 'm01-page', at: [17, 12], dir: 0, patrol: [[17, 12, 3000], [20, 14, 3000]] },
         { type: 'm01-security', at: [30, 22], dir: 180, patrol: [[30, 22, 2000], [14, 23, 2000]] },
         { type: 'm01-security', at: [8, 18], dir: 180, look: [180, 270, 0] },
         { type: 'hildegard', at: [31, 4], dir: 180, stalks: true, start: 30_000, talks: HILDE_ESSEN.talks },
@@ -149,8 +157,17 @@ const KARTE = { confiscate: true, cost: 400, talks: 7000 };
 export const fifth = {
   id: 'm01-fifth', name: 'Fifth Avenue', place: 'Fifth Avenue, Manhattan', theme: 'm01-avenue', solo: 'ramona', timeMs: 390_000, nofight: true, finish: 'goal',
   objective: { type: 'bring', thing: 'tuete', n: 5, label: '5 Tüten ins Hotel bringen', art: `${A}q-tuete` },
-  intro: 'Ramona hat Unlimited Credits und einen freien Nachmittag. Sechs Läden, in jedem wartet eine Tüte, fünf davon müssen ins Hotel. Christian hat allerdings die Kontoauszüge gefunden und läuft mit dem Handy am Ohr die Straße ab.',
-  hint: 'Jeder Laden gibt nur eine Tüte her, Ramona trägt immer nur eine. Christian beachtet sie erst, wenn sie eine Tüte trägt: Dann sperrt er die Karte, die Tüte geht zurück in den Laden, und es kostet 400 Sats. Das Sale-Schild lockt alle in der Nähe an. In sechseinhalb Minuten ist Ladenschluss.',
+  intro: 'Ramona hat Unlimited Credits und einen freien Nachmittag. In jedem Laden wartet eine Tüte. Christian hat die Kontoauszüge gefunden und telefoniert schon mit der Bank.',
+  hint: 'Trag fünf Tüten ins Hotel, immer eine auf einmal, bevor die Läden schließen.',
+  tipps: [
+    { id: 'laeden', sagt: 'Sechs Läden, jeder hat eine Tüte, fünf reichen. Die Reihenfolge ist egal.', wann: { ab: 1500 } },
+    { id: 'hotel', sagt: 'Mit der Tüte zurück ins Hotel: auf den Holzboden, wo du losgelaufen bist.', wann: { hand: 'tuete' } },
+    { id: 'christian', sagt: 'Christian! Sieht er die Tüte, sperrt er die Karte: 400 Sats weg, Tüte zurück im Laden. Nach dem zweiten Anruf ist sein Akku leer.', wann: { hand: 'tuete', gegner: 'christian', r: 9 } },
+    { id: 'detektiv', sagt: 'Detektive wollen Kassenbons sehen. Außen um den Lichtkegel herum.', wann: { gegner: 'm01-detektiv' } },
+    { id: 'sale', sagt: 'Das Sale-Schild lockt alle in der Nähe an. Aufstellen und weg.', wann: { nah: 'q' } },
+  ],
+  regie: fuehrung({ schritte: [tragen({ paare: [...'jhsmpe'].map(q => ({ sache: 'tuete', q, z: 'P' })), holen: (st, o) => `Tüte holen: ${o ? st.legend[o.ch].name : 'nächster Laden'}`, bringen: 'Tüte ins Hotel: auf den Holzboden' })],
+    mit: genug({ christian: { n: 2, msg: 'Christians Akku ist leer. Die Bank hat auch aufgelegt.' } }) }),
   texts: {
     success: 'Fünf Tüten stehen im Hotelzimmer, ausgepackt wird keine davon. Ramona legt sich aufs Bett: „Feierabend.“ Christian rechnet auf dem Flur aus, wie viele Bitcoin das gewesen wären. Er braucht dafür den Taschenrechner und einen Stuhl.',
     fail: 'Im Hotelzimmer stehen zu wenige Tüten.',
@@ -169,21 +186,19 @@ export const fifth = {
   layouts: [{
     id: 'avenue', name: 'Fifth Avenue', gate: [5, 11], map: avenue, outdoor: [[1, 9, 44, 14], [4, 1, 44, 1], [4, 2, 4, 8], [44, 2, 44, 8]],
     variants: [{
-      id: 'nachmittag', name: 'Nachmittag', desc: 'Christian läuft die Straße auf und ab und telefoniert mit der Bank. Ein Detektiv geht die Gasse hinter den Läden ab, einer den Gehweg im Süden, und überall stehen Touristen.',
+      id: 'nachmittag', name: 'Nachmittag', desc: 'Christian läuft die Straße auf und ab und telefoniert mit der Bank. Ein Detektiv geht die Gasse hinter den Läden ab, einer den Gehweg im Süden, und ein Tourist sucht jemanden zum Fotografieren.',
       enemies: [
         { type: 'christian', at: [9, 12], dir: 0, patrol: [[9, 12, 3000], [40, 12, 3000]], ...KARTE },
         { type: 'm01-detektiv', at: [8, 1], dir: 0, patrol: [[8, 1, 2000], [40, 1, 2000]] },
         { type: 'm01-detektiv', at: [40, 14], dir: 180, patrol: [[40, 14, 2000], [10, 14, 2000]] },
         { type: 'm01-detektiv', at: [10, 6], dir: 180, look: [180, 90] },
-        { type: 'm01-tourist', at: [22, 10], dir: 90, look: [90, 0] },
-        { type: 'm01-tourist', at: [33, 12], dir: 180, look: [180, 270] },
+        { type: 'm01-tourist', at: [33, 13], dir: 270, look: [270, 0] },
         { type: 'm01-detektiv', at: [27, 20], dir: 0, look: [0, 270] },
       ],
     }, {
-      id: 'schluss', name: 'Kurz vor Ladenschluss', desc: 'Christian hat sich mitten auf der Straße aufgebaut und schaut abwechselnd nach links und rechts. Die Detektive sind aus der Gasse auf die Straße gewechselt.',
+      id: 'schluss', name: 'Kurz vor Ladenschluss', desc: 'Christian hat sich mitten auf der Straße aufgebaut und schaut abwechselnd nach links und rechts. Ein Detektiv ist aus der Gasse auf die Straße gewechselt.',
       enemies: [
         { type: 'christian', at: [22, 12], dir: 0, look: [0, 180], ...KARTE },
-        { type: 'm01-detektiv', at: [12, 10], dir: 0, patrol: [[12, 10, 2000], [42, 10, 2000]] },
         { type: 'm01-detektiv', at: [42, 13], dir: 180, patrol: [[42, 13, 2000], [12, 13, 2000]] },
         { type: 'm01-detektiv', at: [38, 6], dir: 90, look: [90, 180] },
         { type: 'm01-tourist', at: [18, 1], dir: 0, look: [0, 180] },
@@ -200,14 +215,14 @@ export const fifth = {
         { type: 'm01-detektiv', at: [28, 10], dir: 0, patrol: [[28, 10, 2000], [28, 15, 2000]] },
         { type: 'm01-detektiv', at: [36, 7], dir: 90, patrol: [[36, 7, 2500], [36, 18, 2500]] },
         { type: 'm01-detektiv', at: [14, 22], dir: 180, look: [180, 270] },
-        { type: 'm01-tourist', at: [22, 5], dir: 180, look: [180, 90] },
+        { type: 'm01-tourist', at: [24, 14], dir: 0, look: [0, 270] },
         { type: 'm01-tourist', at: [4, 4], dir: 0, look: [0, 90] },
       ],
     }, {
       id: 'schluss', name: 'Kurz vor Ladenschluss', desc: 'Christian wartet oben an den Rolltreppen und pendelt zwischen beiden. Unten räumen die Detektive die Gänge.',
       enemies: [
         { type: 'christian', at: [22, 6], dir: 90, patrol: [[22, 6, 4000, 180], [22, 19, 4000, 180]], ...KARTE },
-        { type: 'm01-detektiv', at: [9, 3], dir: 0, patrol: [[9, 3, 2000], [14, 3, 2000], [14, 9, 2000], [9, 10, 2000]] },
+        { type: 'm01-detektiv', at: [14, 3], dir: 90, patrol: [[14, 3, 2000], [14, 9, 2000]] },
         { type: 'm01-detektiv', at: [9, 22], dir: 0, patrol: [[9, 22, 2000], [14, 22, 2000], [14, 16, 2000], [9, 15, 2000]] },
         { type: 'm01-detektiv', at: [33, 12], dir: 180, look: [180, 90, 270] },
         { type: 'm01-tourist', at: [28, 12], dir: 0, look: [0, 180] },

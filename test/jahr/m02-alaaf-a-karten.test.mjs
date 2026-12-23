@@ -25,7 +25,7 @@ test('Neun Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und mi
   for (const m of a.missions) {
     assert.ok(m.nofight && m.finish === 'goal', `${m.id}: nofight, finish`);
     assert.ok(THEMES[m.theme], `${m.id}: Schauplatz ${m.theme}`);
-    assert.ok(m.name && m.place && m.intro.length > 80 && m.hint.length > 80 && m.texts.success && m.texts.fail && m.objective.label, `${m.id}: Texte`);
+    assert.ok(m.name && m.place && m.intro.length > 80 && m.hint.length > 40 && m.texts.success && m.texts.fail && m.objective.label, `${m.id}: Texte`);
     if (m.timeMs) assert.ok(m.texts.time, `${m.id}: eigener Text für den Zeitablauf`);
     if (m.solo) assert.ok(RUETHER_BY_ID[m.solo], `${m.id}: solo`);
     for (const l of m.layouts) { assert.ok(l.variants.length >= 2, `${m.id}/${l.id}: mindestens zwei Varianten`); for (const v of l.variants) assert.ok(v.name && v.desc.length > 40, `${m.id}/${v.id}: Name und Beschreibung`); }
@@ -42,7 +42,7 @@ test('Neun Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und mi
   for (const id of IDS) if (!['m02-zoch', 'm02-abschied'].includes(id)) assert.ok(flaeche(id) < flaeche('m02-zoch') && flaeche(id) < flaeche('m02-abschied'), `${id} ist kleiner als die großen Missionen`);
 });
 
-test('Spaß-Bausteine: je Mission eine Ablenkung oder ein Zeitfenster, Fundstücke mit Spruch, große Karten mit Speicherpunkten', () => {
+test('Spaß-Bausteine: je Mission eine Ablenkung oder ein Zeitfenster, Fundstücke mit Spruch, niemand wird zurückgeworfen', () => {
   for (const m of a.missions) {
     const L = Object.values(m.legend || {}), fund = L.filter(D => !D.goal && !D.gives && !D.fuse && !D.kind && !D.ablage && !D.tisch && D.n !== 0);
     const ablenkung = L.some(D => D.fuse && !D.goal) || Object.values(m.things || {}).some(t => t.throw), fenster = !!m.takt || m.layouts.every(l => l.variants.some(v => v.enemies.some(e => e.takt)));
@@ -50,9 +50,7 @@ test('Spaß-Bausteine: je Mission eine Ablenkung oder ein Zeitfenster, Fundstüc
     if (!m.teller) { assert.ok(fund.length >= 2, `${m.id}: zwei Fundstücke`); for (const D of fund) assert.ok(D.say && D.name, `${m.id}: Fundstück ${D.name} mit Spruch`); }
     for (const D of L.filter(x => x.fuse)) assert.ok(D.cd >= 20_000 && D.n > 1 && D.fuse.text, `${m.id}: Ablenkung ${D.name} mit Sperrzeit, mehrfach nutzbar`);
   }
-  assert.equal(M['m02-zoch'].strikes, 3);
-  assert.ok(Object.values(M['m02-zoch'].legend).filter(D => D.cp).length >= 3, 'Zoch kapern: Speicherpunkte');
-  for (const id of ['m02-tisch', 'm02-abschied']) assert.equal(M[id].strikes, undefined, `${id}: Teller-Missionen ohne Verwarnungen (gesehen = Nachschlag)`);
+  for (const m of a.missions) assert.deepEqual([m.strikes, m.texts.thrown, m.teller?.max], [undefined, undefined, undefined], `${m.id}: kein Rauswurf, kein Fehlschlag durch zu viele Teller`);
 });
 
 test('Karten: Rand dicht, bekannte Zeichen, Türen führen durch, Plattform, alles vom Start erreichbar', () => {

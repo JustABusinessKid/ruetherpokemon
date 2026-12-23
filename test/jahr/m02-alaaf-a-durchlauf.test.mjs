@@ -160,7 +160,7 @@ test('Kamelle-Lager: vier Treffer und zwei Fallen in neun Kartons; um Punkt sech
   assert.equal(M['m02-kamelle'].theme, 'pcsale', 'spielt im PC Sale');
 });
 
-test('Zoch kapern: Wagentür nur mit Schlüssel; die Menge sieht nichts, solange Kamelle fliegen; Viktors Giftgas räumt eine Schneise; drei Verwarnungen = zurück', { skip: !!NUR && NUR !== 'mechanik' }, () => {
+test('Zoch kapern: Wagentür nur mit Schlüssel; die Menge sieht nichts, solange Kamelle fliegen; Viktors Giftgas räumt eine Schneise; niemand wird zurückgeworfen, der Prinz gibt nach zweimal auf', { skip: !!NUR && NUR !== 'mechanik' }, () => {
   const st = start('m02-zoch', { team: ['hildegard'] }), u = st.units[0], tuer = st.doors.find(d => d.locked);
   nur(st);
   stelle(st, u, 28, 13);
@@ -193,14 +193,14 @@ test('Zoch kapern: Wagentür nur mit Schlüssel; die Menge sieht nichts, solange
   const vorher = c.caught;
   lauf(c, 2500, [{ type: 'move', unit: 0, to: { x: 30.5, y: 20.5 } }]);
   assert.deepEqual([c.caught, Math.floor(w.y)], [vorher, 20], 'durch die Schneise auf den Zugweg');
-  // drei Verwarnungen: zurück zum Start
-  const d = start('m02-zoch', { team: ['hildegard'] }), x = d.units[0], heim = { ...x.start };
-  const ordner = nur(d, 'm02-ordner')[0];
-  for (const e of d.enemies) if (e !== ordner) e.state = 'ko';
-  posten(ordner, 12, 29, 180); stelle(d, x, 8, 29);
-  const raus = bis(d, e2 => typ(e2, 'thrown').length, 120_000);
-  assert.deepEqual([typ(raus, 'talk').length, d.thrown, x.x, x.y], [3, 1, heim.x, heim.y]);
-  assert.match(typ(raus, 'thrown')[0].text, /Der Zoch kütt/);
+  // Der Prinz quatscht zweimal fest, dann hat er genug; niemand wird zurückgeworfen
+  const d = start('m02-zoch', { team: ['hildegard'] }), x = d.units[0], moshe = nur(d, 'moshe')[0];
+  posten(moshe, 26, 17, 0); stelle(d, x, 30, 17);
+  const raus = bis(d, () => moshe.opt.blind, 120_000);
+  assert.deepEqual([typ(raus, 'talk').length, typ(raus, 'thrown').length, d.thrown], [2, 0, 0]);
+  assert.match(typ(raus, 'regie')[0].msg, /Kamelle-Code ist ausverkauft/);
+  lauf(d, 20_000);
+  assert.equal(d.caught, 2, 'danach geht er seiner Wege');
 });
 
 test('Nubbelverbrennung: die Nubbel auf dem Platz stecken sich an, Dosenbier beschleunigt, die Brandwache löscht wieder; gemalt wird der Nubbel statt eines Baums', { skip: !!NUR && NUR !== 'mechanik' }, () => {
@@ -239,23 +239,23 @@ test('Nubbelverbrennung: die Nubbel auf dem Platz stecken sich an, Dosenbier bes
   assert.ok(existsSync(new URL('../../art/jahr/m02-alaaf/a/q-nubbel.png', import.meta.url)));
 });
 
-test('Ein Tisch für die Rubberts: gesehen = Nachschlag mit eigenem Spruch, über neun Teller gescheitert; beim Nachbestellen schauen die Rubberts weg; Viktor nimmt einen mit', { skip: !!NUR && NUR !== 'mechanik' }, () => {
+test('Ein Tisch für die Rubberts: gesehen = Nachschlag mit eigenem Spruch, nach je zwei Portionen haben die Rubberts genug, zu viele Teller gibt es nicht; beim Nachbestellen schauen die Rubberts weg; Viktor nimmt einen mit', { skip: !!NUR && NUR !== 'mechanik' }, () => {
   const st = start('m02-tisch', { team: ['micha'] }), u = st.units[0], tisch = obj(st, 't');
-  assert.deepEqual([st.objective.type, st.teller.total, M['m02-tisch'].teller.max], ['teller', 4, 9]);
+  assert.deepEqual([st.objective.type, st.teller.total, M['m02-tisch'].teller.max], ['teller', 4, undefined]);
   nur(st, 'mutter-rubbert', 'vater-rubbert', 'stefan');
   // Fenster: solange nachbestellt wird, kann man direkt vor ihnen stehen
   bis(st, () => st.taktB, 30_000);
   stelle(st, u, 16, 12);
   const e1 = lauf(st, 2000, [{ type: 'interact', unit: 0, obj: tisch.id }]);
   assert.deepEqual([st.caught, u.thing, typ(e1, 'use')[0]?.gives], [0, 'teller', 'teller']);
-  // danach sehen sie ihn mit dem Teller: Nachschlag, bis der Tisch sich biegt
+  // danach sehen sie ihn mit dem Teller: Nachschlag, bis alle drei genug haben
   const ev = bis(st, () => false, 200_000);
-  const talks = typ(ev, 'talk'), end = typ(ev, 'end')[0];
+  const talks = typ(ev, 'talk');
   assert.deepEqual([talks[0].more, talks[0].tellerTotal, talks[0].strikes], [1, 5, 0]);
   const sprueche = Object.values(M['m02-tisch'].lines).flatMap(l => l.nachschlag || []);
   for (const t of talks) assert.ok(sprueche.includes(t.say), `eigener Nachschlag-Spruch: ${t.say}`);
-  assert.deepEqual([end.result, end.reason, st.teller.total], ['fail', 'teller', 10]);
-  assert.match(end.text, /Der Tisch biegt sich\. Mutter Rubbert rückt einen zweiten heran/);
+  assert.ok(talks.length >= 2 && talks.length <= 6 && st.teller.total === 4 + talks.length, `${talks.length} Portionen Nachschlag`);
+  assert.equal(st.over, false, 'die Mission wird länger, nicht verloren');
   // Viktor nimmt einen Teller mit, auf beiden Karten
   for (const layout of [0, 1]) {
     const b = start('m02-tisch', { team: ['viktor'], layout }), v = b.units[0], t = obj(b, 't');
@@ -290,14 +290,17 @@ test('Strandkorb-Krieg: ein Stapel Handtücher reicht für alle Körbe, Mutter R
     assert.equal(m.resets, 'k');
     for (const k of koerbe) assert.ok(m.patrol.some(p => Math.hypot(p[0] - k.x, p[1] - k.y) <= 1.6), `${v.id}: Runde führt an Korb ${k.x},${k.y} vorbei`);
   }
-  // Punkt sieben: Vater Rubbert läuft los und setzt sich in den Korb, dann ist es verloren
+  // Punkt sieben: Die Uhr oben zeigt, wie lange es noch geht; kurz vorher kommt Vater Rubbert
   const b = start('m02-strandkorb', { team: ['hildegard'], variant: 1 }), vater = b.enemies.find(e => e.type === 'vater-rubbert');
-  assert.deepEqual([vater.state, vater.opt.start], ['run', 180_000]);
-  lauf(b, 179_000);
-  assert.equal(b.over, false);
-  const end = typ(lauf(b, 40_000), 'end')[0];
-  assert.deepEqual([end.result, end.reason], ['fail', 'race']);
-  assert.match(end.text, /Vater Rubbert sitzt im Korb/);
+  assert.deepEqual([vater.state, vater.opt.start, b.timeLimit], ['run', 205_000, 210_000]);
+  const end = typ(lauf(b, 215_000), 'end')[0];
+  assert.deepEqual([end.result, end.reason, b.time], ['fail', 'time', 210_000]);
+  assert.match(end.text, /Punkt sieben\. Vater Rubbert sitzt im Korb/);
+  // Mutter Rubbert hat zwei Handtücher dabei, dann ist Schluss
+  const c = start('m02-strandkorb', { team: ['hildegard'] }), k0 = c.objs.find(o => o.ch === 'k' && o.x === 10), m2 = nur(c, 'mutter-rubbert')[0];
+  stelle(c, c.units[0], 36, 21);
+  for (let n = 0; n < 2; n++) { k0.count = 1; k0.done = true; posten(m2, 11, 8, 180); bis(c, ev => typ(ev, 'reset').length, 20_000); }
+  assert.equal(m2.opt.resets, null);
 });
 
 test('Fischbrötchen-Flucht: die Möwe findet Viktor ohne Sicht und holt sich das Brötchen; hinter geschlossener Kabinentür kommt sie nicht ran; ein geworfenes Brötchen lockt Posten weg', { skip: !!NUR && NUR !== 'mechanik' }, () => {
@@ -367,7 +370,7 @@ test('Kurkonzert: die Rubberts klatschen falsch (aufmerksam genau dann, wenn all
 test('Das Abschiedsessen: vier Rüther, zwei Tische aus einem Topf, Hildegard gibt Nachschlag wie die Rubberts', { skip: !!NUR && NUR !== 'mechanik' }, () => {
   const st = start('m02-abschied', { team: ['christian', 'micha', 'viktor', 'ramona'] });
   assert.equal(st.units.length, 4);
-  assert.deepEqual([st.teller.total, st.objs.filter(o => o.ch === 't').length, M['m02-abschied'].teller.max, M['m02-abschied'].teller.mitnehmen.viktor], [8, 2, 16, 2]);
+  assert.deepEqual([st.teller.total, st.objs.filter(o => o.ch === 't').length, M['m02-abschied'].teller.max, M['m02-abschied'].teller.mitnehmen.viktor], [8, 2, undefined, 2]);
   for (const v of M['m02-abschied'].layouts[0].variants) assert.deepEqual(['hildegard', 'm02-kellner', 'mutter-rubbert', 'stefan', 'vater-rubbert'].map(t => v.enemies.filter(e => e.type === t).length), [1, 2, 1, 1, 1], `${v.id}: alle Rubberts, beide Kellner und Hildegard`);
   const hilde = nur(st, 'hildegard')[0], u = st.units[0], [links, rechts] = st.objs.filter(o => o.ch === 't').sort((p, q) => p.x - q.x);
   posten(hilde, 30, 5, 270);

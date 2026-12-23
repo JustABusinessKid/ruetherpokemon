@@ -17,3 +17,5 @@ export function plan(w, h) {
 export const EVENT = { nofight: true, mirror: false, finish: 'goal' };
 // Bildpfad eines eigenen Bildes (art/jahr/m02-alaaf/a/<name>.png) für Missionsdaten und Gegnertypen
 export const A = name => `jahr/m02-alaaf/a/${name}`;
+// Auslöser für Tipps (wann.wenn): eine verschlossene Tür in der Nähe eines Rüthers
+export const anTuer = st => st.doors.find(d => d.locked && st.units.some(u => Math.hypot(u.x - d.x - 0.5, u.y - d.y - 0.5) < 4)) || null;
