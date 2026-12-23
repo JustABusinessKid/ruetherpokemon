@@ -350,23 +350,24 @@ test('Federweißer: hinter dem Fass ist der tote Winkel, davor sieht Hildegard j
   const tote = start('m09-federweisser'), u = tote.units[0], log = {}, fass = objs(tote, 'f')[0], hilde = typ(tote, 'hildegard');
   for (const e of tote.enemies) if (e !== hilde) e.calmUntil = 1e9;         // nur Hildegard zählt hier
   put(tote, u, 16, 8); u.thing = 'glas';
-  const ev = []; for (let t = 0; t < 8500; t += 50) ev.push(...tick(tote, 50, t === 0 ? [use(fass)] : []));
+  const ev = []; for (let t = 0; t < 7900; t += 50) ev.push(...tick(tote, 50, t === 0 ? [use(fass)] : []));
   assert.equal(ev.some(e => e.type === 'talk'), false, 'in der ganzen Wach-Phase nicht gesehen');
   assert.equal(fass.count, 1, 'gezapft');
   assert.ok(fass.cdUntil > 3000, 'das Fass schäumt nach');
   const vorn = start('m09-federweisser'), v = vorn.units[0], h2 = typ(vorn, 'hildegard');
   for (const e of vorn.enemies) if (e !== h2) e.calmUntil = 1e9;
-  put(vorn, v, 18, 9); v.thing = 'glas';
+  put(vorn, v, 16, 11); v.thing = 'glas';
   const e2 = []; for (let t = 0; t < 4000 && !e2.some(e => e.type === 'talk'); t += 50) e2.push(...tick(vorn, 50));
   assert.equal(e2.find(e => e.type === 'talk')?.took, 'glas');
   assert.equal(v.thing, null);
-  assert.equal(vorn.strikes, 1);
-  // Tratsch-Phase: 9 s wach, 5 s abgelenkt
+  run(vorn, {}, 30_000);
+  assert.deepEqual([vorn.thrown, vorn.over], [0, false], 'das Glas ist weg, mehr nicht');
+  // Tratsch-Phase: 8 s wach, 6 s abgelenkt
   const tr = start('m09-federweisser'), w = tr.units[0], h3 = typ(tr, 'hildegard'), lt = {};
   for (const e of tr.enemies) if (e !== h3) e.calmUntil = 1e9;
-  put(tr, w, 1, 1); run(tr, lt, 9200);
+  put(tr, w, 1, 1); run(tr, lt, 8200);
   assert.equal(h3.away, true);
-  put(tr, w, 18, 9); w.thing = 'glas'; run(tr, lt, 3000);
+  put(tr, w, 16, 11); w.thing = 'glas'; run(tr, lt, 3000);
   assert.equal(lt.talk || 0, 0, 'beim Tratschen merkt sie nichts');
 });
 
@@ -378,7 +379,7 @@ test('Kanutour: das Kanu fährt auf dem Wasser und ist schnell; wer nicht paddel
   assert.ok(Math.abs((u.x - x0) - 3 * 1.4) < 0.4, `Tempo ${(u.x - x0).toFixed(2)} statt 4,2`);
   run(st, log, 100_000);
   assert.deepEqual([st.result, st.reason], ['fail', 'race']);
-  assert.ok(st.time > 36_000 && st.time < 48_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
+  assert.ok(st.time > 46_000 && st.time < 60_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
   assert.ok(log.runnerHeld >= 1, 'auch Stefan wird aufgehalten');
   const s2 = start('m09-kanu'), v = s2.units[0], l2 = {}, strudel = objs(s2, 's')[0];
   put(s2, v, strudel.x + 1, strudel.y);

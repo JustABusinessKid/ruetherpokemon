@@ -14,6 +14,10 @@ const PLAN = [
   ['m09-duschpflicht', [undefined], 160, 8, tor],
   ['m09-fruehsport', [['viktor'], ['christian', 'micha'], undefined], 110, 6, warten],
   ['m09-kiosk', [undefined], 140, 8],
+  ['m09-weinlese', [['christian', 'micha']], 130, 8],
+  ['m09-federweisser', [undefined], 130, 7],
+  ['m09-kanu', [['viktor'], ['christian', 'micha']], 46, 3],
+  ['m09-flammen', [['viktor'], ['christian', 'micha'], undefined], 150, 13],
 ];
 for (const [id, teams, sek, max, tu] of PLAN) test(`${id}: Wer nur der Anzeige folgt, schafft jede Variante`, () => {
   const m = M[id], out = [];

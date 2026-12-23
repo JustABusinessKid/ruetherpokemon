@@ -23,7 +23,7 @@ export const GRUND = { timeMs: null, nofight: true, mirror: false, finish: 'goal
 // Bildname eines eigenen Bildes (art/jahr/m09-mosel/a/<name>.png) für Missionsdaten und Gegnertypen
 export const A = name => `jahr/m09-mosel/a/${name}`;
 // Bausteine für die Führung (Ziele, Bogen um Kreise, Leiste für Wettläufer): dieselben wie im Juli
-export { stellen, holBring, besetzt, meide, rivale, uhr, imTakt } from '../../m07-splash/a/bau.js';
+export { stellen, bereit, unvergeben, meide, rivale, imTakt } from '../../m07-splash/a/bau.js';
 // Takt { a, b }: a ms schaut jemand hin, b ms ist er abgelenkt. weg(st, rest): gerade abgelenkt, und zwar noch mindestens rest ms? leiste(): was gerade gilt
 export const pause = (T, schaut, abgelenkt) => {
   const ph = st => st.time % (T.a + T.b);

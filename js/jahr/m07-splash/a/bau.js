@@ -24,18 +24,26 @@ export const holBring = (quelle, sache, ziel, auf = (st, o) => !o.done) => st =>
   const offen = stellen(st, ziel).filter(o => auf(st, o)), traegt = st.units.filter(u => u.thing === sache).length, q = stellen(st, quelle).filter(o => !o.done);
   return st.units.flatMap(u => (u.thing === sache ? offen : [...offen.filter(o => o.free), ...(!u.thing && offen.filter(o => !o.free).length > traegt ? q : [])]).map(o => ({ ...o, wer: u.i })));
 };
+// Wer gerade nichts zu tun hat (sonst alle): Im Team zeigt die Führung zuerst denen etwas
+export const bereit = st => { const l = st.units.filter(u => !u.busy && !u.intent && !u.path.length && !u.held); return l.length ? l : st.units; };
+// Stellen, um die sich noch keiner kümmert (sonst alle)
+export const unvergeben = (st, l) => { const o = l.filter(x => !st.units.some(u => (u.intent?.obj ?? u.busy?.obj) === x.id)); return o.length ? o : l; };
 // Sitzt gerade ein Dauerparker (blocker) auf dieser Stelle?
 export const besetzt = (st, o) => st.enemies.some(e => e.opt.blocker && !e.gone && e.state !== 'ko' && Math.hypot(e.x - o.x - 0.5, e.y - o.y - 0.5) <= 1.6);
 // Leiste für einen Wettläufer (opt.runner), als mit von fuehrung(): erst, wann er losgeht (vor), dann, wie lange er noch braucht (lauf). Die Mission
 // braucht dafür meter: { label } (sonst zeigt die Ansicht keine Leiste); gefüllt wird sie nur in der Anzeige, scheitern lässt sie nichts.
 export const uhr = ms => `${Math.floor(ms / 60_000)}:${String(Math.ceil(ms % 60_000 / 1000) % 60).padStart(2, '0')}`;
+// Mehrere Läufer (typ als Liste, lauf dann als Funktion des Typs): gezeigt wird, wer zuerst da ist.
 export const rivale = (typ, vor, lauf) => ({
   leiste(st) {
-    const e = st.enemies.find(x => x.type === typ), ab = (e.opt.start || 0) - st.time, R = st.regie.rennen ??= { von: 0, rest: 0 };
-    if (ab > 0) return { text: `${vor} ${uhr(ab)}`, k: 0, low: false };
-    if (e.path.length) { R.rest = e.path.length; R.von = Math.max(R.von, R.rest); }
-    const ms = R.rest / ENEMY_TYPES[typ].speed * 1000;
-    return { text: `${lauf} ${uhr(ms)}`, k: R.von ? 1 - R.rest / R.von : 0, low: ms < 20_000 };
+    const R = st.regie.rennen ??= {}, l = [].concat(typ).flatMap(t => {
+      const e = st.enemies.find(x => x.type === t), r = R[t] ??= { von: 0, rest: 0 };
+      if (!e) return [];
+      if (e.path.length) { r.rest = e.path.length; r.von = Math.max(r.von, r.rest); }
+      return [{ t, ab: (e.opt.start || 0) - st.time, k: r.von ? 1 - r.rest / r.von : 0, ms: r.rest / ENEMY_TYPES[t].speed * 1000 }];
+    }), x = l.filter(o => o.ab <= 0).sort((a, b) => a.ms - b.ms)[0];
+    if (!x) return { text: `${vor} ${uhr(Math.min(...l.map(o => o.ab)))}`, k: 0, low: false };
+    return { text: `${typeof lauf === 'function' ? lauf(x.t) : lauf} ${uhr(x.ms)}`, k: x.k, low: x.ms < 20_000 };
   },
 });
 // Die Spur macht einen Bogen um die Kreise dieser Objekte (Zonen), so wie um Blickkegel; preis macht sie teurer als die.

@@ -2,7 +2,7 @@
 // Datenform wie js/quest/kraemer-missions.js; Karten aus dem Baukasten (bau.js). Karten- und Durchlauf-Prüfung:
 // test/jahr/m09-mosel-a-karten.test.mjs und m09-mosel-a-durchlauf.test.mjs.
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, from, GRUND, A, stellen, holBring, meide, imTakt, pause } from './bau.js';
+import { plan, from, GRUND, A, stellen, meide, imTakt, pause } from './bau.js';
 import { ZELTWIESE } from './wiese.js';
 
 // ---------- 1: Wohnwagen einparken (44×30, Christian) ----------
