@@ -7,7 +7,7 @@ render() -> (base RGBA, top RGBA); .g = Kollisionsraster (# Wand, H Moebel, W Wa
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-import noise as N, pal as P
+import noise as N, pal as P, sprites as SP
 
 T = 32
 BG = (42, 36, 30)
@@ -293,7 +293,9 @@ class Room:
         shl = Image.new("RGBA", (W, H), (0, 0, 0, 0)); s.shd = ImageDraw.Draw(shl)
         dummy = base.copy(); dd = ImageDraw.Draw(dummy)
         order = sorted(s.items)
+        rec, SP.REC = SP.REC, None                      # leute.py zaehlt nur den echten Durchlauf
         for _, _, fn in order: fn(dd, dummy)
+        SP.REC = rec
         s.shd = None
         base = Image.alpha_composite(base, shl)
         d = ImageDraw.Draw(base)

@@ -34,6 +34,7 @@ def person(d, x, y, seed, role="guest", sit=False, back=False, kid=False):
     r = N.rnd(seed)
     skin = P.SKIN[int(r.integers(0, 6))]; hair = P.HAIR[int(r.integers(0, 6))]
     cloth, pants = ROLE.get(role, (SP.SWIM[int(r.integers(0, 10))], [(70, 90, 130), (230, 220, 200), (60, 60, 66), (190, 80, 70), (240, 240, 236)][int(r.integers(0, 5))]))
+    if not SP.mensch(d, "mensch", int(x), int(y), haut=skin, haar=hair, stoff=cloth, hose=pants, rolle=role, sitzt=sit, hinten=back, kind=kid): return
     x, y = int(x), int(y); k = 0.8 if kid else 1
     w = 5 if kid else 6
     if not sit:
@@ -58,7 +59,7 @@ def who(role="guest", n=1, kid=False, back=False, dx=0.5, dy=0.8):
     def item(room, x, y, w, h, **kw):
         for i in range(n):
             px, py = (x + dx) * T + i * 13, (y + dy) * T + (i % 2) * 4
-            room.add(py, lambda d, im, px=px, py=py, i=i: (room.shadow(px - 6, py - 3, px + 6, py, 1), person(d, px, py, int(px * 3 + py * 7 + i), role, kid=kid, back=back)))
+            room.add(py, lambda d, im, px=px, py=py, i=i: (SP.PEOPLE and room.shadow(px - 6, py - 3, px + 6, py, 1), person(d, px, py, int(px * 3 + py * 7 + i), role, kid=kid, back=back)))
     return item
 
 

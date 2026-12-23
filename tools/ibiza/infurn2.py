@@ -297,8 +297,10 @@ def lounger(occ=0.5, col=(246, 246, 244), frame=(160, 162, 168), robe=True):
                 d.rectangle([a + 3, b + 3, a + 19, b + hh - 3], fill=col); d.rectangle([a + 3, b + 3, a + 19, b + 12], fill=dark(col, 0.92))
                 if N.hash2(int(a), int(b), 6) < occ:
                     r = N.rnd(int(a * 3 + b)); skin = P.SKIN[int(r.integers(0, 6))]
-                    d.rectangle([a + 5, b + 16, a + 17, b + hh - 6], fill=(252, 252, 252) if robe else SP.SWIM[int(r.integers(0, 10))], outline=(190, 190, 190))
-                    d.rectangle([a + 7, b + 6, a + 15, b + 15], fill=skin, outline=INK); d.rectangle([a + 7, b + 5, a + 15, b + 8], fill=P.HAIR[int(r.integers(0, 6))])
+                    stoff = (252, 252, 252) if robe else SP.SWIM[int(r.integers(0, 10))]; haar = P.HAIR[int(r.integers(0, 6))]
+                    if not SP.mensch(d, "ruht", a + 11, b + hh / 2, haut=skin, stoff=stoff, haar=haar, maske=robe, h=hh): return
+                    d.rectangle([a + 5, b + 16, a + 17, b + hh - 6], fill=stoff, outline=(190, 190, 190))
+                    d.rectangle([a + 7, b + 6, a + 15, b + 15], fill=skin, outline=INK); d.rectangle([a + 7, b + 5, a + 15, b + 8], fill=haar)
                     if robe: d.rectangle([a + 8, b + 10, a + 14, b + 11], fill=(120, 200, 120))
             room.add(b + hh, draw)
     return item
@@ -314,9 +316,9 @@ def massage():
             room.shadow(a, b + 6, a + w * T - 8, b + hh)
             box(d, a, b + 8, a + w * T - 8, b + hh, 8, (150, 154, 162), (104, 64, 40))
             d.rectangle([a + 3, b + 2, a + w * T - 11, b + hh - 12], fill=(252, 252, 252)); d.ellipse([a + w * T / 2 - 9, b + 2, a + w * T / 2 + 1, b + 10], fill=(226, 230, 234))
-            if (x + y) % 2 == 0:
+            if (x + y) % 2 == 0 and SP.mensch(d, "massage", a + w * T / 2 - 4, b + hh / 2, haut=P.SKIN[(x + y) % 4], stoff=(252, 252, 252), haar=P.HAIR[(x + y) % 6], w=w * T, h=hh):
                 d.rectangle([a + 6, b + 12, a + w * T - 14, b + hh - 14], fill=P.SKIN[(x + y) % 4], outline=INK); d.rectangle([a + 6, b + hh - 26, a + w * T - 14, b + hh - 14], fill=(252, 252, 252), outline=(190, 190, 190))
-                person(d, a + w * T - 2, b + hh - 4, x * 7 + y, "spa")
+            if (x + y) % 2 == 0: person(d, a + w * T - 2, b + hh - 4, x * 7 + y, "spa")
         room.add(y * T + h * T - 4, draw)
     return item
 
@@ -398,7 +400,7 @@ def gym(kind="tread"):
                     d.rectangle([a + 9, b + 12, a + 23, b + hh - 4], fill=(70, 74, 82), outline=INK); d.rectangle([a + 11, b + 14, a + 21, b + hh - 8], fill=(150, 40, 46))
                     d.line([(a + 1, b + 16), (a + 31, b + 16)], fill=(190, 194, 200), width=2)
                     for q in (a + 1, a + 27): d.rectangle([q, b + 10, q + 4, b + 22], fill=(26, 26, 30))
-                    if N.hash2(a, b, 5) < 0.5: d.rectangle([a + 12, b + 20, a + 20, b + hh - 10], fill=SP.SWIM[(a + b) % 10]); d.rectangle([a + 13, b + 13, a + 19, b + 19], fill=P.SKIN[(a // 32) % 4], outline=INK)
+                    if N.hash2(a, b, 5) < 0.5 and SP.mensch(d, "drueckt", a + 16, b + hh / 2, haut=P.SKIN[(a // 32) % 4], stoff=SP.SWIM[(a + b) % 10], h=hh): d.rectangle([a + 12, b + 20, a + 20, b + hh - 10], fill=SP.SWIM[(a + b) % 10]); d.rectangle([a + 13, b + 13, a + 19, b + 19], fill=P.SKIN[(a // 32) % 4], outline=INK)
                 elif kind == "mat":
                     ww = w * T
                     d.rounded_rectangle([a + 3, b + 6, a + ww - 3, b + hh - 6], 3, fill=[(120, 90, 180), (60, 160, 150), (230, 120, 90)][(x + y) % 3], outline=INK)
@@ -500,7 +502,7 @@ def kids(kind="ballpit"):
             elif kind == "crib":
                 room.shadow(a + 3, b + 8, c - 3, e - 2); d.rectangle([a + 3, b + 4, c - 3, e - 2], fill=(250, 250, 250), outline=INK); d.rectangle([a + 6, b + 7, c - 6, e - 5], fill=(190, 226, 240))
                 for q in range(int(a) + 5, int(c) - 3, 5): d.line([(q, e - 10), (q, e - 2)], fill=(214, 214, 214))
-                d.ellipse([a + 9, b + 9, a + 17, b + 17], fill=P.SKIN[0], outline=INK)
+                if SP.mensch(d, "baby", a + 13, b + 13, haut=P.SKIN[0]): d.ellipse([a + 9, b + 9, a + 17, b + 17], fill=P.SKIN[0], outline=INK)
             elif kind == "blocks":
                 for i, (qx, qy, cc) in enumerate(((a + 4, b + 16, P.RED), (a + 14, b + 18, P.BLUE), (a + 9, b + 8, P.YELLOW), (a + 20, b + 10, (96, 196, 130)))):
                     d.rectangle([qx, qy, qx + 9, qy + 9], fill=cc, outline=INK); d.line([(qx + 1, qy + 1), (qx + 7, qy + 1)], fill=lite(cc, 50))

@@ -180,12 +180,19 @@ def bed(d, x, y, ang, seed, frame=(168, 150, 128), mat=(232, 220, 196), person=N
         lying(d, x, y, ang, *person)
 
 
-PEOPLE = True        # v30: False = menschenleer zeichnen (Grundbild der Karte; die Menschen kommen in die Ebene ppl, export._block)
+PEOPLE = True        # v32: False = menschenleer zeichnen (so backt export.py aussen und innen; die Menschen zeichnet das Spiel, leute.py)
+REC = None           # leute.py: fn(d, art, x, y, angaben) sammelt jede Person, statt sie zu zeichnen
+
+
+def mensch(d, art, x, y, **k):
+    """Fragt jede Stelle, die einen Menschen malt: True = jetzt malen. Wer eine neue solche Stelle baut, muss hier durch, sonst sitzt der Gast fest im Bild."""
+    if REC: REC(d, art, x, y, k)
+    return PEOPLE and not REC
 
 
 def lying(d, x, y, ang, skin, cloth, hair=None, big=False):
-    if not PEOPLE: return
     """Liegende Person, Kopf bei +x."""
+    if not mensch(d, "liegt", x, y, ang=ang, haut=skin, stoff=cloth, haar=hair, big=big): return
     w = 2.6 if big else 2.0
     d.polygon(rot_poly([(-10, -w + 0.4), (-2, -w), (5, -w - 0.3), (5, w + 0.3), (-2, w), (-10, w - 0.4)], ang, x, y), fill=skin)
     d.polygon(rot_poly([(-3.5, -w), (0.5, -w), (0.5, w), (-3.5, w)], ang, x, y), fill=cloth)
@@ -252,12 +259,12 @@ def table(d, x, y, seed, r=6, chairs=4, top=(246, 240, 226), chair=(92, 84, 72),
 
 
 def person(d, x, y, seed, skin=None, cloth=None, hair=None, hat=None):
-    if not PEOPLE: return
     """Stehende Person in Schraegsicht, Fuesse bei (x, y), 8 x 15 px."""
     rng = N.rnd(seed)
     skin = skin or P.SKIN[int(rng.integers(0, len(P.SKIN)))]
     cloth = cloth or SWIM[int(rng.integers(0, len(SWIM)))]
     hair = hair or P.HAIR[int(rng.integers(0, len(P.HAIR)))]
+    if not mensch(d, "steht", x, y, haut=skin, stoff=cloth, haar=hair, hut=hat): return
     x, y = int(round(x)), int(round(y))
     d.rectangle([x - 2, y - 5, x - 1, y], fill=skin); d.rectangle([x + 1, y - 5, x + 2, y], fill=skin)     # Beine
     d.rectangle([x - 3, y - 11, x + 3, y - 5], fill=cloth, outline=P.INK)                                  # Rumpf

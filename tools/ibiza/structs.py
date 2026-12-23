@@ -239,9 +239,10 @@ def stage_base(im, d, p, x, y):
             t = -math.pi / 2 - span / 2 + span * (i + 0.5) / n
             cx, cy = R([(math.cos(t) * rr, math.sin(t) * rr)], a, x, y)[0]
             d.rectangle([cx - 2, cy - 2, cx + 2, cy + 2], fill=(34, 36, 42), outline=P.INK)
-            if SP.PEOPLE and N.hash2(int(cx + p["x"]), int(cy + p["y"]), row) < p.get("crowd", 0.35):
-                d.rectangle([cx - 2, cy - 5, cx + 2, cy - 1], fill=SP.SWIM[int(N.hash2(int(cx), int(cy), 9) * 10) % 10])
-                d.rectangle([cx - 1, cy - 8, cx + 1, cy - 6], fill=P.SKIN[int(N.hash2(int(cx), int(cy), 8) * 6) % 6])
+            if N.hash2(int(i), int(row), 41) < p.get("crowd", 0.35):          # v32: nach Reihe und Stuhl, nicht nach der Lage im Fenster
+                stoff, haut = SP.SWIM[int(N.hash2(int(i), int(row), 9) * 10) % 10], P.SKIN[int(N.hash2(int(i), int(row), 8) * 6) % 6]
+                if SP.mensch(d, "publikum", cx, cy, haut=haut, stoff=stoff):
+                    d.rectangle([cx - 2, cy - 5, cx + 2, cy - 1], fill=stoff); d.rectangle([cx - 1, cy - 8, cx + 1, cy - 6], fill=haut)
         rr += 9; row += 1
     # Podium
     rect(d, x, y, a, -r0 * 1.5, -6, r0 * 1.5, r0 * 0.9, fill=(52, 46, 44), outline=P.INK)
@@ -578,11 +579,11 @@ reg("crates", crates, shadow=lambda d, p, x, y: d.rectangle([x - 8, y - 5, x + 1
 
 
 def swimmer(im, d, p, x, y):
-    if not SP.PEOPLE: return
     rng = N.rnd(p.get("seed", 1))
     skin = P.SKIN[int(rng.integers(0, 6))]; hair = P.HAIR[int(rng.integers(0, 6))]
-    if p.get("ring"):       # Schwimmreifen
-        c = [P.PINK, P.YELLOW, P.RED, P.TEAL][int(rng.integers(0, 4))]
+    c = [P.PINK, P.YELLOW, P.RED, P.TEAL][int(rng.integers(0, 4))] if p.get("ring") else None
+    if not SP.mensch(d, "schwimmt", x, y, haut=skin, haar=hair, stoff=c, ring=bool(c)): return
+    if c:       # Schwimmreifen
         d.ellipse([x - 7, y - 5, x + 7, y + 5], fill=c, outline=dark(c, 0.7)); d.ellipse([x - 3, y - 2, x + 3, y + 2], fill=P.O2)
         d.rectangle([x - 2, y - 5, x + 2, y - 1], fill=skin, outline=(120, 80, 60)); d.rectangle([x - 2, y - 6, x + 2, y - 5], fill=hair)
         return
