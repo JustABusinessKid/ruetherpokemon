@@ -19,7 +19,7 @@ export const GEFOLGE = { 'iw-kegler': null, 'iw-busgast': null, 'iw-dame': 'kuch
 const CLOSER = new Set(['iw-closer', 'iw-einlass']), RUHIG = new Set(['patrol', 'suspicious', 'investigate', 'distracted']);
 const ZEIT = { 1: 2.4, 2: 1.4 }; // allein oder zu zweit läuft die Uhr der Unterschriften langsamer
 export const LEUTE = 12, LOCKER = 9, MEGA = 7, KOEDER = 7;
-const BUEHNE = [[5, 5, 5000, 90], [11, 5, 5000, 90]], KAMERA = { a: 7000, b: 5500, dir: 270 }, M_TEMPO = 2.35, KETTE = 2.8;
+const BUEHNE = [[5, 5, 5000, 90], [11, 5, 5000, 90]], KAMERA = { a: 7000, b: 5500, dir: 270 }, M_TEMPO = 2, KETTE = 2.8;
 const AN = 2.3, AB = 5.5, GEDULD = 2500, BERATEN = 5000, GREIF = 800;
 const imSaal = (x, y) => x < 16 && y < 15; // wer auf der Türschwelle steht (Reihe 13 und 14), ist drin
 export const gefolgeVon = (st, u) => st.enemies.filter(e => e.fg?.chef === u.i && !e.fg.da);
@@ -74,7 +74,7 @@ const regie = {
     const S = start(st, () => { const mehr = ZEIT[st.units.length] || 1; st.oven.ms *= mehr; st.oven.until *= mehr; for (const e of st.enemies) if (e.type in GEFOLGE) e.opt = { ...e.opt, ansprechbar: true }, e.fg = { chef: null, heim: { x: Math.floor(e.x), y: Math.floor(e.y) }, weg: 0, seh: 0, bis: 0, da: false, ko: 0, neu: 0 }; return { reihe: [], platz: 0, plan: [], satt: {} }; });
     for (const u of st.units) if (u.thing && !leuteFuer(st, u.thing)) u.thing = null; // keiner mehr da, der Kuchen oder Bier will: aufgegessen, Hände frei
     for (const u of st.units) u.slowK = gefolgeVon(st, u).length ? 0.85 : 1; // mit Gefolge so, dass alle mitkommen
-    for (const e of st.enemies) if (e.state === 'talk') S.satt[e.i] = e.type === 'christian' ? 1e9 : st.time + 20_000;
+    for (const e of st.enemies) if (e.state === 'talk') S.satt[e.i] = e.type === 'christian' ? 1e9 : st.time + 40_000;
     nachschub(st, ev);
     const pult = st.objs.find(o => o.ch === 'm');
     if (!S.voll && st.brought >= LEUTE) { S.voll = true; melde(ev, 'Zwölf sitzen. Einer ans Rednerpult: Schaut Moshe zur Leinwand, ist der Weg frei.'); }
@@ -151,7 +151,8 @@ function mosheZieht(st, S, m, dt, ev, K) {
     if (m.path.length) K.walk(m, M_TEMPO, dt);
     return true;
   }
-  if (K.dist(u, m) < 1.25) { S.hat[u.i] = st.time + 16_000; K.confront(st, m, u, ev); return true; }
+  if (K.dist(u, m) < 1.25 && S.hat[u.i] > st.time) { m.path = []; return true; } // hat schon unterschrieben: bleibt Köder, aber in Ruhe
+  if (K.dist(u, m) < 1.25) { S.hat[u.i] = st.time + 30_000; K.confront(st, m, u, ev); return true; }
   if (st.time >= S.wo) { S.wo = st.time + 300; m.path = K.pathTo(st, m, Math.floor(u.x), Math.floor(u.y)) || []; }
   if (m.path.length) K.walk(m, M_TEMPO, dt);
   return true;
@@ -162,7 +163,7 @@ const STIFTE = { art: A('stifte'), ms: 3500, quiet: true, oven: true, n: 1, done
 export const masterclass = buehne('kongress', {
   ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, ohneUhr: 'Uhr läuft', caughtMs: 4500, regie: ansage(regie, zeigt),
   labels: [[9, 14.9, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
-  oven: { ms: 330_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
+  oven: { ms: 400_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
   objective: { type: 'bring', thing: 'gast', n: LEUTE + 1, label: 'Saal füllen, dann ans Pult', art: A('gast') },
   texts: {
     success: '„Liebe Teilnehmer: Das Mittagessen ist da, und es geht auf Moshe.“ Zwölf Leute stehen auf, dann der ganze Saal. Der Kegelclub fragt nach der Bahn, die Damen wickeln den Kuchen in die Verträge, die Engländer singen. Moshe steht vor leeren Stühlen und zählt. Es sind wieder zwölf Plätze frei. Die Anzeige läuft weiter: „Nächste Masterclass im September.“',
