@@ -186,7 +186,7 @@ export const BRIEFING = {
     ] },
   'iw-abreise-1': {
     intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf. Ein Koffer für fünf Rüthers, und zurück ist es 70 Prozent mehr als auf der Hinreise.',
-    hint: 'Pack den Koffer auf 170 Prozent und bekomm ihn zu.',
+    hint: 'Pack den Koffer auf 168 Prozent und bekomm ihn zu.',
     tipps: [
       R('packen', 'Alles aufsammeln und zum Koffer bringen. Er fasst hundert Prozent. Das ist sein Standpunkt.', { ab: 1200 }),
       R('sitzen', 'Jeder, der danebensteht, setzt sich drauf und drückt 14 Prozent mehr hinein. Zu fünft sind das 70.', { getan: 'ABMTQ12345' }),
