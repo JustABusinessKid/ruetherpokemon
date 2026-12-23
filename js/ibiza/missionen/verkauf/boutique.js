@@ -9,6 +9,7 @@
 // Regeln und Bild über den Haken mission.regie (js/quest/engine.js, js/quest/view.js): regeln und bild unten, zusammengesetzt in der Mission.
 import { buehne } from '../buehne.js';
 import { A } from './strand.js';
+import { ansage, bei, nah } from '../ansage.js';
 
 export const ZUG = { max: 12, maxSeil: 18, abstand: 0.85, frei: 3, chaos: 0.08, chaosMax: 5, chaosSeil: 0.055, aufgeraeumt: 0.3, trink: 6, trinkgeld: 0.2, maitaAb: 3, maitaRuhe: 14_000, maitaSeil: 30_000, stolper: 3500, geduld: 1300, schwer: 0.018, beraten: 18_000,
   folgt: 4.5, sieht: 900, pfiff: 9000, nah: 1.3, seilAb: 8, kasseAb: 15, reisst: 3, gefangen: 9000, gefangenMaita: 16_000, bon: 7000 };
@@ -131,6 +132,7 @@ export const regeln = {
   start(st, E) {
     st.zug = { tueten: [], spur: [{ x: ram(st).x, y: ram(st).y }], nr: 0, fertig: 0, hier: 0, trotz: 0, drueber: false, zahlt: false, rund: null, fange: null, fang: false };
     for (const o of st.objs) if (REGALE[o.ch]) o.regal = true;
+    st.zug.E = E;
     abschnitt(st, 0, [], E);
     E.updateObjective(st);
   },
@@ -335,7 +337,6 @@ function schlinge(st, ev, E) {
       st.meter = Math.max(0, st.meter - (st1.length > 1 ? 0.3 : 0.05));
       melde(ev, 'paket', E.mid(st1[0]), { unit: u.i, n: st1.length, sagt: PAKET[S.fertig % PAKET.length] });
       schaffe(st, st1.length, ev, E);
-      if (A.heim && jetzt(st) === A && st.objs.filter(o => o.staender && !o.weg).length <= A.heim.rest) schickeHeim(st, A.heim.wer, ev, E); // zum Schluss wird es ruhiger, sonst reißt der volle Zug am letzten Ständer immer wieder
       return;
     }
     if (A.art === 'laden' && !q.count && !u.held && KASSE.ecken.every(([x, y]) => drin(p, x, y))) {
@@ -350,6 +351,37 @@ const PAKET = ['Einmal rum, mit Schleife. Nehm ich.', 'Den Ständer auch. Woran 
 const ABGABE = {
   C: ['Moment, ich rechne das kurz in Bitcoin um. Setz dich.', 'Das wären 0,02 Bitcoin gewesen. Weißt du, was die 2030 wert sind?', 'Ich trag das hoch. Als Vice President. Von Tüten.'],
   V: ['Tragen ist Sport. Nach Sport muss man nicht duschen, wenn man schon vorher nicht geduscht hat.', 'Ist da Parfüm drin? Dann trag ich mit gestrecktem Arm.', 'Zimmer 3102. Ich nehm die Treppe. Aus Prinzip.'],
+};
+// ---------- Führung ----------
+// Was jetzt dran ist, je Abschnitt. Gezeigt wird zuerst, was sie erreicht, ohne in den eigenen Zug zu laufen; liegt er überall im Weg, erst strecken
+const STRECKEN = [[7, 8], [12, 11], [15, 11], [16, 8], [12, 5], [7, 5]].map(([x, y]) => ({ x, y }));
+const zeigt = st => {
+  const S = zug(st), A = jetzt(st), u = ram(st), n = S.tueten.length, R = st.objs.filter(o => o.regal && o.vorrat > 0 && !(o.staender && !o.weg)), C = st.objs.find(o => o.ch === 'C'), V = st.objs.find(o => o.ch === 'V');
+  const da = l => { const w = l.filter(o => !((o.wegBis || 0) > st.time + 1500)); return w.length ? w : l; }, weg = o => S.E.pathTo(st, u, Math.floor(o.x), Math.floor(o.y), S.E.REACH);
+  const zu = (l, wort) => {
+    const frei = nah(st, u, l).find(o => { const p = weg(o); return p && !kreuzt(st, u, p); });
+    if (frei) return { text: wort(frei), zu: [frei] };
+    const s = l.length && STRECKEN.filter(o => Math.hypot(o.x - u.x, o.y - u.y) > 2.5).find(o => { const p = weg(o); return p && !kreuzt(st, u, p); });
+    return s ? { text: 'Tüten im Weg: erst den Zug strecken', zu: [s] } : { text: l.length ? wort(l[0]) : 'Kurz warten', zu: l.slice(0, 1) };
+  };
+  const name = o => st.legend[o.ch].name, kauf = l => zu(l, o => `Einkaufen: ${name(o)}`), ab = l => zu(da(l), o => `Tüten abgeben: ${o.ch === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`);
+  if (S.zahlt) return { text: 'Stillhalten: Der Bon druckt' };
+  if (A.art === 'ziehen') return n >= 5 || (!R.length && n) ? ab([C, V]) : kauf(R);
+  if (A.art === 'sortiert') { // eine Farbe nach der anderen
+    const von = f => R.filter(o => REGALE[o.ch][2] === f), f = S.tueten.at(-1)?.fuer || (von('C').length ? 'C' : 'V'), farbe = f === 'C' ? 'Rosa' : 'Türkis';
+    return n >= 4 || !von(f).length ? zu([f === 'C' ? C : V], () => `${farbe} abgeben: ${f === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`) : zu(von(f), o => `Nur ${farbe} kaufen: ${name(o)}`);
+  }
+  if (A.art === 'fuehrung') {
+    const g = S.tueten.filter(istGast).length, wer = st.enemies.filter(e => TOURIST.has(e.type) && e.state !== 'ko');
+    if (g >= 2 || (n && !wer.length && !R.length) || n >= 8) return zu([C], () => (g ? 'Touristen zum Bus: Christian, Haupttür' : 'Tüten abgeben: Christian, Haupttür'));
+    return n < 2 && R.length || !wer.length ? kauf(R) : { text: 'Tourist einsammeln: vorbeilaufen', zu: nah(st, u, wer).slice(0, 1).map(e => bei(e, { art: ENEMY(e) })) };
+  }
+  if (A.art === 'lasso') {
+    const offen = st.objs.filter(o => o.staender && !o.weg), f = !offen.length && st.enemies.find(e => e.type === A.fang);
+    if (n < Z.seilAb + 1 && R.length) return kauf(R);
+    return f ? { text: f.path.length ? 'Warten, bis die Reiseleiterin steht' : 'Einwickeln: Reiseleiterin antippen', zu: f.path.length ? [] : [bei(f, { art: ENEMY(f) })] } : zu(offen, o => `Einwickeln: ${name(o)} antippen`);
+  }
+  return n < Z.kasseAb + 1 && R.length ? kauf(R) : zu(st.objs.filter(o => o.ch === 'q'), () => 'Einwickeln: Kasse antippen');
 };
 // ---------- Anzeige ----------
 const TUETE = ['tuete-a', 'tuete-b', 'tuete-c'];
@@ -473,7 +505,7 @@ export const enemies = {
 const REG = ch => ({ art: A(REGALE[ch][0]), name: REGALE[ch][1], ms: 1000, quiet: true, n: 99 });
 export const credits = buehne('shop', {
   id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 720_000, zoom: 1, zoomGenau: 0.75, unitScale: 1.2,
-  regie: { ...regeln, ...bild }, meter: { label: 'Chaos im Laden', decay: 0.005 },
+  regie: ansage({ ...regeln, ...bild }, zeigt), meter: { label: 'Chaos im Laden', decay: 0.005 },
   // Dauer kürzer als Abklingzeit: Bestechen und M&Ms sind eine Atempause, kein Dauerzustand
   faehigkeiten: {
     mms: { ms: 8000, cd: 26_000, texts: ['Köder an einen Punkt. Der Nächste, der vorbeikommt, isst und steht 8 s still. Maita auch.', 'Wurf bis 6 Kacheln.', 'Familienpackung: reicht für zwei.'] },
@@ -536,9 +568,8 @@ export const credits = buehne('shop', {
           { type: 'iw-tourist', at: [4, 8], dir: 0, patrol: [[4, 8, 3500, 0], [4, 5, 3500, 90]] },
           { type: 'iw-tourist', at: [17, 6], dir: 180, patrol: [[17, 6, 3500, 180], [15, 6, 3500, 90]] },
         ] },
-      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Die Reiseleiterin nimmt sie auch, die kann organisieren: antippen, wenn sie stehen bleibt.', fang: 'iw-reiseleiterin', heim: { rest: 2, wer: ['iw-kundin'] }, wege: { 'iw-reiseleiterin': [[7, 10, 6000], [12, 9, 6000]] },
-        leute: [{ type: 'iw-kundin', at: [2, 8], dir: 0, patrol: [[2, 8, 2500, 0], [16, 8, 2500, 270], [15, 5, 2500, 180]] }] },
-      { art: 'laden', regale: 'abfgho', gehen: ['iw-kundin'], sagt: 'Siesta, die Kundschaft geht. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
+      { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Der Bus ist voll, jetzt die Ständer! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Die Reiseleiterin nimmt sie auch, die kann organisieren: antippen, wenn sie stehen bleibt.', fang: 'iw-reiseleiterin', wege: { 'iw-reiseleiterin': [[12, 9, 25_000], [7, 10, 25_000]] } },
+      { art: 'laden', regale: 'abfgho', gehen: ['iw-reiseleiterin'], wege: { 'iw-verkaeuferin': [[3, 13, 20_000], [6, 11, 3000]] }, sagt: 'Der Bus fährt, die Reiseleiterin muss mit. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
     ],
   }],
 });

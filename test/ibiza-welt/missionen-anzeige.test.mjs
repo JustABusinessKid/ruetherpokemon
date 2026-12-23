@@ -9,7 +9,7 @@ import { TU } from './missionen-anzeige-tu.mjs';
 
 const GRENZEN = { // id: [Sekunden, erwischt]
   'iw-buffet': [330, 11], 'iw-hose-karte': [90, 3], 'iw-hose-flur': [130, 3], 'iw-hose-trocken': [150, 2], 'iw-bier': [230, 0],
-  'iw-liegenkrieg': [240, 14], 'iw-sauna': [170, 9], 'iw-masterclass': [200, 10], 'iw-strandverkauf': [360, 12],
+  'iw-liegenkrieg': [240, 14], 'iw-sauna': [170, 9], 'iw-masterclass': [200, 10], 'iw-strandverkauf': [360, 12], 'iw-credits': [330, 10],
 };
 for (const [id, [sek, mal]] of Object.entries(GRENZEN)) {
   const m = EVENT_BY_ID[id];

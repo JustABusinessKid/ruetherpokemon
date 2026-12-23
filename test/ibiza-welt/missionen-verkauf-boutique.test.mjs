@@ -227,8 +227,8 @@ for (const v of ['vormittag', 'bus']) test(`Unlimited Credits „${v}“: der Bo
   }
   console.log(`  ${v}: ${out.join('\n    ')}`);
 });
-test('Unlimited Credits: Wer auf niemanden achtet, bekommt in mindestens jedem zweiten Lauf Hausverbot', () => {
+test('Unlimited Credits: Wer auf niemanden achtet, bekommt in jedem dritten Lauf Hausverbot (seit der Führung ist der Schluss leichter)', () => {
   const out = [];
   for (const v of ['vormittag', 'bus']) for (const s of [1, 7, 11]) { const { st, log } = bot(v, s, 9, true); out.push(`${v} ${st.result} ${st.reason} ${st.objective.done} ${Math.round(st.time / 1000)} ${log.filter(e => e.was === 'um').map(e => e.n).join('+')}`); }
-  if (process.env.LOCKER) console.log(out.join('\n')); else assert.ok(out.filter(x => /fail/.test(x)).length >= 3, out.join('\n'));
+  if (process.env.LOCKER) console.log(out.join('\n')); else assert.ok(out.filter(x => /fail/.test(x)).length >= 2, out.join('\n'));
 });
