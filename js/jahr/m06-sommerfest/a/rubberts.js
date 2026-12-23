@@ -23,7 +23,9 @@ export default {
       const nah = o => st.enemies.some(e => Math.hypot(e.x - o.x, e.y - o.y) < 5), hand = st.units.filter(u => u.thing === 'fisch' && !u.down), leer = st.units.filter(u => !u.thing && !u.down);
       const ab = st.objs.filter(o => o.kind === 'obj' && WO[o.ch] && (o.count || 0) < st.legend[o.ch].n && o.cdUntil <= st.time), gut = ab.filter(o => !nah(o));
       const weg = hand.filter(u => u.intent?.obj == null && !u.busy).flatMap(u => (gut.length ? gut : ab).map(o => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, wer: u.i, text: `Fisch weg: ${WO[o.ch]}` })));
-      if (weg.length || st.teller.left <= hand.length) return weg;
+      // Schon unterwegs: Text und Spur bleiben stehen, bis die Portion weg ist
+      const dran = st.units.map(u => ({ u, o: st.objs[u.intent?.obj ?? u.busy?.obj] })).filter(({ o }) => WO[o?.ch]).map(({ u, o }) => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, wer: u.i, text: `Fisch weg: ${WO[o.ch]}` }));
+      if (weg.length || st.teller.left <= hand.length) return weg.length ? weg : dran;
       const tk = st.mission.takt, rest = tk.a + tk.b - st.time % (tk.a + tk.b), jetzt = st.taktB && rest > 2500;
       return leer.filter(u => u.intent?.obj == null && !u.busy).flatMap(u => (jetzt
         ? st.objs.filter(o => o.ch === 't').map(o => ({ x: o.x, y: o.y, ch: 't', id: o.id, wer: u.i, text: 'Jetzt! Portion nehmen, Tafel' }))

@@ -160,8 +160,9 @@ export function dran(st, ziele, wer = {}, darf = null) {
     return D.kind !== 'search' ? l.filter(o => (o.count || 0) < zahl(D)) : treffer.length ? treffer : l.some(o => o.count) ? [] : l.filter(o => !o.open);
   };
   const paare = (l, us) => l.flatMap(o => us.filter(u => !darf || darf(st, o.ch, u)).map(u => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, wer: u.i, warten: o.cdUntil > st.time })));
-  const listen = [];
+  const listen = [], kette = new Set();
   const plane = (ch, noch) => {
+    kette.add(ch);
     const D = st.legend[ch], l = offen(ch), frei = D.needs && l.some(o => o.free), traeger = D.needs && !frei ? da.filter(u => u.thing === D.needs) : null;
     if (!l.length || noch <= 0) return;
     if (!traeger) { const lieb = leer.filter(u => u.id === wer[ch]); listen.push(paare(l, lieb.length ? lieb : leer)); return; }
@@ -169,8 +170,9 @@ export function dran(st, ziele, wer = {}, darf = null) {
     if (noch > traeger.length) plane(Object.keys(st.legend).find(c => st.legend[c].gives === D.needs), noch - traeger.length);
   };
   for (const ch of ziele) plane(ch, offen(ch).reduce((n, o) => n + zahl(st.legend[ch]) - (o.count || 0), 0));
-  const los = listen.map(l => l.filter(z => !z.warten && !st.units.some(u => hin(u) === z.id))).find(l => l.length);
-  return los || listen.find(l => l.length) || [];
+  const frei = listen.map(l => l.filter(z => !st.units.some(u => hin(u) === z.id))), los = frei.map(l => l.filter(z => !z.warten)).find(l => l.length) || frei.find(l => l.length);
+  // sonst: wer schon dran ist, damit Text und Spur stehen bleiben, bis es erledigt ist
+  return los || da.map(u => ({ u, o: st.objs[hin(u)] })).filter(q => q.o && kette.has(q.o.ch)).map(({ u, o }) => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, wer: u.i }));
 }
 // Die Führung dazu: ein Schritt, dessen Ziel und Text aus dem Stand kommen. texte = { Zeichen: 'was: wo' | (st, ziel) => Text }, im Team steht der Name davor.
 // ziele(st) statt des Ziel-Zeichens, sonst(st) = Text, solange nichts zu zeigen ist. Wege und Spur machen einen Bogen um Blickkegel, knarzende Felder (k) und Zonen.
