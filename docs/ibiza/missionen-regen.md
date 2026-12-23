@@ -72,3 +72,14 @@ der Rezeption, Siegerpodest auf der Bühne, Rückblick am Glasdach.
 
 `intro` und `hint` stehen nicht mehr an der Mission, sondern mit den Regeln (`tipps`) in `js/ibiza/missionen/briefing.js` (nur ein eigenes `intro` je Variante bleibt in `over`).
 Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.
+
+## Nachtrag 23.12.2026: Verständlich
+
+Führung aller Missionen: `missionen-fuehrung.md`. Geänderte Regeln (gehen den Angaben oben vor):
+
+- **Land unter:** Strömung und Zufluss schwächer (0,06 / 0,055), `rueckseite` mit einem Wischer weniger. Wer festgequatscht hat, hat 90 s genug.
+- **Rafting:** Oben steht „Runde n von 4, Tor n von m“. Gegner langsamer (1,95 / 1,85).
+- **Abreise 1:** Erst die Stücke, die nicht genau 14 haben. Wasser steigt mit 0,09. Briefing und Anzeige sagen beide 168 Prozent.
+- **Abreise 2:** Einer läuft Bier, Portier, Schranke; die anderen tragen den Koffer schon zum Bus und zum Lieferhof.
+- **Abreise 3:** Die Ansage nennt, wer welchen Hebel hält. Vier Kisten statt sechs, eine Falle weniger.
+- **Abreise 4:** Koffer, dann Schnaps und Feuer (höchstens zwei Leute) neben den Handtüchern, dann aufs Landekreuz.
