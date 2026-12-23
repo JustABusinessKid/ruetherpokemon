@@ -1,5 +1,5 @@
 // „Liegen-Krieg“ am Pool Palace (Außenkarte, bis zu drei Rüther). Acht umkämpfte Liegen: Wer die Mehrheit (fünf) HALTEN ms lang hält, während der
-// Poolboy herumgeht und aufschreibt, hat gewonnen; nach vier Minuten zählt er so oder so durch. Eigene Mechanik:
+// Poolboy herumgeht und aufschreibt, hat gewonnen; nach sechs Minuten zählt er so oder so durch. Eigene Mechanik:
 //   Tauschen: eigenes Handtuch hin, fremdes in die Hand. Herumlaufen darf jeder; auffällig ist nur, wer gerade tauscht oder ein fremdes
 //   Handtuch trägt, und nur für die, denen es gehört (WEM); der Poolboy achtet nur aufs Tragen. Erwischt = ihr Handtuch liegt wieder auf der Liege.
 //   Das fremde Handtuch ist die Ablenkung: geworfen läuft sein Besitzer hinterher. Am Handtuchwagen wird daraus ein frisches eigenes.
@@ -61,7 +61,7 @@ const regie = {
     nachschub(st, ev);
     for (const e of st.enemies) if (S.bier[e.i] >= BIER_VOLL && e.state === 'patrol') { e.state = 'sleep'; sagt(ev, e, 'Zzz … Football …'); }
     st.enemies.forEach((e, i) => {
-      if (e.state === 'talk') S.satt[i] = st.time + (WEM[e.type] ? 30_000 : 1e9); // wer gerade geschimpft hat, hat eine Weile genug; der Animateur macht es nur einmal
+      if (e.state === 'talk') S.satt[i] = st.time + (WEM[e.type] ? 60_000 : 1e9); // wer gerade geschimpft hat, hat eine Weile genug; der Animateur macht es nur einmal
       const legt = st.variant.enemies[i]?.resets; // wer nachgelegt hat, holt erst ein neues Handtuch: so lange legt er nichts nach
       if (!legt) return;
       if (e.task?.kind === 'reset') S.legt[i] = st.time + (st.variant.enemies[i].bar ? st.mission.nachlegen * 0.3 : st.mission.nachlegen * (WENIGE[st.units.length] || 1)); else e.opt.resets = st.time < S.legt[i] ? null : legt;
@@ -111,7 +111,7 @@ const BARLEUTE = [1, 2, 3].map(k => ({ type: 'iw-tuchtrupp', at: [50 + k, 117], 
 
 export const liegenkrieg = buehne('out', {
   ...BASIS, id: 'iw-liegenkrieg', name: 'Liegen-Krieg', place: 'Pool Palace', life: OUT.life, labels: [[58.9, 108.2, 'Stammplatz'], [47.6, 118.4, 'Bossa']],
-  timeMs: 240_000, nachlegen: 90_000, regie: ansage(regie, zeigt),
+  timeMs: 360_000, nachlegen: 150_000, regie: ansage(regie, zeigt),
   objective: { type: 'do', min: MEHRHEIT, label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
   texts: {
     success: 'Der Poolboy zählt zweimal und schreibt „Rüther“ auf sein Klemmbrett. Die Engländer sagen „fair play“ und bestellen eine Runde. Mutter Rubbert sagt, das Handtuch lag da zuerst. Hildegard liegt schon. Ab jetzt steht sie dafür um fünf auf.',
@@ -147,7 +147,7 @@ export const liegenkrieg = buehne('out', {
     enemies: [
       { type: 'iw-tuchtrupp', at: [49, 94], dir: 0, resets: 'ef', confiscate: true, talks: 4000, patrol: [[49, 95, 5000, 90], [55, 91, 2500, 0], [58, 93, 5000, 180], [62, 93, 2500, 90]] },
       { type: 'iw-tuchtrupp', at: [41, 101], dir: 90, resets: 'ef', confiscate: true, talks: 4000, patrol: [[41, 101, 5000, 0], [42, 107, 4000, 0], [47, 112, 5000, 0], [42, 109, 2500, 180]] },
-      { type: 'iw-tuchtrupp', at: [48, 113], dir: 0, resets: 'ef', confiscate: true, talks: 4000, ab: 120_000, abText: 'Halbzeit. Aus den Zimmern kommt frischer Handtuchtrupp.', fest: true, patrol: [[52, 115, 1500, 0], [48, 113, 5000, 90], [43, 107, 5000, 0], [41, 101, 3000, 90]] },
+      { type: 'iw-tuchtrupp', at: [48, 113], dir: 0, resets: 'ef', confiscate: true, talks: 4000, ab: 180_000, abText: 'Halbzeit. Aus den Zimmern kommt frischer Handtuchtrupp.', fest: true, patrol: [[52, 115, 1500, 0], [48, 113, 5000, 90], [43, 107, 5000, 0], [41, 101, 3000, 90]] },
       { type: 'mutter-rubbert', at: [58, 106], dir: 0, resets: 'rs', confiscate: true, talks: 4500, patrol: [[59, 105, 5000, 0], [56, 107, 4500, 0], [56, 110, 5000, 180], [60, 107, 3000, 270]] },
       { type: 'vater-rubbert', at: [55, 111], dir: 180, blocker: true, confiscate: true, talks: 5000, look: [180, 225] },
       { type: 'iw-poolboy', at: [62, 101], dir: 270, confiscate: true, talks: 4000, patrol: [[63, 101, 2500], [62, 95, 2500], [54, 91, 2500], [46, 95, 2500], [41, 103, 2500], [46, 95, 1000], [54, 91, 1000], [62, 95, 1000]] },
@@ -156,7 +156,7 @@ export const liegenkrieg = buehne('out', {
     ],
   }, {
     id: 'laenderspiel', name: 'Länderspiel', desc: 'An der Bossa läuft Fußball. Fällt ein Tor, schauen alle Engländer zur Bar und lassen ihre Handtücher Handtücher sein. Dafür haben Krämers zwei Liegen belegt, und Maita übersieht nichts, was geradeaus liegt.',
-    over: { nachlegen: 110_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
+    over: { nachlegen: 150_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
       intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. Der Poolboy zählt gleich durch, und an der Bossa läuft Fußball.' },
     patch: [[50, 96, '.'], [49, 94, 'e'], [57, 92, 'm'], [60, 104, '.'], [64, 99, 'n'], [62, 98, '.'], [66, 97, 'w']],
     enemies: [

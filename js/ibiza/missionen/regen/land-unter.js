@@ -87,7 +87,7 @@ export default buehne('lobby-palace', {
     a: { art: 'q-stuhl', name: 'Sessel von Krämers', ms: 1200, quiet: true, done: 'Nass, aber reserviert.', say: 'Auf dem Sessel liegt ein Handtuch. Unter Wasser.' },
   },
   setze: { '.': [[32, 30]], /* der gemalte Page */ s: [[27, 24]], t: [[1, 21]], r: [[20, 32]], l: [[13, 27], [25, 20]], b: [[17, 30]], f: [[24, 10]], a: [[25, 11]], c: [[17, 27], [11, 26]] },
-  regie: ansage(satt(45_000), zeigt),
+  regie: ansage(satt(90_000), zeigt),
   flut: FLUT,
   layout: { id: 'lobby' },
   variants: [{

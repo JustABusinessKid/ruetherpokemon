@@ -20,3 +20,11 @@ export const mitAllen = tu => (st, z) => {
   const i = (D.tor && leer.length ? leer : kann.length ? kann : ids).sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];
   return D.tor ? geh(i) : [{ type: 'interact', unit: i.i, obj: z.id }, ...(st.koffer && D.only ? [] : ids.filter(u => u !== i).map(geh))];
 };
+// Dieselbe Anzeige am Handy: Zu sehen sind nur etwa neun Felder um die Figur. Liegt das Ziel weiter weg, tippt er sich an der Spur entlang
+export const mitHandy = (tu, sicht = 9) => (st, z) => {
+  const eigen = tu?.(st, z), u = st.units[st.regie?.wer ?? 0], weit = q => Math.hypot(q.x + 0.5 - u.x, q.y + 0.5 - u.y) > sicht;
+  if ((eigen && [].concat(eigen).length) || !z || !weit(z) || u.busy || u.intent || u.path.length || u.held || u.down) return eigen;
+  let a = { x: u.x - 0.5, y: u.y - 0.5 }, p = null;
+  for (const b of st.regie.spur) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)) || 1; for (let k = 1; k <= n; k++) { const q = { x: Math.round(a.x + (b.x - a.x) * k / n), y: Math.round(a.y + (b.y - a.y) * k / n) }; if (!weit(q)) p = q; } a = b; }
+  return p && { type: 'move', unit: u.i, to: { x: p.x + 0.5, y: p.y + 0.5 } };
+};

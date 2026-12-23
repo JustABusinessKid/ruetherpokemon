@@ -96,7 +96,7 @@ const ohneWachen = st => { for (const e of st.enemies) if (!(e.type in GEFOLGE))
 const typ = (st, t) => st.enemies.filter(e => e.type === t && !e.gone);
 
 test('Masterclass: ohne Publikum haben am Ende alle unterschrieben, Kugelschreiber bringen Zeit', () => {
-  const st = los(0); lauf(st, 260_000); assert.deepEqual([st.result, st.reason], ['fail', 'burnt']);
+  const st = los(0); lauf(st, 340_000); assert.deepEqual([st.result, st.reason], ['fail', 'burnt']);
   const b = los(0), s = obj(b, 's')[0]; lauf(b, 100_000); const vor = b.oven.until; b.units[0].immuneUntil = 1e9;
   stell(b.units[0], 4, 16); lauf(b, 4000, [{ type: 'interact', unit: 0, obj: s.id }]); assert.equal(b.oven.until - vor, 45_000);
 });

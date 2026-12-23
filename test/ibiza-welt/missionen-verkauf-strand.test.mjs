@@ -55,7 +55,7 @@ test('Strandverkauf: ansprechen, Ware holen, verkaufen; ohne Ware kein Verkauf, 
   setz(st, g.x, g.y + 1);
   assert.ok(bis(st, nutze(g), () => g.bekannt, log)); assert.ok(log.some(e => e.type === 'hv' && e.was === 'fragt' && e.sagt === satz(g.ch, 'kauft')));
   assert.equal(tick(st, 0, [nutze(g)()])[0].type, 'fail');
-  setz(st, 74, 171); assert.ok(bis(st, nutze(ch(st, 'd')[0]), () => st.units[0].stapel === H.trage, log)); assert.equal(st.hv.lager, 13);
+  setz(st, 74, 171); assert.ok(bis(st, nutze(ch(st, 'd')[0]), () => st.units[0].stapel === H.trage, log)); assert.equal(st.hv.lager, H.lager - H.trage);
   setz(st, g.x, g.y + 1); assert.ok(bis(st, nutze(g), () => g.count === 1, log));
   assert.equal(st.units[0].stapel, H.trage - 1); assert.equal(st.objective.done, 1);
   assert.equal(tick(st, 0, [nutze(g)()])[0].text, 'Der hat schon eine.');
@@ -87,7 +87,7 @@ test('Strandverkauf: Petze ruft die Streife nur bei Ware im Kreis, ein Eis macht
 test('Strandverkauf: Reklamation: erwischt = Verkauf zurück und beim nächsten Mal behalten, Christian = endgültig, abgehängt = Frist vorbei', () => {
   const neu = () => { const st = start('mittag'), z = st.objs.find(o => o.typ === 'zurueck'); st.enemies = st.enemies.filter(e => e.type === 'christian'); st.enemies[0].i = 0; Object.assign(z, { bekannt: true }); Object.assign(st.units[0], { thing: 'wallet', stapel: 1 }); setz(st, z.x, z.y - 1); assert.ok(bis(st, nutze(z), () => z.count === 1)); return { st, z, u: st.units[0] }; };
   let { st, z, u } = neu(), log = [];
-  assert.ok(bis(st, null, () => log.some(e => e.type === 'talk' && e.umtausch), log)); assert.equal(st.objective.done, 0); assert.equal(st.hv.lager, 19); assert.equal(z.typ, 'kauft'); assert.ok(!z.unterwegs);
+  assert.ok(bis(st, null, () => log.some(e => e.type === 'talk' && e.umtausch), log)); assert.equal(st.objective.done, 0); assert.equal(st.hv.lager, H.lager + 1); assert.equal(z.typ, 'kauft'); assert.ok(!z.unterwegs);
   ({ st, z, u } = neu()); log = [];
   const C = st.enemies[0]; setz(st, Math.floor(C.x), Math.floor(C.y) - 2); // hinter Christian warten
   assert.ok(bis(st, null, () => z.beraten, log)); bis(st, null, () => false, log, 60_000); assert.equal(st.objective.done, 1); assert.ok(!log.some(e => e.umtausch));

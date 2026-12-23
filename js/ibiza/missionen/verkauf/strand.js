@@ -9,7 +9,7 @@ import { visibleCone } from '../../../quest/engine.js';
 import { ansage, bei, nah } from '../ansage.js';
 
 export const A = n => `ibiza-welt/missionen/verkauf/${n}`;
-export const HANDEL = { lager: 18, trage: 5, ziel: 10, haufen: 3, petzR: 4.2, petzMs: 1600, petzCd: 14_000, ruf: 26, rueck: [16_000, 26_000], frist: 40_000, beratR: 3 };
+export const HANDEL = { lager: 21, trage: 5, ziel: 10, haufen: 3, petzR: 4.2, petzMs: 1600, petzCd: 14_000, ruf: 26, rueck: [16_000, 26_000], frist: 40_000, beratR: 3 };
 const H = HANDEL;
 
 // Je Gast drei Sätze: so redet er, wenn er kauft, petzt oder die Ware zurückbringt.

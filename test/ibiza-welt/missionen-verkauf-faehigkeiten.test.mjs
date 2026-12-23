@@ -26,7 +26,7 @@ for (const [name, [id, v, wer, gegner, [x, y]]] of Object.entries(FALL)) test(`F
     assert.ok(!log.some(q => q.type === 'fail'), `${wo}: ${log.find(q => q.type === 'fail')?.text}`);
     assert.ok(log.some(q => q.type === 'ability' || q.was === 'umbau'), `${wo}: tut nichts`);
     assert.ok(u.cd[ab] > st.time || a.charges, `${wo}: ohne Abklingzeit`);
-    if (ab === 'wallet') { assert.equal(u.stapel, level === 3 ? 2 : 1); assert.equal(st.hv.lager, 18 - u.stapel); continue; }
+    if (ab === 'wallet') { assert.equal(u.stapel, level === 3 ? 2 : 1); assert.equal(st.hv.lager, 21 - u.stapel); continue; }
     // 90 s lang sofort wieder einsetzen, sobald es geht: Der Gegenspieler muss mindestens ein Drittel der Zeit im Dienst sein, aber spürbar gestört
     let dienst = 0, n = 0;
     for (let t = 0; t < 90_000; t += T) {

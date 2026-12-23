@@ -358,18 +358,20 @@ const STRECKEN = [[7, 8], [12, 11], [15, 11], [16, 8], [12, 5], [7, 5]].map(([x,
 const zeigt = st => {
   const S = zug(st), A = jetzt(st), u = ram(st), n = S.tueten.length, R = st.objs.filter(o => o.regal && o.vorrat > 0 && !(o.staender && !o.weg)), C = st.objs.find(o => o.ch === 'C'), V = st.objs.find(o => o.ch === 'V');
   const da = l => { const w = l.filter(o => !((o.wegBis || 0) > st.time + 1500)); return w.length ? w : l; }, weg = o => S.E.pathTo(st, u, Math.floor(o.x), Math.floor(o.y), S.E.REACH);
+  const ruhig = l => { const w = l.filter(o => !st.enemies.some(e => e.type === 'iw-kundin' && !e.gone && e.patrol.some(p => Math.hypot(p.x - o.x, p.y - o.y) < 4))); return seil(st) && w.length ? w : l; }; // wo die Kundin auf und ab geht, läuft sie immer wieder durch den Zug
   const zu = (l, wort) => {
     const frei = nah(st, u, l).find(o => { const p = weg(o); return p && !kreuzt(st, u, p); });
     if (frei) return { text: wort(frei), zu: [frei] };
     const s = l.length && STRECKEN.filter(o => Math.hypot(o.x - u.x, o.y - u.y) > 2.5).find(o => { const p = weg(o); return p && !kreuzt(st, u, p); });
     return s ? { text: 'Tüten im Weg: erst den Zug strecken', zu: [s] } : { text: l.length ? wort(l[0]) : 'Kurz warten', zu: l.slice(0, 1) };
   };
-  const name = o => st.legend[o.ch].name, kauf = l => zu(l, o => `Einkaufen: ${name(o)}`), ab = l => zu(da(l), o => `Tüten abgeben: ${o.ch === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`);
+  const name = o => st.legend[o.ch].name, kauf = l => zu(ruhig(l), o => `Einkaufen: ${name(o)}`), ab = l => zu(da(l), o => `Tüten abgeben: ${o.ch === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`);
   if (S.zahlt) return { text: 'Stillhalten: Der Bon druckt' };
-  if (A.art === 'ziehen') return n >= 5 || (!R.length && n) ? ab([C, V]) : kauf(R);
+  const kurz = st.meter > 0.4 ? 2 : 9; // liegt schon viel herum, führt der Weg früher zum Abgeben: Ein kurzer Zug fällt nicht um
+  if (A.art === 'ziehen') return n >= Math.min(5, kurz) || (!R.length && n) ? ab([C, V]) : kauf(R);
   if (A.art === 'sortiert') { // eine Farbe nach der anderen
     const von = f => R.filter(o => REGALE[o.ch][2] === f), f = S.tueten.at(-1)?.fuer || (von('C').length ? 'C' : 'V'), farbe = f === 'C' ? 'Rosa' : 'Türkis';
-    return n >= 4 || !von(f).length ? zu([f === 'C' ? C : V], () => `${farbe} abgeben: ${f === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`) : zu(von(f), o => `Nur ${farbe} kaufen: ${name(o)}`);
+    return n >= Math.min(4, kurz) || !von(f).length ? zu([f === 'C' ? C : V], () => `${farbe} abgeben: ${f === 'C' ? 'Christian, Haupttür' : 'Viktor, linke Tür'}`) : zu(von(f), o => `Nur ${farbe} kaufen: ${name(o)}`);
   }
   if (A.art === 'fuehrung') {
     const g = S.tueten.filter(istGast).length, wer = st.enemies.filter(e => TOURIST.has(e.type) && e.state !== 'ko');
@@ -547,7 +549,7 @@ export const credits = buehne('shop', {
       { art: 'sortiert', regale: 'abcefghjkmno', pause: 7000, sagt: 'Neue Ware, jetzt sortiert! Christian nimmt nur Rosa, Viktor nur Türkis, beide nur vom Ende des Zugs. Und Maita ist da.',
         leute: [{ type: 'iw-maita', at: [2, 8], dir: 0, patrol: [[2, 8, 2500], [12, 8, 2500], [12, 5, 2500]] }] },
       { art: 'lasso', regale: 'abfgho', stueck: 3, staender: 'cejkmn', sagt: 'Die Ständer will sie auch! Mit acht Tüten antippen: einmal rum, eingepackt. Die Tüten sind jetzt verknotet und bleiben dran. Auch Maita lässt sich einwickeln.' },
-      { art: 'laden', regale: 'abfgho', gehen: ['iw-kundin'], sagt: 'Siesta, die Kundschaft geht. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
+      { art: 'laden', regale: 'abfgho', gehen: ['iw-kundin'], wege: { 'iw-verkaeuferin': [[3, 13, 20_000], [6, 11, 3000]] }, sagt: 'Siesta, die Kundschaft geht. Bleibt die Kasse: fünfzehn Tüten, einmal ganz herum, dann stillhalten, bis der Bon gedruckt ist.' },
     ],
   }, {
     id: 'bus', name: 'Der Reisebus steht draußen', desc: 'Vierzig Minuten Aufenthalt, und die Reisegruppe sucht ihre Führung. Sie wird deinen Zug dafür halten. Hier zählt nicht Tempo, sondern der Weg: an der Reiseleiterin vorbei.',

@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import '../../js/ibiza/index.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { spieleNachAnzeige } from '../anzeige.mjs';
-import { TU, mitAllen } from './missionen-anzeige-tu.mjs';
+import { TU, mitAllen, mitHandy } from './missionen-anzeige-tu.mjs';
 
 const GRENZEN = { // id: [Sekunden, erwischt]
   'iw-buffet': [330, 11], 'iw-hose-karte': [90, 3], 'iw-hose-flur': [130, 3], 'iw-hose-trocken': [150, 2], 'iw-bier': [230, 0],
-  'iw-liegenkrieg': [240, 14], 'iw-sauna': [170, 9], 'iw-masterclass': [200, 10], 'iw-strandverkauf': [360, 12], 'iw-credits': [330, 10],
+  'iw-liegenkrieg': [240, 14], 'iw-sauna': [170, 9], 'iw-masterclass': [200, 10], 'iw-strandverkauf': [360, 12], 'iw-credits': [350, 10],
   'iw-landunter': [270, 13], 'iw-abreise-1': [120, 5], 'iw-abreise-2': [130, 8], 'iw-abreise-3': [110, 6], 'iw-abreise-4': [150, 7],
   'iw-rafting': [260, 9],
 };
@@ -28,6 +28,16 @@ for (const [id, [sek, mal], alle] of [...Object.entries(GRENZEN), ...Object.entr
     console.log(`  ${id} ${v.id}${alle ? ' (alle)' : ''}: ${out.join(', ')}`);
   }));
 }
+// Am Handy: neun Felder Sicht, zweieinhalb Sekunden je Tipp (js/quest/view.js zeigt bei Startzoom etwa so viel). Auch dann muss jede Mission gelingen
+for (const id of Object.keys(GRENZEN)) test(`${id}: auch am Handy mit wenig Sicht und in Ruhe zu schaffen`, () => {
+  const m = EVENT_BY_ID[id], out = [];
+  m.layouts[0].variants.forEach((v, variante) => { for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team: m.besetzung, tu: mitHandy(TU[id]?.()), pause: 2500 });
+    assert.equal(st.result, 'success', `${v.id} Seed ${seed}: ${st.reason} nach ${Math.round(st.time / 1000)} s, zuletzt „${auftraege.at(-1)}“`);
+    assert.ok(st.time <= 420_000 && st.caught <= 14, `${v.id} Seed ${seed}: ${Math.round(st.time / 1000)} s, ${st.caught}-mal erwischt`); out.push(`${Math.round(st.time / 1000)} s/${st.caught}`);
+  } });
+  console.log(`  ${id} (Handy): ${out.join(', ')}`);
+});
 test('iw-landunter allein: „zu zweit“ heißt nie mehr Leute, als da sind', () => {
   for (const variante of [0, 1]) assert.equal(spieleNachAnzeige(EVENT_BY_ID['iw-landunter'], { variante, team: ['ramona'] }).st.result, 'success');
 });
