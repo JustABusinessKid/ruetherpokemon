@@ -7,7 +7,7 @@ import { findPath, lineOfSight } from '../../js/quest/path.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
-import { HAHN_MS, SCHONUNG } from '../../js/ibiza/missionen/pool/sauna.js';
+import { GLUT, HAHN_MS, SCHONUNG } from '../../js/ibiza/missionen/pool/sauna.js';
 
 const M = EVENT_BY_ID['iw-sauna'], T = 50;
 const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(v ^ (v >>> 15), v | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -114,4 +114,16 @@ test('Sauna: der Haupthahn stellt Duschen und Sprinkler ab, bis das Wasser wiede
   hahn.count = 1; lauf(st, 200); assert.ok(nass().every(o => o.done));
   for (const e of st.enemies) Object.assign(e, { state: 'ko', gone: true });
   lauf(st, HAHN_MS + 200); assert.ok(nass().every(o => !o.done));
+});
+
+test('Sauna: Nichtstun endet, wenn die Glut aus ist; jeder Aufguss heizt nach, nach dem zweiten drängt es am meisten', () => {
+  for (const vi of [0, 1]) {
+    const st = los(vi), ev = lauf(st, 900_000); assert.deepEqual([st.result, st.reason], ['fail', 'time']); assert.ok(Math.abs(st.time - GLUT[0]) < 200, `${st.time}`);
+    assert.match(ev.find(e => e.type === 'end').text, /Ofen ist kalt/); assert.ok(['Noch eine Minute', 'Noch dreißig', 'ZEHN'].every(t => ev.some(e => e.text?.includes(t))), 'es wird angesagt');
+  }
+  const st = los(0), u = st.units[0], ofen = obj(st, 'o')[0]; u.immuneUntil = 1e9; for (const e of st.enemies) Object.assign(e, { state: 'ko', gone: true });
+  stell(u, 29, 10); lauf(st, 150_000);
+  for (let k = 1; k <= 2; k++) { u.thing = 'aufguss'; const ev = lauf(st, 6000, [{ type: 'interact', unit: 0, obj: ofen.id }]); assert.equal(ofen.count, k); assert.ok(st.timeLimit - st.time > GLUT[k] - 3000 && st.timeLimit - st.time <= GLUT[k]); if (k === 2) assert.ok(ev.some(e => /Feierabend/.test(e.text || ''))); }
+  assert.ok(GLUT[2] < GLUT[1] && GLUT[1] < GLUT[0]); lauf(st, 900_000); assert.equal(st.reason, 'time', 'auch kurz vor dem Ziel läuft die Uhr ab');
+  assert.ok(GLUT.reduce((a, b) => a + b) <= 510_000, 'länger als achteinhalb Minuten dauert es nie');
 });

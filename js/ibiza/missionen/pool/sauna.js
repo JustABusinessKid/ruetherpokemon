@@ -3,25 +3,34 @@
 //   er aus dem Blick ist. Volle Leiste = Viktor hat geduscht. Wärme trocknet: der Handtuchwärmer und der Saunaofen selbst.
 //   Drei Aufgüsse muss er schaffen. Jeder braucht eine Zutat von einem anderen Ende des Spas (fünf liegen da, drei reichen), und nach
 //   jedem Aufguss geht der Gong: Alle kommen nachsehen, und die Sauna ist eine Sackgasse. Das Dampfbad nebenan ist das Versteck.
+//   Die Glut ist die Uhr: Ohne Aufguss wird der Ofen kalt, jeder Aufguss heizt ihn neu an. Nach dem zweiten ist Feierabend: Der Hausmeister zieht den Stecker,
+//   die letzte Glut reicht für genau einen Aufguss, und die Duschen laufen durch. Wer nur dasteht, verliert nach dreieinhalb Minuten.
 //   Der Haupthahn im Flur stellt alle Duschen für eine Weile ab.
 import { buehne } from '../buehne.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
 
 const STRAHL = { 'iw-spa': 0.13, 'iw-saunameister': 0.2 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
+export const GLUT = [210_000, 180_000, 120_000]; // so lange reicht die Glut am Anfang, nach dem ersten, nach dem zweiten Aufguss
+const GLUT_RUFT = [[60_000, 'Der Ofen knackt. Noch eine Minute Glut.'], [30_000, 'Noch dreißig Sekunden. Der Ofen ist nur noch lauwarm beleidigt.'], [10_000, 'ZEHN SEKUNDEN!']];
 export const HAHN_MS = 40_000, SCHONUNG = 60_000; // in der ersten Minute ist die erste volle Leiste nur eine Verwarnung
 
 const regie = {
   sieht: (st, e) => !STRAHL[e.type], // den Strahl rechnet schritt, alle anderen sehen wie immer
   vorab(st, dt, ev, K) {
-    const S = start(st, () => ({ hahn: 0, bis: 0, jagt: {}, spruch: 0, guss: 0 })), u = st.units[0];
+    const S = start(st, () => ({ hahn: 0, bis: 0, jagt: {}, spruch: 0, guss: 0, ruft: 0 })), u = st.units[0];
     const h = alle(st, 'h')[0], ofen = alle(st, 'o')[0];
     if (h && h.count > S.hahn) { S.hahn = h.count; S.bis = st.time + HAHN_MS; melde(ev, 'Das Wasser ist weg. Bis es jemand merkt.'); }
     if (S.bis && st.time >= S.bis) { S.bis = 0; melde(ev, 'Es gluckert in den Rohren: Das Wasser läuft wieder.'); }
     for (const o of alle(st, 'sp')) o.done = S.bis > 0 || !!u.held; // Haupthahn zu; und wer gerade festgequatscht wird, steht nicht auch noch unter der Dusche
     if (ofen.count > S.guss) {
       S.guss = ofen.count;
+      st.timeLimit = Math.max(st.time + 1000, st.time + (GLUT[S.guss] ?? 0)); S.ruft = 0; // frisch angeheizt
+      if (S.guss === 1) melde(ev, 'Der Ofen glüht wieder. Drei Minuten Glut.');
+      if (S.guss === 2) melde(ev, 'Feierabend! Der Hausmeister zieht den Stecker. Die Glut reicht noch für einen Aufguss.');
       if (S.guss === 2) for (const n of S.spaeter) n.ab = st.time + 6000; // der Saunameister kommt persönlich, sobald zwei Aufgüsse gelaufen sind
     }
+    const rest = st.timeLimit - st.time;
+    while (GLUT_RUFT[S.ruft] && rest <= GLUT_RUFT[S.ruft][0]) melde(ev, GLUT_RUFT[S.ruft++][1]);
     nachschub(st, ev);
     st.meter = Math.max(0, st.meter); // Wärme trocknet nicht unter null
     for (const e of st.enemies) {
@@ -49,7 +58,7 @@ const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, 
 const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.28 } };
 
 export const sauna = buehne('spa', {
-  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: null, regie,
+  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], regie,
   meter: { label: 'Geduscht', decay: 0.018 },
   labels: [[29.5, 11.6, 'Sauna'], [32.6, 13.4, 'Dampfbad']],
   objective: { type: 'do', label: 'Drei Aufgüsse in der Sauna', art: A('ofen') },
@@ -58,6 +67,7 @@ export const sauna = buehne('spa', {
   texts: {
     success: 'Drei Aufgüsse, null Duschen. Das Personal steht mit den Schläuchen vor der Glastür und schaut zu. Viktor sitzt auf der obersten Bank und erklärt den drei anderen, dass Schweiß sich selbst reinigt. Nach vier Minuten hat er die Sauna für sich.',
     fail: 'Die Sauna bleibt zu.',
+    time: 'Der Ofen ist kalt. Eine Sauna ohne Hitze ist ein Holzschrank, sagt der Saunameister. Viktor sagt: Dann war es ja gar keine Sauna, dann musste er auch nicht duschen. Ungeschlagen. Aber kalt.',
     meter: 'Nass von oben bis unten. Eine Spa-Mitarbeiterin reicht Viktor ein Handtuch, eine zweite macht einen Haken auf der Liste. „So, jetzt dürfen Sie.“ Jetzt will er nicht mehr.',
   },
   lines: {
