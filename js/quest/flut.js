@@ -175,7 +175,7 @@ export const traegtLast = (st, u) => !!last(st, u);
 // mission.wegweiser: true → was gerade dran ist und am Bildrand gezeigt wird, wenn es außerhalb liegt: die schwere Last (liegend oder beim Träger),
 // Ziele, deren Sache schon jemand trägt, und Quellen, deren Sache noch gebraucht wird. [{ x, y, art, haupt }]
 export function wegweiser(st) {
-  if (st.regie?.spur) { const o = st.regie.ziel; return o ? [{ x: o.x + 0.5, y: o.y + 0.5, art: st.legend[o.ch].art, haupt: true }] : []; } // Führung in Schritten (schritte.js)
+  if (st.regie?.spur) { const o = st.regie.ziel; return o ? [{ x: o.x + 0.5, y: o.y + 0.5, art: o.art || st.legend[o.ch]?.art || st.objective.art || 'q-aushang', haupt: true }] : []; } // Führung in Schritten (schritte.js)
   if (!st.mission.wegweiser) return [];
   const L = st.legend, out = [], hat = n => st.units.some(u => u.thing === n), braucht = n => st.objs.some(q => q.kind === 'obj' && L[q.ch].needs === n && !q.done && useAll(L[q.ch]));
   for (const u of st.units) if (last(st, u)) out.push({ x: u.x, y: u.y, art: st.things[u.thing].art, haupt: true });

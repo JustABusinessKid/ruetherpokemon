@@ -9,28 +9,18 @@ import { EVENT_SATS } from '../js/progress.js';
 import { THEMES } from '../js/quest/draw.js';
 import { wegweiser } from '../js/quest/flut.js';
 import { existsSync } from 'node:fs';
+import { spieleNachAnzeige } from './anzeige.mjs';
 
 // Der Spieler im Test weiß nichts: Er tippt nur auf das Ziel, das die Anzeige gerade nennt (st.regie.ziel, dieselbe Quelle wie Spur und Pfeil).
 // Vorher kannte der Test Reihenfolge und Orte, deshalb fiel nicht auf, dass ein Mensch ohne dieses Wissen keine Chance hatte.
 const M = Object.fromEntries(KRAEMER_MISSIONS.map(m => [m.id, m])), IDS = ['kr-apotheke', 'kr-termin', 'kr-resort', 'kr-gaeste', 'kr-treffen'];
 const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(v ^ (v >>> 15), v | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const T = 50, frei = u => !u.busy && !u.intent && !u.path.length && !u.held;
+const T = 50;
 function start(id, seed = 7, vi = 0) {
   const m = M[id], l = m.layouts[0];
   return createQuest({ mission: m, setup: { layoutId: l.id, variantId: l.variants[vi].id, mirror: false, seed }, team: [makeFighter(RUETHER_BY_ID[m.solo])], rng: rngOf(seed) });
 }
-// pause: so lange überlegt er nach jedem Tipp
-function spiele(id, seed, vi, { pause = 1500, max = 900_000 } = {}) {
-  const st = start(id, seed, vi), u = st.units[0], log = { auftraege: [], ev: {} };
-  let ab = 0;
-  while (!st.over && st.time < max) {
-    const cmd = frei(u) && st.time >= ab && st.regie.ziel ? [{ type: 'interact', unit: 0, obj: st.regie.ziel.id }] : [];
-    if (cmd.length) ab = st.time + pause;
-    for (const e of tick(st, T, cmd)) log.ev[e.type] = (log.ev[e.type] || 0) + 1;
-    const a = st.mission.regie.auftrag(st); if (log.auftraege.at(-1) !== a) log.auftraege.push(a);
-  }
-  return { st, log };
-}
+const spiele = (id, seed, variante) => { const r = spieleNachAnzeige(M[id], { seed, variante }); return { st: r.st, log: r }; };
 
 test('Krämer-Missionen: fünf Stück, angemeldet, mit Belohnung, Schauplatz, Solo-Rüther und allen Bildern', () => {
   assert.deepEqual(KRAEMER_MISSIONS.map(m => m.id), IDS);
