@@ -1,14 +1,27 @@
 // Rabino Expo, Modul 3 (ab 15.3.2027): der Trading-Bot-Guru. Missionen „Bot abklemmen“ und „Insider-Tipp“.
-import { plan, BASIS, A } from './karte.js';
+import { plan, BASIS, A, offen, traegt, verteilt, hinterher, wo } from './karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 // ---------- Bot abklemmen (40×26, Micha und Hildegard, Christian steckt alles wieder ein) ----------
 // Drei Kabel an drei Schränken, alle drei müssen gleichzeitig gezogen sein: Christian geht seine Runde an allen dreien vorbei und
-// steckt wieder ein („Der macht plus 70!“); nach 15 s merkt er es auch von weitem und geht hin (resetAfter). Im Mittelgang hängt ein Bewegungsmelder: Wer läuft, während er blinkt, lockt alle an.
+// steckt wieder ein („Der macht plus 70!“); nach 30 s merkt er es auch von weitem und geht hin (resetAfter). Im Mittelgang hängt ein Bewegungsmelder: Wer läuft, während er blinkt, lockt alle an.
 const bot = {
   ...BASIS, id: 'm03-bot', name: 'Bot abklemmen', place: 'Rabino Expo, Serverraum', theme: 'm03-server', finish: 'goal',
   objective: { type: 'do', label: 'Alle drei Kabel gleichzeitig ziehen', art: 'q-kabel' },
-  intro: 'Modul 3: „Geld verdienen im Schlaf“. Im Serverraum der Expo läuft der Trading-Bot des Gurus mit tausendfachem Hebel und dem Geld der Teilnehmer. Micha und Hildegard ziehen ihm die Kabel, alle drei. Christian ist dagegen: Er hat sein Depot angeschlossen und steckt jedes Kabel wieder ein.',
-  hint: 'Der Bot ist erst aus, wenn alle drei Kabel gleichzeitig gezogen sind. Christian geht seine Runde von Schrank zu Schrank, und ein gezogenes Kabel bemerkt er nach einer Viertelminute auch von weitem. Hildegards „Junge, komm mal her!“ hält ihn eine Weile fest. Hinter den Lamellenvorhängen sieht einen niemand. Solange der Kreis des Bewegungsmelders im Mittelgang leuchtet, piept er bei jeder Bewegung: stehen bleiben oder außen herum. Der Lüftertest lockt alle in Hörweite in die Ecke.',
+  regie: fuehrung({ schritte: [{
+    fertig: st => !offen(st, 'k').length, ziele: st => verteilt(st, hinterher(st, 'christian', offen(st, 'k'), 14)),
+    text: (st, z) => (z ? `Kabel ziehen: Schrank ${wo(st, z)}` : 'Kurz warten: Christian steht noch davor'),
+  }] }),
+  labels: [[36, 20.5, 'Leitstand'], [18.5, 10.5, 'Mittelgang']],
+  intro: 'Modul 3: „Geld verdienen im Schlaf“. Der Trading-Bot des Gurus läuft mit tausendfachem Hebel und dem Geld der Teilnehmer. Christian hat sein Depot angeschlossen und steckt jedes Kabel wieder ein.',
+  hint: 'Zieht alle drei Kabel, bevor Christian eins davon wieder einsteckt.',
+  tipps: [
+    { id: 'zuzweit', sagt: 'Teilt euch auf: Unten wählst du, wer geht. Zu zweit seid ihr schneller als Christian.', wann: { ab: 1500 } },
+    { id: 'runde', sagt: 'Christian läuft von Schrank zu Schrank und steckt wieder ein. Fangt da an, wo er gerade war.', wann: { getan: 'k' } },
+    { id: 'junge', sagt: 'Hildegards „Junge, komm mal her!“ unten rechts hält Christian eine Weile fest.', wann: { gegner: 'christian', r: 8, nach: 'runde' } },
+    { id: 'melder', sagt: 'Bewegungsmelder: Leuchtet der Kreis, piept er bei jeder Bewegung. Stehen bleiben oder außen herum.', wann: { nah: 'm', r: 5 } },
+    { id: 'krach', sagt: 'Der Lüftertest lockt alle in Hörweite in die Ecke.', wann: { nah: 'f' } },
+  ],
   texts: {
     success: 'Drei Kabel in der Hand, alle Lämpchen aus. Der Bot hat seine letzte Order nicht mehr abgeschickt, und das war seine beste. Der Guru schaut auf den Backtest. Christian schaut auf sein Depot. Hildegard sagt: „Junge, das Geld ist nicht weg. Es hat jetzt nur ein anderer.“',
     fail: 'Der Bot läuft weiter. Tausendfacher Hebel, im Schlaf.',
@@ -42,7 +55,7 @@ const bot = {
     variants: [{
       id: 'live', name: 'Live-Betrieb', desc: 'Der Bot handelt, der Guru starrt im Leitstand auf die Kurve. Christian läuft von Schrank zu Schrank und prüft, ob alle Kabel stecken. Zwei aus der Signalgruppe stehen andächtig im Gang.',
       enemies: [
-        { type: 'christian', at: [11, 6], dir: 270, resets: 'k', resetAfter: 15_000, patrol: [[11, 6, 6000, 270], [18, 13, 500], [25, 17, 6000, 90], [31, 12, 500], [35, 7, 6000, 270], [20, 2, 500]] },
+        { type: 'christian', at: [11, 6], dir: 270, resets: 'k', resetAfter: 30_000, patrol: [[11, 6, 6000, 270], [18, 13, 500], [25, 17, 6000, 90], [31, 12, 500], [35, 7, 6000, 270], [20, 2, 500]] },
         { type: 'm03-bot-guru', at: [36, 18], dir: 270, look: [270, 180] },
         { type: 'm03-trader', at: [18, 5], dir: 90, look: [90, 0] },
         { type: 'm03-trader', at: [11, 17], dir: 270, look: [270, 0, 180] },
@@ -54,7 +67,7 @@ const bot = {
       over: { dark: true },
       patch: [[25, 18, '.'], [31, 18, 'k']],
       enemies: [
-        { type: 'christian', at: [11, 6], dir: 270, resets: 'k', resetAfter: 15_000, patrol: [[11, 6, 6000, 270], [18, 13, 500], [31, 17, 6000, 90], [31, 12, 500], [35, 7, 6000, 270], [20, 2, 500]] },
+        { type: 'christian', at: [11, 6], dir: 270, resets: 'k', resetAfter: 30_000, patrol: [[11, 6, 6000, 270], [18, 13, 500], [31, 17, 6000, 90], [31, 12, 500], [35, 7, 6000, 270], [20, 2, 500]] },
         { type: 'm03-bot-guru', at: [18, 9], dir: 90, patrol: [[18, 9, 4000, 90], [18, 19, 4000, 270], [25, 13, 4000, 0]] },
         { type: 'm03-trader', at: [36, 18], dir: 270, look: [270, 180] },
         { type: 'm03-trader', at: [4, 5], dir: 0, look: [0, 90] },
@@ -68,13 +81,28 @@ const bot = {
 // ---------- Insider-Tipp (40×26, Viktor) ----------
 // Viktor streut in drei Chatgruppen sein Crash-Gerücht. In die Lounge kommt er mit einem VIP-Bändchen aus der Garderobe (suchen,
 // Tür L) oder ohne Bändchen durch die Küche. Jede Gruppe macht nach dem Gerücht Lärm (alle Handys gehen los): weg da.
-const GRUPPE = { art: A('q-chat'), ms: 5000, quiet: true, goal: true, done: 'Gerücht gestreut!' };
+const GRUPPE = { art: A('q-chat'), ms: 4000, quiet: true, goal: true, done: 'Gerücht gestreut!' };
 const insider = {
   ...BASIS, id: 'm03-insider', name: 'Insider-Tipp', place: 'Rabino Expo, VIP-Lounge', theme: 'm03-lounge', solo: 'viktor', finish: 'goal', key: 'baendchen',
   takt: { a: 15000, b: 7000, at: [22, 2], label: 'Kontostand-Show' },
   objective: { type: 'do', label: 'Das Crash-Gerücht in drei Gruppen streuen', art: A('q-chat') },
-  intro: 'In der VIP-Lounge sitzen die Diamant-Mitglieder der Signalgruppe und warten auf das nächste Signal. Viktor hat eins: „Morgen crasht alles.“ Das hat er von einem, der einen kennt. Er schleicht hinein und tippt es in alle drei Gruppen-Tablets. Ausdiskutieren muss er das nicht, es reicht, wenn es dasteht.',
-  hint: 'Die Tür zur Lounge geht nur mit VIP-Bändchen auf: Eins steckt in einer Manteltasche an der Garderobe. Ohne Bändchen führt der Weg durch die Küche. Nach jedem Gerücht gehen in der Gruppe alle Handys los und locken die Gäste an das Tablet. Während der Kontostand-Show schauen alle zur Leinwand. Die Champagner-Glocke lockt alle in Hörweite an die Bar.',
+  regie: fuehrung({
+    schritte: [
+      { text: 'Bändchen suchen: Mäntel im Foyer, unten', ziele: st => offen(st, 'c').filter(o => !o.open || o.content === 'hit'), fertig: st => traegt(st, 'baendchen') || !st.doors.some(d => d.locked) },
+      { text: 'Mit dem Bändchen hinein: Tür zur Lounge', ziele: st => st.doors.filter(d => d.locked).map(d => ({ x: d.x, y: d.y, tuer: d.id })), fertig: st => !st.doors.some(d => d.locked) },
+      { ch: 'hjn', fertig: st => !offen(st, 'hjn').length, text: (st, z) => (z ? `Gerücht eintippen: Tablet ${wo(st, z)}` : 'Gerücht eintippen: Tablet in der Lounge') },
+    ],
+    tarnung: { ab: 0, typen: ['security', 'kellner'], text: 'Viktor hat ein VIP-Bändchen: Türsteher und Kellner lassen ihn jetzt in Ruhe.' },
+  }),
+  labels: [[16, 15.6, 'Lounge'], [35, 1.4, 'Küche'], [22, 22.4, 'Foyer'], [22, 1.6, 'Leinwand']],
+  intro: 'In der VIP-Lounge warten die Diamant-Mitglieder auf das nächste Signal. Viktor hat eins: „Morgen crasht alles.“ Das hat er von einem, der einen kennt.',
+  hint: 'Besorg ein VIP-Bändchen und tipp das Gerücht in alle drei Gruppen-Tablets.',
+  tipps: [
+    { id: 'hintenrum', sagt: 'Ohne Bändchen geht es auch durch die Küche. Da fragt aber jeder.', wann: { nah: 'c', r: 6 } },
+    { id: 'handys', sagt: 'Nach jedem Gerücht gehen alle Handys los, und die Gäste kommen ans Tablet. Gleich weg da.', wann: { getan: 'hjn' } },
+    { id: 'show', sagt: 'Kontostand-Show: Jetzt schauen alle zur Leinwand.', wann: { wenn: st => st.taktB && !st.doors.some(d => d.locked) }, variante: 'empfang' },
+    { id: 'glocke', sagt: 'Die Champagner-Glocke lockt alle in Hörweite an die Bar.', wann: { nah: 'd' } },
+  ],
   texts: {
     success: 'Drei Gruppen, ein Gerücht, zweihundert Antworten. Die ersten verkaufen, die zweiten verkaufen, weil die ersten verkaufen. Der Guru schreibt „Ruhe bewahren“ und verkauft auch. Viktor findet: ungeschlagen logisch.',
     fail: 'Die Signalgruppe glaubt weiter an den Bot.',
