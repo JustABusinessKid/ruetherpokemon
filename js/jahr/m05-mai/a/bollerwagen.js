@@ -2,7 +2,7 @@
 // und „Bollerwagen-Rennen“ (Pfingsten 16.5., Rheindeich): jeder Rüther fährt auf einem Bollerwagen (vehicle), drei Stempel und
 // die Ziellinie, bevor der Wagen der Junggesellen im Ziel ist (Wettläufer). Das Rennen steht mit race: { from, to } auch im
 // vorhandenen Quest-Rennen der Lobby (zwei Spieler, dieselbe Strecke; Notausgang in js/lobby.js, siehe docs/jahr/m05-mai-a.md).
-import { plan, MAI, ART } from './bau.js';
+import { plan, MAI, ART, R, lotse, dran } from './bau.js';
 
 // ---------- Bollerwagen-Rennen (66×24, 1–3 Rüther) ----------
 const rennen = {
@@ -10,8 +10,25 @@ const rennen = {
   race: { from: '2027-05-16', to: '2027-05-31' },
   vehicle: { art: `${ART}q-bollerwagen`, speed: 1.3, size: 44 }, padArt: `${ART}q-ziel`,
   objective: { type: 'do', label: 'Drei Stempel holen und durchs Ziel', art: `${ART}q-ziel` },
-  intro: 'Pfingsten, Rheindeich, Bollerwagen-Rennen. Die Regeln sind einfach: drei Stempelstellen anfahren, dann durchs Ziel. Der Junggesellenverein fährt außer Konkurrenz, ohne Stempel und mit drei Kästen Vorsprung im Blut. Ist deren Wagen vor euch im Ziel, war alles umsonst.',
-  hint: 'Auf dem Bollerwagen seid ihr schneller als zu Fuß. Die Stempelstellen stehen oben am Deich, unten am Teich und an der Kuchenbude, die Reihenfolge ist egal. Durch die Hecke kommt ihr nur an den Lücken. Wer euch aufhält, hält auch die Junggesellen auf. Die Glocke vom Eiswagen lockt alle in Hörweite an. Zu zweit: Profil, „Zusammen spielen“, Quest-Rennen.',
+  meter: { label: 'Die Junggesellen' }, ohneUhr: 'Rennen!',
+  intro: 'Pfingsten, Bollerwagen-Rennen am Rheindeich. Ihr braucht drei Stempel, der Junggesellenverein fährt außer Konkurrenz und ohne. Dafür mit drei Kästen an Bord.',
+  hint: 'Holt die drei Stempel und fahrt durchs Ziel, bevor der Wagen der Junggesellen dort ist. Teilt euch auf.',
+  regie: lotse({
+    ziele: st => dran(st, st.objs.some(o => o.ch === 's' && !o.count) ? 's' : 'z'),
+    texte: { s: (st, z) => `Stempel holen, ${z.y < 5 ? 'oben am Deich' : z.y > 15 ? 'unten am Teich' : 'Kuchenbude'}`, z: 'ab ins Ziel, ganz rechts' },
+    mit: { leiste: st => { // wie weit der Wagen der Junggesellen schon ist
+      const e = st.enemies.find(x => x.opt.runner), weit = Math.max(0, Math.round(e.opt.to[0] - e.x));
+      return { text: st.time < e.opt.start ? 'Die Junggesellen trinken noch' : `Junggesellen: noch ${weit} m`, k: 1 - weit / 58, low: weit < 22 };
+    } },
+  }),
+  tipps: [
+    R('teilen', 'Drei Stempel, mehrere Wagen: Gesicht antippen, Ziel antippen, nächstes Gesicht.', { ab: 1200 }),
+    R('gegner', 'Oben seht ihr, wie weit die Junggesellen noch haben. Sind sie vor euch da, ist das Rennen verloren.', { wenn: st => st.time > (st.enemies.find(e => e.opt.runner)?.opt.start ?? 0) + 1000 }),
+    R('auch', 'Wer euch anhält, hält auch die Junggesellen an. Gerecht ist er.', { erwischt: 1 }),
+    R('glocke', 'Die Glocke vom Eiswagen lockt alle in Hörweite an.', { nah: 'e' }),
+    R('hecke', 'Durch die Hecke geht es nur an den Lücken.', null, { nurListe: true }),
+    R('zuzweit', 'Zu zweit gegeneinander: Profil, „Zusammen spielen“, Quest-Rennen.', null, { nurListe: true }),
+  ],
   texts: {
     success: 'Drei Stempel, eine Ziellinie, ein Bollerwagen mit heißgelaufenen Rädern. Der Junggesellenverein rollt als Zweiter ein und legt Protest ein: Der Wagen der Rüther sei zu nüchtern gefahren.',
     fail: 'Das Rennen ist gelaufen. Ohne euch.',
@@ -75,17 +92,28 @@ const rennen = {
 
 // ---------- Die Bollerwagen-Panne (48×30, Micha) ----------
 // Kette 1: PS3 aus einer Trödelkiste (suchen) → in der Fahrradwerkstatt zerlegen (laut) → Laufwerk-Achse am Wagen einbauen.
-// Kette 2: Controller von Ramonas Stand → der Analogstick wird der Splint fürs Rad. Speicherpunkte an Kiste, Werkbank und Achse.
+// Kette 2: Controller von Ramonas Stand → der Analogstick wird der Splint fürs Rad. Niemand wirft zurück, Reden kostet nur Zeit.
 const panne = {
-  ...MAI, id: 'm05-panne', name: 'Die Bollerwagen-Panne', place: 'Trödelmarkt an der Rheinwiese, Vatertag', theme: 'm05-rhein', solo: 'micha', strikes: 3,
+  ...MAI, id: 'm05-panne', name: 'Die Bollerwagen-Panne', place: 'Trödelmarkt an der Rheinwiese, Vatertag', theme: 'm05-rhein', solo: 'micha',
   padArt: `${ART}q-bollerwagen`,
   objective: { type: 'do', label: 'Achse und Rad mit PS3-Teilen reparieren', art: `${ART}q-achse` },
-  intro: 'Vatertag, Kilometer drei, Achsbruch. Der Bollerwagen liegt auf der Seite, Christian bewacht den Kasten, und Micha sagt den Satz, vor dem alle Angst hatten: „Das krieg ich mit PS3-Teilen hin.“ Nebenan ist Trödelmarkt. Irgendwo in den Kisten liegt eine Konsole, in der Fahrradwerkstatt gibt es Werkzeug, und Ramona verkauft an ihrem Stand Controller.',
-  hint: 'Erst die PS3 aus einer der Trödelkisten, dann in der Werkstatt rechts zerlegen: Das ist laut und lockt an. Der Controller liegt an Ramonas Stand unten, sie schaut nicht immer hin. Die Marktglocke lockt alle in Hörweite zum Glockenstand. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt, Erledigtes und Getragenes bleiben.',
+  intro: 'Vatertag, Kilometer drei, Achsbruch. Micha sagt den Satz, vor dem alle Angst hatten: „Das krieg ich mit PS3-Teilen hin.“ Zum Glück ist nebenan Trödelmarkt.',
+  hint: 'Aus einer PS3 wird die Achse, aus einem Controller der Splint fürs Rad. Die goldene Spur zeigt, wo.',
+  regie: lotse({ ziele: 'ar', texte: {
+    x: 'PS3 suchen: Kisten an den Ständen', w: 'PS3 zerlegen: Werkstatt, ganz rechts', a: 'Achse einbauen: Bollerwagen, links',
+    c: 'Controller holen: Ramonas Stand, unten', r: 'Rad festmachen: Bollerwagen, links',
+  } }),
+  tipps: [
+    R('kisten', 'In einer der Kisten liegt eine PS3. In den anderen liegt, was andere für Musik hielten.', { nah: 'x' }),
+    R('reden', 'Händler sehen dich und wollen verkaufen. Das kostet ein paar Sekunden.', { gegner: ['m05-troedler', 'trinker', 'hildegard'], r: 6 }),
+    R('amt', 'Das Ordnungsamt nimmt Elektroschrott mit. Er liegt danach wieder da, wo du ihn herhast.', { gegner: 'ordnungsamt', r: 8 }, { variante: 'abbau' }),
+    R('laut', 'Zerlegen ist laut. Wer es hört, kommt gucken.', { hand: 'ps3' }),
+    R('ramona', 'Ramona verkauft Controller, drei zum Preis von fünf. Warte, bis sie wegschaut.', { nah: 'c', r: 7 }),
+    R('glocke', 'Die Marktglocke heißt: alles die Hälfte. Da rennen sie alle hin.', { nah: 'g' }),
+  ],
   texts: {
     success: 'Die Achse ist jetzt ein Blu-ray-Laufwerk, der Splint ein Analogstick. Der Bollerwagen rollt, summt leise und wirft bei jeder Bodenwelle die Schublade aus. Micha nennt das „Firmware-Update“. Christian nennt es „plus 70 Prozent Bodenfreiheit“.',
     fail: 'Der Bollerwagen bleibt liegen. Die Tour ist hier zu Ende.',
-    thrown: 'Die Marktaufsicht bringt Micha zurück zum Wagen. Mit Platzverweis für Reihe drei.',
   },
   lines: {
     ramona: { sus: ['Kunde oder nur gucken?'], talk: ['Alles muss raus! Controller, drei zum Preis von fünf!', 'Der ist noch gut. Der driftet nur nach links.', 'Feierabend ist um vier. Bis dahin wird gekauft.'], calm: ['Der kommt wieder. Die kommen alle wieder.'] },
@@ -98,9 +126,9 @@ const panne = {
   },
   legend: {
     // n: 1 an Kiste und Werkbank: Was das Ordnungsamt abnimmt, liegt wieder an seiner Quelle (ohne n wäre es weg und die Kette risse)
-    x: { art: 'q-kiste', name: 'Trödelkiste', kind: 'search', hits: 1, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'ps3', cp: true, done: 'Eine PS3!', empty: 'Nur Schallplatten.', trap: 'Eine Kiste VHS-Kassetten kippt um!', trapMs: 5000, say: 'Eine Fat Lady. Die schwere. Die hält was aus.' },
-    w: { art: `${ART}q-werkzeug`, name: 'Werkbank in der Fahrradwerkstatt', ms: 8000, noise: 5, needs: 'ps3', gives: 'teile', n: 1, cp: true, done: 'Zerlegt.', say: 'Das Laufwerk ist die Achse. Der Lüfter ist Deko.' },
-    a: { art: `${ART}q-achse`, name: 'Gebrochene Achse', ms: 7000, quiet: true, needs: 'teile', goal: true, cp: true, done: 'Die Achse hält!', say: 'Schublade auf, Rad drauf, Schublade zu. Sitzt.' },
+    x: { art: 'q-kiste', name: 'Trödelkiste', kind: 'search', hits: 1, traps: 1, n: 1, ms: 2000, quiet: true, gives: 'ps3', done: 'Eine PS3!', empty: 'Nur Schallplatten.', trap: 'Eine Kiste VHS-Kassetten kippt um!', trapMs: 3000, say: 'Eine Fat Lady. Die schwere. Die hält was aus.' },
+    w: { art: `${ART}q-werkzeug`, name: 'Werkbank in der Fahrradwerkstatt', ms: 5000, noise: 5, needs: 'ps3', gives: 'teile', n: 1, done: 'Zerlegt.', say: 'Das Laufwerk ist die Achse. Der Lüfter ist Deko.' },
+    a: { art: `${ART}q-achse`, name: 'Gebrochene Achse', ms: 4000, quiet: true, needs: 'teile', goal: true, done: 'Die Achse hält!', say: 'Schublade auf, Rad drauf, Schublade zu. Sitzt.' },
     c: { art: 'q-controller', name: 'Controller an Ramonas Stand', ms: 2500, quiet: true, gives: 'controller', say: 'Der Stick links ist noch fest. Den brauch ich.' },
     r: { art: `${ART}q-bollerwagen`, name: 'Loses Rad', ms: 4000, quiet: true, needs: 'controller', goal: true, done: 'Das Rad sitzt!', say: 'Analogstick als Splint. Dafür wurde der gebaut.' },
     // Ablenkung und Fundstücke
@@ -118,7 +146,7 @@ const panne = {
       .block(12, 20, 15, 21).block(22, 20, 25, 21).block(32, 20, 35, 21)                     // Reihe 3 (rechts: Ramonas Stand)
       .block(39, 8, 45, 14).room(40, 9, 44, 13).put('D', [39, 11])                           // Fahrradwerkstatt
       .room(2, 13, 4, 15, 'P')
-      .put('x', [9, 6], [17, 6], [25, 6], [33, 6], [9, 14], [25, 14]).put('w', [44, 9]).put('c', [33, 22]).put('a', [6, 14]).put('r', [6, 16])
+      .put('x', [9, 6], [25, 6], [9, 14], [25, 14]).put('w', [44, 9]).put('c', [33, 22]).put('a', [6, 14]).put('r', [6, 16])
       .put('g', [20, 24]).put('f', [17, 14]).put('p', [33, 14])
       .put('T', [4, 6], [4, 22], [37, 3], [44, 22], [20, 2], [29, 22])
       .put('~', [13, 8], [14, 8], [21, 9], [29, 8], [30, 8], [13, 16], [14, 16], [21, 17], [29, 16], [37, 17], [38, 17], [6, 8], [6, 22], [7, 22], [18, 24],
