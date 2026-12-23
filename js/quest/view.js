@@ -33,6 +33,7 @@ import { ladeLeute, createLeute, kartenId } from './ibiza-leute.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor, buildingDoors } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
+import { spurAn, spurSchalten } from './spur.js';
 import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
 import { treffer, blickpunkt, amRand, antippbar } from './tippen.js';
 // <<<
@@ -119,7 +120,7 @@ const HTML = `
   <canvas class="q-cv"></canvas>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
-  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
+  <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-spurbtn hidden" aria-label="Spur zum Ziel an oder aus">Spur</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
   <div class="q-mini hidden"><div class="q-mini-box panel"><canvas class="q-mini-cv"></canvas><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
   <div class="q-cut hidden"></div>
   <div class="q-paused hidden">Pause · Befehle gehen trotzdem</div>
@@ -154,7 +155,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   const xEl = $('.q-x'), ovenEl = $('.q-oven'), strikesEl = $('.q-strikes'), wakeEl = $('.q-wake'), meterEl = $('.q-meter'), lightEl = $('.q-light'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
   let festive = false, brokenN = 0; // v18
   const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
-  const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
+  const noteEl = $('.q-note'), mapBtn = $('.q-mapbtn'), spurBtn = $('.q-spurbtn'), miniEl = $('.q-mini'), miniCv = $('.q-mini-cv'), cutEl = $('.q-cut'), rivalEl = $('.q-rival');
 
   // >>> ibiza:missionen  Die Ansicht zum Haken mission.regie (js/quest/engine.js), alles optional, V = Zeichenwerkzeuge:
   //   male(ebene, st, V): 'boden' (unter den Figuren), 'figuren' (über den Gegnern, unter den Rüthern), 'gruppe' (über den Rüthern), 'oben' (auch über
@@ -1479,6 +1480,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   // ---------- Minikarte (Karten über 40 Kacheln Breite): Rüther, Ziele, bekannte Gegner, Kamera-Ausschnitt; Antippen springt hin ----------
   let miniBase = null;
+  spurBtn.addEventListener('click', () => { spurBtn.classList.toggle('on', spurSchalten()); sfx.play('click'); });
   mapBtn.addEventListener('click', () => (mini ? closeMini() : openMini()));
   $('.q-mini-x').addEventListener('click', () => closeMini());
   miniEl.addEventListener('click', e => { if (e.target === miniEl) closeMini(); });
@@ -2427,7 +2429,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // >>> ibiza:missionen  Warum: Liegt der Koffer (oder das nächste Ziel) außerhalb des Bilds, sah man nur leere Karte. Wegweiser am Rand,
     // Antippen schwenkt hin (mission.wegweiser, Auswahl in flut.js)
     randBox = [];
-    if (!st.over && !briefingOpen()) for (const q of wegweiser(st)) {
+    if (!st.over && !briefingOpen() && (spurAn() || !st.mission.regie?.zweizeilig)) for (const q of wegweiser(st)) {
       const s = toScreen(q.x * TILE, q.y * TILE), r = amRand(s.x, s.y, vw, vh);
       if (!r) continue;
       while (randBox.some(o => Math.hypot(o.x - r.x, o.y - r.y) < 40) && r.y > 30) r.y -= 42;
@@ -2719,7 +2721,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     soapBtn.classList.toggle('hidden', !M.soap);
     alarmBox.classList.toggle('hidden', !!M.nofight); // niemand schlägt Alarm
     el.classList.toggle('q-event', !!M.nofight);
-    setText(goalLabel, st.objective.label); goalLabel.classList.toggle('zwei', !!st.mission.regie?.zweizeilig); // schritte.js: Schritt und Ort brauchen zwei Zeilen
+    setText(goalLabel, st.objective.label); goalLabel.classList.toggle('zwei', !!st.mission.regie?.zweizeilig); spurBtn.classList.toggle('hidden', !st.mission.regie?.zweizeilig); spurBtn.classList.toggle('on', spurAn()); // schritte.js: Schritt und Ort brauchen zwei Zeilen
     const types = [...new Set([...st.enemies.map(e => e.type), st.mission.reinforce])].map(t => ENEMY_TYPES[t]).filter(Boolean);
     catcher = M.nofight && !M.fines ? {} : { kieser: types.some(T => T.catches === 'kieser'), video: types.some(T => T.catches === 'video'), fine: Math.max(0, ...types.map(T => T.fine || 0)) };
     timeEl.classList.toggle('calm', st.timeLimit == null);

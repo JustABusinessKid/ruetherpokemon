@@ -94,7 +94,7 @@ for (const id of IDS) {
 test('Führung: ein Schritt nach dem anderen, Spur vom Rüther bis ans Ziel, Pfeil am Rand zeigt dasselbe', () => {
   const st = start('kr-apotheke'); tick(st, T, []);
   assert.match(st.mission.regie.auftrag(st), /Kittel/); assert.equal(st.regie.ziel.ch, 's');
-  const p = st.regie.spur; assert.ok(p.length > 20 && Math.hypot(p[0].x - st.units[0].x, p[0].y - st.units[0].y) < 2.5 && Math.hypot(p.at(-1).x - st.regie.ziel.x, p.at(-1).y - st.regie.ziel.y) <= 1.5);
+  const p = st.regie.spur; assert.ok(p.length >= 3 && p.length < 15, `${p.length} Ecken`); assert.ok(Math.hypot(p.at(-1).x - st.regie.ziel.x, p.at(-1).y - st.regie.ziel.y) <= 1.5);
   assert.deepEqual(wegweiser(st).map(q => q.art), ['q-spind']);
   assert.deepEqual([st.objective.done, st.objective.total], [0, 4]);
 });

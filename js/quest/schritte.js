@@ -5,16 +5,27 @@
 //   tarnung  sobald Schritt ab (Index) erledigt ist, beachten einen Figuren dieser typen nicht mehr (Verkleidung), ihre Kegel verschwinden
 //   reden    so lange wird man höchstens festgequatscht (ms)
 // Ziel der Mission: objective { type: 'regie' }, gezählt werden die Schritte (bei mehreren Zeichen jedes einzeln).
+import { malSpur, malZiel, malPfeil, spurAn } from './spur.js';
+
 const ALLE = 400; // so oft (ms) werden Kegel, Ziel und Spur neu berechnet
 
 export function fuehrung({ schritte, tarnung = null, reden = 3500 }) {
   const objekte = (st, s) => st.objs.filter(o => o.kind === 'obj' && s.ch.includes(o.ch));
   const offene = (st, s) => objekte(st, s).filter(o => !o.count);
   const jetzt = st => schritte.findIndex((s, i) => !st.regie.ok[i] && offene(st, s).length);
+  // Der Weg läuft im Raster im Zickzack. Für die Spur bleiben nur die Ecken stehen, um die man wirklich herummuss: Von jedem Punkt so weit
+  // voraus, wie dazwischen (mit einer halben Figur Platz links und rechts) alles frei ist und kein Blickkegel liegt, den der Weg umgeht
+  const gerade = (st, u, p, R) => {
+    const Z = st.regie, frei = (x, y) => R.frei(st, x, y) && !Z.kegel.has(Math.floor(y) * st.w + Math.floor(x));
+    const sicht = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(l * 4), ex = -(b.y - a.y) / (l || 1) * 0.42, ey = (b.x - a.x) / (l || 1) * 0.42; for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n + 0.5, y = a.y + (b.y - a.y) * i / n + 0.5; if (!frei(x, y) || !frei(x + ex, y + ey) || !frei(x - ex, y - ey)) return false; } return true; };
+    const l = [{ x: u.x - 0.5, y: u.y - 0.5 }, ...p], out = [];
+    for (let i = 0; i < l.length - 1;) { let j = Math.min(l.length - 1, i + 24); while (j > i + 1 && !sicht(l[i], l[j])) j--; out.push(l[j]); i = j; }
+    return out;
+  };
   const F = {
     zweizeilig: true,
     start(st) {
-      st.regie = { ok: schritte.map(() => false), i: 0, ziel: null, spur: [], kegel: new Set(), neu: 0, tarn: false };
+      st.regie = { ok: schritte.map(() => false), i: 0, ziel: null, spur: [], kegel: new Set(), neu: 0, tarn: false, wer: 0 };
       for (const e of st.enemies) e.opt = { ...e.opt, talks: Math.min(e.opt.talks ?? reden, reden) };
     },
     schritt(st, dt, ev, R) {
@@ -40,6 +51,7 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500 }) {
         const p = R.pathTo(st, u, o.x, o.y, 1);
         if (p && (!Z.ziel || p.length < Z.spur.length)) { Z.ziel = o; Z.spur = p; }
       }
+      if (Z.ziel) Z.spur = gerade(st, u, Z.spur, R);
     },
     ziel(st) {
       const total = schritte.reduce((n, s) => n + (s.ch.length > 1 ? s.ch.length : 1), 0);
@@ -49,14 +61,11 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500 }) {
     auftrag: st => { const s = schritte[st.regie.i], o = st.regie.ziel; return !s ? 'Geschafft!' : s.ch.length > 1 && o ? `${s.text}${st.legend[o.ch].name}` : s.text.replace(/: $/, ''); },
     ereignis(e, V) { if (e.type === 'tarnung') { V.msg(tarnung.text, 4500); return true; } return e.type === 'schritt'; },
     male(ebene, st, V) {
-      const Z = st.regie, T = V.TILE, g = V.g;
-      if (ebene === 'boden') { // laufende Punkte vom Rüther zum Ziel
-        const lauf = Math.floor(V.rt / 160) % 3;
-        Z.spur.forEach((p, i) => { if (i < 1 || i > 40 || i % 3 !== lauf && i % 3 !== (lauf + 1) % 3) return; const x = Math.round((p.x ?? p[0]) * T + T / 2), y = Math.round((p.y ?? p[1]) * T + T / 2), n = i % 3 === lauf ? 8 : 5; g.fillStyle = V.INK; g.fillRect(x - n / 2 - 2, y - n / 2 - 2, n + 4, n + 4); g.fillStyle = V.GOLD; g.fillRect(x - n / 2, y - n / 2, n, n); });
-      } else if (ebene === 'oben' && Z.ziel) { // Pfeil über dem Ziel
-        const x = Math.round((Z.ziel.x + 0.5) * T), y = Math.round(Z.ziel.y * T - 10 + Math.sin(V.rt / 200) * 4);
-        for (const [c, d] of [[V.INK, 3], [V.GOLD, 0]]) { g.fillStyle = c; g.fillRect(x - 5 - d, y - 22 - d, 10 + 2 * d, 12 + d); for (let k = 0; k < 6; k++) g.fillRect(x - 11 + k * 2 - d, y - 10 + k * 2 - (d ? 1 : 0), 22 - k * 4 + 2 * d, 2 + d); }
-      }
+      const Z = st.regie, T = V.TILE, z = Z.ziel;
+      if (!z) return;
+      const x = (z.x + 0.5) * T, y = (z.y + 0.5) * T;
+      if (ebene === 'boden') { malZiel(V.g, x, y + 8, V.rt); if (spurAn()) { const u = V.upos(st.units[Z.wer]); malSpur(V.g, [[u.x, u.y], ...Z.spur.map(p => [p.x + 0.5, p.y + 0.5]), [z.x + 0.5, z.y + 0.5]], { TILE: T, t: V.rt }); } }
+      else if (ebene === 'oben') malPfeil(V.g, x, y - 36, V.rt);
     },
   };
   return F;

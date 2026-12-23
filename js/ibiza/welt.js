@@ -6,6 +6,7 @@
 //         klang({ dumpf }), kulisse(daten | null), ton(name | daten), kurs() → Sats je Euro, ui(stage, welt), rng }
 import * as K from './kern.js';
 import * as Leute from './leute.js';
+import { malSpur } from '../quest/spur.js';
 import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
@@ -1061,7 +1062,7 @@ export function createWelt(env0) {
     if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; }
     const R = wegweiser, P = R.w.pts;
     let best = 1e9; for (let i = Math.max(0, R.i - 6); i < Math.min(P.length, R.i + 14); i++) { const d = Math.hypot(P[i][0] - u.x, P[i][1] - u.y); if (d < best) { best = d; R.i = i; } }
-    for (let i = R.i + 1, n = 0; i < P.length && n < 9; i++, n++) { const h = (Math.floor(t / 130) - n) % 5 === 0, x = P[i][0] * TILE, y = P[i][1] * TILE, k = h ? 5 : 3; g.fillStyle = INK; g.fillRect(Math.round(x - k - 1), Math.round(y - k - 1), 2 * k + 2, 2 * k + 2); g.fillStyle = GOLD; g.fillRect(Math.round(x - k), Math.round(y - k), 2 * k, 2 * k); }
+    malSpur(g, [[u.x, u.y], ...P.slice(R.i + 1, R.i + 26)], { TILE, t });
   }
   function maleZug(g, x, y, i) { // Lok und Wagen des Bummelzugs, je einer unter jedem Rüther
     const R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a), Math.round(y + b), w, h); }, c = i ? ['#F4E8C8', '#F2C94C', '#3FC1B0'][i % 3] : '#B03B2B';
@@ -1071,6 +1072,7 @@ export function createWelt(env0) {
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
+      if (!reise) maleWegweiser(g, TILE, t); // unter allen Figuren, nie auf einem Gesicht
       if (bildRect && (Math.abs(bildRect.x0 - view.x0) > 5 || Math.abs(bildRect.y0 - view.y0) > 5 || Math.abs(bildRect.x1 - view.x1) > 5)) sichtAb = Math.min(sichtAb, echt); // die Kamera ist weitergezogen
       if (!bildRect || sichtAb <= echt) bildRect = { x0: view.x0, y0: view.y0, x1: view.x1, y1: view.y1 };
       const u = fuehrer(), k = kx();
@@ -1134,7 +1136,6 @@ export function createWelt(env0) {
       if (!blatt || unterwegs()) for (let i = zeichenL.length - 1; i >= 0; i--) { const q = zeichenL[i]; if (q.x > view.x0 && q.x < view.x1 && q.y > view.y0 && q.y < view.y1) Zei.male(g, q, q.x * TILE, q.y * TILE, t); }
       const erstes = blatt ? null : zeichenL.find(q => q.stufe === 'voll' && q.d < 2.6); // das nächste hat einen Namen
       if (erstes?.p.name) v.label(erstes.sx * TILE, erstes.sy * TILE - 26, erstes.p.name, PAPER, 12);
-      if (!reise) maleWegweiser(g, TILE, t);
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       if (anliegen) { const o = gezeigt.find(q => q.fig === anliegen.fig); if (o) zeichen(g, 'frage', (o.p.x + 0.9) * TILE, o.p.y * TILE + 4, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
