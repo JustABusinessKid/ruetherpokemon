@@ -1,5 +1,23 @@
 # Lichterkrieg mit den Rubberts (m12-lichterkrieg), Agent A: Missionen
 
+## Umbau „Missionen verständlich“ (gilt vor allem, was weiter unten steht)
+
+Die sieben Missionen führen jetzt mit `a/fuehren.js` (dünne Schicht über `js/quest/schritte.js`): ein Schritt, dessen Ziel sich aus der Lage ergibt
+(wer trägt, bringt; wer nichts trägt, holt), oben der Text mit Ort, Spur auf dem Boden, kurzes Briefing, Regeln als `tipps`. Keine Verwarnungen, kein
+Rückwurf, keine Speicherpunkte mehr. Viele Wachen schauen zwischendurch weg (`takt`), dann ist ihr Kegel weg. Der Kalender ist unverändert.
+
+| Mission | geändert |
+|---|---|
+| `m12-stromkasten` | erst die beiden Leitungen im Vorgarten, dann Schlüssel, Gittertür, Kasten; Mutter Rubbert steht in „Lichtprobe“ länger am Gartentor |
+| `m12-plaetzchen` | Hildegard ist keine Wache mehr (`blind`); Kommode (28,13) und Küchentisch (40,2) verlegt; Mutter Rubbert schaut in „Backtag“ zwischendurch weg |
+| `m12-gluehwein` | „Stehen bleiben, bis bezahlt ist“, dann „Jetzt weg!“ mit 6 s Zeit, Zahlung 3,5 s; nach dem Knall bleibt der Becher; Ordnungsamt nur gegen Träger |
+| `m12-geschenkeberg` | alle vier Wachen mit Takt |
+| `m12-rentier` | Halten wie beim Glühwein, die Nadel bleibt nach dem Knall; Vater Rubbert flickt nur einmal |
+| `m12-tuev` | Stefan reißt höchstens zweimal ab; Steckerturm leise und 4 s statt 6 s; Rauchmelder mit „Jetzt weg!“ |
+| `m12-heiligabend` | gekürzt; „Verstecken in der Gasse, bis sie singt“, Lied 9 s; Spur führt den, der gerade nichts zu tun hat, zuerst weg von der Tafel (wer dort untätig steht, bekommt Nachschlag); Stefans Runde nur bei den Rubberts |
+
+Beleg: `test/jahr/m12-lichterkrieg-a-anzeige.test.mjs`, Handgriffe dazu in `…-a-tu.test.mjs`.
+
 ## Annahmen über den Partner
 
 - Nur Kennungen aus der Tabelle „Feste Kennungen“: Missionen `m12-stromkasten`, `m12-plaetzchen`, `m12-gluehwein`,

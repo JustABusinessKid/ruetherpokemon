@@ -169,8 +169,9 @@ test('m10 A: sieben Missionen mit den festen Kennungen, je zwei Varianten, Schau
   const stefan = [...Object.values(ENEMY_TYPES['m10-stefan'].lines).flat(), ...A.missions.flatMap(m => Object.values(m.lines?.stefan || {}).flat())];
   assert.ok(stefan.length >= 25 && stefan.some(t => /umverteil/i.test(t)));
   for (const t of stefan) assert.doesNotMatch(t, /riech|geruch|stink|dusch|deo|mief|wasch/i);
-  // große Karten mit Verwarnungen haben Speicherpunkte
-  for (const id of ['m10-steuer', 'm10-hodl', 'm10-suesses']) assert.ok(M[id].strikes === 3 && Object.values(M[id].legend).filter(D => D.cp).length >= 2, `${id}: Speicherpunkte`);
+  // Rauswurf gibt es nur bei „Süßes oder Saures“, und dort ist jede Tür ein Speicherpunkt; sonst heißt Erwischtwerden nur kurz festgequatscht
+  assert.deepEqual(IDS.filter(id => M[id].strikes), ['m10-suesses']);
+  assert.ok(Object.values(M['m10-suesses'].legend).filter(D => D.cp).length === 6, 'Speicherpunkte');
 });
 
 test('m10 A: Karten sind dicht, Türen führen durch, alle Objekte und Standorte sind vom Start erreichbar (jede Variante)', () => {
@@ -272,6 +273,9 @@ test('Kursalarm: dunkles Haus, knarzende Dielen füllen die Weck-Leiste; wer stu
   assert.ok(Math.abs(st.wake - 0.4) < 0.05, `zwei Dielen = zwei Fünftel der Leiste: ${st.wake}`);
   warte(st, 11_000);
   assert.ok(st.wake < 0.05 && !st.over);
+  // oben steht, was zu tun ist: ab 60 Prozent „Stehen bleiben“, unter 20 Prozent wieder der Schritt
+  const oben = w => { st.wake = w; tick(st, T, []); return st.mission.regie.auftrag(st); };
+  assert.deepEqual([oben(0.5), oben(0.65), oben(0.4), oben(0.15)].map(t => /^Stehen bleiben/.test(t)), [false, true, true, false]);
   // Variante 2: Michas Handy klingelt neben dem schlafenden Micha und füllt die Leiste; Viktor ist wach und unterwegs
   const b = start('m10-kursalarm', 7, 1), [handy] = objs(b, 'g'), lb = {};
   stelle(b, b.units[0], 20, 2); b.units[0].immuneUntil = 1e9;
@@ -288,22 +292,27 @@ test('Kursalarm: dunkles Haus, knarzende Dielen füllen die Weck-Leiste; wer stu
   assert.ok(weg > 0 && da > 0 && Math.abs(weg / (weg + da) - 8 / 13) < 0.05);
 });
 
-test('Seed-Phrase: 34 Dosen = 24 Wörter, 9 Nieten und genau ein M&M von 2019 (je Seed woanders); Müllabfuhr als Uhr, die Tonne bringt Zeit', () => {
+test('Seed-Phrase: zehn Dosen in fünf Zimmern, in sechs je vier Wörter, drei Nieten und genau ein M&M von 2019 (je Seed woanders); Müllabfuhr als Uhr, die Tonne bringt Zeit', () => {
   const lage = seed => { const st = start('m10-seed', seed); return objs(st, 'd').map(o => o.content[0]).join(''); };
   for (const seed of [1, 2, 3]) {
     const c = lage(seed);
-    assert.deepEqual([c.length, c.split('h').length - 1, c.split('t').length - 1, c.split('e').length - 1], [34, 24, 1, 9]);
+    assert.deepEqual([c.length, c.split('h').length - 1, c.split('t').length - 1, c.split('e').length - 1], [10, 6, 1, 3]);
   }
   assert.notEqual(lage(1), lage(2));
   const st = start('m10-seed');
-  assert.deepEqual([st.objective.total, st.objective.min, st.oven.ms], [24, 24, 300_000]);
-  // die Falle hält Christian 9 s fest und zählt nicht
+  assert.deepEqual([st.objective.total, st.objective.min, st.oven.ms], [6, 6, 240_000]);
+  // die Führung geht von Zimmer zu Zimmer und verrät die Dose nicht: im Zimmer keine Spur, nur die Zahl der Dosen
+  stelle(st, st.units[0], 23, 11); tick(st, T, []);
+  assert.match(st.mission.regie.auftrag(st), /^Weitersuchen: /); assert.equal(st.regie.ziel.id, undefined);
+  stelle(st, st.units[0], 6, 6); warte(st, 500);
+  assert.equal(st.mission.regie.auftrag(st), 'M&M-Dosen öffnen: 2 hier im Zimmer'); assert.equal(st.regie.ziel, null);
+  // die Falle hält Christian 6 s fest und zählt nicht
   const u = st.units[0], falle = objs(st, 'd').find(o => o.content === 'trap'), log = {};
   u.immuneUntil = 1e9;
   spiele(st, () => [use(falle)], { fertig: () => falle.open, log });
   const e = zaehle(log, 'use').at(-1);
-  assert.deepEqual([e.content, e.ms, e.text, st.objective.done], ['trap', 9000, 'Ein echtes M&M von 2019. Christian probiert es.', 0]);
-  assert.ok(u.held && u.held.until - st.time > 8000);
+  assert.deepEqual([e.content, e.ms, e.text, st.objective.done], ['trap', 6000, 'Ein echtes M&M von 2019. Christian probiert es.', 0]);
+  assert.ok(u.held && u.held.until - st.time > 5000);
   // Tonne zurückrollen: 45 s mehr, aber nie über die volle Uhr hinaus, danach 40 s Sperre
   warte(st, 60_000);
   const [tonne] = objs(st, 't');
@@ -315,9 +324,9 @@ test('Seed-Phrase: 34 Dosen = 24 Wörter, 9 Nieten und genau ein M&M von 2019 (j
   const voll = start('m10-seed'), [t2] = objs(voll, 't');
   stelle(voll, voll.units[0], 4, 29);
   spiele(voll, () => [use(t2)], { fertig: () => t2.count === 1 });
-  assert.ok(voll.oven.until - voll.time <= 300_000 && voll.oven.until - voll.time > 299_000, 'nie über die volle Uhr hinaus');
+  assert.ok(voll.oven.until - voll.time <= 240_000 && voll.oven.until - voll.time > 239_000, 'nie über die volle Uhr hinaus');
   // nichts tun: Die Müllabfuhr kommt
-  const b = start('m10-seed'), lb = warte(b, 310_000);
+  const b = start('m10-seed'), lb = warte(b, 250_000);
   assert.deepEqual([b.result, b.reason], ['fail', 'burnt']);
   assert.match(zaehle(lb, 'end')[0].text, /Die Müllabfuhr war da/);
 });
@@ -349,7 +358,7 @@ test('Stefans Steuererklärung: Stefan räumt Verstecke an seiner Runde aus, nim
   v.immuneUntil = 0;
   spiele(b, () => [{ type: 'move', unit: 0, to: { x: stefan.x, y: stefan.y }, force: true }], { fertig: () => lb.talk >= 1, log: lb, maxMs: 120_000 });
   const talk = zaehle(lb, 'talk')[0];
-  assert.deepEqual([talk.took, v.thing, q[0].count, talk.strikes], ['ordner', null, 0, 1], 'der Ordner liegt wieder an seinem Platz');
+  assert.deepEqual([talk.took, v.thing, q[0].count, b.thrown], ['ordner', null, 0, 0], 'der Ordner liegt wieder an seinem Platz');
   assert.match(talk.say, /Kollektiv|umverteilt/);
   // Taschenrechner: 5 von 15 s schaut er weg
   const c = start('m10-steuer', 7, 1), s2 = c.enemies.find(e => e.type === 'm10-stefan');
@@ -363,32 +372,40 @@ test('Stefans Steuererklärung: Stefan räumt Verstecke an seiner Runde aus, nim
   stelle(c, w, 45, 20); spiele(c, () => [use(truhe2)], { fertig: () => truhe2.count === 1, log: lc });
   stelle(c, w, 3, 27); warte(c, 150_000, lc);
   assert.equal(truhe2.count, 0);
+  // die Spur nennt nur Verstecke, an denen er nicht vorbeikommt; mehr als zweimal räumt er nichts aus
+  const g = start('m10-steuer', 7, 1), t = g.units[0];
+  assert.equal(ENEMY_TYPES['m10-stefan'].opt.resetMax, 2);
+  t.thing = g.units[1].thing = 'ordner';
+  for (const [x, y] of [[45, 20], [23, 18], [8, 2], [15, 20], [3, 21]]) { stelle(g, t, x, y); t.immuneUntil = 1e9; g.regie.neu = 0; tick(g, T, []); assert.ok('bswu'.includes(g.regie.ziel.ch), `${x},${y}: ${g.regie.ziel.ch}`); }
 });
 
-test('HODL: Viktor weiß immer, wo Christian ist; mit der PS3 ist Christian langsamer; ein geschlossenes Gartentor zwingt Viktor außen herum; dritte Verwarnung = zurück zum Speicherpunkt mit der Wallet', () => {
+test('HODL: Viktor weiß immer, wo Christian ist; mit der PS3 ist Christian langsamer; ein geschlossenes Gartentor zwingt Viktor außen herum; nach dem Gespräch hat Christian Vorsprung und behält die Wallet', () => {
   const st = start('m10-hodl', 7, 0), u = st.units[0], viktor = st.enemies.find(e => e.opt.stalks), log = {};
   assert.ok(st.mission.closable && viktor.type === 'viktor' && st.doors.length === 6);
   const p0 = { x: viktor.x, y: viktor.y };
-  warte(st, 5900); assert.deepEqual({ x: viktor.x, y: viktor.y }, p0, 'vor seinem Start steht er');
+  warte(st, 11_900); assert.deepEqual({ x: viktor.x, y: viktor.y }, p0, 'vor seinem Start steht er');
   const d0 = Math.hypot(viktor.x - u.x, viktor.y - u.y);
   warte(st, 3000); assert.ok(Math.hypot(viktor.x - u.x, viktor.y - u.y) < d0 - 5, 'danach kommt er, ohne Christian zu sehen');
-  // Tempo: mit Wallet 2,4 Kacheln/s, Viktor 2,8
-  assert.equal(st.things.wallet.slow, 0.8);
-  assert.ok(3 * 0.8 < ENEMY_TYPES.viktor.speed && ENEMY_TYPES.viktor.speed < 3);
-  // einholen = festquatschen, dreimal = zurück zum Speicherpunkt (Wallet aufgenommen), die Wallet bleibt in der Hand
+  // Tempo: mit Wallet 2,7 Kacheln/s, Viktor 2,8
+  assert.equal(st.things.wallet.slow, 0.9);
+  assert.ok(3 * 0.9 < ENEMY_TYPES.viktor.speed && ENEMY_TYPES.viktor.speed < 3);
+  // einholen = festquatschen, höchstens 3,5 s; danach redet Viktor noch 9 s allein weiter. Niemand wird zurückgeworfen, die Wallet bleibt in der Hand
   const [w] = objs(st, 'w');
   spiele(st, () => [use(w)], { fertig: () => u.thing === 'wallet', log });
-  assert.ok(st.cp, 'Speicherpunkt an der Wallet');
-  const cp = { ...st.cp };
-  spiele(st, () => [], { fertig: () => st.thrown >= 1, log, maxMs: 120_000 });
-  assert.deepEqual([st.thrown, u.thing, st.strikes], [1, 'wallet', 0]);
-  assert.ok(Math.hypot(u.x - cp.x, u.y - cp.y) < 0.01);
-  assert.match(zaehle(log, 'talk')[0].say, /Gerücht|Verkaufen|verkauf|Tatsache/);
+  log.talk = 0; log.events = [];
+  spiele(st, () => [], { fertig: () => log.talk >= 1, log, maxMs: 120_000 });
+  const rede = zaehle(log, 'talk')[0], hier = { x: viktor.x, y: viktor.y };
+  assert.equal(st.enemies[rede.enemy], viktor); assert.ok(rede.ms <= 3500);
+  assert.match(rede.say, /Gerücht|Verkaufen|verkauf|Tatsache/);
+  warte(st, rede.ms + 8500); assert.deepEqual({ x: viktor.x, y: viktor.y }, hier, 'Vorsprung');
+  warte(st, 60_000, log); assert.ok(log.talk >= 3, 'er kommt wieder');
+  assert.deepEqual([st.thrown, u.thing], [0, 'wallet']);
   // Gartentor: Christian steht östlich vom Tor der Gasse (10,19), Viktor westlich. Offen ist Viktor in wenigen Sekunden da, zu braucht er viel länger.
   const zeit = zu => {
     const s = start('m10-hodl', 7, 0), c = s.units[0], v = s.enemies.find(e => e.opt.stalks), tor = s.doors.find(d => d.x === 10 && d.y === 19);
     for (const e of s.enemies) if (e !== v) { e.x = 61.5; e.y = 37.5; e.patrol = []; e.home = { x: 61, y: 37, wait: 0, dir: 0 }; }
-    stelle(s, c, 11, 19); Object.assign(v, { x: 5.5, y: 19.5 }); v.opt.start = 0;
+    stelle(s, c, 11, 19); c.thing = 'wallet'; objs(s, 'w')[0].count = 1; Object.assign(v, { x: 5.5, y: 19.5 }); v.opt.start = 0;
+    if (!zu) { tick(s, T, []); assert.equal(s.mission.regie.auftrag(s), 'Tor antippen: Viktor muss außen herum'); }
     if (zu) { tick(s, T, [{ type: 'door', unit: 0, door: tor.id }]); assert.equal(tor.closed, true); }
     const l = {}; spiele(s, () => [], { fertig: () => l.talk >= 1, log: l, maxMs: 60_000 });
     return s.time;
@@ -397,7 +414,7 @@ test('HODL: Viktor weiß immer, wo Christian ist; mit der PS3 ist Christian lang
   assert.ok(offen < 4000 && geschlossen > offen + 8000, `offen ${offen} ms, zu ${geschlossen} ms`);
   // Variante 2: Viktor startet am PC Sale
   const b = start('m10-hodl', 7, 1), v2 = b.enemies.find(e => e.opt.stalks), [s] = objs(b, 's');
-  assert.ok(Math.hypot(v2.x - s.x, v2.y - s.y) < 12 && v2.opt.start === 3000);
+  assert.ok(Math.hypot(v2.x - s.x, v2.y - s.y) < 13 && v2.opt.start === 12_000);
 });
 
 test('Süßes oder Saures: Trollkids starten nacheinander und laufen Ramona nach; jede Tür ist ein Speicherpunkt; Variante 2 mit vier Trollkids und zwei anderen Türen', () => {

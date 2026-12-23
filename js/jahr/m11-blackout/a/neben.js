@@ -6,7 +6,7 @@
 //   Stefans Kerzenkommune       1 bis 3 Rüther  die versteckte Hauptsicherung aus der Kommune holen              (20.11.)
 // Rüther als Hindernis kommen mit ihrem echten Gesicht (vorhandene Typen), mit eigenen Sprüchen je Mission.
 // sight 1.5: Im Haus sind die Wege kurz, deshalb sehen hier alle anderthalbmal so weit wie in den Werken (im Dunkeln immer noch wenig).
-import { plan, art, DUNKEL, batterien, laerm, fund } from './bau.js';
+import { plan, art, DUNKEL, batterien, laerm, fund, schilder, leite, suchPlan, TIPP } from './bau.js';
 
 const HAUS = { ...DUNKEL, sight: 1.5 };
 // Hildegards Haus in Hagen: oben Küche und Wohnzimmer, in der Mitte der Kellerflur, unten Vorratskeller und Christians Farm
@@ -15,6 +15,7 @@ const haus = () => plan(34, 24)
   .put('D', [6, 9], [22, 9], [7, 13], [24, 13], [15, 18]);
 
 // ---------- Kerzen für Hildegard (34×24, Viktor) ----------
+const SITZT = { type: 'hildegard', at: [6, 3], dir: 180, blind: true, freund: true }; // sie wartet in der Küche, zu ihr kommen die Kerzen
 const kerzen = {
   ...HAUS, id: 'm11-kerzen', name: 'Kerzen für Hildegard', place: 'Hildegards Haus in Hagen, Küche und Keller', theme: 'm11-keller', solo: 'viktor',
   takt: { a: 10_000, b: 6000, at: [31, 15], label: 'Christian prüft die Hashrate' },
@@ -25,15 +26,23 @@ const kerzen = {
     micha: { sus: ['Lag? Ohne Strom?'], talk: ['Die PS3 ist aus, aber ich kann die Level auswendig. Guck.', 'Halt mal den Controller. Ich tu so, als ob.', 'Seit drei Tagen kein Update. Ich bin nervlich am Ende.'], calm: ['Egal. Kopfkino.'] },
     ramona: { talk: ['Kerzen? Hab ich im Angebot. Zwei zum Preis von dreien.', 'Im Dunkeln sieht man das Verfallsdatum nicht. Ideal.'] },
   },
-  intro: 'Erster Abend ohne Strom. Um Mitternacht hat Christian im Keller seine Mega-Farm eingeschaltet, eine Sekunde später war ganz Hagen dunkel. Hildegard sitzt in der Küche und braucht Kerzen. Die liegen im Vorratskeller, und der Weg dorthin führt an Christians Farm vorbei. Viktor geht, weil ihn im Dunkeln ohnehin jeder findet.',
-  hint: 'In den Kellerregalen liegen zwei Pakete Kerzen, in einem Regal steht Christians Dosenbier-Vorrat und kippt. Jedes Paket einzeln in die Küche tragen. In den Vorratskeller führen zwei Wege: die Tür im Flur oder der Umweg durch die Farm zwischen den Rig-Reihen. Prüft Christian die Hashrate, sieht er nichts anderes. Micha schaut im Wechsel auf den toten Bildschirm. Der Sicherungskasten im Flur lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Erster Abend ohne Strom. Hildegard sitzt in der Küche und braucht Kerzen, die liegen im Vorratskeller. Viktor geht, weil ihn im Dunkeln ohnehin jeder findet.',
+  hint: 'Folge der goldenen Spur und bring zwei Pakete Kerzen zu Hildegard in die Küche.',
+  labels: schilder({ Küche: [6, 5, 12, 8], Wohnzimmer: [14, 1, 32, 8], Vorratskeller: [1, 14, 14, 22], 'Christians Farm': [16, 14, 32, 22] }),
+  regie: leite(suchPlan({ ch: 'r', ding: 'kerzen', heim: [3, 3], bring: 'Kerzen zu Hildegard bringen: Küche', zurueck: 'Kerzen zurückholen: Vorratskeller',
+    raeume: [{ feld: [1, 14, 14, 22], hin: 'Kerzen suchen: Vorratskeller', da: 'Regale unten an der Wand öffnen' }] })),
+  tipps: [
+    TIPP.kegel(['christian', 'micha', 'ramona'], 'Gelbe Kegel: So weit sehen die anderen. Wer hineinläuft, wird ein paar Sekunden vollgequatscht.'),
+    { id: 'regal', sagt: 'In zwei Regalen liegen Kerzen, in einem kippt Christians Dosenbier um. Das kostet nur Zeit.', wann: { nah: 'r' } },
+    { id: 'takt', sagt: 'Prüft Christian die Hashrate, sieht er nichts anderes. Oben steht, wann es so weit ist.', wann: { gegner: 'christian', r: 9 } },
+    TIPP.laerm('Der Sicherungskasten'), TIPP.akku('im Wohnzimmer'), TIPP.erwischt('Wer erwischt wird, bekommt das Halving erklärt. Das kostet Zeit, mehr nicht.'),
+  ],
   texts: {
     success: 'Zwei Pakete Kerzen stehen in der Küche. Hildegard zündet die erste an, schaut Viktor im Kerzenschein an und macht sie wieder aus. „Junge, setz dich mal ans Fenster.“ Aus dem Keller ruft Christian: „Hashrate läuft aber!“',
     fail: 'Hildegard sitzt weiter im Dunkeln.',
-    thrown: 'Christian bringt Viktor zurück und erklärt ihm unterwegs das Halving.',
   },
   legend: {
-    r: { art: art('regal'), name: 'Kellerregal', kind: 'search', hits: 2, traps: 1, ms: 2500, quiet: true, gives: 'kerzen', cp: true, done: 'Ein Paket Kerzen!', empty: 'Nur Eingemachtes von 1998.', trap: 'Christians Dosenbier-Vorrat kippt um!', trapMs: 5000, say: 'Stumpenkerzen. Brennen acht Stunden, sagt die Packung. Das muss man mal ausdiskutieren.' },
+    r: { art: art('regal'), name: 'Kellerregal', kind: 'search', hits: 2, traps: 1, ms: 2500, quiet: true, gives: 'kerzen', done: 'Ein Paket Kerzen!', empty: 'Nur Eingemachtes von 1998.', trap: 'Christians Dosenbier-Vorrat kippt um!', trapMs: 5000, say: 'Stumpenkerzen. Brennen acht Stunden, sagt die Packung. Das muss man mal ausdiskutieren.' },
     e: batterien('Aus der Fernbedienung. Der Fernseher braucht sie gerade nicht.'),
     s: laerm('q-kasten', 'Sicherungskasten', 'KLACK! KLACK! KLACK!', 'Einmal klackern, und er rennt. Wie beim Kurs.'),
     f: fund(art('regler'), 'Stromzähler', 'Der dreht so schnell, dass er Wind macht. Angenehm.'),
@@ -54,14 +63,14 @@ const kerzen = {
       enemies: [
         { type: 'christian', at: [18, 18], dir: 0, takt: true, patrol: [[18, 18, 3000, 0], [30, 18, 3000, 180]] },
         { type: 'micha', at: [10, 11], dir: 180, takt: { a: 7000, b: 5000, dir: 0 } },
-        { type: 'ramona', at: [22, 5], dir: 0, look: [0, 180] },
+        { type: 'ramona', at: [22, 5], dir: 0, look: [0, 180] }, SITZT,
       ],
     }, {
       id: 'nacht', name: 'Mitten in der Nacht', desc: 'Christian traut dem Frieden nicht und läuft zwischen Flur und Farm hin und her. Micha hat sich mit dem Controller zwischen die Rigs gesetzt, weil es dort warm ist. Ramona sucht im Vorratskeller nach ihren M&Ms.',
       enemies: [
         { type: 'christian', at: [20, 11], dir: 0, takt: true, patrol: [[20, 11, 4000, 180], [24, 15, 3000, 90], [30, 18, 4000, 180], [24, 15, 0]] },
         { type: 'micha', at: [24, 18], dir: 180, takt: { a: 7000, b: 5000, dir: 90 } },
-        { type: 'ramona', at: [3, 16], dir: 0, patrol: [[3, 16, 4000], [12, 20, 4000]] },
+        { type: 'ramona', at: [3, 16], dir: 0, patrol: [[3, 16, 4000], [12, 20, 4000]] }, SITZT,
       ],
     }],
   }],
@@ -70,7 +79,7 @@ const kerzen = {
 // ---------- Die Farm retten (34×24, Christian) ----------
 // Hildegard hat die drei Rig-Stränge ausgesteckt. Je Strang ein Verlängerungskabel aus dem Vorratskeller (needs), alle drei müssen
 // gleichzeitig stecken. Hildegard kommt auf ihrer Runde an einem der Stränge vorbei und zieht ihn wieder (resets): den zuletzt.
-const strang = (name, say) => ({ art: art('rig'), name, ms: 5000, quiet: true, needs: 'kabel', goal: true, cp: true, done: 'Der Strang läuft wieder!', say });
+const strang = (name, say) => ({ art: art('rig'), name, ms: 5000, quiet: true, needs: 'kabel', keep: true, goal: true, done: 'Der Strang läuft wieder!', say });
 const farm = {
   ...HAUS, id: 'm11-farm', name: 'Die Farm retten', place: 'Hildegards Keller in Hagen', theme: 'm11-keller', solo: 'christian',
   objective: { type: 'do', label: 'Alle drei Rig-Stränge wieder einstecken', art: art('rig') },
@@ -80,12 +89,22 @@ const farm = {
     viktor: { talk: ['Ohne Strom kein warmes Wasser. Ich seh da kein Problem.', 'Rein logisch ist ein Blackout die sauberste Lösung. Das muss man mal ausdiskutieren.'] },
     micha: { talk: ['Wenn deine Rigs laufen, läuft meine PS3 nicht. Denk mal drüber nach.', 'Halt mal den Controller. Der ist eh aus.'] },
   },
-  intro: 'Hildegard hat genug. Sie ist mit der Taschenlampe in den Keller gegangen und hat Christians Farm ausgesteckt, alle drei Stränge. Jetzt wartet sie dort unten auf ihn. Christian kommt durchs Wohnzimmerfenster. Ein Rig, das nicht läuft, verliert jede Sekunde Geld, sagt er. Im Vorratskeller liegt die Kabeltrommel.',
-  hint: 'Für jeden Strang ein Verlängerungskabel aus dem Vorratskeller holen und einstecken. Alle drei müssen gleichzeitig laufen. Hildegard läuft mit der Taschenlampe ihre Runde: Kommt sie an einem laufenden Strang vorbei, zieht sie den Stecker wieder. Der Strang an ihrem Weg also zuletzt, wenn sie gerade weit weg ist. Die Türklingel lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Hildegard hat Christians Farm ausgesteckt, alle drei Stränge. Jetzt läuft sie mit der Taschenlampe durchs Haus und wartet auf ihn. Ein Rig, das nicht läuft, verliert jede Sekunde Geld, sagt er.',
+  hint: 'Hol die Kabeltrommel aus dem Vorratskeller und steck alle drei Stränge wieder ein.',
+  labels: schilder({ Küche: [1, 1, 12, 8], Wohnzimmer: [14, 1, 28, 8], Vorratskeller: [1, 14, 14, 22], 'Christians Farm': [16, 14, 32, 22] }),
+  regie: leite(st => {
+    if (!st.units[0].thing) return { ziel: st.objs.find(o => o.ch === 'q'), text: 'Kabeltrommel holen: Vorratskeller' };
+    const gefahr = st.enemies.find(e => e.opt.resets).opt.resets, l = 'tur'.split('').map(ch => st.objs.find(o => o.ch === ch)).filter(o => !o.count), o = l.find(q => q.ch !== gefahr) || l[0];
+    return { ziel: o, text: `Strang einstecken: ${{ t: 'Mitte der Farm', u: 'hinten in der Farm', r: 'an der Treppe' }[o?.ch]}` };
+  }),
+  tipps: [
+    TIPP.kegel(['hildegard', 'viktor', 'micha'], 'Gelbe Kegel: So weit sehen die anderen. Wer hineinläuft, bekommt ein paar Sekunden etwas zu hören.'),
+    { id: 'stecker', sagt: 'Einer läuft! Einen der drei Stecker zieht Hildegard auf ihrer Runde wieder. Den also zuletzt, die Spur weiß, welcher.', wann: { getan: 'rtu' } },
+    TIPP.laerm('Die Türklingel'), TIPP.akku('in der Küche'), TIPP.erwischt('Fast hätte Hildegard ihn die Kellertreppe hochgebracht. Am Ohr. So kostet es nur Zeit.'),
+  ],
   texts: {
     success: 'Drei Stränge, alle Lüfter drehen. Die Hashrate läuft. Hildegard steht oben an der Kellertreppe und hört es brummen. „Junge!“ Christian rechnet schon: Wenn der Kurs hält, zahlt die Farm ihre Stromrechnung in nur elf Jahren selbst.',
     fail: 'Die Farm steht still. Das hat Hagen gerade noch gefehlt, findet nur Christian.',
-    thrown: 'Hildegard bringt Christian die Kellertreppe hoch. Am Ohr.',
   },
   legend: {
     r: strang('Rig-Strang an der Treppe', 'Der an der Treppe. Den sieht sie als Erstes. Schnell jetzt.'),
@@ -110,14 +129,14 @@ const farm = {
     variants: [{
       id: 'treppe', name: 'Hildegard an der Kellertreppe', desc: 'Hildegard pendelt mit der Taschenlampe zwischen der Kellertreppe und der Küche. An der Treppe bleibt sie stehen und schaut nach dem vorderen Strang. Viktor sortiert im Vorratskeller Kerzen, Micha sitzt im Flur.',
       enemies: [
-        { type: 'hildegard', at: [24, 15], dir: 90, resets: 'r', patrol: [[24, 15, 6000, 90], [24, 11], [8, 11, 2000], [6, 5, 6000, 0], [8, 11], [24, 11]] },
+        { type: 'hildegard', at: [24, 15], dir: 90, resets: 'r', resetMax: 2, patrol: [[24, 15, 6000, 90], [24, 11], [8, 11, 2000], [6, 5, 6000, 0], [8, 11], [24, 11]] },
         { type: 'viktor', at: [9, 16], dir: 180, look: [180, 90] },
         { type: 'micha', at: [17, 11], dir: 0, takt: { a: 7000, b: 5000, dir: 270 } },
       ],
     }, {
       id: 'kontrolle', name: 'Kontrollgang', desc: 'Hildegard hat sich einen Stuhl in die Farm gestellt und läuft von dort ihre Runde durch den Vorratskeller. Der hintere Strang liegt an ihrem Weg. Viktor steht im Flur, Micha sucht im Wohnzimmer nach Batterien.',
       enemies: [
-        { type: 'hildegard', at: [27, 22], dir: 0, resets: 'u', patrol: [[27, 22, 6000, 0], [17, 19], [10, 16, 5000, 180], [17, 19]] },
+        { type: 'hildegard', at: [27, 22], dir: 0, resets: 'u', resetMax: 2, patrol: [[27, 22, 6000, 0], [17, 19], [10, 16, 5000, 180], [17, 19]] },
         { type: 'viktor', at: [12, 12], dir: 0, look: [0, 180] },
         { type: 'micha', at: [20, 6], dir: 0, patrol: [[20, 6, 4000], [16, 2, 4000]] },
       ],
@@ -137,16 +156,30 @@ const aggregat = {
     hildegard: { talk: ['Junge, komm mal her! Seit wann bastelst du freiwillig?', 'Wenn das brennt, erzähl ich es der ganzen Straße.', 'Du und dein Bruder. Der eine macht den Strom weg, der andere bastelt neuen.'] },
     viktor: { talk: ['Ein Aggregat macht Abgase. Das riecht man doch.', 'Notstrom ist rein logisch ein Widerspruch. Das muss man mal ausdiskutieren.'] },
   },
-  intro: 'Tag zehn ohne Strom, und Micha hat eine Idee. In seiner Garage stehen vierzig PS3, die er „irgendwann repariert“. In jeder steckt ein Netzteil. Drei davon, in Reihe geschaltet, dazu ein Rasenmähermotor: fertig ist das Notstromaggregat. Leider räumt Ramona die Garage gerade für ihren Blackout-Sale aus, und Netzteile verkaufen sich gut.',
-  hint: 'In den PS3-Stapeln stecken drei brauchbare Netzteile. Zwei Stapel kippen um. Jedes Netzteil einzeln zur Werkbank bringen. Ramona nimmt jedem, den sie sieht, das Netzteil wieder ab: Es liegt dann wieder in seinem Stapel. Mit leeren Händen beachtet sie Micha nicht. Hildegard und Viktor stehen auch irgendwo im Dunkeln und haben Redebedarf. Der Stapel mit dem Fehlerton mitten im Mittelgang lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Tag zehn ohne Strom. In Michas Garage stehen vierzig kaputte PS3, und in jeder steckt ein Netzteil. Drei davon und ein Rasenmähermotor, fertig ist das Notstromaggregat.',
+  hint: 'Such drei heile Netzteile und bau sie an der Werkbank ein, ohne dass Ramona dich damit sieht.',
+  labels: schilder({ Garagentor: [1, 19, 5, 22], Werkbank: [27, 12, 31, 13] }),
+  regie: leite(st => {
+    const u = st.units[0], P = suchPlan({ ch: 'p', ding: 'netzteil', raeume: [], heim: 'w', bring: 'Netzteil einbauen: Werkbank rechts', zurueck: 'Netzteil zurückholen: alter Stapel' })(st);
+    if (P.ziel) return P;
+    const zu = st.objs.filter(o => o.ch === 'p' && !o.open), alt = st.objs[st.regie.stapel];
+    const o = zu.includes(alt) ? alt : zu.sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
+    st.regie.stapel = o?.id;
+    return { ziel: o, text: 'Netzteil suchen: nächster PS3-Stapel' };
+  }),
+  tipps: [
+    { id: 'stapel', sagt: 'Drei Stapel haben ein heiles Netzteil, zwei kippen um. Das kostet nur Zeit.', wann: { nah: 'p' } },
+    { id: 'ramona', sagt: 'Ab jetzt nicht in Ramonas Kegel laufen: Sie verkauft alles, auch dieses Netzteil. Dann liegt es wieder im Stapel.', wann: { hand: 'netzteil' } },
+    TIPP.kegel(['hildegard', 'viktor'], 'Gelbe Kegel: So weit sehen die anderen. Hildegard und Viktor haben Redebedarf, das dauert ein paar Sekunden.'),
+    TIPP.laerm('Der Stapel mit dem Fehlerton'), TIPP.akku('oben rechts in der Ecke'), TIPP.erwischt('„Hier wird verkauft, nicht gebastelt.“ Erwischt kostet nur Zeit.'),
+  ],
   texts: {
     success: 'Drei Netzteile, ein Rasenmähermotor, eine Zündschnur aus Controllerkabel. Micha zieht am Seil, und das Aggregat läuft. Es liefert genau so viel Strom, wie eine PS3 braucht. Hildegard fragt nach dem Kühlschrank. Micha sagt: „Nach dem Level.“',
     fail: 'Kein Aggregat. Die PS3 bleibt aus.',
-    thrown: 'Ramona schiebt Micha zurück. „Hier wird verkauft, nicht gebastelt.“',
   },
   legend: {
     p: { art: 'q-ps3', name: 'PS3-Stapel', kind: 'search', hits: 3, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'netzteil', done: 'Ein heiles Netzteil!', empty: 'Durchgebrannt. Wie alle von 2007.', trap: 'Der Stapel kippt! Gelbes Licht, überall.', trapMs: 5000, say: 'Das hat noch Garantie. Also hatte.' },
-    w: { art: art('werkbank'), name: 'Werkbank', ms: 4000, quiet: true, needs: 'netzteil', goal: true, n: 3, cp: true, done: 'Verbaut!', say: 'Zwölf Volt, zwölf Volt, zwölf Volt. Macht nach meiner Rechnung Strom.' },
+    w: { art: art('werkbank'), name: 'Werkbank', ms: 4000, quiet: true, needs: 'netzteil', goal: true, n: 3, done: 'Verbaut!', say: 'Zwölf Volt, zwölf Volt, zwölf Volt. Macht nach meiner Rechnung Strom.' },
     e: batterien('Aus dem Rumble-Pack. Vibrieren kann ich auch selbst.'),
     s: laerm('q-tv', 'Stapel mit Fehlerton', 'PIEP! PIEP! PIEP!', 'Drei Pieptöne heißt: Kunde droht mit Umtausch.'),
     f: fund('q-zettel', 'Preisschild von Ramona', '„PS3, defekt, 49 Euro. Im Dunkeln nicht zu unterscheiden.“'),
@@ -175,7 +208,7 @@ const aggregat = {
       id: 'inventur', name: 'Inventur im Dunkeln', desc: 'Ramona zählt die Stapel einzeln durch und läuft dafür eine große Runde durch alle Gänge. Hildegard sitzt an der Werkbank und wartet auf Strom für den Kühlschrank, Viktor steht am Tor.',
       enemies: [
         { type: 'ramona', at: [10, 21], dir: 0, confiscate: true, patrol: [[10, 21, 2500], [28, 21, 2500], [28, 2, 2500], [11, 2, 2500]] },
-        { type: 'hildegard', at: [29, 14], dir: 180, look: [180, 90] },
+        { type: 'hildegard', at: [29, 14], dir: 90, look: [90, 135] },
         { type: 'viktor', at: [4, 18], dir: 0, look: [0, 270] },
       ],
     }],
@@ -195,15 +228,24 @@ const mms = {
     christian: { talk: ['Der Akku hat noch vier Prozent, der Kurs hat plus sieben. Prioritäten.', 'M&Ms von 2019? Hätte ich damals Bitcoin für gekauft.'] },
     viktor: { talk: ['Der Fisch riecht streng? Ist mir nicht aufgefallen.', 'Haltbarkeit ist eine Verhandlungssache. Das muss man mal ausdiskutieren.'] },
   },
-  intro: 'Seit vierzehn Tagen ist der Kühlschrank aus. Die Milch ist Käse, der Käse ist Geschichte, und im Gefrierfach schwimmt der Fisch. Nur eine Sache sieht genauso aus wie vorher: Ramonas M&Ms von 2019. Hildegard sieht das anders und mistet gerade alles aus. Ramona muss ihre drei Tüten retten, bevor sie in der Tonne landen.',
-  hint: 'Die drei Tüten liegen in den Kühlfächern in der Küche und in der Vorratskammer. In einem Fach wartet der aufgetaute Fisch. Jede Tüte einzeln in die Tasche im Wohnzimmer bringen. Hildegard läuft zwischen Küche und Vorratskammer hin und her: Sieht sie Ramona mit einer Tüte, ist die weg und liegt wieder im Fach. Mit leeren Händen drückt sie ihr den Müllsack in die Hand. Christian schaut alle paar Sekunden auf den Kurs und sieht dann nichts anderes. Die Eieruhr auf dem Küchentisch lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Seit vierzehn Tagen ist der Kühlschrank aus, und Hildegard mistet alles aus. Nur Ramonas M&Ms von 2019 sehen aus wie immer. Die dürfen nicht in die Tonne.',
+  hint: 'Bring drei Tüten aus den Kühlfächern in deine Tasche im Wohnzimmer, ohne dass Hildegard sie sieht.',
+  labels: schilder({ Küche: [1, 1, 13, 8], Esszimmer: [15, 1, 28, 8], Vorratskammer: [1, 14, 10, 18], Wohnzimmer: [12, 14, 23, 18] }),
+  regie: leite(suchPlan({ ch: 'u', ding: 'mms', heim: [26, 16], bring: 'Tüte in die Tasche bringen: Wohnzimmer', zurueck: 'Tüte zurückholen: offenes Kühlfach', raeume: [
+    { feld: [1, 14, 10, 18], hin: 'M&Ms suchen: Vorratskammer', da: 'Kühlfächer unten an der Wand öffnen' },
+    { feld: [1, 1, 13, 8], hin: 'M&Ms suchen: Küche', da: 'Kühlfächer oben an der Wand öffnen' }] })),
+  tipps: [
+    TIPP.kegel(['christian', 'viktor'], 'Gelbe Kegel: So weit sehen die anderen. Wer hineinläuft, wird ein paar Sekunden vollgequatscht.'),
+    { id: 'fach', sagt: 'Sechs Kühlfächer, drei Tüten. In einem wartet der aufgetaute Fisch, das kostet nur Zeit.', wann: { nah: 'u' } },
+    { id: 'hilde', sagt: 'Hildegard mit dem Müllsack. Sieht sie eine Tüte, liegt die wieder im Fach. Ohne Tüte hält Ramona kurz den Sack.', wann: { gegner: 'hildegard', r: 8 } },
+    TIPP.laerm('Die Eieruhr'), TIPP.akku('in der Küche'), TIPP.erwischt('Erwischt kostet nur Zeit. Den Müllsack darf man danach wieder abstellen.'),
+  ],
   texts: {
     success: 'Drei Tüten, unversehrt. Ramona macht eine auf und probiert. Schmecken wie 2019, also wie 2015. Hildegard steht mit dem Müllsack daneben und sagt nichts. Sie nimmt aber eine.',
     fail: 'Die M&Ms liegen in der Tonne. Sie werden die Tonne überleben.',
-    thrown: 'Hildegard schiebt Ramona aus der Küche. Mit dem Müllsack in der Hand.',
   },
   legend: {
-    u: { art: art('kuehlschrank'), name: 'Kühlfach', kind: 'search', hits: 3, traps: 1, n: 1, ms: 2500, quiet: true, gives: 'mms', cp: true, done: 'M&Ms von 2019! Unverändert.', empty: 'Joghurt von gestern. Schon hinüber.', trap: 'Der aufgetaute Fisch rutscht raus!', trapMs: 5000, say: 'Das ist noch gut. Das war schon vor dem Blackout abgelaufen.' },
+    u: { art: art('kuehlschrank'), name: 'Kühlfach', kind: 'search', hits: 3, traps: 1, n: 1, ms: 2500, quiet: true, gives: 'mms', done: 'M&Ms von 2019! Unverändert.', empty: 'Joghurt von gestern. Schon hinüber.', trap: 'Der aufgetaute Fisch rutscht raus!', trapMs: 5000, say: 'Das ist noch gut. Das war schon vor dem Blackout abgelaufen.' },
     e: batterien('Lagen im Butterfach. Fragt nicht.'),
     s: laerm('q-oven', 'Eieruhr', 'RRRRRING!', 'Mechanisch. Das Einzige im Haus, das noch pünktlich ist.'),
     f: fund('q-zettel', 'Einkaufszettel am Kühlschrank', '„Milch, Butter, Strom.“ Das Letzte hat Hildegard dreimal unterstrichen.'),
@@ -231,8 +273,8 @@ const mms = {
     }, {
       id: 'tonne', name: 'Die Tonne ist voll', desc: 'Hildegard trägt die Säcke durch den Flur nach draußen und kommt dabei an jeder Tür vorbei. Christian ist in die Küche umgezogen, weil dort das Fenster ist. Viktor sitzt in der Vorratskammer.',
       enemies: [
-        { type: 'hildegard', at: [3, 11], dir: 0, confiscate: true, always: true, patrol: [[3, 11, 4000, 0], [24, 11, 4000, 180]] },
-        { type: 'christian', at: [10, 4], dir: 180, takt: true, look: [180, 90] },
+        { type: 'hildegard', at: [3, 11], dir: 0, confiscate: true, always: true, patrol: [[3, 11, 4000, 0], [17, 11, 4000, 180]] },
+        { type: 'christian', at: [12, 5], dir: 90, takt: true, look: [90, 0] },
         { type: 'viktor', at: [6, 15], dir: 0, look: [0, 90] },
       ],
     }],
@@ -255,15 +297,24 @@ const kommune = {
       take: ['Die Sicherung bleibt Gemeineigentum. Also bei mir.', 'Das wird umverteilt. Zurück in die Kiste.'], calm: ['War wohl nur die Konterrevolution.'],
     },
   },
-  intro: 'Stefan feiert den Blackout als Ende des Kapitalismus. Er hat mit ein paar Gleichgesinnten den Gemeindesaal besetzt, überall stehen Kerzen, und alle zwanzig Sekunden wird abgestimmt. Das wäre egal, hätte Stefan nicht die Hauptsicherung des Viertels mitgenommen. Sie liegt irgendwo im Materialraum. Ohne sie nützt das beste Umspannwerk nichts.',
-  hint: 'Die Hauptsicherung liegt in einer der Kisten im Materialraum, in zwei Kisten rutschen Flugblätter heraus. Der Weg dorthin führt durch den Saal: entweder außen an der Kommune vorbei oder oben herum durch Teeküche und Matratzenlager. Stimmt das Plenum ab, schauen alle zur Mitte und sehen nichts. Stefan läuft zwischen Kerzenkreis und Materialraum hin und her. Wer die Sicherung trägt und von ihm gesehen wird, ist sie los: Sie liegt dann wieder in ihrer Kiste. Der Gong am Eingang lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Stefan hält den Blackout für das Ende des Kapitalismus und hat den Gemeindesaal besetzt. Überall Kerzen, dauernd wird abgestimmt. Die Hauptsicherung des Viertels hat er mitgenommen.',
+  hint: 'Holt die Hauptsicherung aus dem Materialraum und bringt sie zum Eingang, ohne dass Stefan sie sieht.',
+  labels: schilder({ Teeküche: [1, 1, 10, 7], Matratzenlager: [12, 1, 34, 7], Plenum: [14, 11, 20, 13], Materialraum: [18, 17, 34, 22], Eingang: [6, 17, 16, 22] }),
+  regie: leite(suchPlan({ ch: 'x', ding: 'sicherung', heim: [3, 20], bring: 'Sicherung raustragen: zum Eingang', zurueck: 'Sicherung zurückholen: offene Kiste',
+    raeume: [{ feld: [18, 17, 34, 22], hin: 'Sicherung suchen: Materialraum', da: 'Kisten an der Wand öffnen' }] })),
+  tipps: [
+    TIPP.team,
+    { id: 'plenum', sagt: 'Stimmt das Plenum ab, schauen alle zur Mitte und sehen nichts. Oben steht, wann. Dann los.', wann: { gegner: 'm11-kommunarde', r: 8 } },
+    { id: 'kiste', sagt: 'In einer Kiste liegt die Sicherung, aus zweien rutschen Flugblätter. Das kostet nur Zeit.', wann: { nah: 'x' } },
+    { id: 'stefan', sagt: 'Ab jetzt nicht in Stefans Kegel laufen: Er verteilt um, und die Sicherung liegt wieder in ihrer Kiste.', wann: { hand: 'sicherung' } },
+    TIPP.laerm('Der Gong'), TIPP.akku('in der Teeküche'), TIPP.erwischt('Erwischt heißt: kurz mitdiskutieren. Basisdemokratisch, also langsam.'),
+  ],
   texts: {
     success: 'Die Hauptsicherung ist draußen. Im Saal merkt es keiner, das Plenum stimmt gerade darüber ab, ob Kerzen Privateigentum sind. Stefan enthält sich. Er hat die Abstimmung selbst beantragt.',
     fail: 'Die Sicherung bleibt in der Kommune. Gemeineigentum.',
-    thrown: 'Zwei Kommunarden tragen euch zum Eingang zurück. Basisdemokratisch, also langsam.',
   },
   legend: {
-    x: { art: 'q-kiste', name: 'Kiste im Materialraum', kind: 'search', hits: 1, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'sicherung', cp: true, done: 'Die Hauptsicherung!', empty: 'Nur Teelichter. Hunderte.', trap: 'Ein Stapel Flugblätter rutscht raus!', trapMs: 5000, say: 'Schwer, kalt, aus Keramik. Das Einzige hier drin mit einer klaren Haltung.' },
+    x: { art: 'q-kiste', name: 'Kiste im Materialraum', kind: 'search', hits: 1, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'sicherung', done: 'Die Hauptsicherung!', empty: 'Nur Teelichter. Hunderte.', trap: 'Ein Stapel Flugblätter rutscht raus!', trapMs: 5000, say: 'Schwer, kalt, aus Keramik. Das Einzige hier drin mit einer klaren Haltung.' },
     e: batterien('Im Spendenglas. Jemand hat Batterien gespendet. Für Kerzen.'),
     s: laerm('q-mikro', 'Gong am Eingang', 'GONG! AUSSERORDENTLICHES PLENUM!', 'Antrag zur Geschäftsordnung: alle mal herkommen.', 16),
     f: fund('q-plan', 'Plenumsprotokoll', 'TOP 1: Abstimmung, ob abgestimmt wird. Vertagt auf TOP 2.'),
@@ -287,20 +338,19 @@ const kommune = {
         { type: 'stefan', at: [19, 12], dir: 0, confiscate: true, patrol: [[19, 12, 6000, 0], [26, 14], [26, 19, 5000, 90], [26, 14]] },
         { type: 'm11-kommunarde', at: [12, 10], dir: 225, takt: true },
         { type: 'm11-kommunarde', at: [22, 10], dir: 315, takt: true },
-        { type: 'm11-kommunarde', at: [12, 14], dir: 135, takt: true },
-        { type: 'm11-kommunarde', at: [22, 14], dir: 45, takt: true },
+        { type: 'm11-kommunarde', at: [12, 14], dir: 180, takt: true },
+        { type: 'm11-kommunarde', at: [22, 14], dir: 0, takt: true },
         { type: 'm11-kommunarde', at: [9, 12], dir: 180, takt: true },
         { type: 'm11-kommunarde', at: [25, 12], dir: 0, takt: true },
         { type: 'm11-kommunarde', at: [7, 4], dir: 0, look: [0, 90] },
       ],
     }, {
-      id: 'nachtwache', name: 'Nachtwache', desc: 'Das Plenum ist kleiner geworden, dafür laufen zwei Kommunarden mit Kerzen Streife durch den Saal. Stefan sitzt im Materialraum auf den Kisten und kommt nur zum Abstimmen heraus. Im Matratzenlager ist noch einer wach.',
+      id: 'nachtwache', name: 'Nachtwache', desc: 'Das Plenum ist kleiner geworden, dafür läuft einer mit Kerze Streife durch den Saal. Stefan sitzt im Materialraum auf den Kisten und kommt nur zum Abstimmen heraus. Im Matratzenlager ist noch einer wach.',
       enemies: [
         { type: 'stefan', at: [26, 19], dir: 90, confiscate: true, patrol: [[26, 19, 8000, 90], [26, 14], [19, 12, 4000, 180], [26, 14]] },
         { type: 'm11-kommunarde', at: [12, 10], dir: 225, takt: true },
-        { type: 'm11-kommunarde', at: [22, 14], dir: 45, takt: true },
+        { type: 'm11-kommunarde', at: [22, 14], dir: 0, takt: true },
         { type: 'm11-kommunarde', at: [25, 12], dir: 0, takt: true },
-        { type: 'm11-kommunarde', at: [32, 15], dir: 180, patrol: [[32, 15, 3000], [10, 15, 3000]] },
         { type: 'm11-kommunarde', at: [32, 9], dir: 180, patrol: [[32, 9, 3000], [5, 9, 3000]] },
         { type: 'm11-kommunarde', at: [24, 4], dir: 180, look: [180, 90] },
       ],

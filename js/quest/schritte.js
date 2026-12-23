@@ -9,12 +9,13 @@
 //   { text, ziele: st => [{ x, y, art?, wer? }], fertig: st => bool }  Schritt ohne Legendenzeichen (Tresore, Bäume, Orte, Figuren); wer = nur diese Einheit
 //   text als Funktion (st, ziel) => string · ruhig: true am Schritt = Text ohne Spur (hier sucht, wartet oder schleicht der Spieler selbst)
 //   mit: andere Regie der Mission; beide laufen, die Führung liefert Auftrag und Spur · reden: null lässt die Gesprächsdauer, wie sie ist
+//   umZonen: true = die Spur umgeht auch Kameras und Bewegungsmelder (Zonen)
 // Im Team zeigt die Spur von dem, der am schnellsten dort ist und das Ziel benutzen kann (only, needs).
 import { malSpur, malZiel, malPfeil, spurAn } from './spur.js';
 
 const ALLE = 400; // so oft (ms) werden Kegel, Ziel und Spur neu berechnet
 
-export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null }) {
+export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, umZonen = false }) {
   const objekte = (st, s) => (s.ch ? st.objs.filter(o => o.kind === 'obj' && s.ch.includes(o.ch)) : []);
   const offene = (st, s) => (s.ziele ? s.ziele(st) : objekte(st, s).filter(o => !o.count));
   const fertig = (st, s) => (s.fertig ? s.fertig(st) : !offene(st, s).length);
@@ -52,6 +53,10 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
         if (e.opt.blind || st.units.every(u => Math.hypot(e.x - u.x, e.y - u.y) > 26)) continue;
         for (let y = ey - r; y <= ey + r; y++) for (let x = ex - r; x <= ex + r; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && R.sieht(st, e, x + 0.5, y + 0.5)) Z.kegel.add(y * st.w + x);
       }
+      // >>> jahr:m11-blackout-a  Warum: Kameras und Bewegungsmelder (Zonen im Takt) lagen mitten auf der Spur, sie führte den Spieler hinein.
+      // Jetzt macht sie einen Bogen darum wie um Blickkegel; gibt es keinen anderen Weg, geht sie hindurch. Nur mit umZonen: true.
+      if (umZonen) for (const o of st.objs) { const q = o.kind === 'obj' && !o.done && st.legend[o.ch].zone; if (q?.noise || q?.hold || q?.meter) for (let y = Math.floor(o.y - q.r); y <= o.y + q.r + 1; y++) for (let x = Math.floor(o.x - q.r); x <= o.x + q.r + 1; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && Math.hypot(x - o.x, y - o.y) <= q.r) Z.kegel.add(y * st.w + x); }
+      // <<<
       const s = schritte[Z.i];
       const alt = Z.ziel && s?.ch?.includes(Z.ziel.ch) && !Z.ziel.count ? Z.ziel : null; // einmal gezeigt, bleibt es dabei, bis es erledigt ist
       Z.ziel = null; Z.spur = [];
@@ -70,13 +75,26 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
     kosten: st => (x, y) => (st.regie.kegel.has(y * st.w + x) ? 6 : 0),
     auftrag: st => { const s = schritte[st.regie.i], o = st.regie.ziel; return !s ? 'Geschafft!' : typeof s.text === 'function' ? s.text(st, o) : viele(s) && o ? `${s.text}${st.legend[o.ch].name}` : s.text.replace(/: $/, ''); },
     ereignis(e, V) { if (e.type === 'tarnung') { V.msg(tarnung.text, 4500); return true; } return e.type === 'schritt' || !!mit?.ereignis?.(e, V); },
+    // >>> jahr:m10-uptober-a  Warum: Stehen mehrere Rüther neben dem Ziel, fächert die Ansicht sie darüber auf, und der Tipp aufs Ziel wählte immer
+    // wieder den davor statt den Befehl zu geben. Ist nur der gewählt, den die Spur führt, gilt ein Tipp genau aufs Ziel dem Ziel.
+    tipp(sx, sy, st) {
+      const eigen = mit?.tipp?.(sx, sy, st), z = st.regie.ziel, V = st.regie.V;
+      if (eigen || !V || z?.id == null || V.auswahl.length !== 1 || V.auswahl[0] !== st.regie.wer) return eigen;
+      const p = V.toScreen((z.x + 0.5) * V.TILE, (z.y + 0.5) * V.TILE);
+      return Math.hypot(p.x - sx, p.y - sy) <= 14 ? { obj: z.id } : eigen;
+    },
+    // <<<
     male(ebene, st, V) {
+      st.regie.V = V; // jahr:m10-uptober-a: für tipp
       mit?.male?.(ebene, st, V);
       const Z = st.regie, T = V.TILE, z = Z.ziel;
       if (!z) return;
       const x = (z.x + 0.5) * T, y = (z.y + 0.5) * T;
-      if (ebene === 'boden') { malZiel(V.g, x, y + 8, V.rt); if (spurAn()) { const u = V.upos(st.units[Z.wer]); malSpur(V.g, [[u.x, u.y], ...Z.spur.map(p => [p.x + 0.5, p.y + 0.5]), [z.x + 0.5, z.y + 0.5]], { TILE: T, t: V.rt }); } }
-      else if (ebene === 'oben') malPfeil(V.g, x, y - 36, V.rt);
+      // >>> jahr:m11-blackout-a  Warum: In dunklen Missionen lag die Spur unter der Dunkelheit und war außerhalb des Lichtkreises weg. Dort malt
+      // sie die Ebene 'dunkel' (js/quest/view.js, über der Dunkelheit, unter Kegeln und Figuren), mit Schein (spur.js).
+      if (ebene === (st.dark ? 'dunkel' : 'boden')) { malZiel(V.g, x, y + 8, V.rt); if (spurAn()) { const u = V.upos(st.units[Z.wer]); malSpur(V.g, [[u.x, u.y], ...Z.spur.map(p => [p.x + 0.5, p.y + 0.5]), [z.x + 0.5, z.y + 0.5]], { TILE: T, t: V.rt, dunkel: st.dark }); } }
+      // <<<
+      if (ebene === 'oben') malPfeil(V.g, x, y - 36, V.rt);
     },
   };
   for (const k of Object.keys(mit || {})) F[k] ??= mit[k]; // alles, was die Führung nicht selbst macht (sieht, fertig, knopf, leiste, …)

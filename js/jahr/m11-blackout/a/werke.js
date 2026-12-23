@@ -5,23 +5,28 @@
 //   Hohenlimburg    Hildegard + Ramona    dazu Hunde                                            (9.11.)
 //   Boele           Micha solo            dazu Kameras (mit dem PS3-Controller hacken), Bewegungsmelder (12.11.)
 //   Eilpe           Christian + Viktor    dazu Stefan, der auf seiner Runde einen Regler wieder runterdreht (15.11.)
-//   Wehringhausen   Ramona solo           Stefan geht von selbst zu jedem Regler, der länger als 60 s steht (18.11.)
-//   Worringen       alle fünf             alles zusammen, Stefan nach 40 s, dazu der Abgang zur Schanze (21.11.)
+//   Wehringhausen   Ramona solo           Stefan geht von selbst zu jedem Regler, der länger als 90 s steht (18.11.)
+//   Worringen       alle fünf             alles zusammen, Stefan nach 60 s, dazu der Abgang zur Schanze (21.11.)
 // Zeichen: a b c Regler, v w Kameras, m n Bewegungsmelder, e Batterien, s Ablenkung, f g Fundstücke; je Werk eigene dazu.
-import { plan, art, DUNKEL, regler, kamera, melder, batterien, laerm, fund, STEFAN } from './bau.js';
+import { plan, art, DUNKEL, regler, kamera, melder, batterien, laerm, fund, STEFAN, schilder, leite, amRegler, naechsterRegler, reglerPlan, suchPlan, STEFANUHR, TIPP } from './bau.js';
 
 const WERK = { ...DUNKEL, theme: 'm11-werk', objective: { type: 'do', label: 'Drei Regler auf Sollwert drehen', art: art('regler') } };
-const REGEL = 'Am Regler stehen bleiben, bis die Nadel im grünen Feld ist, dann sofort weggehen oder stoppen. Wer zu lange dreht, löst eine Überlast aus: Es knallt, die Wachen kommen, und der Regler steht wieder auf null. Im Dunkeln sehen die Wachleute nur so weit, wie ihre Taschenlampe reicht. Nach drei Verwarnungen geht es zurück zum letzten Regler.';
 
 // ---------- 1: Mitte (46×30, Christian + Micha) ----------
 const mitte = {
   ...WERK, id: 'm11-werk-mitte', name: 'Umspannwerk Mitte', place: 'Hagen-Mitte, hinter dem Bahnhof',
-  intro: 'Hagen ist seit drei Tagen dunkel, weil Christians Mega-Farm in Hildegards Keller das Verbundnetz leergesaugt hat. Die Stadtwerke haben alle Umspannwerke heruntergeregelt und Wachleute davorgestellt. Christian will sein Netz zurück, Micha seine PS3. Also rein ins Umspannwerk Mitte: drei Regler auf Sollwert drehen, dann hat die Innenstadt wieder Strom.',
-  hint: `${REGEL} Die Kamera im Hof schaltet ihren Scheinwerfer im Takt an und aus. Christian bekommt die verschlossene Seitentür am Schalthaus auf. Die Werkssirene am Osttor lockt alle in Hörweite an.`,
+  intro: 'Hagen ist dunkel, weil Christians Mega-Farm das Verbundnetz leergesaugt hat. Christian will sein Netz zurück, Micha seine PS3. Im Umspannwerk Mitte stehen drei Regler auf null.',
+  hint: 'Dreht alle drei Regler auf Sollwert: Die goldene Spur führt euch hin.',
+  labels: schilder({ Schalthaus: [5, 4, 16, 11], Leitwarte: [27, 4, 40, 12], Trafohalle: [17, 19, 32, 26] }),
+  regie: leite(reglerPlan({ a: 'Schalthaus', b: 'Leitwarte', c: 'Trafohalle' }, 'abc')),
+  tipps: [
+    TIPP.team, TIPP.kegel('m11-wache'), TIPP.regler, TIPP.kamera, TIPP.laerm('Die Werkssirene'), TIPP.akku('im Schalthaus'),
+    { id: 'tuer', sagt: 'Die Seitentür ist abgeschlossen. Christian bekommt sie auf: Plus 70 Prozent.', wann: { wenn: st => st.units.some(u => Math.hypot(u.x - 19, u.y - 7.5) < 2.5) && { x: 17.5, y: 7.5 } } },
+    TIPP.erwischt('Der Wachmann leuchtet den beiden noch hinterher. Sonst passiert nichts, weiter geht es genau hier.'),
+  ],
   texts: {
     success: 'Drei Nadeln im grünen Feld. In der Innenstadt gehen die Ampeln wieder an, alle gleichzeitig auf Rot. Christian schaut aufs Handy: „Hashrate läuft aber.“ Micha schaut auf seins: Die PS3 lädt ein Update.',
     fail: 'Mitte bleibt dunkel.',
-    thrown: 'Der Wachmann leuchtet den beiden bis zum letzten Regler hinterher.',
   },
   legend: {
     a: regler('Regler Schalthaus', 5000, 3000, 'Grünes Feld. Wie ein guter Tag im Depot.'),
@@ -79,18 +84,29 @@ const SCHNUPFEN = { sus: ['Hatschi! Ist da wer?', 'Ich hör was. Riechen tu ich 
 const KANAL = { talk: ['Zwanzig Jahre Kanalbau. Mich schockt nichts mehr.', 'Die Kollegen sind empfindlich. Ich erklär dir derweil den Lastfluss.'], sus: ['Kollege? Die anderen sind draußen.'] };
 const haspe = {
   ...WERK, id: 'm11-werk-haspe', name: 'Umspannwerk Haspe', place: 'Hagen-Haspe, an der alten Hütte', solo: 'viktor',
-  intro: 'Haspe ist dran, und Viktor geht allein. Die Stadtwerke haben dazugelernt: An jedem der drei Regler steht jetzt ein Wachmann, da kommt keiner dran. Viktor hat seit dem Blackout allerdings einen Vorteil. Ohne Strom gibt es kein warmes Wasser, und ohne warmes Wasser muss er nicht einmal mehr Ausreden erfinden. Mitten im Werk steht die Lüftungsanlage. Wer die auf Umluft stellt, verteilt Viktor im ganzen Gebäude.',
-  hint: `Solange ein Wachmann am Regler steht, ist der besetzt. Erst die Lüftungsanlage in der Lüftungszentrale einschalten: Danach verlassen fast alle das Werk. Einer hat Schnupfen und riecht nichts, und der Monteur war früher im Kanalbau. Vor der Zentrale laufen zwei Streifen, drinnen sitzt ein Posten, der abwechselnd zur Tür und zur Wand schaut. ${REGEL} Die Tröte am Westzaun lockt alle in Hörweite an.`,
+  intro: 'Haspe übernimmt Viktor allein. An jedem Regler steht ein Wachmann, da kommt keiner dran. Aber ohne Strom gibt es kein warmes Wasser, und mitten im Werk steht eine Lüftungsanlage.',
+  hint: 'Stell die Lüftung auf Umluft, dann gehen die Wachleute von selbst, und dreh alle drei Regler auf Sollwert.',
+  labels: schilder({ 'Halle West': [4, 4, 13, 10], Lüftungszentrale: [20, 4, 29, 11], 'Halle Ost': [35, 4, 44, 10], Schaltkeller: [18, 19, 31, 26] }),
+  regie: leite(st => {
+    const l = st.objs.find(o => o.ch === 'l'), R = reglerPlan({ a: 'Halle West', b: 'Halle Ost', c: 'Schaltkeller' }, 'bac')(st);
+    if (!l.count) return { ziel: l, text: 'Lüftung auf Umluft: Zentrale in der Mitte' };
+    const steht = R.ziel && st.enemies.some(e => e.opt.blocker && !e.gone && Math.hypot(e.x - R.ziel.x - 0.5, e.y - R.ziel.y - 0.5) <= 1.7);
+    return steht ? { ...R, text: 'Gleich frei: Der Wachmann will raus' } : R;
+  }),
+  tipps: [
+    TIPP.kegel('m11-wache'), TIPP.regler, TIPP.laerm('Die Tröte'), TIPP.akku('in der Halle Ost'),
+    { id: 'schnupfen', sagt: 'Zwei bleiben da: Der eine hat Schnupfen, der andere war im Kanalbau. An denen musst du vorbeischleichen.', wann: { getan: 'l' } },
+    TIPP.erwischt('Erwischt kostet nur ein paar Sekunden. Länger hält es bei Viktor keiner aus.'),
+  ],
   texts: {
     success: 'Haspe hat wieder Strom. Die Wachleute stehen draußen vor dem Tor und wollen erst wieder rein, wenn gelüftet ist. Viktor findet, das müsse man mal ausdiskutieren: Die Lüftung lief doch die ganze Zeit.',
     fail: 'Haspe bleibt dunkel.',
-    thrown: 'Der Wachmann mit Schnupfen bringt Viktor zurück. Er ist der Einzige, der das kann.',
   },
   legend: {
     a: regler('Regler Halle West', 5500, 2800, 'Sollwert. Ganz ohne Seife.'),
     b: regler('Regler Halle Ost', 5500, 2800, 'Ungeschlagen logisch: erst lüften, dann drehen.'),
     c: regler('Regler Schaltkeller', 5500, 2800, 'Läuft. Und ich hab nicht mal geschwitzt. Glaub ich.'),
-    l: { art: art('lueftung'), name: 'Lüftungsanlage', ms: 5000, quiet: true, cp: true, clears: true, clearSay: 'Was ist DAS denn? Ich mach Pause. Draußen!', done: 'Umluft läuft. Es verteilt sich.', say: 'Umluft. Ich teile gern.' },
+    l: { art: art('lueftung'), name: 'Lüftungsanlage', ms: 5000, quiet: true, clears: true, clearSay: 'Was ist DAS denn? Ich mach Pause. Draußen!', done: 'Umluft läuft. Es verteilt sich.', say: 'Umluft. Ich teile gern.' },
     e: batterien('Lagen neben einem Raumspray. Das Raumspray lass ich liegen.'),
     s: laerm(art('sirene'), 'Drucklufttröte', 'TRÖÖÖÖT!', 'Lärm stört mich nicht. Mich stört wenig.'),
     f: fund('q-aushang', 'Aushang der Werksleitung', '„Türen und Fenster geschlossen halten.“ Guter Plan. Für mich.'),
@@ -141,12 +157,17 @@ const haspe = {
 // ---------- 3: Hohenlimburg (50×32, Hildegard + Ramona): Hunde ----------
 const hohenlimburg = {
   ...WERK, id: 'm11-werk-hohenlimburg', name: 'Umspannwerk Hohenlimburg', place: 'Hagen-Hohenlimburg, unterhalb vom Schloss',
-  intro: 'In Hohenlimburg haben die Stadtwerke Hunde geholt. Die sehen im Dunkeln nicht weit, aber sie sind schnell, und wenn einer bellt, kommen die Wachleute nachsehen. Hildegard und Ramona gehen trotzdem rein. Hildegard, weil im Schloss seit Tagen die Heizung aus ist und sich das herumgesprochen hat. Ramona, weil ihre Kühltruhe abtaut.',
-  hint: `Hunde laufen ihre Runde doppelt so schnell wie Wachleute. Bellt ein Hund, kommen alle in Hörweite zu ihm. ${REGEL} Der Futterautomat am Zwinger rasselt drei Sekunden nach dem Auslösen: Dann rennt alles dorthin, auch die Hunde. Im Lager neben dem Zwinger liegen Batterien.`,
+  intro: 'In Hohenlimburg haben die Stadtwerke Hunde geholt. Hildegard geht trotzdem rein, im Schloss ist seit Tagen die Heizung aus. Ramona geht mit, ihre Kühltruhe taut ab.',
+  hint: 'Dreht alle drei Regler auf Sollwert und lauft keinem Hund vor die Nase.',
+  labels: schilder({ Leitstand: [4, 4, 15, 9], Schaltanlage: [23, 4, 34, 11], Trafohaus: [39, 17, 46, 27], Zwinger: [9, 19, 19, 26] }),
+  regie: leite(reglerPlan({ a: 'Leitstand', b: 'Schaltanlage', c: 'Trafohaus' }, 'abc')),
+  tipps: [
+    TIPP.team, TIPP.hund, TIPP.regler, TIPP.laerm('Der Futterautomat', ' Auch die Hunde.'), TIPP.akku('beim Zwinger'),
+    TIPP.erwischt('Erwischt kostet nur Zeit. Der Hund wedelt sogar dabei.'),
+  ],
   texts: {
     success: 'Hohenlimburg leuchtet. Oben im Schloss geht die Heizung an, unten bei Ramona die Kühltruhe. Die M&Ms darin waren ohnehin schon aufgetaut, und zwar seit 2019. Hildegard hat dem einen Hund zum Abschied ein Plätzchen gegeben. Der ist jetzt ihrer.',
     fail: 'Hohenlimburg bleibt dunkel.',
-    thrown: 'Der Hund bringt die beiden zurück. Er wedelt dabei.',
   },
   legend: {
     a: regler('Regler Leitstand', 5500, 2600, 'So. Und jetzt macht mal einer das Licht im Flur an.'),
@@ -192,7 +213,7 @@ const hohenlimburg = {
         { type: 'm11-hund', at: [8, 17], dir: 0, patrol: [[8, 17, 1500], [22, 17, 1500], [22, 29, 1500], [11, 29, 1500]] },
         { type: 'm11-wache', at: [11, 6], dir: 180, look: [180, 90, 0] },
         { type: 'm11-wache', at: [29, 9], dir: 0, patrol: [[29, 9, 3000], [24, 5, 3000]] },
-        { type: 'm11-monteur', at: [41, 25], dir: 0, look: [0, 270] },
+        { type: 'm11-monteur', at: [41, 25], dir: 180, look: [180, 270] },
         { type: 'm11-wache', at: [36, 20], dir: 90, patrol: [[36, 20, 2500], [36, 29, 2500]] },
       ],
     }],
@@ -202,24 +223,38 @@ const hohenlimburg = {
 // ---------- 4: Boele (50×32, Micha solo): Kameras mit dem PS3-Controller hacken ----------
 // Der Controller liegt in einem der Spinde der Pförtnerloge (suchen). Jede Kamera lässt sich damit hacken (needs, keep): Ihr
 // Scheinwerfer bleibt danach aus. Dazu die ersten Bewegungsmelder.
-const HACK = { n: 1, needs: 'controller', keep: true, ms: 3000, quiet: true, done: 'Gehackt. Zeigt jetzt die Wiederholung von gestern.' };
+const HACK = { n: 1, needs: 'controller', keep: true, ms: 2500, quiet: true, done: 'Gehackt. Zeigt jetzt die Wiederholung von gestern.' };
+const SPINDE = suchPlan({ ch: 'x', ding: 'controller', raeume: [{ feld: [5, 7, 18, 15], hin: 'Controller suchen: Pförtnerloge', da: 'Spinde oben an der Wand öffnen' }] });
 const boele = {
   ...WERK, id: 'm11-werk-boele', name: 'Umspannwerk Boele', place: 'Hagen-Boele, Schaltgebäude', solo: 'micha',
   things: { controller: { art: 'q-controller', label: 'PS3-Controller' } },
-  intro: 'In Boele steht kein Hof voller Trafos, sondern ein einziges langes Schaltgebäude, und in dem hängen Kameras. Notstromversorgt, mit Scheinwerfer. Micha geht allein, weil er als Einziger weiß, dass die Anlage auf derselben Hardware läuft wie eine PS3. In der Pförtnerloge liegt ein beschlagnahmter Controller. Mit dem kommt er in jede Kamera.',
-  hint: `In einem der Spinde der Pförtnerloge liegt der PS3-Controller. Damit lässt sich jede Kamera aus der Nähe hacken, danach bleibt ihr Scheinwerfer aus. Ohne Hack schaltet er im Takt an und aus: Wer dann im Lichtfleck steht, hat sofort die Wachen am Hals, auch mitten beim Drehen. Bewegungsmelder blinken ebenfalls im Takt, melden aber nur, wer sich bewegt: stehen bleiben, solange sie leuchten. ${REGEL} Die Gegensprechanlage im Westgang lockt alle in Hörweite an.`,
+  intro: 'In Boele hängen Kameras mit Notstrom und Scheinwerfer. Micha geht allein, weil die Anlage auf derselben Hardware läuft wie eine PS3. Seinen Controller haben sie leider beschlagnahmt.',
+  hint: 'Hol den Controller aus der Pförtnerloge, hack die Kamera neben jedem Regler und dreh alle drei auf Sollwert.',
+  labels: schilder({ Pförtnerloge: [5, 7, 18, 15], Schaltraum: [20, 7, 32, 15], Leitwarte: [34, 7, 44, 15], Lager: [5, 21, 20, 24], Trafohalle: [22, 21, 44, 24] }),
+  regie: leite(st => {
+    if (!st.units.some(u => u.thing === 'controller')) return SPINDE(st);
+    const orte = { a: 'Schaltraum', b: 'Leitwarte', c: 'Trafohalle' }, R = reglerPlan(orte, 'abc')(st), o = R.ziel;
+    const cam = o && !st.units.some(u => u.busy?.hold) && st.objs.find(q => 'vw'.includes(q.ch) && !q.count && Math.hypot(q.x - o.x, q.y - o.y) < 4);
+    if (cam?.zoneOn && Math.hypot(cam.x + 0.5 - st.units[0].x, cam.y + 0.5 - st.units[0].y) < 7) return { text: 'Kamera leuchtet: warten, bis sie aus ist' };
+    return cam ? { ziel: cam, text: `Kamera hacken: ${orte[o.ch]}` } : R;
+  }),
+  tipps: [
+    TIPP.kegel('m11-wache'),
+    { id: 'spind', sagt: 'In einem der vier Spinde liegt der Controller, in einem rutschen Dienstpläne heraus. Das kostet nur Zeit.', wann: { nah: 'x' } },
+    { id: 'kamera', sagt: 'Der Scheinwerfer der Kamera geht an und aus. Mit dem Controller schaltet Micha sie ab: Kamera antippen.', wann: { nah: 'vw', r: 6 } },
+    TIPP.regler, TIPP.melder, TIPP.laerm('Die Gegensprechanlage'), TIPP.akku('im Lager unten links'), TIPP.erwischt('Micha sagt, das war Lag. Erwischt kostet nur Zeit.'),
+  ],
   texts: {
     success: 'Boele ist wieder am Netz. Auf allen Monitoren der Wache läuft jetzt Gran Turismo, Runde 3 von 99. Micha hat den Controller mitgenommen. Der war noch gut.',
     fail: 'Boele bleibt dunkel.',
-    thrown: 'Der Wachmann setzt Micha zurück an den letzten Regler. Ohne Speicherstand wäre es schlimmer.',
   },
   legend: {
     a: regler('Regler Schaltraum', 6000, 2500, 'Sollwert. Wie Autosave, nur mit 10.000 Volt.'),
     b: regler('Regler Leitwarte', 6000, 2500, 'Im grünen Bereich. Trophäe freigeschaltet.'),
     c: regler('Regler Trafohalle', 6000, 2500, 'Drin. Das war das Tutorial, oder?'),
-    x: { art: 'q-spind', name: 'Spind', kind: 'search', hits: 1, traps: 1, ms: 2500, quiet: true, gives: 'controller', cp: true, done: 'Ein PS3-Controller! Mit Asservaten-Aufkleber.', empty: 'Nur eine Warnweste.', trap: 'Ein Stapel Dienstpläne rutscht raus!', trapMs: 5000, say: 'Original, nicht mal nachgemacht. Den behalt ich.' },
-    v: kamera({ a: 4500, b: 4500 }, { ...HACK, say: 'Kreis, Kreis, Dreieck, Start. Standardpasswort.' }),
-    w: kamera({ a: 4500, b: 4500, offset: 4500 }, { ...HACK, say: 'Die Firmware ist von 2009. Wie meine.' }),
+    x: { art: 'q-spind', name: 'Spind', kind: 'search', hits: 1, traps: 1, ms: 2500, quiet: true, gives: 'controller', done: 'Ein PS3-Controller! Mit Asservaten-Aufkleber.', empty: 'Nur eine Warnweste.', trap: 'Ein Stapel Dienstpläne rutscht raus!', trapMs: 5000, say: 'Original, nicht mal nachgemacht. Den behalt ich.' },
+    v: kamera({ a: 6000, b: 4000 }, { ...HACK, say: 'Kreis, Kreis, Dreieck, Start. Standardpasswort.' }),
+    w: kamera({ a: 6000, b: 4000, offset: 5000 }, { ...HACK, say: 'Die Firmware ist von 2009. Wie meine.' }),
     m: melder(), n: melder({ offset: 4500 }),
     e: batterien('AA. Passen auch in den Controller, wenn es eng wird.'),
     s: laerm('q-phone', 'Gegensprechanlage', 'KRRRK! PFORTE AN ALLE!', 'Pizza für den Pförtner. Zwölf Stück, Barzahlung.'),
@@ -247,22 +282,20 @@ const boele = {
     variants: [{
       id: 'nachtschicht', name: 'Nachtschicht', desc: 'Der Pförtner sitzt in seiner Loge und schaut alle paar Sekunden aufs Handy. Eine Streife läuft den Mittelflur ab, eine den Nordgang. In der Leitwarte sitzt ein Posten, in der Trafohalle der Monteur.',
       enemies: [
-        { type: 'm11-wache', at: [15, 12], dir: 180, look: [180, 270], takt: { a: 9000, b: 6000, dir: 90 } },
+        { type: 'm11-wache', at: [15, 12], dir: 180, look: [180, 90], takt: { a: 9000, b: 6000, dir: 90 } },
         { type: 'm11-wache', at: [7, 18], dir: 0, patrol: [[7, 18, 2500], [42, 18, 2500]] },
         { type: 'm11-wache', at: [5, 3], dir: 0, patrol: [[5, 3, 2500], [44, 3, 2500]] },
-        { type: 'm11-wache', at: [38, 12], dir: 270, look: [270, 0, 180] },
-        { type: 'm11-monteur', at: [31, 22], dir: 0, look: [0, 180] },
-        { type: 'm11-wache', at: [36, 29], dir: 0, patrol: [[36, 29, 3000], [45, 29, 3000]] },
+        { type: 'm11-wache', at: [38, 12], dir: 180, look: [180, 90, 0] },
+        { type: 'm11-monteur', at: [31, 22], dir: 90, look: [90, 180] },
       ],
     }, {
       id: 'wartung', name: 'Wartungstag', desc: 'Der Monteur prüft im Schaltraum die Anlage, die Leitwarte ist dafür leer. Zwei Streifen laufen gegeneinander um das Gebäude, der Pförtner steht im Mittelflur.',
       enemies: [
         { type: 'm11-wache', at: [9, 18], dir: 0, look: [0, 180], takt: { a: 9000, b: 6000, dir: 90 } },
-        { type: 'm11-monteur', at: [24, 10], dir: 0, patrol: [[24, 10, 6000, 0], [29, 14, 6000, 270]] },
+        { type: 'm11-monteur', at: [24, 14], dir: 0, patrol: [[24, 14, 6000, 180], [29, 14, 6000, 90]] },
         { type: 'm11-wache', at: [2, 3], dir: 0, patrol: [[2, 3, 1500], [47, 3, 1500], [47, 24, 1500], [47, 3, 1500]] },
         { type: 'm11-wache', at: [2, 24], dir: 270, patrol: [[2, 24, 1500], [2, 7, 1500]] },
-        { type: 'm11-wache', at: [39, 23], dir: 180, patrol: [[39, 23, 3000], [30, 22, 3000]] },
-        { type: 'm11-wache', at: [44, 29], dir: 180, patrol: [[44, 29, 3000], [33, 29, 3000]] },
+        { type: 'm11-wache', at: [36, 23], dir: 180, patrol: [[36, 23, 3000], [27, 22, 3000]] },
       ],
     }],
   }],
@@ -274,12 +307,21 @@ const boele = {
 const eilpe = {
   ...WERK, id: 'm11-werk-eilpe', name: 'Umspannwerk Eilpe', place: 'Hagen-Eilpe, an der Volme',
   lines: { stefan: STEFAN },
-  intro: 'In Eilpe liegt das Werk auf beiden Seiten der Volme, und auf den Stegen hängen Bewegungsmelder. Das eigentliche Problem heißt Stefan. Er hat erkannt, dass ein Blackout das Ende des Kapitalismus ist, und sorgt dafür, dass es dabei bleibt: Auf seiner Runde dreht er jeden Regler, an dem er vorbeikommt, wieder runter. Christian und Viktor müssen also drei Regler so drehen, dass alle drei gleichzeitig stehen.',
-  hint: `Alle drei Regler müssen gleichzeitig auf Sollwert stehen. Stefan läuft von der Trafohalle über den Oststeg ans Nordufer und zurück. Am Regler der Trafohalle bleibt er stehen und dreht ihn runter. Den also zuletzt drehen, wenn Stefan gerade drüben ist. ${REGEL} Die Bewegungsmelder an den Stegen melden nur, wer sich bewegt, solange sie leuchten. Die Schiffsglocke am Wehr lockt alle in Hörweite an.`,
+  intro: 'Eilpe liegt auf beiden Seiten der Volme. Hier läuft Stefan herum und hält den Blackout für das Ende des Kapitalismus. Steht in der Trafohalle ein Regler auf Sollwert, dreht er ihn wieder runter.',
+  hint: 'Dreht alle drei Regler auf Sollwert, den in der Trafohalle zuletzt.',
+  labels: schilder({ 'Schalthaus Nord': [5, 4, 15, 10], Leitwarte: [31, 4, 45, 10], Trafohalle: [19, 22, 33, 29], Volme: [22, 15, 30, 17] }),
+  regie: leite(st => {
+    const R = reglerPlan({ a: 'Schalthaus Nord', b: 'Leitwarte', c: 'Trafohalle' }, 'abc')(st), S = st.enemies.find(e => e.type === 'stefan');
+    return R.ziel?.ch === 'c' && !st.units.some(u => u.busy?.hold) && Math.hypot(S.x - R.ziel.x, S.y - R.ziel.y) < 5 ? { ...R, text: 'Trafohalle: warten, bis Stefan weg ist' } : R;
+  }),
+  tipps: [
+    TIPP.team, TIPP.hund, TIPP.melder,
+    { id: 'stefan', sagt: 'Da ist Stefan. Er hält Vorträge und dreht den Regler in der Trafohalle zurück. Die anderen beiden lässt er stehen.', wann: { gegner: 'stefan', r: 9 } },
+    TIPP.regler, TIPP.laerm('Die Schiffsglocke'), TIPP.akku('in der Trafohalle'), TIPP.erwischt('Stefan erklärt den Mehrwert. Das kostet Zeit, mehr nicht.'),
+  ],
   texts: {
     success: 'Eilpe leuchtet, auf beiden Seiten der Volme. Stefan steht vor dem Regler und will ihn runterdrehen, aber Viktor diskutiert das gerade mit ihm aus. Seit vierzig Minuten. Christian rechnet derweil vor, was der Blackout das Kollektiv gekostet hat: plus 70 Prozent.',
     fail: 'Eilpe bleibt dunkel.',
-    thrown: 'Stefan begleitet die beiden zurück und erklärt unterwegs den Mehrwert.',
   },
   legend: {
     a: regler('Regler Schalthaus Nord', 6000, 2500, 'Sollwert. Das Nordufer ist schon mal solvent.'),
@@ -339,17 +381,24 @@ const eilpe = {
 };
 
 // ---------- 6: Wehringhausen (48×32, Ramona solo): Stefan geht von selbst hin ----------
-// Stefan dreht jeden Regler zurück, der länger als 60 s auf Sollwert steht (resetAfter), egal wo. Ramona muss alle drei in einem Zug
+// Stefan dreht jeden Regler zurück, der länger als 90 s auf Sollwert steht (resetAfter), egal wo. Ramona muss alle drei in einem Zug
 // schaffen. Dazu Hunde, Bewegungsmelder und zwei Kameras vor den Türen.
 const wehringhausen = {
   ...WERK, id: 'm11-werk-wehringhausen', name: 'Umspannwerk Wehringhausen', place: 'Hagen-Wehringhausen, Hinterhof der Lange Straße', solo: 'ramona',
   lines: { stefan: STEFAN },
-  intro: 'Wehringhausen ist Stefans Viertel, und Stefan hat dazugelernt. Er wartet nicht mehr, bis er zufällig an einem Regler vorbeikommt: Steht einer länger als eine Minute auf Sollwert, geht er hin und dreht ihn runter. Ramona geht allein. Bei ihr im Laden ist seit dem Blackout alles reduziert, weil die Kasse nicht mehr rechnet. Das muss aufhören.',
-  hint: `Alle drei Regler müssen gleichzeitig auf Sollwert stehen, und Stefan dreht jeden zurück, der länger als 60 Sekunden steht. Also erst den Weg ansehen, dann alle drei in einem Zug. Wer Stefan festsetzt, gewinnt Zeit. Kameras leuchten vor der Schalthalle und vor dem Trafokeller, Bewegungsmelder blinken in den Durchgängen: stehen bleiben, solange sie leuchten. ${REGEL} Die Feierabendsirene am Nordzaun lockt alle in Hörweite an.`,
+  intro: 'Wehringhausen ist Stefans Viertel. Steht ein Regler anderthalb Minuten auf Sollwert, geht Stefan hin und dreht ihn runter. Ramona geht allein: Ihre Kasse rechnet nicht mehr, alles ist reduziert.',
+  hint: 'Dreh alle drei Regler in einem Zug auf Sollwert, bevor Stefan losgeht: Oben läuft seine Uhr.',
+  labels: schilder({ Altbau: [6, 5, 17, 12], Schalthalle: [25, 5, 41, 11], Trafokeller: [23, 20, 41, 27], Werkstatt: [7, 19, 14, 26] }),
+  meter: { label: 'Stefan' }, // Anzeige: wann er zum ersten Regler geht (STEFANUHR)
+  regie: leite(reglerPlan({ a: 'Altbau', b: 'Schalthalle', c: 'Trafokeller' }, 'abc'), { mit: STEFANUHR }),
+  tipps: [
+    TIPP.kegel(['m11-wache', 'm11-monteur']), TIPP.hund, TIPP.kamera, TIPP.melder, TIPP.regler,
+    { id: 'uhr', sagt: 'Der erste steht. Die Uhr oben zeigt, wann Stefan losgeht und ihn zurückdreht. Bis dahin die anderen beiden!', wann: { getan: 'abc' } },
+    TIPP.laerm('Die Feierabendsirene'), TIPP.akku('in der Werkstatt'), TIPP.erwischt('Stefan fragt nach einer Genossenschaft, der Wachmann nach dem Ausweis. Beides kostet nur Zeit.'),
+  ],
   texts: {
     success: 'Wehringhausen hat Strom. Ramonas Kasse rechnet wieder, und zwar als Erstes den Schaden aus. Stefan steht vor dem letzten Regler und kommt nicht dran: Ramona hat ein Schild davorgehängt. „Alles muss raus. Außer dem Strom.“',
     fail: 'Wehringhausen bleibt dunkel.',
-    thrown: 'Stefan bringt Ramona zurück und fragt, ob sie schon mal über eine Genossenschaft nachgedacht hat.',
   },
   legend: {
     a: regler('Regler Altbau', 6000, 2300, 'Sollwert. Den Regler gab es früher mal für die Hälfte.'),
@@ -382,7 +431,7 @@ const wehringhausen = {
     variants: [{
       id: 'plenum', name: 'Nach dem Plenum', desc: 'Stefan pendelt quer über den Hof. Ein Hund läuft die Westseite ab, einer die Ostseite. Posten in der Schalthalle und im Altbau, Streifen im Trafokeller und am Nordzaun, der Monteur in der Werkstatt.',
       enemies: [
-        { type: 'stefan', at: [20, 16], dir: 0, resets: true, resetAfter: 60_000, patrol: [[20, 16, 4000], [43, 16, 4000]] },
+        { type: 'stefan', at: [20, 16], dir: 0, resets: true, resetAfter: 90_000, patrol: [[20, 16, 4000], [43, 16, 4000]] },
         { type: 'm11-hund', at: [3, 15], dir: 0, patrol: [[3, 15, 1200], [18, 15, 1200]] },
         { type: 'm11-hund', at: [45, 19], dir: 90, patrol: [[45, 19, 1200], [45, 29, 1200]] },
         { type: 'm11-wache', at: [32, 9], dir: 0, look: [0, 180, 90] },
@@ -394,7 +443,7 @@ const wehringhausen = {
     }, {
       id: 'mahnwache', name: 'Mahnwache', desc: 'Stefan hält am Nordzaun Mahnwache und läuft von dort nach Süden. Die Hunde laufen beide im Südhof, die Streife ist aus dem Trafokeller in die Schalthalle gewechselt.',
       enemies: [
-        { type: 'stefan', at: [20, 2], dir: 90, resets: true, resetAfter: 60_000, patrol: [[20, 2, 5000, 90], [20, 29, 5000, 270]] },
+        { type: 'stefan', at: [20, 2], dir: 90, resets: true, resetAfter: 90_000, patrol: [[20, 2, 5000, 90], [20, 29, 5000, 270]] },
         { type: 'm11-hund', at: [17, 29], dir: 0, patrol: [[17, 29, 1200], [44, 29, 1200]] },
         { type: 'm11-hund', at: [3, 15], dir: 90, patrol: [[3, 15, 1200], [3, 20, 1200]] },
         { type: 'm11-wache', at: [27, 8], dir: 0, patrol: [[27, 8, 3000], [38, 10, 3000]] },
@@ -408,24 +457,47 @@ const wehringhausen = {
 };
 
 // ---------- 7: Worringen (64×40, alle fünf): mit der Schanze als Ziel ----------
-// Drei Regler weit auseinander, Stefan dreht jeden zurück, der länger als 40 s steht: Das geht nur, wenn sich die fünf aufteilen.
+// Drei Regler weit auseinander, Stefan dreht jeden zurück, der länger als 60 s steht: Das geht nur, wenn sich die fünf aufteilen.
 // Viertes Ziel ist der Abgang zur Schanze in der Übergabestation (den lässt Stefan in Ruhe).
+// Vier Leute, vier Plätze, der Reihe nach losgeschickt; wer unterwegs ist, steht nicht mehr in der Anzeige. Stehen alle, wird gedreht.
+const POSTEN = [['ramona', 'z', 'Ramona losschicken: Abgang Schanze'], ['christian', 'a', 'Christian losschicken: Schalthaus', 8, 6], ['micha', 'b', 'Micha losschicken: Leitwarte', 36, 6], ['hildegard', 'c', 'Hildegard losschicken: Trafohalle', 10, 32]];
+const AUFSTELLUNG = st => {
+  const P = POSTEN.map(([id, ch, text, x, y]) => ({ u: st.units.find(q => q.id === id), o: st.objs.find(q => q.ch === ch), text, x, y }));
+  const da = p => p.o.count || (p.x && Math.hypot(p.u.x - p.x, p.u.y - p.y) < 4), los = p => p.u.path.length || p.u.intent || p.u.busy;
+  if (!st.regie.stehen) {
+    const p = P.find(q => !da(q) && !los(q) && !q.u.held);
+    if (p) return { text: p.text, ziel: p.x ? { x: p.x, y: p.y, art: st.legend[p.o.ch].art, wer: p.u.i } : { ...p.o, wer: p.u.i } };
+    if (!P.every(da)) return { text: amRegler(st) || 'Alle unterwegs: kurz warten' };
+    st.regie.stehen = true;
+  }
+  const o = naechsterRegler(st, 'abc');
+  return { ziel: o && { ...o, wer: P.find(p => p.o === o).u.i }, text: amRegler(st) || (o ? `Jetzt drehen: ${{ a: 'Christian im Schalthaus', b: 'Micha in der Leitwarte', c: 'Hildegard in der Trafohalle' }[o.ch]}` : 'Gleich geschafft') };
+};
 const worringen = {
   ...WERK, id: 'm11-werk-worringen', name: 'Umspannwerk Worringen', place: 'Köln-Worringen, Übergabestation zur Schanze', units: 5,
   objective: { type: 'do', label: 'Drei Regler auf Sollwert und die Schanze ans Netz', art: art('abgang') },
   lines: { stefan: STEFAN },
-  intro: 'Das siebte Werk steht in Worringen, und es ist das größte. Von hier geht die Leitung zur Schanze. Stefan ist extra hergekommen und dreht jeden Regler zurück, der länger als vierzig Sekunden auf Sollwert steht. Allein schafft das keiner. Also gehen alle fünf: Drei drehen gleichzeitig, und in der Übergabestation legt jemand den Abgang zur Schanze um. Erst wenn alles zugleich steht, hat Worringen wieder Strom.',
-  hint: `Die drei Regler stehen im Schalthaus oben links, in der Leitwarte oben in der Mitte und in der Trafohalle unten links. Sie müssen gleichzeitig auf Sollwert stehen, zusammen mit dem Abgang zur Schanze in der Übergabestation rechts. Stefan dreht jeden Regler zurück, der länger als 40 Sekunden steht: aufteilen und fast gleichzeitig drehen. Den Abgang lässt er in Ruhe. ${REGEL} Hunde, Kameras und Bewegungsmelder wie in den anderen Werken. Der Gong der Kantine lockt alle in Hörweite an.`,
+  intro: 'Das letzte Werk ist das größte, von hier geht die Leitung zur Schanze. Stefan ist extra angereist und dreht jeden Regler zurück, der eine Minute steht. Allein schafft das keiner.',
+  hint: 'Hängt die Schanze ans Netz, stellt an jeden Regler einen von euch und dreht dann alle drei kurz hintereinander.',
+  labels: schilder({ Schalthaus: [5, 4, 17, 11], Leitwarte: [25, 4, 39, 10], Trafohalle: [7, 25, 21, 34], Kantine: [29, 19, 41, 29], Übergabestation: [49, 15, 59, 35] }),
+  meter: { label: 'Stefan' }, // Anzeige: wann er zum ersten Regler geht (STEFANUHR)
+  regie: leite(AUFSTELLUNG, { mit: STEFANUHR }),
+  tipps: [
+    { id: 'einzeln', sagt: 'Einen allein schicken: unten sein Gesicht antippen, dann das Ziel. Die anderen warten so lange.', wann: { ab: 1000 } },
+    TIPP.kegel('m11-wache'), TIPP.hund, TIPP.kamera, TIPP.melder,
+    { id: 'alle', sagt: 'Jeder steht an seinem Regler. Jetzt nacheinander drehen: Gesicht, Regler, und bei „Weg da!“ wieder weg.', wann: { wenn: st => st.regie?.stehen } },
+    { id: 'uhr', sagt: 'Der erste steht. Die Uhr oben zeigt, wann Stefan losgeht und ihn zurückdreht.', wann: { getan: 'abc' } },
+    TIPP.laerm('Der Kantinengong'), TIPP.akku('in der Kantine'), TIPP.erwischt('Erwischt kostet nur Zeit. Die anderen vier können solange weitermachen.'),
+  ],
   texts: {
     success: 'Der Abgang rastet ein, und auf der Schanze geht das Flutlicht an. Sieben Werke, sieben Stadtteile. Hildegard zählt durch, ob noch alle fünf da sind. Christian sagt, die Hashrate laufe übrigens immer noch. Keiner antwortet ihm.',
     fail: 'Worringen bleibt dunkel, die Schanze auch.',
-    thrown: 'Die Wache bringt euch zurück an den letzten Regler.',
   },
   legend: {
     a: regler('Regler Schalthaus', 6000, 2300, 'Schalthaus steht!'),
     b: regler('Regler Leitwarte', 6000, 2300, 'Leitwarte steht!'),
     c: regler('Regler Trafohalle', 6000, 2300, 'Trafohalle steht!'),
-    z: { art: art('abgang'), name: 'Abgang Schanze', ms: 8000, quiet: true, goal: true, cp: true, done: 'Die Schanze hängt am Netz!', say: 'Die Schanze zuerst. Der Rest von Worringen darf danach.' },
+    z: { art: art('abgang'), name: 'Abgang Schanze', ms: 8000, quiet: true, goal: true, done: 'Die Schanze hängt am Netz!', say: 'Die Schanze zuerst. Der Rest von Worringen darf danach.' },
     v: kamera(), w: kamera({ offset: 4500 }),
     m: melder(), n: melder({ offset: 4500 }),
     e: batterien('Kantinenvorrat. Stand neben dem Dosenbier.'),
@@ -456,13 +528,13 @@ const worringen = {
     variants: [{
       id: 'vollschicht', name: 'Volle Schicht', desc: 'Stefan pendelt in der Mitte des Geländes. Drei Hunde, sieben Wachleute, zwei Monteure. In jedem Gebäude sitzt ein Posten, auf dem Hof laufen die Streifen über Kreuz.',
       enemies: [
-        { type: 'stefan', at: [26, 14], dir: 0, resets: 'abc', resetAfter: 40_000, patrol: [[26, 14, 3000], [44, 15, 3000]] },
+        { type: 'stefan', at: [26, 14], dir: 0, resets: 'abc', resetAfter: 60_000, patrol: [[26, 14, 3000], [44, 15, 3000]] },
         { type: 'm11-hund', at: [26, 22], dir: 180, patrol: [[26, 22, 1200], [11, 22, 1200]] },
         { type: 'm11-hund', at: [44, 3], dir: 90, patrol: [[44, 3, 1200], [44, 11, 1200], [61, 11, 1200], [44, 11, 1200]] },
         { type: 'm11-hund', at: [26, 37], dir: 0, patrol: [[26, 37, 1200], [46, 31, 1200]] },
         { type: 'm11-wache', at: [13, 8], dir: 180, look: [180, 270, 90] },
-        { type: 'm11-wache', at: [32, 7], dir: 90, look: [90, 0, 180] },
-        { type: 'm11-wache', at: [15, 30], dir: 180, look: [180, 90, 270] },
+        { type: 'm11-wache', at: [32, 7], dir: 90, look: [90, 180] },
+        { type: 'm11-wache', at: [15, 30], dir: 0, look: [0, 270] },
         { type: 'm11-wache', at: [55, 24], dir: 90, patrol: [[55, 24, 3000], [55, 34, 3000]] },
         { type: 'm11-wache', at: [21, 2], dir: 90, patrol: [[21, 2, 2500], [22, 22, 2500]] },
         { type: 'm11-wache', at: [45, 18], dir: 90, patrol: [[45, 18, 2500], [45, 30, 2500]] },
@@ -473,12 +545,12 @@ const worringen = {
     }, {
       id: 'schanzenfest', name: 'Stefan hält eine Rede', desc: 'Stefan steht vor der Kantine und hält eine Rede über den Strom. Alle paar Minuten läuft er nach Westen und wieder zurück. Die Hunde laufen heute außen am Zaun entlang, in der Übergabestation sitzen zwei Posten.',
       enemies: [
-        { type: 'stefan', at: [35, 16], dir: 90, resets: 'abc', resetAfter: 40_000, patrol: [[35, 16, 6000, 90], [22, 15, 3000]] },
+        { type: 'stefan', at: [35, 16], dir: 90, resets: 'abc', resetAfter: 60_000, patrol: [[35, 16, 6000, 90], [22, 15, 3000]] },
         { type: 'm11-hund', at: [2, 2], dir: 0, patrol: [[2, 2, 1200], [61, 2, 1200]] },
         { type: 'm11-hund', at: [61, 37], dir: 180, patrol: [[61, 37, 1200], [24, 37, 1200]] },
         { type: 'm11-hund', at: [2, 36], dir: 270, patrol: [[2, 36, 1200], [2, 25, 1200]] },
         { type: 'm11-wache', at: [9, 9], dir: 0, patrol: [[9, 9, 3000], [15, 6, 3000]] },
-        { type: 'm11-wache', at: [36, 8], dir: 180, look: [180, 270, 90] },
+        { type: 'm11-wache', at: [36, 8], dir: 180, look: [180, 90] },
         { type: 'm11-wache', at: [15, 27], dir: 180, patrol: [[15, 27, 3000], [18, 33, 3000]] },
         { type: 'm11-wache', at: [51, 33], dir: 0, look: [0, 270] },
         { type: 'm11-wache', at: [55, 17], dir: 180, look: [180, 90] },

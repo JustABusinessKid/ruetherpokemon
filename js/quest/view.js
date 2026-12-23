@@ -1621,7 +1621,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
     }
     if (hasWater) drawWater(view);
-    drawDoors(); flutMale(g, st, view, rt, TILE); /* ibiza:missionen */ drawObjs(); regie('boden'); /* ibiza:missionen */ welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); drawCones(inView); drawPaths(); drawAim();
+    drawDoors(); flutMale(g, st, view, rt, TILE); /* ibiza:missionen */ drawObjs(); regie('boden'); /* ibiza:missionen */ welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); if (st.dark) regie('dunkel'); /* jahr:m11-blackout-a: was im Dunkeln leuchtet (die Spur), über der Dunkelheit, unter Kegeln und Figuren */ drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
     drawEnemies(inView); drawOverlay(); drawDecoys(); drawFx(); drawHelpers(); regie('figuren'); welt?.male('figuren', g, view, rt) /* ibiza:welt */; drawUnits(); regie('gruppe'); welt?.male('oben', g, view, rt);
     if (wx && wxNass && wx.level > 0 && !st.mission.vehicle) for (const u of st.units) { const p = upos(u); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, wx.level), rt, st.mission.unitScale || 1); }
