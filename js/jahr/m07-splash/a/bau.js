@@ -28,7 +28,7 @@ export const holBring = (quelle, sache, ziel, auf = (st, o) => !o.done) => st =>
 export const besetzt = (st, o) => st.enemies.some(e => e.opt.blocker && !e.gone && e.state !== 'ko' && Math.hypot(e.x - o.x - 0.5, e.y - o.y - 0.5) <= 1.6);
 // Leiste für einen Wettläufer (opt.runner), als mit von fuehrung(): erst, wann er losgeht (vor), dann, wie lange er noch braucht (lauf). Die Mission
 // braucht dafür meter: { label } (sonst zeigt die Ansicht keine Leiste); gefüllt wird sie nur in der Anzeige, scheitern lässt sie nichts.
-const uhr = ms => `${Math.floor(ms / 60_000)}:${String(Math.ceil(ms % 60_000 / 1000) % 60).padStart(2, '0')}`;
+export const uhr = ms => `${Math.floor(ms / 60_000)}:${String(Math.ceil(ms % 60_000 / 1000) % 60).padStart(2, '0')}`;
 export const rivale = (typ, vor, lauf) => ({
   leiste(st) {
     const e = st.enemies.find(x => x.type === typ), ab = (e.opt.start || 0) - st.time, R = st.regie.rennen ??= { von: 0, rest: 0 };

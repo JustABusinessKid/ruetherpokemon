@@ -374,18 +374,18 @@ test('m07-splash: die Rüther halten das Ordnungsamt hin, bis Hildegard unten an
   }
   console.log(`  m07-splash: ${out.join(' / ')}`);
 });
-test('m07-splash: ohne Lieferungen sperrt das Ordnungsamt nach 40 s ab; eine Lieferung bringt Zeit zurück, die Stelle braucht danach eine Pause; Hildegard rutscht, ohne jemanden zu sehen', () => {
+test('m07-splash: ohne Lieferungen sperrt das Ordnungsamt nach 60 s ab; eine Lieferung bringt Zeit zurück, die Stelle braucht danach eine Pause; Hildegard rutscht, ohne jemanden zu sehen', () => {
   const st = start('m07-splash'); let ende = null;
   while (!st.over) for (const e of tick(st, T, [])) if (e.type === 'end') ende = e;
   assert.deepEqual([ende.result, ende.reason], ['fail', 'burnt']);
   assert.match(ende.text, /Flatterband/);
-  assert.ok(st.time >= 39_900 && st.time <= 40_200);
+  assert.ok(st.time >= 59_900 && st.time <= 60_200);
   const b = start('m07-splash'), u = b.units[0], a = obj(b, 'a'), log = {};
   u.immuneUntil = 1e9; u.thing = 'ordner'; setze(b, u, 8, 21);
-  warte(b, 20_000, log);
+  warte(b, 30_000, log);
   const vorher = b.oven.until;
   assert.ok(bis(b, () => use(a), () => a.count === 1, log, 6000));
-  assert.equal(b.oven.until, vorher + 19_000, 'plus 19 s');
+  assert.equal(b.oven.until, vorher + 28_000, 'plus 28 s');
   assert.ok(a.cdUntil > b.time + 15_000, 'die Sachbearbeiterin blättert jetzt erst mal');
   u.thing = 'ordner';
   warte(b, 300, log, [use(a)]);

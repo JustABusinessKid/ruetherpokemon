@@ -3,19 +3,44 @@
 // Ordnungsamts ab (Ofen-Uhr der Engine): Ist sie leer, wird abgesperrt. Jede Lieferung an die Einsatzleitung bringt Zeit zurück:
 // der Ordner mit der „Genehmigung“ aus Hildegards Haus, Kaffee von der Nachbarin, der Zollstock zum Nachmessen. Jede Stelle braucht danach
 // eine Pause, also reihum liefern. Zwei Streifen nehmen jedem ab, was er trägt (confiscate).
-import { A, BASIS } from './bau.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { A, BASIS, stellen, uhr } from './bau.js';
 import { strasse } from './rutsche.js';
 
 // Hildegard rutscht 39 Kacheln mit 0,28 Kacheln/s (Gegnertyp m07-rutscherin): rund 139 s. Der Test prüft, dass sie dann unten ist.
 export const RUTSCHZEIT = 140_000;
 const STELLE = { ms: 3000, quiet: true, oven: true, n: 99, cd: 20_000 };
 
+// Was gerade dran ist, je Rüther: Wer etwas trägt, bringt es an seine Stelle. Wer nichts trägt, holt das, was die Stelle braucht, die als
+// Erste wieder Zeit hat (und was nicht schon ein anderer trägt).
+const PAARE = [['o', 'a', 'ordner'], ['q', 'b', 'kaffee'], ['z', 'c', 'zollstock']];
+function naechstes(st) {
+  const ab = p => Math.max(0, stellen(st, p[1])[0].cdUntil - st.time), offen = PAARE.filter(p => !st.units.some(u => u.thing === p[2])), bald = Math.min(...offen.map(ab));
+  const l = st.units.flatMap(u => (u.thing ? PAARE.filter(p => p[2] === u.thing).map(p => p[1]) : offen.filter(p => ab(p) === bald).map(p => p[0])).flatMap(ch => stellen(st, ch)).map(o => ({ ...o, wer: u.i })));
+  // im Team zuerst zeigen, wer gerade nichts tut und nicht nur vor einer beschäftigten Stelle wartet
+  const frei = l.filter(z => { const u = st.units[z.wer]; return !u.busy && !u.path.length && !u.held; }), los = frei.filter(z => !(z.cdUntil > st.time)), da = los.length ? los : frei;
+  return da.length ? da : l;
+}
+const TEXT = { o: 'Ordner holen: Hildegards Haus, oben links', q: 'Kaffee holen: Nachbarin, unten links', z: 'Zollstock holen: Garage, rechts', a: 'Ordner abgeben: Sachbearbeiterin, links', b: 'Kaffee abgeben: Kaffeetisch, links', c: 'Zollstock abgeben: Messlatte, links' };
+
 export const splash = {
   ...BASIS, id: 'm07-splash', name: 'Der große Splash', place: 'Hüttenbergstraße, Hagen', theme: 'm07-strasse', units: 4,
-  oven: { ms: 40_000, add: 19_000, did: 'Das dauert jetzt wieder!', labels: ['Ordnungsamt: prüft Unterlagen', 'Ordnungsamt: wird ungeduldig', 'Ordnungsamt: holt das Flatterband', 'Ordnungsamt: sperrt ab!'] },
+  oven: { ms: 60_000, add: 28_000, did: 'Das dauert jetzt wieder!', labels: ['Ordnungsamt: prüft Unterlagen', 'Ordnungsamt: wird ungeduldig', 'Ordnungsamt: holt das Flatterband', 'Ordnungsamt: sperrt ab!'] },
   objective: { type: 'survive', ms: RUTSCHZEIT, label: 'Das Ordnungsamt hinhalten, bis Hildegard unten ist' },
-  intro: 'Eröffnung. Die Plane liegt, das Wasser läuft, ganz Hagen steht am Straßenrand, und Hildegard rutscht als Erste. Genau jetzt trifft das Ordnungsamt ein und möchte die Genehmigung sehen. Es gibt keine. Die Rüther müssen die Einsatzleitung so lange beschäftigen, bis Hildegard unten angekommen ist: Was einmal gerutscht ist, kann niemand mehr untersagen.',
-  hint: 'Oben läuft die Geduld des Ordnungsamts ab. Jede Lieferung an die Einsatzleitung am linken Gehweg bringt Zeit zurück: der Ordner aus Hildegards Haus an die Sachbearbeiterin, Kaffee von der Nachbarin unten links an den Kaffeetisch, der Zollstock aus der Garage rechts an die Messlatte. Jede Stelle ist danach eine Weile beschäftigt, also reihum liefern. Die beiden Streifen nehmen jedem ab, was er trägt. Der Anruf bei der Leitstelle lockt alle in Hörweite weg.',
+  ohneUhr: 'Hildegard rutscht', meter: { label: 'Hildegard' },
+  regie: fuehrung({
+    schritte: [{ ziele: naechstes, fertig: () => false, text: (st, z) => (z?.cdUntil > st.time && st.legend[z.ch].oven ? `Gleich abgeben: noch ${Math.ceil((z.cdUntil - st.time) / 1000)} s beschäftigt` : TEXT[z?.ch] || 'Das Ordnungsamt beschäftigen') }],
+    mit: { leiste: st => ({ text: `Hildegard unten in ${uhr(Math.max(0, RUTSCHZEIT - st.time))}`, k: st.time / RUTSCHZEIT, low: false }) },
+  }),
+  intro: 'Eröffnung: Hildegard rutscht als Erste, und genau jetzt will das Ordnungsamt die Genehmigung sehen. Es gibt keine. Aber was einmal gerutscht ist, kann niemand mehr untersagen.',
+  hint: 'Beschäftigt das Ordnungsamt mit Ordner, Kaffee und Zollstock, bis Hildegard unten ist. Ist seine Geduld weg, sperrt es ab.',
+  tipps: [
+    { id: 'geduld', sagt: 'Oben läuft die Geduld des Ordnungsamts ab. Jede Lieferung bringt Zeit zurück.', wann: { ab: 2500 } },
+    { id: 'reihum', sagt: 'Diese Stelle ist jetzt eine Weile beschäftigt. Als Nächstes etwas anderes bringen, die Spur zeigt was.', wann: { getan: 'abc' } },
+    { id: 'team', sagt: 'Die Spur beginnt bei dem, der als Nächstes dran ist. Antippen wählt ihn aus, dann laufen die anderen nicht mit.', wann: { ab: 9000, wenn: st => st.units.length > 1 } },
+    { id: 'streife', sagt: 'Die Streifen nehmen jedem ab, was er trägt. Mit etwas in der Hand um ihre Blickkegel herum.', wann: { hand: true, gegner: 'ordnungsamt', r: 9 } },
+    { id: 'anruf', sagt: 'Der Anruf bei der Leitstelle lockt alle in Hörweite weg.', wann: { nah: 'r', r: 5 } },
+  ],
   texts: {
     success: 'Hildegard kommt unten an, klatschnass, mit ausgebreiteten Armen: „Junge, das läuft!“ Ganz Hagen jubelt. Die Sachbearbeiterin klappt den Ordner zu, Seite 212 von 240, und stellt fest, dass eine bereits benutzte Rutsche nicht mehr untersagt werden kann. Dann fragt sie leise, ob sie auch mal darf.',
     fail: 'Die Rutsche ist gesperrt.',
