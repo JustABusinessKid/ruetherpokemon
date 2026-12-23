@@ -3,7 +3,7 @@
 // Die Lichterkette hängt in fünf Stücken an Haken und muss in die Kiste in der Küche. Ramona (confiscate, always) nimmt jedem die
 // Kette aus der Hand und drückt ihm die M&M-Schüssel in den Arm (macht langsamer): Die Kette hängt dann wieder an ihrem Haken.
 // Böen (Zone im Takt) halten kurz fest, wer in der Windschneise steht. Zweite Variante: Stromausfall (dunkel).
-import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art, R, lotse, dran } from './garten.js';
 
 const UHR = { ms: 45_000, add: 20_000, did: 'Festgehalten!', labels: ['Pavillon: steht', 'Pavillon: wackelt', 'Pavillon: hebt ab!', 'Pavillon: fliegt!'] };
 const RAMONA = { confiscate: true, always: true, talks: 4000, tag: { id: 'mms', slow: 0.85, label: 'M&M-Schüssel' } };
@@ -12,8 +12,26 @@ const HILDEGARD = { talks: 5000, tag: { id: 'korb', slow: 0.85, label: 'Wäschek
 export default {
   ...BASIS, id: 'm06-gewitter', name: 'Gewitter', theme: 'm06-gewitter', timeMs: null, finish: 'goal', oven: UHR,
   objective: { type: 'do', label: 'Lichterkette ins Haus bringen', art: art('q-kette') },
-  intro: 'Vier Tage vor dem Fest zieht über der Schanze ein Gewitter auf. Der Pavillon steht schon, die Lichterkette hängt schon, und beides ist nicht für Windstärke acht gebaut. Der Pavillon muss am Boden bleiben und die Lichterkette ins Haus. Ramona ist auch draußen, rettet aber ausschließlich die M&Ms.',
-  hint: 'Hängt die fünf Stücke der Lichterkette ab und bringt sie in die Kiste in der Küche. Oben läuft die Uhr des Pavillons: Wer ein Bein festhält, gewinnt Zeit, jedes Bein braucht danach eine Pause. Ramona nimmt jedem die Lichterkette aus der Hand und drückt ihm die M&M-Schüssel in den Arm: Die Kette hängt dann wieder am Haken. In den Windschneisen kommt alle paar Sekunden eine Böe. Wer dann drinsteht, steht.',
+  ohneUhr: 'Der Sturm kommt',
+  intro: 'Vier Tage vor dem Fest zieht ein Gewitter auf. Pavillon und Lichterkette hängen schon, und beides ist nicht für Windstärke acht gebaut. Ramona ist auch draußen. Sie rettet ausschließlich die M&Ms.',
+  hint: 'Bringt die fünf Stücke der Lichterkette in die Küche. Wackelt der Pavillon, muss einer ein Bein festhalten.',
+  regie: lotse({
+    ziele: st => {
+      const bein = st.units.some(u => st.objs[u.intent?.obj ?? u.busy?.obj]?.ch === 'b');
+      if (st.oven.until - st.time < 25_000 && !bein) {
+        const l = st.objs.filter(o => o.ch === 'b' && o.cdUntil <= st.time), frei = st.units.filter(u => !u.down && !u.held && !u.busy), leer = frei.filter(u => !u.thing);
+        if (l.length && frei.length) return l.flatMap(o => (leer.length ? leer : frei).map(u => ({ x: o.x, y: o.y, ch: 'b', id: o.id, wer: u.i })));
+      }
+      return dran(st, 'k');
+    },
+    texte: { b: 'Pavillon festhalten, ein Bein', l: st => `Lichterkette abhängen, noch ${st.objs.filter(o => o.ch === 'l' && !o.count).length}`, k: 'Kette in die Kiste, Küche oben' },
+  }),
+  tipps: [
+    R('teilen', 'Teilt euch auf: Gesicht antippen, Haken antippen, nächstes Gesicht.', { ab: 1200 }),
+    R('pavillon', 'Der Pavillon wackelt! Einer hält ein Bein fest, das bringt Zeit. Danach ist ein anderes Bein dran.', { wenn: st => st.oven.until - st.time < 26_000 }),
+    R('ramona', 'Ramona tauscht jede Lichterkette gegen ihre M&M-Schüssel. Die Kette hängt danach wieder am Haken.', { gegner: 'ramona', r: 7 }),
+    R('boee', 'Windschneise. Bei einer Böe steht man da kurz fest.', { nah: 'w', r: 4 }),
+  ],
   texts: {
     success: 'Die Lichterkette liegt trocken in der Küche, der Pavillon steht schief, aber er steht. Ramona sitzt im Flur auf dem Boden, die Schüssel im Arm: „Kein einziges ist nass geworden. Die halten jetzt wieder bis 2031.“',
     fail: 'Die Lichterkette hängt noch im Regen.',
