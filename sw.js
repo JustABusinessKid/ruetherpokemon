@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '6e57ebee80cc';
+const VERSION = '11975d61a682';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -230,6 +230,7 @@ const PRECACHE = [
   'js/jahr/m11-blackout/missionen.js',
   'js/jahr/m11-blackout/welt.js',
   'js/jahr/m12-lichterkrieg/a/bau.js',
+  'js/jahr/m12-lichterkrieg/a/fuehren.js',
   'js/jahr/m12-lichterkrieg/a/gluehwein.js',
   'js/jahr/m12-lichterkrieg/a/heiligabend.js',
   'js/jahr/m12-lichterkrieg/a/lichterkrieg.js',

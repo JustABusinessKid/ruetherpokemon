@@ -1,7 +1,24 @@
 # Uptober und Halloween (m10-uptober), Agent A: Missionen
 
 Übergabe: was gebaut wurde, welche Dateien, eigene Entscheidungen, was im Browser angesehen werden muss, was ungeprüft ist.
-Keine Änderung außerhalb der eigenen Dateien, kein Notausgang-Block.
+Außerhalb der eigenen Dateien ein Notausgang-Block (siehe unten).
+
+## Umbau „Missionen verständlich“ (gilt vor allem, was weiter unten steht)
+
+Alle sieben Missionen führen jetzt mit `fuehrung()` (`js/quest/schritte.js`): oben der nächste Schritt mit Ort (höchstens 42 Zeichen), Spur auf dem
+Boden, Briefing mit höchstens 220 + 190 Zeichen, Regeln als `tipps` im Spiel.
+
+| Mission | geändert |
+|---|---|
+| `m10-kursalarm` | drei Schritte (Zettel, Router, PC); ab 60 % der Weck-Leiste steht oben „Stehen bleiben, bis die Leiste sinkt!“; PC auf (46,5) |
+| `m10-seed` | 10 statt 34 Dosen (6 Treffer mit je vier Wörtern, 3 Nieten, 1 Falle), Uhr 240 s, Spur nur bis ins Zimmer |
+| `m10-steuer` | ohne Verwarnungen und Rückwurf; Spur nur zu Verstecken, an denen Stefan nicht vorbeikommt; Stefan räumt höchstens zweimal aus |
+| `m10-hodl` | ohne Rückwurf; 12 s Vorsprung am Anfang, 9 s nach jedem Gespräch; „Tor antippen: Viktor muss außen herum“ |
+| `m10-suesses` | nur gekürzt, freie Reihenfolge mit Spur zur nächsten Tür |
+| `m10-hexenkueche` | gekürzt, Spur zu Ablagen ohne Wache am Weg |
+| `m10-party` | ein Schritt mit Live-Zielen (Bowle, Batterien, zuletzt Laternen), Ordnungsamt nur gegen Träger und mit Takt, Stefan höchstens zweimal |
+
+Beleg: `test/jahr/m10-uptober-a-anzeige.test.mjs` (Spieler, der nur der Anzeige folgt), Handgriffe dazu in `…-a-tu.test.mjs`.
 
 ## Annahmen über den Partner (Agent B)
 
@@ -71,7 +88,8 @@ eine Ablenkung, ein Zeitfenster oder Tore; Sprüche je Mission für jede Figur (
 
 ## Notausgang
 
-Keiner. Alle Mechaniken sind Missionsdaten vorhandener Bausteine (Weck-Leiste, Suchen mit Fallen, Ofen-Uhr, Zurücksetzer, Abnehmen,
+Ein Block in `js/quest/schritte.js` (`jahr:m10-uptober-a`, Funktion `tipp`): Ist nur der Rüther gewählt, den die Spur führt, gilt ein Tipp genau aufs
+Ziel dem Ziel, auch wenn ein anderer Rüther davorsteht. Test: `m10-uptober-a-anzeige.test.mjs`. Sonst keiner: Alle Mechaniken sind Missionsdaten vorhandener Bausteine (Weck-Leiste, Suchen mit Fallen, Ofen-Uhr, Zurücksetzer, Abnehmen,
 Takt, Verwarnungen mit Speicherpunkt, `fuse`, `closable`, umgekehrte Flucht `stalks`, Teller-Mechanik, fünf Rüther, `dark`).
 
 ## Im Browser ansehen (ist nicht geschehen: laut Auftrag keine Browser-Werkzeuge)
