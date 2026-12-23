@@ -2,7 +2,7 @@
 // (Minidisco am Nachmittag, Einlass, je Wochentag eine andere Show am frühen Abend, Zuschauen, Zwischenrufe, Bühne, hinter der Bühne).
 // Open Air nur bei schönem Wetter: Sonst zieht die Minidisco in den Kinderclub und die Show auf die Bühne in der Lobby.
 import { BILD, WT, DRAUSSEN, DRINNEN, jeTag, jeTagWirkung, vorn } from './hilfe.js';
-import { PODIUM, SHOW, NUMMERN, SZENEN, EINLASS, JUBELT, buehne } from './shows.js';
+import { PODIUM, LOBBY, SHOW, NUMMERN, SZENEN, EINLASS, JUBELT, buehne } from './shows.js';
 import { TANZEN, TANZNUMMERN } from './minidisco.js';
 
 const HEFT = 'strand-programmheft', AUTO = 'strand-autogramme', URK = 'strand-urkunden';
@@ -20,7 +20,7 @@ const stempel = jeTagWirkung(Object.fromEntries(Object.entries(SHOW).map(([wt, s
 // Wer auf der Bühne steht: Plätze vergibt der Rahmen für alle Wochentage auf einmal, drei Bühnenstellen reichen also nicht für sieben
 // Shows, und sie liegen unter dem Zeltdach. Deshalb ist der Auftritt eine Schlange, die nie bedient wird: Wer heute dran ist, steht vorn am Podium, ein Trio nebeneinander.
 const AUFTRITT = { ab: ['23:59', '00:30'], abstand: 1.75, richtung: [0.65, -0.76], ort: 'the-stage', laenge: 3 };
-const schlangen = { 'strand-podium': { ...AUFTRITT, kopf: PODIUM }, 'strand-podium-trio': { ...AUFTRITT, kopf: { karte: 'out', at: [99, 82] } },
+const schlangen = { 'strand-podium': { ...AUFTRITT, kopf: PODIUM }, 'strand-podium-trio': { ...AUFTRITT, kopf: { karte: 'out', at: [101, 80] } },
   'strand-podium-lobby': { ...AUFTRITT, ort: 'lobby-palace.buehne', richtung: [1, 0], abstand: 1.3, kopf: { ort: 'lobby-palace.buehne', platz: 'buehne' } } };
 const WARTET = 'wartet auf den Auftritt', SPIELT = 'steht auf der Bühne', REGEN = 'spielt in der Lobby', DANACH = 'sitzt nach der Show an der Bar';
 // vor und nach dem Auftritt: draußen an der Theaterbar, bei Regen (dann hat sie zu) in der Lounge der Lobby
@@ -275,7 +275,7 @@ export default {
     'strand-zersaegt': { name: 'Zersägt', art: 'schlecht', tempo: 0.9, sprueche: { alle: ['Oben und unten laufen noch nicht synchron.'] } },
     'strand-russ': { name: 'Rußgesicht', art: 'schlecht', sicht: { saett: 0.9 }, sprueche: { alle: ['Es riecht nach Lagerfeuer. Das bin ich.'], hildegard: ['Wie siehst du denn aus.'] } },
   },
-  umwelt: [{ wenn: [{ ...IM_THEATER, ereignis: 'strand-show' }, vorn(6)], wirkt: { laune: 10 } }],
+  umwelt: [{ wenn: [{ ...IM_THEATER, ereignis: 'strand-show' }, vorn(8)], wirkt: { laune: 10 } }],
   nacht: [{ wenn: { flag: 'strand-viktor-da' }, wirkung: { flagWeg: 'strand-viktor-da', nimm: { 'strand-abholzettel': 1 }, sats: -300, tagebuch: 'Viktor wurde um Viertel nach sieben an der Rezeption abgegeben. Mit Luftballon. Spätabholung: 300 Sats.' } }],
   sprueche: [
     { wenn: { ort: 'the-stage', ereignis: 'strand-show' }, wer: 'christian', sagt: 'Was kostet so eine Show pro Kopf? Ich rechne das mal in Sats um.' },
@@ -309,12 +309,12 @@ export default {
   },
   aktivitaeten: {
     // Die Vorstellung: dauert bis zum Schlussapplaus, die Uhr läuft dabei schneller, zu jeder Nummer kommt ihre Szene (shows.js)
-    'strand-zuschauen': { form: 'dauer', bis: 'strand-show', tempo: 6, ab: 20, szenen: SZENEN, name: 'In der Show', text: 'Sitzen, schauen, klatschen. Wer vorn sitzt, hat mehr davon und mehr zu befürchten.', ort: 'the-stage', platz: 'sitz',
+    'strand-zuschauen': { form: 'dauer', bis: 'strand-show', tempo: 6, ab: 20, szenen: SZENEN, blick: PODIUM, name: 'In der Show', text: 'Sitzen, schauen, klatschen. Wer vorn sitzt, hat mehr davon und mehr zu befürchten.', ort: 'the-stage', platz: 'sitz',
       wenn: { ereignis: 'strand-show', wetter: 'schoen' }, sperre: 'Gerade läuft keine Show.', umzug: 'Regen! Die Show zieht in die Lobby um. Tausend Leute rennen. Wer zuerst da ist, sitzt vorn.', wirkt: { laune: 12, erholung: 14 }, ende: [...stempel, ...schluss('Im Theater die Show gesehen.')], abbruch: { laune: -2 }, fertig: 'Licht an. Die Künstler sitzen gleich an der Bar nebenan.' },
-    'strand-zuschauen-lobby': { form: 'dauer', bis: 'strand-show', tempo: 6, ab: 20, szenen: SZENEN, name: 'Regenprogramm in der Lobby', text: 'Dieselbe Show, kleiner, lauter, trockener.', ort: 'lobby-palace', platz: 'sitz',
+    'strand-zuschauen-lobby': { form: 'dauer', bis: 'strand-show', tempo: 6, ab: 20, szenen: SZENEN, blick: LOBBY, name: 'Regenprogramm in der Lobby', text: 'Dieselbe Show, kleiner, lauter, trockener.', ort: 'lobby-palace', platz: 'sitz',
       wenn: { ereignis: 'strand-show', nicht: { wetter: 'schoen' } }, sperre: 'Gerade läuft keine Show.', umzug: 'Es klart auf. Die Show trägt ihre Stühle wieder ins Theater.', wirkt: { laune: 10, erholung: 12 }, ende: [...stempel, ...schluss('Die Show in der Lobby gesehen. Draußen regnete es.')], abbruch: { laune: -2 }, fertig: 'Applaus, Klavierdeckel zu. Die Künstler sitzen gleich in der Lounge.' },
-    'strand-warten': { form: 'dauer', bis: 'strand-einlass', tempo: 10, szenen: EINLASS, name: 'Platz halten', text: 'Sitzen und warten, bis es losgeht. Der Saal füllt sich.', ort: 'the-stage', platz: 'sitz', wenn: DRAUSSEN, umzug: 'Regen! Alle in die Lobby!', wirkt: { erholung: 16 }, ende: { laune: 2, tun: { aktivitaet: 'strand-zuschauen' } } },
-    'strand-warten-lobby': { form: 'dauer', bis: 'strand-einlass', tempo: 10, szenen: EINLASS, name: 'Sofa halten', text: 'Sitzen und warten, bis es losgeht. Es riecht nach nassen Leuten.', ort: 'lobby-palace', platz: 'sitz', wenn: DRINNEN, wirkt: { erholung: 16 }, ende: { laune: 2, tun: { aktivitaet: 'strand-zuschauen-lobby' } } },
+    'strand-warten': { form: 'dauer', bis: 'strand-einlass', tempo: 10, szenen: EINLASS, blick: PODIUM, name: 'Platz halten', text: 'Sitzen und warten, bis es losgeht. Der Saal füllt sich.', ort: 'the-stage', platz: 'sitz', wenn: DRAUSSEN, umzug: 'Regen! Alle in die Lobby!', wirkt: { erholung: 16 }, ende: { laune: 2, tun: { aktivitaet: 'strand-zuschauen' } } },
+    'strand-warten-lobby': { form: 'dauer', bis: 'strand-einlass', tempo: 10, szenen: EINLASS, blick: LOBBY, name: 'Sofa halten', text: 'Sitzen und warten, bis es losgeht. Es riecht nach nassen Leuten.', ort: 'lobby-palace', platz: 'sitz', wenn: DRINNEN, wirkt: { erholung: 16 }, ende: { laune: 2, tun: { aktivitaet: 'strand-zuschauen-lobby' } } },
     'strand-tanzen': { ...TANZEN, ort: 'the-stage', wenn: { ereignis: 'strand-minidisco', wetter: 'schoen' } }, 'strand-tanzen-innen': { ...TANZEN, ort: 'kids', wenn: { ereignis: 'strand-minidisco', ...DRINNEN } },
     'strand-baellebad': { form: 'dauer', name: 'Bällebad', text: 'Tausend bunte Bälle. Darunter liegt, was Kinder und Eltern verloren haben.', ort: 'kids.baby-club', haltung: 'sitzt', min: 20, sek: 6, wirkt: { erholung: 30, laune: 20 },
       ende: { zufall: [{ p: 0.3, wirkung: [{ wenn: { nicht: { hat: 'zimmerkarte' } }, wirkung: { gib: { zimmerkarte: 1 }, sagt: 'Zwischen den Bällen: eine Zimmerkarte. Passt, wie alle hier, auf jede dritte Tür. Auch auf deine.' } }, { wenn: { hat: 'zimmerkarte' }, wirkung: { gib: { 'strand-muschel': 1 } } }] },

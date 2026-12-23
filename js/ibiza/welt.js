@@ -202,6 +202,12 @@ export function createWelt(env0) {
     pose.sitz ||= pose.pl; pose.pl = us.map((u, j) => (j === i ? { x: b.x, y: b.y, art: 'steht' } : pose.pl[j]?.art === 'steht' ? { ...(pose.sitz[Math.min(j, pose.sitz.length - 1)]) } : { x: u.x, y: u.y }));
     haltePose();
   }
+  // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
+  function blick() {
+    const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
+    if (!b || !u || b.karte !== karteId) return null;
+    const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
+  }
   const abtritt = () => { if (pose?.sitz) { pose.pl = pose.sitz; pose.sitz = null; haltePose(); } };
   const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) tun(t, f); }, /* frei: nur, wenn gerade nichts offen ist; unterwegs erst bei der Ankunft */ schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
@@ -1166,7 +1172,7 @@ export function createWelt(env0) {
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     if (vorhin) sag(vorhin.t, vorhin.ms);
     vorhin = null; sichern(); // gleich gespeichert: Wer durch eine Tür geht und neu lädt, steht hinter der Tür
-    return { takt, male, schirm, tipp, haltung, anFigur, umschauen, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, blick, tipp, haltung, anFigur, umschauen, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   function darfDurch(target) {

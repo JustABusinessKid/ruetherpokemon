@@ -233,7 +233,7 @@ export default {
       { id: 'strand-u-dart', name: 'Hundertachtzig', text: 'Drei Pfeile, drei Mal Triple 20.', hinweis: 'Nachmittags im Saal S’Espalmador.', geheim: true }] },
   },
   aktivitaeten: {
-    'strand-zuhoeren': { form: 'dauer', bis: 'strand-seminar', tempo: 7, ab: 25, szenen: SZENEN, name: 'Im Seminar sitzen', text: 'Zuhören, nicken, nichts unterschreiben.', ort: SAAL, platz: 'sitz', wenn: SEMINAR, sperre: 'Gerade ist kein Seminar.', wirkt: { erholung: -5, laune: 4 }, umzug: 'Alarm. Der Saal leert sich. Moshe nennt es eine Pause mit Mehrwert.', fertig: 'Applaus. Draußen steht Kevin mit dem Stift.',
+    'strand-zuhoeren': { form: 'dauer', bis: 'strand-seminar', tempo: 7, ab: 25, szenen: SZENEN, blick: PODIUM, name: 'Im Seminar sitzen', text: 'Zuhören, nicken, nichts unterschreiben.', ort: SAAL, platz: 'sitz', wenn: SEMINAR, sperre: 'Gerade ist kein Seminar.', wirkt: { erholung: -5, laune: 4 }, umzug: 'Alarm. Der Saal leert sich. Moshe nennt es eine Pause mit Mehrwert.', fertig: 'Applaus. Draußen steht Kevin mit dem Stift.',
       ende: [...jeTagWirkung(Object.fromEntries(Object.keys(THEMA).map(wt => [wt, { sammle: { [HEFT]: `strand-p-seminar-${wt}` } }]))),
         { wirkung: { zustand: { 'strand-motiviert': 120 }, merkeBei: { [MOSHE]: { gehoert: '+1' } }, zaehle: 'strand-seminar', tagebuch: 'Eine halbe Stunde Seminar. Das Buffet war besser.' } }] },
     'strand-saalschlaf': { form: 'dauer', name: 'Nickerchen im leeren Saal', text: 'Kopf auf den Tisch. Die Klimaanlage summt.', ort: 'kongress.formentera', platz: 'sitz', min: 60, sek: 8, wirkt: { erholung: 45, sonne: -10 },

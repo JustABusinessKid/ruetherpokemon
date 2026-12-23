@@ -5,11 +5,11 @@
 //   strand-ruhm / -tag / -art: womit man aufgefallen ist (Engländer singen einem nach, Paco bucht einen) · strand-foto-<show>: hängt ab morgen an der Fotowand
 //   strand-gebucht: Tag, für den Paco einen ins Vorprogramm gesetzt hat · strand-wort: Codewort aus der Hypnose, wirkt später an seinem Ort
 // Bei Regen läuft derselbe Ablauf in der Lobby, mit anderen Requisiten und Worten (hier: T(draußen, drinnen)).
-import { wirke } from '../kern.js';
+import { wirke, hhmm } from '../kern.js';
 import { BILD, DRAUSSEN, DRINNEN, WT } from './hilfe.js';
 
-export const PODIUM = { karte: 'out', at: [100, 80] }, LOBBY = { karte: 'lobby-palace', at: [13, 12] };
-const GASTPLATZ = { out: [101, 78], lobby: [11, 13] }; // dort steht, wer aus der Gruppe auf die Bühne geht
+export const PODIUM = { karte: 'out', at: [102, 78] } /* zwischen erster Reihe und Zeltdach: Weiter links stünde er hinter den Gesichtern der Gruppe */, LOBBY = { karte: 'lobby-palace', at: [13, 12] };
+const GASTPLATZ = { out: [101, 76], lobby: [11, 13] }; // dort steht, wer aus der Gruppe auf die Bühne geht
 export const SHOW = { mo: 'zauber', di: 'musical', mi: 'gaeste', do: 'karaoke', fr: 'hypnose', sa: 'akrobatik', so: 'feuer' };
 const T = (a, b) => k => (k.l.wetter.schoen ? a : b);
 export const buehne = (fx, extra = {}) => [ // Effekte auf der Bühne: draußen am Podium, bei Regen in der Lobby; Ton und Text nur für die, die dabei sind
@@ -164,7 +164,7 @@ const karaoke = [
 ];
 karaoke[0].wirkung = w(buehne([{ art: 'steigt', was: 'note', n: 6 }]), { // welches Lied, steht erst heute fest
    wenn: { ort: ['the-stage', 'lobby-palace.buehne'] }, wirkung: k => wirke({ effekt: { ...(k.l.wetter.schoen ? PODIUM : LOBBY), art: 'ruft', text: `„${LIEDER[liedHeute(k)]} …“` } }, k) });
-S('karaoke', 'karaoke-erster', 'moderator', [{ sagt: k => `Der erste Tapfere. Er singt „${LIEDER[liedHeute(k)]}${ZEILE[liedHeute(k)]}“ Es klingt, als würde er dabei etwas Schweres tragen. Die Zeile bleibt hängen.`, wahl: [
+S('karaoke', 'karaoke-erster', 'moderator', [{ sagt: k => `Der erste Tapfere. Er singt „${LIEDER[liedHeute(k)]} ${ZEILE[liedHeute(k)]}“ Es klingt, als würde er dabei etwas Schweres tragen. Die Zeile bleibt hängen.`, wahl: [
   { text: 'Handylampe schwenken', sagt: 'Erst eine, dann zehn, dann tausend. Er sieht das Lichtermeer und singt noch schlechter, aber glücklich.', wirkung: w(BRAVO, { laune: 5 }, buehne([{ art: 'steigt', was: 'stern', n: 12 }])) },
   { text: 'Michas Handylampe schwenken', wenn: { team: 'micha' }, sagt: 'Micha schwenkt eine PS3 mit blauer Leuchte. Sie wiegt fünf Kilo. Er hält zwei Strophen durch.', wirkung: w(BRAVO, { laune: 8 }) },
   { text: 'Den Chor machen', sagt: '„Uuuh, schalala.“ Ihr seid jetzt Background. Man bekommt den Refrain nie wieder aus dem Kopf.', wirkung: w(BRAVO, { laune: 4, zustand: { 'strand-ohrwurm': 120 } }) }] }]);
@@ -328,14 +328,18 @@ export const EINLASS = [{ nummer: 'strand-nachbarn', name: 'Die Nachbarn', rede:
 const TIPP = { zauber: '„Der Zauberer? Linker Ärmel. Mehr sag ich nicht. LINKS.“', musical: '„Klatschen Sie um Gottes willen auf zwei und vier. Dienstags leiden wir hier alle.“', gaeste: '„Geben Sie dem Handtuchfalter zehn. Seine Leute merken sich das. Und halten Sie den Mund auf, wenn die Brötchen kommen.“', karaoke: '„Der erste Sänger singt immer das Lied, das später abgefragt wird. Hinhören.“', hypnose: '„Wer mit dem Arm mitmacht, ist geliefert. Wer Kaffee hatte, nicht.“', akrobatik: '„Auf drei. Nicht nach drei. Und nehmen Sie ein Handtuch mit, die finden ihre Matte nie.“', feuer: '„Ganz vorn wird es heiß. Mein Mann hatte mal Augenbrauen.“' };
 
 // ---------- Requisiten auf der Bühne, Freiwillige aus dem Publikum ----------
-const requisiten = nummern.flatMap(n => [n.ding && { id: `${n.id}-ding`, karte: 'out', at: [99, 79], passiv: true, zeichne: n.ding, wenn: { ereignis: n.id, ...DRAUSSEN } }, n.dingLobby && { id: `${n.id}-dinglobby`, karte: 'lobby-palace', at: [12, 13], passiv: true, zeichne: n.dingLobby, wenn: { ereignis: n.id, ...DRINNEN } }]).filter(Boolean);
+const requisiten = nummern.flatMap(n => [n.ding && { id: `${n.id}-ding`, karte: 'out', at: [101, 78], passiv: true, zeichne: n.ding, wenn: { ereignis: n.id, ...DRAUSSEN } }, n.dingLobby && { id: `${n.id}-dinglobby`, karte: 'lobby-palace', at: [12, 13], passiv: true, zeichne: n.dingLobby, wenn: { ereignis: n.id, ...DRINNEN } }]).filter(Boolean);
 export const JUBELT = nummern.filter(n => n.jubel).map(n => n.id);
-const mitGast = i => nummern.filter(n => n.gast > i).map(n => n.id);
+// Sie gehen zehn Minuten vor ihrer Nummer los (jede Figur braucht verschieden lange, bis sie aufsteht), damit sie oben stehen, wenn sie dran ist (aus einer Schlange ruft erst der übernächste Eintrag: deshalb der Sitz zweimal)
+const OBEN = { tut: 'steht auf der Bühne und weiß nicht genau, warum' }, SITZT = von => [{ von, ort: 'the-stage', platz: 'sitz', reihe: 8, wenn: DRAUSSEN, als: { hand: 'krug' }, tut: 'sitzt in der Show' }, { von, ort: 'lobby-palace.salinas', platz: 'sitz', als: { hand: 'krug' }, tut: 'sitzt in der Show' }];
+const auftritte = i => nummern.filter(n => n.gast > i).map(n => { const e = NUMMERN[n.show].find(q => q.id === n.id), tag = Object.keys(SHOW).find(d => SHOW[d] === n.show), als = { bewegt: i ? 'wippt' : 'winkt' }; return { ab: 1200 + e.ab - 10, bis: 1200 + e.ab + e.dauer, tag, als }; })
+  .reduce((l, a) => { const v = l.at(-1); if (v?.tag === a.tag && a.ab <= v.bis) v.bis = a.bis; else l.push(a); return l; }, []) // zwei Nummern dicht hintereinander: gleich oben bleiben
+  .flatMap(a => [{ von: hhmm(a.ab), schlange: `strand-podium-gast-${i}`, wenn: { tag: a.tag, ...DRAUSSEN }, als: a.als, ...OBEN }, { von: hhmm(a.ab), schlange: `strand-podium-gast-lobby-${i}`, wenn: { tag: a.tag }, als: a.als, ...OBEN }, ...SITZT(hhmm(a.bis)).map(s => ({ ...s, wenn: { ...s.wenn, tag: a.tag } })), ...SITZT(hhmm(a.bis + 1)).map(s => ({ ...s, wenn: { ...s.wenn, tag: a.tag } }))]).sort((a, b) => a.von.localeCompare(b.von));
 const gaesteOben = [0, 1, 2].map(i => ({ id: `strand-buehnengast-${i}`, name: ['Dave', 'Gary', 'Kev'][i], zeigName: true, tags: ['englaender'], look: { hemd: '#FFFFFF', rot: 0.6 + i * 0.1 },
-  tag: [{ von: '05:30', weg: true }, { von: '19:36', schlange: 'strand-podium-gast', wenn: { ereignis: mitGast(i), ...DRAUSSEN }, als: { bewegt: i ? 'wippt' : 'winkt' }, tut: 'steht auf der Bühne und weiß nicht genau, warum' }, { von: '19:36', schlange: 'strand-podium-gast-lobby', wenn: { ereignis: mitGast(i), ...DRINNEN }, als: { bewegt: i ? 'wippt' : 'winkt' }, tut: 'steht auf der Bühne und weiß nicht genau, warum' },
-    { von: '19:36', ort: 'the-stage', platz: 'sitz', reihe: 8, wenn: DRAUSSEN, als: { hand: 'krug' }, tut: 'sitzt in der Show' }, { von: '19:36', ort: 'lobby-palace.sitzgruppe', platz: 'sitz', als: { hand: 'krug' }, tut: 'sitzt in der Show' }, { von: '21:15', weg: true }],
-  rede: [{ sagt: ['Sie haben gefragt, wer mutig ist. Ich habe geniest.', 'Ich war schon dreimal oben diese Woche. Ich melde mich nie.'], wahl: [{ text: 'Viel Glück', sagt: 'Glück? Was machen die da oben?', wirkung: { laune: 2 } }] }], nah: [{ r: 3, sagt: 'Setz dich nicht nach vorn, mate.', einmal: 'tag' }] }));
-const schlangen = { 'strand-podium-gast': { ab: ['23:59', '00:30'], abstand: 1.2, richtung: [0.5, -0.86], ort: 'the-stage', laenge: 3, kopf: { karte: 'out', at: [101, 77] } }, 'strand-podium-gast-lobby': { ab: ['23:59', '00:30'], abstand: 1.1, richtung: [1, 0], ort: 'lobby-palace.buehne', laenge: 3, kopf: { karte: 'lobby-palace', at: [15, 13] } } };
+  tag: [{ von: '05:30', weg: true }, ...SITZT('19:36'), ...auftritte(i), { von: '21:15', weg: true }],
+  rede: [{ sagt: ['Sie haben gefragt, wer mutig ist. Ich habe geniest.', 'Ich war schon dreimal oben diese Woche. Ich melde mich nie.'], wahl: [{ text: 'Viel Glück', sagt: 'Glück? Was machen die da oben?', wirkung: { laune: 2 } }] }], nah: [{ r: 3, sagt: ['Setz dich nicht nach vorn, mate.', 'Ich melde mich heute nicht. Ganz sicher.', 'Wenn einer niest, ist er dran.'][i], einmal: 'tag' }] }));
+// je Gast eine eigene Stelle: In einer gemeinsamen Schlange ginge einer nach dem anderen los
+const schlangen = Object.fromEntries([0, 1, 2].flatMap(i => [[`strand-podium-gast-${i}`, { ab: ['23:59', '00:30'], ort: 'the-stage', laenge: 1, kopf: { karte: 'out', at: [103 + (i % 2), 76 - i] } }], [`strand-podium-gast-lobby-${i}`, { ab: ['23:59', '00:30'], ort: 'lobby-palace.buehne', laenge: 1, kopf: { karte: 'lobby-palace', at: [15 + i, 13] } }]]));
 
 // ---------- Folgen: Engländer singen einem nach, Paco bucht, die Fotowand, das Codewort, Reihe zwei ----------
 const seit = k => k.l.tag - (k.s.flags['strand-ruhm-tag'] ?? -99), RUHM = (von, bis, art) => k => { const d = seit(k); return d >= von && d <= bis && (!art || k.s.flags['strand-ruhm-art'] === art); };
