@@ -5,6 +5,8 @@
 import { buehne } from '../buehne.js';
 import { INNEN } from './innen.gen.js';
 import { A } from './land-unter.js';
+import { ansage } from '../ansage.js';
+import { runde, torAt } from '../../../quest/flut.js';
 
 const FLUT = {
   start: 0.4, rate: 0, boot: 0.06, welle: 0.13,
@@ -28,8 +30,15 @@ const RUNDEN = [
 
 const SOFAS = [[[24, 22], [24, 9], [32, 9], [32, 25], [24, 25]], [[30, 6], [24, 6], [24, 15], [33, 15]], [[19, 27], [4, 27], [4, 25], [19, 25]], [[17, 15], [3, 15], [3, 17], [17, 17]]];
 
+// Führung: Runde und Tor statt 0 von 39; die Spur führt zum nächsten Tor, soweit gerade Wasser da ist
+const zeigt = st => {
+  const r = runde(st), vor = RUNDEN.slice(0, r).reduce((s, q) => s + q.tore.length, 0), [x0, y0, x1, y1] = torAt(st, st.tor);
+  return { text: `Runde ${r + 1} von ${RUNDEN.length}, Tor ${st.tor - vor + 1} von ${RUNDEN[r].tore.length}: durchfahren`, zu: [{ x: (x0 + x1) >> 1, y: (y0 + y1) >> 1, art: A('q-startfeld') }] };
+};
+
 export default buehne('lobby-palace', {
   id: 'iw-rafting', name: 'Lobby-Rafting', timeMs: null, ohneUhr: 'Rennen', nofight: true, finish: 'goal', solo: 'christian', padArt: A('q-startfeld'), bake: INNEN['lobby-palace'],
+  regie: ansage({}, zeigt),
   race: { welt: true },
   vehicle: { art: A('q-matratze'), water: true, speed: 1.05, size: 54 },
   objective: { type: 'tore', label: 'Vier Runden', art: A('q-matratze'), runden: RUNDEN },

@@ -10,9 +10,10 @@ import { TU, mitAllen } from './missionen-anzeige-tu.mjs';
 const GRENZEN = { // id: [Sekunden, erwischt]
   'iw-buffet': [330, 11], 'iw-hose-karte': [90, 3], 'iw-hose-flur': [130, 3], 'iw-hose-trocken': [150, 2], 'iw-bier': [230, 0],
   'iw-liegenkrieg': [240, 14], 'iw-sauna': [170, 9], 'iw-masterclass': [200, 10], 'iw-strandverkauf': [360, 12], 'iw-credits': [330, 10],
-  'iw-landunter': [270, 13], 'iw-abreise-1': [120, 5],
+  'iw-landunter': [270, 13], 'iw-abreise-1': [120, 5], 'iw-abreise-2': [130, 8], 'iw-abreise-3': [110, 6], 'iw-abreise-4': [150, 7],
+  'iw-rafting': [260, 9],
 };
-const ALLE = { 'iw-landunter': [560, 20], 'iw-abreise-1': [420, 9] }; // dieselben Missionen von jemandem, der immer alle zusammen losschickt
+const ALLE = { 'iw-landunter': [560, 20], 'iw-abreise-1': [420, 9], 'iw-abreise-2': [280, 11], 'iw-abreise-3': [200, 9], 'iw-abreise-4': [270, 10] }; // dieselben Missionen von jemandem, der immer alle zusammen losschickt
 for (const [id, [sek, mal], alle] of [...Object.entries(GRENZEN), ...Object.entries(ALLE).map(e => [...e, true])]) {
   const m = EVENT_BY_ID[id];
   m.layouts[0].variants.forEach((v, variante) => test(`${id}, ${v.id}${alle ? ', alle zusammen' : ''}: zu schaffen, ohne etwas zu wissen`, () => {

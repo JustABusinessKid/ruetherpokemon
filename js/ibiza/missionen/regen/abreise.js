@@ -5,7 +5,7 @@ import { buehne } from '../buehne.js';
 import { INNEN } from './innen.gen.js';
 import { AUSSEN } from './aussen.gen.js';
 import { A, felder } from './land-unter.js';
-import { ansage, reihum, satt } from '../ansage.js';
+import { ansage, nah, reihum, satt } from '../ansage.js';
 
 export const ALLE = ['christian', 'hildegard', 'micha', 'viktor', 'ramona'];
 const GRUND = { timeMs: null, nofight: true, units: 5, besetzung: ALLE };
@@ -14,6 +14,18 @@ const KRAEMER = {
   maita: { sus: ['Ach. Ihr reist auch ab?'], talk: ['Wir haben einen Transfer. Privat. Er kommt nur gerade nicht.', 'Unser Gepäck ist schon geflogen. Mit eigenem Sitzplatz.', 'Das ist EIN Koffer? Mutig.', 'Wir müssen uns unbedingt mal treffen. Zu Hause. Wir melden uns!'], calm: ['Ich muss weiter. Termine.'] },
   joerg: { sus: ['Moment. Sind Sie hier zuständig?'], talk: ['Das Zimmer kostet normalerweise vierhundert. Die Nacht. Trocken.', 'Ich habe in der Apotheke angerufen. Die sagen, das Wasser geht zurück.', 'Business hat Vorrang. Auch beim Schwimmen.'], calm: ['Ich muss dann auch wieder.'] },
 };
+
+// ---------- Führung: den Koffer zu mehreren tragen ----------
+const objs = (st, chs) => st.objs.filter(o => o.kind === 'obj' && chs.includes(o.ch)), hat = (st, n) => st.units.find(u => u.thing === n);
+const weit = (u, o) => Math.hypot(u.x - o.x - 0.5, u.y - o.y - 0.5), frei = u => !u.busy && !u.intent && !u.path.length && !u.held && !u.down;
+// Was mit dem Koffer ist: anheben, tragen, daneben mitlaufen. ziel = wohin er soll ({ text, o }) oder null, solange er warten muss
+function mitKoffer(st, u, ziel, helfer = 4) {
+  const k = objs(st, 'k')[0], tr = hat(st, 'koffer');
+  if (!tr) return st.units.some(x => x !== u && (x.intent?.obj ?? x.busy?.obj) === k.id) ? (weit(u, k) > 2.4 ? { text: 'Mit anfassen: neben den Koffer stellen', zu: [{ x: k.x, y: k.y, art: A('q-koffer70') }] } : null) : { text: 'Zu zweit anheben: Der Koffer', zu: [k] };
+  if (u === tr) return ziel && { text: ziel.text, zu: [ziel.o] };
+  const dabei = st.units.filter(x => x !== tr && Math.hypot(x.x - tr.x, x.y - tr.y) <= 2.2).length, z = tr.path.at(-1) || { x: tr.x - 0.5, y: tr.y - 0.5 };
+  return dabei < helfer && Math.hypot(u.x - tr.x, u.y - tr.y) > 2 ? { text: 'Mittragen: neben dem Koffer bleiben', zu: [{ x: z.x, y: z.y, art: A('q-koffer70') }] } : null;
+}
 
 // ---------- 1: Packen ----------
 // Der Koffer fasst 100 Prozent. Mehr geht nur, solange Rüthers daraufsitzen, je 14 Prozent, zu fünft also 70. Wer sitzt, holt nichts mehr; wer
@@ -89,8 +101,18 @@ const packen = buehne('wing-3000', {
 });
 
 // ---------- 2: Durch die Anlage ----------
+// Einer besorgt die Schrankenkarte (Bier, Portier, Schranke), die anderen bringen den Koffer erst zum Bus und dann zum Lieferhof
+const anlageZeigt = st => {
+  const [b] = objs(st, 'b'), [j] = objs(st, 'j'), [l] = objs(st, 'l'), laeufer = st.units.find(u => ['bier', 'karte'].includes(u.thing)) || st.units.find(u => 'cr'.includes(st.objs[u.intent?.obj ?? u.busy?.obj]?.ch));
+  const bote = u => (u.thing === 'karte' ? { text: 'Mit der Karte öffnen: Schranke', zu: [j] } : u.thing === 'bier' ? { text: 'Bier gegen Schrankenkarte: Portier', zu: objs(st, 'r') } : { text: 'Bier für den Portier: Kiste', zu: objs(st, 'c') });
+  const ziel = !b.done ? { text: 'Koffer zum Flughafenbus', o: b } : { text: j.done ? 'Koffer durch die Tür am Lieferhof' : 'Koffer schon mal zum Lieferhof', o: j.done ? l : { x: l.x, y: l.y - 2, art: A('q-tafel') } };
+  const bereit = hat(st, 'koffer') && !j.done && (laeufer || st.units.filter(u => frei(u) && !u.thing).at(-1));
+  if (bereit && frei(bereit)) { const w = bote(bereit); return { text: w.text, zu: w.zu.map(o => ({ ...o, wer: bereit.i })) }; }
+  return reihum(st, u => (u === laeufer ? null : b.done && !j.done && u.thing === 'koffer' && weit(u, l) < 4 ? null : mitKoffer(st, u, ziel, 3)));
+};
 const anlage = buehne('out', {
   ...GRUND, id: 'iw-abreise-2', wegweiser: true, name: 'Abreise: Der Flughafenbus', finish: 'goal', padArt: 'q-aushang', start: [75, 114],
+  regie: ansage(satt(60_000), anlageZeigt),
   objective: { type: 'do', label: 'Den Koffer zum Flughafen', art: A('q-koffer70') },
   texts: {
     success: 'Die Küchentür am Lieferhof ist offen. Hinter euch fährt der Flughafenbus los. Seitwärts. Ohne Fahrer.',
@@ -149,8 +171,36 @@ const anlage = buehne('out', {
 
 // ---------- 3: Nur für Personal ----------
 const HEBEL = (name, x) => ({ art: A('q-hebel'), name, n: 0, tor: { felder: x, r: 1.6 } });
+// Vier Etappen: raus aus der Anlieferung (einer hält innen), den Letzten nachholen (einer hält draußen), Kurbel suchen, dann halten zwei das Treppentor.
+// hebel = was gerade gehalten werden muss. Wer dort steht, bleibt stehen, wenn „Alle“ losgeschickt werden (bleibt): Sonst fiele das Tor den anderen vor der Nase zu
+const innen = p => p.y >= 14 && p.x > 32;
+function etappe(st) {
+  const [u0, u1] = objs(st, 'u').sort((a, b) => b.y - a.y), k = hat(st, 'koffer') || objs(st, 'k')[0], drin = st.units.filter(innen);
+  if (innen(k) || drin.length > 1) return { nr: 0, hebel: [u0] };
+  if (drin.length) return { nr: 1, hebel: [u1] };
+  const x = objs(st, 'x')[0];
+  return !x.done && !hat(st, 'kurbel') ? { nr: 2, hebel: [] } : { nr: 3, hebel: objs(st, 'vq'), x };
+}
+const amHebel = (st, h) => st.units.find(u => !u.thing && !u.down && weit(u, h) <= 1.6);
+const personalZeigt = st => {
+  const E = etappe(st), halter = E.hebel.map(h => amHebel(st, h)), t = objs(st, 't')[0], tr = hat(st, 'koffer'), auf = halter.every(Boolean);
+  const offen = E.hebel.filter((h, i) => !halter[i] && !st.units.some(u => u.path.length && Math.hypot(u.path.at(-1).x - h.x, u.path.at(-1).y - h.y) < 1.6));
+  return reihum(st, (u, frei) => {
+    if (halter.includes(u)) return null;
+    if (offen.length && !u.thing && (E.nr !== 1 || !innen(u))) return { text: `${u.id[0].toUpperCase()}${u.id.slice(1)} hält das Tor: Hebel`, zu: nah(st, u, offen).map(({ x, y, ch }) => ({ x, y, ch })) };
+    if (E.nr === 0) return !innen(u) ? null : !auf ? null : !innen(tr || objs(st, 'k')[0]) ? { text: 'Raus in den Gang: Das Tor ist offen', zu: [{ x: 38, y: 12, art: A('q-hebel') }] } : mitKoffer(st, u, { text: 'Koffer raus in den Gang', o: { x: 36, y: 12, art: A('q-koffer70') } }, 3);
+    if (E.nr === 1) return innen(u) && auf ? { text: 'Der Letzte kommt nach: in den Gang', zu: [{ x: 38, y: 12, art: A('q-hebel') }] } : null;
+    if (E.nr === 2) return u.thing ? null : { text: 'Kurbel suchen: Kisten durchsuchen', zu: frei(objs(st, 'c').filter(o => !o.open)) };
+    if (!auf) return null;
+    if (u.thing === 'kurbel') return { text: 'Kurbel einsetzen: Lastenaufzug', zu: [E.x] };
+    if (u === tr && !E.x.done && weit(u, t) < 4) return null; // ist schon da, es fehlt die Kurbel
+    if (u === tr) return { text: 'Koffer zu dritt zum Lastenaufzug', zu: [E.x.done ? t : { x: 40, y: 6, art: A('q-treppe') }] };
+    return weit(u, t) > 2.5 ? { text: 'Mit anfassen: am Lastenaufzug', zu: [{ x: t.x - 1, y: t.y + 1, art: A('q-treppe') }] } : null;
+  });
+};
 const personal = buehne('personal', {
   ...GRUND, id: 'iw-abreise-3', wegweiser: true, name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
+  regie: ansage({ ...satt(60_000), bleibt: (st, u) => etappe(st).hebel.some(h => amHebel(st, h) === u) }, personalZeigt),
   objective: { type: 'do', label: 'Koffer aufs Dach', art: A('q-treppe') },
   texts: {
     success: 'Drei tragen, zwei halten, einer flucht. Das sind sechs, sagt Micha. Der Koffer ist auf dem Dach. Der Koch hat vierzig Brötchen erkannt. Am Geruch.',
@@ -160,7 +210,7 @@ const personal = buehne('personal', {
   things: { koffer: KOFFER, kurbel: { art: A('q-kurbel'), label: 'Kurbel' } },
   legend: {
     k: { art: A('q-koffer70'), gross: 46, name: 'Der Koffer', ms: 1200, quiet: true, gives: 'koffer', n: 1, verschwindet: true, zu: 2, zuText: 'Allein hebt den keiner an. Mindestens zu zweit.' },
-    c: { art: 'q-kiste', name: 'Kiste', kind: 'search', hits: 1, traps: 2, ms: 2200, quiet: true, gives: 'kurbel', done: 'Die Kurbel!', empty: 'Servietten.', trap: 'Vierzig Tischdecken. Auf dem Kopf.', trapMs: 4000, say: 'Beschriftet mit „Nicht Kurbel“. Clever.' },
+    c: { art: 'q-kiste', name: 'Kiste', kind: 'search', hits: 1, traps: 1, ms: 2200, quiet: true, gives: 'kurbel', done: 'Die Kurbel!', empty: 'Servietten.', trap: 'Vierzig Tischdecken. Auf dem Kopf.', trapMs: 4000, say: 'Beschriftet mit „Nicht Kurbel“. Clever.' },
     x: { art: A('q-kurbelkasten'), name: 'Lastenaufzug', ms: 3500, noise: 5, needs: 'kurbel', goal: true, n: 1, done: 'Läuft!', say: 'Er läuft. Er klingt nicht so, aber er läuft.' },
     u: HEBEL('Hebel: Tor zur Anlieferung', [[37, 14], [38, 14]]),
     v: HEBEL('Hebel: Treppentor vorn', [[39, 10]]),
@@ -172,7 +222,7 @@ const personal = buehne('personal', {
     w: { art: 'q-weinschrank', name: 'Kühlschrank im Personalraum', ms: 1500, quiet: true, done: 'Zu. Schnell.', say: 'Vierzig Brötchen, beschriftet: „Beweismittel“.' },
     s: { art: 'q-box', name: 'Kiste im Fundbüro', ms: 1500, quiet: true, done: 'Durchgesehen.', say: 'Eine PS3, abgegeben am ersten Tag. „Defekt oder Kunst“, steht auf dem Zettel. Micha hat Tränen in den Augen.' },
   },
-  setze: { P: [[42, 18], [41, 20]], k: [[37, 19]], u: [[33, 20], [35, 12]], t: [[40, 4]], x: [[37, 5]], c: [[11, 8], [20, 4], [30, 8], [12, 21], [24, 18], [1, 13]], o: [[19, 21]], f: [[28, 13]], w: [[33, 4]], s: [[6, 6]] },
+  setze: { P: [[42, 18], [41, 20]], k: [[37, 19]], u: [[33, 20], [35, 12]], t: [[40, 4]], x: [[37, 5]], c: [[11, 8], [20, 4], [30, 8], [24, 18]], o: [[19, 21]], f: [[28, 13]], w: [[33, 4]], s: [[6, 6]] },
   flut: {
     start: 0, rate: 0.07, ende: 0.62, tief: 0.4, tempo: { viktor: 0.8 },
     hoehe: { grund: 0.2, rau: 0.03, punkte: [[40, 19, 9, -0.12], [39, 5, 5, 0.25], [10, 19, 9, -0.05]] },
@@ -203,9 +253,23 @@ const personal = buehne('personal', {
 
 // ---------- 4: Das Dach ----------
 const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 10], [23, 5], [29, 12], [20, 8], [33, 8], [28, 4], [31, 10], [24, 8], [17, 6]];
+// Der Reihe nach: Koffer zu dritt aufs Kreuz, dann zwei für die Feuer und der Rest für die Handtücher, dann alle aufs Landekreuz
+const dachZeigt = st => {
+  const [p] = objs(st, 'p'), P = st.pads, steht = u => P.some(q => q.x === Math.floor(u.x) && q.y === Math.floor(u.y)), aus = objs(st, 'f').filter(o => !o.done), tuecher = objs(st, 'h').filter(o => !o.done);
+  if (st.haunebu) return reihum(st, u => (steht(u) ? null : { text: 'Alle aufs Landekreuz: Die Haunebu kommt', zu: [{ ...P.find(q => !st.units.some(x => x !== u && (Math.floor(x.x) === q.x && Math.floor(x.y) === q.y || x.goal?.x === q.x && x.goal?.y === q.y))) || P[0], art: A('q-landekreuz') }] }), { text: 'Stehen bleiben, gleich könnt ihr abheben' });
+  const zuendler = st.units.filter(u => u.thing === 'schnaps' || st.objs[u.intent?.obj ?? u.busy?.obj]?.ch === 'o').length;
+  return reihum(st, (u, frei) => {
+    if (u.thing === 'schnaps') return { text: 'Mit Schnaps anzünden: Landefeuer', zu: frei(aus) };
+    if (!p.done) { const w = mitKoffer(st, u, { text: 'Koffer zu dritt aufs Landekreuz', o: p }, 2); if (w || u.thing) return w; }
+    if (aus.length > zuendler && zuendler < 2) return { text: 'Schnaps holen: Kiste vom Xtra Time', zu: nah(st, u, objs(st, 'o')) };
+    const h = frei(tuecher);
+    return h.length ? { text: `Handtuch wegräumen: noch ${tuecher.length}`, zu: h } : null;
+  });
+};
 const dach = buehne('dach-lobby', {
   ...GRUND, id: 'iw-abreise-4', wegweiser: true, name: 'Abreise: Die Charter-Haunebu', padArt: A('q-landekreuz'), exitLabel: 'Abheben', start: [27, 6], antritt: [15, 27], frei: true,
   wetter: { rain: 0.9, dark: 0.8, storm: 0.8 },
+  regie: ansage(satt(60_000), dachZeigt),
   objective: { type: 'do', label: 'Landeplatz räumen', art: A('q-landekreuz') },
   haunebu: { kommt: 30_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!', da: 'Windstill. Die Engländer salutieren. Alle aufs Kreuz, dann Abheben.' },
   boeen: { a: 11_000, b: 3000, warn: 1800, v: [1.9, 0], lee: 2 },

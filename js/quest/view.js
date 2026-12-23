@@ -430,7 +430,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // >>> ibiza:welt  Figuren und Stellen der Welt gehen vor; ein Punkt als Antwort verschiebt das Ziel (Zustand der Reisegruppe)
     if (welt) { const q = welt.tipp(wx, wy); if (q === true) return; if (q) { wx = q.x; wy = q.y; } }
     // <<<
-    const ids = actors();
+    // ibiza:missionen: regie.bleibt(st, u) → true = geht nicht mit, wenn mehrere losgeschickt werden (steht am Hebel eines Tors); einzeln gewählt geht er
+    const alle = actors(), los = alle.length > 1 ? alle.filter(i => !st.mission.regie?.bleibt?.(st, st.units[i])) : alle, ids = los.length ? los : alle;
     if (hit?.kind === 'enemy' && hit.ref.opt?.ansprechbar && ids.length) { for (const i of ids) { const e = hit.ref, u = st.units[i], k = 1.4 / Math.max(1.4, Math.hypot(u.x - e.x, u.y - e.y)); send({ type: 'move', unit: i, to: { x: e.x + (u.x - e.x) * k, y: e.y + (u.y - e.y) * k } }); } return; } // ibiza:missionen: neben die Figur laufen, nicht auf sie drauf
     if (hit?.kind === 'enemy') {
       const e = hit.ref, eig = st.mission.regie?.gegnerTipp?.(st, e); // ibiza:missionen: Tipp auf eine Figur als Befehl
@@ -450,7 +451,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const kann = ids.filter(k => (!B?.packt || st.units[k].thing) && (!B?.needs || st.units[k].thing === B.needs) && (!B?.only || [].concat(B.only).includes(st.units[k].id)) && (!B?.gives || B.needs || !st.units[k].thing));
       if ((B?.zu && !kann.length) || (B?.packt && !ids.some(k => st.units[k].thing))) { for (const k of ids) send({ type: 'move', unit: k, to: { x: o.x + 0.5, y: o.y + 0.5 } }); return; } // mit anpacken: wer nichts trägt, stellt sich dazu
       const i = nearest(kann.length ? kann : ids, o.x + 0.5, o.y + 0.5);
-      if (B?.tor) return void send({ type: 'move', unit: i, to: { x: o.x + 0.5, y: o.y + 0.5 } }); // Halteschalter: hinstellen genügt, einer reicht
+      if (B?.tor) { // Halteschalter: hinstellen genügt, einer reicht, nur nicht der Träger
+        const leer = ids.filter(k => !st.units[k].thing);
+        return void send({ type: 'move', unit: nearest(leer.length ? leer : ids, o.x + 0.5, o.y + 0.5), to: { x: o.x + 0.5, y: o.y + 0.5 } });
+      }
       // <<<
       send({ type: 'interact', unit: i, obj: o.id });
       if (st.koffer && B?.only) return; // ibiza:missionen: Eigenes holt nur, wem es gehört; die anderen bleiben auf dem Koffer sitzen

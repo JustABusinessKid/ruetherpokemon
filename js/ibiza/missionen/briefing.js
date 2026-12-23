@@ -214,11 +214,11 @@ export const BRIEFING = {
     intro: 'Durch die Küche aufs Dach, hat der Busfahrer gesagt. Er hat nicht gesagt, dass die Rolltore zufallen. Und dass der Koch seit zwei Wochen einen Brötchendieb sucht.',
     hint: 'Bring den Koffer zum Lastenaufzug.',
     tipps: [
-      R('tor', 'Ein Rolltor ist nur offen, solange jemand am Hebel steht. Einer hält, die anderen gehen durch.', { ab: 1200 }),
+      R('tor', 'Ein Rolltor ist nur offen, solange jemand am Hebel steht. Wer hält, bleibt da, auch wenn du alle losschickst.', { ab: 1200 }),
       R('wechsel', 'Drüben hängt auch ein Hebel. Dort hält dann einer für den Letzten. Niemand bleibt zurück, auch Micha nicht.', { nah: 'u', r: 2.2 }),
       R('aufzug', 'Der Aufzug braucht seine Kurbel. Sie liegt in einer der Kisten.', { nah: 'x', r: 5 }),
       R('kiste', 'Kiste auf, hineinschauen. In einer liegt die Kurbel, in den anderen das Resort.', { nah: 'c', r: 4 }),
-      R('zwei', 'Zwei Tore, zwei Hebel, zwei Räume: Zwei halten, drei tragen.', { nah: 'vq', r: 5 }),
+      R('zwei', 'Vor dem Aufzug sind zwei Tore, die Hebel hängen in zwei anderen Räumen. Also: Zwei halten, drei tragen.', { nah: 'vq', r: 5 }),
       R('koch', 'Der Koch. Er riecht Brötchen auf zehn Meter. Die Ofenklingel lockt ihn weg.', { gegner: 'iw-koch', r: 7 }),
     ] },
   'iw-abreise-4': {
