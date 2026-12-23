@@ -258,7 +258,7 @@ const hodl = {
   tipps: [
     { id: 'm10-viktor', wann: { hand: 'wallet' }, sagt: 'Viktor weiß immer, wo die Wallet ist, und ist etwas schneller. Wen er einholt, den quatscht er kurz fest.' },
     { id: 'm10-tor', wann: { wenn: st => { const u = st.units[0]; return st.doors.find(d => Math.hypot(d.x + 0.5 - u.x, d.y + 0.5 - u.y) < 5); } }, sagt: 'Ein Gartentor. Geh durch und tippe es an, dann ist es zu, und Viktor muss außen herum.' },
-    { id: 'm10-puste', wann: { nach: 'm10-viktor', erwischt: 1 }, sagt: 'Nach jedem Gespräch redet Viktor noch ein paar Sekunden allein weiter. Das ist dein Vorsprung.' },
+    { id: 'm10-puste', wann: { wenn: st => verfolger(st).state === 'talk' }, sagt: 'Nach jedem Gespräch redet Viktor noch ein paar Sekunden allein weiter. Das ist dein Vorsprung.' },
   ],
   texts: {
     success: 'Schließfach zu, Schlüssel in der Socke. Viktor steht vor der Deutschen Bank und erklärt dem Türsteher, dass Bitcoin auf null fällt. Der Kurs steigt um 70 Prozent. Christian hat nichts verkauft und sagt es jedem.',
