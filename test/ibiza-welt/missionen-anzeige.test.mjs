@@ -42,6 +42,12 @@ for (const id of Object.keys(GRENZEN)) test(`${id}: auch am Handy mit wenig Sich
 test('iw-landunter allein: „zu zweit“ heißt nie mehr Leute, als da sind', () => {
   for (const variante of [0, 1]) assert.equal(spieleNachAnzeige(EVENT_BY_ID['iw-landunter'], { variante, team: ['ramona'] }).st.result, 'success');
 });
+test('Hinter dem offenen Briefing wird schon gezeichnet: Ansage, Leiste und Knopf gehen in jeder Mission vor dem ersten Schritt', () => {
+  for (const id of Object.keys(GRENZEN)) EVENT_BY_ID[id].layouts[0].variants.forEach((v, variante) => {
+    const m = EVENT_BY_ID[id], { st } = spieleNachAnzeige(m, { variante, team: m.besetzung, max: 0 }), B = m.regie;
+    assert.equal(st.time, 0); assert.ok(B.auftrag(st), id); B.leiste?.(st); B.knopf?.(st, st.units[0]);
+  });
+});
 test('Endet die Spur auf einer Figur, gilt der Tipp auf sie dem Ziel', () => {
   const st = { regie: { ziel: { x: 9.5, y: 4.5 } } };
   assert.ok(amZiel(st, { x: 10, y: 5 })); assert.ok(!amZiel(st, { x: 11, y: 5 })); assert.ok(!amZiel({ regie: { ziel: { id: 3, x: 9.5, y: 4.5 } } }, { x: 10, y: 5 })); assert.ok(!amZiel({}, { x: 10, y: 5 }));
