@@ -112,22 +112,23 @@ const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehspor
   'strand-minidisco': 'the-stage', 'strand-einlass': 'the-stage', 'strand-show': 'the-stage', 'strand-seminar': 'kongress', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'strand-burgfest': 'volleyball', 'weltlauf-reisebus': 'vorfahrt-palace', 'weltlauf-shuttle': 'kreisel', 'weltlauf-jga': 'xtra-time', 'weltlauf-hochzeit': 'strand-mitte' };
 // Zieht bei allem außer schönem Wetter um (auch bei Wolken und nach der Flut: Dieselbe Bedingung haben die Auftritte)
 const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas', 'strand-show': 'lobby-palace.salinas' };
+const BEI_REGEN = { 'weltlauf-hochzeit': 'lobby-palace.buehne' }; // zieht erst um, wenn es wirklich regnet
 const ERSATZ = { 'gaeste-wassergymnastik': 'gaeste-trockengym' }; // was bei Regen an seiner Stelle läuft
-export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null); };
+export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || ((l.wetter?.regen || l.wetter?.flut) && BEI_REGEN[id]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null); };
 
 // ---------- Was sich ausschließt ----------
 // Ein Ereignis sperrt andere: sperrt: { grund: 'Poolsperrung', orte: ['pool-palace'], ereignisse: ['strand-minidisco', 'gaeste-' (Anfang einer Kennung)],
-//   pausiert: ['gastro-spiel'] (läuft weiter, die Figuren gehen selbst damit um; im Programm steht „unterbrochen“) }.
+//   wenn: { wetter: 'regen' } (sperrt nur dann), pausiert: ['gastro-spiel'] (läuft weiter, die Figuren gehen selbst damit um; im Programm steht „unterbrochen“) }.
 // Solange es läuft, findet das Programm an diesen Orten nicht statt. Bleibt danach noch REST Zeit, geht es verspätet los oder weiter, sonst fällt es aus.
 // Bekannt ist eine Sperre erst, wenn sie da ist: Vorher steht das Programm da wie immer.
 const REST = 15, passtAuf = (l, id) => (l || []).some(e => (e.endsWith('-') ? id.startsWith(e) : id === e));
 const amOrt = (S, id, l) => { const o = ortVon(id, l); return !!o && (S.orte || []).some(q => o === q || o.startsWith(`${q}.`)); };
 // → { grund, art: 'aus' | 'spaeter' | 'pause', ab } | null: was dieser Lauf (z) des Ereignisses im Augenblick davon hat
 function sperre(E, z, l) {
-  if (E.sperrt) return null;
+  if (E.sperrt && E.chance != null) return null;
   for (const { E: B, z: b } of ereignisseAm(l.tag)) {
     if (b.von > l.min) break;
-    if (!B.sperrt || b.bis <= z.von || b.von >= z.bis || !gilt(B.wenn, { l })) continue;
+    if (!B.sperrt || b.bis <= z.von || b.von >= z.bis || B === E || !gilt(B.wenn, { l }) || !gilt(B.sperrt.wenn, { l })) continue;
     const S = B.sperrt, grund = S.grund || B.name;
     if (passtAuf(S.pausiert, E.id)) { if (l.min < b.bis) return { grund, art: 'pause', ab: b.bis, laeuft: true }; continue; }
     if (!passtAuf(S.ereignisse, E.id) && !amOrt(S, E.id, l)) continue;

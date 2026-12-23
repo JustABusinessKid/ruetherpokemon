@@ -32,7 +32,10 @@ const buch = tagebuch => ({ tagebuch });
 const nummern = [], szenen = {}; // nummern: alle Augenblicke mit Requisit, Freiwilligen und Bewegung; szenen: je Show
 // eine Nummer: N(show, kennung, Minute nach acht, Name, Effekte, { d: Dauer, ton, ding: Requisit draußen, dingLobby, gast: Freiwillige auf der Bühne, jubel: der Künstler springt, sofort: Wirkung für alle im Saal })
 const N = (show, id, ab, name, fx, x = {}) => { const e = { id: `strand-${id}`, name, ab, dauer: x.d ?? 8, wirkung: w(buehne(fx, x.ton ? { ton: x.ton } : {}), ...(x.sofort ? [x.sofort] : [])) }; nummern.push({ ...x, show, id: e.id }); return e; };
-const S = (show, bei, figur, rede, x = {}) => (szenen[show] ||= []).push({ nummer: `strand-${bei}`, figur: figur && `strand-${figur}`, rede, ...x });
+// In die Lobby passen keine tausend Leute: Texte ohne eigene Fassung für drinnen nennen dort eine kleinere Zahl
+const kleiner = t => (typeof t === 'string' && /ausend/.test(t) ? T(t, t.replace(/Tausend/g, 'Zweihundert').replace(/tausend/g, 'zweihundert')) : t);
+const drinnen = l => { for (const e of l) { if (e.sagt) e.sagt = kleiner(e.sagt); if (e.wahl) drinnen(e.wahl); drinnen([e.gut, e.schlecht].filter(Boolean)); } return l; };
+const S = (show, bei, figur, rede, x = {}) => (szenen[show] ||= []).push({ nummer: `strand-${bei}`, figur: figur && `strand-${figur}`, rede: drinnen(rede), ...x });
 
 // ---------- Montag: Magier Fabuloso. Eine Karte merken, die am Ende auftaucht; den Ärmel beobachten; zersägt werden; das Handtuch der Engländer ----------
 const KARTE = (text, wert, wenn) => ({ text, ...(wenn && { wenn }), sagt: 'Er schaut euch tief in die Augen. „Gemerkt.“ Dann vergisst er sie sichtbar.', wirkung: { flag: { 'strand-karte': wert } } });
@@ -285,7 +288,7 @@ S('feuer', 'feuer-stoss', 'feuerspucker', [
     { text: 'Sitzen bleiben wie ein Mann', sagt: 'Ihr bleibt sitzen. Eure Augenbrauen gehen.', wirkung: { zustand: { 'strand-russ': 90 }, laune: 6, ruf: { englaender: 1 } } }, { text: 'Hut festhalten, abtauchen', sagt: 'Über euch wird es hell. Dann riecht es, als hätte jemand einen Teppich gegrillt.', wirkung: { laune: 3 } }] },
   { sagt: 'Drei Meter Flamme. In Reihe eins fällt ein Engländer um, aus Respekt. Hier ist es angenehm warm.', wahl: [{ text: '„Mehr Feuer!“', sagt: 'Er liefert. Reihe eins bereut es. Reihe eins weiß nicht, wer es war.', wirkung: w(BRAVO, { laune: 7, zaehle: 'strand-zwischenruf' }, buehne([FEUER, RAUCH(10)], { ton: 'gas' })) }, { text: 'Die Hände wärmen', wirkung: { erholung: 5 }, sagt: 'Ein Lagerfeuer mit tausend Leuten und einem Mann in der Mitte.' }] }]);
 const HAELT = (wer, text, sagt, x) => ({ text, wenn: { team: wer }, sagt, wirkung: w(oben(wer), BRAVO, x, merkt('feuerspucker', { fackel: 1, buehne: '+1' }), foto('feuer'), ruhm('feuer', wer), JUBEL) });
-S('feuer', 'feuer-fackel', 'feuerspucker', [{ sagt: '„Ich brauche eine ruhige Hand.“ Ignacio hält eine brennende Fackel in den Saal. Er muss sie loswerden, er hat noch drei.', wahl: [
+S('feuer', 'feuer-fackel', 'feuerspucker', [{ sagt: T('„Ich brauche eine ruhige Hand.“ Ignacio hält eine brennende Fackel in den Saal. Er muss sie loswerden, er hat noch drei.', '„Das ist keine Fackel“, sagt Ignacio leise. „Das ist eine sehr große Wunderkerze.“ Es ist eine Fackel. Er braucht eine ruhige Hand, bevor die Rezeption herschaut.'), wahl: [
   HAELT('viktor', 'Viktor hält die Fackel', 'Viktor steht neben dem Feuer und ist zum ersten Mal vollständig trocken. „Endlich ein Element, mit dem man reden kann.“ Er gibt die Fackel nicht wieder her.', { laune: 12, ruf: { familie: 1 } }),
   HAELT('christian', 'Christian hält die Fackel', 'In einer Hand die Fackel, in der anderen das Dosenbier. Er verwechselt sie kurz. Es gibt eine sehr schöne Flamme.', { laune: 12, ruf: { englaender: 3 }, effekt: { gruppe: true, ...FEUER } }),
   HAELT('hildegard', 'Hildegard hält die Fackel', 'Hildegard hält sie wie eine Taschenlampe und leuchtet Ignacio in den Hals. „Da ist es ja ganz rot. Sagen Sie mal Aaah.“', { laune: 12, ruf: { familie: 1, personal: 1 } }),

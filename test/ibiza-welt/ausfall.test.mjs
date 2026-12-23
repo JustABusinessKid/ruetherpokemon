@@ -68,6 +68,9 @@ test('Regen: Programm im Freien fällt aus, die Minidisco und die Show ziehen um
   assert.match(heute(T, 'gaeste-trockengym').ausfall, /statt Wassergymnastik/); assert.equal(heute(T, 'gaeste-wassergymnastik'), undefined, 'nicht zweimal');
   const m = heute(T, 'strand-minidisco'); assert.ok(m.ort === 'kids' && /verlegt/.test(m.ausfall) && !m.aus); assert.equal(heute(T, 'strand-show-musical').ort, 'lobby-palace.salinas');
   T.welt.stelle({ wetter: 'nachflut' }); assert.equal(ortVon('strand-show-musical', T.welt.lage), 'lobby-palace.salinas', 'nach der Flut steht die Show auch drinnen');
+  // samstags bei Regen heiratet jemand auf der Bühne der Lobby: Dort ist dann kein Tanzkurs
+  T.welt.stelle({ zeit: '17:30', tag: 'sa', wetter: 'regen' }); T.vor(1); assert.match(heute(T, 'gaeste-tanzkurs').ausfall, /fällt aus \(Hochzeit in der Lobby\)/); assert.equal(ortVon('weltlauf-hochzeit', T.welt.lage), 'lobby-palace.buehne');
+  T.welt.stelle({ wetter: 'schoen' }); assert.ok(!heute(T, 'gaeste-tanzkurs').aus);
   setWetter('schoen');
 });
 
@@ -75,14 +78,14 @@ test('An keinem Wochentag und bei keinem Wetter stehen zwei Programmpunkte zur s
   const erlaubt = new Set(['gastro-piano', 'weltlauf-jga']); // der Pianist begleitet, der Junggesellenabschied zieht durch alle Bars
   for (const w of ['schoen', 'regen', 'flut', 'nachflut']) for (let tag = 7000; tag < 7007; tag++) {
     setWetter(w); const l = { ...lage(), tag, wt: ((tag % 7) + 7) % 7 };
-    const p = [...REG.ereignisse.values()].filter(E => !E.in && !E.dach && E.chance == null && !E.sperrt && !erlaubt.has(E.id) && K.gilt(E.wenn, { l })).flatMap(E => ereignisZeiten(E, tag).map(z => ({ id: E.id, z, o: ortVon(E.id, l) }))).filter(x => x.o);
+    const p = [...REG.ereignisse.values()].filter(E => !E.in && !E.dach && E.chance == null && !erlaubt.has(E.id) && K.gilt(E.wenn, { l })).flatMap(E => ereignisZeiten(E, tag).map(z => ({ id: E.id, z, o: ortVon(E.id, l) }))).filter(x => x.o);
     for (const a of p) for (const b of p) if (a.id < b.id && a.o === b.o) assert.ok(a.z.bis <= b.z.von || b.z.bis <= a.z.von, `${WT[l.wt]} ${w}: ${a.id} und ${b.id} an ${a.o}`);
   }
   setWetter('schoen');
 });
 
 test('Jedes sperrende Ereignis trifft bekannte Orte und Ereignisse; nichts läuft an einem gesperrten Ort weiter', () => {
-  for (const E of urbild.values()) { if (!E.sperrt) continue; const S = E.sperrt; assert.ok(S.grund, E.id);
+  for (const E of [...urbild.values(), REG.ereignisse.get('weltlauf-hochzeit')]) { if (!E.sperrt) continue; const S = E.sperrt; assert.ok(S.grund, E.id);
     for (const o of S.orte || []) assert.ok(K.ORTE[o], `${E.id}: ${o}`);
     for (const e of [...(S.ereignisse || []), ...(S.pausiert || [])]) assert.ok([...REG.ereignisse.keys()].some(id => (e.endsWith('-') ? id.startsWith(e) : id === e)), `${E.id}: ${e}`); }
   for (const id of ['weltlauf-poolsperrung', 'weltlauf-feueralarm', 'weltlauf-sandsturm', 'weltlauf-streik', 'strand-quallen']) for (const tag of WT) for (const um of ['10:30', '11:05', '13:00', '14:25', '16:20', '17:20']) {
