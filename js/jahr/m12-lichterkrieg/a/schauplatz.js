@@ -2,6 +2,7 @@
 // Die Türen des Adventskalenders spielen an Orten aus 2027: Wo ein anderer Monat den Schauplatz schon gebaut hat, nennt die Tür
 // dessen Kennung (m01-parkett, m02-lokal …). Hier stehen nur die Schauplätze, die es als Quest-Karte noch nicht gab.
 import { art } from './bau.js';
+import { WINTER, WINTER_BG } from './tuer.js';
 
 const inRects = (list, x, y) => (list || []).some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
 const INK = '#1E2A22', GOLD = '#F2C94C', ROT = '#B03B2B', WEISS = '#f4f8fb';
@@ -63,6 +64,7 @@ const HAUS = { bg: '#1a1410', floor: 'plank', wall: 'tapete', cover: 'moebel', f
   d1: '#9a7a50', d2: '#5e4428', n1: '#f4f8fb', n2: '#dde7ef', n3: '#b9c9d8', r1: '#8a2f2a', r2: '#c9a24a', t1: '#3f8a4a', t2: '#2a6a3a', t3: '#1b4a2a', tr: '#5a3a1e',
   h1: '#2f5a36', h2: '#24492c', h3: '#16331f', hl: '#467a50' };
 export const THEMES = {
+  ...WINTER, // Kalendertüren 13, 14, 15, 19: Orte aus dem Sommer im Schnee
   'm12-nachbarn': { ...HAUS, paint: { deco: lichtfigur, floor: strasse } },
   // Osterinsel: Gras bis ans Meer, Steinmauern, Moai
   'm12-osterinsel': { bg: '#10304a', floor: 'grass', wall: 'camp', cover: 'reed', edge: true, cone: '#F4E8C8', coneK: 1.8,
@@ -82,6 +84,7 @@ export const THEMES = {
     q1: '#241c4a', q2: '#30265e', q3: '#4a3c86', ql: '#b9a8f0', paint: { deco: eissaeule } },
 };
 export const THEME_BG = {
+  ...WINTER_BG,
   'm12-nachbarn': 'art/jahr/m12-lichterkrieg/a/bg-nachbarn.png',
   // Kulissen der Arenen, die Agent B der anderen Monate gebaut hat (nur gelesen)
   'm12-osterinsel': 'art/jahr/m04-ostern/b/bg-osterinsel.png',

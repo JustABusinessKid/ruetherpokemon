@@ -1,6 +1,6 @@
 // Mai 2027, 1.5. Tag der Arbeit: „Maibaum klauen“ (Dorfplatz Worringen bei Nacht) und „Stefans Mai-Kundgebung“ (vor der Kieser-Filiale).
 // Der Junggesellenverein und die Kieser-Filiale sind ausgedacht (kein echter Verein, kein echter Betrieb).
-import { plan, MAI, ART } from './bau.js';
+import { plan, MAI, ART, R, lotse, dran } from './bau.js';
 
 // ---------- Maibaum klauen (46×30, 1–3 Rüther) ----------
 // Kette: Säge aus dem Geräteschuppen → Maibaum absägen (laut, dauert) → den Baum zum Anhänger tragen (langsam, klappert).
@@ -8,10 +8,22 @@ import { plan, MAI, ART } from './bau.js';
 // füllen die Weck-Leiste ebenfalls. Voll = der Verein ist wach. Wer wach ist (Streife, Stefan mit Kleister), quatscht fest.
 const maibaum = {
   ...MAI, id: 'm05-maibaum', name: 'Maibaum klauen', place: 'Dorfplatz Worringen, Nacht auf den 1. Mai', theme: 'm05-dorf', dark: true,
-  padArt: `${ART}q-bollerwagen`, wake: { step: 0.16, decay: 0.03, avoid: true },
+  padArt: `${ART}q-bollerwagen`, wake: { step: 0.16, decay: 0.045 },
   objective: { type: 'bring', thing: 'maibaum', label: 'Den Maibaum zum Bollerwagen bringen', art: `${ART}q-maibaum` },
-  intro: 'Rheinländer Brauchtum: Wer in der Nacht auf den ersten Mai einen fremden Maibaum klaut, bekommt ihn nur gegen Bier ausgelöst. Der Baum vom Junggesellenverein steht mitten auf dem Dorfplatz, die Maiwache liegt daneben und schläft. Noch. Im Geräteschuppen hängt eine Säge.',
-  hint: 'Oben läuft die Weck-Leiste: Sägen, Klappern mit dem Baum und jeder Tritt auf Kronkorken füllen sie, mit der Zeit klingt sie ab. Also nach dem Sägen kurz warten und den Baum in Etappen tragen. Wer wach ist, quatscht euch fest: Die Alarmanlage am Auto des Vorsitzenden lockt alle Wachen in Hörweite dorthin. Zum Schuppen führen zwei Wege, oben an den Häusern entlang oder unten um den Platz.',
+  intro: 'Wer in der Mainacht einen Maibaum klaut, bekommt ihn mit Bier ausgelöst. So ist das im Rheinland. Der Baum steht mitten auf dem Dorfplatz, die Maiwache liegt daneben und schläft. Noch.',
+  hint: 'Erst die Säge, dann der Baum, dann ab zum Bollerwagen: immer der goldenen Spur nach. Und leise.',
+  regie: lotse({
+    ziele: st => { const u = st.units.find(x => x.thing === 'maibaum'), p = st.pads[4]; return u ? [{ x: p.x, y: p.y, wer: u.i, art: `${ART}q-bollerwagen`, text: 'Baum zum Wagen, unten links' }] : dran(st, 'm'); },
+    texte: { s: 'Säge holen, Schuppen rechts', m: 'Maibaum absägen, Platzmitte' },
+  }),
+  tipps: [
+    R('wach', 'Wer wach ist, quatscht euch kurz fest. Das kostet Zeit, sonst nichts.', { gegner: ['m05-junggeselle', 'trinker', 'viktor', 'stefan', 'hildegard'], r: 5 }),
+    R('saege', 'Sägen ist laut. Oben füllt sich der Balken „Zzz“. Ist er voll, ist der ganze Verein wach.', { hand: 'saege' }),
+    R('baum', 'Zwölf Meter Birke klappern beim Laufen. Steigt der Balken, kurz stehen bleiben, dann schlafen sie weiter.', { hand: 'maibaum' }),
+    R('laut', 'Zu laut! Stehen bleiben, bis der Balken fällt.', { wenn: st => st.wake > 0.6 }),
+    R('auto', 'Das Auto vom Vorsitzenden. Einmal rütteln, und jeder, der wach ist, rennt zur Alarmanlage.', { nah: 'a' }),
+    R('korken', 'Kronkorken und Flaschen klirren, wenn man drauftritt. Die Spur führt drum herum.', null, { nurListe: true }),
+  ],
   texts: {
     success: 'Der Baum liegt auf dem Bollerwagen und guckt hinten drei Meter raus. Morgen früh steht auf dem Dorfplatz nur noch ein Stumpf mit einem Zettel: „Auslöse: ein Kasten. Pro Meter.“ Tradition ist Tradition.',
     fail: 'Der Baum bleibt stehen. Der Verein feiert das als Sieg.',
@@ -29,7 +41,7 @@ const maibaum = {
   },
   legend: {
     s: { art: 'q-saw', name: 'Säge im Geräteschuppen', ms: 2500, quiet: true, gives: 'saege', say: 'Eigentum der Freiwilligen Feuerwehr. Ich bring sie zurück. Irgendwann.' },
-    m: { art: `${ART}q-maibaum`, name: 'Maibaum', ms: 8000, noise: 7, tall: true, needs: 'saege', gives: 'maibaum', n: 1, done: 'Baum fällt!', say: 'Zwölf Meter Birke. Und alle schlafen.' },
+    m: { art: `${ART}q-maibaum`, name: 'Maibaum', ms: 4000, noise: 4, tall: true, needs: 'saege', gives: 'maibaum', n: 1, done: 'Baum fällt!', say: 'Zwölf Meter Birke. Und alle schlafen.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     a: { art: 'q-auto', name: 'Auto vom Vorsitzenden', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 14, text: 'TÜDELÜ! TÜDELÜ!' }, done: 'Gleich geht die Alarmanlage los.', say: 'Einmal am Türgriff rütteln reicht bei dem.' },
     f: { art: 'q-aushang', name: 'Vereinstafel', ms: 2000, quiet: true, done: 'Gelesen.', say: 'Junggesellenverein, gegründet 1887. Verheiratete Mitglieder: null. Läuft.' },
@@ -86,8 +98,23 @@ const kundgebung = {
   ...MAI, id: 'm05-kundgebung', name: 'Stefans Mai-Kundgebung', place: 'Vor der Kieser-Filiale', theme: 'm05-dorf',
   takt: { a: 9000, b: 6000, at: [50, 13], label: 'Stefan ruft eine Parole' },
   objective: { type: 'reach', label: 'Durch die Demo ins Foyer', art: 'q-tresen' },
-  intro: 'Tag der Arbeit. Stefan hat eine Kundgebung angemeldet, direkt vor der Kieser-Filiale, mit Megafon, Flugblättern und dreißig Leuten, die eigentlich zum Training wollten. Die Rüther wollen auch nur rein. Dazwischen steht die Arbeiterklasse, und zwar die ganze Straße lang.',
-  hint: 'Alle, die ihr mitnehmt, müssen ins Foyer ganz rechts. Ruft Stefan eine Parole, schaut die Menge zur Bühne: Dann könnt ihr durch. Aber nicht näher als vier Kacheln ans Megafon, sonst steht ihr stramm. Hinter das Absperrgitter kommt ihr von oben, dorthin schaut Stefan nie. Hinter den Häusern oben und unten führen Gassen zu den Seiteneingängen. Das Mischpult pfeift auf Knopfdruck und lockt alle in Hörweite an.',
+  intro: 'Tag der Arbeit. Stefan hat vor der Kieser-Filiale eine Kundgebung angemeldet, mit Megafon und dreißig Leuten, die eigentlich trainieren wollten. Ihr wollt auch nur rein.',
+  hint: 'Bringt alle ins Foyer ganz rechts. Ruft Stefan eine Parole, schaut die Menge zur Bühne: Das ist eure Lücke.',
+  regie: lotse({
+    bilder: ['q-tresen'],
+    ziele: st => {
+      const drin = (x, y) => st.tiles[Math.floor(y) * st.w + Math.floor(x)] === 'Z', l = st.units.filter(u => !u.down && !drin(u.x, u.y)), steht = l.filter(u => !u.path.length || !drin(u.path.at(-1).x, u.path.at(-1).y));
+      return (steht.length ? steht : l).map(u => { const z = st.zone[20 + u.i * 3]; return { x: z.x, y: z.y, wer: u.i, art: 'q-tresen', text: 'ins Foyer, ganz rechts' }; });
+    },
+  }),
+  tipps: [
+    R('alle', 'Tippt unten auf „Alle“, dann gehen alle zusammen.', { ab: 1200 }),
+    R('demo', 'Wer euch sieht, will eine Unterschrift. Das dauert ein paar Sekunden, mehr passiert nicht.', { gegner: 'm05-demonstrant', r: 5 }),
+    R('parole', 'Parole! Alle schauen zur Bühne, keiner zu euch. Jetzt durch.', { wenn: st => st.taktB }),
+    R('megafon', 'Nicht zu nah ans Megafon, wenn Stefan ruft. Sonst steht ihr stramm.', { nah: 'g', r: 8 }),
+    R('mischpult', 'Das Mischpult. Einmal ganz aufdrehen, und alle in Hörweite laufen zum Pfeifen.', { nah: 'r' }),
+    R('hinten', 'Hinter den Häusern oben und unten laufen Gassen bis zum Seiteneingang.', null, { nurListe: true }),
+  ],
   texts: {
     success: 'Drinnen ist es still. Draußen fordert Stefan den Sechsstundentag bei vollem Beitragsausgleich. Am Empfang fragt jemand, ob ihr zur Demo gehört. Ihr gehört zur Beinpresse.',
     fail: 'Die Rüther stehen noch in der Kundgebung. Einer hat jetzt ein Schild.',

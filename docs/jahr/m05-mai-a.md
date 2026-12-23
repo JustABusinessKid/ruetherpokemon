@@ -23,13 +23,13 @@ Event `m05-tour` „Bollerwagen & Maibaum“ in `js/jahr/m05-mai/missionen.js`, 
 
 | Plan | Kennung | Datei | Karte, Besetzung | Ziel und Mechanik | Varianten |
 |---|---|---|---|---|---|
-| 1 Maibaum klauen (1.5.) | `m05-maibaum` | `a/erster-mai.js` | Dorfplatz Worringen bei Nacht, 46×30, 1–3 Rüther | `bring`: Säge aus dem Schuppen → Baum absägen (8 s, Lärm 7) → Baum zum Bollerwagen (langsam 0,55, klappert). Maiwache schläft: Weck-Leiste (Kronkorken `k`, Sägen, Klappern), voll = gescheitert (`wake`). | `maiwache` (Streife, Tänzer, Viktor am Weg zum Schuppen), `plakate` (Stefan klebt Plakate, Hildegard sucht ihren Jungen) |
+| 1 Maibaum klauen (1.5.) | `m05-maibaum` | `a/erster-mai.js` | Dorfplatz Worringen bei Nacht, 46×30, 1–3 Rüther | `bring`: Säge aus dem Schuppen → Baum absägen (4 s, Lärm 4) → Baum zum Bollerwagen (langsam 0,55, klappert). Maiwache schläft: Weck-Leiste (Kronkorken `k`, Sägen, Klappern), voll = gescheitert (`wake`). | `maiwache` (Streife, Tänzer, Viktor am Weg zum Schuppen), `plakate` (Stefan klebt Plakate, Hildegard sucht ihren Jungen) |
 | 2 Stefans Mai-Kundgebung (1.5.) | `m05-kundgebung` | `a/erster-mai.js` | Straße vor der Kieser-Filiale, 64×28, 2–3 Rüther (ohne Ramona) | `reach`: alle ins Foyer. Takt 9 s/6 s: bei der Parole schaut die Menge weg, das Megafon (Zone r 4) hält fest. Drei Eingänge. | `kundgebung` (drei Blöcke Demonstranten), `abmarsch` (Demozug läuft die Straße ab) |
-| 9 Die Bollerwagen-Panne | `m05-panne` | `a/bollerwagen.js` | Trödelmarkt an der Rheinwiese, 48×30, Micha | `do` (2): PS3 aus Trödelkiste (Suchen) → Werkbank (laut) → Achse; Controller von Ramonas Stand → Rad. `strikes: 3`, Speicherpunkte an Kiste, Werkbank, Achse. | `vatertag` (Händler, Hildegard, Ramona), `abbau` (Ordnungsamt nimmt ab, Dackel) |
+| 9 Die Bollerwagen-Panne | `m05-panne` | `a/bollerwagen.js` | Trödelmarkt an der Rheinwiese, 48×30, Micha | `do` (2): PS3 aus Trödelkiste (Suchen) → Werkbank (laut) → Achse; Controller von Ramonas Stand → Rad. Niemand wirft zurück, vier Kisten mit einer Falle. | `vatertag` (Händler, Hildegard, Ramona), `abbau` (Ordnungsamt nimmt ab, Dackel) |
 | 7 Muttertagsfrühstück (9.5.) | `m05-muttertag` | `a/muttertag.js` | Hildegards Haus mit Garten, 40×26, fest Christian, Micha, Ramona, Viktor (`units: 4`) | `do` (7): PS3, Bitcoin-Zettel, M&Ms von 2019, Duschgel (ungeöffnet), Brötchen, Blumen an den Tisch, Kaffee. Dielen `k` und Weck-Leiste. Hildegards Reaktion = Erfolgstext. | `ausschlafen` (Hildegard schläft, Tante im Flur), `fruehaufsteherin` (Hildegard wach, nimmt ab: `confiscate`) |
 | 8 Bollerwagen-Rennen (16.5.) | `m05-rennen` | `a/bollerwagen.js` | Rheindeich, 66×24, 1–3 Rüther (ohne Hildegard) | `do` (4): drei Stempelstellen und die Ziellinie; `vehicle` (Bollerwagen, Tempo 1,3); Wettläufer `m05-rennwagen` (im Ziel = `race`). Zu zweit im vorhandenen Quest-Rennen der Lobby (`race: { from, to }`, Notausgang). | `pfingstsonntag`, `gegenwind` |
 | 10 Leergut | `m05-leergut` | `a/leergut.js` | Getränkemarkt, 44×28, Christian | `do` (4): drei Säcke zu 13 Dosen in den Automaten (klappern), Dose 40: rechte Klappe lehnt ab → Kasse 1. | `samstag`, `ladenschluss` (8 Minuten Zeit) |
-| 11 Finale Herrentag (31.5.) | `m05-herrentag` | `a/herrentag.js` | Rheinufer bis Hildegards Terrasse, 72×40, fest Christian, Micha, Viktor | `do` (8): Bollerwagen in die Garage, Blumen in die Vase, 3× Hände waschen, 3 Stühle. Uhr bis sechs (Ofen-Uhr, 6 min), Anruf an der Telefonzelle +40 s. Megafon-Zone an einem Tor. `strikes: 3`, Speicherpunkte. | `dorfstrasse` (Megafon am Vordertor), `gewitter` (Sicht 0,75, Uhr 5 min, Megafon am Gartentor) |
+| 11 Finale Herrentag (31.5.) | `m05-herrentag` | `a/herrentag.js` | Rheinufer bis Hildegards Terrasse, 72×40, fest Christian, Micha, Viktor | `do` (8): Bollerwagen in die Garage, Blumen in die Vase, 3× Hände waschen, 3 Stühle. Uhr bis sechs (Ofen-Uhr, 6 min), Anruf an der Telefonzelle +40 s. Megafon-Zone an einem Tor. Jeder wäscht seine eigenen Hände und sitzt auf seinem eigenen Stuhl. Niemand wirft zurück. | `dorfstrasse` (Megafon am Vordertor), `gewitter` (Sicht 0,75, Uhr 5 min, Megafon am Gartentor) |
 
 Jede Mission: eine Ablenkung per `fuse`, zwei Fundstücke mit Spruch, mindestens ein Rüther mit echtem Gesicht als Hindernis,
 mindestens zwei Wege.
@@ -87,7 +87,7 @@ Vorbereitung: `?debug=1&date=<Datum>&slot=7`, Debug-Menü „Alle Rüthers fange
      (Weck-Leiste oben), Baum zum Bollerwagen unten links. Alarmanlage am Auto unten rechts.
    - „Stefans Mai-Kundgebung“: Team-Wahl verlangt mindestens zwei, Ramona fehlt. Takt-Anzeige „Stefan ruft eine Parole“,
      Megafon-Zone vor dem Eingang rechts, Absperrgitter, drei Türen ins Foyer.
-3. `date=2027-05-06T12:00`: „Die Bollerwagen-Panne“ (nur Micha). Trödelkisten, Werkstatt rechts, Verwarnungen und Speicherpunkt.
+3. `date=2027-05-06T12:00`: „Die Bollerwagen-Panne“ (nur Micha). Trödelkisten, Werkstatt rechts.
 4. `date=2027-05-09T09:00`: „Muttertagsfrühstück“: vier Rüther ohne Wahl, Garten links mit Rasen, Hecke, Beet (eigene Kachelmaler),
    Tisch im Wohnzimmer rechts unten, Ergebnistext mit Hildegards Reaktionen.
 5. `date=2027-05-16T12:00`: „Bollerwagen-Rennen“ ist gesperrt, bis die Panne geschafft ist. Danach: Bollerwagen unter jedem Rüther,
@@ -112,3 +112,15 @@ Vorbereitung: `?debug=1&date=<Datum>&slot=7`, Debug-Menü „Alle Rüthers fange
 - Im Quest-Rennen der Lobby gilt `needs` nicht: Das Rennen ist dort ab dem 16.5. auch ohne geschaffte Panne wählbar.
 - `test/jahr/rahmen.test.mjs` „Ordner …“ scheitert schon auf Commit 77440c2 an `docs/jahr/auftrag-monat.md` (nicht von A,
   nicht geändert).
+
+## Umbau „verständlich ohne Vorwissen“
+
+- Alle Missionen: `regie: lotse({…})` (`a/bau.js`). `dran(st, ziele, wer, darf)` rechnet den nächsten Handgriff aus dem Stand aus (needs/gives der
+  Legende, wer trägt was, wer ist schon unterwegs), `lotse` macht daraus Schrittzeile („Name: was, wo“), Spur und Pfeil über `js/quest/schritte.js`.
+  Wege und Spur machen einen Bogen um Kegel, knarzende Felder und Zonen. Abgenommene Sachen führen von selbst zurück zur Quelle.
+- Briefing höchstens 220 + 190 Zeichen, alle Regeln als `tipps`, wenn man sie braucht. `ohneUhr` statt „Keine Eile“, wo etwas läuft.
+- Gespräche dauern höchstens 3,5 s. Keine Verwarnungen, kein Zurückwerfen.
+- Rennen: Leiste „Junggesellen: noch n m“ (`meter` ohne Zonen, Text aus `mit.leiste`).
+- Leergut: weniger Figuren am Automaten (Endlosgespräch mit Hildegard in `ladenschluss`), Sack 0,9 statt 0,8.
+- Test: `spieleNachAnzeige` je Mission, Variante und Besetzung mit Obergrenzen (`GRENZEN` in `m05-mai-a-durchlauf.test.mjs`).
+- `test/anzeige.mjs`: `maxUnits: m.units || 3` (Stand vom Branch `kraemer-umbau`), sonst spielten in Missionen mit vier und fünf Rüthern nur drei.

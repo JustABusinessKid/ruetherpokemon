@@ -2,7 +2,8 @@
 // (Wettläufer). Die Reihenfolge ist frei: Die Strecke plant jeder selbst. Fahrzeug der Engine (vehicle): Wasser ist befahrbar.
 // Hindernisse: Schwäne und DLRG-Boot halten an (auch Stefan), Algenteppiche halten kurz fest (Zone mit hold), Fontänen spritzen im Takt.
 // Zwei Spieler: Dieselbe Mission steht im Quest-Rennen der Lobby (Feld race: { from, to } = Zeitraum, in dem „Zusammen spielen“ sie anbietet).
-import { plan, A, BASIS } from './bau.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { plan, A, BASIS, stellen, meide, rivale } from './bau.js';
 
 const see = () => plan(72, 42)
   .room(1, 1, 70, 40, 'W')
@@ -19,8 +20,19 @@ export const tretboot = {
   race: { from: '2027-07-25', to: '2027-07-31' },
   vehicle: { art: A('q-tretboot'), water: true, speed: 1.2, size: 46 },
   objective: { type: 'do', label: 'Alle zehn Bojen anfahren, bevor Stefan im Ziel ist', art: A('q-boje') },
-  intro: 'Sonntag am Hengsteysee: das Tretboot-Rennen des Summer Splash. Die Boote sind seit Dienstag frei, nur eins hat Stefan behalten, das mit dem Schwanenhals. Er nimmt die direkte Linie zum Zielufer. Ein Rüther tritt, der Rest der Familie steht am Ufer und ruft Ratschläge: Alle zehn Bojen müssen angefahren sein, bevor Stefan ankommt. Adolf gegen BTC: Dieselbe Strecke steht unter „Zusammen spielen“ als Rennen, wer schneller alle Bojen hat, gewinnt.',
-  hint: 'Jede Boje zählt, die Reihenfolge ist egal: Die kürzeste Runde gewinnt. Schwäne und das DLRG-Boot halten jeden an, der ihnen vor den Bug fährt, auch Stefan. Algenteppiche halten kurz fest, also außen herum tippen. Die Fontänen spritzen im Takt und halten fest: nur vorbei, wenn sie aus sind.',
+  ohneUhr: 'Stefan fährt mit', meter: { label: 'Stefan' },
+  regie: meide(fuehrung({
+    schritte: [{ ziele: st => stellen(st, 'o').filter(o => !o.done), fertig: st => stellen(st, 'o').every(o => o.done), text: st => `Nächste Boje anfahren: noch ${stellen(st, 'o').filter(o => !o.done).length}` }],
+    mit: rivale('m07-stefan-boot', 'Stefan startet in', 'Stefan im Ziel in'),
+  }), 'af', { rand: 0.5 }),
+  intro: 'Das Tretboot-Rennen des Summer Splash. Stefan hat das Boot mit dem Schwanenhals behalten und nimmt die direkte Linie. Ein Rüther tritt, der Rest der Familie steht am Ufer und ruft Ratschläge.',
+  hint: 'Fahr alle zehn Bojen an, bevor Stefan am Ziel ist. Die Spur führt zur nächsten, die Reihenfolge ist egal.',
+  tipps: [
+    { id: 'stefan', sagt: 'Die Leiste oben zeigt, wie lange Stefan noch bis ins Ziel braucht. Schwäne und das DLRG-Boot halten auch ihn auf.', wann: { ab: 4000 } },
+    { id: 'algen', sagt: 'Algen halten das Boot kurz fest. Außen herum tippen.', wann: { nah: 'a', r: 6 } },
+    { id: 'fontaene', sagt: 'Die Fontäne spritzt im Takt und hält fest. Nur vorbei, wenn sie aus ist, oder im Bogen.', wann: { nah: 'f', r: 7 } },
+    { id: 'schwan', sagt: 'Wer einem Schwan vor den Schnabel fährt, wird angefaucht und verliert ein paar Sekunden.', wann: { gegner: ['m07-schwan', 'm07-dlrg-boot'], r: 7 } },
+  ],
   texts: {
     success: 'Zehn Bojen, und das Zielufer gehört den Rüthers. Stefan trifft später ein und erklärt, er sei aus Solidarität langsamer gefahren. Sein Kaffee ist dabei kalt geworden.',
     fail: 'Die Bojen schaukeln weiter. Das Rennen ist gelaufen.',
@@ -43,9 +55,9 @@ export const tretboot = {
       .put('z', [66, 38]).put('p', [69, 2]).put('e', [3, 14])
       .rows(),
     variants: [{
-      id: 'flaute', name: 'Flaute', desc: 'Spiegelglatter See. Vier Schwäne ziehen ihre Bahnen, das DLRG-Boot kreuzt um die große Insel. Stefan startet kurz nach dem Signal vom Nordufer, weil er noch austrinken musste.',
+      id: 'flaute', name: 'Flaute', desc: 'Spiegelglatter See. Vier Schwäne ziehen ihre Bahnen, das DLRG-Boot kreuzt um die große Insel. Stefan startet später vom Nordufer, weil er noch austrinken musste.',
       enemies: [
-        { type: 'm07-stefan-boot', at: [2, 2], dir: 0, to: [64, 38], start: 3000 },
+        { type: 'm07-stefan-boot', at: [2, 2], dir: 0, to: [64, 38], start: 62_000 },
         { type: 'm07-schwan', at: [24, 5], dir: 0, patrol: [[24, 5, 1500], [32, 4, 1500]] },
         { type: 'm07-schwan', at: [60, 7], dir: 0, patrol: [[60, 7, 1500], [68, 6, 1500]] },
         { type: 'm07-schwan', at: [42, 26], dir: 0, patrol: [[42, 26, 1500], [45, 30, 1500]] },
@@ -53,10 +65,10 @@ export const tretboot = {
         { type: 'm07-dlrg-boot', at: [26, 14], dir: 0, patrol: [[26, 14, 1500], [43, 14, 1500], [43, 26, 1500], [26, 26, 1500]] },
       ],
     }, {
-      id: 'gegenwind', name: 'Gegenwind', desc: 'Wind aus Osten: Stefan ist früher los und kommt vom Westufer. Zwei DLRG-Boote pendeln, eins im Norden, eins vor dem Zielufer, die Schwäne liegen vor den Bojen im Süden. Dafür treiben weniger Algen.',
+      id: 'gegenwind', name: 'Gegenwind', desc: 'Wind aus Osten: Stefan trinkt länger aus und kommt dann vom Westufer. Zwei DLRG-Boote pendeln, eins im Norden, eins vor dem Zielufer, die Schwäne liegen vor den Bojen im Süden. Dafür treiben weniger Algen.',
       patch: [[25, 12, 'W'], [60, 30, 'W']],
       enemies: [
-        { type: 'm07-stefan-boot', at: [2, 22], dir: 0, to: [64, 38], start: 6000 },
+        { type: 'm07-stefan-boot', at: [2, 22], dir: 0, to: [64, 38], start: 70_000 },
         { type: 'm07-schwan', at: [30, 27], dir: 0, patrol: [[30, 27, 2000], [36, 29, 2000]] },
         { type: 'm07-schwan', at: [64, 28], dir: 0, patrol: [[64, 28, 2000], [68, 24, 2000]] },
         { type: 'm07-schwan', at: [10, 22], dir: 0, patrol: [[10, 22, 2000], [12, 17, 2000]] },

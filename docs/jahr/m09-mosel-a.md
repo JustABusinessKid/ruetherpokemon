@@ -27,16 +27,20 @@ Dateien: `js/jahr/m09-mosel/missionen.js` (Event, Kapitel, Termine, Belohnungen)
 Event `m09-urlaub` „Weinlese an der Mosel“, vier Kapitel mit je zwei Missionen. Je Mission 4.000 Sats beim ersten Erfolg (Finale
 12.000), jeder weitere Erfolg 10 %, dazu einmalig Postkarten-Motive.
 
+**Umbau „verständlich“ (Dezember 2026):** Alle acht Missionen haben eine Führung (`regie: fuehrung(…)`: Spur, Schritttext, Hinweise im
+Moment), Helfer in `a/bau.js`. Keine Verwarnungen, kein Rückwurf, keine Speicherpunkte mehr. Test nur nach der Anzeige:
+`test/jahr/m09-mosel-a-anzeige.test.mjs`.
+
 | Plan | Kennung | ab | Besetzung | Karte | Kern |
 |---|---|---|---|---|---|
-| 2 Wohnwagen einparken | `m09-wohnwagen` | Mi 1.9. | Christian (solo) | 44×30 | Gespann als Fahrzeug (Tempo 0,8). Drei Stellplatz-Markierungen (je 4 s, Speicherpunkt). Zelte sind Objekte mit Schadenszone: Wer auf dem Feld direkt daneben fährt, füllt „Zeltschaden“ (ein Zelt = 0,375; das dritte beendet die Mission). Hildegard (echtes Gesicht) läuft dem Wohnwagen nach (`stalks`), hält 4 s mit falschen Anweisungen auf und bricht das Einparken ab. 4 Verwarnungen = zurück zur letzten Markierung. Ablenkung: Grillglocke. |
-| 3 Duschpflicht | `m09-duschpflicht` | Sa 4.9. | Viktor (solo) | 64×48 | Die Zeltwiese aus „Nie wieder duschen“ (zu 97,7 % dieselbe Karte), jetzt mit Zaun und Schranke der Duschkontrolle. Kette mit Speicherpunkten: Handtuch von einer Wäscheleine (suchen) → am Wasserhahn nass machen → durch den Duschraum (Duschen im Takt, Leiste „Nass“) zum Automaten → Marke → Schranke (`key`). Zweiter Weg ohne Marke: außen herum durch die Zeltreihen im Norden (Kontrolleure, Rasensprenger, kein Speicherpunkt). Ziel: trocken am Wohnwagen (`reach`). |
-| 4 Stefans Frühsport | `m09-fruehsport` | Mi 8.9. | 1 bis 3 nach Wahl | 30×22 | „Ochs am Berg“: Stefan schaut auf die Wiese, im Takt (5,5 s / 2,5 s) trinkt er Bulletproof Coffee und alle schauen zu ihm. Eine Pause reicht nur für eine Etappe (Versteck hinter den Hantelbänken). Stefan hat die Schlafsäcke eingesammelt: drei müssen vom Stapel an seinem Zelt ins Familienzelt. Drei Wege (Mitte, zwei Seitenwege), Ablenkung: Stefans Campingkocher. |
-| 5 Campingplatz-Kiosk | `m09-kiosk` | Sa 11.9. | Ramona (solo) | 36×24 | Fünf Regale leerkaufen (Einkaufswagen nötig, quietscht bei langem Schieben) und an der Kasse zahlen. Das Misstrauen des Kioskbesitzers läuft als Uhr ab (170 s), Trinkgeld bringt 35 s. Die Aushilfe füllt Regale am Mittelgang wieder auf (Zurücksetzer). Kasse nur, während der Besitzer Kleingeld zählt. Zweiter Eingang durchs Lager, Ablenkung: Pfandautomat. |
+| 2 Wohnwagen einparken | `m09-wohnwagen` | Mi 1.9. | Christian (solo) | 44×30 | Gespann als Fahrzeug (Tempo 0,8). Drei Stellplatz-Markierungen (je 3,5 s). Zelte sind Objekte mit Schadenszone: Wer auf dem Feld direkt daneben fährt, füllt „Zeltschaden“ (ein Zelt = 0,375; das dritte beendet die Mission). Hildegard (echtes Gesicht) läuft dem Wohnwagen nach (`stalks`), hält 4 s mit falschen Anweisungen auf und bricht das Einparken ab. Sie startet nach 15 bis 20 s und gibt nach jedem Gespräch 14 s Ruhe. Ablenkung: Grillglocke. |
+| 3 Duschpflicht | `m09-duschpflicht` | Sa 4.9. | Viktor (solo) | 64×48 | Die Zeltwiese aus „Nie wieder duschen“ (zu 97,7 % dieselbe Karte), jetzt mit Zaun und Schranke der Duschkontrolle. Kette: Handtuch von einer Wäscheleine (suchen) → am Wasserhahn nass machen → durch den Duschraum (Duschen im Takt, Leiste „Nass“) zum Automaten → Marke → Schranke (`key`). Zweiter Weg ohne Marke: außen herum durch die Zeltreihen im Norden (Kontrolleure, Rasensprenger). Ziel: trocken am Wohnwagen (`reach`). |
+| 4 Stefans Frühsport | `m09-fruehsport` | Mi 8.9. | 1 bis 3 nach Wahl | 30×22 | „Ochs am Berg“: Stefan schaut auf die Wiese, im Takt (5 s / 3,6 s) trinkt er Bulletproof Coffee und alle schauen zu ihm. Eine Pause reicht nur für eine Etappe (Versteck hinter den Hantelbänken). Stefan hat die Schlafsäcke eingesammelt: drei müssen vom Stapel an seinem Zelt ins Familienzelt. Drei Wege (Mitte, zwei Seitenwege), Ablenkung: Stefans Campingkocher. |
+| 5 Campingplatz-Kiosk | `m09-kiosk` | Sa 11.9. | Ramona (solo) | 36×24 | Fünf Regale leerkaufen (Einkaufswagen nötig, quietscht bei langem Schieben) und an der Kasse zahlen. Das Misstrauen des Kioskbesitzers läuft als Uhr ab (200 s), Trinkgeld bringt 35 s. Die Aushilfe füllt Regale am Mittelgang wieder auf (Zurücksetzer). Kasse nur, während der Besitzer Kleingeld zählt. Zweiter Eingang durchs Lager, Ablenkung: Pfandautomat. |
 | 6 Weinlese | `m09-weinlese` | Mi 15.9. | Christian und Micha (fest) | 46×32 | Sechs Kisten Trauben zum Bollerwagen (`bring`), zehn reife Stöcke. Rebzeilen sind begehbar und blickdicht, in den Gassen sieht der Winzer weit. Er nimmt Kisten ab, die Trauben hängen dann wieder am Stock (nichts geht verloren). Kiste klappert bei langem Rennen. Ablenkung: Starenschreck. |
-| 7 Federweißer | `m09-federweisser` | Sa 18.9. | Christian (solo) | 36×24 | Fass leeren: fünfmal zapfen, jedes Mal mit frischem Glas (zwei Quellen), danach schäumt das Fass 5 s nach. Hildegard (echtes Gesicht) sitzt am Ausschank, sieht alles außer dem toten Winkel hinter dem Fass und nimmt Gläser ab; im Takt (9 s / 5 s) tratscht sie und sieht nichts. Drei Verwarnungen = zurück an den Rand. Ablenkung: Zwiebelkuchen-Glocke. Belohnung zusätzlich: Fähigkeit `m09-schoppen`. |
-| 8 Kanutour | `m09-kanu` | Mi 22.9. | 1 bis 2 nach Wahl | 84×26 | Rennen auf dem Fluss: Kanu als Fahrzeug auf dem Wasser (Tempo 1,4), fünf Wendebojen und die Zielboje. Stefan paddelt als Wettläufer geradeaus zum Ziel (in der zweiten Variante dazu ein Dauercamper); ist er zuerst da, ist verloren. Inseln mit zwei Fahrrinnen, Angler, Ausflugsschiff, Schwan, Strudel (Zone im Takt, hält fest). |
-| 9 Finale Mosel in Flammen | `m09-flammen` | Sa 25.9. | 1 bis 3 nach Wahl | 56×36 | Countdown zum Feuerwerk als Uhr (240 s, Variante 200 s), Sicherung am Zündpult bringt 30 s. Wohnwagen frei bekommen: zwei Stützen, Stromkabel, Vorzelt, Ankuppeln (Autoschlüssel suchen). Ein Feuerwerker kurbelt Stützen wieder herunter. Drei Verwarnungen, Speicherpunkte. Ablenkung: Knallfrösche. Sichtbar ab 25.9., gesperrt bis `m09-wohnwagen` geschafft ist. |
+| 7 Federweißer | `m09-federweisser` | Sa 18.9. | Christian (solo) | 36×24 | Fass leeren: fünfmal zapfen, jedes Mal mit frischem Glas (zwei Quellen, am Abend nur rechts), danach schäumt das Fass 5 s nach. Hildegard (echtes Gesicht) sitzt am Ausschank, sieht alles außer dem toten Winkel hinter dem Fass und nimmt Gläser ab; im Takt (8 s / 6 s) tratscht sie und sieht nichts. Ablenkung: Zwiebelkuchen-Glocke. Belohnung zusätzlich: Fähigkeit `m09-schoppen`. |
+| 8 Kanutour | `m09-kanu` | Mi 22.9. | 1 bis 2 nach Wahl | 84×26 | Rennen auf dem Fluss: Kanu als Fahrzeug auf dem Wasser (Tempo 1,4), fünf Wendebojen und die Zielboje. Stefan paddelt als Wettläufer geradeaus zum Ziel (Start nach 35 s, in der zweiten Variante dazu ein Dauercamper nach 34 s); ist er zuerst da, ist verloren. Inseln mit zwei Fahrrinnen, Angler, Ausflugsschiff, Schwan, Strudel (Zone im Takt, hält fest). |
+| 9 Finale Mosel in Flammen | `m09-flammen` | Sa 25.9. | 1 bis 3 nach Wahl | 56×36 | Countdown zum Feuerwerk als Uhr (240 s, Variante 200 s), Sicherung am Zündpult bringt 30 s. Wohnwagen frei bekommen: zwei Stützen, Stromkabel, Vorzelt, Ankuppeln (Autoschlüssel suchen). Ein Feuerwerker kurbelt Stützen wieder herunter. Ablenkung: Knallfrösche. Sichtbar ab 25.9., gesperrt bis `m09-wohnwagen` geschafft ist. |
 
 Kapitel: „Anreise“ (1, 2) → epischer Camping-Rüther; „Platzleben“ (3, 4) → 3.000 Sats und 2 Motive; „Weinlese“ (5, 6) → epischer
 Camping-Rüther; „Auf dem Fluss“ (7, 8) → 2 Super-Münzen und 2 Motive. Alles geschafft → legendärer Camping-Rüther nach Wahl.
@@ -71,21 +75,21 @@ Christian, wirkt wie `argue`).
 - **Schauplatz:** Nur die Duschpflicht spielt auf der kopierten Originalkarte; die anderen sieben haben eigene Karten in derselben
   Optik (Wiese, Kiosk, Weinberg, Weinstand, Fluss, Ufer), weil die Aufgaben andere Grundrisse brauchen.
 - **Kein eigener Kachelmaler:** Das vorhandene Thema malt Zelte, Rebzeilen, Duschen, Wohnwagen und Hecken schon.
-- **Nordweg der Duschpflicht** ist absichtlich ohne Speicherpunkt und stark bewacht; die Kette mit der Marke ist der sichere Weg.
+- **Nordweg der Duschpflicht** ist absichtlich stark bewacht; die Kette mit der Marke ist der sichere Weg.
 - **Stefan steht auch im Kiosk und im Weinberg**, damit er als Nachbar in allen acht Missionen vorkommt.
 
 ## Änderungen außerhalb der eigenen Dateien
 
 Keine. Kein Notausgang-Block.
 
-## Im Browser ansehen (noch nicht geschehen)
+## Im Browser ansehen
 
 Service Worker abmelden, Caches leeren, `localStorage['ruether-go-pin']='ok'`, Handybreite, im Debug-Menü „Alle Rüthers fangen“.
 
 1. `?debug=1&date=2027-08-31T12:00&slot=7`: kein Banner, kein Event.
 2. `?debug=1&date=2027-09-01T12:00&slot=7`: Banner und Event-Screen „Weinlese an der Mosel“, nur „Wohnwagen einparken“ sichtbar.
    Starten: Gespann-Bild unter Christian (Größe 56) prüfen, Zelt-Objekte mit rotem Kreis, Leiste „Zeltschaden“, Hildegard läuft
-   nach etwa 7 s los.
+   nach 15 bis 20 s los.
 3. `?debug=1&date=2027-09-26T12:00&slot=7`: alle acht Missionen sichtbar, Finale gesperrt mit „Erst muss der Wohnwagen stehen“.
    Jede Mission einmal starten und ansehen:
    - Duschpflicht: Duschen im Duschhaus (blauer Kreis im Takt), Leiste „Nass“, Schranke im Zaun rechts vom Duschhaus.
@@ -102,9 +106,9 @@ Service Worker abmelden, Caches leeren, `localStorage['ruether-go-pin']='ok'`, H
 ## Ungeprüft
 
 - Alles Sichtbare: Bilder im Spiel, Paletten `m09-abend`, `m09-fluss`, `m09-kiosk`, Größe von Gespann und Kanu, Zonenkreise.
-- Schwierigkeit für Menschen. Die Bots schleichen nicht; ihre Zeiten (Kanu 27–34 s bei 36–43 s für Stefan, Wohnwagen 81–164 s,
+- Schwierigkeit für Menschen. Die Bots schleichen nicht; ihre Zeiten vor dem Umbau (Kanu 27–34 s, Wohnwagen 81–164 s,
   Duschpflicht 54–164 s, Frühsport 35–65 s, Kiosk 70–143 s, Weinlese 66–159 s, Federweißer 109–379 s, Finale 100–268 s) sind
-  nur ein Anhalt.
+  nur ein Anhalt. Danach auf 375 px mit Tipp-Ereignissen durchgespielt (Skript, beschleunigte Uhr), nicht von einem Menschen.
 - Das Finale mit drei Rüthern und die Kanutour zu zweit (die Bots spielen das Finale zu zweit, die Kanutour allein).
 - `test/jahr/rahmen.test.mjs` scheitert im Test „Ordner …“ an `docs/jahr/auftrag-monat.md` (die Datei aus dem Auftrags-Commit passt
   nicht zum dort erlaubten Namensmuster). Das liegt nicht an diesem Monat; ich habe den gemeinsamen Test nicht angefasst.

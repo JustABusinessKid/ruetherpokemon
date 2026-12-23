@@ -22,3 +22,13 @@ function wrap(g) {
 export const GRUND = { timeMs: null, nofight: true, mirror: false, finish: 'goal' };
 // Bildname eines eigenen Bildes (art/jahr/m09-mosel/a/<name>.png) für Missionsdaten und Gegnertypen
 export const A = name => `jahr/m09-mosel/a/${name}`;
+// Bausteine für die Führung (Ziele, Bogen um Kreise, Leiste für Wettläufer): dieselben wie im Juli
+export { stellen, traeger, meide, rivale, imTakt } from '../../m07-splash/a/bau.js';
+// Takt { a, b }: a ms schaut jemand hin, b ms ist er abgelenkt. weg(st, rest): gerade abgelenkt, und zwar noch mindestens rest ms? leiste(): was gerade gilt
+export const pause = (T, schaut, abgelenkt) => {
+  const ph = st => st.time % (T.a + T.b);
+  return {
+    weg: (st, rest = 0) => ph(st) >= T.a && T.a + T.b - ph(st) >= rest,
+    leiste(st) { const p = ph(st), an = p >= T.a; return { text: an ? abgelenkt : `${schaut} ${Math.ceil((T.a - p) / 1000)} s`, k: an ? 1 - (p - T.a) / T.b : p / T.a, low: !an }; },
+  };
+};

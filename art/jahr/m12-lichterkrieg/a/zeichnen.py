@@ -175,6 +175,24 @@ def moai(d):
     r(d, 14, 12, 17, 20, (94, 86, 76)); r(d, 12, 22, 19, 23, (77, 70, 62)); r(d, 6, 26, 25, 29, (94, 86, 76)); r(d, 6, 12, 7, 18, (125, 116, 104)); r(d, 24, 12, 25, 18, (125, 116, 104))
 
 
+# Palme an der Poolbar (Tür 17): erst kahl, umwickelt leuchtet sie
+def palme(d):
+    for i, y in enumerate(range(12, 30, 3)):
+        x = 14 + (i % 3 == 1)
+        r(d, x, y, x + 4, y + 2, BROWN); r(d, x, y + 2, x + 4, y + 2, WOOD_D)
+    r(d, 11, 28, 22, 30, (209, 187, 136))
+    for x0, y0, x1, y1 in ((9, 5, 23, 9), (4, 7, 11, 10), (21, 7, 28, 10), (2, 10, 6, 14), (26, 10, 30, 14), (8, 2, 13, 6), (19, 2, 24, 6), (8, 10, 11, 15), (21, 10, 24, 15)):
+        r(d, x0, y0, x1, y1, GREEN)
+    for x0, y0, x1, y1 in ((9, 9, 23, 9), (4, 10, 11, 10), (21, 10, 28, 10), (2, 13, 4, 14), (28, 13, 30, 14), (8, 14, 11, 15), (21, 14, 24, 15)):
+        r(d, x0, y0, x1, y1, GREEN_D)
+    r(d, 13, 10, 15, 12, WOOD); r(d, 17, 10, 19, 12, WOOD)
+
+
+def palme_licht(d):
+    palme(d)
+    lichter(d, [(13, 15), (18, 17), (13, 20), (18, 22), (13, 25), (18, 27), (3, 13), (6, 8), (11, 4), (15, 7), (20, 4), (25, 8), (28, 13), (9, 13), (22, 13)])
+
+
 def kugel(d):
     r(d, 9, 9, 22, 26, RED); r(d, 7, 12, 24, 23, RED); r(d, 9, 24, 22, 26, RED_D); r(d, 11, 11, 13, 14, (220, 110, 90)); r(d, 7, 17, 24, 18, GOLD)
     r(d, 13, 5, 18, 9, GOLD); r(d, 15, 2, 16, 5, STEEL_D)
@@ -309,7 +327,7 @@ def nachbarn(d):
 ICONS = [("stromkasten", stromkasten), ("kabeltrommel", kabeltrommel), ("steckdose", steckdose), ("steckerturm", steckerturm), ("rentier", rentier), ("rentier-platt", rentier_platt),
          ("zeitschaltuhr", zeitschaltuhr), ("lichterkette", lichterkette), ("plaetzchen", plaetzchen), ("gabenteller", gabenteller), ("klingel", klingel), ("lightning", lightning),
          ("geschenkberg", geschenkberg), ("schrank", schrank), ("schneemann", schneemann), ("naehkasten", naehkasten), ("nadel", nadel), ("geblaese", geblaese), ("lautsprecher", lautsprecher),
-         ("plakette", plakette), ("pruefkoffer", pruefkoffer), ("feuerloescher", feuerloescher), ("schild", schild), ("muetze", muetze), ("moai", moai), ("kugel", kugel), ("stern", stern),
+         ("plakette", plakette), ("pruefkoffer", pruefkoffer), ("feuerloescher", feuerloescher), ("schild", schild), ("muetze", muetze), ("moai", moai), ("palme", palme), ("palme-licht", palme_licht), ("kugel", kugel), ("stern", stern),
          ("duftbaum", duftbaum), ("wurst", wurst), ("schneeball", schneeball), ("schneekanone", schneekanone), ("bowle", bowle), ("kamin", kamin), ("futterkutter", futterkutter),
          ("steuerbescheid", steuerbescheid)]
 FIGUREN = [("stefan-schild", "q-bernd", stefan_schild), ("stefan-tuev", "q-bernd", stefan_tuev), ("stefan-bescheid", "q-bernd", stefan_bescheid), ("vater-licht", "q-vater-rubbert", vater_licht)]

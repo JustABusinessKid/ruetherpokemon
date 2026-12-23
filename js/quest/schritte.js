@@ -59,9 +59,13 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, u
       // <<<
       const s = schritte[Z.i];
       const alt = Z.ziel && s?.ch?.includes(Z.ziel.ch) && !Z.ziel.count ? Z.ziel : null; // einmal gezeigt, bleibt es dabei, bis es erledigt ist
+      // >>> jahr:m03-expo-a  Warum: ziele(st) lief erst, nachdem Z.ziel schon null war. Eine Mission konnte das eben gezeigte Ziel also nicht
+      // festhalten, und bei zwei ähnlich weiten Zielen sprang die Spur unterwegs hin und her. Jetzt sieht ziele(st) noch das alte.
+      const liste = !s || s.ruhig ? [] : alt ? [alt] : offene(st, s);
+      // <<<
       Z.ziel = null; Z.spur = [];
       if (!s || s.ruhig) return;
-      for (const o of alt ? [alt] : offene(st, s)) { // das nächste offene Ziel zu Fuß
+      for (const o of liste) { // das nächste offene Ziel zu Fuß
         const wer = st.units.filter(u => kann(st, u, o));
         for (const u of wer.length ? wer : st.units.filter(x => !x.down)) { const p = R.pathTo(st, u, Math.floor(o.x), Math.floor(o.y), 1); if (p && (!Z.ziel || p.length < Z.spur.length)) { Z.ziel = o; Z.spur = p; Z.wer = u.i; } }
       }

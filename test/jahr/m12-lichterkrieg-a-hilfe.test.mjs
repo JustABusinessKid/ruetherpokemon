@@ -106,7 +106,6 @@ export function loese(st, { pre = '', ofen = 0, maxMs = 1_500_000, sicher = null
 // Was der Bot je Mission (und Variante) wissen muss: Finale = Teller nur holen, solange Mutter Rubbert singt, und nur dort ablegen,
 // wo kein Rubbert steht
 export const PLAN = {
-  'm12-tuer-05': { vorsicht: 4, warte: [16, 3], sicher: 'brm' }, 'm12-tuer-12': { pre: 'g', preMit: true, vorsicht: 5, warte: [8, 10] }, 'm12-tuer-13': { pre: 'e' }, 'm12-tuer-18': { ofen: 35_000 },
   'm12-heiligabend': { bescherung: { takt: true, tisch: [22, 19], warte: [22, 11], sicher: 'cosb' }, nachtisch: { tisch: [20, 19], warte: [22, 11], vorsicht: 5, sicher: 'cgr' } },
 };
 export const planFuer = (id, variante) => PLAN[id]?.[variante] || PLAN[id] || {};

@@ -30,6 +30,11 @@ Browser-Werkzeuge erlaubt).
 | Karten-Baukasten | `a/bau.js` | `plan()`, `A()`, `BASIS` |
 | Grafik: 38 Figuren und Gegenstände (64×64), 4 Kulissen (1280×720) | `art/jahr/m07-splash/a/splash_a.py` und die PNGs daneben | Aufruf `python -B art/jahr/m07-splash/a/splash_a.py` |
 
+**Umbau „verständlich“ (Dezember 2026):** Alle sieben Missionen haben eine Führung (`regie: fuehrung(…)`: Spur, Schritttext, Hinweise im
+Moment), gemeinsame Helfer in `a/bau.js` (`holBring`, `rivale`, `meide`, `imTakt`, `traeger`). Kein Rückwurf mehr (`strikes` und Speicherpunkte
+sind weg). Test nur nach der Anzeige: `test/jahr/m07-splash-a-anzeige.test.mjs`. Zeiten unten sind der Stand danach; Wettläufer starten so
+spät, dass Tippen auf einem 375-px-Schirm (ein Tipp je 1,5 s, nur sichtbare Ziele) reicht.
+
 So spielen sich die Missionen (alle `nofight`, keine Zeitgrenze, Ende mit dem Ziel, je zwei Fundstücke mit Spruch):
 
 - **Die Rutsche** (Hildegard und Micha fest): Heringe aus Hildegards Garage, vier Abschnitte, alle gleichzeitig. Ein Nachbar auf seiner
@@ -39,18 +44,18 @@ So spielen sich die Missionen (alle `nofight`, keine Zeitgrenze, Ende mit dem Zi
   Gesicht (`m07-ramona`, langsam): an der Kasse angekommen = gescheitert. Hebel: die zwei Durchgänge schließen (`closable`), dann muss
   sie im Zickzack durchs Lager (mindestens 10 s später, meist deutlich mehr); Ladendetektiv und Kunden halten sie auf; Durchsage.
 - **Nicht nass werden** (Viktor solo): Leiste „Nass“ (`meter`). Zehn Banden an jeder zweiten Kreuzung und Rasensprenger im Volkspark
-  spritzen im Takt (Zonen). Kinder auf Streife und zwei Verfolger (`stalks`) stellen ihn: drei Treffer = zurück zum letzten
-  Unterstand (`strikes`, Bushaltestellen als Speicherpunkte). Eiswagen als Ablenkung.
+  spritzen im Takt (Zonen). Kinder auf Streife und ein Verfolger (`stalks`) halten ihn kurz auf und machen ihn etwas nass. Unter jeder
+  Bushaltestelle trocknet er ganz ab; eine Bande allein (0,25/s, 3 s) macht nie ganz nass. Eiswagen als Ablenkung.
 - **Die Bierdusche** (Christian solo): sieben Zehnerpacks (= 70 Dosen) in die Schaumkanone, an der Kanone „Stehenbleiben mit Gefahr“
   (`hold`, zu lange = Überdruck). Hildegard nimmt Bier ab (`confiscate`), Ramona, Micha und Viktor stehen als Gäste im Weg (echte
-  Gesichter). Radio als Ablenkung, Kanone als Speicherpunkt.
-- **Aqua-Kieser** (1 bis 3 Rüther): Schlüssel suchen (fünf Kästen, zwei Treffer), vier Boote losschließen. Ein Schwan besetzt ein
-  Boot: Brot an die Futterstelle (zieht ab) oder werfen (kurz abgelenkt). Stefan (`m07-stefan`, gleiche Figur wie der gemeinsame
+  Gesichter). Radio als Ablenkung.
+- **Aqua-Kieser** (1 bis 3 Rüther): Schlüssel suchen (fünf Kästen, zwei Treffer), vier Boote losschließen. Fürs Brot kommt der Schlüssel
+  zurück in den Kasten (`darf`), sonst säße einer allein fest. Ein Schwan besetzt ein Boot (die Führung meidet so lange seinen Steg): Brot an die Futterstelle (zieht ab) oder werfen (kurz abgelenkt). Stefan (`m07-stefan`, gleiche Figur wie der gemeinsame
   Stefan) ist Wettläufer zur Anmeldung; Kursteilnehmerinnen halten ihn auf, die Kursglocke ruft sie in seinen Weg.
 - **Tretboot-Rennen** (ein Rüther im Boot, `vehicle` auf dem Wasser): zehn Bojen in freier Reihenfolge, bevor Stefan im Schwanenboot
   am Zielufer ist. Schwäne, DLRG-Boot, Algen und Fontänen (Zonen mit `hold`).
 - **Der große Splash** (1 bis 4 Rüther ohne Hildegard): Durchhalten 140 s (`survive`), so lange rutscht Hildegard sichtbar die Plane
-  hinunter. Die Geduld des Ordnungsamts läuft als Ofen-Uhr (40 s, jede Lieferung +19 s, jede der drei Stellen danach 20 s Pause);
+  hinunter. Die Geduld des Ordnungsamts läuft als Ofen-Uhr (60 s, jede Lieferung +28 s, jede der drei Stellen danach 20 s Pause);
   zwei bzw. drei Streifen nehmen Getragenes ab.
 
 Event `m07-fest`: Kapitel Aufbau (Rutsche, Sale), Ganz Hagen wird nass (Nass, Bierdusche), Am Hengsteysee (Aqua, Tretboot),
@@ -73,8 +78,8 @@ bis „Die Rutsche“ geschafft ist.
   dass ein Bot, der stur arbeitet und sich erwischen lässt, knapp gewinnt. Dauer der Bots: Rutsche rund 1 min, Sale 2 min, Nass 1 min
   (kennt den Weg), Bierdusche 3 min, Aqua 1 bis 1,5 min, Tretboot 1 min, Finale 2:20 min fest.
 - **Nicht nass werden:** Die Banden sind Zonen an festen Plätzen (im Takt), weil die Engine Nässe nur über Zonen kennt; laufende
-  Kinder machen nicht nass, sie stellen Viktor (Treffer, Speicherpunkt).
-- **Sale:** Ramona ist langsam (drei Einkaufswagen) und startet nach 65 bis 70 s. Verkauft wird kartonweise (Anzeige 0/5), nicht
+  Kinder stellen Viktor (ein Treffer macht +0,15 nass, nie bis zum Scheitern).
+- **Sale:** Ramona ist langsam (drei Einkaufswagen) und startet nach 125 bis 130 s. Verkauft wird kartonweise (Anzeige 0/5), nicht
   50 einzelne Handgriffe.
 - **Aqua-Kieser und Rennen:** eigener langsamer Stefan-Typ statt des gemeinsamen `stefan`, weil der gemeinsame Typ mit 2,3 Kacheln/s
   in elf Sekunden am Ziel wäre. Sprüche nur über Kurs, Kollektiv, Kieser und Kaffee.
@@ -112,10 +117,10 @@ Jeweils `?debug=1&date=…&slot=7`, PIN-Merker setzen, im Debug-Menü „Alle R�
 2. `date=2027-07-01T12:00`: Banner und Event-Screen „Hagener Summer Splash“, nur „Die Rutsche“ (feste Besetzung Hildegard und Micha).
    Starten: blaue Plane mit gelbem Saum in der Straßenmitte, Vorgärten, parkende Autos ohne Schnee, Mülltonnen. Hering holen, Abschnitt
    festmachen, zusehen, wie der Nachbar ihn zuparkt; Klingel und Halteverbot ausprobieren.
-3. `date=2027-07-05T12:00`: Sale. Türen antippen (zu/auf), Ramona läuft nach gut einer Minute vom Eingang los; mit beiden Türen zu nimmt sie den Weg
+3. `date=2027-07-05T12:00`: Sale. Türen antippen (zu/auf), Ramona läuft nach gut zwei Minuten vom Eingang los; mit beiden Türen zu nimmt sie den Weg
    durchs Lager.
-4. `date=2027-07-10T12:00`: Nass. Leiste „Nass“ oben, blaue Kreise der Banden im Takt, Treffer-Zähler „Erwischt x/3“, Bushaltestelle
-   als Speicherpunkt, Ziel-Rand vor dem PC Sale.
+4. `date=2027-07-10T12:00`: Nass. Leiste „Nass“ oben, blaue Kreise der Banden im Takt, Abtrocknen unter der
+   Bushaltestelle, Ziel-Rand vor dem PC Sale.
 5. `date=2027-07-15T12:00`: Bierdusche. Auto als Startbild, „WEG DA!“ an der Kanone, Überdruck, Hildegard nimmt Bier ab.
 6. `date=2027-07-20T12:00`: Aqua. Stege aus Bohlen, Boote im Wasser (Wasser unter den Booten, kein grüner Fleck), Schwan, Brot werfen,
    Futterstelle.
@@ -134,8 +139,8 @@ Jeweils `?debug=1&date=…&slot=7`, PIN-Merker setzen, im Debug-Menü „Alle R�
   Team-Wahl mit vier Rüthern, Kapitel-Karten.
 - Das Quest-Rennen mit zwei echten Geräten: geprüft sind Liste, Startprüfung und Buchung, nicht die Lobby-Oberfläche und nicht die
   Verbindung. In der Lobby lassen sich weiter bis zu drei Rüther wählen, es fährt nur der erste (`units: 1`).
-- Schwierigkeit für Menschen: Die Bots zeigen nur, dass es geht. Ob Sale, Nass und Finale auf dem Handy zu leicht oder zu schwer
-  sind, hat niemand gespielt.
+- Schwierigkeit für Menschen: Durchgespielt sind alle Missionen und Varianten auf 375 px mit Tipp-Ereignissen auf Spur und Ziel, aber von
+  einem Skript mit beschleunigter Uhr, nicht von einem Menschen.
 - Vollständiger Testlauf (`node --test "test/*.test.mjs" "test/jahr/*.test.mjs"`, einmal am Ende): 820 von 821 bestanden. Der eine
   Fehlschlag ist `test/jahr/rahmen.test.mjs` „Ordner …“ wegen `docs/jahr/auftrag-monat.md` (die Datei aus Commit 77440c2 passt nicht
   auf das Namensmuster des Tests); er kommt nicht aus dieser Hälfte, und die Datei gehört mir nicht.

@@ -1,6 +1,9 @@
 // Teil 1, Ostern (26.3. bis 5.4.2027): Eierversteck, Hildegards Osterfrühstück, Osterfeuer XXL.
 // Datenform wie js/quest/kraemer-missions.js; die Karten kommen aus dem Raum-Baukasten (plan.js).
 import { plan, A, BASIS } from './plan.js';
+import { obj, offen, jeder, platz, hinterher, wo } from '../../m03-expo/a/karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { ENEMY_TYPES } from '../../../quest/engine.js';
 
 // ---------- Eierversteck (44×30, Micha allein) ----------
 // Zehn Verstecke, sechs müssen gleichzeitig belegt sein. Ramona macht Inventur: Jedes Ei, an dem sie vorbeikommt, isst sie (resets),
@@ -19,8 +22,18 @@ const lager = () => plan(44, 30)
 const eierversteck = {
   ...BASIS, id: 'm04-eierversteck', name: 'Eierversteck', place: 'PC Sale, Lager', theme: 'm04-pclager', solo: 'micha',
   objective: { type: 'do', min: 6, label: 'Sechs Eier gleichzeitig versteckt halten', art: A('q-ei') },
-  intro: 'Micha versteckt die Ostereier dieses Jahr im Lager von PC Sale, zwischen Retouren und Raubkopien. Ramona macht dort gerade Inventur. Sie findet jedes Ei, an dem sie vorbeikommt, und was sie findet, isst sie. Liegen sechs Eier gleichzeitig im Versteck, ist Ostern gerettet.',
-  hint: 'Zehn Verstecke, sechs davon müssen gleichzeitig belegt sein. Ramona isst jedes Ei, an dem sie auf ihrer Runde vorbeikommt, und nach einer Minute riecht sie auch die anderen. Die Durchsage im Büro lockt alle in Hörweite dorthin.',
+  regie: fuehrung({ schritte: [{
+    fertig: () => false, ziele: st => hinterher(st, 'ramona', offen(st, 'e'), 25),
+    text: (st, z) => (z ? `Ei verstecken: Nest ${wo(st, z)}` : st.time ? 'Kurz warten: Ramona steht noch davor' : 'Eier in den Nestern verstecken'),
+  }] }),
+  labels: [[21.5, 1.6, 'Anlieferung'], [6, 8.4, 'Büro'], [22, 7.6, 'Hochregale'], [38, 7.4, 'Retouren'], [22, 24.6, 'Gang zum Laden']],
+  intro: 'Micha versteckt die Ostereier dieses Jahr im Lager von PC Sale, zwischen Retouren und Raubkopien. Ramona macht dort gerade Inventur. Was sie findet, isst sie.',
+  hint: 'Versteck so viele Eier, dass sechs gleichzeitig in den Nestern liegen.',
+  tipps: [
+    { id: 'runde', sagt: 'Ramona isst jedes Ei, an dem sie vorbeikommt. Sie läuft immer dieselbe Runde: Versteck hinter ihr her.', wann: { getan: 'e' } },
+    { id: 'gegessen', sagt: 'Ein Ei ist weg. Zehn Nester gibt es, sechs müssen voll sein. Nach einer Minute riecht Ramona auch die abgelegenen.', wann: { wenn: st => st.enemies.some(e => e.resetN > 0) } },
+    { id: 'durchsage', sagt: 'Die Durchsage lockt alle in Hörweite hierher.', wann: { nah: 'g' } },
+  ],
   texts: {
     success: 'Sechs Eier, sechs Verstecke, null Ramona. Micha speichert ab. Am Ostersonntag findet die Familie fünf davon. Das sechste findet Ramona im Juli, und es ist noch gut.',
     fail: 'Ramona hat alle gefunden. Und gegessen.',
@@ -81,12 +94,30 @@ const schanze = () => plan(48, 32)
   .put('~', [4, 9], [5, 9], [9, 12], [10, 6], [16, 12], [27, 9], [15, 9], [34, 8], [35, 8], [39, 11], [40, 11], [42, 7], [36, 13],
     [14, 2], [15, 2], [24, 2], [35, 2], [36, 2], [4, 2], [9, 17], [10, 17], [20, 17], [27, 17], [33, 17], [34, 17], [44, 17],
     [4, 23], [5, 23], [8, 27], [14, 23], [15, 23], [20, 26], [21, 26], [14, 28], [27, 22], [28, 22], [31, 27], [27, 28], [38, 23], [44, 25], [37, 29]);
+// Einen nach dem anderen, freie Reihenfolge: Wer mitkommt, wird an seinen Platz gebracht; sonst wird der Nächste geholt
+const PLATZ = { christian: 'c', micha: 'm', viktor: 'v', ramona: 'r' };
+const HOLT = { 1: 'Christian holen: Laptop, Keller unten', 4: 'Ramona holen: Vorratskammer, unten links', x: 'Sicherung raus: Kasten im Flur, links', 2: 'Micha holen: sein Zimmer, unten Mitte', 3: 'Viktor suchen: hinter den Vorhängen' };
+const abholen = st => jeder(st, u => {
+  if (PLATZ[u.thing]) return offen(st, PLATZ[u.thing]);
+  if (u.thing === 'sicherung') return offen(st, '2');
+  const hinter = obj(st, '3'), da = hinter.find(o => o.open && o.content === 'hit'), micha = offen(st, '2');
+  return [...offen(st, '14'), ...(micha.length && !micha[0].free ? offen(st, 'x') : micha), ...(da ? [da].filter(o => !o.count) : hinter.filter(o => !o.open))];
+});
 const SITZ = { art: 'q-stuhl', ms: 2000, quiet: true, goal: true };
 const fruehstueck = {
   ...BASIS, id: 'm04-fruehstueck', name: 'Hildegards Osterfrühstück', place: 'Rütherschanze, Ostersonntag', theme: 'm04-schanze', solo: 'hildegard', timeMs: 420_000,
   objective: { type: 'do', label: 'Die Familie bis 10 Uhr an den Tisch setzen', art: 'q-stuhl' },
-  intro: 'Ostersonntag, kurz nach halb zehn. Um zehn gibt es Frühstück, und zwar für alle, sagt Hildegard. Am Tisch sitzt noch niemand: Christian schaut im Keller auf den Kurs, Micha zockt, Ramona zählt ihre Vorräte, und Viktor hat das Wort „Osterwasser“ gehört und sich versteckt. Hildegard holt sie einzeln ab und setzt jeden auf seinen Platz. Sie zählt mit.',
-  hint: 'Immer nur einen auf einmal: abholen, zum Tisch bringen, hinsetzen. Micha kommt erst, wenn die Sicherung aus dem Kasten im Flur ist. Viktor steckt in einem von vier Verstecken. Stefan nimmt jeden mit zu Kieser, den er in Hildegards Schlepptau sieht: Dann sitzt der wieder da, wo er vorher war. Die Türklingel lockt alle in Hörweite in die Diele.',
+  regie: fuehrung({ schritte: [{ fertig: st => !offen(st, 'cmvr').length, ziele: abholen, text: (st, z) => (z?.ch in HOLT ? HOLT[z.ch] : z ? `Hinsetzen: ${st.legend[z.ch].name} am Tisch` : 'Familie holen') }] }),
+  labels: [[6.5, 5.6, 'Küche'], [21.5, 5.6, 'Esszimmer'], [38.5, 5.6, 'Wohnzimmer'], [23, 1.6, 'Garten'], [25, 16.6, 'Flur'], [5.5, 20.6, 'Vorratskammer'], [17.5, 20.6, 'Keller'], [29.5, 20.6, 'Michas Zimmer'], [41, 20.6, 'Diele']],
+  intro: 'Ostersonntag, kurz nach halb zehn, und am Tisch sitzt noch niemand. Christian schaut auf den Kurs, Micha zockt, Ramona zählt ihre Vorräte. Viktor hat das Wort „Osterwasser“ gehört und sich versteckt.',
+  hint: 'Hol alle vier einzeln ab und setz sie an den Tisch, bevor es zehn ist.',
+  tipps: [
+    { id: 'einzeln', sagt: 'Immer nur einen auf einmal: abholen, zum Tisch bringen, hinsetzen.', wann: { ab: 1500 } },
+    { id: 'stefan', sagt: 'Stefan nimmt jeden mit zu Kieser, den er bei dir sieht. Dann sitzt der wieder da, wo er vorher war.', wann: { hand: ['christian', 'micha', 'viktor', 'ramona'] } },
+    { id: 'strom', sagt: 'Ohne Strom keine PS3: Mit der Sicherung in der Hand kommt Micha mit.', wann: { hand: 'sicherung' } },
+    { id: 'suchen', sagt: 'Viktor steckt hinter einem von vier Vorhängen. In einem anderen wohnt der Staubsauger.', wann: { nah: '3' } },
+    { id: 'klingel', sagt: 'Die Türklingel lockt alle in Hörweite in die Diele.', wann: { nah: 'g' } },
+  ],
   texts: {
     success: 'Zehn Uhr. Hildegard zählt durch: Christian, Micha, Viktor, Ramona. Vier. „Na also. Und jetzt wird gegessen, bis nichts mehr da ist.“ Christian fragt, ob man die Eier auch in Bitcoin bezahlen kann.',
     fail: 'Am Tisch fehlt noch jemand.',
@@ -109,15 +140,15 @@ const fruehstueck = {
     sicherung: { art: 'q-plug', label: 'Sicherung' },
   },
   legend: {
-    1: { art: 'q-pc', name: 'Christians Laptop im Keller', ms: 6000, quiet: true, n: 1, gives: 'christian', done: 'Christian kommt mit.', say: 'Junge, der Kurs läuft auch ohne dich. Das Frühstück nicht.' },
+    1: { art: A('q-fam-christian'), fertig: 'q-pc', name: 'Christian am Laptop', ms: 6000, quiet: true, n: 1, gives: 'christian', done: 'Christian kommt mit.', say: 'Junge, der Kurs läuft auch ohne dich. Das Frühstück nicht.' },
     x: { art: 'q-kasten', name: 'Sicherungskasten', ms: 2500, quiet: true, n: 1, gives: 'sicherung', done: 'Sicherung raus.', say: 'Michas Zimmer. Die dritte von links.' },
-    2: { art: 'q-ps3', name: 'Michas PS3', ms: 3000, quiet: true, n: 1, needs: 'sicherung', gives: 'micha', done: 'Micha kommt mit.', say: 'Stromausfall, Junge. Am Tisch gibt es Licht.' },
+    2: { art: A('q-fam-micha'), fertig: 'q-ps3', name: 'Micha an der PS3', ms: 3000, quiet: true, n: 1, needs: 'sicherung', gives: 'micha', done: 'Micha kommt mit.', say: 'Stromausfall, Junge. Am Tisch gibt es Licht.' },
     3: { art: A('q-vorhang'), name: 'Versteck', kind: 'search', hits: 1, traps: 1, n: 1, ms: 2500, quiet: true, tall: true, gives: 'viktor', done: 'Viktor! Komm da raus.', empty: 'Nur Staub.', trap: 'Der Staubsauger fällt raus!', trapMs: 4000, say: 'Das Osterwasser ist nur zum Trinken. Versprochen.' },
-    4: { art: A('q-mms'), name: 'Ramonas Vorrat', ms: 4000, quiet: true, n: 1, gives: 'ramona', done: 'Ramona kommt mit.', say: 'Die sind von 2019, die laufen nicht weg. Du schon. Komm.' },
-    c: { ...SITZ, name: 'Christians Platz', needs: 'christian', done: 'Christian sitzt!', say: 'Handy weg. Am Tisch gibt es keinen Kurs.' },
-    m: { ...SITZ, name: 'Michas Platz', needs: 'micha', done: 'Micha sitzt!', say: 'Der Controller bleibt oben.' },
-    v: { ...SITZ, name: 'Viktors Platz', needs: 'viktor', done: 'Viktor sitzt!', say: 'Am Fenster. Das bleibt gekippt.' },
-    r: { ...SITZ, name: 'Ramonas Platz', needs: 'ramona', done: 'Ramona sitzt!', say: 'Es gibt Brötchen. Die sind von heute.' },
+    4: { art: A('q-fam-ramona'), fertig: A('q-mms'), name: 'Ramona am Vorrat', ms: 4000, quiet: true, n: 1, gives: 'ramona', done: 'Ramona kommt mit.', say: 'Die sind von 2019, die laufen nicht weg. Du schon. Komm.' },
+    c: { ...SITZ, fertig: A('q-fam-christian'), name: 'Christians Platz', needs: 'christian', done: 'Christian sitzt!', say: 'Handy weg. Am Tisch gibt es keinen Kurs.' },
+    m: { ...SITZ, fertig: A('q-fam-micha'), name: 'Michas Platz', needs: 'micha', done: 'Micha sitzt!', say: 'Der Controller bleibt oben.' },
+    v: { ...SITZ, fertig: A('q-fam-viktor'), name: 'Viktors Platz', needs: 'viktor', done: 'Viktor sitzt!', say: 'Am Fenster. Das bleibt gekippt.' },
+    r: { ...SITZ, fertig: A('q-fam-ramona'), name: 'Ramonas Platz', needs: 'ramona', done: 'Ramona sitzt!', say: 'Es gibt Brötchen. Die sind von heute.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     g: { art: 'q-phone', name: 'Türklingel', ms: 1500, quiet: true, n: 99, cd: 25_000, fuse: { ms: 3000, r: 16, text: 'DING DONG!' }, done: 'Gleich klingelt es.', say: 'Sollen sie ruhig alle zur Tür rennen.' },
     u: { art: A('q-osterkorb'), name: 'Osterkörbchen', ms: 2000, quiet: true, done: 'Nachgezählt.', say: 'Fünf Körbchen. In Viktors liegt Seife. Wie jedes Jahr.' },
@@ -129,7 +160,7 @@ const fruehstueck = {
     variants: [{
       id: 'halbzehn', name: 'Kurz nach halb zehn', desc: 'Stefan läuft den Flur auf und ab und sucht jemanden für Kieser. Eine Tante steht schon in der Küche, die andere bewundert das Wohnzimmer.',
       enemies: [
-        { type: 'stefan', at: [4, 17], dir: 0, confiscate: true, patrol: [[4, 17, 3000], [44, 17, 3000]] },
+        { type: 'stefan', at: [4, 17], dir: 0, confiscate: true, patrol: [[4, 17, 7000], [44, 17, 7000]] },
         { type: 'tante', at: [8, 8], dir: 180, look: [180, 90, 0] },
         { type: 'tante', at: [33, 7], dir: 0, patrol: [[33, 7, 3000], [43, 12, 3000]] },
       ],
@@ -167,13 +198,44 @@ const bruch = () => {
   for (const [x, y] of HERDE) herd(P, x, y);
   return P;
 };
+// Ranger und Feuerwehr verwarnen dreimal (festgequatscht wie überall: opt.talks); danach ist jeder Blick ein Alarm und jeder Griff das Ende (fines)
+const streng = e => ENEMY_TYPES[e.type].catches === 'caught';
+const verwarnung = {
+  start(st) { st.regie = { mahnung: 0 }; },
+  gestellt(st, e) { if (streng(e)) st.regie.mahnung++; return false; },
+  schritt(st) { for (const e of st.enemies) if (streng(e)) e.opt = { ...e.opt, talks: st.regie.mahnung < 3 ? 3500 : null }; },
+};
+// Was jetzt dran ist: weglaufen, solange einer hinter euch her ist; heimfahren, sobald genug brennt (mit ein paar Bäumen Vorsprung vor
+// Hildegards Schlauch); sonst der nächste Brandherd, der noch nicht brennt und an dem gerade keiner steht
+const herdVon = o => HERDE.find(([x, y]) => o.x >= x && o.x <= x + 5 && o.y >= y && o.y <= y + 4);
+function zuendeln(st) {
+  const Z = st.regie, n = st.objective.done, jagd = st.enemies.some(e => e.state === 'alert' && st.units.some(u => !u.down && Math.hypot(e.x - u.x, e.y - u.y) < 12));
+  Z.lage = jagd ? 'jagd' : n >= (Z.lage === 'heim' ? 21 : 24) ? 'heim' : null;
+  if (Z.lage) return jeder(st, u => (st.pads.some(p => p.x === Math.floor(u.x) && p.y === Math.floor(u.y)) ? [] : platz(st, 'q-auto')));
+  const baeume = st.objs.filter(o => o.kind === 'tree'), brennt = new Set(baeume.filter(o => o.done).map(herdVon));
+  const frei = ([x, y]) => !st.enemies.some(e => Math.hypot(e.x - x - 3, e.y - y - 2) < 9);
+  const l = baeume.filter(o => !o.done && frei(herdVon(o))), neu = l.filter(o => !brennt.has(herdVon(o)));
+  return jeder(st, u => (neu.length ? neu : l).filter(o => !st.units.some(x => x !== u && x.busy?.obj === o.id)));
+}
 const osterfeuer = {
   ...BASIS, id: 'm04-osterfeuer', name: 'Osterfeuer XXL', place: 'Worringer Bruch, Ostern', theme: 'bruch', timeMs: 420_000, finish: null,
   fines: true, reinforce: 'm04-feuerwehr', exitLabel: 'Abhauen',
   fire: { spread: 6000, r: 2.6, boost: 0.4, boostR: 2.5, douse: true },
   objective: { type: 'ignite', min: 21, label: 'Den Bruch niederbrennen' },
-  intro: 'Letztes Mal waren es drei Bäume. Dieses Jahr gibt es das Osterfeuer XXL: Der ganze Worringer Bruch soll brennen, sagt Christian, das sei Tradition und außerdem gut für den Kurs. Sechs Brandherde stehen bereit. Das Feuer frisst sich von Baum zu Baum weiter, und alles, was beim Abhauen brennt, wird bezahlt. Angemeldet ist davon nichts.',
-  hint: 'Anzünden dauert 3 s. Ein brennender Baum steckt nach 6 s die Nachbarn an, Christians Dosenbier daneben macht es mehr als doppelt so schnell. Hildegard löscht mit dem Gartenschlauch hinter euch her, die Ranger löschen auch. Mindestens 21 Bäume müssen brennen, wenn ihr am Auto abhaut: je mehr, desto mehr Sats. Erwischt euch ein Ranger oder die Feuerwehr, kostet das 10.000 Sats. Der erste Alarm ruft die Feuerwehr.',
+  regie: fuehrung({ mit: verwarnung, schritte: [{ fertig: () => false, ziele: zuendeln, text: (st, z) => ({ jagd: 'Weglaufen! Alle zum Auto, unten links', heim: 'Es reicht! Zum Auto, dann „Abhauen“' }[st.regie.lage] || (z ? `Baum anzünden: ${wo(st, z)}${st.objective.done < 21 ? `, noch ${21 - st.objective.done}` : ''}` : st.time ? 'Kurz warten: An jedem Herd steht einer' : 'Bäume anzünden, bis 21 brennen')) }] }),
+  labels: [[29.5, 16, 'Furt'], [53.5, 29.4, 'Rangerstation'], [29.5, 31.4, 'Holzsteg'], [4, 33.4, 'Auto']],
+  intro: 'Letztes Mal waren es drei Bäume. Dieses Jahr soll der ganze Worringer Bruch brennen, sagt Christian, das sei Tradition und gut für den Kurs. Angemeldet ist davon nichts.',
+  hint: 'Zündet an, bis 21 Bäume brennen, und haut mit dem Auto ab. Dreimal wird verwarnt, danach kostet es 10.000 Sats.',
+  tipps: [
+    { id: 'springt', sagt: 'Das Feuer springt nach 6 s von selbst auf die Nachbarn über. Ein Baum je Brandherd reicht, dann weiter zum nächsten.', wann: { wenn: st => st.objective.done > 0 } },
+    { id: 'ranger', sagt: 'Ranger! Nicht in den Kegel laufen. Sie verwarnen dreimal, danach kostet es 10.000 Sats.', wann: { gegner: 'm04-ranger', r: 11 } },
+    { id: 'eins', sagt: 'Erste Verwarnung. Drei gibt es, dann wird es teuer.', wann: { wenn: st => st.regie?.mahnung === 1 } },
+    { id: 'zwei', sagt: 'Letzte Verwarnung! Ab jetzt rufen sie die Feuerwehr. Noch einmal erwischt, und es ist vorbei: 10.000 Sats.', wann: { wenn: st => st.regie?.mahnung === 3 } },
+    { id: 'schlauch', sagt: 'Hildegard löscht hinter euch her. Sie quatscht euch fest, aber sie verpetzt euch nicht.', wann: { gegner: 'm04-schlauch', r: 9 } },
+    { id: 'bier', sagt: 'Christians Dosenbier neben dem Feuer macht es mehr als doppelt so schnell.', wann: { wenn: st => st.objective.done > 0 && st.units.some(u => u.id === 'christian'), nach: 'springt' } },
+    { id: 'reicht', sagt: 'Mindestens 21 Bäume brennen. Ihr könnt abhauen. Je mehr beim Abhauen brennt, desto mehr Sats.', wann: { ziel: 21 } },
+    { id: 'alarm', sagt: 'Alarm! Die Feuerwehr kommt. Auch die greift zu.', wann: { wenn: st => st.alarm > 0 } },
+  ],
   texts: {
     success: 'Der Himmel über Worringen ist orange, man sieht es bis Hagen. Hildegard steht mit dem Gartenschlauch im Rauch und ruft: „Junge, das ist ein Naturschutzgebiet!“ Christian rechnet schon: plus 70 Prozent Flammenhöhe gegenüber dem Vorjahr.',
     fail: 'Der Bruch steht noch. Die Ranger machen Fotos für die Infotafel, Hildegard rollt den Schlauch auf.',
@@ -185,19 +247,18 @@ const osterfeuer = {
     id: 'bruch', name: 'Zwischen Altarm und Rangerstation', gate: [56, 2],
     map: bruch().rows(),
     variants: [{
-      id: 'osternacht', name: 'Osternacht', desc: 'Drei Ranger auf Streife: einer im Westen, einer an der Furt, einer dreht die große Runde am Ostufer. Hildegard ist mit dem Gartenschlauch am Westufer unterwegs und wartet nur darauf, dass etwas brennt.',
+      id: 'osternacht', name: 'Osternacht', desc: 'Drei Ranger auf Streife: einer am Westrand, einer am Holzsteg, einer dreht die große Runde am Ostufer. Hildegard ist mit dem Gartenschlauch am Westufer unterwegs und wartet nur darauf, dass etwas brennt.',
       enemies: [
-        { type: 'm04-ranger', at: [18, 9], dir: 180, patrol: [[18, 9, 2500, 180], [18, 14, 1500], [5, 14, 2500, 0]] },
-        { type: 'm04-ranger', at: [29, 16], dir: 180, look: [180, 90, 0] },
+        { type: 'm04-ranger', at: [2, 11], dir: 0, patrol: [[2, 11, 3000, 0], [2, 22, 3000, 0]] },
+        { type: 'm04-ranger', at: [29, 30], dir: 180, look: [180, 90, 0] },
         { type: 'm04-ranger', at: [36, 10], dir: 0, patrol: [[36, 10, 2500], [55, 10, 2500], [50, 26, 2500], [36, 36, 2500]] },
         { type: 'm04-schlauch', at: [20, 30], dir: 270, patrol: [[20, 30, 3000], [14, 16, 3000], [22, 9, 3000], [14, 16, 3000]] },
       ],
     }, {
-      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer steht am Hochsitz im Westen, einer läuft das Westufer ab, einer bewacht den Holzsteg, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
+      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer läuft das Westufer ab, einer bewacht den Holzsteg, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
       enemies: [
-        { type: 'm04-ranger', at: [12, 15], dir: 0, look: [0, 90, 180, 270] },
-        { type: 'm04-ranger', at: [22, 5], dir: 180, patrol: [[22, 5, 2000, 180], [22, 14, 2000, 180]] },
-        { type: 'm04-ranger', at: [33, 30], dir: 0, look: [0, 90, 270] },
+        { type: 'm04-ranger', at: [29, 30], dir: 0, look: [0, 90, 270] },
+        { type: 'm04-ranger', at: [24, 3], dir: 180, patrol: [[24, 3, 3000, 180], [24, 10, 2000, 180]] },
         { type: 'm04-ranger', at: [36, 20], dir: 0, patrol: [[36, 20, 2500], [56, 22, 2500], [56, 36, 2500], [36, 37, 2500]] },
         { type: 'm04-schlauch', at: [44, 10], dir: 90, patrol: [[44, 10, 3000], [44, 18, 3000], [35, 30, 3000], [44, 18, 3000]] },
       ],

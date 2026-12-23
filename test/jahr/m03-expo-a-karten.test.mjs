@@ -36,7 +36,7 @@ test('Rabino Expo A: acht Missionen mit festen Kennungen, je eine Karte mit zwei
   assert.deepEqual(IDS.map(id => `${M[id].layouts[0].map[0].length}x${M[id].layouts[0].map.length}`), ['40x26', '40x26', '44x28', '44x28', '40x26', '40x26', '44x28', '60x40']);
   for (const m of A.missions) {
     assert.ok(m.nofight && m.mirror === false && m.timeMs === null, `${m.id}: nofight, nie gespiegelt, keine Zeitgrenze`);
-    assert.ok(m.intro.length > 80 && m.hint.length > 80 && m.texts.success.length > 60 && m.texts.fail, `${m.id}: Texte`);
+    assert.ok(m.intro.length > 80 && m.intro.length <= 260 && m.hint.length > 40 && m.hint.length <= 130 && m.tipps.length >= 3 && m.texts.success.length > 60 && m.texts.fail, `${m.id}: Texte`);
     assert.equal(m.layouts.length, 1);
     assert.equal(m.layouts[0].variants.length, 2, `${m.id}: zwei Varianten`);
     for (const V of m.layouts[0].variants) assert.ok(V.name && V.desc.length > 40 && V.enemies.length >= 6, `${m.id}/${V.id}: Name, Beschreibung, mindestens sechs Figuren`);
@@ -47,10 +47,9 @@ test('Rabino Expo A: acht Missionen mit festen Kennungen, je eine Karte mit zwei
     if (m.key) assert.ok(Object.values(m.legend).some(Q => Q.gives === m.key), `${m.id}: der Schlüssel ${m.key} hat eine Quelle`);
     if (m.solo) assert.ok(RUETHER_BY_ID[m.solo]);
   }
-  // das Finale ist die große Karte: Verwarnungen mit Speicherpunkten, zurück zur Plattform statt Ende am Ziel
+  // das Finale ist die große Karte: kein Rauswurf, zurück zur Plattform statt Ende am Ziel
   const F = M['m03-masterclass'];
-  assert.deepEqual([F.strikes, F.finish, F.exitLabel], [3, undefined, 'Abgang']);
-  assert.ok(Object.values(F.legend).filter(D => D.cp).length >= 5, 'Speicherpunkte im Finale');
+  assert.deepEqual([F.strikes, F.finish, F.exitLabel], [undefined, undefined, 'Abgang']);
   for (const id of IDS.slice(0, 7)) assert.equal(M[id].finish, 'goal', `${id}: endet mit dem Ziel`);
 });
 

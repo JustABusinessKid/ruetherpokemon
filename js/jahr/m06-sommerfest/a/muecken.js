@@ -3,17 +3,32 @@
 // etwas langsamer). Nur im Umkreis von dreieinhalb Kacheln um Viktor haben alle Ruhe (avoids, siehe a/garten.js und stalkStep der
 // Engine). Fünf Fackeln aus dem Schuppen in die Halter stecken, bevor den Gästen die Geduld ausgeht (Ofen-Uhr als „Gäste“).
 // Belohnung dazu: die Event-Fähigkeit „Dunstglocke“ für Viktor (missionen.js).
-import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art, R, lotse } from './garten.js';
 
-const UHR = { ms: 60_000, add: 15_000, did: 'Fackel brennt!', labels: ['Gäste: entspannt', 'Gäste: kratzen sich', 'Gäste: schlagen um sich', 'Gäste: flüchten ins Haus!'] };
+const UHR = { ms: 75_000, add: 20_000, did: 'Fackel brennt!', labels: ['Gäste: entspannt', 'Gäste: kratzen sich', 'Gäste: schlagen um sich', 'Gäste: flüchten ins Haus!'] };
 const M = (at, start = 0) => ({ type: 'm06-muecke', at, dir: 0, start });
 
 export default {
   ...BASIS, id: 'm06-woche4', name: 'Mückenabwehr', theme: 'm06-abend', timeMs: null, finish: 'goal',
   oven: UHR,
   objective: { type: 'do', label: 'Fünf Fackeln aufstellen', art: art('q-fackel') },
-  intro: 'Abends am Teich hinter der Schanze stehen die Mücken in Wolken, und in acht Tagen sollen hier Gäste sitzen. Hildegard hat Gartenfackeln mit Zitronenöl besorgt, die im Schuppen liegen. Aufstellen müsste man sie, nur wird man dabei gefressen. Alle außer Viktor: Um ihn machen die Mücken einen Bogen von dreieinhalb Metern. Zum ersten Mal in der Familiengeschichte ist das für alle ein Vorteil.',
-  hint: 'Mücken wissen immer, wo ihr seid, und stechen jeden, den sie erreichen: Der steht dann kurz und kratzt sich. Nur wer nah bei Viktor steht, hat Ruhe, und an Viktor selbst gehen sie gar nicht. Holt die Fackeln aus dem Schuppen und steckt sie in die fünf Halter im Garten, jeder trägt eine. Stellt Viktor dorthin, wo gearbeitet wird. Oben läuft die Geduld der Gäste ab, jede brennende Fackel bringt Zeit zurück.',
+  ohneUhr: 'Beeilung',
+  intro: 'Abends stehen am Teich die Mücken in Wolken, und in acht Tagen sollen hier Gäste sitzen. Hildegard hat Gartenfackeln besorgt. Beim Aufstellen wird man gefressen. Alle, außer Viktor. Um den machen die Mücken einen Bogen.',
+  hint: 'Bleibt alle dicht bei Viktor. Tippt unten auf „Alle“ und geht zusammen: erst Fackeln holen, dann in die fünf Halter stecken.',
+  regie: lotse({
+    ziele: st => {
+      const offen = st.objs.filter(o => o.ch === 'h' && !o.count), tr = st.units.filter(u => u.thing === 'fackel');
+      // Wer schon eine Fackel hat, wartet an der Kiste nicht: Die ganze Gruppe nimmt auf einmal (fertig, unten)
+      return (tr.length ? offen : st.objs.filter(o => o.ch === 'f')).map(o => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, alle: true, text: tr.length ? 'Alle zusammen: Fackel aufstellen' : 'Alle zusammen: Fackeln holen, Schuppen' }));
+    },
+    mit: { fertig: (st, u, o) => { if (o.ch === 'f') for (const x of st.units) if (!x.down && !x.thing && Math.hypot(x.x - o.x - 0.5, x.y - o.y - 0.5) < 5) { x.thing = 'fackel'; x.thingFrom = o.id; } } },
+  }),
+  tipps: [
+    R('alle', 'Unten „Alle“ antippen, dann das Ziel. So bleiben alle im Dunstkreis von Viktor.', { ab: 1200 }),
+    R('kiste', 'Wer an der Kiste steht, nimmt gleich eine Fackel mit. Zu dritt sind das drei.', { hand: 'fackel' }),
+    R('uhr', 'Oben läuft die Geduld der Gäste ab. Jede brennende Fackel bringt Zeit zurück.', { ab: 14_000 }),
+    R('stich', 'Gestochen! Nur drei Schritte um Viktor herum ist Ruhe. Zusammenbleiben.', { erwischt: 1 }),
+  ],
   texts: {
     success: 'Fünf Fackeln brennen, der Garten riecht nach Zitrone und ein bisschen nach Viktor. Die Mücken ziehen zum Nachbarn um. Hildegard stellt Viktor einen Stuhl mitten auf die Festwiese: „Da bleibst du sitzen bis zum Dreißigsten.“',
     fail: 'Die Mücken haben gewonnen.',
@@ -43,7 +58,7 @@ export default {
       enemies: [M([12, 19]), M([27, 27], 4000), M([40, 26], 8000), M([8, 3], 12_000), M([3, 26], 16_000)],
     }, {
       id: 'schwuel', name: 'Schwül vor dem Regen', desc: 'Sieben Mücken, und alle sind schon wach. Dafür haben die Gäste heute mehr Geduld: Es gibt Bowle.',
-      over: { oven: { ...UHR, ms: 70_000 } },
+      over: { oven: { ...UHR, ms: 85_000 } },
       enemies: [M([12, 19]), M([16, 23]), M([27, 27]), M([40, 26], 3000), M([8, 3], 6000), M([3, 26], 9000), M([40, 9], 12_000)],
     }],
   }],

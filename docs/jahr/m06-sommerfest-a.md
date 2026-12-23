@@ -30,8 +30,8 @@ ihre Sachen hinein; ab Woche 2 stehen an Stelle der acht Obstbäume verkohlte St
 | 6 „Das Planschbecken“ (8.6.) | `a/planschbecken.js`, `m06-woche2` | Micha allein. PS3-Lüfter in zwei Kartons suchen (einer ist die Falle), drei Luftkammern pumpen (laut). Viktor ist Wettläufer zum Beckenrand; die Familie hält ihn je Sichtung 3 s auf. Micha schließt die zwei Gartentore (`closable`), dann muss Viktor außen herum. Varianten „Viktor hat Hitzefrei“ (Kartons in der Küche), „Die Kartons sind noch im Auto“. |
 | 7 „Die Rubberts kommen“ (15.6.) | `a/rubberts.js`, `m06-woche3` | 1 bis 3 Rüther. Teller-Mechanik: acht Portionen Fisch, Ablage auf Grill, Kompost, Kühltruhe, Biotonne, Nachbars Katze; gesehen = Nachschlag, über 14 gescheitert. Mutter Rubbert schaut die Tafel entlang und im Takt zum Grill. Ramona packt eine Portion ein. Varianten „Kaffeetafel“, „Gartenführung“. |
 | 8 „Mückenabwehr“ (22.6.) | `a/muecken.js`, `m06-woche4` | Viktor, Hildegard, Ramona. Mücken (`m06-muecke`) jagen jeden außer Viktor und lassen in Ruhe, wer höchstens 3,5 Kacheln neben ihm steht. Fünf Fackeln aus dem Schuppen in die Halter, Uhr „Gäste“. Varianten „In der Dämmerung“ (5 Mücken), „Schwül vor dem Regen“ (7). Belohnung dazu: Event-Fähigkeit „Dunstglocke“ (`m06-dunst`). |
-| 9 „Gewitter“ (26.6.) | `a/gewitter.js`, `m06-gewitter` | 2 bis 3 aus Christian, Micha, Viktor. Uhr „Pavillon“ (45 s, ein Bein halten +20 s, 15 s Pause je Bein), fünf Stücke Lichterkette in die Küche. Ramona nimmt die Kette ab und drückt die M&M-Schüssel in den Arm. Böen als Zone im Takt. Varianten „Wolkenbruch“, „Stromausfall“ (dunkel). |
-| 10 Finale „Das Sommerfest“ (30.6.) | `a/finale.js`, `m06-finale` | Alle fünf (`units: 5`). Sechs Stationen (Pavillon, Grill, Planschbecken, Bierwagen, Lichterkette, DJ-Pult), Uhr „Gäste“, danach alle zur Raketenkiste und „Feuerwerk zünden“. Vater Rubbert besetzt den Grill bis zur Essensglocke, Mutter Rubbert, Stefan, Tante, Nachbar; Moshe (ungeladen) verkauft für 499 Sats je Gespräch. Varianten „Der Abend beginnt“, „Volles Haus“. Skaliert: je Bauplan 10 s mehr Geduld (90 bis 150 s). |
+| 9 „Gewitter“ (26.6.) | `a/gewitter.js`, `m06-gewitter` | 2 bis 3 aus Christian, Micha, Viktor. Uhr „Pavillon“ (60 s, ein Bein halten +20 s, 15 s Pause je Bein), fünf Stücke Lichterkette in die Küche. Ramona nimmt die Kette ab und drückt die M&M-Schüssel in den Arm. Böen als Zone im Takt. Varianten „Wolkenbruch“, „Stromausfall“ (dunkel). |
+| 10 Finale „Das Sommerfest“ (30.6.) | `a/finale.js`, `m06-finale` | Alle fünf (`units: 5`). Sechs Stationen (Pavillon, Grill, Planschbecken, Bierwagen, Lichterkette, DJ-Pult), Uhr „Gäste“, danach alle zur Raketenkiste und „Feuerwerk zünden“. Vater Rubbert besetzt den Grill bis zur Essensglocke, Mutter Rubbert, Stefan, Tante, Nachbar; Moshe (ungeladen) verkauft für 499 Sats je Gespräch. Varianten „Der Abend beginnt“, „Volles Haus“. Skaliert: je Bauplan 10 s mehr Geduld (120 bis 180 s). |
 | 1 Rahmen, Kapitel, Termine, Belohnungen | `missionen.js`, Event `m06-sommerfest` | Kapitel „Die Vorbereitung“ (vier Wochen, Belohnung epischer Rüther `sommerfest`) und „Das Fest“ (Gewitter und Finale, 6.000 Sats und 3 Super-Münzen); Abschluss: legendärer Rüther nach Wahl `sommerfest`. Wochen 4.000 Sats, Gewitter 6.000, Finale 12.000. Nichts ist gesperrt: Was sein Datum erreicht hat, ist spielbar. |
 | Schauplätze, Kachelmaler | `a/garten.js`, `m06-schanze`, `m06-abend`, `m06-gewitter` | Rasen, Backsteinhaus, eigene Maler für Dielen, Schuppenboden, Terrassendeck, Bierbank, Sonnenschirm, Baumstumpf. Kulissen `art/jahr/m06-sommerfest/a/bg-*.png`. |
 | Gegnertypen | `a/garten.js` | `m06-hildegard` (echtes Gesicht, löscht), `m06-nachbar` (Bild `q-camper`, löscht), `m06-muecke` (gezeichnet). Dazu vorhandene: `hildegard`, `christian`, `ramona`, `viktor`, `stefan`, `mutter-rubbert`, `vater-rubbert`, `moshe`, `tante`, `dackel`. |
@@ -53,7 +53,7 @@ Tests: `test/jahr/m06-sommerfest-a-karten.test.mjs` (Karten-Prüfung aller Varia
   einen Eingriff in `js/quest/view.js` gebraucht; das habe ich gelassen.
 - **Rasensprenger** in der Grillkohle (im Plan nicht genannt): sonst gewinnt, wer alle acht Bäume der Reihe nach von Hand anzündet,
   und Feuer, Dosenbier und Hildegard spielen keine Rolle.
-- **Planschbecken als Wettlauf mit Gartentoren.** Startzeiten Viktors 22 s bzw. 28 s: Mit geschlossenen Toren gewinnt der Test-Bot
+- **Planschbecken als Wettlauf mit Gartentoren.** Viktor läuft 2 s nach der ersten vollen Kammer los (vorher feste Startzeiten): Mit geschlossenen Toren gewinnt der Test-Bot
   mit 7 bis 11 s Vorsprung. Ohne Tore ist Viktor 12 s früher da (11 statt 23 s Laufzeit): Der Bot verliert dann, wenn der Lüfter
   erst im zweiten Karton steckt; steckt er im ersten, kann es ohne Tore knapp reichen.
 - **Fischplatte:** 8 Portionen, Grenze 14, Ramona nimmt eine mit.
@@ -80,7 +80,7 @@ Tests: `test/jahr/m06-sommerfest-a-karten.test.mjs` (Karten-Prüfung aller Varia
 1. `date=2027-05-31T12:00`: kein Banner, kein Event.
 2. `date=2027-06-01T12:00`: nur „Grillkohle“. Starten: Christian in der Einfahrt, Rasensprenger zeigen im Takt einen blauen Kreis,
    Leiste „Nass“, Bäume brennen mit Flammen, Hildegard läuft mit Spruch zum Feuer.
-3. `date=2027-06-08T12:00`: „Das Planschbecken“. Gartentor in der rechten Hecke antippen (schließt), Viktor läuft nach 22 s los und
+3. `date=2027-06-08T12:00`: „Das Planschbecken“. Gartentor in der rechten Hecke antippen (schließt), Viktor läuft nach der ersten Kammer los und
    wird mit Sprechblase aufgehalten. Kammer pumpen zeigt Lärmringe.
 4. `date=2027-06-15T12:00`: „Die Rubberts kommen“. Team-Wahl bis 3, Zähler der Portionen oben, „Nachschlag! +1 Portion“ beim Erwischtwerden.
 5. `date=2027-06-22T12:00`: „Mückenabwehr“ (dunkleres Grün, Lichterkette am Haus). Mücken bleiben auf Abstand zu Viktor; ein Stich
@@ -95,9 +95,24 @@ Tests: `test/jahr/m06-sommerfest-a-karten.test.mjs` (Karten-Prüfung aller Varia
 - Nichts im Browser (keine Browser-Werkzeuge, wie im Auftrag). Die Karten habe ich mit einem Wegwerf-Skript über das echte
   `paintMap` in ein Bild gerendert und angesehen (statische Kacheln, Objekte, Figuren, Sichtkegel), nicht in der echten Ansicht.
 - Schwierigkeit für Menschen: Die Bots spielen den gedachten Weg ohne Bedenkzeit. Knapp sein können das Planschbecken (Vorsprung
-  7 bis 11 s) und das Finale ohne Baupläne (90 s Grundzeit, der Bot braucht rund 60 s).
+  7 bis 11 s) und das Finale ohne Baupläne (120 s Grundzeit, der Bot braucht rund 60 s).
 - Fünf Rüther in der Ansicht (Auswahl, Befehle) im Finale.
 - Die Feuerwerks-Show nach dem Finale und die Variante `sommerfest` an den Belohnungen (beides B).
 - `sw.js` ist nicht neu erzeugt (entsteht beim Zusammenführen).
 - `test/jahr/rahmen.test.mjs` „Ordner: …“ schlägt schon ohne meine Änderungen fehl: `docs/jahr/auftrag-monat.md` (aus Commit
   77440c2) passt nicht auf das Dateimuster des Tests.
+
+## Umbau „verständlich ohne Vorwissen“
+
+- Alle Missionen: `regie: lotse({…})` in `a/garten.js` (gleicher Helfer wie `m05-mai/a/bau.js`), kurze Briefings, Regeln als `tipps`, `ohneUhr`.
+- Grillkohle: Die Spur zeigt nur trockene Bäume, erst die Paare, in denen noch keiner brennt. Nach jedem Löschen bemerkt 25 s lang niemand den
+  nächsten Baum („Schlauch entwirren“), und der Nachbarbaum steckt den gelöschten wieder an. Vorher konnte es endlos hin und her gehen.
+- Planschbecken: Viktor wartet auf Luft (`opt.start` wird erst gesetzt, wenn die erste Kammer voll ist), Leiste „Viktor: noch n m“, die Führung lässt erst
+  die zwei Tore schließen. Kammern 6 statt 5 s, damit es ohne Tore weiter nicht reicht.
+- Rubberts: Alle sehen nur, wer Fisch trägt (`nurSachen: ['fisch']`). Schrittzeile sagt „kurz warten“ und „Jetzt!“, Leiste „Platte: noch n · Nachschlag n von 6“,
+  Ablagen neben einem Rubbert werden nicht vorgeschlagen.
+- Mückenabwehr: Führung für alle zusammen, an der Kiste nimmt jeder in fünf Kacheln Umkreis eine Fackel. Uhr 75 s (85 s), +20 s.
+- Gewitter: Unter 25 s Restzeit zeigt die Führung auf ein Bein des Pavillons, sonst auf die Kette.
+- Finale: Läuft alles, beachtet keiner mehr die Rüther, und die Führung schickt alle zusammen auf eine freie Stelle der Raketenkiste. Uhr 120 s, Pavillon und Becken 4 s, Mutter Rubbert steht, eine Tante weniger. Steht Vater Rubbert am Grill, kommt zuerst die Glocke.
+- Test: `spieleNachAnzeige` je Mission, Variante und Besetzung mit Obergrenzen (`NACH` in `m06-sommerfest-a-durchlauf.test.mjs`).
+- Kopfzeile: `ohneUhr` kurz halten („Beeilung“, „Sturm!“). Mit „Die Gäste warten“ blieben der Schrittzeile bei 375 px nur 117 px, sie wurde abgeschnitten.

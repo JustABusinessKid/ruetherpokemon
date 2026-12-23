@@ -202,15 +202,15 @@ test('Das Lager in Zypern: Ramona kauft eine beklebte Palette weg (zurückgesetz
   for (const v of EVENT_BY_ID['m03-zypern'].layouts[0].variants) assert.equal(v.enemies.filter(e => e.type === 'ramona' && e.resets === 'p').length, 1);
 });
 
-test('Paketflut: die Lichtschranke am Haupttor piept nur, wenn sich jemand bewegt, während sie an ist; das Paket landet wieder am Auto', () => {
+test('Paketflut: die Lichtschranke am Rolltor piept nur, wenn sich jemand bewegt, während sie an ist; das Paket landet wieder am Auto', () => {
   const st = start('m03-paketflut', ['ramona']), u = st.units[0], s = objs(st, 's')[0], log = {};
   safe(st);
-  jump(u, 10, 19); // direkt hinter dem Haupttor, im Kreis der Schranke
+  jump(u, 23, 19); // direkt hinter dem Rolltor, im Kreis der Schranke
   const ev = [];
   for (let t = 0; t < 12_000; t += T) ev.push(...tick(st, T, []));
   assert.ok(ev.some(e => e.type === 'zone' && e.on) && !ev.some(e => e.type === 'zoneHit'), 'wer steht, löst nichts aus');
   const ev2 = [];
-  for (let t = 0; t < 12_000 && !ev2.some(e => e.type === 'zoneHit'); t += T) ev2.push(...tick(st, T, idle(u) ? [{ type: 'move', unit: 0, to: { x: u.x < 10 ? 11.5 : 8.5, y: 18.5 } }] : []));
+  for (let t = 0; t < 12_000 && !ev2.some(e => e.type === 'zoneHit'); t += T) ev2.push(...tick(st, T, idle(u) ? [{ type: 'move', unit: 0, to: { x: u.x < 23.6 ? 25.5 : 22.5, y: 18.5 } }] : []));
   const hit = ev2.find(e => e.type === 'zoneHit');
   assert.deepEqual([hit.obj, hit.text], [s.id, 'PIEP! PIEP!']);
   assert.ok(ev2.some(e => e.type === 'noise' && e.kind === 'sensor'));
@@ -284,7 +284,7 @@ test('Hinter der Kulisse: jede Stütze fällt mit Krach und lockt die Umstehende
   assert.deepEqual([b.paused, b.videos], [null, 0]);
 });
 
-test('Finale: die Bühne ist nur über den Aufgang mit Pass erreichbar; nach der Durchsage laufen alle vier Gurus zum Ausgang; drei Verwarnungen werfen zum Speicherpunkt', () => {
+test('Finale: die Bühne ist nur über den Aufgang mit Pass erreichbar; nach der Durchsage laufen alle vier Gurus zum Ausgang', () => {
   const st = start('m03-masterclass', ['ramona']), u = st.units[0], log = {};
   safe(st);
   assert.equal(tick(st, T, [{ type: 'interact', unit: 0, obj: objs(st, 'm')[0].id }]).find(e => e.type === 'fail').reason, 'path', 'ohne Pass kein Weg auf die Bühne');
@@ -292,7 +292,6 @@ test('Finale: die Bühne ist nur über den Aufgang mit Pass erreichbar; nach der
   assert.deepEqual(gurus.map(e => e.type).sort(), ['m03-bot-guru', 'm03-drop-guru', 'm03-lambo-guru', 'moshe']);
   goal(st, 0, objs(st, 'b')[0], log);
   assert.equal(u.thing, 'pass');
-  assert.ok(st.cp, 'der Beamer ist ein Speicherpunkt');
   unlock(st, 0, log);
   const ev = [];
   const mic = objs(st, 'm')[0];
@@ -302,16 +301,5 @@ test('Finale: die Bühne ist nur über den Aufgang mit Pass erreichbar; nach der
   for (let t = 0; t < 45_000 && !gurus.every(e => e.gone); t += T) tick(st, T, []);
   assert.ok(gurus.every(e => e.gone), 'alle vier sind zum Ausgang hinaus');
   assert.equal(st.over, false, 'das Ziel ist erst mit allen fünf Schritten erfüllt');
-  // drei Verwarnungen: zurück zum Speicherpunkt, Erledigtes bleibt
-  u.immuneUntil = 0;
-  const cp = { ...st.cp }, closer = st.enemies.find(e => e.type === 'm03-crew');
-  for (let n = 0; n < 6 && !st.thrown; n++) {
-    jump(u, Math.floor(closer.x) + 1, Math.floor(closer.y)); closer.dir = 0; closer.calmUntil = 0; u.immuneUntil = 0;
-    const n0 = st.caught;
-    for (let t = 0; t < 6000 && st.caught === n0; t += T) tick(st, T, []);
-    for (let t = 0; t < 12_000 && u.held; t += T) tick(st, T, []);
-  }
-  assert.equal(st.thrown, 1);
-  assert.ok(Math.hypot(u.x - cp.x, u.y - cp.y) < 0.01, 'nicht am Speicherpunkt');
   assert.deepEqual([objs(st, 'b')[0].count, mic.count], [1, 1]);
 });

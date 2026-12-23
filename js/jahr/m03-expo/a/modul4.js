@@ -1,5 +1,6 @@
 // Rabino Expo, Modul 4 (ab 22.3.2027): Moshe selbst. Mission „Hinter der Kulisse“ und das Finale „Masterclass sprengen“ (25.3.).
-import { plan, BASIS, A } from './karte.js';
+import { plan, BASIS, A, obj, offen, jeder, tragen, platz } from './karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
 import { MOSHE } from './figuren.js';
 
 // ---------- Hinter der Kulisse (44×28, bis zu drei Rüther) ----------
@@ -11,8 +12,19 @@ const kulisse = {
   ...BASIS, id: 'm03-kulisse', name: 'Hinter der Kulisse', place: 'Moshes Studio', theme: 'm03-studio', finish: 'goal',
   takt: { a: 12000, b: 8000, at: [22, 17], label: 'Kamera läuft' },
   objective: { type: 'do', label: 'Drei Stützen der Kulisse umstoßen', art: A('q-stuetze') },
-  intro: 'Modul 4: „Leben wie in Dubai“. Moshe sendet live aus seiner Villa: weiße Wände, Palme, Pool. Die Villa ist aus Sperrholz und wird von hinten von drei Stützen gehalten. Stoßt alle drei um. Was dahinter steht, sollen die Teilnehmer ruhig sehen.',
-  hint: 'Die Stützen sind verschraubt: Auf dem Werkzeugwagen der Crew rechts am Set liegen Brecheisen, wer eins hat, behält es. Die Stützen stehen hinter der Kulisse. Dorthin führen die Bühnentür in der Mitte und die beiden Enden der Kulisse. Jede Stütze fällt mit Krach, danach kommt alles in Hörweite nachsehen: also weg da. Solange die Kamera läuft, schaut die Crew aufs Set. Die Regieklappe lockt alle in Hörweite vor die Kamera.',
+  regie: fuehrung({ schritte: [{
+    fertig: st => !offen(st, 'suv').length, ziele: st => tragen(st, 'brecheisen', obj(st, 'w'), offen(st, 'suv'), offen(st, 'suv').length),
+    text: (st, z) => (z && z.ch !== 'w' ? `Umstoßen: ${st.legend[z.ch].name} hinter der Kulisse` : 'Brecheisen holen: Werkzeugwagen, rechts'),
+  }] }),
+  labels: [[22.5, 13.6, 'Bühnentür'], [22.5, 5.6, 'Lagerhalle'], [22.5, 19.4, 'Set']],
+  intro: 'Modul 4: „Leben wie in Dubai“. Moshe sendet live aus seiner Villa: weiße Wände, Palme, Pool. Die Villa ist aus Sperrholz, und hinten halten sie drei Stützen.',
+  hint: 'Holt ein Brecheisen und stoßt hinter der Kulisse alle drei Stützen um.',
+  tipps: [
+    { id: 'eisen', sagt: 'Das Brecheisen behältst du. Hinter die Kulisse geht es durch die Bühnentür in der Mitte oder außen herum.', wann: { getan: 'w' } },
+    { id: 'krach', sagt: 'Das hat jeder gehört. Weg da, bis sie fertig nachgesehen haben.', wann: { getan: 'suv' } },
+    { id: 'kamera', sagt: 'Solange oben „Kamera läuft“ steht, schaut die Crew aufs Set und sieht euch nicht.', wann: { wenn: st => st.taktB }, variante: 'dreh' },
+    { id: 'klappe', sagt: 'Die Regieklappe lockt alle in Hörweite vor die Kamera.', wann: { nah: 'r', r: 5 } },
+  ],
   texts: {
     success: 'Die Villa kippt langsam nach vorn und bleibt auf der Palme liegen. Dahinter: Regale bis zur Decke, Paletten, ein Gabelstapler. Die Lagerhalle in Zypern. Der Stream läuft noch. Moshe sagt: „Das ist mein zweites Wohnzimmer.“',
     fail: 'Die Kulisse steht. Moshe sendet weiter aus Dubai.',
@@ -76,17 +88,35 @@ const kulisse = {
 // Alle vier Gurus stehen auf der Bühne. Fünf Schritte: Lambo-Schlüssel beim Verleih einwerfen, Bestellungen des Dropshipping-Gurus
 // stornieren, dem Bot das Kabel ziehen, den Beamer mit dem Stick aus Moshes Garderobe umstellen (gibt den Bühnenpass) und zuletzt
 // ans Saalmikrofon (Bühnenaufgang L hinter der Bühne, nur mit Pass). Nach der Durchsage laufen die vier zum Ausgang (clears).
-// Drei Verwarnungen = zurück zum letzten Speicherpunkt (cp).
+// Kein Rauswurf: Wer erwischt wird, verliert höchstens, was er trägt, und holt es an derselben Stelle neu.
+// Moshes Anzüge: alle, bis der Stick da ist; abgenommen steckt er wieder in demselben
+const garderobe = st => { const l = obj(st, 'c'), da = l.filter(o => o.open && o.content === 'hit'); return da.length ? da.filter(o => !o.count) : l.filter(o => !o.open); };
+const aufgang = st => st.doors.filter(d => d.locked).map(d => ({ x: d.x, y: d.y, tuer: d.id }));
 const finale = {
-  ...BASIS, id: 'm03-masterclass', name: 'Masterclass sprengen', place: 'Rabino Expo, großer Saal', theme: 'm03-finale', strikes: 3, key: 'pass', exitLabel: 'Abgang',
+  ...BASIS, id: 'm03-masterclass', name: 'Masterclass sprengen', place: 'Rabino Expo, großer Saal', theme: 'm03-finale', key: 'pass', exitLabel: 'Abgang',
   takt: { a: 14000, b: 7000, at: [30, 10], label: 'Applaus' },
   objective: { type: 'do', label: 'Die Masterclass sprengen', art: 'q-mikro' },
-  intro: 'Das große Finale der Masterclass: Alle vier Gurus stehen auf der Bühne, im Saal sitzen die Teilnehmer mit gezücktem Stift, und heute gibt es das Diamant-Paket. Sprengt die Veranstaltung: Lambo zurück zum Verleih, Bestellungen storniert, Bot aus, die Lagerhalle auf die Leinwand. Und dann ans Mikrofon.',
-  hint: 'Der Schlüssel steckt im Lambo im Foyer, die Rückgabe-Box hängt hinter der Bühne. Das Bestell-Terminal steht links neben der Bühne, der Bot rechts in der Technik. Der Beamer in der Regie braucht den Stick aus Moshes Garderobe (hinter der Bühne, suchen) und gibt den Bühnenpass für den Aufgang hinter der Bühne. Closer nehmen ab, was ihr tragt. Beim Applaus schauen Closer und Publikum zur Bühne. Drei Verwarnungen: zurück zum letzten Speicherpunkt.',
+  regie: fuehrung({ tarnung: { ab: 5, typen: ['m03-closer', 'm03-teilnehmer', 'm03-crew', 'm03-lagerist', 'm03-trader', 'security'], text: 'Jetzt schaut keiner mehr auf euch. Alle wollen ihr Geld zurück.' }, schritte: [
+    { fertig: st => !offen(st, 'v').length, ziele: st => tragen(st, 'schluessel', obj(st, 'a'), obj(st, 'v')), text: (st, z) => (z?.ch === 'v' ? 'Einwerfen: Rückgabe-Box, oben rechts' : 'Schlüssel abziehen: Lambo im Foyer') },
+    { ch: 'k', text: 'Bot-Kabel ziehen: Technik, rechts' },
+    { ch: 'p', text: (st, z) => (z?.x > 30 ? 'Alles stornieren: Terminal, oben Mitte' : 'Alles stornieren: Terminal, links') },
+    { fertig: st => !offen(st, 'b').length, ziele: st => tragen(st, 'stick', garderobe(st), obj(st, 'b')), text: (st, z) => (z?.ch === 'b' ? 'Stick einstecken: Beamer, Saal unten' : 'Stick suchen: Moshes Anzüge, oben links') },
+    { fertig: st => !st.doors.some(d => d.locked), ziele: st => tragen(st, 'pass', offen(st, 'b'), aufgang(st)), text: (st, z) => (z?.ch === 'b' ? 'Bühnenpass holen: Beamer, Saal unten' : 'Mit dem Pass: Aufgang hinter der Bühne') },
+    { ch: 'm', text: 'Durchsage machen: Mikrofon, Bühne' },
+    { fertig: () => false, ziele: st => jeder(st, u => (st.pads.some(p => p.x === Math.floor(u.x) && p.y === Math.floor(u.y)) ? [] : platz(st, 'q-mikro'))), text: 'Raus: Foyer unten links, dann „Abgang“' },
+  ] }),
+  labels: [[30, 4.4, 'Hinter der Bühne'], [10, 5.4, 'Garderobe'], [50, 11, 'Technik'], [30, 14.6, 'Saal'], [30, 36.6, 'Foyer']],
+  intro: 'Alle vier Gurus stehen auf der Bühne, im Saal sitzen die Teilnehmer mit gezücktem Stift. Heute gibt es das Diamant-Paket, und vor allem gibt es Ärger.',
+  hint: 'Nehmt den Gurus eins nach dem anderen weg und geht dann ans Mikrofon.',
+  tipps: [
+    { id: 'closer', sagt: 'Closer nehmen ab, was ihr tragt. Es liegt dann wieder da, wo ihr es geholt habt.', wann: { hand: true } },
+    { id: 'applaus', sagt: 'Applaus: Jetzt schauen Closer und Publikum zur Bühne.', wann: { wenn: st => st.taktB } },
+    { id: 'knopf', sagt: 'Der Applaus-Knopf lockt alle in Hörweite hierher.', wann: { nah: 'g' } },
+    { id: 'pass', sagt: 'Der Bühnenpass öffnet den Aufgang hinter der Bühne.', wann: { hand: 'pass' } },
+  ],
   texts: {
     success: 'Auf der Leinwand steht die Lagerhalle in Zypern, im Saal ist es sehr still. Dann fragt jemand nach seinem Geld. Der Lambo-Guru sucht seinen Schlüssel, der Dropshipping-Guru seine Bestellungen, der Bot-Guru eine Steckdose. Moshe sucht nichts: Er hat den Koffer in der Hand und rennt zum Flughafen. Die Anzeige läuft weiter: „Nächste Masterclass im April.“',
     fail: 'Die Masterclass läuft weiter. Nur noch zwölf Plätze.',
-    thrown: 'Zwei Closer begleiten euch hinaus. „Kommen Sie wieder, wenn Sie bereit für Reichtum sind.“',
   },
   lines: { moshe: MOSHE },
   things: {
@@ -94,11 +124,11 @@ const finale = {
   },
   legend: {
     a: { art: A('q-lambo'), name: 'Der Lambo im Foyer', ms: 2500, quiet: true, gives: 'schluessel', done: 'Schlüssel abgezogen.', say: 'Am Anhänger steht die Nummer vom Verleih.' },
-    v: { art: A('q-box'), name: 'Rückgabe-Box des Autoverleihs', ms: 3000, quiet: true, needs: 'schluessel', goal: true, cp: true, done: 'Lambo zurückgegeben!', say: 'Klack. Der Wagen ist ab jetzt wieder ein Mietwagen.' },
-    p: { art: 'q-pc', name: 'Bestell-Terminal', ms: 5000, quiet: true, goal: true, cp: true, done: 'Alles storniert!', say: 'Rückgabe ausgeschlossen. Storno haben sie vergessen.' },
-    k: { art: A('q-server'), name: 'Kabel am Bot', ms: 4000, goal: true, cp: true, tall: true, done: 'Gezogen!', say: 'Letzte Order: alles auf einmal. Die geht nicht mehr raus.' },
-    c: { art: A('q-garderobe'), name: 'Moshes Garderobe', kind: 'search', hits: 1, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'stick', cp: true, done: 'Ein Stick!', empty: 'Nur Anzüge. Alle gleich.', trap: 'Ein Stapel Investment-Codes kippt!', trapMs: 5000, say: 'Beschriftet mit „Zypern, privat“.' },
-    b: { art: A('q-beamer'), name: 'Beamer in der Regie', ms: 5000, quiet: true, needs: 'stick', goal: true, gives: 'pass', cp: true, done: 'Die Lagerhalle ist auf der Leinwand!', say: 'Regale statt Villa. Und am Pult liegt ein Bühnenpass.' },
+    v: { art: A('q-box'), name: 'Rückgabe-Box des Autoverleihs', ms: 3000, quiet: true, needs: 'schluessel', goal: true, done: 'Lambo zurückgegeben!', say: 'Klack. Der Wagen ist ab jetzt wieder ein Mietwagen.' },
+    p: { art: 'q-pc', name: 'Bestell-Terminal', ms: 5000, quiet: true, goal: true, done: 'Alles storniert!', say: 'Rückgabe ausgeschlossen. Storno haben sie vergessen.' },
+    k: { art: A('q-server'), name: 'Kabel am Bot', ms: 4000, goal: true, tall: true, done: 'Gezogen!', say: 'Letzte Order: alles auf einmal. Die geht nicht mehr raus.' },
+    c: { art: A('q-garderobe'), name: 'Moshes Garderobe', kind: 'search', hits: 1, traps: 2, n: 1, ms: 2500, quiet: true, gives: 'stick', done: 'Ein Stick!', empty: 'Nur Anzüge. Alle gleich.', trap: 'Ein Stapel Investment-Codes kippt!', trapMs: 5000, say: 'Beschriftet mit „Zypern, privat“.' },
+    b: { art: A('q-beamer'), name: 'Beamer in der Regie', ms: 5000, quiet: true, needs: 'stick', goal: true, gives: 'pass', done: 'Die Lagerhalle ist auf der Leinwand!', say: 'Regale statt Villa. Und am Pult liegt ein Bühnenpass.' },
     m: { art: 'q-mikro', name: 'Saalmikrofon', ms: 4000, quiet: true, goal: true, clears: true, clearSay: 'Mein Flug geht!', done: 'Durchsage!', say: 'Liebe Teilnehmer: Schaut mal auf die Leinwand. Und dann auf eure Verträge.' },
     x: { art: A('q-rampe'), name: 'Bühnenkante', n: 0 },
     // Ablenkung und Fundstücke
@@ -140,32 +170,32 @@ const finale = {
         { type: 'm03-teilnehmer', at: [40, 21], dir: 270, takt: true, look: [270, 225] },
         { type: 'm03-teilnehmer', at: [20, 24], dir: 270, takt: true, look: [270, 0] },
         { type: 'm03-teilnehmer', at: [46, 27], dir: 270, takt: true, look: [270, 180] },
-        { type: 'm03-crew', at: [30, 29], dir: 270, look: [270, 180, 0] },
+        { type: 'm03-crew', at: [30, 29], dir: 270, look: [270, 225] },
         { type: 'm03-crew', at: [20, 4], dir: 0, patrol: [[20, 4, 3000], [44, 3, 3000]] },
-        { type: 'm03-lagerist', at: [10, 12], dir: 180, patrol: [[10, 12, 3000], [15, 9, 3000]] },
-        { type: 'm03-trader', at: [52, 9], dir: 0, look: [0, 90] },
+        { type: 'm03-lagerist', at: [15, 12], dir: 180, patrol: [[15, 12, 3000], [15, 9, 3000]] },
+        { type: 'm03-trader', at: [47, 9], dir: 180, look: [180, 90] },
         { type: 'security', at: [50, 5], dir: 180, look: [180, 90] },
       ],
     }, {
       id: 'fragerunde', name: 'Die Fragerunde', desc: 'Fragen aus dem Publikum: Der Lambo-Guru läuft mit dem Mikro durch den Mittelgang, der Dropshipping-Guru signiert im Foyer. Das Bestell-Terminal steht heute hinter der Bühne, und hinter der Bühne ist mehr los.',
       patch: [[3, 10, '.'], [38, 2, 'p']],
       enemies: [
-        { type: 'm03-lambo-guru', at: [30, 16], dir: 90, blocker: true, patrol: [[30, 16, 5000, 0], [30, 27, 5000, 180]] },
+        { type: 'm03-lambo-guru', at: [30, 16], dir: 90, blocker: true, patrol: [[30, 16, 5000, 0], [30, 22, 5000, 180]] },
         { type: 'm03-drop-guru', at: [24, 36], dir: 0, blocker: true, patrol: [[24, 36, 6000, 0], [36, 36, 6000, 180]] },
         { type: 'm03-bot-guru', at: [34, 11], dir: 90, blocker: true, look: [90, 60, 120] },
         { type: 'moshe', at: [25, 11], dir: 90, blocker: true, look: [90, 120, 60] },
         { type: 'm03-closer', at: [3, 29], dir: 270, confiscate: true, takt: true, patrol: [[3, 29, 2500], [3, 15, 2500]] },
-        { type: 'm03-closer', at: [56, 15], dir: 90, confiscate: true, takt: true, patrol: [[56, 15, 2500], [56, 29, 2500]] },
-        { type: 'm03-closer', at: [10, 29], dir: 0, confiscate: true, patrol: [[10, 29, 2500], [50, 29, 2500]] },
+        { type: 'm03-closer', at: [56, 15], dir: 90, confiscate: true, takt: true, patrol: [[56, 15, 2500], [56, 22, 2500]] },
+        { type: 'm03-closer', at: [36, 29], dir: 0, confiscate: true, patrol: [[36, 29, 2500], [43, 29, 2500]] },
         { type: 'm03-closer', at: [46, 37], dir: 180, confiscate: true, patrol: [[46, 37, 2500], [40, 37, 2500]] },
         { type: 'm03-teilnehmer', at: [12, 18], dir: 0, takt: true, look: [0, 315] },
         { type: 'm03-teilnehmer', at: [40, 21], dir: 180, takt: true, look: [180, 225] },
         { type: 'm03-teilnehmer', at: [46, 27], dir: 180, takt: true, look: [180, 270] },
-        { type: 'm03-crew', at: [30, 29], dir: 270, look: [270, 180, 0] },
+        { type: 'm03-crew', at: [30, 29], dir: 270, look: [270, 225] },
         { type: 'm03-crew', at: [44, 3], dir: 180, patrol: [[44, 3, 3000], [26, 4, 3000]] },
-        { type: 'm03-crew', at: [8, 5], dir: 0, patrol: [[8, 5, 3000], [16, 3, 3000]] },
-        { type: 'm03-lagerist', at: [10, 12], dir: 180, patrol: [[10, 12, 3000], [15, 9, 3000]] },
-        { type: 'm03-trader', at: [52, 9], dir: 0, look: [0, 90] },
+        { type: 'm03-crew', at: [22, 5], dir: 0, patrol: [[22, 5, 3000, 0], [31, 5, 3000, 0]] },
+        { type: 'm03-lagerist', at: [15, 12], dir: 180, patrol: [[15, 12, 3000], [15, 9, 3000]] },
+        { type: 'm03-trader', at: [47, 9], dir: 180, look: [180, 90] },
       ],
     }],
   }],

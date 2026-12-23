@@ -2,15 +2,28 @@
 // Jeder bringt Hildegard ein Geschenk aus seinem Leben an den Frühstückstisch (PS3, Bitcoin-Zettel, abgelaufene M&Ms, das
 // ungeöffnete Duschgel von Weihnachten), dazu Brötchen, Blumen aus dem eigenen Beet und Kaffee. Hildegard schläft oben, die Tante
 // auf dem Sofa: Dielen (k) knarzen, die Weck-Leiste läuft. Hildegards Reaktion auf die Geschenke ist der Text am Ende.
-import { plan, MAI, ART } from './bau.js';
+import { plan, MAI, ART, R, lotse } from './bau.js';
 
 const PLATZ = { ms: 2500, quiet: true, goal: true };
 export default [{
   ...MAI, id: 'm05-muttertag', name: 'Muttertagsfrühstück', place: 'Bei Hildegard, früh am Morgen', theme: 'm05-haus', units: 4,
-  wake: { step: 0.25, decay: 0.02, avoid: true },
+  wake: { step: 0.25, decay: 0.02 },
   objective: { type: 'do', label: 'Den Frühstückstisch für Hildegard decken', art: 'q-gedeck' },
-  intro: 'Muttertag. Hildegard schläft noch, und wenn sie runterkommt, soll der Tisch gedeckt sein: Brötchen, Kaffee, Blumen. Und von jedem ein Geschenk aus seinem Leben. Micha holt die gute PS3 aus seinem alten Zimmer, Christian druckt einen Bitcoin-Zettel, Ramona hat noch M&Ms in der Handtasche, und Viktor bringt das Duschgel, das er zu Weihnachten bekommen hat. Es ist noch zu.',
-  hint: 'Ihr spielt alle vier. Jeder trägt nur eine Sache. Die Dielen im Flur knarzen: Jeder Tritt füllt die Weck-Leiste, ein Tipp führt außen herum, wenn es einen Weg gibt. Der Drucker ist laut und lockt an, wer wach ist. Das Telefon im Arbeitszimmer klingelt auf Knopfdruck und lockt ans Telefon, wer wach ist. Zum Tisch geht es durch den Flur oder hinten herum durch den Garten und die Küche.',
+  intro: 'Muttertag. Wenn Hildegard runterkommt, soll der Tisch gedeckt sein. Und jeder schenkt etwas aus seinem Leben: eine PS3, einen Bitcoin-Zettel, M&Ms von 2019 und ein Duschgel. Es ist noch zu.',
+  hint: 'Bringt sieben Sachen an den Esstisch. Oben steht, wer gerade was holen kann, die Spur zeigt, wo.',
+  regie: lotse({ ziele: 'aecbovq', wer: { x: 'micha', g: 'viktor', m: 'ramona', d: 'christian' }, texte: {
+    x: 'PS3 suchen, altes Zimmer oben', a: 'PS3 auf Hildegards Teller', g: 'Duschgel holen, Bad oben', e: 'Duschgel auf den Esstisch',
+    m: 'M&Ms holen, Handtasche im Flur', c: 'M&Ms zum Eierbecher, Esstisch', d: 'Zettel drucken, oben links', b: 'Zettel an die Tasse, Esstisch',
+    h: 'Brötchen holen, Gartentor', o: 'Brötchen in den Korb, Esstisch', f: 'Blumen holen, Beet ganz links', v: 'Blumen in die Vase, Esstisch', q: 'Kaffee kochen, Küche unten',
+  } }),
+  tipps: [
+    R('vier', 'Ihr spielt alle vier. Gesicht antippen, Ziel antippen, dann ist der Nächste dran.', { ab: 1200 }),
+    R('tragen', 'Jeder trägt eine Sache. Der Platz auf dem Tisch, der dazugehört, wartet schon.', { hand: true }),
+    R('dielen', 'Knarz! Oben füllt sich der Balken „Zzz“. Ist er voll, steht Hildegard in der Tür.', { wenn: st => st.wake > 0.1 }),
+    R('weg', 'Hildegard räumt weg, was ihr tragt. Es liegt danach wieder da, wo ihr es geholt habt.', { gegner: 'hildegard', r: 8 }, { variante: 'fruehaufsteherin' }),
+    R('tante', 'Die Tante ist nur zu Besuch. Seit Ostern. Sie redet gern, aber nicht lange.', { gegner: 'tante', r: 6 }, { variante: 'ausschlafen' }),
+    R('telefon', 'Das Telefon klingelt auf Knopfdruck. Wer wach ist, geht ran.', { nah: 't' }),
+  ],
   texts: {
     success: 'Hildegard kommt die Treppe runter und bleibt stehen. Die PS3: „Junge, die hab ich dir 2009 gekauft.“ Der Bitcoin-Zettel: „Ist das ein Gutschein? Wofür?“ Die M&Ms: „Die sind von 2019.“ Ramona: „Die sind noch gut.“ Das Duschgel: „Das hab ich dir doch zu Weihnachten geschenkt. Es ist noch zu.“ Dann setzt sie sich, nimmt ein Brötchen und sagt, das sei der schönste Muttertag seit Jahren. Sie meint das ernst.',
     fail: 'Der Tisch bleibt halb gedeckt.',

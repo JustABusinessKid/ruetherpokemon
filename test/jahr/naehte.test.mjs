@@ -607,7 +607,7 @@ test('Nachfrist und Dezember: Vom 28. bis 30.11. stehen der Dezember (Stromkaste
 // ====================================================================================================================================
 
 test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nennt einen Monat im Code', () => {
-  const DATEIEN = ['js/app.js', 'js/battle-ui.js', 'js/lobby.js', 'js/progress.js', 'js/spawn.js', 'js/quest/engine.js', 'js/quest/view.js', 'js/jahr/kern.js'];
+  const DATEIEN = ['js/app.js', 'js/battle-ui.js', 'js/lobby.js', 'js/progress.js', 'js/spawn.js', 'js/quest/engine.js', 'js/quest/view.js', 'js/quest/schritte.js', 'js/jahr/kern.js'];
   const ERWARTET = {
     'js/app.js': ['m04-ostern-b', 'm04-ostern-b', 'm05-mai-b', 'm04-ostern-b', 'm03-expo-b', 'm01-wallstreet-a', 'm05-mai-a', 'm08-ibiza'],
     'js/battle-ui.js': ['zusammenfuehrung', 'm03-expo-b', 'm03-expo-b'],
@@ -616,6 +616,7 @@ test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nen
     'js/spawn.js': ['m10-uptober-b'],
     'js/quest/engine.js': ['m04-ostern-a', 'm01-wallstreet-a', 'm06-sommerfest-a'],
     'js/quest/view.js': ['m02-alaaf-a', 'm02-alaaf-a'],
+    'js/quest/schritte.js': ['m11-blackout-a', 'm03-expo-a', 'm10-uptober-a', 'm11-blackout-a'],
     'js/jahr/kern.js': ['m08-ibiza', 'm04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'm02-alaaf-a', 'm02-alaaf-a', 'm04-ostern-b', 'm04-ostern-b', 'm08-ibiza', 'm03-expo-b'],
   };
   for (const f of DATEIEN) {
