@@ -153,3 +153,10 @@ for (const vi of [0, 1]) test(`iw-abreise-4 Variante ${vi}: Dach räumen, Hauneb
   erfolg(st, 'iw-abreise-4', vi);
 });
 test('Startpunkte: jede Mission hängt an ihrem Ort', () => { for (const s of regen.starts) assert.ok(REG.starts.get(s.id) && M[s.mission], s.id); });
+test('iw-abreise-1: Ein Schwan zu viel verdirbt es nicht, es springt das Kleinste heraus, das reicht', () => {
+  const st = starte('iw-abreise-1'), k = objs(st, 'k')[0], L = st.legend; st.enemies.length = 0;
+  st.units.forEach((u, i) => Object.assign(u, { x: k.x + [-0.5, 1.5, -0.5, 1.5, 0.5][i], y: k.y + [0.5, 0.5, 1.5, 1.5, 1.5][i], path: [], intent: null }));
+  const drin = st.objs.filter(o => L[o.ch].vol && o.ch !== 'e' && !(o.ch === 's' && o !== objs(st, 's')[0])); // alles, dazu ein Schwan: 176 von höchstens 170
+  for (const o of drin) { o.count = 1; o.done = true; } st.koffer.inhalt = drin.map(o => o.id); st.koffer.voll = drin.reduce((s, o) => s + L[o.ch].vol, 0); assert.equal(st.koffer.voll, 176);
+  lauf(st, () => null, 20_000); assert.equal(st.result, 'success');
+});

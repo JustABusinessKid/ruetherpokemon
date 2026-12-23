@@ -146,7 +146,7 @@ test('Haunebu: kommt nach dem Ziel, erst dann geht Abheben; danach ist es windst
   tick(st, 0, [{ type: 'extract' }]); assert.equal(st.result, 'success');
 });
 
-test('Der Koffer: über die Grenze hält er nur, solange jemand mit Eigenem draufsitzt; sonst springt das Letzte heraus', () => {
+test('Der Koffer: über die Grenze hält er nur, solange jemand mit Eigenem draufsitzt; sonst springt das Kleinste heraus, das reicht', () => {
   const Z = (vol, only) => ({ name: 'z', vol, ms: 100, quiet: true, gives: 'z', n: 1, only, treibt: { nach: [[18, 4]] } }), L = { k: { name: 'k', ms: 100, quiet: true, packt: true, n: 99 }, a: Z(60, 'christian'), b: Z(40, 'micha'), c: Z(20, 'christian'), d: Z(20, 'micha') };
   const map = [[5, 1, 'a'], [5, 4, 'b'], [8, 1, 'c'], [8, 4, 'd'], [12, 3, 'k']].reduce((m, q) => mit(m, ...q), KARTE);
   const st = kleine({ legend: L, things: { z: { label: 'z' } }, objective: { type: 'koffer', label: 'k' }, koffer: { ch: 'k', platz: 100, je: 20, ziel: 140, ruhe: 2000, zu: 1000, stur: { ramona: 'Nein.' } }, finish: 'goal' }, { map });

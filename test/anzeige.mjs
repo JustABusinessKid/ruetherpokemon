@@ -10,7 +10,7 @@ export const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(
 const T = 50, frei = u => !u.busy && !u.intent && !u.path.length && !u.held && !u.down;
 export function spieleNachAnzeige(m, { seed = 1, layout = 0, variante = 0, team = m.solo ? [].concat(m.solo) : ['christian', 'hildegard', 'micha', 'viktor', 'ramona'].slice(0, m.units || 3), pause = 1500, max = 900_000, tu = null } = {}) {
   const l = m.layouts[layout];
-  const st = createQuest({ mission: m, setup: { layoutId: l.id, variantId: l.variants[variante].id, mirror: false, seed }, team: team.map(id => makeFighter(RUETHER_BY_ID[id])), rng: rngOf(seed) });
+  const st = createQuest({ mission: m, setup: { layoutId: l.id, variantId: l.variants[variante].id, mirror: false, seed }, team: team.map(id => makeFighter(RUETHER_BY_ID[id])), rng: rngOf(seed), maxUnits: m.units || 3 /* jahr:m11-blackout-a: Missionen mit fünf Rüthern spielte der Testspieler nur zu dritt */ });
   const auftraege = [], ereignisse = {}; let ab = 0;
   while (!st.over && st.time < max) {
     const z = st.regie?.ziel, u = st.units[st.regie?.wer ?? 0]; let c = [];

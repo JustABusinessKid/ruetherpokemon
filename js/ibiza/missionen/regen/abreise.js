@@ -5,6 +5,7 @@ import { buehne } from '../buehne.js';
 import { INNEN } from './innen.gen.js';
 import { AUSSEN } from './aussen.gen.js';
 import { A, felder } from './land-unter.js';
+import { ansage, reihum, satt } from '../ansage.js';
 
 export const ALLE = ['christian', 'hildegard', 'micha', 'viktor', 'ramona'];
 const GRUND = { timeMs: null, nofight: true, units: 5, besetzung: ALLE };
@@ -21,8 +22,21 @@ const KRAEMER = {
 const ENDEN = [[1, 15], [42, 15]];
 const ZEUG = (art, name, vol, only, onlyText, say) => ({ art: A(art), name, vol, ms: 900, quiet: true, gives: `z-${art}`, n: 1, only, onlyText, treibt: { tempo: 0.3, nach: ENDEN }, done: `${vol} %`, say });
 const VOR = { christian: 'Das ist Christians Bier. Er zählt es.', hildegard: 'Finger weg, das sind Hildegards Brötchen.', micha: 'Micha sagt, nur er darf die anfassen. Wegen der Antistatik.', ramona: 'Ramona sieht dich an. Du stellst die Tüte wieder hin.', viktor: 'Das trägt Viktor selbst. Als Beweisstück.' };
+// Führung: erst alles, was kein Vierzehner ist (macht genau 98), dann holt jeder seinen Vierzehner und bleibt sitzen
+const packZeigt = st => {
+  const K = st.koffer, k = st.objs.find(o => o.ch === 'k'), L = st.legend, vol = o => L[o.ch].vol, drin = K.inhalt.map(id => st.objs[id]), tragen = st.units.filter(u => u.thing).map(u => st.objs[u.thingFrom]);
+  const unterwegs = [...tragen, ...st.units.filter(u => !u.thing).map(u => st.objs[u.intent?.obj ?? u.busy?.obj]).filter(o => o && vol(o))], klein = [...drin, ...unterwegs].filter(o => vol(o) !== 14).reduce((s, o) => s + vol(o), 0);
+  const da = st.objs.filter(o => o.kind === 'obj' && vol(o) && !'se'.includes(o.ch) && !o.count && !unterwegs.includes(o)), rest = da.some(o => vol(o) !== 14 && klein + vol(o) <= 100) || unterwegs.some(o => vol(o) !== 14);
+  return reihum(st, (u, frei) => {
+    if (u.thing) return { text: `Einpacken: Der Koffer (${K.voll} von 168 %)`, zu: [k] };
+    const mein = frei(da.filter(o => (L[o.ch].only ?? u.id) === u.id)), o = rest ? mein.find(q => vol(q) !== 14 && klein + vol(q) <= 100) : mein.find(q => vol(q) === 14);
+    if (o) return { text: `Holen: ${L[o.ch].name}`, zu: [o] };
+    return !rest && Math.hypot(u.x - k.x - 0.5, u.y - k.y - 0.5) > 1.7 ? { text: 'Draufsetzen: neben den Koffer stellen', zu: [{ x: k.x, y: k.y, art: A('q-koffer70') }] } : null;
+  }, { text: 'Alle bleiben sitzen, gleich ist er zu' });
+};
 const packen = buehne('wing-3000', {
   ...GRUND, id: 'iw-abreise-1', name: 'Abreise: Der Koffer', finish: 'goal', padArt: 'q-aushang', bake: INNEN['wing-3000'], start: [21, 24],
+  regie: ansage(satt(60_000), packZeigt),
   objective: { type: 'koffer', label: 'Packen: 70 % mehr', art: A('q-koffer70') },
   koffer: { ch: 'k', platz: 100, je: 14, ziel: 168, ruhe: 3500, zu: 3000, stur: {
     christian: 'Ohne mein Bier setz ich mich da nicht drauf.', hildegard: 'Erst die Brötchen, Junge. Dann setz ich mich.', micha: 'Da ist noch keine einzige Wallet drin. Ich steh hier nur.', ramona: 'Und wo sind MEINE Tüten?', viktor: 'Kein Duschgel, kein Sitzen. Das muss man ausdiskutieren.' } },
@@ -48,7 +62,7 @@ const packen = buehne('wing-3000', {
   },
   setze: { '.': [[13, 8], [31, 8], [7, 20], [7, 21], [31, 20], [41, 20]], /* hier standen gemalte Gäste, das Bild ist jetzt leer */ P: [[23, 24], [22, 23]], k: [[22, 19]], f: [[36, 13]], w: [[14, 15]] },
   flut: {
-    start: 0.08, rate: 0.19, ende: 0.74, tief: 0.4, tiefMal: 0.85, tempo: { viktor: 0.85 },
+    start: 0.08, rate: 0.09, ende: 0.74, tief: 0.4, tiefMal: 0.85, tempo: { viktor: 0.85 },
     hoehe: { grund: 0.29, rau: 0.03, punkte: [[22, 25, 8, -0.2], [22, 14, 22, -0.1]] },
     strom: [{ r: [21, 16, 23, 23], v: [0, -0.2] }, { r: [2, 13, 20, 14], v: [-0.2, 0] }, { r: [24, 13, 42, 14], v: [0.2, 0] }],
     stufen: [{ ab: 0.16, text: 'Es kommt durch die Halle. Leise, aber es kommt.' }, { ab: 0.3, text: 'Der Flur steht unter Wasser. Die Pantoffeln sind schon abgereist.' }, { ab: 0.38, text: 'Es läuft in die Zimmer. Was noch da liegt, schwimmt Richtung Flurende.' }, { ab: 0.56, text: 'Jetzt aber.' }],

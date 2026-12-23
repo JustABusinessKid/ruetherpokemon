@@ -191,7 +191,7 @@ export const BRIEFING = {
       R('packen', 'Alles aufsammeln und zum Koffer bringen. Er fasst hundert Prozent. Das ist sein Standpunkt.', { ab: 1200 }),
       R('sitzen', 'Jeder, der danebensteht, setzt sich drauf und drückt 14 Prozent mehr hinein. Zu fünft sind das 70.', { getan: 'ABMTQ12345' }),
       R('eigen', 'Setzen will sich nur, wer etwas Eigenes im Koffer hat. Viktor besteht darauf.', { wenn: st => st.koffer?.inhalt.length >= 2 }),
-      R('voll', 'Steht jetzt einer auf, springt das Letzte wieder heraus. Also sitzen bleiben.', { wenn: st => st.koffer?.voll > 100 }),
+      R('voll', 'Steht jetzt einer auf, springt wieder etwas heraus. Also sitzen bleiben.', { wenn: st => st.koffer?.voll > 100 }),
       R('genau', 'Es passt nicht alles. Erst möglichst genau auf hundert, dann bringt jeder seinen Vierzehner.', { wenn: st => st.koffer?.voll >= 70 }),
       R('page', 'Bademäntel und Schwäne nimmt der Page wieder ab. Er hat eine Liste. Sie ist lang.', { hand: ['z-q-schwan', 'z-q-bademantel'] }),
       R('drauf', 'Ab 168 Prozent: drei Sekunden draufbleiben. Nicht lachen.', { wenn: st => st.koffer?.voll >= 150 }),

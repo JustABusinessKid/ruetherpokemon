@@ -451,6 +451,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (B?.tor) return void send({ type: 'move', unit: i, to: { x: o.x + 0.5, y: o.y + 0.5 } }); // Halteschalter: hinstellen genügt, einer reicht
       // <<<
       send({ type: 'interact', unit: i, obj: o.id });
+      if (st.koffer && B?.only) return; // ibiza:missionen: Eigenes holt nur, wem es gehört; die anderen bleiben auf dem Koffer sitzen
       for (const j of ids) if (j !== i) send({ type: 'move', unit: j, to: { x: o.x + 0.5, y: o.y + 0.5 } });
       return;
     }

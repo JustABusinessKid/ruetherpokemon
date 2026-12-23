@@ -23,7 +23,7 @@
 //   vol: 14 (Platz im Koffer) · packt: true (nimmt alles mit vol) · runden: [2, 3] (nur in diesen Rennrunden da)
 // mission.koffer = { ch, platz: 104, je: 14, ziel: 170, ruhe: 3500, zu: 3000, stur: { viktor: 'Spruch' } }, objective { type: 'koffer' }:
 //   Mehr als platz passt nur hinein, wenn jemand daraufsitzt (danebensteht, Hände frei, nichts vor): je Rüther je Prozent. Wer noch nichts Eigenes
-//   (only) darin hat, setzt sich nicht. Zu voll länger als ruhe: Das zuletzt Gepackte springt heraus. Ab ziel und ausgehalten für zu ms ist er zu.
+//   (only) darin hat, setzt sich nicht. Zu voll länger als ruhe: Das Kleinste, das reicht, springt heraus. Ab ziel und ausgehalten für zu ms ist er zu.
 // mission.objective { type: 'tore', tore: [[x0, y0, x1, y1], …], runden } · mission.boeen { a, b, warn, v: [vx, vy], lee } · mission.haunebu { kommt } · mission.antritt [x, y] · mission.wegweiser: true (Pfeile am Rand)
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mitte = o => ({ x: o.x + 0.5, y: o.y + 0.5 }), auf = (st, x, y) => Math.floor(y) * st.w + Math.floor(x);
@@ -207,8 +207,9 @@ function kofferStep(st, dt, ev, A) {
   for (const u of drauf) if (!halt.includes(u) && K.voll > 0 && st.time >= (K.stur[u.i] || 0)) { K.stur[u.i] = st.time + 9000; ev.push({ type: 'stur', unit: u.i, text: M.stur?.[u.id] || 'Da ist nichts von mir drin.' }); }
   K.halt = halt.length; K.grenze = M.platz + M.je * K.halt;
   K.ueber = K.voll > K.grenze ? K.ueber + dt : Math.max(0, K.ueber - 2 * dt);
-  if (K.ueber >= M.ruhe) { // springt heraus: das Letzte zuerst, landet ein paar Felder weiter
-    const o = st.objs[K.inhalt.pop()], wo = [];
+  if (K.ueber >= M.ruhe) { // springt heraus: das Kleinste, das reicht (sonst das Größte), landet ein paar Felder weiter. Immer das Letzte: Dann bliebe ein Schwan für immer drin, und 168 wären nie zu schaffen
+    const vol = id => st.legend[st.objs[id].ch].vol, l = K.inhalt.map((id, i) => ({ id, i, v: vol(id) })).sort((a, b) => (a.v >= K.voll - K.grenze ? a.v : 1e3 - a.v) - (b.v >= K.voll - K.grenze ? b.v : 1e3 - b.v) || b.i - a.i)[0];
+    const o = st.objs[K.inhalt.splice(l.i, 1)[0]], wo = [];
     for (let y = k.y - 6; y <= k.y + 6; y++) for (let x = k.x - 6; x <= k.x + 6; x++) { const d = Math.hypot(x - k.x, y - k.y); if (d >= 2.5 && d <= 6 && st.walk.has(st.tiles[y * st.w + x]) && x >= 0 && x < st.w) wo.push([x, y]); }
     const weg = wo.filter(([x, y]) => A.pathTo(st, { x: k.x + 0.5, y: k.y - 0.5, type: 'ding', opt: {} }, x, y)), [x, y] = (weg.length ? weg : wo)[Math.floor(st.rng() * (weg.length || wo.length))];
     Object.assign(o, { x, y, count: 0, done: false, free: false, bahn: [[x, y]], wi: 1, angekommen: true });
