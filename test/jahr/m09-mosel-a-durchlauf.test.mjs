@@ -89,7 +89,7 @@ const BOTS = {
   // die Zeltreihe); dort Schlafsäcke vom Stapel ins Familienzelt tragen, bis drei drin sind
   'm09-fruehsport'(st, log) {
     const tile = (v, y) => Math.floor(v.y) === y && !v.path.length, stapel = objs(st, 'p')[0], zelt = objs(st, 'z')[0], last = st.units.map(() => -1e9);
-    const pause = () => { let was = st.taktB; wait(st, log, () => { const on = !was && st.taktB; was = st.taktB; return on && st.units.every(v => !v.held); }); };
+    const stefan = typ(st, 'stefan'), pause = () => { let was = stefan.away; wait(st, log, () => { const on = !was && stefan.away; was = stefan.away; return on && st.units.every(v => !v.held); }); };
     while (!st.over && st.time < 600_000) {
       if (st.units.some(v => v.y > 3)) { // jemand steht noch (oder wieder) auf der Wiese
         st.units.forEach((v, i) => { if (v.y > 9 && !tile(v, 13)) until(st, log, () => go(14 + i, 13, i), () => tile(v, 13) || v.held, { unit: i, maxMs: 20_000 }); });
@@ -195,6 +195,9 @@ test('Wohnwagen: das Gespann ist langsamer als zu Fuß; wer an den Zelten entlan
   const x0 = u.x; run(a, log, 1000);
   assert.ok(Math.abs((u.x - x0) - 3 * 0.8) < 0.3, `Tempo ${(u.x - x0).toFixed(2)} Kacheln/s statt 2,4`);
   run(a, log, 6000);
+  assert.ok(a.meter < 0.5 && !a.over, `wer ein Feld am Zelt antippt, fährt bis dahin durch die Wegmitte und reißt höchstens eins (${a.meter})`);
+  put(a, u, 1, 3); u.path = [2, 3, 4, 5, 6, 7, 8].map(x => ({ x, y: 3 }));   // stur an den Schnüren entlang
+  run(a, log, 6000);
   assert.deepEqual([a.result, a.reason], ['fail', 'meter']);
   assert.ok(log.zoneHit >= 2, 'RATSCH!');
   const b = start('m09-wohnwagen'), v = b.units[0], lb = {};
@@ -203,19 +206,21 @@ test('Wohnwagen: das Gespann ist langsamer als zu Fuß; wer an den Zelten entlan
   assert.deepEqual([b.meter, b.over, Math.floor(v.x)], [0, false, 8], 'eine Reihe weiter passiert nichts');
 });
 
-test('Wohnwagen: Hildegard läuft hinterher, hält mit Anweisungen auf und bricht das Einparken ab; die vierte Verwarnung wirft zurück zur letzten Markierung', () => {
+test('Wohnwagen: Hildegard läuft hinterher, hält mit Anweisungen auf und bricht das Einparken ab; danach lässt sie ihn eine Weile, niemand wirft zurück', () => {
   const st = start('m09-wohnwagen'), u = st.units[0], log = {}, hilde = typ(st, 'hildegard');
-  run(st, log, 6500);
-  assert.deepEqual([Math.floor(hilde.x), log.talk || 0], [7, 0], 'bis 7 s steht sie an der Schranke');
+  run(st, log, 19_500);
+  assert.deepEqual([Math.floor(hilde.x), log.talk || 0], [7, 0], 'bis 20 s steht sie an der Schranke');
   const m = objs(st, 'm')[0];
-  put(st, u, 2, 4); st.cp = { x: 2.5, y: 4.5 };      // steht an der ersten Markierung; ein früherer Speicherpunkt liegt genau hier
-  Object.assign(hilde, { x: 8.5, y: 4.5, path: [] }); // und Hildegard ist schon fast da
+  put(st, u, 2, 4);                                  // steht an der ersten Markierung
+  Object.assign(hilde, { x: 7.5, y: 4.5, path: [] }); // und Hildegard ist schon fast da
   until(st, log, () => use(m), () => log.talk >= 1, { maxMs: 20_000 });
   assert.deepEqual([log.interactCancel, m.count, u.held?.by], [1, 0, hilde.i], 'erwischt beim Einparken: von vorn');
-  until(st, log, () => go(2, 4), () => st.thrown >= 1, { maxMs: 200_000 });
-  assert.equal(st.thrown, 1);
-  assert.ok(log.talk >= 4);
-  assert.deepEqual([u.x, u.y, st.strikes], [2.5, 4.5, 0]);
+  wait(st, log, () => !u.held, 10_000);
+  until(st, log, () => use(m), () => m.count > 0, { maxMs: 12_000 });
+  assert.deepEqual([m.count, log.talk, st.thrown], [1, 1, 0], 'danach hat er Ruhe und schafft die Markierung');
+  run(st, log, 60_000);
+  assert.ok(log.talk >= 3, 'dann ist sie wieder da');
+  assert.deepEqual([st.thrown, st.over], [0, false]);
 });
 
 // ---------- 2 Duschpflicht ----------
@@ -226,22 +231,23 @@ test('Duschpflicht: im Duschraum laufen die Duschen im Takt, wer darunter stehen
   put(st, u, 28, 22); u.immuneUntil = 1e9;
   run(st, log, 4500); assert.equal(st.meter, 0, 'solange sie aus sind, passiert nichts');
   run(st, log, 4000);
-  assert.deepEqual([st.result, st.reason], ['fail', 'meter']);
-  assert.ok(st.time > 6000 && st.time < 9000, `nass nach ${st.time} ms`);
+  assert.ok(st.meter > 0.7 && !st.over, `ein Schauer ist noch nicht das Ende (${st.meter})`);
+  run(st, log, 9000);
+  assert.deepEqual([st.result, st.reason], ['fail', 'meter'], 'der zweite schon');
   const tr = start('m09-duschpflicht'), lt = {};
   run(tr, lt, 20_000);
   assert.deepEqual([tr.meter, tr.over], [0, false]);
 });
 
-test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasserhahn, Automat gibt die Marke, jede Stufe ist ein Speicherpunkt', () => {
+test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasserhahn, Automat gibt die Marke', () => {
   const st = start('m09-duschpflicht'), u = st.units[0], log = {}, door = st.doors.find(x => x.locked);
   assert.deepEqual([door.x, door.y], [40, 22]);
   const ev = tick(st, 50, [{ type: 'door', unit: 0, door: door.id }]);
   assert.equal(ev.find(e => e.type === 'fail')?.reason, 'locked');
   u.immuneUntil = 1e9;
   assert.equal(tick(st, 50, [use(objs(st, 'w')[0])]).find(e => e.type === 'fail')?.reason, 'needs', 'der Wasserhahn braucht das Handtuch');
-  assert.ok(doCh(st, log, 'h')); assert.equal(u.thing, 'handtuch'); const cp1 = { ...st.cp };
-  doCh(st, log, 'w'); assert.equal(u.thing, 'nass'); assert.notDeepEqual(st.cp, cp1);
+  assert.ok(doCh(st, log, 'h')); assert.equal(u.thing, 'handtuch');
+  doCh(st, log, 'w'); assert.equal(u.thing, 'nass');
   put(st, u, 35, 24);
   doCh(st, log, 'a'); assert.equal(u.thing, 'marke');
   put(st, u, 39, 22);
@@ -250,11 +256,14 @@ test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasse
 });
 
 // ---------- 3 Stefans Frühsport ----------
-test('Frühsport: wer losläuft, während Stefan hinschaut, wird erwischt; drei Verwarnungen: zurück in die letzte Reihe', () => {
-  const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {}, home = { ...u.start };
-  until(st, log, () => go(15, 2), () => st.thrown >= 1, { maxMs: 120_000 });
-  assert.ok(log.talk >= 3 || st.result === 'success');
-  if (st.thrown) assert.deepEqual([u.x, u.y], [home.x, home.y]);
+test('Frühsport: wer losläuft, während Stefan hinschaut, wird erwischt und verliert Zeit, aber niemand stellt ihn zurück', () => {
+  const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {};
+  put(st, u, 15, 9);
+  step(st, log, [go(15, 6)]); run(st, log, 3000);
+  assert.ok(log.talk >= 1, 'direkt vor Stefan');
+  run(st, log, 60_000);
+  assert.deepEqual([st.thrown, st.over], [0, false]);
+  assert.ok(u.y < 10, 'er bleibt, wo er war');
 });
 
 test('Frühsport: drei Schlafsäcke müssen vom Stapel an Stefans Zelt ins Familienzelt, jeder trägt einen', () => {
@@ -273,11 +282,14 @@ test('Frühsport: drei Schlafsäcke müssen vom Stapel an Stefans Zelt ins Famil
 
 test('Frühsport: die Trinkpause reicht nur für eine Etappe; hinter den Hantelbänken sieht Stefan einen nicht; der Campingkocher lockt ihn von der Wiese', () => {
   const q = EVENT_BY_ID['m09-fruehsport'];
-  assert.ok(q.takt.b / 1000 * 3 < 13 - 2, 'in einer Pause schafft man es nicht von der letzten Reihe bis ins Zelt');
-  assert.ok(q.takt.b / 1000 * 2.6 >= 6, 'auch Viktor schafft eine Etappe (6 Kacheln)');
+  for (const V of q.layouts[0].variants) {
+    const { b } = V.enemies.find(e => e.type === 'stefan').takt;
+    assert.ok(b / 1000 * 3 < 13 - 2, 'in einer Pause schafft man es nicht von der letzten Reihe bis ins Zelt');
+    assert.ok((b - 900) / 1000 * 2.6 >= 6, 'auch Viktor schafft eine Etappe (6 Kacheln), selbst wenn er erst nach einer knappen Sekunde losläuft');
+  }
   const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {}, stefan = typ(st, 'stefan');
   put(st, u, 15, 8);
-  run(st, log, 5400);                                 // eine ganze Phase lang hinschauen
+  run(st, log, 4900);                                 // eine ganze Phase lang hinschauen
   assert.equal(log.talk || 0, 0, 'hinter der Bank bleibt er ungesehen');
   const vorn = start('m09-fruehsport', 0, 7, ['micha']), lv = {};
   put(vorn, vorn.units[0], 15, 6);                    // vor der Bank, direkt vor Stefan
@@ -294,11 +306,11 @@ test('Frühsport: die Trinkpause reicht nur für eine Etappe; hinter den Hantelb
 });
 
 // ---------- 4 Kiosk ----------
-test('Kiosk: das Misstrauen läuft ab (170 s), Trinkgeld bringt Zeit zurück; die Aushilfe füllt die Regale am Mittelgang wieder auf', () => {
+test('Kiosk: das Misstrauen läuft ab (200 s), Trinkgeld bringt Zeit zurück; die Aushilfe füllt die Regale am Mittelgang wieder auf', () => {
   const idleSt = start('m09-kiosk'), l0 = {};
-  run(idleSt, l0, 200_000);
+  run(idleSt, l0, 230_000);
   assert.deepEqual([idleSt.result, idleSt.reason], ['fail', 'burnt']);
-  assert.ok(Math.abs(idleSt.time - 170_000) < 100);
+  assert.ok(Math.abs(idleSt.time - 200_000) < 100);
   const st = start('m09-kiosk'), u = st.units[0], log = {}, glas = objs(st, 't')[0];
   run(st, log, 60_000);
   put(st, u, 25, 11); u.immuneUntil = 1e9;
@@ -338,7 +350,7 @@ test('Federweißer: hinter dem Fass ist der tote Winkel, davor sieht Hildegard j
   const tote = start('m09-federweisser'), u = tote.units[0], log = {}, fass = objs(tote, 'f')[0], hilde = typ(tote, 'hildegard');
   for (const e of tote.enemies) if (e !== hilde) e.calmUntil = 1e9;         // nur Hildegard zählt hier
   put(tote, u, 16, 8); u.thing = 'glas';
-  const ev = []; for (let t = 0; t < 8500; t += 50) ev.push(...tick(tote, 50, t === 0 ? [use(fass)] : []));
+  const ev = []; for (let t = 0; t < 7900; t += 50) ev.push(...tick(tote, 50, t === 0 ? [use(fass)] : []));
   assert.equal(ev.some(e => e.type === 'talk'), false, 'in der ganzen Wach-Phase nicht gesehen');
   assert.equal(fass.count, 1, 'gezapft');
   assert.ok(fass.cdUntil > 3000, 'das Fass schäumt nach');
@@ -348,11 +360,12 @@ test('Federweißer: hinter dem Fass ist der tote Winkel, davor sieht Hildegard j
   const e2 = []; for (let t = 0; t < 4000 && !e2.some(e => e.type === 'talk'); t += 50) e2.push(...tick(vorn, 50));
   assert.equal(e2.find(e => e.type === 'talk')?.took, 'glas');
   assert.equal(v.thing, null);
-  assert.equal(vorn.strikes, 1);
-  // Tratsch-Phase: 9 s wach, 5 s abgelenkt
+  run(vorn, {}, 30_000);
+  assert.deepEqual([vorn.thrown, vorn.over], [0, false], 'das Glas ist weg, mehr nicht');
+  // Tratsch-Phase: 8 s wach, 6 s abgelenkt
   const tr = start('m09-federweisser'), w = tr.units[0], h3 = typ(tr, 'hildegard'), lt = {};
   for (const e of tr.enemies) if (e !== h3) e.calmUntil = 1e9;
-  put(tr, w, 1, 1); run(tr, lt, 9200);
+  put(tr, w, 1, 1); run(tr, lt, 8200);
   assert.equal(h3.away, true);
   put(tr, w, 18, 9); w.thing = 'glas'; run(tr, lt, 3000);
   assert.equal(lt.talk || 0, 0, 'beim Tratschen merkt sie nichts');
@@ -366,7 +379,7 @@ test('Kanutour: das Kanu fährt auf dem Wasser und ist schnell; wer nicht paddel
   assert.ok(Math.abs((u.x - x0) - 3 * 1.4) < 0.4, `Tempo ${(u.x - x0).toFixed(2)} statt 4,2`);
   run(st, log, 100_000);
   assert.deepEqual([st.result, st.reason], ['fail', 'race']);
-  assert.ok(st.time > 36_000 && st.time < 48_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
+  assert.ok(st.time > 66_000 && st.time < 80_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
   assert.ok(log.runnerHeld >= 1, 'auch Stefan wird aufgehalten');
   const s2 = start('m09-kanu'), v = s2.units[0], l2 = {}, strudel = objs(s2, 's')[0];
   put(s2, v, strudel.x + 1, strudel.y);

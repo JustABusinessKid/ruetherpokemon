@@ -14,14 +14,14 @@ const A = monat('m07-splash').a, M = Object.fromEntries(A.missions.map(m => [m.i
 const IDS = ['m07-rutsche', 'm07-sale', 'm07-nass', 'm07-bierdusche', 'm07-aqua', 'm07-tretboot', 'm07-splash'];
 const GROESSE = { 'm07-rutsche': '30x50', 'm07-sale': '38x24', 'm07-nass': '73x51', 'm07-bierdusche': '40x28', 'm07-aqua': '46x28', 'm07-tretboot': '72x42', 'm07-splash': '30x50' };
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const fundstueck = D => D.say && D.ms && !D.goal && !D.gives && !D.needs && !D.fuse && !D.zone && !D.oven && !D.cp && !D.clears && !D.kind;
+const fundstueck = D => D.say && D.ms && D.n == null && !D.goal && !D.gives && !D.needs && !D.fuse && !D.zone && !D.oven && !D.cp && !D.clears && !D.kind;
 
 test('m07 Karten: sieben Missionen mit den festen Kennungen, Schauplatz, Texten, Größe und je zwei Varianten', () => {
   assert.deepEqual(A.missions.map(m => m.id), IDS);
   for (const m of A.missions) {
     assert.ok(THEMES[m.theme], `${m.id}: Schauplatz`);
     assert.ok(m.nofight && m.timeMs === null && m.finish === 'goal' && m.mirror === false, `${m.id}: Grundform`);
-    assert.ok(m.intro.length > 120 && m.hint.length > 80 && m.texts.success.length > 60 && m.texts.fail, `${m.id}: Texte`);
+    assert.ok(m.intro.length > 60 && m.hint.length > 40 && m.texts.success.length > 60 && m.texts.fail, `${m.id}: Texte`); // Obergrenzen: m07-splash-a-anzeige
     assert.equal(m.layouts.length, 1);
     const L = m.layouts[0];
     assert.equal(`${L.map[0].length}x${L.map.length}`, GROESSE[m.id], `${m.id}: Größe`);
@@ -44,8 +44,8 @@ test('m07 Karten: sieben Missionen mit den festen Kennungen, Schauplatz, Texten,
     assert.equal(Ls.filter(fundstueck).length, 2, `${m.id}: zwei Fundstücke`);
     assert.ok(Ls.some(D => D.fuse && !D.goal) || Ls.some(D => D.zone?.a), `${m.id}: Ablenkung oder Zeitfenster`);
   }
-  // Speicherpunkte auf den Karten mit Verwarnungen
-  for (const id of ['m07-nass', 'm07-bierdusche']) assert.ok(M[id].strikes === 3 && Object.values(M[id].legend).some(D => D.cp) && M[id].texts.thrown, `${id}: Speicherpunkt`);
+  // Erwischtwerden kostet Zeit, geworfen wird niemand
+  for (const m of A.missions) assert.ok(!m.strikes, `${m.id}: kein Rauswurf`);
 });
 
 test('m07 Karten: dicht, bekannte Zeichen, neun Startfelder, Ausgang, alle Objekte und alle Standorte vom Start erreichbar', () => {

@@ -1,7 +1,8 @@
 // Weinlese an der Mosel, Missionen 1 bis 4 auf dem Campingplatz: Wohnwagen einparken, Duschpflicht, Stefans Frühsport, Kiosk.
 // Datenform wie js/quest/kraemer-missions.js; Karten aus dem Baukasten (bau.js). Karten- und Durchlauf-Prüfung:
 // test/jahr/m09-mosel-a-karten.test.mjs und m09-mosel-a-durchlauf.test.mjs.
-import { plan, from, GRUND, A } from './bau.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { plan, from, GRUND, A, stellen, traeger, meide, imTakt, pause } from './bau.js';
 import { ZELTWIESE } from './wiese.js';
 
 // ---------- 1: Wohnwagen einparken (44×30, Christian) ----------
@@ -22,17 +23,32 @@ const wagenKarte = () => plan(44, 30)
   .room(2, 21, 4, 23, 'P')
   .put('T', [1, 1], [42, 1], [13, 7], [30, 16], [19, 25], [36, 25], [6, 25], [42, 7]);
 const wohnwagen = {
-  ...GRUND, id: 'm09-wohnwagen', name: 'Wohnwagen einparken', place: 'Campingplatz an der Mosel', theme: 'm09-camp', solo: 'christian', strikes: 4,
+  ...GRUND, id: 'm09-wohnwagen', name: 'Wohnwagen einparken', place: 'Campingplatz an der Mosel', theme: 'm09-camp', solo: 'christian',
   vehicle: { art: A('q-gespann'), speed: 0.8, size: 56 },
   meter: { label: 'Zeltschaden', decay: 0 },
   objective: { type: 'do', label: 'Drei Stellplatz-Markierungen treffen', art: A('q-markierung') },
-  intro: 'Herbsturlaub an der Mosel, auf demselben Platz wie damals. Christian fährt das Gespann, Hildegard weist ein, und zwar falsch: Es ist Platz 12. Oder 21. Oder der am Wasser. Christian fährt alle drei Markierungen an, bis einer passt. Dazwischen stehen Zelte, und jedes hat Schnüre.',
-  hint: 'Einparken dauert 4 s je Markierung. Hildegard läuft dem Wohnwagen nach: Hat sie dich, hält sie dich mit Anweisungen auf, und das Einparken beginnt von vorn. Wer direkt neben einem Zelt fährt, reißt die Schnüre ab: Beim dritten gestreiften Zelt ist Schluss. In der Mitte der Wege bleiben und Kurven in zwei Zügen fahren. Die Grillglocke lockt die Dauercamper weg. Nach vier Verwarnungen geht es zurück zur letzten Markierung.',
+  regie: meide(fuehrung({
+    schritte: [{ ch: 'm', text: (st, z) => {
+      if (!z) return 'Einparken: noch eine Markierung';
+      const n = st.objs.filter(o => o.ch === 'm' && o.done).length, wo = `${z.y > 20 ? 'unten' : z.y < 8 ? 'oben' : ''} ${z.x < 15 ? 'links' : z.x > 28 ? 'rechts' : ''}`.trim();
+      return `Einparken: ${z.y > 20 ? 'der am Wasser' : n ? 'doch Platz 21' : 'Platz 12'}, ${wo}`;
+    } }],
+    reden: 3000,
+    // Hat Hildegard ihn eingewiesen, ist sie erst mal zufrieden und läuft erst nach einer Weile wieder hinterher
+    mit: { schritt(st) { const h = st.enemies.find(e => e.opt.stalks), Z = st.regie; if (h.state === 'talk') Z.redet = true; else if (Z.redet) { Z.redet = false; h.calmUntil = st.time + 14_000; } } },
+  }), 'z', { preis: 40 }),
+  intro: 'Herbsturlaub an der Mosel. Christian fährt das Gespann, Hildegard weist ein, und zwar falsch: Es ist Platz 12. Oder 21. Oder der am Wasser.',
+  hint: 'Fahr die drei Markierungen an und bleib dort stehen, bis der Wohnwagen steht. Zelte nicht streifen.',
+  tipps: [
+    { id: 'zelt', sagt: 'Direkt neben einem Zelt reißen die Schnüre. Die Leiste oben zählt mit: Beim dritten Zelt ist Schluss. In der Wegmitte passiert nichts.', wann: { ab: 2500 } },
+    { id: 'hildegard', sagt: 'Hildegard kommt hinterher und will einweisen. Hat sie dich, fängt das Einparken neu an, danach hast du eine Weile Ruhe.', wann: { gegner: 'hildegard', r: 6, ab: 15_000 } },
+    { id: 'einundzwanzig', sagt: 'Hildegard: „Nein, doch nicht der. Der andere!“ Also weiter zur nächsten Markierung.', wann: { ziel: 1 } },
+    { id: 'glocke', sagt: 'Die Grillglocke lockt die Dauercamper weg. Würstchen gehen vor.', wann: { nah: 'g', r: 7 } },
+  ],
   texts: {
     success: 'Der Wohnwagen steht. Gerade, mit Blick auf die Mosel. Hildegard sagt: „Siehst du, genau wie ich gesagt habe.“ Christian rechnet aus, was der Stellplatz in Bitcoin kostet. Plus 70 Prozent Kurtaxe.',
     fail: 'Der Wohnwagen steht quer auf dem Hauptweg.',
     meter: 'Noch ein Zelt liegt flach. Der Platzwart übernimmt das Lenkrad, Christian die Rechnung für elf Heringe und ein Vorzelt.',
-    thrown: 'Hildegard lässt noch mal neu anfahren. „Mit Schwung, Junge!“',
   },
   lines: {
     hildegard: {
@@ -46,7 +62,7 @@ const wohnwagen = {
   },
   legend: {
     z: ZELT,
-    m: { art: A('q-markierung'), name: 'Stellplatz-Markierung', ms: 4000, quiet: true, goal: true, cp: true, done: 'Steht auf der Markierung!', say: 'Zentimeterarbeit. Wie bei der Deutschen Bank, nur mit Anhängerkupplung.' },
+    m: { art: A('q-markierung'), name: 'Stellplatz-Markierung', ms: 3500, quiet: true, goal: true, done: 'Steht auf der Markierung!', say: 'Zentimeterarbeit. Wie bei der Deutschen Bank, nur mit Anhängerkupplung.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     g: { art: A('q-glocke'), name: 'Grillglocke', ms: 1500, quiet: true, n: 99, cd: 25_000, fuse: { ms: 3000, r: 12, text: 'BIMM BIMM! Würstchen sind fertig!' }, done: 'Gleich bimmelt es.', say: 'Würstchen. Da rennt der ganze Platz.' },
     a: { art: 'q-aushang', name: 'Aushang an der Anmeldung', ms: 2000, quiet: true, done: 'Gelesen.', say: 'Stellplatz 14 Euro die Nacht. In Bitcoin wären das … plus 70 Prozent.' },
@@ -58,28 +74,23 @@ const wohnwagen = {
     variants: [{
       id: 'anreise', name: 'Anreisetag', desc: 'Der Platz ist voll, vor jedem Zelt wird gegrillt. Hildegard steht an der Schranke und winkt schon. Stefan sitzt vor seinem Zelt am Campingkocher, der Platzwart läuft den Hauptweg ab.',
       enemies: [
-        { type: 'hildegard', at: [7, 22], dir: 180, stalks: true, start: 7000, talks: 4000 },
+        { type: 'hildegard', at: [7, 22], dir: 180, stalks: true, start: 20_000 },
         { type: 'stefan', at: [30, 10], dir: 90, look: [90, 180, 0] },
         { type: 'platzwart', at: [22, 2], dir: 90, patrol: [[22, 2, 3000, 90], [22, 24, 3000, 270]], talks: 4000 },
         { type: 'camper', at: [5, 10], dir: 90, look: [90, 0, 180], talks: 4000 },
         { type: 'camper', at: [27, 4], dir: 0, patrol: [[27, 4, 2500, 0], [40, 4, 2500, 180]], talks: 4000 },
-        { type: 'camper', at: [18, 19], dir: 90, look: [90, 0, 180], talks: 4000 },
         { type: 'dackel', at: [26, 21], dir: 0, patrol: [[26, 21], [31, 21], [31, 23], [26, 23]], talks: 3000 },
-        { type: 'camper', at: [38, 10], dir: 90, look: [90, 180], talks: 4000 },
       ],
     }, {
       id: 'mittagsruhe', name: 'Mittagsruhe', desc: 'Zwischen eins und drei ist Ruhe auf dem Platz, also gucken alle. Die Markierungen sind heute andere: Hildegard hat den Lageplan verkehrt herum gehalten. Der Platzwart steht am Wasser, der Dackel hat den Mittelweg.',
       patch: [[1, 4, '.'], [42, 13, '.'], [42, 22, '.'], [42, 4, 'm'], [1, 13, 'm'], [22, 25, 'm']],
       enemies: [
-        { type: 'hildegard', at: [7, 22], dir: 180, stalks: true, start: 5000, talks: 4000 },
+        { type: 'hildegard', at: [7, 22], dir: 180, stalks: true, start: 15_000 },
         { type: 'stefan', at: [30, 10], dir: 90, look: [90, 180, 0] },
         { type: 'platzwart', at: [27, 25], dir: 180, patrol: [[27, 25, 3000, 180], [40, 25, 3000, 0]], talks: 4000 },
         { type: 'camper', at: [16, 10], dir: 90, look: [90, 0, 180], talks: 4000 },
-        { type: 'camper', at: [5, 1], dir: 90, look: [90, 0], talks: 4000 },
         { type: 'camper', at: [36, 7], dir: 270, look: [270, 180, 0], talks: 4000 },
         { type: 'dackel', at: [13, 13], dir: 0, patrol: [[13, 13], [20, 13], [20, 12], [13, 12]], talks: 3000 },
-        { type: 'camper', at: [30, 19], dir: 90, look: [90, 180, 0], talks: 4000 },
-        { type: 'camper', at: [4, 16], dir: 270, look: [270, 0], talks: 4000 },
       ],
     }],
   }],
@@ -92,7 +103,7 @@ const wohnwagen = {
 // Takt, Leiste „Nass“) zum Automaten → Schranke aufschließen. Ziel: Viktor steht trocken am Wohnwagen der Familie (Z).
 // Duschen machen in zwei Sekunden nass (wer im Duschraum festgequatscht wird, hat verloren); Rasensprenger nur langsam: einen
 // Schauer hält Viktor aus, den zweiten nicht.
-const DUSCHE = { art: A('q-dusche'), name: 'Dusche', n: 0, zone: { r: 2.3, a: 6000, b: 3500, meter: 0.55, color: '#5c9fcf' } };
+const DUSCHE = { art: A('q-dusche'), name: 'Dusche', n: 0, zone: { r: 2.3, a: 6000, b: 3500, meter: 0.28, color: '#5c9fcf' } };
 const SPRENGER = { art: A('q-sprenger'), name: 'Rasensprenger', n: 0, zone: { r: 2.2, a: 5000, b: 4000, offset: 2500, meter: 0.16, color: '#5c9fcf' } };
 const duschKarte = () => from(ZELTWIESE)
   .put('.', [36, 25]).put('W', [20, 45])                                    // die alten Wasseranschlüsse sind weg bzw. abgeschlossen (v)
@@ -104,17 +115,31 @@ const duschKarte = () => from(ZELTWIESE)
   .put('s', [15, 28], [6, 38], [22, 5], [38, 7], [50, 5], [33, 30], [26, 9], [45, 9], [57, 9])
   .put('o', [7, 11]).put('v', [60, 2]).put('k', [50, 37]).put('q', [22, 16])
   .room(59, 36, 61, 38, 'Z');
+const zu = st => st.doors.some(d => d.x === 40 && d.locked);   // die Schranke im Zaun
 const duschpflicht = {
-  ...GRUND, id: 'm09-duschpflicht', name: 'Duschpflicht', place: 'Campingplatz an der Mosel', theme: 'm09-camp', solo: 'viktor', strikes: 3, key: 'marke',
+  ...GRUND, id: 'm09-duschpflicht', name: 'Duschpflicht', place: 'Campingplatz an der Mosel', theme: 'm09-camp', solo: 'viktor', key: 'marke',
   meter: { label: 'Nass', decay: 0.03 },
   objective: { type: 'reach', label: 'Ungeduscht zum Wohnwagen', art: A('q-dusche') },
-  intro: 'Seit Viktor damals das Wasser abgedreht hat, gibt es auf dem Platz eine Duschkontrolle. Ein Zaun teilt die Wiese, und auf die andere Seite, wo der Wohnwagen steht, kommt nur, wer eine Duschmarke von heute hat. Viktor hat keine und will auch keine verdienen. Sein Plan ist ungeschlagen logisch: Der Automat prüft nur, ob etwas nass ist. Also wird ein Handtuch nass.',
-  hint: 'Handtuch von einer Wäscheleine holen, am Wasserhahn nass machen, im Duschhaus am Automaten die Marke ziehen, dann die Schranke hinter dem Duschhaus aufschließen. Im Duschraum laufen die Duschen im Takt: nur durchgehen, wenn sie aus sind. Wer nass wird, hat geduscht und verloren. Ohne Marke geht es auch außen herum durch die Zeltreihen im Norden, dort wird aber kontrolliert und gesprengt. Drei Verwarnungen: zurück zum letzten Speicherpunkt.',
+  regie: meide(fuehrung({ schritte: [
+    { text: 'Handtuch holen: eine der Wäscheleinen', ziele: st => stellen(st, 'h').filter(o => !o.open), fertig: st => !!st.units[0].thing || !zu(st) },
+    { text: 'Handtuch nass machen: Hahn am Duschhaus', ziele: st => stellen(st, 'w'), fertig: st => ['nass', 'marke'].includes(st.units[0].thing) || !zu(st) },
+    { text: st => imTakt(st, 'Marke ziehen: Automat im Duschhaus', o => (o.ch === 'd' ? 'die Dusche' : 'der Sprenger'), { warte: 'läuft', los: 'ist aus' }), ziele: st => stellen(st, 'a'), fertig: st => st.units[0].thing === 'marke' || !zu(st) },
+    { text: 'Schranke aufschließen: hinterm Duschhaus', ziele: st => st.doors.filter(d => d.x === 40).map(d => ({ x: d.x, y: d.y, tor: d.id, art: A('q-marke') })), fertig: st => !zu(st) },
+    { text: st => imTakt(st, 'Zum Wohnwagen: unten rechts', () => 'der Sprenger', { warte: 'läuft', los: 'ist aus' }), ziele: () => [{ x: 60, y: 37, art: A('q-wohnwagen') }], fertig: () => false },
+  ] }), 's', { rand: 0.3 }),
+  intro: 'Seit Viktor damals das Wasser abgedreht hat, gibt es hier eine Duschkontrolle: Zum Wohnwagen kommt nur, wer eine Duschmarke hat. Der Automat prüft, ob etwas nass ist. Nicht, was. Also wird ein Handtuch nass.',
+  hint: 'Mach ein Handtuch nass, zieh damit eine Duschmarke und schließ die Schranke auf. Viktor selbst muss trocken bleiben.',
+  tipps: [
+    { id: 'leine', sagt: 'Nicht an jeder Leine hängt ein Handtuch. Manchmal sind es nur Socken.', wann: { nah: 'h', r: 6 } },
+    { id: 'dusche', sagt: 'Die Duschen laufen im Takt. Warte vor dem Kreis, bis sie aus sind, dann durch. Oben steht, wann.', wann: { hand: 'nass', nah: 'd', r: 6 } },
+    { id: 'nass', sagt: 'Viktor wird nass! Ist die Leiste voll, hat er geduscht, und das war es.', wann: { leiste: 0.1 } },
+    { id: 'pumpe', sagt: 'Die Pumpe am Wasserspielplatz lockt die Kontrolleure weg.', wann: { erwischt: 1 }, an: [22, 16] },
+    { id: 'schranke', sagt: 'Mit der Marke in der Hand die Schranke antippen.', wann: { hand: 'marke' }, an: [40, 22] },
+  ],
   texts: {
     success: 'Viktor steht am Wohnwagen. Trocken, mit gültiger Duschmarke. Der Kontrolleur schaut auf die Marke, dann auf Viktor, dann wieder auf die Marke. Das muss man erst mal ausdiskutieren, aber er traut sich nicht.',
     fail: 'Viktor steht auf der falschen Seite vom Zaun.',
     meter: 'Klatschnass. Viktor hat geduscht. Unfreiwillig, aber es zählt, sagt der Kontrolleur, und stempelt.',
-    thrown: 'Der Kontrolleur bringt Viktor zurück. „Die Duschen sind da drüben.“',
   },
   lines: {
     stefan: { talk: ['Duschen wird überschätzt. Nach Kieser dusch ich auch nur, weil ich muss.', 'Kennst du Bulletproof Coffee? Ich setz gerade einen auf.', 'So eine Kontrolle ist reine Schikane von oben. Ich hab eine Petition.', 'Nach Kieser bin ich so breit, ich pass nicht mehr in die Duschkabine.'] },
@@ -124,9 +149,9 @@ const duschpflicht = {
   things: { handtuch: { art: A('q-leine'), label: 'Handtuch' }, nass: { art: A('q-leine'), label: 'Nasses Handtuch' }, marke: { art: A('q-marke'), label: 'Duschmarke' } },
   legend: {
     d: DUSCHE, s: SPRENGER,
-    h: { art: A('q-leine'), name: 'Wäscheleine', kind: 'search', hits: 1, traps: 1, ms: 2500, quiet: true, gives: 'handtuch', cp: true, done: 'Ein Handtuch. Trocken.', empty: 'Nur Socken.', trap: 'Die Leine reißt! Alles liegt im Gras.', trapMs: 5000, say: 'Geliehen. Er kriegt es nass zurück, das ist mehr, als er hergegeben hat.' },
-    w: { art: 'q-valve', name: 'Wasserhahn an der Spülküche', ms: 3000, quiet: true, needs: 'handtuch', gives: 'nass', cp: true, done: 'Das Handtuch ist nass. Viktor nicht.', say: 'Nass ist das Handtuch. Ich bin nur der Träger. Ungeschlagen logisch.' },
-    a: { art: A('q-automat'), name: 'Duschmarken-Automat', ms: 2000, quiet: true, needs: 'nass', gives: 'marke', cp: true, done: 'Feuchtigkeit erkannt. Marke gedruckt.', say: 'Der Automat prüft, ob etwas nass ist. Nicht, was. Das ist deren Fehler, nicht meiner.' },
+    h: { art: A('q-leine'), name: 'Wäscheleine', kind: 'search', hits: 2, traps: 1, ms: 2500, quiet: true, gives: 'handtuch', done: 'Ein Handtuch. Trocken.', empty: 'Nur Socken.', trap: 'Die Leine reißt! Alles liegt im Gras.', trapMs: 5000, say: 'Geliehen. Er kriegt es nass zurück, das ist mehr, als er hergegeben hat.' },
+    w: { art: 'q-valve', name: 'Wasserhahn an der Spülküche', ms: 3000, quiet: true, needs: 'handtuch', gives: 'nass', done: 'Das Handtuch ist nass. Viktor nicht.', say: 'Nass ist das Handtuch. Ich bin nur der Träger. Ungeschlagen logisch.' },
+    a: { art: A('q-automat'), name: 'Duschmarken-Automat', ms: 2000, quiet: true, needs: 'nass', gives: 'marke', done: 'Feuchtigkeit erkannt. Marke gedruckt.', say: 'Der Automat prüft, ob etwas nass ist. Nicht, was. Das ist deren Fehler, nicht meiner.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     q: { art: A('q-pumpe'), name: 'Pumpe am Wasserspielplatz', ms: 1500, quiet: true, n: 99, cd: 25_000, fuse: { ms: 3000, r: 14, text: 'PLATSCH! Wasser marsch am Spielplatz!' }, done: 'Gleich spritzt es.', say: 'Da duscht gleich einer freiwillig. Da müssen die hin.' },
     o: { art: 'q-aushang', name: 'Platzordnung', ms: 2000, quiet: true, done: 'Gelesen.', say: 'Paragraf sieben: Duschpflicht. „Aus gegebenem Anlass.“ Der Anlass bin ich. Das muss man erst mal schaffen.' },
@@ -193,6 +218,7 @@ duschpflicht.layouts[0].variants[1].over.legend = { ...duschpflicht.legend, d: {
 // drei davon müssen ins Familienzelt hinter der Zeltreihe im Norden. Eine Trinkpause reicht nicht für den ganzen Weg: erst bis
 // hinter die Hantelbänke (Reihe 8, von vorn nicht einsehbar), in der nächsten Pause an Stefan bzw. am Aufpasser vorbei. Mitten
 // durch die Reihen oder über einen der Seitenwege (je ein Aufpasser am Ende, auch dort Bänke); hinter der Zeltreihe läuft nur einer.
+const TRINKT = { a: 5000, b: 3600 }, KAFFEE = pause(TRINKT, 'Stefan schaut noch', 'Stefan trinkt: laufen!');
 const sportKarte = () => plan(30, 22)
   .room(1, 1, 28, 20)
   .v('T', 7, 3, 16).v('T', 22, 3, 16)                       // Hecken zwischen Wiese und Seitenwegen
@@ -200,18 +226,38 @@ const sportKarte = () => plan(30, 22)
   .h('~', 7, 13, 17).h('~', 7, 3, 5).h('~', 7, 24, 26)       // Hantelbänke: dahinter (Reihe 8) sieht einen von vorn keiner
   .put('~', [10, 1], [11, 1], [19, 1], [20, 1], [11, 14], [13, 14], [17, 14], [19, 14], [3, 14], [5, 14], [24, 14], [26, 14], [9, 18], [20, 18])
   .put('T', [1, 20], [28, 20], [10, 16], [19, 16], [1, 11], [28, 12])
-  .room(13, 16, 15, 18, 'P')
+  .room(13, 13, 15, 15, 'P')
   .put('c', [2, 1]).put('p', [5, 1]).put('z', [15, 1]).put('b', [1, 3]).put('t', [25, 19]);
 const fruehsport = {
-  ...GRUND, id: 'm09-fruehsport', name: 'Stefans Frühsport', place: 'Campingplatz an der Mosel, Wiese', theme: 'm09-camp', strikes: 3,
-  takt: { a: 5500, b: 2500, at: [15, 3], label: 'Stefan trinkt Kaffee' },
+  ...GRUND, id: 'm09-fruehsport', name: 'Stefans Frühsport', place: 'Campingplatz an der Mosel, Wiese', theme: 'm09-camp',
+  meter: { label: 'Stefan' },
   objective: { type: 'do', label: 'Drei Schlafsäcke zurück ins Zelt', art: A('q-schlafsack') },
-  intro: 'Sechs Uhr früh. Stefan hat den ganzen Platz zum Kieser-Training auf die Wiese geholt: Kniebeugen ohne Gerät, weil das Gerät zu Hause steht. Damit keiner zurückkriecht, hat er die Schlafsäcke eingesammelt und an seinem Zelt gestapelt. Die Rüther stehen in der letzten Reihe und wollen nur eins: zurück in die Schlafsäcke, bevor er „und jetzt alle“ sagt.',
-  hint: 'Stefan schaut auf die Wiese. Zwischen den Sätzen trinkt er Bulletproof Coffee: Dann schauen alle zu ihm, und keiner sieht etwas. Die Pause ist kurz und reicht nur für eine Etappe: erst bis direkt hinter die Hantelbänke, dort sieht einen von vorn keiner, in der nächsten Pause weiter in die Zelte. Mitten durch ist der kürzeste Weg, die Seitenwege sind länger, haben aber nur je einen Aufpasser. Die Schlafsäcke liegen an Stefans Zelt oben links, das Familienzelt steht oben in der Mitte hinter der Zeltreihe: Von der Wiese aus sieht einen dort keiner, aber einer läuft dahinter auf und ab. Drei Schlafsäcke müssen hinein, jeder trägt einen. Wer am Campingkocher Kaffee aufsetzt, lockt Stefan von der Wiese. Drei Verwarnungen: zurück in die letzte Reihe.',
+  regie: fuehrung({ schritte: [{
+    // Wer schon vorn ist, holt und trägt; wer noch auf der Wiese steht, muss erst hinter die Hantelbank
+    ziele(st) {
+      const p = stellen(st, 'p')[0], z = stellen(st, 'z')[0], fehlt = 3 - z.count - st.units.filter(u => u.thing).length, vorn = st.units.filter(u => u.y < 9.5);
+      const l = traeger(vorn).flatMap(u => (u.thing ? [{ ...z, wer: u.i }] : fehlt > 0 ? [{ ...p, wer: u.i }] : []));
+      return l.length ? l : st.units.map(u => ({ x: 15, y: 8, wer: u.i }));
+    },
+    fertig: st => stellen(st, 'z')[0].done,
+    text(st, z) {
+      const u = st.units[st.regie.wer], los = KAFFEE.weg(st, 1500) || (u.path.length && u.path.at(-1).y < (u.y > 9.5 ? 9 : 7));
+      if (u.y > 9.5) return los ? 'Los: hinter die Hantelbank' : 'Warten: Stefan schaut';
+      if (u.y > 7) return los ? 'Los: an Stefan vorbei nach oben links' : 'Hinter der Bank warten: Stefan schaut';
+      return z?.ch === 'z' ? 'Ins Familienzelt: oben in der Mitte' : 'Schlafsack holen: Stapel oben links';
+    },
+  }], mit: { leiste: KAFFEE.leiste } }),
+  intro: 'Sechs Uhr früh, Stefan bittet zum Kieser-Training: Kniebeugen ohne Gerät, das steht zu Hause. Die Schlafsäcke hat er eingesammelt, damit keiner zurückkriecht. Die Rüther wollen genau das.',
+  hint: 'Lauf, wenn Stefan trinkt, und warte hinter der Hantelbank, wenn er schaut. Dann drei Schlafsäcke ins Familienzelt.',
+  tipps: [
+    { id: 'kaffee', sagt: 'Zwischen den Sätzen trinkt Stefan Bulletproof Coffee, und alle schauen zu ihm. Die Leiste oben zeigt, wie lange noch.', wann: { ab: 1000 } },
+    { id: 'bank', sagt: 'Direkt hinter der Hantelbank sieht euch von vorn keiner. Hier auf den nächsten Schluck warten.', wann: { wenn: st => st.units.some(u => u.y < 9.5) } },
+    { id: 'zeltreihe', sagt: 'Hinter der Zeltreihe seht ihr nur noch den Nachzügler. Der läuft auf und ab, also hinter ihm her.', wann: { hand: 'schlafsack' } },
+    { id: 'kocher', sagt: 'Der Campingkocher oben links pfeift, wenn man ihn anmacht. Dann rennt Stefan hin.', wann: { nah: 'p', r: 5 }, an: [2, 1] },
+  ],
   texts: {
     success: 'Drei Schlafsäcke im Zelt, alle liegen wieder. Draußen zählt Stefan durch und kommt auf dieselbe Zahl wie vorher, weil er sich wie in der Prüfung verrechnet. Im Zelt riecht es nach Schlafsack und Sieg.',
     fail: 'Stefan hat alle beisammen. „Und jetzt alle: zwanzig Kniebeugen!“',
-    thrown: 'Stefan stellt dich zurück in die letzte Reihe. „Noch zwanzig. Für den Rücken.“',
   },
   lines: {
     stefan: {
@@ -237,24 +283,24 @@ const fruehsport = {
     variants: [{
       id: 'appell', name: 'Morgenappell', desc: 'Stefan steht vorn und zählt Kniebeugen. Zwei Reihen Dauercamper machen mit, an den Seitenwegen passen der Platzwart und ein Vorturner auf, und hinter der Zeltreihe läuft ein Nachzügler auf und ab, der sein Zelt nicht findet.',
       enemies: [
-        { type: 'stefan', at: [15, 5], dir: 90, takt: true },
-        { type: 'camper', at: [9, 9], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [12, 9], dir: 270, takt: true, talks: 4000 },
-        { type: 'camper', at: [18, 9], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [21, 9], dir: 270, takt: true, talks: 4000 },
-        { type: 'camper', at: [10, 12], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [20, 12], dir: 270, takt: true, talks: 4000 },
-        { type: 'platzwart', at: [4, 3], dir: 90, takt: true, talks: 5000 },
-        { type: 'camper', at: [25, 3], dir: 90, takt: true, talks: 4000 },
+        { type: 'stefan', at: [15, 5], dir: 90, takt: { ...TRINKT, dir: 270 } },
+        { type: 'camper', at: [9, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [12, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [18, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [21, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [10, 12], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [20, 12], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'platzwart', at: [4, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 5000 },
+        { type: 'camper', at: [25, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
         { type: 'dackel', at: [2, 6], dir: 0, patrol: [[2, 6], [5, 6], [5, 12], [2, 12]], talks: 3000 },
         { type: 'camper', at: [8, 2], dir: 0, patrol: [[8, 2, 2500, 0], [22, 2, 2500, 180]], talks: 4000 },
       ],
     }, {
-      id: 'zirkel', name: 'Zirkeltraining', desc: 'Heute geht Stefan die Stationen ab und schaut jedem auf den Rücken. Kaffee trinkt er im Gehen, wegschauen tut er nie. Die Dauercamper turnen zu zweit und schauen in den Pausen zu ihm, einer sucht hinter der Zeltreihe seinen Schlafsack, der Dackel hat den rechten Seitenweg.',
+      id: 'zirkel', name: 'Zirkeltraining', desc: 'Heute geht Stefan die Stationen ab und schaut jedem auf den Rücken. Seinen Kaffee trinkt er im Gehen. Die Dauercamper turnen zu zweit und schauen in den Pausen zu ihm, einer sucht hinter der Zeltreihe seinen Schlafsack, der Dackel hat den rechten Seitenweg.',
       enemies: [
-        { type: 'stefan', at: [9, 6], dir: 90, patrol: [[9, 6, 4000, 90], [21, 6, 4000, 90]] },
-        { type: 'camper', at: [9, 11], dir: 0, takt: true, talks: 4000 }, { type: 'camper', at: [12, 11], dir: 180, takt: true, talks: 4000 },
-        { type: 'camper', at: [18, 11], dir: 0, takt: true, talks: 4000 }, { type: 'camper', at: [21, 11], dir: 180, takt: true, talks: 4000 },
+        { type: 'stefan', at: [9, 6], dir: 90, takt: { ...TRINKT, dir: 270 }, patrol: [[9, 6, 4000, 90], [21, 6, 4000, 90]] },
+        { type: 'camper', at: [8, 11], dir: 0, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [12, 11], dir: 180, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [18, 11], dir: 0, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [21, 11], dir: 180, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
         { type: 'camper', at: [22, 2], dir: 180, patrol: [[22, 2, 3000, 180], [8, 2, 3000, 0]], talks: 4000 },
-        { type: 'camper', at: [4, 3], dir: 90, takt: true, talks: 4000 },
-        { type: 'platzwart', at: [25, 3], dir: 90, takt: true, talks: 5000 },
+        { type: 'camper', at: [4, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'platzwart', at: [25, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 5000 },
         { type: 'dackel', at: [24, 6], dir: 0, patrol: [[24, 6], [27, 6], [27, 12], [24, 12]], talks: 3000 },
       ],
     }],
@@ -265,6 +311,7 @@ const fruehsport = {
 // Fünf Regale leerkaufen und an der Kasse mit „Unlimited Credits“ zahlen. Oben läuft das Misstrauen des Kioskbesitzers ab
 // (Ofen-Uhr der Engine); Trinkgeld beruhigt ihn. Die Aushilfe füllt Regale wieder auf, an denen sie vorbeikommt (Zurücksetzer):
 // die zwei am Mittelgang also zuletzt. Der Einkaufswagen quietscht, wenn man zu lange am Stück schiebt. Der Besitzer sieht die Kasse, außer wenn er Kleingeld zählt.
+const GANG = { vormittag: 'bc', broetchen: 'cf' };   // Regale im Gang der Aushilfe
 const REGAL = { art: A('q-regal'), ms: 3500, quiet: true, needs: 'wagen', keep: true, goal: true, done: 'Leergekauft!' };
 const kioskKarte = () => plan(36, 24)
   .room(1, 1, 25, 15).room(27, 1, 34, 15).room(1, 17, 34, 22)
@@ -278,10 +325,34 @@ const kioskKarte = () => plan(36, 24)
   .put('k', [22, 13]).put('t', [25, 12]).put('e', [13, 17]).put('p', [33, 2]).put('y', [1, 14]).put('n', [12, 1]);
 const kiosk = {
   ...GRUND, id: 'm09-kiosk', name: 'Der Campingplatz-Kiosk', place: 'Kiosk am Campingplatz', theme: 'm09-kiosk', solo: 'ramona',
-  oven: { ms: 170_000, add: 35_000, did: 'Trinkgeld! Er zählt erst mal nach.', labels: ['Kioskbesitzer: zählt Kleingeld', 'Kioskbesitzer: guckt', 'Kioskbesitzer: „Moment mal …“', 'Kioskbesitzer: greift zum Telefon!'] },
+  oven: { ms: 200_000, add: 35_000, did: 'Trinkgeld! Er zählt erst mal nach.', labels: ['Kioskbesitzer: zählt Kleingeld', 'Kioskbesitzer: guckt', 'Kioskbesitzer: „Moment mal …“', 'Kioskbesitzer: greift zum Telefon!'] },
   objective: { type: 'do', label: 'Den Kiosk leerkaufen und zahlen', art: A('q-regal') },
-  intro: 'Der Kiosk am Platz hat alles: Grillkohle, Gummistiefel, Brötchen von gestern. Ramona hat „Unlimited Credits“ und einen Einkaufswagen. Alles muss raus, diesmal bei jemand anderem. Der Kioskbesitzer findet das erst gut, dann komisch und dann verdächtig.',
-  hint: 'Erst den Einkaufswagen holen, dann alle fünf Regale leerkaufen und an der Kasse zahlen. Die Aushilfe füllt jedes Regal wieder auf, an dem sie vorbeikommt: Sie läuft immer durch den Mittelgang, die zwei Regale dort also zuletzt. Oben läuft das Misstrauen des Kioskbesitzers ab; Trinkgeld am Tresen bringt Zeit zurück. An der Kasse zahlen, während er Kleingeld zählt, und nicht an der Schlange vorbei. Der Wagen quietscht, wenn man zu lange am Stück schiebt. Durchs Lager führt ein zweiter Eingang, der Pfandautomat dort lockt alle an.',
+  regie: fuehrung({ schritte: [{
+    ziele(st) {
+      const auf = stellen(st, 'abcfg').filter(o => !o.done), spaet = GANG[st.variant.id], frueh = auf.filter(o => !spaet.includes(o.ch));
+      if (st.units[0].thing !== 'wagen') return stellen(st, 'e');
+      const glas = stellen(st, 't').filter(o => o.cdUntil <= st.time);
+      if (st.oven.until - st.time < 60_000 && glas.length) return glas;
+      const u = st.units[0], l = frueh.length ? frueh : auf, weit = o => Math.hypot(o.x - u.x, o.y - u.y);
+      const regal = l.find(o => o.id === st.regie.regal) || l.reduce((a, o) => (!a || weit(o) < weit(a) ? o : a), null);   // einmal genannt, bleibt es dabei
+      st.regie.regal = regal?.id;
+      return regal ? [regal] : stellen(st, 'k');
+    },
+    fertig: () => false,
+    text: (st, z) => ({
+      a: 'Leerkaufen: Grillkohle, ganz links', b: 'Leerkaufen: Konserven im Mittelgang', c: 'Leerkaufen: Campingbedarf in der Mitte', f: 'Leerkaufen: Gummistiefel, rechts', g: 'Leerkaufen: Kühlregal, oben rechts',
+      t: 'Schnell Trinkgeld geben: Glas am Tresen', k: 'Zahlen: Kasse unten rechts',
+    }[z?.ch] || 'Einkaufswagen holen: draußen vor der Tür'),
+  }] }),
+  intro: 'Der Kiosk am Platz hat alles: Grillkohle, Gummistiefel, Brötchen von gestern. Ramona hat „Unlimited Credits“ und einen Einkaufswagen. Alles muss raus, diesmal bei jemand anderem.',
+  hint: 'Kauf mit dem Wagen alle fünf Regale leer und zahl an der Kasse, bevor der Kioskbesitzer misstrauisch wird.',
+  tipps: [
+    { id: 'misstrauen', sagt: 'Der Kioskbesitzer wird langsam misstrauisch, das zeigt die Leiste oben. Trinkgeld ins Glas am Tresen beruhigt ihn.', wann: { getan: 'e' }, an: [25, 12] },
+    { id: 'aushilfe', sagt: 'Die Aushilfe räumt Regale wieder ein, an denen sie vorbeikommt. Darum kommen die in ihrem Gang zuletzt.', wann: { gegner: 'm09-aushilfe', r: 7 } },
+    { id: 'nachschub', sagt: 'Die Aushilfe hat ein Regal wieder vollgeräumt. Das noch leerkaufen, dann ist Schluss.', wann: { wenn: st => stellen(st, 'k')[0].done && stellen(st, 'abcfg').some(o => !o.done) } },
+    { id: 'quietschen', sagt: 'Der Wagen quietscht, wenn man lange am Stück schiebt. Kurz stehen bleiben, dann ist er wieder still.', wann: { hand: 'wagen', nach: 'misstrauen' } },
+    { id: 'pfand', sagt: 'Eine Flasche quer in den Pfandautomaten im Lager: Das beschäftigt alle eine Weile.', wann: { erwischt: 2 }, an: [33, 2] },
+  ],
   texts: {
     success: 'Der Kiosk ist leer. Auf dem Bon stehen 214 Posten, unten „Unlimited Credits: genehmigt“. Der Kioskbesitzer hängt ein Schild in die Tür: „Wegen Reichtum geschlossen.“ Ramona fragt, ob das Schild auch zu verkaufen ist.',
     fail: 'Die Regale sind wieder voll. Alles muss raus, aber nicht heute.',
@@ -300,7 +371,7 @@ const kiosk = {
     c: { ...REGAL, name: 'Regal Campingbedarf', say: 'Heringe, Gaskartuschen, eine Luftpumpe. Alles muss raus.' },
     f: { ...REGAL, name: 'Regal Gummistiefel', say: 'Alle Größen. Auch die linken.' },
     g: { ...REGAL, name: 'Kühlregal', say: 'Vierzig Joghurt. Die verschenk ich zum Sale.' },
-    k: { art: A('q-kasse'), name: 'Kasse', ms: 4000, quiet: true, needs: 'wagen', goal: true, done: 'Karte genehmigt!', say: 'Unlimited Credits. Piep. Sehen Sie? Unlimited.' },
+    k: { art: A('q-kasse'), name: 'Kasse', ms: 4000, quiet: true, needs: 'wagen', keep: true, goal: true, done: 'Karte genehmigt!', say: 'Unlimited Credits. Piep. Sehen Sie? Unlimited.' },
     t: { art: A('q-trinkgeld'), name: 'Trinkgeldglas', ms: 2000, quiet: true, oven: true, n: 99, cd: 25_000, done: 'Klimper.', say: 'Stimmt so. Geht auch auf die Karte.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     p: { art: A('q-pfand'), name: 'Pfandautomat im Lager', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 14, text: 'RATTER RATTER! FLASCHENSTAU!' }, done: 'Die Flasche klemmt. Gleich rattert es.', say: 'Eine Flasche quer rein. Das beschäftigt die zehn Minuten.' },
@@ -311,27 +382,24 @@ const kiosk = {
     id: 'kiosk', name: 'Verkaufsraum, Lager und Vorplatz', gate: [17, 20],
     map: kioskKarte().rows(),
     variants: [{
-      id: 'vormittag', name: 'Ruhiger Vormittag', desc: 'Der Kioskbesitzer steht hinter der Kasse und schaut abwechselnd in die Gänge. Die Aushilfe pendelt zwischen Lager und Mittelgang, an der Kasse warten zwei Camper, Stefan sucht am Kühlregal Butter für seinen Kaffee, draußen ist ein Dackel angebunden.',
+      id: 'vormittag', name: 'Ruhiger Vormittag', desc: 'Der Kioskbesitzer steht hinter der Kasse und schaut abwechselnd in die Gänge. Die Aushilfe pendelt zwischen Lager und Mittelgang, an der Kasse wartet ein Camper, Stefan sucht am Kühlregal Butter für seinen Kaffee, draußen ist ein Dackel angebunden.',
       enemies: [
         { type: 'm09-kioskmann', at: [23, 14], dir: 270, look: [270, 225, 180], takt: { a: 8000, b: 6000, dir: 90 } },
-        { type: 'm09-aushilfe', at: [30, 10], dir: 180, patrol: [[30, 10, 9000, 180], [25, 8], [12, 2, 1500, 90], [13, 6, 2000, 0], [11, 9, 2000, 180], [12, 12, 4000, 0], [12, 2], [25, 8]] },
-        { type: 'kunde', at: [18, 14], dir: 0, look: [0, 270] },
-        { type: 'kunde', at: [16, 14], dir: 0, look: [0, 180] },
+        { type: 'm09-aushilfe', resetMax: 2, at: [30, 10], dir: 180, patrol: [[30, 10, 9000, 180], [25, 8], [12, 2, 1500, 90], [13, 6, 2000, 0], [11, 9, 2000, 180], [12, 12, 4000, 0], [12, 2], [25, 8]] },
+        { type: 'kunde', at: [25, 15], dir: 180, look: [180, 270] },
         { type: 'kunde', at: [2, 5], dir: 90, patrol: [[2, 5, 3000, 0], [2, 10, 3000, 0]] },
         { type: 'stefan', at: [21, 5], dir: 270, look: [270, 180, 90] },
         { type: 'dackel', at: [20, 18], dir: 180, look: [180, 90], talks: 3000 },
       ],
     }, {
-      id: 'broetchen', name: 'Brötchenzeit', desc: 'Um acht will der ganze Platz Brötchen. Die Schlange reicht bis zu den Gummistiefeln, der Kioskbesitzer läuft selbst die Regale ab, und die Aushilfe nimmt heute den Weg hinten herum. Stefan steht draußen am Lagereingang und sammelt Unterschriften.',
+      id: 'broetchen', name: 'Brötchenzeit', desc: 'Um acht will der ganze Platz Brötchen. Der Kioskbesitzer läuft selbst die Regale ab, und die Aushilfe nimmt heute den Weg hinten herum. Stefan steht draußen am Lagereingang und sammelt Unterschriften.',
       enemies: [
         { type: 'm09-kioskmann', at: [23, 14], dir: 180, patrol: [[23, 14, 6000, 180], [17, 12, 3000, 270], [22, 2, 3000, 180], [23, 10]] },
-        { type: 'm09-aushilfe', at: [30, 4], dir: 180, patrol: [[30, 4, 8000, 180], [25, 8], [17, 2, 1500, 90], [18, 8, 2500, 0], [17, 12, 4000, 180], [17, 2], [25, 8]] },
-        { type: 'kunde', at: [18, 14], dir: 0, look: [0, 270] },
-        { type: 'kunde', at: [16, 14], dir: 0, look: [0, 180] },
-        { type: 'kunde', at: [14, 14], dir: 0, look: [0, 270] },
+        { type: 'm09-aushilfe', resetMax: 2, at: [30, 4], dir: 180, patrol: [[30, 4, 8000, 180], [25, 8], [17, 2, 1500, 90], [18, 8, 2500, 0], [17, 12, 4000, 180], [17, 2], [25, 8]] },
+        { type: 'kunde', at: [25, 15], dir: 180, look: [180, 270] },
         { type: 'kunde', at: [7, 6], dir: 90, patrol: [[7, 6, 3000, 180], [7, 10, 3000, 0]] },
         { type: 'stefan', at: [31, 18], dir: 180, look: [180, 270, 90] },
-        { type: 'dackel', at: [14, 18], dir: 0, look: [0, 90], talks: 3000 },
+        { type: 'dackel', at: [8, 19], dir: 0, look: [0, 90], talks: 3000 },
       ],
     }],
   }],
