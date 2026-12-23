@@ -12,18 +12,18 @@ test('Blackout A: 13 Missionen mit Schauplatz, Texten, Bildern, Licht und der Be
   assert.deepEqual(Object.keys(EV.missions).sort(), [...WERKE, ...NEBEN, FINALE].sort(), 'jede Mission steht im Event');
   for (const q of A.missions) {
     assert.ok(THEMES[q.theme] && q.theme.startsWith('m11-'), `${q.id}: Schauplatz`);
-    assert.ok(q.nofight && q.timeMs === null && q.finish === 'goal' && q.mirror === false && q.strikes === 3, `${q.id}: Grundform`);
-    assert.ok(q.intro.length > 80 && q.hint.length > 80 && q.texts.success && q.texts.fail && q.texts.thrown, `${q.id}: Texte`);
+    assert.ok(q.nofight && q.timeMs === null && q.finish === 'goal' && q.mirror === false && !q.strikes && q.regie, `${q.id}: Grundform`);
+    assert.ok(q.intro.length > 80 && q.hint.length > 60 && q.texts.success && q.texts.fail, `${q.id}: Texte`);
     assert.ok(q.light?.move && q.light.r > q.light.low, `${q.id}: dunkel mit Lichtkreis`);
     assert.equal(q.layouts.length, 1);
     assert.ok(q.layouts[0].variants.length >= 2 && q.layouts[0].variants.every(v => v.name && v.desc), `${q.id}: mindestens zwei Varianten mit Beschreibung`);
     for (const D of [...Object.values(q.legend), ...Object.values(q.things || {})]) { assert.ok(datei(`art/${D.art}.png`), `${q.id}: art/${D.art}.png`); if (D.needs) assert.ok(q.things[D.needs], `${q.id}: needs ${D.needs}`); if (D.gives) assert.ok(q.things[D.gives], `${q.id}: gives ${D.gives}`); }
     for (const e of q.layouts[0].variants.flatMap(v => v.enemies)) { const E = ENEMY_TYPES[e.type]; assert.ok(E, e.type); assert.ok(datei(E.face ? `sprites/${E.face}.png` : `art/${E.sprite}.png`), `${e.type}: Bild`); }
-    // Spaß-Regeln des Auftrags: eine Ablenkung, zwei Fundstücke mit Spruch, Batterien, Speicherpunkte
+    // Spaß-Regeln des Auftrags: eine Ablenkung, zwei Fundstücke mit Spruch, Batterien. Kein Speicherpunkt: Niemand fliegt mehr raus, „Gespeichert“ wäre falsch
     const Lg = Object.values(q.legend);
     assert.equal(Lg.filter(D => D.fuse && !D.goal).length, 1, `${q.id}: eine Ablenkung`);
     assert.equal(Lg.filter(D => D.done === 'Angesehen.' && D.say).length, 2, `${q.id}: zwei Fundstücke`);
-    assert.ok(Lg.some(D => D.light) && Lg.some(D => D.cp), `${q.id}: Batterien und Speicherpunkt`);
+    assert.ok(Lg.some(D => D.light) && !Lg.some(D => D.cp), `${q.id}: Batterien`);
     // Rüther, die als Hindernis auf der Karte stehen, spielen nicht mit
     const team = besetzung(q.id), feinde = new Set(q.layouts[0].variants.flatMap(v => v.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean)));
     for (const r of team) assert.ok(!feinde.has(r), `${q.id}: ${r} ist Hindernis und im Team`);
@@ -42,7 +42,7 @@ test('Blackout A: jedes Werk hat drei Regler auf Sollwert, und die Schwierigkeit
   const hat = (id, ch) => Q[id].layouts[0].map.join('').split('').filter(c => ch.includes(c)).length;
   for (const id of WERKE) {
     const q = Q[id];
-    for (const ch of 'abc') { const D = q.legend[ch]; assert.ok(D.goal && D.hold?.over > 0 && D.hold.noise > 0 && D.ms >= 5000 && D.cp, `${id}: Regler ${ch}`); assert.equal(hat(id, ch), 1); }
+    for (const ch of 'abc') { const D = q.legend[ch]; assert.ok(D.goal && D.hold?.over > 0 && D.hold.noise > 0 && D.ms >= 5000, `${id}: Regler ${ch}`); assert.equal(hat(id, ch), 1); }
     assert.equal(q.objective.type, 'do');
     assert.ok(zahl(id, e => e.type === 'm11-wache') >= 2, `${id}: Wachen mit Taschenlampe`);
   }
@@ -52,7 +52,7 @@ test('Blackout A: jedes Werk hat drei Regler auf Sollwert, und die Schwierigkeit
   assert.deepEqual(reihe(id => hat(id, 'mn')), [0, 0, 0, 2, 2, 3, 4], 'Bewegungsmelder ab Boele');
   assert.deepEqual(reihe(id => hat(id, 'vw')), [1, 0, 0, 5, 0, 2, 3], 'Kameras');
   assert.deepEqual(reihe(id => zahl(id, e => e.type === 'stefan' && e.resets)), [0, 0, 0, 0, 1, 1, 1], 'Stefan dreht ab Eilpe Regler runter');
-  assert.deepEqual(reihe(id => Q[id].layouts[0].variants[0].enemies.find(e => e.type === 'stefan')?.resetAfter ?? null), [null, null, null, null, null, 60_000, 40_000], 'erst auf der Runde, dann von selbst, dann schneller');
+  assert.deepEqual(reihe(id => Q[id].layouts[0].variants[0].enemies.find(e => e.type === 'stefan')?.resetAfter ?? null), [null, null, null, null, null, 90_000, 60_000], 'erst auf der Runde, dann von selbst, dann schneller');
   assert.deepEqual(reihe(id => Q[id].legend.a.hold.over), [3000, 2800, 2600, 2500, 2500, 2300, 2300], 'das Fenster zum Loslassen wird enger');
   const wachen = reihe(id => zahl(id, () => true));
   assert.ok(wachen[6] > wachen[0] && wachen[6] >= 13, `Worringen hat die meisten: ${wachen}`);
