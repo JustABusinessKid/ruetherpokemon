@@ -26,7 +26,7 @@ const treffen = (T, figur, re, zeiten = ['09:20', '11:15', '13:30', '15:15', '18
     if (z) T.welt.stelle({ zeit: z, wetter: 'schoen' });
     const p0 = figAn(T, figur); if (!p0 || !nahDran(p0.karte, Math.floor(p0.x), Math.floor(p0.y))) continue;
     stell(T, p0.karte, ...nahDran(p0.karte, Math.floor(p0.x), Math.floor(p0.y)));
-    for (let i = 0; i < 45; i++) { if (T.welt.blatt) { if (re.test(T.welt.blatt.text || '')) return T.welt.blatt; T.welt.zu(); } laufe(T, 1); const p = figAn(T, figur); if (p?.karte === T.karte) { T.v.u.x = p.x + 0.8; T.v.u.y = p.y + 0.4; } }
+    for (let i = 0; i < 60; i++) { if (T.welt.anliegen) T.welt.antworten(); if (T.welt.blatt) { if (re.test(T.welt.blatt.text || '')) return T.welt.blatt; T.welt.zu(); } laufe(T, 1); const p = figAn(T, figur); if (p?.karte === T.karte) { T.v.u.x = p.x + 0.8; T.v.u.y = p.y + 0.4; } }
   }
   return null;
 };

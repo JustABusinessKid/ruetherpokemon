@@ -321,8 +321,6 @@ export const strandverkauf = buehne('out', {
     vibra: { ms: 4000, cd: 16_000, texts: ['Einer bleibt 4 s stehen und schaut aufs Handy. Am Strand ist der Empfang schlecht, das klappt nur alle 16 s.', 'Wie Stufe 1.', 'Der Nächste daneben schaut auch.'] },
   }, padArt: A('schild'),
   objective: { type: 'regie', label: '10 Hardware-Wallets verkaufen', art: A('wallet') },
-  intro: 'Achtzehn PS3 im Handgepäck, jetzt mit Bitcoin-Zeichen drauf: Hardware-Wallets. Vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
-  hint: 'Erst ansprechen: Dann weißt du, wer kauft, wer petzt und wer die Ware zurückbringt. Der Bollerwagen gibt drei Wallets her. Die Streife sieht nur, wer Ware trägt: „Eingraben“, warten, Haufen antippen. Petzen rufen die Streife, wenn Ware in ihren Kreis kommt; ein Eis hilft. Wer reklamiert, läuft dir nach: zu Christian lotsen. Engländer kaufen drei, nach einem Dosenbier.',
   texts: {
     success: 'Zehn PS3 verkauft, kein Kassenbon, kein Rückruf. Micha zählt die Scheine, da ist auch Monopolygeld dabei. Egal: „Die halten ewig. Außer man schaltet sie an.“ Am Strand surren zehn Lüfter gegen die Brandung an.',
     fail: 'Am Bollerwagen klebt noch zu viel Ware.',

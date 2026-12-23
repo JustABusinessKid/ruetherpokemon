@@ -6,6 +6,8 @@ import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { frisch, laufe, waehle } from './strand-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+ohneZufall('weltlauf'); // ein Feueralarm unterbräche das Seminar
 
 const { REG } = K, SAAL = 'kongress.es-vedra', album = (T, a) => Object.keys(T.welt.stand.alben[a] || {});
 const zuhoerer = T => T.welt.figuren.figs.filter(f => f.def.id === 'strand-zuhoerer' && (p => p && !p.geht && p.e.ort === SAAL && p.haltung === 'sitzt')(F.stand(T.welt.figuren, f, T.welt.lage))).length;
@@ -35,11 +37,12 @@ test('Reinplatzen: alle Köpfe drehen sich, Moshe merkt es sich; hinsetzen, zuh�
   T.welt.stelle({ zeit: '10:40', tag: 'di' }); T.vor(5); T.e.gesagt.length = 0;
   v.u.x = 8.5; v.u.y = 9.5; T.welt.takt(16);
   assert.ok(T.e.gesagt.some(x => /Achtundzwanzig Köpfe/.test(x)) && T.welt.stand.merk['familie-moshe'].geplatzt === 1 && T.welt.effekte.some(e => e.text === 'Ein Spätentschlossener!'));
-  T.welt.punkt('strand-pult'); waehle(T, 'Hinsetzen'); if (T.welt.blatt?.dann) T.welt.weiter(); assert.equal(T.welt.pose.art, 'sitzt'); laufe(T, 11);
+  T.welt.punkt('strand-pult'); waehle(T, 'Hinsetzen'); if (T.welt.blatt?.dann) T.welt.weiter(); assert.equal(T.welt.pose.art, 'sitzt');
+  const durch = X => { for (let i = 0; i < 80 && X.welt.akt; i++) { laufe(X, 2); if (X.welt.blatt?.art === 'rede') { if (X.welt.blatt.wahl.length) X.welt.waehle(X.welt.blatt.wahl.findIndex(o => !o.aus)); if (X.welt.blatt?.art === 'rede' && !X.welt.blatt.wahl.length) X.welt.weiter(); } } }; durch(T);
   assert.ok(K.aktivVon(T.welt.stand).includes('strand-motiviert') && album(T, 'strand-programmheft').includes('strand-p-seminar-di') && T.welt.stand.merk['familie-moshe'].gehoert === 1);
-  const G = frisch({ rng: () => 0 }), g = G.view('kongress', 8, 9); G.welt.stelle({ ereignis: 'strand-seminar-freiwillig' }); g.u.x = 8.5; g.u.y = 9.5; G.vor(2);
-  assert.equal(G.welt.stand.zaehler['strand-gezerrt'], 1); assert.match(G.welt.punkt('strand-pult').text, /unser Freiwilliger/); waehle(G, '„Ich bin ein Gewinner!“'); G.welt.zu(); G.welt.takt(16);
-  assert.ok(G.welt.stand.merk['familie-moshe'].buehne === 1 && K.aktivVon(G.welt.stand).includes('strand-motiviert'));
+  // wer sitzt, wird nach vorn gewinkt (Szene in der Aktivität); wer nur im Saal steht, bleibt unbehelligt
+  assert.ok(T.welt.stand.zaehler['strand-gezerrt'] === 1 && T.welt.stand.merk['familie-moshe'].buehne === 1);
+  const G = frisch({ rng: () => 0 }), g = G.view('kongress', 8, 9); G.welt.stelle({ zeit: '11:22', tag: 'di' }); g.u.x = 8.5; g.u.y = 9.5; G.vor(2); assert.ok(!G.welt.stand.zaehler['strand-gezerrt'] && g.u.x === 8.5);
 });
 
 test('Stören: es klappt oder zwei Saaldiener bringen einen hinaus; in der Lobby spricht Moshe einen darauf an, einmal', () => {
@@ -49,7 +52,8 @@ test('Stören: es klappt oder zwei Saaldiener bringen einen hinaus; in der Lobby
   assert.ok(v.u.y > 12 && T.welt.stand.ruf.personal < 0, 'im Foyer abgesetzt'); T.welt.zu();
   const L = frisch(); L.e.save = JSON.parse(JSON.stringify(T.e.save)); const l = L.view('lobby-palace', 20, 20); L.welt.stelle({ zeit: '14:00', tag: 'do' }); L.vor(1);
   const p = F.stand(L.welt.figuren, F.figur(L.welt.figuren, 'familie-moshe'), L.welt.lage); assert.ok(p.karte === 'lobby-palace');
-  l.u.x = p.x + 1.5; l.u.y = p.y + 1; laufe(L, 3);
+  l.u.x = p.x + 1.5; l.u.y = p.y + 1; laufe(L, 3); assert.ok(!L.welt.blatt && !L.welt.anliegen, 'nicht gleich nach dem Kartenwechsel'); for (let i = 0; i < 20 && !L.welt.anliegen; i++) { const q = F.stand(L.welt.figuren, F.figur(L.welt.figuren, 'familie-moshe'), L.welt.lage); l.u.x = q.x + 1.5; l.u.y = q.y + 1; laufe(L, 1); }
+  assert.ok(!L.welt.blatt && L.welt.blasen.some(b => /Wir kennen uns/.test(b.text)), 'er ruft, ein Blatt geht nicht auf'); L.welt.antworten();
   assert.ok(L.welt.blatt?.art === 'rede' && /Zwischenruf/.test(L.welt.blatt.text), `Moshe in der Lobby: ${L.welt.blatt?.text}`);
   assert.equal(L.welt.stand.zaehler.erwischt || 0, 0, 'angesprochen ist nicht erwischt'); waehle(L, 'Nie im Leben'); L.welt.zu(); laufe(L, 50);
   assert.equal(L.welt.blatt, null, 'einmal am Tag'); assert.equal(L.welt.stand.merk['familie-moshe'].stoerer, 0);

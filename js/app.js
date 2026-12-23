@@ -1955,7 +1955,8 @@ async function ibizaMission(start) {
   questRun = { mission, setup, insts, event: { kind: 'ibiza', id: start.id, mission, start }, home: null, beam: null };
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
-  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, locked: JAHR.sperren(save).quest });
+  await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, locked: JAHR.sperren(save).quest,
+    tipps: { gesehen: id => Object.keys(save.ibiza?.einmal || {}).filter(k => k.startsWith(`tipp:${id}:`)).map(k => k.slice(6 + id.length)), merke: (id, t) => { if (save.ibiza) { save.ibiza.einmal[`tipp:${id}:${t}`] = 1e9; persist(); } } } }); // Regeln im Spiel, einmal je Spieler (js/quest/tipps.js)
 }
 // <<< // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
 // v10: alle Quest-Fähigkeiten gratis auf Stufe 3, die erste Pool-Fähigkeit ausgerüstet

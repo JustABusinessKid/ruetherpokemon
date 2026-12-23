@@ -8,7 +8,9 @@ gemeinsamem Code.
 | Datei | Inhalt |
 |---|---|
 | `js/ibiza/strand/index.js`, `hilfe.js` | setzt die Teile zusammen (`fuege`), kleine Helfer (`jeTag`, `vorn`, `jetzt`) |
-| `theater.js` | Punkt 15: Kinderclub (vier Bereiche, Tagesprogramm, Viktor abgeben und abholen), Minidisco, Einlass, sieben Shows, Zwischenrufe, hinter der Bühne |
+| `theater.js` | Punkt 15: Kinderclub (vier Bereiche, Tagesprogramm, Viktor abgeben und abholen), Minidisco, Einlass, sieben Shows, Zwischenrufe, hinter der Bühne, Erinnerung der Künstler |
+| `shows.js` | die sieben Shows als Vorstellungen: je fünf Nummern (`NUMMERN`), Szenen draußen und in der Lobby, Einlass, Requisiten, Freiwillige Dave, Gary und Kev, Fotowand |
+| `minidisco.js` | vier Tänze der Minidisco |
 | `kongress.js` | Punkt 16: Seminar im Saal Es Vedrà (sechs Themen, zweimal täglich, sonntags Ruhe), Kevin, Buffet, vier weitere Säle, Saaldiener |
 | `strand.js` | Punkt 17: sechs Verkäufer mit Handeln, Strandstreife, Michas Stand, Kundschaft, Nachschub, Standdienst |
 | `wasser.js` | Punkt 17: Verleih mit Pfand und Zeit, Tretboot, Kajak, Luftmatratze, Kentern, Abschleppen, acht Orte auf dem Wasser, Schatz |
@@ -33,7 +35,17 @@ gemeinsamem Code.
 - Kleidung mit festen Tags: `strand-brille` (`sonnenbrille`), `strand-tuch` (`lange-hose`), `strand-zylinder` und `strand-federboa`
   (`schick`), `strand-muetze` (`sonnenschutz`).
 
+## Eine Show bauen
+
+`NUMMERN[show]` = Augenblicke des Ereignisses `strand-show` mit fester Minute (`ab`); `S(show, nummer, figur, rede)` = die Szene dazu. `T(draussen, drinnen)`
+gibt dem Text eine Fassung für die Lobby (steht dort nur eine „Tausend“, macht `drinnen` von selbst zweihundert daraus). Was zählt: Reihe (`strand-reihe`),
+wer dabei ist, Zustand, Ruf, Vorwissen aus Einlass und Nummern davor. Folgen: Künstler erkennen einen (`spaeter` in `theater.js`), Engländer singen
+nach, Bilder in `strand-buehnenfotos` und an der Fotowand in der Lobby, Paco bucht einen fürs Vorprogramm, das Codewort der Hypnose wirkt Tage später.
+Die Künstler stehen neben der ersten Reihe (`PODIUM`): Weiter links verdecken die Gesichter der Gruppe sie, weiter rechts das Zeltdach. Test: `strand-shows`.
+
 ## Fallen, die hier aufgefallen sind
+
+- Freiwillige brauchen je eine eigene Schlange als Standplatz und gehen zehn Minuten vor ihrer Nummer los, sonst kommen sie zu spät auf die Bühne.
 
 - In Effekten filtert `was` auch die Stelle: `{ ort, platz: 'buehne', art: 'steigt', was: 'stern' }` findet nichts und zeigt nichts.
   Mit `at` oder ohne `platz` geht es.

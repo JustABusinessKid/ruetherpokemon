@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { REG } from '../../js/ibiza/index.js';
 import { bot } from './bot.mjs';
 
-for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in) REG.ereignisse.set(id, { ...E, chance: 1 }); // alles Gewürfelte findet jeden Tag statt
+for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in) REG.ereignisse.set(id, { ...E, chance: E.sperrt ? 0.25 : 1 }); // alles Gewürfelte findet jeden Tag statt; was anderes Programm sperrt (Streik, Poolsperrung), nur an manchen, sonst fiele es immer aus
 REG.stand++;
 const gesehen = new Set();
 

@@ -127,7 +127,7 @@ const drinDraussen = (id, aussen, innen, wenn, p) => [{ ...p, id, karte: 'out', 
 const steht = (schlange, innen, x) => [{ schlange: innen, wenn: INNEN, ...x }, { schlange, wenn: SA, ...x }];
 const hochzeit = {
   ereignisse: [
-    { id: 'weltlauf-hochzeit', name: 'Hochzeit am Strand', tage: ['sa'], um: '17:00', dauer: 165, text: 'Gläser klingen, jemand weint, jemand sucht die Ringe. Hochzeit am Strand!', tagebuch: 'Am Strand wurde geheiratet.', wirkung: { ton: 'bells' } },
+    { id: 'weltlauf-hochzeit', name: 'Hochzeit am Strand', sperrt: { grund: 'Hochzeit in der Lobby', ereignisse: ['gaeste-tanzkurs'], wenn: { wetter: NASS } }, tage: ['sa'], um: '17:00', dauer: 165, text: 'Gläser klingen, jemand weint, jemand sucht die Ringe. Hochzeit am Strand!', tagebuch: 'Am Strand wurde geheiratet.', wirkung: { ton: 'bells' } },
     { id: 'weltlauf-jawort', name: 'Das Jawort', tage: ['sa'], um: '17:45', dauer: 8, text: '„Ja.“ Beide. Fast gleichzeitig.', wirkung: [{ wirkung: { ton: 'bells' } }, { wenn: TROCKEN, wirkung: { effekt: [{ art: 'fliegt', ...amAltar, was: 'blumen', farbe: '#F28FB0', n: 10, r: 4 }, { art: 'jubelt', ...amAltar, r: 10 }, { art: 'steigt', ...amAltar, was: 'herz', n: 8 }] } }, { wenn: { wetter: NASS }, wirkung: { effekt: [{ art: 'jubelt', ort: 'lobby-palace.buehne', r: 9 }, { art: 'steigt', ort: 'lobby-palace.buehne', was: 'herz', n: 8 }] } }, { wenn: { zustand: GAST }, wirkung: { 'weltlauf-stimmung': 10, laune: 6, tagebuch: 'Beim Jawort dabei gewesen. Hildegard hätte geweint. Alle haben geweint.' } }] },
     { id: 'weltlauf-brautstrauss', name: 'Der Brautstrauß', tage: ['sa'], um: '18:45', dauer: 12, text: 'Die Braut dreht sich um. Gleich fliegt der Strauß.', wirkung: { ton: TON.tusch } },
   ],

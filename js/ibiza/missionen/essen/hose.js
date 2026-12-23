@@ -93,8 +93,6 @@ const saal = {
 const K = (at, patrol, mehr = {}) => ({ type: 'iw-kellner', at, dir: 0, patrol, ...mehr });
 const karte = buehne('dona-palazzo', {
   ...BIG, id: 'iw-hose-karte', name: 'Lange Hose Pflicht: Die Karte', regie: saal, objective: { type: 'regie', label: 'Zimmerkarte holen', art: A('zimmerkarte') },
-  intro: '„Abends nur mit langer Hose.“ Der Oberkellner sieht dabei auf Viktors Knie. Die lange Hose ist im Zimmer. Die Zimmerkarte ist in Hildegards Handtasche. Hildegard sitzt schon drin. Viktor findet: Das muss man ausdiskutieren. Aber erst mal rein.',
-  hint: 'Die Kellner stören sich nur an nackten Beinen. Neben einem freien Stuhl (grün) stehen bleiben: Viktor setzt sich, und keiner sieht was. Zu lange sitzen bringt den Kellner. Ein Tischtuch hält beim Gehen nur kurz, die Speisekarte nur im Stehen. Fünfmal rausgeflogen ist Hausverbot.',
   texts: { success: 'Viktor hat die Karte. Der Oberkellner hält ihm die Tür auf und sagt: „Bis gleich. Mit Hose.“ Viktor sagt, das sei Auslegungssache.', fail: 'Die Hose bleibt im Zimmer.', haus: 'Hausverbot bis morgen. Am Eingang hängt jetzt ein Foto von Viktors Knien.', thrown: 'Der Oberkellner begleitet Viktor hinaus. Mit Blick nach oben.' },
   lines: { hildegard: { sus: ['Junge?'], calm: ['Iss was.'] }, joerg: { talk: ['Bermuda? Bei uns im Golfclub wäre das ein Ausschluss.', 'Ich trage hier Leinen. Italienisch. Fühlen Sie mal. Nein, doch nicht.'] } },
   things: { tuch: { art: A('tuch'), label: 'Tischtuch' }, karte: { art: A('speisekarte'), label: 'Speisekarte' } },
@@ -199,8 +197,6 @@ const putzt = (...halte) => halte.flatMap(([x, y, ms = 9000, fx = x]) => [[fx, 1
 const wirf = { range: 6, r: 7, ms: 9000 };
 const zimmer = buehne('wing-3000', {
   ...BIG, id: 'iw-hose-flur', name: 'Lange Hose Pflicht: Die Wäsche', key: 'karte', regie: flur, objective: { type: 'regie', label: 'Hose finden', art: A('hose') },
-  intro: 'Zimmer 3102. Viktor hat genau eine lange Hose, und die hängt seit Montag im Schrank. Es riecht im Flur nach Waschmittel. Viktor wird nervös.',
-  hint: 'Schließ 3102 auf (Karte in der Hand, Tür antippen) und sieh in den Schrank. Auf dem Flur darf Viktor sein, am Wäschewagen nicht. Wenn die Putzkraft im Zimmer ist: danebenstellen und wühlen. Der Balken am Wagen zeigt, wie lange sie noch putzt. Fremde Wäsche kann man werfen, das lenkt ab. Telefone klingeln sie weg. Viermal erwischt, und sie schieben Viktor unter die Dusche.',
   texts: { success: 'Frisch gewaschen. Gebügelt. Mit Falte. Viktor zieht sie an wie ein Beweismittel.', fail: 'Die Hose ist weg.', dusche: 'Die Putzkolonne hat Viktor geduscht. Mit Seife. Mit Bürste. Er redet seitdem nur noch über Anwälte.', talk: 'Finger weg!' },
   lines: { micha: { talk: ['Nicht bewegen. Du stehst im Signal.', 'Drei Balken, genau hier. Seit Montag. Ich wohn jetzt auf dem Flur.', 'Suchst du die Hose? Die Hildegard hat gesagt, ich soll nichts sagen.'], sus: ['Lag? Oder kommt da wer?'] }, 'iw-putzkraft': { sus: ['Señor?'], talk: ['Finger weg! Ist gewaschen!', 'Das ist nicht Ihr Sack.', 'Sie müssen auch gewaschen werden, glaube ich.'] } },
   things: { karte: { art: A('zimmerkarte'), label: 'Zimmerkarte' }, ...Object.fromEntries(Object.entries(SACK).map(([id, [label]]) => [id, { art: A(id), label, ...(id === 'hose' ? {} : { throw: wirf }) }])) },

@@ -128,6 +128,8 @@
 .iw-prog small, .iw-orte small { display: block; font-weight: 600; font-size: 11px; color: var(--ink-soft); }
 .iw-prog button { flex: none; padding: 4px 8px; font-size: 12px; }
 .iw-prog li.laeuft > b { color: var(--red); }
+.iw-prog li.aus { opacity: .75; }
+.iw-prog small em { font-style: normal; font-weight: 800; color: var(--red); }
 .iw-planbox { display: flex; justify-content: center; }
 .iw-plan { width: 100%; max-width: 460px; aspect-ratio: 1; border: 3px solid var(--ink); image-rendering: pixelated; }
 .iw-planwahl p { margin: 6px 0 0; }
@@ -148,3 +150,4 @@
 .iw-phase.los { padding: 0 5px; color: var(--paper); background: var(--red); }
 /* Toasts der App (Mission geschafft, Sats) lagen in der Welt über Knopfleiste und Blatt: dort erscheinen sie unter der Meldung */
 body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
+.iw-anruf { padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); }

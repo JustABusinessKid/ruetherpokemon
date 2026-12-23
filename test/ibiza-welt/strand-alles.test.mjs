@@ -37,6 +37,15 @@ for (const [tag, zeit] of [['mo', '11:00'], ['do', '17:30'], ['mi', '20:20'], ['
 LAGEN.push({ tag: 'mo', zeit: '15:20', ereignis: 'strand-streife' }, { tag: 'do', zeit: '14:00', ereignis: 'strand-quallen' }, { tag: 'mi', zeit: '12:00', wetter: 'nachflut' }, { tag: 'do', zeit: '15:40' }, { tag: 'mo', zeit: '11:40' }, ...['di', 'mi', 'fr'].map(tag => ({ tag, zeit: '15:30', ohneMicha: true })));   // drei Tage: an einem davon ist sicher keine Streife
 for (const tag of ['mo', 'di', 'fr', 'sa', 'so']) LAGEN.push({ tag, zeit: '20:20', wetter: 'regen' });
 
+// Streik und Alarm gehören „weltlauf“: hier je ein Stellvertreter, damit zu sehen ist, was die eigenen Figuren dann tun
+for (const [id, um, dauer] of [['weltlauf-streik', '16:40', 70], ['weltlauf-feueralarm', '10:25', 30]]) K.REG.ereignisse.set(id, { id, name: id, tage: ['fr'], um, dauer, paket: 'test' });
+K.REG.stand++;
+// Woran sich die Künstler nach der Show erinnern: je Figur die i-te Erinnerung
+for (let i = 0; i < 8; i++) STAENDE.push({ merk: Object.fromEntries(['zauberer', 'musical', 'moderator', 'hypnotiseur', 'akrobaten', 'feuerspucker'].map(x => [`strand-${x}`, (key => (key ? { [key]: 1 } : {}))(K.REG.figuren.get(`strand-${x}`).rede.filter(e => e.einmal === 'immer')[i]?.wenn.merk && Object.keys(K.REG.figuren.get(`strand-${x}`).rede.filter(e => e.einmal === 'immer')[i].wenn.merk)[0])])) });
+STAENDE.push({ heute: { 'strand-applaus': 3 } }, { flag: { 'strand-foto-zauber': 1 } }, { album: { 'strand-buehnenfotos': ['strand-f-zauber'] } });
+LAGEN.push({ tag: 'mo', zeit: '19:40', wetter: 'regen' }, { tag: 'mi', zeit: '19:40', wetter: 'regen' });
+LAGEN.push({ tag: 'fr', zeit: '16:10' }, { tag: 'fr', zeit: '17:15' }, { tag: 'fr', zeit: '10:40' });
+
 const setze = (s, x, L) => { // Stand direkt herstellen
   for (const [d, n] of Object.entries(x.gib || {})) s.tasche[d] = n;
   if (x.trage) s.an[K.REG.dinge.get(x.trage).platz] = x.trage;
@@ -73,7 +82,7 @@ test('Jeder Eintrag, jede Option, jeder Punkt und jede Figur kommt in der Laufze
     T.vor(6);
     const L = T.welt.lage, WF = T.welt.figuren;
     const ziele = [];
-    for (const f of meine) { const fig = WF.figs.find(x => x.def === W0.figuren.get(f.id) && F.stand(WF, x, L)), p = fig && F.stand(WF, fig, L); if (p) { ziele.push({ art: 'f', id: fig.id, karte: p.karte, x: p.x, y: p.y, def: f }); da.add(f.id); } }
+    for (const f of meine) { const fig = WF.figs.find(x => x.def.id === f.id && F.stand(WF, x, L)), p = fig && F.stand(WF, fig, L); if (p) { ziele.push({ art: 'f', id: fig.id, karte: p.karte, x: p.x, y: p.y, def: f }); da.add(f.id); } }
     for (const p of punkte) { if (p.passiv) { defs.add(p.id); continue; } const s = p.at ? { karte: p.karte || 'out', x: (Array.isArray(p.at[0]) ? p.at[0] : p.at)[0] + 0.5, y: (Array.isArray(p.at[0]) ? p.at[0] : p.at)[1] + 0.5 } : F.stelleVon(p, K.ORTE); if (s) ziele.push({ art: 'p', id: p.jede ? `${p.id}#0` : p.id, karte: s.karte, x: s.x, y: s.y, def: p }); }
     const proKarte = new Map(); for (const z of ziele) (proKarte.get(z.karte) || proKarte.set(z.karte, []).get(z.karte)).push(z);
     for (const [karte, zs] of proKarte) for (const x of STAENDE) for (const z of zs) {

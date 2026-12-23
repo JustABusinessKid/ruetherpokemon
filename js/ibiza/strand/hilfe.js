@@ -14,7 +14,7 @@ export const vorn = (r = 6) => k => !!k.nahe?.(['strand-kuenstler'], r);
 export const jetzt = k => k.l.tag * 1440 + Math.floor(k.l.min);
 
 // Teile zu einem Paket zusammensetzen: Listen hängen aneinander, Tabellen verschmelzen (Sammlungen und Orte auch je Eintrag)
-const LISTEN = ['figuren', 'punkte', 'umwelt', 'nacht', 'sprueche', 'ereignisse', 'ansagen', 'wachen'];
+const LISTEN = ['figuren', 'punkte', 'umwelt', 'nacht', 'sprueche', 'ereignisse', 'ansagen', 'wachen', 'anhang'];
 const TABELLEN = ['karten', 'dinge', 'groessen', 'zustaende', 'aktivitaeten', 'fahrzeuge', 'schlangen'];
 export function fuege(id, ...teile) {
   const p = { id, orte: {}, sammlungen: {} };

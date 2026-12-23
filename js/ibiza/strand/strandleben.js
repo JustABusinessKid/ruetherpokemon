@@ -41,7 +41,7 @@ const volleyball = [
   { id: 'ende', nur: true, sagt: k => { const n = k.s.merk['strand-netz']?.punkte || 0; return n >= 2 ? `${n} von 3 Punkten. Die Animation trägt dich zwei Meter. Dann setzen sie dich ab, es ist heiß.` : n ? 'Ein Punkt. Es war ein schöner Punkt. England gewinnt trotzdem.' : 'Null Punkte. England lädt dich auf ein Bier ein. Aus Mitleid. Es schmeckt trotzdem.'; },
     wirkung: [{ wirkung: { nass: 15, satt: -6, sonne: 6, zaehle: 'strand-volley' } }, { wenn: { merk: { punkte: 2 } }, wirkung: { laune: 14, ruf: { englaender: 2, personal: 2 }, sammle: { [URK]: 'strand-u-volleyball' }, zaehle: 'strand-volley-sieg', effekt: { art: 'jubelt', r: 8 }, tagebuch: 'Beim Beachvolleyball gegen England gewonnen.' } }, { wenn: { merk: { punkte: { bis: 1 } } }, wirkung: { laune: -2, gib: { dosenbier: 1 }, ruf: { englaender: 3 }, tagebuch: 'Beim Beachvolleyball gegen England verloren. Es gab ein Trostbier.' } }] }];
 
-// ---------- Sandburg: drei Baustufen am Tag (Zähler strand-burg), Muscheln als Schmuck, donnerstags Wettbewerb; nachts holt sie das Meer ----------
+// ---------- Sandburg: drei Baustufen am Tag (Zähler strand-burg), Muscheln als Schmuck, freitags Wettbewerb; nachts holt sie das Meer ----------
 const STUFE = n => ({ heute: { 'strand-burg': [n, n] } }), WETTBEWERB = { ereignis: 'strand-burgfest' }, BURG_AT = [84, 189];
 const BAUEN = { text: 'Weiterbauen', wenn: { wetter: ['schoen', 'nachflut', 'aufzug'] }, zeige: 'immer', sperre: 'Der Regen baut gerade zurück.', tun: { aktivitaet: 'strand-burgbau' } };
 const burg = [
@@ -134,7 +134,7 @@ export default {
     { wenn: { ort: 'tag:strand', wetter: 'schoen' }, wer: 'viktor', sagt: ['Sand ist auch nur Wasser, das aufgegeben hat.'] }, { wenn: { ort: 'tag:strand', wetter: 'schoen' }, wer: 'hildegard', sagt: ['Nicht mit vollem Bauch ins Wasser!'] }, { wenn: { ort: 'tag:strandclub' }, wer: 'christian', sagt: ['900 Sats fürs Liegen. Zu Hause liege ich für weniger. Und der Kurs auch.'] },
     { wenn: { ort: 'tag:strand', ereignis: 'strand-quallen' }, sagt: ['Lila ist die schlimme Farbe, oder?'] }, { wenn: { ort: 'tag:strand', wetter: 'regen' }, sagt: ['Der Strand gehört uns. Weil ihn keiner will.'] }],
   sammlungen: { [URK]: { eintraege: [
-    { id: 'strand-u-volleyball', name: 'Beachvolleyball', text: 'Zwei Punkte gegen England.', hinweis: 'Um zwanzig nach elf oder um halb fünf am Netz.' }, { id: 'strand-u-burg', name: 'Baumeister', text: 'Erster Platz, vergeben von einem Fünfjährigen.', hinweis: 'Donnerstags ab vier, mit fertiger Burg und Schmuck.' },
+    { id: 'strand-u-volleyball', name: 'Beachvolleyball', text: 'Zwei Punkte gegen England.', hinweis: 'Um zwanzig nach elf oder um halb fünf am Netz.' }, { id: 'strand-u-burg', name: 'Baumeister', text: 'Erster Platz, vergeben von einem Fünfjährigen.', hinweis: 'Freitags ab vier, mit fertiger Burg und Schmuck.' },
     { id: 'strand-u-seepferdchen', name: 'Seepferdchen', text: 'Drei Mal geschwommen, selbst zurückgekommen.', hinweis: 'Im Meer schwimmen, dann zum Turm.' }] } },
   aktivitaeten: {
     'strand-schwimmen': { form: 'dauer', name: 'Schwimmen', text: 'Rücken, Brust, toter Mann.', im: 'wasser', min: 20, sek: 7, wirkt: { erholung: 42, nass: 300, laune: 18, sonne: 10 }, ende: [{ wirkung: { ...nachBad, zaehle: 'strand-geschwommen', effekt: { art: 'spritzt', gruppe: true }, tagebuch: 'Im Meer geschwommen.' } },
@@ -148,9 +148,9 @@ export default {
     ...bett('beachouse', 'strand-beachouse', 'Im Beachouse gelegen. Der DJ hat genickt. Vermutlich im Takt.', { erholung: 50, laune: 14, sonne: 4 }), ...bett('nassau-tanit', 'strand-tanit', 'Im Tanit geruht. Nicht gelegen, geruht.', { erholung: 60, laune: 8, sonne: 4 }), ...bett('nassau', 'strand-nassau', 'Im Nassau auf der einen richtigen Liege gelegen.', { erholung: 40, laune: 22, sonne: 8 }),
   },
   ereignisse: [
-    { id: 'strand-quallen', name: 'Quallenalarm', chance: 0.35, von: ['11:00', '17:30'], dauer: 110, wenn: DRAUSSEN, text: 'Quallenalarm am Strand. Das Wasser hat Besuch.', tagebuch: 'Quallen vor dem Strand. Lila, viele, gelassen.' },
+    { id: 'strand-quallen', name: 'Quallenalarm', sperrt: { grund: 'Quallen', ereignisse: ['strand-bananenboot'] }, chance: 0.35, von: ['11:00', '17:30'], dauer: 110, wenn: DRAUSSEN, text: 'Quallenalarm am Strand. Das Wasser hat Besuch.', tagebuch: 'Quallen vor dem Strand. Lila, viele, gelassen.' },
     { id: 'strand-volleyball', name: 'Beachvolleyball', um: '11:20', dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
-    { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['do'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
+    { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['fr'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
   ],
   ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Am Turm hängt die rote Flagge.' : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
 };

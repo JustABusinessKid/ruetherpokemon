@@ -1,4 +1,19 @@
 /* Ibiza-Welt, Paket „missionen“ (Missionen an Orten (zweite Welle): Startpunkte und Missionsdaten). Klassen beginnen mit .iw-missionen- */
 
 /* Gruppe verkauf: Knopf der Missionsregel (js/quest/view.js, mission.bild.knopf), z. B. „Eingraben (3)“ */
+/* Regeln im Spiel (js/quest/tipps.js): Zettel unten, solange er dran ist (oben stehen die Leisten der Missionen), Meldungen rutschen darüber; unter „Pause“ alle zum Nachlesen */
+.q-tipp {
+  position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 6; max-width: 400px; min-height: 0; margin: 0 auto; padding: 8px 10px; display: block; text-align: left;
+  font: 800 14px/1.3 var(--font-body); color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow);
+}
+.q-tipp.hidden, .q-regeln.hidden, .q-paused:not(.hidden) ~ .q-tipp { display: none; }
+.q-stage:has(.q-tipp:not(.hidden)) .q-msg { bottom: 112px; }
+.q-tipp b { display: inline-block; margin-right: 6px; padding: 0 5px; font: 700 13px/1.3 var(--font-pixel); background: var(--gold); border: 2px solid var(--ink); }
+.q-tipp.pop { animation: q-in .2s steps(3, end); }
+.q-regeln { position: absolute; left: 50%; top: 44px; z-index: 6; translate: -50% 0; white-space: nowrap; }
+.q-card h3 { margin: 4px 0 0; font: 700 16px/1.1 var(--font-pixel); color: var(--ink); }
+.q-card-regeln { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.q-card-regeln li { padding: 5px 8px; background: var(--paper-2); border-left: 5px solid var(--gold); }
+.q-card-regeln.neu li { border-left-color: var(--ink-soft); }
+
 .q-regel { flex: 0 1 auto !important; white-space: nowrap; background: var(--gold); color: var(--ink); }

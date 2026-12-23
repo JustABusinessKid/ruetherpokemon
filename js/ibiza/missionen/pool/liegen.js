@@ -103,8 +103,6 @@ export const liegenkrieg = buehne('out', {
   ...BASIS, id: 'iw-liegenkrieg', name: 'Liegen-Krieg', place: 'Pool Palace', life: OUT.life, labels: [[58.9, 108.2, 'Stammplatz'], [47.6, 118.4, 'Bossa']],
   timeMs: 300_000, nachlegen: 68_000, regie,
   objective: { type: 'do', label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
-  intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Fünf haben die Engländer, drei die Rubberts, und alle liegen seit sechs Uhr in ihren Zimmern. In fünf Minuten zählt der Poolboy durch, und wer dann die Mehrheit hat, hat den Pool. Also: deren Handtuch runter, eures drauf.',
-  hint: 'Die acht Liegen haben Fähnchen. Hol am Stapel ein Handtuch und tausche. Herumlaufen darf jeder; auffällig ist nur, wer gerade tauscht oder ein fremdes Handtuch trägt, und nur für die Besitzer. Das fremde werfen: Der Besitzer rennt hinterher. Oder am Handtuchwagen gegen ein frisches eigenes tauschen. Alle legen auf ihrer Runde nach. Dosenbier hält Engländer auf, das dritte legt sie schlafen. Die Glocke an der Bossa ruft zur Fischplatte.',
   texts: {
     success: 'Der Poolboy zählt zweimal und schreibt „Rüther“ auf sein Klemmbrett. Die Engländer sagen „fair play“ und bestellen eine Runde. Mutter Rubbert sagt, das Handtuch lag da zuerst. Hildegard liegt schon. Ab jetzt steht sie dafür um fünf auf.',
     fail: 'Der Pool gehört den anderen.',
@@ -149,7 +147,7 @@ export const liegenkrieg = buehne('out', {
   }, {
     id: 'laenderspiel', name: 'Länderspiel', desc: 'An der Bossa läuft Fußball. Fällt ein Tor, schauen alle Engländer zur Bar und lassen ihre Handtücher Handtücher sein. Dafür haben Krämers zwei Liegen belegt, und Maita übersieht nichts, was geradeaus liegt.',
     over: { nachlegen: 74_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
-      intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Vier haben die Engländer, zwei die Rubberts, zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. In fünf Minuten zählt der Poolboy durch, und wer dann die Mehrheit hat, hat den Pool. An der Bossa läuft Fußball. Das ist eure Chance.' },
+      intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. In fünf Minuten zählt der Poolboy durch, und an der Bossa läuft Fußball.' },
     patch: [[50, 96, '.'], [49, 94, 'e'], [57, 92, 'm'], [60, 104, '.'], [64, 99, 'n'], [62, 98, '.'], [66, 97, 'w']],
     enemies: [
       { type: 'iw-tuchtrupp', at: [51, 93], dir: 180, resets: 'ef', confiscate: true, talks: 4000, takt: true, patrol: [[51, 95, 5000, 180], [47, 96, 3000, 0], [47, 92, 3000, 90]] },

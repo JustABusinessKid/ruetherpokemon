@@ -67,3 +67,8 @@ der Rezeption, Siegerpodest auf der Bühne, Rückblick am Glasdach.
 - Quest-Rennen: Beide Spieler müssen über den Startpunkt in die Lobby gehen (die Welt lädt nur über den Debug-Einstieg). Geprüft in
   zwei Tabs über den lokalen Testweg, nie über das Internet.
 - Im Wegnetz der Innenräume bleiben die Felder der gemalten Gäste gesperrt; die Missionen geben sie über `setze: { '.': … }` frei.
+
+## Nachtrag 23.12.2026
+
+`intro` und `hint` stehen nicht mehr an der Mission, sondern mit den Regeln (`tipps`) in `js/ibiza/missionen/briefing.js` (nur ein eigenes `intro` je Variante bleibt in `over`).
+Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.

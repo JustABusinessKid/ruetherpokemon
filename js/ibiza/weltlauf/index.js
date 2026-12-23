@@ -10,6 +10,7 @@ import feste from './feste.js';
 import pannen from './pannen.js';
 import flut, { FUNDE } from './flut.js';
 import { mitDanach } from './danach.js';
+import * as ausfall from './ausfall.js';
 
 const T = vereine(rhythmus, themen, feste, pannen, flut), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
 export { ENDE, PULS, WETTERLAGE, POST };
@@ -79,7 +80,8 @@ export default {
   ...daten,
   id: 'weltlauf',
   figuren: daten.figuren.map(mitDanach),
-  punkte: [...daten.punkte, ...postPunkte],
+  punkte: [...daten.punkte, ...postPunkte, ...ausfall.punkte],
+  anhang: ausfall.anhang,
   nacht: [{ wirkung: bilanz }, ...daten.nacht],
   // Treibgut gehört ins Fundalbum von entdecken. Solange es das nicht gibt (Paket noch leer), bleibt der Fund ein Ding in der Tasche.
   get sammlungen() { return REG.sammlungen.has('entdecken-fund') ? { ...SAMMLUNGEN, 'entdecken-fund': { eintraege: FUNDE } } : SAMMLUNGEN; },

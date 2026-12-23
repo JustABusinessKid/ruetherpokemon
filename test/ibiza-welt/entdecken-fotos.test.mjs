@@ -59,7 +59,7 @@ test('Jedes Porträt: Die Figur ist irgendwann da, fragt von sich aus, lässt si
       if (m.freund) (T.welt.stand.merk[m.figur] ||= {}).freund = m.freund;
       T.welt.takt(16);
       if (!K.gilt(m.wenn, T.welt.kontext())) continue;
-      for (let i = 0; i < 30 && !(T.welt.blatt?.art === 'rede' && T.welt.blatt.text === m.ruft); i++) { if (T.welt.blatt) T.welt.zu(); laufe(T, 1); const q = figAn(T, m.figur); if (q?.karte === p.karte && Math.hypot(q.x - T.v.u.x, q.y - T.v.u.y) > 2.5) { T.v.u.x = q.x + 0.8; T.v.u.y = q.y + 0.4; } }
+      for (let i = 0; i < 70 && !(T.welt.blatt?.art === 'rede' && T.welt.blatt.text === m.ruft); i++) { if (T.welt.blatt) T.welt.zu(); laufe(T, 1); if (T.welt.anliegen) T.welt.antworten(); const q = figAn(T, m.figur); if (q?.karte === p.karte && Math.hypot(q.x - T.v.u.x, q.y - T.v.u.y) > 2.5) { T.v.u.x = q.x + 0.8; T.v.u.y = q.y + 0.4; } }
       if (T.welt.blatt?.text !== m.ruft) continue;
       waehle(T, /drücken/i);
       assert.ok(habe(T, M(m)) && T.welt.stand.merk[m.figur].foto === 1, m.kurz);
@@ -119,7 +119,7 @@ test('Wer daneben steht, reagiert auf den Blitz und merkt es sich; ein Porträt 
   // Viktor will das Bild am nächsten Tag gelöscht haben
   const V = frisch({ sats: 0 }); V.welt.stelle({ zeit: '12:00' }); stell(V, 'out', 77, 57);
   K.sammle(V.welt.stand, FOTOS, E('m-p-viktor'), V.welt.kontext()); V.welt.stand.merk['familie-viktor'] = { fototag: V.welt.lage.tag };
-  const nah = () => { for (let i = 0; i < 60 && !/Lösch das/.test(V.welt.blatt?.text || ''); i++) { if (V.welt.blatt) V.welt.zu(); const p = figAn(V, 'familie-viktor'); if (p) { if (p.karte !== V.karte) stell(V, p.karte, Math.floor(p.x), Math.floor(p.y)); V.v.u.x = p.x + 0.9; V.v.u.y = p.y + 0.3; } laufe(V, 1); } return V.welt.blatt; };
+  const nah = () => { for (let i = 0; i < 60 && !/Lösch das/.test(V.welt.blatt?.text || ''); i++) { if (V.welt.blatt) V.welt.zu(); const p = figAn(V, 'familie-viktor'); if (p) { if (p.karte !== V.karte) stell(V, p.karte, Math.floor(p.x), Math.floor(p.y)); V.v.u.x = p.x + 0.9; V.v.u.y = p.y + 0.3; } laufe(V, 1); if (V.welt.anliegen) V.welt.antworten(); } return V.welt.blatt; };
   naechsterTag(V); V.welt.stelle({ zeit: '12:00' });
   assert.match(nah()?.text || '', /Lösch das/); const s0 = V.e.sats; waehle(V, /400 Sats/);
   assert.ok(V.e.sats === s0 + 400 && V.welt.stand.ruf.familie === -2 && V.welt.stand.zaehler[E('erpresst')] === 1);

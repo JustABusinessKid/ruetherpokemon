@@ -35,8 +35,6 @@ export default buehne('lobby-palace', {
   objective: { type: 'tore', label: 'Vier Runden', art: A('q-matratze'), runden: RUNDEN },
   takt: { a: 13_000, b: 9000, label: 'Schwall' },
   start: [28, 30],
-  intro: 'Die Lobby steht unter Wasser, und Christian steht auf einer Luftmatratze. Er nennt es Position beziehen. Drei Engländer auf einem Flamingo haben ihn „Grandad“ genannt. Jetzt geht es um die Ehre und um ein Dosenbier.',
-  hint: 'Hintippen, wohin die Matratze soll, der Pfeil zeigt das nächste Tor. Mit der Strömung bist du schnell. Über die flachen Podeste kommst du nur im Schwall, sonst außen herum. Jede Runde ist anders: Strecke, Strömung, Wasserstand, am Ende das Licht. Dosenbier vor den Flamingo werfen: Die halten an.',
   texts: {
     success: 'Vier Runden, kein einziges Mal dieselbe, trockene Frisur. Christian lässt sich vom Rezeptionisten die Zeit quittieren und rechnet sie in Prozent um. Plus 70. Die Engländer salutieren. Einer fällt dabei ins Wasser.',
     fail: 'Die Matratze verliert Luft. Christian nennt es Korrektur.',

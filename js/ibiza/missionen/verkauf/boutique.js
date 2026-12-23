@@ -481,8 +481,6 @@ export const credits = buehne('shop', {
     horde: { ms: 9000 },
   },
   objective: { type: 'regie', label: 'Die Boutique leerkaufen', art: A('tuete-a') },
-  intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht, ziehen schon: Jede Tüte kommt hinten an die nächste.',
-  hint: 'Lass niemanden über den Zug stolpern: Alles ab der Stelle fällt um und macht Chaos. Volle Leiste = Hausverbot. Punkte am Boden zeigen, wohin die Leute gehen. Abgeben bei Christian (Haupttür) oder Viktor (links). Spiegel und Durchsage lenken ab. Danach ändert sich die Aufgabe: Sie steht oben in der Leiste.',
   texts: {
     success: 'Regale leer, Ständer eingepackt, die Kasse trägt eine Schleife. Der Bon ist elf Meter lang, unten steht „Unlimited Credits: genehmigt“. Ramonas erste Amtshandlung als Inhaberin: Sie dreht das Schild um. „Feierabend.“ Christian hat aufgehört zu rechnen. Er sitzt einfach nur da.',
     fail: 'In den Regalen hängt noch was. Das ist kein leergekaufter Laden, das ist ein Laden.',

@@ -78,6 +78,9 @@ Ruf-Kreise; Figuren-Tags `personal`, `kellner`, `security`, `animateur`, `putzko
 - Streik: Aktivitäten am `the-stage`. `first-wine`: nicht mit Hasenohren, bei Promi-Gerücht nur mit Gold, berühmt oder eingeweiht.
 - Flut und danach: `spa` zu, `kinderpool-palace` und `spielplatz` abgesperrt (`dicht`), `gym` nur bei Flut zu.
 
+Alarm, Sandsturm, Streik, Stromausfall und Poolsperrung nennen in `sperrt`, was ihretwegen ausfällt (Baustein 8 in `docs/ibiza-welt.md`), die Hochzeit bei Regen den
+Tanzkurs in der Lobby. `ausfall.js` lässt es die Leute sagen und klebt rote Zettel neben die Tafeln. Der Sandburgen-Wettbewerb (`strand`) ist freitags.
+
 ## Änderungen außerhalb des Pakets (Notausgang, alle in der Liste von `rahmen.test.mjs`)
 
 | Datei | Block | Grund | Test |

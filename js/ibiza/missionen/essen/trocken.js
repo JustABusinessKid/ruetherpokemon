@@ -186,8 +186,6 @@ export default buehne('out', {
   id: 'iw-hose-trocken', name: 'Lange Hose Pflicht: Trocken bleiben', life: null, nofight: true, finish: 'goal', solo: 'viktor', timeMs: 480_000, regie, meter: { label: 'Hose nass', decay: 0.006 },
   labels: [[88, 111, 'Parkplatz: Kinder'], [80, 108, 'Klinkerweg: Sprenger'], [87, 80, 'Links am Spa vorbei'], [97, 77, 'Rechts Klinkerweg']],
   objective: { type: 'regie', label: 'Der Auftritt', art: A('hose') },
-  intro: 'Die Hose sitzt. Jetzt zurück zum Il Palazzo, quer durch eine Anlage, die heute gewässert wird. Drei Wege führen hin, auf jedem wartet jemand mit Wasser. Und am Ende stehen dieselben Kellner wie vorhin und schauen auf Viktors Beine. Diesmal ist das der Plan.',
-  hint: 'Haupthähne drehen Sprenger ab, bis der Gärtner kommt. Ein Sonnenschirm fängt Wasser. Händetrockner machen trocken. „Lüften“ vertreibt alle im grünen Kreis, je trockener die Hose, desto weiter, lockt aber die Frau vom Spa. Am Ziel: in den Blick der Kellner stellen und stillstehen.',
   texts: { success: 'Der Oberkellner hängt das Foto von Viktors Knien ab. Alle Kellner stehen Spalier. Viktor geht hindurch, in langer, trockener Hose, setzt sich neben Hildegard und sagt: „Ich wollte sowieso Brot.“', fail: 'Kein Abendessen.', meter: 'Die Hose ist durch, zum dritten Mal. Der Oberkellner sieht die Tropfen an, dann Viktor. „Sie haben geduscht?“ Schlimmer kann man ihn nicht beleidigen.', time: 'Die Küche hat zu. Viktor steht in langer Hose vor einer dunklen Tür und hat trotzdem recht.' },
   things: { eis: { art: A('eis'), label: 'Eis' }, dose: { art: 'q-dose', label: 'Dosenbier' }, schirm: { art: A('sonnenschirm'), label: 'Schirm', slow: 0.88 } },
   legend: {
