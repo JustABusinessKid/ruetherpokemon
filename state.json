@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798030292,
+ "lastMsgTime": 1798030865,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,18 +21,18 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 204288,
+   "sats": 208288,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 41,
-   "xp": 5370,
+   "xp": 5770,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798030291554
+   "t": 1798030865219
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -126,6 +126,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798030862210,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Das Resort“ geschafft!",
+   "m": "bEzL1vTyzNC7W2Ch"
+  },
   {
    "at": 1798004302982,
    "nickname": "BTC",
@@ -468,13 +475,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Christian erschaffen!",
    "m": "fBkok0uhjwveonHm"
-  },
-  {
-   "at": 1796708679162,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "ZMTuoqwQXYkqbL2y"
   }
  ],
  "wichtel": {
