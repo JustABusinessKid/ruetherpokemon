@@ -356,7 +356,7 @@ test('Federweißer: hinter dem Fass ist der tote Winkel, davor sieht Hildegard j
   assert.ok(fass.cdUntil > 3000, 'das Fass schäumt nach');
   const vorn = start('m09-federweisser'), v = vorn.units[0], h2 = typ(vorn, 'hildegard');
   for (const e of vorn.enemies) if (e !== h2) e.calmUntil = 1e9;
-  put(vorn, v, 16, 11); v.thing = 'glas';
+  put(vorn, v, 18, 9); v.thing = 'glas';
   const e2 = []; for (let t = 0; t < 4000 && !e2.some(e => e.type === 'talk'); t += 50) e2.push(...tick(vorn, 50));
   assert.equal(e2.find(e => e.type === 'talk')?.took, 'glas');
   assert.equal(v.thing, null);
@@ -367,7 +367,7 @@ test('Federweißer: hinter dem Fass ist der tote Winkel, davor sieht Hildegard j
   for (const e of tr.enemies) if (e !== h3) e.calmUntil = 1e9;
   put(tr, w, 1, 1); run(tr, lt, 8200);
   assert.equal(h3.away, true);
-  put(tr, w, 16, 11); w.thing = 'glas'; run(tr, lt, 3000);
+  put(tr, w, 18, 9); w.thing = 'glas'; run(tr, lt, 3000);
   assert.equal(lt.talk || 0, 0, 'beim Tratschen merkt sie nichts');
 });
 

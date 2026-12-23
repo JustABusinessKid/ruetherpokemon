@@ -147,7 +147,7 @@ const federweisser = {
     map: festKarte().rows(),
     variants: [{
       id: 'nachmittag', name: 'Nachmittag am Stand', desc: 'Hildegard sitzt rechts vom Fass am Ausschank, die Nachbarin daneben. Die Weinkönigin geht vor den Ständen auf und ab, Stefan steht mit seinem Kaffee am Stehtisch, und zwei haben schon genug.',
-      patch: [[18, 7, '~'], [18, 9, '~']],   // Weinkisten auf Hildegards Seite: Links vom Fass sieht sie nichts
+      patch: [[16, 7, '~'], [16, 9, '~']],   // Weinkisten auf der Rückseite vom Fass: Dort sieht Hildegard keinen
       enemies: [
         { type: 'hildegard', at: [20, 8], dir: 180, takt: { ...TRATSCH, dir: 0 }, confiscate: true, talks: 5000 },
         { type: 'tante', at: [22, 8], dir: 180, takt: { ...TRATSCH, dir: 0 }, talks: 5000 },
@@ -158,7 +158,7 @@ const federweisser = {
       ],
     }, {
       id: 'abend', name: 'Abend am Stand', desc: 'Hildegard hat sich umgesetzt: Sie sitzt jetzt links vom Fass, weil dort die Lampe hängt. Der Winzer schenkt selbst aus und läuft vor den Weinständen auf und ab, die Weinkönigin macht Fotos am Eingang.',
-      patch: [[16, 7, '~'], [16, 9, '~']],
+      patch: [[18, 7, '~'], [18, 9, '~']],
       enemies: [
         { type: 'hildegard', at: [14, 8], dir: 0, takt: { ...TRATSCH, dir: 180 }, confiscate: true, talks: 5000 },
         { type: 'tante', at: [12, 8], dir: 0, takt: { ...TRATSCH, dir: 180 }, talks: 5000 },
