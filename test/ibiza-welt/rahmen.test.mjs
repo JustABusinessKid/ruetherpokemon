@@ -55,7 +55,7 @@ test('Grundpaket besteht die Pflichtprüfungen; Verweise zwischen den Paketen st
 // Wer über den Notausgang eine gemeinsame Datei ändert, trägt seinen Block hier ein (Datei: Anzahl der Blöcke „>>> ibiza:<paket>“).
 test('Notausgang-Blöcke in gemeinsamen Dateien: vollständige Liste', () => {
   const erwartet = {
-    'js/app.js': { welt: 2, missionen: 2 }, 'js/lobby.js': { missionen: 1 }, 'js/quest/engine.js': { missionen: 5 }, 'js/quest/flut.js': { missionen: 1 }, 'js/quest/tippen.js': { missionen: 1 }, 'js/quest/view.js': { welt: 3, zimmer: 1, missionen: 9 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 },
+    'js/app.js': { welt: 2, missionen: 2 }, 'js/lobby.js': { missionen: 1 }, 'js/quest/engine.js': { missionen: 5 }, 'js/quest/flut.js': { missionen: 1 }, 'js/quest/tippen.js': { missionen: 1 }, 'js/quest/view.js': { welt: 3, zimmer: 1, missionen: 10 }, 'js/audio.js': { welt: 2 }, 'js/quest/ibiza-weather.js': { welt: 1 },
     'js/ibiza/kern.js': { weltlauf: 1, liegen: 2 }, 'js/ibiza/figuren.js': { gaeste: 2, familie: 1, liegen: 1 }, 'js/ibiza/ui.js': { liegen: 1, weltlauf: 1 },
     'js/ibiza/welt.js': { familie: 1, gastro: 2, zimmer: 1, liegen: 1, missionen: 3 },
   };

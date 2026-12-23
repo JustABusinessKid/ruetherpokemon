@@ -58,12 +58,10 @@ const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, 
 const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.28 } };
 
 export const sauna = buehne('spa', {
-  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], regie,
+  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], ruftSelbst: true, regie,
   meter: { label: 'Geduscht', decay: 0.018 },
   labels: [[29.5, 11.6, 'Sauna'], [32.6, 13.4, 'Dampfbad']],
   objective: { type: 'do', label: 'Drei Aufgüsse in der Sauna', art: A('ofen') },
-  intro: 'Viktor will in die Sauna. Am Eingang hängt ein Schild: „Vor der Sauna bitte duschen.“ Viktor hat das ausdiskutiert, mit dem Schild, und das Schild hatte keine Argumente. Schwitzen ist Duschen von innen, ungeschlagen logisch. Das Personal sieht das anders und hat Schläuche. Drei Aufgüsse will er schaffen, trocken.',
-  hint: 'Blau ist Wasser: Wer im Blick der Spa-Leute steht, wird abgespritzt, bei Gelb laufen sie hinterher. Ist die Leiste „Geduscht“ voll, war es das. Am Handtuchwärmer und am Saunaofen trocknet Viktor wieder. Jeder Aufguss braucht eine Zutat, fünf sind im Spa verteilt, drei reichen. Danach geht der Gong, und alle kommen in die Sauna: vorher raus, das Dampfbad nebenan ist ein gutes Versteck. Der Haupthahn oben im Flur dreht den Duschen eine Weile das Wasser ab.',
   texts: {
     success: 'Drei Aufgüsse, null Duschen. Das Personal steht mit den Schläuchen vor der Glastür und schaut zu. Viktor sitzt auf der obersten Bank und erklärt den drei anderen, dass Schweiß sich selbst reinigt. Nach vier Minuten hat er die Sauna für sich.',
     fail: 'Die Sauna bleibt zu.',

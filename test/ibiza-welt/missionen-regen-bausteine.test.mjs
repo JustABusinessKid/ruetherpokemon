@@ -249,7 +249,7 @@ test('Abreise: Kette der vier Abschnitte, 12.000 Sats am Ende, Rückblick öffne
 
 test('Texte und Verdrahtung: Zahlen in den Texten stimmen, App verbindet Kette, Rennen und Besetzung', () => {
   const M = Object.fromEntries(regen.missions.map(m => [m.id, m]));
-  assert.equal(M['iw-landunter'].legend.w.n, 10); assert.match(M['iw-landunter'].hint, /Zehn Koffer/);
+  assert.equal(M['iw-landunter'].legend.w.n, 10); assert.match(M['iw-landunter'].hint, /zehn Koffer/);
   assert.equal(M['iw-rafting'].objective.label, 'Vier Runden');
   const vol = Object.values(M['iw-abreise-1'].legend).filter(D => D.only).reduce((s, D) => s + D.vol, 0); assert.ok(vol + 10 >= 168 && vol + 12 <= 170, 'eigenes Zeug und Krug oder Bademantel: genau voll');
   for (const m of regen.missions.slice(2)) assert.deepEqual(m.besetzung, ['christian', 'hildegard', 'micha', 'viktor', 'ramona']);

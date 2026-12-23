@@ -122,8 +122,6 @@ const E = (i, ...patrol) => ({ type: ['iw-englaender', 'iw-englaender-2', 'iw-en
 export default buehne('xtra-time', {
   id: 'iw-bier', name: 'Nur noch Bier', timeMs: null, ohneUhr: 'Es eilt', nofight: true, finish: 'goal', solo: 'christian', regie, meter: { label: 'Schlange sauer', decay: 0.02 },
   objective: { type: 'regie', label: 'Krüge verteilt', art: A('bier') },
-  intro: 'Von eins bis sieben gibt es hier nur noch Bier. Christian hält das für ein ausgereiftes Konzept. Ein Fass ist noch da. Die Familie hat Durst, die Engländer auch, und die sind mehr. Zwanzig Krüge für die anderen. Und einen für den Vorstand.',
-  hint: 'Am Hahn zapfen (höchstens vier Krüge), dann zu den Gesichtern laufen, ausgeschenkt wird von selbst. Wer in dich reinläuft, verschüttet einen. Drängelst du dich vor, wird die Schlange sauer. Ein Krug auf einem Stehtisch lockt alle an. Beim Fußball stehen sie still, nach dem Tor wollen alle ein neues. Wer eine Dose bekommt, bleibt sitzen.',
   texts: { success: 'Sieben Uhr. Aus dem Hahn kommt noch ein Seufzer. Alle Rüthers haben ein Bier, Christian hat seins, und in der Schlange steht ein Engländer und fragt höflich nach Kaffee.', fail: 'Das Fass ist leer.', leer: 'Der Hahn hustet. Leer. Christian klopft ans Fass, wie man an eine Bank klopft. Keiner macht auf.' },
   things: { dose: { art: 'q-dose', label: 'Dosenbier' } },
   legend: {

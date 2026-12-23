@@ -26,8 +26,6 @@ const packen = buehne('wing-3000', {
   objective: { type: 'koffer', label: 'Packen: 70 % mehr', art: A('q-koffer70') },
   koffer: { ch: 'k', platz: 100, je: 14, ziel: 168, ruhe: 3500, zu: 3000, stur: {
     christian: 'Ohne mein Bier setz ich mich da nicht drauf.', hildegard: 'Erst die Brötchen, Junge. Dann setz ich mich.', micha: 'Da ist noch keine einzige Wallet drin. Ich steh hier nur.', ramona: 'Und wo sind MEINE Tüten?', viktor: 'Kein Duschgel, kein Sitzen. Das muss man ausdiskutieren.' } },
-  intro: 'Letzter Tag. Check-out war um elf, jetzt ist es zwölf, und durch die Halle kommt Gabrielle. Ein Koffer für fünf Rüthers. Zurück ist es 70 Prozent mehr als auf der Hinreise. Christian nennt es Rendite, der Koffer nennt es Dehnungsfuge.',
-  hint: 'Der Koffer fasst 100 %. Jeder Rüther, der danebensteht, sitzt drauf und drückt 14 % mehr hinein, zu fünft also 70. Steht einer auf, springt das Letzte wieder heraus. Setzen will sich nur, wer etwas Eigenes drin hat. Es passt nicht alles: erst möglichst genau auf 100 % füllen, dann bringt jeder seinen 14er und bleibt sitzen. Ab 168 % drei Sekunden draufbleiben. Bademäntel und Schwäne nimmt der Page wieder ab.',
   texts: {
     success: 'Klick. Er ist zu. Fünf Rüthers sitzen auf einem Koffer, und keiner traut sich aufzustehen. Plus 70 Prozent, Christian hat es nachgerechnet. Micha sagt, so fühlt sich ein volles Backup an.',
     fail: 'Der Koffer bleibt offen.',
@@ -80,8 +78,6 @@ const packen = buehne('wing-3000', {
 const anlage = buehne('out', {
   ...GRUND, id: 'iw-abreise-2', wegweiser: true, name: 'Abreise: Der Flughafenbus', finish: 'goal', padArt: 'q-aushang', start: [75, 114],
   objective: { type: 'do', label: 'Den Koffer zum Flughafen', art: A('q-koffer70') },
-  intro: 'Der Flughafenbus wartet an der Vorfahrt. Der Koffer wiegt so viel wie Christian und Micha zusammen. Dazwischen liegt die Anlage, und die Anlage liegt unter Wasser.',
-  hint: 'Einer nimmt den Koffer, die anderen laufen mit: je mehr, desto schneller. Im tiefen Wasser schwimmt er, da reicht einer. Erst zum Bus. Gleichzeitig kann einer allein die Schrankenkarte für den Lieferhof besorgen: Der Portier steht westlich der Lobby und nimmt nur Dosenbier. Einzelne Gesichter antippen schickt sie los.',
   texts: {
     success: 'Die Küchentür am Lieferhof ist offen. Hinter euch fährt der Flughafenbus los. Seitwärts. Ohne Fahrer.',
     fail: 'Der Koffer bleibt, wo er ist.',
@@ -142,8 +138,6 @@ const HEBEL = (name, x) => ({ art: A('q-hebel'), name, n: 0, tor: { felder: x, r
 const personal = buehne('personal', {
   ...GRUND, id: 'iw-abreise-3', wegweiser: true, name: 'Abreise: Nur für Personal', finish: 'goal', padArt: 'q-aushang', bake: INNEN.personal, start: [40, 18],
   objective: { type: 'do', label: 'Koffer aufs Dach', art: A('q-treppe') },
-  intro: 'Durch die Küche aufs Dach, hat der Busfahrer gesagt. Er hat nicht gesagt, dass die Rolltore zufallen, sobald man den Hebel loslässt. Und dass der Koch seit zwei Wochen einen Brötchendieb sucht.',
-  hint: 'Ein Rolltor ist nur offen, solange jemand am Hebel steht: Einer hält innen, die anderen gehen mit dem Koffer durch, dann hält draußen einer für den Letzten. Der Lastenaufzug an der Treppe braucht seine Kurbel, die liegt in einer der Kisten. Davor sind zwei Tore mit zwei Hebeln in zwei Räumen: Zwei halten, drei tragen. Die Ofenklingel lockt den Koch weg.',
   texts: {
     success: 'Drei tragen, zwei halten, einer flucht. Das sind sechs, sagt Micha. Der Koffer ist auf dem Dach. Der Koch hat vierzig Brötchen erkannt. Am Geruch.',
     fail: 'Der Koffer bleibt im Personalbereich. Er bekommt einen Schichtplan.',
@@ -201,8 +195,6 @@ const dach = buehne('dach-lobby', {
   objective: { type: 'do', label: 'Landeplatz räumen', art: A('q-landekreuz') },
   haunebu: { kommt: 30_000, text: 'Da oben! Die Charter-Haunebu. Alle aufs Landekreuz!', da: 'Windstill. Die Engländer salutieren. Alle aufs Kreuz, dann Abheben.' },
   boeen: { a: 11_000, b: 3000, warn: 1800, v: [1.9, 0], lee: 2 },
-  intro: 'Das Dach der Lobby, der höchste trockene Punkt der Insel. Hier landet gleich die Charter-Haunebu. Auf dem Landeplatz liegen Handtücher. Die Engländer waren schon um sechs hier.',
-  hint: 'Zehn Handtücher weg, vier Landefeuer in den Ecken an (dafür Schnaps aus der Kiste holen) und den Koffer zu dritt aufs Kreuz. Teilt euch auf. Eine Bö schiebt jeden, der frei steht: in den Windschatten von Mauern und Lüftern oder an den Koffer, den bewegt nichts. Jeder Engländer hat drei Ersatzhandtücher und legt sie wieder hin. Ist die Haunebu gelandet: alle aufs Kreuz, Abheben.',
   texts: {
     success: 'Unter euch Playa Rüther: Der Pool ist braun, das Buffet hat noch auf, und auf dem Dach stehen zwei Engländer und salutieren. Mit Handtuch. Hildegard packt die Brötchen aus. Keiner sagt etwas. Dann sagt Christian: „Nächstes Jahr wieder. Kostet dann 70 Prozent mehr.“',
     fail: 'Die Haunebu dreht ab.',

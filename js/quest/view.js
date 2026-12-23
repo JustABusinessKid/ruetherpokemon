@@ -22,6 +22,7 @@
 // v18 (Weihnachten): start({ …, festive, speedMult }): festive = Weihnachtsdeko über den alten Figuren (Mützen, Lichterketten, Pullis),
 //   speedMult = Tempo-Faktor der eigenen Einheiten. Event-Missionen (advent-missions.js) per id oder Objekt; neue Schauplätze, Winter,
 //   Objekte aus der Legende, Festquatschen, Weck-Leiste, Ofen-Uhr, Takt, Seife, Türen. onEnd: result auch 'half', dazu cost und caught.
+import { faellig, tippsVon, lesezeit } from './tipps.js'; // ibiza:missionen
 import { createQuest, tick, canExtract, visibleCone, abilitiesFor, abilityTargets, tratschMeet, questSummary, questSnapshot, applyQuestSnapshot, packEvents, maxUnitsOf, objBild, ABILITIES, EVENT_ABILITIES, ENEMY_TYPES } from './engine.js';
 import { MISSION_BY_ID, MELEE_HINT } from './missions.js';
 import { EVENT_BY_ID } from './advent-missions.js';
@@ -121,10 +122,12 @@ const HTML = `
   <div class="q-mini hidden"><div class="q-mini-box panel"><canvas class="q-mini-cv"></canvas><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
   <div class="q-cut hidden"></div>
   <div class="q-paused hidden">Pause · Befehle gehen trotzdem</div>
+  <button class="q-regeln hidden">Regeln nachlesen</button>
   <div class="q-aim hidden"><span class="q-aim-ico"></span><span class="q-aim-hint"></span><button class="q-aim-x">Abbrechen</button><p class="q-aim-txt"></p><div class="q-aim-opts"></div></div>
   <div class="q-msg hidden"></div>
   <div class="q-ring hidden"></div>
   <div class="q-tut hidden"><p></p><button>OK</button></div>
+  <button class="q-tipp hidden"><b>Neu</b><span></span></button>
   <div class="q-card panel hidden"></div>
   <div class="q-stamp hidden"><b></b><p></p><span>Tippen für weiter</span></div>
 </div>
@@ -146,7 +149,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   const goalIco = $('.q-goal-ico'), goalLabel = $('.q-goal-label'), goalN = $('.q-goal-n'), timeEl = $('.q-time');
   const alarmBox = $('.q-alarm'), alarmFill = $('.q-alarm .fill');
   const teamEl = $('.q-team'), powersEl = $('.q-powers'), pauseBtn = $('.q-pause'), extractBtn = $('.q-extract'), quitBtn = $('.q-quit');
-  const aimEl = $('.q-aim'), aimOpts = $('.q-aim-opts'), pausedEl = $('.q-paused'), msgEl = $('.q-msg'), ringEl = $('.q-ring'), tutEl = $('.q-tut'), cardEl = $('.q-card'), stampEl = $('.q-stamp');
+  const aimEl = $('.q-aim'), aimOpts = $('.q-aim-opts'), pausedEl = $('.q-paused'), msgEl = $('.q-msg'), ringEl = $('.q-ring'), tutEl = $('.q-tut'), tippEl = $('.q-tipp'), regelnEl = $('.q-regeln'), cardEl = $('.q-card'), stampEl = $('.q-stamp');
   const xEl = $('.q-x'), ovenEl = $('.q-oven'), strikesEl = $('.q-strikes'), wakeEl = $('.q-wake'), meterEl = $('.q-meter'), lightEl = $('.q-light'), taktEl = $('.q-takt'), soapBtn = $('.q-soap');
   let festive = false, brokenN = 0; // v18
   const throwBtn = $('.q-throw'); let throwArm = -1, flashAt = -1e9; // v19: Blindgänger werfen (Einheit wartet auf das Ziel), Blitz beim Böller
@@ -703,6 +706,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     const gone = !!coop?.gone; // Koop: Verbindung weg
     setText(pausedEl, gone ? `Verbindung zu ${coop.partner.name} weg …` : 'Pause · Befehle gehen trotzdem');
     pausedEl.classList.toggle('hidden', !(paused || gone) || !!ending || briefing || !!mini || !!cut);
+    regelnEl.classList.toggle('hidden', pausedEl.classList.contains('hidden') || gone || !st.mission.tipps); // ibiza:missionen
     if (mini) drawMini();
   }
 
@@ -784,13 +788,51 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   function onHide() { if (document.hidden && st && !st.over) setPaused(true); else if (!document.hidden && welt && !briefingOpen()) setPaused(false); /* ibiza:welt  dort gibt es keinen Knopf „Weiter“ */ }
 
+  // >>> ibiza:missionen  Warum: Regeln stehen nicht mehr vor dem Spiel, sondern kommen im Spiel, wenn sie zum ersten Mal dran sind (mission.tipps, tipps.js):
+  // ein Zettel unten, ein Ring an der Stelle, einmal je Spieler (tipps an start(), sonst dieses Gerät). Unter „Pause“ stehen alle zum Nachlesen.
+  let tippAn = null, tippAb = 0, tippRing = 0, tippKenn = null; // läuft gerade { t, ort, bis } · frühestens ab · nächster Ring · { gesehen: Set, merke(id) }
+  const TIPP_KEY = 'ruether-go-quest-tipps';
+  function tippStart(x) {
+    tippAn = null; tippAb = 0; tippEl.classList.add('hidden'); tippKenn = null;
+    if (!st.mission.tipps) return;
+    const id = st.mission.id;
+    if (x) { tippKenn = { gesehen: new Set(x.gesehen(id)), merke: t => x.merke(id, t) }; return; }
+    let alle = {}; try { alle = JSON.parse(localStorage.getItem(TIPP_KEY)) || {}; } catch { /* dann eben neu */ }
+    const l = Array.isArray(alle[id]) ? alle[id] : [];
+    tippKenn = { gesehen: new Set(l), merke: t => { l.push(t); alle[id] = l; try { localStorage.setItem(TIPP_KEY, JSON.stringify(alle)); } catch { /* voll: dann kommt er beim nächsten Mal noch einmal */ } } };
+  }
+  function tippZu() { tippAn = null; tippAb = gt + 1800; tippEl.classList.add('hidden'); }
+  function tippSchritt() {
+    if (!tippKenn || briefingOpen() || tut >= 0) return;
+    if (tippAn) {
+      if (gt >= tippAn.bis) return tippZu();
+      if (tippAn.ort && gt >= tippRing) { tippRing = gt + 900; ring(tippAn.ort.x, tippAn.ort.y, 0.9, GOLD, 850); }
+      return;
+    }
+    if (gt < tippAb) return;
+    tippAb = gt + 250; // viermal je Sekunde nachsehen reicht
+    const f = faellig(st, tippKenn.gesehen);
+    if (!f) return;
+    tippKenn.gesehen.add(f.tipp.id); tippKenn.merke(f.tipp.id);
+    tippAn = { t: f.tipp, ort: f.ort, bis: gt + lesezeit(f.tipp.sagt) }; tippRing = 0;
+    setText(tippEl.querySelector('span'), f.tipp.sagt); tippEl.classList.remove('hidden', 'pop'); void tippEl.offsetWidth; tippEl.classList.add('pop'); sfx.play('quest');
+  }
+  tippEl.addEventListener('click', tippZu);
+  // Zum Nachlesen: was man schon kennt, dann der Rest. Die Karte hält das Spiel an wie das Briefing
+  regelnEl.addEventListener('click', () => {
+    const m = st.mission, l = tippsVon(st), da = l.filter(t => tippKenn.gesehen.has(t.id)), rest = l.filter(t => !tippKenn.gesehen.has(t.id)), li = q => q.map(t => `<li>${esc(t.sagt)}</li>`).join('');
+    cardEl.innerHTML = `<p class="q-card-place">${esc(m.name)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-var"><b>Heute: ${esc(st.variant.name)}.</b> ${esc(st.variant.desc)}</p>${da.length ? `<h3>Das wisst ihr schon</h3><ul class="q-card-regeln">${li(da)}</ul>` : ''}${rest.length ? `<h3>Das kommt noch</h3><ul class="q-card-regeln neu">${li(rest)}</ul>` : ''}<button class="primary q-go">Zurück</button>`;
+    cardEl.classList.remove('hidden'); cardEl.scrollTop = 0; cardEl.querySelector('.q-go').addEventListener('click', () => cardEl.classList.add('hidden'));
+  });
+  // <<<
+
   // ---------- Einstieg: Briefing und Tutorial ----------
   function showIntro(withTut) {
     const m = st.mission, v = st.variant, solo = st.solo ? ` · Solo: ${esc(short(st.units[0].id))}` : '';
     const where = st.layoutId != null && st.layout?.name ? `<span class="q-card-layout">Karte: ${esc(st.layout.name)}${st.mirror ? ' · gespiegelt' : ''}</span>` : '';
     const warn = catcher.fine ? `<p class="q-card-warn">Erwischt = −${fmt(catcher.fine)} Sats Strafe</p>` : '';
     cardEl.innerHTML = `<p class="q-card-place">${esc(m.place)}</p><h2>${esc(m.name)}</h2>`
-      + `<p class="q-card-var">${where}<b>Variante: ${esc(v.name)}.</b> ${esc(v.desc)}</p><p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-melee">${esc(m.nofight ? (m.fines ? 'Festquatschen kostet Zeit, ein Ranger kostet Sats.' : 'Erwischt kostet Zeit, nicht Leben.') : MELEE_HINT)}</p>${warn}`
+      + (m.tipps ? `<p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p>` /* ibiza:missionen: Geschichte und Aufgabe, mehr nicht */ : `<p class="q-card-var">${where}<b>Variante: ${esc(v.name)}.</b> ${esc(v.desc)}</p><p>${esc(m.intro)}</p><p class="q-card-hint">${esc(m.hint)}</p><p class="q-card-melee">${esc(m.nofight ? (m.fines ? 'Festquatschen kostet Zeit, ein Ranger kostet Sats.' : 'Erwischt kostet Zeit, nicht Leben.') : MELEE_HINT)}</p>${warn}`)
       + `<div class="q-card-team">${st.units.map(u => `<img class="r-${esc(u.rarity)}" src="${face(u.id)}" alt="${esc(short(u.id))}">`).join('')}</div>`
       + `<p class="q-card-meta">${esc(m.objective.label)} · ${st.timeLimit == null ? m.ohneUhr || 'Keine Eile' /* ibiza:missionen: ohneUhr = warum es trotzdem eilt */ : mmss(st.timeLimit)}${solo}${coop ? ` · Koop mit ${esc(coop.partner.name)}` : ''}</p><button class="primary q-go">Los!</button>`;
     cardEl.classList.remove('hidden');
@@ -2519,7 +2561,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       acc += real;
       while (acc >= STEP && !st.over) { snap(); feed(tick(st, STEP)); acc -= STEP; }
     } else if (st.over) overClock += real;
-    if (!st.over && !paused && !warned && st.timeLimit != null && st.timeLimit - st.time <= 60_000) { warned = true; msg('Noch 1 Minute!'); sfx.play('warn'); }
+    if (!st.over && !paused) tippSchritt(real); // ibiza:missionen
+    if (!st.over && !paused && !warned && !st.mission.ruftSelbst && st.timeLimit != null && st.timeLimit - st.time <= 60_000) { warned = true; msg('Noch 1 Minute!'); sfx.play('warn'); }
     gt = Math.max(0, st.time - istep() + (remote() ? Math.min(acc, istep()) : acc) + overClock);
     welt?.takt(real, paused); // ibiza:welt
     if (vw && vh) draw();
@@ -2646,7 +2689,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),
     geh: (x, y) => { for (const i of (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
   // <<<
-  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null } = {}) {
+  async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null, tipps = null } = {}) {
     stop();
     const run = seq, m = typeof mission === 'string' ? MISSION_BY_ID[mission] || EVENT_BY_ID[mission] : mission;
     festive = !!fest; brokenN = 0; eventRun = !!(m && EVENT_BY_ID[m.id]);
@@ -2720,6 +2763,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (welt) { sel = st.units.map(u => u.i); resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
+    tippStart(tipps); // ibiza:missionen
     running = true; paused = true; lastTs = 0;
     raf = requestAnimationFrame(frame);
     if (intro) showIntro(coop ? false : tutorial ?? !tutSeen()); // Koop: nie Tutorial
@@ -2743,7 +2787,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     acc = 0; overClock = 0; gt = 0; paused = false; ending = null; ended = false; inspect = null; lastTap = {}; reached = false; warned = false; quitAsk = false;
     tut = -1; endAim(); closeMenu();
     mini = null; caught = null; valveAt.clear(); seenE.clear(); closeCut();
-    for (const n of [tutEl, cardEl, stampEl, msgEl, pausedEl, miniEl, rivalEl]) n.classList.add('hidden');
+    tippAn = null; tippKenn = null;
+    for (const n of [tippEl, regelnEl, tutEl, cardEl, stampEl, msgEl, pausedEl, miniEl, rivalEl]) n.classList.add('hidden');
     edge.className = 'q-edge';
     if (coop) { for (const off of coop.offs) off(); clearInterval(coop.timer); coop = null; }
   }
