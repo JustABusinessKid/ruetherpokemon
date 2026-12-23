@@ -383,6 +383,21 @@ export function wahrnehmung(s) {
   }
   return w;
 }
+// Wahrnehmung: Ein CSS-Filter über der ganzen Bühne kostet auf dem Handy mehr als das Zeichnen selbst (in Firefox gemessen: 81 statt 209 Bilder je Sekunde).
+// Darum färben Zustände, die lange anhalten (Hitze, Sonnenbrand, gute Laune), mit durchscheinenden Flächen; den Filter gibt es nur für die kurzen, starken.
+const stark = w => w.saett < 0.45 || w.saett > 1.6 || Math.abs(w.farbton) > 60 || w.unscharf > 0.8;
+export function filterFuer(w) {
+  if (!stark(w)) return 'none';
+  return [w.saett !== 1 && `saturate(${w.saett.toFixed(2)})`, w.hell !== 1 && `brightness(${w.hell.toFixed(2)})`, w.kontrast !== 1 && `contrast(${w.kontrast.toFixed(2)})`, w.farbton && `hue-rotate(${Math.round(w.farbton)}deg)`, w.unscharf > 0.05 && `blur(${w.unscharf.toFixed(1)}px)`].filter(Boolean).join(' ');
+}
+export function tonFuer(w) {
+  if (stark(w)) return 'none';
+  const l = [], f = (rgb, a) => { a = Math.min(0.6, a); if (a > 0.01) l.push(`linear-gradient(rgba(${rgb},${a.toFixed(2)}) 0 0)`); };
+  if (w.hell > 1) f('255,250,225', (w.hell - 1) * 0.35); else f('10,14,30', 1 - w.hell);
+  if (w.saett > 1) f('255,150,40', (w.saett - 1) * 0.15); else f('150,150,150', (1 - w.saett) * 0.5);
+  f(w.farbton > 0 ? '120,190,60' : '230,90,120', Math.abs(w.farbton) / 200);
+  return l.join(',') || 'none';
+}
 // >>> ibiza:liegen  Warum: Der Ruf entscheidet, wie genau das Personal hinsieht (Punkt 27). blick am Zustand = Faktor auf Sichtweite und Tempo von Wachen und Wächtern (ohne: 1)
 export const blickVon = s => aktivVon(s).reduce((f, id) => f * (REG.zustaende.get(id)?.blick ?? 1), 1);
 // <<<

@@ -33,6 +33,12 @@
 
 /* ---------- Bühne: Canvas und Ebenen darüber ---------- */
 .q-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.q-bild { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.q-karte { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.q-karte img { position: absolute; display: block; max-width: none; image-rendering: pixelated; }
+.q-karte.weich img { image-rendering: auto; }
+.q-cv2 { pointer-events: none; }
+.q-cv2.hidden { display: none; }
 .q-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
 .q-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 6px solid transparent; }
 .q-edge.pulse { animation: q-edge .9s steps(3, end); }

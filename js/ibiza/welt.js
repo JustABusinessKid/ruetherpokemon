@@ -481,17 +481,30 @@ export function createWelt(env0) {
     return p.karte !== karteId ? null : p.orte.length > 1 && p.wechselt ? p.orte[Math.floor(K.rnd(L.tag, K.hashStr(p.id)) * p.orte.length)] : p.orte[0];
   }
   function punktDa(p, o, k) { k.f = p; if (!K.gilt(p.wenn, k)) return null; const st = p.tun?.platz && p.paket ? K.platzStand(p.tun.platz[0], p.tun.platz[1], k) : null; return st?.wer === 'gemalt' ? null : { p, x: o[0], y: o[1], st }; } // liegt ein Statist darauf, ist es keine Stelle
-  function punkteJetzt() {
-    if (echt < sichtAb) return sichtP;
-    const k = kx(), s = S(), u = fuehrer(), B = bildRect, RAND = 8, nah = 14;
+  // Ein Durchgang kostet auf dem Handy eine Viertelsekunde: Er läuft in Häppchen von 2 ms je Bild, bis dahin gilt die letzte Liste. Nur wenn sofort
+  // frisch gebraucht wird (sichtAb = 0: Ortswechsel, etwas getan), läuft er in einem Zug.
+  let pruefer = null, pruefBild = -1;
+  function* pruefePunkte() {
+    const k = kx(), s = S(), u = fuehrer(), B = bildRect, RAND = 8, nah = 14, out = [];
     const x0 = Math.min(B?.x0 ?? 0, u?.x - nah || 0) - RAND, x1 = Math.max(B?.x1 ?? 1e3, u?.x + nah || 0) + RAND, y0 = Math.min(B?.y0 ?? 0, u?.y - nah || 0) - RAND, y1 = Math.max(B?.y1 ?? 1e3, u?.y + nah || 0) + RAND;
-    sichtP = []; allePunkte();
+    allePunkte();
     for (const l of [jeKarte.get(karteId), jeKarte.get('*')]) for (const p of l || []) {
       const o = punktStelle(p, s);
       if (!o || o[0] < x0 || o[0] > x1 || o[1] < y0 || o[1] > y1) continue;
       const q = punktDa(p, o, k);
-      if (q) sichtP.push(q);
+      if (q) out.push(q);
+      yield;
     }
+    return out;
+  }
+  function punkteJetzt() {
+    if (echt < sichtAb || (sichtAb && echt === pruefBild)) return sichtP;
+    if (!sichtAb) pruefer = null;
+    pruefer ||= pruefePunkte(); pruefBild = echt;
+    const bis = sichtAb ? performance.now() + 2 : Infinity; let r;
+    do r = pruefer.next(); while (!r.done && performance.now() < bis);
+    if (!r.done) return sichtP;
+    pruefer = null; sichtP = r.value; const s = S();
     if (W) for (const a of F.ablagen(W, L, karteId)) if (s.einmal[`ab:${a.id}`] !== L.tag) sichtP.push({ p: { id: `ablage:${a.id}`, name: a.name || 'Handtuch', ablage: a, ohneZeichen: true, klein: true, passiv: !(a.nimm || a.rede), rede: a.rede, tun: a.nimm ? { nimm: a } : null }, x: a.x, y: a.y });
     meine = new Set(Object.entries(s.plaetze).filter(([, bis]) => bis > L.ms).map(([key]) => { const [o, pl, i] = key.split(':'), p = ORTE[o]?.map === karteId ? K.stellen(o, pl)[+i] : null; return p ? `${p[0]},${p[1]}` : ''; }));
     sichtAb = echt + 1000;

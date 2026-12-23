@@ -7,13 +7,14 @@
 .q-screen.q-welt .q-msg { top: 22%; bottom: auto; z-index: 8; }
 
 /* Wahrnehmung: Zustände färben das Bild (Kater blass und grell, gute Laune satt) und lassen es schwanken (Pegel). */
-.q-screen.q-welt .q-cv { filter: var(--iw-filter, none); }
-.q-screen.iw-schwankt .q-cv { transform-origin: 50% 60%; animation: iw-schwank 6s ease-in-out infinite; }
+.q-screen.q-welt .q-bild { filter: var(--iw-filter, none); }
+.q-screen.q-welt .q-bild::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--iw-ton, none); }
+.q-screen.iw-schwankt .q-bild { transform-origin: 50% 60%; animation: iw-schwank 6s ease-in-out infinite; }
 @keyframes iw-schwank {
   0%, 100% { transform: scale(1.09) rotate(calc(var(--iw-schwank, 0) * -2.6deg)) translateX(calc(var(--iw-schwank, 0) * -9px)); }
   50% { transform: scale(1.09) rotate(calc(var(--iw-schwank, 0) * 2.6deg)) translateX(calc(var(--iw-schwank, 0) * 9px)); }
 }
-@media (prefers-reduced-motion: reduce) { .q-screen.iw-schwankt .q-cv { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .q-screen.iw-schwankt .q-bild { animation: none; } }
 
 .iw { position: absolute; inset: 0; z-index: 5; pointer-events: none; font: 600 13px/1.35 var(--font-body); color: var(--ink); }
 .iw.hidden, .iw .hidden { display: none; }
@@ -95,9 +96,9 @@
 .iw-stand:empty { display: none; }
 .iw-posten em { text-align: right; }
 /* Effekt „bebt“: das Bild wackelt kurz */
-.q-screen.iw-bebt .q-cv { animation: iw-beben .12s linear infinite; }
+.q-screen.iw-bebt .q-bild { animation: iw-beben .12s linear infinite; }
 @keyframes iw-beben { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 75% { transform: translate(4px, -2px); } }
-@media (prefers-reduced-motion: reduce) { .q-screen.iw-bebt .q-cv { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .q-screen.iw-bebt .q-bild { animation: none; } }
 
 /* ---------- Bedienung in der Welt ---------- */
 /* Die Knöpfe der Mission (Fähigkeiten, Pause, Aufgeben) haben im Urlaub nichts zu suchen: mehr Bild. Türen, Regen und die alte Karte nur mit dem Test-Blatt */

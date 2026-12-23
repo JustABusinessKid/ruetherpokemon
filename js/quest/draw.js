@@ -865,7 +865,7 @@ function paintChunk(c, cx, cy) {
 // Server die Verbindung schließen und reißen die übrigen mit). Die gröbste Stufe lädt vor dem Start ganz (c.ready) und bleibt, daraus füllt
 // jede Lücke; beim Herauszoomen füllen zusätzlich die schon geladenen feineren Stücke.
 const BAKED_KEEP = 64, BAKED_PAR = 6;
-export const BAKED_REV = 6; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
+export const BAKED_REV = 7; // Stand des Laders, steht mit dem Kartenstand klein unten links (view.js): Bildschirmfotos zeigen, welcher Code läuft
 function bakedMap(st, t, bake) {
   const c = { baked: true, chunked: true, width: st.w * TILE, height: st.h * TILE, bake, tiles: new Map(), queue: [], busy: 0, blank: 0, scale: 1,
     theme: t, blocks: null, lights: [], steam: [], belts: [], lamps: [], outdoor: null, st };
@@ -879,6 +879,7 @@ function bakedMap(st, t, bake) {
 }
 // Bild holen, dekodieren, prüfen. Jede Antwort außer 200 ist ein Fehler mit Neuversuch, auch 404: angefragt wird nur, was es laut bake
 // gibt, und beim Veröffentlichen fehlt eine Datei schon mal kurz.
+// Boden und Kronen zeigt seit Stand 7 boden.js als Bilder im Seitenlayout; hier laufen nur noch die Übersichtskarte und die Ebene obj (Hohes über der Flut).
 // v23 (Sebis Handy, Firefox Android, privater Tab): manche deckenden Stücke waren „geladen“, zeichneten aber nichts, mit <img> wie mit
 // ImageBitmap, jedes Mal andere. Darum gilt ein Stück erst als da, wenn bakedProbe es über denselben Weg wie die Karte (drawImage in
 // ein beschleunigtes Canvas) wirklich gezeichnet gesehen hat; sonst wird neu dekodiert. Gezeichnet wird das Bild selbst: Kopien in
@@ -971,15 +972,6 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
   g.imageSmoothingEnabled = c.scale < 1 || Math.abs(c.scale - Math.round(c.scale)) > 0.02; // nur bei krummen Maßstäben weich (Zwei-Finger-Zoom)
   let n = 0;
   const now = performance.now();
-  if (layer === 'base' && L0 < B.levels - 1) { // Unterlage: die gröbste Stufe unter allem, dann zeigt keine Naht und kein fehlendes Stück den Hintergrund
-    const LT = B.levels - 1, ST = B.chunk << LT, f = 1 << LT;
-    for (let py = Math.floor(sy / ST); py * ST < sy + sh; py++) for (let px = Math.floor(sx / ST); px * ST < sx + sw; px++) {
-      const p = bakedTile(c, 'base', LT, px, py);
-      if (!p.ok) continue;
-      const x0 = Math.max(sx, px * ST), y0 = Math.max(sy, py * ST), x1 = Math.min(sx + sw, px * ST + p.im.width * f), y1 = Math.min(sy + sh, py * ST + p.im.height * f);
-      if (x1 > x0 && y1 > y0) g.drawImage(p.im, (x0 - px * ST) / f, (y0 - py * ST) / f, (x1 - x0) / f, (y1 - y0) / f, x0, y0, x1 - x0, y1 - y0);
-    }
-  }
   for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {
     n++;
     const e = bakedTile(c, layer, L0, cx, cy);
@@ -994,20 +986,12 @@ function blitBaked(g, c, layer, sx, sy, sw, sh) {
     }
     if (e.none) continue;
     // noch nicht da: nächstgröbere geladene Stufe, nur der Ausschnitt dieses Stücks …
-    let hit = false;
     for (let L = L0 + 1; L < B.levels; L++) {
       const k = L - L0, px = cx >> k, py = cy >> k, p = bakedTile(c, layer, L, px, py, L < B.levels - 1);
       if (!p?.ok) continue;
       const cs = B.chunk >> k, ox = (cx - (px << k)) * cs, oy = (cy - (py << k)) * cs, w = Math.min(cs, p.im.width - ox), h = Math.min(cs, p.im.height - oy);
       if (w > 0 && h > 0) g.drawImage(p.im, ox, oy, w, h, cx * S, cy * S, w << L, h << L);
-      hit = true;
       break;
-    }
-    // … ist gar nichts geladen (Netz weg), die Fläche aus den Kartendaten füllen: Sand, Wasser, Gebäude als Farbfelder, nie ein Loch
-    if (!hit && layer === 'base') {
-      c.rough ||= typeof document === 'undefined' ? null : paintMini(c.st, c.theme, 2);
-      const k = 2 / TILE, w = Math.min(S, c.width - cx * S), h = Math.min(S, c.height - cy * S);
-      if (c.rough && w > 0 && h > 0) g.drawImage(c.rough, cx * S * k, cy * S * k, w * k, h * k, cx * S, cy * S, w, h);
     }
     // … und darüber die feineren Stücke, die vom Hineinzoomen noch da sind
     if (L0 > 0) for (let j = 0; j < 4; j++) {
@@ -1030,23 +1014,13 @@ export function bakedStats(c) {
   for (const e of c.tiles.values()) if (e.url && !e.ok && now - e.used < 400) { wait++; age = Math.max(age, now - e.t0); }
   return { wait, age, err: wait ? c.lastErr || '' : '', blank: c.blank, v: c.bake.v, rev: BAKED_REV };
 }
-// Vor dem ersten Bild: die Stücke des Ausschnitts (Weltpixel) in der Stufe des Maßstabs anfragen; Promise, wenn sie da sind
-export function bakedWarm(c, sx, sy, sw, sh, scale) {
-  if (!c?.baked) return Promise.resolve();
-  const B = c.bake, L0 = Math.max(0, Math.min(B.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25))), S = B.chunk << L0, ps = [];
-  for (let cy = Math.max(0, Math.floor(sy / S)); cy * S < Math.min(c.height, sy + sh); cy++) for (let cx = Math.max(0, Math.floor(sx / S)); cx * S < Math.min(c.width, sx + sw); cx++)
-    for (const layer of ['base', 'top']) { const e = bakedTile(c, layer, L0, cx, cy); if (e.p) ps.push(e.p); }
-  return Promise.all([c.ready, ...ps]);
-}
-// Deck-Ebene (Baumkronen, Schirme) über den Figuren
-export function blitTop(g, c, sx, sy, sw, sh) { if (c?.baked) blitBaked(g, c, 'top', sx, sy, sw, sh); }
 // v27: Ebene obj = alles Hohe (Autos, Laternen, Hecken, Tische, Leute) noch einmal einzeln; kommt über das Flutwasser, damit es herausragt
 export function blitObj(g, c, sx, sy, sw, sh) { if (c?.baked && c.bake.obj) blitBaked(g, c, 'obj', sx, sy, sw, sh); }
 // Übersichtskarte aus der gröbsten Stufe; null, solange die noch lädt
 export function bakedMini(c, s) {
   const B = c.bake, L = B.levels - 1, S = B.chunk << L, st = c.st, cv = document.createElement('canvas');
   cv.width = st.w * s; cv.height = st.h * s;
-  const g = cv.getContext('2d'), k = s / TILE;
+  const g = cv.getContext('2d', { willReadFrequently: true }) /* Software: Firefox Android vertauscht sonst Bilder */, k = s / TILE;
   for (const layer of ['base', 'top']) for (let cy = 0; cy * S < c.height; cy++) for (let cx = 0; cx * S < c.width; cx++) {
     const e = bakedTile(c, layer, L, cx, cy);
     if (e.none) continue;
@@ -1058,7 +1032,7 @@ export function bakedMini(c, s) {
 
 // Sichtbaren Ausschnitt (Pixel der Gesamtkarte) der statischen Karte zeichnen, auch gestückelt
 export function blitMap(g, c, sx, sy, sw, sh) {
-  if (c.baked) { blitBaked(g, c, 'base', sx, sy, sw, sh); g.save(); drawPads(g, c.st); g.restore(); return; }
+  if (c.baked) { /* Boden: boden.js */ g.save(); drawPads(g, c.st); g.restore(); return; }
   if (!c.chunked) { g.drawImage(c, sx, sy, sw, sh, sx, sy, sw, sh); return; }
   const S = CHUNK * TILE;
   for (let cy = Math.floor(sy / S); cy * S < sy + sh; cy++) for (let cx = Math.floor(sx / S); cx * S < sx + sw; cx++) {

@@ -33,6 +33,7 @@ import { ladeLeute, createLeute, kartenId } from './ibiza-leute.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor, buildingDoors } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
+import { kartenEbene } from './boden.js';
 import { spurAn, spurSchalten } from './spur.js';
 import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
 import { treffer, blickpunkt, amRand, antippbar } from './tippen.js';
@@ -45,7 +46,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, blitObj, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitObj, bakedMini, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -117,7 +118,7 @@ const HTML = `
   </div>
 </div>
 <div class="q-stage">
-  <canvas class="q-cv"></canvas>
+  <div class="q-bild"><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv q-cv2 hidden"></canvas></div>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
   <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-spurbtn hidden" aria-label="Spur zum Ziel an oder aus">Spur</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
@@ -147,7 +148,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   el.classList.add('q-screen');
   el.innerHTML = HTML;
   const $ = s => el.querySelector(s);
-  const stage = $('.q-stage'), cv = $('.q-cv'), g = cv.getContext('2d'), fxLayer = $('.q-fx'), edge = $('.q-edge');
+  const stage = $('.q-stage'), karten = [...$('.q-bild').querySelectorAll('.q-karte')].map((el, i) => kartenEbene(el, i ? 'top' : 'base')), cv = $('.q-cv'), cv2 = $('.q-cv2'), gUnten = cv.getContext('2d'), gOben = cv2.getContext('2d'), fxLayer = $('.q-fx'), edge = $('.q-edge');
+  let g = gUnten; // je Bild: erst unter, dann über den Kronen
   const goalIco = $('.q-goal-ico'), goalLabel = $('.q-goal-label'), goalN = $('.q-goal-n'), timeEl = $('.q-time');
   const alarmBox = $('.q-alarm'), alarmFill = $('.q-alarm .fill');
   const teamEl = $('.q-team'), powersEl = $('.q-powers'), pauseBtn = $('.q-pause'), extractBtn = $('.q-extract'), quitBtn = $('.q-quit');
@@ -165,7 +167,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   //   tippbar(o) → false = fängt keine Tipps ab · tipp(sx, sy, st) in Bildschirmpixeln: { x, y } = dorthin laufen, { obj } = Objekt benutzen, true = erledigt
   //   sofort: Fähigkeiten ohne Zielwahl · bilder, gesichter: vorladen
   const regelBtn = document.createElement('button'); regelBtn.className = 'q-regel hidden'; soapBtn.after(regelBtn);
-  const V = { g, TILE, get st() { return st; }, get rt() { return rt; }, get gt() { return gt; }, get vw() { return vw; }, get vh() { return vh; }, get zoom() { return zoom; }, get auswahl() { return sel; },
+  const V = { get g() { return g; }, TILE, get st() { return st; }, get rt() { return rt; }, get gt() { return gt; }, get vw() { return vw; }, get vh() { return vh; }, get zoom() { return zoom; }, get auswahl() { return sel; },
     get feld() { const a = vw / 2 / zoom / TILE, b = vh / 2 / zoom / TILE, x = cam.x / TILE, y = cam.y / TILE; return { x0: Math.max(0, Math.floor(x - a)), y0: Math.max(0, Math.floor(y - b)), x1: Math.min(st.w - 1, Math.ceil(x + a)), y1: Math.min(st.h - 1, Math.ceil(y + b)) }; }, // sichtbare Felder
     img, face, faceFrame, pixelText, bitmap: (...a) => bitmap(g, ...a), gesicht: (id, x, y, s) => faceFrame(g, img(face(id)), x, y, s, 'normal'), sprite: (...a) => sprite(...a), objArt: (...a) => objArt(...a), shadow: (...a) => shadow(...a), label: (...a) => label(...a), circle: (...a) => circle(...a), bar: (...a) => bar(...a),
     pos: e => pos(e), upos: u => upos(u), toScreen: (...a) => toScreen(...a), text: (...a) => text(...a), say: (...a) => say(...a), burst: (...a) => burst(...a), ring: (...a) => ring(...a), msg: (...a) => msg(...a), wurf: (...a) => throwArc(...a), ton: n => sfx.play(n), haptic: m => haptic(m), puls: () => pulseEdge(),
@@ -1541,7 +1543,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     vw = Math.round(r.width); vh = Math.round(r.height);
     if (!CQ) { stage.style.setProperty('--cw', `${r.width / 100}px`); stage.style.setProperty('--ch', `${r.height / 100}px`); } // 1 % der Bühne für die Cutscene (quest.css)
     const w = Math.round(vw * dpr), h = Math.round(vh * dpr);
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    for (const c of [cv, cv2]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   ro?.observe(stage);
@@ -1583,12 +1585,18 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (darkCv.width !== cv.width || darkCv.height !== cv.height) { darkCv.width = cv.width; darkCv.height = cv.height; }
     return darkCv.getContext('2d');
   }
+  // Boden und Kronen gebackener Karten: Bilder unter und über der Zeichenfläche (boden.js)
+  function zeigeKarten(x, y, w, h) {
+    const l = { tx: Math.round(dpr * (vw / 2 - cam.x * zoom)) / dpr, ty: Math.round(dpr * (vh / 2 - cam.y * zoom)) / dpr, zoom, dpr, x0: x, y0: y, x1: x + w, y1: y + h };
+    for (const k of karten) k.zeige(mapCv.bake, { w: mapCv.width, h: mapCv.height }, l);
+  }
   function draw() {
     camera();
     labels = [];
     if (zoom >= 0.45) for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau), weit weg überlappen sie
+    g = gUnten;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = th.bg; g.fillRect(0, 0, cv.width, cv.height);
+    if (mapCv.baked) g.clearRect(0, 0, cv.width, cv.height); else { g.fillStyle = th.bg; g.fillRect(0, 0, cv.width, cv.height); } // gebacken: Boden liegt als Bilder darunter (boden.js)
     const s = dpr * zoom;
     g.setTransform(s, 0, 0, s, Math.round(dpr * (vw / 2 - cam.x * zoom)), Math.round(dpr * (vh / 2 - cam.y * zoom)));
     g.imageSmoothingEnabled = false;
@@ -1597,6 +1605,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // nur den sichtbaren Ausschnitt der Offscreen-Karte kopieren (64×48-Karten auf dem Handy)
     const sx = clamp(Math.floor(view.x0 * TILE), 0, mapCv.width), sy = clamp(Math.floor(view.y0 * TILE), 0, mapCv.height);
     const sw = clamp(Math.ceil(view.x1 * TILE), 0, mapCv.width) - sx, sh = clamp(Math.ceil(view.y1 * TILE), 0, mapCv.height) - sy;
+    if (mapCv.baked) zeigeKarten(sx, sy, sw, sh);
     mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     wxFrame();
@@ -1613,7 +1622,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (st.flut) for (const e of st.enemies) if (!e.gone && !e.opt.tore && !ENEMY_TYPES[e.type].flying) { const p = pos(e); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, st.flut.pegel), rt); } // ibiza:missionen: auch die anderen stehen im Wasser
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
-      blitTop(g, mapCv, sx, sy, sw, sh);
+      const T = g.getTransform(); g = gOben; // was ab hier kommt, liegt über den Kronen (Bildebene dazwischen)
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv2.width, cv2.height); g.setTransform(T); g.imageSmoothingEnabled = false;
       for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
     flutOben(g, st, upos, rt, TILE, label, view); // ibiza:missionen
@@ -2420,7 +2430,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function drawScreen() {
     doorEd.draw(g, (tx, ty) => ({ x: (tx * TILE - cam.x) * zoom + vw / 2, y: (ty * TILE - cam.y) * zoom + vh / 2 }), TILE * zoom);
     if (mapCv?.baked) { // v23: Karten- und Laderstand klein unten links; fehlen Stücke länger als 3 s, steht dort wie viele und warum
-      const b = bakedStats(mapCv), late = b.wait && b.age > 3000;
+      const b = bakedStats(mapCv); for (const k of karten) { const s = k.stand(); b.wait += s.warten; b.age = Math.max(b.age, s.seit); }
+      const late = b.wait && b.age > 3000;
       g.font = '10px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom';
       const t = globalThis.__quest ? `${b.v}·${b.rev}${b.blank ? `·leer ${b.blank}` : ''}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}` : late ? `Langsames Netz, die Karte lädt nach: ${b.wait}` : ''; // Kartenstand nur mit ?debug=1
       if (late) { g.fillStyle = 'rgba(30,42,34,.75)'; g.fillRect(0, vh - 16, Math.min(vw, g.measureText(t).width + 10), 16); }
@@ -2555,6 +2566,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // ---------- Schleife ----------
   function frame(ts) {
     if (!running) return;
+    if (ts > lastTs && ts - lastTs < 10) { raf = requestAnimationFrame(frame); return; } // 120-Hz-Displays: 60 Bilder reichen, die doppelte Arbeit ruckelt nur
     rt = ts;
     const real = Math.min(MAX_CATCHUP, lastTs ? Math.max(0, ts - lastTs) : 16);
     lastTs = ts; frameDt = real;
@@ -2751,10 +2763,13 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
     leute?.vergiss(); leute = null;
     bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
+    for (const k of karten) k.weg();
+    cv2.classList.toggle('hidden', !st.mission.bake); $('.q-bild').style.background = th.bg;
     mapCv = paintMap(st, th);
     if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
-      const s0 = dpr * zoom, w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
-      await Promise.race([bakedWarm(mapCv, cam.x - w0 / 2, cam.y - h0 / 2, w0, h0, s0), new Promise(r => setTimeout(r, 5000))]);
+      const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
+      const bis = performance.now() + 5000;
+      do { zeigeKarten(cam.x - w0 / 2, cam.y - h0 / 2, w0, h0); await new Promise(r => setTimeout(r, 40)); } while (run === seq && performance.now() < bis && karten.some(k => k.stand().warten));
       if (run !== seq) return;
     }
     if (kartenId(M.bake)) { // v32: Statisten; laden sie nicht, bleibt die Karte leer, aber spielbar
@@ -2787,6 +2802,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     running = false;
     leute?.vergiss(); leute = null;
     welt?.verlaesst(); welt = null; // ibiza:welt
+    for (const k of karten) k.weg();
     bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
     sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus
     cancelAnimationFrame(raf); raf = 0;
