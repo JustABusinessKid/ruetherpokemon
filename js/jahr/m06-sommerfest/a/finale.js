@@ -4,18 +4,52 @@
 // „Feuerwerk zünden“ (der Abheben-Knopf der Engine). Wie viel Zeit die Gäste mitbringen, skaliert in missionen.js mit den Bauplänen
 // (je Bauplan 10 Sekunden mehr).
 // Die große Show über der Karte zündet danach das System von Agent B (api.fx.feuerwerk), siehe Übergabe.
-import { garten, LAYOUT, STUEMPFE, BASIS, GLOCKE, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, GLOCKE, BAEUME, art, R, lotse, dran } from './garten.js';
 
-export const GEDULD = { ms: 90_000, add: 20_000, did: 'Läuft!', labels: ['Gäste: gut gelaunt', 'Gäste: hungrig', 'Gäste: schauen auf die Uhr', 'Gäste: gehen!'] };
+export const GEDULD = { ms: 120_000, add: 20_000, did: 'Läuft!', labels: ['Gäste: gut gelaunt', 'Gäste: hungrig', 'Gäste: schauen auf die Uhr', 'Gäste: gehen!'] };
 const STATION = { goal: true, oven: true, n: 1, quiet: true };
 const MOSHE = { talks: 6000, cost: 499 };
+
+const WER = { s: 'micha', k: 'christian', f: 'ramona', p: 'viktor', l: 'hildegard' };
+// Steht Vater Rubbert noch am Grill? (dieselbe Nähe, in der die Engine das Objekt als besetzt meldet)
+const besetzt = st => { const g = st.objs.find(o => o.ch === 'g'); return !g.count && st.enemies.some(e => e.opt.blocker && !e.gone && Math.hypot(e.x - g.x - 0.5, e.y - g.y - 0.5) <= 1.7); };
 
 export default {
   ...BASIS, id: 'm06-finale', name: 'Das Sommerfest', theme: 'm06-abend', timeMs: null, units: 5, oven: GEDULD,
   padArt: art('pad-feuerwerk'), exitLabel: 'Feuerwerk zünden',
   objective: { type: 'do', label: 'Alle sechs Stationen zum Laufen bringen', art: 'q-rakete' },
-  intro: 'Der Dreißigste. Die Gäste sind da, die Rubberts sitzen seit dem Mittag auf dem besten Platz, und Moshe Hillel ist auch gekommen: Eingeladen hat ihn keiner, aber er hat ein Angebot dabei. Nur läuft noch nichts. Der Pavillon liegt im Gras, der Grill ist kalt, das Becken platt, der Bierwagen trocken, die Lichterkette aus und das DJ-Pult stumm. Alle fünf Rüther packen an. Und wenn alles läuft, geht das Feuerwerk vom letzten Silvester in den Himmel.',
-  hint: 'Bringt alle sechs Stationen zum Laufen: Pavillon aufstellen, Grill anzünden (die Kohle liegt im Auto in der Einfahrt), Becken aufpumpen, Bierwagen anzapfen (das Fass steht im Schuppen), Lichterkette einstecken, DJ-Pult starten (die Scheibe steckt in einem Karton im Haus). Oben läuft die Geduld der Gäste ab, jede Station bringt Zeit zurück. Vater Rubbert steht am Grill und geht da nicht weg, außer die Essensglocke läutet. Wer Moshe in die Arme läuft, kauft etwas. Zum Schluss alle zur Raketenkiste am Teich: Feuerwerk zünden.',
+  ohneUhr: 'Beeilung',
+  intro: 'Der Dreißigste. Die Gäste sind da, die Rubberts sitzen seit Mittag auf dem besten Platz, und Moshe Hillel ist auch gekommen. Eingeladen hat ihn keiner. Nur läuft noch nichts, und die Gäste schauen schon auf die Uhr.',
+  hint: 'Bringt die sechs Stationen zum Laufen, alle fünf packen an. Danach alle zur Raketenkiste am Teich, und dann zündet ihr das Feuerwerk.',
+  regie: lotse({
+    ziele: st => {
+      const da = st.units.filter(u => !u.down), pad = u => st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P';
+      if (st.objective.done >= st.objective.total) {
+        const weg = da.filter(u => !pad(u) && !u.path.length); // auf eine freie Stelle zeigen: Wo schon einer steht, wählt der Tipp ihn aus
+        const leer = st.pads.filter(p => !st.units.some(u => Math.hypot(u.x - p.x - 0.5, u.y - p.y - 0.5) < 1.1)), ort = leer.length ? leer : st.pads;
+        if (weg.length > 1) return [{ x: ort[0].x, y: ort[0].y, alle: true, art: art('pad-feuerwerk'), text: 'Alle zusammen: zur Raketenkiste' }];
+        return weg.flatMap(u => ort.map(p => ({ x: p.x, y: p.y, wer: u.i, art: art('pad-feuerwerk'), text: 'zur Raketenkiste am Teich' })));
+      }
+      const e = st.objs.find(o => o.ch === 'e'), frei = da.filter(u => !u.thing && !u.busy && !u.intent && !u.held);
+      if (besetzt(st) && !e.count && frei.length && !st.units.some(u => (u.intent?.obj ?? u.busy?.obj) === e.id)) return frei.map(u => ({ x: e.x, y: e.y, ch: 'e', id: e.id, wer: u.i }));
+      const l = dran(st, 'bdglpv', WER);
+      return besetzt(st) ? l.filter(z => z.ch !== 'g') : l;
+    },
+    texte: {
+      e: 'Essensglocke läuten, Terrasse', k: 'Kohle holen, Auto links', g: 'Kohle auf den Grill', f: 'Bierfass holen, Schuppen', b: 'Fass an den Bierwagen, links',
+      s: 'Scheibe suchen, Kartons im Haus', d: 'Scheibe ans DJ-Pult, rechts', l: 'Lichterkette an, Terrasse', p: 'Becken aufpumpen, Wiese', v: 'Pavillon aufstellen, Wiese',
+    },
+    // Läuft alles, hält keiner mehr auf: Die Gäste schauen schon in den Himmel
+    mit: { schritt: st => { if (st.objective.done >= st.objective.total) for (const e of st.enemies) if (!e.opt.blind) e.opt = { ...e.opt, blind: true }; } },
+    sonst: st => (st.objective.done < st.objective.total ? 'Alle sind unterwegs' : st.units.every(u => u.down || !u.path.length) ? 'Unten auf „Feuerwerk zünden“ tippen' : 'Alle zur Raketenkiste am Teich'),
+  }),
+  tipps: [
+    R('fuenf', 'Ihr seid zu fünft. Oben steht immer ein Name und was er tun kann. Gesicht antippen, Ziel antippen, nächster.', { ab: 1200 }),
+    R('uhr', 'Oben läuft die Geduld der Gäste ab. Jede fertige Station bringt Zeit zurück.', { ab: 14_000 }),
+    R('grill', 'Vater Rubbert gibt den Grill nicht her. Außer es gibt irgendwo Essen: Läutet die Glocke auf der Terrasse.', { gegner: 'vater-rubbert', r: 6 }),
+    R('moshe', 'Wer Moshe in die Arme läuft, kauft etwas. Außen herum ist billiger.', { gegner: 'moshe', r: 8 }),
+    R('rakete', 'Alles läuft! Jetzt „Alle“ antippen und zur Raketenkiste am Teich.', { wenn: st => st.objective.done >= st.objective.total }),
+  ],
   texts: {
     success: 'Die erste Rakete steigt, dann alle auf einmal: das ganze Feuerwerk vom letzten Silvester, sechs Monate zu spät und genau richtig. Hildegard zählt die Familie durch, Christian den Kurs, Micha die Controller. Mutter Rubbert reserviert schon den Platz fürs nächste Jahr. Viktor sitzt im Planschbecken. Heute darf er.',
     fail: 'Das Sommerfest fällt aus.',
@@ -33,9 +67,9 @@ export default {
   things: { kohle: { art: art('q-kohle'), label: 'Grillkohle' }, fass: { art: art('q-fass'), label: 'Bierfass', slow: 0.7 }, scheibe: { art: 'fx-disc', label: 'Scheibe' } },
   legend: {
     // die sechs Stationen (eine je Stück des Schanzen-Ausbaus)
-    v: { ...STATION, art: art('q-bein'), name: 'Pavillon', ms: 6000, done: 'Der Pavillon steht!', say: 'Steht. Diesmal mit Heringen statt Löffeln.' },
+    v: { ...STATION, art: art('q-bein'), name: 'Pavillon', ms: 4000, done: 'Der Pavillon steht!', say: 'Steht. Diesmal mit Heringen statt Löffeln.' },
     g: { ...STATION, art: art('q-grill'), name: 'Grill', ms: 4000, needs: 'kohle', done: 'Der Grill brennt!', say: 'Selbst gemachte Kohle. Brennt wie plus 70 Prozent.' },
-    p: { ...STATION, art: art('q-pool'), name: 'Planschbecken', ms: 6000, quiet: false, done: 'Das Becken ist voll!', say: 'Prall. Viktor darf erst nach dem Feuerwerk.' },
+    p: { ...STATION, art: art('q-pool'), name: 'Planschbecken', ms: 4000, quiet: false, done: 'Das Becken ist voll!', say: 'Prall. Viktor darf erst nach dem Feuerwerk.' },
     b: { ...STATION, art: art('q-bierwagen'), name: 'Bierwagen', ms: 4000, needs: 'fass', done: 'O’zapft is!', say: 'Läuft. Ramona hat schon nachgezählt, was übrig bleibt.' },
     l: { ...STATION, art: art('q-kette'), name: 'Lichterkette', ms: 3000, done: 'Die Lichterkette leuchtet!', say: 'Stecker rein. Zwanzig Birnen, neunzehn gehen.' },
     d: { ...STATION, art: art('q-djpult'), name: 'DJ-Pult', ms: 4000, needs: 'scheibe', done: 'Musik!', say: 'Die PS3 dreht die Scheibe. Der Lüfter macht den Bass.' },
@@ -63,21 +97,20 @@ export default {
       id: 'abend', name: 'Der Abend beginnt', desc: 'Vater Rubbert hat den Grill besetzt, Mutter Rubbert die Liegen am Pavillon. Stefan sucht mit seinem Kaffee das Bier, eine Tante sucht jemanden zum Reden, und Moshe Hillel geht von Gast zu Gast.',
       enemies: [
         { type: 'vater-rubbert', at: [26, 13], dir: 315, blocker: true, look: [315, 180, 90] },
-        { type: 'mutter-rubbert', at: [22, 17], dir: 90, patrol: [[22, 17, 5000, 90], [25, 15, 5000, 0]] },
+        { type: 'mutter-rubbert', at: [22, 17], dir: 90, look: [90, 0] },
         { type: 'stefan', at: [10, 13], dir: 0, patrol: [[10, 13, 4000, 270], [9, 19, 3000], [24, 22, 3000], [15, 12, 3000]] },
         { type: 'moshe', at: [30, 18], dir: 180, ...MOSHE, patrol: [[30, 18, 3000, 180], [25, 23, 3000], [17, 21, 3000], [24, 11, 3000]] },
         { type: 'tante', at: [14, 9], dir: 90, look: [90, 0, 180] },
         { type: 'm06-nachbar', at: [34, 16], dir: 180, look: [180, 90] },
       ],
     }, {
-      id: 'voll', name: 'Volles Haus', desc: 'Es sind mehr Gäste gekommen als eingeladen. Zwei Tanten stehen im Weg, der Nachbar beschwert sich schon an der Terrasse, Stefan hat den Bierwagen gefunden und Moshe hat seinen Stand am Gartentor aufgebaut.',
+      id: 'voll', name: 'Volles Haus', desc: 'Es sind mehr Gäste gekommen als eingeladen. Eine Tante steht im Weg, der Nachbar beschwert sich schon an der Terrasse, Stefan hat den Bierwagen gefunden und Moshe hat seinen Stand am Gartentor aufgebaut.',
       enemies: [
         { type: 'vater-rubbert', at: [26, 13], dir: 315, blocker: true, look: [315, 180, 90] },
-        { type: 'mutter-rubbert', at: [20, 18], dir: 270, patrol: [[20, 18, 5000, 270], [25, 16, 5000, 0]] },
+        { type: 'mutter-rubbert', at: [20, 18], dir: 270, look: [270, 0] },
         { type: 'stefan', at: [10, 13], dir: 270, patrol: [[10, 13, 6000, 270], [14, 15, 3000, 0]] },
         { type: 'moshe', at: [8, 15], dir: 0, ...MOSHE, patrol: [[8, 15, 4000, 0], [16, 14, 3000], [22, 20, 3000], [16, 23, 3000]] },
         { type: 'tante', at: [24, 9], dir: 90, look: [90, 180] },
-        { type: 'tante', at: [29, 22], dir: 180, patrol: [[29, 22, 3000, 180], [23, 24, 3000, 0]] },
         { type: 'm06-nachbar', at: [16, 9], dir: 90, look: [90, 0] },
         { type: 'dackel', at: [35, 20], dir: 0, patrol: [[35, 20, 1500], [40, 25, 1500], [39, 14, 1500]] },
       ],

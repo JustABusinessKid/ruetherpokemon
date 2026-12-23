@@ -2,16 +2,42 @@
 // Wettlauf der Engine: Viktor (runner) läuft ab start zum Beckenrand; kommt er an, ist die Mission verloren. Jeder aus der Familie,
 // der ihn sieht, hält ihn drei Sekunden auf. Micha kann die Gartentore schließen (closable): Dann muss Viktor außen herum an der
 // Terrasse vorbei. Der Obstgarten ist hier ganz von der Hecke umschlossen (zwei Tore), der Weg oben herum bleibt immer offen.
-import { garten, LAYOUT, STUEMPFE, BASIS, GLOCKE, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, GLOCKE, BAEUME, art, R, lotse, dran } from './garten.js';
 
 const VIKTOR = { talk: ['Ich will nur kurz rein!', 'Baden ist nicht Duschen. Das ist ein Unterschied.', 'Lasst mich durch. Ich hab Hitzefrei.', 'Im Becken ist noch Platz. Ungeschlagen logisch.'] };
-const KAMMER = { art: art('q-ventil'), ms: 5000, noise: 4, needs: 'luefter', keep: true, goal: true, done: 'Prall!' };
+const KAMMER = { art: art('q-ventil'), ms: 6000, noise: 4, needs: 'luefter', keep: true, goal: true, done: 'Prall!' };
+
+// Viktor wartet, bis die erste Kammer voll ist („Ich geh rein, sobald Luft drin ist“). Vorher drängt nichts.
+const TORE = [[31, 15], [31, 23]], viktor = st => st.enemies.find(e => e.opt.runner);
 
 export default {
   ...BASIS, id: 'm06-woche2', name: 'Das Planschbecken', theme: 'm06-schanze', solo: 'micha', timeMs: null, finish: 'goal', closable: true,
   objective: { type: 'do', label: 'Alle drei Luftkammern aufpumpen', art: art('q-ventil') },
-  intro: 'Das Planschbecken fürs Sommerfest liegt platt auf der Wiese. Die Luftpumpe ist weg, aber Micha hat eine bessere Idee: Der Lüfter einer PS3 der ersten Generation schafft mehr als jede Pumpe und ist lauter als ein Laubbläser. Er steckt in einem der Kartons mit Michas PS3-Teilen. Das Problem ist Viktor. Der will rein, sobald Luft drin ist, und alle anderen wollen genau das nicht.',
-  hint: 'Suche den PS3-Lüfter in den Kartons (mal stehen sie in der Küche, mal liegen sie noch im Auto in der Einfahrt) und pumpe damit die drei Luftkammern am Becken auf. Viktor kommt aus dem Obstgarten. Tippe die beiden Gartentore in der Hecke an, um sie zu schließen: Dann muss er oben herum an der Terrasse vorbei, und dort hält ihn die Familie immer wieder auf. Der Lüfter ist laut und lockt an, wer in der Nähe steht. Sitzt Viktor im Becken, bevor es voll ist, war alles umsonst.',
+  meter: { label: 'Viktor' }, ohneUhr: 'Viktor will rein',
+  intro: 'Das Planschbecken liegt platt auf der Wiese, die Pumpe ist weg. Micha nimmt den Lüfter seiner PS3, der ist lauter als ein Laubbläser. Viktor will rein, sobald Luft drin ist. Alle anderen wollen genau das nicht.',
+  hint: 'Hol den Lüfter, schließ die zwei Gartentore und pump erst dann. Ab der ersten Kammer läuft Viktor los.',
+  regie: lotse({
+    bilder: ['q-key'],
+    ziele: st => {
+      const auf = st.units[0].thing === 'luefter' ? st.doors.filter(d => !d.closed && TORE.some(([x, y]) => d.x === x && d.y === y)) : [];
+      return auf.length ? auf.map(d => ({ x: d.x, y: d.y, tor: d.id, art: 'q-key', text: `Gartentor antippen und schließen: ${d.y < 20 ? 'oben' : 'unten'}` })) : dran(st, 'cba');
+    },
+    texte: { s: st => (st.variantId === 'kofferraum' ? 'Lüfter suchen: Kartons in der Einfahrt' : 'Lüfter suchen: Kartons in der Küche'), a: 'Aufpumpen: Kammer am Boden', b: 'Aufpumpen: Kammer in der Mitte', c: 'Aufpumpen: Kammer am Rand' },
+    mit: {
+      start: st => { const V = viktor(st); V.opt = { ...V.opt, start: Infinity }; },
+      fertig: (st, u, o) => { const V = viktor(st); if ('abc'.includes(o.ch) && V.opt.start === Infinity) V.opt = { ...V.opt, start: st.time + 2000 }; },
+      leiste: st => {
+        const V = viktor(st), weit = Math.round(V.path.length || Math.hypot(V.x - V.opt.to[0], V.y - V.opt.to[1]));
+        return st.time < V.opt.start ? { text: 'Viktor wartet auf Luft', k: 0 } : { text: V.state === 'run' ? `Viktor: noch ${weit} m` : 'Viktor wird aufgehalten', k: Math.max(0, 1 - weit / 50), low: weit < 15 };
+      },
+    },
+  }),
+  tipps: [
+    R('tore', 'Erst die Tore zu: ein Tipp auf das Tor schließt es. Dann muss Viktor außen herum, an der Familie vorbei.', { hand: 'luefter' }),
+    R('los', 'Luft drin! Viktor läuft los. Oben steht, wie weit er noch hat. Schnell die nächste Kammer.', { wenn: st => st.objective.done > 0 }),
+    R('laut', 'Der Lüfter ist laut. Wer in der Nähe steht, kommt nachsehen und redet.', { erwischt: 1 }),
+    R('glocke', 'Die Essensglocke holt die Familie auf die Terrasse. Da steht sie Viktor im Weg.', { nah: 'e' }),
+  ],
   texts: {
     success: 'Drei Kammern, prall wie ein Autoreifen. Viktor steht am Beckenrand und erklärt, dass Baden kein Duschen ist. Hildegard hält den Schlauch im Anschlag. Das Planschbecken kann aufgebaut werden, und die PS3 klingt ohne Lüfter fast wie vorher.',
     fail: 'Das Becken bleibt platt.',

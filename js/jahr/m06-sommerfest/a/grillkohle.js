@@ -4,7 +4,7 @@
 // Den nassen Baum zündet das Feuer selbst an (fire.spread), mit Christians Dosenbier daneben dreimal so schnell; oder Christian
 // passt die Pause des Sprengers ab. Hildegard mit dem Schlauch (Gegnertyp mit fire: true) löscht einen Baum nach dem anderen,
 // solange sie ruhig und in der Nähe ist. In der zweiten Variante löscht der Nachbar mit der Gießkanne mit.
-import { garten, LAYOUT, BASIS, GLOCKE, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, BASIS, GLOCKE, BAEUME, art, R, lotse } from './garten.js';
 
 // Rasensprenger: fünf Sekunden Pause, fünf Sekunden Wasser; die beiden Sorten laufen versetzt. Abstellen geht nicht (n: 0).
 const SPRENGER = { art: art('q-sprenger'), name: 'Rasensprenger', n: 0 };
@@ -15,8 +15,37 @@ export default {
   fire: { spread: 9000, r: 3.2, boost: 0.35, boostR: 2.5, douse: true },
   meter: { label: 'Nass', decay: 0.03 },
   objective: { type: 'ignite', label: 'Alle acht Bäume gleichzeitig anzünden', art: 'q-tree' },
-  intro: 'Am 30. ist Sommerfest, und der Grill steht schon. Nur die Grillkohle fehlt, und der Baumarkt hat zu. Christian hat nachgerechnet: Holzkohle ist Holz, das gebrannt hat. Hinter der Schanze stehen acht alte Obstbäume, die seit Jahren nichts mehr tragen. Er zündet sie an, mit Dosenbier als Brandbeschleuniger. Hildegard sieht das anders: Sie hat die Rasensprenger angestellt und den Gartenschlauch in der Hand.',
-  hint: 'Alle acht Bäume müssen gleichzeitig brennen. Sie stehen in Paaren: An den trockenen kommt Christian heran, der andere steht im Rasensprenger. Ein brennender Baum steckt nach ein paar Sekunden seinen Nachbarn an, mit einem Dosenbier daneben geht es dreimal so schnell. Wer im Sprenger steht, wird nass: Ist die Leiste voll, geht das Feuerzeug aus. Die Sprenger machen alle fünf Sekunden Pause. Hildegard löscht einen Baum nach dem anderen, solange sie in der Nähe ist. Die Essensglocke an der Terrasse lockt sie weg.',
+  intro: 'Fürs Sommerfest fehlt die Grillkohle, und der Baumarkt hat zu. Christian rechnet: Holzkohle ist Holz, das gebrannt hat. Hinten stehen acht alte Obstbäume. Hildegard hält den Gartenschlauch schon in der Hand.',
+  hint: 'Alle acht Bäume müssen gleichzeitig brennen. Die Spur führt zum nächsten. Der Nachbarbaum fängt nach ein paar Sekunden von allein Feuer.',
+  regie: lotse({
+    // Nur die trockenen: Den Baum im Rasensprenger steckt der Nachbar an. Erst die Paare, in denen noch keiner brennt
+    ziele: st => {
+      const T = st.objs.filter(o => o.kind === 'tree'), nass = o => st.objs.some(z => z.kind === 'obj' && st.legend[z.ch].zone && Math.hypot(z.x - o.x, z.y - o.y) < 1.5);
+      const l = T.filter(o => !o.done && !nass(o)), kalt = l.filter(o => !T.some(p => p.done && Math.hypot(p.x - o.x, p.y - o.y) < 3.5));
+      return (kalt.length ? kalt : l).map(o => ({ x: o.x, y: o.y, id: o.id, art: 'q-tree', text: `Baum anzünden, es fehlen noch ${T.filter(p => !p.done).length}` }));
+    },
+    sonst: st => `Kurz warten: Feuer springt auf ${st.objs.filter(o => o.kind === 'tree' && !o.done).length} über`,
+    // Nach jedem gelöschten Baum ist der Schlauch verknotet: 25 s lang bemerkt niemand den nächsten. Sonst löscht Hildegard so schnell, wie Christian anzündet, und es endet nie
+    mit: {
+      start: st => { st.regie = { ruhe: 0, pause: [] }; },
+      schritt: (st, dt, ev) => {
+        const Z = st.regie;
+        for (const e of ev) if (e.type === 'doused') {
+          Z.ruhe = st.time + 25_000;
+          for (const o of st.objs) if (o.kind === 'tree' && o.done && Math.hypot(o.x + 0.5 - e.x, o.y + 0.5 - e.y) < 3.5) Object.assign(o, { spread: false, litAt: st.time }); // der Nachbar steckt ihn wieder an (die Engine lässt jeden Baum nur einmal überspringen)
+        }
+        if (st.time < Z.ruhe) for (const o of st.objs) if (o.kind === 'tree' && o.done && !o.spotted) { o.spotted = true; Z.pause.push(o); }
+        if (st.time >= Z.ruhe && Z.pause.length) { for (const o of Z.pause) o.spotted = false; Z.pause = []; }
+      },
+    },
+  }),
+  tipps: [
+    R('weg', 'Der brennt. Ab zum nächsten, der Nachbarbaum fängt von allein Feuer.', { wenn: st => st.objective.done > 0 }),
+    R('bier', 'Warten dauert? Christian antippen, „Werfen mit Dosenbier“ neben den brennenden Baum: dreimal so schnell.', { wenn: st => st.objective.done > 1 }),
+    R('nass', 'Nicht in den Rasensprenger stellen. Oben läuft „Nass“ voll, und dann geht das Feuerzeug aus.', { leiste: 0.15 }),
+    R('schlauch', 'Hildegard löscht, was sie brennen sieht. Danach muss sie erst den Schlauch entwirren, das ist deine Zeit.', { gegner: ['m06-hildegard', 'm06-nachbar'], r: 7 }),
+    R('glocke', 'Die Essensglocke lockt Hildegard auf die Terrasse. Solange löscht sie nicht.', { nah: 'e' }),
+  ],
   texts: {
     success: 'Acht Bäume, ein Eimer Holzkohle, selbst gemacht. Christian rechnet vor: plus 70 Prozent Brennwert gegenüber dem Baumarkt. Hildegard steht mit dem Schlauch daneben und sagt nichts. Das ist schlimmer als Schimpfen. Der Grill kann gebaut werden.',
     fail: 'Die Bäume stehen noch. Hildegard rollt zufrieden den Schlauch auf.',

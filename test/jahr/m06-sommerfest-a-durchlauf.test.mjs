@@ -9,6 +9,7 @@ import { createQuest, tick, canExtract, questSummary } from '../../js/quest/engi
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { emptySaveV3 } from '../../js/progress.js';
+import { spieleNachAnzeige } from '../anzeige.mjs';
 
 const M = Object.fromEntries(a.missions.map(m => [m.id, m]));
 const T = 50, SEEDS = [1, 7, 13];
@@ -140,6 +141,8 @@ test('Das Planschbecken: Viktor braucht durch ein offenes Tor 11 s, außen herum
   for (const vi of [0, 1]) {
     const lauf = zu => {
       const st = start('m06-woche2', vi, 7, ['micha']), V = st.enemies.find(e => e.opt.runner);
+      assert.equal(V.opt.start, Infinity, 'vor der ersten Kammer wartet Viktor');
+      V.opt.start = 0;
       if (zu) for (const [x, y] of [[31, 15], [31, 23]]) { const q = st.doors.find(t => t.x === x && t.y === y); q.closed = true; st.tiles[y * st.w + x] = 'L'; }
       const log = run(st, () => null, 120_000);
       assert.deepEqual([st.result, st.reason], ['fail', 'race']);
@@ -294,21 +297,21 @@ test('Gewitter: beide Varianten bis zum Erfolg, zu dritt und zu zweit; der Pavil
   assert.ok(gehalten >= 12, 'in den Durchläufen wird der Pavillon gehalten');
   console.log(`  m06-gewitter: ${out.join(' / ')}`);
 });
-test('Gewitter: ohne Festhalten hebt der Pavillon nach 45 s ab; ein Bein bringt 20 s und braucht dann 15 s Pause', () => {
+test('Gewitter: ohne Festhalten hebt der Pavillon nach 60 s ab; ein Bein bringt 20 s und braucht dann 15 s Pause', () => {
   const st = start('m06-gewitter', 0, 7, ['micha', 'viktor']);
   weg(st);
-  const end = steps(st, 50_000).find(e => e.type === 'end');
+  const end = steps(st, 65_000).find(e => e.type === 'end');
   assert.deepEqual([end.result, end.reason], ['fail', 'burnt']);
-  assert.ok(st.time >= 45_000 && st.time < 45_200);
+  assert.ok(st.time >= 60_000 && st.time < 60_200);
   assert.match(end.text, /landet beim Nachbarn im Gemüsebeet/);
   const q = start('m06-gewitter', 0, 7, ['micha', 'viktor']), u = q.units[0], b = at(q, 18, 13);
   weg(q);
   place(u, 19, 12); steps(q, 22_000);
   const ev = steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]);
-  assert.ok(ev.some(e => e.type === 'use' && e.oven === 65_000), 'von 45 auf 65 s');
+  assert.ok(ev.some(e => e.type === 'use' && e.oven === 80_000), 'von 60 auf 80 s');
   assert.equal(steps(q, 200, [{ type: 'interact', unit: 0, obj: b.id }]).find(e => e.type === 'fail').reason, 'wait');
   steps(q, 15_000);
-  assert.ok(steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]).some(e => e.type === 'use' && e.oven > 65_000), 'nach der Pause wieder');
+  assert.ok(steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]).some(e => e.type === 'use' && e.oven > 80_000), 'nach der Pause wieder');
 });
 test('Gewitter: Ramona nimmt die Lichterkette ab und drückt die M&M-Schüssel in den Arm; die Böe hält fest', () => {
   const st = start('m06-gewitter', 0, 7, ['micha', 'viktor']), u = st.units[0], haken = at(st, 15, 11), R = st.enemies.find(e => e.type === 'ramona');
@@ -318,7 +321,7 @@ test('Gewitter: Ramona nimmt die Lichterkette ab und drückt die M&M-Schüssel i
   assert.deepEqual([u.thing, haken.count], ['kette', 1]);
   post(R, 19, 12, 180);
   const talk = steps(st, 5000).find(e => e.type === 'talk');
-  assert.deepEqual([talk.took, talk.tag, talk.tagLabel, talk.ms], ['kette', 'mms', 'M&M-Schüssel', 4000]);
+  assert.deepEqual([talk.took, talk.tag, talk.tagLabel, talk.ms], ['kette', 'mms', 'M&M-Schüssel', 3500]);
   assert.match(talk.say, /Kette ist egal|Erst die Schüssel/);
   assert.deepEqual([u.thing, haken.count, u.slowK], [null, 0, 0.85], 'die Kette hängt wieder am Haken, Micha ist langsamer');
   // mit leeren Händen: sie spricht trotzdem an (always)
@@ -356,7 +359,7 @@ test('Das Sommerfest: beide Varianten mit allen fünf Rüthern bis zum Feuerwerk
   for (const vi of [0, 1]) for (const seed of [...SEEDS, 2, 5]) {
     const st = start('m06-finale', vi, seed, ALLE);
     assert.deepEqual(st.units.map(u => u.id), ALLE, 'alle fünf spielen');
-    assert.equal(st.oven.ms, 90_000);
+    assert.equal(st.oven.ms, 120_000);
     run(st, finale, 400_000, zuenden);
     assert.deepEqual([st.result, st.reason], ['success', 'extract'], `Variante ${vi} Seed ${seed}: ${st.result} ${st.reason}`);
     assert.deepEqual([st.objective.done, st.objective.total], [6, 6]);
@@ -374,8 +377,8 @@ test('Das Sommerfest: sechs Stationen, eine je Stück des Schanzen-Ausbaus; Feue
   assert.equal(st.units.every(u => st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P'), true);
   assert.equal(canExtract(st), false, 'am Anfang stehen zwar alle an der Kiste, aber nichts läuft');
   assert.equal(steps(st, 50, [{ type: 'extract' }]).find(e => e.type === 'fail').reason, 'extract');
-  // ohne etwas zu tun, gehen die Gäste nach 90 s
-  const end = steps(st, 95_000).find(e => e.type === 'end');
+  // ohne etwas zu tun, gehen die Gäste nach 120 s
+  const end = steps(st, 125_000).find(e => e.type === 'end');
   assert.deepEqual([end.result, end.reason], ['fail', 'burnt']);
   assert.match(end.text, /Moshe hat als Einziger etwas verkauft/);
 });
@@ -395,7 +398,7 @@ test('Das Sommerfest: Vater Rubbert besetzt den Grill, bis die Essensglocke läu
   post(moshe, 20, 12, 0); moshe.coffeeAt = 1e9;
   H.immuneUntil = 0; place(H, 23, 12);
   const talk = steps(st, 6000).find(e => e.type === 'talk' && e.enemy === moshe.i);
-  assert.deepEqual([talk.cost, talk.ms], [499, 6000]);
+  assert.deepEqual([talk.cost, talk.ms], [499, 3500]);
   assert.match(talk.say, /Angebot|Investment-Code|GRILL|bestellen/);
   assert.equal(questSummary(st).cost, 499);
 });
@@ -403,7 +406,7 @@ test('Das Sommerfest skaliert mit den Bauplänen: je Bauplan 10 s mehr Geduld de
   const save = emptySaveV3();
   J.setEnv({ getSave: () => save });
   assert.equal(J.missionFor(save, 'm06-finale'), M['m06-finale'], 'ohne Bauplan die Mission, wie sie ist');
-  for (const [n, ms] of [[1, 100_000], [2, 110_000], [6, 150_000], [9, 150_000]]) {
+  for (const [n, ms] of [[1, 130_000], [2, 140_000], [6, 180_000], [9, 180_000]]) {
     J.monthSave(save, 'm06-sommerfest').inv.bauplan = n;
     const q = J.missionFor(save, 'm06-finale');
     assert.deepEqual([q.oven.ms, q.oven.add, q.oven.labels[3], q.id], [ms, 20_000, 'Gäste: gehen!', 'm06-finale']);
@@ -414,4 +417,62 @@ test('Das Sommerfest skaliert mit den Bauplänen: je Bauplan 10 s mehr Geduld de
   const st = createQuest({ mission: q, setup: { layoutId: l.id, variantId: l.variants[0].id, mirror: false, seed: 7 }, team: ALLE.map(x => makeFighter(RUETHER_BY_ID[x])), rng: rngOf(7), maxUnits: 5, speedMult: 0.6 });
   run(st, finale, 400_000, zuenden);
   assert.deepEqual([st.result, st.reason], ['success', 'extract']);
+});
+
+// ---------- Verständlich ohne Vorwissen ----------
+// Wer nur tut, was Schrittzeile und Spur sagen, kommt ans Ziel: je Variante, Besetzung und Seed. tu = Handgriffe, die auf dem Schirm stehen:
+// das Gartentor antippen, unten „Alle“ wählen und das Ziel antippen (wie js/quest/view.js: der Nächste, der es kann, fasst an, die anderen kommen mit),
+// der Knopf „Feuerwerk zünden“.
+const tor = (st, z) => { const u = st.units[0]; return z?.tor != null && !st.doors[z.tor].closed && !u.intent && !u.busy && !u.held ? { type: 'door', unit: 0, door: z.tor } : null; };
+const zusammen = (st, z) => {
+  if (!z || st.units.some(u => u.busy || u.intent || u.path.length)) return null;
+  const D = st.legend[z.ch], k = st.units.filter(u => !u.held && (!D.needs || u.thing === D.needs)).sort((p, q) => d(p, z) - d(q, z))[0];
+  return k ? st.units.map(u => (u === k ? { type: 'interact', unit: u.i, obj: z.id } : { ...mv(z.x, z.y), unit: u.i })) : null;
+};
+// [Mission, Besetzungen, höchstens Sekunden, höchstens erwischt (alle zusammen), tu]
+const NACH = [
+  ['m06-woche1', [['christian']], 100, 6], ['m06-woche2', [['micha']], 70, 3, tor], ['m06-woche3', [['christian', 'micha', 'viktor'], ['micha'], ['ramona', 'viktor']], 160, 3],
+  ['m06-woche4', [['viktor', 'hildegard', 'ramona']], 120, 8, zusammen], ['m06-gewitter', [['christian', 'micha', 'viktor'], ['micha', 'viktor']], 200, 11],
+  ['m06-finale', [ALLE], 90, 18, (st, z) => zuenden(st) || (z?.alle && st.units.every(u => !u.path.length && !u.held) ? st.units.map(u => ({ ...mv(z.x, z.y), unit: u.i })) : null)],
+];
+for (const [id, teams, sek, fang, tu] of NACH) test(`${id}: nach der Anzeige zu schaffen, in jeder Variante`, () => {
+  const m = M[id], out = [];
+  for (const team of teams) for (const [variante, V] of m.layouts[0].variants.entries()) for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu }), wo = `${id}/${V.id}, Seed ${seed}, zu ${team.length}`;
+    assert.equal(st.units.length, team.length, `${wo}: alle spielen mit`);
+    assert.equal(st.result, 'success', `${wo}: ${st.reason} nach ${st.time / 1000} s, zuletzt „${auftraege.at(-1)}“`);
+    assert.ok(st.time <= sek * 1000 && st.caught <= fang, `${wo}: ${st.time / 1000} s, ${st.caught}× erwischt`);
+    for (const t of auftraege) assert.ok(t.length <= 42, `${wo}: zu lang „${t}“`);
+    out.push(`${Math.round(st.time / 1000)}/${st.caught}`);
+  }
+  console.log(`  ${id} (s/erwischt): ${out.join(' ')}`);
+});
+test('Das Planschbecken: Viktor läuft erst los, wenn die erste Kammer voll ist', () => {
+  const st = start('m06-woche2', 0, 7, ['micha']), u = st.units[0], V = st.enemies.find(e => e.opt.runner), x0 = V.x;
+  weg(st, V); u.immuneUntil = 1e9;
+  steps(st, 60_000);
+  assert.equal(V.x, x0, 'ohne Luft wartet er');
+  u.thing = 'luefter'; place(u, 22, 18);
+  steps(st, 6500, [{ type: 'interact', unit: 0, obj: objs(st, 'a')[0].id }]);
+  assert.ok(V.opt.start <= st.time + 2000 && st.objective.done === 1);
+  steps(st, 4000);
+  assert.ok(V.x < x0, 'jetzt läuft er');
+});
+test('Grillkohle: Nach dem Löschen ist der Schlauch verknotet, und der Nachbar steckt den Baum wieder an', () => {
+  const st = start('m06-woche1', 0, 7, ['christian']), u = st.units[0], dry = at(st, 34, 12), H = st.enemies.find(e => e.type === 'm06-hildegard');
+  weg(st, H); post(H, 30, 14); place(u, 33, 13); u.immuneUntil = 1e9;
+  steps(st, 3200, [{ type: 'interact', unit: 0, obj: dry.id }]);
+  place(u, 3, 25);
+  const ev = []; let ab = 0;
+  while (st.time < 90_000 && ev.filter(e => e.type === 'doused').length < 2) for (const e of tick(st, T, [])) { ev.push({ ...e, t: st.time }); if (e.type === 'doused') ab ||= st.time; }
+  const [a1, a2] = ev.filter(e => e.type === 'doused');
+  assert.ok(ev.some(e => e.type === 'fireSpread' && e.t > a1.t), 'brennt wieder');
+  assert.ok(!a2 || a2.t - a1.t >= 25_000, `zweites Löschen nach ${a2?.t - a1.t} ms`);
+});
+test('Juni A: kurze Briefings, der Rest kommt als Tipp im Spiel', () => {
+  for (const m of a.missions) {
+    assert.ok(m.intro.length <= 220 && m.hint.length <= 190, `${m.id}: ${m.intro.length}/${m.hint.length}`);
+    assert.ok(m.tipps.length >= 4 && new Set(m.tipps.map(t => t.id)).size === m.tipps.length, m.id);
+    for (const t of m.tipps) assert.ok(t.sagt.length <= 130, `${m.id}/${t.id}: ${t.sagt.length}`);
+  }
 });

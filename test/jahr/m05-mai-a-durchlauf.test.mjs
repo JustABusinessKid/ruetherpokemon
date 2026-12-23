@@ -1,7 +1,6 @@
 // Mai 2027, Agent A: Karten-Prüfung aller Varianten und je Mission und Variante ein Durchlauf mit der echten Engine bis zum Erfolg.
 // Der Bot schleicht nicht: Er arbeitet die Ziele stur ab, lässt sich festquatschen, kontrollieren und zurückwerfen. Das beweist,
-// dass jede Mission nach beliebig vielen Verwarnungen lösbar bleibt (Speicherpunkte, abgenommene Sachen liegen wieder an der
-// Quelle), und liefert eine Obergrenze für die Spieldauer. Dazu je Mechanik ein Test, der ihre Wirkung zeigt.
+// dass jede Mission lösbar bleibt, egal wie oft man festgequatscht wird (abgenommene Sachen liegen wieder an der Quelle), und liefert eine Obergrenze für die Spieldauer. Dazu je Mechanik ein Test, der ihre Wirkung zeigt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -11,6 +10,7 @@ import { createQuest, tick, ENEMY_TYPES } from '../../js/quest/engine.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { THEMES } from '../../js/quest/draw.js';
+import { spieleNachAnzeige } from '../anzeige.mjs';
 
 const M = Object.fromEntries(a.missions.map(m => [m.id, m]));
 const EV = a.events[0];
@@ -76,6 +76,21 @@ function maibaumBot(st) {
 }
 // Kundgebung: alle Einheiten ins Foyer (Zielbereich Z), jede auf ein eigenes Feld
 const insFoyer = st => st.units.filter(v => idle(v) && st.tiles[Math.floor(v.y) * st.w + Math.floor(v.x)] !== 'Z').map(v => ({ type: 'move', unit: v.i, to: { x: st.zone[20 + v.i * 3].x + 0.5, y: st.zone[20 + v.i * 3].y + 0.5 } }));
+// Herrentag: Micha und Viktor waschen sich die Hände und setzen sich auf ihren eigenen Stuhl (jeder nur für sich); Christian (Einheit 0) macht den Rest
+function herrentagBot(st) {
+  const Z = st.regie, cmds = [];
+  for (const u of st.units.slice(1)) {
+    if (!idle(u) || Z.sitzt.has(u.i)) continue;
+    const o = !Z.sauber.has(u.i) ? objs(st, 'h')[0] : objs(st, 's')[u.i];
+    cmds.push({ type: 'interact', unit: u.i, obj: o.id });
+  }
+  const a = anrufen(st);
+  if (a) return cmds.concat(a);
+  const c = st.units[0];
+  if (cmds.length && idle(c)) { const o = want(st, [['v'], ['g']]) || objs(st, Z.sauber.has(0) ? 's' : 'h')[0]; if (!Z.sitzt.has(0)) cmds.push({ type: 'interact', unit: 0, obj: o.id }); }
+  if (!cmds.length && idle(c) && !want(st, [['v'], ['g']]) && !Z.sitzt.has(0)) cmds.push({ type: 'interact', unit: 0, obj: objs(st, Z.sauber.has(0) ? 's' : 'h')[0].id });
+  return cmds.length ? cmds : null;
+}
 // Herrentag: wird die Uhr knapp, erst an einer Telefonzelle anrufen (bringt Zeit zurück)
 function anrufen(st) {
   const u = st.units[0], t = objs(st, 't').filter(o => !o.count).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0];
@@ -88,7 +103,7 @@ const ROUTES = {
   'm05-panne': { goals: [['a'], ['r']] },
   'm05-rennen': { goals: [['s', 1, 0], ['s', 1, 1], ['s', 1, 2], ['z']] },
   'm05-leergut': { goals: [['a', 3], ['j']] },
-  'm05-herrentag': { goals: [['v'], ['g'], ['h', 3], ['s']], extra: anrufen }, // erst die Blumen: das Blumenfeld ist der erste Speicherpunkt
+  'm05-herrentag': { goals: [['v'], ['g']], extra: herrentagBot },
 };
 
 test('Mai A: sieben Missionen mit Schauplatz, Texten, allen Bildern und der Besetzung laut Plan', () => {
@@ -174,6 +189,32 @@ for (const id of Object.keys(ROUTES)) {
   });
 }
 
+// ---------- Verständlich ohne Vorwissen ----------
+// Wer nur tut, was Schrittzeile und Spur sagen, kommt ans Ziel: je Variante, Besetzung und Seed, in vernünftiger Zeit und ohne Dauergespräch.
+// Grenzen je Mission: [Sekunden, wie oft erwischt] (alle Einheiten zusammen)
+const GRENZEN = { 'm05-maibaum': [90, 5], 'm05-kundgebung': [75, 9], 'm05-muttertag': [120, 6], 'm05-panne': [200, 9], 'm05-rennen': [50, 5], 'm05-leergut': [230, 9], 'm05-herrentag': [120, 12] };
+for (const m of a.missions) test(`${m.id}: nach der Anzeige zu schaffen, in jeder Variante`, () => {
+  const d = EV.missions[m.id], [sek, fang] = GRENZEN[m.id], out = [];
+  const teams = d.solo || d.team.fixed ? [teamOf(m.id)] : [['christian', 'micha', 'viktor'], ['christian', 'micha', 'viktor'].slice(0, d.team.min)];
+  for (const team of teams) for (const [variante, V] of m.layouts[0].variants.entries()) for (const seed of [1, 2, 3, 4, 5]) {
+    const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team }), wo = `${m.id}/${V.id}, Seed ${seed}, zu ${team.length}`;
+    assert.equal(st.units.length, team.length, `${wo}: alle spielen mit`);
+    assert.equal(st.result, 'success', `${wo}: ${st.reason} nach ${st.time / 1000} s, zuletzt „${auftraege.at(-1)}“`);
+    assert.ok(st.time <= sek * 1000 && st.caught <= fang, `${wo}: ${st.time / 1000} s, ${st.caught}× erwischt`);
+    for (const t of auftraege) assert.ok(t.length <= 42, `${wo}: zu lang „${t}“`);
+    out.push(`${Math.round(st.time / 1000)}/${st.caught}`);
+  }
+  console.log(`  ${m.id} (s/erwischt): ${out.join(' ')}`);
+});
+test('Mai A: kurze Briefings, der Rest kommt als Tipp im Spiel', () => {
+  for (const m of a.missions) {
+    assert.ok(m.intro.length <= 220 && m.hint.length <= 190, `${m.id}: ${m.intro.length}/${m.hint.length}`);
+    assert.ok(m.tipps.length >= 4 && new Set(m.tipps.map(t => t.id)).size === m.tipps.length, m.id);
+    for (const t of m.tipps) assert.ok(t.sagt.length <= 130, `${m.id}/${t.id}: ${t.sagt.length}`);
+    for (const t of m.tipps) for (const v of [].concat(t.variante || [])) assert.ok(m.layouts[0].variants.some(V => V.id === v), `${m.id}/${t.id}`);
+  }
+});
+
 // ---------- je Mission: die Mechanik zeigt Wirkung ----------
 // Einheit versetzen (Tests stellen sie direkt an den Ort des Geschehens); frei = Wachen lassen sie in Ruhe
 const put = (st, x, y, i = 0, frei = true) => { const u = st.units[i]; Object.assign(u, { x: x + 0.5, y: y + 0.5, path: [], intent: null, busy: null, held: null, immuneUntil: frei ? 1e9 : 0 }); return u; };
@@ -195,12 +236,12 @@ test('m05-maibaum: Kronkorken, Sägen und Klappern füllen die Weck-Leiste, voll
   for (const x of [20, 21, 22, 21, 20, 21, 22, 21, 20]) { if (a1.over) break; u.x = x + 0.5; steps++; tick(a1, T, []); }
   assert.deepEqual([a1.result, a1.reason, steps], ['fail', 'wake', 7]);
   assert.match(a1.mission.texts.wake, /Maiwache ist wach/);
-  // Sägen dauert 8 s und ist in Hörweite der Schlafenden: Die Leiste steigt deutlich, läuft aber nicht über
+  // Sägen dauert 4 s und ist in Hörweite der Schlafenden: Die Leiste steigt deutlich, läuft aber nicht über
   const b = start('m05-maibaum'), v = put(b, 23, 14);
   v.thing = 'saege';
   const log = use(b, objs(b, 'm')[0], () => v.thing === 'maibaum');
   assert.equal(v.thing, 'maibaum');
-  assert.ok(b.time >= 8000 && b.time < 9500 && log.creak >= 5 && b.wake > 0.55 && b.wake < 0.95, `Leiste ${b.wake} nach ${b.time} ms, ${log.creak} Mal geweckt`);
+  assert.ok(b.time >= 4000 && b.time < 5500 && log.creak >= 2 && b.wake > 0.25 && b.wake < 0.7, `Leiste ${b.wake} nach ${b.time} ms, ${log.creak} Mal geweckt`);
   // der Baum macht langsam (0,55) und klappert: nach 1,4 s am Stück hört es die Maiwache
   const w0 = b.wake, x0 = v.x;
   const lg = run(b, 2000, {}, [{ type: 'move', unit: 0, to: { x: 23.5, y: 22.5 } }]);
@@ -288,12 +329,12 @@ test('m05-muttertag: vier Rüther, Dielen wecken Hildegard, und was sie abnimmt,
   assert.equal(use(c, objs(c, 'v')[0], () => false, {}, 1500).why, 'needs');
 });
 
-test('m05-panne: was das Ordnungsamt abnimmt, liegt wieder an der Quelle; dritte Verwarnung = zurück zum Speicherpunkt', () => {
+test('m05-panne: was das Ordnungsamt abnimmt, liegt wieder an der Quelle; Festquatschen kostet nur Zeit, niemand wirft Micha zurück', () => {
   const st = start('m05-panne', 1), u = put(st, 9, 7), amt = st.enemies[0], kiste = objs(st, 'x').find(o => o.content === 'hit'), bank = objs(st, 'w')[0];
   assert.equal(amt.type, 'ordnungsamt');
   put(st, kiste.x, kiste.y + 1);
   use(st, kiste, () => u.thing === 'ps3');
-  assert.ok(st.cp, 'die Kiste mit der PS3 ist ein Speicherpunkt');
+  assert.deepEqual(['hit', 'trap'].map(c => objs(st, 'x').filter(o => o.content === c).length).concat(objs(st, 'x').length), [1, 1, 4], 'vier Kisten: eine PS3, höchstens eine Falle');
   put(st, 43, 10);
   use(st, bank, () => u.thing === 'teile');
   assert.equal(u.thing, 'teile');
@@ -309,11 +350,10 @@ test('m05-panne: was das Ordnungsamt abnimmt, liegt wieder an der Quelle; dritte
   put(st, 33, 23); use(st, objs(st, 'c')[0], () => u.thing === 'controller');
   put(st, 6, 17); use(st, objs(st, 'r')[0], () => st.over);
   assert.deepEqual([st.result, st.objective.done], ['success', 2]);
-  // Verwarnungen: dreimal vor einen Händler gestellt, danach steht Micha wieder am Wagen
-  const b = start('m05-panne'), v = b.units[0], home = { ...v.start }, l2 = {};
-  for (let k = 0; k < 400 && !b.thrown; k++) { if (!v.held && k % 20 === 0) put(b, 10, 6, 0, false); for (const e of tick(b, T * 10, [])) l2[e.type] = (l2[e.type] || 0) + 1; }
-  assert.ok(l2.talk >= 3 && b.thrown === 1, `${l2.talk} Gespräche, ${b.thrown} Mal zurück`);
-  assert.deepEqual([v.x, v.y, b.strikes], [home.x, home.y, 0]);
+  // Reden kostet nur Zeit: auch nach vielen Gesprächen steht Micha nicht wieder am Wagen
+  const b = start('m05-panne'), v = b.units[0], l2 = {};
+  for (let k = 0; k < 400; k++) { if (!v.held && k % 20 === 0) put(b, 10, 6, 0, false); for (const e of tick(b, T * 10, [])) l2[e.type] = (l2[e.type] || 0) + 1; }
+  assert.ok(l2.talk >= 4 && !b.thrown && !b.over, `${l2.talk} Gespräche, ${b.thrown} Mal zurück`);
 });
 
 test('m05-rennen: Bollerwagen als Fahrzeug, drei Stempel und die Ziellinie; trödelt man, gewinnt der Junggesellenverein', () => {
@@ -371,7 +411,7 @@ test('m05-leergut: drei Säcke in den Automaten, die vierzigste Dose nimmt er ni
   put(c, 2, 18); w.thing = 'sack';
   const log = run(c, 4000, {}, [{ type: 'move', unit: 0, to: { x: 28.5, y: 18.5 } }]);
   assert.ok(log.noise >= 2, 'klappert');
-  assert.ok(w.x - 2.5 < 3 * 0.8 * 4 + 0.2 && w.x - 2.5 > 7, `mit Sack langsam: ${w.x}`);
+  assert.ok(w.x - 2.5 < 3 * 0.9 * 4 + 0.2 && w.x - 2.5 > 7, `mit Sack langsam: ${w.x}`);
   // Variante 2: acht Minuten, dann ist Ladenschluss
   const d = start('m05-leergut', 1);
   assert.equal(d.timeLimit, 480_000);
@@ -384,18 +424,17 @@ test('m05-leergut: drei Säcke in den Automaten, die vierzigste Dose nimmt er ni
 test('m05-herrentag: die Uhr läuft bis sechs, ein Anruf bringt Zeit; Megafon am Vordertor bzw. am Gartentor; acht Ziele für drei Herren', () => {
   const st = start('m05-herrentag');
   assert.deepEqual(st.units.map(u => u.id), ['christian', 'micha', 'viktor']);
-  assert.deepEqual([st.objective.total, st.oven.ms, st.mission.strikes], [8, 360_000, 3]);
+  assert.deepEqual([st.objective.total, st.oven.ms, st.mission.strikes], [8, 360_000, undefined]);
   for (const u of st.units) u.immuneUntil = 1e9;
   run(st, 361_000);
   assert.deepEqual([st.result, st.reason], ['fail', 'burnt']);
   assert.match(st.mission.texts.burnt, /Sechs Uhr/);
-  // Anruf: 40 s zurück (nie mehr als eine volle Uhr), jede Telefonzelle einmal, und sie ist ein Speicherpunkt
+  // Anruf: 40 s zurück (nie mehr als eine volle Uhr), jede Telefonzelle einmal
   const b = start('m05-herrentag'), u = put(b, 23, 11), tel = objs(b, 't');
   run(b, 100_000);
   const bis0 = b.oven.until;
   use(b, tel[0], () => tel[0].count === 1);
   assert.equal(b.oven.until, bis0 + 40_000);
-  assert.ok(b.cp && Math.hypot(b.cp.x - 23.5, b.cp.y - 11.5) < 1.5, 'Speicherpunkt');
   assert.equal(use(b, tel[0], () => false, {}, 1500).why, 'done');
   // Variante 2: Gewitter (alle sehen schlechter), kürzere Uhr, Stefan und das Megafon stehen am Gartentor hinten
   const c = start('m05-herrentag', 1);
@@ -411,9 +450,13 @@ test('m05-herrentag: die Uhr läuft bis sechs, ein Anruf bringt Zeit; Megafon am
   put(d, 62, 32); use(d, objs(d, 'g')[0], () => d.objective.done === 1);
   put(d, 27, 24); use(d, objs(d, 'f')[0], () => w.thing === 'blumen');
   put(d, 62, 22); use(d, objs(d, 'v')[0], () => d.objective.done === 2);
-  put(d, 68, 14); const hahn = objs(d, 'h')[0]; for (let k = 1; k <= 3; k++) use(d, hahn, () => hahn.count === k);
+  // jeder wäscht seine eigenen Hände, einmal, und sitzt erst danach, auf genau einem Stuhl
+  const hahn = objs(d, 'h')[0], stuhl = objs(d, 's');
+  put(d, 60, 17); assert.equal(use(d, stuhl[0], () => false, {}, 1500).why, 'needs', 'ungewaschen setzt sich keiner');
+  for (const i of [0, 1, 2]) { put(d, 68, 14, i); use(d, hahn, () => hahn.count === i + 1, {}, 60_000, i); }
+  assert.equal(use(d, hahn, () => false, {}, 1500).why, 'needs', 'zweimal waschen gilt nicht');
   assert.equal(d.objective.done, 5);
-  for (const [i, s] of objs(d, 's').entries()) { put(d, s.x, s.y - 1); use(d, s, () => d.objective.done === 6 + i); }
+  for (const [i, s] of stuhl.entries()) { put(d, s.x, s.y - 1, i); use(d, s, () => d.objective.done === 6 + i, {}, 60_000, i); }
   assert.deepEqual([d.result, d.reason, d.objective.done], ['success', 'goal', 8]);
 });
 

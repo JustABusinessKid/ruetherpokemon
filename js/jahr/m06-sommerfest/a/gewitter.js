@@ -3,17 +3,35 @@
 // Die Lichterkette hängt in fünf Stücken an Haken und muss in die Kiste in der Küche. Ramona (confiscate, always) nimmt jedem die
 // Kette aus der Hand und drückt ihm die M&M-Schüssel in den Arm (macht langsamer): Die Kette hängt dann wieder an ihrem Haken.
 // Böen (Zone im Takt) halten kurz fest, wer in der Windschneise steht. Zweite Variante: Stromausfall (dunkel).
-import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art, R, lotse, dran } from './garten.js';
 
-const UHR = { ms: 45_000, add: 20_000, did: 'Festgehalten!', labels: ['Pavillon: steht', 'Pavillon: wackelt', 'Pavillon: hebt ab!', 'Pavillon: fliegt!'] };
+const UHR = { ms: 60_000, add: 20_000, did: 'Festgehalten!', labels: ['Pavillon: steht', 'Pavillon: wackelt', 'Pavillon: hebt ab!', 'Pavillon: fliegt!'] };
 const RAMONA = { confiscate: true, always: true, talks: 4000, tag: { id: 'mms', slow: 0.85, label: 'M&M-Schüssel' } };
 const HILDEGARD = { talks: 5000, tag: { id: 'korb', slow: 0.85, label: 'Wäschekorb' } };
 
 export default {
   ...BASIS, id: 'm06-gewitter', name: 'Gewitter', theme: 'm06-gewitter', timeMs: null, finish: 'goal', oven: UHR,
   objective: { type: 'do', label: 'Lichterkette ins Haus bringen', art: art('q-kette') },
-  intro: 'Vier Tage vor dem Fest zieht über der Schanze ein Gewitter auf. Der Pavillon steht schon, die Lichterkette hängt schon, und beides ist nicht für Windstärke acht gebaut. Der Pavillon muss am Boden bleiben und die Lichterkette ins Haus. Ramona ist auch draußen, rettet aber ausschließlich die M&Ms.',
-  hint: 'Hängt die fünf Stücke der Lichterkette ab und bringt sie in die Kiste in der Küche. Oben läuft die Uhr des Pavillons: Wer ein Bein festhält, gewinnt Zeit, jedes Bein braucht danach eine Pause. Ramona nimmt jedem die Lichterkette aus der Hand und drückt ihm die M&M-Schüssel in den Arm: Die Kette hängt dann wieder am Haken. In den Windschneisen kommt alle paar Sekunden eine Böe. Wer dann drinsteht, steht.',
+  ohneUhr: 'Sturm!',
+  intro: 'Vier Tage vor dem Fest zieht ein Gewitter auf. Pavillon und Lichterkette hängen schon, und beides ist nicht für Windstärke acht gebaut. Ramona ist auch draußen. Sie rettet ausschließlich die M&Ms.',
+  hint: 'Bringt die fünf Stücke der Lichterkette in die Küche. Wackelt der Pavillon, muss einer ein Bein festhalten.',
+  regie: lotse({
+    ziele: st => {
+      const bein = st.units.some(u => st.objs[u.intent?.obj ?? u.busy?.obj]?.ch === 'b');
+      if (st.oven.until - st.time < 25_000 && !bein) {
+        const l = st.objs.filter(o => o.ch === 'b' && o.cdUntil <= st.time), frei = st.units.filter(u => !u.down && !u.held && !u.busy), leer = frei.filter(u => !u.thing);
+        if (l.length && frei.length) return l.flatMap(o => (leer.length ? leer : frei).map(u => ({ x: o.x, y: o.y, ch: 'b', id: o.id, wer: u.i })));
+      }
+      return dran(st, 'k');
+    },
+    texte: { b: 'Pavillon festhalten, ein Bein', l: 'Lichterkette abhängen', k: 'Kette in die Kiste, Küche oben' },
+  }),
+  tipps: [
+    R('teilen', 'Teilt euch auf: Gesicht antippen, Haken antippen, nächstes Gesicht.', { ab: 1200 }),
+    R('pavillon', 'Der Pavillon wackelt! Einer hält ein Bein fest, das bringt Zeit. Danach ist ein anderes Bein dran.', { wenn: st => st.oven.until - st.time < 26_000 }),
+    R('ramona', 'Ramona tauscht jede Lichterkette gegen ihre M&M-Schüssel. Die Kette hängt danach wieder am Haken.', { gegner: 'ramona', r: 7 }),
+    R('boee', 'Windschneise. Bei einer Böe steht man da kurz fest.', { nah: 'w', r: 4 }),
+  ],
   texts: {
     success: 'Die Lichterkette liegt trocken in der Küche, der Pavillon steht schief, aber er steht. Ramona sitzt im Flur auf dem Boden, die Schüssel im Arm: „Kein einziges ist nass geworden. Die halten jetzt wieder bis 2031.“',
     fail: 'Die Lichterkette hängt noch im Regen.',
@@ -49,9 +67,9 @@ export default {
       .put('T', [9, 16], [26, 22], [9, 5], [41, 12], [3, 11], [33, 26])
       .rows(),
     variants: [{
-      id: 'wolkenbruch', name: 'Wolkenbruch', desc: 'Ramona pendelt mit der Schüssel zwischen Pavillon und Terrassentür. Hildegard nimmt am Teich die Wäsche ab und drückt jedem einen Korb in die Hand.',
+      id: 'wolkenbruch', name: 'Wolkenbruch', desc: 'Ramona läuft mit der Schüssel unter dem Pavillon auf und ab. Hildegard nimmt am Teich die Wäsche ab und drückt jedem einen Korb in die Hand.',
       enemies: [
-        { type: 'ramona', at: [21, 17], dir: 270, ...RAMONA, patrol: [[21, 17, 3000, 270], [24, 11, 1000], [26, 8, 3000, 90]] },
+        { type: 'ramona', at: [21, 17], dir: 270, ...RAMONA, patrol: [[21, 17, 4000, 270], [23, 15, 3000, 90]] },
         { type: 'hildegard', at: [9, 19], dir: 0, ...HILDEGARD, patrol: [[9, 19, 4000, 0], [16, 22, 4000, 270]] },
         { type: 'm06-nachbar', at: [38, 16], dir: 180, look: [180, 90] },
       ],
