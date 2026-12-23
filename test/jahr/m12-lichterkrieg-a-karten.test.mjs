@@ -19,16 +19,16 @@ test('Lichterkrieg A: sieben Missionen laut Plan, mit Schauplatz, Texten, Bilder
     const q = Q[id];
     assert.ok(THEMES[q.theme], `${id}: Schauplatz`);
     assert.ok(q.nofight && q.timeMs === null && q.finish === 'goal' && q.mirror === false, `${id}: Grundform`);
-    assert.ok(q.intro.length > 150 && q.hint.length > 150 && q.texts.success.length > 80 && q.texts.fail, `${id}: Texte`);
+    assert.ok(q.intro.length > 100 && q.hint.length > 90 && q.regie && q.tipps.length >= 3 && q.texts.success.length > 80 && q.texts.fail, `${id}: Texte`);
     assert.equal(q.layouts.length, 1);
     assert.ok(q.layouts[0].variants.length >= 2 && q.layouts[0].variants.every(v => v.name && v.desc.length > 60), `${id}: mindestens zwei Varianten mit Beschreibung`);
     for (const D of [...legende(q), ...Object.values(q.things || {})]) { assert.ok(datei(`art/${D.art}.png`), `${id}: art/${D.art}.png`); if (D.needs) assert.ok(q.things[D.needs], `${id}: needs ${D.needs}`); if (D.gives) assert.ok(q.things[D.gives], `${id}: gives ${D.gives}`); }
     for (const t of gegner(q)) { const E = ENEMY_TYPES[t]; assert.ok(E, t); assert.ok(datei(E.face ? `sprites/${E.face}.png` : `art/${E.sprite}.png`), `${t}: Bild`); }
-    // Spaß-Regeln des Auftrags: eine Ablenkung, zwei Fundstücke mit Spruch, große Karte, bei Verwarnungen Speicherpunkte
+    // Spaß-Regeln des Auftrags: eine Ablenkung, zwei Fundstücke mit Spruch, große Karte, Erwischtwerden wirft nie zurück
     assert.equal(legende(q).filter(D => D.fuse && !D.goal).length, 1, `${id}: eine Ablenkung`);
     assert.equal(legende(q).filter(D => D.done === 'Angesehen.' && D.say).length, 2, `${id}: zwei Fundstücke mit Spruch`);
     assert.ok(q.layouts[0].map.length >= 24 && q.layouts[0].map[0].length >= 40, `${id}: große Karte`);
-    if (id !== FINALE) assert.ok(q.strikes === 3 && legende(q).some(D => D.cp) && q.texts.thrown, `${id}: drei Verwarnungen, Speicherpunkte`);
+    assert.ok(!q.strikes && !q.texts.thrown && !legende(q).some(D => D.cp), `${id}: kein Rückwurf`);
     // Rüther, die als Hindernis auf der Karte stehen, spielen nicht mit
     q.layouts[0].variants.forEach((V, vi) => { const team = besetzung(id, vi); for (const e of V.enemies) assert.ok(!team.includes(ENEMY_TYPES[e.type].face), `${id}/${V.id}: ${e.type} ist Hindernis und im Team`); });
     assert.equal(q.solo || null, EV.missions[id].solo || null, `${id}: solo an Mission und Event gleich`);
@@ -69,14 +69,14 @@ for (const id of SIEBEN) {
 }
 
 // ---------- Regeln der einzelnen Missionen ----------
-test('Stromkasten: Kabeltrommel nötig, der Kasten hängt hinter der Gittertür (Vierkant), jede Leitung ist ein Speicherpunkt', () => {
+test('Stromkasten: Kabeltrommel nötig, der Kasten hängt hinter der Gittertür (Vierkant)', () => {
   const st = allein(start('m12-stromkasten')), [mi] = st.units, s = objs(st, 's')[0], a = objs(st, 'a')[0], tuer = st.doors.find(d => d.locked);
   assert.ok(tuer && Q['m12-stromkasten'].key === 'vierkant' && st.objective.total === 3);
   setze(st, mi, 32, 15);
   assert.match(typ(lauf(st, 500, [{ type: 'interact', unit: 0, obj: a.id }]), 'fail')[0].text, /Kabeltrommel/);
   mi.thing = 'kabel'; mi.thingFrom = objs(st, 'k')[0].id;
   const ev = lauf(st, 5000, [{ type: 'interact', unit: 0, obj: a.id }]);
-  assert.ok(typ(ev, 'use').some(e => e.ch === 'a' && e.cp) && st.cp && mi.thing === null && st.objective.done === 1);
+  assert.ok(typ(ev, 'use').some(e => e.ch === 'a') && mi.thing === null && st.objective.done === 1);
   // Gittertür: mit dem Vierkant geht sie auf
   setze(st, mi, 23, 6); mi.thing = 'vierkant';
   lauf(st, 3000, [{ type: 'door', unit: 0, door: tuer.id }]);
@@ -104,24 +104,24 @@ test('Plätzchenschmuggel: Mutter Rubbert tauscht die Dose gegen Fischplatte (si
   assert.deepEqual(['a', 'b', 'c'].map(ch => Q['m12-plaetzchen'].legend[ch].needs), ['dose', 'dose', 'dose']);
 });
 
-test('Glühwein gegen Bitcoin: Zahlung abwarten und loslassen zählt; zu lange hingehalten = doppelt bezahlt, Becher weg, zählt nicht', () => {
+test('Glühwein gegen Bitcoin: Zahlung abwarten und loslassen zählt; zu lange hingehalten = doppelt bezahlt, zählt nicht, der Becher bleibt', () => {
   const st = allein(start('m12-gluehwein')), u = st.units[0], a = objs(st, 'a')[0], g = objs(st, 'g')[0];
   assert.equal(u.id, 'christian', 'Christian ist gesetzt');
   setze(st, u, 11, 10); u.thing = 'gluehwein'; u.thingFrom = g.id;
-  const knall = lauf(st, 8000, [{ type: 'interact', unit: 0, obj: a.id }]);
+  const knall = lauf(st, 11_000, [{ type: 'interact', unit: 0, obj: a.id }]);
   assert.ok(typ(knall, 'holdReady').length === 1 && typ(knall, 'bang')[0].text.startsWith('DOPPELT BEZAHLT'));
-  assert.deepEqual([a.count, u.thing, st.objective.done], [0, null, 0]);
+  assert.deepEqual([a.count, u.thing, st.objective.done], [0, 'gluehwein', 0]);
   u.thing = 'gluehwein'; u.thingFrom = g.id;
-  lauf(st, 4700, [{ type: 'interact', unit: 0, obj: a.id }]);
+  lauf(st, 3700, [{ type: 'interact', unit: 0, obj: a.id }]);
   const ok = lauf(st, 200, [{ type: 'stop', unit: 0 }]);
   assert.ok(typ(ok, 'use').some(e => e.ch === 'a' && e.text === 'Zahlung bestätigt.'));
-  assert.deepEqual([a.count, st.objective.done, !!st.cp], [1, 1, true]);
+  assert.deepEqual([a.count, st.objective.done], [1, 1]);
   assert.ok(ENEMY_TYPES.ordnungsamt.opt.confiscate, 'das Ordnungsamt nimmt Becher ab');
 });
 
 test('Ramonas Geschenkeberg: sechs Verstecke für je ein Paket, Hildegard nimmt Pakete ab, die anderen quatschen nur fest', () => {
   const q = Q['m12-geschenkeberg'], st = allein(start('m12-geschenkeberg')), u = st.units[0], a = objs(st, 'a')[0];
-  assert.deepEqual([u.id, st.objective.total, 'abcdes'.split('').every(ch => q.legend[ch].needs === 'paket' && q.legend[ch].goal && q.legend[ch].cp)], ['ramona', 6, true]);
+  assert.deepEqual([u.id, st.objective.total, 'abcdes'.split('').every(ch => q.legend[ch].needs === 'paket' && q.legend[ch].goal)], ['ramona', 6, true]);
   setze(st, u, 3, 12); u.thing = 'paket'; u.thingFrom = objs(st, 'p')[0].id;
   lauf(st, 3500, [{ type: 'interact', unit: 0, obj: a.id }]);
   assert.deepEqual([a.count, u.thing], [1, null]);
@@ -140,11 +140,11 @@ test('Das Aufblas-Rentier: drei Stiche mit der Stricknadel (sie bleibt), zu tief
   // zu tief
   const b = allein(start('m12-rentier')), v = b.units[0], rb = objs(b, 'r')[0];
   setze(b, v, 37, 19); v.thing = 'nadel';
-  assert.match(typ(lauf(b, 6500, [{ type: 'interact', unit: 0, obj: rb.id }]), 'bang')[0].text, /PENG/);
-  assert.equal(rb.count, 0);
+  assert.match(typ(lauf(b, 10_500, [{ type: 'interact', unit: 0, obj: rb.id }]), 'bang')[0].text, /PENG/);
+  assert.deepEqual([rb.count, v.thing], [0, 'nadel'], 'zählt nicht, die Nadel bleibt');
   // Variante „Synchron zur Musik“: 45 s nach dem letzten Stich geht Vater Rubbert hin und pumpt alles wieder auf
   const c = start('m12-rentier', 1), rc = objs(c, 'r')[0], vater = c.enemies.find(e => e.type === 'm12-vater-licht');
-  assert.deepEqual([vater.opt.resets, vater.opt.resetAfter], ['r', 45_000]);
+  assert.deepEqual([vater.opt.resets, vater.opt.resetAfter, vater.opt.resetMax], ['r', 45_000, 1]);
   Object.assign(rc, { count: 3, done: true, doneAt: 0 });
   assert.equal(typ(lauf(c, 44_000), 'reset').length, 0, 'vorher bleibt er sitzen');
   const ev = lauf(c, 16_000);
@@ -154,9 +154,9 @@ test('Das Aufblas-Rentier: drei Stiche mit der Stricknadel (sie bleibt), zu tief
 
 test('Der Lichter-TÜV: Plaketten aus Stefans Koffer, Rauchmelder mit Testknopf; wo Stefan vorbeikommt, reißt er fremde Plaketten ab', () => {
   const q = Q['m12-tuev'], st = allein(start('m12-tuev')), u = st.units[0], a = objs(st, 'a')[0], m = objs(st, 'm')[0];
-  assert.deepEqual([st.objective.total, q.legend.p.gives, 'abc'.split('').every(ch => q.legend[ch].needs === 'plakette'), q.legend.d.needs, q.legend.e.noise], [6, 'plakette', true, 'loescher', 5]);
+  assert.deepEqual([st.objective.total, q.legend.p.gives, 'abc'.split('').every(ch => q.legend[ch].needs === 'plakette'), q.legend.d.needs, q.legend.e.quiet], [6, 'plakette', true, 'loescher', true]);
   setze(st, u, 9, 3);
-  assert.match(typ(lauf(st, 6000, [{ type: 'interact', unit: 0, obj: m.id }]), 'bang')[0].text, /PIEEEEP/);
+  assert.match(typ(lauf(st, 10_000, [{ type: 'interact', unit: 0, obj: m.id }]), 'bang')[0].text, /PIEEEEP/);
   assert.equal(m.count, 0);
   // Erstprüfung: Stefans Runde führt am Gartenzaun vorbei
   const b = start('m12-tuev', 0), za = objs(b, 'a')[0], zc = objs(b, 'c')[0];
@@ -167,6 +167,7 @@ test('Der Lichter-TÜV: Plaketten aus Stefans Koffer, Rauchmelder mit Testknopf;
   assert.equal(zc.count, 1, 'drinnen am Baum kommt er in dieser Variante nicht vorbei');
   assert.ok(A.enemies['m12-stefan-tuev'].lines.reset.includes(typ(ev, 'reset')[0].say));
   assert.equal(q.layouts[0].variants[1].enemies[0].resetAfter, 60_000, 'Nachprüfung: nach einer Minute geht er von selbst hin');
+  for (const V of q.layouts[0].variants) assert.equal(V.enemies[0].resetMax, 2, 'höchstens zweimal');
   void a;
 });
 

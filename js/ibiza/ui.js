@@ -2,7 +2,7 @@
 // Karten, Aktivitäten, Missionsstart. Optik „Pixel-Kneipe“ (css/theme.css, css/ibiza/kern.css). Die Welt (welt.js) liefert fertige
 // Modelle (blatt, hud); hier wird nur gezeichnet und geklickt. Pakete fassen diese Datei nie an.
 import { esc } from '../ui.js';
-import { REG, hhmm, TAG0, WT, rufWort, rufName } from './kern.js'; // rufWort, rufName: Notausgang liegen
+import { REG, hhmm, TAG0, WT, rufWort, rufName, filterFuer, tonFuer } from './kern.js'; // rufWort, rufName: Notausgang liegen
 import { PHASEN, WT_NAME } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
 
@@ -130,7 +130,7 @@ export function createUi(stage, welt) {
 
   return {
     an(r) { root = r; root.classList.add('q-welt'); el.classList.remove('hidden'); },
-    aus() { el.classList.add('hidden'); zeigeBlatt(null); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
+    aus() { el.classList.add('hidden'); zeigeBlatt(null); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-ton'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
     blatt: zeigeBlatt,
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
@@ -155,8 +155,8 @@ export function createUi(stage, welt) {
       const key = [w.schwank, w.saett, w.hell, w.kontrast, w.farbton, w.unscharf].map(x => Math.round(x * 20)).join(',');
       if (!root || key === sichtKey) return;
       sichtKey = key;
-      const f = [w.saett !== 1 && `saturate(${w.saett.toFixed(2)})`, w.hell !== 1 && `brightness(${w.hell.toFixed(2)})`, w.kontrast !== 1 && `contrast(${w.kontrast.toFixed(2)})`, w.farbton && `hue-rotate(${Math.round(w.farbton)}deg)`, w.unscharf > 0.05 && `blur(${w.unscharf.toFixed(1)}px)`].filter(Boolean).join(' ');
-      root.style.setProperty('--iw-filter', f || 'none');
+      root.style.setProperty('--iw-filter', filterFuer(w));
+      root.style.setProperty('--iw-ton', tonFuer(w));
       root.style.setProperty('--iw-schwank', w.schwank.toFixed(2));
       root.classList.toggle('iw-schwankt', w.schwank > 0.05);
     },

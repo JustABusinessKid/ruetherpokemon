@@ -1,6 +1,7 @@
 // Halloween (25.–31.10.2027), Agent A: „Süßes oder Saures“, „Hildegards Hexenküche“ und das Finale „Halloween-Party auf der Schanze“.
 // Datenform wie js/quest/missions.js und die Anleitung v18. Alle drei: nofight, keine Zeitgrenze, Ende mit dem Ziel.
 import { haus, worringen, schanze, HOF } from './karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 const A = 'jahr/m10-uptober/a/';
 const BASIS = { timeMs: null, nofight: true, mirror: false, finish: 'goal' };
@@ -24,8 +25,14 @@ const TUER = { art: `${A}q-haustuer`, ms: 3000, quiet: true, goal: true, cp: tru
 const suesses = {
   ...BASIS, id: 'm10-suesses', name: 'Süßes oder Saures', place: 'Worringen, Halloween', theme: 'm10-spuk', solo: 'ramona', strikes: 3, closable: true,
   objective: { type: 'do', label: 'M&Ms von 2019 an sechs Türen verteilen', art: `${A}q-mms` },
-  intro: 'Halloween in Worringen. Ramona hat noch drei Kartons M&Ms von 2019 und endlich einen Anlass: Sie legt sie als Süßes vor sechs Haustüren, bevor dort jemand klingelt. Die Trollkids haben gemerkt, was in den Tüten ist. Seitdem sind sie hinter ihr her und wollen umtauschen.',
-  hint: 'Die Trollkids wissen immer, wo Ramona ist. Sie sind langsamer als sie, aber jede Tür kostet drei Sekunden. Erst Abstand holen, dann abgeben: einmal um den Block, oder durch eine Gasse und das Gartentor hinter sich zumachen. Wen sie einholen, den halten sie fest. Beim dritten Mal geht es zurück zur letzten Tür.',
+  regie: fuehrung({ schritte: [{ ch: 'abcdef', text: 'Tüte abgeben: ' }], reden: null }), // Reihenfolge frei, die Spur zeigt die nächste Tür
+  intro: 'Halloween in Worringen, und Ramona hat noch drei Kartons M&Ms von 2019: endlich ein Anlass. Die Trollkids haben gemerkt, was in den Tüten ist, und wollen umtauschen.',
+  hint: 'Leg vor sechs Haustüren je eine Tüte, die Reihenfolge ist frei. Die Spur zeigt die nächste Tür. Lauf den Trollkids davon.',
+  tipps: [
+    { id: 'm10-trollkid', wann: { gegner: 'm10-trollkid', r: 12 }, sagt: 'Trollkids wissen immer, wo Ramona ist, sind aber langsamer. Erst Abstand holen, dann abgeben: Jede Tür kostet drei Sekunden.' },
+    { id: 'm10-gasse', wann: { wenn: st => { const u = st.units[0]; return st.doors.find(d => Math.hypot(d.x + 0.5 - u.x, d.y + 0.5 - u.y) < 5); } }, sagt: 'Ein Gartentor. Geh durch und tippe es an, dann ist es zu, und die Trollkids müssen außen herum.' },
+    { id: 'm10-dreimal', wann: { erwischt: 1 }, sagt: 'Beim dritten Mal geht es zurück zur letzten Tür. Abgegebene Tüten bleiben abgegeben.' },
+  ],
   texts: {
     success: 'Sechs Türen, sechs Tüten, kein einziges M&M von 2019 mehr im Haus. Ramona rechnet nach: „Nächstes Jahr sind die von 2020 dran.“ Hinter ihr geht in sechs Häusern gleichzeitig das Licht aus.',
     fail: 'Die M&Ms von 2019 bleiben im Vorrat. Sie werden nicht schlechter.',
@@ -47,7 +54,7 @@ const suesses = {
     f: { ...TUER, name: 'Haustür Nr. 38', say: 'Feierabend ist erst, wenn die Kartons leer sind.' },
     // Fundstücke (zählen nicht zum Ziel)
     u: { art: `${A}q-kuerbis`, name: 'Kürbis vor Hildegards Tür', ms: 2000, quiet: true, done: 'Angesehen.', say: 'Hat Hildegard geschnitzt. Sieht aus wie Christian, wenn der Kurs fällt.' },
-    v: { art: `${A}q-mms`, name: 'Ramonas Vorratskiste', ms: 2000, quiet: true, done: 'Nachgezählt.', say: '„Mindestens haltbar bis 03/2019.“ Mindestens. Da steht nicht höchstens.' },
+    v: { art: 'q-kiste', name: 'Ramonas Vorratskiste', ms: 2000, quiet: true, done: 'Nachgezählt.', say: '„Mindestens haltbar bis 03/2019.“ Mindestens. Da steht nicht höchstens.' },
   },
   layouts: [{
     id: 'worringen', name: 'Worringen', gate: [2, 35],
@@ -87,12 +94,27 @@ const suesses = {
 // Regentonne im Hof (beliebig viele, aber weit). Viktor isst einen Teller einfach auf.
 const ABLAGE = { ms: 600, ablage: true, needs: 'suppe', quiet: true };
 const TELLER = { thing: 'suppe', mitnehmen: { viktor: 1 }, more: 'Nachschlag! +1 Teller', mitText: 'Viktor isst einen Teller einfach auf. Ungeschlagen logisch: Suppe ist Suppe.' };
+// Tragen mehrere etwas, bleibt die Spur bei dem, den sie gerade führt, bis er es los ist
+const einer = (st, l) => { const u = l.find(x => x.i === st.regie.wer); return u ? [u] : l; };
+// Wer einen Teller trägt, wird zum nächsten freien Ablageort geführt, sonst geht es zum Esstisch. SICHER = Orte, zu denen der Weg nicht an
+// einer Wache vorbeiführt; zu den anderen zeigt die Spur nur, wenn dort gerade nichts frei ist
+const SICHER = { ersterGang: 'bclg', nachschlag: 'bc' };
+const ablageFrei = (st, o) => st.legend[o.ch].ablage && o.cdUntil <= st.time && o.count < st.legend[o.ch].n;
+const suppeOrte = st => { const frei = st.objs.filter(o => o.kind === 'obj' && ablageFrei(st, o)), ruhig = frei.filter(o => SICHER[st.variantId].includes(o.ch)); return ruhig.length ? ruhig : frei; };
+const suppeZiele = st => { const traeger = einer(st, st.units.filter(u => u.thing === 'suppe')); return traeger.length ? traeger.flatMap(u => suppeOrte(st).map(o => ({ ...o, wer: u.i }))) : st.objs.filter(o => o.ch === 't'); };
 const hexenkueche = {
   ...BASIS, id: 'm10-hexenkueche', name: 'Hildegards Hexenküche', place: 'Hildegards Haus, Halloween', theme: 'm10-hexenhaus', units: 4,
   objective: { type: 'teller', label: 'Kürbissuppe loswerden', art: `${A}q-suppe` },
   teller: { ...TELLER, n: 6, max: 12 },
-  intro: 'Hildegard hat sich als Hexe verkleidet und Kürbissuppe gekocht. Für alle, im großen Kessel, zwölf Liter. Sie schmeckt, wie sie riecht. Die Familie muss die Teller unauffällig loswerden: in die Spüle, ins Gäste-WC, in den Blumenkübel, in den ausgehöhlten Kürbis im Hof oder in die Regentonne. Wer dabei gesehen wird, hat offenbar aufgegessen und bekommt Nachschlag.',
-  hint: 'Am Esstisch gibt es die Teller, jeder trägt einen. Hildegard schaut beim Umrühren in den Kessel: Dann sieht sie nichts. Spüle und Gäste-WC brauchen nach jedem Teller eine Pause, in Kübel und Kürbis passen je zwei. Viktor isst einen Teller am Tisch einfach auf. Zu viel Nachschlag, und der Tisch biegt sich.',
+  regie: fuehrung({ reden: null, schritte: [{ text: (st, z) => (z && z.ch !== 't' ? `Suppe loswerden: ${st.legend[z.ch].name}` : 'Teller holen: Esstisch'), ziele: suppeZiele, fertig: st => st.objective.done >= st.objective.min }] }),
+  intro: 'Hildegard hat sich als Hexe verkleidet und Kürbissuppe gekocht, zwölf Liter. Sie schmeckt, wie sie riecht. Die Familie muss ihre Teller unauffällig loswerden.',
+  hint: 'Teller am Esstisch holen und ungesehen auskippen, die Spur zeigt den nächsten Ort. Wer gesehen wird, bekommt Nachschlag.',
+  tipps: [
+    { id: 'm10-kessel', wann: { ab: 2000 }, sagt: 'Rührt Hildegard im Kessel, sieht sie nichts. Dann holen und los.' },
+    { id: 'm10-ablage', wann: { hand: 'suppe' }, sagt: 'Spüle und Gäste-WC brauchen nach jedem Teller eine Pause, in Blumenkübel und Kürbis passen je zwei.' },
+    { id: 'm10-viktorisst', wann: { wenn: st => { const u = st.units.find(x => x.id === 'viktor'); return u && !st.teller.taken.viktor && st.time > 6000 && { x: u.x, y: u.y }; } }, sagt: 'Viktor isst einen Teller am Tisch einfach auf.' },
+    { id: 'm10-nachschlag', wann: { erwischt: 1 }, sagt: 'Nachschlag, ein Teller mehr. Bei zu viel Nachschlag biegt sich der Tisch, und die Mission ist vorbei.' },
+  ],
   texts: {
     success: 'Alle Teller leer. Hildegard strahlt unter dem Hexenhut: „Seht ihr, es schmeckt euch doch!“ Nächstes Jahr kocht sie die doppelte Menge. Die Geranie im Flur ist seit heute orange.',
     fail: 'Es ist noch Suppe da.',
@@ -146,11 +168,26 @@ const hexenkueche = {
 // Feuerwerksbatterien in Grün und Lila auf dem Abschussfeld zünden (Batterie aus dem Bollerwagen holen, Lunte per fuse: der Knall
 // lockt Wachen an). Stefan pustet Laternen wieder aus (resets), das Ordnungsamt nimmt Batterien ab (confiscate).
 const ZUENDEN = { ms: 3500, quiet: true, needs: 'batterie', goal: true, done: 'Die Lunte brennt!' };
+// Acht Ziele, die Reihenfolge der Anzeige: Bowle und Batterien, zuletzt die Laternen (Stefan pustet sie aus, höchstens zweimal)
+const offen = (st, chs) => st.objs.filter(o => o.kind === 'obj' && chs.includes(o.ch) && !o.count);
+const partyZiele = st => {
+  const plaetze = offen(st, 'gl'), bowle = offen(st, 'b'), traeger = einer(st, st.units.filter(u => u.thing === 'batterie'));
+  if (!plaetze.length && !bowle.length) return offen(st, 'q');
+  return traeger.length ? traeger.flatMap(u => plaetze.map(o => ({ ...o, wer: u.i }))) : bowle.length ? bowle : st.objs.filter(o => o.ch === 'c');
+};
+const PARTY_TEXT = { b: 'Bowle ansetzen: Stehtisch, links oben', c: 'Batterie holen: Bollerwagen, Parkplatz', g: 'Batterie zünden: Platz Grün, ganz rechts', l: 'Batterie zünden: Platz Lila, ganz rechts', q: 'Laterne anzünden: vor der Schanze' };
 const party = {
   ...BASIS, id: 'm10-party', name: 'Halloween-Party auf der Schanze', place: 'Rütherschanze, 31. Oktober', theme: 'm10-schanze', units: 5, dark: true, sight: 1.4,
   objective: { type: 'do', label: 'Party vorbereiten und das Feuerwerk zünden', art: `${A}q-batterie-gruen` },
-  intro: 'Halloween-Party auf der Schanze, alle im Kostüm: Hildegard als Hexe, Christian als Vampir, Micha als Frankenstein, Ramona als Mumie, Viktor als er selbst. Bis Mitternacht muss alles stehen: die Hexenbowle, drei Kürbislaternen vor der Schanze und das Feuerwerk in Grün und Lila. Stefan hält Kerzen für Verschwendung, und das Ordnungsamt hält Feuerwerk im Oktober für eine Ordnungswidrigkeit.',
-  hint: 'Alle acht Dinge müssen gleichzeitig erledigt sein. Die Batterien liegen im Bollerwagen am Parkplatz, die vier Abschussplätze sind rechts hinter den Absperrgittern. Jeder Knall lockt Wachen an. Das Ordnungsamt nimmt Batterien ab. Stefan pustet jede Laterne aus, an der er vorbeikommt: Zündet sie zuletzt an, alle drei hinter seinem Rücken. Die Nebelmaschine lockt alle in Hörweite an.',
+  regie: fuehrung({ schritte: [{ text: (st, z) => PARTY_TEXT[z?.ch] || 'Party vorbereiten', ziele: partyZiele, fertig: st => st.objective.done >= st.objective.min }] }),
+  intro: 'Halloween-Party auf der Schanze, alle im Kostüm, Viktor als er selbst. Bis Mitternacht fehlen noch die Hexenbowle, vier Batterien Feuerwerk in Grün und Lila und drei Kürbislaternen.',
+  hint: 'Folgt der Spur: erst Bowle und Batterien, zum Schluss die Laternen. Teilt euch auf, sonst wird es Allerheiligen.',
+  tipps: [
+    { id: 'm10-batterie', wann: { hand: 'batterie' }, sagt: 'Das Ordnungsamt will nur Batterien. Schreibt es im Block, sieht es nichts. Im Bollerwagen liegt Nachschub.' },
+    { id: 'm10-knall', wann: { getan: 'gl' }, sagt: 'Gleich knallt es, und der Knall lockt Wachen an. Weg da.' },
+    { id: 'm10-stefan', wann: { getan: 'q' }, sagt: 'Stefan pustet Laternen aus, an denen er vorbeikommt. Zündet sie an, sobald er weg ist.' },
+    { id: 'm10-nebel', wann: { nah: 'n' }, sagt: 'Die Nebelmaschine lockt alle in Hörweite an.' },
+  ],
   texts: {
     success: 'Mitternacht. Zwei Batterien Grün, zwei Batterien Lila, und über der Schanze brennt der Himmel. Hildegard verteilt Bowle, Christian erklärt dem Ordnungsamt, dass Vampire nachts steuerfrei sind, und der Kostümpreis geht an Viktor. Er ist als er selbst gekommen.',
     fail: 'Die Schanze bleibt dunkel.',
@@ -186,23 +223,23 @@ const party = {
   layouts: [{
     id: 'schanze', name: 'Rütherschanze', gate: [5, 26],
     map: schanze().room(2, 27, 4, 29, 'P')
-      .put('c', [7, 28]).put('g', [40, 5], [44, 9]).put('l', [40, 26], [44, 22]).put('q', [19, 8], [24, 8], [28, 8]).put('b', [23, 7])
+      .put('c', [7, 28]).put('g', [40, 5], [44, 9]).put('l', [40, 26], [44, 22]).put('q', [19, 8], [24, 8], [28, 8]).put('b', [8, 13])
       .put('n', [14, 16]).put('f', [18, 7]).put('h', [6, 6])
       .rows(),
     variants: [{
       id: 'mitternacht', name: 'Kurz vor Mitternacht', desc: 'Stefan läuft vor der Schanze auf und ab und pustet Kerzen aus. Das Ordnungsamt dreht seine Runde über das Abschussfeld, und eine Nachbarin steht am Parkplatz und zählt Autos.',
       enemies: [
-        { type: 'stefan', at: [16, 9], dir: 0, resets: 'q', patrol: [[16, 9, 3000, 0], [31, 9, 3000, 180]] },
-        { type: 'ordnungsamt', at: [39, 6], dir: 0, patrol: [[39, 6, 2500, 90], [45, 6], [45, 25, 2500, 270], [39, 25]] },
-        { type: 'tante', at: [14, 25], dir: 180, look: [180, 270] },
+        { type: 'stefan', at: [16, 9], dir: 0, resets: 'q', resetMax: 2, patrol: [[16, 9, 3000, 0], [31, 9, 3000, 180]] },
+        { type: 'ordnungsamt', at: [39, 6], dir: 0, always: false, takt: { a: 7000, b: 6000 }, patrol: [[39, 6, 2500, 90], [45, 6], [45, 25, 2500, 270], [39, 25]] },
+        { type: 'tante', at: [14, 25], dir: 180, look: [180, 270], takt: { a: 3500, b: 8500, dir: 0 } },
       ],
     }, {
       id: 'nachbarn', name: 'Die Nachbarn beschweren sich', desc: 'Zwei Streifen vom Ordnungsamt: eine auf dem Abschussfeld, eine quer über die Wiese. Die Nachbarin läuft am Parkplatz auf und ab, Stefan pustet weiter Kerzen aus.',
       enemies: [
-        { type: 'stefan', at: [31, 9], dir: 180, resets: 'q', patrol: [[31, 9, 3000, 180], [16, 9, 3000, 0]] },
-        { type: 'ordnungsamt', at: [45, 25], dir: 270, patrol: [[45, 25, 2500, 270], [45, 6], [39, 6, 2500, 90], [39, 25]] },
-        { type: 'ordnungsamt', at: [10, 14], dir: 0, patrol: [[10, 14, 3000, 0], [32, 18, 3000, 180]] },
-        { type: 'tante', at: [9, 25], dir: 0, patrol: [[9, 25, 3000, 0], [18, 25, 3000, 180]] },
+        { type: 'stefan', at: [31, 9], dir: 180, resets: 'q', resetMax: 2, patrol: [[31, 9, 3000, 180], [16, 9, 3000, 0]] },
+        { type: 'ordnungsamt', at: [45, 25], dir: 270, always: false, takt: { a: 7000, b: 6000 }, patrol: [[45, 25, 2500, 270], [45, 6], [39, 6, 2500, 90], [39, 25]] },
+        { type: 'ordnungsamt', at: [10, 14], dir: 0, always: false, takt: { a: 7000, b: 6000 }, patrol: [[10, 14, 3000, 0], [32, 18, 3000, 180]] },
+        { type: 'tante', at: [9, 24], dir: 0, patrol: [[9, 24, 3000, 270], [18, 24, 3000, 270]], takt: { a: 3500, b: 8500, dir: 270 } },
       ],
     }],
   }],

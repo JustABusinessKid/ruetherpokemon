@@ -158,7 +158,7 @@ test('Licht: alle Missionen sind dunkel; mit Batterien im Inventar spielt man mi
 });
 
 // ---------- Regeln auf den Karten ----------
-test('Regler auf Sollwert: rechtzeitig loslassen zählt und setzt den Speicherpunkt; zu lange gedreht = Überlast, Wachen kommen, der Regler zählt nicht', () => {
+test('Regler auf Sollwert: rechtzeitig loslassen zählt; zu lange gedreht = Überlast, Wachen kommen, der Regler zählt nicht', () => {
   const st = start('m11-werk-mitte'), u = st.units[0], a = objs(st, 'a')[0];
   neben(st, u, a);
   let ev = lauf(st, 5200, [use(u, a)]);
@@ -168,22 +168,20 @@ test('Regler auf Sollwert: rechtzeitig loslassen zählt und setzt den Speicherpu
   const knall = ev.find(e => e.type === 'bang');
   assert.equal(knall?.text, 'ÜBERLAST!');
   assert.ok(hat(ev, 'noise', e => e.kind === 'bang' && e.r === 9));
-  assert.deepEqual([a.count, st.objective.done, st.cp], [0, 0, null]);
+  assert.deepEqual([a.count, st.objective.done], [0, 0]);
   // zweiter Versuch: stoppen, sobald es fertig ist
   lauf(st, 5200, [use(u, a)]);
   ev = lauf(st, 200, [{ type: 'stop', unit: 0 }]);
-  assert.ok(hat(ev, 'use', e => e.ch === 'a' && e.cp && e.text === 'Auf Sollwert!'));
+  assert.ok(hat(ev, 'use', e => e.ch === 'a' && e.text === 'Auf Sollwert!'));
   assert.deepEqual([a.count, st.objective.done, st.objective.total], [1, 1, 3]);
-  assert.ok(st.cp, 'jeder Regler ist ein Speicherpunkt');
-  // dritte Verwarnung: zurück zum letzten Regler, der Regler bleibt auf Sollwert
+  // beliebig oft erwischt: Niemand fliegt raus, der Regler bleibt auf Sollwert, jedes Gespräch dauert höchstens 3,5 s
   const b = start('m11-werk-mitte'), v = b.units[0], ra = objs(b, 'a')[0];
   neben(b, v, ra, false);
   lauf(b, 5200, [use(v, ra)]); lauf(b, 200, [{ type: 'stop', unit: 0 }]);
-  const cp = { ...b.cp };
   const posten = b.enemies.find(e => e.type === 'm11-wache' && !e.patrol.length);
-  for (let n = 0; n < 400 && b.thrown < 1; n++) { if (!v.held && v.immuneUntil <= b.time) Object.assign(v, { x: posten.x + Math.cos(posten.dir) * 1.2, y: posten.y + Math.sin(posten.dir) * 1.2, path: [] }); lauf(b, 500); }
-  assert.equal(b.thrown, 1, 'nach drei Verwarnungen zurückgeworfen');
-  assert.ok(Math.hypot(v.x - cp.x, v.y - cp.y) < 0.01 && ra.count === 1);
+  for (let n = 0; n < 400 && b.caught < 5; n++) { if (!v.held && v.immuneUntil <= b.time) Object.assign(v, { x: posten.x + Math.cos(posten.dir) * 1.2, y: posten.y + Math.sin(posten.dir) * 1.2, path: [] }); lauf(b, 500); }
+  assert.deepEqual([b.caught >= 5, b.thrown, ra.count], [true, 0, 1]);
+  assert.ok(b.enemies.every(e => e.opt.talks <= 3500));
 });
 
 test('Haspe: Regler sind besetzt, bis die Lüftung läuft; dann verlassen alle Wachen mit blocker das Werk, Schnupfen und Kanalbau bleiben', () => {
@@ -195,7 +193,7 @@ test('Haspe: Regler sind besetzt, bis die Lüftung läuft; dann verlassen alle W
     assert.ok(hat(ev, 'fail', e => e.reason === 'occupied'), 'am Regler steht ein Wachmann');
     neben(st, u, l);
     ev = lauf(st, 6000, [use(u, l)]);
-    assert.ok(hat(ev, 'use', e => e.ch === 'l' && e.cp));
+    assert.ok(hat(ev, 'use', e => e.ch === 'l'));
     assert.equal(ev.filter(e => e.say === 'Was ist DAS denn? Ich mach Pause. Draußen!').length, 5, 'alle fünf fliehen vor dem Geruch');
     lauf(st, 45_000);
     assert.deepEqual(st.enemies.filter(e => !e.gone).map(e => e.type).sort(), ['m11-monteur', 'm11-wache'], 'es bleiben der mit Schnupfen und der Monteur');
@@ -261,17 +259,17 @@ test('Eilpe: Stefan dreht auf seiner Runde den Regler der Trafohalle wieder runt
   assert.deepEqual('abc'.split('').map(ch => objs(st, ch)[0].count), [1, 0, 0], 'der im Schalthaus Nord steht noch');
 });
 
-test('Wehringhausen und Worringen: Stefan geht von selbst zu jedem Regler, der zu lange auf Sollwert steht (60 s, in Worringen 40 s), den Abgang zur Schanze lässt er', () => {
+test('Wehringhausen und Worringen: Stefan geht von selbst zu jedem Regler, der zu lange auf Sollwert steht (90 s, in Worringen 60 s), den Abgang zur Schanze lässt er', () => {
   const w = start('m11-werk-wehringhausen'), a = objs(w, 'a')[0];
   w.units[0].immuneUntil = 1e9;
   Object.assign(a, { count: 1, done: true, doneAt: 0 });
-  assert.equal(hat(lauf(w, 58_000), 'reset'), false, 'vor Ablauf der Minute nicht');
+  assert.equal(hat(lauf(w, 88_000), 'reset'), false, 'vor Ablauf der Uhr nicht');
   assert.ok(hat(lauf(w, 60_000), 'reset', e => e.obj === a.id), 'danach geht er hin, egal wo der Regler steht');
   const st = start('m11-werk-worringen'), z = objs(st, 'z')[0];
   for (const u of st.units) u.immuneUntil = 1e9;
   Object.assign(z, { count: 1, done: true, doneAt: 0 });
   Object.assign(objs(st, 'b')[0], { count: 1, done: true, doneAt: 0 });
-  const ev = lauf(st, 90_000);
+  const ev = lauf(st, 110_000);
   assert.ok(hat(ev, 'reset', e => e.obj === objs(st, 'b')[0].id));
   assert.equal(z.count, 1, 'der Abgang zur Schanze bleibt');
   assert.deepEqual([st.objective.total, Q['m11-werk-worringen'].legend.z.goal], [4, true], 'drei Regler und die Schanze');
@@ -309,7 +307,7 @@ test('Nebenmissionen: Ramona nimmt das Netzteil ab (es liegt wieder im Stapel), 
   assert.equal(s.enemies.filter(e => e.type === 'm11-kommunarde' && e.away).length, 6, 'das Plenum stimmt ab, alle sechs schauen zur Mitte');
 });
 
-test('Die Farm retten: jeder Strang braucht ein Kabel, Hildegard zieht den Stecker an ihrem Weg wieder', () => {
+test('Die Farm retten: die Kabeltrommel reicht für alle drei Stränge, Hildegard zieht den Stecker an ihrem Weg wieder, aber höchstens zweimal', () => {
   const st = start('m11-farm'), u = st.units[0], r = objs(st, 'r')[0], q = objs(st, 'q')[0], hilde = st.enemies.find(e => e.type === 'hildegard');
   neben(st, u, r);
   assert.ok(hat(lauf(st, 500, [use(u, r)]), 'fail', e => e.reason === 'needs' && /Verlängerungskabel/.test(e.text)));
@@ -318,7 +316,10 @@ test('Die Farm retten: jeder Strang braucht ein Kabel, Hildegard zieht den Steck
   Object.assign(r, { count: 1, done: true, doneAt: 0 });
   const ev = lauf(st, 60_000);
   assert.ok(hat(ev, 'reset', e => e.enemy === hilde.i && e.obj === r.id && Q['m11-farm'].lines.hildegard.reset.includes(e.say)));
-  assert.equal(hilde.opt.resets, 'r');
+  assert.deepEqual([hilde.opt.resets, hilde.opt.resetMax], ['r', 2]);
+  const t = objs(st, 't')[0]; u.immuneUntil = 1e9;
+  neben(st, u, t); lauf(st, 6000, [use(u, t)]);
+  assert.deepEqual([t.count, u.thing], [1, 'kabel'], 'einmal holen reicht');
 });
 
 test('Finale: die Last der Farm läuft hoch (ohne Lastabwurf nach 210 s Überlast), der Hauptschalter ist abgeschlossen und von Stefan besetzt, die Durchsage lockt ihn weg', () => {
