@@ -2,7 +2,8 @@
 // bevor Ramona an der Kasse steht und alle mit Unlimited Credits kauft. Ramona ist die Wettläuferin: Wer sie sieht (Ladendetektiv,
 // Kunden), hält sie drei Sekunden auf, die Durchsage lockt diese Leute zum Mikrofon. Der große Hebel sind die beiden Durchgänge:
 // Micha kann sie schließen (closable), dann muss Ramona den langen Weg durchs Lager nehmen.
-import { plan, A, BASIS } from './bau.js';
+import { fuehrung } from '../../../quest/schritte.js';
+import { plan, A, BASIS, stellen, holBring, rivale } from './bau.js';
 
 const KUNDE = { ms: 2500, quiet: true, needs: 'karton', goal: true, done: 'Zehn verkauft!' };
 // Verkaufsraum (West, mit Kasse) und Eingangshalle (Ost) hängen über zwei Durchgänge zusammen, die sich schließen lassen (closable).
@@ -20,8 +21,19 @@ const laden = () => plan(38, 24)
 export const sale = {
   ...BASIS, id: 'm07-sale', name: 'Wasserpistolen-Sale', place: 'PC Sale, Hagen', theme: 'pcsale', solo: 'micha', closable: true,
   objective: { type: 'do', label: '50 Wasserpistolen verkaufen (5 Kunden, je 10)', art: A('q-wasserpistole') },
-  intro: 'Ganz Hagen braucht Wasserpistolen, und Micha hat fünfzig Stück im Lager, zwischen Rohlingen und gebrauchten PS3. Fünf Kunden wollen je zehn. Ramona will alle: Sie steht schon am Eingang, sucht ihre Karte und schiebt dann drei Einkaufswagen auf einmal zur Kasse. Was sie mit Unlimited Credits kauft, verkauft sie am Splash für das Doppelte weiter.',
-  hint: 'Kartons liegen vorn im Lager oben rechts, jeder Kunde bekommt einen. Ramona schiebt ihre Wagen von der Eingangshalle zur Kasse: Kommt sie an, bevor alles verkauft ist, kauft sie den Rest. Die beiden Durchgänge zwischen Eingangshalle und Verkaufsraum lassen sich antippen und schließen. Sind beide zu, muss sie im Zickzack um alle Palettenreihen durch das Lager, und das dauert fast eine Minute länger. Micha muss dann allerdings auch außen herum, also rechtzeitig wieder öffnen. Wer Ramona sieht, spricht sie an und hält sie kurz auf. Die Durchsage lockt alle in Hörweite zum Mikrofon: eins hängt am Eingang, eins an der Kasse.',
+  ohneUhr: 'Ramona kommt', meter: { label: 'Ramona' },
+  regie: fuehrung({
+    schritte: [{ text: (st, z) => (!z || z.ch === 'l' ? 'Karton holen: Lager, oben rechts' : `Zehn verkaufen: ${st.legend[z.ch].name}`), ziele: holBring('l', 'karton', 'abcde'), fertig: st => stellen(st, 'abcde').every(o => o.done) }],
+    mit: rivale('m07-ramona', 'Ramona kommt in', 'Ramona an der Kasse in'),
+  }),
+  intro: 'Ganz Hagen braucht Wasserpistolen, und Micha hat fünfzig im Lager. Fünf Kunden wollen je zehn. Ramona will alle, mit Unlimited Credits, und verkauft sie am Splash für das Doppelte weiter.',
+  hint: 'Bring jedem Kunden einen Karton, bevor Ramona an der Kasse steht. Die Leiste oben zeigt, wie lange sie braucht.',
+  tipps: [
+    { id: 'karton', sagt: 'Ein Karton, ein Kunde. Die Spur führt zum nächsten, der noch wartet.', wann: { hand: 'karton' } },
+    { id: 'tueren', sagt: 'Ramona schiebt los. Tippe die beiden Durchgänge zur Eingangshalle an: Sind beide zu, muss sie außen herum durchs Lager. Du allerdings auch.', wann: { wenn: st => st.enemies.some(e => e.type === 'm07-ramona' && st.time > e.opt.start) }, an: [24, 14] },
+    { id: 'durchsage', sagt: 'Die Durchsage lockt alle in Hörweite zum Mikrofon. Dann ist der Weg frei.', wann: { nah: 'm', r: 3, erwischt: 1 } },
+    { id: 'aufhalten', sagt: 'Wer Ramona sieht, spricht sie an. Das kostet sie ein paar Sekunden.', wann: { wenn: st => st.enemies.find(e => e.type === 'm07-ramona' && e.state === 'stunned') } },
+  ],
   texts: {
     success: 'Ausverkauft. Fünfzig Wasserpistolen, fünf Kunden, kein einziger Umtausch. Ramona erreicht die Kasse, schaut auf den leeren Aufsteller und kauft ersatzweise drei Paletten Druckerpatronen. Auch die verkauft sie weiter.',
     fail: 'Der Aufsteller ist noch halb voll, und Ramona hat ihre Karte gefunden.',
@@ -39,7 +51,7 @@ export const sale = {
     c: { ...KUNDE, art: 'q-camper', name: 'Vorstand vom Kleingarten', say: 'Zehn Stück gegen die Schnecken. Sagt er.' },
     d: { ...KUNDE, art: 'q-kollege', name: 'Betriebsausflug', say: 'Zehn Stück auf Firmenrechnung. Als Büromaterial.' },
     e: { ...KUNDE, art: 'q-kunde', name: 'Vater mit Einkaufszettel', say: 'Zehn Stück. Auf dem Zettel steht eine, aber er kennt seine Kinder.' },
-    w: { art: A('q-wasserpistole'), name: 'Aufsteller an der Kasse', n: 0 },
+    w: { art: 'jahr/m09-mosel/a/q-kasse', name: 'Kasse', n: 0 },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     m: { art: 'q-mikro', name: 'Durchsage', ms: 1200, quiet: true, n: 99, cd: 18_000, fuse: { ms: 2500, r: 13, text: 'SONDERANGEBOT! NUR JETZT!' }, done: 'Gleich knackt der Lautsprecher.', say: 'Achtung, Achtung: Rohlinge zum halben Preis. Solange keiner fragt, wofür.' },
     p: { art: 'q-ps3', name: 'PS3 in der Vitrine', ms: 2000, quiet: true, done: 'Abgestaubt.', say: 'Die ist nicht zu verkaufen. Da ist mein Wallet drauf. Irgendwo.' },
@@ -55,7 +67,7 @@ export const sale = {
     variants: [{
       id: 'vormittag', name: 'Samstagvormittag', desc: 'Der Laden ist halb voll. Zwei Kunden stehen im Verkaufsraum und warten auf Beratung, einer in der Eingangshalle, der Ladendetektiv dreht seine Runde und stellt Fragen. Ramona kommt durch den Haupteingang unten rechts.',
       enemies: [
-        { type: 'm07-ramona', at: [34, 21], dir: 180, to: [6, 3], start: 70_000 },
+        { type: 'm07-ramona', at: [34, 21], dir: 180, to: [6, 3], start: 90_000 },
         { type: 'detektiv', at: [16, 2], dir: 90, patrol: [[16, 2, 2500], [16, 12, 2500], [22, 13, 2500], [22, 21, 2500], [16, 12, 1500]] },
         { type: 'kunde', at: [20, 13], dir: 0, look: [0, 90] },
         { type: 'kunde', at: [11, 11], dir: 90, look: [90, 180] },
@@ -65,7 +77,7 @@ export const sale = {
       id: 'schlussverkauf', name: 'Kurz vor Ladenschluss', desc: 'Es ist voll, und alle haben es eilig. Ein Ladendetektiv läuft den Verkaufsraum ab, einer die Eingangshalle, an der Kasse steht eine Schlange. Ramona kommt später, dafür durch den Seiteneingang oben rechts: Von dort ist es kürzer zum oberen Durchgang.',
       patch: [[3, 19, '.'], [35, 21, 'd']],
       enemies: [
-        { type: 'm07-ramona', at: [36, 14], dir: 180, to: [6, 3], start: 65_000 },
+        { type: 'm07-ramona', at: [36, 14], dir: 180, to: [6, 3], start: 85_000 },
         { type: 'detektiv', at: [16, 2], dir: 90, patrol: [[16, 2, 2000], [16, 21, 2000]] },
         { type: 'detektiv', at: [26, 21], dir: 270, patrol: [[26, 21, 2000], [26, 14, 2000], [34, 15, 2000], [26, 14, 0]] },
         { type: 'kunde', at: [6, 6], dir: 90, look: [90, 0] },
