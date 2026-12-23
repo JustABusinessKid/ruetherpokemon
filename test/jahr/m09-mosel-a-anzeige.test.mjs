@@ -13,6 +13,7 @@ const PLAN = [
   ['m09-wohnwagen', [undefined], 150, 8],
   ['m09-duschpflicht', [undefined], 160, 8, tor],
   ['m09-fruehsport', [['viktor'], ['christian', 'micha'], undefined], 110, 6, warten],
+  ['m09-kiosk', [undefined], 140, 8],
 ];
 for (const [id, teams, sek, max, tu] of PLAN) test(`${id}: Wer nur der Anzeige folgt, schafft jede Variante`, () => {
   const m = M[id], out = [];

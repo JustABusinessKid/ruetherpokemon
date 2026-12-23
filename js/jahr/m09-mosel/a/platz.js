@@ -311,6 +311,7 @@ const fruehsport = {
 // Fünf Regale leerkaufen und an der Kasse mit „Unlimited Credits“ zahlen. Oben läuft das Misstrauen des Kioskbesitzers ab
 // (Ofen-Uhr der Engine); Trinkgeld beruhigt ihn. Die Aushilfe füllt Regale wieder auf, an denen sie vorbeikommt (Zurücksetzer):
 // die zwei am Mittelgang also zuletzt. Der Einkaufswagen quietscht, wenn man zu lange am Stück schiebt. Der Besitzer sieht die Kasse, außer wenn er Kleingeld zählt.
+const GANG = { vormittag: 'bc', broetchen: 'cf' };   // Regale im Gang der Aushilfe
 const REGAL = { art: A('q-regal'), ms: 3500, quiet: true, needs: 'wagen', keep: true, goal: true, done: 'Leergekauft!' };
 const kioskKarte = () => plan(36, 24)
   .room(1, 1, 25, 15).room(27, 1, 34, 15).room(1, 17, 34, 22)
@@ -324,10 +325,34 @@ const kioskKarte = () => plan(36, 24)
   .put('k', [22, 13]).put('t', [25, 12]).put('e', [13, 17]).put('p', [33, 2]).put('y', [1, 14]).put('n', [12, 1]);
 const kiosk = {
   ...GRUND, id: 'm09-kiosk', name: 'Der Campingplatz-Kiosk', place: 'Kiosk am Campingplatz', theme: 'm09-kiosk', solo: 'ramona',
-  oven: { ms: 170_000, add: 35_000, did: 'Trinkgeld! Er zählt erst mal nach.', labels: ['Kioskbesitzer: zählt Kleingeld', 'Kioskbesitzer: guckt', 'Kioskbesitzer: „Moment mal …“', 'Kioskbesitzer: greift zum Telefon!'] },
+  oven: { ms: 200_000, add: 35_000, did: 'Trinkgeld! Er zählt erst mal nach.', labels: ['Kioskbesitzer: zählt Kleingeld', 'Kioskbesitzer: guckt', 'Kioskbesitzer: „Moment mal …“', 'Kioskbesitzer: greift zum Telefon!'] },
   objective: { type: 'do', label: 'Den Kiosk leerkaufen und zahlen', art: A('q-regal') },
-  intro: 'Der Kiosk am Platz hat alles: Grillkohle, Gummistiefel, Brötchen von gestern. Ramona hat „Unlimited Credits“ und einen Einkaufswagen. Alles muss raus, diesmal bei jemand anderem. Der Kioskbesitzer findet das erst gut, dann komisch und dann verdächtig.',
-  hint: 'Erst den Einkaufswagen holen, dann alle fünf Regale leerkaufen und an der Kasse zahlen. Die Aushilfe füllt jedes Regal wieder auf, an dem sie vorbeikommt: Sie läuft immer durch den Mittelgang, die zwei Regale dort also zuletzt. Oben läuft das Misstrauen des Kioskbesitzers ab; Trinkgeld am Tresen bringt Zeit zurück. An der Kasse zahlen, während er Kleingeld zählt, und nicht an der Schlange vorbei. Der Wagen quietscht, wenn man zu lange am Stück schiebt. Durchs Lager führt ein zweiter Eingang, der Pfandautomat dort lockt alle an.',
+  regie: fuehrung({ schritte: [{
+    ziele(st) {
+      const auf = stellen(st, 'abcfg').filter(o => !o.done), spaet = GANG[st.variant.id], frueh = auf.filter(o => !spaet.includes(o.ch));
+      if (st.units[0].thing !== 'wagen') return stellen(st, 'e');
+      const glas = stellen(st, 't').filter(o => o.cdUntil <= st.time);
+      if (st.oven.until - st.time < 60_000 && glas.length) return glas;
+      const u = st.units[0], l = frueh.length ? frueh : auf, weit = o => Math.hypot(o.x - u.x, o.y - u.y);
+      const regal = l.find(o => o.id === st.regie.regal) || l.reduce((a, o) => (!a || weit(o) < weit(a) ? o : a), null);   // einmal genannt, bleibt es dabei
+      st.regie.regal = regal?.id;
+      return regal ? [regal] : stellen(st, 'k');
+    },
+    fertig: () => false,
+    text: (st, z) => ({
+      a: 'Leerkaufen: Grillkohle, ganz links', b: 'Leerkaufen: Konserven im Mittelgang', c: 'Leerkaufen: Campingbedarf in der Mitte', f: 'Leerkaufen: Gummistiefel, rechts', g: 'Leerkaufen: Kühlregal, oben rechts',
+      t: 'Schnell Trinkgeld geben: Glas am Tresen', k: 'Zahlen: Kasse unten rechts',
+    }[z?.ch] || 'Einkaufswagen holen: draußen vor der Tür'),
+  }] }),
+  intro: 'Der Kiosk am Platz hat alles: Grillkohle, Gummistiefel, Brötchen von gestern. Ramona hat „Unlimited Credits“ und einen Einkaufswagen. Alles muss raus, diesmal bei jemand anderem.',
+  hint: 'Kauf mit dem Wagen alle fünf Regale leer und zahl an der Kasse, bevor der Kioskbesitzer misstrauisch wird.',
+  tipps: [
+    { id: 'misstrauen', sagt: 'Der Kioskbesitzer wird langsam misstrauisch, das zeigt die Leiste oben. Trinkgeld ins Glas am Tresen beruhigt ihn.', wann: { getan: 'e' }, an: [25, 12] },
+    { id: 'aushilfe', sagt: 'Die Aushilfe räumt Regale wieder ein, an denen sie vorbeikommt. Darum kommen die in ihrem Gang zuletzt.', wann: { gegner: 'm09-aushilfe', r: 7 } },
+    { id: 'nachschub', sagt: 'Die Aushilfe hat ein Regal wieder vollgeräumt. Das noch leerkaufen, dann ist Schluss.', wann: { wenn: st => stellen(st, 'k')[0].done && stellen(st, 'abcfg').some(o => !o.done) } },
+    { id: 'quietschen', sagt: 'Der Wagen quietscht, wenn man lange am Stück schiebt. Kurz stehen bleiben, dann ist er wieder still.', wann: { hand: 'wagen', nach: 'misstrauen' } },
+    { id: 'pfand', sagt: 'Eine Flasche quer in den Pfandautomaten im Lager: Das beschäftigt alle eine Weile.', wann: { erwischt: 2 }, an: [33, 2] },
+  ],
   texts: {
     success: 'Der Kiosk ist leer. Auf dem Bon stehen 214 Posten, unten „Unlimited Credits: genehmigt“. Der Kioskbesitzer hängt ein Schild in die Tür: „Wegen Reichtum geschlossen.“ Ramona fragt, ob das Schild auch zu verkaufen ist.',
     fail: 'Die Regale sind wieder voll. Alles muss raus, aber nicht heute.',
@@ -346,7 +371,7 @@ const kiosk = {
     c: { ...REGAL, name: 'Regal Campingbedarf', say: 'Heringe, Gaskartuschen, eine Luftpumpe. Alles muss raus.' },
     f: { ...REGAL, name: 'Regal Gummistiefel', say: 'Alle Größen. Auch die linken.' },
     g: { ...REGAL, name: 'Kühlregal', say: 'Vierzig Joghurt. Die verschenk ich zum Sale.' },
-    k: { art: A('q-kasse'), name: 'Kasse', ms: 4000, quiet: true, needs: 'wagen', goal: true, done: 'Karte genehmigt!', say: 'Unlimited Credits. Piep. Sehen Sie? Unlimited.' },
+    k: { art: A('q-kasse'), name: 'Kasse', ms: 4000, quiet: true, needs: 'wagen', keep: true, goal: true, done: 'Karte genehmigt!', say: 'Unlimited Credits. Piep. Sehen Sie? Unlimited.' },
     t: { art: A('q-trinkgeld'), name: 'Trinkgeldglas', ms: 2000, quiet: true, oven: true, n: 99, cd: 25_000, done: 'Klimper.', say: 'Stimmt so. Geht auch auf die Karte.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     p: { art: A('q-pfand'), name: 'Pfandautomat im Lager', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 14, text: 'RATTER RATTER! FLASCHENSTAU!' }, done: 'Die Flasche klemmt. Gleich rattert es.', say: 'Eine Flasche quer rein. Das beschäftigt die zehn Minuten.' },
@@ -357,27 +382,24 @@ const kiosk = {
     id: 'kiosk', name: 'Verkaufsraum, Lager und Vorplatz', gate: [17, 20],
     map: kioskKarte().rows(),
     variants: [{
-      id: 'vormittag', name: 'Ruhiger Vormittag', desc: 'Der Kioskbesitzer steht hinter der Kasse und schaut abwechselnd in die Gänge. Die Aushilfe pendelt zwischen Lager und Mittelgang, an der Kasse warten zwei Camper, Stefan sucht am Kühlregal Butter für seinen Kaffee, draußen ist ein Dackel angebunden.',
+      id: 'vormittag', name: 'Ruhiger Vormittag', desc: 'Der Kioskbesitzer steht hinter der Kasse und schaut abwechselnd in die Gänge. Die Aushilfe pendelt zwischen Lager und Mittelgang, an der Kasse wartet ein Camper, Stefan sucht am Kühlregal Butter für seinen Kaffee, draußen ist ein Dackel angebunden.',
       enemies: [
         { type: 'm09-kioskmann', at: [23, 14], dir: 270, look: [270, 225, 180], takt: { a: 8000, b: 6000, dir: 90 } },
-        { type: 'm09-aushilfe', at: [30, 10], dir: 180, patrol: [[30, 10, 9000, 180], [25, 8], [12, 2, 1500, 90], [13, 6, 2000, 0], [11, 9, 2000, 180], [12, 12, 4000, 0], [12, 2], [25, 8]] },
-        { type: 'kunde', at: [18, 14], dir: 0, look: [0, 270] },
-        { type: 'kunde', at: [16, 14], dir: 0, look: [0, 180] },
+        { type: 'm09-aushilfe', resetMax: 2, at: [30, 10], dir: 180, patrol: [[30, 10, 9000, 180], [25, 8], [12, 2, 1500, 90], [13, 6, 2000, 0], [11, 9, 2000, 180], [12, 12, 4000, 0], [12, 2], [25, 8]] },
+        { type: 'kunde', at: [25, 15], dir: 180, look: [180, 270] },
         { type: 'kunde', at: [2, 5], dir: 90, patrol: [[2, 5, 3000, 0], [2, 10, 3000, 0]] },
         { type: 'stefan', at: [21, 5], dir: 270, look: [270, 180, 90] },
         { type: 'dackel', at: [20, 18], dir: 180, look: [180, 90], talks: 3000 },
       ],
     }, {
-      id: 'broetchen', name: 'Brötchenzeit', desc: 'Um acht will der ganze Platz Brötchen. Die Schlange reicht bis zu den Gummistiefeln, der Kioskbesitzer läuft selbst die Regale ab, und die Aushilfe nimmt heute den Weg hinten herum. Stefan steht draußen am Lagereingang und sammelt Unterschriften.',
+      id: 'broetchen', name: 'Brötchenzeit', desc: 'Um acht will der ganze Platz Brötchen. Der Kioskbesitzer läuft selbst die Regale ab, und die Aushilfe nimmt heute den Weg hinten herum. Stefan steht draußen am Lagereingang und sammelt Unterschriften.',
       enemies: [
         { type: 'm09-kioskmann', at: [23, 14], dir: 180, patrol: [[23, 14, 6000, 180], [17, 12, 3000, 270], [22, 2, 3000, 180], [23, 10]] },
-        { type: 'm09-aushilfe', at: [30, 4], dir: 180, patrol: [[30, 4, 8000, 180], [25, 8], [17, 2, 1500, 90], [18, 8, 2500, 0], [17, 12, 4000, 180], [17, 2], [25, 8]] },
-        { type: 'kunde', at: [18, 14], dir: 0, look: [0, 270] },
-        { type: 'kunde', at: [16, 14], dir: 0, look: [0, 180] },
-        { type: 'kunde', at: [14, 14], dir: 0, look: [0, 270] },
+        { type: 'm09-aushilfe', resetMax: 2, at: [30, 4], dir: 180, patrol: [[30, 4, 8000, 180], [25, 8], [17, 2, 1500, 90], [18, 8, 2500, 0], [17, 12, 4000, 180], [17, 2], [25, 8]] },
+        { type: 'kunde', at: [25, 15], dir: 180, look: [180, 270] },
         { type: 'kunde', at: [7, 6], dir: 90, patrol: [[7, 6, 3000, 180], [7, 10, 3000, 0]] },
         { type: 'stefan', at: [31, 18], dir: 180, look: [180, 270, 90] },
-        { type: 'dackel', at: [14, 18], dir: 0, look: [0, 90], talks: 3000 },
+        { type: 'dackel', at: [8, 19], dir: 0, look: [0, 90], talks: 3000 },
       ],
     }],
   }],

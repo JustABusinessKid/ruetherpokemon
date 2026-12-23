@@ -306,11 +306,11 @@ test('Frühsport: die Trinkpause reicht nur für eine Etappe; hinter den Hantelb
 });
 
 // ---------- 4 Kiosk ----------
-test('Kiosk: das Misstrauen läuft ab (170 s), Trinkgeld bringt Zeit zurück; die Aushilfe füllt die Regale am Mittelgang wieder auf', () => {
+test('Kiosk: das Misstrauen läuft ab (200 s), Trinkgeld bringt Zeit zurück; die Aushilfe füllt die Regale am Mittelgang wieder auf', () => {
   const idleSt = start('m09-kiosk'), l0 = {};
-  run(idleSt, l0, 200_000);
+  run(idleSt, l0, 230_000);
   assert.deepEqual([idleSt.result, idleSt.reason], ['fail', 'burnt']);
-  assert.ok(Math.abs(idleSt.time - 170_000) < 100);
+  assert.ok(Math.abs(idleSt.time - 200_000) < 100);
   const st = start('m09-kiosk'), u = st.units[0], log = {}, glas = objs(st, 't')[0];
   run(st, log, 60_000);
   put(st, u, 25, 11); u.immuneUntil = 1e9;
