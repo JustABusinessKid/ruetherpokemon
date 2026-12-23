@@ -304,8 +304,8 @@ export function createLeute(karte, D, rows, tueren = []) {
     return n;
   }
   return { karte, leute: L, male, get laufend() { return laufend.size; }, vergiss() { for (const S of stufen.values()) for (const c of S.l.values()) if (c.cv) { c.cv.width = 0; c.cv = null; } bilder.clear(); laeufer.clear(); laufend.clear(); },
-    // Wer sitzt, liegt oder steht unter dem Finger (Felder)? → Person | null
-    treffer(x, y, r = 0.7) { let best = null; for (const q of L) { if (!sitzt(q) || jetzt - q.um > SEHEN) continue; const d = Math.hypot(q.x / TILE - x, (q.y - (q.art === 'mensch' ? 12 : 4)) / TILE - y); if (d < r) { r = d; best = q; } } return best; },
+    // Wer sitzt, liegt oder steht unter dem Finger (Felder)? → { q, d } | null
+    treffer(x, y, r = 0.7) { let best = null; for (const q of L) { if (!sitzt(q) || jetzt - q.um > SEHEN) continue; const d = Math.hypot(q.x / TILE - x, (q.y - (q.art === 'mensch' ? 12 : 4)) / TILE - y); if (d < r) { r = d; best = { q, d }; } } return best; },
     // Personen im Umkreis, die gerade zu sehen sind
     nahe(x, y, r) { return L.filter(q => sitzt(q) && jetzt - q.um <= SEHEN && Math.hypot(q.x / TILE - x, q.y / TILE - y) < r); },
     wach(q, pose, t) { q.pose = pose; q.um = t + 1200; for (const S of stufen.values()) for (const c of S.l.values()) if (c.q.includes(q)) c.sig = null; } };

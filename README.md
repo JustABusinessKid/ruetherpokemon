@@ -241,7 +241,7 @@ Herumlaufen, ohne Gegner, Zeit und Belohnung. Die Karte ist gedreht wie der Hote
   `tools/ibiza/NOTES.md`, Abschnitt v31.
 - **Ortsverzeichnis:** `js/ibiza/orte.gen.js` nennt jeden Ort der Anlage mit seinen Stellen (348 Orte: 70 außen, 27 Räume, 251
   Teilbereiche, davon 128 Zimmer; rund 10 650 Stellen: jeder Stuhl, jede Liege mit Reihe, Theken, Buffetstationen, Türen, Geräte,
-  Bildschirme, Boote, feste Plätze der Tiere, dazu die Plätze, auf denen im Bild schon ein Gast gemalt ist). Es entsteht bei jedem Bake
+  Bildschirme, Boote, feste Plätze der Tiere, dazu die Plätze der Statisten, die seit v32 das Spiel zeichnet). Es entsteht bei jedem Bake
   aus denselben Daten wie Bild und Kollision (`tools/ibiza/orte.py`), `test/ibiza.test.mjs` prüft es gegen die Karte.
   Grundrisse nach der Draufsicht der Rundgänge im Feldraster; nur der Innenraum (Terrassen, Strand, Meer liegen auf der Außenkarte). Türen
   führen auch von Raum zu Raum (Lobby ↔ La Sal, Lobby ↔ Xtra Time) und über einen zweiten Ausgang an eine andere Stelle draußen

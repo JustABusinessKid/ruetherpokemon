@@ -867,6 +867,9 @@ export function createWelt(env0) {
     const weit = !kand.length && nah > 1 && g && !g.frei(tx, ty) && !g.wasser(tx, ty) ? 2.4 : nah;
     for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = q.p.start ? Math.min(Math.hypot(q.x - tx, q.y - ty), Math.hypot(q.x - tx, q.y - 0.9 - ty)) - 0.6 : Math.hypot(q.x - tx, q.y - ty); /* ibiza:missionen: Fuß oder Schild der Startmarke; wer davorsteht, fängt den Tipp nicht ab */ if (d < weit && !(q.p.klein && d > nah)) kand.push({ p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y), d }); }
     if (kand.some(q => q.p?.tun?.platz)) for (let i = kand.length - 1; i >= 0; i--) if (kand[i].p?.ablage && kand.some(q => q.p?.tun?.platz && Math.hypot(q.x - kand[i].x, q.y - kand[i].y) < 0.05)) kand.splice(i, 1); // das Handtuch auf der Liege gehört zur Liege
+    // ein Statist der Kulisse, und nichts Wichtigeres näher am Finger: ein Satz, mehr hat er nicht zu sagen
+    const gast = nah > 0.6 && v.leute?.()?.treffer(tx, ty, 0.6);
+    if (gast && !kand.some(q => q.d < gast.d + 0.1)) { v.leute().wach(gast.q, gast.q.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(gast.q, Leute.ruf(gast.q, L, rng)); return true; }
     const l = Zei.treffer(weit > nah ? kand.sort((a, b) => a.d - b.d).slice(0, 1) : kand), best = l[0];
     if (s.in && fzgWasser() && !best && g?.frei(tx, ty)) { aussteigen(false, { x: tx, y: ty }); return true; } // Tipp aufs Ufer: aussteigen
     if (l.length > 1) { ziel = null; waehlbar(l, 'Wen oder was?', 'Hier ist es eng.'); return true; }
@@ -874,8 +877,6 @@ export function createWelt(env0) {
     if (best?.p) best.auch = nebenan(best);
     if (best?.fig && !best.redet) { blase(best.fig, zuruf(best.fig)); best.fig.schaut = { x: tx, bis: echt + 1500 }; return true; } // wer nichts zu besprechen hat, ruft nur etwas herüber
     if (best) return gehZu(best);
-    const gast = nah > 0.6 && v.leute?.()?.treffer(tx, ty, 0.6); // ein Statist der Kulisse: ein Satz, mehr hat er nicht zu sagen
-    if (gast) { v.leute().wach(gast, gast.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(gast, Leute.ruf(gast, L, rng)); return true; }
     ziel = null;
     return wahr?.tipp ? { x: tx + (rng() - 0.5) * 2 * wahr.tipp, y: ty + (rng() - 0.5) * 2 * wahr.tipp } : false; // betrunken tippt man daneben
   }

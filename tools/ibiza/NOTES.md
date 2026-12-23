@@ -321,8 +321,7 @@ braucht und die es noch nicht gab.
   Treffpunkte (Mitte von Plätzen und Zufahrten), Haltepunkte der Strandverkäufer (alle 28 m, 9 m vor der Wasserlinie).
 - **Ausgedacht:** die festen Plätze der Tiere (`KATZEN`, `MOEWEN` in `orte.py`, Geckos an jeder Laterne und an den Klimageräten). Tiere
   stehen in keiner Quelle; gewählt sind Stellen, die es auf der Karte gibt (Tonnen im Lieferhof, Schuppenzeile, Terrassen, Turm, Boote).
-- Im Bild der Innenräume sind weiterhin Gäste und Personal gemalt (`belegt` nennt die besetzten Plätze). Draußen liegen sie auf der
-  Ebene `ppl`. Wer Figuren setzt, nimmt freie Plätze oder muss die gemalten in Kauf nehmen.
+- (Bis v31 waren Gäste und Personal ins Bild gemalt; seit v32 sind sie Statisten. `belegt` nennt weiter ihre Plätze.)
 
 ### Neue Räume und Stellen (27 Innenkarten, 29 Türen)
 
@@ -368,3 +367,20 @@ braucht und die es noch nicht gab.
 - Der Welt-Rahmen benutzt das Verzeichnis so, wie es hier steht (`docs/ibiza-welt.md`, Abschnitt „Ortsverzeichnis“): Ein Raum sammelt die
   Stellen seiner Teilbereiche, `belegt` hält Figuren und Gruppe von gemalten Gästen fern, `kind` und `tags` tragen Regeln für viele
   Orte (`kind:zimmer`, `tag:verboten`), das eigene Zimmer ist `wing-3000.zimmer-3102`. An der gebackenen Karte wurde dafür nichts geändert.
+
+## v32 (23.12.2026): Menschenleer gebacken, die Leute zeichnet das Spiel
+
+- **Warum:** Gemalte Gäste saßen rund um die Uhr da, auch in geschlossenen Lokalen, bei Regen und nachts.
+- **Ein Haken:** Jede Stelle, die einen Menschen malt, fragt `sprites.mensch(d, art, x, y, …)` (`infurn.person`, `sprites.lying`, `sprites.person`,
+  Schwimmer, Publikum, Liege, Massage, Hantelbank, Gitterbett). `sprites.PEOPLE = False` beim Backen (außen und innen), `True` nur noch in
+  den Kontrollbildern (`bake.py view`, `rooms.py`). Wer eine neue Stelle baut, muss durch den Haken, sonst sitzt der Gast fest im Bild.
+- **`leute.py`** (bei jedem `game.write`, einzeln `python tools/ibiza/leute.py`, 40 s) läuft mit `sprites.REC` einmal durch alle Objekte und Räume
+  und schreibt `js/quest/ibiza-leute.gen.js` (3.086 Personen, 192 KB): Lage, Aussehen, Ort, Platz, Helligkeit am Platz und eine Maske, was das
+  Möbel davor verdeckt. Die Maske entsteht, indem jede Person statt ihres Bilds eine Marke setzt; was am Ende keine mehr ist, liegt darüber.
+  Steht ein `belegt`-Platz ohne Person im Verzeichnis, meldet es das Skript.
+- **Ebene `ppl` entfällt**, außen wie in den Flutfassungen (`innen_flut.py`). Außen änderte sich sonst kein Stück, es musste nicht neu gebacken werden.
+  Innenräume: alle neu (5,5 min). Differenz je Raum gegen v31: 0 geänderte Bildpunkte außerhalb der Personen, Deck-Ebene bitgleich.
+  Statisten über das neue Bild gelegt: innen 0 bis 7 % der Personen-Bildpunkte anders als vorher (Lokale unter 0,5 %), Liegende draußen an den Kanten.
+- Das Publikum von The Stage sitzt seitdem nach Reihe und Stuhl gewürfelt (vorher nach der Lage im Backfenster), gleiche Dichte.
+- Bleiben im Bild: Möbel, Handtücher, Autos, Gedecke, die Maskottchen-Figur im Kinderclub.
+- Nach Änderungen an Lobby, Personalbereich oder Flügel 3000 weiter `python art/ibiza-welt/missionen/regen/innen_flut.py`.

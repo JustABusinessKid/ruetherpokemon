@@ -47,7 +47,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
   function kommt(q) { // nach Plan, ohne die Frage, ob jemand auf seinem Platz sitzt
     const r = K.rnd(q.seed, 31), k = klasse(q);
     if (!q.innen) {
-      if (nass) return w.regen && !w.flut && q.schirm && r < 0.09; // die Sturen: Der Schirm hält, also bleibt man liegen
+      if (nass && !(w.regen && !w.flut && q.schirm && r < 0.09)) return false; // die Sturen: Der Schirm hält, also bleibt man liegen
       if (w.nachflut && r > 1 - (w.nach ?? 0)) return false;                        // nach der Flut füllt es sich über Stunden
       if (trocken != null && trocken < 100 && K.rnd(q.seed, 32) * 100 > trocken) return false; // nach dem Schauer nach und nach
       if (w.aufzug && k === 'wasser' && r < 0.5) return false;                      // es zieht zu: die Vorsichtigen steigen aus

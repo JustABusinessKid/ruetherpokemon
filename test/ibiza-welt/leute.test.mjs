@@ -49,6 +49,7 @@ test('Statisten: volle Lokale zur Essenszeit, leer außerhalb der Öffnungszeit;
 test('Statisten: Regen und Flut leeren draußen alles bis auf ein paar Sture unterm Schirm; danach füllt es sich nach und nach; Feueralarm leert die Häuser', () => {
   const liegt = q => q.art === 'liegt', trocken = da('out', um('11:30'), () => true), regen = Leute.leuteVon('out').filter(q => regel(um('11:30', 'regen')).da(q));
   assert.ok(trocken > 1200); assert.ok(regen.length > 5 && regen.length < 80 && regen.every(q => q.schirm && liegt(q)), `${regen.length} Sture`);
+  assert.equal(da('out', um('23:00', 'regen')), 0, 'nachts liegt auch im Regen keiner');
   assert.equal(da('out', um('11:30', 'flut')), 0, 'bei Flut sitzt, liegt und schwimmt niemand');
   const L = um('11:30'), n = [0, 25, 50, 75, 100].map(s => da('out', L, () => true, { trocken: s }));
   for (let i = 1; i < n.length; i++) assert.ok(n[i] > n[i - 1] + 100, `nach und nach: ${n}`);
@@ -100,6 +101,11 @@ test('Zurufe: kurz, passen in die Blase; zu jeder Zeit und jedem Wetter hat jede
   for (const w of ['schoen', 'regen']) for (const z of ['06:00', '12:00', '23:40']) { const L = um(z, w); for (const k of Leute.KARTEN) assert.ok(Leute.ruf(Leute.leuteVon(k)[0], L)); }
   const T = testWelt(), q = Leute.leuteVon('out').find(x => x.ort === 'pool-palace' && x.art === 'liegt'), v = T.view('out', 47, 111);
   assert.ok(v, 'die Welt läuft auch ohne Statisten in der Ansicht'); assert.ok(q);
+  // Antippen: Er ruft etwas herüber, die Gruppe bleibt stehen; ein Tipp daneben läuft weiter
+  let wach = 0; v.rt = () => 0; v.leute = () => ({ treffer: (x, y, r) => { const d = Math.hypot(x - q.px, y - q.py); return d < r ? { q, d } : null; }, wach: () => { wach++; }, nahe: () => [q] });
+  T.welt.stelle({ zeit: '11:30' }); const vor = T.welt.blasen.length;
+  const u = v.u; u.x = q.px + 3; u.y = q.py + 3;
+  assert.equal(v.ebene.tipp(q.px, q.py), true); assert.ok(wach === 1 && T.welt.blasen.length === vor + 1 && T.welt.blasen.at(-1).fig === q);
   setWetter('schoen');
 });
 

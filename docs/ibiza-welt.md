@@ -6,7 +6,7 @@ die Inhalte, jeder in einem eigenen Git-Worktree und nur in den Dateien seines P
 `test/ibiza-welt/probe/paket.js` (das Probe-Paket), durchgespielt in `test/ibiza-welt/probe.test.mjs`.
 
 Inhalt: Regeln · Was Tiefe hier heißt · Die 33 Punkte · Aufbau · Entscheidungen · Ortsverzeichnis · Bausteine (Bedingung, Wirkung,
-1 bis 21) · Feste Kennungen · Wem welche Datei gehört · Prüfpflichten · Starten und Stellen · Zusammenführung · Offen.
+1 bis 22) · Feste Kennungen · Wem welche Datei gehört · Prüfpflichten · Starten und Stellen · Zusammenführung · Offen.
 
 ## Regeln
 
@@ -206,11 +206,10 @@ ORTE['la-sal.buffet'] = { name: 'La Sal · Buffetinseln', map: 'la-sal', rect: [
   `ort: 'la-sal', platz: 'sitz'` meint alle Stühle des La Sal, `ort: 'la-sal.tische-west'` nur die im Westen. `i` zählt in dieser
   Liste (eigene Stellen zuerst, dann die Bereiche in der Reihenfolge der Datei). `was` filtert nach dem dritten Feld:
   `{ ort: 'wassersport', platz: 'boot', was: 'tretboot' }`, `{ ort: 'haus-personal', platz: 'tuer', was: 'la-sal' }`.
-- **`belegt`** nennt Plätze, auf denen im Grundbild schon ein gemalter Gast sitzt oder ein Auto steht (gleiche Koordinaten wie der
-  Platz). Der Rahmen hält sie frei: Figuren bekommen nie einen solchen Platz, die Gruppe setzt sich nicht darauf, zum Reservieren
-  gibt es dort keinen Punkt („Besetzt.“). Draußen liegen die gemalten Gäste auf einer eigenen Ebene, die bei Regen fehlt; die Plätze
-  bleiben trotzdem tabu (sonst läge bei Sonne jemand doppelt). An `personal`-Stellen steht im Grundbild oft gemaltes Personal; eine
-  Figur, die man dorthin stellt, verdeckt es (gewollt: Sie ist dann die ansprechbare Fassung).
+- **`belegt`** nennt Plätze, die einem Statisten der Kulisse gehören (Baustein 22) oder auf denen ein Auto steht (gleiche Koordinaten wie
+  der Platz). Figuren bekommen nie einen solchen Platz (`istGemalt(ort, p)`, den ganzen Tag). Für die Gruppe zählt, ob der Statist gerade da
+  ist (`istGemalt(ort, p, k)`): Ist er weg, kann sie sich setzen, hinlegen und reservieren, und er bleibt fort, solange sie den Platz hat.
+  An `personal`-Stellen steht oft ein Statist; stellt ein Paket eine Figur genau dorthin, macht er ihr Platz.
 - **Arten von Stellen:** `sitz [x, y(, reihe)]`, `tisch`, `theke` (Hocker oder Stehplatz vor einem Tresen), `personal [x, y, rolle]`
   (hinter Theke oder Station: `staff`, `bar`, `chef`, `waescherei`, `fundbuero`, `pause` …), `buffet [x, y, was]` (`plates`, `chafing`,
   `food` …), `kasse`, `liege [x, y, reihe]` (1 = erste Reihe am Becken bzw. am Meer, 0 = einzeln), `tagesbett`, `bett`, `belegt`,
@@ -569,7 +568,7 @@ aktivitaeten: {
 - **`weg`:** etwas von A nach B bringen, über Karten und Türen hinweg; die Karte bleibt bedienbar. Kommt eine Figur mit einem der
   `waechter`-Tags näher als `r` Felder, ist man erwischt (die Runden des Personals entscheiden, wann es klappt). `ziel` ist ein Ort
   oder ein Verweis (`'@zimmer'`). `traegt: { form, farbe }` zeigt, was die Gruppe schleppt, `tempo` bremst sie. `sek` = Frist.
-- **`platz`:** jeder freie Platz dieser Art am Ort wird antippbar (nicht die gemalten). Belegt ist er durch eine Figur (sie sitzt oder
+- **`platz`:** jeder freie Platz dieser Art am Ort wird antippbar (nicht, solange ein Statist darauf ist). Belegt ist er durch eine Figur (sie sitzt oder
   liegt dort: `besetzt`; nur ihr Ding liegt dort: `reserviert`), durch den anderen Spieler (`teilen` = Online-Art) oder durch einen
   selbst. `kostet` kommt beim Freigeben zurück (`zurueck: false` schaltet das ab). `nutzen: '<dauer-aktivität>'` bietet am eigenen
   Platz einen Knopf (Hinlegen): Die Gruppe liegt auf dem Platz und den Nachbarplätzen. `verdraengen`: liegt nur das Ding einer Figur
@@ -732,7 +731,7 @@ synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Kl
 ### (20) Die Gruppe ist zu sehen bei dem, was sie tut
 
 - **Sitzen, liegen, schwimmen:** Aktivität `dauer` mit `platz`, `haltung` oder `im: 'wasser'`; Karte mit `platz` (am Tresen, am
-  Tisch); eigene Liege mit `nutzen`. Die Gruppe nimmt die freien Plätze neben der Stelle (nie die gemalten, nie die einer Figur), das
+  Tisch); eigene Liege mit `nutzen`. Die Gruppe nimmt die freien Plätze neben der Stelle (nie die eines anwesenden Statisten, nie die einer Figur), das
   echte Gesicht bleibt, dazu Körper bzw. Wasser; liegend ist es gedreht. Danach steht sie wieder, wo sie herkam.
 - **Anstehen:** in der Schlange an ihrem Platz (Baustein 15). **Fahren:** im Fahrzeug (16). **Tragen:** Kleidungsplatz `hand` (Teller,
   Koffer; Baustein 6) und `traegt` an der Aktivität `weg` (9).
@@ -747,6 +746,23 @@ synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Kl
   die Gruppe draußen (Beispiel in Baustein 3). Das eigene Zimmer steht im Merker `zimmer` (`'@zimmer'`), die Zimmerkarte ist das
   Grundding `zimmerkarte`. Zuhause wird es durch Inhalte: Punkte mit `ort: '@zimmer'` (Bett mit `schlafe`, Minibar als Karte, Safe als
   Gespräch mit `flag: { 'zimmer-safe': '+500' }`, Balkon), `weg` mit `ziel: '@zimmer'`, `versetze: { ort: '@zimmer' }` (Aufzug).
+
+### (22) Statisten der Kulisse und Regen draußen
+
+- **Wer:** 3.086 Personen aus `js/quest/ibiza-leute.gen.js` (`tools/ibiza/leute.py`), dieselben an denselben Plätzen wie früher im Bild. Gebacken
+  wird menschenleer. `js/quest/ibiza-leute.js` malt sie (auch in Missionen und in der Vorschau), `js/ibiza/leute.js` sagt, wer da ist.
+- **Wann:** `regel(L, …)`: Öffnungszeit des Orts (Gäste bis 25 Minuten nach dem Öffnen und bis 20 vor Schluss, Personal eher und länger),
+  Auslastung über den Tag (`KURVE`), Show, Wetter, Feueralarm, Poolsperrung, Sandsturm, Magen. Alles aus Uhr und Seed, für beide Spieler gleich.
+  Zwischendurch steht jeder mal auf; wer dann kommt, sieht anders aus. Die Schwimmer und Spaziergänger von `ibiza-life.js` laufen im selben Takt.
+- **Im Bild:** Kopf drehen, trinken, reden, sich umdrehen, lesen, aufsitzen. Wer geht oder kommt, läuft zur nächsten Tür; wer nicht im Bild
+  war, ist einfach da oder fort. Ab und zu ruft einer etwas, auf Antippen immer (`RUFE`). Sie sind keine Figuren: kein Gespräch, kein Gedächtnis.
+- **Ohne Welt** (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt.
+- **Regen:** Statisten rennen mit Handtuch über dem Kopf zur nächsten Tür oder unter das Dach der nächsten Poolbar und warten dort; steigt das
+  Wasser, gehen sie ins Haus. Ein paar bleiben stur unterm Schirm liegen. Figuren rennen ebenso los (`eilt`), drei von zehn haben einen Schirm (`maleSchutz`).
+- **`wetter(von, draussen, drinnen)`** in `gaeste/bau.js` lässt bei Regen die Hälfte einer Gruppe draußen unter dem nächsten Dach (Schirm, Poolbar,
+  Pergola), bei Flut ein Sechstel stehend an der Theke. `unter: 0..1` im Eintrag für draußen ändert den Anteil. Neu für alle: `teil: 0.4` am
+  Planeintrag = gilt nur für diesen Anteil der Gruppe (bei `zusammen` ganz oder gar nicht); `{ wetter: 'gewitter' }` = Starkregen mit Blitz.
+- **Bei Flut** sitzt, liegt und schwimmt draußen kein Gast des Pakets `gaeste`.
 
 ## Feste Kennungen (Schnittstelle zwischen den Paketen)
 
@@ -1004,8 +1020,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 **Offen**
 
-- Die ins Kartenbild gebackenen Gäste (Restaurants, Bars, Theater) sitzen rund um die Uhr da. Das sieht nur, wer über die
-  Schließzeit drinnen bleibt; ändern ließe es sich nur mit neuem Backen.
+- Erledigt mit v32: Die gebackenen Gäste sind Statisten geworden (Baustein 22). Gedecke auf den Tischen gehören weiter zum Bild und stehen auch nachts da.
 
 ## Bedienung und Spielfluss
 
