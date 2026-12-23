@@ -6,9 +6,10 @@
 import { buehne } from '../buehne.js';
 import { seeded } from '../../../quest/missions.js';
 import { visibleCone } from '../../../quest/engine.js';
+import { ansage, bei, nah } from '../ansage.js';
 
 export const A = n => `ibiza-welt/missionen/verkauf/${n}`;
-export const HANDEL = { lager: 18, trage: 3, ziel: 10, haufen: 3, petzR: 4.2, petzMs: 1600, petzCd: 14_000, ruf: 26, rueck: [16_000, 26_000], frist: 40_000, beratR: 3 };
+export const HANDEL = { lager: 18, trage: 5, ziel: 10, haufen: 3, petzR: 4.2, petzMs: 1600, petzCd: 14_000, ruf: 26, rueck: [16_000, 26_000], frist: 40_000, beratR: 3 };
 const H = HANDEL;
 
 // Je Gast drei Sätze: so redet er, wenn er kauft, petzt oder die Ware zurückbringt.
@@ -78,7 +79,7 @@ export const regeln = {
     if (id !== 'wallet') return null;
     const n = traegt(u), k = Math.min(stufe >= 3 ? 2 : 1, H.trage - n, st.hv.lager), nein = text => E.fail(ev, u, 'ability', 'target', { ability: id, text });
     if (u.thing && !n) return nein('Erst die Hände frei machen.');
-    if (k <= 0) return nein(st.hv.lager ? 'Mehr als drei trägt er nicht.' : 'Das Lager ist leer.');
+    if (k <= 0) return nein(st.hv.lager ? 'Mehr als fünf trägt er nicht.' : 'Das Lager ist leer.');
     st.hv.lager -= k; nimmt(u, k); u.cd[id] = st.time + p.cd;
     for (const o of st.objs) if (o.ch === 'd') o.done = !st.hv.lager;
     melde(ev, 'umbau', u, { unit: u.i, n: k });
@@ -88,11 +89,11 @@ export const regeln = {
   darf(st, u, o, ev, E) {
     const nein = (text, grund = 'needs') => E.fail(ev, u, 'interact', grund, { obj: o.id, text }), n = traegt(u);
     if (o.gone) return nein('Da ist nichts mehr.', 'done');
-    if (o.ch === 'd') return u.thing && !n ? nein('Erst die Hände frei machen.') : n >= H.trage ? nein('Mehr als drei trägt er nicht.') : st.hv.lager > 0 ? true : nein('Der Bollerwagen ist leer.', 'done');
+    if (o.ch === 'd') return u.thing && !n ? nein('Erst die Hände frei machen.') : n >= H.trage ? nein('Mehr als fünf trägt er nicht.') : st.hv.lager > 0 ? true : nein('Der Bollerwagen ist leer.', 'done');
     if (o.ch === 'h' || o.ch === 'v') {
       if (u.thing && !n) return nein('Erst die Hände frei machen.');
       if (n && o.drin + n > H.trage) return nein(o.ch === 'v' && !o.drin ? 'Passt nicht.' : 'Zusammen wären das zu viele.');
-      return n || o.drin ? true : nein('Leer. Hier passen drei Wallets rein.');
+      return n || o.drin ? true : nein('Leer. Hier passen fünf Wallets rein.');
     }
     if (o.ch === 'e') {
       if (!o.durst0) return u.thing === 'bier' ? true : nein('„Beer first, mate!“ Christian hat eine Kühlbox.');
@@ -104,7 +105,7 @@ export const regeln = {
     if (o.typ === 'still') return nein('Der schleckt. Der sagt nichts mehr.', 'done');
     if (o.unterwegs) return nein('Der ist gerade unterwegs und sucht jemanden.', 'done');
     if (o.count) return nein('Der hat schon eine.', 'done');
-    return n ? true : nein('Der wartet auf Ware. Der Bollerwagen steht hinter den Büschen.');
+    return n ? true : nein('Der wartet auf Ware. Der Bollerwagen steht oben am Sand.');
   },
 
   fertig(st, u, o, ev, E) {
@@ -136,7 +137,10 @@ export const regeln = {
     return true;
   },
 
+  // Wer Micha gerade festgequatscht hat, hat erst mal genug (die Streife nicht)
+  sieht: (st, e) => !(st.time < e.satt),
   vorab(st, dt, ev, E) {
+    for (const e of st.enemies) if (e.state === 'talk' && e.type !== 'iw-streife') e.satt = st.time + 90_000;
     const m = st.units[0], n = traegt(m);
     for (const o of st.objs) {
       if (!o.gast) continue;
@@ -174,12 +178,12 @@ export const regeln = {
       }
       if (st.time >= e.bis) { o.unterwegs = false; e.obj = null; E.vanish(st, e, ev, null); melde(ev, 'frist', e, { sagt: 'Dann behalt ich sie halt. Als Türstopper.' }); return true; }
     }
-    if (e.type === 'iw-sonde') { // Sondengänger: buddelt aus, was im Sand liegt
+    if (e.type === 'iw-sonde') { // Sondengänger: buddelt aus, was im Sand liegt, eins nach dem anderen
       if (e.graebt != null && e.state === 'patrol') {
         const o = st.objs[e.graebt]; e.graebt = null;
-        if (!o.gone && E.dist(e, E.mid(o)) < 2.2) { o.gone = true; st.hv.weg += o.drin; melde(ev, 'gefunden', o, { enemy: e.i, n: o.drin, sagt: 'Eine PlayStation! Römisch, schätze ich.' }); o.drin = 0; pruefe(st, ev, E); }
+        if (!o.gone && E.dist(e, E.mid(o)) < 2.2) { st.hv.weg++; o.gone = !--o.drin; e.genug = st.time + 25_000; melde(ev, 'gefunden', o, { enemy: e.i, n: 1, sagt: 'Eine PlayStation! Römisch, schätze ich.' }); pruefe(st, ev, E); }
       }
-      if (e.state !== 'patrol') return false;
+      if (e.state !== 'patrol' || st.time < e.genug) return false;
       const o = st.objs.filter(q => q.ch === 'h' && !q.gone && E.dist(e, E.mid(q)) <= 7).sort((p, q) => E.dist(e, E.mid(p)) - E.dist(e, E.mid(q)))[0];
       if (o && E.pathTo(st, e, o.x, o.y, E.REACH)) { e.graebt = o.id; E.setTask(st, e, { kind: 'sonde', to: E.mid(o), near: E.REACH, ms: 2500, face: E.mid(o) }, ev, 'Piep. Piep. PIEPPIEPPIEP!'); return true; }
     }
@@ -190,8 +194,9 @@ export const regeln = {
     const n = traegt(u), HV = st.hv;
     if (e.type === 'iw-streife') {
       if (!n) return false;
-      los(st, u, n); HV.weg += n;
-      E.rede(st, e, u, 5000, ev, E.line(st, e, 'take'), { beschlag: n });
+      const k = Math.min(n, 3); // drei passen in seine Tasche
+      los(st, u, k); HV.weg += k;
+      E.rede(st, e, u, 4000, ev, E.line(st, e, 'take'), { beschlag: k });
       pruefe(st, ev, E);
       return true;
     }
@@ -281,12 +286,33 @@ export const bild = {
       case 'reklamiert': V.say({ e: e.enemy }, e.sagt, 3600); V.msg('Reklamation! Zu Christian lotsen oder abhängen.', 2800); V.ton('warn'); break;
       case 'beraten': V.say({ e: e.enemy }, e.sagt, 4200); V.text(at, 'Christian übernimmt', V.GOLD, 16, 1800); V.ton('win'); break;
       case 'frist': V.text(at, 'Umtauschfrist vorbei', V.TEAL, 14, 1800); sagt(2600); V.ton('quest'); break;
-      case 'gefunden': V.say({ e: e.enemy }, e.sagt, 3600); V.text(at, `${e.n} Wallets weg!`, V.RED, 16, 2000); V.ton('lose'); V.puls(); break;
+      case 'gefunden': V.say({ e: e.enemy }, e.sagt, 3600); V.text(at, 'Eine Wallet weg!', V.RED, 16, 2000); V.ton('lose'); V.puls(); break;
       case 'bier': sagt(3200); V.text(at, 'Die Engländer kaufen', V.GREEN, 15, 1800); V.ton('glas'); break;
       case 'gesang': sagt(4200); V.ton('pfeifen'); break;
     }
     return true;
   },
+};
+
+// Was jetzt dran ist: ein paar Leute ansprechen, Ware holen, verkaufen. Kommt die Streife, verschwindet die Ware im Sand; Reklamationen gehen zu Christian
+const zeigt = st => {
+  const u = st.units[0], n = traegt(u), G = gaeste(st), will = G.filter(o => o.bekannt && !o.count && !o.unterwegs && ['kauft', 'zurueck'].includes(o.typ)), neu = G.filter(o => !o.bekannt);
+  const naht = p => st.enemies.some(e => { const w = Math.hypot(e.x - p.x, e.y - p.y); return e.type === 'iw-streife' && !['talk', 'ko', 'sleep'].includes(e.state) && (w < 4 || (w < 8.5 && Math.cos(e.dir - Math.atan2(p.y - e.y, p.x - e.x)) > 0.2)); }), streife = naht(u), sand = st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === ':';
+  const C = st.enemies.find(e => e.type === 'christian'), rekla = st.enemies.some(e => e.obj != null && e.state !== 'ko' && Math.hypot(e.x - u.x, e.y - u.y) < 14), ware = st.objs.filter(o => (o.ch === 'h' && !o.gone) || (o.ch === 'v' && o.drin)), E = st.objs.find(o => o.ch === 'e');
+  const zu = (l, wort) => { const [o] = nah(st, u, l); return { text: `${wort}: ${st.legend[o.ch].name}`, zu: [o] }; };
+  if (n && streife && sand) return { text: 'Streife! Knopf „Eingraben“ drücken' };
+  if (rekla) return { text: 'Reklamation! Zu Christian laufen', zu: [bei({ x: C.x, y: C.y - 2 }, { art: '../sprites/christian' })] };
+  if (u.thing === 'bier') return { text: 'Dosenbier bringen: Drei Engländer', zu: [E] };
+  if (u.thing === 'eis') return { text: 'Eis bringen: einem, der petzt', zu: G.filter(o => o.bekannt && o.typ === 'petzt') };
+  if (n && E.durst0 && E.count < 3) return { text: 'Verkaufen: Drei Engländer', zu: [E] };
+  if (n && will.length) return zu(will, 'Verkaufen');
+  if (!will.length && !neu.length && !E.durst0) return n ? { text: 'Hände frei machen: Knopf „Eingraben“' } : { text: 'Bier für die Engländer: Kühlbox', zu: st.objs.filter(o => o.ch === 'k') };
+  if (!n && ware.length && !ware.every(naht)) return { text: 'Ware wieder holen: Versteck', zu: ware.filter(o => !naht(o)) };
+  if (!n && ware.length && !neu.length) return { text: 'Warten, bis die Streife vorbei ist' };
+  if (!n && !ware.length && (will.length >= 3 || (E.durst0 && E.count < 3))) return { text: 'Ware holen: Bollerwagen', zu: st.objs.filter(o => o.ch === 'd') };
+  if (neu.length) return zu(neu, 'Ansprechen');
+  if (will.length) return { text: 'Ware holen: Bollerwagen', zu: st.objs.filter(o => o.ch === 'd') };
+  return { text: 'Warten: Gleich will wieder einer eine' };
 };
 
 // ---------- Figuren ----------
@@ -313,7 +339,7 @@ const FUND = (art, name, done, say) => ({ art, name, ms: 1500, quiet: true, done
 
 export const strandverkauf = buehne('out', {
   id: 'iw-strandverkauf', name: 'Strandverkauf', place: 'Strand vor dem Portofino', solo: 'micha', nofight: true, finish: 'goal', timeMs: 600_000, zoom: 0.5, unitScale: 1.6,
-  regie: { ...regeln, ...bild }, meter: { label: 'Lager' },
+  regie: ansage({ ...regeln, ...bild }, zeigt), meter: { label: 'Lager' },
   // Dauer kürzer als Abklingzeit: Ein Controllerwurf verschafft Luft, schaltet die Streife aber nicht für die ganze Mission ab
   faehigkeiten: {
     wallet: { target: 'self', cd: 25_000, texts: ['Eine Wallet aus dem Rucksack, ohne zum Bollerwagen zu laufen.', 'Wie Stufe 1.', 'Gleich zwei.'] },
@@ -346,13 +372,12 @@ export const strandverkauf = buehne('out', {
     f: FUND('jahr/m09-mosel/a/q-flaschenpost', 'Flaschenpost', 'Gelesen.', 'Da steht: Firmware-Update verfügbar. Die kriegen mich nicht.'),
   },
   start: [68, 160],
-  setze: { d: [[67, 163]], v: [[64, 184], [98, 181]], i: [[86, 163]], k: [[86, 181]], y: [[90, 179]], e: [[78, 190]], s: [[84, 188]], m: [[52, 186]], f: [[71, 191]], ...PLATZ.mittag },
+  setze: { d: [[74, 170]], v: [[64, 184], [98, 181]], i: [[86, 163]], k: [[86, 181]], y: [[90, 179]], e: [[78, 190]], s: [[84, 188]], m: [[52, 186]], f: [[71, 191]], ...PLATZ.mittag },
   layoutId: 'strand', layout: { name: 'Strand vor dem Portofino' },
   variants: [{
-    id: 'mittag', name: 'Hochbetrieb', mix: [5, 3, 4], desc: 'Zwei Streifen, eine am Wasser, eine an den Büschen. Hildegard sitzt mitten im Weg, zwei Engländer suchen Bier.',
+    id: 'mittag', name: 'Hochbetrieb', mix: [5, 3, 4], desc: 'Eine Streife läuft den ganzen Strand ab, und drei Petzen winken ihr. Hildegard sitzt mitten im Weg, zwei Engländer suchen Bier.',
     enemies: [
-      { type: 'iw-streife', at: [104, 184], dir: 180, patrol: [[104, 184, 2500, 270], [76, 188, 2500, 0], [50, 190, 3000, 0], [76, 188, 1500, 180]] },
-      { type: 'iw-streife', at: [56, 187], dir: 0, patrol: [[56, 187, 2500, 90], [72, 181, 2000, 90], [94, 179, 3000, 90], [72, 181, 1500, 180]] },
+      { type: 'iw-streife', at: [56, 187], dir: 0, patrol: [[56, 187, 2500, 90], [72, 183, 1500, 90], [96, 180, 2500, 90], [100, 187, 1500, 180], [74, 189, 1500, 180]] },
       { type: 'christian', at: [84, 181], dir: 90, look: [90, 45, 135], talks: 4000 },
       { type: 'hildegard', at: [75, 183], dir: 90, look: [90, 180, 0], talks: 4500 },
       { type: 'iw-tommy', at: [76, 190], dir: 0, patrol: [[76, 190, 3000], [84, 186, 3000]] },

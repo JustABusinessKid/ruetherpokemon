@@ -131,15 +131,15 @@ export const BRIEFING = {
     intro: 'Achtzehn PS3 im Handgepäck, jetzt mit Bitcoin-Zeichen drauf: Hardware-Wallets. Vor dem Portofino liegt ein ganzer Strand voller Leute mit Bargeld und Sonnenstich.',
     hint: 'Verkauf zehn Wallets, ohne dass die Streife die Ware bekommt.',
     tipps: [
-      R('ansprechen', 'Erst ohne Ware ansprechen. Danach steht an jedem Gast, ob er kauft, petzt oder reklamiert.', { ab: 1200 }),
-      R('wagen', 'Der Bollerwagen gibt drei Wallets her. Ab dann ist Micha ein Unternehmer.', { nah: 'd', r: 4 }),
+      R('ansprechen', 'Leute mit Fragezeichen ansprechen. Danach steht an jedem Gast, ob er kauft, petzt oder reklamiert.', { ab: 1200 }),
+      R('wagen', 'Der Bollerwagen gibt fünf Wallets auf einmal her. Ab dann ist Micha ein Unternehmer.', { nah: 'd', r: 4 }),
       R('streife', 'Die Streife sieht nur, wer Ware trägt. Mit leeren Händen ist Micha ein Tourist mit PS3-Bräune.', { gegner: 'iw-streife', r: 8 }),
       R('graben', '„Eingraben“ steckt alles in den Sand. Warten, bis die Streife durch ist, dann den Haufen antippen.', { hand: 'wallet' }),
       R('petze', 'Petzen rufen die Streife, wenn Ware in ihren Kreis kommt. Ein Eis macht still.', { ziel: 1 }),
       R('reklamation', 'Der Lüfter geht nicht, sagt er, und läuft euch nach. Zu Christian lotsen: Der berät ihn für immer.', { wenn: st => st.enemies.find(e => /^iw-umtausch-/.test(e.type) && !e.gone && st.units.some(u => Math.hypot(u.x - e.x, u.y - e.y) < 5)) }),
       R('englaender', 'Drei Engländer kaufen drei auf einmal. Nach einem Dosenbier. Danach singen sie auf Wunsch, das lockt die Streife an.', { nah: 'e', r: 5 }),
       R('muschel', 'Die Strandmuschel ist das sicherste Versteck am Strand. Darin riecht es nach Bananen.', { nah: 'v', r: 4 }),
-      R('sonde', 'Der Mann mit der Sonde gräbt aus, was ihr eingrabt. Heute besser in die Strandmuschel.', { gegner: 'iw-sonde', r: 9 }, { variante: 'siesta' }),
+      R('sonde', 'Der Mann mit der Sonde gräbt aus, was ihr eingrabt, Stück für Stück. In der Strandmuschel findet er nichts.', { gegner: 'iw-sonde', r: 9 }, { variante: 'siesta' }),
     ] },
   'iw-credits': {
     intro: 'Ramona hat Unlimited Credits, die Boutique hat zwölf Regale. Tragen kann sie das nicht. Ziehen schon.',

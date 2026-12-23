@@ -55,9 +55,9 @@ test('Strandverkauf: ansprechen, Ware holen, verkaufen; ohne Ware kein Verkauf, 
   setz(st, g.x, g.y + 1);
   assert.ok(bis(st, nutze(g), () => g.bekannt, log)); assert.ok(log.some(e => e.type === 'hv' && e.was === 'fragt' && e.sagt === satz(g.ch, 'kauft')));
   assert.equal(tick(st, 0, [nutze(g)()])[0].type, 'fail');
-  setz(st, 68, 162); assert.ok(bis(st, nutze(ch(st, 'd')[0]), () => st.units[0].stapel === 3, log)); assert.equal(st.hv.lager, 15);
+  setz(st, 74, 171); assert.ok(bis(st, nutze(ch(st, 'd')[0]), () => st.units[0].stapel === H.trage, log)); assert.equal(st.hv.lager, 13);
   setz(st, g.x, g.y + 1); assert.ok(bis(st, nutze(g), () => g.count === 1, log));
-  assert.equal(st.units[0].stapel, 2); assert.equal(st.objective.done, 1);
+  assert.equal(st.units[0].stapel, H.trage - 1); assert.equal(st.objective.done, 1);
   assert.equal(tick(st, 0, [nutze(g)()])[0].text, 'Der hat schon eine.');
   p.bekannt = true; assert.match(tick(st, 0, [nutze(p)()])[0].text, /Eis/);
 });
@@ -108,7 +108,7 @@ test('Strandverkauf: Dosenbier macht aus Engländern Kunden und ein Gesangsverei
 test('Strandverkauf: Der Sondengänger gräbt Vergrabenes aus, die Strandmuschel ist sicher', () => {
   const st = start('siesta'), u = st.units[0], log = []; st.enemies = st.enemies.filter(e => e.type === 'iw-sonde').map((x, i) => Object.assign(x, { i }));
   setz(st, 86, 185); u.thing = 'wallet'; u.stapel = 3; tick(st, T, [{ type: 'regel', unit: 0, was: 'graben' }]);
-  assert.ok(bis(st, null, () => log.some(e => e.was === 'gefunden'), log)); assert.equal(st.hv.weg, 3); assert.equal(ch(st, 'h').length, 0);
+  assert.ok(bis(st, null, () => log.some(e => e.was === 'gefunden'), log)); assert.equal(st.hv.weg, 1, 'eins nach dem anderen'); assert.equal(ch(st, 'h')[0].drin, 2);
   const v = ch(st, 'v')[0]; setz(st, v.x + 1, v.y); u.thing = 'wallet'; u.stapel = 2; assert.ok(bis(st, nutze(v), () => v.drin === 2, log));
   bis(st, null, () => false, log, 90_000); assert.equal(v.drin, 2); assert.ok(bis(st, nutze(v), () => u.stapel === 2, log));
 });
