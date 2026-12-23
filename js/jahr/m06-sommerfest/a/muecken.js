@@ -12,14 +12,14 @@ export default {
   ...BASIS, id: 'm06-woche4', name: 'Mückenabwehr', theme: 'm06-abend', timeMs: null, finish: 'goal',
   oven: UHR,
   objective: { type: 'do', label: 'Fünf Fackeln aufstellen', art: art('q-fackel') },
-  ohneUhr: 'Die Gäste warten',
+  ohneUhr: 'Beeilung',
   intro: 'Abends stehen am Teich die Mücken in Wolken, und in acht Tagen sollen hier Gäste sitzen. Hildegard hat Gartenfackeln besorgt. Beim Aufstellen wird man gefressen. Alle, außer Viktor. Um den machen die Mücken einen Bogen.',
   hint: 'Bleibt alle dicht bei Viktor. Tippt unten auf „Alle“ und geht zusammen: erst Fackeln holen, dann in die fünf Halter stecken.',
   regie: lotse({
     ziele: st => {
       const offen = st.objs.filter(o => o.ch === 'h' && !o.count), tr = st.units.filter(u => u.thing === 'fackel');
       // Wer schon eine Fackel hat, wartet an der Kiste nicht: Die ganze Gruppe nimmt auf einmal (fertig, unten)
-      return (tr.length ? offen : st.objs.filter(o => o.ch === 'f')).map(o => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, alle: true, text: tr.length ? `Alle zusammen: Fackel aufstellen, noch ${offen.length}` : 'Alle zusammen: Fackeln holen, Schuppen' }));
+      return (tr.length ? offen : st.objs.filter(o => o.ch === 'f')).map(o => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, alle: true, text: tr.length ? 'Alle zusammen: Fackel aufstellen' : 'Alle zusammen: Fackeln holen, Schuppen' }));
     },
     mit: { fertig: (st, u, o) => { if (o.ch === 'f') for (const x of st.units) if (!x.down && !x.thing && Math.hypot(x.x - o.x - 0.5, x.y - o.y - 0.5) < 5) { x.thing = 'fackel'; x.thingFrom = o.id; } } },
   }),

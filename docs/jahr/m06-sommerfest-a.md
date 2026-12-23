@@ -115,3 +115,4 @@ Tests: `test/jahr/m06-sommerfest-a-karten.test.mjs` (Karten-Prüfung aller Varia
 - Gewitter: Unter 25 s Restzeit zeigt die Führung auf ein Bein des Pavillons, sonst auf die Kette.
 - Finale: Läuft alles, beachtet keiner mehr die Rüther, und die Führung schickt alle zusammen auf eine freie Stelle der Raketenkiste. Uhr 120 s, Pavillon und Becken 4 s, Mutter Rubbert steht, eine Tante weniger. Steht Vater Rubbert am Grill, kommt zuerst die Glocke.
 - Test: `spieleNachAnzeige` je Mission, Variante und Besetzung mit Obergrenzen (`NACH` in `m06-sommerfest-a-durchlauf.test.mjs`).
+- Kopfzeile: `ohneUhr` kurz halten („Beeilung“, „Sturm!“). Mit „Die Gäste warten“ blieben der Schrittzeile bei 375 px nur 117 px, sie wurde abgeschnitten.

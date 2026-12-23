@@ -18,7 +18,7 @@ export default {
   ...BASIS, id: 'm06-finale', name: 'Das Sommerfest', theme: 'm06-abend', timeMs: null, units: 5, oven: GEDULD,
   padArt: art('pad-feuerwerk'), exitLabel: 'Feuerwerk zünden',
   objective: { type: 'do', label: 'Alle sechs Stationen zum Laufen bringen', art: 'q-rakete' },
-  ohneUhr: 'Die Gäste warten',
+  ohneUhr: 'Beeilung',
   intro: 'Der Dreißigste. Die Gäste sind da, die Rubberts sitzen seit Mittag auf dem besten Platz, und Moshe Hillel ist auch gekommen. Eingeladen hat ihn keiner. Nur läuft noch nichts, und die Gäste schauen schon auf die Uhr.',
   hint: 'Bringt die sechs Stationen zum Laufen, alle fünf packen an. Danach alle zur Raketenkiste am Teich, und dann zündet ihr das Feuerwerk.',
   regie: lotse({

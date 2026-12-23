@@ -12,7 +12,7 @@ const HILDEGARD = { talks: 5000, tag: { id: 'korb', slow: 0.85, label: 'Wäschek
 export default {
   ...BASIS, id: 'm06-gewitter', name: 'Gewitter', theme: 'm06-gewitter', timeMs: null, finish: 'goal', oven: UHR,
   objective: { type: 'do', label: 'Lichterkette ins Haus bringen', art: art('q-kette') },
-  ohneUhr: 'Der Sturm kommt',
+  ohneUhr: 'Sturm!',
   intro: 'Vier Tage vor dem Fest zieht ein Gewitter auf. Pavillon und Lichterkette hängen schon, und beides ist nicht für Windstärke acht gebaut. Ramona ist auch draußen. Sie rettet ausschließlich die M&Ms.',
   hint: 'Bringt die fünf Stücke der Lichterkette in die Küche. Wackelt der Pavillon, muss einer ein Bein festhalten.',
   regie: lotse({
@@ -24,7 +24,7 @@ export default {
       }
       return dran(st, 'k');
     },
-    texte: { b: 'Pavillon festhalten, ein Bein', l: st => `Lichterkette abhängen, noch ${st.objs.filter(o => o.ch === 'l' && !o.count).length}`, k: 'Kette in die Kiste, Küche oben' },
+    texte: { b: 'Pavillon festhalten, ein Bein', l: 'Lichterkette abhängen', k: 'Kette in die Kiste, Küche oben' },
   }),
   tipps: [
     R('teilen', 'Teilt euch auf: Gesicht antippen, Haken antippen, nächstes Gesicht.', { ab: 1200 }),
