@@ -57,7 +57,7 @@ export const tretboot = {
     variants: [{
       id: 'flaute', name: 'Flaute', desc: 'Spiegelglatter See. Vier Schwäne ziehen ihre Bahnen, das DLRG-Boot kreuzt um die große Insel. Stefan startet später vom Nordufer, weil er noch austrinken musste.',
       enemies: [
-        { type: 'm07-stefan-boot', at: [2, 2], dir: 0, to: [64, 38], start: 22_000 },
+        { type: 'm07-stefan-boot', at: [2, 2], dir: 0, to: [64, 38], start: 62_000 },
         { type: 'm07-schwan', at: [24, 5], dir: 0, patrol: [[24, 5, 1500], [32, 4, 1500]] },
         { type: 'm07-schwan', at: [60, 7], dir: 0, patrol: [[60, 7, 1500], [68, 6, 1500]] },
         { type: 'm07-schwan', at: [42, 26], dir: 0, patrol: [[42, 26, 1500], [45, 30, 1500]] },
@@ -68,7 +68,7 @@ export const tretboot = {
       id: 'gegenwind', name: 'Gegenwind', desc: 'Wind aus Osten: Stefan trinkt länger aus und kommt dann vom Westufer. Zwei DLRG-Boote pendeln, eins im Norden, eins vor dem Zielufer, die Schwäne liegen vor den Bojen im Süden. Dafür treiben weniger Algen.',
       patch: [[25, 12, 'W'], [60, 30, 'W']],
       enemies: [
-        { type: 'm07-stefan-boot', at: [2, 22], dir: 0, to: [64, 38], start: 30_000 },
+        { type: 'm07-stefan-boot', at: [2, 22], dir: 0, to: [64, 38], start: 70_000 },
         { type: 'm07-schwan', at: [30, 27], dir: 0, patrol: [[30, 27, 2000], [36, 29, 2000]] },
         { type: 'm07-schwan', at: [64, 28], dir: 0, patrol: [[64, 28, 2000], [68, 24, 2000]] },
         { type: 'm07-schwan', at: [10, 22], dir: 0, patrol: [[10, 22, 2000], [12, 17, 2000]] },

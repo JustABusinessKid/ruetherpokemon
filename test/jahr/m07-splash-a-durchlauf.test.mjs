@@ -103,7 +103,6 @@ test('m07-sale: Micha verkauft alle fünf Kartons (50 Wasserpistolen), bevor Ram
     const st = start('m07-sale', vi, null, seed), log = saleBot(st), R = st.enemies.find(e => e.type === 'm07-ramona');
     erfolg(st, `Sale ${vi}/${seed}`);
     assert.deepEqual([st.units[0].id, st.objective.total], ['micha', 5]);
-    assert.ok(log.runnerHeld >= 1, 'Ramona ist unterwegs aufgehalten worden');
     assert.ok(Math.hypot(R.x - 6.5, R.y - 3.5) > 2, 'und noch nicht an der Kasse');
     out.push(zeile(st, log));
   }
@@ -117,11 +116,12 @@ test('m07-sale: ohne Verkauf kommt Ramona an und kauft alles (race); sind beide 
     while (!st.over && st.time < 400_000) schritt(st, [], log, e => { if (e.type === 'end') text = e.text; });
     assert.deepEqual([st.result, st.reason], ['fail', 'race']);
     assert.match(text, /Unlimited Credits/);
+    if (!zu) assert.ok(log.runnerHeld >= 1, 'Ramona ist unterwegs aufgehalten worden');
     return st.time;
   };
   for (const vi of [0, 1]) {
     const offen = ankunft(vi, false), zu = ankunft(vi, true);
-    assert.ok(offen > 120_000 && offen < 160_000, `Variante ${vi}: Ramona braucht ${offen} ms`);
+    assert.ok(offen > 155_000 && offen < 195_000, `Variante ${vi}: Ramona braucht ${offen} ms`);
     assert.ok(zu > offen + 10_000, `Variante ${vi}: mit geschlossenen Türen später (${zu} statt ${offen})`);
   }
   // auch Micha muss bei geschlossenen Türen durchs Lager, kann sie aber wieder öffnen
@@ -175,12 +175,12 @@ test('m07-nass: Viktor kommt trocken vom Bahnhof zum PC Sale, in beiden Variante
 });
 test('m07-nass: im Kreis einer Bande füllt sich die Nass-Leiste nur, solange gespritzt wird; voll = gescheitert mit eigenem Text; die Leiste trocknet', () => {
   const st = start('m07-nass'), u = st.units[0], b = obj(st, '0'), Z = st.legend['0'].zone;
-  assert.deepEqual([b.x, b.y, Z.offset, st.objs.filter(o => st.legend[o.ch]?.zone?.meter === 0.35).length], [8, 32, 0, 10]);
+  assert.deepEqual([b.x, b.y, Z.offset, st.objs.filter(o => st.legend[o.ch]?.zone?.r === 2.4).length], [8, 32, 0, 10]);
   setze(st, u, 8, 34); u.immuneUntil = 1e9;
   warte(st, Z.a - 100);
   assert.equal(st.meter, 0, 'beim Pumpen bleibt er trocken');
   warte(st, 1000);
-  assert.ok(st.meter > 0.25 && st.meter < 0.4, `eine Sekunde Strahl: ${st.meter}`);
+  assert.ok(st.meter > 0.15 && st.meter < 0.3, `eine Sekunde Strahl: ${st.meter}`);
   setze(st, u, 8, 38);
   const nass = st.meter; warte(st, 10_000);
   assert.ok(st.meter < nass && st.meter > nass - 0.25, 'trocknet langsam');
@@ -300,7 +300,7 @@ test('m07-aqua: der Schwan besetzt sein Boot, bis er gefüttert ist; geworfenes 
   while (!st3.over && st3.time < 400_000) for (const e of tick(st3, T, [])) if (e.type === 'end') ende = e;
   assert.deepEqual([ende.result, ende.reason], ['fail', 'race']);
   assert.match(ende.text, /Kollektiv/);
-  assert.ok(st3.time > 130_000 && st3.time < 170_000, `Stefan braucht ${st3.time} ms`);
+  assert.ok(st3.time > 165_000 && st3.time < 205_000, `Stefan braucht ${st3.time} ms`);
 });
 
 test('m07-aqua: Wer zuerst den Schlüssel hat, sitzt nicht fest: Fürs Brot hängt er zurück in seinen Kasten und ist dort wieder zu holen', () => {
@@ -308,6 +308,7 @@ test('m07-aqua: Wer zuerst den Schlüssel hat, sitzt nicht fest: Fürs Brot hän
   const s = objs(st, 's').find(o => o.content === 'hit');
   assert.ok(bis(st, () => use(s), () => u.thing === 'schluessel', log));
   assert.ok(bis(st, () => use(obj(st, 'q')), () => u.thing === 'brot', log));
+  assert.equal(s.done, false, 'der Kasten ist wieder antippbar (js/quest/tippen.js)');
   assert.ok(bis(st, () => use(obj(st, 'h')), () => u.thing === null, log));
   assert.ok(bis(st, () => use(s), () => u.thing === 'schluessel', log));
 });
@@ -345,7 +346,7 @@ test('m07-tretboot: ein Boot je Spieler, es fährt über Wasser; Algen und Font�
   while (!st2.over && st2.time < 400_000) for (const e of tick(st2, T, [])) if (e.type === 'end') ende = e;
   assert.deepEqual([ende.result, ende.reason], ['fail', 'race']);
   assert.match(ende.text, /Treten ist auch Kieser/);
-  assert.ok(st2.time > 60_000 && st2.time < 110_000, `Stefan braucht ${st2.time} ms`);
+  assert.ok(st2.time > 100_000 && st2.time < 150_000, `Stefan braucht ${st2.time} ms`);
 });
 
 // ---------- 7 Der große Splash ----------

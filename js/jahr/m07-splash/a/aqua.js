@@ -4,7 +4,7 @@
 // Kursteilnehmerinnen, die ihn sehen, halten ihn mit Fragen auf (die Kursglocke lockt sie in seinen Weg). An einem Boot sitzt ein Schwan
 // (blocker): altes Brot vom Kiosk an die Futterstelle am Ufer bringen (er zieht ab) oder werfen (er ist kurz beschäftigt).
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, A, BASIS, stellen, besetzt, rivale } from './bau.js';
+import { plan, A, BASIS, stellen, traeger, besetzt, rivale } from './bau.js';
 
 const BOOT = { art: A('q-tretboot'), ms: 4000, quiet: true, needs: 'schluessel', keep: true, goal: true, done: 'Losgemacht!' };
 const see = () => plan(46, 28)
@@ -18,17 +18,18 @@ const see = () => plan(46, 28)
 
 // Was gerade dran ist, je Rüther: Brot zur Futterstelle, Schlüssel zu einem freien Boot. Wer nichts trägt, holt erst Brot (solange ein Schwan
 // ein Boot besetzt), sonst einen Schlüssel. Gezeigt wird nur der nächste geschlossene Kasten, nicht der richtige.
-const kasten = o => o.open && o.content === 'hit';
+const kasten = o => o.open && o.content === 'hit' && !o.done;
 function naechstes(st) {
-  const offen = stellen(st, 'abcd').filter(o => !o.done), frei = offen.filter(o => !besetzt(st, o)), hat = n => st.units.filter(u => u.thing === n).length;
+  // Solange der Schwan sitzt, zählt sein ganzer Steg als besetzt: Er stellt jeden, der dort vorbeiwill
+  const offen = stellen(st, 'abcd').filter(o => !o.done), sitzt = offen.find(o => besetzt(st, o)), frei = offen.filter(o => !sitzt || (o.x < 22) !== (sitzt.x < 22)), hat = n => st.units.filter(u => u.thing === n).length;
   const schwan = offen.length > frei.length && !stellen(st, 'h')[0].done, s = stellen(st, 's'), bund = s.filter(kasten);
   const fuer = u => {
     if (u.thing === 'brot') return stellen(st, 'h');
     if (u.thing) return frei.length ? frei : schwan && !hat('brot') && hat(null) === 0 ? stellen(st, 'q') : [];
     if (schwan && !hat('brot')) return stellen(st, 'q');
-    return offen.length > hat('schluessel') ? (bund.length ? bund : s.filter(o => !o.open)) : [];
+    return offen.length > hat('schluessel') && hat('schluessel') < 2 ? (bund.length ? bund : s.filter(o => !o.open)) : [];
   };
-  return st.units.flatMap(u => fuer(u).map(o => ({ ...o, wer: u.i })));
+  return traeger(st.units.filter(u => fuer(u).length)).flatMap(u => fuer(u).map(o => ({ ...o, wer: u.i })));
 }
 const TEXT = { q: 'Altes Brot holen: Kiosk, oben rechts', h: 'Schwan füttern: Futterstelle am Ufer', s: 'Schlüssel suchen: Kästen am Verleih', a: 'Boot losmachen: linker Steg, links', b: 'Boot losmachen: linker Steg, rechts', c: 'Boot losmachen: rechter Steg, links', d: 'Boot losmachen: rechter Steg, rechts' };
 
@@ -40,8 +41,12 @@ export const aqua = {
     schritte: [{ ziele: naechstes, fertig: st => stellen(st, 'abcd').every(o => o.done), text: (st, z) => TEXT[z?.ch] || 'Vier Tretboote losmachen: an den Stegen' }],
     mit: {
       ...rivale('m07-stefan', 'Stefan kommt in', 'Stefan am Verleih in'),
-      // Schlüssel und Brot passen nicht in eine Hand: Fürs Brot kommt der Schlüssel zurück in seinen Kasten, dort hängt er dann bereit
-      darf: (st, u, o) => ((o.ch === 'q' && u.thing === 'schluessel') || (o.ch === 's' && kasten(o) && !u.thing) ? true : null),
+      // Schlüssel und Brot passen nicht in eine Hand: Fürs Brot kommt der Schlüssel zurück in seinen Kasten, dort ist er wieder zu holen und anzutippen
+      darf(st, u, o) {
+        if (o.ch !== 'q' || u.thing !== 'schluessel') return null;
+        const k = st.objs.find(s => s.ch === 's' && s.open && s.content === 'hit'); k.count = 0; k.done = false;
+        return true;
+      },
     },
   }),
   intro: 'Stefan plant Aqua-Kieser: Krafttraining im Hengsteysee, die Geräte sind vier Tretboote. Die Rüther brauchen sie für das Rennen am Sonntag. Also müssen sie weg sein, bevor er sie belegt.',
@@ -87,12 +92,12 @@ export const aqua = {
       .put('q', [38, 4]).put('h', [24, 17]).put('g', [24, 3]).put('p', [34, 5]).put('t', [42, 2])
       .rows(),
     variants: [{
-      id: 'vormittag', name: 'Vormittagskurs', desc: 'Der Schwan sitzt am rechten Steg vor Boot 4. Der Rettungsschwimmer schaut vom Turm über das Wasser, der Bootsverleiher pendelt zwischen Kasse und Steg, und auf der Wiese warten vier Kursteilnehmerinnen. Stefan steht am Kiosk und trinkt aus.',
+      id: 'vormittag', name: 'Vormittagskurs', desc: 'Der Schwan sitzt am rechten Steg vor Boot 4. Der Rettungsschwimmer schaut vom Turm über das Wasser, der Bootsverleiher pendelt vor der Anmeldung, und auf der Wiese warten vier Kursteilnehmerinnen. Stefan steht am Kiosk und trinkt aus.',
       enemies: [
-        { type: 'm07-stefan', at: [42, 4], dir: 180, to: [22, 9], start: 90_000 },
+        { type: 'm07-stefan', at: [42, 4], dir: 180, to: [22, 9], start: 125_000 },
         { type: 'm07-schwan', at: [31, 20], dir: 90, blocker: true, look: [90, 180, 0] },
         { type: 'm07-dlrg', at: [17, 16], dir: 90, look: [90, 135, 45] },
-        { type: 'platzwart', at: [22, 15], dir: 90, patrol: [[22, 15, 3000, 90], [30, 17, 3000, 90]] },
+        { type: 'platzwart', at: [20, 9], dir: 270, patrol: [[20, 9, 3000, 270], [25, 9, 3000, 270]] },
         { type: 'm07-kursler', at: [9, 9], dir: 0, look: [0, 90] },
         { type: 'm07-kursler', at: [12, 12], dir: 270, look: [270, 0] },
         { type: 'm07-kursler', at: [30, 13], dir: 180, look: [180, 270] },
@@ -101,12 +106,12 @@ export const aqua = {
     }, {
       id: 'abendkurs', name: 'Abendkurs', desc: 'Der Schwan hat den linken Steg übernommen und bewacht Boot 1. Der Rettungsschwimmer läuft das Ufer ab, die Kursteilnehmerinnen stehen schon am Verleih Schlange. Stefan kommt früher, dafür vom anderen Ende des Parkplatzes.',
       enemies: [
-        { type: 'm07-stefan', at: [7, 6], dir: 0, to: [22, 9], start: 100_000, lines: { talk: ['Abendkurs ist der beste Kurs. Danach ist man schon bettfertig.', 'Moment. Ich muss erst die Boote belegen.', 'Die Zehnerkarte gilt auch im Wasser. Doppelt, eigentlich.'] } },
+        { type: 'm07-stefan', at: [7, 6], dir: 0, to: [22, 9], start: 135_000, lines: { talk: ['Abendkurs ist der beste Kurs. Danach ist man schon bettfertig.', 'Moment. Ich muss erst die Boote belegen.', 'Die Zehnerkarte gilt auch im Wasser. Doppelt, eigentlich.'] } },
         { type: 'm07-schwan', at: [12, 20], dir: 90, blocker: true, look: [90, 0, 180] },
         { type: 'm07-dlrg', at: [4, 17], dir: 0, patrol: [[4, 17, 2500, 90], [27, 17, 2500, 90], [42, 17, 2500, 90], [27, 17, 0]] },
         { type: 'platzwart', at: [25, 10], dir: 0, look: [0, 90] },
         { type: 'm07-kursler', at: [20, 8], dir: 90, look: [90, 180] },
-        { type: 'm07-kursler', at: [17, 10], dir: 0, look: [0, 270] },
+        { type: 'm07-kursler', at: [13, 9], dir: 0, look: [0, 270] },
         { type: 'm07-kursler', at: [35, 11], dir: 180, look: [180, 90] },
         { type: 'm07-kursler', at: [40, 7], dir: 180, look: [180, 270] },
       ],

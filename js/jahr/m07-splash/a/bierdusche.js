@@ -66,7 +66,7 @@ export const bierdusche = {
       id: 'vormittag', name: 'Vormittag, alles wird aufgebaut', desc: 'Hildegard läuft die große Runde: Terrasse, Südhecke, Garten und zurück. Ramona deckt das Buffet, Micha sitzt mit dem Handy auf dem Rasen, Viktor steht hinter dem Haus, wo keiner spritzt.',
       enemies: [
         { type: 'hildegard', at: [23, 12], dir: 90, confiscate: true, patrol: [[23, 12, 4000, 90], [35, 14, 4000, 180], [35, 22, 3000, 270], [29, 25, 2000, 180], [12, 25, 3000, 0], [12, 15, 3000, 90]] },
-        { type: 'ramona', at: [24, 18], dir: 0, look: [0, 315] },
+        { type: 'ramona', at: [24, 21], dir: 0, look: [0, 90] },
         { type: 'micha', at: [10, 21], dir: 0, look: [0, 90] },
         { type: 'viktor', at: [36, 5], dir: 180, look: [180, 90] },
       ],

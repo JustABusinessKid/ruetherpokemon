@@ -67,9 +67,9 @@ export const sale = {
     variants: [{
       id: 'vormittag', name: 'Samstagvormittag', desc: 'Der Laden ist halb voll. Zwei Kunden stehen im Verkaufsraum und warten auf Beratung, einer in der Eingangshalle, der Ladendetektiv dreht seine Runde und stellt Fragen. Ramona kommt durch den Haupteingang unten rechts.',
       enemies: [
-        { type: 'm07-ramona', at: [34, 21], dir: 180, to: [6, 3], start: 90_000 },
+        { type: 'm07-ramona', at: [34, 21], dir: 180, to: [6, 3], start: 125_000 },
         { type: 'detektiv', at: [16, 2], dir: 90, patrol: [[16, 2, 2500], [16, 12, 2500], [22, 13, 2500], [22, 21, 2500], [16, 12, 1500]] },
-        { type: 'kunde', at: [20, 13], dir: 0, look: [0, 90] },
+        { type: 'kunde', at: [20, 19], dir: 90, look: [90, 0] },
         { type: 'kunde', at: [11, 11], dir: 90, look: [90, 180] },
         { type: 'kunde', at: [27, 14], dir: 90, look: [90, 0] },
       ],
@@ -77,13 +77,13 @@ export const sale = {
       id: 'schlussverkauf', name: 'Kurz vor Ladenschluss', desc: 'Es ist voll, und alle haben es eilig. Ein Ladendetektiv läuft den Verkaufsraum ab, einer die Eingangshalle, an der Kasse steht eine Schlange. Ramona kommt später, dafür durch den Seiteneingang oben rechts: Von dort ist es kürzer zum oberen Durchgang.',
       patch: [[3, 19, '.'], [35, 21, 'd']],
       enemies: [
-        { type: 'm07-ramona', at: [36, 14], dir: 180, to: [6, 3], start: 85_000 },
+        { type: 'm07-ramona', at: [36, 14], dir: 180, to: [6, 3], start: 130_000 },
         { type: 'detektiv', at: [16, 2], dir: 90, patrol: [[16, 2, 2000], [16, 21, 2000]] },
         { type: 'detektiv', at: [26, 21], dir: 270, patrol: [[26, 21, 2000], [26, 14, 2000], [34, 15, 2000], [26, 14, 0]] },
         { type: 'kunde', at: [6, 6], dir: 90, look: [90, 0] },
         { type: 'kunde', at: [5, 9], dir: 90, look: [90, 180] },
         { type: 'kunde', at: [11, 11], dir: 90, look: [90, 0] },
-        { type: 'kunde', at: [20, 13], dir: 0, look: [0, 270] },
+        { type: 'kunde', at: [20, 19], dir: 90, look: [90, 0] },
       ],
     }],
   }],

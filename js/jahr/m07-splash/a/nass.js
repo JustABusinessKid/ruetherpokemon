@@ -27,7 +27,7 @@ function stadt() {
 const KREUZ = gerade => KX.flatMap((x, i) => KY.map((y, j) => [x, y, (i + j) % 2])).filter(k => !k[2] === gerade).map(([x, y]) => [x, y]);
 export const MITTAG = KREUZ(false), FERIEN = KREUZ(true);
 const strasse = (x, y) => (x === 21 || x === 47 || y === 10 || y === 32 ? '_' : '.');   // was unter einer Bande liegt
-const bande = k => ({ art: A('q-bande'), name: 'Wasserpistolen-Bande', n: 0, tall: true, zone: { r: 2.4, a: 5000, b: 3000, offset: (k * 2900) % 8000, meter: 0.35, color: '#3F8EF5' } });
+const bande = k => ({ art: A('q-bande'), name: 'Wasserpistolen-Bande', n: 0, tall: true, zone: { r: 2.4, a: 5000, b: 3000, offset: (k * 2900) % 8000, meter: 0.25, color: '#3F8EF5' } });
 const sprenger = offset => ({ art: A('q-sprenger'), name: 'Rasensprenger', n: 0, zone: { r: 1.8, a: 3500, b: 2500, offset, meter: 0.25, color: '#3F8EF5' } });
 
 const strecke = (st, ziel) => imTakt(st, ziel, o => (/\d/.test(o.ch) ? 'die Bande' : 'der Sprenger'), { warte: 'spritzt', los: 'pumpt' });
