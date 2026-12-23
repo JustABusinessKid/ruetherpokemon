@@ -6,6 +6,8 @@ import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { frisch, laufe, waehle } from './strand-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+ohneZufall('weltlauf'); // ein Feueralarm unterbräche das Seminar
 
 const { REG } = K, SAAL = 'kongress.es-vedra', album = (T, a) => Object.keys(T.welt.stand.alben[a] || {});
 const zuhoerer = T => T.welt.figuren.figs.filter(f => f.def.id === 'strand-zuhoerer' && (p => p && !p.geht && p.e.ort === SAAL && p.haltung === 'sitzt')(F.stand(T.welt.figuren, f, T.welt.lage))).length;

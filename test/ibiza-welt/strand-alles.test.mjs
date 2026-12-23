@@ -37,6 +37,11 @@ for (const [tag, zeit] of [['mo', '11:00'], ['do', '17:30'], ['mi', '20:20'], ['
 LAGEN.push({ tag: 'mo', zeit: '15:20', ereignis: 'strand-streife' }, { tag: 'do', zeit: '14:00', ereignis: 'strand-quallen' }, { tag: 'mi', zeit: '12:00', wetter: 'nachflut' }, { tag: 'do', zeit: '15:40' }, { tag: 'mo', zeit: '11:40' }, ...['di', 'mi', 'fr'].map(tag => ({ tag, zeit: '15:30', ohneMicha: true })));   // drei Tage: an einem davon ist sicher keine Streife
 for (const tag of ['mo', 'di', 'fr', 'sa', 'so']) LAGEN.push({ tag, zeit: '20:20', wetter: 'regen' });
 
+// Streik und Alarm gehören „weltlauf“: hier je ein Stellvertreter, damit zu sehen ist, was die eigenen Figuren dann tun
+for (const [id, um, dauer] of [['weltlauf-streik', '16:40', 70], ['weltlauf-feueralarm', '10:25', 30]]) K.REG.ereignisse.set(id, { id, name: id, tage: ['fr'], um, dauer, paket: 'test' });
+K.REG.stand++;
+LAGEN.push({ tag: 'fr', zeit: '16:10' }, { tag: 'fr', zeit: '17:15' }, { tag: 'fr', zeit: '10:40' });
+
 const setze = (s, x, L) => { // Stand direkt herstellen
   for (const [d, n] of Object.entries(x.gib || {})) s.tasche[d] = n;
   if (x.trage) s.an[K.REG.dinge.get(x.trage).platz] = x.trage;
