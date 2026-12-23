@@ -481,9 +481,9 @@ export function createWelt(env0) {
     return p.karte !== karteId ? null : p.orte.length > 1 && p.wechselt ? p.orte[Math.floor(K.rnd(L.tag, K.hashStr(p.id)) * p.orte.length)] : p.orte[0];
   }
   function punktDa(p, o, k) { k.f = p; if (!K.gilt(p.wenn, k)) return null; const st = p.tun?.platz && p.paket ? K.platzStand(p.tun.platz[0], p.tun.platz[1], k) : null; return st?.wer === 'gemalt' ? null : { p, x: o[0], y: o[1], st }; } // liegt ein Statist darauf, ist es keine Stelle
-  // Ein Durchgang kostet auf dem Handy eine Viertelsekunde: Er läuft in Häppchen von 2 ms je Bild, bis dahin gilt die letzte Liste. Nur wenn sofort
-  // frisch gebraucht wird (sichtAb = 0: Ortswechsel, etwas getan), läuft er in einem Zug.
-  let pruefer = null, pruefBild = -1;
+  // Ein Durchgang kostet auf dem Handy eine Viertelsekunde: Er läuft in Häppchen (feste Zahl je Bild, keine Uhr: Tests laufen immer
+  // gleich), bis dahin gilt die letzte Liste. In einem Zug läuft er, wenn sofort frisch gebraucht wird (sichtAb = 0: Ortswechsel, etwas getan) und nach Zeitsprüngen.
+  let pruefer = null, pruefBild = -1, gefragt = 0;
   function* pruefePunkte() {
     const k = kx(), s = S(), u = fuehrer(), B = bildRect, RAND = 8, nah = 14, out = [];
     const x0 = Math.min(B?.x0 ?? 0, u?.x - nah || 0) - RAND, x1 = Math.max(B?.x1 ?? 1e3, u?.x + nah || 0) + RAND, y0 = Math.min(B?.y0 ?? 0, u?.y - nah || 0) - RAND, y1 = Math.max(B?.y1 ?? 1e3, u?.y + nah || 0) + RAND;
@@ -498,11 +498,12 @@ export function createWelt(env0) {
     return out;
   }
   function punkteJetzt() {
+    const pruefZuletzt = gefragt; gefragt = echt;
     if (echt < sichtAb || (sichtAb && echt === pruefBild)) return sichtP;
-    if (!sichtAb) pruefer = null;
+    const ganz = !sichtAb || echt - pruefZuletzt > 400; if (ganz) pruefer = null;
     pruefer ||= pruefePunkte(); pruefBild = echt;
-    const bis = sichtAb ? performance.now() + 2 : Infinity; let r;
-    do r = pruefer.next(); while (!r.done && performance.now() < bis);
+    let r, n = ganz ? Infinity : 30;
+    do r = pruefer.next(); while (!r.done && --n > 0);
     if (!r.done) return sichtP;
     pruefer = null; sichtP = r.value; const s = S();
     if (W) for (const a of F.ablagen(W, L, karteId)) if (s.einmal[`ab:${a.id}`] !== L.tag) sichtP.push({ p: { id: `ablage:${a.id}`, name: a.name || 'Handtuch', ablage: a, ohneZeichen: true, klein: true, passiv: !(a.nimm || a.rede), rede: a.rede, tun: a.nimm ? { nimm: a } : null }, x: a.x, y: a.y });
