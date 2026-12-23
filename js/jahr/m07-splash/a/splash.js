@@ -77,7 +77,7 @@ export const splash = {
       id: 'eroeffnung', name: 'Eröffnung um drei', desc: 'Zwei Streifen laufen die Fahrbahn ab, links und rechts der Plane. Zwei Nachbarn stehen am Gartenzaun und geben Auskunft, ob man sie fragt oder nicht. Hildegard sitzt oben auf der Plane und winkt.',
       enemies: [
         { type: 'm07-rutscherin', at: [14, 5], dir: 90, fest: true, patrol: [[14, 5, 0], [14, 44, 600_000]] },
-        { type: 'ordnungsamt', at: [11, 9], dir: 90, patrol: [[11, 9, 2500], [11, 43, 2500]] },
+        { type: 'ordnungsamt', at: [11, 9], dir: 90, patrol: [[11, 9, 8000], [11, 43, 8000]] },
         { type: 'ordnungsamt', at: [18, 43], dir: 270, patrol: [[18, 43, 2500], [18, 9, 2500]] },
         { type: 'm07-nachbar', at: [22, 13], dir: 180, look: [180, 135] },
         { type: 'm07-nachbar', at: [7, 33], dir: 0, look: [0, 45] },
