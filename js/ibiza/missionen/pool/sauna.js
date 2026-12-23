@@ -8,12 +8,21 @@
 //   Der Haupthahn im Flur stellt alle Duschen für eine Weile ab.
 import { buehne } from '../buehne.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
+import { ansage } from '../ansage.js';
 
-const STRAHL = { 'iw-spa': 0.13, 'iw-saunameister': 0.2 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
+const STRAHL = { 'iw-spa': 0.11, 'iw-saunameister': 0.16 }; // Leiste je Sekunde im Strahl (nah dran voll, am Rand die Hälfte)
 export const GLUT = [210_000, 180_000, 120_000]; // so lange reicht die Glut am Anfang, nach dem ersten, nach dem zweiten Aufguss
 const GLUT_RUFT = [[60_000, 'Der Ofen knackt. Noch eine Minute Glut.'], [30_000, 'Noch dreißig Sekunden. Der Ofen ist nur noch lauwarm beleidigt.'], [10_000, 'ZEHN SEKUNDEN!']];
-export const HAHN_MS = 40_000, SCHONUNG = 60_000; // in der ersten Minute ist die erste volle Leiste nur eine Verwarnung
+export const HAHN_MS = 40_000; // die erste volle Leiste ist nur eine Verwarnung
 
+// Was jetzt dran ist: Zutat holen, auf den Ofen, nach dem Gong ins Dampfbad, bis alle nachgesehen haben
+const DAMPF = { x: 32, y: 14, art: A('ofen') }, VERSTECKT_MS = 9000;
+const zeigt = st => {
+  const u = st.units[0], S = st.iw, o = alle(st, 'o')[0];
+  if (S.gong && st.time < S.gong + VERSTECKT_MS && o.count < 3) return { text: 'Der Gong! Verstecken: Dampfbad', zu: [DAMPF] };
+  if (st.meter > 0.7) return { text: 'Fast geduscht. Trocknen: Handtuchwärmer', zu: alle(st, 'w') };
+  return u.thing ? { text: `Aufguss ${o.count + 1} von 3: Ofen in der Sauna`, zu: [o] } : { text: `Zutat holen (Aufguss ${o.count + 1} von 3)`, zu: alle(st, 'abcde').filter(z => !z.count) };
+};
 const regie = {
   sieht: (st, e) => !STRAHL[e.type], // den Strahl rechnet schritt, alle anderen sehen wie immer
   vorab(st, dt, ev, K) {
@@ -23,7 +32,7 @@ const regie = {
     if (S.bis && st.time >= S.bis) { S.bis = 0; melde(ev, 'Es gluckert in den Rohren: Das Wasser läuft wieder.'); }
     for (const o of alle(st, 'sp')) o.done = S.bis > 0 || !!u.held; // Haupthahn zu; und wer gerade festgequatscht wird, steht nicht auch noch unter der Dusche
     if (ofen.count > S.guss) {
-      S.guss = ofen.count;
+      S.guss = ofen.count; S.gong = st.time;
       st.timeLimit = Math.max(st.time + 1000, st.time + (GLUT[S.guss] ?? 0)); S.ruft = 0; // frisch angeheizt
       if (S.guss === 1) melde(ev, 'Der Ofen glüht wieder. Drei Minuten Glut.');
       if (S.guss === 2) melde(ev, 'Feierabend! Der Hausmeister zieht den Stecker. Die Glut reicht noch für einen Aufguss.');
@@ -44,7 +53,7 @@ const regie = {
       }
       if (st.time >= S.spruch) { S.spruch = st.time + 900; ev.push({ type: 'zoneHit', unit: 0, x: u.x, y: u.y, text: 'Nass!' }); }
     }
-    if (st.meter >= 1 && st.time < SCHONUNG && !S.verwarnt) { // wer gleich am Anfang in drei Schläuche läuft, darf es einmal besser machen
+    if (st.meter >= 1 && !S.verwarnt) {
       S.verwarnt = true; st.meter = 0.4;
       for (const e of st.enemies) if (STRAHL[e.type]) Object.assign(e, { calmUntil: st.time + 5000, ...(e.state === 'investigate' && { state: 'patrol', path: [], goal: null }) });
       melde(ev, 'Verwarnung! „Beim nächsten Mal gilt das als Dusche.“ Fünf Sekunden Ruhe.');
@@ -58,7 +67,7 @@ const DUSCHE = { art: A('dusche'), name: 'Schwalldusche', n: 0, zone: { r: 1.7, 
 const SPRINKLER = { art: A('sprinkler'), name: 'Sprinkler', n: 0, tall: true, zone: { r: 1.7, a: 5000, b: 2600, meter: 0.28 } };
 
 export const sauna = buehne('spa', {
-  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], ruftSelbst: true, regie,
+  ...BASIS, id: 'iw-sauna', name: 'Duschpflicht vor der Sauna', place: 'Zentropia', theme: 'iw-zentropia', solo: 'viktor', timeMs: GLUT[0], ruftSelbst: true, regie: ansage(regie, zeigt),
   meter: { label: 'Geduscht', decay: 0.018 },
   labels: [[29.5, 11.6, 'Sauna'], [32.6, 13.4, 'Dampfbad']],
   objective: { type: 'do', label: 'Drei Aufgüsse in der Sauna', art: A('ofen') },

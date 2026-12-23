@@ -57,24 +57,19 @@ const lauf = (st, ms, cmds = []) => { const ev = []; for (let t = 0; t < ms && !
 const stell = (u, x, y) => Object.assign(u, { x: x + 0.5, y: y + 0.5, path: [], goal: null, intent: null, busy: null });
 const nur = (st, ...typen) => { for (const e of st.enemies) if (!typen.includes(e.type)) Object.assign(e, { state: 'ko', gone: true }); };
 
-test('Liegen-Krieg: ohne Handtücher zählt der Poolboy nach fünf Minuten für die anderen', () => {
+test('Liegen-Krieg: ohne Handtücher zählt der Poolboy nach vier Minuten für die anderen, allein gibt es zwei mehr', () => {
   const st = los(0); lauf(st, 310_000);
-  assert.deepEqual([st.result, st.reason, Math.round(st.time / 1000)], ['fail', 'time', 300]);
+  assert.deepEqual([st.result, st.reason, Math.round(st.time / 1000)], ['fail', 'time', 240]);
+  assert.equal(los(0, 7, ['christian']).timeLimit, 240_000); const s1 = los(0, 7, ['christian']); lauf(s1, 100); assert.equal(s1.timeLimit, 360_000);
 });
 
-test('Liegen-Krieg: Mehrheit beim Abpfiff gewinnt, eine weniger nicht; alle acht muss man halten, bis der Poolboy herum ist', () => {
-  for (const [n, soll] of [[MEHRHEIT, 'success'], [MEHRHEIT - 1, 'fail']]) {
-    const st = los(0); nur(st); lauf(st, 100);
-    st.iw.spaeter = [];
-    for (const o of liegen(st).slice(0, n)) o.count = 1;
-    lauf(st, 310_000);
-    assert.deepEqual([st.result, st.reason], [soll, 'time'], `${n} Liegen`);
-  }
-  const st = los(1); nur(st); lauf(st, 100); st.iw.ruhe = 1e9; // ohne die Bar
-  for (const o of liegen(st)) o.count = 1;
-  lauf(st, HALTEN - 1000); assert.ok(!st.over, 'noch nicht herum');
+test('Liegen-Krieg: die Mehrheit muss man halten, bis der Poolboy herum ist, eine weniger reicht nicht; beim Abpfiff zählt er so oder so', () => {
+  const bau = n => { const st = los(1); nur(st); lauf(st, 100); st.iw.spaeter = []; st.iw.ruhe = 1e9; for (const o of liegen(st).slice(0, n)) o.count = 1; return st; }; // ohne die Bar
+  const w = bau(MEHRHEIT - 1); lauf(w, 250_000); assert.deepEqual([w.result, w.reason], ['fail', 'time']);
+  const st = bau(MEHRHEIT); lauf(st, HALTEN - 1000); assert.ok(!st.over, 'noch nicht herum');
   const o = liegen(st)[0]; o.count = 0; lauf(st, 100); o.count = 1; lauf(st, HALTEN - 1000); assert.ok(!st.over, 'fällt eine, fängt er von vorn an');
   lauf(st, 1500); assert.deepEqual([st.result, st.reason], ['success', 'goal']);
+  const z = bau(0); lauf(z, 230_000); for (const q of liegen(z).slice(0, MEHRHEIT)) q.count = 1; lauf(z, 12_000); assert.deepEqual([z.result, z.reason], ['success', 'time'], 'am Ende zählt, wer sie hat');
 });
 
 test('Liegen-Krieg: beim Durchmarsch steht die Bar auf, so viele wie Rüther dabei sind, und geht wieder, wenn es reicht', () => {

@@ -1,19 +1,19 @@
-// „Liegen-Krieg“ am Pool Palace (Außenkarte, bis zu drei Rüther). Acht umkämpfte Liegen, fünf Minuten, dann zählt der Poolboy durch:
-// Wer die Mehrheit (fünf) hält, hat gewonnen; wer alle acht lange genug hält, gewinnt vorher. Eigene Mechanik:
+// „Liegen-Krieg“ am Pool Palace (Außenkarte, bis zu drei Rüther). Acht umkämpfte Liegen: Wer die Mehrheit (fünf) HALTEN ms lang hält, während der
+// Poolboy herumgeht und aufschreibt, hat gewonnen; nach vier Minuten zählt er so oder so durch. Eigene Mechanik:
 //   Tauschen: eigenes Handtuch hin, fremdes in die Hand. Herumlaufen darf jeder; auffällig ist nur, wer gerade tauscht oder ein fremdes
 //   Handtuch trägt, und nur für die, denen es gehört (WEM); der Poolboy achtet nur aufs Tragen. Erwischt = ihr Handtuch liegt wieder auf der Liege.
 //   Das fremde Handtuch ist die Ablenkung: geworfen läuft sein Besitzer hinterher. Am Handtuchwagen wird daraus ein frisches eigenes.
 //   Die Gegenseite legt auf ihren Runden nach. Dosenbier hält Engländer auf, nach dem dritten schlafen sie ein.
 //   Durchmarsch: Ab ALARM_AB Liegen steht die Bossa auf. So viele Engländer, wie Rüther dabei sind, laufen gezielt eure Liegen ab und legen
-//   für alle nach, bis ihr nur noch ALARM_AUS haltet; dann gehen sie zurück an die Bar und kommen beim nächsten Mal wieder. Alle acht
-//   zählen erst, wenn ihr sie HALTEN ms lang haltet: Der Poolboy muss einmal herumgehen.
+//   für alle nach, bis ihr nur noch ALARM_AUS haltet; dann gehen sie zurück an die Bar und kommen beim nächsten Mal wieder.
 import { buehne } from '../buehne.js';
 import OUT from '../../../quest/ibiza.js';
 import { A, BASIS, alle, sagt, melde, start, nachschub } from './gemeinsam.js';
+import { ansage, nah } from '../ansage.js';
 
 const KREIS = { e: 'eng', f: 'eng', r: 'rub', s: 'rub', m: 'kra', n: 'kra' }, LIEGEN = Object.keys(KREIS).join('');
 const WEM = { 'iw-tuchtrupp': ['eng'], 'mutter-rubbert': ['rub'], 'vater-rubbert': ['rub'], maita: ['kra'], 'iw-poolboy': ['eng', 'rub', 'kra'] };
-export const MEHRHEIT = 5, BIER_VOLL = 3, ALARM_AB = 6, ALARM_AUS = 5, HALTEN = 20_000;
+export const MEHRHEIT = 5, BIER_VOLL = 3, ALARM_AB = 6, ALARM_AUS = 5, HALTEN = 25_000;
 const ALARM_PAUSE = 12_000, BAR = { x: 51, y: 117 }; // so lange bleibt die Bar nach einem Einsatz sitzen; hier kommen sie her
 const WENIGE = { 1: 5, 2: 2 }; // kleinere Reisegruppe: Die Gegenseite legt entsprechend langsamer nach
 const RUHIG = new Set(['patrol', 'suspicious', 'investigate', 'distracted']);
@@ -36,12 +36,22 @@ function male(ebene, st, V) {
     if (wir) { for (const [a, b] of [[4, -1], [6, 1], [8, -1], [10, -3], [12, -5]]) R(V.INK, x + a, y + b, 3, 3); }
   }
 }
+// Was jetzt dran ist, immer für den nächsten Rüther, der gerade nichts tut: Handtuch holen, auflegen, fremdes am Wagen gegen ein frisches tauschen.
+// Gezeigt wird keine Liege, neben der ihr Besitzer steht oder auf die er schaut
+const zeigt = st => {
+  const n = gehalten(st), u = st.units.find(x => !x.busy && !x.intent && !x.path.length && !x.held && !x.down) || st.units[st.regie.wer], fuer = l => l.map(o => ({ ...o, wer: u.i }));
+  if (u.thing === 'fremd') return { text: 'Fremdes Handtuch tauschen: Handtuchwagen', zu: fuer(alle(st, 'w')) };
+  if (u.thing !== 'eigen') return { text: 'Handtuch holen: Stapel', zu: fuer(alle(st, 'h')) };
+  const vergeben = new Set(st.units.filter(x => x !== u).map(x => x.intent?.obj ?? x.busy?.obj)), l = nah(st, u, alle(st, LIEGEN).filter(o => !o.count && !vergeben.has(o.id)).map(o => ({ ...o, wer: u.i }))), frei = l.filter(o => !st.enemies.some(e => !e.gone && e.state !== 'sleep' && WEM[e.type]?.includes(KREIS[o.ch]) && !(st.time < st.iw.satt[e.i]) && Math.hypot(e.x - o.x - 0.5, e.y - o.y - 0.5) < (st.regie.kegel.has(o.y * st.w + o.x) ? 9 : 4)));
+  if (n >= MEHRHEIT) return { text: `Fünf Liegen halten: noch ${Math.max(0, Math.ceil((st.iw.seit + HALTEN - st.time) / 1000)) || HALTEN / 1000} Sekunden` }; // ab sechs steht die Bar auf: Wer mehr will, probiert es selbst
+  return frei.length ? { text: `Handtuch auflegen: Liege (${n} von ${MEHRHEIT})`, zu: frei.slice(0, 1) } : { text: 'Kurz warten: Die Besitzer schauen hin' };
+};
 const regie = {
   male,
-  offen: st => st.time - st.iw.acht < HALTEN,
-  sieht(st, e, u) { const w = WEM[e.type]; return w ? w.includes(beute(st, u)) && !(e.type === 'iw-poolboy' && u.thing !== 'fremd') : Math.hypot(e.x - u.x, e.y - u.y) < 2.6 && !(st.time < st.iw?.satt[e.i]); }, // dem Poolboy fällt nur auf, wer ein fremdes Handtuch trägt; der Animateur greift nur, wer ihm zu nahe kommt, und ist danach eine Weile zufrieden
+  offen: st => st.time - st.iw.seit < HALTEN,
+  sieht(st, e, u) { const w = WEM[e.type]; if (st.time < st.iw?.satt[e.i]) return false; return w ? w.includes(beute(st, u)) && !(e.type === 'iw-poolboy' && u.thing !== 'fremd') : Math.hypot(e.x - u.x, e.y - u.y) < 2.6; }, // dem Poolboy fällt nur auf, wer ein fremdes Handtuch trägt; der Animateur greift nur, wer ihm zu nahe kommt, und ist danach eine Weile zufrieden
   vorab(st, dt, ev, K) {
-    const S = start(st, () => ({ trug: [], bier: {}, satt: {}, legt: {}, alarm: false, ruhe: 0, acht: Infinity, warm: false, rufe: [240_000, 60_000, 20_000] })), liegen = alle(st, LIEGEN);
+    const S = start(st, () => ({ ...(st.units.length < 2 && { allein: st.timeLimit += 120_000 }), trug: [], bier: {}, satt: {}, legt: {}, alarm: false, ruhe: 0, seit: Infinity, warm: false, rufe: [120_000, 60_000, 20_000] })), liegen = alle(st, LIEGEN);
     for (const o of liegen) o.free = false; // nachgelegt oder zurückgeholt: das nächste Tauschen kostet wieder ein eigenes Handtuch
     // Wer hat gerade geworfen? Die Landung soll wissen, wessen Handtuch da fliegt
     for (const p of st.pending) if (p.kind === 'dud' && p.thing === 'fremd' && !p.kreis) { const i = st.units.findIndex((u, k) => S.trug[k] && !u.thing); p.kreis = S.trug[i] || 'eng'; }
@@ -51,19 +61,19 @@ const regie = {
     nachschub(st, ev);
     for (const e of st.enemies) if (S.bier[e.i] >= BIER_VOLL && e.state === 'patrol') { e.state = 'sleep'; sagt(ev, e, 'Zzz … Football …'); }
     st.enemies.forEach((e, i) => {
-      if (e.state === 'talk' && !WEM[e.type]) S.satt[i] = st.time + 25_000;
+      if (e.state === 'talk') S.satt[i] = st.time + (WEM[e.type] ? 30_000 : 1e9); // wer gerade geschimpft hat, hat eine Weile genug; der Animateur macht es nur einmal
       const legt = st.variant.enemies[i]?.resets; // wer nachgelegt hat, holt erst ein neues Handtuch: so lange legt er nichts nach
       if (!legt) return;
       if (e.task?.kind === 'reset') S.legt[i] = st.time + (st.variant.enemies[i].bar ? st.mission.nachlegen * 0.3 : st.mission.nachlegen * (WENIGE[st.units.length] || 1)); else e.opt.resets = st.time < S.legt[i] ? null : legt;
     });
     const n = gehalten(st), rest = st.timeLimit - st.time;
     bar(st, S, n, ev, K);
-    // Alle acht: Der Poolboy geht einmal herum. Fällt eine, fängt er wieder von vorn an
-    if (n < liegen.length) { if (S.acht < Infinity) melde(ev, 'Eine ist wieder weg. Der Poolboy streicht durch, was er notiert hat.'); S.acht = Infinity; S.warm = false; }
-    else if (S.acht === Infinity) { S.acht = st.time; melde(ev, `Alle acht! Haltet sie ${HALTEN / 1000} Sekunden, der Poolboy geht herum und schreibt auf.`); }
-    else if (!S.warm && st.time - S.acht > HALTEN / 2) { S.warm = true; melde(ev, 'Noch zehn Sekunden, er ist auf der anderen Seite vom Pool.'); }
+    // Die Mehrheit: Der Poolboy geht einmal herum. Fällt sie, fängt er wieder von vorn an
+    if (n < MEHRHEIT) { if (S.seit < Infinity) melde(ev, 'Eine ist wieder weg. Der Poolboy streicht durch, was er notiert hat.'); S.seit = Infinity; S.warm = false; }
+    else if (S.seit === Infinity) { S.seit = st.time; melde(ev, `Fünf! Der Poolboy geht herum und schreibt auf. Haltet sie ${HALTEN / 1000} Sekunden.`); }
+    else if (!S.warm && st.time - S.seit > HALTEN - 10_000) { S.warm = true; melde(ev, 'Noch zehn Sekunden, er ist auf der anderen Seite vom Pool.'); }
     if (S.rufe.length && rest <= S.rufe[0]) { const t = S.rufe.shift(); melde(ev, `Noch ${t >= 60_000 ? `${t / 60_000} ${t === 60_000 ? 'Minute' : 'Minuten'}` : '20 Sekunden'} bis zur Zählung. Ihr haltet ${n} von ${liegen.length}.`); }
-    if (rest <= 0 && n >= MEHRHEIT) K.end(st, 'success', 'time', ev); // alle acht zugleich: finish 'goal' der Engine
+    if (rest <= 0 && n >= MEHRHEIT) K.end(st, 'success', 'time', ev); // lange genug gehalten: finish 'goal' der Engine
   },
   wurf(st, p, ev, K) {
     const S = st.iw, bier = p.thing === 'bier', nah = st.enemies
@@ -93,7 +103,7 @@ function bar(st, S, n, ev, K) {
 }
 
 // ---------- Karte ----------
-const liege = (tuch, lage, name, say) => ({ art: A(`tuch-${tuch}-${lage}`), fertig: A(`tuch-wir-${lage}`), name, ms: 2600, quiet: true, goal: true, needs: 'eigen', gives: 'fremd', done: 'Getauscht!', say });
+const liege = (tuch, lage, name, say) => ({ art: A(`tuch-${tuch}-${lage}`), fertig: A(`tuch-wir-${lage}`), name, ms: 2200, quiet: true, goal: true, needs: 'eigen', gives: 'fremd', done: 'Getauscht!', say });
 const ENG = 'Liege der Engländer', RUB = 'Liege der Rubberts', KRA = 'Liege von Krämers';
 
 // bar: k = kommt nur mit, wenn mindestens k Rüther dabei sind
@@ -101,8 +111,8 @@ const BARLEUTE = [1, 2, 3].map(k => ({ type: 'iw-tuchtrupp', at: [50 + k, 117], 
 
 export const liegenkrieg = buehne('out', {
   ...BASIS, id: 'iw-liegenkrieg', name: 'Liegen-Krieg', place: 'Pool Palace', life: OUT.life, labels: [[58.9, 108.2, 'Stammplatz'], [47.6, 118.4, 'Bossa']],
-  timeMs: 300_000, nachlegen: 68_000, regie,
-  objective: { type: 'do', label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
+  timeMs: 240_000, nachlegen: 90_000, regie: ansage(regie, zeigt),
+  objective: { type: 'do', min: MEHRHEIT, label: `Liegen halten, ${MEHRHEIT} reichen`, art: A('tuch-wir-a') },
   texts: {
     success: 'Der Poolboy zählt zweimal und schreibt „Rüther“ auf sein Klemmbrett. Die Engländer sagen „fair play“ und bestellen eine Runde. Mutter Rubbert sagt, das Handtuch lag da zuerst. Hildegard liegt schon. Ab jetzt steht sie dafür um fünf auf.',
     fail: 'Der Pool gehört den anderen.',
@@ -137,7 +147,7 @@ export const liegenkrieg = buehne('out', {
     enemies: [
       { type: 'iw-tuchtrupp', at: [49, 94], dir: 0, resets: 'ef', confiscate: true, talks: 4000, patrol: [[49, 95, 5000, 90], [55, 91, 2500, 0], [58, 93, 5000, 180], [62, 93, 2500, 90]] },
       { type: 'iw-tuchtrupp', at: [41, 101], dir: 90, resets: 'ef', confiscate: true, talks: 4000, patrol: [[41, 101, 5000, 0], [42, 107, 4000, 0], [47, 112, 5000, 0], [42, 109, 2500, 180]] },
-      { type: 'iw-tuchtrupp', at: [48, 113], dir: 0, resets: 'ef', confiscate: true, talks: 4000, ab: 150_000, abText: 'Halbzeit. Aus den Zimmern kommt frischer Handtuchtrupp.', fest: true, patrol: [[52, 115, 1500, 0], [48, 113, 5000, 90], [43, 107, 5000, 0], [41, 101, 3000, 90]] },
+      { type: 'iw-tuchtrupp', at: [48, 113], dir: 0, resets: 'ef', confiscate: true, talks: 4000, ab: 120_000, abText: 'Halbzeit. Aus den Zimmern kommt frischer Handtuchtrupp.', fest: true, patrol: [[52, 115, 1500, 0], [48, 113, 5000, 90], [43, 107, 5000, 0], [41, 101, 3000, 90]] },
       { type: 'mutter-rubbert', at: [58, 106], dir: 0, resets: 'rs', confiscate: true, talks: 4500, patrol: [[59, 105, 5000, 0], [56, 107, 4500, 0], [56, 110, 5000, 180], [60, 107, 3000, 270]] },
       { type: 'vater-rubbert', at: [55, 111], dir: 180, blocker: true, confiscate: true, talks: 5000, look: [180, 225] },
       { type: 'iw-poolboy', at: [62, 101], dir: 270, confiscate: true, talks: 4000, patrol: [[63, 101, 2500], [62, 95, 2500], [54, 91, 2500], [46, 95, 2500], [41, 103, 2500], [46, 95, 1000], [54, 91, 1000], [62, 95, 1000]] },
@@ -146,8 +156,8 @@ export const liegenkrieg = buehne('out', {
     ],
   }, {
     id: 'laenderspiel', name: 'Länderspiel', desc: 'An der Bossa läuft Fußball. Fällt ein Tor, schauen alle Engländer zur Bar und lassen ihre Handtücher Handtücher sein. Dafür haben Krämers zwei Liegen belegt, und Maita übersieht nichts, was geradeaus liegt.',
-    over: { nachlegen: 74_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
-      intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. In fünf Minuten zählt der Poolboy durch, und an der Bossa läuft Fußball.' },
+    over: { nachlegen: 110_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
+      intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. Der Poolboy zählt gleich durch, und an der Bossa läuft Fußball.' },
     patch: [[50, 96, '.'], [49, 94, 'e'], [57, 92, 'm'], [60, 104, '.'], [64, 99, 'n'], [62, 98, '.'], [66, 97, 'w']],
     enemies: [
       { type: 'iw-tuchtrupp', at: [51, 93], dir: 180, resets: 'ef', confiscate: true, talks: 4000, takt: true, patrol: [[51, 95, 5000, 180], [47, 96, 3000, 0], [47, 92, 3000, 90]] },
