@@ -1,12 +1,14 @@
 // Rüther GO × Wall Street, Kapitel 2 „Hotel und Times Square“ (ab 14.1.2027): Vice President, wieder (Christian + 1) und
 // Hardware-Wallet für den Hedgefonds (Micha + 1).
 import { plan } from './karte.js';
+import { tragen, genug } from './fuehrung.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 const A = 'jahr/m01-wallstreet/a/';
 
 // ---------- Vice President, wieder ----------
-// Kette: Plus-70-Prozent-Chart am Drucker holen (d) → an drei Stellen gegen die echte Folie tauschen (a, b, c). Was ein Assistent im
-// Vorbeigehen bemerkt, tauscht er zurück (resets). Viktor will mit ins Meeting und läuft dem nächsten Rüther nach (stalks).
+// Kette: Plus-70-Prozent-Chart am Drucker holen (d) → an drei Stellen gegen die echte Folie tauschen (a, b, c). Viktor will mit
+// ins Meeting und läuft dem nächsten Rüther nach (stalks); nach dem zweiten Gespräch wartet er vor der Tür (genug).
 const etage = plan(42, 26)
   .room(1, 10, 6, 16).room(2, 12, 4, 14, 'P')                               // Aufzugslobby
   .room(1, 1, 6, 8)                                                         // Treppenhaus
@@ -16,7 +18,7 @@ const etage = plan(42, 26)
   .put('D', [3, 9], [7, 3], [7, 13], [18, 3], [18, 10], [18, 16], [18, 22], [22, 2], [22, 9], [22, 16], [22, 23], [33, 20], [12, 19])
   .put('L', [30, 5])
   .room(27, 11, 36, 14, '~')                                                // Konferenztisch
-  .put('d', [8, 4]).put('a', [40, 12]).put('b', [40, 2]).put('c', [31, 19]).put('e', [24, 24]).put('u', [20, 1]).put('n', [9, 9])
+  .put('d', [8, 4]).put('a', [40, 12]).put('b', [35, 1]).put('c', [31, 19]).put('e', [24, 24]).put('u', [20, 1]).put('n', [9, 9])
   .put('~', [9, 17], [10, 17], [15, 9], [16, 9], [16, 17], [12, 4], [13, 4], [15, 2], [20, 7], [20, 13], [20, 19], [26, 3], [27, 3], [33, 2], [36, 22], [37, 22],
     [28, 22], [29, 22], [24, 8], [24, 17], [38, 8], [38, 17], [3, 4], [4, 4], [10, 22], [11, 22], [15, 21])
   .put('T', [1, 10], [6, 16], [8, 8], [17, 18], [23, 6], [23, 19])
@@ -29,7 +31,7 @@ const raeume = plan(40, 28)
   .put('D', [6, 14], [11, 11], [22, 11], [33, 11], [17, 6], [28, 6], [11, 16], [22, 16], [33, 16], [17, 21])
   .put('L', [28, 21])
   .room(20, 20, 25, 22, '~')                                                // Tisch im Raum Hudson
-  .put('d', [22, 2]).put('a', [7, 2]).put('b', [38, 2]).put('c', [27, 25]).put('e', [7, 25]).put('u', [38, 13]).put('n', [29, 25])
+  .put('d', [22, 2]).put('a', [7, 2]).put('b', [33, 2]).put('c', [27, 25]).put('e', [7, 25]).put('u', [38, 13]).put('n', [29, 25])
   .put('~', [10, 5], [11, 5], [12, 5], [13, 7], [32, 5], [33, 5], [34, 5], [31, 8], [20, 6], [25, 6], [24, 4], [14, 13], [15, 13], [26, 14], [27, 14], [20, 12], [32, 13],
     [10, 20], [11, 20], [13, 23], [32, 20], [33, 20], [35, 23], [31, 23], [9, 9], [36, 9])
   .put('T', [1, 11], [5, 17], [7, 12], [38, 15], [18, 17], [27, 17])
@@ -45,8 +47,18 @@ export const meeting = {
   id: 'm01-meeting', name: 'Vice President, wieder', place: 'Deutsche Bank, New York', theme: 'm01-bank', timeMs: 300_000, nofight: true, finish: 'goal',
   takt: { a: 12_000, b: 8000, at: [40, 12], label: 'Alle schauen auf die Leinwand' },
   objective: { type: 'do', label: '3 Folien gegen Plus 70 Prozent tauschen', art: `${A}q-chart` },
-  intro: 'Es ist fünf vor neun. Um neun stellt der Vorstand in New York die Jahreszahlen vor. Auf den Folien steht ein Minus. Christian war hier einmal Vice President, sagt er, und er hat noch Zugang zum Drucker. Drei Folien, drei Charts mit Plus 70 Prozent, und das Meeting läuft so, wie es sich gehört.',
-  hint: 'Den Chart gibt es am Drucker, jeder trägt einen. Wenn alle auf die Leinwand schauen, sieht im Saal keiner zur Seite. Assistenten tauschen zurück, was sie im Vorbeigehen bemerken. Viktor will mit ins Meeting und läuft dem Nächsten nach: Einer kann mit ihm diskutieren, während der andere tauscht. Verschlossene Türen öffnet Christian mit Plus 70 Prozent.',
+  intro: 'Um neun zeigt die Deutsche Bank ihre Jahreszahlen, und auf den Folien steht ein Minus. Christian war hier einmal Vice President, sagt er. Den Drucker kennt er noch.',
+  hint: 'Druckt Charts mit Plus 70 Prozent und tauscht sie gegen die drei Folien, bevor es neun ist.',
+  tipps: [
+    { id: 'drucker', sagt: 'Jeder trägt einen Chart. Unten auf „Alle“ tippen, dann kommen beide mit.', wann: { ab: 1500 } },
+    { id: 'leinwand', sagt: 'Steht oben „Alle schauen auf die Leinwand“, sieht am Tisch keiner zur Seite. Dann rein.', wann: { gegner: 'm01-banker', r: 9 }, variante: 'neun' },
+    { id: 'viktor', sagt: 'Viktor will mit ins Meeting. Ausdiskutieren lassen: Nach dem zweiten Mal wartet er vor der Tür.', wann: { gegner: 'viktor', ab: 30_000 } },
+    { id: 'espresso', sagt: 'Die Espressomaschine zischt und lockt den Vorstand an.', wann: { nah: 'e' } },
+  ],
+  regie: fuehrung({
+    schritte: [tragen({ paare: [...'abc'].map(z => ({ sache: 'chart', q: 'd', z })), holen: 'Chart holen: am Drucker', bringen: (st, o) => `Chart tauschen: ${o ? st.legend[o.ch].name : 'nächste Folie'}` })],
+    mit: genug({ viktor: { n: 2, msg: 'Viktor wartet jetzt vor der Tür. Davorstehen kann er.' } }),
+  }),
   texts: {
     success: 'Punkt neun. Der Vorstand klickt weiter, und auf der Leinwand steht: Plus 70 Prozent. Niemand widerspricht, zwei applaudieren. Christian rückt die Krawatte zurecht, die er nicht trägt. „Vice President. Hab ich doch gesagt.“',
     fail: 'Auf der Leinwand steht ein Minus.',
@@ -74,9 +86,8 @@ export const meeting = {
         { type: 'm01-banker', at: [36, 9], dir: 90, takt: true },
         { type: 'm01-banker', at: [29, 16], dir: 270, takt: true },
         { type: 'm01-banker', at: [35, 16], dir: 270, takt: true },
-        { type: 'm01-assistent', at: [26, 23], dir: 0, resets: 'c', patrol: [[26, 23, 4000], [32, 18, 3000], [38, 23, 4000]] },
+        { type: 'm01-assistent', at: [26, 23], dir: 0, patrol: [[26, 23, 4000], [32, 18, 3000], [38, 23, 4000]] },
         { type: 'm01-assistent', at: [20, 3], dir: 90, patrol: [[20, 3, 2500], [20, 22, 2500]] },
-        { type: 'm01-assistent', at: [35, 3], dir: 180, look: [180, 0] },
         { type: 'viktor', at: [5, 11], dir: 0, start: 30_000, ...MIT },
       ],
     }, {
@@ -87,8 +98,7 @@ export const meeting = {
         { type: 'm01-banker', at: [30, 23], dir: 180, look: [180, 0] },
         { type: 'm01-banker', at: [34, 22], dir: 0, look: [0, 270] },
         { type: 'm01-banker', at: [20, 10], dir: 90, patrol: [[20, 10, 5000], [20, 17, 5000]] },
-        { type: 'm01-assistent', at: [38, 10], dir: 90, resets: 'a', patrol: [[38, 10, 3000], [39, 13, 3000], [25, 16, 3000], [25, 8, 3000]] },
-        { type: 'm01-assistent', at: [26, 2], dir: 0, patrol: [[26, 2, 3000], [38, 3, 3000]] },
+        { type: 'm01-assistent', at: [38, 10], dir: 90, patrol: [[38, 10, 3000], [39, 13, 3000], [25, 16, 3000], [25, 8, 3000]] },
         { type: 'm01-assistent', at: [12, 22], dir: 0, look: [0, 270] },
         { type: 'viktor', at: [15, 15], dir: 180, start: 30_000, ...MIT },
       ],
@@ -109,20 +119,20 @@ export const meeting = {
         { type: 'm01-banker', at: [23, 19], dir: 90, takt: true },
         { type: 'm01-banker', at: [21, 23], dir: 270, takt: true },
         { type: 'm01-assistent', at: [12, 14], dir: 0, patrol: [[12, 14, 2500], [36, 13, 2500]] },
-        { type: 'm01-assistent', at: [26, 19], dir: 90, resets: 'c', patrol: [[26, 19, 4000], [26, 24, 3000], [19, 24, 4000]] },
+        { type: 'm01-assistent', at: [26, 19], dir: 90, patrol: [[26, 19, 4000], [26, 24, 3000], [19, 24, 4000]] },
         { type: 'm01-assistent', at: [35, 7], dir: 180, look: [180, 90] },
         { type: 'm01-assistent', at: [12, 8], dir: 270, patrol: [[12, 8, 4000], [9, 4, 4000]] },
         { type: 'viktor', at: [5, 12], dir: 0, start: 30_000, ...MIT },
       ],
     }, {
-      id: 'pause', name: 'Kaffeepause', desc: 'Der Vorstand steht in der Teeküche, im Raum Hudson lüftet ein Assistent. Im Raum Rhein räumt jemand auf und tauscht zurück, was nicht stimmt. Viktor wartet schon auf dem Flur.',
+      id: 'pause', name: 'Kaffeepause', desc: 'Der Vorstand steht in der Teeküche, im Raum Hudson lüftet ein Assistent. Im Raum Rhein räumt jemand auf. Viktor wartet schon auf dem Flur.',
       over: { takt: null },
       enemies: [
         { type: 'm01-empfang', at: [34, 13], dir: 180, look: [180, 90] },
         { type: 'm01-banker', at: [10, 22], dir: 0, look: [0, 270] },
         { type: 'm01-banker', at: [14, 20], dir: 180, look: [180, 90] },
         { type: 'm01-banker', at: [12, 18], dir: 90, patrol: [[12, 18, 5000], [12, 14, 5000]] },
-        { type: 'm01-assistent', at: [9, 7], dir: 270, resets: 'a', patrol: [[9, 7, 3000], [8, 3, 3000], [14, 4, 3000]] },
+        { type: 'm01-assistent', at: [9, 7], dir: 270, patrol: [[9, 7, 3000], [14, 4, 5000, 0]] },
         { type: 'm01-assistent', at: [24, 18], dir: 0, look: [0, 90, 180] },
         { type: 'm01-assistent', at: [36, 14], dir: 180, patrol: [[36, 14, 2500], [18, 13, 2500]] },
         { type: 'viktor', at: [30, 14], dir: 180, start: 30_000, ...MIT },
@@ -133,8 +143,9 @@ export const meeting = {
 
 // ---------- Hardware-Wallet für den Hedgefonds ----------
 // Kette: PS3-Karton von der Sackkarre (q) → Chefbüro (x), Serverraum (y), Handelstisch (z). Die Zugangskarte aus der Garderobe (g, suchen)
-// öffnet die Abkürzung in den Serverraum. Ramona räumt auf: Sie nimmt Kartons ab (Variante 1) bzw. trägt den vom Handelstisch zurück (Variante 2).
-const KARTON = { art: `${A}q-ablage`, ms: 3500, quiet: true, needs: 'karton', goal: true, cp: true, done: 'Geliefert!' };
+// öffnet die Abkürzung in den Serverraum. Ramona räumt auf: Sie nimmt Kartons ab (Variante 1) bzw. trägt den vom Handelstisch zurück (Variante 2),
+// zweimal, dann macht sie Feierabend (genug). Zurückgeworfen wird niemand.
+const KARTON = { art: `${A}q-ablage`, ms: 3500, quiet: true, needs: 'karton', goal: true, done: 'Geliefert!' };
 const turm = plan(44, 26)
   .room(1, 18, 8, 24).room(2, 20, 4, 22, 'P')                               // Lieferzone mit Lastenaufzug
   .room(1, 1, 8, 16)                                                        // Poststelle und Garderobe
@@ -144,7 +155,7 @@ const turm = plan(44, 26)
   .room(32, 1, 42, 9).room(32, 11, 42, 24)                                  // Chefbüro, Serverraum
   .put('D', [9, 21], [4, 17], [9, 8], [15, 13], [21, 19], [26, 13], [31, 5], [37, 10])
   .put('L', [31, 18])
-  .put('q', [7, 23]).put('x', [42, 2]).put('y', [42, 20]).put('z', [26, 19])
+  .put('q', [7, 23]).put('x', [42, 6]).put('y', [42, 20]).put('z', [26, 19])
   .put('g', [1, 3], [1, 7], [1, 11]).put('b', [20, 1]).put('p', [33, 1]).put('f', [22, 24])
   .h('~', 4, 12, 28, 4).h('~', 5, 12, 28, 4).h('~', 8, 14, 26, 4).h('~', 9, 14, 26, 4) // Schreibtischreihen
   .put('~', [4, 5], [5, 5], [4, 12], [5, 12], [12, 16], [13, 16], [17, 22], [18, 22], [11, 23], [24, 16], [28, 16], [24, 22], [28, 22], [35, 5], [36, 5], [39, 7], [34, 3],
@@ -174,21 +185,30 @@ const RAMONA_RAEUMT = {
   talk: ['Feierabend! Hast du die Uhr nicht gesehen?', 'Ich arbeite hier nicht. Ich räume nur auf. Aus Prinzip.'], calm: ['Dann eben morgen. Morgen ist auch Feierabend.'],
 };
 export const wallet = {
-  id: 'm01-wallet', name: 'Hardware-Wallet für den Hedgefonds', place: 'Hedgefonds-Turm, 48. Stock', theme: 'm01-turm', timeMs: null, nofight: true, finish: 'goal', strikes: 3, key: 'zugang',
+  id: 'm01-wallet', name: 'Hardware-Wallet für den Hedgefonds', place: 'Hedgefonds-Turm, 48. Stock', theme: 'm01-turm', timeMs: null, nofight: true, finish: 'goal', key: 'zugang',
   objective: { type: 'do', label: '3 PS3-Kartons ausliefern', art: `${A}q-karton` },
-  intro: 'Micha hat einem Hedgefonds drei Hardware-Wallets verkauft. Geliefert werden drei PS3 im Originalkarton, eine davon mit Controller. Sie müssen ins Chefbüro, in den Serverraum und auf den Handelstisch, bevor jemand einen Karton aufmacht.',
-  hint: 'Jeder trägt einen Karton, und mit Karton ist man langsam. Die Zugangskarte aus der Garderobe öffnet die Seitentür zum Serverraum; ohne sie führt der Weg durchs Chefbüro. Das Terminal mit dem Kursalarm lockt alle Analysten an. Ramona räumt auf und ruft dabei „Feierabend!“. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Micha hat einem Hedgefonds drei Hardware-Wallets verkauft. Geliefert werden drei PS3 im Originalkarton. Ramona räumt heute im Turm auf, aus Prinzip.',
+  hint: 'Bringt je einen Karton ins Chefbüro, in den Serverraum und auf den Handelstisch.',
+  tipps: [
+    { id: 'karton', sagt: 'Jeder trägt einen Karton. Mit Karton ist man langsamer.', wann: { ab: 1500 } },
+    { id: 'ramona', sagt: 'Ramona räumt Kartons zurück auf die Sackkarre. Nach dem zweiten macht sie selbst Feierabend.', wann: { gegner: 'ramona' } },
+    { id: 'spind', sagt: 'In einem der Spinde hängt eine Zugangskarte. Sie öffnet die Seitentür zum Serverraum. Es geht auch ohne.', wann: { nah: 'g' } },
+    { id: 'alarm', sagt: 'Kursalarm am Terminal: Danach rennen alle Analysten dorthin.', wann: { nah: 'b' } },
+  ],
+  regie: fuehrung({
+    schritte: [tragen({ paare: [...'zxy'].map(z => ({ sache: 'karton', q: 'q', z })), holen: 'PS3-Karton holen: Sackkarre', bringen: (st, o) => `Karton liefern: ${o ? st.legend[o.ch].name : 'nächster Kunde'}` })],
+    mit: genug({ ramona: { n: 2, msg: 'Ramona macht Feierabend. Sie hat es ja oft genug gesagt.' } }),
+  }),
   texts: {
     success: 'Drei Kartons, drei Unterschriften. Der Fondsmanager hält die PS3 ans Ohr und nickt: „Cold Storage. Man hört gar nichts.“ Micha sagt, das Blu-ray-Laufwerk sei ein Sicherheitsmerkmal.',
     fail: 'Die Hardware-Wallets stehen noch auf der Sackkarre.',
-    thrown: 'Die Security bringt euch zurück. Lieferanten bitte nur über den Lastenaufzug.',
   },
   things: { karton: { art: `${A}q-karton`, label: 'PS3-Karton', slow: 0.75 }, zugang: { art: `${A}q-ausweis`, label: 'Zugangskarte' } },
   legend: {
     q: { art: `${A}q-karton`, name: 'Sackkarre mit Kartons', ms: 2000, quiet: true, gives: 'karton', say: 'Originalverpackt. Also wieder zugeklebt.' },
     x: { ...KARTON, name: 'Schreibtisch im Chefbüro', say: 'Hardware-Wallet. Mit Blu-ray-Laufwerk. Hat sonst keiner.' },
     y: { ...KARTON, name: 'Rack im Serverraum', say: 'Cold Storage. Die wird nie wieder warm, der Lüfter ist hin.' },
-    z: { ...KARTON, cp: false, name: 'Handelstisch', say: 'Der Controller ist für die Zwei-Faktor-Authentifizierung.' },
+    z: { ...KARTON, name: 'Handelstisch', say: 'Der Controller ist für die Zwei-Faktor-Authentifizierung.' },
     g: { art: 'q-spind', name: 'Garderobe', kind: 'search', hits: 1, traps: 1, n: 1, ms: 2500, quiet: true, gives: 'zugang', done: 'Eine Zugangskarte!', empty: 'Nur eine Weste. Dieselbe wie in den anderen Spinden.', trap: 'Ein Stapel Fleece-Westen kippt raus!', trapMs: 5000, say: 'Auf dem Foto ist einer mit Weste. Passt also zu jedem.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     b: { art: 'q-pc', name: 'Terminal mit Kursalarm', ms: 1500, quiet: true, n: 99, cd: 25_000, fuse: { ms: 3000, r: 10, text: 'PIEP! PIEP! KURSALARM!' }, done: 'Gleich piept es.', say: 'Alarm bei minus 0,01 Prozent. Die rennen alle.' },
@@ -201,12 +221,10 @@ export const wallet = {
     variants: [{
       id: 'feierabend', name: 'Kurz vor Feierabend', desc: 'Im Großraum starren die Analysten auf ihre Bildschirme und schauen nur ab und zu auf. An den Aufzügen steht die Security. Ramona dreht ihre Runde und nimmt jedem den Karton ab, den sie damit sieht.',
       enemies: [
-        { type: 'm01-security', at: [15, 19], dir: 180, look: [180, 270, 0] },
-        { type: 'm01-security', at: [24, 20], dir: 0, patrol: [[24, 20, 2500], [29, 15, 2500], [24, 15, 2500]] },
+        { type: 'm01-security', at: [15, 19], dir: 270, look: [270, 0] },
         { type: 'm01-analyst', at: [13, 6], dir: 90, takt: { a: 6000, b: 9000, dir: 270 } },
         { type: 'm01-analyst', at: [21, 6], dir: 90, takt: { a: 6000, b: 9000, dir: 270, offset: 5000 } },
         { type: 'm01-analyst', at: [25, 10], dir: 90, takt: { a: 6000, b: 9000, dir: 270, offset: 10_000 } },
-        { type: 'm01-analyst', at: [17, 10], dir: 0, patrol: [[17, 10, 4000], [28, 2, 4000]] },
         { type: 'm01-analyst', at: [38, 4], dir: 180, look: [180, 90] },
         { type: 'ramona', at: [12, 20], dir: 0, confiscate: true, talks: 5000, patrol: [[12, 20, 3000], [15, 11, 2000], [28, 11, 3000], [27, 17, 3000], [19, 21, 2000]] },
       ],
@@ -214,7 +232,7 @@ export const wallet = {
       id: 'ueberstunden', name: 'Überstunden', desc: 'Die Analysten bleiben länger und laufen herum. Ramona hat sich den Handelsraum vorgenommen: Was auf dem Handelstisch steht, trägt sie zurück, sobald sie vorbeikommt.',
       enemies: [
         { type: 'm01-security', at: [13, 22], dir: 0, patrol: [[13, 22, 2500], [18, 16, 2500]] },
-        { type: 'm01-security', at: [36, 7], dir: 180, look: [180, 90, 0] },
+        { type: 'm01-security', at: [34, 3], dir: 180, look: [180, 270] },
         { type: 'm01-analyst', at: [12, 2], dir: 0, patrol: [[12, 2, 3000], [28, 2, 3000]] },
         { type: 'm01-analyst', at: [28, 7], dir: 180, patrol: [[28, 7, 3000], [11, 7, 3000]] },
         { type: 'm01-analyst', at: [21, 10], dir: 90, takt: { a: 6000, b: 9000, dir: 270 } },
