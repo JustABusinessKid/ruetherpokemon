@@ -20,7 +20,7 @@ const CLOSER = new Set(['iw-closer', 'iw-einlass']), RUHIG = new Set(['patrol', 
 const ZEIT = { 1: 2.4, 2: 1.4 }; // allein oder zu zweit läuft die Uhr der Unterschriften langsamer
 export const LEUTE = 12, LOCKER = 9, MEGA = 7, KOEDER = 7;
 const BUEHNE = [[5, 5, 5000, 90], [11, 5, 5000, 90]], KAMERA = { a: 7000, b: 5500, dir: 270 }, M_TEMPO = 2, KETTE = 2.8;
-const AN = 2.3, AB = 5.5, GEDULD = 2500, BERATEN = 5000, GREIF = 800;
+const AN = 2.3, AB = 7, GEDULD = 4000, BERATEN = 5000, GREIF = 800;
 const imSaal = (x, y) => x < 16 && y < 15; // wer auf der Türschwelle steht (Reihe 13 und 14), ist drin
 export const gefolgeVon = (st, u) => st.enemies.filter(e => e.fg?.chef === u.i && !e.fg.da);
 // Freie Plätze: zwischen und neben den Stuhlblöcken, von vorn nach hinten
@@ -49,7 +49,7 @@ const zeigt = st => {
   if (S.zieht) {
     const [u] = nah(st, m, st.units.filter(x => !x.held)), rest = leute.filter(e => e.fg.chef !== 'moshe');
     if (!u) return { text: 'Moshe lässt unterschreiben' };
-    if (!rest.length || leute.length - rest.length + st.brought >= LEUTE) return { text: 'Moshe weglocken: zurück in den Saal', zu: [{ ...SAAL, wer: u.i }] };
+    if (!rest.length || leute.length - rest.length + st.brought >= LEUTE) return { text: leute.length ? 'Moshe bringt sie rein: Platz machen' : 'Kurz warten: Gleich hält ein Reisebus', zu: [{ ...SAAL, wer: u.i }] };
     return { text: 'Vor Moshe herlaufen: zu den Urlaubern', zu: nah(st, u, rest).slice(0, 1).map(e => ({ x: Math.floor(e.x), y: 16, wer: u.i, art: A('gast') })) };
   }
   for (const u of frei.length ? frei : [st.units[st.regie.wer]]) { const w = fuer(st, u, leute); if (w) return w; }
@@ -93,12 +93,15 @@ const regie = {
       else if (!jagt && F.chef === 'moshe') F.chef = null;
       if (F.bis) { // wird gerade beraten
         if (st.time < F.bis) { K.turnTo(e, K.angTo(e, F.bei), dt * 2); continue; }
-        F.bis = 0; F.chef = null; sagt(ev, e, K.line(st, e, 'heim'));
+        F.bis = 0; F.weg = 0; // fertig beraten: läuft der Gruppe wieder nach
       }
       const brauch = GEFOLGE[e.type], taugt = u => !u.down && (!brauch || u.thing === brauch);
       if (F.chef == null) {
         const u = !jagt && st.units.filter(x => taugt(x) && K.dist(x, e) <= AN + (brauch ? 1 : 0)).sort((a, b) => K.dist(a, e) - K.dist(b, e))[0];
-        if (u) { F.chef = u.i; F.weg = 0; S.reihe.push(e); sagt(ev, e, K.line(st, e, 'mit')); }
+        if (u) { // einer kommt mit, also kommt die ganze Gruppe mit
+          for (const x of leute) if (x === e || (x.type === e.type && x.fg.chef == null && !x.fg.da && !x.fg.bis && x.state === 'folgt' && K.dist(x, e) < 6)) { Object.assign(x.fg, { chef: u.i, weg: 0 }); S.reihe.push(x); }
+          sagt(ev, e, K.line(st, e, 'mit'));
+        }
         else { if (Math.floor(e.x) !== F.heim.x || Math.floor(e.y) !== F.heim.y) geh(F.heim.x, F.heim.y); continue; }
       }
       const u = F.chef === 'moshe' ? moshe : st.units[F.chef], zug = S.reihe.filter(x => x.fg.chef === F.chef && !x.fg.bis), vorn = zug[zug.indexOf(e) - 1] || u, w = K.dist(e, vorn);
@@ -134,13 +137,19 @@ function mosheZieht(st, S, m, dt, ev, K) {
   if (!S.zieht) {
     S.zieht = true; S.wo = 0; S.ruft = 0; S.hat = {}; m.calmUntil = st.time + 3500; // erst das Megafon suchen, niemand steht sofort in der Falle
     m.opt.takt = null; m.away = false;
-    melde(ev, 'Nur noch drei Plätze: Moshe sucht jetzt selbst. Lauft vor ihm her, an den Leuten vorbei, zurück in den Saal!');
+    melde(ev, 'Nur noch drei Plätze: Moshe sucht jetzt selbst. Lauft vor ihm her, an den Leuten vorbei. Den Rest macht er selbst!');
     for (const e of st.enemies) if (e.fg && !e.fg.da && e.fg.chef != null) { Object.assign(e.fg, { chef: null, weg: 0, bis: 0, heim: { x: Math.floor(e.x), y: Math.floor(e.y) } }); e.path = []; }
     S.reihe = [];
     sagt(ev, m, 'Drei noch! Sie da! Sie sehen aus wie Nummer zehn!');
   }
   if (m.state === 'patrol' || RUHIG.has(m.state)) Object.assign(m, { state: 'zieht', path: [], goal: null, suspicion: 0 });
   if (m.state !== 'zieht' || m.calmUntil > st.time) return m.state !== 'ko';
+  const offen = st.enemies.filter(e => e.fg && !e.gone && !e.fg.da), kette = offen.filter(e => e.fg.chef === 'moshe').length;
+  if (kette && (kette === offen.length || kette + st.brought >= LEUTE)) { // es reicht, oder alle hängen an ihm: Den Rest des Wegs geht er von selbst
+    if (st.time >= S.wo) { S.wo = st.time + 500; m.path = K.pathTo(st, m, 8, 8, 1) || []; }
+    if (m.path.length) K.walk(m, M_TEMPO, dt);
+    return true;
+  }
   const u = st.units.filter(x => !x.down && !x.held && !(x.immuneUntil > st.time) && K.dist(x, m) <= KOEDER)
     .sort((a, b) => (S.hat[a.i] > st.time) - (S.hat[b.i] > st.time) || K.dist(a, m) - K.dist(b, m))[0]; // wer gerade unterschrieben hat, ist als Letzter wieder dran
   if (st.time >= S.ruft) { S.ruft = st.time + 5000; sagt(ev, m, K.line(st, m, u ? 'zieht' : 'wartet')); }
@@ -163,7 +172,7 @@ const STIFTE = { art: A('stifte'), ms: 3500, quiet: true, oven: true, n: 1, done
 export const masterclass = buehne('kongress', {
   ...BASIS, id: 'iw-masterclass', name: 'Masterclass Ibiza', place: 'Kongresszentrum, Saal Es Vedrà', timeMs: null, ohneUhr: 'Uhr läuft', caughtMs: 4500, regie: ansage(regie, zeigt),
   labels: [[9, 14.9, 'Saal Es Vedrà: hier rein'], [18.9, 11.9, 'Sa Conillera'], [23.9, 11.9, 'Tagomago'], [28.9, 11.9, "S'Espalmador"], [37.5, 3.6, 'Formentera']],
-  oven: { ms: 400_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
+  oven: { ms: 330_000, add: 45_000, did: 'Ohne Stift keine Unterschrift!', labels: ['Unterschriften: noch keine', 'Unterschriften: die ersten', 'Unterschriften: fast alle', 'Unterschriften: letzte Seite!'] },
   objective: { type: 'bring', thing: 'gast', n: LEUTE + 1, label: 'Saal füllen, dann ans Pult', art: A('gast') },
   texts: {
     success: '„Liebe Teilnehmer: Das Mittagessen ist da, und es geht auf Moshe.“ Zwölf Leute stehen auf, dann der ganze Saal. Der Kegelclub fragt nach der Bahn, die Damen wickeln den Kuchen in die Verträge, die Engländer singen. Moshe steht vor leeren Stühlen und zählt. Es sind wieder zwölf Plätze frei. Die Anzeige läuft weiter: „Nächste Masterclass im September.“',

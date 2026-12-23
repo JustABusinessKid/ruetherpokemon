@@ -40,7 +40,7 @@ function bot(st) {
         if (x.held) continue;
         if (x.thing) { cmds.push({ type: 'throw', unit: x.i, to: { x: x.x, y: x.y } }); continue; }
         if (x !== u) { if (d(x, m) < 9) cmds.push({ type: 'move', unit: x.i, to: { x: x.x < 20 ? 3 : 41, y: 17 } }); continue; }
-        const w = d(x, m), ziel = kette + st.brought >= LEUTE || !rest.length ? (x.x < 9 && x.y < 8 ? (m.y > 12 ? { x: 3, y: 9 } : { x: 13, y: 9 }) : { x: 8, y: 6 }) : rest.filter(e => e.fg.chef !== 'moshe').map(e => ({ x: Math.floor(e.fg.heim.x), y: 16 })).sort((a, b) => Math.abs(a.x - x.x) - Math.abs(b.x - x.x))[0];
+        const w = d(x, m), ziel = kette + st.brought >= LEUTE || !rest.length ? (x.x < 9 && x.y < 8 ? (m.y > 12 ? { x: 3, y: 9 } : { x: 13, y: 9 }) : { x: 8, y: 6 }) : rest.filter(e => e.fg.chef !== 'moshe').map(e => ({ x: Math.floor(e.fg.heim.x), y: 16 })).sort((a, b) => Math.abs(a.x - x.x) - Math.abs(b.x - x.x))[0] || { x: 8, y: 6 };
         if (w > 5.5) cmds.push({ type: 'move', unit: x.i, to: { x: m.x, y: m.y } });
         else if (w > 4) cmds.push({ type: 'stop', unit: x.i });
         else if (Math.hypot(x.x - ziel.x - 0.5, x.y - ziel.y - 0.5) < 1) cmds.push({ type: 'move', unit: x.i, to: { x: x.x + (m.x < x.x ? 4 : -4), y: 16 } });
@@ -96,7 +96,7 @@ const ohneWachen = st => { for (const e of st.enemies) if (!(e.type in GEFOLGE))
 const typ = (st, t) => st.enemies.filter(e => e.type === t && !e.gone);
 
 test('Masterclass: ohne Publikum haben am Ende alle unterschrieben, Kugelschreiber bringen Zeit', () => {
-  const st = los(0); lauf(st, 410_000); assert.deepEqual([st.result, st.reason], ['fail', 'burnt']);
+  const st = los(0); lauf(st, 340_000); assert.deepEqual([st.result, st.reason], ['fail', 'burnt']);
   const b = los(0), s = obj(b, 's')[0]; lauf(b, 100_000); const vor = b.oven.until; b.units[0].immuneUntil = 1e9;
   stell(b.units[0], 4, 16); lauf(b, 4000, [{ type: 'interact', unit: 0, obj: s.id }]); assert.equal(b.oven.until - vor, 45_000);
 });

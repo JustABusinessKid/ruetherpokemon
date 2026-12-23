@@ -124,7 +124,7 @@ export const BRIEFING = {
       R('ablenken', 'Geworfener Kuchen lockt den nächsten Closer weg. Der Gong am Buffet alle.', { nah: 'gk', r: 4 }),
       R('uhr', 'Oben läuft die Uhr der Unterschriften. Wer Kugelschreiber einsteckt, kauft Zeit.', { nah: 'stu', r: 5 }),
       R('uhr2', 'Die Uhr der Unterschriften ist halb um. Kugelschreiber einstecken bringt Zeit.', { wenn: st => st.oven && (st.oven.until - st.time) / st.oven.ms < 0.5 }),
-      R('moshe', 'Moshe zieht jetzt selbst los und folgt dem nächsten Rüther. Lauft vor ihm her, an den Leuten vorbei und zurück in den Saal. Er bringt sie mit.', { wenn: st => st.iw?.zieht }),
+      R('moshe', 'Moshe zieht jetzt selbst los und folgt dem nächsten Rüther. Lauft vor ihm her, an den Leuten vorbei. Hat er genug, bringt er sie selbst rein.', { wenn: st => st.iw?.zieht }),
       R('pult', 'Zwölf sitzen. Einer ans Pult, sobald Moshe zur Leinwand schaut.', { wenn: st => st.iw?.voll }),
     ] },
   'iw-strandverkauf': {
