@@ -103,7 +103,7 @@ Suchgruppe und Ziele mit `n` > 1. Die Teller-Führung (`tellerSchritt`) steht in
    Baum `art/q-tree.png` gezeichnet. Neu: `mission.fire.art` nennt das Bild (hier der Nubbel). Ohne Angabe wie bisher.
    Test: `test/jahr/m02-alaaf-a-durchlauf.test.mjs` „Nubbelverbrennung …“ (prüft die Daten und die Stelle im Quelltext; gezeichnet
    wird im Browser).
-3. **`js/quest/view.js`**, `pick()`, Zeilen 375–381, dazu `imWeg(u)` und `zeigt(o)` in den Schleifen direkt darunter. Grund: Standen mehrere
+3. **`js/quest/view.js`**, `pick()`, Zeilen 375–380, dazu `imWeg(u)` und `zeigt(o)` in den Schleifen direkt darunter. Grund: Standen mehrere
    Rüther vor dem Ziel, das die Führung zeigt, wählte jeder Tipp aufs Ziel nur einen von ihnen, der Gemeinte lief nie los (Browser:
    Tisch im Küstenbengel und Kurkonzert blieben so hängen). Neu: Das gezeigte Objekt geht vor wie eine Tür; auf einer Ladefläche fängt
    kein anderer Rüther den Tipp ab, solange der Gemeinte gewählt ist. Gilt in allen Monaten mit Führung, ohne Führung bleibt alles gleich.
