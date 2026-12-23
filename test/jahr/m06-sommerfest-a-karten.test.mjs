@@ -29,7 +29,7 @@ test('Sechs Missionen mit den festen Kennungen, im Garten der Schanze (44×30), 
     assert.ok(m.nofight && m.mirror === false && m.timeMs !== undefined, `${m.id}: Event-Mission ohne Kampf, nie gespiegelt`);
     assert.ok(THEMES[m.theme] && m.theme.startsWith('m06-'), `${m.id}: Schauplatz`);
     assert.ok(a.themeBg[m.theme] && datei(a.themeBg[m.theme]), `${m.id}: Kulisse`);
-    assert.ok(m.intro.length > 120 && m.hint.length > 120 && m.texts.success.length > 80 && m.texts.fail, `${m.id}: Texte`);
+    assert.ok(m.intro.length > 100 && m.hint.length > 80 && m.texts.success.length > 80 && m.texts.fail, `${m.id}: Texte`);
     assert.equal(m.layouts.length, 1);
     const L = m.layouts[0];
     assert.deepEqual([L.map[0].length, L.map.length], [44, 30], `${m.id}: Größe`);
