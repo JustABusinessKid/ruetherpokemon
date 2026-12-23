@@ -24,10 +24,8 @@ export const holBring = (quelle, sache, ziel, auf = (st, o) => !o.done) => st =>
   const offen = stellen(st, ziel).filter(o => auf(st, o)), traegt = st.units.filter(u => u.thing === sache).length, q = stellen(st, quelle).filter(o => !o.done);
   return st.units.flatMap(u => (u.thing === sache ? offen : [...offen.filter(o => o.free), ...(!u.thing && offen.filter(o => !o.free).length > traegt ? q : [])]).map(o => ({ ...o, wer: u.i })));
 };
-// Wer gerade nichts zu tun hat (sonst alle): Im Team zeigt die Führung zuerst denen etwas
-export const bereit = st => { const l = st.units.filter(u => !u.busy && !u.intent && !u.path.length && !u.held); return l.length ? l : st.units; };
-// Stellen, um die sich noch keiner kümmert (sonst alle)
-export const unvergeben = (st, l) => { const o = l.filter(x => !st.units.some(u => (u.intent?.obj ?? u.busy?.obj) === x.id)); return o.length ? o : l; };
+// Wem die Führung im Team etwas zeigt: Wer etwas trägt, bringt es erst weg. So springt die Spur nicht zwischen den Rüthern hin und her.
+export const traeger = us => { const l = us.filter(u => u.thing); return l.length ? l : us; };
 // Sitzt gerade ein Dauerparker (blocker) auf dieser Stelle?
 export const besetzt = (st, o) => st.enemies.some(e => e.opt.blocker && !e.gone && e.state !== 'ko' && Math.hypot(e.x - o.x - 0.5, e.y - o.y - 0.5) <= 1.6);
 // Leiste für einen Wettläufer (opt.runner), als mit von fuehrung(): erst, wann er losgeht (vor), dann, wie lange er noch braucht (lauf). Die Mission

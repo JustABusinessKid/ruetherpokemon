@@ -1,7 +1,7 @@
 // Weinlese an der Mosel, Missionen 5 bis 8: Weinlese, Federweißer, Kanutour (Rennen auf dem Fluss) und das Finale „Mosel in Flammen“.
 // Datenform wie js/quest/kraemer-missions.js; Karten aus dem Baukasten (bau.js).
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, GRUND, A, stellen, bereit, unvergeben, meide, rivale, pause } from './bau.js';
+import { plan, GRUND, A, stellen, traeger, meide, rivale, pause } from './bau.js';
 
 // ---------- 5: Weinlese (46×32, Christian und Micha) ----------
 // Der Weinberg des Nachbarn: Rebzeilen (senkrechte ~-Reihen, begehbar, blickdicht), dazwischen Gassen mit freier Sicht nach oben und
@@ -16,7 +16,7 @@ const weinKarte = () => {
     .put('T', [1, 14], [1, 16], [44, 14], [44, 16], [42, 30], [44, 28], [43, 5], [1, 5], [12, 30], [30, 29], [24, 1], [36, 2])
     .put('~', [9, 28], [10, 28], [20, 29], [21, 29], [34, 28], [42, 21], [42, 22], [3, 20], [3, 21], [12, 15], [31, 15])
     .room(2, 28, 4, 30, 'P')
-    .put('r', [10, 7], [18, 11], [26, 6], [34, 10], [38, 12], [8, 21], [16, 24], [24, 19], [32, 23], [38, 18])
+    .put('r', [10, 7], [18, 11], [26, 6], [34, 10], [38, 12], [8, 21], [16, 24], [24, 19], [12, 19], [38, 18])
     .put('k', [43, 2]).put('p', [6, 2]).put('v', [22, 14]);
 };
 const weinlese = {
@@ -24,9 +24,8 @@ const weinlese = {
   objective: { type: 'bring', thing: 'trauben', n: 6, label: 'Sechs Kisten Trauben „lesen“', art: A('q-trauben') },
   regie: fuehrung({ schritte: [{
     ziele(st) {
-      const fehlt = 6 - st.brought - st.units.filter(u => u.thing).length, voll = unvergeben(st, stellen(st, 'r').filter(o => !o.count));
-      const fuer = us => us.flatMap(u => (u.thing ? [{ x: 3, y: 29, wer: u.i, art: A('q-bollerwagen') }] : fehlt > 0 ? voll.map(o => ({ ...o, wer: u.i })) : [])), l = fuer(bereit(st));
-      return l.length ? l : fuer(st.units);
+      const voll = stellen(st, 'r').filter(o => !o.count);
+      return traeger(st.units).flatMap(u => (u.thing ? [{ x: 3, y: 29, wer: u.i, art: A('q-bollerwagen') }] : voll.map(o => ({ ...o, wer: u.i }))));
     },
     fertig: () => false,
     text: (st, z) => (z?.ch ? `Trauben lesen: Stock ${z.y < 15 ? 'oben' : 'unten'} in den Reben` : z ? 'Kiste abliefern: Bollerwagen unten links' : 'Trauben lesen, sechs Kisten'),
@@ -37,6 +36,7 @@ const weinlese = {
     { id: 'reben', sagt: 'Durch die Reben kann man gehen, hindurchsehen kann keiner. In den Gassen dazwischen sieht der Winzer weit.', wann: { ab: 2500 } },
     { id: 'kiste', sagt: 'Winzer und Helfer nehmen nur volle Kisten ab. Die Trauben hängen dann wieder am Stock, verloren ist nichts.', wann: { hand: 'trauben' } },
     { id: 'klappern', sagt: 'Mit Kiste zu lange am Stück rennen klappert. Kurz stehen bleiben, dann ist Ruhe.', wann: { getan: 'r', nach: 'kiste' } },
+    { id: 'team', sagt: 'Die Spur beginnt bei dem, der als Nächstes dran ist. Unten auf sein Bild tippen wählt ihn aus.', wann: { ab: 9000, wenn: st => st.units.length > 1 } },
     { id: 'schreck', sagt: 'Der Starenschreck knallt und lockt alle an. Danach ist der Rest vom Weinberg frei.', wann: { nah: 'k', r: 7 } },
   ],
   texts: {
@@ -192,11 +192,8 @@ const kanu = {
   ohneUhr: 'Rennen', meter: { label: 'Stefan' },
   regie: meide(fuehrung({
     schritte: [{
-      // flussabwärts, eine Boje nach der anderen; zu zweit bekommt jeder die nächste freie
-      ziele(st) {
-        const b = unvergeben(st, stellen(st, 'b').filter(o => !o.done)).sort((p, q) => p.x - q.x)[0], l = b ? [b] : stellen(st, 'z');
-        return bereit(st).flatMap(u => l.map(o => ({ ...o, wer: u.i })));
-      },
+      // flussabwärts, eine Boje nach der anderen, zuletzt das Ziel; gezeigt wird das Kanu, das am nächsten dran ist
+      ziele: st => [stellen(st, 'b').filter(o => !o.done).sort((p, q) => p.x - q.x)[0] || stellen(st, 'z')[0]],
       fertig: () => false,
       text: (st, z) => (z?.ch === 'z' ? 'Alle Bojen dran: ab ins Ziel, ganz rechts' : `Boje anschlagen: ${z ? stellen(st, 'b').filter(o => o.x <= z.x).length : 5}. von 5, ${z?.y > 12 ? 'unten' : 'oben'}`),
     }],
@@ -280,7 +277,7 @@ const flammen = {
       const auf = ch => stellen(st, ch).filter(o => !o.done), da = st.units.some(u => u.thing === 'schluessel'), knapp = st.oven.until - st.time < 70_000;
       const u = stellen(st, 'u').filter(o => o.cdUntil <= st.time), kisten = stellen(st, 's').filter(o => !o.open), rest = [...auf('e'), ...auf('v')];
       const l = knapp && u.length ? u : auf('x').length ? (da ? auf('x') : kisten) : rest.length ? rest : auf('k');
-      return unvergeben(st, l).flatMap(o => (o.ch === 'x' ? st.units.filter(v => v.thing === 'schluessel') : bereit(st)).map(v => ({ ...o, wer: v.i })));
+      return l;
     },
     fertig: () => false,
     text: (st, z) => ({
@@ -295,7 +292,7 @@ const flammen = {
     { id: 'sicherung', sagt: 'Der Countdown läuft! Wer am Zündpult auf dem Ponton die Sicherung zieht, bekommt eine halbe Minute dazu.', wann: { wenn: st => st.oven.until - st.time < 80_000 }, an: [28, 31] },
     { id: 'stuetzen', sagt: 'Ein Feuerwerker kurbelt Stützen wieder herunter, wenn er vorbeikommt. Darum kommen sie zuletzt.', wann: { wenn: st => 'xev'.split('').every(c => stellen(st, c).every(o => o.done)) } },
     { id: 'froesche', sagt: 'Die Kiste mit den Knallfröschen lockt die Feuerwerker vom Wohnwagen weg.', wann: { gegner: 'm09-feuerwerker', r: 6 } },
-    { id: 'team', sagt: 'Die Spur beginnt bei dem, der als Nächstes dran ist. Antippen wählt ihn aus, dann laufen die anderen nicht mit.', wann: { ab: 9000, wenn: st => st.units.length > 1 } },
+    { id: 'team', sagt: 'Die Spur beginnt bei dem, der als Nächstes dran ist. Unten auf sein Bild tippen wählt ihn aus.', wann: { ab: 9000, wenn: st => st.units.length > 1 } },
   ],
   texts: {
     success: 'Der Wohnwagen rollt vom Ufer, mit vier Raketenbatterien auf dem Dach, die keiner mehr heruntergenommen hat. Um zehn brennt die Mosel. Um zehn nach zehn stellt die Familie fest, dass sie jetzt ein eigenes Feuerwerk besitzt. Christian will es halten, bis es mehr wert ist.',

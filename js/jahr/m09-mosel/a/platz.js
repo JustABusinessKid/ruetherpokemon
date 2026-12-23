@@ -2,7 +2,7 @@
 // Datenform wie js/quest/kraemer-missions.js; Karten aus dem Baukasten (bau.js). Karten- und Durchlauf-Prüfung:
 // test/jahr/m09-mosel-a-karten.test.mjs und m09-mosel-a-durchlauf.test.mjs.
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, from, GRUND, A, stellen, meide, imTakt, pause } from './bau.js';
+import { plan, from, GRUND, A, stellen, traeger, meide, imTakt, pause } from './bau.js';
 import { ZELTWIESE } from './wiese.js';
 
 // ---------- 1: Wohnwagen einparken (44×30, Christian) ----------
@@ -236,7 +236,7 @@ const fruehsport = {
     // Wer schon vorn ist, holt und trägt; wer noch auf der Wiese steht, muss erst hinter die Hantelbank
     ziele(st) {
       const p = stellen(st, 'p')[0], z = stellen(st, 'z')[0], fehlt = 3 - z.count - st.units.filter(u => u.thing).length, vorn = st.units.filter(u => u.y < 9.5);
-      const l = vorn.flatMap(u => (u.thing ? [{ ...z, wer: u.i }] : fehlt > 0 ? [{ ...p, wer: u.i }] : []));
+      const l = traeger(vorn).flatMap(u => (u.thing ? [{ ...z, wer: u.i }] : fehlt > 0 ? [{ ...p, wer: u.i }] : []));
       return l.length ? l : st.units.map(u => ({ x: 15, y: 8, wer: u.i }));
     },
     fertig: st => stellen(st, 'z')[0].done,
