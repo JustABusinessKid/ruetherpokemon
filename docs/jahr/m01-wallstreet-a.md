@@ -1,7 +1,12 @@
 # Rüther GO × Wall Street (m01-wallstreet), Agent A: Missionen
 
-Stand: alle acht Missionen des Januar-Plans gebaut, je zwei Karten mit je zwei Varianten, mit Tests. Nichts davon wurde im Browser
-gesehen (Vorgabe des Auftrags); was dort anzusehen ist, steht unten.
+Stand: alle acht Missionen des Januar-Plans gebaut, je zwei Karten mit je zwei Varianten, mit Tests.
+
+**Umbau vom 23.12.2026 (Verständlichkeit):** Alle acht wurden im Browser ohne Vorwissen gespielt; keine war klar. Seitdem führt jede Mission in
+Schritten (`a/fuehrung.js`: `tragen`, `tuer`, `genug`, auf `js/quest/schritte.js`), das Briefing hat höchstens drei Sätze und einen Hinweis, die Regeln
+stehen einzeln in `tipps`. `strikes` und Speicherpunkte sind weg (niemand wird zurückgeworfen), es stehen weniger Wachen herum, Gespräche dauern höchstens
+3,5 s, und wer immer wieder nervt (Hildegard, Christian, Viktor, Ramona, Wolf, Broker, Page), hat nach dem zweiten Mal genug. Wo die Abschnitte unten
+„im Browser ansehen“ und „ungeprüft“ davon abweichen, gilt dieser Absatz.
 
 ## Annahmen über den Partner (Agent B)
 
@@ -49,27 +54,28 @@ So sind die Planzeilen umgesetzt (alles über Missionsdaten, bis auf die zwei St
 
 - **Landeplatz Dach:** Plane im Technikraum holen, an drei Ösen um die Haunebu festzurren (die Haunebu steht als `padArt` auf der
   Plattform). Hildegard kommt nach 30 s und läuft dem Nächsten nach (`stalks`) bzw. ruft in der Nachtvariante von einem festen Platz.
-  `strikes: 2`: Wer zum zweiten Mal erwischt wird, „sitzt am Tisch“ und steht wieder an der Haunebu. Ablenkung: Lüftung (Knall).
+  Nach dem zweiten Gespräch hat sie genug (`genug`). Ablenkung: Lüftung (Knall).
 - **Fifth Avenue:** Sechs Läden geben je eine Tüte, fünf müssen auf die Plattform (Hotel). Christian (`confiscate`, `cost: 400`) beachtet
   Ramona nur mit Tüte; dann geht die Tüte zurück in den Laden. Zeit 6:30. Karte 1 Straße mit Gasse hinter den Läden, Karte 2 Kaufhaus
   mit zwei Rolltreppen. Ablenkung: Sale-Schild („PLUS 70 PROZENT RABATT“).
-- **Vice President, wieder:** Chart am Drucker holen, an drei Stellen tauschen. Assistenten mit `resets` tauschen eine davon zurück.
-  Viktor `stalks` ab 30 s („Ich komm mit ins Meeting“): Der zweite Rüther kann mit ihm diskutieren. Takt „Alle schauen auf die
+- **Vice President, wieder:** Chart am Drucker holen, an drei Stellen tauschen. Getauschte Folien bleiben getauscht.
+  Viktor `stalks` ab 30 s („Ich komm mit ins Meeting“): Nach dem zweiten Gespräch wartet er vor der Tür. Takt „Alle schauen auf die
   Leinwand“. Verschlossene Abkürzung nur mit Christians Plus 70 Prozent. Zeit 5:00. Ablenkung: Espressomaschine.
-- **Hardware-Wallet:** Karton von der Sackkarre zu Chefbüro, Serverraum, Handelstisch (je Speicherpunkt). Zugangskarte aus der Garderobe
+- **Hardware-Wallet:** Karton von der Sackkarre zu Chefbüro, Serverraum, Handelstisch. Zugangskarte aus der Garderobe
   (Suchen) öffnet die Seitentür. Ramona nimmt Kartons ab (Variante 1, `confiscate`) bzw. trägt den vom Handelstisch zurück (Variante 2,
-  `resets: 'z'`). `strikes: 3`. Ablenkung: Terminal mit Kursalarm.
-- **Sicherheitskontrolle:** Metalldetektor, Röntgengerät (braucht Wanne), Ausweisleser (braucht Besucherausweis aus einer Jacke), jeder
-  ein Speicherpunkt, `strikes: 3`. Spürhund `m01-spuerhund` mit `angle: 360`: riecht im Umkreis von 5 Kacheln rundum. Die Deckung des
-  Schauplatzes ist als Deo-Spender im Nebel gemalt; wer darin steht, ist für den Hund nicht da. Ablenkung: Leckerli werfen (`throw`).
+  `resets: 'z'`), höchstens zweimal. Ablenkung: Terminal mit Kursalarm.
+- **Sicherheitskontrolle:** Metalldetektor, Röntgengerät (braucht Wanne), Ausweisleser (braucht Besucherausweis aus einer Jacke), in
+  dieser Reihenfolge. Je Schleuse höchstens ein Spürhund: `m01-spuerhund` mit `angle: 360`: riecht im Umkreis von 5 Kacheln rundum. Die Deckung des
+  Schauplatzes ist als Deo-Spender im Nebel gemalt; wer darin steht, ist für den Hund nicht da. Ablenkung: Dose mit Leckerli schütteln (`fuse`; das Werfen fiel
+  weg, weil die Dose in der Hand Wanne und Ausweis blockierte).
 - **Um sechs wird gegessen:** Micha und Viktor stehen an festen Orten, Christian in einer von vier Telefonecken (Suchen). Jeder Rüther
-  führt einen („Sache“ mit echtem Gesicht) zu dessen Platz. Broker bzw. Pagen mit `confiscate` nehmen ihn ab, dann steht er wieder an
+  führt einen („Sache“ mit echtem Gesicht) zu dessen Platz. Ein Broker bzw. Page je Variante (`confiscate`) nimmt ihn ab, dann steht er wieder an
   seinem Ort. Christian telefoniert unterwegs weiter (`clink`). Zeit 6:00 („sechs vor sechs“). Ablenkung: Gong.
 - **Der Schichtplan:** Zwei Ziele: Schichtplan in der Wachstube (Seitentür verschlossen, Schlüssel in einem Spind, sonst durch die
   Umkleide) und Kamera am Balkon (braucht die Zange aus der Hausmeisterei). Stefans Camp: `takt` „Sprechchor im Camp“ (die Wachen am
-  Eingang sehen so lange nichts), Megafon als Knall, der alle ins Camp lockt, Stefan und zwei Demonstranten quatschen fest. `strikes: 3`.
+  Eingang sehen so lange nichts), Megafon als Knall, der alle ins Camp lockt, Stefan und die Demonstranten quatschen fest.
 - **Die Glocke:** Regiepult (gibt den Balkonschlüssel), Konfettikanone mit Aktienzertifikaten laden, Glocke läuten (`only: 'viktor'`).
-  Der Wolf (`talks: 9000`, `cost: 500`) patrouilliert in jeder Variante, Hildegard `stalks` ab 90 s, Camp wie oben, 16 Gegner auf 56×34. `strikes: 3`.
+  Der Wolf (`cost: 500`, höchstens zweimal) patrouilliert in jeder Variante, Hildegard `stalks` ab 90 s, Camp wie oben, 11 Gegner auf 56×34.
 
 ## Eigene Entscheidungen (im Plan offen)
 
@@ -81,10 +87,10 @@ So sind die Planzeilen umgesetzt (alles über Missionsdaten, bis auf die zwei St
    der Karte steht, fällt in der Team-Wahl weg: Hildegard (Dach, Glocke), Viktor (Meeting), Ramona (Wallet).
 5. „Um sechs wird gegessen“: Eingesammelt werden Micha, Viktor und Christian; als Hilfe bleibt deshalb nur Ramona. „Aus Parkett und
    Hotel“ ist als zwei Karten gelöst (eine Runde spielt auf dem Parkett oder im Hotel), nicht als eine Karte mit beidem.
-6. Zeitlimits: Fifth Avenue 6:30, Vice President 5:00, Um sechs 6:00. Die anderen fünf haben keins, dafür Verwarnungen mit Rückwurf.
-7. Zahlen: Kartensperre 400 Sats, Wolf 500 Sats je Gespräch, Hildegard-Regel auf dem Dach nach 2 Verwarnungen, sonst 3; Spürhund 5
+6. Zeitlimits: Fifth Avenue 6:30, Vice President 5:00, Um sechs 6:00. Die anderen fünf haben keins.
+7. Zahlen: Kartensperre 400 Sats, Wolf 500 Sats je Gespräch, Spürhund 5
    Kacheln rundum; Hildegard startet auf dem Dach nach 30 s, im Finale nach 90 s; Viktor im Meeting nach 30 s.
-8. Deo-Spender sind die Deckung des Schauplatzes (kein eigenes Objekt), Leckerli als Wurf-Ablenkung sind dazuerfunden.
+8. Deo-Spender sind die Deckung des Schauplatzes (kein eigenes Objekt), die Dose mit Leckerli ist dazuerfunden.
 9. Finale: drei Ziele statt nur der Glocke (Regie, Konfettikanone, Glocke). Die Glocke lässt sich auch als Erstes läuten; die Mission
    endet erst, wenn alle drei erledigt sind.
 10. Stefan hat für das Camp eigene Sprüche (`STEFAN_OCCUPY`): Camp, Plenum, Kieser, Bulletproof Coffee, die Prüfung. Ein Test prüft, dass
@@ -115,6 +121,8 @@ Tests dazu in `test/jahr/m01-wallstreet-a-event.test.mjs` („team.lead …“, 
     50–152 s, Um sechs 108–327 s (Limit 360), Schichtplan 67–181 s, Glocke 114–309 s.
   - Event: Kapitel, Besetzung, Termine (6.1. nichts, 7./14./21./28.1., 31.1. alles offen, 1.2. weg), Belohnungen (4.000/400, 12.000/1.200,
     je Kapitel ein Rüther in Episch, Finale erst nach dem Schichtplan), Kartensperre mit Buchung, und je Mission ihre Eigenheit.
+  - Anzeige (`m01-wallstreet-a-anzeige.test.mjs`): Der Testspieler ohne Vorwissen folgt nur Schritt und Spur, je Mission, Karte und Variante mit
+    dem größten und dem kleinsten Team, mit Obergrenzen für Zeit und Erwischtwerden; dazu Länge der Texte und keine Ziele unter den Knöpfen.
 - `test/jahr/rahmen.test.mjs` „Ordner …“ scheitert in diesem Worktree an `docs/jahr/auftrag-monat.md`: Die Datei kam mit dem
   Auftrags-Commit 77440c2 und passt nicht ins Muster des Tests. Mit meinen Dateien hat das nichts zu tun.
 

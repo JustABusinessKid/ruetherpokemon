@@ -155,21 +155,20 @@ test('Die Glocke läutet nur Viktor (only): jeder andere bekommt die Meldung, Vi
 });
 
 // ---------- Eigenheiten der Missionen ----------
-test('Landeplatz Dach: Hildegard kommt nach 30 s und läuft dem Rüther nach; beim zweiten Mal Erwischtwerden steht er wieder an der Haunebu', () => {
-  const st = start('m01-dach', 'ost', 'essen', ['christian']), u = st.units[0], h = st.enemies.find(e => e.type === 'hildegard'), home = { x: u.x, y: u.y };
+test('Landeplatz Dach: Hildegard kommt nach 30 s und läuft dem Rüther nach; nach dem zweiten Gespräch hat sie genug und lässt alle in Ruhe, niemand wird zurückgeworfen', () => {
+  const st = start('m01-dach', 'ost', 'essen', ['christian']), u = st.units[0], h = st.enemies.find(e => e.type === 'hildegard');
   for (const e of st.enemies) if (e !== h) post(e, 36, 22, 0); // die Security steht derweil im Technikraum
   const h0 = { x: h.x, y: h.y };
   run(st, 29_000);
   assert.deepEqual([h.x, h.y, st.caught], [h0.x, h0.y, 0], 'vor ihrer Zeit rührt sie sich nicht');
   put(u, 20, 20);
-  const ev = run(st, 90_000);
+  const ev = run(st, 180_000);
   const talks = ev.filter(e => e.type === 'talk' && e.enemy === h.i);
-  assert.ok(talks.length >= 2 && /Essen|gegessen|Suppe|Hunger/.test(talks[0].say), 'Hildegard ruft zum Essen');
-  assert.ok(has(ev, 'thrown', e => /Hildegards Tisch/.test(e.text)), 'abgeführt zum Essen');
-  assert.ok(st.thrown >= 1);
-  const t = ev.findIndex(e => e.type === 'thrown');
-  assert.deepEqual([ev[t].x, ev[t].y], [home.x, home.y], 'zurück an die Haunebu');
-  assert.equal(M['m01-dach'].strikes, 2);
+  assert.equal(talks.length, 2, 'genau zweimal, dann ist Ruhe');
+  assert.ok(/Essen|gegessen|Suppe|Hunger/.test(talks[0].say), 'Hildegard ruft zum Essen');
+  assert.ok(talks.every(e => e.ms <= 3500), 'kurz');
+  assert.ok(has(ev, 'regie', e => /Hildegard hat aufgegeben/.test(e.msg)), 'und das steht auch da');
+  assert.equal(st.thrown, 0);
   assert.equal(M['m01-dach'].padArt, 'q-saucer', 'auf der Plattform steht die Haunebu');
 });
 
@@ -216,7 +215,7 @@ test('Fifth Avenue: fünf Tüten aus sechs Läden, je Laden eine; die fünfte au
   assert.deepEqual([st.brought, st.result, st.reason], [5, 'success', 'goal']);
 });
 
-test('Vice President, wieder: Viktor läuft dem Nächsten nach und diskutiert; der Assistent tauscht die Folie zurück; wenn alle auf die Leinwand schauen, sieht keiner zur Seite', () => {
+test('Vice President, wieder: Viktor läuft dem Nächsten nach und diskutiert, nach dem zweiten Mal wartet er vor der Tür; getauschte Folien bleiben getauscht; wenn alle auf die Leinwand schauen, sieht keiner zur Seite', () => {
   const st = start('m01-meeting', 'etage', 'neun', ['christian', 'micha']), [christian, micha] = st.units, v = st.enemies.find(e => e.type === 'viktor');
   assert.deepEqual([v.opt.stalks, v.opt.start, M['m01-meeting'].timeMs], [true, 30_000, 300_000]);
   // Takt: 12 s aufmerksam, 8 s schauen die vier am Tisch zur Leinwand (Kegel aus)
@@ -232,15 +231,17 @@ test('Vice President, wieder: Viktor läuft dem Nächsten nach und diskutiert; d
   const talk = ev.find(e => e.type === 'talk' && e.enemy === v.i);
   assert.ok(talk && talk.unit === micha.i && M['m01-meeting'].lines.viktor.talk.includes(talk.say), 'Viktor will mit ins Meeting');
   assert.equal(has(ev, 'talk', e => e.unit === christian.i), false);
-  // Assistent mit resets: 'c' kommt auf seiner Runde an den Handouts vorbei und tauscht zurück
+  put(micha, 10, 22);
+  const ev1 = run(st, 90_000);
+  assert.equal(ev.concat(ev1).filter(e => e.type === 'talk' && e.enemy === v.i).length, 2);
+  assert.ok(has(ev.concat(ev1), 'regie', e => /Viktor wartet/.test(e.msg)));
+  // Handouts getauscht: Der Assistent kommt auf seiner Runde vorbei und lässt sie liegen
   const b = start('m01-meeting', 'etage', 'neun', ['christian']), c = obj(b, 'c');
   put(b.units[0], 39, 7, true);
   Object.assign(c, { count: 1, done: true, doneAt: 0 });
-  run(b, 100);
-  assert.equal(b.objective.done, 1);
   const ev2 = run(b, 60_000);
-  assert.ok(has(ev2, 'reset', e => e.obj === c.id && ENEMY_TYPES['m01-assistent'].lines.reset.includes(e.say)), 'der Assistent tauscht zurück');
-  assert.deepEqual([c.count, b.objective.done], [0, 0]);
+  assert.equal(has(ev2, 'reset'), false);
+  assert.deepEqual([c.count, b.objective.done], [1, 1]);
 });
 
 test('Hardware-Wallet: Ramona nimmt Kartons ab („Feierabend!“) bzw. trägt den vom Handelstisch zurück; die Zugangskarte öffnet die Seitentür zum Serverraum', () => {
@@ -270,7 +271,7 @@ test('Hardware-Wallet: Ramona nimmt Kartons ab („Feierabend!“) bzw. trägt d
   assert.deepEqual([d.locked, m.thing], [false, null]);
 });
 
-test('Sicherheitskontrolle: Der Spürhund riecht rundum, auch nach hinten; im Nebel eines Deo-Spenders (Deckung) riecht er Viktor nicht; Leckerli locken ihn weg', () => {
+test('Sicherheitskontrolle: Der Spürhund riecht rundum, auch nach hinten; im Nebel eines Deo-Spenders (Deckung) riecht er Viktor nicht; die Dose mit Leckerli lockt ihn weg; je Schleuse höchstens ein Hund', () => {
   const T = ENEMY_TYPES['m01-spuerhund'];
   assert.deepEqual([T.angle, T.sight, T.bark], [360, 5, true]);
   const mk = () => { const st = start('m01-kontrolle', 'besucher', 'morgen', ['viktor']); for (const e of st.enemies.slice(1)) post(e, 43, 18, 0); return st; };
@@ -279,24 +280,25 @@ test('Sicherheitskontrolle: Der Spürhund riecht rundum, auch nach hinten; im Ne
   post(dog, 12, 6, 0); put(u, 9, 6);
   let ev = run(st, 6000);
   assert.ok(has(ev, 'talk', e => e.enemy === dog.i && e.unit === 0), 'von hinten gerochen');
-  assert.equal(st.strikes, 1);
+  assert.equal(st.caught, 1);
   // gleiche Entfernung, aber im Deo-Nebel (Kachel ~ bei 9,5)
   st = mk(); dog = st.enemies[0]; u = st.units[0];
   assert.equal(M['m01-kontrolle'].layouts[0].map[5][9], '~');
   post(dog, 12, 6, 0); put(u, 9, 5);
   ev = run(st, 8000);
   assert.equal(has(ev, 'talk') || has(ev, 'suspicious'), false, 'im Nebel ist Viktor für den Hund nicht da');
-  // Leckerli werfen: der Hund läuft hin
+  // Dose schütteln: drei Sekunden später läuft der Hund hin
   st = mk(); dog = st.enemies[0]; u = st.units[0];
-  post(dog, 13, 9, 0); put(u, 9, 15, true); u.thing = 'leckerli';
-  ev = run(st, 3000, [{ type: 'throw', unit: 0, to: { x: 13.5, y: 12.5 } }]);
-  assert.ok(has(ev, 'throw') && has(ev, 'noise', e => e.kind === 'fizz' && e.enemies.includes(dog.i)), 'das Leckerli lockt den Hund');
-  assert.equal(u.thing, null);
-  // drei Kontrollpunkte, jeder ein Speicherpunkt; der dritte beendet die Mission
+  post(dog, 13, 15, 0); const dose = obj(st, 'l', 1); put(u, dose.x + 1, dose.y, true);
+  ev = run(st, 6000, [use(st, u, dose)]);
+  assert.ok(has(ev, 'bang') && has(ev, 'noise', e => e.kind === 'bang' && e.enemies.includes(dog.i)), 'das Klappern lockt den Hund');
+  assert.equal(u.thing, null, 'die Hände bleiben frei für Wanne und Ausweis');
+  for (const v of M['m01-kontrolle'].layouts.flatMap(l => l.variants)) assert.equal(v.enemies.filter(e => e.type === 'm01-spuerhund').length, 3, v.id);
+  // drei Kontrollpunkte; der dritte beendet die Mission
   st = mk(); u = st.units[0];
   for (const e of st.enemies) post(e, 43, 18, 0);
   put(u, 11, 10, true); run(st, 4000, [use(st, u, obj(st, 'a'))]);
-  assert.deepEqual([st.objective.done, !!st.cp], [1, true]);
+  assert.equal(st.objective.done, 1);
   u.thing = 'wanne'; put(u, 30, 11, true); run(st, 4000, [use(st, u, obj(st, 'x'))]);
   u.thing = 'ausweis'; put(u, 37, 10, true); run(st, 4000, [use(st, u, obj(st, 'e'))]);
   assert.deepEqual([st.objective.done, st.result], [3, 'success']);
@@ -365,16 +367,19 @@ test('Der Schichtplan: im Takt der Sprechchöre schauen die Wachen am Haupteinga
   assert.deepEqual([st.objective.done, st.result], [2, 'success']);
 });
 
-test('Die Glocke: der Wolf vom Parkett hält neun Sekunden fest und kostet 500 Sats; Hildegard kommt nach 90 s; der Balkon ist verschlossen, bis jemand den Schlüssel vom Regiepult holt', () => {
+test('Die Glocke: der Wolf vom Parkett hält höchstens dreieinhalb Sekunden fest und kostet 500 Sats, höchstens zweimal; Hildegard kommt nach 90 s; der Balkon ist verschlossen, bis jemand den Schlüssel vom Regiepult holt', () => {
   const st = start('m01-glocke', 'boerse', 'eroeffnung', ['viktor', 'christian', 'micha']), [viktor, christian] = st.units;
   const wolf = st.enemies.find(e => e.type === 'm01-wolf'), h = st.enemies.find(e => e.type === 'hildegard');
-  assert.deepEqual([ENEMY_TYPES['m01-wolf'].special, wolf.opt.talks, wolf.opt.cost, h.opt.stalks, h.opt.start, M['m01-glocke'].strikes], [true, 9000, 500, true, 90_000, 3]);
+  assert.deepEqual([ENEMY_TYPES['m01-wolf'].special, wolf.opt.talks, wolf.opt.cost, h.opt.stalks, h.opt.start], [true, 3500, 500, true, 90_000]);
   assert.ok(M['m01-glocke'].layouts.flatMap(l => l.variants).every(v => v.enemies.filter(e => e.type === 'm01-wolf').length === 1 && v.enemies.find(e => e.type === 'm01-wolf').patrol.length >= 4), 'der Wolf patrouilliert in jeder Variante');
   for (const e of st.enemies) if (e !== wolf) post(e, 52, 31, 0);
   for (const x of st.units) put(x, 3, 29, true);
   post(wolf, 17, 8, 0); put(christian, 20, 8);
   const talk = run(st, 5000).find(e => e.type === 'talk');
-  assert.deepEqual([talk.enemy, talk.ms, talk.cost, st.cost], [wolf.i, 9000, 500, 500]);
+  assert.deepEqual([talk.enemy, talk.ms, talk.cost, st.cost], [wolf.i, 3500, 500, 500]);
+  assert.ok(M['m01-glocke'].tipps.some(t => /500 Sats/.test(t.sagt)), 'und das wird vorher gesagt');
+  for (let k = 0; k < 6; k++) { post(wolf, 17, 8, 0); put(christian, 20, 8); run(st, 12_000); }
+  assert.equal(st.cost, 1000, 'nach dem zweiten Mal legt er auf');
   // Balkon: Tür L, Schlüssel = Sache vom Regiepult
   const d = st.doors.find(x => x.locked), pult = obj(st, 'r'), kanone = obj(st, 'n'), stapel = obj(st, 'z'), bell = obj(st, 'b');
   assert.equal(st.doors.filter(x => x.locked).length, 1);
