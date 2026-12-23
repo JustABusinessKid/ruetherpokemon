@@ -9,12 +9,13 @@
 //   { text, ziele: st => [{ x, y, art?, wer? }], fertig: st => bool }  Schritt ohne Legendenzeichen (Tresore, Bäume, Orte, Figuren); wer = nur diese Einheit
 //   text als Funktion (st, ziel) => string · ruhig: true am Schritt = Text ohne Spur (hier sucht, wartet oder schleicht der Spieler selbst)
 //   mit: andere Regie der Mission; beide laufen, die Führung liefert Auftrag und Spur · reden: null lässt die Gesprächsdauer, wie sie ist
+//   umZonen: true = die Spur umgeht auch Kameras und Bewegungsmelder (Zonen)
 // Im Team zeigt die Spur von dem, der am schnellsten dort ist und das Ziel benutzen kann (only, needs).
 import { malSpur, malZiel, malPfeil, spurAn } from './spur.js';
 
 const ALLE = 400; // so oft (ms) werden Kegel, Ziel und Spur neu berechnet
 
-export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null }) {
+export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, umZonen = false }) {
   const objekte = (st, s) => (s.ch ? st.objs.filter(o => o.kind === 'obj' && s.ch.includes(o.ch)) : []);
   const offene = (st, s) => (s.ziele ? s.ziele(st) : objekte(st, s).filter(o => !o.count));
   const fertig = (st, s) => (s.fertig ? s.fertig(st) : !offene(st, s).length);
@@ -53,8 +54,8 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
         for (let y = ey - r; y <= ey + r; y++) for (let x = ex - r; x <= ex + r; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && R.sieht(st, e, x + 0.5, y + 0.5)) Z.kegel.add(y * st.w + x);
       }
       // >>> jahr:m11-blackout-a  Warum: Kameras und Bewegungsmelder (Zonen im Takt) lagen mitten auf der Spur, sie führte den Spieler hinein.
-      // Jetzt macht sie einen Bogen darum wie um Blickkegel; gibt es keinen anderen Weg, geht sie hindurch.
-      for (const o of st.objs) { const q = o.kind === 'obj' && !o.done && st.legend[o.ch].zone; if (q?.noise || q?.hold || q?.meter) for (let y = Math.floor(o.y - q.r); y <= o.y + q.r + 1; y++) for (let x = Math.floor(o.x - q.r); x <= o.x + q.r + 1; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && Math.hypot(x - o.x, y - o.y) <= q.r) Z.kegel.add(y * st.w + x); }
+      // Jetzt macht sie einen Bogen darum wie um Blickkegel; gibt es keinen anderen Weg, geht sie hindurch. Nur mit umZonen: true.
+      if (umZonen) for (const o of st.objs) { const q = o.kind === 'obj' && !o.done && st.legend[o.ch].zone; if (q?.noise || q?.hold || q?.meter) for (let y = Math.floor(o.y - q.r); y <= o.y + q.r + 1; y++) for (let x = Math.floor(o.x - q.r); x <= o.x + q.r + 1; x++) if (x >= 0 && y >= 0 && x < st.w && y < st.h && Math.hypot(x - o.x, y - o.y) <= q.r) Z.kegel.add(y * st.w + x); }
       // <<<
       const s = schritte[Z.i];
       const alt = Z.ziel && s?.ch?.includes(Z.ziel.ch) && !Z.ziel.count ? Z.ziel : null; // einmal gezeigt, bleibt es dabei, bis es erledigt ist
