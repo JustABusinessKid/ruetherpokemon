@@ -3,20 +3,41 @@
 // Blumen in der Vase, drei Paar Hände gewaschen sein und alle drei am Terrassentisch sitzen. Unterwegs: der Junggesellenverein
 // sucht seinen Maibaum, Stefan hält seine Abschlusskundgebung am Gartentor, im Garten liegt Ramona, und Hildegard schaut auf den Tisch.
 // Zwei Wege: Dorfstraße zum Vordertor oder Feldweg und Uferweg zum Gartentor hinten. Anrufen („Wir sind gleich da!“) bringt Zeit.
-import { plan, MAI, ART } from './bau.js';
+import { plan, MAI, ART, R, lotse } from './bau.js';
 
 const UHR = { add: 40_000, did: 'Hildegard weiß Bescheid.', labels: ['Kurz nach fünf', 'Halb sechs', 'Viertel vor sechs', 'Gleich sechs!'] };
 export default [{
-  ...MAI, id: 'm05-herrentag', name: 'Herrentag', place: 'Vom Rheinufer bis zu Hildegards Terrasse', theme: 'm05-rhein', strikes: 3,
+  ...MAI, id: 'm05-herrentag', name: 'Herrentag', place: 'Vom Rheinufer bis zu Hildegards Terrasse', theme: 'm05-rhein', ohneUhr: 'Bis sechs',
   padArt: `${ART}q-bollerwagen`, oven: { ms: 360_000, ...UHR },
   objective: { type: 'do', label: 'Bis sechs am Tisch sitzen', art: 'q-gedeck' },
-  intro: 'Der letzte Tag im Mai, die letzte Etappe der Bollerwagen-Tour. Sie endet, wo jede Tour endet: bei Hildegard. Und Hildegard will um sechs essen. Nicht um fünf nach. Bis dahin muss der Bollerwagen in der Garage stehen, ein Strauß Blumen in der Vase, drei Paar Hände müssen gewaschen sein und drei Herren am Terrassentisch sitzen, als wären sie nie weg gewesen.',
-  hint: 'Oben läuft die Uhr bis sechs. Ein Anruf bei Hildegard an einer der beiden Telefonzellen bringt Zeit zurück. Wer den Bollerwagen zieht, ist langsam und klappert. Die Dorfstraße führt zum Vordertor, Feldweg und Uferweg zum Gartentor hinten: An einem der Tore steht Stefan mit dem Megafon, nicht näher als vier Kacheln, wenn er ruft. Hildegard schaut immer wieder kurz weg. Die Glocke vom Eiswagen lockt alle in Hörweite an. Nach drei Verwarnungen geht es zurück zum letzten Speicherpunkt.',
+  intro: 'Die Bollerwagen-Tour endet, wo jede Tour endet: bei Hildegard. Und Hildegard will um sechs essen. Nicht um fünf nach. Da sitzen drei Herren am Tisch, als wären sie nie weg gewesen.',
+  hint: 'Wagen in die Garage, Blumen in die Vase, Hände waschen, hinsetzen. Oben steht, wer dran ist, und wie spät es ist.',
+  // Jeder wäscht seine eigenen Hände und sitzt auf seinem eigenen Stuhl (vorher konnte einer alle drei Stühle besetzen, ungewaschen)
+  regie: lotse({
+    ziele: 'gvhs', darf: (st, ch, u) => (ch === 'h' ? !st.regie.sauber.has(u.i) : ch === 's' ? st.regie.sauber.has(u.i) && !st.regie.sitzt.has(u.i) : !st.regie.sitzt.has(u.i)),
+    texte: { w: 'Bollerwagen nehmen, vor euch', g: 'Wagen in die Garage, rechts', f: 'Blumen schneiden, Feldweg', v: 'Blumen in die Vase, Terrasse', h: 'Hände waschen, Hauswand rechts', s: 'hinsetzen, Terrassentisch' },
+    mit: {
+      start: st => { st.regie = { sauber: new Set(), sitzt: new Set() }; },
+      darf: (st, u, o, ev, W) => {
+        const Z = st.regie, nein = o.ch === 'h' ? Z.sauber.has(u.i) && 'Deine Hände sind schon sauber.' : o.ch === 's' ? (!Z.sauber.has(u.i) ? 'Erst Hände waschen. Hildegard guckt.' : Z.sitzt.has(u.i) && 'Du hast schon einen Stuhl.') : null;
+        return nein ? W.fail(ev, u, 'interact', 'needs', { obj: o.id, text: nein }) : null;
+      },
+      fertig: (st, u, o) => { if (o.ch === 'h') st.regie.sauber.add(u.i); if (o.ch === 's') st.regie.sitzt.add(u.i); },
+    },
+  }),
+  tipps: [
+    R('drei', 'Ihr seid zu dritt: Einer zieht den Wagen, einer holt Blumen, einer geht schon mal Hände waschen.', { ab: 1200 }),
+    R('uhr', 'Oben läuft die Uhr bis sechs. Ist der Balken voll, isst Hildegard allein.', { ab: 14_000 }),
+    R('reden', 'Heute will jeder noch kurz mit euch reden. Das kostet Zeit, mehr nicht.', { erwischt: 1 }),
+    R('megafon', 'Stefan und sein Megafon. Wenn er ruft, steht stramm, wer zu nah dran ist.', { nah: 'q', r: 8 }),
+    R('telefon', 'Die Telefonzelle. Ein Anruf bei Hildegard bringt Zeit zurück, einmal je Zelle.', { nah: 't', r: 5 }),
+    R('knapp', 'Es wird knapp. Ruft Hildegard an: Telefonzellen stehen an der Dorfstraße und am Uferweg.', { wenn: st => st.oven.until - st.time < 100_000 }),
+    R('hildegard', 'Hildegard schaut immer wieder kurz weg. Wen sie sieht, der erklärt ihr die Uhrzeit.', { gegner: 'hildegard', r: 7 }),
+  ],
   texts: {
     success: 'Sechs Uhr, auf die Minute. Der Bollerwagen steht in der Garage, die Blumen stehen in der Vase, und drei Herren sitzen mit sauberen Händen am Tisch und tun, als säßen sie da seit halb. Hildegard stellt den Braten hin, zählt die Köpfe und sagt: „Geht doch.“ Die Tour ist zu Ende. Nächstes Jahr wieder. Mit Ersatzachse.',
     fail: 'Der Tisch bleibt leer.',
     burnt: 'Sechs Uhr. Hildegard hat gegessen. Allein, mit Blick auf drei leere Stühle. Der Braten steht im Kühlschrank, und das hört ihr noch bis Weihnachten.',
-    thrown: 'Zurück zum Anfang der Etappe. Der Vorsitzende hat sich alles notiert.',
   },
   lines: {
     hildegard: {
@@ -38,12 +59,12 @@ export default [{
   },
   legend: {
     w: { art: `${ART}q-bollerwagen`, name: 'Bollerwagen', ms: 1500, quiet: true, gives: 'wagen', say: 'Vierzig Dosen leichter. Zieht sich trotzdem wie ein Klavier.' },
-    g: { art: `${ART}q-bierkasten`, name: 'Stellplatz in der Garage', ms: 3000, quiet: true, needs: 'wagen', goal: true, cp: true, done: 'Der Bollerwagen steht!', say: 'Rückwärts eingeparkt. Beim ersten Versuch.' },
-    f: { art: `${ART}q-blumen`, name: 'Blumen zum Selberschneiden', ms: 3000, quiet: true, gives: 'blumen', cp: true, done: 'Ein Strauß.', say: 'Zwei Euro in die Kasse des Vertrauens. Christian will eine Quittung.' },
+    g: { art: `${ART}q-bierkasten`, name: 'Stellplatz in der Garage', ms: 3000, quiet: true, needs: 'wagen', goal: true, done: 'Der Bollerwagen steht!', say: 'Rückwärts eingeparkt. Beim ersten Versuch.' },
+    f: { art: `${ART}q-blumen`, name: 'Blumen zum Selberschneiden', ms: 3000, quiet: true, gives: 'blumen', done: 'Ein Strauß.', say: 'Zwei Euro in die Kasse des Vertrauens. Christian will eine Quittung.' },
     v: { art: `${ART}q-blumen`, name: 'Vase auf dem Terrassentisch', ms: 2500, quiet: true, needs: 'blumen', goal: true, done: 'Die Blumen stehen.', say: 'Blumen wirken. Das hat sie uns selbst beigebracht.' },
     h: { art: `${ART}q-waschbecken`, name: 'Wasserhahn an der Hauswand', ms: 3000, quiet: true, goal: true, n: 3, done: 'Ein Paar Hände sauber.', say: 'Hände waschen. Mit Seife. Unter Protest.' },
     s: { art: 'q-stuhl', name: 'Stuhl am Terrassentisch', ms: 1500, quiet: true, goal: true, done: 'Sitzt.', say: 'Hinsetzen und gucken, als säße ich hier seit halb.' },
-    t: { art: 'q-phone', name: 'Telefonzelle', ms: 3000, quiet: true, oven: true, n: 1, cp: true, done: '„Wir sind gleich da!“', say: 'Wir sind quasi schon in der Einfahrt. Quasi.' },
+    t: { art: 'q-phone', name: 'Telefonzelle', ms: 3000, quiet: true, oven: true, n: 1, done: '„Wir sind gleich da!“', say: 'Wir sind quasi schon in der Einfahrt. Quasi.' },
     q: { art: `${ART}q-megafon`, name: 'Stefans Megafon', n: 0, zone: { r: 4, a: 8000, b: 4000, hold: 2500, text: 'FEIERABEND IST EIN MENSCHENRECHT!' } },
     // Ablenkung und Fundstücke
     e: { art: `${ART}q-glocke`, name: 'Glocke vom Eiswagen', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 14, text: 'BIMMELIMM! EIS!' }, done: 'Gleich bimmelt es.', say: 'Eis vor dem Essen. Das darf Hildegard nie erfahren.' },
