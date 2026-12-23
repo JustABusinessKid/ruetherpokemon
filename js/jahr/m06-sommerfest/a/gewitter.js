@@ -5,7 +5,7 @@
 // Böen (Zone im Takt) halten kurz fest, wer in der Windschneise steht. Zweite Variante: Stromausfall (dunkel).
 import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art, R, lotse, dran } from './garten.js';
 
-const UHR = { ms: 45_000, add: 20_000, did: 'Festgehalten!', labels: ['Pavillon: steht', 'Pavillon: wackelt', 'Pavillon: hebt ab!', 'Pavillon: fliegt!'] };
+const UHR = { ms: 60_000, add: 20_000, did: 'Festgehalten!', labels: ['Pavillon: steht', 'Pavillon: wackelt', 'Pavillon: hebt ab!', 'Pavillon: fliegt!'] };
 const RAMONA = { confiscate: true, always: true, talks: 4000, tag: { id: 'mms', slow: 0.85, label: 'M&M-Schüssel' } };
 const HILDEGARD = { talks: 5000, tag: { id: 'korb', slow: 0.85, label: 'Wäschekorb' } };
 
@@ -67,9 +67,9 @@ export default {
       .put('T', [9, 16], [26, 22], [9, 5], [41, 12], [3, 11], [33, 26])
       .rows(),
     variants: [{
-      id: 'wolkenbruch', name: 'Wolkenbruch', desc: 'Ramona pendelt mit der Schüssel zwischen Pavillon und Terrassentür. Hildegard nimmt am Teich die Wäsche ab und drückt jedem einen Korb in die Hand.',
+      id: 'wolkenbruch', name: 'Wolkenbruch', desc: 'Ramona läuft mit der Schüssel unter dem Pavillon auf und ab. Hildegard nimmt am Teich die Wäsche ab und drückt jedem einen Korb in die Hand.',
       enemies: [
-        { type: 'ramona', at: [21, 17], dir: 270, ...RAMONA, patrol: [[21, 17, 3000, 270], [24, 11, 1000], [26, 8, 3000, 90]] },
+        { type: 'ramona', at: [21, 17], dir: 270, ...RAMONA, patrol: [[21, 17, 4000, 270], [23, 15, 3000, 90]] },
         { type: 'hildegard', at: [9, 19], dir: 0, ...HILDEGARD, patrol: [[9, 19, 4000, 0], [16, 22, 4000, 270]] },
         { type: 'm06-nachbar', at: [38, 16], dir: 180, look: [180, 90] },
       ],

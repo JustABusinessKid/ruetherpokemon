@@ -101,6 +101,7 @@ const kundgebung = {
   intro: 'Tag der Arbeit. Stefan hat vor der Kieser-Filiale eine Kundgebung angemeldet, mit Megafon und dreißig Leuten, die eigentlich trainieren wollten. Ihr wollt auch nur rein.',
   hint: 'Bringt alle ins Foyer ganz rechts. Ruft Stefan eine Parole, schaut die Menge zur Bühne: Das ist eure Lücke.',
   regie: lotse({
+    bilder: ['q-tresen'],
     ziele: st => {
       const drin = (x, y) => st.tiles[Math.floor(y) * st.w + Math.floor(x)] === 'Z', l = st.units.filter(u => !u.down && !drin(u.x, u.y)), steht = l.filter(u => !u.path.length || !drin(u.path.at(-1).x, u.path.at(-1).y));
       return (steht.length ? steht : l).map(u => { const z = st.zone[20 + u.i * 3]; return { x: z.x, y: z.y, wer: u.i, art: 'q-tresen', text: 'ins Foyer, ganz rechts' }; });

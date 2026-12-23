@@ -24,7 +24,12 @@ export default {
   regie: lotse({
     ziele: st => {
       const da = st.units.filter(u => !u.down), pad = u => st.tiles[Math.floor(u.y) * st.w + Math.floor(u.x)] === 'P';
-      if (st.objective.done >= st.objective.total) return da.filter(u => !pad(u) && !u.path.length).map(u => ({ x: st.pads[u.i].x, y: st.pads[u.i].y, wer: u.i, art: 'q-rakete', text: 'zur Raketenkiste am Teich' }));
+      if (st.objective.done >= st.objective.total) {
+        const weg = da.filter(u => !pad(u) && !u.path.length); // auf eine freie Stelle zeigen: Wo schon einer steht, wählt der Tipp ihn aus
+        const leer = st.pads.filter(p => !st.units.some(u => Math.hypot(u.x - p.x - 0.5, u.y - p.y - 0.5) < 1.1)), ort = leer.length ? leer : st.pads;
+        if (weg.length > 1) return [{ x: ort[0].x, y: ort[0].y, alle: true, art: art('pad-feuerwerk'), text: 'Alle zusammen: zur Raketenkiste' }];
+        return weg.flatMap(u => ort.map(p => ({ x: p.x, y: p.y, wer: u.i, art: art('pad-feuerwerk'), text: 'zur Raketenkiste am Teich' })));
+      }
       const e = st.objs.find(o => o.ch === 'e'), frei = da.filter(u => !u.thing && !u.busy && !u.intent && !u.held);
       if (besetzt(st) && !e.count && frei.length && !st.units.some(u => (u.intent?.obj ?? u.busy?.obj) === e.id)) return frei.map(u => ({ x: e.x, y: e.y, ch: 'e', id: e.id, wer: u.i }));
       const l = dran(st, 'bdglpv', WER);
@@ -34,6 +39,8 @@ export default {
       e: 'Essensglocke läuten, Terrasse', k: 'Kohle holen, Auto links', g: 'Kohle auf den Grill', f: 'Bierfass holen, Schuppen', b: 'Fass an den Bierwagen, links',
       s: 'Scheibe suchen, Kartons im Haus', d: 'Scheibe ans DJ-Pult, rechts', l: 'Lichterkette an, Terrasse', p: 'Becken aufpumpen, Wiese', v: 'Pavillon aufstellen, Wiese',
     },
+    // Läuft alles, hält keiner mehr auf: Die Gäste schauen schon in den Himmel
+    mit: { schritt: st => { if (st.objective.done >= st.objective.total) for (const e of st.enemies) if (!e.opt.blind) e.opt = { ...e.opt, blind: true }; } },
     sonst: st => (st.objective.done < st.objective.total ? 'Alle sind unterwegs' : st.units.every(u => u.down || !u.path.length) ? 'Unten auf „Feuerwerk zünden“ tippen' : 'Alle zur Raketenkiste am Teich'),
   }),
   tipps: [

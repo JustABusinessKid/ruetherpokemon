@@ -17,9 +17,10 @@ export default {
   intro: 'Das Planschbecken liegt platt auf der Wiese, die Pumpe ist weg. Micha nimmt den Lüfter seiner PS3, der ist lauter als ein Laubbläser. Viktor will rein, sobald Luft drin ist. Alle anderen wollen genau das nicht.',
   hint: 'Hol den Lüfter, schließ die zwei Gartentore und pump erst dann. Ab der ersten Kammer läuft Viktor los.',
   regie: lotse({
+    bilder: ['q-key'],
     ziele: st => {
       const auf = st.units[0].thing === 'luefter' ? st.doors.filter(d => !d.closed && TORE.some(([x, y]) => d.x === x && d.y === y)) : [];
-      return auf.length ? auf.map(d => ({ x: d.x, y: d.y, tor: d.id, art: 'q-tor', text: `Gartentor antippen und schließen: ${d.y < 20 ? 'oben' : 'unten'}` })) : dran(st, 'cba');
+      return auf.length ? auf.map(d => ({ x: d.x, y: d.y, tor: d.id, art: 'q-key', text: `Gartentor antippen und schließen: ${d.y < 20 ? 'oben' : 'unten'}` })) : dran(st, 'cba');
     },
     texte: { s: st => (st.variantId === 'kofferraum' ? 'Lüfter suchen: Kartons in der Einfahrt' : 'Lüfter suchen: Kartons in der Küche'), a: 'Aufpumpen: Kammer am Boden', b: 'Aufpumpen: Kammer in der Mitte', c: 'Aufpumpen: Kammer am Rand' },
     mit: {

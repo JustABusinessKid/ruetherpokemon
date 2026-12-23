@@ -177,13 +177,14 @@ export function dran(st, ziele, wer = {}, darf = null) {
 // Die Führung dazu: ein Schritt, dessen Ziel und Text aus dem Stand kommen. texte = { Zeichen: 'was: wo' | (st, ziel) => Text }, im Team steht der Name davor.
 // ziele(st) statt des Ziel-Zeichens, sonst(st) = Text, solange nichts zu zeigen ist. Wege und Spur machen einen Bogen um Blickkegel, knarzende Felder (k) und Zonen.
 const NAME = { christian: 'Christian', hildegard: 'Hildegard', micha: 'Micha', viktor: 'Viktor', ramona: 'Ramona' };
-export function lotse({ ziele, texte = {}, wer = {}, darf = null, sonst = () => 'Gleich geht es weiter', ...rest }) {
+export function lotse({ ziele, texte = {}, wer = {}, darf = null, sonst = () => 'Gleich geht es weiter', bilder = [], ...rest }) {
   const text = (st, z) => {
     if (!z) return sonst(st);
     const T = z.text ?? texte[z.ch], t = typeof T === 'function' ? T(st, z) : T;
     return st.units.length > 1 && z.wer != null && !z.alle ? `${NAME[st.units[z.wer].id]}: ${t}` : t;
   };
   const F = fuehrung({ schritte: [{ text, ziele: typeof ziele === 'function' ? ziele : st => dran(st, ziele, wer, darf), fertig: () => false }], ...rest });
+  F.bilder = bilder; // für den Wegweiser am Rand, was nicht schon als Sache oder Station geladen wird
   const kegel = F.kosten;
   F.kosten = st => {
     const k = kegel(st), Z = st.objs.filter(o => o.kind === 'obj' && st.legend[o.ch].zone && !o.done).map(o => [o.x, o.y, st.legend[o.ch].zone.r + 0.7]);

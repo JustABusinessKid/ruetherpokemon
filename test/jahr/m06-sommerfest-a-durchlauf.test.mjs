@@ -297,21 +297,21 @@ test('Gewitter: beide Varianten bis zum Erfolg, zu dritt und zu zweit; der Pavil
   assert.ok(gehalten >= 12, 'in den Durchläufen wird der Pavillon gehalten');
   console.log(`  m06-gewitter: ${out.join(' / ')}`);
 });
-test('Gewitter: ohne Festhalten hebt der Pavillon nach 45 s ab; ein Bein bringt 20 s und braucht dann 15 s Pause', () => {
+test('Gewitter: ohne Festhalten hebt der Pavillon nach 60 s ab; ein Bein bringt 20 s und braucht dann 15 s Pause', () => {
   const st = start('m06-gewitter', 0, 7, ['micha', 'viktor']);
   weg(st);
-  const end = steps(st, 50_000).find(e => e.type === 'end');
+  const end = steps(st, 65_000).find(e => e.type === 'end');
   assert.deepEqual([end.result, end.reason], ['fail', 'burnt']);
-  assert.ok(st.time >= 45_000 && st.time < 45_200);
+  assert.ok(st.time >= 60_000 && st.time < 60_200);
   assert.match(end.text, /landet beim Nachbarn im Gemüsebeet/);
   const q = start('m06-gewitter', 0, 7, ['micha', 'viktor']), u = q.units[0], b = at(q, 18, 13);
   weg(q);
   place(u, 19, 12); steps(q, 22_000);
   const ev = steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]);
-  assert.ok(ev.some(e => e.type === 'use' && e.oven === 65_000), 'von 45 auf 65 s');
+  assert.ok(ev.some(e => e.type === 'use' && e.oven === 80_000), 'von 60 auf 80 s');
   assert.equal(steps(q, 200, [{ type: 'interact', unit: 0, obj: b.id }]).find(e => e.type === 'fail').reason, 'wait');
   steps(q, 15_000);
-  assert.ok(steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]).some(e => e.type === 'use' && e.oven > 65_000), 'nach der Pause wieder');
+  assert.ok(steps(q, 3000, [{ type: 'interact', unit: 0, obj: b.id }]).some(e => e.type === 'use' && e.oven > 80_000), 'nach der Pause wieder');
 });
 test('Gewitter: Ramona nimmt die Lichterkette ab und drückt die M&M-Schüssel in den Arm; die Böe hält fest', () => {
   const st = start('m06-gewitter', 0, 7, ['micha', 'viktor']), u = st.units[0], haken = at(st, 15, 11), R = st.enemies.find(e => e.type === 'ramona');
@@ -433,7 +433,7 @@ const zusammen = (st, z) => {
 const NACH = [
   ['m06-woche1', [['christian']], 100, 6], ['m06-woche2', [['micha']], 70, 3, tor], ['m06-woche3', [['christian', 'micha', 'viktor'], ['micha'], ['ramona', 'viktor']], 160, 3],
   ['m06-woche4', [['viktor', 'hildegard', 'ramona']], 120, 8, zusammen], ['m06-gewitter', [['christian', 'micha', 'viktor'], ['micha', 'viktor']], 200, 11],
-  ['m06-finale', [ALLE], 110, 23, zuenden],
+  ['m06-finale', [ALLE], 90, 18, (st, z) => zuenden(st) || (z?.alle && st.units.every(u => !u.path.length && !u.held) ? st.units.map(u => ({ ...mv(z.x, z.y), unit: u.i })) : null)],
 ];
 for (const [id, teams, sek, fang, tu] of NACH) test(`${id}: nach der Anzeige zu schaffen, in jeder Variante`, () => {
   const m = M[id], out = [];
