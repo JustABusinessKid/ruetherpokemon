@@ -25,7 +25,9 @@ const weinlese = {
   regie: fuehrung({ schritte: [{
     ziele(st) {
       const voll = stellen(st, 'r').filter(o => !o.count);
-      return traeger(st.units).flatMap(u => (u.thing ? [{ x: 3, y: 29, wer: u.i, art: A('q-bollerwagen') }] : voll.map(o => ({ ...o, wer: u.i }))));
+      // Am Bollerwagen eine Stelle, an der kein anderer steht: Sonst trifft der Finger ihn statt den Wagen
+      const platz = u => st.pads.filter(p => p.x < 5 && !st.units.some(v => v !== u && Math.hypot(v.x - p.x - 0.5, v.y - p.y - 0.5) < 1.4));
+      return traeger(st.units).flatMap(u => (u.thing ? platz(u).map(p => ({ x: p.x, y: p.y, wer: u.i, art: A('q-bollerwagen') })) : voll.map(o => ({ ...o, wer: u.i }))));
     },
     fertig: () => false,
     text: (st, z) => (z?.ch ? `Trauben lesen: Stock ${z.y < 15 ? 'oben' : 'unten'} in den Reben` : z ? 'Kiste abliefern: Bollerwagen unten links' : 'Trauben lesen, sechs Kisten'),
@@ -70,12 +72,11 @@ const weinlese = {
         { type: 'stefan', at: [8, 2], dir: 90, look: [90, 0] },
       ],
     }, {
-      id: 'lesefest', name: 'Großer Lesetag', desc: 'Heute liest die ganze Verwandtschaft mit. Der Winzer läuft außen um den Berg herum und steht dann lange am Häuschen, die Helfer pendeln über den Mittelweg, der Hund hat sich den Bollerwagen-Weg ausgesucht, und Stefan steht am Ostweg Schmiere. Für wen, weiß er selbst nicht.',
+      id: 'lesefest', name: 'Großer Lesetag', desc: 'Heute liest die ganze Verwandtschaft mit. Der Winzer läuft außen um den Berg herum und steht dann lange am Häuschen, ein Helfer pendelt über den Mittelweg, der Hund hat sich den Bollerwagen-Weg ausgesucht, und Stefan steht am Ostweg Schmiere. Für wen, weiß er selbst nicht.',
       patch: [[43, 2, '.'], [2, 25, 'k']],
       enemies: [
         { type: 'm09-winzer', at: [8, 3], dir: 0, patrol: [[8, 3, 6000, 90], [41, 3, 2500, 90], [41, 28, 2500, 180], [14, 28, 2500, 270], [5, 15, 2500, 0]] },
         { type: 'm09-leser', at: [9, 15], dir: 0, patrol: [[9, 15, 2500, 0], [35, 15, 2500, 180]] },
-        { type: 'm09-leser', at: [33, 14], dir: 180, patrol: [[33, 14, 2500, 180], [11, 16, 2500, 0]] },
         { type: 'm09-leser', at: [21, 6], dir: 90, patrol: [[21, 6, 3000, 90], [21, 12, 3000, 270]] },
         { type: 'm09-leser', at: [35, 25], dir: 270, patrol: [[35, 25, 3000, 270], [35, 18, 3000, 90]] },
         { type: 'dackel', at: [14, 30], dir: 0, patrol: [[14, 30], [28, 30], [28, 27], [14, 27]], talks: 3000 },
