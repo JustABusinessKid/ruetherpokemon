@@ -198,6 +198,7 @@ for (const m of a.missions) test(`${m.id}: nach der Anzeige zu schaffen, in jede
   const teams = d.solo || d.team.fixed ? [teamOf(m.id)] : [['christian', 'micha', 'viktor'], ['christian', 'micha', 'viktor'].slice(0, d.team.min)];
   for (const team of teams) for (const [variante, V] of m.layouts[0].variants.entries()) for (const seed of [1, 2, 3, 4, 5]) {
     const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team }), wo = `${m.id}/${V.id}, Seed ${seed}, zu ${team.length}`;
+    assert.equal(st.units.length, team.length, `${wo}: alle spielen mit`);
     assert.equal(st.result, 'success', `${wo}: ${st.reason} nach ${st.time / 1000} s, zuletzt „${auftraege.at(-1)}“`);
     assert.ok(st.time <= sek * 1000 && st.caught <= fang, `${wo}: ${st.time / 1000} s, ${st.caught}× erwischt`);
     for (const t of auftraege) assert.ok(t.length <= 42, `${wo}: zu lang „${t}“`);

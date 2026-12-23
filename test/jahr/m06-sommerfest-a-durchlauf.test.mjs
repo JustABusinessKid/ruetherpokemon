@@ -439,6 +439,7 @@ for (const [id, teams, sek, fang, tu] of NACH) test(`${id}: nach der Anzeige zu 
   const m = M[id], out = [];
   for (const team of teams) for (const [variante, V] of m.layouts[0].variants.entries()) for (const seed of [1, 2, 3, 4, 5, 6]) {
     const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu }), wo = `${id}/${V.id}, Seed ${seed}, zu ${team.length}`;
+    assert.equal(st.units.length, team.length, `${wo}: alle spielen mit`);
     assert.equal(st.result, 'success', `${wo}: ${st.reason} nach ${st.time / 1000} s, zuletzt „${auftraege.at(-1)}“`);
     assert.ok(st.time <= sek * 1000 && st.caught <= fang, `${wo}: ${st.time / 1000} s, ${st.caught}× erwischt`);
     for (const t of auftraege) assert.ok(t.length <= 42, `${wo}: zu lang „${t}“`);

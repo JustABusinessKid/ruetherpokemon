@@ -123,4 +123,4 @@ Vorbereitung: `?debug=1&date=<Datum>&slot=7`, Debug-Menü „Alle Rüthers fange
 - Rennen: Leiste „Junggesellen: noch n m“ (`meter` ohne Zonen, Text aus `mit.leiste`).
 - Leergut: weniger Figuren am Automaten (Endlosgespräch mit Hildegard in `ladenschluss`), Sack 0,9 statt 0,8.
 - Test: `spieleNachAnzeige` je Mission, Variante und Besetzung mit Obergrenzen (`GRENZEN` in `m05-mai-a-durchlauf.test.mjs`).
-- Notausgang `test/anzeige.mjs`: `maxUnits: maxUnitsOf(m)`, sonst spielten in Missionen mit vier und fünf Rüthern nur drei.
+- `test/anzeige.mjs`: `maxUnits: m.units || 3` (Stand vom Branch `kraemer-umbau`), sonst spielten in Missionen mit vier und fünf Rüthern nur drei.
