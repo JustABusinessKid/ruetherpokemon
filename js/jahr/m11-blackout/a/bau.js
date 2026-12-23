@@ -64,7 +64,7 @@ export const schilder = raeume => Object.entries(raeume).map(([n, [x0, y0, x1, y
 const objekte = (st, chs) => st.objs.filter(o => o.kind === 'obj' && chs.includes(o.ch));
 const drin = ([x0, y0, x1, y1], p) => p.x >= x0 && p.x < x1 + 1 && p.y >= y0 && p.y < y1 + 1;
 // Eine Mission, deren nächster Schritt sich aus dem Stand ergibt: plan(st) → { text, ziel } (ziel = Objekt oder { x, y, art, wer }; ohne ziel keine Spur)
-export const leite = (plan, mehr = {}) => fuehrung({ ...mehr, schritte: [{ text: st => plan(st).text, ziele: st => [plan(st).ziel].filter(Boolean), fertig: st => st.objective.done >= st.objective.min }] });
+export const leite = (plan, mehr = {}) => { const fertig = st => st.objective.done >= st.objective.min; return fuehrung({ ...mehr, schritte: [{ text: st => (fertig(st) ? 'Geschafft!' : plan(st).text), ziele: st => [plan(st).ziel].filter(Boolean), fertig }] }); };
 // Solange jemand am Regler steht, zählt nur das: stehen bleiben, dann weg
 export function amRegler(st) {
   const u = st.units.find(q => q.busy?.hold && q.busy.ready) || st.units.find(q => q.busy?.hold);

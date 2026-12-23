@@ -282,7 +282,7 @@ const boele = {
     variants: [{
       id: 'nachtschicht', name: 'Nachtschicht', desc: 'Der Pförtner sitzt in seiner Loge und schaut alle paar Sekunden aufs Handy. Eine Streife läuft den Mittelflur ab, eine den Nordgang. In der Leitwarte sitzt ein Posten, in der Trafohalle der Monteur.',
       enemies: [
-        { type: 'm11-wache', at: [15, 12], dir: 180, look: [180, 270], takt: { a: 9000, b: 6000, dir: 90 } },
+        { type: 'm11-wache', at: [15, 12], dir: 180, look: [180, 90], takt: { a: 9000, b: 6000, dir: 90 } },
         { type: 'm11-wache', at: [7, 18], dir: 0, patrol: [[7, 18, 2500], [42, 18, 2500]] },
         { type: 'm11-wache', at: [5, 3], dir: 0, patrol: [[5, 3, 2500], [44, 3, 2500]] },
         { type: 'm11-wache', at: [38, 12], dir: 180, look: [180, 90, 0] },
