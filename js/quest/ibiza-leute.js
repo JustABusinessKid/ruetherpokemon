@@ -169,8 +169,8 @@ export const ladeLeute = () => (laedt ||= import('./ibiza-leute.gen.js').catch(e
 export function createLeute(karte, D, rows, tueren = []) {
   const L = lies(karte, D.LEUTE, D.MASKEN, D.STOFFE), hoch = { mensch: [12, 40, 12, 3], steht: [7, 23, 8, 2], liegt: [15, 16, 15, 15], schwimmt: [11, 8, 11, 7], publikum: [4, 12, 4, 1], ruht: [12, 40, 12, 40], massage: [60, 40, 60, 40], drueckt: [14, 40, 14, 40], baby: [5, 5, 5, 5] };
   for (const q of L) { q.innen = karte !== 'out'; q.st = null; q.um = -1e9; q.salz = 0; q.pose = ''; }
-  const stufen = new Map(), bilder = new Map(), laufend = new Set();
-  let feld = null, tuerfeld = null, stehen = 0 /* so viele der Laufenden warten unter dem Bardach */, seite = null, jetzt = 0;
+  const stufen = new Map(), bilder = new Map(), laeufer = new Map(), laufend = new Set();
+  let erstes = true, feld = null, tuerfeld = null, stehen = 0 /* so viele der Laufenden warten unter dem Bardach */, jetzt = 0;
   const dach = new Set((D.LEUTE[karte]?.dach || []).map(p => `${Math.floor(p[0])},${Math.floor(p[1])}`));
   const ziele = [...tueren, ...(D.LEUTE[karte]?.dach || [])];
   const stufe = k => { // Personen je Stück dieser Stufe (Stück = 256 Bildpunkte, je Stufe doppelt so viele Weltpunkte)
@@ -180,20 +180,52 @@ export function createLeute(karte, D, rows, tueren = []) {
     for (const q of L) { const [a, b, c, e] = hoch[q.art]; for (let y = Math.floor((q.y - b) / S); y <= Math.floor((q.y + e) / S); y++) for (let x = Math.floor((q.x - a) / S); x <= Math.floor((q.x + c) / S); x++) { const n = y * 1000 + x; (T.l.get(n) || T.l.set(n, { x, y, q: [], cv: null, sig: null, um: -1e9, ab: rnd(x, y) * TAKT }).get(n)).q.push(q); } }
     return T;
   };
-  function bild(q, pose, salz, geht) { // fertiges Pixelbild aus dem Vorrat (große Bögen, damit tausend kleine Canvas gar nicht erst entstehen)
-    const key = `${q.i}|${pose}|${salz}|${geht || ''}`;
+  // Ein Stück wird im Speicher zusammengesetzt und auf einmal ins Canvas gelegt. (Ein Sammelbogen als Canvas kostete bei jedem neuen Bild eine Kopie
+  // des ganzen Bogens.) Je Stufe k liegen die Bilder schon verkleinert vor, ausgerichtet am Raster der Karte
+  function punkte(q, k) {
+    const key = `${q.i}|${q.pose}|${q.salz}|${k}`;
     let b = bilder.get(key);
     if (b) return b;
-    const F = maleBild(q, pose, salz, geht);
-    if (bilder.size > 4000) { bilder.clear(); seite = null; }
-    if (!seite || seite.x + F.w > 1024) { if (seite) { seite.x = 0; seite.y += seite.h; seite.h = 0; } }
-    if (!seite || seite.y + F.h > 1024) { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; seite = { cv, g: cv.getContext('2d'), x: 0, y: 0, h: 0 }; }
-    seite.g.putImageData(new ImageData(F.d, F.w, F.h), seite.x, seite.y);
-    bilder.set(key, b = { cv: seite.cv, sx: seite.x, sy: seite.y, w: F.w, h: F.h, x0: F.x0, y0: F.y0 });
-    seite.x += F.w; seite.h = Math.max(seite.h, F.h);
+    const F = maleBild(q, q.pose, q.salz), X = q.x + F.x0, Y = q.y + F.y0;
+    if (bilder.size > 5000) bilder.clear();
+    if (!k) bilder.set(key, b = { x: X, y: Y, w: F.w, h: F.h, d: F.d });
+    else {
+      const n = 1 << k, x = X >> k, y = Y >> k, w = ((X + F.w - 1) >> k) - x + 1, h = ((Y + F.h - 1) >> k) - y + 1, sum = new Float32Array(w * h * 4), d = new Uint8ClampedArray(w * h * 4);
+      for (let v = 0; v < F.h; v++) for (let u = 0; u < F.w; u++) { const a = (v * F.w + u) * 4, A = F.d[a + 3]; if (!A) continue; const o = ((((Y + v) >> k) - y) * w + ((X + u) >> k) - x) * 4; for (let c = 0; c < 3; c++) sum[o + c] += F.d[a + c] * A; sum[o + 3] += A; }
+      for (let o = 0; o < sum.length; o += 4) if (sum[o + 3]) { for (let c = 0; c < 3; c++) d[o + c] = sum[o + c] / sum[o + 3]; d[o + 3] = sum[o + 3] / (n * n); }
+      bilder.set(key, b = { x, y, w, h, d });
+    }
     return b;
   }
-  const male1 = (g, q, x, y, pose, geht = null) => { const b = bild(q, pose, q.salz, geht); g.drawImage(b.cv, b.sx, b.sy, b.w, b.h, x + b.x0, y + b.y0, b.w, b.h); };
+  let puffer = null;
+  function setze(T, c) {
+    puffer ||= new ImageData(S0, S0);
+    const D = puffer.data, X = c.x * S0, Y = c.y * S0;
+    D.fill(0);
+    for (const q of c.q) {
+      if (!sitzt(q)) continue;
+      const b = punkte(q, T.k);
+      for (let v = Math.max(0, Y - b.y); v < b.h && b.y + v < Y + S0; v++) for (let u = Math.max(0, X - b.x); u < b.w && b.x + u < X + S0; u++) {
+        const a = (v * b.w + u) * 4, A = b.d[a + 3];
+        if (!A) continue;
+        const o = ((b.y + v - Y) * S0 + b.x + u - X) * 4, U = D[o + 3];
+        if (A === 255 || !U) { D[o] = b.d[a]; D[o + 1] = b.d[a + 1]; D[o + 2] = b.d[a + 2]; D[o + 3] = A; }
+        else { const N = A + U * (1 - A / 255); for (let k = 0; k < 3; k++) D[o + k] = (b.d[a + k] * A + D[o + k] * U * (1 - A / 255)) / N; D[o + 3] = N; }
+      }
+    }
+    if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = S0; }
+    c.cv.getContext('2d').putImageData(puffer, 0, 0);
+  }
+  function male1(g, q, x, y, pose, geht = null) { // einzelne Figur (Laufende): ein kleines Canvas je Bild
+    const key = `${q.i}|${pose}|${q.salz}|${geht || ''}`;
+    let b = laeufer.get(key);
+    if (!b) {
+      const F = maleBild(q, pose, q.salz, geht), cv = document.createElement('canvas');
+      if (laeufer.size > 500) laeufer.clear();
+      cv.width = F.w; cv.height = F.h; cv.getContext('2d').putImageData(new ImageData(F.d, F.w, F.h), 0, 0); laeufer.set(key, b = { cv, x0: F.x0, y0: F.y0 });
+    }
+    g.drawImage(b.cv, x + b.x0, y + b.y0);
+  }
   // Stand einer Person nachziehen: Wer im Bild geht oder kommt, läuft; wer außerhalb war, ist einfach da oder weg
   function schritt(q, t, R) {
     if (t - q.um < 200 && q.um - t < 5000) return; // eben erst (oder kurz geweckt: um liegt dann ein Stück voraus)
@@ -217,7 +249,7 @@ export function createLeute(karte, D, rows, tueren = []) {
   const sitzt = q => q.st === 'da' || (q.st === 'geht' && jetzt < q.lauf.t0);
   function stueck(T, c, t, R) {
     let sig = 0;
-    for (const q of c.q) { schritt(q, t, R); if (sitzt(q)) { let h = Math.imul(q.i + 1, 2654435761) ^ q.salz; for (let i = 0; i < q.pose.length; i++) h = Math.imul(h ^ q.pose.charCodeAt(i), 16777619); sig = (sig + h) | 0; } }
+    for (const q of c.q) { schritt(q, t, R); if (T.k > 1 && q.st === 'da') q.pose = ''; /* von weitem sieht man keine Gesten */ if (sitzt(q)) { let h = Math.imul(q.i + 1, 2654435761) ^ q.salz; for (let i = 0; i < q.pose.length; i++) h = Math.imul(h ^ q.pose.charCodeAt(i), 16777619); sig = (sig + h) | 0; } }
     c.um = t;
     return sig;
   }
@@ -227,18 +259,21 @@ export function createLeute(karte, D, rows, tueren = []) {
     const x0 = view.x0 * TILE, y0 = view.y0 * TILE, x1 = view.x1 * TILE, y1 = view.y1 * TILE, dom = typeof document !== 'undefined';
     const T = stufe(Math.max(0, Math.min(3, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25)))), glatt = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = scale < 1 || Math.abs(scale - Math.round(scale)) > 0.02; // wie die Karte darunter (draw.js blitBaked)
+    // Je Bild wird höchstens ein Stück erneuert; neue Stücke (Schwenk, Zoom) sofort, aber nur, solange dafür wenige Millisekunden draufgehen.
+    // Beim allerersten Bild (der Ladeschirm steht noch) kommt alles auf einmal
     let frei = 1, n = 0;
+    const los = dom ? performance.now() : 0, eng = () => dom && !erstes && performance.now() - los > 4;
     for (let cy = Math.floor(y0 / T.S); cy * T.S < y1; cy++) for (let cx = Math.floor(x0 / T.S); cx * T.S < x1; cx++) {
       const c = T.l.get(cy * 1000 + cx);
       if (!c) continue;
       c.gesehen = t;
       const takt = TAKT * (1 + T.k), alt = t - c.um;
+      if (c.sig == null && eng()) continue;
       if (c.sig == null || alt < 0 || (alt > takt + c.ab && frei > 0)) {
         const sig = stueck(T, c, t, R);
         if (dom && (sig !== c.sig || t - (c.neu || 0) > 9000)) { // alle neun Sekunden ohnehin neu: Verliert das Gerät ein Canvas, fehlt niemand lange
           frei--; c.neu = t;
-          if (!c.cv && sig) { c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = S0; }
-          if (c.cv) { const q = c.cv.getContext('2d'), k = 1 / (1 << T.k); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, S0, S0); q.setTransform(k, 0, 0, k, -cx * S0, -cy * S0); q.imageSmoothingEnabled = T.k > 0; for (const p of c.q) if (sitzt(p)) male1(q, p, p.x, p.y, p.pose); }
+          if (sig || c.cv) setze(T, c);
         }
         c.sig = sig;
       }
@@ -246,6 +281,7 @@ export function createLeute(karte, D, rows, tueren = []) {
       if (c.cv && c.sig) { g.drawImage(c.cv, cx * T.S, cy * T.S, T.S, T.S); n++; }
     }
     stehen = 0;
+    erstes = false;
     for (const q of [...laufend].sort((a, b) => a.y - b.y)) { // wer läuft, wird jedes Bild gezeichnet
       const l = q.lauf;
       if (t < l.t0) continue;
@@ -267,7 +303,7 @@ export function createLeute(karte, D, rows, tueren = []) {
     if (T.l.size > 60 || stufen.size > 1) for (const S of stufen.values()) for (const c of S.l.values()) if (c.cv && t - c.gesehen > 6000) { c.cv.width = 0; c.cv = null; c.sig = null; } // Speicher: was sechs Sekunden nicht im Bild war
     return n;
   }
-  return { karte, leute: L, male, get laufend() { return laufend.size; }, vergiss() { for (const S of stufen.values()) for (const c of S.l.values()) if (c.cv) { c.cv.width = 0; c.cv = null; } bilder.clear(); seite = null; laufend.clear(); },
+  return { karte, leute: L, male, get laufend() { return laufend.size; }, vergiss() { for (const S of stufen.values()) for (const c of S.l.values()) if (c.cv) { c.cv.width = 0; c.cv = null; } bilder.clear(); laeufer.clear(); laufend.clear(); },
     // Wer sitzt, liegt oder steht unter dem Finger (Felder)? → Person | null
     treffer(x, y, r = 0.7) { let best = null; for (const q of L) { if (!sitzt(q) || jetzt - q.um > SEHEN) continue; const d = Math.hypot(q.x / TILE - x, (q.y - (q.art === 'mensch' ? 12 : 4)) / TILE - y); if (d < r) { r = d; best = q; } } return best; },
     // Personen im Umkreis, die gerade zu sehen sind

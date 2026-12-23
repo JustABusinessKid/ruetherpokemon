@@ -9,6 +9,7 @@ import * as Leute from '../../js/ibiza/leute.js';
 import * as F from '../../js/ibiza/figuren.js';
 import * as D from '../../js/quest/ibiza-leute.gen.js';
 import { createLeute, lies, maleBild, poseVon, kartenId, fluchtfeld } from '../../js/quest/ibiza-leute.js';
+import { lifeDraw } from '../../js/quest/ibiza-life.js';
 import ibiza, { INTERIORS } from '../../js/quest/ibiza.js';
 
 K.setOrte(ORTE);
@@ -117,4 +118,11 @@ test('Regen draußen: Es bleibt voll genug (Bossa, Pool, Strand), jemand schwimm
   assert.ok(aus(stehen(um('11:14', 'regen')), 'pool-palace').some(x => x.f.def.id === 'gaeste-rettung'), 'der Rettungsschwimmer steht am Becken');
   const L = um('10:58', 'regen'), G = { ...L, wetter: { ...L.wetter, gewitter: true } }; assert.equal(aus(stehen(G)).filter(x => x.p.haltung === 'schwimmt' && x.f.def.tags?.includes('gast')).length, 0, 'bei Gewitter nie');
   setWetter('schoen'); assert.ok(!wetter().gewitter);
+});
+
+test('Bewegte Kulisse: Schwimmer und Spaziergänger folgen der Tageszeit, nachts ist das Becken leer; ohne Welt (Missionen) bleiben alle', () => {
+  const zahl = los => { let n = 0; const g = new Proxy({}, { get: (_, p) => (p === 'fillStyle' ? '' : () => { n++; }), set: () => true }); lifeDraw(g, { movers: ibiza.life.movers.filter(m => m.k === 'swim') }, { x0: 0, y0: 0, x1: 224, y1: 224 }, 5000, null, los); return n; };
+  const tag = regel(um('11:30')).treiben, nacht = regel(um('21:31')).treiben, nach = regel(um('11:30', 'nachflut')).treiben;
+  assert.ok(zahl(tag) === zahl(null) && zahl(null) > 0 && zahl(nacht) === 0); assert.ok(nach.swim < 0.5 && nacht.walk > 0.1);
+  setWetter('schoen');
 });

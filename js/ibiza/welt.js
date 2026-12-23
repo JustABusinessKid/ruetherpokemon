@@ -127,7 +127,7 @@ export function createWelt(env0) {
   }
   // die n nächsten freien Stellen einer Art um (x, y): nicht gemalt, keine Figur, kein fremdes Handtuch
   function freiePlaetze(ort, platz, n, um, was = null) {
-    const frei = K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d), out = [];
+    const k0 = kx(), frei = K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p, k0) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d), out = [];
     for (const p of frei) if (out.length < n && out.every(q => Math.hypot(q.x - p.x, q.y - p.y) >= (F.ENGE[platz] || 0))) out.push(p); // die Gruppe liegt nebeneinander, nicht aufeinander
     return out.length < n ? [...out, ...frei.filter(p => !out.includes(p))].slice(0, n) : out;
   }

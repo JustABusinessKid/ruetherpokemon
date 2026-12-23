@@ -1604,7 +1604,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // Ohne Weltebene (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt
   function leuteRegel() { const weg = !!wx && (wx.level > 0.03 || (wx.rain > 0.15 && kartenId(st.mission.bake) === 'out')); return { da: () => !weg, eilig: () => weg, wartet: () => weg && !(wx?.level > 0.25) }; }
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
-  function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null); }
+  function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null, welt?.gaeste?.().treiben); }
 
   // Wellen-Glitzer auf sichtbaren Wasserkacheln (die Wasserfläche selbst liegt im Karten-Cache)
   function drawWater(v) {
@@ -2717,6 +2717,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (run !== seq) return;
       for (const o of st.objs) if (st.legend[o.ch]?.enter) tueren.push([o.x, o.y]);
       if (D) leute = createLeute(kartenId(M.bake), D, Array.from({ length: st.h }, (_, y) => Array.from({ length: st.w }, (_, x) => st.tiles[y * st.w + x])), tueren);
+      const k = dpr * zoom, a = vw / 2 / zoom / TILE + 2, b = vh / 2 / zoom / TILE + 2, vor = document.createElement('canvas'); vor.width = vor.height = 1;
+      leute?.male(vor.getContext('2d'), { x0: cam.x / TILE - a, y0: cam.y / TILE - b, x1: cam.x / TILE + a, y1: cam.y / TILE + b }, k, rt); // die Bilder des Startausschnitts entstehen vor dem ersten Bild
     }
     gasPat = dither(g, 'rgba(91,181,90,.95)', 'rgba(155,227,107,.6)');
     deoPat = dither(g, 'rgba(242,155,200,.95)', 'rgba(255,214,235,.8)');

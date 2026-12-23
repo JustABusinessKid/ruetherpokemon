@@ -96,7 +96,8 @@ function wet(g, x, y, seed, t, wx) {
     R(g, '#FFFFFF', x - 2, y - 26, 2, 5); R(g, INK, x, y - 21, 1, 6);
   }
 }
-export function lifeDraw(g, life, v, t, wx = null) {
+// v32: los = { swim, walk } = Anteil der Schwimmer und Spaziergänger, die zu dieser Tageszeit unterwegs sind (die Welt gibt ihn vor, sonst alle)
+export function lifeDraw(g, life, v, t, wx = null, los = null) {
   if (!life?.movers) return;
   const x0 = v.x0 * TILE - 40, y0 = v.y0 * TILE - 40, x1 = v.x1 * TILE + 40, y1 = v.y1 * TILE + 40;
   // Uferwellen: Schaumlinien laufen an und zurück
@@ -123,6 +124,7 @@ export function lifeDraw(g, life, v, t, wx = null) {
     const base = id; id += m.n;
     if (m.box[2] < x0 || m.box[0] > x1 || m.box[3] < y0 || m.box[1] > y1) continue;
     for (let i = 0; i < m.n; i++) {
+      if (los && los[m.k] != null && rnd(base + i, 15) >= los[m.k]) continue;
       const seed = base + i, speed = m.v * (0.8 + rnd(seed, 8) * 0.4), span = m.loop ? m.len : 2 * m.len;
       let s = (t / 1000 * speed + rnd(seed, 9) * span) % span, back = false;
       if (!m.loop && s > m.len) { s = span - s; back = true; }

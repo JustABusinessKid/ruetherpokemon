@@ -65,7 +65,8 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     if (r >= kurve(KURVE[k], L.min + (K.rnd(q.seed, 35) - 0.5) * 24)) return false;
     return k === 'saal' || !pause(q, L);
   }
-  return { da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
+  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * da, walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
+  return { treiben, da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
 }
 // Zwischendurch steht jeder mal auf (45 Minuten Raster, je Person versetzt); wer danach kommt, ist jemand anders
 const raster = (q, L) => Math.floor((L.min + K.rnd(q.seed, 36) * 45) / 45);
