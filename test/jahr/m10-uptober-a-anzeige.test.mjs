@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import '../../js/jahr/index.js';
 import a from '../../js/jahr/m10-uptober/missionen.js';
 import { spieleNachAnzeige } from '../anzeige.mjs';
-import { TU, TEAM } from './m10-uptober-a-tu.mjs';
+import { TU, TEAM } from './m10-uptober-a-tu.test.mjs';
 
 const M = Object.fromEntries(a.missions.map(m => [m.id, m]));
 // Obergrenzen: Sekunden und Festgequatscht je Lauf
-const GRENZE = { 'm10-kursalarm': [150, 5], 'm10-seed': [200, 6], 'm10-steuer': [240, 6], 'm10-hodl': [150, 5], 'm10-suesses': [200, 9], 'm10-hexenkueche': [280, 6], 'm10-party': [240, 8] };
+const GRENZE = { 'm10-kursalarm': [150, 5], 'm10-seed': [200, 6], 'm10-steuer': [240, 6], 'm10-hodl': [150, 5], 'm10-suesses': [200, 9], 'm10-hexenkueche': [240, 4], 'm10-party': [240, 8] };
 
 for (const id of Object.keys(GRENZE)) {
   test(`${id}: Wer nur der Anzeige folgt, schafft jede Variante, in vernünftiger Zeit und selten festgequatscht`, () => {
@@ -31,4 +31,15 @@ test('m10: Kein Ziel liegt in der oberen rechten Ecke der Karte, dort sitzen die
     const rows = m.layouts[0].map.map(r => r.split('')); for (const [x, y, ch] of V.patch || []) rows[y][x] = ch;
     rows.forEach((r, y) => r.forEach((ch, x) => { const D = m.legend[ch]; if (D?.goal || D?.gives) assert.ok(x < r.length - 6 || y >= 5, `${m.id}: ${D.name} ${x},${y}`); }));
   }
+});
+
+test('Führung: Ein Tipp genau aufs Ziel gilt dem Ziel, auch wenn ein anderer Rüther davorsteht; daneben und mit anderer Auswahl nicht', () => {
+  const m = M['m10-party'], { st } = spieleNachAnzeige(m, { max: 1000, team: TEAM['m10-party'] }), z = st.regie.ziel, V = { TILE: 32, auswahl: [st.regie.wer], toScreen: (x, y) => ({ x, y }) };
+  const x = (z.x + 0.5) * 32, y = (z.y + 0.5) * 32;
+  assert.equal(m.regie.tipp(x, y, st), undefined, 'vor dem ersten Bild wie bisher');
+  st.regie.V = V;
+  assert.deepEqual(m.regie.tipp(x + 5, y, st), { obj: z.id });
+  assert.equal(m.regie.tipp(x + 30, y, st), undefined);
+  V.auswahl = [st.regie.wer + 1]; assert.equal(m.regie.tipp(x, y, st), undefined);
+  V.auswahl = [0, 1]; assert.equal(m.regie.tipp(x, y, st), undefined);
 });

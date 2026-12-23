@@ -26,7 +26,7 @@ const kursalarm = {
     ],
     mit: { schritt(st) { st.regie.still = st.wake >= (st.regie.still ? 0.2 : 0.6); } },
   }),
-  objective: { type: 'do', label: 'Am PC kaufen', art: 'q-pc' },
+  objective: { type: 'regie', label: 'Am PC kaufen', art: 'q-pc' },
   intro: 'Drei Uhr nachts, Christians Kurs-Alarm geht los: Bitcoin macht gerade richtig was. Der PC steht am anderen Ende von Hildegards Haus, und den Router zieht sie nachts aus der Steckdose.',
   hint: 'Folge der goldenen Spur und bleib leise: Helle Dielen knarzen. Ist die Weck-Leiste voll, steht Hildegard im Flur und die Mission ist vorbei.',
   tipps: [
@@ -89,7 +89,7 @@ const zuDosen = (st, Z) => st.objs.filter(o => o.ch === 'd' && !o.open && Z.drin
 const hier = st => ZIMMER.find(Z => Z.drin(st.units[0]) && zuDosen(st, Z).length);
 const seed = {
   ...BASIS, id: 'm10-seed', name: 'Die Seed-Phrase', place: 'Hildegards Haus', theme: 'm10-haus', solo: 'christian',
-  oven: { ms: 240_000, add: 45_000, did: 'Tonne zurückgerollt!', labels: ['Müllabfuhr: noch weit weg', 'Müllabfuhr: im Viertel', 'Müllabfuhr: in der Straße!', 'Müllabfuhr: vor der Tür!'] },
+  ohneUhr: 'Müllabfuhr', oven: { ms: 240_000, add: 45_000, did: 'Tonne zurückgerollt!', labels: ['Müllabfuhr: noch weit weg', 'Müllabfuhr: im Viertel', 'Müllabfuhr: in der Straße!', 'Müllabfuhr: vor der Tür!'] },
   objective: { type: 'do', label: 'Die 24 Wörter finden', art: `${A}q-postit` },
   regie: fuehrung({ schritte: [{
     text: (st, z) => { const Z = hier(st); return Z ? `M&M-Dosen öffnen: ${zuDosen(st, Z).length} hier im Zimmer` : z ? `Weitersuchen: ${z.name}` : 'M&M-Dosen durchsuchen'; },
@@ -244,7 +244,7 @@ const nahesTor = st => { const u = st.units[0], v = verfolger(st); return u.thin
 const flucht = text => st => (nahesTor(st) ? 'Tor antippen: Viktor muss außen herum' : text);
 const hodl = {
   ...BASIS, id: 'm10-hodl', name: 'HODL', place: 'Worringen', theme: 'm10-worringen', solo: 'christian', closable: true,
-  objective: { type: 'do', label: 'Die PS3-Wallet in Sicherheit bringen', art: 'q-ps3' },
+  objective: { type: 'regie', label: 'Die PS3-Wallet in Sicherheit bringen', art: 'q-ps3' },
   regie: fuehrung({
     schritte: [
       { ch: 'w', text: 'Wallet holen: Hildegards Kellerfenster' },

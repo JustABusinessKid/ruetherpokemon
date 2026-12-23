@@ -70,7 +70,17 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null })
     kosten: st => (x, y) => (st.regie.kegel.has(y * st.w + x) ? 6 : 0),
     auftrag: st => { const s = schritte[st.regie.i], o = st.regie.ziel; return !s ? 'Geschafft!' : typeof s.text === 'function' ? s.text(st, o) : viele(s) && o ? `${s.text}${st.legend[o.ch].name}` : s.text.replace(/: $/, ''); },
     ereignis(e, V) { if (e.type === 'tarnung') { V.msg(tarnung.text, 4500); return true; } return e.type === 'schritt' || !!mit?.ereignis?.(e, V); },
+    // >>> jahr:m10-uptober-a  Warum: Stehen mehrere Rüther neben dem Ziel, fächert die Ansicht sie darüber auf, und der Tipp aufs Ziel wählte immer
+    // wieder den davor statt den Befehl zu geben. Ist nur der gewählt, den die Spur führt, gilt ein Tipp genau aufs Ziel dem Ziel.
+    tipp(sx, sy, st) {
+      const eigen = mit?.tipp?.(sx, sy, st), z = st.regie.ziel, V = st.regie.V;
+      if (eigen || !V || z?.id == null || V.auswahl.length !== 1 || V.auswahl[0] !== st.regie.wer) return eigen;
+      const p = V.toScreen((z.x + 0.5) * V.TILE, (z.y + 0.5) * V.TILE);
+      return Math.hypot(p.x - sx, p.y - sy) <= 14 ? { obj: z.id } : eigen;
+    },
+    // <<<
     male(ebene, st, V) {
+      st.regie.V = V; // jahr:m10-uptober-a: für tipp
       mit?.male?.(ebene, st, V);
       const Z = st.regie, T = V.TILE, z = Z.ziel;
       if (!z) return;

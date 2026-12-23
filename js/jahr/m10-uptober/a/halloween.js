@@ -98,7 +98,10 @@ const TELLER = { thing: 'suppe', mitnehmen: { viktor: 1 }, more: 'Nachschlag! +1
 const einer = (st, l) => { const u = l.find(x => x.i === st.regie.wer); return u ? [u] : l; };
 // Wer einen Teller trägt, wird zum nächsten freien Ablageort geführt, sonst geht es zum Esstisch
 const ablageFrei = (st, o) => st.legend[o.ch].ablage && o.cdUntil <= st.time && o.count < st.legend[o.ch].n;
-const suppeZiele = st => { const traeger = einer(st, st.units.filter(u => u.thing === 'suppe')); return traeger.length ? traeger.flatMap(u => st.objs.filter(o => o.kind === 'obj' && ablageFrei(st, o)).map(o => ({ ...o, wer: u.i }))) : st.objs.filter(o => o.ch === 't'); };
+// (wo in dieser Variante jemand Wache hält, führt die Spur nur hin, wenn sonst nichts frei ist)
+const bewacht = (st, o) => st.layout.variants.find(v => v.id === st.variantId).enemies.some(e => [e.at, ...(e.patrol || [])].some(([x, y]) => Math.hypot(x - o.x, y - o.y) < 8));
+const suppeOrte = st => { const frei = st.objs.filter(o => o.kind === 'obj' && ablageFrei(st, o)), ruhig = frei.filter(o => !bewacht(st, o)); return ruhig.length ? ruhig : frei; };
+const suppeZiele = st => { const traeger = einer(st, st.units.filter(u => u.thing === 'suppe')); return traeger.length ? traeger.flatMap(u => suppeOrte(st).map(o => ({ ...o, wer: u.i }))) : st.objs.filter(o => o.ch === 't'); };
 const hexenkueche = {
   ...BASIS, id: 'm10-hexenkueche', name: 'Hildegards Hexenküche', place: 'Hildegards Haus, Halloween', theme: 'm10-hexenhaus', units: 4,
   objective: { type: 'teller', label: 'Kürbissuppe loswerden', art: `${A}q-suppe` },
