@@ -2090,7 +2090,7 @@ function checkUse(st, u, o, ev) {
 
 function useStep(st, u, b, dt, ev) {
   const o = st.objs[b.obj], D = st.legend[o.ch], at = mid(o);
-  if (D.zu && dabei(st, o) < D.zu) { b.t = Math.max(0, b.t - 2 * dt); if (!b.wartet) { b.wartet = true; ev.push({ type: 'wartet', unit: u.i, obj: o.id, text: D.zuText || 'Dafür braucht es mehr Leute.' }); } return; } // ibiza:missionen: gemeinsam anpacken; wer zuerst da ist, wartet, lässt einer los, geht es zurück
+  if (D.zu && dabei(st, o) < Math.min(D.zu, st.units.length)) { b.t = Math.max(0, b.t - 2 * dt); if (!b.wartet) { b.wartet = true; ev.push({ type: 'wartet', unit: u.i, obj: o.id, text: D.zuText || 'Dafür braucht es mehr Leute.' }); } return; } // ibiza:missionen: gemeinsam anpacken; wer zuerst da ist, wartet, lässt einer los, geht es zurück
   if (!D.quiet) workNoise(st, u, dt, ev);
   if (D.noise && st.time >= b.noiseAt && !muted(st, u)) { b.noiseAt = st.time + NOISE_EVERY; noise(st, at.x, at.y, D.noise, 'work', ev); } // §6.4 Lärm-Aktion (Sägen)
   if (st.over || b.t < b.ms) return;

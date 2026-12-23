@@ -4,6 +4,7 @@
 // Terrassentür dicht machen heißt: kein Koffer geht mehr verloren, aber es läuft auch nichts mehr ab.
 import { buehne } from '../buehne.js';
 import { INNEN } from './innen.gen.js';
+import { ansage, nah, reihum, satt } from '../ansage.js';
 
 export const A = n => `ibiza-welt/missionen/regen/${n}`;
 export const felder = o => Object.entries(o).flatMap(([ch, l]) => l.map(([x, y]) => [x, y, ch]));
@@ -14,7 +15,7 @@ const HINTEN = [ab(25, 6, [25, 15]), ab(32, 10, [33, 16], [33, 26]), ab(30, 15, 
 const SALINAS = [[[17, 27], [5, 26], [2, 23], [1, 20]], [[11, 26], [5, 26], [2, 23], [1, 20]]];
 
 export const FLUT = {
-  start: 0.15, rate: 0.078, ende: 0.74, tief: 0.32, tempo: { viktor: 0.75 },
+  start: 0.15, rate: 0.055, ende: 0.74, tief: 0.32, tempo: { viktor: 0.75 },
   hoehe: { grund: 0.17, rau: 0.05, punkte: [[29, 3, 9, 0.5], [29, 33, 9, -0.13], [22, 26, 6, -0.05], [2, 20, 6, -0.1], [13, 13, 5, 0.1], [9, 19, 7, -0.04]] },
   strom: [{ r: [16, 25, 27, 27], v: [-0.45, 0] }, { r: [4, 25, 15, 27], v: [-0.3, 0] }],
   stufen: [
@@ -23,6 +24,24 @@ export const FLUT = {
     { ab: 0.54, text: 'Klack. Die Sicherung ist raus.', dunkel: true },
   ],
   rest: { ch: 'c', wohin: 'w' }, wetter: { rain: 0.7, dark: 0.8, storm: 0.7 },
+};
+
+// Führung: Einer holt die Handtasche, alle anderen Koffer; Krämers Schrankkoffer zuletzt und zu zweit
+const zeigt = st => {
+  const alle = ch => st.objs.filter(o => ch.includes(o.ch) && o.kind === 'obj' && !o.verloren), hat = n => st.units.filter(u => u.thing === n).length, [w] = alle('w'), offen = alle('hv').some(o => !o.count) && !hat('tasche');
+  return reihum(st, (u, frei) => {
+    if (u.thing === 'koffer') return { text: `Koffer abstellen: Gepäckwagen (${w.count}/10)`, zu: [w] };
+    if (u.thing === 'tasche') return { text: 'Handtasche abgeben: Hildegard', zu: alle('g') };
+    if (u.thing === 'schrank') return { text: 'Schrankkoffer abstellen: Stellplatz', zu: alle('y') };
+    if (u.thing === 'sandsack') return { text: 'Sandsack stapeln: undichte Tür', zu: frei(alle('et')) };
+    if (u.thing === 'bier') return { text: 'Bier gegen Handtasche: Engländer', zu: alle('v') };
+    if (offen && !hat('bier') && !st.units.some(x => x !== u && 'hvb'.includes(st.objs[x.intent?.obj ?? x.busy?.obj]?.ch))) return alle('v').length ? { text: 'Dosenbier holen: Tresen', zu: alle('b') } : { text: 'Handtasche fischen: bei den Tischen', zu: alle('h') };
+    const c = frei(alle('c').filter(o => !o.count));
+    if (w.count + hat('koffer') + st.units.filter(x => x !== u && st.objs[x.intent?.obj ?? x.busy?.obj]?.ch === 'c').length < 10 && c.length) return { text: `Koffer aus dem Wasser fischen (${w.count}/10)`, zu: c };
+    const x = alle('x').filter(o => !o.count), tr = st.units.find(q => q.thing === 'schrank');
+    if (tr) return Math.hypot(tr.x - u.x, tr.y - u.y) > 2 ? { text: 'Mittragen: neben den Schrankkoffer', zu: [{ x: tr.x - 0.5, y: tr.y - 0.5, art: A('q-schrankkoffer') }] } : null;
+    return x.length ? { text: 'Zu zweit anfassen: Schrankkoffer', zu: nah(st, w, x) } : null;
+  });
 };
 
 export default buehne('lobby-palace', {
@@ -49,7 +68,7 @@ export default buehne('lobby-palace', {
     bier: { art: 'q-dose', label: 'Dosenbier', throw: { range: 6, r: 6, ms: 11_000, text: 'Zisch!' } },
   },
   legend: {
-    c: { art: A('q-koffer'), name: 'Koffer', ms: 700, quiet: true, gives: 'koffer', n: 1, treibt: { tempo: 0.15, wege: [...VORN, ...HINTEN, ...SALINAS], ende: 'weg', sperre: 't' }, verloren: 'Ab in den Pool!' },
+    c: { art: A('q-koffer'), name: 'Koffer', ms: 700, quiet: true, gives: 'koffer', n: 1, treibt: { tempo: 0.06, wege: [...VORN, ...HINTEN, ...SALINAS], ende: 'weg', sperre: 't' }, verloren: 'Ab in den Pool!' },
     w: { art: A('q-gepaeckwagen'), name: 'Gepäckwagen', ms: 800, quiet: true, needs: 'koffer', goal: true, n: 10, done: 'Trocken!' },
     x: { art: A('q-schrankkoffer'), name: 'Krämers Schrankkoffer', ms: 1500, quiet: true, gives: 'schrank', n: 1, verschwindet: true, zu: 2, zuText: 'Aluminium. Den hebt man zu zweit.', say: 'Handgepäck, sagen Krämers.' },
     y: { art: A('q-stellplatz'), name: 'Stellplatz für Krämers', ms: 1500, quiet: true, needs: 'schrank', goal: true, n: 2, done: 'Abgestellt!', say: 'Es liegt ein Handtuch auf dem Stellplatz. Natürlich.' },
@@ -68,6 +87,7 @@ export default buehne('lobby-palace', {
     a: { art: 'q-stuhl', name: 'Sessel von Krämers', ms: 1200, quiet: true, done: 'Nass, aber reserviert.', say: 'Auf dem Sessel liegt ein Handtuch. Unter Wasser.' },
   },
   setze: { '.': [[32, 30]], /* der gemalte Page */ s: [[27, 24]], t: [[1, 21]], r: [[20, 32]], l: [[13, 27], [25, 20]], b: [[17, 30]], f: [[24, 10]], a: [[25, 11]], c: [[17, 27], [11, 26]] },
+  regie: ansage(satt(45_000), zeigt),
   flut: FLUT,
   layout: { id: 'lobby' },
   variants: [{
@@ -88,7 +108,6 @@ export default buehne('lobby-palace', {
     over: { intro: 'Gabrielle steht in der Lobby. Der Bus aus dem Norden hat eben Gepäck abgeladen, jetzt schwimmt es. Hildegards Handtasche hat ein Engländer gerettet, sagt er, und trägt sie auf dem Kopf.', flut: { ...FLUT, hoehe: { ...FLUT.hoehe, punkte: [[29, 34, 8, 0.52], [29, 4, 9, -0.13], [22, 26, 6, -0.05], [2, 20, 6, -0.1], [13, 13, 5, 0.1], [9, 19, 7, -0.04]] } } },
     enemies: [
       { type: 'iw-wischer', at: [33, 5], dir: 180, resets: 'e', patrol: [[33, 5, 1500], [25, 4, 1500], [25, 15, 1200], [33, 14, 800]] },
-      { type: 'iw-wischer', at: [24, 25], dir: 90, patrol: [[24, 25, 1200], [33, 25, 1500], [33, 28, 1000]] },
       { type: 'iw-brite', at: [12, 27], dir: 0, patrol: [[12, 27, 1500], [20, 26, 1500]] },
       { type: 'iw-brite', at: [6, 15], dir: 0, patrol: [[6, 15, 1500], [17, 15, 1500], [19, 22, 1500], [6, 26, 1500]] },
       { type: 'animateur', at: [18, 17], dir: 180, look: [180, 90, 135], talks: 5000 },
