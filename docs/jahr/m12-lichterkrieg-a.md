@@ -32,7 +32,7 @@
 | Schauplätze für Orte, die 2027 nur Arena oder offene Welt waren | `a/schauplatz.js` | `m12-osterinsel` (Moai), `m12-jobcenter` (Wartenummern-Automat), `m12-ibiza`, `m12-spukfestung` (Eissäulen mit Kürbis); Kulissen = Arena-Bilder von B der Monate 4, 5, 10 |
 | Event, Kapitel, Termine, Belohnungen (4.000 je Mission, Finale 12.000) | `missionen.js` | Event `m12-lichterkrieg`, Kapitel `advent1`, `advent2`, `advent4`, `heiligabend` |
 | Grafik | `art/jahr/m12-lichterkrieg/a/zeichnen.py` | 35 Gegenstände, 4 Figuren (Stefan ×3, Vater Rubbert über den gemeinsamen Bildern), Kulisse `bg-nachbarn.png` |
-| Tests | `test/jahr/m12-lichterkrieg-a-karten.test.mjs` (17), `-tueren.test.mjs` (48), `-termine.test.mjs` (6), `-hilfe.test.mjs` (Bot, keine Tests) | Karten-Prüfung aller 62 Varianten, je Mission und Variante drei Durchläufe bis zum Erfolg, Regeln, Termine, Freischaltung, Belohnungen, Kalender |
+| Tests | `test/jahr/m12-lichterkrieg-a-karten.test.mjs` (17), `-tueren.test.mjs` (49), `-termine.test.mjs` (6), `-hilfe.test.mjs` (Bot, keine Tests) | Karten-Prüfung aller 62 Varianten, je Mission und Variante drei Durchläufe bis zum Erfolg, Regeln, Termine, Freischaltung, Belohnungen, Kalender |
 
 Die 24 Türen (Tag · Ort · Schauplatz · Kniff · Empfehlung):
 

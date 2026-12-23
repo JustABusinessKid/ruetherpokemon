@@ -12,7 +12,7 @@ export const TUEREN = [];
 export function tuer(tag, meta, q) {
   const { map, gate, varianten, layout, schritte, reden, mit, tipps = [], ...rest } = q, id = `m12-tuer-${String(tag).padStart(2, '0')}`;
   const mission = { id, timeMs: null, nofight: true, mirror: false, finish: 'goal', ...rest, ...(meta.solo && { solo: meta.ruether }),
-    regie: fuehrung({ schritte, reden, mit }), tipps: tipps.map((t, i) => ({ id: `${id}-${i + 1}`, ...t })),
+    regie: fuehrung({ schritte, reden, mit: { ...mit, schritt(st, ...a) { st.regie.vor = st.regie.ziel; mit?.schritt?.(st, ...a); } } }), tipps: tipps.map((t, i) => ({ id: `${id}-${i + 1}`, ...t })),
     layouts: [{ id: 'karte', name: rest.place, gate, ...layout, map, variants: varianten }] };
   TUEREN[tag - 1] = { mission, door: { id, title: rest.name, place: rest.place, theme: rest.theme, ruether: meta.ruether || null, solo: !!meta.solo } };
   return mission;
@@ -22,11 +22,11 @@ export function tuer(tag, meta, q) {
 export const objekte = (st, zeichen) => st.objs.filter(o => o.kind === 'obj' && zeichen.includes(o.ch));
 export const offen = (st, zeichen) => objekte(st, zeichen).filter(o => o.count < (st.legend[o.ch].n ?? 1) && !(o.cdUntil > st.time));
 export const matte = (st, u) => st.pads.map(p => ({ x: p.x, y: p.y, wer: u.i })); // die Fußmatte am Start, für diese Einheit
-export const bleib = (st, liste) => { const Z = st.regie.ziel, l = Z?.id != null ? liste.filter(o => o.id === Z.id) : []; return l.length ? l : liste; }; // zwei gleich nahe Ziele: Die Spur springt nicht hin und her
+export const bleib = (st, liste) => { const Z = st.regie.vor, l = Z?.id != null ? liste.filter(o => o.id === Z.id) : []; return l.length ? l : liste; }; // zwei gleich nahe Ziele: Die Spur springt nicht hin und her (vor = Ziel von eben)
 // Hin und her tragen: Hat jemand die Sache, wird er zum Ziel geführt (Zeichen der Legende, ohne ziel zur Startmatte), sonst der Nächste zur
 // Quelle. holt, bringt = Text des Schritts (bringt auch als Funktion des Ziels)
 export const tragen = ({ sache, holen, ziel = null, holt, bringt }) => ({
-  text: (st, z) => (st.objective.done >= st.objective.total ? 'Geschafft!' : !st.units.some(u => u.thing === sache) ? holt : typeof bringt === 'function' ? bringt(z, st) : bringt),
+  text: (st, z) => (st.objective.done >= st.objective.total ? 'Geschafft!' : (z ? holen.includes(z.ch) : !st.units.some(u => u.thing === sache)) ? holt : typeof bringt === 'function' ? bringt(z, st) : bringt),
   fertig: st => st.objective.done >= st.objective.total,
   ziele(st) {
     const traeger = st.units.filter(u => u.thing === sache);

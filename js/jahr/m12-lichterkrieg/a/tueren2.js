@@ -315,7 +315,7 @@ tuer(18, { ruether: 'hildegard' }, {
     // Brennt der Zuckerhut herunter, geht Nachlegen vor
     const becher = tragen({ sache: 'becher', holen: 'b', ziel: 'acd', holt: 'Becher holen: Kessel, in der Mitte', bringt: (z, st) => `Bringen: ${st.legend[z.ch].name}` });
     const knapp = st => (st.oven.until - st.time < 35_000 ? offen(st, 'z') : []);
-    return { ...becher, text: (st, z) => (z?.ch === 'z' ? 'Zuckerhut nachlegen: neben dem Kessel' : becher.text(st, z)), ziele: st => (knapp(st).length ? knapp(st) : becher.ziele(st)) };
+    return { ...becher, text: (st, z) => (z?.ch === 'z' && st.objective.done < 3 ? 'Zuckerhut nachlegen: neben dem Kessel' : becher.text(st, z)), ziele: st => (knapp(st).length ? knapp(st) : becher.ziele(st)) };
   })()],
   tipps: [{ sagt: 'Oben läuft die Uhr: Ist der Zuckerhut weg, ist die Bowle hin. Nachlegen geht jederzeit neben dem Kessel.', wann: { hand: 'becher' } }],
   texts: { success: 'Drei Becher, drei Vorzelte, und der Platz riecht nach Rum und Zimt. Der Platzwart bekommt den Rest und vergisst, was er aufschreiben wollte.', fail: 'Die Dauercamper trinken wieder Tee.', burnt: 'Der Zuckerhut ist weg, die Bowle ist Karamell. Man könnte sie schneiden.' },

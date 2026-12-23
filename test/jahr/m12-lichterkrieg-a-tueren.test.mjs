@@ -110,6 +110,13 @@ test('Kein Ziel liegt unter den Knöpfen +, − und Spur (rechte Spalte, oben): 
   for (const id of TUEREN) { const st = start(id), W = st.w; if (W === 12) assert.deepEqual(st.objs.filter(o => o.x === W - 2 && o.y <= 4).map(o => `${id} ${o.ch}`), []); }
 });
 
+test('Tür 18 (Campingplatz): die Spur bleibt bei einem Vorzelt, bis der Becher dort steht, und springt nicht hin und her', () => {
+  for (const variante of [0, 1]) {
+    const { auftraege } = spieleNachAnzeige(Q['m12-tuer-18'], { variante, team: ['christian', 'hildegard'], tu: hand }), l = auftraege.map(a => a.split(':')[0]);
+    assert.ok(l.every((a, i) => a !== 'Bringen' || l[i + 1] !== 'Bringen') && !auftraege.includes('Bringen: Kessel'), auftraege.join(' > '));
+  }
+});
+
 test('Türen 13, 14, 15 und 19: Orte aus dem Sommer, aber es ist Dezember: Schnee', () => {
   for (const n of [13, 14, 15, 19]) {
     const q = Q[TUEREN[n - 1]], t = THEMES[q.theme], hell = c => [1, 3, 5].reduce((a, i) => a + parseInt(c.slice(i, i + 2), 16), 0) / 3;
