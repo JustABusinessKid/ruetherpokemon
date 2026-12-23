@@ -55,7 +55,7 @@ const zypern = {
       id: 'einkauf', name: 'Großeinkauf', desc: 'Ramona zieht mit Unlimited Credits ihre Runde von Palette zu Palette. Der Dropshipping-Guru dreht an der Packstation ein Unboxing-Video, drei Lagerarbeiter scannen in den Gängen.',
       enemies: [
         { type: 'ramona', at: [12, 8], dir: 270, resets: 'p', patrol: [[12, 8, 7000, 270], [22, 16, 1000], [31, 19, 7000, 90], [38, 13, 1000], [38, 5, 7000, 270], [22, 2, 1000]] },
-        { type: 'm03-drop-guru', at: [24, 13], dir: 180, look: [180, 90, 270] },
+        { type: 'm03-drop-guru', at: [24, 13], dir: 270, look: [270, 315] },
         { type: 'm03-lagerist', at: [5, 3], dir: 0, takt: true, patrol: [[5, 3, 2500], [16, 3, 2500]] },
         { type: 'm03-lagerist', at: [20, 21], dir: 90, takt: true, patrol: [[20, 21, 3000], [20, 17, 1000], [24, 17, 3000], [24, 22, 1000]] },
         { type: 'm03-lagerist', at: [31, 24], dir: 0, takt: true, patrol: [[31, 24, 2500], [41, 22, 2500]] },
@@ -141,10 +141,10 @@ const paketflut = {
       enemies: [
         { type: 'm03-lagerist', at: [36, 23], dir: 180, confiscate: true, patrol: [[36, 23, 2500], [14, 22, 2500]] },
         { type: 'm03-lagerist', at: [17, 5], dir: 90, patrol: [[17, 5, 3000], [17, 9, 3000]] },
-        { type: 'm03-lagerist', at: [31, 3], dir: 180, confiscate: true, patrol: [[31, 3, 2500], [10, 3, 2500]] },
+        { type: 'm03-lagerist', at: [21, 3], dir: 180, confiscate: true, patrol: [[21, 3, 2500], [10, 3, 2500]] },
         { type: 'm03-lagerist', at: [30, 17], dir: 180, patrol: [[30, 17, 2500], [24, 17, 2500]] },
         { type: 'm03-lagerist', at: [38, 16], dir: 180, look: [180, 270] },
-        { type: 'm03-drop-guru', at: [22, 16], dir: 90, patrol: [[22, 16, 5000, 90], [24, 11, 5000, 0], [33, 10, 5000, 270]] },
+        { type: 'm03-drop-guru', at: [22, 16], dir: 90, patrol: [[22, 16, 5000, 90], [24, 11, 5000, 0]] },
       ],
     }],
   }],

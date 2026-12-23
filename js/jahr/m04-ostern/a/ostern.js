@@ -198,7 +198,7 @@ const bruch = () => {
   for (const [x, y] of HERDE) herd(P, x, y);
   return P;
 };
-// Ranger und Feuerwehr verwarnen zweimal (festgequatscht wie überall: opt.talks); danach ist jeder Blick ein Alarm und jeder Griff das Ende (fines)
+// Ranger und Feuerwehr verwarnen dreimal (festgequatscht wie überall: opt.talks); danach ist jeder Blick ein Alarm und jeder Griff das Ende (fines)
 const streng = e => ENEMY_TYPES[e.type].catches === 'caught';
 const verwarnung = {
   start(st) { st.regie = { mahnung: 0 }; },
@@ -225,12 +225,12 @@ const osterfeuer = {
   regie: fuehrung({ mit: verwarnung, schritte: [{ fertig: () => false, ziele: zuendeln, text: (st, z) => ({ jagd: 'Weglaufen! Alle zum Auto, unten links', heim: 'Es reicht! Zum Auto, dann „Abhauen“' }[st.regie.lage] || (z ? `Baum anzünden: ${wo(st, z)}${st.objective.done < 21 ? `, noch ${21 - st.objective.done}` : ''}` : 'Kurz warten: An jedem Herd steht einer')) }] }),
   labels: [[29.5, 16, 'Furt'], [53.5, 29.4, 'Rangerstation'], [29.5, 31.4, 'Holzsteg'], [4, 33.4, 'Auto']],
   intro: 'Letztes Mal waren es drei Bäume. Dieses Jahr soll der ganze Worringer Bruch brennen, sagt Christian, das sei Tradition und gut für den Kurs. Angemeldet ist davon nichts.',
-  hint: 'Zündet an, bis 21 Bäume brennen, und haut mit dem Auto ab. Beim dritten Erwischen ist Schluss, und es kostet 10.000 Sats.',
+  hint: 'Zündet an, bis 21 Bäume brennen, und haut mit dem Auto ab. Dreimal wird verwarnt, danach kostet es 10.000 Sats.',
   tipps: [
     { id: 'springt', sagt: 'Das Feuer springt nach 6 s von selbst auf die Nachbarn über. Ein Baum je Brandherd reicht, dann weiter zum nächsten.', wann: { wenn: st => st.objective.done > 0 } },
-    { id: 'ranger', sagt: 'Ranger! Nicht in den Kegel laufen. Sie verwarnen zweimal, beim dritten Mal kostet es 10.000 Sats.', wann: { gegner: 'm04-ranger', r: 11 } },
-    { id: 'eins', sagt: 'Erste Verwarnung. Zwei gibt es, dann wird es teuer.', wann: { wenn: st => st.regie?.mahnung === 1 } },
-    { id: 'zwei', sagt: 'Letzte Verwarnung! Ab jetzt rufen sie die Feuerwehr. Noch einmal erwischt, und es ist vorbei: 10.000 Sats.', wann: { wenn: st => st.regie?.mahnung === 2 } },
+    { id: 'ranger', sagt: 'Ranger! Nicht in den Kegel laufen. Sie verwarnen dreimal, danach kostet es 10.000 Sats.', wann: { gegner: 'm04-ranger', r: 11 } },
+    { id: 'eins', sagt: 'Erste Verwarnung. Drei gibt es, dann wird es teuer.', wann: { wenn: st => st.regie?.mahnung === 1 } },
+    { id: 'zwei', sagt: 'Letzte Verwarnung! Ab jetzt rufen sie die Feuerwehr. Noch einmal erwischt, und es ist vorbei: 10.000 Sats.', wann: { wenn: st => st.regie?.mahnung === 3 } },
     { id: 'schlauch', sagt: 'Hildegard löscht hinter euch her. Sie quatscht euch fest, aber sie verpetzt euch nicht.', wann: { gegner: 'm04-schlauch', r: 9 } },
     { id: 'bier', sagt: 'Christians Dosenbier neben dem Feuer macht es mehr als doppelt so schnell.', wann: { wenn: st => st.objective.done > 0 && st.units.some(u => u.id === 'christian'), nach: 'springt' } },
     { id: 'reicht', sagt: 'Mindestens 21 Bäume brennen. Ihr könnt abhauen. Je mehr beim Abhauen brennt, desto mehr Sats.', wann: { ziel: 21 } },
@@ -247,19 +247,18 @@ const osterfeuer = {
     id: 'bruch', name: 'Zwischen Altarm und Rangerstation', gate: [56, 2],
     map: bruch().rows(),
     variants: [{
-      id: 'osternacht', name: 'Osternacht', desc: 'Drei Ranger auf Streife: einer im Westen, einer an der Furt, einer dreht die große Runde am Ostufer. Hildegard ist mit dem Gartenschlauch am Westufer unterwegs und wartet nur darauf, dass etwas brennt.',
+      id: 'osternacht', name: 'Osternacht', desc: 'Drei Ranger auf Streife: einer am Westrand, einer am Holzsteg, einer dreht die große Runde am Ostufer. Hildegard ist mit dem Gartenschlauch am Westufer unterwegs und wartet nur darauf, dass etwas brennt.',
       enemies: [
-        { type: 'm04-ranger', at: [18, 9], dir: 180, patrol: [[18, 9, 2500, 180], [18, 14, 1500], [5, 14, 2500, 0]] },
-        { type: 'm04-ranger', at: [29, 16], dir: 180, look: [180, 90, 0] },
+        { type: 'm04-ranger', at: [2, 11], dir: 0, patrol: [[2, 11, 3000, 0], [2, 22, 3000, 0]] },
+        { type: 'm04-ranger', at: [29, 30], dir: 180, look: [180, 90, 0] },
         { type: 'm04-ranger', at: [36, 10], dir: 0, patrol: [[36, 10, 2500], [55, 10, 2500], [50, 26, 2500], [36, 36, 2500]] },
         { type: 'm04-schlauch', at: [20, 30], dir: 270, patrol: [[20, 30, 3000], [14, 16, 3000], [22, 9, 3000], [14, 16, 3000]] },
       ],
     }, {
-      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer steht am Hochsitz im Westen, einer läuft das Westufer ab, einer bewacht den Holzsteg, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
+      id: 'brandwache', name: 'Brandwache am Ostermontag', desc: 'Nach der Osternacht sind die Ranger gewarnt: Einer steht am Hochsitz im Westen, einer läuft das Westufer ab, und einer dreht die Runde am Ostufer. Hildegard hat den Schlauch dorthin verlegt.',
       enemies: [
         { type: 'm04-ranger', at: [3, 12], dir: 0, look: [0, 45, 315] },
         { type: 'm04-ranger', at: [24, 3], dir: 180, patrol: [[24, 3, 3000, 180], [24, 10, 2000, 180]] },
-        { type: 'm04-ranger', at: [33, 30], dir: 0, look: [0, 90, 270] },
         { type: 'm04-ranger', at: [36, 20], dir: 0, patrol: [[36, 20, 2500], [56, 22, 2500], [56, 36, 2500], [36, 37, 2500]] },
         { type: 'm04-schlauch', at: [44, 10], dir: 90, patrol: [[44, 10, 3000], [44, 18, 3000], [35, 30, 3000], [44, 18, 3000]] },
       ],

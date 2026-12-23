@@ -56,7 +56,7 @@ Die Kniffe je Mission:
 
 Führung: Jede Mission hat eine `regie: fuehrung({…})` (`js/quest/schritte.js`): ein Auftrag „was: wo“ mit Spur, dazu Raumnamen (`labels`) und
 Regeln erst, wenn man sie braucht (`tipps`). Was sich wiederholt (holen und bringen, hinter dem Zurücksetzer her, Himmelsrichtung im Text), steht in
-`karte.js` und gilt auch für Ostern. Beweis: `test/jahr/m03-m04-a-anzeige.test.mjs` spielt jede Mission nur nach der Anzeige.
+`karte.js` und gilt auch für Ostern. Beweis: `test/jahr/m03-expo-a-anzeige.test.mjs` spielt jede Mission nur nach der Anzeige.
 
 ## Eigene Entscheidungen (im Plan offen)
 

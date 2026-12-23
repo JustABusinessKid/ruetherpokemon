@@ -44,7 +44,7 @@ Dateien: `js/jahr/m04-ostern/missionen.js` (Gegnertypen, Schauplätze, Kachelmal
 Führung: Jede Mission hat eine `regie: fuehrung({…})` (ein Auftrag „was: wo“ mit Spur), Raumnamen (`labels`) und Regeln, die erst kommen, wenn
 man sie braucht (`tipps`). Die Helfer für Holen und Bringen, Zurücksetzer und Ortsangaben stehen in `js/jahr/m03-expo/a/karte.js`. Beim Frühstück
 sitzt die Familie mit echtem Gesicht an ihrer Ablenkung und danach am Tisch (`fertig` in der Legende). Beweis:
-`test/jahr/m03-m04-a-anzeige.test.mjs` spielt jede Mission nur nach der Anzeige.
+`test/jahr/m04-ostern-a-anzeige.test.mjs` spielt jede Mission nur nach der Anzeige.
 
 ## Eigene Entscheidungen (im Plan offen)
 
@@ -89,7 +89,6 @@ Jeweils `?debug=1&slot=7&date=…`, im Debug-Menü „Alle Rüthers fangen“, d
 
 - Alles im Browser (keine Browser-Werkzeuge für Monats-Agenten): Optik der Paletten, Kachelmaler und Sprites im Spiel, Event-Screen,
   Lesbarkeit der Texte, Ton.
-- Schwierigkeit für Menschen. Gemessen ist nur der Bot: Eierversteck 49–81 s, Frühstück 143–284 s, PS3-Lager 186–243 s (schleichend),
-  M&Ms 91–106 s, Lüften allein 51–225 s, Keller 172–244 s. Osterfeuer: Variante „Osternacht“ 3 von 3 Seeds, „Brandwache“ 1 von 3
-  (sonst erwischt).
+- Schwierigkeit für Menschen. Gemessen ist nur der Testspieler, der stur der Anzeige folgt (30 Seeds je Variante, alle geschafft; Median bis Maximum): Eierversteck
+  63–118 s, Frühstück 153–276 s, Osterfeuer 69–188 s, PS3-Lager 61–224 s, M&Ms 90–100 s, Lüften 55–61 s, Keller 204–251 s.
 - Zusammenspiel mit der Hälfte von B (Varianten, Trödelalbum).

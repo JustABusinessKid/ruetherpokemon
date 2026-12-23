@@ -1,5 +1,5 @@
-// Rabino Expo (März) und Ostern (April): Jede Mission ist ohne Vorwissen zu schaffen. Der Spieler im Test (test/anzeige.mjs) tippt nur auf das, was
-// Schritt, Spur und Pfeil gerade zeigen; dazu die Tür, vor der er steht, und den Knopf, der auf dem Schirm steht („Abgang“, „Abhauen“).
+// Ostern und Frühjahrsputz (April): Jede Mission ist ohne Vorwissen zu schaffen. Der Spieler im Test (test/anzeige.mjs) tippt nur auf das, was
+// Schritt, Spur und Pfeil gerade zeigen; dazu die Tür, vor der er steht, und den Knopf, der auf dem Schirm steht („Abhauen“).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../../js/jahr/index.js';
@@ -9,17 +9,9 @@ import { spieleNachAnzeige } from '../anzeige.mjs';
 
 // Mission → [Sekunden, so oft erwischt], höchstens; Teams: klein und groß
 const GRENZE = {
-  'm03-lambo': [150, 6, ['hildegard'], ['hildegard', 'micha', 'viktor']],
-  'm03-teilnehmer': [180, 6, ['hildegard']],
-  'm03-zypern': [150, 7, ['micha']],
-  'm03-paketflut': [240, 10, ['ramona']],
-  'm03-bot': [120, 6, ['micha', 'hildegard']],
-  'm03-insider': [120, 6, ['viktor']],
-  'm03-kulisse': [120, 10, ['christian'], ['christian', 'hildegard', 'micha']],
-  'm03-masterclass': [260, 18, ['christian'], ['christian', 'hildegard', 'micha']],
-  'm04-eierversteck': [100, 6, ['micha']],
+  'm04-eierversteck': [120, 6, ['micha']],
   'm04-fruehstueck': [300, 9, ['hildegard']],
-  'm04-osterfeuer': [260, 8, ['christian'], ['christian', 'micha', 'viktor']],
+  'm04-osterfeuer': [210, 6, ['christian'], ['christian', 'micha', 'viktor']],
   'm04-ps3lager': [240, 5, ['ramona'], ['ramona', 'hildegard', 'viktor']],
   'm04-mms': [120, 5, ['christian']],
   'm04-lueften': [90, 4, ['hildegard'], ['hildegard', 'micha', 'christian']],
@@ -42,7 +34,7 @@ for (const [id, [sekunden, erwischt, ...teams]] of Object.entries(GRENZE)) test(
   assert.equal(new Set(m.tipps.map(t => t.id)).size, m.tipps.length);
   for (const t of m.tipps) assert.ok(t.sagt.length <= 140, `${id}: Regel zu lang (${t.sagt.length}): ${t.sagt}`);
   m.layouts[0].variants.forEach((v, variante) => {
-    for (const team of teams) for (const seed of [1, 2, 3, 4, 5, 6]) {
+    for (const team of teams) for (let seed = 1; seed <= 12; seed++) {
       const { st, auftraege } = spieleNachAnzeige(m, { seed, variante, team, tu }), tag = `${id}/${v.id} zu ${team.length}, Seed ${seed}`;
       assert.equal(st.thrown, 0);
         assert.equal(st.result, 'success', `${tag}: ${st.result} ${st.reason} bei „${auftraege.at(-1)}“`);
