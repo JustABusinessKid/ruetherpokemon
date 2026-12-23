@@ -2,17 +2,45 @@
 // verschwinden. Teller-Mechanik der Engine (Fundament 2): acht Portionen auf der Festtafel, jeder trägt eine, Ablageorte lassen sie
 // verschwinden. Wer von einem Rubbert angesprochen wird, bekommt Nachschlag (eine Portion mehr); über vierzehn ist Schluss.
 // Die Witze gehen auf den Geschmack der Rubberts, nie auf den Futterkutter: Der Fisch ist gut, die Rüthers wollten nur Bratwurst.
-import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art } from './garten.js';
+import { garten, LAYOUT, STUEMPFE, BASIS, BAEUME, art, R, lotse } from './garten.js';
 
 const WEG = { ablage: true, needs: 'fisch', ms: 600, quiet: true };
+
+// Die Rubberts sehen nur, wer Fisch trägt: Mit leeren Händen kann man sich überall in Ruhe umsehen und hinstellen
+const FISCH = { nurSachen: ['fisch'] };
+const WO = { g: 'Grill', c: 'Katze am Gartentor', k: 'Kompost, unten links', f: 'Truhe im Schuppen', b: 'Biotonne, Einfahrt' };
 
 export default {
   ...BASIS, id: 'm06-woche3', name: 'Die Rubberts kommen', theme: 'm06-schanze', timeMs: null, finish: 'goal',
   objective: { type: 'teller', label: 'Fischplatte leeren', art: art('q-fisch') },
   teller: { n: 8, max: 14, thing: 'fisch', mitnehmen: { ramona: 1 }, more: 'Nachschlag! +1 Portion', mitText: 'Ramona packt eine ein. „Die ist noch gut. Die hält bis 2029.“' },
   takt: { a: 9000, b: 5000, at: [27, 12], label: 'Mutter Rubbert schaut nach dem Grill' },
-  intro: 'Die Rubberts kommen zum Probegrillen, und sie kommen nicht mit leeren Händen: Stefan trägt eine Fischplatte vom Futterkutter durch den Garten, acht Portionen, „für den kleinen Hunger“. Die Rubberts schwören darauf, die Rüthers hatten sich auf Bratwurst gefreut. Wegwerfen wäre unhöflich, aufessen will keiner. Die Platte muss leer werden, ohne dass ein Rubbert sieht, wohin.',
-  hint: 'Nimm eine Portion von der Tafel und lass sie verschwinden: auf dem Grill, im Kompost, in der Kühltruhe im Schuppen, in der Biotonne in der Einfahrt oder bei Nachbars Katze (die braucht nach jeder Portion eine Pause). Jeder trägt nur eine Portion. Wen ein Rubbert anspricht, der bekommt Nachschlag: eine Portion mehr auf der Platte. Mutter Rubbert sitzt am Kopf der Tafel und schaut sie entlang: Hinter ihrem Rücken sieht sie nichts, und alle paar Sekunden dreht sie sich zum Grill um. Die Kaffeemaschine auf der Terrasse lockt alle in Hörweite an.',
+  meter: { label: 'Nachschlag' }, ohneUhr: 'Unauffällig',
+  intro: 'Die Rubberts kommen zum Probegrillen und bringen eine Fischplatte mit, acht Portionen, „für den kleinen Hunger“. Ihr hattet euch auf Bratwurst gefreut. Wegwerfen wäre unhöflich, aufessen will keiner.',
+  hint: 'Lasst den Fisch Portion für Portion verschwinden. Sieht ein Rubbert jemanden mit Fisch in der Hand, gibt es Nachschlag.',
+  regie: lotse({
+    ziele: st => {
+      const nah = o => st.enemies.some(e => Math.hypot(e.x - o.x, e.y - o.y) < 5), hand = st.units.filter(u => u.thing === 'fisch' && !u.down), leer = st.units.filter(u => !u.thing && !u.down);
+      const ab = st.objs.filter(o => o.kind === 'obj' && WO[o.ch] && (o.count || 0) < st.legend[o.ch].n && o.cdUntil <= st.time), gut = ab.filter(o => !nah(o));
+      const weg = hand.filter(u => u.intent?.obj == null && !u.busy).flatMap(u => (gut.length ? gut : ab).map(o => ({ x: o.x, y: o.y, ch: o.ch, id: o.id, wer: u.i, text: `Fisch weg: ${WO[o.ch]}` })));
+      if (weg.length || st.teller.left <= hand.length) return weg;
+      const tk = st.mission.takt, rest = tk.a + tk.b - st.time % (tk.a + tk.b), jetzt = st.taktB && rest > 2500;
+      return leer.filter(u => u.intent?.obj == null && !u.busy).flatMap(u => (jetzt
+        ? st.objs.filter(o => o.ch === 't').map(o => ({ x: o.x, y: o.y, ch: 't', id: o.id, wer: u.i, text: 'Jetzt! Portion nehmen, Tafel' }))
+        : [{ x: 20 + u.i, y: 16, wer: u.i, art: art('q-fischplatte'), text: 'an die Tafel und kurz warten' }]));
+    },
+    sonst: () => 'Der Fisch ist unterwegs',
+    mit: { leiste: st => { const m = st.teller.more, frei = st.mission.teller.max - st.mission.teller.n; return { text: `Platte: noch ${st.teller.left} · Nachschlag ${m} von ${frei}`, k: m / frei, low: m >= frei - 2 }; } },
+  }),
+  tipps: [
+    R('leer', 'Mit leeren Händen seid ihr nur Gäste, da fällt keinem etwas auf. Mit Fisch in der Hand schon.', { ab: 1200 }),
+    R('warten', 'Mutter Rubbert bewacht die Platte. Alle paar Sekunden schaut sie zum Grill. Dann zugreifen.', { nah: 't', r: 4 }),
+    R('spur', 'Weg damit, die Spur macht einen Bogen um die Blicke der Rubberts.', { hand: 'fisch' }),
+    R('nachschlag', 'Nachschlag! Eine Portion mehr. Bei sechsmal Nachschlag ist noch Platz, beim siebten Mal ist Schluss.', { erwischt: 1 }),
+    R('voll', 'In Grill, Kompost und Truhe passen je zwei Portionen. Die Katze braucht nach jeder eine Pause.', { nach: 'spur', wenn: st => st.objective.done > 1 }),
+    R('kaffee', 'Die Kaffeemaschine piept nach drei Sekunden. Dann kommt Stefan gelaufen.', { nah: 'm' }),
+    R('ramona', 'Ramona packt ihre erste Portion einfach ein. Die ist noch gut.', null, { nurListe: true }),
+  ],
   texts: {
     success: 'Die Platte ist leer. Mutter Rubbert strahlt: „Seht ihr, es hat allen geschmeckt!“ Nächstes Jahr bringen sie zwei mit. Die Katze vom Nachbarn ist bei Rüthers eingezogen.',
     fail: 'Die Fischplatte steht noch.',
@@ -50,17 +78,17 @@ export default {
     variants: [{
       id: 'kaffeetafel', name: 'Kaffeetafel', desc: 'Mutter Rubbert sitzt am Kopf der Tafel und passt auf, dass alle zugreifen. Vater Rubbert steht am Grill und erklärt ihn, Stefan dreht mit seinem Kaffee Runden um die ganze Festwiese.',
       enemies: [
-        { type: 'mutter-rubbert', at: [18, 15], dir: 0, takt: true },
-        { type: 'vater-rubbert', at: [26, 13], dir: 0, look: [0, 90, 180] },
-        { type: 'stefan', at: [24, 22], dir: 180, patrol: [[24, 22, 3000], [16, 21, 4000], [11, 11, 4000], [24, 11, 3000]] },
+        { type: 'mutter-rubbert', ...FISCH, at: [18, 15], dir: 0, takt: true },
+        { type: 'vater-rubbert', ...FISCH, at: [26, 13], dir: 0, look: [0, 90, 180] },
+        { type: 'stefan', ...FISCH, at: [24, 22], dir: 180, patrol: [[24, 22, 3000], [16, 21, 4000], [11, 11, 4000], [24, 11, 3000]] },
       ],
     }, {
       id: 'fuehrung', name: 'Gartenführung', desc: 'Vater Rubbert lässt sich von Stefan den Obstgarten zeigen, oder umgekehrt: Der Grill ist frei. Dafür steht in der Einfahrt neben der Biotonne eine Tante der Rubberts und wartet auf jemanden zum Reden. Mutter Rubbert hält an der Tafel die Stellung.',
       enemies: [
-        { type: 'mutter-rubbert', at: [18, 15], dir: 0, takt: true },
-        { type: 'vater-rubbert', at: [33, 12], dir: 90, patrol: [[33, 12, 4000, 90], [35, 22, 4000, 0], [40, 24, 4000, 270], [40, 12, 4000, 180]] },
-        { type: 'stefan', at: [34, 13], dir: 90, patrol: [[34, 13, 4000, 90], [36, 23, 4000, 0], [41, 23, 4000, 270], [41, 13, 4000, 180]] },
-        { type: 'tante', at: [4, 13], dir: 90, look: [90, 0] },
+        { type: 'mutter-rubbert', ...FISCH, at: [18, 15], dir: 0, takt: true },
+        { type: 'vater-rubbert', ...FISCH, at: [33, 12], dir: 90, patrol: [[33, 12, 4000, 90], [35, 22, 4000, 0], [40, 24, 4000, 270], [40, 12, 4000, 180]] },
+        { type: 'stefan', ...FISCH, at: [34, 13], dir: 90, patrol: [[34, 13, 4000, 90], [36, 23, 4000, 0], [41, 23, 4000, 270], [41, 13, 4000, 180]] },
+        { type: 'tante', ...FISCH, at: [4, 13], dir: 90, look: [90, 0] },
       ],
     }],
   }],
