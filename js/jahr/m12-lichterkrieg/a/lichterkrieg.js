@@ -29,7 +29,7 @@ const stromkasten = {
     { id: 'm12-trommel', wann: { hand: 'kabel' }, sagt: 'Wer lange am Stück rennt, rattert mit der Trommel. Lieber in Etappen laufen.' },
     { id: 'm12-vaterlicht', wann: { gegner: 'm12-vater-licht' }, sagt: 'Vater Rubbert dreht Runden um seine Lichter. Ist sein Blickkegel weg, zählt er Lämpchen und sieht nichts.' },
     { id: 'm12-schaltuhr', wann: { nah: 'z', r: 5 }, sagt: 'Die Zeitschaltuhr macht kurz alles dunkel. Dann laufen alle hin.' },
-    { id: 'm12-gitter', wann: { nah: 's', r: 6 }, sagt: 'Die Gittertür geht mit dem Vierkantschlüssel aus Hildegards Küche auf. Christian schafft es auch so.' },
+    { id: 'm12-gitter', wann: { wenn: st => !offen(st, 'av').length && st.doors.some(d => d.locked) }, sagt: 'Die Gittertür geht mit dem Vierkantschlüssel aus Hildegards Küche auf. Christian schafft es auch so.' },
   ],
   texts: {
     success: 'Drei Kabel verschwinden unter der Hecke. Bei Hildegard brennen jetzt vierzehn Lichterketten, bei den Rubberts wundert man sich über den Zähler. Christian nennt es „Plus 70 Prozent Helligkeit bei null Kosten“. Micha hat eine Trommel übrig und schließt die PS3 mit an.',

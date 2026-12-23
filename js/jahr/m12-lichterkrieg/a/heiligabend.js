@@ -10,16 +10,16 @@ import { fuehre, alle, fuer } from './fuehren.js';
 const WEG = { ablage: true, needs: 'teller', ms: 600, quiet: true };
 const TAFEL = { art: 'q-teller', name: 'Festtafel', ms: 400, tisch: true, gives: 'teller', quiet: true, say: 'Unauffällig. Ganz unauffällig.' };
 // Orte, zu denen der Weg nicht an einer Wache vorbeiführt: Nur zu denen zeigt die Spur, alle anderen findet, wer sich umsieht
-const SICHER = { bescherung: 'co', nachtisch: 'cgr' };
+const SICHER = { bescherung: 'co', nachtisch: 'cg' };
 // die Plätze an der Tafel, die am weitesten von den Rubberts am Kopfende weg sind
-const TISCH = { bescherung: [22, 23, 24], nachtisch: [20, 21, 22] };
-const WARTE = { x: 23, y: 13 }; // in der Gasse sieht einen keiner
+const TISCH = { bescherung: [23, 24], nachtisch: [20, 21, 22] };
+const warte = u => ({ x: 22 + u.i % 4, y: 13 - (u.i >> 2) }); // in der Gasse sieht einen keiner; jeder hat seinen Platz
 
 export const heiligabend = {
   ...BASIS, id: 'm12-heiligabend', name: 'Heiligabend bei beiden', place: 'Hagen, Hüttenbergstraße: genau auf der Grundstücksgrenze', theme: 'm12-nachbarn', units: 5,
   objective: { type: 'teller', label: 'Teller loswerden', art: 'q-teller' },
   teller: { n: 10, max: 18, thing: 'teller', mitnehmen: { viktor: 2, ramona: 1 }, more: 'Nachschlag! +1 Teller', mitText: 'Der Teller verschwindet in der Jackentasche. Für später.' },
-  takt: { a: 7000, b: 7000, at: [24, 16], label: 'Mutter Rubbert stimmt „O Tannenbaum“ an' },
+  takt: { a: 6000, b: 9000, at: [24, 16], label: 'Mutter Rubbert stimmt „O Tannenbaum“ an' },
   intro: 'Hildegard wollte nicht zu den Rubberts, die Rubberts nicht zu ihr. Also steht die Tafel genau auf der Grundstücksgrenze. Es gibt Weihnachtsplatte vom Futterkutter. Rüthers hatten sich auf Würstchen gefreut.',
   hint: 'Teller von der Tafel nehmen und ungesehen loswerden, die Spur zeigt den nächsten Ort. Wer gesehen wird, bekommt Nachschlag.',
   regie: fuehre({
@@ -27,10 +27,12 @@ export const heiligabend = {
     // geführt wird, wer gerade nichts zu tun hat: So bekommen alle fünf nacheinander etwas in die Hand
     ziele: st => {
       const ruhig = st.objs.filter(o => o.kind === 'obj' && st.legend[o.ch].ablage && !(o.cdUntil > st.time) && o.count < st.legend[o.ch].n && SICHER[st.variantId].includes(o.ch));
-      const T = st.mission.takt, singt = st.time % (T.a + T.b) >= T.a && T.a + T.b - st.time % (T.a + T.b) > 4000, tafel = singt ? alle(st, 't').filter(o => TISCH[st.variantId].includes(o.x)) : [WARTE];
-      const l = st.units.flatMap(u => (u.thing === 'teller' ? ruhig.length ? ruhig : [WARTE] : tafel).map(o => ({ ...o, wer: u.i })));
-      const steht = l.filter(o => { const u = st.units[o.wer]; return !u.path.length && !u.intent && !u.busy && !u.held && (o.id != null || Math.hypot(u.x - o.x, u.y - o.y) > 3); });
-      return steht.length ? steht : l;
+      const T = st.mission.takt, singt = st.time % (T.a + T.b) >= T.a && T.a + T.b - st.time % (T.a + T.b) > 4500, tafel = alle(st, 't').filter(o => TISCH[st.variantId].includes(o.x));
+      const traegt = u => u.thing === 'teller', voll = st.teller.left > st.units.filter(traegt).length; // steht auf der Tafel noch einer?
+      const l = st.units.filter(u => traegt(u) || voll).flatMap(u => (traegt(u) && ruhig.length ? ruhig : !traegt(u) && singt && Math.hypot(u.x - 23, u.y - 13) < 8 ? tafel : [warte(u)]).map(o => ({ ...o, wer: u.i })));
+      const steht = l.filter(o => { const u = st.units[o.wer]; return !u.path.length && !u.intent && !u.busy && !u.held && (o.id != null || Math.hypot(u.x - o.x, u.y - o.y) > 2); });
+      const tun = steht.filter(o => o.id != null);
+      return tun.length ? tun : steht.length ? steht : l;
     },
     text: (st, z) => (!z.ch ? (st.units[z.wer].thing ? 'Warten, bis die Katze wieder Hunger hat' : 'Warten in der Gasse, bis sie singt') : z.ch === 't' ? 'Teller holen: Festtafel' : `Loswerden: ${st.legend[z.ch].name}`),
   }),
@@ -77,18 +79,18 @@ export const heiligabend = {
       .put('T', [9, 16], [3, 20], [38, 22])
       .rows(),
     variants: [{
-      id: 'bescherung', name: 'Vor der Bescherung', desc: 'Mutter Rubbert sitzt am Kopfende auf Hildegards Seite und schaut die Tafel entlang, Vater Rubbert am anderen Ende schaut mal zum Tisch, mal zu seinen Lichtern. Stefan geht mit den Umschlägen einmal um beide Gärten, der Kellner vom Futterkutter pendelt zwischen Wagen und Tafel.',
+      id: 'bescherung', name: 'Vor der Bescherung', desc: 'Mutter Rubbert sitzt am Kopfende auf Hildegards Seite und schaut die Tafel entlang, Vater Rubbert am anderen Ende schaut mal zum Tisch, mal zu seinen Lichtern. Stefan dreht mit den Umschlägen seine Runde durch den Vorgarten der Rubberts, der Kellner vom Futterkutter pendelt zwischen Wagen und Tafel.',
       enemies: [
         { type: 'mutter-rubbert', at: [19, 19], dir: 0, takt: true },
         { type: 'm12-vater-licht', at: [28, 19], dir: 180, takt: { a: 5000, b: 7000, dir: 0 } },
-        { type: 'm12-stefan-bescheid', at: [17, 17], dir: 90, patrol: [[17, 17, 3000], [17, 22, 3000], [33, 22, 3000], [33, 17, 3000]], takt: { a: 4000, b: 6000 } },
+        { type: 'm12-stefan-bescheid', at: [30, 17], dir: 90, patrol: [[30, 17, 3000], [30, 22, 3000], [39, 22, 3000], [39, 17, 3000]], takt: { a: 3000, b: 8000 } },
         { type: 'm02-kellner', at: [38, 26], dir: 180, patrol: [[38, 26, 4000, 180], [36, 22, 1000], [29, 21, 3000, 180]] },
       ],
     }, {
       id: 'nachtisch', name: 'Nachtisch', desc: 'Mutter Rubbert sitzt jetzt auf ihrer eigenen Seite am Kopfende und singt von dort. Vater Rubbert geht mit der Platte einmal um die ganze Tafel und tut auf, Stefan steht mit den Umschlägen vor Hildegards Haustür, der Kellner bringt Nachtisch, und in Hildegards Diele wartet eine Tante der Rubberts auf jemanden mit leeren Händen.',
       enemies: [
         { type: 'mutter-rubbert', at: [28, 19], dir: 180, takt: true },
-        { type: 'm12-vater-licht', at: [18, 17], dir: 0, patrol: [[18, 17, 3000], [29, 17, 3000], [29, 21, 3000], [18, 21, 3000]], takt: { a: 4000, b: 7000 } },
+        { type: 'm12-vater-licht', at: [18, 17], dir: 0, patrol: [[18, 17, 3000], [29, 17, 3000], [29, 21, 3000], [18, 21, 3000]], takt: { a: 3000, b: 9000 } },
         { type: 'm12-stefan-bescheid', at: [12, 17], dir: 0, takt: { a: 3000, b: 7000, dir: 270 } },
         { type: 'm02-kellner', at: [38, 26], dir: 180, patrol: [[38, 26, 4000, 180], [36, 22, 1000], [30, 22, 3000, 180]], takt: { a: 4000, b: 6000 } },
         { type: 'tante', at: [12, 11], dir: 0, look: [0, 180] },
