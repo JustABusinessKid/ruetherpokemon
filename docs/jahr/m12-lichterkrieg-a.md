@@ -14,7 +14,7 @@ Rückwurf, keine Speicherpunkte mehr. Viele Wachen schauen zwischendurch weg (`t
 | `m12-geschenkeberg` | alle vier Wachen mit Takt |
 | `m12-rentier` | Halten wie beim Glühwein, die Nadel bleibt nach dem Knall; Vater Rubbert flickt nur einmal |
 | `m12-tuev` | Stefan reißt höchstens zweimal ab; Steckerturm leise und 4 s statt 6 s; Rauchmelder mit „Jetzt weg!“ |
-| `m12-heiligabend` | gekürzt; „Warten in der Gasse, bis sie singt“, Lied 9 s; Spur führt den, der gerade nichts zu tun hat; Stefans Runde nur bei den Rubberts |
+| `m12-heiligabend` | gekürzt; „Verstecken in der Gasse, bis sie singt“, Lied 9 s; Spur führt den, der gerade nichts zu tun hat, zuerst weg von der Tafel (wer dort untätig steht, bekommt Nachschlag); Stefans Runde nur bei den Rubberts |
 
 Beleg: `test/jahr/m12-lichterkrieg-a-anzeige.test.mjs`, Handgriffe dazu in `…-a-tu.test.mjs`.
 

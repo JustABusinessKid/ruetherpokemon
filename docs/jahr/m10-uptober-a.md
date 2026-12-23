@@ -16,7 +16,7 @@ Boden, Briefing mit höchstens 220 + 190 Zeichen, Regeln als `tipps` im Spiel.
 | `m10-hodl` | ohne Rückwurf; 12 s Vorsprung am Anfang, 9 s nach jedem Gespräch; „Tor antippen: Viktor muss außen herum“ |
 | `m10-suesses` | nur gekürzt, freie Reihenfolge mit Spur zur nächsten Tür |
 | `m10-hexenkueche` | gekürzt, Spur zu Ablagen ohne Wache am Weg |
-| `m10-party` | ein Schritt mit Live-Zielen (Bowle, Batterien, zuletzt Laternen), Ordnungsamt nur gegen Träger und mit Takt, Stefan höchstens zweimal |
+| `m10-party` | ein Schritt mit Live-Zielen (Bowle, Batterien, zuletzt Laternen), Ordnungsamt nur gegen Träger und mit Takt (5 s hin, 8 s weg), Stefan höchstens zweimal; die Spur führt immer den, der gerade nichts zu tun hat, jeder bekommt ein eigenes Ziel |
 
 Beleg: `test/jahr/m10-uptober-a-anzeige.test.mjs` (Spieler, der nur der Anzeige folgt), Handgriffe dazu in `…-a-tu.test.mjs`.
 
