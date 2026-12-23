@@ -2,7 +2,7 @@
 // Schritt, Spur, Pfeil). So fällt auf, wenn eine Mission zwar lösbar, aber für einen Menschen nicht zu verstehen ist.
 //   spieleNachAnzeige(mission, { seed, layout, variante, team, pause, max, tu }) → { st, auftraege, ereignisse }
 //   tu(st, ziel) → Befehl(e) oder null: für Schritte, bei denen Antippen des Ziels nicht reicht (werfen, warten, zielen). Nur, was auf dem Schirm steht.
-import { createQuest, tick } from '../js/quest/engine.js';
+import { createQuest, tick, maxUnitsOf } from '../js/quest/engine.js';
 import { makeFighter } from '../js/battle.js';
 import { RUETHER_BY_ID } from '../js/data.js';
 
@@ -10,7 +10,10 @@ export const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(
 const T = 50, frei = u => !u.busy && !u.intent && !u.path.length && !u.held && !u.down;
 export function spieleNachAnzeige(m, { seed = 1, layout = 0, variante = 0, team = m.solo ? [].concat(m.solo) : ['christian', 'hildegard', 'micha', 'viktor', 'ramona'].slice(0, m.units || 3), pause = 1500, max = 900_000, tu = null } = {}) {
   const l = m.layouts[layout];
-  const st = createQuest({ mission: m, setup: { layoutId: l.id, variantId: l.variants[variante].id, mirror: false, seed }, team: team.map(id => makeFighter(RUETHER_BY_ID[id])), rng: rngOf(seed) });
+  // >>> jahr:m05-mai (Notausgang): Teams mit vier und fünf Rüthern. Warum: createQuest nimmt ohne maxUnits höchstens drei, die Übrigen spielten nicht mit.
+  const maxUnits = maxUnitsOf(m);
+  // <<<
+  const st = createQuest({ mission: m, setup: { layoutId: l.id, variantId: l.variants[variante].id, mirror: false, seed }, team: team.map(id => makeFighter(RUETHER_BY_ID[id])), rng: rngOf(seed), maxUnits });
   const auftraege = [], ereignisse = {}; let ab = 0;
   while (!st.over && st.time < max) {
     const z = st.regie?.ziel, u = st.units[st.regie?.wer ?? 0]; let c = [];
