@@ -8,9 +8,11 @@ import { spieleNachAnzeige } from '../anzeige.mjs';
 const M = Object.fromEntries(monat('m09-mosel').a.missions.map(m => [m.id, m]));
 // [Mission, Teams, höchstens Sekunden, höchstens erwischt, tu]
 const tor = (st, z) => (z?.tor != null ? { type: 'door', unit: 0, door: z.tor } : null); // eine Tür antippen
+const warten = st => (/[Ww]arten/.test(st.mission.regie.auftrag(st)) ? { type: 'stop', unit: st.regie.wer } : null); // steht oben „warten“, bleibt er stehen
 const PLAN = [
   ['m09-wohnwagen', [undefined], 150, 8],
   ['m09-duschpflicht', [undefined], 160, 8, tor],
+  ['m09-fruehsport', [['viktor'], ['christian', 'micha'], undefined], 110, 6, warten],
 ];
 for (const [id, teams, sek, max, tu] of PLAN) test(`${id}: Wer nur der Anzeige folgt, schafft jede Variante`, () => {
   const m = M[id], out = [];

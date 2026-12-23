@@ -2,7 +2,7 @@
 // Datenform wie js/quest/kraemer-missions.js; Karten aus dem Baukasten (bau.js). Karten- und Durchlauf-Prüfung:
 // test/jahr/m09-mosel-a-karten.test.mjs und m09-mosel-a-durchlauf.test.mjs.
 import { fuehrung } from '../../../quest/schritte.js';
-import { plan, from, GRUND, A, stellen, holBring, meide, imTakt } from './bau.js';
+import { plan, from, GRUND, A, stellen, holBring, meide, imTakt, pause } from './bau.js';
 import { ZELTWIESE } from './wiese.js';
 
 // ---------- 1: Wohnwagen einparken (44×30, Christian) ----------
@@ -218,6 +218,7 @@ duschpflicht.layouts[0].variants[1].over.legend = { ...duschpflicht.legend, d: {
 // drei davon müssen ins Familienzelt hinter der Zeltreihe im Norden. Eine Trinkpause reicht nicht für den ganzen Weg: erst bis
 // hinter die Hantelbänke (Reihe 8, von vorn nicht einsehbar), in der nächsten Pause an Stefan bzw. am Aufpasser vorbei. Mitten
 // durch die Reihen oder über einen der Seitenwege (je ein Aufpasser am Ende, auch dort Bänke); hinter der Zeltreihe läuft nur einer.
+const TRINKT = { a: 5000, b: 3600 }, KAFFEE = pause(TRINKT, 'Stefan schaut noch', 'Stefan trinkt: laufen!');
 const sportKarte = () => plan(30, 22)
   .room(1, 1, 28, 20)
   .v('T', 7, 3, 16).v('T', 22, 3, 16)                       // Hecken zwischen Wiese und Seitenwegen
@@ -225,18 +226,38 @@ const sportKarte = () => plan(30, 22)
   .h('~', 7, 13, 17).h('~', 7, 3, 5).h('~', 7, 24, 26)       // Hantelbänke: dahinter (Reihe 8) sieht einen von vorn keiner
   .put('~', [10, 1], [11, 1], [19, 1], [20, 1], [11, 14], [13, 14], [17, 14], [19, 14], [3, 14], [5, 14], [24, 14], [26, 14], [9, 18], [20, 18])
   .put('T', [1, 20], [28, 20], [10, 16], [19, 16], [1, 11], [28, 12])
-  .room(13, 16, 15, 18, 'P')
+  .room(13, 13, 15, 15, 'P')
   .put('c', [2, 1]).put('p', [5, 1]).put('z', [15, 1]).put('b', [1, 3]).put('t', [25, 19]);
 const fruehsport = {
-  ...GRUND, id: 'm09-fruehsport', name: 'Stefans Frühsport', place: 'Campingplatz an der Mosel, Wiese', theme: 'm09-camp', strikes: 3,
-  takt: { a: 5500, b: 2500, at: [15, 3], label: 'Stefan trinkt Kaffee' },
+  ...GRUND, id: 'm09-fruehsport', name: 'Stefans Frühsport', place: 'Campingplatz an der Mosel, Wiese', theme: 'm09-camp',
+  meter: { label: 'Stefan' },
   objective: { type: 'do', label: 'Drei Schlafsäcke zurück ins Zelt', art: A('q-schlafsack') },
-  intro: 'Sechs Uhr früh. Stefan hat den ganzen Platz zum Kieser-Training auf die Wiese geholt: Kniebeugen ohne Gerät, weil das Gerät zu Hause steht. Damit keiner zurückkriecht, hat er die Schlafsäcke eingesammelt und an seinem Zelt gestapelt. Die Rüther stehen in der letzten Reihe und wollen nur eins: zurück in die Schlafsäcke, bevor er „und jetzt alle“ sagt.',
-  hint: 'Stefan schaut auf die Wiese. Zwischen den Sätzen trinkt er Bulletproof Coffee: Dann schauen alle zu ihm, und keiner sieht etwas. Die Pause ist kurz und reicht nur für eine Etappe: erst bis direkt hinter die Hantelbänke, dort sieht einen von vorn keiner, in der nächsten Pause weiter in die Zelte. Mitten durch ist der kürzeste Weg, die Seitenwege sind länger, haben aber nur je einen Aufpasser. Die Schlafsäcke liegen an Stefans Zelt oben links, das Familienzelt steht oben in der Mitte hinter der Zeltreihe: Von der Wiese aus sieht einen dort keiner, aber einer läuft dahinter auf und ab. Drei Schlafsäcke müssen hinein, jeder trägt einen. Wer am Campingkocher Kaffee aufsetzt, lockt Stefan von der Wiese. Drei Verwarnungen: zurück in die letzte Reihe.',
+  regie: fuehrung({ schritte: [{
+    // Wer schon vorn ist, holt und trägt; wer noch auf der Wiese steht, muss erst hinter die Hantelbank
+    ziele(st) {
+      const p = stellen(st, 'p')[0], z = stellen(st, 'z')[0], fehlt = 3 - z.count - st.units.filter(u => u.thing).length, vorn = st.units.filter(u => u.y < 9.5);
+      const l = vorn.flatMap(u => (u.thing ? [{ ...z, wer: u.i }] : fehlt > 0 ? [{ ...p, wer: u.i }] : []));
+      return l.length ? l : st.units.map(u => ({ x: 15, y: 8, wer: u.i }));
+    },
+    fertig: st => stellen(st, 'z')[0].done,
+    text(st, z) {
+      const u = st.units[st.regie.wer], los = KAFFEE.weg(st, 1500) || (u.path.length && u.path.at(-1).y < (u.y > 9.5 ? 9 : 7));
+      if (u.y > 9.5) return los ? 'Los: hinter die Hantelbank' : 'Warten: Stefan schaut';
+      if (u.y > 7) return los ? 'Los: an Stefan vorbei nach oben links' : 'Hinter der Bank warten: Stefan schaut';
+      return z?.ch === 'z' ? 'Ins Familienzelt: oben in der Mitte' : 'Schlafsack holen: Stapel oben links';
+    },
+  }], mit: { leiste: KAFFEE.leiste } }),
+  intro: 'Sechs Uhr früh, Stefan bittet zum Kieser-Training: Kniebeugen ohne Gerät, das steht zu Hause. Die Schlafsäcke hat er eingesammelt, damit keiner zurückkriecht. Die Rüther wollen genau das.',
+  hint: 'Lauf, wenn Stefan trinkt, und warte hinter der Hantelbank, wenn er schaut. Dann drei Schlafsäcke ins Familienzelt.',
+  tipps: [
+    { id: 'kaffee', sagt: 'Zwischen den Sätzen trinkt Stefan Bulletproof Coffee, und alle schauen zu ihm. Die Leiste oben zeigt, wie lange noch.', wann: { ab: 1000 } },
+    { id: 'bank', sagt: 'Direkt hinter der Hantelbank sieht euch von vorn keiner. Hier auf den nächsten Schluck warten.', wann: { wenn: st => st.units.some(u => u.y < 9.5) } },
+    { id: 'zeltreihe', sagt: 'Hinter der Zeltreihe seht ihr nur noch den Nachzügler. Der läuft auf und ab, also hinter ihm her.', wann: { hand: 'schlafsack' } },
+    { id: 'kocher', sagt: 'Der Campingkocher oben links pfeift, wenn man ihn anmacht. Dann rennt Stefan hin.', wann: { nah: 'p', r: 5 }, an: [2, 1] },
+  ],
   texts: {
     success: 'Drei Schlafsäcke im Zelt, alle liegen wieder. Draußen zählt Stefan durch und kommt auf dieselbe Zahl wie vorher, weil er sich wie in der Prüfung verrechnet. Im Zelt riecht es nach Schlafsack und Sieg.',
     fail: 'Stefan hat alle beisammen. „Und jetzt alle: zwanzig Kniebeugen!“',
-    thrown: 'Stefan stellt dich zurück in die letzte Reihe. „Noch zwanzig. Für den Rücken.“',
   },
   lines: {
     stefan: {
@@ -262,24 +283,24 @@ const fruehsport = {
     variants: [{
       id: 'appell', name: 'Morgenappell', desc: 'Stefan steht vorn und zählt Kniebeugen. Zwei Reihen Dauercamper machen mit, an den Seitenwegen passen der Platzwart und ein Vorturner auf, und hinter der Zeltreihe läuft ein Nachzügler auf und ab, der sein Zelt nicht findet.',
       enemies: [
-        { type: 'stefan', at: [15, 5], dir: 90, takt: true },
-        { type: 'camper', at: [9, 9], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [12, 9], dir: 270, takt: true, talks: 4000 },
-        { type: 'camper', at: [18, 9], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [21, 9], dir: 270, takt: true, talks: 4000 },
-        { type: 'camper', at: [10, 12], dir: 270, takt: true, talks: 4000 }, { type: 'camper', at: [20, 12], dir: 270, takt: true, talks: 4000 },
-        { type: 'platzwart', at: [4, 3], dir: 90, takt: true, talks: 5000 },
-        { type: 'camper', at: [25, 3], dir: 90, takt: true, talks: 4000 },
+        { type: 'stefan', at: [15, 5], dir: 90, takt: { ...TRINKT, dir: 270 } },
+        { type: 'camper', at: [9, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [12, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [18, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [21, 9], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [10, 12], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [20, 12], dir: 270, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'platzwart', at: [4, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 5000 },
+        { type: 'camper', at: [25, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
         { type: 'dackel', at: [2, 6], dir: 0, patrol: [[2, 6], [5, 6], [5, 12], [2, 12]], talks: 3000 },
         { type: 'camper', at: [8, 2], dir: 0, patrol: [[8, 2, 2500, 0], [22, 2, 2500, 180]], talks: 4000 },
       ],
     }, {
-      id: 'zirkel', name: 'Zirkeltraining', desc: 'Heute geht Stefan die Stationen ab und schaut jedem auf den Rücken. Kaffee trinkt er im Gehen, wegschauen tut er nie. Die Dauercamper turnen zu zweit und schauen in den Pausen zu ihm, einer sucht hinter der Zeltreihe seinen Schlafsack, der Dackel hat den rechten Seitenweg.',
+      id: 'zirkel', name: 'Zirkeltraining', desc: 'Heute geht Stefan die Stationen ab und schaut jedem auf den Rücken. Seinen Kaffee trinkt er im Gehen. Die Dauercamper turnen zu zweit und schauen in den Pausen zu ihm, einer sucht hinter der Zeltreihe seinen Schlafsack, der Dackel hat den rechten Seitenweg.',
       enemies: [
-        { type: 'stefan', at: [9, 6], dir: 90, patrol: [[9, 6, 4000, 90], [21, 6, 4000, 90]] },
-        { type: 'camper', at: [9, 11], dir: 0, takt: true, talks: 4000 }, { type: 'camper', at: [12, 11], dir: 180, takt: true, talks: 4000 },
-        { type: 'camper', at: [18, 11], dir: 0, takt: true, talks: 4000 }, { type: 'camper', at: [21, 11], dir: 180, takt: true, talks: 4000 },
+        { type: 'stefan', at: [9, 6], dir: 90, takt: { ...TRINKT, dir: 270 }, patrol: [[9, 6, 4000, 90], [21, 6, 4000, 90]] },
+        { type: 'camper', at: [8, 11], dir: 0, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [12, 11], dir: 180, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'camper', at: [18, 11], dir: 0, takt: { ...TRINKT, dir: 270 }, talks: 4000 }, { type: 'camper', at: [21, 11], dir: 180, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
         { type: 'camper', at: [22, 2], dir: 180, patrol: [[22, 2, 3000, 180], [8, 2, 3000, 0]], talks: 4000 },
-        { type: 'camper', at: [4, 3], dir: 90, takt: true, talks: 4000 },
-        { type: 'platzwart', at: [25, 3], dir: 90, takt: true, talks: 5000 },
+        { type: 'camper', at: [4, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 4000 },
+        { type: 'platzwart', at: [25, 3], dir: 90, takt: { ...TRINKT, dir: 270 }, talks: 5000 },
         { type: 'dackel', at: [24, 6], dir: 0, patrol: [[24, 6], [27, 6], [27, 12], [24, 12]], talks: 3000 },
       ],
     }],

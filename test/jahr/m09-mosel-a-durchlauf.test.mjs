@@ -89,7 +89,7 @@ const BOTS = {
   // die Zeltreihe); dort Schlafsäcke vom Stapel ins Familienzelt tragen, bis drei drin sind
   'm09-fruehsport'(st, log) {
     const tile = (v, y) => Math.floor(v.y) === y && !v.path.length, stapel = objs(st, 'p')[0], zelt = objs(st, 'z')[0], last = st.units.map(() => -1e9);
-    const pause = () => { let was = st.taktB; wait(st, log, () => { const on = !was && st.taktB; was = st.taktB; return on && st.units.every(v => !v.held); }); };
+    const stefan = typ(st, 'stefan'), pause = () => { let was = stefan.away; wait(st, log, () => { const on = !was && stefan.away; was = stefan.away; return on && st.units.every(v => !v.held); }); };
     while (!st.over && st.time < 600_000) {
       if (st.units.some(v => v.y > 3)) { // jemand steht noch (oder wieder) auf der Wiese
         st.units.forEach((v, i) => { if (v.y > 9 && !tile(v, 13)) until(st, log, () => go(14 + i, 13, i), () => tile(v, 13) || v.held, { unit: i, maxMs: 20_000 }); });
@@ -256,11 +256,14 @@ test('Duschpflicht: die Schranke bleibt ohne Marke zu; die Kette Handtuch, Wasse
 });
 
 // ---------- 3 Stefans Frühsport ----------
-test('Frühsport: wer losläuft, während Stefan hinschaut, wird erwischt; drei Verwarnungen: zurück in die letzte Reihe', () => {
-  const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {}, home = { ...u.start };
-  until(st, log, () => go(15, 2), () => st.thrown >= 1, { maxMs: 120_000 });
-  assert.ok(log.talk >= 3 || st.result === 'success');
-  if (st.thrown) assert.deepEqual([u.x, u.y], [home.x, home.y]);
+test('Frühsport: wer losläuft, während Stefan hinschaut, wird erwischt und verliert Zeit, aber niemand stellt ihn zurück', () => {
+  const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {};
+  put(st, u, 15, 9);
+  step(st, log, [go(15, 6)]); run(st, log, 3000);
+  assert.ok(log.talk >= 1, 'direkt vor Stefan');
+  run(st, log, 60_000);
+  assert.deepEqual([st.thrown, st.over], [0, false]);
+  assert.ok(u.y < 10, 'er bleibt, wo er war');
 });
 
 test('Frühsport: drei Schlafsäcke müssen vom Stapel an Stefans Zelt ins Familienzelt, jeder trägt einen', () => {
@@ -279,11 +282,14 @@ test('Frühsport: drei Schlafsäcke müssen vom Stapel an Stefans Zelt ins Famil
 
 test('Frühsport: die Trinkpause reicht nur für eine Etappe; hinter den Hantelbänken sieht Stefan einen nicht; der Campingkocher lockt ihn von der Wiese', () => {
   const q = EVENT_BY_ID['m09-fruehsport'];
-  assert.ok(q.takt.b / 1000 * 3 < 13 - 2, 'in einer Pause schafft man es nicht von der letzten Reihe bis ins Zelt');
-  assert.ok(q.takt.b / 1000 * 2.6 >= 6, 'auch Viktor schafft eine Etappe (6 Kacheln)');
+  for (const V of q.layouts[0].variants) {
+    const { b } = V.enemies.find(e => e.type === 'stefan').takt;
+    assert.ok(b / 1000 * 3 < 13 - 2, 'in einer Pause schafft man es nicht von der letzten Reihe bis ins Zelt');
+    assert.ok((b - 900) / 1000 * 2.6 >= 6, 'auch Viktor schafft eine Etappe (6 Kacheln), selbst wenn er erst nach einer knappen Sekunde losläuft');
+  }
   const st = start('m09-fruehsport', 0, 7, ['micha']), u = st.units[0], log = {}, stefan = typ(st, 'stefan');
   put(st, u, 15, 8);
-  run(st, log, 5400);                                 // eine ganze Phase lang hinschauen
+  run(st, log, 4900);                                 // eine ganze Phase lang hinschauen
   assert.equal(log.talk || 0, 0, 'hinter der Bank bleibt er ungesehen');
   const vorn = start('m09-fruehsport', 0, 7, ['micha']), lv = {};
   put(vorn, vorn.units[0], 15, 6);                    // vor der Bank, direkt vor Stefan
