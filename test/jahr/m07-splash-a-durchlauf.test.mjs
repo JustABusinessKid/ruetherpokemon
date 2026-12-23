@@ -300,7 +300,16 @@ test('m07-aqua: der Schwan besetzt sein Boot, bis er gefüttert ist; geworfenes 
   while (!st3.over && st3.time < 400_000) for (const e of tick(st3, T, [])) if (e.type === 'end') ende = e;
   assert.deepEqual([ende.result, ende.reason], ['fail', 'race']);
   assert.match(ende.text, /Kollektiv/);
-  assert.ok(st3.time > 100_000 && st3.time < 140_000, `Stefan braucht ${st3.time} ms`);
+  assert.ok(st3.time > 130_000 && st3.time < 170_000, `Stefan braucht ${st3.time} ms`);
+});
+
+test('m07-aqua: Wer zuerst den Schlüssel hat, sitzt nicht fest: Fürs Brot hängt er zurück in seinen Kasten und ist dort wieder zu holen', () => {
+  const st = start('m07-aqua'), u = st.units[0], log = {}; u.immuneUntil = 1e9;
+  const s = objs(st, 's').find(o => o.content === 'hit');
+  assert.ok(bis(st, () => use(s), () => u.thing === 'schluessel', log));
+  assert.ok(bis(st, () => use(obj(st, 'q')), () => u.thing === 'brot', log));
+  assert.ok(bis(st, () => use(obj(st, 'h')), () => u.thing === null, log));
+  assert.ok(bis(st, () => use(s), () => u.thing === 'schluessel', log));
 });
 
 // ---------- 6 Tretboot-Rennen ----------
