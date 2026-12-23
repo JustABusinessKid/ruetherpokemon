@@ -1,6 +1,8 @@
 // Teil 2, Frühjahrsputz (6.4. bis 30.4.2027): Hildegard verordnet der Familie den Frühjahrsputz, jede Woche eine Wohnung.
 // Das PS3-Lager (Micha), M&Ms von 2019 (Ramona), Lüften bei Viktor, Finale Der Keller.
 import { plan, A, BASIS } from './plan.js';
+import { obj, offen, tragen, platz, verteilt, hinterher, wo } from '../../m03-expo/a/karte.js';
+import { fuehrung } from '../../../quest/schritte.js';
 
 // ---------- Woche 1: Das PS3-Lager (46×30) ----------
 // Fünf PS3-Türme müssen zum Sperrmüll an die Straße (bring, die Plattform ist der Haufen). Micha hängt an jeder: Sieht er einen Turm
@@ -22,8 +24,19 @@ const ps3haus = () => plan(46, 30)
 const ps3lager = {
   ...BASIS, id: 'm04-ps3lager', name: 'Das PS3-Lager', place: 'Bei Micha, Woche 1', theme: 'm04-ps3lager', padArt: A('q-sperrmuell'),
   objective: { type: 'bring', thing: 'turm', n: 5, label: 'Fünf PS3-Türme zum Sperrmüll bringen', art: A('q-ps3turm') },
-  intro: 'Frühjahrsputz, Woche 1: Hildegard hat Sperrmüll bestellt, und bei Micha stehen PS3-Türme bis unter die Decke. Fünf davon kommen weg, sagt Hildegard. Micha hat sie selbst rausgetragen und danach einzeln wieder reingeholt. Jetzt macht es die Familie: fünf Türme an die Straße, ohne dass Micha einen davon in fremden Händen sieht.',
-  hint: 'Ein Turm ist schwer und klappert, wenn man zu lange am Stück rennt. Micha und Christian nehmen euch jeden Turm ab, den sie sehen, und stellen ihn zurück an seinen Platz. Wer nichts trägt, den lassen sie in Ruhe. Die PS3 im Zockerzimmer lockt beide an, wenn man sie einschaltet. Durch die Garage geht es auch auf die Straße.',
+  regie: fuehrung({ schritte: [{
+    fertig: st => st.brought >= 5, ziele: st => tragen(st, 'turm', offen(st, 't'), platz(st, A('q-ps3turm')), 3),
+    text: (st, z) => (z?.ch === 't' ? `PS3-Turm holen: ${wo(st, z)}` : 'Zum Sperrmüll bringen: Straße, links'),
+  }] }),
+  labels: [[4.5, 11.6, 'Straße'], [16, 21.6, 'Zockerzimmer'], [16, 10.6, 'Flur'], [16, 1.6, 'Garage'], [40, 1.6, 'Großes Lager'], [29, 10.6, 'Lager'], [29, 21.6, 'Küche']],
+  intro: 'Frühjahrsputz, Woche 1: Bei Micha stehen PS3-Türme bis unter die Decke, und Hildegard hat Sperrmüll bestellt. Micha hat sie selbst rausgetragen und danach einzeln wieder reingeholt. Jetzt macht es die Familie.',
+  hint: 'Tragt fünf Türme an die Straße, ohne dass Micha oder Christian euch damit sieht.',
+  tipps: [
+    { id: 'hand', sagt: 'Micha und Christian nehmen euch jeden Turm ab, den sie sehen. Wer nichts trägt, den lassen sie in Ruhe.', wann: { hand: 'turm' } },
+    { id: 'klappern', sagt: 'Der Turm klappert, wenn man lange am Stück läuft. Kurz stehen bleiben, dann ist er wieder still.', wann: { wenn: st => st.units.find(u => u.clink > 0.5), nach: 'hand' } },
+    { id: 'plane', sagt: 'Die Türme unter der Plane bleiben. Die hat Hildegard schon abgeschrieben.', wann: { ab: 20_000 } },
+    { id: 'ps3', sagt: 'Die PS3 im Zockerzimmer lockt Micha und Christian an, wenn man sie einschaltet.', wann: { nah: 'g', r: 5 } },
+  ],
   texts: {
     success: 'Fünf Türme am Straßenrand. Micha steht davor und sagt jedem einzeln Tschüss. Um halb sieben kommt die Müllabfuhr, um sieben sind es wieder vier. Niemand hat etwas gesehen.',
     fail: 'Die Türme stehen wieder drin. Alle.',
@@ -40,7 +53,7 @@ const ps3lager = {
       calm: ['Die Wallet finde ich noch.'],
     },
   },
-  things: { turm: { art: A('q-ps3turm'), label: 'PS3-Turm', slow: 0.65, clink: { ms: 2500, r: 6, rest: 600 } } },
+  things: { turm: { art: A('q-ps3turm'), label: 'PS3-Turm', slow: 0.8, clink: { ms: 4000, r: 5, rest: 600 } } },
   legend: {
     t: { art: A('q-ps3turm'), name: 'PS3-Turm', ms: 3000, quiet: true, n: 1, gives: 'turm', done: 'Aufgeladen.', say: 'Fünf Stück übereinander. Die unterste ist noch warm.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
@@ -54,13 +67,13 @@ const ps3lager = {
     variants: [{
       id: 'vormittag', name: 'Vormittag', desc: 'Micha dreht seine Runde durch Flur, Lager und Küche und zählt nach. Christian sitzt im großen Lager und schraubt Festplatten aus, weil auf einer die Wallet sein könnte.',
       enemies: [
-        { type: 'micha', at: [14, 15], dir: 0, confiscate: true, patrol: [[14, 15, 3000], [28, 15, 3000], [28, 24, 3000], [18, 24, 3000]] },
-        { type: 'christian', at: [32, 4], dir: 180, confiscate: true, look: [180, 90, 0] },
+        { type: 'micha', at: [20, 15], dir: 0, confiscate: true, patrol: [[20, 15, 3000], [28, 15, 3000], [28, 24, 3000], [18, 24, 3000]] },
+        { type: 'christian', at: [32, 3], dir: 180, confiscate: true, look: [180, 225] },
       ],
     }, {
       id: 'sperrmuelltag', name: 'Sperrmülltag', desc: 'Micha steht draußen am Haufen und passt auf, dass nichts dazukommt. Christian läuft mit dem Schraubendreher zwischen Garage und Lager hin und her.',
       enemies: [
-        { type: 'micha', at: [6, 6], dir: 90, confiscate: true, patrol: [[6, 6, 5000, 90], [6, 22, 5000, 270]] },
+        { type: 'micha', at: [6, 27], dir: 0, confiscate: true, patrol: [[6, 27, 5000, 0], [6, 21, 3000, 90]] },
         { type: 'christian', at: [18, 4], dir: 0, confiscate: true, patrol: [[18, 4, 3000], [38, 5, 3000], [38, 18, 3000], [38, 5]] },
       ],
     }],
@@ -88,8 +101,16 @@ const mms = {
   ...BASIS, id: 'm04-mms', name: 'M&Ms von 2019', place: 'Bei Ramona, Woche 2', theme: 'm04-vorrat', solo: 'christian',
   oven: { ms: 110_000, add: 16_000, did: 'Aufgegessen!', labels: ['Vorrat: alle Jahrgänge da', 'Vorrat: Ramona räumt aus', 'Vorrat: fast alles in der Tonne', 'Vorrat: weg!'] },
   objective: { type: 'do', label: 'Alle sieben Jahrgänge heimlich aufessen', art: A('q-mms') },
-  intro: 'Frühjahrsputz, Woche 2: Ramona trennt sich von ihrem Vorrat. Sieben Jahrgänge M&Ms, der älteste von 2019, alle noch gut. Hildegard hat die Tonne schon an die Tür gestellt. Christian findet, dass man gereifte Ware nicht wegwirft, sondern mitnimmt: Er isst heimlich mit. Alle sieben Jahrgänge, bevor Ramona den Rest in die Tonne trägt.',
-  hint: 'Oben läuft der Vorrat ab. Jeder aufgegessene Jahrgang bringt Zeit zurück, weil Ramona den leeren Beutel erst in den Gelben Sack sortiert. Essen knistert: Wer in der Nähe ist, kommt nachsehen. Der Sale-Prospekt im Briefkasten lockt alle in Hörweite in die Diele.',
+  ohneUhr: 'Eilt!',
+  regie: fuehrung({ schritte: [{ ch: '1234567', text: (st, z) => (z ? `${z.ch in st.legend ? st.legend[z.ch].name : ''} aufessen: ${wo(st, z)}` : 'Aufessen, was noch da ist') }] }),
+  labels: [[7.5, 1.6, 'Küche'], [23, 1.6, 'Wohnzimmer'], [37, 1.6, 'Schlafzimmer'], [22, 12.6, 'Flur'], [5.5, 17.6, 'Diele'], [18, 17.6, 'Vorratskammer']],
+  intro: 'Frühjahrsputz, Woche 2: Ramona trennt sich von ihrem Vorrat, sieben Jahrgänge M&Ms, der älteste von 2019. Christian findet, dass man gereifte Ware nicht wegwirft. Er isst heimlich mit.',
+  hint: 'Iss alle sieben Jahrgänge auf, bevor Ramona den Rest in die Tonne trägt.',
+  tipps: [
+    { id: 'uhr', sagt: 'Der Balken oben ist der Vorrat. Jeder leere Beutel bringt Zeit zurück: Den sortiert Ramona erst in den Gelben Sack.', wann: { ab: 1500 } },
+    { id: 'knistern', sagt: 'Essen knistert. Wer in der Nähe ist, kommt nachsehen.', wann: { nah: '1234567', nach: 'uhr' } },
+    { id: 'kasten', sagt: 'Der Sale-Prospekt im Briefkasten lockt alle in Hörweite in die Diele.', wann: { nah: 'g' } },
+  ],
   texts: {
     success: 'Sieben Jahrgänge, sieben leere Beutel. Christian sitzt auf der Treppe und atmet flach. 2019 war der beste, sagt er: plus 70 Prozent Reife. Ramona findet die Beutel im Gelben Sack und stellt eine Rechnung über Unlimited Credits.',
     fail: 'Der Vorrat ist in der Tonne. Ungegessen.',
@@ -142,7 +163,7 @@ const mms = {
 
 // ---------- Woche 3: Lüften bei Viktor (44×30) ----------
 // Vier Fenster müssen gleichzeitig offen sein. Ohne Gasmaske kommt keiner ans Fenster (Ausrüstung: jeder trägt seine eigene). Viktor
-// macht jedes offene Fenster wieder zu, an dem er vorbeikommt oder das länger als 30 s offen steht. Sockenstapel verbreiten Mief
+// macht jedes offene Fenster wieder zu, an dem er vorbeikommt oder das länger als 45 s offen steht. Sockenstapel verbreiten Mief
 // (Zone mit Leiste): durchrennen oder wegräumen.
 const wohnung = () => plan(44, 30)
   .room(1, 1, 14, 12).room(16, 1, 28, 12).room(30, 1, 42, 12).room(1, 14, 42, 16)
@@ -160,8 +181,19 @@ const lueften = {
   ...BASIS, id: 'm04-lueften', name: 'Lüften bei Viktor', place: 'Viktors Wohnung, Woche 3', theme: 'm04-wohnung',
   meter: { label: 'Mief', decay: 0.04 },
   objective: { type: 'do', label: 'Alle vier Fenster gleichzeitig offen halten', art: A('q-fenster') },
-  intro: 'Frühjahrsputz, Woche 3: Viktors Wohnung. Geputzt wird hier nicht, das hat Hildegard aufgegeben. Es wird gelüftet. Vier Fenster, alle auf einmal, damit es durchzieht. Viktor hält Durchzug für eine Erfindung der Fensterindustrie und macht jedes Fenster wieder zu. Im Treppenhaus steht eine Kiste Gasmasken.',
-  hint: 'Ohne Gasmaske kommt keiner ans Fenster: Jeder holt sich seine eigene aus der Kiste im Treppenhaus. Viktor schließt jedes offene Fenster, an dem er vorbeikommt, und nach 30 Sekunden geht er von selbst hin. Um die Sockenstapel steht der Mief: Ist die Leiste voll, müssen alle raus. Durchrennen oder den Stapel in den Wäschekorb räumen. Die Klingel lockt Viktor zur Wohnungstür.',
+  regie: fuehrung({ schritte: [{
+    fertig: st => !offen(st, 'f').length, ziele: st => tragen(st, 'maske', obj(st, 'm'), hinterher(st, 'viktor', offen(st, 'f'), 15), offen(st, 'f').length),
+    text: (st, z) => (z?.ch === 'm' ? 'Gasmaske holen: Kiste im Treppenhaus' : z ? `Fenster aufmachen: ${wo(st, z)}` : 'Kurz warten: Viktor steht noch davor'),
+  }] }),
+  labels: [[22, 1.6, 'Wohnzimmer'], [24, 14.6, 'Flur'], [6.5, 18.6, 'Treppenhaus']],
+  intro: 'Frühjahrsputz, Woche 3: Viktors Wohnung. Geputzt wird hier nicht, das hat Hildegard aufgegeben, es wird gelüftet. Viktor hält Durchzug für eine Erfindung der Fensterindustrie.',
+  hint: 'Setzt Gasmasken auf und macht alle vier Fenster auf, bis es durchzieht.',
+  tipps: [
+    { id: 'maske', sagt: 'Ohne Gasmaske kommt keiner ans Fenster. Jeder holt sich seine eigene.', wann: { nah: 'm', r: 6 } },
+    { id: 'mief', sagt: 'Um die Sockenstapel steht der Mief. Durchrennen oder in den Wäschekorb räumen: Ist die Leiste voll, müssen alle raus.', wann: { nah: 's' } },
+    { id: 'viktor', sagt: 'Viktor macht jedes Fenster zu, an dem er vorbeikommt. Nach 45 Sekunden geht er von selbst hin.', wann: { getan: 'f' } },
+    { id: 'klingel', sagt: 'Die Klingel lockt Viktor zur Wohnungstür.', wann: { nah: 'g', nach: 'maske' } },
+  ],
   texts: {
     success: 'Vier Fenster offen, es zieht durch. Die Gardine bewegt sich zum ersten Mal seit 2021. Viktor steht mitten im Zimmer und sagt, das müsse man erst mal ausdiskutieren. Draußen fällt ein Vogel vom Ast, erholt sich aber.',
     fail: 'Die Fenster sind wieder zu. Viktor nennt es Raumklima.',
@@ -180,7 +212,7 @@ const lueften = {
   legend: {
     m: { art: A('q-gasmaske'), name: 'Kiste Gasmasken', ms: 1500, quiet: true, gives: 'maske', done: 'Sitzt.', say: 'Größe egal. Hauptsache dicht.' },
     f: { art: A('q-fenster'), name: 'Fenster', ms: 4000, needs: 'maske', keep: true, goal: true, done: 'Offen!', say: 'Der Griff klebt. Egal. Auf damit.' },
-    s: { art: A('q-socken'), name: 'Sockenstapel', ms: 3000, quiet: true, zone: { r: 2.2, meter: 0.14 }, done: 'Im Wäschekorb.', say: 'Die stehen von allein. Ab in den Korb.' },
+    s: { art: A('q-socken'), name: 'Sockenstapel', ms: 3000, quiet: true, zone: { r: 2.2, meter: 0.1 }, done: 'Im Wäschekorb.', say: 'Die stehen von allein. Ab in den Korb.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     g: { art: 'q-phone', name: 'Klingel an der Wohnungstür', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 30, text: 'DING DONG! PAKET!' }, done: 'Gleich klingelt es.', say: 'Paket für Viktor. Hoffentlich Seife.' },
     u: { art: A('q-deo'), name: 'Viktors Deo', ms: 2000, quiet: true, done: 'Angesehen.', say: 'Ungeöffnet. Die Folie ist noch drum. Ein Sammlerstück.' },
@@ -192,12 +224,12 @@ const lueften = {
     variants: [{
       id: 'samstag', name: 'Samstagvormittag', desc: 'Viktor läuft im Kreis durch seine Wohnung und prüft, ob alles zu ist. Mehr ist nicht los. Das reicht.',
       enemies: [
-        { type: 'viktor', at: [22, 15], dir: 0, resets: 'f', resetAfter: 30_000, patrol: [[22, 15, 3000], [36, 15, 0], [36, 8, 3000], [36, 15, 0], [22, 15, 0], [22, 22, 3000]] },
+        { type: 'viktor', at: [22, 15], dir: 0, resets: 'f', resetAfter: 45_000, patrol: [[22, 15, 3000], [36, 15, 0], [36, 8, 3000], [36, 15, 0], [22, 15, 0], [22, 22, 3000]] },
       ],
     }, {
       id: 'besuch', name: 'Stefan ist zu Besuch', desc: 'Stefan sitzt im Wohnzimmer und erzählt von Kieser. Viktor pendelt zwischen ihm und dem Schlafzimmer und hört nur halb zu.',
       enemies: [
-        { type: 'viktor', at: [8, 15], dir: 0, resets: 'f', resetAfter: 30_000, patrol: [[8, 15, 3000], [8, 8, 3000], [8, 15, 0], [36, 15, 0], [36, 22, 3000], [36, 15, 0]] },
+        { type: 'viktor', at: [8, 15], dir: 0, resets: 'f', resetAfter: 45_000, patrol: [[8, 15, 3000], [8, 8, 3000], [8, 15, 0], [36, 15, 0], [36, 22, 3000], [36, 15, 0]] },
         { type: 'stefan', at: [23, 4], dir: 90, look: [90, 0, 180] },
       ],
     }],
@@ -206,15 +238,14 @@ const lueften = {
 
 // ---------- Finale: Der Keller (52×34) ----------
 // Bitcoin-Heizung entstauben (drei Lamellen, je ein frischer Staubwedel aus dem Putzschrank; die Heizung bläst im Takt heiße Luft und
-// hält fest), Christians Dosenbier-Pyramide abbauen (drei Etagen, jede Ladung Dosen muss ins Leergut). Christian baut die Pyramide
-// wieder auf, wenn er vorbeikommt oder sie 45 s abgebaut war. Hildegard kontrolliert mit weißem Handschuh: Wer ihr dreimal in die
-// Arme läuft, fängt am letzten Speicherpunkt wieder an.
+// hält fest), dann Christians Dosenbier-Pyramide: drei Ladungen Dosen ins Leergut im Kellergang. Christian baut die Pyramide wieder auf,
+// wenn er vorbeikommt oder sie 45 s abgebaut war; gezählt wird, was im Leergut liegt. Hildegard kontrolliert mit weißem Handschuh.
 const keller = () => plan(52, 34)
   .room(1, 1, 16, 10).room(18, 1, 34, 10).room(36, 1, 50, 10).room(1, 12, 50, 15)
   .room(1, 17, 14, 32).room(16, 17, 32, 32).room(34, 17, 50, 32)
   .put('D', [8, 11], [26, 11], [43, 11], [7, 16], [24, 16], [42, 16], [15, 24], [33, 24], [17, 5], [35, 5])
   .room(5, 26, 7, 28, 'P')
-  .put('w', [2, 2]).put('z', [26, 2]).put('h', [24, 3], [28, 3], [26, 4]).put('p', [24, 30]).put('l', [49, 2], [49, 9])
+  .put('w', [2, 2]).put('z', [26, 2]).put('h', [24, 3], [28, 3], [26, 4]).put('p', [24, 30]).put('l', [28, 12])
   .put('g', [49, 31]).put('u', [2, 31]).put('j', [35, 18])
   .block(40, 4, 41, 7).block(44, 4, 45, 7).block(38, 21, 39, 27).block(44, 21, 45, 27)             // Kellerregale
   .put('T', [10, 2], [11, 2], [19, 9], [33, 9], [2, 18], [13, 31], [30, 18], [48, 18])
@@ -223,14 +254,25 @@ const keller = () => plan(52, 34)
     [3, 21], [10, 20], [11, 20], [12, 27], [3, 24], [9, 30], [18, 20], [19, 20], [28, 21], [20, 26], [21, 26], [29, 27], [18, 30], [30, 30],
     [36, 21], [42, 19], [48, 24], [41, 29], [42, 29], [36, 30], [47, 29]);
 const derKeller = {
-  ...BASIS, id: 'm04-keller', name: 'Der Keller', place: 'Keller der Rütherschanze, Finale', theme: 'keller', strikes: 3,
+  ...BASIS, id: 'm04-keller', name: 'Der Keller', place: 'Keller der Rütherschanze, Finale', theme: 'keller',
   objective: { type: 'do', label: 'Heizung entstauben und Dosenbier-Pyramide abbauen', art: A('q-handschuh') },
-  intro: 'Frühjahrsputz, Finale: der Keller der Rütherschanze. Auf der Bitcoin-Heizung liegt der Staub von drei Bullenmärkten, und im Partykeller steht Christians Dosenbier-Pyramide, an der seit Aschermittwoch niemand etwas ändern durfte. Die Heizung wird entstaubt, die Pyramide abgebaut. Hildegard kontrolliert persönlich. Mit weißem Handschuh.',
-  hint: 'Jede der drei Lamellen braucht einen frischen Staubwedel aus dem Putzschrank. Die Heizung bläst alle paar Sekunden heiße Luft: Wer dann davorsteht, hängt fest. Die Pyramide hat drei Etagen, jede Ladung Dosen muss ins Leergut im Vorratskeller. Christian baut sie wieder auf, wenn er vorbeikommt oder sie zu lange fehlt: also zuletzt abbauen. Der Kurs-Alarm in der Werkstatt lockt alle in Hörweite an. Nach drei Verwarnungen von Hildegard geht es zurück zum letzten Speicherpunkt.',
+  regie: fuehrung({ schritte: [
+    { fertig: st => !offen(st, 'h').length, ziele: st => tragen(st, 'wedel', obj(st, 'w'), offen(st, 'h'), offen(st, 'h').length), text: (st, z) => (z?.ch === 'h' ? 'Abstauben: Bitcoin-Heizung, oben Mitte' : 'Staubwedel holen: Putzschrank, oben links') },
+    { fertig: st => obj(st, 'l')[0].count >= 3, ziele: st => tragen(st, 'dosen', offen(st, 'p'), obj(st, 'l'), 3 - obj(st, 'l')[0].count), text: (st, z) => (z?.ch === 'l' ? 'Dosen wegbringen: Leergut im Kellergang' : 'Dosen abtragen: Pyramide, Partykeller') },
+  ] }),
+  labels: [[8.5, 1.6, 'Waschküche'], [21, 1.6, 'Heizungsraum'], [43, 1.6, 'Vorratskeller'], [12, 12.6, 'Kellergang'], [24, 17.6, 'Partykeller'], [42, 17.6, 'Werkstatt']],
+  intro: 'Frühjahrsputz, Finale: Auf der Bitcoin-Heizung liegt der Staub von drei Bullenmärkten, im Partykeller steht seit Aschermittwoch Christians Dosenbier-Pyramide. Hildegard kontrolliert persönlich. Mit weißem Handschuh.',
+  hint: 'Staubt die drei Lamellen der Heizung ab und bringt dann die Dosen ins Leergut.',
+  tipps: [
+    { id: 'wedel', sagt: 'Jede Lamelle braucht einen frischen Staubwedel.', wann: { hand: 'wedel' } },
+    { id: 'heiss', sagt: 'Heißluft! Die Heizung bläst alle paar Sekunden. Wer dann davorsteht, hängt kurz fest.', wann: { nah: 'h', r: 5 } },
+    { id: 'pyramide', sagt: 'Drei Ladungen Dosen, je eine in der Hand. Sie klappern, wenn man lange am Stück läuft.', wann: { hand: 'dosen' } },
+    { id: 'aufbau', sagt: 'Christian stapelt seine Pyramide wieder auf. Was im Leergut ist, bleibt im Leergut.', wann: { wenn: st => st.enemies.some(e => e.resetN > 0) } },
+    { id: 'alarm', sagt: 'Der Kurs-Alarm lockt alle in Hörweite in die Werkstatt.', wann: { nah: 'g', r: 5 } },
+  ],
   texts: {
     success: 'Hildegard zieht den weißen Handschuh über und fährt einmal über die Bitcoin-Heizung. Sie schaut lange hin. Der Handschuh ist weiß. „Na also. Geht doch. Nächstes Jahr machen wir den Dachboden.“ Christian trägt die Dosen einzeln zurück in den Partykeller. Zum Trocknen, sagt er.',
     fail: 'Der Handschuh ist grau. Hildegard zeigt ihn herum.',
-    thrown: 'Hildegard schickt alle zurück an den Anfang. „Noch mal. Und diesmal ordentlich.“',
   },
   lines: {
     hildegard: {
@@ -248,11 +290,11 @@ const derKeller = {
   },
   things: { wedel: { art: A('q-wedel'), label: 'Staubwedel' }, dosen: { art: 'q-dose', label: 'Dosen', slow: 0.8, clink: { ms: 2000, r: 6, rest: 600 } } },
   legend: {
-    w: { art: 'q-spind', name: 'Putzschrank', ms: 2000, quiet: true, gives: 'wedel', cp: true, done: 'Ein frischer Wedel.', say: 'Hildegard hat zwölf davon. Nach Farben sortiert.' },
-    h: { art: A('q-lamelle'), name: 'Lamelle der Bitcoin-Heizung', ms: 4000, quiet: true, needs: 'wedel', goal: true, cp: true, done: 'Entstaubt!', say: 'Da drunter ist sie ja orange.' },
+    w: { art: 'q-spind', name: 'Putzschrank', ms: 2000, quiet: true, gives: 'wedel', done: 'Ein frischer Wedel.', say: 'Hildegard hat zwölf davon. Nach Farben sortiert.' },
+    h: { art: A('q-lamelle'), name: 'Lamelle der Bitcoin-Heizung', ms: 3000, quiet: true, needs: 'wedel', goal: true, done: 'Entstaubt!', say: 'Da drunter ist sie ja orange.' },
     z: { art: A('q-heizung'), name: 'Bitcoin-Heizung', n: 0, zone: { r: 3.3, a: 7000, b: 3000, hold: 2500, text: 'HEISSLUFT!' } },
-    p: { art: A('q-pyramide'), name: 'Dosenbier-Pyramide', ms: 3500, noise: 5, n: 3, goal: true, gives: 'dosen', done: 'Eine Etage weniger.', say: 'Von oben nach unten. Sonst liegt hier gleich alles.' },
-    l: { art: 'q-kiste', name: 'Leergut', ms: 2000, quiet: true, needs: 'dosen', n: 99, cp: true, done: 'Im Leergut.', say: 'Acht Cent das Stück. Christian nennt das Rendite.' },
+    p: { art: A('q-pyramide'), name: 'Dosenbier-Pyramide', ms: 3500, noise: 5, n: 3, resetbar: true, gives: 'dosen', done: 'Eine Etage weniger.', say: 'Von oben nach unten. Sonst liegt hier gleich alles.' },
+    l: { art: 'q-kiste', name: 'Leergut', ms: 2000, quiet: true, needs: 'dosen', goal: true, n: 3, done: 'Im Leergut.', say: 'Acht Cent das Stück. Christian nennt das Rendite.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     g: { art: 'q-phone', name: 'Kurs-Alarm am Miner', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 18, text: 'PIEP PIEP! KURS-ALARM!' }, done: 'Gleich piept es.', say: 'Bei dem Ton lässt er alles stehen.' },
     u: { art: 'q-gift', name: 'Kiste „Weihnachten 2026“', ms: 2000, quiet: true, done: 'Durchgesehen.', say: 'Die Lichterkette blinkt noch. Im Karton.' },
@@ -264,14 +306,14 @@ const derKeller = {
     variants: [{
       id: 'abnahme', name: 'Abnahme mit Handschuh', desc: 'Hildegard läuft den Kellergang ab und schaut in jeden Raum. Christian pendelt zwischen seiner Pyramide im Partykeller und dem Miner in der Werkstatt.',
       enemies: [
-        { type: 'hildegard', at: [4, 14], dir: 0, patrol: [[4, 14, 3000], [26, 14, 2000, 270], [47, 14, 3000], [26, 14, 2000, 90]] },
-        { type: 'christian', at: [26, 27], dir: 270, resets: 'p', resetAfter: 45_000, patrol: [[26, 27, 6000, 90], [31, 24, 0], [36, 24, 0], [42, 28, 6000, 0], [36, 24, 0], [31, 24, 0]] },
+        { type: 'hildegard', at: [4, 14], dir: 0, patrol: [[4, 14, 3000], [47, 14, 3000]] },
+        { type: 'christian', at: [28, 21], dir: 270, resets: 'p', resetAfter: 45_000, patrol: [[28, 21, 6000, 270], [31, 24, 0], [36, 24, 0], [42, 28, 6000, 0], [36, 24, 0], [31, 24, 0]] },
       ],
     }, {
       id: 'verstaerkung', name: 'Hildegard hat Verstärkung', desc: 'Tante Erna guckt mit: Sie steht im Kellergang, während Hildegard die Räume einzeln abgeht. Christian sitzt am Miner und kommt nur, wenn seine Pyramide zu lange fehlt.',
       enemies: [
         { type: 'hildegard', at: [8, 6], dir: 90, patrol: [[8, 6, 3000], [8, 13, 0], [26, 13, 0], [26, 8, 3000], [26, 13, 0], [43, 13, 0], [43, 6, 3000], [43, 13, 0], [8, 13, 0]] },
-        { type: 'tante', at: [20, 14], dir: 0, look: [0, 180] },
+        { type: 'tante', at: [18, 14], dir: 180, look: [180, 225] },
         { type: 'christian', at: [47, 28], dir: 0, resets: 'p', resetAfter: 45_000, look: [0, 270] },
       ],
     }],

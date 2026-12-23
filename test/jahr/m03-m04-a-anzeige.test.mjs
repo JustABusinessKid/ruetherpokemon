@@ -17,9 +17,19 @@ const GRENZE = {
   'm03-insider': [120, 6, ['viktor']],
   'm03-kulisse': [120, 10, ['christian'], ['christian', 'hildegard', 'micha']],
   'm03-masterclass': [260, 18, ['christian'], ['christian', 'hildegard', 'micha']],
+  'm04-eierversteck': [100, 6, ['micha']],
+  'm04-fruehstueck': [300, 9, ['hildegard']],
+  'm04-osterfeuer': [260, 8, ['christian'], ['christian', 'micha', 'viktor']],
+  'm04-ps3lager': [240, 5, ['ramona'], ['ramona', 'hildegard', 'viktor']],
+  'm04-mms': [120, 5, ['christian']],
+  'm04-lueften': [90, 4, ['hildegard'], ['hildegard', 'micha', 'christian']],
+  'm04-keller': [260, 11, ['micha'], ['micha', 'ramona', 'viktor']],
 };
+const aufPlatz = (st, u) => st.pads.some(p => p.x === Math.floor(u.x) && p.y === Math.floor(u.y));
 const tu = (st, z) => {
   if (canExtract(st)) return { type: 'extract' };
+  // „Weglaufen! Alle zum Auto“ gilt allen, nicht nur dem, von dem die Spur ausgeht
+  if (st.regie.lage === 'jagd') return st.units.filter(u => !u.down && !u.held && !u.path.length && !aufPlatz(st, u)).map(u => ({ type: 'move', unit: u.i, to: { x: st.pads[u.i].x + 0.5, y: st.pads[u.i].y + 0.5 } }));
   const u = st.units[st.regie.wer];
   return z?.tuer != null && !u.intent && !u.path.length && !u.held ? { type: 'door', unit: u.i, door: z.tuer } : null;
 };
