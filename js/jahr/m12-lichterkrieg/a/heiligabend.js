@@ -5,17 +5,42 @@
 // Die Witze gehen auf den Geschmack der Rubberts, nie auf den Futterkutter: Die Platte ist gut, die Rüthers wollten nur Würstchen
 // mit Kartoffelsalat.
 import { nachbarn, LAYOUT, BASIS, art, fremd, laerm, fund } from './bau.js';
+import { fuehre, alle, fuer } from './fuehren.js';
 
 const WEG = { ablage: true, needs: 'teller', ms: 600, quiet: true };
 const TAFEL = { art: 'q-teller', name: 'Festtafel', ms: 400, tisch: true, gives: 'teller', quiet: true, say: 'Unauffällig. Ganz unauffällig.' };
+// Orte, zu denen der Weg nicht an einer Wache vorbeiführt: Nur zu denen zeigt die Spur, alle anderen findet, wer sich umsieht
+const SICHER = { bescherung: 'co', nachtisch: 'cgr' };
+// die Plätze an der Tafel, die am weitesten von den Rubberts am Kopfende weg sind
+const TISCH = { bescherung: [22, 23, 24], nachtisch: [20, 21, 22] };
+const WARTE = { x: 23, y: 13 }; // in der Gasse sieht einen keiner
 
 export const heiligabend = {
   ...BASIS, id: 'm12-heiligabend', name: 'Heiligabend bei beiden', place: 'Hagen, Hüttenbergstraße: genau auf der Grundstücksgrenze', theme: 'm12-nachbarn', units: 5,
   objective: { type: 'teller', label: 'Teller loswerden', art: 'q-teller' },
   teller: { n: 10, max: 18, thing: 'teller', mitnehmen: { viktor: 2, ramona: 1 }, more: 'Nachschlag! +1 Teller', mitText: 'Der Teller verschwindet in der Jackentasche. Für später.' },
-  takt: { a: 9000, b: 5000, at: [24, 16], label: 'Mutter Rubbert stimmt „O Tannenbaum“ an' },
-  intro: 'Heiligabend. Hildegard wollte nicht zu den Rubberts, die Rubberts wollten nicht zu Hildegard. Also steht die Tafel genau auf der Grundstücksgrenze, in einer Lücke in der Hecke, unter beiden Lichterketten zugleich. Das Essen haben die Rubberts bestellt: Weihnachtsplatte vom Futterkutter, „wie in Zingst, nur festlicher“. Der Wagen parkt vor dem Tor und lädt nach. Rüthers hatten sich auf Würstchen mit Kartoffelsalat gefreut. Zehn Teller stehen auf der Tafel, und keiner davon darf stehen bleiben. Stefan verteilt derweil die Geschenke. Es sind Steuerbescheide.',
-  hint: 'Nimm einen Teller von der Tafel und lass ihn verschwinden: im Schneemann, in der Biotonne, im Kamin, bei Nachbars Katze in der Gasse (die braucht nach jedem Teller eine Pause), im Geschenkkarton unter dem Baum der Rubberts, unter dem platten Rentier oder zurück im Wagen vom Futterkutter. Jeder trägt nur einen Teller. Wen ein Rubbert, Stefan oder der Kellner anspricht, der bekommt Nachschlag: ein Teller mehr. Über achtzehn ist der Abend gelaufen. Mutter Rubbert sitzt am Kopf der Tafel und stimmt alle paar Sekunden „O Tannenbaum“ an: Solange sie singt, sieht sie nichts. Das Glöckchen in Hildegards Diele ruft alle in Hörweite zur Bescherung.',
+  takt: { a: 7000, b: 7000, at: [24, 16], label: 'Mutter Rubbert stimmt „O Tannenbaum“ an' },
+  intro: 'Hildegard wollte nicht zu den Rubberts, die Rubberts nicht zu ihr. Also steht die Tafel genau auf der Grundstücksgrenze. Es gibt Weihnachtsplatte vom Futterkutter. Rüthers hatten sich auf Würstchen gefreut.',
+  hint: 'Teller von der Tafel nehmen und ungesehen loswerden, die Spur zeigt den nächsten Ort. Wer gesehen wird, bekommt Nachschlag.',
+  regie: fuehre({
+    reden: null,
+    // geführt wird, wer gerade nichts zu tun hat: So bekommen alle fünf nacheinander etwas in die Hand
+    ziele: st => {
+      const ruhig = st.objs.filter(o => o.kind === 'obj' && st.legend[o.ch].ablage && !(o.cdUntil > st.time) && o.count < st.legend[o.ch].n && SICHER[st.variantId].includes(o.ch));
+      const T = st.mission.takt, singt = st.time % (T.a + T.b) >= T.a && T.a + T.b - st.time % (T.a + T.b) > 4000, tafel = singt ? alle(st, 't').filter(o => TISCH[st.variantId].includes(o.x)) : [WARTE];
+      const l = st.units.flatMap(u => (u.thing === 'teller' ? ruhig.length ? ruhig : [WARTE] : tafel).map(o => ({ ...o, wer: u.i })));
+      const steht = l.filter(o => { const u = st.units[o.wer]; return !u.path.length && !u.intent && !u.busy && !u.held && (o.id != null || Math.hypot(u.x - o.x, u.y - o.y) > 3); });
+      return steht.length ? steht : l;
+    },
+    text: (st, z) => (!z.ch ? (st.units[z.wer].thing ? 'Warten, bis die Katze wieder Hunger hat' : 'Warten in der Gasse, bis sie singt') : z.ch === 't' ? 'Teller holen: Festtafel' : `Loswerden: ${st.legend[z.ch].name}`),
+  }),
+  tipps: [
+    { id: 'm12-singt', wann: { ab: 2000 }, sagt: 'Solange Mutter Rubbert „O Tannenbaum“ singt, sieht sie nichts. Dann holen und los.' },
+    { id: 'm12-verstecke', wann: { hand: 'teller' }, sagt: 'In manche Verstecke passen nur zwei oder drei Teller, und die Katze braucht nach jedem eine Pause.' },
+    { id: 'm12-tasche', wann: { wenn: st => { const u = st.units.find(x => ['viktor', 'ramona'].includes(x.id)); return u && st.time > 6000 && { x: u.x, y: u.y }; } }, sagt: 'Viktor steckt an der Tafel zwei Teller ein, Ramona einen.' },
+    { id: 'm12-nachschlag', wann: { erwischt: 1 }, sagt: 'Nachschlag, ein Teller mehr. Über achtzehn ist der Abend gelaufen.' },
+    { id: 'm12-gloeckchen', wann: { nah: 'q', r: 5 }, sagt: 'Das Glöckchen ruft alle in Hörweite zur Bescherung.' },
+  ],
   texts: {
     success: 'Die Tafel ist leer. Mutter Rubbert ist gerührt: „Seht ihr, zusammen schmeckt es am besten!“ Hildegard nickt und sagt nichts. Der Schneemann hat einen Bauch bekommen, die Katze ist umgezogen, und im Kamin riecht es bis Dreikönig nach Hering. Stefan hat alle Bescheide verteilt. Dann macht Vater Rubbert das Licht aus, zum ersten Mal seit dem ersten Advent, und für einen Moment ist es einfach nur Weihnachten.',
     fail: 'Die Weihnachtsplatte steht noch.',
@@ -55,17 +80,17 @@ export const heiligabend = {
       id: 'bescherung', name: 'Vor der Bescherung', desc: 'Mutter Rubbert sitzt am Kopfende auf Hildegards Seite und schaut die Tafel entlang, Vater Rubbert am anderen Ende schaut mal zum Tisch, mal zu seinen Lichtern. Stefan geht mit den Umschlägen einmal um beide Gärten, der Kellner vom Futterkutter pendelt zwischen Wagen und Tafel.',
       enemies: [
         { type: 'mutter-rubbert', at: [19, 19], dir: 0, takt: true },
-        { type: 'm12-vater-licht', at: [28, 19], dir: 180, look: [180, 270, 90] },
-        { type: 'm12-stefan-bescheid', at: [17, 17], dir: 90, patrol: [[17, 17, 3000], [17, 22, 3000], [33, 22, 3000], [33, 17, 3000]] },
+        { type: 'm12-vater-licht', at: [28, 19], dir: 180, takt: { a: 5000, b: 7000, dir: 0 } },
+        { type: 'm12-stefan-bescheid', at: [17, 17], dir: 90, patrol: [[17, 17, 3000], [17, 22, 3000], [33, 22, 3000], [33, 17, 3000]], takt: { a: 4000, b: 6000 } },
         { type: 'm02-kellner', at: [38, 26], dir: 180, patrol: [[38, 26, 4000, 180], [36, 22, 1000], [29, 21, 3000, 180]] },
       ],
     }, {
       id: 'nachtisch', name: 'Nachtisch', desc: 'Mutter Rubbert sitzt jetzt auf ihrer eigenen Seite am Kopfende und singt von dort. Vater Rubbert geht mit der Platte einmal um die ganze Tafel und tut auf, Stefan steht mit den Umschlägen vor Hildegards Haustür, der Kellner bringt Nachtisch, und in Hildegards Diele wartet eine Tante der Rubberts auf jemanden mit leeren Händen.',
       enemies: [
         { type: 'mutter-rubbert', at: [28, 19], dir: 180, takt: true },
-        { type: 'm12-vater-licht', at: [18, 17], dir: 0, patrol: [[18, 17, 3000], [29, 17, 3000], [29, 21, 3000], [18, 21, 3000]] },
-        { type: 'm12-stefan-bescheid', at: [12, 17], dir: 0, look: [0, 90, 180] },
-        { type: 'm02-kellner', at: [38, 26], dir: 180, patrol: [[38, 26, 4000, 180], [36, 22, 1000], [30, 22, 3000, 180]] },
+        { type: 'm12-vater-licht', at: [18, 17], dir: 0, patrol: [[18, 17, 3000], [29, 17, 3000], [29, 21, 3000], [18, 21, 3000]], takt: { a: 4000, b: 7000 } },
+        { type: 'm12-stefan-bescheid', at: [12, 17], dir: 0, takt: { a: 3000, b: 7000, dir: 270 } },
+        { type: 'm02-kellner', at: [38, 26], dir: 180, patrol: [[38, 26, 4000, 180], [36, 22, 1000], [30, 22, 3000, 180]], takt: { a: 4000, b: 6000 } },
         { type: 'tante', at: [12, 11], dir: 0, look: [0, 180] },
       ],
     }],
