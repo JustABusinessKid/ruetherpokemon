@@ -47,7 +47,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
   function kommt(q) { // nach Plan, ohne die Frage, ob jemand auf seinem Platz sitzt
     const r = K.rnd(q.seed, 31), k = klasse(q);
     if (!q.innen) {
-      if (nass) return w.regen && !w.flut && q.schirm && r < 0.14; // die Sturen: Der Schirm hält, also bleibt man liegen
+      if (nass) return w.regen && !w.flut && q.schirm && r < 0.09; // die Sturen: Der Schirm hält, also bleibt man liegen
       if (w.nachflut && r > 1 - (w.nach ?? 0)) return false;                        // nach der Flut füllt es sich über Stunden
       if (trocken != null && trocken < 100 && K.rnd(q.seed, 32) * 100 > trocken) return false; // nach dem Schauer nach und nach
       if (w.aufzug && k === 'wasser' && r < 0.5) return false;                      // es zieht zu: die Vorsichtigen steigen aus
@@ -65,7 +65,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     if (r >= kurve(KURVE[k], L.min + (K.rnd(q.seed, 35) - 0.5) * 24)) return false;
     return k === 'saal' || !pause(q, L);
   }
-  return { da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
+  return { da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
 }
 // Zwischendurch steht jeder mal auf (45 Minuten Raster, je Person versetzt); wer danach kommt, ist jemand anders
 const raster = (q, L) => Math.floor((L.min + K.rnd(q.seed, 36) * 45) / 45);

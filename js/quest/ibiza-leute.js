@@ -1,6 +1,7 @@
 // v32: die Menschen der Ibiza-Kulisse als leichte Statisten. Gebacken wird menschenleer; wer wo sitzt, liegt, steht oder schwimmt, steht in
 // ibiza-leute.gen.js (tools/ibiza/leute.py). Hier: Aussehen (Pixel für Pixel wie vorher im Bild), kleine Bewegungen, Kommen und Gehen, Zeichnen.
-// Ob jemand gerade da ist, sagt die Regel der Ansicht: { da(q) → bool, eilig(q) (rennt mit Handtuch überm Kopf), jubelt(q) }. Ohne Regel sind alle da.
+// Ob jemand gerade da ist, sagt die Regel der Ansicht: { da(q) → bool, eilig(q) (rennt mit Handtuch überm Kopf), wartet(q) (bleibt unter dem Bardach
+// stehen, bis es aufhört), jubelt(q) }. Ohne Regel sind alle da.
 // Kosten: Stehendes Bild liegt in Stücken zu 256 Bildpunkten vor (höchstens eins je Bild neu), nur Laufende werden einzeln gezeichnet.
 // Ohne DOM (Tests) wird je Person ein Rechteck gemalt.
 const TILE = 32, INK = 0x1E2A22;
@@ -155,12 +156,12 @@ function wegAb(F, q) { // Linienzug vom Platz zum Dach (Felder), höchstens 34 S
   }
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return { pts, cum, len: cum[cum.length - 1] };
+  return { pts, cum, len: cum[cum.length - 1], ende: pts.at(-1).map(Math.floor).join() };
 }
 const aufWeg = (w, s) => { let j = 1; while (j < w.cum.length - 1 && w.cum[j] < s) j++; const a = w.pts[j - 1], b = w.pts[j], f = Math.min(1, (s - w.cum[j - 1]) / ((w.cum[j] - w.cum[j - 1]) || 1)); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
 
 // ---------- Zur Laufzeit ----------
-const S0 = 256, TAKT = 420, LAEUFER = 70, SEHEN = 3000; // Stück, so oft wird ein Stück geprüft (ms), höchstens so viele Laufende, wer länger nicht im Bild war, springt in seinen Stand
+const S0 = 256, TAKT = 420, LAEUFER = 90, SEHEN = 3000; // Stück, so oft wird ein Stück geprüft (ms), höchstens so viele Laufende, wer länger nicht im Bild war, springt in seinen Stand
 export const kartenId = bake => (/\/in-([\w-]+)$/.exec(bake?.dir || '')?.[1] || (bake?.dir === 'art/ibiza' ? 'out' : null));
 let laedt = null;
 export const ladeLeute = () => (laedt ||= import('./ibiza-leute.gen.js').catch(e => { laedt = null; throw e; }));
@@ -169,7 +170,8 @@ export function createLeute(karte, D, rows, tueren = []) {
   const L = lies(karte, D.LEUTE, D.MASKEN, D.STOFFE), hoch = { mensch: [12, 40, 12, 3], steht: [7, 23, 8, 2], liegt: [15, 16, 15, 15], schwimmt: [11, 8, 11, 7], publikum: [4, 12, 4, 1], ruht: [12, 40, 12, 40], massage: [60, 40, 60, 40], drueckt: [14, 40, 14, 40], baby: [5, 5, 5, 5] };
   for (const q of L) { q.innen = karte !== 'out'; q.st = null; q.um = -1e9; q.salz = 0; q.pose = ''; }
   const stufen = new Map(), bilder = new Map(), laufend = new Set();
-  let feld = null, seite = null, jetzt = 0;
+  let feld = null, tuerfeld = null, stehen = 0 /* so viele der Laufenden warten unter dem Bardach */, seite = null, jetzt = 0;
+  const dach = new Set((D.LEUTE[karte]?.dach || []).map(p => `${Math.floor(p[0])},${Math.floor(p[1])}`));
   const ziele = [...tueren, ...(D.LEUTE[karte]?.dach || [])];
   const stufe = k => { // Personen je Stück dieser Stufe (Stück = 256 Bildpunkte, je Stufe doppelt so viele Weltpunkte)
     let T = stufen.get(k);
@@ -200,7 +202,9 @@ export function createLeute(karte, D, rows, tueren = []) {
     if (neu) { q.st = soll ? 'da' : 'weg'; q.lauf = null; laufend.delete(q); }
     else if (soll !== (q.st === 'da' || q.st === 'kommt')) {
       if (q.personal || q.art === 'baby' || q.art === 'massage') { q.st = soll ? 'da' : 'weg'; laufend.delete(q); }
-      else if (laufend.size < LAEUFER || laufend.has(q)) {
+      else if (laufend.size - stehen >= LAEUFER && !laufend.has(q)) { q.eng ??= t; if (t - q.eng > 4000) { q.st = soll ? 'da' : 'weg'; q.eng = null; } } // zu viele auf einmal: Der Rest wartet kurz und ist dann einfach fort
+      else {
+        q.eng = null;
         feld ||= fluchtfeld(rows, ziele);
         const W = q.weg ||= wegAb(feld, q), alt = q.lauf ? Math.max(0, Math.min(W.len, q.lauf.s)) : soll ? W.len : 0, eilig = !soll && !!R.eilig?.(q);
         q.lauf = { t0: t + (q.lauf ? 0 : rnd(q.seed, Math.floor(t / 1000)) * (eilig ? 5000 : 2500)), s0: alt, s: alt, hin: !soll, v: (eilig ? 4.6 : 1.7) * (0.85 + rnd(q.seed, 24) * 0.35), eilig };
@@ -241,15 +245,22 @@ export function createLeute(karte, D, rows, tueren = []) {
       if (!dom) { for (const p of c.q) if (sitzt(p)) { g.fillStyle = '#E0634C'; g.fillRect(p.x - 3, p.y - 12, 6, 12); n++; } continue; }
       if (c.cv && c.sig) { g.drawImage(c.cv, cx * T.S, cy * T.S, T.S, T.S); n++; }
     }
+    stehen = 0;
     for (const q of [...laufend].sort((a, b) => a.y - b.y)) { // wer läuft, wird jedes Bild gezeichnet
       const l = q.lauf;
       if (t < l.t0) continue;
       const alt = l.s; l.s = Math.max(0, Math.min(q.weg.len, l.s0 + (l.hin ? 1 : -1) * l.v * (t - l.t0) / 1000));
-      if (l.hin ? l.s >= q.weg.len : l.s <= 0) { q.st = l.hin ? 'weg' : 'da'; q.lauf = null; laufend.delete(q); for (const S of stufen.values()) for (const c of S.l.values()) if (c.q.includes(q)) c.um = -1e9; continue; }
+      if (l.hin && l.s >= q.weg.len && l.eilig && dach.has(q.weg.ende)) { // unter dem Bardach: dort drängt man sich, bis es aufhört
+        const x = Math.round(q.weg.pts.at(-1)[0] * TILE + (rnd(q.seed, 25) - 0.5) * 34), y = Math.round(q.weg.pts.at(-1)[1] * TILE + (rnd(q.seed, 26) - 0.5) * 26);
+        if (!R?.wartet?.(q)) { tuerfeld ||= fluchtfeld(rows, tueren); q.weg = wegAb(tuerfeld, { x, y, seed: q.seed }); q.lauf = { ...l, t0: t + rnd(q.seed, 27) * 4000, s0: 0, s: 0 }; continue; } // das Wasser steigt: weiter ins Haus
+        stehen++; q.um = t; if (dom) male1(g, q, x, y, poseVon({ ...q, art: 'steht' }, t), 'geht'); n++;
+        continue;
+      }
+      if (l.hin ? l.s >= q.weg.len : l.s <= 0) { q.st = l.hin ? 'weg' : 'da'; q.lauf = q.weg = null; laufend.delete(q); for (const S of stufen.values()) for (const c of S.l.values()) if (c.q.includes(q)) c.um = -1e9; continue; }
       const [fx, fy] = aufWeg(q.weg, l.s), x = Math.round(fx * TILE), y = Math.round(fy * TILE) + 6;
       if (x < x0 - 20 || x > x1 + 20 || y < y0 || y > y1 + 40) { if (t - q.um > SEHEN) { q.st = l.hin ? 'weg' : 'da'; q.lauf = null; laufend.delete(q); } continue; }
-      const pose = Math.floor(l.s * 2.2 + q.i) % 2 ? 'a' : 'b';
-      if (dom) male1(g, q, x, y, pose, l.eilig ? 'tuch' : 'geht'); else { g.fillStyle = '#3F8EF5'; g.fillRect(x - 3, y - 12, 6, 12); }
+      const pose = Math.floor(l.s * 2.2 + q.i) % 2 ? 'a' : 'b', nass = q.art === 'schwimmt' && l.s < q.weg.cum[1]; // bis zum Beckenrand wird geschwommen
+      if (dom) male1(g, q, x, nass ? y - 6 : y, pose, nass ? null : l.eilig ? 'tuch' : 'geht'); else { g.fillStyle = '#3F8EF5'; g.fillRect(x - 3, y - 12, 6, 12); }
       l.dx = l.s - alt; n++;
     }
     g.imageSmoothingEnabled = glatt;

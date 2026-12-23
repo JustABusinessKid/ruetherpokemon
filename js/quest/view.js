@@ -1602,7 +1602,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   // <<<
   // Ohne Weltebene (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt
-  function leuteRegel() { const weg = !!wx && (wx.level > 0.03 || (wx.rain > 0.15 && kartenId(st.mission.bake) === 'out')); return { da: () => !weg, eilig: () => weg }; }
+  function leuteRegel() { const weg = !!wx && (wx.level > 0.03 || (wx.rain > 0.15 && kartenId(st.mission.bake) === 'out')); return { da: () => !weg, eilig: () => weg, wartet: () => weg && !(wx?.level > 0.25) }; }
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
   function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null); }
 
