@@ -120,9 +120,9 @@ const FAMILIEN = [familie(FA, FP), familie(`${FA}-2`, { ...FP, fluegel: 'wing-20
 
 // ---------- Frühschwimmer: um sechs im Becken, dann Laufband, Salat, Aquajogging ----------
 const FS = 'gaeste-fruehschwimmer';
-// Wenn es regnet, gehen zwei erst recht ins Becken, bis der Rettungsschwimmer pfeift. Eine halbe Stunde später sind sie wieder drin. Bei Gewitter und Flut nie
+// Wenn es regnet, gehen zwei erst recht ins Becken, bis der Rettungsschwimmer pfeift. Eine Viertelstunde später sind sie wieder drin. Bei Gewitter und Flut nie
 const erstRecht = von => [{ von, ort: 'pool-palace', im: 'wasser', teil: 0.25, wenn: NIESEL, sonder: true, tut: 'geht im Regen erst recht schwimmen', sag: ['Nass werde ich sowieso. So habe ich wenigstens etwas davon.', 'Endlich eine freie Bahn. Alle.'] },
-  { von: hhmm(minuten(von) + 20), ort: 'pool-palace', platz: 'einstieg', teil: 0.25, wenn: NIESEL, sonder: true, als: { hand: 'handtuch' }, tut: 'steht herausgepfiffen am Beckenrand', sag: ['Er hat gepfiffen. Wegen Regen. Im Wasser.', 'Ich warte, bis er wegschaut. Dann noch zwanzig Bahnen.'] }];
+  { von: hhmm(minuten(von) + 30), ort: 'pool-palace', platz: 'einstieg', teil: 0.25, wenn: NIESEL, sonder: true, als: { hand: 'handtuch' }, tut: 'steht herausgepfiffen am Beckenrand', sag: ['Er hat gepfiffen. Wegen Regen. Im Wasser.', 'Ich warte, bis er wegschaut. Dann noch zwanzig Bahnen.'] }];
 const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.', warte: ['Ich wärme mich auf. Die anderen reden. Man sieht den Unterschied.'],
   ueberall: [alarm('vorfahrt-palace', 'Alarm? Ich bin im Trainingspuls. Ich bleibe in Bewegung.')],
   wahl: [

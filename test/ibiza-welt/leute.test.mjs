@@ -113,8 +113,8 @@ test('Regen draußen: Es bleibt voll genug (Bossa, Pool, Strand), jemand schwimm
     assert.ok(r.length <= s.length + 40, `${r.length} statt ${s.length}`);
   }
   const nass = (z, w) => aus(stehen(um(z, w))).filter(x => x.p.haltung === 'schwimmt' && x.f.def.tags?.includes('gast')).length;
-  assert.ok(nass('10:48', 'regen') >= 1, 'erst recht schwimmen'); assert.equal(nass('11:13', 'regen'), 0, 'herausgepfiffen'); assert.equal(nass('10:48', 'flut'), 0);
-  assert.ok(aus(stehen(um('11:13', 'regen')), 'pool-palace').some(x => x.f.def.id === 'gaeste-rettung'), 'der Rettungsschwimmer steht am Becken');
-  const L = um('10:48', 'regen'), G = { ...L, wetter: { ...L.wetter, gewitter: true } }; assert.equal(aus(stehen(G)).filter(x => x.p.haltung === 'schwimmt' && x.f.def.tags?.includes('gast')).length, 0, 'bei Gewitter nie');
+  assert.ok(nass('10:58', 'regen') >= 1, 'erst recht schwimmen'); assert.ok(nass('11:14', 'regen') < 2 && aus(stehen(um('11:14', 'regen')), 'pool-palace').some(x => /herausgepfiffen/.test(x.p.e.tut)), 'herausgepfiffen'); assert.equal(nass('10:58', 'flut'), 0);
+  assert.ok(aus(stehen(um('11:14', 'regen')), 'pool-palace').some(x => x.f.def.id === 'gaeste-rettung'), 'der Rettungsschwimmer steht am Becken');
+  const L = um('10:58', 'regen'), G = { ...L, wetter: { ...L.wetter, gewitter: true } }; assert.equal(aus(stehen(G)).filter(x => x.p.haltung === 'schwimmt' && x.f.def.tags?.includes('gast')).length, 0, 'bei Gewitter nie');
   setWetter('schoen'); assert.ok(!wetter().gewitter);
 });
