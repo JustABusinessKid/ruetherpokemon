@@ -32,7 +32,7 @@
 | Schauplätze für Orte, die 2027 nur Arena oder offene Welt waren | `a/schauplatz.js` | `m12-osterinsel` (Moai), `m12-jobcenter` (Wartenummern-Automat), `m12-ibiza`, `m12-spukfestung` (Eissäulen mit Kürbis); Kulissen = Arena-Bilder von B der Monate 4, 5, 10 |
 | Event, Kapitel, Termine, Belohnungen (4.000 je Mission, Finale 12.000) | `missionen.js` | Event `m12-lichterkrieg`, Kapitel `advent1`, `advent2`, `advent4`, `heiligabend` |
 | Grafik | `art/jahr/m12-lichterkrieg/a/zeichnen.py` | 35 Gegenstände, 4 Figuren (Stefan ×3, Vater Rubbert über den gemeinsamen Bildern), Kulisse `bg-nachbarn.png` |
-| Tests | `test/jahr/m12-lichterkrieg-a-karten.test.mjs` (17), `-tueren.test.mjs` (44), `-termine.test.mjs` (6), `-hilfe.test.mjs` (Bot, keine Tests) | Karten-Prüfung aller 62 Varianten, je Mission und Variante drei Durchläufe bis zum Erfolg, Regeln, Termine, Freischaltung, Belohnungen, Kalender |
+| Tests | `test/jahr/m12-lichterkrieg-a-karten.test.mjs` (17), `-tueren.test.mjs` (47), `-termine.test.mjs` (6), `-hilfe.test.mjs` (Bot, keine Tests) | Karten-Prüfung aller 62 Varianten, je Mission und Variante drei Durchläufe bis zum Erfolg, Regeln, Termine, Freischaltung, Belohnungen, Kalender |
 
 Die 24 Türen (Tag · Ort · Schauplatz · Kniff · Empfehlung):
 
@@ -42,26 +42,38 @@ Die 24 Türen (Tag · Ort · Schauplatz · Kniff · Empfehlung):
 | 2 | Fifth Avenue | `m01-avenue` | Tragelast klirrt | Hildegard |
 | 3 | Köln, Alter Markt | `m02-veedel` | Köbes hängt einen Kranz an (langsam) | Hildegard |
 | 4 | Zingst, Strand | `m02-strand` | Möwen nehmen ab | Micha |
-| 5 | Zingst, Futterkutter | `m02-lokal` | Teller-Mechanik im Kleinen | Viktor |
+| 5 | Zingst, Futterkutter | `m02-lokal` | Teller-Mechanik im Kleinen, Takt: Mutter Rubbert schaut zur Theke | Viktor |
 | 6 | Rabino Expo | `m03-messe` | Festquatschen kostet Sats | Ramona |
 | 7 | Limassol, Halle 7 | `m03-lager` | Schlüssel suchen, Käfig aufschließen | Christian |
 | 8 | Osterinsel | `m12-osterinsel` | Suchen mit Fallen | frei |
 | 9 | Michas PS3-Lager | `m04-ps3lager` | Kette in drei Schritten | Ramona |
 | 10 | Viktors Wohnung | `m04-wohnung` | Mief-Leiste (Zonen) | Hildegard |
 | 11 | Jobcenter Worringen | `m12-jobcenter` | Passierschein in vier Schritten | Viktor |
-| 12 | Dorfplatz Worringen | `m05-dorf` | laute Arbeit, Glocke als Ablenkung | Christian |
-| 13 | Grillplatz der Rubberts | `m06-schanze` | besetzter Grill, Glocke räumt | Micha |
-| 14 | Rütherschanze, Garten | `m06-abend` | Schneebälle werfen | frei |
-| 15 | Hüttenbergstraße | `m07-strasse` | Schneekanonen im Takt, Leiste | frei |
+| 12 | Dorfplatz Worringen | `m05-dorf` | Glocke lockt die Wachen vom Baum weg | Christian |
+| 13 | Grillplatz der Rubberts | `m12-grillplatz` (`m06-schanze` im Schnee) | besetzter Grill, Glocke räumt | Micha |
+| 14 | Rütherschanze, Garten | `m12-schanze` (`m06-abend` im Schnee) | Schneebälle werfen | frei |
+| 15 | Hüttenbergstraße | `m12-rodelbahn` (`m07-strasse` im Schnee) | Schneekanonen im Takt, Leiste | frei |
 | 16 | Hengsteysee | `m07-see` | Tretboot auf dem Wasser | frei |
 | 17 | Ibiza, Poolbar | `m12-ibiza` | Verfolger (Animateur) | frei |
 | 18 | Campingplatz Mosel | `mosel` + Winter | Ofen-Uhr | Hildegard |
-| 19 | Weinberg an der Mosel | `m09-camp` | Winzer nimmt alles ab | frei |
+| 19 | Weinberg an der Mosel | `m12-weinberg` (`m09-camp` im Schnee) | Winzer nimmt alles ab | frei |
 | 20 | Hildegards Haus, 3 Uhr | `m10-haus` | Dielen, Hildegard schläft, dunkel | Christian (solo) |
 | 21 | Worringen, Halloween-Straße | `m10-spuk` | dunkel, Kerze brennt herunter | Ramona |
-| 22 | Spukfestung Neuschwabenland | `m12-spukfestung` | Eisplatten | frei |
+| 22 | Spukfestung Neuschwabenland | `m12-spukfestung` | Kerze übers Eis und zurück, Eisplatten tragen einmal und frieren wieder zu | frei |
 | 23 | Umspannwerk Hagen | `m11-werk` | Regler auf Sollwert, dunkel | Micha |
 | 24 | Hildegards Keller, Farm | `m11-keller` | alle drei gleichzeitig, Hildegard zieht Stecker | Christian |
+
+### Führung der Türen (verständlich ohne Vorwissen)
+
+- **Oben steht immer der nächste Schritt** („was: wo“, höchstens 42 Zeichen), dazu die goldene Spur. `tuer()` baut aus `schritte` die
+  Führung (`js/quest/schritte.js`). Hin und her tragen: `tragen({ sache, holen, ziel, holt, bringt })`.
+- **Karten im Hochformat** (12×22 bis 16×25, vorher 22×12): Kacheln bei 375 px Breite rund 27 statt 16 px. Alle Karten außer Tür 15
+  sind um 90° gedreht, Tür 15 ist um sechs Spalten Vorgarten schmaler. Neue Karten also hochkant anlegen, Start unten.
+- **Briefing:** Geschichte höchstens 200 Zeichen, eine Aufgabe in einem Satz. Regeln stehen als `tipps` im Spiel, wenn sie dran sind.
+- **Schnee** an den vier Sommer-Orten: Schauplätze `WINTER` in `a/tuer.js`, die der anderen Monate bleiben, wie sie sind.
+- **Tür 22:** `friertZu(ms)` lässt Löcher im Eis wieder zufrieren, sonst könnte man sich den Rückweg abschneiden.
+- **Test:** `spieleNachAnzeige` (`test/anzeige.mjs`) spielt jede Variante allein und zu zweit nur nach der Anzeige, mit Obergrenzen für
+  Zeit und Erwischtwerden (`GRENZE` in `-tueren.test.mjs`).
 
 ## Spielbare Tage
 
@@ -130,7 +142,7 @@ Mit `?debug=1&slot=7` und „Alle Rüthers fangen“:
 4. `&date=2027-12-24T12:00`: „Heiligabend bei beiden“ gesperrt mit Text; nach den sechs Missionen starten: Teller-Leiste, Takt
    „O Tannenbaum“ über Mutter Rubbert, fünf Einheiten. Im Kalender fehlt „Heiligabend bei Hildegard“, „Stille Nacht“ steht ab 25.12. da.
 5. `&date=2027-12-01T12:00` bis `2027-12-24`: Kalender zeigt die neuen Türen (Titel und Ort im Info-Fenster). Jede Tür einmal
-   starten, besonders die mit fremden Schauplätzen ohne deren Zusatzfelder (Türen 2, 9, 10, 13 bis 16) und die eigenen (8, 11, 17, 22).
+   starten, besonders die mit fremden Schauplätzen ohne deren Zusatzfelder (Türen 2, 9, 10, 16) und die eigenen (8, 11, 13, 14, 15, 17, 19, 22).
 6. `&date=2028-01-07T12:00`: Event und neuer Kalender sind weg.
 
 Besonders ansehen: Größe und Lesbarkeit der neuen Bilder, die vier zusammengesetzten Figuren, ob die Leuchtfiguren und die Straße
@@ -138,11 +150,10 @@ zum Rest des Schauplatzes passen, Tür 16 (Tretboot auf kleiner Karte), Tür 15 
 
 ## Ungeprüft
 
-- Alles Sichtbare: kein Browser benutzt. Kachelmaler laufen im Test nur gegen eine Leinwand-Attrappe (sie werfen nicht), Bilder habe
+- Alles Sichtbare: kein Browser benutzt (außer für die Türen). Kachelmaler laufen im Test nur gegen eine Leinwand-Attrappe (sie werfen nicht), Bilder habe
   ich als Kontaktbogen angesehen.
-- Schwierigkeit für Menschen. Der Bot schleicht nicht; er braucht je Mission 30 bis 755 s, je Tür 5 bis 384 s. Die Türen 16, 20 und 22
-  sind für ihn immer in unter 20 s durch.
+- Schwierigkeit für Menschen. Der Bot schleicht nicht; er braucht je Mission 30 bis 755 s. Die Türen sind im Browser
+  bei 375 px gespielt (siehe „Führung der Türen“).
 - Lösbarkeit ist für 30 Seeds je Variante mit dem Bot belegt, nicht für alle. Zwei Wachen, die abwechselnd am selben Fleck
   festquatschen, halten einen Spieler fest, der nicht weggeht.
 - Zusammenspiel mit B (Varianten, Deko, Erfolge, Arena) erst nach dem Zusammenführen.
-- Die Türen im echten Kalender-Screen (Team-Wahl 1 bis 2, Variante würfeln): nur über `kalender()`, `finishDoor` und `missionFor` getestet.
