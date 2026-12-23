@@ -227,7 +227,7 @@ const kanu = {
     variants: [{
       id: 'vormittag', name: 'Vormittagsrennen', desc: 'Stefan legt ab, sobald sein Kaffee leer ist. Drei Angler sitzen an ihren Stegen, das Ausflugsschiff kreuzt hinter der ersten Landzunge, und an der großen Insel wohnt ein Schwan.',
       enemies: [
-        { type: 'm09-kanu-stefan', at: [3, 16], dir: 0, to: [79, 12], start: 15_000 },
+        { type: 'm09-kanu-stefan', at: [3, 16], dir: 0, to: [79, 12], start: 35_000 },
         { type: 'm09-angler', at: [24, 3], dir: 90, look: [90, 45, 135] },
         { type: 'm09-angler', at: [51, 22], dir: 270, look: [270, 225, 315] },
         { type: 'm09-angler', at: [66, 3], dir: 90, look: [90, 135, 45] },
@@ -237,8 +237,8 @@ const kanu = {
     }, {
       id: 'regatta', name: 'Regatta der Dauercamper', desc: 'Heute paddelt auch der Dauercamper von Parzelle 12 mit, und der kennt den Fluss seit 1987. Das Ausflugsschiff fährt die untere Rinne, der Schwan hat die Engstelle am Ende besetzt.',
       enemies: [
-        { type: 'm09-kanu-stefan', at: [3, 16], dir: 0, to: [79, 12], start: 15_000 },
-        { type: 'm09-kanute', at: [3, 8], dir: 0, to: [79, 13], start: 14_000 },
+        { type: 'm09-kanu-stefan', at: [3, 16], dir: 0, to: [79, 12], start: 35_000 },
+        { type: 'm09-kanute', at: [3, 8], dir: 0, to: [79, 13], start: 34_000 },
         { type: 'm09-angler', at: [24, 3], dir: 90, look: [90, 45, 135] },
         { type: 'm09-angler', at: [9, 22], dir: 270, look: [270, 315] },
         { type: 'm09-angler', at: [78, 22], dir: 270, look: [270, 225] },

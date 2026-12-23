@@ -379,7 +379,7 @@ test('Kanutour: das Kanu fährt auf dem Wasser und ist schnell; wer nicht paddel
   assert.ok(Math.abs((u.x - x0) - 3 * 1.4) < 0.4, `Tempo ${(u.x - x0).toFixed(2)} statt 4,2`);
   run(st, log, 100_000);
   assert.deepEqual([st.result, st.reason], ['fail', 'race']);
-  assert.ok(st.time > 46_000 && st.time < 60_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
+  assert.ok(st.time > 66_000 && st.time < 80_000, `Stefan braucht ${Math.round(st.time / 1000)} s`);
   assert.ok(log.runnerHeld >= 1, 'auch Stefan wird aufgehalten');
   const s2 = start('m09-kanu'), v = s2.units[0], l2 = {}, strudel = objs(s2, 's')[0];
   put(s2, v, strudel.x + 1, strudel.y);
