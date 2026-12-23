@@ -159,7 +159,7 @@ const federweisser = {
       ],
     }, {
       id: 'abend', name: 'Abend am Stand', desc: 'Hildegard hat sich umgesetzt: Sie sitzt jetzt links vom Fass, weil dort die Lampe hängt. Der Winzer schenkt selbst aus und läuft vor den Weinständen auf und ab, die Weinkönigin macht Fotos am Eingang.',
-      patch: [[18, 7, '~'], [18, 9, '~']],
+      patch: [[18, 7, '~'], [18, 9, '~'], [4, 12, '.']],   // Gläser nur rechts am Spülstand: So kommt man von selbst von hinten ans Fass statt durch Hildegard und die Nachbarin
       enemies: [
         { type: 'hildegard', at: [14, 8], dir: 0, takt: { ...TRATSCH, dir: 180 }, confiscate: true, talks: 5000 },
         { type: 'tante', at: [12, 8], dir: 0, takt: { ...TRATSCH, dir: 180 }, talks: 5000 },
