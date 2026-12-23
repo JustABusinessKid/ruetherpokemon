@@ -209,7 +209,7 @@ function masken(wenn) {
   return q;
 }
 function wann(def) {
-  const E = def.tag.map((e, i) => ({ i, von: minuten(e.von), ...masken(e.wenn) })).sort((a, b) => a.von - b.von || a.i - b.i), out = [];
+  const E = def.tag.map((e, i) => ({ i, von: minuten(e.von), ...masken(e.wenn), ...(e.teil != null && { sicher: 0 }) })).sort((a, b) => a.von - b.von || a.i - b.i), out = [];
   E.forEach((e, k) => {
     let m = e.kann;
     for (let j = k - 1; j >= 0 && E[j].von === e.von; j--) m &= ~E[j].sicher; // bei gleicher Zeit gilt der zuerst genannte
@@ -235,7 +235,12 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
         bummelt: !!def.tags?.includes('gast') && !def.tags.includes('englaender') && !def.zeigName && !def.gesicht };
       fig.spur = (rnd(fig.seed, 9) - 0.5) * 0.56; // jede Figur hat ihre Spur: Entgegenkommende laufen aneinander vorbei
       const schub = n > 1 && !def.zusammen ? Math.floor(rnd(fig.seed, 3) * (def.versatz ?? 10)) : 0, ab = v => (v > TAG0 ? v + schub : v);
+      // >>> ibiza:gaeste  Warum: Bei Regen soll nicht die ganze Gruppe dasselbe tun. teil: 0.4 am Planeintrag = gilt nur für diesen Anteil der Gruppe
+      // (zusammen: die ganze Gruppe oder keiner); für die übrigen ist der Eintrag nicht da
+      const los = def.zusammen || n === 1 ? rnd(hashStr(def.id) | 0, 77) : (i + 0.5) / n;
+      // <<<
       for (const t of plan) {
+        if (t.teil != null && los >= t.teil) continue;
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
         if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei }); continue; }
         const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei: t.ei, ti: t.ti,
@@ -376,7 +381,10 @@ function abschnitt(W, fig, L, alt) {
   c.legs = route(W.N, c.von, e);
   // nicht alle im Gleichschritt: Gäste brechen über eine halbe Urlaubsstunde verteilt auf, zu einem Programmpunkt zügig. Eine Gruppe (zusammen) geht
   // gemeinsam los, wer jemanden begleitet (mit), bleibt dran
-  const spanne = e.ziele && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
+  // Es fängt an zu regnen: Wer draußen ist, rennt los, fast alle gleichzeitig. Danach kommen sie über zwei Minuten verteilt zurück
+  const nass = s => /[rf]/.test(s.split('|')[1]), schauer = lageNeu && nass(L.sig) !== nass(alt.sig), eilt = schauer && nass(L.sig) && c.von.karte === 'out';
+  if (eilt) { c.eilt = true; for (const l of c.legs) l.ms *= 0.5; }
+  const spanne = eilt ? 14_000 : schauer ? 120_000 : e.ziele && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
   if (pj.aus) c.start = start;
   else if (fig.def.zusammen) c.start = start + rnd(hashStr(fig.def.id), i) * spanne + fig.i * 500;
   else c.start = start + rnd(fig.seed, i) * (e.neben ? 4000 : spanne) + (e.neben && !lageNeu ? 700 : 0);
@@ -468,10 +476,10 @@ export function stand(W, fig, L, budget = null) {
   const b = legBei(c, L.ms);
   if (!b) return c.ziel;
   const w = weg(W.N, b.leg, budget);
-  if (!w) return { karte: b.leg.karte, x: b.leg.x0 + 0.5, y: b.leg.y0 + 0.5, haltung: 'geht', geht: true, dx: 1, e: c.e };
+  if (!w) return { karte: b.leg.karte, x: b.leg.x0 + 0.5, y: b.leg.y0 + 0.5, haltung: 'geht', geht: true, dx: 1, e: c.e, eilt: c.eilt };
   const [x, y, dx, dy] = aufWeg(w, b.k), spur = fig.spur + (c.e.neben ? 0.3 : 0), l = Math.hypot(dx, dy) || 1;
   const sx = x - dy / l * spur, sy = y + dx / l * spur, ok = W.N.G[b.leg.karte].frei(sx, sy);
-  return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, e: c.e };
+  return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, e: c.e, eilt: c.eilt };
 }
 // ---------- Örtlich: stehen bleiben, herkommen ----------
 // halte: Die Figur bleibt, wo sie ist (Gespräch). hole: Sie geht zu (x, y) auf ihrer Karte und wartet dort. lasse: Sie geht von dort,
@@ -636,6 +644,13 @@ function vorrat(fig, p, t, api, k) {
 export function male(g, fig, p, x, y, t, api, k = 1) {
   const c = vorrat(fig, p, t, api, k);
   if (c) g.drawImage(c.cv, Math.round(x) - c.ox, Math.round(y) - c.oy); else maleEcht(g, fig, p, x, y, t, api, k);
+}
+// Im Regen unter freiem Himmel: Wer rennt, hält sich ein Handtuch über den Kopf, einzelne haben einen Schirm (fester Anteil je Person)
+export function maleSchutz(g, fig, p, x, y, k = 1) {
+  if (p.haltung !== 'geht' && (p.haltung !== 'steht' || p.pi >= 0)) return;
+  const u = 2 * k, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.round(w * u), Math.round(h * u)); }, c = STOFF[Math.floor(rnd(fig.seed, 41) * STOFF.length)], hoch = fig.def.gesicht ? -31 : -22;
+  if (rnd(fig.seed, 42) < 0.3) { R(INK, 4, hoch + 3, 1, 14); R(INK, -9, hoch, 19, 4); R(INK, -6, hoch - 2, 13, 3); R(c, -8, hoch + 0.5, 17, 2.5); R(c, -5, hoch - 1.5, 11, 2.5); R('#FFFFFF', -1, hoch - 1.5, 3, 4.5); }
+  else if (p.eilt) { R(INK, -7, hoch + 2.5, 14, 4.5); R(c, -6.5, hoch + 3, 13, 3.5); R('#FFFFFF', -6.5, hoch + 4, 13, 0.7); }
 }
 function maleEcht(g, fig, p, x, y, t, api, k) {
   if (p.haltung === 'liegt' && !fig.def.gesicht) k *= 0.72; // Liegen stehen paarweise 0,45 Felder auseinander: so passt jeder auf seine (echte Gesichter bleiben groß)

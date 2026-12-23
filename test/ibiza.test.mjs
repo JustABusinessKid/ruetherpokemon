@@ -37,7 +37,7 @@ function chunks(m) {
   for (let L = 0; L < B.levels; L++) {
     const nx = Math.ceil(W / 2 ** L / B.chunk), ny = Math.ceil(H / 2 ** L / B.chunk);
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) out.push(`${B.dir}/base-${L}-${x}-${y}.webp`);
-    for (const layer of ['top', 'obj', 'ppl']) for (const k of B[layer]?.[L] || []) out.push(`${B.dir}/${layer}-${L}-${k % 100}-${Math.floor(k / 100)}.webp`);
+    for (const layer of ['top', 'obj']) for (const k of B[layer]?.[L] || []) out.push(`${B.dir}/${layer}-${L}-${k % 100}-${Math.floor(k / 100)}.webp`);
   }
   return out;
 }
@@ -102,7 +102,7 @@ test('Ibiza: alle gebackenen Bildstücke liegen auf der Platte', () => {
   assert.equal(ibiza.bake.levels, 4);
   assert.ok(ibiza.bake.top[0].length > 50, 'Deck-Ebene (Kronen, Schirme) ist da');
   assert.ok(ibiza.bake.obj[0].length > 50, 'Objekt-Ebene (ragt aus dem Flutwasser) ist da'); // v27
-  assert.ok(ibiza.bake.ppl[0].length > 50, 'Menschen-Ebene (nur bei gutem Wetter) ist da'); // v30
+  for (const m of [ibiza, ...Object.values(INTERIORS)]) assert.ok(!m.bake.ppl, `${m.id}: gebacken wird menschenleer (v32), die Leute zeichnet ibiza-leute.js`);
 });
 
 test('Ibiza: Orte liegen auf der Karte, die wichtigsten sind benannt', () => {

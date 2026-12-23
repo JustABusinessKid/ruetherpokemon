@@ -42,15 +42,15 @@ export const versatzVon = () => versatz;
 const DAY = 86_400_000, FLUT_AB = 0.3;
 export const NACHFLUT_MS = 25 * 60_000; // 25 echte Minuten = fünf Urlaubsstunden Aufräumen
 let zwang = null, hoch = false, nachAb = -1e15;
-const form = (phase, rain, level, nach) => {
+const form = (phase, rain, level, nach, storm = 0) => {
   // Ablaufendes Wasser unter 0,25 zählt schon als „nach der Flut“: Vorher galt dort minutenlang weder Regen noch Flut noch danach, und die
   // Startstellen der Regentage waren mitten im Hochwasser zu
   const regen = rain > 0.15, flut = level > 0.25, nachflut = phase === 'clear' ? nach > 0 : phase === 'drain' && !regen && !flut;
   if (nachflut && !nach) nach = 1;
   return { phase, regen, flut, nachflut, klar: phase === 'clear', schoen: phase === 'clear' && !nachflut, nass: regen || flut || nachflut, aufzug: phase === 'build',
-    staerke: rain, pegel: level, nach, key: `${regen ? 'r' : ''}${flut ? 'f' : ''}${nachflut ? 'n' : ''}${phase === 'build' ? 'a' : ''}` };
+    gewitter: regen && storm > 0.6 && rain > 0.6, staerke: rain, pegel: level, nach, key: `${regen ? 'r' : ''}${flut ? 'f' : ''}${nachflut ? 'n' : ''}${phase === 'build' ? 'a' : ''}${regen && storm > 0.6 && rain > 0.6 ? 'g' : ''}` };
 };
-const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0.9, 0.1, 0), flut: () => form('pour', 1, 0.6, 0), nachflut: () => form('clear', 0, 0, 0.8), aufzug: () => form('build', 0.1, 0, 0) };
+const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0.9, 0.1, 0, 0.5), flut: () => form('pour', 1, 0.6, 0, 1), nachflut: () => form('clear', 0, 0, 0.8), aufzug: () => form('build', 0.1, 0, 0) };
 // Tests und Vorschau: Wetter der Welt festhalten ('schoen' | 'regen' | 'flut' | 'nachflut' | 'aufzug'), null = wieder nach Plan.
 // Das Bild der Ansicht geht mit (Regen, Flut, klarer Himmel: forceFix in js/quest/ibiza-weather.js); 'nachflut' zeigt klaren Himmel.
 export function setWetter(name) { zwang = FEST[name] ? name : null; forceFix(zwang); }
@@ -62,7 +62,7 @@ export function wetter(real = Date.now()) {
   // von Hand ausgelöstes Unwetter (Knopf der Vorschau) steht in keinem Plan: merken, solange die Sitzung läuft
   if (w.level >= FLUT_AB) hoch = true; else if (w.phase === 'clear' && hoch) { hoch = false; nachAb = real; }
   if (real - nachAb < NACHFLUT_MS) nach = Math.max(nach, 1 - (real - nachAb) / NACHFLUT_MS);
-  return form(w.phase, w.rain, w.level, nach);
+  return form(w.phase, w.rain, w.level, nach, w.storm);
 }
 
 // ---------- Ereignisse: geplant (tage + um) oder zufällig je Urlaubstag (chance, Fenster von: [a, b]) ----------

@@ -2,7 +2,8 @@
 // Frühschwimmer, Paare, Leser, Selfie-Jäger, Sportler, Kongressgäste, An- und Abreisende, Strandgäste, Nachtschwärmer.
 // Jede Sorte hat einen ganzen Tag (Wetter, Wochentag, Ereignisse), eigene Sprüche je Ort und Phase und etwas, das man mit ihr tun kann.
 // Gleiche Sorten teilen ihr Gedächtnis unter der Kennung der ersten Figur (merkeBei).
-import { figur, wetter, bei, am, WEG, SONNE, heute, heim, nurAm } from './bau.js';
+import { figur, wetter, bei, am, WEG, SONNE, NIESEL, heute, heim, nurAm } from './bau.js';
+import { minuten, hhmm } from '../kern.js';
 import { wann } from './programm.js';
 
 const TUCH_HEUTE = heute('gaeste-tuch-heute');
@@ -119,6 +120,9 @@ const FAMILIEN = [familie(FA, FP), familie(`${FA}-2`, { ...FP, fluegel: 'wing-20
 
 // ---------- Frühschwimmer: um sechs im Becken, dann Laufband, Salat, Aquajogging ----------
 const FS = 'gaeste-fruehschwimmer';
+// Wenn es regnet, gehen zwei erst recht ins Becken, bis der Rettungsschwimmer pfeift. Eine halbe Stunde später sind sie wieder drin. Bei Gewitter und Flut nie
+const erstRecht = von => [{ von, ort: 'pool-palace', im: 'wasser', teil: 0.25, wenn: NIESEL, sonder: true, tut: 'geht im Regen erst recht schwimmen', sag: ['Nass werde ich sowieso. So habe ich wenigstens etwas davon.', 'Endlich eine freie Bahn. Alle.'] },
+  { von: hhmm(minuten(von) + 20), ort: 'pool-palace', platz: 'einstieg', teil: 0.25, wenn: NIESEL, sonder: true, als: { hand: 'handtuch' }, tut: 'steht herausgepfiffen am Beckenrand', sag: ['Er hat gepfiffen. Wegen Regen. Im Wasser.', 'Ich warte, bis er wegschaut. Dann noch zwanzig Bahnen.'] }];
 const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: ['gast', 'sportlich'], look: { hose: '#3F8EF5', hut: '' }, sonst: 'Keine Zeit. Puls.', warte: ['Ich wärme mich auf. Die anderen reden. Man sieht den Unterschied.'],
   ueberall: [alarm('vorfahrt-palace', 'Alarm? Ich bin im Trainingspuls. Ich bleibe in Bewegung.')],
   wahl: [
@@ -143,7 +147,8 @@ const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: [
     { von: '07:15', ort: 'la-sal', platz: 'sitz', als: { hand: 'teller' }, tut: 'frühstückt Haferflocken mit Wasser', sag: ['Haferflocken. Mit Wasser. Das Buffet weint.', 'Vierzig Meter Buffet, und ich esse Flocken. Charakter.'] },
     bei('08:15', 'gaeste-fruehsport', { ort: 'volleyball', als: { bewegt: 'winkt' }, tut: 'dehnt sich bei der Strandgymnastik', sag: 'Das ist kein Sport, das ist Aufwärmen. Für das Aufwärmen.' }),
     { von: '08:50', ort: 'gym.cardio', platz: 'geraet', was: ['laufband', 'crosstrainer', 'ergometer'], als: { bewegt: 'wippt' }, tut: 'läuft auf dem Laufband', sag: ['Zehn Kilometer. Dann zweites Frühstück.', 'Draußen ist das Meer. Ich sehe es auf dem Bildschirm.'] },
-    ...wetter('10:30', { ort: 'pool-ovalada', im: 'wasser', tut: 'schwimmt gegen die Luftmatratzen an', sag: ['Um die Zeit ist das kein Schwimmen mehr. Das ist Slalom.', 'Ein Krokodil hat mich geschnitten. Aufblasbar. Trotzdem.'] },
+    ...['10:30', '11:15', '12:00', '14:00', '14:45', '15:30', '16:15', '17:00'].flatMap(erstRecht),
+    ...wetter('10:30', { unter: 0, ort: 'pool-ovalada', im: 'wasser', tut: 'schwimmt gegen die Luftmatratzen an', sag: ['Um die Zeit ist das kein Schwimmen mehr. Das ist Slalom.', 'Ein Krokodil hat mich geschnitten. Aufblasbar. Trotzdem.'] },
       { ort: 'spa.spinning', platz: 'geraet', was: 'spinning-rad', als: { bewegt: 'wippt' }, tut: 'fährt bei Regen Spinning', sag: 'Vierzig Kilometer. Ich bin immer noch im selben Raum.' }),
     ...wetter('12:30', { ort: 'portofino-terrasse', platz: 'sitz', als: { hand: 'teller' }, tut: 'isst Salat ohne alles', sag: 'Salat. Ohne Dressing. Der Kellner hat zweimal nachgefragt.' },
       { ort: 'portofino.halle', platz: 'sitz', als: { hand: 'teller' }, tut: 'isst bei Regen Salat mit Blick aufs graue Meer', sag: 'Bei dem Wetter schwimmt wenigstens keiner im Weg.' }),

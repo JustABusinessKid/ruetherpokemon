@@ -3,7 +3,7 @@
 // Anlieferung), tut sichtbar etwas und reagiert auf die Gruppe: Kleidung, Zustand, Ruf im Kreis personal, Trinkgeld.
 // Mit jedem kann man reden und handeln (fragen, beschweren, bestechen, sich etwas zeigen lassen); die Folgen wirken später.
 // Gleiche Rollen teilen ihr Gedächtnis unter der Kennung der Hauptfigur (gaeste-kellner, gaeste-putzkolonne …).
-import { figur, wetter, bei, WEG, heute } from './bau.js';
+import { figur, wetter, bei, WEG, REGEN, NIESEL, heute } from './bau.js';
 import { offen, minuten, hhmm } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { heuteText } from './programm.js';
@@ -362,6 +362,8 @@ const PB_NAH = [
   { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Schatten ist da drüben. Ich stelle Ihnen einen Schirm hin.', wirkung: { sonne: -4 } },
   { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Nicht ins Tiefe. Ich habe heute schon zwei rausgeholt.' },
   { r: 2.5, sagt: ['Bitte nicht vom Rand springen.', 'Liege gefällig? Reihe drei hat noch.'], einmal: 'tag' }];
+// Regen: Schirme zu, Polster weg, alle paar Minuten an einer anderen Stelle am Becken. Bei Flut gehen sie hinein
+const raeumt = (von, P) => [{ von, runde: [P.pool, P.pool, P.runde[1], P.pool], takt: 7, wenn: REGEN, als: { hand: 'schirm', handFarbe: '#FFFFFF' }, tut: 'klappt Schirme zu und trägt Polster weg', sag: { [P.pool]: ['Neunundfünfzig Schirme. Unter jedem steht einer und sagt: den noch nicht.', 'Die Polster müssen rein. Die Gäste auch. Die Polster diskutieren nicht.'], [P.runde[1]]: 'Unter dem Bardach stapele ich die Polster. Auf dem Stapel sitzt schon einer.' } }];
 const poolboy = (id, n, P) => figur({ id, name: 'Poolboy', n, versatz: 20, tags: ['personal', 'poolboy'], look: { hemd: '#FFFFFF', hose: '#E0634C', hut: 'kappe', hand: 'besen' }, wahl: PB_WAHL, nah: PB_NAH, sonst: 'Gleich. Ich habe einen Schwimmflügel im Filter.',
   plausch: [['Wie viele Handtücher um sechs?', 'Achtunddreißig.', 'Und Menschen?', 'Null.'], ['Der Filter ist zu.', 'Was ist es diesmal?', 'Ein Gebiss.'], { wenn: { wetter: 'nachflut' }, zeilen: ['Die Liegen schwimmen.', 'Dann hol das Netz.'] }],
   ueberall: [{ wenn: { wetter: 'nachflut' }, ort: P.pool, im: 'wasser', tut: 'fischt nach der Flut Liegen aus dem Pool', sag: ['Vierzehn Liegen im tiefen Teil. Auf einer liegt noch das Handtuch.', 'Normalerweise fische ich Blätter. Heute Möbel.'] },
@@ -370,6 +372,7 @@ const poolboy = (id, n, P) => figur({ id, name: 'Poolboy', n, versatz: 20, tags:
     { von: '06:30', ort: P.pool, wenn: { nicht: { wetter: 'nass' } }, tut: 'rückt morgens die Liegen gerade', sag: ['Um sechs lagen schon Handtücher. Ich rücke die Liegen trotzdem gerade. Mit Handtuch.', 'Achtunddreißig Handtücher, kein Mensch. Ich zähle jeden Morgen.'] },
     { von: '06:30', ort: P.pool, tut: 'klappt bei Regen die Schirme zu', sag: 'Bei Regen klappe ich zu. Bei Wind auch. Bei Sonne wieder auf. Das ist der Job.' },
     { von: '08:30', ort: P.pool, platz: 'einstieg', tut: 'misst das Wasser', sag: ['Chlor passt. Temperatur passt. Sonnencreme-Film: wie immer.', 'Sechsundzwanzig Grad. Die Engländer sagen „freezing“. Die Rentner „herrlich“.'] },
+    ...raeumt('09:30', P), ...raeumt('13:45', P), ...raeumt('16:00', P),
     ...wetter('09:30', { runde: P.runde, takt: 25, tut: 'fischt Blätter und Schwimmflügel', sag: P.sag }, { ort: 'personal.waescherei', tut: 'faltet bei Regen Handtücher', sag: 'Bei Regen falte ich. Vierhundert Stück. Der Pool passt auf sich selbst auf.' }),
     PAUSE('13:00'),
     ...wetter('13:45', { ort: P.pool, tut: 'dreht die Schirme nach der Sonne', sag: ['Jede Stunde wandert der Schatten. Jede Stunde wandere ich hinterher.', 'Der Herr dort will Sonne am Kopf und Schatten am Bauch. Ich arbeite daran.'] }, { ort: P.pool, tut: 'schöpft Regenwasser von den Liegen', sag: 'Auf jeder Liege steht ein kleiner Pool. Den leere ich in den großen.' }),
@@ -535,8 +538,9 @@ const SONSTIGE = [
       { text: 'Schon jemanden gerettet heute?', sagt: ['Zwei Luftmatratzen und einen Hut. Der Hut hat sich bedankt.', 'Einen Engländer. Er stand im Knietiefen und rief um Hilfe. Sein Bier trieb ab.', 'Ein Tretboot. Es fuhr im Kreis. Seit einer Stunde. Sie hatten nur links getreten.'], wirkung: { merkeBei: { 'gaeste-rettung': { plausch: '+1' } } } },
       { text: 'Sonnencreme auf dem Rücken, bitte', wenn: { ohne: 'gaeste-eingecremt', ruf: { personal: 2 } }, sagt: 'Dienstlich. Sonnenbrand ist auch ein Notfall. Stillhalten.', wirkung: { zustand: { 'gaeste-eingecremt': 150 } } }],
     nah: [{ wenn: { fahrzeug: true }, r: 7, sagt: 'Nicht in den Schwimmbereich!', einmal: 'besuch' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Sie gehen heute nicht ins Wasser. Das war keine Frage.' }, { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Raus aus der Sonne. Das ist eine Anweisung.' }, { r: 2.5, sagt: ['Alles im Blick.', 'Schwimmen nur zwischen den Fahnen.'], einmal: 'tag' }],
-    plausch: [['Siehst du den da draußen?', 'Das ist eine Boje.', 'Sie winkt.']],
+    plausch: [{ wenn: { wetter: 'regen' }, zeilen: ['TRIIIIL! Raus da!', 'Ich bin schon nass!', 'Raus. Da.'] }, ['Siehst du den da draußen?', 'Das ist eine Boje.', 'Sie winkt.']],
     plan: [WEG('05:30'),
+      ...['10:30', '14:00'].map(von => ({ von, ort: 'pool-palace', platz: 'einstieg', wenn: NIESEL, als: { bewegt: 'winkt' }, tut: 'pfeift bei Regen Schwimmer aus dem Pool', sag: ['Raus! Alle! Ja, auch Sie mit der Badekappe!', 'Zwei Mann, jeden Regen. Ich habe keine Puste mehr für die Pfeife.'] })),
       ...wetter('09:30', { runde: ['strand-palace', 'strand-mitte'], takt: 40, tut: 'steckt am Wasser die Fahnen', sag: { 'strand-palace': 'Zwischen den Fahnen schwimmt man. Außerhalb diskutiert man mit mir.', 'strand-mitte': 'Auf dem Turm sitzt Marlon. Ich mache das zu Fuß. Von da oben sieht man alles, von hier unten hört man es.' } }, { ort: 'strand-mitte', tut: 'holt bei Regen die Fahnen ein', sag: 'Rot. Heißt: Niemand geht rein. Einer versucht es immer.' }),
       ...wetter('14:00', { runde: ['strand-mitte', 'wassersport', 'strand-palace'], takt: 30, tut: 'geht am Wasser Streife', sag: { 'strand-mitte': 'Am Wasser entlang. Jeder dritte fragt nach Quallen. Es gibt keine. Heute.', wassersport: 'Die Tretboote zähle ich abends. Es sind immer weniger als morgens.', 'strand-palace': 'Vor dem Palace liegen die meisten. Im Wasser sind die wenigsten. Gut für mich.' } }, { ort: 'portofino.halle', tut: 'trinkt im Portofino Kaffee und guckt aufs Meer', sag: 'Dienst ist Dienst. Ich gucke aufs Meer. Von drinnen.' }),
       WEG('18:30')] }),

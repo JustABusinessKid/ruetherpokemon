@@ -5,6 +5,7 @@
 //         orte (orte.gen.js), now() → ms, online: { fach(art), send(art, d), ich() }, startMission(start), versetze({ karte, x, y }) (andere Karte),
 //         klang({ dumpf }), kulisse(daten | null), ton(name | daten), kurs() → Sats je Euro, ui(stage, welt), rng }
 import * as K from './kern.js';
+import * as Leute from './leute.js';
 import { lage, phaseName, tageslicht, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
@@ -66,7 +67,16 @@ export function createWelt(env0) {
   const fuehrer = () => v?.fuehrer() || null;
   const G = () => W?.N.G[karteId] || null;
   const besetztVon = (ort, p) => { const b = p && W && ORTE[ort] ? F.besetztBei(W, L, ORTE[ort].map, p) : null; return b && !(b.nurDing && S().einmal[`ab:${b.ablage.id}`] === L.tag) ? b : null; };
-  const kx = (x = {}) => K.kontext(S(), L, { orte, karte: karteId, team: env.team(), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
+  // Statisten der Kulisse (leute.js): die Regel, wer gerade da ist, gilt eine Urlaubsminute lang
+  let gastR = null, gastKey = '', nassBis = -1, rufAb = 12_000;
+  function gaeste() {
+    const key = `${karteId}|${L.sig}|${Math.floor(L.min)}|${nassBis < 0 ? '' : Math.min(100, (echt - nassBis) / 1000 | 0)}`;
+    if (key === gastKey && gastR) return gastR;
+    const k = kx(), hier = karteId; gastKey = key;
+    return (gastR = Leute.regel(L, { offen: (ort, d) => K.offen(ort, { ...k, l: { ...L, min: Math.max(K.TAG0, Math.min(L.min + d, K.TAG1 - 0.1)) } }), trocken: nassBis < 0 ? null : (echt - nassBis) / 1000, innenNass: karteId !== 'out' && (v?.pegel?.() || 0) > 0.03,
+      besetzt: { has: p => { const [x, y] = p.split(','); return meine.has(p) || !!pose?.pl.some(q => q.x === +x && q.y === +y) || !!(W && F.besetztBei(W, L, hier, [x, y])); } } }));
+  }
+  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, karte: karteId, team: env.team(), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
     nahe: (tags, r) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r)?.def || null : null; },
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
@@ -117,7 +127,7 @@ export function createWelt(env0) {
   }
   // die n nächsten freien Stellen einer Art um (x, y): nicht gemalt, keine Figur, kein fremdes Handtuch
   function freiePlaetze(ort, platz, n, um, was = null) {
-    const frei = K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d), out = [];
+    const frei = K.stellen(ort, platz, was).filter(p => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p)).map(p => ({ x: p[0], y: p[1], d: Math.hypot(p[0] - um.x, p[1] - um.y) })).sort((a, b) => a.d - b.d), out = [];
     for (const p of frei) if (out.length < n && out.every(q => Math.hypot(q.x - p.x, q.y - p.y) >= (F.ENGE[platz] || 0))) out.push(p); // die Gruppe liegt nebeneinander, nicht aufeinander
     return out.length < n ? [...out, ...frei.filter(p => !out.includes(p))].slice(0, n) : out;
   }
@@ -320,6 +330,12 @@ export function createWelt(env0) {
         arr(z?.zeilen || z).forEach((t, i) => blase(i % 2 ? b.fig : a.fig, t, 2400, i * 2300));
       }
     }
+    // Ab und zu ruft einer der Statisten in der Nähe etwas herüber
+    if (echt >= rufAb && (!blatt || unterwegs()) && !blasen.some(b => b.bis > echt)) {
+      rufAb = echt + 14_000 + rng() * 14_000;
+      const da = v.leute?.()?.nahe(u.x, u.y, 5) || [], q = da[Math.floor(rng() * da.length)];
+      if (q) { v.leute().wach(q, q.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(q, Leute.ruf(q, L, rng), 2400); }
+    }
   }
   function erwischt(R, fig) {
     const u = fuehrer(), k = kx({ f: fig.def }), Fo = R.folge || {};
@@ -403,7 +419,7 @@ export function createWelt(env0) {
       else { const s = stelleP(p); if (s) out.push({ ...p, ...s }); }
     }
     for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, start: st.id, name: st.name, zeichen: 'ausruf', wenn: st.zeige, tun: { mission: st.id }, ...s }); }
-    for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { if (!K.istGemalt(A.ort, sp)) out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
+    for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
     for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: { fahrzeug: Fz.id }, karte: null, orte: [[0, 0]] });
     punkteStand = K.REG.stand; startFig = new Set([...K.REG.starts.values()].map(s => s.figur).filter(Boolean));
     jeKarte = new Map(); for (const p of out) { const key = p.fzg || p.lose ? '*' : p.karte; (jeKarte.get(key) || jeKarte.set(key, []).get(key)).push(p); }
@@ -416,7 +432,7 @@ export function createWelt(env0) {
     if (p.lose) { const z = stelle(p); return z && z.karte === karteId ? [z.x, z.y] : null; }
     return p.karte !== karteId ? null : p.orte.length > 1 && p.wechselt ? p.orte[Math.floor(K.rnd(L.tag, K.hashStr(p.id)) * p.orte.length)] : p.orte[0];
   }
-  function punktDa(p, o, k) { k.f = p; return K.gilt(p.wenn, k) ? { p, x: o[0], y: o[1], st: p.tun?.platz && p.paket ? K.platzStand(p.tun.platz[0], p.tun.platz[1], k) : null } : null; }
+  function punktDa(p, o, k) { k.f = p; if (!K.gilt(p.wenn, k)) return null; const st = p.tun?.platz && p.paket ? K.platzStand(p.tun.platz[0], p.tun.platz[1], k) : null; return st?.wer === 'gemalt' ? null : { p, x: o[0], y: o[1], st }; } // liegt ein Statist darauf, ist es keine Stelle
   function punkteJetzt() {
     if (echt < sichtAb) return sichtP;
     const k = kx(), s = S(), u = fuehrer(), B = bildRect, RAND = 8, nah = 14;
@@ -560,11 +576,11 @@ export function createWelt(env0) {
   // Dasselbe Mittel wie beim Schlafen (stand.vor): Wer wartet, ist der gemeinsamen Uhr danach voraus, bis er Pause macht.
   const SITZE = { liege: 'liegt', tagesbett: 'liegt', bett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', bank: 'sitzt', theke: 'sitzt' };
   function sitzplatz(r) {
-    const u = fuehrer(), mein = S().flags.zimmer;
+    const u = fuehrer(), mein = S().flags.zimmer, k0 = kx();
     let best = null;
     for (const [o, Or] of Object.entries(ORTE)) if (u && Or.map === karteId && (Or.kind !== 'zimmer' || o === mein)) for (const [art, haltung] of Object.entries(SITZE)) for (const p of Or.spots?.[art] || []) {
       const d = Math.hypot(p[0] - u.x, p[1] - u.y);
-      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p) && !besetztVon(o, p)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
+      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p, k0) && !besetztVon(o, p)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
     }
     return best;
   }
@@ -762,6 +778,7 @@ export function createWelt(env0) {
     if (raffer > 1) s0.vor += Math.min(dt * (raffer - 1), 0.9 * K.MIN_MS); // höchstens eine Urlaubsminute je Schritt: Jede Minute der Welt findet statt
     s0.echt = jetzt;
     L = lage(jetzt, jetzt, s0.vor); // das Wetter folgt derselben Uhr (?date=)
+    if (L.wetter.regen || L.wetter.flut) nassBis = echt; else if (echt - nassBis > 120_000) nassBis = -1;
     if (!paused) nachspiel(); // ibiza:missionen
     if (!W || W.stand !== K.REG.stand) W = F.baue(env.karten, ORTE);
     if (L.sig !== alt.sig) lageNeu(alt);
@@ -857,6 +874,8 @@ export function createWelt(env0) {
     if (best?.p) best.auch = nebenan(best);
     if (best?.fig && !best.redet) { blase(best.fig, zuruf(best.fig)); best.fig.schaut = { x: tx, bis: echt + 1500 }; return true; } // wer nichts zu besprechen hat, ruft nur etwas herüber
     if (best) return gehZu(best);
+    const gast = nah > 0.6 && v.leute?.()?.treffer(tx, ty, 0.6); // ein Statist der Kulisse: ein Satz, mehr hat er nicht zu sagen
+    if (gast) { v.leute().wach(gast, gast.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(gast, Leute.ruf(gast, L, rng)); return true; }
     ziel = null;
     return wahr?.tipp ? { x: tx + (rng() - 0.5) * 2 * wahr.tipp, y: ty + (rng() - 0.5) * 2 * wahr.tipp } : false; // betrunken tippt man daneben
   }
@@ -1014,7 +1033,7 @@ export function createWelt(env0) {
         if (fig.schaut?.bis > echt && !p.geht) p = o.p = { ...p, dx: fig.schaut.x - p.x };
         if (hopst(p)) p = o.p = { ...p, hops: true };
         const x = p.x * TILE, y = p.y * TILE + 12;
-        F.male(g, fig, p, x, y, t, api, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
+        F.male(g, fig, p, x, y, t, api, US); if (karteId === 'out' && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName)) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
@@ -1052,7 +1071,7 @@ export function createWelt(env0) {
       for (const [, st] of wach) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
       const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
-      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
+      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig) || (b.fig.art && { fig: { def: {} }, p: { x: b.fig.x / TILE, y: (b.fig.y + (karteId === 'out' ? 12 : 0)) / TILE } }); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer
@@ -1105,7 +1124,7 @@ export function createWelt(env0) {
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     if (vorhin) sag(vorhin.t, vorhin.ms);
     vorhin = null; sichern(); // gleich gespeichert: Wer durch eine Tür geht und neu lädt, steht hinter der Tür
-    return { takt, male, schirm, tipp, haltung, anFigur, umschauen, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, tipp, haltung, gaeste, anFigur, umschauen, marken, frei: () => K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   function darfDurch(target) {

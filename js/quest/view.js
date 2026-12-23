@@ -28,6 +28,7 @@ import { EVENT_BY_ID } from './advent-missions.js';
 import { createDelta, COOP, cleanCmd, cleanSummary } from './coop.js';
 import { RACE } from './race.js';
 import { lifeDraw } from './ibiza-life.js';
+import { ladeLeute, createLeute, kartenId } from './ibiza-leute.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor, buildingDoors } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
@@ -42,7 +43,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, blitObj, blitPpl, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitTop, blitObj, bakedMini, bakedWarm, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -136,7 +137,7 @@ const HTML = `
 export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = null }) {
   // >>> ibiza:welt  Weltebene der Ibiza-Welt (js/ibiza/welt.js, docs/ibiza-welt.md): world.betritt(st, weltApi) liefert für eine
   // Ibiza-Karte { takt, male, schirm, tipp, verlaesst }, sonst null. Ohne world (alle anderen Missionen) ändert sich nichts.
-  let welt = null;
+  let welt = null, leute = null;
   // <<<
   let eventRun = false; // v20: Event-Mission (Türchen, Weihnachten, Neujahr): ohne Haunebu
   el.classList.add('q-screen');
@@ -1555,10 +1556,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     wxFrame();
-    if (mapCv.baked && sw > 0 && sh > 0) { // v30: Menschen der Kulisse nur bei gutem Wetter (blenden mit dem ersten Regen aus, nach dem Ablaufen wieder ein)
-      const a = wx ? Math.min(st.mission.flutWelt ? 1 : 1 - clamp((wx.rain - 0.03) / 0.2) /* drinnen vertreibt sie erst das Wasser */, 1 - clamp(wx.level * 12)) : 1;
-      if (a > 0.02) { g.globalAlpha = a; blitPpl(g, mapCv, sx, sy, sw, sh); g.globalAlpha = 1; }
-    }
+    if (leute && sw > 0 && sh > 0) leute.male(g, view, s, rt, welt?.gaeste?.() || leuteRegel()); // v32: die Menschen der Kulisse (ibiza-leute.js)
     if (wx && wxNass) { // v26: Flutflächen und Treibgut unter den Figuren; v27: was hoch ist, ragt heraus (Ebene obj über dem Wasser)
       floodDraw(g, view, s, rt, wx.level, st.w, st.h);
       if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
@@ -1603,6 +1601,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (e.wackel) { pulseEdge(); haptic([40, 40, 40]); }
   }
   // <<<
+  // Ohne Weltebene (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt
+  function leuteRegel() { const weg = !!wx && (wx.level > 0.03 || (wx.rain > 0.15 && kartenId(st.mission.bake) === 'out')); return { da: () => !weg, eilig: () => weg }; }
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
   function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null); }
 
@@ -2639,7 +2639,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
 
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
-  const weltApi = { get st() { return st; }, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
+  const weltApi = { get st() { return st; }, leute: () => leute, rt: () => rt, pegel: () => (wxNass && wx?.level) || 0, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
     // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
     decke: (x0, y0, x1, y1) => { labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
     sagt: (i, t, ms) => say({ u: i }, t, ms),
@@ -2704,12 +2704,19 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...(M.regie?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
+    leute?.vergiss(); leute = null;
     bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
     mapCv = paintMap(st, th);
     if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
       const s0 = dpr * zoom, w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
       await Promise.race([bakedWarm(mapCv, cam.x - w0 / 2, cam.y - h0 / 2, w0, h0, s0), new Promise(r => setTimeout(r, 5000))]);
       if (run !== seq) return;
+    }
+    if (kartenId(M.bake)) { // v32: Statisten; laden sie nicht, bleibt die Karte leer, aber spielbar
+      const D = await ladeLeute().catch(() => null), tueren = [];
+      if (run !== seq) return;
+      for (const o of st.objs) if (st.legend[o.ch]?.enter) tueren.push([o.x, o.y]);
+      if (D) leute = createLeute(kartenId(M.bake), D, Array.from({ length: st.h }, (_, y) => Array.from({ length: st.w }, (_, x) => st.tiles[y * st.w + x])), tueren);
     }
     gasPat = dither(g, 'rgba(91,181,90,.95)', 'rgba(155,227,107,.6)');
     deoPat = dither(g, 'rgba(242,155,200,.95)', 'rgba(255,214,235,.8)');
@@ -2730,6 +2737,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function stop() {
     seq++;
     running = false;
+    leute?.vergiss(); leute = null;
     welt?.verlaesst(); welt = null; // ibiza:welt
     bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
     sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus

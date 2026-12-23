@@ -147,7 +147,7 @@ const LIEGEND = ['liegen-sonnen', 'liegen-schatten', 'liegen-doesen', 'liegen-le
 const hinlegen = (ort, platz) => k => {
   const p = P(k), nr = k.f.nr, key = `${ort}:${platz}:${nr}`, l = spots(ort, platz), [x, y] = l[nr];
   p.jetzt = key; p.lg[key] = k.l.ms;
-  const frei = l.filter((s, i) => Math.hypot(s[0] - x, s[1] - y) < 6 && (i === nr || (!istGemalt(ort, s) && !k.besetzt?.(ort, platz, i)))).length;
+  const frei = l.filter((s, i) => Math.hypot(s[0] - x, s[1] - y) < 6 && (i === nr || (!istGemalt(ort, s, k) && !k.besetzt?.(ort, platz, i)))).length;
   const wo = { ort, platz: frei >= Math.min(3, k.team.length) ? platz : null };
   for (const id of LIEGEND) Object.assign(REG.aktivitaeten.get(id), wo);
   Object.assign(REG.karten.get('liegen-service'), wo);

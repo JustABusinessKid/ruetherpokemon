@@ -7,6 +7,7 @@ LEUTE[karte] = { orte: [id, …], p: [[art, x, y, haut, haar, stoff, hose, merk,
   merk   mensch: 1 sitzt, 2 von hinten, 4 Kind, dazu 8 * Rolle (ROLLEN) · liegt: Winkel in Grad, +1000 = gross · schwimmt: 1 = Reifen · sonst Hoehe des Moebels
   maske  Nummer in MASKEN: was das Moebel davor verdeckt, -1 = nichts · licht: Helligkeit in Zwanzigsteln (20 = normal)
   ort    Nummer in orte, -1 = keiner · platz: Nummer in PLATZ, -1 = keiner · px, py der Platz in Feldern wie im Ortsverzeichnis
+LEUTE.out.dach = Plaetze unter Dach (Hocker der Poolbars): dorthin laeuft, wer vor dem Regen flieht und keine Tuer in der Naehe hat. STOFFE = Farben zu stoff.
 MASKEN[i] = Zeilen von oben, je Zeile die verdeckten Spalten als Bits (hexadezimal, links = hoechstes Bit); Breite und Lage: RAHMEN der Art."""
 import collections, json, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -135,11 +136,12 @@ def write(ORTE):
     masken, meldung, out = {}, [], {}
     out["out"] = karte("out", aussen(), ORTE, masken, meldung)
     for rid, r in rooms.build().items(): out[rid] = karte(rid, innen(r), ORTE, masken, meldung)
+    out["out"]["dach"] = [p[:2] for o in ORTE.values() if o["map"] == "out" for p in o["spots"].get("theke", [])]
     SP.PEOPLE = alt
     dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
     OUT.write_text("// Erzeugt von tools/ibiza/leute.py (läuft bei jedem Schreiben von js/quest/ibiza.js mit). Nicht von Hand ändern. Aufbau: Kopf von leute.py.\n"
                    "export const LEUTE = {\n" + ",\n".join(f"  {dump(k)}: {dump(v)}" for k, v in out.items() if v["p"]) + "\n};\n"
-                   f"export const MASKEN = {dump(list(masken))};\n", encoding="utf-8", newline="\n")
+                   f"export const MASKEN = {dump(list(masken))};\nexport const STOFFE = {dump([c[0] << 16 | c[1] << 8 | c[2] for c in STOFF])};\n", encoding="utf-8", newline="\n")
     for m in meldung: print("  ", m)
     print(f"Leute: {sum(len(v['p']) for v in out.values())} (aussen {len(out['out']['p'])}), {len(masken)} Masken, {OUT.stat().st_size // 1024} KB")
     return out

@@ -66,9 +66,10 @@ export function stellen(id, art, was = null) {
   }
   return l;
 }
-// Plätze, auf denen im Grundbild schon ein gemalter Gast sitzt oder ein Auto steht (Art belegt: gleiche Koordinaten wie der Platz)
+// Plätze, die einem Statisten der Kulisse gehören oder auf denen ein Auto steht (Art belegt: gleiche Koordinaten wie der Platz). Mit k zählt nur, wer
+// gerade da ist (leute.js: Öffnungszeit, Tageszeit, Wetter, Ereignis); ohne k gehört ihm der Platz den ganzen Tag (so verteilt figuren.js)
 export const gemalt = id => { let g = stellenCache.get(`${id}|#`); if (!g) stellenCache.set(`${id}|#`, g = new Set(stellen(id, 'belegt').map(p => `${p[0]},${p[1]}`))); return g; };
-export const istGemalt = (id, p) => gemalt(id).has(`${p[0]},${p[1]}`);
+export const istGemalt = (id, p, k = null) => gemalt(id).has(`${p[0]},${p[1]}`) && (!k?.gast || k.gast(id, p));
 // Ort als Verweis: '@zimmer' = der Ort, der im Merker zimmer steht („mein Zimmer“)
 export const ortRef = (v, k) => (typeof v === 'string' && v[0] === '@' ? k.s.flags[v.slice(1)] ?? null : v);
 // Steht die Reisegruppe in diesem Ort? Auch 'tag:verboten' (irgendein Ort mit dem Merkmal) und 'kind:zimmer' (irgendeiner dieser Art)
@@ -637,7 +638,7 @@ export function platzStand(id, i, k) {
   // Das Online-Fach rechnet in echter Zeit (die eigene Uhr kann der Welt voraus sein: k.l.vor)
   if (f && f.bis + (k.l.vor || 0) > k.l.ms && f.id !== k.env?.online?.ich?.()) return { wer: 'spieler', name: f.name || 'der andere', bis: f.bis + (k.l.vor || 0) };
   const p = stellen(A.ort, A.platz)[i];
-  if (p && istGemalt(A.ort, p)) return { wer: 'gemalt' }; // im Grundbild sitzt dort schon jemand
+  if (p && istGemalt(A.ort, p, k)) return { wer: 'gemalt' }; // dort sitzt gerade ein Statist
   const fig = k.besetzt?.(A.ort, A.platz, i); // Figur sitzt oder liegt dort, oder ihr Handtuch ({ …Figur, nurDing: true })
   return fig ? { wer: 'figur', figur: fig, nurDing: !!fig.nurDing } : { wer: null };
 }

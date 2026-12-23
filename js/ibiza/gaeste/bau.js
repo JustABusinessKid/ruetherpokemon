@@ -8,8 +8,26 @@ import { PROGRAMM_BY_ID } from './programm.js';
 
 export const SONNE = { wetter: 'schoen' };
 const und = (a, b) => (a && b ? { alle: [a, b] } : a || b);
-// bei schönem Wetter der erste Eintrag, sonst der zweite (drinnen)
-export const wetter = (von, draussen, drinnen) => [{ von, ...draussen, wenn: und(draussen.wenn, SONNE) }, { von, ...drinnen }];
+// Regen draußen: Nicht alle gehen hinein. Ein Teil der Gäste (unter: Anteil) drängt sich dort unter, wo sie gerade sind: unter Schirme, Pergolen, an
+// die überdachte Poolbar. Steigt das Wasser (Flut), bleiben nur ein paar an den Theken stehen, sitzen oder liegen tut dann draußen niemand
+export const REGEN = { wetter: 'regen', nicht: { wetter: 'flut' } }, FLUT = { wetter: 'flut' };
+export const NIESEL = { wetter: 'regen', nicht: { wetter: ['flut', 'gewitter'] } };
+const DACH = {
+  schirm: { platz: 'schirm', tut: 'drängt sich bei Regen unter einen Sonnenschirm', sag: ['Das ist ein Sonnenschirm. Er weiß es nur noch nicht.', 'Links bin ich trocken. Rechts bin ich im Urlaub.', 'Zu sechst unter einem Schirm. So lernt man Leute kennen.'] },
+  theke: { platz: 'theke', als: { hand: 'glas' }, tut: 'stellt sich bei Regen an der Poolbar unter', sag: ['Unterstellen kostet nichts. Trinken auch nicht. Also beides.', 'Die Bar hat ein Dach. Mehr Hotel brauche ich gerade nicht.', 'Das zieht vorbei. Sagt der Barmann. Seit zwei Getränken.'] },
+  pergola: { platz: 'sitz', als: { hand: 'glas' }, tut: 'sitzt den Schauer unter der Pergola aus', sag: ['Hier tropft es nur auf den Salat.', 'Wir bleiben sitzen. Der Stuhl ist trocken, solange man sitzt.', 'Der Kellner fragt, ob wir reinwollen. Wir haben Meerblick. Theoretisch.'] },
+  flut: { platz: 'theke', als: { hand: 'glas' }, tut: 'steht mit nassen Füßen an der Poolbar', sag: ['Poolbar. Jetzt stimmt es endlich.', 'Bis zum Knöchel ist es Wetter. Ab dem Knie ist es Flut.', 'Ich gehe, wenn der Hocker schwimmt.'] },
+};
+const SCHIRME = ['pool-palace', 'pool-white-island', 'kinderpool-palace', 'wasserpark', 'la-sal-terrasse', 'sa-figuera', 'first-wine-terrasse', 'garten-palace', 'garten-nord', 'garten-white-island', 'strand-palace', 'strand-mitte', 'strand-ost', 'strand-nassau', 'strand-tanit', 'strand-beachouse'];
+const UNTER = { ...Object.fromEntries(SCHIRME.map(o => [o, ['schirm', o]])), bossa: ['theke', 'bossa'], 'pool-ovalada': ['theke', 'shake-it'], 'shake-it': ['theke', 'shake-it'], olivera: ['theke', 'olivera'], 'portofino-terrasse': ['pergola', 'portofino-terrasse'], 'il-palazzo-terrasse': ['pergola', 'il-palazzo-terrasse'] };
+const POOLBAR = { bossa: 'bossa', 'pool-palace': 'bossa', 'pool-ovalada': 'shake-it', 'shake-it': 'shake-it', olivera: 'olivera', 'pool-white-island': 'olivera' };
+function unterstand(von, { ort, runde, wenn, unter = 0.5 }) {
+  const o = ort || runde?.[0], U = UNTER[o], bar = POOLBAR[o];
+  if (!unter || !U) return [];
+  return [{ von, ...DACH[U[0]], ort: U[1], voll: { ort: o }, teil: unter, wenn: und(wenn, REGEN) }, ...(bar ? [{ von, ...DACH.flut, ort: bar, teil: unter / 3, wenn: und(wenn, FLUT) }] : [])];
+}
+// bei schönem Wetter der erste Eintrag, sonst der zweite (drinnen); im Regen bleibt ein Teil draußen unter dem nächsten Dach (unter: 0 = keiner)
+export const wetter = (von, { unter, ...draussen }, drinnen) => [{ von, ...draussen, wenn: und(draussen.wenn, SONNE) }, ...unterstand(von, { ...draussen, unter }), { von, ...drinnen }];
 // Sondereinträge (sonder: true): gelten nur während eines Ereignisses bzw. an bestimmten Wochentagen. Hat eine Zeit nur solche, setzt
 // der Baukasten dahinter fort, was vorher galt (sonst endete der Anspruch auf den Platz mit der Zeit des Sondereintrags).
 export const bei = (von, ereignis, e) => ({ von, ...e, wenn: und({ ereignis }, e.wenn), sonder: true, vorher: { id: ereignis, wenn: e.wenn } });   // nur während dieses Ereignisses

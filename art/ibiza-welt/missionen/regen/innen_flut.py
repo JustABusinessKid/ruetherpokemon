@@ -1,5 +1,5 @@
 """Innenraeume fuer die Flut (js/quest/flut.js): dieselben Raeume wie art/ibiza/in-<raum>, aber in Ebenen zerlegt wie die Aussenkarte.
-  base = Raum ohne Menschen · ppl = die gemalten Gaeste und das Personal (nur bei trockenem Boden) · top = Lampen, Kronen
+  base = Raum ohne Menschen (die zeichnet das Spiel, js/quest/ibiza-leute.js) · top = Lampen, Kronen
   obj  = Moebel einzeln auf durchsichtigem Grund, unten vom Wasser abgeschnitten, mit Schaumkante: kommt ueber das Flutwasser
 Aufruf im Projektordner: python art/ibiza-welt/missionen/regen/innen_flut.py [raum …]   (liest nur aus tools/ibiza, aendert dort nichts)
 Schreibt art/ibiza-welt/missionen/regen/in-<raum>/*.webp und js/ibiza/missionen/regen/innen.gen.js (bake je Raum)."""
@@ -8,42 +8,33 @@ import numpy as np
 from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools/ibiza"))
-import infurn as F, infurn2 as G, inroom, rooms
+import rooms, sprites as SP
+
+SP.PEOPLE = False
 
 HERE = pathlib.Path(__file__).resolve().parent
 RAEUME = ["lobby-palace", "personal", "wing-3000"]
 CHUNK, TIEF = 512, 6                    # TIEF: so viele Pixel stehen die Moebel im Wasser
 SCHAUM = np.array([252, 244, 220, 235], np.uint8)
-person = F.person
 
 
-def menschen(an):
-    F.person = G.person = person if an else (lambda *a, **k: None)
-
-
-def zeichne(rid, an=True, moebel=True, schatten=True):
-    menschen(an)
+def zeichne(rid, moebel=True, schatten=True):
     r = rooms.build([rid])[rid]
     if not moebel: r.items = []
     if not schatten: r.shadow = lambda *a, **k: None
-    out = r.render()
-    menschen(True)
-    return out
+    return r.render()
 
 
 def ebenen(rid):
-    voll, top = zeichne(rid)
-    leer, _ = zeichne(rid, an=False)
-    a, b = np.asarray(voll), np.asarray(leer)
-    ppl = np.where((a != b).any(axis=2)[..., None], a, 0).astype(np.uint8)
-    m1, m0 = (np.asarray(zeichne(rid, an=False, moebel=q, schatten=False)[0]) for q in (True, False))
+    leer, top = zeichne(rid)
+    m1, m0 = (np.asarray(zeichne(rid, moebel=q, schatten=False)[0]) for q in (True, False))
     maske = (m1 != m0).any(axis=2)
     tief = maske.copy()
     for k in range(1, TIEF + 1): tief[:-k] &= maske[k:]; tief[-k:] = False      # unterste Pixel jeder Saeule stehen im Wasser
     obj = np.where(tief[..., None], m1, 0).astype(np.uint8); obj[..., 3] = np.where(tief, 255, 0)
     kante = np.zeros_like(tief); kante[1:] = tief[:-1] & ~tief[1:]
     obj[kante] = SCHAUM
-    return dict(base=leer.convert("RGB"), ppl=Image.fromarray(ppl, "RGBA"), obj=Image.fromarray(obj, "RGBA"), top=top)
+    return dict(base=leer.convert("RGB"), obj=Image.fromarray(obj, "RGBA"), top=top)
 
 
 def stuecke(rid):

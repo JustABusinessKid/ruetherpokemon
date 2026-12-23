@@ -58,7 +58,9 @@ test('Zu jeder Phase, bei jedem Wetter und an jedem Wochentag steht jede Figur a
       const p = F.stand(W, fig, L, { n: 0 });
       if (!p) continue;
       assert.ok(W.N.G[p.karte] && Number.isFinite(p.x) && p.e?.tut, `${fig.id} ${tag} ${P.id} ${w}`);
-      if (!p.geht && w === 'regen' && p.karte === 'out') assert.ok(fig.def.tags.includes('personal') || p.e.ort === 'kreisel', `${fig.id} sitzt ${P.id} im Regen: ${p.e.tut} (${p.e.ort})`); // nur wer zum Bus muss
+      // Regen: draußen bleibt nur, wer ein Dach hat (Schirm, Poolbar, Pergola), zum Bus muss oder erst recht schwimmt (samt Rauswurf). Flut: niemand sitzt, liegt oder schwimmt
+      if (!p.geht && w === 'regen' && p.karte === 'out') assert.ok(fig.def.tags.includes('personal') || p.e.ort === 'kreisel' || ['schirm', 'theke'].includes(p.e.platz) || /Pergola|erst recht|herausgepfiffen/.test(p.e.tut) || /Sonnenschirm|Poolbar/.test(p.e.tut), `${fig.id} ${P.id} im Regen: ${p.e.tut} (${p.e.ort})`);
+      if (!p.geht && w === 'flut' && p.karte === 'out') assert.equal(p.haltung, 'steht', `${fig.id} ${P.id} bei Flut: ${p.e.tut} (${p.e.ort})`);
     }
   }
 });
@@ -73,7 +75,7 @@ test('Die Anlage ist belebt: zu den passenden Phasen sind die passenden Orte vol
   for (const zeit of ['09:15', '12:30', '18:30']) { let max = 0; for (let m = 0; m < 20; m += 2) { const L = um(zeit, 'mi', 'schoen', m); max = Math.max(max, meine.filter(f => F.stand(W, f, L, { n: 0 })?.geht).length); } assert.ok(max >= 12, `${zeit}: nur ${max} laufen`); }
 });
 
-test('Engländer: morgens Handtücher auf Reihe eins und weg, mittags Poolbar, nachmittags rot auf der Liege, abends Sportsbar; bei Regen drinnen', () => {
+test('Engländer: morgens Handtücher auf Reihe eins und weg, mittags Poolbar, nachmittags rot auf der Liege, abends Sportsbar; bei Regen stur an der Poolbar', () => {
   const E = meine.filter(f => f.def.id === 'gaeste-englaender'), orte = L => E.map(f => eintrag(f, L)).filter(Boolean);
   assert.equal(orte(um('05:35', 'di')).length, 0);
   const frueh = um('08:00', 'di'), tuecher = F.ablagen(W, frueh, 'out').filter(a => a.fig.def.id === 'gaeste-englaender');
@@ -85,7 +87,9 @@ test('Engländer: morgens Handtücher auf Reihe eins und weg, mittags Poolbar, n
   assert.ok(nachm.every(e => e.als.rot >= 0.9 && e.haltung === 'liegt'), 'rot auf der Liege');
   assert.ok(orte(um('13:30', 'di')).every(e => e.als.rot < 0.5), 'mittags noch nicht');
   assert.ok(orte(um('21:00', 'di')).every(e => e.raum === 'xtra-time' || e.ort === 'xtra-time'));
-  assert.ok(orte(um('16:00', 'di', 'regen')).every(e => e.karte === 'xtra-time'), 'bei Regen Billard');
+  const regen = orte(um('16:00', 'di', 'regen')), n = o => regen.filter(e => e.ort === o || e.raum === o).length;
+  assert.ok(n('bossa') >= 10 && n('pool-palace') >= 5 && n('xtra-time') >= 2 && regen.length === 24, `bei Regen: die Hälfte bleibt an der Theke, ein paar bewachen Reihe eins, der Rest spielt Billard (${n('bossa')}, ${n('pool-palace')}, ${n('xtra-time')})`);
+  const flut = orte(um('16:00', 'di', 'flut')).filter(e => e.karte === 'out'); assert.ok(flut.length >= 3 && flut.length <= 8 && flut.every(e => e.haltung === 'steht'), 'bei Flut stehen noch ein paar, keiner sitzt');
   assert.equal(F.ablagen(W, um('08:00', 'di', 'regen'), 'out').filter(a => a.fig.def.id === 'gaeste-englaender').length, 0, 'bei Regen kein Handtuch');
   // sie nehmen einander und anderen Gästen Plätze weg: zwei Figuren haben nie denselben Platz, und nicht jeder bekommt einen Hocker
   const L = um('13:30', 'di'), theke = E.map(f => eintrag(f, L)).filter(e => e.ort === 'bossa' && e.pi >= 0).map(e => e.pi);

@@ -106,6 +106,7 @@ const LOLA = animateur(`${P}-lola`, 'Lola', '#F28FB0', { sammel: 'vorfahrt-palac
   bei('17:55', 'gaeste-tanzkurs', { ort: 'lobby-palace.buehne', platz: 'buehne', als: { bewegt: 'tanzt' }, tut: 'zeigt in der Halle die Tanzschritte', sag: 'Nasse Schuhe, glatter Marmor. Heute lernen wir die Rutschversion.' }),
   { von: '18:40', ort: 'personal.personalraum', platz: 'spind', tut: 'zieht im Personalraum das Glitzerkostüm an', sag: 'Vierhundert Pailletten. Im Sommer sind es im Oktober noch zweihundert.' },
   ...wetter('19:30', { ort: 'the-stage', als: { bewegt: 'tanzt' }, tut: 'tanzt abends im Theater', sag: ['Drei Kostüme, zwei Minuten zum Umziehen, ein Reißverschluss, der klemmt.', 'Die erste Reihe kennt die Choreografie. Sie zählt mit. Laut.'] }, { ort: 'lobby-palace.buehne', als: { bewegt: 'tanzt' }, tut: 'tanzt am Regenabend in der Halle', sag: 'Tanzfläche: vier Quadratmeter. Publikum: alle.' }),
+  { von: '22:00', ort: 'lobby-palace.lounge', platz: 'sitz', wenn: { wetter: ['regen', 'flut'] }, als: { hand: 'glas' }, tut: 'sitzt nach der Show ohne Schuhe in der Lounge', sag: 'Draußen steht die Gavina unter Wasser. Hier steht nur mein Glas.' },
   { von: '22:00', ort: 'gavina', platz: 'sitz', als: { hand: 'glas' }, tut: 'sitzt nach der Show ohne Schuhe an der Gavina', sag: 'Meine Füße sind seit einer Stunde im Feierabend. Ich komme nach.' },
   WEG('23:00')] });
 const ENZO = animateur(`${P}-enzo`, 'Enzo', '#3FC1B0', { sammel: 'vorfahrt-white-island', plan: [WEG('05:30'),

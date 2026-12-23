@@ -186,6 +186,7 @@ def write(bake, room_bakes):
           f"// Innenkarten, Schlüssel = enter der Türen\nexport const INTERIORS = {json.dumps(rooms, ensure_ascii=False, separators=(',', ':'))};\n")
     (F.ROOT / "js/quest/ibiza.js").write_text(js, encoding="utf-8", newline="\n")
     import orte
-    orte.write(mission, rooms)                  # v31: Ortsverzeichnis js/ibiza/orte.gen.js, immer zusammen mit den Spieldaten
+    import leute
+    leute.write(orte.write(mission, rooms))     # v31: Ortsverzeichnis js/ibiza/orte.gen.js · v32: die Menschen dazu, immer zusammen mit den Spieldaten
 
 

@@ -2,7 +2,6 @@
 Spieldaten js/quest/ibiza.js (Feldraster fuer Kollision, Orte, Tueren, Innenkarten)."""
 import hashlib, json, math, pathlib, shutil, sys, time
 from multiprocessing import Pool
-import numpy as np
 from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import frame as F
@@ -13,7 +12,7 @@ LEVELS = 4
 OUT = F.ROOT / "art/ibiza"
 
 
-LAYERS = ("top", "obj", "ppl")     # duenne Ebenen ueber base: nur Stuecke, auf denen etwas ist (Listen in bake[ebene][stufe])
+LAYERS = ("top", "obj")     # duenne Ebenen ueber base: nur Stuecke, auf denen etwas ist (Listen in bake[ebene][stufe])
 
 
 def _block(args):
@@ -22,24 +21,17 @@ def _block(args):
     px0, py0 = bx * BLOCK, by * BLOCK
     w, h = min(BLOCK, F.WP - px0), min(BLOCK, F.HP - py0)
     blank = lambda: Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    # v30: Das Grundbild ist menschenleer. Badende, Liegende, Stehende und das Theaterpublikum kommen in die Ebene ppl, die das Spiel
-    # nur bei gutem Wetter zeigt (Sebi: bei Unwetter schwimmt niemand und im Theater sitzt keiner).
-    SPR.PEOPLE = False
+    SPR.PEOPLE = False                     # v32: Gebacken wird menschenleer; die Menschen zeichnet das Spiel (leute.py, js/quest/ibiza-leute.js)
     base, top = render.window(px0, py0, w, h)
     base = base.convert("RGB")
     obj = blank(); props.draw(obj, blank(), px0, py0, only=props.TALL)        # obj: was aus Flutwasser herausragt
-    leer = blank(); props.draw(leer, blank(), px0, py0)
-    SPR.PEOPLE = True
-    voll = blank(); props.draw(voll, blank(), px0, py0)
-    a, b = np.asarray(voll), np.asarray(leer)
-    ppl = Image.fromarray(np.where((a != b).any(axis=2)[..., None], a, 0).astype(np.uint8), "RGBA")   # ppl: wo die Menschen das Bild aendern
     out = {layer: [] for layer in LAYERS}
     for cy in range(0, h, CHUNK):
         for cx in range(0, w, CHUNK):
             X, Y = (px0 + cx) // CHUNK, (py0 + cy) // CHUNK
             box = (cx, cy, min(cx + CHUNK, w), min(cy + CHUNK, h))
             base.crop(box).save(OUT / f"base-0-{X}-{Y}.webp", lossless=True, quality=100, method=6)
-            for layer, im in (("top", top), ("obj", obj), ("ppl", ppl)):
+            for layer, im in (("top", top), ("obj", obj)):
                 t = im.crop(box)
                 if t.getextrema()[3][1] > 0:
                     t.save(OUT / f"{layer}-0-{X}-{Y}.webp", lossless=True, quality=100, method=6, exact=False)
@@ -113,7 +105,8 @@ def part(x0, y0, x1, y1, procs=3):
 
 def rooms_out(only=None, old=None):
     """Innenraeume backen: art/ibiza/in-<id>/<ebene>-0-<x>-<y>.webp -> {id: bake}. only = Raum-Kennungen: nur diese neu, der Rest aus old."""
-    import rooms
+    import rooms, sprites as SPR
+    SPR.PEOPLE = False                     # v32: auch innen menschenleer
     out = dict(old or {}) if only else {}
     for d in OUT.glob("in-*"):
         if not only or d.name[3:] in only: shutil.rmtree(d)   # Raeume, die es nicht mehr gibt, bleiben sonst liegen

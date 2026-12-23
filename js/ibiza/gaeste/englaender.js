@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „gaeste“, Punkt 2: die Engländer. Morgens Handtücher auf die erste Reihe, mittags Poolbar, nachmittags rot,
 // abends Sportsbar. Mit Dosenbier bestechbar: Gedächtnis und Ruf (Kreis englaender) wirken später (Platz am Tisch, freie Liegen,
 // sie decken einen bei der Aufsicht oder verpfeifen einen). Alle Engländer teilen ihr Gedächtnis unter der Kennung gaeste-englaender.
-import { figur, wetter, bei, am, WEG, SONNE, heute } from './bau.js';
+import { figur, wetter, bei, am, WEG, SONNE, REGEN, FLUT, heute } from './bau.js';
 
 export const E = 'gaeste-englaender';
 const TUCH_HEUTE = heute('gaeste-tuch-heute');           // heute hat die Gruppe ein Handtuch aus Reihe eins eingesteckt
@@ -76,6 +76,11 @@ const PLAUSCH = [
 ];
 const ALARM = { wenn: { ereignis: 'weltlauf-feueralarm' }, als: { hand: 'krug', rot: 0.6 }, tut: 'steht beim Feueralarm am Sammelplatz', sag: ['Fire alarm? I saved the pints.', 'Is the bar on fire? No? Then why are we out here.'] };
 
+// Regen: Gut die Hälfte bleibt an der Poolbar stehen, bei Flut noch jeder Vierte (stehend, bis zu den Knöcheln im Wasser)
+const stur = (von, P) => [{ von, ort: P.bar, platz: 'theke', teil: 0.5, wenn: REGEN, als: { hand: 'krug', rot: 0.4 }, tut: 'bleibt im Regen stur an der Theke stehen', sag: ['Rain? This is drizzle. In Wolverhampton we call this July.', 'I’m not moving. I’ve got a pint and a roof.', 'It’ll pass. Same as Tuesday. Same as Wales.'] },
+  { von, ort: P.pool, platz: 'schirm', teil: 0.85, wenn: REGEN, als: { hand: 'dose', rot: 0.4 }, tut: 'bewacht im Regen unterm Sonnenschirm die erste Reihe', sag: ['If I go in, a German gets the bed. Not happening.', 'It’s a parasol. Para-sol. For rain it’s a para-drizzle.'] },
+  { von, ort: P.bar, platz: 'theke', teil: 0.25, wenn: FLUT, als: { hand: 'krug', rot: 0.4 }, tut: 'steht bis zu den Knöcheln im Wasser und trinkt weiter', sag: ['Pool’s come to us, mate. Service, that is.', 'Me flip-flops have gone. The pint hasn’t. Priorities.'] }];
+
 // ---------- Tagesablauf: derselbe für beide Häuser, mit anderen Orten ----------
 const plan = P => [
   WEG('05:30'),
@@ -88,11 +93,13 @@ const plan = P => [
   WEG('10:50'),
   am('12:30', 'so', { ort: P.terrasse, platz: 'sitz', als: { hand: 'teller', rot: 0.4 }, wenn: SONNE, tut: 'isst Sonntagsbraten bei 34 Grad', sag: 'Sunday roast. In this heat. It’s tradition, innit.' }),
   { von: '12:30', ort: P.bar, platz: 'theke', voll: { ort: P.pool }, wenn: { wetter: 'nachflut' }, als: { hand: 'krug', rot: 0.3 }, tut: 'steht nach der Flut an der Poolbar', sag: 'Bar’s open. Pool’s got furniture in it. Lovely.' },
-  ...wetter('12:30', { ort: P.bar, platz: 'theke', voll: { ort: P.pool }, als: { hand: 'krug', rot: 0.35 }, tut: 'trinkt an der Poolbar', sag: ['All inclusive. Says so on the wristband. I’m including it all.', 'Third one. Or first one of the second three.'] },
+  ...stur('12:30', P),
+  ...wetter('12:30', { unter: 0, ort: P.bar, platz: 'theke', voll: { ort: P.pool }, als: { hand: 'krug', rot: 0.35 }, tut: 'trinkt an der Poolbar', sag: ['All inclusive. Says so on the wristband. I’m including it all.', 'Third one. Or first one of the second three.'] },
     { ort: P.kneipe, platz: 'sitz', als: { hand: 'krug' }, tut: 'sitzt bei Regen in der Sportsbar', sag: ['Rain. Paid two grand for rain. Got that at home for free.', 'At least the bar’s got a roof.'] }),
   bei('14:30', 'gaeste-arschbombe', { ort: 'pool-palace', im: 'wasser', als: { bewegt: 'jubelt', rot: 0.6 }, tut: 'springt beim Arschbomben-Wettbewerb', sag: 'CANNONBALL! Did you see that? Did the judges see that?' }),
   am('15:00', 'mo', { ort: P.pool, platz: 'liege', reihe: 1, als: { rot: 0.45, hand: 'dose' }, wenn: SONNE, tut: 'liegt am ersten Tag noch weiß in der Sonne', sag: 'First day. Factor four. What could go wrong.' }),
-  ...wetter('15:00', { ort: P.pool, platz: 'liege', reihe: 1, als: { rot: 0.9, hand: 'dose' }, tut: 'liegt rot in der Sonne', sag: ['I’m not red. That’s the light.', 'Turn me over at four, will you.'] },
+  ...stur('15:00', P),
+  ...wetter('15:00', { unter: 0, ort: P.pool, platz: 'liege', reihe: 1, als: { rot: 0.9, hand: 'dose' }, tut: 'liegt rot in der Sonne', sag: ['I’m not red. That’s the light.', 'Turn me over at four, will you.'] },
     { als: { hand: 'krug', rot: 0.5 }, ...P.regen }),
   bei('15:30', 'gaeste-dart', { ort: 'xtra-time.billard', als: { hand: 'krug', rot: 0.8 }, tut: 'wirft beim Dartturnier', sag: ['One hundred and eighty! Nearly. Twenty-six.', 'Mind your head, mate. Kev’s throwing.'] }),
   ...wetter('17:30', { ort: P.vor, platz: 'sitz', voll: { ort: P.kneipe }, als: { hand: 'krug', rot: 1 }, tut: 'glüht auf der Terrasse vor', sag: ['Pre-match. You don’t just walk in. You prepare.', 'Sun’s going down. Good. It’s had its fun.'] },
