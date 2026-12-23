@@ -24,6 +24,8 @@ Punkte 18 (Fotoalbum), 21 (Fundbüro), 22 (verbotene Ecken), 23 (Tiere der Anlag
   eigene Einträge (`entdecken-k-…`), die sich füllen, wenn alle Motive da sind, und dann belohnen.
 - **Porträts und Besitzer aus anderen Paketen** hängen als `wachen` mit `figur` an (`po-`, `fr-`, `su-`, `sp-`, `er-`). `nichtErwischt` nimmt den Zähler
   `erwischt` zurück und löscht den Zähler der Wache: `cleanStand` hält nur 200 Zähler für alle Pakete zusammen.
+- **Suchaufträge** (`su-`) rufen nur noch: Das Blatt öffnet, wer darauf eingeht. Gezählt wird beim Rufen (`folge.ruf`), damit höchstens zwei am Tag fragen.
+- Dr. Seidel und Chema bleiben bei Regen und Flut unter Dach (Kongresszentrum; Anlieferung und Lager).
 - **Vermerk** (`flag entdecken-vermerk`): entsteht beim Rauswurf, verlängert Wartezeiten, kürzt Finderlohn, ändert Frau Ferrers Gruß. Ein Tag
   ohne Erwischtwerden streicht nachts einen; auch 400 Sats, der Radierer im Personalraum oder ein Blumenstrauß helfen.
 - **`entdecken-geduldet`, `entdecken-abgelenkt`** (Zustände auf Zeit) schalten alle Wachen ab, jeder `kittel` die meisten (nicht Küche und

@@ -543,6 +543,20 @@ ansagen: [{ phase: 'fruehstueck', text: 'Das Buffet ist eröffnet.', tagebuch: '
   `wenn` mit dem Kontext der Gruppe; `text` auch als Funktion oder Liste) und ruft `on.phase(k, { neu, alt })`.
 - „Nach der Flut“ ist `wetter: 'nachflut'` (25 echte Minuten nach einem Unwetter mit Höchstpegel ab 0,3).
 
+#### Was sich ausschließt: `sperrt`
+
+```js
+{ id: 'weltlauf-poolsperrung', …, sperrt: { grund: 'Poolsperrung', orte: ['pool-palace'] } }   // oder ereignisse: ['gaeste-tanzkurs'] · pausiert: ['gastro-spiel'] · wenn: { wetter: 'regen' }
+```
+`uhr.js` entscheidet in `sperre(E, z, l)` je Termin: **aus** (überschneidet sich mit der Sperrung), **später** (danach bleiben noch mindestens
+15 Minuten) oder **Pause** (läuft weiter, seine Augenblicke nicht). Regen und Flut nehmen Termine draußen genauso heraus, außer es gibt Ersatz
+(`ERSATZ`, `DRINNEN`, `BEI_REGEN`): Dann ist der Termin **verlegt**. Ein Ereignis mit `sperrt` und `chance` wird selbst nie gesperrt. `ausfaelle(l)`
+listet alles für den Tag; gesperrte Ereignisse stehen nicht in `lage.ereignisse`. Zu sehen ist es überall von selbst: durchgestrichen mit Grund unter
+„Heute“, als Durchsage, bei „Merken“ als Absage, an Animateuren, Poolboy, Ordnern, Rezeption und als roter Zettel neben den Tafeln
+(`weltlauf/ausfall.js`). Eine neue Sperrung ist damit eine Zeile Daten. Test: `ausfall.test.mjs` (kein Tag, an dem beides läuft).
+
+`darin` kennt neben `n` (zufällig) auch `ab`: Minute ab Beginn, fest (Nummern einer Show).
+
 ### (9) Nebenbei-Aktivitäten
 
 ```js
@@ -563,6 +577,10 @@ aktivitaeten: {
 - **`dauer`:** bleiben, bis der Balken voll ist (weggehen bricht ab). Die Gruppe ist dabei zu sehen (Baustein 20): `platz` setzt sie
   auf die freien Plätze dieser Art neben der Stelle, `im: 'wasser'` ins Becken, `haltung` (`sitzt`, `liegt`, `schwimmt`, `steht`)
   überschreibt. `ort` darf `'@zimmer'` sein. `kostet` wird beim Start genommen.
+- **`dauer` mit `bis: '<ereignis>'`** (Vorstellung): bleibt bis zum Ende des Ereignisses, `tempo` lässt die eigene Uhr schneller laufen, solange kein Gespräch
+  offen ist, `ab` ist die Minute des Einstiegs. `szenen: [{ nummer: '<augenblick>', wenn, figur | name + bild | gesicht, rede }]` öffnen je Augenblick
+  (`darin`) ein Gespräch, `blick: { karte, at }` richtet die Kamera zur Bühne. Die Wirkung `auftritt: { karte, at, wer }` stellt einen aus der Gruppe
+  auf die Bühne, bis die Nummer vorbei ist. Benutzt von Shows, Einlass, Minidisco und Seminar.
 - **`anstehen`:** mit `schlange` stellt sich die Gruppe wirklich hinten an und rückt vor (Baustein 15); dran ist sie, wenn niemand
   mehr vor ihr steht und bedient wird. Ohne `schlange`: Wartezeit aus `min`, Andrang und Ruf. Vordrängeln ist ein Würfel: gut =
   `plaetze` nach vorn (ohne Schlange: sofort dran), schlecht = zurück ans Ende. Danach `dran` (ein `tun`).
@@ -706,7 +724,11 @@ Figuren mit einem der `tags` (an der Figur oder am Planeintrag; oder `figur: '<i
 Die Figur kommt her (`ruft` als Sprechblase), `folge.wirkung` läuft, dann `folge.rede` als Gespräch mit ihr (Ausrede mit Würfel,
 Bestechen, Gehen) oder nur `folge.sagt`. Hinausleiten ist die Wirkung `versetze`. `pause` = Sekunden Ruhe danach. Ohne `orte` gilt
 die Regel überall (dann entscheidet `wenn`: Security bringt Volltrunkene aus der Lobby, Kellner sehen das Brötchen in der Hand).
-Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`: Die Figur will nur etwas fragen). Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
+**`nebenbei: true`** (will nur etwas fragen) öffnet nie von selbst ein Blatt: Die Figur ruft (`ruft`, höchstens 60 Zeichen), kommt herüber und wartet 14 Sekunden.
+Erst wer sie antippt, bekommt `folge.wirkung` und `folge.rede`; danach bietet sie es im Gespräch noch als „Was wolltest du?“ an. Jede fragt höchstens
+einmal am Tag, nie in den ersten 8 Sekunden auf einer Karte, 45 Sekunden Abstand zwischen zwei Anliegen, 5 nach einem Blatt. `folge.ruf` läuft
+schon beim Rufen (Zähler). Zwischenfälle in Schlangen gehen denselben Weg (Knopf „Antworten“). Ausgenommen: ernste Wachen und die Ankunft. Test: `ungefragt.test.mjs`.
+Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`). Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
 
 ### (18) Bildschirme
 
@@ -888,7 +910,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“.
-- Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe). Ernste Wachen gehen vor, und angesprochen zählt nicht als
+- Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe), seit dem 23.12.2026 per Sprechblase statt Blatt (Baustein 17). Ernste Wachen gehen vor, und angesprochen zählt nicht als
   `erwischt`. Suchaufträge kommen höchstens zweimal am Tag ungefragt.
 - Ereignisse: `dach: true` = Dach über anderen Ereignissen, steht nicht im Tagesprogramm. `tagesplan(l)` (`uhr.js`) liefert Aushang und
   Rezeption dasselbe Programm: nur Angekündigtes, nichts Gewürfeltes, nur was bei dem Wetter stattfindet.
@@ -1072,6 +1094,14 @@ diesem Abschnitt widersprechen (Haken `eigen`, `regeln`, `bild`, Stellen, „Off
   an etwa jedem zweiten Tag, einmal am Tag); an der Rezeption hängt eine Zettelwand (`ZETTEL`, zwei am Tag). Kommt die Gruppe näher als 7 Felder,
   gilt er als entdeckt (Merker `missionen-da-<start>`) und steht auf der Übersichtskarte (Knopf „Karte“), was drinnen liegt, an der Tür dorthin.
 
+### Briefing und Regeln: `missionen/briefing.js`, `js/quest/tipps.js`
+
+Je Mission `BRIEFING['iw-…'] = { intro, hint, tipps }`: `intro` höchstens drei kurze Sätze, `hint` ein Satz Aufgabe, `tipps` die Regeln, jede mit einem
+Auslöser (`wann`: `nah`, `gegner`, `hand`, `leiste`, `rest`, `nach`, `wenn` …, Liste im Kopf von `tipps.js`). Im Spiel erscheint eine Regel als Zettel unten, wenn sie zum
+ersten Mal gebraucht wird, mit einem Ring an der Stelle; Antippen schließt ihn. Einmal je Spieler (`einmal['tipp:<mission>:<id>']` im Weltstand, bei
+Missionen über die Lobby auf dem Gerät). „Pause“ → „Regeln nachlesen“ zeigt alle, dazu die Tagesform (Variante). Eine Mission ohne `tipps` hat das
+alte Briefing. Test: `missionen-briefing.test.mjs`. `ruftSelbst: true` an einer Mission unterdrückt „Noch 1 Minute!“ (Sauna, sagt es selbst).
+
 ### Ein Haken für eigene Mechanik: `mission.regie`
 
 Eine Mission bringt ihre Mechanik als Objekt mit, statt dass sie in der Engine steht. Alles optional; ohne `regie` ändert sich nichts. `R` = Werkzeuge
@@ -1133,6 +1163,7 @@ Stück). Je Fehler ein Test in `test/ibiza-welt/pruefung.test.mjs`. Was dabei im
 
 ## Offen im Rahmen
 
+- Die Tafel des Pakets `gaeste` und dessen „als Nächstes“ nennen auch abgesagte Termine; daneben hängt der rote Zettel aus `weltlauf/ausfall.js`.
 - Zwei-Spieler-Plätze sind gegen den echten Bus nicht geprüft (lokal ist die Online-Welt aus), nur der Merge im Test.
 - Die Geräuschkulisse ist nur per Test belegt (die Welt meldet die richtigen Daten an `js/audio.js`); gehört hat sie noch niemand.
 - Wer schläft oder wartet, ist der gemeinsamen Uhr bis zur nächsten Pause voraus und sieht in dieser Zeit einen anderen Urlaubstag als der

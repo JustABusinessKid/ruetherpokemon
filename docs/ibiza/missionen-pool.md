@@ -51,3 +51,9 @@ Stellschrauben: `nachlegen` je Variante, `ALARM_AB`, `ALARM_AUS`, `ALARM_PAUSE`,
 - Mit einem oder zwei Rüthern sind Liegen-Krieg und Masterclass nur mit Bots gespielt, nicht von Hand.
 - Von Hand gespielt mit taktischer Pause und Schrittbefehlen über die Debug-Schnittstelle, nicht in Echtzeit mit dem Finger.
 - `sw.js` ist nicht neu erzeugt.
+
+## Nachtrag 23.12.2026: Die Sauna endet
+
+Der Ofen ist die Uhr: `GLUT` in `pool/sauna.js` (3:30, nach dem ersten Aufguss 3:00, nach dem zweiten 2:00). Jeder Aufguss legt nach, bei 60, 30 und 10 Sekunden
+sagt es jemand, nach dem zweiten ruft der Saunameister „Feierabend!“. Geht die Glut aus, ist die Mission verloren; Nichtstun endet nach 3:30. Die gespielten
+Zeiten oben stammen von davor. Briefing und Regeln aller Missionen: `missionen/briefing.js`.

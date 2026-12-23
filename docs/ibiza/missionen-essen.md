@@ -77,3 +77,8 @@ Danach gibt es in der Welt die Punkte `missionen-nachtischplatte`, `missionen-kn
 - `gastro` setzt die Öffnungszeiten: Das Xtra Time muss von 05:30 bis 07:00 offen sein, sonst ist `missionen-bier` nicht erreichbar.
 - `zimmer-hose` kommt vom Paket `zimmer`; bis dahin tut die Wirkung nichts.
 - Die Figuren der Welt (Hildegard auf der Terrasse, Kellner) stehen während der Mission nicht an ihren Plätzen aus dem Tagesablauf.
+
+## Nachtrag 23.12.2026
+
+`intro` und `hint` stehen nicht mehr an der Mission, sondern mit den Regeln (`tipps`) in `js/ibiza/missionen/briefing.js` (nur ein eigenes `intro` je Variante bleibt in `over`).
+Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.

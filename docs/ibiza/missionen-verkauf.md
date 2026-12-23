@@ -57,3 +57,8 @@ Folgen in der Welt), `js/ibiza/missionen/verkauf/strand.js`, `js/ibiza/missionen
   `bilder`, `gesichter`, `auftrag` = Aufgabentext, `sofort` = Fähigkeiten ohne Zielwahl, `gegnerTipp` = Tipp auf eine Figur als Befehl),
   dazu `mission.zoomGenau` (Startzoom ohne Rundung).
 - Ohne `regeln`/`bild` bleibt alles, wie es war (Test „Engine-Einhängepunkte“). Eingetragen in `test/ibiza-welt/rahmen.test.mjs`.
+
+## Nachtrag 23.12.2026
+
+`intro` und `hint` stehen nicht mehr an der Mission, sondern mit den Regeln (`tipps`) in `js/ibiza/missionen/briefing.js` (nur ein eigenes `intro` je Variante bleibt in `over`).
+Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.

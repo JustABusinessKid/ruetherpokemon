@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '07fe626bf462';
+const VERSION = '00f64b40ae36';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -102,6 +102,7 @@ const PRECACHE = [
   'js/quest/path.js',
   'js/quest/race.js',
   'js/quest/tippen.js',
+  'js/quest/tipps.js',
   'js/quest/video.js',
   'js/quest/view.js',
   'js/quest/advent/bank.js',
@@ -295,6 +296,7 @@ const PRECACHE = [
   'js/ibiza/liegen/liegen.js',
   'js/ibiza/liegen/online.js',
   'js/ibiza/liegen/ruf.js',
+  'js/ibiza/missionen/briefing.js',
   'js/ibiza/missionen/buehne.js',
   'js/ibiza/missionen/essen.js',
   'js/ibiza/missionen/essen/bier.js',
@@ -327,6 +329,8 @@ const PRECACHE = [
   'js/ibiza/strand/hilfe.js',
   'js/ibiza/strand/index.js',
   'js/ibiza/strand/kongress.js',
+  'js/ibiza/strand/minidisco.js',
+  'js/ibiza/strand/shows.js',
   'js/ibiza/strand/strand.js',
   'js/ibiza/strand/strandleben.js',
   'js/ibiza/strand/theater.js',
@@ -335,6 +339,7 @@ const PRECACHE = [
   'js/ibiza/ui.js',
   'js/ibiza/wege.js',
   'js/ibiza/welt.js',
+  'js/ibiza/weltlauf/ausfall.js',
   'js/ibiza/weltlauf/danach.js',
   'js/ibiza/weltlauf/feste.js',
   'js/ibiza/weltlauf/flut.js',
