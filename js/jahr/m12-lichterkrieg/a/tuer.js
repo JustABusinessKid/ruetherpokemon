@@ -26,7 +26,7 @@ export const bleib = (st, liste) => { const Z = st.regie.vor, l = Z?.id != null 
 // Hin und her tragen: Hat jemand die Sache, wird er zum Ziel geführt (Zeichen der Legende, ohne ziel zur Startmatte), sonst der Nächste zur
 // Quelle. holt, bringt = Text des Schritts (bringt auch als Funktion des Ziels)
 export const tragen = ({ sache, holen, ziel = null, holt, bringt }) => ({
-  text: (st, z) => (st.objective.done >= st.objective.total ? 'Geschafft!' : (z ? holen.includes(z.ch) : !st.units.some(u => u.thing === sache)) ? holt : typeof bringt === 'function' ? bringt(z, st) : bringt),
+  text: (st, z) => (st.objective.done >= st.objective.total ? 'Geschafft!' : holen.includes(z?.ch) || !st.units.some(u => u.thing === sache) ? holt : typeof bringt === 'function' ? bringt(z, st) : bringt),
   fertig: st => st.objective.done >= st.objective.total,
   ziele(st) {
     const traeger = st.units.filter(u => u.thing === sache);
