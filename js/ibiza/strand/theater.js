@@ -270,7 +270,7 @@ export default {
     'strand-rampenlicht': { name: 'Im Rampenlicht', art: 'gut', sicht: { hell: 1.15, kontrast: 1.1 }, sprueche: { alle: ['Alle schauen her.'], viktor: ['Die schauen. Sollen sie.'] } },
     'strand-ohrwurm': { name: 'Ohrwurm', art: 'gut', wirkt: { laune: 3 }, sprueche: { alle: ['Fla-min-go, Fla-min-go …', 'Ich krieg das Lied nicht mehr raus.'], hildegard: ['Flügel, Flügel, Schnabel, Drehung.'] } },
     'strand-geschminkt': { name: 'Tiger', art: 'gut', wirkt: { laune: 2 }, sprueche: { alle: ['Grr.'], christian: ['Mit dem Gesicht geh ich nicht an die Bar. Doch.'], hildegard: ['Junge, wasch dir das Gesicht.'] } },
-    'strand-kinderfrei': { name: 'Kinderfrei', art: 'gut', wirkt: { laune: 4, erholung: 6 }, tempo: 1.1, sprueche: { christian: ['Ruhig hier. Verdächtig ruhig.'], hildegard: ['Hat der Junge was gegessen?'], viktor: ['Eigentlich bin ich im Kinderclub.'] } },
+    'strand-kinderfrei': { gruppe: true, name: 'Kinderfrei', art: 'gut', wirkt: { laune: 4, erholung: 6 }, tempo: 1.1, sprueche: { christian: ['Ruhig hier. Verdächtig ruhig.'], hildegard: ['Hat der Junge was gegessen?'], viktor: ['Eigentlich bin ich im Kinderclub.'] } },
     'strand-hypnotisiert': { name: 'Hypnotisiert', art: 'schlecht', wirkt: { laune: 3 }, tipp: 0.6, sicht: { farbton: 25, saett: 1.2 }, tagebuch: 'Unter Hypnose. Wer jetzt etwas unterschreibt, ist selbst schuld.', sprueche: { alle: ['Gack.', 'Ich bin ganz ruhig. Gack.'] } },
     'strand-zersaegt': { name: 'Zersägt', art: 'schlecht', tempo: 0.9, sprueche: { alle: ['Oben und unten laufen noch nicht synchron.'] } },
     'strand-russ': { name: 'Rußgesicht', art: 'schlecht', sicht: { saett: 0.9 }, sprueche: { alle: ['Es riecht nach Lagerfeuer. Das bin ich.'], hildegard: ['Wie siehst du denn aus.'] } },

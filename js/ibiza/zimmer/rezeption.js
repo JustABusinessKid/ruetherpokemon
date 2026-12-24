@@ -195,7 +195,7 @@ export const figuren = [
 ];
 
 export const zustaende = {
-  'zimmer-querulant': { name: 'Als Nörgler bekannt', art: 'schlecht', warte: 1.2, sprueche: { hildegard: ['Beschweren kann jeder. Man muss es auch können.'], viktor: ['Ungeschlagene Argumentationslogik. Nur leider abgelehnt.'], christian: ['Früher hätte ich den Laden gekauft.'] } },
+  'zimmer-querulant': { gruppe: true, name: 'Als Nörgler bekannt', art: 'schlecht', warte: 1.2, sprueche: { hildegard: ['Beschweren kann jeder. Man muss es auch können.'], viktor: ['Ungeschlagene Argumentationslogik. Nur leider abgelehnt.'], christian: ['Früher hätte ich den Laden gekauft.'] } },
   'zimmer-vip': { name: 'Gold bis Mitternacht', art: 'gut', wenn: { band: 'gold', flag: 'zimmer-upgrade' }, warte: 0.9, wirkt: { laune: 2 }, sprueche: { christian: ['Gold. Endlich erkennt mich mal jemand.'], ramona: ['Gold passt zu allem. Auch zu Pink.'], alle: ['Um Mitternacht ist alles wieder blau. Wir auch.'] } },
 };
 export const sammlungen = { 'zimmer-beschwerden': { name: 'Beschwerdebuch', text: 'Womit man an der Rezeption durchgekommen ist.', eintraege: KLAGEN.map(K => ({ id: `zimmer-b-${K.id}`, name: K.name, text: K.gut, hinweis: K.id === 'blick' ? 'Dafür gibt es keinen Beleg. Nur Mut.' : 'Am besten beschweren, wenn es stimmt.' })),

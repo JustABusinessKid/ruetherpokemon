@@ -115,7 +115,8 @@ test('Orte und Karten: Öffnungszeiten, Dresscode, Bändchen, all inclusive, Pre
   assert.ok(K.zugang('la-sal', um('08:00')).ok);
   const abend = um('19:00');
   assert.equal(K.zugang('la-sal', abend).grund, 'Abends nur mit langer Hose.');
-  K.wirke({ gib: { 'probe-hose': 1 }, trage: 'probe-hose' }, abend);
+  K.wirke({ gib: { 'probe-hose': 1 }, trage: 'probe-hose' }, abend); assert.match(K.zugang('la-sal', abend).grund, /Gemeint: /);
+  K.wirke({ gib: { 'probe-hose': 2 }, trage: 'probe-hose' }, abend);
   assert.ok(K.zugang('la-sal', abend).ok);
   assert.equal(K.zugang('xtra-time', abend).grund, 'Nur mit goldenem Bändchen.');
   const k = um('20:30');
