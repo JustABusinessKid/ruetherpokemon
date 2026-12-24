@@ -21,13 +21,13 @@ function waren(liste) {
     return [
       { id: w.id, nur: true, sagt: w.sagt, wahl: [
         kauf('Kaufen', w.preis, undefined, { voll: '+1' }),
-        { text: 'Die Hälfte!', dauert: 3, chance: { basis: 0.45, ...HANDEL }, gut: { sagt: 'Du ruinierst mich.', weiter: `${w.id}-halb` }, schlecht: { sagt: 'Die Hälfte? Dafür bekommst du die Tüte.', weiter: `${w.id}-fest` } },
+        { text: 'Die Hälfte!', dauert: 3, chance: { kunst: 'handeln', basis: 0.45, ...HANDEL }, gut: { sagt: 'Du ruinierst mich.', weiter: `${w.id}-halb` }, schlecht: { sagt: 'Die Hälfte? Dafür bekommst du die Tüte.', weiter: `${w.id}-fest` } },
         { text: 'Kopf schütteln und weggehen', chance: { basis: 0.4, zustand: { betrunken: -0.15, nass: -0.1 } }, gut: { sagt: 'Schritte im Sand. „Warte! Für dich, letzter Preis!“', weiter: `${w.id}-klein` }, schlecht: { sagt: 'Hinter dir bleibt es still. Der Trick ist hier bekannt.', wirkung: { laune: -1 } } },
         { text: 'Ramona handeln lassen', dauert: 3, wenn: { team: 'ramona', einmal: 'strand-ramona-handel' }, wirkung: { einmal: 'strand-ramona-handel' }, sagt: 'Ramona sagt nichts. Ramona hebt eine Augenbraue und eine Kundenkarte. Der Preis fällt von allein.', weiter: `${w.id}-klein` },
         weg] },
       { id: `${w.id}-halb`, nur: true, sagt: 'Halber Preis. Aber erzähl es keinem.', wahl: [
         kauf('Nehmen', w.preis / 2),
-        { text: 'Noch weniger.', dauert: 3, chance: { basis: 0.3, ...HANDEL }, gut: { sagt: 'Meine Kinder weinen. Ich habe keine Kinder. Trotzdem.', weiter: `${w.id}-klein` }, schlecht: { sagt: 'Jetzt ist er beleidigt. Die Ware auch.', wirkung: { merke: { sauer: '+1' }, laune: -2 } } }, weg] },
+        { text: 'Noch weniger.', dauert: 3, chance: { kunst: 'handeln', basis: 0.3, ...HANDEL }, gut: { sagt: 'Meine Kinder weinen. Ich habe keine Kinder. Trotzdem.', weiter: `${w.id}-klein` }, schlecht: { sagt: 'Jetzt ist er beleidigt. Die Ware auch.', wirkung: { merke: { sauer: '+1' }, laune: -2 } } }, weg] },
       { id: `${w.id}-klein`, nur: true, sagt: 'Letzter Preis. Wirklich. Wie vorhin, nur ehrlich.', wahl: [kauf('Nehmen', w.preis * 0.3), weg] },
       { id: `${w.id}-fest`, nur: true, sagt: 'Der Preis steht. Wie die Sonne.', wahl: [
         kauf('Dann eben voll', w.preis, undefined, { voll: '+1' }),
@@ -71,7 +71,7 @@ const figuren = [
     regen: { ort: 'vorfahrt-palace', platz: 'treff', tut: 'verkauft Regenschirme' },
     nah: [{ wenn: { traegt: { tag: 'sonnenbrille' } }, r: 4, sagt: 'Die Brille da? Gefälscht! Meine ist echt gefälscht.', einmal: 'tag' }],
     vorweg: [{ wenn: { hat: 'strand-brille-kaputt' }, sagt: 'Ich sehe, du hast jetzt ein Monokel. Sehr elegant. Reklamation? Wort kenne ich nicht.', wahl: [
-      { text: 'Umtausch! Sofort!', dauert: 3, kostet: { 'strand-brille-kaputt': 1 }, chance: { basis: 0.45, zustand: { 'strand-motiviert': 0.2, betrunken: -0.1 }, ruf: { personal: 0.01 } },
+      { text: 'Umtausch! Sofort!', dauert: 3, kostet: { 'strand-brille-kaputt': 1 }, chance: { kunst: 'handeln', basis: 0.45, zustand: { 'strand-motiviert': 0.2, betrunken: -0.1 }, ruf: { personal: 0.01 } },
         gut: { sagt: 'Gut, gut. Leise. Die Kundschaft hört zu. Hier, neue Brille. Garantie bis zum Abendessen.', wirkung: { gib: { 'strand-brille': 1 }, laune: 5 } }, schlecht: { sagt: 'Er nimmt die kaputte zurück und verkauft sie vor deinen Augen einem Engländer. Als Monokel.', wirkung: { laune: -4 } } },
       { text: 'Zeig, was du sonst hast.', wirkung: { nimm: { 'strand-brille-kaputt': 1 } }, sagt: 'So ist es richtig. Alte Brille weg, neue Chance.' }] }] }),
   haendler({ id: 'tuchfrau', name: 'Amparo', bild: 'tuchfrau', start: 1, ruft: 'Tücher! Schöne Tücher!', masche: ['Ein Tuch ist Rock, Decke, Vorhang und Ausrede. Alles in einem.', 'Fühl mal. Nicht so fest, dann geht die Farbe ab.'],
@@ -79,7 +79,7 @@ const figuren = [
       { id: 'tuch', name: 'Wickeltuch', preis: 350, sagt: 'Damit kommst du in jedes Restaurant. Zweimal gewickelt ist es eine lange Hose, sagt der Kellner. Einmal gewickelt ist es Mut.', gekauft: 'Gewickelt. Es gilt als lange Hose, solange du nicht tief atmest.', wirkung: { gib: { 'strand-tuch': 1 }, trage: 'strand-tuch', laune: 3 } },
       { id: 'handtuch', name: 'Strandhandtuch', preis: 250, sagt: 'Mit Inselkarte. Die Insel stimmt nicht, aber das Meer ist richtig.', gekauft: 'Ein Handtuch mehr. In dieser Anlage ist das Grundbesitz.', wirkung: { gib: { handtuch: 1 }, laune: 1 } }],
     vorweg: [{ wenn: { zustand: 'strand-abgefaerbt' }, einmal: 'tag', sagt: 'Oh. Blaue Beine. Das Tuch war nur für trockene Menschen. Steht aber nicht dran.', wahl: [
-      { text: 'Geld zurück!', dauert: 3, chance: { basis: 0.35, zustand: { 'strand-motiviert': 0.2 } }, gut: { sagt: 'Halb Geld, halb Freundschaft. Hier, 150.', wirkung: { sats: 150, laune: 3 } }, schlecht: { sagt: 'Blau ist die Farbe des Meeres. Andere zahlen extra.', wirkung: { laune: -2 } } },
+      { text: 'Geld zurück!', dauert: 3, chance: { kunst: 'handeln', basis: 0.35, zustand: { 'strand-motiviert': 0.2 } }, gut: { sagt: 'Halb Geld, halb Freundschaft. Hier, 150.', wirkung: { sats: 150, laune: 3 } }, schlecht: { sagt: 'Blau ist die Farbe des Meeres. Andere zahlen extra.', wirkung: { laune: -2 } } },
       { text: 'Steht mir.', sagt: 'Endlich ein Kunde mit Stil.', wirkung: { laune: 2, merke: { freund: '+1' } } }] }] }),
   haendler({ id: 'obstmann', name: 'Ximo', bild: 'obstmann', start: 2, ruft: 'Melone! Coco! Melone!', masche: ['Heute geschnitten. Oder gestern. Auf jeden Fall geschnitten.', 'Vitamine! Der Rest der Anlage hat nur Schirmchen.'],
     liste: [
@@ -107,7 +107,7 @@ const figuren = [
     rede: [
       { wenn: [{ zeit: ['15:00', '17:00'], einmal: 'strand-micha-zu', ...DRAUSSEN }], sagt: 'Es soll hier jemand gebrannte Scheiben verkaufen. Vom Handtuch aus. Wissen Sie etwas?', wahl: [
         { text: 'Der da. Mit dem blauen Handtuch.', sagt: 'Danke. Vorbildlich. Dafür gibt es einen Verzehrgutschein über 300 Sats. Und einen Onkel weniger.', wirkung: { sats: 300, ruf: { personal: 4, familie: -8 }, einmal: 'strand-micha-zu', flag: 'strand-micha-sauer', merkeBei: { [MICHA]: { verpfiffen: '+1' } }, zaehle: 'strand-verpfiffen', tagebuch: 'Den eigenen Onkel verpfiffen. Für 300 Sats. Der Stand ist zu.' } },
-        { text: 'Die sind alle in die andere Richtung.', chance: { basis: 0.55, zustand: { betrunken: -0.2 }, traegt: { sonnenbrille: 0.1 }, ruf: { personal: 0.02 } },
+        { text: 'Die sind alle in die andere Richtung.', chance: { kunst: 'bluff', basis: 0.55, zustand: { betrunken: -0.2 }, traegt: { sonnenbrille: 0.1 }, ruf: { personal: 0.02 } },
           gut: { sagt: 'In die andere Richtung. Natürlich. Los, Kollege.', wirkung: { ruf: { familie: 2 }, ...ALLEN({ freund: '+1' }), merkeBei: { ...ALLEN({ freund: '+1' }).merkeBei, [MICHA]: { gedeckt: '+1' } }, zaehle: 'strand-gedeckt' } },
           schlecht: { sagt: 'Da ist das Meer.', wirkung: { ruf: { personal: -2 } } } },
         { text: 'Ich habe Urlaub.', sagt: 'Den hätten wir auch gern.' }] },

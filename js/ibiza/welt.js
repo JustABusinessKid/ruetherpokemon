@@ -15,6 +15,7 @@ import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, zustandBlatt, heile } from './zustand.js';
 import * as Wege from './wege.js';
 import { RUETHER_BY_ID } from '../data.js';
+import { RUFT } from './redner.js';
 
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
@@ -115,6 +116,43 @@ export function createWelt(env0) {
     const l = und(andere().flatMap(T => T.ids).map(i => nameVon(v.st.units[i]))), n = andere().flatMap(T => T.ids).length;
     vereine(); ui?.hud(hud()); sag(`${l} ${n > 1 ? 'kommen' : 'kommt'} herüber.`, 1800);
   }
+  // „Viktor, komm mal!“ (redner.js): Wer gerufen wird, lässt alles liegen, läuft herüber und stellt sich zu dem, der gerufen hat
+  const wo = wer => { // was er gerade tut und wie weit er weg ist (Meter)
+    const q = v.st.units.find(u => u.id === wer), u = fuehrer(), T = stand(q), A = T.akt && K.REG.aktivitaeten.get(T.akt.id), m = Math.hypot(q.x - u.x, q.y - u.y) * (karteId === 'out' ? 2.5 : 1.2), ort = T.ortName ?? ortName;
+    return { m: Math.max(1, m > 20 ? Math.round(m / 5) * 5 : Math.round(m)), kommt: !!T.reise?.ruf, text: `${A ? `ist beschäftigt: ${A.name}` : T.pose && !stehtAllein(T.pose, q) ? T.pose.art : T.reise || q.path?.length ? 'läuft' : 'steht'}${ort ? ` (${ort})` : ''}` };
+  };
+  function rufe(wer) {
+    const u = v?.st.units.find(q => q.id === wer), T = u && trupps.find(t => t.ids.includes(u.i)), Z = ich, P = T?.pose, drin = P?.wer.includes(u.i);
+    if (!T || T === ich) return auffrischen();
+    if (S().in) return sag('Erst aussteigen, dann kommt jemand dazu.');
+    if (T.reise?.ruf) return sag(`${nameVon(u)} kommt schon.`);
+    if (T.ids.length < 2 || (drin && !T.ids.some(i => i !== u.i && P.wer.includes(i)))) mit(T, brichAb); // er tat es allein: Es ist zu Ende. Sonst bleiben die anderen dabei
+    let M = T;
+    if (T.ids.length > 1) {
+      M = frisch([u.i]); T.ids = T.ids.filter(i => i !== u.i); M.orte = new Set(T.orte); M.ortName = T.ortName; trupps.push(M);
+      if (T.pose && drin) { T.pose.wer = T.pose.wer.map(i => (i === u.i ? -1 : i)); const f = F.naheFrei(G(), T.pose.zurueck.x, T.pose.zurueck.y, 8); u.x = f[0] + 0.5; u.y = f[1] + 0.5; }
+      u.path = []; u.goal = null; u.intent = null;
+    }
+    M.tuer = null; v.sagt?.(u.i, RUFT[wer]?.[0] || 'Ich komme!', 2600); herbei(M, Z, 6); auffrischen();
+  }
+  function herbei(M, Z, n) { // n: so oft läuft er dem noch nach, der inzwischen weitergegangen ist
+    const z = v.st.units[Z.ids[0]], f = F.naheFrei(G(), z.x + 1.2, z.y + 0.6, 6);
+    const da = () => {
+      if (!v || !trupps.includes(M) || !trupps.includes(Z) || M === ich) return; // inzwischen steuert man ihn selbst: Dann entscheidet man selbst
+      const u = v.st.units[M.ids[0]], q = v.st.units[Z.ids[0]];
+      if (n > 0 && Math.hypot(u.x - q.x, u.y - q.y) > 5) return herbei(M, Z, n - 1);
+      Z.ids = [...Z.ids, ...M.ids]; trupps = trupps.filter(t => t !== M); sichtAb = 0;
+      if (Z !== ich) return;
+      v.waehle?.(ich.ids); v.sagt?.(u.i, RUFT[u.id]?.[1] || 'Da bin ich.', 3000); auffrischen(); ui?.hud(hud());
+    };
+    const los = mit(M, () => reiseNach({ at: { x: f[0] + 0.5, y: f[1] + 0.5 }, name: `zu ${nameVon(z)}` }, { dann: () => spaeter.unshift({ ab: echt, fn: da }) }) && (reise.legs.length < 2 || (reiseAus(), false)) && (reise.ruf = true));
+    if (!los) { setzeGruppe(f[0] + 0.5, f[1] + 0.5, M.ids.map(i => v.st.units[i])); da(); } // kein Weg dorthin (oder nur durch ein Haus): Er steht einfach da
+  }
+  function auffrischen() { // dasselbe Blatt noch einmal: Was eben blass war, geht jetzt
+    if (blatt?.art !== 'rede' || !blatt.knoten || !blatt.wahl.length) return;
+    const n = K.frisch(blatt.knoten, kx({ f: blatt.knoten.quelle, ...blatt.extra }));
+    blatt = { ...blatt, wahl: ordne([...n.wahl, ...blatt.wahl.filter(o => o.mission || o.herz)]) }; ui?.blatt(blatt);
+  }
   // Was nur zusammen geht (andere Karte, Boot, Mission, Schlafen): → true = es geht gleich weiter. Hat einer noch etwas vor, fragt ein Blatt, und dann() macht weiter
   function alleMit(dann) {
     const l = andere(), voll = l.filter(tutWas);
@@ -164,7 +202,7 @@ export function createWelt(env0) {
     return (gastR = Leute.regel(L, { sprung, offen: (ort, d) => K.offen(ort, { ...k, l: { ...L, min: Math.max(K.TAG0, Math.min(L.min + d, K.TAG1 - 0.1)) } }), trocken: nassBis < 0 ? null : (L.ms - nassBis) / 1000, innenNass,
       besetzt: { has: p => { const [x, y] = p.split(','); return meine.has(p) || trupps.some(T => (T === ich ? pose : T.pose)?.pl.some(q => q.x === +x && q.y === +y)) || !!(W && F.besetztBei(W, L, hier, [x, y])); } } }));
   }
-  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
+  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), ...(v && trupps.length > 1 && { wo }), gerade: () => trupps.map(T => (T === ich ? { akt, warte, blatt, schub } : T)) /* was jeder Trupp tut (weltlauf/schluss.js) */, env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
     nahe: (tags, r) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r)?.def || null : null; },
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
@@ -637,6 +675,7 @@ export function createWelt(env0) {
     if (o.mission) return missionBlatt(o.mission);
     if (o.herz) { const k = kx({ f: o.fig.def }); K.wirke(o.herz.folge.wirkung, k); fertig(k); return oeffneRede(alsQuelle(o.herz, o.fig), {}, o.fig); }
     if (o.stelle) { zeige(null); return gehZu(o.stelle); }
+    if (o.ruf) return rufe(o.ruf);
     if (o.aus) return sag(o.grund || 'Geht gerade nicht.');
     const k = kx({ f: b.knoten.quelle, ...b.extra }), r = K.waehle(b.knoten, o.i, k);
     fertig(k);
@@ -710,7 +749,7 @@ export function createWelt(env0) {
     const R = reise, leg = R.legs[R.i], T = REISE[R.art], us = wir();
     if (!us.length || R.halt || leg.karte !== karteId) return; // die nächste Karte lädt noch
     const w = F.wegVon(W, leg);
-    R.s = Math.min(w.len, R.s + T.tempo / (hinten ? T.uhr : 1) * ( /* wer nicht gesteuert wird, geht im Schritt: Die Uhr läuft für ihn nicht schneller */ R.art === 'fuss' ? Math.max(0.5, Math.min(1.3, wahr?.tempo ?? 1)) : 1) * dt / 1000); // wer hinkt, hinkt auch hier
+    R.s = Math.min(w.len, R.s + T.tempo / (hinten ? T.uhr : 1) * (R.ruf ? 1.7 : 1) /* wer gerufen wird, beeilt sich */ * ( /* wer nicht gesteuert wird, geht im Schritt: Die Uhr läuft für ihn nicht schneller */ R.art === 'fuss' ? Math.max(0.5, Math.min(1.3, wahr?.tempo ?? 1)) : 1) * dt / 1000); // wer hinkt, hinkt auch hier
     us.forEach((q, i) => { const [x, y] = F.aufWeg(w, Math.max(0, R.s - i * (R.art === 'zug' ? 1.7 : 1.05)) / w.len); q.x = x; q.y = y; q.path = []; q.goal = null; q.intent = null; }); // im Gänsemarsch
     if (R.art === 'zug' && R.s - R.gezeigt > 16) { // der Fahrer erklärt, woran man vorbeikommt; ab dann steht es auf dem Plan
       R.gezeigt = R.s;

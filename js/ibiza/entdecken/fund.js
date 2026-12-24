@@ -198,7 +198,7 @@ const SCHALTER = [
     if (preis) wirke({ sats: -preis }, k);
     return `${ehrlich ? 'Für ehrliche Finder kostenlos' : 'Aufbewahrung 300 Sats'}: ${holeAlle(k, alt).join(', ')}.`;
   } },
-  { text: 'Meine Zimmerkarte ist weg.', wenn: { nicht: { hat: 'zimmerkarte' } }, chance: { basis: 0.55, ruf: { personal: 0.02 } }, gut: { sagt: 'Zimmer 3102? Wurde am Pool gefunden. Unter einer Liege, wie immer.', wirkung: { gib: { zimmerkarte: 1 }, tagebuch: 'Zimmerkarte im Fundbüro abgeholt.' } }, schlecht: { sagt: 'Bei mir liegt sie nicht. Schauen Sie am Pool, unter den Schirmen. Da liegen sie alle.' } },
+  { text: 'Meine Zimmerkarte ist weg.', wenn: { nicht: { hat: 'zimmerkarte' } }, chance: { kunst: 'mitleid', basis: 0.55, ruf: { personal: 0.02 } }, gut: { sagt: 'Zimmer 3102? Wurde am Pool gefunden. Unter einer Liege, wie immer.', wirkung: { gib: { zimmerkarte: 1 }, tagebuch: 'Zimmerkarte im Fundbüro abgeholt.' } }, schlecht: { sagt: 'Bei mir liegt sie nicht. Schauen Sie am Pool, unter den Schirmen. Da liegen sie alle.' } },
   { text: 'Vermerk streichen lassen (400 Sats)', wenn: { flag: { [VERMERK]: 1 } }, kostet: { sats: 400 }, pleite: 'Dafür reichen die Sats nicht.', sagt: 'Bearbeitungsgebühr. Ein Vermerk weniger. Ich habe einen Radiergummi nur für Sie.', wirkung: { flag: { [VERMERK]: '-1' }, ruf: { personal: 1 } } },
   { text: 'Zur Versteigerung', wenn: { ereignis: E('versteigerung') }, tun: { karte: E('versteigerung') } },
   { text: 'Nichts, danke.' }];

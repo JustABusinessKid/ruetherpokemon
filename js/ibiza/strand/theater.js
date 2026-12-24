@@ -158,7 +158,7 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '16:50', ort: 'the-stage', platz: 'tisch', wenn: DRAUSSEN, tut: 'steht am Aufgang' }, { von: '16:50', ort: 'lobby-palace.eingang', tut: 'steht am Aufgang' }, { von: '21:30', weg: true }],
     rede: [{ wenn: { nicht: { einmal: 'strand-backstage' } }, sagt: 'Sie dürfen durch. Aber nichts anfassen. Vor allem nicht das Lichtpult.' },
       { sagt: 'Hinter die Bühne? Nur für Künstler und für Leute, die so aussehen.', wahl: [
-        { text: 'Ich gehöre zur Show.', chance: { basis: 0.2, zustand: { 'strand-rampenlicht': 0.6, 'strand-geschminkt': 0.3, betrunken: -0.15, 'strand-russ': 0.2 }, traegt: { schick: 0.2, 'strand-zylinder': 0.3, 'strand-federboa': 0.3 }, ruf: { personal: 0.02 } },
+        { text: 'Ich gehöre zur Show.', chance: { kunst: 'bluff', basis: 0.2, zustand: { 'strand-rampenlicht': 0.6, 'strand-geschminkt': 0.3, betrunken: -0.15, 'strand-russ': 0.2 }, traegt: { schick: 0.2, 'strand-zylinder': 0.3, 'strand-federboa': 0.3 }, ruf: { personal: 0.02 } },
           gut: { sagt: 'Dann mal los. Garderobe links, Buffet rechts. Das Lichtpult fasst keiner an.', wirkung: { einmal: 'strand-backstage', versetze: { karte: 'out', at: [105, 84] }, tagebuch: 'Hinter die Bühne gekommen. Mit Behauptung.' } },
           schlecht: { sagt: 'Die Show hat sieben Leute. Ich kenne alle sieben.', wirkung: { ruf: { personal: -1 } } } },
         { text: 'Pendeln', wenn: { hat: 'strand-pendel' }, sagt: 'Du bist ganz ruhig. Du siehst keinen Gast. Du siehst einen Künstler. Er nickt langsam.', wirkung: { einmal: 'strand-backstage', versetze: { karte: 'out', at: [105, 84] } } },
@@ -192,10 +192,10 @@ const tanz = [
       wirkung: { ...w, sammle: { [HEFT]: 'strand-p-minidisco' }, zaehle: 'strand-getanzt', einmal: 'strand-minidisco', effekt: { art: 'steigt', was: 'note', n: 5 } } })),
     { text: 'Nur zusehen', dauert: 10, wirkung: { laune: 2 } }] }];
 const konsole = [{ sagt: 'Zwei Controller. Einer klebt. Auf dem Sofa sitzen Kinder, die nie verlieren.', wahl: [
-  { text: 'Gegen die Kinder spielen', dauert: 15, chance: { basis: 0.25, zustand: { betrunken: -0.15, 'strand-motiviert': 0.1 } },
+  { text: 'Gegen die Kinder spielen', dauert: 15, chance: { kunst: 'technik', basis: 0.25, zustand: { betrunken: -0.15, 'strand-motiviert': 0.1 } },
     gut: { sagt: 'Gewonnen. Gegen einen Neunjährigen. Du jubelst trotzdem.', wirkung: { laune: 8, zaehle: 'strand-konsole' } }, schlecht: { sagt: 'Ein Neunjähriger nennt dich Opa. Zu Recht.', wirkung: { laune: -4 } } },
   { text: 'Micha spielen lassen', dauert: 35, wenn: { team: 'micha' }, sagt: 'Micha gewinnt 9 zu 0 und erklärt danach zwanzig Minuten, warum die PS3 besser war. Die Kinder hören zu. Sie haben keine Wahl.', wirkung: { laune: 10, ruf: { familie: 1 }, zaehle: 'strand-konsole' } },
-  { text: 'Gebrannte Scheibe einlegen', kostet: { 'strand-scheibe': 1 }, zeige: 'immer', pleite: 'Du hast keine Scheibe. Am Strand gibt es welche, vom Handtuch.', chance: 0.5,
+  { text: 'Gebrannte Scheibe einlegen', kostet: { 'strand-scheibe': 1 }, zeige: 'immer', pleite: 'Du hast keine Scheibe. Am Strand gibt es welche, vom Handtuch.', chance: { kunst: 'technik', basis: 0.5 },
     gut: { sagt: 'Läuft. Mit fremden Untertiteln und einem Mann, der im Bild hustet, aber läuft.', wirkung: { laune: 14, erholung: 8, dauert: 60, zaehle: 'strand-scheibe-lief' } },
     schlecht: { sagt: 'Disc-Fehler. Die Konsole behält die Scheibe. Das Laufwerk klingt jetzt wie eine Kaffeemühle.', wirkung: { laune: -4, dauert: 5, ruf: { personal: -1 } } } },
   { text: 'Weg hier' }] }];
@@ -227,7 +227,7 @@ const punkte = [
       { sagt: 'Schnittchen, Sekt, ein Schild: „Nur Ensemble“. Heute bist du Ensemble.', wahl: [{ text: 'Zugreifen', dauert: 15, sagt: 'Schnittchen mit Künstlersekt. So schmeckt Applaus.', wirkung: { satt: 30, pegel: 12, laune: 6, einmal: 'strand-kbuffet' } }, { text: 'Lieber nicht' }] }] },
   { id: 'strand-lichtpult', karte: 'out', at: [105, 85], name: 'Lichtpult', zeichen: 'stern', wenn: { nicht: { einmal: 'strand-backstage' } }, rede: [
     { wenn: { ereignis: ['strand-show', 'strand-minidisco'], einmal: 'strand-licht' }, sagt: 'Vierzig Regler, ein großer roter Hebel. Darüber ein Zettel: „NICHT“.', wahl: [
-      { text: 'Den Hebel umlegen', chance: { basis: 0.5, zustand: { betrunken: -0.2 } },
+      { text: 'Den Hebel umlegen', chance: { kunst: 'technik', basis: 0.5, zustand: { betrunken: -0.2 } },
         gut: { sagt: 'Alles wird pink. Die Bühne, die Künstler, die Möwen. Der Saal hält es für Absicht und klatscht.', wirkung: { einmal: 'strand-licht', laune: 10, effekt: [{ art: 'blitzt', farbe: '#F28FB0', ms: 900 }, { ...PODIUM, art: 'jubelt', r: 14 }], zaehle: 'strand-licht' } },
         schlecht: { sagt: 'Es wird dunkel. Ganz. Auf der Bühne fällt etwas um, das teuer klingt. Der Ordner kennt den Weg hierher.', wirkung: { einmal: 'strand-licht', laune: -4, ruf: { personal: -3 }, effekt: { art: 'blende', ms: 2200 }, ton: 'knall', versetze: 'gavina', zaehle: 'strand-licht', tagebuch: 'Im Theater das Licht ausgemacht. Für alle.' } } },
       { text: 'Finger weg' }] },

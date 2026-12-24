@@ -3,6 +3,7 @@
 // Urlaubszustand, Tasche, Kleidung, Bändchen, Sammlungen, Tagebuch, Gespräche, Orte, Karten, Nebenbei-Aktivitäten, Missionsbuchung.
 // Zeit und Wetter: uhr.js. Figuren: figuren.js. Laufzeit über der Quest-Ansicht: welt.js. Oberfläche: ui.js.
 // Anleitung für Pakete: docs/ibiza-welt.md. Pakete fassen diese Datei nie an.
+import { redner, vorher, nachher, gruss, ruflinie, mitBesserem } from './redner.js';
 
 // ---------- Zeit-Grundlagen (die Uhr selbst steht in uhr.js) ----------
 export const TAG0 = 330, TAG1 = 1470;      // ein Urlaubstag läuft von 05:30 bis 00:30 (Minuten seit Mitternacht; nach Mitternacht 24:xx)
@@ -584,8 +585,10 @@ const wort = (t, k, salz = 0) => { const v = typeof t === 'function' ? t(k) : t;
 const kannZahlen = (c, k) => !c || Object.entries(c).every(([d, n]) => (d === 'sats' ? (k.env?.sats?.get?.() ?? 0) >= n : hat(k.s, d) >= n));
 const zahle = (c, k) => { for (const [d, n] of Object.entries(c || {})) { if (d === 'sats') { k.env?.sats?.take?.(n); k.meld.push({ art: 'sats', text: `−${n} Sats` }); } else nimm(k.s, d, n); } };
 // Chance 0..1: Zahl oder { basis, wert: { pegel: -0.004 }, zustand: { betrunken: -0.2 }, traegt: { '<ding|tag>': 0.2 }, ruf: { personal: 0.02 }, hat: { ding: 0.1 } }
+// kunst: 'handeln' | 'bluff' | 'mitleid' | 'ausdauer' | 'technik' = es redet, wer es von den Anwesenden am besten kann (redner.js); das Blatt sagt vorher, wer, und nachher, warum
 export function chance(c, k) {
   if (typeof c === 'number') return clamp(c);
+  if (c.kunst && k.team?.length) return redner(c, k).p;
   let p = c.basis ?? 0.5;
   for (const [g, f] of Object.entries(c.wert || {})) p += (k.s.werte[g] || 0) * f;
   for (const [z, f] of Object.entries(c.zustand || {})) if (aktivVon(k.s).includes(z)) p += f;
@@ -595,17 +598,21 @@ export function chance(c, k) {
   return clamp(p, c.min ?? 0.02, c.max ?? 0.98);
 }
 function knoten(quelle, e, k, sagt = null) {
-  return { quelle, e, sagt: sagt ?? wort(e.sagt, k), wahl: (e.wahl || []).map((o, i) => {
-    const ok = gilt(o.wenn, k), zahlbar = kannZahlen(o.kostet, k);
-    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? o.sperre || '' : !zahlbar ? o.pleite || 'Das hast du nicht.' : '' } : null;
-  }).filter(Boolean) };
+  let fern = false; // höchstens eine blasse Zeile je Blatt, die einen Abwesenden ruft (redner.js)
+  return { quelle, e, sagt: sagt ?? wort(e.sagt, k), wahl: mitBesserem(e, (e.wahl || []).map((o, i) => {
+    const ok = gilt(o.wenn, k), zahlbar = kannZahlen(o.kostet, k), ruf = !ok && !fern && ruflinie(o, k, () => wort(o.text, k, i + 1));
+    if (ruf) { fern = true; return ruf; }
+    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? o.sperre || '' : !zahlbar ? o.pleite || 'Das hast du nicht.' : '', ...(ok && o.chance?.kunst && { klein: vorher(o.chance, k) }) } : null;
+  }).filter(Boolean), k) };
 }
+export const frisch = (n, k) => { k.f = n.quelle; return knoten(n.quelle, n.e, k, n.sagt); }; // dasselbe Blatt noch einmal, ohne Folgen: Es ist jemand dazugekommen
 export function rede(quelle, k, ab = null) {
   k.f = quelle;
   const key = e => `r:${quelle.id}:${e.id ?? quelle.rede.indexOf(e)}`;
   const e = ab ? quelle.rede.find(x => x.id === ab) : quelle.rede.find(x => !x.nur && gilt(x.wenn, k) && (!x.einmal || (x.einmal === 'immer' ? k.s.einmal[key(x)] == null : k.s.einmal[key(x)] !== k.l.tag)));
   if (!e) return null;
   const n = knoten(quelle, e, k); // erst der Text (er darf sich auf das Gedächtnis vor diesem Gespräch beziehen), dann die Folgen
+  if (!ab) n.sagt = [gruss(k), n.sagt].filter(Boolean).join(' ');
   if (e.einmal) k.s.einmal[key(e)] = e.einmal === 'immer' ? IMMER : k.l.tag;
   if (!ab && quelle.id && !quelle.ohneMerk) { const m = (k.s.merk[quelle.id] ||= {}); m.n = (m.n || 0) + 1; m.tag = k.l.tag; }
   wirke(e.wirkung, k);
@@ -617,11 +624,11 @@ export function waehle(n, i, k) {
   const o = n.e.wahl?.[i];
   if (!o || !gilt(o.wenn, k) || !kannZahlen(o.kostet, k)) return { ok: false, sagt: o?.sperre || '', weiter: n, tun: null };
   zahle(o.kostet, k);
-  let z = o, gut = null;
-  if (o.chance != null) { gut = k.rng() < chance(o.chance, k); z = { ...(gut ? o.gut : o.schlecht) }; wirke(o.wirkung, k); }
+  let z = o, gut = null, warum = '';
+  if (o.chance != null) { const R = redner(o.chance, k); gut = k.rng() < (R ? R.p : chance(o.chance, k)); warum = nachher(o.chance, k, R, gut); z = { ...(gut ? o.gut : o.schlecht) }; wirke(o.wirkung, k); }
   wirke(z.wirkung, k);
   if (o.dauert) wirke({ dauert: o.dauert }, k);
-  const sagt = wort(z.sagt, k, 50 + i), ziel = z.weiter ? rede(n.quelle, k, z.weiter) : null;
+  const sagt = [wort(z.sagt, k, 50 + i), warum].filter(Boolean).join(' '), ziel = z.weiter ? rede(n.quelle, k, z.weiter) : null;
   return { ok: true, gut, sagt, weiter: ziel, tun: z.tun || null };
 }
 
