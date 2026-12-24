@@ -8,6 +8,7 @@
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt } from './kern.js';
 import { weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
+import { windVon } from './wind.js';
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
 const EPOCHE = Date.UTC(2026, 0, 1, 4, 0); // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 15 Urlaubstage je echtem Tag)
@@ -158,7 +159,8 @@ export function ausfaelle(l) {
 // echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
 let gesternFach = { tag: null, stand: -1, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
-  const L = { ...uhr(ms + vor), wetter: wetter(real), thema: null, ereignisse: [], gestern: null, vor: vor + versatz };
+  const L = { ...uhr(ms + vor), wetter: wetter(real), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz };
+  L.wind = windVon(L.tag, L.min, L.wetter);
   if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand) gesternFach = { tag: L.tag, stand: REG.stand, ids: gesternAm(L.tag) };
   L.gestern = gesternFach.ids;
   const T = REG.themen[WT[L.wt]];

@@ -207,12 +207,13 @@ const merkVon = (k, key) => { const [a, b] = key.includes('.') ? key.split('.') 
 // ---------- Bedingungen ----------
 // Eine Bedingung ist ein Objekt; alle genannten Schlüssel müssen gelten. Liste = alle. Funktion (k) → bool ist der Notbehelf.
 // Schlüssel der Welt (auch in Tagesabläufen erlaubt): zeit, tag, phase, wetter, thema, ereignis, gestern, nicht, alle, eins.
-export const WELT_SCHLUESSEL = ['zeit', 'tag', 'phase', 'wetter', 'thema', 'ereignis', 'gestern', 'nicht', 'alle', 'eins'];
+export const WELT_SCHLUESSEL = ['zeit', 'tag', 'phase', 'wetter', 'wind', 'thema', 'ereignis', 'gestern', 'nicht', 'alle', 'eins'];
 const PRUEFER = {
   zeit: (v, k) => inZeit(k.l.min, v),
   tag: (v, k) => arr(v).includes(WT[k.l.wt]),
   phase: (v, k) => arr(v).includes(k.l.phase),
   wetter: (v, k) => arr(v).some(w => k.l.wetter?.[w]),
+  wind: (v, k) => passt(k.l.wind?.st, v),                      // 0 still, 1 leicht, 2 windig, 3 stürmisch: wind: 2 = mindestens windig, wind: { bis: 1 }
   thema: (v, k) => (v === true ? !!k.l.thema : arr(v).includes(k.l.thema)),
   ereignis: (v, k) => (v === true ? k.l.ereignisse.length > 0 : arr(v).some(e => k.l.ereignisse.includes(e))),
   gestern: (v, k) => arr(v).some(e => k.l.gestern?.includes(e)), // Ereignis oder Themenabend stand gestern auf dem Programm (uhr.js; für beide Spieler gleich, auch wer nicht dabei war)

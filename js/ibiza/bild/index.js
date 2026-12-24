@@ -1,0 +1,17 @@
+// Ibiza-Welt: Bildschichten. Jede Schicht zeichnet einen Teil der lebendigen Kulisse über die gebackene Karte und liegt in einer eigenen Datei.
+// Eine Schicht ist { id, karten: ['out'] (sonst alle), takt?(c, dt), boden?(g, c), figuren?(g, c), kronen?(g, c), licht?(c) → [[x, y, r, [r, g, b] 0..1, Stärke 0..1], …] }
+//   boden = unter den Figuren · figuren = über den Statisten, unter der Gruppe · kronen = über Baumkronen und Schirmen, unter Zeichen und Sprechblasen
+// c = { L (Lage, mit L.wind), t (Bildzeit ms), echt (ms), view: { x0, y0, x1, y1 } Felder, TILE, US, karte, s (Spielstand), hell (licht.js lichtFuer), u (gesteuerter Rüther),
+//       v (Ansicht), W (Figuren), ORTE, kx() (Kontext für K.gilt und K.wirke), effekt(e), sag(text, ms), blase({ x, y } in Feldern, text) }
+// Regeln: nur kleine fillRect im Ausschnitt view, kein großes drawImage, nichts je Bild neu anlegen, was auch einmal je Sekunde reicht. Alles, was beide
+// Spieler sehen, kommt aus Tag, Uhr und rnd(). Ohne Bilder und ohne Ansicht (Tests) darf keine Schicht werfen.
+import garten from './garten.js';
+import schirme from './schirme.js';
+import strasse from './strasse.js';
+import sport from './sport.js';
+import fassaden from './fassaden.js';
+import luft from './luft.js';
+
+export const SCHICHTEN = [garten, strasse, sport, schirme, fassaden, luft];
+export function schichten(was, karte, g, c) { for (const x of SCHICHTEN) if (x[was] && (!x.karten || x.karten.includes(karte))) x[was](g, c); }
+export const schichtLicht = (karte, c) => SCHICHTEN.flatMap(x => (x.licht && (!x.karten || x.karten.includes(karte)) ? x.licht(c) || [] : []));

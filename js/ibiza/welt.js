@@ -8,6 +8,7 @@ import * as K from './kern.js';
 import * as Leute from './leute.js';
 import { malSpur } from '../quest/spur.js';
 import { lichtFuer, createLicht } from './licht.js';
+import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
 import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
@@ -1002,6 +1003,7 @@ export function createWelt(env0) {
     if (echt >= umAb) { umSchritt(echt - umAb + 250); umAb = echt + 250; }
     if (geholt.length) geholt = geholt.filter(x => { if (echt < x.bis || x.fig === gehalten || trupps.some(T => T !== ich && T.gehalten === x.fig)) return true; if (W) F.lasse(W, x.fig, L); return false; });
     fx = fx.filter(e => echt - e.t0 < e.ms); blasen = blasen.filter(b => b.bis > echt);
+    if (v) { const c = bildC(bildRect || { x0: 0, y0: 0, x1: 0, y1: 0 }, echt); for (const x of SCHICHTEN) if (x.takt && (!x.karten || x.karten.includes(karteId))) x.takt(c, dt); }
     if (v && echt >= spruchAb) { // ein eigener Rüther sagt, wie es ihm geht
       spruchAb = echt + 45_000 + rng() * 40_000;
       const sp = (!blatt || unterwegs() || (akt?.bis && blatt.art === 'akt')) && K.spruch(s, kx());
@@ -1198,9 +1200,12 @@ export function createWelt(env0) {
     R(INK, -21, -4, 42, 26); R(c, -19, -2, 38, 18); R('#FFFFFF', -19, 6, 38, 3); for (const a of [-16, 6]) { R(INK, a, 16, 10, 9); R('#9AA0A6', a + 3, 19, 4, 3); }
     if (!i) { R(INK, 12, -16, 8, 14); R('#F2C94C', 14, -14, 4, 4); }
   }
+  // Was eine Bildschicht (js/ibiza/bild) wissen muss
+  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), u: fuehrer(), v, W, ORTE, kx, effekt, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
+      schichten('boden', karteId, g, bildC(view, t));
       if (!reise) maleWegweiser(g, TILE, t); // unter allen Figuren, nie auf einem Gesicht
       if (bildRect && (Math.abs(bildRect.x0 - view.x0) > 5 || Math.abs(bildRect.y0 - view.y0) > 5 || Math.abs(bildRect.x1 - view.x1) > 5)) sichtAb = Math.min(sichtAb, echt); // die Kamera ist weitergezogen
       if (!bildRect || sichtAb <= echt) bildRect = { x0: view.x0, y0: view.y0, x1: view.x1, y1: view.y1 };
@@ -1235,6 +1240,7 @@ export function createWelt(env0) {
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName)) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
       }
+      schichten('figuren', karteId, g, bildC(view, t));
       // die Gruppe selbst: Fahrzeug unter ihr, Körper zur Haltung (das echte Gesicht zeichnet die Ansicht darüber)
       for (const q of v.st.units) { const T = stand(q); if (T.reise?.art === 'zug') { const p = v.upos(q); maleZug(g, p.x * TILE, p.y * TILE + 8, T.ids.indexOf(q.i)); } }
       const Fz = s.in && K.REG.fahrzeuge.get(s.in);
@@ -1261,6 +1267,7 @@ export function createWelt(env0) {
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
       const u = fuehrer(), api = { img: v.img, faceFrame: v.faceFrame }, hell = lichtJetzt();
       Licht?.punkte(g, hell, view, v.zoom, t);
+      schichten('kronen', karteId, g, bildC(view, t));
       // Kronen und Schirme um die Gruppe werden durchscheinend: Wer darunter sitzt, ist noch einmal halb zu sehen (nur nicht über den echten Gesichtern der Gruppe)
       if (karteId === 'out' && u) { dachLaden(); let n = 0; g.globalAlpha = 0.55 * (1 - 0.55 * hell.dunkel); /* liegt über der Nacht */ for (const o of gezeigt) if (Math.hypot(o.p.x - u.x, o.p.y - u.y) < DURCH && unterDach(o.p) && v.st.units.every(q => { const z = v.upos(q); return Math.abs(z.x - o.p.x) > 1.05 || o.p.y - z.y > 1.7 || z.y - o.p.y > 1; }) && n++ < 36) F.male(g, o.fig, o.p, o.p.x * TILE, o.p.y * TILE + 12, t, api, US); g.globalAlpha = 1; }
       if (echt >= zeichenAb) { zeichenAb = echt + 300; zeichenL = Zei.platziere(Zei.auswahl(punkteJetzt(), u, kx()), v.st.units.map(q => v.upos(q))); }
@@ -1287,6 +1294,7 @@ export function createWelt(env0) {
   function licht(vw, vh, t) {
     const l = lichtJetzt(), extra = v.st.units.map(q => { const p = v.upos(q); return [p.x, p.y, 4.2, [1, 0.92, 0.78], 0.34]; }); // um die Gruppe bleibt es heller
     if (l.dunkel > 0) {
+      extra.push(...schichtLicht(karteId, bildC(bildRect || { x0: 0, y0: 0, x1: 0, y1: 0 }, t)));
       for (const { fig, p } of gezeigt) if (fig.def.gesicht || fig.def.zeigName) extra.push([p.x, p.y, 2.2, [1, 0.92, 0.78], 0.5]); // echte Gesichter erkennt man auch nachts
       const B = karteId === 'out' && l.lampen > 0 && L.ereignisse.some(id => /show/.test(id) && Wege.ortVon(id, L) === 'the-stage') && ORTE['the-stage']?.spots?.buehne; // Scheinwerfer wechseln die Farbe, solange auf der Bühne etwas läuft
       for (const [i, q] of (B || []).entries()) extra.push([q[0] + Math.sin(t / 900 + i * 2) * 2, q[1] + 1, 5, [[1, 0.35, 0.5], [0.4, 0.6, 1], [1, 0.85, 0.35], [0.5, 1, 0.6]][(Math.floor(t / 1600) + i) % 4], 0.8]);
