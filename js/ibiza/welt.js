@@ -158,7 +158,7 @@ export function createWelt(env0) {
     if (teilt && S().einmal['trupp-allein'] == null) { S().einmal['trupp-allein'] = L.tag; sag(`${nameVon(v.st.units[i])} geht jetzt allein los. „Alle“ holt euch wieder zusammen.`, 3600); }
     if (ich.tuer) { const f = ich.tuer; ich.tuer = null; f(); }
   }
-  // >>> entdecken/rezeption.js: Wer allein in einer verbotenen Ecke auffiel, sitzt an der Rezeption, bis man ihn holt. Der Spielstand sagt, wer das ist; hier
+  // >>> ibiza:entdecken (rezeption.js): Wer allein in einer verbotenen Ecke auffiel, sitzt an der Rezeption, bis man ihn holt. Der Spielstand sagt, wer das ist; hier
   // wird daraus ein eigener Trupp (fort): nicht zu steuern und nur in der Lobby zu sehen, auf allen anderen Karten steht er außerhalb des Bilds
   function fortNeu(geholt = false) {
     if (!v) return;
@@ -190,7 +190,7 @@ export function createWelt(env0) {
     if ((T.da = nah)) oeffneRede(Rez.abholung(fortWer(), namen(T), () => { Rez.entlasse(S()); fortNeu(true); }));
   }
   // <<<
-  // >>> entdecken/aufhalten.js: Festquatschen. Einer redet, die Figur bleibt stehen und schaut nur ihn an (akt.fig), bis die Aktivität vorbei ist. War er mit
+  // >>> ibiza:entdecken (aufhalten.js): Festquatschen. Einer redet, die Figur bleibt stehen und schaut nur ihn an (akt.fig), bis die Aktivität vorbei ist. War er mit
   // anderen unterwegs, steuert man danach sie
   function haltAuf({ haelt, aktivitaet }, f) {
     const fig = W && F.figur(W, f?.id), i = v?.st.units.findIndex(u => u.id === haelt) ?? -1;
