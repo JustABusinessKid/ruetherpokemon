@@ -67,7 +67,7 @@ test('Punkt 2: wer mit den Engländern befreundet ist, wird gedeckt, und morgen 
   T.welt.tun({ wirkung: { schlafe: true } }); for (let i = 0; i < 18; i++) T.vor(10); T.welt.takt(1100);
   assert.ok(!S(T).flags['gaeste-liege-deal'] && tuecher(0, 3).every(k => S(T).einmal[k] === T.welt.lage.tag) && S(T).buch.some(b => /Wort gehalten/.test(b.text)));
   const da = F.ablagen(T.welt.figuren, T.welt.lage, 'out').filter(a => a.fig.def.id === E);
-  assert.ok(da.length === 24 && da.filter(a => S(T).einmal[`ab:${a.id}`] !== T.welt.lage.tag).length === 21, 'drei Handtücher liegen heute nicht da');
+  assert.ok(da.length === 24 && da.filter(a => S(T).einmal[`ab:${a.id}`] !== T.welt.lage.tag).length <= 21, 'mindestens drei Handtücher liegen heute nicht da (dazu fehlen die der Langschläfer, bild/fassaden.js)');
   for (const a of da.filter(x => S(T).einmal[`ab:${x.id}`] === T.welt.lage.tag)) assert.ok(!T.welt.kontext().besetzt('pool-palace', 'liege', a.E.pi), 'diese Liegen sind für die Gruppe frei');
 });
 

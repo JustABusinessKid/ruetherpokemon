@@ -40,6 +40,7 @@ const dinge = {
   'familie-rechnung': { name: 'Christians Bierdeckel', text: 'Eine Rechnung, unten steht etwas mit minus. Für Moshe.', stapel: 1, bild: b('rechnung') },
   'familie-butter': { name: 'Butter vom Buffet', text: 'Zwölf Gramm mal acht. Sie wird weich.', stapel: 1, bild: b('butter') },
   'familie-butterkaffee': { name: 'Kaffee mit Butter', text: 'Von Stefan. Oben schwimmt etwas.', stapel: 3, bild: b('butterkaffee'), benutzen: { wirkung: [{ wirkung: { kater: -25, satt: 15, pegel: -10, erholung: 4, dauert: 10 } }, { wenn: { zustand: 'pappsatt' }, wirkung: { zustand: { 'familie-flau': 40 } } }, { wirkung: { zustand: { 'familie-wach': 90 } } }], sagt: 'Fettig. Heiß. Du bist wach. Sehr wach.' } },
+  'familie-klammer': { name: 'Krämers Handtuchklammer', text: 'Edelstahl, nummeriert. Damit weht kein Handtuch weg, auch nicht bei Sturm.', stapel: 4, bild: b('klammer') },
   'familie-stirnband': { name: 'Stefans Stirnband', text: 'Rot. Verliehen für drei Tage Training am Stück.', stapel: 1, bild: b('stirnband'), platz: 'kopf', zeichne: { bild: b('stirnband-an') } },
 };
 

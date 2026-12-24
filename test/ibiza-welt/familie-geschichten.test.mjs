@@ -178,7 +178,7 @@ test('Maita: vier Handtücher bewachen; eins eingesteckt, dann zählt sie nach; 
 test('Jörg: der Zimmerpreis in drei Akten, das Internet weiß es besser; die Reiseapotheke wirkt', () => {
   const T = spiel({ zeit: '13:30', x: 60, y: 100 }); T.sprich('joerg'); assert.match(T.wahl(/normalerweise/), /480/); T.wahl(/310/); assert.match(T.wahl(/insgesamt/), /2\.380/); T.wahl(/Wahnsinn/); assert.ok(T.album('preis') && T.s().ruf.kraemer === 3);
   T.nacht('13:30'); T.sprich('joerg'); T.wahl(/normalerweise/); T.wahl(/310/); T.wahl(/insgesamt/); assert.match(T.wahl(/89 Euro/), /an die Rezeption/); assert.match(T.sprich('joerg'), /Blick auf den Parkplatz/);
-  T.sprich('joerg'); T.wahl(/Apotheke/); assert.equal(T.welt.blatt.art, 'karte'); assert.equal(T.welt.blatt.posten.length, 4); T.welt.stelle({ werte: { sonne: 80, kater: 50, erholung: 40 } });
+  T.sprich('joerg'); T.wahl(/Apotheke/); assert.equal(T.welt.blatt.art, 'karte'); assert.equal(T.welt.blatt.posten.length, 5); T.welt.stelle({ werte: { sonne: 80, kater: 50, erholung: 40 } });
   T.s().ruf.kraemer = 9; T.welt.oeffneKarte('familie-reiseapotheke');
   for (const [p, g, d] of [['familie-p-aftersun', 'sonne', -1], ['familie-p-kur', 'erholung', 1], ['familie-p-tropfen', 'laune', 1], ['familie-p-brause', null, 0]]) { const v = { ...T.s().werte }; T.welt.bestelle(p); T.welt.takt(40_000); if (g) assert.ok(Math.sign(T.s().werte[g] - v[g]) === d, p); }
   assert.equal(T.hat('familie-brause'), 1); T.welt.zu(); const k0 = T.s().werte.kater; T.welt.benutze('familie-brause'); assert.ok(T.s().werte.kater <= Math.max(0, k0 - 29));
