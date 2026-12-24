@@ -4,11 +4,11 @@
 import { BILD } from './bau.js';
 
 export const groessen = {
-  'gastro-zucker': { name: 'Zucker', h: -26, morgen: 0 },
-  'gastro-koffein': { name: 'Koffein', h: -13, morgen: 0 },
-  'gastro-mut': { name: 'Mut', h: -16, morgen: 0, plus: [{ wenn: { zustand: 'verkatert' }, mal: 0.5 }] },
-  'gastro-schaerfe': { name: 'Schärfe', h: -45, morgen: 0 },
-  'gastro-saeure': { name: 'Säure', h: -11, morgen: 0, plus: [{ wenn: { wert: { satt: 85 } }, mal: 1.4 }] },
+  'gastro-zucker': { leib: true, name: 'Zucker', h: -26, morgen: 0 },
+  'gastro-koffein': { leib: true, name: 'Koffein', h: -13, morgen: 0 },
+  'gastro-mut': { leib: true, name: 'Mut', h: -16, morgen: 0, plus: [{ wenn: { zustand: 'verkatert' }, mal: 0.5 }] },
+  'gastro-schaerfe': { leib: true, name: 'Schärfe', h: -45, morgen: 0 },
+  'gastro-saeure': { leib: true, name: 'Säure', h: -11, morgen: 0, plus: [{ wenn: { wert: { satt: 85 } }, mal: 1.4 }] },
 };
 
 export const zustaende = {
@@ -41,7 +41,7 @@ export const zustaende = {
     sprueche: { alle: ['Tragt mich.', 'Ich leg mich nur kurz neben das Buffet.'], hildegard: ['Aufessen war richtig. Trotzdem.'], viktor: ['Ich hab noch M&Ms. Aber jetzt nicht.'] } },
   'gastro-vitamin': { name: 'Vitaminschub', art: 'gut', wirkt: { kater: -14, erholung: 3 }, mal: { sonne: 0.85 }, fund: 1.15 },
   'gastro-bierdusche': { name: 'Riecht nach Bier', art: 'schlecht', wirkt: { laune: -1 }, tagebuch: 'Bierdusche abbekommen.', sprueche: { viktor: ['Bier ist kein Wasser. Das zählt nicht.'], hildegard: ['Du riechst wie dein Onkel.'], alle: ['Das Hemd klebt.'] } },
-  'gastro-gemerkt': { name: 'Vorgemerkt', art: 'schlecht', warte: 1.6, tagebuch: 'Der Kellner hat sich das Gesicht gemerkt.' },
+  'gastro-gemerkt': { gruppe: true, name: 'Vorgemerkt', art: 'schlecht', warte: 1.6, tagebuch: 'Der Kellner hat sich das Gesicht gemerkt.' },
   'gastro-menue': { name: 'Drei Gänge', art: 'gut', wirkt: { erholung: 8, laune: 4 }, mal: { pegel: 0.75 }, tempo: 0.9, sprueche: { alle: ['Ein Espresso noch. Und dann nie wieder etwas.'] } },
   'gastro-frisch': { name: 'Erste Wahl', art: 'gut', mal: { satt: 1.15 }, wirkt: { laune: 3 } },
   'gastro-zen': { name: 'Tiefenentspannt', art: 'gut', wirkt: { erholung: 6 }, warte: 0.85, tempo: 0.95, sicht: { saett: 1.08 }, sprueche: { alle: ['Ich atme in den Bauch. Der Bauch atmet zurück.'] } },
@@ -112,7 +112,7 @@ export const dinge = {
   'gastro-becher': { name: 'Becher zum Mitnehmen', text: 'Plastik. Hält bis zur Liege.', stapel: 3, bild: `${B}g-becher`, benutzen: { wirkung: { pegel: 16, laune: 3, sonne: -2, zaehle: 'gastro-drink', dauert: 10 }, sagt: 'Lauwarm. Trotzdem gut.' } },
   'gastro-eis': { name: 'Eis in der Waffel', text: 'Tropft schon.', stapel: 2, bild: `${B}e-eis`, benutzen: { wirkung: { satt: 6, 'gastro-zucker': 16, laune: 5, zustand: { 'gastro-kuehl': 30 }, dauert: 5 }, sagt: 'Kalt. Süß. Weg.' } },
   'gastro-doggybag': { name: 'Eingepackte Reste', text: 'Aus dem Il Palazzo. In Alufolie, als Schwan gefaltet.', stapel: 2, bild: `${B}d-doggybag`, benutzen: { wirkung: { satt: 24, 'gastro-saeure': 8, dauert: 15 }, sagt: 'Kalt schmeckt es ehrlicher.' } },
-  'gastro-leihhose': { name: 'Leihhose', text: 'Größe 58. Für alle. Mit Gummizug und Geschichte.', platz: 'beine', tags: ['lange-hose'], stapel: 1, bild: `${B}d-leihhose`, zeichne: { form: 'hose', farbe: '#8A6A3E' } },
+  'gastro-leihhose': { name: 'Leihhose', text: 'Größe 58. Für alle. Mit Gummizug und Geschichte.', platz: 'beine', tags: ['lange-hose'], stapel: 8, bild: `${B}d-leihhose`, zeichne: { form: 'hose', farbe: '#8A6A3E' } },
   'gastro-schirmchen': { name: 'Cocktailschirmchen', text: 'Hinterm Ohr getragen. Für Fortgeschrittene.', platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.9 }, stapel: 1, bild: `${B}d-schirmchen-icon`, zeichne: { bild: `${B}d-schirmchen` } },
   'gastro-bastelband': { name: 'Goldbändchen, gebastelt', text: 'Goldpapier, Kleber, Glitzer. Aus zwei Metern echt.', stapel: 1, bild: `${B}d-bastelband` },
   'gastro-tippzettel': { name: 'Tippzettel', text: 'Einsatz 300 Sats. Wert: zeigt sich nach dem Abpfiff.', stapel: 1, bild: `${B}d-tippzettel` },

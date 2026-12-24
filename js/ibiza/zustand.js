@@ -1,6 +1,6 @@
 // Ibiza-Welt: Was ist mit uns los? Zu jedem Zustand ein bis zwei Sätze: was los ist, wodurch, was hilft (Antippen der Zustände oben links), dazu
 // die Reihenfolge (das Wichtigste zuerst) und das Zeichen, das beim Wechsel über der Gruppe aufsteigt. Ohne DOM.
-import { REG, aktivVon } from './kern.js';
+import { REG, aktivVon, beende } from './kern.js';
 
 const T = {
   // Grundpaket
@@ -197,7 +197,7 @@ export const HEILT = {
   trinkgeld: ['gastro-gemerkt', 'zimmer-querulant'],
   apotheke: ['familie-flau', 'strand-magen', 'weltlauf-grummeln', 'weltlauf-gestochen'],
 };
-export const heile = (s, anlass) => (HEILT[anlass] || []).filter(id => s.zust[id] && delete s.zust[id]);
+export const heile = (k, anlass) => (HEILT[anlass] || []).filter(id => k.s.zust[id] && (beende(k, id), true)); // nur bei denen, die duschen, liegen, baden
 const NAMEN = { satt: 'satt', pegel: 'Pegel', sonne: 'Sonne', erholung: 'Erholung', laune: 'Laune', nass: 'Nässe', kater: 'Kater' };
 export const erklaert = id => {
   if (T[id]) return T[id];
@@ -221,7 +221,7 @@ export const sortiert = s => [...aktivVon(s)].sort((a, b) => rang(b) - rang(a));
 // Modell für das Blatt „Wie geht es uns?“
 export const zustandBlatt = s => sortiert(s).map(id => ({ id, name: REG.zustaende.get(id).name, art: REG.zustaende.get(id).art || '', text: erklaert(id) }));
 // Der kurze Hinweis beim Beginn: Name und der erste Satz
-export const hinweis = id => { const t = erklaert(id), n = REG.zustaende.get(id)?.name || ''; return `${n}: ${t.split(/(?<=[.!?]) /)[0]}`; };
+export const hinweis = (id, nur = '') => { const t = erklaert(id), n = REG.zustaende.get(id)?.name || ''; return `${n}${nur && ` (${nur})`}: ${t.split(/(?<=[.!?]) /)[0]}`; };
 // Was dabei über der Gruppe aufsteigt (Ding-Form oder Zeichen aus welt.js)
 const BILD = { hungrig: 'teller', angeheitert: 'glas', betrunken: 'krug', voll: 'krug', verkatert: 'z', urlaubsreif: 'z', erholt: 'z', gutdrauf: 'herz', mies: 'rauch' };
 export const zeichenVon = id => BILD[id] || (REG.zustaende.get(id)?.art === 'schlecht' ? 'rauch' : 'stern');

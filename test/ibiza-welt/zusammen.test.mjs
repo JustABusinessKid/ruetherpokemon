@@ -6,7 +6,7 @@ import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { stelle, setWetter, lage, tagesplan } from '../../js/ibiza/uhr.js';
 import { bei, THEMEN } from './zusammen-hilfe.mjs';
-import { KARTEN, fakeG } from './hilfe.mjs';
+import { KARTEN, fakeG, kleide } from './hilfe.mjs';
 
 const { REG, ORTE, WT } = K;
 const T0 = Date.UTC(2027, 7, 3, 9, 0), W = F.baue(KARTEN, ORTE);
@@ -128,11 +128,11 @@ test('Regen am Abend: Die Show gehört auf die Bühne der Lobby, Rico moderiert 
   assert.equal(wo('weltlauf-rico', um('21:40', 'di', 'regen')).e.ort, 'lobby-palace.buehne');
 });
 test('Themenabend von weltlauf: Schokobrunnen und Stempel „La Sal, Themenabend“ gehen an jedem Abend', () => {
-  for (const th of THEMEN) { const T = bei('la-sal', { zeit: '19:00', tag: th.tag }); assert.equal(T.welt.lage.thema, th.id); K.gib(T.s, 'zimmer-hose'); K.trage(T.s, 'zimmer-hose'); K.gib(T.s, 'gastro-teller'); T.welt.takt(16); T.welt.oeffneKarte([...REG.karten.values()].find(q => q.posten.some(p => p.id === 'gastro-schokobrunnen')).id); T.welt.bestelle('gastro-schokobrunnen'); T.sek(31); T.welt.zu(); T.welt.starteAkt('gastro-essen-la-sal'); T.sek(12); assert.ok(T.s.alben['gastro-buffet']?.['gastro-pass-la-sal-thema'] != null, th.id); }
+  for (const th of THEMEN) { const T = bei('la-sal', { zeit: '19:00', tag: th.tag }); assert.equal(T.welt.lage.thema, th.id); kleide(T, 'zimmer-hose'); K.gib(T.s, 'gastro-teller'); T.welt.takt(16); T.welt.oeffneKarte([...REG.karten.values()].find(q => q.posten.some(p => p.id === 'gastro-schokobrunnen')).id); T.welt.bestelle('gastro-schokobrunnen'); T.sek(31); T.welt.zu(); T.welt.starteAkt('gastro-essen-la-sal'); T.sek(12); assert.ok(T.s.alben['gastro-buffet']?.['gastro-pass-la-sal-thema'] != null, th.id); }
 });
 test('Dresscode mit echter Kleidung: Die Hose aus dem Shop öffnet Il Palazzo, First bleibt ohne Gold zu', () => {
   const T = bei('shop.kasse', { zeit: '19:30', tag: 'di', sats: 20_000 }), z = () => K.zugang('dona-palazzo.il-palazzo-saal', T.welt.kontext());
-  assert.equal(z().ok, false); const Ka = [...REG.karten.values()].find(q => q.ort?.startsWith('shop') && q.posten.some(p => JSON.stringify(p.wirkung ?? '').includes('"zimmer-hose"'))); T.welt.oeffneKarte(Ka.id); T.welt.bestelle(Ka.posten.find(p => JSON.stringify(p.wirkung).includes('"zimmer-hose"')).id); T.sek(31); T.welt.zu(); assert.ok(K.hat(T.s, 'zimmer-hose')); K.trage(T.s, 'zimmer-hose'); assert.equal(z().ok, true);
+  assert.equal(z().ok, false); const Ka = [...REG.karten.values()].find(q => q.ort?.startsWith('shop') && q.posten.some(p => JSON.stringify(p.wirkung ?? '').includes('"zimmer-hose"'))); T.welt.oeffneKarte(Ka.id); T.welt.bestelle(Ka.posten.find(p => JSON.stringify(p.wirkung).includes('"zimmer-hose"')).id); T.sek(31); T.welt.zu(); assert.ok(K.hat(T.s, 'zimmer-hose')); kleide(T, 'zimmer-hose'); assert.equal(z().ok, true);
   assert.match(K.zugang('first-wine', bei('shop', { zeit: '19:30', tag: 'mi' }).welt.kontext()).grund, /goldenem Bändchen/);
 });
 test('Strandclubs: „Die Karte, bitte.“ öffnet die echte Karte in Euro; Christian am Nachbartisch rechnet um, auch wenn jemand anderes aus der Familie näher sitzt', () => {

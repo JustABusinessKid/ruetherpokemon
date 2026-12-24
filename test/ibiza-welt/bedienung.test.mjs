@@ -8,7 +8,7 @@ import * as Z from '../../js/ibiza/zeichen.js';
 import * as W from '../../js/ibiza/wege.js';
 import { erklaert, hatText, HEILT, sortiert, nebenbei } from '../../js/ibiza/zustand.js';
 import { stelle, setWetter, lage, tagesplan, ereignisseAm } from '../../js/ibiza/uhr.js';
-import { testWelt, fakeG, ohneZufall, KARTEN } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall, kleide, KARTEN } from './hilfe.mjs';
 
 ohneZufall();
 const { REG, ORTE } = K, ZIMMER = 'wing-3000.zimmer-3102', T0 = Date.UTC(2027, 7, 3, 9, 0);
@@ -63,7 +63,7 @@ test('Zustände: jeder ist in ein, zwei Sätzen erklärt; das Wichtigste steht v
 });
 test('Zustände: Beginn und Ende merkt man (Satz, Zeichen über der Gruppe); was als Hilfe dasteht, hilft', () => {
   const T = spiel({ zeit: '12:00' }); T.welt.takt(16); T.e.gesagt.length = 0;
-  T.s().werte.satt = 10; T.vor2(1.2); assert.ok(T.e.gesagt.some(t => /^Hungrig: Der Magen ist leer/.test(t)), T.e.gesagt.join('|')); assert.ok(T.welt.effekte.some(e => e.art === 'steigt' && e.was === 'teller'));
+  T.s().werte.satt = 10; T.vor2(1.2); assert.ok(T.e.gesagt.some(t => /^Hungrig \(Christian\): Der Magen ist leer/.test(t)), T.e.gesagt.join('|')); assert.ok(T.welt.effekte.some(e => e.art === 'steigt' && e.was === 'teller'));
   assert.ok(T.welt.hud().zust.some(z => z.id === 'hungrig'));
   T.s().werte.satt = 60; T.vor2(1.2); assert.ok(T.e.gesagt.includes('Hungrig: vorbei.'));
   T.welt.tun({ wirkung: { zustand: { 'gaeste-zerrung': 300, 'zimmer-verschwitzt': 300, 'gastro-gemerkt': 300 } } }); T.vor2(0.5);
@@ -160,7 +160,8 @@ test('Dresscode am ersten Abend: Die Tür sagt, wo es eine Hose gibt, und die Le
   for (const o of ['la-sal', 'sa-prunera']) {
     const T = spiel({ zeit: '19:20' }); assert.equal(T.welt.darfDurch(o), false); assert.ok(T.welt.blatt.wahl.some(q => /Laden in der Lobby/.test(q.text)), 'kaufen');
     T.waehle(/Leihhose/); assert.equal(T.s().an.beine, 'gastro-leihhose'); T.welt.zu(); assert.equal(T.welt.darfDurch(o), true);
-    const U = spiel({ zeit: '19:20' }); U.welt.stelle({ gib: { 'zimmer-hose': 1 } }); U.welt.darfDurch(o); U.waehle(/Lange Hose anziehen/); U.welt.zu(); assert.equal(U.welt.darfDurch(o), true, 'eigene Hose aus der Tasche');
+    const U = spiel({ zeit: '19:20' }); U.welt.stelle({ gib: { 'zimmer-hose': 1 } }); U.welt.darfDurch(o); U.waehle(/Eigene anziehen, für den Rest 2 Leihhosen/); U.welt.zu(); assert.equal(U.welt.darfDurch(o), true, 'eigene Hose aus der Tasche, die anderen leihen'); assert.equal(K.hat(U.s(), 'gastro-leihhose'), 2);
+    const V = spiel({ zeit: '19:20' }); V.welt.stelle({ gib: { 'zimmer-hose': 3 } }); V.welt.darfDurch(o); V.waehle(/^Lange Hose anziehen/); V.welt.zu(); assert.equal(V.welt.darfDurch(o), true, 'jeder seine eigene');
   }
 });
 test('Keine Tür ohne Ausweg: zwei Urlaubstage lang, jede halbe Stunde, jeder Ort mit Regel, in jedem Zustand', () => {
@@ -234,7 +235,7 @@ test('Bett: Wer ausschläft, wacht erst zum Frühstück auf', () => {
   const T = spiel({ ort: ZIMMER, zeit: '22:00' }), tag = T.welt.lage.tag; T.welt.punkt('zimmer-bett'); T.waehle(/Ausschlafen/); assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit], [tag + 1, '07:30']);
 });
 test('An der Schlange vorbei: Ein Blatt fragt vorher; anstellen oder mit den Folgen durchgehen', () => {
-  const neu = () => { const T = spiel({ x: 54, y: 47, zeit: '18:32' }); T.welt.stelle({ gib: { 'zimmer-hose': 1 } }); T.welt.benutze('zimmer-hose'); return T; };
+  const neu = () => { const T = spiel({ x: 54, y: 47, zeit: '18:32' }); kleide(T, 'zimmer-hose'); return T; };
   const T = neu(); T.welt.reiseNach('la-sal'); T.vor2(4); assert.match(T.welt.blatt.text, /stehen an|steht schon an/); assert.equal(T.karte(), 'out'); T.waehle(/Hinten anstellen/); assert.equal(T.welt.akt?.id, 'gastro-anstehen');
   const U = neu(), r = U.s().ruf.personal || 0; assert.equal(U.welt.darfDurch('la-sal'), false); U.waehle(/Einfach durchgehen/); U.vor2(5); assert.equal(U.karte(), 'la-sal'); assert.equal(U.s().ruf.personal, r - 2);
 });

@@ -2,8 +2,8 @@
 // Bett (schlafen beendet den Tag), Schrank, Minibar, Safe mit Zahlencode, Balkon, Bad, Fernseher, Türschild, Zimmerservice. Das Zimmer
 // verändert sich: Ordnung, Minibar, frische Handtücher und das Handtuch-Tier hängen daran, ob die Putzkolonne durch war und was auf dem
 // Kopfkissen lag. Auf den Fluren: fremde Türen bleiben zu, hinter manchen hört man etwas (Sammlung Flurfunk).
-import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon } from '../kern.js';
-import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
+import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname } from '../kern.js';
+import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, umgezogenSind, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
 import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
 import { DUSCH_REDE, terminTakt } from './spa.js';
@@ -93,17 +93,16 @@ export function verliereKarte(k) {
 function filmriss(k) {
   const weg = Math.min(1000, Math.round(sats(k) * 0.1 / 50) * 50);
   if (weg >= 50) { k.env.sats.take(weg); wirke({ ruf: { englaender: 2 }, tagebuch: `Gestern Abend eine Runde für alle geschmissen: ${weg} Sats. Was im Safe lag, liegt noch da.` }, k); }
-  const id = SAFE_DINGE.find(d => hat(k.s, d) && !Object.values(k.s.an).includes(d));
+  const id = SAFE_DINGE.find(d => hat(k.s, d) > traeger(k.s, d).length);
   if (id && rnd(k.l.tag, 92) < 0.5) { nimm(k.s, id, 1); wirke({ tagebuch: `${ding(id).name} verschenkt. An wen, weiß keiner mehr. Im Safe wäre das nicht passiert.` }, k); }
 }
 // Oberteil oder Hose woanders gewechselt als im Zimmer, in einer Umkleide oder im Laden: Das hat jemand gesehen (die Rezeption erwähnt es)
 function umgezogen(k) {
-  const p = P(k), jetzt = ['oben', 'beine'].map(pl => k.s.an[pl] || '').join(), alt = ['oben', 'beine'].map(pl => p.an[pl] || '').join();
-  if (jetzt === alt) return;
+  const wer = umgezogenSind(k);
   merkeAn(k);
-  if (imZimmer(k) || umkleiden.some(o => k.orte.has(o)) || !k.orte.size) return;
+  if (!wer.length || imZimmer(k) || umkleiden.some(o => k.orte.has(o)) || !k.orte.size) return;
   wirke({ laune: -1, tagebuch: k.s.heute.n['zimmer-oeffentlich'] ? '' : 'Mitten im Gang umgezogen. Es gab Zuschauer.', zaehle: 'zimmer-oeffentlich' }, k); // ins Tagebuch nur einmal am Tag
-  sag(k, 'Umgezogen, wo alle zuschauen. Im Zimmer oder in der Umkleide geht das ohne Publikum.');
+  sag(k, `${wer.length < (k.alle || k.team).length ? `${wer.map(rufname).join(' und ')}: ` : ''}Umgezogen, wo alle zuschauen. Im Zimmer oder in der Umkleide geht das ohne Publikum.`);
 }
 // Geduscht hat nur, wer dabei war: Kommt Viktor erst nach der Dusche ins Team, zählt sie für ihn nicht
 const duschFrage = k => { if (mit(k, 'viktor') && m(k, 'ohne-viktor')) { delete k.s.zust['zimmer-geduscht']; setze(k, 'ohne-viktor', null); } };
@@ -272,7 +271,7 @@ export const punkte = [
       { text: 'Ganz in Weiß', wenn: k => kleider(k).some(id => ding(id).tags?.includes('weiss')), wirkung: anziehen(['weiss'], ['oben', 'beine'], 'Nichts Weißes da.'), sagt: k => k.zt },
       { text: 'Badesachen anziehen', wirkung: anziehen(['badesachen'], ['oben', 'beine', 'fuss'], 'Keine Badesachen. Alles ausgezogen, Handtuch um die Hüfte.', ['oben', 'beine', 'fuss']), sagt: k => k.zt },
       { text: 'Für die Sonne: Hut und Brille', wirkung: anziehen(['sonnenschutz', 'sonnenbrille'], [], 'Weder Hut noch Brille. Die Sonne freut sich.'), sagt: k => k.zt },
-      { text: 'Alles ausziehen und aufhängen', wenn: k => Object.keys(k.s.an).some(p => p !== 'hand'), dauert: 3, wirkung: k => { for (const p of ['kopf', 'augen', 'oben', 'beine', 'fuss']) lege(k.s, p); merkeAn(k); }, sagt: 'Alles hängt. Du stehst da wie am ersten Tag.' },
+      { text: 'Alles ausziehen und aufhängen', wenn: k => Object.keys(k.s.an).some(p => p !== 'hand'), dauert: 3, wirkung: k => { wirke({ lege: ['kopf', 'augen', 'oben', 'beine', 'fuss'] }, k); merkeAn(k); }, sagt: 'Alles hängt. Du stehst da wie am ersten Tag.' },
       { text: 'Etwas einlagern', weiter: 'rein' },
       { text: 'Alles aus dem Schrank nehmen', wenn: k => Object.keys(P(k).schrank).length > 0, wirkung: k => { for (const id of Object.keys(P(k).schrank)) hole(k, 'schrank', id); ordnung(k, -2); }, sagt: 'Der Schrank ist leer. Die Tasche nicht mehr.' },
       { text: 'Zumachen' }] },
@@ -290,7 +289,7 @@ export const punkte = [
       { text: '2.000 Sats einlegen', kostet: { sats: 2000 }, pleite: 'So viel hast du nicht dabei.', wirkung: { flag: { 'zimmer-safe': '+2000' } }, weiter: 'offen' },
       { text: '500 Sats herausnehmen', wenn: { flag: { 'zimmer-safe': 500 } }, wirkung: { sats: 500, flag: { 'zimmer-safe': '-500' } }, weiter: 'offen' },
       { text: 'Alle Sats herausnehmen', wenn: { flag: { 'zimmer-safe': 1 } }, wirkung: k => { wirke({ sats: zahl(k, 'safe') }, k); k.s.flags['zimmer-safe'] = 0; }, weiter: 'offen' },
-      { text: 'Wertsachen einschließen', wenn: k => SAFE_DINGE.some(id => hat(k.s, id) && !Object.values(k.s.an).includes(id)), wirkung: k => { for (const id of SAFE_DINGE) if (hat(k.s, id) && !Object.values(k.s.an).includes(id)) lagere(k, 'safe', id, hat(k.s, id)); }, weiter: 'offen' },
+      { text: 'Wertsachen einschließen', wenn: k => SAFE_DINGE.some(id => hat(k.s, id) > traeger(k.s, id).length), wirkung: k => { for (const id of SAFE_DINGE) { const n = hat(k.s, id) - traeger(k.s, id).length; if (n > 0) lagere(k, 'safe', id, n); } }, weiter: 'offen' },
       { text: 'Zimmerkarte einschließen', wenn: { hat: 'zimmerkarte' }, wirkung: k => lagere(k, 'safe', 'zimmerkarte', 1), sagt: 'Die Karte liegt im Safe. Sicher. Vor allem vor dir: Wer jetzt rausgeht, kommt nicht wieder rein.' },
       { text: 'Alles herausnehmen', wenn: k => Object.keys(P(k).safe).length > 0, wirkung: k => { for (const id of Object.keys(P(k).safe)) hole(k, 'safe', id); }, weiter: 'offen' },
       { text: 'Code löschen', wenn: k => !zahl(k, 'safe') && !Object.keys(P(k).safe).length, wirkung: { flagWeg: 'zimmer-safe-code' }, sagt: 'Der alte Code ist gelöscht. Beim nächsten Mal einen neuen wählen.' },

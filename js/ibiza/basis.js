@@ -9,13 +9,13 @@ export default {
   orte: { 'dach-lobby': { frei: true }, personal: { licht: 0 }, kongress: { licht: 0.2 }, spa: { licht: 0.3 }, gym: { licht: 0.6 }, 'lobby-palace': { licht: 0.6 } },
   groessen: {
     // plus: Faktor auf Zuwachs (voller Magen bremst den Pegel, leerer treibt ihn) · morgen: Wert nach der Nacht · mitte/zug: pendelt zurück
-    satt: { name: 'Satt', start: 55, h: -7, morgen: 30 },
-    pegel: { name: 'Pegel', start: 0, h: -10, morgen: 0, plus: [{ wenn: { wert: { satt: 60 } }, mal: 0.7 }, { wenn: { wert: { satt: { bis: 25 } } }, mal: 1.4 }] },
-    sonne: { name: 'Sonne', start: 10, h: -2, morgen: v => v * 0.6 },
+    satt: { leib: true, name: 'Satt', start: 55, h: -7, morgen: 30 },
+    pegel: { leib: true, name: 'Pegel', start: 0, h: -10, morgen: 0, plus: [{ wenn: { wert: { satt: 60 } }, mal: 0.7 }, { wenn: { wert: { satt: { bis: 25 } } }, mal: 1.4 }] },
+    sonne: { leib: true, name: 'Sonne', start: 10, h: -2, morgen: v => v * 0.6 },
     erholung: { name: 'Erholung', start: 45, h: -1, morgen: (v, s) => v + 40 - (s.werte.kater || 0) * 0.4 },
     laune: { name: 'Laune', start: 60, mitte: 55, zug: 2, morgen: v => 55 + (v - 55) * 0.4 },
-    nass: { name: 'Nass', start: 0, h: -45, morgen: 0 },
-    kater: { name: 'Kater', start: 0, h: -8 },
+    nass: { leib: true, name: 'Nass', start: 0, h: -45, morgen: 0 },
+    kater: { leib: true, name: 'Kater', start: 0, h: -8 },
   },
   zustaende: {
     hungrig: { name: 'Hungrig', art: 'schlecht', wenn: { wert: { satt: { bis: 20 } } }, wirkt: { laune: -6, erholung: -2 }, tagebuch: 'Der Magen knurrt lauter als die Animation.',

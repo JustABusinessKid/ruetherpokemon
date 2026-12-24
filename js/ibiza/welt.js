@@ -18,7 +18,7 @@ import { RUETHER_BY_ID } from '../data.js';
 
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
-const WETTER_NAME = w => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : 'Sonne');
+const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
 const ZUHAUSE = 'wing-3000.zimmer-3102'; // das eigene Zimmer (tools/ibiza/NOTES.md v31), steht im Merker zimmer
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 // Effekte im Bild (Wirkung effekt): Vorgaben je Art. Stelle: ort (+ platz, i) | at (+ karte) | bei: '<figur>' | gruppe: true; ohne Angabe dort,
@@ -53,7 +53,7 @@ export function createWelt(env0) {
   // örtlich, nicht im Spielstand: Effekte, Sprechblasen, Haltung der Gruppe, gehaltene und gerufene Figuren, Wachen, Kulisse
   let fx = [], blasen = [], pose = null, gehalten = null, geholt = [], letztOk = null, dichtAb = 0, umAb = 0, plauschAb = 9000, walk0 = null, kulKey = null, meine = new Set(), landung = null;
   // Komfort: unterwegs zu einem Ziel (reise), Zeit vergeht schneller (warten), Zeichen im Bild, zuletzt gesehene Zustände, Wegweiser
-  let reise = null, warten = null, zeichenL = [], zeichenAb = 0, zustVor = null, wegweiser = null, wegAb = 0, vorfallAb = 0, vorfaelle = 0, hudNeu = [];
+  let reise = null, warten = null, zeichenL = [], zeichenAb = 0, zustVor = null, zustWer = null, wegweiser = null, wegAb = 0, vorfallAb = 0, vorfaelle = 0, hudNeu = [];
   const tueren = env.karten.out?.doors || {};
   // Ungefragt öffnet sich kein Blatt: Wer etwas will, ruft es (Sprechblase, kommt herüber), und erst wer ihn antippt, bekommt das Gespräch (anliegen).
   // Nach einem Kartenwechsel, nach einem Blatt und nach dem letzten Anliegen ist eine Weile Ruhe (ruheBis). Ausgenommen sind Wachen, die einen stellen
@@ -70,6 +70,7 @@ export function createWelt(env0) {
       // Stand von vor dem Hotelplan: Wo man schon bestellt oder etwas gemacht hat, war man auch
       if (!s.kennt.length && s.ort) Wege.lerne(s, Object.keys(s.zaehler).map(z => (z.startsWith('karte:') ? K.REG.karten.get(z.slice(6)) : z.startsWith('akt:') ? K.REG.aktivitaeten.get(z.slice(4)) : null)?.ort).filter(o => ORTE[o]));
     }
+    K.fuehre(s, fuehrer()?.id ?? env.team()[0]); // Werte und Kleidung in s.werte, s.an: immer die des Gesteuerten
     return s;
   }
   // ---------- Trupps: jeder für sich oder alle zusammen ----------
@@ -84,7 +85,7 @@ export function createWelt(env0) {
     if (T === ich) return fn();
     const vorn = ich, ui0 = ui, h0 = hinten;
     ablegen(ich); ich = T; aufnehmen(T); ui = null; hinten = true;
-    try { return fn(); } finally { ablegen(ich); ich = vorn; aufnehmen(vorn); ui = ui0; hinten = h0; }
+    try { return fn(); } finally { ablegen(ich); ich = vorn; aufnehmen(vorn); ui = ui0; hinten = h0; S(); }
   }
   const andere = () => trupps.filter(T => T !== ich);
   const stand = u => { const T = trupps.length > 1 && trupps.find(t => t.ids.includes(u?.i)); return T && T !== ich ? T : { ids: ich.ids, tuer: ich.tuer, ziel, akt, warte, pose, blatt, reise }; }; // was der Trupp dieser Figur gerade tut
@@ -163,7 +164,7 @@ export function createWelt(env0) {
     return (gastR = Leute.regel(L, { sprung, offen: (ort, d) => K.offen(ort, { ...k, l: { ...L, min: Math.max(K.TAG0, Math.min(L.min + d, K.TAG1 - 0.1)) } }), trocken: nassBis < 0 ? null : (L.ms - nassBis) / 1000, innenNass,
       besetzt: { has: p => { const [x, y] = p.split(','); return meine.has(p) || trupps.some(T => (T === ich ? pose : T.pose)?.pl.some(q => q.x === +x && q.y === +y)) || !!(W && F.besetztBei(W, L, hier, [x, y])); } } }));
   }
-  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), alle: env.team(), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
+  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
     nahe: (tags, r) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r)?.def || null : null; },
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
@@ -176,7 +177,7 @@ export function createWelt(env0) {
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
-    if (t.length || z.length) (reihum ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
+    if (t.length || z.length) (reihum ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
     if (!nurMeld) ui?.hud(hud());
     return k;
@@ -308,6 +309,7 @@ export function createWelt(env0) {
   }
   // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
   function blick() {
+    for (const x of SCHICHTEN) { const p = x.blick?.(karteId); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz)
     const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
     if (!b || !u || b.karte !== karteId) return null;
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
@@ -665,7 +667,7 @@ export function createWelt(env0) {
     const w = warte, k = kx();
     warte = null;
     const r = K.serviere(w.id, w.pid, k);
-    if (r.ok && w.id === 'familie-reiseapotheke') heile(S(), 'apotheke');
+    if (r.ok && w.id === 'familie-reiseapotheke') heile(kx(), 'apotheke');
     fertig(k);
     if (w.bringt) geholt = geholt.map(x => (x.fig === w.bringt ? { ...x, bis: echt + 1200 } : x));
     if (blatt?.art === 'warte') oeffneKarte(w.id, r.ok ? r.sagt : r.grund);
@@ -796,7 +798,7 @@ export function createWelt(env0) {
     const gehoert = [...K.REG.pakete.values()].flatMap(p => p.gehoert?.(k) || []);
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
-    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L.wetter), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {
@@ -808,7 +810,7 @@ export function createWelt(env0) {
   const wegWeg = () => { delete S().flags['ziel-ort']; wegweiser = null; ui?.hud(hud()); };
   const mehr = () => zeige({ art: 'mehr' });
   const zustaende = () => zeige({ art: 'zustaende', liste: zustandBlatt(S()) });
-  function trinkgeld(n = 100) { if (blatt?.art !== 'karte') return; const k = kx(); if (K.trinkgeld(blatt.id, n, k)) { heile(S(), 'trinkgeld'); fertig(k); oeffneKarte(blatt.id, 'Danke! Das merkt man sich hier.'); sichern(); } else sag('Dafür reichen die Sats nicht.'); }
+  function trinkgeld(n = 100) { if (blatt?.art !== 'karte') return; const k = kx(); if (K.trinkgeld(blatt.id, n, k)) { heile(k, 'trinkgeld'); fertig(k); oeffneKarte(blatt.id, 'Danke! Das merkt man sich hier.'); sichern(); } else sag('Dafür reichen die Sats nicht.'); }
   const tasche = () => { const s = S(); zeige({ art: 'tasche', band: s.band, dinge: Object.entries(s.tasche).map(([id, n]) => { const D = K.REG.dinge.get(id); return { id, n, name: D.name, text: D.text || '', bild: D.bild || null, zeichen: D.zeichen || null, platz: D.platz || null, an: s.an[D.platz] === id, nutzbar: !!D.benutzen }; }) }); };
   function benutze(id) {
     const D = K.REG.dinge.get(id), s = S(), k = kx({ f: { id: `ding:${id}` } });
@@ -871,8 +873,8 @@ export function createWelt(env0) {
       }
       return;
     }
-    if (r.fertig === 'ende' && (A.haltung === 'liegt' || SITZE[A.platz] === 'liegt')) heile(S(), 'liegen');
-    if (r.fertig === 'ende' && (A.im === 'wasser' || A.haltung === 'schwimmt')) heile(S(), 'bad');
+    if (r.fertig === 'ende' && (A.haltung === 'liegt' || SITZE[A.platz] === 'liegt')) heile(k, 'liegen');
+    if (r.fertig === 'ende' && (A.im === 'wasser' || A.haltung === 'schwimmt')) heile(k, 'bad');
     aktEnde(); fertig(k);
     if (blatt?.art === 'akt') zeige(null);
     sag(r.sagt || ({ weg: 'Abgebrochen.', zeit: 'Zu spät.', erwischt: 'Erwischt!' })[r.fertig] || '');
@@ -976,7 +978,7 @@ export function createWelt(env0) {
     dichtSchritt(k);
     for (const T of andere()) mit(T, () => { ortNeu(); dichtSchritt(kx()); });
     // Uhr und Werte laufen einmal für alle: Es wirkt jeder Ort, an dem einer steht
-    const kA = trupps.length > 1 ? kx({ orte: new Set(trupps.flatMap(T => [...(T === ich ? orte : T.orte)])), team: env.team(), hier: orte }) : k;
+    const kA = trupps.length > 1 ? kx({ orte: new Set(trupps.flatMap(T => [...(T === ich ? orte : T.orte)])), team: env.team(), hier: orte, leute: trupps.map(T => ({ team: T.ids.map(i => v.st.units[i]?.id).filter(Boolean), orte: T === ich ? orte : T.orte })) }) : k;
     K.lauf(s, kA);
     if (Math.floor(L.min) !== Math.floor(alt.min)) K.melde('minute', kA);
     zustandNeu(s, kA);
@@ -988,7 +990,7 @@ export function createWelt(env0) {
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);
-    if (v) { v.st.speedMult = wahr.tempo * (Fz?.tempo ?? 1) * (akt?.form === 'weg' ? A.tempo ?? 1 : 1); ui?.sicht(wahr); env.klang?.({ dumpf: wahr.dumpf }); }
+    if (v) { v.st.speedMult = wahr.tempo * (Fz?.tempo ?? 1) * (Fz?.auf === 'wasser' && L.wind?.st > 1 ? 0.85 : 1) * (akt?.form === 'weg' ? A.tempo ?? 1 : 1); ui?.sicht(wahr); env.klang?.({ dumpf: wahr.dumpf }); }
     haltePose(); for (const T of andere()) mit(T, haltePose);
     if (Fz && v) { const u = fuehrer(); for (const q of v.st.units) if (u && q !== u) { q.x = u.x; q.y = u.y; q.path = []; q.goal = null; q.intent = null; } } // im Fahrzeug bleibt die Gruppe beisammen
     if (paused) return;
@@ -1013,12 +1015,12 @@ export function createWelt(env0) {
   }
   // Was hat sich seit dem letzten Schritt am Befinden geändert? Schlechtes, das vorbei ist, wird gemeldet; Schlechtes, das beginnt, unterbricht das Warten
   function zustandNeu(s, k) {
-    const jetzt = K.aktivVon(s), alt = zustVor;
-    zustVor = [...jetzt];
-    if (!alt) return;
+    const jetzt = K.aktivVon(s), alt = zustWer === s.wer && zustVor;
+    zustVor = [...jetzt]; zustWer = s.wer;
+    if (!alt) return; // gerade zu einem anderen gewechselt: Dem geht es, wie es ihm geht
     const neu = jetzt.filter(id => !alt.includes(id)), Zu = id => K.REG.zustaende.get(id) || {};
-    if (neu.includes('zimmer-geduscht')) heile(s, 'dusche');
-    if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(s, 'massage');
+    if (neu.includes('zimmer-geduscht')) heile(kx(), 'dusche');
+    if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(kx(), 'massage');
     const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id) && !amOrt(id));
     if (weg && !neu.length && !k.meld.some(m => m.text)) sag(`${Zu(weg).name}: vorbei.`, 2000);
     const stoert = warten && !warten.schlange && neu.find(id => id !== 'nass' && rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, betrunken); nass trocknet beim Sitzen
@@ -1126,10 +1128,11 @@ export function createWelt(env0) {
   }
   // >>> ibiza:zimmer  Warum: Die Ansicht legt die Gesichter der Gruppe noch einmal halb durchsichtig über Kronen und Schirme (view.js) und
   // deckte damit Hut, Brille, Hemd und Sonnenbrand zu. Alles, was an einer eigenen Figur zu sehen ist (Mitte 0/0), steht deshalb hier für beide.
-  const getragen = () => Object.values(S().an).map(id => K.REG.dinge.get(id)).filter(Boolean);
-  function anFigur(g, u, t, an = getragen()) {
+  const getragen = u => Object.values(K.leibVon(S(), u.id).an).map(id => K.REG.dinge.get(id)).filter(Boolean); // jeder trägt seine eigenen Sachen
+  function anFigur(g, u, t, an = getragen(u)) {
     const s = S(), { akt, pose, ids } = stand(u), A = akt?.form === 'weg' && K.REG.aktivitaeten.get(akt.id);
-    if (wahr?.rot && !u.down) { g.fillStyle = `rgba(229,84,60,${(0.4 * wahr.rot).toFixed(2)})`; g.fillRect(-12, -12, 24, 24); }
+    const rot = u.down ? 0 : K.als(s, u.id, () => K.wahrnehmung(s).rot); // rot ist nur, wer zu lange in der Sonne war
+    if (rot) { g.fillStyle = `rgba(229,84,60,${(0.4 * rot).toFixed(2)})`; g.fillRect(-12, -12, 24, 24); }
     if (pose?.art !== 'liegt') for (const D of an) kleidung(g, D, 0, 0);
     if (A?.traegt && u.i === ids[0]) F.maleDing(g, A.traegt.form || 'tuete', A.traegt.farbe || PAPER, 17, 6, 2); // was die Gruppe gerade schleppt (Aktivität weg)
     if (s.band !== 'ohne' && pose?.art !== 'liegt') { g.fillStyle = INK; g.fillRect(10, 8, 7, 7); g.fillStyle = s.band === 'gold' ? GOLD : '#3F8EF5'; g.fillRect(11, 9, 5, 5); }
@@ -1252,16 +1255,15 @@ export function createWelt(env0) {
       for (const q of v.st.units) {
         const { pose } = stand(q);
         if (!pose || pose.art === 'steht' || stehtAllein(pose, q)) continue;
-        const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = Object.values(s.an).map(id => K.REG.dinge.get(id)).find(D => D?.platz === 'oben')?.zeichne?.farbe || TEAL, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
+        const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = getragen(q).find(D => D.platz === 'oben')?.zeichne?.farbe || TEAL, R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
         if (pose.art === 'sitzt') { R(INK, -9, 10, 18, 11); R(hemd, -8, 11, 16, 9); R(INK, -9, 19, 7, 9); R(INK, 2, 19, 7, 9); R('#F6C9A8', -8, 20, 5, 7); R('#F6C9A8', 3, 20, 5, 7); }
         else if (pose.art === 'liegt') { R(INK, 12, -7, 27, 14); R(hemd, 13, -6, 14, 12); R('#F6C9A8', 27, -5, 11, 4); R('#F6C9A8', 27, 1, 11, 4); }
       }
     } else if (ebene === 'oben') {
-      const an = getragen();
       for (const u of v.st.units) {
         const p = v.upos(u), x = p.x * TILE, y = p.y * TILE - 2;
         g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(US, US);
-        anFigur(g, u, t, an);
+        anFigur(g, u, t);
         g.restore();
       }
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
@@ -1315,7 +1317,7 @@ export function createWelt(env0) {
     const los = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
     const leute = (v?.st.units.length > 1 ? v.st.units : []).map(u => { const T = stand(u), vorn = ich.ids.includes(u.i); // je Gesicht: gesteuert? wartet etwas auf ihn? wie weit ist er?
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, ruf: !vorn && (!!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round(aktStand(T.akt) * 10) * 10 : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
-    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: WETTER_NAME(L.wetter), ort: ortName,
+    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: WETTER_NAME(L), ort: ortName,
       zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '' };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
@@ -1392,7 +1394,7 @@ export function createWelt(env0) {
     if ('wetter' in x) setWetter(x.wetter);
     takt(0, true); // neue Lage: Ansagen, Tageswechsel, die übersprungene Zeit vergeht (höchstens vier Stunden)
     const s = S();
-    for (const [gr, w] of Object.entries(x.werte || {})) if (K.REG.groessen.has(gr)) { s.werte[gr] = +w; s.heute.max[gr] = Math.max(s.heute.max[gr] || 0, +w); }
+    for (const [gr, w] of Object.entries(x.werte || {})) if (K.REG.groessen.has(gr)) for (const p of env.team()) K.als(s, p, () => { s.werte[gr] = +w; s.heute.max[gr] = Math.max(s.heute.max[gr] || 0, +w); });
     K.wirke({ ...(x.gib && { gib: x.gib }), ...(x.band && { band: x.band }), ...(x.flag && { flag: x.flag }) }, K.kontext(s, L));
     K.aktive(s, kx()); wahr = K.wahrnehmung(s); sichtAb = 0; ui?.hud(hud());
     return L;
