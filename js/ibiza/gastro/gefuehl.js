@@ -41,7 +41,7 @@ export const zustaende = {
     sprueche: { alle: ['Tragt mich.', 'Ich leg mich nur kurz neben das Buffet.'], hildegard: ['Aufessen war richtig. Trotzdem.'], viktor: ['Ich hab noch M&Ms. Aber jetzt nicht.'] } },
   'gastro-vitamin': { name: 'Vitaminschub', art: 'gut', wirkt: { kater: -14, erholung: 3 }, mal: { sonne: 0.85 }, fund: 1.15 },
   'gastro-bierdusche': { name: 'Riecht nach Bier', art: 'schlecht', wirkt: { laune: -1 }, tagebuch: 'Bierdusche abbekommen.', sprueche: { viktor: ['Bier ist kein Wasser. Das zählt nicht.'], hildegard: ['Du riechst wie dein Onkel.'], alle: ['Das Hemd klebt.'] } },
-  'gastro-gemerkt': { name: 'Vorgemerkt', art: 'schlecht', warte: 1.6, tagebuch: 'Der Kellner hat sich das Gesicht gemerkt.' },
+  'gastro-gemerkt': { gruppe: true, name: 'Vorgemerkt', art: 'schlecht', warte: 1.6, tagebuch: 'Der Kellner hat sich das Gesicht gemerkt.' },
   'gastro-menue': { name: 'Drei Gänge', art: 'gut', wirkt: { erholung: 8, laune: 4 }, mal: { pegel: 0.75 }, tempo: 0.9, sprueche: { alle: ['Ein Espresso noch. Und dann nie wieder etwas.'] } },
   'gastro-frisch': { name: 'Erste Wahl', art: 'gut', mal: { satt: 1.15 }, wirkt: { laune: 3 } },
   'gastro-zen': { name: 'Tiefenentspannt', art: 'gut', wirkt: { erholung: 6 }, warte: 0.85, tempo: 0.95, sicht: { saett: 1.08 }, sprueche: { alle: ['Ich atme in den Bauch. Der Bauch atmet zurück.'] } },

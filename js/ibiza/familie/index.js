@@ -106,8 +106,8 @@ export default {
   karten: { 'familie-reiseapotheke': reiseapotheke },
   nacht: [
     { wenn: { heute: { 'familie-satz': 3 } }, wirkung: { flag: { 'familie-ueber': true } } },
-    { wenn: { flag: 'familie-fasten', max: { satt: { bis: 89.99 } } }, wirkung: { flag: { 'familie-fasten-ok': true }, flagWeg: 'familie-fasten' } },
-    { wenn: { flag: 'familie-fasten' }, wirkung: { flag: { 'familie-fasten-pech': true }, flagWeg: 'familie-fasten' } },
+    { wenn: { flag: 'familie-fasten', max: { satt: 90 } }, wirkung: { flag: { 'familie-fasten-pech': true }, flagWeg: 'familie-fasten' } }, // einer reicht
+    { wenn: { flag: 'familie-fasten' }, wirkung: { flag: { 'familie-fasten-ok': true }, flagWeg: 'familie-fasten' } },
   ],
   ereignisse: [{ id: 'familie-familienrat', name: 'Familienrat', text: 'Familienrat! Hildegard ruft alle in die Sitzgruppe der Lobby.', tage: ['so'], um: '17:00', dauer: 75, tagebuch: 'Sonntag, fünf Uhr: Familienrat in der Lobby.' }],
   clean: raw => ({ kr: krClean(raw?.kr) }),

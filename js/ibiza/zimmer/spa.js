@@ -143,7 +143,7 @@ export const figuren = [
 export const zustaende = {
   'zimmer-geduscht': { name: 'Frisch geduscht', art: 'gut', wirkt: { laune: 1 },
     sprueche: { viktor: ['Ich fühle mich wie ein anderer Mensch. Ich will den alten zurück.', 'Ungeschlagene Argumentationslogik: Wer nass wird, wird wieder trocken. Also wozu.'], hildegard: ['Na siehst du. Tat doch nicht weh.'] } },
-  'zimmer-viktor-sauer': { name: 'Viktor ist beleidigt', art: 'schlecht', wirkt: { laune: -3 }, sprueche: { viktor: ['Das war Freiheitsberaubung. Mit Wasser.', 'Ich sage dazu nichts. Ich sage dazu gar nichts.'] } },
+  'zimmer-viktor-sauer': { gruppe: true, name: 'Viktor ist beleidigt', art: 'schlecht', wirkt: { laune: -3 }, sprueche: { viktor: ['Das war Freiheitsberaubung. Mit Wasser.', 'Ich sage dazu nichts. Ich sage dazu gar nichts.'] } },
   'zimmer-aufgeheizt': { name: 'Aufgeheizt', art: 'schlecht', wirkt: { erholung: -5, laune: -3 }, sicht: { rot: 0.35 }, tempo: 0.95, sprueche: { alle: ['Ich glühe. Wo war das Tauchbecken?'], viktor: ['Schwitzen ist auch eine Art Dusche.'] } },
   'zimmer-abgekuehlt': { name: 'Abgekühlt', art: 'gut', wirkt: { laune: 3 }, sprueche: { alle: ['Jetzt eine Liege. Und Ruhe.'] } },
   'zimmer-tiefenentspannt': { name: 'Tiefenentspannt', art: 'gut', wirkt: { erholung: 6, laune: 4 }, warte: 0.85, fund: 1.1, tempo: 0.95, tagebuch: 'Einmal alles richtig gemacht: geduscht, geschwitzt, abgekühlt, geruht.',
