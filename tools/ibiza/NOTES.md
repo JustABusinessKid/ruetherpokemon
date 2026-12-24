@@ -24,7 +24,7 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
   Bildstücke + Pyramide · game.py Kollisionsraster + js/quest/ibiza.js · ambient.py Daten fürs bewegte Treiben · derive.py Masken
   aus dem Luftbild (nur mit lokalem sat4.png nötig).
 - Kontrolle: `python tools/ibiza/bake.py view X Y W H zoom datei.png` (Meter). Alles: `python tools/ibiza/bake.py all` (~7 min).
-- Spiel: js/quest/draw.js bakedMap/blitBaked/blitTop/bakedMini, js/quest/view.js (mapCv.scale, Deck-Ebene nach drawUnits,
+- Spiel: js/quest/boden.js kartenEbene/kartenKlein (seit Stand 8 für alle Ebenen), js/quest/draw.js bakedMap, js/quest/view.js (mapCv.scale, Deck-Ebene nach drawUnits,
   mission.zoom, mission.unitScale), js/quest/ibiza-life.js (bewegtes Treiben).
 
 ## Innenräume
@@ -64,6 +64,10 @@ Arbeitsstand und Entscheidungen, damit der Bau nach Unterbrechungen weitergeht.
 - Lader der gebackenen Karte (js/quest/draw.js): Warteschlange, höchstens 6 Anfragen gleichzeitig, Neuversuch nach Fehlern (nie endgültig),
   keine abgebrochenen Anfragen, Bilder als ImageBitmap, gröbste Stufe + Startausschnitt vor dem ersten Bild geladen (bakedWarm),
   Lücken füllt die gröbere Stufe, beim Herauszoomen zusätzlich die schon geladenen feineren Stücke. Test: test/ibiza.test.mjs (letzter Test).
+- Lader Stand 8 (24.12.2026, Sebis Hotelplan gestreift und lückenhaft): Kein Kartenstück kommt mehr in eine Zeichenfläche. Boden, Kronen, die Ebene obj
+  über dem Flutwasser, der Hotelplan und die Übersichtskarte der Missionen liegen als <img> im Seitenlayout (boden.js); der alte Lader samt Prüfungen
+  (bakedLoad, bakedProbe, blitBaked, blitObj, bakedMini, bakedStats) ist gelöscht. Bei Flut: Matten, Statisten und Wasser in .q-nass, darüber obj, dann .q-cv.
+  Die Absätze zu den Ständen 4 bis 7 darunter sind Geschichte.
 - Lader Stand 4 (Sebi 17:21: „Ladefehler immer noch da“, 3 von 4 gröbsten Basis-Stücken fehlten; unklar, ob da schon der neue Code lief,
   der Push war rund 90 s alt und GitHub Pages hält Dateien 10 min im Cache): auch 404 wird neu versucht; ist gar nichts geladen, füllt
   blitBaked die Fläche aus den Kartendaten (paintMini), ein Loch im Hintergrundblau gibt es nicht mehr; unten links steht klein

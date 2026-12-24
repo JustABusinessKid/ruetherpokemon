@@ -1,7 +1,7 @@
 // v32: die Menschen der Ibiza-Kulisse als leichte Statisten. Gebacken wird menschenleer; wer wo sitzt, liegt, steht oder schwimmt, steht in
 // ibiza-leute.gen.js (tools/ibiza/leute.py). Hier: Aussehen (Pixel für Pixel wie vorher im Bild), kleine Bewegungen, Kommen und Gehen, Zeichnen.
 // Ob jemand gerade da ist, sagt die Regel der Ansicht: { da(q) → bool, eilig(q) (rennt mit Handtuch überm Kopf), wartet(q) (bleibt unter dem Bardach
-// stehen, bis es aufhört), jubelt(q) }. Ohne Regel sind alle da.
+// stehen, bis es aufhört), jubelt(q), sprung (Zahl; ändert sie sich, sprang die Uhr: niemand läuft, alle sind gleich da oder weg) }. Ohne Regel sind alle da.
 // Kosten: Stehendes Bild liegt in Stücken zu 256 Bildpunkten vor (höchstens eins je Bild neu), nur Laufende werden einzeln gezeichnet.
 // Ohne DOM (Tests) wird je Person ein Rechteck gemalt.
 const TILE = 32, INK = 0x1E2A22;
@@ -229,8 +229,8 @@ export function createLeute(karte, D, rows, tueren = []) {
   // Stand einer Person nachziehen: Wer im Bild geht oder kommt, läuft; wer außerhalb war, ist einfach da oder weg
   function schritt(q, t, R) {
     if (t - q.um < 200 && q.um - t < 5000) return; // eben erst (oder kurz geweckt: um liegt dann ein Stück voraus)
-    const soll = R?.da ? R.da(q) : true, neu = q.st == null || t - q.um > SEHEN || t < q.um;
-    q.um = t;
+    const soll = R?.da ? R.da(q) : true, neu = q.st == null || t - q.um > SEHEN || t < q.um || q.sprung !== R?.sprung;
+    q.um = t; q.sprung = R?.sprung; // je Person, nicht je Stück: Beim Zoomen entstehen neue Stücke, wer darin gerade läuft, läuft weiter
     if (neu) { q.st = soll ? 'da' : 'weg'; q.lauf = null; laufend.delete(q); }
     else if (soll !== (q.st === 'da' || q.st === 'kommt')) {
       if (q.personal || q.art === 'baby' || q.art === 'massage') { q.st = soll ? 'da' : 'weg'; laufend.delete(q); }
@@ -258,7 +258,7 @@ export function createLeute(karte, D, rows, tueren = []) {
     jetzt = t;
     const x0 = view.x0 * TILE, y0 = view.y0 * TILE, x1 = view.x1 * TILE, y1 = view.y1 * TILE, dom = typeof document !== 'undefined';
     const T = stufe(Math.max(0, Math.min(3, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25)))), glatt = g.imageSmoothingEnabled;
-    g.imageSmoothingEnabled = scale < 1 || Math.abs(scale - Math.round(scale)) > 0.02; // wie die Karte darunter (draw.js blitBaked)
+    g.imageSmoothingEnabled = scale < 1 || Math.abs(scale - Math.round(scale)) > 0.02; // wie die Karte darunter (boden.js weich)
     // Je Bild wird höchstens ein Stück erneuert; neue Stücke (Schwenk, Zoom) sofort, aber nur, solange dafür wenige Millisekunden draufgehen.
     // Beim allerersten Bild (der Ladeschirm steht noch) kommt alles auf einmal
     let frei = 1, n = 0;

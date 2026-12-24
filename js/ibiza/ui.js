@@ -5,6 +5,7 @@ import { esc } from '../ui.js';
 import { REG, hhmm, TAG0, WT, rufWort, rufName, filterFuer, tonFuer } from './kern.js'; // rufWort, rufName: Notausgang liegen
 import { PHASEN, WT_NAME } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
+import { kartenKlein } from '../quest/boden.js';
 
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE');
 const bild = b => (b.gesicht ? `<img class="iw-kopf" src="sprites/${esc(b.gesicht)}.png" alt="">` : b.bild ? `<img class="iw-kopf" src="art/${esc(b.bild)}.png" alt="">` : '');
@@ -61,7 +62,7 @@ export function createUi(stage, welt) {
       ${b.gehoert?.length ? `<h4>Man hört</h4><ul class="iw-prog iw-hoert">${b.gehoert.map(g => `<li class="${g.jetzt ? 'laeuft' : ''}"><b>${g.jetzt ? 'jetzt' : 'dann'}</b><span>${esc(g.text)}<small>${esc([g.wo, g.wann].filter(Boolean).join(' · '))}</small></span><button data-a="hin" data-id="${esc(g.ort)}">Hin</button></li>`).join('')}</ul><h4>Programm</h4>` : '' /* ibiza:missionen */}
       ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.aus ? 'aus' : p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${p.aus ? `<s>${esc(p.name)}</s>` : esc(p.name)}<small>${p.ausfall ? `<em>${esc(p.ausfall)}</em>${p.wo && !p.aus ? ` · ${esc(p.wo)}` : ''}` : `${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}`}</small></span>${p.laeuft || p.aus ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort && !p.aus ? `<button data-a="hin" data-id="${esc(p.ort)}" data-ev="${esc(p.id)}">Hin</button>` : ''}</li>`).join('')}</ul>` : '<p class="iw-text">Für heute ist alles gelaufen. Bett oder Bar.</p>'}
       ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">Auf Bank, Liege oder am Tresen.</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
-    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf('Hotelplan')}<div class="iw-planbox"><canvas class="iw-plan" width="640" height="640"></canvas></div>
+    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf('Hotelplan')}<div class="iw-planbox"></div>
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. Hingehen, fragen oder Bummelzug fahren.</p>` : ''}`; },
     zustaende: b => `${kopf('Wie geht es uns?')}${b.liste.length ? `<ul class="iw-lage">${b.liste.map(z => `<li class="${esc(z.art)}"><b>${esc(z.name)}</b><p>${esc(z.text)}</p></li>`).join('')}</ul>` : '<p class="iw-text">Ganz normal. Verdächtig normal.</p>'}`,
@@ -86,17 +87,28 @@ export function createUi(stage, welt) {
     blattEl.innerHTML = b ? RENDER[b.art]?.(b) || '' : '';
     if (b?.art === 'plan') malePlan(b);
   }
-  // Hotelplan: die gröbste Stufe der gebackenen Karte, darauf die bekannten Orte, die Haltestellen und die Gruppe
-  const bilder = new Map(), lade = src => { if (!bilder.has(src)) { const im = new Image(); im.src = src; bilder.set(src, new Promise(res => { im.onload = () => res(im); im.onerror = () => res(null); })); } return bilder.get(src); };
+  // Hotelplan: die gröbste Stufe der gebackenen Karte als Bilder im Layout (boden.js, wie die Laufkarte: Firefox auf Android zerlegt große Bilder in einer
+  // Zeichenfläche), darüber eine durchsichtige Zeichenfläche mit den bekannten Orten, den Haltestellen und der Gruppe. Bleibt über alle Blätter bestehen
+  let plan = null;
+  const kopfbild = new Map(), lade = src => { if (!kopfbild.has(src)) { const im = new Image(); im.src = src; kopfbild.set(src, im.decode().then(() => im, () => { kopfbild.delete(src); return null; })); } return kopfbild.get(src); };
   async function malePlan(b) {
-    const cv = blattEl.querySelector('.iw-plan'), g = cv.getContext('2d'), W = cv.width, k = W / b.b, teile = [];
-    for (const ebene of ['base', 'top']) for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) teile.push([x, y, lade(`${b.bilder.dir}/${ebene}-3-${x}-${y}.webp?v=${b.bilder.v}`)]);
-    for (const [x, y, p] of teile) { const im = await p; if (!cv.isConnected) return; if (im) g.drawImage(im, x * 128 * k, y * 128 * k, im.width / 4 * k, im.height / 4 * k); }
+    if (!plan) {
+      const el = document.createElement('div');
+      el.className = 'iw-plan'; el.innerHTML = '<canvas width="640" height="640"></canvas>';
+      plan = { el, cv: el.firstChild, karte: kartenKlein(el) };
+      new ResizeObserver(() => { const m = plan.b.b * 32; if (el.clientWidth) plan.karte.zeige(plan.b.bilder, m, m, el.clientWidth); }).observe(el); // meldet sich auch beim Einhängen
+    }
+    const { el, cv } = plan, g = cv.getContext('2d'), W = cv.width, k = W / b.b;
+    plan.b = b;
+    blattEl.querySelector('.iw-planbox').append(el);
     const kasten = (x, y, r, c) => { g.fillStyle = '#1E2A22'; g.fillRect(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+    const im = b.ich && b.gesichter[0] ? await lade(`sprites/${b.gesichter[0]}.png`) : null;
+    if (plan.b !== b) return; // inzwischen neu gewählt
+    g.clearRect(0, 0, W, W);
     for (const o of b.orte) if (o.ort !== b.wahl) kasten(o.x * k, o.y * k, 6, farbe(o.farbe));
     const w = b.orte.find(o => o.ort === b.wahl);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
-    if (b.ich) { const im = b.gesichter[0] && await lade(`sprites/${b.gesichter[0]}.png`); if (!cv.isConnected) return; kasten(b.ich.x * k, b.ich.y * k, 17, '#F2C94C'); if (im) g.drawImage(im, b.ich.x * k - 15, b.ich.y * k - 15, 30, 30); }
+    if (b.ich) { kasten(b.ich.x * k, b.ich.y * k, 17, '#F2C94C'); if (im) g.drawImage(im, b.ich.x * k - 15, b.ich.y * k - 15, 30, 30); }
     cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * b.b, y = (e.clientY - r.top) / r.height * b.b, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
   }
   const zeigeTest = () => { test = true; root?.classList.add('iw-testan'); blattEl.className = 'iw-blatt iw-b-test'; blattEl.innerHTML = RENDER.test(); };
@@ -131,7 +143,7 @@ export function createUi(stage, welt) {
 
   return {
     an(r) { root = r; root.classList.add('q-welt'); el.classList.remove('hidden'); },
-    aus() { el.classList.add('hidden'); zeigeBlatt(null); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-ton'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
+    aus() { el.classList.add('hidden'); zeigeBlatt(null); plan?.karte.weg(); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-ton'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
     blatt: zeigeBlatt,
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“

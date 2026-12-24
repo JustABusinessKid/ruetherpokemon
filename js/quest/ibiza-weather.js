@@ -70,7 +70,11 @@ export function setField(f) { F = f; will = f?.url || null; TH = null; chunks.cl
 export async function loadField(url, worldW) {
   will = url;
   if (F?.url === url) return;
-  const im = new Image(); im.src = url; await im.decode();
+  let im;
+  for (let i = 0; ; i++) { // Netz weg: später wieder, solange diese Karte noch gemeint ist
+    im = new Image(); im.src = url;
+    try { await im.decode(); break; } catch { await new Promise(r => setTimeout(r, Math.min(8000, 500 * 2 ** i))); if (will !== url) return; }
+  }
   const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height).data, d = new Uint8Array(c.width * c.height);

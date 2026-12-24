@@ -1,6 +1,7 @@
 // Ibiza-Welt: die Statisten der Kulisse (js/quest/ibiza-leute.js zeichnet, js/ibiza/leute.js sagt, wer da ist) und der Regen draußen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { testWelt, KARTEN } from './hilfe.mjs';
 import { ORTE } from '../../js/ibiza/orte.gen.js';
 import * as K from '../../js/ibiza/kern.js';
@@ -80,13 +81,51 @@ test('Statisten im Bild: Wer geht, läuft zur Tür, statt zu verschwinden; wer a
   for (let t = 0; t < 1000; t += 16) M.male(g, v, 1, t, R);
   const vorher = M.nahe(50, 105, 12).length; assert.ok(vorher > 20 && M.laufend === 0);
   weg = true; for (let t = 1000; t < 4000; t += 16) M.male(g, v, 1, t, R);
-  assert.ok(M.laufend > 5, 'sie laufen'); assert.ok(gez.includes('#3F8EF5'));
+  assert.ok(M.laufend > 5, 'sie laufen');
+  { // Herauszoomen, während sie laufen: neue Stücke, dieselben Leute
+    const Z = createLeute('out', D, rows(ibiza), tueren); let raus = false; const Q = { sprung: 3, da: () => !raus, eilig: () => true, wartet: () => raus };
+    for (let t = 0; t < 1000; t += 16) Z.male(g, v, 1, t, Q);
+    raus = true; for (let t = 1000; t < 3500; t += 16) Z.male(g, v, 1, t, Q);
+    const n = Z.laufend; for (let t = 3500; t < 3560; t += 16) Z.male(g, v, 0.5, t, Q); assert.ok(n > 5 && Z.laufend >= n - 1, `beim Zoomen verschwindet niemand: ${n} → ${Z.laufend}`);
+  } assert.ok(gez.includes('#3F8EF5'));
   for (let t = 4000; t < 40_000; t += 16) M.male(g, v, 1, t, R);
   assert.equal(M.nahe(50, 105, 12).length, 0, 'alle Plätze leer'); assert.ok(M.laufend > 3, 'ein paar stehen unter dem Dach der Bossa');
   weg = false; for (let t = 40_000; t < 80_000; t += 16) M.male(g, v, 1, t, R);
   assert.equal(M.laufend, 0); assert.equal(M.nahe(50, 105, 12).length, vorher, 'alle wieder da');
   weg = true; M.male(g, { x0: 150, y0: 170, x1: 170, y1: 185 }, 1, 90_000, R); assert.equal(M.laufend, 0, 'frisch ins Bild gekommen: kein Auszug, sie waren schon fort');
   const feld = fluchtfeld(['.....', '.###.', '.....'], [[0, 0]]); assert.equal(feld.weit[2 * 5 + 4], 6);
+});
+
+test('Betreten und Zeitsprung: Niemand läuft hinaus, der zu dieser Zeit gar nicht da wäre', () => {
+  // Sebis Handy, Nassau Sa 11:01: Das erste Bild entstand ohne Regel, alle saßen da und liefen dann gemeinsam zur Tür
+  const quelle = readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), erst = quelle.indexOf("leute.male(vor.getContext('2d')");
+  assert.ok(erst > quelle.indexOf('welt = world?.betritt(st, weltApi)') && /leute\.male\(vor\.getContext\('2d'\).*welt\?\.gaeste\?\.\(\)/.test(quelle), 'das erste Bild kennt die Regel der Welt');
+  const T = testWelt(), W = T.welt, g = { fillRect() {}, drawImage() {} }, bild = { x0: 0, y0: 0, x1: 200, y1: 200 };
+  W.stelle({ tag: 'sa', zeit: '11:01', wetter: 'schoen' });
+  const v = T.view('nassau'), M = createLeute('nassau', D, rows(INTERIORS.nassau), [[10, 1]]); let t = 0;
+  const lauf = ms => { let n = 0; for (const e = t + ms; t < e; t += 100) { M.male(g, bild, 1, t, v.ebene.gaeste()); n = Math.max(n, M.laufend); } return n; }, sitzen = () => M.leute.filter(q => q.st === 'da' && !q.personal).length;
+  assert.equal(lauf(3000), 0, 'beim Betreten geht niemand');
+  const frueh = sitzen(), vorher = v.ebene.gaeste().sprung; W.stelle({ zeit: '20:30' }); assert.ok(v.ebene.gaeste().sprung > vorher); assert.equal(lauf(3000), 0, 'nach dem Zeitsprung sitzen alle schon');
+  const voll = sitzen(); assert.ok(voll > frueh + 20, `${frueh} → ${voll}`);
+  W.stelle({ zeit: '11:01' }); assert.equal(lauf(3000), 0, 'zurück ebenso'); assert.ok(sitzen() < voll - 20);
+  const n = v.ebene.gaeste().sprung; T.vor(1); assert.equal(v.ebene.gaeste().sprung, n, 'im Lauf der Uhr kommen und gehen sie zu Fuß');
+  W.stelle({ neu: true }); setWetter('schoen');
+});
+
+test('Zurück aus Mission oder Hintergrund: Es ist, wie es um diese Zeit sein soll; niemand holt etwas nach', () => {
+  const T = testWelt(), W = T.welt, sitzen = v => Leute.leuteVon('out').filter(q => q.art === 'liegt' && q.ort === 'pool-palace' && v.ebene.gaeste().da(q)).length;
+  W.stelle({ tag: 'mi', zeit: '11:00', wetter: 'regen' }); let v = T.view('out', 47, 111); assert.ok(sitzen(v) < 20);
+  v.ebene.verlaesst(); setWetter('schoen'); T.e.t += 8 * 60_000; v = T.view('out', 47, 111); // acht Minuten später, längst trocken
+  const soll = Leute.leuteVon('out').filter(q => q.art === 'liegt' && q.ort === 'pool-palace' && regel(W.lage).da(q)).length;
+  assert.ok(soll > 40 && sitzen(v) >= soll - 5, `der Pool trocknet nicht erst ab der Rückkehr: ${sitzen(v)} statt ${soll}`);
+  // benannte Figuren: Es regnet seit Minuten, also ist keiner mehr am Rennen
+  v.ebene.verlaesst(); setWetter('regen'); T.e.t += 5 * 60_000; v = T.view('out', 47, 111);
+  assert.equal(W.figuren.figs.filter(f => f.c?.eilt).length, 0);
+  for (const wetter of ['flut', 'nachflut']) { setWetter(wetter); W.stelle({ zeit: '13:00' }); assert.ok(v.ebene.gaeste().treiben.swim < 0.3, `${wetter}: niemand schwimmt im Hochwasser`); }
+  // Der Wasserstand gehört zur Regel: Läuft die Karte trocken, gilt sie gleich neu
+  setWetter('schoen'); const N = T.view('nassau'); let pegel = 0.6; N.pegel = () => pegel; W.stelle({ zeit: '20:30' });
+  const q = () => Leute.leuteVon('nassau').filter(x => N.ebene.gaeste().da(x)).length; assert.equal(q(), 0); pegel = 0; assert.ok(q() > 40);
+  W.stelle({ neu: true }); setWetter('schoen');
 });
 
 test('Aussehen: Jede Person hat in jeder Haltung ein Bild mit deckenden Punkten; Haltungen wechseln, sind aber meistens ruhig', () => {

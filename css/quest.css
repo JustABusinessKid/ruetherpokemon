@@ -37,9 +37,9 @@
 .q-karte { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
 .q-karte img { position: absolute; display: block; max-width: none; image-rendering: pixelated; }
 .q-karte.weich img { image-rendering: auto; }
-.q-cv2 { pointer-events: none; }
-.q-cv2.hidden { display: none; }
-.q-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
+.q-cv2, .q-nass { pointer-events: none; }
+.q-cv2.hidden, .q-nass.hidden { display: none; }
+.q-cv, .q-nass { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
 .q-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 6px solid transparent; }
 .q-edge.pulse { animation: q-edge .9s steps(3, end); }
 .q-edge.full { animation: q-edge 1s steps(2, end) infinite; }
@@ -303,7 +303,8 @@
 
 .q-mini { position: absolute; inset: 0; z-index: 7; display: flex; justify-content: center; align-items: flex-start; padding: 8px; background: rgba(13, 22, 38, .55); }
 .q-mini-box { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; padding: 8px; animation: q-in .2s steps(3, end) both; }
-.q-mini-cv { display: block; image-rendering: pixelated; outline: 3px solid var(--ink); cursor: pointer; }
+.q-mini-karte { position: relative; overflow: hidden; outline: 3px solid var(--ink); }
+.q-mini-cv { position: relative; display: block; image-rendering: pixelated; cursor: pointer; }
 .q-mini-box p { font: 800 12px/1.2 var(--font-body); color: var(--ink); text-align: center; }
 .q-mini-x { min-height: 40px; padding: 4px 16px; font-size: 14px; border-width: 2px; box-shadow: var(--shadow-sm); }
 

@@ -33,7 +33,7 @@ import { ladeLeute, createLeute, kartenId } from './ibiza-leute.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
 import { doorEditor, buildingDoors } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
-import { kartenEbene } from './boden.js';
+import { kartenEbene, kartenKlein, STAND } from './boden.js';
 import { spurAn, spurSchalten } from './spur.js';
 import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
 import { treffer, blickpunkt, amRand, antippbar, amZiel } from './tippen.js';
@@ -46,7 +46,7 @@ import { QUEST_SATS } from '../progress.js';
 import { sfx, haptic } from '../audio.js';
 import { banner } from '../fx.js';
 import { popup, esc } from '../ui.js';
-import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, blitObj, bakedMini, bakedStats, bakedDrop, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
+import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paintMap, blitMap, paintMini, doorHoriz, drawDoor, faceFrame, bitmap, bubble, dither, hash, flames, smoke, mug, fountain, swatter,
   zigzag, phone, eye, suit, glitchFace, wifi, scold, puddle, fan, book, queue,
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
@@ -118,11 +118,11 @@ const HTML = `
   </div>
 </div>
 <div class="q-stage">
-  <div class="q-bild"><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv q-cv2 hidden"></canvas></div>
+  <div class="q-bild"><div class="q-karte" aria-hidden="true"></div><canvas class="q-nass hidden"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv q-cv2 hidden"></canvas></div>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
   <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-spurbtn hidden" aria-label="Spur zum Ziel an oder aus">Spur</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
-  <div class="q-mini hidden"><div class="q-mini-box panel"><canvas class="q-mini-cv"></canvas><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
+  <div class="q-mini hidden"><div class="q-mini-box panel"><div class="q-mini-karte"><canvas class="q-mini-cv"></canvas></div><p>Tipp auf die Karte: Die Kamera springt hin.</p><button class="q-mini-x">Zurück</button></div></div>
   <div class="q-cut hidden"></div>
   <div class="q-paused hidden">Pause · Befehle gehen trotzdem</div>
   <button class="q-regeln hidden">Regeln nachlesen</button>
@@ -148,7 +148,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   el.classList.add('q-screen');
   el.innerHTML = HTML;
   const $ = s => el.querySelector(s);
-  const stage = $('.q-stage'), karten = [...$('.q-bild').querySelectorAll('.q-karte')].map((el, i) => kartenEbene(el, i ? 'top' : 'base')), cv = $('.q-cv'), cv2 = $('.q-cv2'), gUnten = cv.getContext('2d'), gOben = cv2.getContext('2d'), fxLayer = $('.q-fx'), edge = $('.q-edge');
+  const stage = $('.q-stage'), karten = [...$('.q-bild').querySelectorAll('.q-karte')].map((el, i) => kartenEbene(el, ['base', 'obj', 'top'][i])), cv = $('.q-cv'), cv2 = $('.q-cv2'), cvNass = $('.q-nass'), gNass = cvNass.getContext('2d'), gUnten = cv.getContext('2d'), gOben = cv2.getContext('2d'), fxLayer = $('.q-fx'), edge = $('.q-edge');
   let g = gUnten; // je Bild: erst unter, dann über den Kronen
   const goalIco = $('.q-goal-ico'), goalLabel = $('.q-goal-label'), goalN = $('.q-goal-n'), timeEl = $('.q-time');
   const alarmBox = $('.q-alarm'), alarmFill = $('.q-alarm .fill');
@@ -339,14 +339,14 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
   const wxSync = () => { const f = forceState(); wxBtn.textContent = WX_LABEL[f]; wxBtn.classList.toggle('on', f !== 'auto'); };
   wxBtn.addEventListener('click', () => { forceToggle(+eventNow()); wxSync(); });
-  function wxFrame() {
+  function wxFrame(start = false) { // start: vor dem ersten Bild einer Karte
     wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(+eventNow()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
     if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
     wxNass = wxOut || !!st.flut || !!st.mission.flutWelt;
     if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
       if (wx.phase === 'build') msg('Da zieht was auf. Gabrielle ist zurück.', 3200);
-      else if (wx.phase === 'drain' && wxPhase !== 'clear') msg('Es klart auf. Das Wasser läuft ab.', 3000);
+      else if (wx.phase === 'drain' && wxPhase !== 'clear' && !start) msg('Es klart auf. Das Wasser läuft ab.', 3000);
       if (wx.phase === 'clear') wxSync();
       wxPhase = wx.phase;
     }
@@ -413,7 +413,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // >>> ibiza:missionen  Warum: Weit herausgezoomt trifft ein einzelner Tipp nur noch die Figur selbst (tippen.js). Ein Doppeltipp aufs freie
     // Feld in ihrer Nähe wählt sie trotzdem mit dem vollen Daumenkreis; der Laufbefehl des ersten Tipps wird dabei zurückgenommen. Nicht auf Objekten
     // und nicht, wenn dazwischen jemand anders gewählt wurde: Dann sind es zwei Befehle.
-    if (feldTipp && t - feldTipp.t < DOUBLE_MS && String(feldTipp.ids) === String(actors()) && Math.hypot(sx - feldTipp.sx, sy - feldTipp.sy) < DOUBLE_PX) {
+    if (!welt /* dort gibt es keinen Knopf „Alle“: Einer lief allein weiter, die anderen blieben stehen */ && feldTipp && t - feldTipp.t < DOUBLE_MS && String(feldTipp.ids) === String(actors()) && Math.hypot(sx - feldTipp.sx, sy - feldTipp.sy) < DOUBLE_PX) {
       const u = st.units.map(x => { const p = upos(x), s = toScreen(p.x * TILE, p.y * TILE - 2); return { x, art: 'unit', ref: x, vor: 0, ...s }; }).filter(q => !q.ref.down && isMine(q.ref.i)), h = treffer(u, sx, sy, TILE * zoom, true);
       if (h) { for (const i of feldTipp.ids) if (!st.units[i].busy) send({ type: 'stop', unit: i }); feldTipp = null; select([h.ref.i]); sfx.play('tap'); return; }
     }
@@ -422,7 +422,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // <<<
     let wx = w.x / TILE, wy = w.y / TILE;
     // ibiza:welt  Steht die ganze Gruppe auf der Liege oder vor der Theke, ist mit dem Tipp die Stelle gemeint, nicht ein Rüther (den wählt man unten)
-    if (hit?.kind === 'unit' && welt && sel.length > 1 && sel.length === st.units.length && welt.tipp(wx, wy, 0.5) === true) return;
+    if (hit?.kind === 'unit' && welt && sel.length === st.units.length && welt.tipp(wx, wy, 0.5) === true) return;
     if (hit?.kind === 'unit' && welt) return welt.umschauen?.(); // ibiza:welt  Tipp auf die eigene Gruppe: Wer und was ist hier?
     if (hit?.kind === 'unit') {
       const i = hit.ref.i;
@@ -948,7 +948,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
           burst(e.x, e.y, 8, { colors: [GOLD, TEAL], speed: 40, up: 30, ms: 600 });
           if (e.by != null) say({ u: e.by }, 'Plus 70 Prozent. Auch auf Türen.', 2000);
           if (e.silent) text({ x: e.x, y: e.y - 1.6 }, 'lautlos', PAPER, 12, 1300);
-          if (miniBase) miniBase.cv = paintMini(st, th, miniBase.s); // Minikarte zeigt die Tür offen
+          if (miniBase?.cv) miniBase.cv = paintMini(st, th, miniBase.s); // Minikarte zeigt die Tür offen
           sfx.play('coin');
           break;
         case 'noise': {
@@ -1150,7 +1150,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       case 'iceBreak':
         if (mapCv) repaintTiles(mapCv, st, Math.floor(e.x), Math.floor(e.y));
         hasWater = true; brokenN = st.broken.length;
-        if (miniBase) miniBase.cv = paintMini(st, th, miniBase.s);
+        if (miniBase?.cv) miniBase.cv = paintMini(st, th, miniBase.s);
         burst(e.x, e.y, 10, { colors: ['#dff1fb', '#86cbe4', PAPER], speed: 50, up: 30, grav: 160, ms: 600, size: 3 });
         text({ x: e.x, y: e.y - 0.5 }, 'KNACK!', SKY, 14, 900);
         sfx.play('hit');
@@ -1167,7 +1167,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       case 'soap': text({ x: e.x, y: e.y - 0.6 }, e.placed ? 'Seife liegt' : 'Seife eingesteckt', PINK, 13, 1100); sfx.play('tap'); break;
       case 'doorToggle':
         text({ x: e.x, y: e.y - 0.8 }, e.unlocked ? 'Aufgeschlossen!' : e.closed ? 'Tür zu' : 'Tür auf', e.unlocked ? GOLD : PAPER, 14, 1100);
-        if (miniBase) miniBase.cv = paintMini(st, th, miniBase.s);
+        if (miniBase?.cv) miniBase.cv = paintMini(st, th, miniBase.s);
         sfx.play(e.unlocked ? 'coin' : 'tap');
         break;
       case 'stink': say({ e: e.enemy }, e.say, 1800); text({ x: e.x, y: e.y - 1 }, 'GIFTGAS!', '#9BE36B', 17, 1500); sfx.play('gas'); break;
@@ -1492,7 +1492,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
 
   // ---------- Minikarte (Karten über 40 Kacheln Breite): Rüther, Ziele, bekannte Gegner, Kamera-Ausschnitt; Antippen springt hin ----------
-  let miniBase = null;
+  let miniBase = null, miniKarte = null; // gebackene Karten liegen als Bilder unter dem Canvas (boden.js)
   spurBtn.addEventListener('click', () => { spurBtn.classList.toggle('on', spurSchalten()); sfx.play('click'); });
   mapBtn.addEventListener('click', () => (mini ? closeMini() : openMini()));
   $('.q-mini-x').addEventListener('click', () => closeMini());
@@ -1508,7 +1508,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (!st || st.over || cut || briefingOpen() || tut >= 0) return;
     closeMenu(); endAim();
     const s = Math.max(2, Math.floor(Math.min((vw - 40) / st.w, (vh - 110) / st.h)));
-    if (miniBase?.s !== s || miniBase.rough) { const b = mapCv?.baked ? bakedMini(mapCv, s) : null; miniBase = { s, cv: b || paintMini(st, th, s), rough: !!mapCv?.baked && !b }; }
+    if (miniBase?.s !== s) miniBase = { s, cv: mapCv?.baked ? null : paintMini(st, th, s) };
+    if (mapCv?.baked) (miniKarte ||= kartenKlein(miniCv.parentNode)).zeige(mapCv.bake, mapCv.width, mapCv.height, st.w * s); else miniKarte?.weg();
     miniCv.width = st.w * s * dpr; miniCv.height = st.h * s * dpr;
     miniCv.style.width = `${st.w * s}px`; miniCv.style.height = `${st.h * s}px`;
     mini = { was: paused };
@@ -1527,7 +1528,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     const s = miniBase.s, m = miniCv.getContext('2d'), box = (x, y, r, c) => { m.fillStyle = INK; m.fillRect(Math.round(x - r - 1), Math.round(y - r - 1), 2 * r + 2, 2 * r + 2); m.fillStyle = c; m.fillRect(Math.round(x - r), Math.round(y - r), 2 * r, 2 * r); };
     m.setTransform(dpr, 0, 0, dpr, 0, 0);
     m.imageSmoothingEnabled = false;
-    m.drawImage(miniBase.cv, 0, 0);
+    if (miniBase.cv) m.drawImage(miniBase.cv, 0, 0); else m.clearRect(0, 0, st.w * s, st.h * s);
     for (const o of st.objs) {
       if (o.gone || (o.kind === 'item' && o.taken && !o.delivered)) continue; // ibiza:missionen gone
       const open = o.kind === 'vault' ? o.coins > 0 : o.kind === 'item' ? !o.delivered : !o.done;
@@ -1554,7 +1555,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     vw = Math.round(r.width); vh = Math.round(r.height);
     if (!CQ) { stage.style.setProperty('--cw', `${r.width / 100}px`); stage.style.setProperty('--ch', `${r.height / 100}px`); } // 1 % der Bühne für die Cutscene (quest.css)
     const w = Math.round(vw * dpr), h = Math.round(vh * dpr);
-    for (const c of [cv, cv2]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    for (const c of [cv, cv2, cvNass]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   ro?.observe(stage);
@@ -1562,6 +1563,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function camera() {
     if (follow && sel.length) {
       const q = welt?.blick?.() || blickpunkt(sel.map(i => ({ ...pos(st.units[i]), traegt: traegtLast(st, st.units[i]) })), vw / 2 / zoom / TILE, vh / 2 / zoom / TILE), k = 1 - Math.exp(-frameDt / 160); // ibiza:missionen: folgt der schweren Last bzw. der größten Gruppe; in einer Vorstellung schaut die Welt mit zur Bühne (blick)
+      if (welt && Math.hypot(q.x * TILE - cam.x, q.y * TILE - cam.y) > 25 * TILE) cam = { x: q.x * TILE, y: q.y * TILE }; // ibiza:welt  Taxi, Bus: gleich dort, statt quer über die Insel zu rasen
       cam.x += (q.x * TILE - cam.x) * k; cam.y += (q.y * TILE - cam.y) * k;
     }
     const W = st.w * TILE, H = st.h * TILE, hw = vw / 2 / zoom, hh = vh / 2 / zoom, m = 24;
@@ -1597,9 +1599,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     return darkCv.getContext('2d');
   }
   // Boden und Kronen gebackener Karten: Bilder unter und über der Zeichenfläche (boden.js)
+  let nass = false; // gerade steht Wasser auf der gebackenen Karte
+  const setzeNass = an => { if (an !== nass) { nass = an; cvNass.classList.toggle('hidden', !an); } };
   function zeigeKarten(x, y, w, h) {
     const l = { tx: Math.round(dpr * (vw / 2 - cam.x * zoom)) / dpr, ty: Math.round(dpr * (vh / 2 - cam.y * zoom)) / dpr, zoom, dpr, x0: x, y0: y, x1: x + w, y1: y + h };
-    for (const k of karten) k.zeige(mapCv.bake, { w: mapCv.width, h: mapCv.height }, l);
+    karten.forEach((k, i) => { if (i !== 1 || nass) k.zeige(mapCv.bake, { w: mapCv.width, h: mapCv.height }, l); else k.weg(); }); // 1 = obj: gebraucht nur, solange Wasser da ist
   }
   function draw() {
     camera();
@@ -1616,15 +1620,15 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // nur den sichtbaren Ausschnitt der Offscreen-Karte kopieren (64×48-Karten auf dem Handy)
     const sx = clamp(Math.floor(view.x0 * TILE), 0, mapCv.width), sy = clamp(Math.floor(view.y0 * TILE), 0, mapCv.height);
     const sw = clamp(Math.ceil(view.x1 * TILE), 0, mapCv.width) - sx, sh = clamp(Math.ceil(view.y1 * TILE), 0, mapCv.height) - sy;
-    if (mapCv.baked) zeigeKarten(sx, sy, sw, sh);
-    mapCv.scale = s; // v22: gebackene Karte wählt danach die Auflösungsstufe
-    if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     wxFrame();
+    // Steht Wasser auf einer gebackenen Karte, kommen Matten, Statisten und Flut in eine eigene Zeichenfläche: Darüber liegt die Bildebene obj (was hoch ist, ragt heraus), dann erst der Rest
+    setzeNass(!!(wx && wxNass && wx.level > 0 && mapCv.bake?.obj));
+    if (nass) { const T = g.getTransform(); g = gNass; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvNass.width, cvNass.height); g.setTransform(T); g.imageSmoothingEnabled = false; }
+    if (mapCv.baked) zeigeKarten(sx, sy, sw, sh);
+    if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     if (leute && sw > 0 && sh > 0) leute.male(g, view, s, rt, welt?.gaeste?.() || leuteRegel()); // v32: die Menschen der Kulisse (ibiza-leute.js)
-    if (wx && wxNass) { // v26: Flutflächen und Treibgut unter den Figuren; v27: was hoch ist, ragt heraus (Ebene obj über dem Wasser)
-      floodDraw(g, view, s, rt, wx.level, st.w, st.h);
-      if (wx.level > 0 && sw > 0 && sh > 0) blitObj(g, mapCv, sx, sy, sw, sh);
-    }
+    if (wx && wxNass) floodDraw(g, view, s, rt, wx.level, st.w, st.h); // v26: Flutflächen und Treibgut unter den Figuren
+    g = gUnten;
     if (hasWater) drawWater(view);
     drawDoors(); flutMale(g, st, view, rt, TILE); /* ibiza:missionen */ drawObjs(); regie('boden'); /* ibiza:missionen */ welt?.male('boden', g, view, rt) /* ibiza:welt */; drawSaucer(); drawEffects(); drawAtmos(view); if (st.dark) regie('dunkel'); /* jahr:m11-blackout-a: was im Dunkeln leuchtet (die Spur), über der Dunkelheit, unter Kegeln und Figuren */ drawCones(inView); drawPaths(); drawAim();
     // Würfe, Blitze, Ringe, Partikel unter den echten Gesichtern (§0); die Familientreffen-Helfer über den Effekten
@@ -2441,10 +2445,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function drawScreen() {
     doorEd.draw(g, (tx, ty) => ({ x: (tx * TILE - cam.x) * zoom + vw / 2, y: (ty * TILE - cam.y) * zoom + vh / 2 }), TILE * zoom);
     if (mapCv?.baked) { // v23: Karten- und Laderstand klein unten links; fehlen Stücke länger als 3 s, steht dort wie viele und warum
-      const b = bakedStats(mapCv); for (const k of karten) { const s = k.stand(); b.wait += s.warten; b.age = Math.max(b.age, s.seit); }
-      const late = b.wait && b.age > 3000;
+      let wait = 0, age = 0; for (const k of karten) { const q = k.stand(); wait += q.warten; age = Math.max(age, q.seit); }
+      const late = wait && age > 3000;
       g.font = '10px monospace'; g.textAlign = 'left'; g.textBaseline = 'bottom';
-      const t = globalThis.__quest ? `${b.v}·${b.rev}${b.blank ? `·leer ${b.blank}` : ''}${late ? ` · lädt nach: ${b.wait}${b.err ? ` (${b.err})` : ''}` : ''}` : late ? `Langsames Netz, die Karte lädt nach: ${b.wait}` : ''; // Kartenstand nur mit ?debug=1
+      const t = globalThis.__quest ? `${mapCv.bake.v}·${STAND}${late ? ` · lädt nach: ${wait}` : ''}` : late ? `Langsames Netz, die Karte lädt nach: ${wait}` : ''; // Kartenstand nur mit ?debug=1
       if (late) { g.fillStyle = 'rgba(30,42,34,.75)'; g.fillRect(0, vh - 16, Math.min(vw, g.measureText(t).width + 10), 16); }
       g.fillStyle = late ? '#ffe9a8' : 'rgba(255,255,255,.45)'; g.fillText(t, 5, vh - 3);
     }
@@ -2773,31 +2777,34 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     await Promise.all([...ART, ...extra, ...foes, ...(M.regie?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
     leute?.vergiss(); leute = null;
-    bakedDrop(mapCv); // v23: Bilder der vorigen Karte sofort freigeben
     for (const k of karten) k.weg();
     cv2.classList.toggle('hidden', !st.mission.bake); $('.q-bild').style.background = th.bg;
     mapCv = paintMap(st, th);
-    if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
-      const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
-      const bis = performance.now() + 5000;
-      do { zeigeKarten(cam.x - w0 / 2, cam.y - h0 / 2, w0, h0); await new Promise(r => setTimeout(r, 40)); } while (run === seq && performance.now() < bis && karten.some(k => k.stand().warten));
-      if (run !== seq) return;
-    }
     if (kartenId(M.bake)) { // v32: Statisten; laden sie nicht, bleibt die Karte leer, aber spielbar
       const D = await ladeLeute().catch(() => null), tueren = [];
       if (run !== seq) return;
       for (const o of st.objs) if (st.legend[o.ch]?.enter) tueren.push([o.x, o.y]);
       if (D) leute = createLeute(kartenId(M.bake), D, Array.from({ length: st.h }, (_, y) => Array.from({ length: st.w }, (_, x) => st.tiles[y * st.w + x])), tueren);
-      const k = dpr * zoom, a = vw / 2 / zoom / TILE + 2, b = vh / 2 / zoom / TILE + 2, vor = document.createElement('canvas'); vor.width = vor.height = 1;
-      leute?.male(vor.getContext('2d'), { x0: cam.x / TILE - a, y0: cam.y / TILE - b, x1: cam.x / TILE + a, y1: cam.y / TILE + b }, k, rt); // die Bilder des Startausschnitts entstehen vor dem ersten Bild
     }
     gasPat = dither(g, 'rgba(91,181,90,.95)', 'rgba(155,227,107,.6)');
     deoPat = dither(g, 'rgba(242,155,200,.95)', 'rgba(255,214,235,.8)');
     doorH = st.doors.map(d => doorHoriz(st, d));
     const xs = st.pads.map(p => p.x), ys = st.pads.map(p => p.y);
     pad = st.pads.length ? { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } : null;
+    wxFrame(true); // Wetter und Pegel dieser Karte: Die Regel der Statisten rechnete sonst mit dem Wasser der vorigen
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
-    if (welt) { sel = st.units.map(u => u.i); resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
+    if (welt) { sel = st.units.map(u => u.i); cam = { x: me.x * TILE, y: me.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
+    if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
+      const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
+      const bis = performance.now() + 5000;
+      setzeNass(!!(wx && wxNass && wx.level > 0 && M.bake.obj)); // bei Hochwasser gehört die Ebene obj zum ersten Bild
+      do { zeigeKarten(cam.x - w0 / 2, cam.y - h0 / 2, w0, h0); await new Promise(r => setTimeout(r, 40)); } while (run === seq && performance.now() < bis && karten.some(k => k.stand().warten));
+      if (run !== seq) return;
+    }
+    if (leute) { // die Bilder des Startausschnitts entstehen vor dem ersten Bild, schon nach der Regel der Welt: Ohne sie saßen erst alle da und liefen dann zur Tür hinaus
+      const a = vw / 2 / zoom / TILE + 2, b = vh / 2 / zoom / TILE + 2, vor = document.createElement('canvas'); vor.width = vor.height = 1;
+      leute.male(vor.getContext('2d'), { x0: cam.x / TILE - a, y0: cam.y / TILE - b, x1: cam.x / TILE + a, y1: cam.y / TILE + b }, dpr * zoom, rt, welt?.gaeste?.() || leuteRegel());
+    }
     window.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onHide);
     tippStart(tipps); // ibiza:missionen
@@ -2814,7 +2821,6 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     leute?.vergiss(); leute = null;
     welt?.verlaesst(); welt = null; // ibiza:welt
     for (const k of karten) k.weg();
-    bakedDrop(mapCv); // v23: gebackene Karte gibt ihre Bilder gleich frei (zeichnet danach noch jemand, lädt sie einfach neu)
     sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus
     cancelAnimationFrame(raf); raf = 0;
     for (const id of timers) clearTimeout(id);

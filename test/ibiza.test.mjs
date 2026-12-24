@@ -145,36 +145,6 @@ test('Ibiza: die Engine startet Außen- und Innenkarten und lässt das Team lauf
   }
 });
 
-// v23: „Teile laden beim Zoomen nicht“. Ein Ladefehler darf nie endgültig sein, und solange ein Stück fehlt, füllt die gröbere Stufe.
-test('Ibiza: gebackene Karte lädt nach Fehlern neu und füllt Lücken aus der gröberen Stufe', async () => {
-  const { paintMap, blitObj, THEMES } = await import('../js/quest/draw.js');
-  const real = { fetch: globalThis.fetch, cib: globalThis.createImageBitmap };
-  let net = false, calls = 0;
-  globalThis.createImageBitmap = async () => ({ width: 512, height: 512, close() {} });
-  globalThis.fetch = async url => {
-    calls++;
-    if (String(url).includes('obj-0-') && !net) throw new TypeError('Netz weg');
-    return { ok: true, status: 200, blob: async () => ({}) };
-  };
-  try {
-    const bake = { dir: 'x', chunk: 512, levels: 2, obj: { 0: [0], 1: [0] }, v: 't' };
-    const c = paintMap({ mission: { bake }, w: 16, h: 16 }, THEMES.ibiza);
-    await c.ready; // gröbste Stufe ist da
-    const drawn = [], g = { imageSmoothingEnabled: false, drawImage: (...a) => drawn.push(a.length) };
-    c.scale = 1;
-    blitObj(g, c, 0, 0, 512, 512);
-    await new Promise(r => setTimeout(r, 50));
-    drawn.length = 0; blitObj(g, c, 0, 0, 512, 512);
-    assert.deepEqual(drawn, [9], 'feines Stück fehlt: Ausschnitt aus der gröberen Stufe');
-    net = true; // Netz wieder da: der Neuversuch holt das Stück ohne weiteres Zutun
-    const n0 = calls;
-    for (let i = 0; i < 60 && calls === n0; i++) await new Promise(r => setTimeout(r, 100));
-    await new Promise(r => setTimeout(r, 50));
-    drawn.length = 0; blitObj(g, c, 0, 0, 512, 512);
-    assert.deepEqual(drawn, [5], 'nach dem Neuversuch das feine Stück selbst');
-  } finally { globalThis.fetch = real.fetch; globalThis.createImageBitmap = real.cib; }
-});
-
 // v25: Tür-Editor der Vorschau. Die kopierte Liste ist die einzige Brücke vom Handy in tools/ibiza/doors_user.json.
 test('Ibiza: Tür-Editor erkennt die Karte, lädt nur gültige Einträge und exportiert sie als Text', async () => {
   const { mapOf, loadDoors, exportDoors } = await import('../js/quest/ibiza-doors.js');

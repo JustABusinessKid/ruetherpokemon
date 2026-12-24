@@ -41,7 +41,7 @@ export function leuteVon(karte) { // dieselben Personen in derselben Reihenfolge
 export const KARTEN = Object.keys(LEUTE);
 
 // Regel für die Lage L. offen(ort, minuten) = hat der Ort in so vielen Minuten auf? trocken = Sekunden seit dem letzten Schauer (null = lange her)
-export function regel(L, { offen = () => true, besetzt = null, trocken = null, innenNass = false } = {}) {
+export function regel(L, { offen = () => true, besetzt = null, trocken = null, innenNass = false, sprung = 0 } = {}) {
   const w = L.wetter, E = L.ereignisse, show = Math.max(0, ...E.map(id => SHOW[id] || 0)), nass = w.regen || w.flut, alarm = E.includes('weltlauf-feueralarm'), sperre = E.includes('weltlauf-poolsperrung'), sturm = E.includes('weltlauf-sandsturm'), magen = E.includes('weltlauf-magen');
   const auf = new Map(), hat = (ort, d) => { const key = `${ort}|${d}`; let v = auf.get(key); if (v == null) auf.set(key, v = offen(ort, d)); return v; };
   function kommt(q) { // nach Plan, ohne die Frage, ob jemand auf seinem Platz sitzt
@@ -65,8 +65,8 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     if (r >= kurve(KURVE[k], L.min + (K.rnd(q.seed, 35) - 0.5) * 24)) return false;
     return k === 'saal' || !pause(q, L);
   }
-  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * da, walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
-  return { treiben, da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
+  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * (w.flut ? 0 : da), walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
+  return { treiben, sprung, da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
 }
 // Zwischendurch steht jeder mal auf (45 Minuten Raster, je Person versetzt); wer danach kommt, ist jemand anders
 const raster = (q, L) => Math.floor((L.min + K.rnd(q.seed, 36) * 45) / 45);

@@ -2,8 +2,9 @@
 // Warum: Firefox auf Android zeichnet große Bilder in einer beschleunigten Zeichenfläche manchmal leer oder an falscher Stelle (Sebis Handy, zuletzt
 // 23.12.2026: Strand mitten im Wald). Nachprüfen half nur gegen leere Stücke. Normale Bilder legt der Browser über denselben Weg wie jede Webkarte auf den
 // Schirm, und die Zeichenfläche muss den Boden nicht mehr in jedem Bild neu malen.
-// kartenEbene(el, 'base' | 'top') → { zeige(bake, { w, h }, lage), weg(), stand() }
+// kartenEbene(el, 'base' | 'obj' | 'top') → { zeige(bake, { w, h }, lage), weg(), stand() }
 // lage = { tx, ty, zoom, dpr, x0, y0, x1, y1 }: Verschiebung in CSS-Pixeln, sichtbarer Ausschnitt in Weltpixeln
+export const STAND = 8; // steht mit dem Kartenstand klein unten links (view.js, ?debug=1): Bildschirmfotos zeigen, welcher Code läuft
 const RAND = 0.35, HALTEN = 40; // so weit (in Stücken) wird vorgeladen; mehr Stücke bleiben nicht stehen
 export const stufeFuer = (bake, scale) => Math.max(0, Math.min(bake.levels - 1, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25)));
 // Welche Stücke braucht der Ausschnitt? [[cx, cy], …]; top gibt es nur, wo etwas steht
@@ -52,5 +53,13 @@ export function kartenEbene(el, ebene) {
     },
     weg,
     stand() { let warten = 0, seit = 0; const now = performance.now(); for (const e of da.values()) if (!e.ok) { warten++; seit = Math.max(seit, now - e.t0); } return { warten, seit, stuecke: da.size }; },
+  };
+}
+// Ganze Karte klein in einem Kasten (Hotelplan, Übersichtskarte der Missionen): gröbste Stufe; Zeichen malt der Aufrufer in ein durchsichtiges Canvas darüber
+export function kartenKlein(el) {
+  const E = ['top', 'base'].map(k => { const d = document.createElement('div'); d.className = 'q-karte'; d.setAttribute('aria-hidden', 'true'); el.prepend(d); return kartenEbene(d, k); });
+  return {
+    zeige(bake, w, h, breite) { for (const e of E) e.zeige(bake, { w, h }, { tx: 0, ty: 0, zoom: breite / w, dpr: 0.01 /* immer die gröbste Stufe */, x0: 0, y0: 0, x1: w, y1: h }); },
+    weg() { for (const e of E) e.weg(); },
   };
 }

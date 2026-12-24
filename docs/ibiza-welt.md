@@ -777,7 +777,8 @@ synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Kl
   Auslastung über den Tag (`KURVE`), Show, Wetter, Feueralarm, Poolsperrung, Sandsturm, Magen. Alles aus Uhr und Seed, für beide Spieler gleich.
   Zwischendurch steht jeder mal auf; wer dann kommt, sieht anders aus. Die Schwimmer und Spaziergänger von `ibiza-life.js` laufen im selben Takt.
 - **Im Bild:** Kopf drehen, trinken, reden, sich umdrehen, lesen, aufsitzen. Wer geht oder kommt, läuft zur nächsten Tür; wer nicht im Bild
-  war, ist einfach da oder fort. Ab und zu ruft einer etwas, auf Antippen immer (`RUFE`). Sie sind keine Figuren: kein Gespräch, kein Gedächtnis.
+  war, ist einfach da oder fort. Gelaufen wird nur, wenn sich im laufenden Bild etwas ändert: Beim Betreten, nach einem Zeitsprung und beim Warten im
+  Zeitraffer (`sprung` der Regel zählt hoch) sind alle gleich, wo sie hingehören. Ab und zu ruft einer etwas, auf Antippen immer (`RUFE`). Sie sind keine Figuren: kein Gespräch, kein Gedächtnis.
 - **Ohne Welt** (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt.
 - **Regen:** Statisten rennen mit Handtuch über dem Kopf zur nächsten Tür oder unter das Dach der nächsten Poolbar und warten dort; steigt das
   Wasser, gehen sie ins Haus. Ein paar bleiben stur unterm Schirm liegen. Figuren rennen ebenso los (`eilt`), drei von zehn haben einen Schirm (`maleSchutz`).
