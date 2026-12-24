@@ -7,6 +7,7 @@ import { REG, MIN_MS, istGemalt, hat, gib, nimm, gilt, wirke, hhmm, platzStand, 
 import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
+import { cremen, cremeText, schattenVon, sonnig, tuchAbdruck } from '../strand/haut.js';
 import { notizen } from './online.js';
 
 export const ART = 'ibiza-liege';
@@ -59,6 +60,7 @@ function platzAkt([ort, platz, lage, wo]) {
 
 // ---------- Auf der Liege liegen ----------
 const schirmBei = (ort, platz, nr) => { const sp = spots(ort, platz)[nr]; return platz === 'tagesbett' || (!!sp && spots(ort, 'schirm').some(s => Math.hypot(s[0] - sp[0], s[1] - sp[1]) < 0.8)); };
+const schattig = (k, I) => { const sp = spots(I.ort, I.platz)[I.nr]; return I.platz === 'tagesbett' ? 'dach' : sp ? schattenVon(k.l, sp[0], sp[1]) : ''; }; // gerade jetzt: Abends sind die Schirme zu
 export function liegeInfo(key) {
   const [ort, platz, nr] = String(key || '').split(':'), pl = PLAETZE.find(p => p[0] === ort && p[1] === platz), sp = spots(ort, platz)[+nr];
   return pl && sp ? { ort, platz, nr: +nr, lage: pl[2], wo: pl[3], reihe: platz === 'liege' ? sp[2] || 0 : 0, schirm: schirmBei(ort, platz, +nr) } : null;
@@ -66,7 +68,7 @@ export function liegeInfo(key) {
 // Was das Liegen bringt, über die Grundwirkung der Aktivität hinaus: je Lage, Reihe, Tageszeit, Wetter, Schirm und Ereignis
 export function ertrag(k, was) { // was: sonnen | schatten | doesen | lesen | gucken
   const p = P(k), jetzt = k.f?.merke || p.jetzt, I = liegeInfo(jetzt) || { lage: 'pool', reihe: 2, schirm: false, wo: '' }, m = k.l.min, w = k.l.wetter, e = {}, t = [];
-  const plus = (g, n) => { e[g] = (e[g] || 0) + n; }, mittag = m >= 720 && m < 960, siesta = m >= 900 && m < 1020, abend = m >= 1110, hell = w.schoen && m >= 600 && m < 1110;
+  const plus = (g, n) => { e[g] = (e[g] || 0) + n; }, mittag = m >= 720 && m < 960, siesta = m >= 900 && m < 1020, abend = m >= 1110, hell = w.schoen && m >= 600 && m < 1110, schatten = schattig(k, I);
   const ruhe = { spa: 10, garten: 7, bett: 7, strand: 5, sand: 3, pool: I.reihe === 1 ? 0 : I.reihe >= 3 ? 5 : 2, club: -4, kinder: -7 }[I.lage] ?? 0, vorn = I.reihe === 1 || I.lage === 'bett';
   const sonneAb = n => { if (hell) plus('sonne', n); };
   if (was === 'sonnen') {
@@ -79,11 +81,11 @@ export function ertrag(k, was) { // was: sonnen | schatten | doesen | lesen | gu
     if (w.regen) plus('nass', 6);
   } else if (was === 'doesen') {
     plus('erholung', ruhe + (siesta ? 10 : 0));
-    if (hell && !I.schirm) { sonneAb(mittag ? 24 : 12); t.push('In der Sonne eingeschlafen. Der Abdruck vom Handtuch bleibt bis Donnerstag.'); }
+    if (hell && !schatten) { sonneAb(mittag ? 24 : 12); tuchAbdruck(k); t.push('In der Sonne eingeschlafen. Der Abdruck vom Handtuch bleibt bis Donnerstag.'); }
     else t.push(ruhe < 0 ? (I.lage === 'kinder' ? 'Gedöst. Zwischen zwei Arschbomben.' : 'Gedöst. Der Bass vom Strandclub döst nicht mit.') : siesta ? 'Siesta. Die ganze Anlage atmet aus.' : ruhe >= 7 ? 'Tief geschlafen. Hier flüstern sogar die Vögel.' : 'Weggedöst.');
   } else if (was === 'lesen') {
-    plus('laune', I.lage === 'spa' ? 6 : I.schirm ? 4 : 2);
-    if (hell && mittag && !I.schirm) { plus('laune', -3); sonneAb(8); t.push('Die Seite blendet. Dreimal denselben Satz gelesen.'); }
+    plus('laune', I.lage === 'spa' ? 6 : schatten ? 4 : 2);
+    if (hell && mittag && !schatten) { plus('laune', -3); sonneAb(8); t.push('Die Seite blendet. Dreimal denselben Satz gelesen.'); }
     else t.push(I.lage === 'club' ? 'Gelesen. Also eine Seite. Dann kam der DJ.' : 'Zwölf Seiten. Für den Urlaub ist das ein Roman.');
   } else if (was === 'gucken') plus('laune', vorn ? 6 : 2);
   if (k.l.ereignisse.includes('gaeste-wassergymnastik') && (I.lage === 'pool' || I.lage === 'bett') && I.reihe <= 1) { plus('nass', 14); if (was === 'doesen') plus('erholung', -6); t.push('Die Wassergymnastik spritzt bis in die erste Reihe.'); }
@@ -138,7 +140,7 @@ function stand(k, ort, platz) {
 const REIHE = ['', 'Erste Reihe', 'Zweite Reihe', 'Dritte Reihe'];
 function meineText(k, ort, platz) {
   const st = stand(k, ort, platz), I = liegeInfo(st.key), rest = Math.round(frist(k) - (k.l.ms - (P(k).lg[st.key] ?? k.l.ms)) / MIN_MS);
-  return [platz === 'tagesbett' ? 'Dein Tagesbett.' : platz === 'handtuch' ? 'Dein Platz im Sand.' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}${I.schirm ? ', mit Schirm' : ', pralle Sonne'}.`,
+  return [platz === 'tagesbett' ? 'Dein Tagesbett.' : `${platz === 'handtuch' ? 'Dein Platz im Sand' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}`}, ${{ schirm: 'mit Schirm: Schatten', dach: 'im Schatten der Bäume' }[schattig(k, I)] || (I.schirm ? 'der Schirm ist zu' : sonnig(k.l) ? 'pralle Sonne' : 'ohne Schirm')}.`,
     `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`].join(' ');
 }
 // Die Liege-Aktivitäten und der Service gelten dort, wo man gerade liegt: Mit ort bricht Weggehen ab, mit platz legt sich jeder der Gruppe auf eine eigene
@@ -157,8 +159,8 @@ function meine(ort, platz) {
   const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.' };
   return [
     lieg('In die Sonne legen', 'liegen-sonnen', { wenn: { wetter: 'schoen', zeit: ['07:00', '20:00'] }, zeige: 'immer', sperre: 'Gerade scheint hier nichts. Liegen kannst du trotzdem.' }),
-    lieg('Schirm aufspannen, in den Schatten', 'liegen-schatten', { wenn: k => schirmBei(ort, platz, k.f.nr), zeige: 'immer', sperre: 'Hier steht kein Schirm. Die Liegen mit Schirm sind seit sechs weg.' }),
-    { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: 'Faktor 50. Fühlt sich an wie Fensterkitt, hält aber.', wirkung: { zustand: { 'liegen-eingecremt': 180 }, zaehle: 'liegen-eingecremt' }, weiter: 'meine', dauert: 3 },
+    lieg(k => (schirmBei(ort, platz, k.f.nr) ? 'Schirm aufspannen, in den Schatten' : 'In den Schatten legen'), 'liegen-schatten', { wenn: k => schirmBei(ort, platz, k.f.nr) || !!schattig(k, { ort, platz, nr: k.f.nr }), zeige: 'immer', sperre: 'Hier steht kein Schirm. Die Liegen mit Schirm sind seit sechs weg.' }),
+    { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: cremeText, wirkung: cremen, weiter: 'meine', dauert: 3 },
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
@@ -383,8 +385,8 @@ export const liegen = {
   karten: { 'liegen-service': { name: 'Liegenservice', text: 'Hand heben reicht. Meistens.', ai: true, warte: 4, ruf: 'personal', art: 'service', bringt: ['kellner', 'poolboy'], haltung: 'liegt', warteText: 'Jemand hat dich gesehen. Er tut noch so, als nicht.', posten: SERVICE } },
   aktivitaeten: {
     ...Object.fromEntries(PLAETZE.map(platzAkt)),
-    'liegen-sonnen': liegeAkt('Sonnen', 'Liegen. In der Sonne. Mehr nicht.', 60, 7, { erholung: 20, sonne: 16, laune: 4 }, 'sonnen', { knopf: 'Hinlegen' }),
-    'liegen-schatten': liegeAkt('Im Schatten liegen', 'Der Schirm ist auf. Die Welt hat Pause.', 60, 7, { erholung: 26, laune: 3 }, 'schatten'),
+    'liegen-sonnen': liegeAkt('Sonnen', 'Liegen. In der Sonne. Mehr nicht.', 60, 7, { erholung: 20, sonne: 16, laune: 4 }, 'sonnen', { knopf: 'Hinlegen', schatten: false }),
+    'liegen-schatten': liegeAkt('Im Schatten liegen', 'Der Schirm ist auf. Die Welt hat Pause.', 60, 7, { erholung: 26, laune: 3 }, 'schatten', { schatten: true }),
     'liegen-doesen': liegeAkt('Dösen', 'Augen zu. Nur kurz.', 90, 9, { erholung: 32, satt: -2 }, 'doesen', { ende: k => { ertrag(k, 'doesen'); wirke({ effekt: { art: 'steigt', was: 'z', gruppe: true } }, k); } }),
     'liegen-lesen': liegeAkt('Lesen', 'Das Buch vom Flughafen. Seite eins.', 45, 6, { erholung: 14, laune: 8 }, 'lesen'),
     'liegen-gucken': liegeAkt('Leute beobachten', 'Sonnenbrille auf. Niemand merkt, wohin du guckst.', 30, 5, { erholung: 6, laune: 6 }, 'gucken', { ende: beobachte }),
@@ -392,7 +394,6 @@ export const liegen = {
       ende: { einmal: 'liegen-ruecken', flag: { 'liegen-abt-poolboy': '+3', 'liegen-funk': '+2' }, zaehle: 'nett', laune: 3, tagebuch: 'Dem Poolboy beim Liegenrücken geholfen. Er hat genickt. Das ist bei ihm viel.' } },
   },
   zustaende: {
-    'liegen-eingecremt': { name: 'Eingecremt', art: 'gut', mal: { sonne: 0.3 } },
     'liegen-nachbar': { name: 'Liegt neben dem anderen', art: 'gut', wirkt: { laune: 3 } },
   },
   punkte: [

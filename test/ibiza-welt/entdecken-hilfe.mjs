@@ -37,7 +37,7 @@ export const figAn = (T, id) => { const W = T.welt.figuren, fig = F.figur(W, id)
 export const kamera = T => { K.gib(T.welt.stand, KAMERA, 1); K.trage(T.welt.stand, KAMERA); };
 
 // Eine Bedingung in der Welt herstellen (Uhr, Wetter, Ereignis, Zustand, Kleidung, Tasche). Was sie braucht, steht in den Daten selbst.
-const WERTE = { betrunken: { pegel: 70 }, voll: { pegel: 90 }, verkatert: { kater: 50 }, sonnenbrand: { sonne: 90 }, nass: { nass: 80 }, pappsatt: { satt: 97 }, erholt: { erholung: 90 } };
+const WERTE = { betrunken: { pegel: 70 }, voll: { pegel: 90 }, verkatert: { kater: 50 }, sonnenbrand: { sonne: 90 }, 'strand-gebraeunt': { 'strand-braun': 60 }, nass: { nass: 80 }, pappsatt: { satt: 97 }, erholt: { erholung: 90 } };
 export function herstellen(T, wenn) {
   for (const b of arr(wenn)) {
     if (typeof b === 'function' || !b) continue;

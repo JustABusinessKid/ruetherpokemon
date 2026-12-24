@@ -98,7 +98,7 @@ test('Punkt 2: die übrigen Gäste: helfen, schenken und raten zahlt sich späte
   T.welt.sprich('gaeste-rentner'); nimm(T, /Kreuzworträtsel/); T.welt.zu();
   assert.ok(S(T).merk['gaeste-rentner'].hilfe === 1 && S(T).tasche['gaeste-chip'] === 1);
   T.welt.sprich('gaeste-rentner'); assert.ok(!gibtEs(T, /Kreuzworträtsel/), 'eins am Tag'); nimm(T, /Sonnencreme/); T.welt.zu(); T.welt.takt(16);
-  assert.ok(K.aktivVon(S(T)).includes('gaeste-eingecremt'));
+  assert.ok(K.aktivVon(S(T)).includes('strand-eingecremt'));
   const s0 = S(T).werte.sonne; K.wirke({ sonne: 20 }, T.welt.kontext()); assert.ok(S(T).werte.sonne - s0 < 10, 'eingecremt wirkt gegen die Sonne');
   // Mann mit Buch gibt den Krimi (der hilft abends beim Quiz), der Krimi wird gelesen
   T.welt.sprich('gaeste-leser'); nimm(T, /Buch übrig/); T.welt.zu(); assert.ok(S(T).tasche['gaeste-krimi'] === 1 && S(T).merk['gaeste-leser'].buch === 1);

@@ -7,7 +7,7 @@ import { P, m, zahl, setze, sag, garnitur, merkeAn, ding } from './gemein.js';
 const AUFGUSS = ['11:00', '15:00', '18:30'], KURS = ['09:00', '17:30'];
 const aufgussText = k => { const n = AUFGUSS.find(z => minuten(z) > k.l.min); return k.l.ereignisse.includes('zimmer-aufguss') ? 'Jetzt. Die Tür ist gleich zu.' : n ? `Der nächste Aufguss ist um ${n}. Eukalyptus. Pünktlich sein, die Tür bleibt zu.` : 'Für heute ist aufgegossen. Morgen um elf, um drei und um halb sieben.'; };
 const S = e => ({ sammle: { 'zimmer-spa': `zimmer-s-${e}` } });
-const WASCH = ['zimmer-eingecremt', 'zimmer-oel']; // Wasser wäscht die Creme ab
+const WASCH = ['strand-eingecremt', 'zimmer-oel']; // Wasser wäscht die Creme ab
 
 // ---------- Duschen (Umkleide, Garten, eigenes Zimmer): mit Viktor ein Drama ----------
 const rein = text => ({ sagt: text, wirkung: { zaehle: 'zimmer-viktor-dusche', flagWeg: 'zimmer-viktor-nein', ruf: { familie: 1 }, tagebuch: 'Viktor hat geduscht. Datum merken.' }, tun: { aktivitaet: 'zimmer-duschen' } });

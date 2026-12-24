@@ -11,8 +11,8 @@ import { SCHLAGZEILEN, RUECKBLICK } from './texte.js';
 import { SHOWTEXT, NACHTTEXT } from './themen.js';
 
 const SCHOEN = 'schoen';
-// Schatten gibt es drinnen, an den Bars, auf den Terrassen und unter den Olivenbäumen (die Gärten selbst liegen in der Sonne)
-const SCHATTEN = { eins: [{ draussen: false }, { ort: ['kind:poolbar', 'kind:terrasse', 'kind:bar', 'baumplatz'] }] };
+// Schatten: drinnen und überall, wo wirklich etwas über dem Kopf ist (Bäume, Segel, Vordächer, offene Schirme: strand/haut.js)
+const SCHATTEN = { eins: [{ draussen: false }, { schatten: true }] };
 const STILL = ['salinen', 'zierbecken', 'zentropia-garten', 'baumplatz', 'minigolf', '@zimmer', 'spa', 'dach-lobby'];
 const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
 const STAPEL = [[44, 98], [61, 103], [39, 110]];
@@ -91,7 +91,7 @@ export default {
     // Tageszeit und Licht: Der Zustand steht oben in der Anzeige, färbt das Bild und ändert, was die Zeit mit einem macht
     'weltlauf-morgenfrische': { name: 'Morgenfrische', art: 'gut', wenn: { zeit: ['05:30', '08:00'], draussen: true, wetter: SCHOEN }, wirkt: { erholung: 4, 'weltlauf-heimweh': -4 }, tempo: 1.08, sicht: { saett: 0.94, hell: 1.03 },
       sprueche: { hildegard: ['Um die Zeit ist die Luft noch gut.', 'Wer jetzt schläft, hat die Liegen nicht verdient.'], micha: ['Halb sechs. Um die Zeit geh ich sonst ins Bett.'], alle: ['So leer ist es hier sonst nie.'] } },
-    'weltlauf-mittagshitze': { name: 'Mittagshitze', art: 'schlecht', wenn: { zeit: ['12:30', '16:00'], draussen: true, wetter: SCHOEN, fahrzeug: false, nicht: { eins: [SCHATTEN, { traegt: { tag: 'sonnenschutz' } }, { zustand: ['nass', 'zimmer-eingecremt', 'gaeste-eingecremt'] }] } },
+    'weltlauf-mittagshitze': { name: 'Mittagshitze', art: 'schlecht', wenn: { zeit: ['12:30', '16:00'], draussen: true, wetter: SCHOEN, fahrzeug: false, nicht: { eins: [SCHATTEN, { traegt: { tag: 'sonnenschutz' } }, { zustand: ['nass', 'strand-eingecremt'] }] } },
       mal: { sonne: 1.5 }, wirkt: { erholung: -5, laune: -2 }, tempo: 0.9, sicht: { hell: 1.12, saett: 1.15, kontrast: 1.05 }, tagebuch: 'Mittagshitze. Der Weg zur Poolbar war weiter als gedacht.',
       sprueche: { alle: ['Schatten. Egal welcher.', 'Der Boden ist Lava. Wirklich.'], viktor: ['Bei der Hitze geh ich erst recht nicht ins Wasser.'], hildegard: ['Kopfbedeckung! Wie oft denn noch.'], christian: ['Sonne ist gratis. Deshalb gibt es zu viel davon.'] } },
     'weltlauf-siesta': { name: 'Siesta', art: 'gut', wenn: { phase: 'siesta', wetter: 'klar', ohne: ['betrunken', 'voll'], eins: [SCHATTEN, { ort: '@zimmer' }] }, wirkt: { erholung: 14, 'weltlauf-trubel': -45 }, klang: { dumpf: 0.25 }, tempo: 0.92,
