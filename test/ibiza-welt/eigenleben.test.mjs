@@ -46,7 +46,7 @@ test('Christian allein gelassen: nach einer Minute zur Theke, der Pegel steigt n
   T.welt.stelle({ tag: 'mi', zeit: '14:30', wetter: 'schoen' }); T.bis(() => T.welt.stand.einmal[`leben-gruss-${kennt[0]}-christian`] === T.welt.lage.tag, 3, 'am nächsten Tag grüßt er ihn');
 });
 test('Hildegard um 18 Uhr beim La Sal stehen lassen: Sie steht an und wartet vorne auf euch', () => {
-  const T = spiel({ zeit: '17:50', x: 60, y: 60, nur: { hildegard: 'schlange' } }); allein(T, HIL, CHR);
+  const T = spiel({ zeit: '18:20', x: 46, y: 45, nur: { hildegard: 'schlange' } }); allein(T, HIL, CHR);
   T.bis(() => T.trupp(HIL).akt?.id === 'gastro-anstehen', 25, 'sie steht an'); T.bis(() => T.trupp(HIL).tuer, 60, 'sie ist vorn'); T.lauf(1);
   assert.ok(T.e.gesagt.some(g => /Hildegard: steht ganz vorn/.test(g)), 'man erfährt, was man tun kann'); assert.deepEqual(T.welt.ich.ids, [CHR], 'niemand wird umgesetzt');
 });

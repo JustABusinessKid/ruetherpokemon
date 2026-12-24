@@ -3,7 +3,7 @@
 // der Schlange. Wer zu ihm wechselt oder „Alle“ drückt, hört einen Satz und bekommt, was er bis dahin hat (heim).
 // Gewohnheit: { id, name (zum …), wo: ['ort:art der Stelle'], wenn, hin, da, heim: Sätze, je: Urlaubsminuten je Portion, mal: so viele Portionen,
 //   wirkt: Wirkung je Portion | (k, E) → { wirkung, fakt, heim }, fakt: Text oder (n) → Text (die Meldung), buch: Tagebuch, tag: so oft am Tag (Vorgabe 2),
-//   ding: [Form, Farbe] (in der Hand und am Gesicht), vor: geht allem vor, trocken: nie nah am Wasser, zu: neben eine Figur mit diesem Merkmal, akt: Aktivität }
+//   ding: [Form, Farbe] (in der Hand und am Gesicht), vor: geht allem vor, trocken: nie nah am Wasser, zu: neben eine Figur mit diesem Merkmal (sie kommt dazu und sagt ruf), akt: Aktivität }
 import * as K from './kern.js';
 import * as F from './figuren.js';
 import { WLAN, balken } from './familie/ruethers.js';
@@ -50,7 +50,7 @@ export const GEWOHNHEITEN = {
     G('update', 'die PS3 abkühlen', 'garten-palace:sitz garten-nord:liege garten-white-island:sitz lobby-palace.sitzgruppe:sitz xtra-time.lounge:sitz', { ding: HANDY, hin: ['Die PS3 braucht Luft. Ich auch.'], da: ['Update. Noch neun Stunden.', 'Nicht ausschalten steht da.', '41 Prozent. Nein. 40.'], wirkt: { erholung: 2, sonne: -3 }, fakt: 'Update bei 40 Prozent', heim: ['40 Prozent. Letzte Woche waren es 38.'], buch: 'Micha hat einem Ladebalken zugesehen.' }),
   ],
   ramona: [
-    G('handel', 'zu den Verkäufern', 'strand-palace:verkauf strand-mitte:verkauf strand-ost:verkauf strand-nassau:verkauf wassersport:verkauf', { zu: 'strand-haendler', wen: ['strand-haendler'], wenn: { sats: 150 }, ding: TASCHE, je: 14, mal: 1, tag: 1,
+    G('handel', 'zu den Verkäufern', '', { zu: 'strand-haendler', ruf: '400. Für die Dame 300.', wen: ['strand-haendler'], wenn: { sats: 150 }, ding: TASCHE, je: 14, mal: 1, tag: 1,
       hin: ['Ich guck nur, was die da haben.', 'Der da vorn hat Prozente. Das spür ich.'], da: ['300? Ich lach gleich. 100.', 'Das ist doch ein Faden. Da. Und da.'], buch: 'Ramona war kurz unbeaufsichtigt. Es hat 150 Sats gekostet.',
       wirkt: k => { const [d, t] = eins(k, [['strand-muschelkette', 'Muschelkette'], ['strand-tuch', 'Wickeltuch'], ['strand-ball', 'Wasserball'], ['zimmer-strohhut', 'Strohhut']]); return { wirkung: { sats: -150, gib: { [d]: 1 }, laune: 4, ruf: { familie: -1 } }, fakt: `${t} gekauft, 150 Sats weniger`, heim: 'Statt 400 nur 150. Eigentlich verdient.' }; } }),
     G('schaufenster', 'zu den Regalen', 'shop.mode:regal shop.regale:regal shop-wi.mode:regal shop-wi.regale:regal nassau.boutique:regal', { wenn: { sats: 120 }, ding: TASCHE, je: 14, mal: 1, tag: 1, hin: ['Ich fass das nur kurz an.'], da: ['Das gibt es zu Hause für die Hälfte.', 'Oh. Reduziert.'], buch: 'Ramona hat im Laden 120 Sats gespart. Sagt sie.',
@@ -81,7 +81,7 @@ const alleVon = wer => [...(GEWOHNHEITEN[wer] || []), ...FUER_ALLE];
 const HALTUNG = { liege: 'liegt', sitz: 'sitzt', theke: 'sitzt' };
 
 // w = Zugriff auf den Trupp, der gerade rechnet (welt.js): orte, frei(), tuer() (wartet auf die anderen), kx(), lage(), karte(), figuren(), gitter(), ansicht(), fuehrer(), leer(ort, stelle), reiseNach, reise(),
-// halt() (Reise zu Ende), setzePose, loesePose, akt(), starteAkt, fertig, sag, blase, effekt, figOrt, name(u), teile(i) (einer geht allein), fuer(T, fn)
+// halt() (Reise zu Ende), setzePose, loesePose, akt(), starteAkt, fertig, sag, blase, effekt, figOrt, name(u), ruft(fig, minuten) (kommt her und bleibt so lange), teile(i) (einer geht allein), fuer(T, fn)
 export function createEigenleben(w) {
   const sagt = (T, l) => { const u = w.fuehrer(); if (u && l?.length) w.ansicht()?.sagt(u.i, eins(w.kx(), l), 3200); };
   // Trifft er dort sich selbst (die gleichnamige Figur der Familie), wird es eng: solche Stellen lässt er aus, und kommt der andere dazu, geht er
@@ -99,7 +99,7 @@ export function createEigenleben(w) {
     let l = [];
     if (H.zu) { const f = F.nahe(W, L, karte, u.x, u.y, [H.zu], WEIT), p = f && F.stand(W, f, L, { n: 1 }); if (p) l.push({ x: p.x + 1.1, y: p.y + 0.3 }); }
     for (const [ort, platz, was, nr] of H.ziele ? H.ziele(k) : H.wo) if (w.orte[ort]?.map === karte && erlaubt(ort, k)) l.push(...(H.at ? [H.at] : K.stellen(ort, platz, was)).filter((p, i) => nr == null || i === nr).flatMap(p => daneben(platz).map(([a, b]) => ({ x: p[0] + a, y: p[1] + b, p: [p[0] + a, p[1] + b], ort, platz }))));
-    l = l.filter(q => weit(q, anker) <= WEIT && !(ich?.karte === karte && weit(q, ich) < 9) && !verboten(q.x, q.y)).sort((a, b) => fern(a) - fern(b));
+    l = l.filter(q => weit(q, anker) <= WEIT && (H.akt || ich?.karte !== karte || weit(q, ich) >= 9) && !verboten(q.x, q.y)).sort((a, b) => fern(a) - fern(b));
     let wege = 3;
     for (const q of l.slice(0, 16)) {
       if ((q.p && !H.at && !w.leer(q.ort, q.p)) || (H.trocken && karte === 'out' && wasser(q.x, q.y))) continue;
@@ -150,12 +150,13 @@ export function createEigenleben(w) {
     const { H, z } = E, L = w.lage(), k = w.kx();
     E.da = L.min; E.tag = L.tag;
     if (H.akt) { if (F.inReihe(w.figuren(), L, K.REG.aktivitaeten.get(H.akt)?.schlange) >= 0 && !w.akt()) w.starteAkt(H.akt); if (!w.akt()) return ende(T); E.fakt = H.fakt; zaehle(T, k); return sagt(T, H.da); }
+    const f = H.wen && F.nahe(w.figuren(), L, w.karte(), z.x, z.y, H.wen, H.zu ? 16 : 6);
+    if (H.zu) { if (!f) { ende(T); T.zuletzt = null; return; } w.ruft(f, H.je + 3); w.blase(f, H.ruf, 4200); E.satz = -1; } // ist der Händler weitergezogen, geht sie ihm nach einer Minute wieder nach
     const art = HALTUNG[z.platz] || 'steht', fest = art !== 'steht' && w.leer(z.ort, z.p);
     w.setzePose(art, [fest ? { x: z.x, y: z.y } : { x: z.fx, y: z.fy }], 'leben');
-    const f = H.wen && F.nahe(w.figuren(), L, w.karte(), z.x, z.y, H.wen, 6);
     E.fig = f?.def.id || null;
     if (f && gruss(f, E.wer, k)) E.da -= H.je; // wie immer: Das Erste steht schon da
-    sagt(T, H.da.slice(0, 1));
+    if (!H.zu) sagt(T, H.da.slice(0, 1));
   }
   // Man kennt sich: einmal am Tag ein Wort, etwas gute Laune, etwas Ruf
   const GRUSS = n => [`${n}! Wie immer?`, `Ah, ${n}. Der Platz ist noch warm.`, `${n} ist wieder da. Setz dich.`];
@@ -194,7 +195,7 @@ export function createEigenleben(w) {
     const vorher = E.n;
     while (E.n < H.mal && L.min - E.da >= H.je * (E.n + 1)) portion(T);
     if (E.n > vorher && !H.vor && K.als(w.kx().s, E.wer, () => moeglich(T, E.wer, allein(E.wer)).some(X => X.vor))) { ende(T); T.seit -= RUHE; return; } // Hunger, Sonne oder die Schlange gehen vor
-    if (E.satz < H.da.length - 1 && L.min - E.da >= 5 + H.je * E.satz) sagt(T, [H.da[++E.satz]]);
+    if (E.satz < H.da.length - 1 && L.min - E.da >= Math.max(1, 5 + H.je * E.satz)) sagt(T, [H.da[++E.satz]]);
     if (E.n >= H.mal && L.min - E.da >= H.je * H.mal + 6) ende(T);
   }
   let grussAb = 0;
