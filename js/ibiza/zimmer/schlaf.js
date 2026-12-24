@@ -39,7 +39,7 @@ function werteNacht(k) {
   let N = p.nacht?.tag === abend ? p.nacht : null;
   if (!N && lang && l.ms - w.ms < 5 * MIN_MS) N = { tag: abend, art: 'durch', von: 1470 };
   if (N) { const A = NACHT[N.art], h = (1440 - (lang ? N.von : Math.min(N.von, 1320)) + l.min) / 60; Object.assign(N, { ruhe: Math.round(A.ruhe * Math.min(1, h / 6)), muede: Math.round(Math.max(0, Math.min(48, (7 - h * A.guete) * 14))) }); }
-  p.nacht = N;
+  if (N) p.nacht = N; else delete p.nacht;
 }
 const TRAUM = [z => `Geträumt: ${z} Nur waren alle Möwen.`, z => `Im Traum noch einmal: ${z} Hildegard hat dazu Brötchen verteilt.`, z => `Geträumt: ${z} Rückwärts, und am Ende stand man wieder in der Schlange.`, z => `Traum: ${z} Dann stand der Kurs bei einer Million, und es war halb sechs.`];
 function traum(k) { // aus dem Tagebuch von gestern; mit Kater wird es ein schlechter
@@ -154,7 +154,7 @@ export const punkte = [
 // Was der Strand über Nacht behalten hat: jeden Morgen etwas anderes, einmal am Tag
 const FUND = [{ sagt: 'Zwölf Flaschen, ein Schuh, 300 Sats. Die Sats sind Ihre, den Schuh kenne ich.', wirkung: { sats: 300 } }, { sagt: 'Ein Dosenbier, vergraben. Sogar kalt. Nehmen Sie, ich fahre noch.', wirkung: { gib: { dosenbier: 1 } } },
   { sagt: 'Ein Handtuch. Niemand hat es je gesucht. Hier.', wirkung: { gib: { handtuch: 1 } } }, { sagt: 'Einen Engländer. Er wollte nicht mit. 200 Sats lagen daneben.', wirkung: { sats: 200 } }];
-export const figuren = [{ id: 'zimmer-strandreinigung', name: 'Strandreinigung', zeigName: true, tags: ['personal', 'strandreinigung'],
+export const figuren = [{ id: 'zimmer-strandreinigung', name: 'Strandreinigung', zeigName: true, tags: ['personal', 'strandreinigung'], look: { hemd: '#F2994A', hut: 'kappe' },
   tag: [{ von: '05:30', runde: ['strand-palace', 'strand-mitte', 'strand-ost', 'strand-mitte'], takt: 14, platz: 'verkauf', als: { form: 'traktor', farbe: '#F2994A' }, tut: 'harkt den Strand' }, { von: '07:15', weg: true }],
   nah: [{ wenn: { zustand: 'strand-paniert' }, r: 6, sagt: ['Beine hoch!', 'Guten Morgen! Einmal wenden, bitte!'], einmal: 'tag' }, { r: 5, sagt: ['Vorsicht, frisch geharkt.', 'Früh auf. Oder spät dran?'], einmal: 'tag' }],
   rede: [{ sagt: ['Jeden Morgen dasselbe: Flaschen, Flipflops, ein Schläfer.', 'Um Viertel nach sieben ist alles glatt. Um halb acht kommt das erste Kind.'], wahl: [
