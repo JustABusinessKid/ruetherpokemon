@@ -251,11 +251,11 @@ export const hamstern = {
     'liegen-handtasche': { name: 'Hildegards Handtasche', text: 'Nicht nur zum Tragen da. In Hildegards Handtasche schaut keiner zweimal.', stapel: 1, platz: 'hand', zeichne: { form: 'tasche', farbe: '#8A5D36' }, bild: 'ibiza-welt/liegen/handtasche' },
   },
   zustaende: {
-    'liegen-durchgewinkt': { name: 'Durchgewinkt', art: 'gut' },
+    'liegen-durchgewinkt': { gruppe: true, name: 'Durchgewinkt', art: 'gut' },
     // Ereignisse von weltlauf: Bei Stromausfall und Feueralarm guckt niemand auf Brötchen
     'liegen-abgelenkt': { name: 'Keiner guckt', art: 'gut', wenn: { ereignis: ['weltlauf-stromausfall', 'weltlauf-feueralarm'] }, blick: 0.35, tagebuch: 'Alle hatten etwas anderes zu tun. Der Brotkorb stand allein da.', sprueche: { hildegard: ['Junge! Jetzt! Jetzt guckt keiner!'], christian: ['Antizyklisch handeln. Alle raus, wir rein.'] } },
-    'liegen-gerade': { name: 'Von Hildegard zurechtgezupft', art: 'gut', blick: 0.85 },
-    'liegen-unter-aufsicht': { name: 'Am Buffet unter Beobachtung', art: 'schlecht', sprueche: { alle: ['Der Kellner am Brotkorb guckt schon wieder.'], hildegard: ['Der guckt nur. Greif zu.'] } },
+    'liegen-gerade': { gruppe: true, name: 'Von Hildegard zurechtgezupft', art: 'gut', blick: 0.85 },
+    'liegen-unter-aufsicht': { gruppe: true, name: 'Am Buffet unter Beobachtung', art: 'schlecht', sprueche: { alle: ['Der Kellner am Brotkorb guckt schon wieder.'], hildegard: ['Der guckt nur. Greif zu.'] } },
   },
   punkte: [
     ...STATIONEN.map(stationPunkt),

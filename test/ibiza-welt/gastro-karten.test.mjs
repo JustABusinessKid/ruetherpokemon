@@ -6,7 +6,7 @@ import * as K from '../../js/ibiza/index.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import { GERICHT } from '../../js/ibiza/gastro/stand.js';
 import { inSats, FAKTOR } from '../../js/ibiza/gastro/clubs.js';
-import { testWelt } from './hilfe.mjs';
+import { testWelt, kleide } from './hilfe.mjs';
 
 const P = K.REG.pakete.get('gastro'), KARTEN = [...K.REG.karten.values()].filter(x => x.paket === 'gastro');
 if (!K.REG.themen.mo) K.REG.themen.mo = { id: 'weltlauf-probe', name: 'Themenabend (Test)', von: '18:30', paket: 'basis' }; // solange weltlauf noch nicht dabei ist
@@ -21,9 +21,9 @@ function welt(x = {}) {
 function bereit(T) {
   const s = T.welt.stand;
   if (!s.tasche['gastro-leihhose']) T.welt.stelle(reich);
-  K.trage(s, 'gastro-leihhose'); s.band = 'gold';
+  kleide(T, 'gastro-leihhose'); s.band = 'gold';
   for (const l of ['la-dona', 'il-palazzo']) s.einmal[`gastro-tisch-${l}`] = T.welt.lage.tag;
-  Object.assign(s.werte, { pegel: 0, nass: 0, kater: 20, satt: 50, laune: 50, erholung: 50, sonne: 30, 'gastro-saeure': 20, 'gastro-schaerfe': 20, 'gastro-koffein': 30, 'gastro-zucker': 0 }); s.zust = {}; T.e.sats = 5e6;
+  for (const p of Object.keys(s.leib)) K.als(s, p, () => Object.assign(s.werte, { pegel: 0, nass: 0, kater: 20, satt: 50, laune: 50, erholung: 50, sonne: 30, 'gastro-saeure': 20, 'gastro-schaerfe': 20, 'gastro-koffein': 30, 'gastro-zucker': 0 })); s.zust = {}; T.e.sats = 5e6;
   K.aktive(s, T.welt.kontext());
 }
 const ZEITEN = ['07:20', '08:10', '09:10', '10:10', '11:10', '12:40', '13:20', '14:20', '15:20', '16:10', '17:20', '18:40', '19:20', '20:10', '21:10', '21:40', '22:40', '23:20'];

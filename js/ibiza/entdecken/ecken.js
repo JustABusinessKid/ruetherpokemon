@@ -185,7 +185,7 @@ export default {
   figuren: PERSONAL,
   orte: {
     personal: { offen: { eins: [{ zeit: ['05:30', '23:30'] }, { hat: SCHLUESSEL }, { raum: 'dach-lobby' }] }, zu: 'Die Tür „Nur für Personal“ ist abgeschlossen. Bis halb zwölf stand sie offen.',
-      zugang: [{ wenn: { eins: [{ ohne: HAUSVERBOT }, { traegt: KITTEL }, { raum: 'dach-lobby' }] }, sonst: 'Hausverbot im Personalbereich. Bis morgen. Im Kittel sähe man dich vielleicht nicht.' }], klang: [{ rauschen: { laut: 0.25, tief: 500 } }] },
+      zugang: [{ wenn: { eins: [{ ohne: HAUSVERBOT }, { traegt: KITTEL }, { raum: 'dach-lobby' }] }, einer: true, sonst: 'Hausverbot im Personalbereich. Bis morgen. Im Kittel sähe man dich vielleicht nicht.' }], klang: [{ rauschen: { laut: 0.25, tief: 500 } }] },
     'personal.kueche': { klang: [{ wenn: { zeit: ['06:00', '15:00'] }, rauschen: { laut: 0.55, tief: 1800 } }, { wenn: { zeit: ['17:00', '22:00'] }, rauschen: { laut: 0.6, tief: 1800 } }] },
     'personal.waescherei': { klang: [{ rauschen: { laut: 0.45, tief: 380, welle: 0.8 } }] },
     // Lager: offen, wenn Chema ein- und ausräumt; mittags und nachts nur mit dem Generalschlüssel
@@ -197,12 +197,12 @@ export default {
   wachen,
   punkte: verboten,
   zustaende: {
-    [GEDULDET]: { name: 'Geduldet', art: 'gut', wirkt: { laune: 2 } },
-    [ABGELENKT]: { name: 'Personal abgelenkt', art: 'gut' },
-    [HAUSVERBOT]: { name: 'Hausverbot (Personal)', art: 'schlecht', wirkt: { laune: -3 }, sprueche: { hildegard: ['Hausverbot. In meinem ganzen Leben hatte ich kein Hausverbot.'], christian: ['Ich war Vice President. Mir gibt man kein Hausverbot. Dir schon.'], alle: ['Bis morgen dürfen wir da nicht rein. Also übermorgen.'] } },
+    [GEDULDET]: { gruppe: true, name: 'Geduldet', art: 'gut', wirkt: { laune: 2 } },
+    [ABGELENKT]: { gruppe: true, name: 'Personal abgelenkt', art: 'gut' },
+    [HAUSVERBOT]: { gruppe: true, name: 'Hausverbot (Personal)', art: 'schlecht', wirkt: { laune: -3 }, sprueche: { hildegard: ['Hausverbot. In meinem ganzen Leben hatte ich kein Hausverbot.'], christian: ['Ich war Vice President. Mir gibt man kein Hausverbot. Dir schon.'], alle: ['Bis morgen dürfen wir da nicht rein. Also übermorgen.'] } },
     [E('auf-der-buehne')]: { name: 'Im Rampenlicht', art: 'gut', wirkt: { laune: 10 } },
     [E('vermerkt')]: { name: 'Vermerk an der Rezeption', art: 'schlecht', wenn: { flag: { [VERMERK]: 1 } }, warte: 1.15 }, // das Haus lässt einen warten
-    [E('lobbykalt')]: { name: 'Lobby auf Schneeflocke', art: '' }, [E('lobbyheiss')]: { name: 'Lobby auf Sonne', art: '' },
+    [E('lobbykalt')]: { gruppe: true, name: 'Lobby auf Schneeflocke', art: '' }, [E('lobbyheiss')]: { gruppe: true, name: 'Lobby auf Sonne', art: '' },
     [E('getarnt')]: { name: 'Sieht nach Personal aus', art: 'gut', wenn: { traegt: KITTEL }, warte: 1.2 }, // im Kittel wird man nicht bedient, man bedient
   },
   umwelt: [{ wenn: { zustand: E('lobbykalt'), raum: 'lobby-palace' }, wirkt: { sonne: -20, erholung: 6, pegel: -4 } }, { wenn: { zustand: E('lobbyheiss'), raum: 'lobby-palace' }, wirkt: { sonne: 6, erholung: -6, laune: -3 } }],
