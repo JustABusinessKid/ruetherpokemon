@@ -423,7 +423,7 @@ const empfang = (id, n, x) => figur({ id, name: 'Rezeption', n, versatz: 0, tags
 const amPult = (von, ort, tut, sag) => ({ von, ort, platz: 'personal', was: 'staff', tut, sag });
 const EMPFANG = [
   empfang(RZ, 3, { sammel: 'vorfahrt-palace', plan: [
-    amPult('05:30', 'lobby-palace.rezeption', 'steht seit halb sechs am Empfang', ['Um halb sechs kommt nur Hildegard vorbei. Sie fragt, ob das La Sal schon auf hat. Es hat nicht auf.', 'Die Nacht war ruhig. Zwei Zimmerkarten, ein Koffer, ein Herr, der sein Hotel suchte. Es war dieses.']),
+    amPult('05:30', 'lobby-palace.rezeption', 'steht seit halb sechs am Empfang', ['Um halb sechs kommt nur Hildegard vorbei. Sie fragt, ob das La Sal schon auf hat. Es hat nicht auf.', k => `${k.s.flags['entdecken-gemeldet'] ? 'Die Nacht war laut. Beschwerden' : 'Die Nacht war ruhig. Zwei Zimmerkarten'}, ein Koffer, ein Herr, der sein Hotel suchte. Es war dieses.`]),
     amPult('09:00', 'lobby-palace.rezeption', 'checkt Abreisende aus', ['Drei Wasser aus der Minibar. Jeder schwört, er war es nicht.', 'Bis zehn müssen alle raus. Um zehn nach zehn stehen sie hier. Alle.']),
     PAUSE('12:00'),
     amPult('12:30', 'lobby-palace.rezeption', 'beantwortet mittags dieselbe Frage', ['„Wann wird das Wetter besser?“ Ich bin die Rezeption. Nicht der Himmel.', 'Nein, WLAN gibt es nur in der Lobby. Fragen Sie den jungen Mann dort, der sitzt seit Montag neben dem Router.']),

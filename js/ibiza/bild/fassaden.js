@@ -42,12 +42,15 @@ export const vomHaus = haus => fenster().filter(f => f.haus === String(haus));
 export const vorn = haus => vomHaus(haus).filter(f => !f.eigen && Math.hypot(f.x - VOR[haus][0], f.y - VOR[haus][1]) < 15);   // was man vom Punkt aus sieht, ohne das eigene
 
 // ---------- Wer legt morgen ein Handtuch? ----------
-// Nicht jeder kommt jeden Morgen aus dem Bett: 55 bis 95 Prozent, je Tag fest. Wer liegen bleibt, dessen Handtuch fehlt am Pool (Merker ab:… wie beim Einstecken)
+// Nicht jeder kommt jeden Morgen aus dem Bett: 55 bis 95 Prozent, je Tag fest. Wer liegen bleibt, taucht am Pool gar nicht erst auf (bleibt, gefragt von figuren.js)
 export const kommt = (e, tag) => rnd(e.seed, tag, 6) < 0.55 + 0.4 * rnd(tag, SALZ, 5);
 export const geht = e => 360 + Math.floor(rnd(e.seed, 3) * 20);                      // dann bricht er auf (dieselbe Rechnung wie in figuren.js: versatz 20)
 export const abVon = e => `ab:${e.def}#${e.i}:${REG.figuren.get(e.def)?.tag.findIndex(t => t.legt)}:0`;
 const nassVon = L => !!(L.wetter?.regen || L.wetter?.flut);
-export const imBett = (e, L, s) => !kommt(e, L.tag) || s.einmal[abVon(e)] === L.tag;
+export const imBett = (e, L, s) => !!L.wetter?.nachflut || nassVon(L) || !kommt(e, L.tag) || s.einmal[abVon(e)] === L.tag; // nach der Flut geht auch keiner (so steht es in ihrem Tagesplan)
+let liegen = new Set(); // wer heute wegen uns liegen bleibt (Durchsage, Gesang, Abmachung): aus dem Spielstand, solange er noch nicht losgegangen ist
+export const bettruhe = (L, s) => { liegen = new Set(fenster().filter(f => f.eng && s.einmal[abVon(f.eng)] === L.tag && (L.min < geht(f.eng) || liegen.has(`${f.eng.def}#${f.eng.i}`))).map(f => `${f.eng.def}#${f.eng.i}`)); };
+export const bleibt = (fig, L) => !kommt(fig, L.tag) || liegen.has(fig.id);
 export function tuchAmGelaender(f, L, s) {                                           // hängt sein Handtuch gerade draußen?
   const e = f.eng;
   if (!e || nassVon(L)) return false;
@@ -86,7 +89,7 @@ export function licht(f, L, s, da = false) {
   if (!strom(L)) return null;
   if (f.eigen) return s.flags[LICHT] || da ? 'eigen' : null;
   if (geweckt(f, L, s)) return 'licht';
-  if (m < 720) return f.eng && !nassVon(L) && !imBett(f.eng, L, s) && m >= 330.5 + rnd(f.seed, L.tag, 11) * 9 && m < geht(f.eng) ? 'licht' : null;
+  if (m < 720) return f.eng && !imBett(f.eng, L, s) && m >= 330.5 + rnd(f.seed, L.tag, 11) * 9 && m < geht(f.eng) ? 'licht' : null;
   if (f.party && s.einmal[RUHE] === L.tag) return null;
   for (const [von, bis, art] of programm(f, L)) if (m >= von && m < bis) return art;
   return null;
