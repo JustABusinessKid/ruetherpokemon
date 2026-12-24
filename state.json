@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798111891,
+ "lastMsgTime": 1798112191,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 70890,
+   "sats": 70177,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -16,24 +16,24 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798111889751
+   "t": 1798112189752
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 228699,
+   "sats": 232720,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 500,
+   "xp": 900,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798111799576
+   "t": 1798112099576
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798112176609,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Notdienst in der Apotheke“ geschafft!",
+   "m": "4i9JEUR4SySdwQMt"
+  },
+  {
+   "at": 1798111978700,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Maitas Termin“ geschafft!",
+   "m": "H10RyXBUttjLZ0D3"
+  },
   {
    "at": 1798111610754,
    "nickname": "Adolf",
@@ -462,20 +476,6 @@
    "kind": "arena",
    "text": "hat Kieser Training Lindenthal erobert (Lv. 1).",
    "m": "fbIEsJxotiWRzTlM"
-  },
-  {
-   "at": 1796996615985,
-   "nickname": "Adolf",
-   "kind": "achievement",
-   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
-   "m": "tc1RH4WPAKLftdm6"
-  },
-  {
-   "at": 1796930952830,
-   "nickname": "Adolf",
-   "kind": "arena",
-   "text": "hat Rütherschanze Worringen erobert (Lv. 5) und BTC rausgeworfen.",
-   "m": "2Dt2LK9NShqsz-Cf"
   }
  ],
  "wichtel": {
@@ -898,5 +898,19 @@
   },
   "ath": 107424.9,
   "athTag": ""
+ },
+ "x": {
+  "ibiza-liege": {
+   "t": {
+    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798111956834
+   },
+   "d": {
+    "pool-ovalada:liege:16": {
+     "id": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
+     "name": "Adolf",
+     "bis": 1798113156606
+    }
+   }
+  }
  }
 }
