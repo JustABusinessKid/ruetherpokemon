@@ -298,7 +298,7 @@ export default {
   // Filmriss: Wer voll ins Bett geht, dem fehlt morgens etwas. Es liegt dann an der Poolbar.
   nacht: [{ wenn: { max: { pegel: 85 } }, wirkung: k => { const n = verliere(k, 'bar'); if (n) wirke({ tagebuch: `Filmriss. Irgendwo ist ${n} geblieben. Vermutlich an der Poolbar.`, sagt: `Dir fehlt etwas: ${n}.` }, k); } }],
   on: { // auf dem Wasser nimmt der Wind den Hut
-    minute(k) { const kopf = k.s.an.kopf; if (k.s.in && kopf && VERLIERBAR(kopf) && rnd(k.l.tag, Math.floor(k.l.min), 41) < 0.04) { const n = verliere(k, 'strand', d => d === kopf); if (n) wirke({ sagt: `Eine Bö. ${n} fliegt davon, Richtung Strand.`, tagebuch: `${n} auf dem Wasser verloren.`, laune: -3 }, k); } },
+    minute(k) { const kopf = k.s.an.kopf; if (k.s.in && kopf && VERLIERBAR(kopf) && rnd(k.l.tag, Math.floor(k.l.min), 41) < [0, 0.02, 0.06, 0.15][k.l.wind.st]) { const n = verliere(k, 'strand', d => d === kopf); if (n) wirke({ sagt: `Eine Bö aus ${k.l.wind.aus}. ${n} fliegt davon. Der Strand hebt so etwas auf.`, tagebuch: `${n} auf dem Wasser verloren.`, laune: -3 }, k); } },
   },
 };
 export { F as FUNDE, STELLEN, DING as dingVon };

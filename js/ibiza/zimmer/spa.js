@@ -153,7 +153,7 @@ export const zustaende = {
   'zimmer-verschwitzt': { name: 'Verschwitzt', art: 'schlecht', wirkt: { laune: -1 }, sprueche: { alle: ['Ich brauche eine Dusche.'], viktor: ['Jetzt riecht ihr alle wie ich. Willkommen.'] } },
   'zimmer-fit': { name: 'Auf Trab', art: 'gut', tempo: 1.1, wirkt: { laune: 2 }, mal: { kater: 0.8 }, sprueche: { alle: ['Der Urlaub kann kommen. Er ist schon da.'] } },
   'zimmer-pump': { name: 'Aufgepumpt', art: 'gut', wirkt: { laune: 3 }, sprueche: { christian: ['Vice President im Bankdrücken.'], viktor: ['An der Börse nennt man das Bullenmarkt.'], micha: ['Die Arme sind jetzt übertaktet.'] } },
-  'zimmer-muskelkater': { name: 'Muskelkater', art: 'schlecht', wenn: k => m(k, 'muskelkater') === k.l.tag, tempo: 0.88, wirkt: { laune: -3 }, tagebuch: 'Muskelkater. Die Hantelbank lässt grüßen.', sprueche: { alle: ['Treppen sind heute gestrichen.', 'Massage. Oder nie wieder Hanteln.'] } },
+  'zimmer-muskelkater': { name: 'Muskelkater', art: 'schlecht', wenn: k => m(k, 'muskelkater') === k.l.tag, tempo: 0.88, wirkt: { laune: -3 }, tagebuch: 'Muskelkater. Gestern war mehr, als der Körper wusste.', sprueche: { alle: ['Treppen sind heute gestrichen.', 'Massage. Oder nie wieder Sport.'] } },
   'zimmer-massiert': { name: 'Durchgeknetet', art: 'gut', wirkt: { erholung: 5, laune: 2 }, warte: 0.9, tempo: 1.05, sprueche: { christian: ['Die Masseurin hat eine Verspannung gefunden. Sie heißt Deutsche Bank.'], hildegard: ['Die hat Hände wie ein Schraubstock. Gut so.'] } },
 };
 
