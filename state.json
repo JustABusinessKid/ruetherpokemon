@@ -1,39 +1,39 @@
 {
  "v": 1,
- "lastMsgTime": 1798104489,
+ "lastMsgTime": 1798104904,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 62610,
+   "sats": 69710,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
-   "level": 30,
-   "xp": 4440,
+   "level": 31,
+   "xp": 60,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798104413996
+   "t": 1798104903343
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 227489,
+   "sats": 228699,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 440,
+   "xp": 500,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798104488998
+   "t": 1798104788979
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798104894126,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 24 im Adventskalender geschafft!",
+   "m": "6UlDIP2o3cKHzRY-"
+  },
+  {
+   "at": 1798104797780,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat Tür 23 im Adventskalender geschafft!",
+   "m": "2lrpo_Rz-htYC3-1"
+  },
   {
    "at": 1798098804295,
    "nickname": "BTC",
@@ -462,20 +476,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
    "m": "bL2PMpwn6Hs7df6D"
-  },
-  {
-   "at": 1796794078420,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
-   "m": "valky5Gq9LLgbhu-"
-  },
-  {
-   "at": 1796708702726,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Viktor erschaffen!",
-   "m": "lM_s46JipfhzErAk"
   }
  ],
  "wichtel": {
