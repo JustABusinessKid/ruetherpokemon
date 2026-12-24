@@ -48,7 +48,7 @@ const quer = (a, b) => Math.abs(((a - b + 3 * Math.PI) % (2 * Math.PI)) - Math.P
 export const imStrahl = (S, i, p) => { const dx = p.x - KOEPFE[i][0] - 0.5, dy = p.y - KOEPFE[i][1] - 0.5, d = Math.hypot(dx, dy); return d > 0.35 && d < S.r && Math.min(quer(Math.atan2(dy, dx), S.w), S.bogen ? 9 : quer(Math.atan2(dy, dx), S.w + Math.PI)) < 0.13 + 0.12 / d; };
 const nah = (c, i, m = 5) => { const [x, y] = KOEPFE[i], v = c.view; return x > v.x0 - m && x < v.x1 + m && y > v.y0 - m && y < v.y1 + m; };
 
-let trockenBis = 0, viktorAb = 0;
+let trockenBis = {}, viktorAb = 0;
 export default { id: 'garten', karten: ['out'],
   takt(c) {
     if (!laeuft(c.L) || !c.v?.st) return;
@@ -64,9 +64,10 @@ export default { id: 'garten', karten: ['out'],
           viktorAb = c.echt + 9000;
           c.blase?.(p, ['Wasser von links. Ich bin schon weg.', 'Nicht mit mir. Ich zähle mit.', 'Vier Sekunden. Dann kommt er wieder.'][Math.floor(rnd(c.L.tag, Math.floor(c.L.min), H) * 3)]);
           if (!q.path?.length) { const l = Math.hypot(p.x - x - 0.5, p.y - y - 0.5) || 1; c.v.geh?.(x + 0.5 + (p.x - x - 0.5) / l * (S.r + 1), y + 0.5 + (p.y - y - 0.5) / l * (S.r + 1), [q.i]); }
-        } else if (c.echt >= trockenBis) {
-          trockenBis = c.echt + 2600;
-          const k = c.kx(), erst = k.s.einmal['entdecken-dusche'] !== k.l.tag;
+        } else if (c.echt >= (trockenBis[q.id] || 0)) {
+          trockenBis[q.id] = c.echt + 2600;
+          const k = { ...c.kx(), fuer: [q.id] }, // nass wird, wer im Strahl steht
+            erst = k.s.einmal['entdecken-dusche'] !== k.l.tag;
           wirke({ nass: 28, sonne: -3, laune: erst ? 4 : -1, einmal: 'entdecken-dusche', zaehle: 'entdecken-dusche', effekt: { art: 'spritzt', n: 16, r: 1.4 } }, k);
           c.blase?.(p, erst ? 'KALT! Wach. Aber KALT!' : ['Schon wieder!', 'Das Ding hat was gegen mich.', 'Brrr. Einmal reicht.'][Math.floor(rnd(c.L.tag, Math.floor(c.L.min), H + 1) * 3)]);
         }
