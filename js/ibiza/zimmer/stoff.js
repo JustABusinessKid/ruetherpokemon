@@ -43,7 +43,7 @@ export function clean(raw) { // hält jeden Spielstand aus; Unbekanntes und Leer
   return { ...(plain(raw?.stoff) && { stoff: out }), ...(Number.isFinite(raw?.stoffT) && { stoffT: raw.stoffT }) };
 }
 export const pflegbar = id => { const D = REG.dinge.get(id); return !!D && PLAETZE.includes(D.platz) && (D.stapel ?? 1) === 1; };
-export const stoffe = s => s.pakete.zimmer?.stoff || {};
+export const stoffe = s => s.pakete?.zimmer?.stoff || {};
 const alle = k => (P(k).stoff ||= {}), wir = k => k.alle || k.team;
 export const farbeVon = id => ding(id)?.zeichne?.farbe || '#F2994A';
 const wo = (s, o) => Object.keys(stoffe(s)).filter(id => stoffe(s)[id].o === o);
@@ -87,7 +87,7 @@ export function minute(k) {
     for (const wer of T.team) als(s, wer, () => {
       const koerper = s.werte.nass || 0, paniert = aktivVon(s).includes('strand-paniert');
       for (const id of getragen(s, wer)) {
-        const x = F[id] || {}, n = Math.max(koerper >= NASS ? koerper : 0, (x.n || 0) - (aussen && strahlt(l) ? 45 : 20) * h);
+        const x = F[id] || {}, n = Math.max(koerper > 20 ? Math.min(100, koerper + 15) : 0 /* Stoff saugt: Ein Gang durch den Sprinkler reicht */, (x.n || 0) - (aussen && strahlt(l) ? 45 : 20) * h);
         an.add(id);
         if (n < 3 && !x.n && !x.s && !strand && !paniert) continue;
         if (n >= NASS && x.b) beende(k, 'zimmer-gebuegelt'); // die Bügelfalte ist weg
@@ -261,7 +261,7 @@ const unten = (id, at, x) => ({ id: `zimmer-${id}`, karte: 'out', at, ohneMerk: 
 export const punkte = [
   { id: 'zimmer-leine', ort: '@zimmer', at: [2.1, 23.6], name: 'Wäscheleine', zeichen: 'hand', klein: true, ohneMerk: true, rede: PFLEGE },
   { id: 'zimmer-waeschepaket', ort: '@zimmer', at: [2.6, 21.7], name: 'Wäschepaket', zeichen: 'hand', zeichne: { form: 'koffer', farbe: '#D9C3A0' }, wenn: k => wo(k.s, 'paket').length > 0, ohneMerk: true, rede: [{ sagt: 'Braunes Papier, Schnur, ein Zettel: „3102“. Darunter durchgestrichen: „3012“.', wahl: [{ text: 'Aufmachen', wirkung: OEFFNE, sagt: zt }, { text: 'Später' }] }] },
-  unten('leine-unten', [73, 115.5], { name: 'Eure Wäscheleine', zeichen: 'lupe', klein: true, wenn: k => aufLeine(k.s).length > 0, rede: PFLEGE }),
+  unten('leine-unten', /* unter dem eigenen Fenster (bild/fassaden.js) */ [76, 112.5], { name: 'Eure Wäscheleine', zeichen: 'lupe', klein: true, wenn: k => aufLeine(k.s).length > 0, rede: PFLEGE }),
   unten('beet', [74.2, 118.6], { name: 'Wäsche im Beet', zeichen: 'lupe', wenn: k => imBeet(k.s).length > 0, tun: { wirkung: finde, sagt: zt } }),
 ];
 

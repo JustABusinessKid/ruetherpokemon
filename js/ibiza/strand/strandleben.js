@@ -5,9 +5,9 @@ import { REG } from '../kern.js';
 import { BILD, DRAUSSEN, DRINNEN } from './hilfe.js';
 
 const URK = 'strand-urkunden', QUALLEN = { ereignis: 'strand-quallen' };
-// Die Flagge am Turm: rot bei Regen und Flut; gelb, wenn es aufzieht, nach der Flut und an jedem vierten schönen Tag; sonst grün
-const WELLIG = { zufall: [0.25, 'strand-flagge'] };
-export const ROT = { wetter: ['regen', 'flut'] }, GRUEN = { wetter: 'schoen', nicht: WELLIG }, GELB = { nicht: { eins: [ROT, GRUEN] } };
+// Die Flagge am Turm folgt dem Wind (../wind.js): rot bei Regen, Flut und Sturm; gelb, wenn es weht, aufzieht oder nach der Flut; sonst grün
+const NASS = { wetter: ['regen', 'flut'] };
+export const ROT = { eins: [NASS, { wind: 3 }] }, GRUEN = { wetter: 'schoen', wind: { bis: 1 } }, GELB = { nicht: { eins: [ROT, GRUEN] } };
 const nachBad = { ende: 'strand-paniert' };
 
 // ---------- Baden ----------
@@ -23,11 +23,11 @@ const bad = [
     { text: 'Mit dem Ball ins Wasser', wenn: { hat: 'strand-ball' }, chance: 0.7, gut: { sagt: 'Nach fünf Minuten spielen elf Fremde mit. Nach zehn kennt ihr alle Namen. Nach fünfzehn keinen mehr.', wirkung: { nass: 80, laune: 14, erholung: 4, dauert: 15, ruf: { englaender: 1 }, zaehle: 'strand-wasserball', effekt: { art: 'fliegt', was: 'ball', farbe: '#E0634C', n: 1, pfuetze: false } } }, schlecht: { sagt: 'Der Wind nimmt den Ball. Er fährt jetzt nach Formentera. Ohne dich.', wirkung: { nass: 60, nimm: { 'strand-ball': 1 }, laune: -3 } } },
     { text: 'Heute nicht' }] }];
 const badestelle = (id, at) => ({ id: `strand-bad-${id}`, karte: 'out', at, name: 'Ins Meer', zeichen: 'tropfen', wenn: { fahrzeug: false, zeit: ['07:00', '21:00'] }, rede: bad });
-const flagge = (id, wenn, text) => ({ id: `strand-flagge-${id}`, karte: 'out', at: [128, 182], name: 'Flagge am Turm', bild: BILD(`flagge-${id}`), ohneZeichen: true, wenn, tun: { wirkung: { zaehle: 'strand-flagge', einmal: 'strand-flagge-gesehen' }, sagt: text } });
+const flagge = (id, wenn, text) => ({ id: `strand-flagge-${id}`, karte: 'out', at: [128, 182], name: 'Flagge am Turm' /* gezeichnet in ../bild/luft.js: Sie weht mit */, ohneZeichen: true, wenn, tun: { wirkung: { zaehle: 'strand-flagge', einmal: 'strand-flagge-gesehen' }, sagt: text } });
 
 // ---------- Beachvolleyball: drei Ballwechsel, jeder ein Würfel; die Punkte stehen im Gedächtnis der Stelle ----------
 const SPIEL = { zustand: { betrunken: -0.15, voll: -0.35, erholt: 0.1, pappsatt: -0.15, sonnenbrand: -0.1, 'strand-eingespielt': 0.2, 'strand-geschmeidig': 0.15, 'strand-verspannt': -0.25 } };
-const wechsel = (id, sagt, weiter, optionen) => ({ id, nur: true, sagt, wahl: optionen.map(([text, basis, gut, schlecht]) => ({ text, dauert: 10, chance: { basis, ...SPIEL }, gut: { sagt: gut, wirkung: { merke: { punkte: '+1' } }, weiter }, schlecht: { sagt: schlecht, weiter } })) });
+const wechsel = (id, sagt, weiter, optionen) => ({ id, nur: true, sagt, wahl: [0, 1].flatMap(weht => optionen.map(([text, b, gut, schlecht]) => ({ text: weht ? `${text} (Gegenwind)` : text, basis: weht ? Math.max(0.1, b - 0.12) : b, wenn: { wind: weht ? 2 : { bis: 1 } }, gut, schlecht }))).map(({ text, basis, wenn, gut, schlecht }) => ({ text, wenn, dauert: 10, chance: { basis, ...SPIEL }, gut: { sagt: gut, wirkung: { merke: { punkte: '+1' } }, weiter }, schlecht: { sagt: schlecht, weiter } })) });
 const volleyball = [
   { wenn: { ereignis: 'strand-volleyball', nicht: { einmal: 'strand-volley' } }, sagt: 'Du hast heute schon gespielt. Der Sand ist noch in den Ohren.', wahl: [{ text: 'Vom Rand aus rufen', dauert: 5, wirkung: { laune: 1 } }] },
   { wenn: { ereignis: 'strand-volleyball' }, sagt: 'Animation gegen England. Der Animation fehlt einer. Alle schauen dich an. Auch die, die nicht spielen.', wahl: [
@@ -84,7 +84,7 @@ const figuren = [
     rede: [
       { wenn: { zustand: 'strand-verbrannt' }, sagt: 'Lila oder durchsichtig? Egal, kommt beides Essig drauf. Nein, nichts anderes. Ich weiß, was im Internet steht.', wahl: [{ text: 'Essig drauf', dauert: 3, sagt: 'Es zischt. Es riecht nach Salat. Es wird besser.', wirkung: { ende: 'strand-verbrannt', laune: 5, ruf: { personal: 1 }, zaehle: 'strand-essig' } }, { text: 'Es geht schon.' }] },
       { wenn: { merk: { glocke: 1 } }, sagt: 'Du bist das mit der Glocke. Dreimal. Beim dritten Mal war ich schon halb im Wasser. Mit Brötchen.', wirkung: { merke: { glocke: 0 } }, wahl: [{ text: 'Brötchen ersetzen', kostet: { 'liegen-broetchen': 1 }, zeige: 'immer', pleite: 'Du hast kein Brötchen.', sagt: 'Gut. Vergessen. Das Brötchen vergesse ich nicht.', wirkung: { ruf: { personal: 3 } } }, { text: 'Die Glocke war schön.', sagt: 'Ja. Das ist das Problem.', wirkung: { laune: 1 } }] },
-      { sagt: k => ((k.s.merk['strand-retter']?.gerettet || 0) > 0 ? `Gerettet habe ich dich ${k.s.merk['strand-retter'].gerettet} Mal. Die Karte ist nach zehn Mal voll. Dann gibt es ein Seepferdchen.` : k.l.wetter.regen || k.l.wetter.flut ? 'Rot. Heute schwimmt hier nur, was nicht festgebunden war.' : k.l.ereignisse.includes('strand-quallen') ? 'Quallenalarm. Die sind harmlos, solange man sie nicht trifft. Man trifft sie.' : 'Grün heißt rein. Gelb heißt Strömung, bleib vorn. Rot heißt: Ich habe heute Zeit, aber nicht für dich.'), wahl: [
+      { sagt: k => ((k.s.merk['strand-retter']?.gerettet || 0) > 0 ? `Gerettet habe ich dich ${k.s.merk['strand-retter'].gerettet} Mal. Die Karte ist nach zehn Mal voll. Dann gibt es ein Seepferdchen.` : k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Rot. Heute schwimmt hier nur, was nicht festgebunden war.' : k.l.wind.st > 1 ? `Gelb. Der Wind kommt aus ${k.l.wind.aus}. Handtücher auch.` : k.l.ereignisse.includes('strand-quallen') ? 'Quallenalarm. Die sind harmlos, solange man sie nicht trifft. Man trifft sie.' : 'Grün heißt rein. Gelb heißt Strömung, bleib vorn. Rot heißt: Ich habe heute Zeit, aber nicht für dich.'), wahl: [
         { text: 'Darf ich mal durchs Fernglas?', dauert: 2, sagt: k => (k.l.ereignisse.includes('strand-streife') ? 'Am Strand geht Streife. Elf Handtücher bewegen sich gleichzeitig nach Osten.' : k.l.min < 750 ? 'Weit draußen im Osten der Fischer. Er schaut zurück. Mit seinem Fernglas.' : 'Auf der Badeinsel liegt ein Engländer mit Krone. Er winkt. Er winkt nicht dir, er winkt dem Volk.'), wirkung: { zaehle: 'strand-fernglas', laune: 2 } },
         { text: 'Das Seepferdchen, bitte.', wenn: [{ zaehler: { 'strand-geschwommen': 3 } }, { nicht: { gesammelt: { [URK]: ['strand-u-seepferdchen'] } } }], sagt: 'Drei Mal geschwommen, selbst zurückgekommen. Bitte sehr. Annähen musst du es selbst.', wirkung: { sammle: { [URK]: 'strand-u-seepferdchen' }, laune: 10, ruf: { personal: 1 } } },
         { text: 'Schönen Dienst.' }] }] },
@@ -106,9 +106,9 @@ const figuren = [
 const MUSCHEL = [[[8, 201], [14, 202], [20, 201]], [[33, 199], [37, 199], [45, 198]], [[66, 194], [74, 192], [79, 191]], [[109, 189], [115, 189], [120, 189]], [[152, 190], [163, 189], [170, 189]], [[199, 190], [209, 192], [219, 192]]];
 const punkte = [
   badestelle('palace', [50, 197]), badestelle('mitte', [81, 191]), badestelle('turm', [131, 190]), badestelle('ost', [181, 189]),
-  flagge('gruen', GRUEN, 'Grün. Rein mit euch.'), flagge('gelb', GELB, 'Gelb. Strömung. Bis zum Bauch ist es Urlaub, danach ist es Reisen.'), flagge('rot', ROT, 'Rot. Das Meer hat heute geschlossene Gesellschaft.'),
+  flagge('gruen', GRUEN, 'Grün. Rein mit euch.'), flagge('gelb', GELB, k => `Gelb. ${k.l.wind.st > 1 ? `Wind aus ${k.l.wind.aus}` : 'Strömung'}. Bis zum Bauch ist es Urlaub, danach ist es Reisen.`), flagge('rot', ROT, k => `Rot.${k.l.wetter.schoen ? ` Sturm aus ${k.l.wind.aus}.` : ''} Das Meer hat heute geschlossene Gesellschaft.`),
   { id: 'strand-netz', karte: 'out', at: [88, 180], name: 'Beachvolleyball', bild: BILD('netz'), ohneZeichen: true, wenn: { wetter: ['schoen', 'nachflut', 'aufzug'] }, rede: volleyball },
-  { id: 'strand-burg', karte: 'out', at: BURG_AT, name: 'Sandburg', zeichen: 'hand', wenn: { zeit: ['08:00', '20:30'], nicht: ROT }, rede: burg },
+  { id: 'strand-burg', karte: 'out', at: BURG_AT, name: 'Sandburg', zeichen: 'hand', wenn: { zeit: ['08:00', '20:30'], nicht: NASS }, rede: burg },
   ...[1, 2, 3].map(n => ({ id: `strand-burg-${n}`, karte: 'out', at: [BURG_AT[0], BURG_AT[1] + 1], passiv: true, bild: BILD(`burg-${n}`), wenn: n < 3 ? STUFE(n) : { heute: { 'strand-burg': 3 } } })),
   ...MUSCHEL.map((at, i) => ({ id: `strand-muschel-${i}`, karte: 'out', at, wechselt: true, name: 'Muschel', bild: BILD('muschel'), ohneZeichen: true, klein: true, wenn: { einmal: `strand-muschel-${i}`, eins: [{ wetter: 'nachflut' }, { zufall: [0.75, `strand-muschel-${i}`, 'fund'] }] },
     tun: { wirkung: [{ wirkung: { gib: { 'strand-muschel': 1 }, einmal: `strand-muschel-${i}`, zaehle: 'strand-muscheln', laune: 1 } }, { wenn: { wetter: 'nachflut' }, wirkung: { gib: { 'strand-muschel': 1 } } }], sagt: 'Eine Muschel. Man hört das Meer darin. Und ganz leise die Animation.' } })),
@@ -152,5 +152,5 @@ export default {
     { id: 'strand-volleyball', name: 'Beachvolleyball', um: '11:20', dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
     { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['fr'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
   ],
-  ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Am Turm hängt die rote Flagge.' : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
+  ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Am Turm hängt die rote Flagge.' : k.l.wind.st > 1 ? `Am Turm hängt die gelbe Flagge. Wind aus ${k.l.wind.aus}.` : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
 };

@@ -188,5 +188,6 @@ def write(bake, room_bakes):
     import orte
     import leute
     leute.write(orte.write(mission, rooms))     # v31: Ortsverzeichnis js/ibiza/orte.gen.js · v32: die Menschen dazu, immer zusammen mit den Spieldaten
+    import schirme; schirme.write()             # v33: die Sonnenschirme
 
 

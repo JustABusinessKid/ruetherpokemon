@@ -6,6 +6,7 @@ import { testWelt, fakeG } from './hilfe.mjs';
 import { auswege } from '../../js/ibiza/wege.js';
 import { PFLEGE, minute, tag, serviert, wort, fleckAuswege, stoffe, benutzt, maleStoff } from '../../js/ibiza/zimmer/stoff.js';
 import leine from '../../js/ibiza/bild/leine.js';
+import { fenster, waesche } from '../../js/ibiza/bild/fassaden.js';
 
 const H = 'zimmer-hemd', TEAM = ['christian', 'hildegard'], ZI = 'wing-3000.zimmer-3102';
 // Ein Kontext mit eigener Uhr: um = Urlaubstag und Uhrzeit, dann läuft die Zeit über weiter(min)
@@ -85,6 +86,7 @@ test('In der Welt: alte Stände laden, der Zustand übersteht das Speichern, Tas
   s.pakete.zimmer.stoff['zimmer-hose'] = { n: 80, o: 'leine' }; s.pakete.zimmer.stoff[H].f = 'rotwein';
   const farben = [], g = new Proxy({}, { get: (t, k) => t[k] ?? (k === 'fillRect' ? () => farben.push(t.fillStyle) : () => {}), set: (t, k, x) => { t[k] = x; return true; } });
   maleStoff(g, s, v.u.id, 100); assert.ok(farben.includes('#7A1F3D') && farben.includes('#8FD0F0'), 'Fleck in seiner Farbe, Tropfen');
-  for (const karte of ['out', 'wing-3000']) { farben.length = 0; leine.boden(g, { L: { wind: null }, t: 0, view: { x0: 0, y0: 0, x1: 224, y1: 224 }, TILE: 32, karte, s }); assert.ok(farben.includes('#28282F'), `Hose hängt: ${karte}`); }
+  assert.deepEqual(waesche(fenster().find(f => f.eigen), { wetter: { regen: true }, min: 720, tag: 1 }, s).map(w => w[1]), ['hose'], 'von unten zu sehen');
+  farben.length = 0; leine.boden(g, { L: { wind: null }, t: 0, view: { x0: 0, y0: 0, x1: 224, y1: 224 }, TILE: 32, karte: 'wing-3000', s }); assert.ok(farben.includes('#28282F'), 'Hose hängt'); assert.equal(waesche(fenster().find(f => f.eigen), { wetter: {}, min: 720, tag: 1 }, { flags: {}, pakete: {} }).length, 0);
   v.ebene.male(fakeG(), 'boden', v.st, 0);
 });

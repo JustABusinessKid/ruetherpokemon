@@ -18,14 +18,16 @@ const SIEG = { zaehle: 'gaeste-sieg', merkeBei: { [ANIM]: { sieg: '+1' } } };
 
 // ---------- Spiel in Runden: je Runde eine Entscheidung (sicher oder riskant), am Ende zählen die Punkte ----------
 // dauert: Urlaubsminuten je Runde · runden: [{ sagt, wahl: [{ text, p: Punkte, basis, gut, schlecht, x: { zusätzliche Würfelfaktoren }, w: Wirkung immer, gw, sw: Wirkung bei gut/schlecht, … }] }]
-const spiel = ({ kurz, name, bild, start, voll, runden, sieg, mitte, unten, anfang = {}, dauert = 5 }) => ({
+// wind: Spiel im Freien. Ab „windig“ trifft jeder Würfel schlechter; Optionen mit wind: true gibt es nur dann
+const imWind = o => (o.wind ? [{ ...o, wind: undefined, wenn: { wind: 2 } }] : [{ ...o, wenn: [o.wenn, { wind: { bis: 1 } }].filter(Boolean) }, { ...o, text: `${o.text} (Gegenwind)`, basis: Math.max(0.08, o.basis - 0.12), wenn: [o.wenn, { wind: 2 }].filter(Boolean) }]);
+const spiel = ({ kurz, name, bild, start, voll, runden, sieg, mitte, unten, anfang = {}, dauert = 5, wind }) => ({
   id: `gaeste-spiel-${kurz}`, name, bild: BILD(bild),
   rede: [
     { id: 'voll', wenn: { zustand: 'voll' }, sagt: voll, wahl: [ZUSCHAUEN, { text: 'Schade.', wirkung: { merkeBei: { [ANIM]: { abgelehnt: '+1' } } } }] },
     { id: 'weg', wenn: { ...heute(MIT(kurz)), merk: { fertig: { bis: 0 } } }, sagt: 'Du bist mittendrin gegangen. Dein Name steht noch auf der Tafel. Dahinter ein Fragezeichen.', wahl: [ZUSCHAUEN] },
     { id: 'schon', wenn: heute(MIT(kurz)), sagt: k => { const p = k.s.merk[`gaeste-spiel-${kurz}`]?.p || 0; return p >= sieg.ab ? `Du führst mit ${p} Punkten. Der Pokal ist aus Plastik, die Ehre nicht.` : p >= mitte.ab ? `Du hattest ${p} Punkte. Solides Mittelfeld. Wie im Büro.` : 'Man erinnert sich hier noch an dich. Leider.'; }, wahl: [ZUSCHAUEN] },
     { id: 'start', sagt: start, wahl: [{ text: 'Mitmachen', weiter: 'r1', wirkung: { ...anfang, einmal: MIT(kurz), merke: { p: 0, fertig: 0 } } }, ZUSCHAUEN, NEIN] },
-    ...runden.map((R, i) => ({ id: `r${i + 1}`, nur: true, sagt: R.sagt, wahl: R.wahl.map(({ text, p, basis, gut, schlecht, x = {}, w, gw = {}, sw = {}, ...rest }) => ({
+    ...runden.map((R, i) => ({ id: `r${i + 1}`, nur: true, sagt: R.sagt, wahl: (wind ? R.wahl.flatMap(imWind) : R.wahl).map(({ text, p, basis, gut, schlecht, x = {}, w, gw = {}, sw = {}, ...rest }) => ({
       text, ...rest, wirkung: w, dauert, chance: { basis, zustand: { ...FORM, ...x.zustand }, ...(x.ruf && { ruf: x.ruf }), ...(x.traegt && { traegt: x.traegt }), ...(x.wert && { wert: x.wert }) },
       gut: { sagt: gut, wirkung: { merke: { p: `+${p}` }, ...gw }, weiter: i + 1 < runden.length ? `r${i + 2}` : 'ende' }, schlecht: { sagt: schlecht, wirkung: sw, weiter: i + 1 < runden.length ? `r${i + 2}` : 'ende' } })) })),
     { id: 'ende', nur: true, sagt: k => { const p = k.s.merk[`gaeste-spiel-${kurz}`]?.p || 0; return `${p} ${p === 1 ? 'Punkt' : 'Punkte'}. ${(p >= sieg.ab ? sieg : p >= mitte.ab ? mitte : unten).sagt}`; }, wirkung: [
@@ -38,10 +40,11 @@ const spiel = ({ kurz, name, bild, start, voll, runden, sieg, mitte, unten, anfa
 const POKAL = { gib: { 'gaeste-pokal': 1 }, trage: 'gaeste-pokal' };
 const pfeil = (n, extra = []) => ({ sagt: n, wahl: [
   { text: 'Auf Gold zielen', p: 3, basis: 0.28, x: { traegt: { sonnenbrille: 0.08 } }, gut: 'Gold. Mitten ins Gold. Der Animateur lässt das Megafon fallen.', schlecht: 'Zaun. Der Zaun ist versichert.' },
-  { text: 'Irgendwo auf die Scheibe', p: 1, basis: 0.72, gut: 'Blau. Die Scheibe hat gewackelt. Das zählt.', schlecht: 'Knapp daneben. Also: der Rasen.' }, ...extra] });
-const BOGEN = spiel({ kurz: 'bogenschiessen', name: 'Bogenschießen', bild: 'zielscheibe', voll: 'Du bekommst keinen Bogen. Du bekommst einen Stuhl. Der Stuhl ist weit weg vom Bogen.',
+  { text: 'Irgendwo auf die Scheibe', p: 1, basis: 0.72, gut: 'Blau. Die Scheibe hat gewackelt. Das zählt.', schlecht: 'Knapp daneben. Also: der Rasen.' }, ...extra,
+  { text: 'Danebenzielen, der Wind erledigt den Rest', wind: true, p: 3, basis: 0.38, gut: 'Der Pfeil biegt ab. Gold. Der Wind verbeugt sich nicht, du schon.', schlecht: 'Der Wind hatte andere Pläne. Der Gärtner jetzt auch.' }] });
+const BOGEN = spiel({ kurz: 'bogenschiessen', wind: true, name: 'Bogenschießen', bild: 'zielscheibe', voll: 'Du bekommst keinen Bogen. Du bekommst einen Stuhl. Der Stuhl ist weit weg vom Bogen.',
   start: ['Drei Pfeile, eine Scheibe, vierzig Zeugen. Der gelbe Punkt ist die Mitte. Der Gärtner ist nicht die Mitte.', 'Ziehen, zielen, loslassen. In der Reihenfolge. Gestern hat einer mit Loslassen angefangen.'],
-  runden: [pfeil('Erster Pfeil. Der Wind kommt vom Meer. Der Rat kommt von hinten: „Höher! Tiefer! Anders!“'),
+  runden: [pfeil(k => `Erster Pfeil. ${k.l.wind.st ? `Der Wind kommt aus ${k.l.wind.aus}.` : 'Kein Wind, keine Ausrede.'} Der Rat kommt von hinten: „Höher! Tiefer! Anders!“`),
     pfeil('Zweiter Pfeil. Der Sportler neben dir hat Gold geschossen und erzählt es gerade allen.', [{ text: 'Auf die Melone, die jemand auf den Zaun gestellt hat', p: 2, basis: 0.35, gut: 'Melone! In zwei Hälften! Es gibt spontan Obst.', schlecht: 'Die Melone steht noch. Sie sieht zufrieden aus.', gw: { satt: 6, laune: 3, effekt: { art: 'spritzt', farbe: '#E0634C', gruppe: true } } }]),
     pfeil('Letzter Pfeil. Alle gucken. Auch die, die vorhin nicht geguckt haben.', [{ text: 'Mit geschlossenen Augen', p: 4, basis: 0.14, gut: 'Gold. Blind. Drei Leute behaupten sofort, sie hätten es gefilmt.', schlecht: 'Du öffnest die Augen. Im Sonnenschirm steckt ein Pfeil. Der Schirm gehört dem Poolboy.', sw: { ruf: { personal: -2 } } }])],
   sieg: { ab: 6, sagt: 'Tagesbester! Der Sportler sagt, es war der Wind.', wirkung: { ...POKAL, 'laune': 12, tagebuch: 'Beim Bogenschießen gewonnen. Der Pokal ist aus Plastik. Wir tragen ihn trotzdem.' } },
@@ -59,7 +62,7 @@ const BOCCIA = spiel({ kurz: 'boccia', name: 'Boccia', bild: 'boccia', dauert: 1
   mitte: { ab: 2, sagt: 'Knapp verloren. „Für einen Anfänger“, sagt er. Es ist das größte Lob, das er hat.', wirkung: { gib: { 'gaeste-chip': 1 }, laune: 4, merkeBei: { [RENTNER]: { spiel: '+1' } } } },
   unten: { sagt: 'Sie tätschelt dir den Arm. „Nicht jeder hat das im Handgelenk.“', wirkung: { tagebuch: 'Beim Boccia untergegangen. Trost von einer Achtzigjährigen.' } } });
 
-const MINIGOLF = spiel({ kurz: 'minigolf', name: 'Minigolf-Turnier', bild: 'minigolf', dauert: 10, voll: 'Du hältst den Schläger am falschen Ende. Setz dich an Bahn drei auf die Bank.',
+const MINIGOLF = spiel({ kurz: 'minigolf', wind: true, name: 'Minigolf-Turnier', bild: 'minigolf', dauert: 10, voll: 'Du hältst den Schläger am falschen Ende. Setz dich an Bahn drei auf die Bank.',
   start: 'Sechs Bahnen, wir werten drei: die Brücke, den Vulkan und die mit dem Loch, das wandert. Glauben alle.',
   runden: [
     { sagt: 'Bahn zwei, die Brücke. Sie ist zwei Bälle breit. Dein Ball ist einer. Es müsste gehen.', wahl: [{ text: 'Vorsichtig über die Brücke', p: 1, basis: 0.7, gut: 'Zwei Schläge. Der Vater der Familie hinter dir pfeift leise.', schlecht: 'Runter. Ins Beet. Zum Glück ist der Gärtner in der Pause.' }, { text: 'Über die Bande', p: 3, basis: 0.3, gut: 'Bande, Bande, Loch. Du guckst, als war das so geplant.', schlecht: 'Bande, Bande, Parkplatz.' }] },
@@ -96,7 +99,7 @@ const DART = spiel({ kurz: 'dart', name: 'Dartturnier', bild: 'dart', voll: 'Kei
 const ball = (sagt, extra = []) => ({ sagt, wahl: [
   { text: 'Baggern', p: 1, basis: 0.68, gut: 'Hoch, sauber, zum Mitspieler. Er ist so überrascht, dass er trifft.', schlecht: 'Der Ball geht senkrecht nach oben. Er bleibt lange weg.' },
   { text: 'Schmettern', p: 3, basis: 0.3, x: { zustand: { pappsatt: -0.1 } }, gut: 'Bumm. Der Ball steckt im Sand. Der Gegner auch.', schlecht: 'Du springst, der Ball nicht. Sand im Mund.' }, ...extra] });
-const VOLLEY = spiel({ kurz: 'volleyball', name: 'Beachvolleyball', bild: 'volleyball', dauert: 12, voll: 'Du hältst das Netz für eine Hängematte. Such dir eine echte.',
+const VOLLEY = spiel({ kurz: 'volleyball', wind: true, name: 'Beachvolleyball', bild: 'volleyball', dauert: 12, voll: 'Du hältst das Netz für eine Hängematte. Such dir eine echte.',
   start: ['Wir sind fünf. Wir brauchen sechs. Du hast zwei Arme. Du bist qualifiziert.', 'Sportler gegen Junggesellen. Du stehst dazwischen. Such dir eine Seite.'], anfang: { satt: -6 },
   runden: [ball('Erster Ball. Von drüben ruft jemand „MEIN!“. Es ist nicht seiner. Es ist deiner.'), ball('Zweiter Ball. Er kommt aus der Sonne. Man hört ihn nur.', [{ text: 'Mit dem Kopf', p: 2, basis: 0.42, gut: 'Kopfball! Die Junggesellen knien im Sand. „He’s one of us!“', schlecht: 'Mit dem Gesicht. Der Animateur sagt: „Zählt.“ Er meint es nett.', gw: { ruf: { englaender: 2 } }, sw: { erholung: -4 } }]),
     ball('Matchball. Der Animateur zählt falsch. Zu euren Gunsten. Keiner sagt etwas.', [{ text: 'Hechten', p: 4, basis: 0.2, gut: 'Du fliegst. Du FLIEGST. Der Ball lebt. Das Spiel ist aus. Der Sand ist überall.', schlecht: 'Du bist gehechtet. Der Ball war auf der anderen Seite.', sw: { zustand: { 'gaeste-zerrung': 90 } } }])],

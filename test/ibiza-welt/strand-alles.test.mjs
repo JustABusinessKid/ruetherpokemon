@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
+import { setzeWind } from '../../js/ibiza/wind.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { allein } from './probe/allein.mjs';
@@ -44,7 +45,7 @@ K.REG.stand++;
 for (let i = 0; i < 8; i++) STAENDE.push({ merk: Object.fromEntries(['zauberer', 'musical', 'moderator', 'hypnotiseur', 'akrobaten', 'feuerspucker'].map(x => [`strand-${x}`, (key => (key ? { [key]: 1 } : {}))(K.REG.figuren.get(`strand-${x}`).rede.filter(e => e.einmal === 'immer')[i]?.wenn.merk && Object.keys(K.REG.figuren.get(`strand-${x}`).rede.filter(e => e.einmal === 'immer')[i].wenn.merk)[0])])) });
 STAENDE.push({ heute: { 'strand-applaus': 3 } }, { flag: { 'strand-foto-zauber': 1 } }, { album: { 'strand-buehnenfotos': ['strand-f-zauber'] } });
 LAGEN.push({ tag: 'mo', zeit: '19:40', wetter: 'regen' }, { tag: 'mi', zeit: '19:40', wetter: 'regen' });
-LAGEN.push({ tag: 'fr', zeit: '16:10' }, { tag: 'fr', zeit: '17:15' }, { tag: 'fr', zeit: '10:40' });
+LAGEN.push({ tag: 'mo', zeit: '11:40', wind: { art: 2, r: 0 } }, { tag: 'fr', zeit: '16:10' }, { tag: 'fr', zeit: '17:15' }, { tag: 'fr', zeit: '10:40' });
 
 const setze = (s, x, L) => { // Stand direkt herstellen
   for (const [d, n] of Object.entries(x.gib || {})) s.tasche[d] = n;
@@ -74,7 +75,7 @@ test('Jeder Eintrag, jede Option, jeder Punkt und jede Figur kommt in der Laufze
   stelle({ versatz: 0 });
   const T = testWelt({ sats: 50000, team: ['christian', 'hildegard', 'viktor', 'micha', 'ramona'], rng: () => u }), sichern = () => JSON.stringify(T.e.save), her = j => { T.e.save = JSON.parse(j); T.e.sats = 50000; };
   for (const lage of LAGEN) {
-    T.e.save = null;
+    T.e.save = null; setzeWind(lage.wind || null);
     if (lage.ohneMicha) { W0.figuren.delete(MICHA); W0.stand++; }
     T.view('out', 60, 60); // erst die Uhr, dann alles, was gerade da ist
     T.welt.stelle({ zeit: lage.zeit, tag: lage.tag, wetter: lage.wetter || 'schoen' });
