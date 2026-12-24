@@ -50,7 +50,7 @@ export default {
   ],
   dinge: {
     dosenbier: { name: 'Dosenbier', text: 'Lauwarm. Unter Engländern eine Währung.', stapel: 12, zeichen: 'dose', benutzen: { wirkung: { pegel: 14, laune: 4, zaehle: 'dosenbier', dauert: 10 }, sagt: 'Zisch.' } },
-    handtuch: { name: 'Handtuch', text: 'Reserviert alles, worauf es liegt.', stapel: 3, zeichen: 'tuch' },
+    handtuch: { name: 'Handtuch', text: 'Reserviert alles, worauf es liegt. Trocknet auch ab.', stapel: 3, zeichen: 'tuch', benutzen: { bleibt: true, wenn: { wert: { nass: 10 } }, sperre: 'Trocken. Trockener wird es nicht.', wirkung: { nass: -100, dauert: 2 }, sagt: 'Einmal rubbeln, fertig. Das Handtuch ist jetzt nass.' } },
     zimmerkarte: { name: 'Zimmerkarte', text: 'Öffnet das eigene Zimmer. Geht gern verloren.', stapel: 1, zeichen: 'karte' },
   },
 };

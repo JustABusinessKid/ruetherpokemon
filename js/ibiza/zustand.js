@@ -218,8 +218,6 @@ export function rang(id) {
   return (Z.art === 'schlecht' ? 10 : Z.art === 'gut' ? 3 : 2) + (S.schwank || S.unscharf || Z.tipp ? 5 : 0) + (Z.tempo && Z.tempo < 0.85 ? 3 : 0) + (['hungrig', 'nass', 'sonnenbrand', 'verkatert'].includes(id) ? 4 : 0) - (NEBENBEI.test(id) ? 9 : 0);
 }
 export const sortiert = s => [...aktivVon(s)].sort((a, b) => rang(b) - rang(a));
-// Modell für das Blatt „Wie geht es uns?“
-export const zustandBlatt = s => sortiert(s).map(id => ({ id, name: REG.zustaende.get(id).name, art: REG.zustaende.get(id).art || '', text: erklaert(id) }));
 // Der kurze Hinweis beim Beginn: Name und der erste Satz
 export const hinweis = (id, nur = '') => { const t = erklaert(id), n = REG.zustaende.get(id)?.name || ''; return `${n}${nur && ` (${nur})`}: ${t.split(/(?<=[.!?]) /)[0]}`; };
 // Was dabei über der Gruppe aufsteigt (Ding-Form oder Zeichen aus welt.js)
