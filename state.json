@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798098407,
+ "lastMsgTime": 1798098861,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,19 +21,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 209019,
+   "sats": 227489,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
-   "level": 41,
-   "xp": 5790,
+   "level": 42,
+   "xp": 440,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798098399005
+   "t": 1798098861288
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798098804295,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Heiligabend bei Hildegard“ geschafft!",
+   "m": "QIgGYJFVHn_P3__w"
+  },
+  {
+   "at": 1798098612418,
+   "nickname": "BTC",
+   "kind": "achievement",
+   "text": "hat alle 24 Türen im Adventskalender geschafft!",
+   "m": "9b1x91jXUAsMKgfx"
+  },
   {
    "at": 1798098407293,
    "nickname": "BTC",
@@ -462,20 +476,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Viktor erschaffen!",
    "m": "lM_s46JipfhzErAk"
-  },
-  {
-   "at": 1796708701363,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "gV0pakTIyYeWYwp2"
-  },
-  {
-   "at": 1796708690230,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
-   "m": "wQJKeYcCPzxj517J"
   }
  ],
  "wichtel": {
