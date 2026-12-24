@@ -158,11 +158,13 @@ export function createEigenleben(w) {
     if (f && gruss(f, E.wer, k)) E.da -= H.je; // wie immer: Das Erste steht schon da
     if (!H.zu) sagt(T, H.da.slice(0, 1));
   }
-  // Man kennt sich: einmal am Tag ein Wort, etwas gute Laune, etwas Ruf
-  const GRUSS = n => [`${n}! Wie immer?`, `Ah, ${n}. Der Platz ist noch warm.`, `${n} ist wieder da. Setz dich.`];
+  // Man kennt sich: einmal am Tag ein Wort, etwas gute Laune, etwas Ruf. Wer eben erst dort war (Urlaubsstunde), wird nicht begrüßt
+  const eben = new Map();
+  const grussKey = (fig, wer) => `leben-gruss-${fig}-${wer}`.slice(0, 64);
+  const GRUSS = n => [`${n}! Wie immer?`, `Ah, ${n}. Ich hab schon gewartet.`, `Guck an, ${n}. Das Übliche?`];
   function gruss(f, wer, k) {
-    const s = k.s, key = `leben-gruss-${f.def.id}-${wer}`.slice(0, 64);
-    if (!(s.merk[f.def.id]?.[`leben-${wer}`] > 0) || !heute(k, key)) return false;
+    const s = k.s, key = grussKey(f.def.id, wer);
+    if (!(s.merk[f.def.id]?.[`leben-${wer}`] > 0) || !heute(k, key) || Math.abs(k.l.ms - (eben.get(key) ?? -1e12)) < 60 * K.MIN_MS) return false;
     w.blase(f, eins(k, GRUSS(K.rufname(wer))), 3600);
     K.wirke({ einmal: key, laune: 2, ruf: { personal: 0.5 } }, k); k.meld.length = 0;
     return true;
@@ -183,6 +185,7 @@ export function createEigenleben(w) {
     const E = T.leben;
     if (E?.fakt) (T.erlebt ||= []).push({ fakt: E.fakt, heim: E.heim || (E.H.heim.length ? eins(w.kx(), E.H.heim) : '') });
     if (T.erlebt?.length > 3) T.erlebt.shift();
+    if (E?.fig) eben.set(grussKey(E.fig, E.wer), w.lage().ms);
     T.zuletzt = E?.H.id; T.leben = null; T.seit = w.lage().ms;
     w.loesePose('leben');
   }
