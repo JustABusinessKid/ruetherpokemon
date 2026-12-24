@@ -52,3 +52,7 @@ test('Endet die Spur auf einer Figur, gilt der Tipp auf sie dem Ziel', () => {
   const st = { regie: { ziel: { x: 9.5, y: 4.5 } } };
   assert.ok(amZiel(st, { x: 10, y: 5 })); assert.ok(!amZiel(st, { x: 11, y: 5 })); assert.ok(!amZiel({ regie: { ziel: { id: 3, x: 9.5, y: 4.5 } } }, { x: 10, y: 5 })); assert.ok(!amZiel({}, { x: 10, y: 5 }));
 });
+test('iw-abreise-4: Stehen alle auf dem Landekreuz, nennt die Anzeige erst das Warten, dann den Knopf', () => {
+  const m = EVENT_BY_ID['iw-abreise-4'], { auftraege } = spieleNachAnzeige(m, { team: m.besetzung, max: 400_000 }); // ohne TU: Er drückt den Knopf nie
+  assert.deepEqual(auftraege.slice(-2), ['Stehen bleiben, gleich könnt ihr abheben', 'Jetzt! Unten „Abheben“ drücken']);
+});

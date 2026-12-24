@@ -2,6 +2,7 @@
 // verbunden über start.weiter (regen.js). Der Koffer mit 70 Prozent mehr Inhalt ist die Mechanik: packen und gemeinsam zudrücken, zu
 // mehreren tragen (im tiefen Wasser schwimmt er), durch zwei Rolltore bringen, die jemand offen halten muss, und im Sturm aufs Landekreuz.
 import { buehne } from '../buehne.js';
+import { canExtract } from '../../../quest/engine.js';
 import { INNEN } from './innen.gen.js';
 import { AUSSEN } from './aussen.gen.js';
 import { A, felder } from './land-unter.js';
@@ -256,7 +257,8 @@ const FEUER = [[10, 5], [35, 4], [35, 25], [10, 25]], TUECHER = [[31, 6], [26, 1
 // Der Reihe nach: Koffer zu dritt aufs Kreuz, dann zwei für die Feuer und der Rest für die Handtücher, dann alle aufs Landekreuz
 const dachZeigt = st => {
   const [p] = objs(st, 'p'), P = st.pads, steht = u => P.some(q => q.x === Math.floor(u.x) && q.y === Math.floor(u.y)), aus = objs(st, 'f').filter(o => !o.done), tuecher = objs(st, 'h').filter(o => !o.done);
-  if (st.haunebu) return reihum(st, u => (steht(u) ? null : { text: 'Alle aufs Landekreuz: Die Haunebu kommt', zu: [{ ...P.find(q => !st.units.some(x => x !== u && (Math.floor(x.x) === q.x && Math.floor(x.y) === q.y || x.goal?.x === q.x && x.goal?.y === q.y))) || P[0], art: A('q-landekreuz') }] }), { text: 'Stehen bleiben, gleich könnt ihr abheben' });
+  if (st.haunebu && st.units.every(u => u.down || steht(u))) return { text: canExtract(st) ? 'Jetzt! Unten „Abheben“ drücken' : 'Stehen bleiben, gleich könnt ihr abheben', zu: [] };
+  if (st.haunebu) return reihum(st, u => (steht(u) ? null : { text: 'Alle aufs Landekreuz: Die Haunebu kommt', zu: [{ ...P.find(q => !st.units.some(x => x !== u && (Math.floor(x.x) === q.x && Math.floor(x.y) === q.y || x.goal?.x === q.x && x.goal?.y === q.y))) || P[0], art: A('q-landekreuz') }] }));
   const zuendler = st.units.filter(u => u.thing === 'schnaps' || st.objs[u.intent?.obj ?? u.busy?.obj]?.ch === 'o').length;
   return reihum(st, (u, frei) => {
     if (u.thing === 'schnaps') return { text: 'Mit Schnaps anzünden: Landefeuer', zu: frei(aus) };
