@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { stelle, setWetter, ereignisZeiten } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall, kleide } from './hilfe.mjs';
 import { TIERE, tierFuer, WOCHE } from '../../js/ibiza/zimmer/tiere.js';
 import { putzZeit, verliereKarte } from '../../js/ibiza/zimmer/zuhause.js';
 import { showers } from '../../js/quest/ibiza-weather.js';
@@ -37,7 +37,7 @@ test('Kleidung: im Laden kaufen, anziehen, an der Figur sehen; die lange Hose ö
   kaufe(T, 'zimmer-mode', 'zimmer-w-hose');
   assert.equal(T.e.sats, sats - 800); assert.equal(K.hat(S(T), 'zimmer-hose'), 1); assert.ok(S(T).alben['zimmer-garderobe']['zimmer-hose'] != null, 'Garderobe');
   assert.equal(T.welt.darfDurch('dona-palazzo'), false, 'in der Tasche zählt sie nicht');
-  T.welt.benutze('zimmer-hose');
+  T.welt.benutze('zimmer-hose'); assert.equal(T.welt.darfDurch('dona-palazzo'), false, 'die anderen haben noch keine'); kleide(T, 'zimmer-hose');
   assert.equal(T.welt.darfDurch('dona-palazzo'), true, 'angezogen kommt man hinein');
   // jedes Kleidungsstück ist zu bekommen, anzuziehen und wird gezeichnet
   const v = hin(T, 'shop.mode', 2);
@@ -309,7 +309,7 @@ test('Wetterkanal: Der nächste Guss stimmt mit dem Schauerplan der Welt überei
   const tag = 20000, d = new Date(Date.UTC(2024, 9, 4)), plan = showers(tag);
   if (plan.length) { const real = plan[0].at - 30 * 60_000 + tag * 86_400_000 + d.getTimezoneOffset() * 60_000; if (plan[0].at > 30 * 60_000) assert.match(wetterbericht({ l: { ms: real, vor: 0, wetter: {} } }), /etwa 6 Urlaubsstunden/); }
   const c = P.clean({ schrank: { 'zimmer-hose': 2, quatsch: 3, 'zimmer-hemd': 'x' }, safe: 7, spind: { beine: 'zimmer-hose', nase: 'zimmer-hose' }, bar: { 'zimmer-mb-bier': 99 }, tag: 'x' });
-  assert.deepEqual(c, { schrank: { 'zimmer-hose': 2 }, safe: {}, spind: { beine: 'zimmer-hose' }, an: {}, bar: { 'zimmer-mb-bier': 9 }, tag: -1 });
+  assert.deepEqual(c, { schrank: { 'zimmer-hose': 2 }, safe: {}, spind: { '*': { beine: 'zimmer-hose' } }, an: {}, bar: { 'zimmer-mb-bier': 9 }, tag: -1 });
 });
 
 test('Notausgang (welt.js anFigur, view.js geist): Kleidung, Sonnenbrand und Bändchen stehen für die Ansicht einzeln bereit, damit das durchscheinende Gesicht sie nicht zudeckt', async () => {
