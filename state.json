@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1798111388,
+ "lastMsgTime": 1798111891,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 69710,
+   "sats": 70890,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 31,
-   "xp": 60,
+   "xp": 300,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798111387049
+   "t": 1798111889751
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -33,7 +33,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798104788979
+   "t": 1798111799576
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798111610754,
+   "nickname": "Adolf",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "zkDqURypMQPFKrCf"
+  },
+  {
+   "at": 1798111607829,
+   "nickname": "Adolf",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "2kmZQ7I5ZVfN15TB"
+  },
   {
    "at": 1798104894126,
    "nickname": "Adolf",
@@ -462,20 +476,6 @@
    "kind": "arena",
    "text": "hat Rütherschanze Worringen erobert (Lv. 5) und BTC rausgeworfen.",
    "m": "2Dt2LK9NShqsz-Cf"
-  },
-  {
-   "at": 1796837965502,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
-   "m": "SdwGng086e0Hd2Sg"
-  },
-  {
-   "at": 1796837964269,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
-   "m": "bL2PMpwn6Hs7df6D"
   }
  ],
  "wichtel": {
