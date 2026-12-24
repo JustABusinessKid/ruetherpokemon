@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798112191,
+ "lastMsgTime": 1798112462,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 70177,
+   "sats": 69744,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -16,24 +16,24 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798112189752
+   "t": 1798112294697
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 232720,
+   "sats": 240720,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 900,
+   "xp": 1700,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798112099576
+   "t": 1798112461527
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798112408754,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Die besseren Gäste“ geschafft!",
+   "m": "4fvydH4nZViG9nFw"
+  },
   {
    "at": 1798112176609,
    "nickname": "BTC",
@@ -469,13 +476,6 @@
    "kind": "arena",
    "text": "hat Kieser Training Lindenthal erobert (Lv. 2).",
    "m": "-oAQXbzmW-eOa9IK"
-  },
-  {
-   "at": 1797181351264,
-   "nickname": "Adolf",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 1).",
-   "m": "fbIEsJxotiWRzTlM"
   }
  ],
  "wichtel": {
@@ -492,8 +492,8 @@
  },
  "kurs": {
   "v": 1,
-  "t": 1798110681445,
-  "eur": 45102.7,
+  "t": 1798112497028,
+  "eur": 45211.2,
   "days": {
    "2025-11-20": 75034.4,
    "2025-11-21": 73930.5,
@@ -894,7 +894,7 @@
    "2026-12-21": 42026.4,
    "2026-12-22": 45171.2,
    "2026-12-23": 44087.3,
-   "2026-12-24": 45102.7
+   "2026-12-24": 45211.2
   },
   "ath": 107424.9,
   "athTag": ""
@@ -902,15 +902,9 @@
  "x": {
   "ibiza-liege": {
    "t": {
-    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798111956834
+    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798112264094
    },
-   "d": {
-    "pool-ovalada:liege:16": {
-     "id": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
-     "name": "Adolf",
-     "bis": 1798113156606
-    }
-   }
+   "d": {}
   }
  }
 }
