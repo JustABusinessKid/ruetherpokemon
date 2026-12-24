@@ -44,7 +44,8 @@ export function createUi(stage, welt) {
     // <<<
     warte: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-bar"><i></i></div>`,
     tasche: b => `${kopf('Tasche', `<span class="iw-band iw-band-${esc(b.band)}">Bändchen: ${esc(b.band)}</span>`)}
-      ${b.dinge.length ? `<ul class="iw-posten">${b.dinge.map(d => `<li><button data-a="ding" data-id="${esc(d.id)}">${d.bild ? `<img src="art/${esc(d.bild)}.png" alt="">` : ''}<span><b>${esc(d.name)}${d.n > 1 ? ` ×${d.n}` : ''}${d.an ? '<i class="iw-neu">an</i>' : ''}</b><small>${esc(d.text)}</small></span><em>${d.platz ? (d.an ? 'Ausziehen' : 'Anziehen') : d.nutzbar ? 'Benutzen' : ''}</em></button></li>`).join('')}</ul>` : '<p class="iw-text">Leer. Wie der Kühlschrank zu Hause.</p>'}`,
+      ${b.pflege ? `<div class="iw-fuss iw-pflege"><button data-a="pflege">Kleidung: ${esc(b.pflege)}</button></div>` : ''}
+      ${b.dinge.length ? `<ul class="iw-posten">${b.dinge.map(d => `<li><button data-a="ding" data-id="${esc(d.id)}">${d.bild ? `<img src="art/${esc(d.bild)}.png" alt="">` : ''}<span><b>${esc(d.name)}${d.n > 1 ? ` ×${d.n}` : ''}${d.an ? '<i class="iw-neu">an</i>' : ''}${d.stoff ? `<i class="iw-neu iw-stoff">${esc(d.stoff)}</i>` : ''}</b><small>${esc(d.text)}</small></span><em>${d.platz ? (d.an ? 'Ausziehen' : 'Anziehen') : d.nutzbar ? 'Benutzen' : ''}</em></button></li>`).join('')}</ul>` : '<p class="iw-text">Leer. Wie der Kühlschrank zu Hause.</p>'}`,
     buch: b => `${kopf('Urlaubstagebuch')}
       <div class="iw-werte">${b.werte.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>
       ${b.zust.length ? `<div class="iw-zust frei">${b.zust.map(z => `<i class="${esc(z.art)}">${esc(z.name)}</i>`).join('')}</div>` : ''}
@@ -122,7 +123,7 @@ export function createUi(stage, welt) {
     else if (a === 'wer') welt.waehleWer(+b.dataset.i); else if (a === 'alle') welt.sammle();
     else if (a === 'wahl') welt.waehle(+b.dataset.i); else if (a === 'weiter') welt.weiter();
     else if (a === 'bestell') welt.bestelle(id); else if (a === 'trinkgeld') welt.trinkgeld(100);
-    else if (a === 'ding') welt.benutze(id); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
+    else if (a === 'ding') welt.benutze(id); else if (a === 'pflege') welt.pflege(); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
     else if (a === 'einsteigen') welt.steigEin(); else if (a === 'antworten') welt.antworten(); else if (a === 'raus') welt.steigAus();
     else if (a === 'test') zeigeTest();
     else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();

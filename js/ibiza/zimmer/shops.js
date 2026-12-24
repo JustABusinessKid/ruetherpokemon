@@ -2,6 +2,7 @@
 // Dinge zum Verschenken; Feilschen, Umtausch, Angebot des Tages. Jeder Laden hat sein eigenes Sortiment.
 import { hat, traegt, nimm, wirke, rnd, satsJeEuro } from '../kern.js';
 import { m, setze, sag, schenke, imFach } from './gemein.js';
+import { istWeg, benutzt } from './stoff.js';
 
 const B = 'ibiza-welt/zimmer/';
 // ---------- Dinge ----------
@@ -92,7 +93,7 @@ export const zustaende = {
 // Preis fest in Sats; wer Rabatt ausgehandelt hat (Zustand) oder Stammkunde ist (sechs Stücke in der Garderobe), bekommt einen Teil zurück.
 const zurueck = p => [{ wenn: { zustand: 'zimmer-rabatt' }, wirkung: { sats: Math.round(p * 0.2) } }, { wenn: { gesammelt: { 'zimmer-garderobe': 6 } }, wirkung: { sats: Math.round(p * 0.1) } }];
 const ware = (id, name, text, preis, wirkung, x = {}) => ({ id: `zimmer-w-${id}`, name, text, preis, ...x, wirkung: [{ wirkung }, ...zurueck(preis)] });
-const fehlt = id => k => !hat(k.s, id) && !imFach(k, 'schrank', id) && !imFach(k, 'safe', id);
+const fehlt = id => k => !hat(k.s, id) && !istWeg(k.s, id) && !imFach(k, 'schrank', id) && !imFach(k, 'safe', id);
 const kurz = id => id.slice(7);
 // ein Kleidungsstück: einmal zu haben, kommt in die Garderobe (Sammlung), der Kauftag gilt für den Umtausch
 const stueck = (id, text = null, x = {}) => { const D = KLEIDUNG[id]; return { id: `zimmer-w-${kurz(id)}`, name: D.name, text: text || D.text, bild: D.bild, ...(D.euro ? { euro: D.euro } : { preis: D.preis }), wenn: fehlt(id), sperre: 'Hast du schon.', ...(['oben', 'beine', 'fuss'].includes(D.platz) && { dauert: 8 }) /* mit Anprobe hinter dem Vorhang */, ...x,
@@ -161,7 +162,7 @@ const rat = k => {
   return 'Sie sind versorgt. Das höre ich mich selten sagen.';
 };
 const umtausch = Object.entries(KLEIDUNG).filter(([, D]) => D.preis).map(([id, D]) => ({ text: `Umtauschen: ${D.name} (${Math.round(D.preis * 0.7)} Sats zurück)`,
-  wenn: k => hat(k.s, id) > 0 && !traegt(k.s, id) && m(k, `kauf-${kurz(id)}`) === k.l.tag + 1, wirkung: [{ wirkung: { nimm: { [id]: 1 }, sats: Math.round(D.preis * 0.7), ruf: { personal: -1 } } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, null) }], sagt: 'Mit Bon, am selben Tag, ungetragen. Dreißig Prozent bleiben hier. Fürs Falten.' }));
+  wenn: k => hat(k.s, id) > 0 && !traegt(k.s, id) && !benutzt(k.s, id) && m(k, `kauf-${kurz(id)}`) === k.l.tag + 1, wirkung: [{ wirkung: { nimm: { [id]: 1 }, sats: Math.round(D.preis * 0.7), ruf: { personal: -1 } } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, null) }], sagt: 'Mit Bon, am selben Tag, ungetragen. Dreißig Prozent bleiben hier. Fürs Falten.' }));
 const kasse = wer => [
   { wenn: { zeit: ['21:30', '22:00'] }, einmal: 'tag', sagt: 'Wir schließen gleich. Kaufen Sie schnell oder morgen.' },
   { sagt: k => (k.s.merk['familie-ramona']?.n ? 'Sie gehören zu Frau Rüther? Dann wissen Sie ja, wo alles hängt.' : ['Hola. Tüte kostet extra.', 'Nur gucken kostet nichts. Anfassen auch nicht.', 'Die Umkleide ist der Vorhang da hinten.'][Math.floor(rnd(k.l.tag, 5, k.s.merk[wer]?.n || 0) * 3)]), wahl: [

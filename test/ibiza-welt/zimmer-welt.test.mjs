@@ -292,6 +292,7 @@ test('Flure und Aufzug: fremde Türen bleiben zu, hinter manchen hört man etwas
 test('Jeder Punkt lässt sich in der Welt öffnen, jede Figur ist da und spricht, der Gepäckwagen fährt; alles zeichnet ohne Fehler', () => {
   const T = frisch(); T.view('out', 60, 60);
   T.welt.stelle({ zeit: '12:00', flag: { 'zimmer-karte-weg': 1, 'zimmer-tuch-unten': 1, 'zimmer-tuch-balkon': 1 } });
+  S(T).pakete.zimmer.stoff = { 'zimmer-hemd': { n: 80, o: 'leine' }, 'zimmer-hose': { o: 'paket' }, 'zimmer-schuhe': { o: 'beet' } }; // stoff.js: Leine, Paket und Beet sind nur mit Wäsche da
   for (const p of P.punkte) {
     if (p.passiv) continue;
     const ort = p.ort || p.karte, id = p.jede ? `${p.id}#0` : p.id;

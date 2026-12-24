@@ -8,6 +8,7 @@ import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
 import { DUSCH_REDE, terminTakt } from './spa.js';
 import { programm, wetterbericht, kurs } from './auskunft.js';
+import { PFLEGE } from './stoff.js';
 
 const B = 'ibiza-welt/zimmer/';
 const WINGS = [2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000];
@@ -215,7 +216,7 @@ export const karten = {
     dienst('sekt', 'Sekt im Kübel', 'Mit zwei Gläsern, egal wie viele ihr seid.', 2200, { pegel: 30, laune: 10 }, { dauert: 30 }),
     dienst('nudeln', 'Mitternachtsnudeln', 'Nach zehn. Bremsen den Pegel.', 700, { satt: 30, pegel: -8 }, { wenn: { zeit: ['22:00', '00:30'] }, sperre: 'Erst ab zehn. Oder die Rechnung ist offen.' }),
     dienst('kissen', 'Kissenmenü', 'Ein drittes Kissen. Kostet nichts, die nächste Nacht wird besser.', 0, { flag: 'zimmer-kissen' }),
-    dienst('buegeln', 'Bügelservice', 'Hemd und Hose kommen glatt zurück. Hält einen Tag.', 400, { zustand: { 'zimmer-gebuegelt': 600 } }, { dauert: 20 })] },
+    dienst('buegeln', 'Bügelservice', 'Hemd und Hose kommen trocken und glatt zurück. Flecken vorher raus, sonst sind sie drin.', 400, { zustand: { 'zimmer-gebuegelt': 600 } }, { dauert: 20 })] },
 };
 
 // ---------- Aktivitäten im Zimmer ----------
@@ -247,6 +248,7 @@ const aussicht = k => {
 const BALKON_WAHL = [
   { text: 'Handtuch über das Geländer hängen', wenn: { hat: 'handtuch', nicht: { flag: 'zimmer-tuch-balkon' } }, kostet: { handtuch: 1 }, wirkung: { flag: 'zimmer-tuch-balkon' }, sagt: 'Hängt. Die Putzkolonne legt es morgen gefaltet ins Bad. Bei Sturm besser abnehmen.' },
   { text: 'Handtuch abnehmen', wenn: { flag: 'zimmer-tuch-balkon' }, wirkung: { gib: { handtuch: 1 }, flagWeg: 'zimmer-tuch-balkon', laune: 2 }, sagt: 'Trocken und warm. Riecht nach Sonne.' },
+  { text: 'Zur Wäscheleine', tun: { rede: PFLEGE } },
   { text: 'Zurück ins Zimmer' }];
 const raum = (id, x) => ({ id: `zimmer-${id}`, ort: '@zimmer', ...x });
 const fluegel = n => [
@@ -309,6 +311,7 @@ export const punkte = [
   raum('dusche', { platz: 'dusche', name: 'Dusche', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: DUSCH_REDE }),
   raum('waschbecken', { platz: 'geraet', was: 'waschbecken', name: 'Waschbecken', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: [{ sagt: k => `Das Waschbecken. ${zahl(k, 'frotte') ? 'Auf der Ablage liegen frische Handtücher, gefaltet wie Servietten.' : 'Die Ablage ist leer. Frische Handtücher bringt die Putzkolonne.'}`, wahl: [
     { text: 'Frisches Handtuch nehmen', wenn: { flag: { 'zimmer-frotte': 1 }, nicht: { hat: { handtuch: 3 } } }, wirkung: { gib: { handtuch: 1 }, flag: { 'zimmer-frotte': '-1' } }, sagt: 'Ein Handtuch mehr. Am Pool ist das Macht.' },
+    { text: 'Kleidung auswaschen', tun: { rede: PFLEGE } },
     { text: 'Zähne putzen', wenn: { einmal: 'zimmer-zaehne' }, dauert: 3, wirkung: { laune: 2, kater: -4, einmal: 'zimmer-zaehne' }, sagt: 'Minze gegen gestern.' },
     { text: 'Kaltes Wasser ins Gesicht', wenn: { einmal: 'zimmer-wach' }, wirkung: { kater: -6, sonne: -3, einmal: 'zimmer-wach', effekt: { art: 'spritzt', gruppe: true } }, sagt: 'Wach. Wacher wird es nicht.' },
     { text: 'Seife einstecken', wenn: { einmal: 'zimmer-badseife' }, wirkung: { gib: { 'zimmer-seife': 1 }, einmal: 'zimmer-badseife' }, sagt: 'Eingesteckt. Morgen liegt eine neue da.' },

@@ -28,9 +28,14 @@ const LAGEN = [
   { zeit: '12:00', zust: ['zimmer-geduscht', 'zimmer-querulant'], team: ['viktor'], s: { zaehler: { 'zimmer-viktor-dusche': 1 }, merk: { 'familie-stefan': { n: 2 }, 'familie-moshe': { n: 1 } }, flags: { 'zimmer-upgrade': 1 }, band: 'gold', heute: { n: { 'akt-zimmer-schlange': 1 } } } },
   { zeit: '12:00', alles: true, kauf: true, raum: 'out' }, { zeit: '12:00', an: true, alles: true, s: { flags: { 'zimmer-safe-code': '0070' } } }, { zeit: '12:00', ereignis: 'weltlauf-stromausfall', s: { flags: { 'zimmer-safe-code': '3102' } } },
   { zeit: '12:00', putz: true, leer: true, raum: 'out', s: { flags: { 'zimmer-ordnung': 20 }, tasche: { 'zimmer-gutschein': 1 } } }, { zeit: '12:00', raum: 'out', s: { werte: { pegel: 70 } } },
+  // Kleidung mit Zustand (stoff.js): im Zimmer, draußen und in einem fremden Raum
+  ...[{}, { raum: 'out', fort: true }, { fort: true }].map(x => ({ zeit: '12:00', ...x, s: { tasche: { handtuch: 1, 'zimmer-hemd': 1, 'zimmer-polo': 1, 'zimmer-hawaiihemd': 1 }, leib: { '*': {}, christian: { an: { oben: 'zimmer-hemd' } }, hildegard: { an: { oben: 'zimmer-polo' } } },
+    pakete: { zimmer: { stoff: { 'zimmer-hemd': { n: 80, s: 60, f: 'rotwein', ft: 0 }, 'zimmer-badehose': { n: 90, o: 'leine' }, 'zimmer-flipflops': { o: 'leine' }, 'zimmer-sakko': { o: 'paket' }, 'zimmer-schuhe': { o: 'beet' }, 'zimmer-shirt-70': { o: 'gast' } } } } } })),
+  // Alles auf der Leine noch nass; zum Umziehen ist nichts da, also wird geliehen
+  { zeit: '12:00', s: { tasche: { 'zimmer-hemd': 1, 'zimmer-polo': 1 }, leib: { '*': {}, christian: { an: { oben: 'zimmer-hemd' } }, hildegard: { an: { oben: 'zimmer-polo' } } }, pakete: { zimmer: { stoff: { 'zimmer-hemd': { n: 80 }, 'zimmer-badehose': { n: 90, o: 'leine' } } } } } },
   { zeit: '19:45', laerm: true, s: { flags: { 'zimmer-safe-code': '0815' }, alben: { 'zimmer-tiere': {} } } },
 ];
-function kontext(X, rng = () => 0.5, zimmer = true, f = null) {
+function kontext(X, rng = () => 0.5, zimmer = !X.fort, f = null) {
   const l = L(X.zeit, X.tag, X.wetter), s = K.cleanStand({ tasche: { zimmerkarte: 1, handtuch: 1, dosenbier: 2 }, ...structuredClone(X.s || {}), tag: l.tag, t: l.ms });
   if (X.ereignis) l.ereignisse.push(X.ereignis);
   s.flags.zimmer = 'wing-3000.zimmer-3102';

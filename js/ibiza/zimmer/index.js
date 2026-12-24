@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „zimmer“ (Punkte 9, 10, 11, 12, 24): Zentropia und Fitnessraum (spa.js), Shops und Kleidung (shops.js), eigenes Zimmer
-// und Flure (zuhause.js), Rezeption und Bändchen (rezeption.js), Handtuch-Tiere (tiere.js). Gemeinsames: gemein.js, auskunft.js.
+// und Flure (zuhause.js), Rezeption und Bändchen (rezeption.js), Handtuch-Tiere (tiere.js), Nässe, Flecken und Wäsche (stoff.js). Gemeinsames: gemein.js, auskunft.js.
 // Datenformen und Regeln: docs/ibiza-welt.md, Übergabe: docs/ibiza/zimmer.md. Jede Kennung beginnt mit „zimmer-“.
 import { clean } from './gemein.js';
 import * as shops from './shops.js';
@@ -7,15 +7,17 @@ import * as spa from './spa.js';
 import * as tiere from './tiere.js';
 import * as zuhause from './zuhause.js';
 import * as rezeption from './rezeption.js';
+import * as stoff from './stoff.js';
 
-const TEILE = [shops, spa, tiere, zuhause, rezeption];
+const TEILE = [shops, spa, tiere, zuhause, rezeption, stoff];
 const liste = key => TEILE.flatMap(T => T[key] || []), objekt = key => Object.assign({}, ...TEILE.map(T => T[key] || {}));
 
 export default {
   id: 'zimmer',
   erstes: zuhause.erstes,
-  clean,
-  dinge: shops.DINGE,
+  clean: raw => ({ ...clean(raw), ...stoff.clean(raw) }),
+  dinge: { ...shops.DINGE, ...stoff.dinge },
+  anhang: stoff.anhang,
   figuren: liste('figuren'), punkte: liste('punkte'), ereignisse: liste('ereignisse'), wachen: liste('wachen'), umwelt: liste('umwelt'), nacht: liste('nacht'),
   orte: objekt('orte'), karten: objekt('karten'), sammlungen: objekt('sammlungen'), zustaende: objekt('zustaende'), aktivitaeten: objekt('aktivitaeten'),
   schlangen: rezeption.schlangen, fahrzeuge: rezeption.fahrzeuge,
@@ -30,5 +32,5 @@ export default {
     { wenn: { ort: 'lobby-palace.rezeption' }, wer: 'hildegard', sagt: 'Rück gerade. Der Mann schaut schon.' },
     { wenn: { ort: 'kind:zimmerfluegel' }, wer: 'micha', sagt: 'Hinter einer dieser Türen steht ein Router. Ich spüre das.' },
   ],
-  on: { ...zuhause.on, minute(k) { zuhause.on.minute(k); rezeption.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
+  on: { ...zuhause.on, tag(k) { zuhause.on.tag(k); stoff.tag(k); }, serviert: stoff.serviert, minute(k) { zuhause.on.minute(k); rezeption.minute(k); stoff.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
 };
