@@ -37,8 +37,16 @@ function abschleppen(k) {
     sagt: drin ? 'Ein Motorboot nimmt euch an die Leine. Der ganze Strand schaut zu. Pepe behält das Pfand.' : 'Pepe hat das Boot selbst geholt. Mit dem Schlauchboot. Das Pfand behält er.', tagebuch: 'Das Boot nicht zurückgebracht. Pepe hat es geholt, das Pfand auch.' }, k);
   vertragEnde(k); k.s.flags['strand-boot-heim'] = 1; // erst eine Minute später zurückstellen: Beim Aussteigen merkt sich der Rahmen noch die Stelle im Wasser
 }
+// Die Luftmatratze geht dahin, wohin der Wind weht: den Strand entlang, zurück an Land oder hinaus zum Retter
+function treibe(k, W) {
+  const weit = { zaehle: 'strand-abgetrieben', nass: 60, laune: -3, sammle: { [LOG]: 'strand-l-abgetrieben' }, ...(k.rng() < 0.4 && { nimm: 'strand-matratze' }) }, zu = (at, x) => wirke({ versetze: { karte: 'out', at }, ...x }, k);
+  if (W.x > 0.3) zu([184, 189], { ...weit, sagt: 'Kurz eingenickt. Als du aufwachst, ist es ein anderer Strand.', tagebuch: 'Mit der Luftmatratze abgetrieben. Bis zum Nassau, schlafend.' });
+  else if (W.x < -0.3) zu([20, 201], { ...weit, sagt: 'Kurz eingenickt. Als du aufwachst, ist der Strand zu Ende.', tagebuch: 'Mit der Luftmatratze abgetrieben. Bis ans westliche Ende vom Palace-Strand, schlafend.' });
+  else if (W.y < 0) zu([57, 194], { nass: 20, laune: 1, sagt: 'Der Wind legt dich wieder am Strand ab. Wie eine Fundsache.' });
+  else zu([125, 184], { ...weit, ruf: { personal: -1 }, merkeBei: { 'strand-retter': { gerettet: '+1' } }, ton: 'pfeifen', sagt: 'Eingenickt, Richtung Formentera. Der Retter holt dich mit einer Hand. In der anderen ein Brötchen.', tagebuch: 'Mit der Luftmatratze hinausgetrieben. Der Retter war schneller als Formentera.' });
+}
 function minute(k) {
-  const s = k.s;
+  const s = k.s, W = k.l.wind;
   if (s.flags['strand-boot-heim'] && !BOOTE.includes(s.in)) { delete s.flags['strand-boot-heim']; bootHeim(k); }
   if (s.flags['strand-boot-weg'] && !s.in && boot(k)) vertragEnde(k); // nach dem Kentern gilt der Vertrag nicht mehr, nur noch die Rechnung
   if (boot(k)) {
@@ -51,14 +59,17 @@ function minute(k) {
   if (BOOTE.includes(s.in) && !k.l.wetter.schoen && !k.l.wetter.nachflut) { // Wetter schlägt um: raus aus dem Wasser
     if (s.einmal['strand-gewitter'] !== k.l.tag) wirke({ einmal: 'strand-gewitter', sagt: 'Der Himmel wird schwarz. Ans Ufer. Sofort.', laune: -3 }, k);
     else if (k.rng() < 0.12) kentere(k, 'Eine Welle, ein Schlag, kein Boot mehr unter dir.');
-  } else if (s.in === 'strand-luftmatratze' && k.rng() < 0.06) { // ablandiger Wind
-    wirke({ versetze: { karte: 'out', at: [184, 189] }, zaehle: 'strand-abgetrieben', nass: 60, laune: -3, sammle: { [LOG]: 'strand-l-abgetrieben' }, sagt: 'Kurz eingenickt. Als du aufwachst, ist es ein anderer Strand.', tagebuch: 'Mit der Luftmatratze abgetrieben. Vom Palace bis zum Nassau, schlafend.', ...(k.rng() < 0.4 && { nimm: 'strand-matratze' }) }, k);
-  }
+  } else if (BOOTE.includes(s.in) && W.st > 2) { // Sturm: Wer nicht umdreht, dreht um
+    if (s.einmal['strand-boe'] !== k.l.tag) wirke({ einmal: 'strand-boe', sagt: 'Am Turm geht die rote Flagge hoch. Sturm. Ans Ufer.', laune: -3 }, k);
+    else if (k.rng() < 0.1) kentere(k, `Eine Bö aus ${W.aus}. Das Boot liegt auf dir statt du in ihm.`);
+  } else if (BOOTE.includes(s.in) && W.st > 1 && k.rng() < (s.in === 'strand-kajak' ? 0.006 : 0.002)) kentere(k, 'Eine Bö von der Seite. Das Boot legt sich hin. Du auch.'); // je Minute: in einer Mietstunde kippt jedes dritte Kajak, jedes neunte Tretboot
+  else if (s.in === 'strand-luftmatratze' && k.rng() < [0, 0.04, 0.12, 0.3][W.st]) treibe(k, W); // bei Windstille bleibt sie liegen
+
 }
 
 const zeitText = k => { const r = rest(k); return r > 0 ? `Noch ${Math.max(1, Math.round(r))} Minuten auf der Uhr. Die läuft auch, wenn du hier stehst und redest.` : `Die Zeit ist seit ${Math.max(1, Math.round(-r))} Minuten um. Wo ist mein Boot?`; };
 const PREIS = { tretboot: 200, kajak: 150 }, KAPITAEN = { traegt: 'strand-muetze' };
-const vertrag = art => ({ id: `pfand-${art}`, nur: true, sagt: 'Und das Pfand? Sats, Zimmerkarte, etwas, das weh tut.', wahl: [
+const vertrag = art => ({ id: `pfand-${art}`, nur: true, sagt: k => `${k.l.wind.st > 1 ? `Der Wind kommt aus ${k.l.wind.aus}. ${art === 'kajak' ? 'Das Kajak kippt heute gern.' : 'Das Tretboot kippt selten. Selten.'} ` : ''}Und das Pfand? Sats, Zimmerkarte, etwas, das weh tut.`, wahl: [
   { text: `200 Sats Pfand (zusammen ${PREIS[art] + 200} Sats)`, kostet: { sats: PREIS[art] + 200 }, pleite: 'So viel hast du nicht dabei.', sagt: 'Eine Stunde. Wenn ich pfeife, sind es noch zehn Minuten. Das Boot liegt da vorn.', wirkung: miete(art, 'sats') },
   { text: `Zimmerkarte als Pfand (${PREIS[art]} Sats)`, kostet: { sats: PREIS[art], zimmerkarte: 1 }, zeige: 'immer', pleite: 'Dafür brauchst du die Zimmerkarte und die Miete.', sagt: 'Zimmerkarte, gut. Wer zu spät kommt, schläft im Boot. Kleiner Scherz. Mittlerer.', wirkung: miete(art, 'karte') },
   { text: `Taucheruhr als Pfand (${PREIS[art]} Sats)`, wenn: { hat: 'strand-uhr' }, kostet: { sats: PREIS[art], 'strand-uhr': 1 }, sagt: 'Schöne Uhr. Zehn nach zwei. Gut, dann bis zehn nach drei.', wirkung: [...miete(art, 'uhr'), { wirkung: { merke: { uhr: 1 } } }] },
@@ -79,7 +90,7 @@ const figuren = [{ id: PEPE, name: 'Pepe', bild: BILD('verleiher'), zeigName: tr
       { text: 'Eine halbe Stunde länger (100 Sats)', wenn: k => rest(k) > -KULANZ, kostet: { sats: 100 }, pleite: 'Zeit ist Geld. Du hast keins.', sagt: 'Halbe Stunde. Aber nicht bis Formentera.', wirkung: k => { k.s.flags['strand-boot-bis'] += 30; delete k.s.flags['strand-boot-ruf']; } },
       { text: 'Ich gebe es zurück.', wenn: k => BOOTE.some(b => k.s.fzg[b]?.tag === k.l.tag && k.s.fzg[b].karte === 'out' && Math.hypot(k.s.fzg[b].x - 99, k.s.fzg[b].y - 190) > 5), sagt: 'Und wo ist es? Ich sehe dich. Ich sehe kein Boot.', wirkung: { laune: -1 } },
       { text: 'Doch keine Lust.', wenn: k => !BOOTE.some(b => k.s.fzg[b]?.tag === k.l.tag), sagt: 'Pfand zurück, Miete bleibt. Das Meer hat sich auf dich gefreut.', wirkung: k => { pfandZurueck(k); vertragEnde(k); } }, { text: 'Bin schon weg.' }] },
-    { wenn: DRINNEN, sagt: 'Bei dem Wetter bleibt alles an Land. Ich auch. Du auch.', wahl: [{ text: 'Schade.' }] },
+    { wenn: { eins: [DRINNEN, { wind: 3 }] }, sagt: k => `${k.l.wetter.schoen ? 'Rote Flagge. Heute' : 'Bei dem Wetter'} bleibt alles an Land. Ich auch. Du auch.`, wahl: [{ text: 'Schade.' }] },
     { wenn: { zustand: 'voll' }, sagt: 'Dir gebe ich ein Glas Wasser. Mehr Wasser kriegst du heute nicht.', wahl: [{ text: 'Wasser nehmen', dauert: 3, wirkung: { pegel: -10, laune: 1 } }] },
     { wenn: { merk: { uhr: 1 } }, sagt: 'Die Uhr von neulich. Zehn nach zwei. Ich hab gewartet, dass sie weitergeht. Den ganzen Abend. Ich hatte ein Date.', wirkung: { merke: { uhr: 2 }, ruf: { personal: -2 } }, wahl: [{ text: 'Dosenbier als Entschädigung', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Kalt ist es auch nicht. Passt zur Uhr.', wirkung: { ruf: { personal: 3 } } }, { text: 'Zweimal am Tag geht sie richtig.', sagt: 'Hm. Das stimmt. Leider.', wirkung: { laune: 3 } }] },
     { sagt: k => ((k.s.merk[PEPE]?.gekentert || 0) + (k.s.merk[PEPE]?.geborgen || 0) > 0 ? 'Der Mann, der mein Boot umgedreht hat. Heute wieder richtig herum?' : (k.s.merk[PEPE]?.spaet || 0) + (k.s.merk[PEPE]?.geschleppt || 0) > 0 ? 'Du schon wieder. Heute mit Uhr?' : (k.s.merk[PEPE]?.puenktlich || 0) > 1 ? 'Der Pünktliche! Du bist der Einzige. Ich erzähle zu Hause von dir.' : 'Tretboot oder Kajak? Eine Stunde. Das Tretboot ist langsam und treu. Das Kajak ist schnell und beleidigt.'), wahl: [
@@ -131,11 +142,11 @@ const punkte = [
 export default {
   figuren, punkte,
   fahrzeuge: {
-    'strand-tretboot': { name: 'Tretboot', ort: 'wassersport', platz: 'boot', was: 'tretboot', auf: 'wasser', tempo: 0.8, zeichne: { form: 'tretboot', farbe: '#F2C94C' }, knopf: 'Lostreten', wenn: { ...DRAUSSEN, flag: { 'strand-boot': 'tretboot' } }, sperre: 'Angekettet. Erst bei Pepe mieten, gleich hier an der Station. Bei schlechtem Wetter bleibt alles an Land.',
+    'strand-tretboot': { name: 'Tretboot', ort: 'wassersport', platz: 'boot', was: 'tretboot', auf: 'wasser', tempo: 0.8, zeichne: { form: 'tretboot', farbe: '#F2C94C' }, knopf: 'Lostreten', wenn: { ...DRAUSSEN, wind: { bis: 2 }, flag: { 'strand-boot': 'tretboot' } }, sperre: 'Angekettet. Erst bei Pepe mieten, gleich hier an der Station. Bei Regen und Sturm bleibt alles an Land.',
       text: k => `Zwei Sitze, vier Pedale, null Eile. ${zeitText(k)}`, ein: { laune: 4, zaehle: 'strand-gefahren', effekt: { art: 'spritzt', gruppe: true } }, aus: { effekt: { art: 'spritzt', gruppe: true }, nass: 15 }, zurueck: rueckgabe },
-    'strand-kajak': { name: 'Kajak', ort: 'wassersport', platz: 'boot', was: 'kajak', auf: 'wasser', tempo: 1.3, zeichne: { form: 'kajak', farbe: '#E0634C' }, knopf: 'Einsteigen und hoffen', wenn: { ...DRAUSSEN, flag: { 'strand-boot': 'kajak' }, ohne: ['betrunken', 'voll'] }, sperre: 'Erst bei Pepe mieten, gleich hier an der Station. Nüchtern und bei gutem Wetter.',
+    'strand-kajak': { name: 'Kajak', ort: 'wassersport', platz: 'boot', was: 'kajak', auf: 'wasser', tempo: 1.3, zeichne: { form: 'kajak', farbe: '#E0634C' }, knopf: 'Einsteigen und hoffen', wenn: { ...DRAUSSEN, wind: { bis: 2 }, flag: { 'strand-boot': 'kajak' }, ohne: ['betrunken', 'voll'] }, sperre: 'Erst bei Pepe mieten, gleich hier an der Station. Nüchtern und bei gutem Wetter.',
       text: k => `Schnell, schmal, nachtragend. ${zeitText(k)}`, ein: { laune: 3, nass: 20, zaehle: 'strand-gefahren', effekt: { art: 'spritzt', gruppe: true } }, aus: { effekt: { art: 'spritzt', gruppe: true }, nass: 25 }, zurueck: rueckgabe },
-    'strand-luftmatratze': { name: 'Luftmatratze', at: [57, 197], karte: 'out', auf: 'wasser', tempo: 0.45, zeichne: { form: 'matratze', farbe: '#F28FB0' }, knopf: 'Drauflegen', zeige: { hat: 'strand-matratze' }, wenn: { ...DRAUSSEN, hat: 'strand-matratze' }, sperre: 'Bei dem Wetter nicht mal du.', text: 'Rosa, zwei Kammern. Der Wind kommt von Land. Man merkt es erst später.', ein: { laune: 5, nass: 20 }, aus: { nass: 20, effekt: { art: 'spritzt', gruppe: true } } },
+    'strand-luftmatratze': { name: 'Luftmatratze', at: [57, 197], karte: 'out', auf: 'wasser', tempo: 0.45, zeichne: { form: 'matratze', farbe: '#F28FB0' }, knopf: 'Drauflegen', zeige: { hat: 'strand-matratze' }, wenn: { ...DRAUSSEN, wind: { bis: 2 }, hat: 'strand-matratze' }, sperre: 'Bei dem Wetter nicht mal du.', text: k => `Rosa, zwei Kammern. ${k.l.wind.st ? `Der Wind kommt aus ${k.l.wind.aus}. Man merkt es erst später.` : 'Kein Wind. Sie bleibt, wo sie ist. Du auch.'}`, ein: { laune: 5, nass: 20 }, aus: { nass: 20, effekt: { art: 'spritzt', gruppe: true } } },
   },
   dinge: {
     'strand-fisch': { name: 'Fisch', text: 'Frisch. Noch. Der Gastgeber im Beachouse nimmt ihn gern, sagt der Fischer.', stapel: 2, bild: BILD('fisch'), benutzen: { wirkung: { satt: 10, laune: -4, dauert: 5, zustand: { 'strand-magen': 60 } }, sagt: 'Roh. Mutig. Dumm, aber mutig.' } },
@@ -155,7 +166,7 @@ export default {
   sammlungen: { [LOG]: { name: 'Logbuch', text: 'Was man nur vom Wasser aus erlebt.', bild: BILD('boje'), eintraege: [
     ['insel', 'Königreich Badeinsel', 'Gavin der Erste, vier mal drei Meter.', 'Vor dem Strand in der Mitte.'], ['boje', 'Die Boje', 'Hier endet das Hotel.', 'Hinter der Wassersport-Station geradeaus.'], ['fischer', 'Der Fischer', 'Redet wenig. Meint viel.', 'Nur vormittags.'], ['riff', 'Das Riff', 'Vielleicht auch Liegen.', 'Vor dem Palace, weit draußen.'],
     ['sandbank', 'Die Sandbank', 'Kein Handtuch weit und breit.', 'Ganz im Osten.'], ['kueste', 'Ganz weit draußen', 'Das Resort passt unter einen Daumen.', 'So weit es geht.'], ['post', 'Flaschenpost', 'Jemand hat geschrieben.', 'Treibt jeden Tag woanders.'], ['schatz', 'Das Kreuz am Oststrand', 'Drei Schritte, dann tief.', 'Die Rückseite lesen.']].map(([id, name, text, hinweis]) => ({ id: `strand-l-${id}`, name, text, hinweis })).concat([
-    { id: 'strand-l-gekentert', name: 'Gekentert', text: 'Das Meer war dagegen.', hinweis: 'Passiert.', geheim: true, von: 'kentere' }, { id: 'strand-l-abgetrieben', name: 'Abgetrieben', text: 'Eingeschlafen im Westen, aufgewacht im Osten.', hinweis: 'Luftmatratze und Geduld.', geheim: true, von: 'minute' }]),
+    { id: 'strand-l-gekentert', name: 'Gekentert', text: 'Das Meer war dagegen.', hinweis: 'Passiert.', geheim: true, von: 'kentere' }, { id: 'strand-l-abgetrieben', name: 'Abgetrieben', text: 'Eingeschlafen hier, aufgewacht dort.', hinweis: 'Luftmatratze, etwas Wind, Geduld.', geheim: true, von: 'minute' }]),
     belohnung: [{ ab: 5, text: 'Kapitänsmütze', wirkung: { gib: { 'strand-muetze': 1 }, sagt: 'Pepe hat dir eine Kapitänsmütze hinterlegt.' } }, { ab: 8, text: 'Alter Seebär', wirkung: { sats: 1500 } }, { alle: true, text: 'Logbuch voll', wirkung: { sats: 1000 } }] } },
   aktivitaeten: {
     'strand-inselliegen': { form: 'dauer', name: 'Auf der Insel liegen', text: 'Es schaukelt. England schaukelt mit.', haltung: 'liegt', min: 40, sek: 9, wenn: AN_BORD, sperre: 'Dahin kommst du nur übers Wasser.', wirkt: { erholung: 45, sonne: 16, laune: 8 }, ende: { zaehle: 'strand-insel', effekt: { art: 'steigt', was: 'z', gruppe: true }, tagebuch: 'Auf der Badeinsel geschlafen. Reihe eins, ganz ohne Handtuch.' } },

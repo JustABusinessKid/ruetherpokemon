@@ -21,6 +21,7 @@ def _block(args):
     px0, py0 = bx * BLOCK, by * BLOCK
     w, h = min(BLOCK, F.WP - px0), min(BLOCK, F.HP - py0)
     blank = lambda: Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    SPR.SCHIRME = False                    # v33: und ohne Sonnenschirme, die haben einen Tagesgang (schirme.py, js/ibiza/bild/schirme.js)
     SPR.PEOPLE = False                     # v32: Gebacken wird menschenleer; die Menschen zeichnet das Spiel (leute.py, js/quest/ibiza-leute.js)
     base, top = render.window(px0, py0, w, h)
     base = base.convert("RGB")

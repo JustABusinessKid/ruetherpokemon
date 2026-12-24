@@ -4,6 +4,8 @@
 import { liegen, LIEGEN_ORTE, ART, liegeInfo, minute as liegenMinute, ortBetreten } from './liegen.js';
 import { ruf, ZAHLT, minute as rufMinute } from './ruf.js';
 import { hamstern, LAGERBAR, MAHL, altern, minute as hamsterMinute } from './hamstern.js';
+import { weht, minute as windMinute, clean as windClean } from './weht.js'; // Handtücher im Wind
+import { minute as schirmMinute, clean as schirmClean, SPRUECHE } from './schirm.js'; // der Sonnenschirm an der eigenen Liege
 import { liegeArt } from './online.js';
 import { plain } from './hilfe.js';
 
@@ -20,6 +22,7 @@ export function clean(raw) {
     lager: (Array.isArray(r.lager) ? r.lager : []).filter(e => Array.isArray(e) && LAGERBAR.includes(e[0]) && fin(e[1]) && e[1] >= 1 && fin(e[2])).slice(-40).map(e => [e[0], Math.min(99, Math.floor(e[1])), Math.floor(e[2])]),
     zk: Object.fromEntries(ZAHLT.map(([key]) => [key, plain(r.zk) ? zahl(r.zk[key], 0, 1e9) : 0])), st: Math.round(zahl(r.st, -2, 3)), std: Math.floor(zahl(r.std, 0, 25)), best: Math.floor(zahl(r.best, 0, 1e6)),
     tratsch: (Array.isArray(r.tratsch) ? r.tratsch : []).filter(x => ZAHLT.some(z => z[0] === x)).slice(-4),
+    wi: windClean(r.wi), ...schirmClean(r),
   };
 }
 
@@ -30,8 +33,8 @@ const alle = (...teile) => { // Daten der drei Teile zusammensetzen: Listen hint
 };
 export default {
   id: 'liegen',
-  ...alle(liegen, ruf, hamstern),
+  ...alle(liegen, ruf, hamstern, weht, { sprueche: SPRUECHE }),
   clean,
   online: { kinds: { [ART]: liegeArt({ orte: LIEGEN_ORTE }) } },
-  on: { minute(k) { liegenMinute(k); hamsterMinute(k); rufMinute(k); }, ort: ortBetreten, tag: altern },
+  on: { minute(k) { schirmMinute(k); liegenMinute(k); windMinute(k); hamsterMinute(k); rufMinute(k); }, ort: ortBetreten, tag: altern },
 };

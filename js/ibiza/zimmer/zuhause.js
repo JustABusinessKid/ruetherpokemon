@@ -107,7 +107,7 @@ function umgezogen(k) {
 // Geduscht hat nur, wer dabei war: Kommt Viktor erst nach der Dusche ins Team, zählt sie für ihn nicht
 const duschFrage = k => { if (mit(k, 'viktor') && m(k, 'ohne-viktor')) { delete k.s.zust['zimmer-geduscht']; setze(k, 'ohne-viktor', null); } };
 function balkonSturm(k) {
-  if (!zahl(k, 'tuch-balkon') || !(k.l.wetter.regen || k.l.wetter.flut) || k.s.einmal['zimmer-sturm'] === k.l.tag) return;
+  if (!zahl(k, 'tuch-balkon') || !(k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 1) || k.s.einmal['zimmer-sturm'] === k.l.tag) return;
   k.s.einmal['zimmer-sturm'] = k.l.tag;
   if (rnd(k.l.tag, 77) < 0.7) { setze(k, 'tuch-balkon', null); setze(k, 'tuch-unten', 1); wirke({ tagebuch: 'Der Wind hat das Handtuch vom Balkon geholt.' }, k); if (imZimmer(k)) sag(k, 'Das Handtuch fliegt vom Balkon. Es landet im Beet vor dem Flügel.'); }
 }
@@ -245,7 +245,7 @@ const aussicht = k => {
   return `Der Balkon. ${himmel}${unten ? ` Am Pool zählst du ${unten} Leute.` : ' Am Pool ist niemand.'}${zahl(k, 'tuch-balkon') ? ' Über dem Geländer hängt dein Handtuch.' : ''}`;
 };
 const BALKON_WAHL = [
-  { text: 'Handtuch über das Geländer hängen', wenn: { hat: 'handtuch', nicht: { flag: 'zimmer-tuch-balkon' } }, kostet: { handtuch: 1 }, wirkung: { flag: 'zimmer-tuch-balkon' }, sagt: 'Hängt. Die Putzkolonne legt es morgen gefaltet ins Bad. Bei Sturm besser abnehmen.' },
+  { text: 'Handtuch über das Geländer hängen', wenn: { hat: 'handtuch', nicht: { flag: 'zimmer-tuch-balkon' } }, kostet: { handtuch: 1 }, wirkung: { flag: 'zimmer-tuch-balkon' }, sagt: 'Hängt. Die Putzkolonne legt es morgen gefaltet ins Bad. Bei Wind besser abnehmen.' },
   { text: 'Handtuch abnehmen', wenn: { flag: 'zimmer-tuch-balkon' }, wirkung: { gib: { handtuch: 1 }, flagWeg: 'zimmer-tuch-balkon', laune: 2 }, sagt: 'Trocken und warm. Riecht nach Sonne.' },
   { text: 'Zurück ins Zimmer' }];
 const raum = (id, x) => ({ id: `zimmer-${id}`, ort: '@zimmer', ...x });

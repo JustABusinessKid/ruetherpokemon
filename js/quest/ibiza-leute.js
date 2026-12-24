@@ -112,10 +112,12 @@ const MALE = {
   baby(q, L) { const F = flaeche(-5, -5, 5, 5); F.form((x, y) => { const o = Math.hypot(x, y); return o <= 4.4 ? (o > 3.4 ? INK : L.haut) : null; }); return F; },
 };
 const GLAS = [0xECC85A, 0xC83C3C, 0xE6ECF4, 0xFAA046], TUCH = [0xE0634C, 0x3F8EF5, 0xF2C94C, 0x3FC1B0, 0xF2994A, 0xF28FB0, 0xFFFFFF, 0x9B6BDF];
+export const ROT = new Set(); // Plätze außen ('x,y' in Feldern), deren Gast heute rot ist, weil ihm jemand den Schirm weggedreht hat (js/ibiza/bild/schirme.js)
+const rot = q => ROT.size > 0 && !q.innen && ROT.has(`${q.px},${q.py}`);
 // Wer nach einer Pause wiederkommt, ist jemand anders (salz > 0): Haut, Haar und Stoff neu gewürfelt, Personal bleibt
 export function lookVon(q, salz = 0) {
   const s = q.seed, neu = salz > 0 && !q.personal, W = (n, k) => Math.floor(rnd(s, salz, k) * n), R = ROLLE[q.rolle];
-  return { haut: HAUT[neu ? W(6, 1) : Math.max(0, q.haut)], haar: HAAR[neu ? W(6, 2) : q.haar < 0 ? 0 : q.haar], stoff: R ? R[0] : neu && q.stoff !== WEISS ? TUCH[W(8, 3)] : q.stoff ?? 0xE0634C, hose: R ? R[1] : HOSE[neu ? W(5, 4) : q.hose], hut: neu ? null : q.hut ?? null, glas: GLAS[Math.floor(rnd(s, 8) * 4)], tuch: TUCH[Math.floor(rnd(s, 9) * 8)] };
+  return { haut: rot(q) ? 0xDC4A38 : HAUT[neu ? W(6, 1) : Math.max(0, q.haut)], haar: HAAR[neu ? W(6, 2) : q.haar < 0 ? 0 : q.haar], stoff: R ? R[0] : neu && q.stoff !== WEISS ? TUCH[W(8, 3)] : q.stoff ?? 0xE0634C, hose: R ? R[1] : HOSE[neu ? W(5, 4) : q.hose], hut: neu ? null : q.hut ?? null, glas: GLAS[Math.floor(rnd(s, 8) * 4)], tuch: TUCH[Math.floor(rnd(s, 9) * 8)] };
 }
 export function maleBild(q, pose = '', salz = 0, geht = null) { // → { x0, y0, w, h, d }
   const L = lookVon(q, salz), k = q.licht / 20, art = geht ? (q.innen ? 'mensch' : 'steht') : q.art, F = MALE[art](q, L, pose, geht);
@@ -183,7 +185,7 @@ export function createLeute(karte, D, rows, tueren = []) {
   // Ein Stück wird im Speicher zusammengesetzt und auf einmal ins Canvas gelegt. (Ein Sammelbogen als Canvas kostete bei jedem neuen Bild eine Kopie
   // des ganzen Bogens.) Je Stufe k liegen die Bilder schon verkleinert vor, ausgerichtet am Raster der Karte
   function punkte(q, k) {
-    const key = `${q.i}|${q.pose}|${q.salz}|${k}`;
+    const key = `${q.i}|${q.pose}|${q.salz}|${k}${rot(q) ? '|r' : ''}`;
     let b = bilder.get(key);
     if (b) return b;
     const F = maleBild(q, q.pose, q.salz), X = q.x + F.x0, Y = q.y + F.y0;

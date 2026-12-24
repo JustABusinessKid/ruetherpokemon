@@ -289,12 +289,13 @@ const SELFIE = figur({ id: SE, name: 'Selfie-Jäger', n: 5, versatz: 40, tags: [
     WEG('23:30'),
   ] });
 
-// ---------- Sportler: Tennis, Fußball, Volleyball, bei Regen Fitnessraum ----------
-const SP = 'gaeste-sportler';
+// ---------- Sportler: Korbball, Doppel, Playa-Cup, Volleyball (die Partien rechnet sport.js), bei Regen Fitnessraum ----------
+// Die ersten vier sind die Cup-Mannschaft, die ersten sechs spielen Korbball, die letzten vier Doppel. SPIEL: Während einer Partie bummelt keiner davon
+const SP = 'gaeste-sportler', SPIEL = { ...SONNE, nicht: { ereignis: 'weltlauf-feueralarm' } };
 const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.', warte: ['Wir sind warm. Von uns aus kann es losgehen. Seit einer Stunde.', 'Ich dehne nur die Finger. Der Rest ist angeboren.'],
   ueberall: [alarm('vorfahrt-palace', 'Wir waren beim Stand von fünf zu vier. Das wird wiederholt.')],
   wahl: [
-    { text: 'Darf ich mitspielen?', dauert: 30, wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8 },
+    { text: 'Darf ich mitspielen?', dauert: 30, wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8, zaehle: 'gaeste-sport-satz' },
       chance: { basis: 0.5, zustand: { erholt: 0.2, betrunken: -0.35, voll: -0.5, verkatert: -0.2, pappsatt: -0.15, 'gaeste-beschwingt': 0.1 } },
       gut: { sagt: 'Guter Schlag! Wo haben Sie das gelernt? Nirgends? Sieht man nicht.', wirkung: { laune: 8, erholung: -5, zustand: { 'gaeste-beschwingt': 90 }, merkeBei: { [SP]: { spiel: '+1' } } } },
       schlecht: { sagt: 'Das war die Wade. Setzen Sie sich. Nein, nicht da. Da ist das Netz.', wirkung: { erholung: -10, laune: -3, zustand: { 'gaeste-zerrung': 120 }, tagebuch: 'Beim Mitspielen die Wade gezerrt. Die Sportler haben applaudiert, aus Mitleid.' } } },
@@ -312,17 +313,21 @@ const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast
     ...wetter('07:00', { runde: ['garten-palace', 'garten-nord', 'salinen'], takt: 20, als: { bewegt: 'wippt' }, tut: 'joggt die Runde um die Anlage', sag: { 'garten-palace': 'Im Garten ist um die Zeit nur der Rasensprenger. Der ist schneller als ich.', 'garten-nord': 'Hinter den Tennisplätzen ist Schatten. Deshalb laufe ich da langsamer.', salinen: 'An den Salinen wende ich. Die Flamingos gucken jedes Mal.' } },
       { ort: 'gym.cardio', platz: 'geraet', was: ['laufband', 'crosstrainer'], als: { bewegt: 'wippt' }, tut: 'läuft bei Regen auf dem Crosstrainer', sag: 'Crosstrainer. Man bewegt alles und kommt nirgends hin.' }),
     { von: '08:30', ort: 'la-sal', platz: 'sitz', als: { hand: 'teller' }, tut: 'frühstückt für drei', sag: ['Das sind Kohlenhydrate. Die brauche ich. Alle.', 'Vier Eier. Das ist Sporternährung.'] },
-    ...wetter('09:45', { ort: 'tennis-nord', als: { hand: 'ball', bewegt: 'winkt' }, tut: 'spielt Tennis', sag: ['Sein Aufschlag ist illegal. In jedem Land.', 'Wir spielen seit Montag. Es steht eins zu eins. In Sätzen.'] },
+    { von: '09:45', teil: 0.6, ort: 'multisport', wenn: SPIEL, als: { hand: 'ball' }, tut: 'spielt Korbball', sag: ['Drei gegen drei. Bis einer umknickt oder das Buffet öffnet.', 'Der Korb hängt schief. Ich ziele deshalb gerade.'] },
+    ...wetter('09:45', { ort: 'tennis-nord', wenn: SPIEL, tut: 'spielt Doppel', sag: ['Sein Aufschlag ist illegal. In jedem Land.', 'Wir spielen seit Montag. Es steht eins zu eins. In Sätzen.'] },
       { ort: 'gym.freihanteln', platz: 'geraet', als: { bewegt: 'wippt' }, tut: 'stemmt Hanteln vor dem Spiegel', sag: 'Vor dem Spiegel hebt es sich leichter. Man hat Publikum.' }),
     bei('10:00', 'gaeste-bogenschiessen', { ort: 'multisport', tut: 'schießt beim Bogenschießen aufs Gold', sag: ['Gold. Gold. Rot. Das war der Wind.', 'Ich habe das im Verein gemacht. Zwei Wochen. 1998.'] }),
     ...wetter('12:30', { ort: 'la-sal-terrasse', platz: 'sitz', als: { hand: 'teller' }, tut: 'isst Nudeln gegen den Hungerast', sag: 'Nudeln. Zweimal. Ich habe heute schon zwölf Kilometer.' },
       { ort: 'lobby-palace.piacere', platz: 'theke', tut: 'isst bei Regen drei Sandwiches', sag: 'Drei Sandwiches sind ein Mittagessen. Vier wären gierig.' }),
-    ...wetter('14:00', { ort: 'fussball', als: { hand: 'ball', bewegt: 'winkt' }, tut: 'kickt in der Mittagshitze', sag: ['Fünf gegen fünf. Bei vierzig Grad. Der Verlierer holt Wasser.', 'Das Tor ist zu klein. Sonst hätte ich getroffen.'] },
+    ...wetter('14:00', { ort: 'garten-nord', tut: 'dehnt sich im Schatten der Pinien', sag: ['Siesta ist Regeneration. Ich regeneriere seit einer Stunde.', 'Um halb sechs ist Cup. Bis dahin bewege ich nur die Augen.'] },
       { ort: 'gym.kraft', als: { bewegt: 'wippt' }, tut: 'trainiert Beine, weil es regnet', sag: 'Beintag. Den gibt es nur bei Regen.' }),
-    bei('16:15', 'gaeste-volleyball', { ort: 'volleyball', als: { bewegt: 'jubelt' }, tut: 'spielt Beachvolleyball', sag: ['Mein! … Deiner.', 'Der Animateur zählt falsch. Zu unseren Gunsten. Wir sagen nichts.'] }),
-    ...wetter('17:00', { ort: 'tennis-sand', als: { hand: 'ball', bewegt: 'winkt' }, tut: 'spielt Tennis auf Sand', sag: 'Auf Sand rutscht man. Das ist Technik. Bei mir ist es Zufall.' },
+    { von: '15:47', teil: 0.4, ort: 'garten-nord', wenn: SONNE, tut: 'dehnt sich im Schatten der Pinien', sag: 'Wir schonen uns für den Cup. Das sieht aus wie Liegen.' }, { von: '16:15', teil: 0.4, ort: 'garten-nord', wenn: SONNE, tut: 'dehnt sich im Schatten der Pinien', sag: 'Wir schonen uns für den Cup. Das sieht aus wie Liegen.' },
+    bei('16:15', 'gaeste-volleyball', { ort: 'volleyball', tut: 'spielt Beachvolleyball', sag: ['Mein! … Deiner.', 'Der Animateur zählt falsch. Zu unseren Gunsten. Wir sagen nichts.'] }),
+    { von: '16:55', teil: 0.4, ort: 'fussball', wenn: SPIEL, tut: 'spielt im Playa-Cup', sag: ['Vier gegen vier. Der Verlierer holt Wasser.', 'Das Tor ist zu klein. Sonst hätte ich getroffen.'] },
+    ...wetter('16:55', { ort: 'fussball', wenn: SPIEL, tut: 'feuert beim Playa-Cup die eigenen Leute an', sag: 'Ich bin Ersatz. Ich wärme mich seit Montag auf.' },
       { ort: 'spa.spinning', platz: 'geraet', was: 'spinning-rad', als: { bewegt: 'wippt' }, tut: 'fährt Spinning im Dunkeln', sag: 'Der Trainer schreit vom Band. Ich schreie zurück.' }),
     { von: '18:45', ort: 'la-sal', platz: 'sitz', als: { hand: 'teller' }, tut: 'isst zu Abend und redet über den Satzball', sag: 'Der Ball war drin. Ich erzähle das seit dem Mittagessen. Er war drin.' },
+    am('19:40', 'so', { ort: 'fussball', wenn: SPIEL, tut: 'spielt im Playa-Cup', sag: ['Vier gegen vier. Der Verlierer holt Wasser.', 'Das Tor ist zu klein. Sonst hätte ich getroffen.'] }), am('20:15', 'so', { ort: 'fussball', wenn: SPIEL, tut: 'spielt im Playa-Cup', sag: ['Vier gegen vier. Der Verlierer holt Wasser.', 'Das Tor ist zu klein. Sonst hätte ich getroffen.'] }),
     ...wetter('20:15', { ort: 'xtra-time-terrasse', platz: 'sitz', voll: { ort: 'xtra-time' }, als: { hand: 'krug' }, tut: 'trinkt nach dem Sport ein Bier', sag: 'Ein Bier sind Elektrolyte. Zwei sind Regeneration.' },
       { ort: 'xtra-time.billard', als: { hand: 'krug' }, tut: 'spielt Kicker', sag: 'Kurbeln ist verboten. Er kurbelt.' }),
     heim('22:00', 'wing-5000', 'humpelt aufs Zimmer', 'Morgen um sieben wieder. Wenn die Wade will.'),
