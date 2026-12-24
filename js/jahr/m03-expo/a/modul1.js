@@ -72,7 +72,7 @@ const lambo = {
         { type: 'm03-lambo-guru', at: [32, 12], dir: 180, patrol: [[32, 12, 5000, 180], [36, 12, 5000, 270]] },
         { type: 'm03-crew', at: [30, 13], dir: 0, look: [0, 90] },
         { type: 'm03-closer', at: [26, 9], dir: 180, confiscate: true, patrol: [[26, 9, 1500], [4, 9, 1500]] },
-        { type: 'm03-closer', at: [27, 17], dir: 180, confiscate: true, patrol: [[27, 17, 2500], [17, 17, 2500]] },
+        { type: 'm03-closer', at: [23, 17], dir: 180, confiscate: true, patrol: [[23, 17, 4000], [17, 17, 4000]] },
         { type: 'm03-closer', at: [20, 2], dir: 0, confiscate: true, patrol: [[20, 2, 2500], [36, 2, 2500], [36, 6, 2500]] },
         { type: 'm03-teilnehmer', at: [15, 9], dir: 90, look: [90, 180] },
         { type: 'm03-teilnehmer', at: [7, 17], dir: 0, patrol: [[7, 17, 3000], [7, 10, 3000]] },

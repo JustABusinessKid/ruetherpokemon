@@ -39,8 +39,8 @@ export default {
       e: 'Essensglocke läuten, Terrasse', k: 'Kohle holen, Auto links', g: 'Kohle auf den Grill', f: 'Bierfass holen, Schuppen', b: 'Fass an den Bierwagen, links',
       s: 'Scheibe suchen, Kartons im Haus', d: 'Scheibe ans DJ-Pult, rechts', l: 'Lichterkette an, Terrasse', p: 'Becken aufpumpen, Wiese', v: 'Pavillon aufstellen, Wiese',
     },
-    // Läuft alles, hält keiner mehr auf: Die Gäste schauen schon in den Himmel
-    mit: { schritt: st => { if (st.objective.done >= st.objective.total) for (const e of st.enemies) if (!e.opt.blind) e.opt = { ...e.opt, blind: true }; } },
+    // Läuft alles, hält keiner mehr auf und die Uhr steht: Die Gäste schauen schon in den Himmel
+    mit: { schritt: (st, dt) => { if (st.objective.done < st.objective.total) return; st.oven.until += dt; for (const e of st.enemies) if (!e.opt.blind) e.opt = { ...e.opt, blind: true }; } },
     sonst: st => (st.objective.done < st.objective.total ? 'Alle sind unterwegs' : st.units.every(u => u.down || !u.path.length) ? 'Unten auf „Feuerwerk zünden“ tippen' : 'Alle zur Raketenkiste am Teich'),
   }),
   tipps: [

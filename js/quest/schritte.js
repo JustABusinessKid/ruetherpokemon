@@ -9,13 +9,15 @@
 //   { text, ziele: st => [{ x, y, art?, wer? }], fertig: st => bool }  Schritt ohne Legendenzeichen (Tresore, Bäume, Orte, Figuren); wer = nur diese Einheit
 //   text als Funktion (st, ziel) => string · ruhig: true am Schritt = Text ohne Spur (hier sucht, wartet oder schleicht der Spieler selbst)
 //   mit: andere Regie der Mission; beide laufen, die Führung liefert Auftrag und Spur · reden: null lässt die Gesprächsdauer, wie sie ist
+//   satt     Wer einen festgequatscht hat, lässt danach alle so lange in Ruhe (ms), beim zweiten Mal doppelt, beim dritten dreimal so lange (0 = aus).
+//            Wer einem zweimal etwas abgenommen hat, gibt auf und beachtet keinen mehr: Sonst lief man denselben Weg beliebig oft
 //   umZonen: true = die Spur umgeht auch Kameras und Bewegungsmelder (Zonen)
 // Im Team zeigt die Spur von dem, der am schnellsten dort ist und das Ziel benutzen kann (only, needs).
 import { malSpur, malZiel, malPfeil, spurAn } from './spur.js';
 
 const ALLE = 400; // so oft (ms) werden Kegel, Ziel und Spur neu berechnet
 
-export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, umZonen = false }) {
+export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, umZonen = false, satt = 10_000 }) {
   const objekte = (st, s) => (s.ch ? st.objs.filter(o => o.kind === 'obj' && s.ch.includes(o.ch)) : []);
   const offene = (st, s) => (s.ziele ? s.ziele(st) : objekte(st, s).filter(o => !o.count));
   const fertig = (st, s) => (s.fertig ? s.fertig(st) : !offene(st, s).length);
@@ -37,7 +39,13 @@ export function fuehrung({ schritte, tarnung = null, reden = 3500, mit = null, u
       st.regie = { ...st.regie, ok: schritte.map(() => false), i: 0, ziel: null, spur: [], kegel: new Set(), neu: 0, tarn: false, wer: 0 };
       if (reden != null) for (const e of st.enemies) e.opt = { ...e.opt, talks: Math.min(e.opt.talks ?? reden, reden) };
     },
+    gestellt(st, e, u, ev, R) {
+      const c = e.opt.confiscate, r = mit?.gestellt?.(st, e, u, ev, R);
+      if (satt && !r && u.thing && (c === true || c === u.thing) && (e.nahm = (e.nahm || 0) + 1) >= 2) e.opt = { ...e.opt, blind: true };
+      return r;
+    },
     schritt(st, dt, ev, R) {
+      if (satt) for (const e of st.enemies) if (e.state === 'talk') e.redet = st.units.find(u => u.held?.by === e.i) || e.redet || true; else if (e.redet) { const u = e.redet; e.redet = null; e.calmUntil = Math.max(e.calmUntil, st.time + satt * (e.oft = (e.oft || 0) + 1)); if (u !== true) u.immuneUntil = Math.max(u.immuneUntil, st.time + 0.8 * satt); }
       mit?.schritt?.(st, dt, ev, R);
       const Z = st.regie;
       schritte.forEach((s, i) => { if (!Z.ok[i] && fertig(st, s) && (s.ch || schritte.slice(0, i).every((_, k) => Z.ok[k]))) { Z.ok[i] = true; Z.neu = 0; ev.push({ type: 'schritt', i }); } });

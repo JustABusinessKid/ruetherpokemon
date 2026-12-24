@@ -46,7 +46,7 @@ So spielen sich die Missionen (alle `nofight`, keine Zeitgrenze, Ende mit dem Zi
 - **Nicht nass werden** (Viktor solo): Leiste „Nass“ (`meter`). Zehn Banden an jeder zweiten Kreuzung und Rasensprenger im Volkspark
   spritzen im Takt (Zonen). Kinder auf Streife und ein Verfolger (`stalks`) halten ihn kurz auf und machen ihn etwas nass. Unter jeder
   Bushaltestelle trocknet er ganz ab; eine Bande allein (0,25/s, 3 s) macht nie ganz nass. Eiswagen als Ablenkung.
-- **Die Bierdusche** (Christian solo): sieben Zehnerpacks (= 70 Dosen) in die Schaumkanone, an der Kanone „Stehenbleiben mit Gefahr“
+- **Die Bierdusche** (Christian solo): fünf 14er-Packs (= 70 Dosen) in die Schaumkanone, an der Kanone „Stehenbleiben mit Gefahr“
   (`hold`, zu lange = Überdruck). Hildegard nimmt Bier ab (`confiscate`), Ramona, Micha und Viktor stehen als Gäste im Weg (echte
   Gesichter). Radio als Ablenkung.
 - **Aqua-Kieser** (1 bis 3 Rüther): Schlüssel suchen (fünf Kästen, zwei Treffer), vier Boote losschließen. Fürs Brot kommt der Schlüssel

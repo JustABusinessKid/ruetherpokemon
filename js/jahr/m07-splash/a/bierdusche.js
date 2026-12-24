@@ -1,4 +1,4 @@
-// 15.7. „Die Bierdusche“ (40×28, Christian solo): 70 Dosenbier in die Schaumkanone füllen, sieben Zehnerpacks.
+// 15.7. „Die Bierdusche“ (40×28, Christian solo): 70 Dosenbier in die Schaumkanone füllen, fünf 14er-Packs.
 // An der Kanone gilt Stehenbleiben mit Gefahr (hold): pumpen, bis der Druck stimmt, dann weg; zu lange = Überdruck, das Pack ist hin
 // und alle hören es. Hildegard will Wasser, kein Bier: Sie nimmt jedes Pack ab, das sie sieht (confiscate). Ramona, Micha und Viktor
 // stehen als Partygäste im Weg, alle mit echtem Gesicht.
@@ -18,7 +18,7 @@ const hof = () => plan(40, 28)
 
 export const bierdusche = {
   ...BASIS, id: 'm07-bierdusche', name: 'Die Bierdusche', place: 'Hüttenbergstraße 55, Hof und Garten', theme: 'm07-garten', solo: 'christian', padArt: 'q-auto',
-  objective: { type: 'do', label: '70 Dosenbier in die Schaumkanone füllen (7 Zehnerpacks)', art: A('q-bierpack') },
+  objective: { type: 'do', label: '70 Dosenbier in die Schaumkanone füllen (5 Packs)', art: A('q-bierpack') },
   regie: fuehrung({ schritte: [{
     ziele: holBring('uqv', 'bier', 'x'), fertig: st => stellen(st, 'x')[0].done,
     text(st, z) {
@@ -31,7 +31,7 @@ export const bierdusche = {
     gestellt(st, e, u) { const v = stellen(st, 'v')[0]; if (e.opt.confiscate && u.thing && v.count) u.thingFrom = v.id; },
   } }),
   intro: 'Christian baut eine Schaumkanone für die Party: 70 Dosenbier, ein Kompressor, plus 70 Prozent Schaum. Hildegard will Wasser. Jedes Bier, das sie sieht, wandert zurück in den Keller.',
-  hint: 'Trag sieben Zehnerpacks einzeln zur Kanone auf der Terrasse, und halt sie aus Hildegards Blick.',
+  hint: 'Trag fünf 14er-Packs einzeln zur Kanone auf der Terrasse, und halt sie aus Hildegards Blick.',
   tipps: [
     { id: 'hildegard', sagt: 'Hildegard interessiert nur Bier. Ohne Pack kommst du an ihr vorbei, mit Pack nimmt sie es dir ab.', wann: { hand: 'bier', gegner: 'hildegard', r: 9 } },
     { id: 'pumpen', sagt: 'An der Kanone stehen bleiben, bis der Druck steht. Dann sofort weg, sonst fliegt dir das Pack um die Ohren.', wann: { hand: 'bier', nah: 'x', r: 6 } },
@@ -48,12 +48,12 @@ export const bierdusche = {
     micha: { talk: ['Warte kurz, ich bin im Endgegner.', 'Die Musik hab ich schon gebrannt. Alle Sommerhits seit 2003.', 'Leg das Bier nicht auf die PS3.'] },
     viktor: { talk: ['Schaum ist auch nur Wasser mit Meinung. Das diskutieren wir jetzt aus.', 'Ich steh hier hinten, weil hier keiner spritzt.', 'Rein rechnerisch reichen 69 Dosen. Eine trink ich.'] },
   },
-  things: { bier: { art: A('q-bierpack'), label: 'Zehnerpack Dosenbier', slow: 0.9 } },
+  things: { bier: { art: A('q-bierpack'), label: '14er-Pack Dosenbier', slow: 0.9 } },
   legend: {
     u: { art: 'q-auto', name: 'Kofferraum', ms: 1500, quiet: true, gives: 'bier', say: 'Im Kofferraum ist es kühler als im Depot. Gefühlt.' },
     q: { art: A('q-kuehlschrank'), name: 'Kühlschrank in der Garage', n: 2, ms: 1500, quiet: true, gives: 'bier', say: 'Eiskalt. Das ist eine Wertanlage.' },
     v: { art: 'q-kiste', name: 'Kellerschacht', n: 3, ms: 2000, quiet: true, gives: 'bier', say: 'Mamas Keller. Hier lagert, was sie mir schon mal abgenommen hat.' },
-    x: { art: A('q-schaumkanone'), name: 'Schaumkanone', ms: 3000, needs: 'bier', goal: true, n: 7, tall: true, hold: { over: 5000, noise: 9, text: 'ÜBERDRUCK!' }, done: 'Zehn Dosen drin!', say: 'Druck steht. Plus 70 Prozent Schaum.' },
+    x: { art: A('q-schaumkanone'), name: 'Schaumkanone', ms: 3000, needs: 'bier', goal: true, n: 5, tall: true, hold: { over: 5000, noise: 9, text: 'ÜBERDRUCK!' }, done: 'Vierzehn Dosen drin!', say: 'Druck steht. Plus 70 Prozent Schaum.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
     r: { art: A('q-radio'), name: 'Radio am Gartenhaus', ms: 1500, quiet: true, n: 99, cd: 25_000, fuse: { ms: 3000, r: 14, text: 'ATEMLOS! VOLLE LAUTSTÄRKE!' }, done: 'Gleich läuft der Schlager.', say: 'Der Regler geht bis zehn. Ich nehm elf.' },
     g: { art: A('q-grill'), name: 'Grill', ms: 2000, quiet: true, done: 'Vorgeheizt.', say: 'Läuft seit elf Uhr. Die Kohle ist im Plus.' },

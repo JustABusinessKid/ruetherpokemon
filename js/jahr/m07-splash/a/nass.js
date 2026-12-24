@@ -38,7 +38,7 @@ export const nass = {
   ...BASIS, id: 'm07-nass', name: 'Nicht nass werden', place: 'Hagen, Innenstadt', theme: 'm07-stadt', solo: 'viktor',
   meter: { label: 'Nass', decay: 0.02 },
   objective: { type: 'reach', label: 'Trocken zum PC Sale kommen' },
-  regie: meide(fuehrung({
+  regie: meide(fuehrung({ satt: 0, // Stehenbleiben soll hier nass machen
     schritte: [
       { ziele: daecher, fertig: st => !daecher(st).length, text: (st, z) => strecke(st, `Abtrocknen: Haltestelle ${DACH[z?.x] || 'suchen'}`) },
       { ziele: () => [{ x: 66, y: 6, art: 'q-pc' }], fertig: () => false, text: st => strecke(st, 'Ins Trockene: PC Sale, oben rechts') },

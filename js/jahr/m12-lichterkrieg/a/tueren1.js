@@ -229,7 +229,7 @@ tuer(4, { ruether: 'micha' }, {
   }, {
     id: 'sturm', name: 'Steife Brise', desc: 'Die Möwen kreisen weiter draußen, dafür sieht der Strandkorbvermieter nach, wer sich an seinen Körben zu schaffen macht.',
     enemies: [
-      { type: 'm02-moewe', at: [6, 13], dir: 0, patrol: [[6, 13, 1500], [9, 10, 3500]] },
+      { type: 'm02-moewe', at: [7, 12], dir: 0, patrol: [[7, 12, 1500], [9, 10, 4500]] },
       { type: 'm02-moewe', at: [9, 9], dir: 270, patrol: [[9, 9, 2500], [9, 2, 2500]] },
       { type: 'm02-vermieter', at: [3, 7], dir: 0, look: [0, 90] },
     ],

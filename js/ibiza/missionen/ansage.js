@@ -5,7 +5,7 @@ import { fuehrung } from '../../quest/schritte.js';
 
 // Vor dem ersten Schritt (das Briefing steht noch offen, gezeichnet wird schon) gibt es den Stand der Mission nicht: Bis dahin steht das Ziel oben
 export function ansage(regie, was) {
-  const F = fuehrung({ reden: null, mit: { ziel: st => st.objective, ...regie }, schritte: [{ text: st => st.regie.sagt ?? st.mission.objective.label, ziele: st => { const w = was(st); st.regie.sagt = w.text; return w.zu || []; }, fertig: () => false }] });
+  const F = fuehrung({ reden: null, satt: 0, mit: { ziel: st => st.objective, ...regie }, schritte: [{ text: st => st.regie.sagt ?? st.mission.objective.label, ziele: st => { const w = was(st); st.regie.sagt = w.text; return w.zu || []; }, fertig: () => false }] });
   return regie.kosten ? { ...F, kosten: regie.kosten } : F;
 }
 // Im Team: Wer gerade nichts zu tun hat, bekommt die Ansage. je(u, frei) → { text, zu } oder null; frei(liste) = was noch keiner macht, das Nächste zuerst

@@ -15,7 +15,7 @@ export default {
   ohneUhr: 'Beeilung',
   intro: 'Abends stehen am Teich die Mücken in Wolken, und in acht Tagen sollen hier Gäste sitzen. Hildegard hat Gartenfackeln besorgt. Beim Aufstellen wird man gefressen. Alle, außer Viktor. Um den machen die Mücken einen Bogen.',
   hint: 'Bleibt alle dicht bei Viktor. Tippt unten auf „Alle“ und geht zusammen: erst Fackeln holen, dann in die fünf Halter stecken.',
-  regie: lotse({
+  regie: lotse({ satt: 0, // die Mücken geben nie Ruhe
     ziele: st => {
       const offen = st.objs.filter(o => o.ch === 'h' && !o.count), tr = st.units.filter(u => u.thing === 'fackel');
       // Wer schon eine Fackel hat, wartet an der Kiste nicht: Die ganze Gruppe nimmt auf einmal (fertig, unten)

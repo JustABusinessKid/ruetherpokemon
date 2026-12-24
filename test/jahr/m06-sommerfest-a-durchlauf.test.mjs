@@ -476,3 +476,8 @@ test('Juni A: kurze Briefings, der Rest kommt als Tipp im Spiel', () => {
     for (const t of m.tipps) assert.ok(t.sagt.length <= 130, `${m.id}/${t.id}: ${t.sagt.length}`);
   }
 });
+
+test('m06-finale: laufen alle Stationen, steht die Uhr der Gäste', () => { // ohne Stationen gehen sie nach 120 s, siehe oben
+  const st = start('m06-finale', 0, 7, ALLE); for (const o of st.objs) if ('bdglpv'.includes(o.ch)) Object.assign(o, { count: 1, done: true }); st.objective.done = 6;
+  assert.equal(steps(st, 300_000).find(e => e.type === 'end'), undefined);
+});

@@ -226,12 +226,12 @@ function bierBot(st, zuLange = false) {
   }
   return log;
 }
-test('m07-bierdusche: Christian füllt sieben Zehnerpacks (70 Dosen) in die Schaumkanone, obwohl Hildegard ihm Bier abnimmt', () => {
+test('m07-bierdusche: Christian füllt fünf 14er-Packs (70 Dosen) in die Schaumkanone, obwohl Hildegard ihm Bier abnimmt', () => {
   const out = []; let abgenommen = 0;
   for (const [vi, seed] of SEEDS) {
     const st = start('m07-bierdusche', vi, null, seed), log = bierBot(st);
     erfolg(st, `Bierdusche ${vi}/${seed}`);
-    assert.deepEqual([st.units[0].id, st.objective.total, obj(st, 'x').count, log.holdReady >= 7], ['christian', 7, 7, true]);
+    assert.deepEqual([st.units[0].id, st.objective.total, obj(st, 'x').count, log.holdReady >= 5], ['christian', 5, 5, true]);
     abgenommen += log.took || 0;
     out.push(`${zeile(st, log)} ${log.took || 0}× Bier weg`);
   }
