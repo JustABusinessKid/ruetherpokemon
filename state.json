@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798096698,
+ "lastMsgTime": 1798098407,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -33,7 +33,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798096697847
+   "t": 1798098399005
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798098407293,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Christian gefangen!",
+   "m": "u2P1_UJ_lu5fD8n5"
+  },
   {
    "at": 1798030862210,
    "nickname": "BTC",
@@ -469,13 +476,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
    "m": "wQJKeYcCPzxj517J"
-  },
-  {
-   "at": 1796708683605,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "fBkok0uhjwveonHm"
   }
  ],
  "wichtel": {
