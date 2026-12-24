@@ -18,6 +18,7 @@ test('Wer um zehn ins Bett geht, merkt den ganzen Tag nichts von Müdigkeit; Mit
   const T = frisch('22:00'); T.v = T.view('wing-3000', 3.5, 21.5); const tag = T.welt.lage.tag;
   T.welt.punkt('zimmer-bett'); waehle(T, /Schlafen bis morgen/); assert.equal(T.welt.lage.tag, tag + 1); assert.deepEqual([S(T).pakete.zimmer.nacht.art, wert(T, MUEDE), hat(T, MANGEL)], ['bett', 0, false]);
   while (T.welt.lage.min < K.minuten('22:30')) { T.vor(10); assert.ok(!hat(T, MUEDE), T.welt.lage.zeit); }
+  const F = frisch('20:30'); F.v = F.view('wing-3000', 3.5, 21.5); F.welt.punkt('zimmer-bett'); waehle(F, /Schlafen bis morgen/); F.vor(1); assert.ok(hat(F, 'weltlauf-ausgeruht') && S(F).alben['zimmer-naechte']['zimmer-n-frueh'] != null, 'früh im Bett hilft'); assert.ok(!hat(T, 'weltlauf-ausgeruht'));
   const nacht = von => { const s = K.cleanStand({}), k = { ...K.kontext(s, { ...T.welt.lage, tag: 11, min: 330 }), team: ['christian'], alle: ['christian'], rng: () => 0.5 }; s.pakete.zimmer = K.REG.pakete.get('zimmer').clean({ nacht: { tag: 10, art: 'bett', von } }); K.tageswechsel(s, k, 1); return s; };
   assert.ok(nacht(1320).pakete.zimmer.nacht.muede === 0 && nacht(1320).werte.erholung === 85);
 });
@@ -52,6 +53,8 @@ test('Müde eingenickt: Die Uhr läuft weiter, die Sonne und der gemerkte Progra
   const B = frisch('11:00', { rng: () => 0.1 }, [30, 185], 2); for (const [wer, n] of [['christian', 0], ['viktor', 85]]) K.als(S(B), wer, () => { S(B).werte[MUEDE] = n; }); B.welt.starteAkt('liegen-sonnen'); while (!B.welt.akt.nick) abschnitt(B, 0.1);
   B.welt.takt(16); assert.deepEqual(B.welt.akt.nick.wer, ['viktor']); B.welt.waehleWer(0); assert.equal(B.welt.akt, null); assert.ok(B.welt.hud().leute[1].schl && !B.welt.hud().leute[0].schl); B.welt.waehleWer(1); assert.ok(B.welt.blatt.nick && B.welt.blatt.streich);
   B.welt.aktKnopf('streich'); waehle(B, /Zahnpasta/); B.vor(1); assert.ok(hat(B, 'zimmer-zahnpasta', 'viktor') && !hat(B, 'zimmer-zahnpasta')); B.welt.weiter(); assert.ok(!B.welt.blatt.streich, 'einer reicht'); B.welt.aktKnopf('ab'); assert.equal(B.welt.akt, null); B.vor(1); assert.ok(!B.welt.hud().leute[1].schl && !hat(B, NICK, 'viktor'));
+  // zugedeckt statt bemalt: Die Sonne kommt nicht durch, und hinterher ist das Handtuch weg
+  const C = frisch('11:00', { rng: () => 0.1 }, [30, 185], 2); K.als(S(C), 'viktor', () => { S(C).werte[MUEDE] = 85; }); C.welt.starteAkt('liegen-sonnen'); while (!C.welt.akt.nick) abschnitt(C, 0.1); C.welt.aktKnopf('streich'); waehle(C, /Handtuch/); C.vor(1); assert.ok(hat(C, 'zimmer-zugedeckt', 'viktor')); C.welt.weiter(); while (C.welt.akt) abschnitt(C, 0.1); assert.ok(buch(C, /Handtuch hat die Sonne abgehalten/)); C.vor(1); assert.ok(!hat(C, 'zimmer-zugedeckt', 'viktor'));
 });
 test('Der Spielstand hält Müll in der Nacht aus und bleibt beim Säubern gleich', () => {
   const c = K.REG.pakete.get('zimmer').clean, gut = c({ nacht: { tag: 5.5, art: 'strand', von: 1400, ruhe: 900, muede: 'x' } }); assert.deepEqual(gut.nacht, { tag: 5, art: 'strand', von: 1400, ruhe: 60, muede: 0 }); assert.deepEqual(c(gut), gut);

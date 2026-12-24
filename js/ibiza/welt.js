@@ -9,6 +9,7 @@ import * as Leute from './leute.js';
 import { malSpur } from '../quest/spur.js';
 import { lichtFuer, createLicht } from './licht.js';
 import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
+import { unterSchirm } from './bild/schirme.js';
 import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
@@ -1192,7 +1193,7 @@ export function createWelt(env0) {
       dach.a = a;
     }).catch(() => setTimeout(() => { dach = null; }, 5000)); // später noch einmal
   }
-  const unterDach = p => { if (!dach?.a) return true; const x = Math.floor(p.x * 4), y = Math.floor((p.y - 0.3) * 4), at = (a, b) => dach.a[(y + b) * dach.w + x + a]; return !!(at(0, 0) || at(-2, -1) || at(2, -1) || at(0, -3)); };
+  const unterDach = p => { if (unterSchirm(p.x, p.y)) return true; if (!dach?.a) return true; const x = Math.floor(p.x * 4), y = Math.floor((p.y - 0.3) * 4), at = (a, b) => dach.a[(y + b) * dach.w + x + a]; return !!(at(0, 0) || at(-2, -1) || at(2, -1) || at(0, -3)); };
   // Goldene Punkte am Boden zeigen den Weg zum gewählten Ziel (Hotelplan: „Weg zeigen“, Ankunft)
   function maleWegweiser(g, TILE, t) {
     const ort = S().flags['ziel-ort'], u = fuehrer();

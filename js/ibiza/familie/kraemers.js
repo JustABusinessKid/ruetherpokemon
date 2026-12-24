@@ -8,7 +8,7 @@ import { plan, figur, bilder, SCHOEN, REGEN, FLUT, NACHFLUT, an, TSCHUESS } from
 const MA = 'familie-maita', JO = 'familie-joerg';
 const MO_WEG = { weg: true, wenn: { tag: 'mo', nicht: FLUT } }; // montags Ausflug; bei Hochwasser fährt kein Bus
 const TUCH = { form: 'handtuch', farbe: '#F4F1E4', bis: '19:00', name: 'Krämers Handtuch',
-  nimm: { knopf: 'Einstecken', sagt: 'Weiß, schwer, mit nummerierter Edelstahlklammer. Das fällt auf.', wirkung: { gib: { handtuch: 1 }, merkeBei: { [MA]: { tuch: '+1' } }, ruf: { kraemer: -5 }, tagebuch: 'Ein Handtuch von Krämers eingesteckt. Mit Klammer.' } } };
+  nimm: { knopf: 'Einstecken', sagt: 'Weiß, schwer, mit nummerierter Edelstahlklammer. Das fällt auf.', wirkung: { gib: { handtuch: 1, 'familie-klammer': 1 }, merkeBei: { [MA]: { tuch: '+1' } }, ruf: { kraemer: -5 }, tagebuch: 'Ein Handtuch von Krämers eingesteckt. Mit Klammer.' } } };
 
 // ---------- Die Verabredung ----------
 // Stand im eigenen Teil des Spielstands (pakete.familie.kr): n Anfragen, a verbrauchte Ausreden (keine zweimal hintereinander), ab Absagen seit dem letzten Treffen, vs Verschiebungen,
@@ -94,7 +94,7 @@ const treffenAkt = (art, name, text, x, lohn) => ({ form: 'dauer', name, text, o
 export const kraemerAkt = {
   'familie-treffen-essen': treffenAkt('essen', 'Abendessen mit Krämers', 'Eine Stunde. Jörg liest die Karte vor, Maita sieht auf die Uhr.', { ort: 'dona-palazzo.il-palazzo-saal', platz: 'sitz', wirkt: { satt: 45, laune: 8 } }, { band: 'gold', sagt: 'Jörg regelt das mit dem Bändchen. Er kennt den Direktor. Vom Sehen.' }),
   'familie-treffen-drink': treffenAkt('drink', 'Drink mit Krämers', 'Ein Glas. Jörg rechnet vor, was es draußen kosten würde.', { platz: 'theke', wirkt: { pegel: 30, laune: 10 } }, { gib: { 'familie-brause': 2 }, sagt: 'Jörg steckt dir zwei Brausetabletten zu. „Für morgen früh. Ich sehe so was.“' }),
-  'familie-treffen-liege': treffenAkt('liege', 'Liege neben Krämers', 'Erste Reihe. Maita erklärt, wer hier wie lange bleibt.', { platz: 'liege', wirkt: { erholung: 35, sonne: 15 } }, { gib: { handtuch: 1 }, sagt: 'Krämers leihen dir ein Handtuch. Mit Klammer. Die Klammer zählen sie nach.' }),
+  'familie-treffen-liege': treffenAkt('liege', 'Liege neben Krämers', 'Erste Reihe. Maita erklärt, wer hier wie lange bleibt.', { platz: 'liege', wirkt: { erholung: 35, sonne: 15 } }, { gib: { handtuch: 1, 'familie-klammer': 1 }, sagt: 'Krämers leihen dir ein Handtuch. Mit Klammer. Die Klammer zählen sie nach.' }),
   'familie-liegen-wache': { form: 'dauer', name: 'Auf Krämers Liegen achten', text: 'Vier Handtücher, vier Klammern. Du stehst daneben und guckst streng.', haltung: 'steht', min: 20, sek: 8, wirkt: { laune: -3 },
     ende: [{ wirkung: { einmal: 'familie-liegen-wache', tagebuch: 'Zwanzig Minuten auf Krämers Liegen aufgepasst.' } }, { wenn: { nicht: { merk: { [`${MA}.tuch`]: 1 } } }, wirkung: { ruf: { kraemer: 3 }, sagt: 'Maita zählt nach. Vier. „Brav.“' } },
       { wenn: { merk: { [`${MA}.tuch`]: 1 } }, wirkung: { ruf: { kraemer: -2 }, sagt: 'Maita zählt nach. Es sind drei. Sie sieht dich lange an.' } }], abbruch: { ruf: { kraemer: -1 } } },
@@ -102,6 +102,7 @@ export const kraemerAkt = {
 export const reiseapotheke = { name: 'Jörgs Reiseapotheke', text: 'Apothekenpreise. Jörg hat sie im Kopf und rundet auf.', art: 'apotheke', posten: [
   { id: 'familie-p-brause', name: 'Brausetablette', text: 'Gegen gestern Abend. Zum Mitnehmen.', preis: 250, wirkung: { gib: { 'familie-brause': 1 }, ruf: { kraemer: 1 } }, sagt: 'In Wasser auflösen. Nicht in Bier. Das fragen mich die Leute wirklich.' },
   { id: 'familie-p-aftersun', name: 'After-Sun aus der Apotheke', text: 'Kühlt. Mit Zulassungsnummer.', preis: 300, wirkung: { sonne: -30, laune: 2, ruf: { kraemer: 1 } }, sagt: 'Dünn auftragen. Das ist Medizin, kein Brotaufstrich.' },
+  { id: 'familie-p-klammer', name: 'Handtuchklammer', text: 'Edelstahl, nummeriert. Hält auch bei Sturm.', preis: 600, wirkung: { gib: { 'familie-klammer': 1 }, ruf: { kraemer: 1 } }, sagt: 'Die hält bei jedem Wind. Der Rest der Liege nicht.' },
   { id: 'familie-p-tropfen', name: 'Magentropfen', text: 'Zwanzig Tropfen, wenn es flau wird.', preis: 150, wirkung: { ende: ['familie-flau'], laune: 3, ruf: { kraemer: 1 } }, sagt: 'Bitter. Das muss so. Was nicht bitter ist, wirkt nicht.' },
   { id: 'familie-p-kur', name: 'Vitamin-Kur', text: 'Jörgs eigene Mischung. Nur für gute Bekannte.', preis: 400, wenn: { ruf: { kraemer: 5 } }, sperre: 'Nur für Bekannte. Gute Bekannte.', wirkung: { erholung: 20, kater: -10 }, sagt: 'Die mische ich selbst. Das Rezept kennt nur die Kammer.' },
 ] };
@@ -197,6 +198,9 @@ const maitaWahl = [
     gut: { sagt: 'Nicht wahr? Man muss nur wissen, wie. Jörg, es hat Geschmack.', wirkung: { ruf: { kraemer: 3 }, laune: 2 } }, schlecht: { sagt: 'Danke. Das sagen viele. Meistens die, die später kommen.', wirkung: { ruf: { kraemer: -1 } } } },
   { text: 'Soll ich auf eure Liegen achten?', wenn: { tut: AM_POOL, einmal: 'familie-liegen-wache' }, sagt: 'Würdest du? Zwanzig Minuten. Wenn ein Engländer kommt: Die Liegen gehören dem Direktor. Das glauben die.', tun: { aktivitaet: 'familie-liegen-wache' } },
   { text: 'Der Herr in der Lobby hat Ferienwohnungen.', wenn: { flag: 'familie-vermittler', nicht: { merk: { moshe: 1 } } }, sagt: 'Wir kaufen nicht in Lobbys. Wir werden angesprochen. Von Direktoren.', wirkung: { merke: { moshe: 1 }, ruf: { kraemer: -1 } } },
+  { text: 'Habt ihr eine Handtuchklammer übrig?', wenn: { einmal: 'familie-klammer', nicht: { hat: 'familie-klammer' } }, wirkung: { einmal: 'familie-klammer' }, chance: { basis: 0.35, traegt: { schick: 0.15 }, ruf: { kraemer: 0.03 }, zustand: { betrunken: -0.2 } },
+    gut: { sagt: 'Eine. Nummer sieben. Geliehen, nicht geschenkt. Jörg, schreib es auf.', wirkung: { gib: { 'familie-klammer': 1 }, merke: { klammer: 1 } } }, schlecht: { sagt: 'Die sind abgezählt. Frag Jörg, der verkauft dir eine. Zum Apothekenpreis.' } },
+  { text: 'Hier, Klammer Nummer sieben.', wenn: { hat: 'familie-klammer', merk: { klammer: 1 } }, kostet: { 'familie-klammer': 1 }, sagt: 'Zurück, und nicht verbogen. Jörg, streich sie von der Liste.', wirkung: { merke: { klammer: 0 }, ruf: { kraemer: 3 } } },
   TSCHUESS,
 ];
 const LIEGE_WEG = { eins: [{ merk: { liege: 1 } }, { merk: { [`${JO}.liege`]: 1 } }, { merk: { 'familie-jana.liege': 1 } }, { merk: { 'familie-finn.liege': 1 } }] };
@@ -217,6 +221,8 @@ const maita = figur({
     { wenn: { merk: { tuch: 1 } }, sagt: 'Uns fehlt ein Handtuch. Mit Klammer.', wirkung: { ruf: { kraemer: -1 } } },
     { wenn: { zustand: ['betrunken', 'voll'] }, sagt: 'Jörg, guck nicht hin.', wirkung: { ruf: { kraemer: -1 } } },
     { wenn: { zustand: 'nass' }, sagt: 'Du tropfst. Auf unsere Seite.' },
+    { wenn: { merk: { klammer: 1 } }, einmal: 'tag', sagt: 'Nummer sieben fehlt noch. Ich sage nur: sieben.' },
+    { wenn: { wind: 2 }, einmal: 'tag', sagt: 'Bei uns weht nichts weg. Wir klammern.' },
     { wenn: { band: 'gold' }, einmal: 'immer', sagt: 'Oh. Gold. Seit wann denn das?', wirkung: { ruf: { kraemer: 2 } } },
     { wenn: { traegt: { tag: 'schick' } }, sagt: 'Na also. Geht doch.', wirkung: { ruf: { kraemer: 1 } } },
     { wenn: { zustand: 'sonnenbrand' }, sagt: 'Rot trägt man dieses Jahr nicht.' },

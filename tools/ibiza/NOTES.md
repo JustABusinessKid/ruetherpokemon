@@ -388,3 +388,14 @@ braucht und die es noch nicht gab.
 - Das Publikum von The Stage sitzt seitdem nach Reihe und Stuhl gewürfelt (vorher nach der Lage im Backfenster), gleiche Dichte.
 - Bleiben im Bild: Möbel, Handtücher, Autos, Gedecke, die Maskottchen-Figur im Kinderclub.
 - Nach Änderungen an Lobby, Personalbereich oder Flügel 3000 weiter `python art/ibiza-welt/missionen/regen/innen_flut.py`.
+
+## v33 (24.12.2026): Ohne Sonnenschirme gebacken, die zeichnet das Spiel
+
+- **Warum:** Die 662 Schirme standen Tag und Nacht offen, auch bei Regen und Sturm. Jetzt gehen sie morgens in einer Welle um jedes Becken auf und abends zu.
+- **Haken:** `sprites.SCHIRME = False` beim Backen außen (`export._block`): `props.py` lässt dann `parasol` und seinen Schatten weg. `True` nur noch in den
+  Kontrollbildern (`bake.py view`).
+- **`schirme.py`** (bei jedem `game.write`, einzeln `python tools/ibiza/schirme.py`) schreibt `js/ibiza/bild/schirme.gen.js`: Fuß in Bildpunkten, Radius, Drehung,
+  Art. Gezeichnet wird in `js/ibiza/bild/schirme.js`, die offenen nach demselben Verfahren wie `sprites.parasol`.
+- Neu gebacken: alle 49 Blöcke außen, Bake `c1d29ea6` → `a61a391d`. Geändert haben sich nur Bildpunkte rings um Schirme (base 101.081, top 471.731, außerhalb 0),
+  `obj` ist bitgleich. 24 Stücke der Ebene `top` enthielten nur Schirme und entfallen. Innenräume und Flutkarte unverändert.
+- Übersichtskarte und Hotelplan zeigen die gröbste Stufe des Bakes, dort sind keine Schirme mehr zu sehen.

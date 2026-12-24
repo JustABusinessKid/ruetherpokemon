@@ -9,6 +9,8 @@ import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
 import { notizen } from './online.js';
 import { uebernachte } from '../zimmer/schlaf.js';
+import { beschweren, windText } from './weht.js'; // Handtücher im Wind
+import { schatten, schirmSteht, schirmHaelt, spannAuf, schirmKnopf, schirmRede, nachbarPunkt } from './schirm.js'; // der Sonnenschirm an der eigenen Liege
 
 export const ART = 'ibiza-liege';
 // Orte mit Liegen: [Ort, Art der Stelle, Lage, „wo“ im Satz]. Lage bestimmt, wie es sich dort liegt (ertrag unten).
@@ -25,11 +27,12 @@ export const LIEGEN_ORTE = [...new Set(PLAETZE.map(p => p[0]))];
 const kurz = ort => ort.replace('.', '-');
 export const aktId = (ort, platz) => (ort === 'pool-palace' && platz === 'liege' ? 'liegen-liege' : `liegen-${platz}-${kurz(ort)}`);
 const NAME = { liege: 'Liege', tagesbett: 'Tagesbett', handtuch: 'Platz im Sand' };
-const DAUER = 240, FRIST_FREMD = 120;          // Urlaubsminuten: so lange hält ein Handtuch; ab dann greift bei fremden die Hausordnung
+export const DAUER = 240;
+const FRIST_FREMD = 120;          // Urlaubsminuten: so lange hält ein Handtuch; ab dann greift bei fremden die Hausordnung
 // Hausordnung für die Gruppe: so lange darf das eigene Handtuch ohne Gast liegen (Urlaubsminuten), je nach Ruf beim Personal und beim Poolboy
 export const frist = k => [45, 60, 90, 120, 150, 210][rufStufe(k) + 2] + (fl(k, 'liegen-abt-poolboy') >= 6 ? 60 : 0);
-const kostetTuch = key => { const [ort, platz] = key.split(':'), pl = PLAETZE.find(p => p[0] === ort && p[1] === platz); return !!pl && pl[2] !== 'club' && pl[2] !== 'bett'; };
-const eigene = k => Object.entries(k.s.plaetze).filter(([key, bis]) => bis > k.l.ms && LIEGEN_ORTE.includes(key.split(':')[0]));
+export const kostetTuch = key => { const [ort, platz] = key.split(':'), pl = PLAETZE.find(p => p[0] === ort && p[1] === platz); return !!pl && pl[2] !== 'club' && pl[2] !== 'bett'; };
+export const eigene = k => Object.entries(k.s.plaetze).filter(([key, bis]) => bis > k.l.ms && LIEGEN_ORTE.includes(key.split(':')[0]));
 
 // ---------- Wem gehört das Handtuch? Folgen nach Kreis ----------
 const kreis = f => (f?.tags?.includes('englaender') ? 'englaender' : f?.tags?.includes('kraemer') ? 'kraemer' : f?.tags?.includes('familie') ? 'familie' : null);
@@ -59,14 +62,15 @@ function platzAkt([ort, platz, lage, wo]) {
 }
 
 // ---------- Auf der Liege liegen ----------
-const schirmBei = (ort, platz, nr) => { const sp = spots(ort, platz)[nr]; return platz === 'tagesbett' || (!!sp && spots(ort, 'schirm').some(s => Math.hypot(s[0] - sp[0], s[1] - sp[1]) < 0.8)); };
-export function liegeInfo(key) {
+// Ohne k: Steht hier ein Schirm? Mit k: Liegt die Liege gerade im Schatten eines offenen?
+const schirmBei = (ort, platz, nr, k = null) => (k ? schatten(k, `${ort}:${platz}:${nr}`) : platz === 'tagesbett' || schirmSteht(`${ort}:${platz}:${nr}`));
+export function liegeInfo(key, k = null) {
   const [ort, platz, nr] = String(key || '').split(':'), pl = PLAETZE.find(p => p[0] === ort && p[1] === platz), sp = spots(ort, platz)[+nr];
-  return pl && sp ? { ort, platz, nr: +nr, lage: pl[2], wo: pl[3], reihe: platz === 'liege' ? sp[2] || 0 : 0, schirm: schirmBei(ort, platz, +nr) } : null;
+  return pl && sp ? { ort, platz, nr: +nr, lage: pl[2], wo: pl[3], reihe: platz === 'liege' ? sp[2] || 0 : 0, schirm: schirmBei(ort, platz, +nr, k) } : null;
 }
 // Was das Liegen bringt, über die Grundwirkung der Aktivität hinaus: je Lage, Reihe, Tageszeit, Wetter, Schirm und Ereignis
 export function ertrag(k, was) { // was: sonnen | schatten | doesen | lesen | gucken
-  const p = P(k), jetzt = k.f?.merke || p.jetzt, I = liegeInfo(jetzt) || { lage: 'pool', reihe: 2, schirm: false, wo: '' }, m = k.l.min, w = k.l.wetter, e = {}, t = [];
+  const p = P(k), jetzt = k.f?.merke || p.jetzt, I = liegeInfo(jetzt, k) || { lage: 'pool', reihe: 2, schirm: false, wo: '' }, m = k.l.min, w = k.l.wetter, e = {}, t = [];
   const plus = (g, n) => { e[g] = (e[g] || 0) + n; }, mittag = m >= 720 && m < 960, siesta = m >= 900 && m < 1020, abend = m >= 1110, hell = w.schoen && m >= 600 && m < 1110;
   const ruhe = { spa: 10, garten: 7, bett: 7, strand: 5, sand: 3, pool: I.reihe === 1 ? 0 : I.reihe >= 3 ? 5 : 2, club: -4, kinder: -7 }[I.lage] ?? 0, vorn = I.reihe === 1 || I.lage === 'bett';
   const sonneAb = n => { if (hell) plus('sonne', n); };
@@ -138,9 +142,9 @@ function stand(k, ort, platz) {
 }
 const REIHE = ['', 'Erste Reihe', 'Zweite Reihe', 'Dritte Reihe'];
 function meineText(k, ort, platz) {
-  const st = stand(k, ort, platz), I = liegeInfo(st.key), rest = Math.round(frist(k) - (k.l.ms - (P(k).lg[st.key] ?? k.l.ms)) / MIN_MS);
-  return [platz === 'tagesbett' ? 'Dein Tagesbett.' : platz === 'handtuch' ? 'Dein Platz im Sand.' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}${I.schirm ? ', mit Schirm' : ', pralle Sonne'}.`,
-    `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`].join(' ');
+  const st = stand(k, ort, platz), I = liegeInfo(st.key, k), rest = Math.round(frist(k) - (k.l.ms - (P(k).lg[st.key] ?? k.l.ms)) / MIN_MS);
+  return [platz === 'tagesbett' ? 'Dein Tagesbett.' : platz === 'handtuch' ? 'Dein Platz im Sand.' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}${I.schirm ? ', mit Schirm' : k.l.min < 420 || k.l.min >= 1200 || !k.l.wetter.schoen ? '' : ', pralle Sonne'}.`,
+    `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`, windText(k, st.key)].filter(Boolean).join(' ');
 }
 // Die Liege-Aktivitäten und der Service gelten dort, wo man gerade liegt: Mit ort bricht Weggehen ab, mit platz legt sich jeder der Gruppe auf eine eigene
 // Liege (nur wenn genug in der Nähe frei sind, sonst rücken sie auf der einen zusammen)
@@ -153,16 +157,18 @@ const hinlegen = (ort, platz) => k => {
   for (const id of LIEGEND) Object.assign(REG.aktivitaeten.get(id), wo);
   Object.assign(REG.karten.get('liegen-service'), wo);
 };
-const trocken = (ort, platz) => k => !k.l.wetter.regen || schirmBei(ort, platz, k.f.nr);
+const trocken = (ort, platz) => k => !k.l.wetter.regen || schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`);
 function meine(ort, platz) {
-  const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.' };
+  const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.', wirkung: k => { if (k.l.wetter.regen) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } };
   return [
     lieg('In die Sonne legen', 'liegen-sonnen', { wenn: { wetter: 'schoen', zeit: ['07:00', '20:00'] }, zeige: 'immer', sperre: 'Gerade scheint hier nichts. Liegen kannst du trotzdem.' }),
-    lieg('Schirm aufspannen, in den Schatten', 'liegen-schatten', { wenn: k => schirmBei(ort, platz, k.f.nr), zeige: 'immer', sperre: 'Hier steht kein Schirm. Die Liegen mit Schirm sind seit sechs weg.' }),
+    lieg('Schirm aufspannen, in den Schatten', 'liegen-schatten', { wenn: k => schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`), zeige: 'immer', sperre: 'Hier steht kein Schirm, der hält. Die Liegen mit Schirm sind seit sechs weg.', wirkung: k => { spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } }),
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: 'Faktor 50. Fühlt sich an wie Fensterkitt, hält aber.', wirkung: { zustand: { 'liegen-eingecremt': 180 }, zaehle: 'liegen-eingecremt' }, weiter: 'meine', dauert: 3 },
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
+    ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
+    ...beschweren(ort, platz),
     // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
     { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (1470 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
   ];
@@ -230,6 +236,7 @@ function menuePunkt([ort, platz]) {
   return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: `${NAME[platz]} mit Handtuch`, ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
     { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz)[7], { text: 'Treiben lassen' }] },
     { id: 'meine', wenn: k => st(k) === 'ich', sagt: k => meineText(k, ort, platz), wahl: meine(ort, platz) },
+    ...(platz === 'tagesbett' ? [] : [schirmRede(ort, platz)]),
     { wenn: k => st(k) === 'gerufen', sagt: k => `Du hast „Liege frei!“ gerufen. Das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'} ist unterwegs zur Ausgabe.`, wahl: [
       { text: 'Jetzt selbst nehmen', kostet: A.kostet, pleite: A.pleite, zeige: 'immer', sagt: 'Deins liegt. Schneller als er zurück ist.', wirkung: k => tat(k, ort, platz, 'selbst') }, { text: 'Frei lassen' }] },
     { wenn: k => st(k) === 'spieler', sagt: k => `Auf der Liege liegt das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'}. Sonst niemand.`, wahl: spieler(ort, platz) },
@@ -400,6 +407,7 @@ export const liegen = {
   },
   punkte: [
     ...PLAETZE.map(menuePunkt),
+    ...PLAETZE.filter(p => p[1] !== 'tagesbett').map(nachbarPunkt),
     ...PLAETZE.flatMap(tuchPunkte),
     ...PLAETZE.filter(p => p[1] === 'liege' && ['pool', 'kinder', 'strand'].includes(p[2]) && spots(p[0], 'liege').some(s => s[2] === 1)).map(p => schildPunkt(p[0])),
     ausgabe({ id: 'liegen-ausgabe-palace', karte: 'out', at: [54, 116], bild: 'ibiza-welt/liegen/wagen' }),
