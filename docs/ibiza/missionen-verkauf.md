@@ -68,5 +68,5 @@ Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.
 Führung aller Missionen: `missionen-fuehrung.md`. Geänderte Regeln (gehen den Angaben oben vor):
 
 - **Strandverkauf:** Lager 21, Micha trägt fünf, der Bollerwagen steht am Strand. `mittag` hat eine Streife, der Sondengänger gräbt eine Wallet auf einmal aus.
-- **Unlimited Credits:** Bei Chaos über 40 % führt die Spur schon nach zwei Tüten zur Abgabe. In den Seil-Abschnitten werden Ständer gezeigt, an denen gerade keiner läuft.
+- **Unlimited Credits:** 15 Minuten statt 12. Bei Chaos über 40 % führt die Spur schon nach zwei Tüten zur Abgabe. In den Seil-Abschnitten werden Ständer gezeigt, an denen gerade keiner läuft.
   `bus`: keine Kundin mehr, die Reiseleiterin steht 25 s und geht dann. `vormittag`: Am Schluss ist die Verkäuferin hinten.

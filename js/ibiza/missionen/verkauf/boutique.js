@@ -506,7 +506,7 @@ export const enemies = {
 
 const REG = ch => ({ art: A(REGALE[ch][0]), name: REGALE[ch][1], ms: 1000, quiet: true, n: 99 });
 export const credits = buehne('shop', {
-  id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 720_000, zoom: 1, zoomGenau: 0.75, unitScale: 1.2,
+  id: 'iw-credits', name: 'Unlimited Credits', place: 'Boutique in der Lobby', solo: 'ramona', nofight: true, finish: 'goal', timeMs: 900_000, zoom: 1, zoomGenau: 0.75, unitScale: 1.2,
   regie: ansage({ ...regeln, ...bild }, zeigt), meter: { label: 'Chaos im Laden', decay: 0.005 },
   // Dauer kürzer als Abklingzeit: Bestechen und M&Ms sind eine Atempause, kein Dauerzustand
   faehigkeiten: {

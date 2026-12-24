@@ -74,7 +74,7 @@ const packen = buehne('wing-3000', {
   },
   setze: { '.': [[13, 8], [31, 8], [7, 20], [7, 21], [31, 20], [41, 20]], /* hier standen gemalte Gäste, das Bild ist jetzt leer */ P: [[23, 24], [22, 23]], k: [[22, 19]], f: [[36, 13]], w: [[14, 15]] },
   flut: {
-    start: 0.08, rate: 0.09, ende: 0.74, tief: 0.4, tiefMal: 0.85, tempo: { viktor: 0.85 },
+    start: 0.08, rate: 0.07, ende: 0.74, tief: 0.4, tiefMal: 0.85, tempo: { viktor: 0.85 },
     hoehe: { grund: 0.29, rau: 0.03, punkte: [[22, 25, 8, -0.2], [22, 14, 22, -0.1]] },
     strom: [{ r: [21, 16, 23, 23], v: [0, -0.2] }, { r: [2, 13, 20, 14], v: [-0.2, 0] }, { r: [24, 13, 42, 14], v: [0.2, 0] }],
     stufen: [{ ab: 0.16, text: 'Es kommt durch die Halle. Leise, aber es kommt.' }, { ab: 0.3, text: 'Der Flur steht unter Wasser. Die Pantoffeln sind schon abgereist.' }, { ab: 0.38, text: 'Es läuft in die Zimmer. Was noch da liegt, schwimmt Richtung Flurende.' }, { ab: 0.56, text: 'Jetzt aber.' }],

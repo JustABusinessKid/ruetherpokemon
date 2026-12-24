@@ -9,7 +9,7 @@ import { A, F, abstand, mitte, benutzt, wuerfel, sage, rufe, gehZu, rueck, zeige
 export const NACHTISCH = ['flan', 'torte', 'eis', 'melone', 'pudding'].map(A);
 const TISCH = [[48, 57], [49, 57], [50, 57], [51, 57]], TAFEL = [[46, 60], [47, 60], [48, 60]];   // Nachtischbuffet, Tisch der Familie
 const PLATZ = { christian: [45, 60], viktor: [46, 61], micha: [47, 61], ramona: [48, 61] };       // wer sitzt wo
-const VOLL = 28, FAMILIE = 5;                                                                       // Portionen am Anfang, so viele braucht die Familie
+const VOLL = 34, FAMILIE = 5;                                                                       // Portionen am Anfang, so viele braucht die Familie
 const BARS = [{ x: 47, y: 116.5, r: 5.5, name: 'Bossa' }, { x: 72.5, y: 89.5, r: 5, name: 'Terrasse vom Xtra Time' }, { x: 81, y: 142.5, r: 5, name: 'Shake It' }, { x: 98.5, y: 88.5, r: 5, name: 'Gavina' }];
 const NETZ = [{ x: 66.5, y: 88.5, r: 3 }, { x: 60.5, y: 73.5, r: 3 }, { x: 40.5, y: 78.5, r: 3.4 }];   // Empfang unterwegs
 const SPRUCH = {

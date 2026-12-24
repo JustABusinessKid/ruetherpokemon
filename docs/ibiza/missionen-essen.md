@@ -87,7 +87,7 @@ Beschreibung: `docs/ibiza-welt.md`, Abschnitt „Missionen“.
 
 Führung aller Missionen: `missionen-fuehrung.md`. Geänderte Regeln (gehen den Angaben oben vor):
 
-- **Buffet:** Die Anzeige nennt Familienmitglied und was es kostet. Jede Plaudertasche hält Hildegard nur einmal auf.
+- **Buffet:** Die Anzeige nennt Familienmitglied und was es kostet. 34 Portionen statt 28. Jede Plaudertasche hält Hildegard nur einmal auf.
 - **Lange Hose 1:** Das Ziel ist der nächste freie Stuhl, nicht die Tür. Tischtuch auf dem Rückweg, weniger Kellner.
 - **Lange Hose 2:** Putzen dauert 15 s. Am Wäschewagen stört nur die Putzkolonne.
 - **Lange Hose 3:** Haupthähne, dann Il Palazzo, dann Kellner. Die Prüfung des Oberkellners behält ihren Stand.

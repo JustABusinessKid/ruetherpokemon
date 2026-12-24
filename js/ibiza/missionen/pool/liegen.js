@@ -156,7 +156,7 @@ export const liegenkrieg = buehne('out', {
     ],
   }, {
     id: 'laenderspiel', name: 'Länderspiel', desc: 'An der Bossa läuft Fußball. Fällt ein Tor, schauen alle Engländer zur Bar und lassen ihre Handtücher Handtücher sein. Dafür haben Krämers zwei Liegen belegt, und Maita übersieht nichts, was geradeaus liegt.',
-    over: { nachlegen: 150_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
+    over: { nachlegen: 210_000, takt: { a: 19_000, b: 9000, at: [48, 117], label: 'Torjubel an der Bar' },
       intro: 'Acht gute Liegen hat der Pool, und auf keiner liegt ein Rüther-Handtuch. Zwei gehören Krämers, die gar nicht liegen wollen, sondern nur haben. Der Poolboy zählt gleich durch, und an der Bossa läuft Fußball.' },
     patch: [[50, 96, '.'], [49, 94, 'e'], [57, 92, 'm'], [60, 104, '.'], [64, 99, 'n'], [62, 98, '.'], [66, 97, 'w']],
     enemies: [
