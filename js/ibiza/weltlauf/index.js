@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „weltlauf“ (Punkte 29, 30, 31, 32): der Puls der Welt. rhythmus.js (Tagesrhythmus), themen.js (Themenabende),
-// feste.js und pannen.js (Zufallsereignisse), flut.js (Regen, Flut, danach). Hier werden die Teile zusammengesetzt, dazu das Gedächtnis des
+// feste.js und pannen.js (Zufallsereignisse), flut.js (Regen, Flut, danach), strasse.js (Taxi, Lieferwagen, Andrang). Hier werden die Teile zusammengesetzt, dazu das Gedächtnis des
 // Pakets (was lief heute, was gestern, der wievielte Urlaubstag ist es), die Post am Morgen und die Haken. Übergabe: docs/ibiza/weltlauf.md.
 import { REG, WT, TAG1, gilt, wirke, schreibe } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
@@ -11,9 +11,10 @@ import pannen from './pannen.js';
 import flut, { FUNDE } from './flut.js';
 import { mitDanach } from './danach.js';
 import * as ausfall from './ausfall.js';
+import strasse, { vorlassen } from './strasse.js';
 import ladenschluss, * as schluss from './schluss.js';
 
-const T = vereine(rhythmus, themen, feste, pannen, flut, ladenschluss), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
+const T = vereine(rhythmus, themen, feste, pannen, flut, strasse, ladenschluss), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
 export { ENDE, PULS, WETTERLAGE, POST };
 
 // ---------- eigener Teil im Spielstand (k.s.pakete.weltlauf) ----------
@@ -44,6 +45,7 @@ function minute(k) {
   const wx = wetterWort(k.l.wetter);
   if (p.wx && p.wx !== wx) for (const W of WETTERLAGE) if (W.neu === wx) sage(W, k, `wetter:${wx}`);
   p.wx = wx;
+  vorlassen(k);
   const ort = [...k.orte].sort((a, b) => flaeche(a) - flaeche(b))[0];
   if (ort) p.wo[ort] = (p.wo[ort] || 0) + 1;
   for (const P of PULS) if (gilt(P.wenn, k)) { k.f = { id: 'puls' }; wirke({ ...P.wirkung, ...(P.effekt && { effekt: P.effekt }) }, k); }
@@ -83,7 +85,7 @@ export default {
   id: 'weltlauf',
   figuren: daten.figuren.map(mitDanach),
   punkte: [...daten.punkte, ...postPunkte, ...ausfall.punkte],
-  anhang: [...ausfall.anhang, ...schluss.anhang],
+  anhang: [...ausfall.anhang, ...strasse.anhang, ...schluss.anhang],
   nacht: [{ wirkung: bilanz }, ...daten.nacht],
   // Treibgut gehört ins Fundalbum von entdecken. Solange es das nicht gibt (Paket noch leer), bleibt der Fund ein Ding in der Tasche.
   get sammlungen() { return REG.sammlungen.has('entdecken-fund') ? { ...SAMMLUNGEN, 'entdecken-fund': { eintraege: FUNDE } } : SAMMLUNGEN; },

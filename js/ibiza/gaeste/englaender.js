@@ -15,7 +15,7 @@ const TUCH_FOLGE = { gib: { handtuch: 1 }, ruf: { englaender: -3 }, merkeBei: { 
 const tuchWeg = k => { const id = k.f?.ablage?.id; if (id) k.s.einmal[`ab:${id}`] = k.l.tag; };
 const HANDTUCH = { form: 'handtuch', farbe: '#B03B2B', bis: '17:30', name: 'Handtuch der Engländer',
   nimm: { knopf: 'Einstecken', sagt: 'Ein Handtuch mehr. Irgendwo zählt jemand nach.', wirkung: TUCH_FOLGE },
-  rede: [{ sagt: ['Ein Handtuch mit Löwenwappen. Es liegt seit sechs hier. Sein Besitzer liegt woanders.', 'Ein Handtuch. Sorgfältig ausgebreitet, an allen vier Ecken beschwert. Von wem, sieht man nicht.', 'Reihe eins, bester Blick. Reserviert von jemandem, der gerade schläft.'], wahl: [
+  rede: [{ sagt: ['Ein Handtuch mit Löwenwappen. Es liegt seit sechs hier. Sein Besitzer liegt woanders.', 'Ein Handtuch. Sorgfältig ausgebreitet, glatt gestrichen, nichts obendrauf. Von wem, sieht man nicht.', 'Reihe eins, bester Blick. Reserviert von jemandem, der gerade schläft.'], wahl: [
     { text: 'Einstecken', sagt: 'Ein Handtuch mehr. Irgendwo zählt jemand nach.', wirkung: [{ wirkung: TUCH_FOLGE }, { wirkung: tuchWeg }] },
     { text: 'Ein Dosenbier drunterlegen', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Das Bier liegt jetzt unter dem Löwen. Er wird es finden.', wirkung: { merkeBei: { [E]: { bier: '+1', gruss: '+1' } }, ruf: { englaender: 2 } } },
     { text: 'Liegen lassen' }] }] };

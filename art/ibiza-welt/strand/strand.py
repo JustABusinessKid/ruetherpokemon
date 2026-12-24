@@ -289,12 +289,6 @@ def i_horizont(d):      # die ganze Anlage, winzig, von weit draußen
     r(d, 13, 12, 13, 16, WOOD); r(d, 11, 10, 15, 11, (60, 160, 80)); r(d, 4, 22, 9, 22, WHITE); r(d, 18, 23, 24, 23, WHITE)
 
 
-def flagge(farbe):
-    def paint(d):
-        r(d, 9, 2, 10, 29, WOOD); r(d, 11, 3, 25, 12, farbe); r(d, 11, 5, 23, 5, tuple(min(255, v + 40) for v in farbe)); r(d, 6, 28, 13, 30, SAND)
-    return paint
-
-
 def i_netz(d):          # Volleyballnetz mit Ball
     r(d, 2, 8, 3, 29, WOOD); r(d, 28, 8, 29, 29, WOOD); r(d, 4, 9, 27, 10, WHITE); r(d, 4, 17, 27, 18, WHITE)
     for x in range(6, 27, 4):
@@ -327,5 +321,5 @@ if __name__ == "__main__":
                  ("boje", i_boje), ("insel", i_insel), ("flaschenpost", i_flaschenpost), ("fischer", i_fischer), ("muschel", i_muschel), ("kette", i_kette),
                  ("matratze", i_matratze), ("ball", i_ball), ("urkunde", i_urkunde), ("schild", i_schild), ("zettel", i_zettel), ("brille", i_brille), ("uhr", i_uhr),
                  ("tuch", i_tuch), ("pendel", i_pendel), ("bild", i_bild), ("kuchen", i_kuchen), ("blatt", i_blatt),
-                 ("fisch", i_fisch), ("riff", i_riff), ("horizont", i_horizont), ("netz", i_netz), ("flagge-gruen", flagge((60, 160, 80))), ("flagge-gelb", flagge(GOLD)), ("flagge-rot", flagge(RED))]:
+                 ("fisch", i_fisch), ("riff", i_riff), ("horizont", i_horizont), ("netz", i_netz)]:
         icon(n, f)

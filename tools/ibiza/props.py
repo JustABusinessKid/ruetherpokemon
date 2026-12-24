@@ -133,7 +133,7 @@ def shadows(sh, px0, py0):
             R = p["R"]; d.ellipse([x - R * 0.55, y - R * 0.45, x + R * 1.25, y + R * 0.7], fill=1)
         elif k == "bush":
             R = p["R"]; d.ellipse([x - R * 0.6, y - R * 0.2, x + R * 1.2, y + R * 0.9], fill=1)
-        elif k == "parasol":
+        elif k == "parasol" and SP.SCHIRME:
             R = p["R"]; d.ellipse([x - R * 0.5, y + 2, x + R * 1.1, y + R * 0.9 + 6], fill=1)
         elif k in ("car", "bus"):
             L, W = (30, 13) if k == "car" else (78, 18)
@@ -205,7 +205,7 @@ def draw(base, top, px0, py0, only=None):
         elif k == "bush":
             spr, ax, ay = SP.bush(p["var"], p["R"], p.get("flower"))
             _paste(base, spr, int(x - ax), int(y - ay))
-        elif k == "parasol":
+        elif k == "parasol" and SP.SCHIRME:
             spr, ax, ay = SP.parasol(p["var"], p["R"], p.get("kind", "white"))
             _paste(top, spr, int(x - ax), int(y - 8 - ay))
         elif k in DRAW_TOP:

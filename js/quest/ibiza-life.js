@@ -45,15 +45,25 @@ function swimmer(g, x, y, seed, t) {
   R(g, INK, x - 3, y - 6, 6, 6); R(g, skin, x - 2, y - 5, 4, 4); R(g, hair, x - 2, y - 6, 4, 2);
   if (Math.floor(t / 350 + seed) % 2) R(g, skin, x + 4, y - 3, 3, 1); else R(g, skin, x - 7, y - 3, 3, 1);
 }
-function car(g, x, y, dx, dy, taxi, seed) {
-  const col = taxi ? '#F0F0EC' : ['#C6CACE', '#3C4048', '#B22C28', '#345CA0', '#ECECE8'][Math.floor(rnd(seed, 7) * 5)];
+// Fahrzeug von oben, Bug nach (dx, dy). art: car, taxi, liefer, roller; licht = Scheinwerfer an, bremst = Bremslicht (js/ibiza/bild/strasse.js)
+const LACK = ['#C6CACE', '#3C4048', '#B22C28', '#345CA0', '#ECECE8', '#E2B93B', '#4E8C6A'];
+export function wagen(g, x, y, dx, dy, art, seed, licht = false, bremst = false) {
+  const F = (c, ...r) => { g.fillStyle = c; g.fillRect(...r); }, taxi = art === 'taxi', col = taxi ? '#F0F0EC' : LACK[Math.floor(rnd(seed, 7) * 5)], vorn = licht ? '#FFF6D0' : '#F2C94C', hinten = bremst ? '#FF3B2F' : '#8E1F1B';
   g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.atan2(dy, dx));
-  g.fillStyle = 'rgba(24,38,46,.3)'; g.fillRect(-26, -9, 56, 24);
-  g.fillStyle = INK; g.fillRect(-29, -12, 58, 24); g.fillStyle = col; g.fillRect(-28, -11, 56, 22);
-  g.fillStyle = '#2A3F55'; g.fillRect(8, -9, 8, 18); g.fillRect(-22, -9, 5, 18);
-  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-16, -9, 22, 18);
-  if (taxi) { g.fillStyle = INK; g.fillRect(-5, -4, 8, 8); g.fillStyle = '#F2C94C'; g.fillRect(-4, -3, 6, 6); }
-  g.fillStyle = '#F2C94C'; g.fillRect(26, -9, 2, 4); g.fillRect(26, 5, 2, 4);
+  if (art === 'roller') {
+    F('rgba(24,38,46,.3)', -13, -3, 28, 11); F(INK, -14, -3, 28, 6); F(LACK[Math.floor(rnd(seed, 7) * 7)], -12, -4, 11, 8); F(LACK[Math.floor(rnd(seed, 7) * 7)], 5, -3, 6, 6); // Räder, Verkleidung
+    F(INK, 6, -8, 2, 16); F(INK, -8, -7, 12, 14); F(CLOTH[Math.floor(rnd(seed, 4) * CLOTH.length)], -7, -6, 10, 12); F(INK, -4, -4, 9, 8); F(LACK[Math.floor(rnd(seed, 5) * 7)], -3, -3, 7, 6); // Lenker, Fahrer, Helm
+    F(vorn, 12, -2, 2, 4); F(hinten, -15, -2, 2, 4);
+  } else if (art === 'liefer') {
+    F('rgba(24,38,46,.3)', -36, -12, 78, 32); F(INK, -40, -15, 80, 30); F('#F4F1E8', -39, -14, 56, 28); F('#D9D4C6', -39, 10, 56, 4); F('#C9C3B2', -20, -14, 1, 28); F('#C9C3B2', -1, -14, 1, 28); F('#3E8E7E', -39, -3, 56, 6); // Koffer mit Streifen
+    F(INK, 17, -13, 2, 26); F('#3E8E7E', 19, -13, 20, 26); F('#2A3F55', 28, -11, 6, 22); F('rgba(255,255,255,.3)', 20, -11, 6, 22); F(INK, 26, -17, 3, 4); F(INK, 26, 13, 3, 4); // Kabine, Scheibe, Spiegel
+    F(vorn, 38, -12, 2, 5); F(vorn, 38, 7, 2, 5); F(hinten, -40, -13, 2, 6); F(hinten, -40, 7, 2, 6);
+  } else {
+    F('rgba(24,38,46,.3)', -26, -9, 56, 24); F(INK, -29, -12, 58, 24); F(col, -28, -11, 56, 22);
+    F('#2A3F55', 8, -9, 8, 18); F('#2A3F55', -22, -9, 5, 18); F('rgba(255,255,255,.35)', -16, -9, 22, 18);
+    if (taxi) { F(INK, -5, -4, 8, 8); F('#F2C94C', -4, -3, 6, 6); }
+    F(vorn, 26, -9, 2, 4); F(vorn, 26, 5, 2, 4); if (licht || bremst) { F(hinten, -29, -10, 2, 5); F(hinten, -29, 5, 2, 5); }
+  }
   g.restore();
 }
 function sail(g, x, y, t) {
@@ -122,6 +132,7 @@ export function lifeDraw(g, life, v, t, wx = null, los = null) {
   for (const m of life.movers) {
     if (!m.cum) prep(m);
     const base = id; id += m.n;
+    if (los && (m.k === 'car' || m.k === 'taxi')) continue; // in der Ibiza-Welt fährt der Verkehr nach der Uhr (js/ibiza/bild/strasse.js)
     if (m.box[2] < x0 || m.box[0] > x1 || m.box[3] < y0 || m.box[1] > y1) continue;
     for (let i = 0; i < m.n; i++) {
       if (los && los[m.k] != null && rnd(base + i, 15) >= los[m.k]) continue;
@@ -136,7 +147,7 @@ export function lifeDraw(g, life, v, t, wx = null, los = null) {
         if (wx) wet(g, wxX, wxY, seed, t, wx);
       }
       else if (m.k === 'swim') { if (!(wx?.rain > 0.15 || wx?.depth(p.x, p.y) > 0.02)) swimmer(g, p.x, p.y, seed, t); } // v30: bei Regen und im Flutwasser schwimmt niemand
-      else if (m.k === 'car' || m.k === 'taxi') car(g, p.x, p.y, dx, dy, m.k === 'taxi', seed);
+      else if (m.k === 'car' || m.k === 'taxi') wagen(g, p.x, p.y, dx, dy, m.k, seed);
       else if (m.k === 'sail') sail(g, p.x, p.y, t);
       else if (m.k === 'jet') jet(g, p.x, p.y, dx, dy, t);
     }

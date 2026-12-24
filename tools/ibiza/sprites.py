@@ -180,6 +180,7 @@ def bed(d, x, y, ang, seed, frame=(168, 150, 128), mat=(232, 220, 196), person=N
         lying(d, x, y, ang, *person)
 
 
+SCHIRME = True       # v33: False = ohne Sonnenschirme und ihre Schatten zeichnen (so backt export.py aussen; auf und zu zeichnet sie das Spiel, schirme.py)
 PEOPLE = True        # v32: False = menschenleer zeichnen (so backt export.py aussen und innen; die Menschen zeichnet das Spiel, leute.py)
 REC = None           # leute.py: fn(d, art, x, y, angaben) sammelt jede Person, statt sie zu zeichnen
 
