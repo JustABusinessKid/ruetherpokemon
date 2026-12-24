@@ -163,6 +163,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute button:not(.an) img { filter: saturate(.55) brightness(.92); }
 .iw-leute b { position: absolute; left: -6px; top: -6px; width: 18px; height: 18px; font: 800 13px/15px var(--font-body); background: var(--paper); border: 2px solid var(--ink); }
 .iw-leute b.ruf { color: var(--paper); background: var(--red); animation: iw-neu .3s steps(2, end) 8; }
+.iw-leute b.schl { left: auto; top: auto; right: -6px; bottom: -4px; line-height: 11px; color: var(--paper); background: #2B4A7A; } /* schläft (zimmer/schlaf.js) */
 .iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }
 .iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
 .iw-leute .iw-alle { height: 34px; font-size: 12px; }

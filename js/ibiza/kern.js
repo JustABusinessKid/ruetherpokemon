@@ -736,6 +736,7 @@ export function aktTakt(lauf, k, dtMs) {
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
     lauf.rest -= min;
     for (const e of k.l.ereignisse) if (!lauf.los.includes(e)) lauf.los.push(e);
+    if (lauf.rest <= 1e-6) melde('ruhe', k, lauf); // wer müde ist, schläft dabei ein: Dann geht sie weiter (zimmer/schlaf.js)
     if (lauf.rest <= 1e-6) { if (A.im === 'wasser') jeder(k, (wer, kw) => aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), kw)); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
   } else if (lauf.form === 'anstehen') {
     if (A.ort && !inOrt(A.ort, k)) return { fertig: 'weg' };
@@ -753,7 +754,7 @@ export function aktTakt(lauf, k, dtMs) {
   return { fertig: null };
 }
 function schauEnde(lauf, k) { const A = REG.aktivitaeten.get(lauf.id), sah = lauf.min >= (A.ab ?? 0); wirke(sah ? A.ende : A.abbruch, k); if (sah) wirke({ zaehle: `akt:${lauf.id}` }, k); return sah; }
-export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
+export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.nick) melde('ruhe', k, lauf); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
 // Vordrängeln in der Schlange: klappt es, ist man sofort dran
 export function vordraengeln(lauf, k) {
   const A = REG.aktivitaeten.get(lauf.id), v = A.vor || { chance: 0.4, schlecht: { wirkung: { ruf: { [A.ruf || 'personal']: -2 }, laune: -3 } } };

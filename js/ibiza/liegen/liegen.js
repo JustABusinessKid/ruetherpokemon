@@ -8,6 +8,7 @@ import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
 import { notizen } from './online.js';
+import { uebernachte } from '../zimmer/schlaf.js';
 
 export const ART = 'ibiza-liege';
 // Orte mit Liegen: [Ort, Art der Stelle, Lage, „wo“ im Satz]. Lage bestimmt, wie es sich dort liegt (ertrag unten).
@@ -162,6 +163,8 @@ function meine(ort, platz) {
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
+    // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
+    { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (1470 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
   ];
 }
 // Fremdes Handtuch (nur das Ding einer Figur liegt da): das Handtuch ist für heute weg (derselbe Merker wie beim Einstecken im Rahmen)

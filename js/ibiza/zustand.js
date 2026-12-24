@@ -137,6 +137,13 @@ const T = {
   'strand-clubgefuehl': 'Tagesbett, Musik, Meer. Man bedient euch schneller.',
   'strand-burg-fertig': 'Eure Sandburg steht. Bis zur Flut seid ihr Bauherren.',
   'strand-burg-schmuck': 'Die Burg ist geschmückt. Beim Wettbewerb zählt das.',
+  // zimmer: Schlaf
+  'zimmer-muede': 'Die Augen fallen zu. Kaffee verschiebt es, ein Nickerchen hilft, das Bett auch. Wer sich jetzt nur kurz hinlegt, schläft leicht ein.',
+  'zimmer-schlafmangel': 'Zu wenig geschlafen. Kaffee hält kürzer, Alkohol wirkt stärker. Eine Stunde Schlaf hilft: im Bett oder mittags unter den Oliven.',
+  'zimmer-eingenickt': 'Schläft. Sein Gesicht antippen, dann kann man ihn wecken. Oder liegen lassen, dann wandert die Sonne weiter.',
+  'zimmer-vorallen': 'Draußen geschlafen und vor allen anderen wach. Alles ist leer: Ihr findet mehr und wartet kürzer. Bis halb acht.',
+  'zimmer-zahnpasta': 'Jemand hat im Schlaf nachgeholfen: ein Bart aus Zahnpasta. Duschen oder baden hilft.',
+  'zimmer-zugedeckt': 'Jemand hat ein Handtuch über ihn gelegt. Die Sonne kommt kaum durch.',
   // weltlauf
   'weltlauf-anreise': 'Erster Tag. Der Kopf ist noch zu Hause, der Koffer noch zu. Morgen ist es besser.',
   'weltlauf-angekommen': 'Ihr seid im Urlaub angekommen. Man kennt euch, es geht schneller.',
@@ -151,7 +158,7 @@ const T = {
   'weltlauf-goldene-stunde': 'Goldenes Licht vor dem Sonnenuntergang. Beste Zeit für Fotos und Strand.',
   'weltlauf-abendkuehle': 'Die Hitze ist weg. Haut und Kopf kühlen ab.',
   'weltlauf-nachtstille': 'Die Anlage schläft. Hier draußen kommt man zur Ruhe.',
-  'weltlauf-ausgeruht': 'Früh geschlafen. Der Tag fängt gut an.',
+  'weltlauf-ausgeruht': 'Ausgeruht. Ihr werdet schneller bedient, und alles geht ein bisschen leichter.',
   'weltlauf-passend': 'Zum Themenabend richtig angezogen. Man grüßt und bedient euch schneller.',
   'weltlauf-unpassend': 'Heute gilt am Theater ein Motto, und ihr seid nicht danach angezogen. Der Laden hilft, oder ein anderer Ort.',
   'weltlauf-fleck': 'Rotwein auf dem Hemd. Umziehen oder schwimmen gehen.',
@@ -190,8 +197,8 @@ const T = {
 };
 // Was hilft, hilft auch wirklich: Anlass → Zustände, die er beendet (welt.js meldet die Anlässe)
 export const HEILT = {
-  dusche: ['gastro-bierdusche', 'gastro-abstand', 'zimmer-verschwitzt', 'strand-paniert', 'strand-russ', 'strand-geschminkt'],
-  bad: ['strand-paniert', 'strand-russ', 'strand-geschminkt', 'weltlauf-fleck', 'gastro-bierdusche'],
+  dusche: ['gastro-bierdusche', 'gastro-abstand', 'zimmer-verschwitzt', 'strand-paniert', 'strand-russ', 'strand-geschminkt', 'zimmer-zahnpasta'],
+  bad: ['strand-paniert', 'zimmer-zahnpasta', 'strand-russ', 'strand-geschminkt', 'weltlauf-fleck', 'gastro-bierdusche'],
   massage: ['familie-muskelkater', 'gaeste-zerrung', 'strand-verspannt', 'weltlauf-ruecken'],
   liegen: ['gastro-fresskoma', 'weltlauf-ruecken'],
   trinkgeld: ['gastro-gemerkt', 'zimmer-querulant'],
@@ -223,6 +230,6 @@ export const zustandBlatt = s => sortiert(s).map(id => ({ id, name: REG.zustaend
 // Der kurze Hinweis beim Beginn: Name und der erste Satz
 export const hinweis = (id, nur = '') => { const t = erklaert(id), n = REG.zustaende.get(id)?.name || ''; return `${n}${nur && ` (${nur})`}: ${t.split(/(?<=[.!?]) /)[0]}`; };
 // Was dabei über der Gruppe aufsteigt (Ding-Form oder Zeichen aus welt.js)
-const BILD = { hungrig: 'teller', angeheitert: 'glas', betrunken: 'krug', voll: 'krug', verkatert: 'z', urlaubsreif: 'z', erholt: 'z', gutdrauf: 'herz', mies: 'rauch' };
+const BILD = { hungrig: 'teller', angeheitert: 'glas', betrunken: 'krug', voll: 'krug', verkatert: 'z', urlaubsreif: 'z', erholt: 'z', gutdrauf: 'herz', mies: 'rauch', 'zimmer-muede': 'z', 'zimmer-schlafmangel': 'z', 'zimmer-eingenickt': 'z' };
 export const zeichenVon = id => BILD[id] || (REG.zustaende.get(id)?.art === 'schlecht' ? 'rauch' : 'stern');
 export const nebenbei = id => NEBENBEI.test(id);

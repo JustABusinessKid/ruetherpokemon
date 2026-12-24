@@ -297,6 +297,7 @@ test('Jeder Punkt lässt sich in der Welt öffnen, jede Figur ist da und spricht
     const ort = p.ort || p.karte, id = p.jede ? `${p.id}#0` : p.id;
     if (/^zimmer-tier-/.test(p.id)) T.welt.stelle({ flag: { 'zimmer-tier': p.id.slice(12) } });
     if (ort === 'out') T.view('out', 73, 118); else hin(T, ort);
+    if (p.wenn?.zeit) T.welt.stelle({ zeit: p.wenn.zeit[0] }); // der Schlafplatz im Sand ist erst abends da
     const n = T.e.gesagt.length, vor = JSON.stringify(S(T)); T.welt.zu(); T.welt.punkt(id);
     assert.ok(T.welt.blatt || T.welt.akt || T.e.gesagt.length > n || JSON.stringify(S(T)) !== vor, `Punkt ${id} tut nichts`);
     if (T.welt.akt) T.welt.aktKnopf('ab'); T.welt.zu();
