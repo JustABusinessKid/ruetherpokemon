@@ -278,7 +278,7 @@ test('Fitnessraum: Training macht fit und verschwitzt; zweimal Hanteln gibt am n
   S(T).merk['familie-stefan'] = { ...S(T).merk['familie-stefan'], n: 1 }; punkt(T, 'zimmer-p-hantelbank#0'); waehle(T, /Stefans Methode/); T.welt.weiter(); fertig(T); assert.equal(S(T).merk['familie-stefan'].training, 2);
   schlafe(T); T.vor(1); assert.ok(K.aktivVon(S(T)).includes('zimmer-muskelkater')); T.welt.stelle({ zeit: '09:00' }); hin(T, 'gym.freihanteln'); T.welt.tun({ aktivitaet: 'zimmer-dehnen' }); fertig(T); T.vor(1); assert.ok(!K.aktivVon(S(T)).includes('zimmer-muskelkater'));
   assert.deepEqual(ereignisZeiten(K.REG.ereignisse.get('zimmer-aufguss'), 5).map(z => z.von), [660, 900, 1110]);
-  hin(T, 'spa.umkleide'); T.welt.stelle({ zeit: '10:58' }); T.welt.tun({ aktivitaet: 'zimmer-duschen' }); fertig(T); T.welt.stelle({ zeit: '11:01' }); hin(T, 'spa.sauna'); T.welt.tun({ aktivitaet: 'zimmer-sauna' }); fertig(T); assert.ok(S(T).alben['zimmer-spa']['zimmer-s-aufguss'] != null);
+  hin(T, 'spa.umkleide'); T.welt.stelle({ zeit: '10:50' }); T.welt.tun({ aktivitaet: 'zimmer-duschen' }); fertig(T); T.welt.stelle({ zeit: '11:01' }); hin(T, 'spa.sauna'); T.welt.tun({ aktivitaet: 'zimmer-sauna' }); fertig(T); assert.ok(S(T).alben['zimmer-spa']['zimmer-s-aufguss'] != null);
   T.welt.stelle({ zeit: '17:31' }); hin(T, 'spa.spinning'); T.welt.tun({ aktivitaet: 'zimmer-spinning' }); fertig(T); assert.ok(S(T).alben['zimmer-spa']['zimmer-s-kurs'] != null);
 });
 

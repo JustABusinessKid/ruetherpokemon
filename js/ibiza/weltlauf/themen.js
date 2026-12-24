@@ -77,9 +77,9 @@ const karte = (t, text, posten) => ({ name: `Stand: ${t.name}`, text, ai: true, 
 const ricoAbend = t => ({ wenn: { thema: t.id }, sagt: t.rico, wahl: [
   { text: 'Passt mein Aufzug?', wenn: { zustand: 'weltlauf-passend' }, sagt: t.lob, wirkung: [{ wenn: { einmal: 'weltlauf-lob' }, wirkung: { einmal: 'weltlauf-lob', ruf: { personal: 1 }, laune: 4, gib: { 'weltlauf-gutschein': 1 } } }] },
   { text: 'Passt mein Aufzug?', wenn: { ohne: 'weltlauf-passend' }, sagt: t.tadel, wirkung: { laune: -1 } },
-  ...(t.kurz === 'weiss' ? [{ text: 'Leihhemd nehmen (Pfand 300 Sats)', wenn: { nicht: { hat: 'weltlauf-leihhemd' } }, kostet: { sats: 300 }, pleite: 'Ohne Pfand kein Hemd.', sagt: 'Größe passt immer. Bitte ohne Rotwein zurück.', wirkung: { gib: { 'weltlauf-leihhemd': 1 }, trage: 'weltlauf-leihhemd' } }] : []),
-  ...(t.kurz === 'piraten' ? [{ text: 'Hut falten lassen', wenn: { nicht: { hat: 'weltlauf-piratenhut' } }, sagt: 'Aus dem Speiseplan von gestern. Steht dir.', wirkung: { gib: { 'weltlauf-piratenhut': 1 }, trage: 'weltlauf-piratenhut' } }] : []),
-  ...(t.kurz === 'gala' ? [{ text: 'Leihfliege (200 Sats Trinkgeld)', wenn: { nicht: { hat: 'weltlauf-fliege' } }, kostet: { sats: 200 }, pleite: 'Ohne Trinkgeld keine Fliege.', sagt: 'Sitzt. Kinn hoch.', wirkung: { gib: { 'weltlauf-fliege': 1 }, trage: 'weltlauf-fliege', ruf: { personal: 1 } } }] : []),
+  ...(t.kurz === 'weiss' ? [{ text: 'Leihhemd nehmen (Pfand 300 Sats)', wenn: { nicht: { hat: 'weltlauf-leihhemd' } }, kostet: { sats: 300 }, pleite: 'Ohne Pfand kein Hemd.', sagt: 'Größe passt immer. Bitte ohne Rotwein zurück.', wirkung: { gib: { 'weltlauf-leihhemd': 1 }, trage: 'weltlauf-leihhemd', dauert: 5 } }] : []),
+  ...(t.kurz === 'piraten' ? [{ text: 'Hut falten lassen', wenn: { nicht: { hat: 'weltlauf-piratenhut' } }, sagt: 'Aus dem Speiseplan von gestern. Steht dir.', wirkung: { gib: { 'weltlauf-piratenhut': 1 }, trage: 'weltlauf-piratenhut', dauert: 3 } }] : []),
+  ...(t.kurz === 'gala' ? [{ text: 'Leihfliege (200 Sats Trinkgeld)', wenn: { nicht: { hat: 'weltlauf-fliege' } }, kostet: { sats: 200 }, pleite: 'Ohne Trinkgeld keine Fliege.', sagt: 'Sitzt. Kinn hoch.', wirkung: { gib: { 'weltlauf-fliege': 1 }, trage: 'weltlauf-fliege', ruf: { personal: 1 }, dauert: 3 } }] : []),
   ...(t.kurz === 'neunziger' ? [{ text: 'Neonbrille gegen Dosenbier', wenn: { nicht: { hat: 'weltlauf-neonbrille' } }, kostet: { dosenbier: 1 }, pleite: 'Ohne Dosenbier kein Neon.', sagt: 'Deal. Die leuchtet im Dunkeln. Angeblich.', wirkung: { gib: { 'weltlauf-neonbrille': 1 }, trage: 'weltlauf-neonbrille' } }] : []),
   ...(t.kurz === 'karibik' ? [{ text: 'Blumenkette nehmen', wenn: { nicht: { hat: 'weltlauf-blumenkette' } }, sagt: 'Eine pro Gast. Ich zähle mit.', wirkung: { gib: { 'weltlauf-blumenkette': 1 }, trage: 'weltlauf-blumenkette' } }] : []),
   { text: 'Mit Attest: nicht mittanzen', wenn: { hat: 'weltlauf-attest' }, sagt: 'Ein Attest. Gegen Animation. Das hatte ich noch nie. Gilt.', wirkung: { 'weltlauf-trubel': -30, laune: 3 } },
@@ -169,7 +169,7 @@ export default {
       { id: 'weltlauf-churros', name: 'Churros mit Schokolade', text: 'Für die mit Rose oder Stil.', ...passend, wirkung: { satt: 15, laune: 9, 'weltlauf-stimmung': 5 } }]),
     'weltlauf-karte-piraten': karte(T.piraten, 'Ein Fass, ein Papagei aus Plastik.', [
       { id: 'weltlauf-punsch', name: 'Rum-Punsch aus dem Fass', text: 'Was im Fass ist, bleibt im Fass. Bis auf das hier.', wirkung: { pegel: 24, laune: 5 } },
-      { id: 'weltlauf-fischstaebchen', name: 'Fischstäbchen „Käpt’n“', text: 'Fünf Stück. Wie im Bilderbuch.', wirkung: { satt: 25, laune: 3 } },
+      { id: 'weltlauf-fischstaebchen', name: 'Fischstäbchen „Käpt’n“', text: 'Fünf Stück. Wie im Bilderbuch.', dauert: 15, wirkung: { satt: 25, laune: 3 } },
       { id: 'weltlauf-grog', name: 'Grog für echte Piraten', text: 'Nur mit Hut.', ...passend, wirkung: { pegel: 18, laune: 8, 'weltlauf-stimmung': 5 } }]),
     'weltlauf-karte-gala': karte(T.gala, 'Sektempfang. Die Gläser stehen in Reih und Glied.', [
       { id: 'weltlauf-sekt', name: 'Sekt auf Eis', text: 'Zum Anstoßen. Und zum Nachschenken.', wirkung: { pegel: 14, laune: 6 } },
@@ -181,7 +181,7 @@ export default {
       { id: 'weltlauf-ananastoast', name: 'Toast mit Ananas', text: 'Überbacken. Mit Kirsche.', wirkung: { satt: 22, laune: 3 } },
       { id: 'weltlauf-brause', name: 'Brausepulver, pur', text: 'Nur mit Brille. Aus Sicherheitsgründen.', ...passend, wirkung: { laune: 10, erholung: 3, 'weltlauf-stimmung': 5 } }]),
     'weltlauf-karte-schlager': karte(T.schlager, 'Ein Stand wie auf dem Schützenfest.', [
-      { id: 'weltlauf-eierlikoer', name: 'Eierlikör im Waffelbecher', text: 'Becher mitessen. Das ist der Trick.', wirkung: { pegel: 14, satt: 4, laune: 5 } },
+      { id: 'weltlauf-eierlikoer', name: 'Eierlikör im Waffelbecher', text: 'Becher mitessen. Das ist der Trick.', dauert: 5, wirkung: { pegel: 14, satt: 4, laune: 5 } },
       { id: 'weltlauf-mettigel', name: 'Mettigel', text: 'Mit Zwiebelstacheln. Er sieht dich an.', wirkung: { satt: 28, laune: 3 } },
       { id: 'weltlauf-weinbrandlimo', name: 'Weinbrand-Limo', text: 'Nur mit Glitzer.', ...passend, wirkung: { pegel: 18, laune: 8, 'weltlauf-stimmung': 5 } }]),
     'weltlauf-karte-karibik': karte(T.karibik, 'Kokosnüsse, aufgeschlagen mit einem Hammer vom Hausmeister.', [
@@ -200,25 +200,25 @@ export default {
     ...THEMEN.flatMap(deko), ...THEMEN.flatMap(stand),
     ...[[93, 84], [97, 84]].map((at, i) => ({ id: `weltlauf-paellapfanne-${i}`, karte: 'out', at, passiv: true, bild: BILD('paella'), wenn: { thema: 'weltlauf-spanisch', nicht: { wetter: NASS } } })),
     ...station(T.weiss, 'Fotowand', 'fotowand', [{ sagt: 'Die Fotowand. Palme, Meer, Rahmen. Davor eine Schlange in Weiß.', wahl: [
-      { text: 'Gruppenfoto', wenn: { einmal: 'weltlauf-foto' }, zeige: 'immer', sperre: 'Ein Foto am Abend reicht.', sagt: 'Bitte lächeln. Der in der Mitte auch.',
+      { text: 'Gruppenfoto', wenn: { einmal: 'weltlauf-foto' }, dauert: 5, zeige: 'immer', sperre: 'Ein Foto am Abend reicht.', sagt: 'Bitte lächeln. Der in der Mitte auch.',
         wirkung: [{ wirkung: { einmal: 'weltlauf-foto', sammle: { 'weltlauf-momente': 'weltlauf-m-weiss' }, effekt: { art: 'blitzt' }, ...SPASS, tagebuch: 'Gruppenfoto in der Weißen Nacht.' } }, { wenn: { zustand: 'weltlauf-passend' }, wirkung: { sats: 300, sagt: 'Das Foto kommt in den Prospekt. Honorar gibt es auch.' } }] },
       { text: 'Weitergehen' }] }]),
     ...station(T.spanisch, 'Flamenco', 'deko-spanisch', [{ sagt: 'Zwei Tänzerinnen, eine Gitarre, sehr viel Absatz. Das Publikum soll klatschen.', wahl: [
-      { text: 'Mitklatschen', wenn: { einmal: 'weltlauf-flamenco' }, zeige: 'immer', sperre: 'Die Tänzerinnen haben dich schon gehört.', chance: { basis: 0.45, zustand: { angeheitert: 0.15, betrunken: -0.2, voll: -0.4 }, traegt: { schick: 0.1 } }, wirkung: { einmal: 'weltlauf-flamenco' },
+      { text: 'Mitklatschen', wenn: { einmal: 'weltlauf-flamenco' }, dauert: 10, zeige: 'immer', sperre: 'Die Tänzerinnen haben dich schon gehört.', chance: { basis: 0.45, zustand: { angeheitert: 0.15, betrunken: -0.2, voll: -0.4 }, traegt: { schick: 0.1 } }, wirkung: { einmal: 'weltlauf-flamenco' },
         gut: { sagt: 'Im Takt! Eine Tänzerin wirft dir ihre Rose zu.', wirkung: { gib: { 'weltlauf-rose': 1 }, trage: 'weltlauf-rose', sammle: { 'weltlauf-momente': 'weltlauf-m-flamenco' }, effekt: { art: 'fliegt', was: 'blumen', farbe: '#E0634C', n: 3 }, ...SPASS } },
         schlecht: { sagt: 'Du klatschst auf die Eins. Flamenco hat keine Eins.', wirkung: { laune: -2, 'weltlauf-trubel': 10 } } },
-      { text: 'Still genießen', wirkung: { laune: 2 } }] }]),
+      { text: 'Still genießen', wirkung: { laune: 2, dauert: 10 } }] }]),
     ...station(T.piraten, 'Schatzkarte', 'deko-piraten', [{ sagt: k => `Eine Karte, an den Rändern angekokelt. Ein Kreuz. Darunter steht: „${SCHATZ_WO[stelleHeute('weltlauf-schatz', SCHATZ.length, k.l.tag)]}“.`, wahl: [
       { text: 'Suchen gehen', sagt: 'Die Schaufel ist die Hand. So steht es auf der Karte.', wirkung: { einmal: 'weltlauf-schatzkarte' } }, { text: 'Den Schatz den Kindern lassen', wirkung: { laune: 1 } }] }]),
     { id: 'weltlauf-schatz', karte: 'out', at: SCHATZ, wechselt: true, name: 'Kreuz im Sand', bild: BILD('schatz'), zeichen: 'lupe', wenn: { thema: 'weltlauf-piraten', nicht: { einmal: 'weltlauf-schatzkarte' }, einmal: 'weltlauf-schatz' },
-      tun: { sagt: 'Eine Kiste. Darin: Schokolade in Goldpapier und ein Umschlag.', wirkung: { einmal: 'weltlauf-schatz', sats: 800, gib: { 'weltlauf-dublone': 3 }, sammle: { 'weltlauf-momente': 'weltlauf-m-schatz' }, effekt: { art: 'steigt', was: 'stern' }, ...SPASS, tagebuch: 'Den Piratenschatz gehoben. Die Kinder haben geguckt.' } } },
+      tun: { sagt: 'Eine Kiste. Darin: Schokolade in Goldpapier und ein Umschlag.', wirkung: { einmal: 'weltlauf-schatz', sats: 800, dauert: 10, gib: { 'weltlauf-dublone': 3 }, sammle: { 'weltlauf-momente': 'weltlauf-m-schatz' }, effekt: { art: 'steigt', was: 'stern' }, ...SPASS, tagebuch: 'Den Piratenschatz gehoben. Die Kinder haben geguckt.' } } },
     ...station(T.gala, 'Sektempfang', 'tisch-gala', [{ sagt: 'Der Sektempfang. Alle halten ein Glas und warten, dass jemand etwas sagt.', wahl: [
-      { text: 'Einen Trinkspruch ausbringen', wenn: { einmal: 'weltlauf-trinkspruch' }, zeige: 'immer', sperre: 'Ein Trinkspruch am Abend. Mehr hält keiner aus.', chance: { basis: 0.4, zustand: { angeheitert: 0.1, betrunken: -0.25, voll: -0.5, 'weltlauf-passend': 0.25 } }, wirkung: { einmal: 'weltlauf-trinkspruch' },
+      { text: 'Einen Trinkspruch ausbringen', wenn: { einmal: 'weltlauf-trinkspruch' }, dauert: 4, zeige: 'immer', sperre: 'Ein Trinkspruch am Abend. Mehr hält keiner aus.', chance: { basis: 0.4, zustand: { angeheitert: 0.1, betrunken: -0.25, voll: -0.5, 'weltlauf-passend': 0.25 } }, wirkung: { einmal: 'weltlauf-trinkspruch' },
         gut: { sagt: '„Auf das Buffet. Möge es nie enden.“ Alle heben das Glas.', wirkung: { ruf: { kraemer: 2, personal: 1 }, sammle: { 'weltlauf-momente': 'weltlauf-m-trinkspruch' }, effekt: { art: 'jubelt', r: 7 }, ton: TON.tusch, ...SPASS, tagebuch: 'Beim Galadinner einen Trinkspruch gehalten. Er kam an.' } },
         schlecht: { sagt: 'Du fängst mit „Ich mach es kurz“ an. Nach vier Minuten klatscht jemand dazwischen.', wirkung: { laune: -3, ruf: { kraemer: -1 } } } },
       { text: 'Nur anstoßen', wirkung: { laune: 2 } }] }]),
     ...station(T.neunziger, 'Karaoke', 'tisch-schlager', [{ sagt: 'Das Mikro ist frei. Auf der Liste stehen Lieder, die es nie gab.', wahl: [
-      ...[['„Kein Handtuch auf Liege drei“', 0.4], ['„Wind am Strand (Maxi-Version)“', 0.3]].map(([lied, basis]) => ({ text: `Singen: ${lied}`, wenn: { einmal: 'weltlauf-karaoke' }, zeige: 'immer', sperre: 'Du warst schon dran. Alle erinnern sich.',
+      ...[['„Kein Handtuch auf Liege drei“', 0.4], ['„Wind am Strand (Maxi-Version)“', 0.3]].map(([lied, basis]) => ({ text: `Singen: ${lied}`, wenn: { einmal: 'weltlauf-karaoke' }, dauert: 5, zeige: 'immer', sperre: 'Du warst schon dran. Alle erinnern sich.',
         chance: { basis, zustand: { angeheitert: 0.2, betrunken: 0.25, voll: -0.3 }, traegt: { sonnenbrille: 0.1 } }, wirkung: { einmal: 'weltlauf-karaoke', 'weltlauf-trubel': 12 },
         gut: { sagt: 'Der Refrain sitzt. Die Engländer singen mit, drei Töne daneben und sehr laut.', wirkung: { ruf: { englaender: 2 }, sammle: { 'weltlauf-momente': 'weltlauf-m-karaoke' }, effekt: [{ art: 'jubelt', r: 8 }, { art: 'steigt', was: 'note', n: 6 }], ...SPASS, tagebuch: 'Karaoke gesungen. Es gibt angeblich ein Video.' } },
         schlecht: { sagt: 'Die zweite Strophe kennst du nicht. Die Engländer singen dich nieder.', wirkung: { ruf: { englaender: -1 }, laune: -2 } } })),
@@ -226,15 +226,15 @@ export default {
     ...station(T.schlager, 'Start der Polonaise', 'deko-schlager', [{ sagt: 'Hier stellt sich die Polonaise auf. Der Erste weiß nicht, wohin. Das ist das Prinzip.', wahl: [{ text: 'Einreihen', tun: { aktivitaet: 'weltlauf-polonaise' } }, { text: 'Vom Rand winken', wirkung: { laune: 1 } }] }]),
     ...station(T.karibik, 'Limbo', 'limbo', [
       { sagt: 'Die Limbo-Stange. Im Moment auf Hüfthöhe. Das ist die Aufwärmrunde.', wahl: [
-        { text: 'Drunter durch', wenn: { einmal: 'weltlauf-limbo' }, zeige: 'immer', sperre: 'Einmal Limbo am Abend. Sagt der Rücken.', chance: { basis: 0.8, zustand: { angeheitert: 0.1, betrunken: -0.15, voll: -0.5 } }, wirkung: { einmal: 'weltlauf-limbo' },
+        { text: 'Drunter durch', wenn: { einmal: 'weltlauf-limbo' }, dauert: 5, zeige: 'immer', sperre: 'Einmal Limbo am Abend. Sagt der Rücken.', chance: { basis: 0.8, zustand: { angeheitert: 0.1, betrunken: -0.15, voll: -0.5 } }, wirkung: { einmal: 'weltlauf-limbo' },
           gut: { sagt: 'Durch. Die Stange geht runter.', weiter: 'limbo2' }, schlecht: { sagt: 'Die Stange fällt. In der Aufwärmrunde.', wirkung: { laune: -2 } } },
         { text: 'Nur zusehen' }] },
       { id: 'limbo2', nur: true, sagt: 'Jetzt liegt sie auf Brusthöhe eines Achtjährigen.', wahl: [
-        { text: 'Weiter', chance: { basis: 0.5, zustand: { angeheitert: 0.1, betrunken: -0.2, voll: -0.5, 'weltlauf-ausgeruht': 0.15 }, traegt: { 'weltlauf-karibik': 0.1 } },
+        { text: 'Weiter', dauert: 5, chance: { basis: 0.5, zustand: { angeheitert: 0.1, betrunken: -0.2, voll: -0.5, 'weltlauf-ausgeruht': 0.15 }, traegt: { 'weltlauf-karibik': 0.1 } },
           gut: { sagt: 'Durch! Die Engländer johlen.', weiter: 'limbo3', wirkung: { ruf: { englaender: 1 } } }, schlecht: { sagt: 'Knapp. Der Rücken sagt: bis hierhin und nicht weiter.', wirkung: { zustand: { 'weltlauf-ruecken': 180 }, flag: { 'weltlauf-h-ruecken': true }, ...SPASS } } },
         { text: 'Aufhören, solange es gut aussieht', wirkung: { laune: 3, ...SPASS } }] },
       { id: 'limbo3', nur: true, sagt: 'Kniehöhe. Rico grinst. Niemand hat das je geschafft, sagt er.', wahl: [
-        { text: 'Alles oder nichts', chance: { basis: 0.25, zustand: { angeheitert: 0.1, betrunken: -0.15, 'weltlauf-ausgeruht': 0.2 }, traegt: { 'weltlauf-karibik': 0.1 } },
+        { text: 'Alles oder nichts', dauert: 5, chance: { basis: 0.25, zustand: { angeheitert: 0.1, betrunken: -0.15, 'weltlauf-ausgeruht': 0.2 }, traegt: { 'weltlauf-karibik': 0.1 } },
           gut: { sagt: 'DURCH. Rico überreicht einen Pokal aus Plastik. Der Ruhm ist echt.', wirkung: { gib: { 'weltlauf-limbopokal': 1 }, sammle: { 'weltlauf-momente': 'weltlauf-m-limbo' }, flag: { 'weltlauf-h-limbo': true }, effekt: { art: 'jubelt', r: 9 }, ton: TON.tusch, ruf: { personal: 2, englaender: 2 }, 'weltlauf-stimmung': 15, ...SPASS, tagebuch: 'Limbo auf Kniehöhe geschafft. Es gibt Zeugen.' } },
           schlecht: { sagt: 'Es knackt. Es war nicht die Stange.', wirkung: { zustand: { 'weltlauf-ruecken': 240 }, flag: { 'weltlauf-h-ruecken': true }, ...SPASS } } },
         { text: 'Zweiter Platz reicht', wirkung: { laune: 4, ...SPASS } }] }]),

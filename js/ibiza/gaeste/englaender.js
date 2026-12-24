@@ -31,7 +31,7 @@ const WAHL = [
   ...[['pool-palace', 'gaeste-englische-reihe'], ['pool-white-island', 'gaeste-englische-reihe-wi']].map(([ort, akt]) => ({ text: 'Darf ich mich dazulegen?', wenn: { bei: ort, tut: LIEGT, ruf: { englaender: 3 } }, sagt: 'Go on then. Mind the sunburn, it’s contagious.', tun: { aktivitaet: akt } })),
   { text: 'Darf ich mich dazulegen?', wenn: { tut: LIEGT, nicht: { ruf: { englaender: 3 } } }, sagt: 'These are taken. Since six. There’s towels and everything.', wirkung: { laune: -1 } },
   { text: 'Haltet ihr mir morgen eine Liege frei?', wenn: { ...KUMPEL, nicht: { flag: 'gaeste-liege-deal' } }, sagt: 'Tomorrow. First row. Three beds, no towels. Don’t tell the Germans. Oh. Right.', wirkung: { flag: { 'gaeste-liege-deal': 'englaender' }, tagebuch: 'Die Engländer halten uns morgen drei Liegen frei. Sagen sie.' } },
-  { text: 'Was trinkt ihr da?', wenn: { ruf: { englaender: 3 }, einmal: 'gaeste-runde-heute' }, sagt: 'Lager. Here, have one. Then lager. Then, for a change, lager.', wirkung: { pegel: 12, laune: 3, einmal: 'gaeste-runde-heute', zaehle: 'gaeste-runde' } },
+  { text: 'Was trinkt ihr da?', wenn: { ruf: { englaender: 3 }, einmal: 'gaeste-runde-heute' }, sagt: 'Lager. Here, have one. Then lager. Then, for a change, lager.', wirkung: { pegel: 12, laune: 3, dauert: 10, einmal: 'gaeste-runde-heute', zaehle: 'gaeste-runde' } },
   { text: 'Woher kommt ihr?', sagt: ['Wolverhampton. It’s like this, but with rain. And without this.', 'Up north. Proper north. You wouldn’t last a winter.', 'Same place as the lads. We came on one bus. We’re leaving on one bus. Hopefully.'] },
 ];
 const VOR = [

@@ -118,7 +118,7 @@ const HTML = `
   </div>
 </div>
 <div class="q-stage">
-  <div class="q-bild"><div class="q-karte" aria-hidden="true"></div><canvas class="q-nass hidden"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv q-cv2 hidden"></canvas></div>
+  <div class="q-bild"><div class="q-karte" aria-hidden="true"></div><canvas class="q-nass hidden"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-cv"></canvas><div class="q-karte" aria-hidden="true"></div><canvas class="q-licht hidden" aria-hidden="true"></canvas><canvas class="q-himmel hidden" aria-hidden="true"></canvas><canvas class="q-cv q-cv2 hidden"></canvas></div>
   <div class="q-edge"></div>
   <div class="q-fx"></div>
   <div class="q-zoom"><button class="q-zin" aria-label="Näher ran">+</button><button class="q-zout" aria-label="Weiter weg">−</button><button class="q-mapbtn hidden">Karte</button><button class="q-spurbtn hidden" aria-label="Spur zum Ziel an oder aus">Spur</button><button class="q-doorbtn hidden">Türen</button><button class="q-wxbtn hidden">Regen</button></div>
@@ -422,8 +422,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // <<<
     let wx = w.x / TILE, wy = w.y / TILE;
     // ibiza:welt  Steht die ganze Gruppe auf der Liege oder vor der Theke, ist mit dem Tipp die Stelle gemeint, nicht ein Rüther (den wählt man unten)
-    if (hit?.kind === 'unit' && welt && sel.length === st.units.length && welt.tipp(wx, wy, 0.5) === true) return;
-    if (hit?.kind === 'unit' && welt) return welt.umschauen?.(); // ibiza:welt  Tipp auf die eigene Gruppe: Wer und was ist hier?
+    if (hit?.kind === 'unit' && welt) { if (!sel.includes(hit.ref.i)) return welt.waehleWer(hit.ref.i); if (welt.tipp(wx, wy, 0.5) !== true) welt.umschauen?.(); return; } // ibiza:welt  Tipp auf einen anderen Rüther: ab jetzt steuert man ihn. Tipp auf die eigene Gruppe: Wer und was ist hier?
     if (hit?.kind === 'unit') {
       const i = hit.ref.i;
       if (!isMine(i)) { lastTap = {}; return msg(`Das ist ${whose(coop.partner.name)} Rüther.`); }
@@ -1115,7 +1114,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       // ---------- v18 §6 ----------
       case 'use': {
         const D = st.legend[e.ch] || {}, at = { x: e.x, y: e.y - (D.tall ? 1.5 : 1.1) };
-        if (D.enter && onPortal) { sfx.play('tap'); onPortal(D.enter, { x: Math.floor(e.x), y: Math.floor(e.y) }, D.name); break; } // v21: Tür der Ibiza-Vorschau
+        if (D.enter && onPortal) { sfx.play('tap'); onPortal(D.enter, { x: Math.floor(e.x), y: Math.floor(e.y) }, D.name, e.unit); break; } // v21: Tür der Ibiza-Vorschau
         if (e.content === 'trap') { text(at, e.text, RED, 15, 1800); text({ u: e.unit }, 'hängt fest', RED, 13, 1600); sfx.play('warn'); haptic(40); break; }
         if (e.content === 'empty') { text(at, e.text, PAPER, 13, 1300); sfx.play('tap'); break; }
         if (e.text) text(at, e.text, GOLD, 15, 1600);
@@ -1562,7 +1561,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   function camera() {
     if (follow && sel.length) {
-      const q = welt?.blick?.() || blickpunkt(sel.map(i => ({ ...pos(st.units[i]), traegt: traegtLast(st, st.units[i]) })), vw / 2 / zoom / TILE, vh / 2 / zoom / TILE), k = 1 - Math.exp(-frameDt / 160); // ibiza:missionen: folgt der schweren Last bzw. der größten Gruppe; in einer Vorstellung schaut die Welt mit zur Bühne (blick)
+      const q = welt?.blick?.() || blickpunkt((welt ? sel.slice(0, 1) : sel).map(i => ({ ...pos(st.units[i]), traegt: traegtLast(st, st.units[i]) })), vw / 2 / zoom / TILE, vh / 2 / zoom / TILE), k = 1 - Math.exp(-frameDt / 160); // ibiza:missionen: folgt der schweren Last bzw. der größten Gruppe; in einer Vorstellung schaut die Welt mit zur Bühne (blick)
       if (welt && Math.hypot(q.x * TILE - cam.x, q.y * TILE - cam.y) > 25 * TILE) cam = { x: q.x * TILE, y: q.y * TILE }; // ibiza:welt  Taxi, Bus: gleich dort, statt quer über die Insel zu rasen
       cam.x += (q.x * TILE - cam.x) * k; cam.y += (q.y * TILE - cam.y) * k;
     }
@@ -1607,6 +1606,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   function draw() {
     camera();
+    welt?.licht?.(vw, vh, rt); // ibiza:welt  Tag und Nacht (js/ibiza/licht.js): eigene Ebene zwischen Kronen und Beschriftung
     labels = [];
     if (zoom >= 0.45) for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau), weit weg überlappen sie
     g = gUnten;
@@ -1639,7 +1639,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (st.mission.life) drawLife(view);
       const T = g.getTransform(); g = gOben; // was ab hier kommt, liegt über den Kronen (Bildebene dazwischen)
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv2.width, cv2.height); g.setTransform(T); g.imageSmoothingEnabled = false;
-      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 + 0.28 * (welt.lichtJetzt?.().dunkel || 0) : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
     flutOben(g, st, upos, rt, TILE, label, view); // ibiza:missionen
     regie('oben');
@@ -1651,7 +1651,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       wxQ = r.q;
       if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
     }
-    welt?.schirm(g, vw, vh); // ibiza:welt  Tageslicht
+    welt?.schirm(g, vw, vh); // ibiza:welt  Blitz und Blende
     regie('schirm'); /* ibiza:missionen: unter den Sprechblasen */ drawScreen();
     placeMenu(); placeTut();
   }
@@ -2715,8 +2715,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
     decke: (x0, y0, x1, y1) => { labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
     sagt: (i, t, ms) => say({ u: i }, t, ms),
+    lichtEl: { licht: $('.q-licht'), himmel: $('.q-himmel') }, get cam() { return cam; }, get zoom() { return zoom; }, wolken: () => (wx ? clamp(wx.dark) : 0),
     fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),
-    geh: (x, y) => { for (const i of (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
+    waehle: ids => select(ids), // wen man steuert, sagt die Welt (Trupps)
+    geh: (x, y, ids = null) => { for (const i of ids || (actors().length ? actors() : upUnits())) send({ type: 'move', unit: i, to: { x, y } }); } };
   // <<<
   async function start({ mission, setup, variant, team, fighters, loadouts, rng = Math.random, tutorial, coop: co, festive: fest = false, speedMult = 1, intro = true, locked = null, tipps = null } = {}) {
     stop();
@@ -2793,6 +2795,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     pad = st.pads.length ? { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: (Math.min(...ys) + Math.max(...ys) + 1) / 2, y0: Math.min(...ys), y1: Math.max(...ys) + 1 } : null;
     wxFrame(true); // Wetter und Pegel dieser Karte: Die Regel der Statisten rechnete sonst mit dem Wasser der vorigen
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
+    if (!welt) for (const s of ['.q-licht', '.q-himmel']) $(s).classList.add('hidden'); // die Nacht bleibt auf der Insel
     if (welt) { sel = st.units.map(u => u.i); cam = { x: me.x * TILE, y: me.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
     if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
       const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;

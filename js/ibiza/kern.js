@@ -344,6 +344,7 @@ const WIRKER = {
   sprich: (v, k) => k.meld.push({ art: 'auftrag', was: 'sprich', v }),                                         // einer aus der Gruppe sagt etwas: { wer: 'hildegard', sagt: 'Text' }
   reise: (v, k) => k.meld.push({ art: 'auftrag', was: 'reise', v }),                                           // die Gruppe macht sich auf den Weg: '<ort>' oder { ort, art: 'zug' }
   warte: (v, k) => k.meld.push({ art: 'auftrag', was: 'warte', v }),                                           // Zeit vergehen lassen: Minuten oder { bis: 'HH:MM' }
+  dauert: (v, k) => k.meld.push({ art: 'auftrag', was: 'dauert', v }),                                         // so viele Urlaubsminuten hat das gedauert: Die Uhr läuft sie im Zeitraffer ab, ohne eigenes Blatt (Spiel, Behandlung, Essen)
   wenn: () => {}, // { wenn, wirkung }-Listen laufen über wirke unten
 };
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);
@@ -528,6 +529,7 @@ export function waehle(n, i, k) {
   let z = o, gut = null;
   if (o.chance != null) { gut = k.rng() < chance(o.chance, k); z = { ...(gut ? o.gut : o.schlecht) }; wirke(o.wirkung, k); }
   wirke(z.wirkung, k);
+  if (o.dauert) wirke({ dauert: o.dauert }, k);
   const sagt = wort(z.sagt, k, 50 + i), ziel = z.weiter ? rede(n.quelle, k, z.weiter) : null;
   return { ok: true, gut, sagt, weiter: ziel, tun: z.tun || null };
 }
@@ -578,7 +580,18 @@ export function serviere(id, pid, k) {
   wirke({ zaehle: [`karte:${id}`, K.art ? `art:${K.art}` : 'bestellt'] }, k);
   if (K.sammlung && !p.ohneEintrag) sammle(k.s, K.sammlung, p.id, k);
   else schreibe(k.s, k.l, p.tagebuch || `${p.name} (${K.name}).`);
+  wirke({ dauert: verzehr(id, pid) }, k);
   return { ok: true, sagt: wort(p.sagt, k) };
+}
+// Urlaubsminuten, bis Teller oder Glas leer sind. dauert am Posten oder an der Karte geht vor; sonst zählt, wie satt es macht. Am Buffet wird nur geholt (gegessen wird am Tisch, das ist eine Aktivität)
+const TRINKT = ['pegel', 'kater', 'gastro-koffein', 'gastro-zucker', 'gastro-saeure'];
+export function verzehr(id, pid) {
+  const K = REG.karten.get(id), p = K?.posten.find(x => x.id === pid);
+  if (!p) return 0;
+  if ((p.dauert ?? K.dauert) != null) return p.dauert ?? K.dauert;
+  if (K.art === 'buffet') return 2;
+  const l = arr(p.wirkung).map(w => (plain(w?.wirkung) ? w.wirkung : w)).filter(plain), satt = Math.max(0, ...l.map(w => +w.satt || 0));
+  return satt >= 25 ? 30 : satt >= 12 ? 20 : satt >= 5 ? 12 : l.some(w => TRINKT.some(g => w[g])) ? 10 : 3;
 }
 // Trinkgeld: Sats gegen Ruf im Kreis der Karte (100 Sats = 1 Punkt, höchstens 5 je Gabe)
 export function trinkgeld(id, sats, k) {
@@ -593,7 +606,7 @@ export function trinkgeld(id, sats, k) {
 // Vier Formen statt eigener Minispiele. Auswahl mit Würfel (mitmachen, Bingo, Bogenschießen) ist ein Gespräch mit chance.
 //  dauer:    { …, bis: '<ereignis>', tempo: 5, ab: 20, szenen: [{ nummer: '<augenblick>', wenn, figur, rede }] } = eine Vorstellung: dauert, bis das Ereignis vorbei ist,
 //            die eigene Uhr läuft tempo-mal so schnell, zu jedem Augenblick öffnet sich seine Szene; gesehen (ende) ist sie ab so vielen Urlaubsminuten
-//  dauer:    { form: 'dauer', name, text, min: Urlaubsminuten Wirkung, sek: echte Dauer, ort, wirkt: { erholung: 60 } je Stunde, ende, abbruch, haltung }
+//  dauer:    { form: 'dauer', name, text, min: Urlaubsminuten, sek: so viele echte Sekunden läuft die Uhr dafür im Zeitraffer, ort, wirkt: { erholung: 60 } je Stunde, ende, abbruch, haltung }
 //  anstehen: { form: 'anstehen', name, ort, min: Grundzeit, ruf, dran: tun, vor: { chance, gut, schlecht } }
 //  weg:      { form: 'weg', name, text, start: Wirkung, ziel: Ort, waechter: ['personal'], r: 3.5, sek, erwischt, geschafft, abbruch }
 //  platz:    { form: 'platz', name, ort, platz: 'liege', kostet: { handtuch: 1 }, min: 240, teilen: 'ibiza-…' (Online-Art), frei: Wirkung, besetzt: 'Text' }
@@ -605,8 +618,9 @@ export function starte(id, k, x = {}) {
   if (!kannZahlen(A.kostet, k) && A.form !== 'platz') return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   if (A.form !== 'platz') zahle(A.kostet, k);
   k.f = { id: `akt:${id}` };
-  if (A.form === 'dauer' && A.bis) return { ok: true, lauf: { id, form: 'dauer', bis: A.bis, rest: 1, min: 0, ms: k.l.ms, t: 0, gesehen: [] } };
-  if (A.form === 'dauer') return { ok: true, lauf: { id, form: 'dauer', rest: A.min ?? 10, sek: A.sek ?? clamp((A.min ?? 10) * 1.2, 4, 40), t: 0 } };
+  const ort = A.ort, merke = A.merke?.(k); // eine Aktivität ohne festen Ort (Liegen) gilt, wo sie begonnen hat: Zwei können zugleich auf zwei Liegen liegen
+  if (A.form === 'dauer' && A.bis) return { ok: true, lauf: { id, ort, form: 'dauer', bis: A.bis, rest: 1, min: 0, ms: k.l.ms, t: 0, gesehen: [] } };
+  if (A.form === 'dauer') return { ok: true, lauf: { id, ort, merke, form: 'dauer', rest: A.min ?? 10, ms: k.l.ms, los: [], f: clamp((A.min ?? 10) * MIN_MS / 1000 / (A.sek ?? clamp((A.min ?? 10) * 1.2, 4, 40)), 1, 90), t: 0 } }; // f: So viel schneller läuft die Uhr, solange man zusieht
   // anstehen: mit schlange stellt sich die Gruppe wirklich hinten an (welt.js meldet über k.schlange, wie viele noch vor ihr stehen)
   if (A.form === 'anstehen') return { ok: true, lauf: { id, form: 'anstehen', ms: warteMs({ warte: A.min ?? 3, ruf: A.ruf, ort: A.ort }, k), t: 0, schlange: REG.schlangen.has(A.schlange) ? A.schlange : null, vorne: null, von: null } };
   if (A.form === 'weg') { wirke(A.start, k); return { ok: true, lauf: { id, form: 'weg', t: 0, sek: A.sek ?? 0 } }; }
@@ -616,21 +630,22 @@ export function starte(id, k, x = {}) {
 // dtMs echte ms vergehen → { fertig: 'ende' | 'erwischt' | 'geschafft' | 'dran' | 'zeit' | 'weg', tun }. k.nahe(tags, r) → Figur | null
 export function aktTakt(lauf, k, dtMs) {
   const A = REG.aktivitaeten.get(lauf.id);
-  k.f = { id: `akt:${lauf.id}` };
+  k.f = { id: `akt:${lauf.id}`, merke: lauf.merke };
   lauf.t += dtMs;
   if (lauf.form === 'dauer') {
-    if (A.ort && !inOrt(A.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
+    if (lauf.ort && !inOrt(lauf.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
+    const min = clamp((k.l.ms - lauf.ms) / MIN_MS, 0, lauf.bis ? 60 : lauf.rest); lauf.ms = k.l.ms; // gemessen an der Uhr der Welt: Eine Stunde Schlaf ist eine Stunde
     if (lauf.bis) {
-      const min = clamp((k.l.ms - lauf.ms) / MIN_MS, 0, 60); lauf.ms = k.l.ms; lauf.min += min;
+      lauf.min += min;
       for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
       if (!k.l.ereignisse.includes(lauf.bis)) { const sah = schauEnde(lauf, k); return { fertig: 'ende', sagt: sah ? A.fertig || '' : '' }; }
       if (!gilt(A.wenn, k)) { schauEnde(lauf, k); return { fertig: 'weg', sagt: A.umzug || '' }; } // Regen mitten in der Vorstellung
       return { fertig: null };
     }
-    const teil = Math.min(lauf.rest, (A.min ?? 10) * dtMs / (lauf.sek * 1000)); // die gefühlte Zeit läuft schneller als die Welt
-    for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * teil / 60, k);
-    lauf.rest -= teil;
-    if (lauf.rest <= 1e-6) { wirke(A.ende, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
+    for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
+    lauf.rest -= min;
+    for (const e of k.l.ereignisse) if (!lauf.los.includes(e)) lauf.los.push(e);
+    if (lauf.rest <= 1e-6) { if (A.im === 'wasser') aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), k); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
   } else if (lauf.form === 'anstehen') {
     if (A.ort && !inOrt(A.ort, k)) return { fertig: 'weg' };
     const q = lauf.schlange && k.schlange?.(lauf.schlange);

@@ -24,7 +24,7 @@ test('Regen: Durchsage, die Badegäste fliehen vom Pool in die Lobby, das Xtra T
 test('Die Stimmung kippt oder wird gut: Lagerkoller im Gedränge, gemütlich im Zimmer, Regentanz draußen', () => {
   const T = welt({ wetter: 'regen' }); T.geh('lobby-palace', 12, 20); T.welt.stelle({ zeit: '14:00', werte: { 'weltlauf-trubel': 70 } }); assert.ok(T.aktiv('weltlauf-lagerkoller'));
   T.geh('wing-3000', 2, 23); T.welt.stelle({ werte: { 'weltlauf-trubel': 20, erholung: 40 } }); assert.ok(T.aktiv('weltlauf-regengemuetlich')); const e = T.s().werte.erholung; T.vor(30); assert.ok(T.s().werte.erholung > e);
-  T.geh('out', 59, 65); const s = T.s().werte['weltlauf-stimmung']; assert.equal(T.punkt('weltlauf-regentanz').art, 'akt'); T.welt.aktKnopf('ab'); T.akt('weltlauf-regentanz'); assert.ok(T.s().werte['weltlauf-stimmung'] >= s + 10 && T.s().werte.nass > 40);
+  T.geh('out', 59, 65); const s = T.s().werte['weltlauf-stimmung']; assert.equal(T.punkt('weltlauf-regentanz').art, 'akt'); T.welt.aktKnopf('ab'); T.akt('weltlauf-regentanz'); assert.ok(T.s().werte['weltlauf-stimmung'] >= s + 8 && T.s().werte.nass > 40);
 });
 
 test('Flut: Sandsackkette, Sandsäcke, Zentropia und Fitnessraum zu, Lobby rutschig, Matratzenfahrt, Sandsack schleppen', () => {

@@ -124,7 +124,8 @@ Welcher Baustein für welchen Punkt (als Einstieg, nicht als Grenze):
 - `js/ibiza/figuren.js`: Tagesabläufe, Türnetz, Wege, Plätze, Schlangen, Hingelegtes, Ausweichen, Zeichnen (auch der Ding-Formen).
 - `js/ibiza/basis.js`: Grundpaket (Größen, Zustände, Umwelt, Nacht, drei Dinge, das eigene Zimmer, Licht der Räume).
 - `js/ibiza/welt.js`: Laufzeit; hängt als Weltebene in der Quest-Ansicht (`js/quest/view.js`, Blöcke `ibiza:welt`): Blätter, Effekte,
-  Sprechblasen, Haltung der Gruppe, Fahrzeuge, Wachen, dichte Bereiche, Bildschirme, Geräuschkulisse, Tageslicht.
+  Sprechblasen, Trupps (wer steuert wen), Haltung der Figuren, Fahrzeuge, Wachen, dichte Bereiche, Bildschirme, Geräuschkulisse.
+- `js/ibiza/licht.js`: Tag und Nacht (Lichtkarte, leuchtende Punkte, Himmelsstreifen), alles aus der Urlaubsminute gerechnet.
 - `js/ibiza/ui.js` + `css/ibiza/kern.css`: Oberfläche (Uhr, Zustände, Tasche, Tagebuch, Sammlungen, Gespräch, Karte, Aktivität, Platz,
   Fahrzeug, Mission, Test).
 - `js/ibiza/index.js`: hängt Grundpaket und Pakete ein (`installiere`), meldet das Ortsverzeichnis und die Online-Arten an, trägt
@@ -152,13 +153,18 @@ auf Dateien im eigenen Ordner auf und setzen sie in `index.js` zusammen.
 
 ## Entscheidungen des Rahmens
 
-**Wen man steuert (5).** Wie in der Vorschau: die Reisegruppe, also das aufgestellte Team (bis zu drei Rüther), Tippen = hinlaufen.
-Urlaubszustand, Tasche, Kleidung, Bändchen, Ruf, Gedächtnis und Sammlungen hängen am Spieler (`save.ibiza`), nicht am Exemplar und
-nicht am einzelnen Rüther: Die Gruppe isst, trinkt und bräunt gemeinsam. Kleidung und Sonnenbrand sieht man an allen eigenen
-Figuren, das Bändchen als Marke am Rahmen. „Wo der Spieler ist“ = die erste ausgewählte Figur. Die Rüthers, die in der Anlage wohnen
-(Paket `familie`), sind eigene Figuren mit Tagesablauf; dass man einen Christian führt und ein Christian im Xtra Time steht, ist die
-Logik des Spiels (man fängt Exemplare). Wer mitreist, steht in Bedingungen als `team: 'viktor'`: So reagiert die Welt auf die Gruppe
-(Viktor muss duschen, Christian rechnet um), und die eigenen Rüther kommentieren den Zustand (`sprueche`).
+**Wen man steuert (5).** Das aufgestellte Team (bis zu drei Rüther), jeden für sich oder alle zusammen. Die Gesichter am rechten Rand
+wählen: Ein Tipp auf jemanden, der mit anderen zusammensteht, trennt ihn von ihnen; tut sein Trupp gerade etwas (liegen, bestellen, anstehen, laufen),
+wechselt man erst nur dorthin, ein zweiter Tipp trennt. „Alle“ holt die Gruppe zusammen. Ein **Trupp** sind die Rüther, die dasselbe tun:
+Ziel, Aktivität, Haltung, Bestellung, Blatt, Weg und Ort hat jeder Trupp für sich, die übrigen rechnen im Hintergrund weiter (`mit(T, fn)` in `welt.js`,
+ohne Oberfläche; Meldungen beginnen dann mit dem Namen). Uhr, Karte, Urlaubszustand, Tasche, Kleidung, Bändchen, Ruf, Gedächtnis und
+Sammlungen gibt es einmal, sie hängen am Spieler (`save.ibiza`). Nur zusammen gehen: eine andere Karte, Fahrzeuge, Missionen, Schlafen. Haben die anderen nichts
+vor, kommen sie einfach mit, sonst fragt ein Blatt (`alleMit`). Wer im Hintergrund an einer Tür ankommt, wartet dort (Ausrufezeichen am Gesicht).
+In einer Schlange steht immer nur ein Trupp. Für Pakete: `k.team` = wer gerade handelt, `k.alle` = das ganze Team; in `on.minute` gelten alle Orte, an
+denen jemand steht. Eine Aktivität, deren Ort erst beim Start feststeht, merkt ihn sich im Lauf (`merke: k => …`, im Ende als `k.f.merke`).
+Die Rüthers, die in der Anlage wohnen (Paket `familie`), sind eigene Figuren mit Tagesablauf; dass man einen Christian führt und ein Christian im Xtra
+Time steht, ist die Logik des Spiels (man fängt Exemplare). Wer mitreist, steht in Bedingungen als `team: 'viktor'`: So reagiert die Welt
+auf die Gruppe (Viktor muss duschen, Christian rechnet um), und die eigenen Rüther kommentieren den Zustand (`sprueche`).
 
 **Urlaubszeit statt echter Uhr (8).** Ein Urlaubstag läuft von 05:30 bis 00:30 und dauert 95 echte Minuten: eine Urlaubsstunde = 5
 Minuten, eine Urlaubsminute = 5 Sekunden; die Nacht dazwischen gibt es nicht. Mit der echten Uhr sähe jemand, der immer mittags
@@ -311,8 +317,9 @@ Faktoren der Größe (`plus`), der getragenen Sachen (`schutz`) und der Zuständ
 | `zaehle`, `einmal`, `nie` | `'dosenbier'`, `'liegen-brot'` | Zähler (insgesamt und heute), Merker für heute bzw. für immer |
 | `zufall` | `[{ p: 0.3, wirkung: { … } }]` | Würfel (der Rest: nichts) |
 | `effekt`, `ton` | `{ art: 'fliegt', ort: 'xtra-time', was: 'krug' }`, `'alarm'` | Effekt im Bild, Ton (Baustein 14) |
-| `versetze` | `{ ort: '@zimmer', platz: 'balkon' }`, `'lobby-palace.rezeption'`, `{ karte: 'out', at: [77, 57] }` | die Gruppe steht woanders, auch auf einer anderen Karte (Aufzug, Rauswurf, Taxi) |
-| `schlafe` | `true`, `'07:00'` | der Urlaubstag endet jetzt, weiter am nächsten Morgen (05:30 oder die genannte Zeit) |
+| `versetze` | `{ ort: '@zimmer', platz: 'balkon' }`, `'lobby-palace.rezeption'`, `{ karte: 'out', at: [77, 57] }` | die Gruppe steht woanders, auch auf einer anderen Karte (Aufzug, Rauswurf, Taxi). `aus: '<ort>'`: nur wer dort steht |
+| `dauert` | `25` | so viele Urlaubsminuten laufen im Zeitraffer ab (Billardpartie, Massage im Gespräch, Reden an der Rezeption); siehe „Zeit vergeht“ in (9) |
+| `schlafe` | `true`, `'07:00'`, `{ um, vorher }` | der Urlaubstag endet jetzt, weiter am nächsten Morgen (05:30 oder die genannte Zeit); `vorher` = Wirkung, die erst gilt, wenn alle mitkommen |
 | `komm` | `['kellner']` | die nächste Figur mit einem dieser Tags kommt zur Gruppe (und geht nach einer Weile zurück) |
 
 Eine Liste `[{ wenn, wirkung }, …]` wendet jede Wirkung an, deren Bedingung gilt. Eine Funktion `k => …` ist der Notbehelf.
@@ -561,7 +568,7 @@ listet alles für den Tag; gesperrte Ereignisse stehen nicht in `lage.ereignisse
 ```js
 aktivitaeten: {
   'zimmer-sauna': { form: 'dauer', name: 'Sauna', text: 'Schwitzen.', ort: 'spa.sauna', platz: 'sitz', min: 30, sek: 6, wirkt: { erholung: 40 }, wenn: { … }, sperre: '…',
-    ende: { zustand: { 'zimmer-sauna': 120 }, tagebuch: '…' }, abbruch: { laune: -1 } },          // min = Urlaubsminuten Wirkung, sek = echte Dauer
+    ende: { zustand: { 'zimmer-sauna': 120 }, tagebuch: '…' }, abbruch: { laune: -1 } },          // min = Urlaubsminuten auf der Uhr, sek = echte Sekunden im Zeitraffer
   'zimmer-schwimmen': { form: 'dauer', name: 'Schwimmen', ort: 'pool-palace', im: 'wasser', min: 20, sek: 5, wirkt: { erholung: 20, nass: 200 }, ende: { effekt: { art: 'spritzt', gruppe: true } } },
   'gastro-anstehen': { form: 'anstehen', name: 'Anstehen', ort: 'la-sal-terrasse', schlange: 'gastro-la-sal', ruf: 'personal', dran: { karte: 'gastro-la-sal' },
     vor: { plaetze: 2, chance: { basis: 0.2 }, gut: { sagt: '…' }, schlecht: { sagt: 'Ey!', wirkung: { ruf: { personal: -2 } } } } },   // Vordrängeln
@@ -573,6 +580,13 @@ aktivitaeten: {
   'liegen-sonnen': { form: 'dauer', name: 'Sonnen', knopf: 'Hinlegen', ort: 'pool-palace', haltung: 'liegt', min: 60, sek: 6, wirkt: { erholung: 30, sonne: 20 } },
 },
 ```
+- **Zeit vergeht.** Alles, was man tut, kostet seine echte Urlaubszeit auf der gemeinsamen Uhr. Eine `dauer`-Aktivität misst an der Weltuhr: Wer zusieht
+  (ihr Blatt ist offen), erlebt sie im Zeitraffer in `sek` Sekunden, die Uhr oben wird golden; im Hintergrund (anderer Trupp) dauert sie ihre `min`
+  in normaler Zeit und profitiert von jedem Zeitraffer. Was im Gespräch, am Punkt oder mit einem Ding passiert, bekommt `dauert: <Minuten>` (an der
+  Gesprächsoption, egal wie der Würfel fällt, oder in einer Wirkung). Essen und Trinken rechnet `verzehr` in `kern.js` aus der Wirkung: Hauptgang 30,
+  Teller 20, Kleinigkeit 12, Getränk 10, Kauf 3, vom Buffet holen 2; `dauert` am Posten oder an der Karte geht vor. Nie `dauert` an etwas, das selbst eine
+  Aktivität startet. Der Zeitraffer hält kurz vor Tagesende. Was während einer Aktivität los war (Aufguss), gilt an ihrem Ende als `ereignis`.
+  Dieselbe Aktivität macht immer nur ein Trupp, außer sie merkt sich ihren Platz (`merke`). Test: `test/ibiza-welt/dauer.test.mjs`.
 - **`dauer`:** bleiben, bis der Balken voll ist (weggehen bricht ab). Die Gruppe ist dabei zu sehen (Baustein 20): `platz` setzt sie
   auf die freien Plätze dieser Art neben der Stelle, `im: 'wasser'` ins Becken, `haltung` (`sitzt`, `liegt`, `schwimmt`, `steht`)
   überschreibt. `ort` darf `'@zimmer'` sein. `kostet` wird beim Start genommen.
@@ -757,13 +771,19 @@ synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Kl
   echte Gesicht bleibt, dazu Körper bzw. Wasser; liegend ist es gedreht. Danach steht sie wieder, wo sie herkam.
 - **Anstehen:** in der Schlange an ihrem Platz (Baustein 15). **Fahren:** im Fahrzeug (16). **Tragen:** Kleidungsplatz `hand` (Teller,
   Koffer; Baustein 6) und `traegt` an der Aktivität `weg` (9).
-- **Zu dritt:** Jede Figur der Gruppe bekommt ihren eigenen Platz; reichen die Plätze nicht, rücken die übrigen daneben.
+- **Zu dritt:** Jede Figur der Gruppe bekommt ihren eigenen Platz; reichen die Plätze nicht, rücken die übrigen daneben. `pose.wer` hält fest, wer
+  welchen Platz hat: Steht einer auf und geht allein, bleiben die anderen liegen. Zwei Trupps nehmen nie denselben Platz.
 
 ### (21) Tageslicht, Himmel, Zimmer
 
-- **Tageslicht** liegt als Schleier über dem Bild (morgens warm, abends golden, nachts blau): draußen voll, innen je Raum
-  `orte: { '<raum>': { licht: 0..1 } }` (Vorgabe 0,45; Grundpaket: Lobby und Fitnessraum 0,6, Zentropia 0,3, Kongress 0,2,
-  Personalbereich 0). `frei: true` = unter freiem Himmel (das Dach der Lobby): volles Licht, Regen im Bild, `draussen` gilt.
+- **Tag und Nacht (`licht.js`):** Sonnenaufgang 06:20 aus dem Meer, Untergang 20:12 hinter den Hügeln am Salzsee. Drei Schichten: eine Lichtkarte
+  (ein Punkt je 8 Bildschirmpixel, `mix-blend-mode: multiply`; tagsüber aus), die hellen Punkte über den Kronen (Laternen, Lichterketten, Lichtstraße auf
+  dem Meer) und ein Himmelsstreifen am oberen Rand mit Sonne, Mond, Sternen und Wolken, solange die Sonne auf- oder untergeht und in der Nacht.
+  Laternen, Terrassen, Bühne, Wandlampen und Schwimmbecken leuchten; die Stellen leiten sich aus Ortsverzeichnis und Feldraster ab. Regen macht alles
+  trüb, `ohneStrom: true` an einem Ereignis löscht die Lampen, `schnuppen: true` lässt Sternschnuppen fallen.
+  Innen je Raum `orte: { '<raum>': { licht: 0..1 } }` (Vorgabe 0,45; Grundpaket: Lobby und Fitnessraum 0,6, Zentropia 0,3, Kongress 0,2,
+  Personalbereich 0): so viel Himmel fällt herein, abends brennen warme Lampen. `frei: true` = unter freiem Himmel (das Dach der Lobby): Licht wie
+  draußen, Regen im Bild, `draussen` gilt.
 - **Zimmer:** Jedes Zimmer ist ein Bereich seines Flügels mit eigener Tür (`kind: 'zimmer'`). Zugangsregeln mit `dicht: true` halten
   die Gruppe draußen (Beispiel in Baustein 3). Das eigene Zimmer steht im Merker `zimmer` (`'@zimmer'`), die Zimmerkarte ist das
   Grundding `zimmerkarte`. Zuhause wird es durch Inhalte: Punkte mit `ort: '@zimmer'` (Bett mit `schlafe`, Minibar als Karte, Safe als

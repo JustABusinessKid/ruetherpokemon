@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
-import { uhr, lage, stelle, setWetter, wetter, ereignisZeit, ereignisZeiten, ereignisseAm, tagBeginn, tageslicht, PHASEN, TAG_MS, NACHFLUT_MS } from '../../js/ibiza/uhr.js';
+import { uhr, lage, stelle, setWetter, wetter, ereignisZeit, ereignisZeiten, ereignisseAm, tagBeginn, PHASEN, TAG_MS, NACHFLUT_MS } from '../../js/ibiza/uhr.js';
 import { showers, rainDay } from '../../js/quest/ibiza-weather.js';
 import { nurProbe } from './probe/allein.mjs';
 
@@ -85,6 +85,4 @@ test('Wetter: schließt an das vorhandene Unwetter an, danach gilt „nach der F
   assert.ok(nach.nachflut && nach.klar && !nach.schoen && nach.nass && nach.nach > 0.9, 'nach der Flut: klar, aber nicht schön');
   assert.ok(!spaeter.nachflut || showers(s.tag).length > 1, 'danach wieder schön');
   setWetter('nachflut'); assert.equal(wetter().key, 'n'); setWetter('schoen');
-  for (const m of [330, 600, 1100, 1300, 1469]) { const l = tageslicht(m); assert.ok(l.every(Number.isFinite) && l[3] >= 0 && l[3] <= 0.5); }
-  assert.equal(tageslicht(700)[3], 0, 'mittags kein Schleier');
 });

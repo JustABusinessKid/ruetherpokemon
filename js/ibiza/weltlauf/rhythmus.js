@@ -172,7 +172,7 @@ export default {
       nah: [{ wenn: { zeit: ['05:30', '07:00'] }, r: 3, sagt: ['Früh dran. Wie die Schnecken.', 'Vorsicht, die Sprinkler drehen gleich.'], einmal: 'tag' }, { wenn: { wetter: 'nachflut' }, r: 3, sagt: 'Gegossen hat heute ein anderer.', einmal: 'tag' }],
       rede: [{ sagt: ['Die Sprinkler laufen bis sieben. Wer drunter durchläuft, ist selbst schuld.', 'Der Rasen hier trinkt mehr als die Engländer.'], wahl: [
         { text: 'Wird es heute regnen?', sagt: k => `Mein Knie sagt: ${wetterbericht(k).replace('Wetter: ', '')}` },
-        { text: 'Kann ich helfen?', wenn: { einmal: 'weltlauf-giessen' }, zeige: 'immer', sperre: 'Für heute ist gegossen.', sagt: 'Hier, der Schlauch. Nicht auf die Gäste. Meistens nicht.', wirkung: { erholung: -3, nass: 15, ruf: { personal: 1 }, 'weltlauf-stimmung': 3, einmal: 'weltlauf-giessen', merke: { half: '+1' } } },
+        { text: 'Kann ich helfen?', wenn: { einmal: 'weltlauf-giessen' }, zeige: 'immer', sperre: 'Für heute ist gegossen.', sagt: 'Hier, der Schlauch. Nicht auf die Gäste. Meistens nicht.', wirkung: { erholung: -3, nass: 15, ruf: { personal: 1 }, 'weltlauf-stimmung': 3, einmal: 'weltlauf-giessen', merke: { half: '+1' }, dauert: 10 } },
         { text: 'Schönen Tag.' }] }] },
     { id: 'weltlauf-nachtwache', name: 'Nachtwächter', zeigName: true, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'schluessel' },
       tag: [{ von: '05:30', weg: true }, { von: '22:00', runde: ['pool-palace', 'platz-lobby-west', 'pool-ovalada', 'vorfahrt-palace'], takt: 20, tut: 'dreht seine Runde' }],
@@ -198,8 +198,8 @@ export default {
 
   karten: {
     'weltlauf-nachtkueche': { name: 'Mitternachtssuppe', text: 'Ab elf steht in der Kaffee-Ecke ein Topf. Niemand weiß, wer ihn hinstellt.', ai: true, warte: 1, art: 'essen', posten: [
-      { id: 'weltlauf-suppe', name: 'Gulaschsuppe', text: 'Um Mitternacht die klügste Entscheidung des Tages.', wirkung: { satt: 30, pegel: -8, flag: { 'weltlauf-h-suppe': true } }, sagt: 'Heiß. Richtig.' },
-      { id: 'weltlauf-kaesebrot', name: 'Käsebrot', text: 'Hält bis zum Frühstück. Knapp.', wirkung: { satt: 18, laune: 2 } },
+      { id: 'weltlauf-suppe', name: 'Gulaschsuppe', text: 'Um Mitternacht die klügste Entscheidung des Tages.', dauert: 15, wirkung: { satt: 30, pegel: -8, flag: { 'weltlauf-h-suppe': true } }, sagt: 'Heiß. Richtig.' },
+      { id: 'weltlauf-kaesebrot', name: 'Käsebrot', text: 'Hält bis zum Frühstück. Knapp.', dauert: 10, wirkung: { satt: 18, laune: 2 } },
       { id: 'weltlauf-wasser', name: 'Großes Wasser', text: 'Niemand bestellt es. Alle sollten.', wirkung: { pegel: -12, flag: { 'weltlauf-h-wasser': true } }, sagt: 'Vernünftig. Ausnahmsweise.' }] },
   },
 
@@ -225,11 +225,11 @@ export default {
     // Aushang mit dem Tagesprogramm (alle geplanten Ereignisse aller Pakete), dazu Postkarten gegen Heimweh
     ...[['weltlauf-aushang', 'lobby-palace', [34, 26]], ['weltlauf-aushang-wi', 'savina', [1, 15]]].map(([id, karte, at]) => ({ id, karte, at, name: 'Aushang und Postkarten', zeichen: 'karte', rede: [{ sagt: programm, wahl: [
       { text: 'Postkarte nach Hause (150 Sats)', wenn: { einmal: 'weltlauf-postkarte' }, zeige: 'immer', sperre: 'Heute ist schon eine unterwegs.', kostet: { sats: 150 }, pleite: 'Für die Briefmarke reicht es nicht.',
-        sagt: '„Wetter gut, Essen viel, Liegen weg.“ Abgeschickt.', wirkung: { 'weltlauf-heimweh': -35, 'weltlauf-stimmung': 4, flag: { 'weltlauf-h-postkarte': true }, einmal: 'weltlauf-postkarte', zaehle: 'weltlauf-postkarte' } },
+        sagt: '„Wetter gut, Essen viel, Liegen weg.“ Abgeschickt.', wirkung: { 'weltlauf-heimweh': -35, 'weltlauf-stimmung': 4, flag: { 'weltlauf-h-postkarte': true }, einmal: 'weltlauf-postkarte', zaehle: 'weltlauf-postkarte', dauert: 5 } },
       { text: 'Und das Wetter?', sagt: wetterbericht },
       { text: 'Weitergehen' }] }] })),
     { id: 'weltlauf-zeitung', ort: 'lobby-palace.sitzgruppe', platz: 'tisch', i: 0, name: 'Zeitung von heute', zeichne: { form: 'zeitung' }, zeichen: 'frage', klein: true, wenn: { zeit: ['05:30', '13:00'] },
-      tun: { sagt: zeitung, wirkung: [{ wenn: { einmal: 'weltlauf-zeitung' }, wirkung: { einmal: 'weltlauf-zeitung', 'weltlauf-heimweh': -4, laune: 1 } }] } },
+      tun: { sagt: zeitung, wirkung: [{ wenn: { einmal: 'weltlauf-zeitung' }, wirkung: { einmal: 'weltlauf-zeitung', 'weltlauf-heimweh': -4, laune: 1, dauert: 5 } }] } },
     // Bildschirm in der Eingangshalle: zeigt, was in der Anlage los ist (und ist beim Stromausfall aus)
     { id: 'weltlauf-infoschirm', karte: 'lobby-palace', at: [33, 27], name: 'Infobildschirm', schirm: [
       { wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus', text: 'Schwarz. Man sieht sich selbst. Auch nicht besser.' },

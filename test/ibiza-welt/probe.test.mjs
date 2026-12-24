@@ -112,7 +112,7 @@ test('Karte bestellen: die Gruppe sitzt am Tresen, jemand bringt es; Preise inkl
   assert.ok(kellner?.def.tags.includes('personal'), 'jemand vom Personal kommt mit der Bestellung');
   T.welt.takt(40_000);
   assert.ok(T.welt.blatt.art === 'karte' && T.welt.stand.werte.pegel > 20, 'serviert');
-  T.welt.bestelle('probe-schirmchen'); T.welt.takt(40_000); T.welt.bestelle('probe-zuckerbombe'); T.welt.takt(40_000);
+  T.welt.stand.werte.satt = 50; for (const d of ['schirmchen', 'zuckerbombe']) { T.welt.bestelle(`probe-${d}`); T.welt.takt(40_000); }
   T.welt.takt(16);
   assert.ok(K.aktivVon(T.welt.stand).includes('betrunken') && K.aktivVon(T.welt.stand).includes('probe-zuckerschock'));
   T.welt.bestelle('probe-import'); T.welt.takt(40_000);
@@ -375,7 +375,7 @@ test('Ereignisse mehrmals am Tag und mit Augenblicken darin: Fußball im Xtra Ti
       if (T.welt.stand.werte.nass > n0 + 10) nass++;
       male(v);
     }
-    T.welt.takt(3000); // Effekte klingen ab
+    for (let j = 0; j < 60; j++) T.welt.takt(50); // Effekte klingen ab, die Uhr steht
   }
   assert.ok(tore >= 2 && tore <= 4, `${tore} Tore in einem Spiel`);
   assert.deepEqual([flog, jubel, nass], [tore, tore, tore], 'bei jedem Tor fliegt Bier, die Menge jubelt, und wer dabei ist, wird nass');
@@ -521,14 +521,13 @@ test('Wächter außerhalb einer Aktivität: im Personalbereich gesehen, gestellt
 });
 
 test('Tageslicht auch innen (je nach Raum), das Dach liegt unter freiem Himmel; das Test-Wetter stellt auch das Regenbild', () => {
-  const T = frisch(), alpha = (karte, zeit) => { const v = T.view(karte, 10, 10); T.welt.stelle({ zeit }); const g = fakeG(); let a = 0; g.fillRect = () => { const m = /rgba\([^)]*,([\d.]+)\)/.exec(g.fillStyle || ''); if (m) a = Math.max(a, +m[1]); }; v.ebene.schirm(g, 100, 100); v.ebene.verlaesst(); return a; };
-  const aussen = alpha('out', '23:00');
-  assert.ok(aussen > 0.3, 'nachts ist es draußen dunkel');
-  assert.ok(Math.abs(alpha('xtra-time', '23:00') - aussen * 0.45) < 0.01, 'innen mit Fenstern: knapp halb so stark');
-  assert.ok(Math.abs(alpha('lobby-palace', '23:00') - aussen * 0.6) < 0.01, 'die Lobby mit ihrem Glasdach: mehr');
-  assert.equal(alpha('personal', '23:00'), 0, 'der Personalbereich hat kein Fenster');
-  assert.ok(Math.abs(alpha('dach-lobby', '23:00') - aussen) < 0.01, 'auf dem Dach wie draußen');
-  assert.equal(alpha('xtra-time', '12:00'), 0, 'mittags kein Schleier');
+  const T = frisch(), hell = (karte, zeit) => { const v = T.view(karte, 10, 10); T.welt.stelle({ zeit }); const l = v.ebene.lichtJetzt(); v.ebene.verlaesst(); return Math.round(l.schatten.reduce((a, b) => a + b) / 3 * 1000) / 1000; };
+  const aussen = hell('out', '23:00'), xtra = hell('xtra-time', '23:00'), lobby = hell('lobby-palace', '23:00');
+  assert.ok(aussen < 0.55, `nachts ist es draußen dunkel: ${aussen}`);
+  assert.ok(xtra > 0.8 && xtra < 1 && lobby < xtra, `innen brennt Licht, die Lobby mit ihrem Glasdach ist abendlicher: ${xtra} / ${lobby}`);
+  assert.equal(hell('personal', '23:00'), 1, 'der Personalbereich hat kein Fenster');
+  assert.equal(hell('dach-lobby', '23:00'), aussen, 'auf dem Dach wie draußen');
+  assert.equal(hell('xtra-time', '12:00'), 1); assert.equal(hell('out', '12:00'), 1, 'mittags kein Schleier');
   // unter freiem Himmel: auf dem Dach wird man im Regen nass, im Flügel nicht
   const v = T.view('dach-lobby', 17, 28); T.welt.stelle({ zeit: '12:00', wetter: 'regen', werte: { nass: 0 } }); T.vor(10);
   assert.ok(T.welt.stand.werte.nass > 30 && K.gilt({ draussen: true }, T.welt.kontext()));

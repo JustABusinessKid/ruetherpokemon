@@ -25,11 +25,11 @@ const woEssen = k => { const da = LOKALE.filter(([o]) => offen(o, k)).map(([, n]
 const K_WAHL = [
   trinkgeld(KE, ['Gracias. Das merkt man sich hier.', 'Sehr freundlich. Ihr Glas wird ab jetzt nicht mehr leer. Es wird höchstens nachdenklich.', 'Danke! Davon erzähle ich in der Küche.']),
   { text: 'Wo gibt es jetzt etwas zu essen?', sagt: woEssen },
-  { text: 'Ein Glas Wasser, bitte', wenn: { zustand: ['verkatert', 'betrunken', 'angeheitert', 'sonnenbrand'], einmal: 'gaeste-wasser-heute' }, sagt: 'Kommt sofort. Groß, still, mit Eis. Sie sehen aus, als bräuchten Sie zwei.', wirkung: { kater: -12, pegel: -6, einmal: 'gaeste-wasser-heute', merkeBei: { [KE]: { wasser: '+1' } } } },
-  { text: 'Beschweren: Reihe eins ist seit sechs belegt', wenn: { einmal: 'gaeste-beschwerde-heute' }, wirkung: { einmal: 'gaeste-beschwerde-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.25, voll: -0.4 }, traegt: { schick: 0.15 } },
+  { text: 'Ein Glas Wasser, bitte', dauert: 5, wenn: { zustand: ['verkatert', 'betrunken', 'angeheitert', 'sonnenbrand'], einmal: 'gaeste-wasser-heute' }, sagt: 'Kommt sofort. Groß, still, mit Eis. Sie sehen aus, als bräuchten Sie zwei.', wirkung: { kater: -12, pegel: -6, einmal: 'gaeste-wasser-heute', merkeBei: { [KE]: { wasser: '+1' } } } },
+  { text: 'Beschweren: Reihe eins ist seit sechs belegt', dauert: 5, wenn: { einmal: 'gaeste-beschwerde-heute' }, wirkung: { einmal: 'gaeste-beschwerde-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.25, voll: -0.4 }, traegt: { schick: 0.15 } },
     gut: { sagt: 'Ich sage dem Poolboy Bescheid. Morgen früh räumt er zwei ab. Von mir haben Sie das nicht.', wirkung: { flag: { 'gaeste-liege-deal': 'poolboy' }, merkeBei: { [KE]: { beschwerde: '+1' } } } },
     schlecht: { sagt: 'Die Herrschaften haben all inclusive. Wie Sie. Das schließt Liegen ein.', wirkung: { laune: -2, merkeBei: { [KE]: { noergler: '+1' } } } } },
-  { text: 'Wie trägt man fünf Teller?', wenn: { einmal: 'gaeste-teller-heute' }, wirkung: { einmal: 'gaeste-teller-heute' }, chance: { basis: 0.4, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5, 'gaeste-beschwingt': 0.1 } },
+  { text: 'Wie trägt man fünf Teller?', dauert: 5, wenn: { einmal: 'gaeste-teller-heute' }, wirkung: { einmal: 'gaeste-teller-heute' }, chance: { basis: 0.4, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5, 'gaeste-beschwingt': 0.1 } },
     gut: { sagt: 'Drei auf den Unterarm, zwei in die Hand. Sie haben Talent. Wollen Sie anfangen?', wirkung: { laune: 5, ruf: { personal: 1 }, merkeBei: { [KE]: { teller: '+1' } }, tagebuch: 'Fünf Teller getragen. Der Kellner hat einen Job angeboten.' } },
     schlecht: { sagt: 'Das waren fünf Teller.', wirkung: { effekt: { art: 'fliegt', was: 'teller', farbe: '#FFFFFF', n: 5, pfuetze: false, ton: 'glas' }, ruf: { personal: -1 }, laune: -3, zustand: { 'gaeste-blamiert': 45 }, tagebuch: 'Fünf Teller fallen gelassen. Das ganze Restaurant hat geklatscht.' } } },
 ];
@@ -143,8 +143,8 @@ const B_WAHL = [
   trinkgeld(BK, ['Salud! Der nächste geht schneller.', 'Gracias. Ich mache ihn etwas größer.']),
   { text: 'Hast du Dosenbier unter der Theke? (150 Sats)', kostet: { sats: 150 }, pleite: 'Dafür reichen die Sats nicht.', zeige: 'immer', sagt: ['Offiziell gibt es hier nur Gezapftes. Inoffiziell: bitte.', 'Zum Mitnehmen? Für die Engländer, stimmt’s? Die Währung kenne ich.'], wirkung: { gib: { dosenbier: 1 }, zaehle: 'gaeste-dose', merkeBei: { [BK]: { dose: '+1' } } } },
   { text: 'Eins aufs Haus?', wenn: { ruf: { personal: 5 }, einmal: 'gaeste-haus-heute' }, sagt: 'Für Stammgäste. Aber nicht weitersagen.', wirkung: { gib: { dosenbier: 1 }, einmal: 'gaeste-haus-heute' } },
-  { text: 'Zeig mir den Trick mit dem Shaker', wenn: { einmal: 'gaeste-shaker-heute' }, wirkung: { einmal: 'gaeste-shaker-heute' }, chance: { basis: 0.45, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5, angeheitert: -0.1 } },
-    gut: { sagt: 'Hinter dem Rücken, über die Schulter, fangen. Sie haben gefangen! Der geht aufs Haus.', wirkung: { laune: 6, pegel: 10, merkeBei: { [BK]: { shaker: '+1' } }, tagebuch: 'Den Shaker gefangen. Hinter dem Rücken. Es gibt Zeugen.' } },
+  { text: 'Zeig mir den Trick mit dem Shaker', dauert: 5, wenn: { einmal: 'gaeste-shaker-heute' }, wirkung: { einmal: 'gaeste-shaker-heute' }, chance: { basis: 0.45, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5, angeheitert: -0.1 } },
+    gut: { sagt: 'Hinter dem Rücken, über die Schulter, fangen. Sie haben gefangen! Der geht aufs Haus.', wirkung: { laune: 6, pegel: 10, dauert: 10, merkeBei: { [BK]: { shaker: '+1' } }, tagebuch: 'Den Shaker gefangen. Hinter dem Rücken. Es gibt Zeugen.' } },
     schlecht: { sagt: 'Der Deckel. Ich sage jedes Mal: der Deckel.', wirkung: { nass: 55, laune: -2, effekt: { art: 'spritzt', gruppe: true, farbe: '#F28FB0' }, zustand: { 'gaeste-blamiert': 30 } } } },
   { text: 'Was ist heute los?', sagt: heuteText },
 ];
@@ -181,11 +181,11 @@ const pfanne = k => (k.l.min < 660 ? 'Rührei. Vierhundert Eier bis jetzt. Ich t
 const KO_WAHL = [
   { text: 'Was ist das in der Pfanne?', sagt: pfanne },
   { text: 'Kompliment an die Küche', wenn: { einmal: 'gaeste-lob-heute' }, sagt: ['Das hört man selten. Meistens höre ich „zu salzig“. Von Leuten mit Ketchup.', 'Gracias! Das sage ich den anderen. Die glauben mir nicht.'], wirkung: { ruf: { personal: 1 }, einmal: 'gaeste-lob-heute', merkeBei: { [KO]: { lob: '+1' } } } },
-  { text: 'Gibt es eine Extraportion?', wenn: { einmal: 'gaeste-extra-heute', merk: { [`${KO}.lob`]: 1 } }, sagt: 'Für Sie? Immer. Von unten aus der Pfanne, da ist es am besten.', wirkung: { satt: 28, laune: 4, einmal: 'gaeste-extra-heute' } },
+  { text: 'Gibt es eine Extraportion?', wenn: { einmal: 'gaeste-extra-heute', merk: { [`${KO}.lob`]: 1 } }, sagt: 'Für Sie? Immer. Von unten aus der Pfanne, da ist es am besten.', wirkung: { satt: 28, laune: 4, dauert: 20, einmal: 'gaeste-extra-heute' } },
   { text: 'Gibt es eine Extraportion?', wenn: { einmal: 'gaeste-extra-heute', nicht: { merk: { [`${KO}.lob`]: 1 } } }, wirkung: { einmal: 'gaeste-extra-heute' }, chance: { basis: 0.25, ruf: { personal: 0.04 } },
-    gut: { sagt: 'Na gut. Aber essen Sie es so, dass es keiner sieht.', wirkung: { satt: 22, laune: 2 } }, schlecht: { sagt: 'Hinten anstellen. Wie alle.', wirkung: { laune: -1 } } },
-  { text: 'Das Omelett in der Luft wenden lassen', wenn: { einmal: 'gaeste-omelett-heute' }, wirkung: { einmal: 'gaeste-omelett-heute', effekt: { art: 'fliegt', was: 'teller', farbe: '#F2C94C', n: 1, r: 1.5, pfuetze: false } }, chance: { basis: 0.6, ruf: { personal: 0.02 } },
-    gut: { sagt: 'Hopp! Gefangen. Mit dem Teller. Sie waren schneller als die Pfanne.', wirkung: { satt: 14, laune: 4 } }, schlecht: { sagt: 'Das klebt jetzt an der Lampe. Da hängen schon drei.', wirkung: { laune: 3, merkeBei: { [KO]: { lampe: '+1' } } } } },
+    gut: { sagt: 'Na gut. Aber essen Sie es so, dass es keiner sieht.', wirkung: { satt: 22, laune: 2, dauert: 20 } }, schlecht: { sagt: 'Hinten anstellen. Wie alle.', wirkung: { laune: -1 } } },
+  { text: 'Das Omelett in der Luft wenden lassen', dauert: 5, wenn: { einmal: 'gaeste-omelett-heute' }, wirkung: { einmal: 'gaeste-omelett-heute', effekt: { art: 'fliegt', was: 'teller', farbe: '#F2C94C', n: 1, r: 1.5, pfuetze: false } }, chance: { basis: 0.6, ruf: { personal: 0.02 } },
+    gut: { sagt: 'Hopp! Gefangen. Mit dem Teller. Sie waren schneller als die Pfanne.', wirkung: { satt: 14, laune: 4, dauert: 10 } }, schlecht: { sagt: 'Das klebt jetzt an der Lampe. Da hängen schon drei.', wirkung: { laune: 3, merkeBei: { [KO]: { lampe: '+1' } } } } },
 ];
 const KO_NAH = [
   { wenn: { bei: 'personal', nicht: { traegt: { tag: 'kittel' } } }, r: 4, sagt: 'Raus aus meiner Küche!', einmal: 'besuch' },
@@ -243,7 +243,7 @@ const PU_WAHL = fl => [
   { text: 'Falten Sie mir einen Schwan?', wenn: { einmal: 'gaeste-schwan-heute', ...PU_FREUND }, sagt: 'Zwei Handgriffe, ein Knick. Fertig. Nicht draufsetzen.', wirkung: { gib: { 'gaeste-handtuchschwan': 1 }, einmal: 'gaeste-schwan-heute', merkeBei: { [PU]: { schwan: '+1' } } } },
   { text: 'Falten Sie mir einen Schwan?', wenn: { einmal: 'gaeste-schwan-heute', nicht: PU_FREUND }, sagt: 'Keine Zeit, guapo. Sechzehn Zimmer.' },
   { text: 'Wann sind Sie wo auf dem Flur?', sagt: `Um Viertel vor acht fange ich vorn an, bei der ${tuerPaare(fl)[0][0]}. Meine Kollegin kommt von hinten und ist gegen halb elf vorn. Dazwischen ist vorn Ruhe. Abends ab halb sieben schlage ich die Betten auf, das geht schnell.` },
-  { text: 'Beschweren: Mein Zimmer ist nicht gemacht', wenn: { einmal: 'gaeste-zimmerbeschwerde-heute' }, wirkung: { einmal: 'gaeste-zimmerbeschwerde-heute' }, chance: { basis: 0.35, ruf: { personal: 0.03 }, zustand: { betrunken: -0.2 } },
+  { text: 'Beschweren: Mein Zimmer ist nicht gemacht', dauert: 5, wenn: { einmal: 'gaeste-zimmerbeschwerde-heute' }, wirkung: { einmal: 'gaeste-zimmerbeschwerde-heute' }, chance: { basis: 0.35, ruf: { personal: 0.03 }, zustand: { betrunken: -0.2 } },
     gut: { sagt: 'Die 3102? Ich komme sofort. Und ich lege etwas aufs Kissen.', wirkung: { gib: { 'gaeste-handtuchschwan': 1 }, laune: 2 } },
     schlecht: { sagt: 'Die 3102 war um acht fertig. Ich habe ein Foto. Wollen Sie das Foto sehen?', wirkung: { ruf: { personal: -2 }, laune: -2, merkeBei: { [PU]: { noergler: '+1' } } } } },
 ];
@@ -294,7 +294,7 @@ function putz(fl, i) {
 }
 const FLUEGEL = ['wing-3000', 'wing-2000', 'wing-4000', 'wing-5000', 'wing-6000', 'wing-7000', 'wing-8000', 'wing-9000'];
 const HELFEN = [
-  { text: 'Beim Zusammenlegen helfen', wenn: { tut: ['wäscht vierhundert Handtücher', 'mangelt Bettlaken', 'trocknet bei Regen alles doppelt', 'legt die Wäsche für morgen bereit'], einmal: 'gaeste-falten-heute' }, wirkung: { einmal: 'gaeste-falten-heute' }, chance: { basis: 0.5, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5 } },
+  { text: 'Beim Zusammenlegen helfen', dauert: 20, wenn: { tut: ['wäscht vierhundert Handtücher', 'mangelt Bettlaken', 'trocknet bei Regen alles doppelt', 'legt die Wäsche für morgen bereit'], einmal: 'gaeste-falten-heute' }, wirkung: { einmal: 'gaeste-falten-heute' }, chance: { basis: 0.5, ruf: { personal: 0.02 }, zustand: { betrunken: -0.3, voll: -0.5 } },
     gut: { sagt: 'Kante auf Kante. Sie haben das schon einmal gemacht. Nehmen Sie eins mit. Trocken, warm, ohne Löwe.', wirkung: { gib: { handtuch: 1 }, ruf: { personal: 3 }, laune: 2, merkeBei: { [PU]: { falten: '+1' } }, tagebuch: 'In der Wäscherei Laken gefaltet. Freiwillig. Im Urlaub.' } },
     schlecht: { sagt: 'Das ist kein gefaltetes Laken. Das ist ein Laken, das aufgegeben hat.', wirkung: { laune: -1, merkeBei: { [PU]: { geknuddelt: '+1' } } } } },
   { text: 'Haben Sie heute etwas gefunden?', wenn: { einmal: 'gaeste-fundtasche-heute' }, wirkung: { einmal: 'gaeste-fundtasche-heute' }, chance: { basis: 0.4, ruf: { personal: 0.03 } }, gut: { sagt: 'In einem Bademantel: ein Chip von der Animation. Mir nützt er nichts. Ich darf nicht mitmachen. Zum Glück.', wirkung: { gib: { 'gaeste-chip': 1 } } }, schlecht: { sagt: 'Einen Löffel, zwei Pflaster und eine Telefonnummer. Die Nummer habe ich weggeworfen. Sie war von 2019.', wirkung: { laune: 1 } } },
@@ -350,7 +350,7 @@ const PB_WAHL = [
   trinkgeld(PB, ['Gracias! Wenn Sie einen Schirm brauchen: Ich kenne die guten.', 'Danke. Dafür drehe ich Ihre Liege zur Sonne. Den ganzen Tag.']),
   { text: 'Kann ich ein frisches Handtuch haben?', wenn: { einmal: 'gaeste-pooltuch-heute', nicht: { hat: 'handtuch' } }, sagt: 'Eins pro Gast und Tag. Bringen Sie es zurück. Sagen Sie es auch den Herren aus Reihe eins.', wirkung: { gib: { handtuch: 1 }, einmal: 'gaeste-pooltuch-heute' } },
   { text: 'Kann ich ein frisches Handtuch haben?', wenn: { hat: 'handtuch' }, sagt: 'Sie haben doch eins. Ich sehe es. Ich sehe alle Handtücher.' },
-  { text: 'Beschweren: Reihe eins ist seit sechs belegt', wenn: { einmal: 'gaeste-poolbeschwerde-heute', zeit: ['06:00', '17:30'] }, wirkung: { einmal: 'gaeste-poolbeschwerde-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.25, voll: -0.4 } },
+  { text: 'Beschweren: Reihe eins ist seit sechs belegt', dauert: 5, wenn: { einmal: 'gaeste-poolbeschwerde-heute', zeit: ['06:00', '17:30'] }, wirkung: { einmal: 'gaeste-poolbeschwerde-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.25, voll: -0.4 } },
     gut: { sagt: 'Laut Hausordnung räume ich nach einer Stunde ab. Die ist um. Vier Stück. Wenn einer fragt: Das war der Wind.', wirkung: { einmal: tuecher(3, 4), ruf: { englaender: -2 }, merkeBei: { [PB]: { geraeumt: '+1' } }, tagebuch: 'Der Poolboy hat vier Handtücher aus Reihe eins abgeräumt. Offiziell war es der Wind.' } },
     schlecht: { sagt: 'Hausordnung, Paragraf vier: Ich habe nichts gesehen.', wirkung: { laune: -2 } } },
   { text: 'Halt mir morgen eine Liege frei (400 Sats)', wenn: { nicht: { flag: 'gaeste-liege-deal' } }, kostet: { sats: 400 }, pleite: 'Dafür reichen die Sats nicht.', zeige: 'immer', sperre: 'Für morgen ist schon etwas abgemacht.', sagt: 'Morgen früh fehlen in Reihe eins zwei Handtücher. Wer zuerst da ist, liegt. Ich war es nicht.', wirkung: { flag: { 'gaeste-liege-deal': 'poolboy' }, ruf: { personal: 1 }, zaehle: 'trinkgeld', merkeBei: { [PB]: { deal: '+1' } } } },
@@ -399,7 +399,7 @@ const SHUTTLE = [['Zum Strand', 'zufahrt-strand'], ['White Island', 'vorfahrt-wh
 const RZ_WAHL = [
   { text: 'Was ist heute los?', sagt: heuteText },
   blume(RZ),
-  { text: 'Beschweren: Die Engländer sind zu laut', wenn: { einmal: 'gaeste-laerm-heute' }, wirkung: { einmal: 'gaeste-laerm-heute' }, chance: { basis: 0.4, ruf: { personal: 0.04 }, zustand: { betrunken: -0.3, voll: -0.5 }, traegt: { schick: 0.15 } },
+  { text: 'Beschweren: Die Engländer sind zu laut', dauert: 10, wenn: { einmal: 'gaeste-laerm-heute' }, wirkung: { einmal: 'gaeste-laerm-heute' }, chance: { basis: 0.4, ruf: { personal: 0.04 }, zustand: { betrunken: -0.3, voll: -0.5 }, traegt: { schick: 0.15 } },
     gut: { sagt: 'Wir schicken jemanden vorbei. Heute bleibt es an der Poolbar ruhiger. Ein wenig.', wirkung: { einmal: 'gaeste-ruhe', ruf: { englaender: -2 }, merkeBei: { [RZ]: { beschwerde: '+1' } }, tagebuch: 'An der Rezeption über den Lärm beschwert. Es hat geholfen. Die Engländer wissen, von wem es kam.' } },
     schlecht: { sagt: 'Das ist die Urlaubsfreude anderer Gäste. Wir notieren es. Gern.', wirkung: { laune: -2, merkeBei: { [RZ]: { beschwerde: '+1' } } } } },
   { text: 'Für die Kaffeekasse (200 Sats)', kostet: { sats: 200 }, pleite: 'Dafür reichen die Sats nicht.', zeige: 'immer', sagt: ['Oh! Danke. Brauchen Sie ein zweites Kopfkissen? Sagen Sie einfach Bescheid.', 'Sehr aufmerksam. Ihr Name steht jetzt mit Sternchen im System.'], wirkung: { ruf: { personal: 2 }, zaehle: 'trinkgeld', merkeBei: { [RZ]: { tip: '+1' } } } },
@@ -442,7 +442,7 @@ const EMPFANG = [
   figur({ id: 'gaeste-spa', name: 'Spa-Empfang', n: 1, versatz: 0, tags: ['personal', 'spa'], look: { hemd: '#FFFFFF', hose: '#FFFFFF', kurz: false, hut: '' }, sonst: 'Pst.',
     wahl: [trinkgeld(RZ, ['Namasté. Oder wie man hier sagt: gracias.'], 100, 1),
       { text: 'Nacken kurz durchkneten? (einmal am Tag)', wenn: { einmal: 'gaeste-nacken-heute' }, wirkung: { einmal: 'gaeste-nacken-heute' }, chance: { basis: 0.3, ruf: { personal: 0.05 }, zustand: { 'gaeste-zerrung': 0.3 } },
-        gut: { sagt: 'Setzen Sie sich. Zwei Minuten. Sie sind verspannt wie ein Liegestuhl.', wirkung: { erholung: 12, laune: 3, ende: 'gaeste-zerrung' } }, schlecht: { sagt: 'Massagen bitte mit Termin. Der nächste freie ist am Donnerstag. In drei Wochen.', wirkung: { laune: -1 } } },
+        gut: { sagt: 'Setzen Sie sich. Zwei Minuten. Sie sind verspannt wie ein Liegestuhl.', wirkung: { erholung: 12, laune: 3, dauert: 2, ende: 'gaeste-zerrung' } }, schlecht: { sagt: 'Massagen bitte mit Termin. Der nächste freie ist am Donnerstag. In drei Wochen.', wirkung: { laune: -1 } } },
       { text: 'Was kostet die Ruhe hier?', sagt: ['Die Ruhe ist inklusive. Das Öl kostet extra.', 'Flüstern ist gratis. Alles andere steht im Prospekt.'] }],
     nah: [{ wenn: { team: 'viktor' }, r: 4, sagt: 'Vor der Sauna bitte duschen. Auch der Herr dort hinten.' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 3, sagt: 'Pst. Bitte. Hier wird geruht.' }, { r: 2.5, sagt: ['Pst.', 'Willkommen im Zentropia. Bitte flüstern.'], einmal: 'tag' }],
     plausch: [['Der Whirlpool blubbert nicht.', 'Dann ist er kaputt.', 'Oder leer.']],
@@ -452,7 +452,7 @@ const EMPFANG = [
       { von: '13:30', ort: 'spa.empfang', platz: 'personal', was: 'spa', tut: 'vergibt Massagetermine', sag: ['Heute ist voll. Morgen ist voll. Es regnet, also wollen alle.', 'Die Hot-Stone-Massage? Die Steine sind gerade im Urlaub. Scherz. Um vier.'] },
       WEG('20:00')] }),
   figur({ id: 'gaeste-page', name: 'Page', n: 3, versatz: 20, tags: ['personal', 'page'], look: { hemd: '#B03B2B', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'koffer' }, sonst: 'Sofort. Der Koffer geht vor.',
-    vor: [{ id: 'shuttle', nur: true, sagt: 'Wohin? Festhalten müssen Sie sich selbst.', wahl: [...SHUTTLE.map(([text, ort]) => ({ text, kostet: { sats: 80 }, pleite: 'Achtzig Sats. Die haben Sie gerade nicht.', zeige: 'immer', sagt: 'Einsteigen. Füße rein. Der Wagen hat keine Türen.', wirkung: { versetze: { ort }, zaehle: 'gaeste-shuttle', laune: 1, merkeBei: { 'gaeste-page': { fahrt: '+1' } } } })), { text: 'Doch nicht' }] }],
+    vor: [{ id: 'shuttle', nur: true, sagt: 'Wohin? Festhalten müssen Sie sich selbst.', wahl: [...SHUTTLE.map(([text, ort]) => ({ text, kostet: { sats: 80 }, pleite: 'Achtzig Sats. Die haben Sie gerade nicht.', zeige: 'immer', sagt: 'Einsteigen. Füße rein. Der Wagen hat keine Türen.', wirkung: { versetze: { ort }, dauert: 5, zaehle: 'gaeste-shuttle', laune: 1, merkeBei: { 'gaeste-page': { fahrt: '+1' } } } })), { text: 'Doch nicht' }] }],
     wahl: [
       { text: 'Golfwagen-Shuttle (80 Sats)', sagt: 'Der Wagen steht draußen.', weiter: 'shuttle' },
       trinkgeld('gaeste-page', ['Danke! Ihren Koffer trage ich ab jetzt zuerst.', 'Gracias. Ich wusste, dass Sie großzügig sind. Am Gang erkennt man das.']),
@@ -536,7 +536,7 @@ const SONSTIGE = [
     wahl: [
       { text: 'Ist Baden erlaubt?', sagt: k => (k.l.wetter?.schoen ? 'Grüne Fahne. Schwimmen Sie. Aber nicht bis zu den Tretbooten. Die lenken nicht.' : 'Rote Fahne. Bei dem Wetter geht keiner rein. Auch nicht „nur kurz“.') },
       { text: 'Schon jemanden gerettet heute?', sagt: ['Zwei Luftmatratzen und einen Hut. Der Hut hat sich bedankt.', 'Einen Engländer. Er stand im Knietiefen und rief um Hilfe. Sein Bier trieb ab.', 'Ein Tretboot. Es fuhr im Kreis. Seit einer Stunde. Sie hatten nur links getreten.'], wirkung: { merkeBei: { 'gaeste-rettung': { plausch: '+1' } } } },
-      { text: 'Sonnencreme auf dem Rücken, bitte', wenn: { ohne: 'gaeste-eingecremt', ruf: { personal: 2 } }, sagt: 'Dienstlich. Sonnenbrand ist auch ein Notfall. Stillhalten.', wirkung: { zustand: { 'gaeste-eingecremt': 150 } } }],
+      { text: 'Sonnencreme auf dem Rücken, bitte', dauert: 3, wenn: { ohne: 'gaeste-eingecremt', ruf: { personal: 2 } }, sagt: 'Dienstlich. Sonnenbrand ist auch ein Notfall. Stillhalten.', wirkung: { zustand: { 'gaeste-eingecremt': 150 } } }],
     nah: [{ wenn: { fahrzeug: true }, r: 7, sagt: 'Nicht in den Schwimmbereich!', einmal: 'besuch' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Sie gehen heute nicht ins Wasser. Das war keine Frage.' }, { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Raus aus der Sonne. Das ist eine Anweisung.' }, { r: 2.5, sagt: ['Alles im Blick.', 'Schwimmen nur zwischen den Fahnen.'], einmal: 'tag' }],
     plausch: [{ wenn: { wetter: 'regen' }, zeilen: ['TRIIIIL! Raus da!', 'Ich bin schon nass!', 'Raus. Da.'] }, ['Siehst du den da draußen?', 'Das ist eine Boje.', 'Sie winkt.']],
     plan: [WEG('05:30'),
@@ -578,7 +578,7 @@ const VK = 'gaeste-verkauf';
 const verkauf = (id, O) => figur({ id, name: 'Verkauf', n: 1, tags: ['personal', 'verkauf'], look: { hemd: '#F2994A', hose: '#28282F', kurz: false, hut: '' }, sonst: 'Tüte?',
   wahl: [
     { text: 'Was geht heute am besten?', sagt: k => (k.l.wetter?.nass ? 'Regenschirme. Ich habe vier. Seit heute früh habe ich null.' : k.l.min < 720 ? 'Sonnencreme, Faktor vier. Fünfzig liegt da drüben. Die staubt.' : k.l.min < 1080 ? 'Aftersun. Die von heute früh kommen alle wieder.' : 'Kopfschmerztabletten. Die kaufen sie abends schon für morgen. Vorbildlich.') },
-    { text: 'Handeln: Geht da noch was?', wenn: { einmal: 'gaeste-handeln-heute' }, wirkung: { einmal: 'gaeste-handeln-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.2, 'gaeste-blamiert': -0.1 } },
+    { text: 'Handeln: Geht da noch was?', dauert: 3, wenn: { einmal: 'gaeste-handeln-heute' }, wirkung: { einmal: 'gaeste-handeln-heute' }, chance: { basis: 0.3, ruf: { personal: 0.04 }, zustand: { betrunken: -0.2, 'gaeste-blamiert': -0.1 } },
       gut: { sagt: 'Der Preis ist der Preis. Aber hier, eine Quietscheente. Die ist unverkäuflich. Im wahrsten Sinn.', wirkung: { gib: { 'gaeste-ente': 1 }, laune: 3, merkeBei: { [VK]: { ente: '+1' } } } },
       schlecht: { sagt: 'Das ist ein Hotelshop. Hier wird nicht gehandelt. Hier wird gestaunt.', wirkung: { laune: -1, merkeBei: { [VK]: { feilscher: '+1' } } } } },
     { text: 'Drei Handtücher zurückgeben (für 150 Sats)', wenn: { hat: { handtuch: 3 }, einmal: 'gaeste-hehler-heute' }, kostet: { handtuch: 3 }, sagt: 'Die sind vom Pool. Mit Löwe. Ich frage nicht. Ich kaufe.', wirkung: { einmal: 'gaeste-hehler-heute', sats: 150, merkeBei: { [VK]: { hehler: '+1' } }, ruf: { englaender: -1 } } }],
@@ -596,7 +596,7 @@ const DJ = 'gaeste-dj';
 const dj = (id, O) => figur({ id, name: 'DJ', n: 1, tags: ['personal', 'dj'], look: { hemd: '#28282F', hose: '#28282F', brille: true, hut: 'kappe' }, sonst: 'Gleich kommt der Drop.',
   wahl: [
     { text: 'Einen Musikwunsch äußern', wenn: { einmal: 'gaeste-wunsch-heute' }, wirkung: { einmal: 'gaeste-wunsch-heute' }, chance: { basis: 0.35, traegt: { sonnenbrille: 0.2, schick: 0.1 }, zustand: { betrunken: 0.1, voll: -0.4, 'gaeste-blamiert': -0.1 } },
-      gut: { sagt: 'Kenne ich nicht. Spiele ich trotzdem. … Alle tanzen. Respekt.', wirkung: { laune: 7, effekt: [{ art: 'steigt', was: 'note', n: 8 }, { art: 'jubelt', r: 8, gruppe: true }], merkeBei: { [DJ]: { wunsch: '+1' } }, tagebuch: 'Der DJ hat unser Lied gespielt. Er kannte es nicht. Es lief trotzdem.' } },
+      gut: { sagt: 'Kenne ich nicht. Spiele ich trotzdem. … Alle tanzen. Respekt.', wirkung: { laune: 7, dauert: 5, effekt: [{ art: 'steigt', was: 'note', n: 8 }, { art: 'jubelt', r: 8, gruppe: true }], merkeBei: { [DJ]: { wunsch: '+1' } }, tagebuch: 'Der DJ hat unser Lied gespielt. Er kannte es nicht. Es lief trotzdem.' } },
       schlecht: { sagt: 'Schlager? Hier? Raus. Nein, bleib. Aber sag das nie wieder.', wirkung: { laune: -2, zustand: { 'gaeste-blamiert': 30 }, merkeBei: { [DJ]: { schlager: '+1' } } } } },
     { text: 'Wann kommt der Drop?', sagt: ['Gleich.', 'Der Drop kommt, wenn er bereit ist.', 'Der war vorhin. Du hast geblinzelt.'] },
     { text: 'Ein Dosenbier aufs Pult stellen', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Nicht neben die Regler! … Danke. Das nächste Lied ist für dich.', wirkung: { laune: 3, ruf: { personal: 1 }, effekt: { art: 'steigt', was: 'note', n: 5 }, merkeBei: { [DJ]: { bier: '+1' } } } }],
@@ -616,7 +616,7 @@ const LADEN = [
   figur({ id: HO, name: 'Kongressempfang', n: 2, versatz: 0, tags: ['personal', 'hostess'], look: { hemd: '#3F8EF5', hose: '#28282F', kurz: false, hut: '', hand: 'klemmbrett' }, sonst: 'Ihr Namensschild, bitte.',
     wahl: [
       { text: 'Ein Namensschild mitnehmen', wenn: { einmal: 'gaeste-schild-heute' }, wirkung: { einmal: 'gaeste-schild-heute' }, chance: { basis: 0.35, traegt: { schick: 0.35, 'lange-hose': 0.15 }, zustand: { nass: -0.3, betrunken: -0.25, 'gaeste-blamiert': -0.1 } },
-        gut: { sagt: 'Herr … Doktor … ich lese es nicht. Bitte sehr. Der Kaffee steht links.', wirkung: { kater: -10, satt: 6, laune: 4, ruf: { personal: 1 }, merkeBei: { [HO]: { doktor: '+1' } }, tagebuch: 'Auf dem Kongress als Doktor geführt worden. Der Kaffee war gut.' } },
+        gut: { sagt: 'Herr … Doktor … ich lese es nicht. Bitte sehr. Der Kaffee steht links.', wirkung: { kater: -10, satt: 6, laune: 4, dauert: 10, ruf: { personal: 1 }, merkeBei: { [HO]: { doktor: '+1' } }, tagebuch: 'Auf dem Kongress als Doktor geführt worden. Der Kaffee war gut.' } },
         schlecht: { sagt: 'Sie stehen nicht auf der Liste. Und Sie stehen in einer Pfütze.', wirkung: { laune: -1, merkeBei: { [HO]: { abgewiesen: '+1' } } } } },
       { text: 'Was läuft heute in welchem Saal?', sagt: ['Es Vedrà: das Seminar mit den Ferienwohnrechten. Formentera: Synergien. Tagomago: weiß keiner.', 'In vier Sälen wird über Zeitmanagement geredet. Alle haben überzogen.'] }],
     nah: [{ wenn: { merk: { [`${HO}.doktor`]: 1 } }, r: 3, sagt: 'Guten Tag, Herr Doktor!', einmal: 'tag' }, { wenn: { zustand: 'nass' }, r: 3, sagt: 'Der Pool ist auf der anderen Seite.' }, { r: 2.5, sagt: ['Willkommen beim Kongress.', 'Sind Sie Teilnehmer oder verlaufen?'], einmal: 'tag' }],
@@ -657,6 +657,6 @@ export const anhang = [{ figur: 'entdecken-ferrer',
     wahl: [
       { text: 'Was wird hier am meisten verloren?', sagt: ['Einzelne Flip-Flops. Vierzig linke, zwei rechte. Fragen Sie mich nicht.', 'Zimmerkarten, Sonnenbrillen, Ehemänner. Die Ehemänner holt immer jemand ab.', 'Handtücher. Mit Löwe. Die melden sie einzeln. Unter Tränen.'] },
       { text: 'Ein gefundenes Handtuch abgeben', wenn: { hat: 'handtuch', nicht: { einmal: 'gaeste-tuch-heute' } }, kostet: { handtuch: 1 }, sagt: 'Mit Löwe. Ehrlich währt am längsten. Ich rufe in der Sportsbar an.', wirkung: { ruf: { englaender: 2, personal: 1 }, einmal: 'gaeste-tuch-geklaert', merkeBei: { 'entdecken-ferrer': { ehrlich: '+1' } }, tagebuch: 'Ein Handtuch im Fundbüro abgegeben. Reihe eins atmet auf.' } },
-      { text: 'Ich vermisse eine Quietscheente', wenn: { einmal: 'gaeste-entenmeldung-heute' }, wirkung: { einmal: 'gaeste-entenmeldung-heute' }, chance: { basis: 0.35, ruf: { personal: 0.03 }, zustand: { betrunken: -0.15 } },
+      { text: 'Ich vermisse eine Quietscheente', dauert: 5, wenn: { einmal: 'gaeste-entenmeldung-heute' }, wirkung: { einmal: 'gaeste-entenmeldung-heute' }, chance: { basis: 0.35, ruf: { personal: 0.03 }, zustand: { betrunken: -0.15 } },
         gut: { sagt: 'Gelb? Schaut etwas vorwurfsvoll? Hier. Bitte unterschreiben Sie. Dreimal.', wirkung: { gib: { 'gaeste-ente': 1 }, laune: 2 } }, schlecht: { sagt: 'Beschreiben Sie die Ente. … Das trifft auf alle vierzehn zu. Kommen Sie mit einem Foto wieder.', wirkung: { laune: -1 } } }],
     nah: [{ wenn: { traegt: { tag: 'kittel' } }, r: 3, sagt: 'Ah, die Aushilfe. Die Flip-Flops bitte nach Größe.' }, { wenn: { zaehler: { erwischt: 1 } }, r: 3, sagt: 'Diesmal wirklich das Fundbüro? Oder wieder „verlaufen“?', einmal: 'tag' }] }];

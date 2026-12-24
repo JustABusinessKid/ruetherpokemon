@@ -19,7 +19,7 @@ const THEMA = {
   sa: ['Masterclass Ibiza', 'Die Masterclass. Wer heute bucht, bekommt die Stufe von gestern zum Preis von morgen.'],
 };
 const STUFE = n => ({ flag: { 'strand-stufe': { ist: n } } }), OHNE = { flag: { 'strand-stufe': { bis: 0 } } }, PARTNER = { flag: { 'strand-stufe': 1 } };
-const kuendigen = [{ wirkung: { flag: { 'strand-stufe': 0 }, nimm: { 'strand-wohnrecht': 1 }, sammle: { [URK]: 'strand-u-aussteiger' }, merkeBei: { [MOSHE]: { gekuendigt: '+1' } }, laune: 6, tagebuch: 'Ferienwohnrecht gekündigt. Es hat nur drei Formulare gebraucht.' } },
+const kuendigen = [{ wirkung: { dauert: 10, flag: { 'strand-stufe': 0 }, nimm: { 'strand-wohnrecht': 1 }, sammle: { [URK]: 'strand-u-aussteiger' }, merkeBei: { [MOSHE]: { gekuendigt: '+1' } }, laune: 6, tagebuch: 'Ferienwohnrecht gekündigt. Es hat nur drei Formulare gebraucht.' } },
   { wenn: { flag: 'strand-band-geliehen' }, wirkung: { band: 'blau', flagWeg: 'strand-band-geliehen' } }];
 const RUHE = { nicht: { einmal: 'strand-diener-ruhe' } }; // der Saaldiener lässt einen heute in Ruhe
 const raus = { versetze: FOYER, ruf: { personal: -2 }, laune: -2 };
@@ -33,7 +33,7 @@ const figuren = [
     plausch: [['Ich bin seit Montag hier.', 'Ich seit Silber.'], ['Hast du schon jemanden geworben?', 'Meine Mutter. Sie spricht nicht mehr mit mir.'], { wenn: SEMINAR, zeilen: ['Pst.', 'Er meint mich. Er meint immer mich.'] }],
     rede: [{ wenn: { tut: 'wartet draußen auf das Ende des Alarms' }, sagt: 'Moshe sagt, der Alarm ist eine Übung in Loslassen. Kostet nichts extra. Noch.' }, { wenn: { tut: 'sitzt im Seminar' }, sagt: ['Pst. Gleich kommt der Teil mit dem Abbuchungsauftrag.', 'Ich schreibe mit. Bisher steht da: „Erfolg“.'], wahl: [{ text: 'Daneben hinsetzen', tun: { aktivitaet: 'strand-zuhoeren' } }, { text: 'Weitergehen' }] },
       { sagt: ['Ich bin jetzt Silber. Es fühlt sich an wie Bronze, nur teurer.', 'Zwei Wochen im Jahr gehören mir. Welche, erfahre ich im Herbst.', 'Mein Schwager ist Gold. Wir reden nicht mehr.'], wahl: [
-        { text: 'Zum Aussteigen raten', chance: { basis: 0.3, hat: { 'strand-flipchartblatt': 0.3 }, zustand: { 'strand-motiviert': -0.2 } },
+        { text: 'Zum Aussteigen raten', dauert: 5, chance: { basis: 0.3, hat: { 'strand-flipchartblatt': 0.3 }, zustand: { 'strand-motiviert': -0.2 } },
           gut: { sagt: 'Stimmt eigentlich. Er legt sein Namensschild aufs Buffet und geht zum Strand.', wirkung: { laune: 6, zaehle: 'strand-befreit', merkeBei: { [MOSHE]: { abgeworben: '+1' } } } },
           schlecht: { sagt: 'Du denkst wie ein Bronze.', wirkung: { laune: -2 } } },
         { text: 'Viel Erfolg.' }] }] },
@@ -43,22 +43,22 @@ const figuren = [
     rede: [
       { wenn: { zustand: 'strand-hypnotisiert', ...OHNE }, sagt: 'Sie nicken ja schon. Hier, hier und hier. Fertig. Willkommen in Woche 47.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Unter Hypnose ein Ferienwohnrecht unterschrieben. Woche 47.' }, wahl: [{ text: 'Gack.' }] },
       { wenn: { hat: 'familie-wohnrecht', ...OHNE }, einmal: 'immer', sagt: 'Moment, die Liste. Sie haben Woche 47 schon? Vom Chef persönlich, aus der Lobby? Dann fehlt Ihnen nur noch die andere Hälfte von Woche 47.', wahl: [
-        { text: 'Bronze zum Eigentümerpreis (250 Sats)', kostet: { sats: 250 }, zeige: 'immer', pleite: 'Nicht einmal der halbe Preis ist drin.', sagt: 'Zweimal Woche 47. Sie sind jetzt Ihr eigener Nachbar.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Woche 47 zum zweiten Mal gekauft. Diesmal mit Blick auf den Lieferhof.' } },
-        { text: 'Wie oft ist Woche 47 schon verkauft?', sagt: 'Das ist eine sehr gute Frage. Kevin blättert. Kevin blättert sehr lange. Kevin geht Kaffee holen und lässt 100 Sats liegen.', wirkung: { sats: 100, laune: 4 } }, { text: 'Eine reicht mir.' }] },
+        { text: 'Bronze zum Eigentümerpreis (250 Sats)', dauert: 10, kostet: { sats: 250 }, zeige: 'immer', pleite: 'Nicht einmal der halbe Preis ist drin.', sagt: 'Zweimal Woche 47. Sie sind jetzt Ihr eigener Nachbar.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Woche 47 zum zweiten Mal gekauft. Diesmal mit Blick auf den Lieferhof.' } },
+        { text: 'Wie oft ist Woche 47 schon verkauft?', dauert: 10, sagt: 'Das ist eine sehr gute Frage. Kevin blättert. Kevin blättert sehr lange. Kevin geht Kaffee holen und lässt 100 Sats liegen.', wirkung: { sats: 100, laune: 4 } }, { text: 'Eine reicht mir.' }] },
       { wenn: { tag: 'so', ...PARTNER }, sagt: 'Sonntags nehme ich Kündigungen an. Theoretisch.', wahl: [
         { text: 'Kündigen', chance: { basis: 0.6, hat: { 'strand-flipchartblatt': 0.3 }, zustand: { 'strand-motiviert': -0.3 } },
           gut: { sagt: 'Dreifach ausgefüllt, zweifach gestempelt. Sie sind frei. Ich darf Sie trotzdem weiter anrufen.', wirkung: kuendigen },
           schlecht: { sagt: 'Das Formular ist aus. Nächsten Sonntag wieder.', wirkung: { laune: -3 } } },
         { text: 'Ich überlege noch.', sagt: 'Überlegen ist die Vorstufe von Verlängern.' }] },
       { sagt: jeTag({ so: 'Heute ist kein Seminar. Ich bin trotzdem da. Der Erfolg ruht, das Kleingedruckte nicht.', sonst: 'Interesse an zwei garantierten Wochen im Jahr? Seminar um halb elf und um halb vier, Saal Es Vedrà. Der Eintritt ist frei. Noch.' }), wahl: [
-        { text: 'Bronze unterschreiben (500 Sats)', wenn: OHNE, kostet: { sats: 500 }, zeige: 'immer', sperre: 'Unterschrieben hast du schon.', pleite: 'Dafür reichen die Sats nicht. Ratenzahlung gibt es erst ab Silber.',
+        { text: 'Bronze unterschreiben (500 Sats)', dauert: 10, wenn: OHNE, kostet: { sats: 500 }, zeige: 'immer', sperre: 'Unterschrieben hast du schon.', pleite: 'Dafür reichen die Sats nicht. Ratenzahlung gibt es erst ab Silber.',
           sagt: 'Glückwunsch! Woche 47, Zimmer mit Blick auf den Lieferhof. Das Namensschild gehört dazu.', wirkung: { flag: { 'strand-stufe': 1 }, gib: { 'strand-wohnrecht': 1, 'strand-namensschild': 1 }, sammle: { [URK]: 'strand-u-bronze' }, merkeBei: { [MOSHE]: { stufe: 1 } }, tagebuch: 'Ferienwohnrecht unterschrieben: Woche 47, Blick auf den Lieferhof.' } },
-        { text: 'Auf Silber erhöhen (1.500 Sats)', wenn: STUFE(1), kostet: { sats: 1500 }, pleite: 'Silber kostet 1.500 Sats.', sagt: 'Silber! Jetzt mit Partner-Handtuch. Der Lieferhof bleibt, aber Sie sehen ihn mit anderen Augen.',
+        { text: 'Auf Silber erhöhen (1.500 Sats)', dauert: 5, wenn: STUFE(1), kostet: { sats: 1500 }, pleite: 'Silber kostet 1.500 Sats.', sagt: 'Silber! Jetzt mit Partner-Handtuch. Der Lieferhof bleibt, aber Sie sehen ihn mit anderen Augen.',
           wirkung: { flag: { 'strand-stufe': 2 }, gib: { handtuch: 1 }, sammle: { [URK]: 'strand-u-silber' }, merkeBei: { [MOSHE]: { stufe: 2 } }, tagebuch: 'Auf Silber erhöht. Es gab ein Handtuch.' } },
-        { text: 'Auf Gold erhöhen (4.000 Sats)', wenn: STUFE(2), kostet: { sats: 4000 }, pleite: 'Gold kostet 4.000 Sats.', sagt: 'Gold. Dazu gehört das goldene Partnerbändchen. Tragen Sie es sichtbar, es ist Werbung.',
+        { text: 'Auf Gold erhöhen (4.000 Sats)', dauert: 5, wenn: STUFE(2), kostet: { sats: 4000 }, pleite: 'Gold kostet 4.000 Sats.', sagt: 'Gold. Dazu gehört das goldene Partnerbändchen. Tragen Sie es sichtbar, es ist Werbung.',
           wirkung: [{ wirkung: { flag: { 'strand-stufe': 3 }, sammle: { [URK]: 'strand-u-gold' }, merkeBei: { [MOSHE]: { stufe: 3 } }, tagebuch: 'Auf Gold erhöht. Das Bändchen ist echt, der Rest wird sich zeigen.' } }, { wenn: { nicht: { band: 'gold' } }, wirkung: { band: 'gold', flag: 'strand-band-geliehen' } }] },
         { text: 'Nur ein Namensschild, bitte.', wenn: { nicht: { hat: 'strand-namensschild' } }, sagt: 'Gern. Als Interessent. Das verpflichtet zu nichts außer zu Anrufen.', wirkung: { gib: { 'strand-namensschild': 1 }, flag: 'strand-interessent', merkeBei: { [MOSHE]: { interessent: 1 } } } },
-        { text: 'Das Kleingedruckte lesen', sagt: 'Verwaltungsgebühr täglich, abgebucht um 05:29: Bronze 50, Silber 100, Gold 200 Sats. Kündigung nur sonntags, persönlich, in dreifacher Ausfertigung. Oder sofort gegen 300 Sats Bearbeitung.' },
+        { text: 'Das Kleingedruckte lesen', dauert: 5, sagt: 'Verwaltungsgebühr täglich, abgebucht um 05:29: Bronze 50, Silber 100, Gold 200 Sats. Kündigung nur sonntags, persönlich, in dreifacher Ausfertigung. Oder sofort gegen 300 Sats Bearbeitung.' },
         { text: 'Sofort kündigen (300 Sats)', wenn: PARTNER, kostet: { sats: 300 }, pleite: 'Nicht einmal die Kündigung kannst du dir leisten.', sagt: 'Bearbeitet. Schade. Sie hatten Potenzial bis mindestens Platin.', wirkung: kuendigen },
         { text: 'Kein Interesse.', sagt: 'Kein Interesse ist auch ein Interesse. Ich notiere das.' }] }] },
   { id: 'strand-saaldiener', name: 'Saaldiener', look: { hemd: '#B03B2B', hose: '#28282F', kurz: false, hand: 'schluessel' }, zeigName: true, tags: ['personal', 'strand-saaldiener'],
@@ -72,25 +72,25 @@ const figuren = [
     tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'kongress.sa-conillera', platz: 'sitz', wenn: { tag: ['mo', 'di', 'mi', 'do', 'fr'] }, tut: 'tagt' }, { von: '12:30', weg: true },
       { von: '14:00', ort: 'kongress.sa-conillera', platz: 'sitz', wenn: { tag: ['mo', 'di', 'mi', 'do', 'fr'] }, tut: 'tagt' }, { von: '17:00', weg: true }],
     plausch: [['Antrag vier: das Zweithandtuch.', 'Vertagt. Wie letztes Jahr.'], ['Wer hat um fünf Uhr vierzig die Liege zwölf belegt?', 'Das war ein Engländer. Wir prüfen Sanktionen.']],
-    rede: [{ wenn: { gesammelt: { [URK]: ['strand-u-ehrenmitglied'] } }, sagt: 'Unser Ehrenmitglied! Setzen Sie sich. Der Platz ist seit sechs Uhr für Sie reserviert.', wahl: [{ text: 'Danke.', wirkung: { erholung: 2 } }] },
+    rede: [{ wenn: { gesammelt: { [URK]: ['strand-u-ehrenmitglied'] } }, sagt: 'Unser Ehrenmitglied! Setzen Sie sich. Der Platz ist seit sechs Uhr für Sie reserviert.', wahl: [{ text: 'Danke.', dauert: 5, wirkung: { erholung: 2 } }] },
       { sagt: ['Punkt eins der Tagesordnung: das Handtuch im Wandel der Zeit.', 'Sechs Uhr ist das neue Sieben. Wer das nicht versteht, liegt in Reihe drei.', 'Wir sind kein Verein. Wir sind eine Haltung.'], wahl: [
         { text: 'Mitdiskutieren', chance: { basis: 0.3, hat: { handtuch: 0.25 }, zustand: { 'strand-motiviert': 0.15, betrunken: -0.2 } },
-          gut: { sagt: 'Dein Antrag „Ein Handtuch für das Handtuch“ wird einstimmig angenommen. Du bist Ehrenmitglied. Es gibt 500 Sats aus der Vereinskasse.', wirkung: { sammle: { [URK]: 'strand-u-ehrenmitglied' }, sats: 500, laune: 8, tagebuch: 'Ehrenmitglied im Verband der Frühreservierer.' } },
+          gut: { sagt: 'Dein Antrag „Ein Handtuch für das Handtuch“ wird einstimmig angenommen. Du bist Ehrenmitglied. Es gibt 500 Sats aus der Vereinskasse.', wirkung: { dauert: 20, sammle: { [URK]: 'strand-u-ehrenmitglied' }, sats: 500, laune: 8, tagebuch: 'Ehrenmitglied im Verband der Frühreservierer.' } },
           schlecht: { sagt: 'Zur Geschäftsordnung: Gäste haben kein Rederecht.', wirkung: { laune: -2 } } },
         { text: 'Leise wieder gehen' }] }] },
   { id: 'strand-hochzeitsgast', name: 'Hochzeitsgast', n: 6, look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, hand: 'glas' }, tags: ['strand-hochzeit'],
     tag: [{ von: '05:30', weg: true }, { von: '11:00', weg: true, wenn: { ereignis: 'weltlauf-hochzeit' } }, { von: '11:00', ort: 'kongress.tagomago', wenn: { tag: ['sa', 'so'] }, tut: 'feiert' }, { von: '19:30', weg: true }],
     plausch: [['Wie lange hält das?', 'Länger als das Buffet.'], ['Von welcher Seite sind Sie?', 'Von der mit dem Sekt.']],
     rede: [{ sagt: ['Sind Sie von der Seite des Bräutigams? Oder von der Bank?', 'Die Trauung ist am Strand. Hier ist der Sekt. Ich habe mich entschieden.', 'Tante Gerda hat schon zweimal den Strauß gefangen. Geworfen wurde noch nicht.'], wahl: [
-      { text: 'Anstoßen', wenn: { einmal: 'strand-anstossen' }, zeige: 'immer', sperre: 'Du hast heute schon angestoßen. Mit allen.', sagt: 'Auf das Brautpaar! Wie hießen die noch?', wirkung: { pegel: 12, laune: 5, einmal: 'strand-anstossen' } },
-      { text: 'Muschelkette schenken', kostet: { 'strand-muschelkette': 1 }, zeige: 'immer', pleite: 'Du hast kein Geschenk. Im Kinderclub bastelt man Muschelketten.', sagt: 'Das Brautpaar ist gerührt. Du musst mit aufs Foto: ganz außen, aber drauf.', wirkung: { sammle: { [URK]: 'strand-u-hochzeitsfoto' }, laune: 10, ruf: { personal: 2 }, tagebuch: 'Auf einem fremden Hochzeitsfoto gelandet.' } },
+      { text: 'Anstoßen', dauert: 10, wenn: { einmal: 'strand-anstossen' }, zeige: 'immer', sperre: 'Du hast heute schon angestoßen. Mit allen.', sagt: 'Auf das Brautpaar! Wie hießen die noch?', wirkung: { pegel: 12, laune: 5, einmal: 'strand-anstossen' } },
+      { text: 'Muschelkette schenken', dauert: 5, kostet: { 'strand-muschelkette': 1 }, zeige: 'immer', pleite: 'Du hast kein Geschenk. Im Kinderclub bastelt man Muschelketten.', sagt: 'Das Brautpaar ist gerührt. Du musst mit aufs Foto: ganz außen, aber drauf.', wirkung: { sammle: { [URK]: 'strand-u-hochzeitsfoto' }, laune: 10, ruf: { personal: 2 }, tagebuch: 'Auf einem fremden Hochzeitsfoto gelandet.' } },
       { text: 'Glückwunsch.' }] }] },
   { id: 'strand-dart', name: 'Engländer', n: 5, tags: ['englaender'], look: { hemd: '#FFFFFF', rot: 0.7, hand: 'krug' },
     tag: [{ von: '05:30', weg: true }, { von: '14:00', ort: 'kongress.s-espalmador', tut: 'wirft Pfeile' }, { von: '18:00', weg: true }],
     plausch: [['Hundertachtzig!', 'Das war die Wand, mate.']],
     rede: [{ sagt: ['Jahreshauptversammlung. Bier ist Tagesordnungspunkt eins bis neun.', 'Das ist kein Urlaub. Das ist ein Trainingslager.', 'Die Scheibe hängt schief. Das Hotel auch.'], wahl: [
       { text: 'Dosenbier ausgeben', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Cheers! Du bist jetzt förderndes Mitglied.', wirkung: { ruf: { englaender: 2 }, merke: { bier: '+1' }, einmal: 'strand-dart-gast' } },
-      { text: 'Ein Ferienwohnrecht anbieten', wenn: PARTNER, chance: { basis: 0.15, ruf: { englaender: 0.03 }, hat: { dosenbier: 0.15 }, zustand: { 'strand-motiviert': 0.2 } },
+      { text: 'Ein Ferienwohnrecht anbieten', dauert: 10, wenn: PARTNER, chance: { basis: 0.15, ruf: { englaender: 0.03 }, hat: { dosenbier: 0.15 }, zustand: { 'strand-motiviert': 0.2 } },
         gut: { sagt: 'Er unterschreibt auf einem Bierdeckel. Kevin nimmt auch Bierdeckel. 600 Sats Provision.', wirkung: { sats: 600, ruf: { englaender: -2 }, zaehle: 'strand-geworben', merkeBei: { [MOSHE]: { geworben: '+1' } }, tagebuch: 'Einem Engländer ein Ferienwohnrecht verkauft. Provision kassiert.' } },
         schlecht: { sagt: 'Zwei Wochen im Jahr? Wir sind schon elf Wochen hier, mate.', wirkung: { ruf: { englaender: -1 } } } },
       { text: 'Gut Pfeil.' }] }] },
@@ -148,7 +148,7 @@ const SZENEN = [
     { text: 'Zum Buffet, bevor die anderen kommen', sagt: 'Kevin lässt euch durch, wer Hunger hat, ist gleich wieder da. Ihr habt vier Minuten Vorsprung auf achtundzwanzig Teller.', wirkung: { satt: 18, laune: 4, zaehle: 'strand-buffet' } }] }] },
 ];
 const buffet = (id, was, name, wirkung, sagt, zeichen = 'teller') => ({ id: `strand-buffet-${id}`, ort: 'kongress.foyer', platz: 'buffet', was, jede: true, name, zeichen, klein: true, wenn: { tag: WERKTAGS, zeit: ['09:30', '18:00'] },
-  tun: { wirkung: { ...wirkung, zaehle: 'strand-buffet' }, sagt } });
+  tun: { wirkung: { dauert: 5, ...wirkung, zaehle: 'strand-buffet' }, sagt } });
 
 const punkte = [
   { id: 'strand-pult', ...PODIUM, name: 'Moshe', gesicht: 'moshe', zeichen: 'musik', wenn: SEMINAR, rede: pult },
@@ -166,11 +166,11 @@ const punkte = [
   { id: 'strand-aufsteller', ort: 'kongress.foyer', platz: 'tisch', i: 0, name: 'Wochenplan', zeichen: 'karte', rede: [{
     sagt: k => { const t = THEMA[WERKTAGS[k.l.wt]]; return `Kongresszentrum, heute: ${t ? `Saal Es Vedrà, 10:30 und 15:30: „${t[0]}“.` : 'kein Seminar (Sonntag).'} Sa Conillera: Verband der Frühreservierer (Mo bis Fr). Tagomago: Hochzeitsgesellschaft (Sa, So). S’Espalmador: Dartverband, ab 14 Uhr. Formentera: frei.`; },
     wahl: [{ text: 'Die ganze Woche lesen', sagt: Object.entries(THEMA).map(([wt, t]) => `${wt[0].toUpperCase()}${wt[1]}: ${t[0]}`).join(' · ') + ' · So: Der Erfolg ruht.' }, { text: 'Weiter' }] }] },
-  buffet('kaffee', 'coffee', 'Seminarkaffee', { kater: -14, erholung: 3 }, 'Seminarkaffee. Dünn, heiß, gratis. Zwei von drei stimmen.', 'glas'),
+  buffet('kaffee', 'coffee', 'Seminarkaffee', { kater: -14, erholung: 3, dauert: 10 }, 'Seminarkaffee. Dünn, heiß, gratis. Zwei von drei stimmen.', 'glas'),
   buffet('saft', 'juice', 'Saft', { satt: 5, laune: 1, pegel: -3 }, 'Orangensaft aus dem Spender. Er war einmal in der Nähe einer Orange.', 'glas'),
   buffet('obst', 'fruit', 'Obst', { satt: 9, laune: 1 }, 'Eine Banane mit Namensschild-Aufkleber.'),
   { id: 'strand-buffet-kuchen', ort: 'kongress.foyer', platz: 'buffet', was: 'cake', name: 'Kuchen', zeichen: 'teller', klein: true, wenn: { tag: WERKTAGS, zeit: ['09:30', '18:00'] }, rede: [{ sagt: 'Blechkuchen für Teilnehmer. Sehr viel Blechkuchen.', wahl: [
-    { text: 'Ein Stück essen', sagt: 'Trocken. Der Kaffee hat einen Zweck.', wirkung: { satt: 18, laune: 2, zaehle: 'strand-buffet' } },
+    { text: 'Ein Stück essen', dauert: 10, sagt: 'Trocken. Der Kaffee hat einen Zweck.', wirkung: { satt: 18, laune: 2, zaehle: 'strand-buffet' } },
     { text: 'Drei Stück einstecken', sagt: 'In die Serviette, in die Tasche, unauffällig wie ein Reisebus.', wirkung: { gib: { 'strand-kuchen': 3 }, zaehle: ['strand-buffet', 'strand-buffet'] } },
     { text: 'Brötchen aus dem Korb daneben', sagt: 'Die liegen hier einfach so. Hildegard würde weinen vor Glück.', wirkung: { gib: { 'liegen-broetchen': 2 }, zaehle: 'strand-buffet' } },
     { text: 'Nichts' }] }] },
@@ -181,10 +181,10 @@ const punkte = [
     { sagt: 'Die Mappe ist leer bis auf die Tagesordnung. Punkt neun: Verschiedenes (Handtücher).' }] },
   { id: 'strand-torte', ort: 'kongress.tagomago', platz: 'tisch', i: 0, name: 'Hochzeitstorte', zeichen: 'teller', wenn: { tag: ['sa', 'so', 'mo'] }, rede: [
     { wenn: { nicht: { einmal: 'strand-torte' } }, sagt: 'Dein Stück fehlt schon. Man sieht es. Alle sehen es.' },
-    { wenn: { tag: 'mo' }, sagt: 'Die Torte von gestern. Das Marzipan-Brautpaar liegt auf der Seite.', wahl: [{ text: 'Reste essen', sagt: 'Süß, weich, leicht durchgezogen.', wirkung: { satt: 16, einmal: 'strand-torte', zufall: [{ p: 0.4, wirkung: { zustand: { 'strand-magen': 60 } } }] } }, { text: 'Lieber nicht' }] },
-    { sagt: 'Vier Stockwerke Torte. Oben ein Brautpaar aus Marzipan, unten ein Kind mit einem Löffel.', wahl: [{ text: 'Ein Stück nehmen', sagt: 'Buttercreme. Du lächelst wie ein Verwandter.', wirkung: { satt: 22, laune: 6, einmal: 'strand-torte' } }, { text: 'Nur schauen' }] }] },
+    { wenn: { tag: 'mo' }, sagt: 'Die Torte von gestern. Das Marzipan-Brautpaar liegt auf der Seite.', wahl: [{ text: 'Reste essen', dauert: 10, sagt: 'Süß, weich, leicht durchgezogen.', wirkung: { satt: 16, einmal: 'strand-torte', zufall: [{ p: 0.4, wirkung: { zustand: { 'strand-magen': 60 } } }] } }, { text: 'Lieber nicht' }] },
+    { sagt: 'Vier Stockwerke Torte. Oben ein Brautpaar aus Marzipan, unten ein Kind mit einem Löffel.', wahl: [{ text: 'Ein Stück nehmen', dauert: 10, sagt: 'Buttercreme. Du lächelst wie ein Verwandter.', wirkung: { satt: 22, laune: 6, einmal: 'strand-torte' } }, { text: 'Nur schauen' }] }] },
   { id: 'strand-dartscheibe', karte: 'kongress', at: [29, 4], name: 'Dartscheibe', zeichen: 'stern', wenn: { zeit: ['14:00', '18:00'] }, rede: [{ sagt: 'Die Scheibe hängt am Flipchart-Ständer. Drei Pfeile, ein Einsatz von 100 Sats.', wahl: [
-    { text: 'Mitwerfen (100 Sats)', kostet: { sats: 100 }, pleite: 'Ohne Einsatz kein Pfeil.', chance: { basis: 0.3, zustand: { angeheitert: 0.2, betrunken: -0.1, voll: -0.3, 'strand-motiviert': 0.1 }, ruf: { englaender: 0.01 } },
+    { text: 'Mitwerfen (100 Sats)', dauert: 10, kostet: { sats: 100 }, pleite: 'Ohne Einsatz kein Pfeil.', chance: { basis: 0.3, zustand: { angeheitert: 0.2, betrunken: -0.1, voll: -0.3, 'strand-motiviert': 0.1 }, ruf: { englaender: 0.01 } },
       gut: { sagt: 'Hundertachtzig! Die Engländer singen. Du verstehst kein Wort und alles.', wirkung: { sats: 300, laune: 12, ruf: { englaender: 3 }, sammle: { [URK]: 'strand-u-dart' }, effekt: { art: 'jubelt', r: 6 } } },
       schlecht: { sagt: 'Ein Pfeil steckt in der Wand, einer im Teppich, einer ist weg.', wirkung: { laune: -2, ruf: { englaender: 1 } } } },
     { text: 'Nur zuschauen' }] }] },
@@ -218,10 +218,10 @@ export default {
     { wenn: PARTNER, wer: 'ramona', sagt: 'Woche 47? Da hat doch nichts Sale.' },
   ],
   dinge: {
-    'strand-wohnrecht': { name: 'Ferienwohnrecht', text: 'Urkunde über Woche 47. Zimmer mit Blick auf den Lieferhof, vorbehaltlich Fertigstellung.', stapel: 1, bild: BILD('urkunde'), benutzen: { bleibt: true, wirkung: { laune: -1 }, sagt: 'Im Kleingedruckten steht ein Wort sehr oft: „unwiderruflich“.' } },
+    'strand-wohnrecht': { name: 'Ferienwohnrecht', text: 'Urkunde über Woche 47. Zimmer mit Blick auf den Lieferhof, vorbehaltlich Fertigstellung.', stapel: 1, bild: BILD('urkunde'), benutzen: { bleibt: true, wirkung: { laune: -1, dauert: 3 }, sagt: 'Im Kleingedruckten steht ein Wort sehr oft: „unwiderruflich“.' } },
     'strand-namensschild': { name: 'Namensschild', text: 'Wer eins trägt, gehört dazu. Wozu, fragt keiner.', stapel: 1, bild: BILD('schild') },
     'strand-flipchartblatt': { name: 'Flipchartblatt', text: 'Eine Pyramide mit Beträgen. Unten steht „Bekannte fragen“.', stapel: 1, bild: BILD('blatt') },
-    'strand-kuchen': { name: 'Blechkuchen', text: 'Vom Seminarbuffet, in Serviette.', stapel: 6, bild: BILD('kuchen'), benutzen: { wirkung: { satt: 14, laune: 1 }, sagt: 'Trocken, aber deiner.' } },
+    'strand-kuchen': { name: 'Blechkuchen', text: 'Vom Seminarbuffet, in Serviette.', stapel: 6, bild: BILD('kuchen'), benutzen: { wirkung: { satt: 14, laune: 1, dauert: 5 }, sagt: 'Trocken, aber deiner.' } },
   },
   sammlungen: {
     [HEFT]: { eintraege: Object.entries(THEMA).map(([wt, t]) => ({ id: `strand-p-seminar-${wt}`, name: `Seminar: ${t[0]}`, text: t[1], hinweis: `${{ mo: 'Montags', di: 'Dienstags', mi: 'Mittwochs', do: 'Donnerstags', fr: 'Freitags', sa: 'Samstags' }[wt]} im Saal Es Vedrà. Hinsetzen und zuhören.` })) },

@@ -49,7 +49,7 @@ export default {
     { wenn: { max: { pegel: 60 } }, wirkung: { setze: { kater: k => (k.s.heute.max.pegel - 40) * 1.2 } } },
   ],
   dinge: {
-    dosenbier: { name: 'Dosenbier', text: 'Lauwarm. Unter Engländern eine Währung.', stapel: 12, zeichen: 'dose', benutzen: { wirkung: { pegel: 14, laune: 4, zaehle: 'dosenbier' }, sagt: 'Zisch.' } },
+    dosenbier: { name: 'Dosenbier', text: 'Lauwarm. Unter Engländern eine Währung.', stapel: 12, zeichen: 'dose', benutzen: { wirkung: { pegel: 14, laune: 4, zaehle: 'dosenbier', dauert: 10 }, sagt: 'Zisch.' } },
     handtuch: { name: 'Handtuch', text: 'Reserviert alles, worauf es liegt.', stapel: 3, zeichen: 'tuch' },
     zimmerkarte: { name: 'Zimmerkarte', text: 'Öffnet das eigene Zimmer. Geht gern verloren.', stapel: 1, zeichen: 'karte' },
   },

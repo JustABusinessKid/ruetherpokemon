@@ -232,13 +232,13 @@ const maita = figur({
   ],
 });
 
-const preis = (id, sagt, weiter, antwort) => ({ id, nur: true, sagt, wahl: [{ text: antwort, weiter }, { text: 'Ich muss los.', sagt: 'Schade. Der beste Teil kommt noch. Die Kurtaxe.', wirkung: { ruf: { kraemer: -1 } } }] });
+const preis = (id, sagt, weiter, antwort) => ({ id, nur: true, sagt, wahl: [{ text: antwort, weiter, dauert: 5 }, { text: 'Ich muss los.', sagt: 'Schade. Der beste Teil kommt noch. Die Kurtaxe.', wirkung: { ruf: { kraemer: -1 } } }] });
 const AN_DER_BAR = ['erklärt an der Poolbar die Zimmerpreise', 'erklärt an der Lobby-Bar die Zimmerpreise'];
 const joergWahl = [
-  { text: 'Was kostet das Zimmer denn normalerweise?', wenn: { einmal: 'familie-preis' }, wirkung: { einmal: 'familie-preis' }, weiter: 'preis1' },
+  { text: 'Was kostet das Zimmer denn normalerweise?', wenn: { einmal: 'familie-preis' }, wirkung: { einmal: 'familie-preis' }, weiter: 'preis1', dauert: 5 },
   { text: 'Hast du was aus der Apotheke dabei?', tun: { karte: 'familie-reiseapotheke' } },
   { text: 'Wollen wir uns mal treffen?', weiter: 'treffen' },
-  { text: 'Ich hätte da ein Ferienwohnrecht. Sehr exklusiv.', wenn: { hat: 'familie-wohnrecht', einmal: 'familie-verkauf', nicht: { merk: { wohnrecht: 1 } } }, wirkung: { einmal: 'familie-verkauf' }, chance: { basis: 0.3, ruf: { kraemer: 0.03 }, traegt: { schick: 0.15 }, zustand: { betrunken: -0.2 } },
+  { text: 'Ich hätte da ein Ferienwohnrecht. Sehr exklusiv.', wenn: { hat: 'familie-wohnrecht', einmal: 'familie-verkauf', nicht: { merk: { wohnrecht: 1 } } }, wirkung: { einmal: 'familie-verkauf' }, dauert: 10, chance: { basis: 0.3, ruf: { kraemer: 0.03 }, traegt: { schick: 0.15 }, zustand: { betrunken: -0.2 } },
     gut: { sagt: 'Woche 47? Die hat nicht jeder. Maita, wir haben jetzt Eigentum auf Ibiza. Hier, das ist der Apothekenpreis.', wirkung: { nimm: { 'familie-wohnrecht': 1 }, flagWeg: 'familie-wohnrecht-plus', sats: 2600, merke: { wohnrecht: 1 }, flag: 'familie-wohnrecht-joerg', ruf: { kraemer: 2 }, sammle: { 'familie-album': 'familie-a-verkauft' }, tagebuch: 'Das Ferienwohnrecht gehört jetzt Jörg. Er findet es exklusiv.' } },
     schlecht: { sagt: 'Als Apotheker lese ich Beipackzettel. Auch diesen. Nein. Heute nicht.', wirkung: { ruf: { kraemer: -1 } } } },
   TSCHUESS,

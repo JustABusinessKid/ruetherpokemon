@@ -62,8 +62,8 @@ export function wirt(id, name, look, stand, [von, bis], x = {}) {
     nah: [...(x.nah || []), ...NAH], ...(x.plausch && { plausch: x.plausch }),
     rede: [...(x.rede || []),
       { wenn: { tut: 'hilft drinnen aus' }, sagt: 'Draußen regnet es in die Gläser. Ich helfe hier aus. Die Karte hat die Theke drüben.' },
-      { wenn: { zustand: 'voll' }, einmal: 'tag', sagt: 'Ein großes Wasser. Geht aufs Haus. Und dann ist für heute gut.', wirkung: { pegel: -8, kater: -4, zaehle: 'gastro-wasser' } },
-      ...(x.flag ? [{ wenn: { flag: x.flag }, einmal: 'tag', sagt: 'Die ganze Karte hast du durch. Der erste heute geht aufs Haus. Ungefragt.', wirkung: { pegel: 9, laune: 6 } }] : []),
+      { wenn: { zustand: 'voll' }, einmal: 'tag', sagt: 'Ein großes Wasser. Geht aufs Haus. Und dann ist für heute gut.', wirkung: { pegel: -8, kater: -4, zaehle: 'gastro-wasser', dauert: 10 } },
+      ...(x.flag ? [{ wenn: { flag: x.flag }, einmal: 'tag', sagt: 'Die ganze Karte hast du durch. Der erste heute geht aufs Haus. Ungefragt.', wirkung: { pegel: 9, laune: 6, dauert: 10 } }] : []),
       { sagt: x.haus, wahl: [{ text: 'Die Karte, bitte.', tun: { karte: x.karte } }, ...(x.wahl || []), { text: 'Was empfiehlst du?', sagt: x.tipp }, TRINKGELD, { text: 'Nichts, danke.' }] }] };
 }
 // Bedienung am Tisch: eine kleine Gruppe mit Runde durch die Bereiche des Lokals (Tag „kellner“: bringt Bestellungen, sagt Zugangsregeln)

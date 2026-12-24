@@ -21,4 +21,4 @@ export const anhang = [
   { tags: ['animateur', 'rezeption', 'poolboy'], wahl: [{ text: 'Was fällt heute aus?', wenn: ETWAS, sagt: k => `${liste(k)} Beschwerden bitte an das Wetter oder an die Rezeption. In der Reihenfolge.` }] },
 ];
 export const punkte = TAFELN.map((stelle, i) => ({ id: `weltlauf-absage-${i}`, ...stelle, name: 'Roter Zettel an der Tafel', zeichen: 'karte', zeichne: { form: 'schild', farbe: '#B03B2B' }, wenn: ETWAS,
-  rede: [{ sagt: k => `Quer über das Programm geklebt: ${liste(k)}`, wahl: [{ text: 'Ausgefallenes wörtlich nehmen', wenn: { einmal: 'weltlauf-absage' }, sagt: 'Ihr setzt euch kurz hin und macht das, was heute stattfindet: nichts. Es tut gut.', wirkung: { einmal: 'weltlauf-absage', erholung: 5, laune: 2 } }, { text: 'Weitergehen' }] }] }));
+  rede: [{ sagt: k => `Quer über das Programm geklebt: ${liste(k)}`, wahl: [{ text: 'Ausgefallenes wörtlich nehmen', wenn: { einmal: 'weltlauf-absage' }, sagt: 'Ihr setzt euch kurz hin und macht das, was heute stattfindet: nichts. Es tut gut.', wirkung: { einmal: 'weltlauf-absage', erholung: 5, laune: 2, dauert: 5 } }, { text: 'Weitergehen' }] }] }));

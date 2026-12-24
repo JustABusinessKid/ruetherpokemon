@@ -110,7 +110,7 @@ test('Jede Aktivität startet an ihrem Ort, läuft bis zum Ende und hinterlässt
     const r = K.starte(id, k);
     assert.ok(r.ok, `${id}: ${r.grund}`);
     const vor = JSON.stringify([k.s.werte, k.s.zust, k.s.flags]);
-    let e = { fertig: null }; for (let i = 0; i < 400 && !e.fertig; i++) e = K.aktTakt(r.lauf, k, 100);
+    let e = { fertig: null }; for (let i = 0; i < 400 && !e.fertig; i++) { k.l = { ...k.l, ms: k.l.ms + K.MIN_MS }; e = K.aktTakt(r.lauf, k, 100); } // je Schritt eine Urlaubsminute
     assert.equal(e.fertig, 'ende', id); assert.notEqual(JSON.stringify([k.s.werte, k.s.zust, k.s.flags]), vor, id); assert.equal(k.s.zaehler[`akt:${id}`], 1);
     assert.doesNotThrow(() => K.aktAbbruch(r.lauf, kontext(X)), id);
   }

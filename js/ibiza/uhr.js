@@ -180,12 +180,3 @@ export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
 // Was ausfällt, steht nicht darin (ausfaelle nennt es)
 export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }) && sperre(E, z, l)?.art !== 'aus'; } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
 export const phaseName = id => PHASEN.find(p => p.id === id)?.name || '';
-
-// Tageslicht als Schleier über dem Bild: [r, g, b, Deckkraft]. Morgens warm, abends golden, nachts blau.
-const LICHT = [[330, 255, 170, 90, 0.2], [420, 255, 200, 140, 0], [1050, 255, 180, 90, 0], [1170, 255, 140, 60, 0.18], [1260, 40, 50, 120, 0.4], [1470, 16, 22, 70, 0.5]];
-export function tageslicht(min) {
-  let i = 1;
-  while (i < LICHT.length - 1 && LICHT[i][0] < min) i++;
-  const a = LICHT[i - 1], b = LICHT[i], k = Math.max(0, Math.min(1, (min - a[0]) / (b[0] - a[0])));
-  return [1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * k);
-}

@@ -39,7 +39,7 @@ function kuenstler({ id, name, bild, tage, n, bewegt, vorher, oben, lobby, danac
       ...(groll ? [{ wenn: { tut: DANACH, merk: { [groll.key]: 1 } }, sagt: groll.sagt, wahl: [
         { text: 'Dosenbier geben', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Verziehen. Bitte sehr, mit Widmung.', wirkung: { sammle: { [AUTO]: `strand-a-${id}` }, merke: { [groll.key]: 0 } } },
         { text: 'Dann eben nicht.' }] }] : []),
-      { wenn: { tut: DANACH, heute: { 'strand-applaus': 3 }, einmal: 'strand-runde' }, sagt: 'Ihr wart das! Der laute Block! Ohne euch wäre das heute eine Probe gewesen. Setzt euch, die Runde geht auf mich.', wahl: [{ text: 'Anstoßen', sagt: 'Auf die, die klatschen, bevor es gut ist.', wirkung: { einmal: 'strand-runde', pegel: 12, laune: 8, sammle: { [AUTO]: `strand-a-${id}` } } }, { text: 'Lieber ein Autogramm', sagt: 'Beides geht auch. Nächstes Mal.', wirkung: { einmal: 'strand-runde', sammle: { [AUTO]: `strand-a-${id}` } } }] },
+      { wenn: { tut: DANACH, heute: { 'strand-applaus': 3 }, einmal: 'strand-runde' }, sagt: 'Ihr wart das! Der laute Block! Ohne euch wäre das heute eine Probe gewesen. Setzt euch, die Runde geht auf mich.', wahl: [{ text: 'Anstoßen', dauert: 10, sagt: 'Auf die, die klatschen, bevor es gut ist.', wirkung: { einmal: 'strand-runde', pegel: 12, laune: 8, sammle: { [AUTO]: `strand-a-${id}` } } }, { text: 'Lieber ein Autogramm', sagt: 'Beides geht auch. Nächstes Mal.', wirkung: { einmal: 'strand-runde', sammle: { [AUTO]: `strand-a-${id}` } } }] },
       { wenn: { tut: DANACH }, sagt: danach, wahl: [{ text: 'Autogramm nehmen', sagt: 'Mit Datum. Das steigert den Wert. Sagt er.', wirkung: { sammle: { [AUTO]: `strand-a-${id}` }, laune: 3 } }, { text: 'Nur Hallo sagen' }] },
       { wenn: { tut: WARTET }, sagt: vorher, wahl: [{ text: 'Ich setz mich nach vorn.', sagt: 'Mutig.', wirkung: { merke: { tipp: true } } }, { text: 'Dann lieber nach hinten.' }] },
       { wenn: { tut: REGEN }, sagt: lobby },
@@ -55,7 +55,7 @@ const figuren = [
   kuenstler({ id: 'musical', name: 'Musical-Ensemble', bild: 'saengerin', tage: 'di', n: 3, bewegt: 'tanzt',
     vorher: 'Zwölf Musicals in vierzig Minuten. Irgendwas mit Katzen, irgendwas mit einer Maske, irgendwas mit einem Löwen. Die Übergänge sind hart.',
     oben: 'Wir singen, du hörst zu. So ist die Abmachung.', lobby: 'In der Lobby singen wir leiser. Sagen wir. Tun wir nicht.', danach: 'Autogramm? Von allen dreien? Das kostet drei Mal Applaus.',
-    spaeter: [['katze', 'Die dritte Katze! Setz dich. Unsere echte hat gekündigt. Du hattest mehr Haltung.'], ['duett', 'Wer war die Dame mit der Terz? Sie hat mich in elf Jahren als Erste übertönt. Bitte sagen Sie ihr: Montag ist Probe.'], ['text', 'Sie können den Text. ALLE Strophen. Wir nicht. Könnten Sie ihn uns aufschreiben?', { text: 'Aufschreiben', sagt: 'Drei Servietten. Sie lernen ihn heute Nacht. Sagen sie.', wirkung: { sats: 200, laune: 5 } }], ['traene', 'Sie haben geweint. Wirklich geweint. Wissen Sie, was das für jemanden bedeutet, der jeden Dienstag stirbt?'], ['bluete', 'Die Blüte steht jetzt in meinem Zahnputzglas. Ich sterbe nächste Woche nur für euch.']] }),
+    spaeter: [['katze', 'Die dritte Katze! Setz dich. Unsere echte hat gekündigt. Du hattest mehr Haltung.'], ['duett', 'Wer war die Dame mit der Terz? Sie hat mich in elf Jahren als Erste übertönt. Bitte sagen Sie ihr: Montag ist Probe.'], ['text', 'Sie können den Text. ALLE Strophen. Wir nicht. Könnten Sie ihn uns aufschreiben?', { text: 'Aufschreiben', dauert: 10, sagt: 'Drei Servietten. Sie lernen ihn heute Nacht. Sagen sie.', wirkung: { sats: 200, laune: 5 } }], ['traene', 'Sie haben geweint. Wirklich geweint. Wissen Sie, was das für jemanden bedeutet, der jeden Dienstag stirbt?'], ['bluete', 'Die Blüte steht jetzt in meinem Zahnputzglas. Ich sterbe nächste Woche nur für euch.']] }),
   kuenstler({ id: 'moderator', name: 'Tino', bild: 'moderator', tage: ['mi', 'do'], bewegt: 'winkt',
     vorher: 'Die Liste liegt am Bühnenrand. Wer sich einträgt, kommt dran. Wer sich nicht einträgt, klatscht.', oben: 'Gleich. Erst Nummer vier. Die jongliert mit Buffetbrötchen.',
     lobby: 'Regen heißt: gleiche Show, nasse Schuhe, halbes Publikum.', danach: 'Du warst gut. Oder du warst nicht dran. Ich verwechsle das abends.',
@@ -63,7 +63,7 @@ const figuren = [
   kuenstler({ id: 'hypnotiseur', name: 'Doktor Trance', bild: 'hypnotiseur', tage: 'fr', bewegt: 'wippt',
     vorher: 'Ich hypnotisiere nur Freiwillige. Freiwillig ist, wer in den ersten Reihen sitzt.', oben: 'Schau nicht aufs Pendel. Zu spät.',
     lobby: 'In der Lobby hypnotisiere ich notfalls den Pianisten.', danach: 'Du willst ein Autogramm. Das wolltest du schon, bevor du es wusstest.',
-    spaeter: [['viktor', 'Ich bin auf der Bühne eingeschlafen. Ich. Ihr Freund stand nur da. Hat er das gelernt? Kann man das LERNEN?'], ['kollege', 'Kollege. Wir reden nicht darüber, woher Sie das Ersatzpendel haben. Ich weiß es. Sie wissen es. Trinken wir.', { text: 'Trinken wir', sagt: 'Ihr trinkt. Beide schauen ins Glas, keiner dem anderen in die Augen.', wirkung: { pegel: 12, laune: 6 } }], ['schwindel', 'Sie haben nur so getan. Ich auch. Seit 1998. Verraten Sie mich nicht.'], ['stark', 'Woran haben Sie gedacht? … An eine Spielkonsole. Interessant. Ich schreibe das auf.'], ['drei', 'Danke für die Drei. Manchmal fehlt sie mir. Einmal saßen elf Leute bis Dienstag.']] }),
+    spaeter: [['viktor', 'Ich bin auf der Bühne eingeschlafen. Ich. Ihr Freund stand nur da. Hat er das gelernt? Kann man das LERNEN?'], ['kollege', 'Kollege. Wir reden nicht darüber, woher Sie das Ersatzpendel haben. Ich weiß es. Sie wissen es. Trinken wir.', { text: 'Trinken wir', dauert: 10, sagt: 'Ihr trinkt. Beide schauen ins Glas, keiner dem anderen in die Augen.', wirkung: { pegel: 12, laune: 6 } }], ['schwindel', 'Sie haben nur so getan. Ich auch. Seit 1998. Verraten Sie mich nicht.'], ['stark', 'Woran haben Sie gedacht? … An eine Spielkonsole. Interessant. Ich schreibe das auf.'], ['drei', 'Danke für die Drei. Manchmal fehlt sie mir. Einmal saßen elf Leute bis Dienstag.']] }),
   kuenstler({ id: 'akrobaten', name: 'Trio Salto', bild: 'akrobat', tage: 'sa', n: 3, bewegt: 'jubelt',
     vorher: 'Wir sind zu dritt. Früher waren wir vier. Frag nicht.', oben: 'Nicht ansprechen. Wir zählen.', lobby: 'In der Lobby ist die Decke zu niedrig. Heute nur Bodenturnen.',
     danach: 'Autogramm, klar. Mit links, die rechte Hand ist getapt.',
@@ -71,7 +71,7 @@ const figuren = [
   kuenstler({ id: 'feuerspucker', name: 'Ignacio', bild: 'feuerspucker', tage: 'so', bewegt: 'wippt',
     vorher: 'Wer vorn sitzt, geht mit Ruß im Gesicht nach Hause. Das ist kein Versehen, das ist die Show.', oben: 'Abstand. Ich habe den Mund voll.',
     lobby: 'In der Lobby darf ich nur Wunderkerzen. Die Sprinkleranlage und ich hatten einen Zwischenfall.', danach: 'Das Autogramm ist leicht angesengt. So erkennt man die echten.',
-    spaeter: [['gerettet', 'Meine Augenbraue und ich danken. Links sind es jetzt mehr Haare als rechts, das hebt sich auf.', { text: 'Darauf ein Bier', sagt: 'Er gibt eins aus. Er trinkt es sehr langsam und sehr dankbar.', wirkung: { pegel: 10, laune: 5, gib: { dosenbier: 1 } } }], ['fackel', 'Ruhige Hand. Hast du das gelernt? Nicht? Gut, dass ich das erst jetzt frage.'], ['vorhang', 'Der Vorhang war alt. Er wollte gehen. Mach dir nichts draus.'], ['broetchen', 'Elf Jahre Feuer, und noch nie hat jemand daran gedacht: Brötchen. Nächste Woche bringe ich Käse mit.'], ['viktor', 'Der Mann, der kein Wasser mag! Sag ihm, ich habe seit Jahren nicht gebadet. Beruflich.'], ['loescher', 'Du wusstest, wo der Löscher hängt. Leute wie du sind der Grund, dass ich noch da bin.'], ['tisch', 'Unter dem Tisch hast du mir eine Serviette gegeben. Das war das Netteste, was je jemand unter einem Tisch für mich getan hat.']] }),
+    spaeter: [['gerettet', 'Meine Augenbraue und ich danken. Links sind es jetzt mehr Haare als rechts, das hebt sich auf.', { text: 'Darauf ein Bier', dauert: 10, sagt: 'Er gibt eins aus. Er trinkt es sehr langsam und sehr dankbar.', wirkung: { pegel: 10, laune: 5, gib: { dosenbier: 1 } } }], ['fackel', 'Ruhige Hand. Hast du das gelernt? Nicht? Gut, dass ich das erst jetzt frage.'], ['vorhang', 'Der Vorhang war alt. Er wollte gehen. Mach dir nichts draus.'], ['broetchen', 'Elf Jahre Feuer, und noch nie hat jemand daran gedacht: Brötchen. Nächste Woche bringe ich Käse mit.'], ['viktor', 'Der Mann, der kein Wasser mag! Sag ihm, ich habe seit Jahren nicht gebadet. Beruflich.'], ['loescher', 'Du wusstest, wo der Löscher hängt. Leute wie du sind der Grund, dass ich noch da bin.'], ['tisch', 'Unter dem Tisch hast du mir eine Serviette gegeben. Das war das Netteste, was je jemand unter einem Tisch für mich getan hat.']] }),
   // Publikum: strömt ab halb acht von den Plätzen der Anlage in die Reihen, danach wieder hinaus. Die Reihen 2 bis 4, 11 bis 13 und 27 bis 29
   // bleiben frei: Dort sitzt die Reisegruppe (Punkte strand-reihe-…), nie auf dem Platz einer Figur.
   ...[[1, 7], [5, 14], [6, 14], [7, 12], [9, 12], [15, 12], [18, 10], [21, 10], [24, 8], [31, 8], [33, 6]].map(([reihe, n], i) => ({ id: `strand-publikum-${reihe}`, n, versatz: 20, look: {}, tags: ['strand-publikum'], tag: [
@@ -119,10 +119,10 @@ const figuren = [
           schlecht: { sagt: 'Wir nehmen bis zwölf Jahre. Gefühlt zählt nicht.', wirkung: { laune: -1 } } },
         { text: 'Was läuft heute?', tun: { rede: [{ sagt: 'Neun Uhr Malen, zehn Uhr Muschelketten, zwölf Uhr Kino, drei Uhr Schminken, halb fünf Probe, Viertel nach fünf Minidisco im Theater. Bei Regen alles hier drin.', wahl: [{ text: 'Programmzettel mitnehmen', wirkung: { gib: { 'strand-programmzettel': 1 } } }] }] } }] },
       { wenn: { tut: 'bastelt Muschelketten' }, sagt: 'Muschelketten. Drei Muscheln, ein Faden, viel Geduld. Die Muscheln bringst du mit, der Strand ist voll davon.', wahl: [
-        { text: 'Kette basteln', kostet: { 'strand-muschel': 3 }, zeige: 'immer', pleite: 'Dafür brauchst du drei Muscheln.', sagt: 'Schön. Schöner als die von den Kindern, aber sag das nicht laut.', wirkung: { gib: { 'strand-muschelkette': 1 }, laune: 5, erholung: 3, zaehle: 'strand-gebastelt' } },
-        { text: 'Nur zusehen', wirkung: { erholung: 1 } }] },
+        { text: 'Kette basteln', dauert: 20, kostet: { 'strand-muschel': 3 }, zeige: 'immer', pleite: 'Dafür brauchst du drei Muscheln.', sagt: 'Schön. Schöner als die von den Kindern, aber sag das nicht laut.', wirkung: { gib: { 'strand-muschelkette': 1 }, laune: 5, erholung: 3, zaehle: 'strand-gebastelt' } },
+        { text: 'Nur zusehen', dauert: 5, wirkung: { erholung: 1 } }] },
       { wenn: { tut: 'schminkt Kinder' }, sagt: 'Kinderschminken. Tiger, Schmetterling oder Pirat. Erwachsene zahlen mit Würde.', wahl: [
-        { text: 'Als Tiger schminken lassen', wenn: { ohne: 'strand-geschminkt' }, zeige: 'immer', sperre: 'Du bist schon ein Tiger.', sagt: 'Stillhalten. So. Jetzt fauchen.', wirkung: { zustand: { 'strand-geschminkt': 240 }, laune: 6, tagebuch: 'Als Tiger geschminkt worden. Es hält bis zum Abendessen.' } },
+        { text: 'Als Tiger schminken lassen', dauert: 15, wenn: { ohne: 'strand-geschminkt' }, zeige: 'immer', sperre: 'Du bist schon ein Tiger.', sagt: 'Stillhalten. So. Jetzt fauchen.', wirkung: { zustand: { 'strand-geschminkt': 240 }, laune: 6, tagebuch: 'Als Tiger geschminkt worden. Es hält bis zum Abendessen.' } },
         { text: 'Lieber nicht' }] },
       { wenn: { tut: 'streikt mit' }, sagt: 'Heute keine Minidisco. Ich habe es den Kindern erklärt. Sie wollen jetzt auch streiken. Gegen Brokkoli.', wahl: [{ text: 'Solidarität!', wirkung: { ruf: { personal: 1 } } }, { text: 'Und wer tanzt jetzt?', sagt: 'Keiner. Hörst du das? Das ist Ruhe. Unheimlich.', wirkung: { erholung: 2 } }] },
       { wenn: { tut: 'tanzt die Minidisco vor' }, sagt: 'Mitmachen! Die Tanzfläche ist da, wo die Kinder sind.' },
@@ -181,23 +181,23 @@ const block = (id, name, at, { spaet, ruf, text }) => ({ id: `strand-reihe-${id}
     { text: 'Weitergehen' }] },
   { sagt: `${name}. Noch ist Einlass. ${spaet ? 'In Reihe eins liegen schon Handtücher. Um zehn vor acht ist hier vorn alles dicht.' : 'Hier ist immer frei.'}`, wahl: [{ text: 'Hinsetzen und warten', wirkung: { flag: { 'strand-reihe': id } }, tun: { aktivitaet: 'strand-warten' } }, { text: 'Noch nicht' }] }] });
 const tanz = [
-  { wenn: { nicht: { einmal: 'strand-minidisco' } }, sagt: 'Noch eine Runde? Du hast heute schon getanzt. Die Knie wissen es.', wahl: [{ text: 'Vom Rand aus klatschen', wirkung: { laune: 1 } }] },
+  { wenn: { nicht: { einmal: 'strand-minidisco' } }, sagt: 'Noch eine Runde? Du hast heute schon getanzt. Die Knie wissen es.', wahl: [{ text: 'Vom Rand aus klatschen', dauert: 5, wirkung: { laune: 1 } }] },
   { sagt: 'Der Flamingo-Tanz. Vier Bewegungen, zwanzig Kinder, null Ausreden.', wahl: [
     { text: 'Mittanzen, bis zum Schluss', wenn: DRAUSSEN, tun: { aktivitaet: 'strand-tanzen' } }, { text: 'Mittanzen, bis zum Schluss', wenn: DRINNEN, tun: { aktivitaet: 'strand-tanzen-innen' } },
     ...[['hildegard', 'Hildegard kann alle vier Bewegungen. Sie konnte sie schon, bevor es den Tanz gab.', { laune: 10, ruf: { familie: 1 } }],
       ['viktor', 'Viktor tanzt nicht. Viktor steht. Die Kinder tanzen um ihn herum wie um einen Maibaum.', { laune: 9 }],
       ['christian', 'Christian tanzt den Kurs nach: erst hoch, dann seitwärts. Plus 70 Prozent Hüfte.', { laune: 9 }],
       ['micha', 'Micha sucht am Bühnenrand nach WLAN. Der Flamingo wertet das als Bewegung.', { laune: 7 }],
-      ['ramona', 'Ramona tanzt mit drei Tüten in jeder Hand. Sie gibt keine ab.', { laune: 8 }]].map(([wer, sagt, w]) => ({ text: `${wer[0].toUpperCase()}${wer.slice(1)} vorschicken`, wenn: { team: wer }, sagt,
+      ['ramona', 'Ramona tanzt mit drei Tüten in jeder Hand. Sie gibt keine ab.', { laune: 8 }]].map(([wer, sagt, w]) => ({ text: `${wer[0].toUpperCase()}${wer.slice(1)} vorschicken`, dauert: 10, wenn: { team: wer }, sagt,
       wirkung: { ...w, sammle: { [HEFT]: 'strand-p-minidisco' }, zaehle: 'strand-getanzt', einmal: 'strand-minidisco', effekt: { art: 'steigt', was: 'note', n: 5 } } })),
-    { text: 'Nur zusehen', wirkung: { laune: 2 } }] }];
+    { text: 'Nur zusehen', dauert: 10, wirkung: { laune: 2 } }] }];
 const konsole = [{ sagt: 'Zwei Controller. Einer klebt. Auf dem Sofa sitzen Kinder, die nie verlieren.', wahl: [
-  { text: 'Gegen die Kinder spielen', chance: { basis: 0.25, zustand: { betrunken: -0.15, 'strand-motiviert': 0.1 } },
+  { text: 'Gegen die Kinder spielen', dauert: 15, chance: { basis: 0.25, zustand: { betrunken: -0.15, 'strand-motiviert': 0.1 } },
     gut: { sagt: 'Gewonnen. Gegen einen Neunjährigen. Du jubelst trotzdem.', wirkung: { laune: 8, zaehle: 'strand-konsole' } }, schlecht: { sagt: 'Ein Neunjähriger nennt dich Opa. Zu Recht.', wirkung: { laune: -4 } } },
-  { text: 'Micha spielen lassen', wenn: { team: 'micha' }, sagt: 'Micha gewinnt 9 zu 0 und erklärt danach zwanzig Minuten, warum die PS3 besser war. Die Kinder hören zu. Sie haben keine Wahl.', wirkung: { laune: 10, ruf: { familie: 1 }, zaehle: 'strand-konsole' } },
+  { text: 'Micha spielen lassen', dauert: 35, wenn: { team: 'micha' }, sagt: 'Micha gewinnt 9 zu 0 und erklärt danach zwanzig Minuten, warum die PS3 besser war. Die Kinder hören zu. Sie haben keine Wahl.', wirkung: { laune: 10, ruf: { familie: 1 }, zaehle: 'strand-konsole' } },
   { text: 'Gebrannte Scheibe einlegen', kostet: { 'strand-scheibe': 1 }, zeige: 'immer', pleite: 'Du hast keine Scheibe. Am Strand gibt es welche, vom Handtuch.', chance: 0.5,
-    gut: { sagt: 'Läuft. Mit fremden Untertiteln und einem Mann, der im Bild hustet, aber läuft.', wirkung: { laune: 14, erholung: 8, zaehle: 'strand-scheibe-lief' } },
-    schlecht: { sagt: 'Disc-Fehler. Die Konsole behält die Scheibe. Das Laufwerk klingt jetzt wie eine Kaffeemühle.', wirkung: { laune: -4, ruf: { personal: -1 } } } },
+    gut: { sagt: 'Läuft. Mit fremden Untertiteln und einem Mann, der im Bild hustet, aber läuft.', wirkung: { laune: 14, erholung: 8, dauert: 60, zaehle: 'strand-scheibe-lief' } },
+    schlecht: { sagt: 'Disc-Fehler. Die Konsole behält die Scheibe. Das Laufwerk klingt jetzt wie eine Kaffeemühle.', wirkung: { laune: -4, dauert: 5, ruf: { personal: -1 } } } },
   { text: 'Weg hier' }] }];
 
 const ANMELDEN = { wirkung: { einmal: 'strand-angemeldet', tagebuch: 'In die Liste am Bühnenrand eingetragen.' }, sagt: 'Eingetragen. Nummer sieben von sieben. Zurück kann man nicht.' };
@@ -224,7 +224,7 @@ const punkte = [
       { text: 'Zumachen' }] }] },
   { id: 'strand-kuenstlerbuffet', karte: 'out', at: [106, 84], name: 'Künstlerbuffet', zeichen: 'teller', wenn: { nicht: { einmal: 'strand-backstage' } },
     rede: [{ wenn: { nicht: { einmal: 'strand-kbuffet' } }, sagt: 'Es sind nur noch die Gurkenscheiben da. Die Akrobaten essen streng.' },
-      { sagt: 'Schnittchen, Sekt, ein Schild: „Nur Ensemble“. Heute bist du Ensemble.', wahl: [{ text: 'Zugreifen', sagt: 'Schnittchen mit Künstlersekt. So schmeckt Applaus.', wirkung: { satt: 30, pegel: 12, laune: 6, einmal: 'strand-kbuffet' } }, { text: 'Lieber nicht' }] }] },
+      { sagt: 'Schnittchen, Sekt, ein Schild: „Nur Ensemble“. Heute bist du Ensemble.', wahl: [{ text: 'Zugreifen', dauert: 15, sagt: 'Schnittchen mit Künstlersekt. So schmeckt Applaus.', wirkung: { satt: 30, pegel: 12, laune: 6, einmal: 'strand-kbuffet' } }, { text: 'Lieber nicht' }] }] },
   { id: 'strand-lichtpult', karte: 'out', at: [105, 85], name: 'Lichtpult', zeichen: 'stern', wenn: { nicht: { einmal: 'strand-backstage' } }, rede: [
     { wenn: { ereignis: ['strand-show', 'strand-minidisco'], einmal: 'strand-licht' }, sagt: 'Vierzig Regler, ein großer roter Hebel. Darüber ein Zettel: „NICHT“.', wahl: [
       { text: 'Den Hebel umlegen', chance: { basis: 0.5, zustand: { betrunken: -0.2 } },
@@ -242,7 +242,7 @@ const punkte = [
     { sagt: 'Ein Gitterbett. Solange du kein Kind abgegeben hast, schaut Nuria sehr genau, wer sich hier hinlegt.' }] },
   { id: 'strand-rutsche', ort: 'kids.mini-club', platz: 'geraet', was: 'rutsche', name: 'Rutsche', zeichen: 'hand', klein: true, rede: [{ sagt: 'Eine Rutsche. Zugelassen bis 35 Kilo.', wahl: [
     { text: 'Rutschen', chance: { basis: 0.6, zustand: { pappsatt: -0.3, betrunken: -0.1 } }, gut: { sagt: 'Kurz. Schnell. Würdelos. Herrlich.', wirkung: { laune: 5 } },
-      schlecht: { sagt: 'Auf halber Höhe ist Schluss. Zwei Kinder schieben, eins holt Nuria.', wirkung: { laune: -4, ruf: { personal: -1 }, tagebuch: 'In der Kinderrutsche stecken geblieben.' } } }, { text: 'Lassen' }] }] },
+      schlecht: { sagt: 'Auf halber Höhe ist Schluss. Zwei Kinder schieben, eins holt Nuria.', wirkung: { laune: -4, dauert: 5, ruf: { personal: -1 }, tagebuch: 'In der Kinderrutsche stecken geblieben.' } } }, { text: 'Lassen' }] }] },
   { id: 'strand-konsole', ort: 'kids.junior-club', platz: 'geraet', was: 'konsole', jede: true, name: 'Konsole', zeichen: 'hand', rede: konsole },
   { id: 'strand-kino', ort: 'kids.junior-club', platz: 'bildschirm', i: 0, name: 'Kinoleinwand', tun: { aktivitaet: 'strand-kino' },
     schirm: [{ wenn: { zeit: ['12:00', '13:00'] }, zeigt: 'text', farbe: '#3F8EF5' }, { wenn: { ereignis: 'strand-minidisco', nicht: { wetter: 'schoen' } }, zeigt: 'musik' }, { zeigt: 'aus' }] },

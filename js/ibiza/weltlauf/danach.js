@@ -8,7 +8,7 @@ const DANACH = {
       { text: 'Weitermachen.' }] } },
   'weltlauf-streikposten': { gestern: STREIK, von: '08:30', bis: '10:30', e: { ort: 'platz-lobby-west', als: { bewegt: 'tanzt', hand: null }, tut: 'tanzt sich wieder ein' },
     rede: { sagt: 'Wir haben gewonnen. Acht Cent mehr, und der Ententanz nur noch bis vier. Heute üben wir ihn wieder ein. Aus Trotz.', wahl: [
-      { text: 'Mittanzen', wenn: { einmal: 'weltlauf-trotztanz' }, wirkung: { einmal: 'weltlauf-trotztanz', laune: 6, erholung: -3, zaehle: 'nett', effekt: { art: 'steigt', was: 'note', gruppe: true }, tagebuch: 'Den Ententanz mitgetanzt. Aus Solidarität. Acht Uhr dreißig.' }, sagt: 'Sechs Animateure und ihr. Um die Uhrzeit. Ein Rentner filmt.' }, { text: 'Glückwunsch.' }] } },
+      { text: 'Mittanzen', wenn: { einmal: 'weltlauf-trotztanz' }, wirkung: { einmal: 'weltlauf-trotztanz', laune: 6, dauert: 10, erholung: -3, zaehle: 'nett', effekt: { art: 'steigt', was: 'note', gruppe: true }, tagebuch: 'Den Ententanz mitgetanzt. Aus Solidarität. Acht Uhr dreißig.' }, sagt: 'Sechs Animateure und ihr. Um die Uhrzeit. Ein Rentner filmt.' }, { text: 'Glückwunsch.' }] } },
   'weltlauf-arzt': { gestern: MAGEN, von: '08:30', bis: '11:00', e: { ort: 'lobby-palace.lounge', tut: 'zählt die Genesenen' },
     rede: { sagt: 'Einundvierzig waren es gestern. Vierzig sitzen wieder am Buffet. Einer sucht noch den Ausgang vom Bad.', wahl: [
       { text: 'War es der Eiersalat?', wenn: { einmal: 'weltlauf-eiersalat' }, wirkung: { einmal: 'weltlauf-eiersalat', kater: -10, satt: 4 }, sagt: 'Ich darf es nicht sagen. Hier, Zwieback. Und nehmen Sie heute die Nudeln.' }, { text: 'Gute Besserung.' }] } },

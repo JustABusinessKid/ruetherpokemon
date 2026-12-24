@@ -125,11 +125,11 @@ test('Stromausfall: die Minibar retten, leeren oder aufgeben, drei Wege mit drei
 });
 
 test('Feueralarm: keiner kommt von vorn hinein, alle kommen hinaus, durch den Lieferhof ans Buffet, die Feuerwehr führt hinaus', () => {
-  const T = welt(); T.an('platz-lobby-west'); T.zu('weltlauf-feueralarm', 3); assert.ok(T.e.toene.includes('alarm'));
+  const T = welt(); T.an('platz-lobby-west'); T.zu('weltlauf-feueralarm', 2); assert.ok(T.e.toene.includes('alarm'));
   assert.ok(T.wo('weltlauf-bademantel-0').every(p => p.ort === 'platz-lobby-west')); const reihen = new Set(['0', '1', '2'].flatMap(i => T.wo(`weltlauf-bademantel-${i}`).map(p => Math.round(p.y)))); assert.equal(reihen.size, 3, 'drei Reihen');
   for (const h of ['lobby-palace', 'la-sal', 'wing-3000', 'spa']) assert.equal(T.welt.darfDurch(h), false, h); assert.equal(T.welt.darfDurch('personal'), true, 'der Lieferhof ist auch eine Tür');
   T.w = 0.1; T.sprich('weltlauf-zaehlerin'); T.waehle(/Zählen helfen/); assert.equal(T.s().ruf.personal, 3);
-  T.geh('personal', 17, 20); assert.equal(T.welt.darfDurch('la-sal'), true); T.geh('la-sal', 42, 20); assert.equal(T.welt.darfDurch('lobby-palace'), true); assert.equal(K.zugang('lobby-palace.bar', T.welt.kontext()).ok, false, 'bedient wird nicht'); T.punkt('weltlauf-freies-buffet'); T.waehle(/Torte mitnehmen/); assert.equal(T.s().tasche['weltlauf-torte'], 2);
+  T.geh('personal', 17, 20); assert.equal(T.welt.darfDurch('la-sal'), true); T.geh('la-sal', 42, 20); assert.equal(T.welt.darfDurch('lobby-palace'), true); assert.equal(K.zugang('lobby-palace.bar', T.welt.kontext()).ok, false, 'bedient wird nicht'); T.punkt('weltlauf-freies-buffet'); T.waehle(/Torte mitnehmen/); assert.equal(T.s().tasche['weltlauf-torte'], 2); do T.welt.takt(250); while (T.welt.raffer > 1); // Zählen und Torte dauern: erst läuft die Zeit dafür ab
   for (let i = 0; i < 30 && !T.wo('weltlauf-feuerwehrmann').some(p => p.karte === 'la-sal' && !p.p.geht); i++) T.vor(1);
   T.welt.zu(); const f = T.wo('weltlauf-feuerwehrmann').find(p => p.karte === 'la-sal'); assert.ok(f, 'die Feuerwehr geht durchs Buffet'); for (const u of T.v.st.units) { u.x = f.x + 1; u.y = f.y; } for (let i = 0; i < 30 && !T.e.versetzt.length; i++) T.welt.takt(250);
   assert.equal(T.e.versetzt[0]?.karte, 'out', 'hinausbegleitet'); T.morgen(); assert.deepEqual(offenePost(T.welt.kontext()).map(b => b.id).filter(b => ['alarm', 'torte'].includes(b)), ['alarm', 'torte']);

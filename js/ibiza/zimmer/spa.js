@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „zimmer“, Punkt 9: Zentropia (Spa) und Fitnessraum. Erholung mit Reihenfolge: duschen, schwitzen, abkühlen, ruhen.
 // Wer es falsch macht, merkt es (Kreislauf, kalt ohne Grund, klebt an der Liege). Der Saunameister setzt die Regeln durch. Viktor kommt
 // nicht in die Sauna, bevor er geduscht hat: zimmer-geduscht (feste Kennung) gilt mit Viktor im Team nur, wenn auch er unter der Dusche war.
-import { hhmm, minuten, lege, trage } from '../kern.js';
+import { hhmm, minuten, lege, trage, wirke } from '../kern.js';
 import { P, m, zahl, setze, sag, garnitur, merkeAn, ding } from './gemein.js';
 
 const AUFGUSS = ['11:00', '15:00', '18:30'], KURS = ['09:00', '17:30'];
@@ -20,9 +20,9 @@ export const DUSCH_REDE = [
     { text: '„Die Deutsche Bank duscht auch.“', wenn: { nicht: { team: 'christian' } }, chance: { basis: 0.4 },
       gut: rein('„Deutsche Bank ist kein Geringverdiener.“ Viktor nickt und geht unter den Strahl. Mit Würde.'), schlecht: nein('„Ungeschlagene Argumentationslogik: Wer nicht nass wird, muss sich nicht abtrocknen.“') },
     { text: 'Christian soll es ihm vorrechnen', wenn: { team: 'christian' }, chance: { basis: 0.7 },
-      gut: rein('Christian: „Ich als Vice President: täglich. Rendite plus 70 Prozent.“ Viktor geht rein.'), schlecht: nein('Christian rechnet. Viktor rechnet dagegen. Es steht unentschieden, und trocken.') },
+      gut: rein('Christian: „Ich als Vice President: täglich. Rendite plus 70 Prozent.“ Viktor geht rein.'), schlecht: nein('Christian rechnet. Viktor rechnet dagegen. Es steht unentschieden, und trocken.', { dauert: 5 }) },
     { text: 'Ein Dosenbier für danach', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', chance: { basis: 0.8 },
-      gut: rein('Viktor nimmt die Dose mit unter die Dusche. „Zur Sicherheit.“'), schlecht: nein('Viktor trinkt das Bier. Vor der Dusche. „Danke.“') },
+      gut: rein('Viktor nimmt die Dose mit unter die Dusche. „Zur Sicherheit.“'), schlecht: nein('Viktor trinkt das Bier. Vor der Dusche. „Danke.“', { dauert: 10 }) },
     { text: 'Einfach reinschieben', chance: { basis: 0.5, zustand: { 'zimmer-pump': 0.25, betrunken: -0.15 } },
       gut: { sagt: 'Viktor steht unter dem Strahl und schreit, als wäre es Säure. Geduscht ist geduscht.', tun: { aktivitaet: 'zimmer-duschen' },
         wirkung: { zaehle: 'zimmer-viktor-dusche', flagWeg: 'zimmer-viktor-nein', ruf: { familie: -2 }, zustand: { 'zimmer-viktor-sauer': 120 }, tagebuch: 'Viktor unter die Dusche geschoben. Er redet nicht mehr mit uns.' } },
@@ -69,8 +69,10 @@ const liege = raum => ({ id: `zimmer-p-liege-${raum}`, ort: `spa.behandlung-${ra
 // ---------- Spind: umziehen ----------
 function umziehen(k) {
   const p = P(k);
-  for (const pl of ['oben', 'beine', 'fuss']) { const id = k.s.an[pl]; if (id && !ding(id).tags?.includes('badesachen')) { p.spind[pl] = id; lege(k.s, pl); } }
+  let ab = 0;
+  for (const pl of ['oben', 'beine', 'fuss']) { const id = k.s.an[pl]; if (id && !ding(id).tags?.includes('badesachen')) { p.spind[pl] = id; lege(k.s, pl); ab++; } }
   const an = garnitur(k, ['badesachen'], [], ['kopf', 'oben', 'beine', 'fuss']);
+  if (ab || an.length) wirke({ dauert: 5 }, k);
   k.zt = an.length ? `Im Spind: die Straßensachen. An: ${an.join(', ')}.` : Object.keys(p.spind).length ? 'Straßensachen im Spind. Badesachen hast du keine: Handtuch um die Hüfte. Geht auch.' : 'Du trägst schon, was man hier trägt.';
 }
 function zurueck(k) {
@@ -103,7 +105,7 @@ export const figuren = [
         { text: 'Was passiert, wenn man die Reihenfolge ändert?', sagt: 'Zweimal schwitzen ohne Abkühlen: Kreislauf. Tauchbecken ohne Schwitzen: sinnlos kalt. Liege ohne Abkühlen: Sie kleben fest. Alles schon gesehen.' },
         { text: 'Dosenbier anbieten', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Im Spa? Das nehme ich an mich. Als Beweisstück.', wirkung: { ruf: { personal: -1 } } },
         { text: 'Darf ich auch mal aufgießen?', chance: { basis: 0.08, ruf: { personal: 0.03 }, traegt: { 'zimmer-saunahut': 0.35 } },
-          gut: { sagt: 'Mit dem Hut? Na gut. Eine Kelle. Ich schaue zu.', wirkung: { ...S('kelle'), laune: 6, ruf: { personal: 1 }, effekt: { art: 'steigt', was: 'rauch', ort: 'spa.sauna', n: 8 } } }, schlecht: { sagt: 'Der Aufguss ist Chefsache.' } },
+          gut: { sagt: 'Mit dem Hut? Na gut. Eine Kelle. Ich schaue zu.', wirkung: { ...S('kelle'), laune: 6, ruf: { personal: 1 }, dauert: 3, effekt: { art: 'steigt', was: 'rauch', ort: 'spa.sauna', n: 8 } } }, schlecht: { sagt: 'Der Aufguss ist Chefsache.' } },
         { text: 'Alles klar' }] }] },
   { id: 'zimmer-empfang', name: 'Empfang Zentropia', zeigName: true, tags: ['personal'], look: { hemd: '#FFFFFF', hose: '#3FC1B0', haar: '#6B4A2A', hut: null, brille: false },
     tag: [{ von: '05:30', weg: true }, { von: '07:50', ort: 'spa.empfang', platz: 'personal', tut: 'steht am Empfang' }, { von: '21:00', weg: true }],
@@ -165,7 +167,7 @@ const anwendung = A => [`zimmer-a-${A.id}`, { form: 'dauer', name: A.name, text:
   ende: [{ wirkung: { ...A.ende, ...S('anwendung'), zaehle: 'zimmer-anwendung', tagebuch: `${A.name} im Zentropia.` } }, { wirkung: k => { terminWeg(k); setze(k, 'noshow', null); } }], abbruch: [{ wirkung: { laune: -2, sagt: 'Mittendrin aufgestanden. Die Masseurin schaut dir nach.' } }, { wirkung: terminWeg }] }];
 export const aktivitaeten = {
   'zimmer-duschen': { form: 'dauer', name: 'Duschen', text: 'Wasser von oben.', haltung: 'steht', min: 6, sek: 3, wirkt: { kater: -40, erholung: 20 },
-    ende: [{ wirkung: k => setze(k, 'ohne-viktor', k.team.includes('viktor') ? null : 1) }, { wirkung: { zustand: { 'zimmer-geduscht': 180 }, ende: [...WASCH, 'zimmer-verschwitzt'], zaehle: 'zimmer-dusche', effekt: { art: 'spritzt', gruppe: true } } },
+    ende: [{ wirkung: k => setze(k, 'ohne-viktor', (k.alle || k.team).includes('viktor') ? null : 1) }, { wirkung: { zustand: { 'zimmer-geduscht': 180 }, ende: [...WASCH, 'zimmer-verschwitzt'], zaehle: 'zimmer-dusche', effekt: { art: 'spritzt', gruppe: true } } },
       { wenn: { zustand: 'zimmer-aufgeheizt' }, wirkung: { ende: 'zimmer-aufgeheizt', zustand: { 'zimmer-abgekuehlt': 20 }, sagt: 'Kalt abgebraust. Zählt als Abkühlen.' } },
       { wenn: { hat: 'handtuch' }, wirkung: { nass: 15 } }, { wenn: { nicht: { hat: 'handtuch' } }, wirkung: { nass: 60, sagt: 'Kein Handtuch dabei. Lufttrocknen.' } }] },
   'zimmer-sauna': { form: 'dauer', name: 'Sauna', text: 'Neunzig Grad. Niemand redet.', ort: 'spa.sauna', haltung: 'sitzt', min: 15, sek: 6, wirkt: { erholung: 24, kater: -30, satt: -10, pegel: -12 },
@@ -255,12 +257,12 @@ const start = (id, ort, platz, name, zeichen, akt, x = {}) => ({ id, ort, platz,
 const wasser = { wirkung: [{ wenn: { einmal: 'zimmer-wasser' }, wirkung: { kater: -6, einmal: 'zimmer-wasser' } }, { wirkung: { ende: 'zimmer-kreislauf', laune: 1 } }], sagt: 'Ein Becher Wasser. Der Kreislauf bedankt sich.' };
 export const punkte = [
   { id: 'zimmer-p-spind', ort: 'spa.umkleide', platz: 'spind', jede: true, name: 'Spind', zeichen: 'tuer', klein: true, ohneMerk: true, rede: [{ sagt: 'Ein Spind. Die Nummer merkt man sich bis zur Tür.', wahl: [
-    { text: 'Für das Spa umziehen', wirkung: umziehen, sagt: k => k.zt }, { text: 'Straßensachen wieder anziehen', wenn: k => Object.keys(P(k).spind).length > 0, wirkung: zurueck, sagt: k => k.zt }, { text: 'Nur schauen' }] }] },
+    { text: 'Für das Spa umziehen', wirkung: umziehen, sagt: k => k.zt }, { text: 'Straßensachen wieder anziehen', wenn: k => Object.keys(P(k).spind).length > 0, dauert: 5, wirkung: zurueck, sagt: k => k.zt }, { text: 'Nur schauen' }] }] },
   { id: 'zimmer-p-dusche', ort: 'spa.umkleide', platz: 'dusche', jede: true, name: 'Dusche', zeichen: 'tropfen', ohneMerk: true, rede: DUSCH_REDE },
   { id: 'zimmer-p-gartendusche', ort: 'zentropia-garten', platz: 'dusche', jede: true, name: 'Gartendusche', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: DUSCH_REDE },
   { id: 'zimmer-p-sauna', ort: 'spa.sauna', at: [29, 11], name: 'Saunabank', zeichen: 'stern', tun: { aktivitaet: 'zimmer-sauna' } }, // oben auf der Bank sitzen schon drei, davor ist Platz
   { id: 'zimmer-p-ofen', ort: 'spa.sauna', platz: 'geraet', was: 'saunaofen', name: 'Saunaofen', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: [{ sagt: 'Der Ofen. Daneben ein Eimer und eine Kelle. Darüber ein Schild: Nur der Saunameister.', wahl: [
-    { text: 'Heimlich aufgießen', wenn: { einmal: 'zimmer-kelle' }, chance: { basis: 0.35, traegt: { 'zimmer-saunahut': 0.3 }, zustand: { betrunken: -0.25 } }, wirkung: { einmal: 'zimmer-kelle' },
+    { text: 'Heimlich aufgießen', wenn: { einmal: 'zimmer-kelle' }, chance: { basis: 0.35, traegt: { 'zimmer-saunahut': 0.3 }, zustand: { betrunken: -0.25 } }, dauert: 3, wirkung: { einmal: 'zimmer-kelle' },
       gut: { sagt: 'Es zischt. Drei Fremde nicken anerkennend. Keiner hat etwas gesehen, es ist zu viel Dampf.', wirkung: { ...S('kelle'), laune: 6, effekt: { art: 'steigt', was: 'rauch', n: 8 } } },
       schlecht: { sagt: 'Halbe Flasche Eukalyptus. Alle husten. Draußen räuspert sich der Saunameister.', wirkung: { ruf: { personal: -2 }, laune: -3, effekt: { art: 'steigt', was: 'rauch', n: 12 }, komm: ['saunameister'] } } },
     { text: 'Finger weg' }] }] },

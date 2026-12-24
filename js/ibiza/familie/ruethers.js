@@ -17,7 +17,7 @@ const hildegardWahl = [
   { text: 'Deine Lesebrille. Lag draußen.', wenn: { hat: 'familie-lesebrille' }, kostet: { 'familie-lesebrille': 1 }, sagt: 'Meine Brille! Jetzt sehe ich wieder, wer sich vordrängelt. Hier, nimm. Selbst geschmiert.',
     wirkung: { ruf: { familie: 3 }, gib: { 'familie-stulle': 1 }, flagWeg: 'familie-brille-suche', sammle: { 'familie-album': 'familie-a-brille' }, tagebuch: 'Hildegards Lesebrille gefunden und zurückgebracht.' } },
   { text: 'Was hab ich diese Woche für die Familie getan?', wenn: { tut: 'hält Familienrat', einmal: 'familie-rat' }, sagt: k => ((k.s.ruf.familie || 0) >= 20 ? 'Viel. Mehr als Christian in zehn Jahren. Das ist aus der Familienkasse.' : (k.s.ruf.familie || 0) >= 10 ? 'Einiges. Ich hab es mir aufgeschrieben. Hier.' : (k.s.ruf.familie || 0) >= 3 ? 'Ein bisschen. Für ein bisschen gibt es ein bisschen.' : 'Nichts. Aber du bist gekommen. Das zählt halb.'),
-    wirkung: [{ wirkung: { einmal: 'familie-rat', sammle: { 'familie-album': 'familie-a-rat' }, tagebuch: 'Beim Familienrat gewesen. Hildegard führt Buch.' } }, { wenn: { ruf: { familie: 20 } }, wirkung: { sats: 1500 } }, { wenn: { ruf: { familie: [10, 19.99] } }, wirkung: { sats: 700 } }, { wenn: { ruf: { familie: [3, 9.99] } }, wirkung: { sats: 200 } }] },
+    wirkung: [{ wirkung: { einmal: 'familie-rat', sammle: { 'familie-album': 'familie-a-rat' }, tagebuch: 'Beim Familienrat gewesen. Hildegard führt Buch.', dauert: 15 } }, { wenn: { ruf: { familie: 20 } }, wirkung: { sats: 1500 } }, { wenn: { ruf: { familie: [10, 19.99] } }, wirkung: { sats: 700 } }, { wenn: { ruf: { familie: [3, 9.99] } }, wirkung: { sats: 200 } }] },
   { text: 'Ich hab schon gegessen.', chance: { basis: 0.35, wert: { satt: 0.006 }, zustand: { hungrig: -0.3, pappsatt: 0.3, betrunken: -0.15 }, ruf: { familie: 0.01 } },
     gut: { sagt: 'Gut. Dann iss noch was.', wirkung: { laune: 3, ruf: { familie: 1 } } }, schlecht: { weiter: 'predigt' } },
   { text: 'Hast du was für mich zu tun?', weiter: 'auftrag' },
@@ -70,7 +70,7 @@ const hildegard = figur({
     { wenn: [war(HI, 'platz', 1), { tut: H_SCHLANGE }], einmal: 'tag', sagt: 'Gestern hast du mir den Platz gehalten. So was merke ich mir. Hier, für nach dem Frühstück.', wirkung: { gib: { 'familie-stulle': 1 }, ruf: { familie: 1 } }, wahl: hildegardWahl },
     { wenn: { merk: { broetchen: 5 } }, einmal: 'immer', sagt: 'Fünf Brötchen hast du mir gebracht. Fünf. Christian hat in vierzig Jahren keins gebracht. Das ist aus der Handtasche.', wirkung: { sats: 500, ruf: { familie: 3 } } },
     { wenn: { merk: { 'familie-micha.moshe': 1 } }, einmal: 'immer', sagt: 'Micha hat eine Wohnung gekauft. Ohne Fenster. Von einem Mann in der Lobby. Und du hast ihn hingeschickt, sagt er.', wirkung: { ruf: { familie: -3 } } },
-    { wenn: { flag: 'familie-kraemer-treffen' }, einmal: 'immer', sagt: 'Ihr wart bei Krämers? Am Tisch? Uns haben die seit Jahren nicht eingeladen. Erzähl. Alles. Was gab es, und wer hat bezahlt?', wirkung: { ruf: { familie: 4 }, laune: 4 } },
+    { wenn: { flag: 'familie-kraemer-treffen' }, einmal: 'immer', sagt: 'Ihr wart bei Krämers? Am Tisch? Uns haben die seit Jahren nicht eingeladen. Erzähl. Alles. Was gab es, und wer hat bezahlt?', wirkung: { ruf: { familie: 4 }, laune: 4, dauert: 10 } },
     { id: 'predigt', nur: true, sagt: 'Du hast nichts gegessen. Das sehe ich an den Ohren. Hier. Und aufessen.', wirkung: { gib: { 'familie-stulle': 1 }, laune: -2 }, wahl: [{ text: 'Ja, Hildegard.' }] },
     { id: 'auftrag', nur: true, sagt: 'Zu tun gibt es immer was. Die anderen tun ja nichts.', wahl: [
       { text: 'Die Lesebrille suchen', wenn: { nicht: { flag: 'familie-brille-suche' }, einmal: 'familie-brille' }, sagt: 'Meine Lesebrille ist weg. Irgendwo zwischen Terrasse und Pool. Goldener Rand. Wer sie aufsetzt, kriegt Ärger.', wirkung: { flag: 'familie-brille-suche', einmal: 'familie-brille' } },
@@ -112,7 +112,7 @@ const christianWahl = [
   { text: k => `Dosenbier verkaufen (Kurs heute: ${bierKurs(k)} Sats)`, wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: k => (bierKurs(k) >= 180 ? 'Zu dem Kurs kaufe ich. Morgen ist es mehr wert. Oder leer.' : 'Der Kurs ist im Keller. Ich nehme es trotzdem. Aus Mitleid.'), wirkung: k => wirke({ sats: bierKurs(k), zaehle: 'familie-bierhandel' }, k) },
   { text: '500 Sats anlegen', wenn: { nicht: { flag: 'familie-anlage' } }, kostet: { sats: 500 }, pleite: 'Dafür reichen deine Sats nicht.', zeige: 'immer', sperre: 'Liegt schon bei ihm. Es arbeitet.', sagt: 'Angelegt. Morgen früh sind es plus 70 Prozent. Wie immer. Frag nicht, worin.', wirkung: { flag: { 'familie-anlage': 1 }, tagebuch: '500 Sats bei Christian angelegt. Er sagt: plus 70 Prozent.' } },
   { text: 'Soll ich dir den Platz vor dem Bildschirm halten?', wenn: { tut: C_XTRA, ort: 'xtra-time', zeit: ['17:00', '20:00'], einmal: 'familie-platz-xtra' }, sagt: 'Mitte, dritte Reihe, freie Sicht. Wer sich da hinsetzt, zahlt Standgebühr. Ich hole Bier.', tun: { aktivitaet: 'familie-platz-xtra' } },
-  { text: 'Was hältst du von Ferienwohnrechten?', wenn: { eins: [{ hat: 'familie-wohnrecht' }, { hat: 'familie-prospekt' }, { flag: 'familie-vermittler' }], nicht: { hat: 'familie-rechnung' } }, sagt: 'Ich war Vice President. Ich erkenne ein Schneeballsystem am Prospekt. Hier, ich rechne es dir auf den Bierdeckel. Zeig ihm das.', wirkung: { gib: { 'familie-rechnung': 1 }, merke: { moshe: 1 } } },
+  { text: 'Was hältst du von Ferienwohnrechten?', wenn: { eins: [{ hat: 'familie-wohnrecht' }, { hat: 'familie-prospekt' }, { flag: 'familie-vermittler' }], nicht: { hat: 'familie-rechnung' } }, sagt: 'Ich war Vice President. Ich erkenne ein Schneeballsystem am Prospekt. Hier, ich rechne es dir auf den Bierdeckel. Zeig ihm das.', wirkung: { gib: { 'familie-rechnung': 1 }, merke: { moshe: 1 }, dauert: 5 } },
   TSCHUESS,
 ];
 const christian = figur({
@@ -194,7 +194,7 @@ function messen(k, i) {
   if (b === 4 && k.s.einmal['familie-wlan-fund'] !== k.l.tag) wirke({ einmal: 'familie-wlan-fund', flag: { 'familie-wlan-ort': WLAN[i].name }, tagebuch: `Volle Balken ${WLAN[i].name}. Micha muss das wissen.`, effekt: { art: 'steigt', was: 'stern', gruppe: true }, ton: 'coin' }, k);
 }
 export const wlanPunkte = WLAN.map((w, i) => ({ id: `familie-wlan-${w.id}`, ...w.stelle, name: 'Netz messen', zeichen: 'frage', wenn: { nicht: { einmal: 'familie-wlan-auftrag' } },
-  tun: { wirkung: [{ wirkung: k => messen(k, i) }, { wirkung: { sammle: { 'familie-wlan': `familie-wlan-${w.id}` }, zaehle: 'familie-wlan' } }] } })); // erst die Balken: Es werden nur drei Meldungen auf einmal gezeigt
+  tun: { wirkung: [{ wirkung: k => messen(k, i) }, { wirkung: { sammle: { 'familie-wlan': `familie-wlan-${w.id}` }, zaehle: 'familie-wlan', dauert: 2 } }] } })); // erst die Balken: Es werden nur drei Meldungen auf einmal gezeigt
 export const wlanEintraege = WLAN.map(w => ({ id: `familie-wlan-${w.id}`, name: `Messpunkt ${w.name}`, bild: w.id === 'dach' ? 'q-schuessel' : 'q-router', text: 'Gemessen. Micha hat es notiert.', hinweis: 'Micha sucht Netz. Frag ihn.' }));
 
 const michaWahl = [
@@ -337,13 +337,13 @@ const ramona = figur({
 
 // ---------- Viktor: meidet alles mit Wasser, ungeschlagene Argumentationslogik ----------
 const streit = (id, sagt, antwort, basis, weiter) => ({ id, nur: true, sagt, wahl: [
-  { text: antwort, chance: { basis, zustand: { 'zimmer-geduscht': 0.25, betrunken: -0.2, 'familie-zerredet': -0.3 }, ruf: { familie: 0.01 }, wert: { laune: 0.002 } }, gut: { weiter }, schlecht: { weiter: 'verloren' } },
+  { text: antwort, dauert: 5, chance: { basis, zustand: { 'zimmer-geduscht': 0.25, betrunken: -0.2, 'familie-zerredet': -0.3 }, ruf: { familie: 0.01 }, wert: { laune: 0.002 } }, gut: { weiter }, schlecht: { weiter: 'verloren' } },
   { text: 'Schon gut.', sagt: 'Siehst du. Ungeschlagen.' }] });
 const viktorWahl = [
   { text: 'Dosenbier geben', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: ['Bier ist kein Wasser. Bier ist Brot. Danke.', 'Ich stand vor der Börse in New York. Da gab es auch Bier. Daneben.', 'Das trinke ich. Trinken ist was anderes als nass werden.'], wirkung: { merke: { bier: '+1' }, ruf: { familie: 1 } } },
   { text: 'Du solltest duschen.', wenn: { einmal: 'familie-streit' }, wirkung: { einmal: 'familie-streit' }, weiter: 'streit1' },
   { text: 'Wo bleibt man hier trocken?', wenn: { wetter: 'nass', ohne: 'familie-trocken' }, sagt: 'Unter den Arkaden lang, links am Shop vorbei, nie über die Brücke. Ich laufe das seit Tagen. Kein Tropfen.', wirkung: { zustand: { 'familie-trocken': 120 }, tagebuch: 'Viktor kennt den trockenen Weg durch die Anlage.' } },
-  { text: 'Erzähl von der Börse.', wenn: { einmal: 'familie-boerse' }, sagt: ['Ich stand davor. In New York. Die Tür war zu. Aber ich stand da. Das können die wenigsten von sich sagen.', 'Deutsche Bank ist kein Geringverdiener. Das hab ich dem Mann an der Tür gesagt. Er hat genickt. Auf Englisch.', 'Die Börse ist ein Gebäude. Ich hab es von vorn gesehen. Von hinten sieht es keiner. Außer mir, einmal.'], wirkung: { einmal: 'familie-boerse', merke: { boerse: '+1' }, ruf: { familie: 1 }, laune: -1 } },
+  { text: 'Erzähl von der Börse.', wenn: { einmal: 'familie-boerse' }, sagt: ['Ich stand davor. In New York. Die Tür war zu. Aber ich stand da. Das können die wenigsten von sich sagen.', 'Deutsche Bank ist kein Geringverdiener. Das hab ich dem Mann an der Tür gesagt. Er hat genickt. Auf Englisch.', 'Die Börse ist ein Gebäude. Ich hab es von vorn gesehen. Von hinten sieht es keiner. Außer mir, einmal.'], wirkung: { einmal: 'familie-boerse', merke: { boerse: '+1' }, ruf: { familie: 1 }, laune: -1, dauert: 10 } },
   { text: 'Der Mann in der Lobby sucht Investoren.', wenn: VERMITTELN(), sagt: 'Ein Investor. Endlich jemand auf Augenhöhe. Ich erkläre ihm die Börse. Von vorn.', wirkung: { merke: { moshe: 1 }, merkeBei: { 'familie-moshe': { viktor: 1 } }, tagebuch: 'Viktor zu Moshe geschickt. Er will ihm die Börse erklären.' } },
   TSCHUESS,
 ];

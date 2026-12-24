@@ -16,7 +16,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
   const S = () => T.welt.stand;
   let v = T.view('out', 77.5, 57.5, 3), karte = 'out', was = 'start', alt = T.e.sats;
   const kasse = () => { const d = T.e.sats - alt; if (d) { const g = Z.geld.get(was) || { n: 0, sum: 0 }; g.n++; g.sum += d; Z.geld.set(was, g); alt = T.e.sats; } };
-  const zeit = sek => { for (let i = 0; i < sek * 4; i++) { T.e.t += 250; T.welt.takt(250); } };
+  const zeit = sek => { for (let i = 0; i < sek * 4; i++) { T.e.t += 250; T.welt.takt(250); for (const id of T.welt.lage.ereignisse) Z.ereignisse.add(id); } }; // auch, was während einer Aktivität im Zeitraffer stattfindet
   const pruefe = wo => {
     const s = S();
     for (const [g, x] of Object.entries(s.werte)) assert.ok(Number.isFinite(x) && x >= (REG.groessen.get(g).min ?? 0) && x <= (REG.groessen.get(g).max ?? 100), `${wo}: ${g} = ${x}`);

@@ -26,6 +26,7 @@
 .q-screen.q-welt .q-paused { top: 96px; }
 .iw-uhr { display: flex; align-items: baseline; gap: 8px; padding: 3px 8px; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
 .iw-zeit { font: 700 18px/1 var(--font-pixel); white-space: nowrap; }
+.iw-zeit.lauf { color: var(--gold-dark, #9A6A00); } /* die Uhr läuft im Zeitraffer */
 .iw-phase { font-weight: 800; font-size: 12px; }
 .iw-ort { padding: 1px 6px; font-weight: 800; font-size: 11px; color: var(--paper); background: var(--green-2); border: 2px solid var(--ink); }
 .iw-ort:empty { display: none; }
@@ -153,3 +154,21 @@
 /* Toasts der App (Mission geschafft, Sats) lagen in der Welt über Knopfleiste und Blatt: dort erscheinen sie unter der Meldung */
 body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-anruf { padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); }
+
+/* Wen man steuert: Gesichter unter den Zoom-Knöpfen, darunter „Alle“ */
+.iw-leute { position: absolute; right: 8px; top: 104px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.iw-leute button { position: relative; width: 44px; height: 44px; min-height: 0; padding: 0; text-align: center; background: var(--paper-2); }
+.iw-leute button.an { background: var(--gold); }
+.iw-leute img { display: block; width: 34px; height: 34px; margin: 3px auto; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
+.iw-leute button:not(.an) img { filter: saturate(.55) brightness(.92); }
+.iw-leute b { position: absolute; left: -6px; top: -6px; width: 18px; height: 18px; font: 800 13px/15px var(--font-body); background: var(--paper); border: 2px solid var(--ink); }
+.iw-leute b.ruf { color: var(--paper); background: var(--red); animation: iw-neu .3s steps(2, end) 8; }
+.iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }
+.iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
+.iw-leute .iw-alle { height: 34px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .iw-leute b.ruf { animation: none; } }
+/* flache Bildschirme (Querformat): nebeneinander links der Zoom-Knöpfe, sonst lägen sie unter dem Blatt; mit den Test-Knöpfen darunter */
+@media (max-height: 480px) { .iw-leute { flex-direction: row; top: 8px; right: 62px; } .iw-leute .iw-alle { height: 44px; } }
+@media (min-height: 481px) { .iw-testan .iw-leute { top: 190px; } }
+/* Meldungen bleiben links davon: Auch während einer Durchsage erreicht man jeden */
+.q-screen.q-welt .q-msg { left: 8px; right: 62px; }

@@ -29,5 +29,5 @@ export const doppelt = Object.entries(P).map(([wer, d]) => ({ figur: `familie-${
     { wenn: { team: wer, bei: 'la-sal-terrasse' }, r: 3.4, einmal: 'tag', sagt: d.schlange[0], wirkung: { sprich: { wer, sagt: d.schlange[1] }, laune: 2 } },
     { wenn: { team: wer }, r: 3.4, einmal: 'tag', sagt: k => heute(d.tag, k)[0], wirkung: { sprich: { wer, sagt: k => heute(d.tag, k)[1] }, laune: 2 } },
   ],
-  wahl: [{ text: 'Die zwei kurz allein lassen', wenn: { team: wer, einmal: `ankunft-zwei-${wer}` }, sagt: d.allein, wirkung: { einmal: `ankunft-zwei-${wer}`, ...d.wirkung, tagebuch: d.buch } }],
+  wahl: [{ text: 'Die zwei kurz allein lassen', wenn: { team: wer, einmal: `ankunft-zwei-${wer}` }, sagt: d.allein, wirkung: { einmal: `ankunft-zwei-${wer}`, ...d.wirkung, tagebuch: d.buch }, dauert: 10 }],
 }));

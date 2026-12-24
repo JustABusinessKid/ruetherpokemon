@@ -19,10 +19,10 @@ const rentner = (id, P) => figur({ id, name: 'Rentnerpaar', n: 2, zusammen: true
   ueberall: [alarm(SAMMEL[P.seite], ['Wir waren als Erste draußen. Wie beim Frühstück.', 'Im Notfall nicht den Aufzug benutzen. Steht da. Liest keiner.'])],
   vor: [{ id: 'komplize', wenn: TUCH_HEUTE, einmal: 'tag', sagt: 'Wir haben das gesehen. Mit dem Handtuch. … Gut so. Um zwanzig nach sechs sind die wieder im Bett, da guckt keiner.', wirkung: { laune: 3, merkeBei: { [R]: { komplize: '+1' } } } }],
   wahl: [
-    { text: 'Beim Kreuzworträtsel helfen', wenn: { einmal: 'gaeste-raetsel-heute' }, chance: { basis: 0.45, zustand: { betrunken: -0.25, voll: -0.4, verkatert: -0.15, erholt: 0.15 } }, wirkung: { einmal: 'gaeste-raetsel-heute' },
+    { text: 'Beim Kreuzworträtsel helfen', dauert: 10, wenn: { einmal: 'gaeste-raetsel-heute' }, chance: { basis: 0.45, zustand: { betrunken: -0.25, voll: -0.4, verkatert: -0.15, erholt: 0.15 } }, wirkung: { einmal: 'gaeste-raetsel-heute' },
       gut: { sagt: 'Ibiza! Mit fünf Buchstaben! Darauf wären wir nie gekommen. Hier, den haben wir beim Boccia gewonnen.', wirkung: { ...CHIP, laune: 3, merkeBei: { [R]: { hilfe: '+1' } } } },
       schlecht: { sagt: 'Mit Ü. Nicht mit UE. Ach, lassen Sie.', wirkung: { laune: -2 } } },
-    { text: 'Darf ich etwas Sonnencreme haben?', wenn: { ohne: 'gaeste-eingecremt' }, sagt: ['Hier. Fünfziger. Darunter nehmen wir nichts. Auch hinter den Ohren!', 'Halten Sie still. Sie sehen aus wie die Herren aus Reihe eins.'], wirkung: { zustand: { 'gaeste-eingecremt': 180 }, merkeBei: { [R]: { creme: '+1' } } } },
+    { text: 'Darf ich etwas Sonnencreme haben?', dauert: 3, wenn: { ohne: 'gaeste-eingecremt' }, sagt: ['Hier. Fünfziger. Darunter nehmen wir nichts. Auch hinter den Ohren!', 'Halten Sie still. Sie sehen aus wie die Herren aus Reihe eins.'], wirkung: { zustand: { 'gaeste-eingecremt': 180 }, merkeBei: { [R]: { creme: '+1' } } } },
     BROT('Für die Katzen hinter der Küche! Wir gehen jeden Morgen hin. Hier, kaufen Sie sich ein Eis.', { sats: 100, merkeBei: { [R]: { brot: '+1' } } }),
     { text: 'Wann ist Bingo?', sagt: k => `${wann('gaeste-bingo', k)} Wir sitzen vorn. Seit vier.` },
   ],
@@ -127,7 +127,7 @@ const FRUEH = figur({ id: FS, name: 'Frühschwimmer', n: 8, versatz: 12, tags: [
   ueberall: [alarm('vorfahrt-palace', 'Alarm? Ich bin im Trainingspuls. Ich bleibe in Bewegung.')],
   wahl: [
     { text: 'Eine Bahn mitschwimmen', wenn: { tut: 'zieht Bahnen, bevor die Handtücher kommen' }, sagt: 'Dann los. Rechts schwimmen, links überholen. Wir sind hier nicht im Kinderbecken.', tun: { aktivitaet: 'gaeste-bahnen' } },
-    { text: 'Um die Wette, eine Bahn (100 Sats)', wenn: { tut: 'zieht Bahnen, bevor die Handtücher kommen', einmal: 'gaeste-wette-heute' }, kostet: { sats: 100 }, pleite: 'Ohne Einsatz keine Wette.', wirkung: { einmal: 'gaeste-wette-heute', nass: 60 },
+    { text: 'Um die Wette, eine Bahn (100 Sats)', dauert: 5, wenn: { tut: 'zieht Bahnen, bevor die Handtücher kommen', einmal: 'gaeste-wette-heute' }, kostet: { sats: 100 }, pleite: 'Ohne Einsatz keine Wette.', wirkung: { einmal: 'gaeste-wette-heute', nass: 60 },
       chance: { basis: 0.25, zustand: { erholt: 0.2, betrunken: -0.2, voll: -0.3, verkatert: -0.2, pappsatt: -0.15, 'gaeste-beschwingt': 0.1 } },
       gut: { sagt: 'Angeschlagen. Vor mir. Das ist seit drei Urlauben keinem passiert.', wirkung: { sats: 300, laune: 6, merkeBei: { [FS]: { sieg: '+1' } }, tagebuch: 'Einen Frühschwimmer auf einer Bahn geschlagen. Er hat nachgemessen.' } },
       schlecht: { sagt: 'Zweiter. Von zwei. Dafür ist das Frühstück inklusive.', wirkung: { laune: -2, erholung: -4 } } },
@@ -169,7 +169,7 @@ const PA = 'gaeste-paar';
 const paar = (id, P) => figur({ id, name: 'Paar', n: 2, zusammen: true, tags: ['gast', 'paar'], look: {}, sonst: 'Wir sind im Urlaub.', warte: ['Er wollte nicht. Jetzt steht er hier. So läuft das bei uns.', 'Noch kann man gehen. Sie hält mich fest.'],
   ueberall: [alarm(SAMMEL[P.seite], ['Ist das eine Übung? Unsere Cocktails stehen noch am Pool.', 'Wenigstens stehen wir zusammen draußen.'])],
   wahl: [
-    { text: 'Soll ich ein Foto von euch machen?', wenn: { einmal: 'gaeste-foto-heute' }, wirkung: { einmal: 'gaeste-foto-heute' }, chance: { basis: 0.7, zustand: { betrunken: -0.35, voll: -0.5 } },
+    { text: 'Soll ich ein Foto von euch machen?', dauert: 2, wenn: { einmal: 'gaeste-foto-heute' }, wirkung: { einmal: 'gaeste-foto-heute' }, chance: { basis: 0.7, zustand: { betrunken: -0.35, voll: -0.5 } },
       gut: { sagt: 'Perfekt! Mit Sonnenuntergang und ohne Daumen. Hier, den brauchen wir nicht.', wirkung: { ...CHIP, laune: 2, merkeBei: { [PA]: { foto: '+1' } } } },
       schlecht: { sagt: 'Da ist ein Finger drauf. Auf allen zwölf.', wirkung: { laune: -1 } } },
     { text: 'Ist neben euch noch frei?', sagt: ['Da liegt seit heute Morgen ein Handtuch. Gesehen haben wir niemanden.', 'Die zwei daneben sind frei. Glauben wir. Da lag vorhin nur eine Zeitung.'] },
@@ -262,11 +262,11 @@ const MOTIVE = ['zierbecken', 'bruecke', 'rondell', 'baumplatz', 'pool-palace', 
 const SELFIE = figur({ id: SE, name: 'Selfie-Jäger', n: 5, versatz: 40, tags: ['gast', 'selfie'], look: { hand: 'handy', hut: 'stroh', brille: true }, sonst: 'Warte, ich bin gerade live.',
   ueberall: [alarm('vorfahrt-palace', 'Ich streame den Alarm. Vierzig Zuschauer. Das ist mein bester Tag.')],
   wahl: [
-    { text: 'Soll ich das Foto machen?', wenn: { einmal: 'gaeste-selfie-heute' }, wirkung: { einmal: 'gaeste-selfie-heute' }, chance: { basis: 0.5, zustand: { betrunken: -0.3, voll: -0.5 }, traegt: { sonnenbrille: 0.1 } },
+    { text: 'Soll ich das Foto machen?', dauert: 2, wenn: { einmal: 'gaeste-selfie-heute' }, wirkung: { einmal: 'gaeste-selfie-heute' }, chance: { basis: 0.5, zustand: { betrunken: -0.3, voll: -0.5 }, traegt: { sonnenbrille: 0.1 } },
       gut: { sagt: 'Oh. Mein. Gott. Das Licht! Das poste ich. Hier, vom Bingo, ich brauche den nicht.', wirkung: { ...CHIP, laune: 3, merkeBei: { [SE]: { foto: '+1' } } } },
       schlecht: { sagt: 'Das bin ich von unten. Niemand fotografiert mich von unten.', wirkung: { laune: -1, merkeBei: { [SE]: { unten: '+1' } } } } },
     { text: 'Wo ist das beste Motiv?', sagt: ['Auf der Brücke, kurz bevor die Sonne weg ist. Und bei Regen der Pool: Da ist dann keiner drauf.', 'Die Salinen, früh. Die Flamingos halten still. Die sind Profis.', 'Vom Tretboot aus. Sagt jeder. Ich werde seekrank.'] },
-    { text: 'Darf ich mit aufs Bild?', sagt: 'Klar! Stell dich da hin. Weiter. Noch weiter. Perfekt, jetzt bist du nicht mehr drauf.', wirkung: { laune: -1 } }],
+    { text: 'Darf ich mit aufs Bild?', dauert: 2, sagt: 'Klar! Stell dich da hin. Weiter. Noch weiter. Perfekt, jetzt bist du nicht mehr drauf.', wirkung: { laune: -1 } }],
   nah: [
     { wenn: { traegt: 'gaeste-pokal' }, r: 4, kommt: true, sagt: 'Ein Pokal! Halt ihn hoch. Höher!', einmal: 'besuch' },
     { wenn: { zustand: 'gaeste-blamiert' }, r: 4, sagt: 'Ich habe das gefilmt. Es hat schon Likes.', wirkung: { laune: -1 } },
@@ -294,7 +294,7 @@ const SP = 'gaeste-sportler';
 const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.', warte: ['Wir sind warm. Von uns aus kann es losgehen. Seit einer Stunde.', 'Ich dehne nur die Finger. Der Rest ist angeboren.'],
   ueberall: [alarm('vorfahrt-palace', 'Wir waren beim Stand von fünf zu vier. Das wird wiederholt.')],
   wahl: [
-    { text: 'Darf ich mitspielen?', wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8 },
+    { text: 'Darf ich mitspielen?', dauert: 30, wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8 },
       chance: { basis: 0.5, zustand: { erholt: 0.2, betrunken: -0.35, voll: -0.5, verkatert: -0.2, pappsatt: -0.15, 'gaeste-beschwingt': 0.1 } },
       gut: { sagt: 'Guter Schlag! Wo haben Sie das gelernt? Nirgends? Sieht man nicht.', wirkung: { laune: 8, erholung: -5, zustand: { 'gaeste-beschwingt': 90 }, merkeBei: { [SP]: { spiel: '+1' } } } },
       schlecht: { sagt: 'Das war die Wade. Setzen Sie sich. Nein, nicht da. Da ist das Netz.', wirkung: { erholung: -10, laune: -3, zustand: { 'gaeste-zerrung': 120 }, tagebuch: 'Beim Mitspielen die Wade gezerrt. Die Sportler haben applaudiert, aus Mitleid.' } } },
@@ -336,7 +336,7 @@ const KONGRESS = figur({ id: KO, name: 'Kongressgast', n: 14, versatz: 10, tags:
     { wenn: { ereignis: 'strand-seminar', tag: ['mo', 'di', 'mi', 'do', 'fr'] }, ort: 'kongress.es-vedra', platz: 'sitz', tut: 'sitzt im Seminar im Saal Es Vedrà', sag: ['Er sagt, mein Geld soll für mich arbeiten. Meins ist offenbar auch im Urlaub.', 'Ich wollte zum Workshop nebenan. Jetzt habe ich drei Prospekte.'] }],
   wahl: [
     { text: 'Gibt es im Foyer Kaffee?', wenn: { bei: 'kongress', einmal: 'gaeste-foyerkaffee-heute' }, wirkung: { einmal: 'gaeste-foyerkaffee-heute' }, chance: { basis: 0.4, traegt: { schick: 0.3, 'lange-hose': 0.15, 'gaeste-teamshirt': -0.2 }, zustand: { nass: -0.3, betrunken: -0.2 } },
-      gut: { sagt: 'Sie sind doch von der Arbeitsgruppe zwei? Bedienen Sie sich. Die Kekse sind für alle.', wirkung: { kater: -15, erholung: 3, satt: 6, laune: 2, merkeBei: { [KO]: { kaffee: '+1' } } } },
+      gut: { sagt: 'Sie sind doch von der Arbeitsgruppe zwei? Bedienen Sie sich. Die Kekse sind für alle.', wirkung: { kater: -15, erholung: 3, satt: 6, laune: 2, dauert: 10, merkeBei: { [KO]: { kaffee: '+1' } } } },
       schlecht: { sagt: 'Der Kaffee ist für Teilnehmer. Sie haben kein Namensschild. Und keine Schuhe.', wirkung: { ruf: { personal: -1 }, laune: -1 } } },
     { text: 'Worum geht es beim Kongress?', sagt: ['Um Synergien. Mehr darf ich nicht sagen. Mehr weiß ich nicht.', 'Vertrieb. Vier Tage. Der Pool ist dreißig Meter entfernt. Es ist Folter.', 'Ich bin für jemanden eingesprungen. Ich weiß nicht mal, für welche Firma.'] },
     { text: 'Im Anzug am Pool?', wenn: { tut: 'steht im Anzug am Pool' }, sagt: 'Ich habe nur den dabei. Die Firma hat gebucht. Niemand hat Badehose gesagt.' }],
@@ -367,7 +367,7 @@ const KONGRESS = figur({ id: KO, name: 'Kongressgast', n: 14, versatz: 10, tags:
 const AN = 'gaeste-anreise', AB = 'gaeste-abreise';
 const anreise = (id, t, fl) => figur({ id, name: 'Neuer Gast', n: 8, versatz: 12, tags: ['gast', 'anreise'], look: { hand: 'koffer', kurz: false }, sonst: 'Wir sind gerade erst angekommen.',
   wahl: [
-    { text: 'Den Weg zum Zimmer zeigen', wenn: { einmal: 'gaeste-weg-heute' }, sagt: k => (k.s.an.oben === 'gaeste-teamshirt' ? 'Danke! Sie arbeiten ja hier. Für Sie. Stimmt so.' : 'Danke! Sind Sie schon lange da? Man sieht es an der Farbe.'),
+    { text: 'Den Weg zum Zimmer zeigen', dauert: 3, wenn: { einmal: 'gaeste-weg-heute' }, sagt: k => (k.s.an.oben === 'gaeste-teamshirt' ? 'Danke! Sie arbeiten ja hier. Für Sie. Stimmt so.' : 'Danke! Sind Sie schon lange da? Man sieht es an der Farbe.'),
       wirkung: [{ wirkung: { einmal: 'gaeste-weg-heute', laune: 2, merkeBei: { [AN]: { weg: '+1' } } } }, { wenn: { traegt: 'gaeste-teamshirt' }, wirkung: { sats: 200 } }, { wenn: { nicht: { traegt: 'gaeste-teamshirt' } }, wirkung: { sats: 50 } }] },
     { text: 'Einen Rat geben: Handtücher um sechs', wenn: { nie: 'gaeste-rat' }, sagt: 'Um sechs? Handtuch auf die Liege und wieder ins Bett? Das ist ja … genial. Das machen wir.', wirkung: { nie: 'gaeste-rat', merkeBei: { [AN]: { rat: '+1' } }, ruf: { englaender: -1 }, tagebuch: 'Den Neuen das mit den Handtüchern verraten. Ab morgen wird Reihe eins noch enger.' } },
     { text: 'Wie war die Anreise?', sagt: ['Vier Stunden Flug, zwei Stunden Bus. Der Busfahrer kannte eine Abkürzung. Daher die zwei Stunden.', 'Der Koffer von meinem Mann ist in Lissabon. Er trägt jetzt meine Sachen.'] }],

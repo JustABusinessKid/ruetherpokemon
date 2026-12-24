@@ -59,7 +59,7 @@ test('Punkt 6, Buffet: Teller holen (in der Hand), Stationen je Mahlzeit, am Tis
   const namen = T.welt.blatt.posten.map(p => p.id); assert.ok(namen.includes('gastro-ruehrei') && !namen.includes('gastro-schmorbraten'), 'morgens Rührei, kein Schmorbraten');
   T.welt.stelle({ werte: { satt: 50 } }); const satt = 50;
   for (const id of ['gastro-ruehrei', 'gastro-speck', 'gastro-bohnen', 'gastro-wuerstchen', 'gastro-ruehrei', 'gastro-ruehrei']) { bestelle(T, id); }
-  assert.equal(T.welt.stand.pakete.gastro.teller.length, 5, 'fünf passen drauf, mehr nicht'); assert.ok(Math.abs(T.welt.stand.werte.satt - satt) < 3, 'vom Holen wird niemand satt');
+  assert.equal(T.welt.stand.pakete.gastro.teller.length, 5, 'fünf passen drauf, mehr nicht'); assert.ok(T.welt.stand.werte.satt < satt && T.welt.stand.werte.satt > satt - 8, 'vom Holen wird niemand satt');
   T.welt.zu();
   assert.match(T.welt.punkt('gastro-ls-tische#5').text, /Rührei, Speck/); waehle(T, /Hinsetzen/); 
   assert.equal(T.welt.pose.art, 'sitzt'); male(v);

@@ -1796,9 +1796,9 @@ function outsideAt(m, x, y) {
   }
   return m;
 }
-async function ibizaPortal(target, at, name) {
+async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur steht an der Tür
   if (!ibiza || flying) return;
-  if (weltIbiza && !weltIbiza.darfDurch(target)) return; // ibiza:welt  Öffnungszeiten, Bändchen, Dresscode
+  if (weltIbiza && !weltIbiza.darfDurch(target, { wer, nochmal: () => ibizaPortal(target, at, name) })) return; // ibiza:welt  Öffnungszeiten, Bändchen, Dresscode; hinein geht es nur zusammen
   flying = true;
   // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
   const from = ibiza.room || null, zurueck = ibiza.back, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;

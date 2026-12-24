@@ -96,7 +96,7 @@ export const STATIONEN = [
   { id: 'liegen-kuchenplatte', ort: 'la-sal.buffet', platz: 'buffet', was: 'cake', name: 'Einstecken: den Kuchen', da: 'Ein ganzer Kuchen unter einer Haube. Daneben ein Messer, das niemand benutzt hat.',
     griffe: [griff('liegen-kuchen', 'Den ganzen Kuchen nehmen', 'Die Haube bleibt da. Der Kuchen nicht.', { ab: 5, risiko: 0.15, sperre: 'Einen ganzen Kuchen nimmt man nicht einfach mit. Sagt Hildegard. Bis jetzt. Und er muss irgendwo hineinpassen.' })] },
   { id: 'liegen-kaffeestation', ort: 'la-sal.getraenke', platz: 'buffet', was: 'coffee', name: 'Thermoskanne füllen', da: 'Die Kaffeemaschine. Eine Tasse dauert zwölf Sekunden. Eine Thermoskanne dauert länger. Viel länger.',
-    griffe: [griff('liegen-kanne-voll', 'Thermoskanne füllen', 'Die Maschine röchelt. Die Kanne ist voll. Hinter dir stehen jetzt sechs Leute.', { kostet: { 'liegen-thermoskanne': 1 }, pleite: 'Ohne Thermoskanne wird das nichts. Hildegard hat eine.', risiko: 0.1 })] },
+    griffe: [griff('liegen-kanne-voll', 'Thermoskanne füllen', 'Die Maschine röchelt. Die Kanne ist voll. Hinter dir stehen jetzt sechs Leute.', { kostet: { 'liegen-thermoskanne': 1 }, pleite: 'Ohne Thermoskanne wird das nichts. Hildegard hat eine.', risiko: 0.1, wirkung: { gib: { 'liegen-kanne-voll': 1 }, zaehle: 'liegen-eingesteckt', dauert: 3 } })] },
   { id: 'liegen-prunera-obst', ort: 'sa-prunera.buffet', platz: 'buffet', was: 'fruit', name: 'Obstinsel', da: 'Die Obstinsel im Sa Prunera. Melone, geschnitzt wie ein Schwan. Die Bananen sind normal.',
     griffe: [griff('liegen-obst', 'Obst einstecken', 'Die Banane, nicht den Schwan.', { risiko: -0.1 })] },
   { id: 'liegen-prunera-kuchen', ort: 'sa-prunera.buffet', platz: 'buffet', was: 'cake', name: 'Kuchentheke', da: 'Die Kuchentheke im Sa Prunera. Drei Kuchen. Einer davon ist ganz.',
@@ -216,11 +216,11 @@ const TELEFON = [{ sagt: k => (summe(P(k)) >= 12 ? ['„Junge! Der Schrank ist v
   { text: 'Ich mach das nicht mehr.', sagt: '„So. Dann esse ich eben trocken Zwieback. Macht ja nichts.“ Sie legt nicht auf. Sie wartet.', wirkung: { ruf: { familie: -1 }, laune: -3 } },
   { text: 'Auflegen' }] }];
 const LAGER = [{ id: 'lager', sagt: lagerText, wahl: [
-  { text: 'Einlagern', wenn: k => last(k.s) > 0, wirkung: k => liefere(k, false), weiter: 'lager' },
+  { text: 'Einlagern', wenn: k => last(k.s) > 0, wirkung: k => liefere(k, false), weiter: 'lager', dauert: 3 },
   { text: 'Ein Brötchen herausnehmen', wenn: k => im(P(k), 'liegen-broetchen') > 0 && hat(k.s, 'liegen-broetchen') < 6, sagt: 'Eins weniger. Hildegard führt Buch. Im Kopf.', weiter: 'lager',
     wirkung: k => { const p = P(k), e = p.lager.find(x => x[0] === 'liegen-broetchen'); e[1]--; p.lager = p.lager.filter(x => x[1] > 0); k.s.flags['liegen-lager'] = summe(p); if (p.auf?.ist['liegen-broetchen']) p.auf.ist['liegen-broetchen']--; gib(k.s, 'liegen-broetchen', 1); } },
   { text: 'Trinkgeld aufs Kopfkissen legen (200 Sats)', wenn: { einmal: 'liegen-kissen' }, zeige: 'immer', sperre: 'Heute liegt schon etwas auf dem Kissen.', kostet: { sats: 200 }, pleite: 'Dafür reicht es gerade nicht.', sagt: 'Zwei Scheine aufs Kissen. Die Putzkolonne sieht ab jetzt nur noch das Kissen.', wirkung: { einmal: 'liegen-kissen', flag: { 'liegen-abt-putzkolonne': '+3', 'liegen-funk': '+1' } } },
-  { text: 'Zimmerbuffet eröffnen', wenn: k => !!k.s.flags['liegen-h-finale'] && summe(P(k)) >= 8, sagt: 'Hildegard deckt das Bett. Als Tisch. Sie hat an alles gedacht, sogar an die Reihenfolge der Schlange: sie zuerst.', wirkung: zimmerbuffet },
+  { text: 'Zimmerbuffet eröffnen', wenn: k => !!k.s.flags['liegen-h-finale'] && summe(P(k)) >= 8, sagt: 'Hildegard deckt das Bett. Als Tisch. Sie hat an alles gedacht, sogar an die Reihenfolge der Schlange: sie zuerst.', wirkung: zimmerbuffet, dauert: 60 },
   { text: 'Hildegard anrufen', tun: { rede: { id: 'liegen-telefon', name: 'Hildegard am Zimmertelefon', gesicht: 'hildegard', rede: TELEFON } } },
   { text: 'Schrank zu' }] }];
 const lagerPunkt = (n, wenn, bild) => ({ id: `liegen-lager-${n}`, ort: '@zimmer', at: [4, 22.6], name: 'Vorratsschrank', bild: `ibiza-welt/liegen/${bild}`, ohneZeichen: true, wenn, rede: LAGER });
@@ -237,13 +237,13 @@ const VOR_ORT = { figur: 'familie-hildegard', wahl: [{ text: 'Was soll aufs Zimm
 export const hamstern = {
   anhang: [VOR_ORT],
   dinge: {
-    'liegen-broetchen': { name: 'Brötchen', text: 'Vom Buffet. Offiziell nicht.', stapel: 6, bild: 'ibiza-welt/liegen/broetchen', benutzen: { wirkung: { satt: 12 }, sagt: 'Trocken.' } },
+    'liegen-broetchen': { name: 'Brötchen', text: 'Vom Buffet. Offiziell nicht.', stapel: 6, bild: 'ibiza-welt/liegen/broetchen', benutzen: { wirkung: { satt: 12, dauert: 5 }, sagt: 'Trocken.' } },
     'liegen-butter': { name: 'Butter', text: 'Zehn Gramm in Gold. Schmilzt in der Hosentasche.', stapel: 8, bild: 'ibiza-welt/liegen/butter', benutzen: { wirkung: { satt: 3, laune: -1 }, sagt: 'Pur. Warum.' } },
-    'liegen-aufschnitt': { name: 'Aufschnitt', text: 'In einer Serviette. Die Serviette hat aufgegeben.', stapel: 4, bild: 'ibiza-welt/liegen/aufschnitt', benutzen: { wirkung: { satt: 9 }, sagt: 'Warm. Das war er vorher nicht.' } },
-    'liegen-obst': { name: 'Obst', text: 'Eine Banane. Für morgen.', stapel: 6, bild: 'ibiza-welt/liegen/obst', benutzen: { wirkung: { satt: 7, laune: 1 }, sagt: 'Gesund. Fällt hier auf.' } },
-    'liegen-kuchen': { name: 'Ganzer Kuchen', text: 'Ein ganzer. Er passt in keine Hosentasche der Welt.', stapel: 1, bild: 'ibiza-welt/liegen/kuchen', benutzen: { wirkung: { satt: 45, laune: 6 }, sagt: 'Ein ganzer Kuchen. Allein. Hildegard darf das nie erfahren.' } },
+    'liegen-aufschnitt': { name: 'Aufschnitt', text: 'In einer Serviette. Die Serviette hat aufgegeben.', stapel: 4, bild: 'ibiza-welt/liegen/aufschnitt', benutzen: { wirkung: { satt: 9, dauert: 3 }, sagt: 'Warm. Das war er vorher nicht.' } },
+    'liegen-obst': { name: 'Obst', text: 'Eine Banane. Für morgen.', stapel: 6, bild: 'ibiza-welt/liegen/obst', benutzen: { wirkung: { satt: 7, laune: 1, dauert: 3 }, sagt: 'Gesund. Fällt hier auf.' } },
+    'liegen-kuchen': { name: 'Ganzer Kuchen', text: 'Ein ganzer. Er passt in keine Hosentasche der Welt.', stapel: 1, bild: 'ibiza-welt/liegen/kuchen', benutzen: { wirkung: { satt: 45, laune: 6, dauert: 30 }, sagt: 'Ein ganzer Kuchen. Allein. Hildegard darf das nie erfahren.' } },
     'liegen-thermoskanne': { name: 'Thermoskanne', text: 'Hildegards. Leer. Das ist der Fehler.', stapel: 1, bild: 'ibiza-welt/liegen/thermoskanne' },
-    'liegen-kanne-voll': { name: 'Thermoskanne, voll', text: 'Kaffee vom Buffet. Heiß bis morgen, sagt Hildegard.', stapel: 1, bild: 'ibiza-welt/liegen/thermoskanne', benutzen: { wirkung: { kater: -15, erholung: 2, gib: { 'liegen-thermoskanne': 1 } }, sagt: 'Ausgetrunken. Die Kanne ist wieder leer. Das ist wieder der Fehler.' } },
+    'liegen-kanne-voll': { name: 'Thermoskanne, voll', text: 'Kaffee vom Buffet. Heiß bis morgen, sagt Hildegard.', stapel: 1, bild: 'ibiza-welt/liegen/thermoskanne', benutzen: { wirkung: { kater: -15, erholung: 2, gib: { 'liegen-thermoskanne': 1 }, dauert: 15 }, sagt: 'Ausgetrunken. Die Kanne ist wieder leer. Das ist wieder der Fehler.' } },
     'liegen-tuete': { name: 'Papiertüte', text: 'Vom Brotwagen. Macht aus einer Hosentasche ein Lager. Und aus dir einen Verdächtigen.', stapel: 1, bild: 'ibiza-welt/liegen/tuete' },
     'liegen-beutel': { name: 'Hildegards Stoffbeutel', text: 'Mit Aufdruck einer Apotheke. Sechs Brötchen passen hinein, sagt sie. Sie hat es ausprobiert.', stapel: 1, bild: 'ibiza-welt/liegen/beutel' },
     'liegen-handtasche': { name: 'Hildegards Handtasche', text: 'Nicht nur zum Tragen da. In Hildegards Handtasche schaut keiner zweimal.', stapel: 1, platz: 'hand', zeichne: { form: 'tasche', farbe: '#8A5D36' }, bild: 'ibiza-welt/liegen/handtasche' },

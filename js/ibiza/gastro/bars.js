@@ -38,13 +38,13 @@ const salinas = lokal('salinas', {
       haus: ['Bitte.', 'Sie wünschen. Ich höre.', 'Seit 1987 stehe ich hier. Der Hocker da ist älter.'],
       tipp: ['Den Vice President. Er überschätzt sich. Aber er wirkt.', 'Bei Regen das mit den hundert Litern. Sonst den Salinas Spezial.', 'Ich empfehle nichts. Ich serviere.'],
       nah: [{ wenn: { zustand: 'gastro-abstand' }, r: 3, sagt: 'Ah. Die Rückansicht. Fenster ist auf.', einmal: 'tag' }, { wenn: { zustand: 'verkatert' }, r: 3, sagt: 'Lobby-Kater. Steht schon da.', einmal: 'tag' }],
-      wahl: [{ text: 'Eine Geschichte von früher?', wenn: { merk: { tip: 1 } }, zeige: 'immer', sperre: 'Ramón erzählt nur Leuten, die Trinkgeld geben.', sagt: ['1994 saß hier ein Mann drei Tage lang. Es war sein Urlaub. Wir haben ihn mitgezählt.', 'In dieser Lobby stand das Wasser schon einmal bis zur zweiten Schublade. Wir haben weiter ausgeschenkt.'], wirkung: { laune: 4, erholung: 3, zaehle: 'gastro-ramon' } }] }),
+      wahl: [{ text: 'Eine Geschichte von früher?', dauert: 5, wenn: { merk: { tip: 1 } }, zeige: 'immer', sperre: 'Ramón erzählt nur Leuten, die Trinkgeld geben.', sagt: ['1994 saß hier ein Mann drei Tage lang. Es war sein Urlaub. Wir haben ihn mitgezählt.', 'In dieser Lobby stand das Wasser schon einmal bis zur zweiten Schublade. Wir haben weiter ausgeschenkt.'], wirkung: { laune: 4, erholung: 3, zaehle: 'gastro-ramon' } }] }),
     { id: 'gastro-pianist', name: 'Der Pianist', zeigName: true, tags: ['kuenstler'], look: { hemd: '#28282F', hose: '#28282F', haar: '#28282F' }, tag: [{ von: '05:30', weg: true }, { von: '20:45', ort: 'lobby-palace.buehne', platz: 'buehne', tut: 'spielt', als: { bewegt: 'wippt' }, wenn: { tag: ['mo', 'mi', 'fr', 'so'] } }, { von: '20:45', weg: true }, { von: '22:30', weg: true }],
       nah: [{ wenn: { zustand: 'gastro-tanzlaune' }, r: 4, sagt: 'Für dich spiel ich schneller.', einmal: 'tag', wirkung: { laune: 3 } }],
       rede: [{ sagt: ['Ich nehme Wünsche an. Ich spiele dann trotzdem das andere.', 'Das nächste Stück heißt: das vorige, aber langsamer.'], wahl: [
-        { text: 'Etwas Romantisches', wirkung: { erholung: 6, laune: 2, effekt: { art: 'steigt', was: 'herz' } }, sagt: 'Drei Töne, und die halbe Lobby hält Händchen.' },
-        { text: 'Das Lied vom Bitcoin (200 Sats)', kostet: { sats: 200 }, zeige: 'immer', pleite: 'Ohne Sats kein Bitcoin-Lied.', wirkung: { laune: 8, merke: { lied: '+1' }, effekt: { art: 'steigt', was: 'note', n: 9 } }, sagt: 'Er spielt eine Tonleiter. Aufwärts. Nur aufwärts. Um 70 Prozent.' },
-        { text: 'Selbst mal kurz spielen', chance: { basis: 0.25, zustand: { 'gastro-mutig': 0.35, betrunken: -0.15, 'gastro-tanzlaune': 0.15 } }, gut: { sagt: 'Der Flohwalzer. Fehlerfrei. Applaus von zwei Tischen.', wirkung: { laune: 12, ruf: { personal: 2 }, tagebuch: 'In der Lobby den Flohwalzer gespielt. Mit Applaus.', effekt: { art: 'jubelt', r: 7 } } }, schlecht: { sagt: 'Der Deckel fällt zu. Auf die Finger. Im Takt.', wirkung: { laune: -4, ruf: { personal: -1 }, ton: 'warn' } } },
+        { text: 'Etwas Romantisches', dauert: 5, wirkung: { erholung: 6, laune: 2, effekt: { art: 'steigt', was: 'herz' } }, sagt: 'Drei Töne, und die halbe Lobby hält Händchen.' },
+        { text: 'Das Lied vom Bitcoin (200 Sats)', dauert: 5, kostet: { sats: 200 }, zeige: 'immer', pleite: 'Ohne Sats kein Bitcoin-Lied.', wirkung: { laune: 8, merke: { lied: '+1' }, effekt: { art: 'steigt', was: 'note', n: 9 } }, sagt: 'Er spielt eine Tonleiter. Aufwärts. Nur aufwärts. Um 70 Prozent.' },
+        { text: 'Selbst mal kurz spielen', dauert: 5, chance: { basis: 0.25, zustand: { 'gastro-mutig': 0.35, betrunken: -0.15, 'gastro-tanzlaune': 0.15 } }, gut: { sagt: 'Der Flohwalzer. Fehlerfrei. Applaus von zwei Tischen.', wirkung: { laune: 12, ruf: { personal: 2 }, tagebuch: 'In der Lobby den Flohwalzer gespielt. Mit Applaus.', effekt: { art: 'jubelt', r: 7 } } }, schlecht: { sagt: 'Der Deckel fällt zu. Auf die Finger. Im Takt.', wirkung: { laune: -4, ruf: { personal: -1 }, ton: 'warn' } } },
         { text: 'Nur zuhören' }] }] },
     service('salinas', 'Kellner', ['lobby-palace.salinas', 'lobby-palace.lounge', 'lobby-palace.salinas'], [['10:00', '00:30']], { n: 3, hemd: '#6B2B2B', plausch: [['Tisch acht hat Milch zum Whisky bestellt.', 'Ramón weiß es noch nicht.', 'Sag du es ihm.']], sagt: ['Ein Schirmchen Royal? Kommt. Der Drink auch.', 'Setzen Sie sich ruhig. Die Sessel geben Sie nur ungern wieder her.'] }),
   ],
@@ -54,13 +54,13 @@ const salinas = lokal('salinas', {
 const piacere = lokal('piacere', {
   karte: { name: 'Piacere', text: 'Eine Maschine wie ein Motorrad. Chiara fährt sie.', art: 'kaffee', warte: 1, warteText: 'Die Maschine faucht. Chiara faucht zurück.' },
   posten: [
-    po('ristretto', 'Ristretto Notaria', 'Zwei Schlucke. Rechtskräftig.', { 'gastro-koffein': 34, kater: -12, laune: 1 }, { g: 'g-tasse' }),
+    po('ristretto', 'Ristretto Notaria', 'Zwei Schlucke. Rechtskräftig.', { 'gastro-koffein': 34, kater: -12, laune: 1 }, { g: 'g-tasse', dauert: 3 }),
     po('cappuccino', 'Cappuccino nach elf', 'Chiara macht ihn. Sie sagt nur kurz etwas auf Italienisch.', { 'gastro-koffein': 20, satt: 5, laune: 4, ruf: { personal: -1 } }, { g: 'g-tasse', wenn: { zeit: ['11:00', '20:00'] }, sperre: 'Vor elf ist es kein Skandal. Komm später wieder.', sagt: 'Chiara stellt ihn ab, ohne hinzusehen.' }),
     po('marocchino', 'Marocchino Doppio Dramma', 'Kaffee, Kakao, Schaum, Seufzen.', { 'gastro-koffein': 24, 'gastro-zucker': 18, laune: 6 }, { g: 'g-kaffee' }),
     po('affogato', 'Affogato, ertrunken', 'Eine Kugel Eis wird mit Espresso übergossen. Sie hat nichts getan.', { 'gastro-koffein': 22, 'gastro-zucker': 22, zustand: { 'gastro-hirnfrost': 8, 'gastro-kuehl': 40 } }, { g: 'e-eis' }),
     po('viererespresso', 'Der Vierfache', 'Vier Espressi in einer Tasse. Die Tasse zittert auch.', { 'gastro-koffein': 72, kater: -20, erholung: -8, 'gastro-saeure': 14 }, { g: 'g-tasse', sagt: 'Chiara fragt nach deinem Notfallkontakt.' }),
-    po('corretto', 'Caffè corretto', 'Korrigiert mit Grappa. Was vorher falsch war, bleibt offen.', { pegel: 13, 'gastro-koffein': 28, 'gastro-mut': 12 }, { g: 'g-tasse' }),
-    po('tiramisuglas', 'Tiramisu im Glas', 'Zählt als Getränk, solange man einen Strohhalm nimmt.', { satt: 14, 'gastro-zucker': 24, pegel: 6, laune: 7 }, { g: 'e-dessert' }),
+    po('corretto', 'Caffè corretto', 'Korrigiert mit Grappa. Was vorher falsch war, bleibt offen.', { pegel: 13, 'gastro-koffein': 28, 'gastro-mut': 12 }, { g: 'g-tasse', dauert: 5 }),
+    po('tiramisuglas', 'Tiramisu im Glas', 'Zählt als Getränk, solange man einen Strohhalm nimmt.', { satt: 14, 'gastro-zucker': 24, pegel: 6, laune: 7 }, { g: 'e-dessert', dauert: 10 }),
     po('entkoffeiniert', 'Entkoffeinierter', 'Für wen? Warum? Chiara schaut dich lange an.', { erholung: 6, 'gastro-koffein': -30, laune: -2 }, { g: 'g-tasse', sagt: 'Das Auge hört auf zu zucken.' }),
   ],
   an: [{ ort: 'lobby-palace.piacere', platz: 'theke', n: 1, name: 'Kaffeetheke', zeichen: 'glas' }],
@@ -68,21 +68,21 @@ const piacere = lokal('piacere', {
   orte: { 'lobby-palace.piacere': { offen: [['07:30', '20:00']], zu: 'Piacere hat zu. Kaffee gibt es von halb acht bis acht.', zugang: [ALARM], klang: [{ rauschen: { laut: 0.5, tief: 6000, hoch: 1500, welle: 0.3 } }] } },
   figuren: [wirt('chiara', 'Chiara', { hemd: '#2F6B4F', haar: '#5A3A22' }, { ort: 'lobby-palace.piacere', platz: 'personal' }, ['07:15', '20:10'], { karte: 'gastro-piacere', flag: 'gastro-karte-piacere', haus: ['Prego.', 'Kurz oder kürzer?'], tipp: ['Vor elf alles mit Milch. Nach elf mit Würde.', 'Den Vierfachen. Aber setz dich vorher.'],
     nah: [{ wenn: { zustand: 'gastro-koffeinrausch' }, r: 3, sagt: 'Du vibrierst. Bella macchina.', einmal: 'tag' }],
-    wahl: [{ text: 'Kaffee mit Butter, wie Stefan?', wenn: { einmal: 'gastro-butter' }, zeige: 'immer', sperre: 'Einmal am Tag reicht diese Frage.', sagt: 'Butter. In Kaffee. Sie geht kurz vor die Tür. Dann macht sie ihn. Unter Protest.', wirkung: { einmal: 'gastro-butter', 'gastro-koffein': 25, satt: 9, zustand: { 'gastro-aufgepumpt': 90 }, ruf: { personal: -1 } } }] })],
+    wahl: [{ text: 'Kaffee mit Butter, wie Stefan?', dauert: 10, wenn: { einmal: 'gastro-butter' }, zeige: 'immer', sperre: 'Einmal am Tag reicht diese Frage.', sagt: 'Butter. In Kaffee. Sie geht kurz vor die Tür. Dann macht sie ihn. Unter Protest.', wirkung: { einmal: 'gastro-butter', 'gastro-koffein': 25, satt: 9, zustand: { 'gastro-aufgepumpt': 90 }, ruf: { personal: -1 } } }] })],
 });
 
 // ---------- Bossa: die laute Poolbar. Eimer, Kokosnüsse, die Engländer ab Mittag ----------
 const bossa = lokal('bossa', {
   karte: { name: 'Bossa', text: 'Poolbar. Alles kommt groß, bunt oder im Eimer. Badehose ist hier Abendgarderobe.', warteText: 'Dani wirft eine Flasche hoch. Er fängt sie meistens.' },
   posten: [
-    po('eimer', 'Sangria im Eimer', 'Fünf Liter, fünf Strohhalme. Zum Mitnehmen, weil man danach nicht mehr stehen bleibt.', { pegel: 22, 'gastro-zucker': 18, laune: 9, gib: { 'gastro-eimer': 1 }, trage: 'gastro-eimer' }, { g: 'g-eimer', sagt: 'Du trägst jetzt einen Eimer. Er hat einen Henkel und keinen Boden. Gefühlt.' }),
+    po('eimer', 'Sangria im Eimer', 'Fünf Liter, fünf Strohhalme. Zum Mitnehmen, weil man danach nicht mehr stehen bleibt.', { pegel: 22, 'gastro-zucker': 18, laune: 9, gib: { 'gastro-eimer': 1 }, trage: 'gastro-eimer' }, { g: 'g-eimer', dauert: 3, sagt: 'Du trägst jetzt einen Eimer. Er hat einen Henkel und keinen Boden. Gefühlt.' }),
     po('kokos', 'Kokosnuss mit Ausweis', 'Rum in der Nuss. Die Nuss gehört jetzt zu dir.', { pegel: 21, laune: 6, zustand: { 'gastro-vitamin': 50 }, gib: { 'gastro-kokosnuss': 1 }, trage: 'gastro-kokosnuss' }, { g: 'g-kokos' }),
     po('bauchklatscher', 'Der Bauchklatscher', 'Drei Schichten. Alle landen gleichzeitig.', { pegel: 32, nass: 45, laune: 5, effekt: { art: 'spritzt', gruppe: true, n: 22 } }, { g: 'g-blau', sagt: 'Dani serviert ihn aus zwei Metern Höhe.' }),
     po('erstereihe', 'Erste Reihe', 'Wer ihn trinkt, traut sich an jedes Handtuch.', { pegel: 20, 'gastro-mut': 46 }, { g: 'g-rot', sagt: 'Plötzlich sehen fremde Handtücher aus wie Vorschläge.' }),
     po('piratenmix', 'Pirat mit Rechnung', 'Rum, Rum und ein Holzbein aus Zimt.', { pegel: 29, erholung: 2, zustand: { 'gastro-seegang': 40 } }, { g: 'g-tumbler' }),
     po('lebensretter', 'Der Bademeister', 'Pfeift beim Trinken. Danach pfeifst du.', { pegel: 19, sonne: -8, laune: 4, ton: 'pfeifen' }, { g: 'g-gelb' }),
     po('gruenerfrosch', 'Grüner Frosch', 'Minze, Limette, etwas Lebendiges. Es ist ein Gummitier.', { pegel: 23, 'gastro-saeure': 12, zustand: { 'gastro-huepfer': 40 } }, { g: 'g-gruen', sagt: 'Der Frosch schaut dich an. Du hüpfst zuerst.' }),
-    po('doppelte', 'Die doppelte Runde', 'Happy Hour: Zwei zum Preis von nichts. Rechnerisch dasselbe.', { pegel: 40, laune: 10 }, { g: 'g-schirm', wenn: { ereignis: 'gastro-happyhour' }, sperre: 'Nur zur Happy Hour, 17 bis 18 Uhr. Alles ist gratis. Aber dann doppelt gratis.' }),
+    po('doppelte', 'Die doppelte Runde', 'Happy Hour: Zwei zum Preis von nichts. Rechnerisch dasselbe.', { pegel: 40, laune: 10 }, { g: 'g-schirm', dauert: 20, wenn: { ereignis: 'gastro-happyhour' }, sperre: 'Nur zur Happy Hour, 17 bis 18 Uhr. Alles ist gratis. Aber dann doppelt gratis.' }),
     po('wassermelonenschuss', 'Melone mit Schuss', 'Die Melone hat drei Tage nachgedacht und dann Wodka gesagt.', { pegel: 18, satt: 4, zustand: { 'gastro-kuehl': 60, 'gastro-rosabrille': 30 } }, { g: 'g-rosa' }),
     po('mitnehmbecher', 'Becher für die Liege', 'Deckel drauf, Strohhalm rein, weg.', { gib: { 'gastro-becher': 1 }, laune: 3 }, { g: 'g-becher' }),
     po('poolwasser', 'Poolwasser', 'Blau, klar, alkoholfrei. Name nicht wörtlich. Hoffentlich.', { kater: -10, sonne: -6, 'gastro-zucker': 6, zaehle: 'gastro-wasser' }, { g: 'g-blau' }),
@@ -106,11 +106,11 @@ const shake = lokal('shake', {
     po('einhorn', 'Einhornunfall', 'Rosa, Glitzer, Streusel. Ein Horn aus Waffel. Keine Überlebenden.', { pegel: 16, 'gastro-zucker': 52, laune: 9, effekt: { art: 'steigt', was: 'stern', gruppe: true } }, { g: 'g-rosa' }),
     po('gruenefee', 'Grüne Fee im Schwimmring', 'Kräuter, 60 Umdrehungen, eine Kirsche mit Rettungsring.', { pegel: 33, zustand: { 'gastro-gruenefee': 50 } }, { g: 'g-gruen', sagt: 'Die Palmen grüßen zurück.' }),
     po('gehirnfrost', 'Slush Stufe vier', 'Eis, Eis, Schnaps, Eis. Der Strohhalm ist zu dick. Das ist die Falle.', { pegel: 17, sonne: -10, zustand: { 'gastro-hirnfrost': 14 } }, { g: 'g-slush', sagt: 'Langsam trinken. Zu spät.' }),
-    po('milchbart', 'Der Milchbart', 'Bananenmilch für Erwachsene. Steht im Ausweis, nicht im Gesicht.', { pegel: 12, satt: 16, 'gastro-zucker': 20, erholung: 4 }, { g: 'g-shake' }),
+    po('milchbart', 'Der Milchbart', 'Bananenmilch für Erwachsene. Steht im Ausweis, nicht im Gesicht.', { pegel: 12, satt: 16, 'gastro-zucker': 20, erholung: 4 }, { g: 'g-shake', dauert: 10 }),
     po('raubkopie', 'Die Raubkopie', 'Sieht aus wie das Original von nebenan. Fast. Micha hat das Rezept gebrannt.', { pegel: 24, laune: 3, zufall: [{ p: 0.34, wirkung: { zustand: { 'gastro-blaustich': 40 }, sagt: 'Die Kopie hat einen Farbfehler: blau.' } }, { p: 0.33, wirkung: { zustand: { 'gastro-schwarzweiss': 40 }, sagt: 'Die Kopie läuft nur in Schwarzweiß.' } }, { p: 0.33, wirkung: { zustand: { 'gastro-gruenefee': 25 }, sagt: 'Die Kopie hat einen Grünstich und ruckelt.' } }] }, { g: 'g-gelb' }),
     po('sonnenmilch', 'Trinkbare Sonnenmilch', 'Kokos, Vanille, Faktor 50. Nur innerlich.', { pegel: 15, sonne: -20, 'gastro-zucker': 12, zustand: { 'gastro-kuehl': 90 } }, { g: 'g-weiss' }),
     po('discokugel', 'Discokugel', 'Funkelt. Unten liegt ein Beat.', { pegel: 25, 'gastro-koffein': 18, zustand: { 'gastro-tanzlaune': 90 } }, { g: 'g-gold', sagt: 'Der linke Fuß fängt an. Der rechte will auch.' }),
-    po('protein', 'Eiweiß-Shake „Drei Sätze“', 'Schmeckt nach Gerät. Stefan trinkt ihn mit Butter und Klassenbewusstsein.', { satt: 20, erholung: 5, zustand: { 'gastro-aufgepumpt': 100 } }, { g: 'g-shake' }),
+    po('protein', 'Eiweiß-Shake „Drei Sätze“', 'Schmeckt nach Gerät. Stefan trinkt ihn mit Butter und Klassenbewusstsein.', { satt: 20, erholung: 5, zustand: { 'gastro-aufgepumpt': 100 } }, { g: 'g-shake', dauert: 10 }),
     po('resteshake', 'Was noch da war', 'Aus allen neun Mixern der letzte Rest. Zum Feierabend.', { pegel: 27, 'gastro-zucker': 30, 'gastro-saeure': 20, laune: -3 }, { g: 'g-schicht', wenn: { zeit: ['17:00', '18:30'] }, sperre: 'Reste gibt es erst ab 17 Uhr. Vorher heißen sie noch Zutaten.' }),
   ],
   an: [{ ...theke('shake-it', 1), name: 'Hocker' }, { ...theke('shake-it', 8), k: 'pool', name: 'Tresen zum Pool' }],
@@ -130,7 +130,7 @@ const olivera = lokal('olivera', {
     po('rosmarin', 'Rosmarin auf Rauch', 'Er zündet einen Zweig an. Man riecht danach nach Grill und Weisheit.', { pegel: 20, erholung: 7, zustand: { 'gastro-nostalgie': 60 }, effekt: { art: 'steigt', was: 'rauch' } }, { g: 'g-rauch' }),
     po('zitronenbaum', 'Halber Zitronenbaum', 'Die andere Hälfte steht noch.', { pegel: 18, 'gastro-saeure': 26, kater: -10, zustand: { 'gastro-vitamin': 80 } }, { g: 'g-gelb' }),
     po('siesta', 'Die Siesta', 'Lavendel, Honig, ein Kissen auf Wunsch.', { pegel: 14, erholung: 16, zustand: { 'gastro-zen': 90 } }, { g: 'g-lila', wenn: { phase: 'siesta' }, sperre: 'Die Siesta gibt es in der Siesta. Zwischen drei und fünf.' }),
-    po('feigenbrand', 'Feigenbrand', 'Brennt zweimal: im Hals und in der Erinnerung.', { pegel: 30, 'gastro-mut': 18, 'gastro-saeure': 8 }, { g: 'g-shot' }),
+    po('feigenbrand', 'Feigenbrand', 'Brennt zweimal: im Hals und in der Erinnerung.', { pegel: 30, 'gastro-mut': 18, 'gastro-saeure': 8 }, { g: 'g-shot', dauert: 3 }),
     po('tausendjahre', 'Tausend Jahre', 'So alt ist der Baum. So alt fühlt man sich danach.', { pegel: 26, erholung: -3, zustand: { 'gastro-nostalgie': 40, 'gastro-zeitlupe': 25 } }, { g: 'g-tumbler', sagt: 'Früher war hier alles Salz, sagt der Baum.' }),
     po('gurkenruhe', 'Gurke in Ruhe', 'Gurke, Minze, Wasser. Niemand redet dabei.', { kater: -13, erholung: 8, zustand: { 'gastro-kuehl': 45 }, zaehle: 'gastro-wasser' }, { g: 'g-wasser' }),
     po('honigwein', 'Honigwein der Imkerin', 'Süß, golden, summt leise.', { pegel: 19, 'gastro-zucker': 15, laune: 5, zustand: { 'gastro-goldblick': 40 } }, { g: 'g-wein' }),
@@ -141,12 +141,12 @@ const olivera = lokal('olivera', {
   figuren: [wirt('olivo', 'Don Olivo', { hemd: '#8A9A5B', haar: '#EDEDED', hut: 'stroh' }, { ort: 'olivera', platz: 'personal' }, ['10:45', '19:15'], { karte: 'gastro-olivera', flag: 'gastro-karte-olivera', schoen: true, regen: { ort: 'savina.halle' },
     haus: ['Setz dich. Es dauert. Das ist das Gute daran.', 'Die Zikaden haben heute Mitgliederversammlung.'], tipp: ['Bei Sodbrennen: Hierbas. Bei Kummer: Hierbas. Bei Hierbas: Wasser.', 'Komm um drei wieder. Dann gibt es die Siesta.'],
     nah: [{ wenn: { zustand: 'gastro-koffeinrausch' }, r: 3, sagt: 'Langsam, Kind. Langsam.', einmal: 'tag', wirkung: { 'gastro-koffein': -10 } }, { wenn: { zustand: 'gastro-sodbrennen' }, r: 3, sagt: 'Der Magen. Ich sehe es. Hierbas.', einmal: 'tag' }],
-    wahl: [{ text: 'Beim Olivenpflücken helfen', wenn: { einmal: 'gastro-pfluecken' }, zeige: 'immer', sperre: 'Für heute ist gepflückt.', sagt: 'Ihr pflückt. Keiner redet. Nach zehn Minuten sind es vier Oliven. Er ist zufrieden.', wirkung: { einmal: 'gastro-pfluecken', erholung: 12, laune: 4, sonne: 4, ruf: { personal: 3 }, tagebuch: 'Mit Don Olivo Oliven gepflückt. Vier Stück.' } }] })],
+    wahl: [{ text: 'Beim Olivenpflücken helfen', dauert: 10, wenn: { einmal: 'gastro-pfluecken' }, zeige: 'immer', sperre: 'Für heute ist gepflückt.', sagt: 'Ihr pflückt. Keiner redet. Nach zehn Minuten sind es vier Oliven. Er ist zufrieden.', wirkung: { einmal: 'gastro-pfluecken', erholung: 12, laune: 4, sonne: 4, ruf: { personal: 3 }, tagebuch: 'Mit Don Olivo Oliven gepflückt. Vier Stück.' } }] })],
 });
 
 // ---------- Toni Go's Shack: die Kinderbar. Kein Tropfen Alkohol, dafür Zucker in Reinform und ein Basteltisch ----------
 const toni = lokal('toni', {
-  karte: { name: 'Toni Go\'s Shack', text: 'Kinderbar. Kein Alkohol. Erwachsene stehen hier nur „für den Kleinen“ an.', art: 'kinder', warteText: 'Vor dir ist ein Pirat. Er ist vier und kann sich nicht entscheiden.' },
+  karte: { name: 'Toni Go\'s Shack', text: 'Kinderbar. Kein Alkohol. Erwachsene stehen hier nur „für den Kleinen“ an.', art: 'kinder', dauert: 5, warteText: 'Vor dir ist ein Pirat. Er ist vier und kann sich nicht entscheiden.' },
   posten: [
     po('quietschente', 'Quietscheente auf Eis', 'Gelb, süß, quietscht beim letzten Schluck.', { 'gastro-zucker': 28, laune: 8, ton: [{ f: 900, f2: 1400, t: 0.12 }, { f: 1300, f2: 800, t: 0.14 }] }, { g: 'g-gelb' }),
     po('piratenblut', 'Piratenblut', 'Kirschsaft. Aber sag das nicht dem Piraten.', { 'gastro-zucker': 22, 'gastro-mut': 24 }, { g: 'g-rot', sagt: 'Arrr. Das kam von allein.' }),
@@ -154,7 +154,7 @@ const toni = lokal('toni', {
     po('brausewand', 'Brause mit offener Tüte', 'Es knistert. Im Glas, im Mund, im Ohr.', { 'gastro-zucker': 30, 'gastro-saeure': 12, zustand: { 'gastro-schluckauf': 30 } }, { g: 'g-sekt' }),
     po('matschepampe', 'Matschepampe', 'Schokopudding, zum Trinken. Eigentlich.', { 'gastro-zucker': 26, satt: 15, laune: 5 }, { g: 'g-kaffee' }),
     po('kindersekt', 'Kindersekt, zwei Uhr nachmittags', 'Man stößt an. Auf den Mittagsschlaf der anderen.', { 'gastro-zucker': 14, laune: 10, zustand: { 'gastro-redselig': 30 } }, { g: 'g-sekt' }),
-    po('waffeleis', 'Eis in der Waffel', 'Zum Mitnehmen. Tropft ab dem ersten Schritt.', { gib: { 'gastro-eis': 1 }, laune: 4 }, { g: 'e-eis' }),
+    po('waffeleis', 'Eis in der Waffel', 'Zum Mitnehmen. Tropft ab dem ersten Schritt.', { gib: { 'gastro-eis': 1 }, laune: 4 }, { g: 'e-eis', dauert: 3 }),
     po('regenbogen', 'Regenbogen im Becher', 'Sieben Farben. Am Ende sind sie braun. Wie im Leben, sagt Toni.', { 'gastro-zucker': 40, laune: 6, zustand: { 'gastro-huepfer': 50 } }, { g: 'g-schicht' }),
   ],
   an: [{ ort: 'toni-gos-shack', platz: null, name: 'Kinderbar', zeichen: 'glas' }],
@@ -163,8 +163,8 @@ const toni = lokal('toni', {
   punkte: [{ id: 'gastro-basteltisch', karte: 'out', at: [138, 75], ort: 'toni-gos-shack', name: 'Basteltisch', zeichen: 'hand', wenn: { zeit: ['10:00', '18:00'], nicht: { wetter: ['regen', 'flut'] } },
     rede: [{ wenn: { hat: 'gastro-bastelband' }, sagt: 'Goldpapier, Kleber, Glitzer. Dein Bändchen klebt noch. Ein Mädchen sagt: „Das ist krumm.“ Sie hat recht.' },
       { sagt: 'Ein niedriger Tisch voller Goldpapier. Heute basteln alle Kronen. Es liegt auch eine Schere ohne Spitze da.', wahl: [
-        { text: 'Ein goldenes Bändchen basteln', wenn: { ohne: 'betrunken' }, zeige: 'immer', sperre: 'Mit den Händen heute nicht.', sagt: 'Goldpapier, Kleber, Glitzer. Aus zwei Metern echt. Aus einem Meter Kindergeburtstag.', wirkung: { gib: { 'gastro-bastelband': 1 }, laune: 5, tagebuch: 'Bei Toni ein Goldbändchen gebastelt. Nur zum Spaß. Natürlich.' } },
-        { text: 'Eine Krone basteln', sagt: 'Sie passt genau. Auf eine Melone.', wirkung: { laune: 6, erholung: 3 } }, { text: 'Hinsetzen geht nicht. Die Stühle sind zu klein.' }] }] }],
+        { text: 'Ein goldenes Bändchen basteln', dauert: 15, wenn: { ohne: 'betrunken' }, zeige: 'immer', sperre: 'Mit den Händen heute nicht.', sagt: 'Goldpapier, Kleber, Glitzer. Aus zwei Metern echt. Aus einem Meter Kindergeburtstag.', wirkung: { gib: { 'gastro-bastelband': 1 }, laune: 5, tagebuch: 'Bei Toni ein Goldbändchen gebastelt. Nur zum Spaß. Natürlich.' } },
+        { text: 'Eine Krone basteln', dauert: 15, sagt: 'Sie passt genau. Auf eine Melone.', wirkung: { laune: 6, erholung: 3 } }, { text: 'Hinsetzen geht nicht. Die Stühle sind zu klein.' }] }] }],
   figuren: [wirt('toni', 'Toni', { hemd: '#F2C94C', kurz: true, hut: 'kappe' }, { ort: 'toni-gos-shack' }, ['09:50', '18:10'], { karte: 'gastro-toni', flag: 'gastro-karte-toni', schoen: true, tags: ['kinder'],
     haus: ['So groß und immer noch durstig? Wo ist dein Kind?', 'Bitte anstellen. Hinter dem Dinosaurier.'], tipp: ['Piratenblut. Danach traust du dich vom Einmeterbrett.', 'Der Regenbogen ist das Stärkste, was ich ausschenken darf.'],
     nah: [{ wenn: { hat: 'dosenbier' }, r: 3, sagt: 'Die Dose bleibt zu, ja?', einmal: 'tag' }] })],
@@ -192,7 +192,7 @@ const savina = lokal('savina', {
     { id: 'gastro-savina-schirm', ort: 'savina.savina', platz: 'bildschirm', jede: true, name: 'Fernseher', schirm: SAVINA_TV, ohneMerk: true, rede: schauRede(SAVINA_TV, [
       { text: 'Inés um den Ton bitten', wenn: { einmal: 'gastro-savina-ton' }, wirkung: { einmal: 'gastro-savina-ton', ruf: { personal: -1 }, laune: 3, ton: 'click' }, sagt: 'Sie macht lauter. Drei Leute setzen sich um. Jetzt weiß man wenigstens, warum er besorgt aussieht.' }]) },
     { id: 'gastro-automat', ort: 'savina.savina', platz: 'geraet', was: 'automat', jede: true, name: 'Spielautomat', zeichen: 'stern', rede: [{ sagt: ['Drei Walzen. Kirsche, Glocke, PS3. Einsatz: 100 Sats.', 'Der Automat blinkt. Er hat Zeit. Du nicht.'], wahl: [
-      { text: 'Hebel ziehen (100 Sats)', wenn: { heute: { 'gastro-automat': { bis: 9 } } }, sperre: 'Zehnmal heute. Der Automat braucht Abkühlung. Inés auch.', kostet: { sats: 100 }, zeige: 'immer', pleite: 'Der Automat nimmt keine Versprechen.', chance: { basis: 0.3, zustand: { 'gastro-gluecksstraehne': 0.25 }, max: 0.6 }, gut: { sagt: 'Drei PS3. Es klimpert. Es hört nicht auf zu klimpern. 250 Sats.', wirkung: { sats: 250, laune: 6, zaehle: 'gastro-automat', ton: 'coin' } }, schlecht: { sagt: 'Kirsche, Glocke, Yellow Light. Nichts.', wirkung: { laune: -2, zaehle: 'gastro-automat' } } },
+      { text: 'Hebel ziehen (100 Sats)', dauert: 2, wenn: { heute: { 'gastro-automat': { bis: 9 } } }, sperre: 'Zehnmal heute. Der Automat braucht Abkühlung. Inés auch.', kostet: { sats: 100 }, zeige: 'immer', pleite: 'Der Automat nimmt keine Versprechen.', chance: { basis: 0.3, zustand: { 'gastro-gluecksstraehne': 0.25 }, max: 0.6 }, gut: { sagt: 'Drei PS3. Es klimpert. Es hört nicht auf zu klimpern. 250 Sats.', wirkung: { sats: 250, laune: 6, zaehle: 'gastro-automat', ton: 'coin' } }, schlecht: { sagt: 'Kirsche, Glocke, Yellow Light. Nichts.', wirkung: { laune: -2, zaehle: 'gastro-automat' } } },
       { text: 'Dagegenhauen', chance: { basis: 0.2, zustand: { 'gastro-aufgepumpt': 0.3 } }, gut: { sagt: 'Es fällt ein Dosenbier heraus. Aus einem Spielautomaten. Keine Fragen.', wirkung: { gib: { dosenbier: 1 }, laune: 5 } }, schlecht: { sagt: 'Alarm. Der Automat petzt.', wirkung: { ruf: { personal: -2 }, ton: 'alarm' } } }, { text: 'Weitergehen' }] }] },
   ],
   figuren: [wirt('ines', 'Inés', { hemd: '#3F8EF5', haar: '#28282F' }, { ort: 'savina.savina', platz: 'personal' }, ['08:45', '00:30'], { karte: 'gastro-savina', flag: 'gastro-karte-savina',
@@ -220,7 +220,7 @@ const gavina = lokal('gavina', {
   orte: { gavina: { offen: [['17:30', '00:30']], zu: 'Gavina öffnet um halb sechs, lange vor der ersten Klingel.', zugang: [DRAUSSEN, RAUS, ALARM], klang: [{ rauschen: { laut: 0.35, tief: 1700, welle: 0.15 }, musik: { bpm: 104, noten: [55, 59, 62, 67, 0, 62, 59, 0], form: 'sawtooth', laut: 0.1 } }] } },
   figuren: [wirt('zoe', 'Zoé', { hemd: '#6B2B6B', haar: '#B03B2B' }, { ort: 'gavina' }, ['17:15', '00:30'], { karte: 'gastro-gavina', flag: 'gastro-karte-gavina', schoen: true, haus: ['Du kommst zu früh, zu spät oder genau richtig. Dramaturgisch.', 'Willkommen. Du spielst heute den Gast.'], tipp: ['Vor der Show Komödie, danach Tragödie. Nie umgekehrt.', 'Lampenfieber. Und dann ab auf die Bühne.'],
     nah: [{ wenn: { zustand: 'gastro-mutig' }, r: 3, sagt: 'Diese Haltung! Bühne ist da drüben.', einmal: 'tag' }],
-    wahl: [{ text: 'Einen Monolog halten', chance: { basis: 0.3, zustand: { 'gastro-redselig': 0.3, 'gastro-mutig': 0.2, 'gastro-schluckauf': -0.3 } }, gut: { sagt: 'Du sprichst über das Buffet. Drei Tische weinen. Zoé auch.', wirkung: { laune: 12, ruf: { personal: 3 }, effekt: { art: 'jubelt', r: 8 }, tagebuch: 'In der Gavina einen Monolog über das Buffet gehalten. Tränen.' } }, schlecht: { sagt: 'Text vergessen. Der Souffleur ist ausgetrunken.', wirkung: { laune: -5, zustand: { 'gastro-schluckauf': 15 } } } }] }),
+    wahl: [{ text: 'Einen Monolog halten', dauert: 5, chance: { basis: 0.3, zustand: { 'gastro-redselig': 0.3, 'gastro-mutig': 0.2, 'gastro-schluckauf': -0.3 } }, gut: { sagt: 'Du sprichst über das Buffet. Drei Tische weinen. Zoé auch.', wirkung: { laune: 12, ruf: { personal: 3 }, effekt: { art: 'jubelt', r: 8 }, tagebuch: 'In der Gavina einen Monolog über das Buffet gehalten. Tränen.' } }, schlecht: { sagt: 'Text vergessen. Der Souffleur ist ausgetrunken.', wirkung: { laune: -5, zustand: { 'gastro-schluckauf': 15 } } } }] }),
     service('gavina', 'Platzanweiser', ['gavina'], [['18:00', '00:00']], { n: 1, hemd: '#6B2B6B', schoen: true, sagt: ['Reihe eins, Tisch vier. Die Sicht ist gut, der Stuhl nicht.'] })],
 });
 
@@ -228,10 +228,10 @@ const gavina = lokal('gavina', {
 const grenze = lokal('grenze', {
   karte: { name: 'Bar von La Doña und Il Palazzo', text: 'Links Mexiko, rechts Italien. In der Mitte steht Luca-Miguel und lässt sich nicht festlegen.', warteText: 'Luca-Miguel schaut nach links. Dann nach rechts. Dann in die Flasche.' },
   posten: [
-    po('mezcalwurm', 'Mezcal mit Mitbewohner', 'Unten im Glas liegt einer. Er war zuerst da.', { pegel: 32, 'gastro-mut': 26, laune: 2 }, { g: 'g-shot', sagt: 'Nicht kauen.' }),
+    po('mezcalwurm', 'Mezcal mit Mitbewohner', 'Unten im Glas liegt einer. Er war zuerst da.', { pegel: 32, 'gastro-mut': 26, laune: 2 }, { g: 'g-shot', dauert: 3, sagt: 'Nicht kauen.' }),
     po('jalapenita', 'Margarita Jalapeñita', 'Salz, Limette, eine Schote mit Persönlichkeit.', { pegel: 22, 'gastro-schaerfe': 58, 'gastro-saeure': 8 }, { g: 'g-gruen', sagt: 'Erst kalt. Dann nicht mehr.' }),
     po('spritzhalb', 'Halb sieben in Orange', 'Bitter und orange. Der Drink, mit dem alle fotografiert werden.', { pegel: 17, laune: 7, zustand: { 'gastro-goldblick': 30 } }, { g: 'g-orange' }),
-    po('grappa', 'Grappa der Nonna', 'Die Nonna brennt ihn selbst. Die Nonna darf das nicht.', { pegel: 35, 'gastro-saeure': -10, erholung: -2 }, { g: 'g-shot' }),
+    po('grappa', 'Grappa der Nonna', 'Die Nonna brennt ihn selbst. Die Nonna darf das nicht.', { pegel: 35, 'gastro-saeure': -10, erholung: -2 }, { g: 'g-shot', dauert: 3 }),
     po('michelada', 'Bier mit Meinung', 'Bier, Limette, Chili, Salzrand. Mexikos Antwort auf eine Frage, die keiner stellte.', { pegel: 14, 'gastro-schaerfe': 24, satt: 5, kater: -8 }, { g: 'g-bier' }),
     po('negroni', 'Der Buchhalter', 'Ein Drittel, ein Drittel, ein Drittel. Er geht immer auf.', { pegel: 29, erholung: 3, 'gastro-saeure': 5, zustand: { 'gastro-weinselig': 20 } }, { g: 'g-tumbler' }),
     po('horchata', 'Horchata', 'Reismilch mit Zimt. Löscht, was die Küche anrichtet.', { 'gastro-schaerfe': -50, 'gastro-zucker': 12, erholung: 3 }, { g: 'g-weiss', sagt: 'Die Flamme im Mund wird zu einer Kerze.' }),
@@ -247,9 +247,9 @@ const grenze = lokal('grenze', {
 // ---------- Kaffeepause im Foyer des Kongresszentrums: der Raum gehört dem Paket strand, das Buffet steht da so herum ----------
 const foyer = (() => { const { karten, punkte } = ausschank('foyer', { name: 'Kaffeepause im Foyer', text: 'Für Teilnehmer. Du nimmst teil. Am Kuchen.', ai: true, warte: 1, art: 'kaffee', sammlung: 'gastro-speisen' }, [
   po('kongresskaffee', 'Kaffee aus der Pumpkanne', 'Seit acht Uhr warm. Um elf schmeckt man es, um drei hört man es.', { 'gastro-koffein': 16, 'gastro-saeure': 15, laune: -1 }, { g: 'g-tasse' }),
-  po('kongresskeks', 'Kekse, einzeln verpackt', 'Das Auspacken ist lauter als der Vortrag.', { satt: 5, 'gastro-zucker': 11, ruf: { personal: -1 } }, { g: 'e-dessert' }),
+  po('kongresskeks', 'Kekse, einzeln verpackt', 'Das Auspacken ist lauter als der Vortrag.', { satt: 5, 'gastro-zucker': 11, ruf: { personal: -1 } }, { g: 'e-dessert', dauert: 3 }),
   po('netzwerksaft', 'Netzwerksaft', 'Man hält ihn in der Hand und nickt. Dafür ist er da.', { 'gastro-zucker': 9, zustand: { 'gastro-redselig': 45 } }, { g: 'g-long' }),
-  po('obstkorb', 'Der Apfel vom Obstkorb', 'Glänzt seit Montag.', { satt: 7, zustand: { 'gastro-vitamin': 25 } }, { g: 'e-obst' })],
+  po('obstkorb', 'Der Apfel vom Obstkorb', 'Glänzt seit Montag.', { satt: 7, zustand: { 'gastro-vitamin': 25 } }, { g: 'e-obst', dauert: 5 })],
   [{ ort: 'kongress.foyer', platz: 'buffet', was: 'coffee', n: 0, sitz: null, name: 'Kaffeepause', zeichen: 'glas' }]); return { karten, punkte }; })();
 
 export default mische(salinas, piacere, bossa, shake, olivera, toni, savina, gavina, grenze, foyer);

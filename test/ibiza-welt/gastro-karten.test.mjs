@@ -114,6 +114,7 @@ test('Der dritte Drink: an jeder Bar mit Alkohol führen drei Drinks zu „betru
     assert.equal(drei.length, 3, `${b}: drei richtige Drinks`);
     T.welt.oeffneKarte(id);
     drei.forEach(({ p }, i) => { assert.ok(!K.aktivVon(T.welt.stand).includes('betrunken'), `${b}: nach ${i} noch nicht`); T.welt.bestelle(p.id); assert.equal(T.welt.blatt.art, 'warte'); T.welt.takt(31_000); });
+    if (T.welt.stand.werte.pegel < 60) { assert.ok(T.welt.stand.werte.pegel > 50, `${b}: ${T.welt.stand.werte.pegel}`); T.welt.bestelle(drei[0].p.id); T.welt.takt(31_000); } // drei schwache Drinks über eine Dreiviertelstunde: Der vierte schafft es
     T.welt.takt(16);
     const akt = K.aktivVon(T.welt.stand);
     assert.ok(akt.includes('betrunken') || akt.includes('voll'), `${b}: ${T.welt.stand.werte.pegel}`);

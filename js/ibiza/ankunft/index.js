@@ -19,9 +19,9 @@ const BUS = { name: 'Kalle, Shuttle', bild: null, ohneMerk: true, rede: [{ sagt:
 const heuteText = k => { const l = programm(k).filter(z => !z.laeuft && (z.thema || /show-|bingo|spiel|minidisco/.test(z.id))).slice(0, 2); return l.length ? `Heute noch: ${l.map(z => `${hhmm(z.von)} ${z.name}`).join(', ')}. ` : ''; };
 const CHECKIN = { name: 'Rezeption', ohneMerk: true, rede: [
   { sagt: '„Rüther? Ich habe heute siebenmal Rüther. Fünf davon sind schon da und streiten, wer zuerst da war.“', wahl: [{ text: 'Mit H.', weiter: 'band' }, { text: 'Wir sind die Netten.', weiter: 'band', wirkung: { ruf: { personal: 2 } } }, ueberspringen] },
-  { id: 'band', nur: true, sagt: 'Klick, ein blaues Bändchen am Handgelenk. „Damit ist fast alles inklusive. Außer den Strandclubs. Und Ruhe.“', wirkung: k => { k.s.band = 'blau'; wirke({ laune: 4, effekt: { art: 'steigt', was: 'stern', gruppe: true } }, k); }, wahl: [{ text: 'Und das Zimmer?', weiter: 'karte' }] },
+  { id: 'band', nur: true, sagt: 'Klick, ein blaues Bändchen am Handgelenk. „Damit ist fast alles inklusive. Außer den Strandclubs. Und Ruhe.“', wirkung: k => { k.s.band = 'blau'; wirke({ laune: 4, effekt: { art: 'steigt', was: 'stern', gruppe: true } }, k); }, wahl: [{ text: 'Und das Zimmer?', weiter: 'karte', dauert: 5 }] },
   { id: 'karte', nur: true, sagt: k => `„3102, Flügel 3000. Karte, Hotelplan, Programm. ${heuteText(k)}Abends im La Sal bitte lange Hose. Leihhosen hängen an der Tür.“`,
-    wirkung: k => { gib(k.s, 'zimmerkarte', 1); wirke({ flag: { [SCHRITT]: 2, 'ziel-ort': '@zimmer' }, kennt: FERTIG.kennt, tagebuch: 'Eingecheckt: Zimmer 3102. Das Bändchen geht nur mit der Schere ab.' }, k); },
+    wirkung: k => { if (schritt(k) !== 1) return; gib(k.s, 'zimmerkarte', 1); wirke({ flag: { [SCHRITT]: 2, 'ziel-ort': '@zimmer' }, kennt: FERTIG.kennt, tagebuch: 'Eingecheckt: Zimmer 3102. Das Bändchen geht nur mit der Schere ab.' }, k); },
     wahl: [{ text: 'Der Page soll uns hinbringen', wirkung: { reise: '@zimmer' } }, { text: 'Wir laufen selbst', sagt: '„Raus, links, am Pool vorbei. Die goldenen Punkte sind von uns.“' }] }] };
 const JOERG = { name: 'Jörg', bild: 'ibiza-welt/familie/joerg', ohneMerk: true, rede: [
   { sagt: 'Es klopft. Draußen steht Jörg im Tennishemd. „Ach. Rüthers. Ihr auch hier? Wir haben die Suite. Normalerweise 480 die Nacht.“', wahl: [
@@ -37,8 +37,8 @@ const on = {
     else if (schritt(k) === 2 && ort === k.s.flags.zimmer) oeffne(ZIMMER, k);
   },
   minute(k) { // das Gespräch weggetippt? Solange man noch dort steht, kommt es wieder
-    if (schritt(k) === 1 && REZEPTION.some(o => k.orte.has(o))) oeffne(CHECKIN, k);
-    else if (schritt(k) === 2 && k.orte.has(k.s.flags.zimmer)) oeffne(ZIMMER, k);
+    if (schritt(k) === 1 && REZEPTION.some(o => (k.hier || k.orte).has(o))) oeffne(CHECKIN, k);
+    else if (schritt(k) === 2 && (k.hier || k.orte).has(k.s.flags.zimmer)) oeffne(ZIMMER, k);
     else if (schritt(k) === 3) { nimm(k.s, 'ankunft-koffer', 1); wirke(FERTIG, k); } // Jörg stand vor verschlossener Tür: dann eben ohne ihn
   },
 };

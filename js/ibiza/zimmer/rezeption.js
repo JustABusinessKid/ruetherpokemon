@@ -32,7 +32,7 @@ const KLAGEN = [
     gut: 'Hinauslehnen ist verboten. Sie bekommen ein drittes Kissen. Damit sitzen Sie höher.', schlecht: 'Im Vertrag steht „Meerblick möglich“. Möglich ist er.' },
 ];
 const KLAGE_CHANCE = basis => ({ basis, ruf: { personal: 0.01 }, traegt: { schick: 0.1, peinlich: -0.1, badesachen: -0.05 }, zustand: { betrunken: -0.25, voll: -0.5, 'zimmer-querulant': -0.2 } });
-const klage = K => (K.beleg ? [true, false] : [false]).map(belegt => ({ text: K.text, wenn: [{ einmal: `zimmer-kl-${K.id}` }, k => !!K.beleg?.(k) === belegt], chance: KLAGE_CHANCE(belegt ? 0.8 : 0.22), wirkung: { einmal: `zimmer-kl-${K.id}`, zaehle: 'zimmer-klage' },
+const klage = K => (K.beleg ? [true, false] : [false]).map(belegt => ({ text: K.text, wenn: [{ einmal: `zimmer-kl-${K.id}` }, k => !!K.beleg?.(k) === belegt], chance: KLAGE_CHANCE(belegt ? 0.8 : 0.22), dauert: 10, wirkung: { einmal: `zimmer-kl-${K.id}`, zaehle: 'zimmer-klage' },
   gut: { sagt: K.gut, wirkung: [{ wirkung: { sammle: { 'zimmer-beschwerden': `zimmer-b-${K.id}` }, tagebuch: `Beschwerde an der Rezeption: ${K.name}. Mit Erfolg.` } }, { wirkung: K.folge }], weiter: belegt ? 'sorry' : 'klein' },
   schlecht: { sagt: K.schlecht, wirkung: { ruf: { personal: -2 }, laune: -3, zustand: { 'zimmer-querulant': 300 }, tagebuch: `Beschwerde an der Rezeption: ${K.name}. Abgelehnt.` } } }));
 
@@ -86,7 +86,7 @@ export const SCHALTER = [
     { text: 'Neue Zimmerkarte abholen', wenn: k => bestellt(k) && seit(k, 'karte-neu') >= 0, wirkung: [{ wirkung: k => { if (m(k, 'karte-weg')) setze(k, 'karte-ersetzt', 1); } }, { wirkung: { gib: { zimmerkarte: 1 }, flagWeg: ['zimmer-karte-neu', 'zimmer-karte-ruf'], tagebuch: 'Neue Zimmerkarte. Diesmal passen wir auf.' } }], sagt: 'Bitte. Nicht neben das Handy legen, nicht in den Pool nehmen, nicht verleihen.' },
     { text: 'Ist meine Karte fertig?', wenn: k => bestellt(k) && seit(k, 'karte-neu') < 0, sagt: k => `Noch ${rest(k)} Minuten. Die Maschine schreibt jede Karte einzeln. Mit Gefühl.` },
     { text: 'Meine Zimmerkarte ist weg', wenn: k => ohneKarte(k) && !bestellt(k), weiter: 'karte' },
-    { text: 'Meine Karte liegt im Safe. Im Zimmer.', wenn: k => imFach(k, 'safe', 'zimmerkarte') > 0, kostet: { sats: 100 }, pleite: 'Der Page nimmt 100 Sats. Bar.', wirkung: { flag: 'zimmer-drin', zaehle: 'zimmer-ausgesperrt', tagebuch: 'Die Karte im Safe eingeschlossen, den Safe im Zimmer, sich selbst davor.', versetze: { ort: '@zimmer', platz: 'balkon' } }, sagt: 'Im Safe. Hinter der Tür. Für die man die Karte braucht. Der Page kennt den Weg über den Balkon. Er sagt nichts, aber er denkt es.' },
+    { text: 'Meine Karte liegt im Safe. Im Zimmer.', wenn: k => imFach(k, 'safe', 'zimmerkarte') > 0, kostet: { sats: 100 }, pleite: 'Der Page nimmt 100 Sats. Bar.', dauert: 10, wirkung: { flag: 'zimmer-drin', zaehle: 'zimmer-ausgesperrt', tagebuch: 'Die Karte im Safe eingeschlossen, den Safe im Zimmer, sich selbst davor.', versetze: { ort: '@zimmer', platz: 'balkon' } }, sagt: 'Im Safe. Hinter der Tür. Für die man die Karte braucht. Der Page kennt den Weg über den Balkon. Er sagt nichts, aber er denkt es.' },
     { text: 'Alte Zimmerkarte zurückgeben', wenn: { hat: 'zimmer-altekarte' }, kostet: { 'zimmer-altekarte': 1 }, wirkung: { sats: GEBUEHR, ruf: { personal: 1 } }, sagt: 'Ach, da ist sie. Klebrig. Die Gebühr bekommen Sie zurück.' },
     { text: 'Ich möchte mich beschweren', wenn: { heute: { 'zimmer-klage': { bis: 2 } } }, zeige: 'immer', sperre: 'Das Formular ist für heute leer.', weiter: 'klage' },
     { text: 'Es geht um das Bändchen', weiter: 'band' },
@@ -112,7 +112,7 @@ export const SCHALTER = [
     { text: 'Ich hole sie selbst', sagt: 'Das habe ich nicht gehört. Und die Tür habe ich auch nicht gesehen.', wirkung: { laune: 2 } }] },
 
   { id: 'klage', nur: true, sagt: 'Das Beschwerdeformular. Bitte ankreuzen. Mit Beleg geht es schneller.', wahl: [
-    { text: 'Hildegard vorlassen', wenn: { team: 'hildegard', einmal: 'zimmer-kl-hildegard' }, chance: { basis: 0.75, zustand: { 'zimmer-querulant': -0.1 } }, wirkung: { einmal: 'zimmer-kl-hildegard', zaehle: 'zimmer-klage' },
+    { text: 'Hildegard vorlassen', wenn: { team: 'hildegard', einmal: 'zimmer-kl-hildegard' }, chance: { basis: 0.75, zustand: { 'zimmer-querulant': -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-kl-hildegard', zaehle: 'zimmer-klage' },
       gut: { sagt: 'Hildegard sagt drei Sätze. Der Mann hinter dem Tresen steht jetzt gerade.', wirkung: { ruf: { familie: 1 }, tagebuch: 'Hildegard hat sich beschwert. Das Haus hat sich entschuldigt.' }, weiter: 'sorry' },
       schlecht: { sagt: 'Hildegard sagt drei Sätze. Die Rezeption holt den Direktor. Der Direktor holt Hildegard einen Stuhl. Mehr gibt es nicht.', wirkung: { ruf: { personal: -1 } } } },
     ...KLAGEN.flatMap(klage), zurueck('Doch nichts')] },
@@ -151,7 +151,7 @@ export const SCHALTER = [
     zurueck('Etwas anderes')] },
 
   { id: 'safe', nur: true, sagt: 'Dreimal falsch. Das kennt die Haustechnik. Sie öffnet und löscht den Code. Der Inhalt bleibt. Können Sie sich ausweisen?', wahl: [
-    { text: 'Haustechnik rufen (200 Sats)', kostet: { sats: 200 }, pleite: 'Die Haustechnik arbeitet nicht auf Zuruf.', wirkung: { flagWeg: ['zimmer-safe-zu', 'zimmer-safe-code', 'zimmer-safe-fehl'], tagebuch: 'Den Safe-Code vergessen. Die Haustechnik hat ihn mit einem Löffel geöffnet.' }, sagt: 'Schon passiert. Mit einem Löffel. Denken Sie da nicht zu lange drüber nach.' },
+    { text: 'Haustechnik rufen (200 Sats)', kostet: { sats: 200 }, pleite: 'Die Haustechnik arbeitet nicht auf Zuruf.', dauert: 5, wirkung: { flagWeg: ['zimmer-safe-zu', 'zimmer-safe-code', 'zimmer-safe-fehl'], tagebuch: 'Den Safe-Code vergessen. Die Haustechnik hat ihn mit einem Löffel geöffnet.' }, sagt: 'Schon passiert. Mit einem Löffel. Denken Sie da nicht zu lange drüber nach.' },
     { text: 'Sagen, was drin liegt', chance: { basis: 0.6, zustand: { betrunken: -0.3, voll: -0.5 } }, gut: { sagt: k => `„${zahl(k, 'safe')} Sats.“ Stimmt genau. Dann ist es Ihrer. Der Code ist gelöscht, kostet nichts.`, wirkung: { flagWeg: ['zimmer-safe-zu', 'zimmer-safe-code', 'zimmer-safe-fehl'] } }, schlecht: { sagt: 'Das sagen alle. Es sind immer mehr, als drin ist.', weiter: 'safe' } },
     zurueck('Später')] },
 ];
@@ -170,7 +170,7 @@ const gewartet = { zaehle: 'akt-zimmer-schlange' };
 const NACHT = { wenn: { nicht: DA }, sagt: 'Der Nachtportier schläft im Sitzen. Auf dem Tresen steht eine Klingel.', wahl: [
   { text: 'Klingeln', chance: { basis: 0.65 }, gut: { sagt: 'Er ist sofort wach und tut so, als wäre er es immer gewesen.', weiter: 'schalter' }, schlecht: { sagt: 'Er murmelt „Buffet ab sieben“ und schläft weiter.', wirkung: { effekt: { art: 'steigt', was: 'z' } } } },
   { text: 'Schlafen lassen', wirkung: { ruf: { personal: 0.5 } } }] };
-const WI = { text: 'Zur ruhigen Rezeption (White Island)', wirkung: { versetze: { ort: 'savina.rezeption', platz: 'theke', i: 4 }, ton: 'bells' }, sagt: 'Der Aufzug fährt quer. Drüben steht niemand.' };
+const WI = { text: 'Zur ruhigen Rezeption (White Island)', dauert: 2, wirkung: { versetze: { ort: 'savina.rezeption', platz: 'theke', i: 4 }, ton: 'bells' }, sagt: 'Der Aufzug fährt quer. Drüben steht niemand.' };
 
 // ---------- Leute in der Schlange, Page auf dem Flur ----------
 const LEUTE_NAH = [{ wenn: { traegt: 'zimmer-kittel' }, r: 3, sagt: 'Entschuldigung, arbeiten Sie hier?', einmal: 'tag', wirkung: { laune: 1 } }, { wenn: { traegt: 'zimmer-bademantel' }, r: 3, sagt: 'Der trägt Bademantel. In der Lobby.', einmal: 'tag' }, { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'So will ich nicht werden.', einmal: 'tag' }];
@@ -219,9 +219,9 @@ export function minute(k) { if (bestellt(k) && seit(k, 'karte-neu') >= 0 && !m(k
 
 // ---------- Stellen ----------
 const PROSPEKTE = [{ sagt: 'Prospekte. Ausflüge, Boote, ein Wasserpark. Dazwischen ein Zettel mit dem Tagesprogramm.', wahl: [
-  { text: 'Tagesprogramm lesen', sagt: programm }, { text: 'Den Prospekt vom eigenen Hotel lesen', wenn: { einmal: 'zimmer-prospekt' }, wirkung: { einmal: 'zimmer-prospekt', laune: 2, erholung: 2 }, sagt: 'Auf den Bildern ist niemand am Pool. Und niemand rot. Sehr schön gemacht.' }, { text: 'Zurückstecken' }] }];
+  { text: 'Tagesprogramm lesen', sagt: programm }, { text: 'Den Prospekt vom eigenen Hotel lesen', wenn: { einmal: 'zimmer-prospekt' }, dauert: 5, wirkung: { einmal: 'zimmer-prospekt', laune: 2, erholung: 2 }, sagt: 'Auf den Bildern ist niemand am Pool. Und niemand rot. Sehr schön gemacht.' }, { text: 'Zurückstecken' }] }];
 const AUTOMAT = [{ sagt: k => `Der Geldautomat. ${kurs(k)}`, wahl: [
-  { text: 'Kurs verfolgen', wenn: { einmal: 'zimmer-automat' }, wirkung: { einmal: 'zimmer-automat', zufall: [{ p: 0.6, wirkung: { laune: 4, sagt: 'Der Kurs steigt. Zwei Fremde klatschen.' } }, { p: 0.4, wirkung: { laune: -4, sagt: 'Der Kurs fällt. Alle schauen auf den Automaten, als wäre er schuld.' } }] } },
+  { text: 'Kurs verfolgen', wenn: { einmal: 'zimmer-automat' }, dauert: 5, wirkung: { einmal: 'zimmer-automat', zufall: [{ p: 0.6, wirkung: { laune: 4, sagt: 'Der Kurs steigt. Zwei Fremde klatschen.' } }, { p: 0.4, wirkung: { laune: -4, sagt: 'Der Kurs fällt. Alle schauen auf den Automaten, als wäre er schuld.' } }] } },
   { text: 'Gebühr ansehen', sagt: k => `Fünf Euro je Abhebung. Das sind ${5 * satsJeEuro(k)} Sats. Der Automat lächelt.` }, { text: 'Weiter' }] }];
 export const punkte = [
   { id: 'zimmer-p-rezeption', ort: 'lobby-palace.rezeption', platz: 'theke', i: 4, name: 'Rezeption', zeichen: 'frage', ohneMerk: true, rede: [
@@ -235,7 +235,7 @@ export const punkte = [
   { id: 'zimmer-p-automat-wi', ort: 'savina.halle', platz: 'geraet', was: 'geldautomat', name: 'Geldautomat', zeichen: 'karte', klein: true, ohneMerk: true, rede: AUTOMAT },
   // Die verlorene Karte liegt nach einer Stunde im Fundbüro (Personalbereich, Paket entdecken). Ist schon eine neue bestellt oder da, ist sie gesperrt.
   { id: 'zimmer-p-fundkarte', ort: 'personal.fundbuero', platz: 'theke', i: 3, name: 'Deine Zimmerkarte', zeichen: 'karte', wenn: k => zahl(k, 'karte-weg') > 0 && seit(k, 'karte-weg') >= 60, tun: {
-    wirkung: [{ wenn: k => ohneKarte(k) && !bestellt(k), wirkung: { gib: { zimmerkarte: 1 }, sammle: { 'entdecken-fund': 'entdecken-f-zimmerkarte' }, tagebuch: 'Die Zimmerkarte aus dem Fundbüro geholt. Selbst. Ohne Page.' } }, { wenn: k => !!bestellt(k) || hat(k.s, 'zimmer-altekarte') > 0 || !!m(k, 'karte-ersetzt'), wirkung: { gib: { 'zimmer-altekarte': 1 } } }, { wirkung: { flagWeg: ['zimmer-karte-weg', 'zimmer-karte-ersetzt'], laune: 4 } }],
+    wirkung: [{ wenn: k => ohneKarte(k) && !bestellt(k), wirkung: { gib: { zimmerkarte: 1 }, sammle: { 'entdecken-fund': 'entdecken-f-zimmerkarte' }, tagebuch: 'Die Zimmerkarte aus dem Fundbüro geholt. Selbst. Ohne Page.' } }, { wenn: k => !!bestellt(k) || hat(k.s, 'zimmer-altekarte') > 0 || !!m(k, 'karte-ersetzt'), wirkung: { gib: { 'zimmer-altekarte': 1 } } }, { wirkung: { flagWeg: ['zimmer-karte-weg', 'zimmer-karte-ersetzt'], laune: 4, dauert: 5 } }],
     sagt: k => (hat(k.s, 'zimmer-altekarte') ? 'Deine alte Zimmerkarte. Gesperrt. Die Rezeption zahlt die Gebühr zurück.' : 'Deine Zimmerkarte. Zwischen einem Gebiss und vierzig Ladesteckern.') } },
 ];
 export const fahrzeuge = { 'zimmer-gepaeckwagen': { name: 'Gepäckwagen', ort: 'lobby-palace.eingang', platz: 'geraet', was: 'gepaeckwagen', auf: 'land', tempo: 1.6, zeichne: { form: 'wagen', farbe: '#F2C94C' }, knopf: 'Aufsteigen', text: 'Messing, vier Rollen, eine davon hat eigene Pläne. Gedacht für Koffer.',

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REG } from '../../js/ibiza/index.js';
 import { bot } from './bot.mjs';
+import { testWelt } from './hilfe.mjs';
 
 for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in) REG.ereignisse.set(id, { ...E, chance: E.sperrt ? 0.25 : 1 }); // alles Gewürfelte findet jeden Tag statt; was anderes Programm sperrt (Streik, Poolsperrung), nur an manchen, sonst fiele es immer aus
 REG.stand++;
@@ -20,5 +21,7 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
   t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; ${Z.missionen} Missionen gestartet, ${geschafft.length} geschafft; Sats 20000 → ${T.e.sats}`);
 });
 test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
-  assert.deepEqual([...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id), []);
+  // Was nur an einem Wochentag bei schönem Wetter stattfindet, trifft der Bot in vier Wochen nicht immer: Höchstens zwei dürfen fehlen, und die werden einzeln angefahren
+  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id); assert.ok(fehlt.length <= 2, fehlt.join(', '));
+  for (const id of fehlt) { const T = testWelt(); T.view('out', 77.5, 57.5, 3); T.welt.stelle({ ereignis: id }); T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id), id); }
 });

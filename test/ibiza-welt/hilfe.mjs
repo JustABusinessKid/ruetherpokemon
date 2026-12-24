@@ -35,13 +35,20 @@ export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = [
     sats: { get: () => e.sats, add: n => { e.sats += n; }, take: n => { e.sats = Math.max(0, e.sats - n); } }, startMission: s => e.missionen.push(s),
     versetze: o => e.versetzt.push(o), kulisse: p => { e.kulisse = p; }, ton: x => e.toene.push(x),
     online: online || { fach: () => ({}), send: (k, d) => { e.gesendet.push([k, d]); }, ich: () => 'ich' } };
-  const welt = createWelt(env);
+  const welt = createWelt(env), takt = welt.takt;
+  // Lange Schritte laufen wie im Spiel in kleinen Bildern ab, im Zeitraffer (Aktivität, Warten, Essen) noch feiner; die Uhr geht mit, auch wenn der Test sie nicht stellt
+  let zuletzt = t;
+  welt.takt = (dt = 16, paused = false) => {
+    const gestellt = e.t - zuletzt >= dt;
+    if (dt > 50) { if (gestellt) e.t -= dt; for (let r = dt; r > 0;) { const s = Math.min(r, welt.raffer > 1 ? 50 : 250); r -= s; e.t += s; takt(s, paused); } } else takt(dt, paused);
+    zuletzt = e.t;
+  };
   // Attrappe der Ansicht: eine Figur der Reisegruppe steht auf (x, y) der Karte
   // n = so viele Figuren hat die Reisegruppe (Vorgabe eine; die Ansicht führt bis zu drei)
   const view = (karte = 'out', x = 60, y = 60, n = 1) => {
     const units = team.slice(0, n).map((id, i) => ({ i, id, x, y, down: false, path: [] })), u = units[0];
     const v = { st: { mission: { id: karte === 'out' ? 'ibiza-preview' : `ibiza-${karte}`, unitScale: 1 }, units, speedMult: 1, walk: new Set('.DPX~Zki,:=_+'), paths: new Map() }, TILE: 32, stage: null, el: null, u, ging: [],
-      msg: x => e.gesagt.push(x), sagt: (i, x) => e.gesagt.push(x), label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, geh: (a, b) => { v.ging.push([a, b]); for (const q of units) { q.x = a; q.y = b; } } };
+      msg: x => e.gesagt.push(x), sagt: (i, x) => e.gesagt.push(x), label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, waehle: ids => { v.gewaehlt = ids; }, geh: (a, b, ids = null) => { v.ging.push([a, b]); for (const q of units) if (!ids || ids.includes(q.i)) { q.x = a; q.y = b; } } };
     v.ebene = welt.betritt(v.st, v);
     return v;
   };

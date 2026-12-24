@@ -127,7 +127,7 @@ const laSal = [
   ausschank('ls-tisch', { name: 'La Sal · am Tisch', text: 'Getränke bringt der Kellner. Essen holst du selbst.', ai: true, warte: 2, ruf: 'personal', art: 'tisch', sammlung: 'gastro-speisen', bringt: ['kellner'], warteText: 'Der Kellner hat genickt. Das war die Bestellung.' }, [
     po('hauswein-rot', 'Hauswein, rot', 'Kommt in der Karaffe. Die Karaffe kommt schnell.', { pegel: 16, laune: 4, zustand: { 'gastro-weinselig': 60 } }, { ...W, versteckt: true, g: 'g-wein' }),
     po('hauswein-weiss', 'Hauswein, weiß', 'Kalt. Das ist seine Stärke.', { pegel: 15, erholung: 3, 'gastro-saeure': 6 }, { ...W, versteckt: true, g: 'g-wein' }),
-    po('sangria-ls', 'Sangria im Krug', 'Mit Obst. Das Obst hat am meisten getrunken.', { pegel: 18, 'gastro-zucker': 16, laune: 6 }, { ...W, versteckt: true, g: 'g-eimer' }),
+    po('sangria-ls', 'Sangria im Krug', 'Mit Obst. Das Obst hat am meisten getrunken.', { pegel: 18, 'gastro-zucker': 16, laune: 6 }, { ...W, versteckt: true, g: 'g-eimer', dauert: 20 }),
     po('bier-ls', 'Bier vom Fass', 'Klein. Dafür oft.', { pegel: 13, laune: 3, satt: 3 }, { g: 'g-bier' }),
     po('tafelwasser', 'Tafelwasser', 'Die Flasche bleibt auf dem Tisch. Das ist hier Luxus.', { kater: -8, laune: 1, zaehle: 'gastro-wasser' }, { g: 'g-wasser' }),
   ].map(trank), [{ ort: 'la-sal', ohnePunkt: true, sitz: 'sitz' }, { k: 'terrasse', ort: 'la-sal-terrasse', ohnePunkt: true, sitz: 'sitz' }]),

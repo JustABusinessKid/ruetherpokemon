@@ -80,7 +80,7 @@ test('Kurse: die Gruppe macht sichtbar mit (im Becken schwimmend), das wirkt auf
     laufe(T, 9); assert.ok(!T.welt.akt, `${kurz} ist zu Ende`); T.welt.takt(16);
     assert.ok(album(T).includes(kurz.replace('-halle', '')) && S(T).tasche['gaeste-chip'] === 1 && K.aktivVon(S(T)).includes('gaeste-beschwingt'), kurz);
     if (haltung === 'schwimmt') assert.ok(S(T).werte.nass > 40, 'nass: so kommt man nicht ins Restaurant'); if (/sport|gym|jogging/.test(kurz)) assert.ok(S(T).werte.kater < s0.kater - 8 && S(T).werte.erholung > s0.erholung);
-    T.welt.punkt(id); assert.ok(!B(T).wahl.some(o => /Hinten/.test(o.text)), 'einmal am Tag'); T.welt.zu();
+    const nochmal = kurz === 'aquajogging' ? K.rede(punktVon(kurz), T.welt.kontext()) : (T.welt.punkt(id), B(T)); assert.ok(!nochmal.wahl.some(o => /Hinten/.test(o.text)), 'einmal am Tag'); T.welt.zu(); // Aquajogging füllt sein Programm ganz aus (30 Minuten): Danach ist der Punkt weg, das Gespräch selbst sperrt trotzdem
     for (const gut of [true, false]) { const V = frisch({ rng: () => (gut ? 0.001 : 0.999) }); zu(V, kurz, { regen: kurz === 'tanzkurs-halle' }); V.welt.punkt(id); V.welt.waehle(0); assert.equal(!!S(V).merk[ANIM]?.blamage, !gut, `${kurz} vorn ${gut}`); V.welt.weiter(); assert.ok(V.welt.akt); V.welt.aktKnopf('ab'); assert.ok(!V.welt.akt && S(V).merk[ANIM].abgehauen === 1); }
   }
 });

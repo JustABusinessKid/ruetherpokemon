@@ -38,10 +38,10 @@ for (const [id, D] of Object.entries(KLEIDUNG)) D.bild = `${B}i-${id.slice(7)}`;
 const peinlichText = { familie: 'Die Familie schaut. Genommen wird es trotzdem.', kraemer: '„Oh. Das hätten wir auch fast gekauft.“', englaender: '„Cheers, mate!“ Das Geschenk kreist schon.', personal: '„Für mich? Das dürfen wir eigentlich nicht.“ Eingesteckt ist es schnell.' };
 export const SACHEN = {
   'zimmer-sonnencreme': { name: 'Sonnencreme LSF 50', text: 'Weiß wie die Wand. Hält drei Stunden, bis zum nächsten Wasser.', stapel: 3, bild: `${B}d-sonnencreme`,
-    benutzen: { wirkung: { zustand: { 'zimmer-eingecremt': 180 }, ende: 'zimmer-oel', zaehle: 'zimmer-cremen' }, sagt: 'Eingecremt. Auch hinter den Ohren.' } },
+    benutzen: { wirkung: { zustand: { 'zimmer-eingecremt': 180 }, ende: 'zimmer-oel', zaehle: 'zimmer-cremen', dauert: 3 }, sagt: 'Eingecremt. Auch hinter den Ohren.' } },
   'zimmer-sonnenoel': { name: 'Sonnenöl „Tiefenbraun“', text: 'Lichtschutzfaktor 2. Auf der Flasche steht: für Fortgeschrittene.', stapel: 3, bild: `${B}d-sonnenoel`,
-    benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'zimmer-eingecremt', laune: 2 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
-  'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: { sonne: -25, laune: 2 }, sagt: 'Kalt. Gut. Kalt.' } },
+    benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'zimmer-eingecremt', laune: 2, dauert: 3 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
+  'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: { sonne: -25, laune: 2, dauert: 3 }, sagt: 'Kalt. Gut. Kalt.' } },
   'zimmer-ohrstoepsel': { name: 'Ohrstöpsel', text: 'Solange sie in der Tasche sind, hört man nachts nichts von nebenan.', bild: `${B}d-ohrstoepsel` },
   'zimmer-kartenhuelle': { name: 'Kartenhülle zum Umhängen', text: 'Sieht nach Kongress aus. Dafür geht die Zimmerkarte nicht mehr verloren.', bild: `${B}d-kartenhuelle` },
   'zimmer-magnet': { name: 'Kühlschrankmagnet', text: 'Ein Flamingo mit Thermometer. Zum Verschenken, wenn jemand in der Nähe steht.', stapel: 5, bild: `${B}d-magnet`, safe: true,
@@ -95,7 +95,7 @@ const ware = (id, name, text, preis, wirkung, x = {}) => ({ id: `zimmer-w-${id}`
 const fehlt = id => k => !hat(k.s, id) && !imFach(k, 'schrank', id) && !imFach(k, 'safe', id);
 const kurz = id => id.slice(7);
 // ein Kleidungsstück: einmal zu haben, kommt in die Garderobe (Sammlung), der Kauftag gilt für den Umtausch
-const stueck = (id, text = null, x = {}) => { const D = KLEIDUNG[id]; return { id: `zimmer-w-${kurz(id)}`, name: D.name, text: text || D.text, bild: D.bild, ...(D.euro ? { euro: D.euro } : { preis: D.preis }), wenn: fehlt(id), sperre: 'Hast du schon.', ...x,
+const stueck = (id, text = null, x = {}) => { const D = KLEIDUNG[id]; return { id: `zimmer-w-${kurz(id)}`, name: D.name, text: text || D.text, bild: D.bild, ...(D.euro ? { euro: D.euro } : { preis: D.preis }), wenn: fehlt(id), sperre: 'Hast du schon.', ...(['oben', 'beine', 'fuss'].includes(D.platz) && { dauert: 8 }) /* mit Anprobe hinter dem Vorhang */, ...x,
   wirkung: [{ wirkung: { gib: { [id]: 1 }, sammle: { 'zimmer-garderobe': id }, merkeBei: { 'familie-ramona': { einkauf: '+1' } }, zaehle: 'zimmer-kleidung' } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, k.l.tag + 1) }, ...(D.preis ? zurueck(D.preis) : [])] }; };
 const SONNE = [
   ware('sonnencreme', 'Sonnencreme LSF 50', 'Hält drei Stunden. Oder bis zum Pool.', 400, { gib: { 'zimmer-sonnencreme': 1 } }, { bild: `${B}d-sonnencreme` }),
@@ -124,7 +124,7 @@ export const karten = {
     ware('sechser', 'Sechserpack Dosenbier', 'Mengenrabatt. Christian nennt es Portfolio.', 1000, { gib: { dosenbier: 6 } }),
     ware('wasser', 'Wasser', 'Still. Hilft gegen gestern.', 80, { kater: -8, satt: 1 }),
     ware('chips', 'Chips', 'Paprika. Machen Durst, das ist das Geschäftsmodell.', 150, { satt: 10, laune: 2 }),
-    ware('eis', 'Eis am Stiel', 'Tropft schneller, als man isst.', 150, { laune: 5, sonne: -4, satt: 4 }),
+    ware('eis', 'Eis am Stiel', 'Tropft schneller, als man isst.', 150, { laune: 5, sonne: -4, satt: 4 }, { dauert: 8 }),
     ware('linsen', 'Schokolinsen', 'Im Angebot. Auf der Tüte steht 2019.', 120, { gib: { 'zimmer-linsen': 2 } }, { bild: `${B}d-linsen` })] },
   // Shop White Island: Strand
   'zimmer-wi-strand': { name: 'Strandmode', ort: 'shop-wi', text: 'Alles, was nass werden darf.', warte: 0.4, posten: [stueck('zimmer-fischerhut'), stueck('zimmer-flipflops'), stueck('zimmer-hawaiihemd'), stueck('zimmer-polo'),
@@ -132,7 +132,7 @@ export const karten = {
   'zimmer-wi-spiel': { name: 'Wasserspielzeug', ort: 'shop-wi', text: 'Aufblasbar, bunt, morgen platt.', warte: 0.3, posten: [stueck('zimmer-taucherbrille'), stueck('zimmer-schwimmring'), stueck('zimmer-strandball', 'Derselbe wie drüben. Hier teurer wäre unverschämt.')] },
   'zimmer-wi-sonne': { name: 'Sonnenregal', ort: 'shop-wi', text: 'Dieselben Tuben wie im Palace. Der Sand ist inklusive.', warte: 0.3, posten: SONNE.map(q => ({ ...q, id: q.id.replace('zimmer-w-', 'zimmer-wi-') })) },
   'zimmer-wi-snacks': { name: 'Kühltruhe', ort: 'shop-wi', text: 'Die Truhe brummt lauter als die Minidisco.', warte: 0.3, art: 'snack', posten: [
-    ware('wi-eis', 'Eis am Stiel', 'Wassermelone. Angeblich.', 150, { laune: 5, sonne: -4, satt: 4 }),
+    ware('wi-eis', 'Eis am Stiel', 'Wassermelone. Angeblich.', 150, { laune: 5, sonne: -4, satt: 4 }, { dauert: 8 }),
     ware('wi-melone', 'Becher Melone', 'Kalt. Das Gesündeste im Laden.', 200, { satt: 8, kater: -5, laune: 2 }),
     ware('wi-dose', 'Dosenbier', 'Mit Sand am Deckel.', 220, { gib: { dosenbier: 1 } }),
     ware('wi-souvenir', 'Kühlschrankmagnet', 'Hier mit Palme statt Flamingo. Verschenkt sich genauso.', 200, { gib: { 'zimmer-magnet': 1 } }, { bild: `${B}d-magnet` })] },
@@ -166,10 +166,10 @@ const kasse = wer => [
   { wenn: { zeit: ['21:30', '22:00'] }, einmal: 'tag', sagt: 'Wir schließen gleich. Kaufen Sie schnell oder morgen.' },
   { sagt: k => (k.s.merk['familie-ramona']?.n ? 'Sie gehören zu Frau Rüther? Dann wissen Sie ja, wo alles hängt.' : ['Hola. Tüte kostet extra.', 'Nur gucken kostet nichts. Anfassen auch nicht.', 'Die Umkleide ist der Vorhang da hinten.'][Math.floor(rnd(k.l.tag, 5, k.s.merk[wer]?.n || 0) * 3)]), wahl: [
     { text: 'Geht da noch was am Preis?', wenn: { einmal: 'zimmer-feilschen', nicht: { team: 'ramona' } },
-      chance: { basis: 0.3, ruf: { personal: 0.01 }, traegt: { schick: 0.12, peinlich: -0.1 }, zustand: { betrunken: -0.15, voll: -0.3, 'zimmer-tiefenentspannt': 0.08 } }, wirkung: { einmal: 'zimmer-feilschen' },
+      chance: { basis: 0.3, ruf: { personal: 0.01 }, traegt: { schick: 0.12, peinlich: -0.1 }, zustand: { betrunken: -0.15, voll: -0.3, 'zimmer-tiefenentspannt': 0.08 } }, dauert: 3, wirkung: { einmal: 'zimmer-feilschen' },
       gut: { sagt: 'Zwanzig Prozent. Aber Sie haben mich nicht gesehen. Eine Stunde lang.', wirkung: { zustand: { 'zimmer-rabatt': 60 }, tagebuch: 'Im Laden zwanzig Prozent herausgehandelt.' } },
       schlecht: { sagt: 'Die Preise macht die Zentrale. Die Zentrale kennt keinen Spaß.', wirkung: { laune: -2 } } },
-    { text: 'Ramona verhandeln lassen', wenn: { einmal: 'zimmer-feilschen', team: 'ramona' }, chance: { basis: 0.7, traegt: { peinlich: -0.1 } }, wirkung: { einmal: 'zimmer-feilschen' },
+    { text: 'Ramona verhandeln lassen', wenn: { einmal: 'zimmer-feilschen', team: 'ramona' }, chance: { basis: 0.7, traegt: { peinlich: -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-feilschen' },
       gut: { sagt: 'Ramona zeigt ihre Kundenkarte. Die Kasse seufzt. Zwanzig Prozent, zwei Stunden lang.', wirkung: { zustand: { 'zimmer-rabatt': 120 }, ruf: { familie: 1 }, tagebuch: 'Ramona hat verhandelt. Der Laden hat verloren.' } },
       schlecht: { sagt: 'Ramona verhandelt. Am Ende hat sie selbst drei Tüten. Rabatt gab es keinen.', wirkung: { sats: -300, gib: { 'zimmer-linsen': 1 } } } },
     ...umtausch,

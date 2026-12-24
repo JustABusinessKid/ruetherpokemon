@@ -24,6 +24,7 @@ const ikon = i => (!i ? '' : i.gesicht || i.bild ? `<img class="iw-ikon" src="${
 export function createUi(stage, welt) {
   const el = Object.assign(document.createElement('div'), { className: 'iw hidden' });
   el.innerHTML = `<div class="iw-hud"><button class="iw-uhr" data-a="heute" aria-label="Tagesprogramm"><b class="iw-zeit"></b><span class="iw-phase"></span><small class="iw-naechstes"></small></button><div class="iw-ort"></div><button class="iw-wegzu hidden" data-a="wegweg"></button><button class="iw-raus hidden" data-a="raus">Aussteigen</button><button class="iw-zust" data-a="zustaende" aria-label="Wie geht es uns?"></button></div>
+    <div class="iw-leute hidden" role="group" aria-label="Wen steuerst du?"></div>
     <div class="iw-leiste"><button data-a="heute">Heute</button><button data-a="plan">Plan</button><button data-a="umschau">Umschauen</button><button data-a="tasche">Tasche</button><button data-a="mehr" aria-label="Mehr">Mehr</button></div>
     <div class="iw-blatt hidden" role="dialog"></div>`;
   stage.appendChild(el);
@@ -31,7 +32,7 @@ export function createUi(stage, welt) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) welt.sichern(); });
   window.addEventListener('pagehide', () => welt.sichern());
   const $ = s => el.querySelector(s), blattEl = $('.iw-blatt');
-  let root = null, hudKey = '', sichtKey = '', test = false;
+  let root = null, hudKey = '', leuteAlt = '', sichtKey = '', test = false;
 
   const RENDER = {
     rede: b => `<div class="iw-rede">${bild(b)}<div><b class="iw-name">${esc(b.name)}</b><p>${esc(b.text)}</p></div></div>
@@ -102,13 +103,13 @@ export function createUi(stage, welt) {
     plan.b = b;
     blattEl.querySelector('.iw-planbox').append(el);
     const kasten = (x, y, r, c) => { g.fillStyle = '#1E2A22'; g.fillRect(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
-    const im = b.ich && b.gesichter[0] ? await lade(`sprites/${b.gesichter[0]}.png`) : null;
+    const im = await Promise.all(b.leute.map(l => lade(`sprites/${l.id}.png`)));
     if (plan.b !== b) return; // inzwischen neu gewählt
     g.clearRect(0, 0, W, W);
     for (const o of b.orte) if (o.ort !== b.wahl) kasten(o.x * k, o.y * k, 6, farbe(o.farbe));
     const w = b.orte.find(o => o.ort === b.wahl);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
-    if (b.ich) { kasten(b.ich.x * k, b.ich.y * k, 17, '#F2C94C'); if (im) g.drawImage(im, b.ich.x * k - 15, b.ich.y * k - 15, 30, 30); }
+    b.leute.forEach((l, i) => { kasten(l.x * k, l.y * k, 17, i === b.leute.length - 1 ? '#F2C94C' : '#F4E8C8'); if (im[i]) g.drawImage(im[i], l.x * k - 15, l.y * k - 15, 30, 30); }); // der Gesteuerte liegt oben, golden
     cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * b.b, y = (e.clientY - r.top) / r.height * b.b, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
   }
   const zeigeTest = () => { test = true; root?.classList.add('iw-testan'); blattEl.className = 'iw-blatt iw-b-test'; blattEl.innerHTML = RENDER.test(); };
@@ -118,6 +119,7 @@ export function createUi(stage, welt) {
     const a = b.dataset.a, id = b.dataset.id;
     if (a === 'zu') { if (test) { test = false; zeigeBlatt(null); } else welt.zu(); }
     else if (a === 'tasche') welt.tasche(); else if (a === 'buch') welt.buch(); else if (a === 'alben') welt.album(); else if (a === 'album') welt.album(id);
+    else if (a === 'wer') welt.waehleWer(+b.dataset.i); else if (a === 'alle') welt.sammle();
     else if (a === 'wahl') welt.waehle(+b.dataset.i); else if (a === 'weiter') welt.weiter();
     else if (a === 'bestell') welt.bestelle(id); else if (a === 'trinkgeld') welt.trinkgeld(100);
     else if (a === 'ding') welt.benutze(id); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
@@ -139,18 +141,25 @@ export function createUi(stage, welt) {
     }
   });
   el.addEventListener('input', e => { const g = e.target.dataset?.wert; if (g) welt.stelle({ werte: { [g]: +e.target.value } }); });
-  for (const ev of ['pointerdown', 'pointerup', 'pointermove']) for (const x of [blattEl, $('.iw-raus'), $('.iw-uhr'), $('.iw-zust'), $('.iw-wegzu')]) x.addEventListener(ev, e => e.stopPropagation()); // Tipps im Blatt sind keine Befehle auf der Karte
+  for (const ev of ['pointerdown', 'pointerup', 'pointermove']) for (const x of [blattEl, $('.iw-raus'), $('.iw-uhr'), $('.iw-zust'), $('.iw-wegzu'), $('.iw-leute')]) x.addEventListener(ev, e => e.stopPropagation()); // Tipps im Blatt sind keine Befehle auf der Karte
 
   return {
     an(r) { root = r; root.classList.add('q-welt'); el.classList.remove('hidden'); },
     aus() { el.classList.add('hidden'); zeigeBlatt(null); plan?.karte.weg(); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-ton'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
     blatt: zeigeBlatt,
+    uhr(t, lauf) { const z = $('.iw-zeit'); if (z.textContent !== t) z.textContent = t; z.classList.toggle('lauf', lauf); }, // im Zeitraffer sieht man die Minuten laufen
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
     hud(h) {
       const key = JSON.stringify(h);
       if (key === hudKey) return;
       hudKey = key;
+      // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen
+      const einzeln = h.leute.some(l => !l.an), leute = $('.iw-leute');
+      leute.classList.toggle('hidden', !h.leute.length);
+      const html = h.leute.map(l => `<button data-a="wer" data-i="${l.i}" class="${l.an ? 'an' : ''}" aria-pressed="${l.an}" aria-label="${esc(l.name)}${l.ruf ? ', wartet auf dich' : ''}"><img src="sprites/${esc(l.id)}.png" alt=""><i class="iw-weit${l.k == null ? ' hidden' : ''}"><i></i></i>${l.ruf ? '<b class="ruf">!</b>' : l.geht ? '<b>›</b>' : ''}</button>`).join('') + (h.leute.length ? `<button data-a="alle" class="iw-alle${einzeln ? '' : ' an'}" ${einzeln ? '' : 'aria-pressed="true"'}>Alle</button>` : '');
+      if (html !== leuteAlt) leute.innerHTML = leuteAlt = html; // nur bei echter Änderung neu: Ein Knopf, der unter dem Finger ersetzt wird, verliert den Tipp
+      h.leute.forEach((l, i) => { leute.children[i].querySelector('.iw-weit i').style.width = `${l.k || 0}%`; });
       $('.iw-zeit').textContent = `${h.tag.slice(0, 2)} ${h.zeit}`;
       $('.iw-phase').textContent = [h.los ? h.phase : h.thema || h.phase, h.wetter !== 'Sonne' ? h.wetter : ''].filter(Boolean).join(' · ');
       $('.iw-ort').textContent = h.akt || (h.fzg ? `${h.fzg} · ${h.ort}` : h.ort);

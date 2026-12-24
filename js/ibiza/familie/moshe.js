@@ -9,13 +9,13 @@ import { plan, figur, SCHOEN, REGEN, FLUT, NACHFLUT, NASS, an, war, merkTag, TSC
 const MO = 'familie-moshe';
 const EIGEN = { hat: 'familie-wohnrecht' }; // die Gruppe ist Eigentümer
 const ZURUECK = { wirkung: { sammle: { 'familie-album': 'familie-a-zurueck' } } };
-const kauf = (preis, text = 'Unterschreiben') => ({ text: `${text} (${preis} Sats)`, kostet: { sats: preis }, zeige: 'immer', pleite: 'Moshe sieht dein Konto. „Wir machen auch Raten.“ Er sieht noch mal hin. „Nein. Machen wir nicht.“',
+const kauf = (preis, text = 'Unterschreiben') => ({ text: `${text} (${preis} Sats)`, kostet: { sats: preis }, dauert: 5, zeige: 'immer', pleite: 'Moshe sieht dein Konto. „Wir machen auch Raten.“ Er sieht noch mal hin. „Nein. Machen wir nicht.“',
   sagt: 'Herzlichen Glückwunsch! Woche 47 gehört Ihnen. Jedes Jahr. Ob Sie wollen oder nicht.',
   wirkung: [{ wirkung: { gib: { 'familie-wohnrecht': 1 }, flag: { 'familie-vermittler': true }, merke: { bezahlt: preis, heiss: 0 }, ruf: { familie: -2 }, laune: 4, effekt: { art: 'fliegt', was: 'brief', n: 5, r: 2 }, ton: 'coin', sammle: { 'familie-album': 'familie-a-eigentum' }, tagebuch: `Ein Ferienwohnrecht gekauft. Woche 47, ${preis} Sats. Im Kleingedruckten steht noch mehr.` } }] });
 // Abwimmeln: Je Stufe schwerer oder leichter; wer den Prospekt gelesen hat, breite Schultern oder einen klaren Kopf hat, kommt eher weg
 const nein = (text, basis, gut, schlecht, weiter) => ({ text, chance: { basis, zustand: { betrunken: -0.3, voll: -0.45, angeheitert: -0.1, 'familie-breit': 0.2, verkatert: 0.1 }, traegt: { sonnenbrille: 0.1, 'familie-stirnband': 0.1 }, hat: { 'familie-rechnung': 0.15 }, ruf: { personal: 0.004 } },
   gut: { sagt: gut, wirkung: [{ wirkung: { merke: { nein: '+1' }, laune: 5, tagebuch: 'Moshe abgewimmelt.' } }, { wirkung: merkTag(MO, 'neinTag') }, { wenn: { merk: { nein: 3 } }, wirkung: { sammle: { 'familie-album': 'familie-a-nein' }, ruf: { personal: 2 } } }] },
-  schlecht: { sagt: schlecht, weiter } });
+  schlecht: { sagt: schlecht, weiter, wirkung: { dauert: 4 } } });
 
 const mosheWahl = [
   { text: 'Worum geht es denn?', wenn: { nicht: EIGEN }, weiter: 'tuer' },
@@ -74,32 +74,32 @@ const moshe = figur({
 
     // Stufe 1: der Türöffner. Jede Antwort ist die richtige, sie ändert nur, wie heiß er wird
     { id: 'tuer', nur: true, sagt: 'Drei Minuten. Eine einfache Frage: Wie oft machen Sie Urlaub?', wahl: [
-      { text: 'Einmal im Jahr.', weiter: 'angebot', wirkung: { merke: { heiss: 1 } }, sagt: 'Einmal! Und jedes Mal zahlen Sie. Wer besitzt, zahlt nur noch immer.' },
-      { text: 'Seit Tagen. Es hört nicht auf.', weiter: 'angebot', wirkung: { merke: { heiss: 2 } }, sagt: 'Dann wohnen Sie ja quasi schon hier. Es fehlt nur noch die Unterschrift.' },
+      { text: 'Einmal im Jahr.', weiter: 'angebot', dauert: 3, wirkung: { merke: { heiss: 1 } }, sagt: 'Einmal! Und jedes Mal zahlen Sie. Wer besitzt, zahlt nur noch immer.' },
+      { text: 'Seit Tagen. Es hört nicht auf.', weiter: 'angebot', dauert: 3, wirkung: { merke: { heiss: 2 } }, sagt: 'Dann wohnen Sie ja quasi schon hier. Es fehlt nur noch die Unterschrift.' },
       nein('Nie. Ich hab gar keinen Urlaub.', 0.45, 'Kein Urlaub. Hm. Dann … dann wünsche ich Ihnen gute Besserung.', 'Gerade dann! Man braucht ein Ziel, zu dem man nicht kommt.', 'angebot')] },
     // Stufe 2: das Angebot
     { id: 'angebot', nur: true, sagt: 'Woche 47. Studio Palace Superior, ruhige Innenlage, für immer Ihres. Listenpreis 9.000 Sats. Für Sie, weil Sie mir sympathisch sind: 3.000.', wahl: [
       kauf(3000),
-      { text: 'Woche 47? Das ist November.', weiter: 'klein', sagt: 'Nebensaison! Sie haben die ganze Insel für sich. Es hat ja sonst nichts offen.' },
-      { text: 'Zu teuer.', weiter: 'countdown' },
-      { text: 'Mein Begleiter war Vice President. Christian?', wenn: { team: 'christian' }, sagt: 'Vice President? Von einer Bank? … Dann kennt er das Modell ja. Ich gehe direkt auf den Kollegenpreis.', weiter: 'chef' },
-      { text: 'Hildegard, was sagst du dazu?', wenn: { team: 'hildegard' }, chance: 0.9, gut: { sagt: 'Hildegard sagt: „Junger Mann, haben Sie heute schon was gegessen?“ Moshe hat nichts gegessen. Moshe setzt sich hin. Das Gespräch ist vorbei.', wirkung: [{ wirkung: { merke: { nein: '+1' }, ruf: { familie: 2 }, laune: 6, tagebuch: 'Hildegard hat Moshe mit einer Stulle zum Schweigen gebracht.' } }, { wirkung: merkTag(MO, 'neinTag') }] }, schlecht: { sagt: 'Hildegard fragt, ob Bettwäsche dabei ist. Moshe sagt: „Selbstverständlich gegen Aufpreis.“', weiter: 'countdown' } }] },
+      { text: 'Woche 47? Das ist November.', weiter: 'klein', dauert: 4, sagt: 'Nebensaison! Sie haben die ganze Insel für sich. Es hat ja sonst nichts offen.' },
+      { text: 'Zu teuer.', weiter: 'countdown', dauert: 4 },
+      { text: 'Mein Begleiter war Vice President. Christian?', wenn: { team: 'christian' }, sagt: 'Vice President? Von einer Bank? … Dann kennt er das Modell ja. Ich gehe direkt auf den Kollegenpreis.', weiter: 'chef', dauert: 4 },
+      { text: 'Hildegard, was sagst du dazu?', wenn: { team: 'hildegard' }, chance: 0.9, dauert: 5, gut: { sagt: 'Hildegard sagt: „Junger Mann, haben Sie heute schon was gegessen?“ Moshe hat nichts gegessen. Moshe setzt sich hin. Das Gespräch ist vorbei.', wirkung: [{ wirkung: { merke: { nein: '+1' }, ruf: { familie: 2 }, laune: 6, tagebuch: 'Hildegard hat Moshe mit einer Stulle zum Schweigen gebracht.' } }, { wirkung: merkTag(MO, 'neinTag') }] }, schlecht: { sagt: 'Hildegard fragt, ob Bettwäsche dabei ist. Moshe sagt: „Selbstverständlich gegen Aufpreis.“', weiter: 'countdown' } }] },
     // Stufe 3: das Kleingedruckte. Wer den Prospekt gelesen hat, findet die Stelle sofort
     { id: 'klein', nur: true, sagt: 'Kleingedrucktes? Das ist nur klein, damit es nicht stört. Fragen Sie ruhig.', wahl: [
-      { text: 'Seite vier, Absatz neun: „Fenster nicht enthalten.“', wenn: { flag: 'familie-kleingedruckt' }, sagt: 'Sie haben … gelesen. Das ist mir seit 2011 nicht passiert. Moment, ich muss jemanden anrufen.', wirkung: { merke: { heiss: 0 } }, weiter: 'chef' },
-      { text: 'Hat das Studio ein Fenster?', sagt: 'Es hat eine Aussicht. Auf ein Fenster. Im Lichthof, gegenüber.', weiter: 'countdown' },
-      { text: 'Was kostet es pro Jahr extra?', sagt: 'Nur die Nebenkosten. Die sind so nebenbei, die merken Sie erst morgens.', weiter: 'countdown' },
+      { text: 'Seite vier, Absatz neun: „Fenster nicht enthalten.“', wenn: { flag: 'familie-kleingedruckt' }, sagt: 'Sie haben … gelesen. Das ist mir seit 2011 nicht passiert. Moment, ich muss jemanden anrufen.', wirkung: { merke: { heiss: 0 } }, weiter: 'chef', dauert: 4 },
+      { text: 'Hat das Studio ein Fenster?', sagt: 'Es hat eine Aussicht. Auf ein Fenster. Im Lichthof, gegenüber.', weiter: 'countdown', dauert: 4 },
+      { text: 'Was kostet es pro Jahr extra?', sagt: 'Nur die Nebenkosten. Die sind so nebenbei, die merken Sie erst morgens.', weiter: 'countdown', dauert: 4 },
       nein('Das klingt nach einem Besenschrank.', 0.4, 'Wer hat Ihnen … Einen schönen Tag noch! Der Ausgang ist dort. Schnell.', 'Ein Studio mit Reinigungskonzept, sagen wir dazu.', 'countdown')] },
     // Stufe 4: der Countdown
     { id: 'countdown', nur: true, sagt: 'Nur heute, nur jetzt: 1.800. Sehen Sie die Uhr? Neun Minuten achtundfünfzig. Danach ist das Angebot weg, und mit ihm Ihre Zukunft.', wahl: [
       kauf(1800, 'Schnell unterschreiben'),
-      { text: 'Die Uhr ist aufgemalt.', sagt: 'Aufgemalt, damit sie nicht stehen bleibt. Das ist Qualität. Aber gut. Sie sind ein harter Verhandler. Ich rufe den Chef an.', weiter: 'chef', wirkung: { laune: 2 } },
+      { text: 'Die Uhr ist aufgemalt.', sagt: 'Aufgemalt, damit sie nicht stehen bleibt. Das ist Qualität. Aber gut. Sie sind ein harter Verhandler. Ich rufe den Chef an.', weiter: 'chef', dauert: 4, wirkung: { laune: 2 } },
       { text: 'Warten wir die zehn Minuten doch ab.', wenn: { einmal: 'familie-moshe-warten' }, sagt: 'Abwarten. Zu zweit. … Wissen Sie, das hat noch nie jemand gemacht.', wirkung: { einmal: 'familie-moshe-warten' }, tun: { aktivitaet: 'familie-moshe-warten' } },
       nein('Ich muss weg. Meine Liege wird kalt.', 0.4, 'Eine Liege! Mieten Sie die etwa? … Er ist weg. Sie sind immer so schnell weg.', 'Eine Liege! Bei uns besitzen Sie eine. Halb. In Woche 47.', 'chef')] },
     // Stufe 5: der Anruf beim Chef
     { id: 'chef', nur: true, sagt: 'Er dreht sich um und spricht in seine leere Hand. „Ja, Chef. Nein, Chef. Er weint gleich, Chef.“ Dann: 900 Sats. Letztes Wort. Die Zentrale weint. Auf Raten.', wahl: [
       kauf(900, 'Na gut. Unterschreiben'),
-      { text: 'Geben Sie mir mal den Chef.', chance: { basis: 0.55, zustand: { betrunken: -0.2, 'familie-breit': 0.2 }, traegt: { sonnenbrille: 0.1 } }, wirkung: { einmal: 'familie-moshe-nein' },
+      { text: 'Geben Sie mir mal den Chef.', dauert: 4, chance: { basis: 0.55, zustand: { betrunken: -0.2, 'familie-breit': 0.2 }, traegt: { sonnenbrille: 0.1 } }, wirkung: { einmal: 'familie-moshe-nein' },
         gut: { sagt: 'Du nimmst Moshes Hand und sprichst hinein. „Hallo, Chef? Er ist gefeuert.“ Moshe sieht die Hand an. Lange. Dann steckt er dir etwas zu, damit das keiner erfährt.', wirkung: [{ wirkung: { merke: { nein: '+1' }, sats: 250, laune: 10, sammle: { 'familie-album': 'familie-a-chef' }, tagebuch: 'Mit Moshes Hand telefoniert und ihn gefeuert.' } }, { wirkung: merkTag(MO, 'neinTag') }] },
         schlecht: { sagt: 'Er hält dir die Hand ans Ohr. Es rauscht. „Er sagt, 900 ist sein letztes Wort.“ Irgendwie hast du genickt.', weiter: 'genickt' } },
       nein('Endgültig nein.', 0.7, 'Ein starkes Nein. Darf ich das zitieren? Kundenstimme, 4,9 von 5.', 'Endgültig ist ein großes Wort. Der Stift ist klein. Hier.', 'genickt')] },
@@ -114,13 +114,13 @@ const moshe = figur({
       { text: 'Kann ich das weiterverkaufen?', sagt: 'Jederzeit! Suchen Sie jemanden, der sich für etwas Besseres hält und gern davon erzählt. Sie kennen da niemanden, oder?', wirkung: { flag: { 'familie-vermittler': true } } },
       { text: 'Schon gut.' }] },
     { id: 'widerruf', nur: true, sagt: 'Zurück? Das Wort steht nicht im Vertrag. Rückgabe ausgeschlossen, Versand aus Zypern.', wahl: [
-      { text: 'Ich war drin. Es ist ein Besenschrank.', wenn: { merk: { besen: 1 } }, chance: { basis: 0.8, zustand: { betrunken: -0.2 } }, gut: { sagt: 'Pst! Da drüben stehen Kunden. Hier, alles zurück. Und Sie haben nie einen Besen gesehen.', weiter: 'erstattet' }, schlecht: { sagt: 'Ein Studio mit Besen. Vollausstattung! Andere zahlen für die Reinigung extra.', wirkung: { laune: -4 } } },
-      { text: 'Dann beschwere ich mich an der Rezeption.', chance: { basis: 0.25, ruf: { personal: 0.03 }, zustand: { betrunken: -0.2, 'familie-breit': 0.15 } }, gut: { sagt: 'Rezeption? Die mögen Sie da? … Gut. Die Hälfte. Und kein Wort.', weiter: 'halb' }, schlecht: { sagt: 'Gehen Sie nur. Die beschweren sich dort auch immer. Über mich. Wir haben schon einen eigenen Ordner.', wirkung: { laune: -4 } } },
+      { text: 'Ich war drin. Es ist ein Besenschrank.', wenn: { merk: { besen: 1 } }, dauert: 5, chance: { basis: 0.8, zustand: { betrunken: -0.2 } }, gut: { sagt: 'Pst! Da drüben stehen Kunden. Hier, alles zurück. Und Sie haben nie einen Besen gesehen.', weiter: 'erstattet' }, schlecht: { sagt: 'Ein Studio mit Besen. Vollausstattung! Andere zahlen für die Reinigung extra.', wirkung: { laune: -4 } } },
+      { text: 'Dann beschwere ich mich an der Rezeption.', dauert: 10, chance: { basis: 0.25, ruf: { personal: 0.03 }, zustand: { betrunken: -0.2, 'familie-breit': 0.15 } }, gut: { sagt: 'Rezeption? Die mögen Sie da? … Gut. Die Hälfte. Und kein Wort.', weiter: 'halb' }, schlecht: { sagt: 'Gehen Sie nur. Die beschweren sich dort auch immer. Über mich. Wir haben schon einen eigenen Ordner.', wirkung: { laune: -4 } } },
       { text: 'Na gut. Ich behalte es.', sagt: 'Eine reife Entscheidung. Woche 47 freut sich auf Sie.' }] },
     { id: 'erstattet', nur: true, sagt: 'Laut Prospekt dauert eine Rückabwicklung sechs Monate. Es dauert drei Sekunden.', wirkung: [ZURUECK, { wirkung: k => rueck(k, 1) }] },
     { id: 'halb', nur: true, sagt: 'Die eine Hälfte kommt sofort. Die andere heißt Bearbeitung. Den Kugelschreiber darfst du behalten.', wirkung: [ZURUECK, { wirkung: k => rueck(k, 0.5) }] },
     { id: 'konter', nur: true, sagt: 'Ein Bierdeckel? Lassen Sie sehen. … Rendite plus 70 Prozent, minus Nebenkosten, minus Verwaltung, minus Bild vom Fenster …', wahl: [
-      { text: 'Unterm Strich: minus 340 Prozent.', chance: { basis: 0.65, zustand: { betrunken: -0.25, 'familie-breit': 0.1 }, traegt: { schick: 0.1 } }, gut: { sagt: 'Minus … Sagen Sie das nicht so laut! Wissen Sie was? Sie arbeiten ab sofort für mich. Vermittler. Hier ist ein Vorschuss, und der Bierdeckel bleibt bei mir.', wirkung: [{ wirkung: { nimm: { 'familie-rechnung': 1 }, merke: { konter: 1 }, flag: { 'familie-vermittler': true }, sats: 1200, laune: 10, ruf: { familie: 3, personal: 2 }, sammle: { 'familie-album': 'familie-a-konter' }, tagebuch: 'Moshe mit Christians Bierdeckel ausgekontert. Er wollte mich einstellen.' } }, { ...ZURUECK, wenn: EIGEN }, { wenn: EIGEN, wirkung: k => rueck(k, 1) }] },
+      { text: 'Unterm Strich: minus 340 Prozent.', dauert: 5, chance: { basis: 0.65, zustand: { betrunken: -0.25, 'familie-breit': 0.1 }, traegt: { schick: 0.1 } }, gut: { sagt: 'Minus … Sagen Sie das nicht so laut! Wissen Sie was? Sie arbeiten ab sofort für mich. Vermittler. Hier ist ein Vorschuss, und der Bierdeckel bleibt bei mir.', wirkung: [{ wirkung: { nimm: { 'familie-rechnung': 1 }, merke: { konter: 1 }, flag: { 'familie-vermittler': true }, sats: 1200, laune: 10, ruf: { familie: 3, personal: 2 }, sammle: { 'familie-album': 'familie-a-konter' }, tagebuch: 'Moshe mit Christians Bierdeckel ausgekontert. Er wollte mich einstellen.' } }, { ...ZURUECK, wenn: EIGEN }, { wenn: EIGEN, wirkung: k => rueck(k, 1) }] },
         schlecht: { sagt: 'Moment, da steht ein Bierfleck. Mit Bierfleck sind es plus 340. Danke für das Rechenbeispiel, das kommt in den Prospekt.', wirkung: { nimm: { 'familie-rechnung': 1 }, laune: -5 } } },
       { text: 'Christian sagt, es ist ein Schneeballsystem.', sagt: 'Schneeball? Auf Ibiza? Hier schneit es nicht. Also kann es keins sein.', wirkung: { laune: 1 } },
       { text: 'Vergessen Sie es.', sagt: 'Schon geschehen. Ich vergesse beruflich.' }] },
@@ -164,5 +164,5 @@ export const mosheAkt = {
 // Das Eigentum: Woche 47 ist der Besenschrank im Lager des Personalbereichs. Wer hinfindet, hat etwas in der Hand.
 export const moshePunkte = [{ id: 'familie-studio', ort: 'personal.lager', platz: 'geraet', was: 'kisten', name: 'Studio Palace Superior', zeichen: 'tuer', wenn: { hat: 'familie-wohnrecht' },
   rede: [{ sagt: 'An der Tür klebt ein Zettel: „Studio Palace Superior, Woche 47“. Dahinter: zwei Besen, ein Eimer, ruhige Innenlage. Das gehört dir.', wirkung: { merkeBei: { [MO]: { besen: 1 } }, tagebuch: 'Das Ferienwohnrecht besichtigt. Es ist ein Besenschrank. Mit Besen.' }, wahl: [
-    { text: 'Probewohnen', wenn: { einmal: 'familie-probewohnen' }, sagt: 'Du stehst zehn Minuten zwischen den Besen. Es ist ruhig. Es ist wirklich sehr ruhig.', wirkung: { einmal: 'familie-probewohnen', erholung: 8, laune: -1 } }, { text: 'Tür wieder zu' }] }] }];
+    { text: 'Probewohnen', wenn: { einmal: 'familie-probewohnen' }, sagt: 'Du stehst zehn Minuten zwischen den Besen. Es ist ruhig. Es ist wirklich sehr ruhig.', wirkung: { einmal: 'familie-probewohnen', erholung: 8, laune: -1, dauert: 10 } }, { text: 'Tür wieder zu' }] }] }];
 export const moshes = [moshe];

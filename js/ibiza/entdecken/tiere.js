@@ -32,7 +32,7 @@ function tier(t) {
   const stufe = k => { const f = k.s.merk[id]?.freund || 0; return f >= 3 ? t.zahm : f >= 1 ? t.halb || A.halb : t.scheuText || A.scheuText; };
   const fuettern = [
     { wenn: { einmal: `${id}-fut` }, wirkung: { einmal: `${id}-fut`, merke: { freund: '+1' }, zaehle: E('gefuettert') } },
-    { wirkung: { laune: 3, merke: { futter: '+1' }, effekt: herz } },
+    { wirkung: { laune: 3, merke: { futter: '+1' }, dauert: 3, effekt: herz } },
     { wenn: { merk: { freund: 3 }, nie: `${id}-gabe` }, wirkung: { nie: `${id}-gabe`, zaehle: E('tierfreund'), tagebuch: `${t.name}: Freundschaft geschlossen.`, ...(t.gabe || { laune: 8 }) } }];
   const wahl = [
     ...futter.map(d => ({ text: FUTTER[d], wenn: { hat: d }, ...(BLEIBT.has(d) ? {} : { kostet: { [d]: 1 } }), sagt: k => `${t.frisst || 'Weg ist es.'} ${stufe(k)}`, wirkung: fuettern })),
@@ -127,7 +127,7 @@ const TIERLISTE = [
     tag: plan([{ von: '05:30', weg: true }, { von: '11:00', ort: 'minigolf', platz: 'bahn', wenn: SCHOEN }, { von: '17:00', weg: true }]) }),
   tier({ art: 'esel', kurz: 'ramon', name: 'Anselmo', bild: 'esel', text: 'Der Esel am Zaun bei den Salinen. Gehört zum Nachbarhof und zum Inventar.', erst: 'Ein Esel am Zaun. Er schaut, kaut und schaut weiter.', zahm: 'Anselmo schreit, wenn er dich kommen sieht. Bis zur Terrasse hört man es.', frisst: 'Er kaut vierzigmal.',
     gabe: { sammle: { [FOTOS]: E('m-eselgrinsen') }, effekt: { art: 'blitzt' }, sagt: 'Anselmo zieht die Lippe hoch. Du drückst ab. Das Bild des Urlaubs.' },
-    wahl: [{ text: 'Den Strohhut hinhalten', wenn: { hat: 'zimmer-strohhut' }, kostet: { 'zimmer-strohhut': 1 }, sagt: 'Er frisst den Hut. Ganz. Dann sieht er dich an, als wäre da noch einer.', wirkung: [{ wirkung: { merke: { freund: '+2' }, laune: 4, tagebuch: 'Anselmo hat den Strohhut gefressen.', effekt: herz } }] }],
+    wahl: [{ text: 'Den Strohhut hinhalten', wenn: { hat: 'zimmer-strohhut' }, kostet: { 'zimmer-strohhut': 1 }, sagt: 'Er frisst den Hut. Ganz. Dann sieht er dich an, als wäre da noch einer.', wirkung: [{ wirkung: { merke: { freund: '+2' }, laune: 4, dauert: 3, tagebuch: 'Anselmo hat den Strohhut gefressen.', effekt: herz } }] }],
     tag: plan([{ von: '05:30', ort: 'salinen', platz: 'sitz', haltung: 'steht' }], null) }),
   tier({ art: 'fisch', kurz: 'goldi', name: 'Goldi', bild: 'koi', text: 'Der Koi im Wasserbecken am Il Palazzo. Älter als das Restaurant.', erst: 'Im Becken zieht ein goldener Fisch seine Runde. Gegen den Uhrzeigersinn.', zahm: 'Goldi wartet am Rand, sobald dein Schatten aufs Wasser fällt.', frisst: 'Das Wasser schmatzt.',
     tag: [{ von: '05:30', ort: 'zierbecken', im: 'wasser' }] }),
@@ -161,9 +161,9 @@ export default {
     belohnung: [{ ab: 5, text: 'Fünf Tiere kennengelernt: 800 Sats vom Gärtner', wirkung: { sats: 800 } }, { ab: 12, text: 'Zwölf Tiere: eine Dose Sardinen aus der Küche', wirkung: { gib: { [SARDINE]: 4 }, ruf: { personal: 2 } } },
       { ab: 22, text: 'Zweiundzwanzig Tiere: 3.000 Sats', wirkung: { sats: 3000 } }, { alle: true, text: 'Alle Tiere: Ehrenmitglied im Tierschutzverein der Anlage (gibt es seit eben)', wirkung: { sats: 6000, laune: 20, tagebuch: 'Alle Tiere der Anlage kennengelernt. Sie kennen uns jetzt auch.' } }] } },
   dinge: {
-    [BROT]: { name: 'Brotreste', text: 'Vom Nachbartisch. Für Spatzen, Möwen, Fische und Notfälle.', stapel: 6, bild: B('d-brotrest'), benutzen: { wirkung: { satt: 4 }, sagt: 'Trocken. Die Spatzen hätten sich mehr gefreut.' } },
-    [SARDINE]: { name: 'Sardinen', text: 'Aus der Küche. Katzen riechen sie durch drei Wände.', stapel: 4, bild: B('d-sardine'), benutzen: { wirkung: { satt: 10, laune: -2 }, sagt: 'Kalt und ölig. Die Katzen sehen dich enttäuscht an, wo immer sie sind.' } },
-    [FEIGE]: { name: 'Feigen', text: 'Vom Baum. Der Esel am Zaun würde dafür alles tun, also nichts.', stapel: 4, bild: B('d-feige'), benutzen: { wirkung: { satt: 6, laune: 2 }, sagt: 'Süß. Klebt.' } },
+    [BROT]: { name: 'Brotreste', text: 'Vom Nachbartisch. Für Spatzen, Möwen, Fische und Notfälle.', stapel: 6, bild: B('d-brotrest'), benutzen: { wirkung: { satt: 4, dauert: 3 }, sagt: 'Trocken. Die Spatzen hätten sich mehr gefreut.' } },
+    [SARDINE]: { name: 'Sardinen', text: 'Aus der Küche. Katzen riechen sie durch drei Wände.', stapel: 4, bild: B('d-sardine'), benutzen: { wirkung: { satt: 10, laune: -2, dauert: 5 }, sagt: 'Kalt und ölig. Die Katzen sehen dich enttäuscht an, wo immer sie sind.' } },
+    [FEIGE]: { name: 'Feigen', text: 'Vom Baum. Der Esel am Zaun würde dafür alles tun, also nichts.', stapel: 4, bild: B('d-feige'), benutzen: { wirkung: { satt: 6, laune: 2, dauert: 3 }, sagt: 'Süß. Klebt.' } },
   },
   punkte: [
     brotkorb('lasal', 'la-sal-terrasse', 5, 'Zwei Scheiben vom Nachbartisch. Der war schon leer. Fast.'),
@@ -177,7 +177,7 @@ export default {
     ...[[30, 61], [31, 60], [29, 63], [28, 61], [27, 64]].map((at, i) => ({ id: E(`flamingo-${i}`), karte: 'out', at, passiv: true, bild: B('t-flamingo'), wenn: { ereignis: E('flamingos') } })),
     { id: E('salinenbank'), karte: 'out', at: [34, 62], zu: 'salinen', name: 'Blick über die Salinen', zeichen: 'stern', rede: [
       { wenn: { ereignis: E('flamingos'), nicht: { gesammelt: { [TIERE]: E('flamingos') } } }, sagt: 'Im flachen Wasser stehen Flamingos. Rosa, reglos, auf einem Bein.', wirkung: { sammle: { [TIERE]: E('flamingos') }, erholung: 4, zaehle: E('tier') } },
-      { wenn: { ereignis: E('flamingos') }, sagt: 'Die Flamingos sind da. Einer wechselt das Bein. Sonst passiert nichts. Es ist herrlich.', wirkung: [{ wenn: { einmal: E('flamingoruhe') }, wirkung: { einmal: E('flamingoruhe'), erholung: 5, laune: 3 } }] },
+      { wenn: { ereignis: E('flamingos') }, sagt: 'Die Flamingos sind da. Einer wechselt das Bein. Sonst passiert nichts. Es ist herrlich.', wirkung: [{ wenn: { einmal: E('flamingoruhe') }, wirkung: { einmal: E('flamingoruhe'), erholung: 5, laune: 3, dauert: 5 } }] },
       { sagt: 'Salz, Wasser, Wind. Die Flamingos kommen früh am Morgen und zur Dämmerung. Anselmo, der Esel, weiß das. Er sagt nur nichts.' }] },
     { id: E('schwarm'), karte: 'out', at: [104, 199], name: 'Unter dem Boot', bild: B('t-schwarm'), wenn: { fahrzeug: true }, rede: [
       { wenn: { nicht: { gesammelt: { [TIERE]: E('schwarm') } } }, sagt: 'Unter dem Boot kippt das Wasser von Blau nach Silber: ein Schwarm. Hunderte.', wirkung: { sammle: { [TIERE]: E('schwarm') }, zaehle: E('tier') } },
