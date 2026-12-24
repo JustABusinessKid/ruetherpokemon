@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798113600,
+ "lastMsgTime": 1798113900,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 62956,
+   "sats": 62656,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -16,7 +16,7 @@
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798113599568
+   "t": 1798113899568
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -902,14 +902,9 @@
  "x": {
   "ibiza-liege": {
    "t": {
-    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798113211090
+    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798113799894
    },
    "d": {
-    "pool-palace:liege:34": {
-     "id": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
-     "name": "Adolf",
-     "bis": 1798114375819
-    },
     "pool-palace:liege:38": {
      "id": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
      "name": "Adolf",
