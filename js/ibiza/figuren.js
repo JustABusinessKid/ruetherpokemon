@@ -405,7 +405,7 @@ function bummelStand(W, fig, c, b, budget) {
   const e = c.e, w = weg(W.N, b.leg, budget);
   if (!w) return null;
   const [x, y, dx0, dy0] = aufWeg(w, b.k ?? 1), r = b.zurueck ? -1 : 1, dx = dx0 * r, dy = dy0 * r, l = Math.hypot(dx, dy) || 1, spur = fig.spur + (e.neben ? 0.3 : 0), sx = x - dy / l * spur - (b.k == null ? fig.spur : 0), sy = y + dx / l * spur, ok = W.N.G.out.frei(sx, sy);
-  return { karte: 'out', x: ok ? sx : x, y: ok ? sy : y, haltung: b.k == null ? 'steht' : 'geht', geht: b.k != null, dx: b.k == null ? fig.spur : dx, e, bummel: true };
+  return { karte: 'out', x: ok ? sx : x, y: ok ? sy : y, haltung: b.k == null ? 'steht' : 'geht', geht: b.k != null, dx: b.k == null ? fig.spur : dx, dy, e, bummel: true };
 }
 const abschnittVon = (W, fig, L) => { const c = fig.c; return c && c.sig === L.sig && L.ms < c.bis && L.ms >= c.ab ? c : (fig.c = abschnitt(W, fig, L, c)); };
 // Platz in der Schlange: so viele stehen vor ihr (die früher kamen, schon da und noch nicht dran sind); alle Viertelsekunde neu gezählt
@@ -479,7 +479,7 @@ export function stand(W, fig, L, budget = null) {
   if (!w) return { karte: b.leg.karte, x: b.leg.x0 + 0.5, y: b.leg.y0 + 0.5, haltung: 'geht', geht: true, dx: 1, e: c.e, eilt: c.eilt };
   const [x, y, dx, dy] = aufWeg(w, b.k), spur = fig.spur + (c.e.neben ? 0.3 : 0), l = Math.hypot(dx, dy) || 1;
   const sx = x - dy / l * spur, sy = y + dx / l * spur, ok = W.N.G[b.leg.karte].frei(sx, sy);
-  return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, e: c.e, eilt: c.eilt };
+  return { karte: b.leg.karte, x: ok ? sx : x, y: ok ? sy : y, haltung: 'geht', geht: true, dx, dy, e: c.e, eilt: c.eilt };
 }
 // ---------- Örtlich: stehen bleiben, herkommen ----------
 // halte: Die Figur bleibt, wo sie ist (Gespräch). hole: Sie geht zu (x, y) auf ihrer Karte und wartet dort. lasse: Sie geht von dort,
@@ -487,7 +487,7 @@ export function stand(W, fig, L, budget = null) {
 export function halte(W, fig, L, zu = null) {
   const p = fig.lokal ? lokalStand(W, fig, L, null) : stand(W, fig, L);
   if (!p) return null;
-  fig.lokal = { p: { karte: p.karte, x: p.x, y: p.y, haltung: p.geht ? 'steht' : p.haltung, e: p.e, pi: p.geht ? -1 : p.pi ?? -1, dx: zu ? zu.x - p.x : p.dx || 1, lokal: true }, leg: null, start: 0 };
+  fig.lokal = { p: { karte: p.karte, x: p.x, y: p.y, haltung: p.geht ? 'steht' : p.haltung, e: p.e, pi: p.geht ? -1 : p.pi ?? -1, dx: zu ? zu.x - p.x : p.dx || 1, lokal: true }, leg: null, start: 0, zu: zu && { x: zu.x, y: zu.y } };
   return fig.lokal.p;
 }
 // um = wer sie ruft: Ist (x, y) verstellt, nimmt sie das freie Feld bei ihm, nicht das jenseits der Hecke
@@ -506,8 +506,8 @@ function lokalStand(W, fig, L, budget) {
   const k = (L.ms - l.start) / l.leg.ms, w = k < 1 ? weg(W.N, l.leg, budget) : null;
   if (k >= 1 || k < 0) return l.ziel;
   if (!w) return l.p;
-  const [x, y, dx] = aufWeg(w, k);
-  return { karte: l.leg.karte, x, y, haltung: 'geht', geht: true, dx, e: l.p.e, lokal: true };
+  const [x, y, dx, dy] = aufWeg(w, k);
+  return { karte: l.leg.karte, x, y, haltung: 'geht', geht: true, dx, dy, e: l.p.e, lokal: true };
 }
 export function lasse(W, fig, L) {
   const p = fig.lokal && lokalStand(W, fig, L, null);
@@ -581,16 +581,22 @@ export const ablagen = (W, L, karte) => W.ablagen.filter(a => a.karte === karte 
 // Figur mit einem der tags (an der Figur oder am Planeintrag) näher als r Felder an (x, y) auf dieser Karte → Figur | null (Wächter).
 // mitSicht: nur, wenn keine Wand dazwischen ist
 // Die nächste, nicht die erstbeste; in tags darf auch die Kennung einer Figur stehen
-export function nahe(W, L, karte, x, y, tags, r, mitSicht = false) {
+// wacht: nur, wer die Stelle auch im Blick hat (imBlick)
+export function nahe(W, L, karte, x, y, tags, r, mitSicht = false, wacht = false) {
   let best = null;
   for (const fig of W.figs) {
     const c = fig.lokal ? null : abschnittVon(W, fig, L);
     if (karteVon(fig, c, L.ms) !== karte) continue;
     if (!tags.some(t => t === fig.def.id || fig.def.tags?.includes(t) || c?.e?.tags?.includes(t))) continue;
     const p = stand(W, fig, L, { n: 1 }), d = p && p.karte === karte ? Math.hypot(p.x - x, p.y - y) : Infinity;
-    if (d <= r && (!mitSicht || sieht(W.N.G[karte], p.x, p.y, x, y))) { best = fig; r = d; }
+    if (d <= r && (!wacht || imBlick(fig, p, x, y)) && (!mitSicht || sieht(W.N.G[karte], p.x, p.y, x, y))) { best = fig; r = d; }
   }
   return best;
+}
+// Hinter dem Rücken: Wer mit einem redet (lokal.zu), sieht nur ihn und was gleich neben ihm ist; wer geht, sieht nach vorn. Alle anderen schauen sich um.
+export function imBlick(fig, p, x, y) {
+  const z = fig.lokal?.zu, vx = z ? z.x - p.x : p.geht ? p.dx : 0, vy = z ? z.y - p.y : p.geht ? p.dy : 0, dx = x - p.x, dy = y - p.y, v = Math.hypot(vx, vy), d = Math.hypot(dx, dy);
+  return !v || (dx * vx + dy * vy >= d * v * (z ? 0.5 : 0) && (!z || d <= v + 1));
 }
 export const figur = (W, id) => W.figs.find(f => f.id === id || f.def.id === id) || null;
 

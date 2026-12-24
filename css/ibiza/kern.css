@@ -161,6 +161,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute button.an { background: var(--gold); }
 .iw-leute img { display: block; width: 34px; height: 34px; margin: 3px auto; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
 .iw-leute button:not(.an) img { filter: saturate(.55) brightness(.92); }
+.iw-leute button.fort img { opacity: .45; } /* sitzt an der Rezeption, bis man ihn holt */
 .iw-leute b { position: absolute; left: -6px; top: -6px; width: 18px; height: 18px; font: 800 13px/15px var(--font-body); background: var(--paper); border: 2px solid var(--ink); }
 .iw-leute b.ruf { color: var(--paper); background: var(--red); animation: iw-neu .3s steps(2, end) 8; }
 .iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }

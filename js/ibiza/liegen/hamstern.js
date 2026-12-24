@@ -68,16 +68,18 @@ function ansage(k) {
 
 // ---------- Einstecken am Buffet ----------
 const GRIFF = { basis: 0.82, zustand: { betrunken: -0.2, voll: -0.35, 'liegen-unter-aufsicht': -0.3, 'liegen-ruf-stamm': 0.05, 'liegen-ruf-liebling': 0.1, 'liegen-ruf-unbeliebt': -0.08, 'liegen-ruf-verrufen': -0.15, 'zimmer-schick': 0.05, 'liegen-tipp-brot': 0.2, 'liegen-auge': 0.15, 'liegen-abgelenkt': 0.18 } };
-const kellnerNah = k => !!k.nahe?.(['kellner', 'security'], 4);
+const kellnerNah = k => !!k.nahe?.(['kellner', 'security'], 4, true); // wer aufgehalten wird, sieht den Griff nicht
 function verwarne(k, nah) {
   const n = flPlus(k, 'liegen-verwarnung', 1);
   wirke({ zustand: { 'liegen-unter-aufsicht': 360 }, zaehle: ['daneben', 'liegen-verwarnt'], laune: -2, ...(n >= 2 && { ruf: { personal: -1 } }) }, k);
   if (n >= 3) hilde(k, { verwarnt: '+1' });
   sag(k, n === 1 ? `${nah ? 'Der Kellner neben dir' : 'Ein Kellner'} räuspert sich: „Am Buffet wird gegessen. Nicht eingepackt.“ Erste Verwarnung.` : n === 2 ? '„Das zweite Mal. Ich schreibe mir die Zimmernummer auf.“ Er schreibt wirklich.' : 'Dritte Verwarnung. Neben dem Brotkorb steht jetzt ein Kellner. Nur für dich.');
 }
+// Die Tasche teilen sich alle, die Beule in der Hose hat, wer zugegriffen hat: Nur bei dem schaut das Personal hin
+const hatEs = k => { const wer = k.s.flags['liegen-wer']; return !k.alle?.includes(wer) || k.team.includes(wer); };
 function greife(k, G) {
   const nah = kellnerNah(k);
-  if (k.rng() < chance(GRIFF, k) - (nah ? 0.35 : 0) - (G.risiko || 0)) { wirke(G.wirkung, k); sag(k, G.gut); return; }
+  if (k.rng() < chance(GRIFF, k) - (nah ? 0.35 : 0) - (G.risiko || 0)) { wirke(G.wirkung, k); k.s.flags['liegen-wer'] = k.s.wer; sag(k, G.gut); return; }
   for (const [d, n] of Object.entries(G.kostet || {})) gib(k.s, d, n); // was der Griff gekostet hätte (die leere Kanne), bleibt
   verwarne(k, nah);
 }
@@ -266,7 +268,7 @@ export const hamstern = {
     'liegen-schmuggeln-tuete': schmuggel('Mit der Tüte aufs Zimmer', 'Die Tüte knistert. Jeder Kellner hört Papier auf zwanzig Meter.', 4.5, 0.85, 'tuete', '#E8D8B0'),
     'liegen-schmuggeln-kuchen': schmuggel('Ein ganzer Kuchen unterwegs', 'Ein Kuchen hat keine unauffällige Seite.', 6, 0.75, 'teller', '#C98A4A'),
   },
-  wachen: [{ id: 'liegen-brotwache', name: 'Personal', tags: ['kellner', 'security', 'putzkolonne'], wenn: k => last(k.s) > 2 && !k.orte.has(k.s.flags.zimmer), ausser: { zustand: 'liegen-durchgewinkt' }, r: 7, frist: 1.2, pause: 45, ruft: 'Moment mal. Was ist das da?', folge: { rede: AUSREDEN } }],
+  wachen: [{ id: 'liegen-brotwache', name: 'Personal', tags: ['kellner', 'security', 'putzkolonne'], wenn: k => last(k.s) > 2 && !k.orte.has(k.s.flags.zimmer) && hatEs(k), ausser: { zustand: 'liegen-durchgewinkt' }, r: 7, frist: 1.2, pause: 45, ruft: 'Moment mal. Was ist das da?', folge: { rede: AUSREDEN } }],
   sammlungen: { 'liegen-hamster': { name: 'Hildegards Vorratsbuch', text: 'Was es aufs Zimmer geschafft hat. Sie führt es. Im Kopf, und hier.', eintraege: [
     { id: 'liegen-h-erste', name: 'Erste Lieferung', text: 'Das erste Brötchen im Schrank. „Na bitte.“', hinweis: 'Etwas vom Buffet aufs Zimmer bringen.' },
     { id: 'liegen-h-butter', name: 'Butter', text: 'Butter in der Minibar. Neben dem Wasser für 90 Sats.', hinweis: 'Hildegard wird Butter wollen.' },

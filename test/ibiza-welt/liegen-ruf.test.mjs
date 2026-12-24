@@ -28,10 +28,10 @@ const ruf = (T, n) => { S(T).ruf.personal = n; T.welt.takt(16); };
 const augen = (T, id) => { zu(T); T.welt.sprich(id); return waehle(T, /Unter vier Augen/); };
 
 test('Notausgang anhang: Trinkgeld und „Unter vier Augen“ hängen an jeder Figur mit dem Tag personal, eigene Optionen bleiben vorn, nichts doppelt', () => {
-  const T = welt();
-  T.welt.sprich('gaeste-kellner'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Trinkgeld geben (100 Sats)', 'Unter vier Augen …', 'Nichts'], 'Verabschieden steht unten'); zu(T);
-  T.welt.sprich('gaeste-barmann'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Trinkgeld geben', 'Unter vier Augen …'], 'eigenes Trinkgeld geht vor'); zu(T);
-  T.welt.sprich('gaeste-security'); assert.equal(T.welt.blatt.wahl.length, 2, 'auch wer kein Gespräch hat'); zu(T);
+  const T = welt(), AUFHALTEN = 'Aufhalten, damit die anderen ungesehen vorbeikommen'; // entdecken/aufhalten.js
+  T.welt.sprich('gaeste-kellner'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), [AUFHALTEN, 'Trinkgeld geben (100 Sats)', 'Unter vier Augen …', 'Nichts'], 'Verabschieden steht unten'); zu(T);
+  T.welt.sprich('gaeste-barmann'); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Trinkgeld geben', AUFHALTEN, 'Unter vier Augen …'], 'eigenes Trinkgeld geht vor'); zu(T);
+  T.welt.sprich('gaeste-security'); assert.equal(T.welt.blatt.wahl.length, 3, 'auch wer kein Gespräch hat'); zu(T);
   const def = { id: 'x', tags: ['gast'], rede: [{ sagt: 'a' }] }; assert.equal(K.mitAnhang(def), def, 'ohne Merkmal unverändert');
   const d = K.mitAnhang(REG.figuren.get('gaeste-kellner')); assert.equal(d.nah.at(-1).sagt, 'Hola.'); assert.equal(d.rede.find(e => e.id === 'nur').wahl, undefined, 'Zwischenschritte bekommen nichts angehängt'); assert.equal(REG.figuren.get('gaeste-kellner').rede[0].wahl.length, 1, 'das Original bleibt');
   for (const A of REG.anhang) { const ids = new Set((A.rede || []).map(e => e.id)); for (const o of [...(A.wahl || []), ...(A.rede || []).flatMap(e => e.wahl)]) { assert.ok(o.text); if (o.weiter) assert.ok(ids.has(o.weiter), `weiter ${o.weiter}`); if (o.chance != null) assert.ok(o.gut && o.schlecht); } for (const e of A.rede || []) assert.ok(e.id && e.nur); for (const n of A.nah || []) assert.ok(n.sagt.length <= 60, n.sagt); }
