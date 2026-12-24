@@ -7,7 +7,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import { stelle, ereignisZeiten } from '../../js/ibiza/uhr.js';
 import { spiel, spielstand, QUOTE } from '../../js/ibiza/gastro/xtra.js';
 import { offen as schuld, inSats } from '../../js/ibiza/gastro/clubs.js';
-import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
+import { testWelt, fakeG, ohneZufall, kleide } from './hilfe.mjs';
 ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik prüft weltlauf selbst
 
 const P = K.REG.pakete.get('gastro');
@@ -71,8 +71,8 @@ test('Punkt 6, Buffet: Teller holen (in der Hand), Stationen je Mahlzeit, am Tis
   // abends anderes am Grill, je Wochentag; in kurzer Hose kommt man nicht hinein
   assert.equal(K.karte('gastro-ls-grill', T.welt.kontext()).ok, true);
   T.welt.stelle({ zeit: '19:30', tag: 'mi' }); assert.equal(T.welt.darfDurch('la-sal'), false);
-  T.welt.stelle({ gib: { 'gastro-leihhose': 1 } }); T.welt.benutze('gastro-leihhose'); assert.equal(T.welt.darfDurch('la-sal'), true);
-  const grill = tag => { T.welt.stelle({ zeit: '19:30', tag, gib: { 'gastro-leihhose': 1 } }); K.trage(T.welt.stand, 'gastro-leihhose'); return K.karte('gastro-ls-grill', T.welt.kontext()).posten.map(q => q.p.id); };
+  T.welt.stelle({ gib: { 'gastro-leihhose': 1 } }); T.welt.benutze('gastro-leihhose'); assert.equal(T.welt.darfDurch('la-sal'), false, 'Christian allein reicht nicht'); kleide(T, 'gastro-leihhose'); assert.equal(T.welt.darfDurch('la-sal'), true);
+  const grill = tag => { T.welt.stelle({ zeit: '19:30', tag, gib: { 'gastro-leihhose': 1 } }); kleide(T, 'gastro-leihhose'); return K.karte('gastro-ls-grill', T.welt.kontext()).posten.map(q => q.p.id); };
   assert.deepEqual(['mo', 'sa'].map(t => grill(t).join()), ['gastro-dorade', 'gastro-spanferkel']);
   assert.match(T.welt.sprich('gastro-ober').text, /Spanferkel/); T.welt.zu();
   // Teller mit hinausgenommen: Ein Kellner nimmt ihn ab
@@ -98,7 +98,7 @@ test('Punkt 7: am Tresen sitzen, Wirt, Trinkgeld macht schneller, ganze Karte gi
   assert.ok(!/aufs Haus/.test(T.welt.sprich('gastro-ramon').text), 'einmal am Tag');
 });
 test('Drinks greifen in Gespräche und Zugang ein: Mut hilft beim Vordrängeln, Rausch schließt die Kinderbar, Knoblauch das Wine, Koffein die Nacht', () => {
-  const T = frisch(); T.view('out', 138, 76); T.welt.stelle({ zeit: '13:30', tag: 'mi', band: 'gold', gib: { 'gastro-leihhose': 1 } }); K.trage(T.welt.stand, 'gastro-leihhose');
+  const T = frisch(); T.view('out', 138, 76); T.welt.stelle({ zeit: '13:30', tag: 'mi', band: 'gold', gib: { 'gastro-leihhose': 1 } }); kleide(T, 'gastro-leihhose');
   const k = T.welt.kontext(), c0 = K.chance(K.REG.aktivitaeten.get('gastro-anstehen').vor.chance, k);
   K.serviere('gastro-bossa', 'gastro-erstereihe', k); T.welt.takt(16); assert.ok(an(T, 'gastro-mutig') && K.chance(K.REG.aktivitaeten.get('gastro-anstehen').vor.chance, k) > c0 + 0.15);
   assert.equal(K.karte('gastro-toni', k).ok, true); T.welt.stelle({ werte: { pegel: 70 } }); assert.match(K.karte('gastro-toni', T.welt.kontext()).grund, /Kinder/); assert.equal(K.karte('gastro-bossa', T.welt.kontext()).ok, true);
@@ -159,18 +159,18 @@ test('Punkt 8: Verhältnis zu den Engländern. Falsch jubeln macht nass, eine Ru
 
 // ---------- Punkt 13: First und Wine ----------
 test('Punkt 13: nur Gold; Wege hinein (Bastelband, Bestechung, Weinlieferung); wer auffliegt, steht draußen und bleibt es für heute', () => {
-  const T = frisch({ rng: () => 0.99 }), v = T.view('out', 153, 126); T.welt.stelle({ zeit: '19:30', tag: 'mi', gib: { 'gastro-leihhose': 1 } }); K.trage(T.welt.stand, 'gastro-leihhose'); T.welt.takt(16);
+  const T = frisch({ rng: () => 0.99 }), v = T.view('out', 153, 126); T.welt.stelle({ zeit: '19:30', tag: 'mi', gib: { 'gastro-leihhose': 1 } }); kleide(T, 'gastro-leihhose'); T.welt.takt(16);
   assert.equal(T.welt.darfDurch('first-wine'), false); assert.match(T.e.gesagt.at(-1), /blau/);
   T.welt.stelle({ band: 'gold' }); assert.equal(T.welt.darfDurch('first-wine'), true); T.welt.stelle({ tag: 'di', zeit: '19:30' }); assert.equal(T.welt.darfDurch('first-wine'), false, 'dienstags zu'); T.welt.stelle({ band: 'blau', tag: 'mi', zeit: '19:30' });
-  T.welt.stelle({ gib: { 'gastro-leihhose': 1, 'gastro-bastelband': 1 } }); K.trage(T.welt.stand, 'gastro-leihhose'); assert.equal(T.welt.darfDurch('first-wine'), true, 'das Bastelband hält aus zwei Metern');
+  T.welt.stelle({ gib: { 'gastro-leihhose': 1, 'gastro-bastelband': 1 } }); kleide(T, 'gastro-leihhose'); assert.equal(T.welt.darfDurch('first-wine'), true, 'das Bastelband hält aus zwei Metern');
   v.ebene.verlaesst(); const vi = T.view('first-wine', 5, 12); T.welt.takt(16);
   for (let i = 0; i < 200 && T.welt.blatt?.art !== 'rede'; i++) { const q = F.stand(T.welt.figuren, F.figur(T.welt.figuren, 'gastro-sommelier'), T.welt.lage); if (q) { vi.u.x = q.x + 1; vi.u.y = q.y + 0.4; } laufe(T, 0.3); }
   assert.match(T.welt.blatt.text, /Lupe/); waehle(T, /Limitierte/);
   assert.ok(!K.hat(T.welt.stand, 'gastro-bastelband') && T.e.versetzt.at(-1).karte === 'out' && T.welt.stand.ruf.personal <= -4);
   assert.equal(T.welt.darfDurch('first-wine'), false); assert.match(T.e.gesagt.at(-1), /bekannt/); T.welt.stelle({ band: 'gold' }); assert.equal(T.welt.darfDurch('first-wine'), false, 'heute hilft auch Gold nicht');
-  T.welt.stelle({ zeit: '19:30', tag: 'do' }); K.gib(T.welt.stand, 'gastro-leihhose'); K.trage(T.welt.stand, 'gastro-leihhose'); assert.equal(T.welt.darfDurch('first-wine'), true, 'am nächsten Tag ist es vergessen');
+  T.welt.stelle({ zeit: '19:30', tag: 'do' }); kleide(T, 'gastro-leihhose'); assert.equal(T.welt.darfDurch('first-wine'), true, 'am nächsten Tag ist es vergessen');
   // Bestechung am Pult
-  const B = frisch({ rng: () => 0.1 }); B.view('out', 153, 126); B.welt.stelle({ zeit: '19:30', tag: 'mi', gib: { 'gastro-leihhose': 1 } }); K.trage(B.welt.stand, 'gastro-leihhose'); B.welt.takt(16);
+  const B = frisch({ rng: () => 0.1 }); B.view('out', 153, 126); B.welt.stelle({ zeit: '19:30', tag: 'mi', gib: { 'gastro-leihhose': 1 } }); kleide(B, 'gastro-leihhose'); B.welt.takt(16);
   B.welt.punkt('gastro-first-pult'); waehle(B, /800 Sats/); assert.equal(B.e.sats, 49_200); assert.equal(B.welt.darfDurch('first-wine'), true); B.welt.weiter(); assert.match(B.welt.punkt('gastro-first-pult').text, /Heute ja/);
   // Lieferung: als Lieferant durch die Tür, abgestellt bleibt man drinnen
   const L = frisch(), vl = L.view('out', 164, 156); L.welt.stelle({ zeit: '19:30', tag: 'mi' }); L.welt.takt(16);
