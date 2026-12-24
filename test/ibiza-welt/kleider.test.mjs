@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { drang, notBild } from '../../js/ibiza/kleider.js';
+import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import { testWelt, ohneZufall } from './hilfe.mjs';
 
@@ -66,15 +67,25 @@ test('Kittel, Bademantel, Hut: Angesprochen wird der Träger, auch wenn man Chri
   T.welt.benutze('zimmer-kittel', VI); const a = rede('zimmer-kittel-wasser'); assert.match(a.n.sagt, /Viktor/); const sats = T.e.sats; assert.match(a.tipp(/helfen/).sagt, /Tisch neun/); assert.ok(T.e.sats > sats && T.s().zaehler['zimmer-ausgeholfen'] === 1);
   rede('zimmer-kittel-wasser').tipp(/zieht den Kittel aus/); assert.equal(T.an(VI).oben, undefined);
   T.welt.benutze('zimmer-bademantel', HI); const b = rede('zimmer-bademantel-tisch'); assert.match(b.n.sagt, /Hildegard/); b.tipp(/legt den Bademantel ab/); assert.equal(T.an(HI).oben, undefined);
-  // Wer neben Christian sitzt, wird vom Kellner wirklich gerufen
-  T.welt.benutze('zimmer-kittel', VI); for (let i = 0; i < 400 && !T.welt.anliegen; i++) { T.e.t += 200; T.welt.takt(200); const f = T.welt.figuren && [...T.welt.figuren.figuren || []]; if (i % 40 === 39) T.v.u.x += 1; void f; }
   const O = spiel({ gib: { [HUT]: 1 } }); O.welt.benutze(HUT, HI); const k = O.welt.kontext(), H = REG.wachen.get('zimmer-hut-handel'); assert.ok(K.gilt(H.wenn, k)); const n = K.rede({ id: 'x', rede: H.folge.rede, ohneMerk: true }, k), vor = O.e.sats; K.waehle(n, 0, k); assert.ok(O.e.sats > vor && !K.hat(O.s(), HUT) && !O.an(HI).kopf);
+});
+
+test('Im Spiel: Der Kellner ruft den Kollegen im Kittel, der Tipp öffnet das Gespräch über ihn; ohne Kittel ruft er nicht', () => {
+  for (const [id, W] of REG.wachen) if (W.nebenbei && id !== 'zimmer-kittel-wasser') REG.wachen.set(id, { ...W, wenn: () => false });
+  REG.stand++;
+  const lauf = wer => {
+    const T = spiel({ zeit: '13:20', karte: 'la-sal', x: 20, y: 14, gib: { 'zimmer-kittel': 1 } }); if (wer) T.welt.benutze('zimmer-kittel', wer);
+    for (let i = 0; i < 400 && !T.welt.anliegen; i++) { const f = T.welt.figuren.figs.find(q => q.def.tags?.includes('kellner') && F.stand(T.welt.figuren, q, T.welt.lage, { n: 1 })?.karte === 'la-sal'), p = f && F.stand(T.welt.figuren, f, T.welt.lage, { n: 1 }); if (p) { T.v.u.x = p.x + 0.9; T.v.u.y = p.y + 0.4; } T.e.t += 250; T.welt.takt(250); }
+    return T;
+  };
+  const T = lauf(VI); assert.ok(T.welt.anliegen, 'er ruft'); assert.ok(T.welt.blasen.some(b => /Tisch neun/.test(b.text))); assert.equal(T.s().heute.n['zimmer-kittel-gerufen'], 1);
+  assert.ok(!lauf(null).welt.anliegen);
 });
 
 test('Wer ohne Hut in der Sonne war, hört es abends: nur der, einmal, mit Quark; am nächsten Tag mit Hut gibt es Lob', () => {
   const T = spiel({ gib: { [HUT]: 1 } }), minute = REG.pakete.get('zimmer').on.minute, bei = (zeit, tag = 0) => { const k = T.welt.kontext(); k.l = { ...k.l, tag: k.l.tag + tag, min: K.minuten(zeit) }; minute(k); return k.meld.filter(q => q.was === 'sprich').map(q => q.v); };
   T.s().heute.n = {}; T.w(CH).sonne = 70; T.w(VI).sonne = 70; K.als(T.s(), CH, () => K.trage(T.s(), HUT)); assert.deepEqual(bei('15:00'), []);
-  const vor = T.w(VI).sonne, [r, ...mehr] = bei('19:05'); assert.ok(!mehr.length); assert.deepEqual([r.wer, /Viktor/.test(r.sagt), /Christian/.test(r.sagt), /Tasche/.test(r.sagt)], [HI, true, false, true]); assert.ok(T.w(VI).sonne < vor - 8 && T.w(CH).sonne > 60);
-  assert.deepEqual(bei('19:10'), [], 'einmal reicht'); assert.ok(r.sagt.length <= 60);
-  T.s().heute.n = {}; K.als(T.s(), VI, () => K.trage(T.s(), HUT)); T.w(CH).sonne = 10; assert.match(bei('12:00', 1)[0].sagt, /Viktor mit Hut/); assert.deepEqual([...bei('12:05', 1), ...bei('19:05', 1)], [], 'Versprechen gehalten, erledigt');
+  const vor = T.w(VI).sonne, [r, ...mehr] = bei('19:30'); assert.ok(!mehr.length); assert.deepEqual([r.wer, /Viktor/.test(r.sagt), /Christian/.test(r.sagt), /Tasche/.test(r.sagt)], [HI, true, false, true]); assert.ok(T.w(VI).sonne < vor - 8 && T.w(CH).sonne > 60);
+  assert.deepEqual(bei('19:40'), [], 'einmal reicht'); assert.ok(r.sagt.length <= 60);
+  T.s().heute.n = {}; K.als(T.s(), VI, () => K.trage(T.s(), HUT)); T.w(CH).sonne = 10; assert.match(bei('12:00', 1)[0].sagt, /Viktor mit Hut/); assert.deepEqual([...bei('12:05', 1), ...bei('19:30', 1)], [], 'Versprechen gehalten, erledigt');
 });

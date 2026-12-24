@@ -82,14 +82,14 @@ const name = id => REG.zustaende.get(id).name;
 export function anWem(k, id, offen) {
   const s = k.s, D = REG.dinge.get(id), l = traeger(s, id), wir = reihe(k), frei = hat(s, id) - l.length, wen = wir.length > 1 && amLeib(D);
   if (!wen || offen !== id) return { traeger: l, wen };
-  const Z = zust(D), tut = p => (D.platz ? (l.includes(p) ? 'ausziehen' : frei > 0 ? 'anziehen' : l.some(q => wir.includes(q)) ? 'bekommt es' : 'keins da') : Z.length && Z.every(z => aktivVon(s, p).includes(z)) ? 'hat schon' : (d => (d ? name(d) : ''))(drang(s, p)));
+  const Z = zust(D), tut = p => (D.platz ? (l.includes(p) ? 'ausziehen' : frei > 0 ? 'anziehen' : l.some(q => wir.includes(q)) ? 'bekommt es' : 'keins da') : Z.length && Z.every(z => aktivVon(s, p).includes(z)) ? 'hat schon' : (d => (d && lindert(D, d) > 0 ? name(d) : ''))(drang(s, p))); // was ihm fehlt, steht nur da, wo dieses Ding hilft
   return { traeger: l, wen, leute: wir.map(p => ({ id: p, name: rufname(p), an: l.includes(p), tut: tut(p) })), alle: !D.platz ? (jeEins(D) ? (hat(s, id) >= wir.length ? 'je eins' : 'geteilt') : 'reicht für alle') : hat(s, id) >= wir.length ? (wir.every(p => l.includes(p)) ? 'ausziehen' : 'anziehen') : null };
 }
 // Befinden: oben alle als Reiter, darunter der Körper dieser Person (Größen, Kleidung, Zustände und was in der Tasche dagegen hilft), Gemeinsames einmal
 const GEGEN = { hungrig: ['satt', 1], sonnenbrand: ['sonne', -1], verkatert: ['kater', -1], betrunken: ['pegel', -1], voll: ['pegel', -1], nass: ['nass', -1] };
+const lindert = (D, z) => (GEGEN[z] ? bringt(D, GEGEN[z][0]) * GEGEN[z][1] : 0);
 function hilft(k, z) {
-  const [g, r] = GEGEN[z] || [];
-  return !g ? [] : Object.keys(k.s.tasche).map(id => ({ id, D: REG.dinge.get(id) })).map(o => ({ ...o, n: bringt(o.D, g) * r })).filter(o => o.n > 0 && gilt(o.D.benutzen.wenn, k)).sort((a, b) => b.n - a.n).slice(0, 2).map(o => ({ id: o.id, name: o.D.name }));
+  return Object.keys(k.s.tasche).map(id => ({ id, D: REG.dinge.get(id) })).map(o => ({ ...o, n: lindert(o.D, z) })).filter(o => o.n > 0 && gilt(o.D.benutzen.wenn, k)).sort((a, b) => b.n - a.n).slice(0, 2).map(o => ({ id: o.id, name: o.D.name }));
 }
 export function befinden(k, wer = null) {
   const s = k.s, alle = reihe(k, k.alle?.length ? k.alle : ziele(k)), p = alle.includes(wer) ? wer : alle[0], da = ziele(k).includes(p);

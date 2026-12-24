@@ -42,7 +42,7 @@ const bitte = B => ({ id: `zimmer-kittel-${B.kurz}`, nebenbei: true, name: 'Pers
 // ---------- Bademantel am Tisch ----------
 const REDET = { christian: 0.4, hildegard: 0.5, viktor: 0.65, ramona: 0.6, micha: 0.3 };
 const BADEGAST = { id: 'zimmer-bademantel-tisch', nebenbei: true, name: 'Kellner', tags: ['kellner', 'maitre'], orte: ['kind:restaurant'], wenn: k => !!wer(k, BADEMANTEL), r: 5, frist: 0.8, pause: 60, ruft: 'Im Bademantel? Das hier ist ein Restaurant.',
-  folge: { ruf: { ruf: { personal: -1 } }, rede: jeTraeger(BADEMANTEL, (p, n) => ({ sagt: `Er sieht ${n} an. Dann den Gürtel. Dann wieder ${n}. „Frühstück aufs Zimmer kostet nichts extra.“`, wahl: [
+  folge: { ruf: { ruf: { personal: -1 } }, rede: jeTraeger(BADEMANTEL, (p, n) => ({ sagt: `Er sieht ${n} an. Dann den Gürtel. Dann wieder ${n}. „Essen aufs Zimmer kostet nichts extra.“`, wahl: [
     { text: `${n} legt den Bademantel ab`, dauert: 3, wirkung: [{ wirkung: ablegen(p) }, { wirkung: { ruf: { personal: 2 } } }], sagt: `Der Bademantel hängt am Haken. ${n} bekommt eine Serviette. Eine große.` },
     { text: '„Das ist Leinen.“', ...versuch(p, REDET[p], ['Er fühlt am Kragen. „Leinen. Natürlich.“ Der Nachtisch geht aufs Haus.', { laune: 5, satt: 8, ruf: { personal: 1 } }], [`„Das ist Flausch. Mit Wappen. Mit unserem.“ Ab jetzt dauert für euch alles etwas länger.`, { laune: -2, zustand: { 'gastro-gemerkt': 60 } }]) },
     { text: 'Trinkgeld (200 Sats)', kostet: { sats: 200 }, pleite: 'Dafür reichen die Sats nicht.', zeige: 'immer', sagt: 'Jetzt sieht er einen sehr eleganten Mantel.', wirkung: { ruf: { personal: 2 }, zaehle: 'trinkgeld' } }] })) } };
@@ -59,7 +59,7 @@ const HANDEL = { id: 'zimmer-hut-handel', nebenbei: true, name: 'Engländer', ta
 export const wachen = [...BITTEN.map(bitte), BADEGAST, HANDEL];
 
 // ---------- Wer ohne Hut in der Sonne war, hört es abends ----------
-const ROT = 60, ABENDS = 19 * 60, hutlos = p => `zimmer-hutlos-${p}`;
+const ROT = 60, ABENDS = 19 * 60 + 25, /* um 19 Uhr reden schon alle */ hutlos = p => `zimmer-hutlos-${p}`;
 const namen = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0]);
 export function minute(k) {
   const s = k.s, alle = k.alle?.length ? k.alle : ziele(k), sprich = (l, sagt) => { const v = alle.find(p => p === 'hildegard' && !l.includes(p)) || alle.find(p => !l.includes(p)) || l[0]; wirke({ sprich: { wer: v, sagt } }, k); return v; };
@@ -74,6 +74,6 @@ export function minute(k) {
   if (!l.length) return;
   const dabei = Object.keys(s.tasche).some(id => ding(id)?.tags?.includes('sonnenschutz') && hat(s, id));
   const ruf = l.length > 2 ? 'Ihr da' : n, v = sprich(l, alle.length === l.length ? (l.length > 1 ? 'Wir glühen alle. Morgen mit Hut.' : 'Mein Gesicht glüht. Morgen mit Hut.') : wieder ? `${ruf}! Schon wieder ohne Hut!` : dabei ? `${ruf}! Der Hut war in der Tasche!` : `${ruf}! Rot wie Hummer. Morgen mit Hut.`);
-  wirke({ laune: wieder ? -4 : -2, ...(wieder && { ruf: { familie: -1 } }), ...(v === 'hildegard' && !l.includes(v) && { sonne: -12 }), tagebuch: `${n} war ohne Hut in der Sonne. Abends gab es ${v === 'hildegard' ? 'Quark und ' : ''}einen Vortrag.` }, { ...k, fuer: l });
-  sag(k, v === 'hildegard' && !l.includes(v) ? `Hildegard hat Quark dabei. ${n} ${l.length > 1 ? 'kühlen' : 'kühlt'} ab.` : `${n}: morgen mit Hut.`);
+  wirke({ laune: wieder ? -4 : -2, ...(wieder && { ruf: { familie: -1 } }), ...(v === 'hildegard' && !l.includes(v) && { sonne: -12 }), tagebuch: `Ohne Hut in der Sonne: ${n}. Abends gab es ${v === 'hildegard' && !l.includes(v) ? 'Quark und ' : ''}einen Vortrag.` }, { ...k, fuer: l });
+  if (v === 'hildegard' && !l.includes(v)) sag(k, `Hildegard hat Quark dabei. ${n} ${l.length > 1 ? 'kühlen' : 'kühlt'} ab.`);
 }
