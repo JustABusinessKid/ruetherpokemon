@@ -155,21 +155,60 @@ export const rufName = kreis => REG.rufworte[kreis]?.name || kreis;
 // Alles, was die Welt behält, steht hier. cleanStand hält jeden Unsinn aus (alter, kaputter oder bearbeiteter Stand): Es kommt immer
 // ein gültiger Stand heraus, nie ein Fehler. Pakete speichern Eigenes unter pakete[<paket>] (paket.clean prüft es) oder als Merker (flag).
 export function neuerStand() {
-  return { v: 1, t: 0, tag: -1, werte: Object.fromEntries([...REG.groessen].map(([id, g]) => [id, g.start || 0])), zust: {}, flags: {}, tasche: {}, an: {}, band: 'blau',
+  return verleibe({ v: 1, t: 0, tag: -1, werte: Object.fromEntries([...REG.groessen].map(([id, g]) => [id, g.start || 0])), zust: {}, zustVon: {}, flags: {}, tasche: {}, leib: {}, band: 'blau',
     ruf: {}, merk: {}, alben: {}, lohn: {}, buch: [], einmal: {}, heute: { max: {}, n: {} }, zaehler: {}, plaetze: {}, missionen: {}, pakete: {}, ort: null,
-    vor: 0, echt: 0, in: null, fzg: {}, kennt: [], gesehen: [] }; // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen · kennt: Orte auf dem Hotelplan · gesehen: benutzte Stellen (Kurzform, zeichen.js)
+    vor: 0, echt: 0, in: null, fzg: {}, kennt: [], gesehen: [] }); // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen · kennt: Orte auf dem Hotelplan · gesehen: benutzte Stellen (Kurzform, zeichen.js)
 }
+// ---------- Eigener Körper: Hunger, Pegel, Sonne, Nässe, Kater und Kleidung hat jeder Rüther für sich ----------
+// Größen mit leib: true, ihre Tageshöchstwerte und das, was einer anhat, stehen in s.leib[<rüther>] = { werte, max, an }. s.werte.pegel, s.heute.max.pegel und
+// s.an zeigen immer auf den, der gerade handelt (s.wer, nicht gespeichert). '*' ist der Körper ohne Namen: Vorlage für jeden, der zum ersten Mal auftaucht.
+// Laune, Erholung und alle übrigen Größen teilt sich die Gruppe. Zustände auf Zeit: s.zust[id] = Ende, s.zustVon[id] = { <rüther>: Ende }, wenn nicht alle ihn haben.
+const amLeib = g => !!REG.groessen.get(g)?.leib;
+export function leibVon(s, wer = s.wer) {
+  if (!s.leib[wer]) { // Kleidung gibt es nur so oft, wie sie in der Tasche steckt: Wer zuerst kommt, hat den Hut
+    const V = s.leib['*'];
+    s.leib[wer] = { werte: { ...V.werte }, max: { ...V.max }, an: Object.fromEntries(Object.entries(V.an).filter(([, id]) => traeger(s, id).length < hat(s, id))) };
+  }
+  return s.leib[wer];
+}
+const ansicht = (o, s, fach) => { for (const [g, G] of REG.groessen) if (G.leib) Object.defineProperty(o, g, { get: () => leibVon(s)[fach][g], set: v => { leibVon(s)[fach][g] = v; }, enumerable: true, configurable: true }); return o; };
+function verleibe(s) {
+  Object.defineProperty(s, 'wer', { value: '*', writable: true, enumerable: false });
+  s.leib['*'] ||= { werte: Object.fromEntries([...REG.groessen].filter(([, G]) => G.leib).map(([g, G]) => [g, G.start || 0])), max: {}, an: {} };
+  Object.defineProperty(s, 'an', { get: () => leibVon(s).an, set: v => { leibVon(s).an = v; }, enumerable: true, configurable: true });
+  ansicht(s.werte, s, 'werte'); ansicht(s.heute.max, s, 'max');
+  const gemein = o => Object.fromEntries(Object.entries(o).filter(([g]) => !amLeib(g)));
+  Object.defineProperty(s, 'toJSON', { value: () => ({ ...s, an: undefined, werte: gemein(s.werte), heute: { ...s.heute, max: gemein(s.heute.max) } }), enumerable: false }); // im Spielstand stehen die Körper nur in leib
+  return s;
+}
+let tief = 0;
+export function als(s, wer, fn) { const alt = s.wer; s.wer = wer; tief++; try { return fn(); } finally { tief--; s.wer = alt; } } // so lange handelt und fühlt dieser eine
+export const fuehre = (s, wer) => { if (!tief && wer) s.wer = wer; }; // wer ab jetzt handelt (welt.js: der Gesteuerte); mitten in als() bleibt es dabei
+export const ziele = k => k.fuer ?? (k.team.length ? k.team : [k.s.wer]); // wen eine Wirkung trifft: k.fuer (gewählt) oder alle, die gerade zusammen handeln
+export const jeder = (k, fn) => ziele(k).map(wer => als(k.s, wer, () => fn(wer, { ...k, fuer: [wer] })));
+const alleVon = k => (k.alle?.length ? k.alle : k.team.length ? k.team : [k.s.wer]);
+const truppsVon = k => (k.leute || [{ team: k.team.length ? k.team : [k.s.wer], orte: k.orte }]).map(T => ({ team: T.team, k: { ...k, team: T.team[0] === '*' ? [] : T.team, orte: T.orte } }));
+export const rufname = id => id.charAt(0).toUpperCase() + id.slice(1);
+const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
+export const traeger = (s, id) => Object.keys(s.leib).filter(p => (p !== '*' || s.wer === '*') && Object.values(s.leib[p].an).includes(id)); // wer das Ding gerade anhat
+
 const zahl = (v, a, b, d = 0) => (fin(v) ? clamp(+v, a, b) : d);
 const prim = v => typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'boolean' ? v : null;
 const map = (o, key, val, max = 400) => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([k]) => typeof k === 'string' && k.length <= 64 && key(k)).slice(0, max).map(([k, v]) => [k, val(v, k)]).filter(([, v]) => v != null));
 export function cleanStand(raw) {
   const r = plain(raw) ? raw : {}, s = neuerStand();
   s.t = zahl(r.t, 0, 1e14); s.tag = fin(r.tag) ? Math.floor(+r.tag) : -1;
-  for (const [id, g] of REG.groessen) s.werte[id] = zahl(r.werte?.[id], g.min ?? 0, g.max ?? 100, g.start || 0);
+  for (const [id, g] of REG.groessen) if (!g.leib) s.werte[id] = zahl(r.werte?.[id], g.min ?? 0, g.max ?? 100, g.start || 0);
   s.zust = map(r.zust, k => REG.zustaende.has(k), v => (fin(v) ? +v : null));
+  s.zustVon = map(r.zustVon, k => s.zust[k] != null, v => (plain(v) ? map(v, k => KENN.test(k), x => (fin(x) ? +x : null), 12) : null));
   s.flags = map(r.flags, k => KENN.test(k), prim);
   s.tasche = map(r.tasche, k => REG.dinge.has(k), (v, k) => (zahl(v, 0, REG.dinge.get(k).stapel ?? 99) | 0) || null);
-  s.an = map(r.an, k => PLAETZE_AN.includes(k), (v, k) => (REG.dinge.get(v)?.platz === k && s.tasche[v] ? v : null));
+  // Stand von vor den eigenen Körpern: Werte und Kleidung der Gruppe werden zur Vorlage für jeden
+  const leiber = plain(r.leib) && plain(r.leib['*']) ? r.leib : { '*': { werte: r.werte, max: r.heute?.max, an: r.an } };
+  for (const [wer, b] of Object.entries(leiber).filter(([p, b]) => (p === '*' || KENN.test(p)) && plain(b)).slice(0, 14)) {
+    s.leib[wer] = { werte: Object.fromEntries([...REG.groessen].filter(([, G]) => G.leib).map(([g, G]) => [g, zahl(b.werte?.[g], G.min ?? 0, G.max ?? 100, G.start || 0)])), max: map(b.max, amLeib, v => zahl(v, 0, 100)), an: {} };
+    s.leib[wer].an = map(b.an, k => PLAETZE_AN.includes(k), (v, k) => (REG.dinge.get(v)?.platz === k && (wer === '*' ? s.tasche[v] : traeger(s, v).length < (s.tasche[v] || 0)) ? v : null));
+  }
   s.band = BAENDER.includes(r.band) ? r.band : 'blau';
   s.ruf = map(r.ruf, k => KENN.test(k), v => (fin(v) ? zahl(v, -50, 100) : null), 40);
   s.merk = map(r.merk, k => k.length <= 48, v => { const m = map(v, k => k.length <= 24, prim, 60); return Object.keys(m).length ? m : null; });
@@ -177,7 +216,7 @@ export function cleanStand(raw) {
   s.lohn = map(r.lohn, k => k.length <= 64, v => (v ? true : null));
   s.buch = (Array.isArray(r.buch) ? r.buch : []).filter(e => plain(e) && fin(e.tag) && fin(e.min) && typeof e.text === 'string').slice(-80).map(e => ({ tag: +e.tag, min: +e.min, text: e.text.slice(0, 160) }));
   s.einmal = map(r.einmal, k => k.length <= 64, v => (fin(v) ? +v : null), 2000);
-  s.heute = { max: map(r.heute?.max, k => REG.groessen.has(k), v => zahl(v, 0, 100)), n: map(r.heute?.n, k => k.length <= 48, v => zahl(v, 0, 1e6), 400) };
+  s.heute = { max: ansicht(map(r.heute?.max, k => REG.groessen.has(k) && !amLeib(k), v => zahl(v, 0, 100)), s, 'max'), n: map(r.heute?.n, k => k.length <= 48, v => zahl(v, 0, 1e6), 400) };
   s.zaehler = map(r.zaehler, k => k.length <= 48, v => zahl(v, 0, 1e9), 900);
   s.plaetze = map(r.plaetze, k => k.length <= 64, v => (fin(v) ? +v : null), 40);
   s.missionen = map(r.missionen, k => k.length <= 48, v => (plain(v) ? { n: zahl(v.n, 0, 1e6) | 0, done: !!v.done } : null), 80);
@@ -194,11 +233,13 @@ export function cleanStand(raw) {
 
 // ---------- Kontext: womit Bedingungen und Wirkungen rechnen ----------
 // k = { s: Stand, l: Lage (uhr.js), f: Figur oder Punkt, an dem gerade etwas passiert, orte: Set der Orte, in denen der Spieler steht,
-//       karte: 'out' | Innenraum, team: [Rüther-Kennungen], env: { sats: { get, add, take } }, meld: [Meldungen], rng, zaehle(ort) }
-export function kontext(s, l, x = {}) { return { s, l, f: null, orte: new Set(), karte: 'out', team: [], env: null, meld: [], rng: Math.random, zaehle: () => 0, bei: null, tut: null, ...x }; }
+//       karte: 'out' | Innenraum, team: [Rüther, die gerade zusammen handeln], alle: [alle auf der Reise], wer: der Gesteuerte, fuer: [nur sie trifft die Wirkung],
+//       leute: [{ team, orte }] (wer sonst noch wo ist; tick rechnet jeden dort, wo er steht), env: { sats: { get, add, take } }, meld: [Meldungen], rng, zaehle(ort) }
+export function kontext(s, l, x = {}) { fuehre(s, x.wer ?? x.team?.[0]); return { s, l, f: null, orte: new Set(), karte: 'out', team: [], env: null, meld: [], rng: Math.random, zaehle: () => 0, bei: null, tut: null, ...x }; }
 const IMMER = 1e9; // Merker in einmal, der nie verfällt
-const AKTIV = new WeakMap(); // Stand → Kennungen der gerade aktiven Zustände (nicht im Spielstand)
-export const aktivVon = s => AKTIV.get(s) || [];
+const AKTIV = new WeakMap(); // Stand → { <rüther>: Kennungen seiner gerade aktiven Zustände } (nicht im Spielstand)
+export const aktivVon = (s, wer = s.wer) => AKTIV.get(s)?.[wer] || [];
+const setzeAktiv = (s, l) => { let A = AKTIV.get(s); if (!A) AKTIV.set(s, A = {}); A[s.wer] = l; };
 const bandNr = b => Math.max(0, BAENDER.indexOf(b));
 export const hat = (s, id) => s.tasche[id] || 0;
 export const traegt = (s, x) => (plain(x) && x.platz ? arr(x.platz).some(p => !!s.an[p]) : Object.values(s.an).some(id => id === x || (plain(x) && REG.dinge.get(id)?.tags?.includes(x.tag)))); // Ding · { tag } · { platz: 'oben' } = irgendetwas an diesem Platz
@@ -264,10 +305,19 @@ export function gib(s, id, n = 1) { const D = REG.dinge.get(id); if (!D || !(n >
 export function nimm(s, id, n = 1) {
   if (hat(s, id) < n) return false;
   s.tasche[id] -= n;
-  if (!s.tasche[id]) { delete s.tasche[id]; for (const [p, d] of Object.entries(s.an)) if (d === id) delete s.an[p]; }
+  if (!s.tasche[id]) delete s.tasche[id];
+  for (let l; (l = traeger(s, id)).length > hat(s, id);) delete s.leib[l.includes(s.wer) ? s.wer : l.at(-1)].an[REG.dinge.get(id).platz]; // eins weniger da, als getragen wird
   return true;
 }
-export function trage(s, id) { const D = REG.dinge.get(id); if (!D?.platz || !hat(s, id)) return false; s.an[D.platz] = id; return true; }
+// Anziehen: Gibt es das Stück nicht oft genug, gibt es ein anderer her
+export function trage(s, id) {
+  const D = REG.dinge.get(id);
+  if (!D?.platz || !hat(s, id)) return false;
+  const l = traeger(s, id);
+  if (!l.includes(s.wer) && l.length >= hat(s, id)) delete s.leib[l.at(-1)].an[D.platz];
+  s.an[D.platz] = id;
+  return true;
+}
 export function lege(s, platz) { if (!s.an[platz]) return false; delete s.an[platz]; return true; }
 
 // ---------- Tagebuch ----------
@@ -303,21 +353,41 @@ function mal(g, k) { // Faktor auf Zuwachs einer Größe: Regeln der Größe, ge
   for (const z of aktivVon(k.s)) f *= REG.zustaende.get(z)?.mal?.[g] ?? 1;
   return f;
 }
-export function aendere(s, g, d, k) {
+// Eine Körpergröße ändert sich bei jedem, den die Wirkung trifft, mit seinen eigenen Faktoren; die gemeinsamen einmal
+export function aendere(s, g, d, k) { if (k && amLeib(g)) jeder(k, () => stelleUm(s, g, d, k)); else stelleUm(s, g, d, k); }
+function stelleUm(s, g, d, k) {
   const G = REG.groessen.get(g);
   if (!G || !fin(d)) return;
   const v = clamp((s.werte[g] ?? G.start ?? 0) + (d > 0 && k ? d * mal(g, k) : d), G.min ?? 0, G.max ?? 100);
   s.werte[g] = v; s.heute.max[g] = Math.max(s.heute.max[g] || 0, v);
 }
 const rechne = (alt, v) => (typeof v === 'string' && /^[+-]\d+$/.test(v) ? (+alt || 0) + +v : v);
+// Zustand auf Zeit: bei denen, die es trifft (gruppe: true am Zustand = betrifft immer alle, etwa abgelenktes Personal)
+const trifftAlle = (k, id) => REG.zustaende.get(id)?.gruppe || alleVon(k).every(p => ziele(k).includes(p));
+function beginne(k, id, bis) {
+  const s = k.s;
+  if (trifftAlle(k, id)) { s.zust[id] = bis; delete s.zustVon[id]; return; }
+  const von = (s.zustVon[id] ||= s.zust[id] > k.l.ms ? Object.fromEntries(alleVon(k).map(p => [p, s.zust[id]])) : {});
+  for (const p of ziele(k)) von[p] = bis;
+  s.zust[id] = Math.max(...Object.values(von));
+}
+export function beende(k, id) {
+  const s = k.s;
+  if (!trifftAlle(k, id) && s.zust[id] != null) {
+    const von = (s.zustVon[id] ||= Object.fromEntries(alleVon(k).map(p => [p, s.zust[id]])));
+    for (const p of ziele(k)) delete von[p];
+    if (Object.keys(von).length) { s.zust[id] = Math.max(...Object.values(von)); return; }
+  }
+  delete s.zust[id]; delete s.zustVon[id];
+}
 const WIRKER = {
-  setze: (v, k) => { for (const [g, x] of Object.entries(v)) if (REG.groessen.has(g)) { k.s.werte[g] = 0; aendere(k.s, g, typeof x === 'function' ? x(k) : x); } },
-  zustand: (v, k) => { for (const [id, min] of Object.entries(plain(v) ? v : { [v]: 60 })) if (REG.zustaende.has(id)) k.s.zust[id] = k.l.ms + min * MIN_MS; },
-  ende: (v, k) => { for (const id of arr(v)) delete k.s.zust[id]; },
+  setze: (v, k) => { for (const [g, x] of Object.entries(v)) if (REG.groessen.has(g)) { const los = () => { const n = typeof x === 'function' ? x(k) : x; k.s.werte[g] = 0; stelleUm(k.s, g, n); }; if (amLeib(g)) jeder(k, los); else los(); } },
+  zustand: (v, k) => { for (const [id, min] of Object.entries(plain(v) ? v : { [v]: 60 })) if (REG.zustaende.has(id)) beginne(k, id, k.l.ms + min * MIN_MS); },
+  ende: (v, k) => { for (const id of arr(v)) beende(k, id); },
   gib: (v, k) => { for (const [d, n] of Object.entries(plain(v) ? v : { [v]: 1 })) if (gib(k.s, d, n)) k.meld.push({ art: 'ding', text: `+${n > 1 ? `${n} ` : ''}${REG.dinge.get(d).name}`, ding: d }); },
   nimm: (v, k) => { for (const [d, n] of Object.entries(plain(v) ? v : { [v]: 1 })) nimm(k.s, d, n); },
-  trage: (v, k) => { for (const d of arr(v)) trage(k.s, d); },
-  lege: (v, k) => { for (const p of arr(v)) lege(k.s, p); },
+  trage: (v, k) => { for (const d of arr(v)) { jeder(k, wer => { const l = traeger(k.s, d); if (!l.includes(wer) && l.length < hat(k.s, d)) trage(k.s, d); }); if (!ziele(k).some(p => traeger(k.s, d).includes(p))) als(k.s, ziele(k)[0], () => trage(k.s, d)); } }, // jeder, für den eins da ist; sonst der Erste
+  lege: (v, k) => { for (const p of arr(v)) jeder(k, () => lege(k.s, p)); },
   band: (v, k) => { if (BAENDER.includes(v)) { k.s.band = v; k.meld.push({ art: 'band', text: `Bändchen: ${v}` }); } },
   sats: (v, k) => { if (v > 0) k.env?.sats?.add?.(v); else if (v < 0) k.env?.sats?.take?.(-v); if (v) k.meld.push({ art: 'sats', text: `${v > 0 ? '+' : '−'}${Math.abs(v)} Sats` }); },
   ruf: (v, k) => { for (const [kreis, d] of Object.entries(v)) k.s.ruf[kreis] = clamp((k.s.ruf[kreis] || 0) + d, -50, 100); },
@@ -362,12 +432,13 @@ export function wirke(w, k) {
 
 // ---------- Urlaubsgefühl: Zustände, Wahrnehmung, Zeit vergeht, die Nacht ----------
 const staerke = (Z, s) => (Z.staerke ? clamp((s.werte[Z.staerke.wert] - Z.staerke.von) / ((Z.staerke.bis - Z.staerke.von) || 1)) : 1);
-export function aktive(s, k) {
-  const out = [];
-  AKTIV.set(s, aktivVon(s)); // Zustände dürfen sich auf andere beziehen (Stand des letzten Schritts)
-  for (const [id, Z] of REG.zustaende) if ((Z.wenn && gilt(Z.wenn, k)) || s.zust[id] > k.l.ms) out.push(id);
+export function aktive(s, k) { for (const T of truppsVon(k)) for (const p of T.team) als(s, p, () => fuehlt(s, T.k)); return aktivVon(s); }
+function fuehlt(s, k) {
+  const out = []; // Zustände dürfen sich auf andere beziehen (Stand des letzten Schritts)
+  for (const [id, Z] of REG.zustaende) if ((Z.wenn && gilt(Z.wenn, k)) || (s.zust[id] > k.l.ms && !(s.zustVon[id] && !(s.zustVon[id][s.wer] > k.l.ms)))) out.push(id);
   for (const id of Object.keys(s.zust)) if (!(s.zust[id] > k.l.ms)) delete s.zust[id];
-  AKTIV.set(s, out);
+  for (const id of Object.keys(s.zustVon)) if (s.zust[id] == null) delete s.zustVon[id];
+  setzeAktiv(s, out);
   return out;
 }
 // Was die aktiven Zustände mit Bild, Ton und Spiel machen. sicht: schwank 0..1 (Bild schwankt), saett/hell/kontrast (Faktoren),
@@ -404,34 +475,49 @@ export function tonFuer(w) {
 export const blickVon = s => aktivVon(s).reduce((f, id) => f * (REG.zustaende.get(id)?.blick ?? 1), 1);
 // <<<
 // dt Urlaubsminuten vergehen: Größen laufen (eigene Rate, aktive Zustände, Umwelt, Orte), Zustände beginnen und enden
-// Zustände, die seit vor begonnen haben: Tagebuch und Meldung
-function beginnt(s, k, vor) {
-  for (const id of aktive(s, k)) if (!vor.includes(id)) {
-    const Z = REG.zustaende.get(id);
-    if (Z.tagebuch && s.einmal[`z:${id}`] !== k.l.tag) { s.einmal[`z:${id}`] = k.l.tag; schreibe(s, k.l, Z.tagebuch); }
-    k.meld.push({ art: 'zustand', text: Z.beginn || Z.name, zustand: id });
+// Zustände, die seit vor (je Rüther) begonnen haben: Tagebuch und Meldung. Trifft es nur manche, stehen ihre Namen dabei
+function beginnt(s, L, k, vor) {
+  const neu = new Map(); let n = 0;
+  for (const T of L) for (const wer of T.team) { n++; als(s, wer, () => { for (const id of fuehlt(s, T.k)) if (!vor[wer].includes(id)) neu.set(id, [...(neu.get(id) || []), wer]); }); }
+  for (const [id, wer] of neu) {
+    const Z = REG.zustaende.get(id), nur = wer.length < n ? und(wer.map(rufname)) : '';
+    if (Z.tagebuch && s.einmal[`z:${id}`] !== k.l.tag) { s.einmal[`z:${id}`] = k.l.tag; schreibe(s, k.l, `${nur && `${nur}: `}${Z.tagebuch}`); }
+    k.meld.push({ art: 'zustand', text: `${Z.beginn || Z.name}${nur && ` (${nur})`}`, zustand: id, wer, nur });
   }
 }
+// Jeder für sich, dort, wo er steht; die gemeinsamen Größen bekommen das Mittel aus allen
 export function tick(s, k, dt) {
   dt = clamp(dt, 0, 240);
+  const L = truppsVon(k), n = L.reduce((m, T) => m + T.team.length, 0);
   for (let rest = dt; rest > 0.001; rest -= 10) {
-    const d = Math.min(10, rest) / 60, vor = aktivVon(s), akt = aktive(s, k), rate = {};
-    const plus = (wirkt, f = 1) => { for (const [g, r] of Object.entries(wirkt || {})) rate[g] = (rate[g] || 0) + r * f; };
-    for (const [g, G] of REG.groessen) { rate[g] = G.h || 0; if (G.mitte != null) rate[g] += Math.sign(G.mitte - s.werte[g]) * Math.min(G.zug ?? 2, Math.abs(G.mitte - s.werte[g]) / d); }
-    for (const id of akt) plus(REG.zustaende.get(id).wirkt);
-    for (const u of REG.umwelt) if (gilt(u.wenn, k)) plus(u.wirkt);
-    for (const o of k.orte) for (const R of regelnFuer(o, false)) plus(R.wirkt);
-    for (const [g, r] of Object.entries(rate)) if (r) aendere(s, g, r * d, k);
-    beginnt(s, k, vor);
+    const d = Math.min(10, rest) / 60, vor = {}, gem = {};
+    for (const T of L) for (const wer of T.team) als(s, wer, () => {
+      vor[wer] = aktivVon(s);
+      const akt = fuehlt(s, T.k), rate = {}, plus = wirkt => { for (const [g, r] of Object.entries(wirkt || {})) rate[g] = (rate[g] || 0) + r; };
+      for (const [g, G] of REG.groessen) { rate[g] = G.h || 0; if (G.mitte != null) rate[g] += Math.sign(G.mitte - s.werte[g]) * Math.min(G.zug ?? 2, Math.abs(G.mitte - s.werte[g]) / d); }
+      for (const id of akt) plus(REG.zustaende.get(id).wirkt);
+      for (const u of REG.umwelt) if (gilt(u.wenn, T.k)) plus(u.wirkt);
+      for (const o of T.k.orte) for (const R of regelnFuer(o, false)) plus(R.wirkt);
+      for (const [g, r] of Object.entries(rate)) if (!amLeib(g)) gem[g] = (gem[g] || 0) + r / n; else if (r) stelleUm(s, g, r * d, T.k);
+    });
+    for (const [g, r] of Object.entries(gem)) if (r) stelleUm(s, g, r * d, k);
+    beginnt(s, L, k, vor);
   }
 }
 // Neuer Urlaubstag: erst die Regeln der Nacht (Kater …), dann der Morgen. Lag mehr als ein Tag dazwischen, beginnt ein frischer Tag.
 export function tageswechsel(s, k, tage) {
+  const wir = alleVon(k), leiber = [...new Set([...Object.keys(s.leib), ...wir])];
   if (tage === 1) {
-    for (const n of REG.nacht) if (gilt(n.wenn, k)) wirke(n.wirkung, k);
-    for (const [id, G] of REG.groessen) if (G.morgen != null) s.werte[id] = clamp(typeof G.morgen === 'function' ? G.morgen(s.werte[id], s) : G.morgen, G.min ?? 0, G.max ?? 100);
-  } else for (const [id, G] of REG.groessen) s.werte[id] = G.start || 0;
-  s.heute = { max: { ...s.werte }, n: {} }; s.zust = {};
+    // Eine Regel der Nacht gilt einmal, aber nur für die, auf die sie zutrifft (Kater bekommt, wer getrunken hat)
+    for (const n of REG.nacht) { const wen = wir.filter(p => als(s, p, () => gilt(n.wenn, k))); if (wen.length) als(s, wen[0], () => wirke(n.wirkung, { ...k, fuer: wen })); }
+    const morgen = (g, G) => clamp(typeof G.morgen === 'function' ? G.morgen(s.werte[g], s) : G.morgen, G.min ?? 0, G.max ?? 100);
+    for (const [g, G] of REG.groessen) if (G.morgen != null) {
+      if (G.leib) for (const p of leiber) als(s, p, () => { s.werte[g] = morgen(g, G); });
+      else s.werte[g] = wir.reduce((m, p) => m + als(s, p, () => morgen(g, G)), 0) / wir.length;
+    }
+  } else for (const [g, G] of REG.groessen) if (G.leib) for (const p of leiber) als(s, p, () => { s.werte[g] = G.start || 0; }); else s.werte[g] = G.start || 0;
+  for (const p of leiber) { const b = leibVon(s, p); b.max = { ...b.werte }; }
+  s.heute = { max: ansicht(Object.fromEntries(Object.entries(s.werte).filter(([g]) => !amLeib(g))), s, 'max'), n: {} }; s.zust = {}; s.zustVon = {};
   // Tagesmerker verfallen, Merker für immer (IMMER) bleiben. Die des Rahmens (Gespräch, nah, Zustand, Handtuch) zählen nur am selben Tag, die der Pakete dürfen als Datum gelesen werden
   for (const key of Object.keys(s.einmal)) if (s.einmal[key] < k.l.tag - (/^(r|nah|z|ab|ruf):/.test(key) ? 0 : 14)) delete s.einmal[key];
   for (const key of Object.keys(s.plaetze)) if (!(s.plaetze[key] > k.l.ms)) delete s.plaetze[key];
@@ -449,15 +535,16 @@ export function lauf(s, k) {
   const dt = (l.ms - s.t) / MIN_MS;
   if (dt < 0) s.t = l.ms;
   else if (dt >= 0.2) { tick(s, k, dt); s.t = l.ms; }
-  else beginnt(s, k, AKTIV.has(s) ? aktivVon(s) : aktive(s, k)); // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
+  else { const L = truppsVon(k), vor = {}; for (const T of L) for (const p of T.team) vor[p] = AKTIV.get(s)?.[p] ?? als(s, p, () => fuehlt(s, T.k)); beginnt(s, L, k, vor); } // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
   return k;
 }
 // Spruch eines eigenen Rüthers zum Zustand der Reisegruppe: { wer, text } | null. Zustände tragen sprueche: { alle: […], christian: […] },
 // Pakete hängen freie Regeln ein (sprueche: [{ wenn, wer, sagt }]).
 export function spruch(s, k) {
-  const kand = [];
-  for (const id of aktivVon(s)) { const sp = REG.zustaende.get(id).sprueche; if (!sp) continue; for (const wer of k.team) for (const t of sp[wer] || []) kand.push({ wer, text: t }); for (const t of sp.alle || []) kand.push({ wer: k.team[Math.floor(k.rng() * k.team.length)] || null, text: t }); }
-  for (const r of REG.sprueche) if (gilt(r.wenn, k) && (!r.wer || k.team.includes(r.wer))) for (const t of arr(r.sagt)) kand.push({ wer: r.wer || k.team[Math.floor(k.rng() * k.team.length)] || null, text: t });
+  const kand = [], wem = new Map(); // jeder sagt nur, was ihm selbst fehlt
+  for (const wer of ziele(k)) for (const id of aktivVon(s, wer)) wem.set(id, [...(wem.get(id) || []), wer]);
+  for (const [id, l] of wem) { const sp = REG.zustaende.get(id).sprueche; if (!sp) continue; for (const wer of l) for (const t of sp[wer] || []) kand.push({ wer, text: t }); for (const t of sp.alle || []) kand.push({ wer: k.team.length ? l[Math.floor(k.rng() * l.length)] : null, text: t }); }
+  for (const r of REG.sprueche) if ((r.wer && k.team.includes(r.wer) ? als(s, r.wer, () => gilt(r.wenn, k)) : gilt(r.wenn, k)) && (!r.wer || k.team.includes(r.wer))) for (const t of arr(r.sagt)) kand.push({ wer: r.wer || k.team[Math.floor(k.rng() * k.team.length)] || null, text: t });
   return kand.length ? kand[Math.floor(k.rng() * kand.length)] : null;
 }
 
@@ -478,7 +565,10 @@ export function zugang(id, k) {
   try {
     for (const R of regelnFuer(id)) {
       if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
-      for (const z of R.zugang) if (!gilt(z.wenn, k)) return { ok: false, grund: z.sonst || 'Hier kommst du so nicht rein.', wer: z.wer || null, art: 'regel', ort: id, regel: z };
+      for (const z of R.zugang) { // hinein geht es nur zusammen: Die Regel gilt für jeden (Hose, nass, Pegel), mit einer: true reicht einer (der im Kittel geht voran)
+        const wen = ziele(k).filter(p => !als(k.s, p, () => gilt(z.wenn, k)));
+        if (z.einer ? wen.length === ziele(k).length : wen.length) return { ok: false, grund: `${z.sonst || 'Hier kommst du so nicht rein.'}${wen.length < ziele(k).length ? ` Gemeint: ${und(wen.map(rufname))}.` : ''}`, wer: z.wer || null, art: 'regel', ort: id, regel: z, wen };
+      }
     }
     return { ok: true };
   } finally { k.ziel = alt; }
@@ -646,7 +736,7 @@ export function aktTakt(lauf, k, dtMs) {
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
     lauf.rest -= min;
     for (const e of k.l.ereignisse) if (!lauf.los.includes(e)) lauf.los.push(e);
-    if (lauf.rest <= 1e-6) { if (A.im === 'wasser') aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), k); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
+    if (lauf.rest <= 1e-6) { if (A.im === 'wasser') jeder(k, (wer, kw) => aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), kw)); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
   } else if (lauf.form === 'anstehen') {
     if (A.ort && !inOrt(A.ort, k)) return { fertig: 'weg' };
     const q = lauf.schlange && k.schlange?.(lauf.schlange);

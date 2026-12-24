@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „zimmer“, Punkt 9: Zentropia (Spa) und Fitnessraum. Erholung mit Reihenfolge: duschen, schwitzen, abkühlen, ruhen.
 // Wer es falsch macht, merkt es (Kreislauf, kalt ohne Grund, klebt an der Liege). Der Saunameister setzt die Regeln durch. Viktor kommt
 // nicht in die Sauna, bevor er geduscht hat: zimmer-geduscht (feste Kennung) gilt mit Viktor im Team nur, wenn auch er unter der Dusche war.
-import { hhmm, minuten, lege, trage, wirke } from '../kern.js';
+import { hhmm, minuten, lege, trage, wirke, jeder } from '../kern.js';
 import { P, m, zahl, setze, sag, garnitur, merkeAn, ding } from './gemein.js';
 
 const AUFGUSS = ['11:00', '15:00', '18:30'], KURS = ['09:00', '17:30'];
@@ -70,17 +70,20 @@ const liege = raum => ({ id: `zimmer-p-liege-${raum}`, ort: `spa.behandlung-${ra
 function umziehen(k) {
   const p = P(k);
   let ab = 0;
-  for (const pl of ['oben', 'beine', 'fuss']) { const id = k.s.an[pl]; if (id && !ding(id).tags?.includes('badesachen')) { p.spind[pl] = id; lege(k.s, pl); ab++; } }
+  jeder(k, wer => { for (const pl of ['oben', 'beine', 'fuss']) { const id = k.s.an[pl]; if (id && !ding(id).tags?.includes('badesachen')) { (p.spind[wer] ||= {})[pl] = id; lege(k.s, pl); ab++; } } });
   const an = garnitur(k, ['badesachen'], [], ['kopf', 'oben', 'beine', 'fuss']);
   if (ab || an.length) wirke({ dauert: 5 }, k);
   k.zt = an.length ? `Im Spind: die Straßensachen. An: ${an.join(', ')}.` : Object.keys(p.spind).length ? 'Straßensachen im Spind. Badesachen hast du keine: Handtuch um die Hüfte. Geht auch.' : 'Du trägst schon, was man hier trägt.';
 }
 function zurueck(k) {
   const p = P(k), an = [];
-  for (const pl of ['kopf', 'oben', 'beine', 'fuss']) if (k.s.an[pl] && ding(k.s.an[pl]).tags?.includes('badesachen')) lege(k.s, pl);
-  for (const [, id] of Object.entries(p.spind)) if (trage(k.s, id)) an.push(ding(id).name);
-  p.spind = {}; merkeAn(k);
-  k.zt = an.length ? `Wieder an: ${an.join(', ')}. Der Spind ist leer.` : 'Der Spind ist leer.';
+  jeder(k, wer => {
+    for (const pl of ['kopf', 'oben', 'beine', 'fuss']) if (k.s.an[pl] && ding(k.s.an[pl]).tags?.includes('badesachen')) lege(k.s, pl);
+    for (const id of Object.values({ ...p.spind['*'], ...p.spind[wer] })) if (trage(k.s, id)) an.push(ding(id).name);
+    delete p.spind['*']; delete p.spind[wer];
+  });
+  merkeAn(k);
+  k.zt = an.length ? `Wieder an: ${[...new Set(an)].join(', ')}. Der Spind ist leer.` : 'Der Spind ist leer.';
 }
 
 // ---------- Figuren ----------

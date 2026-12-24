@@ -1,7 +1,8 @@
 // Ibiza-Welt, Paket „gastro“, Punkt 20: die Bestellrestaurants. Tisch (La Doña und Il Palazzo mit Reservierung), Karte in Gängen, der
 // Kellner bringt es, jedes Gericht wirkt anders, am Ende die Rechnung (inklusive, mit Unterschrift und Trinkgeld). Wer drei Gänge schafft,
 // ist im Zustand „Drei Gänge“. La Doña (Mexiko), Il Palazzo (Italien, Dresscode), Portofino (Strand), Sa Figuera (Tapas unterm Feigenbaum).
-import { wirke, nimm, WT } from '../kern.js';
+import { wirke, nimm, hat, WT } from '../kern.js';
+import { hosen, ohneHose } from '../wege.js';
 import { po, service, mische, stempel, ALARM, DRAUSSEN, HOSE, TROCKEN, NUECHTERN } from './bau.js';
 import { st } from './stand.js';
 
@@ -101,7 +102,7 @@ const reservier = (l, name) => [
   { text: `Tisch bei ${name} für heute`, wenn: { nicht: VOLL_HEUTE(l), einmal: `gastro-tisch-${l}` }, zeige: 'immer', sperre: 'Für heute geht da nichts mehr.', wirkung: { einmal: `gastro-tisch-${l}`, laune: 3, zaehle: 'gastro-reserviert', tagebuch: `Einen Tisch reserviert: ${name}.` }, sagt: `Notiert. ${name}, heute Abend, auf den Namen „Rüther mit H“.` },
   { text: `Tisch bei ${name} für morgen`, wenn: { nicht: { flag: `gastro-morgen-${l}` } }, zeige: 'immer', sperre: 'Für morgen steht ihr schon im Buch.', wirkung: [{ wirkung: { flag: { [`gastro-morgen-${l}`]: true }, laune: 2, zaehle: 'gastro-reserviert' } }], sagt: `Morgen Abend, ${name}. Es steht im Buch. Mit Tinte.` }];
 // Neuer Urlaubstag: Was gestern für morgen reserviert wurde, gilt heute; Teller, Eimer, Kokosnuss und Leihhose sind über Nacht abgeräumt
-export function neuerTag(k) { st(k).teller = []; for (const d of ['gastro-teller', 'gastro-eimer', 'gastro-kokosnuss', 'gastro-leihhose']) nimm(k.s, d); for (const l of ['la-dona', 'il-palazzo']) if (k.s.flags[`gastro-morgen-${l}`]) wirke({ flagWeg: `gastro-morgen-${l}`, einmal: `gastro-tisch-${l}` }, k); }
+export function neuerTag(k) { st(k).teller = []; for (const d of ['gastro-teller', 'gastro-eimer', 'gastro-kokosnuss', 'gastro-leihhose']) if (hat(k.s, d)) nimm(k.s, d, hat(k.s, d)); for (const l of ['la-dona', 'il-palazzo']) if (k.s.flags[`gastro-morgen-${l}`]) wirke({ flagWeg: `gastro-morgen-${l}`, einmal: `gastro-tisch-${l}` }, k); }
 
 const donaOrte = [['', 'dona-palazzo.la-dona-a'], ['b', 'dona-palazzo.la-dona-b'], ['c', 'dona-palazzo.la-dona-c']], palazzoOrte = [['', 'dona-palazzo.il-palazzo-bar'], ['saal', 'dona-palazzo.il-palazzo-saal'], ['nord', 'dona-palazzo.il-palazzo-nord'], ['ost', 'dona-palazzo.il-palazzo-ost']];
 const TISCH_REGEL = (l, name) => ({ wenn: heuteTisch(l), sonst: `${name}: Ohne Tisch gibt es keine Karte. Das Pult steht am Eingang.` });
@@ -149,7 +150,7 @@ const teile = {
         { wenn: { alle: [heuteTisch('la-dona'), heuteTisch('il-palazzo')] }, sagt: 'Zwei Tische an einem Abend? Links und rechts? Ich habe Respekt. Und Angst.' },
         { sagt: k => `„Haben Sie reserviert?“ ${k.s.einmal['gastro-tisch-la-dona'] === k.l.tag ? 'La Doña: Ihr Tisch wartet links.' : k.s.einmal['gastro-tisch-il-palazzo'] === k.l.tag ? 'Il Palazzo: Ihr Tisch wartet rechts.' : 'Er blättert. Er blättert sehr lange.'}`, wahl: [...reservier('la-dona', 'La Doña'), ...reservier('il-palazzo', 'Il Palazzo'),
           { text: 'Ein Schein im Buch (500 Sats)', wenn: { eins: [{ einmal: 'gastro-tisch-la-dona' }, { einmal: 'gastro-tisch-il-palazzo' }] }, kostet: { sats: 500 }, zeige: 'immer', pleite: 'Das Buch bleibt zu.', sperre: 'Sie haben doch schon beide Tische.', wirkung: { einmal: ['gastro-tisch-la-dona', 'gastro-tisch-il-palazzo'], zaehle: 'trinkgeld', ruf: { personal: 1 }, laune: 3 }, sagt: 'Er schließt das Buch. Er öffnet es. „Ah. Hier. Zwei Tische. Wie konnte ich das übersehen.“' },
-          { text: 'Haben Sie eine Hose für mich?', dauert: 5, wenn: { nicht: { traegt: { tag: 'lange-hose' } } }, zeige: 'immer', sperre: 'Sie tragen bereits eine. Halten wir das fest.', wirkung: { gib: { 'gastro-leihhose': 1 }, trage: 'gastro-leihhose', laune: -1, tagebuch: 'Eine Leihhose getragen. Größe 58. Mit Gummizug.' }, sagt: 'Er reicht sie mit zwei Fingern. „Bis Mitternacht. Danach wird sie abgeholt.“' },
+          { text: 'Haben Sie eine Hose für mich?', dauert: 5, wenn: k => ohneHose(k).length > 0, zeige: 'immer', sperre: 'Sie tragen bereits eine. Halten wir das fest.', wirkung: [{ wirkung: k => hosen(k) }, { wirkung: { laune: -1, tagebuch: 'Eine Leihhose getragen. Größe 58. Mit Gummizug.' } }], sagt: 'Er reicht sie mit zwei Fingern. „Bis Mitternacht. Danach wird sie abgeholt.“' },
           { text: 'Nur schauen' }] }] },
     { id: 'gastro-nonna', name: 'Die Nonna', zeigName: true, tags: ['personal', 'koch'], look: { hemd: '#28282F', haar: '#EDEDED', brille: true, hand: 'teller' }, tag: [{ von: '05:30', weg: true }, { von: '18:00', runde: ['dona-palazzo.il-palazzo-flur', 'dona-palazzo.il-palazzo-saal'], takt: 25, tut: 'kontrolliert die Teller', wenn: { nicht: { tag: 'mo' } } }, { von: '18:00', weg: true }, { von: '23:15', weg: true }],
       nah: [{ wenn: { zustand: 'hungrig' }, r: 4, sagt: 'Mamma mia. Nur Knochen.', einmal: 'tag' }, { wenn: { zustand: 'pappsatt' }, r: 4, sagt: 'Bravo. Noch ein Löffel.', einmal: 'tag', wirkung: { laune: 3 } }],
@@ -163,6 +164,6 @@ const teile = {
     { id: 'gastro-gitarrist', name: 'Nando mit fünf Saiten', zeigName: true, tags: ['kuenstler'], look: { hemd: '#8A5D36', hut: 'stroh' }, tag: [{ von: '05:30', weg: true }, { von: '20:00', ort: 'sa-figuera', tut: 'spielt Gitarre', als: { bewegt: 'wippt' }, wenn: { ereignis: 'gastro-gitarre' } }, { von: '20:00', weg: true }, { von: '21:30', weg: true }],
       rede: [{ sagt: 'Fünf Saiten. Die sechste ist auf Tournee.', wahl: [{ text: 'Ein Lied für die Liebe (200 Sats)', dauert: 5, kostet: { sats: 200 }, zeige: 'immer', pleite: 'Liebe ist umsonst. Das Lied nicht.', wirkung: { laune: 7, erholung: 5, effekt: { art: 'steigt', was: 'herz', n: 7 } }, sagt: 'Er spielt so schön, dass eine Feige fällt.' }, { text: 'Tanzen', dauert: 5, wirkung: { zustand: { 'gastro-tanzlaune': 45 }, erholung: -2, laune: 6 }, sagt: 'Du tanzt. Der Baum wackelt. Es war nicht der Baum.' }, { text: 'Weiter zuhören' }] }] },
   ],
-  nacht: [{ wenn: { hat: 'gastro-leihhose' }, wirkung: { nimm: 'gastro-leihhose', tagebuch: 'Um Mitternacht hat jemand die Leihhose abgeholt. Ich habe geschlafen. Hoffentlich.' } }],
+  nacht: [{ wenn: { hat: 'gastro-leihhose' }, wirkung: k => { nimm(k.s, 'gastro-leihhose', hat(k.s, 'gastro-leihhose')); wirke({ tagebuch: 'Um Mitternacht hat jemand die Leihhose abgeholt. Ich habe geschlafen. Hoffentlich.' }, k); } }],
 };
 export default mische(teile);

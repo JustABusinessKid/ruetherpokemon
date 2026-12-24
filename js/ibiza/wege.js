@@ -1,6 +1,6 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
-import { REG, WT, TAG1, ortDaten, offen, zugang, hat, minuten, hhmm, gilt } from './kern.js';
+import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger } from './kern.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
 export { ortVon };
 
@@ -73,6 +73,10 @@ export const naechster = k => programm(k).find(z => !z.laeuft && z.ausfall?.art 
 
 // ---------- Auswege: Eine Tür bleibt zu, und jetzt? ----------
 // z = Ergebnis von zugang() → [{ text, wirkung | tun, sagt }] für das Gespräch an der Tür. Es ist immer mindestens einer dabei, der weiterführt.
+// Lange Hosen: Jeder, der noch keine anhat, nimmt eine eigene aus der Tasche; sind die alle vergeben, eine Leihhose
+const LANG = { tag: 'lange-hose' }, eigeneHosen = s => Object.keys(s.tasche).filter(d => REG.dinge.get(d)?.platz === 'beine' && REG.dinge.get(d).tags?.includes('lange-hose')).flatMap(d => Array(hat(s, d) - traeger(s, d).length).fill(d));
+export const ohneHose = k => ziele(k).filter(p => !als(k.s, p, () => traegt(k.s, LANG)));
+export function hosen(k) { jeder({ ...k, fuer: ohneHose(k) }, () => { const [d] = eigeneHosen(k.s); if (!d) gib(k.s, 'gastro-leihhose'); trage(k.s, d || 'gastro-leihhose'); }); }
 const fragt = (b, re) => re.test(JSON.stringify(b || ''));
 // rein: Ist das Hindernis weg, gehen sie gleich hinein
 export function auswege(ort, z, k) {
@@ -86,10 +90,11 @@ export function auswege(ort, z, k) {
     else if (ortDaten(z.ort || ort)?.kind === 'zimmer') out.push(geh('@zimmer', 'Zu unserem Zimmer'));
   } else {
     if (fragt(b, /lange-hose/) && !fragt(b, /"nicht":\{"traegt"/)) {
-      const eigene = Object.keys(s.tasche).find(d => REG.dinge.get(d)?.platz === 'beine' && REG.dinge.get(d).tags?.includes('lange-hose'));
-      if (eigene) out.push({ text: `${REG.dinge.get(eigene).name} anziehen`, wirkung: { trage: eigene, ...rein }, sagt: 'Knie bedeckt. Bitte sehr, bitte rein.' });
+      const eigene = eigeneHosen(s), n = ohneHose(k).length, an = { wirkung: k => hosen(k) };
+      if (eigene.length >= n) out.push({ text: `${REG.dinge.get(eigene[0]).name} anziehen`, wirkung: [an, { wirkung: rein }], sagt: 'Knie bedeckt. Bitte sehr, bitte rein.' });
       else {
-        out.push({ text: 'Leihhose nehmen (hängt am Haken neben der Tür)', wirkung: { gib: { 'gastro-leihhose': 1 }, trage: 'gastro-leihhose', laune: -1, tagebuch: 'Eine Leihhose getragen. Größe 58. Mit Gummizug.', ...rein }, sagt: 'Größe 58, Gummizug, Geschichte. Um Mitternacht wird sie abgeholt.' });
+        const m = n - eigene.length, viele = m > 1;
+        out.push({ text: `${eigene.length ? 'Eigene anziehen, für den Rest ' : ''}${viele ? `${m} Leihhosen nehmen (hängen am Haken neben der Tür)` : 'Leihhose nehmen (hängt am Haken neben der Tür)'}`, wirkung: [an, { wirkung: { laune: -1, tagebuch: `${viele ? `${m} Leihhosen` : 'Eine Leihhose'} getragen. Größe 58. Mit Gummizug.`, ...rein } }], sagt: viele ? 'Alle Größe 58, alle mit Gummizug. Ihr seht aus wie eine Kapelle. Um Mitternacht werden sie abgeholt.' : 'Größe 58, Gummizug, Geschichte. Um Mitternacht wird sie abgeholt.' });
         if (offen('shop', k)) out.push(geh('shop', 'Eine kaufen: Laden in der Lobby'));
       }
     }

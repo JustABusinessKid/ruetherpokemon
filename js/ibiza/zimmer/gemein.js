@@ -1,16 +1,18 @@
 // Ibiza-Welt, Paket „zimmer“: gemeinsame Helfer der Teile (Zuhause, Shops, Rezeption, Zentropia, Handtuch-Tiere).
 // Der eigene Teil im Spielstand (k.s.pakete.zimmer) hält, was sich nicht als Merker sagen lässt: Schrank, Safe-Inhalt, Spind, Minibar.
 // Alles Einfache steht als Merker „zimmer-…“ in k.s.flags (so können Bedingungen in den Daten danach fragen).
-import { REG, wirke, gib, nimm, trage, lege } from '../kern.js';
+import { REG, wirke, gib, nimm, trage, lege, hat, jeder, traeger, leibVon } from '../kern.js';
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const zahlen = (o, ok, max = 99) => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([k, v]) => ok(k) && Number.isFinite(+v) && +v >= 1).slice(0, 60).map(([k, v]) => [k, Math.min(max, Math.floor(+v))]));
 const PLAETZE = ['kopf', 'augen', 'oben', 'beine', 'fuss', 'hand'];
 const worte = o => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([k, v]) => PLAETZE.includes(k) && typeof v === 'string' && REG.dinge.has(v)));
-// schrank/safe: Ding → Anzahl · spind/an: Kleidungsplatz → Ding · bar: Posten der Minibar → heute entnommen · tag: letzter Urlaubstag
+// schrank/safe: Ding → Anzahl · spind/an: je Rüther Kleidungsplatz → Ding · bar: Posten der Minibar → heute entnommen · tag: letzter Urlaubstag
+const jeWer = o => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([, v]) => plain(v)).slice(0, 14).map(([p, v]) => [p, worte(v)]));
 export function clean(raw) {
   const r = plain(raw) ? raw : {}, ding = k => REG.dinge.has(k);
-  return { schrank: zahlen(r.schrank, ding), safe: zahlen(r.safe, ding), spind: worte(r.spind), an: worte(r.an), bar: zahlen(r.bar, k => /^zimmer-[a-z0-9-]{1,40}$/.test(k), 9),
+  return { schrank: zahlen(r.schrank, ding), safe: zahlen(r.safe, ding), spind: { ...(Object.keys(worte(r.spind)).length && { '*': worte(r.spind) }), ...jeWer(r.spind) }, an: jeWer(r.an), // '*': aus der Zeit, als sich die Gruppe einen Spind teilte
+    bar: zahlen(r.bar, k => /^zimmer-[a-z0-9-]{1,40}$/.test(k), 9),
     tag: Number.isFinite(+r.tag) ? Math.floor(+r.tag) : -1 };
 }
 export const P = k => (k.s.pakete.zimmer ||= clean());
@@ -34,14 +36,19 @@ export const kleider = k => Object.keys(k.s.tasche).filter(id => { const D = din
 const hatTag = (id, tags) => tags.some(t => ding(id)?.tags?.includes(t));
 // Garnitur anziehen: je Platz das erste Stück mit einem der Merkmale; Plätze aus „weg“ werden sonst geleert, „nur“ begrenzt die Plätze. → Namen der angezogenen Stücke
 export function garnitur(k, tags, weg = [], nur = PLAETZE) {
-  const an = [];
-  for (const p of weg) if (k.s.an[p] && !hatTag(k.s.an[p], tags)) lege(k.s, p);
-  for (const id of kleider(k)) { const D = ding(id); if (nur.includes(D.platz) && hatTag(id, tags) && !hatTag(k.s.an[D.platz] || '', tags)) { trage(k.s, id); an.push(D.name); } }
+  const an = []; // jeder nimmt sich, was noch keiner anhat
+  jeder(k, () => {
+    for (const p of weg) if (k.s.an[p] && !hatTag(k.s.an[p], tags)) lege(k.s, p);
+    for (const id of kleider(k)) { const D = ding(id); if (nur.includes(D.platz) && hatTag(id, tags) && !hatTag(k.s.an[D.platz] || '', tags) && traeger(k.s, id).length < hat(k.s, id)) { trage(k.s, id); an.push(D.name); } }
+  });
   merkeAn(k);
-  return an;
+  return [...new Set(an)];
 }
-// Was die Gruppe an Oberteil und Hose trägt, merkt sich das Paket: Wer woanders als im Zimmer, in der Umkleide oder im Laden wechselt, fällt auf
-export const merkeAn = k => { P(k).an = Object.fromEntries(['oben', 'beine'].filter(p => k.s.an[p]).map(p => [p, k.s.an[p]])); };
+// Was jeder an Oberteil und Hose trägt, merkt sich das Paket: Wer woanders als im Zimmer, in der Umkleide oder im Laden wechselt, fällt auf
+const hatAn = (k, wer) => { const an = leibVon(k.s, wer).an; return Object.fromEntries(['oben', 'beine'].filter(p => an[p]).map(p => [p, an[p]])); };
+const wir = k => k.alle || k.team;
+export const merkeAn = k => { P(k).an = Object.fromEntries(wir(k).map(wer => [wer, hatAn(k, wer)])); };
+export const umgezogenSind = k => wir(k).filter(wer => { const a = P(k).an[wer], b = hatAn(k, wer); return a && (a.oben !== b.oben || a.beine !== b.beine); });
 // Dinge zwischen Tasche und einem Fach (schrank, safe) bewegen
 export function lagere(k, fach, id, n = 1) { if (!nimm(k.s, id, n)) return false; P(k)[fach][id] = (P(k)[fach][id] || 0) + n; return true; }
 export function hole(k, fach, id) { const f = P(k)[fach], n = f[id] || 0; if (!n) return 0; const d = gib(k.s, id, n); if (d >= n) delete f[id]; else f[id] = n - d; return d; }
