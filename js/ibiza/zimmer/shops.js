@@ -85,7 +85,7 @@ export const zustaende = {
   'zimmer-getoent': { name: 'Getönt', wenn: { traegt: { tag: 'sonnenbrille' } }, sicht: { hell: 0.86, saett: 0.92 }, sprueche: { viktor: ['Mit Brille erkennt mich an der Börse keiner.'] } },
   'zimmer-flausch': { name: 'Im Bademantel', art: 'gut', wenn: { traegt: 'zimmer-bademantel' }, wirkt: { erholung: 3 }, sprueche: { alle: ['Im Bademantel ist alles ein Spa.'], hildegard: ['Zieh dir was an, Junge.'] } },
   'zimmer-oel': { name: 'Eingeölt', art: 'schlecht', mal: { sonne: 1.5 }, wirkt: { laune: 2 }, sprueche: { alle: ['Ich glänze. Das ist Absicht.'] } },
-  'zimmer-rabatt': { name: 'Rabatt ausgehandelt', art: 'gut', sprueche: { christian: ['Zwanzig Prozent. Fast wie plus siebzig, nur andersrum.'] } },
+  'zimmer-rabatt': { gruppe: true, name: 'Rabatt ausgehandelt', art: 'gut', sprueche: { christian: ['Zwanzig Prozent. Fast wie plus siebzig, nur andersrum.'] } },
 };
 
 // ---------- Karten der Läden ----------

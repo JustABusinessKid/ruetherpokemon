@@ -19,7 +19,7 @@ import { RUETHER_BY_ID } from '../data.js';
 
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
-const WETTER_NAME = w => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : 'Sonne');
+const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
 const ZUHAUSE = 'wing-3000.zimmer-3102'; // das eigene Zimmer (tools/ibiza/NOTES.md v31), steht im Merker zimmer
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 // Effekte im Bild (Wirkung effekt): Vorgaben je Art. Stelle: ort (+ platz, i) | at (+ karte) | bei: '<figur>' | gruppe: true; ohne Angabe dort,
@@ -311,6 +311,7 @@ export function createWelt(env0) {
   }
   // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
   function blick() {
+    for (const x of SCHICHTEN) { const p = x.blick?.(karteId); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz)
     const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
     if (!b || !u || b.karte !== karteId) return null;
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
@@ -799,7 +800,7 @@ export function createWelt(env0) {
     const gehoert = [...K.REG.pakete.values()].flatMap(p => p.gehoert?.(k) || []);
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
-    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L.wetter), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {
@@ -991,7 +992,7 @@ export function createWelt(env0) {
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);
-    if (v) { v.st.speedMult = wahr.tempo * (Fz?.tempo ?? 1) * (akt?.form === 'weg' ? A.tempo ?? 1 : 1); ui?.sicht(wahr); env.klang?.({ dumpf: wahr.dumpf }); }
+    if (v) { v.st.speedMult = wahr.tempo * (Fz?.tempo ?? 1) * (Fz?.auf === 'wasser' && L.wind?.st > 1 ? 0.85 : 1) * (akt?.form === 'weg' ? A.tempo ?? 1 : 1); ui?.sicht(wahr); env.klang?.({ dumpf: wahr.dumpf }); }
     haltePose(); for (const T of andere()) mit(T, haltePose);
     if (Fz && v) { const u = fuehrer(); for (const q of v.st.units) if (u && q !== u) { q.x = u.x; q.y = u.y; q.path = []; q.goal = null; q.intent = null; } } // im Fahrzeug bleibt die Gruppe beisammen
     if (paused) return;
@@ -1317,7 +1318,7 @@ export function createWelt(env0) {
     const los = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
     const leute = (v?.st.units.length > 1 ? v.st.units : []).map(u => { const T = stand(u), vorn = ich.ids.includes(u.i); // je Gesicht: gesteuert? wartet etwas auf ihn? wie weit ist er?
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, ruf: !vorn && (!!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round(aktStand(T.akt) * 10) * 10 : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
-    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L.wetter), ort: ortName,
+    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
       zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '' };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)

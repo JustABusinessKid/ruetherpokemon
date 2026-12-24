@@ -11,7 +11,7 @@ import { createQuest, tick } from '../../js/quest/engine.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { makeFighter } from '../../js/battle.js';
-import { pruefePaket, pruefeNaehte, testWelt, fakeG } from './hilfe.mjs';
+import { pruefePaket, pruefeNaehte, testWelt, fakeG, kleide } from './hilfe.mjs';
 import { nurProbe } from './probe/allein.mjs';
 
 nurProbe();
@@ -160,7 +160,7 @@ test('Sammeln nach Ort, Uhrzeit und Wetter mit Blitz; Fundstück an wechselnder 
   assert.ok(T.e.sats === 4700 && K.traegt(T.welt.stand, { tag: 'lange-hose' }));
   T.welt.zu(); T.welt.takt(16);
   assert.ok(K.aktivVon(T.welt.stand).includes('probe-schick') && K.warteMs(K.REG.karten.get('probe-buffet'), T.welt.kontext()) < langsam, 'schick: schneller bedient');
-  T.welt.stelle({ zeit: '19:00' });
+  T.welt.stelle({ zeit: '19:00' }); kleide(T, 'probe-hose');
   assert.equal(T.welt.darfDurch('la-sal'), true);
   assert.equal(T.welt.darfDurch('xtra-time'), false, 'ohne goldenes Bändchen');
   assert.equal(T.welt.darfDurch('back'), true);

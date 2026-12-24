@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { REG, ORTE, SCHLUESSEL, WIRK_SCHLUESSEL, WELT_SCHLUESSEL, WT, TAG0, TAG1, PLAETZE_AN, minuten, cleanStand, kontext, stellen } from '../../js/ibiza/index.js';
+import { REG, ORTE, SCHLUESSEL, WIRK_SCHLUESSEL, WELT_SCHLUESSEL, WT, TAG0, TAG1, PLAETZE_AN, minuten, cleanStand, kontext, stellen, gib, trage, als } from '../../js/ibiza/index.js';
 import { lage, setWetter, stelle as stelleUhr, PHASEN } from '../../js/ibiza/uhr.js';
 import { baue, gitter, stand, stelleVon, DING_FORM } from '../../js/ibiza/figuren.js';
 import { createWelt, EFFEKT_ARTEN, FAHRZEUG_FORMEN } from '../../js/ibiza/welt.js';
@@ -54,6 +54,8 @@ export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = [
   };
   return { welt, e, env, view, vor: min => { e.t += min * 5000; welt.takt(16); } };
 }
+// Alle ziehen dasselbe an (jeder hat seinen eigenen Körper: Eine Hose für einen reicht an der Tür nicht)
+export function kleide(T, ding) { const s = T.welt.stand, wir = T.welt.kontext().alle; gib(s, ding, wir.length); for (const p of wir) als(s, p, () => trage(s, ding)); }
 // Gewürfelte Ereignisse aus dem Programm nehmen (Stromausfall, Alarm, Magen, Streik …), für Tests, die einen gewöhnlichen Tag brauchen: Sie
 // finden dann an keinem Tag statt. ohneZufall('weltlauf') = nur die dieses Pakets.
 export function ohneZufall(...pakete) { for (const [id, E] of REG.ereignisse) if (E.chance != null && !E.in && (!pakete.length || pakete.includes(E.paket))) REG.ereignisse.set(id, { ...E, tage: [] }); REG.stand++; }

@@ -157,7 +157,7 @@ auf Dateien im eigenen Ordner auf und setzen sie in `index.js` zusammen.
 wählen: Ein Tipp auf jemanden, der mit anderen zusammensteht, trennt ihn von ihnen; tut sein Trupp gerade etwas (liegen, bestellen, anstehen, laufen),
 wechselt man erst nur dorthin, ein zweiter Tipp trennt. „Alle“ holt die Gruppe zusammen. Ein **Trupp** sind die Rüther, die dasselbe tun:
 Ziel, Aktivität, Haltung, Bestellung, Blatt, Weg und Ort hat jeder Trupp für sich, die übrigen rechnen im Hintergrund weiter (`mit(T, fn)` in `welt.js`,
-ohne Oberfläche; Meldungen beginnen dann mit dem Namen). Uhr, Karte, Urlaubszustand, Tasche, Kleidung, Bändchen, Ruf, Gedächtnis und
+ohne Oberfläche; Meldungen beginnen dann mit dem Namen). Uhr, Karte, Stimmung und Erholung, Tasche, Bändchen, Ruf, Gedächtnis und
 Sammlungen gibt es einmal, sie hängen am Spieler (`save.ibiza`). Nur zusammen gehen: eine andere Karte, Fahrzeuge, Missionen, Schlafen. Haben die anderen nichts
 vor, kommen sie einfach mit, sonst fragt ein Blatt (`alleMit`). Wer im Hintergrund an einer Tür ankommt, wartet dort (Ausrufezeichen am Gesicht).
 In einer Schlange steht immer nur ein Trupp. Für Pakete: `k.team` = wer gerade handelt, `k.alle` = das ganze Team; in `on.minute` gelten alle Orte, an
@@ -165,6 +165,15 @@ denen jemand steht. Eine Aktivität, deren Ort erst beim Start feststeht, merkt 
 Die Rüthers, die in der Anlage wohnen (Paket `familie`), sind eigene Figuren mit Tagesablauf; dass man einen Christian führt und ein Christian im Xtra
 Time steht, ist die Logik des Spiels (man fängt Exemplare). Wer mitreist, steht in Bedingungen als `team: 'viktor'`: So reagiert die Welt
 auf die Gruppe (Viktor muss duschen, Christian rechnet um), und die eigenen Rüther kommentieren den Zustand (`sprueche`).
+
+**Jeder hat seinen eigenen Körper.** Größen mit `leib: true` (`satt`, `pegel`, `sonne`, `nass`, `kater`, die Magen- und Koffeinwerte), die Kleidung
+und Zustände auf Zeit gehören der Person: `s.leib[<rüther>] = { werte, max, an }`. `s.werte.pegel`, `s.heute.max.pegel` und `s.an` meinen immer den,
+der gerade gesteuert wird (`s.wer`); für andere `leibVon(s, wer)` lesen oder `als(s, wer, fn)` rechnen. Eine Wirkung trifft alle, die handeln
+(`k.team`), oder gezielt `k.fuer`; `jeder(k, (wer, kw) => …)` geht sie einzeln durch. Laune, Erholung und jede Größe ohne `leib` teilt sich die
+Gruppe (Mittel aus allen). Zustände auf Zeit: `s.zust[id]` = spätestes Ende, `s.zustVon[id] = { wer: Ende }`, wenn nicht alle ihn haben; ein Zustand,
+der die Umgebung oder den Ruf meint (Tipp vom Personal, kalte Lobby), trägt `gruppe: true`. Ein Ding tragen so viele, wie davon in der Tasche sind
+(`traeger(s, ding)`). Türregeln prüfen jeden und nennen, wen sie meinen; `einer: true` an der Regel heißt: Einer genügt (Kittel am Personaltrakt).
+Alte Spielstände gelten beim Laden für alle (`leib['*']`).
 
 **Urlaubszeit statt echter Uhr (8).** Ein Urlaubstag läuft von 05:30 bis 00:30 und dauert 95 echte Minuten: eine Urlaubsstunde = 5
 Minuten, eine Urlaubsminute = 5 Sekunden; die Nacht dazwischen gibt es nicht. Mit der echten Uhr sähe jemand, der immer mittags

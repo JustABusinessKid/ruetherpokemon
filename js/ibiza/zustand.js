@@ -205,7 +205,7 @@ export const erklaert = id => {
   if (Z.warte) l.push(Z.warte > 1 ? 'ihr wartet länger' : 'ihr werdet schneller bedient');
   return `${l.length ? `${l.join(', ')}. ` : ''}${Z.wenn ? '' : 'Vergeht von selbst.'}`.replace(/^./, c => c.toUpperCase()) || 'Gut zu wissen.';
 };
-export const hatText = id => !!T[id];
+export const hatText = id => !!(T[id] || REG.zustaende.get(id)?.erklaert); // hier oder am Zustand selbst
 
 // Rang: Was das Spiel gerade am stärksten verändert, steht vorn. Tageszeit und Dauerhaftes treten zurück.
 const NEBENBEI = /^weltlauf-(morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-getoent$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
