@@ -62,14 +62,15 @@ export const wachen = [...BITTEN.map(bitte), BADEGAST, HANDEL];
 const ROT = 60, ABENDS = 19 * 60 + 25, /* um 19 Uhr reden schon alle */ hutlos = p => `zimmer-hutlos-${p}`;
 const namen = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0]);
 export function minute(k) {
-  const s = k.s, alle = k.alle?.length ? k.alle : ziele(k), sprich = (l, sagt) => { const v = alle.find(p => p === 'hildegard' && !l.includes(p)) || alle.find(p => !l.includes(p)) || l[0]; wirke({ sprich: { wer: v, sagt } }, k); return v; };
+  const s = k.s, alle = k.alle?.length ? k.alle : ziele(k), versprochen = s.einmal['zimmer-abendrot'] === k.l.tag - 1 ? String(m(k, 'hut-morgen') || '').split(',') : []; // gestern Abend: morgen mit Hut
+  const sprich = (l, sagt) => { const v = alle.find(p => p === 'hildegard' && !l.includes(p)) || alle.find(p => !l.includes(p)) || l[0]; wirke({ sprich: { wer: v, sagt } }, k); return v; };
   if (k.karte === 'out' && k.l.wetter.schoen && k.l.min < ABENDS) {
     for (const p of alle) if (leibVon(s, p).werte.sonne >= ROT && !hutVon(k, p)) s.heute.n[hutlos(p)] = 1;
-    const brav = String(m(k, 'hut-morgen') || '').split(',').filter(p => alle.includes(p) && hutVon(k, p)); // versprochen war: morgen mit Hut
-    if (brav.length && s.einmal['zimmer-abendrot'] !== k.l.tag && s.einmal['zimmer-abendrot'] != null && k.l.min >= 600) { setze(k, 'hut-morgen', null); sprich(brav, `${namen(brav.map(rufname))} mit Hut. Dass ich das noch erlebe.`); wirke({ laune: 4, ruf: { familie: 1 } }, k); }
+    const brav = versprochen.filter(p => alle.includes(p) && hutVon(k, p));
+    if (brav.length && k.l.min >= 600) { setze(k, 'hut-morgen', null); sprich(brav, `${brav.length > 2 ? 'Alle' : namen(brav.map(rufname))} mit Hut. Dass ich das noch erlebe.`); wirke({ laune: 4, ruf: { familie: 1 } }, k); }
   }
   if (k.l.min < ABENDS || s.einmal['zimmer-abendrot'] === k.l.tag) return;
-  const l = alle.filter(p => s.heute.n[hutlos(p)]), wieder = l.some(p => String(m(k, 'hut-morgen') || '').split(',').includes(p)), n = namen(l.map(rufname));
+  const l = alle.filter(p => s.heute.n[hutlos(p)]), wieder = l.some(p => versprochen.includes(p)), n = namen(l.map(rufname));
   s.einmal['zimmer-abendrot'] = k.l.tag; setze(k, 'hut-morgen', l.join(','));
   if (!l.length) return;
   const dabei = Object.keys(s.tasche).some(id => ding(id)?.tags?.includes('sonnenschutz') && hat(s, id));
