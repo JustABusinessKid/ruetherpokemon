@@ -61,7 +61,7 @@ test('Sonnenschutz wirkt: Hut und Creme bremsen, Öl treibt; Wasser wäscht die 
   const T = frisch({ rng: () => 0.01 }); hin(T, 'shop.kasse'); T.welt.stelle({ zeit: '12:00', gib: { 'zimmer-sonnencreme': 1 } }); T.welt.benutze('zimmer-sonnencreme');
   T.welt.sprich('zimmer-verkauf'); waehle(T, /noch was am Preis/); T.welt.zu(); laufe(T, 1);
   const vor = T.e.sats; kaufe(T, 'zimmer-huete', 'zimmer-w-kappe'); assert.equal(T.e.sats, vor - 400 + 80, 'zwanzig Prozent zurück');
-  hin(T, 'spa.beckenhalle'); T.welt.tun({ aktivitaet: 'zimmer-bahnen' }); fertig(T); assert.ok(!S(T).zust['zimmer-eingecremt'], 'abgewaschen');
+  hin(T, 'spa.beckenhalle'); T.welt.tun({ aktivitaet: 'zimmer-bahnen' }); fertig(T); assert.ok(!S(T).zust['strand-eingecremt'], 'abgewaschen');
   const T2 = frisch(), texte = new Set(); hin(T2, 'lobby-palace.rueckwand');
   for (let i = 0; i < 6; i++) { T2.welt.stelle({ zeit: '10:00' }); texte.add(punkt(T2, 'zimmer-p-auslage').text); T2.welt.zu(); T2.welt.stelle({ zeit: '05:35' }); }
   assert.ok(texte.size >= 3, 'die Auslage wechselt');

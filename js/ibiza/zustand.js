@@ -9,8 +9,7 @@ const T = {
   angeheitert: 'Ein, zwei Drinks im Blut: gute Laune, kräftige Farben. Noch ein paar mehr, und die Karte schwankt.',
   betrunken: 'Zu viele Drinks: Das Bild schwankt, ihr tippt daneben, Türsteher werden streng. Nur Zeit hilft, und ein voller Magen vor dem nächsten Glas. Morgen droht der Kater.',
   voll: 'Deutlich zu viele Drinks. Fast jede Tür bleibt zu. Da hilft nur Zeit oder Schlaf.',
-  gebraeunt: 'Sonne getankt, steht euch. Noch mehr davon, und es wird ein Sonnenbrand.',
-  sonnenbrand: 'Zu lange in der Sonne, das zwiebelt. Schatten, drinnen sein und After-Sun aus dem Laden helfen. Nächstes Mal: Creme oder Hut.',
+  sonnenbrand: 'Zu lange in der Sonne, das zwiebelt. Schatten, drinnen sein und After-Sun aus dem Laden helfen, sonst schlaft ihr schlecht, und übermorgen pellt es sich. Nächstes Mal: Creme oder Hut.',
   erholt: 'Gut ausgeruht. Ihr werdet schneller bedient und findet mehr. Hält, solange ihr es ruhig angeht.',
   urlaubsreif: 'Völlig erledigt vom Urlaub. Liege, Spa oder Bett helfen.',
   gutdrauf: 'Beste Laune. Die Farben leuchten, ihr findet mehr.',
@@ -25,7 +24,6 @@ const T = {
   'familie-muskelkater': 'Ein Satz zu viel bei Stefan, jeder Schritt zieht. Massage oder Zeit helfen.',
   'familie-wach': 'Kaffee mit Butter. Ihr seht alles, auch das Kleingedruckte. Lässt in ein, zwei Stunden nach.',
   // gaeste
-  'gaeste-eingecremt': 'Ein Rentnerpaar hat euch eingecremt. Die Sonne kommt kaum durch.',
   'gaeste-beschwingt': 'Mitgemacht und gut gewesen. Ihr lauft leichter, die Laune steigt.',
   'gaeste-zerrung': 'Beim Sport gezerrt, ihr hinkt. Eine Massage hilft, sonst Zeit.',
   'gaeste-blamiert': 'Vor Publikum danebengelangt. Ihr geht schneller, um nicht erkannt zu werden. Vergeht.',
@@ -82,7 +80,6 @@ const T = {
   'zimmer-tourist': 'Die Kleidung schreit „Tourist“. Lustig, aber man nimmt euch später dran. Umziehen in der Tasche.',
   'zimmer-getoent': 'Sonnenbrille auf, alles etwas dunkler. Absetzen geht in der Tasche.',
   'zimmer-flausch': 'Bademantel an. Erholt im Gehen. Im Restaurant weniger beliebt.',
-  'zimmer-eingecremt': 'Sonnencreme drauf, die Sonne kommt kaum durch. Hält ein paar Stunden, Wasser spült nichts ab.',
   'zimmer-oel': 'Eingeölt wie ein Brathähnchen. Ihr bräunt schneller und verbrennt auch schneller. Schatten hilft.',
   'zimmer-rabatt': 'Im Laden gut verhandelt. Der nächste Einkauf ist billiger.',
   'zimmer-geduscht': 'Sauber. So kommt ihr in Sauna und Dampfbad, sogar mit Viktor.',
@@ -171,7 +168,6 @@ const T = {
   'weltlauf-lagerkoller': 'Regen, und alle sind hier drin. Ein leererer Raum hilft: Spa, Fitness, Zimmer.',
   'weltlauf-regengemuetlich': 'Draußen gießt es, drinnen ist es warm. Einfach sitzen bleiben.',
   // liegen
-  'liegen-eingecremt': 'Sonnencreme drauf, die Sonne kommt kaum durch.',
   'liegen-nachbar': 'Der andere Spieler liegt nebenan. Zu zweit liegt es sich besser.',
   'liegen-ruf-verrufen': 'Beim Personal habt ihr es euch verscherzt: lange warten, scharfe Blicke. Trinkgeld hilft, Benehmen auch.',
   'liegen-ruf-unbeliebt': 'Das Personal mag euch nicht besonders, ihr wartet länger. Trinkgeld hilft.',
@@ -191,7 +187,7 @@ const T = {
 // Was hilft, hilft auch wirklich: Anlass → Zustände, die er beendet (welt.js meldet die Anlässe)
 export const HEILT = {
   dusche: ['gastro-bierdusche', 'gastro-abstand', 'zimmer-verschwitzt', 'strand-paniert', 'strand-russ', 'strand-geschminkt'],
-  bad: ['strand-paniert', 'strand-russ', 'strand-geschminkt', 'weltlauf-fleck', 'gastro-bierdusche'],
+  bad: ['strand-eingecremt', 'strand-paniert', 'strand-russ', 'strand-geschminkt', 'weltlauf-fleck', 'gastro-bierdusche'],
   massage: ['familie-muskelkater', 'gaeste-zerrung', 'strand-verspannt', 'weltlauf-ruecken'],
   liegen: ['gastro-fresskoma', 'weltlauf-ruecken'],
   trinkgeld: ['gastro-gemerkt', 'zimmer-querulant'],
@@ -209,7 +205,7 @@ export const erklaert = id => {
   if (Z.warte) l.push(Z.warte > 1 ? 'ihr wartet länger' : 'ihr werdet schneller bedient');
   return `${l.length ? `${l.join(', ')}. ` : ''}${Z.wenn ? '' : 'Vergeht von selbst.'}`.replace(/^./, c => c.toUpperCase()) || 'Gut zu wissen.';
 };
-export const hatText = id => !!T[id];
+export const hatText = id => !!(T[id] || REG.zustaende.get(id)?.erklaert); // hier oder am Zustand selbst
 
 // Rang: Was das Spiel gerade am stärksten verändert, steht vorn. Tageszeit und Dauerhaftes treten zurück.
 const NEBENBEI = /^weltlauf-(morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-getoent$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
