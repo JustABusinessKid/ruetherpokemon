@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
+import { setzeWind } from '../../js/ibiza/wind.js';
 import strand from '../../js/ibiza/strand/index.js';
 import { frisch, laufe, micha, waehle } from './strand-hilfe.mjs';
 import { ohneZufall } from './hilfe.mjs';
@@ -147,8 +148,9 @@ test('Nur vom Wasser aus: Badeinsel mit Gavin, Boje, Fischer, Riff, Sandbank, ga
 });
 
 test('Luftmatratze treibt ab; Regen auf dem Wasser wirft um', () => {
+  setzeWind({ art: 1, r: 0 }); // leichter Wind aus Westen
   const T = frisch({ rng: () => 0.01 }), v = T.view('out', 57, 196); ruhig(T, '12:30', 'mo'); T.welt.stelle({ gib: { 'strand-matratze': 1 } }); T.vor(1); assert.equal(T.welt.steigEin('strand-luftmatratze'), true); T.vor(3); T.vor(1);
-  assert.ok(T.welt.stand.zaehler['strand-abgetrieben'] === 1 && v.u.x > 170, 'aufgewacht am Oststrand');
+  assert.ok(T.welt.stand.zaehler['strand-abgetrieben'] === 1 && v.u.x > 170, 'aufgewacht am Oststrand'); setzeWind(null);
   const R = frisch({ rng: () => 0.05 }), r = R.view('out', 99, 189); ruhig(R, '12:30', 'mo'); R.vor(1); mieten(R, 'Tretboot', '200 Sats'); R.welt.steigEin('strand-tretboot'); r.u.x = 100.5; r.u.y = 205.5; R.welt.stelle({ wetter: 'regen' }); R.vor(1); R.vor(1); R.vor(1);
   assert.ok(R.welt.stand.zaehler['strand-gekentert'] === 1 && R.welt.stand.in === null);
 });

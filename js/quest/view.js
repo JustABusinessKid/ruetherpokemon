@@ -142,7 +142,7 @@ const HTML = `
 export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = null }) {
   // >>> ibiza:welt  Weltebene der Ibiza-Welt (js/ibiza/welt.js, docs/ibiza-welt.md): world.betritt(st, weltApi) liefert für eine
   // Ibiza-Karte { takt, male, schirm, tipp, verlaesst }, sonst null. Ohne world (alle anderen Missionen) ändert sich nichts.
-  let welt = null, leute = null;
+  let welt = null, leute = null, schirme = null; // schirme: Sonnenschirme der Außenkarte gehen auf und zu (js/ibiza/bild/schirme.js)
   // <<<
   let eventRun = false; // v20: Event-Mission (Türchen, Weihnachten, Neujahr): ohne Haunebu
   el.classList.add('q-screen');
@@ -1627,6 +1627,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (mapCv.baked) zeigeKarten(sx, sy, sw, sh);
     if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
     if (leute && sw > 0 && sh > 0) leute.male(g, view, s, rt, welt?.gaeste?.() || leuteRegel()); // v32: die Menschen der Kulisse (ibiza-leute.js)
+    if (schirme && sw > 0 && sh > 0) schirme.male(g, view, s, rt, 'schatten', schirmLage()); // v33
     if (wx && wxNass) floodDraw(g, view, s, rt, wx.level, st.w, st.h); // v26: Flutflächen und Treibgut unter den Figuren
     g = gUnten;
     if (hasWater) drawWater(view);
@@ -1637,6 +1638,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (st.flut) for (const e of st.enemies) if (!e.gone && !e.opt.tore && !ENEMY_TYPES[e.type].flying) { const p = pos(e); wadeDraw(g, p.x * TILE, p.y * TILE, depthAt(p.x * TILE, p.y * TILE, st.flut.pegel), rt); } // ibiza:missionen: auch die anderen stehen im Wasser
     if (mapCv.baked && sw > 0 && sh > 0) { // v22: Kronen und Schirme über den Figuren; die Rüther scheinen leicht durch
       if (st.mission.life) drawLife(view);
+      if (schirme) schirme.male(g, view, s, rt, 'dach', schirmLage()); // v33: über allen, die darunter liegen, und unter den Kronen (Bildebene top)
       const T = g.getTransform(); g = gOben; // was ab hier kommt, liegt über den Kronen (Bildebene dazwischen)
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv2.width, cv2.height); g.setTransform(T); g.imageSmoothingEnabled = false;
       for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 + 0.28 * (welt.lichtJetzt?.().dunkel || 0) : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
@@ -1671,6 +1673,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   }
   // <<<
   // Ohne Weltebene (Missionen, Vorschau) sind alle da, bis Regen (draußen) oder Wasser sie vertreibt
+  const schirmLage = () => (welt ? null : { tag: 0, min: 780, ms: 0, wetter: { regen: wx?.rain > 0.15, flut: wx?.level > 0.25 } }); // ohne Weltuhr (Missionen, Vorschau) ist Mittag
   function leuteRegel() { const weg = !!wx && (wx.level > 0.03 || (wx.rain > 0.15 && kartenId(st.mission.bake) === 'out')); return { da: () => !weg, eilig: () => weg, wartet: () => weg && !(wx?.level > 0.25) }; }
   // v22: bewegtes Treiben der Ibiza-Welt (mission.life aus tools/ibiza/ambient.py): Schwimmer, Spaziergänger, Uferwellen, Möwen
   function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null, welt?.gaeste?.().treiben); }
@@ -2778,7 +2781,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...(M.regie?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));
     if (run !== seq) return; // inzwischen gestoppt oder neu gestartet
-    leute?.vergiss(); leute = null;
+    leute?.vergiss(); leute = null; schirme?.vergiss(); schirme = null;
     for (const k of karten) k.weg();
     cv2.classList.toggle('hidden', !st.mission.bake); $('.q-bild').style.background = th.bg;
     mapCv = paintMap(st, th);
@@ -2786,6 +2789,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const D = await ladeLeute().catch(() => null), tueren = [];
       if (run !== seq) return;
       for (const o of st.objs) if (st.legend[o.ch]?.enter) tueren.push([o.x, o.y]);
+      if (kartenId(M.bake) === 'out') { const X = await import('../ibiza/bild/schirme.js').catch(() => null); if (run !== seq) return; schirme = X; }
       if (D) leute = createLeute(kartenId(M.bake), D, Array.from({ length: st.h }, (_, y) => Array.from({ length: st.w }, (_, x) => st.tiles[y * st.w + x])), tueren);
     }
     gasPat = dither(g, 'rgba(91,181,90,.95)', 'rgba(155,227,107,.6)');
@@ -2821,7 +2825,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function stop() {
     seq++;
     running = false;
-    leute?.vergiss(); leute = null;
+    leute?.vergiss(); leute = null; schirme?.vergiss(); schirme = null;
     welt?.verlaesst(); welt = null; // ibiza:welt
     for (const k of karten) k.weg();
     sfx.rain(0); wxLoud = -1; // v26: Regenrauschen aus
