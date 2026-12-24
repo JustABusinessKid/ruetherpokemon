@@ -30,6 +30,9 @@ test('Rufen: Wer für eine Option fehlt, steht blass da; ein Tipp holt ihn, und 
   T.welt.waehle(T.welt.blatt.wahl.findIndex(o => o.ruf)); T.sek(10);
   assert.ok(T.welt.ich.ids.includes(1), 'Ramona steht beim Trupp'); assert.ok(!T.welt.ich.ids.includes(2), 'Viktor bleibt, wo er ist');
   assert.equal(blass().length, 0); assert.ok(T.welt.blatt.wahl.some(o => /Ramona/.test(o.text) && !o.aus));
+  const P = spiel('out', 60, 60, '12:30', { n: 3 }); P.welt.versetze({ ort: 'pool-palace' }); P.sek(0.3); P.welt.waehleWer(1); P.welt.starteAkt('familie-treffen-liege'); P.sek(1); assert.ok(P.welt.akt);
+  P.welt.waehleWer(0); P.welt.versetze({ ort: 'bossa' }); P.sek(0.5); P.welt.tun({ rede: [{ sagt: 'Ja?', wahl: [{ text: 'Vor', wenn: { team: 'ramona' }, sagt: 'ok' }] }] }); assert.match(P.welt.blatt.wahl[0].klein, /beschäftigt/); P.welt.waehle(0); P.sek(30);
+  assert.ok(P.welt.ich.ids.includes(1) && P.welt.trupps.every(t => !t.akt && !t.pose), 'sie steht auf, die Liege ist frei'); assert.ok(!P.welt.ich.orte?.has('pool-palace'));
   const allein = spiel('shop', 5.5, 6.5, '15:00', { team: ['christian', 'viktor'] }); allein.welt.tun({ rede: V.rede }, V);
   assert.ok(!allein.welt.blatt.wahl.some(o => o.ruf || /Ramona/.test(o.text)), 'wer nicht mit ist, bleibt unsichtbar');
 });
