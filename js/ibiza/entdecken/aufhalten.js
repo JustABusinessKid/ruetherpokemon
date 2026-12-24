@@ -26,16 +26,17 @@ export const ART = {
     ende: k => wirke({ laune: 3, tagebuch: `Micha liest beim Personal mit. ${HINWEISE.funk(k)}`, sagt: 'Micha ist im Netz vom Personal. Wer wo steht, steht im Tagebuch.' }, k) },
 };
 const merk = k => k.s.merk[k.f?.id] || {};
-const kann = k => !k.s.in && k.team.some(w => ART[w]) && (k.alle || []).length - sitzt(k.s, k.l).length > 1; // allein gibt es niemanden, der die Zeit nutzt
+export const kann = k => !k.s.in && k.team.some(w => ART[w]) && (k.alle || []).length - sitzt(k.s, k.l).length > 1; // allein gibt es niemanden, der die Zeit nutzt
 const durch = (k, wer) => { const m = merk(k); return m['auf-flog'] >= k.l.tag - 1 ? 'Ihr zwei? Der eine redet, der andere läuft. Nicht mit mir.' : m['auf-sauer'] === k.l.tag ? 'Heute bitte keine Gespräche mehr. Ich hatte schon eins.' : m[`auf-${wer}`] === k.l.tag ? 'Das hatten wir heute schon.' : ''; };
 const wahl = Object.entries(ART).flatMap(([wer, a]) => [
   { text: `${a.name} (${a.min} Min.${a.stil})`, wenn: k => k.team.includes(wer) && !durch(k, wer), wirkung: k => wirke({ merke: { [`auf-${wer}`]: k.l.tag } }, k), tun: { aktivitaet: E(`auf-${wer}`), haelt: wer } },
   { text: `${a.name.split(' ')[0]}: noch einmal versuchen`, wenn: k => k.team.includes(wer) && !!durch(k, wer), sagt: k => durch(k, wer) }]);
+export const WER = { id: E('auf-wer'), nur: true, sagt: '(Wer von euch redet? So lange schaut diese Person nur ihn an. Rote Punkte am Boden: Da sieht sie euch noch. Dahinter nicht.)', wahl: [...wahl, { text: 'Doch nicht' }] };
 
 export default {
   anhang: [{ tags: ['personal', 'security'],
     wahl: [{ text: 'Aufhalten, damit die anderen ungesehen vorbeikommen', wenn: kann, weiter: E('auf-wer') }],
-    rede: [{ id: E('auf-wer'), nur: true, sagt: 'Solange einer redet, sieht man hier nur ihn. Was hinter dem Rücken passiert, nicht. Wer redet?', wahl: [...wahl, { text: 'Doch nicht' }] }],
+    rede: [WER],
     nah: [{ wenn: k => k.team.some(w => merk(k)[`auf-${w}`] === k.l.tag - 1), sagt: k => (merk(k)['auf-flog'] === k.l.tag - 1 ? 'Gestern abgelenkt. Heute schaue ich nach hinten.' : ART[k.team.find(w => merk(k)[`auf-${w}`] === k.l.tag - 1)].morgen) }] }],
   aktivitaeten: Object.fromEntries(Object.entries(ART).map(([wer, a]) => [E(`auf-${wer}`), {
     form: 'dauer', name: a.name, text: 'Der Rücken ist frei. Tippe rechts auf ein anderes Gesicht und geh vorbei, solange geredet wird.', haltung: 'steht', min: a.min, sek: a.min * MIN_MS / 1000 /* kein Zeitraffer: Die Zeit brauchen die anderen */, zeilen: a.zeilen,

@@ -77,10 +77,17 @@ test('Festquatschen: Einer redet, die anderen sind gleich gesteuert und gehen im
   const T = gang(), W = T.welt, { fig, p } = T.o, L = T.trupp(CHR);
   assert.deepEqual([W.ich.ids, L.ids], [[HIL, VIK], [CHR]]); assert.equal(L.akt?.id, 'entdecken-auf-christian'); assert.ok(fig.lokal?.zu && L.akt.f === 1, 'er schaut ihn an, ohne Zeitraffer');
   for (const i of [HIL, VIK]) T.setz(i, p.x - T.s * 2, p.y);
-  T.lauf(10); assert.equal(W.stand.zaehler.erwischt || 0, 0, 'im Rücken sieht er nichts'); assert.ok(W.hud().leute[CHR].k > 0, 'der Balken läuft'); assert.ok(T.e.gesagt.includes('Weißt du, was ein Bitcoin ist?'));
+  T.lauf(10); assert.equal(W.stand.zaehler.erwischt || 0, 0, 'im Rücken sieht er nichts'); assert.ok(W.hud().leute[CHR].k < 90, 'der Balken läuft ab'); assert.ok(T.e.gesagt.includes('Weißt du, was ein Bitcoin ist?'));
   W.sprich(fig.def.id); assert.equal(W.blatt, null); assert.ok(fig.lokal?.zu, 'den hat Christian'); T.v.ebene.male('boden', fakeG(), { x0: p.x - 9, y0: p.y - 9, x1: p.x + 9, y1: p.y + 9 }, 0); assert.ok(fig.lokal.feld.length > 10);
   const ruf = W.stand.ruf.personal || 0; for (const i of [HIL, VIK]) T.setz(i, p.x + T.s * 2, p.y); T.lauf(3); assert.equal(W.stand.zaehler.erwischt, 1, 'vor der Nase schon');
   assert.ok(!T.trupp(CHR).akt && W.stand.ruf.personal === ruf - 2 && W.stand.merk[fig.def.id]['auf-flog'] === W.lage.tag, 'aufgeflogen: beide');
+});
+test('Zusammen erwischt: Einer bleibt und redet, die anderen haben Zeit, hinter den Rücken zu kommen', () => {
+  const o = ECKEN.find(q => q.kurz === 'kueche');
+  const T = spiel('out', 77, 57, '11:10'), w = wachen(T, o)[0], [x, y] = frei(T, w.p, 1), W = T.welt; T.zeig('personal', x, y); T.lauf(4); assert.equal(W.stand.zaehler.erwischt, 1);
+  const f = W.figuren.figs.find(q => q.lokal?.zu); T.waehle(/^Einer redet/); T.waehle(/Christian/); T.lauf(4); assert.equal(W.stand.zaehler.erwischt, 1); assert.deepEqual([W.ich.ids, T.trupp(CHR).akt.fig], [[HIL, VIK], f]);
+  const q = T.fig(f.def.id).p; assert.ok(Math.hypot(T.u(CHR).x - q.x, T.u(CHR).y - q.y) > 0.9, 'er steht daneben, nicht darauf');
+  for (const i of [HIL, VIK]) T.setz(i, T.u(CHR).x, T.u(CHR).y); T.lauf(26); assert.equal(W.stand.zaehler.erwischt, 2, 'wer davor stehen bleibt, fällt auf');
 });
 test('Gedächtnis: Am selben Tag nicht noch einmal, am nächsten Tag wird man angesprochen; Viktor verdirbt es für alle', () => {
   const T = gang(/Viktor/), W = T.welt, id = T.o.fig.def.id; T.lauf(0.5); for (let i = 0; i < 14; i++) T.vor(1);

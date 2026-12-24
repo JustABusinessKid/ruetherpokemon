@@ -2,6 +2,7 @@
 // und mindestens einen Weg, ungesehen durchzukommen (Runde abwarten, Kittel, Ablenkung, ein Gefallen). Wer erwischt wird, redet sich
 // heraus (Würfel: Pegel schadet, Kittel, Lieferschein und Ruf helfen), fliegt raus, bekommt einen Vermerk an der Rezeption und am Ende
 // Hausverbot im Personalbereich. Ein Tag ohne Erwischtwerden streicht nachts einen Vermerk.
+import { WER, kann } from './aufhalten.js';
 import { wirke, zugang, minuten, rnd, hashStr, gilt } from '../kern.js';
 import { E, B, VERMERK, GEDULDET, HAUSVERBOT, ABGELENKT, SCHLUESSEL, SARDINE, BROT, STRAUSS, KITTEL, und, neben, plan, REGEN, einmalAm, ortName, HINWEISE } from './hilfen.js';
 
@@ -68,7 +69,7 @@ const PERSONAL = [
 // weg: der Weg, ungesehen durchzukommen (als Daten, der Test spielt ihn): { zeit } | { traegt } | { zustand }; tipp: so erfährt man davon
 const LOBBY = { ort: 'lobby-palace.rezeption', platz: 'theke' };
 export const ECKEN = [
-  { kurz: 'gang', ort: 'personal.gang', ruft: 'Halt! Nur für Personal.', sagt: 'Señor Ortega faltet die Hände. „Der Gang ist für Personal. Sie sind kein Personal. Personal schwitzt mehr.“', weg: { zeit: '13:20' }, tipp: 'Von eins bis zwei macht Señor Ortega Mittag. Dann ist der Gang leer.',
+  { kurz: 'gang', ort: 'personal.gang', ruft: 'Halt! Nur für Personal.', sagt: 'Zwei Hände falten sich. „Der Gang ist für Personal. Sie sind kein Personal. Personal schwitzt mehr.“', weg: { zeit: '13:20' }, tipp: 'Von eins bis zwei macht Señor Ortega Mittag. Dann ist der Gang leer.',
     ausreden: [['Ich suche das Fundbüro.', 'Dritte Tür. Aber zügig.', 'Das Fundbüro ist an der Rezeption. Da stand ich eben.', 0.4], ['Ich bin die Vertretung.', 'Für Miguel? Gott sei Dank. Weitermachen.', 'Für wen? … Eben.', 0.15]], raus: LOBBY },
   { kurz: 'kueche', ort: 'personal.kueche', kennt: true, ruft: 'RAUS AUS MEINER KÜCHE!', sagt: 'Ein Kochlöffel zeigt auf dich. „Wer hat dich reingelassen?“', weg: { zeit: '15:45' }, tipp: 'Von drei bis fünf ist die Küche leer. Dann legt Doña Carmen die Füße hoch.',
     ausreden: [['Ich bin vom Gesundheitsamt.', '„Schon wieder?“ Sie wischt über eine saubere Fläche. „Bitte. Alles sauber.“', '„In Badehose?“', 0.2], ['Es roch so gut.', 'Der Löffel sinkt. „Einen Bissen. Dann weg.“', '„Das sagen alle. Dann fehlen zwölf Kroketten.“', 0.45]], raus: { ort: 'la-sal.kuechennische' } },
@@ -108,14 +109,15 @@ function folge(o) {
   const vermerk = { flag: { [VERMERK]: '+1' }, ruf: { personal: -2 }, laune: -3, tagebuch: `Rausgeworfen: ${ortName(o.anzeige || (Array.isArray(o.ort) ? o.ort[0] : o.ort))}. Es gibt jetzt einen Vermerk.` };
   const ausrede = malus => o.ausreden.map(([text, gut, schlecht, p]) => ({ text, chance: { basis: p - malus, ...HILFT }, gut: { sagt: gut, wirkung: { zustand: { [GEDULDET]: 45 }, zaehle: E('ausgeredet'), laune: 4 } }, schlecht: { sagt: schlecht, wirkung: { ...vermerk, ...RAUS(o) } } }));
   const bier = { text: 'Ein Dosenbier fällt aus deiner Tasche', wenn: { hat: 'dosenbier' }, chance: { basis: 0.6, ruf: { personal: 0.01 } }, kostet: { dosenbier: 1 }, gut: { sagt: 'Der Blick folgt der Dose. Dann der Decke. Du bist unsichtbar.', wirkung: { zustand: { [GEDULDET]: 60 } } }, schlecht: { sagt: 'Die Dose wird beschlagnahmt. Du auch.', wirkung: { ...vermerk, ...RAUS(o) } } };
+  const einer = { text: 'Einer redet, die anderen gehen weiter', wenn: kann, weiter: WER.id };
   const rennen = { text: 'Rennen!', chance: { basis: 0.4, zustand: { betrunken: -0.25, voll: -0.35, pappsatt: -0.2, erholt: 0.15 } }, gut: { sagt: 'Links, rechts, durch eine Schwingtür. Du stehst wieder draußen. Niemand hat dein Gesicht gesehen.', wirkung: { ...RAUS(o), erholung: -5, laune: 6, zaehle: E('entwischt'), tagebuch: 'Dem Personal davongelaufen.' } }, schlecht: { sagt: 'Der Boden war frisch gewischt.', wirkung: { ...vermerk, erholung: -4, ton: 'hit', ...RAUS(o) } } };
   // abgefuehrt: wer allein hier stand, während man andere steuert, kommt an die Rezeption (rezeption.js), statt dass ein Gespräch auf ihn wartet
-  return { wirkung: { zaehle: ERTAPPT }, abgefuehrt: [{ wenn: { heute: { [ERTAPPT]: 2 } }, wirkung: vermerk }, { wenn: { heute: { [ERTAPPT]: { bis: 1 } } }, wirkung: { ruf: { personal: -1 } } }], rede: [
+  return { wirkung: { zaehle: ERTAPPT }, abgefuehrt: [{ wenn: { heute: { [ERTAPPT]: 2 } }, wirkung: vermerk }, { wenn: { heute: { [ERTAPPT]: { bis: 1 } } }, wirkung: { ruf: { personal: -1 } } }], rede: [WER,
     { wenn: { eins: [{ flag: { [VERMERK]: 3 } }, { heute: { [ERTAPPT]: 3 } }] }, sagt: 'Kein Wort mehr. „Sie schon wieder.“ Ein Funkgerät knackt. „Hausverbot im Personalbereich. Bis morgen.“', wahl: [
       { text: 'Hinausbegleiten lassen', sagt: 'Man bringt dich hinaus. Zu zweit. Einer trägt deine Tasche.', wirkung: { ...vermerk, ruf: { personal: -4 }, zustand: { [HAUSVERBOT]: 300 }, ende: GEDULDET, tagebuch: 'Hausverbot im Personalbereich. Bis morgen.', ...RAUS(o) } },
       { text: 'Hildegard hat gesagt, ich darf.', wenn: { eins: [{ team: 'hildegard' }, { ruf: { familie: 25 } }] }, chance: { basis: 0.5, ruf: { familie: 0.01 } }, gut: { sagt: 'Eine lange Pause. „Die Dame von halb sechs? … Dann habe ich nichts gesehen.“', wirkung: { zustand: { [GEDULDET]: 30 }, tagebuch: 'Hildegards Name öffnet Türen.' } }, schlecht: { sagt: '„Die steht hinter Ihnen.“ Sie steht wirklich hinter dir.', wirkung: { ...vermerk, ruf: { familie: -2, personal: -2 }, zustand: { [HAUSVERBOT]: 300 }, ...RAUS(o) } } }] },
-    { wenn: { heute: { [ERTAPPT]: 2 } }, sagt: `Schon wieder. ${o.sagt}`, wahl: [...ausrede(0.15), bier, rennen, gehen(vermerk)] },
-    { sagt: o.sagt, wahl: [...ausrede(0), bier, rennen, gehen({ ruf: { personal: -1 } })] }] };
+    { wenn: { heute: { [ERTAPPT]: 2 } }, sagt: `Schon wieder. ${o.sagt}`, wahl: [...ausrede(0.15), einer, bier, rennen, gehen(vermerk)] },
+    { sagt: o.sagt, wahl: [...ausrede(0), einer, bier, rennen, gehen({ ruf: { personal: -1 } })] }] };
 }
 const wachen = ECKEN.map(o => ({ id: E(`wache-${o.kurz}`), tags: [...(o.wache || [WACHT]), 'security', ...(o.kurz === 'wirtschaftshof' || o.kurz === 'theater' ? [] : ['putzkolonne'])], orte: [].concat(o.ort), r: 6, frist: 1.5, pause: 25, abfuehren: true, ruft: o.ruft, name: 'Personal',
   // Alarm und Stromausfall: dann passt keiner auf

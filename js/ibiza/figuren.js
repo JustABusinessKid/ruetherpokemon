@@ -596,7 +596,7 @@ export function nahe(W, L, karte, x, y, tags, r, mitSicht = false, wacht = false
 // Hinter dem Rücken: Wer mit einem redet (lokal.zu), sieht nur ihn und was gleich neben ihm ist; wer geht, sieht nach vorn. Alle anderen schauen sich um.
 export function imBlick(fig, p, x, y) {
   const z = fig.lokal?.zu, vx = z ? z.x - p.x : p.geht ? p.dx : 0, vy = z ? z.y - p.y : p.geht ? p.dy : 0, dx = x - p.x, dy = y - p.y, v = Math.hypot(vx, vy), d = Math.hypot(dx, dy);
-  return !v || (dx * vx + dy * vy >= d * v * (z ? 0.5 : 0) && (!z || d <= v + 1));
+  return z ? d <= v + 1 && dx * vx + dy * vy >= d * v * 0.5 : !v || dx * vx + dy * vy >= 0;
 }
 export const figur = (W, id) => W.figs.find(f => f.id === id || f.def.id === id) || null;
 

@@ -195,6 +195,10 @@ export function createWelt(env0) {
     const fig = W && F.figur(W, f?.id), i = v?.st.units.findIndex(u => u.id === haelt) ?? -1;
     if (!fig || !ich.ids.includes(i)) return;
     geholt = geholt.filter(x => x.fig !== fig);
+    for (const R of wachenListe()) wachPause.set(R.id, Math.max(wachPause.get(R.id) || 0, echt + 6000)); // eben standen alle noch davor: Zeit, hinter den Rücken zu gehen
+    const u = v.st.units[i], p = F.stand(W, fig, L), neben = p && Math.hypot(u.x - p.x, u.y - p.y) < 0.9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([x, y]) => G().frei(Math.floor(p.x + x), Math.floor(p.y + y)));
+    if (neben) { u.x = p.x + neben[0]; u.y = p.y + neben[1]; } // nebeneinander, sonst verdeckt sein Gesicht die Figur
+    u.path = []; u.goal = null; u.intent = null;
     const los = () => { starteAkt(aktivitaet); if (akt?.id !== aktivitaet) return F.lasse(W, fig, L); F.halte(W, fig, L, fuehrer()); akt.fig = fig; akt.merke = fig.def.id; };
     if (ich.ids.length < 2) return los();
     const M = Object.assign(frisch([i]), { orte: new Set(orte), ortName });
@@ -559,7 +563,7 @@ export function createWelt(env0) {
       K.wirke({ zaehle: ['erwischt', `wache:${R.id}`] }, k); K.wirke(Fo.wirkung, k); K.wirke(Fo.abgefuehrt, k);
       for (const q of wir()) Rez.setze(k, q.id, wo);
       blase(fig, text(R.ruft, k) || 'Halt!'); brichAb(); fertig(k);
-      return sag(`Aufgefallen (${ORTE[wo].name}). Sitzt jetzt an der Rezeption, Gesicht antippen.`, 4800);
+      return sag(`Aufgefallen (${ORTE[wo].name}). Jetzt an der Rezeption: Gesicht antippen.`, 4800);
     }
     F.hole(W, fig, L, u.x - 1.3, u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
     blase(fig, text(R.ruft, k) || 'Halt!'); ziel = null; if (reise) reiseAus(); setzeGruppe(u.x, u.y);
@@ -1407,7 +1411,7 @@ export function createWelt(env0) {
     const l = sortiert(s), n = Wege.naechster(kx()), z = s.flags['ziel-ort'], neu = hudNeu; hudNeu = [];
     const los = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
     const leute = (v?.st.units.length > 1 ? v.st.units : []).map(u => { const T = stand(u), vorn = ich.ids.includes(u.i); // je Gesicht: gesteuert? wartet etwas auf ihn? wie weit ist er?
-      return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round(aktStand(T.akt) * 10) * 10 : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
+      return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: WETTER_NAME(L), ort: ortName,
       zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '' };
   }
