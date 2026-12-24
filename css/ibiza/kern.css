@@ -166,6 +166,11 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }
 .iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
 .iw-leute .iw-alle { height: 34px; font-size: 12px; }
+/* Eigenleben: unten links das Ding, mit dem er gerade beschäftigt ist; zwei Balken = er bleibt, wo er ist */
+.iw-leute u { position: absolute; left: -7px; bottom: -4px; width: 20px; height: 20px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
+.iw-leute u img { width: 16px; height: 16px; margin: 0; border: 0; filter: none !important; }
+.iw-leute u:empty::before { content: ''; position: absolute; left: 4px; top: 3px; width: 3px; height: 10px; background: var(--ink); box-shadow: 5px 0 var(--ink); }
+.iw-leute .iw-bleib { height: 38px; font-size: 11px; line-height: 13px; }
 @media (prefers-reduced-motion: reduce) { .iw-leute b.ruf { animation: none; } }
 /* flache Bildschirme (Querformat): nebeneinander links der Zoom-Knöpfe, sonst lägen sie unter dem Blatt; mit den Test-Knöpfen darunter */
 @media (max-height: 480px) { .iw-leute { flex-direction: row; top: 8px; right: 62px; } .iw-leute .iw-alle { height: 44px; } }
