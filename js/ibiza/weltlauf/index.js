@@ -11,19 +11,20 @@ import pannen from './pannen.js';
 import flut, { FUNDE } from './flut.js';
 import { mitDanach } from './danach.js';
 import * as ausfall from './ausfall.js';
+import ladenschluss, * as schluss from './schluss.js';
 
-const T = vereine(rhythmus, themen, feste, pannen, flut), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
+const T = vereine(rhythmus, themen, feste, pannen, flut, ladenschluss), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
 export { ENDE, PULS, WETTERLAGE, POST };
 
 // ---------- eigener Teil im Spielstand (k.s.pakete.weltlauf) ----------
 // tage: der wievielte erlebte Urlaubstag · tag: Tagesnummer der Welt dazu · heute, gestern: was lief, während die Gruppe da war · jetzt: was gerade
-// läuft (fällt etwas weg, ist es zu Ende) · wx: Wetter der letzten Minute · wo: Minuten je Ort in dieser Phase · n: Zähler zu Beginn der Phase
+// läuft (fällt etwas weg, ist es zu Ende) · zu: Ladenschluss, solange wir in dem Haus stehen (schluss.js) · wx: Wetter der letzten Minute · wo: Minuten je Ort in dieser Phase · n: Zähler zu Beginn der Phase
 const zahl = (v, d = 0) => (Number.isFinite(+v) && v !== null && typeof v !== 'object' ? +v : d);
 const ids = v => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.length <= 48).slice(0, 40);
 const zahlen = v => Object.fromEntries(Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {}).filter(([key, x]) => key.length <= 64 && typeof x === 'number' && Number.isFinite(x)).slice(0, 100));
 export function clean(raw) {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  return { tage: Math.max(1, Math.min(1e6, Math.floor(zahl(r.tage, 1)))), tag: Math.floor(zahl(r.tag, -1)), heute: ids(r.heute), gestern: ids(r.gestern), jetzt: ids(r.jetzt), wx: typeof r.wx === 'string' ? r.wx.slice(0, 12) : '', wo: zahlen(r.wo), n: zahlen(r.n) };
+  return { tage: Math.max(1, Math.min(1e6, Math.floor(zahl(r.tage, 1)))), tag: Math.floor(zahl(r.tag, -1)), heute: ids(r.heute), gestern: ids(r.gestern), jetzt: ids(r.jetzt), wx: typeof r.wx === 'string' ? r.wx.slice(0, 12) : '', wo: zahlen(r.wo), n: zahlen(r.n), zu: schluss.clean(r.zu) };
 }
 export const wetterWort = w => (w.flut ? 'flut' : w.regen ? 'regen' : w.nachflut ? 'nachflut' : w.aufzug ? 'aufzug' : 'klar');
 const wort = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? x[Math.floor(k.rng() * x.length)] : x || ''; };
@@ -46,6 +47,7 @@ function minute(k) {
   const ort = [...k.orte].sort((a, b) => flaeche(a) - flaeche(b))[0];
   if (ort) p.wo[ort] = (p.wo[ort] || 0) + 1;
   for (const P of PULS) if (gilt(P.wenn, k)) { k.f = { id: 'puls' }; wirke({ ...P.wirkung, ...(P.effekt && { effekt: P.effekt }) }, k); }
+  schluss.minute(k);
 }
 function phase(k, { alt }) { // die Phase, die gerade zu Ende ging, in einem Satz
   const p = teil(k);
@@ -81,7 +83,7 @@ export default {
   id: 'weltlauf',
   figuren: daten.figuren.map(mitDanach),
   punkte: [...daten.punkte, ...postPunkte, ...ausfall.punkte],
-  anhang: ausfall.anhang,
+  anhang: [...ausfall.anhang, ...schluss.anhang],
   nacht: [{ wirkung: bilanz }, ...daten.nacht],
   // Treibgut gehört ins Fundalbum von entdecken. Solange es das nicht gibt (Paket noch leer), bleibt der Fund ein Ding in der Tasche.
   get sammlungen() { return REG.sammlungen.has('entdecken-fund') ? { ...SAMMLUNGEN, 'entdecken-fund': { eintraege: FUNDE } } : SAMMLUNGEN; },

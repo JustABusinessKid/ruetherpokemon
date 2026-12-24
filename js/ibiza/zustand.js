@@ -162,6 +162,8 @@ const T = {
   'weltlauf-sternennacht': 'Sternschnuppen. Draußen bleiben, am Strand sieht man am meisten.',
   'weltlauf-dunkel': 'Stromausfall. Es dauert alles länger. Draußen ist es heller, und irgendwo gibt es einen Hebel.',
   'weltlauf-notlicht': 'Der Notstrom läuft. Ihr habt den Hebel gefunden.',
+  'weltlauf-feierabend': 'Hier ist gleich Schluss. Zahlen, helfen, um Aufschub bitten oder gehen.',
+  'weltlauf-nachtsimhaus': 'Es ist zu, und ihr seid noch drin. Alle 20 Minuten geht die Nachtwache durch.',
   'weltlauf-gestochen': 'Wespenstich. Jörgs Reiseapotheke hilft, oder jemand mit einer halben Zwiebel. Sonst Zeit.',
   'weltlauf-sandig': 'Sandsturm, ihr seht kaum etwas. Sonnenbrille auf oder rein ins Haus.',
   'weltlauf-durchblick': 'Sandsturm, aber ihr tragt eine Sonnenbrille. Als Einzige seht ihr noch was.',
@@ -212,7 +214,7 @@ export const erklaert = id => {
 export const hatText = id => !!T[id];
 
 // Rang: Was das Spiel gerade am stärksten verändert, steht vorn. Tageszeit und Dauerhaftes treten zurück.
-const NEBENBEI = /^weltlauf-(morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-getoent$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
+const NEBENBEI = /^weltlauf-(feierabend|nachtsimhaus|morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-getoent$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
 export function rang(id) {
   const Z = REG.zustaende.get(id) || {}, S = Z.sicht || {};
   return (Z.art === 'schlecht' ? 10 : Z.art === 'gut' ? 3 : 2) + (S.schwank || S.unscharf || Z.tipp ? 5 : 0) + (Z.tempo && Z.tempo < 0.85 ? 3 : 0) + (['hungrig', 'nass', 'sonnenbrand', 'verkatert'].includes(id) ? 4 : 0) - (NEBENBEI.test(id) ? 9 : 0);

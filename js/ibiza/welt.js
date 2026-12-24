@@ -202,7 +202,7 @@ export function createWelt(env0) {
     return (gastR = Leute.regel(L, { sprung, offen: (ort, d) => K.offen(ort, { ...k, l: { ...L, min: Math.max(K.TAG0, Math.min(L.min + d, K.TAG1 - 0.1)) } }), trocken: nassBis < 0 ? null : (L.ms - nassBis) / 1000, innenNass,
       besetzt: { has: p => { const [x, y] = p.split(','); return meine.has(p) || trupps.some(T => (T === ich ? pose : T.pose)?.pl.some(q => q.x === +x && q.y === +y)) || !!(W && F.besetztBei(W, L, hier, [x, y])); } } }));
   }
-  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), ...(v && trupps.length > 1 && { wo }), gerade: () => trupps.map(T => (T === ich ? { akt, warte, blatt, schub } : T)) /* was jeder Trupp tut (weltlauf/schluss.js) */, env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
+  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), ...(v && trupps.length > 1 && { wo }), gerade: () => trupps.map(T => (T === ich ? { akt, warte, blatt, schub } : T)) /* was jeder Trupp tut (weltlauf/schluss.js) */, stehen: () => (v?.st.units || []).map(u => [u.x, u.y]), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
     nahe: (tags, r) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r)?.def || null : null; },
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
@@ -215,7 +215,8 @@ export function createWelt(env0) {
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
-    if (t.length || z.length) (reihum ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length ? 3600 : 2600);
+    const rueber = v && auf.some(a => a.was === 'versetze' && (stelle(a.v?.zu ?? a.v)?.karte ?? karteId) !== karteId); // die Karte wechselt gleich: Der Satz dazu steht drüben, hier wäre er sofort weg
+    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber ? 3600 : 2600);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
     if (!nurMeld) ui?.hud(hud());
     return k;
@@ -305,6 +306,7 @@ export function createWelt(env0) {
     if (hinten && !hier) { ich.tuer = () => { if (alleMit(() => versetze(z))) versetze(z); }; sag('wartet auf euch.', 3000); return true; } // auf eine andere Karte geht es nur zusammen: sobald man zu ihm wechselt
     if (fuerAlle && hier && z.aus && trupps.length > 1) { fuerAlle = false; for (const T of [...trupps]) mit(T, () => { if (orte.has(z.aus)) versetze(z); }); fuerAlle = true; return true; } // hinaus muss nur, wer drinsteht
     if (v && !hier && !fuerAlle && !alleMit(() => versetze(z))) return true; // Aufzug, Shuttle: erst fragen, wenn einer noch etwas vorhat
+    if (z.sauber) for (const T of trupps) mit(T, () => { if (akt && (T !== ich || akt.form !== 'weg')) aktEnde(); }); // Ladenschluss: Was jeder tat, endet ohne Strafe
     if (trupps.length > 1 && (!hier || fuerAlle)) vereine({ her: true });
     aussteigen(true); loesePose(); pose = null; ziel = null;
     // >>> ibiza:missionen  Warum: Die Wirkung einer Mission (versetze: Viktor steht nach der Hose am Il Palazzo) läuft, wenn keine Welt im Bild ist
@@ -682,6 +684,7 @@ export function createWelt(env0) {
     fertig(k);
     if (blatt !== b) { if (r.sagt && (reise || warten)) sag(r.sagt, 3600); return; } // die Wirkung hat woandershin geführt (versetzt, schläft, unterwegs)
     if (!r.ok) return sag(r.sagt || 'Geht gerade nicht.');
+    if (landung && r.sagt && !r.weiter && env.ui) { zeige(null); return durchsage(r.sagt, 4200); } // es geht auf eine andere Karte: Das Blatt wäre gleich weg, die Antwort steht drüben
     const t = [r.sagt, r.weiter?.sagt].filter(Boolean).join(' ');
     if (!t && !r.weiter) { zu(); return r.tun && tun(r.tun, b.knoten.quelle); }
     blatt = { ...b, text: t, knoten: r.weiter || b.knoten, wahl: ordne(r.weiter?.wahl || []), dann: r.tun || null }; ui?.blatt(blatt);
@@ -1024,7 +1027,7 @@ export function createWelt(env0) {
     fuerAlle = true; fertig(kA, { nurMeld: true, reihum: true }); fuerAlle = false;
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
-    if (ansagenL.length && v && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
+    if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);

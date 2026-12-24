@@ -112,7 +112,7 @@ export const SCHALTER = [
     { text: 'Ich hole sie selbst', sagt: 'Das habe ich nicht gehört. Und die Tür habe ich auch nicht gesehen.', wirkung: { laune: 2 } }] },
 
   { id: 'klage', nur: true, sagt: 'Das Beschwerdeformular. Bitte ankreuzen. Mit Beleg geht es schneller.', wahl: [
-    { text: 'Hildegard vorlassen', wenn: { team: 'hildegard', einmal: 'zimmer-kl-hildegard' }, chance: { basis: 0.75, zustand: { 'zimmer-querulant': -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-kl-hildegard', zaehle: 'zimmer-klage' },
+    { text: 'Hildegard vorlassen', wenn: { team: 'hildegard', einmal: 'zimmer-kl-hildegard' }, chance: { kunst: 'mitleid', basis: 0.55, zustand: { 'zimmer-querulant': -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-kl-hildegard', zaehle: 'zimmer-klage' },
       gut: { sagt: 'Hildegard sagt drei Sätze. Der Mann hinter dem Tresen steht jetzt gerade.', wirkung: { ruf: { familie: 1 }, tagebuch: 'Hildegard hat sich beschwert. Das Haus hat sich entschuldigt.' }, weiter: 'sorry' },
       schlecht: { sagt: 'Hildegard sagt drei Sätze. Die Rezeption holt den Direktor. Der Direktor holt Hildegard einen Stuhl. Mehr gibt es nicht.', wirkung: { ruf: { personal: -1 } } } },
     ...KLAGEN.flatMap(klage), zurueck('Doch nichts')] },

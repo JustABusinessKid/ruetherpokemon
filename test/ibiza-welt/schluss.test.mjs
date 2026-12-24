@@ -1,0 +1,90 @@
+// Ibiza-Welt: jemanden dazurufen, wer redet (redner.js) und Ladenschluss (weltlauf/schluss.js)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as K from '../../js/ibiza/index.js';
+import { HAUS, TRESEN_ZU, rest } from '../../js/ibiza/weltlauf/schluss.js';
+import { stelle } from '../../js/ibiza/uhr.js';
+import { testWelt, ohneZufall, kleide } from './hilfe.mjs';
+
+ohneZufall();
+const { REG, ORTE } = K, AUS = ['personal', 'personal.lager', 'dach-lobby', 'lieferhof']; // eigene Regeln (entdecken/ecken.js)
+function spiel(karte, x, y, zeit, { n = 1, ...opt } = {}) {
+  stelle({ versatz: 0 });
+  const T = testWelt({ rng: () => 0.9, team: ['christian', 'ramona', 'viktor'], ...opt });
+  T.v = T.view(karte, x, y, n); T.welt.stelle({ zeit, tag: 'di' });
+  T.u = i => T.v.st.units[i]; T.zu = () => T.welt.stand.pakete.weltlauf.zu;
+  T.sek = s => { for (let i = 0; i < s * 10; i++) { T.e.t += 100; T.welt.takt(100); } };
+  T.bis = (zeit, max = 90) => { const um = K.minuten(zeit); for (let i = 0; i < max * 25 && T.welt.lage.min < um; i++) { T.e.t += 200; T.welt.takt(200); } };
+  T.sagte = re => T.e.gesagt.some(t => re.test(t));
+  T.punkt = id => { const P = REG.punkte.get(id); T.welt.tun({ rede: P.rede }, P); return T.welt.blatt; };
+  T.nimm = re => { const i = T.welt.blatt.wahl.findIndex(o => re.test(o.text)); assert.ok(i >= 0, `Knopf ${re} fehlt: ${T.welt.blatt.wahl.map(o => o.text).join(' | ')}`); T.welt.waehle(i); };
+  return T;
+}
+
+test('Rufen: Wer für eine Option fehlt, steht blass da; ein Tipp holt ihn, und dann geht sie', () => {
+  const T = spiel('shop', 8, 9, '15:00', { n: 3 });
+  T.welt.waehleWer(0); T.u(0).x = 5.5; T.u(0).y = 6.5; T.welt.takt(16);
+  const V = REG.figuren.get('zimmer-verkauf'); T.welt.tun({ rede: V.rede }, V);
+  const blass = () => T.welt.blatt.wahl.filter(o => o.ruf);
+  assert.equal(blass().length, 1); assert.equal(blass()[0].ruf, 'ramona'); assert.match(blass()[0].klein, /\d+ m/);
+  T.welt.waehle(T.welt.blatt.wahl.findIndex(o => o.ruf)); T.sek(10);
+  assert.ok(T.welt.ich.ids.includes(1), 'Ramona steht beim Trupp'); assert.ok(!T.welt.ich.ids.includes(2), 'Viktor bleibt, wo er ist');
+  assert.equal(blass().length, 0); assert.ok(T.welt.blatt.wahl.some(o => /Ramona/.test(o.text) && !o.aus));
+  const allein = spiel('shop', 5.5, 6.5, '15:00', { team: ['christian', 'viktor'] }); allein.welt.tun({ rede: V.rede }, V);
+  assert.ok(!allein.welt.blatt.wahl.some(o => o.ruf || /Ramona/.test(o.text)), 'wer nicht mit ist, bleibt unsichtbar');
+});
+
+test('Redner: Der Würfel hängt daran, wer redet; man liest vorher und nachher warum, und die Figur fragt nach ihm', () => {
+  const c = { kunst: 'handeln', basis: 0.4 }, p = team => K.chance(c, spiel('shop', 5.5, 6.5, '15:00', { team }).welt.kontext());
+  assert.ok(p(['ramona']) > p(['viktor']) + 0.1 && p(['viktor']) > p(['christian']));
+  assert.equal(p(['christian', 'ramona']), p(['ramona']), 'es redet, wer es am besten kann');
+  const T = spiel('shop', 5.5, 6.5, '15:00', { rng: () => 0.01 }), V = { ...REG.figuren.get('zimmer-verkauf'), rede: [{ sagt: 'Ja bitte?', wahl: [{ text: 'Handeln', chance: c, gut: { sagt: 'Gut.' }, schlecht: { sagt: 'Nein.' } }] }] };
+  T.welt.tun({ rede: V.rede }, V);
+  assert.match(T.welt.blatt.wahl[0].klein, /Ramona handelt gut/);
+  T.welt.waehle(0); assert.match(JSON.stringify([T.welt.blatt, T.e.gesagt.slice(-2)]), /Augenbraue/);
+  assert.equal(T.welt.stand.merk['zimmer-verkauf'].redner, 'ramona');
+  T.bis('16:10'); T.welt.tun({ rede: V.rede }, V); assert.match(T.welt.blatt.text, /Ramona/);
+});
+
+test('Ladenschluss: Jedes Haus und jeder Tresen, der schließt, sagt Bescheid; Zimmer und Lobbys nie', () => {
+  for (const [id, O] of Object.entries(ORTE)) if (O.offen && O.map === id && !AUS.includes(id)) assert.ok(HAUS[id], `${id} schließt, ohne dass jemand etwas sagt`);
+  for (const [H, h] of Object.entries(HAUS)) { assert.equal(ORTE[H].map, H); assert.ok(!h.wer || REG.figuren.has(h.wer), h.wer); for (const t of h.an) assert.ok(t.length <= 60, t); }
+  for (const [o, [wer, t]] of Object.entries(TRESEN_ZU)) assert.ok(ORTE[o] && REG.figuren.has(wer) && t.length <= 60, o);
+  assert.ok(!HAUS['zimmer-west'] && !HAUS['lobby-palace'] && !HAUS.savina);
+  const k = spiel('nassau', 10.5, 12.5, '00:20').welt.kontext();
+  assert.equal(rest('nassau', k), 9, 'vor dem Tageswechsel um halb eins ist man draußen');
+});
+
+test('Ladenschluss im Spa: 20:45 und 20:55 Bescheid, um 21:00 in Straßensachen vor der Tür, ohne Strafe für das, was man tat', () => {
+  const T = spiel('spa', 20.5, 25.5, '20:44'), s = T.welt.stand, P = s.pakete.zimmer;
+
+  (P.spind.christian ||= {}).beine = 'zimmer-hose'; K.gib(s, 'zimmer-hose');
+  T.bis('20:46'); assert.ok(T.sagte(/schließt um 21:00/)); T.bis('20:56'); assert.ok(T.sagte(/Letzter Aufruf/));
+  assert.ok(K.aktivVon(s).includes('weltlauf-feierabend')); assert.equal(T.e.versetzt.length, 0);
+  T.bis('21:01');
+  assert.deepEqual(T.e.versetzt[0], { karte: 'out', x: 118, y: 42 }); assert.ok(T.sagte(/Tür auf/));
+  assert.equal(Object.keys(P.spind).length, 0); assert.equal(K.als(s, 'christian', () => s.an.beine), 'zimmer-hose');
+  assert.equal(s.merk['zimmer-empfang'].schluss, 1);
+});
+
+test('Aufschub: helfen, bitten und fertig essen; danach geht es trotzdem hinaus', () => {
+  const T = spiel('la-sal', 15.5, 25.5, '21:20', { rng: () => 0.01 }), O = K.mitAnhang(REG.figuren.get('gastro-ober')); T.bis('21:21');
+  T.welt.tun({ rede: O.rede }, O); T.nimm(/Stühle hochstellen/); T.sek(3); assert.equal(T.zu().hilfe, 1);
+  T.welt.zu(); T.welt.tun({ rede: O.rede }, O); T.nimm(/zehn Minuten/); T.welt.zu();
+  T.bis('21:38'); assert.equal(T.e.versetzt.length, 0, 'zehn Minuten Aufschub gelten');
+  T.bis('21:42'); assert.equal(T.e.versetzt.length, 1); assert.ok(!T.welt.stand.merk['gastro-ober']?.schluss, 'wer hilft, wird nicht gemerkt');
+  const E = spiel('la-sal', 15.5, 25.5, '21:28'); kleide(E, 'zimmer-hose'); E.welt.stand.pakete.gastro.teller = ['gastro-salat']; E.welt.tun({ aktivitaet: 'gastro-essen-la-sal' });
+  assert.ok(E.welt.akt); let drin = 0; for (let i = 0; i < 4000 && !E.e.versetzt.length; i++) { E.e.t += 200; E.welt.takt(200); if (E.welt.akt && E.welt.lage.min >= 1291) drin++; }
+  assert.ok(drin && E.sagte(/aufgegessen/), 'bezahltes Essen wird aufgegessen'); assert.ok(!E.welt.akt && E.welt.lage.min > 1291 && E.e.versetzt.length === 1);
+});
+
+test('Verstecken: Wer rechtzeitig hockt, bleibt allein im Haus; die Nachtwache findet, wer herumsteht', () => {
+  const start = rng => { const T = spiel('kids', 11.5, 6.5, '19:05', { rng }); T.bis('19:06'); T.punkt('weltlauf-versteck-kids'); T.nimm(/bleiben, bis alle weg/); T.welt.zu(); T.bis('19:20'); return T; };
+  const T = start(() => 0.5); assert.equal(T.e.versetzt.length, 0); assert.ok(T.zu().versteckt && T.zu().seit);
+  T.bis('19:33'); assert.ok(T.sagte(/Schritte/)); T.bis('19:37'); assert.ok(T.sagte(/wandert vorbei/)); assert.equal(T.e.versetzt.length, 0);
+  T.punkt('weltlauf-versteck-kids'); T.nimm(/Leise hinaus/); assert.equal(T.e.versetzt.length, 1);
+  const A = start(() => 0.5); A.u(0).x = 20.5; A.u(0).y = 9.5; A.bis('19:36');
+  assert.match(A.welt.blatt?.text || '', /Taschenlampe/); assert.ok(A.welt.blatt.wahl.some(o => /eingeschlafen/.test(o.text) && o.klein));
+  A.nimm(/Wir gehen/); assert.equal(A.e.versetzt.length, 1);
+  assert.deepEqual(REG.pakete.get('weltlauf').clean({ zu: { ort: 'gibtsnicht' } }).zu, null);
+});

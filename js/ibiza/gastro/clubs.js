@@ -99,6 +99,7 @@ const nurKarten = ({ karten, punkte }) => ({ karten, punkte });
 const runde = (club, karte, wirkung) => ({ karte, flag: `gastro-karte-${club}`, wirkung: { flag: { [`gastro-karte-${club}`]: true }, sammle: { 'gastro-hausrunde': `gastro-runde-${club}` }, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 8 }, ton: 'levelup', ...wirkung } });
 // Rechnung verlangen: Gedeck und Service, bar oder mit großer Geste, Diskussion, Spüle
 const zahlen = (club, zusatz = 0) => k => { const n = offen(k, club); wirke({ sats: -inSats(n * (1 + zusatz), k) }, k); delete st(k).zeche[club]; };
+export const begleiche = (club, k) => { const n = CLUBS.includes(club) ? offen(k, club) : 0; if (n) zahlen(club)(k); return n; }; // Ladenschluss (weltlauf/schluss.js): Die Rechnung kommt mit hinaus
 export const rechnungRede = club => [
   { id: 'rechnung', nur: true, sagt: k => { const n = offen(k, club); return `„Gedeck, Service, Musikbeitrag, Meerblick: ${fmt(n)} €.“ ${christian(k) ? `Christian: „${fmt(inSats(n, k))} Sats. Für Blick. Der Blick war vorher da.“` : 'Den Rest hast du schon bezahlt. Dachtest du.'}`; }, wahl: [
     { text: k => `Zahlen (${fmt(offen(k, club))} €, ${fmt(inSats(offen(k, club), k))} Sats)`, wenn: k => k.env.sats.get() >= inSats(offen(k, club), k), zeige: 'immer', sperre: 'Das Konto sagt nein. Die Spüle sagt ja.', wirkung: [{ wirkung: zahlen(club) }, { wirkung: { gib: { 'gastro-beleg': 1 }, zaehle: 'gastro-bezahlt' } }], sagt: 'Der Beleg ist so lang, dass er bis zum Wasser reicht.' },

@@ -80,12 +80,14 @@ export function gruss(k) {
 }
 
 // Höchstens eine blasse Zeile je Blatt: zuerst eine Option, die nur mit einem Abwesenden geht, sonst der, der hier deutlich besser reden würde
-const zeile = (wer, text, k, was = '') => { const w = k.wo(wer); return { text, aus: true, ruf: wer, icon: { gesicht: wer }, klein: w.kommt ? `${rufname(wer)} kommt schon. Noch ${w.m} m.` : `${was}${rufname(wer)} ${w.text}, ${w.m} m. Antippen ruft.` }; };
+const zeile = (wer, text, k, was = '') => { const w = k.wo(wer); return { text, aus: true, ruf: wer, icon: { gesicht: wer }, klein: w.kommt ? `${rufname(wer)} kommt schon.` : `${was}${rufname(wer)} ${w.text}, ${w.m} m. Antippen ruft.` }; };
 export function ruflinie(o, k, text) {
   const l = fehlende(k).filter(p => gilt(o.wenn, { ...k, team: [...k.team, p] })).sort((a, b) => k.wo(a).m - k.wo(b).m);
   return l.length ? zeile(l[0], text(), k) : null;
 }
 export function mitBesserem(e, l, k) { // l: die fertigen Zeilen eines Eintrags
+  let vor = ''; // redet überall derselbe, steht nur in der ersten Zeile, was er kann; darunter nur noch, wie es steht
+  for (const z of l) if (z.klein && !z.ruf) { const s = z.klein.split('. ')[0]; if (s === vor) z.klein = z.klein.slice(s.length + 2); vor = s; }
   if (l.some(z => z.ruf) || !fehlende(k).length) return l;
   for (const [n, z] of l.entries()) {
     const c = !z.aus && e.wahl[z.i].chance, R = redner(c, k), b = R && bester(c, k, fehlende(k));
