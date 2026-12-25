@@ -43,7 +43,8 @@ test('Christian allein gelassen: nach einer Minute zur Theke, der Pegel steigt n
   T.welt.waehleWer(CHR); assert.match(T.e.gesagt.at(-1), /Christian: 1 Bier an der Theke/); assert.equal(T.trupp(CHR).leben, null); assert.equal(T.trupp(CHR).pose, null);
   assert.ok(T.welt.stand.buch.some(b => /Christian/.test(b.text)), 'Tagebuch');
   const kennt = Object.entries(T.welt.stand.merk).filter(([, m]) => m['leben-christian'] > 0).map(([f]) => f); assert.equal(kennt.length, 1, `der Wirt an ${ort} merkt ihn sich`);
-  T.welt.stelle({ tag: 'mi', zeit: '14:30', wetter: 'schoen' }); T.bis(() => T.welt.stand.einmal[`leben-gruss-${kennt[0]}-christian`] === T.welt.lage.tag, 3, 'am nächsten Tag grüßt er ihn');
+  const gruss = `leben-gruss-${kennt[0]}-christian`; T.lauf(3); assert.equal(T.welt.stand.einmal[gruss], undefined, 'wer eben erst da saß, wird nicht begrüßt');
+  const heute = T.welt.lage.tag; T.welt.stelle({ tag: 'fr', zeit: '14:30', wetter: 'schoen' }); assert.notEqual(T.welt.lage.tag, heute); T.bis(() => T.welt.stand.einmal[gruss] === T.welt.lage.tag, 3, 'am nächsten Tag grüßt er ihn');
 });
 test('Hildegard um 18 Uhr beim La Sal stehen lassen: Sie steht an und wartet vorne auf euch', () => {
   const T = spiel({ zeit: '18:20', x: 46, y: 45, nur: { hildegard: 'schlange' } }); allein(T, HIL, CHR);
