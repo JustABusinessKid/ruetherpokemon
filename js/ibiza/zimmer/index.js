@@ -7,8 +7,9 @@ import * as spa from './spa.js';
 import * as tiere from './tiere.js';
 import * as zuhause from './zuhause.js';
 import * as rezeption from './rezeption.js';
+import * as schlaf from './schlaf.js';
 
-const TEILE = [shops, spa, tiere, zuhause, rezeption];
+const TEILE = [shops, spa, tiere, zuhause, rezeption, schlaf];
 const liste = key => TEILE.flatMap(T => T[key] || []), objekt = key => Object.assign({}, ...TEILE.map(T => T[key] || {}));
 
 export default {
@@ -18,6 +19,7 @@ export default {
   dinge: shops.DINGE,
   figuren: liste('figuren'), punkte: liste('punkte'), ereignisse: liste('ereignisse'), wachen: liste('wachen'), umwelt: liste('umwelt'), nacht: liste('nacht'),
   orte: objekt('orte'), karten: objekt('karten'), sammlungen: objekt('sammlungen'), zustaende: objekt('zustaende'), aktivitaeten: objekt('aktivitaeten'),
+  groessen: schlaf.groessen, daten: schlaf.daten,
   schlangen: rezeption.schlangen, fahrzeuge: rezeption.fahrzeuge,
   sprueche: [
     { wenn: { ort: '@zimmer', wetter: 'regen' }, wer: 'viktor', sagt: 'Drinnen trocken, draußen nass. So muss ein Tag sein.' },
@@ -30,5 +32,5 @@ export default {
     { wenn: { ort: 'lobby-palace.rezeption' }, wer: 'hildegard', sagt: 'Rück gerade. Der Mann schaut schon.' },
     { wenn: { ort: 'kind:zimmerfluegel' }, wer: 'micha', sagt: 'Hinter einer dieser Türen steht ein Router. Ich spüre das.' },
   ],
-  on: { ...zuhause.on, minute(k) { zuhause.on.minute(k); rezeption.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
+  on: { ...zuhause.on, tag(k) { zuhause.on.tag(k); schlaf.tag(k); }, ruhe: schlaf.ruhe, minute(k) { zuhause.on.minute(k); rezeption.minute(k); schlaf.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
 };

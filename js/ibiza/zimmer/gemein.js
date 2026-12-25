@@ -8,12 +8,13 @@ const zahlen = (o, ok, max = 99) => Object.fromEntries(Object.entries(plain(o) ?
 const PLAETZE = ['kopf', 'augen', 'oben', 'beine', 'fuss', 'hand'];
 const worte = o => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([k, v]) => PLAETZE.includes(k) && typeof v === 'string' && REG.dinge.has(v)));
 // schrank/safe: Ding → Anzahl · spind/an: je Rüther Kleidungsplatz → Ding · bar: Posten der Minibar → heute entnommen · tag: letzter Urlaubstag
+const NACHT = { bett: 1, strand: 1, liege: 1, halle: 1, durch: 1 }, nachtVon = n => (plain(n) && NACHT[n.art] === 1 && Number.isFinite(+n.tag) ? { tag: Math.floor(+n.tag), art: n.art, von: Math.floor(+n.von) || 1320, ...(n.ruhe != null && { ruhe: Math.max(0, Math.min(60, +n.ruhe || 0)), muede: Math.max(0, Math.min(60, +n.muede || 0)) }) } : null); // die letzte Nacht (schlaf.js)
 const jeWer = o => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([, v]) => plain(v)).slice(0, 14).map(([p, v]) => [p, worte(v)]));
 export function clean(raw) {
   const r = plain(raw) ? raw : {}, ding = k => REG.dinge.has(k);
   return { schrank: zahlen(r.schrank, ding), safe: zahlen(r.safe, ding), spind: { ...(Object.keys(worte(r.spind)).length && { '*': worte(r.spind) }), ...jeWer(r.spind) }, an: jeWer(r.an), // '*': aus der Zeit, als sich die Gruppe einen Spind teilte
     bar: zahlen(r.bar, k => /^zimmer-[a-z0-9-]{1,40}$/.test(k), 9),
-    tag: Number.isFinite(+r.tag) ? Math.floor(+r.tag) : -1 };
+    tag: Number.isFinite(+r.tag) ? Math.floor(+r.tag) : -1, ...(nachtVon(r.nacht) && { nacht: nachtVon(r.nacht) }) };
 }
 export const P = k => (k.s.pakete.zimmer ||= clean());
 // Merker lesen und setzen (ohne Vorsilbe): m(k, 'ordnung') · setze(k, 'ordnung', 80) · setze(k, 'dnd', null) löscht

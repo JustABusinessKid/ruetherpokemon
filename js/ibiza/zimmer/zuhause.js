@@ -8,6 +8,7 @@ import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
 import { DUSCH_REDE, terminTakt } from './spa.js';
 import { programm, wetterbericht, kurs } from './auskunft.js';
+import { bucheNacht } from './schlaf.js';
 
 const B = 'ibiza-welt/zimmer/';
 const WINGS = [2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000];
@@ -43,7 +44,7 @@ function schlaf(k, bis = null) {
   if (!um && pegel >= 60) um = '09:15';
   wirke({ schlafe: { um: um || true, vorher: k => { // gebucht wird erst, wenn alle mitkommen
     if (um === '09:15') setze(k, 'verschlafen', 1);
-    setze(k, 'bett', 1); P(k).tag = k.l.tag;
+    setze(k, 'bett', 1); P(k).tag = k.l.tag; bucheNacht(k, 'bett');
     wirke({ tagebuch: late ? 'Ins Bett. Morgen wird ausgeschlafen.' : um === '09:15' ? 'Ins Bett gefallen. Ohne Weckruf.' : 'Ins eigene Bett.' }, k);
   } } }, k);
 }
@@ -260,6 +261,7 @@ export const punkte = [
     { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: k => schlaf(k) },
     { text: 'Ausschlafen (bis halb acht)', wenn: { zeit: ['20:00', '00:30'] }, wirkung: k => schlaf(k, '07:30'), sagt: 'Kein Wecker. Hildegard steht ohne euch an.' },
     { text: 'Mittagsschlaf', wenn: { zeit: ['11:00', '19:00'] }, tun: { aktivitaet: 'zimmer-nickerchen' } },
+    { text: 'Eine Stunde nachschlafen', wenn: { zeit: ['05:30', '11:00'], zustand: 'zimmer-schlafmangel' }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Schokotaler essen', wenn: { flag: 'zimmer-hupferl' }, wirkung: { laune: 4, satt: 2, flagWeg: 'zimmer-hupferl' }, sagt: 'Zartbitter. Vom Haus.' },
     { text: 'Trinkgeld aufs Kissen legen (100 Sats)', kostet: { sats: 100 }, pleite: 'Dafür reichen die Sats nicht.', wirkung: { flag: { 'zimmer-tip': '+100' } }, sagt: k => `Auf dem Kissen liegen jetzt ${zahl(k, 'tip')} Sats. Die Putzkolonne faltet nach Tarif.` },
     { text: 'Trinkgeld wieder einstecken', wenn: { flag: { 'zimmer-tip': 1 } }, wirkung: k => { wirke({ sats: zahl(k, 'tip') }, k); setze(k, 'tip', null); }, sagt: 'Eingesteckt. Das Kissen schaut dich an.' },
