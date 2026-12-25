@@ -42,8 +42,8 @@ test('Durch die Tür: Wer nah dran war, kommt nach; wer weit weg war, nicht', ()
 });
 test('Im Wasser kommt keiner heran, im Golfwagen fährt die Security hinterher, mit dem Schirm fliegt man über alles', () => {
   const T = los({}, { ort: ['out', 55, 98, 2] }); laufe(T, 1200); const G = T.welt.figuren.N.G.out; let w = null; for (let y = 95; y < 115 && !w; y++) for (let x = 45; x < 70; x++) if (G.wasser(x, y) && G.wasser(x + 1, y)) { w = [x, y]; break; } assert.ok(w);
-  for (const u of T.v.st.units) { u.x = w[0] + 0.5; u.y = w[1] - 1.5; } assert.equal(T.v.ebene.tipp(w[0] + 0.5, w[1] + 0.5), true); assert.equal(S(T).in, 'vf-schwimmen'); assert.ok(T.v.ebene.haltung(T.v.st.units[0]).nass);
-  laufe(T, 40_000); assert.equal(probe.gefasst.length, 0); assert.equal(probe.entkommen.length, 1); T.welt.steigAus(); assert.equal(S(T).in, null); assert.equal(S(T).fzg['vf-schwimmen'], undefined);
+  for (const u of T.v.st.units) { u.x = w[0] + 0.5; u.y = w[1] - 1.5; } assert.equal(T.v.ebene.tipp(w[0] + 0.5, w[1] + 0.5), true); assert.ok(K.REG.fahrzeuge.get(S(T).in)?.schwimmt); /* irgendeins mit schwimmt: das Paket fahrt bringt sein eigenes mit */ assert.ok(T.v.ebene.haltung(T.v.st.units[0]).nass);
+  laufe(T, 40_000); assert.equal(probe.gefasst.length, 0); assert.equal(probe.entkommen.length, 1); T.welt.steigAus(); assert.equal(S(T).in, null); assert.deepEqual(S(T).fzg, {});
   const C = los(); C.welt.tun({ wirkung: { steig: 'vf-caddy' } }); assert.equal(S(C).in, 'vf-caddy'); laufe(C, 3000); assert.ok(probe.gefasst.length || C.welt.jagd);
   const L = los(); L.welt.tun({ wirkung: { steig: 'vf-schirm' } }); assert.ok(L.v.st.walk.has('#')); for (const u of L.v.st.units) { u.x = 100; u.y = 60; } L.welt.tun({ wirkung: { steig: false } }); assert.equal(S(L).in, null); assert.ok(L.welt.figuren.N.G.out.frei(L.v.st.units[0].x, L.v.st.units[0].y));
 });

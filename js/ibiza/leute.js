@@ -43,6 +43,9 @@ export const KARTEN = Object.keys(LEUTE);
 // Regel für die Lage L. offen(ort, minuten) = hat der Ort in so vielen Minuten auf? trocken = Sekunden seit dem letzten Schauer (null = lange her)
 export function regel(L, { offen = () => true, besetzt = null, trocken = null, innenNass = false, sprung = 0 } = {}) {
   const w = L.wetter, E = L.ereignisse, show = Math.max(0, ...E.map(id => SHOW[id] || 0)), nass = w.regen || w.flut, alarm = E.includes('weltlauf-feueralarm'), sperre = E.includes('weltlauf-poolsperrung'), sturm = E.includes('weltlauf-sandsturm'), rot = L.wind?.st > 2, magen = E.includes('weltlauf-magen');
+  // >>> ibiza:fahrt  Warum: Liegt ein Golfwagen im Becken, steigen dort alle aus, in jedem Pool (Ereignis mit leert: '<ort>'; gelesen in kommt und treiben)
+  const leer = new Set(E.map(id => K.REG.ereignisse.get(id)?.leert).filter(Boolean));
+  // <<<
   const auf = new Map(), hat = (ort, d) => { const key = `${ort}|${d}`; let v = auf.get(key); if (v == null) auf.set(key, v = offen(ort, d)); return v; };
   function kommt(q) { // nach Plan, ohne die Frage, ob jemand auf seinem Platz sitzt
     const r = K.rnd(q.seed, 31), k = klasse(q);
@@ -53,6 +56,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
       if (w.aufzug && k === 'wasser' && r < 0.5) return false;                      // es zieht zu: die Vorsichtigen steigen aus
       if ((sturm || rot) && K.rnd(q.seed, 33) < (sturm ? 0.95 : 0.75) * (q.ort?.startsWith('strand') ? 1 : 0.5)) return false;
       if (sperre && q.ort === 'pool-palace' && (k === 'wasser' || r < 0.4)) return false;
+      if (k === 'wasser' && leer.has(q.ort)) return false;
     } else if (alarm || innenNass) return false;
     if (k === 'show') return !w.nachflut && r < Math.max(show, 0.02);
     if (q.ort) {
@@ -65,7 +69,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     if (r >= kurve(KURVE[k], L.min + (K.rnd(q.seed, 35) - 0.5) * 24)) return false;
     return k === 'saal' || !pause(q, L);
   }
-  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * (w.flut ? 0 : da) * (rot ? 0.2 : 1) /* Sturm, rote Flagge */, walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
+  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre || leer.size ? 0.3 : kurve(KURVE.wasser, L.min) * (w.flut ? 0 : da) * (rot ? 0.2 : 1) /* Sturm, rote Flagge */, walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
   return { treiben, sprung, da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
 }
 // Zwischendurch steht jeder mal auf (45 Minuten Raster, je Person versetzt); wer danach kommt, ist jemand anders

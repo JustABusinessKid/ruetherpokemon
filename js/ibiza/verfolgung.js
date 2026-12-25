@@ -49,7 +49,9 @@ export function createVerfolgung(w) {
   }
   // Wer sich versteckt hat und losläuft, ist nicht mehr versteckt
   function decke(us) {
-    const s = w.stand(); if (!s.zust.versteckt) return;
+    // >>> ibiza:fahrt  Warum: Im Wäschewagen (verdeckt: true am Fahrzeug) rollt man, ohne zu laufen: Das Versteck fährt mit
+    const s = w.stand(); if (!s.zust.versteckt || w.verdeckt?.()) return;
+    // <<<
     for (const u of us) if (u.path?.length && K.aktivVon(s, u.id).includes('versteckt')) { const k = w.kx({ fuer: [u.id] }); K.beende(k, 'versteckt'); K.aktive(s, k); w.fertig(k); }
   }
   function takt(dt) {
@@ -113,6 +115,9 @@ export function createVerfolgung(w) {
   function aus(ausser = null) { const W = w.figuren(), L = w.lage(); for (const h of J?.leute || []) if (h.fig !== ausser && h.fig.lokal && W) F.lasse(W, h.fig, L); J = null; hindernisse = []; }
   return {
     wagen: () => w.fahrzeug() === 'land' && w.tempo() > 1.15, start, takt, aus, get laeuft() { return J; }, get hindernisse() { return hindernisse; },
+    // >>> ibiza:fahrt  Warum: Durch Lüftungsschacht oder Wäscheschacht kommt keiner nach, auch wenn er dicht dran war (jagd: false als Wirkung = abgehängt, mit allem, was dazugehört)
+    weg() { if (J) entkommen('Abgehängt.'); },
+    // <<<
     jagt: ids => !!J && J.ids.some(i => ids.includes(i)), dabei: fig => !!J && J.leute.some(h => h.fig === fig),
     // Etwas liegt jetzt im Weg: { at | ort, r: 1.3, sek: 12 (so lange liegt es), halt: 2.5 (so lange braucht jeder Verfolger), ruft: 'Au!', form, farbe }
     hindernis(q, st) { hindernisse.push({ x: st.x, y: st.y, karte: st.karte, r: q.r ?? 1.3, ms: (q.sek ?? 12) * 1000, halt: (q.halt ?? 2.5) * 1000, ruft: q.ruft || 'Au!', form: q.form || 'eimer', farbe: q.farbe || '#9AA0A6', war: new Set() }); },
