@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „liegen“: Handtücher im Wind. Was lose auf einer Liege liegt, nimmt an windigen Tagen irgendwann eine Bö mit, das eigene Handtuch
 // wie das der Engländer. Welche Bö welches Handtuch trifft, steht mit dem Tag fest (geweht in ../wind.js). Vorher warnen die Ansage am Morgen, die Rezeption, die
 // Flagge und die Liege selbst. Schuhe und Tasche halten bei Wind, bei Sturm hält nur Krämers Klammer. Weggewehtes liegt windabwärts an einer der Stellen LAND.
-import { MIN_MS, hat, gib, nimm, wirke, hhmm, gibFrei } from '../kern.js';
+import { MIN_MS, hat, gib, nimm, wirke, hhmm, gibFrei, gilt } from '../kern.js';
 import { windTag, windBericht, geweht } from '../wind.js';
 import { P, sag, flPlus, spots, buch } from './hilfe.js';
 import { LIEGEN_ORTE, aktId, liegeInfo, kostetTuch, eigene, DAUER } from './liegen.js'; // liest umgekehrt beschweren und windText (beides Funktionen, also schon beim Laden da)
@@ -15,19 +15,21 @@ export function lande([x, y], wind, weg = []) { // die freie Stelle, die am ehes
   LAND.forEach(([a, b], i) => { if (weg.some(q => q[0] === i)) return; const dx = a - x, dy = b - y, vor = dx * wind.x + dy * wind.y, w = vor > 0 ? Math.abs(vor - 12) + 1.5 * Math.abs(dx * wind.y - dy * wind.x) : 90 + Math.hypot(dx, dy); if (w < bw) { bw = w; best = i; } });
   return best;
 }
+const WOHIN = ['rechts', 'rechts unten', 'unten', 'links unten', 'links', 'links oben', 'oben', 'rechts oben']; // auf der Karte, für alle ohne Kompass
 const HAELT = { schuhe: 'Deine Schuhe stehen darauf.', tasche: 'Deine Tasche steht darauf.' }, fest = (k, key) => ['schuhe', 'tasche', 'klammer'].includes(P(k).wi.mit[key]);
 export function windText(k, key) { // Zusatz im Gespräch an der eigenen Liege
   const V = windTag(k.l.tag), mit = P(k).wi.mit[key];
-  if (V.ab == null || k.l.min > V.bis || !kostetTuch(key)) return '';
+  if (!heuteWind(k) || !kostetTuch(key)) return '';
   if (mit === 'klammer') return 'Geklammert. Das hält.';
-  return `${HAELT[mit] || (k.l.min < V.ab ? `Es liegt lose, und ab ${hhmm(V.ab)} wird es windig.` : 'Es liegt lose, und es weht.')}${mit in HAELT && V.st > 2 ? ' Für den Sturm heute reicht das nicht.' : ''}`;
+  return `${HAELT[mit] || (k.l.min < V.ab ? `Es liegt lose, und ab ${hhmm(V.ab)} wird es windig.` : 'Es liegt lose, und es weht.')}${mit in HAELT && V.sturm && k.l.min < V.sturm[1] ? ' Für den Sturm heute reicht das nicht.' : ''}`;
 }
-export function beschweren(ort, platz) { // Optionen an der eigenen Liege
-  const key = k => `${ort}:${platz}:${k.f.nr}`, geht = was => k => kostetTuch(key(k)) && !fest(k, key(k)) && !Object.values(P(k).wi.mit).includes(was), setze = was => k => { P(k).wi.mit[key(k)] = was; };
+const heuteWind = k => { const V = windTag(k.l.tag); return V.ab != null && k.l.min <= V.bis; };
+export function beschweren(ort, platz) { // Optionen an der eigenen Liege, solange heute noch Wind ansteht
+  const key = k => `${ort}:${platz}:${k.f.nr}`, geht = was => k => heuteWind(k) && kostetTuch(key(k)) && !fest(k, key(k)) && !Object.values(P(k).wi.mit).includes(was), setze = was => k => { P(k).wi.mit[key(k)] = was; };
   return [
     { text: 'Mit den Schuhen beschweren', wenn: geht('schuhe'), sagt: 'Einer oben, einer unten. Bei Sturm reicht das nicht. Barfuß bist du jetzt auch.', wirkung: setze('schuhe') },
     { text: 'Mit der Tasche beschweren', wenn: geht('tasche'), sagt: 'Die Tasche steht drauf. Bei Sturm reicht das nicht. Und Möwen können Reißverschluss.', wirkung: setze('tasche') },
-    { text: 'Mit Krämers Klammer festmachen', wenn: k => hat(k.s, KLAMMER) > 0 && kostetTuch(key(k)) && P(k).wi.mit[key(k)] !== 'klammer', sagt: 'Klack. Eher fliegt die Liege.', wirkung: k => { nimm(k.s, KLAMMER, 1); P(k).wi.mit[key(k)] = 'klammer'; } },
+    { text: 'Mit Krämers Klammer festmachen', wenn: k => heuteWind(k) && hat(k.s, KLAMMER) > 0 && kostetTuch(key(k)) && P(k).wi.mit[key(k)] !== 'klammer', sagt: 'Klack. Eher fliegt die Liege.', wirkung: k => { nimm(k.s, KLAMMER, 1); P(k).wi.mit[key(k)] = 'klammer'; } },
   ];
 }
 const PROVIANT = ['familie-stulle', 'liegen-broetchen', 'liegen-kuchen', 'liegen-aufschnitt', 'liegen-obst'];
@@ -43,9 +45,9 @@ function fremde(k, ort, V) {
     if (!b) return;
     e[`ab:${a.id}`] = tag; // derselbe Merker wie beim Einstecken: Die Liege ist für heute frei
     if (w.weg.length < 6) w.weg.push([lande(sp, k.l.wind, w.weg), f.id, a.id, a.name || 'Ein Handtuch']); // den Rest hat der Poolboy schon
-    if (min - b.min < 4) { eben++; name = a.name || 'Ein Handtuch'; }
+    if (min - b.min < 4) { eben++; name = a.name || 'Handtuch'; }
   });
-  if (eben) sag(k, `Eine Bö. ${eben > 1 ? `${eben} Handtücher fliegen` : `${name} fliegt`} ${/pool/.test(ort) ? 'über den Pool' : 'davon'}, Richtung ${V.nach}.`);
+  if (eben) sag(k, `Eine Bö. ${eben > 1 ? `${eben} Handtücher fliegen` : `${/^Handtuch/.test(name) ? 'Ein ' : ''}${name} fliegt`} ${/pool/.test(ort) ? 'über den Pool' : 'davon'}, Richtung ${V.nach}.`);
 }
 export function minute(k) {
   const w = P(k).wi, { tag, min, ms } = k.l, V = windTag(tag);
@@ -60,12 +62,12 @@ export function minute(k) {
   if (V.ab == null) return;
   for (const [key, bis] of meine) {
     if (!kostetTuch(key) || P(k).jetzt === key) continue; // wer darauf liegt, beschwert selbst
-    if (!w.mit[key] && min >= V.ab && min < V.bis) { w.mit[key] = 'lose'; sag(k, `Der Wind frischt auf, die Flagge ist ${k.l.wind.st > 2 ? 'rot' : 'gelb'}. Dein Handtuch ${liegeInfo(key).wo} liegt lose.`); }
+    if (!w.mit[key] && min >= V.ab && min < V.bis) { w.mit[key] = 'lose'; sag(k, `${min - V.ab < 30 ? 'Der Wind frischt auf' : 'Es weht'}, die Flagge ist ${k.l.wind.st > 2 || k.l.wetter.regen || k.l.wetter.flut ? 'rot' : 'gelb'}. Dein Handtuch ${liegeInfo(key).wo} liegt lose.`); }
     const mit = w.mit[key], b = mit === 'klammer' ? null : geweht(key, tag, Math.max(von, min - (ms - bis) / MIN_MS - DAUER + 15), min, 1, fest(k, key) ? 3 : 2);
-    if (b) wegGeweht(k, key, V);
+    if (b) wegGeweht(k, key);
   }
   const weit = was => Object.keys(w.mit).find(key => w.mit[key] === was && !k.orte.has(key.split(':')[0])), heute = f => k.s.einmal[f] !== tag;
-  if (min >= 750 && min < 960 && k.l.wetter.schoen && weit('schuhe') && heute('liegen-barfuss')) wirke({ einmal: 'liegen-barfuss', laune: -4, sagt: 'Mittags, barfuß, Pflaster. Deine Schuhe beschweren gerade ein Handtuch.' }, k);
+  if (min >= 750 && min < 960 && gilt({ draussen: true, fahrzeug: false, wetter: 'schoen', nicht: { traegt: { platz: 'fuss' } } }, k) && weit('schuhe') && heute('liegen-barfuss')) wirke({ einmal: 'liegen-barfuss', laune: -4, sagt: 'Mittags barfuß. Der Boden ist heiß, und deine Schuhe beschweren ein Handtuch.' }, k);
   const T = weit('tasche');
   if (T && heute('liegen-moewe') && (ms - (P(k).lg[T] ?? ms)) / MIN_MS >= 45) {
     const fund = PROVIANT.find(d => hat(k.s, d));
@@ -73,12 +75,12 @@ export function minute(k) {
   }
   for (const ort of LIEGEN_ORTE) if (k.orte.has(ort)) fremde(k, ort, V);
 }
-function wegGeweht(k, key, V) {
-  const w = P(k).wi, I = liegeInfo(key), sp = spots(I.ort, I.platz)[I.nr], mit = HAELT[w.mit[key]] ? w.mit[key] : null, i = lande(sp, k.l.wind, w.weg);
+function wegGeweht(k, key) {
+  const w = P(k).wi, I = liegeInfo(key), sp = spots(I.ort, I.platz)[I.nr], mit = HAELT[w.mit[key]] ? w.mit[key] : null, i = lande(sp, k.l.wind, w.weg), dx = LAND[i][0] - sp[0], dy = LAND[i][1] - sp[1];
   if (!gibFrei(aktId(I.ort, I.platz), I.nr, k)) return;
   nimm(k.s, 'handtuch', 1); delete P(k).lg[key]; delete w.mit[key];
   w.weg.push([i, '', key, 'Dein Handtuch']);
-  const text = `Eine Bö. Dein Handtuch ${I.wo} ist weg, Richtung ${V.nach}, rund ${Math.max(5, Math.round(Math.hypot(LAND[i][0] - sp[0], LAND[i][1] - sp[1]) / 5) * 5)} Schritte.${mit ? ` ${mit === 'schuhe' ? 'Die Schuhe' : 'Die Tasche'} steh${mit === 'schuhe' ? 'en' : 't'} noch da.` : ''}`;
+  const text = `Eine Bö. Dein Handtuch ${I.wo} ist weg, rund ${Math.max(5, Math.round(Math.hypot(dx, dy) / 5) * 5)} Schritte nach ${WOHIN[Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7]}.${mit ? ` ${mit === 'schuhe' ? 'Die Schuhe' : 'Die Tasche'} steh${mit === 'schuhe' ? 'en' : 't'} noch da.` : ''}`;
   sag(k, text); buch(k, text);
   wirke({ laune: -3, zaehle: 'liegen-weggeweht', effekt: { art: 'ruft', ort: I.ort, platz: I.platz, i: I.nr, text: 'Flapp.' } }, k);
 }
@@ -105,7 +107,7 @@ const stelle = (art, wenn, bild) => LAND.map((at, i) => ({ id: `liegen-weht-${ar
 
 export const weht = {
   punkte: [...stelle('meins', x => !x[1], { bild: 'ibiza-welt/liegen/tuch-meins' }), ...stelle('fremd', x => !!x[1], { bild: 'ibiza-welt/liegen/tuch-spieler' })],
-  ansagen: [{ phase: 'fruehstueck', wenn: k => windTag(k.l.tag).ab != null, text: k => windBericht(k.l.tag) }],
+  ansagen: [{ phase: 'fruehstueck', wenn: k => windTag(k.l.tag).ab != null, text: k => windBericht(k.l) }],
   anhang: [{ figur: EN, nah: [{ wenn: { merk: { gerettet: 1 } }, r: 4, sagt: 'You brought me towel back? You? Have a beer.', wirkung: { gib: { dosenbier: 1 }, merkeBei: { [EN]: { gerettet: 0 } } } }] }],
   sprueche: [
     { wenn: { heute: { 'liegen-weggeweht': 1 } }, wer: 'hildegard', sagt: 'Das Handtuch! Ich hab gesagt, stell was drauf!' },

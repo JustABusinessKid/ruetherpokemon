@@ -2,7 +2,7 @@
 // achtet auf Status, Jörg (gezeichnet) erklärt an der Poolbar, was das Zimmer normalerweise kostet, und ist sehr gern Apotheker. Sie
 // treten zu zweit auf. Zeit haben sie auch hier nicht: Wer sich verabredet, wird über Urlaubstage hinweg verschoben und abgesagt, mit
 // Ausreden aus ihrem Tagesprogramm. Wer dranbleibt und sich ihren Respekt verdient (Ruf „kraemer“), bekommt eine Stunde.
-import { WT, minuten, wirke, schreibe } from '../kern.js';
+import { WT, hat, minuten, wirke, schreibe } from '../kern.js';
 import { plan, figur, bilder, SCHOEN, REGEN, FLUT, NACHFLUT, an, TSCHUESS } from './hilfe.js';
 
 const MA = 'familie-maita', JO = 'familie-joerg';
@@ -198,7 +198,7 @@ const maitaWahl = [
     gut: { sagt: 'Nicht wahr? Man muss nur wissen, wie. Jörg, es hat Geschmack.', wirkung: { ruf: { kraemer: 3 }, laune: 2 } }, schlecht: { sagt: 'Danke. Das sagen viele. Meistens die, die später kommen.', wirkung: { ruf: { kraemer: -1 } } } },
   { text: 'Soll ich auf eure Liegen achten?', wenn: { tut: AM_POOL, einmal: 'familie-liegen-wache' }, sagt: 'Würdest du? Zwanzig Minuten. Wenn ein Engländer kommt: Die Liegen gehören dem Direktor. Das glauben die.', tun: { aktivitaet: 'familie-liegen-wache' } },
   { text: 'Der Herr in der Lobby hat Ferienwohnungen.', wenn: { flag: 'familie-vermittler', nicht: { merk: { moshe: 1 } } }, sagt: 'Wir kaufen nicht in Lobbys. Wir werden angesprochen. Von Direktoren.', wirkung: { merke: { moshe: 1 }, ruf: { kraemer: -1 } } },
-  { text: 'Habt ihr eine Handtuchklammer übrig?', wenn: { einmal: 'familie-klammer', nicht: { hat: 'familie-klammer' } }, wirkung: { einmal: 'familie-klammer' }, chance: { basis: 0.35, traegt: { schick: 0.15 }, ruf: { kraemer: 0.03 }, zustand: { betrunken: -0.2 } },
+  { text: 'Habt ihr eine Handtuchklammer übrig?', wenn: { einmal: 'familie-klammer', nicht: { eins: [{ hat: 'familie-klammer' }, { merk: { klammer: 1 } }] } }, wirkung: { einmal: 'familie-klammer' }, chance: { basis: 0.35, traegt: { schick: 0.15 }, ruf: { kraemer: 0.03 }, zustand: { betrunken: -0.2 } },
     gut: { sagt: 'Eine. Nummer sieben. Geliehen, nicht geschenkt. Jörg, schreib es auf.', wirkung: { gib: { 'familie-klammer': 1 }, merke: { klammer: 1 } } }, schlecht: { sagt: 'Die sind abgezählt. Frag Jörg, der verkauft dir eine. Zum Apothekenpreis.' } },
   { text: 'Hier, Klammer Nummer sieben.', wenn: { hat: 'familie-klammer', merk: { klammer: 1 } }, kostet: { 'familie-klammer': 1 }, sagt: 'Zurück, und nicht verbogen. Jörg, streich sie von der Liste.', wirkung: { merke: { klammer: 0 }, ruf: { kraemer: 3 } } },
   TSCHUESS,
@@ -210,7 +210,7 @@ const maita = figur({
   vorweg: [
     ...treffenVorweg(maitaWahl),
     { wenn: { merk: { tuch: 1 } }, einmal: 'tag', sagt: 'Uns fehlt ein Handtuch. Weiß, mit Klammer. Die Klammer war nummeriert. Du hast nicht zufällig eins zu viel?', wahl: [
-      { text: 'Doch. Hier.', wenn: { hat: 'handtuch' }, kostet: { handtuch: 1 }, sagt: 'Gefunden. Aha. Na dann. Danke fürs Finden.', wirkung: { merke: { tuch: 0 }, ruf: { kraemer: 2 } } },
+      { text: 'Doch. Hier.', wenn: { hat: 'handtuch' }, kostet: { handtuch: 1 }, sagt: 'Gefunden. Aha. Na dann. Danke fürs Finden.', wirkung: [{ merke: { tuch: 0 }, ruf: { kraemer: 2 } }, { wenn: k => hat(k.s, 'familie-klammer') > (k.s.merk[MA]?.klammer ? 1 : 0), wirkung: { nimm: 'familie-klammer' } }] },
       { text: 'Nein.', chance: { basis: 0.4, ruf: { kraemer: 0.02 }, traegt: { schick: 0.15 }, zustand: { betrunken: -0.2 } }, gut: { sagt: 'Dann waren es die Engländer. Jörg, schreib das auf.', wirkung: { merke: { tuch: 0 }, ruf: { englaender: -1 } } },
         schlecht: { sagt: 'Jörg. Es hat unser Handtuch. Ich sehe das an den Ohren.', wirkung: { merke: { tuch: 0 }, ruf: { kraemer: -3 } } } }] },
   ],

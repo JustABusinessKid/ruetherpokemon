@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { windVon, windTag, geweht, setzeWind } from '../../js/ibiza/wind.js';
+import { windVon, windTag, windBericht, geweht, setzeWind } from '../../js/ibiza/wind.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
 import { LAND, lande } from '../../js/ibiza/liegen/weht.js';
 import { clean } from '../../js/ibiza/liegen/index.js';
@@ -28,6 +28,9 @@ test('Der Wind steht mit dem Tag fest, frischt mittags auf, ist an den meisten T
     if (z) { sand++; assert.ok(windVon(t, z.von + 5).st === 3 && V.st === 3 && windVon(t, z.von - 5).st >= 2, `${t}: Sandsturm an einem windigen Tag`); }
   }
   assert.ok(sand > 50 && n[0] > 150 && n[0] + n[1] > 800 && n[2] > 200 && n[3] > 100, n.join());
+  assert.ok(n[3] < 210 && n[2] < 360, `Sommerurlaub: ${n}`); const T = Array.from({ length: 1500 }, (_, t) => windTag(t)).filter(V => V.sturm); assert.ok(T.every(V => V.ab <= V.sturm[0] && V.sturm[1] - V.sturm[0] < 360), 'Sturm dauert ein paar Stunden und kommt nie ohne Vorwarnung');
+  const s = Array.from({ length: 1500 }, (_, t) => t).find(t => windTag(t).sturm && !ereignisZeiten(E, t)[0]), sagt = min => windBericht({ tag: s, min, wetter: { schoen: true } });
+  assert.match(sagt(420), /ab etwa .* gegen 1\d:\d\d Sturm/); assert.match(sagt(870), /noch bis etwa .* gerade Sturm/); assert.doesNotMatch(sagt(1100), /Sturm/); assert.equal(sagt(1300), 'Der Wind hat sich gelegt.');
 });
 test('Flagge: genau eine, nach dem Wind', () => {
   for (const [art, soll] of [[0, 'gruen'], [1, 'gruen'], [2, 'gelb'], [3, 'rot']]) windig(art, 0, () => { const T = testWelt({}); T.view('out', 128, 184); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); const k = T.welt.kontext(); assert.equal(Object.entries({ gruen: GRUEN, gelb: GELB, rot: ROT }).filter(([, w]) => K.gilt(w, k)).map(([f]) => f).join(), soll); });
@@ -63,6 +66,10 @@ test('Fremde Handtücher wehen auch weg, Krämers nie; zurückbringen bringt Ans
     const ruf = S(T).ruf.englaender || 0; T.view('out', LAND[x[0]][0], LAND[x[0]][1] + 1); T.welt.takt(1100); T.welt.punkt(`liegen-weht-fremd-${x[0]}`); waehle(T, /Zurückbringen/);
     assert.ok(S(T).einmal[`ab:${x[2]}`] !== T.welt.lage.tag && S(T).merk[x[1]].gerettet === 1); if (/englaender/.test(x[1])) assert.ok(S(T).ruf.englaender > ruf);
   });
+});
+test('Auf dem Wasser fliegt jedem sein eigener Hut davon, im Golfwagen keinem', () => {
+  const lauf = fzg => { let r; windig(3, 0, () => { const T = testWelt({ team: ['christian', 'viktor'] }); T.view('out', 99, 190); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.vor(1); const s = S(T); s.tasche['zimmer-strohhut'] = 1; K.als(s, 'viktor', () => K.trage(s, 'zimmer-strohhut')); s.in = fzg; const k = T.welt.kontext(), on = K.REG.pakete.get('entdecken').on; for (let i = 0; i < 90; i++) on.minute({ ...k, l: { ...k.l, min: 780 + i } }); r = [s.tasche['zimmer-strohhut'] || 0, K.leibVon(s, 'viktor').an.kopf]; }); return r; };
+  assert.deepEqual(lauf('strand-luftmatratze'), [0, undefined], 'Viktors Hut, obwohl Christian steuert'); assert.deepEqual(lauf('ankunft-caddy'), [1, 'zimmer-strohhut']);
 });
 test('Mittagshitze gibt es bei Wind nicht, die Sonne brennt trotzdem', () => {
   const lauf = art => { let r; windig(art, 0, () => { const T = testWelt({}); T.view('out', 86, 111); T.welt.stelle({ zeit: '13:00', tag: 'mi' }); T.vor(1); const s0 = S(T).werte.sonne; T.vor(30); r = [K.aktivVon(S(T)).includes('weltlauf-mittagshitze'), S(T).werte.sonne - s0]; }); return r; };

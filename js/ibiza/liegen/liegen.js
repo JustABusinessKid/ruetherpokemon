@@ -164,6 +164,7 @@ const trocken = (ort, platz) => k => !k.l.wetter.regen || schirmHaelt(k, `${ort}
 function meine(ort, platz) {
   const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.', wirkung: k => { if (k.l.wetter.regen) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } };
   return [
+    ...beschweren(ort, platz), // nur an windigen Tagen, dann zuoberst: Davor warnt der Text darüber
     lieg('In die Sonne legen', 'liegen-sonnen', { wenn: { wetter: 'schoen', zeit: ['07:00', '20:00'] }, zeige: 'immer', sperre: 'Gerade scheint hier nichts. Liegen kannst du trotzdem.' }),
     lieg(k => (schattig(k, { ort, platz, nr: k.f.nr }) ? 'In den Schatten legen' : 'Schirm aufspannen, in den Schatten'), 'liegen-schatten', { wenn: k => !!schattig(k, { ort, platz, nr: k.f.nr }) || schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`), zeige: 'immer', sperre: 'Hier steht kein Schirm, der hält. Die Liegen mit Schirm sind seit sechs weg.', wirkung: k => { if (!schattig(k, { ort, platz, nr: k.f.nr })) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } }),
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: cremeText, wirkung: cremen, weiter: 'meine', dauert: 3 },
@@ -171,7 +172,6 @@ function meine(ort, platz) {
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
-    ...beschweren(ort, platz),
     // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
     { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (1470 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
   ];

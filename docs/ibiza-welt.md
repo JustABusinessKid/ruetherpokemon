@@ -202,6 +202,168 @@ Nachtregeln als Daten ein.
 einzelnen Spieler: Eine Figur bleibt stehen, solange man mit ihr spricht; sie kommt her, flieht oder stellt einen; die Gruppe steht
 in einer Schlange; man hat einer Figur den Platz oder das Handtuch genommen. Danach geht die Figur von dort zurück in ihren Plan.
 
+## Körper, Haut, Schlaf, Kleidung und Außenanlage
+
+Je Teil: was es ist, die Schnittstellen und die Regeln, an die sich neue Inhalte halten.
+
+**Haut und Schatten (`js/ibiza/strand/haut.js`).** `schattenVon(L, x, y)` liefert 'dach', 'schirm' oder '' für ein Feld der Außenkarte.
+Grundlage ist die Maske `strand/schatten.gen.js` (224×224 Bit, aus art/ibiza/top-3-*.webp, ohne Schirme) plus `schirmOffen`; nach jedem
+Karten-Backen `python tools/ibiza/schatten.py` laufen lassen. Bedingung `schatten: true|false` in `gilt` prüft die Person
+(`k.schatten(wer)`); trägt die laufende Aktivität das Feld `schatten: true|false`, geht das vor (liegen-sonnen false, liegen-schatten true).
+Die Umweltregel der Sonne in basis.js verlangt `schatten: false`. `sonnig(l)`: schönes Wetter, 10 bis 18 Uhr. Größe `strand-braun` (leib,
+`bleibt: true` = kein Rücksetzen beim Tageswechsel); ab 15 `strand-getoent`, ab 45 `strand-gebraeunt` (ersetzt `gebraeunt`). Weitere
+Zustände: `strand-rosa` (Sonne 45 bis 75), `strand-schuppig`, `strand-abdruck`, `strand-fleck`. Creme ist NUR `strand-eingecremt`;
+`liegen-`, `gaeste-` und `zimmer-eingecremt` gibt es nicht mehr, alte Stände übersetzt das Paketfeld `frueher: { alt: neu }` in `cleanStand`
+(die längere Laufzeit gewinnt). Selbst eincremen immer über die Wirkung `cremen` (eine Liste, keine Funktion: So sieht die Tasche, dass sie
+einen Körper trifft) mit Text `cremeText(k)`, After-Sun über die Wirkung `lindere`, Handtuchstreifen über `tuchAbdruck(k)`; Fremde setzen
+nur den Zustand. Creme geht ab, sobald `nass` steigend 75 erreicht. Spielstand: `pakete.strand.haut[wer] = { w Woche, s letzte Sonne, n
+letzte Nässe, c Creme war drauf, b Tag des Brands, wo vergessene Stelle, ab: { augen, kopf, band, tuch, fleck } }`. Zeichnen: `maleHaut(g,
+s, u)` ist eine Zeile in `anFigur`, `hautFarbe(s, wer)` färbt die Beine. Der Erklärsatz eines Zustands darf als `erklaert` am Zustand selbst
+stehen, `hatText` kennt beides.
+
+**Schlaf (js/ibiza/zimmer/schlaf.js).** Müdigkeit ist die Leib-Größe `zimmer-muede` (4 je Stunde). Ihr Morgenwert kommt aus
+`s.pakete.zimmer.nacht = { tag, art, von, ruhe, muede }`, die Erholung in basis.js aus `nacht.ruhe`; ohne Eintrag gelten 40 und 0 wie
+früher. Der Eintrag wird gelöscht, nie auf null gesetzt, sonst ändert ihn das Speichern. Wer die Gruppe woanders schlafen lässt, ruft
+`uebernachte(k, art, { ort, platz }, vorher)` mit art `strand | liege | halle`; Bett und eigene Wege buchen mit `bucheNacht(k, art)` im
+`vorher` des Auftrags `schlafe`. `schlafe: { um, vorher, liegt: { haltung, ort, platz } }`: `liegt` hält die Pose, bis der Morgentext
+gelesen ist. Werte, Texte und Folgen je Ort stehen in der Tabelle `NACHT`. Durchgemacht gilt nur, wenn die Welt ohne Lücke mindestens zwei
+Stunden bis 00:30 lief (örtliche WeakMap, nicht im Spielstand). **Haken `on.ruhe(k, lauf)`**: Der Kern ruft ihn, wenn eine Aktivität der
+Form `dauer` abläuft, und beim Abbruch, falls `lauf.nick` gesetzt ist. Setzt ein Paket `lauf.rest` hoch, läuft die Aktivität weiter.
+`lauf.nick = { wer, ab, min }` heißt: Diese Rüther schlafen; `aktKnopf('ab')` weckt, `aktKnopf('streich')` öffnet die Streiche. Einnicken
+kann man nur bei Aktivitäten im Liegen oder Sitzen mit `wirkt.erholung > 0`. Wer dort mit Absicht schläft, gehört in die Menge `TIEF` (kein
+Einnicken, erholt stärker). Zustände: `zimmer-muede`, `zimmer-schlafmangel`, `zimmer-eingenickt`, `zimmer-vorallen`, `zimmer-zahnpasta`,
+`zimmer-zugedeckt`. Schatten fragt `schattenVon` aus strand/haut.js. `maleSchlaf` zeichnet nur schmale Rechtecke; wo Augen und Mund im Foto
+liegen, steht je Rüther in `AUGEN`. Bei einem neuen Foto muss die Zeile angepasst werden. Viktors Foto zeigt den Rücken, er bekommt ein
+kleines z.
+
+**Für wen? (js/ibiza/kleider.js, ohne DOM).** `nutze(k, id, wer | null | 'alle')` ist der einzige Handgriff für Dinge aus der Tasche und
+gibt den Satz für die Meldung zurück. `welt.benutze(id, wer)` ruft ihn auf, ohne `wer` gilt der Gesteuerte. Ob ein Ding „Für wen?“ zeigt,
+folgt aus den Daten (`amLeib`): `platz`, eine Größe mit `leib: true` oder ein Zustand ohne `gruppe: true` in `benutzen.wirkung`. Wirkungen
+als Funktion gelten weiter für die Gruppe. Essen und Trinken brauchen bei „Alle“ je ein Stück, sonst wird geteilt; Sonne, Nässe und reine
+Zustände (Creme, Handtuch) reichen mit einem Stück für alle. Modelle für die Oberfläche: `anWem(k, id, offen)` und `befinden(k, wer)`;
+`zustandBlatt` in zustand.js ist entfallen. `drang(s, wer, draussen)` liefert den dringendsten eigenen Zustand (Rang ab 13) und steht in
+`hud().leute[].not`; `notBild(id)` zeichnet ihn, ein Eintrag in `BILD` gibt ihm ein eigenes Zeichen, sonst erscheint das Ausrufezeichen.
+Neue Körperzustände, gegen die ein Ding hilft, gehören in `GEGEN`.
+
+**nah-Einträge** gelten für jeden Anwesenden (`gemeint(wenn, k)`). Betrifft es nicht alle, laufen Text und Wirkung für den Betroffenen, und
+die Familie ruft ihn beim Namen. **Wachen** prüfen `wenn` weiter nur für den Gesteuerten; wer „irgendeiner trägt es“ meint, schreibt eine
+Funktion (siehe `wer()` in zimmer/kleider.js).
+
+**Türwege (wege.js auswege)** wirken nur auf `z.wen` und nennen die Namen, wenn es nicht alle sind. **Umziehen für einen:** `nurEiner(wahl,
+davor)` in zimmer/gemein.js gibt `[Option, …Knoten]` zurück; Element 0 kommt in die Auswahl, der Rest hinter den ersten Knoten.
+
+**Folgen der Kleidung (zimmer/kleider.js)** hängen an den Tags `kittel` und `sonnenschutz` sowie an den beiden Bademänteln. Neue Kleidung
+mit passendem Tag macht ohne weiteren Code mit. Merker: `heute.n['zimmer-kittel-gerufen']` (höchstens 2), `heute.n['zimmer-hutlos-<wer>']`,
+`einmal['zimmer-abendrot']`, Flag `zimmer-hut-morgen` (gilt nur für den Folgetag).
+
+**Kleidung, die etwas erlebt (js/ibiza/zimmer/stoff.js).** Zustand je Exemplar in `s.pakete.zimmer.stoff[<Ding> | <Ding>~2 …] = { w: Träger,
+n: Nässe, s: Sand, f: Fleck, ft, fest, d: 'tuch'|'serviette', m: müffelt, b: gebügelt, o: 'leine'|'beet'|'waescherei'|'paket'|'gast', t }`.
+Kein Eintrag heißt sauber und trocken. Es gilt nur für die Plätze oben, beine und fuss und nur für Dinge ohne `stapel` oder mit `stapel: 1`.
+Was ein `o` hat, liegt nicht in der Tasche; Läden zählen es über `istWeg(s, id)` mit. Schlüssel immer über `teil(key)` in ein Ding
+übersetzen, nie direkt mit `REG.dinge.get(key)`. Welches Exemplar jemand trägt, bestimmt `vonWem`: das eigene (`w`), sonst ein sauberes,
+zuletzt ein liegengebliebenes. Exporte: `wort(s, key)`, `wortZu(s, id)` (Tasche), `angezogen(s, wer)` (Befinden), `pflegeZeile(s)`, `PFLEGE`
+(Blatt „Kleidung“, als `rede` an jeden Punkt hängbar), `sauberFrei(s, id)`, `hatFleck(s, id)`, `aufLeine`, `imBeet`, `farbeVon`,
+`fleckAuswege(k, rein)` (von wege.js benutzt), `maleStoff(g, s, wer, t)` (eine Zeile in anFigur). Kern: `serviere` meldet jetzt
+`on.serviert(k, { K, p })` an die Pakete. Die Farbe des Flecks folgt aus Name oder Bild des Postens (Tabelle `FLECK`, der erste Treffer
+gilt). Eine Tür mit Kleiderordnung braucht nur die Zugangsregel `{ wenn: { ohne: 'zimmer-fleck' }, sonst, wer }`, die Auswege kommen von
+selbst. Zustände, die nur den Träger angehen, brauchen `traegt` in ihren Daten (hier `{ traegt: { platz: […] } }`), sonst führt kleider.js
+sie im Befinden unter „Wir alle“.
+
+**Festquatschen und Wachen je Trupp** (entdecken/aufhalten.js, entdecken/rezeption.js, bild/blick.js). Eine Option mit `tun: { aktivitaet,
+haelt: '<rüther>' }` lässt diesen Rüther die Figur aufhalten (welt.js haltAuf): Er wird ein eigener Trupp, die Figur steht (`akt.fig`,
+`fig.lokal.zu`), und `zeilen` an der Aktivität laufen abwechselnd als Blasen (Rüther, Figur). Aktivitäten mit `zeilen` laufen ohne
+Zeitraffer (`sek` = `min` * 5), der Balken am Gesicht läuft ab statt voll; `aufgeflogen` ist die Wirkung, wenn währenddessen jemand erwischt
+wird. Ein neuer Rüther braucht nur einen Eintrag in `ART`. Gedächtnis je Figur in s.merk: `auf-<rüther>`, `auf-sauer`, `auf-flog` = Tag.
+**Blick:** `F.imBlick(fig, p, x, y)`: Wer redet, sieht nur den Redner und was gleich neben ihm ist; wer geht, sieht nach vorn; alle anderen
+sehen rundum. `F.nahe(…, mitSicht, wacht)` und `k.nahe(tags, r, true)` zählen nur, wer die Stelle im Blick hat; wer „merkt das jemand?“
+fragt, gibt `true` mit. **Wachen** prüfen jeden Trupp (welt.js wachSchritt, `wach` je Trupp). `abfuehren: true` an der Wache: Ein nicht
+gesteuerter Trupp kommt an die Rezeption, `folge.abgefuehrt` ist die Wirkung dazu; ohne das Feld wartet das Gespräch an seinem Gesicht.
+Wartet dort schon etwas (Blatt, Tür), prüfen ihn nur noch Wachen mit `abfuehren`. `nebenbei`-Wachen sprechen nur den Gesteuerten an.
+**Rezeption:** `pakete.entdecken.fort = { <rüther>: { tag, bis, wo } }`; welt.js fortNeu macht daraus einen Trupp mit `fort: true`, der
+nicht steuerbar ist, nur in der Lobby zu sehen ist und in `andere()` fehlt (keine Tür und keine Reise fragt nach ihm). „Alle“ holt ihn
+nicht, eine Mission und das Ende der Frist schon.
+
+**Rufen, Redner, Ladenschluss.** `redner.js`: Ein Würfel mit `chance: { kunst: 'handeln'|'bluff'|'mitleid'|'ausdauer'|'technik', basis, … }`
+wird von dem aus `k.team` geworfen, der die beste Aussicht hat (Aufschlag aus `KUNST`, dazu sein eigener Körper über `als`). Das Blatt
+schreibt vorher `klein` (wer redet, wie es steht) und hängt nachher den Grund an die Antwort; eigene Texte wiederholen das nicht. `basis`
+meint einen durchschnittlichen Redner, also keinen eigenen Aufschlag für eine Person einrechnen. Die Figur merkt sich `redner`, `rednerGut`,
+`rednerUm` in `s.merk`. Eine Option mit `wenn: { team: 'x' }` (oder einer Funktion über `k.team`) erscheint von selbst blass, wenn x in
+`k.alle`, aber in einem anderen Trupp ist; höchstens eine je Blatt. `ohneRuf: true` an der Option schaltet das ab. `k.wo(wer)` = `{ m, text,
+kommt }`, gibt es nur bei getrennten Trupps, `null` für den, der an der Rezeption sitzt. `welt.js rufe(wer)` holt ihn, `K.frisch(knoten, k)`
+zeichnet das Blatt ohne Folgen neu.
+`weltlauf/schluss.js`: Neues Haus mit eigener Karte und Öffnungszeit = ein Eintrag in `HAUS` (`wer`, `an` [15, 5 Minuten vorher, je bis 60
+Zeichen], `raus`, `hilf`, `isst`), ein Tresen ohne Hinauswurf = `TRESEN_ZU`; der Test bricht, wenn ein schließendes Haus fehlt. Zustand in
+`pakete.weltlauf.zu`. `k.gerade()` = was jeder Trupp tut, `k.stehen()` = wo alle stehen. `haelt()` entscheidet, was zu Ende laufen darf
+(Vorstellung über `akt.bis`, Aktivität mit „essen“ in der Kennung bis 40 Minuten, `dauer` mit höchstens 10 Minuten Rest). `versetze: {
+sauber: true }` beendet Aktivitäten ohne Abbruchstrafe. Meldungen, die mit einem Kartenwechsel kommen, stehen drüben und vor allen anderen.
+Aktivitäten in Häusern testet man zu einer Zeit, zu der offen ist.
+
+**Eigenleben (`js/ibiza/eigenleben.js`).** Ein Trupp, den man nicht steuert, geht nach 60 s Weltuhr (`RUHE`) seinen Gewohnheiten nach;
+`welt.js` ruft `leben.takt(T, echt)` in `mit(T, …)`, gerechnet wird alle 400 ms, Wege nur beim Losgehen (höchstens drei Suchen je
+Gewohnheit, neuer Versuch nach 20 s). Daten: `GEWOHNHEITEN[<rüther>]` und `FUER_ALLE`, je `G(id, 'zum …', 'ort:art ort:art', { wenn, hin,
+da, heim, je, mal, tag, wirkt, fakt, buch, ding, wen, vor, trocken, zu, akt, ziele, at })`: `wenn` ist eine normale Bedingung und wird am
+eigenen Körper geprüft, `je`/`mal` sind Urlaubsminuten je Portion und Zahl der Portionen, `wirkt` eine Wirkung je Portion oder `(k, E) → {
+wirkung, fakt, heim }`, `vor` geht allem vor (Hunger, Sonne, Müdigkeit, Regen, Schlange), `trocken` hält sechs Felder Abstand zum Wasser und
+nimmt bei Sonne lieber Schatten (`schattenVon`), `zu` holt eine Figur mit diesem Merkmal dazu, `akt` startet eine vorhandene Aktivität. Die
+Reihenfolge wechselt je Tag über `rnd(tag, …)`. Regeln: gleiche Karte, 70 Felder Umkreis, keine Tür, kein Ort und kein Weg über `verboten`;
+Ausgaben höchstens 150 Sats, solche Gewohnheiten nur mit `tag: 1, mal: 1` (Test prüft das); Sprechblasen höchstens 60 Zeichen. Zustand am
+Trupp: `T.leben` (läuft gerade), `T.erlebt` (bis zu drei Ergebnisse fürs Abholen), `T.bleib` („Bleib hier“, `welt.bleibHier()`), nicht im
+Spielstand. Im Spielstand: Zähler `leben-<wer>-<id>` in `heute.n`, Bekanntschaft in `merk[<figur>]['leben-<wer>']`, Gruß einmal am Tag in
+`einmal['leben-gruss-…']`. `leben.heim(T)` läuft beim Übernehmen, bei „Alle“ und beim Mitnehmen durch Türen; `tutWas` meldet für Eigenleben
+nichts, es blockiert also keine Tür. Zeichen am Gesicht: `leben.zeichen(T)` → `l.tut` im HUD (unten links), an der Figur `leben.anFigur(g,
+u, T)`. Trupps mit `fort` (Rezeption) sind ausgenommen.
+
+**Fenster und Fassaden** (`js/ibiza/bild/fassaden.js`, `fenster.gen.js` aus `tools/ibiza/fenster.py`, `js/ibiza/entdecken/fassaden.js`).
+Rund tausend Fenster liegen einzeln vor. Wer wann Licht hat, fernsieht oder Wäsche am Geländer hängen hat, folgt aus Tag, Uhr, Wetter und
+`rnd`, ist also für beide Spieler gleich. Nur im eigenen Spielstand stehen: Licht im eigenen Zimmer (`entdecken-licht`), geweckte Nachbarn
+(`entdecken-wach-<haus>`, `entdecken-wach-um`), geklautes Handtuch (`entdecken-geklaut`), Ruhe in 2107 (`entdecken-2107`).
+Schnittstellen: `licht(f, L, s, da)`, `stand(haus, L, s)` (was man von unten zählt), `kommt(e, tag)` (steht der Engländer an diesem Tag früh
+auf?), `geht(e)` (wann er aufbricht), `imBett`, `tuchAmGelaender`, `bettruhe(L, s)`, `bleibt(fig, L)`.
+Regeln: 24 Fenster in Flügel 2000 und 14 auf White Island gehören den Engländern; die roten Handtücher am Abend sind die, die morgen früh am
+Pool liegen, solange es trocken bleibt und niemand eingreift. Wer liegen bleibt, geht gar nicht erst los: Eine Figur mit `bleibt: (fig, L)
+=> bool` überspringt ihre Planeinträge mit `legt`. Wer Engländer am Auslegen hindern will, setzt vor ihrem Aufbruch `s.einmal[abVon(e)] =
+L.tag`.
+Lärm nach 23 Uhr weckt Fenster; ab acht Zimmern steht in `entdecken-laut-wer`, wer es war, und der Nachtwächter (`weltlauf-ruhestoerung`)
+sucht nur diesen Trupp oder einen, in dem jemand betrunken ist. Am Morgen wartet die Rezeption (`entdecken-gemeldet`): entschuldigen, die
+Engländer beschuldigen oder Obstkorb für 400 Sats; wer nichts tut, zahlt in der nächsten Nacht 250 Sats.
+Alles, was eine Bildschicht in `kronen` zeichnet, endet am Horizont des Himmelsstreifens (`Licht.kante` in `licht.js`, Clip in `welt.js`);
+eine Schicht muss sich darum nicht selbst kümmern.
+
+**Sonnenschirme** (`js/ibiza/bild/schirme.js`, Daten `schirme.gen.js` aus `tools/ibiza/schirme.py`; Spiel `js/ibiza/liegen/schirm.js`). Die
+662 Schirme der Außenkarte sind nicht gebacken, die Ansicht zeichnet sie: Schatten unter den Figuren, Dächer darüber und unter den Kronen
+(`male(g, view, scale, t, 'schatten' | 'dach', lage)`; ohne Weltuhr ist Mittag). Auf geht es morgens als Welle ab 07:15, zu ab 18:15, auf
+Terrassen und an Bars ab 21:30, dazu bei Regen, Flut und Windstufe 3; im Regen bleibt auf, wo jemand darunter ist. Abfragen: `schirmBei(x,
+y)`, `offen(L, q)`, `schirmOffen(L, x, y)`, `unterSchirm(x, y)`; im Paket `liegen` `schatten(k, '<ort>:<platz>:<nr>')`, und `liegeInfo(key,
+k)` mit `k` fragt nach dem offenen Schirm, ohne nach dem vorhandenen. Eigenes steht in `s.pakete.liegen.sr` (`auf | zu | dreh | fort | neu`,
+Schlüssel `s<Nr>`; mit dem Schlüssel der Liege ist es der vom Poolboy, er steht, solange der Eintrag gilt) und `sn` (der Nachbar: genommen
+oder gegeben, Stufe, eigene Liege, seit wann). Regeln: Nach jeder Änderung an `sr` `uebernimm` rufen. Von weitem wird in Stücken zu 256
+Punkten gezeichnet; ein fehlendes Stück entsteht im selben Bild, nie später, sonst flackert es beim Zoomen. Die kleinen Bildchen entstehen
+nach der Ankunft auf Vorrat, höchstens eins je Bild. Ein weggeflogener Schirm fehlt bis zum Ende des nächsten Urlaubstags (`TAG_MS`, nicht
+24 Stunden). **Blatt und Tipp** (`ui.js`): Ein Klick im Blatt zählt nur, wenn der Finger auch in der Oberfläche aufgesetzt hat, sonst löste
+der Tipp auf die Karte gleich den ersten Knopf aus. Eine Option, die genau „Zumachen“ heißt, gilt als Verabschiedung und rutscht nach unten.
+
+**Straße und Sprinkler.** `bild/strasse.js` fährt einen festen Fahrplan je Tag (rnd aus der Tagesnummer, für alle gleich). Schnittstelle:
+`naht(L, art, m)` = hält oder fährt in m Minuten vor, `haelt(L, art)`, `endet(L, f)` = Restminuten im Stand, `naechste(L, art)` (bei Flut
+null), `parkend(L)`, `morgens(tag)`. Steht jemand in der Spur oder kommt die Flut, hängt die Fahrt hinterher; diese Verspätung ist je Gerät
+örtlich. Darum gehört kein Punkt, an dem die Gruppe wartet, auf die Fahrspur (Test in `strasse-sprinkler.test.mjs`). Spielregeln:
+`weltlauf/strasse.js` (Taxi, Hinterherlaufen, Abladen nur bei mindestens 15 Minuten Reststand, Mietwagen zählen). `bild/garten.js` hat 16
+Köpfe (`KOEPFE`); sie laufen 05:30 bis 07:00 bei klarem Himmel, auch die Punkte in `weltlauf/rhythmus.js` nehmen ihre Stellen von dort. Zehn
+Köpfe sind bedienbar (`entdecken/sprinkler.js`). Nass wird nur, wer im Strahl steht. **Regel für Bildschichten:** Nach `K.wirke(…, k)` immer
+`c.fertig(k)` aufrufen, sonst gehen Effekte, Töne und Meldungen verloren. Was von der Uhr abhängt, aus `L.min` rechnen, nicht aus `dt`
+(gekappt), und Abfragen mit einer leicht älteren Lage nicht als Zeitsprung werten.
+
+**Wind** (`js/ibiza/wind.js`, Bild `bild/luft.js`, Handtücher `liegen/weht.js`). Der Wind folgt nur aus Tagesnummer, Uhrzeit und Wetter,
+beide Spieler haben denselben. `L.wind = { st, kraft, x, y, name, aus }`, `st` 0 still, 1 leicht, 2 windig, 3 Sturm; Bedingung `wind: 2`
+(mindestens windig) oder `wind: { bis: 1 }`. Verteilung: Sturm an etwa jedem zehnten Tag für rund vier Stunden am frühen Nachmittag, windig
+an etwa jedem fünften, sonst leicht oder still; nachts ist Ruhe. Der Sandsturm (8 %, `weltlauf`) macht seinen Tag zum Sturmtag.
+`windTag(tag)` = Vorhersage `{ st, ab, bis, sturm: [von, bis] | null, aus, nach, boeen }`, ohne Regenzuschlag; die erste Bö kommt frühestens
+30 Minuten nach `ab`. `windBericht(L)` = Satz für Durchsage und Rezeption, passend zur Uhrzeit. `geweht(key, tag, von, bis, mal, ab)` =
+welche Bö ein Ding mitnimmt. `setzeWind({ art: 0..3, r: 0..7 })` nur für Prüfung und Vorschau, `null` hebt es auf. Regeln: Flagge gelb ab 2,
+rot ab 3 und bei Regen oder Flut; bei Sturm fahren keine Boote und kein Bananenboot, der Strand leert sich. Eigenes Handtuch: Schuhe oder
+Tasche halten bis windig, nur Krämers Klammer (`familie-klammer`) hält bei Sturm. Die Optionen dazu stehen nur an Tagen mit Wind da, dann
+zuoberst. Verlorenes liegt an einer der 44 Stellen `LAND`, sonst am nächsten Tag an der Handtuchausgabe. Hüte fliegen auf dem Wasser jedem
+einzeln vom Kopf (`jeder`).
+
 ## Ortsverzeichnis (`js/ibiza/orte.gen.js`)
 
 348 Orte, rund 10 650 Stellen, erzeugt aus denselben Daten wie die gebackene Karte (`tools/ibiza/NOTES.md`, Abschnitt v31). Pakete
@@ -474,7 +636,7 @@ karten: {
 Grundpaket (`js/ibiza/basis.js`, Raten je Urlaubsstunde): `satt` (−7, morgens 30), `pegel` (−10, morgens 0), `sonne` (−2; draußen bei
 schönem Wetter +9, mittags +15), `erholung` (−1, nachts +40 minus Kater), `laune` (pendelt zu 55), `nass` (−45; Regen +300),
 `kater` (−8; morgens aus dem höchsten Pegel ab 60). Zustände: `hungrig` (satt ≤ 20), `pappsatt` (≥ 90), `angeheitert` (Pegel 25–59),
-`betrunken` (60–84), `voll` (≥ 85), `gebraeunt` (Sonne 45–74), `sonnenbrand` (≥ 75), `erholt` (≥ 75), `urlaubsreif` (≤ 15),
+`betrunken` (60–84), `voll` (≥ 85), `strand-rosa` (Sonne 45–74), `sonnenbrand` (≥ 75), `erholt` (≥ 75), `urlaubsreif` (≤ 15),
 `gutdrauf` (Laune ≥ 80), `mies` (≤ 20), `nass` (≥ 40), `verkatert` (Kater ≥ 30).
 
 ```js
@@ -1003,7 +1165,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 | `gaeste-` | Sammlungen (1) | stempel |
 | `gaeste-` | Ereignisse (24) | fruehsport, bogenschiessen, pfeil-daneben, boccia, nachmessen, minigolf, vulkan, wassergymnastik, wasserwelle, trockengym, trockenwelle, arschbombe, bombe, dart, dart-treffer, aquajogging, volleyball, ball-aus, bingo, bingo-ruf, tanzkurs, hueftschwung, quiz, quiz-ruf |
 | `gaeste-` | Aktivitäten (16) | tischplatz, tischplatz-wi, englische-reihe, englische-reihe-wi, taschenwache, bahnen, tanzen, koffer, kurs-fruehsport, kurs-wassergymnastik, kurs-trockengym, kurs-aquajogging, kurs-tanzkurs, kurs-tanzkurs-halle, zuschauen, boxen |
-| `gaeste-` | Zustände (4) | eingecremt, beschwingt, zerrung, blamiert |
+| `gaeste-` | Zustände (3) | beschwingt, zerrung, blamiert |
 | `gaeste-` | Schlangen (1) | checkin |
 | `gaeste-` | Wachen (2) | tuchstreife, tuersteher |
 | `gaeste-` | Punkte (41) | spiel-… (14), tafel-… (7), gewinnregal, kulisse-… (19) |
@@ -1024,7 +1186,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 | `zimmer-` | Sammlungen (5) | garderobe, spa, tiere, flurfunk, beschwerden |
 | `zimmer-` | Ereignisse (2) | aufguss, spinning |
 | `zimmer-` | Aktivitäten (27) | duschen, sauna, dampfbad, tauchen, whirlpool, bahnen, aussenbecken, ruhen, beckenruhe, tagesbett, laufband, rad, hantelbank, dehnen, spinning, a-massage, a-steine, a-gurke, a-kur, nickerchen, aufraeumen, fernsehen, sonnenbad, balkonsitzen, sitzung, anstehen, busschlange |
-| `zimmer-` | Zustände (23) | schick, tourist, getoent, flausch, eingecremt, oel, rabatt, geduscht, viktor-sauer, aufgeheizt, abgekuehlt, tiefenentspannt, kreislauf, verschwitzt, fit, pump, muskelkater, massiert, chaos, daheim, gebuegelt, querulant, vip |
+| `zimmer-` | Zustände (23) | schick, tourist, getoent, flausch, oel, rabatt, geduscht, viktor-sauer, aufgeheizt, abgekuehlt, tiefenentspannt, kreislauf, verschwitzt, fit, pump, muskelkater, massiert, chaos, daheim, gebuegelt, querulant, vip |
 | `zimmer-` | Fahrzeuge (1) | gepaeckwagen |
 | `zimmer-` | Schlangen (1) | rezeption |
 | `zimmer-` | Wachen (1) | saunaregeln |
@@ -1066,7 +1228,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 | `liegen-` | Sammlungen (3) | beobachtet, haus, hamster |
 | `liegen-` | Ereignisse (1) | kontrolle |
 | `liegen-` | Aktivitäten (32) | liege, liege-pool-ovalada, liege-kinderpool-palace, liege-pool-white-island, liege-olivera, liege-zentropia-garten, liege-strand-palace, liege-strand-mitte, liege-strand-ost, liege-strand-beachouse, liege-strand-tanit, liege-strand-nassau, tagesbett-pool-palace, tagesbett-pool-ovalada, liege-garten-palace, liege-garten-white-island, liege-garten-nord, liege-kinder-liegewiese, handtuch-strand-palace, handtuch-strand-mitte, handtuch-strand-ost, handtuch-wassersport, sonnen, schatten, doesen, lesen, gucken, ruecken, tabletts, schmuggeln, schmuggeln-tuete, schmuggeln-kuchen |
-| `liegen-` | Zustände (16) | eingecremt, nachbar, ruf-verrufen, ruf-unbeliebt, ruf-gern, ruf-stamm, ruf-liebling, tipp, tipp-brot, tipp-flur, auge, tisch, durchgewinkt, abgelenkt, gerade, unter-aufsicht |
+| `liegen-` | Zustände (15) | nachbar, ruf-verrufen, ruf-unbeliebt, ruf-gern, ruf-stamm, ruf-liebling, tipp, tipp-brot, tipp-flur, auge, tisch, durchgewinkt, abgelenkt, gerade, unter-aufsicht |
 | `liegen-` | Wachen (2) | bandkontrolle, brotwache |
 | `liegen-` | Punkte (182) | m-… (22), t-… (132), schild-… (5), ausgabe-… (4), waescheregal, brett, kaffeekasse, riesentier, lappen, brotkorb, brotwagen, aufschnitt, obstkorb, kuchenplatte, kaffeestation, prunera-obst, prunera-kuchen, lager-… (6) |
 
