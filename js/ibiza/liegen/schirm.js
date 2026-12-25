@@ -2,7 +2,7 @@
 // (dann passt er auf die Liege auf), beim Poolboy einen holen. Gezeichnet und nach der Uhr auf- und zugemacht wird in ../bild/schirme.js.
 // Spielstand (pakete.liegen): sr = { 's<Nr des Schirms>' | '<Liege>': [was, bis, Liege] } mit was = auf | zu | dreh (Schatten fällt auf Liege) | fort (weggeflogen) |
 // neu (steht an der Liege, vom Poolboy) · sn = [Liege des Nachbarn, Tag, genommen | gegeben, Stufe, eigene Liege, seit wann (ms)] | null
-import { MIN_MS, istGemalt, wirke } from '../kern.js';
+import { MIN_MS, TAG1, istGemalt, wirke } from '../kern.js';
 import { TAG_MS } from '../uhr.js';
 import { ALLE, schirmBei as schirmAn, nachPlan, uebernimm } from '../bild/schirme.js';
 import { P, belegt, sag, fl, flPlus, spots, buch } from './hilfe.js';
@@ -38,7 +38,7 @@ export function spannAuf(k, key) { // bei Sturm verliert man ihn dabei
 }
 function fliegt(k, id, key) {
   const I = liegeInfo(key), text = `Der Schirm an deiner Liege ${I.wo} ist weggeflogen. Der Poolboy hat ihm nachgesehen, dann dir.`;
-  if (vomPoolboy(id)) setze(k, id); else setze(k, id, 'fort', key, um(k, 1470) + TAG_MS); // fehlt noch den ganzen nächsten Tag
+  if (vomPoolboy(id)) setze(k, id); else setze(k, id, 'fort', key, um(k, TAG1) + TAG_MS); // fehlt noch den ganzen nächsten Tag
   sag(k, text); buch(k, text);
   wirke({ laune: -3, zaehle: 'liegen-schirm-fort', flag: { 'liegen-abt-poolboy': '-1' }, effekt: { art: 'ruft', ort: I.ort, platz: I.platz, i: I.nr, text: 'Flapp. Flapp. Weg.' } }, k);
 }

@@ -111,7 +111,7 @@ function bedingung(b, was, nurWelt = false) {
     assert.ok((nurWelt ? WELT_SCHLUESSEL : SCHLUESSEL).includes(k), `${was}: Bedingung „${k}“ ${nurWelt ? 'ist hier nicht erlaubt (nur zeit, tag, phase, wetter, thema, ereignis, gestern und nicht/alle/eins; in Tagesabläufen nie zeit oder phase)' : 'gibt es nicht'}`);
     if (k === 'nicht') bedingung(v, was, nurWelt); else if (k === 'alle' || k === 'eins') for (const y of v) bedingung(y, was, nurWelt);
     if (k === 'tag') for (const t of arr(v)) assert.ok(WT.includes(t), `${was}: Wochentag ${t}`);
-    if (k === 'zeit') for (const z of Array.isArray(v[0]) ? v : [v]) assert.ok(minuten(z[0]) >= TAG0 && minuten(z[1]) <= TAG1 && minuten(z[0]) < minuten(z[1]), `${was}: Zeitraum ${z} liegt nicht im Urlaubstag (05:30 bis 00:30)`);
+    if (k === 'zeit') for (const z of Array.isArray(v[0]) ? v : [v]) assert.ok(minuten(z[0]) >= TAG0 && minuten(z[1]) <= TAG1 && minuten(z[0]) < minuten(z[1]), `${was}: Zeitraum ${z} liegt nicht im Urlaubstag (05:30 bis 05:00)`);
   }
 }
 function wirkung(w, was) {

@@ -240,7 +240,7 @@ export const punkte = [
 ];
 export const fahrzeuge = { 'zimmer-gepaeckwagen': { name: 'Gepäckwagen', ort: 'lobby-palace.eingang', platz: 'geraet', was: 'gepaeckwagen', auf: 'land', tempo: 1.6, zeichne: { form: 'wagen', farbe: '#F2C94C' }, knopf: 'Aufsteigen', text: 'Messing, vier Rollen, eine davon hat eigene Pläne. Gedacht für Koffer.',
   ein: { laune: 6, ruf: { personal: -1 }, zaehle: 'zimmer-wagenfahrt', tagebuch: 'Auf dem Gepäckwagen durch die Lobby.' }, aus: { ton: 'click' }, zurueck: { ruf: { personal: 1 }, sagt: 'Zurückgestellt. Die Rezeption hat so getan, als hätte sie nichts gesehen.' } } };
-const RUND = [['05:30', '00:30']];
+const RUND = [['05:30', '05:00']];
 export const orte = {
   'lobby-palace': { offen: RUND, zu: 'Die Lobby ist zu.' }, savina: { offen: RUND, zu: 'Die Lobby ist zu.' },
   'lobby-palace.rezeption': { offen: [DA.zeit], zu: 'Der Nachtportier schläft.', klang: [{ wenn: STOSS, rauschen: { laut: 0.4, tief: 1200 } }, { rauschen: { laut: 0.16, tief: 700 } }] },

@@ -1,17 +1,19 @@
 // Ibiza-Welt: die Weltuhr. Urlaubszeit, Tagesphasen, Wochentage mit Themenabenden, Ereignisse, Anschluss ans Wetter.
 // Alles hängt nur an der Uhr und am Seed (Tagesnummer): Beide Spieler und jeder Neustart sehen dieselbe Welt.
 //
-// Die Welt hat eine eigene Urlaubszeit. Ein Urlaubstag (05:30 bis 00:30) dauert 95 echte Minuten, eine Urlaubsstunde also 5 Minuten;
-// die Nacht dazwischen gibt es nicht. Gründe: Mit der echten Uhr sähe jemand, der mittags spielt, nie Frühstück, Show oder Themenabend,
-// und nichts darf verlangen, nach 21 Uhr zu spielen. 95 Minuten teilen den echten Tag nicht glatt (15,16 Urlaubstage je Tag): Wer immer
-// zur selben echten Zeit spielt, trifft jeden Tag eine um drei Urlaubsstunden verschobene Tageszeit an. Das Wetter bleibt an der
+// Die Welt hat eine eigene Urlaubszeit. Ein Urlaubstag (05:30 bis 05:00) dauert 117,5 echte Minuten, eine Urlaubsstunde also 5 Minuten.
+// Gründe: Mit der echten Uhr sähe jemand, der mittags spielt, nie Frühstück, Show oder Themenabend, und nichts darf verlangen, nach 21 Uhr
+// zu spielen. Volle 24 Urlaubsstunden wären 120 Minuten und teilten den echten Tag glatt: Wer immer um dieselbe Zeit spielt, träfe jeden Tag
+// dieselbe Tageszeit an. Darum fehlt die halbe Stunde vor 05:30: So verschiebt sie sich jeden echten Tag um sechs Urlaubsstunden. Das Wetter bleibt an der
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt } from './kern.js';
 import { weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
-const EPOCHE = Date.UTC(2026, 0, 1, 4, 0); // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 15 Urlaubstage je echtem Tag)
+// Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 12 Urlaubstage je echtem Tag). So gelegt, dass die Tagesnummern bis August 2027
+// über denen der alten Uhr liegen (95-Minuten-Tage ab 1.1.2026) und sie am 3.8.2027 treffen: Für einen alten Spielstand ist Zeit vergangen, nie zurückgesprungen
+const EPOCHE = Date.UTC(2025, 7, 16, 23, 52, 30);
 export const WT_NAME = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag', sa: 'Samstag', so: 'Sonntag' };
 // Die Phasen sind fest (alle Pakete nennen sie in Bedingungen): phase: 'fruehstueck'
 export const PHASEN = [
@@ -19,7 +21,7 @@ export const PHASEN = [
   { id: 'pool', name: 'Poolzeit', von: '10:30', bis: '13:00' }, { id: 'mittag', name: 'Mittagessen', von: '13:00', bis: '15:00' },
   { id: 'siesta', name: 'Siesta', von: '15:00', bis: '17:00' }, { id: 'nachmittag', name: 'Nachmittag', von: '17:00', bis: '18:30' },
   { id: 'abendessen', name: 'Abendessen', von: '18:30', bis: '20:00' }, { id: 'show', name: 'Showzeit', von: '20:00', bis: '21:30' },
-  { id: 'nacht', name: 'Nacht', von: '21:30', bis: '00:30' },
+  { id: 'nacht', name: 'Nacht', von: '21:30', bis: '00:30' }, { id: 'tief', name: 'Tiefe Nacht', von: '00:30', bis: '05:00' },
 ].map(p => ({ ...p, a: minuten(p.von), b: minuten(p.bis) }));
 
 // ---------- Urlaubszeit ----------

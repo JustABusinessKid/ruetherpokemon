@@ -165,14 +165,14 @@ const FUNK = [
 ].map(([id, name, text]) => ({ id, eid: `zimmer-f-${id}`, name, text }));
 const tuerNr = k => stellen(k.f.ort, 'zimmertuer')[k.f.nr]?.[2];
 const eigene = k => `${String(k.f.ort).split('.')[0]}.zimmer-${tuerNr(k)}` === k.s.flags.zimmer;
-const PHASE_NR = { frueh: 0, fruehstueck: 1, pool: 2, mittag: 3, siesta: 4, nachmittag: 5, abendessen: 6, show: 7, nacht: 8 };
+const PHASE_NR = { frueh: 0, fruehstueck: 1, pool: 2, mittag: 3, siesta: 4, nachmittag: 5, abendessen: 6, show: 7, nacht: 8, tief: 8 };
 const hoert = k => { const h = hashStr(`${k.f.ort}${k.f.nr}`) % 9973, ph = PHASE_NR[k.l.phase] || 0; return rnd(h, k.l.tag, ph) < 0.5 ? Math.floor(rnd(h, k.l.tag, 50 + ph) * FUNK.length) : -1; };
 const klopfKey = k => `zimmer-klopf:${k.f.id}`;
 const KLOPFEN = [
   { text: 'Klopfen', wenn: [k => k.s.einmal[klopfKey(k)] !== k.l.tag, { zeit: ['05:30', '21:30'] }], chance: { basis: 0.45, hat: { dosenbier: 0.15 }, traegt: { kittel: 0.3 } }, wirkung: k => { k.s.einmal[klopfKey(k)] = k.l.tag; },
     gut: { sagt: 'Die Tür geht einen Spalt auf. Eine Hand reicht etwas heraus. Die Tür geht wieder zu.', wirkung: { laune: 3, zufall: [{ p: 0.45, wirkung: { gib: { dosenbier: 1 } } }, { p: 0.35, wirkung: { gib: { 'zimmer-seife': 1 } } }, { p: 0.2, wirkung: { gib: { 'zimmer-linsen': 1 } } }] } },
     schlecht: { sagt: '„Do not disturb!“ Die Tür bleibt zu.', wirkung: { laune: -1 } } },
-  { text: 'Klopfen', wenn: [k => k.s.einmal[klopfKey(k)] !== k.l.tag, { zeit: ['21:30', '00:30'] }], wirkung: [{ wirkung: { ruf: { personal: -1 }, laune: -2 } }, { wirkung: k => { k.s.einmal[klopfKey(k)] = k.l.tag; } }], sagt: 'Drinnen geht Licht an. Jemand ruft die Rezeption an. Wegen dir.' },
+  { text: 'Klopfen', wenn: [k => k.s.einmal[klopfKey(k)] !== k.l.tag, { zeit: ['21:30', '05:00'] }], wirkung: [{ wirkung: { ruf: { personal: -1 }, laune: -2 } }, { wirkung: k => { k.s.einmal[klopfKey(k)] = k.l.tag; } }], sagt: 'Drinnen geht Licht an. Jemand ruft die Rezeption an. Wegen dir.' },
   { text: 'Weitergehen' }];
 const SCHILD = [
   { text: 'Schild „Bitte nicht stören“ hinhängen', wenn: { nicht: { flag: 'zimmer-dnd' } }, wirkung: { flag: 'zimmer-dnd' }, sagt: 'Das Schild hängt. Heute kommt niemand: kein Klopfen, kein Putzen, kein Handtuch-Tier.' },
@@ -223,7 +223,7 @@ export const karten = {
     dienst('sandwich', 'Club-Sandwich', 'Drei Etagen, ein Spieß, Pommes im Körbchen.', 900, { satt: 38, laune: 3 }),
     dienst('kater', 'Katerfrühstück', 'Rollmops, Brühe, Stille.', 1000, { kater: -40, satt: 20 }),
     dienst('sekt', 'Sekt im Kübel', 'Mit zwei Gläsern, egal wie viele ihr seid.', 2200, { pegel: 30, laune: 10 }, { dauert: 30 }),
-    dienst('nudeln', 'Mitternachtsnudeln', 'Nach zehn. Bremsen den Pegel.', 700, { satt: 30, pegel: -8 }, { wenn: { zeit: ['22:00', '00:30'] }, sperre: 'Erst ab zehn. Oder die Rechnung ist offen.' }),
+    dienst('nudeln', 'Mitternachtsnudeln', 'Nach zehn. Bremsen den Pegel.', 700, { satt: 30, pegel: -8 }, { wenn: { zeit: ['22:00', '05:00'] }, sperre: 'Erst ab zehn. Oder die Rechnung ist offen.' }),
     dienst('kissen', 'Kissenmenü', 'Ein drittes Kissen. Kostet nichts, die nächste Nacht wird besser.', 0, { flag: 'zimmer-kissen' }),
     dienst('buegeln', 'Bügelservice', 'Hemd und Hose kommen trocken und glatt zurück. Flecken vorher raus, sonst sind sie drin.', 400, { zustand: { 'zimmer-gebuegelt': 600 } }, { dauert: 20 })] },
 };
@@ -251,7 +251,7 @@ export const sammlungen = {
 const aussicht = k => {
   const w = k.l.wetter, ph = k.l.phase, unten = k.zaehle('pool-palace');
   const himmel = w.flut ? 'Unten steht das Wasser in den Beeten. Eine Liege treibt vorbei.' : w.regen ? 'Es schüttet. Vom Balkon tropft es auf den Balkon darunter.' : w.nachflut ? 'Alles glänzt. Unten schiebt jemand Wasser mit einem Besen.'
-    : ph === 'frueh' ? 'Die Sonne kommt hinter Flügel 2000 hoch. Unten legt jemand Handtücher aus.' : ph === 'nacht' ? 'Lichterketten, ein Bass von der Bühne, darüber Sterne.' : ph === 'show' || ph === 'abendessen' ? 'Der Himmel wird orange. Die Palmen sind Scherenschnitte.' : ph === 'siesta' ? 'Flirrende Hitze. Kein Mensch bewegt sich.' : 'Palmen, ein Stück Pool, ein Streifen Meer.';
+    : ph === 'frueh' ? 'Die Sonne kommt hinter Flügel 2000 hoch. Unten legt jemand Handtücher aus.' : ph === 'nacht' || ph === 'tief' ? 'Lichterketten, ein Bass von der Bühne, darüber Sterne.' : ph === 'show' || ph === 'abendessen' ? 'Der Himmel wird orange. Die Palmen sind Scherenschnitte.' : ph === 'siesta' ? 'Flirrende Hitze. Kein Mensch bewegt sich.' : 'Palmen, ein Stück Pool, ein Streifen Meer.';
   return `Der Balkon. ${himmel}${unten ? ` Am Pool zählst du ${unten} Leute.` : ' Am Pool ist niemand.'}${zahl(k, 'tuch-balkon') ? ' Über dem Geländer hängt dein Handtuch.' : ''}`;
 };
 const BALKON_WAHL = [
@@ -268,8 +268,8 @@ const fluegel = n => [
     tun: { wirkung: [{ wenn: { nicht: { hat: { 'zimmer-eiswuerfel': 3 } } }, wirkung: { gib: { 'zimmer-eiswuerfel': 1 }, ton: 'glas' } }], sagt: 'Es rumpelt. Dann fällt Eis heraus. Meistens in den Becher.' } }];
 export const punkte = [
   raum('bett', { at: [1.8, 21.4], name: 'Bett', zeichen: 'bett', klein: true, rede: [{ sagt: bettText, wahl: [
-    { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '00:30'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: k => schlaf(k) },
-    { text: 'Ausschlafen (bis halb acht)', wenn: { zeit: ['20:00', '00:30'] }, wirkung: k => schlaf(k, '07:30'), sagt: 'Kein Wecker. Hildegard steht ohne euch an.' },
+    { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '05:00'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: k => schlaf(k) },
+    { text: 'Ausschlafen (bis halb acht)', wenn: { zeit: ['20:00', '05:00'] }, wirkung: k => schlaf(k, '07:30'), sagt: 'Kein Wecker. Hildegard steht ohne euch an.' },
     { text: 'Mittagsschlaf', wenn: { zeit: ['11:00', '19:00'] }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Eine Stunde nachschlafen', wenn: { zeit: ['05:30', '11:00'], zustand: 'zimmer-schlafmangel' }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Schokotaler essen', wenn: { flag: 'zimmer-hupferl' }, wirkung: { laune: 4, satt: 2, flagWeg: 'zimmer-hupferl' }, sagt: 'Zartbitter. Vom Haus.' },
@@ -323,7 +323,7 @@ export const punkte = [
     { text: 'Weiter' }] }] }),
   raum('wc', { platz: 'wc', name: 'Stilles Örtchen', zeichen: 'tuer', klein: true, tun: { aktivitaet: 'zimmer-sitzung' } }),
   raum('tv', { platz: 'geraet', was: 'sideboard', name: 'Fernseher', ohneMerk: true,
-    schirm: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus' }, { wenn: { ereignis: 'gastro-spiel' }, zeigt: 'fussball' }, { wenn: { zeit: ['05:30', '09:00'] }, zeigt: 'nachrichten' }, { wenn: { zeit: ['21:30', '00:30'] }, zeigt: 'musik' }, { zeigt: 'text', farbe: '#2b4a7a' }],
+    schirm: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, zeigt: 'aus' }, { wenn: { ereignis: 'gastro-spiel' }, zeigt: 'fussball' }, { wenn: { zeit: ['05:30', '09:00'] }, zeigt: 'nachrichten' }, { wenn: { zeit: ['21:30', '05:00'] }, zeigt: 'musik' }, { zeigt: 'text', farbe: '#2b4a7a' }],
     rede: [{ wenn: { ereignis: 'weltlauf-stromausfall' }, sagt: 'Schwarz. Der Strom ist weg, die Fernbedienung klebt trotzdem.' },
       { sagt: 'Der Fernseher. Kanal eins ist das Hotel selbst.', wahl: [
         { text: 'Hotelkanal: Tagesprogramm', sagt: programm }, { text: 'Wetterkanal', sagt: wetterbericht }, { text: 'Kurskanal', sagt: kurs },
@@ -352,6 +352,6 @@ export const punkte = [
   { id: 'zimmer-aufzug-wi', ort: 'savina.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', ohneMerk: true, rede: AUFZUG },
 ];
 export const orte = {
-  'kind:zimmer': { offen: [['05:30', '00:30']], zu: 'Zu.', dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { eins: [{ hat: 'zimmerkarte' }, { flag: 'zimmer-drin' }] }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
-  'kind:zimmerfluegel': { offen: [['05:30', '00:30']], zu: 'Der Flügel ist zu.', klang: [{ rauschen: { laut: 0.1, tief: 260 } }] },
+  'kind:zimmer': { offen: [['05:30', '05:00']], zu: 'Zu.', dicht: true, zugang: [{ wenn: { ziel: '@zimmer' }, sonst: 'Das ist nicht dein Zimmer.' }, { wenn: { eins: [{ hat: 'zimmerkarte' }, { flag: 'zimmer-drin' }] }, sonst: 'Ohne Zimmerkarte bleibt die Tür zu.' }], klang: [{ rauschen: { laut: 0.14, tief: 420 } }] },
+  'kind:zimmerfluegel': { offen: [['05:30', '05:00']], zu: 'Der Flügel ist zu.', klang: [{ rauschen: { laut: 0.1, tief: 260 } }] },
 };

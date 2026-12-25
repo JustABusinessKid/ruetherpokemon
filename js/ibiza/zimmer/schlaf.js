@@ -38,7 +38,7 @@ export const uebernachte = (k, art, liegt = {}, vorher = null) => wirke({ schlaf
 function werteNacht(k) {
   const p = P(k), l = k.l, abend = l.tag - 1, w = WACH.get(k.s), lang = w?.tag === abend && w.min - w.ab >= LANG;
   let N = p.nacht?.tag === abend ? p.nacht : null;
-  if (!N && lang && l.ms - w.ms < 5 * MIN_MS) N = { tag: abend, art: 'durch', von: 1470 };
+  if (!N && lang && l.ms - w.ms < 5 * MIN_MS) N = { tag: abend, art: 'durch', von: TAG1 };
   if (N) { const A = NACHT[N.art], h = (1440 - (lang ? N.von : Math.min(N.von, 1320)) + l.min) / 60; Object.assign(N, { ruhe: Math.round(A.ruhe * Math.min(1, h / 6)), muede: Math.round(Math.max(0, Math.min(48, (7 - h * A.guete) * 14))) }); }
   if (N) p.nacht = N; else delete p.nacht;
 }
@@ -50,7 +50,7 @@ function traum(k) { // aus dem Tagebuch von gestern; mit Kater wird es ein schle
 export function tag(k) {
   const N = P(k).nacht, A = N?.tag === k.l.tag - 1 && NACHT[N.art];
   if (!A) return;
-  if (N.muede >= 15) wirke({ zustand: { [MANGEL]: 1140 } }, k);
+  if (N.muede >= 15) wirke({ zustand: { [MANGEL]: 1410 } }, k);
   if (N.art === 'bett') {
     if (N.von <= 1260) wirke({ zustand: { 'weltlauf-ausgeruht': 240 }, sammle: { 'zimmer-naechte': 'zimmer-n-frueh' } }, k);
     else if (N.muede >= 15) wirke({ tagebuch: 'Zu kurz geschlafen. Der Wecker hielt es für genug.' }, k);
@@ -68,7 +68,7 @@ export function minute(k) {
   if (auf.length) beende({ ...k, fuer: auf }, NICK);
   if (l.min < 1425 || l.min - ab < LANG - 45 || imZimmer(k) || k.s.einmal['zimmer-spaet'] === l.tag) return;
   k.s.einmal['zimmer-spaet'] = l.tag;
-  sag(k, `Um halb eins ist die Nacht um. Schlafen geht im Bett${l.wetter.flut ? '' : l.wetter.regen ? ' oder in der Halle' : ', im Sand oder in der Halle'}. Sonst wird durchgemacht.`);
+  sag(k, `Um halb eins macht das Hotel zu. Schlafen geht im Bett${l.wetter.flut ? '' : l.wetter.regen ? ' oder in der Halle' : ', im Sand oder in der Halle'}. Sonst wird durchgemacht: Die Nacht gehört dann euch, der Morgen nicht.`);
 }
 
 // ---------- Einnicken ----------
@@ -150,7 +150,7 @@ export const zustaende = {
 };
 export const nacht = [{ wirkung: werteNacht }];
 export const aktivitaeten = { 'zimmer-sofa': { form: 'dauer', name: 'Sofa in der Halle', text: 'Einsinken. Zusehen, wie andere einchecken.', ort: 'lobby-palace.sitzgruppe', platz: 'sitz', min: 20, sek: 6, wirkt: { erholung: 18, laune: 3 } } };
-const NACHTS = ['21:30', '00:30'], DRAUSSEN = { zeit: NACHTS, nicht: { wetter: ['regen', 'flut'] } }, HEIM = { text: 'Lieber ins eigene Bett', wirkung: { reise: '@zimmer' } };
+const NACHTS = ['21:30', '05:00'], DRAUSSEN = { zeit: NACHTS, nicht: { wetter: ['regen', 'flut'] } }, HEIM = { text: 'Lieber ins eigene Bett', wirkung: { reise: '@zimmer' } };
 export const punkte = [
   ...[['palace', 3], ['mitte', 4], ['ost', 2]].map(([o, i]) => ({ id: `zimmer-sandbett-${o}`, ort: `strand-${o}`, platz: 'verkauf', i, name: 'Schlafplatz im Sand', zeichen: 'bett', ohneMerk: true, wenn: DRAUSSEN, rede: [{ sagt: 'Der Sand ist noch warm. Man schläft hier schlechter als im Bett und klebt danach. Dafür gehört euch morgens der ganze Strand.', wahl: [
     { text: 'Hier schlafen bis morgen', wirkung: k => uebernachte(k, 'strand') }, HEIM, { text: 'Noch nicht' }] }] })),

@@ -500,7 +500,7 @@ const SC_NAH = [
   { r: 2.5, sagt: ['Einen angenehmen Aufenthalt.', 'Alles in Ordnung hier.'], einmal: 'tag' }];
 const security = (id, n, x) => figur({ id, name: 'Security', n, versatz: x.versatz ?? 30, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', brille: true, hand: 'handy' }, vor: SC_VOR, wahl: SC_WAHL, nah: SC_NAH, sonst: 'Weitergehen.',
   plausch: [['Tür eins?', 'Zu.', 'Tür zwei?', 'Auch zu. Glaube ich.'], ['Hast du den vom Dach gesehen?', 'Welchen?', 'Dann war da keiner.'], ['Was war das für ein Geräusch?', 'Die Katze.', 'Die Katze hat geniest?']],
-  ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'regelt beim Feueralarm den Sammelplatz', ['Zügig, nicht rennen. Zügig. Das ist kein Büfett.', 'Alle hierher. Nein, nicht zur Bar. Hierher.']), ...(x.ueberall || [])], plan: x.plan });
+  ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'regelt beim Feueralarm den Sammelplatz', ['Zügig, nicht rennen. Zügig. Das ist kein Büfett.', 'Alle hierher. Nein, nicht zur Bar. Hierher.']), ...(x.ueberall || [])], plan: x.plan, ...(x.nachts && { nachts: true }) });
 const NACHTRUNDE = ['pool-palace', 'pool-ovalada', 'bruecke', 'strand-palace', 'wirtschaftshof', 'parkplatz-nord'];
 const SECURITY = [
   security(SC, 2, { plan: [
@@ -518,7 +518,7 @@ const SECURITY = [
     { von: '13:30', ort: 'lobby-palace.eingang', platz: 'tuer', tut: 'passt nachmittags am Eingang auf', sag: ['Nachmittags kommen die vom Strand. Mit Sand. Ich sage nichts. Die Putzkolonne sagt es.', 'Einer wollte mit dem Tretboot durch die Lobby. Als Abkürzung.'] },
     ...wetter('18:00', { ort: 'the-stage', tut: 'steht am Theater', sag: ['Bei der Show stehe ich hinten. Ich kenne jede Nummer. Die mit den Tellern geht jedes dritte Mal schief.', 'Wer zu viel hatte, bleibt draußen. Wer viel zu viel hatte, glaubt, er ist die Show.'] }, { ort: 'lobby-palace.eingang', tut: 'steht am Regenabend in der Lobby', sag: 'Bei Regen ist die Lobby voll. Ich stehe im Weg. Beruflich.' }),
     { von: '21:30', ort: 'xtra-time', platz: 'tuer', tut: 'steht an der Tür der Sportsbar', sag: ['Nach dem Spiel gehen sie singend. Das ist erlaubt. Stuhl mitnehmen nicht.', 'Hier fliegt bei jedem Tor Bier. Ich stehe absichtlich an der Tür.'] }] }),
-  security(`${SC}-nacht`, 3, { versatz: 40, plan: [
+  security(`${SC}-nacht`, 3, { versatz: 40, nachts: true, plan: [
     ...wetter('05:30', { ort: 'strand-palace', tut: 'weckt am Strand die Übernachter', sag: ['Guten Morgen, die Herren. Das ist eine Liege, kein Zimmer.', 'Sieben in rosa Hemden. Jede Nacht dieselben sieben. Ich decke sie inzwischen zu.'] }, { ort: 'lobby-palace.sitzgruppe', tut: 'weckt in der Lobby die Übernachter', sag: 'Die Sitzgruppe ist kein Schlafsaal. Sagen Sie das den rosa Hemden.' }),
     UMZ('07:00'), WEG('07:20'), UMZ('19:30'),
     ...wetter('20:00', { runde: NACHTRUNDE, takt: 20, tut: 'läuft die Nachtrunde', sag: { 'pool-palace': 'Der Pool ist ab sieben zu. Um zehn sitzt der Erste drin. Mit Bier.', 'pool-ovalada': 'Am ovalen Pool ist nachts nur ein Pärchen. Jede Nacht ein anderes.', bruecke: 'Auf der Brücke bleibe ich kurz stehen. Dienstlich. Wegen der Aussicht.', 'strand-palace': 'Am Strand zähle ich Liegen. Und die, die darauf schlafen.', wirtschaftshof: 'Im Wirtschaftshof raschelt es. Katze oder Gast. Die Katze grüßt wenigstens.', 'parkplatz-nord': 'Auf dem Parkplatz steht seit Mai ein Mietwagen. Der Mieter ist längst abgereist.' } },

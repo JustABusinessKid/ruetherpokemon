@@ -12,12 +12,21 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
+import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
 const GEH = 2.4, INK = '#1E2A22';         // Kacheln je echte Sekunde
 const ENDE = TAG0 + TAG_MS / MIN_MS;      // Ende des Urlaubstags in Minuten
+// Sperrstunde (00:30): Wer im Plan nichts Eigenes für die Nacht stehen hat, geht heim: Personal zum Bus in der Vorfahrt, Gäste in ihren Flügel. Bleiben: Tiere, Figuren
+// mit nachts: true und wer einen Eintrag ab 00:30 hat. heim: gilt nur, wenn sie davor da war (abschnitt), sonst stünde das Hochzeitspaar jede Nacht an der Straße.
+const NACHTPLAN = new WeakMap();
+export function mitNacht(def) {
+  if (def.nachts || def.tags?.includes('tier') || def.tag.some(e => minuten(e.von) >= SPERRSTUNDE)) return def;
+  let d = NACHTPLAN.get(def);
+  if (!d) NACHTPLAN.set(def, d = { ...def, tag: [...def.tag, { von: '00:30', heim: true, ort: def.tags?.includes('personal') ? 'vorfahrt-palace' : `wing-${2 + hashStr(def.id) % 8}000.flur`, tut: 'geht schlafen' }, { von: '01:15', weg: true }] });
+  return d;
+}
 const FREI = new Set([...',._:=+P']);
 const HALTUNG = { liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', bank: 'sitzt' };
 const HAUT = ['#F6C9A8', '#EDB48E', '#D99A6C', '#B9774E', '#F2A28C'], HAAR = ['#3A2A1E', '#6B4A2A', '#C9A24A', '#E8E0D0', '#B5532E', '#1E1E22'];
@@ -163,7 +172,7 @@ export const schirmAn = sp => (sp[3] ? { mass: [sp[3], sp[4]], vor: [sp[5], sp[6
 function roh(def, tiefe = 0, dreh = 0) {
   const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
   def.tag.forEach((e, ei) => {
-    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 ? REG.figuren.get(e.mit) : null;
+    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 && REG.figuren.has(e.mit) ? mitNacht(REG.figuren.get(e.mit)) : null;
     if (A) { // mit: sie tut in dieser Zeit, was die andere Figur tut, und bleibt neben ihr (gleicher Weg, Nachbarplatz)
       const plan = roh(A, tiefe + 1), t0 = Math.max(-1, ...plan.filter(a => a.von <= v0).map(a => a.von));
       plan.filter(a => a.von === t0 || (a.von > v0 && a.von < bis)).forEach((a, k) => out.push({ ...a, von: Math.max(a.von, v0), bis: Math.min(a.bis, bis), wenn: e.wenn && a.wenn ? { alle: [e.wenn, a.wenn] } : e.wenn || a.wenn,
@@ -226,7 +235,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
   for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
   for (const roheDef of REG.figuren.values()) {
     // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
-    const def = mitAnhang(roheDef);
+    const def = mitNacht(mitAnhang(roheDef));
     // <<<
     const n = Math.max(1, def.n | 0);
     for (let i = 0; i < n; i++) {
@@ -243,7 +252,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
         if (t.teil != null && los >= t.teil) continue;
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
         if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei }); continue; }
-        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei: t.ei, ti: t.ti,
+        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei: t.ei, ti: t.ti, heim: !!t.heim,
           schlange: Q ? Q.id : null, legt: t.legt || null, neben: t.neben || (def.zusammen && i > 0 ? `${def.id}#0` : null), im: t.im || null, will: t };
         E.e = E; fig.plan.push(E); // e = der Planeintrag selbst (Aussehen, Tätigkeit), auch unterwegs
         if (Q) { fig.hatSchlange = true; Q.glieder.push({ fig, E }); } else if (t.platz) anspruch.push({ fig, E, t });
@@ -345,7 +354,7 @@ function dienst(W, Q, L) {
   Q.sig = L.sig; Q.pos = null;
   return (Q.d = d);
 }
-export const schlangeOffen = (Q, L) => (Q.def.ab == null ? true : gilt({ zeit: Array.isArray(Q.def.ab) ? Q.def.ab : [Q.def.ab, '00:30'] }, { l: L }));
+export const schlangeOffen = (Q, L) => (Q.def.ab == null ? true : gilt({ zeit: Array.isArray(Q.def.ab) ? Q.def.ab : [Q.def.ab, '05:00'] }, { l: L }));
 // Welcher Planeintrag gilt jetzt? Wer in einer Schlange steht, bleibt, bis er dran war (auch über die Zeit des nächsten Eintrags hinaus),
 // und geht danach gleich weiter zum nächsten. → { i, ab (ms: seit wann, wenn es an der Schlange hing), bis (ms: bis wann höchstens), aus (Eintrag der Schlange) }
 function planJetzt(W, fig, L) {
@@ -376,7 +385,7 @@ function abschnitt(W, fig, L, alt) {
   // Der Eintrag war schon fällig, als der alte Abschnitt begann: Dann hat die Lage sie umgeworfen (Regen!), sie geht von da los, wo sie gerade ist
   if (lageNeu && start <= alt.ab) { c.von = grob(alt, L.ms); start = L.ms; }
   else if (pj.aus) c.von = kopfVon(W, pj.aus); // sie war dran: vom Kopf der Schlange aus weiter
-  else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; }
+  else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; if (e.heim && !c.von) return { ...c, weg: true, ziel: null }; }
   if (!c.von || (c.von.karte === e.karte && c.von.zx === e.zx && c.von.zy === e.zy)) { c.von = null; return c; }
   c.legs = route(W.N, c.von, e);
   // nicht alle im Gleichschritt: Gäste brechen über eine halbe Urlaubsstunde verteilt auf, zu einem Programmpunkt zügig. Eine Gruppe (zusammen) geht

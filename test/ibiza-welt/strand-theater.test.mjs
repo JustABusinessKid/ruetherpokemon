@@ -122,7 +122,7 @@ test('Viktor im Kinderclub: abgeben gibt Ruhe, er tanzt bei der Minidisco mit, a
   assert.ok(T.welt.stand.tasche['strand-viktorbild'] === 1 && !T.welt.stand.flags['strand-viktor-da'] && !T.welt.stand.tasche['strand-abholzettel']);
   // vergessen: am nächsten Morgen 300 Sats Spätabholung und ein Eintrag im Tagebuch
   const V = frisch(); V.view('kids', 20, 18); V.welt.stelle({ zeit: '09:10', tag: 'mi' }); V.vor(2); V.welt.sprich('strand-betreuerin'); waehle(V, 'Viktor'); V.welt.zu();
-  V.welt.stelle({ zeit: '23:30' }); const s0 = V.e.sats; V.vor(90);
+  V.welt.stelle({ zeit: '04:30' }); const s0 = V.e.sats; V.vor(60);
   assert.equal(V.e.sats, s0 - 300); assert.ok(V.welt.stand.buch.some(e => /Rezeption abgegeben/.test(e.text)) && !V.welt.stand.flags['strand-viktor-da']);
 });
 

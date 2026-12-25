@@ -48,10 +48,10 @@ const VERSTECK = {
 const RUNDE = 20, RUNDEN = 3; // alle 20 Minuten geht die Nachtwache durch, dreimal; danach kommt nur noch die Putzkolonne
 
 // ---------- Wie lange noch? ----------
-const um = k => Math.floor(k.l.ms / MIN_MS); // fortlaufende Urlaubsminute (die Nacht zählt nicht mit)
-// Minuten bis Schluss (0 = zu). Um halb eins springt der Tag auf den Morgen: Wer dann schließt, bittet eine Minute vorher hinaus
-export const rest = (ort, k, weit = 15) => { const n = Math.floor(k.l.min); for (let m = 0; m <= weit; m++) if (!offen(ort, { ...k, l: { ...k.l, min: n + m === TAG1 - 1 ? TAG1 : n + m } })) return m; return Infinity; };
-const uhr = (k, r) => { const m = Math.floor(k.l.min) + r; return m === TAG1 - 1 ? TAG1 : m; };
+const um = k => Math.floor(k.l.ms / MIN_MS); // fortlaufende Urlaubsminute
+// Minuten bis Schluss (0 = zu)
+export const rest = (ort, k, weit = 15) => { const n = Math.floor(k.l.min); for (let m = 0; m <= weit && n + m < TAG1; m++) if (!offen(ort, { ...k, l: { ...k.l, min: n + m } })) return m; return Infinity; };
+const uhr = (k, r) => Math.floor(k.l.min) + r;
 // zu: { ort, um: Schluss, stufe: 0..2 angesagt, bis: Aufschub, seit: seit wann zu ist, hilfe, frage, gewarnt, versteckt, laut, tat, erwischt } im eigenen Teil des Spielstands
 const FELDER = ['um', 'stufe', 'bis', 'seit', 'hilfe', 'frage', 'gewarnt', 'versteckt', 'laut', 'tat', 'erwischt'];
 export const clean = r => (r && typeof r === 'object' && Object.hasOwn(HAUS, r.ort) ? { ort: r.ort, ...Object.fromEntries(FELDER.map(f => [f, Number.isFinite(r[f]) ? Math.floor(r[f]) : 0])) } : null);

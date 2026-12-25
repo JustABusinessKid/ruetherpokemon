@@ -100,13 +100,13 @@ test('Folgen: Foto an der Wand ab morgen, Engländer singen einem nach, Paco buc
   const f = S(T).flags; assert.deepEqual([f['strand-ruhm'], f['strand-ruhm-wer'], f['strand-ruhm-art']], ['akrobatik', 'viktor', 'held']);
   const eng = () => REG.anhang.find(a => a.paket === 'strand' && a.tags?.includes('englaender')).nah[0]; assert.ok(K.gilt(eng().wenn, T.welt.kontext()), 'noch am selben Abend'); assert.match(eng().sagt(T.welt.kontext()), /^VIKTOR! VIKTOR! Eins, zwei, drei, HEPP!/);
   assert.equal(K.gilt(REG.punkte.get('strand-fotowand').wenn, T.welt.kontext()), false, 'heute hängt es noch nicht');
-  T.welt.stelle({ zeit: '23:59' }); T.vor(40); T.welt.stelle({ zeit: '10:00' }); T.vor(1); T.welt.zu();
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20); T.welt.stelle({ zeit: '10:00' }); T.vor(1); T.welt.zu();
   T.view('lobby-palace', 25.5, 8.5); T.welt.takt(16); assert.match(T.welt.punkt('strand-fotowand').text, /Der vierte Mann/); waehle(T, 'Abnehmen'); T.welt.zu(); assert.deepEqual(album(T, 'strand-buehnenfotos'), ['strand-f-akrobatik']);
   const paco = REG.anhang.find(a => a.paket === 'strand' && a.figur === 'gaeste-animateur'); assert.ok(K.gilt(paco.nah[0].wenn, T.welt.kontext()));
   T.welt.sprich('gaeste-animateur'); waehle(T, 'Heute Abend im Vorprogramm'); T.welt.zu(); assert.equal(S(T).flags['strand-gebucht'], T.welt.lage.tag);
   const w = T.view('out', 97.5, 78.5, 3); T.welt.stelle({ zeit: '19:40', wetter: 'schoen' }); T.vor(1); T.welt.zu(); const s0 = T.e.sats, l = abend(T, w, { reihe: 'mitte', wahl: b => b.wahl.findIndex(o => /Ententanz/.test(o.text)) });
   assert.ok(l.texte.some(t => /Direkt aus Zimmer 3102/.test(t)) && T.e.sats >= s0 + 400 && S(T).einmal['strand-vorprogramm'] === T.welt.lage.tag);
-  S(T).flags['strand-gebucht'] = T.welt.lage.tag + 1; const r0 = S(T).ruf.personal || 0; T.welt.stelle({ zeit: '23:59' }); T.vor(40); T.welt.zu(); T.welt.stelle({ zeit: '23:59' }); T.vor(40);
+  S(T).flags['strand-gebucht'] = T.welt.lage.tag + 1; const r0 = S(T).ruf.personal || 0; T.welt.stelle({ zeit: '04:50' }); T.vor(20); T.welt.zu(); T.welt.stelle({ zeit: '04:50' }); T.vor(20);
   assert.ok((S(T).ruf.personal || 0) < r0 && S(T).buch.some(e => /Vorprogramm geschwänzt/.test(e.text)));
 });
 

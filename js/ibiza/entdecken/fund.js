@@ -246,7 +246,7 @@ const GAESTE = [
 ];
 
 // Urlaubsminuten seit dem Verlust der Zimmerkarte (Merker zimmer-karte-weg = Tag * 2000 + Minute, Paket zimmer); ohne Verlust (verpfändet, beim Page): unendlich
-const kartenAlter = k => { const v = +k.s.flags['zimmer-karte-weg'] || 0; return v ? (k.l.tag - Math.floor(v / 2000)) * 1140 + k.l.min - v % 2000 : Infinity; };
+const kartenAlter = k => { const v = +k.s.flags['zimmer-karte-weg'] || 0; return v ? (k.l.tag - Math.floor(v / 2000)) * 1410 + k.l.min - v % 2000 : Infinity; };
 export default {
   figuren: [
     { id: E('ferrer'), name: 'Frau Ferrer', bild: B('g-ferrer'), zeigName: true, tags: ['personal', 'fundbuero'],

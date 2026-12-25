@@ -91,7 +91,7 @@ test('Bingo: man muss selbst aufpassen; richtig gerufen gibt den Bademantel, fal
   assert.ok(siege / karten > 0.12 && siege / karten < 0.45, `${siege} von ${karten} Karten gewinnen`);
   let gewonnen = false, daneben = false;
   for (let versuch = 0; versuch < 40 && !(gewonnen && daneben); versuch++) {
-    const T = frisch(); T.e.t += versuch * 95 * 60_000; zu(T, 'bingo');
+    const T = frisch(); T.e.t += versuch * 117.5 * 60_000; zu(T, 'bingo');
     const tag = T.welt.lage.tag, Z = ziehung(tag), Ka = [0, 1].map(nr => bingoKarte(tag, nr)), geht = Ka.some(k => k.every(z => Z.includes(z)));
     if (geht ? gewonnen : daneben) continue;
     T.welt.punkt('gaeste-spiel-bingo'); nimm(T, /Zwei Karten/); assert.equal(T.e.sats, 4900);

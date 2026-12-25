@@ -9,11 +9,11 @@ import { nurProbe } from './probe/allein.mjs';
 nurProbe();
 const T0 = Date.UTC(2027, 7, 3, 9, 0);
 
-test('Urlaubszeit: ein Tag von 05:30 bis 00:30 dauert 95 Minuten, hängt nur an der Uhr, verschiebt sich von Tag zu Tag', () => {
+test('Urlaubszeit: ein Tag von 05:30 bis 05:00 dauert 117,5 Minuten, hängt nur an der Uhr, verschiebt sich von Tag zu Tag', () => {
   stelle({ versatz: 0 });
-  assert.equal(TAG_MS, 95 * 60_000);
+  assert.equal(TAG_MS, 117.5 * 60_000);
   const a = uhr(tagBeginn(12)), b = uhr(tagBeginn(12) + TAG_MS - 1), c = uhr(tagBeginn(12) + TAG_MS);
-  assert.deepEqual([a.tag, a.zeit, a.phase, b.tag, b.zeit, b.phase, c.tag, c.zeit], [12, '05:30', 'frueh', 12, '00:29', 'nacht', 13, '05:30']);
+  assert.deepEqual([a.tag, a.zeit, a.phase, b.tag, b.zeit, b.phase, c.tag, c.zeit], [12, '05:30', 'frueh', 12, '04:59', 'tief', 13, '05:30']);
   assert.equal(uhr(T0).zeit, uhr(T0).zeit, 'gleiche Uhr, gleiche Zeit (beide Spieler, jeder Neustart)');
   assert.equal(uhr(tagBeginn(12) + 5 * 60_000).zeit, '06:30', 'eine Urlaubsstunde = fünf echte Minuten');
   const tage = [0, 1, 2, 3, 4, 5, 6].map(d => uhr(T0 + d * 86_400_000).phase);

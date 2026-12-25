@@ -91,7 +91,7 @@ const WIND = { wenn: { wind: 2, zeit: ['06:30', '18:30'], einmal: HOSE, nicht: R
   { text: 'Liegen lassen' }] };
 const punkt = (haus, rede) => ({ id: E(`fassade-${haus}`), karte: 'out', at: VOR[haus], zu: `haus-wing-${haus}`, name: `Fenster von Flügel ${haus}`, zeichen: 'frage', art: 'ansehen', ohneMerk: true, rede: [DUNKEL, ...rede,
   { wenn: NACHTRUHE, sagt: nachts(haus), wahl: nachtWahl(haus) },
-  { wenn: { zeit: ['18:30', '00:30'] }, sagt: abends[haus], wahl: WAHL[haus],
+  { wenn: { zeit: ['18:30', '05:00'] }, sagt: abends[haus], wahl: WAHL[haus],
     wirkung: k => { if (haus === '2000' && !nass(k) && gilt({ einmal: GEZAEHLT }, k)) wirke({ einmal: GEZAEHLT, dauert: 3, tagebuch: `Unter Flügel 2000 gezählt: ${rote(k).length} rote Handtücher. So viele Engländer legen morgen ab sechs aus, wenn es trocken bleibt.` }, k); } },
   WIND, { sagt: tags(haus) }] });
 

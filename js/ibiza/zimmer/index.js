@@ -26,7 +26,7 @@ export default {
   schlangen: rezeption.schlangen, fahrzeuge: rezeption.fahrzeuge,
   sprueche: [
     { wenn: { ort: '@zimmer', wetter: 'regen' }, wer: 'viktor', sagt: 'Drinnen trocken, draußen nass. So muss ein Tag sein.' },
-    { wenn: { ort: '@zimmer', zeit: ['21:00', '00:30'] }, sagt: ['Wer schläft auf dem Zustellbett? Ich frage für mich.', 'Eine Folge noch. Dann Licht aus.'] },
+    { wenn: { ort: '@zimmer', zeit: ['21:00', '05:00'] }, sagt: ['Wer schläft auf dem Zustellbett? Ich frage für mich.', 'Eine Folge noch. Dann Licht aus.'] },
     { wenn: { ort: 'shop' }, wer: 'ramona', sagt: ['Das nehm ich in Pink. Und in Pink.', 'Reduziert heißt: Man spart, wenn man kauft.'] },
     { wenn: { ort: 'shop' }, wer: 'hildegard', sagt: 'Dreißig Euro für einen Hut? Den häkel ich dir.' },
     { wenn: { ort: 'gym' }, wer: 'viktor', sagt: 'Ich trainiere mental. Ohne Schweiß, ohne Dusche.' },

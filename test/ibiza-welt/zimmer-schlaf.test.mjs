@@ -37,10 +37,10 @@ test('Auf der eigenen Liege übernachtet: Sie gehört einem bis zehn; das Sofa i
   S(T).plaetze[key] = T.welt.lage.ms + 60 * K.MIN_MS; T.welt.takt(1100); nachts(T, 'liegen-m-liege-pool-palace#0'); bis(T, '09:50'); assert.ok(S(T).plaetze[key] > T.welt.lage.ms && S(T).alben['zimmer-naechte']['zimmer-n-liege'] != null); bis(T, '10:10'); assert.ok(!(S(T).plaetze[key] > T.welt.lage.ms));
   T.v = T.view('lobby-palace', 27.5, 9.5); T.welt.punkt('zimmer-sofa'); assert.ok(T.welt.blatt.wahl.find(o => /Hier schlafen/.test(o.text)).aus);
 });
-test('Durchgemacht hat nur, wer wirklich bis halb eins wach war; wer erst um Mitternacht dazukommt, startet wie immer', () => {
+test('Durchgemacht hat nur, wer wirklich bis zum Morgen wach war; wer erst um Mitternacht dazukommt, startet wie immer', () => {
   const T = frisch('22:00'), tag = T.welt.lage.tag; while (T.welt.lage.tag === tag) T.vor(1);
   assert.equal(S(T).pakete.zimmer.nacht?.art, 'durch'); assert.ok(T.e.gesagt.some(t => /durchgemacht/.test(t)), 'Viertel vor zwölf sagt es einer'); assert.ok(hat(T, MANGEL) && S(T).alben['zimmer-naechte']['zimmer-n-durch'] != null && T.welt.blatt?.name === 'Durchgemacht'); T.welt.zu(); bis(T, '12:00'); assert.ok(hat(T, MUEDE));
-  const N = frisch('00:15'); N.vor(5); const t2 = N.welt.lage.tag; while (N.welt.lage.tag === t2) N.vor(1); N.vor(2); assert.ok(S(N).pakete.zimmer.nacht == null && !hat(N, MANGEL) && wert(N, MUEDE) < 1);
+  const N = frisch('04:45'); N.vor(5); const t2 = N.welt.lage.tag; while (N.welt.lage.tag === t2) N.vor(1); N.vor(2); assert.ok(S(N).pakete.zimmer.nacht == null && !hat(N, MANGEL) && wert(N, MUEDE) < 1);
 });
 test('Müde eingenickt: Die Uhr läuft weiter, die Sonne und der gemerkte Programmpunkt auch; wecken geht sofort, ein Streich auch; ausgeschlafen passiert das nie', () => {
   const lieg = muede => { const T = frisch('11:00', { rng: () => 0.1 }, [30, 185], 2); T.welt.stelle({ werte: { [MUEDE]: muede, sonne: 0, satt: 60 } }); T.welt.starteAkt('liegen-sonnen'); assert.ok(T.welt.akt); return T; };
@@ -57,14 +57,14 @@ test('Müde eingenickt: Die Uhr läuft weiter, die Sonne und der gemerkte Progra
   // zugedeckt statt bemalt: Die Sonne kommt nicht durch, und hinterher ist das Handtuch weg
   const C = frisch('11:00', { rng: () => 0.1 }, [30, 185], 2); K.als(S(C), 'viktor', () => { S(C).werte[MUEDE] = 85; }); C.welt.starteAkt('liegen-sonnen'); while (!C.welt.akt.nick) abschnitt(C, 0.1); C.welt.aktKnopf('streich'); waehle(C, /Handtuch/); C.vor(1); assert.ok(hat(C, 'zimmer-zugedeckt', 'viktor')); C.welt.weiter(); while (C.welt.akt) abschnitt(C, 0.1); assert.ok(buch(C, /Handtuch hat die Sonne abgehalten/)); C.vor(1); assert.ok(!hat(C, 'zimmer-zugedeckt', 'viktor'));
 });
-test('Keiner schlafwandelt: Wer aufsteht, gerufen, hinausgebeten oder neu geladen wird, ist wach, und um halb eins schläft niemand über den Tag hinweg', () => {
+test('Keiner schlafwandelt: Wer aufsteht, gerufen, hinausgebeten oder neu geladen wird, ist wach, und am Tagesende schläft niemand über den Tag hinweg', () => {
   const lieg = (zeit = '11:00', wer = ['christian', 'viktor']) => { const T = frisch(zeit, { rng: () => 0.1 }, [30, 185], 2); T.welt.stelle({ werte: { satt: 60 } }); for (const id of wer) K.als(S(T), id, () => { S(T).werte[MUEDE] = 85; }); T.welt.starteAkt('liegen-sonnen'); while (T.welt.akt && !T.welt.akt.nick) abschnitt(T, 0.1); T.welt.takt(16); return T; };
   const A = lieg(); A.welt.waehleWer(0); A.vor(0.1); assert.ok(!hat(A, NICK) && hat(A, NICK, 'viktor'), 'angetippt: nur er wacht auf'); assert.deepEqual(A.welt.trupps.map(t => t.akt?.nick?.wer).filter(Boolean), [['viktor']]); A.welt.sammle(); A.vor(0.1); assert.ok(!hat(A, NICK, 'viktor') && buch(A, /Viktor: eingenickt, eine Minute/)); assert.equal(S(A).zaehler['akt:liegen-sonnen'], 1, 'die Zeit auf der Liege war schon um: kein Abbruch');
   const B = lieg('11:00', ['christian']); B.welt.waehleWer(0); B.vor(0.1); assert.ok(!hat(B, NICK)); for (let i = 0; i < 20; i++) B.vor(0.1); assert.ok(B.welt.trupps.every(t => !t.akt?.nick), 'danach nickt der andere nicht auch noch ein');
   const C = lieg(); C.welt.versetze({ karte: 'out', at: [60, 120], sauber: true }); C.vor(0.1); assert.ok(!hat(C, NICK) && !hat(C, NICK, 'viktor') && !C.welt.akt);
   const D = frisch('11:00'); K.wirke({ zustand: { [NICK]: 60 } }, D.welt.kontext()); D.vor(0.1); assert.ok(hat(D, NICK)); D.vor(1); D.vor(1); assert.ok(!hat(D, NICK), 'geladen: Es läuft keine Aktivität mehr, also sind die Augen auf');
-  const E = lieg('22:40'); assert.ok(E.welt.akt.nick); const tag = E.welt.lage.tag; while (E.welt.akt) abschnitt(E, 0.1); assert.equal(E.welt.lage.tag, tag); assert.equal(lieg('23:10').welt.akt, null, 'zu spät für ein Nickerchen');
-  const F = frisch('22:00'), t0 = F.welt.lage.tag; while (F.welt.lage.min < 1465) F.vor(1); F.welt.tasche(); while (F.welt.lage.tag === t0) F.vor(1); assert.equal(F.welt.blatt.art, 'tasche'); F.welt.zu(); F.vor(0.1); assert.equal(F.welt.blatt?.name, 'Durchgemacht', 'das Morgenblatt wartet, bis die Tasche zu ist');
+  const E = lieg('03:00'); assert.ok(E.welt.akt.nick); const tag = E.welt.lage.tag; while (E.welt.akt) abschnitt(E, 0.1); assert.equal(E.welt.lage.tag, tag); assert.equal(lieg('03:40').welt.akt, null, 'zu spät für ein Nickerchen');
+  const F = frisch('22:00'), t0 = F.welt.lage.tag; while (F.welt.lage.min < 1735) F.vor(1); F.welt.tasche(); while (F.welt.lage.tag === t0) F.vor(1); assert.equal(F.welt.blatt.art, 'tasche'); F.welt.zu(); F.vor(0.1); assert.equal(F.welt.blatt?.name, 'Durchgemacht', 'das Morgenblatt wartet, bis die Tasche zu ist');
 });
 test('Der Spielstand hält Müll in der Nacht aus und bleibt beim Säubern gleich', () => {
   const c = K.REG.pakete.get('zimmer').clean, gut = c({ nacht: { tag: 5.5, art: 'strand', von: 1400, ruhe: 900, muede: 'x' } }); assert.deepEqual(gut.nacht, { tag: 5, art: 'strand', von: 1400, ruhe: 60, muede: 0 }); assert.deepEqual(c(gut), gut);

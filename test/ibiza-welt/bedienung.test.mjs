@@ -168,7 +168,7 @@ test('Dresscode am ersten Abend: Die Tür sagt, wo es eine Hose gibt, und die Le
 test('Keine Tür ohne Ausweg: zwei Urlaubstage lang, jede halbe Stunde, jeder Ort mit Regel, in jedem Zustand', () => {
   const T = spiel({ zeit: '06:00', tag: 'mo' }), orte = Object.keys(ORTE).filter(o => ORTE[o].kind !== 'zimmer').concat(ZIMMER, 'wing-3000.zimmer-3101'); let zu = 0;
   const pruefe = (o, wo) => { const k = T.welt.kontext(), z = K.zugang(o, k); if (z.ok) return; zu++; const l = W.auswege(o, z, k); assert.ok(l.length, `${wo}: ${o} ohne Ausweg (${z.grund})`); for (const a of l) assert.ok(a.wirkung || a.tun || a.sagt || a.wohin?.length, `${wo}: ${o} „${a.text}“ tut nichts`); };
-  for (const tag of ['mo', 'di']) for (let m = 330; m < 1470; m += 30) { T.welt.stelle({ zeit: K.hhmm(m), tag }); T.welt.zu(); for (const o of orte) pruefe(o, `${tag} ${K.hhmm(m)}`); }
+  for (const tag of ['mo', 'di']) for (let m = 330; m < 1740; m += 30) { T.welt.stelle({ zeit: K.hhmm(m), tag }); T.welt.zu(); for (const o of orte) pruefe(o, `${tag} ${K.hhmm(m)}`); }
   for (const x of [{ werte: { nass: 90 } }, { werte: { pegel: 95 } }, { band: 'ohne' }]) { T.welt.stelle({ zeit: '19:00', tag: 'mo', werte: { nass: 0, pegel: 0 }, ...x }); T.welt.takt(600); for (const o of orte) pruefe(o, JSON.stringify(x)); }
   K.nimm(T.s(), 'zimmerkarte', 1); pruefe(ZIMMER, 'ohne Karte'); assert.ok(zu > 1000);
 });

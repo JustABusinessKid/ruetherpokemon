@@ -59,7 +59,7 @@ test('Ladenschluss: Jedes Haus und jeder Tresen, der schließt, sagt Bescheid; Z
   for (const [o, [wer, t]] of Object.entries(TRESEN_ZU)) assert.ok(ORTE[o] && REG.figuren.has(wer) && t.length <= 60, o);
   assert.ok(!HAUS['zimmer-west'] && !HAUS['lobby-palace'] && !HAUS.savina);
   const k = spiel('nassau', 10.5, 12.5, '00:20').welt.kontext();
-  assert.equal(rest('nassau', k), 9, 'vor dem Tageswechsel um halb eins ist man draußen');
+  assert.equal(rest('nassau', k), 10, 'um halb eins ist Schluss');
 });
 
 test('Ladenschluss im Spa: 20:45 und 20:55 Bescheid, um 21:00 in Straßensachen vor der Tür, ohne Strafe für das, was man tat', () => {

@@ -58,10 +58,10 @@ const grillen = { musik: { bpm: 230, noten: [96, 96, 0, 0, 0, 0, 96, 96, 0, 0, 0
 const stimmen = (laut, tief = 1700) => ({ rauschen: { laut, hoch: 280, tief, welle: 0.5 } });
 const meer = laut => ({ rauschen: { laut, tief: 700, welle: 0.18 } });
 const POOL_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: 'fruehstueck' }, ...stimmen(0.15) }, { wenn: { phase: ['pool', 'mittag', 'nachmittag'], wetter: 'klar' }, ...stimmen(0.5, 2200) },
-  { wenn: { phase: 'siesta', wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['abendessen', 'show'] }, ...stimmen(0.12, 900) }, { wenn: { phase: 'nacht' }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.7, hoch: 1200, tief: 7000 } }];
-const STRAND_KLANG = [{ wenn: { phase: ['frueh', 'nacht'] }, ...meer(0.35) }, { wenn: { wetter: ['regen', 'flut'] }, ...meer(0.9) }, { wenn: { phase: 'siesta' }, ...meer(0.45) }, { ...meer(0.6) }];
-const GARTEN_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, ...zikaden }, { wenn: { phase: 'nacht' }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.6, hoch: 1200, tief: 7000 } }];
-const LOBBY_KLANG = [{ wenn: { wetter: ['regen', 'flut'] }, ...stimmen(0.6) }, { wenn: { phase: ['frueh', 'nacht'] }, rauschen: { laut: 0.08, tief: 300 } }, { wenn: { phase: ['fruehstueck', 'abendessen'] }, ...stimmen(0.35) }, { ...stimmen(0.2) }];
+  { wenn: { phase: 'siesta', wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['abendessen', 'show'] }, ...stimmen(0.12, 900) }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.7, hoch: 1200, tief: 7000 } }];
+const STRAND_KLANG = [{ wenn: { phase: ['frueh', 'nacht', 'tief'] }, ...meer(0.35) }, { wenn: { wetter: ['regen', 'flut'] }, ...meer(0.9) }, { wenn: { phase: 'siesta' }, ...meer(0.45) }, { ...meer(0.6) }];
+const GARTEN_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.6, hoch: 1200, tief: 7000 } }];
+const LOBBY_KLANG = [{ wenn: { wetter: ['regen', 'flut'] }, ...stimmen(0.6) }, { wenn: { phase: ['frueh', 'nacht', 'tief'] }, rauschen: { laut: 0.08, tief: 300 } }, { wenn: { phase: ['fruehstueck', 'abendessen'] }, ...stimmen(0.35) }, { ...stimmen(0.2) }];
 
 export default {
   orte: [klangAn(orteDerArt('pool'), POOL_KLANG), klangAn(orteMitTag('strand'), STRAND_KLANG), klangAn(orteDerArt('garten', 'platz', 'natur'), GARTEN_KLANG), klangAn(['lobby-palace', 'savina'], LOBBY_KLANG)],
@@ -103,7 +103,7 @@ export default {
       sprueche: { alle: ['Das Licht jetzt. Guck doch mal.'], ramona: ['In dem Licht sehe sogar ich erholt aus.'], christian: ['Sonnenuntergang kostet nichts. Mitnehmen.'] } },
     'weltlauf-abendkuehle': { name: 'Abendkühle', art: 'gut', wenn: { zeit: ['20:15', '23:00'], draussen: true }, wirkt: { sonne: -8, erholung: 2 },
       sprueche: { hildegard: ['Zieh dir was über. Es zieht.'], alle: ['Endlich Luft.'] } },
-    'weltlauf-nachtstille': { name: 'Nachtstille', art: 'gut', wenn: { zeit: ['23:00', '00:30'], draussen: true, nicht: { ort: 'kind:bar' } }, wirkt: { sonne: -8, 'weltlauf-trubel': -60, 'weltlauf-heimweh': 7 }, sicht: { saett: 0.85 }, klang: { dumpf: 0.15 },
+    'weltlauf-nachtstille': { name: 'Nachtstille', art: 'gut', wenn: { zeit: ['23:00', '05:00'], draussen: true, nicht: { ort: 'kind:bar' } }, wirkt: { sonne: -8, 'weltlauf-trubel': -60, 'weltlauf-heimweh': 7 }, sicht: { saett: 0.85 }, klang: { dumpf: 0.15 },
       sprueche: { alle: ['So still war es den ganzen Tag nicht.'], micha: ['Jetzt wäre die beste Zeit zum Zocken.'], viktor: ['Nachts ist der Pool wenigstens ruhig. Nass bleibt er.'] } },
     'weltlauf-ausgeruht': { name: 'Ausgeruht', art: 'gut', wirkt: { erholung: 4, laune: 2 }, warte: 0.9 },   // nur auf Zeit: nach Bank, Nickerchen, Sternen
   },
@@ -117,7 +117,7 @@ export default {
     { wenn: { zustand: 'gutdrauf' }, wirkt: { 'weltlauf-stimmung': 2, 'weltlauf-heimweh': -6 } },
     { wenn: { zustand: ['hungrig', 'mies', 'verkatert'] }, wirkt: { 'weltlauf-stimmung': -2.5, 'weltlauf-heimweh': 4 } },
     { wenn: { wetter: ['regen', 'flut'], draussen: false }, wirkt: { 'weltlauf-heimweh': 5, 'weltlauf-trubel': 16 } },             // alle drinnen
-    { wenn: { phase: 'nacht', ort: 'tag:strand' }, wirkt: { 'weltlauf-trubel': -30, erholung: 3 } },
+    { wenn: { phase: ['nacht', 'tief'], ort: 'tag:strand' }, wirkt: { 'weltlauf-trubel': -30, erholung: 3 } },
   ],
 
   // Was gestern war, wirkt heute (die Regeln laufen beim Tageswechsel, vor dem Morgen der Größen)
@@ -142,8 +142,8 @@ export default {
     { wenn: { phase: 'nachmittag' }, wer: 'christian', sagt: 'Kaffee und Kuchen sind inklusive. Also ist es Pflicht.' },
     { wenn: { phase: 'abendessen' }, wer: 'viktor', sagt: 'Lange Hose. Ich hab eine. Irgendwo.' },
     { wenn: { phase: 'show' }, wer: 'micha', sagt: ['Die Show gibt es bestimmt auch als Stream.', 'Showtime. Ich setz mich nach hinten.'] },
-    { wenn: { phase: 'nacht', draussen: true }, wer: 'ramona', sagt: 'Die Lichterketten sind schön. Die gibt es bestimmt im Shop.' },
-    { wenn: { phase: 'nacht' }, wer: 'hildegard', sagt: ['Jetzt aber ins Bett. Morgen um sechs ist Buffet.', 'Um die Zeit ist kein anständiger Mensch mehr wach.'] },
+    { wenn: { phase: ['nacht', 'tief'], draussen: true }, wer: 'ramona', sagt: 'Die Lichterketten sind schön. Die gibt es bestimmt im Shop.' },
+    { wenn: { phase: ['nacht', 'tief'] }, wer: 'hildegard', sagt: ['Jetzt aber ins Bett. Morgen um sechs ist Buffet.', 'Um die Zeit ist kein anständiger Mensch mehr wach.'] },
     { wenn: { ereignis: 'weltlauf-nachtruhe' }, wer: 'christian', sagt: 'Nachtruhe. Der Kurs schläft nie.' },
     { wenn: { zeit: ['05:30', '07:00'], ort: 'tag:strand' }, sagt: ['So leer ist der Strand nur jetzt.', 'Die Möwen gucken, als gehöre ihnen das hier.'] },
     { wenn: { zeit: ['05:30', '07:00'], ort: 'garten-palace', wetter: 'klar' }, wer: 'viktor', sagt: 'Die Sprinkler. Ich geh außen rum.' },
@@ -162,6 +162,7 @@ export default {
     { phase: 'abendessen', text: k => `Gong. Abendessen. ${REG.themen[WT[k.l.wt]]?.text || 'Lange Hose, wer eine hat.'}`, wirkung: { ton: TON.gong }, tagebuch: 'Abend. Die Anlage zieht sich um.' },
     { phase: 'show', text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Durchsage: „Showtime! Wegen Wasser in der Salinas-Halle. Bitte die Füße heben.“' : SHOWTEXT[k.l.thema] || 'Durchsage: „Showtime am Theater! Die Plätze vorn sind seit sieben belegt.“'), wirkung: { ton: TON.durchsage } },
     { phase: 'nacht', text: k => NACHTTEXT[k.l.thema] || (k.karte === 'out' ? 'Halb zehn. Die Lichterketten gehen an, die Kinder aus.' : 'Halb zehn. Draußen gehen die Lichterketten an.'), tagebuch: 'Halb zehn. Jetzt gehört die Anlage den Erwachsenen.' },
+    { phase: 'tief', text: k => (k.karte === 'out' ? 'Halb eins. Die Bars machen zu, die Lampen bleiben an. Ab jetzt gehört das Hotel der Nachtschicht.' : 'Halb eins. Irgendwo fällt eine Tür ins Schloss. Dann noch eine.') },
   ],
 
   ereignisse: [
@@ -178,7 +179,7 @@ export default {
         { text: 'Wird es heute regnen?', sagt: k => `Mein Knie sagt: ${wetterbericht(k).replace('Wetter: ', '')}` },
         { text: 'Kann ich helfen?', wenn: { einmal: 'weltlauf-giessen' }, zeige: 'immer', sperre: 'Für heute ist gegossen.', sagt: 'Hier, der Schlauch. Nicht auf die Gäste. Meistens nicht.', wirkung: { erholung: -3, nass: 15, ruf: { personal: 1 }, 'weltlauf-stimmung': 3, einmal: 'weltlauf-giessen', merke: { half: '+1' }, dauert: 10 } },
         { text: 'Schönen Tag.' }] }] },
-    { id: 'weltlauf-nachtwache', name: 'Nachtwächter', zeigName: true, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'schluessel' },
+    { id: 'weltlauf-nachtwache', name: 'Nachtwächter', zeigName: true, tags: ['personal', 'security'], nachts: true, look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'schluessel' },
       tag: [{ von: '05:30', weg: true }, { von: '22:00', runde: ['pool-palace', 'platz-lobby-west', 'pool-ovalada', 'vorfahrt-palace'], takt: 20, tut: 'dreht seine Runde' }],
       nah: [{ wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Leise. Hier schlafen Leute. Angeblich.', einmal: 'besuch' }, { r: 3, sagt: ['Noch wach?', 'Der Pool ist zu. Offiziell.'], einmal: 'tag' }],
       plausch: [{ wenn: { einmal: 'entdecken-2107' }, zeilen: ['Alles ruhig?', 'Bis auf Zimmer 2107.'] }, { wenn: { nicht: { einmal: 'entdecken-2107' } }, zeilen: ['Alles ruhig?', 'Sogar Zimmer 2107. Das ist verdächtig.'] }, ['Die Katze war wieder am Buffet.', 'Die zahlt auch nichts.']],
@@ -216,7 +217,7 @@ export default {
       ende: [{ wirkung: { zaehle: 'weltlauf-bank' } }, { wenn: { phase: 'siesta' }, wirkung: { zustand: { 'weltlauf-ausgeruht': 90 }, sammle: { 'weltlauf-momente': 'weltlauf-m-siesta' }, tagebuch: 'Siesta auf der Gartenbank. Eine Katze hat zugesehen.' } }] },
     'weltlauf-nickerchen': { form: 'dauer', name: 'Nickerchen unter den Oliven', text: 'Schatten, Zikaden, nichts zu tun.', haltung: 'liegt', min: 45, sek: 7, wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, sperre: 'Unter den Oliven schläft man mittags und zur Siesta. Bei trockenem Boden.',
       wirkt: { erholung: 40, 'weltlauf-trubel': -120 }, ende: { zustand: { 'weltlauf-ausgeruht': 120 }, sammle: { 'weltlauf-momente': 'weltlauf-m-siesta' }, effekt: { art: 'steigt', was: 'z', gruppe: true }, tagebuch: 'Unter den Olivenbäumen eingeschlafen. Aufgewacht mit Abdruck.' } },
-    'weltlauf-sterne': { form: 'dauer', name: 'Sterne gucken', text: 'Hinlegen, hochsehen. Der Sand ist noch warm.', haltung: 'liegt', min: 40, sek: 7, wenn: { zeit: ['21:30', '00:30'], wetter: 'klar' }, sperre: 'Sterne gibt es nachts. Bei klarem Himmel.',
+    'weltlauf-sterne': { form: 'dauer', name: 'Sterne gucken', text: 'Hinlegen, hochsehen. Der Sand ist noch warm.', haltung: 'liegt', min: 40, sek: 7, wenn: { zeit: ['21:30', '05:00'], wetter: 'klar' }, sperre: 'Sterne gibt es nachts. Bei klarem Himmel.',
       wirkt: { erholung: 14, 'weltlauf-stimmung': 18, 'weltlauf-heimweh': 8 }, ende: { zustand: { 'weltlauf-ausgeruht': 90 }, sammle: { 'weltlauf-momente': 'weltlauf-m-sterne' }, tagebuch: 'Am Strand gelegen und Sterne gezählt. Bei vierzig aufgehört.' } },
     'weltlauf-nachtbaden': { form: 'dauer', name: 'Nachtbaden', text: 'Der Pool gehört dir. Und dem Mond.', ort: 'pool-palace', im: 'wasser', min: 20, sek: 6, wirkt: { erholung: 20, nass: 220, 'weltlauf-stimmung': 22 },
       ende: { sammle: { 'weltlauf-momente': 'weltlauf-m-nachtbaden' }, effekt: { art: 'spritzt', gruppe: true }, tagebuch: 'Nachts im Pool geschwommen. Verboten gut.' } },
@@ -253,10 +254,10 @@ export default {
     // abends: Sonnenuntergang von der Bank am Salzsee und von der Terrasse, gestapelte Liegen am Pool
     { id: 'weltlauf-abendbank', ort: 'salinen', platz: 'sitz', name: 'Bank am Salzsee', zeichen: 'stern', wenn: { zeit: ['19:00', '20:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sonnenuntergang' } },
     { id: 'weltlauf-abendtisch', karte: 'out', at: [45, 48], name: 'Tisch mit Blick auf den Salzsee', zeichen: 'stern', wenn: { zeit: ['19:00', '20:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sonnenuntergang' } },
-    ...STAPEL.map((at, i) => ({ id: `weltlauf-liegenstapel-${i}`, karte: 'out', at, passiv: true, bild: BILD('liegenstapel'), wenn: { zeit: ['18:40', '00:30'], nicht: { wetter: ['regen', 'flut'] } } })),
+    ...STAPEL.map((at, i) => ({ id: `weltlauf-liegenstapel-${i}`, karte: 'out', at, passiv: true, bild: BILD('liegenstapel'), wenn: { zeit: ['18:40', '05:00'], nicht: { wetter: ['regen', 'flut'] } } })),
     // nachts: Sterne am Strand, der Pool (gesperrt, also reizvoll), die Suppe in der Kaffee-Ecke
-    { id: 'weltlauf-sterne', ort: 'strand-mitte', platz: 'verkauf', i: 0, name: 'Sternenhimmel', zeichen: 'stern', wenn: { zeit: ['21:30', '00:30'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sterne' } },
-    { id: 'weltlauf-nachtpool', ort: 'pool-palace', platz: 'einstieg', i: 3, name: 'Pool bei Nacht', zeichen: 'tropfen', wenn: { zeit: ['22:00', '00:30'], nicht: { wetter: ['regen', 'flut'] } }, rede: [{ sagt: 'Der Pool ist nachts gesperrt. Das Schild sagt es. Das Wasser sagt etwas anderes.', wahl: [
+    { id: 'weltlauf-sterne', ort: 'strand-mitte', platz: 'verkauf', i: 0, name: 'Sternenhimmel', zeichen: 'stern', wenn: { zeit: ['21:30', '05:00'], wetter: 'klar' }, tun: { aktivitaet: 'weltlauf-sterne' } },
+    { id: 'weltlauf-nachtpool', ort: 'pool-palace', platz: 'einstieg', i: 3, name: 'Pool bei Nacht', zeichen: 'tropfen', wenn: { zeit: ['22:00', '05:00'], nicht: { wetter: ['regen', 'flut'] } }, rede: [{ sagt: 'Der Pool ist nachts gesperrt. Das Schild sagt es. Das Wasser sagt etwas anderes.', wahl: [
       { text: 'Reinspringen (er schaut weg)', wenn: { merk: { 'weltlauf-nachtwache.bier': 1 } }, sagt: 'Der Nachtwächter prüft sehr gründlich eine Palme.', tun: { aktivitaet: 'weltlauf-nachtbaden' } },
       { text: 'Reinspringen', chance: { basis: 0.55, zustand: { betrunken: -0.2, voll: -0.35 }, ruf: { personal: 0.02 } }, gut: { sagt: 'Keiner da. Rein.', tun: { aktivitaet: 'weltlauf-nachtbaden' } },
         schlecht: { sagt: 'Eine Taschenlampe. „Der Pool ist zu.“ Du stehst da, ein Bein drin.', wirkung: { ruf: { personal: -2 }, nass: 30, laune: -2, zaehle: 'erwischt', tagebuch: 'Beim Nachtbaden erwischt. Mit einem Bein.' } } },
@@ -283,7 +284,7 @@ export default {
 };
 
 // ---------- Tagebuch, das den Tag nacherzählt (aufgerufen aus den Haken in index.js) ----------
-const PHASE_SATZ = { frueh: 'Früher Morgen', fruehstueck: 'Frühstückszeit', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Siesta', nachmittag: 'Nachmittag', abendessen: 'Abendessen', show: 'Showzeit', nacht: 'Die Nacht' };
+const PHASE_SATZ = { frueh: 'Früher Morgen', fruehstueck: 'Frühstückszeit', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Siesta', nachmittag: 'Nachmittag', abendessen: 'Abendessen', show: 'Showzeit', nacht: 'Die Nacht', tief: 'Nach der Sperrstunde' };
 const NACHSATZ = [['voll', 'Der Rest ist verschwommen.'], ['weltlauf-reizueberflutet', 'Es war zu laut für alles.'], ['sonnenbrand', 'Die Haut meldet sich.'], ['betrunken', 'Die Wege waren schräger als sonst.'], ['weltlauf-hat-heimweh', 'Mit den Gedanken zu Hause.'],
   ['weltlauf-mittagshitze', 'Zu heiß für alles.'], ['hungrig', 'Mit leerem Magen.'], ['weltlauf-siesta', 'Niemand wollte etwas.'], ['weltlauf-urlaubsmodus', 'So darf es bleiben.'], ['erholt', 'Gut erholt.'], ['nass', 'Noch nicht wieder trocken.']];
 const mal = n => (n === 1 ? 'einmal' : `${zahlwort(n)}mal`);

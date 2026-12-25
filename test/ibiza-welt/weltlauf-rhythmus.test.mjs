@@ -18,7 +18,7 @@ test('Phasen: jede wird angesagt, der Pool klingt in jeder anders, die Zustände
     assert.match(t, /Halb|Gong|Durchsage|Siesta/, `${P.id}: Ansage`);
     texte.add(t); klang.add(T.welt.kulisse); licht.add(K.aktivVon(T.s()).filter(z => z.startsWith('weltlauf-')).join());
   }
-  assert.equal(texte.size, 9); assert.ok(klang.size >= 6, `Kulissen am Pool: ${klang.size}`); assert.ok(licht.size >= 5, `Zustände: ${[...licht].join(' | ')}`);
+  assert.equal(texte.size, PHASEN.length); assert.ok(klang.size >= 6, `Kulissen am Pool: ${klang.size}`); assert.ok(licht.size >= 5, `Zustände: ${[...licht].join(' | ')}`);
 });
 
 test('Umwelt: Mittagshitze treibt die Sonne (nicht mit Hut, nicht im Schatten), Siesta erholt nur im Schatten, abends kühlt es ab', () => {

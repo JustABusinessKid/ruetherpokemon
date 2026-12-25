@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { stelle, setWetter, lage, tagesplan } from '../../js/ibiza/uhr.js';
+import { stelle, setWetter, lage, tagesplan, TAG_MS } from '../../js/ibiza/uhr.js';
 import { bei, THEMEN } from './zusammen-hilfe.mjs';
 import { KARTEN, fakeG, kleide } from './hilfe.mjs';
 
@@ -32,7 +32,7 @@ test('Minibar: Was auf die Zimmerrechnung geht, zeigt seinen Preis; Wasser und a
 });
 test('gestern: Ereignis und Themenabend des Vortags gelten in Tagesplänen; Manolo steht am Morgen nach dem Stromausfall an der Rezeption', () => {
   const E = REG.ereignisse.get('weltlauf-stromausfall'), ruhig = { ...E }; E.tage = undefined; REG.stand++; let da = 0, weg = 0;
-  for (let i = 0; i < 60; i++) { stelle({ versatz: 0 }); setWetter('schoen'); stelle({ zeit: '10:00' }, T0); stelle({ tag: 'mo' }, T0); const L = lage(T0 + i * 95 * 60_000, T0), g = L.gestern.includes(E.id), p = wo('weltlauf-elektriker', L); assert.equal(K.gilt({ gestern: E.id }, { l: L }), g); if (L.ereignisse.includes(E.id)) continue; if (g) { da++; assert.equal(p?.e?.tut, 'schreibt den Bericht über gestern'); } else { weg++; assert.equal(p, null); } }
+  for (let i = 0; i < 60; i++) { stelle({ versatz: 0 }); setWetter('schoen'); stelle({ zeit: '10:00' }, T0); stelle({ tag: 'mo' }, T0); const L = lage(T0 + i * TAG_MS, T0), g = L.gestern.includes(E.id), p = wo('weltlauf-elektriker', L); assert.equal(K.gilt({ gestern: E.id }, { l: L }), g); if (L.ereignisse.includes(E.id)) continue; if (g) { da++; assert.equal(p?.e?.tut, 'schreibt den Bericht über gestern'); } else { weg++; assert.equal(p, null); } }
   assert.ok(da >= 3 && weg >= 30, `${da}/${weg}`); REG.ereignisse.set(E.id, ruhig); REG.stand++;
   assert.ok(K.gilt({ gestern: 'weltlauf-weiss' }, { l: um('10:00', 'di') }) && !K.gilt({ gestern: 'weltlauf-weiss' }, { l: um('10:00', 'mi') }));
 });

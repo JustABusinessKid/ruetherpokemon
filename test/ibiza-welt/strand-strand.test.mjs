@@ -14,7 +14,7 @@ ohneZufall('weltlauf'); // gewöhnliche Tage: Stromausfall, Alarm und Streik pr�
 const HAENDLER = ['brillenmann', 'tuchfrau', 'obstmann', 'masseurin', 'zopffrau', 'luftmann'].map(x => `strand-${x}`);
 const wo = (T, id) => { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage); return p && { ort: p.e?.ort, x: p.x, y: p.y, geht: !!p.geht, tut: p.e?.tut, karte: p.karte, e: p.e }; };
 const album = (T, a) => Object.keys(T.welt.stand.alben[a] || {}), aktiv = T => K.aktivVon(T.welt.stand);
-const ruhig = (T, zeit, tag) => { for (let i = 0; i < 40; i++) { T.welt.stelle({ zeit, tag }); if (!T.welt.lage.ereignisse.some(e => ['strand-streife', 'strand-quallen'].includes(e))) return; T.welt.stelle({ zeit: '23:59' }); T.vor(40); } throw new Error('kein ruhiger Tag'); };
+const ruhig = (T, zeit, tag) => { for (let i = 0; i < 40; i++) { T.welt.stelle({ zeit, tag }); if (!T.welt.lage.ereignisse.some(e => ['strand-streife', 'strand-quallen'].includes(e))) return; T.welt.stelle({ zeit: '04:50' }); T.vor(20); } throw new Error('kein ruhiger Tag'); };
 
 test('Verkäufer ziehen ihre Runde über die Verkaufsstellen des ganzen Strands; bei Regen verkauft einer Schirme an der Vorfahrt, die anderen sind weg', () => {
   const T = frisch(); T.view('out', 60, 190); T.welt.stelle({ zeit: '10:00', tag: 'mo' });
@@ -36,7 +36,7 @@ test('Handeln: voller Preis, halber, Weggehen-Trick; zu dreist beleidigt ihn bis
   s0 = T.e.sats; T.welt.sprich('strand-luftmann'); waehle(T, 'Luftmatratze'); waehle(T, 'Kopf schütteln'); waehle(T, 'Nehmen'); zu(); assert.equal(s0 - T.e.sats, 150, 'er läuft hinterher');
   for (let i = 0; i < 2; i++) { u = 0; T.welt.sprich('strand-tuchfrau'); waehle(T, 'Wickeltuch'); waehle(T, 'Die Hälfte!'); u = 0.99; waehle(T, 'Noch weniger'); zu(); }
   assert.match(T.welt.sprich('strand-tuchfrau').text, /Für dich heute nicht/); T.welt.stand.tasche.dosenbier = 1; zu(); T.welt.sprich('strand-tuchfrau'); waehle(T, 'Dosenbier'); zu(); assert.ok(!/heute nicht/.test(T.welt.sprich('strand-tuchfrau').text)); zu();
-  for (let i = 0; i < 14 && !T.welt.stand.tasche['strand-brille-kaputt']; i++) { T.welt.stelle({ zeit: '23:59' }); T.vor(40); } // nach ein paar Nächten zerfällt sie
+  for (let i = 0; i < 14 && !T.welt.stand.tasche['strand-brille-kaputt']; i++) { T.welt.stelle({ zeit: '04:50' }); T.vor(20); } // nach ein paar Nächten zerfällt sie
   assert.equal(T.welt.stand.tasche['strand-brille-kaputt'], 1); T.welt.stelle({ zeit: '10:30' }); T.vor(1); u = 0;
   assert.match(T.welt.sprich(R).text, /Monokel/); waehle(T, 'Umtausch'); zu(); assert.ok(T.welt.stand.tasche['strand-brille'] === 1 && !T.welt.stand.tasche['strand-brille-kaputt']);
 });
@@ -47,8 +47,8 @@ test('Ware wirkt weiter: Wickeltuch gilt als lange Hose und färbt nass ab, Zöp
   kauf('strand-tuchfrau', 'Wickeltuch'); assert.ok(K.traegt(T.welt.stand, { tag: 'lange-hose' }), 'öffnet jede Tür mit Dresscode');
   T.welt.stelle({ werte: { nass: 90 } }); assert.ok(aktiv(T).includes('strand-abgefaerbt')); assert.match(T.welt.sprich('strand-tuchfrau').text, /Blaue Beine/); T.welt.zu(); T.welt.stelle({ werte: { nass: 0 } });
   kauf('strand-zopffrau', 'Zöpfe'); assert.ok(aktiv(T).includes('strand-zoepfe'));
-  for (let i = 0; i < 2; i++) { T.welt.stelle({ zeit: '23:59' }); T.vor(40); } assert.ok(aktiv(T).includes('strand-zoepfe'), 'am dritten Tag noch da');
-  T.welt.stelle({ zeit: '23:59' }); T.vor(40); assert.ok(!aktiv(T).includes('strand-zoepfe'), 'danach ausgefallen');
+  for (let i = 0; i < 2; i++) { T.welt.stelle({ zeit: '04:50' }); T.vor(20); } assert.ok(aktiv(T).includes('strand-zoepfe'), 'am dritten Tag noch da');
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20); assert.ok(!aktiv(T).includes('strand-zoepfe'), 'danach ausgefallen');
   T.welt.stelle({ zeit: '10:30' }); T.vor(1); kauf('strand-obstmann', 'Melone'); assert.ok(aktiv(T).includes('strand-magen'), 'die war von gestern');
   T.welt.stelle({ werte: { sonne: 95 } }); T.welt.takt(16); kauf('strand-masseurin', 'Aloe'); assert.ok(T.welt.stand.werte.sonne < 65);
   T.welt.sprich('strand-masseurin'); waehle(T, 'Rückenmassage'); waehle(T, 'Kaufen'); T.welt.weiter(); assert.equal(T.welt.pose?.art, 'liegt'); laufe(T, 9); assert.ok(aktiv(T).includes('strand-geschmeidig'));
@@ -94,7 +94,7 @@ test('Verpfeifen: Sats und Ruf, der Stand ist heute zu, morgen ist Micha sauer, 
   const T = frisch({ rng: () => 0 }); T.view('out', 43, 194); ruhig(T, '15:30', 'mi'); T.vor(2); T.welt.takt(1100); const s0 = T.e.sats;
   T.welt.sprich('strand-streifengang'); waehle(T, 'Der da'); T.welt.zu(); T.welt.takt(1100);
   assert.ok(T.e.sats === s0 + 300 && T.welt.stand.ruf.familie === -8 && T.welt.stand.merk['familie-micha'].verpfiffen === 1); assert.equal(T.welt.punkt('strand-michas-stand'), null, 'der Stand ist zu');
-  T.welt.stelle({ zeit: '23:59' }); T.vor(40); ruhig(T, '15:30', 'fr'); T.vor(2); T.welt.takt(1100);
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20); ruhig(T, '15:30', 'fr'); T.vor(2); T.welt.takt(1100);
   assert.match(T.welt.punkt('strand-michas-stand').text, /Wer|wusste|Einer/); T.welt.stand.tasche.dosenbier = 2; T.welt.zu(); T.welt.punkt('strand-michas-stand'); waehle(T, 'Zwei Dosenbier'); T.welt.zu();
   assert.match(T.welt.punkt('strand-michas-stand').text, /PC Sale|Stammkunde/); T.welt.zu();
   const S = frisch({ rng: () => 0 }), Ev = K.REG.ereignisse.get('strand-streife'); S.view('out', 43, 194); let da = false;
@@ -157,7 +157,7 @@ test('Luftmatratze treibt ab; Regen auf dem Wasser wirft um', () => {
 
 test('Flagge folgt dem Wetter; Rot trägt einen zum Turm; Schwimmen dreimal gibt das Seepferdchen; Quallen brennen, Essig hilft', () => {
   const fl = T => ['gruen', 'gelb', 'rot'].filter(f => K.gilt(K.REG.punkte.get(`strand-flagge-${f}`).wenn, T.welt.kontext()));
-  for (const w of ['schoen', 'regen', 'flut', 'nachflut', 'aufzug']) { const T = frisch({ wetter: w }); T.view('out', 128, 184); for (let i = 0; i < 8; i++) { T.vor(1140); assert.equal(fl(T).length, 1, `${w}: genau eine Flagge`); } assert.deepEqual(w === 'regen' || w === 'flut' ? fl(T) : [], w === 'regen' || w === 'flut' ? ['rot'] : []); }
+  for (const w of ['schoen', 'regen', 'flut', 'nachflut', 'aufzug']) { const T = frisch({ wetter: w }); T.view('out', 128, 184); for (let i = 0; i < 8; i++) { T.vor(1410); assert.equal(fl(T).length, 1, `${w}: genau eine Flagge`); } assert.deepEqual(w === 'regen' || w === 'flut' ? fl(T) : [], w === 'regen' || w === 'flut' ? ['rot'] : []); }
   const R = frisch({ wetter: 'regen', rng: () => 0.99 }), r = R.view('out', 50, 196); R.welt.stelle({ zeit: '12:00', tag: 'mo' }); R.vor(1); R.welt.punkt('strand-bad-palace'); waehle(R, 'Trotzdem rein'); assert.ok(Math.hypot(r.u.x - 125, r.u.y - 184) < 3 && R.welt.stand.merk['strand-retter'].gerettet === 1); R.welt.zu(); assert.match(R.welt.sprich('strand-retter').text, /Gerettet habe ich dich 1/);
   const T = frisch({ rng: () => 0.99 }), v = T.view('out', 81, 190); ruhig(T, '12:00', 'mo'); T.vor(1); v.u.x = 81.5; v.u.y = 191.5;
   for (let i = 0; i < 3; i++) { T.welt.punkt('strand-bad-mitte'); waehle(T, 'Schwimmen'); if (T.welt.blatt?.dann) T.welt.weiter(); assert.equal(T.welt.pose.art, 'schwimmt'); laufe(T, 8); }
@@ -179,8 +179,8 @@ test('Sandburg wächst in Stufen, freitags gewinnt die geschmückte; nachts ist 
   const bild = () => { T.welt.takt(1100); return ['1', '2', '3'].filter(n => K.gilt(K.REG.punkte.get(`strand-burg-${n}`).wenn, T.welt.kontext())); };
   assert.deepEqual(bild(), []); for (const n of ['1', '2', '3']) { T.welt.punkt('strand-burg'); waehle(T, n === '1' ? 'Eine Burg bauen' : 'Weiterbauen'); if (T.welt.blatt?.dann) T.welt.weiter(); laufe(T, 8); assert.deepEqual(bild(), [n]); }
   T.welt.punkt('strand-burg'); waehle(T, 'Mit Muscheln'); T.welt.zu(); T.welt.stelle({ zeit: '16:10' }); T.vor(1); assert.match(T.welt.punkt('strand-burg').text, /Die Jury ist da/); waehle(T, 'Die Burg vorstellen'); T.welt.zu(); assert.ok(album(T, 'strand-urkunden').includes('strand-u-burg'));
-  T.welt.stelle({ zeit: '23:59' }); T.vor(40); assert.deepEqual(bild(), []); assert.ok(T.welt.stand.buch.some(e => /Sandburg hat das Meer geholt/.test(e.text)));
-  const orte = new Set(); for (let i = 0; i < 12; i++) { T.vor(1140); const P = K.REG.punkte.get('strand-muschel-0'); orte.add(P.at[Math.floor(K.rnd(T.welt.lage.tag, K.hashStr(P.id)) * 3)].join()); } assert.ok(orte.size >= 2);
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20); assert.deepEqual(bild(), []); assert.ok(T.welt.stand.buch.some(e => /Sandburg hat das Meer geholt/.test(e.text)));
+  const orte = new Set(); for (let i = 0; i < 12; i++) { T.vor(1410); const P = K.REG.punkte.get('strand-muschel-0'); orte.add(P.at[Math.floor(K.rnd(T.welt.lage.tag, K.hashStr(P.id)) * 3)].join()); } assert.ok(orte.size >= 2);
 });
 
 test('Jedes Ereignis des Pakets findet statt, hat Zeiten in vier Wochen und wird angesagt (Augenblicke über ihren Text oder ihre Wirkung)', () => {

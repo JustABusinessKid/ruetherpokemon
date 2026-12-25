@@ -6,8 +6,9 @@
 import { redner, vorher, nachher, gruss, ruflinie, mitBesserem } from './redner.js';
 
 // ---------- Zeit-Grundlagen (die Uhr selbst steht in uhr.js) ----------
-export const TAG0 = 330, TAG1 = 1470;      // ein Urlaubstag läuft von 05:30 bis 00:30 (Minuten seit Mitternacht; nach Mitternacht 24:xx)
-export const MIN_MS = 5000;                // eine Urlaubsminute dauert 5 echte Sekunden (eine Urlaubsstunde 5 Minuten, ein Tag 95 Minuten)
+export const TAG0 = 330, TAG1 = 1740;      // ein Urlaubstag läuft von 05:30 bis 05:00 (Minuten seit Mitternacht; nach Mitternacht 24:xx). Die halbe Stunde dazwischen fehlt mit Absicht (uhr.js)
+export const SPERRSTUNDE = 1470;           // 00:30: Danach schläft das Hotel. Wer dann noch auf der Karte ist, hat nachts etwas vor (figuren.js mitNacht)
+export const MIN_MS = 5000;                // eine Urlaubsminute dauert 5 echte Sekunden (eine Urlaubsstunde 5 Minuten, ein Tag 117,5 Minuten)
 export const WT = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 export const BAENDER = ['ohne', 'blau', 'gold']; // Bändchen-Stufen: ohne (nichts inklusive), blau (all inclusive), gold (First, Wine und Co.)
 export const PLAETZE_AN = ['kopf', 'augen', 'oben', 'beine', 'fuss', 'hand']; // Kleidungsplätze an der Figur

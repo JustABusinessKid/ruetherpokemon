@@ -2,7 +2,7 @@
 // Karten, Aktivitäten, Missionsstart. Optik „Pixel-Kneipe“ (css/theme.css, css/ibiza/kern.css). Die Welt (welt.js) liefert fertige
 // Modelle (blatt, hud); hier wird nur gezeichnet und geklickt. Pakete fassen diese Datei nie an.
 import { esc } from '../ui.js';
-import { REG, hhmm, TAG0, WT, rufWort, rufName, filterFuer, tonFuer } from './kern.js'; // rufWort, rufName: Notausgang liegen
+import { REG, hhmm, TAG1, WT, rufWort, rufName, filterFuer, tonFuer } from './kern.js'; // rufWort, rufName: Notausgang liegen
 import { PHASEN, WT_NAME } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
 import { notBild } from './kleider.js';
@@ -146,7 +146,7 @@ export function createUi(stage, welt) {
     else if (a === 'warten') welt.warteBis(+id); else if (a === 'wartenaus') welt.wartenAus(); else if (a === 'reiseaus') welt.reiseAus();
     else if (a === 'abreise') { welt.zu(); root?.querySelector('.q-quit')?.click(); }
     else { // Test-Blatt
-      if (a === 'zeit') welt.stelle({ zeit: id === '+60' ? hhmm(Math.min(TAG0 + 1139, welt.lage.min + 60)) : id });
+      if (a === 'zeit') welt.stelle({ zeit: id === '+60' ? hhmm(Math.min(TAG1 - 1, welt.lage.min + 60)) : id });
       else if (a === 'tag') welt.stelle({ tag: id }); else if (a === 'wetter') welt.stelle({ wetter: id || null });
       else if (a === 'gib') welt.stelle({ gib: Object.fromEntries([...REG.dinge.keys()].map(d => [d, 1])) });
       else if (a === 'band') welt.stelle({ band: welt.stand.band === 'gold' ? 'ohne' : welt.stand.band === 'blau' ? 'gold' : 'blau' });

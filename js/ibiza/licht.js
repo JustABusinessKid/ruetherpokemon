@@ -28,6 +28,9 @@ const TAG = [
   [1258, [0.52, 0.46, 0.78], [0.38, 0.38, 0.70], 1, [0.09, 0.11, 0.32], [0.42, 0.26, 0.52]],
   [1290, [0.36, 0.40, 0.70], [0.30, 0.35, 0.65], 1, [0.04, 0.06, 0.20], [0.14, 0.17, 0.42]],
   [1470, [0.29, 0.34, 0.64], [0.25, 0.30, 0.60], 1, [0.03, 0.04, 0.16], [0.09, 0.12, 0.34]],
+  [1590, [0.26, 0.31, 0.60], [0.22, 0.27, 0.56], 1, [0.02, 0.03, 0.13], [0.07, 0.10, 0.30]],
+  [1690, [0.30, 0.35, 0.65], [0.24, 0.29, 0.58], 1, [0.04, 0.05, 0.18], [0.13, 0.14, 0.36]],
+  [1740, [0.38, 0.42, 0.72], [0.27, 0.32, 0.62], 1, [0.06, 0.09, 0.25], [0.30, 0.26, 0.47]],
 ];
 // → { sonne, schatten, lampen, oben, horizont, hell: 0..1 (1 = Tag), glut: 0..1 (nahe Auf- oder Untergang), morgen, himmel: 0..1 (so weit ist der Streifen da) }
 export function tageslicht(min, { grau = 0 } = {}) {
@@ -161,8 +164,8 @@ export function maleHimmel(g, w, h, l, t, { schnuppen = false, sonneX = SONNE_X 
   if (glut > 0.02) { for (let i = 5; i > 0; i--) { g.globalAlpha = 0.09 * glut; const r = sr * (1 + i * 1.15); g.fillStyle = '#FFD27A'; g.beginPath(); g.arc(sx, Math.min(sy, hor), r, 0, 7); g.fill(); } g.globalAlpha = 1; }
   if (klar && hoch > -0.3 && hoch < 2.2) for (let y = -Math.floor(sr); y <= sr; y++) { const b = Math.sqrt(sr * sr - y * y), Y = Math.round(sy + y); if (Y < hor && Y >= 0) R(rgb(misch([1, 0.95, 0.66], l.morgen ? [1, 0.72, 0.38] : [1, 0.42, 0.24], klemm((y + sr) / (2 * sr) * 0.7 + 0.5 - hoch * 0.6))), sx - b, Y, 2 * b, 1); }
   // Mond: zieht ab 21 Uhr über den Streifen, als Sichel
-  const mk = l.morgen ? klemm((l.min - 250) / 130) * 0.1 + 0.02 : klemm((l.min - 1245) / 240);
-  const mx = w * (l.morgen ? 0.12 : sonneX + 0.1 - mk * 0.14); // zwischen Uhr und Zoomknöpfen
+  const spaet = l.morgen ? 1 : klemm((l.min - 1485) / 255), mk = l.morgen ? klemm((l.min - 250) / 130) * 0.1 + 0.02 : klemm((l.min - 1245) / 240) * (1 - 0.92 * spaet); // nach Mitternacht zieht er hinüber und sinkt
+  const mx = w * (l.morgen ? 0.12 : misch([sonneX + 0.1 - klemm((l.min - 1245) / 240) * 0.14], [0.12], spaet)[0]); // zwischen Uhr und Zoomknöpfen
   if (klar && nacht > 0.55) { const my = hor * (0.82 - Math.sin(klemm(mk * 1.1 + 0.1) * Math.PI) * 0.16), r = Math.max(4, h * 0.085); g.globalAlpha = klemm(nacht * 1.4) * 0.12; g.fillStyle = '#CFE0FF'; g.beginPath(); g.arc(mx, my, r * 2.4, 0, 7); g.fill(); g.globalAlpha = klemm(nacht * 1.4);
     for (let y = -Math.floor(r); y <= r; y++) { const b = Math.sqrt(r * r - y * y); R('#FFF6DC', mx - b, my + y, 2 * b, 1); } R('#E4DCC0', mx - 1, my - 2, 2, 2); R('#E4DCC0', mx + 1, my + 1, 2, 1); g.globalAlpha = 1; }
   // Wolken: schmale Bänke, von unten angestrahlt

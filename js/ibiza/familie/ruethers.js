@@ -90,7 +90,7 @@ const hildegard = figur({
     { wenn: { team: ['christian', 'micha'] }, r: 4, sagt: 'Christian! Micha! Kommt mal her!', wirkung: { laune: 1 } },
     { wenn: { ereignis: 'gaeste-bingo' }, sagt: 'Bingo! Nimm drei Karten. Ich hab sechs.' },
     { wenn: { ereignis: 'strand-show' }, sagt: 'Pst. Die singen gleich wieder falsch.' },
-    { wenn: { zeit: ['21:00', '00:30'] }, sagt: 'Um die Zeit liegt man im Bett.' },
+    { wenn: { zeit: ['21:00', '05:00'] }, sagt: 'Um die Zeit liegt man im Bett.' },
     { r: 3, sagt: ['Junge!', 'Da bist du ja.', 'Hast du was gegessen?'], einmal: 'besuch' },
   ],
   plausch: [

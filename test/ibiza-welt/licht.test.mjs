@@ -6,7 +6,7 @@ import { KARTEN } from './hilfe.mjs';
 
 test('Der Tag läuft ohne Sprung: dunkel, Morgenrot, hell, Abendrot, dunkel', () => {
   const flach = l => [...l.sonne, ...l.schatten, ...l.oben, ...l.horizont, l.lampen, l.glut, l.himmel];
-  for (let m = 330; m < 1470; m++) { const a = flach(tageslicht(m)), b = flach(tageslicht(m + 1)); a.forEach((v, i) => { assert.ok(v >= 0 && v <= 1, `${m}/${i}: ${v}`); assert.ok(Math.abs(v - b[i]) < 0.06, `${m}/${i}: springt von ${v} auf ${b[i]}`); }); }
+  for (let m = 330; m < 1740; m++) { const a = flach(tageslicht(m)), b = flach(tageslicht(m + 1)); a.forEach((v, i) => { assert.ok(v >= 0 && v <= 1, `${m}/${i}: ${v}`); assert.ok(Math.abs(v - b[i]) < 0.06, `${m}/${i}: springt von ${v} auf ${b[i]}`); }); }
   for (const m of [475, 720, 1085]) { const l = tageslicht(m); assert.ok(istTag(l) && !l.lampen && !l.himmel, `${m}: heller Tag, nichts zu zeichnen`); }
   for (const m of [AUFGANG, UNTERGANG]) { const l = tageslicht(m); assert.ok(l.glut === 1 && l.sonne[0] - l.sonne[2] > 0.3 && l.himmel === 1, `${m}: warmes Licht, Himmel zu sehen`); }
   for (const m of [335, 1300, 1460]) { const l = tageslicht(m); assert.ok(l.hell < 0.55 && l.lampen > 0.95 && l.schatten[2] > l.schatten[0], `${m}: blaue Nacht mit Lampen`); }

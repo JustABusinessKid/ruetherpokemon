@@ -37,7 +37,7 @@ for (const [n, wer, kurz, spaeter] of FOLGEN) test(`${n}: ${wer} sagt es einmal 
   const w = T.welt; assert.equal(treffen(T, wer, kurz, 'di'), false, 'vor der Mission schweigt sie');
   w.missionEnde(`missionen-${n}`, { result: 'success' });
   assert.ok(treffen(T, wer, kurz, 'mi'), `„${kurz}“ fällt nie`);
-  T.e.t += 95 * 60_000; w.takt(16); // ein Urlaubstag später
+  T.e.t += 117.5 * 60_000; w.takt(16); // ein Urlaubstag später
   assert.ok(treffen(T, wer, spaeter, 'fr'), `„${spaeter}“ fällt nie`);
 });
 
@@ -52,7 +52,7 @@ test('Hinweise: nur solange der Startpunkt weder entdeckt noch geschafft ist', (
 
 test('Zettelwand: zwei Zettel am Tag, über die Tage alle, Entdecktes hängt nicht mehr; am Ende ist sie leer', () => {
   const T = testWelt(); T.view('lobby-palace', 31.5, 27); const alle = new Set();
-  for (let i = 0; i < 10; i++) { const l = zettelHeute(T.welt.kontext()); assert.equal(l.length, 2); l.forEach(z => alle.add(z[0])); T.vor(1140); }
+  for (let i = 0; i < 10; i++) { const l = zettelHeute(T.welt.kontext()); assert.equal(l.length, 2); l.forEach(z => alle.add(z[0])); T.vor(1410); }
   assert.equal(alle.size, ZETTEL.length);
   const b = T.welt.punkt('missionen-zettelwand'); assert.match(b.text, /„/); assert.equal(b.wahl.length, 2); T.welt.waehle(0); assert.match(T.welt.blatt.text, /„/); T.welt.zu();
   for (const [n] of ZETTEL) T.welt.stand.flags[`missionen-da-missionen-${n}`] = true; assert.match(T.welt.punkt('missionen-zettelwand').text, /abgerissen/);

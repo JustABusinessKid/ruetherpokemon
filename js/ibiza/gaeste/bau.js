@@ -3,7 +3,7 @@
 //   warte: Spruch, während sie auf den Beginn einer Animation wartet
 //   sag: 'Text' | ['Text', …] | { '<ort>': 'Text', … } (bei Runden: je Ort der Runde ein eigener Spruch)
 // So hat jede Figur zu jedem Ort und jeder Phase ihres Plans einen eigenen Spruch (test/ibiza-welt/gaeste-plan.test.mjs prüft es).
-import { minuten, hhmm, TAG1, wirke } from '../kern.js';
+import { minuten, hhmm, SPERRSTUNDE, TAG1, wirke } from '../kern.js';
 import { PROGRAMM_BY_ID } from './programm.js';
 
 export const SONNE = { wetter: 'schoen' };
@@ -47,11 +47,11 @@ function fortsetzen(plan) {
 
 // Runden schon hier in einzelne Einträge auflösen: So lassen sich Einträge, die den ganzen Tag gelten (ueberall: Feueralarm),
 // vor jeden Schritt setzen. Der Rahmen nimmt bei gleicher Zeit den ersten Eintrag, dessen Bedingung gilt.
-function schritte(plan) {
+function schritte(plan, ende) {
   const zeiten = [...new Set(plan.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
   for (const e of plan) {
     if (!e.runde?.length) { out.push(e); continue; }
-    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? TAG1, { runde, takt = 20, ...rest } = e;
+    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ende, { runde, takt = 20, ...rest } = e;
     for (let k = 0; v0 + k * takt < bis; k++) out.push({ ...rest, von: hhmm(v0 + k * takt), ort: runde[k % runde.length], kreis: runde, nr: k });
   }
   return out;
@@ -65,7 +65,7 @@ const hinweg = (plan, warte, frueher) => plan.flatMap(e => {
 // → Figur für das Paket. vor: Gesprächseinträge vor den Sprüchen des Plans (Gedächtnis, Ruf, Ereignisse), wahl: Optionen unter jedem
 // Spruch, ueberall: Planeinträge ohne von, die zu jeder Zeit gelten, in der die Figur in der Welt ist (mit eigener Bedingung)
 export function figur({ plan, vor = [], wahl = [], sonst = '…', ueberall = [], warte = null, frueher = 28, ...rest }) {
-  const flach = fortsetzen(hinweg(schritte(plan), warte, frueher)), da = [...new Set(flach.filter(e => !e.weg).map(e => e.von))];
+  const flach = fortsetzen(hinweg(schritte(plan, rest.nachts ? TAG1 : SPERRSTUNDE), warte, frueher)), da = [...new Set(flach.filter(e => !e.weg).map(e => e.von))];
   const alle = [...da.flatMap(von => ueberall.map(e => ({ von, ...e }))), ...flach];
   const tag = [], auto = [], gesehen = new Set();
   for (const { sag, ...t } of alle) {

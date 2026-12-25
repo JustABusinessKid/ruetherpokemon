@@ -3,7 +3,7 @@
 // Der Rahmen stellt Plätze (Aktivität platz mit teilen, nutzen, verdraengen). Dieses Paket legt an jede Liege einen eigenen Punkt mit
 // Gespräch, der erscheint, sobald dort etwas ist, womit man mehr tun kann als reservieren: die eigene Liege, das Handtuch einer Figur,
 // die Liege des anderen Spielers. Er liegt vor dem Platz-Punkt des Rahmens und fängt den Tipp ab.
-import { REG, MIN_MS, istGemalt, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang, verzehr, rufname } from '../kern.js';
+import { TAG1, REG, MIN_MS, istGemalt, hat, gib, nimm, gilt, wirke, hhmm, platzStand, verdraenge, gibFrei, zugang, verzehr, rufname } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { ereignisZeiten } from '../uhr.js';
 import { P, belegt, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
@@ -174,7 +174,7 @@ function meine(ort, platz) {
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
     // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
-    { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (1470 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
+    { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (TAG1 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
   ];
 }
 // Fremdes Handtuch (nur das Ding einer Figur liegt da): das Handtuch ist für heute weg (derselbe Merker wie beim Einstecken im Rahmen)

@@ -65,12 +65,12 @@ test('Unterschreiben in drei Stufen: Sats, Gebühr jede Nacht, Gold-Bändchen; k
   const k = t => { T.welt.sprich('strand-assistent'); const x = waehle(T, t); T.welt.zu(); return x; };
   k('Bronze'); k('Auf Silber'); k('Auf Gold');
   assert.deepEqual([T.e.sats, T.welt.stand.flags['strand-stufe'], T.welt.stand.band], [14500, 3, 'gold'], '6.000 Sats bezahlt, 500 für die dritte Urkunde');
-  T.welt.stelle({ zeit: '23:50' }); T.vor(60);
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20);
   assert.equal(T.e.sats, 14300, 'Verwaltungsgebühr über Nacht'); assert.ok(T.welt.stand.buch.some(e => /Verwaltungsgebühr/.test(e.text)));
   T.welt.stelle({ zeit: '14:00' }); T.vor(1); k('Sofort kündigen');
   assert.deepEqual([T.welt.stand.flags['strand-stufe'], T.welt.stand.band, T.e.sats], [0, 'blau', 14000], 'gekündigt: das geliehene Bändchen ist weg');
   assert.deepEqual(album(T, 'strand-urkunden').sort(), ['strand-u-aussteiger', 'strand-u-bronze', 'strand-u-gold', 'strand-u-silber']);
-  T.welt.stelle({ zeit: '23:50' }); T.vor(60); assert.equal(T.e.sats, 14000, 'keine Gebühr mehr');
+  T.welt.stelle({ zeit: '04:50' }); T.vor(20); assert.equal(T.e.sats, 14000, 'keine Gebühr mehr');
   const H = frisch(); H.view('kongress', 30, 15); H.welt.stelle({ zeit: '14:00', tag: 'di' }); H.welt.stand.zust['strand-hypnotisiert'] = H.welt.lage.ms + 1e6; H.vor(1); H.welt.sprich('strand-assistent');
   assert.ok(/Sie nicken ja schon/.test(H.welt.blatt.text) && H.welt.stand.flags['strand-stufe'] === 1 && v);
 });

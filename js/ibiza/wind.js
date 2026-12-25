@@ -3,7 +3,7 @@
 // Vormittags frischt er auf, am frühen Nachmittag ist er am stärksten, abends schläft er ein. Die Stufe folgt dem Tagesgang ohne die Böen (sonst flackerte die
 // Flagge). Der Sandsturm (Ereignis des Pakets weltlauf) macht seinen Tag zum Sturmtag und ist dessen Spitze. Was heute noch kommt, steht am Morgen fest:
 // windTag (Vorhersage), boeen und geweht (welche Bö wann was mitnimmt).
-import { REG, rnd, hashStr, hhmm } from './kern.js';
+import { REG, TAG1, rnd, hashStr, hhmm } from './kern.js';
 import { ereignisZeiten } from './uhr.js'; // uhr.js liest umgekehrt windVon: beide rufen sich erst zur Laufzeit
 
 const H = hashStr('wind'), NAME = ['windstill', 'leichter Wind', 'windig', 'stürmisch'], AB = [0.18, 0.45, 0.75], clamp = x => Math.max(0, Math.min(1, x));
@@ -30,7 +30,7 @@ export function windTag(tag) {
   const D = tagDaten(tag);
   if (D.vor) return D.vor;
   let st = 0, ab = null, bis = null, sturm = null;
-  for (let m = 330; m < 1470; m += 5) { const s = stufe(grund(D, m)); st = Math.max(st, s); if (s >= 2) { ab ??= m; bis = m; } if (s > 2) sturm = [sturm?.[0] ?? m, m]; }
+  for (let m = 330; m < TAG1; m += 5) { const s = stufe(grund(D, m)); st = Math.max(st, s); if (s >= 2) { ab ??= m; bis = m; } if (s > 2) sturm = [sturm?.[0] ?? m, m]; }
   const boeen = [];
   if (ab != null) for (let m = ab + 30, i = 0; m < bis; m += 45, i++) { const min = Math.round(m + rnd(tag, H, 20 + i) * 30); if (min < bis) boeen.push({ min, st: stufe(grund(D, min)) }); }
   return (D.vor = { st, ab, bis, sturm, aus: AUS[D.r], nach: AUS[(D.r + 4) % 8], boeen });
