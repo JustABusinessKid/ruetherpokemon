@@ -113,8 +113,8 @@ test('Hinlegen: Auch auf einer Liege, die über den Rand ihres Orts ragt, bleibt
   for (const [ort, i] of [['strand-ost', 1], ['pool-white-island', 0], ['garten-white-island', 0]]) {
     const T = testWelt({}), id = `liegen-liege-${ort}`, p = K.stellen(ort, 'liege')[i], [x0, y0, x1, y1] = K.ORTE[ort].rect; assert.ok(p[0] < x0 || p[1] < y0 || p[0] >= x1 + 1 || p[1] >= y1 + 1, `${ort} ${i} ragt über den Rand`);
     T.view('out', Math.floor(p[0]) + 0.5, Math.floor(p[1]) + 0.5, 3); T.welt.stelle({ zeit: '11:00', tag: 'sa', gib: { handtuch: 1 } }); assert.ok(K.reserviere(id, i, T.welt.kontext()).ok);
-    T.welt.punkt(`liegen-m-liege-${ort}#${i}`); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /In die Sonne/.test(o.text)));
+    T.welt.punkt(`liegen-m-liege-${ort}#${i}`); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /In die Sonne|In den Schatten/.test(o.text) && !o.aus)); // am Oststrand steht eine Palme darüber
     for (let q = 0; q < 6; q++) { T.e.t += 250; T.welt.takt(250); }
-    assert.equal(T.welt.akt?.id, 'liegen-sonnen', ort); assert.equal(T.welt.pose.art, 'liegt');
+    assert.match(T.welt.akt?.id || '', /^liegen-(sonnen|schatten)$/, ort); assert.equal(T.welt.pose.art, 'liegt');
   }
 });

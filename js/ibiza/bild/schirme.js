@@ -43,6 +43,12 @@ export const wasMit = (L, q) => { const e = eigen.get(q.id); return e && e[1] > 
 export const offen = (L, q) => { const was = wasMit(L, q); return was ? was !== 'zu' && was !== 'fort' : nachPlan(L, q); };
 // Ist der Schirm an dieser Stelle (Felder) gerade offen? Für beide Spieler gleich, bis auf das, was man selbst verstellt hat. Ohne Schirm in der Nähe: nein
 export const schirmOffen = (L, x = 0, y = 0) => { const q = schirmBei(x, y); return !!q && offen(L, q); };
+// Hält ein Schirm an dieser Stelle (Felder) die Sonne ab? Auch der vom Poolboy; ein gedrehter nur an der Liege, zu der er zeigt
+export function schirmUeber(L, x, y) {
+  for (const e of eigen.values()) if (e[0] === 'dreh' && e[1] > (L.ms ?? 0)) { const p = platz(e[2]); if (p && Math.hypot(p[0] - x, p[1] - y) < 0.2) return true; } // zwei Liegen unter einem Schirm stehen ein halbes Feld auseinander
+  const q = schirmBei(x, y);
+  return !!q && wasMit(L, q) !== 'dreh' && offen(L, q);
+}
 // Eigene Abweichungen aus dem Spielstand übernehmen (jede Sekunde und sofort, wenn das Paket liegen etwas ändert)
 export function uebernimm(s, jetzt = 0) {
   const sr = s?.pakete?.liegen?.sr || {};

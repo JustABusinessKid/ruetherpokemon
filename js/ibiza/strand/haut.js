@@ -1,24 +1,16 @@
 // Ibiza-Welt, Paket „strand“: Haut mit Gedächtnis. Schatten schützt wirklich, Bräune hält über Tage, und was man in der Sonne anhatte, sieht man
 // erst, wenn es ab ist. Creme gibt es genau einmal (strand-eingecremt), egal wer sie aufträgt. Kein DOM; maleHaut zeichnet kleine Rechtecke.
 import { aktivVon, aendere, als, beende, jeder, leibVon, rufname, wahrnehmung, wirke } from '../kern.js';
-import { ORTE } from '../orte.gen.js';
-import { schirmOffen } from '../bild/schirme.js';
+import { schirmUeber } from '../bild/schirme.js';
 import { B, H, BITS } from './schatten.gen.js';
 
 // ---------- Schatten ----------
 const dach = Uint8Array.from(atob(BITS), c => c.charCodeAt(0));
-let schirme = null; // Feld → Schirme, die es beschatten können
-function schirmFelder() {
-  schirme = new Map();
-  for (const O of Object.values(ORTE)) if (O.map === 'out') for (const [x, y] of O.spots?.schirm || [])
-    for (let b = Math.floor(y - 0.9); b <= y + 0.9; b++) for (let a = Math.floor(x - 0.9); a <= x + 0.9; a++) { const n = b * B + a; if (!schirme.has(n)) schirme.set(n, []); schirme.get(n).push([x, y]); }
-  return schirme;
-}
 // Was hält an dieser Stelle der Außenkarte die Sonne ab? 'dach' (Baumkrone, Segel, Pergola, Vordach) | 'schirm' (nur solange er offen ist) | ''
 export function schattenVon(L, x, y) {
   const n = Math.floor(y) * B + Math.floor(x);
   if (x >= 0 && x < B && y >= 0 && y < H && dach[n >> 3] & (1 << (n & 7))) return 'dach';
-  return (schirme || schirmFelder()).get(n)?.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.9 && schirmOffen(L, q[0], q[1])) ? 'schirm' : '';
+  return schirmUeber(L, x, y) ? 'schirm' : '';
 }
 export const sonnig = l => !!l.wetter?.schoen && l.min >= 600 && l.min < 1080; // dieselben Stunden wie die Sonne in basis.js
 
@@ -61,7 +53,7 @@ function minute(k) {
     if (sonne >= 75) h.b = k.l.tag;
     if (creme && nass >= 75 && nass > vor + 1) { beende(kw, CREME); creme = false; } // nass geworden, nicht: noch nass vom letzten Bad
     if (creme) h.c = true;
-    else if (h.c && nass <= vor) { h.c = false; if (!fleck(s, wer)) h.wo = ''; ohne[nass >= 40 ? 'nass' : 'alt'].push(wer); } // erst, wenn er wieder draußen ist
+    else if (h.c && nass <= vor) { h.c = false; if (!fleck(s, wer)) h.wo = ''; if (!aktivVon(s, wer).includes('zimmer-oel')) /* sonst hat er sie selbst gegen Öl getauscht */ ohne[Math.max(nass, vor) >= 40 ? 'nass' : 'alt'].push(wer); } // erst, wenn er wieder draußen ist
     h.s = sonne; h.n = nass;
   });
   if (!sonnig(k.l) || !(ohne.nass.length + ohne.alt.length)) return;
@@ -111,13 +103,13 @@ const HELL = 'rgba(255,238,218,', ORT = { Nase: [-2, 0, 4, 4], Stirn: [-5, -10, 
 export function maleHaut(g, s, u) {
   if (u.down) return;
   als(s, u.id, () => {
-    const rot = wahrnehmung(s).rot, braun = (s.werte[BRAUN] || 0) / 100, R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    if (braun > 0.1) R(`rgba(158,78,22,${Math.min(0.3, braun * 0.42).toFixed(2)})`, -12, -12, 24, 24);
-    if (rot) R(`rgba(229,84,60,${(0.4 * rot).toFixed(2)})`, -12, -12, 24, 24);
-    const da = streifen(s), a = `${Math.min(0.5, 0.28 + braun * 0.25 + rot * 0.12).toFixed(2)})`;
-    if (da.includes('augen')) { R(HELL + a, -10, -1, 8, 5); R(HELL + a, 2, -1, 8, 5); R(HELL + a, -2, 0, 4, 2); } // auf Augenhöhe des Fotos
-    if (da.includes('kopf')) R(HELL + a, -12, -12, 24, 5);
-    if (da.includes('tuch')) for (const y of [3, 7]) R(HELL + a, -12, y, 24, 2);
+    const rot = wahrnehmung(s).rot, braun = (s.werte[BRAUN] || 0) / 100, R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, gesicht = c => { R(c, -9, -12, 18, 4); R(c, -11, -8, 22, 14); R(c, -9, 6, 18, 6); }; // nur das Gesicht, nicht das ganze Foto
+    if (braun > 0.1) gesicht(`rgba(158,78,22,${Math.min(0.32, braun * 0.45).toFixed(2)})`);
+    if (rot) gesicht(`rgba(229,84,60,${(0.36 * rot).toFixed(2)})`);
+    const da = streifen(s), a = `${Math.min(0.6, 0.38 + braun * 0.25 + rot * 0.12).toFixed(2)})`;
+    if (da.includes('augen')) { for (const x of [-10, 2]) { R(HELL + a, x, -4, 8, 2); R(HELL + a, x, 3, 8, 1); } R(HELL + a, -2, -3, 4, 1); R(HELL + a, -10, -2, 1, 5); R(HELL + a, 9, -2, 1, 5); } // nur der Rand der Brille: Die Augen bleiben frei
+    if (da.includes('kopf')) R(HELL + a, -11, -12, 22, 5);
+    if (da.includes('tuch')) R(HELL + a, -11, 6, 22, 2);
     if (da.includes('band')) R(HELL + a, 10, 9, 5, 3);
     const wo = ORT[fleck(s)];
     if (wo) R('rgba(214,52,40,.6)', ...wo);

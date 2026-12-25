@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { testWelt, fakeG } from './hilfe.mjs';
 import * as K from '../../js/ibiza/index.js';
 import { schattenVon, streifen, cremen, maleHaut } from '../../js/ibiza/strand/haut.js';
+import { schirmBei, uebernimm } from '../../js/ibiza/bild/schirme.js';
+import { minute as schirmMinute } from '../../js/ibiza/liegen/schirm.js';
+import { setzeWind } from '../../js/ibiza/wind.js';
 
 const BAUM = [127.5, 139.5], SAND = [108.5, 181]; // unter den Olivenbäumen des Baumplatzes · freier Strand
 const welt = (x = {}, wo = SAND, n = 1) => { const T = testWelt({ team: ['christian'], ...x }); T.v = T.view('out', ...wo, n); T.welt.stelle({ zeit: '12:00', tag: 'di', wetter: 'schoen' }); T.S = () => T.welt.stand; frisch(T); return T; };
@@ -12,11 +15,15 @@ const minuten = (T, n) => { for (let i = 0; i < n; i++) T.vor(1); };
 const hat = (T, z, wer = 'christian') => K.aktivVon(T.S(), wer).includes(z), wert = (T, g, wer = 'christian') => K.leibVon(T.S(), wer).werte[g];
 
 test('Schatten: Bäume und Vordächer immer, Schirme nur offen; jeder verbrennt nur dort, wo er selbst steht', () => {
-  const L = { min: 840, wetter: { schoen: true }, wind: { st: 0 } }, [x, y] = K.stellen('pool-palace', 'schirm')[0];
+  const L = { min: 840, wetter: { schoen: true }, wind: { st: 0 } }, [x, y] = K.stellen('pool-palace', 'schirm').find(p => !schattenVon({ min: 1300 }, p[0], p[1])); // keiner, über dem noch eine Palme steht
   assert.equal(schattenVon(L, ...BAUM), 'dach'); assert.equal(schattenVon(L, ...SAND), '');
   for (const [a, b] of K.stellen('bossa', 'theke')) assert.equal(schattenVon(L, a, b), 'dach', 'Hocker an der Poolbar');
   assert.equal(schattenVon(L, x, y), 'schirm');
   for (const zu of [{ min: 1200 }, { wetter: { regen: true } }, { wind: { st: 3 } }]) assert.equal(schattenVon({ ...L, ...zu }, x, y), '', JSON.stringify(zu));
+  // Verstellte Schirme: Der vom Poolboy schützt auch, ein zum Nachbarn gedrehter nur noch dort
+  const l = K.stellen('strand-palace', 'liege'), frei = l.findIndex(p => !schattenVon(L, p[0], p[1])), [m, n] = l.map((p, i) => i).filter(i => schattenVon(L, l[i][0], l[i][1]) === 'schirm'), key = i => `strand-palace:liege:${i}`, sr = o => uebernimm({ pakete: { liegen: { sr: o } } }, 1);
+  sr({ [key(frei)]: ['neu', 9e9, key(frei)] }); assert.equal(schattenVon({ ...L, ms: 5 }, l[frei][0], l[frei][1]), 'schirm', 'vom Poolboy');
+  sr({ [schirmBei(l[m][0], l[m][1]).id]: ['dreh', 9e9, key(n)] }); assert.deepEqual([m, n].map(i => schattenVon({ ...L, ms: 5 }, l[i][0], l[i][1])), ['', 'schirm'], 'gedreht'); sr({});
   const T = welt({ team: ['christian', 'viktor'] }, SAND, 2), [a, b] = T.v.st.units; [b.x, b.y] = BAUM;
   const vor = ['christian', 'viktor'].map(p => wert(T, 'sonne', p)); minuten(T, 40);
   assert.ok(wert(T, 'sonne') > vor[0] + 8 && wert(T, 'sonne', 'viktor') <= vor[1], `${wert(T, 'sonne')} in der Sonne, ${wert(T, 'sonne', 'viktor')} im Schatten`);
@@ -64,4 +71,17 @@ test('Hildegard cremt einmal am Tag ungefragt nach, wenn einem neben ihr die Cre
   const T = welt({ team: ['christian', 'hildegard'] }, SAND, 2), k = () => ({ ...T.welt.kontext(), fuer: ['christian'] }), baden = () => { T.e.gesagt.length = 0; K.wirke({ zustand: 'strand-eingecremt' }, k()); minuten(T, 1); K.wirke({ nass: 100 }, k()); minuten(T, 3); };
   baden(); assert.ok(hat(T, 'strand-eingecremt') && !hat(T, 'strand-eingecremt', 'hildegard') && T.e.gesagt.some(t => /^Hildegard cremt Christian nach/.test(t)), T.e.gesagt.join('|'));
   minuten(T, 80); baden(); assert.ok(!hat(T, 'strand-eingecremt') && T.e.gesagt.some(t => /^Christian: Das Wasser/.test(t)), `nur einmal: ${T.e.gesagt.join('|')}`);
+});
+
+test('Auf der Liege: In die Sonne geht es nur mit zugebundenem Schirm, unter der Palme gar nicht; im Regen hält der Schirm trocken; bei Sturm verliert keiner der beiden Trupps seinen', () => {
+  setzeWind({ art: 1, r: 0 });
+  const lieg = (T, i, re, ort = 'garten-palace') => { const key = `${ort}:liege:${i}`; T.welt.stand.plaetze[key] = T.welt.lage.ms + 9e6; T.welt.takt(1100); T.welt.punkt(`liegen-m-liege-${ort}#${i}`); const n = T.welt.blatt.wahl.findIndex(o => re.test(o.text)), o = T.welt.blatt.wahl[n]; if (!o.aus) T.welt.waehle(n); return o; };
+  const T = welt({}, [87.5, 67.5]), l = K.stellen('garten-palace', 'liege'), palme = l.findIndex(p => schattenVon({ min: 1300 }, p[0], p[1]) === 'dach');
+  assert.ok(lieg(T, palme, /Sonne legen/).aus, 'unter der Palme'); T.welt.zu();
+  assert.match(lieg(T, 3, /Sonne legen/).text, /Schirm zu/); assert.equal(schattenVon(T.welt.lage, l[3][0], l[3][1]), '', 'zugebunden'); const vor = wert(T, 'sonne'); minuten(T, 65); assert.ok(!T.welt.akt && wert(T, 'sonne') > vor + 20);
+  T.welt.stelle({ wetter: 'regen' }); T.welt.stand.werte.nass = 0; lieg(T, 3, /Schirm aufspannen/); assert.equal(T.welt.akt?.id, 'liegen-schatten'); minuten(T, 30); assert.ok(wert(T, 'nass') < 5, `trocken: ${wert(T, 'nass')}`);
+  const Z = welt({ team: ['christian', 'viktor'] }, [87.5, 67.5], 2), sr = {}; Z.welt.stelle({ wetter: 'schoen' });
+  for (const [wer, i] of [[0, 3], [1, 7]]) { Z.welt.waehleWer(wer); Object.assign(Z.v.st.units[wer], { x: l[i][0], y: l[i][1] + 1 }); lieg(Z, i, /In den Schatten/); sr[schirmBei(l[i][0], l[i][1]).id] = ['auf', Z.welt.lage.ms + 9e6, `garten-palace:liege:${i}`]; }
+  const k = Z.welt.kontext(); Z.S().pakete.liegen.sr = sr; schirmMinute({ ...k, l: { ...k.l, wind: { ...k.l.wind, st: 3 } } }); assert.ok(!Object.values(Z.S().pakete.liegen.sr).some(e => e[0] === 'fort'), 'beide liegen drunter');
+  setzeWind(null);
 });
