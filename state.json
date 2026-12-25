@@ -1,22 +1,22 @@
 {
  "v": 1,
- "lastMsgTime": 1798224408,
+ "lastMsgTime": 1798224694,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 55339,
+   "sats": 79339,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 31,
-   "xp": 300,
+   "xp": 1100,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
-   "t": 1798224409968
+   "t": 1798224695943
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798224681461,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat „Heiligabend bei Hildegard“ geschafft!",
+   "m": "VyU9IAlyYmjiG19s"
+  },
+  {
+   "at": 1798224519063,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat „Stille Nacht, stinkende Nacht“ geschafft!",
+   "m": "GnafKJ3zJSeSblyO"
+  },
   {
    "at": 1798112731654,
    "nickname": "BTC",
@@ -462,20 +476,6 @@
    "kind": "arena",
    "text": "hat Kieser Training Lindenthal erobert (Lv. 5).",
    "m": "3XEvLrUhCdorMJr0"
-  },
-  {
-   "at": 1797181545288,
-   "nickname": "Adolf",
-   "kind": "achievement",
-   "text": "hat Kieser Training Lindenthal gemeistert!",
-   "m": "GqxauMFlok7a_dBP"
-  },
-  {
-   "at": 1797181495301,
-   "nickname": "Adolf",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 4).",
-   "m": "sssEDtx1TgeYjc5a"
   }
  ],
  "wichtel": {
