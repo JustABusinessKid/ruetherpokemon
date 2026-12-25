@@ -140,8 +140,8 @@ const T = {
   // zimmer: Schlaf
   'zimmer-muede': 'Die Augen fallen zu. Kaffee verschiebt es, ein Nickerchen hilft, das Bett auch. Wer sich jetzt nur kurz hinlegt, schläft leicht ein.',
   'zimmer-schlafmangel': 'Zu wenig geschlafen. Kaffee hält kürzer, Alkohol wirkt stärker. Eine Stunde Schlaf hilft: im Bett oder mittags unter den Oliven.',
-  'zimmer-eingenickt': 'Schläft. Sein Gesicht antippen, dann kann man ihn wecken. Oder liegen lassen, dann wandert die Sonne weiter.',
-  'zimmer-vorallen': 'Draußen geschlafen und vor allen anderen wach. Alles ist leer: Ihr findet mehr und wartet kürzer. Bis halb acht.',
+  'zimmer-eingenickt': 'Schläft. Rechts am Rand das Gesicht antippen und wecken. Oder liegen lassen, dann wandert die Sonne weiter.',
+  'zimmer-vorallen': 'Nicht im Bett geschlafen, dafür vor allen anderen wach. Alles ist leer: Ihr findet mehr und wartet kürzer. Bis halb acht.',
   'zimmer-zahnpasta': 'Jemand hat im Schlaf nachgeholfen: ein Bart aus Zahnpasta. Duschen oder baden hilft.',
   'zimmer-zugedeckt': 'Jemand hat ein Handtuch über ihn gelegt. Die Sonne kommt kaum durch.',
   // weltlauf
@@ -220,7 +220,7 @@ export const erklaert = id => {
 export const hatText = id => !!(T[id] || REG.zustaende.get(id)?.erklaert); // hier oder am Zustand selbst
 
 // Rang: Was das Spiel gerade am stärksten verändert, steht vorn. Tageszeit und Dauerhaftes treten zurück.
-const NEBENBEI = /^weltlauf-(feierabend|nachtsimhaus|morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-getoent$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
+const NEBENBEI = /^weltlauf-(feierabend|nachtsimhaus|morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-(getoent|eingenickt)$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
 export function rang(id) {
   const Z = REG.zustaende.get(id) || {}, S = Z.sicht || {};
   return (Z.art === 'schlecht' ? 10 : Z.art === 'gut' ? 3 : 2) + (S.schwank || S.unscharf || Z.tipp ? 5 : 0) + (Z.tempo && Z.tempo < 0.85 ? 3 : 0) + (['hungrig', 'nass', 'sonnenbrand', 'verkatert'].includes(id) ? 4 : 0) - (NEBENBEI.test(id) ? 9 : 0);

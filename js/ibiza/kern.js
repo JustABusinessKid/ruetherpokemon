@@ -766,7 +766,7 @@ export function aktTakt(lauf, k, dtMs) {
   return { fertig: null };
 }
 function schauEnde(lauf, k) { const A = REG.aktivitaeten.get(lauf.id), sah = lauf.min >= (A.ab ?? 0); wirke(sah ? A.ende : A.abbruch, k); if (sah) wirke({ zaehle: `akt:${lauf.id}` }, k); return sah; }
-export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.nick) melde('ruhe', k, lauf); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
+export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.nick) { melde('ruhe', k, lauf); wirke(A.ende, k); return void wirke({ zaehle: `akt:${lauf.id}` }, k); } /* ihre Zeit war schon um, als einer dabei einschlief */ if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
 // Vordrängeln in der Schlange: klappt es, ist man sofort dran
 export function vordraengeln(lauf, k) {
   const A = REG.aktivitaeten.get(lauf.id), v = A.vor || { chance: 0.4, schlecht: { wirkung: { ruf: { [A.ruf || 'personal']: -2 }, laune: -3 } } };
