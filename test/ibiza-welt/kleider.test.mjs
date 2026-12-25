@@ -38,7 +38,7 @@ test('Essen, Creme, Handtuch: trifft nur den, der es bekommt; „alle“ braucht
   T.welt.benutze(STULLE); assert.deepEqual(voll(), [a[0] + 25, a[1], a[2] + 25]);
   T.welt.stelle({ gib: { [STULLE]: 1 } }); T.welt.benutze(STULLE, 'alle'); assert.equal(K.hat(T.s(), STULLE), 0, 'jedem eine'); assert.equal(voll()[1], a[1] + 25);
   T.welt.stelle({ gib: { [STULLE]: 1 }, werte: { satt: 10 } }); for (const p of [CH, HI, VI]) T.w(p).satt = 10; T.welt.benutze(STULLE, 'alle'); assert.deepEqual(voll(), [18, 18, 18], 'eine für drei');
-  T.welt.benutze('zimmer-sonnencreme', HI); T.welt.takt(16); const creme = p => K.aktivVon(T.s(), p).includes('zimmer-eingecremt'); assert.deepEqual([CH, HI, VI].map(creme), [false, true, false]);
+  T.welt.benutze('zimmer-sonnencreme', HI); T.welt.takt(16); const creme = p => K.aktivVon(T.s(), p).includes('strand-eingecremt'); assert.deepEqual([CH, HI, VI].map(creme), [false, true, false]);
   T.welt.tasche('zimmer-sonnencreme'); assert.equal(T.ding('zimmer-sonnencreme').leute.find(l => l.id === HI).tut, 'hat schon');
   T.welt.benutze('zimmer-sonnencreme', 'alle'); T.welt.takt(16); assert.ok([CH, HI, VI].every(creme) && !K.hat(T.s(), 'zimmer-sonnencreme'));
   T.w(VI).nass = 80; T.w(CH).nass = 80; T.welt.benutze('handtuch', VI); assert.ok(T.w(VI).nass < 5 && T.w(CH).nass > 70 && K.hat(T.s(), 'handtuch'));
