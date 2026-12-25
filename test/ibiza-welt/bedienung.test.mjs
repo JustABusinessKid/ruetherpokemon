@@ -160,6 +160,7 @@ test('Dresscode am ersten Abend: Die Tür sagt, wo es eine Hose gibt, und die Le
   for (const o of ['la-sal', 'sa-prunera']) {
     const T = spiel({ zeit: '19:20' }); assert.equal(T.welt.darfDurch(o), false); assert.ok(T.welt.blatt.wahl.some(q => /Laden in der Lobby/.test(q.text)), 'kaufen');
     T.waehle(/Leihhose/); assert.equal(T.s().an.beine, 'gastro-leihhose'); T.welt.zu(); assert.equal(T.welt.darfDurch(o), true);
+    T.welt.takt(2 * K.MIN_MS); T.welt.stelle({ zeit: '09:00', tag: 'fr' }); T.welt.takt(2 * K.MIN_MS); assert.equal(K.hat(T.s(), 'gastro-leihhose'), 0); assert.ok(!T.e.gesagt.some(t => /Umgezogen/.test(t)), 'die Hose von der Tür, geholt und gebracht, ist kein Umziehen vor Publikum');
     const U = spiel({ zeit: '19:20' }); U.welt.stelle({ gib: { 'zimmer-hose': 1 } }); U.welt.darfDurch(o); U.waehle(/Eigene anziehen, für den Rest 2 Leihhosen/); U.welt.zu(); assert.equal(U.welt.darfDurch(o), true, 'eigene Hose aus der Tasche, die anderen leihen'); assert.equal(K.hat(U.s(), 'gastro-leihhose'), 2);
     const V = spiel({ zeit: '19:20' }); V.welt.stelle({ gib: { 'zimmer-hose': 3 } }); V.welt.darfDurch(o); V.waehle(/^Lange Hose anziehen/); V.welt.zu(); assert.equal(V.welt.darfDurch(o), true, 'jeder seine eigene');
   }
@@ -184,8 +185,9 @@ test('Ankunft: Shuttle, Rezeption, Bändchen und Karte, aufs Zimmer, Jörg klopf
   const o = T.welt.anreise(); assert.deepEqual([o.karte, T.welt.lage.zeit, T.s().band, K.hat(T.s(), 'zimmerkarte')], ['out', '14:00', 'ohne', 0]); assert.equal(T.welt.anreise(), null, 'nur einmal');
   T.v = null; T.zeig('out', o.x + 0.5, o.y + 0.5); assert.match(T.welt.blatt.name, /Kalle/); assert.ok(!T.welt.blatt.wahl.some(o => o.mission), 'wer keine Figur ist, bietet keine Mission an'); T.waehle(/Einchecken/); T.welt.weiter();
   assert.equal(T.s().an.hand, 'ankunft-koffer'); assert.match(T.welt.hud().ziel, /Rezeption/); T.setz('bossa'); T.welt.oeffneKarte('gastro-bossa'); assert.ok(T.welt.blatt.posten.every(p => p.aus || p.sats), 'ohne Bändchen nichts inklusive'); T.welt.zu();
+  T.zeig('lobby-palace', 29.5, 24.5); T.welt.umschauen(); assert.ok(!T.welt.blatt?.wahl?.some(o => /Land unter/.test(o.text)), 'vor dem Einchecken drängelt sich keine Mission vor'); T.welt.zu(); T.zeig('out', o.x + 0.5, o.y + 0.5);
   T.welt.reiseNach('lobby-palace.rezeption'); T.vor2(16); assert.match(T.welt.blatt?.text || '', /Rüther/); T.waehle(/Mit H/); assert.equal(T.s().band, 'blau'); T.waehle(/Zimmer/); assert.equal(K.hat(T.s(), 'zimmerkarte'), 1); assert.match(T.welt.blatt.text, /lange Hose/);
-  T.waehle(/Page/); T.vor2(16); assert.ok(T.welt.kontext().orte.has(ZIMMER)); assert.match(T.welt.blatt.text, /Schwan/); T.waehle(/Koffer/); assert.ok(!K.hat(T.s(), 'ankunft-koffer')); assert.equal(T.welt.blatt.name, 'Jörg'); T.waehle(/Normalerweise/); T.welt.weiter();
+  T.waehle(/Page/); T.vor2(16); assert.ok(T.welt.kontext().orte.has(ZIMMER)); assert.match(T.welt.blatt.text, /Tier aus Handtuch/); T.waehle(/Koffer/); assert.ok(!K.hat(T.s(), 'ankunft-koffer')); assert.equal(T.welt.blatt.name, 'Jörg'); T.waehle(/Normalerweise/); T.welt.weiter();
   assert.equal(T.welt.blatt.art, 'heute'); assert.ok(!T.s().flags['ankunft-schritt'] && T.s().ruf.kraemer === 2 && W.kennt(T.s(), 'bossa'));
 });
 test('Ankunft überspringen gibt alles sofort; alte Spielstände beginnen nicht von vorn', () => {
@@ -230,6 +232,8 @@ test('Programm „Hin“ führt genau dorthin, wo man mitmachen kann; was gerade
   const T = spiel({ ort: 'bossa', zeit: '11:01', tag: 'mi' }), p = F.stelleVon(REG.punkte.get('gaeste-spiel-wassergymnastik'), ORTE); T.vor2(0.5);
   assert.ok(T.welt.zeichen.some(q => q.p.id === 'gaeste-spiel-wassergymnastik' && q.stufe === 'voll' && q.d > Z.FERN), 'von der Bossa aus zu sehen');
   T.welt.reiseZum('gaeste-wassergymnastik', 'pool-palace'); T.vor2(8); assert.ok(!T.welt.reise && Math.hypot(T.v.u.x - p.x, T.v.u.y - p.y) < 9, `${T.v.u.x}/${T.v.u.y}`); T.welt.zu(); T.welt.umschauen(); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Wassergymnastik'));
+  T.welt.zu(); T.welt.heute(); const g = T.welt.blatt.gehoert.find(q => /Palace-Pool ist Krieg/.test(q.text)); T.welt.zu(); T.welt.reiseZum(g.id, g.ort); T.vor2(12); T.welt.zu(); T.welt.umschauen(); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Liegen-Krieg'), 'das Gerücht führt bis zum Zeichen');
+  T.welt.zu(); T.welt.stelle({ zeit: '19:00' }); T.welt.umschauen(); const o = T.welt.blatt.wahl.find(q => q.text === 'Liegen-Krieg'); assert.deepEqual([o.icon.art, o.klein], ['spaeter', 'Mission, noch nicht'], 'nach Ladenschluss dasselbe Fragezeichen wie auf der Karte');
 });
 test('Bett: Wer ausschläft, wacht erst zum Frühstück auf', () => {
   const T = spiel({ ort: ZIMMER, zeit: '22:00' }), tag = T.welt.lage.tag; T.welt.punkt('zimmer-bett'); T.waehle(/Ausschlafen/); assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit], [tag + 1, '07:30']);

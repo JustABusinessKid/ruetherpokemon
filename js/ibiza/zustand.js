@@ -49,7 +49,7 @@ const T = {
   'gastro-bierdusche': 'Beim Jubeln Bier abbekommen. Man riecht euch. Duschen hilft.',
   'gastro-gemerkt': 'Der Kellner hat sich euer Gesicht gemerkt, ihr wartet länger. Trinkgeld oder Zeit helfen.',
   'gastro-menue': 'Drei Gänge gegessen, wie es sich gehört. Zufrieden und etwas langsamer.',
-  'gastro-frisch': 'Als Erste am Buffet. Alles ist noch warm und macht satter.',
+  'gastro-frisch': 'Alles am Buffet ist noch warm und macht satter.',
   'gastro-zen': 'Yoga oder Kräutertee. Nichts eilt, auch die Kellner merken das.',
   'gastro-kuehl': 'Etwas Eiskaltes getrunken. Die Sonne macht euch gerade wenig aus.',
   'gastro-durst': 'Salzig gegessen. Alkohol wirkt jetzt stärker. Vergeht.',
@@ -154,7 +154,7 @@ const T = {
   'weltlauf-reizueberflutet': 'Zu viele Leute, zu viel Lärm. Zimmer, Garten oder ein stiller Strand helfen.',
   'weltlauf-morgenfrische': 'Früh draußen, kühle Luft, leere Wege. Ihr lauft leichter. Bis acht.',
   'weltlauf-mittagshitze': 'Pralle Mittagssonne. Schatten, Hut, Creme oder ein Sprung ins Wasser helfen. Ab vier lässt sie nach.',
-  'weltlauf-siesta': 'Siesta im Schatten. Nirgends erholt ihr euch schneller. Bis fünf.',
+  'weltlauf-siesta': 'Im Schatten und im Zimmer erholt ihr euch jetzt am schnellsten. Bis fünf.',
   'weltlauf-goldene-stunde': 'Goldenes Licht vor dem Sonnenuntergang. Beste Zeit für Fotos und Strand.',
   'weltlauf-abendkuehle': 'Die Hitze ist weg. Haut und Kopf kühlen ab.',
   'weltlauf-nachtstille': 'Die Anlage schläft. Hier draußen kommt man zur Ruhe.',
@@ -220,7 +220,7 @@ export const erklaert = id => {
 export const hatText = id => !!(T[id] || REG.zustaende.get(id)?.erklaert); // hier oder am Zustand selbst
 
 // Rang: Was das Spiel gerade am stärksten verändert, steht vorn. Tageszeit und Dauerhaftes treten zurück.
-const NEBENBEI = /^weltlauf-(feierabend|nachtsimhaus|morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-(getoent|eingenickt)$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
+const NEBENBEI = /^weltlauf-(feierabend|nachtsimhaus|morgenfrische|abendkuehle|nachtstille|goldene-stunde|angekommen|letzter-tag|anreise|desinfiziert)$|^liegen-ruf-|^zimmer-(getoent|eingenickt|daheim)$|^entdecken-(spuernase|ortskenntnis)$|^gastro-feinschmecker$/;
 export function rang(id) {
   const Z = REG.zustaende.get(id) || {}, S = Z.sicht || {};
   return (Z.art === 'schlecht' ? 10 : Z.art === 'gut' ? 3 : 2) + (S.schwank || S.unscharf || Z.tipp ? 5 : 0) + (Z.tempo && Z.tempo < 0.85 ? 3 : 0) + (['hungrig', 'nass', 'sonnenbrand', 'verkatert'].includes(id) ? 4 : 0) - (NEBENBEI.test(id) ? 9 : 0);

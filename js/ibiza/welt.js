@@ -301,8 +301,8 @@ export function createWelt(env0) {
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
   const sichern = () => { const u = fuehrer(), s = S(); if (u && !hinten && !landung /* unterwegs auf eine andere Karte: Dort geht es weiter, auch wenn das Spiel beim Laden zugeht */) { s.ort = { karte: karteId, x: Math.floor(u.x), y: Math.floor(u.y) }; if (s.in) s.fzg[s.in] = { tag: L.tag, karte: karteId, x: u.x, y: u.y }; } env.persist?.(); sichernAb = echt + 10_000; };
-  // Was nur vom Dach über dem Kopf abhängt (Mittagshitze), meldet sich nicht an jeder Tür neu, und sein Ende gar nicht
-  const gemeldet = new Map(), amOrt = id => K.REG.zustaende.get(id)?.wenn?.draussen != null;
+  // Was nur davon abhängt, wo man gerade steht (Mittagshitze, Siesta im Schatten), meldet sich nicht an jeder Tür und unter jedem Schirm neu, und sein Ende gar nicht
+  const gemeldet = new Map(), amOrt = id => /"(draussen|schatten|ort)":/.test(JSON.stringify(K.REG.zustaende.get(id)?.wenn) || '');
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
   function fertig(k, { nurMeld = false, reihum = false } = {}) {
     const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
@@ -452,7 +452,7 @@ export function createWelt(env0) {
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
   }
   const abtritt = () => { if (pose?.sitz) { pose.pl = pose.sitz; pose.sitz = null; haltePose(); } };
-  const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) tun(t, f); else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
+  const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
   function ortNeu() {
@@ -588,16 +588,17 @@ export function createWelt(env0) {
     for (const { fig, p } of um) {
       const d = Math.hypot(p.x - u.x, p.y - u.y), liste = fig.def.nah || [];
       if (!liste.length || d > Math.max(...liste.map(N => N.r ?? 3))) continue;
-      da.add(fig.id);
+      const zuZweit = `besuch:${fig.def.id}`; // zwei von derselben Sorte (Security): einer fragt, nicht beide dasselbe
+      da.add(fig.id); da.add(zuZweit);
       if (nahDa.has(fig.id) || (blatt && !unterwegs())) continue;
       for (const [i, N] of liste.entries()) {
         const merk = `nah:${fig.def.id}:${i}`;
-        if (d > (N.r ?? 3) || (N.einmal !== 'besuch' && (N.einmal === 'immer' ? s.einmal[merk] != null : s.einmal[merk] === L.tag))) continue;
+        if (d > (N.r ?? 3) || (N.einmal === 'besuch' ? nahDa.has(zuZweit) : N.einmal === 'immer' ? s.einmal[merk] != null : s.einmal[merk] === L.tag)) continue;
         const k = kx({ f: fig.def, bei: p.e?.ort || null, tut: p.e?.tut || null }), wen = Kleider.gemeint(N.wenn, k), einer = wen.length < k.team.length && v.st.units.find(q => q.id === wen[0]); // einer: Es geht nicht alle an (Hut, Kittel, Sonnenbrand)
         if (!wen.length) continue;
         if (einer) k.fuer = wen;
         nahDa.add(fig.id);
-        if (N.einmal !== 'besuch') s.einmal[merk] = N.einmal === 'immer' ? 1e9 : L.tag;
+        if (N.einmal === 'besuch') nahDa.add(zuZweit); else s.einmal[merk] = N.einmal === 'immer' ? 1e9 : L.tag;
         blase(fig, Kleider.anrede(fig.def, einer && einer !== u && K.rufname(einer.id), K.als(s, wen[0], () => text(N.sagt, k)))); fig.schaut = { x: (einer || u).x, bis: echt + 3000 };
         // kommt: sie kommt zur Gruppe (Katze, die bettelt) · flieht: sie läuft ein Stück weg (Gecko, Möwe); danach zurück in ihren Plan
         if (N.kommt && !fig.lokal) { F.hole(W, fig, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
@@ -725,7 +726,7 @@ export function createWelt(env0) {
       else if (typeof p.ort === 'string' && p.ort[0] === '@') out.push({ ...p, lose: true, karte: null, orte: [[0, 0]] }); // Ort aus einem Merker ('@zimmer'): erst zur Laufzeit bekannt
       else { const s = stelleP(p); if (s) out.push({ ...p, ...s }); }
     }
-    for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, start: st.id, name: st.name, zeichen: 'ausruf', wenn: st.zeige, tun: { mission: st.id }, ...s }); }
+    for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, start: st.id, name: st.name, zeichen: 'ausruf', wenn: [st.zeige, { nicht: { flag: 'ankunft-schritt' } }].filter(Boolean) /* erst ankommen: sonst öffnet sich an der Rezeption eine Mission statt des Eincheckens */, tun: { mission: st.id }, ...s }); }
     for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
     for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: { fahrzeug: Fz.id }, karte: null, orte: [[0, 0]] });
     punkteStand = K.REG.stand; startFig = new Set([...K.REG.starts.values()].map(s => s.figur).filter(Boolean));
@@ -826,11 +827,11 @@ export function createWelt(env0) {
     if (blatt?.art !== 'karte' || warte) return;
     const b = K.bestelle(blatt.id, pid, kx()), Ka = K.REG.karten.get(blatt.id);
     if (!b.ok) return sag(b.grund);
-    warte = { id: blatt.id, pid, von: L.ms, bis: L.ms + b.warteMs /* auf der Uhr der Welt: Vergeht die Zeit schneller, kommt auch der Kellner eher */, bringt: Ka.bringt ? komm(Ka.bringt) : null }; // bringt: ['kellner'] = jemand kommt mit der Bestellung an den Platz
+    warte = { id: blatt.id, pid, wer: trupps.length > 1 ? wir().map(u => u.id) : null /* getrennt bestellt: Kommen die anderen vor dem Kellner dazu, trinkt trotzdem, wer bestellt hat */, von: L.ms, bis: L.ms + b.warteMs /* auf der Uhr der Welt: Vergeht die Zeit schneller, kommt auch der Kellner eher */, bringt: Ka.bringt ? komm(Ka.bringt) : null }; // bringt: ['kellner'] = jemand kommt mit der Bestellung an den Platz
     blatt = { art: 'warte', name: blatt.name, text: Ka.warteText || 'Kommt sofort. Also gleich. Also bald.', von: warte.von, bis: warte.bis }; ui?.blatt(blatt);
   }
   function serviert() {
-    const w = warte, k = kx();
+    const w = warte, da = w.wer && wir().map(u => u.id).filter(id => w.wer.includes(id)), k = kx(da?.length ? { team: da, wer: da[0] } : {});
     warte = null;
     const r = K.serviere(w.id, w.pid, k);
     if (r.ok && w.id === 'familie-reiseapotheke') heile(kx(), 'apotheke');
@@ -867,9 +868,9 @@ export function createWelt(env0) {
     if (!akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     return true;
   }
-  // Zu einem Programmpunkt: genau dorthin, wo man mitmachen kann (der Punkt des Ereignisses), sonst zum Ort
+  // Zu einem Programmpunkt oder Gerücht: genau dorthin, wo man mitmachen kann (der Punkt des Ereignisses, das Zeichen der Mission), sonst zum Ort
   function reiseZum(id, ort) {
-    const k = kx(), p = allePunkte().find(q => arr(q.wenn?.ereignis).includes(id) && Zei.jetztLos(q) && ['wetter', 'nicht'].every(x => !q.wenn[x] || K.gilt({ [x]: q.wenn[x] }, k)));
+    const k = kx(), p = allePunkte().find(q => (q.start === id && !q.lose) || arr(q.wenn?.ereignis).includes(id) && Zei.jetztLos(q) && ['wetter', 'nicht'].every(x => !q.wenn[x] || K.gilt({ [x]: q.wenn[x] }, k)));
     return reiseNach(p ? { ort, at: begehbar({ karte: p.karte, x: p.orte[0][0], y: p.orte[0][1] }) } : ort);
   }
   function reiseAus(t = '') { if (!reise) return; reise = null; if (blatt?.art === 'reise') zeige(null); if (t) sag(t, 1800); sichern(); }
@@ -942,9 +943,10 @@ export function createWelt(env0) {
     sprichtAn(fig, x.ruft || x.sagt.match(/„([^“]+)“/)?.[1] || 'Ähm …', { id: d.id, name: x.name || d.name || (x.wer === 'hinter' ? 'Der hinter euch' : 'Der vor euch'), gesicht: d.gesicht, bild: d.bild, ohneMerk: true, rede: [{ sagt: x.sagt, wahl: x.wahl }] }, null, { sek: 10, holen: false });
   }
   // ---------- Blätter der Orientierung ----------
-  const icon = q => (q.fig ? { gesicht: q.fig.def.gesicht || null, bild: q.fig.def.bild || null, look: q.fig.def.gesicht || q.fig.def.bild ? null : F.lookVon(q.fig, null) } : { art: Zei.artVon(q.p) });
+  const artJetzt = p => { const a = Zei.artVon(p); return a !== 'mission' || !p.start ? a : S().missionen[p.start]?.done ? 'erledigt' : K.missionOffen(p.start, kx()).ok ? a : 'spaeter'; }; // dasselbe Schild wie auf der Karte: „!“, „?“ oder Stern
+  const icon = q => (q.fig ? { gesicht: q.fig.def.gesicht || null, bild: q.fig.def.bild || null, look: q.fig.def.gesicht || q.fig.def.bild ? null : F.lookVon(q.fig, null) } : { art: artJetzt(q.p) });
   function waehlbar(l, name, t) { // Auswahl aus Leuten und Stellen: Antippen geht hin
-    blatt = { art: 'rede', auswahl: true, name, text: t, wahl: l.map(q => { const A = !q.fig && Zei.ARTEN[Zei.artVon(q.p)], ok = q.fig || Zei.geht(q.p, kx({ f: q.p })); return { text: (q.fig ? q.fig.def.name : Zei.artVon(q.p) === 'geheim' ? 'Etwas glitzert' : q.p.name) || 'Jemand', klein: q.fig ? '' : `${A.wort}${ok ? '' : ', gerade nicht'}${q.weit ? ` · ${Math.round(q.d * 1.2)} m weiter` : ''}`, icon: icon(q), stelle: q }; }) };
+    blatt = { art: 'rede', auswahl: true, name, text: t, wahl: l.map(q => { const A = !q.fig && Zei.ARTEN[artJetzt(q.p)], ok = q.fig || Zei.geht(q.p, kx({ f: q.p })); return { text: (q.fig ? q.fig.def.name : Zei.artVon(q.p) === 'geheim' ? 'Etwas glitzert' : q.p.name) || 'Jemand', klein: q.fig ? '' : `${A.wort}${ok ? '' : ', gerade nicht'}${q.weit ? ` · ${Math.round(q.d * 1.2)} m weiter` : ''}`, icon: icon(q), stelle: q }; }) };
     ui?.blatt(blatt);
   }
   function umschauen() { // Wer und was ist hier? Bekannte zuerst, dann die nächsten Stellen, dann ein paar Fremde
@@ -964,7 +966,7 @@ export function createWelt(env0) {
     const gehoert = [...K.REG.pakete.values()].flatMap(p => p.gehoert?.(k) || []);
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
-    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: WETTER_NAME(L), punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {

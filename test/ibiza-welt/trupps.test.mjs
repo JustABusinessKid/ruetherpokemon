@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
+import { schattenVon } from '../../js/ibiza/strand/haut.js';
 import { testWelt, fakeG, ohneZufall } from './hilfe.mjs';
 
 ohneZufall();
@@ -45,6 +46,17 @@ test('Bestellen im Hintergrund: Der Kellner bringt es auch, wenn man gerade jema
   const T = spiel(); T.welt.waehleWer(HIL); T.hin('bossa'); T.welt.oeffneKarte('gastro-bossa'); T.welt.bestelle('gastro-kokos'); assert.ok(T.welt.warte);
   T.welt.waehleWer(VIK); assert.ok(!T.welt.warte && !T.welt.blatt && T.trupp(HIL).warte); T.lauf(35); assert.ok(!T.trupp(HIL).warte);
   assert.ok(K.hat(T.welt.stand, 'gastro-kokos') || T.welt.stand.alben['gastro-cocktails']?.['gastro-kokos']); assert.equal(T.welt.blatt, null, 'kein fremdes Blatt'); assert.deepEqual(T.welt.ich.ids, [VIK]);
+});
+test('Getrennt bestellt, dann „Alle“: Es trinkt, wer bestellt hat', () => {
+  const T = spiel(); T.welt.waehleWer(HIL); T.hin('bossa'); T.welt.oeffneKarte('gastro-bossa'); T.welt.bestelle('gastro-kokos'); T.welt.sammle(); assert.equal(ids(T), '012'); T.lauf(35); assert.ok(!T.welt.warte);
+  const pegel = id => K.leibVon(T.welt.stand, id).werte.pegel || 0; assert.ok(pegel('hildegard') > 0 && !pegel('christian') && !pegel('viktor'), ['hildegard', 'christian', 'viktor'].map(pegel).join(' '));
+});
+test('Siesta unter Schirmen: Wer von Schatten zu Schatten geht, hört es einmal, nicht unter jedem Schirm', () => {
+  const T = spiel({ zeit: '15:40' }), [x0, y0, x1, y1] = ORTE['pool-palace'].rect, L = T.welt.lage, S = [], H = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (T.welt.figuren.N.G.out.frei(x, y)) (schattenVon(L, x + 0.5, y + 0.5) ? S : H).push([x + 0.5, y + 0.5]);
+  assert.ok(S.length && H.length); T.e.gesagt.length = 0;
+  for (let n = 0; n < 12; n++) { for (const i of [0, 1, 2]) [T.u(i).x, T.u(i).y] = (n + i) % 2 ? S[0] : H[0]; T.lauf(2); }
+  assert.equal(T.e.gesagt.filter(t => /Siesta( \(.*\))?:/.test(t)).length, 1, T.e.gesagt.join(' | '));
 });
 test('Liegen teilen: Wer aufsteht, geht allein, die anderen bleiben auf ihren Liegen', () => {
   const T = spiel(); T.hin('pool-palace'); T.welt.tun({ aktivitaet: 'gaeste-englische-reihe' }); T.lauf(1); const vorher = [CHR, HIL].map(T.wo), art = T.welt.pose?.art; assert.ok(art);

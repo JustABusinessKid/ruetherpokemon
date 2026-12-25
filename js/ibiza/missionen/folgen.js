@@ -74,7 +74,7 @@ export function gehoert(k) {
     if (k.s.missionen[M(n)]?.done || !gilt(S.zeige, k)) continue;
     const { ok, grund } = missionOffen(M(n), k), da = k.s.flags[`missionen-da-${M(n)}`];
     if (!da && !H && !ok) continue; // davon weiß noch keiner
-    out.push({ jetzt: ok, text: H && !da ? `${wer}: „${H[2]}“` : S.name, wann: wann(S.wenn) || (ok ? '' : grund), ort });
+    out.push({ id: M(n), jetzt: ok, text: H && !da ? `${wer}: „${H[2]}“` : S.name, wann: wann(S.wenn) || (ok ? '' : grund), ort });
   }
   return out.sort((a, b) => b.jetzt - a.jetzt).slice(0, 4);
 }
