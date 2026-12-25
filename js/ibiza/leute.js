@@ -42,7 +42,7 @@ export const KARTEN = Object.keys(LEUTE);
 
 // Regel für die Lage L. offen(ort, minuten) = hat der Ort in so vielen Minuten auf? trocken = Sekunden seit dem letzten Schauer (null = lange her)
 export function regel(L, { offen = () => true, besetzt = null, trocken = null, innenNass = false, sprung = 0 } = {}) {
-  const w = L.wetter, E = L.ereignisse, show = Math.max(0, ...E.map(id => SHOW[id] || 0)), nass = w.regen || w.flut, alarm = E.includes('weltlauf-feueralarm'), sperre = E.includes('weltlauf-poolsperrung'), sturm = E.includes('weltlauf-sandsturm'), magen = E.includes('weltlauf-magen');
+  const w = L.wetter, E = L.ereignisse, show = Math.max(0, ...E.map(id => SHOW[id] || 0)), nass = w.regen || w.flut, alarm = E.includes('weltlauf-feueralarm'), sperre = E.includes('weltlauf-poolsperrung'), sturm = E.includes('weltlauf-sandsturm'), rot = L.wind?.st > 2, magen = E.includes('weltlauf-magen');
   const auf = new Map(), hat = (ort, d) => { const key = `${ort}|${d}`; let v = auf.get(key); if (v == null) auf.set(key, v = offen(ort, d)); return v; };
   function kommt(q) { // nach Plan, ohne die Frage, ob jemand auf seinem Platz sitzt
     const r = K.rnd(q.seed, 31), k = klasse(q);
@@ -51,7 +51,8 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
       if (w.nachflut && r > 1 - (w.nach ?? 0)) return false;                        // nach der Flut füllt es sich über Stunden
       if (trocken != null && trocken < 100 && K.rnd(q.seed, 32) * 100 > trocken) return false; // nach dem Schauer nach und nach
       if (w.aufzug && k === 'wasser' && r < 0.5) return false;                      // es zieht zu: die Vorsichtigen steigen aus
-      if (sturm && K.rnd(q.seed, 33) < (q.ort?.startsWith('strand') ? 0.95 : 0.5)) return false;
+      if ((sturm || rot) && K.rnd(q.seed, 33) < (sturm ? 0.95 : 0.75) * (q.ort?.startsWith('strand') ? 1 : 0.5)) return false;
+      if (rot && k === 'wasser' && q.ort?.startsWith('strand')) return false;       // Sturm, rote Flagge: Das Meer ist leer
       if (sperre && q.ort === 'pool-palace' && (k === 'wasser' || r < 0.4)) return false;
     } else if (alarm || innenNass) return false;
     if (k === 'show') return !w.nachflut && r < Math.max(show, 0.02);

@@ -3,7 +3,7 @@
 // nützt etwas, aber der Besitzer sucht und erkennt sie) oder gegen den Besitzer verwenden. Eigene Sachen kann man auch verlieren.
 // Besitzer aus anderen Paketen (familie, gaeste) hängen über Wachen mit figur an: Sie sprechen die Gruppe an, ohne dass es als
 // „erwischt“ zählt (nebenbei), und erkennen ihre Sache, wenn man sie trägt.
-import { REG, hat, nimm, gib, wirke, rnd, hashStr, satsJeEuro } from '../kern.js';
+import { REG, hat, nimm, gib, wirke, jeder, rnd, hashStr, satsJeEuro } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { E, B, stellenVon, FUND, VERMERK, HAUSVERBOT, GEDULDET, SARDINE, STRAUSS, und, wo, neben, plan, REGEN, mein, HINWEISE } from './hilfen.js';
 
@@ -298,7 +298,7 @@ export default {
   // Filmriss: Wer voll ins Bett geht, dem fehlt morgens etwas. Es liegt dann an der Poolbar.
   nacht: [{ wenn: { max: { pegel: 85 } }, wirkung: k => { const n = verliere(k, 'bar'); if (n) wirke({ tagebuch: `Filmriss. Irgendwo ist ${n} geblieben. Vermutlich an der Poolbar.`, sagt: `Dir fehlt etwas: ${n}.` }, k); } }],
   on: { // auf dem Wasser nimmt der Wind den Hut
-    minute(k) { const kopf = k.s.an.kopf; if (k.s.in && kopf && VERLIERBAR(kopf) && rnd(k.l.tag, Math.floor(k.l.min), 41) < [0, 0.02, 0.06, 0.15][k.l.wind.st]) { const n = verliere(k, 'strand', d => d === kopf); if (n) wirke({ sagt: `Eine Bö aus ${k.l.wind.aus}. ${n} fliegt davon. Der Strand hebt so etwas auf.`, tagebuch: `${n} auf dem Wasser verloren.`, laune: -3 }, k); } },
+    minute(k) { if (REG.fahrzeuge.get(k.s.in)?.auf === 'wasser') jeder(k, (wer, k) => { const kopf = k.s.an.kopf; if (kopf && VERLIERBAR(kopf) && rnd(k.l.tag, Math.floor(k.l.min), hashStr(wer)) < [0, 0.02, 0.06, 0.15][k.l.wind.st]) { const n = verliere(k, 'strand', d => d === kopf); if (n) wirke({ sagt: `Eine Bö aus ${k.l.wind.aus}. ${n} fliegt davon. Der Strand hebt so etwas auf.`, tagebuch: `${n} auf dem Wasser verloren.`, laune: -3 }, k); } }); },
   },
 };
 export { F as FUNDE, STELLEN, DING as dingVon };

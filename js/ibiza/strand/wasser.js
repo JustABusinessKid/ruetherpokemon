@@ -2,7 +2,7 @@
 // nur vom Wasser erreicht, zu spät zurück, kentern, abgeschleppt werden, Sonnenbrand auf dem Wasser; dazu die eigene Luftmatratze.
 // Der Mietvertrag steht in Merkern: strand-boot (tretboot | kajak), strand-boot-bis (Urlaubsminute, jetzt()), strand-boot-pfand
 // (sats | karte | uhr). Ein verlorenes Boot steht in strand-boot-weg, bis es mit dem Verleiher geklärt ist.
-import { wirke } from '../kern.js';
+import { wirke, jeder } from '../kern.js';
 import { BILD, DRAUSSEN, DRINNEN, jetzt } from './hilfe.js';
 
 const LOG = 'strand-logbuch', PEPE = 'strand-verleiher', BOOTE = ['strand-tretboot', 'strand-kajak'], AN_BORD = { fahrzeug: [...BOOTE, 'strand-luftmatratze'] };
@@ -27,8 +27,7 @@ const KENTERN = { versetze: { karte: 'out', at: [118, 189] }, laune: -8, pegel: 
 export function kentere(k, sagt) {
   wirke({ ...KENTERN, nass: 100, sagt }, k);
   if (boot(k)) { k.s.flags['strand-boot-weg'] = boot(k); }
-  const kopf = k.s.an.kopf;
-  if (kopf && k.rng() < 0.5) wirke({ nimm: kopf, tagebuch: 'Der Hut schwimmt noch. Richtung Formentera.' }, k);
+  jeder(k, (wer, k) => { const kopf = k.s.an.kopf; if (kopf && k.rng() < 0.5) wirke({ nimm: kopf, tagebuch: 'Der Hut schwimmt noch. Richtung Formentera.' }, k); });
   if (k.s.tasche.zimmerkarte && k.rng() < 0.3) wirke({ nimm: 'zimmerkarte', sagt: 'Die Zimmerkarte ist weg. Sie öffnet jetzt eine Muschel.', tagebuch: 'Beim Kentern die Zimmerkarte verloren.' }, k);
 }
 function abschleppen(k) {
@@ -90,7 +89,7 @@ const figuren = [{ id: PEPE, name: 'Pepe', bild: BILD('verleiher'), zeigName: tr
       { text: 'Eine halbe Stunde länger (100 Sats)', wenn: k => rest(k) > -KULANZ, kostet: { sats: 100 }, pleite: 'Zeit ist Geld. Du hast keins.', sagt: 'Halbe Stunde. Aber nicht bis Formentera.', wirkung: k => { k.s.flags['strand-boot-bis'] += 30; delete k.s.flags['strand-boot-ruf']; } },
       { text: 'Ich gebe es zurück.', wenn: k => BOOTE.some(b => k.s.fzg[b]?.tag === k.l.tag && k.s.fzg[b].karte === 'out' && Math.hypot(k.s.fzg[b].x - 99, k.s.fzg[b].y - 190) > 5), sagt: 'Und wo ist es? Ich sehe dich. Ich sehe kein Boot.', wirkung: { laune: -1 } },
       { text: 'Doch keine Lust.', wenn: k => !BOOTE.some(b => k.s.fzg[b]?.tag === k.l.tag), sagt: 'Pfand zurück, Miete bleibt. Das Meer hat sich auf dich gefreut.', wirkung: k => { pfandZurueck(k); vertragEnde(k); } }, { text: 'Bin schon weg.' }] },
-    { wenn: { eins: [DRINNEN, { wind: 3 }] }, sagt: k => `${k.l.wetter.schoen ? 'Rote Flagge. Heute' : 'Bei dem Wetter'} bleibt alles an Land. Ich auch. Du auch.`, wahl: [{ text: 'Schade.' }] },
+    { wenn: { eins: [DRINNEN, { wind: 3 }] }, sagt: k => `${k.l.wetter.schoen ? 'Rote Flagge. Solange die hängt,' : 'Bei dem Wetter'} bleibt alles an Land. Ich auch. Du auch.`, wahl: [{ text: 'Schade.' }] },
     { wenn: { zustand: 'voll' }, sagt: 'Dir gebe ich ein Glas Wasser. Mehr Wasser kriegst du heute nicht.', wahl: [{ text: 'Wasser nehmen', dauert: 3, wirkung: { pegel: -10, laune: 1 } }] },
     { wenn: { merk: { uhr: 1 } }, sagt: 'Die Uhr von neulich. Zehn nach zwei. Ich hab gewartet, dass sie weitergeht. Den ganzen Abend. Ich hatte ein Date.', wirkung: { merke: { uhr: 2 }, ruf: { personal: -2 } }, wahl: [{ text: 'Dosenbier als Entschädigung', kostet: { dosenbier: 1 }, zeige: 'immer', pleite: 'Du hast kein Dosenbier.', sagt: 'Kalt ist es auch nicht. Passt zur Uhr.', wirkung: { ruf: { personal: 3 } } }, { text: 'Zweimal am Tag geht sie richtig.', sagt: 'Hm. Das stimmt. Leider.', wirkung: { laune: 3 } }] },
     { sagt: k => ((k.s.merk[PEPE]?.gekentert || 0) + (k.s.merk[PEPE]?.geborgen || 0) > 0 ? 'Der Mann, der mein Boot umgedreht hat. Heute wieder richtig herum?' : (k.s.merk[PEPE]?.spaet || 0) + (k.s.merk[PEPE]?.geschleppt || 0) > 0 ? 'Du schon wieder. Heute mit Uhr?' : (k.s.merk[PEPE]?.puenktlich || 0) > 1 ? 'Der Pünktliche! Du bist der Einzige. Ich erzähle zu Hause von dir.' : 'Tretboot oder Kajak? Eine Stunde. Das Tretboot ist langsam und treu. Das Kajak ist schnell und beleidigt.'), wahl: [
@@ -173,7 +172,7 @@ export default {
     'strand-riff': { form: 'dauer', name: 'Am Riff schnorcheln', text: 'Ohne Schnorchel. Also tauchen mit Husten.', im: 'wasser', min: 15, sek: 7, wenn: AN_BORD, sperre: 'Dahin kommst du nur übers Wasser.', wirkt: { erholung: 24, nass: 300, laune: 16 },
       ende: [{ wirkung: { sammle: { [LOG]: 'strand-l-riff' }, zaehle: 'strand-riff' } }, { wenn: { ereignis: 'strand-quallen' }, wirkung: { zustand: { 'strand-verbrannt': 90 }, laune: -6, sagt: 'Am Riff wohnen heute Quallen. Du wohnst dort jetzt auch ein bisschen.' } }, { wenn: { nicht: { ereignis: 'strand-quallen' } }, wirkung: { zufall: [{ p: 0.5, wirkung: { gib: { 'strand-muschel': 2 }, sagt: 'Zwei Muscheln und ein Fisch, der dich ausgelacht hat.' } }, { p: 0.25, wirkung: { sats: 150, sagt: 'Zwischen den Steinen: Kleingeld aus drei Jahrzehnten. 150 Sats.' } }] } }] },
   },
-  ereignisse: [{ id: 'strand-bananenboot', name: 'Bananenboot', um: ['11:50', '14:20', '16:10'], dauer: 4, wenn: DRAUSSEN, text: 'Ein Bananenboot rast am Strand vorbei. Es schreit.', wirkung: [
+  ereignisse: [{ id: 'strand-bananenboot', name: 'Bananenboot', um: ['11:50', '14:20', '16:10'], dauer: 4, wenn: { ...DRAUSSEN, wind: { bis: 2 } }, text: 'Ein Bananenboot rast am Strand vorbei. Es schreit.', wirkung: [
     { wirkung: { effekt: [{ art: 'spritzt', karte: 'out', at: [104, 203], n: 26, r: 4 }, { art: 'ruft', karte: 'out', at: [104, 203], text: 'Aaaaaah!' }] } }, { wenn: { ort: 'tag:strand', fahrzeug: false }, wirkung: { laune: 1 } },
     { wenn: { fahrzeug: 'strand-tretboot' }, wirkung: k => { if (k.rng() < 0.25) kentere(k, 'Die Welle vom Bananenboot. Das Tretboot stellt sich auf und denkt nach.'); else wirke({ nass: 45, laune: 3, sagt: 'Die Bugwelle hebt euch hoch und setzt euch wieder ab. Nass, aber oben.' }, k); } },
     { wenn: { fahrzeug: 'strand-kajak' }, wirkung: k => { if (k.rng() < 0.55) kentere(k, 'Die Welle vom Bananenboot trifft das Kajak von der Seite. Das war die falsche Seite.'); else wirke({ nass: 60, laune: 6, sagt: 'Quer durch die Welle. Das Kajak ist beeindruckt. Kurz.' }, k); } }] }],

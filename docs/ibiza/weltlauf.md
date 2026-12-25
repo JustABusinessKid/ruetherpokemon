@@ -44,7 +44,7 @@ Salinas-Halle statt (Stand und Station mit Endung `-innen`).
 | `weltlauf-feueralarm` | 14 %, 10:00 bis 19:00 | 35 |
 | `weltlauf-poolsperrung` | 14 %, 10:45 bis 15:30, trocken | 110 |
 | `weltlauf-wespen` | 18 %, 12:30 bis 18:00, schönes Wetter | 80 |
-| `weltlauf-sandsturm` | 12 %, 13:00 bis 18:00, schönes Wetter | 45 |
+| `weltlauf-sandsturm` | 8 %, 13:00 bis 18:00, schönes Wetter | 45 |
 | `weltlauf-promi` | 13 %, 11:00 bis 17:30 | 150 |
 | `weltlauf-sternschnuppen` (Augenblick `weltlauf-schnuppe`, 5 bis 8 ×) | 18 %, 22:00, trocken | 110 |
 | `weltlauf-magen` | 10 %, 08:15 | 560 |
