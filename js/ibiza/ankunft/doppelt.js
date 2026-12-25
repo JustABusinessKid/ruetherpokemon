@@ -4,7 +4,7 @@ const P = {
   hildegard: { erst: ['Moment. Das bin ja ich.', 'Nein. Ich bin ich. Stell dich gerade hin.'],
     schlange: ['Hinten anstellen. Auch wir.', 'Ich stehe doch schon vorn. Da.'],
     tag: [['Hast du gegessen?', 'Hast DU gegessen?'], ['Meine Liege steht links.', 'Links zieht es. Das weißt du.'], ['Die Bluse hatte ich auch mal.', 'Du hast sie an, Kind.'], ['Du siehst müde aus.', 'Ich sehe aus wie du.']],
-    allein: 'Zehn Minuten später haben euch beide eingecremt, gefüttert und für zu dünn erklärt.', wirkung: { satt: 18, laune: 4, ruf: { familie: 2 }, zustand: { 'liegen-eingecremt': 150 } }, buch: 'Hildegard hat Hildegard getroffen. Beide hatten recht.' },
+    allein: 'Zehn Minuten später haben euch beide eingecremt, gefüttert und für zu dünn erklärt.', wirkung: { satt: 18, laune: 4, ruf: { familie: 2 }, zustand: { 'strand-eingecremt': 150 } }, buch: 'Hildegard hat Hildegard getroffen. Beide hatten recht.' },
   christian: { erst: ['Du bist plus 100 Prozent.', 'Plus 70. Mehr wäre unseriös.'],
     schlange: ['Ich halte den Platz als Investition.', 'Verkaufen. Jetzt.'],
     tag: [['Hältst du noch?', 'Ich halte immer. Du doch auch.'], ['Was kostet das hier?', 'In Sats? Fast nichts.'], ['Kurs gesehen?', 'Durch deine Augen.'], ['Noch ein Bier?', 'Zwei. Eins für mich, eins für mich.']],

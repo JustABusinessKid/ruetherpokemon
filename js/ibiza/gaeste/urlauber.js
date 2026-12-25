@@ -22,7 +22,7 @@ const rentner = (id, P) => figur({ id, name: 'Rentnerpaar', n: 2, zusammen: true
     { text: 'Beim Kreuzworträtsel helfen', dauert: 10, wenn: { einmal: 'gaeste-raetsel-heute' }, chance: { basis: 0.45, zustand: { betrunken: -0.25, voll: -0.4, verkatert: -0.15, erholt: 0.15 } }, wirkung: { einmal: 'gaeste-raetsel-heute' },
       gut: { sagt: 'Ibiza! Mit fünf Buchstaben! Darauf wären wir nie gekommen. Hier, den haben wir beim Boccia gewonnen.', wirkung: { ...CHIP, laune: 3, merkeBei: { [R]: { hilfe: '+1' } } } },
       schlecht: { sagt: 'Mit Ü. Nicht mit UE. Ach, lassen Sie.', wirkung: { laune: -2 } } },
-    { text: 'Darf ich etwas Sonnencreme haben?', dauert: 3, wenn: { ohne: 'gaeste-eingecremt' }, sagt: ['Hier. Fünfziger. Darunter nehmen wir nichts. Auch hinter den Ohren!', 'Halten Sie still. Sie sehen aus wie die Herren aus Reihe eins.'], wirkung: { zustand: { 'gaeste-eingecremt': 180 }, merkeBei: { [R]: { creme: '+1' } } } },
+    { text: 'Darf ich etwas Sonnencreme haben?', dauert: 3, wenn: { ohne: 'strand-eingecremt' }, sagt: ['Hier. Fünfziger. Darunter nehmen wir nichts. Auch hinter den Ohren!', 'Halten Sie still. Sie sehen aus wie die Herren aus Reihe eins.'], wirkung: { zustand: { 'strand-eingecremt': 180 }, tagebuch: 'Von einem Rentnerpaar eingecremt worden. Auch hinter den Ohren.', merkeBei: { [R]: { creme: '+1' } } } },
     BROT('Für die Katzen hinter der Küche! Wir gehen jeden Morgen hin. Hier, kaufen Sie sich ein Eis.', { sats: 100, merkeBei: { [R]: { brot: '+1' } } }),
     { text: 'Wann ist Bingo?', sagt: k => `${wann('gaeste-bingo', k)} Wir sitzen vorn. Seit vier.` },
   ],
@@ -487,7 +487,6 @@ export const aktivitaeten = {
     erwischt: { ruf: { personal: -1 }, laune: -1 }, erwischtText: 'Der Page nimmt dir den Koffer ab. Und das Trinkgeld.', geschafft: { sats: 250, laune: 4, merkeBei: { [AB]: { koffer: '+1' } }, tagebuch: 'Einen fremden Koffer zum Bus geschleppt. Er hatte nur noch drei Räder.' }, geschafftText: 'Geschafft. Es gibt Trinkgeld und einen feuchten Händedruck.', abbruch: { laune: -1 } },
 };
 export const zustaende = {
-  'gaeste-eingecremt': { name: 'Eingecremt', art: 'gut', mal: { sonne: 0.35 }, tagebuch: 'Von einem Rentnerpaar eingecremt worden. Auch hinter den Ohren.' },
   'gaeste-beschwingt': { name: 'Beschwingt', art: 'gut', wirkt: { laune: 6 }, tempo: 1.1 },
   'gaeste-zerrung': { name: 'Zerrung', art: 'schlecht', wirkt: { erholung: -3 }, tempo: 0.75, tagebuch: 'Zerrung. Der Urlaub geht jetzt langsamer.', sprueche: { alle: ['Ich humple nicht. Ich gehe mit Bedacht.'], hildegard: ['Junge, was machst du auch Sport im Urlaub.'] } },
 };

@@ -67,7 +67,7 @@ const abstand = (k, x, y, f) => { const l = k.stehen?.() || []; return l.length 
 // ---------- Hinaus ----------
 function hinaus(k, H, t, w = null) {
   const z = zuVon(k, H), at = tuer(k, H);
-  if (imSpind(k, H)) { umkleiden(k); t += ' Eure Straßensachen habt ihr wieder an.'; }
+  if (imSpind(k, H)) { umkleiden({ ...k, fuer: k.alle?.length ? k.alle : k.fuer }); t += ' Eure Straßensachen habt ihr wieder an.'; }
   const e = begleiche(H, k); if (e) t += ` Die Rechnung kam mit: ${Math.ceil(e)} €.`; // Strandclubs: Wer hinausgebeten wird, prellt keine Zeche
   satz(k, t); wirke({ ton: TON.klack, ...(at && { versetze: { karte: 'out', at: [...at], sauber: true } }), ...w }, k);
   if (z) z.bis = um(k) + 5; // die Karte draußen lädt noch
@@ -105,7 +105,7 @@ export function minute(k) {
   if (r > 0) { // gleich ist Schluss: zweimal Bescheid sagen, am Tag je Schluss einmal
     z.um = um(k) + r; z.seit = 0;
     const stufe = r <= 5 ? 2 : 1, abend = uhr(k, r), key = `weltlauf-zu:${H}:${abend}:${stufe}`;
-    if (z.stufe >= stufe) return;
+    if (z.versteckt || z.stufe >= stufe) return; // wer schon hockt, weiß es
     z.stufe = stufe; z.gewarnt = 1;
     if (k.s.einmal[key] === k.l.tag) return; // noch einmal hereingeschaut: schon gehört
     k.s.einmal[key] = k.l.tag;

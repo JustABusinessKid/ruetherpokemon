@@ -62,7 +62,6 @@ const NAH = [
   { wenn: { ereignis: 'gastro-tor' }, r: 6, sagt: ['GET IN!', 'YEEES!'], einmal: 'besuch' },
   { wenn: { zustand: 'gaeste-blamiert' }, r: 4, sagt: 'That was YOU! Brilliant! Do it again!', wirkung: { ruf: { englaender: 1 } } },
   { wenn: { traegt: 'gaeste-pokal' }, r: 4, sagt: 'Champion! Speech! Speech!', wirkung: { laune: 2 } },
-  { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'One of us! One of us!', wirkung: { ruf: { englaender: 1 } } },
   { wenn: { hat: 'dosenbier', nicht: { merk: { [`${E}.bier`]: 1 } } }, r: 3, sagt: 'Is that a tinny, mate?' },
   { wenn: { merk: { [`${E}.bier`]: 2 } }, r: 3, sagt: ['All right, beer German!', 'Here he is!'], einmal: 'tag' },
   { wenn: { traegt: { tag: 'sonnenschutz' } }, r: 3, sagt: 'Hat? In this weather? Coward.' },

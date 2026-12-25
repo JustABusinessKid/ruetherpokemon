@@ -22,7 +22,8 @@ test('Phasen: jede wird angesagt, der Pool klingt in jeder anders, die Zustände
 });
 
 test('Umwelt: Mittagshitze treibt die Sonne (nicht mit Hut, nicht im Schatten), Siesta erholt nur im Schatten, abends kühlt es ab', () => {
-  const lauf = (zeit, ort, x = {}) => { const T = welt(); T.an(ort); T.welt.stelle({ zeit, werte: { sonne: 20, erholung: 40, nass: 0, 'weltlauf-trubel': 40, satt: 50 }, ...x }); if (x.gib) for (const d of Object.keys(x.gib)) T.welt.benutze(d); const a = { ...T.s().werte }; for (let i = 0; i < 6; i++) T.vor(10); return { T, d: g => T.s().werte[g] - a[g] }; };
+  // Schatten ist, wo etwas über dem Kopf ist: am Hocker der Poolbar das Dach, mitten auf der Terrasse am Pool nichts
+  const lauf = (zeit, ort, x = {}) => { const T = welt(), r = K.ORTE[ort].rect; T.geh('out', ...(ort === 'bossa' ? K.stellen(ort, 'theke')[0] : [r[0] + 20.5, r[1] + 11.5])); T.welt.stelle({ zeit, werte: { sonne: 20, erholung: 40, nass: 0, 'weltlauf-trubel': 40, satt: 50 }, ...x }); if (x.gib) for (const d of Object.keys(x.gib)) T.welt.benutze(d); const a = { ...T.s().werte }; for (let i = 0; i < 6; i++) T.vor(10); return { T, d: g => T.s().werte[g] - a[g] }; };
   const heiss = lauf('13:30', 'pool-palace'), hut = lauf('13:30', 'pool-palace', { gib: { 'weltlauf-piratenhut': 1 } }), schatten = lauf('13:30', 'bossa');
   assert.ok(heiss.T.aktiv('weltlauf-mittagshitze') && !hut.T.aktiv('weltlauf-mittagshitze') && !schatten.T.aktiv('weltlauf-mittagshitze'));
   assert.ok(heiss.d('sonne') > 1.5 * hut.d('sonne'), `${heiss.d('sonne')} gegen ${hut.d('sonne')}`);

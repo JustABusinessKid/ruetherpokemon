@@ -8,6 +8,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import { PLAETZE, LIEGEN_ORTE, BEOB, aktId, ertrag, frist, liegeInfo } from '../../js/ibiza/liegen/liegen.js';
 import { clean } from '../../js/ibiza/liegen/index.js';
 import { testWelt, fakeG } from './hilfe.mjs';
+import { schattenVon } from '../../js/ibiza/strand/haut.js';
 
 const { REG } = K, WEG = { von: '05:30', weg: true };
 REG.figuren.clear();
@@ -147,7 +148,7 @@ test('Erste Reihe ist umkämpft: sind die Engländer sauer, verliert man die unb
 
 test('Liegen ist eine Urlaubshandlung: jede Art wirkt anders, je nach Schirm, Uhrzeit, Lage, Wetter und Ereignis; die Gruppe liegt sichtbar', () => {
   const T = welt({}, 'out', 55, 105, 3); T.welt.stelle({ zeit: '12:30', gib: { 'zimmer-sonnencreme': 1 }, werte: { sonne: 10 } }); hin(T, 'pool-palace');
-  const mit = frei(T, 'pool-palace', 'liege', (s, i) => liegeInfo(`pool-palace:liege:${i}`).schirm), ohne = frei(T, 'pool-palace', 'liege', (s, i) => !liegeInfo(`pool-palace:liege:${i}`).schirm);
+  const mit = frei(T, 'pool-palace', 'liege', (s, i) => liegeInfo(`pool-palace:liege:${i}`).schirm), ohne = frei(T, 'pool-palace', 'liege', (s, i) => !liegeInfo(`pool-palace:liege:${i}`).schirm && !schattenVon(T.welt.lage, s[0], s[1])); // auch kein Baum
   assert.ok(mit >= 0 && ohne >= 0);
   nimm(T, 'pool-palace', mit); punkt(T, 'pool-palace', mit); assert.match(T.welt.blatt.text, /mit Schirm/);
   waehle(T, /Sonne legen/); assert.equal(T.welt.pose?.art, 'liegt'); assert.equal(new Set(T.v.st.units.map(u => `${u.x},${u.y}`)).size, 3, 'jeder auf seiner eigenen Liege'); assert.ok(T.v.st.units.every(u => K.stellen('pool-palace', 'liege').some(s => s[0] === u.x && s[1] === u.y) && Math.hypot(u.x - T.v.u.x, u.y - T.v.u.y) < 6)); assert.equal(T.welt.akt.id, 'liegen-sonnen');
