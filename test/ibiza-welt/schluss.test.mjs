@@ -5,6 +5,7 @@ import * as K from '../../js/ibiza/index.js';
 import { HAUS, TRESEN_ZU, rest } from '../../js/ibiza/weltlauf/schluss.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import * as Rez from '../../js/ibiza/entdecken/rezeption.js';
+import { hinweis } from '../../js/ibiza/zustand.js';
 import { testWelt, ohneZufall, kleide } from './hilfe.mjs';
 
 ohneZufall();
@@ -93,4 +94,17 @@ test('Verstecken: Wer rechtzeitig hockt, bleibt allein im Haus; die Nachtwache f
   assert.match(A.welt.blatt?.text || '', /Taschenlampe/); assert.ok(A.welt.blatt.wahl.some(o => /eingeschlafen/.test(o.text) && o.klein));
   A.nimm(/Wir gehen/); assert.equal(A.e.versetzt.length, 1);
   assert.deepEqual(REG.pakete.get('weltlauf').clean({ zu: { ort: 'gibtsnicht' } }).zu, null);
+});
+
+test('Ladenschluss im Zusammenspiel: Schlafende wachen auf, Bestelltes kommt noch, ein Stand von gestern zählt nicht, kein Satz wiederholt seinen Namen', () => {
+  const S = spiel('spa', 20.5, 25.5, '20:39', { rng: () => 0.5 }); S.welt.tun({ wirkung: { 'zimmer-muede': 95 } }); S.welt.tun({ aktivitaet: 'zimmer-ruhen' });
+  S.bis('20:59'); assert.ok(S.welt.akt?.nick, 'eingenickt'); S.bis('21:02'); assert.equal(S.e.versetzt.length, 1);
+  assert.ok(S.sagte(/Wieder wach/) && !K.aktivVon(S.welt.stand).includes('zimmer-eingenickt'), 'draußen schläft keiner mehr');
+  const B = spiel('portofino', 0, 0, '16:29'), Ka = REG.karten.get('gastro-portofino'), R = ORTE[Ka.ort].rect; kleide(B, 'zimmer-hose'); B.u(0).x = R[0] + 1.5; B.u(0).y = R[1] + 1.5;
+  B.welt.oeffneKarte(Ka.id); B.welt.bestelle(B.welt.blatt.posten.find(q => !q.aus).id); assert.ok(B.welt.warte.bis > B.welt.lage.ms + K.MIN_MS, 'kommt erst nach Schluss');
+  const satt = B.welt.stand.werte.satt; B.bis('16:45'); assert.ok(B.sagte(/bestellt ist, kommt noch/) && B.welt.stand.werte.satt > satt, 'die letzte Bestellung wird serviert'); assert.ok(B.e.versetzt.length, 'und dann geht es hinaus');
+  const G = spiel('spa', 20.5, 25.5, '20:47'); G.bis('20:48'); Object.assign(G.zu(), { um: G.zu().um - 1140, stufe: 2, hilfe: 1 }); G.bis('20:50'); assert.deepEqual([G.zu().hilfe, G.zu().stufe], [0, 1], 'Hilfe von gestern gilt heute nicht');
+  const E = K.mitAnhang(REG.figuren.get('zimmer-empfang')), O = spiel('spa', 20.5, 25.5, '20:43'); O.welt.tun({ rede: E.rede }, E); assert.ok(!O.welt.blatt.wahl.some(o => /zehn Minuten/.test(o.text))); O.bis('20:46'); assert.match(O.welt.blatt.wahl[0].text, /Handtücher zählen/, 'im offenen Gespräch steht es sofort, und zwar oben');
+  const V = REG.punkte.get('weltlauf-versteck-la-sal').wenn; assert.ok(!K.gilt(V, spiel('la-sal', 20.5, 14.5, '10:20').welt.kontext()), 'nach dem Frühstück kommt keine Nachtwache'); assert.ok(K.gilt(V, spiel('la-sal', 20.5, 14.5, '21:20').welt.kontext()));
+  for (const id of REG.zustaende.keys()) { const [n, s] = hinweis(id).split(': '); assert.ok(!s?.startsWith(n), hinweis(id)); }
 });

@@ -303,12 +303,14 @@ export function createWelt(env0) {
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
   function fertig(k, { nurMeld = false, reihum = false } = {}) {
     const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
+    const vorn = k.meld.some(m => m.vorn); // Ladenschluss: Das wartet nicht hinter vier Durchsagen
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
     const rueber = v && auf.some(a => a.was === 'versetze' && (stelle(a.v?.zu ?? a.v)?.karte ?? karteId) !== karteId); // die Karte wechselt gleich: Der Satz dazu steht drüben, hier wäre er sofort weg
-    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber ? 3600 : 2600, rueber);
+    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber || vorn ? 3600 : 2600, rueber || vorn);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
+    if (vorn && !hinten) auffrischen(); // wer gerade mit dem Personal spricht, kann jetzt gleich helfen oder um Aufschub bitten
     if (!nurMeld) ui?.hud(hud());
     return k;
   }
@@ -321,7 +323,7 @@ export function createWelt(env0) {
   const durchsage = (t, ms, zuerst = false) => {
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
-    const rest = ansagenL.filter(a => !t.includes(a.t)), neu = { t, ms, um: L.ms };
+    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst };
     ansagenL = zuerst ? [neu, ...rest.slice(-3)] : [...rest, neu].slice(-4);
   };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
@@ -397,9 +399,9 @@ export function createWelt(env0) {
     const b = begehbar(s), hier = v && b.karte === karteId;
     if (hinten && !hier) { ich.tuer = () => { if (alleMit(() => versetze(z))) versetze(z); }; sag('wartet auf euch.', 3000); return true; } // auf eine andere Karte geht es nur zusammen: sobald man zu ihm wechselt
     if (fuerAlle && hier && z.aus && trupps.length > 1) { fuerAlle = false; for (const T of [...trupps]) mit(T, () => { if (orte.has(z.aus)) versetze(z); }); fuerAlle = true; return true; } // hinaus muss nur, wer drinsteht
-    if (v && !hier && !fuerAlle && !alleMit(() => versetze(z))) return true; // Aufzug, Shuttle: erst fragen, wenn einer noch etwas vorhat
+    if (v && !hier && !fuerAlle && !z.sauber && !alleMit(() => versetze(z))) return true; // Aufzug, Shuttle: erst fragen, wenn einer noch etwas vorhat
     if (z.sauber) for (const T of trupps) mit(T, () => { if (akt && (T !== ich || akt.form !== 'weg')) aktEnde(); }); // Ladenschluss: Was jeder tat, endet ohne Strafe
-    if (trupps.length > 1 && (!hier || fuerAlle)) vereine({ her: true });
+    if (trupps.length > 1 && (!hier || fuerAlle)) { vereine({ her: true }); if (mitgebracht) durchsage(`${mitgebracht}.`, 4600); }
     aussteigen(true); loesePose(); pose = null; ziel = null;
     // >>> ibiza:missionen  Warum: Die Wirkung einer Mission (versetze: Viktor steht nach der Hose am Il Palazzo) läuft, wenn keine Welt im Bild ist
     // (v ist null, karteId noch die Karte von vorher). War das dieselbe Karte, ging die Stelle verloren. Ohne Ansicht gilt jetzt der Weg über die App.
@@ -788,7 +790,7 @@ export function createWelt(env0) {
     ui?.blatt(blatt);
   }
   // Verabschieden steht immer unten: Was andere Pakete an ein Gespräch hängen (Trinkgeld, Tipps), stand sonst unter „Nichts, danke.“
-  const TSCHUESS = /^(nichts(, danke)?|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
+  const TSCHUESS = /^(nichts(, danke)?|danke|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
   // Was geht, steht oben; was gerade nicht geht, darunter (die Zeile, die jemanden herbeiruft, bleibt an ihrem Platz)
   const ordne = l => { const r = o => (o.geht || TSCHUESS.test(o.text) ? 2 : o.aus && !o.ruf ? 1 : 0); return [...l].sort((a, b) => r(a) - r(b)); };
   function waehle(i) {
@@ -831,7 +833,7 @@ export function createWelt(env0) {
     if (r.ok && w.id === 'familie-reiseapotheke') heile(kx(), 'apotheke');
     fertig(k);
     if (w.bringt) geholt = geholt.map(x => (x.fig === w.bringt ? { ...x, bis: echt + 1200 } : x));
-    if (blatt?.art === 'warte') oeffneKarte(w.id, r.ok ? r.sagt : r.grund);
+    if (blatt?.art === 'warte') { if (r.ok && !K.karte(w.id, kx()).ok) { zeige(null); sag(r.sagt, 3600); } /* inzwischen ist zu: Es war die letzte Bestellung */ else oeffneKarte(w.id, r.ok ? r.sagt : r.grund); }
     sichern();
   }
   // ---------- Hinkommen: auf dem Hotelplan antippen, zu Fuß im Zeitraffer oder mit dem Bummelzug ----------
@@ -1150,7 +1152,7 @@ export function createWelt(env0) {
     fuerAlle = true; fertig(kA, { nurMeld: true, reihum: true }); fuerAlle = false;
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
-    if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
+    if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);
