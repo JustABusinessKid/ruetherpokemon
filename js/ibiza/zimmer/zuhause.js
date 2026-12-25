@@ -230,7 +230,7 @@ export const karten = {
 
 // ---------- Aktivitäten im Zimmer ----------
 export const aktivitaeten = {
-  'zimmer-nickerchen': { form: 'dauer', name: 'Mittagsschlaf', text: 'Vorhang zu. Die Klimaanlage summt.', ort: '@zimmer', platz: 'bett', min: 60, sek: 6, wirkt: { erholung: 34, kater: -20 }, ende: [{ wirkung: { laune: 3, effekt: { art: 'steigt', was: 'z', gruppe: true } } }, { wirkung: k => ordnung(k, -8) }], abbruch: { laune: -2 } },
+  'zimmer-nickerchen': { form: 'dauer', name: 'Nickerchen', text: 'Vorhang zu. Die Klimaanlage summt.', ort: '@zimmer', platz: 'bett', min: 60, sek: 6, wirkt: { erholung: 34, kater: -20 }, ende: [{ wirkung: { laune: 3, effekt: { art: 'steigt', was: 'z', gruppe: true } } }, { wirkung: k => ordnung(k, -8) }], abbruch: { laune: -2 } },
   'zimmer-aufraeumen': { form: 'dauer', name: 'Aufräumen', text: 'Sachen vom Boden in den Schrank. Der Schrank wehrt sich.', ort: '@zimmer', haltung: 'steht', min: 15, sek: 5, wirkt: { erholung: -6 },
     ende: [{ wirkung: k => ordnung(k, 35) }, { wenn: { team: 'hildegard' }, wirkung: { ruf: { familie: 1 }, sagt: 'Hildegard: „Na endlich.“' } }, { wenn: { nicht: { team: 'hildegard' } }, wirkung: { sagt: 'Aufgeräumt. Die Putzkolonne stellt trotzdem alles anders hin.' } }] },
   'zimmer-fernsehen': { form: 'dauer', name: 'Fernsehen', text: 'Vom Bett aus. Die Fernbedienung klebt.', ort: '@zimmer', haltung: 'sitzt', min: 30, sek: 6, wirkt: { erholung: 16, laune: 6 },

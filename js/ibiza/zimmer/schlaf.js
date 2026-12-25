@@ -2,7 +2,7 @@
 // Müde wird jeder für sich (Größe zimmer-muede, 4 je Urlaubsstunde): Wer im Bett war, merkt bis elf Uhr abends nichts davon. Wo und wie lange man geschlafen
 // hat, entscheidet über Erholung und Müdigkeit am Morgen (NACHT); mit Schlafmangel fallen die Augen schon am Nachmittag zu. Übernachten geht auch am Strand,
 // auf der Liege und auf dem Sofa in der Halle: Man wacht dort auf. Wer müde liegt oder sitzt, nickt ein (Haken on.ruhe, kern.js aktTakt), bis ihn einer weckt.
-import { REG, MIN_MS, wirke, gilt, beende, aktivVon, rnd, hashStr, stellen, rufname } from '../kern.js';
+import { REG, MIN_MS, TAG1, wirke, gilt, beende, aktivVon, rnd, hashStr, stellen, rufname } from '../kern.js';
 import { ereignisZeiten } from '../uhr.js';
 import { schattenVon } from '../strand/haut.js';
 import { P, sag, imZimmer } from './gemein.js';
@@ -44,7 +44,7 @@ function werteNacht(k) {
 }
 const TRAUM = [z => `Geträumt: ${z} Nur waren alle Möwen.`, z => `Im Traum noch einmal: ${z} Hildegard hat dazu Brötchen verteilt.`, z => `Geträumt: ${z} Rückwärts, und am Ende stand man wieder in der Schlange.`, z => `Traum: ${z} Dann stand der Kurs bei einer Million, und es war halb sechs.`];
 function traum(k) { // aus dem Tagebuch von gestern; mit Kater wird es ein schlechter
-  const l = k.s.buch.filter(e => e.tag === k.l.tag - 1 && e.text.length < 85 && /[.!?]$/.test(e.text) && !/raum|chlaf|Bett/.test(e.text)), z = l.length && tagesding(k, l, 4711).text, schwer = k.s.werte.kater >= 30;
+  const l = k.s.buch.filter(e => e.tag === k.l.tag - 1 && e.text.length < 85 && /[.!?]$/.test(e.text) && !/raum|chlaf|Bett|^[^.„]{0,40}: /.test(e.text)), z = l.length && tagesding(k, l, 4711).text, schwer = k.s.werte.kater >= 30;
   if (z) wirke({ laune: schwer ? -3 : 3, tagebuch: schwer ? `Schlecht geträumt: ${z} Immer wieder. Mit Musik.` : tagesding(k, TRAUM, 4712)(z) }, k);
 }
 export function tag(k) {
@@ -55,17 +55,20 @@ export function tag(k) {
     if (N.von <= 1260) wirke({ zustand: { 'weltlauf-ausgeruht': 240 }, sammle: { 'zimmer-naechte': 'zimmer-n-frueh' } }, k);
     else if (N.muede >= 15) wirke({ tagebuch: 'Zu kurz geschlafen. Der Wecker hielt es für genug.' }, k);
   } else wirke([{ wirkung: { sammle: { 'zimmer-naechte': A.eintrag } } }, { wirkung: { tagebuch: A.buch } }, { wirkung: A.wirkung }, ...(A.neben ? [{ wirkung: tagesding(k, A.neben, hashStr(N.art)) }] : [])], k);
-  if (N.art === 'durch') wirke({ tun: { frei: true, rede: MORGEN } }, k);
+  if (N.art === 'durch') wirke({ tun: { frei: true, gleich: true, rede: MORGEN } }, k);
   else if (N.art !== 'bett' || rnd(k.l.tag, 51) < 0.6) traum(k);
 }
 const MORGEN = { name: 'Durchgemacht', ohneMerk: true, rede: [{ sagt: 'Halb sechs. Keiner war im Bett, und es ist schon wieder heute. Ab jetzt hält Kaffee kürzer, und Bier wirkt stärker. Eine Stunde Schlaf rettet den Tag.', wahl: [
-  { text: 'Eine Stunde ins Bett', wirkung: { reise: '@zimmer' } }, { text: 'Erst den Sonnenaufgang ansehen', wenn: { wetter: 'klar' }, wirkung: { reise: 'rettungsturm' } }, { text: 'Weiter. Schlafen kann man zu Hause.', wirkung: { laune: 2 } }] }] };
+  { text: 'Eine Stunde ins Bett', wirkung: [{ wirkung: { reise: '@zimmer' } }, { wirkung: { tun: { frei: true, aktivitaet: 'zimmer-nickerchen' } } }] }, { text: 'Erst den Sonnenaufgang ansehen', wenn: { wetter: 'klar' }, wirkung: { reise: 'rettungsturm' } }, { text: 'Weiter. Schlafen kann man zu Hause.', wirkung: { laune: 2 } }] }] };
 export function minute(k) {
   const l = k.l, w = WACH.get(k.s), ab = w?.tag === l.tag && l.min >= w.min && l.min - w.min < 6 ? w.ab : l.min;
   WACH.set(k.s, { tag: l.tag, ab, min: l.min, ms: l.ms });
+  // Geschlafen wird nur in einer Aktivität: Nach dem Laden liegt keiner mehr, dann sind auch die Augen auf
+  const auf = k.gerade ? (k.alle || k.team).filter(id => schlaeft(k, id) && !k.gerade().some(T => T.akt?.nick?.wer.includes(id))) : [];
+  if (auf.length) beende({ ...k, fuer: auf }, NICK);
   if (l.min < 1425 || l.min - ab < LANG - 45 || imZimmer(k) || k.s.einmal['zimmer-spaet'] === l.tag) return;
   k.s.einmal['zimmer-spaet'] = l.tag;
-  sag(k, 'Um halb eins ist die Nacht um. Schlafen geht im Bett, im Sand oder in der Halle. Sonst wird durchgemacht.');
+  sag(k, `Um halb eins ist die Nacht um. Schlafen geht im Bett${l.wetter.flut ? '' : l.wetter.regen ? ' oder in der Halle' : ', im Sand oder in der Halle'}. Sonst wird durchgemacht.`);
 }
 
 // ---------- Einnicken ----------
@@ -80,27 +83,30 @@ const imSchatten = (k, lauf) => { // Schirm über der Liege (merke: ihr Schlüss
 // Eine Aktivität im Sitzen oder Liegen ist um: Sie macht wacher, oder jemand schläft dabei ein, und sie dauert länger. lauf.nick = { wer, ab, min }
 export function ruhe(k, lauf) {
   if (lauf.nick) return wache(k, lauf);
+  if (lauf.aus) return; // eben ist der Letzte aufgestanden: Danach schläft hier keiner mehr ein
   const A = REG.aktivitaeten.get(lauf.id), art = A.haltung || ART[A.platz], tief = TIEF.has(lauf.id), min = A.min ?? 10;
   if ((art !== 'liegt' && art !== 'sitzt') || !(A.wirkt?.erholung > 0)) return;
+  const noch = TAG1 - 3 - k.l.min; // vor dem Tageswechsel ist jeder wieder wach: Eine Nacht wird nicht verschlafen, die wird gebucht
   const wie = k.team.map(id => aktivVon(k.s, id)), p = art === 'liegt' ? 0.7 : 0.45;
   wirke({ [MUEDE]: -min / 60 * (tief ? 45 : art === 'liegt' ? 16 : 8), ...(tief && min >= 45 && { ende: MANGEL }) }, k);
-  const wer = tief ? [] : k.team.filter((id, i) => { const c = wie[i].includes(MUEDE) ? p : wie[i].includes(MANGEL) ? p / 3 : 0; return c && k.rng() < c; });
+  const wer = tief || noch < 35 ? [] : k.team.filter((id, i) => { const c = wie[i].includes(MUEDE) ? p : wie[i].includes(MANGEL) ? p / 3 : 0; return c && k.rng() < c; });
   if (!wer.length) return;
-  lauf.nick = { wer, ab: k.l.min, min: 35 + Math.round(k.rng() * 30) }; lauf.rest = lauf.nick.min; lauf.f = Math.min(lauf.f || 1, 25);
+  lauf.nick = { wer, ab: k.l.min, min: Math.min(noch, 35 + Math.round(k.rng() * 30)) }; lauf.rest = lauf.nick.min; lauf.f = Math.min(lauf.f || 1, 25);
   wirke({ zustand: { [NICK]: lauf.rest + 2 } }, { ...k, fuer: wer });
   sag(k, wer.length < k.team.length ? `${namen(wer)} ${wer.length > 1 ? 'nicken' : 'nickt'} ein.` : 'Eingenickt.');
 }
-function wache(k, lauf) {
-  const { wer, ab } = lauf.nick, kw = { ...k, fuer: wer }, l = k.l, min = Math.max(2, Math.round(l.min - ab)), t = [];
-  delete lauf.nick; lauf.rest = 0;
+// nur: Einer von mehreren steht auf (antippen, rufen), die anderen schlafen weiter
+export function wache(k, lauf, nur = null) {
+  const { ab } = lauf.nick, alle = lauf.nick.wer, wer = nur ? [nur] : alle, kw = { ...k, fuer: wer }, l = k.l, min = Math.max(1, Math.round(l.min - ab)), t = [];
+  if (wer.length < alle.length) lauf.nick.wer = alle.filter(id => id !== nur); else { delete lauf.nick; lauf.rest = 0; lauf.aus = true; }
   wirke({ ende: [NICK, ...(min >= 40 ? [MANGEL] : [])], [MUEDE]: -45 * min / 60, zaehle: 'zimmer-eingenickt', sammle: { 'zimmer-naechte': 'zimmer-n-nick' } }, kw);
   if (min >= 10 && l.wetter.schoen && l.min >= 600 && l.min < 1110 && k.karte === 'out' && !imSchatten(k, lauf)) {
     if (wer.every(id => aktivVon(k.s, id).includes('zimmer-zugedeckt'))) t.push('Das Handtuch hat die Sonne abgehalten.'); else { wirke({ sonne: min / 6 }, kw); t.push('Eine Seite ist durch.'); }
   }
   for (const E of REG.ereignisse.values()) if (k.s.einmal[`merken:${E.id}`] === l.tag && ereignisZeiten(E, l.tag).some(z => z.von >= ab - 10 && z.von <= l.min)) { delete k.s.einmal[`merken:${E.id}`]; wirke({ laune: -5, tagebuch: `${E.name}: verschlafen. Es stand sogar auf dem Zettel.` }, kw); t.push(`Verschlafen: ${E.name}.`); }
   beende(kw, 'zimmer-zugedeckt');
-  wirke({ tagebuch: `${namen(wer)}: eingenickt, ${min} Minuten. ${t.join(' ') || 'Mit offenem Mund.'}` }, k);
-  sag(k, [`Wieder wach nach ${min} Minuten.`, ...t].join(' '));
+  wirke({ tagebuch: `${namen(wer)}: eingenickt, ${min === 1 ? 'eine Minute' : `${min} Minuten`}. ${t.join(' ') || 'Mit offenem Mund.'}` }, k);
+  sag(k, [`${wer.length < k.team.length ? `${namen(wer)} wieder wach` : 'Wieder wach'} nach ${min === 1 ? 'einer Minute' : `${min} Minuten`}.`, ...t].join(' '));
 }
 // Das Blatt der Aktivität, solange jemand schläft (welt.js aktBlatt): Wecken geht sofort; wer wach ist, darf mehr
 const andere = (k, lauf) => (k.alle || k.team).filter(id => !lauf.nick.wer.includes(id) && !schlaeft(k, id));
@@ -124,7 +130,7 @@ export function maleSchlaf(g, l, t, u, steht) {
   if (l.includes('strand-paniert')) for (const [x, y] of [[-12, 6], [-9, 10], [-11, -11], [7, 9], [10, 3], [4, -12], [-3, 11], [11, -7]]) { R('#B98F4E', x, y + 1, 2, 1); R('#F3DFA8', x, y, 2, 1); }
   if (l.includes('zimmer-zahnpasta')) { const y = A?.[4] ?? -7; R('#FFFFFF', -5, y, 10, 2); R('#FFFFFF', -6, y + 1, 2, 2); R('#FFFFFF', 4, y + 1, 2, 2); R('#3FC1B0', -2, y, 2, 1); }
   if (!zu && !(steht && (t / 1000 + u.i * 3.1) % 8 < 1.8 && l.includes(MUEDE))) return;
-  if (!A) { for (const [x, y, b] of [[7, -12, 4], [9, -11, 1], [8, -10, 1], [7, -9, 4]]) R('#FFF7E0', x, y, b, 1); return; }
+  if (!A) { R('#2B1B14', 6, -13, 6, 6); for (const [x, y, b] of [[7, -12, 4], [9, -11, 1], [8, -10, 1], [7, -9, 4]]) R('#FFF7E0', x, y, b, 1); return; }
   const [x1, x2, b, y, , haut] = A; // die Lider kommen von oben: im Schlaf ganz, beim Hängenbleiben halb
   for (const x of [x1, x2]) { R(haut, x, y - 1, b, zu ? 3 : 1); R('#4A2B22', x, zu ? y + 1 : y, b, 1); }
 }
