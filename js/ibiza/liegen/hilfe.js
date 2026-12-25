@@ -9,6 +9,8 @@ export const sag = (k, text) => { if (!text) return; const i = k.meld.findIndex(
 export const fl = (k, f) => +k.s.flags[f] || 0;                            // Merker als Zahl
 export const flPlus = (k, f, d) => { const v = Math.round((fl(k, f) + d) * 10) / 10; if (v) k.s.flags[f] = v; else delete k.s.flags[f]; return v; };
 export const spots = (ort, platz) => ORTE[ort]?.spots?.[platz] || [];      // Außenorte haben keine Teilbereiche: gleiche Reihenfolge wie K.stellen
+// Liegt gerade jemand von uns auf dieser Liege? Jeder Trupp hat seine eigene (merke der Aktivität), P(k).jetzt kennt nur die zuletzt genommene
+export const belegt = (k, key) => !!key && (P(k).jetzt === key || !!k.gerade?.().some(T => T.akt?.merke === key));
 export const zuf = (k, liste) => liste[Math.floor(k.rng() * liste.length)];
 export const buch = (k, text) => wirke({ tagebuch: text }, k);
 // Stufen des Rufs beim Personal (Zustände in ruf.js): −2 verrufen … 3 Liebling des Hauses

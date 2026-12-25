@@ -3,7 +3,7 @@
 // Flagge und die Liege selbst. Schuhe und Tasche halten bei Wind, bei Sturm hält nur Krämers Klammer. Weggewehtes liegt windabwärts an einer der Stellen LAND.
 import { MIN_MS, hat, gib, nimm, wirke, hhmm, gibFrei, gilt } from '../kern.js';
 import { windTag, windBericht, geweht } from '../wind.js';
-import { P, sag, flPlus, spots, buch } from './hilfe.js';
+import { P, belegt, sag, flPlus, spots, buch } from './hilfe.js';
 import { LIEGEN_ORTE, aktId, liegeInfo, kostetTuch, eigene, DAUER } from './liegen.js'; // liest umgekehrt beschweren und windText (beides Funktionen, also schon beim Laden da)
 
 const KLAMMER = 'familie-klammer', EN = 'gaeste-englaender';
@@ -61,7 +61,7 @@ export function minute(k) {
   for (const key of Object.keys(w.mit)) if (!(k.s.plaetze[key] > ms)) { if (w.mit[key] === 'klammer') gib(k.s, KLAMMER, 1); delete w.mit[key]; } // Liege weg: Die Klammer steckt man wieder ein
   if (V.ab == null) return;
   for (const [key, bis] of meine) {
-    if (!kostetTuch(key) || P(k).jetzt === key) continue; // wer darauf liegt, beschwert selbst
+    if (!kostetTuch(key) || belegt(k, key)) continue; // wer darauf liegt, beschwert selbst
     if (!w.mit[key] && min >= V.ab && min < V.bis) { w.mit[key] = 'lose'; sag(k, `${min - V.ab < 30 ? 'Der Wind frischt auf' : 'Es weht'}, die Flagge ist ${k.l.wind.st > 2 || k.l.wetter.regen || k.l.wetter.flut ? 'rot' : 'gelb'}. Dein Handtuch ${liegeInfo(key).wo} liegt lose.`); }
     const mit = w.mit[key], b = mit === 'klammer' ? null : geweht(key, tag, Math.max(von, min - (ms - bis) / MIN_MS - DAUER + 15), min, 1, fest(k, key) ? 3 : 2);
     if (b) wegGeweht(k, key);

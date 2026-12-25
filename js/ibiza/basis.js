@@ -42,7 +42,7 @@ export default {
     { wenn: { draussen: true, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { nass: -60 } },
     { wenn: { draussen: true, schatten: false, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { sonne: 9 } },
     { wenn: { draussen: true, schatten: false, wetter: 'schoen', zeit: ['12:00', '16:00'] }, wirkt: { sonne: 6 } },
-    { wenn: { draussen: true, wetter: 'regen' }, wirkt: { nass: 300 } },
+    { wenn: { draussen: true, schatten: false, wetter: 'regen' }, wirkt: { nass: 300 } },
     { wenn: { draussen: true, wetter: 'flut' }, wirkt: { nass: 200, laune: -3 } },
   ],
   nacht: [
