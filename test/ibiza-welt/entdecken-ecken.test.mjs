@@ -44,7 +44,7 @@ test('Jede Ecke hat einen Weg, ungesehen durchzukommen (Pause der Runde, Kittel,
     const T = vorbereitet(o), s = T.welt.stand; assert.ok(o.tipp.length > 20);
     if (o.weg.schluessel) K.gib(s, SCHLUESSEL, 1);
     let zeit = o.weg.zeit;
-    if (o.weg.traegt) { K.gib(s, E('kittel'), 1); K.trage(s, E('kittel')); T.welt.stelle({ zeit: '11:45' }); stell(T, 'out', 77, 57); zeit = null; const w = wache(T, o); assert.ok(w, `${o.kurz}: um 11:45 steht einer da, der Kittel muss wirken`); }
+    if (o.weg.traegt) { T.welt.kontext().alle.forEach((p, i) => { const d = [E('kittel'), 'zimmer-kittel', 'gaeste-teamshirt'][i]; K.gib(s, d, 1); K.als(s, p, () => K.trage(s, d)); }); /* jeder braucht einen: Er tarnt nur den, der ihn trägt */ T.welt.stelle({ zeit: '11:45' }); stell(T, 'out', 77, 57); zeit = null; const w = wache(T, o); assert.ok(w, `${o.kurz}: um 11:45 steht einer da, der Kittel muss wirken`); }
     if (zeit) T.welt.stelle({ zeit });
     const f = feldIn(o); stell(T, karteVon(o), f[0], f[1]); if (o.nurWenn) s.zust[E('auf-der-buehne')] = T.welt.lage.ms + 9e6;
     for (const id of orte(o)) assert.ok(K.zugang(id, T.welt.kontext()).ok, `${o.kurz}: um ${zeit} kommt man hinein`);

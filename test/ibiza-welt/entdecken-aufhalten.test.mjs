@@ -51,6 +51,30 @@ test('Jede verbotene Ecke: Wer dort steht, ohne gesteuert zu werden, wird gesehe
 
 test('Ein Gespräch, das an seinem Gesicht wartet, macht in der Küche nicht unsichtbar', () => assert.ok(allein(ECKEN.find(o => o.kurz === 'kueche'), true)));
 
+test('Der Kittel tarnt nur den, der ihn trägt: Zusammen fallen die anderen auf und werden genannt, allein kommt er durch', () => {
+  const o = ECKEN.find(q => q.kurz === 'gang');
+  for (const allein of [false, true]) {
+    const T = spiel('out', 77, 57, '11:10'), z = ZEITEN.find(zeit => { T.welt.stelle({ zeit }); return wachen(T, o)[0]?.p.karte === 'personal'; }), w = wachen(T, o)[0], [x, y] = frei(T, w.p, 1), W = T.welt, s = W.stand; assert.ok(z);
+    K.gib(s, 'entdecken-kittel', 1); K.als(s, 'christian', () => K.trage(s, 'entdecken-kittel')); T.zeig('personal', x, y);
+    if (allein) { W.waehleWer(CHR); s.zust['entdecken-geduldet'] = W.lage.ms + 9e6; s.zustVon['entdecken-geduldet'] = { hildegard: 9e15, viktor: 9e15 }; }
+    T.lauf(4); if (allein) assert.equal(s.zaehler.erwischt || 0, 0); else assert.match(W.blatt.text, /Gemeint: Hildegard und Viktor\.$/);
+  }
+});
+
+test('Wer sich in einer verbotenen Ecke schlafen legt, wird dort gefunden, gesteuert oder nicht', () => {
+  for (const zurueck of [false, true]) {
+    const o = ECKEN.find(q => q.kurz === 'lager'), T = spiel('out', 77, 57), z = ZEITEN.find(zeit => { T.welt.stelle({ zeit }); return wachen(T, o)[0]; }), w = wachen(T, o)[0], [x, y] = frei(T, w.p, 1), W = T.welt, s = W.stand; assert.ok(z);
+    T.zeig('personal', x, y); s.zust['entdecken-geduldet'] = W.lage.ms + 9e6; s.zustVon['entdecken-geduldet'] = { christian: 9e15, hildegard: 9e15 };
+    W.waehleWer(VIK); W.starteAkt('entdecken-pommesschlaf'); assert.ok(W.akt && W.pose.art === 'liegt'); if (zurueck) W.waehleWer(HIL);
+    T.lauf(4); assert.ok(!T.trupp(VIK).akt && s.zaehler.erwischt === 1); assert.ok(zurueck ? T.trupp(VIK).fort : W.blatt?.art === 'rede');
+  }
+});
+
+test('Fallen auch die anderen auf, bietet das Gespräch nicht mehr an, dass die anderen weitergehen', () => {
+  const o = ECKEN.find(q => q.kurz === 'kueche'), T = spiel('out', 77, 57, '11:10'), w = wachen(T, o)[0], [x, y] = frei(T, w.p, 1), W = T.welt; T.zeig('personal', x, y);
+  W.waehleWer(VIK); T.lauf(4); assert.ok(W.blatt.wahl.some(q => /Einer redet/.test(q.text))); T.lauf(30); assert.ok(W.trupps.some(t => t.fort) && W.blatt?.art === 'rede', 'nach der Pause der Wache auch die anderen'); assert.ok(W.blatt.wahl.length > 3 && !W.blatt.wahl.some(q => /Einer redet/.test(q.text)));
+});
+
 test('Abholen: Gesicht antippen, hinlaufen, unterschreiben; der Stand übersteht das Speichern, nach einer Stunde kommt er von selbst', () => {
   const T = allein(ECKEN.find(o => o.kurz === 'kueche')), W = T.welt;
   W.waehleWer(VIK); assert.match(W.blatt.text, /Viktor sitzt an der Rezeption.*Küche/); assert.deepEqual(W.ich.ids, [HIL], 'steuern kann man ihn nicht'); T.waehle(/abholen/); assert.equal(W.reise?.ort, REZ);
