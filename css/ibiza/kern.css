@@ -5,6 +5,7 @@
 .q-screen.q-welt .q-top { display: none; }
 /* Meldungen der Bühne stehen in der Welt oben (unten liegen die Knopfleiste und die Blätter) */
 .q-screen.q-welt .q-msg { top: 22%; bottom: auto; z-index: 8; }
+.q-screen.q-welt:has(.iw-b-heute, .iw-b-plan, .iw-b-zustaende, .iw-b-buch, .iw-b-album, .iw-b-alben) .q-msg { top: auto; bottom: 12px; } /* ganzer Bildschirm offen: Meldungen unten, nicht mitten im Text */
 
 /* Wahrnehmung: Zustände färben das Bild (Kater blass und grell, gute Laune satt) und lassen es schwanken (Pegel). */
 .q-screen.q-welt .q-bild { filter: var(--iw-filter, none); }
