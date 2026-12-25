@@ -9,10 +9,23 @@ const FARBEN = [[1, 0.35, 0.6], [0.4, 0.7, 1], [1, 0.85, 0.3], [0.5, 1, 0.6]];
 const busDa = L => L.min >= 1575 && L.min < 1605, AUTO = () => stellen('parkplatz-kinderwelt', 'liege')[0];
 const S = hashStr(N('meer')) | 0;
 
+// Party im Personalraum: Licht aus, vier wandernde Farbkreise auf dem Boden, Discokugel, Lichterkette vor den Spinden (alles unter den Figuren)
+function party(g, { TILE: T, t }) {
+  const x0 = 28 * T, y0 = 4.4 * T, w = 8 * T, h = 4.6 * T, R = (f, x, y, b, z) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), b, z); };
+  R('rgba(26,14,64,.62)', x0, 3 * T, w, h + 1.4 * T);
+  for (let i = 0; i < 4; i++) { // Kreise aus Streifen: bleibt bei Kästchen
+    const [r, gr, b] = FARBEN[i], cx = x0 + w / 2 + Math.cos(t / 1100 + i * 1.6) * w * 0.32, cy = y0 + h / 2 + Math.sin(t / 800 + i * 2.1) * h * 0.26, ra = T * 1.25;
+    for (let y = -ra; y < ra; y += 4) { const b2 = Math.round(Math.sqrt(ra * ra - y * y) / 4) * 4; if (cy + y > y0 && cy + y < y0 + h) R(`rgba(${r * 255},${gr * 255},${b * 255},.34)`, Math.max(x0, cx - b2), cy + y, Math.min(x0 + w, cx + b2) - Math.max(x0, cx - b2), 4); }
+  }
+  for (let i = 0; i < 26; i++) { const a = t / 1500 + i * 0.9, d = 0.7 + (i % 5) * 0.62; R('rgba(255,255,255,.75)', Math.min(x0 + w - 4, Math.max(x0, x0 + w / 2 + Math.cos(a) * d * T * 1.4)), y0 + h / 2 + Math.sin(a) * d * T * 0.8, 3, 3); }
+  for (let i = 0; i < 17; i++) { const [r, gr, b] = FARBEN[(i + Math.floor(t / 420)) % 4]; R(`rgb(${r * 255},${gr * 255},${b * 255})`, x0 + 8 + i * 15, 3.15 * T + Math.sin(i / 16 * Math.PI * 3) ** 2 * 9, 5, 6); }
+  const kx = x0 + w / 2, ky = y0 - 6; R('#16241E', kx - 1, 3 * T, 2, ky - 3 * T); R('#16241E', kx - 9, ky, 18, 16); for (let i = 0; i < 12; i++) R((i + Math.floor(t / 160)) % 3 ? '#B8C4D8' : '#FFFFFF', kx - 7 + i % 4 * 4, ky + 2 + Math.floor(i / 4) * 4, 3, 3);
+}
+
 export default {
   id: 'nachts', karten: ['out', 'personal'],
   boden(g, c) {
-    if (c.karte !== 'out') return;
+    if (c.karte !== 'out') { if (an(c.L, 'party')) party(g, c); return; }
     const { L, TILE: T, view: V, s } = c, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); }, nah = ([x, y], r = 6) => x > V.x0 - r && x < V.x1 + r && y > V.y0 - r && y < V.y1 + r;
     if (tief(L) && V.y1 > 186 && !L.wetter.nass) { // Meer: je Feld höchstens ein Funke, aus dem Zufall der Nacht
       const m = mond(L.tag), dunkel = DUNKEL.includes(m), voll = VOLL.includes(m), G = c.W?.N?.G?.out;
