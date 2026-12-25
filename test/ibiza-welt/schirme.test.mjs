@@ -74,7 +74,7 @@ test('Schatten geben: Die Frist der Hausordnung steht, bis der Nachbar geht; zur
 });
 
 test('Auf und zu mit der Hand: vor der Welle, im Regen; bei Sturm fliegt er davon, der Poolboy bringt Ersatz; ohne Schirm hilft nur er', () => {
-  const T = T0(), key = liege(T, geteilt), i = +key.split(':')[2], k = () => T.welt.kontext();
+  const T = T0(), key = liege(T, (s, l, k) => l.indexOf(s) > 1 && geteilt(s, l, k)) /* unter Nr. 1 stellt sich bei Regen ein Gast unter, dann bleibt der Schirm offen */, i = +key.split(':')[2], k = () => T.welt.kontext();
   waehle(T, /Zumachen/); assert.ok(!schatten(k(), key) && M(T).sn); waehle(T, /Aufmachen/); assert.ok(schatten(k(), key) && !M(T).sn, 'wieder auf: Der Nachbar hat nichts gemerkt');
   T.welt.stelle({ wetter: 'regen' }); M(T).sr = {}; uebernimm(T.welt.stand); assert.ok(!schatten(k(), key)); schirm(T, i); waehle(T, /Aufmachen/); assert.ok(schatten(k(), key), 'der einzige offene');
   const sturm = k(); sturm.l = { ...sturm.l, wind: { ...sturm.l.wind, st: 3 } }; M(T).jetzt = ''; minute(sturm);
