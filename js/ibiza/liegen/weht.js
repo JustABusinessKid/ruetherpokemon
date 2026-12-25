@@ -67,7 +67,7 @@ export function minute(k) {
     if (b) wegGeweht(k, key);
   }
   const weit = was => Object.keys(w.mit).find(key => w.mit[key] === was && !k.orte.has(key.split(':')[0])), heute = f => k.s.einmal[f] !== tag;
-  if (min >= 750 && min < 960 && gilt({ draussen: true, fahrzeug: false, wetter: 'schoen', nicht: { traegt: { platz: 'fuss' } } }, k) && weit('schuhe') && heute('liegen-barfuss')) wirke({ einmal: 'liegen-barfuss', laune: -4, sagt: 'Mittags, barfuß, Pflaster. Deine Schuhe beschweren gerade ein Handtuch.' }, k);
+  if (min >= 750 && min < 960 && gilt({ draussen: true, fahrzeug: false, wetter: 'schoen', nicht: { traegt: { platz: 'fuss' } } }, k) && weit('schuhe') && heute('liegen-barfuss')) wirke({ einmal: 'liegen-barfuss', laune: -4, sagt: 'Mittags barfuß. Der Boden ist heiß, und deine Schuhe beschweren ein Handtuch.' }, k);
   const T = weit('tasche');
   if (T && heute('liegen-moewe') && (ms - (P(k).lg[T] ?? ms)) / MIN_MS >= 45) {
     const fund = PROVIANT.find(d => hat(k.s, d));
