@@ -1205,7 +1205,7 @@ export function createWelt(env0) {
     if (!i) { R(INK, 12, -16, 8, 14); R('#F2C94C', 14, -14, 4, 4); }
   }
   // Was eine Bildschicht (js/ibiza/bild) wissen muss
-  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), u: fuehrer(), v, W, ORTE, kx, effekt, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
+  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {

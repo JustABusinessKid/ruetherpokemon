@@ -11,7 +11,7 @@ import pannen from './pannen.js';
 import flut, { FUNDE } from './flut.js';
 import { mitDanach } from './danach.js';
 import * as ausfall from './ausfall.js';
-import strasse, { vorlassen } from './strasse.js';
+import strasse, { vorlassen, verpasst } from './strasse.js';
 
 const T = vereine(rhythmus, themen, feste, pannen, flut, strasse), { ende: ENDE, puls: PULS, wetterlage: WETTERLAGE, post: POST, sammlungen: SAMMLUNGEN, ...daten } = T;
 export { ENDE, PULS, WETTERLAGE, POST };
@@ -44,7 +44,7 @@ function minute(k) {
   const wx = wetterWort(k.l.wetter);
   if (p.wx && p.wx !== wx) for (const W of WETTERLAGE) if (W.neu === wx) sage(W, k, `wetter:${wx}`);
   p.wx = wx;
-  vorlassen(k);
+  vorlassen(k); verpasst(k);
   const ort = [...k.orte].sort((a, b) => flaeche(a) - flaeche(b))[0];
   if (ort) p.wo[ort] = (p.wo[ort] || 0) + 1;
   for (const P of PULS) if (gilt(P.wenn, k)) { k.f = { id: 'puls' }; wirke({ ...P.wirkung, ...(P.effekt && { effekt: P.effekt }) }, k); }

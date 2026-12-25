@@ -65,8 +65,9 @@ test('Tagesgang: morgens Lieferwagen in den Hof, abends mehr Taxis als morgens, 
 });
 test('Wer im Weg steht, wird nicht überfahren; bei Hochwasser steht alles', () => {
   const f = fahrplan(TAG).fahrten.find(q => q.art === 'taxi' && q.t0 > 600), start = f.t0 + 5, voraus = wo(f, 6), c = bild(L(start), [['christian', voraus.x, voraus.y]]), hier = () => unterwegs(c.L).find(q => q.f === f);
-  unterwegs(L(100)); strasse.takt(c, 16); for (let i = 0; i < 300; i++) { c.L = L(c.L.min + 0.02); strasse.takt(c, 100); const q = hier(); assert.ok(Math.hypot(q.x - voraus.x, q.y - voraus.y) > 0.9, `Schritt ${i}`); }
-  assert.ok(c.sagt.length >= 1, 'er hupt'); c.v.st.units = []; const vor = hier(); for (let i = 0; i < 100; i++) { c.L = L(c.L.min + 0.02); strasse.takt(c, 100); } assert.ok(Math.hypot(hier().x - vor.x, hier().y - vor.y) > 5, 'danach geht es weiter');
+  unterwegs(L(100)); let getan = 0; c.fertig = () => getan++;
+  strasse.takt(c, 16); for (let i = 0; i < 300; i++) { c.L = L(c.L.min + 0.02); unterwegs(L(c.L.min - 0.03)); /* Punkte fragen mit der Lage von eben */ strasse.takt(c, 50); /* gekappt: wenige Bilder je Sekunde */ const q = hier(); assert.ok(Math.hypot(q.x - voraus.x, q.y - voraus.y) > 0.9, `Schritt ${i}`); }
+  assert.ok(c.sagt.length >= 1 && getan >= 1, 'er hupt, und man hört es'); c.v.st.units = []; const vor = hier(); for (let i = 0; i < 100; i++) { c.L = L(c.L.min + 0.02); strasse.takt(c, 100); } assert.ok(Math.hypot(hier().x - vor.x, hier().y - vor.y) > 5, 'danach geht es weiter');
   const w = m => L(m, { flut: true, klar: false }), g = bild(w(start)); unterwegs(L(100)); strasse.takt(g, 16); for (let i = 0; i < 40; i++) { g.L = w(g.L.min + 0.02); strasse.takt(g, 100); } const a = unterwegs(g.L).map(q => [q.x, q.y]); g.L = w(g.L.min + 0.5); strasse.takt(g, 100); assert.deepEqual(unterwegs(g.L).map(q => [q.x.toFixed(3), q.y.toFixed(3)]), a.map(q => q.map(z => z.toFixed(3)))); assert.equal(naht(g.L, 'taxi'), null);
 });
 test('Taxi, Lieferwagen und Kater gibt es nur, wenn der Wagen wirklich da ist; die Ware stimmt', () => {
@@ -78,6 +79,12 @@ test('Taxi, Lieferwagen und Kater gibt es nur, wenn der Wagen wirklich da ist; d
   assert.equal(fuhre.was, 'brot'); assert.ok(!K.gilt(P('weltlauf-lieferung').wenn, k(fuhre.um - 1)) && K.gilt(P('weltlauf-lieferung').wenn, k(fuhre.um + 1)) && K.gilt(P('weltlauf-hinterher').wenn, k(fuhre.um - 2)));
   const y = k(fuhre.um + 1); y.s.tasche = {}; K.wirke(P('weltlauf-lieferung').rede[0].wahl[2].gut.wirkung, y); assert.deepEqual(Object.keys(y.s.tasche), ['liegen-broetchen']); assert.equal(haelt(y.l, 'liefer').f.was, 'brot');
   delete T.s().flags['weltlauf-taxi']; T.welt.stelle({ zeit: K.hhmm(taxi - 1), tag: 'mi' }); T.w = 0.01; T.punkt('weltlauf-taxi'); T.waehle(/^Winken/); T.welt.zu(); T.vor(2); const sats = T.e.sats; T.punkt('weltlauf-taxi'); T.waehle(/Altstadt/); assert.equal(sats - T.e.sats, 450); assert.equal(T.welt.akt?.id, 'weltlauf-ausflug');
+});
+test('Wer am Zeichen für Taxi, Lieferwagen und Hoftor steht, steht dem Wagen nicht im Weg', () => {
+  for (const [id, art] of [['weltlauf-taxi', 'taxi'], ['weltlauf-hinterher', 'liefer'], ['weltlauf-lieferung', 'liefer']]) {
+    const [x, y] = K.REG.punkte.get(id).at, f = fahrplan(TAG).fahrten.find(q => q.art === art), G = gitter(KARTEN.out);
+    for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1]]) { assert.ok(G.frei(x + a, y + b), id); for (let u = 0; u < f.dauer; u += 0.02) { const p = wo(f, u); assert.ok(!p || Math.hypot(p.x - x - a - 0.5, p.y - y - b - 0.5) > 0.8, `${id} ${a},${b}`); } }
+  }
 });
 test('Autos zählen vor dem Andrang: Hildegard hält am Morgen danach Plätze frei; die Schlange bleibt kurz genug', () => {
   const T = welt(); T.geh('out', 96, 48); T.welt.stelle({ zeit: '16:00', tag: 'do' }); T.vor(1); T.punkt('weltlauf-autos'); T.waehle(/zählen/); assert.ok(T.s().flags['weltlauf-h-autos']);

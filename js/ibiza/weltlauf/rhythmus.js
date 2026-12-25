@@ -8,13 +8,14 @@ import { showers } from '../../quest/ibiza-weather.js';
 import { ORTE } from '../orte.gen.js';
 import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag, klangAn, flaeche } from './hilfe.js';
 import { SCHLAGZEILEN, RUECKBLICK } from './texte.js';
+import { KOEPFE } from '../bild/garten.js';
 import { SHOWTEXT, NACHTTEXT } from './themen.js';
 
 const SCHOEN = 'schoen';
 // Schatten gibt es drinnen, an den Bars, auf den Terrassen und unter den Olivenbäumen (die Gärten selbst liegen in der Sonne)
 const SCHATTEN = { eins: [{ draussen: false }, { ort: ['kind:poolbar', 'kind:terrasse', 'kind:bar', 'baumplatz'] }] };
 const STILL = ['salinen', 'zierbecken', 'zentropia-garten', 'baumplatz', 'minigolf', '@zimmer', 'spa', 'dach-lobby'];
-const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
+const SPRINKLER = KOEPFE.filter(q => !q[3]).map(([x, y]) => [x, y]); // die Köpfe, an denen man nichts drehen kann (bild/garten.js)
 const STAPEL = [[44, 98], [61, 103], [39, 110]];
 // Gedränge: an einem der Orte, in denen die Gruppe steht, sind viele Figuren (ein Raum zählt seine Bereiche mit)
 // gemessen an der Fläche: Vierzehn Leute füllen die Salinas-Halle, am großen Pool verlaufen sie sich
@@ -148,7 +149,7 @@ export default {
   ],
 
   ansagen: [
-    { phase: 'frueh', text: k => (k.orte.has(k.s.flags.zimmer) ? 'Halb sechs. Nebenan klappert schon jemand mit Handtüchern.' : k.karte === 'out' ? 'Halb sechs. Die Sprinkler laufen, die Anlage schläft.' : 'Halb sechs. Im Haus ist es noch still.'), tagebuch: 'Halb sechs. Noch ist es kühl.' },
+    { phase: 'frueh', text: k => (k.orte.has(k.s.flags.zimmer) ? 'Halb sechs. Nebenan klappert schon jemand mit Handtüchern.' : k.karte === 'out' && !k.l.wetter?.klar ? 'Halb sechs. Die Sprinkler haben frei. Es gießt von oben.' : k.karte === 'out' ? 'Halb sechs. Die Sprinkler laufen, die Anlage schläft.' : 'Halb sechs. Im Haus ist es noch still.'), tagebuch: 'Halb sechs. Noch ist es kühl.' },
     { phase: 'fruehstueck', text: 'Gong. Frühstück bis halb elf. Die Schlange war zuerst da.', wirkung: { ton: TON.gong } },
     { phase: 'pool', text: ['Durchsage: „Guten Morgen, Playa Rüther! Gleich Programm am Pool!“', 'Durchsage: „Hola! Die Sonne ist da, die Animation auch. Fluchtwege sind ausgeschildert.“'], wirkung: { ton: 'pfeifen' } },
     { phase: 'pool', wenn: { ort: 'kind:pool', wetter: SCHOEN }, wirkung: { 'weltlauf-trubel': 12, effekt: { art: 'ruft', gruppe: true, text: 'Programm!' } } },
@@ -283,13 +284,14 @@ export default {
 const PHASE_SATZ = { frueh: 'Früher Morgen', fruehstueck: 'Frühstückszeit', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Siesta', nachmittag: 'Nachmittag', abendessen: 'Abendessen', show: 'Showzeit', nacht: 'Die Nacht' };
 const NACHSATZ = [['voll', 'Der Rest ist verschwommen.'], ['weltlauf-reizueberflutet', 'Es war zu laut für alles.'], ['sonnenbrand', 'Die Haut meldet sich.'], ['betrunken', 'Die Wege waren schräger als sonst.'], ['weltlauf-hat-heimweh', 'Mit den Gedanken zu Hause.'],
   ['weltlauf-mittagshitze', 'Zu heiß für alles.'], ['hungrig', 'Mit leerem Magen.'], ['weltlauf-siesta', 'Niemand wollte etwas.'], ['weltlauf-urlaubsmodus', 'So darf es bleiben.'], ['erholt', 'Gut erholt.'], ['nass', 'Noch nicht wieder trocken.']];
+const mal = n => (n === 1 ? 'einmal' : `${zahlwort(n)}mal`);
 const summe = (n, vor) => Object.entries(n || {}).filter(([key]) => key.startsWith(vor)).reduce((s, [, v]) => s + v, 0);
 // Eine Zeile über die Phase, die gerade zu Ende ging: wo die Gruppe vor allem war, was sie dort tat, wie es ihr dabei ging
 export function erzaehle(k, alt, p) {
   const top = Object.entries(p.wo).sort((a, b) => b[1] - a[1])[0];
   if (!top || top[1] < 4 || !ORTE[top[0]] || !PHASE_SATZ[alt]) return '';
   const jetzt = k.s.heute.n, best = summe(jetzt, 'karte:') - summe(p.n, 'karte:'), akt = summe(jetzt, 'akt:') - summe(p.n, 'akt:'), erw = (jetzt.erwischt || 0) - (p.n.erwischt || 0);
-  const tat = [best > 0 && `${zahlwort(best)} ${best === 1 ? 'Bestellung' : 'Bestellungen'}`, akt > 0 && `${zahlwort(akt)}mal etwas unternommen`, erw > 0 && `${zahlwort(erw)}mal erwischt`].filter(Boolean);
+  const tat = [best > 0 && `${zahlwort(best)} ${best === 1 ? 'Bestellung' : 'Bestellungen'}`, akt > 0 && `${mal(akt)} etwas unternommen`, erw > 0 && `${mal(erw)} erwischt`].filter(Boolean);
   const nach = NACHSATZ.find(([z]) => aktivVon(k.s).includes(z))?.[1] || '';
   return `${PHASE_SATZ[alt]}: meist ${ORTE[top[0]].name.split(' · ')[0]}. ${tat.length ? `${tat.join(', ')}. ` : ''}${nach}`.trim();
 }

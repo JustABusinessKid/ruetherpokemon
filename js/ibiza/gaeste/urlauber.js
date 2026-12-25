@@ -310,7 +310,7 @@ const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast
   plan: [
     WEG('05:30'),
     heim('06:50', 'wing-5000', 'schnürt im Flur die Laufschuhe', 'Erst laufen. Dann Frühstück. Dann wieder laufen.'),
-    ...wetter('07:00', { runde: ['garten-palace', 'garten-nord', 'salinen'], takt: 20, als: { bewegt: 'wippt' }, tut: 'joggt die Runde um die Anlage', sag: { 'garten-palace': 'Im Garten ist um die Zeit nur der Rasensprenger. Der ist schneller als ich.', 'garten-nord': 'Hinter den Tennisplätzen ist Schatten. Deshalb laufe ich da langsamer.', salinen: 'An den Salinen wende ich. Die Flamingos gucken jedes Mal.' } },
+    ...wetter('07:00', { runde: ['garten-palace', 'garten-nord', 'salinen'], takt: 20, als: { bewegt: 'wippt' }, tut: 'joggt die Runde um die Anlage', sag: { 'garten-palace': 'Im Garten ist der Rasen noch nass vom Sprenger. Der war schneller als ich.', 'garten-nord': 'Hinter den Tennisplätzen ist Schatten. Deshalb laufe ich da langsamer.', salinen: 'An den Salinen wende ich. Die Flamingos gucken jedes Mal.' } },
       { ort: 'gym.cardio', platz: 'geraet', was: ['laufband', 'crosstrainer'], als: { bewegt: 'wippt' }, tut: 'läuft bei Regen auf dem Crosstrainer', sag: 'Crosstrainer. Man bewegt alles und kommt nirgends hin.' }),
     { von: '08:30', ort: 'la-sal', platz: 'sitz', als: { hand: 'teller' }, tut: 'frühstückt für drei', sag: ['Das sind Kohlenhydrate. Die brauche ich. Alle.', 'Vier Eier. Das ist Sporternährung.'] },
     { von: '09:45', teil: 0.6, ort: 'multisport', wenn: SPIEL, als: { hand: 'ball' }, tut: 'spielt Korbball', sag: ['Drei gegen drei. Bis einer umknickt oder das Buffet öffnet.', 'Der Korb hängt schief. Ich ziele deshalb gerade.'] },
