@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798233580,
+ "lastMsgTime": 1798233894,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,19 +21,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 246215,
+   "sats": 246245,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 2590,
+   "xp": 2650,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798233578289
+   "t": 1798233878286
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798233893502,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat sich tatsächlich mit Krämers getroffen!",
+   "m": "1w6PjZPLMZ8c2I4D"
+  },
+  {
+   "at": 1798233893501,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Das Treffen“ geschafft!",
+   "m": "7YqpS0uGWUxXKF8o"
+  },
   {
    "at": 1798224681461,
    "nickname": "Adolf",
@@ -462,20 +476,6 @@
    "kind": "arena",
    "text": "hat Rütherschanze Worringen erobert (Lv. 5) und Adolf rausgeworfen.",
    "m": "o9gzHgIs0SMXshUl"
-  },
-  {
-   "at": 1797189315714,
-   "nickname": "Adolf",
-   "kind": "achievement",
-   "text": "ist reingerutscht!",
-   "m": "LsMWC2fgJ3LyZAVp"
-  },
-  {
-   "at": 1797181545787,
-   "nickname": "Adolf",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 5).",
-   "m": "3XEvLrUhCdorMJr0"
   }
  ],
  "wichtel": {
