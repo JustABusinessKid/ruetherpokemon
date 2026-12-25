@@ -1,6 +1,7 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
 import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname } from './kern.js';
+import { fleckAuswege } from './zimmer/stoff.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
 export { ortVon };
 
@@ -104,6 +105,7 @@ export function auswege(ort, z, k) {
       if (hat(s, 'handtuch')) out.push({ text: `Abtrocknen${wer(nasse)}`, wirkung: [nur({ setze: { nass: 5 } }, nasse), { wirkung: rein }], sagt: 'Einmal rubbeln, zweimal tropfen, fertig. Trocken genug.' });
       else out.push({ text: `Kurz abtropfen (15 Minuten)${wer(nasse)}`, wirkung: [nur({ setze: { nass: 30 } }, nasse), { wirkung: { warte: 15 } }] });
     }
+    if (fragt(b, /zimmer-fleck/)) out.push(...fleckAuswege(k, rein));
     if (fragt(b, /zimmerkarte/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: neue Zimmerkarte'));
     if (fragt(b, /"ziel":"@zimmer"/)) out.push(geh('@zimmer', 'Zu unserem Zimmer'));
     if (fragt(b, /"band":"gold"/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: nach dem goldenen Bändchen fragen'));

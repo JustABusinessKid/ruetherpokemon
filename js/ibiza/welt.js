@@ -9,6 +9,7 @@ import * as Leute from './leute.js';
 import { malSpur } from '../quest/spur.js';
 import { lichtFuer, createLicht } from './licht.js';
 import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
+import { maleStoff, wortZu, pflege, pflegeZeile } from './zimmer/stoff.js';
 import { unterSchirm } from './bild/schirme.js';
 import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
@@ -963,7 +964,7 @@ export function createWelt(env0) {
   const mehr = () => zeige({ art: 'mehr' });
   const zustaende = (wer = null) => zeige(Kleider.befinden(kx(), wer)); // je Person, Gemeinsames einmal
   function trinkgeld(n = 100) { if (blatt?.art !== 'karte') return; const k = kx(); if (K.trinkgeld(blatt.id, n, k)) { heile(k, 'trinkgeld'); fertig(k); oeffneKarte(blatt.id, 'Danke! Das merkt man sich hier.'); sichern(); } else sag('Dafür reichen die Sats nicht.'); }
-  const tasche = (offen = null) => { const s = S(), k = kx(); zeige({ art: 'tasche', offen, band: s.band, dinge: Object.entries(s.tasche).map(([id, n]) => { const D = K.REG.dinge.get(id); return { id, n, name: D.name, text: D.text || '', bild: D.bild || null, zeichen: D.zeichen || null, platz: D.platz || null, an: s.an[D.platz] === id, nutzbar: !!D.benutzen, ...Kleider.anWem(k, id, offen) }; }) }); };
+  const tasche = (offen = null) => { const s = S(), k = kx(); zeige({ art: 'tasche', offen, band: s.band, pflege: pflegeZeile(s), dinge: Object.entries(s.tasche).map(([id, n]) => { const D = K.REG.dinge.get(id); return { id, n, name: D.name, text: D.text || '', bild: D.bild || null, zeichen: D.zeichen || null, platz: D.platz || null, an: s.an[D.platz] === id, stoff: wortZu(s, id), nutzbar: !!D.benutzen, ...Kleider.anWem(k, id, offen) }; }) }); };
   function benutze(id, wer = null) { // wer: ein Rüther, 'alle' oder nichts (der Gesteuerte)
     const D = K.REG.dinge.get(id), s = S(), k = kx({ f: { id: `ding:${id}` } });
     if (!D || !K.hat(s, id)) return;
@@ -1297,6 +1298,7 @@ export function createWelt(env0) {
     maleHaut(g, s, u);
     maleSchlaf(g, K.aktivVon(s, u.id), t, u, !pose && !u.path?.length);
     if (pose?.art !== 'liegt') for (const D of an) kleidung(g, D, 0, 0);
+    if (!['liegt', 'schwimmt'].includes(pose?.art)) maleStoff(g, s, u.id, t); // nass, sandig, Fleck
     leben.anFigur(g, u, stand(u));
     if (A?.traegt && u.i === ids[0]) F.maleDing(g, A.traegt.form || 'tuete', A.traegt.farbe || PAPER, 17, 6, 2); // was die Gruppe gerade schleppt (Aktivität weg)
     if (s.band !== 'ohne' && pose?.art !== 'liegt') { g.fillStyle = INK; g.fillRect(10, 8, 7, 7); g.fillStyle = s.band === 'gold' ? GOLD : '#3F8EF5'; g.fillRect(11, 9, 5, 5); }
@@ -1576,7 +1578,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
+  const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

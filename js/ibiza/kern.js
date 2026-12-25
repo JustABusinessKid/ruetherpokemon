@@ -683,6 +683,7 @@ export function serviere(id, pid, k) {
   if (K.sammlung && !p.ohneEintrag) sammle(k.s, K.sammlung, p.id, k);
   else schreibe(k.s, k.l, p.tagebuch || `${p.name} (${K.name}).`);
   wirke({ dauert: verzehr(id, pid) }, k);
+  melde('serviert', k, { K, p }); // Flecken (zimmer/stoff.js)
   return { ok: true, sagt: wort(p.sagt, k) };
 }
 // Urlaubsminuten, bis Teller oder Glas leer sind. dauert am Posten oder an der Karte geht vor; sonst zählt, wie satt es macht. Am Buffet wird nur geholt (gegessen wird am Tisch, das ist eine Aktivität)
@@ -861,5 +862,5 @@ export function missionEnde(id, summary, k) {
   schreibe(k.s, k.l, S.tagebuch || `Mission geschafft: ${S.name}.`);
   return { ok: true, erst, sats };
 }
-// Ereignis an die Pakete (on: { tag, ort, minute }), für Logik, die sich nicht als Daten sagen lässt
+// Ereignis an die Pakete (on: { tag, ort, minute, phase, serviert }), für Logik, die sich nicht als Daten sagen lässt
 export function melde(was, k, x) { for (const p of REG.pakete.values()) { try { p.on?.[was]?.(k, x); } catch (e) { console.warn(`Ibiza-Paket ${p.id} on.${was}`, e); } } }

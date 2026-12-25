@@ -4,6 +4,7 @@
 // am Geländer, wenn sie am nächsten Morgen damit zum Pool gehen, und um halb sechs brennt dort Licht. Gelesen und geweckt wird in entdecken/fassaden.js.
 import DATEN from './fenster.gen.js';
 import { REG, rnd, hashStr, offen } from '../kern.js';
+import { aufLeine, farbeVon, teil } from '../zimmer/stoff.js';
 
 const TILE = 32, BAY = 44, FH = 13, GLAS = 6, SALZ = hashStr('fassaden'), klemm = v => Math.max(0, Math.min(1, v));
 export const VOR = { 2000: [52, 87], 3000: [76, 118] };                          // hier steht man unter dem Flügel (Punkte in entdecken/fassaden.js)
@@ -100,9 +101,14 @@ export function stand(haus, L, s) { // was man von unten zählt
 const MENGE = [[330, 0.22], [540, 0.1], [660, 0.25], [840, 0.5], [960, 0.85], [1140, 0.85], [1260, 0.5], [1380, 0.3], [1470, 0.25]];
 const STOFF = ['#3F8EF5', '#F2C94C', '#FFFFFF', '#3CA050', '#F28FB0', '#B7D36B', '#F2994A', '#8E6BD1'];
 const menge = L => { let i = 1; while (i < MENGE.length - 1 && MENGE[i][0] < L.min) i++; const [a, x] = MENGE[i - 1], [b, y] = MENGE[i]; return (x + (y - x) * klemm((L.min - a) / (b - a))) * (L.wetter?.nachflut ? 0.4 : 1) * [1, 1, 0.65, 0.1][L.wind?.st ?? 0]; };
-export function waesche(f, L, s) { // → [[Anteil der Breite, 'tuch' | 'hose' | 'eng', Farbe], …]; bei Regen ist alles drinnen, bei Sturm im Garten
+// Am eigenen Fenster hängt, was wirklich auf der Leine hängt (zimmer/stoff.js), auch bei Regen: Das nimmt ja keiner ab
+function eigene(s, L) {
+  const l = [...(s.flags[TUCH] && !nassVon(L) ? [['tuch', '#3FC1B0']] : []), ...aufLeine(s).map(id => [teil(id).platz === 'oben' ? 'hemd' : 'hose', farbeVon(id)])].slice(0, 5);
+  return l.map(([art, farbe], i) => [(i + 0.5) / l.length, art, farbe]);
+}
+export function waesche(f, L, s) { // → [[Anteil der Breite, 'tuch' | 'hose' | 'hemd' | 'eng', Farbe], …]; bei Regen ist alles drinnen, bei Sturm im Garten
+  if (f.eigen) return eigene(s, L);
   if (f.st < 1 || f.steil > 1.36 || f.b < 14 || !f.zimmer || nassVon(L)) return [];
-  if (f.eigen) return s.flags[TUCH] ? [[0.5, 'tuch', '#3FC1B0']] : [];
   if (f.eng) return tuchAmGelaender(f, L, s) ? [[0.35 + 0.3 * rnd(f.seed, 21), 'eng', '#C8402E']] : [];
   const a = [], w = menge(L);
   for (let i = 0; i < 2; i++) if (rnd(f.seed, L.tag, 20 + i) < w * (i ? 0.5 : 0.75)) a.push([0.22 + i * 0.5 + 0.1 * rnd(f.seed, L.tag, 24 + i), rnd(f.seed, L.tag, 26 + i) < 0.55 ? 'tuch' : 'hose', STOFF[Math.floor(rnd(f.seed, L.tag, 28 + i) * STOFF.length)]]);
@@ -157,6 +163,7 @@ export default {
     for (const [x, y, art, farbe, seed] of l) {
       const w = wi?.st ? Math.round(Math.sin(c.t / (420 - 90 * wi.st) + seed % 7) * 0.8 + wi.x * 0.7) : 0;
       if (art === 'hose') { g.fillStyle = farbe; g.fillRect(x - 3, y + 5, 7, 3); g.fillRect(x - 3 + w, y + 8, 3, 3); g.fillRect(x + 1 + w, y + 8, 3, 3); continue; }
+      if (art === 'hemd') { g.fillStyle = farbe; g.fillRect(x - 4, y + 5, 9, 3); g.fillRect(x - 2, y + 8, 5, 2); g.fillRect(x - 2 + w, y + 10, 5, 3); continue; }
       g.fillStyle = '#1E2A22'; g.fillRect(x - 5, y + 5, 10, 1);
       g.fillStyle = farbe; g.fillRect(x - 4, y + 5, 8, 4); g.fillRect(x - 4 + w, y + 9, 8, 4);
       g.fillStyle = art === 'eng' ? '#F2C94C' : '#FFFFFF'; if (art === 'eng') g.fillRect(x - 1, y + 7, 3, 3); else if (farbe !== '#FFFFFF') g.fillRect(x - 4 + w, y + 11, 8, 1);

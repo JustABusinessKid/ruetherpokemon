@@ -1,1 +1,5 @@
 /* Ibiza-Welt, Paket „zimmer“ (Zentropia, Shops und Kleidung, eigenes Zimmer, Rezeption und Bändchen, Handtuch-Tiere). Klassen beginnen mit .iw-zimmer- */
+/* Kleidung in der Tasche: nass, sandig, Fleck; oben der Knopf zu allem, was noch zu tun ist */
+.iw-stoff { background: #3F5F8A; display: inline-block; }
+.iw-pflege { margin: 0 0 8px; }
+.iw-pflege button { flex: 1; }

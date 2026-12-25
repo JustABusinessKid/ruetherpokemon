@@ -3,6 +3,7 @@
 import { REG, hat, nimm, trage, lege, als, ziele, traeger, traegt, leibVon, aktivVon, gilt, wirke, rufname } from './kern.js';
 import { sortiert, rang, erklaert } from './zustand.js';
 import { ARTEN } from './zeichen.js';
+import { angezogen } from './zimmer/stoff.js';
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), leib = g => !!REG.groessen.get(g)?.leib;
 export const reihe = (k, l = ziele(k)) => [...l].sort((a, b) => (b === k.s.wer) - (a === k.s.wer)); // der Gesteuerte zuerst
@@ -97,7 +98,7 @@ export function befinden(k, wer = null) {
   return als(s, p, () => {
     const l = sortiert(s), zeile = id => ({ id, name: name(id), art: REG.zustaende.get(id).art || '', text: erklaert(id) });
     return { art: 'zustaende', wer: p, name: rufname(p), leute: alle.length > 1 ? alle.map(q => ({ id: q, name: rufname(q), an: q === p, not: drang(s, q) })) : [],
-      werte: werte(gross.filter(([id]) => leib(id) && (id === 'satt' || id === 'pegel' || id === 'sonne' || leibVon(s).werte[id] >= 5)), leibVon(s).werte), an: Object.values(s.an).map(id => REG.dinge.get(id)?.name).filter(Boolean),
+      werte: werte(gross.filter(([id]) => leib(id) && (id === 'satt' || id === 'pegel' || id === 'sonne' || leibVon(s).werte[id] >= 5)), leibVon(s).werte), an: angezogen(s, p),
       liste: l.filter(eigen).map(id => ({ ...zeile(id), hilft: da ? hilft(k, id) : [] })), gemein: { werte: werte(gross.filter(([id]) => !leib(id)), s.werte), liste: l.filter(id => !eigen(id)).map(zeile) } };
   });
 }
