@@ -2,6 +2,7 @@
 // abends Sportsbar. Mit Dosenbier bestechbar: Gedächtnis und Ruf (Kreis englaender) wirken später (Platz am Tisch, freie Liegen,
 // sie decken einen bei der Aufsicht oder verpfeifen einen). Alle Engländer teilen ihr Gedächtnis unter der Kennung gaeste-englaender.
 import { figur, wetter, bei, am, WEG, SONNE, REGEN, FLUT, heute } from './bau.js';
+import { bleibt } from '../bild/fassaden.js';
 
 export const E = 'gaeste-englaender';
 const TUCH_HEUTE = heute('gaeste-tuch-heute');           // heute hat die Gruppe ein Handtuch aus Reihe eins eingesteckt
@@ -116,7 +117,7 @@ const PALACE = { pool: 'pool-palace', bar: 'bossa', kneipe: 'xtra-time', regen: 
 const WHITE = { pool: 'pool-white-island', bar: 'olivera', kneipe: 'savina.savina', regen: { ort: 'savina.halle', tut: 'wartet bei Regen in der Halle auf besseres Wetter', sag: ['Forecast says sun. Forecast’s a liar.', 'We’ve got cards. Nobody knows the rules.'] }, essen: 'sa-prunera', abendessen: 'sa-prunera', terrasse: 'sa-figuera',
   shop: 'shop-wi.regale', vor: 'first-wine-terrasse', heimweg: 'vorfahrt-white-island', sammel: 'vorfahrt-white-island' };
 
-const gruppe = (id, n, P, x = {}) => figur({ id, name: 'Engländer', n, versatz: 20, tags: ['englaender', 'gast'], look: { hemd: '#FFFFFF' }, plan: plan(P), vor: VOR, wahl: WAHL, nah: NAH, plausch: PLAUSCH,
+const gruppe = (id, n, P, x = {}) => figur({ id, name: 'Engländer', n, versatz: 20, bleibt, tags: ['englaender', 'gast'], look: { hemd: '#FFFFFF' }, plan: plan(P), vor: VOR, wahl: WAHL, nah: NAH, plausch: PLAUSCH,
   ueberall: [{ ...ALARM, ort: P.sammel }], sonst: 'All right?', warte: ['Here first. Again. It’s not a skill, it’s a calling.', 'When’s it start? Have we got time for one?'], ...x });
 
 // Junggesellen: sieben in rosa Hemden, immer zusammen. Schlafen morgens am Strand, trinken ab mittags aus Eimern.

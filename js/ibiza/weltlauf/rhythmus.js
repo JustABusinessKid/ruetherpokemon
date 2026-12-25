@@ -18,6 +18,8 @@ const SPRINKLER = [[44, 127], [47, 131], [50, 136], [42, 122], [38, 100]];
 const STAPEL = [[44, 98], [61, 103], [39, 110]];
 // Gedränge: an einem der Orte, in denen die Gruppe steht, sind viele Figuren (ein Raum zählt seine Bereiche mit)
 // gemessen an der Fläche: Vierzehn Leute füllen die Salinas-Halle, am großen Pool verlaufen sie sich
+// Wen der Nachtwächter meint: Einer im Trupp hat zu viel getrunken, oder jemand davon hat unter den Fenstern Lärm gemacht (entdecken/fassaden.js)
+const zuLaut = k => k.team.some(p => ['betrunken', 'voll'].some(z => aktivVon(k.s, p).includes(z)) || (k.s.flags['entdecken-laut'] && String(k.s.flags['entdecken-laut-wer']).split(',').includes(p)));
 const gedraenge = ab => k => [...k.orte].some(o => k.zaehle(o) >= Math.max(ab, flaeche(o) / 25));
 
 // ---------- Aushang, Zeitung, Wetterbericht ----------
@@ -178,8 +180,8 @@ export default {
     { id: 'weltlauf-nachtwache', name: 'Nachtwächter', zeigName: true, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'schluessel' },
       tag: [{ von: '05:30', weg: true }, { von: '22:00', runde: ['pool-palace', 'platz-lobby-west', 'pool-ovalada', 'vorfahrt-palace'], takt: 20, tut: 'dreht seine Runde' }],
       nah: [{ wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Leise. Hier schlafen Leute. Angeblich.', einmal: 'besuch' }, { r: 3, sagt: ['Noch wach?', 'Der Pool ist zu. Offiziell.'], einmal: 'tag' }],
-      plausch: [['Alles ruhig?', 'Bis auf Zimmer 2107.'], ['Die Katze war wieder am Buffet.', 'Die zahlt auch nichts.']],
-      rede: [{ sagt: ['Um die Zeit sehe ich nur Katzen und Engländer.', 'Nachts hört man hier das Meer. Und Zimmer 2107.'], wahl: [
+      plausch: [{ wenn: { einmal: 'entdecken-2107' }, zeilen: ['Alles ruhig?', 'Bis auf Zimmer 2107.'] }, { wenn: { nicht: { einmal: 'entdecken-2107' } }, zeilen: ['Alles ruhig?', 'Sogar Zimmer 2107. Das ist verdächtig.'] }, ['Die Katze war wieder am Buffet.', 'Die zahlt auch nichts.']],
+      rede: [{ sagt: ['Um die Zeit sehe ich nur Katzen und Engländer.', k => (k.s.einmal['entdecken-2107'] === k.l.tag ? 'Nachts hört man hier das Meer. Heute sogar ohne Zimmer 2107.' : 'Nachts hört man hier das Meer. Und Zimmer 2107.')], wahl: [
         { text: 'Dosenbier geben', wenn: { hat: 'dosenbier' }, zeige: 'immer', sperre: 'Du hast kein Dosenbier.', kostet: { dosenbier: 1 }, sagt: 'Für nach dem Dienst. Und ich hab heute Nacht nichts gesehen. Am Pool schon gar nicht.', wirkung: { merke: { bier: '+1' }, ruf: { personal: 1 } } },
         { text: 'Was war heute los?', sagt: rueckblick },
         { text: 'Gute Nacht.' }] }] },
@@ -191,7 +193,7 @@ export default {
   ],
 
   wachen: [
-    { id: 'weltlauf-ruhestoerung', tags: ['security'], wenn: { ereignis: 'weltlauf-nachtruhe', draussen: true, eins: [{ zustand: ['betrunken', 'voll'] }, { flag: 'entdecken-laut' }] }, r: 5, frist: 2, pause: 90, ruft: 'Pssst!',
+    { id: 'weltlauf-ruhestoerung', tags: ['security'], wenn: { ereignis: 'weltlauf-nachtruhe', draussen: true, alle: [zuLaut] }, r: 5, frist: 2, pause: 90, ruft: 'Pssst!',
       folge: { wirkung: { ruf: { personal: -1 }, laune: -2 }, rede: [{ sagt: 'Nachtruhe. Sie singen.', wahl: [
         { text: 'Ich summe nur.', chance: { basis: 0.35, zustand: { voll: -0.25 }, ruf: { personal: 0.03 } }, gut: { sagt: 'Dann summen Sie leiser. Und woanders.' }, schlecht: { sagt: 'Ab Richtung Zimmer. Ich bringe Sie bis zur Tür.', wirkung: { versetze: { ort: 'haus-wing-3000', platz: 'tuer' }, tagebuch: 'Vom Nachtwächter zur Tür gebracht worden. Höflich.' } } },
         { text: 'Schon gut.', wirkung: { laune: -1 } }] }] } },

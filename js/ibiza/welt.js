@@ -1435,8 +1435,10 @@ export function createWelt(env0) {
       }
     } else if (ebene === 'ganz-oben') { // über Baumkronen und Sonnenschirmen: Was gesagt wird, muss man lesen können
       const u = fuehrer(), api = { img: v.img, faceFrame: v.faceFrame }, hell = lichtJetzt();
+      const kante = Licht ? Licht.kante(v.cam, v.zoom) : -Infinity; g.save();
+      if (kante > view.y0 * TILE) { g.beginPath(); g.rect(view.x0 * TILE - 99, kante, (view.x1 - view.x0) * TILE + 198, (view.y1 - view.y0) * TILE + 198); g.clip(); } // Fenster und Lampen leuchten nicht in den Himmelsstreifen
       Licht?.punkte(g, hell, view, v.zoom, t);
-      schichten('kronen', karteId, g, bildC(view, t));
+      schichten('kronen', karteId, g, bildC(view, t)); g.restore();
       // Kronen und Schirme um die Gruppe werden durchscheinend: Wer darunter sitzt, ist noch einmal halb zu sehen (nur nicht über den echten Gesichtern der Gruppe)
       if (karteId === 'out' && u) { dachLaden(); let n = 0; g.globalAlpha = 0.55 * (1 - 0.55 * hell.dunkel); /* liegt über der Nacht */ for (const o of gezeigt) if (Math.hypot(o.p.x - u.x, o.p.y - u.y) < DURCH && unterDach(o.p) && v.st.units.every(q => { const z = v.upos(q); return Math.abs(z.x - o.p.x) > 1.05 || o.p.y - z.y > 1.7 || z.y - o.p.y > 1; }) && n++ < 36) F.male(g, o.fig, o.p, o.p.x * TILE, o.p.y * TILE + 12, t, api, US); g.globalAlpha = 1; }
       if (echt >= zeichenAb) { zeichenAb = echt + 300; zeichenL = Zei.platziere(Zei.auswahl(punkteJetzt(), u, kx()), v.st.units.map(q => v.upos(q))); }

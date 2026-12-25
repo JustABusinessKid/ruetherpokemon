@@ -323,7 +323,7 @@ function planIndex(fig, L, min) { // letzter Eintrag, dessen Zeit erreicht ist u
   for (let i = 0; i < fig.plan.length; i++) {
     const e = fig.plan[i];
     if (e.von > min) break;
-    if ((best < 0 || e.von > fig.plan[best].von) && (!e.wenn || weltGilt(e.wenn, L))) best = i;
+    if ((best < 0 || e.von > fig.plan[best].von) && (!e.wenn || weltGilt(e.wenn, L)) && !(e.legt && fig.def.bleibt?.(fig, L))) best = i; // bleibt: Wer verschläft, legt auch nichts hin
   }
   return best;
 }

@@ -46,6 +46,8 @@ test('Falsche Durchsage: fünf bleiben liegen; ein geklautes Handtuch fehlt am M
   assert.ok(unter(T, '2000', '05:45').wahl.find(o => /Durchsage/.test(o.text)).aus);
   unter(T, '2000', '20:30'); waehle(T, /rotes Handtuch/); const f = fenster()[S().flags[GEKLAUT] - 1]; assert.ok(f.eng && !tuchAmGelaender(f, T.welt.lage, S()) && S().tasche.handtuch > 0);
   naechsterTag(T); assert.equal(S().einmal[abVon(f.eng)], T.welt.lage.tag); assert.ok(!S().flags[GEKLAUT]);
+  const U = frisch({ rng: () => 0.99 }), V = () => U.welt.stand; unter(U, '2000', '05:44', { tag: 'di' }); waehle(U, /Durchsage/); assert.ok(vomHaus('2000').filter(x => geweckt(x, { ...U.welt.lage, min: U.welt.lage.min + 3 }, V())).length > 8, 'durchschaut: jetzt sind alle wach');
+  unter(U, '2000', '21:00'); waehle(U, /Habt ihr noch Bier/); const o = unter(U, '3000', '21:20').wahl.find(x => /Fernsehen/.test(x.text)); assert.equal(!o.aus, stand('3000', U.welt.lage, V()).tv > 0, 'nach dem Bier gefragt zu haben, sperrt die Frage nach dem Film nicht');
 });
 
 test('Lärm nach der Nachtruhe: Fenster an, Nachtwächter, Beschwerde an der Rezeption, sonst Rechnung', () => {
@@ -56,7 +58,7 @@ test('Lärm nach der Nachtruhe: Fenster an, Nachtwächter, Beschwerde an der Rez
   unter(T, '2000', '23:44'); waehle(T, /One more song/); laufe(T, 12); assert.ok(wach() >= 12, `${wach()} Fenster`); assert.ok(S().flags[E('laut')]);
   assert.ok(K.gilt(REG.wachen.get('weltlauf-ruhestoerung').wenn, T.welt.kontext()), 'der Nachtwächter hört es');
   const sats = T.e.sats; naechsterTag(T); assert.equal(S().flags[E('gemeldet')], 15); assert.ok(!S().flags[UM] && !S().flags[WACH('2000')] && wach() === 0);
-  assert.ok(S().buch.some(b => /haben 5 Engländer verschlafen/.test(b.text)), S().buch.slice(-4).map(b => b.text).join(' | '));
+  assert.ok(S().buch.some(b => /kommen 5 Engländer nicht aus dem Bett/.test(b.text)), S().buch.slice(-4).map(b => b.text).join(' | '));
   naechsterTag(T); assert.ok(T.e.sats === sats - 250 && !S().flags[E('gemeldet')], 'liegen gelassen: Pauschale');
   S().flags[E('gemeldet')] = 12; T.welt.stelle({ zeit: '09:00' }); T.welt.sprich('gaeste-rezeption'); assert.match(waehle(T, /heute Nacht/)?.text || T.welt.blatt.text, /12 Zimmer/); waehle(T, /Obstkorb/); assert.ok(!S().flags[E('gemeldet')] && T.e.sats === sats - 650);
 });
