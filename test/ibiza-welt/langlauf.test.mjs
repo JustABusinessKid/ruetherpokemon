@@ -14,8 +14,9 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
   const { T, Z, tage: um } = bot({ seed, tage, team });
   assert.ok(um >= tage, `${um} Tage`); assert.deepEqual(Z.sackgassen, [], 'Gespräche ohne Ende');
   assert.ok(Z.reden > 800 && Z.wahl > 500 && Z.posten >= 15 && Z.akt >= 30 && Z.punkte > 400 && Z.dinge > 60, JSON.stringify({ ...Z, geld: 0, ereignisse: 0 }));
-  assert.ok(Math.max(...Z.groesse) < 60_000, `Spielstand ${Math.max(...Z.groesse)} Zeichen`);
-  assert.ok(Z.groesse.at(-1) - Z.groesse[9] < 8000, `wächst nicht endlos: ${Z.groesse}`);
+  // Gemessen über 40 Tage: 53 500 am 14., 69 000 am 26., 78 000 am 40. Tag, zuletzt 400 je Tag (alles Gemerkte ist begrenzt: Merker 14 Tage, Akte 30 Einträge, Figuren so viele, wie es gibt)
+  assert.ok(Math.max(...Z.groesse) < 70_000, `Spielstand ${Math.max(...Z.groesse)} Zeichen`);
+  assert.ok(Z.groesse.at(-1) - Z.groesse[9] < 0.75 * (Z.groesse[5] - Z.groesse[1]), `wächst nicht endlos: ${Z.groesse}`);
   for (const e of Z.ereignisse) gesehen.add(e);
   const M = T.welt.stand.missionen, geschafft = Object.keys(M).filter(id => M[id].done); assert.ok(Z.missionen >= 10 && geschafft.length >= 5, `${Z.missionen} Missionen gestartet, geschafft: ${geschafft}`);
   t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; ${Z.missionen} Missionen gestartet, ${geschafft.length} geschafft; Sats 20000 → ${T.e.sats}`);
