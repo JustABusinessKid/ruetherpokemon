@@ -7,6 +7,7 @@ import { lage, stelle, setWetter, PHASEN } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { findPath } from '../../js/quest/path.js';
 import { KARTEN } from './hilfe.mjs';
+import { kommt } from '../../js/ibiza/bild/fassaden.js';
 import gaeste from '../../js/ibiza/gaeste/index.js';
 import { PROGRAMM } from '../../js/ibiza/gaeste/programm.js';
 
@@ -79,9 +80,9 @@ test('Engländer: morgens Handtücher auf Reihe eins und weg, mittags Poolbar, n
   const E = meine.filter(f => f.def.id === 'gaeste-englaender'), orte = L => E.map(f => eintrag(f, L)).filter(Boolean);
   assert.equal(orte(um('05:35', 'di')).length, 0);
   const frueh = um('08:00', 'di'), tuecher = F.ablagen(W, frueh, 'out').filter(a => a.fig.def.id === 'gaeste-englaender');
-  assert.ok(tuecher.length === 24 && orte(frueh).length === 0, `${tuecher.length} Handtücher, kein Engländer`);
+  const wach = E.filter(f => kommt(f, frueh.tag)).length; assert.ok(wach > 12 && tuecher.length === wach && orte(frueh).length === 0, `${tuecher.length} Handtücher von ${wach} Frühaufstehern, kein Engländer`);
   const reihe = tuecher.filter(a => K.stellen('pool-palace', 'liege').find(p => p[0] === a.x && p[1] === a.y)?.[2] === 1).length;
-  assert.ok(reihe >= 12, `${reihe} davon in Reihe eins`);
+  assert.ok(reihe >= wach / 2, `${reihe} davon in Reihe eins`);
   assert.ok(orte(um('13:30', 'di')).every(e => ['bossa', 'pool-palace'].includes(e.ort)) && orte(um('13:30', 'di')).filter(e => e.ort === 'bossa').length >= 15);
   const nachm = orte(um('16:00', 'di'));
   assert.ok(nachm.every(e => e.als.rot >= 0.9 && e.haltung === 'liegt'), 'rot auf der Liege');

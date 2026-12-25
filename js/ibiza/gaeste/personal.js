@@ -423,7 +423,7 @@ const empfang = (id, n, x) => figur({ id, name: 'Rezeption', n, versatz: 0, tags
 const amPult = (von, ort, tut, sag) => ({ von, ort, platz: 'personal', was: 'staff', tut, sag });
 const EMPFANG = [
   empfang(RZ, 3, { sammel: 'vorfahrt-palace', plan: [
-    amPult('05:30', 'lobby-palace.rezeption', 'steht seit halb sechs am Empfang', ['Um halb sechs kommt nur Hildegard vorbei. Sie fragt, ob das La Sal schon auf hat. Es hat nicht auf.', k => `${k.s.flags['entdecken-gemeldet'] ? 'Die Nacht war laut. Beschwerden' : 'Die Nacht war ruhig. Zwei Zimmerkarten'}, ein Koffer, ein Herr, der sein Hotel suchte. Es war dieses.`]),
+    amPult('05:30', 'lobby-palace.rezeption', 'steht seit halb sechs am Empfang', ['Um halb sechs kommt nur Hildegard vorbei. Sie fragt, ob das La Sal schon auf hat. Es hat nicht auf.', 'Heute Nacht: zwei Zimmerkarten, ein Koffer, ein Herr, der sein Hotel suchte. Es war dieses.']),
     amPult('09:00', 'lobby-palace.rezeption', 'checkt Abreisende aus', ['Drei Wasser aus der Minibar. Jeder schwört, er war es nicht.', 'Bis zehn müssen alle raus. Um zehn nach zehn stehen sie hier. Alle.']),
     PAUSE('12:00'),
     amPult('12:30', 'lobby-palace.rezeption', 'beantwortet mittags dieselbe Frage', ['„Wann wird das Wetter besser?“ Ich bin die Rezeption. Nicht der Himmel.', 'Nein, WLAN gibt es nur in der Lobby. Fragen Sie den jungen Mann dort, der sitzt seit Montag neben dem Router.']),
@@ -497,7 +497,7 @@ const SC_NAH = [
   { wenn: { nicht: { band: 'blau' } }, r: 4, sagt: 'Moment. Bändchen?', einmal: 'besuch' },
   { wenn: { zaehler: { erwischt: 1 } }, r: 4, sagt: 'Ich behalte Sie im Auge.', einmal: 'tag' },
   { wenn: BLIND, r: 3, sagt: '…', einmal: 'tag' },
-  { r: 2.5, sagt: ['Guten Tag.', 'Alles in Ordnung hier.'], einmal: 'tag' }];
+  { r: 2.5, sagt: ['Einen angenehmen Aufenthalt.', 'Alles in Ordnung hier.'], einmal: 'tag' }];
 const security = (id, n, x) => figur({ id, name: 'Security', n, versatz: x.versatz ?? 30, tags: ['personal', 'security'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hut: 'kappe', brille: true, hand: 'handy' }, vor: SC_VOR, wahl: SC_WAHL, nah: SC_NAH, sonst: 'Weitergehen.',
   plausch: [['Tür eins?', 'Zu.', 'Tür zwei?', 'Auch zu. Glaube ich.'], ['Hast du den vom Dach gesehen?', 'Welchen?', 'Dann war da keiner.'], ['Was war das für ein Geräusch?', 'Die Katze.', 'Die Katze hat geniest?']],
   ueberall: [alarm(x.sammel || 'vorfahrt-palace', 'regelt beim Feueralarm den Sammelplatz', ['Zügig, nicht rennen. Zügig. Das ist kein Büfett.', 'Alle hierher. Nein, nicht zur Bar. Hierher.']), ...(x.ueberall || [])], plan: x.plan });

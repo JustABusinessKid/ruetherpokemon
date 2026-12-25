@@ -90,7 +90,7 @@ export function createLicht(karte, w, h, feld, el) {
   const Q = lichtquellen(karte, w, h, feld), gl = el.licht.getContext('2d', { willReadFrequently: true }), gh = el.himmel.getContext('2d', { willReadFrequently: true }), flecken = new Map();
   let sonneX = SONNE_X;
   const F1 = f => { const k = f.join(); return flecken.get(k) || flecken.set(k, fleck(f)).get(k); };
-  let fest = null, himmelAb = -1, zuletzt = '';
+  let fest = null, himmelAb = -1, zuletzt = '', rand = 0, mitte = 0; // rand: Bildschirmzeile des Horizonts, solange der Himmelsstreifen deckt
   function baueFest() { // alle festen Lichter einmal zusammengezählt (kleine Fläche, ohne Grafikkarte: siehe boden.js, Firefox auf Android)
     fest = flaeche(w * F, h * F); const g = fest.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#000'; g.fillRect(0, 0, w * F, h * F); g.globalCompositeOperation = 'lighter';
@@ -113,12 +113,12 @@ export function createLicht(karte, w, h, feld, el) {
       if (l.dunkel > 0.02) for (const [x, y, r, f, st] of o.extra || []) { gl.globalAlpha = klemm(st * l.dunkel); gl.drawImage(F1(f), (x - r - x0) * s, (y - r - y0) * s, 2 * r * s, 2 * r * s); }
       gl.globalAlpha = 1;
     }
-    const him = !l.drin && Math.max(l.himmel, o.immer ? 1 : 0), key = him > 0 ? him.toFixed(2) : '0';
-    if (key !== zuletzt) { zuletzt = key; el.himmel.classList.toggle('hidden', !(him > 0)); el.himmel.style.opacity = key; }
+    mitte = vh / 2; const him = !l.drin && Math.max(l.himmel, o.immer ? 1 : 0), key = him > 0 ? him.toFixed(2) : '0';
+    if (key !== zuletzt) { zuletzt = key; if (!(him > 0.5)) rand = 0; el.himmel.classList.toggle('hidden', !(him > 0)); el.himmel.style.opacity = key; }
     if (him > 0 && (t - himmelAb > 160 || t < himmelAb)) {
       himmelAb = t; const cw = Math.ceil(vw / 3), ch = 62; if (el.himmel.width !== cw || el.himmel.height !== ch) { el.himmel.width = cw; el.himmel.height = ch; }
       maleHimmel(gh, cw, ch, l, t, { schnuppen: o.schnuppen, sonneX });
-      el.himmel.style.transform = `translateY(${-Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3))}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
+      const hoch = Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3)); rand = him > 0.5 ? 149 - hoch : 0; el.himmel.style.transform = `translateY(${-hoch}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
     }
   }
   // die hellen Punkte selbst, in Weltpixeln über den Kronen. sicht: { x0, y0, x1, y1 } in Feldern
@@ -143,7 +143,7 @@ export function createLicht(karte, w, h, feld, el) {
     }
     g.globalAlpha = a0;
   }
-  return { male, punkte, quellen: Q };
+  return { male, punkte, quellen: Q, kante: (cam, zoom) => (rand > 0 ? cam.y + (rand - mitte) / zoom : -Infinity) }; // kante: Weltzeile (px), über der nichts leuchten darf: Dort steht der Himmel
 }
 
 // ---------- Der Himmel als kleines Pixelbild (auch groß im Blatt beim Warten und beim Sonnenuntergang) ----------
