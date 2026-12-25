@@ -124,7 +124,8 @@ const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehspor
 const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas', 'strand-show': 'lobby-palace.salinas' };
 const BEI_REGEN = { 'weltlauf-hochzeit': 'lobby-palace.buehne' }; // zieht erst um, wenn es wirklich regnet
 const ERSATZ = { 'gaeste-wassergymnastik': 'gaeste-trockengym' }; // was bei Regen an seiner Stelle läuft
-export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || ((l.wetter?.regen || l.wetter?.flut) && BEI_REGEN[id]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null); };
+export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || ((l.wetter?.regen || l.wetter?.flut) && BEI_REGEN[id]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null)
+  /* >>> ibiza:nachts  Warum: Ein Paket sagt am Ereignis selbst, wo es stattfindet (wo: '<ort>'), statt hier in WO zu stehen */ || REG.ereignisse.get(id)?.wo || null; /* <<< */ };
 
 // ---------- Was sich ausschließt ----------
 // Ein Ereignis sperrt andere: sperrt: { grund: 'Poolsperrung', orte: ['pool-palace'], ereignisse: ['strand-minidisco', 'gaeste-' (Anfang einer Kennung)],

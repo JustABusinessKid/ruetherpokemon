@@ -34,12 +34,15 @@ export const bucheNacht = (k, art) => { P(k).nacht = { tag: k.l.tag, art, von: M
 // Draußen übernachten: aufgewacht wird um halb sechs, und zwar dort. liegt = { ort, platz } für das Bild beim Aufwachen
 export const uebernachte = (k, art, liegt = {}, vorher = null) => wirke({ schlafe: { um: '05:30', liegt: { haltung: 'liegt', ...liegt }, vorher: k => { bucheNacht(k, art); vorher?.(k); } } }, k);
 
+// Vorschlaf: Merker nachts-vorschlaf = '<tag>:<minuten>' → Stunden für die Nacht dieses Tages
+const vorschlaf = (k, abend) => { const [t, min] = String(k.s.flags['nachts-vorschlaf'] || '').split(':').map(Number); return t === abend ? min / 60 : 0; };
 // Regel der Nacht, vor dem Morgen der Größen: Was war das für eine Nacht? Ohne Buchung und ohne lange wach gewesen zu sein: eine wie im Bett
 function werteNacht(k) {
   const p = P(k), l = k.l, abend = l.tag - 1, w = WACH.get(k.s), lang = w?.tag === abend && w.min - w.ab >= LANG;
+  const vor = vorschlaf(k, abend); // Stunden, die der Wecker mitten in der Nacht beendet hat (nachts/geraedert.js)
   let N = p.nacht?.tag === abend ? p.nacht : null;
-  if (!N && lang && l.ms - w.ms < 5 * MIN_MS) N = { tag: abend, art: 'durch', von: TAG1 };
-  if (N) { const A = NACHT[N.art], h = (1440 - (lang ? N.von : Math.min(N.von, 1320)) + l.min) / 60; Object.assign(N, { ruhe: Math.round(A.ruhe * Math.min(1, h / 6)), muede: Math.round(Math.max(0, Math.min(48, (7 - h * A.guete) * 14))) }); }
+  if (!N && (lang || vor) && w && l.ms - w.ms < 5 * MIN_MS) N = { tag: abend, art: 'durch', von: TAG1 };
+  if (N) { const A = NACHT[N.art], h = (1440 - (lang ? N.von : Math.min(N.von, 1320)) + l.min) / 60; Object.assign(N, { ruhe: Math.round(Math.min(40, A.ruhe * Math.min(1, h / 6) + 40 * vor / 6)), muede: Math.round(Math.max(0, Math.min(48, (7 - h * A.guete - vor) * 14))) }); }
   if (N) p.nacht = N; else delete p.nacht;
 }
 const TRAUM = [z => `Geträumt: ${z} Nur waren alle Möwen.`, z => `Im Traum noch einmal: ${z} Hildegard hat dazu Brötchen verteilt.`, z => `Geträumt: ${z} Rückwärts, und am Ende stand man wieder in der Schlange.`, z => `Traum: ${z} Dann stand der Kurs bei einer Million, und es war halb sechs.`];
@@ -50,16 +53,19 @@ function traum(k) { // aus dem Tagebuch von gestern; mit Kater wird es ein schle
 export function tag(k) {
   const N = P(k).nacht, A = N?.tag === k.l.tag - 1 && NACHT[N.art];
   if (!A) return;
+  const vor = vorschlaf(k, k.l.tag - 1) >= 1 && N.art === 'durch'; // vorher geschlafen und dann mit dem Wecker aufgestanden: Das ist nicht durchgemacht
   if (N.muede >= 15) wirke({ zustand: { [MANGEL]: 1410 } }, k);
   if (N.art === 'bett') {
     if (N.von <= 1260) wirke({ zustand: { 'weltlauf-ausgeruht': 240 }, sammle: { 'zimmer-naechte': 'zimmer-n-frueh' } }, k);
     else if (N.muede >= 15) wirke({ tagebuch: 'Zu kurz geschlafen. Der Wecker hielt es für genug.' }, k);
-  } else wirke([{ wirkung: { sammle: { 'zimmer-naechte': A.eintrag } } }, { wirkung: { tagebuch: A.buch } }, { wirkung: A.wirkung }, ...(A.neben ? [{ wirkung: tagesding(k, A.neben, hashStr(N.art)) }] : [])], k);
-  if (N.art === 'durch') wirke({ tun: { frei: true, gleich: true, rede: MORGEN } }, k);
+  } else if (vor) wirke({ tagebuch: 'Die Nacht in zwei Hälften: erst geschlafen, dann unterwegs.', laune: 4 }, k);
+  else wirke([{ wirkung: { sammle: { 'zimmer-naechte': A.eintrag } } }, { wirkung: { tagebuch: A.buch } }, { wirkung: A.wirkung }, ...(A.neben ? [{ wirkung: tagesding(k, A.neben, hashStr(N.art)) }] : [])], k);
+  if (N.art === 'durch') { if (!vor || N.muede >= 15) wirke({ tun: { frei: true, gleich: true, rede: vor ? HALB : MORGEN } }, k); }
   else if (N.art !== 'bett' || rnd(k.l.tag, 51) < 0.6) traum(k);
 }
 const MORGEN = { name: 'Durchgemacht', ohneMerk: true, rede: [{ sagt: 'Halb sechs. Keiner war im Bett, und es ist schon wieder heute. Ab jetzt hält Kaffee kürzer, und Bier wirkt stärker. Eine Stunde Schlaf rettet den Tag.', wahl: [
   { text: 'Eine Stunde ins Bett', wirkung: [{ wirkung: { reise: '@zimmer' } }, { wirkung: { tun: { frei: true, aktivitaet: 'zimmer-nickerchen' } } }] }, { text: 'Erst den Sonnenaufgang ansehen', wenn: { wetter: 'klar' }, wirkung: { reise: 'rettungsturm' } }, { text: 'Weiter. Schlafen kann man zu Hause.', wirkung: { laune: 2 } }] }] };
+const HALB = { ...MORGEN, name: 'Halbe Nacht', rede: [{ ...MORGEN.rede[0], sagt: 'Halb sechs, und ihr seid schon eine Weile auf. Ein paar Stunden Schlaf waren dabei, der Rest fehlt. Kaffee hält die Augen offen, ein Mittagsschlaf bringt den Tag zurück.' }] };
 export function minute(k) {
   const l = k.l, w = WACH.get(k.s), ab = w?.tag === l.tag && l.min >= w.min && l.min - w.min < 6 ? w.ab : l.min;
   WACH.set(k.s, { tag: l.tag, ab, min: l.min, ms: l.ms });
@@ -68,7 +74,7 @@ export function minute(k) {
   if (auf.length) beende({ ...k, fuer: auf }, NICK);
   if (l.min < 1425 || l.min - ab < LANG - 45 || imZimmer(k) || k.s.einmal['zimmer-spaet'] === l.tag) return;
   k.s.einmal['zimmer-spaet'] = l.tag;
-  sag(k, `Um halb eins macht das Hotel zu. Schlafen geht im Bett${l.wetter.flut ? '' : l.wetter.regen ? ' oder in der Halle' : ', im Sand oder in der Halle'}. Sonst wird durchgemacht: Die Nacht gehört dann euch, der Morgen nicht.`);
+  sag(k, `Um halb eins macht das Hotel zu. Schlafen geht im Bett${l.wetter.flut ? '' : l.wetter.regen ? ' oder in der Halle' : ', im Sand oder in der Halle'}. Sonst wird durchgemacht: Bis fünf könnt ihr überall herumlaufen, die Nacht gehört euch, der Morgen nicht. Oder kurz ins Bett, mit Wecker.`);
 }
 
 // ---------- Einnicken ----------
@@ -129,6 +135,7 @@ export function maleSchlaf(g, l, t, u, steht) {
   const R = (c, x, y, b, h) => { g.fillStyle = c; g.fillRect(x, y, b, h); }, zu = l.includes(NICK), A = AUGEN[u.id];
   if (l.includes('strand-paniert')) for (const [x, y] of [[-12, 6], [-9, 10], [-11, -11], [7, 9], [10, 3], [4, -12], [-3, 11], [11, -7]]) { R('#B98F4E', x, y + 1, 2, 1); R('#F3DFA8', x, y, 2, 1); }
   if (l.includes('zimmer-zahnpasta')) { const y = A?.[4] ?? -7; R('#FFFFFF', -5, y, 10, 2); R('#FFFFFF', -6, y + 1, 2, 2); R('#FFFFFF', 4, y + 1, 2, 2); R('#3FC1B0', -2, y, 2, 1); }
+  if (A && l.includes('nachts-geraedert')) for (const x of [A[0], A[1]]) { R('rgba(70,40,84,.55)', x, A[3] + 2, A[2], 1); R('rgba(70,40,84,.3)', x, A[3] + 3, A[2], 1); } // Augenringe
   if (!zu && !(steht && (t / 1000 + u.i * 3.1) % 8 < 1.8 && l.includes(MUEDE))) return;
   if (!A) { R('#2B1B14', 6, -13, 6, 6); for (const [x, y, b] of [[7, -12, 4], [9, -11, 1], [8, -10, 1], [7, -9, 4]]) R('#FFF7E0', x, y, b, 1); return; }
   const [x1, x2, b, y, , haut] = A; // die Lider kommen von oben: im Schlaf ganz, beim Hängenbleiben halb

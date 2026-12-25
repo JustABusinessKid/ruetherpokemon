@@ -2,7 +2,7 @@
 // Bett (schlafen beendet den Tag), Schrank, Minibar, Safe mit Zahlencode, Balkon, Bad, Fernseher, Türschild, Zimmerservice. Das Zimmer
 // verändert sich: Ordnung, Minibar, frische Handtücher und das Handtuch-Tier hängen daran, ob die Putzkolonne durch war und was auf dem
 // Kopfkissen lag. Auf den Fluren: fremde Türen bleiben zu, hinter manchen hört man etwas (Sammlung Flurfunk).
-import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname, ziele, leibVon } from '../kern.js';
+import { WT, minuten, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname, ziele, leibVon } from '../kern.js';
 import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, umgezogenSind, nurEiner, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
 import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
@@ -10,6 +10,8 @@ import { DUSCH_REDE, terminTakt } from './spa.js';
 import { programm, wetterbericht, kurs } from './auskunft.js';
 import { PFLEGE } from './stoff.js';
 import { bucheNacht } from './schlaf.js';
+import { nachtText } from '../nachts/nacht.js';
+import { stelleWecker, WECKER } from '../nachts/geraedert.js';
 
 const B = 'ibiza-welt/zimmer/';
 const WINGS = [2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000];
@@ -270,13 +272,16 @@ export const punkte = [
   raum('bett', { at: [1.8, 21.4], name: 'Bett', zeichen: 'bett', klein: true, rede: [{ sagt: bettText, wahl: [
     { text: 'Schlafen bis morgen', wenn: { zeit: ['20:00', '05:00'] }, zeige: 'immer', sperre: 'Vor acht geht hier keiner ins Bett. Mittagsschlaf geht.', wirkung: k => schlaf(k) },
     { text: 'Ausschlafen (bis halb acht)', wenn: { zeit: ['20:00', '05:00'] }, wirkung: k => schlaf(k, '07:30'), sagt: 'Kein Wecker. Hildegard steht ohne euch an.' },
+    { text: 'Wecker stellen: mitten in der Nacht aufstehen', wenn: { zeit: ['20:00', '03:45'] }, weiter: 'wecker' },
     { text: 'Mittagsschlaf', wenn: { zeit: ['11:00', '19:00'] }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Eine Stunde nachschlafen', wenn: { zeit: ['05:30', '11:00'], zustand: 'zimmer-schlafmangel' }, tun: { aktivitaet: 'zimmer-nickerchen' } },
     { text: 'Schokotaler essen', wenn: { flag: 'zimmer-hupferl' }, wirkung: { laune: 4, satt: 2, flagWeg: 'zimmer-hupferl' }, sagt: 'Zartbitter. Vom Haus.' },
     { text: 'Trinkgeld aufs Kissen legen (100 Sats)', kostet: { sats: 100 }, pleite: 'Dafür reichen die Sats nicht.', wirkung: { flag: { 'zimmer-tip': '+100' } }, sagt: k => `Auf dem Kissen liegen jetzt ${zahl(k, 'tip')} Sats. Die Putzkolonne faltet nach Tarif.` },
     { text: 'Trinkgeld wieder einstecken', wenn: { flag: { 'zimmer-tip': 1 } }, wirkung: k => { wirke({ sats: zahl(k, 'tip') }, k); setze(k, 'tip', null); }, sagt: 'Eingesteckt. Das Kissen schaut dich an.' },
     { text: 'Bett machen und aufräumen', wenn: k => ordnungVon(k) < 75, tun: { aktivitaet: 'zimmer-aufraeumen' } },
-    { text: 'Noch nicht' }] }] }),
+    { text: 'Noch nicht' }] },
+    { id: 'wecker', nur: true, sagt: k => `Von halb eins bis fünf ist das ganze Hotel begehbar. Heute: ${nachtText(k)} Was man vorher schläft, zählt.`, wahl: [
+      ...WECKER.map(um => ({ text: `Wecker auf ${um}`, wenn: k => minuten(um) - k.l.min >= 15, wirkung: k => stelleWecker(k, um) })), { text: 'Doch nicht' }] }] }),
   raum('schrank', { at: [4, 20], name: 'Schrank', zeichen: 'hand', klein: true, ohneMerk: true, rede: [
     { sagt: schrankText, wahl: [...GARNITUREN, EINER[0],
       { text: 'Etwas einlagern', weiter: 'rein' },

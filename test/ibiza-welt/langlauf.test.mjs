@@ -22,6 +22,8 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
 });
 test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
   // Was nur an einem Wochentag bei schönem Wetter stattfindet, trifft der Bot in vier Wochen nicht immer: Höchstens zwei dürfen fehlen, und die werden einzeln angefahren
-  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id); assert.ok(fehlt.length <= 2, fehlt.join(', '));
+  // >>> ibiza:nachts  Warum: Der Bot schläft nachts. Was still ist (nur zwischen 00:30 und 05:00), zählt nicht als verpasst und wird unten einzeln angefahren
+  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id), wach = fehlt.filter(id => !REG.ereignisse.get(id).still); assert.ok(wach.length <= 2, wach.join(', '));
+  // <<<
   for (const id of fehlt) { const T = testWelt(); T.view('out', 77.5, 57.5, 3); T.welt.stelle({ ereignis: id }); T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id), id); }
 });

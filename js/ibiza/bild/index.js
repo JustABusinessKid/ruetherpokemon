@@ -14,5 +14,9 @@ import luft from './luft.js';
 import leine from './leine.js';
 
 export const SCHICHTEN = [garten, strasse, sport, schirme, fassaden, luft, leine];
+// >>> ibiza:nachts  Warum: Schichten lassen sich nicht aus einem Paket anmelden; die Nacht (Leuchtmeer, Boot, Flutlicht, Party) ist eine eigene
+import nachts from '../nachts/bild.js';
+SCHICHTEN.push(nachts);
+// <<<
 export function schichten(was, karte, g, c) { for (const x of SCHICHTEN) if (x[was] && (!x.karten || x.karten.includes(karte))) x[was](g, c); }
 export const schichtLicht = (karte, c) => SCHICHTEN.flatMap(x => (x.licht && (!x.karten || x.karten.includes(karte)) ? x.licht(c) || [] : []));
