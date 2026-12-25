@@ -188,7 +188,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   let running = false, raf = 0, lastTs = 0, acc = 0, overClock = 0, paused = false, gt = 0, rt = 0, frameDt = 16;
   let sel = [], follow = true, zoom = 1, cam = { x: 0, y: 0 }, vw = 0, vh = 0, dpr = 1;
   let inspect = null, menuFor = -1, aim = null, tut = -1, ending = null, ended = false, lastTap = {}, hitSfxAt = 0, reached = false, warned = false;
-  let fx = freshFx(), labels = [], doorH = [], pad = null, powersKey = '', quitAsk = false, msgT = 0, ringBox = [], ringW = 78, randBox = [], geschwenkt = false, feldTipp = null;
+  let fx = freshFx(), labels = [], weltBlasen = [], doorH = [], pad = null, powersKey = '', quitAsk = false, msgT = 0, ringBox = [], ringW = 78, randBox = [], geschwenkt = false, feldTipp = null;
   let prev = new WeakMap(), flash = new WeakMap(), popAt = new WeakMap();
   const doorAt = new Map(), effAt = new Map(), timers = new Set();
   const scolder = new Map(), chatAt = new Map(); // Junge: Gegner → schimpfende Einheit; nächster Spruch je Gegner (Schimpfen, Streit)
@@ -1607,7 +1607,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function draw() {
     camera();
     welt?.licht?.(vw, vh, rt); // ibiza:welt  Tag und Nacht (js/ibiza/licht.js): eigene Ebene zwischen Kronen und Beschriftung
-    labels = [];
+    labels = []; weltBlasen = [];
     if (zoom >= 0.45) for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau), weit weg überlappen sie
     g = gUnten;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2494,7 +2494,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     }
     fx.bubbles = fx.bubbles.filter(b => gt - b.born < b.ms);
     // Gesichter der Rüther freihalten: Blasen weichen ihnen nach oben aus
-    const base = faces.filter(f => !f.down).map(({ x, y, w, h }) => ({ x, y, w, h })), nFaces = base.length, live = [];
+    const base = [...faces.filter(f => !f.down).map(({ x, y, w, h }) => ({ x, y, w, h })), ...weltBlasen] /* ibiza:welt: Blasen der Leute bleiben lesbar */, nFaces = base.length, live = [];
     for (let k = fx.bubbles.length - 1; k >= 0; k--) { // neueste zuerst an ihren Platz, ältere weichen nach oben aus
       const b = fx.bubbles[k], p = at(b.ref), s = toScreen(p.x, p.y);
       if (gt < b.at) continue; // verzögerte Blase (Ventil-Text zuerst)
@@ -2505,7 +2505,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     let avoid = base;
     for (const phase of ['stem', 'box']) {
       avoid = base.slice();
-      for (const { b, s } of live) bubble(g, s.x, s.y - 32 * zoom - 10, b.t, { vw, maxW: Math.min(170, vw - 40), avoid, head: s.y - 15 * zoom, phase });
+      for (const { b, s } of live) bubble(g, s.x, s.y - 32 * zoom - 10, b.t, { vw: welt ? vw - 54 : vw /* ibiza:welt: rechts stehen die Gesichter */, maxW: Math.min(170, vw - 40), avoid, head: s.y - 15 * zoom, phase });
     }
     // Schwebetexte weichen fremden Gesichtern und den Blasen nach oben aus
     const blocks = [...faces, ...avoid.slice(nFaces)];
@@ -2716,7 +2716,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
   const weltApi = { get st() { return st; }, leute: () => leute, rt: () => rt, pegel: () => (wxNass && wx?.level) || 0, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
     // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
-    decke: (x0, y0, x1, y1) => { labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
+    decke: (x0, y0, x1, y1) => { weltBlasen.push({ x: (x0 - cam.x) * zoom + vw / 2, y: (y0 - cam.y) * zoom + vh / 2, w: (x1 - x0) * zoom, h: (y1 - y0) * zoom }); labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
     sagt: (i, t, ms) => say({ u: i }, t, ms),
     lichtEl: { licht: $('.q-licht'), himmel: $('.q-himmel') }, get cam() { return cam; }, get zoom() { return zoom; }, wolken: () => (wx ? clamp(wx.dark) : 0),
     fuehrer: () => (st ? sel.map(i => st.units[i]).find(u => u && !u.down) || st.units.find(u => !u.down) || st.units[0] || null : null),

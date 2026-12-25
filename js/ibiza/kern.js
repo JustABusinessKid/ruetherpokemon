@@ -606,7 +606,7 @@ function knoten(quelle, e, k, sagt = null) {
   return { quelle, e, sagt: sagt ?? wort(e.sagt, k), wahl: mitBesserem(e, (e.wahl || []).map((o, i) => {
     const ok = gilt(o.wenn, k), zahlbar = kannZahlen(o.kostet, k), ruf = !ok && !fern && ruflinie(o, k, () => wort(o.text, k, i + 1));
     if (ruf) { fern = true; return ruf; }
-    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? o.sperre || '' : !zahlbar ? o.pleite || 'Das hast du nicht.' : '', ...(ok && o.chance?.kunst && { klein: vorher(o.chance, k) }) } : null;
+    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? o.sperre || '' : !zahlbar ? o.pleite || 'Das hast du nicht.' : '', ...(ok && o.chance?.kunst && { klein: vorher(o.chance, k) }), ...(!['wirkung', 'tun', 'weiter', 'sagt', 'chance', 'kostet', 'dauert'].some(x => o[x]) && { geht: true }) /* tut nichts: Verabschieden */ } : null;
   }).filter(Boolean), k) };
 }
 export const frisch = (n, k) => { k.f = n.quelle; return knoten(n.quelle, n.e, k, n.sagt); }; // dasselbe Blatt noch einmal, ohne Folgen: Es ist jemand dazugekommen

@@ -75,7 +75,7 @@ function eigen(id) {
 export const drang = (s, wer, draussen = false) => als(s, wer, () => sortiert(s)).find(id => rang(id) >= 13 && eigen(id) && !(id === 'nass' && draussen)) || null;
 const BILD = { hungrig: ['#B03B2B', ARTEN.essen.px], betrunken: ['#9A6A00', ARTEN.trinken.px], voll: ['#B03B2B', ARTEN.trinken.px], nass: ['#2B6FD1', [[4, 0, 1, 2], [3, 2, 3, 2], [2, 4, 5, 3], [3, 7, 3, 1]]],
   sonnenbrand: ['#E0432C', [[3, 3, 3, 3], [4, 0, 1, 2], [4, 7, 1, 2], [0, 4, 2, 1], [7, 4, 2, 1], [1, 1, 1, 1], [7, 1, 1, 1], [1, 7, 1, 1], [7, 7, 1, 1]]], verkatert: ['#6A3FA0', [[5, 0, 2, 2], [4, 2, 2, 2], [2, 4, 5, 1], [4, 5, 2, 2], [3, 7, 1, 2]]] };
-export const notBild = id => { const [f, px] = BILD[id] || ['#B03B2B', ARTEN.mission.px]; return `<svg class="iw-not" viewBox="-2 -2 13 13" shape-rendering="crispEdges" aria-hidden="true">${px.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`).join('')}</svg>`; };
+export const notBild = id => { const [f, px] = BILD[id] || ['#B03B2B', [[3, 1, 3, 7], [1, 3, 7, 3]]] /* sonst ein rotes Kreuz: „!“ heißt am Gesicht „wartet auf dich“ */; return `<svg class="iw-not" viewBox="-2 -2 13 13" shape-rendering="crispEdges" aria-hidden="true">${px.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`).join('')}</svg>`; };
 
 // ---------- Modelle ----------
 const name = id => REG.zustaende.get(id).name;

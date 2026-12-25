@@ -73,7 +73,7 @@ export function createUi(stage, welt) {
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. Hingehen, fragen oder Bummelzug fahren.</p>` : ''}`; },
     zustaende: b => {
-      const lage = l => (l.length ? `<ul class="iw-lage">${l.map(z => `<li class="${esc(z.art)}"><b>${esc(z.name)}</b><p>${esc(z.text)}</p>${z.hilft?.length ? `<div class="iw-fuss">${z.hilft.map(d => `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="${esc(b.wer)}" class="gold">Geben: ${esc(d.name)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : ''), balken = l => `<div class="iw-werte">${l.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>`;
+      const lage = l => (l.length ? `<ul class="iw-lage">${l.map(z => `<li class="${esc(z.art)}"><b>${b.leute.some(p => p.an && p.not === z.id) ? notBild(z.id) : ''}${esc(z.name)}</b><p>${esc(z.text)}</p>${z.hilft?.length ? `<div class="iw-fuss">${z.hilft.map(d => `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="${esc(b.wer)}" class="gold">Geben: ${esc(d.name)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : ''), balken = l => `<div class="iw-werte">${l.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>`;
       return `${kopf(b.leute.length ? `Wie geht es ${b.name}?` : 'Wie geht es uns?')}${b.leute.length ? `<div class="iw-reiter" role="tablist">${b.leute.map(l => `<button data-a="befinden" data-wer="${esc(l.id)}" role="tab" aria-selected="${l.an}" aria-label="${esc(l.name)}" class="${l.an ? 'gold' : ''}">${gesicht(l.id)}${l.not ? notBild(l.not) : ''}</button>`).join('')}</div>` : ''}
         ${balken(b.werte)}<p class="iw-text iw-traegt">${b.an.length ? `Trägt: ${esc(b.an.join(', '))}` : 'Trägt: das, womit man angekommen ist.'}</p>${lage(b.liste) || '<p class="iw-text">Ganz normal. Verdächtig normal.</p>'}
         <h4>Wir alle</h4>${balken(b.gemein.werte)}${lage(b.gemein.liste)}`; },
@@ -96,6 +96,7 @@ export function createUi(stage, welt) {
     blattEl.classList.toggle('hidden', !b);
     blattEl.className = `iw-blatt${b ? ` iw-b-${b.art}${b.form ? ` iw-f-${b.form}` : ''}` : ' hidden'}`;
     blattEl.innerHTML = b ? RENDER[b.art]?.(b) || '' : '';
+    blattEl.querySelector('.iw-wen')?.scrollIntoView({ block: 'nearest' }); // „Für wen?“ klappt unter dem Ding auf: nie unter dem Rand
     if (b?.art === 'plan') malePlan(b);
   }
   // Hotelplan: die gröbste Stufe der gebackenen Karte als Bilder im Layout (boden.js, wie die Laufkarte: Firefox auf Android zerlegt große Bilder in einer
@@ -171,7 +172,7 @@ export function createUi(stage, welt) {
       // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen
       const einzeln = h.leute.some(l => !l.an), bleib = h.leute.some(l => l.an && l.bleib), leute = $('.iw-leute');
       leute.classList.toggle('hidden', !h.leute.length);
-      const html = h.leute.map(l => `<button data-a="wer" data-i="${l.i}" class="${l.an ? 'an' : l.fort ? 'fort' : ''}" aria-pressed="${l.an}" aria-label="${esc(l.name)}${l.fort ? ', sitzt an der Rezeption' : l.ruf ? ', wartet auf dich' : l.schl ? ', schläft' : ''}${l.tut ? `, ${esc(l.tut.text)}` : ''}${l.not ? `, ${esc(REG.zustaende.get(l.not).name)}` : ''}"><img src="sprites/${esc(l.id)}.png" alt=""><i class="iw-weit${l.k == null ? ' hidden' : ''}"><i></i></i>${l.ruf ? '<b class="ruf">!</b>' : l.geht ? '<b>›</b>' : ''}${l.schl ? '<b class="schl">z</b>' : l.not ? notBild(l.not) : ''}${l.tut ? `<u title="${esc(l.tut.text)}">${l.tut.bleib ? '' : `<img src="${dingBild(l.tut.form, l.tut.farbe)}" alt="">`}</u>` : ''}</button>`).join('') + (h.leute.length ? `<button data-a="alle" class="iw-alle${einzeln ? '' : ' an'}" ${einzeln ? '' : 'aria-pressed="true"'}>Alle</button>` : '') + (h.leute.some(l => !l.an && !l.fort) ? `<button data-a="bleib" class="iw-alle iw-bleib${bleib ? ' an' : ''}" aria-pressed="${bleib}">Bleib hier</button>` : '');
+      const html = h.leute.map(l => `<button data-a="wer" data-i="${l.i}" class="${l.an ? 'an' : l.fort ? 'fort' : ''}" aria-pressed="${l.an}" aria-label="${esc(l.name)}${l.fort ? ', sitzt an der Rezeption' : l.ruf ? ', wartet auf dich' : l.schl ? ', schläft' : ''}${l.tut ? `, ${esc(l.tut.text)}` : ''}${l.not ? `, ${esc(REG.zustaende.get(l.not).name)}` : ''}"><img src="sprites/${esc(l.id)}.png" alt=""><i class="iw-weit${l.k == null ? ' hidden' : ''}"><i></i></i>${l.ruf ? '<b class="ruf">!</b>' : l.geht ? '<b>›</b>' : ''}${l.schl ? '<b class="schl">z</b>' : ''}${l.not ? notBild(l.not) : ''}${l.tut ? `<u title="${esc(l.tut.text)}">${l.tut.bleib ? '' : `<img src="${dingBild(l.tut.form, l.tut.farbe)}" alt="">`}</u>` : ''}</button>`).join('') + (h.leute.length ? `<button data-a="alle" class="iw-alle${einzeln ? '' : ' an'}" ${einzeln ? '' : 'aria-pressed="true"'}>Alle</button>` : '') + (h.leute.some(l => !l.an && !l.fort) ? `<button data-a="bleib" class="iw-alle iw-bleib${bleib ? ' an' : ''}" aria-pressed="${bleib}">Bleib hier</button>` : '');
       if (html !== leuteAlt) leute.innerHTML = leuteAlt = html; // nur bei echter Änderung neu: Ein Knopf, der unter dem Finger ersetzt wird, verliert den Tipp
       h.leute.forEach((l, i) => { leute.children[i].querySelector('.iw-weit i').style.width = `${l.k || 0}%`; });
       $('.iw-zeit').textContent = `${h.tag.slice(0, 2)} ${h.zeit}`;
@@ -182,9 +183,10 @@ export function createUi(stage, welt) {
       $('.iw-phase').classList.toggle('los', h.los);
       const wz = $('.iw-wegzu'); wz.classList.toggle('hidden', !h.ziel); wz.textContent = h.ziel ? `Weg: ${h.ziel} ×` : '';
       // Die zwei wichtigsten stehen da, der Rest als Zahl; ein neuer blinkt kurz auf, auch wenn er sonst nicht dabei wäre
+      const nots = h.leute.filter(p => p.an).map(p => p.not); // dasselbe Zeichen wie am Gesicht: So liest man, was es heißt
       const l = h.zust, vorn = [...l.slice(0, 2), ...l.slice(2).filter(z => h.neu.includes(z.id)).slice(0, 1)];
       $('.iw-zust').classList.toggle('hidden', !l.length);
-      $('.iw-zust').innerHTML = `${vorn.map(z => `<i class="${esc(z.art)}${h.neu.includes(z.id) ? ' neu' : ''}">${esc(z.name)}</i>`).join('')}${l.length > vorn.length ? `<i class="mehr">+${l.length - vorn.length}</i>` : ''}`;
+      $('.iw-zust').innerHTML = `${vorn.map(z => `<i class="${esc(z.art)}${h.neu.includes(z.id) ? ' neu' : ''}">${nots.includes(z.id) ? notBild(z.id) : ''}${esc(z.name)}</i>`).join('')}${l.length > vorn.length ? `<i class="mehr">+${l.length - vorn.length}</i>` : ''}`;
     },
     // Wahrnehmung: das Bild schwankt (Pegel), Farben und Schärfe folgen dem Zustand (Kater blass und grell, Sonnenbrand, gute Laune satt)
     sicht(w) {

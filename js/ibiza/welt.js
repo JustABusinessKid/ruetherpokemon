@@ -182,7 +182,7 @@ export function createWelt(env0) {
     if (!T) return;
     if (T.fort) return fortBlatt();
     const teilt = T.ids.length > 1 && (T === ich || !(tutWas(T) || T.tuer || T.blatt));
-    if (T === ich && !teilt) return void v.waehle?.(ich.ids); // schon gewählt: Die Kamera kommt zurück
+    if (T === ich && !teilt) { v.waehle?.(ich.ids); const wer = v.st.units[i].id; if ((!blatt || blatt.art === 'akt') && Kleider.drang(S(), wer, karteId === 'out')) zustaende(wer); return; } // schon gewählt: Die Kamera kommt zurück. Trägt er ein Not-Zeichen, sagt das Blatt, was es heißt und was hilft
     if (S().in) return sag('Erst aussteigen, dann geht jeder seinen Weg.');
     if (warten) { if (akt) akt.schnell = false; warten.schlange ? warten = null : wartenAus(); }
     if (anliegen) anliegenAus();
@@ -782,7 +782,8 @@ export function createWelt(env0) {
   }
   // Verabschieden steht immer unten: Was andere Pakete an ein Gespräch hängen (Trinkgeld, Tipps), stand sonst unter „Nichts, danke.“
   const TSCHUESS = /^(nichts(, danke)?|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
-  const ordne = l => [...l.filter(o => !TSCHUESS.test(o.text)), ...l.filter(o => TSCHUESS.test(o.text))];
+  // Was geht, steht oben; was gerade nicht geht, darunter (die Zeile, die jemanden herbeiruft, bleibt an ihrem Platz)
+  const ordne = l => { const r = o => (o.geht || TSCHUESS.test(o.text) ? 2 : o.aus && !o.ruf ? 1 : 0); return [...l].sort((a, b) => r(a) - r(b)); };
   function waehle(i) {
     const b = blatt, o = b?.wahl?.[i];
     if (!o || b.art !== 'rede') return;
@@ -1305,17 +1306,35 @@ export function createWelt(env0) {
     if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
   }
   // <<<
-  function maleBlase(g, x, y, t, rand = null, boxen = null) { // rand = [links, rechts] in Weltpixeln: Die Blase bleibt ganz im Bild
-    g.font = '700 11px sans-serif';
-    const w = Math.ceil((g.measureText?.(t)?.width ?? t.length * 6) + 10), mitte = rand && rand[1] - rand[0] > w ? Math.max(rand[0] + w / 2, Math.min(rand[1] - w / 2, x)) : x, bx = Math.round(mitte - w / 2);
-    let by = Math.round(y - 18);
-    if (boxen) { // zwei reden zugleich: die spätere Blase steht darüber, Namen darunter fallen weg
-      for (let n = 0; n < 8; n++) { const q = boxen.find(b => bx - 2 < b.x1 && bx + w + 2 > b.x0 && by - 2 < b.y1 && by + 18 > b.y0); if (!q) break; by = Math.round(q.y0 - 23); }
-      boxen.push({ x0: bx - 2, x1: bx + w + 2, y0: by - 2, y1: by + 18 }); v.decke?.(bx - 2, by - 2, bx + w + 2, by + 18);
+  // Sprechblase in Weltpixeln, auf dem Bildschirm immer 10 bis 13 px Schrift: bricht um, bleibt ganz im Bild, links der Gesichter und Zoom-Knöpfe und unter der Uhr
+  let fenster = null; // [Breite, Höhe] der Ansicht (licht)
+  const umbruch = new Map(); // Text → Zeilen und Breite, gemessen wird nur einmal
+  function zeilenVon(g, t) {
+    let Z = umbruch.get(t);
+    if (!Z) {
+      const breit = x => g.measureText?.(x)?.width ?? x.length * 6, l = [];
+      for (const w of t.split(' ')) { const n = l.length ? `${l.at(-1)} ${w}` : w; if (l.length && breit(n) <= 205) l[l.length - 1] = n; else l.push(w); }
+      if (umbruch.size > 200) umbruch.clear();
+      umbruch.set(t, Z = { l, w: Math.ceil(Math.max(...l.map(breit)) + 10), h: l.length * 13 + 3 });
     }
-    g.fillStyle = INK; g.fillRect(bx - 2, by - 2, w + 4, 20); g.fillRect(Math.round(x) - 3, by + 16, 6, 5);
-    g.fillStyle = PAPER; g.fillRect(bx, by, w, 16); g.fillRect(Math.round(x) - 1, by + 16, 2, 3);
-    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText?.(t, Math.round(mitte), by + 8.5);
+    return Z;
+  }
+  function maleBlase(g, x, y, t, boxen = null) {
+    g.font = '700 11px sans-serif';
+    const Z = zeilenVon(g, String(t)), z = v?.zoom || 1, f = Math.min(2, Math.max(Math.min(1, 13 / 11 / z), 10 / 11 / z)), w = Z.w * f, h = Z.h * f, cam = fenster && v?.cam, L0 = cam && cam.x - fenster[0] / 2 / z, O0 = cam && cam.y - fenster[1] / 2 / z;
+    const bx = Math.round(cam ? Math.max(L0 + 8 / z, Math.min(L0 + (fenster[0] - 62) / z - w, x - w / 2)) : x - w / 2);
+    let by = Math.round(y - h - 2);
+    if (cam && y > O0) by = Math.max(by, Math.round(O0 + 58 / z));
+    if (boxen) { // zwei reden zugleich: die spätere Blase steht darüber, Namen darunter fallen weg
+      for (let n = 0; n < 8; n++) { const q = boxen.find(b => bx - 2 < b.x1 && bx + w + 2 > b.x0 && by - 2 < b.y1 && by + h + 2 > b.y0); if (!q) break; by = Math.round(q.y0 - h - 7); }
+      boxen.push({ x0: bx - 2, x1: bx + w + 2, y0: by - 2, y1: by + h + 2 }); v.decke?.(bx - 2, by - 2, bx + w + 2, by + h + 2);
+    }
+    const sx = Math.max(5, Math.min(Z.w - 5, Math.round((x - bx) / f)));
+    g.save(); g.translate(bx, by); g.scale(f, f);
+    g.fillStyle = INK; g.fillRect(-2, -2, Z.w + 4, Z.h + 4); g.fillRect(sx - 3, Z.h, 6, 5);
+    g.fillStyle = PAPER; g.fillRect(0, 0, Z.w, Z.h); g.fillRect(sx - 1, Z.h, 2, 3);
+    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; Z.l.forEach((q, i) => g.fillText?.(q, Z.w / 2, 8.5 + i * 13));
+    g.restore();
   }
   function maleFx(g, e, TILE, t) {
     const k = (echt - e.t0) / e.ms, x0 = e.x * TILE, y0 = e.y * TILE, aus = k > 0.85 ? (1 - k) / 0.15 : 1;
@@ -1449,7 +1468,7 @@ export function createWelt(env0) {
       if (anliegen) { const o = gezeigt.find(q => q.fig === anliegen.fig); if (o) zeichen(g, 'frage', (o.p.x + 0.9) * TILE, o.p.y * TILE + 4, t, false); }
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
       const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
-      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig) || (b.fig.art && { fig: { def: {} }, p: { x: b.fig.x / TILE, y: (b.fig.y + (karteId === 'out' ? 12 : 0)) / TILE } }); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
+      for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig) || (b.fig.art && { fig: { def: {} }, p: { x: b.fig.x / TILE, y: (b.fig.y + (karteId === 'out' ? 12 : 0)) / TILE } }); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, boxen); }
     }
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer
@@ -1463,6 +1482,7 @@ export function createWelt(env0) {
     return lichtFuer(L.min, { draussen: karteId === 'out' || Rs.some(R => R.frei), licht: Rs.find(R => R.licht != null)?.licht ?? 0.45, grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') || (karteId !== 'out' && K.aktivVon(S()).includes('weltlauf-notlicht')) });
   }
   function licht(vw, vh, t) {
+    fenster = [vw, vh];
     const l = lichtJetzt(), extra = v.st.units.map(q => { const p = v.upos(q); return [p.x, p.y, 4.2, [1, 0.92, 0.78], 0.34]; }); // um die Gruppe bleibt es heller
     if (l.dunkel > 0) {
       extra.push(...schichtLicht(karteId, bildC(bildRect || { x0: 0, y0: 0, x1: 0, y1: 0 }, t)));

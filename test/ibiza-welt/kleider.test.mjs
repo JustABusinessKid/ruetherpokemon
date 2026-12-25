@@ -89,3 +89,14 @@ test('Wer ohne Hut in der Sonne war, hört es abends: nur der, einmal, mit Quark
   assert.deepEqual(bei('19:40'), [], 'einmal reicht'); assert.ok(r.sagt.length <= 60);
   T.s().heute.n = {}; K.als(T.s(), VI, () => K.trage(T.s(), HUT)); T.w(CH).sonne = 10; assert.match(bei('12:00', 1)[0].sagt, /Viktor mit Hut/); assert.deepEqual([...bei('12:05', 1), ...bei('19:30', 1)], [], 'Versprechen gehalten, erledigt');
 });
+
+test('Not-Zeichen: Ein zweiter Tipp auf den, den man schon steuert, sagt, was es heißt; ohne Not holt er nur die Kamera zurück', () => {
+  const T = spiel(); T.welt.waehleWer(1); T.welt.zu(); T.welt.waehleWer(1); assert.equal(T.welt.blatt, null);
+  T.w(HI).satt = 3; T.welt.takt(16); T.welt.waehleWer(1); assert.deepEqual([T.welt.blatt?.art, T.welt.blatt?.wer], ['zustaende', HI]);
+});
+
+test('Auswahl: oben, was geht, darunter, was gerade nicht geht, ganz unten das Verabschieden', () => {
+  const T = spiel(), stufe = o => (o.geht ? 2 : o.aus && !o.ruf ? 1 : 0); let n = 0;
+  for (const id of REG.figuren.keys()) { const b = T.welt.sprich(id); if (b?.art !== 'rede') continue; const l = b.wahl.map(stufe); assert.deepEqual(l, [...l].sort(), `${id}: ${b.wahl.map(o => o.text).join(' | ')}`); if (l.includes(2) && l.includes(0)) n++; T.welt.zu(); }
+  assert.ok(n > 5, `${n} Gespräche mit Verabschieden`);
+});

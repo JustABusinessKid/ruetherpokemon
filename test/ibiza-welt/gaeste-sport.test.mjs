@@ -75,7 +75,7 @@ test('Herausfordern: Üben hilft, Trinken nicht; die gezeigte Partie endet wie d
   assert.ok(M.eigen?.id === 'gaeste-herbert'); const u = v.st.units[0], [a] = M.lokal(M.PLATZ['tennis-sand'], u.x, u.y); assert.ok(a < -2.5, `der Rüther steht an der Grundlinie (${a})`); assert.ok(M.lokal(M.PLATZ['tennis-sand'], fig('gaeste-herbert').lokal.p.x, fig('gaeste-herbert').lokal.p.y)[0] > 2);
   assert.ok(SCHICHT.blick('out') && !SCHICHT.blick('lobby-palace')); lauf(50);
   assert.equal(M.eigen, null); assert.deepEqual([s.merk['gaeste-herbert'].sieg, s.merk['gaeste-herbert'].letzt, s.zaehler['gaeste-sport-satz']], [1, 1, 1]);
-  assert.ok(s.buch.some(b => /Herbert im Tennis geschlagen, 3:\d/.test(b.text)), JSON.stringify(s.buch.slice(-3))); assert.equal(T.welt.sprich('gaeste-herbert').wahl[0].aus, true, 'eine Partie am Tag'); T.welt.zu();
+  assert.ok(s.buch.some(b => /Herbert im Tennis geschlagen, 3:\d/.test(b.text)), JSON.stringify(s.buch.slice(-3))); assert.equal(T.welt.sprich('gaeste-herbert').wahl.find(o => /Herausfordern/.test(o.text)).aus, true, 'eine Partie am Tag'); T.welt.zu();
   const sats = T.e.sats; let kater = false; for (const id of ['silke', 'nigel', 'uschi']) { T.welt.sprich(`gaeste-${id}`); T.welt.waehle(0); lauf(50); T.welt.zu(); if (id === 'silke') { kater = K.REG.nacht.some(n => n.wenn?.heute?.['gaeste-sport-satz'] && K.gilt(n.wenn, T.welt.kontext())); T.welt.stelle({ zeit: '11:25' }); } }
   assert.ok(T.e.sats >= sats + 1000 && K.hat(s, 'gaeste-pokal'), 'alle vier in einer Woche');
   assert.ok(kater, 'zwei Partien an einem Tag: morgen gibt es Muskelkater');
