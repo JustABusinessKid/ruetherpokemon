@@ -86,7 +86,7 @@ function haelt(k, z) {
     if (g.akt?.bis) return 'Die Vorstellung läuft noch. So lange bleibt die Tür offen.';
     if (seit < 40 && (g.warte || /essen/.test(A?.id || ''))) return 'Zu ist. Aber was auf dem Tisch steht, wird aufgegessen.';
     if (seit < 10 && (g.schub > 0 || (A?.form === 'dauer' && g.akt.rest <= 10))) return 'Zu ist. Das hier macht ihr noch fertig.';
-    if (seit < 5 && g.blatt?.art === 'reise') return 'Zu ist. Ihr seid ja schon auf dem Weg.';
+    if (seit < 5 && g.blatt?.art === 'reise' && !g.leben /* nur zum nächsten Stuhl (eigenleben.js) */) return 'Zu ist. Ihr seid ja schon auf dem Weg.';
     if (seit < 3 && g.blatt && !['akt', 'karte', 'wartet'].includes(g.blatt.art)) return 'Zu ist. Ihr dürft noch ausreden.';
   }
   return null;
