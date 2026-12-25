@@ -40,7 +40,7 @@ for (const [id, D] of Object.entries(KLEIDUNG)) D.bild = `${B}i-${id.slice(7)}`;
 const peinlichText = { familie: 'Die Familie schaut. Genommen wird es trotzdem.', kraemer: '„Oh. Das hätten wir auch fast gekauft.“', englaender: '„Cheers, mate!“ Das Geschenk kreist schon.', personal: '„Für mich? Das dürfen wir eigentlich nicht.“ Eingesteckt ist es schnell.' };
 export const SACHEN = {
   'zimmer-sonnencreme': { name: 'Sonnencreme LSF 50', text: 'Weiß wie die Wand. Hält drei Stunden, bis zum nächsten Wasser.', stapel: 3, bild: `${B}d-sonnencreme`,
-    benutzen: { wirkung: k => { cremen(k); wirke({ zaehle: 'zimmer-cremen', dauert: 3, sagt: cremeText(k) }, k); } } },
+    benutzen: { wirkung: [...cremen, k => wirke({ zaehle: 'zimmer-cremen', dauert: 3, sagt: cremeText(k) }, k)] } },
   'zimmer-sonnenoel': { name: 'Sonnenöl „Tiefenbraun“', text: 'Lichtschutzfaktor 2. Auf der Flasche steht: für Fortgeschrittene.', stapel: 3, bild: `${B}d-sonnenoel`,
     benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'strand-eingecremt', laune: 2, dauert: 3 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
   'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: lindere, sagt: 'Kalt. Gut. Kalt.' } },

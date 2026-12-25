@@ -40,12 +40,10 @@ const schuppig = k => { const d = k.l.tag - (haut(k.s).b ?? -99); return d === 2
 // ---------- Creme ----------
 // Der eine Weg, sich selbst einzucremen (Tube, Liege). Zu zweit kommt sie überall hin, allein bleibt eine Stelle frei, und die wird rot
 export const cremeText = k => `Faktor 50. ${k.team.length < 2 ? 'Allein. Irgendwo fehlt immer eine Stelle.' : 'Gegenseitig. Auch hinter den Ohren.'} Hält drei Stunden, im Wasser nicht.`;
-export function cremen(k) {
-  const allein = k.team.length < 2;
-  wirke({ zustand: { [CREME]: 180 }, ende: 'zimmer-oel', zaehle: CREME }, k);
-  jeder(k, wer => { const h = haut(k.s, wer); if (!fleck(k.s, wer)) h.wo = allein ? STELLEN[Math.floor(k.rng() * STELLEN.length)] : ''; });
-}
-export const lindere = k => { wirke({ sonne: -25, laune: 2, dauert: 3 }, k); jeder(k, wer => { const h = haut(k.s, wer); delete h.b; delete h.ab.fleck; }); }; // After-Sun: weniger rot, und in zwei Tagen pellt sich nichts
+// (als Daten, damit die Tasche sieht, dass es einen Körper trifft: „Für wen?“)
+export const cremen = [{ zustand: { [CREME]: 180 }, ende: 'zimmer-oel', zaehle: CREME },
+  k => jeder(k, wer => { const h = haut(k.s, wer); if (!fleck(k.s, wer)) h.wo = k.team.length < 2 ? STELLEN[Math.floor(k.rng() * STELLEN.length)] : ''; })];
+export const lindere = [{ sonne: -25, laune: 2, dauert: 3 }, k => jeder(k, wer => { const h = haut(k.s, wer); delete h.b; delete h.ab.fleck; })]; // After-Sun: weniger rot, und in zwei Tagen pellt sich nichts
 
 // ---------- Jede Urlaubsminute: was die Sonne seit dem letzten Mal hinterlassen hat ----------
 function minute(k) {

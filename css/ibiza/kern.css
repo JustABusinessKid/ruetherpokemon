@@ -5,6 +5,7 @@
 .q-screen.q-welt .q-top { display: none; }
 /* Meldungen der Bühne stehen in der Welt oben (unten liegen die Knopfleiste und die Blätter) */
 .q-screen.q-welt .q-msg { top: 22%; bottom: auto; z-index: 8; }
+.q-screen.q-welt:has(.iw-b-heute, .iw-b-plan, .iw-b-zustaende, .iw-b-buch, .iw-b-album, .iw-b-alben) .q-msg { top: auto; bottom: 12px; } /* ganzer Bildschirm offen: Meldungen unten, nicht mitten im Text */
 
 /* Wahrnehmung: Zustände färben das Bild (Kater blass und grell, gute Laune satt) und lassen es schwanken (Pegel). */
 .q-screen.q-welt .q-bild { filter: var(--iw-filter, none); }
@@ -161,6 +162,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute button.an { background: var(--gold); }
 .iw-leute img { display: block; width: 34px; height: 34px; margin: 3px auto; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
 .iw-leute button:not(.an) img { filter: saturate(.55) brightness(.92); }
+.iw-leute button.fort img { opacity: .45; } /* sitzt an der Rezeption, bis man ihn holt */
 .iw-leute b { position: absolute; left: -6px; top: -6px; width: 18px; height: 18px; font: 800 13px/15px var(--font-body); background: var(--paper); border: 2px solid var(--ink); }
 .iw-leute b.ruf { color: var(--paper); background: var(--red); animation: iw-neu .3s steps(2, end) 8; }
 .iw-leute b.schl { left: auto; top: auto; right: -6px; bottom: -4px; line-height: 11px; color: var(--paper); background: #2B4A7A; } /* schläft (zimmer/schlaf.js) */

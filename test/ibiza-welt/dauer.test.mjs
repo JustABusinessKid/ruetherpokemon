@@ -29,6 +29,7 @@ test('Jede Aktivität mit fester Dauer ist im Zeitraffer in höchstens zwanzig S
   for (const A of REG.aktivitaeten.values()) {
     if (A.form !== 'dauer' || A.bis || A.id.startsWith('probe')) continue;
     assert.ok(A.min >= 2 && A.min <= 240, `${A.id}: ${A.min} Minuten`);
+    if (A.zeilen) { assert.ok(A.sek === A.min * 5 && A.sek <= 60, A.id); continue; } // Festquatschen läuft ohne Zeitraffer: In der Zeit steuert man die anderen
     assert.ok(A.sek <= 20 && A.min * 5 / A.sek <= 90, `${A.id}: ${A.min} Minuten in ${A.sek} s`);
   }
 });

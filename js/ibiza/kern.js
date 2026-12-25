@@ -751,7 +751,7 @@ export function aktTakt(lauf, k, dtMs) {
       if (q.vorne <= 0 && q.offen) return { fertig: 'dran', tun: A.dran || null };
     } else if (lauf.t >= lauf.ms) return { fertig: 'dran', tun: A.dran || null };
   } else if (lauf.form === 'weg') {
-    const w = A.waechter?.length ? k.nahe?.(A.waechter, (A.r ?? 3.5) * blickVon(k.s)) : null;
+    const w = A.waechter?.length ? k.nahe?.(A.waechter, (A.r ?? 3.5) * blickVon(k.s), true) : null;
     if (w) { k.f = w; wirke(A.erwischt, k); return { fertig: 'erwischt', wer: w, sagt: A.erwischtText || '' }; }
     if (k.orte.has(ortRef(A.ziel, k))) { wirke(A.geschafft, k); wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'geschafft', sagt: A.geschafftText || '' }; }
     if (lauf.sek && lauf.t >= lauf.sek * 1000) { wirke(A.abbruch, k); return { fertig: 'zeit' }; }
