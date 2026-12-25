@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „zimmer“, Punkt 10: Shops. Kleidung, die man trägt und sieht, Sonnenschutz, Souvenirs mit Nutzen oder Pointe,
 // Dinge zum Verschenken; Feilschen, Umtausch, Angebot des Tages. Jeder Laden hat sein eigenes Sortiment.
-import { hat, traegt, nimm, wirke, rnd, satsJeEuro } from '../kern.js';
+import { hat, traegt, traeger, nimm, wirke, rnd, satsJeEuro, ziele, als } from '../kern.js';
 import { cremen, cremeText, lindere } from '../strand/haut.js';
 import { m, setze, sag, schenke, imFach } from './gemein.js';
 
@@ -39,7 +39,7 @@ for (const [id, D] of Object.entries(KLEIDUNG)) D.bild = `${B}i-${id.slice(7)}`;
 const peinlichText = { familie: 'Die Familie schaut. Genommen wird es trotzdem.', kraemer: '„Oh. Das hätten wir auch fast gekauft.“', englaender: '„Cheers, mate!“ Das Geschenk kreist schon.', personal: '„Für mich? Das dürfen wir eigentlich nicht.“ Eingesteckt ist es schnell.' };
 export const SACHEN = {
   'zimmer-sonnencreme': { name: 'Sonnencreme LSF 50', text: 'Weiß wie die Wand. Hält drei Stunden, bis zum nächsten Wasser.', stapel: 3, bild: `${B}d-sonnencreme`,
-    benutzen: { wirkung: k => { cremen(k); wirke({ zaehle: 'zimmer-cremen', dauert: 3, sagt: cremeText(k) }, k); } } },
+    benutzen: { wirkung: [...cremen, k => wirke({ zaehle: 'zimmer-cremen', dauert: 3, sagt: cremeText(k) }, k)] } },
   'zimmer-sonnenoel': { name: 'Sonnenöl „Tiefenbraun“', text: 'Lichtschutzfaktor 2. Auf der Flasche steht: für Fortgeschrittene.', stapel: 3, bild: `${B}d-sonnenoel`,
     benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'strand-eingecremt', laune: 2, dauert: 3 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
   'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: lindere, sagt: 'Kalt. Gut. Kalt.' } },
@@ -94,8 +94,9 @@ const zurueck = p => [{ wenn: { zustand: 'zimmer-rabatt' }, wirkung: { sats: Mat
 const ware = (id, name, text, preis, wirkung, x = {}) => ({ id: `zimmer-w-${id}`, name, text, preis, ...x, wirkung: [{ wirkung }, ...zurueck(preis)] });
 const fehlt = id => k => !hat(k.s, id) && !imFach(k, 'schrank', id) && !imFach(k, 'safe', id);
 const kurz = id => id.slice(7);
-// ein Kleidungsstück: einmal zu haben, kommt in die Garderobe (Sammlung), der Kauftag gilt für den Umtausch
-const stueck = (id, text = null, x = {}) => { const D = KLEIDUNG[id]; return { id: `zimmer-w-${kurz(id)}`, name: D.name, text: text || D.text, bild: D.bild, ...(D.euro ? { euro: D.euro } : { preis: D.preis }), wenn: fehlt(id), sperre: 'Hast du schon.', ...(['oben', 'beine', 'fuss'].includes(D.platz) && { dauert: 8 }) /* mit Anprobe hinter dem Vorhang */, ...x,
+const nochEins = id => k => hat(k.s, id) + imFach(k, 'schrank', id) + imFach(k, 'safe', id) < Math.max(1, (k.alle || k.team).length); // jedem seins, mehr nicht
+// ein Kleidungsstück: für jeden eins zu haben, kommt in die Garderobe (Sammlung), der Kauftag gilt für den Umtausch
+const stueck = (id, text = null, x = {}) => { const D = KLEIDUNG[id]; return { id: `zimmer-w-${kurz(id)}`, name: D.name, text: text || D.text, bild: D.bild, ...(D.euro ? { euro: D.euro } : { preis: D.preis }), wenn: nochEins(id), sperre: 'Davon hat schon jeder eins.', ...(['oben', 'beine', 'fuss'].includes(D.platz) && { dauert: 8 }) /* mit Anprobe hinter dem Vorhang */, ...x,
   wirkung: [{ wirkung: { gib: { [id]: 1 }, sammle: { 'zimmer-garderobe': id }, merkeBei: { 'familie-ramona': { einkauf: '+1' } }, zaehle: 'zimmer-kleidung' } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, k.l.tag + 1) }, ...(D.preis ? zurueck(D.preis) : [])] }; };
 const SONNE = [
   ware('sonnencreme', 'Sonnencreme LSF 50', 'Hält drei Stunden. Oder bis zum Pool.', 400, { gib: { 'zimmer-sonnencreme': 1 } }, { bild: `${B}d-sonnencreme` }),
@@ -153,15 +154,15 @@ export const sammlungen = {
 
 // ---------- Kasse: Feilschen, Umtausch, Beratung ----------
 const rat = k => {
-  const a = k.s;
-  if (a.werte.sonne >= 60 && !traegt(a, { tag: 'sonnenschutz' })) return 'Sie sind schon rot. Hut. Sofort. Hinten rechts.';
-  if (k.l.min >= 17 * 60 && !traegt(a, { tag: 'lange-hose' })) return 'Abends lassen die Restaurants nur lange Hosen rein. Am Kleiderständer.';
-  if (traegt(a, { tag: 'peinlich' })) return 'Ehrlich? Das Shirt verkaufen wir. Tragen tut es sonst keiner.';
+  const a = k.s, einem = f => ziele(k).some(p => als(a, p, f)); // sie sieht jeden an
+  if (einem(() => a.werte.sonne >= 60 && !traegt(a, { tag: 'sonnenschutz' }))) return ziele(k).length > 1 ? 'Da ist einer schon rot. Hut. Sofort. Hinten rechts.' : 'Sie sind schon rot. Hut. Sofort. Hinten rechts.';
+  if (k.l.min >= 17 * 60 && einem(() => !traegt(a, { tag: 'lange-hose' }))) return 'Abends lassen die Restaurants nur lange Hosen rein. Am Kleiderständer.';
+  if (einem(() => traegt(a, { tag: 'peinlich' }))) return 'Ehrlich? Das Shirt verkaufen wir. Tragen tut es sonst keiner.';
   if (!hat(a, 'zimmer-sonnencreme')) return 'Sonnencreme. Jeder sagt: brauche ich nicht. Jeder kommt wieder.';
   return 'Sie sind versorgt. Das höre ich mich selten sagen.';
 };
 const umtausch = Object.entries(KLEIDUNG).filter(([, D]) => D.preis).map(([id, D]) => ({ text: `Umtauschen: ${D.name} (${Math.round(D.preis * 0.7)} Sats zurück)`,
-  wenn: k => hat(k.s, id) > 0 && !traegt(k.s, id) && m(k, `kauf-${kurz(id)}`) === k.l.tag + 1, wirkung: [{ wirkung: { nimm: { [id]: 1 }, sats: Math.round(D.preis * 0.7), ruf: { personal: -1 } } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, null) }], sagt: 'Mit Bon, am selben Tag, ungetragen. Dreißig Prozent bleiben hier. Fürs Falten.' }));
+  wenn: k => hat(k.s, id) > traeger(k.s, id).length && m(k, `kauf-${kurz(id)}`) === k.l.tag + 1, wirkung: [{ wirkung: { nimm: { [id]: 1 }, sats: Math.round(D.preis * 0.7), ruf: { personal: -1 } } }, { wirkung: k => setze(k, `kauf-${kurz(id)}`, null) }], sagt: 'Mit Bon, am selben Tag, ungetragen. Dreißig Prozent bleiben hier. Fürs Falten.' }));
 const kasse = wer => [
   { wenn: { zeit: ['21:30', '22:00'] }, einmal: 'tag', sagt: 'Wir schließen gleich. Kaufen Sie schnell oder morgen.' },
   { sagt: k => (k.s.merk['familie-ramona']?.n ? 'Sie gehören zu Frau Rüther? Dann wissen Sie ja, wo alles hängt.' : ['Hola. Tüte kostet extra.', 'Nur gucken kostet nichts. Anfassen auch nicht.', 'Die Umkleide ist der Vorhang da hinten.'][Math.floor(rnd(k.l.tag, 5, k.s.merk[wer]?.n || 0) * 3)]), wahl: [
@@ -220,7 +221,7 @@ export const punkte = [
   regal('zimmer-p-spa-regal', 'spa.empfang', 'products', 0, 'Zentropia-Regal', 'zimmer-spa-shop', 'tropfen'),
   // Auslage in der Lobby: jeden Urlaubstag ein anderes Stück zum Sonderpreis
   { id: 'zimmer-p-auslage', ort: 'lobby-palace.rueckwand', platz: 'regal', was: 'goods', name: 'Auslage', zeichen: 'stern', rede: [
-    { wenn: k => !fehlt(angebot(k))(k), sagt: k => `Angebot des Tages: ${KLEIDUNG[angebot(k)].name}. Hast du schon. Morgen liegt etwas anderes hier.` },
+    { wenn: k => !nochEins(angebot(k))(k), sagt: k => `Angebot des Tages: ${KLEIDUNG[angebot(k)].name}. Davon hat schon jeder eins. Morgen liegt etwas anderes hier.` },
     { sagt: k => `Angebot des Tages: ${KLEIDUNG[angebot(k)].name}, heute ${angebotPreis(k)} statt ${KLEIDUNG[angebot(k)].preis} Sats. ${KLEIDUNG[angebot(k)].text}`, wahl: [
       { text: k => `Kaufen (${angebotPreis(k)} Sats)`, wenn: k => (k.env?.sats?.get?.() ?? 0) >= angebotPreis(k), zeige: 'immer', sperre: 'Dafür reichen die Sats nicht.',
         wirkung: k => { const id = angebot(k); wirke({ sats: -angebotPreis(k), gib: { [id]: 1 }, sammle: { 'zimmer-garderobe': id }, tagebuch: `Angebot des Tages mitgenommen: ${KLEIDUNG[id].name}.` }, k); setze(k, `kauf-${kurz(id)}`, k.l.tag + 1); },

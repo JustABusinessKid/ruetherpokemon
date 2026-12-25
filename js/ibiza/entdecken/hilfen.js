@@ -59,11 +59,12 @@ export function neben(ort, platz = null, i = 0, was = null) {
 }
 
 // ---------- eigener Teil im Spielstand (k.s.pakete.entdecken) ----------
-// weg: eigene Sachen, die verloren gingen ({ ding: { tag, wo } }) · ziel: Zimmer, in das eine Zimmer-Fundsache gehört ({ ding: nummer })
+// fort: wer an der Rezeption sitzt (rezeption.js) · weg: eigene Sachen, die verloren gingen ({ ding: { tag, wo } }) · ziel: Zimmer, in das eine Zimmer-Fundsache gehört ({ ding: nummer })
 const KENN = /^[a-z0-9][a-z0-9-]{1,47}$/, gz = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : null);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function clean(raw) {
   const r = obj(raw), out = { weg: {}, ziel: {} };
+  for (const [wer, f] of Object.entries(obj(r.fort)).slice(0, 8)) if (KENN.test(wer) && gz(f?.tag, -1e7, 1e7) != null && Number.isFinite(f.bis) && ORTE[f.wo]) (out.fort ||= {})[wer] = { tag: gz(f.tag, -1e7, 1e7), bis: f.bis, wo: f.wo };
   for (const [d, v] of Object.entries(obj(r.weg)).slice(0, 12)) { const tag = gz(v?.tag, -1e7, 1e7); if (KENN.test(d) && tag != null && typeof v.wo === 'string' && KENN.test(v.wo)) out.weg[d] = { tag, wo: v.wo }; }
   for (const [d, v] of Object.entries(obj(r.ziel)).slice(0, 24)) { const n = gz(v, 2101, 9999); if (KENN.test(d) && n != null) out.ziel[d] = n; }
   return out;

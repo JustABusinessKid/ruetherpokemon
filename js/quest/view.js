@@ -2800,7 +2800,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     wxFrame(true); // Wetter und Pegel dieser Karte: Die Regel der Statisten rechnete sonst mit dem Wasser der vorigen
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
     if (!welt) for (const s of ['.q-licht', '.q-himmel']) $(s).classList.add('hidden'); // die Nacht bleibt auf der Insel
-    if (welt) { sel = st.units.map(u => u.i); cam = { x: me.x * TILE, y: me.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
+    if (welt) { sel = welt.wer?.() || st.units.map(u => u.i); const u = st.units[sel[0]]; cam = { x: u.x * TILE, y: u.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
     if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
       const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
       const bis = performance.now() + 5000;

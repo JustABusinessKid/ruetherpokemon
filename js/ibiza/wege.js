@@ -1,6 +1,6 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
-import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger } from './kern.js';
+import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname } from './kern.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
 export { ortVon };
 
@@ -80,6 +80,7 @@ export function hosen(k) { jeder({ ...k, fuer: ohneHose(k) }, () => { const [d] 
 const fragt = (b, re) => re.test(JSON.stringify(b || ''));
 // rein: Ist das Hindernis weg, gehen sie gleich hinein
 export function auswege(ort, z, k) {
+  const wen = z.wen?.length ? z.wen : ziele(k), nur = (w, l = wen) => ({ wirkung: q => wirke(w, { ...q, fuer: l }) }), wer = l => (l.length < ziele(k).length ? ` (${l.map(rufname).join(', ')})` : ''); // ein Tipp löst es bei allen, denen etwas fehlt, und lässt die anderen, wie sie sind
   const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
   const statt = (was = 'essen') => { const l = jetztOffen(k, was).filter(o => o !== raum && o !== ort); return l.length ? { text: was === 'essen' ? 'Wo gibt es jetzt etwas?' : 'Wo gibt es jetzt etwas zu trinken?', wohin: l.slice(0, 4) } : null; };
   if (z.art === 'zu') {
@@ -98,22 +99,23 @@ export function auswege(ort, z, k) {
         if (offen('shop', k)) out.push(geh('shop', 'Eine kaufen: Laden in der Lobby'));
       }
     }
-    if (fragt(b, /"(ohne|zustand)":(\[[^\]]*)?"nass"/) && !gilt({ ohne: 'nass' }, k)) {
-      if (hat(s, 'handtuch')) out.push({ text: 'Abtrocknen', wirkung: { setze: { nass: 5 }, ...rein }, sagt: 'Einmal rubbeln, zweimal tropfen, fertig. Trocken genug.' });
-      else out.push({ text: 'Kurz abtropfen (15 Minuten)', wirkung: { setze: { nass: 30 }, warte: 15 } });
+    const nasse = fragt(b, /"(ohne|zustand)":(\[[^\]]*)?"nass"/) ? ziele(k).filter(p => als(s, p, () => gilt({ zustand: 'nass' }, k))) : [];
+    if (nasse.length) {
+      if (hat(s, 'handtuch')) out.push({ text: `Abtrocknen${wer(nasse)}`, wirkung: [nur({ setze: { nass: 5 } }, nasse), { wirkung: rein }], sagt: 'Einmal rubbeln, zweimal tropfen, fertig. Trocken genug.' });
+      else out.push({ text: `Kurz abtropfen (15 Minuten)${wer(nasse)}`, wirkung: [nur({ setze: { nass: 30 } }, nasse), { wirkung: { warte: 15 } }] });
     }
     if (fragt(b, /zimmerkarte/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: neue Zimmerkarte'));
     if (fragt(b, /"ziel":"@zimmer"/)) out.push(geh('@zimmer', 'Zu unserem Zimmer'));
     if (fragt(b, /"band":"gold"/)) out.push(geh('lobby-palace.rezeption', 'Zur Rezeption: nach dem goldenen Bändchen fragen'));
-    if (fragt(b, /desinfiziert/)) out.push({ text: 'Hände desinfizieren', wirkung: { zustand: { 'weltlauf-desinfiziert': 240 }, ...rein }, sagt: 'Es riecht nach Arztpraxis.' });
+    if (fragt(b, /desinfiziert/)) out.push({ text: 'Hände desinfizieren', wirkung: [nur({ zustand: { 'weltlauf-desinfiziert': 240 } }), { wirkung: rein }], sagt: 'Es riecht nach Arztpraxis.' });
     if (fragt(b, /zimmer-geduscht/)) out.push({ text: 'Wo ist die Dusche?', sagt: 'In der Umkleide, gleich nebenan. Handtuch nicht vergessen.' });
-    else if (fragt(b, /zimmer-schuhe/)) out.push({ text: 'Straßenkleidung ablegen', wirkung: { lege: ['beine', 'fuss', 'oben'] }, sagt: 'Alles in den Spind. So geht es.' });
+    else if (fragt(b, /zimmer-schuhe/)) out.push({ text: `Straßenkleidung ablegen${wer(wen)}`, wirkung: nur({ lege: ['beine', 'fuss', 'oben'] }).wirkung, sagt: 'Alles in den Spind. So geht es.' });
     if (fragt(b, /"hat":"handtuch"/)) out.push(geh('spa.empfang', 'Zum Empfang: Handtuch holen'));
-    if (fragt(b, /"(betrunken|voll)"/)) out.push({ text: 'Eine Stunde ausnüchtern', wirkung: { warte: 60, pegel: -18 } }, geh('@zimmer', 'Aufs Zimmer, hinlegen'));
+    if (fragt(b, /"(betrunken|voll)"/)) out.push({ text: `Eine Stunde ausnüchtern${wer(wen)}`, wirkung: [nur({ pegel: -18 }), { wirkung: { warte: 60 } }] }, geh('@zimmer', 'Aufs Zimmer, hinlegen'));
     if (fragt(b, /tisch-(la-dona|il-palazzo)/)) out.push({ text: 'Wer hat die Tische?', sagt: 'Maître Fausto, am Pult im Eingang. Oder morgens das Telefon im Zimmer.' });
     if (fragt(b, /ruf-verrufen/)) out.push({ text: 'Was hilft da?', sagt: 'Trinkgeld. Oder die Kaffeekasse im Personalraum. Am besten beides.' });
     if (fragt(b, /hausverbot/)) out.push({ text: 'Bis wann?', sagt: 'Bis morgen früh. Ein Kittel von der Wäscherei würde das abkürzen. Das habt ihr nicht von mir.' });
-    if (fragt(b, /gastro-knoblauch/)) out.push({ text: 'Zwei Stunden lüften', wirkung: { ende: 'gastro-knoblauch', warte: 120 } });
+    if (fragt(b, /gastro-knoblauch/)) out.push({ text: 'Zwei Stunden lüften', wirkung: [nur({ ende: 'gastro-knoblauch' }), { wirkung: { warte: 120 } }] });
     const E = ['weltlauf-feueralarm', 'weltlauf-stromausfall', 'weltlauf-poolsperrung', 'weltlauf-streik'].find(e => fragt(b, new RegExp(e)) && k.l.ereignisse.includes(e)), ende = E && ereignisseAm(k.l.tag).find(({ E: Q, z: q }) => Q.id === E && q.bis > k.l.min)?.z.bis;
     if (ende && ende - k.l.min <= 180) out.push({ text: `Abwarten (bis etwa ${hhmm(ende)})`, wirkung: { warte: { bis: hhmm(ende) } } });
     if (ende && E === 'weltlauf-feueralarm') out.push(geh('vorfahrt-palace', 'Zum Sammelplatz, da stehen alle'));

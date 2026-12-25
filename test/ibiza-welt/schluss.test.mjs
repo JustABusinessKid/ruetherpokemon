@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { HAUS, TRESEN_ZU, rest } from '../../js/ibiza/weltlauf/schluss.js';
 import { stelle } from '../../js/ibiza/uhr.js';
+import * as Rez from '../../js/ibiza/entdecken/rezeption.js';
 import { testWelt, ohneZufall, kleide } from './hilfe.mjs';
 
 ohneZufall();
@@ -35,6 +36,8 @@ test('Rufen: Wer für eine Option fehlt, steht blass da; ein Tipp holt ihn, und 
   assert.ok(P.welt.ich.ids.includes(1) && P.welt.trupps.every(t => !t.akt && !t.pose), 'sie steht auf, die Liege ist frei'); assert.ok(!P.welt.ich.orte?.has('pool-palace'));
   const allein = spiel('shop', 5.5, 6.5, '15:00', { team: ['christian', 'viktor'] }); allein.welt.tun({ rede: V.rede }, V);
   assert.ok(!allein.welt.blatt.wahl.some(o => o.ruf || /Ramona/.test(o.text)), 'wer nicht mit ist, bleibt unsichtbar');
+  const R = spiel('shop', 8, 9, '15:00', { n: 3 }); Rez.setze(R.welt.kontext(), 'ramona', 'dach-lobby'); R.sek(1); R.welt.waehleWer(0); R.welt.tun({ rede: V.rede }, V); assert.ok(!R.welt.blatt.wahl.some(o => o.ruf === 'ramona'), 'wer an der Rezeption sitzt, kommt nicht auf Zuruf');
+  assert.equal(R.welt.kontext().stehen().length, 2, 'und zählt beim Verstecken nicht mit');
 });
 
 test('Redner: Der Würfel hängt daran, wer redet; man liest vorher und nachher warum, und die Figur fragt nach ihm', () => {

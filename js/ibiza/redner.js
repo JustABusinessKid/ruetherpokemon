@@ -54,7 +54,7 @@ const wurf = (c, k, wer) => { // dieselbe Chance, wenn dieser eine redet: sein T
 };
 const bester = (c, k, l) => l.map(wer => ({ wer, p: wurf(c, k, wer) })).sort((a, b) => b.p - a.p)[0] || null;
 export const redner = (c, k) => (c?.kunst && k.team?.length ? bester(c, k, k.team) : null);
-const fehlende = k => (k.wo ? k.alle.filter(p => !k.team.includes(p)) : []); // k.wo gibt es nur mit Ansicht: welt.js kx
+const fehlende = k => (k.wo ? k.alle.filter(p => !k.team.includes(p) && k.wo(p)) : []); // k.wo gibt es nur mit Ansicht: welt.js kx
 const stoert = (c, k, wer) => aktivVon(k.s, wer).find(z => c.zustand?.[z] < 0);
 
 // Vor dem Wurf: wer redet, was er kann, was ihn stört, wie es steht
@@ -82,6 +82,7 @@ export function gruss(k) {
 // Höchstens eine blasse Zeile je Blatt: zuerst eine Option, die nur mit einem Abwesenden geht, sonst der, der hier deutlich besser reden würde
 const zeile = (wer, text, k, was = '') => { const w = k.wo(wer); return { text, aus: true, ruf: wer, icon: { gesicht: wer }, klein: w.kommt ? `${rufname(wer)} kommt schon.` : `${was}${rufname(wer)} ${w.text}, ${w.m} m. Antippen ruft.` }; };
 export function ruflinie(o, k, text) {
+  if (o.ohneRuf) return null; // dafür lohnt es nicht, jemanden zu holen
   const l = fehlende(k).filter(p => gilt(o.wenn, { ...k, team: [...k.team, p] })).sort((a, b) => k.wo(a).m - k.wo(b).m);
   return l.length ? zeile(l[0], text(), k) : null;
 }
