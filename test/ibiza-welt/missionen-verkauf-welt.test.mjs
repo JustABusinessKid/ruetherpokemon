@@ -36,7 +36,7 @@ test('Unlimited Credits startet zu den Ladenzeiten; danach gehört der Laden Ram
   assert.equal(T.welt.missionEnde('missionen-credits', { result: 'success' }).sats, 400);
   T.welt.takt(16); const vor = T.e.sats; T.welt.punkt('missionen-inhaberin'); T.welt.takt(16);
   assert.match(T.welt.blatt.text || T.welt.blatt.sagt || '', /Inhaberin/); T.welt.waehle(0); assert.equal(T.e.sats, vor + 120);
-  T.welt.zu(); T.welt.punkt('missionen-inhaberin'); T.welt.takt(16); assert.ok(T.welt.blatt.wahl[0].aus, 'Tageskasse nur einmal am Tag');
+  T.welt.zu(); T.welt.punkt('missionen-inhaberin'); T.welt.takt(16); assert.ok(T.welt.blatt.wahl.find(o => /Tageskasse/.test(o.text)).aus, 'Tageskasse nur einmal am Tag');
 });
 
 test('Gruppe verkauf: alle Bilder da, Texte ohne Emojis, Kennungen mit iw-', () => {

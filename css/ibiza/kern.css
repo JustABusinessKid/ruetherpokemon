@@ -157,7 +157,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-anruf { padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); }
 
 /* Wen man steuert: Gesichter unter den Zoom-Knöpfen, darunter „Alle“ */
-.iw-leute { position: absolute; right: 8px; top: 104px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.iw-leute { position: absolute; right: 8px; top: 104px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
 .iw-leute button { position: relative; width: 44px; height: 44px; min-height: 0; padding: 0; text-align: center; background: var(--paper-2); }
 .iw-leute button.an { background: var(--gold); }
 .iw-leute img { display: block; width: 34px; height: 34px; margin: 3px auto; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
@@ -168,6 +168,8 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute b.schl { left: auto; top: auto; right: -6px; bottom: -4px; line-height: 11px; color: var(--paper); background: #2B4A7A; } /* schläft (zimmer/schlaf.js) */
 .iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }
 .iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
+.iw-leute button:has(u) .iw-weit { left: 16px; } /* der Balken läuft zwischen den Zeichen, nicht darunter */
+.iw-leute button:has(.schl) .iw-weit { right: 15px; }
 .iw-leute .iw-alle { height: 34px; font-size: 12px; }
 /* Eigenleben: unten links das Ding, mit dem er gerade beschäftigt ist; zwei Balken = er bleibt, wo er ist */
 .iw-leute u { position: absolute; left: -7px; bottom: -4px; width: 20px; height: 20px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
@@ -176,6 +178,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute .iw-bleib { height: 38px; font-size: 11px; line-height: 13px; }
 /* Das Dringendste dieser Person: ein Zeichen oben rechts, nur wenn es stört (kleider.js drang) */
 .iw-not { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
+.iw-zust .iw-not, .iw-lage .iw-not { position: static; width: 15px; height: 15px; margin: 0 4px 0 -3px; border: 0; vertical-align: -3px; }
 /* Für wen? Gesichter unter dem Ding in der Tasche, Reiter im Befinden */
 .iw-mg { flex: none; display: inline-block; width: 30px; height: 30px; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
 .iw-posten em .iw-mg { width: 26px; height: 26px; margin-left: 2px; background: var(--gold); }
@@ -184,13 +187,19 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-posten .iw-wen button { flex: 1 1 52px; flex-direction: column; justify-content: center; gap: 2px; width: auto; min-width: 0; min-height: 52px; padding: 4px 2px; text-align: center; }
 .iw-posten .iw-wen button img { width: 34px; height: 34px; }
 .iw-wen small { font-size: 11px; }
+.iw-posten .iw-wen button span { flex: none; }
 .iw-reiter { display: flex; gap: 8px; margin-bottom: 10px; }
 .iw-reiter button { position: relative; flex: 0 1 60px; min-height: 48px; padding: 4px; text-align: center; }
 .iw-reiter .iw-mg { width: 36px; height: 36px; }
 .iw-traegt { margin: 8px 0; font-weight: 800; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .iw-leute b.ruf { animation: none; } }
 /* flache Bildschirme (Querformat): nebeneinander links der Zoom-Knöpfe, sonst lägen sie unter dem Blatt; mit den Test-Knöpfen darunter */
-@media (max-height: 480px) { .iw-leute { flex-direction: row; top: 8px; right: 62px; } .iw-leute .iw-alle { height: 44px; } }
+@media (max-height: 480px) { .iw-leute { flex-direction: row; gap: 11px; top: 8px; right: 62px; } .iw-leute .iw-alle { height: 44px; } }
 @media (min-height: 481px) { .iw-testan .iw-leute { top: 190px; } }
 /* Meldungen bleiben links davon: Auch während einer Durchsage erreicht man jeden */
 .q-screen.q-welt .q-msg { left: 8px; right: 62px; }
+@media (max-height: 640px) { .iw-blatt.iw-b-rede { max-height: 78%; } }
+@media (max-height: 480px) and (min-width: 560px) { .iw-b-rede .iw-wahl { display: grid; grid-template-columns: 1fr 1fr; } } /* sonst passt jede dritte Auswahl nicht aufs Blatt */
+@media (max-height: 480px) and (min-width: 640px) { .q-screen.q-welt .q-msg { left: 262px; } .q-screen.q-welt:has(.iw-b-zustaende, .iw-b-rede) .q-msg { top: 8px; bottom: auto; } } /* neben der Uhr und den Zuständen, nicht darauf */
+/* Aktivität: Die Knöpfe bleiben stehen, auch wenn der Text darüber nicht ganz passt (Querformat, Anruf) */
+.iw-b-akt .iw-fuss { position: sticky; bottom: -10px; margin: 2px -10px -10px; padding: 6px 10px 10px; background: var(--paper); }
