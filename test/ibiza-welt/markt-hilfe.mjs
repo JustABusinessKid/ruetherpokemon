@@ -7,7 +7,7 @@ import { ohneZufall, testWelt } from './hilfe.mjs';
 ohneZufall(...[...REG.pakete.keys()].filter(p => p !== 'markt')); // gewöhnliche Tage: kein Stromausfall, kein Alarm
 export function spiel({ karte = 'out', x = 45, y = 112, zeit = '09:00', ...o } = {}) {
   const T = testWelt({ sats: 1000, rng: () => 0.1, ...o });
-  T.v = T.view(karte, x + 0.5, y + 0.5); T.welt.stelle({ zeit }); T.welt.takt(16);
+  T.v = T.view(karte, x + 0.5, y + 0.5); T.welt.stelle({ zeit, tag: 'di' }); T.welt.takt(16);
   const zu = () => { if (T.welt.blatt) T.welt.zu(); };
   const S = { T, zu, get p() { return T.welt.stand.pakete.markt; }, get s() { return T.welt.stand; }, get min() { return T.welt.lage.min; }, get blatt() { return T.welt.blatt; }, get gesagt() { return T.e.gesagt.join('\n'); },
     k: () => T.welt.kontext(),
