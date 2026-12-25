@@ -95,6 +95,9 @@ export function installPaket(p) {
     const alt = REG.orte.get(id) || { id, zugang: [], wirkt: {}, tags: [], klang: [] };
     if (o.offen && alt.offen) fail(p, `Ort ${id}: Öffnungszeiten hat schon ${alt.offenVon}`);
     REG.orte.set(id, { ...alt, ...(o.offen && { offen: o.offen, zu: o.zu, offenVon: p.id }), zugang: [...alt.zugang, ...arr(o.zugang)], tags: [...new Set([...alt.tags, ...arr(o.tags)])],
+      // >>> ibiza:gegner  Warum: Ins Zimmer des anderen kommt man auf einem Umweg, obwohl die Zugangsregeln der Zimmertür (Paket zimmer) nein sagen. einlass: [Bedingung …] = wer eine erfüllt, kommt trotz zugang hinein (ziel in der Bedingung = der Ort)
+      einlass: [...(alt.einlass || []), ...arr(o.einlass)],
+      // <<<
       ...(o.dicht != null && { dicht: !!o.dicht }), ...(o.licht != null && { licht: +o.licht }), ...(o.frei != null && { frei: !!o.frei }),
       // >>> ibiza:weltlauf  Warum: Ereignis und Themenabend müssen die Grundkulisse eines Orts übertönen können, egal welches Paket früher eingehängt wurde: klang-Einträge mit vor: true stehen vorn (das Feld vor selbst bleibt nicht in den Daten)
       klang: [...arr(o.klang).filter(x => x.vor).map(({ vor, ...x }) => x), ...alt.klang, ...arr(o.klang).filter(x => !x.vor)],
@@ -149,6 +152,9 @@ export function mitAnhang(def) {
   if (!A.length) return def;
   const wahl = A.flatMap(x => x.wahl || []), dazu = e => wahl.filter(o => !o.statt || !(e.wahl || []).some(q => typeof q.text === 'string' && q.text.includes(o.statt)));
   const eigene = def.rede?.length ? def.rede : [{ sagt: def.text || '' }];
+  // >>> ibiza:gegner  Warum: Fehlt Hildegard die Handtasche, sitzt sie nicht, sie sucht. tag am Anhang = Planeinträge für eine fremde Figur; sie gehen vor, solange ihr wenn gilt
+  if (A.some(x => x.tag)) def = { ...def, tag: [...A.flatMap(x => x.tag || []), ...def.tag] };
+  // <<<
   return { ...def, nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...dazu(e).filter(o => o.vorn), ...(e.wahl || []), ...dazu(e).filter(o => !o.vorn)] })), ...A.flatMap(x => x.rede || [])] };
 }
 // rufworte: { personal: { name: 'Personal', stufen: [[30, 'Liebling des Hauses'], …, [-50, 'verrufen']] } } (absteigend) → Wort statt Zahl; ohne Worte die Zahl
@@ -595,6 +601,9 @@ export function zugang(id, k) {
   const alt = k.ziel;
   k.ziel = id; // Regeln dürfen nach dem Ort fragen, um den es geht (ziel: '@zimmer')
   try {
+    // >>> ibiza:gegner  Warum: siehe einlass in installPaket
+    if (regelnFuer(id).some(R => R.einlass?.some(b => gilt(b, k)))) return { ok: true };
+    // <<<
     for (const R of regelnFuer(id)) {
       if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
       for (const z of R.zugang) { // hinein geht es nur zusammen: Die Regel gilt für jeden (Hose, nass, Pegel), mit einer: true reicht einer (der im Kittel geht voran)
