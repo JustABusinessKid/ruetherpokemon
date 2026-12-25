@@ -19,7 +19,7 @@ const alleKleider = Object.fromEntries(Object.keys(P.dinge).map(id => [id, 1]));
 // Lagen, in denen gespielt wird: Zeit, Wetter, Team, Stand
 const LAGEN = [
   { zeit: '12:00' }, { zeit: '12:00', team: ['viktor'], x: { nimm: 1 } }, { zeit: '18:45', team: ['viktor', 'christian', 'hildegard'], s: { band: 'ohne', flags: { 'zimmer-viktor-nein': 2 } } },
-  { zeit: '10:00', s: { tasche: {} } }, { zeit: '15:30', team: ['ramona'], ereignis: 'weltlauf-reisebus' }, { zeit: '23:45' }, { zeit: '20:15', s: { band: 'gold', flags: { 'zimmer-goldkauf': true } } }, { zeit: '21:45', wetter: 'regen' }, { zeit: '09:00', wetter: 'nachflut', s: { tasche: { 'zimmer-post': 1 } } },
+  { zeit: '10:00', s: { tasche: {} } }, { zeit: '10:00', zust: ['zimmer-schlafmangel'] }, { zeit: '15:30', team: ['ramona'], ereignis: 'weltlauf-reisebus' }, { zeit: '23:45' }, { zeit: '20:15', s: { band: 'gold', flags: { 'zimmer-goldkauf': true } } }, { zeit: '21:45', wetter: 'regen' }, { zeit: '09:00', wetter: 'nachflut', s: { tasche: { 'zimmer-post': 1 } } },
   { zeit: '12:00', alles: true, s: { ruf: { personal: 20 }, flags: { 'zimmer-ordnung': 20, 'zimmer-tip': 200, 'zimmer-hupferl': 1, 'zimmer-dnd': true, 'zimmer-tuch-balkon': true, 'zimmer-frotte': 1, 'zimmer-rechnung': 900, 'zimmer-weckruf': '08:30', 'zimmer-late': true, 'zimmer-pfand': true, 'zimmer-safe-code': '1234', 'zimmer-safe': 700, 'zimmer-schrieb-kraemer': 1 } } },
   { zeit: '21:45', alles: true, team: ['christian'], s: { ruf: { personal: 13 }, flags: { 'zimmer-ordnung': 90, 'zimmer-rechnung': 4000 }, zaehler: { erwischt: 3 } } },
   { zeit: '12:00', s: { werte: { pegel: 70, sonne: 80 }, ruf: { personal: -10 }, flags: { 'zimmer-safe-code': '2019', 'zimmer-safe-zu': 1 } } }, { zeit: '12:00', s: { werte: { pegel: 90 }, flags: { 'zimmer-safe-code': '2019' } } },
@@ -28,6 +28,8 @@ const LAGEN = [
   { zeit: '12:00', zust: ['zimmer-geduscht', 'zimmer-querulant'], team: ['viktor'], s: { zaehler: { 'zimmer-viktor-dusche': 1 }, merk: { 'familie-stefan': { n: 2 }, 'familie-moshe': { n: 1 } }, flags: { 'zimmer-upgrade': 1 }, band: 'gold', heute: { n: { 'akt-zimmer-schlange': 1 } } } },
   { zeit: '12:00', alles: true, kauf: true, raum: 'out' }, { zeit: '12:00', an: true, alles: true, s: { flags: { 'zimmer-safe-code': '0070' } } }, { zeit: '12:00', ereignis: 'weltlauf-stromausfall', s: { flags: { 'zimmer-safe-code': '3102' } } },
   { zeit: '12:00', putz: true, leer: true, raum: 'out', s: { flags: { 'zimmer-ordnung': 20 }, tasche: { 'zimmer-gutschein': 1 } } }, { zeit: '12:00', raum: 'out', s: { werte: { pegel: 70 } } },
+  // Folgen der Kleidung hängen am Träger: jeder Rüther einmal in Kittel, Bademantel und Hut (nur die Quellen, die das angeht)
+  ...['christian', 'hildegard', 'viktor', 'ramona', 'micha'].flatMap(p => [['zimmer-kittel', /kittel|schrank/], ['zimmer-bademantel', /bademantel/], ['zimmer-strohhut', /hut-handel/]].map(([traegt, nur]) => ({ zeit: '12:00', team: [p], raum: 'out', traegt, nur }))), { zeit: '12:00', team: ['micha', 'ramona'], nur: /schrank|spind/ },
   { zeit: '19:45', laerm: true, s: { flags: { 'zimmer-safe-code': '0815' }, alben: { 'zimmer-tiere': {} } } },
 ];
 function kontext(X, rng = () => 0.5, zimmer = true, f = null) {
@@ -42,6 +44,7 @@ function kontext(X, rng = () => 0.5, zimmer = true, f = null) {
   if (X.neu) s.flags['zimmer-karte-neu'] = stempel(k, X.neu);
   if (X.kauf) for (const id of Object.keys(P.dinge)) s.flags[`zimmer-kauf-${id.slice(7)}`] = l.tag + 1;
   if (X.an) for (const id of Object.keys(P.dinge)) K.trage(s, id);
+  if (X.traegt) { K.gib(s, X.traegt); K.als(s, X.team[0], () => K.trage(s, X.traegt)); }
   if (X.putz) s.einmal['zimmer-putz'] = l.tag;
   if (X.laerm) s.flags['zimmer-laerm'] = l.tag;
   if (X.termin) Object.assign(s.flags, { 'zimmer-termin-was': X.termin[0], 'zimmer-termin-um': X.termin[1], 'zimmer-termin-tag': l.tag });
@@ -55,7 +58,7 @@ test('Jedes Gespräch des Pakets: jeder Eintrag und jede Option ist erreichbar, 
   const gesehen = new Set(), soll = new Map();
   const tuts = [undefined, ...new Set(P.figuren.flatMap(f => f.tag.map(e => e.tut)).filter(Boolean))];
   for (const q of quellen) q.rede.forEach((e, ei) => { soll.set(e, `${q.basis || q.id} Eintrag ${e.id ?? ei}`); (e.wahl || []).forEach(o => soll.set(o, `${q.basis || q.id} Eintrag ${e.id ?? ei}: ${o.text}`)); });
-  for (const X0 of LAGEN) for (const q of quellen) for (const tut of P.figuren.some(f => f.id === q.id) ? tuts : [undefined]) {
+  for (const X0 of LAGEN) for (const q of quellen.filter(q => !X0.nur || X0.nur.test(q.id))) for (const tut of P.figuren.some(f => f.id === q.id) ? tuts : [undefined]) {
     const X = { ...X0, tut }, wo = q.id;
     for (const rng of [() => 0, () => 0.999]) for (const start of [null, ...q.rede.filter(e => e.nur).map(e => e.id)]) {
       let k = kontext(X, rng), n = K.rede(q, k, start);

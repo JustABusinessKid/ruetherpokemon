@@ -11,8 +11,8 @@ export default {
     // plus: Faktor auf Zuwachs (voller Magen bremst den Pegel, leerer treibt ihn) · morgen: Wert nach der Nacht · mitte/zug: pendelt zurück
     satt: { leib: true, name: 'Satt', start: 55, h: -7, morgen: 30 },
     pegel: { leib: true, name: 'Pegel', start: 0, h: -10, morgen: 0, plus: [{ wenn: { wert: { satt: 60 } }, mal: 0.7 }, { wenn: { wert: { satt: { bis: 25 } } }, mal: 1.4 }] },
-    sonne: { leib: true, name: 'Sonne', start: 10, h: -2, morgen: v => v * 0.6 },
-    erholung: { name: 'Erholung', start: 45, h: -1, morgen: (v, s) => v + 40 - (s.werte.kater || 0) * 0.4 },
+    sonne: { leib: true, name: 'Sonne', start: 10, h: -2, morgen: v => v * 0.6, plus: [{ wenn: { wert: { 'strand-braun': [15, 44.99] } }, mal: 0.9 }, { wenn: { wert: { 'strand-braun': 45 } }, mal: 0.75 }] },
+    erholung: { name: 'Erholung', start: 45, h: -1, morgen: (v, s) => v + (s.pakete.zimmer?.nacht?.ruhe ?? 40) - (s.werte.kater || 0) * 0.4 },
     laune: { name: 'Laune', start: 60, mitte: 55, zug: 2, morgen: v => 55 + (v - 55) * 0.4 },
     nass: { leib: true, name: 'Nass', start: 0, h: -45, morgen: 0 },
     kater: { leib: true, name: 'Kater', start: 0, h: -8 },
@@ -27,7 +27,6 @@ export default {
       sprueche: { alle: ['Die Karte schwankt. Nicht ich.'], christian: ['Plus 70 Prozent. Mindestens.'], hildegard: ['Jetzt ist aber gut.'] } },
     voll: { name: 'Voll', art: 'schlecht', wenn: { wert: { pegel: 85 } }, wirkt: { laune: -4, erholung: -6 }, sicht: { schwank: 1, unscharf: 1.4, saett: 1.4, farbton: 12 }, klang: { dumpf: 0.5 },
       tipp: 1.6, tempo: 0.7, fund: 0.4, warte: 1.5, tagebuch: 'Filmriss in Sichtweite.', sprueche: { alle: ['Wer hat den Boden schräg gebaut?'] } },
-    gebraeunt: { name: 'Gebräunt', art: 'gut', wenn: { wert: { sonne: [45, 74.99] } }, wirkt: { laune: 2 }, sicht: { rot: 0.25 } },
     sonnenbrand: { name: 'Sonnenbrand', art: 'schlecht', wenn: { wert: { sonne: 75 } }, wirkt: { laune: -5, erholung: -4 }, sicht: { rot: 1 }, tagebuch: 'Sonnenbrand. Farbton: englisch.',
       sprueche: { alle: ['Ich bin nicht rot. Das ist Urlaub.'], hildegard: ['Hab ich nicht gesagt: eincremen!'] } },
     erholt: { name: 'Erholt', art: 'gut', wenn: { wert: { erholung: 75 } }, wirkt: { laune: 3 }, warte: 0.8, fund: 1.2, sprueche: { alle: ['So könnte es bleiben.'] } },
@@ -40,8 +39,9 @@ export default {
       sprueche: { alle: ['Nie wieder. Bis heute Abend.'], christian: ['Der Kurs von gestern Abend war besser.'] } },
   },
   umwelt: [
-    { wenn: { draussen: true, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { sonne: 9, nass: -60 } },
-    { wenn: { draussen: true, wetter: 'schoen', zeit: ['12:00', '16:00'] }, wirkt: { sonne: 6 } },
+    { wenn: { draussen: true, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { nass: -60 } },
+    { wenn: { draussen: true, schatten: false, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { sonne: 9 } },
+    { wenn: { draussen: true, schatten: false, wetter: 'schoen', zeit: ['12:00', '16:00'] }, wirkt: { sonne: 6 } },
     { wenn: { draussen: true, wetter: 'regen' }, wirkt: { nass: 300 } },
     { wenn: { draussen: true, wetter: 'flut' }, wirkt: { nass: 200, laune: -3 } },
   ],
@@ -50,7 +50,7 @@ export default {
   ],
   dinge: {
     dosenbier: { name: 'Dosenbier', text: 'Lauwarm. Unter Engländern eine Währung.', stapel: 12, zeichen: 'dose', benutzen: { wirkung: { pegel: 14, laune: 4, zaehle: 'dosenbier', dauert: 10 }, sagt: 'Zisch.' } },
-    handtuch: { name: 'Handtuch', text: 'Reserviert alles, worauf es liegt.', stapel: 3, zeichen: 'tuch' },
+    handtuch: { name: 'Handtuch', text: 'Reserviert alles, worauf es liegt. Trocknet auch ab.', stapel: 3, zeichen: 'tuch', benutzen: { bleibt: true, wenn: { wert: { nass: 10 } }, sperre: 'Trocken. Trockener wird es nicht.', wirkung: { nass: -100, dauert: 2 }, sagt: 'Einmal rubbeln, fertig. Das Handtuch ist jetzt nass.' } },
     zimmerkarte: { name: 'Zimmerkarte', text: 'Öffnet das eigene Zimmer. Geht gern verloren.', stapel: 1, zeichen: 'karte' },
   },
 };

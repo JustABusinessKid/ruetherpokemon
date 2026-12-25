@@ -1,13 +1,13 @@
 // Ibiza-Welt, Paket „zimmer“, Punkt 9: Zentropia (Spa) und Fitnessraum. Erholung mit Reihenfolge: duschen, schwitzen, abkühlen, ruhen.
 // Wer es falsch macht, merkt es (Kreislauf, kalt ohne Grund, klebt an der Liege). Der Saunameister setzt die Regeln durch. Viktor kommt
 // nicht in die Sauna, bevor er geduscht hat: zimmer-geduscht (feste Kennung) gilt mit Viktor im Team nur, wenn auch er unter der Dusche war.
-import { hhmm, minuten, lege, trage, wirke, jeder } from '../kern.js';
-import { P, m, zahl, setze, sag, garnitur, merkeAn, ding } from './gemein.js';
+import { hhmm, minuten, lege, trage, wirke, jeder, ziele } from '../kern.js';
+import { P, m, zahl, setze, sag, garnitur, merkeAn, ding, nurEiner } from './gemein.js';
 
 const AUFGUSS = ['11:00', '15:00', '18:30'], KURS = ['09:00', '17:30'];
 const aufgussText = k => { const n = AUFGUSS.find(z => minuten(z) > k.l.min); return k.l.ereignisse.includes('zimmer-aufguss') ? 'Jetzt. Die Tür ist gleich zu.' : n ? `Der nächste Aufguss ist um ${n}. Eukalyptus. Pünktlich sein, die Tür bleibt zu.` : 'Für heute ist aufgegossen. Morgen um elf, um drei und um halb sieben.'; };
 const S = e => ({ sammle: { 'zimmer-spa': `zimmer-s-${e}` } });
-const WASCH = ['zimmer-eingecremt', 'zimmer-oel']; // Wasser wäscht die Creme ab
+const WASCH = ['strand-eingecremt', 'zimmer-oel']; // Wasser wäscht die Creme ab
 
 // ---------- Duschen (Umkleide, Garten, eigenes Zimmer): mit Viktor ein Drama ----------
 const rein = text => ({ sagt: text, wirkung: { zaehle: 'zimmer-viktor-dusche', flagWeg: 'zimmer-viktor-nein', ruf: { familie: 1 }, tagebuch: 'Viktor hat geduscht. Datum merken.' }, tun: { aktivitaet: 'zimmer-duschen' } });
@@ -85,6 +85,9 @@ function zurueck(k) {
   merkeAn(k);
   k.zt = an.length ? `Wieder an: ${[...new Set(an)].join(', ')}. Der Spind ist leer.` : 'Der Spind ist leer.';
 }
+
+const SPIND = [{ text: 'Für das Spa umziehen', wirkung: umziehen, sagt: k => k.zt }, { text: 'Straßensachen wieder anziehen', wenn: k => ziele(k).some(p => P(k).spind[p]) || !!P(k).spind['*'], dauert: 5, wirkung: zurueck, sagt: k => k.zt }];
+const EINER = nurEiner(SPIND, 'zieht den Vorhang zu.');
 
 // ---------- Figuren ----------
 const aufgussPlan = AUFGUSS.flatMap(z => [{ von: z, ort: 'spa.sauna', wenn: { ereignis: 'zimmer-aufguss' }, tut: 'macht den Aufguss', als: { hand: 'eimer', bewegt: 'winkt' } }, { von: z, ort: 'spa.ostflur', tut: 'passt auf' }]);
@@ -259,8 +262,7 @@ export const umwelt = [{ wenn: { ort: 'spa.sauna', zustand: 'zimmer-aufgeheizt' 
 const start = (id, ort, platz, name, zeichen, akt, x = {}) => ({ id, ort, platz, name, zeichen, tun: { aktivitaet: akt }, ...x });
 const wasser = { wirkung: [{ wenn: { einmal: 'zimmer-wasser' }, wirkung: { kater: -6, einmal: 'zimmer-wasser' } }, { wirkung: { ende: 'zimmer-kreislauf', laune: 1 } }], sagt: 'Ein Becher Wasser. Der Kreislauf bedankt sich.' };
 export const punkte = [
-  { id: 'zimmer-p-spind', ort: 'spa.umkleide', platz: 'spind', jede: true, name: 'Spind', zeichen: 'tuer', klein: true, ohneMerk: true, rede: [{ sagt: 'Ein Spind. Die Nummer merkt man sich bis zur Tür.', wahl: [
-    { text: 'Für das Spa umziehen', wirkung: umziehen, sagt: k => k.zt }, { text: 'Straßensachen wieder anziehen', wenn: k => Object.keys(P(k).spind).length > 0, dauert: 5, wirkung: zurueck, sagt: k => k.zt }, { text: 'Nur schauen' }] }] },
+  { id: 'zimmer-p-spind', ort: 'spa.umkleide', platz: 'spind', jede: true, name: 'Spind', zeichen: 'tuer', klein: true, ohneMerk: true, rede: [{ sagt: 'Ein Spind. Die Nummer merkt man sich bis zur Tür.', wahl: [...SPIND, EINER[0], { text: 'Nur schauen' }] }, ...EINER.slice(1)] },
   { id: 'zimmer-p-dusche', ort: 'spa.umkleide', platz: 'dusche', jede: true, name: 'Dusche', zeichen: 'tropfen', ohneMerk: true, rede: DUSCH_REDE },
   { id: 'zimmer-p-gartendusche', ort: 'zentropia-garten', platz: 'dusche', jede: true, name: 'Gartendusche', zeichen: 'tropfen', klein: true, ohneMerk: true, rede: DUSCH_REDE },
   { id: 'zimmer-p-sauna', ort: 'spa.sauna', at: [29, 11], name: 'Saunabank', zeichen: 'stern', tun: { aktivitaet: 'zimmer-sauna' } }, // oben auf der Bank sitzen schon drei, davor ist Platz

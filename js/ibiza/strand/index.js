@@ -6,5 +6,7 @@ import kongress from './kongress.js';
 import strand from './strand.js';
 import wasser from './wasser.js';
 import strandleben from './strandleben.js';
+import haut, { clean } from './haut.js';
 
-export default fuege('strand', theater, shows, kongress, strand, wasser, strandleben);
+// frueher: Vor der Haut gab es drei Cremes, jedes Paket hatte seine
+export default { clean, frueher: { 'liegen-eingecremt': 'strand-eingecremt', 'gaeste-eingecremt': 'strand-eingecremt', 'zimmer-eingecremt': 'strand-eingecremt' }, ...fuege('strand', theater, shows, kongress, strand, wasser, strandleben, haut) };
