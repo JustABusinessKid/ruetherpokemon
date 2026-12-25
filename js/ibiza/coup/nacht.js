@@ -18,6 +18,7 @@ const fluchtweg = k => k.s.flags[WEG] || { viktor: 'hof', moshe: 'waesche' }[bes
 const LAUT = n => (n >= 45 ? 'gleich kommt einer' : n >= 25 ? 'man hört euch im Treppenhaus' : 'noch hält es jeder für die Klimaanlage');
 export function laut(k, n) {
   const N = nachtVon(k); if (!N) return;
+  if (n > 0 && gilt({ ereignis: 'nachts-party' }, k)) n = Math.ceil(n / 2); // im Personalraum läuft Musik
   N.laerm = Math.max(0, Math.min(100, N.laerm + n));
   if (n > 0 && N.laerm < 60) text(k, `Lärm: ${LAUT(N.laerm)}.`);
   if (N.laerm >= 60) alarm(k, 'Halt! Wer ist da oben?');

@@ -9,7 +9,7 @@ const nass = { art: 'spritzt', gruppe: true, n: 24, r: 2.6 }, beben = { art: 'be
 const buero = { zeichne: { form: 'schild', farbe: '#E0634C', gross: 2.5 } }, rad = { zeichne: { form: 'ring', farbe: '#E0634C', gross: 2.5 } };
 
 export const HEBEL = [
-  { id: 'chaos-sicherung', stelle: { karte: 'personal', at: [12, 11], bild: 'ibiza-welt/weltlauf/sicherung', wenn: { nicht: { ereignis: 'weltlauf-stromausfall' } } }, name: 'Sicherungskasten',
+  { id: 'chaos-sicherung', stelle: { karte: 'personal', at: [12, 11], bild: 'ibiza-welt/weltlauf/sicherung', wenn: { nicht: { eins: [{ ereignis: 'weltlauf-stromausfall' }, k => k.s.flags['coup-schritt'] === 3] } } /* in der Nacht des Coups hat er dort einen eigenen Schalter */ }, name: 'Sicherungskasten',
     zu: k => heute(k, 'weltlauf-hebel'), zuText: 'Manolo hat ein Vorhängeschloss davorgehängt. Der Kasten war heute schon einmal dran. Morgen hängt es wieder an seinem Fahrrad.',
     sagt: 'Der Sicherungskasten des ganzen Hauses. Ein Hauptschalter, so groß wie eine Banane. Darunter ein Zettel: „NEIN.“',
     wahl: [{ text: 'Hauptschalter umlegen', ev: 'weltlauf-stromausfall', min: 150, was: 'Hauptschalter umgelegt', schwere: 25, r: 9, sagt: 'Klack. Das Haus atmet aus. Licht, Musik, Kühlung: weg. In zehn Minuten merkt es die Küche.', wirkung: { ton: TON.klack } }] }, // gerichtet wird an den drei Hebeln (weltlauf-sicherung)

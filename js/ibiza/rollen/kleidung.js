@@ -50,8 +50,8 @@ function buch() {
   const kapitel = ALLE.map(r => ({ text: k => `${ROLLEN[r].name}${hat(k.s, ding(r)) ? '' : ' (Kleidung fehlt)'}`, weiter: `k-${r}` }));
   return [{ id: 'inhalt', sagt: k => { const S = P(k), n = ALLE.filter(r => S.best[r]).length; return `Fünf Rollen, ${n} gespielt. Kleidung anziehen, hingehen, gefragt werden, gut antworten. ${S.schicht ? `Dienstplan: ${schichtText(k)}` : `Mitarbeiter des Monats wird, wer ${MONAT.min} Minuten durchhält, viermal gut antwortet und bei ${MONAT.g} oder mehr steht.`}`; }, wahl: [...kapitel, { text: 'Zumachen' }] },
     ...ALLE.map(r => ({ id: `k-${r}`, nur: true, sagt: k => `${ROLLEN[r].name}. ${note(k, r)} ${ROLLEN[r].dazu} Reihenfolge: ${passt(r).join(', ')}. Gefragt wird man ${ROLLEN[r].arbeit}. Offen steht dann auch der passende Personalbereich.`, wahl: [
-      ...QUELLEN[r].map(([ort, name, wie]) => ({ text: `${name}`, wenn: fehlt(r), sagt: `${wie} Der Weg ist jetzt eingezeichnet.`, weiter: `k-${r}`, wirkung: { flag: { 'ziel-ort': ort }, kennt: [ort] } })),
-      { text: k => `Zum Arbeitsplatz: ${ORTSNAME[ROLLEN[r].wo]}`, wenn: k => !fehlt(r)(k), sagt: 'Der Weg ist eingezeichnet.', wirkung: { flag: { 'ziel-ort': ROLLEN[r].wo }, kennt: [ROLLEN[r].wo] } }, zurueck] }))];
+      ...QUELLEN[r].map(([ort, name, wie]) => ({ text: `${name}`, wenn: fehlt(r), sagt: `${wie} Der Weg ist jetzt eingezeichnet.`, wirkung: { flag: { 'ziel-ort': ort }, kennt: [ort] } })),
+      { text: k => `Zum Arbeitsplatz: ${ORTSNAME[ROLLEN[r].wo]}`, wenn: k => !fehlt(r)(k), sagt: 'Der Weg ist eingezeichnet.', wirkung: { flag: { 'ziel-ort': ROLLEN[r].wo }, kennt: [ROLLEN[r].wo] } }, zurueck, { text: 'Zumachen' }] }))];
 }
 export const dinge = {
   ...Object.fromEntries(ALLE.map(r => { const [name, platz, text] = TEXT[r]; return [ding(r), { name, text, platz, tags: [tag(r)], bild: B(`i-${r === 'inspektor' ? 'klemmbrett' : r}`), zeichne: r === 'inspektor' ? { form: 'klemmbrett' } : { bild: B(`k-${r}`) } }]; })),

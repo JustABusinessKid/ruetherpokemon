@@ -66,8 +66,8 @@ export function luecke(k) {
 export function dienstText(k) {
   const zeilen = []; let alt = '';
   for (let m = 1320; m < TAG1; m += 30) { const da = personalUm(k, m), s = da.map(([n, o]) => `${n} (${o})`).join(', '), key = da.map(([n]) => n).join(); if (key !== alt) { zeilen.push(`${hhmm(m)} ${s || 'niemand'}`); alt = key; } }
-  const l = luecke(k);
-  return `Nachtschicht im Personalbereich: ${zeilen.slice(0, 5).join(' · ')}. ${l ? `Leer ist es von ${hhmm(l[0])} bis ${hhmm(l[1] >= TAG1 ? 300 : l[1])}.` : 'Ganz leer ist es nie. Kittel an und schnell sein.'}`;
+  const l = luecke(k), feier = REG.ereignisse.get('nachts-party');
+  return `Nachtschicht im Personalbereich: ${zeilen.slice(0, 5).join(' · ')}. ${l ? `Leer ist es von ${hhmm(l[0])} bis ${hhmm(l[1] >= TAG1 ? 300 : l[1])}.` : 'Ganz leer ist es nie. Kittel an und schnell sein.'}${feier && gilt({ tag: feier.tage }, k) ? ` Ab ${feier.um} feiert das Personal hinten im Personalraum. Bei der Musik hört keiner, wenn vorne etwas umfällt.` : ''}`;
 }
 
 // kennt einen schon (Merker der Figur, um die es geht), oder eben nicht
