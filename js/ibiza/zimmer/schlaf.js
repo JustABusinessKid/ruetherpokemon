@@ -63,6 +63,9 @@ const MORGEN = { name: 'Durchgemacht', ohneMerk: true, rede: [{ sagt: 'Halb sech
 export function minute(k) {
   const l = k.l, w = WACH.get(k.s), ab = w?.tag === l.tag && l.min >= w.min && l.min - w.min < 6 ? w.ab : l.min;
   WACH.set(k.s, { tag: l.tag, ab, min: l.min, ms: l.ms });
+  // Geschlafen wird in einer Aktivität. Gibt es die nicht mehr (neu geladen, auf einer anderen Karte), ist er wach: Es wäre keiner da, den man wecken könnte
+  const traege = k.gerade?.().flatMap(T => T.akt?.nick?.wer || []), auf = traege ? (k.alle || k.team).filter(id => schlaeft(k, id) && !traege.includes(id)) : [];
+  if (auf.length) beende({ ...k, fuer: auf }, NICK);
   if (l.min < 1425 || l.min - ab < LANG - 45 || imZimmer(k) || k.s.einmal['zimmer-spaet'] === l.tag) return;
   k.s.einmal['zimmer-spaet'] = l.tag;
   sag(k, 'Um halb eins ist die Nacht um. Schlafen geht im Bett, im Sand oder in der Halle. Sonst wird durchgemacht.');
