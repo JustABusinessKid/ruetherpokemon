@@ -115,7 +115,7 @@ const hole = k => { const p = P(k); let rest = 0; for (const [id, n] of Object.e
 const kisteAt = [49, 124];
 const punkte = [
   { id: 'markt-kiste', at: kisteAt, name: 'Michas Kiste', bild: 'ibiza-welt/markt/kiste', rede: [...ankauf(true),
-    { id: 'markt-kiste-auf', sagt: k => `${michaDabei(k) ? 'Micha steht vor seiner eigenen Kiste und nickt ihr zu. Er zahlt wie immer. ' : `Im Deckel klebt ein altes Handy, das zahlt sofort. ${stufe(k) >= 2 ? 'Für Stammkunden der volle Preis.' : 'Drei Viertel vom Preis, den Micha selbst gibt.'} `}${wo(k)} ${stueck(P(k).kiste) ? `Darin versteckt: ${stueck(P(k).kiste)} Stück von dir.` : ''}`, wahl: [
+    { id: 'markt-kiste-auf', sagt: k => `${michaDabei(k) ? 'Micha steht vor seiner eigenen Kiste und nickt ihr zu. Er zahlt wie immer. ' : `Im Deckel klebt ein altes Handy, das zahlt sofort. ${stufe(k) >= 2 ? 'Für Stammkunden der volle Preis.' : 'Drei Viertel vom Preis, den Micha selbst gibt.'} ${wo(k)} `}${stueck(P(k).kiste) ? `Darin versteckt: ${stueck(P(k).kiste)} Stück von dir.` : ''}`, wahl: [
       { text: 'Etwas verkaufen', wenn: k => waren(k).length > 0, zeige: 'immer', sperre: 'Du hast nichts, was Micha kaufen würde. Im Hotel steht genug herum.', weiter: 'markt-ankauf' },
       { text: 'Heiße Ware verstecken', wenn: k => heissWare(k).length > 0, sagt: 'Deckel zu, Zweige drüber. Bei einer Kontrolle sind die Taschen leer.', wirkung: k => { verstecke(k); wirke({ zaehle: 'markt-versteckt' }, k); } },
       { text: 'Ware herausholen', wenn: k => stueck(P(k).kiste) > 0, sagt: 'Alles noch da. Ein Gecko auch.', wirkung: hole },

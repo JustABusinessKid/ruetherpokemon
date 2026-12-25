@@ -11,6 +11,7 @@ nur im eigenen Teil des Spielstands (`s.pakete.markt`). Kein Eingriff in geteilt
 | `verleih.js` | Tafel, zehn Kunden, Wünsche, Beschwerden, Poolboy, Kasse |
 | `gold.js` | vier Fundorte, Basteltisch, Güte, Umlauf, goldener Pool, Bandkontrolle |
 | `dave.js` | Dave, vier Zustände am Stand, Rabattaktion, Verpfeifen in beide Richtungen |
+| `js/ibiza/bild/goldpool.js` | Bildschicht: goldene Wasserfläche während `markt-goldpool` (Bild aus `art/ibiza-welt/markt/goldpool.py`) |
 | `razzia.js`, `buch.js`, `index.js` | Kontrolle mit Vorwarnung · Kassenbuch mit nächstem Schritt · Zusammenbau |
 | `art/ibiza-welt/markt/alles.py` | zeichnet alle 38 PNGs (`python -B art/ibiza-welt/markt/alles.py`) |
 | `test/ibiza-welt/markt-handel.test.mjs`, `markt-verleih.test.mjs` | Tests, Bauhilfe `markt-hilfe.mjs` |

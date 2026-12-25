@@ -12,7 +12,8 @@ import sport from './sport.js';
 import fassaden from './fassaden.js';
 import luft from './luft.js';
 import leine from './leine.js';
+import goldpool from './goldpool.js';
 
-export const SCHICHTEN = [garten, strasse, sport, schirme, fassaden, luft, leine];
+export const SCHICHTEN = [goldpool, garten, strasse, sport, schirme, fassaden, luft, leine];
 export function schichten(was, karte, g, c) { for (const x of SCHICHTEN) if (x[was] && (!x.karten || x.karten.includes(karte))) x[was](g, c); }
 export const schichtLicht = (karte, c) => SCHICHTEN.flatMap(x => (x.licht && (!x.karten || x.karten.includes(karte)) ? x.licht(c) || [] : []));

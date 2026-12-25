@@ -51,7 +51,6 @@ const punkte = [
     { text: 'Das falsche Bändchen abnehmen', wenn: k => O(k).an > 0, sagt: 'Schnipp. Darunter ist ein weißer Streifen.', wirkung: legeAb },
     { text: 'Später' }] }] },
   { id: 'markt-goldwasser', at: [53, 97], name: 'Goldenes Wasser', bild: 'ibiza-welt/markt/goldwasser', ohneMerk: true, wenn: { ereignis: GOLDPOOL }, rede: [{ sagt: 'Der Pool ist golden. Es schwimmen kleine Papierwappen darin. Ein Kind verkauft Eintritt. Die Leitung lässt ihn filtern und schaut allen auf die Handgelenke.' }] },
-  ...[[44, 104], [47, 100], [50, 98], [50, 104], [46, 102], [53, 99], [56, 100], [58, 98], [55, 102], [48, 106], [52, 109], [49, 101]].map((at, i) => ({ id: `markt-gold-${i}`, at, name: 'Gold', bild: 'ibiza-welt/markt/goldwasser', passiv: true, wenn: { ereignis: GOLDPOOL } })),
 ];
 const goldpool = k => { if (!k.l.ereignisse.includes(GOLDPOOL)) wirke({ loese: { [GOLDPOOL]: 90 } }, k); };
 export function minute(k) {
