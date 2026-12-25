@@ -1336,7 +1336,7 @@ export function createWelt(env0) {
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; Z.l.forEach((q, i) => g.fillText?.(q, Z.w / 2, 8.5 + i * 13));
     g.restore();
   }
-  function maleFx(g, e, TILE, t) {
+  function maleFx(g, e, TILE, t, boxen) {
     const k = (echt - e.t0) / e.ms, x0 = e.x * TILE, y0 = e.y * TILE, aus = k > 0.85 ? (1 - k) / 0.15 : 1;
     if (e.art === 'fliegt') for (let i = 0; i < e.n; i++) {
       const a = K.rnd(e.seed, i) * 6.283, d = (0.6 + K.rnd(e.seed, i, 1) * (e.r - 0.6)) * TILE, f = Math.min(1, k / (0.45 + K.rnd(e.seed, i, 2) * 0.25)), h = Math.sin(Math.PI * f) * (24 + K.rnd(e.seed, i, 3) * 26);
@@ -1350,7 +1350,7 @@ export function createWelt(env0) {
       g.globalAlpha = (1 - kk) * aus;
       if (Z) { g.fillStyle = e.farbe || Z[0]; for (let j = 1; j < Z.length; j++) g.fillRect(Math.round(x + Z[j][0] * 2), Math.round(y + Z[j][1] * 2), Z[j][2] * 2, Z[j][3] * 2); } else F.maleDing(g, e.was, e.farbe, x, y, 1.5);
       g.globalAlpha = 1;
-    } else if (e.art === 'ruft' && e.text) maleBlase(g, x0, y0 - 30 - Math.min(1, k * 6) * 6, e.text);
+    } else if (e.art === 'ruft' && e.text) maleBlase(g, x0, y0 - 30 - Math.min(1, k * 6) * 6, e.text, boxen);
   }
   const hopst = p => fx.some(e => e.art === 'jubelt' && e.karte === karteId && Math.hypot(e.x - p.x, e.y - p.y) <= e.r);
   const DURCH = 7;
@@ -1466,8 +1466,8 @@ export function createWelt(env0) {
       if (erstes?.p.name) v.label(erstes.sx * TILE, erstes.sy * TILE - 26, erstes.p.name, PAPER, 12);
       for (const T of trupps) for (const [, st] of von(T, 'wach')) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       if (anliegen) { const o = gezeigt.find(q => q.fig === anliegen.fig); if (o) zeichen(g, 'frage', (o.p.x + 0.9) * TILE, o.p.y * TILE + 4, t, false); }
-      for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
       const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
+      for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t, boxen);
       for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig) || (b.fig.art && { fig: { def: {} }, p: { x: b.fig.x / TILE, y: (b.fig.y + (karteId === 'out' ? 12 : 0)) / TILE } }); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, boxen); }
     }
   }
