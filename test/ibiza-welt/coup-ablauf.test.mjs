@@ -81,7 +81,8 @@ test('Der Schichtplan rechnet aus den Tagesplänen, wann der Gang leer ist', () 
   const T = bereit({ zeit: '20:00' }), k = T.welt.kontext(), l = luecke(k);
   assert.deepEqual(l, [1470, 1560], 'ab 02:00 kommt der Bäcker (Paket nachts)'); assert.match(dienstText(k), /22:00 .*Ortega \(Personalgang\)/); assert.match(dienstText(k), /Leer ist es von 00:30 bis 02:00/);
   T.welt.benutze('coup-schichtplan'); assert.match(T.welt.blatt.text, /Leer ist es/);
-  T.welt.zu(); assert.doesNotMatch(dienstText({ ...k, l: { ...k.l, wt: 1 } }), /feiert/); assert.match(dienstText({ ...k, l: { ...k.l, wt: 2 } }), /Ab 01:00 feiert/, 'mittwochs Party im Personalraum');
+  T.welt.zu(); const P = K.REG.ereignisse.get('nachts-party'); K.REG.ereignisse.set(P.id, { ...P, tage: ['mi', 'sa'] }); // ohneZufall() hat sie abgeschaltet
+  assert.doesNotMatch(dienstText({ ...k, l: { ...k.l, wt: 1 } }), /feiert/); assert.match(dienstText({ ...k, l: { ...k.l, wt: 2 } }), /Ab 01:00 feiert/, 'mittwochs Party im Personalraum'); K.REG.ereignisse.set(P.id, P);
   // Kommt eine Nachtwache dazu, sagt er etwas anderes
   const F = K.REG.figuren.get('gaeste-security-nacht'), alt = F.tag;
   try { K.REG.figuren.set(F.id, { ...F, tag: [{ von: '05:30', ort: 'personal.gang' }] }); assert.equal(luecke(k), null); assert.match(dienstText(k), /Ganz leer ist es nie/); } finally { K.REG.figuren.set(F.id, { ...F, tag: alt }); }
