@@ -31,6 +31,7 @@ test('Speichern und Laden behält die Körper; ein alter Spielstand gibt allen d
   assert.ok(K.leibVon(neu, 'viktor').werte.nass >= 55 && K.leibVon(neu, 'christian').werte.nass < 5);
   const { leib, zustVon, ...alt } = roh; alt.werte = { ...alt.werte, satt: 33, pegel: 44 }; alt.tasche = { 'zimmer-hose': 1 }; alt.an = { beine: 'zimmer-hose' };
   const a = K.cleanStand(JSON.parse(JSON.stringify(alt))); for (const p of ['christian', 'viktor']) assert.deepEqual([K.leibVon(a, p).werte.satt, K.leibVon(a, p).werte.pegel], [33, 44], p);
+  K.als(a, 'viktor', () => 0); a.wer = 'christian'; delete a.leib.christian; assert.equal(K.leibVon(a, 'christian').an.beine, 'zimmer-hose'); const b = K.cleanStand(JSON.parse(JSON.stringify(a))); assert.equal(K.leibVon(b, 'christian').an.beine, 'zimmer-hose', 'auch nach dem zweiten Laden');
 });
 test('Der Kater trifft am Morgen nur, wer getrunken hat', () => {
   const T = spiel({ zeit: '22:00', werte: { pegel: 0, kater: 0 } }), s = T.welt.stand;
