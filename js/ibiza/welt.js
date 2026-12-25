@@ -1186,7 +1186,7 @@ export function createWelt(env0) {
     if (neu.includes('zimmer-geduscht')) heile(kx(), 'dusche');
     if (['zimmer-massiert', 'zimmer-tiefenentspannt', 'strand-geschmeidig'].some(id => neu.includes(id))) heile(kx(), 'massage');
     const weg = alt.find(id => !jetzt.includes(id) && Zu(id).art === 'schlecht' && !nebenbei(id) && !amOrt(id));
-    if (weg && !neu.length && !k.meld.some(m => m.text)) sag(`${Zu(weg).name}: vorbei.`, 2000);
+    if (weg && !neu.length && !k.meld.some(m => m.text)) sag(Zu(weg).vorbei || `${Zu(weg).name}: vorbei.`, 2000);
     const stoert = warten && !warten.schlange && neu.find(id => id !== 'nass' && rang(id) >= 13); // nur, was wirklich stört (Hunger, Sonnenbrand, betrunken); nass trocknet beim Sitzen
     if (stoert) wartenAus();
   }

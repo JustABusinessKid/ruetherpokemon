@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { testWelt, fakeG } from './hilfe.mjs';
-import { auswege } from '../../js/ibiza/wege.js';
+import { auswege, hosen } from '../../js/ibiza/wege.js';
+import { umgezogenSind, merkeAn } from '../../js/ibiza/zimmer/gemein.js';
 import { PFLEGE, minute, tag, serviert, wort, fleckAuswege, stoffe, benutzt, maleStoff, angezogen, wortZu, sauberFrei, istWeg } from '../../js/ibiza/zimmer/stoff.js';
 import leine from '../../js/ibiza/bild/leine.js';
 import { fenster, waesche } from '../../js/ibiza/bild/fassaden.js';
@@ -15,7 +16,7 @@ function lage({ wetter = { schoen: true }, wind = 0, wo = ZI, karte = 'wing-3000
   const s = K.cleanStand({ tasche: { handtuch: 2, zimmerkarte: 1, [H]: 1, 'zimmer-polo': 1, ...tasche }, flags: { zimmer: ZI }, ...stand }), l = { tag: 100, min: 660, ms: 1e9, wt: 2, wetter, wind: { st: wind, kraft: wind / 3, x: 1, y: 0 }, ereignisse: [], phase: 'pool' };
   const k = K.kontext(s, l, { env: { sats: { get: () => sats, add: n => { sats += n; }, take: n => { sats -= n; } } }, team: TEAM, alle: TEAM, rng, orte: new Set([wo]), karte });
   K.als(s, 'christian', () => K.trage(s, H)); K.als(s, 'hildegard', () => K.trage(s, 'zimmer-polo'));
-  minute(k);
+  merkeAn(k); minute(k);
   return Object.assign(k, { x: id => stoffe(s)[id] || {}, weiter: min => { for (let i = 0; i < min; i++) { l.min++; l.ms += K.MIN_MS; minute(k); } },
     tut: re => { const n = K.rede({ id: 'p', rede: PFLEGE }, k), w = n.wahl.find(o => re.test(o.text)); assert.ok(w && !w.aus, `${re} in ${n.wahl.map(o => o.text).join(' | ')}`); return K.waehle(n, w.i, k); },
     wahl: () => K.rede({ id: 'p', rede: PFLEGE }, k).wahl.map(o => o.text).join('|') });
@@ -87,6 +88,16 @@ test('Leihen tauscht zwei Oberteile; die Wäscherei liefert am nächsten Tag, ma
     const n = K.rede(f, k), o = n.wahl.find(x => /Hemden zurücktauschen/.test(x.text)); assert.match(K.waehle(n, o.i, k).sagt, /Leinenhemd/); assert.ok(k.s.tasche[H] === 1 && !k.s.tasche['zimmer-fremdhemd'] && !benutzt(k.s, H));
   }
   assert.ok(recht > falsch && falsch > 4, `${recht} richtig, ${falsch} vertauscht`);
+});
+
+test('Kein Weg endet blind: Müffelndes darf trocken auf die Leine, der Liefertag stimmt, das fremde Hemd tauscht man nur, wenn man es dabeihat', () => {
+  const m = lage(); m.s.pakete.zimmer.stoff = { [H]: { m: 1, w: 'christian' } }; m.tut(/^Müffelndes auf die Leine: 1/); m.weiter(1); m.tut(/Trockenes abnehmen/); assert.ok(!benutzt(m.s, H), 'gelüftet');
+  const w = lage(), text = () => K.rede({ id: 'p', rede: PFLEGE }, w).sagt; w.s.pakete.zimmer.stoff = { 'zimmer-hose': { o: 'waescherei', t: 99, f: 'bier' } }; w.l.min = 400; assert.match(text(), /heute ab zehn/); w.l.tag = 99; assert.match(text(), /morgen ab zehn/);
+  const b = lage({ tasche: { 'zimmer-bademantel': 1 } }); b.s.pakete.zimmer.stoff = { [H]: { f: 'bier', ft: 0, w: 'christian' } }; assert.doesNotMatch(b.wahl(), /Umziehen: Bademantel/);
+  const f = lage({ tasche: { 'zimmer-fremdhemd': 1 } }), F = K.mitAnhang(K.REG.figuren.get('gaeste-strandgast')), geht = () => K.rede(F, f).wahl.some(o => /Hemden zurücktauschen/.test(o.text));
+  f.l.min = 720; f.s.pakete.zimmer.stoff = { 'zimmer-hose': { o: 'gast' } }; assert.ok(geht()); f.s.pakete.zimmer.stoff['zimmer-fremdhemd'] = { n: 90 }; f.tut(/Nasses auf die Leine/); assert.ok(!geht(), 'es hängt noch auf der Leine');
+  const r = lage({ wo: 'gavina', karte: 'out', rng: () => 0.1 }); K.serviere('weltlauf-karte-weiss', 'weltlauf-rotwein', r); K.aktive(r.s, r); assert.equal(r.x(H).f, 'rotwein'); for (const p of TEAM) assert.ok(!K.aktivVon(r.s, p).includes('weltlauf-fleck'), 'nur einer hat den Fleck');
+  const t = lage({ wo: 'dona-palazzo', karte: 'dona-palazzo', tasche: { 'zimmer-hose': 2 } }); hosen(t); assert.deepEqual(umgezogenSind(t), [], 'an der Tür verlangt, also keine Rüge');
 });
 
 test('In der Welt: alte Stände laden, der Zustand übersteht das Speichern, Tasche, Figur und Leine zeigen ihn', () => {

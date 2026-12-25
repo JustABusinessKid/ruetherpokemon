@@ -204,8 +204,8 @@ export const dinge = {
   'gaeste-krimi': { name: 'Krimi', text: 'Der Gärtner war es. Man liest ihn trotzdem.', stapel: 1, bild: BILD('krimi'), benutzen: { bleibt: true, wenn: { einmal: 'gaeste-lesen-heute' }, sperre: 'Ein Kapitel am Tag. Sonst ist er durch, bevor der Urlaub vorbei ist.', wirkung: { erholung: 14, laune: 3, dauert: 20, einmal: 'gaeste-lesen-heute', zaehle: 'gaeste-kapitel' }, sagt: 'Ein Kapitel. Der Gärtner benimmt sich verdächtig.' } },
   'gaeste-teamshirt': { name: 'Teamhemd der Animation', text: 'Orange. Hinten steht TEAM. Neue Gäste halten einen für Personal, das Personal auch.', stapel: 1, bild: BILD('teamshirt'), platz: 'oben', tags: ['kittel'], zeichne: { form: 'hemd', farbe: '#F2994A' } },
   'gaeste-pokal': { name: 'Plastikpokal', text: '„Tagessieger“. Der Aufkleber löst sich.', stapel: 1, bild: BILD('pokal'), platz: 'hand', zeichne: { form: 'pokal', farbe: '#F2C94C' } },
-  'gaeste-bademantel': { name: 'Bingo-Bademantel', text: 'Hauptgewinn. Einheitsgröße: zu groß. Ganz in Weiß.', stapel: 1, bild: BILD('bademantel'), platz: 'oben', tags: ['weiss', 'badesachen'], zeichne: { bild: BILD('an-bademantel') } },
-  'gaeste-krokodil': { name: 'Schwimmreifen-Krokodil', text: 'Aufgeblasen von Hand. Man trägt es um die Hüfte. Mit Haltung.', stapel: 1, bild: BILD('krokodil'), platz: 'beine', tags: ['badesachen'], zeichne: { bild: BILD('an-krokodil') } },
+  'gaeste-bademantel': { name: 'Bingo-Bademantel', text: 'Hauptgewinn. Einheitsgröße: zu groß. Ganz in Weiß.', stapel: 1, bild: BILD('bademantel'), platz: 'oben', tags: ['weiss', 'badesachen'], zeichne: { farbe: '#FFFFFF', bild: BILD('an-bademantel') } },
+  'gaeste-krokodil': { name: 'Schwimmreifen-Krokodil', text: 'Aufgeblasen von Hand. Man trägt es um die Hüfte. Mit Haltung.', stapel: 1, bild: BILD('krokodil'), platz: 'beine', tags: ['badesachen'], zeichne: { farbe: '#3CA050', bild: BILD('an-krokodil') } },
   'gaeste-fluegel': { name: 'Schwimmflügel', text: 'Größe zwei, orange. Quietschen beim Winken.', stapel: 1, bild: BILD('fluegel'), platz: 'oben', tags: ['badesachen'], zeichne: { bild: BILD('an-fluegel') } },
 };
 export const zustaende = {

@@ -2,6 +2,7 @@
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
 import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname } from './kern.js';
 import { fleckAuswege } from './zimmer/stoff.js';
+import { merkeAn } from './zimmer/gemein.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
 export { ortVon };
 
@@ -77,7 +78,7 @@ export const naechster = k => programm(k).find(z => !z.laeuft && z.ausfall?.art 
 // Lange Hosen: Jeder, der noch keine anhat, nimmt eine eigene aus der Tasche; sind die alle vergeben, eine Leihhose
 const LANG = { tag: 'lange-hose' }, eigeneHosen = s => Object.keys(s.tasche).filter(d => REG.dinge.get(d)?.platz === 'beine' && REG.dinge.get(d).tags?.includes('lange-hose')).flatMap(d => Array(hat(s, d) - traeger(s, d).length).fill(d));
 export const ohneHose = k => ziele(k).filter(p => !als(k.s, p, () => traegt(k.s, LANG)));
-export function hosen(k) { jeder({ ...k, fuer: ohneHose(k) }, () => { const [d] = eigeneHosen(k.s); if (!d) gib(k.s, 'gastro-leihhose'); trage(k.s, d || 'gastro-leihhose'); }); }
+export function hosen(k) { jeder({ ...k, fuer: ohneHose(k) }, () => { const [d] = eigeneHosen(k.s); if (!d) gib(k.s, 'gastro-leihhose'); trage(k.s, d || 'gastro-leihhose'); }); merkeAn(k); /* an der Tür verlangt: kein „Umgezogen, wo alle zuschauen“ */ }
 const fragt = (b, re) => re.test(JSON.stringify(b || ''));
 // rein: Ist das Hindernis weg, gehen sie gleich hinein
 export function auswege(ort, z, k) {

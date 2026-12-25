@@ -29,7 +29,7 @@ export const KLEIDUNG = {
   'zimmer-sakko': { name: 'Leinensakko', text: 'Für Leute, die im Urlaub Termine haben.', platz: 'oben', tags: ['schick'], zeichne: { bild: `${B}k-sakko`, farbe: '#D6BE96' }, euro: 160, safe: true },
   'zimmer-hose': { name: 'Lange Hose', text: 'Für den Dresscode. Bei 30 Grad eine Charakterfrage.', platz: 'beine', tags: ['lange-hose'], zeichne: { form: 'hose', farbe: '#28282F' }, preis: 800 },
   'zimmer-weissehose': { name: 'Weiße Leinenhose', text: 'Lang, weiß, durchsichtig bei Gegenlicht.', platz: 'beine', tags: ['lange-hose', 'weiss', 'schick'], zeichne: { form: 'hose', farbe: '#FFFFFF' }, preis: 1100 },
-  'zimmer-badehose': { name: 'Badehose', text: 'Mit Flamingos. Trocknet nie ganz.', platz: 'beine', tags: ['badesachen'], zeichne: { bild: `${B}k-badehose` }, preis: 500 },
+  'zimmer-badehose': { name: 'Badehose', text: 'Mit Flamingos. Trocknet nie ganz.', platz: 'beine', tags: ['badesachen'], zeichne: { bild: `${B}k-badehose`, farbe: '#3FC1B0' }, preis: 500 },
   'zimmer-flipflops': { name: 'Flip-Flops', text: 'Man hört dich kommen.', platz: 'fuss', tags: ['badesachen'], zeichne: { form: 'schuhe', farbe: '#3FC1B0' }, preis: 300 },
   'zimmer-schuhe': { name: 'Lederschuhe', text: 'Geschlossen. Im August.', platz: 'fuss', tags: ['schick'], zeichne: { form: 'schuhe', farbe: '#6B4A2A' }, euro: 90 },
   'zimmer-schirm': { name: 'Regenschirm', text: 'Mit Hotelwappen. Hält den halben Regen ab.', platz: 'hand', schutz: { nass: 0.25 }, zeichne: { form: 'schirm', farbe: '#E0634C' }, preis: 500 },
