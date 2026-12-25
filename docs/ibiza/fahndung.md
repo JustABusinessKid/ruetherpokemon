@@ -24,7 +24,7 @@ Punkte 1 (Fahndung im ganzen Resort), 6 (Phantombild), 19 (Verhör, Strafe, Gege
 2. **Ruhe:** nach jeder Jagd 20 Urlaubsminuten Atempause (nach dem Fassen 15). Auch verkleidet, versteckt, mit falscher Spur, bei Fehlalarm, in Haft und während der Sozialstunden rennt keiner los.
 3. **Senken:** umziehen, Kittel oder Hut mit Sonnenbrille · sich entschuldigen (je Person einmal am Tag) · Zeit (im eigenen Zimmer und im Versteck schneller) · einen anderen
    verdächtig machen · Plakat abreißen, bemalen, Nase bemängeln · Akte mitnehmen und wegwerfen, Stempel, Beweismittel aufessen · freiwillige Sozialstunden. Steht unter jedem Plakat.
-4. **Gefasst:** `diebesgut` ist weg, sonst nichts. Verhör in `personal.vernehmung` mit der wirklichen Akte. Zu zweit: schweigen, verpfeifen oder alles auf sich nehmen; ob der andere redet,
+4. **Gefasst:** `diebesgut` ist weg, sonst nichts (eingezogen erst bei der Ankunft: In `on.gefasst` sehen andere Pakete noch, was man dabeihatte). Verhör in `personal.vernehmung` mit der wirklichen Akte. Zu zweit: schweigen, verpfeifen oder alles auf sich nehmen; ob der andere redet,
    hängt an Charakter, `ruf.familie` und früheren Verhören. Allein: Bluff. Urteil nach Punkten: Ermahnung, Kaution (am Morgen zurück, wenn keiner auffällt), Sozialstunden,
    Bank (jede Runde eine Wahl) oder „zur Toilette“ und im Wäschewagen hinaus.
 5. **Nicht dabei gewesen:** Wer gefasst wird, während man andere steuert, sitzt höchstens 24 Urlaubsminuten (zwei echte Minuten) auf der Bank in `personal.security`. Gesicht antippen: hingehen, zahlen, ablenken.
@@ -43,6 +43,7 @@ Punkte 1 (Fahndung im ganzen Resort), 6 (Phantombild), 19 (Verhör, Strafe, Gege
 | Zähler `fahndung-gejagt`, `-festnahme`, `-geflohen`, `-befreit`, `-verpfiffen`, `-sozialstunde`, `-umgeworfen`, `-versteckt` | |
 | Feld `verraet: <Felder>` an einem Zustand (verfolgung.js) | wer so nah sucht, findet auch Versteckte |
 | `male(canvas)` an der Quelle eines Gesprächs (ui.js) | malt das Bild im Blatt selbst |
+| Feld `ort` an einem Ereignis (uhr.js) | steht als Ort im Programm |
 
 `safe` in `personal.direktion` ist frei (Paket `coup`). Gibt es `fahrt-waeschewagen`, steigt man bei der Flucht dort ein, sonst rollt der Wagen in den Zimmerflügel 3000.
 Eigene Jagden anderer Pakete enden ohne weiteres Zutun im Verhör; Ausnahme ist der Grund `WEGGERANNT` (`entdecken/ecken.js`), solange die Fahndung unter 40 liegt.

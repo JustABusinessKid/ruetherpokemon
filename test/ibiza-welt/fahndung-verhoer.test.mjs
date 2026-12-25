@@ -60,7 +60,8 @@ test('Gegenüberstellung: Viktor, Micha und Christian stehen in der Lobby (auch 
 });
 
 test('Gefasst: Es geht ins Vernehmungszimmer, Diebesgut ist weg, sonst nichts, und vorgelesen wird die wirkliche Akte', () => {
-  const T = neu(); K.gib(S(T), f('weste'), 1); K.gib(S(T), 'dosenbier', 2); taten(T, [['Golfwagen geklaut', 30], ['Kiesmandala betreten', 5]]); fest(T);
+  const T = neu(); K.gib(S(T), f('weste'), 1); K.gib(S(T), 'dosenbier', 2); taten(T, [['Golfwagen geklaut', 30], ['Kiesmandala betreten', 5]]);
+  let sah = null; REG.pakete.set('zz-test', { id: 'zz-test', on: { gefasst: k => { sah = K.hat(k.s, f('weste')); } } }); fest(T); REG.pakete.delete('zz-test'); assert.equal(sah, 1, 'andere Pakete sehen in on.gefasst noch, was man dabeihatte'); assert.match(JSON.stringify(S(T).buch), /Beschlagnahmt: Weste/);
   assert.equal(T.karte, 'personal'); assert.equal(M(T).haft.schritt, 'verhoer'); assert.equal(S(T).flags['fahndung-haft'], M(T).haft.wen.join(',')); assert.ok(!K.hat(S(T), f('weste')) && K.hat(S(T), 'dosenbier') === 2);
   assert.match(T.welt.blatt.text, /Golfwagen geklaut.*Kiesmandala betreten/s); assert.ok(K.aktivVon(S(T), 'christian').includes(f('gewahrsam')));
   T.vor(3); assert.equal(T.welt.jagd, null, 'im Verhör jagt keiner');
@@ -104,6 +105,7 @@ test('Flucht: zur Toilette, in die Wäscherei, in den Wagen; draußen ist man fr
   const los = () => { const T = imVerhoer([['Golfwagen geklaut', 60]], { team: ['viktor'] }); waehle(T, 'Schweigen'); waehle(T, '„Darf ich mal zur Toilette?“'); T.welt.zu(); assert.equal(M(T).haft.schritt, 'flucht'); T.vor(1); return T; };
   const T = los(); assert.ok(REG.pakete.get('fahndung').gehoert(T.welt.kontext()).some(x => /Wäschewagen/.test(x.text)), 'der Weg steht unter „Man hört“'); zu(T, f('fluchtwagen')); folge(T);
   if (!REG.fahrzeuge.has('fahrt-waeschewagen')) { assert.equal(T.karte, 'wing-3000'); assert.ok(!M(T).haft && S(T).zaehler[f('geflohen')] === 1 && wert(T, 'viktor') >= 25 && S(T).akte.at(-1).was === 'Aus der Vernehmung entwischt'); }
+  else { assert.equal(S(T).in, 'fahrt-waeschewagen', 'mit dem Paket fahrt rollt man selbst'); assert.equal(M(T).haft.schritt, 'flucht'); stell(T, 'lobby-palace', 27, 26); T.vor(1); assert.ok(!M(T).haft && S(T).zaehler[f('geflohen')] === 1, 'in der Lobby ist man draußen'); }
   const L = los(); for (let i = 0; i < 20 && !L.welt.jagd; i++) { L.vor(1); L.welt.zu(); } assert.ok(L.welt.jagd, 'nach gut einer Minute sucht sie'); laufe(L, 40); assert.ok(L.welt.jagd || M(L).haft?.schritt === 'urteil' || !M(L).haft);
   const H = los(); stell(H, 'lobby-palace', 27, 26); H.vor(1); assert.ok(!M(H).haft && S(H).zaehler[f('geflohen')] === 1, 'zu Fuß hinaus geht auch');
 });

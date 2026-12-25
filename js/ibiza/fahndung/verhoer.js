@@ -19,13 +19,13 @@ export function gefasst(k, { wen, grund = '' }) {
   if (!wen.length) return;
   ruhe(k, alleVon(k), 15);
   if (grund === WEGGERANNT && heiss(k, wen) < 40) return; // aus einer Ecke weggerannt: Rauswurf und Vermerk genügen (../entdecken/ecken.js)
-  const h = haft(k), m = mein(k), beute = beschlagnahme(k);
+  const h = haft(k), m = mein(k); m.einzug = true;
   const last = Math.min(100, offene(k, wen).reduce((n, T) => n + T.schwere, 0)) + 10;
   if (h && k.team.some(w => h.wen.includes(w))) { // zurück aus dem Gang: Die Zeit beginnt von vorn, teurer wird es auch
     Object.assign(h, { schritt: 'urteil', last: Math.min(130, h.last + 20), da: false, runden: 0, bis: 0 }); h.punkte = Object.fromEntries(h.wen.map(w => [w, h.last]));
     return void K.wirke({ versetze: { ort: ZELLE, platz: 'sitz', i: 1, sauber: true }, sagt: 'Zurück ins Vernehmungszimmer. Señora Falcó hat den Stuhl warm gehalten.' }, k);
   }
-  K.wirke({ zaehle: F('festnahme'), kennt: [ZELLE, BUERO], tagebuch: `${namen(wen)} festgenommen${grund ? ` (${grund})` : ''}.${beute ? ` Beschlagnahmt: ${beute}.` : ''}`, sagt: beute ? `Beschlagnahmt: ${beute}.` : null }, k);
+  K.wirke({ zaehle: F('festnahme'), kennt: [ZELLE, BUERO], tagebuch: `${namen(wen)} festgenommen${grund ? ` (${grund})` : ''}.` }, k);
   if (wen.some(w => k.team.includes(w))) {
     m.haft = { wen, grund, schritt: 'verhoer', last, da: false, runden: 0, bis: 0, punkte: {} }; setzeFlag(k, wen);
     K.wirke({ versetze: { ort: ZELLE, platz: 'sitz', i: 1, sauber: true } }, k);
@@ -34,11 +34,12 @@ export function gefasst(k, { wen, grund = '' }) {
     K.wirke({ sagt: `${namen(wen)} ${wen.length > 1 ? 'sitzen' : 'sitzt'} jetzt auf der Bank im Security-Büro. Gesicht rechts antippen: hingehen, zahlen oder befreien.` }, k);
   }
 }
-// Alles mit dem Merkmal „diebesgut“ ist weg, sonst nichts
+// Alles mit dem Merkmal „diebesgut“ ist weg, sonst nichts. Erst bei der Ankunft (haftSchritt): Vorher sehen die anderen Pakete in on.gefasst noch, was man dabeihatte
 function beschlagnahme(k) {
+  if (!mein(k).einzug) return; delete mein(k).einzug;
   const l = Object.keys(k.s.tasche).filter(d => K.REG.dinge.get(d)?.tags?.includes('diebesgut') && K.hat(k.s, d));
   for (const d of l) K.nimm(k.s, d, k.s.tasche[d]);
-  return und(l.map(d => K.REG.dinge.get(d).name));
+  if (l.length) { const satz = `Beschlagnahmt: ${und(l.map(d => K.REG.dinge.get(d).name))}.`; K.wirke({ tagebuch: satz, sagt: satz }, k); }
 }
 export function frei(k, wen, satz, { raus = true } = {}) {
   const m = mein(k); delete m.haft; setzeFlag(k, m.bank?.wen);
@@ -186,6 +187,7 @@ const FALCOS_TISCH = { id: FALCO, name: 'Señora Falcó', bild: B('g-falco'), oh
 AM_TISCH.rede = FALCOS_TISCH;
 const RAUM = { verhoer: ZELLE, urteil: ZELLE, arrest: BUERO };
 export function haftSchritt(k) {
+  beschlagnahme(k);
   const m = mein(k), h = m.haft, hier = k.hier || k.orte;
   if (m.bank && !Rez.sitzt(k.s, k.l).length && k.l.ms > m.bank.bis + K.MIN_MS) { const wen = m.bank.wen; delete m.bank; setzeFlag(k, h?.wen); setzeAuf(k, wen, 20); abgegolten(k, wen); }
   if (!h) return erinnern(k);

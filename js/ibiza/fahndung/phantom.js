@@ -27,7 +27,7 @@ const GEMALT = {
   bart: g => { strich(g, '#C22B2B', 4, 64, 82, 54, 78, 44, 84, 36, 78); strich(g, '#C22B2B', 4, 64, 82, 74, 78, 84, 84, 92, 78); strich(g, '#C22B2B', 3, 58, 82, 50, 86, 42, 82); strich(g, '#C22B2B', 3, 70, 82, 78, 86, 86, 82); },
   brille: g => { for (const x of [50, 78]) { strich(g, '#C22B2B', 4, x - 10, 50, x + 10, 50, x + 10, 66, x - 10, 66, x - 10, 50); } strich(g, '#C22B2B', 4, 60, 56, 68, 56); strich(g, '#C22B2B', 3, 40, 54, 30, 50); strich(g, '#C22B2B', 3, 88, 54, 98, 50); },
   haare: g => { for (let i = 0; i < 13; i++) strich(g, '#C22B2B', 3, 36 + i * 4.6, 34 - Math.sin(i / 12 * 3.14) * 12, 30 + i * 5.6 + (i % 2 ? 5 : -5), 14 - Math.sin(i / 12 * 3.14) * 6); },
-  englaender: g => { g.globalAlpha = 0.55; g.fillStyle = '#E8402A'; g.fillRect(38, 34, 52, 62); g.globalAlpha = 1; strich(g, '#C22B2B', 3, 98, 120, 98, 106, 110, 106, 110, 120, 98, 120); strich(g, '#C22B2B', 5, 45, 164, 52, 164); strich(g, '#C22B2B', 5, 76, 164, 83, 164); },
+  englaender: g => { g.globalAlpha = 0.55; g.fillStyle = '#E8402A'; g.fillRect(38, 34, 52, 62); g.globalAlpha = 1; strich(g, '#C22B2B', 3, 98, 120, 98, 106, 110, 106, 110, 120, 98, 120); strich(g, '#C22B2B', 5, 46, 158, 53, 158); strich(g, '#C22B2B', 5, 75, 158, 82, 158); },
 };
 // Das ganze Blatt. gesicht: Canvas mit der Zeichnung oder null (noch nicht geladen, dann nur das Papier); b: { wer, name, gemalt, lohn } oder null (niemand gesucht)
 export function blatt(g, b, gesicht) {
@@ -35,10 +35,10 @@ export function blatt(g, b, gesicht) {
   strich(g, TINTE, 3, 3, 3, BREIT - 3, 3, BREIT - 3, LANG - 3, 3, LANG - 3, 3, 3);
   g.fillStyle = '#B03B2B'; g.textAlign = 'center'; g.font = '700 17px monospace'; g.fillText('GESUCHT', 64, 19);
   if (!b) { strich(g, '#9AA0A6', 3, 44, 60, 44, 44, 64, 34, 84, 44, 84, 60, 64, 72, 64, 88); g.fillStyle = TINTE; g.font = '700 12px monospace'; g.fillText('niemand', 64, 120); g.fillText('(vorerst)', 64, 136); return; }
-  strich(g, TINTE, 4, 64, 104, 64, 138); strich(g, TINTE, 4, 34, 116, 64, 112, 98, 122); strich(g, TINTE, 4, 48, 162, 64, 138, 80, 162); // Körper: drei Streichhölzer und ein halbes
+  strich(g, TINTE, 4, 64, 104, 64, 138); strich(g, TINTE, 4, 34, 116, 64, 112, 98, 122); strich(g, TINTE, 4, 50, 156, 64, 138, 78, 156); // Körper: drei Streichhölzer und ein halbes
   if (gesicht) { g.imageSmoothingEnabled = false; g.drawImage(gesicht, 0, 0, N, HOCH, 24, 22, 80, 86); }
   GEMALT[b.gemalt?.was]?.(g);
-  g.fillStyle = TINTE; g.font = '700 10px monospace'; g.fillText(`Belohnung ${b.lohn}`, 64, 173);
+  g.fillStyle = TINTE; g.font = '700 12px monospace'; g.fillText(`Belohnung ${b.lohn}`, 64, 170);
 }
 
 const fertig = new Map(); // `${wer}:${nase}` → Canvas mit der Zeichnung, sobald das Gesicht geladen ist

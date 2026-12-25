@@ -29,6 +29,7 @@ export function clean(raw) {
   const g = obj(r.kaution); if (gz(g.sats, 1, 5000) && gz(g.tag, -TAG, TAG) != null) out.kaution = { sats: gz(g.sats, 1, 5000), tag: gz(g.tag, -TAG, TAG) };
   const m = obj(r.gemeldet); if (typeof m.ort === 'string' && zahl(m.ab, 0, 9e15) != null) out.gemeldet = { ort: m.ort.slice(0, 60), ab: zahl(m.ab, 0, 9e15) };
   if (gz(r.reihe?.tag, -TAG, TAG) != null) out.reihe = { tag: gz(r.reihe.tag, -TAG, TAG), auf: kenn(r.reihe.auf) ? r.reihe.auf : '' };
+  if (r.einzug === true) out.einzug = true;
   if (zahl(r.still, 0, 9e15)) out.still = zahl(r.still, 0, 9e15);
   return out;
 }

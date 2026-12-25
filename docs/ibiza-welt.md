@@ -1040,6 +1040,23 @@ Cocktails selbst mischen, Tiere als Komplizen. Das wird auch nicht nebenbei eing
 - **Drei neue Räume** am Personalgang (ausgedacht, `tools/ibiza/rooms_d.py`): `personal.security` (Plätze `personal` mit `wache`, Bank und Tisch `sitz`, `spind`, `bildschirm`),
   `personal.vernehmung` (`sitz` am Tisch, `personal` mit `verhoer`), `personal.direktion` (`safe`, `personal` mit `direktor`, `theke`).
 
+### Dazugekommen beim Bauen (Notausgang-Blöcke der Pakete, für alle benutzbar)
+
+| Baustein | Wo | Wirkung |
+|---|---|---|
+| `einlass: [Bedingung …]` an `orte` | `kern.js` (gegner) | wer eine erfüllt, kommt trotz `zugang` hinein |
+| `anhang: [{ tags, tag: [Planeintrag] }]` | `kern.js`, `figuren.js` (gegner, chaos) | Planeinträge für fremde Figuren. Mit eigenem `von` normaler Eintrag vor den eigenen, ohne `von` geht er vor, solange `wenn` gilt; `at: [[x, y], …]` vergibt feste Felder |
+| `engpaesse: [{ wenn, trifft, grund }]` | `kern.js` (chaos) | Posten stehen auf jeder Karte, sind aber aus |
+| Ereignis: `ort`, `sturm`, `still`, `leert` | `uhr.js`, `wind.js`, `wege.js`, `leute.js` | Ort im Tagesprogramm · Windstufe 3, solange es läuft · keine Durchsage · in diesem Becken schwimmt niemand |
+| `auswege(ort, z, k)` am Paket | `wege.js` (nachts) | eigene Wege im Gespräch an einer verschlossenen Tür |
+| `versetze: { karte, at, fest: true }` · `jagd: false` | `welt.js` (fahrt) | genau dorthin, auch hinter eine verschlossene Tür · abgehängt |
+| Fahrzeug: `tun`, `jagd: true`, `verdeckt: true` | `welt.js`, `verfolgung.js` (fahrt) | Blatt statt „Einsteigen“ · in der Jagd antippbar · das Versteck fährt mit |
+| Zustand: `verraet: <Felder>` | `verfolgung.js` (fahndung) | wer so nah sucht, findet auch Versteckte |
+| `male(canvas)` an der Quelle eines Gesprächs | `ui.js` (fahndung) | malt das Bild im Blatt selbst |
+
+Mehrere Pakete zusammen prüft `test/ibiza-welt/kette.test.mjs`. Der Spielstand flacht ab (`langlauf`): rund 53.000 Zeichen am 14., 78.000 am 40. Urlaubstag.
+Neues Gemerktes braucht eine Obergrenze oder ein Ablaufdatum. Alles Weitere steht je Paket in `docs/ibiza/<paket>.md`.
+
 ### Kennungen zwischen den Paketen
 
 | Was | Kennung | Wer baut es |
