@@ -20,16 +20,16 @@ function lege(zeit = '09:00') { // eigenes Handtuch am Palace-Pool, die Gruppe s
 }
 
 test('Der Wind steht mit dem Tag fest, frischt mittags auf, ist an den meisten Tagen harmlos, und der Sandsturm ist die Spitze seines Tages', () => {
-  const n = [0, 0, 0, 0], E = K.REG.ereignisse.get('weltlauf-sandsturm'); let sand = 0;
-  for (let t = 0; t < 1500; t++) {
-    const V = windTag(t), z = ereignisZeiten(E, t)[0]; n[V.st]++;
+  const n = [0, 0, 0, 0], E = K.REG.ereignisse.get('weltlauf-sandsturm'), P = K.REG.ereignisse.get('chaos-sturm'); let sand = 0; // P: der angesagte Sturm im Wochenplan zählt nicht als Wetter
+  for (let t = 0; t < 2100; t++) {
+    const V = windTag(t), z = ereignisZeiten(E, t)[0]; if (!ereignisZeiten(P, t).length) n[V.st]++;
     assert.deepEqual(windVon(t, 700), windVon(t, 700)); assert.ok(windVon(t, 335).st < 2 && windVon(t, 1465).st < 2, `${t}: nachts Ruhe`);
     for (const b of V.boeen) assert.ok(b.min >= V.ab + 30 && b.st >= 2, `${t}: Bö erst, wenn die Flagge eine halbe Stunde hängt`);
     if (z) { sand++; assert.ok(windVon(t, z.von + 5).st === 3 && V.st === 3 && windVon(t, z.von - 5).st >= 2, `${t}: Sandsturm an einem windigen Tag`); }
   }
   assert.ok(sand > 50 && n[0] > 150 && n[0] + n[1] > 800 && n[2] > 200 && n[3] > 100, n.join());
   assert.ok(n[3] < 210 && n[2] < 360, `Sommerurlaub: ${n}`); const T = Array.from({ length: 1500 }, (_, t) => windTag(t)).filter(V => V.sturm); assert.ok(T.every(V => V.ab <= V.sturm[0] && V.sturm[1] - V.sturm[0] < 360), 'Sturm dauert ein paar Stunden und kommt nie ohne Vorwarnung');
-  const s = Array.from({ length: 1500 }, (_, t) => t).find(t => windTag(t).sturm && !ereignisZeiten(E, t)[0]), sagt = min => windBericht({ tag: s, min, wetter: { schoen: true } });
+  const s = Array.from({ length: 1500 }, (_, t) => t).find(t => windTag(t).sturm && !ereignisZeiten(E, t)[0] && !ereignisZeiten(P, t)[0]), sagt = min => windBericht({ tag: s, min, wetter: { schoen: true } });
   assert.match(sagt(420), /ab etwa .* gegen 1\d:\d\d Sturm/); assert.match(sagt(870), /noch bis etwa .* gerade Sturm/); assert.doesNotMatch(sagt(1100), /Sturm/); assert.equal(sagt(1300), 'Der Wind hat sich gelegt.');
 });
 test('Flagge: genau eine, nach dem Wind', () => {

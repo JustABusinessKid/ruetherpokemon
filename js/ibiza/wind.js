@@ -11,14 +11,22 @@ const AUS = ['Westen', 'Nordwesten', 'Norden', 'Nordosten', 'Osten', 'Südosten'
 const stufe = kraft => AB.filter(a => kraft >= a).length;
 let fach = {}, zwang = null;
 export const setzeWind = w => { zwang = w; fach = {}; }; // nur Prüfung und Vorschau: { art: 0..3, r: 0..7 (Woher, wie AUS) } | null
+// >>> ibiza:chaos  Warum: Sturm kommt auch ohne Sand, im Plan eines anderen Pakets oder selbst ausgelöst. sturm: true am Ereignis = solange es läuft, stürmt es
+let sturmE = { stand: -1, liste: [] };
+function stuerme(tag) {
+  if (sturmE.stand !== REG.stand) sturmE = { stand: REG.stand, liste: [...REG.ereignisse.values()].filter(E => E.sturm || E.id === 'weltlauf-sandsturm') };
+  return sturmE.liste.flatMap(E => ereignisZeiten(E, tag).map(z => ({ von: z.von, bis: z.bis, sand: !E.sturm }))); // davor und danach ist es an einem Sturmtag nur windig, am Sandsturmtag stürmisch
+}
+// <<<
 function tagDaten(tag) { // je Urlaubstag einmal
-  if (fach.tag === tag && fach.stand === REG.stand) return fach;
-  const S = REG.ereignisse.get('weltlauf-sandsturm'), sand = S ? ereignisZeiten(S, tag)[0] || null : null, x = rnd(tag, H), r = zwang?.r ?? Math.floor(rnd(tag, H, 1) * 8), w = r * Math.PI / 4;
-  return (fach = { tag, stand: REG.stand, sand, r, x: Math.cos(w), y: Math.sin(w), grund: zwang ? [0.12, 0.32, 0.46, 0.66][zwang.art] : sand || x > 0.98 ? 0.66 : x > 0.78 ? 0.42 + rnd(tag, H, 2) * 0.08 : x > 0.26 ? 0.32 : 0.12, vor: null }); // Sturm (jeder zehnte Tag, etwa vier Stunden um halb drei), windiger (jeder fünfte, fünf bis acht Stunden), normaler, ruhiger Tag
+  const Z = stuerme(tag), sk = Z.map(z => `${z.von}-${z.bis}`).join();
+  if (fach.tag === tag && fach.stand === REG.stand && fach.sk === sk) return fach;
+  const sand = Z.length ? Z : null, x = rnd(tag, H), r = zwang?.r ?? Math.floor(rnd(tag, H, 1) * 8), w = r * Math.PI / 4;
+  return (fach = { tag, stand: REG.stand, sk, sand, r, x: Math.cos(w), y: Math.sin(w), grund: zwang ? [0.12, 0.32, 0.46, 0.66][zwang.art] : x > 0.98 || Z.some(z => z.sand) ? 0.66 : x > 0.78 || sand ? 0.42 + rnd(tag, H, 2) * 0.08 : x > 0.26 ? 0.32 : 0.12, vor: null }); // Sturm (jeder zehnte Tag, etwa vier Stunden um halb drei), windiger (jeder fünfte, fünf bis acht Stunden), normaler, ruhiger Tag
 }
 function grund(D, min) {
   const u = (min - 330) / 1140, k = D.grund * (0.5 + 0.7 * Math.sin(Math.PI * clamp((u - 0.1) / 0.75)));
-  return D.sand && min >= D.sand.von && min < D.sand.bis ? 1 : k;
+  return D.sand?.some(z => min >= z.von && min < z.bis) ? 1 : k;
 }
 export function windVon(tag, min, wetter = {}) {
   const D = tagDaten(tag), k = clamp(grund(D, min) + (wetter.gewitter ? 0.35 : wetter.regen ? 0.18 : 0)), st = stufe(k);
