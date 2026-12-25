@@ -317,7 +317,7 @@ export function createWelt(env0) {
   const gemeldet = new Map(), amOrt = id => /"(draussen|schatten|ort)":/.test(JSON.stringify(K.REG.zustaende.get(id)?.wenn) || '');
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
   function fertig(k, { nurMeld = false, reihum = false } = {}) {
-    const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
+    const auf = k.meld.filter(m => m.art === 'auftrag'), t = [...new Set(k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean))] /* je Rüther dieselbe Meldung: einmal reicht */, z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
     const vorn = k.meld.some(m => m.vorn); // Ladenschluss: Das wartet nicht hinter vier Durchsagen
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
@@ -1637,16 +1637,17 @@ export function createWelt(env0) {
   function stelleWelt(x = {}) {
     if (x.neu) { env.stand.set(null); vereine({ her: true }); akt = null; warte = null; pose = null; }
     if (x.zeit != null || x.tag != null || x.versatz != null) stelleUhr(x, env.now() + S().vor);
-    const E = x.ereignis && K.REG.ereignisse.get(x.ereignis);
+    const E = x.ereignis && K.REG.ereignisse.get(x.ereignis); let gefunden = !E;
     if (E) for (let tag = L.tag; tag < L.tag + 60; tag++) {
       const z = ereignisZeiten(E, tag).find(q => tagBeginn(tag) + (q.von - K.TAG0) * K.MIN_MS > lage(env.now(), env.now(), S().vor).ms + K.MIN_MS);
-      if (z) { stelleUhr({ versatz: versatzVon() + tagBeginn(tag) + (z.von - 0.5 - K.TAG0) * K.MIN_MS - lage(env.now(), env.now(), S().vor).ms }); break; }
+      if (z) { gefunden = true; stelleUhr({ versatz: versatzVon() + tagBeginn(tag) + (z.von - 0.5 - K.TAG0) * K.MIN_MS - lage(env.now(), env.now(), S().vor).ms }); break; }
     }
     if ('wetter' in x) setWetter(x.wetter);
     takt(0, true); // neue Lage: Ansagen, Tageswechsel, die übersprungene Zeit vergeht (höchstens vier Stunden)
     const s = S();
     for (const [gr, w] of Object.entries(x.werte || {})) if (K.REG.groessen.has(gr)) for (const p of env.team()) K.als(s, p, () => { s.werte[gr] = +w; s.heute.max[gr] = Math.max(s.heute.max[gr] || 0, +w); });
     K.wirke({ ...(x.gib && { gib: x.gib }), ...(x.band && { band: x.band }), ...(x.flag && { flag: x.flag }) }, K.kontext(s, L));
+    if (!gefunden) { const k = kx(); K.wirke({ loese: { [x.ereignis]: E.dauer || 60 } }, k); fertig(k); } // findet nie von selbst statt: gleich hier auslösen
     K.aktive(s, kx()); wahr = K.wahrnehmung(s); sichtAb = 0; ui?.hud(hud());
     return L;
   }
