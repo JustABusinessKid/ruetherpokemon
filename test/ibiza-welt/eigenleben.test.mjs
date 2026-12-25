@@ -34,6 +34,11 @@ test('Jede Gewohnheit zeigt auf echte Plätze, Dinge und Figuren, passt in die S
     }
   }
 });
+test('Auf eine Liege, die der andere Spieler reserviert hat, legt sich niemand von allein', () => {
+  const legt = fach => { const T = spiel({ nur: { christian: 'liege' }, online: { fach: () => fach, send() {}, ich: () => 'ich' } }); allein(T, CHR, HIL); T.lauf(18); return T.leben(CHR); };
+  const alle = id => Object.fromEntries(Object.entries(ORTE).flatMap(([o, O]) => (O.spots?.liege || []).map((_, i) => [`${o}:liege:${i}`, { id, name: 'Kai', bis: 1e14 }])));
+  assert.equal(legt(alle('ich')), 'liege'); assert.equal(legt(alle('anderer')), undefined);
+});
 test('Christian allein gelassen: nach einer Minute zur Theke, der Pegel steigt nur bei ihm; wer ihn holt, erfährt es, und am nächsten Tag kennt man ihn', () => {
   const T = spiel({ nur: { christian: 'theke' } }); allein(T, CHR, HIL);
   T.lauf(10); assert.equal(T.leben(CHR), undefined, 'eine Minute lang steht er nur da');

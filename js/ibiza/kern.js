@@ -211,7 +211,7 @@ export function cleanStand(raw) {
   const leiber = plain(r.leib) && plain(r.leib['*']) ? r.leib : { '*': { werte: r.werte, max: r.heute?.max, an: r.an } };
   for (const [wer, b] of Object.entries(leiber).filter(([p, b]) => (p === '*' || KENN.test(p)) && plain(b)).slice(0, 14)) {
     s.leib[wer] = { werte: Object.fromEntries([...REG.groessen].filter(([, G]) => G.leib).map(([g, G]) => [g, zahl(b.werte?.[g], G.min ?? 0, G.max ?? 100, G.start || 0)])), max: map(b.max, amLeib, v => zahl(v, 0, 100)), an: {} };
-    s.leib[wer].an = map(b.an, k => PLAETZE_AN.includes(k), (v, k) => (REG.dinge.get(v)?.platz === k && (wer === '*' ? s.tasche[v] : traeger(s, v).length < (s.tasche[v] || 0)) ? v : null));
+    s.leib[wer].an = map(b.an, k => PLAETZE_AN.includes(k), (v, k) => (REG.dinge.get(v)?.platz === k && (wer === '*' ? s.tasche[v] : traeger(s, v).filter(p => p !== '*').length < (s.tasche[v] || 0)) /* die Vorlage zählt nicht mit: Sonst verlöre beim zweiten Laden der seinen Hut, der ihn von ihr hat */ ? v : null));
   }
   s.band = BAENDER.includes(r.band) ? r.band : 'blau';
   s.ruf = map(r.ruf, k => KENN.test(k), v => (fin(v) ? zahl(v, -50, 100) : null), 40);
@@ -426,6 +426,7 @@ const WIRKER = {
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);
 export function wirke(w, k) {
   if (!w) return k;
+  regung++;
   if (typeof w === 'function') { w(k); return k; }
   if (Array.isArray(w)) { for (const x of w) if (!x.wenn || gilt(x.wenn, k)) wirke(x.wirkung || x, k); return k; } // Liste: jede mit eigener Bedingung
   for (const [key, v] of Object.entries(w)) {
@@ -528,6 +529,8 @@ export function tageswechsel(s, k, tage) {
   for (const key of Object.keys(s.plaetze)) if (!(s.plaetze[key] > k.l.ms)) delete s.plaetze[key];
   melde('tag', k);
 }
+let regung = 0; // zählt jede Wirkung (wirke)
+const GEPRUEFT = new WeakMap(); // Stand → { key, ms }: wann seine Zustände zuletzt geprüft wurden
 // Der Takt des Spielstands: so viel Urlaubszeit nachholen, wie seit dem letzten Mal vergangen ist (höchstens vier Stunden)
 export function lauf(s, k) {
   const l = k.l;
@@ -540,7 +543,15 @@ export function lauf(s, k) {
   const dt = (l.ms - s.t) / MIN_MS;
   if (dt < 0) s.t = l.ms;
   else if (dt >= 0.2) { tick(s, k, dt); s.t = l.ms; }
-  else { const L = truppsVon(k), vor = {}; for (const T of L) for (const p of T.team) vor[p] = AKTIV.get(s)?.[p] ?? als(s, p, () => fuehlt(s, T.k)); beginnt(s, L, k, vor); } // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
+  else {
+    // Alle Zustände von allen zu prüfen war das Teuerste an jedem Bild: Hat sich nichts gerührt (Wirkung, Werte, Ruf, Ort), genügt es viermal je Sekunde
+    const L = truppsVon(k), G = GEPRUEFT.get(s), vor = {}; let key = regung;
+    for (const x of Object.values(s.ruf)) key += x;
+    for (const T of L) for (const p of T.team) { for (const x of Object.values(leibVon(s, p).werte)) key += x; key += T.k.orte.size; }
+    if (G && G.key === key && l.ms - G.ms < 250) return k;
+    GEPRUEFT.set(s, { key, ms: l.ms });
+    for (const T of L) for (const p of T.team) vor[p] = AKTIV.get(s)?.[p] ?? als(s, p, () => fuehlt(s, T.k)); beginnt(s, L, k, vor); // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
+  }
   return k;
 }
 // Spruch eines eigenen Rüthers zum Zustand der Reisegruppe: { wer, text } | null. Zustände tragen sprueche: { alle: […], christian: […] },
@@ -779,6 +790,8 @@ export function vordraengeln(lauf, k) {
   else if (gut) lauf.t = lauf.ms; else lauf.ms += 0.5 * lauf.ms;
   return { gut, sagt: (gut ? v.gut : v.schlecht)?.sagt || '' };
 }
+// Hat der andere Spieler diese Stelle p des Orts reserviert? Wer von allein irgendwo hingeht (eigenleben.js), legt sich nicht auf sein Handtuch
+export const vomAnderen = (ort, p, k) => [...REG.aktivitaeten].some(([id, A]) => A.teilen && A.ort === ort && stellen(ort, A.platz).some((q, i) => q[0] === p[0] && q[1] === p[1] && platzStand(id, i, k).wer === 'spieler'));
 // Plätze (Liegen): belegt von einer Figur (k.besetzt), vom anderen Spieler (Online-Fach der Art teilen) oder von mir
 export const platzKey = (A, i) => `${A.ort}:${A.platz}:${i}`;
 export function platzStand(id, i, k) {

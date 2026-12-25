@@ -47,6 +47,7 @@ test('Müde eingenickt: Die Uhr läuft weiter, die Sonne und der gemerkte Progra
   const A = lieg(10); while (A.welt.akt) abschnitt(A, 0.1); assert.ok(A.welt.lage.min < 725 && !hat(A, NICK), 'ausgeschlafen: 60 Minuten sind 60 Minuten');
   const T = lieg(80); while (!T.welt.akt.nick) abschnitt(T, 0.1); T.welt.takt(16);
   const E = [...K.REG.ereignisse.values()].find(e => ereignisZeiten(e, T.welt.lage.tag).some(z => z.von > T.welt.lage.min && z.von < T.welt.lage.min + 30)); assert.ok(E); S(T).einmal[`merken:${E.id}`] = T.welt.lage.tag;
+  const neu = testWelt({ team: ['christian', 'viktor'], t: T.e.t }); neu.e.save = JSON.parse(JSON.stringify(S(T))); neu.v = neu.view('out', 30, 185, 2); neu.welt.takt(16); neu.vor(1); neu.vor(1); assert.ok(!hat(neu, NICK) && !hat(neu, NICK, 'viktor') && hat(T, NICK), 'neu geladen: Es schläft keiner, den man nicht wecken kann');
   assert.ok(hat(T, NICK) && hat(T, NICK, 'viktor') && T.welt.blatt.nick && !T.welt.blatt.streich, 'beide schlafen, keiner für Streiche übrig'); assert.ok(T.welt.hud().leute.every(l => l.schl), 'Zeichen am Gesicht');
   while (T.welt.akt) abschnitt(T, 0.1); T.welt.takt(16); assert.ok(T.welt.lage.min > 750 && !hat(T, NICK) && wert(T, 'sonne') > wert(A, 'sonne') + 5 && wert(T, MUEDE) < 60, JSON.stringify([T.welt.lage.zeit, wert(T, 'sonne'), wert(A, 'sonne'), wert(T, MUEDE)])); assert.ok(buch(T, /verschlafen/) && !S(T).einmal[`merken:${E.id}`]);
   // einer schläft, den anderen steuert man: hin, Bart, wecken

@@ -6,7 +6,6 @@ import { REG, MIN_MS, TAG1, wirke, gilt, beende, aktivVon, rnd, hashStr, stellen
 import { ereignisZeiten } from '../uhr.js';
 import { schattenVon } from '../strand/haut.js';
 import { P, sag, imZimmer } from './gemein.js';
-import { RUETHERS } from '../../data.js';
 
 const MUEDE = 'zimmer-muede', MANGEL = 'zimmer-schlafmangel', NICK = 'zimmer-eingenickt';
 const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');

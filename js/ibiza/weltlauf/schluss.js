@@ -103,7 +103,9 @@ export function minute(k) {
   }
   const r = h ? rest(H, k) : Infinity;
   if (r > 15) { p.zu = null; return; }
-  const z = p.zu?.ort === H && um(k) - Math.max(p.zu.um, p.zu.seit) < 180 ? p.zu : (p.zu = clean({ ort: H })); // was älter ist, stammt von einem früheren Abend (Spiel war aus)
+  // Beim Schließen war das Spiel zu: Dann ist keiner sitzen geblieben, und es gibt keinen Strich auf der Liste
+  const weg = p.zu && r <= 0 && !p.zu.seit && !p.zu.versteckt && um(k) > Math.max(p.zu.um, p.zu.bis) + 5;
+  const z = p.zu?.ort === H && !weg && um(k) - Math.max(p.zu.um, p.zu.seit) < 180 ? p.zu : (p.zu = clean({ ort: H })); // was älter ist, stammt von einem früheren Abend (Spiel war aus)
   if (r > 0) { // gleich ist Schluss: zweimal Bescheid sagen, am Tag je Schluss einmal
     z.um = um(k) + r; z.seit = 0;
     const stufe = r <= 5 ? 2 : 1, abend = uhr(k, r), key = `weltlauf-zu:${H}:${abend}:${stufe}`;

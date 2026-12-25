@@ -212,7 +212,7 @@ export function createWelt(env0) {
   }
   // Eigenleben (eigenleben.js): Wer stehen bleibt, geht nach einer Minute seinen Gewohnheiten nach
   let mitgebracht = '';
-  const leben = createEigenleben({ orte: ORTE, frei: () => !(akt || warte || warten || ziel || reise || blatt || gehalten || anliegen || ich.tuer || S().in), tuer: () => ich.tuer, kx: () => kx(), lage: () => L, karte: () => karteId, figuren: () => W, gitter: () => G(), ansicht: () => v, fuehrer, name: nameVon, leer: (ort, p) => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p) && !vonUns(p) && !(pose && pose.pl.some(q => q.x === p[0] && q.y === p[1])),
+  const leben = createEigenleben({ orte: ORTE, frei: () => !(akt || warte || warten || ziel || reise || blatt || gehalten || anliegen || ich.tuer || S().in), tuer: () => ich.tuer, kx: () => kx(), lage: () => L, karte: () => karteId, figuren: () => W, gitter: () => G(), ansicht: () => v, fuehrer, name: nameVon, leer: (ort, p) => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p) && !vonUns(p) && !K.vomAnderen(ort, p, kx()) && !(pose && pose.pl.some(q => q.x === p[0] && q.y === p[1])),
     reiseNach: (...a) => reiseNach(...a), reise: () => reise, halt: () => { reise = null; if (blatt?.art === 'reise') blatt = null; }, setzePose: (...a) => setzePose(...a), loesePose: f => loesePose(f), akt: () => akt, starteAkt: id => starteAkt(id), fertig: k => fertig(k, { nurMeld: true }), sag: (t, ms) => sag(t, ms), blase: (...a) => blase(...a), effekt: e => effekt(e), figOrt: id => figOrt(id), fuer: mit, ruft: (f, min) => { const u = fuehrer(); if (!f.lokal) { F.hole(W, f, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig: f, bis: echt + min * K.MIN_MS }); } },
     teile: i => { const M = frisch([i]); ich.ids = ich.ids.filter(q => q !== i); if (pose) pose.wer = pose.wer.map(q => (q === i ? -1 : q)); M.orte = new Set(orte); M.ortName = ortName; M.nahDa = new Set(nahDa); trupps.push(M); sichtAb = 0; return M; } });
   function bleibHier() { // Knopf „Bleib hier“: gilt für den Gesteuerten, sobald man wechselt
@@ -455,9 +455,10 @@ export function createWelt(env0) {
   const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
+  const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
   function ortNeu() {
     const u = fuehrer(), neu = new Set();
-    if (u) for (const [id, O] of Object.entries(ORTE)) if (O.map === karteId && (id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
+    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
     // Wer für eine Aktivität auf einer Stelle des Orts sitzt oder liegt, ist an diesem Ort, auch wenn sie ein Stück über seinen Rand ragt (184 Stellen tun
     // das): Dort brach das Sonnen sonst sofort mit „Abgebrochen“ ab
     const A = akt && pose?.fuer === 'akt' && (akt.ort || K.REG.aktivitaeten.get(akt.id)?.ort), hier = A && K.ortRef(A, { s: S() });
@@ -911,7 +912,7 @@ export function createWelt(env0) {
     let best = null;
     for (const [o, Or] of Object.entries(ORTE)) if (u && Or.map === karteId && (Or.kind !== 'zimmer' || o === mein)) for (const [art, haltung] of Object.entries(SITZE)) for (const p of Or.spots?.[art] || []) {
       const d = Math.hypot(p[0] - u.x, p[1] - u.y);
-      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p, k0) && !besetztVon(o, p) && !vonUns(p)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
+      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p, k0) && !besetztVon(o, p) && !vonUns(p) && !K.vomAnderen(o, p, k0)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
     }
     return best;
   }

@@ -72,6 +72,9 @@ test('Ladenschluss im Spa: 20:45 und 20:55 Bescheid, um 21:00 in Straßensachen 
   assert.deepEqual(T.e.versetzt[0], { karte: 'out', x: 118, y: 42 }); assert.ok(T.sagte(/Tür auf/));
   assert.equal(Object.keys(P.spind).length, 0); assert.equal(K.als(s, 'christian', () => s.an.beine), 'zimmer-hose');
   assert.equal(s.merk['zimmer-empfang'].schluss, 1);
+  // Bescheid gesagt, dann das Spiel zugemacht: Wer erst nach Schluss wieder öffnet, wird hinausgebeten, aber nicht als Sitzenbleiber gemerkt
+  const A = spiel('spa', 20.5, 25.5, '20:44'); A.bis('20:50'); assert.ok(A.zu().gewarnt); A.e.t += 60 * 5000; A.bis('22:05');
+  assert.ok(A.sagte(/eigentlich geschlossen/) && A.e.versetzt.length); assert.ok(!A.welt.stand.merk['zimmer-empfang']?.schluss, 'kein Strich');
 });
 
 test('Aufschub: helfen, bitten und fertig essen; danach geht es trotzdem hinaus', () => {
