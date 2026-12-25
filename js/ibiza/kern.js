@@ -142,13 +142,13 @@ export function installPaket(p) {
 }
 // >>> ibiza:liegen  Warum: Trinkgeld und Ruf gelten bei jedem Personal, dessen Figuren einem anderen Paket gehören (Punkt 27), und der Ruf soll nirgends als nackte Zahl stehen.
 // anhang: [{ tags: ['personal'] | figur: '<id>', wahl: [Option …], rede: [Eintrag mit id und nur …], nah: [ … ] }]: Ein Paket hängt etwas an alle
-// Figuren mit einem Merkmal. Optionen stehen am Ende jedes Einstiegs (statt: 'Wort' = nur, wenn dort noch keine Option das Wort nennt), nah kommt zuerst dran.
+// Figuren mit einem Merkmal. Optionen stehen am Ende jedes Einstiegs, mit vorn: true am Anfang (was nur jetzt geht: Ladenschluss) (statt: 'Wort' = nur, wenn dort noch keine Option das Wort nennt), nah kommt zuerst dran.
 export function mitAnhang(def) {
   const A = REG.anhang.filter(x => (x.figur ? x.figur === def.id : arr(x.tags).some(t => def.tags?.includes(t))));
   if (!A.length) return def;
   const wahl = A.flatMap(x => x.wahl || []), dazu = e => wahl.filter(o => !o.statt || !(e.wahl || []).some(q => typeof q.text === 'string' && q.text.includes(o.statt)));
   const eigene = def.rede?.length ? def.rede : [{ sagt: def.text || '' }];
-  return { ...def, nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...(e.wahl || []), ...dazu(e)] })), ...A.flatMap(x => x.rede || [])] };
+  return { ...def, nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...dazu(e).filter(o => o.vorn), ...(e.wahl || []), ...dazu(e).filter(o => !o.vorn)] })), ...A.flatMap(x => x.rede || [])] };
 }
 // rufworte: { personal: { name: 'Personal', stufen: [[30, 'Liebling des Hauses'], …, [-50, 'verrufen']] } } (absteigend) → Wort statt Zahl; ohne Worte die Zahl
 export const rufWort = (kreis, n) => REG.rufworte[kreis]?.stufen.find(([ab]) => n >= ab)?.[1] ?? String(Math.round(n));
@@ -649,10 +649,11 @@ export function preis(K, p, k) {
   if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit Bändchen „${p.band || K.band || 'blau'}“.` };
   return { sats: K.preis ?? 0 };
 }
-export function karte(id, k) {
+export function karte(id, k, bestellt = false) { // bestellt: vor Ladenschluss aufgegeben, das kommt auch noch, wenn inzwischen zu ist
   const K = REG.karten.get(id);
   if (!K) return null;
-  const z = K.ort ? zugang(K.ort, k) : { ok: true };
+  let z = K.ort ? zugang(K.ort, k) : { ok: true };
+  if (bestellt && z.art === 'zu') z = { ok: true };
   return { K, ok: z.ok, grund: z.grund || '', zugang: z, ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
     const pr = preis(K, p, k), ok = gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
@@ -664,15 +665,15 @@ export function warteMs(K, k) {
   const ruf = K.ruf ? k.s.ruf[K.ruf] || 0 : 0, andrang = K.ort ? k.zaehle(K.ort) : 0;
   return Math.round(clamp((K.warte ?? 2) * MIN_MS * (1 + Math.min(1.5, andrang * 0.04)) * clamp(1.2 - ruf / 30, 0.35, 2.5) * wahrnehmung(k.s).warte, 900, 30_000));
 }
-export function bestelle(id, pid, k) {
-  const v = karte(id, k), q = v?.posten.find(x => x.p.id === pid);
+export function bestelle(id, pid, k, bestellt = false) {
+  const v = karte(id, k, bestellt), q = v?.posten.find(x => x.p.id === pid);
   if (!v || !q) return { ok: false, grund: 'Das steht nicht auf der Karte.' };
   if (!v.ok) return { ok: false, grund: v.grund };
   if (q.aus) return { ok: false, grund: q.grund };
   return { ok: true, warteMs: warteMs(v.K, k), sats: q.sats, kostet: q.kostet };
 }
 export function serviere(id, pid, k) {
-  const b = bestelle(id, pid, k);
+  const b = bestelle(id, pid, k, true);
   if (!b.ok) return b;
   const K = REG.karten.get(id), p = K.posten.find(x => x.id === pid);
   k.f = { id: `karte:${id}` };

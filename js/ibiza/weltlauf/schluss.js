@@ -2,7 +2,7 @@
 // vorher Bescheid (Personal, Licht, Musik, Stühle), man kann helfen, um Aufschub bitten oder sich verstecken, und zum Schluss geht es vor die nächste Tür.
 // Nie betroffen: Zimmertrakt und Lobbys (rund um die Uhr offen), Personalbereich, Lager und Lieferhof (entdecken/ecken.js, eigene Regeln), Missionen (dann
 // steht die Welt). Bezahltes Essen, Bestelltes und Vorstellungen laufen zu Ende. Haus = Innenraum mit eigener Karte: Alle stehen immer im selben.
-import { REG, MIN_MS, TAG1, hhmm, offen, wirke } from '../kern.js';
+import { REG, MIN_MS, TAG1, hhmm, offen, wirke, melde } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { nameVon } from '../wege.js';
 import { zurueck as umkleiden } from '../zimmer/spa.js';
@@ -60,13 +60,14 @@ const kurzVor = (k, H) => { const z = zuVon(k, H); return !!z && !z.seit; }; // 
 const merk = (k, H) => k.s.merk[HAUS[H].wer] || {};
 const tuer = (k, H) => k.env?.karten?.out?.doors?.[H];
 const imSpind = (k, H) => H === 'spa' && Object.keys(k.s.pakete.zimmer?.spind || {}).length > 0;
-const satz = (k, t) => k.meld.push({ art: 'text', text: t });
+const satz = (k, t) => k.meld.push({ art: 'text', text: t, vorn: true });
 const ruft = (wer, text) => ({ effekt: { art: 'ruft', bei: wer, text, ms: 4200 } });
 const abstand = (k, x, y, f) => { const l = k.stehen?.() || []; return l.length ? f(...l.map(p => Math.hypot(p[0] - x, p[1] - y))) : null; }; // wie weit steht der Nächste (Math.min) oder der Letzte (Math.max) von uns weg?
 
 // ---------- Hinaus ----------
 function hinaus(k, H, t, w = null) {
   const z = zuVon(k, H), at = tuer(k, H);
+  for (const g of k.gerade?.() || []) if (g.akt?.nick) { melde('ruhe', k, g.akt); t = `${k.meld.pop()?.text || ''} ${t}`.trim(); } // wer eingenickt ist, wacht jetzt auf (zimmer/schlaf.js)
   if (imSpind(k, H)) { umkleiden({ ...k, fuer: k.alle?.length ? k.alle : k.fuer }); t += ' Eure Straßensachen habt ihr wieder an.'; }
   const e = begleiche(H, k); if (e) t += ` Die Rechnung kam mit: ${Math.ceil(e)} €.`; // Strandclubs: Wer hinausgebeten wird, prellt keine Zeche
   satz(k, t); wirke({ ton: TON.klack, ...(at && { versetze: { karte: 'out', at: [...at], sauber: true } }), ...w }, k);
@@ -84,10 +85,11 @@ function haelt(k, z) {
   for (const g of k.gerade?.() || []) {
     const A = g.akt && REG.aktivitaeten.get(g.akt.id);
     if (g.akt?.bis) return 'Die Vorstellung läuft noch. So lange bleibt die Tür offen.';
-    if (seit < 40 && (g.warte || /essen/.test(A?.id || ''))) return 'Zu ist. Aber was auf dem Tisch steht, wird aufgegessen.';
+    if (g.akt?.nick) continue; // wer dabei eingeschlafen ist, wird geweckt
+    if (seit < 40 && (g.warte || /essen|^zimmer-a-/.test(A?.id || ''))) return g.warte ? 'Zu ist. Was bestellt ist, kommt noch.' : /essen/.test(A.id) ? 'Zu ist. Aber was auf dem Tisch steht, wird aufgegessen.' : 'Zu ist. Aber bezahlt ist bezahlt: Die Behandlung geht zu Ende.';
     if (seit < 10 && (g.schub > 0 || (A?.form === 'dauer' && g.akt.rest <= 10))) return 'Zu ist. Das hier macht ihr noch fertig.';
-    if (seit < 5 && g.blatt?.art === 'reise') return 'Zu ist. Ihr seid ja schon auf dem Weg.';
-    if (seit < 3 && g.blatt && !['akt', 'karte', 'wartet'].includes(g.blatt.art)) return 'Zu ist. Ihr dürft noch ausreden.';
+    if (seit < 5 && g.blatt?.art === 'reise' && !g.leben) return 'Zu ist. Ihr seid ja schon auf dem Weg.';
+    if (seit < 3 && g.blatt && !['akt', 'karte', 'wartet'].includes(g.blatt.art)) return g.blatt.art === 'rede' ? 'Zu ist. Ihr dürft noch ausreden.' : 'Zu ist. Einen Augenblick habt ihr noch.';
   }
   return null;
 }
@@ -101,7 +103,7 @@ export function minute(k) {
   }
   const r = h ? rest(H, k) : Infinity;
   if (r > 15) { p.zu = null; return; }
-  const z = p.zu?.ort === H ? p.zu : (p.zu = clean({ ort: H }));
+  const z = p.zu?.ort === H && um(k) - Math.max(p.zu.um, p.zu.seit) < 180 ? p.zu : (p.zu = clean({ ort: H })); // was älter ist, stammt von einem früheren Abend (Spiel war aus)
   if (r > 0) { // gleich ist Schluss: zweimal Bescheid sagen, am Tag je Schluss einmal
     z.um = um(k) + r; z.seit = 0;
     const stufe = r <= 5 ? 2 : 1, abend = uhr(k, r), key = `weltlauf-zu:${H}:${abend}:${stufe}`;
@@ -123,7 +125,7 @@ export function minute(k) {
 // ---------- Allein im Haus: die Nachtwache ----------
 const NACHTWACHE = { id: 'gaeste-security', name: 'Nachtwache' };
 const strafe = { flag: { [VERMERK]: '+1' }, ruf: { personal: -2 }, laune: -4, zaehle: 'weltlauf-erwischt', tagebuch: 'Nach Ladenschluss erwischt worden. Es gibt jetzt einen Vermerk.' };
-const ab = (t, w) => ({ sagt: t, wirkung: k => hinaus(k, k.karte, 'Er schließt auf und wartet, bis ihr draußen seid.', w) });
+const ab = (t, w) => ({ sagt: t, wirkung: k => hinaus(k, k.karte, '', w) }); // seine Antwort steht draußen als Erstes
 export const VERHOER = [{ sagt: 'Eine Taschenlampe. Dahinter ein Schnurrbart. „Feierabend war vorhin. Für alle.“', wahl: [
   { text: '„Wir sind eingeschlafen.“', chance: { kunst: 'bluff', basis: 0.4, zustand: { betrunken: 0.1, voll: 0.2 }, ruf: { personal: 0.01 } }, gut: ab('Er leuchtet euch der Reihe nach ins Gesicht. „Schlafwandler“, schreibt er auf.', { zaehle: 'weltlauf-schlafwandler' }), schlecht: ab('„Alle gleichzeitig?“ Er holt den Block heraus.', strafe) },
   { text: 'An sein gutes Herz appellieren', chance: { kunst: 'mitleid', basis: 0.4, ruf: { personal: 0.02 } }, gut: ab('Er seufzt, teilt sein Brot und zeigt euch den kurzen Weg.', { satt: 8, ruf: { personal: 1 } }), schlecht: ab('„Mein Herz hat schon Feierabend.“ Er holt den Block heraus.', strafe) },
@@ -140,7 +142,7 @@ function nacht(k, H, z) {
   if (k.rng() >= p) return satz(k, t >= RUNDE * RUNDEN ? 'Der Lichtkegel wandert vorbei. Das war die letzte Runde.' : 'Der Lichtkegel wandert vorbei. In 20 Minuten kommt er wieder.');
   z.erwischt = um(k); k.f = NACHTWACHE; wirke({ ton: 'lose', effekt: { art: 'blitzt', farbe: '#FFF6D8' }, tun: { rede: VERHOER } }, k);
 }
-const verstecke = Object.entries(VERSTECK).map(([H, V]) => ({ id: `weltlauf-versteck-${H}`, karte: H, at: V.at, name: V.name, zeichen: 'frage', klein: true, ohneMerk: true, wenn: k => !!zuVon(k, H) && !zuVon(k, H).erwischt, rede: [
+const verstecke = Object.entries(VERSTECK).map(([H, V]) => ({ id: `weltlauf-versteck-${H}`, karte: H, at: V.at, name: V.name, zeichen: 'frage', klein: true, ohneMerk: true, wenn: k => !!zuVon(k, H) && !zuVon(k, H).erwischt && k.l.min >= 1080 /* nach dem Frühstück und dem Mittagessen kommt keine Nachtwache */, rede: [
   { wenn: k => !!zuVon(k, H)?.seit && !!zuVon(k, H).versteckt, sagt: k => { const t = um(k) - zuVon(k, H).seit; return `${V.nachts} ${t > RUNDE * RUNDEN ? 'Die Nachtwache ist durch. Gleich kommt die Putzkolonne.' : `Nachtwache in ${RUNDE - t % RUNDE} Minuten. Dann hier sein.`}`; }, wahl: [
     { text: V.tat[0], wenn: k => !zuVon(k, H)?.tat, sagt: V.tat[1], wirkung: [{ wirkung: k => { const z = zuVon(k, H); z.tat = 1; z.laut = 1; } }, { wirkung: { ...V.tat[2], tagebuch: `Nach Ladenschluss: ${V.tat[0]}.` } }] },
     { text: 'Still sitzen, bis die Wache durch ist', wenn: k => um(k) - zuVon(k, H).seit < RUNDE * RUNDEN, sagt: 'Ihr atmet nacheinander.', wirkung: k => wirke({ dauert: RUNDE - (um(k) - zuVon(k, H).seit) % RUNDE + 1 }, k) },
@@ -150,9 +152,9 @@ const verstecke = Object.entries(VERSTECK).map(([H, V]) => ({ id: `weltlauf-vers
     { text: 'Hier bleiben, bis alle weg sind', wenn: k => kurzVor(k, H), sagt: 'Ihr haltet die Luft an. Ein Lichtschalter nach dem anderen klackt.', wirkung: k => { const z = zuVon(k, H); z.versteckt = 1; z.laut = 0; wirke({ dauert: Math.max(1, z.um - um(k) + 1), zaehle: 'weltlauf-versteckt' }, k); } }, { text: 'So nötig ist es nicht' }] }] }));
 
 // ---------- Vorher: helfen, um Aufschub bitten, wiedererkannt werden ----------
-const hilf = ([text, sagt, lohn]) => H => ({ text, wenn: k => kurzVor(k, H) && !zuVon(k, H).hilfe, sagt, wirkung: [{ wirkung: k => { zuVon(k, H).hilfe = 1; } }, { wirkung: { dauert: 5, erholung: -4, ruf: { personal: 2 }, zaehle: 'weltlauf-aufgeraeumt', ...lohn } }, { wenn: { nie: 'weltlauf-aufgeraeumt' }, wirkung: { nie: 'weltlauf-aufgeraeumt', tagebuch: 'Beim Zumachen geholfen. Das merken die sich hier.' } }] });
+const hilf = ([text, sagt, lohn]) => H => ({ text, vorn: true, wenn: k => kurzVor(k, H) && !zuVon(k, H).hilfe, sagt, wirkung: [{ wirkung: k => { zuVon(k, H).hilfe = 1; } }, { wirkung: { dauert: 5, erholung: -4, ruf: { personal: 2 }, zaehle: 'weltlauf-aufgeraeumt', ...lohn } }, { wenn: { nie: 'weltlauf-aufgeraeumt' }, wirkung: { nie: 'weltlauf-aufgeraeumt', tagebuch: 'Beim Zumachen geholfen. Das merken die sich hier.' } }] });
 export const anhang = Object.entries(HAUS).filter(([, h]) => h.wer).map(([H, h]) => ({ figur: h.wer, wahl: [hilf(h.hilf)(H),
-  { text: 'Dürfen wir noch zehn Minuten?', wenn: k => kurzVor(k, H) && !zuVon(k, H).frage, chance: { kunst: 'mitleid', basis: 0.4, ruf: { personal: 0.02 }, zustand: { betrunken: -0.2, voll: -0.4 } }, wirkung: k => { zuVon(k, H).frage = 1; }, gut: { sagt: 'Zehn Minuten. Ich habe nichts gesehen und drehe die Musik leiser.', wirkung: k => { const z = zuVon(k, H); z.bis = z.um + 10; } }, schlecht: { sagt: 'Nein. Aber schön gefragt.' } }],
+  { text: 'Dürfen wir noch zehn Minuten?', vorn: true, wenn: k => kurzVor(k, H) && !zuVon(k, H).frage, chance: { kunst: 'mitleid', basis: 0.4, ruf: { personal: 0.02 }, zustand: { betrunken: -0.2, voll: -0.4 } }, wirkung: k => { zuVon(k, H).frage = 1; }, gut: { sagt: 'Zehn Minuten. Ich habe nichts gesehen und drehe die Musik leiser.', wirkung: k => { const z = zuVon(k, H); z.bis = z.um + 10; } }, schlecht: { sagt: 'Nein. Aber schön gefragt.' } }],
   nah: [{ wenn: k => (merk(k, H).schluss || 0) > 1 && k.karte === H && !zuVon(k, H), r: 4, einmal: 'tag', sagt: 'Heute geht ihr vor den Stühlen, ja?' }] }));
 
 // ---------- Man sieht und hört es: Licht, Musik, Stühle ----------

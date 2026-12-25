@@ -91,7 +91,7 @@ export function ruhe(k, lauf) {
   sag(k, wer.length < k.team.length ? `${namen(wer)} ${wer.length > 1 ? 'nicken' : 'nickt'} ein.` : 'Eingenickt.');
 }
 function wache(k, lauf) {
-  const { wer, ab } = lauf.nick, kw = { ...k, fuer: wer }, l = k.l, min = Math.max(1, Math.round(l.min - ab)), t = [];
+  const { wer, ab } = lauf.nick, kw = { ...k, fuer: wer }, l = k.l, min = Math.max(2, Math.round(l.min - ab)), t = [];
   delete lauf.nick; lauf.rest = 0;
   wirke({ ende: [NICK, ...(min >= 40 ? [MANGEL] : [])], [MUEDE]: -45 * min / 60, zaehle: 'zimmer-eingenickt', sammle: { 'zimmer-naechte': 'zimmer-n-nick' } }, kw);
   if (min >= 10 && l.wetter.schoen && l.min >= 600 && l.min < 1110 && k.karte === 'out' && !imSchatten(k, lauf)) {

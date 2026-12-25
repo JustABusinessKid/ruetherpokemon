@@ -301,12 +301,14 @@ export function createWelt(env0) {
   // Meldungen aus Wirkungen zeigen (höchstens drei auf einmal), Aufträge an die Laufzeit ausführen, danach Oberfläche nachziehen
   function fertig(k, { nurMeld = false, reihum = false } = {}) {
     const auf = k.meld.filter(m => m.art === 'auftrag'), t = k.meld.filter(m => m.art !== 'zustand').map(m => m.text).filter(Boolean), z = k.meld.filter(m => m.art === 'zustand' && !nebenbei(m.zustand) && !(amOrt(m.zustand) && gemeldet.get(m.zustand) > echt - 600_000));
+    const vorn = k.meld.some(m => m.vorn); // Ladenschluss: Das wartet nicht hinter vier Durchsagen
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
     const rueber = v && auf.some(a => a.was === 'versetze' && (stelle(a.v?.zu ?? a.v)?.karte ?? karteId) !== karteId); // die Karte wechselt gleich: Der Satz dazu steht drüben, hier wäre er sofort weg
-    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber ? 3600 : 2600, rueber);
+    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber || vorn ? 3600 : 2600, rueber || vorn);
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
+    if (vorn && !hinten) auffrischen(); // wer gerade mit dem Personal spricht, kann jetzt gleich helfen oder um Aufschub bitten
     if (!nurMeld) ui?.hud(hud());
     return k;
   }
@@ -319,7 +321,7 @@ export function createWelt(env0) {
   const durchsage = (t, ms, zuerst = false) => {
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
-    const rest = ansagenL.filter(a => !t.includes(a.t)), neu = { t, ms, um: L.ms };
+    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst };
     ansagenL = zuerst ? [neu, ...rest.slice(-3)] : [...rest, neu].slice(-4);
   };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
@@ -395,9 +397,9 @@ export function createWelt(env0) {
     const b = begehbar(s), hier = v && b.karte === karteId;
     if (hinten && !hier) { ich.tuer = () => { if (alleMit(() => versetze(z))) versetze(z); }; sag('wartet auf euch.', 3000); return true; } // auf eine andere Karte geht es nur zusammen: sobald man zu ihm wechselt
     if (fuerAlle && hier && z.aus && trupps.length > 1) { fuerAlle = false; for (const T of [...trupps]) mit(T, () => { if (orte.has(z.aus)) versetze(z); }); fuerAlle = true; return true; } // hinaus muss nur, wer drinsteht
-    if (v && !hier && !fuerAlle && !alleMit(() => versetze(z))) return true; // Aufzug, Shuttle: erst fragen, wenn einer noch etwas vorhat
+    if (v && !hier && !fuerAlle && !z.sauber && !alleMit(() => versetze(z))) return true; // Aufzug, Shuttle: erst fragen, wenn einer noch etwas vorhat
     if (z.sauber) for (const T of trupps) mit(T, () => { if (akt && (T !== ich || akt.form !== 'weg')) aktEnde(); }); // Ladenschluss: Was jeder tat, endet ohne Strafe
-    if (trupps.length > 1 && (!hier || fuerAlle)) vereine({ her: true });
+    if (trupps.length > 1 && (!hier || fuerAlle)) { vereine({ her: true }); if (mitgebracht) durchsage(`${mitgebracht}.`, 4600); }
     aussteigen(true); loesePose(); pose = null; ziel = null;
     // >>> ibiza:missionen  Warum: Die Wirkung einer Mission (versetze: Viktor steht nach der Hose am Il Palazzo) läuft, wenn keine Welt im Bild ist
     // (v ist null, karteId noch die Karte von vorher). War das dieselbe Karte, ging die Stelle verloren. Ohne Ansicht gilt jetzt der Weg über die App.
@@ -781,7 +783,7 @@ export function createWelt(env0) {
     ui?.blatt(blatt);
   }
   // Verabschieden steht immer unten: Was andere Pakete an ein Gespräch hängen (Trinkgeld, Tipps), stand sonst unter „Nichts, danke.“
-  const TSCHUESS = /^(nichts(, danke)?|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
+  const TSCHUESS = /^(nichts(, danke)?|danke|bis später|schon gut|später|weiter(gehen)?|doch nichts?|noch nicht|lieber nicht|schönen tag|auflegen|zumachen)\.?$/i;
   const ordne = l => [...l.filter(o => !TSCHUESS.test(o.text)), ...l.filter(o => TSCHUESS.test(o.text))];
   function waehle(i) {
     const b = blatt, o = b?.wahl?.[i];
@@ -823,7 +825,7 @@ export function createWelt(env0) {
     if (r.ok && w.id === 'familie-reiseapotheke') heile(kx(), 'apotheke');
     fertig(k);
     if (w.bringt) geholt = geholt.map(x => (x.fig === w.bringt ? { ...x, bis: echt + 1200 } : x));
-    if (blatt?.art === 'warte') oeffneKarte(w.id, r.ok ? r.sagt : r.grund);
+    if (blatt?.art === 'warte') { if (r.ok && !K.karte(w.id, kx()).ok) { zeige(null); sag(r.sagt, 3600); } /* inzwischen ist zu: Es war die letzte Bestellung */ else oeffneKarte(w.id, r.ok ? r.sagt : r.grund); }
     sichern();
   }
   // ---------- Hinkommen: auf dem Hotelplan antippen, zu Fuß im Zeitraffer oder mit dem Bummelzug ----------
@@ -1142,7 +1144,7 @@ export function createWelt(env0) {
     fuerAlle = true; fertig(kA, { nurMeld: true, reihum: true }); fuerAlle = false;
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
-    if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length ? Math.min(a.ms, 2600) : a.ms); }
+    if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);
@@ -1317,7 +1319,7 @@ export function createWelt(env0) {
     g.fillStyle = PAPER; g.fillRect(bx, by, w, 16); g.fillRect(Math.round(x) - 1, by + 16, 2, 3);
     g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText?.(t, Math.round(mitte), by + 8.5);
   }
-  function maleFx(g, e, TILE, t) {
+  function maleFx(g, e, TILE, t, rand) {
     const k = (echt - e.t0) / e.ms, x0 = e.x * TILE, y0 = e.y * TILE, aus = k > 0.85 ? (1 - k) / 0.15 : 1;
     if (e.art === 'fliegt') for (let i = 0; i < e.n; i++) {
       const a = K.rnd(e.seed, i) * 6.283, d = (0.6 + K.rnd(e.seed, i, 1) * (e.r - 0.6)) * TILE, f = Math.min(1, k / (0.45 + K.rnd(e.seed, i, 2) * 0.25)), h = Math.sin(Math.PI * f) * (24 + K.rnd(e.seed, i, 3) * 26);
@@ -1331,7 +1333,7 @@ export function createWelt(env0) {
       g.globalAlpha = (1 - kk) * aus;
       if (Z) { g.fillStyle = e.farbe || Z[0]; for (let j = 1; j < Z.length; j++) g.fillRect(Math.round(x + Z[j][0] * 2), Math.round(y + Z[j][1] * 2), Z[j][2] * 2, Z[j][3] * 2); } else F.maleDing(g, e.was, e.farbe, x, y, 1.5);
       g.globalAlpha = 1;
-    } else if (e.art === 'ruft' && e.text) maleBlase(g, x0, y0 - 30 - Math.min(1, k * 6) * 6, e.text);
+    } else if (e.art === 'ruft' && e.text) maleBlase(g, x0, y0 - 30 - Math.min(1, k * 6) * 6, e.text, rand);
   }
   const hopst = p => fx.some(e => e.art === 'jubelt' && e.karte === karteId && Math.hypot(e.x - p.x, e.y - p.y) <= e.r);
   const DURCH = 7;
@@ -1447,7 +1449,7 @@ export function createWelt(env0) {
       if (erstes?.p.name) v.label(erstes.sx * TILE, erstes.sy * TILE - 26, erstes.p.name, PAPER, 12);
       for (const T of trupps) for (const [, st] of von(T, 'wach')) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
       if (anliegen) { const o = gezeigt.find(q => q.fig === anliegen.fig); if (o) zeichen(g, 'frage', (o.p.x + 0.9) * TILE, o.p.y * TILE + 4, t, false); }
-      for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t);
+      for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4]);
       const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
       for (const b of blasen) { if (b.ab > echt) continue; const o = gezeigt.find(q => q.fig === b.fig) || (b.fig.art && { fig: { def: {} }, p: { x: b.fig.x / TILE, y: (b.fig.y + (karteId === 'out' ? 12 : 0)) / TILE } }); if (o) maleBlase(g, o.p.x * TILE, o.p.y * TILE - (o.fig.def.zeigName || o.fig.def.gesicht ? 50 : 34) * US, b.text, [(view.x0 + 1) * TILE + 4, (view.x1 - 1) * TILE - 4], boxen); }
     }

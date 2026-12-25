@@ -227,7 +227,10 @@ export function rang(id) {
 }
 export const sortiert = s => [...aktivVon(s)].sort((a, b) => rang(b) - rang(a));
 // Der kurze Hinweis beim Beginn: Name und der erste Satz
-export const hinweis = (id, nur = '') => { const t = erklaert(id), n = REG.zustaende.get(id)?.name || ''; return `${n}${nur && ` (${nur})`}: ${t.split(/(?<=[.!?]) /)[0]}`; };
+export const hinweis = (id, nur = '') => {
+  const n = REG.zustaende.get(id)?.name || '', l = erklaert(id).split(/(?<=[.!?]) /), s = l[1] && l[0].slice(0, -1) === n ? l[1] : l[0]; // sagt der erste Satz nur den Namen („Stromausfall.“), steht der zweite da
+  return s.startsWith(n) ? `${nur && `${nur}: `}${s}` : `${n}${nur && ` (${nur})`}: ${s}`; // fängt er mit dem Namen an, reicht er allein
+};
 // Was dabei über der Gruppe aufsteigt (Ding-Form oder Zeichen aus welt.js)
 const BILD = { hungrig: 'teller', angeheitert: 'glas', betrunken: 'krug', voll: 'krug', verkatert: 'z', urlaubsreif: 'z', erholt: 'z', gutdrauf: 'herz', mies: 'rauch', 'zimmer-muede': 'z', 'zimmer-schlafmangel': 'z', 'zimmer-eingenickt': 'z' };
 export const zeichenVon = id => BILD[id] || (REG.zustaende.get(id)?.art === 'schlecht' ? 'rauch' : 'stern');
