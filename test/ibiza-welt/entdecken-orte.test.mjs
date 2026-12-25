@@ -1,4 +1,4 @@
-// Ibiza-Welt, Paket „entdecken“: Kleinigkeiten an den übrigen Orten und die Zählung, an wie vielen der 348 Orte das Paket etwas anbietet.
+// Ibiza-Welt, Paket „entdecken“: Kleinigkeiten an den übrigen Orten und die Zählung, an wie vielen der 351 Orte das Paket etwas anbietet.
 import test from 'node:test';
 import { K, REG, frisch, stell, punktFeld, waehle, naechsterTag, laufe, assert } from './entdecken-hilfe.mjs';
 import { LISTE, MORGEN, kennung } from '../../js/ibiza/entdecken/kleines.js';
@@ -8,15 +8,15 @@ import { E, KARTE, ortBei, erreichbar } from '../../js/ibiza/entdecken/hilfen.js
 const P = [...REG.punkte.values()].filter(p => p.paket === 'entdecken');
 const bild = T => { const s = T.welt.stand; return JSON.stringify([s.werte, s.tasche, s.flags, s.zust, s.merk, s.ruf, s.zaehler, T.e.sats, T.e.versetzt, T.v.u.x, T.v.u.y, s.buch.length]); };
 
-test('Zählung: An allen 220 Orten außerhalb der Zimmer gibt es etwas anzutippen (Räume über ihre Bereiche), dazu an 72 Zimmern', t => {
+test('Zählung: An allen 223 Orten außerhalb der Zimmer gibt es etwas anzutippen (Räume über ihre Bereiche), dazu an 72 Zimmern', t => {
   const eigen = new Set(), figuren = new Set(paket.figuren.flatMap(f => f.tag.flatMap(e => e.runde || (e.ort ? [e.ort] : []))));
   for (const p of P) { if (p.passiv) continue; if (p.zu) eigen.add(p.zu); else if (p.at) for (const a of Array.isArray(p.at[0]) ? p.at : [p.at]) eigen.add(ortBei(p.karte || 'out', a[0], a[1])); else eigen.add(p.ort); }
   const alle = Object.entries(K.ORTE), zimmer = alle.filter(([, O]) => O.kind === 'zimmer'), uebrige = alle.filter(([, O]) => O.kind !== 'zimmer');
   const ueberTeile = id => eigen.has(id) || alle.some(([k, O]) => O.teil === id && eigen.has(k));
   const mit = uebrige.filter(([id]) => ueberTeile(id)), tueren = zimmer.filter(([id]) => P.some(p => p.id === E(`tuer-${id.split('-').pop()}`)) || eigen.has(id));
   t.diagnostic(`${uebrige.filter(([id]) => eigen.has(id)).length} Orte mit eigener Stelle, ${mit.length} von ${uebrige.length} mit Räumen über ihre Bereiche, ${tueren.length} von ${zimmer.length} Zimmern über Tür oder Stelle, zusammen ${mit.length + tueren.length} von ${alle.length}; Figuren und Tiere an ${figuren.size} Orten; ${P.length} Punkte`);
-  assert.equal(alle.length, 348); assert.deepEqual(uebrige.filter(([id]) => !ueberTeile(id)).map(([id]) => id), []);
-  assert.equal(mit.length, 220); assert.equal(tueren.length, 72);
+  assert.equal(alle.length, 351); assert.deepEqual(uebrige.filter(([id]) => !ueberTeile(id)).map(([id]) => id), []);
+  assert.equal(mit.length, 223); assert.equal(tueren.length, 72);
 });
 
 test('Eigene Punkte: jeder zu Fuß erreichbar (oder auf dem Wasser), keine zwei auf demselben Feld', () => {

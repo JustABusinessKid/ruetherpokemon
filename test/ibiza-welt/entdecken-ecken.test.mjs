@@ -2,7 +2,7 @@
 // es etwas, und in jede kommt man auf einem beschriebenen Weg ungesehen.
 import test from 'node:test';
 import { K, F, REG, frisch, laufe, stell, punktFeld, waehle, naechsterTag, figAn, assert } from './entdecken-hilfe.mjs';
-import { ECKEN, PERSONAL, STRAUSSWAHL, WEGKUNDIG } from '../../js/ibiza/entdecken/ecken.js';
+import { ECKEN, AUFPASSER, STRAUSSWAHL, WEGKUNDIG } from '../../js/ibiza/entdecken/ecken.js';
 import { E, VERMERK, GEDULDET, HAUSVERBOT, ABGELENKT, SCHLUESSEL, STRAUSS, HINWEISE, erreichbar } from '../../js/ibiza/entdecken/hilfen.js';
 
 const orte = o => [].concat(o.ort), karteVon = o => K.ORTE[orte(o)[0]].map;
@@ -14,7 +14,7 @@ const feldIn = (o, um = null) => { // freies Feld in der Ecke, möglichst nah an
 const ZEITEN = Array.from({ length: 73 }, (_, i) => K.hhmm(330 + i * 15));
 const waechterVon = o => REG.wachen.get(E(`wache-${o.kurz}`));
 // Aufpasser, der gerade in Sichtweite der Ecke steht
-const wache = (T, o) => PERSONAL.concat([REG.figuren.get(E('ferrer'))]).map(f => ({ f, p: figAn(T, f.id) })).find(({ f, p }) => p && p.karte === karteVon(o) && !p.geht && waechterVon(o).tags.some(t => f.tags?.includes(t) || p.e?.tags?.includes(t)) && orte(o).some(id => { const R = K.ORTE[id].rect; return p.x >= R[0] && p.x < R[2] + 1 && p.y >= R[1] && p.y < R[3] + 1; }));
+const wache = (T, o) => AUFPASSER().concat([REG.figuren.get(E('ferrer'))]).map(f => ({ f, p: figAn(T, f.id) })).find(({ f, p }) => p && p.karte === karteVon(o) && !p.geht && waechterVon(o).tags.some(t => f.tags?.includes(t) || p.e?.tags?.includes(t)) && orte(o).some(id => { const R = K.ORTE[id].rect; return p.x >= R[0] && p.x < R[2] + 1 && p.y >= R[1] && p.y < R[3] + 1; }));
 const vorbereitet = (o, x = {}) => { const T = frisch({ rng: () => 0.99, sats: 1000, ...x }); T.welt.stelle({ wetter: 'schoen' }); if (o.nurWenn) T.welt.stand.zust[E('auf-der-buehne')] = 9e15; return T; };
 const erwischen = o => { for (const z of ZEITEN) { const T = vorbereitet(o); T.welt.stelle({ zeit: z }); stell(T, 'out', 77, 57); const w = wache(T, o); if (!w) continue; const f = feldIn(o, w.p); stell(T, karteVon(o), f[0], f[1]); if (o.nurWenn) T.welt.stand.zust[E('auf-der-buehne')] = T.welt.lage.ms + 9e6; laufe(T, 6); if (T.welt.stand.zaehler.erwischt) return { T, w, z }; } return null; };
 
@@ -22,7 +22,7 @@ test('Alle Bereiche mit dem Merkmal „verboten“ sind abgedeckt; jede Ecke hat
   const bewacht = new Set(ECKEN.flatMap(orte)), mit = Object.entries(K.ORTE).filter(([id, O]) => O.tags.includes('verboten') && id !== 'personal' && id !== 'dach-lobby').map(([id]) => id);
   for (const id of mit) assert.ok(bewacht.has(id), `${id} ist unbewacht`);
   assert.ok(ECKEN.length >= 14 && bewacht.has('lobby-palace.buehne') && bewacht.has('the-stage'));
-  const P = [...REG.punkte.values()].filter(p => p.paket === 'entdecken');
+  const P = [...REG.punkte.values()].filter(p => ['entdecken', 'fahndung'].includes(p.paket)); // Security-Büro, Vernehmungszimmer und Direktion richtet „fahndung“ ein
   for (const o of ECKEN) { const da = P.filter(p => orte(o).includes(p.zu)); assert.ok(da.some(p => !p.id.startsWith(E('m-'))), `${o.kurz}: nichts zu holen`); assert.ok(da.some(p => p.id.startsWith(E('m-'))), `${o.kurz}: kein Motiv`); }
 });
 

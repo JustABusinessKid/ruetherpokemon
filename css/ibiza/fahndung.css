@@ -1,1 +1,3 @@
-/* Ibiza-Welt, Paket „fahndung“ */
+/* Ibiza-Welt, Paket „fahndung“: Das Phantombild steht groß im Blatt (js/ibiza/fahndung/phantom.js malt es in die Zeichenfläche) */
+.iw-kopf.iw-gemalt { width: 112px; height: 154px; background: #F4E8C8; transform: rotate(-1.5deg); }
+@media (max-width: 360px) { .iw-kopf.iw-gemalt { width: 88px; height: 121px; } }

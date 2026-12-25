@@ -3,7 +3,7 @@
 // heraus (Würfel: Pegel schadet, Kittel, Lieferschein und Ruf helfen), fliegt raus, bekommt einen Vermerk an der Rezeption und am Ende
 // Hausverbot im Personalbereich. Ein Tag ohne Erwischtwerden streicht nachts einen Vermerk.
 import { WER, kann } from './aufhalten.js';
-import { wirke, zugang, minuten, rnd, hashStr, gilt } from '../kern.js';
+import { REG, wirke, zugang, minuten, rnd, hashStr, gilt } from '../kern.js';
 import { E, B, VERMERK, GEDULDET, HAUSVERBOT, ABGELENKT, SCHLUESSEL, SARDINE, BROT, STRAUSS, KITTEL, und, neben, plan, REGEN, einmalAm, ortName, HINWEISE } from './hilfen.js';
 
 const ERTAPPT = E('ertappt'), WACHT = 'aufpasser', LIEFERSCHEIN = E('f-lieferschein'), DACHOFFEN = E('dachoffen'), KOFFER = { mission: 'missionen-abreise-3' }; // KOFFER: beim Finale steht die Dachtür offen, und danach auch
@@ -91,6 +91,12 @@ export const ECKEN = [
     ausreden: [['Ich suche mein Auto.', 'Hier? Dann ist es jetzt ein Container.', 'Parkplatz ist da vorn. Wo Autos stehen.', 0.35], ['Ich besuche Tigre.', 'Den Kater? Warum sagst du das nicht gleich.', 'Der hat heute Dienst.', 0.55]], raus: { ort: 'parkplatz-nord', platz: 'parkplatz', i: 0 } },
   { kurz: 'wirtschaftshof', ort: 'wirtschaftshof', ruft: 'Hier wächst nichts für Gäste.', sagt: 'Aus dem Schuppen kommt ein Geräusch. „Das war der Rasenmäher“, sagt er, bevor du fragst.', weg: { zeit: '14:30' }, tipp: 'Señor Olmo macht um zwei Siesta unter den Olivenbäumen. Dann ist der Wirtschaftshof leer.',
     ausreden: [['Ich interessiere mich für Rasenmäher.', 'Wirklich? Der hier ist von 1994. Hören Sie mal.', 'Niemand interessiert sich für Rasenmäher.', 0.35], ['Es hat miaut.', 'Pssst. … Na gut. Kommen Sie. Aber leise.', 'Hat es nicht.', 0.5]], raus: { ort: 'rondell', platz: 'treff' } },
+  { kurz: 'security', ort: 'personal.security', kennt: true, ruft: 'Finger weg von meinen Monitoren.', sagt: 'Sechs Bildschirme. Auf fünf davon bist du. Señora Falcó schiebt sich eine Pistazie in den Mund. „Sie sind fotogen. Das ist kein Kompliment.“', weg: { zeit: '15:20' }, tipp: 'Von drei bis vier sitzt Señora Falcó in der Halle und zeichnet. Dann bewacht das Security-Büro nur der Wasserspender.',
+    ausreden: [['Ich möchte etwas melden.', '„Endlich. Setzen Sie sich. Formular elf.“ Sie sucht lange nach Formular elf.', '„Sich selbst? Das geht nebenan.“', 0.35], ['Das Bild von mir ist sehr gelungen.', 'Sie wird rot. Ein wenig. „Die Schattierung war schwer. Sehen Sie sich ruhig um.“', '„Welches? Es sind elf.“', 0.45]], raus: LOBBY },
+  { kurz: 'vernehmung', ort: 'personal.vernehmung', ruft: 'Sie sind noch nicht dran.', sagt: 'Eine Lampe, ein Tisch, zwei Stühle. Auf dem einen sitzt niemand, und Señora Falcó hat ihn gerade zum Reden gebracht. „Ich übe. Setzen oder gehen.“', weg: { zeit: '12:45' }, tipp: 'Im Vernehmungszimmer übt Señora Falcó am leeren Stuhl, vormittags ab zehn und nachmittags ab vier. Sonst ist da nur der Stuhl.',
+    ausreden: [['Ich suche den Raum mit der Yogastunde.', '„Hier entspannt sich keiner. Aber die Stille stimmt.“ Sie lässt euch kurz.', '„Die ist am Strand. Hier ist das Gegenteil.“', 0.3], ['Ich gestehe. Ich weiß nur nicht, was.', '„So hat noch keiner angefangen.“ Sie muss erst nachdenken.', '„Dann denken Sie draußen nach.“', 0.4]], raus: LOBBY },
+  { kurz: 'direktion', ort: 'personal.direktion', ruft: 'Der Direktor ist in einer Besprechung.', sagt: '„Seit 2019“, sagt Señora Falcó. Sie wartet hier jeden Tag auf ihn. Die Pflanze auf dem Schreibtisch ist aus Plastik und trotzdem welk.', weg: { traegt: true }, tipp: 'In der Direktion fragt keiner nach, wenn man einen Kittel trägt und den Papierkorb ansieht. Den im Kittel nicht, die anderen schon.',
+    ausreden: [['Ich habe einen Termin.', '„Ich auch. Seit 2019. Nehmen Sie Platz.“', '„Er hat keine Termine. Er hat Besprechungen.“', 0.3], ['Ich bin der neue Direktor.', 'Sie steht auf. Sie grüßt. Sie setzt sich verwirrt wieder hin.', '„In der Hose?“', 0.2]], raus: LOBBY },
   { kurz: 'dach', ort: ['dach-lobby.lichthof', 'dach-lobby.glasdach'], anzeige: 'dach-lobby', ruft: 'Runter vom Dach!', sagt: 'Rafa steht im Kies, die Leiter unterm Arm. „Unter dir ist Glas. Unter dem Glas sind Gäste.“', weg: { zeit: '19:15', schluessel: true }, tipp: 'Rafa geht um sechs vom Dach und schließt ab. Mit dem Generalschlüssel gehört es danach dir.',
     ausreden: [['Ich prüfe den Empfang.', 'Und? … Zwei Balken? Hier oben? Sag das bloß keinem.', 'Mit einem Eis in der Hand?', 0.35], ['Die Möwen haben mich eingeladen.', 'Die laden jeden ein. Dann kacken sie. Zwei Minuten.', 'Die Möwen haben mich GERUFEN.', 0.3]], raus: LOBBY },
   { kurz: 'technik', ort: 'dach-lobby.klimageraete', ruft: 'Finger weg vom Regler!', sagt: '„Neun Geräte, zwei gehen. Rate, warum.“ Rafa sieht auf deine Finger.', weg: { zeit: '19:20', schluessel: true }, tipp: 'Nach sechs Uhr abends bewacht die Klimageräte nur noch ein Gecko.',
@@ -102,6 +108,7 @@ export const ECKEN = [
 ];
 
 const RAUS = o => ({ versetze: o.raus });
+export const WEGGERANNT = 'Nur für Personal'; // Grund der Jagd nach „Rennen!“
 const HILFT = { traegt: { kittel: 0.3 }, zustand: { angeheitert: -0.05, betrunken: -0.25, voll: -0.45, nass: -0.05 }, ruf: { personal: 0.012 }, hat: { [LIEFERSCHEIN]: 0.2 } };
 // Erwischt, je nach Vorgeschichte: beim ersten Mal heute eine Ermahnung, beim zweiten Mal ein Vermerk, ab dem dritten Vermerk (oder dem dritten Mal) Hausverbot
 function folge(o) {
@@ -110,7 +117,8 @@ function folge(o) {
   const ausrede = malus => o.ausreden.map(([text, gut, schlecht, p]) => ({ text, chance: { kunst: 'bluff', basis: p - malus, ...HILFT }, gut: { sagt: gut, wirkung: { zustand: { [GEDULDET]: 45 }, zaehle: E('ausgeredet'), laune: 4 } }, schlecht: { sagt: schlecht, wirkung: { ...vermerk, ...RAUS(o) } } }));
   const bier = { text: 'Ein Dosenbier fällt aus deiner Tasche', wenn: { hat: 'dosenbier' }, chance: { basis: 0.6, ruf: { personal: 0.01 } }, kostet: { dosenbier: 1 }, gut: { sagt: 'Der Blick folgt der Dose. Dann der Decke. Du bist unsichtbar.', wirkung: { zustand: { [GEDULDET]: 60 } } }, schlecht: { sagt: 'Die Dose wird beschlagnahmt. Du auch.', wirkung: { ...vermerk, ...RAUS(o) } } };
   const einer = { text: 'Einer redet, die anderen gehen weiter', wenn: kann, weiter: WER.id };
-  const rennen = { text: 'Rennen!', chance: { basis: 0.4, zustand: { betrunken: -0.25, voll: -0.35, pappsatt: -0.2, erholt: 0.15 } }, gut: { sagt: 'Links, rechts, durch eine Schwingtür. Du stehst wieder draußen. Niemand hat dein Gesicht gesehen.', wirkung: { ...RAUS(o), erholung: -5, laune: 6, zaehle: E('entwischt'), tagebuch: 'Dem Personal davongelaufen.' } }, schlecht: { sagt: 'Der Boden war frisch gewischt.', wirkung: { ...vermerk, erholung: -4, ton: 'hit', ...RAUS(o) } } };
+  // Rennen ist eine echte Jagd (../verfolgung.js): Wer gerade geschimpft hat, rennt hinterher. Entkommen steht man dort, wohin man gelaufen ist; gefasst fliegt man hinaus. Verhört wird deswegen keiner (fahndung/verhoer.js, WEGGERANNT)
+  const rennen = { text: 'Rennen!', wirkung: { jagd: { von: ['personal'], n: 1, sek: 6, ruft: 'Hier wird nicht gerannt!', grund: WEGGERANNT, entkommen: { erholung: -5, laune: 6, zaehle: E('entwischt'), tagebuch: 'Dem Personal davongelaufen.' }, gefasst: { ...vermerk, sagt: 'Der Boden war frisch gewischt.', erholung: -4, ...RAUS(o) } } } };
   // abgefuehrt: wer allein hier stand, während man andere steuert, kommt an die Rezeption (rezeption.js), statt dass ein Gespräch auf ihn wartet
   return { wirkung: { zaehle: ERTAPPT }, abgefuehrt: [{ wenn: { heute: { [ERTAPPT]: 2 } }, wirkung: vermerk }, { wenn: { heute: { [ERTAPPT]: { bis: 1 } } }, wirkung: { ruf: { personal: -1 } } }], rede: [WER,
     { wenn: { eins: [{ flag: { [VERMERK]: 3 } }, { heute: { [ERTAPPT]: 3 } }] }, sagt: 'Kein Wort mehr. „Sie schon wieder.“ Ein Funkgerät knackt. „Hausverbot im Personalbereich. Bis morgen.“', wahl: [
@@ -121,12 +129,13 @@ function folge(o) {
 }
 const wachen = ECKEN.map(o => ({ id: E(`wache-${o.kurz}`), tags: [...(o.wache || [WACHT]), 'security', ...(o.kurz === 'wirtschaftshof' || o.kurz === 'theater' ? [] : ['putzkolonne'])], orte: [].concat(o.ort), r: 6, frist: 1.5, pause: 25, abfuehren: true, ruft: o.ruft, name: 'Personal',
   // Alarm und Stromausfall: dann passt keiner auf
-  wenn: und({ nicht: { ereignis: ['weltlauf-feueralarm', 'weltlauf-stromausfall'] } }, o.nurWenn), ausser: { eins: [{ zustand: GEDULDET }, { zustand: ABGELENKT }, ...(o.kennt ? [] : [{ traegt: KITTEL }])] }, folge: folge(o) }));
+  wenn: und({ nicht: { ereignis: ['weltlauf-feueralarm', 'weltlauf-stromausfall'] } }, o.nurWenn), ausser: { eins: [{ zustand: GEDULDET }, { zustand: ABGELENKT }, { flag: 'fahndung-haft' }, ...(o.kennt ? [] : [{ traegt: KITTEL }])] }, folge: folge(o) }));
 
 // Funkgerät, Schichtplan, Iker: wo das Personal gerade ist (aus den Tagesplänen gerechnet)
-const eintragJetzt = (f, k) => { let best = null; for (const e of f.tag) { const v = minuten(e.von); if (v <= k.l.min && (!best || v > minuten(best.von)) && gilt(e.wenn, k)) best = e; } return best; };
+export const AUFPASSER = () => [...PERSONAL, REG.figuren.get('fahndung-falco')].filter(Boolean); // dazu die Leiterin der Sicherheit
+export const eintragJetzt = (f, k) => { let best = null; for (const e of f.tag) { const v = minuten(e.von); if (v <= k.l.min && (!best || v > minuten(best.von)) && gilt(e.wenn, k)) best = e; } return best; };
 HINWEISE.funk = k => {
-  const teile = PERSONAL.map(f => { const e = eintragJetzt(f, k); if (!e || e.weg) return ''; const orte = e.runde ? [...new Set(e.runde.map(ortName))].join(', ') : ortName(e.ort); return `${f.name}: ${orte}${e.tags ? '' : ' (guckt nicht)'}`; }).filter(Boolean);
+  const teile = AUFPASSER().map(f => { const e = eintragJetzt(f, k); if (!e || e.weg) return ''; const orte = e.runde ? [...new Set(e.runde.map(ortName))].join(', ') : ortName(e.ort); return `${f.name}: ${orte}${e.tags ? '' : ' (guckt nicht)'}`; }).filter(Boolean);
   return teile.length ? `Krrk. ${teile.join(' · ')}. Krrk.` : 'Krrk. Rauschen. Alle weg.';
 };
 
@@ -186,8 +195,9 @@ const beiZu = (k, ort, raus, text) => { if (k.orte.has(ort) && !zugang(ort, k).o
 export default {
   figuren: PERSONAL,
   orte: {
-    personal: { offen: { eins: [{ zeit: ['05:30', '23:30'] }, { hat: SCHLUESSEL }, { raum: 'dach-lobby' }] }, zu: 'Die Tür „Nur für Personal“ ist abgeschlossen. Bis halb zwölf stand sie offen.',
-      zugang: [{ wenn: { eins: [{ ohne: HAUSVERBOT }, { traegt: KITTEL }, { raum: 'dach-lobby' }] }, einer: true, sonst: 'Hausverbot im Personalbereich. Bis morgen. Im Kittel sähe man dich vielleicht nicht.' }], klang: [{ rauschen: { laut: 0.25, tief: 500 } }] },
+    // festgenommen (fahndung/verhoer.js): Zum Vernehmungszimmer kommt man immer, auch nachts und mit Hausverbot
+    personal: { offen: { eins: [{ zeit: ['05:30', '23:30'] }, { hat: SCHLUESSEL }, { raum: 'dach-lobby' }, { flag: 'fahndung-haft' }] }, zu: 'Die Tür „Nur für Personal“ ist abgeschlossen. Bis halb zwölf stand sie offen.',
+      zugang: [{ wenn: { eins: [{ ohne: HAUSVERBOT }, { traegt: KITTEL }, { raum: 'dach-lobby' }, { flag: 'fahndung-haft' }] }, einer: true, sonst: 'Hausverbot im Personalbereich. Bis morgen. Im Kittel sähe man dich vielleicht nicht.' }], klang: [{ rauschen: { laut: 0.25, tief: 500 } }] },
     'personal.kueche': { klang: [{ wenn: { zeit: ['06:00', '15:00'] }, rauschen: { laut: 0.55, tief: 1800 } }, { wenn: { zeit: ['17:00', '22:00'] }, rauschen: { laut: 0.6, tief: 1800 } }] },
     'personal.waescherei': { klang: [{ rauschen: { laut: 0.45, tief: 380, welle: 0.8 } }] },
     // Lager: offen, wenn Chema ein- und ausräumt; mittags und nachts nur mit dem Generalschlüssel

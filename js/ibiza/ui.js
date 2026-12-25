@@ -11,6 +11,9 @@ import { maleDing } from './figuren.js';
 
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE');
 const bild = b => (b.gesicht ? `<img class="iw-kopf" src="sprites/${esc(b.gesicht)}.png" alt="">` : b.bild ? `<img class="iw-kopf" src="art/${esc(b.bild)}.png" alt="">` : '');
+// >>> ibiza:fahndung  Warum: Das Phantombild entsteht erst beim Zeichnen (aus dem echten Gesicht, nichts davon liegt als Datei da). male(canvas) an der Quelle eines Gesprächs malt statt gesicht und bild in eine Zeichenfläche
+const gemalt = b => (b.knoten?.quelle?.male ? '<canvas class="iw-kopf iw-gemalt" width="128" height="176"></canvas>' : bild(b));
+// <<<
 const kopf = (titel, extra = '') => `<div class="iw-kopfzeile"><b>${esc(titel)}</b>${extra}<button data-a="zu" aria-label="Schließen">×</button></div>`;
 const zeit = min => hhmm(min);
 
@@ -40,7 +43,7 @@ export function createUi(stage, welt) {
   let root = null, hudKey = '', leuteAlt = '', sichtKey = '', test = false;
 
   const RENDER = {
-    rede: b => `<div class="iw-rede">${bild(b)}<div><b class="iw-name">${esc(b.name)}</b><p>${esc(b.text)}</p></div>${b.auswahl || b.wahl.length > 4 ? '<button data-a="zu" aria-label="Schließen">×</button>' : '' /* „Umschauen“ hat kein „Schon gut“, in einer langen Liste läge es unter dem Rand */}</div>
+    rede: b => `<div class="iw-rede">${gemalt(b)}<div><b class="iw-name">${esc(b.name)}</b><p>${esc(b.text)}</p></div>${b.auswahl || b.wahl.length > 4 ? '<button data-a="zu" aria-label="Schließen">×</button>' : '' /* „Umschauen“ hat kein „Schon gut“, in einer langen Liste läge es unter dem Rand */}</div>
       <div class="iw-wahl">${b.wahl.length ? b.wahl.map((o, i) => `<button data-a="wahl" data-i="${i}" class="${o.aus ? 'aus' : ''}${o.mission ? ' gold' : ''}${o.icon ? ' mit' : ''}">${ikon(o.icon)}<span>${esc(o.text)}${o.klein ? `<small>${esc(o.klein)}</small>` : ''}${o.aus && o.grund ? `<small>${esc(o.grund)}</small>` : ''}</span></button>`).join('') : `<button data-a="weiter" class="primary">${b.dann ? 'Weiter' : 'Alles klar'}</button>`}</div>`,
     // >>> ibiza:liegen  Warum: Ruf als Wort statt als nackte Zahl, sobald ein Paket Worte liefert (kern.js rufWort); hier und im Tagebuch
     karte: b => `${kopf(b.name, b.ruf != null ? `<span class="iw-ruf">Ruf: ${esc(rufWort(REG.karten.get(b.id)?.ruf, b.ruf))}</span>` : '')}${b.text ? `<p class="iw-text">${esc(b.text)}</p>` : ''}
@@ -98,6 +101,7 @@ export function createUi(stage, welt) {
     blattEl.innerHTML = b ? RENDER[b.art]?.(b) || '' : '';
     blattEl.querySelector('.iw-wen')?.scrollIntoView({ block: 'nearest' }); // „Für wen?“ klappt unter dem Ding auf: nie unter dem Rand
     if (b?.art === 'plan') malePlan(b);
+    b?.knoten?.quelle?.male?.(blattEl.querySelector('.iw-gemalt')); // ibiza:fahndung, siehe gemalt
   }
   // Hotelplan: die gröbste Stufe der gebackenen Karte als Bilder im Layout (boden.js, wie die Laufkarte: Firefox auf Android zerlegt große Bilder in einer
   // Zeichenfläche), darüber eine durchsichtige Zeichenfläche mit den bekannten Orten, den Haltestellen und der Gruppe. Bleibt über alle Blätter bestehen
@@ -181,7 +185,7 @@ export function createUi(stage, welt) {
       $('.iw-raus').classList.toggle('hidden', !h.fzg);
       $('.iw-naechstes').textContent = h.naechstes ? `dann ${h.naechstes}` : '';
       $('.iw-phase').classList.toggle('los', h.los);
-      const j = $('.iw-jagd'); j.classList.toggle('hidden', !h.jagd); if (h.jagd) { j.classList.toggle('blind', !h.jagd.sicht); j.textContent = h.jagd.sicht ? `${h.jagd.n > 1 ? `${h.jagd.n} Mann` : 'Einer'} hinter dir · ${h.jagd.m} m` : `Sie suchen dich · noch ${h.jagd.rest}`; }
+      const j = $('.iw-jagd'); j.classList.toggle('hidden', !h.jagd); if (h.jagd) { j.classList.toggle('blind', !h.jagd.sicht); j.textContent = h.jagd.kommt ? 'Verstärkung ist unterwegs' : h.jagd.sicht ? `${h.jagd.n > 1 ? `${h.jagd.n} Mann` : 'Einer'} hinter dir · ${h.jagd.m} m` : `Sie suchen dich · noch ${h.jagd.rest}`; }
       const wz = $('.iw-wegzu'); wz.classList.toggle('hidden', !h.ziel); wz.textContent = h.ziel ? `Weg: ${h.ziel} ×` : '';
       // Die zwei wichtigsten stehen da, der Rest als Zahl; ein neuer blinkt kurz auf, auch wenn er sonst nicht dabei wäre
       const nots = h.leute.filter(p => p.an).map(p => p.not); // dasselbe Zeichen wie am Gesicht: So liest man, was es heißt

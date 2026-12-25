@@ -244,24 +244,24 @@ export function createWelt(env0) {
     for (const T of trupps) T.ids = T.ids.filter(i => !ids.includes(i));
     trupps = trupps.filter(T => T === ich || T.ids.length);
     if (ids.length) {
-      const z = karteId === ORTE[Rez.ORT].map && W && reiseZiel(Rez.ORT), g = G(), T = Object.assign(frisch(ids), { fort: true, orte: new Set([ORTE[Rez.ORT].map, Rez.ORT]), ortName: ORTE[Rez.ORT].name });
+      const wo = Rez.ortVon(S()) /* Rezeption, festgenommen das Security-Büro */, z = karteId === ORTE[wo].map && W && reiseZiel(wo), g = G(), T = Object.assign(frisch(ids), { fort: true, orte: new Set([ORTE[wo].map, wo]), ortName: ORTE[wo].name });
       ids.forEach((i, n) => { const f = z && F.naheFrei(g, z.x + 2 + n, z.y); setzeGruppe(f ? f[0] + 0.5 : -9 - n, f ? f[1] + 0.5 : -9, [us[i]]); });
       trupps.push(T);
     }
     const u = fuehrer(), g = G();
     if (frei.length && u) {
       ich.ids = [...ich.ids, ...frei];
-      if (!geholt) { const f = g ? F.naheFrei(g, u.x + 1, u.y, 8) : [u.x, u.y]; setzeGruppe(f[0] + 0.5, f[1] + 0.5, frei.map(i => us[i])); sag(`${und(frei.map(i => nameVon(us[i])))}: Die Rezeption war fertig. Wieder da.`, 3200); }
-      sprich({ wer: us[frei[0]].id, sagt: Rez.satz(us[frei[0]].id) });
+      if (!geholt) { const f = g ? F.naheFrei(g, u.x + 1, u.y, 8) : [u.x, u.y]; setzeGruppe(f[0] + 0.5, f[1] + 0.5, frei.map(i => us[i])); sag(`${und(frei.map(i => nameVon(us[i])))}: ${Rez.zurueck(S())}`, 3200); }
+      sprich({ wer: us[frei[0]].id, sagt: Rez.satz(us[frei[0]].id, S()) });
     }
     sichtAb = 0; v.waehle?.(ich.ids); if (!geholt) auffrischen(); /* ein offenes Gespräch rechnet noch mit ihnen („Einer redet, die anderen gehen weiter“) */ ui?.hud(hud());
   }
   const fortWer = () => fort().ids.map(i => v.st.units[i].id);
-  function fortBlatt() { oeffneRede(Rez.anruf(kx(), fortWer(), namen(fort()), () => { zeige(null); if (akt && akt.form !== 'weg') sag('Erst zu Ende bringen, dann abholen.'); else reiseNach(Rez.ORT); })); }
+  function fortBlatt() { oeffneRede(Rez.anruf(kx(), fortWer(), namen(fort()), () => { zeige(null); if (akt && akt.form !== 'weg') sag('Erst zu Ende bringen, dann abholen.'); else reiseNach(Rez.ortVon(S())); })); }
   function fortSchritt() { // steht die Gruppe bei ihnen, kommt die Frage von selbst, einmal je Besuch
     const T = fort(), u = fuehrer(), q = T && v.st.units[T.ids[0]], nah = !!u && !!q && Math.hypot(q.x - u.x, q.y - u.y) < 3.4;
     if (!T || (T.da && nah) || blatt) return;
-    if ((T.da = nah)) oeffneRede(Rez.abholung(fortWer(), namen(T), () => { Rez.entlasse(S()); fortNeu(true); }));
+    if ((T.da = nah)) oeffneRede(Rez.abholung(fortWer(), namen(T), () => { Rez.entlasse(S()); fortNeu(true); }, S()));
   }
   // <<<
   // >>> ibiza:entdecken (aufhalten.js): Festquatschen. Einer redet, die Figur bleibt stehen und schaut nur ihn an (akt.fig), bis die Aktivität vorbei ist. War er mit

@@ -36,9 +36,22 @@ test('Versteckt sieht einen keiner, bis man läuft; ein umgekippter Wagen hält 
   const W = los(); laufe(W, 1000); const h = W.welt.jagd.leute[0]; h.da = true; h.x = 57; h.y = 64.5; h.ab = 0; W.welt.punkt('vf-wagen'); laufe(W, 900); assert.ok(h.pech > 0, 'liegt im Eimer'); const x = h.x; laufe(W, 500); assert.equal(h.x, x);
   assert.equal(W.welt.kontext().jagd, true); assert.equal(W.welt.hud().jagd.n, W.welt.jagd.leute.length); W.welt.starteAkt('weltlauf-bank'); assert.equal(W.welt.akt, null); assert.ok(W.e.gesagt.some(t => /rennt einer/.test(t)));
 });
+const WEIT = ['wing-5000', 8, 8, 2]; // dort steht keine Security: Es kommt nur Verstärkung
+test('Solange die Verstärkung unterwegs ist, nennt die Anzeige keinen Abstand aus dem Nichts, sondern sagt, dass einer kommt', () => {
+  const T = los({ n: 2 }, { ort: WEIT }); assert.ok(T.welt.jagd.leute.length && T.welt.jagd.leute.every(h => !h.da), 'noch keiner da');
+  laufe(T, 2000); const h = T.welt.hud().jagd; assert.equal(h.kommt, true); assert.ok(h.m < 100, `${h.m} m`);
+  laufe(T, 3000); const d = T.welt.hud().jagd; assert.equal(d.kommt, false); assert.ok(d.m < 100);
+});
+test('Die acht Sekunden „ungesehen“ zählen erst, wenn der Erste da ist und sucht', () => {
+  const T = los({}, { ort: WEIT }), ab = T.welt.jagd.leute[0].ab, us = T.v.st.units; assert.ok(ab >= 3000);
+  K.wirke({ zustand: { versteckt: 60 } }, T.welt.kontext()); for (const u of us) u.path = [];
+  laufe(T, ab - 200); assert.equal(T.welt.hud().jagd.rest, 8, 'vor der Ankunft läuft nichts ab');
+  laufe(T, 7500); assert.ok(T.welt.jagd, 'sieben Sekunden nach der Ankunft noch nicht entkommen'); laufe(T, 1500); assert.equal(T.welt.jagd, null); assert.equal(probe.entkommen.length, 1);
+});
 test('Durch die Tür: Wer nah dran war, kommt nach; wer weit weg war, nicht', () => {
   const T = los({ n: 2 }); laufe(T, 6000); if (!T.welt.jagd) return assert.fail('schon vorbei'); const [a, ...rest] = T.welt.jagd.leute; a.da = true; a.d = 4; for (const h of rest) h.d = 40;
   T.v = T.view('lobby-palace', 25, 12, 2); assert.equal(T.welt.jagd.leute.length, 1); const h = T.welt.jagd.leute[0]; assert.equal(h.da, false); for (const u of T.v.st.units) { u.x = 27.5; u.y = 9.5; } laufe(T, 3500); assert.ok(probe.gefasst.length || h.da);
+  for (const sah of [true, false]) { const U = los({ n: 1 }); laufe(U, 1500); const g = U.welt.jagd.leute[0]; g.da = true; g.d = 9; g.sah = sah; U.v = U.view('lobby-palace', 25, 12, 2); assert.equal(U.welt.jagd.leute.length, +sah, 'wer einen nicht hineingehen sah, kommt nicht nach'); }
 });
 test('Im Wasser kommt keiner heran, im Golfwagen fährt die Security hinterher, mit dem Schirm fliegt man über alles', () => {
   const T = los({}, { ort: ['out', 55, 98, 2] }); laufe(T, 1200); const G = T.welt.figuren.N.G.out; let w = null; for (let y = 95; y < 115 && !w; y++) for (let x = 45; x < 70; x++) if (G.wasser(x, y) && G.wasser(x + 1, y)) { w = [x, y]; break; } assert.ok(w);
