@@ -208,7 +208,7 @@ export function createWelt(env0) {
   }
   // Eigenleben (eigenleben.js): Wer stehen bleibt, geht nach einer Minute seinen Gewohnheiten nach
   let mitgebracht = '';
-  const leben = createEigenleben({ orte: ORTE, frei: () => !(akt || warte || warten || ziel || reise || blatt || gehalten || anliegen || ich.tuer || S().in), tuer: () => ich.tuer, kx: () => kx(), lage: () => L, karte: () => karteId, figuren: () => W, gitter: () => G(), ansicht: () => v, fuehrer, name: nameVon, leer: (ort, p) => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p) && !vonUns(p) && !(pose && pose.pl.some(q => q.x === p[0] && q.y === p[1])),
+  const leben = createEigenleben({ orte: ORTE, frei: () => !(akt || warte || warten || ziel || reise || blatt || gehalten || anliegen || ich.tuer || S().in), tuer: () => ich.tuer, kx: () => kx(), lage: () => L, karte: () => karteId, figuren: () => W, gitter: () => G(), ansicht: () => v, fuehrer, name: nameVon, leer: (ort, p) => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p) && !vonUns(p) && !K.vomAnderen(ort, p, kx()) && !(pose && pose.pl.some(q => q.x === p[0] && q.y === p[1])),
     reiseNach: (...a) => reiseNach(...a), reise: () => reise, halt: () => { reise = null; if (blatt?.art === 'reise') blatt = null; }, setzePose: (...a) => setzePose(...a), loesePose: f => loesePose(f), akt: () => akt, starteAkt: id => starteAkt(id), fertig: k => fertig(k, { nurMeld: true }), sag: (t, ms) => sag(t, ms), blase: (...a) => blase(...a), effekt: e => effekt(e), figOrt: id => figOrt(id), fuer: mit, ruft: (f, min) => { const u = fuehrer(); if (!f.lokal) { F.hole(W, f, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig: f, bis: echt + min * K.MIN_MS }); } },
     teile: i => { const M = frisch([i]); ich.ids = ich.ids.filter(q => q !== i); if (pose) pose.wer = pose.wer.map(q => (q === i ? -1 : q)); M.orte = new Set(orte); M.ortName = ortName; M.nahDa = new Set(nahDa); trupps.push(M); sichtAb = 0; return M; } });
   function bleibHier() { // Knopf „Bleib hier“: gilt für den Gesteuerten, sobald man wechselt
@@ -898,7 +898,7 @@ export function createWelt(env0) {
     let best = null;
     for (const [o, Or] of Object.entries(ORTE)) if (u && Or.map === karteId && (Or.kind !== 'zimmer' || o === mein)) for (const [art, haltung] of Object.entries(SITZE)) for (const p of Or.spots?.[art] || []) {
       const d = Math.hypot(p[0] - u.x, p[1] - u.y);
-      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p, k0) && !besetztVon(o, p) && !vonUns(p)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
+      if (d < r && (!best || d < best.d) && !K.istGemalt(o, p, k0) && !besetztVon(o, p) && !vonUns(p) && !K.vomAnderen(o, p, k0)) best = { ort: o, art, haltung, x: p[0], y: p[1], d };
     }
     return best;
   }

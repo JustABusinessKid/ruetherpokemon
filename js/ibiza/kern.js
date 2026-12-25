@@ -544,8 +544,9 @@ export function lauf(s, k) {
   if (dt < 0) s.t = l.ms;
   else if (dt >= 0.2) { tick(s, k, dt); s.t = l.ms; }
   else {
-    // Alle Zustände von allen zu prüfen war das Teuerste an jedem Bild: Hat sich nichts gerührt (Wirkung, Werte, Ort), genügt es viermal je Sekunde
+    // Alle Zustände von allen zu prüfen war das Teuerste an jedem Bild: Hat sich nichts gerührt (Wirkung, Werte, Ruf, Ort), genügt es viermal je Sekunde
     const L = truppsVon(k), G = GEPRUEFT.get(s), vor = {}; let key = regung;
+    for (const x of Object.values(s.ruf)) key += x;
     for (const T of L) for (const p of T.team) { for (const x of Object.values(leibVon(s, p).werte)) key += x; key += T.k.orte.size; }
     if (G && G.key === key && l.ms - G.ms < 250) return k;
     GEPRUEFT.set(s, { key, ms: l.ms });
@@ -786,6 +787,8 @@ export function vordraengeln(lauf, k) {
   else if (gut) lauf.t = lauf.ms; else lauf.ms += 0.5 * lauf.ms;
   return { gut, sagt: (gut ? v.gut : v.schlecht)?.sagt || '' };
 }
+// Hat der andere Spieler diese Stelle p des Orts reserviert? Wer von allein irgendwo hingeht (eigenleben.js), legt sich nicht auf sein Handtuch
+export const vomAnderen = (ort, p, k) => [...REG.aktivitaeten].some(([id, A]) => A.teilen && A.ort === ort && stellen(ort, A.platz).some((q, i) => q[0] === p[0] && q[1] === p[1] && platzStand(id, i, k).wer === 'spieler'));
 // Plätze (Liegen): belegt von einer Figur (k.besetzt), vom anderen Spieler (Online-Fach der Art teilen) oder von mir
 export const platzKey = (A, i) => `${A.ort}:${A.platz}:${i}`;
 export function platzStand(id, i, k) {
