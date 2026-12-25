@@ -9,6 +9,7 @@ import { ereignisZeiten } from '../uhr.js';
 import { P, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
 import { cremen, cremeText, schattenVon, sonnig, tuchAbdruck } from '../strand/haut.js';
 import { notizen } from './online.js';
+import { uebernachte } from '../zimmer/schlaf.js';
 import { beschweren, windText } from './weht.js'; // Handtücher im Wind
 import { schatten, schirmSteht, schirmHaelt, spannAuf, schirmKnopf, schirmRede, nachbarPunkt } from './schirm.js'; // der Sonnenschirm an der eigenen Liege
 
@@ -171,6 +172,8 @@ function meine(ort, platz) {
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
     ...beschweren(ort, platz),
+    // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
+    { text: 'Hier schlafen bis morgen', wenn: k => k.l.min >= 1290 && trocken(ort, platz)(k), wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; uebernachte(k, platz === 'handtuch' ? 'strand' : 'liege', { ort, platz }, k => { const auf = k.l.ms + (1470 - k.l.min) * MIN_MS; k.s.plaetze[key] = auf + 270 * MIN_MS; P(k).lg[key] = auf; }); } },
   ];
 }
 // Fremdes Handtuch (nur das Ding einer Figur liegt da): das Handtuch ist für heute weg (derselbe Merker wie beim Einstecken im Rahmen)

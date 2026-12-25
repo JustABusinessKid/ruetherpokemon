@@ -12,7 +12,7 @@ export default {
     satt: { leib: true, name: 'Satt', start: 55, h: -7, morgen: 30 },
     pegel: { leib: true, name: 'Pegel', start: 0, h: -10, morgen: 0, plus: [{ wenn: { wert: { satt: 60 } }, mal: 0.7 }, { wenn: { wert: { satt: { bis: 25 } } }, mal: 1.4 }] },
     sonne: { leib: true, name: 'Sonne', start: 10, h: -2, morgen: v => v * 0.6, plus: [{ wenn: { wert: { 'strand-braun': [15, 44.99] } }, mal: 0.9 }, { wenn: { wert: { 'strand-braun': 45 } }, mal: 0.75 }] },
-    erholung: { name: 'Erholung', start: 45, h: -1, morgen: (v, s) => v + 40 - (s.werte.kater || 0) * 0.4 },
+    erholung: { name: 'Erholung', start: 45, h: -1, morgen: (v, s) => v + (s.pakete.zimmer?.nacht?.ruhe ?? 40) - (s.werte.kater || 0) * 0.4 },
     laune: { name: 'Laune', start: 60, mitte: 55, zug: 2, morgen: v => 55 + (v - 55) * 0.4 },
     nass: { leib: true, name: 'Nass', start: 0, h: -45, morgen: 0 },
     kater: { leib: true, name: 'Kater', start: 0, h: -8 },
