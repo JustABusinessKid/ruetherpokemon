@@ -22,6 +22,9 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
 });
 test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
   // Was nur an einem Wochentag bei schönem Wetter stattfindet, trifft der Bot in vier Wochen nicht immer: Höchstens zwei dürfen fehlen, und die werden einzeln angefahren
-  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && !gesehen.has(E.id)).map(E => E.id); assert.ok(fehlt.length <= 2, fehlt.join(', '));
+  // >>> ibiza:coup  Warum: tage: [] = findet nie von selbst statt, nur über die Wirkung loese (die Leute auf ihrem Posten). Darauf kann der Bot nicht warten
+  const vonSelbst = E => !(Array.isArray(E.tage) && !E.tage.length);
+  // <<<
+  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && vonSelbst(E) && !gesehen.has(E.id)).map(E => E.id); assert.ok(fehlt.length <= 2, fehlt.join(', '));
   for (const id of fehlt) { const T = testWelt(); T.view('out', 77.5, 57.5, 3); T.welt.stelle({ ereignis: id }); T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id), id); }
 });

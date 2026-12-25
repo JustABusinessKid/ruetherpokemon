@@ -608,7 +608,10 @@ export function zugang(id, k) {
     if (regelnFuer(id).some(R => R.einlass?.some(b => gilt(b, k)))) return { ok: true };
     // <<<
     for (const R of regelnFuer(id)) {
-      if (!offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
+      // >>> ibiza:coup  Warum: Die Öffnungszeit des ganzen Raums gilt an seiner Außentür. Wer schon drin ist, scheitert an den dichten Räumen innen nicht mehr an ihr (nachts im Personalgang)
+      const innen = R === REG.orte.get(k.karte) && ORTE[id]?.teil === k.karte;
+      // <<<
+      if (!innen && !offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
       for (const z of R.zugang) { // hinein geht es nur zusammen: Die Regel gilt für jeden (Hose, nass, Pegel), mit einer: true reicht einer (der im Kittel geht voran)
         const wen = ziele(k).filter(p => !als(k.s, p, () => gilt(z.wenn, k)));
         if (z.einer ? wen.length === ziele(k).length : wen.length) return { ok: false, grund: `${z.sonst || 'Hier kommst du so nicht rein.'}${wen.length < ziele(k).length ? ` Gemeint: ${und(wen.map(rufname))}.` : ''}`, wer: z.wer || null, art: 'regel', ort: id, regel: z, wen };
