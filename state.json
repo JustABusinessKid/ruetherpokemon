@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798233894,
+ "lastMsgTime": 1798234473,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -21,19 +21,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 246245,
+   "sats": 270447,
    "dex": 20,
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 2650,
+   "xp": 3710,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798233878286
+   "t": 1798234472841
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,27 @@
   }
  },
  "events": [
+  {
+   "at": 1798234356636,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Christian erschaffen!",
+   "m": "ZDedltnC5j7jsMcI"
+  },
+  {
+   "at": 1798234354637,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "YTfgWMM8No54DLbT"
+  },
+  {
+   "at": 1798234212406,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Stille Nacht, stinkende Nacht“ geschafft!",
+   "m": "0eZ7e5fuHMlZO0Lv"
+  },
   {
    "at": 1798233893502,
    "nickname": "BTC",
@@ -455,27 +476,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Christian erschaffen!",
    "m": "W6R8jhUmhC26mHqw"
-  },
-  {
-   "at": 1797274640868,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "cVzDaQu4Yp4Qs_T0"
-  },
-  {
-   "at": 1797274404848,
-   "nickname": "BTC",
-   "kind": "catch",
-   "text": "hat einen legendären Festlichen Viktor gefangen!",
-   "m": "UGI_F4Tt1c91XJCc"
-  },
-  {
-   "at": 1797228889135,
-   "nickname": "BTC",
-   "kind": "arena",
-   "text": "hat Rütherschanze Worringen erobert (Lv. 5) und Adolf rausgeworfen.",
-   "m": "o9gzHgIs0SMXshUl"
   }
  ],
  "wichtel": {
