@@ -14,7 +14,7 @@ export const setzeWind = w => { zwang = w; fach = {}; }; // nur Prüfung und Vor
 function tagDaten(tag) { // je Urlaubstag einmal
   if (fach.tag === tag && fach.stand === REG.stand) return fach;
   const S = REG.ereignisse.get('weltlauf-sandsturm'), sand = S ? ereignisZeiten(S, tag)[0] || null : null, x = rnd(tag, H), r = zwang?.r ?? Math.floor(rnd(tag, H, 1) * 8), w = r * Math.PI / 4;
-  return (fach = { tag, stand: REG.stand, sand, r, x: Math.cos(w), y: Math.sin(w), grund: zwang ? [0.12, 0.32, 0.56, 0.8][zwang.art] : sand || x > 0.98 ? 0.66 : x > 0.78 ? 0.42 + rnd(tag, H, 2) * 0.08 : x > 0.26 ? 0.32 : 0.12, vor: null }); // Sturm (jeder zehnte Tag, etwa vier Stunden um halb drei), windiger (jeder fünfte, fünf bis acht Stunden), normaler, ruhiger Tag
+  return (fach = { tag, stand: REG.stand, sand, r, x: Math.cos(w), y: Math.sin(w), grund: zwang ? [0.12, 0.32, 0.46, 0.66][zwang.art] : sand || x > 0.98 ? 0.66 : x > 0.78 ? 0.42 + rnd(tag, H, 2) * 0.08 : x > 0.26 ? 0.32 : 0.12, vor: null }); // Sturm (jeder zehnte Tag, etwa vier Stunden um halb drei), windiger (jeder fünfte, fünf bis acht Stunden), normaler, ruhiger Tag
 }
 function grund(D, min) {
   const u = (min - 330) / 1140, k = D.grund * (0.5 + 0.7 * Math.sin(Math.PI * clamp((u - 0.1) / 0.75)));

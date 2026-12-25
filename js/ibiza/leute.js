@@ -52,7 +52,6 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
       if (trocken != null && trocken < 100 && K.rnd(q.seed, 32) * 100 > trocken) return false; // nach dem Schauer nach und nach
       if (w.aufzug && k === 'wasser' && r < 0.5) return false;                      // es zieht zu: die Vorsichtigen steigen aus
       if ((sturm || rot) && K.rnd(q.seed, 33) < (sturm ? 0.95 : 0.75) * (q.ort?.startsWith('strand') ? 1 : 0.5)) return false;
-      if (rot && k === 'wasser' && q.ort?.startsWith('strand')) return false;       // Sturm, rote Flagge: Das Meer ist leer
       if (sperre && q.ort === 'pool-palace' && (k === 'wasser' || r < 0.4)) return false;
     } else if (alarm || innenNass) return false;
     if (k === 'show') return !w.nachflut && r < Math.max(show, 0.02);
@@ -66,7 +65,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     if (r >= kurve(KURVE[k], L.min + (K.rnd(q.seed, 35) - 0.5) * 24)) return false;
     return k === 'saal' || !pause(q, L);
   }
-  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * (w.flut ? 0 : da), walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
+  const da = w.nachflut ? 1 - (w.nach ?? 0) : 1, treiben = { swim: sperre ? 0.3 : kurve(KURVE.wasser, L.min) * (w.flut ? 0 : da) * (rot ? 0.2 : 1) /* Sturm, rote Flagge */, walk: Math.max(0.12, kurve(KURVE.weg, L.min)) * (0.4 + 0.6 * da) }; // die bewegte Kulisse (ibiza-life.js) lebt im selben Takt
   return { treiben, sprung, da: q => (besetzt?.has(`${q.px},${q.py}`) && q.platz ? false : kommt(q)), kommt, eilig: q => !q.innen && (nass || sturm), wartet: () => w.regen && !w.flut, jubelt: q => (q.art === 'publikum' && show >= 1) || (q.ort?.startsWith('xtra-time') && E.includes('gastro-tor')), salz: q => besuch(q, L) };
 }
 // Zwischendurch steht jeder mal auf (45 Minuten Raster, je Person versetzt); wer danach kommt, ist jemand anders

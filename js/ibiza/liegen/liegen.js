@@ -160,6 +160,7 @@ const trocken = (ort, platz) => k => !k.l.wetter.regen || schirmHaelt(k, `${ort}
 function meine(ort, platz) {
   const los = hinlegen(ort, platz), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.', wirkung: k => { if (k.l.wetter.regen) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } };
   return [
+    ...beschweren(ort, platz), // nur an windigen Tagen, dann zuoberst: Davor warnt der Text darüber
     lieg('In die Sonne legen', 'liegen-sonnen', { wenn: { wetter: 'schoen', zeit: ['07:00', '20:00'] }, zeige: 'immer', sperre: 'Gerade scheint hier nichts. Liegen kannst du trotzdem.' }),
     lieg('Schirm aufspannen, in den Schatten', 'liegen-schatten', { wenn: k => schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`), zeige: 'immer', sperre: 'Hier steht kein Schirm, der hält. Die Liegen mit Schirm sind seit sechs weg.', wirkung: k => { spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } }),
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: 'Faktor 50. Fühlt sich an wie Fensterkitt, hält aber.', wirkung: { zustand: { 'liegen-eingecremt': 180 }, zaehle: 'liegen-eingecremt' }, weiter: 'meine', dauert: 3 },
@@ -167,7 +168,6 @@ function meine(ort, platz) {
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
-    ...beschweren(ort, platz),
   ];
 }
 // Fremdes Handtuch (nur das Ding einer Figur liegt da): das Handtuch ist für heute weg (derselbe Merker wie beim Einstecken im Rahmen)

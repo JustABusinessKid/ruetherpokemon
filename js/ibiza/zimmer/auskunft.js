@@ -17,6 +17,6 @@ export function wetterbericht(k) {
   const w = k.l.wetter, real = k.l.ms - (k.l.vor || 0), off = real - new Date(real).getTimezoneOffset() * 60_000, tag = Math.floor(off / 86_400_000), t = off - tag * 86_400_000;
   const jetzt = w.flut ? 'Land unter. Die Lobby rät zu Badelatschen.' : w.regen ? 'Es schüttet. Im Prospekt stand das anders.' : w.nachflut ? 'Das Wasser läuft ab. Der Pool ist gerade überall.' : w.aufzug ? 'Es zieht zu. Schnell.' : 'Sonne. Wie bestellt.';
   const s = showers(tag).find(x => x.at > t), h = s ? Math.round((s.at - t) / 300_000) : null;
-  return `${jetzt} ${h == null ? 'Angesagt ist für heute nichts mehr.' : h <= 1 ? 'In weniger als einer Urlaubsstunde kommt ein Guss.' : h > 19 ? 'Der nächste Guss kommt erst an einem anderen Urlaubstag.' : `In etwa ${h} Urlaubsstunden kommt ein Guss. Schirm einpacken.`} ${windBericht(k.l)}`;
+  return `${jetzt} ${h == null ? 'Regen ist für heute keiner mehr angesagt.' : h <= 1 ? 'In weniger als einer Urlaubsstunde kommt ein Guss.' : h > 19 ? 'Der nächste Guss kommt erst an einem anderen Urlaubstag.' : `In etwa ${h} Urlaubsstunden kommt ein Guss. Schirm einpacken.`} ${windBericht(k.l)}`;
 }
 export const kurs = k => `Ein Euro sind heute ${satsJeEuro(k)} Sats.${k.team.includes('christian') ? ' Christian: „Morgen plus 70 Prozent. Mindestens.“' : ''}`;
