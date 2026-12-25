@@ -2,10 +2,10 @@
 // Jede Partie ist aus Tag und rnd() vorausgerechnet: eine Liste von Ballkontakten { t, w, a, b, h, … } auf dem Platz. Stand, Ball und Laufwege
 // folgen allein aus der Uhr, darum sehen beide Spieler denselben Ballwechsel. Gemalt wird in ../bild/sport.js.
 // Mitmachen: zuschauen, wetten (Barry), Ball zurückwerfen, einspringen, einen aus der Liga herausfordern, Tabelle über die Woche.
-import { REG, WT, TAG0, MIN_MS, rnd, hashStr, minuten, gilt, wirke, chance, traegt } from '../kern.js';
+import { REG, WT, TAG0, MIN_MS, rnd, hashStr, minuten, gilt, wirke, chance, traegt, ziele } from '../kern.js';
 import { ereignisZeiten, tagBeginn } from '../uhr.js';
 import { windVon } from '../wind.js';
-import { SONNE, figur, wetter, am, WEG, heim } from './bau.js';
+import { SONNE, einer, figur, wetter, am, WEG, heim } from './bau.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
 // ---------- Plätze: Mitte, Drehung, halbe Länge und Breite in Feldern, wie gemalt (tools/ibiza). a = längs, b = quer. fund = dahin fliegen Bälle über den Zaun ----------
@@ -27,7 +27,8 @@ const zufall = seed => { let n = 0; return () => rnd(seed, ++n, 5); };
 const PKT = ['0', '15', '30', '40'];
 function tennis(D, { kurz = false } = {}) { // kurz: Je Ballwechsel ein Spiel (die eigene Partie dauert für den Zuschauer zwanzig Sekunden)
   const z = zufall(D.seed), n = D.n, K = [], R = [], idx = (s, j) => s * n + (j % n), pkt = [0, 0], sp = [0, 0], sz = [0, 0], X = lokal(PLATZ[D.ort], ...PLATZ[D.ort].fund);
-  let t = 2600, auf = z() < 0.5 ? 0 : 1, nr = 0, satz = 0;
+  const spiel = s => { pkt[0] = pkt[1] = 0; if (++sp[s] === 4 && !kurz) { sz[s]++; sp[0] = sp[1] = 0; } };
+  let t = 2600, auf = z() < 0.5 ? 0 : 1, nr = 0;
   const st = () => [0, 1].map(s => [...(kurz ? [sp[s]] : [sz[s], sp[s], pkt[0] >= 3 && pkt[1] >= 3 ? (pkt[s] > pkt[1 - s] ? 'A' : '40') : PKT[Math.min(3, pkt[s])]])]);
   while (kurz ? Math.max(...sp) < 3 : t + 9500 < D.dur) {
     const t0 = t, br = nr % 2 ? 0.9 : -0.9, wind = 0.02 * (D.wind || 0);
@@ -52,15 +53,12 @@ function tennis(D, { kurz = false } = {}) { // kurz: Je Ballwechsel ein Spiel (d
       K.push(vorn ? { t, w: idx(s, j), a: dir(s) * 1.7, b: (z() * 2 - 1) * 1.6, h: 0.6, p: 0.15, auf: 0.66 } : { t, w: idx(s, j), a: dir(s) * (3.3 + z() * 1.9), b: (z() * 2 - 1) * (n > 1 ? 2 : 1.6), h: 0.4, p: 0.32, auf: 0.7 });
     }
     K[K.length - 1].ende = true; nr++;
-    if (kurz) { sp[sieger]++; auf = 1 - auf; } else if (++pkt[sieger] >= 4 && pkt[sieger] - pkt[1 - sieger] > 1) {
-      pkt[0] = pkt[1] = 0; sp[sieger]++; auf = 1 - auf; nr = 0; wie = 'spiel';
-      if (sp[sieger] === 4) { sz[sieger]++; sp[0] = sp[1] = 0; satz++; }
-    }
+    if (kurz) { spiel(sieger); auf = 1 - auf; } else if (++pkt[sieger] >= 4 && pkt[sieger] - pkt[1 - sieger] > 1) { spiel(sieger); auf = 1 - auf; nr = 0; wie = 'spiel'; }
     R.push({ t0, t1: t, sieger, wie, st: st() });
     t += kurz ? 1100 : wie === 'spiel' ? 4200 : 2500;
   }
-  const d = sz[0] - sz[1] || sp[0] - sp[1] || pkt[0] - pkt[1];
-  return { K, R, dur: t, sieger: d > 0 ? 0 : d < 0 ? 1 : z() < 0.5 ? 0 : 1, kopf: kurz ? ['Spiele'] : ['Satz', 'Sp', 'Pkt'] };
+  if (sz[0] === sz[1] && sp[0] === sp[1]) { const r = R[R.length - 1]; spiel(r.sieger); r.wie = 'spiel'; r.st = st(); } // Gleichstand, wenn die Zeit um ist: Der letzte Ballwechsel entscheidet, und man sieht es am Stand
+  return { K, R, dur: t, sieger: (sz[0] - sz[1] || sp[0] - sp[1]) > 0 ? 0 : 1, kopf: kurz ? ['Spiele'] : ['Satz', 'Sp', 'Pkt'] };
 }
 function ballspiel(D) { // Fußball und Korbball: Ein Angriff ist eine Kette von Pässen, bis einer schießt oder der andere dazwischengeht
   const z = zufall(D.seed), korb = D.art === 'korbball', n = D.n, K = [], R = [], P = PLATZ[D.ort], G = korb ? KORB : TOR, X = lokal(P, ...P.fund), tor = [0, 0], st = () => tor.map(x => [x]);
@@ -178,8 +176,8 @@ export function partien(tag) { // alle Partien des Tages: { id, tag, ort, art, n
   const finale = i => (so ? { finale: true, titel: i ? 'Finale' : 'Platz 3' } : {});
   liga('v', 'tennis-sand', 600, 670, l[0], { wettbewerb: 'liga', ...finale(0) }); liga('vu', 'tennis-sand', 672, 740, l[0], { uebt: true });
   if (wt === 2) P('k', 'tennis-nord', 'tennis', 615, 715, { figs: ['familie-joerg', 'familie-maita'], namen: ['Jörg', 'Maita'], kraft: [0.35, 0.6], titel: 'Privatspiel' });
-  else P('s', 'tennis-nord', 'tennis', 680, 738, { n: 2, figs: vier('gaeste-sportler', 6, 4), namen: ['Grün 1', 'Grün 2'], farben: [null, '#F2C94C'], titel: 'Doppel' });
-  P('b', 'multisport', 'korbball', 675, 732, { n: 3, figs: vier('gaeste-sportler', 0, 6), namen: ['Mit Leibchen', 'Ohne'], farben: ['#F2994A', null], titel: 'Korbball' });
+  else P('s', 'tennis-nord', 'tennis', 680, 738, { n: 2, figs: vier('gaeste-sportler', 6, 4), namen: ['Team Grün', 'Team Gelb'], farben: ['#3CA050', '#F2C94C'], titel: 'Doppel' });
+  P('b', 'multisport', 'korbball', 675, 732, { n: 3, figs: vier('gaeste-sportler', 0, 6), namen: ['Team Orange', 'Team Grün'], farben: ['#F2994A', '#3CA050'], titel: 'Korbball' });
   liga('n', 'tennis-nord', 1025, 1095, l[1], { wettbewerb: 'liga', ...finale(1) }); liga('nu', 'tennis-nord', 1097, 1135, l[1], { uebt: true });
   { const d = [[H, U, SI, GA], [H, SI, GA, U], [H, GA, SI, U]][((tag % 3) + 3) % 3]; P('d', 'tennis-nord', 'tennis', 1230, 1290, { n: 2, figs: d, namen: [0, 2].map(i => `${LIGA[d[i]].name[0]}. + ${LIGA[d[i + 1]].name}`), kraft: [0, 2].map(i => (LIGA[d[i]].kraft + LIGA[d[i + 1]].kraft) / 2), titel: 'Doppel' }); }
   cup('c', 1055, 1105, [c[0], c[1]], { wettbewerb: 'cup', ...finale(0) }); cup('f', 1250, 1300, [c[2], c[3]], { wettbewerb: 'cup', ...finale(1) });
@@ -191,7 +189,7 @@ export function partien(tag) { // alle Partien des Tages: { id, tag, ort, art, n
 export const simVon = P => SIM.get(P.id) || (wasch(SIM), SIM.set(P.id, rechne(P)), SIM.get(P.id));
 export const zeitIn = (P, l) => l.ms - tagBeginn(P.tag) - (P.von - TAG0) * MIN_MS;
 const vorbei = (P, tag, min) => P.tag < tag || (P.tag === tag && min >= P.bis);
-const text = (P, min = 1e9) => { const S = simVon(P), st = standBei(S, min === 1e9 ? 1e9 : (min - P.von) * MIN_MS); return P.art === 'tennis' ? [0, 1].reduce((n, i) => n || +st[0][i] || +st[1][i], 0) ? `${st[0][0]}:${st[1][0]} Sätze, ${st[0][1]}:${st[1][1]} Spiele` : '0:0' : `${st[0][0]}:${st[1][0]}`; };
+const text = (P, min = 1e9) => { const S = simVon(P), st = standBei(S, min === 1e9 ? 1e9 : (min - P.von) * MIN_MS); return P.art === 'tennis' ? [0, 1].reduce((n, i) => n || +st[0][i] || +st[1][i], 0) ? `${st[0][0]}:${st[1][0]} Sätze, ${st[0][1]}:${st[1][1]} Spiele` : '0:0' : `${st[0][0]}:${st[1][0]}${P.finale && min === 1e9 && st[0][0] === st[1][0] ? ` (Elfmeterschießen: ${P.namen[S.sieger]})` : ''}`; };
 // Tabelle der Woche bis jetzt: cup zählt 3/1/0, liga die Siege
 export function tabelle(was, tag, min = 0) {
   const mo = tag - wtVon(tag), Z = new Map((was === 'liga' ? L4 : Object.keys(TEAM)).map(id => [id, { id, name: (LIGA[id] || TEAM[id]).name, sp: 0, pkt: 0, diff: 0 }]));
@@ -211,10 +209,10 @@ export function verloren(ort, l) {
   for (let i = vorher(S.R, t, 't1'); i >= 0 && t - S.R[i].t1 < 12 * MIN_MS; i--) if (S.R[i].wie === 'zaun') return { key: `gaeste-ball:${P.id}:${i}`, P, i };
   return null;
 }
-// Einem geht die Puste aus: Vom ersten Fünftel an humpelt er zwanzig Minuten, dann hat er sich gefangen. → { P, i } | null
+// Einem geht die Puste aus: Vom ersten Fünftel bis zur Hälfte humpelt er, dann hat er sich gefangen. → { P, i } | null
 export function humpelt(ort, l) {
   const P = laeuft(ort, l), k = P && (l.min - P.von) / (P.bis - P.von);
-  return P && (P.art === 'fussball' || P.art === 'korbball') && k > 0.15 && k < 0.55 ? { P, i: P.n - 1 + (rnd(P.seed, 31) < 0.5 ? 0 : P.n) } : null;
+  return P && (P.art === 'fussball' || P.art === 'korbball') && k > 0.15 && k < 0.5 ? /* wer einspringt, spielt bis zum Schluss */ { P, i: P.n - 1 + (rnd(P.seed, 31) < 0.5 ? 0 : P.n) } : null;
 }
 // Wer spielt gerade selbst mit? (nur auf diesem Gerät) { ab: Welt-ms, bis, … } mit S + f (eigenes Tennismatch) oder P + i (eingesprungen)
 export let eigen = null;
@@ -228,59 +226,61 @@ const woran = k => (k.s.werte.pegel > 40 ? 'Der Cocktail spielt mit. Für mich.'
 const uebung = k => Math.min(0.24, (k.s.zaehler['gaeste-sport-satz'] || 0) * 0.03); // wer oft spielt, wird besser: bis zu acht Partien zählen
 export const siegchance = (id, k) => { const m = k.s.merk[id] || {}, R = LIGA[id]; return clamp(chance({ basis: R.basis, wert: { pegel: -0.002 }, zustand: FORM, traegt: KLEIDUNG }, k) + uebung(k) - (k.l.wind?.st || 0) * 0.03 - Math.min(0.2, (m.sieg || 0) * 0.05) + Math.min(0.12, (m.serie || 0) * 0.04), 0.04, 0.92); };
 const woche = k => k.l.tag - k.l.wt, geschlagen = k => L4.filter(id => k.s.merk[id]?.wo === woche(k) && k.s.merk[id].ws > 0);
-const SATZ = { zaehle: 'gaeste-sport-satz', satt: -12, erholung: -8 };
-function spielEnde(id, k) {
+const satz = wer => ({ zaehle: ['gaeste-sport-satz', `gaeste-satz-${wer}`], satt: -12, erholung: -8 }); // Übung zählt für alle, müde Beine hat nur, wer gelaufen ist
+function spielEnde(id, k0) {
+  const k = { ...k0, fuer: [k0.f.merke.wer] };
   eigenAus();
   const { gewinnt, stand } = k.f.merke, m = (k.s.merk[id] ||= {}), R = LIGA[id];
   if (m.wo !== woche(k)) Object.assign(m, { wo: woche(k), ws: 0, wn: 0 });
   Object.assign(m, gewinnt ? { sieg: (m.sieg || 0) + 1, ws: m.ws + 1, serie: 0, letzt: 1 } : { nieder: (m.nieder || 0) + 1, wn: m.wn + 1, serie: (m.serie || 0) + 1, letzt: -1 });
-  m.spiel = k.l.tag; wirke(SATZ, k);
+  m.spiel = k.l.tag; wirke(satz(k.fuer[0]), k);
   if (gewinnt) wirke({ laune: 12, zaehle: 'gaeste-tennis-sieg', zustand: { 'gaeste-beschwingt': 90 }, effekt: { art: 'jubelt', gruppe: true, r: 7 }, tagebuch: `${R.name} im Tennis geschlagen, ${stand}. Es gibt Zeugen.`, sagt: `Spiel, Satz und Sieg: ${stand}! ${({ [H]: 'Herbert sucht den Fehler am Schläger.', [SI]: 'Silke nickt einmal. Das ist ein Ritterschlag.', [GA]: 'Nigel gibt dir die Hand und fast ein Bier.', [U]: 'Uschi will sofort noch einmal.' })[id]}` }, k);
   else wirke([{ wirkung: { laune: -3, tagebuch: `Gegen ${R.name} verloren, ${stand}. Der Schläger war schuld.`, sagt: `${stand} verloren. ${({ [H]: '„Früher hätte ich dir einen Satz geschenkt.“', [SI]: 'Sie hat nicht geschwitzt. Du für beide.', [GA]: '„Unlucky.“ Er sagt es fünfmal.', [U]: '„Morgen wieder?“, fragt sie. Sie ist nicht müde.' })[id]}` } }, { wirkung: q => { if (q.rng() < 0.18) wirke({ zustand: { 'gaeste-zerrung': 150 }, sagt: 'Und die Wade hat auch verloren.' }, q); } }], k);
   if (geschlagen(k).length === 4 && k.s.flags['gaeste-liga'] !== woche(k)) { k.s.flags['gaeste-liga'] = woche(k); wirke({ gib: { 'gaeste-pokal': 1 }, trage: 'gaeste-pokal', sats: 1000, laune: 15, ruf: { englaender: 3, personal: 2 }, tagebuch: 'Alle vier aus der Tennisliga in einer Woche geschlagen. Der Pokal ist aus Plastik. Die Namen sind echt.', sagt: 'Alle vier geschlagen, in einer Woche! Der Aushang bekommt eine neue Zeile. Und du 1.000 Sats.' }, k); }
 }
 const DAUER = 30, SEK = 20; // zwanzig Sekunden sind für jede Aktivität das Höchste (dauer.test.mjs)
-const duell = id => ({ form: 'dauer', name: `Kurzsatz gegen ${LIGA[id].name}`, text: 'Bis drei Spiele. Die anderen setzen sich an den Rand.', min: DAUER, sek: SEK, haltung: 'steht', wirkt: { sonne: 6 }, fertig: '',
-  wenn: { ohne: ['voll', 'gaeste-zerrung'] }, sperre: 'So nicht. Erst wieder gerade stehen und beide Waden dabeihaben.',
+const duell = id => ({ form: 'dauer', name: `Kurzsatz gegen ${LIGA[id].name}`, text: 'Bis drei Spiele. Die anderen setzen sich an den Rand.', min: DAUER, sek: SEK, haltung: 'steht', einer: true, solange: SPIEL, umzug: 'Spielabbruch. Alle laufen los, der Satz zählt nicht.', wirkt: { sonne: 6 }, fertig: '',
+  wenn: k => !eigen && gilt([SPIEL, { ohne: ['voll', 'gaeste-zerrung'] }], k), sperre: 'So nicht. Erst wieder gerade stehen und beide Waden dabeihaben.',
   merke: k => {
     const p = siegchance(id, k), gewinnt = k.rng() < p, ort = k.bei && PLATZ[k.bei] ? k.bei : k.orte.has('tennis-sand') || k.l.min < 900 ? 'tennis-sand' : 'tennis-nord', saat = Math.floor(k.rng() * 1e6);
     let S; for (let i = 0; i < 80; i++) { S = rechne({ ort, art: 'tennis', n: 1, seed: saat + i, kraft: [p, 1 - p], titel: 'Herausforderung', namen: ['DU', LIGA[id].name], farben: [] }, { kurz: true }); if ((S.sieger === 0) === gewinnt) break; }
-    const [a, b] = standBei(S, 1e9); eigen = { S, id, ort, wer: k.team[0], ab: k.l.ms, bis: k.l.ms + (DAUER + 4) * MIN_MS, f: S.dur / (DAUER * MIN_MS) };
-    return { gewinnt: S.sieger === 0, stand: `${a[0]}:${b[0]}` };
-  }, ende: k => spielEnde(id, k), abbruch: k => { eigenAus(); wirke({ laune: -4, merkeBei: { [id]: { letzt: -2 } }, sagt: `Mitten im Satz gegangen. ${LIGA[id].name} schreibt sich den Punkt auf.` }, k); } });
+    const [a, b] = standBei(S, 1e9), wer = k.s.wer; eigen = { S, id, ort, wer, ab: k.l.ms, bis: k.l.ms + (DAUER + 4) * MIN_MS, f: S.dur / (DAUER * MIN_MS) };
+    return { wer, gewinnt: S.sieger === 0, stand: `${a[0]}:${b[0]}` };
+  }, ende: k => spielEnde(id, k), abbruch: k => { eigenAus(); if (gilt(SPIEL, k)) wirke({ laune: -4, merkeBei: { [id]: { letzt: -2 } }, sagt: `Mitten im Satz gegangen. ${LIGA[id].name} schreibt sich den Punkt auf.` }, k); } });
 
-const einspringen = (ort, name, min) => ({ form: 'dauer', name, text: 'Der mit dem Seitenstechen sitzt am Rand und gibt dir Tipps.', min, sek: SEK, haltung: 'steht', wirkt: { sonne: 6 }, fertig: '',
-  wenn: { ohne: ['voll', 'gaeste-zerrung'] }, sperre: 'So nimmt dich keine Mannschaft. Nicht einmal die.',
-  merke: k => { const q = humpelt(ort, k.l); if (!q) return null; eigen = { ...q, ort, wer: k.team[0], ab: k.l.ms, bis: k.l.ms + (min + 4) * MIN_MS }; return { P: q.P.id, s: q.i < q.P.n ? 0 : 1, von: k.l.min }; },
-  ende: k => {
+const einspringen = (ort, name, min) => ({ form: 'dauer', name, text: 'Der mit dem Seitenstechen sitzt am Rand und gibt dir Tipps.', min, sek: SEK, haltung: 'steht', einer: true, solange: SPIEL, umzug: ABBRUCH, wirkt: { sonne: 6 }, fertig: '',
+  wenn: k => !eigen && gilt({ ohne: ['voll', 'gaeste-zerrung'] }, k), sperre: 'So nimmt dich keine Mannschaft. Nicht einmal die.',
+  merke: k => { const q = humpelt(ort, k.l); if (!q) return null; eigen = { ...q, ort, wer: k.s.wer, ab: k.l.ms, bis: k.l.ms + (min + 4) * MIN_MS }; return { wer: k.s.wer, P: q.P.id, s: q.i < q.P.n ? 0 : 1, von: k.l.min }; },
+  ende: k0 => {
     eigenAus();
-    const m = k.f.merke; if (!m) return void wirke({ sagt: 'Der mit dem Seitenstechen war schneller zurück als du drin. Du hast gut gestanden.' }, k);
+    const m = k0.f.merke, k = { ...k0, fuer: m && [m.wer] }; if (!m) return void wirke({ sagt: 'Der mit dem Seitenstechen war schneller zurück als du drin. Du hast gut gestanden.' }, k);
     const P = partien(k.l.tag).find(q => q.id === m.P), n = P?.namen[m.s] || 'deine Mannschaft', gut = k.rng() < clamp(chance({ basis: 0.48, wert: { pegel: -0.003 }, zustand: FORM, traegt: KLEIDUNG }, k) + uebung(k) - (k.l.wind?.st || 0) * 0.02, 0.05, 0.95);
-    wirke({ ...SATZ, einmal: `gaeste-ein-${ort}`, merkeBei: { 'gaeste-sportler': { spiel: '+1' } } }, k);
-    if (gut) wirke({ laune: 13, ruf: { englaender: n === 'England' ? 4 : 1, personal: n === 'Küche' ? 4 : 0 }, gib: { dosenbier: 1 }, zaehle: 'gaeste-sport-sieg', zustand: { 'gaeste-beschwingt': 90 }, effekt: { art: 'jubelt', gruppe: true, r: 7 }, tagebuch: `Für ${n} eingesprungen und nicht aufgefallen. Das ist beim ${P?.titel || 'Sport'} ein Kompliment.`, sagt: `Abklatschen, acht Hände, ein Dosenbier. ${n} hätte dich gern morgen wieder. Auf dem Spielbogen stehst du als „Neu“.` }, k);
+    wirke({ ...satz(m.wer), einmal: `gaeste-ein-${ort}`, merkeBei: { 'gaeste-sportler': { spiel: '+1' } } }, k);
+    if (gut) wirke({ laune: 13, ruf: { englaender: n === 'England' ? 4 : 1, personal: n === 'Küche' ? 4 : 0 }, gib: { dosenbier: 1 }, zaehle: 'gaeste-sport-sieg', zustand: { 'gaeste-beschwingt': 90 }, effekt: { art: 'jubelt', gruppe: true, r: 7 }, tagebuch: `Für ${n} eingesprungen und nicht aufgefallen. Das ist beim ${P?.titel || 'Sport'} ein Kompliment.`, sagt: `Abklatschen, ${P?.n === 3 ? 'sechs' : 'acht'} Hände, ein Dosenbier. ${n} hätte dich gern morgen wieder. Auf dem Spielbogen stehst du als „Neu“.` }, k);
     else wirke([{ wirkung: { laune: -2, tagebuch: `Für ${n} eingesprungen. Den Ball zweimal berührt, einmal davon mit Absicht.`, sagt: `${n} bedankt sich für „die frischen Beine“. Vom Rest redet keiner.` } }, { wirkung: q => { if (q.rng() < 0.22) wirke({ zustand: { 'gaeste-zerrung': 150 }, sagt: 'Die Wade meldet sich ab. Kühlen, sagt der mit dem Seitenstechen.' }, q); } }], k);
   }, abbruch: () => eigenAus() });
 
-const schau = (ort, name) => ({ form: 'dauer', name: `${name}: Zuschauen`, text: 'Am Rand ist es am schönsten. Man weiß alles besser und muss nichts beweisen.', min: 20, sek: SEK, haltung: 'steht', wirkt: { laune: 18, erholung: 15, sonne: 8 }, fertig: '', wenn: k => !!laeuft(ort, k.l), sperre: 'Gerade spielt hier niemand.',
+const schau = (ort, name) => ({ form: 'dauer', name: `${name}: Zuschauen`, text: 'Am Rand ist es am schönsten. Man weiß alles besser und muss nichts beweisen.', min: 20, sek: SEK, haltung: 'steht', solange: SPIEL, umzug: ABBRUCH, wirkt: { laune: 18, erholung: 15, sonne: 8 }, fertig: '', wenn: k => !!laeuft(ort, k.l), sperre: 'Gerade spielt hier niemand.',
   merke: k => { const P = laeuft(ort, k.l); return { id: P.id, n: vorher(simVon(P).R, zeitIn(P, k.l), 't1') }; },
   ende: k => {
-    const P = partien(k.l.tag).find(q => q.id === k.f.merke.id), S = simVon(P), R = S.R.slice(k.f.merke.n + 1, vorher(S.R, zeitIn(P, k.l), 't1') + 1), g = [0, 1].map(s => R.filter(r => r.sieger === s && (P.art === 'fussball' ? r.wie === 'tor' : true)).length), aus = R.filter(r => r.wie === 'zaun').length;
-    wirke({ zaehle: 'gaeste-sport-schau', ...(rnd(P.seed, 41) < 0.4 && { ruf: { englaender: 1 } }), sagt: `Zwanzig Minuten ${P.titel}, ${P.namen[0]} gegen ${P.namen[1]}. ${P.art === 'fussball' ? (g[0] + g[1] ? `${g[0] + g[1]} ${g[0] + g[1] === 1 ? 'Tor' : 'Tore'} gesehen, eins davon mit Absicht.` : 'Kein Tor. Dafür drei Diskussionen.') : `${R.length} Ballwechsel, ${g[0]} zu ${g[1]}.`}${aus ? ' Ein Ball wohnt jetzt im Gebüsch.' : ''} Es steht ${text(P, k.l.min)}.` }, k);
+    const P = partien(k.l.tag).find(q => q.id === k.f.merke.id), S = simVon(P), R = S.R.slice(k.f.merke.n + 1, vorher(S.R, zeitIn(P, k.l), 't1') + 1), g = [0, 1].map(s => R.filter(r => r.sieger === s && (P.art === 'fussball' ? r.wie === 'tor' : true)).length), aus = R.filter(r => r.wie === 'zaun').length, schluss = k.l.min >= P.bis;
+    wirke({ zaehle: 'gaeste-sport-schau', ...(rnd(P.seed, 41) < 0.4 && { ruf: { englaender: 1 } }), sagt: `${schluss ? 'Bis zum Schluss geblieben:' : 'Zwanzig Minuten'} ${P.titel}, ${P.namen[0]} gegen ${P.namen[1]}. ${P.art === 'fussball' ? (g[0] + g[1] ? `${g[0] + g[1] === 1 ? 'Ein Tor gesehen, sogar mit Absicht.' : `${g[0] + g[1]} Tore gesehen, eins davon mit Absicht.`}` : 'Kein Tor. Dafür drei Diskussionen.') : R.length ? `${R.length} ${P.art === 'korbball' ? (R.length === 1 ? 'Korb' : 'Körbe') : 'Ballwechsel'}, ${g[0]} zu ${g[1]}.` : ''}${aus ? ' Ein Ball wohnt jetzt im Gebüsch.' : ''} ${schluss ? `Endstand ${text(P)}` : `Es steht ${text(P, k.l.min)}`}.` }, k);
   } });
 
 // ---------- Barry: kleine Wetten. Merker gaeste-wette = tag|Partie|Seite|Einsatz|Quote ----------
 const BARRY = 'gaeste-barry', wette = k => { const w = String(k.s.flags['gaeste-wette'] || '').split('|'); return w.length === 5 ? { tag: +w[0], id: w[1], s: +w[2], sats: +w[3], quote: +w[4] } : null; };
-const barryPartie = k => { const P = PLATZ[k.bei] && partieAn(k.bei, k.l); return P && P.wettbewerb && k.l.min < P.von + 12 ? P : null; };
+const barryPartie = k => (k.l.wetter.schoen && partien(k.l.tag).find(P => P.ort === k.bei && P.wettbewerb && k.l.min >= P.von - 60 && k.l.min < P.von + 12)) || null; // er steht eine Stunde vorher da
 export const quote = (P, s, k) => Math.max(1.2, Math.round((0.92 / clamp(0.5 + (P.kraft[s] - P.kraft[1 - s]) * 0.7, 0.2, 0.8) - Math.min(0.3, (k?.s.merk[BARRY]?.gewonnen || 0) * 0.05)) * 10) / 10);
 const setze = (s, sats) => ({ text: k => { const P = barryPartie(k); return P ? `${sats} Sats auf ${P.namen[s]} (mal ${String(quote(P, s, k)).replace('.', ',')})` : ''; }, wenn: k => !!barryPartie(k) && !wette(k), kostet: { sats }, pleite: `${sats} Sats hast du nicht. Barry notiert auch das.`,
   wirkung: k => { const P = barryPartie(k); k.s.flags['gaeste-wette'] = [P.tag, P.id, s, sats, quote(P, s, k)].join('|'); wirke({ zaehle: 'gaeste-wette', merke: { n2: '+1' } }, k); }, sagt: k => `Barry schreibt mit Bleistift. „${P0(k)}. Abgerechnet wird beim Abpfiff, wo immer du dann liegst.“` });
 const P0 = k => { const w = wette(k), P = w && partien(w.tag).find(q => q.id === w.id); return P ? P.namen[w.s] : 'Notiert'; };
 export function abrechnen(k) {
   const w = wette(k), P = w && partien(w.tag).find(q => q.id === w.id);
-  if (!w || (P && k.l.tag === w.tag && k.l.min < P.bis && k.l.wetter.schoen)) return;
+  const aus = P && vorbei(P, k.l.tag, k.l.min);
+  if (!w || (P && !aus && k.l.wetter.schoen)) return;
   delete k.s.flags['gaeste-wette'];
   const S = P && simVon(P);
-  if (!P || S.sieger < 0 || (k.l.tag === w.tag && k.l.min < P.bis)) return void wirke({ sats: w.sats, sagt: P && S.sieger < 0 && k.l.min >= P.bis ? `${P.namen.join(' gegen ')} ${text(P)}. Unentschieden: Barry gibt den Einsatz zurück. Ungern.` : 'Regen, Spielabbruch. Barry gibt den Einsatz zurück. Er zählt zweimal nach.' }, k);
+  if (!aus || S.sieger < 0) return void wirke({ sats: w.sats, sagt: aus ? `${P.namen.join(' gegen ')} ${text(P)}. Unentschieden: Barry gibt den Einsatz zurück. Ungern.` : 'Regen. Zu Ende gespielt wird an der Bar, mit Bierdeckeln. Barry gibt den Einsatz zurück. Er zählt zweimal nach.' }, k);
   const stand = `${P.namen.join(' gegen ')}: ${text(P)}`;
   if (S.sieger === w.s) { const n = Math.round(w.sats * w.quote); wirke({ sats: n, laune: 8, merkeBei: { [BARRY]: { gewonnen: '+1' } }, zaehle: 'gaeste-wette-gut', ton: 'coin', sagt: `${stand}. Barry zahlt ${n} Sats aus. Es tut ihm sichtbar weh.` }, k); }
   else wirke({ laune: -3, merkeBei: { [BARRY]: { verloren: '+1' } }, sagt: `${stand}. Barry steckt deine ${w.sats} Sats ein und lobt deinen Mut.` }, k);
@@ -289,19 +289,20 @@ export const minute = abrechnen;
 
 // ---------- Figuren ----------
 // Spielt jemand, bummelt er nicht davon (figuren.js: Ereignis in der Bedingung), und beim Feueralarm ist Schluss
-const SPIEL = { ...SONNE, nicht: { ereignis: 'weltlauf-feueralarm' } };
+const SPIEL = { ...SONNE, nicht: { ereignis: 'weltlauf-feueralarm' } }, ABBRUCH = 'Spielabbruch. Zu Ende gespielt wird an der Bar, mit Bierdeckeln.';
 const drin = { ort: 'xtra-time', tut: 'wartet in der Sportsbar, dass der Platz trocknet' };
 const imSpiel = (id, l) => partien(l.tag).find(P => !P.uebt && P.figs.includes(id) && l.min >= P.von && l.min < P.bis && l.wetter.schoen) || null;
-const frei = (id, k) => { const l = k.l, o = k.bei; return (o === 'tennis-sand' || o === 'tennis-nord') && l.wetter.schoen && !partien(l.tag).some(P => P.ort === o && !P.uebt && l.min >= P.von - 20 && l.min < P.bis) && l.min >= 670; };
+const frei = (id, k) => { const l = k.l, o = k.bei; return !eigen && (o === 'tennis-sand' || o === 'tennis-nord') && l.wetter.schoen && !partien(l.tag).some(P => P.ort === o && !P.uebt && l.min >= P.von - DAUER && l.min < P.bis) && l.min >= 670; };
 const rivale = (id, look, T) => {
-  const m = k => k.s.merk[id] || {}, los = [{ text: 'Herausfordern (30 Minuten)', wenn: k => m(k).spiel !== k.l.tag, zeige: 'immer', sperre: 'Eine Partie am Tag. Revanche ist morgen.', tun: { aktivitaet: `gaeste-duell-${id.slice(7)}` } }, { text: 'Wie stehen meine Chancen?', sagt: k => { const p = siegchance(id, k); return `${p > 0.6 ? T.chance[0] : p > 0.36 ? T.chance[1] : T.chance[2]} ${woran(k)}`; } }, { text: 'Nur mal gucken.' }];
-  return figur({ id, name: LIGA[id].name, zeigName: true, look, tags: ['sportlich'], sonst: T.sonst, nah: [{ wenn: { merk: { [`${id}.letzt`]: -2 } }, r: 3, sagt: 'Du schuldest mir noch einen halben Satz.', einmal: 'tag' }, { wenn: { merk: { [`${id}.letzt`]: 1 } }, r: 3, sagt: T.nahSieg, einmal: 'tag' }, { wenn: { merk: { [`${id}.letzt`]: -1 } }, r: 3, sagt: T.nahNieder, einmal: 'tag' }, { r: 2.5, sagt: T.nah, einmal: 'tag' }],
+  const m = k => k.s.merk[id] || {}, los = [{ text: 'Herausfordern (30 Minuten)', wenn: k => m(k).spiel !== k.l.tag, zeige: 'immer', sperre: 'Eine Partie am Tag. Revanche ist morgen.', tun: { aktivitaet: `gaeste-duell-${id.slice(7)}` } }, { text: 'Wie stehen meine Chancen?', weiter: 'chance' }, { text: 'Nur mal gucken.' }];
+  return figur({ id, name: LIGA[id].name, zeigName: true, look, tags: ['sportlich'], sonst: T.sonst, nah: [{ wenn: { merk: { [`${id}.letzt`]: { ist: -2 } } }, r: 3, sagt: 'Du schuldest mir noch einen halben Satz.', einmal: 'tag' }, { wenn: { merk: { [`${id}.letzt`]: 1 } }, r: 3, sagt: T.nahSieg, einmal: 'tag' }, { wenn: { merk: { [`${id}.letzt`]: { ist: -1 } } }, r: 3, sagt: T.nahNieder, einmal: 'tag' }, { r: 2.5, sagt: T.nah, einmal: 'tag' }],
     plausch: T.plausch,
     vor: [
       { wenn: k => !!imSpiel(id, k.l), sagt: k => `${T.imSpiel} (${text(imSpiel(id, k.l), k.l.min)})`, wahl: [{ text: 'Anfeuern', wenn: { einmal: `gaeste-anfeuern-${id.slice(7)}` }, dauert: 5, wirkung: { einmal: `gaeste-anfeuern-${id.slice(7)}`, laune: 3, merke: { fan: '+1' } }, sagt: T.angefeuert }, { text: 'Ich störe nicht.' }] },
       { wenn: k => frei(id, k) && m(k).spiel === k.l.tag, sagt: k => (m(k).letzt === 1 ? T.nachSieg : T.nachNieder), wahl: los },
       { wenn: k => frei(id, k) && (m(k).sieg || 0) + (m(k).nieder || 0) > 0, sagt: k => `${m(k).letzt === 1 ? T.revanche : T.wieder} Bisher ${m(k).sieg || 0} zu ${m(k).nieder || 0} für dich.`, wahl: los },
-      { wenn: k => frei(id, k), sagt: T.neu, wahl: los }],
+      { wenn: k => frei(id, k), sagt: T.neu, wahl: los },
+      { id: 'chance', nur: true, sagt: k => { const p = siegchance(id, k); return `${p > 0.6 ? T.chance[0] : p > 0.36 ? T.chance[1] : T.chance[2]} ${woran(k)}`; }, wahl: [los[0], los[2]] }],
     wahl: [{ text: 'Wie steht die Liga?', sagt: k => ligaText(k) }],
     plan: [WEG('05:30'), heim('08:50', 'wing-5000', 'trägt den Schläger durch den Flur', T.flur),
       ...wetter('09:20', { ort: 'tennis-sand', wenn: SPIEL, tut: 'ist zum Ligaspiel auf dem Sandplatz', sag: T.sand }, { ...drin, sag: T.regen }),
@@ -362,14 +363,14 @@ const MANN = figur({ id: BARRY, name: 'Barry', zeigName: true, tags: ['buchmache
   plan: [WEG('05:30'), heim('09:15', 'wing-5000', 'spitzt im Flur Bleistifte', 'Zwölf Bleistifte. Ein Radiergummi. Den Radiergummi benutze ich nie.'),
     ...wetter('09:30', { ort: 'tennis-sand', wenn: SPIEL, tut: 'nimmt am Sandplatz Wetten an', sag: 'Annahmeschluss war gerade. Morgen früher aufstehen.' }, { ...drin, sag: 'Bei Regen wette ich nur, wann er aufhört. Ich verliere.' }),
     { von: '11:30', ort: 'lobby-palace', tut: 'zählt in der Lobby Kleingeld', sag: 'Das ist kein Gewinn. Das ist Wechselgeld mit Aussicht.' },
-    ...wetter('16:40', { ort: 'fussball', wenn: SPIEL, tut: 'nimmt am Fußballplatz Wetten an', sag: 'Annahmeschluss war gerade. Der Ball rollt, der Stift ruht.' }, { ...drin, sag: 'Bei Regen wette ich nur, wann er aufhört. Ich verliere.' }),
+    ...wetter('16:40', { ort: 'fussball', wenn: SPIEL, tut: 'nimmt am Fußballplatz Wetten an', sag: 'Annahmeschluss. Der Stift ruht. Die Beine auch bald.' }, { ...drin, sag: 'Bei Regen wette ich nur, wann er aufhört. Ich verliere.' }),
     { von: '18:30', ort: 'la-sal', tut: 'wettet mit sich selbst auf den Nachtisch', sag: 'Pudding, mal eins Komma zwei. Ein sicherer Tipp.' },
-    ...wetter('20:05', { ort: 'fussball', wenn: SPIEL, tut: 'nimmt am Fußballplatz Wetten an', sag: 'Annahmeschluss war gerade. Der Ball rollt, der Stift ruht.' }, { ...drin, sag: 'Bei Regen wette ich nur, wann er aufhört. Ich verliere.' }),
+    ...wetter('20:05', { ort: 'fussball', wenn: SPIEL, tut: 'nimmt am Fußballplatz Wetten an', sag: 'Annahmeschluss. Der Stift ruht. Die Beine auch bald.' }, { ...drin, sag: 'Bei Regen wette ich nur, wann er aufhört. Ich verliere.' }),
     heim('21:50', 'wing-5000', 'trägt die Kasse aufs Zimmer', 'Wenn jemand fragt: Das ist eine Brotdose.'), WEG('22:10')] });
 // Minigolf: Hannelore und Norbert ziehen alle zwölf Minuten eine Bahn weiter, er immer eine hinter ihr
 const golf = (id, name, look, v, T) => { const bahn = (ab, k) => ({ von: `${String(Math.floor((ab + k * 12) / 60)).padStart(2, '0')}:${String((ab + k * 12) % 60).padStart(2, '0')}`, ort: 'minigolf', platz: 'bahn', was: 1 + (k + v + 6) % 6, voll: { ort: 'minigolf' }, wenn: ab < 720 ? { ...SONNE, tag: WT.slice(0, 6) } : SONNE, tut: 'spielt Minigolf und führt Buch', sag: T.bahn });
   const runde = ab => Array.from({ length: 6 }, (_, k) => bahn(ab, k)), ausruhen = von => ({ von, ort: 'garten-white-island', wenn: SONNE, tut: 'rechnet im Garten die Schläge zusammen', sag: T.rechnet }), nass = von => ({ von, ort: 'lobby-palace.salinas', tut: 'wartet in der Halle, bis die Bahnen trocken sind', sag: T.regen });
-  return figur({ id, name, zeigName: true, tags: ['sportlich'], look, sonst: T.sonst, nah: [{ r: 2.5, sagt: T.nah, einmal: 'tag' }], plausch: T.plausch, wahl: [{ text: 'Wer führt?', sagt: k => { const g = [0, 1].map(i => golfSumme(k.l.tag, GOLFER[i])); return g[0] === g[1] ? 'Gleichstand. Das glaubt keiner von beiden.' : `Heute ${g[0] < g[1] ? 'sie' : 'er'}, ${Math.min(...g)} zu ${Math.max(...g)} Schläge. Weniger ist besser. Sagt, wer weniger hat.`; } }],
+  return figur({ id, name, zeigName: true, tags: ['sportlich'], look, sonst: T.sonst, nah: [{ r: 2.5, sagt: T.nah, einmal: 'tag' }], plausch: T.plausch, wahl: [{ text: 'Wer führt?', sagt: k => { const war = k.l.min < 672, g = [0, 1].map(i => golfSumme(k.l.tag - war, GOLFER[i])); return g[0] === g[1] ? 'Gleichstand. Das glaubt keiner von beiden.' : `${war ? 'Gestern' : 'Heute'} ${g[0] < g[1] ? 'sie' : 'er'}, ${Math.min(...g)} zu ${Math.max(...g)} Schläge. Weniger ist besser. Sagt, wer weniger hat.`; } }],
     plan: [WEG('05:30'), heim('09:20', 'wing-9000', 'sucht im Flur den Glücksball', T.flur), nass('09:40'), ...[ausruhen('09:40')], { von: '10:00', ort: 'minigolf', wenn: { ...SONNE, tag: 'so' }, tut: 'schaut beim Turnier genau hin', sag: T.turnier }, ...runde(600), nass('10:00'), ausruhen('11:12'), nass('11:12'), { von: '12:40', ort: 'sa-prunera', tut: 'isst zu Mittag und streitet über Bahn drei', sag: T.mittag }, WEG('14:30'), heim('16:40', 'wing-9000', 'sucht im Flur den Glücksball', T.flur), ...runde(1020), nass('17:00'), ausruhen('18:12'), nass('18:12'), WEG('19:30')].sort((a, b) => minuten(a.von) - minuten(b.von) || !a.wenn - !b.wenn) }); };
 export const GOLFER = ['gaeste-hannelore', 'gaeste-norbert'];
 const GOLF = [
@@ -392,21 +393,22 @@ export function golfBei(tag, id, nr, ms) { // ms seit Ankunft an der Bahn → { 
 // ---------- Aushang, Zuschauen, verlorener Ball, einspringen ----------
 export const ORTNAME = { 'tennis-sand': 'Sandplatz', 'tennis-nord': 'oberer Tennisplatz', fussball: 'Fußballplatz', multisport: 'Multisport', volleyball: 'Strand' };
 const zeit = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} Uhr`;
-const ligaText = k => { const T = tabelle('liga', k.l.tag, k.l.min), d = L4.map(id => k.s.merk[id]).filter(m => m?.wo === woche(k)), s = d.reduce((n, m) => n + m.ws, 0), v = d.reduce((n, m) => n + m.wn, 0); return `Tennisliga, Stand heute: ${T.map((z, i) => `${i + 1}. ${z.name} (${z.pkt} ${z.pkt === 1 ? 'Sieg' : 'Siege'})`).join(', ')}.${s + v ? ` Mit Kuli darunter: Du, ${s} zu ${v}, außer Konkurrenz.` : ' Darunter ist mit Kuli eine Zeile frei. Für dich.'}`; };
-const cupText = k => `Playa-Cup: ${tabelle('cup', k.l.tag, k.l.min).map((z, i) => `${i + 1}. ${z.name} (${z.pkt} ${z.pkt === 1 ? 'Punkt' : 'Punkte'}, ${z.diff > 0 ? '+' : ''}${z.diff})`).join(', ')}. Sonntag ist Finale.`;
-const heuteText = k => { const l = partien(k.l.tag).filter(P => !P.uebt && !/^strand|^gaeste/.test(P.id.split('-').slice(1).join('-'))).sort((a, b) => a.von - b.von), n = l.filter(P => P.bis > k.l.min).slice(0, 4); return n.length ? `Heute noch: ${n.map(P => `${k.l.min >= P.von ? 'jetzt' : zeit(P.von)} ${P.titel} (${P.namen.join(' gegen ')}, ${ORTNAME[P.ort]})`).join('; ')}. Bei Regen: Sportsbar.` : 'Für heute ist alles gespielt. Morgen um zehn geht es auf dem Sandplatz weiter.'; };
-const gestern = k => { const l = partien(k.l.tag - 1).filter(P => P.wettbewerb); return `Gestern: ${l.map(P => `${P.namen.join(' gegen ')} ${text(P)}`).join('; ')}.`; };
-const aushang = ort => ({ sagt: 'Der Aushang: vier Blätter, eine Reißzwecke. Jemand hat „Regeln gelten auch für Nigel“ dazugeschrieben.', wahl: [{ text: 'Was wird heute gespielt?', sagt: heuteText, wirkung: { kennt: Object.keys(PLATZ) } }, { text: 'Tennisliga', sagt: ligaText }, { text: 'Playa-Cup', sagt: cupText }, { text: 'Ergebnisse von gestern', wenn: k => k.l.wt > 0, sagt: gestern }] });
+const finale = (was, k) => { const F = k.l.wt === 6 && partien(k.l.tag).find(P => P.wettbewerb === was && P.titel === 'Finale'); return !F ? 'Sonntag ist Finale.' : vorbei(F, k.l.tag, k.l.min) ? `Das Finale ist gespielt: ${F.namen.join(' gegen ')} ${text(F)}.` : 'Heute ist Finale.'; };
+const ligaText = k => { const T = tabelle('liga', k.l.tag, k.l.min), d = L4.map(id => k.s.merk[id]).filter(m => m?.wo === woche(k)), s = d.reduce((n, m) => n + m.ws, 0), v = d.reduce((n, m) => n + m.wn, 0); return `Tennisliga, Stand heute: ${T.map((z, i) => `${i + 1}. ${z.name} (${z.pkt} ${z.pkt === 1 ? 'Sieg' : 'Siege'})`).join(', ')}. ${finale('liga', k)}${s + v ? ` Mit Kuli darunter: Du, ${s} zu ${v}, außer Konkurrenz.` : ' Darunter ist mit Kuli eine Zeile frei. Für dich.'}`; };
+const cupText = k => `Playa-Cup: ${tabelle('cup', k.l.tag, k.l.min).map((z, i) => `${i + 1}. ${z.name} (${z.pkt} ${z.pkt === 1 ? 'Punkt' : 'Punkte'}, ${z.diff > 0 ? '+' : ''}${z.diff})`).join(', ')}. ${finale('cup', k)}`;
+const heuteText = k => { const l = partien(k.l.tag).filter(P => !P.uebt && !/^strand|^gaeste/.test(P.id.split('-').slice(1).join('-'))).sort((a, b) => a.von - b.von), n = l.filter(P => P.bis > k.l.min).slice(0, 4); return n.length ? `Heute noch: ${n.map(P => `${k.l.min >= P.von ? 'jetzt' : zeit(P.von)} ${P.titel} (${P.namen.join(' gegen ')}, ${ORTNAME[P.ort]})`).join('; ')}. Bei Regen wird an der Bar zu Ende gespielt, mit Bierdeckeln. Es zählt.` : 'Für heute ist alles gespielt. Morgen um zehn geht es auf dem Sandplatz weiter.'; };
+const gestern = k => { const l = partien(k.l.tag - 1).filter(P => P.wettbewerb); return `Gestern: ${l.map(P => `${P.finale ? `${P.titel}: ` : ''}${P.namen.join(' gegen ')} ${text(P)}`).join('; ')}.`; };
+const aushang = ort => ({ sagt: 'Der Aushang: vier Blätter, eine Reißzwecke. Jemand hat „Regeln gelten auch für Nigel“ dazugeschrieben.', wahl: [{ text: 'Was wird heute gespielt?', sagt: heuteText, wirkung: { kennt: Object.keys(PLATZ) } }, { text: 'Tennisliga', sagt: ligaText }, { text: 'Playa-Cup', sagt: cupText }, { text: 'Ergebnisse von gestern', sagt: gestern }] });
 const stelle = (ort, a, b) => punkt(PLATZ[ort], a, b).map(v => Math.floor(v) + 0.5);
 const zurueck = ort => {
   const weg = k => verloren(ort, k.l), nimm = k => { const v = weg(k); if (v) k.s.einmal[v.key] = k.l.tag; };
   return { id: `gaeste-ball-${ort}`, karte: 'out', at: PLATZ[ort].fund, name: 'Ball im Gebüsch', zeichen: 'ball', klein: true, wenn: k => { const v = weg(k); return !!v && k.s.einmal[v.key] == null; }, rede: [
     { sagt: k => { const P = weg(k)?.P; return `Der Ball liegt dir vor den Füßen. Hinter dem Zaun stehen ${P ? P.n * 2 : 'ein paar'} Leute und schauen. Nicht auf den Ball.`; }, wahl: [
-      { text: 'Lässig zurückwerfen', dauert: 2, chance: { basis: 0.72, wert: { pegel: -0.004 }, zustand: FORM }, wirkung: nimm, gut: { sagt: 'In hohem Bogen, genau in eine Hand. Jemand klatscht. Du tust, als wäre das immer so.', wirkung: { laune: 5, zaehle: 'gaeste-ball-gut', merkeBei: { 'gaeste-sportler': { ball: '+1' } }, effekt: { art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 3, pfuetze: false } } }, schlecht: { sagt: 'Er fliegt nach hinten. Physikalisch ist das interessant.', wirkung: { laune: -2, zustand: { 'gaeste-blamiert': 30 }, effekt: { art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 3, pfuetze: false } } } },
-      { text: 'Volley zurückschießen', dauert: 2, chance: { basis: 0.38, wert: { pegel: -0.003 }, zustand: FORM, traegt: KLEIDUNG }, wirkung: nimm, gut: { sagt: 'Über den Zaun, einmal aufgetippt, liegt. Das Spiel steht kurz still. Einer verneigt sich.', wirkung: { laune: 10, ruf: { englaender: 1 }, zaehle: 'gaeste-ball-gut', zustand: { 'gaeste-beschwingt': 45 }, effekt: [{ art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', gruppe: true, r: 6 }] } }, schlecht: { sagt: 'Der Ball bleibt. Der Schuh fliegt. Den bringt dir einer zurück, mit zwei Fingern.', wirkung: { laune: -4, zustand: { 'gaeste-blamiert': 60 }, tagebuch: 'Einen Ball zurückgeschossen. Angekommen ist der Schuh.' } } },
+      { text: 'Lässig zurückwerfen', dauert: 2, chance: { basis: 0.72, wert: { pegel: -0.004 }, zustand: FORM }, wirkung: nimm, gut: { sagt: 'In hohem Bogen, genau in eine Hand. Jemand klatscht. Du tust, als wäre das immer so.', wirkung: { laune: 5, zaehle: 'gaeste-ball-gut', merkeBei: { 'gaeste-sportler': { ball: '+1' } }, effekt: { art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 3, pfuetze: false } } }, schlecht: { sagt: 'Er fliegt nach hinten. Physikalisch ist das interessant.', wirkung: einer({ laune: -2, zustand: { 'gaeste-blamiert': 30 }, effekt: { art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 3, pfuetze: false } }) } },
+      { text: 'Volley zurückschießen', dauert: 2, chance: { basis: 0.38, wert: { pegel: -0.003 }, zustand: FORM, traegt: KLEIDUNG }, wirkung: nimm, gut: { sagt: 'Über den Zaun, einmal aufgetippt, liegt. Das Spiel steht kurz still. Einer verneigt sich.', wirkung: einer({ laune: 10, ruf: { englaender: 1 }, zaehle: 'gaeste-ball-gut', zustand: { 'gaeste-beschwingt': 45 }, effekt: [{ art: 'fliegt', was: 'ball', farbe: '#D7E04A', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', gruppe: true, r: 6 }] }) }, schlecht: { sagt: 'Der Ball bleibt, der Schuh fliegt. Einer kommt und holt den Ball. Den Schuh bringt er mit, mit zwei Fingern.', wirkung: einer({ laune: -4, zustand: { 'gaeste-blamiert': 60 }, tagebuch: 'Einen Ball zurückgeschossen. Angekommen ist der Schuh.' }) } },
       { text: 'Pfeifend weitergehen', wirkung: k => { nimm(k); wirke({ laune: -1 }, k); }, sagt: 'Hinter dir ruft jemand „Danke!“. Es ist nicht nett gemeint.' }] }] };
 };
-const rufer = ort => ({ id: `gaeste-einspringen-${ort}`, ort, karte: 'out', at: stelle(ort, 0, PLATZ[ort].hv + 0.9), name: 'Einer hat Seitenstechen', zeichen: 'hand', wenn: k => k.s.einmal[`gaeste-ein-${ort}`] !== k.l.tag && !!humpelt(ort, k.l), rede: [
+const rufer = ort => ({ id: `gaeste-einspringen-${ort}`, ort, karte: 'out', at: stelle(ort, 0, PLATZ[ort].hv + 0.9), name: 'Einer hat Seitenstechen', zeichen: 'hand', wenn: k => !eigen && k.s.einmal[`gaeste-ein-${ort}`] !== k.l.tag && !!humpelt(ort, k.l), rede: [
   { sagt: k => { const q = humpelt(ort, k.l); return q ? `Bei „${q.P.namen[q.i < q.P.n ? 0 : 1]}“ hält sich einer die Seite. Es steht ${text(q.P, k.l.min)}. „Kann jemand kurz? Nur bis ich wieder Luft kriege.“` : 'Er hat wieder Luft. Fürs Erste.'; }, wahl: [
     { text: 'Einspringen (25 Minuten)', wenn: k => !!humpelt(ort, k.l), tun: { aktivitaet: `gaeste-einspringen-${ort}` } }, { text: 'Tipps geben', dauert: 5, wirkung: { laune: 2, einmal: `gaeste-ein-${ort}` }, sagt: '„Tief atmen.“ Er atmet tief. Dann spielt er weiter und schaut dich nicht mehr an.' }, { text: 'Weggucken' }] }] });
 export const punkte = [
@@ -421,5 +423,5 @@ export const aktivitaeten = {
   'gaeste-schau-tennis-sand': schau('tennis-sand', 'Tennis auf Sand'), 'gaeste-schau-tennis-nord': schau('tennis-nord', 'Tennis'), 'gaeste-schau-fussball': schau('fussball', 'Playa-Cup'), 'gaeste-schau-multisport': schau('multisport', 'Korbball'),
 };
 // Zwei Partien an einem Tag gehen in die Beine (der Zustand gehört dem Paket zimmer: Massage und Dehnen helfen)
-export const nacht = [{ wenn: { heute: { 'gaeste-sport-satz': 2 } }, wirkung: k => { k.s.flags['zimmer-muskelkater'] = k.l.tag; } }];
+export const nacht = [{ wenn: { heute: { 'gaeste-sport-satz': 2 } }, wirkung: k => { const wen = ziele(k).filter(p => k.s.heute.n[`gaeste-satz-${p}`] >= 2); if (wen.length && k.s.flags['zimmer-muskelkater'] !== k.l.tag) k.s.flags['zimmer-muskelkater'] = `${k.l.tag}:${wen}`; } }];
 export const figuren = [...RIVALEN, ...TEAMS, FANS, MANN, ...GOLF];
