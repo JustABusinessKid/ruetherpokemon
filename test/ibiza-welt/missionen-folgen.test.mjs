@@ -66,7 +66,7 @@ test('Nach dem Liegen-Krieg klauen die Engländer die Liege seltener', () => {
 test('„Heute“, „Man hört“: jede offene Mission wird genannt, sobald sie geht, mit Ort und Weg dorthin; Geschafftes nicht mehr', () => {
   const gesehen = new Set();
   for (const wetter of ['schoen', 'regen']) for (const zeit of ['06:00', '10:30', '17:00', '19:00']) {
-    const T = testWelt({ wetter }); T.view('out', 75, 114); T.welt.stelle({ zeit, tag: 'di' }); T.welt.heute(); const l = T.welt.blatt.gehoert;
+    const T = testWelt({ wetter }); T.view('out', 75, 114); T.welt.stelle({ zeit, tag: 'di' }); T.welt.heute(); const l = T.welt.blatt.gehoert.filter(g => g.id.startsWith('missionen-')); // andere Pakete sagen dort auch etwas
     assert.ok(l.length >= 1 && l.length <= 4); for (const g of l) { if (g.jetzt) gesehen.add(g.text); assert.ok(g.wo && g.wo !== g.ort && g.wann, g.text); }
     for (const g of l) { T.welt.zu(); assert.ok(T.welt.reiseNach(g.ort), `kein Weg: ${g.ort}`); T.welt.zu(); }
   }

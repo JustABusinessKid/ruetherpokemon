@@ -548,6 +548,9 @@ export function tageswechsel(s, k, tage) {
   s.heute = { max: ansicht(Object.fromEntries(Object.entries(s.werte).filter(([g]) => !amLeib(g))), s, 'max'), n: {} }; s.zust = {}; s.zustVon = {};
   // Tagesmerker verfallen, Merker für immer (IMMER) bleiben. Die des Rahmens (Gespräch, nah, Zustand, Handtuch) zählen nur am selben Tag, die der Pakete dürfen als Datum gelesen werden
   for (const key of Object.keys(s.einmal)) if (s.einmal[key] < k.l.tag - (/^(r|nah|z|ab|ruf):/.test(key) ? 0 : 14)) delete s.einmal[key];
+  // >>> ibiza:rollen  Warum: Selbst ausgelöste Ereignisse verfallen im laufenden Spiel wie beim Laden (cleanStand); sonst ist der geladene Stand ein anderer als der gespeicherte
+  s.eigen = Object.fromEntries(Object.entries(s.eigen).filter(([, z]) => z.tag >= k.l.tag - 1));
+  // <<<
   for (const key of Object.keys(s.plaetze)) if (!(s.plaetze[key] > k.l.ms)) delete s.plaetze[key];
   melde('tag', k);
 }
