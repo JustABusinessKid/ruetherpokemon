@@ -60,6 +60,7 @@
 .iw-kopf { flex: none; width: 56px; height: 56px; image-rendering: pixelated; background: var(--paper-2); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
 .iw-name { display: block; font: 700 16px/1.1 var(--font-pixel); margin-bottom: 2px; }
 .iw-rede p { margin: 0; font-size: 14px; }
+.iw-rede > button { flex: none; min-width: 36px; margin-left: auto; text-align: center; font-size: 18px; }
 .iw-wahl { display: flex; flex-direction: column; gap: 6px; }
 .iw-wahl button small, .iw-posten small { display: block; font-weight: 600; font-size: 11px; color: var(--ink-soft); }
 .iw-posten, .iw-album, .iw-buch { list-style: none; margin: 0; padding: 0; }

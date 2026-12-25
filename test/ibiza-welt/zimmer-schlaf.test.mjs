@@ -24,9 +24,9 @@ test('Wer um zehn ins Bett geht, merkt den ganzen Tag nichts von Müdigkeit; Mit
 });
 test('Nacht im Sand: Man wacht dort auf, paniert, vor allen anderen, schlechter erholt und mit Traum; am Nachmittag fallen die Augen zu, Kaffee verschiebt es kürzer', () => {
   const T = frisch('22:00'); T.welt.stelle({ werte: { erholung: 30 } }); const tag = T.welt.lage.tag, [x, y] = [T.v.u.x, T.v.u.y];
-  K.schreibe(S(T), T.welt.lage, 'Christian hat Sardinen gezählt.');
+  K.schreibe(S(T), T.welt.lage, 'Christian und Viktor: Sardinen gezählt.');
   nachts(T, 'zimmer-sandbett-palace'); assert.deepEqual([T.welt.lage.tag, T.welt.lage.zeit, T.v.u.x, T.v.u.y], [tag + 1, '05:30', x, y], 'dort aufgewacht'); T.vor(1);
-  assert.ok(hat(T, 'strand-paniert') && hat(T, 'zimmer-vorallen') && hat(T, MANGEL) && buch(T, /Im Sand geschlafen/) && buch(T, /Sardinen|Möwen|raum/), 'Sand, Vorteil, Mangel, Texte'); assert.ok(S(T).alben['zimmer-naechte']['zimmer-n-strand'] != null);
+  assert.ok(hat(T, 'strand-paniert') && hat(T, 'zimmer-vorallen') && hat(T, MANGEL) && buch(T, /Im Sand geschlafen/) && buch(T, /Sardinen|Möwen|raum/), 'Sand, Vorteil, Mangel, Texte'); assert.ok(!buch(T, /raum.*Viktor:/), 'der Traum beginnt nicht mit den Namen aus dem Tagebuch'); assert.ok(S(T).alben['zimmer-naechte']['zimmer-n-strand'] != null);
   assert.ok(S(T).werte.erholung < 62, `weniger als die 70 im Bett: ${S(T).werte.erholung}`);
   bis(T, '09:00'); assert.ok(!hat(T, 'zimmer-vorallen') && !hat(T, MUEDE)); bis(T, '16:30'); assert.ok(hat(T, MUEDE), `${wert(T, MUEDE)}`);
   const kaffee = () => { T.welt.stelle({ werte: { 'gastro-koffein': 40 } }); T.vor(2); assert.ok(!hat(T, MUEDE), 'Kaffee verschiebt'); let n = 0; while (!hat(T, MUEDE) && n < 300) { T.vor(5); n += 5; } return n; };

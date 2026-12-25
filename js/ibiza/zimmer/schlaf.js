@@ -6,6 +6,7 @@ import { REG, MIN_MS, wirke, gilt, beende, aktivVon, rnd, hashStr, stellen, rufn
 import { ereignisZeiten } from '../uhr.js';
 import { schattenVon } from '../strand/haut.js';
 import { P, sag, imZimmer } from './gemein.js';
+import { RUETHERS } from '../../data.js';
 
 const MUEDE = 'zimmer-muede', MANGEL = 'zimmer-schlafmangel', NICK = 'zimmer-eingenickt';
 const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
@@ -43,8 +44,9 @@ function werteNacht(k) {
   if (N) p.nacht = N; else delete p.nacht;
 }
 const TRAUM = [z => `Geträumt: ${z} Nur waren alle Möwen.`, z => `Im Traum noch einmal: ${z} Hildegard hat dazu Brötchen verteilt.`, z => `Geträumt: ${z} Rückwärts, und am Ende stand man wieder in der Schlange.`, z => `Traum: ${z} Dann stand der Kurs bei einer Million, und es war halb sechs.`];
+const NUR = new RegExp(`^(${RUETHERS.map(r => rufname(r.id)).join('|')}|, | und )+: `); // „Christian: …“ im Tagebuch: Der Traum handelt davon, was war, nicht davon, wer es eintrug
 function traum(k) { // aus dem Tagebuch von gestern; mit Kater wird es ein schlechter
-  const l = k.s.buch.filter(e => e.tag === k.l.tag - 1 && e.text.length < 85 && /[.!?]$/.test(e.text) && !/raum|chlaf|Bett/.test(e.text)), z = l.length && tagesding(k, l, 4711).text, schwer = k.s.werte.kater >= 30;
+  const l = k.s.buch.filter(e => e.tag === k.l.tag - 1 && e.text.length < 85 && /[.!?]$/.test(e.text) && !/raum|chlaf|Bett/.test(e.text)), z = l.length && tagesding(k, l, 4711).text.replace(NUR, ''), schwer = k.s.werte.kater >= 30;
   if (z) wirke({ laune: schwer ? -3 : 3, tagebuch: schwer ? `Schlecht geträumt: ${z} Immer wieder. Mit Musik.` : tagesding(k, TRAUM, 4712)(z) }, k);
 }
 export function tag(k) {
