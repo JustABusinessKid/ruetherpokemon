@@ -172,6 +172,20 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-leute u img { width: 16px; height: 16px; margin: 0; border: 0; filter: none !important; }
 .iw-leute u:empty::before { content: ''; position: absolute; left: 4px; top: 3px; width: 3px; height: 10px; background: var(--ink); box-shadow: 5px 0 var(--ink); }
 .iw-leute .iw-bleib { height: 38px; font-size: 11px; line-height: 13px; }
+/* Das Dringendste dieser Person: ein Zeichen oben rechts, nur wenn es stört (kleider.js drang) */
+.iw-not { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
+/* Für wen? Gesichter unter dem Ding in der Tasche, Reiter im Befinden */
+.iw-mg { flex: none; display: inline-block; width: 30px; height: 30px; image-rendering: pixelated; border: 1px solid var(--ink); pointer-events: none; }
+.iw-posten em .iw-mg { width: 26px; height: 26px; margin-left: 2px; background: var(--gold); }
+.iw-wen { display: flex; flex-wrap: wrap; align-items: stretch; gap: 5px; padding: 6px; background: var(--paper-2); border: 2px solid var(--ink); border-top: 0; }
+.iw-wen > b { flex-basis: 100%; font: 700 15px/1 var(--font-pixel); }
+.iw-posten .iw-wen button { flex: 1 1 52px; flex-direction: column; justify-content: center; gap: 2px; width: auto; min-width: 0; min-height: 52px; padding: 4px 2px; text-align: center; }
+.iw-posten .iw-wen button img { width: 34px; height: 34px; }
+.iw-wen small { font-size: 11px; }
+.iw-reiter { display: flex; gap: 8px; margin-bottom: 10px; }
+.iw-reiter button { position: relative; flex: 0 1 60px; min-height: 48px; padding: 4px; text-align: center; }
+.iw-reiter .iw-mg { width: 36px; height: 36px; }
+.iw-traegt { margin: 8px 0; font-weight: 800; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .iw-leute b.ruf { animation: none; } }
 /* flache Bildschirme (Querformat): nebeneinander links der Zoom-Knöpfe, sonst lägen sie unter dem Blatt; mit den Test-Knöpfen darunter */
 @media (max-height: 480px) { .iw-leute { flex-direction: row; top: 8px; right: 62px; } .iw-leute .iw-alle { height: 44px; } }

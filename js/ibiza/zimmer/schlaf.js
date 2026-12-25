@@ -4,7 +4,7 @@
 // auf der Liege und auf dem Sofa in der Halle: Man wacht dort auf. Wer müde liegt oder sitzt, nickt ein (Haken on.ruhe, kern.js aktTakt), bis ihn einer weckt.
 import { REG, MIN_MS, wirke, gilt, beende, aktivVon, rnd, hashStr, stellen, rufname } from '../kern.js';
 import { ereignisZeiten } from '../uhr.js';
-import { schirmOffen } from '../bild/schirme.js';
+import { schattenVon } from '../strand/haut.js';
 import { P, sag, imZimmer } from './gemein.js';
 
 const MUEDE = 'zimmer-muede', MANGEL = 'zimmer-schlafmangel', NICK = 'zimmer-eingenickt';
@@ -75,7 +75,7 @@ const ART = { liege: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', bett: 'lieg
 const schlaeft = (k, wer) => aktivVon(k.s, wer).includes(NICK);
 const imSchatten = (k, lauf) => { // Schirm über der Liege (merke: ihr Schlüssel), solange er offen ist, sonst: irgendwo, wo keine Sonne hinkommt
   const [ort, platz, nr] = String(lauf.merke || '').split(':'), sp = platz && stellen(ort, platz)[nr];
-  return lauf.id === 'liegen-schatten' || platz === 'tagesbett' || (sp ? schirmOffen(k.l, sp[0], sp[1]) : !gilt({ ort: ['kind:pool', 'kind:strand'] }, k));
+  return lauf.id === 'liegen-schatten' || platz === 'tagesbett' || (sp ? !!schattenVon(k.l, sp[0], sp[1]) : !gilt({ ort: ['kind:pool', 'kind:strand'] }, k));
 };
 // Eine Aktivität im Sitzen oder Liegen ist um: Sie macht wacher, oder jemand schläft dabei ein, und sie dauert länger. lauf.nick = { wer, ab, min }
 export function ruhe(k, lauf) {
