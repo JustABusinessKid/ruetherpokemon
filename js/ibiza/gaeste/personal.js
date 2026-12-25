@@ -536,7 +536,7 @@ const SONSTIGE = [
     wahl: [
       { text: 'Ist Baden erlaubt?', sagt: k => (k.l.wetter?.schoen ? 'Grüne Fahne. Schwimmen Sie. Aber nicht bis zu den Tretbooten. Die lenken nicht.' : 'Rote Fahne. Bei dem Wetter geht keiner rein. Auch nicht „nur kurz“.') },
       { text: 'Schon jemanden gerettet heute?', sagt: ['Zwei Luftmatratzen und einen Hut. Der Hut hat sich bedankt.', 'Einen Engländer. Er stand im Knietiefen und rief um Hilfe. Sein Bier trieb ab.', 'Ein Tretboot. Es fuhr im Kreis. Seit einer Stunde. Sie hatten nur links getreten.'], wirkung: { merkeBei: { 'gaeste-rettung': { plausch: '+1' } } } },
-      { text: 'Sonnencreme auf dem Rücken, bitte', dauert: 3, wenn: { ohne: 'gaeste-eingecremt', ruf: { personal: 2 } }, sagt: 'Dienstlich. Sonnenbrand ist auch ein Notfall. Stillhalten.', wirkung: { zustand: { 'gaeste-eingecremt': 150 } } }],
+      { text: 'Sonnencreme auf dem Rücken, bitte', dauert: 3, wenn: { ohne: 'strand-eingecremt', ruf: { personal: 2 } }, sagt: 'Dienstlich. Sonnenbrand ist auch ein Notfall. Stillhalten.', wirkung: { zustand: { 'strand-eingecremt': 150 } } }],
     nah: [{ wenn: { fahrzeug: true }, r: 7, sagt: 'Nicht in den Schwimmbereich!', einmal: 'besuch' }, { wenn: { zustand: ['betrunken', 'voll'] }, r: 4, sagt: 'Sie gehen heute nicht ins Wasser. Das war keine Frage.' }, { wenn: { zustand: 'sonnenbrand' }, r: 3, sagt: 'Raus aus der Sonne. Das ist eine Anweisung.' }, { r: 2.5, sagt: ['Alles im Blick.', 'Schwimmen nur zwischen den Fahnen.'], einmal: 'tag' }],
     plausch: [{ wenn: { wetter: 'regen' }, zeilen: ['TRIIIIL! Raus da!', 'Ich bin schon nass!', 'Raus. Da.'] }, ['Siehst du den da draußen?', 'Das ist eine Boje.', 'Sie winkt.']],
     plan: [WEG('05:30'),

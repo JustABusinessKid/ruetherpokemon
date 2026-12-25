@@ -1,6 +1,7 @@
 // Ibiza-Welt, Paket „zimmer“, Punkt 10: Shops. Kleidung, die man trägt und sieht, Sonnenschutz, Souvenirs mit Nutzen oder Pointe,
 // Dinge zum Verschenken; Feilschen, Umtausch, Angebot des Tages. Jeder Laden hat sein eigenes Sortiment.
 import { hat, traegt, nimm, wirke, rnd, satsJeEuro } from '../kern.js';
+import { cremen, cremeText, lindere } from '../strand/haut.js';
 import { m, setze, sag, schenke, imFach } from './gemein.js';
 import { istWeg, benutzt } from './stoff.js';
 
@@ -39,10 +40,10 @@ for (const [id, D] of Object.entries(KLEIDUNG)) D.bild = `${B}i-${id.slice(7)}`;
 const peinlichText = { familie: 'Die Familie schaut. Genommen wird es trotzdem.', kraemer: '„Oh. Das hätten wir auch fast gekauft.“', englaender: '„Cheers, mate!“ Das Geschenk kreist schon.', personal: '„Für mich? Das dürfen wir eigentlich nicht.“ Eingesteckt ist es schnell.' };
 export const SACHEN = {
   'zimmer-sonnencreme': { name: 'Sonnencreme LSF 50', text: 'Weiß wie die Wand. Hält drei Stunden, bis zum nächsten Wasser.', stapel: 3, bild: `${B}d-sonnencreme`,
-    benutzen: { wirkung: { zustand: { 'zimmer-eingecremt': 180 }, ende: 'zimmer-oel', zaehle: 'zimmer-cremen', dauert: 3 }, sagt: 'Eingecremt. Auch hinter den Ohren.' } },
+    benutzen: { wirkung: k => { cremen(k); wirke({ zaehle: 'zimmer-cremen', dauert: 3, sagt: cremeText(k) }, k); } } },
   'zimmer-sonnenoel': { name: 'Sonnenöl „Tiefenbraun“', text: 'Lichtschutzfaktor 2. Auf der Flasche steht: für Fortgeschrittene.', stapel: 3, bild: `${B}d-sonnenoel`,
-    benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'zimmer-eingecremt', laune: 2, dauert: 3 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
-  'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: { sonne: -25, laune: 2, dauert: 3 }, sagt: 'Kalt. Gut. Kalt.' } },
+    benutzen: { wirkung: { zustand: { 'zimmer-oel': 120 }, ende: 'strand-eingecremt', laune: 2, dauert: 3 }, sagt: 'Es brutzelt schon beim Auftragen.' } },
+  'zimmer-aftersun': { name: 'After-Sun', text: 'Kühlt. Riecht nach Gurke und Reue.', stapel: 3, bild: `${B}d-aftersun`, benutzen: { wirkung: lindere, sagt: 'Kalt. Gut. Kalt.' } },
   'zimmer-ohrstoepsel': { name: 'Ohrstöpsel', text: 'Solange sie in der Tasche sind, hört man nachts nichts von nebenan.', bild: `${B}d-ohrstoepsel` },
   'zimmer-kartenhuelle': { name: 'Kartenhülle zum Umhängen', text: 'Sieht nach Kongress aus. Dafür geht die Zimmerkarte nicht mehr verloren.', bild: `${B}d-kartenhuelle` },
   'zimmer-magnet': { name: 'Kühlschrankmagnet', text: 'Ein Flamingo mit Thermometer. Zum Verschenken, wenn jemand in der Nähe steht.', stapel: 5, bild: `${B}d-magnet`, safe: true,
@@ -84,7 +85,6 @@ export const zustaende = {
     sprueche: { alle: ['Das trägt man hier so. Sagt der Laden.'], ramona: ['Das gab es auch in Pink. Hab ich auch.'], hildegard: ['So gehst du mir nicht zum Essen.'], christian: ['Das Shirt ist ein Investment. In die Stimmung.'] } },
   'zimmer-getoent': { name: 'Getönt', wenn: { traegt: { tag: 'sonnenbrille' } }, sicht: { hell: 0.86, saett: 0.92 }, sprueche: { viktor: ['Mit Brille erkennt mich an der Börse keiner.'] } },
   'zimmer-flausch': { name: 'Im Bademantel', art: 'gut', wenn: { traegt: 'zimmer-bademantel' }, wirkt: { erholung: 3 }, sprueche: { alle: ['Im Bademantel ist alles ein Spa.'], hildegard: ['Zieh dir was an, Junge.'] } },
-  'zimmer-eingecremt': { name: 'Eingecremt', art: 'gut', mal: { sonne: 0.3 }, sprueche: { hildegard: ['Na also. Eingecremt.'] } },
   'zimmer-oel': { name: 'Eingeölt', art: 'schlecht', mal: { sonne: 1.5 }, wirkt: { laune: 2 }, sprueche: { alle: ['Ich glänze. Das ist Absicht.'] } },
   'zimmer-rabatt': { gruppe: true, name: 'Rabatt ausgehandelt', art: 'gut', sprueche: { christian: ['Zwanzig Prozent. Fast wie plus siebzig, nur andersrum.'] } },
 };

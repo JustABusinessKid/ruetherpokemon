@@ -46,6 +46,7 @@ export const REG = {
   starts: new Map(), arten: new Map(), stand: 0, // stand zählt hoch, wenn sich die Registry ändert (figuren.js baut dann neu)
   fahrzeuge: new Map(), wachen: new Map(), schlangen: new Map(), ansagen: [],
   vorfaelle: [], // was in einer Schlange passieren kann: [{ id, wenn, wer: 'vor' | 'hinter', figur: '<nur sie>', ab: so viele stehen mindestens davor, sagt, wahl }]
+  frueher: {}, // umbenannte Zustände: { <alte Kennung>: <neue> }, damit alte Spielstände sie behalten
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
 };
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
@@ -126,6 +127,7 @@ export function installPaket(p) {
   for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
   Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
+  Object.assign(REG.frueher, p.frueher);
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
   for (const [name, def] of Object.entries(p.online?.kinds || {})) { if (!name.startsWith('ibiza-')) fail(p, `Online-Art ${name}: Kennung muss mit „ibiza-“ beginnen`); neu({ id: 'ibiza' }, REG.arten, name, 'Online-Art'); REG.arten.set(name, def); }
   // Karten mit sammlung: jeder Posten ist ein Eintrag der Sammlung (Cocktailkarte, Buffet-Pass), gesammelt wird beim Bestellen
@@ -199,8 +201,9 @@ export function cleanStand(raw) {
   const r = plain(raw) ? raw : {}, s = neuerStand();
   s.t = zahl(r.t, 0, 1e14); s.tag = fin(r.tag) ? Math.floor(+r.tag) : -1;
   for (const [id, g] of REG.groessen) if (!g.leib) s.werte[id] = zahl(r.werte?.[id], g.min ?? 0, g.max ?? 100, g.start || 0);
-  s.zust = map(r.zust, k => REG.zustaende.has(k), v => (fin(v) ? +v : null));
-  s.zustVon = map(r.zustVon, k => s.zust[k] != null, v => (plain(v) ? map(v, k => KENN.test(k), x => (fin(x) ? +x : null), 12) : null));
+  const heute = o => { const n = {}; for (const [k, v] of Object.entries(plain(o) ? o : {})) { const q = REG.frueher[k] || k; n[q] = plain(v) ? { ...n[q], ...v } : Math.max(n[q] ?? v, v); } return n; };
+  s.zust = map(heute(r.zust), k => REG.zustaende.has(k), v => (fin(v) ? +v : null));
+  s.zustVon = map(heute(r.zustVon), k => s.zust[k] != null, v => (plain(v) ? map(v, k => KENN.test(k), x => (fin(x) ? +x : null), 12) : null));
   s.flags = map(r.flags, k => KENN.test(k), prim);
   s.tasche = map(r.tasche, k => REG.dinge.has(k), (v, k) => (zahl(v, 0, REG.dinge.get(k).stapel ?? 99) | 0) || null);
   // Stand von vor den eigenen Körpern: Werte und Kleidung der Gruppe werden zur Vorlage für jeden
@@ -265,6 +268,7 @@ const PRUEFER = {
   bei: (v, k) => arr(v).some(o => o === k.bei || (k.bei && o === ORTE[k.bei]?.teil)), // Ort (oder dessen Raum), an dem die angesprochene Figur laut Plan gerade ist
   tut: (v, k) => arr(v).includes(k.tut),                        // was sie dort tut (tut des Planeintrags)
   draussen: (v, k) => (k.karte === 'out' || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Karten mit frei: true, das Dach)
+  schatten: (v, k) => !!k.schatten?.(k.s.wer) === v,             // wo dieser eine gerade steht oder liegt: Baum, Segel, Vordach, offener Schirm (strand/haut.js)
   zustand: (v, k) => arr(v).some(z => aktivVon(k.s).includes(z)),
   ohne: (v, k) => !arr(v).some(z => aktivVon(k.s).includes(z)),
   wert: (v, k) => Object.entries(v).every(([g, x]) => passt(k.s.werte[g], x)),
@@ -515,7 +519,7 @@ export function tageswechsel(s, k, tage) {
       if (G.leib) for (const p of leiber) als(s, p, () => { s.werte[g] = morgen(g, G); });
       else s.werte[g] = wir.reduce((m, p) => m + als(s, p, () => morgen(g, G)), 0) / wir.length;
     }
-  } else for (const [g, G] of REG.groessen) if (G.leib) for (const p of leiber) als(s, p, () => { s.werte[g] = G.start || 0; }); else s.werte[g] = G.start || 0;
+  } else for (const [g, G] of REG.groessen) if (G.bleibt) continue; else if (G.leib) for (const p of leiber) als(s, p, () => { s.werte[g] = G.start || 0; }); else s.werte[g] = G.start || 0;
   for (const p of leiber) { const b = leibVon(s, p); b.max = { ...b.werte }; }
   s.heute = { max: ansicht(Object.fromEntries(Object.entries(s.werte).filter(([g]) => !amLeib(g))), s, 'max'), n: {} }; s.zust = {}; s.zustVon = {};
   // Tagesmerker verfallen, Merker für immer (IMMER) bleiben. Die des Rahmens (Gespräch, nah, Zustand, Handtuch) zählen nur am selben Tag, die der Pakete dürfen als Datum gelesen werden
@@ -737,6 +741,7 @@ export function aktTakt(lauf, k, dtMs) {
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
     lauf.rest -= min;
     for (const e of k.l.ereignisse) if (!lauf.los.includes(e)) lauf.los.push(e);
+    if (lauf.rest <= 1e-6) melde('ruhe', k, lauf); // wer müde ist, schläft dabei ein: Dann geht sie weiter (zimmer/schlaf.js)
     if (lauf.rest <= 1e-6) { if (A.im === 'wasser') jeder(k, (wer, kw) => aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), kw)); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
   } else if (lauf.form === 'anstehen') {
     if (A.ort && !inOrt(A.ort, k)) return { fertig: 'weg' };
@@ -754,7 +759,7 @@ export function aktTakt(lauf, k, dtMs) {
   return { fertig: null };
 }
 function schauEnde(lauf, k) { const A = REG.aktivitaeten.get(lauf.id), sah = lauf.min >= (A.ab ?? 0); wirke(sah ? A.ende : A.abbruch, k); if (sah) wirke({ zaehle: `akt:${lauf.id}` }, k); return sah; }
-export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
+export function aktAbbruch(lauf, k) { const A = REG.aktivitaeten.get(lauf.id); if (lauf.nick) melde('ruhe', k, lauf); if (lauf.bis) return void schauEnde(lauf, k); if (lauf.form !== 'anstehen') wirke(A.abbruch, k); }
 // Vordrängeln in der Schlange: klappt es, ist man sofort dran
 export function vordraengeln(lauf, k) {
   const A = REG.aktivitaeten.get(lauf.id), v = A.vor || { chance: 0.4, schlecht: { wirkung: { ruf: { [A.ruf || 'personal']: -2 }, laune: -3 } } };
