@@ -209,7 +209,8 @@ Je Teil: was es ist, die Schnittstellen und die Regeln, an die sich neue Inhalte
 **Haut und Schatten (`js/ibiza/strand/haut.js`).** `schattenVon(L, x, y)` liefert 'dach', 'schirm' oder '' für ein Feld der Außenkarte.
 Grundlage ist die Maske `strand/schatten.gen.js` (224×224 Bit, aus art/ibiza/top-3-*.webp, ohne Schirme) plus `schirmOffen`; nach jedem
 Karten-Backen `python tools/ibiza/schatten.py` laufen lassen. Bedingung `schatten: true|false` in `gilt` prüft die Person
-(`k.schatten(wer)`); trägt die laufende Aktivität das Feld `schatten: true|false`, geht das vor (liegen-sonnen false, liegen-schatten true).
+(`k.schatten(wer)`): Es zählt nur, wo jeder liegt; an Aktivitäten gibt es kein Feld `schatten`. Ob ein Schirm über einer Stelle steht,
+sagt allein `schirmUeber` aus bild/schirme.js (auch Poolboy- und gedrehte Schirme). Schatten hält auch den Regen ab.
 Die Umweltregel der Sonne in basis.js verlangt `schatten: false`. `sonnig(l)`: schönes Wetter, 10 bis 18 Uhr. Größe `strand-braun` (leib,
 `bleibt: true` = kein Rücksetzen beim Tageswechsel); ab 15 `strand-getoent`, ab 45 `strand-gebraeunt` (ersetzt `gebraeunt`). Weitere
 Zustände: `strand-rosa` (Sonne 45 bis 75), `strand-schuppig`, `strand-abdruck`, `strand-fleck`. Creme ist NUR `strand-eingecremt`;
@@ -277,7 +278,7 @@ wird. Ein neuer Rüther braucht nur einen Eintrag in `ART`. Gedächtnis je Figur
 **Blick:** `F.imBlick(fig, p, x, y)`: Wer redet, sieht nur den Redner und was gleich neben ihm ist; wer geht, sieht nach vorn; alle anderen
 sehen rundum. `F.nahe(…, mitSicht, wacht)` und `k.nahe(tags, r, true)` zählen nur, wer die Stelle im Blick hat; wer „merkt das jemand?“
 fragt, gibt `true` mit. **Wachen** prüfen jeden Trupp (welt.js wachSchritt, `wach` je Trupp). `abfuehren: true` an der Wache: Ein nicht
-gesteuerter Trupp kommt an die Rezeption, `folge.abgefuehrt` ist die Wirkung dazu; ohne das Feld wartet das Gespräch an seinem Gesicht.
+gesteuerter Trupp kommt an die Rezeption (geprüft wird jedes Mitglied einzeln, auch wer liegt oder schläft), `folge.abgefuehrt` ist die Wirkung dazu; ohne das Feld wartet das Gespräch an seinem Gesicht.
 Wartet dort schon etwas (Blatt, Tür), prüfen ihn nur noch Wachen mit `abfuehren`. `nebenbei`-Wachen sprechen nur den Gesteuerten an.
 **Rezeption:** `pakete.entdecken.fort = { <rüther>: { tag, bis, wo } }`; welt.js fortNeu macht daraus einen Trupp mit `fort: true`, der
 nicht steuerbar ist, nur in der Lobby zu sehen ist und in `andere()` fehlt (keine Tür und keine Reise fragt nach ihm). „Alle“ holt ihn
@@ -376,6 +377,18 @@ rot ab 3 und bei Regen oder Flut; bei Sturm fahren keine Boote und kein Bananenb
 Tasche halten bis windig, nur Krämers Klammer (`familie-klammer`) hält bei Sturm. Die Optionen dazu stehen nur an Tagen mit Wind da, dann
 zuoberst. Verlorenes liegt an einer der 44 Stellen `LAND`, sonst am nächsten Tag an der Handtuchausgabe. Hüte fliegen auf dem Wasser jedem
 einzeln vom Kopf (`jeder`).
+
+**Leistung der Bildschichten.** Was kleiner als ein Bildpunkt ist, wird nicht gemalt. `fern(g, k = 0.3)` aus `js/quest/ibiza-life.js` sagt,
+ob der Gerätemaßstab der Zeichenfläche unter `k` liegt (raus1 = 1, raus2 = .5, raus3 = .25, raus4 ≈ .11 bei 2x). Schichten fragen einmal je
+Bild und nur, wenn sie wirklich malen, und nehmen dann die grobe Fassung: Leute drei Rechtecke, Wellen jeder zweite Punkt doppelt breit,
+Straße ohne Fugen und Krümel, Wäsche ein Rechteck; Fenster unter .6 zusammengefasst, unter .3 ohne Vorhang und Person. Festes (Uferpunkte,
+Glitzerzeilen, Fensterstreifen, nasse Zeilen je Sprinkler) wird einmal berechnet und gemerkt, Durchsichtigkeit läuft über `globalAlpha`
+statt rgba-Text. Durchscheinende Gesichter liegen je Rüther in einem Bild von 240 Punkten, achtmal je Sekunde neu; Kleidung und Dinge müssen
+in ±30 Weltpunkte um die Mitte passen. **Himmel:** `Licht.kante(cam, zoom)` = Weltzeile, über der der Himmelsstreifen steht;
+`welt.js` schneidet Lichtpunkte und die Schicht `kronen` darunter ab, Schichten müssen sich nicht selbst darum kümmern. **Zustände:**
+`lauf()` prüft sie für jeden Rüther viermal je Sekunde und sofort, wenn sich Wirkungen, Werte, Ruf oder Ort geändert haben. Wer etwas
+anderes am Spielstand an `wirke` vorbei ändert, sieht den Zustand bis zu 250 ms später. **Messen:** alt und neu abwechselnd, auf dieselbe CPU-Hälfte festgelegt, sonst verfälschen
+ungleiche Kerne den Vergleich; JS-Zeit je Bild zählt, die Bildrate ist auf dem PC gedeckelt.
 
 ## Ortsverzeichnis (`js/ibiza/orte.gen.js`)
 
