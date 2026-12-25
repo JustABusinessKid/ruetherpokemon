@@ -57,7 +57,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
       } else if (b.art === 'platz') { was = 'Liege'; T.welt.platzKnopf(b.nutzen && rng() < 0.7 ? 'nutzen' : b.raeumen && rng() < 0.4 ? 'raeumen' : ''); if (T.welt.blatt === b) T.welt.zu(); }
       else if (b.art === 'fahrzeug') { was = `Fahrzeug ${b.id}`; if (b.ok) { T.welt.steigEin(); zeit(5); } else T.welt.zu(); }
       else if (b.art === 'mission' && b.ok) { // „Los“, zwei von drei gelingen; danach baut die App die Welt neu auf, wie nach jeder Mission
-        was = `Mission ${b.id}`; Z.missionen++; T.welt.missionLos(); assert.equal(T.e.missionen.at(-1)?.id, b.id); const o = S().ort; v.ebene.verlaesst();
+        was = `Mission ${b.id}`; Z.missionen++; T.welt.missionLos(); if (T.welt.blatt?.name === 'Alle zusammen?') T.welt.waehle(0); /* einer hält gerade jemanden auf */ assert.equal(T.e.missionen.at(-1)?.id, b.id); const o = S().ort; v.ebene.verlaesst();
         T.welt.missionEnde(b.id, { result: rng() < 0.67 ? 'success' : 'fail' }); if (T.e.versetzt.length) folge(); else wechsel(o.karte, o.x + 0.5, o.y + 0.5);
       }
       else T.welt.zu();
@@ -93,7 +93,7 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
     // abends ins Bett: aufs Zimmer, schlafen
     if (S().in) T.welt.steigAus();
     if (T.welt.akt) T.welt.aktKnopf('ab');
-    T.welt.zu(); was = 'Nacht';
+    T.welt.sammle(); T.welt.zu(); was = 'Nacht'; // seit dem Festquatschen sind sie abends nicht immer beisammen
     T.welt.versetze({ ort: '@zimmer', platz: 'balkon' }); folge();
     const vor = T.welt.lage.tag; if (vor === heute) { T.welt.tun({ wirkung: { schlafe: true } }); assert.equal(T.welt.lage.tag, vor + 1, 'schlafen beendet den Tag'); }
     T.welt.zu(); kasse(); pruefe('Morgen');
