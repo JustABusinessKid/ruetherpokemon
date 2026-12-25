@@ -94,7 +94,7 @@ export function licht(f, L, s, da = false) {
   if (m < 720) return f.eng && !imBett(f.eng, L, s) && m >= 330.5 + rnd(f.seed, L.tag, 11) * 9 && m < geht(f.eng) ? 'licht' : null;
   if (f.party && s.einmal[RUHE] === L.tag) return null;
   for (const [von, bis, art] of programm(f, L)) if (m >= von && m < bis) return art;
-  return null;
+  return m >= 1470 && f.zimmer && rnd(f.seed, L.tag, 40 + Math.floor((m + rnd(f.seed, 41) * 14) / 14)) < 0.012 ? (rnd(f.seed, 42) < 0.3 ? 'tv' : 'licht') : null; // nach halb eins: einzelne, jede Viertelstunde andere (Durst, Bad, Krimi zu Ende)
 }
 export function stand(haus, L, s) { // was man von unten zählt
   const l = vorn(haus), a = l.map(f => licht(f, L, s));

@@ -25,6 +25,8 @@ test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürf
   // >>> ibiza:coup  Warum: tage: [] = findet nie von selbst statt, nur über die Wirkung loese (die Leute auf ihrem Posten). Darauf kann der Bot nicht warten
   const vonSelbst = E => !(Array.isArray(E.tage) && !E.tage.length);
   // <<<
-  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && vonSelbst(E) && !gesehen.has(E.id)).map(E => E.id); assert.ok(fehlt.length <= 2, fehlt.join(', '));
+  // >>> ibiza:nachts  Warum: Der Bot schläft nachts. Was still ist (nur zwischen 00:30 und 05:00), zählt nicht als verpasst und wird unten einzeln angefahren
+  const fehlt = [...REG.ereignisse.values()].filter(E => !E.in && vonSelbst(E) && !gesehen.has(E.id)).map(E => E.id), wach = fehlt.filter(id => !REG.ereignisse.get(id).still); assert.ok(wach.length <= 2, wach.join(', '));
+  // <<<
   for (const id of fehlt) { const T = testWelt(); T.view('out', 77.5, 57.5, 3); T.welt.stelle({ ereignis: id }); T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id), id); }
 });

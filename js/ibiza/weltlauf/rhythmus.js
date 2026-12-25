@@ -10,6 +10,7 @@ import { BILD, TON, teil, lief, geplant, orteDerArt, orteMitTag, zahlwort, jeTag
 import { SCHLAGZEILEN, RUECKBLICK } from './texte.js';
 import { KOEPFE } from '../bild/garten.js';
 import { SHOWTEXT, NACHTTEXT } from './themen.js';
+import { heuteNacht, satz } from '../nachts/nacht.js';
 
 const SCHOEN = 'schoen';
 // Schatten: drinnen und überall, wo wirklich etwas über dem Kopf ist (Bäume, Segel, Vordächer, offene Schirme: strand/haut.js)
@@ -55,12 +56,13 @@ export function rueckblick(k) {
 const vogel = { musik: { bpm: 72, noten: [88, 0, 0, 91, 88, 0, 0, 0, 86, 0, 89, 0, 0, 0, 0, 0], form: 'sine', laut: 0.22 } };
 const zikaden = { rauschen: { laut: 0.3, hoch: 5200, tief: 9000, welle: 7 } };
 const grillen = { musik: { bpm: 230, noten: [96, 96, 0, 0, 0, 0, 96, 96, 0, 0, 0, 0, 0, 0], form: 'sine', laut: 0.14 }, rauschen: { laut: 0.1, tief: 420 } };
+const nachtgarten = { musik: { bpm: 150, noten: [96, 96, 0, 0, 0, 0, 0, 0, 96, 96, 0, 0, 0, 0, 67, 0, 65, 0, 0, 0, 96, 96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], form: 'sine', laut: 0.24 }, rauschen: { laut: 0.05, tief: 260 } }; // nach halb eins: Grillen lauter, sonst nichts, ein Käuzchen
 const stimmen = (laut, tief = 1700) => ({ rauschen: { laut, hoch: 280, tief, welle: 0.5 } });
 const meer = laut => ({ rauschen: { laut, tief: 700, welle: 0.18 } });
 const POOL_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: 'fruehstueck' }, ...stimmen(0.15) }, { wenn: { phase: ['pool', 'mittag', 'nachmittag'], wetter: 'klar' }, ...stimmen(0.5, 2200) },
-  { wenn: { phase: 'siesta', wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['abendessen', 'show'] }, ...stimmen(0.12, 900) }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.7, hoch: 1200, tief: 7000 } }];
-const STRAND_KLANG = [{ wenn: { phase: ['frueh', 'nacht', 'tief'] }, ...meer(0.35) }, { wenn: { wetter: ['regen', 'flut'] }, ...meer(0.9) }, { wenn: { phase: 'siesta' }, ...meer(0.45) }, { ...meer(0.6) }];
-const GARTEN_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.6, hoch: 1200, tief: 7000 } }];
+  { wenn: { phase: 'siesta', wetter: 'klar' }, ...zikaden }, { wenn: { phase: ['abendessen', 'show'] }, ...stimmen(0.12, 900) }, { wenn: { phase: 'tief', wetter: ['klar', 'schoen'] }, ...nachtgarten }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.7, hoch: 1200, tief: 7000 } }];
+const STRAND_KLANG = [{ wenn: { phase: 'tief', wetter: ['klar', 'schoen'] }, rauschen: { laut: 0.55, tief: 520, welle: 0.11 } }, { wenn: { phase: ['frueh', 'nacht', 'tief'] }, ...meer(0.35) }, { wenn: { wetter: ['regen', 'flut'] }, ...meer(0.9) }, { wenn: { phase: 'siesta' }, ...meer(0.45) }, { ...meer(0.6) }];
+const GARTEN_KLANG = [{ wenn: { phase: 'frueh' }, ...vogel }, { wenn: { phase: ['mittag', 'siesta'], wetter: 'klar' }, ...zikaden }, { wenn: { phase: 'tief', wetter: ['klar', 'schoen'] }, ...nachtgarten }, { wenn: { phase: ['nacht', 'tief'] }, ...grillen }, { wenn: { wetter: ['regen', 'flut'] }, rauschen: { laut: 0.6, hoch: 1200, tief: 7000 } }];
 const LOBBY_KLANG = [{ wenn: { wetter: ['regen', 'flut'] }, ...stimmen(0.6) }, { wenn: { phase: ['frueh', 'nacht', 'tief'] }, rauschen: { laut: 0.08, tief: 300 } }, { wenn: { phase: ['fruehstueck', 'abendessen'] }, ...stimmen(0.35) }, { ...stimmen(0.2) }];
 
 export default {
@@ -162,7 +164,7 @@ export default {
     { phase: 'abendessen', text: k => `Gong. Abendessen. ${REG.themen[WT[k.l.wt]]?.text || 'Lange Hose, wer eine hat.'}`, wirkung: { ton: TON.gong }, tagebuch: 'Abend. Die Anlage zieht sich um.' },
     { phase: 'show', text: k => (k.l.wetter.regen || k.l.wetter.flut ? 'Durchsage: „Showtime! Wegen Wasser in der Salinas-Halle. Bitte die Füße heben.“' : SHOWTEXT[k.l.thema] || 'Durchsage: „Showtime am Theater! Die Plätze vorn sind seit sieben belegt.“'), wirkung: { ton: TON.durchsage } },
     { phase: 'nacht', text: k => NACHTTEXT[k.l.thema] || (k.karte === 'out' ? 'Halb zehn. Die Lichterketten gehen an, die Kinder aus.' : 'Halb zehn. Draußen gehen die Lichterketten an.'), tagebuch: 'Halb zehn. Jetzt gehört die Anlage den Erwachsenen.' },
-    { phase: 'tief', text: k => (k.karte === 'out' ? 'Halb eins. Die Bars machen zu, die Lampen bleiben an. Ab jetzt gehört das Hotel der Nachtschicht.' : 'Halb eins. Irgendwo fällt eine Tür ins Schloss. Dann noch eine.') },
+    { phase: 'tief', text: k => { const z = heuteNacht(k)[0]; return `${k.karte === 'out' ? 'Halb eins. Die Bars machen zu, das Hotel gehört der Nachtschicht.' : 'Halb eins. Irgendwo fällt eine Tür ins Schloss.'} Bis fünf darf man überall herumlaufen.${z ? ` ${satz(z)}` : ''}`; } }, // sagt gleich, was heute Nacht geht
   ],
 
   ereignisse: [

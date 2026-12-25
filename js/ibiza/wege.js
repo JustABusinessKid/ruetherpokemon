@@ -52,7 +52,8 @@ export const jetztOffen = (k, was = 'essen') => (was === 'essen' ? ESSEN : TRINK
 export const NICHT_IM_PROGRAMM = new Set(['weltlauf-liegenstapeln', 'weltlauf-nachtruhe', 'weltlauf-jawort', 'weltlauf-brautstrauss', 'strand-bananenboot']); // Hausordnung und Teile eines größeren Programmpunkts
 // Was man nur mitbekommt, wenn man in der Nähe ist: Augenblicke eines Ereignisses (Tor, Jawort) und Kleinigkeiten am Strand. Alles andere sagt die Anlage durch
 const NUR_DORT = { 'weltlauf-jawort': 'strand-mitte', 'weltlauf-brautstrauss': 'strand-mitte', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'liegen-kontrolle': 'pool-palace', 'strand-streife': 'strand-palace', 'strand-quallen': 'strand-palace' };
-export const hoertMan = (E, l, karte, u) => { const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (karte !== 'out' || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
+export const hoertMan = (E, l, karte, u) => { /* >>> ibiza:nachts  Warum: Ein Boot ohne Licht sagt sich nicht durch. still: true am Ereignis = keine Durchsage */ if (E.still) return false; // <<<
+  const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (karte !== 'out' || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
 // Heute: Mahlzeiten im La Sal, der Themenabend und alles Angekündigte: [{ id, von, bis, name, ort, laeuft }] nach Zeit
 export function programm(k) {
   const l = k.l, out = [], T = REG.themen[WT[l.wt]], nass = l.wetter.regen || l.wetter.flut;
@@ -84,6 +85,9 @@ const fragt = (b, re) => re.test(JSON.stringify(b || ''));
 export function auswege(ort, z, k) {
   const wen = z.wen?.length ? z.wen : ziele(k), nur = (w, l = wen) => ({ wirkung: q => wirke(w, { ...q, fuer: l }) }), wer = l => (l.length < ziele(k).length ? ` (${l.map(rufname).join(', ')})` : ''); // ein Tipp löst es bei allen, denen etwas fehlt, und lässt die anderen, wie sie sind
   const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
+  // >>> ibiza:nachts  Warum: Ein Paket kennt Wege durch eine verschlossene Tür (Klopfzeichen, Schlüssel, Mitbringsel), die der Rahmen nicht kennt: paket.auswege(ort, z, k) → [{ text, wirkung | tun | chance, … }]
+  for (const p of REG.pakete.values()) out.push(...(p.auswege?.(z.ort || ort, z, k) || []));
+  // <<<
   const statt = (was = 'essen') => { const l = jetztOffen(k, was).filter(o => o !== raum && o !== ort); return l.length ? { text: was === 'essen' ? 'Wo gibt es jetzt etwas?' : 'Wo gibt es jetzt etwas zu trinken?', wohin: l.slice(0, 4) } : null; };
   if (z.art === 'zu') {
     const a = naechsteOeffnung(z.ort || ort, k), A = a && a - k.l.min <= 90 && [...REG.aktivitaeten.values()].find(x => x.form === 'anstehen' && x.schlange?.endsWith(`-${raum}`) && k.orte.has(x.ort));
