@@ -73,7 +73,14 @@ export function wetter(real = Date.now()) {
 //   im Fenster, jedes Mal mit chance), dauer: 60, wenn: Bedingung der Welt, tagebuch, wirkung,
 //   darin: [{ id, name, text, n: 3 | [1, 4] | alle: 20 (Minuten) | ab: 12 (Minuten nach dem Beginn), dauer: 2, chance, wenn, wirkung }] } (Augenblicke im Ereignis: Tore im Spiel)
 // → alle Zeiten des Ereignisses an diesem Urlaubstag: [{ von, bis }] (aus dem Seed, für beide gleich)
+// Selbst ausgelöste Ereignisse (Wirkung loese, s.eigen = { '<id>': { tag, von, bis } }): zählen wie geplante, nur in dieser Welt; ihre Bedingung wenn wird nicht gefragt
+const KEINE = {}; let eigen = KEINE, eigenNr = 0;
+export function setEigen(o) { if (!o || !Object.keys(o).length) o = KEINE; if (o !== eigen) { eigen = o; eigenNr++; } }
 export function ereignisZeiten(E, tag) {
+  const l = planZeiten(E, tag), q = !E.in && eigen[E.id];
+  return q?.tag === tag && q.bis > q.von ? [...l.filter(z => z.bis <= q.von || z.von >= q.bis), { von: q.von, bis: q.bis, selbst: true }].sort((a, b) => a.von - b.von) : l;
+}
+function planZeiten(E, tag) {
   const wt = WT[((tag % 7) + 7) % 7], h = hashStr(E.id), out = [];
   if (E.in) { // Augenblick: in jedem Lauf des Ereignisses darüber n-mal bzw. alle x Minuten, nie dichter als Dauer + 1 Minute
     const P = REG.ereignisse.get(E.in);
@@ -101,10 +108,10 @@ export const ereignisZeit = (E, tag) => ereignisZeiten(E, tag)[0] || null; // di
 // Was gestern auf dem Programm stand (Bedingung gestern): Ereignisse und Themenabend. Das Wetter von gestern kennt der Plan nicht, wenn zählt also nicht.
 const gesternAm = tag => [...new Set(ereignisseAm(tag - 1, 1).map(x => x.E.id)), REG.themen[WT[(((tag - 1) % 7) + 7) % 7]]?.id].filter(Boolean);
 // Tagesprogramm: jede Zeit jedes Ereignisses (und Augenblicks), sortiert; je Urlaubstag einmal gerechnet
-const programme = [{ tag: null, stand: -1, liste: [] }, { tag: null, stand: -1, liste: [] }]; // heute und gestern
+const programme = [{ tag: null, stand: -1, nr: 0, liste: [] }, { tag: null, stand: -1, nr: 0, liste: [] }]; // heute und gestern
 export function ereignisseAm(tag, fach = 0) {
   let programm = programme[fach];
-  if (programm.tag !== tag || programm.stand !== REG.stand) programm = programme[fach] = { tag, stand: REG.stand, liste: [...REG.ereignisse.values()].flatMap(E => ereignisZeiten(E, tag).map(z => ({ E, z }))).sort((a, b) => a.z.von - b.z.von) };
+  if (programm.tag !== tag || programm.stand !== REG.stand || programm.nr !== eigenNr) programm = programme[fach] = { tag, stand: REG.stand, nr: eigenNr, liste: [...REG.ereignisse.values()].flatMap(E => ereignisZeiten(E, tag).map(z => ({ E, z }))).sort((a, b) => a.z.von - b.z.von) };
   return programm.liste;
 }
 
@@ -128,10 +135,10 @@ const REST = 15, passtAuf = (l, id) => (l || []).some(e => (e.endsWith('-') ? id
 const amOrt = (S, id, l) => { const o = ortVon(id, l); return !!o && (S.orte || []).some(q => o === q || o.startsWith(`${q}.`)); };
 // → { grund, art: 'aus' | 'spaeter' | 'pause', ab } | null: was dieser Lauf (z) des Ereignisses im Augenblick davon hat
 function sperre(E, z, l) {
-  if (E.sperrt && E.chance != null) return null;
+  if (z.selbst || (E.sperrt && E.chance != null)) return null;
   for (const { E: B, z: b } of ereignisseAm(l.tag)) {
     if (b.von > l.min) break;
-    if (!B.sperrt || b.bis <= z.von || b.von >= z.bis || B === E || !gilt(B.wenn, { l }) || !gilt(B.sperrt.wenn, { l })) continue;
+    if (!B.sperrt || b.bis <= z.von || b.von >= z.bis || B === E || !(b.selbst || gilt(B.wenn, { l })) || !gilt(B.sperrt.wenn, { l })) continue;
     const S = B.sperrt, grund = S.grund || B.name;
     if (passtAuf(S.pausiert, E.id)) { if (l.min < b.bis) return { grund, art: 'pause', ab: b.bis, laeuft: true }; continue; }
     if (!passtAuf(S.ereignisse, E.id) && !amOrt(S, E.id, l)) continue;
@@ -145,7 +152,7 @@ const wetterGrund = w => (w.flut ? 'Hochwasser' : w.regen ? 'Regen' : w.nachflut
 export function ausfaelle(l) {
   const out = [], trocken = { ...l, wetter: FEST.schoen() };
   for (const { E, z } of ereignisseAm(l.tag)) {
-    if (E.in || E.dach || E.chance != null || !E.name || z.bis <= l.min) continue;
+    if (z.selbst || E.in || E.dach || E.chance != null || !E.name || z.bis <= l.min) continue;
     const x = { id: E.id, name: E.name, von: z.von, bis: z.bis }, S = sperre(E, z, l);
     let ok = false; try { ok = gilt(E.wenn, { l }); } catch { continue; }
     if (!ok) { if (gilt(E.wenn, { l: trocken })) { const e = REG.ereignisse.get(ERSATZ[E.id]); out.push({ ...x, grund: wetterGrund(l.wetter), ...(e && gilt(e.wenn, { l }) ? { art: 'verlegt', statt: e.name, ort: ortVon(e.id, l) } : { art: 'aus' }) }); } }
@@ -159,19 +166,19 @@ export function ausfaelle(l) {
 // { ms (Welt-ms), tag, wt, min, zeit, phase, wetter, thema, ereignisse: [Kennungen], gestern: [Kennungen], sig, vor }. sig ändert sich, wenn sich etwas ändert, das
 // Tagesabläufe umwirft (Tag, Wetter, Themenabend, Ereignis); die Uhrzeit selbst steht nicht darin. vor = so viele ms ist diese Uhr der
 // echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
-let gesternFach = { tag: null, stand: -1, ids: [] };
+let gesternFach = { tag: null, stand: -1, nr: 0, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
   const L = { ...uhr(ms + vor), wetter: wetter(real), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz };
   L.wind = windVon(L.tag, L.min, L.wetter);
-  if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand) gesternFach = { tag: L.tag, stand: REG.stand, ids: gesternAm(L.tag) };
+  if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand || gesternFach.nr !== eigenNr) gesternFach = { tag: L.tag, stand: REG.stand, nr: eigenNr, ids: gesternAm(L.tag) };
   L.gestern = gesternFach.ids;
   const T = REG.themen[WT[L.wt]];
   if (T && L.min >= minuten(T.von) && (!T.bis || L.min < minuten(T.bis))) L.thema = T.id;
   for (const { E, z } of ereignisseAm(L.tag)) {
     if (L.min < z.von) break;
     if (L.min >= z.bis || L.ereignisse.includes(E.id)) continue;
-    let ok = false;
-    try { ok = gilt(E.wenn, { l: L }); } catch { /* Bedingung braucht den Spielstand: gilt in der Welt nie (Prüfpflicht) */ }
+    let ok = !!z.selbst;
+    if (!ok) try { ok = gilt(E.wenn, { l: L }); } catch { /* Bedingung braucht den Spielstand: gilt in der Welt nie (Prüfpflicht) */ }
     if (!ok) continue;
     const P = E.in ? REG.ereignisse.get(E.in) : E, q = E.in ? ereignisZeiten(P, L.tag).find(q => L.min >= q.von && L.min < q.bis) || z : z, S = sperre(P, q, L); // ein Augenblick fällt mit seinem Ereignis aus
     if (!S || S.laeuft) L.ereignisse.push(E.id);
@@ -182,5 +189,5 @@ export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
 // Was heute noch auf dem Programm steht (Aushang, Rezeption, Fernseher): [{ id, von, bis, name }]. Nur Angekündigtes: nichts Gewürfeltes (ein Stromausfall
 // hängt nicht aus), nichts, was bei diesem Wetter ausfällt, keine Sammelkennung (dach: true, das Seminar an sich; genannt wird das Thema von heute).
 // Was ausfällt, steht nicht darin (ausfaelle nennt es)
-export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }) && sperre(E, z, l)?.art !== 'aus'; } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
+export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !z.selbst && !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }) && sperre(E, z, l)?.art !== 'aus'; } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
 export const phaseName = id => PHASEN.find(p => p.id === id)?.name || '';

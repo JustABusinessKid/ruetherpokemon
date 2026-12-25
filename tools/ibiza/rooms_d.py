@@ -46,12 +46,13 @@ def personal():
     Belegt sind nur die Anschluesse: die Schwingtueren zur Kueche in der Rueckwand von La Sal (Rundgang Ei97nWBwGtF), der Lieferhof
     noerdlich des Hauses mit Zufahrt vom Parkplatz (Orthofoto), das Dachhaus an der Nordostseite (Orthofoto), Gepaeckaufbewahrung und
     Rezeption rund um die Uhr (Datenblatt). Alles dazwischen ist uebliche Hotel-Logistik, klein gehalten. 1 Feld = 1,25 m."""
-    p = Plan(44, 24)
-    p.north(0, 43, 0).t(1, 1, "SSSSSS").t(22, 1, "HHHHH").t(28, 1, "LLLLLL").t(39, 1, "DD")
-    for x in (8, 14, 27, 36): p.r(x, 0, x, 10, "#")
-    p.wall(0, 9, 43, 10, gaps=[(4, 9), (4, 10), (11, 9), (11, 10), (20, 9), (20, 10), (21, 9), (21, 10), (31, 9), (31, 10), (39, 9), (39, 10)])
-    p.wall(0, 14, 43, 15, gaps=[(10, 14), (10, 15), (11, 14), (11, 15), (27, 14), (27, 15), (37, 14), (37, 15), (38, 14), (38, 15)])
-    for x in (23, 32): p.r(x, 14, x, 23, "#")
+    p = Plan(68, 24)                                    # rechts des Treppenhauses (ab Spalte 44) nur die obere Haelfte
+    p.r(44, 16, 67, 23, " ")
+    p.north(0, 67, 0).t(1, 1, "SSSSSS").t(22, 1, "HHHHH").t(28, 1, "LLLLLL").t(39, 1, "DD").t(45, 1, "YYY").t(49, 1, "LLL").t(61, 1, "Q·Q·SS")
+    for x in (8, 14, 27, 36, 43, 53, 60): p.r(x, 0, x, 10, "#")
+    p.wall(0, 9, 67, 10, gaps=[(4, 9), (4, 10), (11, 9), (11, 10), (20, 9), (20, 10), (21, 9), (21, 10), (31, 9), (31, 10), (39, 9), (39, 10), (47, 9), (47, 10), (56, 9), (56, 10), (63, 9), (63, 10)])
+    p.wall(0, 14, 67, 15, gaps=[(10, 14), (10, 15), (11, 14), (11, 15), (27, 14), (27, 15), (37, 14), (37, 15), (38, 14), (38, 15)])
+    for x in (23, 32, 43): p.r(x, 14, x, 23, "#")
     # Gepaeckraum · Fundbuero
     p.t(2, 6, "fff").t(1, 3, "g").t(3, 3, "g").t(5, 3, "g").t(7, 4, "c").t(7, 6, "c").t(6, 8, "y").t(2, 4, "1")
     # Lager
@@ -64,6 +65,10 @@ def personal():
     p.r(37, 3, 42, 5, "^").t(39, 2, "dd").t(42, 8, "K").t(38, 7, "5")
     # Personalgang, Tuer zur Lobby (Rezeption)
     p.v(0, 11, "ww").t(6, 11, "K").t(17, 11, "l").t(25, 13, "k").t(34, 13, "B").t(3, 12, "6").t(22, 12, "7")
+    # Security-Buero, Vernehmungszimmer, Direktion mit Tresor (v34, AUSGEDACHT wie der ganze Bereich: fuer Fahndung, Verhoer und Coup)
+    p.t(45, 4, "nnnnn").t(45, 7, "bbb").t(52, 4, "E").t(51, 7, "t").t(49, 8, "A")
+    p.t(56, 6, "t").t(54, 8, "V").t(54, 3, "F").t(59, 3, "j").t(58, 8, "B")
+    p.t(63, 5, "nnn").t(67 - 1, 3, "i").t(61, 3, "j").t(61, 7, "o").t(66, 8, "j").t(64, 7, "M").t(65, 12, "K").t(50, 12, "B")
     # Kueche hinter La Sal
     p.t(2, 16, "hhhhhhh").t(13, 16, "FFFFFFFF").t(4, 19, "sssss").t(13, 19, "sssss").t(1, 18, "u").t(20, 21, "OO").t(20, 22, "OO").t(16, 22, "C").t(7, 21, "8")
     # Spuelkueche
@@ -74,7 +79,7 @@ def personal():
     room = Room("Personalbereich · Küche La Sal", str(p), floor="grey", wall="white", exit_to="la-sal",
         floors={"^": "stairs"},
         walls={"S": dict(deco=G.shelf("goods", (176, 150, 110)), split=2), "H": dict(deco=G.shelf("towels", (236, 236, 232))), "L": dict(deco=G.lockers(), split=2),
-               "D": dict(deco=G.door((150, 154, 162), "wood"), split=2), "d": dict(enter="dach-lobby", name="Treppe aufs Dach"),
+               "Q": dict(deco=G.picture("sea")), "Y": dict(deco=G.picture("screen")), "D": dict(deco=G.door((150, 154, 162), "wood"), split=2), "d": dict(enter="dach-lobby", name="Treppe aufs Dach"),
                "w": dict(enter="lobby-palace", name="Lobby"), "v": dict(enter="out", at=(-132, -180), name="Lieferhof")},
         legend={"f": dict(item=F.counter("wood", (236, 228, 210), ["papers", "monitor", "papers"], hgt=13)), "g": dict(item=G.roomitem("luggage")),
                 "c": dict(item=F.cases(3)), "y": dict(item=F.trolley()), "a": dict(item=G.gondola("snacks", (176, 150, 110))), "k": dict(item=G.roomitem("crates")),
@@ -83,20 +88,23 @@ def personal():
                 "b": dict(item=G.bench((150, 154, 162))), "t": dict(item=F.table("square", (226, 226, 220), chairc=(90, 94, 102), guests=0, sets=False)),
                 "E": dict(item=F.kiosk("water")), "K": dict(item=G.roomitem("hkcart")), "B": dict(item=G.roomitem("bin")),
                 "h": dict(item=G.kitchen("stove")), "F": dict(item=G.kitchen("fridge")), "s": dict(item=G.kitchen("steel")), "u": dict(item=G.kitchen("sink")),
-                "O": dict(item=F.oven()), "C": dict(item=G.cart("bread"))},
+                "O": dict(item=F.oven()), "C": dict(item=G.cart("bread")), "n": dict(item=F.counter("wood", (226, 226, 220), ["monitor", "papers", "monitor"], hgt=13)),
+                "i": dict(item=G.roomitem("safe")), "j": dict(item=F.plant("palm")), "o": dict(item=F.armchair((120, 40, 50), guests=0))},
         labels={"1": "Gepäckraum · Fundbüro", "2": "Lager", "3": "Wäscherei", "4": "Personalraum", "5": "Treppe aufs Dach", "6": "Personalgang", "7": "Nur für Personal",
-                "8": "Küche La Sal", "9": "Spülküche", "0": "Anlieferung"})
+                "8": "Küche La Sal", "9": "Spülküche", "0": "Anlieferung", "A": "Security-Büro", "V": "Vernehmung", "M": "Direktion"})
     G.hood(room, 2, 16, 8, 16, (176, 182, 190))
     for zid, name, rect, tags in (
             ("fundbuero", "Gepäckraum · Fundbüro", (1, 3, 7, 8), ("fundbuero", "gepaeck")), ("lager", "Lager", (9, 3, 13, 8), ("vorrat",)),
             ("waescherei", "Wäscherei", (15, 3, 26, 8), ("waesche",)), ("personalraum", "Personalraum", (28, 3, 35, 8), ("pause", "spinde")),
             ("treppenhaus", "Treppe aufs Dach", (37, 3, 42, 8), ("treppe",)), ("gang", "Personalgang", (1, 11, 42, 13), ("gang",)),
             ("kueche", "Küche La Sal", (1, 16, 22, 22), ("kueche",)), ("spuelkueche", "Spülküche", (24, 16, 31, 22), ("kueche",)),
-            ("anlieferung", "Anlieferung", (33, 16, 42, 22), ("anlieferung", "muell"))):
+            ("anlieferung", "Anlieferung", (33, 16, 42, 22), ("anlieferung", "muell")), ("security", "Security-Büro", (44, 3, 52, 8), ("wache",)),
+            ("vernehmung", "Vernehmungszimmer", (54, 3, 59, 8), ("wache",)), ("direktion", "Direktion", (61, 3, 66, 8), ("direktion", "tresor"))):
         room.zone(zid, name, "personal", rect, "verboten", *tags)
     # Plaetze des Personals (ohne gemalte Figuren: die Welt besetzt sie) und der Katze, die an der Anlieferung auf Reste wartet
     for x, y, rolle in ((3.5, 5.6, "fundbuero"), (5.5, 18.4, "koch"), (14.5, 18.4, "koch"), (10.5, 17.5, "kuechenchef"), (26.5, 17.5, "spueler"), (17.5, 4.6, "waescherei"),
-                        (24.5, 7.4, "waescherei"), (32.5, 5.5, "pause")):
+                        (24.5, 7.4, "waescherei"), (32.5, 5.5, "pause"),
+                        (47.5, 5.6, "wache"), (50.5, 6.4, "wache"), (57.6, 4.6, "verhoer"), (64.5, 4.4, "direktor")):
         room.spot("personal", x * T, y * T, rolle)
     room.spot("katze", 41.5 * T, 19.5 * T); room.spot("katze", 39.5 * T, 17.5 * T)
     return room

@@ -28,7 +28,7 @@ const ikon = i => (!i ? '' : i.gesicht || i.bild ? `<img class="iw-ikon" src="${
 
 export function createUi(stage, welt) {
   const el = Object.assign(document.createElement('div'), { className: 'iw hidden' });
-  el.innerHTML = `<div class="iw-hud"><button class="iw-uhr" data-a="heute" aria-label="Tagesprogramm"><b class="iw-zeit"></b><span class="iw-phase"></span><small class="iw-naechstes"></small></button><div class="iw-ort"></div><button class="iw-wegzu hidden" data-a="wegweg"></button><button class="iw-raus hidden" data-a="raus">Aussteigen</button><button class="iw-zust" data-a="zustaende" aria-label="Wie geht es uns?"></button></div>
+  el.innerHTML = `<div class="iw-hud"><button class="iw-uhr" data-a="heute" aria-label="Tagesprogramm"><b class="iw-zeit"></b><span class="iw-phase"></span><small class="iw-naechstes"></small></button><div class="iw-ort"></div><div class="iw-jagd hidden" role="status"></div><button class="iw-wegzu hidden" data-a="wegweg"></button><button class="iw-raus hidden" data-a="raus">Aussteigen</button><button class="iw-zust" data-a="zustaende" aria-label="Wie geht es uns?"></button></div>
     <div class="iw-leute hidden" role="group" aria-label="Wen steuerst du?"></div>
     <div class="iw-leiste"><button data-a="heute">Heute</button><button data-a="plan">Plan</button><button data-a="umschau">Umschauen</button><button data-a="tasche">Tasche</button><button data-a="mehr" aria-label="Mehr">Mehr</button></div>
     <div class="iw-blatt hidden" role="dialog"></div>`;
@@ -181,6 +181,7 @@ export function createUi(stage, welt) {
       $('.iw-raus').classList.toggle('hidden', !h.fzg);
       $('.iw-naechstes').textContent = h.naechstes ? `dann ${h.naechstes}` : '';
       $('.iw-phase').classList.toggle('los', h.los);
+      const j = $('.iw-jagd'); j.classList.toggle('hidden', !h.jagd); if (h.jagd) { j.classList.toggle('blind', !h.jagd.sicht); j.textContent = h.jagd.sicht ? `${h.jagd.n > 1 ? `${h.jagd.n} Mann` : 'Einer'} hinter dir · ${h.jagd.m} m` : `Sie suchen dich · noch ${h.jagd.rest}`; }
       const wz = $('.iw-wegzu'); wz.classList.toggle('hidden', !h.ziel); wz.textContent = h.ziel ? `Weg: ${h.ziel} ×` : '';
       // Die zwei wichtigsten stehen da, der Rest als Zahl; ein neuer blinkt kurz auf, auch wenn er sonst nicht dabei wäre
       const nots = h.leute.filter(p => p.an).map(p => p.not); // dasselbe Zeichen wie am Gesicht: So liest man, was es heißt

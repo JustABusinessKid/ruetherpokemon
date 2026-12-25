@@ -18,6 +18,14 @@ import strand from './strand/index.js';
 import weltlauf from './weltlauf/index.js';
 import liegen from './liegen/index.js';
 import missionen from './missionen/index.js';
+import fahndung from './fahndung/index.js';
+import coup from './coup/index.js';
+import markt from './markt/index.js';
+import rollen from './rollen/index.js';
+import fahrt from './fahrt/index.js';
+import gegner from './gegner/index.js';
+import nachts from './nachts/index.js';
+import chaos from './chaos/index.js';
 import ankunft from './ankunft/index.js';
 
 // Ein Paket einhängen (auch das Probe-Paket der Tests): Daten in die Registry, Online-Arten in den Merge, Missionen in die Engine.
@@ -33,7 +41,7 @@ export function installiere(p) {
   for (const m of q.missions || []) { if (MISSION_BY_ID[m.id] || (EVENT_BY_ID[m.id] && EVENT_BY_ID[m.id] !== m)) throw new Error(`Ibiza-Paket ${p.id}: Mission ${m.id} gibt es schon`); EVENT_BY_ID[m.id] = m; }
   return p;
 }
-export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
+export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, fahndung, coup, markt, rollen, fahrt, gegner, nachts, chaos, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 for (const p of PAKETE) installiere(p);
 export * from './kern.js';

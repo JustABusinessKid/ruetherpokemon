@@ -11,13 +11,14 @@ import { lichtFuer, createLicht } from './licht.js';
 import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
 import { maleStoff, wortZu, pflege, pflegeZeile } from './zimmer/stoff.js';
 import { unterSchirm } from './bild/schirme.js';
-import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
+import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, setEigen, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, heile } from './zustand.js';
 import * as Kleider from './kleider.js';
 import * as Wege from './wege.js';
 import { createEigenleben } from './eigenleben.js';
+import { createVerfolgung } from './verfolgung.js';
 import * as Rez from './entdecken/rezeption.js';
 import { maleBlick } from './bild/blick.js';
 import { schattenVon, sonnig, maleHaut, hautFarbe } from './strand/haut.js';
@@ -44,6 +45,11 @@ const FAHRZEUG = {
   kajak: [[INK, -13, -3, 26, 7], ['f', -12, -2, 24, 5], [INK, -3, -1, 6, 3], ['#8A5D36', -9, -5, 1, 11], ['#8A5D36', 8, -5, 1, 11]],
   caddy: [[INK, -10, -7, 20, 13], ['f', -9, -6, 18, 8], ['#FFFFFF', -9, -8, 18, 2], [INK, -8, 5, 4, 3], [INK, 4, 5, 4, 3], ['#9fd0ea', 5, -5, 3, 4]],
   matratze: [[INK, -11, -5, 22, 11], ['f', -10, -4, 20, 9], ['#FFFFFF', -10, -1, 20, 1], ['#FFFFFF', -10, 2, 20, 1]],
+  roller: [[INK, -9, 4, 5, 5], [INK, 5, 4, 5, 5], ['#9AA0A6', -7, 6, 1, 1], ['#9AA0A6', 7, 6, 1, 1], [INK, -7, 2, 15, 3], ['f', -6, 2, 13, 2], [INK, 6, -9, 2, 12], [INK, 3, -10, 7, 2]],
+  waeschewagen: [[INK, -10, -8, 20, 14], ['#C9C9C9', -9, -7, 18, 12], ['#FFFFFF', -8, -11, 16, 6], ['f', -8, -9, 6, 3], [INK, -8, 6, 3, 3], [INK, 5, 6, 3, 3]],
+  tablett: [[INK, -11, 2, 22, 5], ['f', -10, 3, 20, 3], ['#FFFFFF', -8, 3, 6, 1]],
+  schirm: [[INK, -1, -16, 2, 20], [INK, -14, -22, 28, 7], ['f', -13, -21, 26, 5], ['#FFFFFF', -7, -21, 5, 5], ['#FFFFFF', 3, -21, 5, 5], [INK, -5, -25, 10, 3], ['f', -4, -24, 8, 2]],
+  keins: [], // nichts zu sehen: Man schwimmt selbst
   wagen: [[INK, -8, -6, 16, 11], ['f', -7, -5, 14, 9], [INK, -7, 5, 3, 3], [INK, 4, 5, 3, 3]],
 };
 
@@ -212,6 +218,11 @@ export function createWelt(env0) {
   }
   // Eigenleben (eigenleben.js): Wer stehen bleibt, geht nach einer Minute seinen Gewohnheiten nach
   let mitgebracht = '';
+  const Vf = createVerfolgung({ figuren: () => W, lage: () => L, karte: () => karteId, gitter: () => G(), stand: S, rng, kx: x => kx(x), fertig: k => fertig(k), sag: (t, ms) => sag(t, ms), text: (t, k) => text(t, k), ton: t => env.ton?.(t), effekt: e => effekt(e), blase: (f, t) => blase(f, t), sichern: () => sichern(),
+    ids: () => ich.ids, unit: i => v?.st.units[i], alle: () => v?.st.units || [], gebunden, pause: () => !!blatt && !unterwegs(), fahrzeug: () => (S().in ? K.REG.fahrzeuge.get(S().in)?.auf || 'land' : ''), tempo: () => K.REG.fahrzeuge.get(S().in)?.tempo ?? 1,
+    tueren: () => { const M = env.karten[karteId], z = Object.keys(M?.legend || {}), rows = karteId === 'out' ? [] : M.layouts[0].map; return rows.flatMap((r, y) => [...r].flatMap((c, x) => (z.includes(c) ? [[x, y]] : []))); },
+    menge: (u, ohne) => (W ? F.sichtbar(W, L, karteId, { x0: u.x - 2.5, y0: u.y - 2.5, x1: u.x + 2.5, y1: u.y + 2.5 }, { n: 0 }).filter(o => !ohne.has(o.fig)).length : 0) + (v?.leute?.()?.nahe(u.x, u.y, 2.5)?.length || 0),
+    los() { if (akt) brichAb(); if (warten) wartenAus(); if (reise) reiseAus(); if (warte) warte = null; loesePose(); ziel = null; anliegen = null; if (blatt) zeige(null); }, halt() { for (const u of wir()) { u.path = []; u.goal = null; u.intent = null; } ziel = null; }, bleibt: (fig, ms) => { geholt.push({ fig, bis: echt + ms }); } });
   const leben = createEigenleben({ orte: ORTE, frei: () => !(akt || warte || warten || ziel || reise || blatt || gehalten || anliegen || ich.tuer || S().in), tuer: () => ich.tuer, kx: () => kx(), lage: () => L, karte: () => karteId, figuren: () => W, gitter: () => G(), ansicht: () => v, fuehrer, name: nameVon, leer: (ort, p) => !K.istGemalt(ort, p, kx()) && !besetztVon(ort, p) && !vonUns(p) && !K.vomAnderen(ort, p, kx()) && !(pose && pose.pl.some(q => q.x === p[0] && q.y === p[1])),
     reiseNach: (...a) => reiseNach(...a), reise: () => reise, halt: () => { reise = null; if (blatt?.art === 'reise') blatt = null; }, setzePose: (...a) => setzePose(...a), loesePose: f => loesePose(f), akt: () => akt, starteAkt: id => starteAkt(id), fertig: k => fertig(k, { nurMeld: true }), sag: (t, ms) => sag(t, ms), blase: (...a) => blase(...a), effekt: e => effekt(e), figOrt: id => figOrt(id), fuer: mit, ruft: (f, min) => { const u = fuehrer(); if (!f.lokal) { F.hole(W, f, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig: f, bis: echt + min * K.MIN_MS }); } },
     teile: i => { const M = frisch([i]); ich.ids = ich.ids.filter(q => q !== i); if (pose) pose.wer = pose.wer.map(q => (q === i ? -1 : q)); M.orte = new Set(orte); M.ortName = ortName; M.nahDa = new Set(nahDa); trupps.push(M); sichtAb = 0; return M; } });
@@ -295,8 +306,9 @@ export function createWelt(env0) {
     return (gastR = Leute.regel(L, { sprung, offen: (ort, d) => K.offen(ort, { ...k, l: { ...L, min: Math.max(K.TAG0, Math.min(L.min + d, K.TAG1 - 0.1)) } }), trocken: nassBis < 0 ? null : (L.ms - nassBis) / 1000, innenNass,
       besetzt: { has: p => { const [x, y] = p.split(','); return meine.has(p) || trupps.some(T => (T === ich ? pose : T.pose)?.pl.some(q => q.x === +x && q.y === +y)) || !!(W && F.besetztBei(W, L, hier, [x, y])); } } }));
   }
-  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), ...(v && trupps.length > 1 && { wo }), gerade: () => trupps.map(T => (T === ich ? { akt, warte, blatt, schub } : T)) /* was jeder Trupp tut (weltlauf/schluss.js) */, stehen: () => (v ? dabei() : []).map(u => [u.x, u.y]), env, rng, zaehle: o => (W ? F.zaehle(W, L, o) : 0),
+  const kx = (x = {}) => K.kontext(S(), L, { gast: (ort, p) => Leute.haelt(ort, p, gaeste()), orte, da: o => trupps.some(T => (T === ich ? orte : T.orte).has(o)) /* steht dort irgendeiner von uns? */, karte: karteId, team: trupps.length > 1 ? wir().map(u => u.id) : env.team(), wer: fuehrer()?.id, alle: env.team(), ...(v && trupps.length > 1 && { wo }), gerade: () => trupps.map(T => (T === ich ? { akt, warte, blatt, schub } : T)) /* was jeder Trupp tut (weltlauf/schluss.js) */, stehen: () => (v ? dabei() : []).map(u => [u.x, u.y]), env, rng, jagd: Vf.jagt(ich.ids), zaehle: o => (W ? F.zaehle(W, L, o) : 0),
     schatten: wer => { const u = v?.st.units.find(q => q.id === wer) || fuehrer(), T = u && stand(u), p = T?.pose?.art === 'liegt' ? T.pose : null, i = p ? p.wer.indexOf(u.i) : -1, q = i < 0 ? u : p.pl[Math.min(i, p.pl.length - 1)]; return !!T && (!!T.fort || karteId === 'out' && !!schattenVon(L, q.x, q.y)); }, // jeder dort, wo er steht oder liegt (zusammengerückt auf einer Liege: die Liege)
+    zeuge: r => { const u = fuehrer(), R = r * K.blickVon(S()); return u && W && R > 0 ? F.nahe(W, L, karteId, u.x, u.y, ['personal'], R, true, true)?.def || null : null; }, // wer vom Haus gerade zusieht
     nahe: (tags, r, wacht) => { const u = fuehrer(); return u && W ? F.nahe(W, L, karteId, u.x, u.y, tags, r, false, wacht)?.def || null : null; }, // wacht: nur, wer die Gruppe auch im Blick hat
     besetzt: (ort, platz, i) => { const b = besetztVon(ort, K.stellen(ort, platz)[i]); return b ? { ...b.fig.def, nurDing: b.nurDing, ablage: b.ablage || null } : null; },
     schlange: (id, vor = 0) => { if (!W) return null; if (vor) F.gastVor(W, L, vor); return F.gastStand(W, L); }, ...x });
@@ -312,7 +324,7 @@ export function createWelt(env0) {
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
     const rueber = v && auf.some(a => a.was === 'versetze' && (stelle(a.v?.zu ?? a.v)?.karte ?? karteId) !== karteId); // die Karte wechselt gleich: Der Satz dazu steht drüben, hier wäre er sofort weg
     if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber || vorn ? 3600 : 2600, rueber || vorn);
-    for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f);
+    for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f, a.fuer);
     if (vorn && !hinten) auffrischen(); // wer gerade mit dem Personal spricht, kann jetzt gleich helfen oder um Aufschub bitten
     if (!nurMeld) ui?.hud(hud());
     return k;
@@ -386,10 +398,10 @@ export function createWelt(env0) {
     const p = sichtP.find(z => z.p.id === q.id);
     return p ? { karte: karteId, x: p.x, y: p.y } : null;
   }
+  function effektStelle(e, quelle) { const u = fuehrer(), hier = u ? { karte: karteId, x: u.x, y: u.y } : null; return e.gruppe ? hier : e.bei ? figOrt(e.bei) : e.ort || e.at ? stelle(e) : quelleOrt(quelle) || hier; }
   function effekt(e, quelle = null) {
     if (!e || !EFFEKTE[e.art]) return;
-    const u = fuehrer(), hier = u ? { karte: karteId, x: u.x, y: u.y } : null;
-    const st = e.gruppe ? hier : e.bei ? figOrt(e.bei) : e.ort || e.at ? stelle(e) : quelleOrt(quelle) || hier;
+    const st = effektStelle(e, quelle);
     if (e.ton) env.ton?.(e.ton);
     if (!st) return;
     if (e.art === 'bebt' && st.karte === karteId) ui?.bebt?.(e.ms || EFFEKTE.bebt.ms);
@@ -418,6 +430,8 @@ export function createWelt(env0) {
   let fuerAlle = false; // Aufträge aus der Uhr (minute, Zustände) meinen alle: Schließt das Lager, stehen alle draußen
   function schlafe(x) {
     if (hinten) { ich.tuer = () => schlafe(x); return; }
+    if (gejagt()) return;
+    if (x?.heute) { const s = S(), um = K.minuten(x.um); if (!(um > L.min)) return; x.vorher?.(kx()); s.vor += (um - L.min) * K.MIN_MS; effekt({ art: 'blende', gruppe: true }); takt(0, true); sichtAb = 0; return sichern(); } // nur ein Stück derselben Nacht (Wecker)
     if (!alleMit(() => schlafe(x))) return;
     x?.vorher?.(kx()); // gebucht wird erst, wenn wirklich alle schlafen
     const s = S(), z = x?.um ?? x, um = typeof z === 'string' && Number.isFinite(K.minuten(z)) ? K.minuten(z) : K.TAG0;
@@ -452,7 +466,10 @@ export function createWelt(env0) {
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
   }
   const abtritt = () => { if (pose?.sitz) { pose.pl = pose.sitz; pose.sitz = null; haltePose(); } };
-  const AUFTRAG = { auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
+  const AUFTRAG = { jagd: (x, f) => Vf.start(x || {}, f?.id && W ? W.figs.find(q => q.def.id === f.id && (q === gehalten || q.lokal)) || null : null),
+    hindernis: (x, f) => { const st = effektStelle(x || {}, f); if (st) Vf.hindernis(x || {}, st); }, steig: x => (x ? steigEin(x.id || x, { hier: true }) : aussteigen(true, null, 40)),
+    festnahme: (x, f, fuer) => { const g = typeof x === 'string' ? x : x?.grund || '', k = kx({ f, ...(fuer && { fuer }) }); if (Vf.jagt(ich.ids)) Vf.aus(); K.wirke({ zaehle: 'gefasst' }, k); K.melde('gefasst', k, { wen: K.ziele(k), grund: g, fig: f?.id && W ? F.figur(W, f.id) : null }); fertig(k); },
+    auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
   const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
@@ -554,7 +571,7 @@ export function createWelt(env0) {
     const u = fuehrer(), g = G(), s = S();
     const offen = !!blatt && blatt.art !== 'reise'; // ein Gespräch, das an einem Gesicht wartet, schützt in einer verbotenen Ecke nicht
     const liegt = akt && pose?.art === 'liegt'; // wer sich in einer verbotenen Ecke hinlegt oder dort einnickt, wird gefunden; alles andere tut man dort mit dem Personal zusammen
-    if (!u || !W || (akt && !liegt) || (offen && !hinten && blatt.art !== 'akt')) return false;
+    if (!u || !W || Vf.jagt(ich.ids) || (akt && !liegt) || (offen && !hinten && blatt.art !== 'akt')) return false;
     // >>> ibiza:liegen  Warum: Zustände ändern, wie weit und wie schnell Wachen sehen (kern.js blickVon)
     const blick = K.blickVon(s);
     // <<<
@@ -644,6 +661,7 @@ export function createWelt(env0) {
       blase(fig, text(R.ruft, k) || 'Halt!'); brichAb(); fertig(k);
       return sag(`Aufgefallen (${ORTE[wo].name}). Jetzt an der Rezeption: Gesicht antippen.`, 4800);
     }
+    if (Fo.jagd) { K.wirke({ zaehle: `wache:${R.id}` }, k); K.wirke(Fo.wirkung, k); fertig(k); if (blatt) zeige(null); return Vf.start({ ruft: R.ruft, grund: R.name, ...Fo.jagd }, fig); } // keiner redet mehr: Er rennt
     if (akt) brichAb(); // er lag da
     F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
     blase(fig, text(R.ruft, k) || 'Halt!'); ziel = null; if (reise) reiseAus(); setzeGruppe(u.x, u.y);
@@ -668,10 +686,11 @@ export function createWelt(env0) {
   }
 
   // ---------- Fahrzeuge (auch auf dem Wasser): einsteigen, fahren, aussteigen ----------
+  const schwimmt = () => !!K.REG.fahrzeuge.get(S().in)?.schwimmt;
   const fzgWasser = () => K.REG.fahrzeuge.get(S().in)?.auf === 'wasser';
   function fzgOrt(id) { // wo das Fahrzeug heute steht: wo man es gelassen hat, sonst an seinem Platz
     const Fz = K.REG.fahrzeuge.get(id), m = S().fzg[id];
-    if (m && m.tag === L.tag) return m;
+    if (m && (m.tag === L.tag || m.bis >= L.tag)) return m; // bis: bleibt so lange dort liegen (Golfwagen im Becken)
     return Fz ? stelle(Fz) : null;
   }
   function fahrzeugBlatt(id) {
@@ -680,14 +699,14 @@ export function createWelt(env0) {
     const ok = K.gilt(Fz.wenn, k), z = Fz.kostet ? Object.entries(Fz.kostet).map(([d, n]) => (d === 'sats' ? `${n} Sats` : `${n} ${K.REG.dinge.get(d)?.name || d}`)).join(', ') : '';
     zeige({ art: 'fahrzeug', id, name: Fz.name, text: ok ? text(Fz.text, k) : Fz.sperre || 'Gerade nicht.', ok, kostet: z, knopf: Fz.knopf || 'Einsteigen' });
   }
-  function steigEin(id = blatt?.id) {
-    const Fz = K.REG.fahrzeuge.get(id), s = S(), k = kx({ f: { id } }), o = fzgOrt(id), g = G();
+  function steigEin(id = blatt?.id, { hier = null } = {}) { // hier: true | { x, y }: da, wo die Gruppe steht (bzw. ins Wasser an dieser Stelle), ohne Preis und Bedingung
+    const u0 = fuehrer(), Fz = K.REG.fahrzeuge.get(id), s = S(), k = kx({ f: { id } }), o = hier ? u0 && { karte: karteId, x: hier.x ?? u0.x, y: hier.y ?? u0.y } : fzgOrt(id), g = G();
     if (!Fz || !o || o.karte !== karteId || !v || s.in) return false;
-    if (!K.gilt(Fz.wenn, k)) { sag(Fz.sperre || 'Gerade nicht.'); return false; }
-    if (Fz.kostet && !Object.entries(Fz.kostet).every(([d, n]) => (d === 'sats' ? (env.sats?.get?.() ?? 0) >= n : K.hat(s, d) >= n))) { sag(Fz.pleite || 'Das kannst du dir nicht leisten.'); return false; }
-    if (!alleMit(() => steigEin(id))) return false;
-    for (const [d, n] of Object.entries(Fz.kostet || {})) { if (d === 'sats') K.wirke({ sats: -n }, k); else K.nimm(s, d, n); }
-    const f = F.naheFrei(g, o.x, o.y, 8, Fz.auf === 'wasser' ? g.wasser : g.frei); // ein Boot wird ins nächste Wasser geschoben
+    if (!hier && !K.gilt(Fz.wenn, k)) { sag(Fz.sperre || 'Gerade nicht.'); return false; }
+    if (!hier && Fz.kostet && !Object.entries(Fz.kostet).every(([d, n]) => (d === 'sats' ? (env.sats?.get?.() ?? 0) >= n : K.hat(s, d) >= n))) { sag(Fz.pleite || 'Das kannst du dir nicht leisten.'); return false; }
+    if (!alleMit(() => steigEin(id, { hier }))) return false;
+    for (const [d, n] of Object.entries((!hier && Fz.kostet) || {})) { if (d === 'sats') K.wirke({ sats: -n }, k); else K.nimm(s, d, n); }
+    const f = F.naheFrei(g, o.x, o.y, 8, Fz.auf === 'wasser' ? g.wasser : Fz.auf === 'luft' ? () => true : g.frei); // ein Boot wird ins nächste Wasser geschoben
     if (blatt) zeige(null);
     loesePose(); pose = null; ziel = null;
     s.in = id;
@@ -696,15 +715,16 @@ export function createWelt(env0) {
     return true;
   }
   // unterwegs: auf dem Wasser sind nur Wasserfelder befahrbar (js/quest/engine.js st.walk)
-  function fahre() { if (!v) return; walk0 ||= v.st.walk; v.st.walk = fzgWasser() ? new Set(['W']) : walk0; v.st.paths?.clear?.(); }
-  function aussteigen(still = false, zu = null) {
+  function fahre() { if (!v) return; walk0 ||= v.st.walk; v.st.walk = fzgWasser() ? new Set(['W']) : K.REG.fahrzeuge.get(S().in)?.auf === 'luft' ? { has: c => !v.st.mission.legend?.[c] } /* über alles hinweg, nur durch keine Tür */ : walk0; v.st.paths?.clear?.(); }
+  function aussteigen(still = false, zu = null, weit = 3) {
     const s = S(), id = s.in, Fz = K.REG.fahrzeuge.get(id), u = fuehrer(), g = G();
     if (!id) return true;
     if (!u || !g) { s.in = null; return true; }
-    const f = F.naheFrei(g, zu?.x ?? u.x, zu?.y ?? u.y, 3);
-    if (!g.frei(f[0], f[1]) || Math.hypot(f[0] + 0.5 - u.x, f[1] + 0.5 - u.y) > 4.3) { if (!still) sag(Fz?.auf === 'wasser' ? 'Erst ans Ufer.' : 'Hier geht das nicht.'); if (!still) return false; }
+    if (Fz?.auf === 'luft') weit = 40; // landet auf dem nächsten freien Feld
+    const f = F.naheFrei(g, zu?.x ?? u.x, zu?.y ?? u.y, weit);
+    if (!g.frei(f[0], f[1]) || (weit < 9 && Math.hypot(f[0] + 0.5 - u.x, f[1] + 0.5 - u.y) > 4.3)) { if (!still) sag(Fz?.auf === 'wasser' ? 'Erst ans Ufer.' : 'Hier geht das nicht.'); if (!still) return false; }
     const k = kx({ f: { id } }), heim = Fz && stelle(Fz), daheim = heim && heim.karte === karteId && Math.hypot(heim.x - u.x, heim.y - u.y) < 5;
-    if (daheim) delete s.fzg[id]; else s.fzg[id] = { tag: L.tag, karte: karteId, x: u.x, y: u.y };
+    if (daheim || Fz?.schwimmt || Fz?.weg) delete s.fzg[id]; /* weg: hinterher ist es verschwunden */ else s.fzg[id] = { tag: L.tag, karte: karteId, x: u.x, y: u.y };
     s.in = null;
     if (v) { v.st.walk = walk0 || v.st.walk; v.st.paths?.clear?.(); }
     if (g.frei(f[0], f[1])) setzeGruppe(f[0] + 0.5, f[1] + 0.5);
@@ -858,7 +878,7 @@ export function createWelt(env0) {
   }
   function reiseNach(v0, x = {}) {
     const u = fuehrer(), roh = typeof v0 === 'string' ? { ort: v0 } : v0, ort = K.ortRef(roh?.ort, kx()), H = roh?.art === 'zug' && Wege.HALTE.find(h => h.id === roh.halt);
-    if (!u || !W) return false;
+    if (!u || !W || gejagt()) return false;
     if (S().in && !aussteigen(false)) return false;
     const z = roh?.at ? { karte: karteId, ...roh.at } : H ? { karte: 'out', x: H.at[0] + 0.5, y: H.at[1] + 0.5 } : reiseZiel(ort), legs = z ? F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z) : [];
     if (!legs.length) { sag('Da kommt man von hier nicht hin.'); return false; }
@@ -918,7 +938,7 @@ export function createWelt(env0) {
   }
   // min = Urlaubsminute, bis zu der gewartet wird. suche: true = nur im Sitzen (Bank, Liege, Tresen); steht nichts in der Nähe, geht die Gruppe erst hin
   function warteBis(min, { suche = false } = {}) {
-    if (hinten) return false; // die Uhr läuft für alle: schneller nur, wenn der Gesteuerte wartet
+    if (hinten || gejagt()) return false; // die Uhr läuft für alle: schneller nur, wenn der Gesteuerte wartet
     min = Math.min(min, K.TAG1 - 5);
     if (!(min > L.min + 0.5) || !v || akt) { if (akt) sag('Eins nach dem anderen.'); return false; }
     const p = pose ? null : sitzplatz(7);
@@ -987,7 +1007,7 @@ export function createWelt(env0) {
     sag(Kleider.nutze(k, id, wer));
     fertig(k); if (blatt?.art === 'tasche') tasche(K.hat(s, id) ? blatt.offen : null); else if (blatt?.art === 'zustaende') zustaende(blatt.wer); sichern();
   }
-  const buch = () => { const s = S(); zeige({ art: 'buch', tag: L.tag, heute: s.buch.filter(e => e.tag === L.tag), gestern: s.buch.filter(e => e.tag === L.tag - 1), werte: [...K.REG.groessen].map(([id, Gr]) => ({ id, name: Gr.name, v: Math.round(s.werte[id]) })), zust: hud().zust, ruf: Object.entries(s.ruf) }); };
+  const buch = () => { const s = S(); zeige({ art: 'buch', tag: L.tag, heute: s.buch.filter(e => e.tag === L.tag), gestern: s.buch.filter(e => e.tag === L.tag - 1), werte: [...K.REG.groessen].filter(([id, Gr]) => !Gr.still || s.werte[id] >= 1).map(([id, Gr]) => ({ id, name: Gr.name, v: Math.round(s.werte[id]) })), zust: hud().zust, ruf: Object.entries(s.ruf) }); };
   function album(sid = null) {
     const s = S(), k = kx();
     // Eine Sammlung steht da, sobald sie den ersten Eintrag hat (oder ihr wenn gilt: die Kamera liegt in der Tasche); die übrigen warten als Zahl
@@ -997,7 +1017,9 @@ export function createWelt(env0) {
     if (A) zeige({ art: 'album', id: sid, name: A.name, text: A.text || '', ...K.albumStand(s, sid), eintraege: A.eintraege.map(e => { const da = s.alben[sid]?.[e.id] != null; return { id: e.id, da, name: da || !e.geheim ? e.name : '???', text: da ? e.text || '' : e.hinweis || '', bild: da ? e.bild || null : null }; }),
       belohnung: A.belohnung.map((b, i) => ({ text: b.text || (b.alle ? 'Alle gesammelt' : `${b.ab} gesammelt`), da: !!s.lohn[`${sid}:${i}`] })) });
   }
+  const gejagt = () => !hinten && Vf.jagt(ich.ids) && (sag('Nicht jetzt. Da rennt einer hinter euch her.'), true);
   function starteAkt(id, x = {}) {
+    if (gejagt()) return;
     if (akt) return sag('Eins nach dem anderen.');
     const inReihe = K.REG.aktivitaeten.get(id)?.schlange && andere().find(T => T.akt?.schlange);
     if (inReihe) return sag(`${namen(inReihe)} steht schon an. Einer reicht.`); // die Schlangen der Welt kennen nur eine Gruppe
@@ -1085,6 +1107,7 @@ export function createWelt(env0) {
     sichtAb = 0; zu();
   }
   function missionBlatt(id) {
+    if (gejagt()) return;
     const m = K.missionOffen(id, kx());
     if (!m.S) return;
     zeige({ art: 'mission', id, name: m.S.name, text: m.ok ? m.S.text || '' : m.grund, ok: m.ok, neu: m.neu, sats: m.ok ? (m.neu ? m.S.sats | 0 : m.S.again ?? Math.round((m.S.sats | 0) * 0.1)) : 0 });
@@ -1141,7 +1164,7 @@ export function createWelt(env0) {
     if (raffer > 1) s0.vor += vorsprung; // höchstens eine Urlaubsminute je Schritt: Jede Minute der Welt findet statt
     if (W && s0.echt && Math.abs(jetzt - s0.echt) > 10_000) for (const f of W.figs) if (!f.lokal) f.c = null; // zurück aus einer Mission oder dem Hintergrund: alle dort, wo sie jetzt hingehören. Sonst rannten sie erst bei der Rückkehr vor dem Regen weg
     s0.echt = jetzt;
-    L = lage(jetzt, jetzt, s0.vor); // das Wetter folgt derselben Uhr (?date=)
+    setEigen(s0.eigen); L = lage(jetzt, jetzt, s0.vor); // das Wetter folgt derselben Uhr (?date=)
     if (L.wetter.regen || L.wetter.flut) nassBis = L.ms; else if (L.ms < nassBis || L.ms - nassBis > 120_000) nassBis = -1;
     if (anliegen && (echt >= anliegen.bis || S().in)) anliegenAus();
     if (!paused) nachspiel(); // ibiza:missionen
@@ -1161,7 +1184,7 @@ export function createWelt(env0) {
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
-    if (echt >= hudAb) { hudAb = echt + 500; ui?.hud(hud()); kulisse(); }
+    if (echt >= hudAb) { hudAb = echt + (Vf.laeuft ? 250 : 500); ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);
@@ -1169,6 +1192,7 @@ export function createWelt(env0) {
     haltePose(); for (const T of andere()) mit(T, haltePose);
     if (Fz && v) { const u = fuehrer(); for (const q of dabei()) if (u && q !== u) { q.x = u.x; q.y = u.y; q.path = []; q.goal = null; q.intent = null; } } // im Fahrzeug bleibt die Gruppe beisammen
     if (paused) return;
+    Vf.takt(dt);
     if (reise) reiseSchritt(dt);
     if (warten && !warten.schlange) { if (L.ms >= warten.bis) wartenAus(`${L.zeit}. ${phaseName(L.phase)}.`); else ui?.fortschritt((L.ms - warten.von) / (warten.bis - warten.von), L.zeit); }
     if (akt) aktSchritt(dt);
@@ -1241,6 +1265,10 @@ export function createWelt(env0) {
     if (blatt && !unterwegs()) { if (blatt.art !== 'akt' && blatt.art !== 'warte') zu(); return true; } // unterwegs (weg) läuft man weiter
     // Alles, was unter dem Finger liegen kann. Benannte gehen vor, Leute aus der Menge treten zurück; liegt mehreres dicht beieinander, fragt ein Blatt
     const kand = [], g = G(), s = S();
+    if (Vf.jagt(ich.ids)) { // auf der Flucht läuft man; antippbar ist nur, was dabei hilft (Punkt mit jagd: true)
+      const q = punkteJetzt().filter(q => q.p.jagd && Math.hypot(q.x - tx, q.y - ty) < 1.3).sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0];
+      if (q) return gehZu(q); if (!g?.wasser(tx, ty)) { ziel = null; return wahr?.tipp ? { x: tx + (rng() - 0.5) * 2 * wahr.tipp, y: ty + (rng() - 0.5) * 2 * wahr.tipp } : false; }
+    }
     const zei = nah > 0.6 && zeichenL.filter(q => q.stufe === 'voll' && Math.max(Math.abs(q.sx - tx), Math.abs(q.sy - ty)) < 0.45)[0]; // mitten auf ein Zeichen getippt: genau das
     if (zei && punkteJetzt().some(q => q.p === zei.p)) return gehZu({ p: zei.p, x: zei.x, y: zei.y, auch: nebenan(zei) });
     for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty), r = !!redet(fig); if (d < nah && (r || p.e?.tut)) kand.push({ fig, x: p.x, y: p.y, d, redet: r }); }
@@ -1253,6 +1281,7 @@ export function createWelt(env0) {
     if (gast && !kand.some(q => q.d < gast.d + 0.1)) { v.leute().wach(gast.q, gast.q.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(gast.q, Leute.ruf(gast.q, L, rng)); return true; }
     const l = Zei.treffer(weit > nah ? kand.sort((a, b) => a.d - b.d).slice(0, 1) : kand), best = l[0];
     if (s.in && fzgWasser() && !best && g?.frei(tx, ty)) { aussteigen(false, { x: tx, y: ty }); return true; } // Tipp aufs Ufer: aussteigen
+    if (!s.in && !best && g?.wasser(tx, ty)) { const u = fuehrer(), Fz = u && [...K.REG.fahrzeuge.values()].find(z => z.schwimmt && K.gilt(z.wenn, kx())); if (Fz && Math.hypot(u.x - tx, u.y - ty) <= 5) { ziel = null; effekt({ art: 'spritzt', at: [tx, ty], karte: karteId }); steigEin(Fz.id, { hier: { x: tx, y: ty } }); return true; } } // Tipp ins Wasser: hineinspringen (Fahrzeug mit schwimmt: true)
     if (l.length > 1) { ziel = null; waehlbar(l, 'Wen oder was?', 'Hier ist es eng.'); return true; }
     // Zwei Stellen auf einem Fleck (Teller und Tasche, Tafel und Prospekte): Dort angekommen, fragt ein Blatt, welche gemeint war
     if (best?.p) best.auch = nebenan(best);
@@ -1291,7 +1320,7 @@ export function createWelt(env0) {
     else { R(e.farbe || '#2F6B4F', 0, 0, 22, 14); R('#FFFFFF', 3, 4, 16, 1); R('#FFFFFF', 3, 7, 12, 1); R('#FFFFFF', 3, 10, 14, 1); }
   }
   function maleFahrzeug(g, Fz, x, y, t, k = 1) {
-    const z = Fz.zeichne || {}, wippt = Fz.auf === 'wasser' ? Math.sin(t / 420 + x) * 1.5 : 0;
+    const z = (Array.isArray(Fz.zeichne) ? Fz.zeichne.find(e => K.gilt(e.wenn, kx({ f: Fz }))) : Fz.zeichne) || {}, wippt = Fz.auf === 'wasser' ? Math.sin(t / 420 + x) * 1.5 : 0;
     if (z.bild) { const im = v.img(`art/${z.bild}.png`); if (im) g.drawImage(im, Math.round(x - 24 * k), Math.round(y - 24 * k + wippt), 48 * k, 48 * k); return; }
     for (const [c, a, b, w, h] of FAHRZEUG[z.form] || FAHRZEUG.wagen) { g.fillStyle = c === 'f' ? z.farbe || GOLD : c; g.fillRect(Math.round(x + a * 2 * k), Math.round(y + b * 2 * k + wippt), Math.round(w * 2 * k), Math.round(h * 2 * k)); }
   }
@@ -1320,7 +1349,7 @@ export function createWelt(env0) {
     leben.anFigur(g, u, stand(u));
     if (A?.traegt && u.i === ids[0]) F.maleDing(g, A.traegt.form || 'tuete', A.traegt.farbe || PAPER, 17, 6, 2); // was die Gruppe gerade schleppt (Aktivität weg)
     if (s.band !== 'ohne' && pose?.art !== 'liegt') { g.fillStyle = INK; g.fillRect(10, 8, 7, 7); g.fillStyle = s.band === 'gold' ? GOLD : '#3F8EF5'; g.fillRect(11, 9, 5, 5); }
-    if (pose?.art === 'schwimmt') { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
+    if (pose?.art === 'schwimmt' || schwimmt()) { g.fillStyle = 'rgba(63,142,245,.82)'; g.fillRect(-17, 3, 34, 13); g.fillStyle = 'rgba(255,255,255,.8)'; const w = Math.sin(t / 260 + u.i) * 3; g.fillRect(-17 + w, 3, 12, 2); g.fillRect(4 - w, 3, 11, 2); }
   }
   // <<<
   // Sprechblase in Weltpixeln, auf dem Bildschirm immer 10 bis 13 px Schrift: bricht um, bleibt ganz im Bild, links der Gesichter und Zoom-Knöpfe und unter der Uhr
@@ -1414,6 +1443,7 @@ export function createWelt(env0) {
       if (!reise) maleWegweiser(g, TILE, t); // unter allen Figuren, nie auf einem Gesicht
       if (bildRect && (Math.abs(bildRect.x0 - view.x0) > 5 || Math.abs(bildRect.y0 - view.y0) > 5 || Math.abs(bildRect.x1 - view.x1) > 5)) sichtAb = Math.min(sichtAb, echt); // die Kamera ist weitergezogen
       if (!bildRect || sichtAb <= echt) bildRect = { x0: view.x0, y0: view.y0, x1: view.x1, y1: view.y1 };
+      for (const q of Vf.hindernisse) if (q.karte === karteId) for (let i = 0; i < 5; i++) F.maleDing(g, q.form, q.farbe, (q.x + (K.rnd(7, i) - 0.5) * q.r * 1.6) * TILE, (q.y + (K.rnd(8, i) - 0.5) * q.r * 1.2) * TILE, 2.2 * US);
       for (const T of trupps) { const f = von(T, 'akt')?.fig; if (f) maleBlick(g, f, G().frei, TILE, t); }
       const u = fuehrer(), k = kx();
       for (const q of punkteJetzt()) {
@@ -1441,6 +1471,7 @@ export function createWelt(env0) {
         if (fig.schaut?.bis > echt && !p.geht) p = o.p = { ...p, dx: fig.schaut.x - p.x };
         if (hopst(p)) p = o.p = { ...p, hops: true };
         const x = p.x * TILE, y = p.y * TILE + 12;
+        if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
         F.male(g, fig, p, x, y, t, api, US); if (karteId === 'out' && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
@@ -1482,6 +1513,7 @@ export function createWelt(env0) {
       const erstes = blatt ? null : zeichenL.find(q => q.stufe === 'voll' && q.d < 2.6); // das nächste hat einen Namen
       if (erstes?.p.name) v.label(erstes.sx * TILE, erstes.sy * TILE - 26, erstes.p.name, PAPER, 12);
       for (const T of trupps) for (const [, st] of von(T, 'wach')) if (st.fig && st.t > 0) { const o = gezeigt.find(q => q.fig === st.fig); if (o) zeichen(g, st.t > 400 ? 'ausruf' : 'frage', o.p.x * TILE, o.p.y * TILE - 26 * US, t, false); }
+      for (const q of Vf.zeichen()) zeichen(g, q.name, q.x * TILE, q.y * TILE - 26 * US, t, false);
       if (anliegen) { const o = gezeigt.find(q => q.fig === anliegen.fig); if (o) zeichen(g, 'frage', (o.p.x + 0.9) * TILE, o.p.y * TILE + 4, t, false); }
       const boxen = v.st.units.map(q => { const p = v.upos(q); return { x0: p.x * TILE - 15, x1: p.x * TILE + 15, y0: p.y * TILE - 17, y1: p.y * TILE + 13 }; }); // nie auf einem Gesicht der Gruppe
       for (const e of fx) if (e.karte === karteId) maleFx(g, e, TILE, t, boxen);
@@ -1490,7 +1522,7 @@ export function createWelt(env0) {
   }
   // Haltung einer eigenen Figur für die Ansicht (js/quest/view.js drawUnits): liegt = gedreht, sitzt = etwas tiefer
   const stehtAllein = (pose, u) => { const i = pose.wer.indexOf(u?.i); return i < 0 || pose.pl[i]?.art === 'steht'; }; // auf der Bühne oder erst später dazugekommen
-  const haltung = u => { const { reise, pose } = stand(u); return reise?.art === 'fuss' && !reise.halt ? { dreh: Math.sin(echt / 75 + (u?.i || 0) * 1.7) * 0.1, dy: -Math.abs(Math.sin(echt / 75 + (u?.i || 0) * 1.7)) * 4 } : !pose || stehtAllein(pose, u) ? null : pose.art === 'liegt' ? { dreh: -Math.PI / 2, dy: 0 } : pose.art === 'sitzt' ? { dreh: 0, dy: 3 } : pose.art === 'schwimmt' ? { dreh: Math.sin(echt / 500) * 0.05, dy: 2, nass: true } : { dreh: 0, dy: 0 }; };
+  const haltung = u => { const { reise, pose } = stand(u); if (schwimmt()) return { dreh: Math.sin(echt / 500 + (u?.i || 0)) * 0.05, dy: 2, nass: true }; return reise?.art === 'fuss' && !reise.halt ? { dreh: Math.sin(echt / 75 + (u?.i || 0) * 1.7) * 0.1, dy: -Math.abs(Math.sin(echt / 75 + (u?.i || 0) * 1.7)) * 4 } : !pose || stehtAllein(pose, u) ? null : pose.art === 'liegt' ? { dreh: -Math.PI / 2, dy: 0 } : pose.art === 'sitzt' ? { dreh: 0, dy: 3 } : pose.art === 'schwimmt' ? { dreh: Math.sin(echt / 500) * 0.05, dy: 2, nass: true } : { dreh: 0, dy: 0 }; };
   // Tag und Nacht (licht.js), innen schwächer (orte: { '<raum>': { licht: 0..1 } }, Vorgabe 0,45; unter freiem Himmel wie draußen). Ereignisse können den
   // Strom abstellen (ohneStrom: true) oder Sternschnuppen bringen (schnuppen: true)
   const laeuft = was => L.ereignisse.some(id => K.REG.ereignisse.get(id)?.[was]);
@@ -1525,7 +1557,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, karteId === 'out'), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '' };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
@@ -1538,7 +1570,7 @@ export function createWelt(env0) {
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of [gehalten, ...trupps.flatMap(T => [von(T, 'gehalten'), von(T, 'akt')?.fig]), ...geholt.map(x => x.fig)]) if (f) f.lokal = f.q = f.c = null; // wer mit uns sprach oder zu uns kam, ist wieder bei seinem Plan (wer uns im Gespräch wegschickte, stand sonst stundenlang da)
     if (W && andere().some(T => T.akt?.schlange)) F.gastRaus(W);
-    gehalten = null; geholt = []; einTrupp();
+    const jagt = Vf.jagt(ich.ids); gehalten = null; geholt = []; einTrupp();
     blatt = null; warte = null;
     for (const f of K.REG.figuren.values()) { if (f.gesicht) v.loadImg?.(`sprites/${f.gesicht}.png`); if (f.bild) v.loadImg?.(`art/${f.bild}.png`); }
     // >>> ibiza:familie  Warum: Die weiteren Bilder einer gezeichneten Figur (bilder, figuren.js male) müssen wie ihr bild vorab geladen sein
@@ -1551,11 +1583,12 @@ export function createWelt(env0) {
     // Die Ansicht braucht 2 × 2 freie Felder zum Absetzen (js/app.js outsideAt), im Zimmer gibt es die nicht: Wer versetzt wurde oder dort weitermacht, steht genau an seiner Stelle
     if (landung?.karte === id) setzeGruppe(Math.floor(landung.x) + 0.5, Math.floor(landung.y) + 0.5);
     landung = null;
+    if (jagt) Vf.karte(id); else Vf.aus();
     ui ||= env.ui?.(view.stage, api) || null;
     ui?.an(view.el);
     takt(0, true); fortNeu(); meineNeu(); // schon im ersten Bild liegt keiner auf unserer Liege
     const s = S(), z = s.in && s.fzg[s.in], g = G();
-    if (s.in && z?.karte === id && z.tag === L.tag && g) { const f = F.naheFrei(g, z.x, z.y, 6, fzgWasser() ? g.wasser : g.frei); setzeGruppe(f[0] + 0.5, f[1] + 0.5); fahre(); ortNeu(); } // man saß im Boot: weiter an Bord
+    if (s.in && z?.karte === id && (z.tag === L.tag || z.bis >= L.tag) && g) { const f = F.naheFrei(g, z.x, z.y, 6, fzgWasser() ? g.wasser : g.frei); setzeGruppe(f[0] + 0.5, f[1] + 0.5); fahre(); ortNeu(); } // man saß im Boot: weiter an Bord
     else s.in = null;
     ui?.hud(hud()); if (akt) zeige(null);
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
@@ -1620,7 +1653,7 @@ export function createWelt(env0) {
   }
   const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
-    get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; },
+    get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
   return api;
 }

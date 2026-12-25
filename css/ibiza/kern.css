@@ -31,6 +31,8 @@
 .iw-phase { font-weight: 800; font-size: 12px; }
 .iw-ort { padding: 1px 6px; font-weight: 800; font-size: 11px; color: var(--paper); background: var(--green-2); border: 2px solid var(--ink); }
 .iw-ort:empty { display: none; }
+.iw-jagd { padding: 2px 8px; font-weight: 800; font-size: 13px; color: var(--paper); background: var(--red); border: 2px solid var(--ink); }
+.iw-jagd.blind { background: var(--green-2); }
 .iw-zust { display: flex; flex-wrap: wrap; gap: 3px; }
 .iw-zust i { padding: 1px 5px; font-style: normal; font-weight: 800; font-size: 11px; background: var(--paper-2); border: 2px solid var(--ink); }
 .iw-zust i.gut { background: var(--teal); }

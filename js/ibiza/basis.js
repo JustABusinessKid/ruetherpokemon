@@ -16,8 +16,15 @@ export default {
     laune: { name: 'Laune', start: 60, mitte: 55, zug: 2, morgen: v => 55 + (v - 55) * 0.4 },
     nass: { leib: true, name: 'Nass', start: 0, h: -45, morgen: 0 },
     kater: { leib: true, name: 'Kater', start: 0, h: -8 },
+    // Wie sehr das Haus nach diesem einen sucht: steigt mit jeder Tat, die einer gesehen hat, vergeht langsam (Paket fahndung)
+    fahndung: { leib: true, still: true /* steht erst im Tagebuch, wenn es sie gibt */, name: 'Fahndung', start: 0, h: -1.2, morgen: v => v * 0.75 },
   },
   zustaende: {
+    // blick: so weit und so schnell sehen Wachen einen (kern.js blickVon)
+    aufgefallen: { name: 'Aufgefallen', art: 'schlecht', wenn: { wert: { fahndung: [15, 39.99] } }, blick: 1.1, erklaert: 'Das Personal schaut zweimal hin. Vergeht, wenn eine Weile nichts mehr passiert.' },
+    gesucht: { name: 'Gesucht', art: 'schlecht', wenn: { wert: { fahndung: [40, 69.99] } }, blick: 1.25, erklaert: 'An der Rezeption hängt dein Bild. Die Security erkennt dich. Verkleiden hilft, Zeit auch.', tagebuch: 'Gesucht. Mit Bild.' },
+    grossfahndung: { name: 'Großfahndung', art: 'schlecht', wenn: { wert: { fahndung: 70 } }, blick: 1.5, erklaert: 'Alle Funkgeräte sagen deinen Namen. Falsch ausgesprochen, aber deinen.', tagebuch: 'Großfahndung. Im All-inclusive-Bereich.' },
+    versteckt: { name: 'Versteckt', art: 'gut', blick: 0, erklaert: 'Keiner sieht dich, solange du dich nicht bewegst.' },
     hungrig: { name: 'Hungrig', art: 'schlecht', wenn: { wert: { satt: { bis: 20 } } }, wirkt: { laune: -6, erholung: -2 }, tagebuch: 'Der Magen knurrt lauter als die Animation.',
       sprueche: { alle: ['Wann gibt es Essen?'], hildegard: ['Junge, du musst was essen!'], christian: ['Das Buffet ist bezahlt. Jede Minute ohne Teller ist Verlust.'], viktor: ['Ich hab noch M&Ms. Von 2019.'] } },
     pappsatt: { name: 'Pappsatt', art: 'gut', wenn: { wert: { satt: 90 } }, wirkt: { erholung: 4 }, tempo: 0.85, mal: { pegel: 0.8 }, sprueche: { alle: ['Ich kann nicht mehr. Was gibt es zum Nachtisch?'] } },

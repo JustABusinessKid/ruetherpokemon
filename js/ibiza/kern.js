@@ -161,7 +161,7 @@ export const rufName = kreis => REG.rufworte[kreis]?.name || kreis;
 export function neuerStand() {
   return verleibe({ v: 1, t: 0, tag: -1, werte: Object.fromEntries([...REG.groessen].map(([id, g]) => [id, g.start || 0])), zust: {}, zustVon: {}, flags: {}, tasche: {}, leib: {}, band: 'blau',
     ruf: {}, merk: {}, alben: {}, lohn: {}, buch: [], einmal: {}, heute: { max: {}, n: {} }, zaehler: {}, plaetze: {}, missionen: {}, pakete: {}, ort: null,
-    vor: 0, echt: 0, in: null, fzg: {}, kennt: [], gesehen: [] }); // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen · kennt: Orte auf dem Hotelplan · gesehen: benutzte Stellen (Kurzform, zeichen.js)
+    vor: 0, echt: 0, in: null, fzg: {}, eigen: {}, akte: [], kennt: [], gesehen: [] }); // vor: so weit ist die eigene Uhr der Welt voraus (Schlafen), echt: letzte echte Zeit · in: Fahrzeug, in dem die Gruppe sitzt · fzg: wo Fahrzeuge heute stehen · kennt: Orte auf dem Hotelplan · gesehen: benutzte Stellen (Kurzform, zeichen.js)
 }
 // ---------- Eigener Körper: Hunger, Pegel, Sonne, Nässe, Kater und Kleidung hat jeder Rüther für sich ----------
 // Größen mit leib: true, ihre Tageshöchstwerte und das, was einer anhat, stehen in s.leib[<rüther>] = { werte, max, an }. s.werte.pegel, s.heute.max.pegel und
@@ -229,7 +229,9 @@ export function cleanStand(raw) {
   s.ort = plain(r.ort) && typeof r.ort.karte === 'string' && r.ort.karte.length <= 32 && fin(r.ort.x) && fin(r.ort.y) ? { karte: r.ort.karte, x: +r.ort.x, y: +r.ort.y } : null;
   s.vor = zahl(r.vor, 0, 30 * 86_400_000); s.echt = zahl(r.echt, 0, 1e14);
   s.in = REG.fahrzeuge.has(r.in) ? r.in : null;
-  s.fzg = map(r.fzg, k => REG.fahrzeuge.has(k), v => (plain(v) && fin(v.tag) && typeof v.karte === 'string' && v.karte.length <= 32 && fin(v.x) && fin(v.y) ? { tag: +v.tag, karte: v.karte, x: +v.x, y: +v.y } : null), 60);
+  s.fzg = map(r.fzg, k => REG.fahrzeuge.has(k), v => (plain(v) && fin(v.tag) && typeof v.karte === 'string' && v.karte.length <= 32 && fin(v.x) && fin(v.y) ? { tag: +v.tag, karte: v.karte, x: +v.x, y: +v.y, ...(fin(v.bis) && { bis: +v.bis }), ...(typeof v.art === 'string' && { art: v.art.slice(0, 16) }) } : null), 60);
+  s.eigen = map(r.eigen, k => REG.ereignisse.has(k), v => (plain(v) && fin(v.tag) && fin(v.von) && fin(v.bis) && v.tag >= s.tag - 1 ? { tag: +v.tag, von: zahl(v.von, TAG0, TAG1), bis: zahl(v.bis, TAG0, TAG1) } : null), 20); // selbst ausgelöste Ereignisse
+  s.akte = (Array.isArray(r.akte) ? r.akte : []).filter(t => plain(t) && typeof t.was === 'string' && fin(t.tag) && fin(t.min) && Array.isArray(t.wer)).slice(-30).map(t => ({ was: t.was.slice(0, 80), schwere: zahl(t.schwere, 0, 100, 10), zeuge: typeof t.zeuge === 'string' ? t.zeuge.slice(0, 64) : null, wer: t.wer.filter(w => typeof w === 'string' && w.length <= 24).slice(0, 9), tag: +t.tag, min: +t.min })); // Taten (Wirkung tat)
   const texte = (v, ok, max) => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && ok(x)))].slice(-max);
   s.kennt = texte(r.kennt, x => /^@?[a-z0-9.-]{2,48}$/.test(x), 400);
   s.gesehen = texte(r.gesehen, x => /^[a-z0-9]{1,8}$/.test(x), 2500);
@@ -270,6 +272,7 @@ const PRUEFER = {
   bei: (v, k) => arr(v).some(o => o === k.bei || (k.bei && o === ORTE[k.bei]?.teil)), // Ort (oder dessen Raum), an dem die angesprochene Figur laut Plan gerade ist
   tut: (v, k) => arr(v).includes(k.tut),                        // was sie dort tut (tut des Planeintrags)
   draussen: (v, k) => (k.karte === 'out' || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Karten mit frei: true, das Dach)
+  jagd: (v, k) => !!k.jagd === v,                                 // jemand ist gerade hinter diesem Trupp her (verfolgung.js)
   schatten: (v, k) => !!k.schatten?.(k.s.wer) === v,             // wo dieser eine gerade steht oder liegt: Baum, Segel, Vordach, offener Schirm (strand/haut.js)
   zustand: (v, k) => arr(v).some(z => aktivVon(k.s).includes(z)),
   ohne: (v, k) => !arr(v).some(z => aktivVon(k.s).includes(z)),
@@ -422,6 +425,18 @@ const WIRKER = {
   reise: (v, k) => k.meld.push({ art: 'auftrag', was: 'reise', v }),                                           // die Gruppe macht sich auf den Weg: '<ort>' oder { ort, art: 'zug' }
   warte: (v, k) => k.meld.push({ art: 'auftrag', was: 'warte', v }),                                           // Zeit vergehen lassen: Minuten oder { bis: 'HH:MM' }
   dauert: (v, k) => k.meld.push({ art: 'auftrag', was: 'dauert', v }),                                         // so viele Urlaubsminuten hat das gedauert: Die Uhr läuft sie im Zeitraffer ab, ohne eigenes Blatt (Spiel, Behandlung, Essen)
+  tat: (v, k) => { // etwas Verbotenes: 'Handtuch geklaut' | { was, schwere: 10, r: 8 (so weit sieht es einer), zeuge: true (sicher) | false (nie) }. Kommt in die Akte; gesehen steigt die Fahndung dessen, der es tat. Haken on.tat(k, { was, schwere, zeuge, wer })
+    const x = plain(v) ? v : { was: v }, wer = ziele(k), schwere = x.schwere ?? 10, zeuge = x.zeuge === false ? null : x.zeuge === true ? 'jemand' : k.zeuge?.(x.r ?? 8)?.id || null, T = { was: String(x.was).slice(0, 80), schwere, zeuge, wer };
+    k.s.akte = [...k.s.akte, { ...T, tag: k.l.tag, min: Math.floor(k.l.min) }].slice(-30);
+    if (zeuge) { wirke({ fahndung: schwere }, k); k.meld.push({ art: 'tat', text: 'Das hat einer gesehen.' }); }
+    melde('tat', k, T);
+  },
+  jagd: (v, k) => k.meld.push({ art: 'auftrag', was: 'jagd', v, f: k.f }),                                     // jemand rennt der Gruppe hinterher: { von, n, sek, grund, entkommen, gefasst } (verfolgung.js)
+  hindernis: (v, k) => k.meld.push({ art: 'auftrag', was: 'hindernis', v, f: k.f }),                           // etwas fällt um und liegt Verfolgern im Weg: { at | ort (sonst hier), r, sek, halt, ruft, form, farbe }
+  festnahme: (v, k) => k.meld.push({ art: 'auftrag', was: 'festnahme', v, f: k.f, fuer: k.fuer }),             // gefasst ohne Jagd: 'Grund' | { grund } → Haken on.gefasst
+  steig: (v, k) => k.meld.push({ art: 'auftrag', was: 'steig', v }),                                           // die Gruppe sitzt sofort in diesem Fahrzeug, da wo sie steht, ohne Preis und Bedingung; false = steigt aus
+  loese: (v, k) => { for (const [id, min] of Object.entries(plain(v) ? v : { [v]: null })) { const E = REG.ereignisse.get(id), von = Math.floor(k.l.min); if (E && !E.in) k.s.eigen = { ...k.s.eigen, [id]: { tag: k.l.tag, von, bis: Math.min(TAG1, von + (min ?? E.dauer)) } }; } }, // ein Ereignis selbst auslösen: '<id>' | { '<id>': Minuten } (läuft ab sofort, nur in dieser Welt)
+  loeseAus: (v, k) => { for (const id of arr(v)) if (k.s.eigen[id]?.tag === k.l.tag) k.s.eigen = { ...k.s.eigen, [id]: { ...k.s.eigen[id], bis: Math.min(k.s.eigen[id].bis, Math.floor(k.l.min)) } }; }, // … und beenden
   wenn: () => {}, // { wenn, wirkung }-Listen laufen über wirke unten
 };
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);

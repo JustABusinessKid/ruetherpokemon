@@ -259,10 +259,10 @@ export function pruefePaket(id, { paket = REG.pakete.get(id), ohneDateien = fals
   }
   // Fahrzeuge, Schlangen, Wachen, Ansagen
   for (const Fz of mein(REG.fahrzeuge)) {
-    assert.ok(Fz.name && ['land', 'wasser'].includes(Fz.auf), `Fahrzeug ${Fz.id}: Name und auf ('land' | 'wasser')`);
+    assert.ok(Fz.name && ['land', 'wasser', 'luft'].includes(Fz.auf), `Fahrzeug ${Fz.id}: Name und auf ('land' | 'wasser' | 'luft')`);
     const s = stelleVon(Fz, ORTE);
     assert.ok(s, `Fahrzeug ${Fz.id}: Stelle (ort + platz + was oder at) gibt es nicht`);
-    assert.ok(FAHRZEUG_FORMEN.includes(Fz.zeichne?.form) || Fz.zeichne?.bild, `Fahrzeug ${Fz.id}: zeichne { form (${FAHRZEUG_FORMEN.join(', ')}) | bild }`); bild(Fz.zeichne?.bild, `Fahrzeug ${Fz.id}`);
+    for (const z of arr(Fz.zeichne || {})) assert.ok(FAHRZEUG_FORMEN.includes(z.form) || z.bild, `Fahrzeug ${Fz.id}: zeichne { form (${FAHRZEUG_FORMEN.join(', ')}) | bild }`); bild(Fz.zeichne?.bild, `Fahrzeug ${Fz.id}`);
     if (Fz.auf === 'wasser') { const G = gitter(KARTEN[s.karte]); let nass = false; for (let dy = -8; dy <= 8 && !nass; dy++) for (let dx = -8; dx <= 8; dx++) if (G.wasser(s.x + dx, s.y + dy)) nass = true; assert.ok(nass, `Fahrzeug ${Fz.id}: kein Wasser in der Nähe seiner Stelle`); }
   }
   for (const Q of mein(REG.schlangen)) {

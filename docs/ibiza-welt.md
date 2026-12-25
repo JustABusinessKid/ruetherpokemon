@@ -175,12 +175,12 @@ der die Umgebung oder den Ruf meint (Tipp vom Personal, kalte Lobby), trägt `gr
 (`traeger(s, ding)`). Türregeln prüfen jeden und nennen, wen sie meinen; `einer: true` an der Regel heißt: Einer genügt (Kittel am Personaltrakt).
 Alte Spielstände gelten beim Laden für alle (`leib['*']`).
 
-**Urlaubszeit statt echter Uhr (8).** Ein Urlaubstag läuft von 05:30 bis 00:30 und dauert 95 echte Minuten: eine Urlaubsstunde = 5
-Minuten, eine Urlaubsminute = 5 Sekunden; die Nacht dazwischen gibt es nicht. Mit der echten Uhr sähe jemand, der immer mittags
+**Urlaubszeit statt echter Uhr (8).** Ein Urlaubstag läuft von 05:30 bis 05:00 und dauert 117,5 echte Minuten: eine Urlaubsstunde = 5
+Minuten, eine Urlaubsminute = 5 Sekunden; nur die halbe Stunde bis 05:30 gibt es nicht. Ab 00:30 (Sperrstunde) ist Nacht: Wer nicht schläft, läuft weiter herum. Mit der echten Uhr sähe jemand, der immer mittags
 spielt, nie Frühstück, Show oder Themenabend, und nichts darf verlangen, nach 21 Uhr zu spielen. In 20 Minuten erlebt man vier
-Urlaubsstunden, der Kater kommt in derselben oder der nächsten Sitzung. 95 Minuten teilen den echten Tag nicht glatt: Zur selben
-echten Uhrzeit ist jeden Tag eine um drei Stunden verschobene Urlaubszeit. Die Welt hat eigene Wochentage (15 Urlaubstage je echtem
-Tag, jeder Themenabend kommt also etwa zweimal täglich). Alles hängt nur an der Uhr und der Tagesnummer (Seed): Beide Spieler und
+Urlaubsstunden, der Kater kommt in derselben oder der nächsten Sitzung. 117,5 Minuten teilen den echten Tag nicht glatt (120 täten es, dann wäre
+zur selben echten Uhrzeit immer dieselbe Urlaubszeit): Jeden Tag ist sie um sechs Stunden verschoben. Die Welt hat eigene Wochentage (gut zwölf Urlaubstage je
+echtem Tag, jeder Themenabend kommt also fast zweimal täglich). Alles hängt nur an der Uhr und der Tagesnummer (Seed): Beide Spieler und
 jeder Neustart sehen dieselbe Welt. Das Wetter bleibt an der echten Uhr (`js/quest/ibiza-weather.js`, so zeichnet es die Ansicht):
 Ein Schauer mit Ablaufen dauert etwa einen halben Urlaubstag, danach gilt 25 echte Minuten „nach der Flut“.
 
@@ -228,7 +228,7 @@ früher. Der Eintrag wird gelöscht, nie auf null gesetzt, sonst ändert ihn das
 `uebernachte(k, art, { ort, platz }, vorher)` mit art `strand | liege | halle`; Bett und eigene Wege buchen mit `bucheNacht(k, art)` im
 `vorher` des Auftrags `schlafe`. `schlafe: { um, vorher, liegt: { haltung, ort, platz } }`: `liegt` hält die Pose, bis der Morgentext
 gelesen ist. Werte, Texte und Folgen je Ort stehen in der Tabelle `NACHT`. Durchgemacht gilt nur, wenn die Welt ohne Lücke mindestens zwei
-Stunden bis 00:30 lief (örtliche WeakMap, nicht im Spielstand). **Haken `on.ruhe(k, lauf)`**: Der Kern ruft ihn, wenn eine Aktivität der
+Stunden bis 05:00 lief (örtliche WeakMap, nicht im Spielstand). **Haken `on.ruhe(k, lauf)`**: Der Kern ruft ihn, wenn eine Aktivität der
 Form `dauer` abläuft, und beim Abbruch, falls `lauf.nick` gesetzt ist. Setzt ein Paket `lauf.rest` hoch, läuft die Aktivität weiter.
 `lauf.nick = { wer, ab, min }` heißt: Diese Rüther schlafen; `aktKnopf('ab')` weckt, `aktKnopf('streich')` öffnet die Streiche. Einnicken
 kann man nur bei Aktivitäten im Liegen oder Sitzen mit `wirkt.erholung > 0`. Wer dort mit Absicht schläft, gehört in die Menge `TIEF` (kein
@@ -476,7 +476,7 @@ der Notbehelf (nicht in Tagesabläufen und Ereignissen).
 |---|---|---|
 | `zeit` | `['07:00', '10:30']`, `[['07:00','10:30'],['18:30','21:30']]` | Urlaubszeit im Zeitraum (nach Mitternacht `'00:15'`) |
 | `tag` | `'sa'`, `['sa', 'so']` | Wochentag der Welt (`mo` … `so`) |
-| `phase` | `'fruehstueck'` | Phase: `frueh` 05:30, `fruehstueck` 07:00, `pool` 10:30, `mittag` 13:00, `siesta` 15:00, `nachmittag` 17:00, `abendessen` 18:30, `show` 20:00, `nacht` 21:30 bis 00:30 |
+| `phase` | `'fruehstueck'` | Phase: `frueh` 05:30, `fruehstueck` 07:00, `pool` 10:30, `mittag` 13:00, `siesta` 15:00, `nachmittag` 17:00, `abendessen` 18:30, `show` 20:00, `nacht` 21:30, `tief` 00:30 bis 05:00 |
 | `wetter` | `'regen'`, `['flut', 'nachflut']` | `schoen` (klar und nicht nach der Flut), `klar`, `regen`, `flut`, `nachflut`, `nass` (eines der drei), `aufzug` |
 | `thema`, `ereignis` | `'weltlauf-weiss'`, `'gastro-tor'`, `true` | Themenabend bzw. Ereignis (oder Augenblick) läuft (`true` = irgendeines) |
 | `gestern` | `'weltlauf-stromausfall'` | Ereignis oder Themenabend lief am Vortag |
@@ -493,6 +493,7 @@ der Notbehelf (nicht in Tagesabläufen und Ereignissen).
 | `gesammelt`, `zaehler`, `heute` | `{ 'gastro-cocktails': 5 }`, `{ trinkgeld: 3 }`, `{ dosenbier: 2 }` | Einträge einer Sammlung (Zahl oder Kennungen), Zähler insgesamt bzw. heute |
 | `einmal`, `nie` | `'liegen-brot'` | heute bzw. überhaupt noch nicht geschehen (gesetzt mit der Wirkung `einmal` bzw. `nie`) |
 | `andrang`, `zufall` | `{ ort: 'la-sal', ab: 12 }`, `[0.3, 'salz']`, `[0.3, 'salz', 'fund']` | so viele Figuren am Ort (ein Raum zählt seine Bereiche mit); Tagesform (je Urlaubstag fest, für beide gleich; `'fund'` = mal Fundglück) |
+| `jagd` | `true` | jemand rennt gerade hinter diesem Trupp her |
 | `nicht`, `alle`, `eins` | `{ nicht: { wetter: 'regen' } }` | Verschachtelung |
 
 In Tagesabläufen (`figuren[].tag[].wenn`) und Ereignissen sind nur die Schlüssel der Welt erlaubt: `tag`, `wetter`, `thema`,
@@ -517,6 +518,7 @@ Faktoren der Größe (`plus`), der getragenen Sachen (`schutz`) und der Zuständ
 | `versetze` | `{ ort: '@zimmer', platz: 'balkon' }`, `'lobby-palace.rezeption'`, `{ karte: 'out', at: [77, 57] }` | die Gruppe steht woanders, auch auf einer anderen Karte (Aufzug, Rauswurf, Taxi). `aus: '<ort>'`: nur wer dort steht |
 | `dauert` | `25` | so viele Urlaubsminuten laufen im Zeitraffer ab (Billardpartie, Massage im Gespräch, Reden an der Rezeption); siehe „Zeit vergeht“ in (9) |
 | `schlafe` | `true`, `'07:00'`, `{ um, vorher }` | der Urlaubstag endet jetzt, weiter am nächsten Morgen (05:30 oder die genannte Zeit); `vorher` = Wirkung, die erst gilt, wenn alle mitkommen |
+| `tat`, `jagd`, `hindernis`, `festnahme`, `steig`, `loese`, `loeseAus` | siehe „Die zwölf Pakete“ | Verbotenes und seine Folgen, Fahrzeuge ohne Umweg, Ereignis selbst auslösen |
 | `komm` | `['kellner']` | die nächste Figur mit einem dieser Tags kommt zur Gruppe (und geht nach einer Weile zurück) |
 
 Eine Liste `[{ wenn, wirkung }, …]` wendet jede Wirkung an, deren Bedingung gilt. Eine Funktion `k => …` ist der Notbehelf.
@@ -1003,6 +1005,80 @@ synthetisch (`js/audio.js`), keine Dateien, folgt der Ton-Einstellung und der Kl
   Pergola), bei Flut ein Sechstel stehend an der Theke. `unter: 0..1` im Eintrag für draußen ändert den Anteil. Neu für alle: `teil: 0.4` am
   Planeintrag = gilt nur für diesen Anteil der Gruppe (bei `zusammen` ganz oder gar nicht); `{ wetter: 'gewitter' }` = Starkregen mit Blitz.
 - **Bei Flut** sitzt, liegt und schwimmt draußen kein Gast des Pakets `gaeste`.
+
+## Die zwölf Pakete vom 25.12.2026
+
+Sebi: „was kann man eig aktuell alles illegales machen? … lass uns davon noch mehr brainstormen“, dann aus der Liste gewählt und „Bauen“. Acht neue
+Paketordner, je ein Agent. Punktnummern wie in der Auswahl. **Nicht gewählt und nie vorschlagen:** Familiengruppe auf dem Handy, Wochen-Geschichten je
+Rüther, Karten außerhalb des Hotels, wandernde Gerüchte, eigener Laden, Schnitzeljagd-Geheimnis, alles werfen und schubsen, Streiche, Party überall,
+Cocktails selbst mischen, Tiere als Komplizen. Das wird auch nicht nebenbei eingebaut.
+
+### Neue Bausteine des Rahmens (alle in `test/ibiza-welt/verfolgung.test.mjs` und `nacht.test.mjs` belegt)
+
+- **Nacht (10).** Der Urlaubstag läuft von 05:30 bis 05:00, `TAG1 = 1740`; `SPERRSTUNDE = 1470` (00:30). Phase `tief` von 00:30 bis 05:00. Zeiten nach
+  Mitternacht heißen `'00:30'` … `'04:59'`; das Tagesende ist `'05:00'`, `'05:30'` als Ende gibt es nicht. Figuren gehen um 00:30 von selbst heim und sind ab
+  01:15 weg, außer sie haben `nachts: true`, das Merkmal `tier` oder einen Planeintrag ab 00:30. Die Rezeption ist von 23:30 bis 06:00 zu.
+- **Tat und Akte (1).** Wirkung `tat: 'Handtuch geklaut'` oder `{ was, schwere: 10, r: 8, zeuge: true | false }`. Jede verbotene Handlung läuft darüber: Sie steht
+  in `k.s.akte` (`{ was, tag, min, wer, zeuge, schwere }`, letzte 30). Sieht einer vom Haus zu (Umkreis `r`, mal Verkleidung und Versteck), steigt die Größe
+  `fahndung` dessen, der es tat, um `schwere`. Haken `on.tat(k, { was, schwere, zeuge, wer })`. Richtwerte: Kleinigkeit 5, Diebstahl 10 bis 15, Fahrzeug 20, Einbruch 25, Coup 40.
+- **Fahndung (1).** Größe `fahndung` (0 bis 100, je Rüther, sinkt 1,2 je Stunde und über Nacht um ein Viertel). Zustände `aufgefallen` ab 15, `gesucht` ab 40,
+  `grossfahndung` ab 70 (Wachen sehen weiter). `{ fahndung: -20 }` baut ab.
+- **Verfolgung (19).** Wirkung `jagd: { von: 'security', n: 1, ruft: 'Stehen bleiben!', sek: 8, tempo: 1, grund: '…', entkommen: Wirkung, gefasst: Wirkung }`: Wer gerade mit
+  der Gruppe spricht, rennt los, dazu die nächsten passenden Figuren. An Wachen: `folge: { jagd: {…}, wirkung: {…} }`. Ohne Gespräch: echte Figuren laufen auf der
+  Karte, durch Türen folgen sie, wer nah dran war. Ende: Haken `on.entkommen(k, { grund })` bzw. `on.gefasst(k, { wen, grund, fig })`. Bedingung `jagd: true`. Während der
+  Jagd läuft nichts anderes (Aktivität, Warten, Weg, Mission); antippbar sind nur **Punkte mit `jagd: true`**.
+- **Was dabei hilft.** `hindernis: { r: 1.3, sek: 12, halt: 2.5, ruft: 'Au!', form: 'eimer', farbe }` (fällt um, jeder Verfolger liegt einmal darin). Zustand `versteckt` auf Zeit
+  (keiner sieht einen, endet beim Loslaufen; wer dabei gesehen wird, fliegt auf). Gedränge ab fünf Leuten macht unsichtbar. Im Wasser und in der Luft fängt keiner.
+- **Festnahme (6).** Wirkung `festnahme: 'Grund'` löst denselben Haken `on.gefasst` ohne Jagd aus. **Nur `fahndung` beantwortet `on.gefasst`** (Verhör, Strafe).
+- **Fahrzeuge (5, 14, 22).** Wirkung `steig: '<fahrzeug>'` setzt die Gruppe sofort hinein, wo sie steht (ohne Preis und Bedingung), `steig: false` holt sie heraus. `auf: 'luft'` fliegt
+  über alles (landet auf dem nächsten freien Feld), `schwimmt: true` (mit `auf: 'wasser'`, `zeichne: { form: 'keins' }`): Tipp ins Wasser genügt. `weg: true`: hinterher ist es
+  verschwunden. `zeichne` darf eine Liste mit `wenn` sein. `k.s.fzg['<id>'] = { tag, karte, x, y, bis: <Tag>, art: 'pool' }`: bleibt bis zu diesem Tag dort liegen. Neue Formen:
+  `roller`, `waeschewagen`, `tablett`, `schirm`, `keins`. Fahrzeuge schneller als 1,15 verfolgt die Security im Golfwagen.
+- **Ereignis selbst auslösen (18).** Wirkung `loese: '<ereignis>'` oder `{ '<ereignis>': Minuten }`, Ende `loeseAus`. Läuft nur in der eigenen Welt, sofort, mit Ansage und
+  Tagesplan-Bedingungen (`ereignis: …`) wie ein geplantes; seine eigene `wenn` wird nicht gefragt. Wer nur so entstehen soll: `chance: 0`.
+- **Ein Stück Schlaf:** `schlafe: { um: '03:00', heute: true }` springt in derselben Nacht vor (Wecker).
+- **Drei neue Räume** am Personalgang (ausgedacht, `tools/ibiza/rooms_d.py`): `personal.security` (Plätze `personal` mit `wache`, Bank und Tisch `sitz`, `spind`, `bildschirm`),
+  `personal.vernehmung` (`sitz` am Tisch, `personal` mit `verhoer`), `personal.direktion` (`safe`, `personal` mit `direktor`, `theke`).
+
+### Kennungen zwischen den Paketen
+
+| Was | Kennung | Wer baut es |
+|---|---|---|
+| Beute | jedes gestohlene Ding: `tags: ['diebesgut']`, `hehler: <Grundpreis in Sats>` | jedes Paket für sich |
+| Ankauf | Micha kauft alles mit `diebesgut`; Tagespreis `markt` | `markt` |
+| Beschlagnahme | nimmt beim Verhör alles mit `diebesgut` | `fahndung` |
+| Rollenkleidung | Tags `rolle-koch`, `rolle-bademeister`, `rolle-arzt`, `rolle-animateur`, `rolle-inspektor`; Dinge `rollen-koch` … | `rollen` |
+| Fahrzeuge | `fahrt-golfwagen`, `fahrt-tretboot`, `fahrt-roller`, `fahrt-waeschewagen`, `fahrt-schwimmen`; `chaos-schirm`, `chaos-tablett` | `fahrt`, `chaos` |
+| Ereignisse | vorhanden: `weltlauf-stromausfall`, `weltlauf-feueralarm`; neu: `chaos-kueche-zu`, `chaos-bier-leer`, `chaos-aufstand`, `chaos-sturm`; `markt-razzia`; `nachts-party` | `chaos`, `markt`, `nachts` |
+| Coup | Dinge `coup-schichtplan`, `coup-schluessel`, `coup-kassette`, `coup-goldband`; Merker `coup-schritt`, Zähler `coup-gelungen` | `coup` |
+| Gefälschte Bändchen | Ding `markt-goldband` (Wirkung `band: 'gold'`, kann auffliegen) | `markt` |
+| Verstecke, Hindernisse | Punkte mit `jagd: true`, Zustand `versteckt`, Wirkung `hindernis` | `fahndung` (überall), andere an ihren Orten |
+| Haft | Merker `fahndung-haft` (Rüther-Liste), Zustand `fahndung-kaution`, Aktivität `fahndung-sozialstunden` | `fahndung` |
+| Schmuggler | Figuren `nachts-schmuggler`, Ding `nachts-kiste` (Tag `diebesgut`) | `nachts` |
+| Geiselhandtasche | Ding `gegner-handtasche` | `gegner` |
+| Online-Art | `ibiza-gegner` | `gegner` |
+
+### Wer was baut
+
+- **`fahndung` (1, 6, 19).** Security, die einen Gesuchten sieht, rennt los (ab 40 einer, ab 70 drei). Schlechtes Phantombild an der Rezeption aus dem echten Gesicht des Gesuchten,
+  mit Möglichkeiten (abreißen, Schnurrbart dazu, Belohnung). Gegenüberstellung in der Lobby: Viktor, Micha, Christian nebeneinander, ein Rentner zeigt auf den Falschen. Verhör im
+  Vernehmungszimmer: zwei werden getrennt befragt, schweigen oder verpfeifen (Folge hängt an beiden). Danach Kaution, Sozialstunden (Liegen schrubben …) oder Flucht durch die Wäscherei.
+  Verstecke und umkippbare Putzwagen im ganzen Resort. „Rennen!“ in `entdecken/ecken.js` wird vom Würfel zur Jagd. Bewachung, Inhalt und Fotomotiv für die drei neuen Räume. Darf
+  dafür `js/ibiza/entdecken/{ecken,aufhalten,rezeption,motive}.js` und deren Tests ändern (sonst niemand).
+- **`coup` (2).** Über mehrere Urlaubstage: Schichtplan, Schlüssel, Kittel, Fluchtweg besorgen, je auf mindestens zwei Arten. Rollen: Hildegard lenkt ab, Micha schaltet die Kamera ab,
+  Viktor passt nicht in den Speiseaufzug. Beute: Kassette mit goldenen Bändchen aus dem Tresor der Direktion. Ein selbst ausgelöster Stromausfall ist eine Ablenkung. Mit Nachspiel.
+- **`markt` (3).** Micha kauft Diebesgut, Preise wechseln täglich. Morgens zehn Liegen reservieren und ab zehn stundenweise vermieten. Goldene Bändchen in Serie fälschen. Dave führt die
+  Konkurrenz. Die Streife macht Razzien.
+- **`rollen` (4).** Koch, Bademeister, Arzt, Animateur: verkleiden, Leute wollen etwas, Rolle durchhalten, auffliegen. Christian als Hotelinspektor: Suite und Essen frei, bis der echte kommt.
+- **`fahrt` (5, 14).** Golfwagen kurzschließen, Tretboot kapern, im Wäschewagen verschwinden; ein Golfwagen im Pool liegt am nächsten Morgen noch da. Klettern über Balkone, Lüftungsschächte,
+  Roller, Schwimmen: Fast jedes Ziel hat einen offiziellen und einen dämlichen Weg.
+- **`gegner` (7).** Zwei Spieler gegeneinander: ins Zimmer des anderen einbrechen, Diebesgut unterschieben, anonym melden, Hildegards Handtasche entführen und Lösegeld in Dosenbier verlangen.
+- **`nachts` (10).** Nachtschicht, Schlafwandler, Schmuggler am Strand, Party im Personalraum; manches gibt es nur dann, und am nächsten Tag ist man gerädert.
+- **`chaos` (18, 22).** Sicherung ziehen, Alarm drücken, Kettenreaktion (Strom weg, Küche zu, alle an der Poolbar, Bier leer, Engländer-Aufstand). Unwetter: mit dem Sonnenschirm abheben, bei
+  Flut auf dem Tablett durch die Lobby surfen, Strandgut gehört dem Finder.
+
+**Kette, die am Ende spielbar sein muss:** Tat (jedes Paket) → gesehen → Fahndung → Jagd → Flucht über Balkon (`fahrt`), Golfwagen (`fahrt`), Versteck (`fahndung`) oder Verhör (`fahndung`)
+→ Strafe oder Beute an Micha (`markt`). Ein ausgelöster Stromausfall (`chaos`) lenkt beim Coup (`coup`) ab.
 
 ## Feste Kennungen (Schnittstelle zwischen den Paketen)
 

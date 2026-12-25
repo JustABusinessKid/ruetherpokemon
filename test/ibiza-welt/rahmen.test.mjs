@@ -8,9 +8,9 @@ import { sfx } from '../../js/audio.js';
 import { pruefePaket, pruefeNaehte, datei } from './hilfe.mjs';
 
 const lies = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const NAMEN = ['familie', 'gaeste', 'gastro', 'zimmer', 'entdecken', 'strand', 'weltlauf', 'liegen', 'missionen'];
+const NAMEN = ['familie', 'gaeste', 'gastro', 'zimmer', 'entdecken', 'strand', 'weltlauf', 'liegen', 'fahndung', 'coup', 'markt', 'rollen', 'fahrt', 'gegner', 'nachts', 'chaos', 'missionen'];
 
-test('Die neun Pakete und das Grundpaket sind fest verdrahtet: Code, CSS, Übergabe, Grafikordner, Stub-Test', () => {
+test('Die siebzehn Pakete und das Grundpaket sind fest verdrahtet: Code, CSS, Übergabe, Grafikordner, Stub-Test', () => {
   assert.deepEqual(PAKETE.map(p => p.id), ['basis', ...NAMEN.slice(0, -1), 'ankunft', NAMEN.at(-1)]); // ankunft vor missionen (erster Tag, Bedienung) hat weder eigenes CSS noch Grafik noch Übergabe
   const html = lies('index.html'), sw = lies('sw.js'), mk = lies('tools/make_sw.py');
   assert.ok(html.includes('href="css/ibiza/kern.css"') && sw.includes("'css/ibiza/kern.css'") && sw.includes("'js/ibiza/kern.js'") && sw.includes("'js/ibiza/orte.gen.js'"));
