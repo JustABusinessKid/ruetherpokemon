@@ -33,6 +33,8 @@ const LAGEN = [
     pakete: { zimmer: { stoff: { 'zimmer-hemd': { n: 80, s: 60, f: 'rotwein', ft: 0 }, 'zimmer-badehose': { n: 90, o: 'leine' }, 'zimmer-flipflops': { o: 'leine' }, 'zimmer-sakko': { o: 'paket' }, 'zimmer-schuhe': { o: 'beet' }, 'zimmer-shirt-70': { o: 'gast' } } } } } })),
   // Alles auf der Leine noch nass; zum Umziehen ist nichts da, also wird geliehen
   { zeit: '12:00', s: { tasche: { 'zimmer-hemd': 1, 'zimmer-polo': 1 }, leib: { '*': {}, christian: { an: { oben: 'zimmer-hemd' } }, hildegard: { an: { oben: 'zimmer-polo' } } }, pakete: { zimmer: { stoff: { 'zimmer-hemd': { n: 80 }, 'zimmer-badehose': { n: 90, o: 'leine' } } } } } },
+  // Folgen der Kleidung hängen am Träger: jeder Rüther einmal in Kittel, Bademantel und Hut (nur die Quellen, die das angeht)
+  ...['christian', 'hildegard', 'viktor', 'ramona', 'micha'].flatMap(p => [['zimmer-kittel', /kittel|schrank/], ['zimmer-bademantel', /bademantel/], ['zimmer-strohhut', /hut-handel/]].map(([traegt, nur]) => ({ zeit: '12:00', team: [p], raum: 'out', traegt, nur }))), { zeit: '12:00', team: ['micha', 'ramona'], nur: /schrank|spind/ },
   { zeit: '19:45', laerm: true, s: { flags: { 'zimmer-safe-code': '0815' }, alben: { 'zimmer-tiere': {} } } },
 ];
 function kontext(X, rng = () => 0.5, zimmer = !X.fort, f = null) {
@@ -47,6 +49,7 @@ function kontext(X, rng = () => 0.5, zimmer = !X.fort, f = null) {
   if (X.neu) s.flags['zimmer-karte-neu'] = stempel(k, X.neu);
   if (X.kauf) for (const id of Object.keys(P.dinge)) s.flags[`zimmer-kauf-${id.slice(7)}`] = l.tag + 1;
   if (X.an) for (const id of Object.keys(P.dinge)) K.trage(s, id);
+  if (X.traegt) { K.gib(s, X.traegt); K.als(s, X.team[0], () => K.trage(s, X.traegt)); }
   if (X.putz) s.einmal['zimmer-putz'] = l.tag;
   if (X.laerm) s.flags['zimmer-laerm'] = l.tag;
   if (X.termin) Object.assign(s.flags, { 'zimmer-termin-was': X.termin[0], 'zimmer-termin-um': X.termin[1], 'zimmer-termin-tag': l.tag });
@@ -60,7 +63,7 @@ test('Jedes Gespräch des Pakets: jeder Eintrag und jede Option ist erreichbar, 
   const gesehen = new Set(), soll = new Map();
   const tuts = [undefined, ...new Set(P.figuren.flatMap(f => f.tag.map(e => e.tut)).filter(Boolean))];
   for (const q of quellen) q.rede.forEach((e, ei) => { soll.set(e, `${q.basis || q.id} Eintrag ${e.id ?? ei}`); (e.wahl || []).forEach(o => soll.set(o, `${q.basis || q.id} Eintrag ${e.id ?? ei}: ${o.text}`)); });
-  for (const X0 of LAGEN) for (const q of quellen) for (const tut of P.figuren.some(f => f.id === q.id) ? tuts : [undefined]) {
+  for (const X0 of LAGEN) for (const q of quellen.filter(q => !X0.nur || X0.nur.test(q.id))) for (const tut of P.figuren.some(f => f.id === q.id) ? tuts : [undefined]) {
     const X = { ...X0, tut }, wo = q.id;
     for (const rng of [() => 0, () => 0.999]) for (const start of [null, ...q.rede.filter(e => e.nur).map(e => e.id)]) {
       let k = kontext(X, rng), n = K.rede(q, k, start);

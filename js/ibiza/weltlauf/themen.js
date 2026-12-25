@@ -3,7 +3,7 @@
 // Polonaise), hat einen Dresscode über Kleidungs-Tags, einen Stand mit eigener Karte und eine eigene Station zum Mitmachen.
 // Bei Regen zieht der Abend in die Salinas-Halle um. Andere Pakete hängen sich über die Kennungen in THEMEN an (thema: 'weltlauf-weiss' …).
 import { WT } from '../kern.js';
-import { fleckig } from '../zimmer/stoff.js';
+import { hatFleck } from '../zimmer/stoff.js';
 import { BILD, TON, stelleHeute } from './hilfe.js';
 
 const NASS = ['regen', 'flut'];
@@ -108,7 +108,7 @@ const rico = { id: 'weltlauf-rico', name: 'Rico', zeigName: true, tags: ['person
     { wenn: { flag: 'weltlauf-g-limbo' }, einmal: 'tag', sagt: 'Der Limbo-König von gestern! Der Rücken wieder gerade?', wirkung: { laune: 3, ruf: { personal: 1 } } },
     { wenn: { tut: 'streikt' }, sagt: 'Mehr Lohn, weniger Ententanz! Heute animiert sich die Anlage selbst.', wahl: [{ text: 'Solidarität!', sagt: 'Danke. Sag es den anderen am Theater. Die mit den Schildern.' }, { text: 'Und der Themenabend?', sagt: 'Der findet statt. Abends streike ich nicht. Abends ist Trinkgeld.' }] },
     { wenn: { hat: 'weltlauf-leihhemd', nicht: { thema: 'weltlauf-weiss' } }, sagt: 'Ah, das Leihhemd. Bringst du es zurück?', wahl: [
-      { text: 'Zurückgeben', wenn: [{ ohne: 'weltlauf-fleck' }, k => !fleckig(k.s, 'weltlauf-leihhemd')], zeige: 'immer', sperre: 'Mit dem Fleck nimmt er es nicht zurück.', kostet: { 'weltlauf-leihhemd': 1 }, sagt: 'Sauber. Hier ist das Pfand.', wirkung: { sats: 300, ruf: { personal: 1 } } },
+      { text: 'Zurückgeben', wenn: [{ ohne: 'weltlauf-fleck' }, k => !hatFleck(k.s, 'weltlauf-leihhemd')], zeige: 'immer', sperre: 'Mit dem Fleck nimmt er es nicht zurück.', kostet: { 'weltlauf-leihhemd': 1 }, sagt: 'Sauber. Hier ist das Pfand.', wirkung: { sats: 300, ruf: { personal: 1 } } },
       { text: 'Ich behalte es', sagt: 'Dann behalte ich das Pfand. Wir sehen uns nächsten Montag.' }] },
     ...THEMEN.map(ricoAbend),
     { sagt: k => { const t = heuteThema(k); return t ? `Heute Abend ab halb sieben: ${t.name}. ${t.tipp}` : 'Heute Abend ist frei. Das gab es noch nie.'; }, wahl: [

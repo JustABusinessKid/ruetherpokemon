@@ -2,8 +2,8 @@
 // Bett (schlafen beendet den Tag), Schrank, Minibar, Safe mit Zahlencode, Balkon, Bad, Fernseher, Türschild, Zimmerservice. Das Zimmer
 // verändert sich: Ordnung, Minibar, frische Handtücher und das Handtuch-Tier hängen daran, ob die Putzkolonne durch war und was auf dem
 // Kopfkissen lag. Auf den Fluren: fremde Türen bleiben zu, hinter manchen hört man etwas (Sammlung Flurfunk).
-import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname } from '../kern.js';
-import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, umgezogenSind, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
+import { WT, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname, ziele, leibVon } from '../kern.js';
+import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, umgezogenSind, nurEiner, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
 import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
 import { DUSCH_REDE, terminTakt } from './spa.js';
@@ -143,6 +143,14 @@ const bettText = k => {
 // ---------- Schrank ----------
 const schrankText = k => { const f = P(k).schrank, n = Object.entries(f); return n.length ? `Im Schrank: ${n.map(([id, x]) => `${ding(id)?.name || id}${x > 1 ? ` ×${x}` : ''}`).join(', ')}.` : 'Der Schrank. Sechs Bügel, fünf davon festgeschraubt. Leer.'; };
 const anziehen = (tags, weg, leer, nur) => k => { const an = garnitur(k, tags, weg, nur); ordnung(k, -2); if (an.length && weg.length) wirke({ dauert: 5 }, k); k.zt = an.length ? `Angezogen: ${an.join(', ')}.` : leer; };
+const GARNITUREN = [
+  { text: 'Für den Abend anziehen', wirkung: anziehen(['schick', 'lange-hose'], ['oben', 'beine', 'fuss'], 'Nichts Schickes im Haus. Der Laden in der Lobby hilft.'), sagt: k => k.zt },
+  { text: 'Ganz in Weiß', wenn: k => kleider(k).some(id => ding(id).tags?.includes('weiss')), wirkung: anziehen(['weiss'], ['oben', 'beine'], 'Nichts Weißes da.'), sagt: k => k.zt },
+  { text: 'Badesachen anziehen', wirkung: anziehen(['badesachen'], ['oben', 'beine', 'fuss'], 'Keine Badesachen. Alles ausgezogen, Handtuch um die Hüfte.', ['oben', 'beine', 'fuss']), sagt: k => k.zt },
+  { text: 'Für die Sonne: Hut und Brille', wirkung: anziehen(['sonnenschutz', 'sonnenbrille'], [], 'Weder Hut noch Brille. Die Sonne freut sich.'), sagt: k => k.zt },
+  { text: 'Alles ausziehen und aufhängen', wenn: k => ziele(k).some(p => Object.keys(leibVon(k.s, p).an).some(pl => pl !== 'hand')), dauert: 3, wirkung: k => { wirke({ lege: ['kopf', 'augen', 'oben', 'beine', 'fuss'] }, k); merkeAn(k); }, sagt: 'Alles hängt. Du stehst da wie am ersten Tag.' },
+];
+const EINER = nurEiner(GARNITUREN, 'steht vor dem Spiegel. Und jetzt?');
 // ---------- Safe ----------
 const CODES = ['1234', '2019', '0070', '4711', '0815', '3102'];
 const tanzt = (k, c) => (aktivVon(k.s).some(z => z === 'betrunken' || z === 'voll') ? [...c].sort((a, b) => rnd(k.l.tag, hashStr(c), a.charCodeAt(0) * 7 + b.charCodeAt(0)) - 0.5).join('') : c);
@@ -270,15 +278,10 @@ export const punkte = [
     { text: 'Bett machen und aufräumen', wenn: k => ordnungVon(k) < 75, tun: { aktivitaet: 'zimmer-aufraeumen' } },
     { text: 'Noch nicht' }] }] }),
   raum('schrank', { at: [4, 20], name: 'Schrank', zeichen: 'hand', klein: true, ohneMerk: true, rede: [
-    { sagt: schrankText, wahl: [
-      { text: 'Für den Abend anziehen', wirkung: anziehen(['schick', 'lange-hose'], ['oben', 'beine', 'fuss'], 'Nichts Schickes im Haus. Der Laden in der Lobby hilft.'), sagt: k => k.zt },
-      { text: 'Ganz in Weiß', wenn: k => kleider(k).some(id => ding(id).tags?.includes('weiss')), wirkung: anziehen(['weiss'], ['oben', 'beine'], 'Nichts Weißes da.'), sagt: k => k.zt },
-      { text: 'Badesachen anziehen', wirkung: anziehen(['badesachen'], ['oben', 'beine', 'fuss'], 'Keine Badesachen. Alles ausgezogen, Handtuch um die Hüfte.', ['oben', 'beine', 'fuss']), sagt: k => k.zt },
-      { text: 'Für die Sonne: Hut und Brille', wirkung: anziehen(['sonnenschutz', 'sonnenbrille'], [], 'Weder Hut noch Brille. Die Sonne freut sich.'), sagt: k => k.zt },
-      { text: 'Alles ausziehen und aufhängen', wenn: k => Object.keys(k.s.an).some(p => p !== 'hand'), dauert: 3, wirkung: k => { wirke({ lege: ['kopf', 'augen', 'oben', 'beine', 'fuss'] }, k); merkeAn(k); }, sagt: 'Alles hängt. Du stehst da wie am ersten Tag.' },
+    { sagt: schrankText, wahl: [...GARNITUREN, EINER[0],
       { text: 'Etwas einlagern', weiter: 'rein' },
       { text: 'Alles aus dem Schrank nehmen', wenn: k => Object.keys(P(k).schrank).length > 0, wirkung: k => { for (const id of Object.keys(P(k).schrank)) hole(k, 'schrank', id); ordnung(k, -2); }, sagt: 'Der Schrank ist leer. Die Tasche nicht mehr.' },
-      { text: 'Zumachen' }] },
+      { text: 'Zumachen' }] }, ...EINER.slice(1),
     { id: 'rein', nur: true, sagt: 'Was soll in den Schrank? Was dort liegt, kann unterwegs nicht verloren gehen. Die Putzkolonne sieht es allerdings.', wahl: [
       ...LAGERBAR.map(id => ({ text: k => `${ding(id)?.name || id} in den Schrank`, wenn: k => hat(k.s, id) > 0, wirkung: k => { lagere(k, 'schrank', id, hat(k.s, id)); merkeAn(k); }, weiter: 'rein' })), { text: 'Fertig' }] }] }),
   raum('minibar', { platz: 'minibar', name: 'Minibar', zeichen: 'glas', klein: true, tun: { karte: 'zimmer-minibar' } }),

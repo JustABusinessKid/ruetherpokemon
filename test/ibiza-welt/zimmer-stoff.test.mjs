@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { auswege } from '../../js/ibiza/wege.js';
-import { PFLEGE, minute, tag, serviert, wort, fleckAuswege, stoffe, benutzt, maleStoff } from '../../js/ibiza/zimmer/stoff.js';
+import { PFLEGE, minute, tag, serviert, wort, fleckAuswege, stoffe, benutzt, maleStoff, angezogen, wortZu, sauberFrei, istWeg } from '../../js/ibiza/zimmer/stoff.js';
 import leine from '../../js/ibiza/bild/leine.js';
 import { fenster, waesche } from '../../js/ibiza/bild/fassaden.js';
 
@@ -49,6 +49,17 @@ test('Fleck: der Würfel hängt an Pegel und Gedränge, höchstens einer am Tag;
   serviert(k, { K: K1, p: wein }); assert.equal(k.x(H).f, 'rotwein'); serviert(k, { K: K1, p: wein }); serviert(k, { K: K1, p: wein }); assert.equal(Object.keys(stoffe(k.s)).length, 2, 'je Rüther einer am Tag');
   k.rng = () => 0.99; k.tut(/Fleck ausspülen/); assert.ok(!k.x(H).f && k.x(H).o === 'leine' && k.x(H).n === 100, 'frisch geht immer');
   const b = lage(); b.s.pakete.zimmer.stoff = { [H]: { f: 'tomate', ft: b.l.ms } }; assert.ok(K.serviere('zimmer-service', 'zimmer-zs-buegeln', b).ok); assert.ok(b.x(H).fest); b.rng = () => 0; b.tut(/Fleck ausspülen/); assert.ok(b.x(H).f, 'eingebügelt');
+});
+
+test('Zwei gleiche Hemden: jedes hat seinen eigenen Fleck, der bleibt beim Träger, und aufgehängt wird das richtige', () => {
+  const zwei = () => { const k = lage({ tasche: { [H]: 2 } }); K.als(k.s, 'hildegard', () => K.trage(k.s, H)); return k; }, von = (k, wer) => K.als(k.s, wer, () => angezogen(k.s, wer)[0]);
+  const k = zwei(); K.leibVon(k.s, 'hildegard').werte.nass = 100; k.weiter(1); K.leibVon(k.s, 'hildegard').werte.nass = 0;
+  assert.equal(von(k, 'christian'), 'Leinenhemd'); assert.match(von(k, 'hildegard'), /tropfnass/); assert.equal(wortZu(k.s, H), 'Hildegard: tropfnass');
+  K.als(k.s, 'hildegard', () => K.lege(k.s, 'oben')); assert.equal(sauberFrei(k.s, H), 0); assert.equal(von(k, 'christian'), 'Leinenhemd', 'der Zustand springt nicht über'); K.als(k.s, 'hildegard', () => K.trage(k.s, H));
+  k.tut(/Nasses auf die Leine/); assert.ok(an(k, 'christian') === H && !an(k, 'hildegard') && k.s.tasche[H] === 1 && istWeg(k.s, H) === 1);
+  K.leibVon(k.s, 'christian').werte.nass = 100; k.weiter(1); assert.equal(Object.keys(stoffe(k.s)).length, 2, 'das zweite hat einen eigenen Eintrag'); assert.deepEqual(stoffe(K.cleanStand(structuredClone(k.s))), stoffe(k.s));
+  k.tut(/Nasses auf die Leine/); K.leibVon(k.s, 'christian').werte.nass = 0; k.weiter(300); k.tut(/Trockenes abnehmen: 2/); assert.ok(k.s.tasche[H] === 2 && !istWeg(k.s, H));
+  const u = lage({ tasche: { [H]: 2 } }); u.s.pakete.zimmer.stoff = { [H]: { f: 'bier', ft: 0, w: 'christian' } }; u.tut(/Umziehen: Leinenhemd/); assert.equal(von(u, 'christian'), 'Leinenhemd'); assert.equal(sauberFrei(u.s, H), 0);
 });
 
 test('Tür mit Kleiderordnung: der Fleck sperrt den Tisch, jeder Ausweg führt mit einem Tipp hinein', () => {

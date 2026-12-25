@@ -9,12 +9,13 @@ import * as Leute from './leute.js';
 import { malSpur } from '../quest/spur.js';
 import { lichtFuer, createLicht } from './licht.js';
 import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
-import { maleStoff, wort as stoffWort, pflege, pflegeZeile } from './zimmer/stoff.js';
+import { maleStoff, wortZu, pflege, pflegeZeile } from './zimmer/stoff.js';
 import { unterSchirm } from './bild/schirme.js';
 import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
-import { hinweis, zeichenVon, nebenbei, sortiert, rang, zustandBlatt, heile } from './zustand.js';
+import { hinweis, zeichenVon, nebenbei, sortiert, rang, heile } from './zustand.js';
+import * as Kleider from './kleider.js';
 import * as Wege from './wege.js';
 import { schattenVon, sonnig, maleHaut, hautFarbe } from './strand/haut.js';
 import { RUETHER_BY_ID } from '../data.js';
@@ -430,15 +431,16 @@ export function createWelt(env0) {
       for (const [i, N] of liste.entries()) {
         const merk = `nah:${fig.def.id}:${i}`;
         if (d > (N.r ?? 3) || (N.einmal !== 'besuch' && (N.einmal === 'immer' ? s.einmal[merk] != null : s.einmal[merk] === L.tag))) continue;
-        const k = kx({ f: fig.def, bei: p.e?.ort || null, tut: p.e?.tut || null });
-        if (!K.gilt(N.wenn, k)) continue;
+        const k = kx({ f: fig.def, bei: p.e?.ort || null, tut: p.e?.tut || null }), wen = Kleider.gemeint(N.wenn, k), einer = wen.length < k.team.length && v.st.units.find(q => q.id === wen[0]); // einer: Es geht nicht alle an (Hut, Kittel, Sonnenbrand)
+        if (!wen.length) continue;
+        if (einer) k.fuer = wen;
         nahDa.add(fig.id);
         if (N.einmal !== 'besuch') s.einmal[merk] = N.einmal === 'immer' ? 1e9 : L.tag;
-        blase(fig, text(N.sagt, k)); fig.schaut = { x: u.x, bis: echt + 3000 };
+        blase(fig, Kleider.anrede(fig.def, einer && einer !== u && K.rufname(einer.id), K.als(s, wen[0], () => text(N.sagt, k)))); fig.schaut = { x: (einer || u).x, bis: echt + 3000 };
         // kommt: sie kommt zur Gruppe (Katze, die bettelt) · flieht: sie läuft ein Stück weg (Gecko, Möwe); danach zurück in ihren Plan
         if (N.kommt && !fig.lokal) { F.hole(W, fig, L, u.x - 1.2, u.y + 0.4, u); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
         else if (N.flieht && !fig.lokal) { const l = d || 1, w = N.flieht === true ? 5 : +N.flieht; F.hole(W, fig, L, p.x + (p.x - u.x) / l * w, p.y + (p.y - u.y) / l * w); geholt.push({ fig, bis: echt + (N.bleibt ?? 8) * 1000 }); }
-        K.wirke(N.wirkung, k); fertig(k, { nurMeld: true });
+        K.als(s, wen[0], () => K.wirke(N.wirkung, k)); fertig(k, { nurMeld: true });
         break;
       }
     }
@@ -814,19 +816,14 @@ export function createWelt(env0) {
   const zeigWeg = ort => { S().flags['ziel-ort'] = ort; wegweiser = null; zeige(null); ui?.hud(hud()); sag(`Den Punkten nach: ${Wege.nameVon(ort, S())}.`); };
   const wegWeg = () => { delete S().flags['ziel-ort']; wegweiser = null; ui?.hud(hud()); };
   const mehr = () => zeige({ art: 'mehr' });
-  const zustaende = () => zeige({ art: 'zustaende', liste: zustandBlatt(S()) });
+  const zustaende = (wer = null) => zeige(Kleider.befinden(kx(), wer)); // je Person, Gemeinsames einmal
   function trinkgeld(n = 100) { if (blatt?.art !== 'karte') return; const k = kx(); if (K.trinkgeld(blatt.id, n, k)) { heile(k, 'trinkgeld'); fertig(k); oeffneKarte(blatt.id, 'Danke! Das merkt man sich hier.'); sichern(); } else sag('Dafür reichen die Sats nicht.'); }
-  const tasche = () => { const s = S(); zeige({ art: 'tasche', band: s.band, pflege: pflegeZeile(s), dinge: Object.entries(s.tasche).map(([id, n]) => { const D = K.REG.dinge.get(id); return { id, n, name: D.name, text: D.text || '', bild: D.bild || null, zeichen: D.zeichen || null, platz: D.platz || null, an: s.an[D.platz] === id, stoff: stoffWort(s, id), nutzbar: !!D.benutzen }; }) }); };
-  function benutze(id) {
+  const tasche = (offen = null) => { const s = S(), k = kx(); zeige({ art: 'tasche', offen, band: s.band, pflege: pflegeZeile(s), dinge: Object.entries(s.tasche).map(([id, n]) => { const D = K.REG.dinge.get(id); return { id, n, name: D.name, text: D.text || '', bild: D.bild || null, zeichen: D.zeichen || null, platz: D.platz || null, an: s.an[D.platz] === id, stoff: wortZu(s, id), nutzbar: !!D.benutzen, ...Kleider.anWem(k, id, offen) }; }) }); };
+  function benutze(id, wer = null) { // wer: ein Rüther, 'alle' oder nichts (der Gesteuerte)
     const D = K.REG.dinge.get(id), s = S(), k = kx({ f: { id: `ding:${id}` } });
     if (!D || !K.hat(s, id)) return;
-    if (D.platz) { if (s.an[D.platz] === id) K.lege(s, D.platz); else K.trage(s, id); }
-    else if (D.benutzen) {
-      if (!K.gilt(D.benutzen.wenn, k)) return sag(D.benutzen.sperre || 'Jetzt nicht.');
-      if (!D.benutzen.bleibt) K.nimm(s, id, 1);
-      K.wirke(D.benutzen.wirkung, k); sag(D.benutzen.sagt || '');
-    } else return sag(D.text || '');
-    fertig(k); if (blatt?.art === 'tasche') tasche(); sichern();
+    sag(Kleider.nutze(k, id, wer));
+    fertig(k); if (blatt?.art === 'tasche') tasche(K.hat(s, id) ? blatt.offen : null); else if (blatt?.art === 'zustaende') zustaende(blatt.wer); sichern();
   }
   const buch = () => { const s = S(); zeige({ art: 'buch', tag: L.tag, heute: s.buch.filter(e => e.tag === L.tag), gestern: s.buch.filter(e => e.tag === L.tag - 1), werte: [...K.REG.groessen].map(([id, Gr]) => ({ id, name: Gr.name, v: Math.round(s.werte[id]) })), zust: hud().zust, ruf: Object.entries(s.ruf) }); };
   function album(sid = null) {
@@ -1327,7 +1324,7 @@ export function createWelt(env0) {
     const l = sortiert(s), n = Wege.naechster(kx()), z = s.flags['ziel-ort'], neu = hudNeu; hudNeu = [];
     const los = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
     const leute = (v?.st.units.length > 1 ? v.st.units : []).map(u => { const T = stand(u), vorn = ich.ids.includes(u.i); // je Gesicht: gesteuert? wartet etwas auf ihn? wie weit ist er?
-      return { i: u.i, id: u.id, name: nameVon(u), an: vorn, ruf: !vorn && (!!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round(aktStand(T.akt) * 10) * 10 : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
+      return { i: u.i, id: u.id, name: nameVon(u), an: vorn, not: Kleider.drang(s, u.id, karteId === 'out'), ruf: !vorn && (!!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round(aktStand(T.akt) * 10) * 10 : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
       zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '' };
   }
