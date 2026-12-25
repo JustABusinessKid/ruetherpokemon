@@ -5,7 +5,7 @@
 //   ungesehen sein), tempo: 1, grund: 'Zechprellerei', entkommen: Wirkung, gefasst: Wirkung }, oder folge: { jagd: {…} } an einer Wache.
 // Ende: entkommen (Haken on.entkommen(k, { grund })) oder gefasst (on.gefasst(k, { wen: [Rüther], grund, fig })); k.fuer sind dabei die, die es trifft.
 // Man entkommt, wenn sek Sekunden lang keiner einen sieht: hinter Wänden, im Gedränge (ab 5 Leuten ringsum, Verfolger weiter als 3,5 Felder), im
-// Zustand versteckt (endet, sobald man läuft; wer beim Verstecken gesehen wird, ist es nicht). Im Wasser und in der Luft kommt keiner heran.
+// Zustand versteckt (endet, sobald man läuft; wer beim Verstecken gesehen wird, ist es nicht; dazu ein Zustand mit verraet: Felder = wackliges Versteck). Im Wasser und in der Luft kommt keiner heran.
 import * as K from './kern.js';
 import * as F from './figuren.js';
 import { findPath } from '../quest/path.js';
@@ -47,10 +47,14 @@ export function createVerfolgung(w) {
     w.effekt({ art: 'bebt', gruppe: true, ms: 250 });
     return true;
   }
+  const kommt = () => J.leute.length > 0 && !J.leute.some(h => h.da); // alle noch unterwegs: Verstärkung, oder sie kommen erst durch die Tür
+  // Zustand mit verraet: 2.2 (neben versteckt): Wer so nah sucht, findet einen trotzdem
+  const verraet = u => Math.max(0, ...K.aktivVon(w.stand(), u.id).map(z => K.REG.zustaende.get(z)?.verraet || 0));
+  const enttarne = k => { for (const z of K.aktivVon(k.s, k.fuer[0])) if (z === 'versteckt' || K.REG.zustaende.get(z)?.verraet) K.beende(k, z); K.aktive(k.s, k); };
   // Wer sich versteckt hat und losläuft, ist nicht mehr versteckt
   function decke(us) {
     const s = w.stand(); if (!s.zust.versteckt) return;
-    for (const u of us) if (u.path?.length && K.aktivVon(s, u.id).includes('versteckt')) { const k = w.kx({ fuer: [u.id] }); K.beende(k, 'versteckt'); K.aktive(s, k); w.fertig(k); }
+    for (const u of us) if (u.path?.length && K.aktivVon(s, u.id).includes('versteckt')) { const k = w.kx({ fuer: [u.id] }); enttarne(k); w.fertig(k); }
   }
   function takt(dt) {
     decke(w.alle());
@@ -63,11 +67,11 @@ export function createVerfolgung(w) {
     const versteckt = u => K.aktivVon(s, u.id).includes('versteckt');
     let sicht = false, best = 1e9, faengt = null;
     for (const [i, h] of J.leute.entries()) {
-      if (J.t < h.ab) continue;
+      if (J.t < h.ab) { if (h.da) { sicht = true; best = Math.min(best, h.d); } continue; } // er steht schon da und ruft, gleich läuft er los
       if (!h.da) { h.da = true; if (h.tuer) { h.x = h.tuer.x; h.y = h.tuer.y; h.tuer = null; } w.blase(h.fig, h.folgt ? 'Da sind sie!' : 'Hier bin ich! Wo?'); }
       const u = us.reduce((a, b) => (weit(b, h) < weit(a, h) ? b : a)), d = h.d = weit(u, h);
       let sieht = d <= SICHT && F.sieht(G, h.x, h.y, u.x, u.y);
-      if (sieht && versteckt(u)) { if (h.sah && d < 5) { const k = w.kx({ fuer: [u.id] }); K.beende(k, 'versteckt'); K.aktive(s, k); w.fertig(k); w.blase(h.fig, 'Ich sehe deine Füße!'); } else sieht = false; }
+      if (sieht && versteckt(u)) { const nah = d < verraet(u); if ((h.sah && d < 5) || nah) { const k = w.kx({ fuer: [u.id] }); enttarne(k); w.fertig(k); w.blase(h.fig, nah ? 'Da wackelt doch was!' : 'Ich sehe deine Füße!'); } else sieht = false; }
       if (sieht && J.menge >= GEDRAENGE && d > 3.5) sieht = false;
       h.sah = sieht;
       if (sieht) { sicht = true; h.letzte = { x: u.x, y: u.y }; h.sucht = 0; }
@@ -89,8 +93,8 @@ export function createVerfolgung(w) {
       zeige(h, dx, dy);
       if (sieht && weit(u, h) < FANG && modus !== 'wasser' && modus !== 'luft') faengt ||= h;
     }
-    J.sicht = sicht; J.d = best;
-    if (sicht) J.gesehen = J.t;
+    J.sicht = sicht; if (best < 1e9) J.d = best;
+    if (sicht) J.gesehen = J.t; else if (kommt()) J.gesehen = Math.max(J.gesehen, J.t); // die Frist läuft erst, wenn der Erste da ist und sucht
     if (faengt) { J.fang += dt; if (J.fang >= 250) return gefasst(faengt, us); } else J.fang = 0;
     if (modus === 'wasser' && J.leute.some(h => h.da) && !J.ufer) { J.ufer = J.t; const h = J.leute.find(h => h.da); w.blase(h.fig, 'Raus da! … Ich warte.'); }
     if (modus !== 'wasser') J.ufer = 0;
@@ -116,15 +120,15 @@ export function createVerfolgung(w) {
     jagt: ids => !!J && J.ids.some(i => ids.includes(i)), dabei: fig => !!J && J.leute.some(h => h.fig === fig),
     // Etwas liegt jetzt im Weg: { at | ort, r: 1.3, sek: 12 (so lange liegt es), halt: 2.5 (so lange braucht jeder Verfolger), ruft: 'Au!', form, farbe }
     hindernis(q, st) { hindernisse.push({ x: st.x, y: st.y, karte: st.karte, r: q.r ?? 1.3, ms: (q.sek ?? 12) * 1000, halt: (q.halt ?? 2.5) * 1000, ruft: q.ruft || 'Au!', form: q.form || 'eimer', farbe: q.farbe || '#9AA0A6', war: new Set() }); },
-    // Die Gruppe ist durch eine Tür: Wer nah dran war, kommt nach
+    // Die Gruppe ist durch eine Tür: Wer sie dabei gesehen hat oder direkt dahinter war, kommt nach. Wer gerade woanders suchte, nicht
     karte(id) {
       hindernisse = []; if (!J) return;
       const u = w.unit(J.ids[0]); for (const h of J.leute) h.fig.lokal = h.fig.q = h.fig.c = null;
-      J.leute = J.leute.filter(h => h.da && h.d <= 14); J.karte = id; J.fang = 0; J.ids = [...w.ids()];
+      J.leute = J.leute.filter(h => h.da && h.d <= (h.sah ? 14 : 4)); J.karte = id; J.fang = 0; J.ids = [...w.ids()];
       for (const h of J.leute) { h.da = false; h.folgt = true; h.ab = J.t + 1100 + h.d / TEMPO * 1000; h.tuer = u && { x: u.x, y: u.y }; h.letzte = { x: u?.x, y: u?.y }; h.weg = null; h.pech = 0; }
       J.gesehen = Math.max(J.t, ...J.leute.map(h => h.ab)) - (J.leute.length ? 0 : (J.x.sek ?? 8) * 500);
     },
     zeichen: () => (J ? J.leute.filter(h => h.da).map(h => ({ x: h.x, y: h.y, name: h.sah ? 'ausruf' : 'frage' })) : []),
-    hud: () => (J ? { n: J.leute.length, m: Math.max(1, Math.round(J.d * (J.karte === 'out' ? 2.5 : 1.2))), sicht: J.sicht, rest: Math.max(0, Math.ceil((J.x.sek ?? 8) - (J.t - J.gesehen) / 1000)) } : null),
+    hud: () => (J ? { n: J.leute.length, m: Math.max(1, Math.round(J.d * (J.karte === 'out' ? 2.5 : 1.2))), sicht: J.sicht, kommt: kommt(), rest: Math.max(0, Math.min(J.x.sek ?? 8, Math.ceil((J.x.sek ?? 8) - (J.t - J.gesehen) / 1000))) } : null),
   };
 }

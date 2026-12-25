@@ -124,7 +124,9 @@ const WO = { 'familie-familienrat': 'lobby-palace.sitzgruppe', 'gaeste-fruehspor
 const DRINNEN = { 'gaeste-tanzkurs': 'lobby-palace.salinas', 'strand-minidisco': 'kids', 'strand-einlass': 'lobby-palace.salinas', 'strand-show': 'lobby-palace.salinas' };
 const BEI_REGEN = { 'weltlauf-hochzeit': 'lobby-palace.buehne' }; // zieht erst um, wenn es wirklich regnet
 const ERSATZ = { 'gaeste-wassergymnastik': 'gaeste-trockengym' }; // was bei Regen an seiner Stelle läuft
-export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || ((l.wetter?.regen || l.wetter?.flut) && BEI_REGEN[id]) || WO[show] || (id.startsWith('strand-thema-') ? 'kongress' : null); };
+// >>> ibiza:fahndung  Warum: Ein Paket mit eigenem Programmpunkt nennt den Ort am Ereignis (ort), die Liste oben muss es dafür nicht kennen
+export const ortVon = (id, l) => { const nass = l.wetter?.schoen === false, show = id.startsWith('strand-show-') ? 'strand-show' : id; return (nass && DRINNEN[show]) || ((l.wetter?.regen || l.wetter?.flut) && BEI_REGEN[id]) || WO[show] || REG.ereignisse.get(id)?.ort || (id.startsWith('strand-thema-') ? 'kongress' : null); };
+// <<<
 
 // ---------- Was sich ausschließt ----------
 // Ein Ereignis sperrt andere: sperrt: { grund: 'Poolsperrung', orte: ['pool-palace'], ereignisse: ['strand-minidisco', 'gaeste-' (Anfang einer Kennung)],
