@@ -54,10 +54,10 @@ test('Eine Creme: alte Spielstände, allein bleibt eine Stelle frei, Wasser wäs
   T.welt.stelle({ gib: { 'zimmer-sonnencreme': 1, 'zimmer-aftersun': 1 } }); T.welt.benutze('zimmer-sonnencreme'); assert.ok(T.e.gesagt.some(t => /Irgendwo fehlt/.test(t)), T.e.gesagt.join('|')); minuten(T, 1);
   K.wirke({ sonne: 40 }, k()); minuten(T, 2); assert.ok(wert(T, 'sonne') < 30 && hat(T, 'strand-fleck'), `geschützt, bis auf eine Stelle: ${wert(T, 'sonne')} ${JSON.stringify(T.S().pakete.strand)}`);
   T.e.gesagt.length = 0; K.wirke({ nass: 100 }, k()); minuten(T, 2); assert.ok(!hat(T, 'strand-eingecremt') && T.e.gesagt.some(t => /abgewaschen/.test(t)), T.e.gesagt.join('|'));
-  cremen(k()); minuten(T, 5); assert.ok(hat(T, 'strand-eingecremt'), 'nass nachgecremt hält');
+  K.wirke(cremen, k()); minuten(T, 5); assert.ok(hat(T, 'strand-eingecremt'), 'nass nachgecremt hält');
   T.S().pakete.strand.haut.christian.b = T.welt.lage.tag; T.welt.benutze('zimmer-aftersun'); minuten(T, 1);
   assert.ok(!hat(T, 'strand-fleck') && T.S().pakete.strand.haut.christian.b == null);
-  const Z = welt({ team: ['christian', 'viktor'] }, SAND, 2); cremen(Z.welt.kontext()); minuten(Z, 1); K.wirke({ sonne: 60 }, Z.welt.kontext()); minuten(Z, 1); assert.ok(!hat(Z, 'strand-fleck') && !hat(Z, 'strand-fleck', 'viktor'), 'zu zweit fehlt nichts');
+  const Z = welt({ team: ['christian', 'viktor'] }, SAND, 2); K.wirke(cremen, Z.welt.kontext()); minuten(Z, 1); K.wirke({ sonne: 60 }, Z.welt.kontext()); minuten(Z, 1); assert.ok(!hat(Z, 'strand-fleck') && !hat(Z, 'strand-fleck', 'viktor'), 'zu zweit fehlt nichts');
 });
 
 test('Hildegard cremt einmal am Tag ungefragt nach, wenn einem neben ihr die Creme ausgeht', () => {

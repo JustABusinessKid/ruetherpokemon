@@ -1126,7 +1126,7 @@ export function createWelt(env0) {
     if (z.bild) { const im = v.img(`art/${z.bild}.png`); if (im) g.drawImage(im, Math.round(x - 20), Math.round(y - 22), 40, 40); return; }
     if (z.form === 'strohhut') { R(INK, -19, -19, 38, 6); R(c, -18, -18, 36, 4); R(INK, -11, -28, 22, 10); R(c, -10, -27, 20, 9); R('#B03B2B', -10, -21, 20, 2); }
     else if (z.form === 'kappe') { R(INK, -13, -24, 26, 9); R(c, -12, -23, 24, 7); R(INK, 3, -18, 17, 5); R(c, 4, -17, 15, 3); }
-    else if (z.form === 'brille') { g.globalAlpha = 0.78; R(INK, -11, -9, 9, 6); R(INK, 2, -9, 9, 6); g.globalAlpha = 1; R(INK, -2, -8, 4, 2); R(c, -10, -8, 3, 1); R(c, 3, -8, 3, 1); }
+    else if (z.form === 'brille') { g.globalAlpha = 0.78; R(INK, -11, -3, 9, 6); R(INK, 2, -3, 9, 6); g.globalAlpha = 1; R(INK, -2, -2, 4, 2); R(c, -10, -2, 3, 1); R(c, 3, -2, 3, 1); }
     else if (z.form === 'hose') { R(INK, -9, 12, 8, 10); R(INK, 1, 12, 8, 10); R(c, -8, 12, 6, 9); R(c, 2, 12, 6, 9); }
     else if (z.form === 'hemd') { R(INK, -15, 9, 30, 6); R(c, -14, 10, 28, 4); R('#FFFFFF', -2, 10, 4, 4); }
     else if (z.form === 'schuhe') { R(INK, -10, 20, 9, 5); R(INK, 1, 20, 9, 5); R(c, -9, 21, 7, 3); R(c, 2, 21, 7, 3); }
