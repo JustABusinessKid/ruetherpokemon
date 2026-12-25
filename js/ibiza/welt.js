@@ -105,6 +105,7 @@ export function createWelt(env0) {
   const nameVon = u => RUETHER_BY_ID[u.id]?.name?.replace(' Rüther', '') || u.id;
   const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
   const namen = T => und(T.ids.map(i => v.st.units[i]).filter(Boolean).map(nameVon));
+  const mitName = (T, t) => (t.startsWith(`${namen(T)} `) ? t : `${namen(T)}: ${t}`); // nicht „Viktor: Viktor diskutiert“
   const vonUns = p => trupps.some(T => T !== ich && T.pose?.pl.some(q => Math.hypot(q.x - (p.x ?? p[0]), q.y - (p.y ?? p[1])) < 0.6)); // da sitzt oder liegt schon einer von uns
   const tutWas = T => (T.leben && !T.akt ? '' /* Eigenleben: er kommt mit, wenn man ihn braucht */ : T.akt ? K.REG.aktivitaeten.get(T.akt.id).name : T.warte ? 'wartet auf die Bestellung' : T.reise ? `unterwegs: ${T.reise.name}` : T.ziel || T.ids.some(i => v.st.units[i]?.path?.length) ? 'unterwegs' : T.pose ? 'ruht sich aus' : T.blatt ? 'im Gespräch' : T.tuer ? 'wartet auf euch' : '');
   function einTrupp() { ich.ids = (v?.st.units || []).map(u => u.i); ich.tuer = null; trupps = [ich]; }
@@ -172,7 +173,7 @@ export function createWelt(env0) {
     const l = andere(), voll = l.filter(tutWas);
     if (!l.length) return true;
     if (!voll.length) { const n = und(l.flatMap(T => T.ids).map(i => nameVon(v.st.units[i]))), viele = l.flatMap(T => T.ids).length > 1; vereine({ her: true }); sag(`${n} ${viele ? 'kommen' : 'kommt'} mit.${mitgebracht && ` ${mitgebracht}.`}`, mitgebracht ? 4600 : 1800); return true; }
-    oeffneRede({ id: 'trupp', name: 'Alle zusammen?', ohneMerk: true, rede: [{ sagt: `Das geht nur gemeinsam. ${voll.map(T => `${namen(T)}: ${tutWas(T)}`).join('. ')}.`, wahl: [
+    oeffneRede({ id: 'trupp', name: 'Alle zusammen?', ohneMerk: true, rede: [{ sagt: `Das geht nur gemeinsam. ${voll.map(T => mitName(T, tutWas(T))).join('. ')}.`, wahl: [
       { text: 'Alle mitnehmen', wirkung: () => { zeige(null); vereine({ her: true }); dann(); } }, { text: 'Noch hier bleiben' }] }] });
     return false;
   }
@@ -239,7 +240,7 @@ export function createWelt(env0) {
       if (!geholt) { const f = g ? F.naheFrei(g, u.x + 1, u.y, 8) : [u.x, u.y]; setzeGruppe(f[0] + 0.5, f[1] + 0.5, frei.map(i => us[i])); sag(`${und(frei.map(i => nameVon(us[i])))}: Die Rezeption war fertig. Wieder da.`, 3200); }
       sprich({ wer: us[frei[0]].id, sagt: Rez.satz(us[frei[0]].id) });
     }
-    sichtAb = 0; v.waehle?.(ich.ids); ui?.hud(hud());
+    sichtAb = 0; v.waehle?.(ich.ids); if (!geholt) auffrischen(); /* ein offenes Gespräch rechnet noch mit ihnen („Einer redet, die anderen gehen weiter“) */ ui?.hud(hud());
   }
   const fortWer = () => fort().ids.map(i => v.st.units[i].id);
   function fortBlatt() { oeffneRede(Rez.anruf(kx(), fortWer(), namen(fort()), () => { zeige(null); if (akt && akt.form !== 'weg') sag('Erst zu Ende bringen, dann abholen.'); else reiseNach(Rez.ORT); })); }
@@ -264,7 +265,8 @@ export function createWelt(env0) {
     const M = Object.assign(frisch([i]), { orte: new Set(orte), ortName });
     trupps.push(M); ich.ids = ich.ids.filter(q => q !== i); if (pose) pose.wer = pose.wer.map(q => (q === i ? -1 : q));
     mit(M, los); v.waehle?.(ich.ids); ui?.hud(hud());
-    if (M.akt) sag(`${K.REG.aktivitaeten.get(aktivitaet).name || nameVon(v.st.units[i])}. ${K.REG.aktivitaeten.get(aktivitaet).min} Minuten ist der Rücken frei. Los!`, 4200);
+    if (M.akt && p && wir().some(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.9)) { const f = F.naheFrei(G(), p.x - (u.x - p.x) * 1.8, p.y - (u.y - p.y) * 1.8, 4); v.geh(f[0] + 0.5, f[1] + 0.5, ich.ids); } // sie standen auf der Figur: einen Schritt hinter ihren Rücken, sonst sieht man sie nicht
+    if (M.akt) sag(`${fig.def.name || 'Diese Person'} sieht ${K.REG.aktivitaeten.get(aktivitaet).min} Minuten lang nur ${nameVon(v.st.units[i])} an. Los, hinter dem Rücken vorbei!`, 4200);
   }
   function quatsche(Z) { // abwechselnd eine Zeile von ihm, eine von der Figur
     if (echt < (akt.redeAb || 0)) return;
@@ -312,7 +314,7 @@ export function createWelt(env0) {
   }
   // Während die nächste Karte lädt, wartet die letzte Meldung (als Toast läge sie über der Knopfleiste)
   let vorhin = null;
-  const sag = (t, ms = 2400) => { if (!t) return; if (hinten) t = `${namen(ich)}: ${t}`; if (!v && env.ui) vorhin = { t: vorhin && vorhin.t !== t ? `${vorhin.t.split(' · ').pop()} · ${t}` : t, ms: 3600 }; else { redetBis = echt + ms; (v?.msg || env.toast || (() => {}))(t, ms); } };
+  const sag = (t, ms = 2400) => { if (!t) return; if (hinten) t = mitName(ich, t); if (!v && env.ui) vorhin = { t: vorhin && vorhin.t !== t ? `${vorhin.t.split(' · ').pop()} · ${t}` : t, ms: 3600 }; else { redetBis = echt + ms; (v?.msg || env.toast || (() => {}))(t, ms); } };
   // Durchsagen und Ansagen kommen nacheinander: Beim Wechsel der Tagesphase sind es drei oder vier auf einmal, und nur die letzte war zu lesen.
   // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
   let ansagenL = [], redetBis = 0;
@@ -523,7 +525,7 @@ export function createWelt(env0) {
   function sprichtAn(fig, ruft, quelle, wirkung = null, { sek = 14, holen = true } = {}) {
     const u = fuehrer();
     anliegen = { fig, quelle, wirkung, ruft, bis: echt + sek * 1000 }; ruheBis = echt + 45_000;
-    if (holen) { F.hole(W, fig, L, u.x - 1.3, u.y + 0.2, u); geholt.push({ fig, bis: echt + sek * 1000 }); }
+    if (holen) { F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + sek * 1000 }); }
     fig.schaut = { x: u.x, bis: echt + sek * 1000 }; blase(fig, ruft, sek * 1000);
     if (blatt?.art === 'akt') { blatt = aktBlatt(); ui?.blatt(blatt); }
   }
@@ -545,7 +547,8 @@ export function createWelt(env0) {
   function wachSchritt(dt, um = null) { // → true: erwischt
     const u = fuehrer(), g = G(), s = S();
     const offen = !!blatt && blatt.art !== 'reise'; // ein Gespräch, das an einem Gesicht wartet, schützt in einer verbotenen Ecke nicht
-    if (!u || !W || (offen && !hinten) || akt) return false;
+    const liegt = akt && pose?.art === 'liegt'; // wer sich in einer verbotenen Ecke hinlegt oder dort einnickt, wird gefunden; alles andere tut man dort mit dem Personal zusammen
+    if (!u || !W || (akt && !liegt) || (offen && !hinten && blatt.art !== 'akt')) return false;
     // >>> ibiza:liegen  Warum: Zustände ändern, wie weit und wie schnell Wachen sehen (kern.js blickVon)
     const blick = K.blickVon(s);
     // <<<
@@ -553,18 +556,19 @@ export function createWelt(env0) {
     let ernst = false;
     for (const R of wachenListe()) {
       const st = wach.get(R.id) || wach.set(R.id, { t: 0, fig: null }).get(R.id);
-      let sieht = null;
-      if ((offen || ich.tuer) && !R.abfuehren) continue; // auf ihn wartet schon etwas
+      let sieht = null, wen = [];
+      if ((offen || liegt || ich.tuer) && !R.abfuehren) continue; // auf ihn wartet schon etwas
       if (R.nebenbei && (hinten || anliegen || reise || echt < ruheBis || s.einmal[`ruf:${R.id}`] === L.tag)) continue; // jeder kommt damit höchstens einmal am Tag von sich aus
       if (echt >= (wachPause.get(R.id) || 0)) {
         const k = kx();
-        if ((!R.orte || arr(R.orte).some(o => K.gilt({ ort: o }, k))) && K.gilt(R.wenn, k) && !(R.ausser && K.gilt(R.ausser, k))) {
+        if (!R.orte || arr(R.orte).some(o => K.gilt({ ort: o }, k))) wen = (R.nebenbei ? [s.wer] : K.ziele(k)).filter(p => K.als(s, p, () => K.gilt(R.wenn, k) && !(R.ausser && K.gilt(R.ausser, k)))); // jeder für sich: Der Kittel tarnt nur den, der ihn trägt
+        if (wen.length) {
           um ||= F.sichtbar(W, L, karteId, { x0: u.x - 9, y0: u.y - 9, x1: u.x + 9, y1: u.y + 9 }, { n: 1 });
           sieht = um.find(({ fig, p }) => (R.figur ? fig.def.id === R.figur : arr(R.tags).some(t => fig.def.tags?.includes(t) || p.e?.tags?.includes(t))) && !(R.nebenbei && gebunden(fig)) && Math.hypot(p.x - u.x, p.y - u.y) <= R.r * blick && F.imBlick(fig, p, u.x, u.y) && F.sieht(g, p.x, p.y, u.x, u.y))?.fig || null;
         }
       }
       if (sieht && !R.nebenbei) ernst = true; else if (sieht && ernst) continue;
-      if (sieht) { st.fig = sieht; st.t += dt; sieht.schaut = { x: u.x, bis: echt + 600 }; if (st.t >= R.frist * 1000 / blick) { st.t = 0; erwischt(R, sieht); return true; } }
+      if (sieht) { st.fig = sieht; st.t += dt; sieht.schaut = { x: u.x, bis: echt + 600 }; if (st.t >= R.frist * 1000 / blick) { st.t = 0; erwischt(R, sieht, wen); return true; } }
       else { st.t = Math.max(0, st.t - dt * 0.6); if (!st.t) st.fig = null; }
     }
     return false;
@@ -617,7 +621,8 @@ export function createWelt(env0) {
       if (q) { v.leute().wach(q, q.art === 'liegt' ? 'auf' : 'redet', v.rt()); blase(q, Leute.ruf(q, L, rng), 2400); }
     }
   }
-  function erwischt(R, fig) {
+  const daneben = u => { const r = 1 + wir().length * 0.5; return [u.x - r, u.x + r].find(x => G()?.frei(Math.floor(x), Math.floor(u.y + 0.2))) ?? u.x - 1.3; }; // neben die ganze Reihe der Gesichter, sonst steht dahinter, wer etwas will
+  function erwischt(R, fig, wen = []) {
     const u = fuehrer(), k = kx({ f: fig.def }), Fo = R.folge || {};
     wachPause.set(R.id, echt + R.pause * 1000);
     if (R.nebenbei) { // will nur etwas fragen: ruft, kommt her und wartet einen Augenblick
@@ -632,13 +637,15 @@ export function createWelt(env0) {
       blase(fig, text(R.ruft, k) || 'Halt!'); brichAb(); fertig(k);
       return sag(`Aufgefallen (${ORTE[wo].name}). Jetzt an der Rezeption: Gesicht antippen.`, 4800);
     }
-    F.hole(W, fig, L, u.x - 1.3, u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
+    if (akt) brichAb(); // er lag da
+    F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + (Fo.rede ? 60_000 : 5000) });
     blase(fig, text(R.ruft, k) || 'Halt!'); ziel = null; if (reise) reiseAus(); setzeGruppe(u.x, u.y);
     K.wirke({ zaehle: ['erwischt', `wache:${R.id}`] }, k); // angesprochen (nebenbei) ist nicht erwischt
     anliegen = null;
     K.wirke(Fo.wirkung, k);
     fertig(k);
     if (Fo.rede) oeffneRede({ id: fig.def.id, name: fig.def.name || R.name || '', gesicht: fig.def.gesicht, bild: fig.def.bild, rede: Fo.rede, ohneMerk: true }, {}, fig);
+    if (Fo.rede && blatt && wen.length < k.team.length) { blatt = { ...blatt, text: `${blatt.text} Gemeint: ${und(wen.map(K.rufname))}.` }; ui?.blatt(blatt); }
     if (Fo.rede) { if (hinten) sag(text(R.ruft, k) || 'Halt!', 3000); } // das Gespräch wartet an seinem Gesicht
     else sag(text(Fo.sagt, k) || 'Erwischt!', 3000);
     sichern();
@@ -1426,7 +1433,7 @@ export function createWelt(env0) {
         const x = p.x * TILE, y = p.y * TILE + 12;
         F.male(g, fig, p, x, y, t, api, US); if (karteId === 'out' && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
-        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName)) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
+        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
       }
       schichten('figuren', karteId, g, bildC(view, t));
