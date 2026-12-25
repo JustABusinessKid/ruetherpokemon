@@ -2,7 +2,7 @@
 // Frühschwimmer, Paare, Leser, Selfie-Jäger, Sportler, Kongressgäste, An- und Abreisende, Strandgäste, Nachtschwärmer.
 // Jede Sorte hat einen ganzen Tag (Wetter, Wochentag, Ereignisse), eigene Sprüche je Ort und Phase und etwas, das man mit ihr tun kann.
 // Gleiche Sorten teilen ihr Gedächtnis unter der Kennung der ersten Figur (merkeBei).
-import { figur, wetter, bei, am, WEG, SONNE, NIESEL, heute, heim, nurAm } from './bau.js';
+import { figur, einer, wetter, bei, am, WEG, SONNE, NIESEL, heute, heim, nurAm } from './bau.js';
 import { minuten, hhmm } from '../kern.js';
 import { wann } from './programm.js';
 
@@ -295,10 +295,10 @@ const SP = 'gaeste-sportler', SPIEL = { ...SONNE, nicht: { ereignis: 'weltlauf-f
 const SPORT = figur({ id: SP, name: 'Sportler', n: 10, versatz: 15, tags: ['gast', 'sportlich'], look: { hut: 'kappe', hemd: '#3CA050' }, sonst: 'Gleich. Satzball.', warte: ['Wir sind warm. Von uns aus kann es losgehen. Seit einer Stunde.', 'Ich dehne nur die Finger. Der Rest ist angeboren.'],
   ueberall: [alarm('vorfahrt-palace', 'Wir waren beim Stand von fünf zu vier. Das wird wiederholt.')],
   wahl: [
-    { text: 'Darf ich mitspielen?', dauert: 30, wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: { einmal: 'gaeste-mitspielen-heute', satt: -8, zaehle: 'gaeste-sport-satz' },
+    { text: 'Darf ich mitspielen?', dauert: 30, wenn: { einmal: 'gaeste-mitspielen-heute', ohne: 'gaeste-zerrung' }, wirkung: k => einer({ einmal: 'gaeste-mitspielen-heute', satt: -8, zaehle: ['gaeste-sport-satz', `gaeste-satz-${k.s.wer}`] })(k),
       chance: { basis: 0.5, zustand: { erholt: 0.2, betrunken: -0.35, voll: -0.5, verkatert: -0.2, pappsatt: -0.15, 'gaeste-beschwingt': 0.1 } },
-      gut: { sagt: 'Guter Schlag! Wo haben Sie das gelernt? Nirgends? Sieht man nicht.', wirkung: { laune: 8, erholung: -5, zustand: { 'gaeste-beschwingt': 90 }, merkeBei: { [SP]: { spiel: '+1' } } } },
-      schlecht: { sagt: 'Das war die Wade. Setzen Sie sich. Nein, nicht da. Da ist das Netz.', wirkung: { erholung: -10, laune: -3, zustand: { 'gaeste-zerrung': 120 }, tagebuch: 'Beim Mitspielen die Wade gezerrt. Die Sportler haben applaudiert, aus Mitleid.' } } },
+      gut: { sagt: 'Guter Schlag! Wo haben Sie das gelernt? Nirgends? Sieht man nicht.', wirkung: einer({ laune: 8, erholung: -5, zustand: { 'gaeste-beschwingt': 90 }, merkeBei: { [SP]: { spiel: '+1' } } }) },
+      schlecht: { sagt: 'Das war die Wade. Setzen Sie sich. Nein, nicht da. Da ist das Netz.', wirkung: einer({ erholung: -10, laune: -3, zustand: { 'gaeste-zerrung': 120 }, tagebuch: 'Beim Mitspielen die Wade gezerrt. Die Sportler haben applaudiert, aus Mitleid.' }) } },
     { text: 'Wann ist Volleyball?', sagt: k => wann('gaeste-volleyball', k) },
     { text: 'Wann ist Bogenschießen?', sagt: k => wann('gaeste-bogenschiessen', k) }],
   nah: [

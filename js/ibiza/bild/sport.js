@@ -45,12 +45,19 @@ function spots(c, M) {
 }
 function rand(c, M, spieler) {
   M.spots ||= spots(c, M);
-  const n = M.spots.length, besetzt = new Set(); M.rand = [];
+  const wir = c.v?.st.units || [], n = M.spots.length, besetzt = new Set([...M.spots.keys()].filter(i => wir.some(u => Math.hypot(u.x - M.spots[i][0], u.y - M.spots[i][1]) < 1))); M.rand = []; // wo einer von uns steht, stellt sich keiner dazu
   if (n) for (const fig of c.W.figs) {
     if (spieler.has(fig.id) || fig.def.tags?.includes('personal') || fig.def.tags?.includes('tier') || !da(c, fig, M.ort) || fig.c.e.pi >= 0 || fig.c.e.schlange) continue;
     let i = hashStr(fig.id) % n, k = 0; while (besetzt.has(i) && ++k < n) i = (i + 1) % n;
     if (k >= n) break;
     besetzt.add(i); M.rand.push({ fig, x: M.spots[i][0], y: M.spots[i][1], s: hashStr(fig.id) % 2 });
+  }
+}
+function raeume(c, M, E) { // Einer spielt: Wer von uns noch im Feld herumsteht, geht an den Rand
+  const R = PLATZ[M.ort], us = c.v?.st.units || [], weit = (p, q) => Math.hypot(p[0] - q.x, p[1] - 0.62 - q.y);
+  for (const q of us) if (q.id !== E.wer && q !== c.u && !q.path?.length) {
+    const [a, b] = lokal(R, q.x, q.y + 0.62), l = Math.abs(a) < R.hu && Math.abs(b) < R.hv ? (M.spots ||= spots(c, M)).filter(p => us.every(o => o === q || weit(p, o) > 0.8)).sort((p, o) => weit(p, q) - weit(o, q)) : [];
+    if (l.length) { q.x = l[0][0]; q.y = l[0][1] - 0.62; }
   }
 }
 function platz(c, M) {
@@ -67,14 +74,14 @@ function platz(c, M) {
   for (let i = 0; i < M.figs.length; i++) {
     const s = spielerBei(S, i, laeuft ? t : 0), [x, y] = punkt(R, s.a, s.b), f = M.figs[i], blick = s.geht ? s.va * R.c - s.vb * R.s : B ? BX[0] - x : R.x - x;
     if (dabei(i)) { // das echte Gesicht zeichnet die Ansicht, Körper und Schläger kommen von hier
-      if (ich) { ich.path = []; ich.x = x; ich.y = y - 0.62; M.bild.sp.push({ x, y, ich: true, s, dx: blick }); }
+      if (ich) { ich.path = []; ich.x = x; ich.y = y - 0.92; /* das Gesicht über dem Körper, nicht davor: am Hemd sieht man, zu wem man gehört */ M.bild.sp.push({ x, y, ich: true, s, dx: blick }); }
       if (f) fuehre(c, M, f, ...punkt(R, 0.9, R.hv + 0.5), -1, false, imSpiel(f.c.e, P.farben[1 - +(i < P.n)])); // der mit dem Seitenstechen
       continue;
     }
     if (!f || !da(c, f, M.ort)) { if (f && M.pos.has(f.id)) lasse(c, M, q => q.fig === f); continue; }
     if (fuehre(c, M, f, x, y, blick, laeuft && s.geht, imSpiel(f.c.e, P.farben[i < P.n ? 0 : 1]), jubel === (i < P.n ? 0 : 1) && w.wie !== 'netz' && w.wie !== 'aus')) M.bild.sp.push({ x: f.lokal.p.x, y: f.lokal.p.y + FUSS, f, s, dx: f.lokal.p.dx });
   }
-  if (echt >= M.randAb) { M.randAb = echt + 1000; rand(c, M, M.namen); const hier = new Set([...M.figs, ...M.rand.map(q => q.fig)]); lasse(c, M, q => !hier.has(q.fig)); }
+  if (echt >= M.randAb) { M.randAb = echt + 1000; if (E) raeume(c, M, E); rand(c, M, M.namen); const hier = new Set([...M.figs, ...M.rand.map(q => q.fig)]); lasse(c, M, q => !hier.has(q.fig)); }
   for (const q of M.rand) if (da(c, q.fig, M.ort)) fuehre(c, M, q.fig, q.x, q.y, (BX ? BX[0] : R.x) - q.x, false, q.fig.c.e, jubel === q.s);
   if (laeuft && !(P.uebt && !E)) rufe(c, M, w);
 }
@@ -84,7 +91,7 @@ function rufe(c, M, w) { // was nach dem Ballwechsel jemand ruft, und was der h�
   const [a, b] = lokal(PLATZ[M.ort], c.u.x, c.u.y), k = Math.floor(rnd(P.seed, i, 3) * 1e6), z = M.rand.length && k % 3 ? M.rand[k % M.rand.length].fig : M.figs[k % M.figs.length];
   if (Math.hypot(a, b) > 15 || !z?.lokal?.sport) return;
   const im = !eigen && Math.abs(a) < PLATZ[M.ort].hu - 1 && Math.abs(b) < PLATZ[M.ort].hv - 0.4, key = `gaeste-imweg:${P.id}`;
-  if (im && c.s.einmal[key] == null) { c.s.einmal[key] = c.L.tag; M.ruf = c.echt; c.blase(z.lokal.p, 'Runter vom Platz! Wir spielen hier!'); c.sag?.('Ihr steht mitten im Spiel. Der Ball prallt an euch ab, der Punkt wird wiederholt.', 3200); return; }
+  if (im && c.s.einmal[key] == null) { c.s.einmal[key] = c.L.tag; M.ruf = c.echt; c.blase(z.lokal.p, 'Runter vom Platz! Wir spielen hier!'); c.sag?.(c.kx?.().team.length === 1 ? 'Du stehst mitten im Spiel. Der Ball prallt an dir ab. Der Punkt zählt trotzdem.' : 'Ihr steht mitten im Spiel. Der Ball prallt an euch ab. Der Punkt zählt trotzdem.', 3200); return; }
   const l = RUF[P.art]?.[w.wie], gross = w.wie === 'tor' || w.wie === 'dreier' || w.wie === 'spiel';
   if (!l || c.echt - M.ruf < (gross ? 2500 : 6500)) return;
   M.ruf = c.echt; c.blase(z.lokal.p, l[k % l.length]);
@@ -117,9 +124,10 @@ function koerper(g, q, T, u, t, hemd) { // unter dem echten Gesicht: Hemd, Hose,
   const x = q.x * T, y = q.y * T, st = q.s.geht ? Math.floor(t / 130) % 2 : -1, r = (f, a, b, w, h) => R(g, f, x + a * u, y + b * u, w * u, h * u);
   r('rgba(24,38,46,.28)', -5, -1, 10, 2); r('#F6C9A8', -3, -5 + (st === 0), 2, 5 - (st === 0)); r('#F6C9A8', 1, -5 + (st === 1), 2, 5 - (st === 1)); r(INK, -4, -11, 8, 7); r(hemd, -3, -10, 6, 4); r('#FFFFFF', -3, -6, 6, 2);
 }
-function tafel(g, c, M) {
-  const { S, P, t, laeuft } = M.bild, T = c.TILE, q = PLATZ[M.ort], [X, Y] = punkt(q, 0, -q.hv - 0.75), w = 122, h = 45, z = c.v?.zoom || 1, x0 = X * T - w / 2, x = Math.round(clamp(clamp(x0, (c.view.x0 + 1) * T + 6, (c.view.x1 - 1) * T - 56 / z - w), x0 - 60, x0 + 60)), y0 = Y * T - h - 6, y = Math.round(clamp((c.view.y0 + 1) * T + 118 / z, y0, y0 + 150)); // rutscht unter der Kopfzeile hervor, solange man am Platz steht
-  if (P.uebt || !sieht(c, X, Y, 2)) return;
+function tafel(g, c, M, unten) { // unten: Steht einer von uns davor, kommt sie unter die Gesichter
+  const { S, P, t, laeuft } = M.bild, T = c.TILE, q = PLATZ[M.ort], [X, Y] = punkt(q, 0, -q.hv - 0.75), w = 122, h = 45, z = c.v?.zoom || 1, x0 = X * T - w / 2, x = Math.round(clamp(clamp(x0, (c.view.x0 + 1) * T + 6, (c.view.x1 - 1) * T - 56 / z - w), x0 - 150, x0 + 150)), y0 = Y * T - h - 6, y = Math.round(clamp((c.view.y0 + 1) * T + 118 / z, y0, y0 + 150)); // rutscht unter der Kopfzeile und neben der Knopfspalte hervor, solange man am Platz steht
+  if (P.uebt || (eigen && Z[eigen.ort].bild && eigen.ort !== M.ort) /* neben der eigenen Partie zählt kein anderer Stand: Die Tafel des Nachbarplatzes stand mitten im Feld */ || X < c.view.x0 || X > c.view.x1 || !sieht(c, X, Y, 2)) return;
+  if (!!unten !== !!c.v?.st.units.some(u => u.x * T > x - 18 && u.x * T < x + w + 18 && u.y * T > y - 18 && u.y * T < y + h + 18)) return;
   if (y < y0 + 1) { R(g, INK, x + 14, y + h, 4, 12); R(g, INK, x + w - 18, y + h, 4, 12); }
   R(g, INK, x - 2, y - 2, w + 4, h + 4); R(g, '#1F4D3A', x, y, w, h); R(g, '#28282F', x, y, w, 13);
   const st = standBei(S, laeuft ? t : -1), kopf = S.kopf, n = kopf.length, eigenes = !P.von, wart = !laeuft && !eigenes ? (t < 0 ? `ab ${Math.floor(P.von / 60)}:${String(P.von % 60).padStart(2, '0')}` : 'Auszeit') : '';
@@ -133,21 +141,25 @@ function tafel(g, c, M) {
   }
 }
 const alle = f => { for (const o in Z) if (Z[o].bild) f(Z[o]); };
+function leer(M) { for (const q of M.pos.values()) if (q.fig.lokal?.sport) q.fig.lokal = null; M.pos.clear(); M.bild = M.von = null; M.i = -2; if (M.sp) M.sp.length = 0; }
 export default {
   id: 'sport', karten: ['out'],
   takt(c) {
     if (!c.W) return;
-    for (const o in Z) { const M = Z[o], P = PLATZ[o]; if (sieht(c, P.x, P.y, P.hu + 4)) platz(c, M); else if (M.pos.size || M.bild) { for (const q of M.pos.values()) if (q.fig.lokal?.sport) q.fig.lokal = null; M.pos.clear(); M.bild = null; M.i = -2; M.von = null; } }
-    if (sieht(c, 201, 137, 8)) golf(c); else if (GOLF.pos.size) { for (const q of GOLF.pos.values()) if (q.fig.lokal?.sport) q.fig.lokal = null; GOLF.pos.clear(); GOLF.sp.length = 0; }
+    for (const o in Z) { const M = Z[o], P = PLATZ[o]; if (sieht(c, P.x, P.y, P.hu + 4)) platz(c, M); else if (M.pos.size || M.bild) leer(M); }
+    if (sieht(c, 201, 137, 8)) golf(c); else if (GOLF.pos.size) leer(GOLF);
   },
+  // Eine Mission, eine andere Karte: Die eigene Partie ist vorbei, und alle gehören wieder ihrem Tagesplan. Sonst stehen sie auf dem Platz fest, solange man drinnen ist, und fehlen beim Essen
+  geht() { eigenAus(); for (const o in Z) leer(Z[o]); leer(GOLF); },
   boden(g, c) {
     const T = c.TILE;
-    if (Z.volleyball.bild) for (const [a, b] of [[-1.6, -0.48], [-0.96, 0.8], [1.92, -0.64], [1.12, 0.88], [1.28, 0.32]]) { const [x, y] = punkt(PLATZ.volleyball, a, b); R(g, SAND, x * T - 6, y * T - 18, 12, 21); R(g, '#C9B88C', x * T - 3, y * T - 6, 2, 2); } // die vier gemalten Männchen gehen vom Feld, solange echte spielen
+    if (sieht(c, PLATZ.volleyball.x, PLATZ.volleyball.y, 4)) for (const [a, b] of [[-1.6, -0.48], [-0.96, 0.8], [1.92, -0.64], [1.12, 0.88], [1.28, 0.32]]) { const [x, y] = punkt(PLATZ.volleyball, a, b); R(g, SAND, x * T - 6, y * T - 18, 12, 21); R(g, '#C9B88C', x * T - 3, y * T - 6, 2, 2); } // die vier gemalten Männchen bleiben vom Feld: Sie standen dort auch nachts, bei Regen und ohne Ball
     alle(M => { const B = M.bild.B; if (!B?.da) return; const [x, y] = punkt(PLATZ[M.ort], B.a, B.b), d = BALL[M.bild.P.art][0] + 1; R(g, 'rgba(24,38,46,.35)', x * T - d / 2, y * T - 1, d, 3); });
     for (const o in Z) if (sieht(c, ...PLATZ[o].fund, 1)) { const v = verloren(o, c.L); if (v && c.s.einmal[v.key] == null) { const [x, y] = PLATZ[o].fund; R(g, 'rgba(24,38,46,.35)', x * T - 5, y * T + 3, 10, 3); kugel(g, v.P.art, x * T, y * T, 1.3); } }
   },
   figuren(g, c) {
     const T = c.TILE, u = 2 * c.US;
+    alle(M => tafel(g, c, M, true));
     alle(M => {
       const { S, P, B, t, sp } = M.bild;
       for (const q of sp) {
@@ -168,8 +180,8 @@ export default {
       else { R(g, INK, bx * T - 10, by * T - 30, 20, 16); R(g, s.n < 3 ? '#F2C94C' : '#FFFFFF', bx * T - 8, by * T - 28, 16, 12); g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText?.(s.n, bx * T, by * T - 21.5); }
     }
   },
-  // Wohin das Bild schauen soll, solange man selbst spielt: zur Platzmitte, damit auch der Gegner zu sehen ist (Haken in welt.js blick)
-  blick(karte) { const M = karte === 'out' && eigen && Z[eigen.ort].bild ? PLATZ[eigen.ort] : null; return M ? { x: M.x, y: M.y + 2 } : null; },
+  // Wohin das Bild schauen soll, solange man selbst spielt: zur Platzmitte, damit auch der Gegner zu sehen ist (Haken in welt.js blick). Wer gerade einen anderen steuert, behält seine eigene Kamera
+  blick(karte, wer = eigen?.wer) { const M = karte === 'out' && eigen && eigen.wer === wer && Z[eigen.ort].bild ? PLATZ[eigen.ort] : null; return M ? { x: M.x, y: M.y + 2 } : null; },
   kronen(g, c) { alle(M => tafel(g, c, M)); },
-  licht(c) { const out = []; alle(M => { const Q = PLATZ[M.ort]; for (const a of [-3.5, 3.5]) out.push([...punkt(Q, a, 0), 7, [0.95, 0.98, 1], 0.75]); }); return out; }, // Flutlicht: Wo gespielt wird, sieht man den Ball
+  licht(c) { const out = []; if (c.L.ereignisse?.includes('weltlauf-stromausfall')) return out; alle(M => { const Q = PLATZ[M.ort]; for (const a of [-3.5, 3.5]) out.push([...punkt(Q, a, 0), 7, [0.95, 0.98, 1], 0.75]); }); return out; }, // Flutlicht: Wo gespielt wird, sieht man den Ball
 };

@@ -1,5 +1,5 @@
 // Ibiza-Welt: Bildschichten. Jede Schicht zeichnet einen Teil der lebendigen Kulisse über die gebackene Karte und liegt in einer eigenen Datei.
-// Eine Schicht ist { id, karten: ['out'] (sonst alle), takt?(c, dt), boden?(g, c), figuren?(g, c), kronen?(g, c), licht?(c) → [[x, y, r, [r, g, b] 0..1, Stärke 0..1], …] }
+// Eine Schicht ist { id, karten: ['out'] (sonst alle), takt?(c, dt), geht?() (die Karte wechselt: geführte Figuren hergeben), boden?(g, c), figuren?(g, c), kronen?(g, c), licht?(c) → [[x, y, r, [r, g, b] 0..1, Stärke 0..1], …] }
 //   boden = unter den Figuren · figuren = über den Statisten, unter der Gruppe · kronen = über Baumkronen und Schirmen, unter Zeichen und Sprechblasen
 // c = { L (Lage, mit L.wind), t (Bildzeit ms), echt (ms), view: { x0, y0, x1, y1 } Felder, TILE, US, karte, s (Spielstand), hell (licht.js lichtFuer), u (gesteuerter Rüther),
 //       v (Ansicht), W (Figuren), ORTE, kx() (Kontext für K.gilt und K.wirke), fertig(k) (nach K.wirke: führt Effekte und Töne aus, zeigt Meldungen), effekt(e), sag(text, ms), blase({ x, y } in Feldern, text) }

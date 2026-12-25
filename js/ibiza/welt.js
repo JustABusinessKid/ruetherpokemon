@@ -327,11 +327,11 @@ export function createWelt(env0) {
   // ---------- Die Gruppe: versetzen, Haltung, Plätze ----------
   function setzeGruppe(x, y, l = wir()) { for (const u of l) { u.x = x; u.y = y; u.path = []; u.goal = null; u.intent = null; } }
   // Haltung: Die Gruppe sitzt, liegt, schwimmt oder steht an festen Stellen, bis die Haltung gelöst wird (dann steht sie wieder, wo sie herkam)
-  function setzePose(art, stellen, fuer) {
+  function setzePose(art, stellen, fuer, einer = false) {
     const u = fuehrer();
     if (!u || !stellen.length) return;
     const frei = stellen.filter(q => !vonUns(q)); // zwei Trupps am selben Tresen: Jeder bekommt seinen Hocker
-    pose = { art, pl: frei.length ? frei : [{ ...stellen[0], x: stellen[0].x + 0.7 }], wer: [...ich.ids], zurueck: pose?.zurueck || { x: u.x, y: u.y }, fuer }; // wer: wer sie eingenommen hat, in dieser Reihenfolge; wer später dazukommt, steht daneben
+    pose = { art, pl: frei.length ? frei : [{ ...stellen[0], x: stellen[0].x + 0.7 }], wer: einer ? [u.i] : [...ich.ids], zurueck: pose?.zurueck || { x: u.x, y: u.y }, fuer }; // wer: wer sie eingenommen hat, in dieser Reihenfolge; wer später dazukommt, steht daneben
     haltePose();
   }
   const inPose = () => wir().filter(u => pose.wer.includes(u.i));
@@ -364,7 +364,7 @@ export function createWelt(env0) {
     if (!u || !(D.haltung || D.platz || D.im || feste)) return;
     let pl = feste || (D.im === 'wasser' ? wasserPlaetze(n, u, ort) : D.platz && ORTE[ort] ? freiePlaetze(ort, D.platz, n, u, D.was) : [{ x: u.x, y: u.y }]);
     if (!pl.length) pl = [{ x: u.x, y: u.y }]; // alles besetzt: dann eben dort, wo man steht
-    if (pl.length) setzePose(D.haltung || (D.im === 'wasser' ? 'schwimmt' : ({ liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', theke: 'sitzt' })[D.platz] || 'steht'), pl, fuer);
+    if (pl.length) setzePose(D.haltung || (D.im === 'wasser' ? 'schwimmt' : ({ liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', theke: 'sitzt' })[D.platz] || 'steht'), pl, fuer, D.einer);
   }
   // Stelle auflösen: { ort, platz, i, was } | { at, karte } | '<ort>' | '@merker'
   const stelle = p => { const q = typeof p === 'string' ? { ort: K.ortRef(p, kx()) } : p?.ort ? { ...p, ort: K.ortRef(p.ort, kx()) } : p; const s = F.stelleVon(q, ORTE); return s && { ...s, ort: q.ort || null }; };
@@ -439,7 +439,7 @@ export function createWelt(env0) {
   }
   // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
   function blick() {
-    for (const x of SCHICHTEN) { const p = x.blick?.(karteId); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz)
+    for (const x of SCHICHTEN) { const p = x.blick?.(karteId, fuehrer()?.id); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz), solange man den steuert, der spielt
     const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
     if (!b || !u || b.karte !== karteId) return null;
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
@@ -1492,6 +1492,7 @@ export function createWelt(env0) {
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
+    for (const x of SCHICHTEN) x.geht?.(); // die alte Ansicht ist weg: Eine Schicht, die Figuren oder Kamera führt, gibt sie her
     const id = karteVon(st.mission);
     if (!id || !env.karten[id]) return null; // nur die Karten der Welt, keine Mission
     if (reise && reise.legs[reise.i]?.karte !== id) reise = null; // eine Reise geht durch Türen weiter

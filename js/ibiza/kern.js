@@ -709,6 +709,7 @@ export function trinkgeld(id, sats, k) {
 // Vier Formen statt eigener Minispiele. Auswahl mit Würfel (mitmachen, Bingo, Bogenschießen) ist ein Gespräch mit chance.
 //  dauer:    { …, bis: '<ereignis>', tempo: 5, ab: 20, szenen: [{ nummer: '<augenblick>', wenn, figur, rede }] } = eine Vorstellung: dauert, bis das Ereignis vorbei ist,
 //            die eigene Uhr läuft tempo-mal so schnell, zu jedem Augenblick öffnet sich seine Szene; gesehen (ende) ist sie ab so vielen Urlaubsminuten
+//  dauer:    solange: Bedingung (Regen bricht die Partie ab: abbruch wirkt, umzug sagt es) · einer: true = nur der Gesteuerte nimmt die Haltung ein, die anderen stehen dabei
 //  dauer:    { form: 'dauer', name, text, min: Urlaubsminuten, sek: so viele echte Sekunden läuft die Uhr dafür im Zeitraffer, ort, wirkt: { erholung: 60 } je Stunde, ende, abbruch, haltung }
 //  anstehen: { form: 'anstehen', name, ort, min: Grundzeit, ruf, dran: tun, vor: { chance, gut, schlecht } }
 //  weg:      { form: 'weg', name, text, start: Wirkung, ziel: Ort, waechter: ['personal'], r: 3.5, sek, erwischt, geschafft, abbruch }
@@ -737,6 +738,7 @@ export function aktTakt(lauf, k, dtMs) {
   lauf.t += dtMs;
   if (lauf.form === 'dauer') {
     if (lauf.ort && !inOrt(lauf.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
+    if (A.solange && !gilt(A.solange, k)) { wirke(A.abbruch, k); return { fertig: 'weg', sagt: A.umzug || '' }; }
     const min = clamp((k.l.ms - lauf.ms) / MIN_MS, 0, lauf.bis ? 60 : lauf.rest); lauf.ms = k.l.ms; // gemessen an der Uhr der Welt: Eine Stunde Schlaf ist eine Stunde
     if (lauf.bis) {
       lauf.min += min;

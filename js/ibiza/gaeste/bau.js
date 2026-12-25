@@ -3,10 +3,11 @@
 //   warte: Spruch, während sie auf den Beginn einer Animation wartet
 //   sag: 'Text' | ['Text', …] | { '<ort>': 'Text', … } (bei Runden: je Ort der Runde ein eigener Spruch)
 // So hat jede Figur zu jedem Ort und jeder Phase ihres Plans einen eigenen Spruch (test/ibiza-welt/gaeste-plan.test.mjs prüft es).
-import { minuten, hhmm, TAG1 } from '../kern.js';
+import { minuten, hhmm, TAG1, wirke } from '../kern.js';
 import { PROGRAMM_BY_ID } from './programm.js';
 
 export const SONNE = { wetter: 'schoen' };
+export const einer = w => k => wirke(w, { ...k, fuer: [k.s.wer] }); // trifft nur den, der es tut, nicht die ganze Gruppe (die Wade, der Hunger nach dem Spiel)
 const und = (a, b) => (a && b ? { alle: [a, b] } : a || b);
 // Regen draußen: Nicht alle gehen hinein. Ein Teil der Gäste (unter: Anteil) drängt sich dort unter, wo sie gerade sind: unter Schirme, Pergolen, an
 // die überdachte Poolbar. Steigt das Wasser (Flut), bleiben nur ein paar an den Theken stehen, sitzen oder liegen tut dann draußen niemand
