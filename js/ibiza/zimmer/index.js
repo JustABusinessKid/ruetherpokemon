@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „zimmer“ (Punkte 9, 10, 11, 12, 24): Zentropia und Fitnessraum (spa.js), Shops und Kleidung (shops.js), eigenes Zimmer
-// und Flure (zuhause.js), Rezeption und Bändchen (rezeption.js), Handtuch-Tiere (tiere.js). Gemeinsames: gemein.js, auskunft.js.
+// und Flure (zuhause.js), Rezeption und Bändchen (rezeption.js), Handtuch-Tiere (tiere.js), Folgen der Kleidung (kleider.js). Gemeinsames: gemein.js, auskunft.js.
 // Datenformen und Regeln: docs/ibiza-welt.md, Übergabe: docs/ibiza/zimmer.md. Jede Kennung beginnt mit „zimmer-“.
 import { clean } from './gemein.js';
 import * as shops from './shops.js';
@@ -8,8 +8,9 @@ import * as tiere from './tiere.js';
 import * as zuhause from './zuhause.js';
 import * as rezeption from './rezeption.js';
 import * as schlaf from './schlaf.js';
+import * as kleider from './kleider.js';
 
-const TEILE = [shops, spa, tiere, zuhause, rezeption, schlaf];
+const TEILE = [shops, spa, tiere, zuhause, rezeption, schlaf, kleider];
 const liste = key => TEILE.flatMap(T => T[key] || []), objekt = key => Object.assign({}, ...TEILE.map(T => T[key] || {}));
 
 export default {
@@ -32,5 +33,5 @@ export default {
     { wenn: { ort: 'lobby-palace.rezeption' }, wer: 'hildegard', sagt: 'Rück gerade. Der Mann schaut schon.' },
     { wenn: { ort: 'kind:zimmerfluegel' }, wer: 'micha', sagt: 'Hinter einer dieser Türen steht ein Router. Ich spüre das.' },
   ],
-  on: { ...zuhause.on, tag(k) { zuhause.on.tag(k); schlaf.tag(k); }, ruhe: schlaf.ruhe, minute(k) { zuhause.on.minute(k); rezeption.minute(k); schlaf.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
+  on: { ...zuhause.on, tag(k) { zuhause.on.tag(k); schlaf.tag(k); }, ruhe: schlaf.ruhe, minute(k) { zuhause.on.minute(k); rezeption.minute(k); schlaf.minute(k); kleider.minute(k); }, phase(k) { zuhause.on.phase(k); rezeption.phase(k); } },
 };
