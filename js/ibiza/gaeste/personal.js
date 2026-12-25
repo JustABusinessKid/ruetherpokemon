@@ -333,7 +333,7 @@ const GAERTNER = figur({ id: GA, name: 'Gärtner', n: 4, versatz: 45, tags: ['pe
   nah: [
     { wenn: { zustand: 'nass' }, r: 3, sagt: 'Sie tropfen auf den Hibiskus. Der mag das.' },
     { wenn: { hat: 'gaeste-blume' }, r: 3, sagt: 'Die ist runtergefallen. Sagen Sie es.', einmal: 'tag' },
-    { r: 2.5, sagt: ['Bitte auf dem Weg bleiben.', 'Vorsicht, der Sprenger geht gleich an.'], einmal: 'tag' }],
+    { r: 2.5, sagt: ['Bitte auf dem Weg bleiben.', 'Vorsicht, der Schlauch.'], einmal: 'tag' }],
   plausch: [['Der Rasen ist braun.', 'Das ist die Stelle vom Junggesellenabschied.'], ['Wer hat die Palme beschnitten?', 'Das war der Wind.', 'Der Wind hatte eine Säge.'], { wenn: { wetter: 'regen' }, zeilen: ['Heute muss ich nicht gießen.', 'Heute gießt er dich.'] }],
   ueberall: [{ wenn: { wetter: 'nachflut' }, ort: 'garten-palace', als: { hand: 'besen' }, tut: 'harkt nach der Flut Liegen aus den Beeten', sag: ['Eine Liege im Oleander, zwei im Hibiskus. Das Beet war gestern fertig.', 'Die Flut gießt gründlich. Zu gründlich.'] }, alarm('garten-palace', 'steht beim Feueralarm im Garten und gießt weiter', 'Wenn es brennt, bin ich der mit dem Schlauch.')],
   plan: [WEG('05:30'),

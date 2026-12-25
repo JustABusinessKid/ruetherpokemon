@@ -66,10 +66,11 @@ export default { id: 'garten', karten: ['out'],
           if (!q.path?.length) { const l = Math.hypot(p.x - x - 0.5, p.y - y - 0.5) || 1; c.v.geh?.(x + 0.5 + (p.x - x - 0.5) / l * (S.r + 1), y + 0.5 + (p.y - y - 0.5) / l * (S.r + 1), [q.i]); }
         } else if (c.echt >= (trockenBis[q.id] || 0)) {
           trockenBis[q.id] = c.echt + 2600;
-          const k = { ...c.kx(), fuer: [q.id] }, // nass wird, wer im Strahl steht
-            erst = k.s.einmal['entdecken-dusche'] !== k.l.tag;
-          wirke({ nass: 28, sonne: -3, laune: erst ? 4 : -1, einmal: 'entdecken-dusche', zaehle: 'entdecken-dusche', effekt: { art: 'spritzt', n: 16, r: 1.4 } }, k);
-          c.blase?.(p, erst ? 'KALT! Wach. Aber KALT!' : ['Schon wieder!', 'Das Ding hat was gegen mich.', 'Brrr. Einmal reicht.'][Math.floor(rnd(c.L.tag, Math.floor(c.L.min), H + 1) * 3)]);
+          const k = { ...c.kx(), fuer: [q.id] }, key = `entdecken-dusche-${q.id}`, // nass wird, wer im Strahl steht, und das erste Mal am Tag hat jeder für sich
+            erst = k.s.einmal[key] !== k.l.tag;
+          wirke({ nass: 28, sonne: -3, laune: erst ? 4 : -1, einmal: key, zaehle: 'entdecken-dusche', effekt: { art: 'spritzt', at: [p.x - 0.5, p.y - 0.5], karte: 'out', n: 16, r: 1.4 } }, k);
+          c.fertig?.(k);
+          c.blase?.(p, (erst ? ['KALT! Wach. Aber KALT!', 'Kalt! Wer stellt so was an?', 'Uah! Das ist Wasser!'] : ['Schon wieder!', 'Das Ding hat was gegen mich.', 'Brrr. Einmal reicht.'])[(q.i + Math.floor(c.L.min)) % 3]);
         }
       }
     }

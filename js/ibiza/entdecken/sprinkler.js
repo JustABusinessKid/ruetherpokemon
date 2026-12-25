@@ -30,11 +30,11 @@ function dreh(i, z) {
   return k => {
     const f = k.s.flags, art = KOEPFE[i][3];
     f[E(`spr-${i}`)] = z ? k.l.tag * 10 + z : 0;
-    if (z === AUS) { f[E(`gelb-${i}`)] = k.l.tag; merke(k, 'aus'); } else if (f[E(`gelb-${i}`)] === k.l.tag) f[E(`gelb-${i}`)] = 0; // rechtzeitig wieder aufgedreht: kein Fleck
+    if (z === AUS) { if (!gelb(k.s, k.l.tag, i)) f[E(`gelb-${i}`)] = k.l.tag; } else if (f[E(`gelb-${i}`)] === k.l.tag) f[E(`gelb-${i}`)] = 0; // rechtzeitig wieder aufgedreht: kein Fleck
     if (!z) return;
     const g = k.nahe?.(GAERTNER, 9);
     if (g) { f[HEFT] = heft(k) + 1; wirke({ ruf: { personal: -2 } }, k); sag(k, `Der Gärtner hat zugesehen. Er holt ein Heft aus der Hose und schreibt${heft(k) > 1 ? '. Es steht schon etwas drin.' : ' ein Wort.'}`); }
-    if (z === LIEGEN) { const n = traenke(k); sag(k, n ? `${n === 1 ? 'Ein Handtuch ist' : `${n} Handtücher sind`} nass. ${n === 1 ? 'Eine Liege' : `${n} Liegen`} in der ersten Reihe frei.` : 'Der Strahl steht auf den Liegen. Handtücher fehlen noch. Um sechs kommen welche.'); }
+    if (z === LIEGEN) { const n = traenke(k); sag(k, n ? `${n === 1 ? 'Ein Handtuch ist' : `${n} Handtücher sind`} nass. ${n === 1 ? 'Eine Liege' : `${n} Liegen`} in der ersten Reihe frei.` : `Der Strahl steht auf den Liegen. Handtücher fehlen noch. ${k.l.min < 360 ? 'Um sechs kommen welche.' : 'Das nächste wird nass.'}`); }
     if (z !== WEG) return;
     merke(k, 'weg');
     if (art === 'schlange') { merke(k, 'schlange'); sag(k, 'Die Schlange vor dem La Sal hat jetzt eine Lücke. Eine große, nasse. Wer sich bis halb elf anstellt, rückt viel schneller vor.'); } else if (art === 'weg') sag(k, 'Der Weg steht unter Wasser. Zwei vom Personal rennen los und suchen den Haupthahn. Auf den Hof achtet jetzt keiner.');
@@ -44,7 +44,7 @@ const FOLGE = { schlange: { laune: 2, ruf: { personal: -1 } }, weg: { zustand: {
 const STEHT = { 0: 'Klack, klack, klack. Zwei Strahlen, vier Sekunden Pause dazwischen.', [AUS]: 'Zu. Kein Tropfen. Der Rasen sieht dich an.', [WEG]: 'Zeigt auf den Weg. Wer hier langwill, muss rennen.', [LIEGEN]: 'Zeigt auf die erste Reihe. Die ist ab sechs reserviert.' };
 const kopf = ([x, y, , art], i) => ({ id: E(`spr-${i}`), karte: 'out', at: [x, y], name: 'Sprinklerkopf', zeichen: 'tropfen', klein: true, ohneMerk: true, wenn: k => laeuft(k.l), rede: [
   { wenn: zu, sagt: 'Ein Vorhängeschloss. Daran ein Schild, laminiert: „Ich weiß, wer du bist. Der Gärtner.“', wahl: [
-    { text: 'Am Schloss rütteln', chance: { basis: 0.2, zustand: { betrunken: 0.1 } }, gut: { sagt: 'Es war nur eingehängt. Der Gärtner glaubt an das Gute.', wirkung: { flag: { [SCHLOSS]: 0 }, laune: 3 } }, schlecht: { sagt: 'Hält. Dafür trifft dich der Strahl von hinten.', wirkung: { nass: 30, effekt: { art: 'spritzt', n: 12 } } } }, { text: 'Weitergehen' }] },
+    { text: 'Am Schloss rütteln', chance: { basis: 0.2, zustand: { betrunken: 0.1 } }, gut: { sagt: 'Es war nur eingehängt. Der Gärtner glaubt an das Gute.', wirkung: { flag: { [SCHLOSS]: 0 }, laune: 3 } }, schlecht: { sagt: 'Hält. Dafür trifft dich der Strahl von hinten.', wirkung: k => wirke({ nass: 30, effekt: { art: 'spritzt', n: 12 } }, { ...k, fuer: [k.s.wer] }) } }, { text: 'Weitergehen' }] },
   { sagt: k => STEHT[stellung(k.s, k.l.tag, i)], wahl: [
     ...(art === 'liegen' ? [{ text: 'Auf die Liegen drehen', wenn: k => stellung(k.s, k.l.tag, i) !== LIEGEN, sagt: 'Ein Vierteldreh. Der Strahl streckt sich bis in die erste Reihe.', wirkung: dreh(i, LIEGEN) }] : []),
     { text: art === 'schlange' ? 'Auf die Schlange drehen' : 'Auf den Weg drehen', wenn: k => stellung(k.s, k.l.tag, i) !== WEG, sagt: 'Klack. Jetzt trifft er Pflaster.', wirkung: [{ wirkung: dreh(i, WEG) }, { wirkung: FOLGE[art] }] },
@@ -67,7 +67,7 @@ export default {
     { figur: 'weltlauf-gaertner', ...beimGaertner }, { tags: ['gaertner'], ...beimGaertner },
     { figur: 'familie-viktor', nah: [
       { wenn: heute('weg'), r: 4, einmal: 'tag', sagt: 'Der Weg war nass. Ich bin über die Hecke. Mit Koffer.', wirkung: { ruf: { familie: -1 } } },
-      { wenn: heute('aus'), r: 4, einmal: 'tag', sagt: 'Heute früh kein Tropfen. Einer hier denkt mit.', wirkung: { ruf: { familie: 1 }, laune: 2 } }] },
+      { wenn: k => KOEPFE.some((_, i) => stellung(k.s, k.l.tag, i) === AUS), r: 4, einmal: 'tag', sagt: 'Einer ist abgedreht. Kein Tropfen. Hier denkt jemand mit.', wirkung: { ruf: { familie: 1 }, laune: 2 } }] },
     { figur: 'familie-hildegard', nah: [{ wenn: heute('schlange'), r: 4, einmal: 'tag', sagt: 'Ich stand vorn. Vorn! Und dann kommt das Wasser.', wirkung: { ruf: { familie: -2 } } }] },
     { tags: ['englaender'], nah: [{ wenn: heute('tuch'), r: 4, einmal: 'tag', sagt: ['Me towel’s soaked. It’s not even raining, mate.', 'Sprinkler got the lot. First row’s gone. GONE.'] }],
       wahl: [{ text: 'It was the sprinkler.', wenn: k => heute('tuch')(k) && k.s.einmal[E('spr-ausrede')] !== k.l.tag, wirkung: { einmal: E('spr-ausrede') }, chance: { basis: 0.55, ruf: { englaender: 0.01 }, zustand: { nass: 0.25 } },
@@ -77,6 +77,7 @@ export default {
     minute(k) { if (heute('schlange')(k) && k.l.min < 630 && k.orte?.has('la-sal-terrasse')) k.schlange?.('gastro-la-sal', 1); // vorn lässt man lieber andere nass werden: jede Minute ein Platz
       if (laeuft(k.l)) { const n = traenke(k); if (n) sag(k, `Am Pool wird ${n === 1 ? 'ein Handtuch' : 'eine Handtuchreihe'} geduscht. Man hört Englisch.`); } },
     tag(k) { // Der Gärtner geht morgens seine Runde: Jeder neue Fleck kommt ins Heft
+      KOEPFE.forEach((_, i) => { const z = +k.s.flags[E(`spr-${i}`)] || 0, am = Math.floor(z / 10); if (z % 10 === AUS && am < k.l.tag && am > (k.s.flags[E(`gelb-${i}`)] ?? 0)) { k.s.flags[E(`gelb-${i}`)] = am; k.s.flags[E(`spr-${i}`)] = 0; } }); // gestern noch einmal abgedreht: Der alte Fleck wird wieder frisch
       const n = KOEPFE.filter((_, i) => gelb(k.s, k.l.tag, i) === 1).length;
       if (!n) return;
       k.s.flags[HEFT] = heft(k) + n;

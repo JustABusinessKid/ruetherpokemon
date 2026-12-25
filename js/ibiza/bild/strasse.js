@@ -1,7 +1,7 @@
 // Ibiza-Welt, Bildschicht. Straße: Verkehr nach Uhrzeit (Lieferwagen, Taxis, Mietwagen, Roller), Parkplätze, die sich füllen und leeren. Schnittstelle: ./index.js
 // Der Fahrplan eines Tages steht fest (rnd aus der Tagesnummer) und ist so gelegt, dass sich nirgends zwei Fahrzeuge in die Quere kommen. Nur wenn jemand im Weg
 // steht oder das Wasser kommt, hängt eine Fahrt hinterher (lag); das holt sie wieder auf. Spielregeln dazu: ../weltlauf/strasse.js
-import { REG, WT, rnd, hashStr, wirke } from '../kern.js';
+import { REG, WT, MIN_MS, rnd, hashStr, wirke } from '../kern.js';
 import { ereignisZeiten } from '../uhr.js';
 import { wagen } from '../../quest/ibiza-life.js';
 
@@ -136,7 +136,7 @@ export function fahrplan(tag) { // → { fahrten: [{ id, art, t0, dauer, teile, 
 // ---------- Was gerade fährt ----------
 let S = { tag: null, min: 0, lag: new Map(), k: new Map(), wut: new Map(), flut: false };
 const lagVon = f => S.lag.get(f.id) || 0;
-const uhr = L => { if (S.tag !== L.tag || L.min < S.min - 0.01 || L.min > S.min + 4) S = { tag: L.tag, min: L.min, lag: new Map(), k: new Map(), wut: new Map(), flut: !!L.wetter?.flut }; }; // neuer Tag oder Zeitsprung: alles wieder nach Plan
+const uhr = L => { if (S.tag !== L.tag || L.min < S.min - 1 || L.min > S.min + 4) S = { tag: L.tag, min: L.min, lag: new Map(), k: new Map(), wut: new Map(), flut: !!L.wetter?.flut }; }; // neuer Tag oder Zeitsprung: alles wieder nach Plan. Punkte fragen mit der Lage vom letzten Schritt, die ist ein paar Hundertstel älter: Das ist kein Sprung
 export function unterwegs(L) { // → [{ f, …wo() }]
   uhr(L);
   const out = [];
@@ -148,7 +148,8 @@ export const parkend = L => (uhr(L), fahrplan(L.tag).parkt.filter(q => (!q.an ||
 // Fährt gleich vor (in den nächsten m Minuten) oder hält gerade: { f, x, y, steht … } | null. Taxi: vor der Lobby; Lieferwagen: im Hof, f.was = Ladung
 export const naht = (L, art, m = 3) => (L.wetter?.flut ? null : unterwegs(L).find(q => q.f.art === art && (q.teil ? q.teil === 1 && q.steht : q.f.t0 + q.f.teile[0].zeit + lagVon(q.f) - L.min < m)) || null);
 export const haelt = (L, art) => naht(L, art, 0);
-export const naechste = (L, art) => { const q = fahrplan(L.tag).fahrten.find(f => f.art === art && f.t0 + f.teile[0].zeit + lagVon(f) > L.min); return q ? { um: q.t0 + q.teile[0].zeit + lagVon(q), was: q.was } : null; }; // wann das nächste vorfährt
+export const endet = (L, f) => f.t0 + f.teile[0].zeit + f.teile[1].warte + lagVon(f) - L.min; // so viele Minuten steht er noch
+export const naechste = (L, art) => { const q = L.wetter?.flut ? null /* wann es wieder fährt, weiß keiner */ : fahrplan(L.tag).fahrten.find(f => f.art === art && f.t0 + f.teile[0].zeit + lagVon(f) > L.min); return q ? { um: q.t0 + q.teile[0].zeit + lagVon(q), was: q.was } : null; }; // wann das nächste vorfährt
 
 const SAGT = { taxi: ['Señor! Ich arbeite hier!', 'Einsteigen oder aussteigen. Nicht stehen.'], liefer: ['Der Fisch wartet nicht!', 'Dann gibt es eben kein Brot.'], car: ['Hallo? Vollkasko, aber trotzdem!', 'Das Navi sagt: geradeaus. Durch dich.'], roller: ['Mimimip!', 'Ich bin im Urlaub, ich hab’s eilig!'] };
 const HUPE = { taxi: 392, liefer: 175, car: 330, roller: 620 };
@@ -166,7 +167,7 @@ export default { id: 'strasse', karten: ['out'],
         const vor = (p, l, b) => { const x = p.x - q.x, y = p.y - q.y, s = (x * q.dx + y * q.dy) * r, t = Math.abs(y * q.dx - x * q.dy); return s > 0 && s < lang + l && t < b; };
         wer = leute.find(p => vor(p, 1.7, 0.75)) ? 'wir' : alle.some(p => p.f.id < f.id && (S.lag.get(p.f.id) || lag) && p.dx * q.dx + p.dy * q.dy > 0.3 && vor(p, 2.2, 0.7)) ? 'auto' : null;
       }
-      k = Math.max(0, Math.min(1, k + (flut || wer ? -dt / 260 : dt / 700))); S.k.set(f.id, k); // Bremsweg und Anfahren
+      k = Math.max(0, Math.min(1, k + (flut || wer ? -dm * MIN_MS / 260 : dm * MIN_MS / 700))); S.k.set(f.id, k); // Bremsweg und Anfahren, nach der Uhr: dt ist bei wenigen Bildern je Sekunde gekappt, dann bremste er zu spät und fuhr durch die Gruppe
       if (k < 1) lag += dm * (1 - k);
       else if (lag > 0) { const jetzt = wo(f, L.min - f.t0); lag = !nah && (!jetzt || !sicht(jetzt, 4)) ? 0 : Math.max(0, lag - dm * 0.5); } // außer Sicht ist die Verspätung vergessen, sonst fährt er etwas schneller
       S.lag.set(f.id, lag);
@@ -174,7 +175,8 @@ export default { id: 'strasse', karten: ['out'],
       const w = S.wut.get(f.id) || 0, neu = w + dt; S.wut.set(f.id, neu);
       for (const [i, ab] of [1500, 7000].entries()) if (w < ab && neu >= ab) {
         c.blase?.({ x: q.x, y: q.y }, SAGT[f.art][i]);
-        wirke({ ton: [{ f: HUPE[f.art], type: 'square', t: 0.12, g: 0.1 }, { f: HUPE[f.art], type: 'square', t: 0.3, g: 0.1 }], laune: i ? -2 : 1, ...(i && (f.art === 'liefer' || f.art === 'taxi') && { ruf: { personal: -1 } }) }, c.kx());
+        const k = wirke({ ton: [{ f: HUPE[f.art], type: 'square', t: 0.12, g: 0.1 }, { f: HUPE[f.art], type: 'square', t: 0.3, g: 0.1 }], laune: i ? -2 : 1, ...(i && (f.art === 'liefer' || f.art === 'taxi') && { ruf: { personal: -1 } }) }, c.kx());
+        c.fertig?.(k);
       }
     }
   },
