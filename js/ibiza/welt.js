@@ -495,7 +495,7 @@ export function createWelt(env0) {
     for (const R of wachenListe()) {
       const st = wach.get(R.id) || wach.set(R.id, { t: 0, fig: null }).get(R.id);
       let sieht = null;
-      if (offen && !R.abfuehren) continue;
+      if ((offen || ich.tuer) && !R.abfuehren) continue; // auf ihn wartet schon etwas
       if (R.nebenbei && (hinten || anliegen || reise || echt < ruheBis || s.einmal[`ruf:${R.id}`] === L.tag)) continue; // jeder kommt damit höchstens einmal am Tag von sich aus
       if (echt >= (wachPause.get(R.id) || 0)) {
         const k = kx();

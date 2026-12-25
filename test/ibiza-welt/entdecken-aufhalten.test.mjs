@@ -23,7 +23,7 @@ function spiel(karte, x, y, zeit = '11:00') {
 const wachen = (T, o) => T.welt.figuren.figs.map(fig => ({ fig, p: F.stand(T.welt.figuren, fig, T.welt.lage) })).filter(({ fig, p }) => { const R = K.REG.wachen.get(`entdecken-wache-${o.kurz}`); return p && !p.geht && [].concat(o.ort).some(id => { const O = ORTE[id], [a, b, c, d] = O.rect; return p.karte === O.map && p.x >= a && p.x < c + 1 && p.y >= b && p.y < d + 1; }) && R.tags.some(t => fig.def.tags?.includes(t) || p.e?.tags?.includes(t)); });
 const frei = (T, p, dx = 0, dy = 0) => { const f = F.naheFrei(T.welt.figuren.N.G[p.karte], p.x + dx, p.y + dy, 5); return [f[0] + 0.5, f[1] + 0.5]; };
 // Viktor allein vor einer Wache dieser Ecke, die anderen am Rand der Karte (außer Sicht, im Kittelfreien)
-function allein(o) {
+function allein(o, offen = false) {
   const map = ORTE[[].concat(o.ort)[0]].map;
   for (const zeit of ZEITEN) {
     const T = spiel('out', 77, 57, zeit), w = wachen(T, o)[0];
@@ -32,7 +32,7 @@ function allein(o) {
     if (![].concat(o.ort).some(id => { const [a, b, c, d] = ORTE[id].rect; return x >= a && x < c + 1 && y >= b && y < d + 1; })) continue;
     T.zeig(map, x, y); T.welt.stand.zust['entdecken-geduldet'] = T.welt.lage.ms + 9e6; T.welt.stand.zustVon['entdecken-geduldet'] = { christian: 9e15, hildegard: 9e15 }; // die beiden anderen sind geduldet
     if (o.nurWenn) T.welt.stand.zust['entdecken-auf-der-buehne'] = T.welt.lage.ms + 9e6;
-    T.welt.waehleWer(VIK); T.welt.waehleWer(HIL); T.lauf(4);
+    T.welt.waehleWer(VIK); T.welt.waehleWer(HIL); if (offen) T.trupp(VIK).blatt = { art: 'rede', text: '', wahl: [] }; T.lauf(4);
     if (T.trupp(VIK).fort) return T;
   }
   return null;
@@ -48,6 +48,8 @@ test('Jede verbotene Ecke: Wer dort steht, ohne gesteuert zu werden, wird gesehe
     assert.ok(T.trupp(VIK).orte.has(REZ) && (ORTE[[].concat(o.ort)[0]].map === 'lobby-palace' || T.u(VIK).x < 0), `${o.kurz}: nicht mehr im Bild`);
   }
 });
+
+test('Ein Gespräch, das an seinem Gesicht wartet, macht in der Küche nicht unsichtbar', () => assert.ok(allein(ECKEN.find(o => o.kurz === 'kueche'), true)));
 
 test('Abholen: Gesicht antippen, hinlaufen, unterschreiben; der Stand übersteht das Speichern, nach einer Stunde kommt er von selbst', () => {
   const T = allein(ECKEN.find(o => o.kurz === 'kueche')), W = T.welt;
