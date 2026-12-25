@@ -74,7 +74,7 @@ const figuren = [
     plausch: [['Antrag vier: das Zweithandtuch.', 'Vertagt. Wie letztes Jahr.'], ['Wer hat um fünf Uhr vierzig die Liege zwölf belegt?', 'Das war ein Engländer. Wir prüfen Sanktionen.']],
     rede: [{ wenn: { gesammelt: { [URK]: ['strand-u-ehrenmitglied'] } }, sagt: 'Unser Ehrenmitglied! Setzen Sie sich. Der Platz ist seit sechs Uhr für Sie reserviert.', wahl: [{ text: 'Danke.', dauert: 5, wirkung: { erholung: 2 } }] },
       { sagt: ['Punkt eins der Tagesordnung: das Handtuch im Wandel der Zeit.', 'Sechs Uhr ist das neue Sieben. Wer das nicht versteht, liegt in Reihe drei.', 'Wir sind kein Verein. Wir sind eine Haltung.'], wahl: [
-        { text: 'Mitdiskutieren', chance: { basis: 0.3, hat: { handtuch: 0.25 }, zustand: { 'strand-motiviert': 0.15, betrunken: -0.2 } },
+        { text: 'Mitdiskutieren', chance: { kunst: 'ausdauer', basis: 0.3, hat: { handtuch: 0.25 }, zustand: { 'strand-motiviert': 0.15, betrunken: -0.2 } },
           gut: { sagt: 'Dein Antrag „Ein Handtuch für das Handtuch“ wird einstimmig angenommen. Du bist Ehrenmitglied. Es gibt 500 Sats aus der Vereinskasse.', wirkung: { dauert: 20, sammle: { [URK]: 'strand-u-ehrenmitglied' }, sats: 500, laune: 8, tagebuch: 'Ehrenmitglied im Verband der Frühreservierer.' } },
           schlecht: { sagt: 'Zur Geschäftsordnung: Gäste haben kein Rederecht.', wirkung: { laune: -2 } } },
         { text: 'Leise wieder gehen' }] }] },

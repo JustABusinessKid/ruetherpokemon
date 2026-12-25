@@ -167,10 +167,10 @@ const kasse = wer => [
   { wenn: { zeit: ['21:30', '22:00'] }, einmal: 'tag', sagt: 'Wir schließen gleich. Kaufen Sie schnell oder morgen.' },
   { sagt: k => (k.s.merk['familie-ramona']?.n ? 'Sie gehören zu Frau Rüther? Dann wissen Sie ja, wo alles hängt.' : ['Hola. Tüte kostet extra.', 'Nur gucken kostet nichts. Anfassen auch nicht.', 'Die Umkleide ist der Vorhang da hinten.'][Math.floor(rnd(k.l.tag, 5, k.s.merk[wer]?.n || 0) * 3)]), wahl: [
     { text: 'Geht da noch was am Preis?', wenn: { einmal: 'zimmer-feilschen', nicht: { team: 'ramona' } },
-      chance: { basis: 0.3, ruf: { personal: 0.01 }, traegt: { schick: 0.12, peinlich: -0.1 }, zustand: { betrunken: -0.15, voll: -0.3, 'zimmer-tiefenentspannt': 0.08 } }, dauert: 3, wirkung: { einmal: 'zimmer-feilschen' },
+      chance: { kunst: 'handeln', basis: 0.3, ruf: { personal: 0.01 }, traegt: { schick: 0.12, peinlich: -0.1 }, zustand: { betrunken: -0.15, voll: -0.3, 'zimmer-tiefenentspannt': 0.08 } }, dauert: 3, wirkung: { einmal: 'zimmer-feilschen' },
       gut: { sagt: 'Zwanzig Prozent. Aber Sie haben mich nicht gesehen. Eine Stunde lang.', wirkung: { zustand: { 'zimmer-rabatt': 60 }, tagebuch: 'Im Laden zwanzig Prozent herausgehandelt.' } },
       schlecht: { sagt: 'Die Preise macht die Zentrale. Die Zentrale kennt keinen Spaß.', wirkung: { laune: -2 } } },
-    { text: 'Ramona verhandeln lassen', wenn: { einmal: 'zimmer-feilschen', team: 'ramona' }, chance: { basis: 0.7, traegt: { peinlich: -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-feilschen' },
+    { text: 'Ramona verhandeln lassen', wenn: { einmal: 'zimmer-feilschen', team: 'ramona' }, chance: { kunst: 'handeln', basis: 0.5, traegt: { peinlich: -0.1 } }, dauert: 10, wirkung: { einmal: 'zimmer-feilschen' },
       gut: { sagt: 'Ramona zeigt ihre Kundenkarte. Die Kasse seufzt. Zwanzig Prozent, zwei Stunden lang.', wirkung: { zustand: { 'zimmer-rabatt': 120 }, ruf: { familie: 1 }, tagebuch: 'Ramona hat verhandelt. Der Laden hat verloren.' } },
       schlecht: { sagt: 'Ramona verhandelt. Am Ende hat sie selbst drei Tüten. Rabatt gab es keinen.', wirkung: { sats: -300, gib: { 'zimmer-linsen': 1 } } } },
     ...umtausch,

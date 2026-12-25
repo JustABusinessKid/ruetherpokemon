@@ -56,7 +56,7 @@ export function regel(L, { offen = () => true, besetzt = null, trocken = null, i
     } else if (alarm || innenNass) return false;
     if (k === 'show') return !w.nachflut && r < Math.max(show, 0.02);
     if (q.ort) {
-      if (q.personal) { if (![-20, 0, 35].some(d => hat(q.ort, d))) return false; }
+      if (q.personal) { if (![q.innen ? -2 : -20, 0, 35] /* drinnen gleich nach Schluss: Wer sich versteckt, ist allein (weltlauf/schluss.js) */.some(d => hat(q.ort, d))) return false; }
       else if (!hat(q.ort, -Math.round(r * 5) * 5) || !hat(q.ort, Math.round(K.rnd(q.seed, 34) * 4) * 5)) return false; // bis 25 Minuten nach dem Öffnen da, bis 20 vor Schluss gegangen
     }
     if (q.personal) return k !== 'saal' || kurve(KURVE.saal, L.min) > 0.5;

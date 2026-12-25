@@ -260,7 +260,7 @@ const joerg = figur({
     preis('preis2', 'Treue. Achter Aufenthalt. Dazu Frühbucher, dazu ein Gutschein von der Kammer, dazu habe ich angerufen. Persönlich. Zweimal.', 'preis3', 'Und was spart ihr da insgesamt?'),
     { id: 'preis3', nur: true, sagt: 'Vierzehn Nächte mal 170. Das sind 2.380 Euro. Die haben wir nicht ausgegeben. Die haben wir also verdient. So muss man das sehen.', wahl: [
       { text: 'Wahnsinn.', sagt: 'Nicht wahr? Du hörst wenigstens zu. Das merke ich mir.', wirkung: { ruf: { kraemer: 3 }, laune: -3, sammle: { 'familie-album': 'familie-a-preis' }, tagebuch: 'Jörgs Zimmerpreis-Vortrag bis zum Ende angehört.' } },
-      { text: 'Im Internet stand 89 Euro.', chance: { basis: 0.3, hat: { 'familie-rechnung': 0.25 }, zustand: { betrunken: -0.15 } }, gut: { sagt: 'Neunundachtzig? … Maita. Wir müssen an die Rezeption. Jetzt.', wirkung: { ruf: { kraemer: -2 }, laune: 8, merke: { internet: 1 }, tagebuch: 'Jörg erfahren lassen, was das Zimmer im Internet kostet.' } },
+      { text: 'Im Internet stand 89 Euro.', chance: { kunst: 'handeln', basis: 0.3, hat: { 'familie-rechnung': 0.25 }, zustand: { betrunken: -0.15 } }, gut: { sagt: 'Neunundachtzig? … Maita. Wir müssen an die Rezeption. Jetzt.', wirkung: { ruf: { kraemer: -2 }, laune: 8, merke: { internet: 1 }, tagebuch: 'Jörg erfahren lassen, was das Zimmer im Internet kostet.' } },
         schlecht: { sagt: 'Im Internet steht viel. Ich bin Apotheker, ich lese Studien.', wirkung: { ruf: { kraemer: -1 } } } }] },
   ],
   wahl: joergWahl,

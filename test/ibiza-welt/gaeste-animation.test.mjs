@@ -195,6 +195,6 @@ test('Augenblicke, Kulisse und Musik: solange etwas läuft, sieht und hört man 
 test('Schwimmflügel gibt es bei Mila, einmal; jede Aktivität des Pakets läuft einmal bis zum Ende', () => {
   const T = frisch(); T.view('kids', 17, 20); T.welt.stelle({ zeit: '09:30', tag: 'di' }); T.welt.takt(16); T.welt.sprich(`${ANIM}-mila`); nimm(T, /anziehen/); T.welt.zu(); assert.equal(S(T).an.oben, 'gaeste-fluegel'); assert.doesNotMatch(T.welt.sprich(`${ANIM}-mila`).text, /Größe zwei/); T.welt.zu();
   for (const [id, karte, x, y, zeit] of [['gaeste-tischplatz', 'xtra-time', 12, 10, '12:00'], ['gaeste-tischplatz-wi', 'savina', 22, 10, '12:00'], ['gaeste-englische-reihe', 'out', 50, 95, '16:00'], ['gaeste-englische-reihe-wi', 'out', 165, 150, '16:00'], ['gaeste-taschenwache', 'out', 74, 136, '10:00'], ['gaeste-bahnen', 'out', 45, 104, '06:20'], ['gaeste-tanzen', 'nassau-tanit', 10, 8, '22:00'], ['gaeste-zuschauen', 'out', 60, 60, '10:00']]) {
-    const A = frisch(); A.view(karte, x, y, 3); A.welt.stelle({ zeit, tag: 'di' }); A.welt.takt(16); A.welt.tun({ aktivitaet: id }); assert.equal(A.welt.akt?.id, id); laufe(A, 9); assert.ok(!A.welt.akt && S(A).zaehler[`akt:${id}`] === 1, id);
+    const A = frisch(); A.view(karte, x, y, 3); A.welt.stelle({ zeit, tag: karte === 'nassau-tanit' ? 'fr' : 'di' }); /* dienstags ist dort um neun Schluss, und dann geht es hinaus */ A.welt.takt(16); A.welt.tun({ aktivitaet: id }); assert.equal(A.welt.akt?.id, id); laufe(A, 9); assert.ok(!A.welt.akt && S(A).zaehler[`akt:${id}`] === 1, id);
   }
 });

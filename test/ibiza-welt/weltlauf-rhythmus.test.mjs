@@ -126,5 +126,5 @@ test('Das Tagebuch erzählt den Tag nach: je Phase eine Zeile mit Ort, Tat und B
 
 test('clean: Müll wird zu einem gültigen Teilstand, ein guter bleibt', () => {
   for (const m of [undefined, null, 7, 'x', [], { tage: -3, tag: 'x', heute: 7, wo: { a: 'b' }, n: null, wx: {} }]) { const c = clean(m); assert.deepEqual(clean(c), c); assert.ok(c.tage >= 1 && Array.isArray(c.heute)); }
-  const gut = { tage: 9, tag: 5000, heute: ['weltlauf-jga'], gestern: [], jetzt: [], wx: 'klar', wo: { 'pool-palace': 4 }, n: { dosenbier: 1 } }; assert.deepEqual(clean(gut), gut);
+  const gut = { tage: 9, tag: 5000, heute: ['weltlauf-jga'], gestern: [], jetzt: [], wx: 'klar', wo: { 'pool-palace': 4 }, n: { dosenbier: 1 }, zu: null }; assert.deepEqual(clean(gut), gut);
 });

@@ -30,7 +30,7 @@ export const kann = k => !k.s.in && k.team.some(w => ART[w]) && (k.alle || []).l
 const durch = (k, wer) => { const m = merk(k); return m['auf-flog'] >= k.l.tag - 1 ? 'Ihr zwei? Der eine redet, der andere läuft. Nicht mit mir.' : m['auf-sauer'] === k.l.tag ? 'Heute bitte keine Gespräche mehr. Ich hatte schon eins.' : m[`auf-${wer}`] === k.l.tag ? 'Das hatten wir heute schon.' : ''; };
 const wahl = Object.entries(ART).flatMap(([wer, a]) => [
   { text: `${a.name} (${a.min} Min.${a.stil})`, wenn: k => k.team.includes(wer) && !durch(k, wer), wirkung: k => wirke({ merke: { [`auf-${wer}`]: k.l.tag } }, k), tun: { aktivitaet: E(`auf-${wer}`), haelt: wer } },
-  { text: `${a.name.split(' ')[0]}: noch einmal versuchen`, wenn: k => k.team.includes(wer) && !!durch(k, wer), sagt: k => durch(k, wer) }]);
+  { text: `${a.name.split(' ')[0]}: noch einmal versuchen`, ohneRuf: true, wenn: k => k.team.includes(wer) && !!durch(k, wer), sagt: k => durch(k, wer) }]);
 export const WER = { id: E('auf-wer'), nur: true, sagt: '(Wer von euch redet? So lange schaut diese Person nur ihn an. Rote Punkte am Boden: Da sieht sie euch noch. Dahinter nicht.)', wahl: [...wahl, { text: 'Doch nicht' }] };
 
 export default {

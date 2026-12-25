@@ -75,7 +75,7 @@ function umziehen(k) {
   if (ab || an.length) wirke({ dauert: 5 }, k);
   k.zt = an.length ? `Im Spind: die Straßensachen. An: ${an.join(', ')}.` : Object.keys(p.spind).length ? 'Straßensachen im Spind. Badesachen hast du keine: Handtuch um die Hüfte. Geht auch.' : 'Du trägst schon, was man hier trägt.';
 }
-function zurueck(k) {
+export function zurueck(k) {
   const p = P(k), an = [];
   jeder(k, wer => {
     for (const pl of ['kopf', 'oben', 'beine', 'fuss']) if (k.s.an[pl] && ding(k.s.an[pl]).tags?.includes('badesachen')) lege(k.s, pl);

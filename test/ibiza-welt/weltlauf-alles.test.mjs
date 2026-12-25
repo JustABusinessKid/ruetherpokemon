@@ -12,6 +12,7 @@ import { welt, mein, paket } from './weltlauf-hilfe.mjs';
 const KARTEN = ['out', 'lobby-palace', 'la-sal', 'sa-prunera', 'savina', 'personal', 'wing-3000', 'xtra-time'];
 // Lagen, in denen zusammen alles vorkommt: jedes Ereignis, jede Phase, jeder Themenabend trocken und nass, jedes Wetter
 const LAGEN = [...mein(K.REG.ereignisse).map(E => ({ ereignis: E.id })), ...PHASEN.map(P => ({ zeit: P.von, tag: 'mi' })), ...K.WT.flatMap(tag => ['schoen', 'regen'].map(wetter => ({ zeit: '20:10', tag, wetter }))), ...['regen', 'flut', 'nachflut'].map(wetter => ({ zeit: '14:00', tag: 'do', wetter })), ...['fr', 'mo'].map(tag => ({ zeit: '16:00', tag })), { zeit: '10:00', tag: 'so' }, { zeit: '17:20', tag: 'sa', wetter: 'regen' }, { zeit: '18:46', tag: 'sa', wetter: 'regen' }];
+const LADENSCHLUSS = [['spa', '20:47'], ['gym', '21:47'], ['shop', '21:47'], ['la-sal', '21:17'], ['kongress', '19:47'], ['kids', '19:02']].map(([karte, zeit]) => [{ zeit, tag: 'di' }, karte]); // Verstecke und Hanteln gibt es nur kurz vor Schluss (schluss.js)
 const BEUTE = { dosenbier: 5, handtuch: 2, 'weltlauf-gutschein': 3, 'weltlauf-einladung': 1, 'weltlauf-attest': 1, 'weltlauf-autogramm': 1, 'weltlauf-ente': 1, 'weltlauf-flipflop': 1, 'weltlauf-flaschenpost': 1, 'weltlauf-schwimmfluegel': 1 };
 
 test('Pflichtprüfung', () => { pruefePaket('weltlauf'); });
@@ -28,7 +29,7 @@ test('Jede Figur, jeder Punkt, jede Gesprächsoption (gut und schlecht) und jede
       for (const [g, v] of Object.entries(T.s().werte)) assert.ok(Number.isFinite(v), `${name}: ${g}`);
     }
   };
-  for (const L of LAGEN) for (const karte of KARTEN) {
+  for (const [L, karte] of [...LAGEN.flatMap(L => KARTEN.map(karte => [L, karte])), ...LADENSCHLUSS]) {
     const T = welt({ sats: 1e6, wetter: L.wetter || 'schoen' }); T.geh(karte, karte === 'out' ? 60 : 20, karte === 'out' ? 64 : 20); T.welt.stelle({ wetter: 'schoen', ...L }); T.vor(1); T.vor(6); T.s().flags['weltlauf-g-gast'] = true; T.s().einmal['weltlauf-schatzkarte'] = T.welt.lage.tag;
     for (const id of [...punkte]) { T.s().einmal['weltlauf-schatzkarte'] = T.welt.lage.tag; const p = K.REG.punkte.get(id), oeffne = () => T.punkt(p.jede ? `${id}#0` : id), vor = [T.e.gesagt.length, JSON.stringify(T.s())]; const b = oeffne(); if (!b && T.e.gesagt.length === vor[0] && JSON.stringify(T.s()) === vor[1]) continue; punkte.delete(id); if (b?.art === 'karte') karten.delete(b.id); if (b?.art === 'rede') klicke(T, oeffne, id); T.welt.zu(); if (T.welt.akt) T.welt.aktKnopf('ab'); }
     if (karte === 'out') for (const id of [...figuren]) { const p = T.wo(id)[0]; if (!p) continue; figuren.delete(id); if (K.REG.figuren.get(id).rede && T.sprich(id)) klicke(T, () => T.sprich(id), id); T.welt.zu(); }
