@@ -8,9 +8,9 @@ import { testWelt, ohneZufall } from './hilfe.mjs';
 
 ohneZufall();
 const { ORTE, REG } = K, TEAM = ['christian', 'hildegard', 'micha', 'ramona', 'viktor'], CHR = 0, HIL = 1, SATT = { satt: 60, sonne: 10, erholung: 70 };
-function spiel({ zeit = '14:00', wetter = 'schoen', x = 60, y = 100, werte = SATT, nur = {}, ...opt } = {}) {
+function spiel({ zeit = '14:00', wetter = 'schoen', karte = 'out', x = 60, y = 100, werte = SATT, nur = {}, ...opt } = {}) {
   stelle({ versatz: 0 });
-  const T = testWelt({ team: TEAM, wetter, ...opt }); T.v = T.view('out', x, y, TEAM.length); T.welt.stelle({ zeit, wetter, werte });
+  const T = testWelt({ team: TEAM, wetter, ...opt }); T.v = T.view(karte, x, y, TEAM.length); T.welt.stelle({ zeit, wetter, werte });
   for (const [wer, id] of Object.entries(nur)) for (const H of [...GEWOHNHEITEN[wer], ...FUER_ALLE]) if (H.id !== id) T.welt.stand.heute.n[`leben-${wer}-${H.id}`] = 99; // die anderen Gewohnheiten sind für heute durch
   T.trupp = i => T.welt.trupps.find(t => t.ids.includes(i)); T.leben = i => T.trupp(i).leben?.H.id; T.pegel = wer => K.als(T.welt.stand, wer, () => T.welt.stand.werte.pegel);
   T.lauf = (min, jede) => { for (let i = 0; i < min * 10; i++) { T.e.t += 500; T.welt.takt(500); jede?.(); } }; // Urlaubsminuten
@@ -67,4 +67,14 @@ test('Ein halber Tag zu fünft: niemand geht durch eine Tür oder auf verbotenes
   });
   assert.ok(was.size >= 8, `es war etwas los: ${[...was]}`); assert.ok(T.e.sats >= start - 340, `Sats ${start} → ${T.e.sats}`); assert.ok(!T.e.versetzt.length, 'niemand wird umgesetzt');
   T.welt.sammle(); assert.equal(T.welt.trupps.length, 1); assert.ok(!T.welt.ich.leben && !T.welt.ich.bleib);
+});
+test('Zusammenspiel: Wer gerufen wird, hört auf und erzählt; in eine besetzte Schlange stellt sich keiner; Regen treibt an die Wand und lässt wieder los; im Versteck bleibt jeder', () => {
+  const T = spiel({ nur: { christian: 'theke' } }); allein(T, CHR, HIL); T.bis(() => T.trupp(CHR).leben?.n === 1, 45, 'ein Bier');
+  T.welt.tun({ rede: [{ sagt: 'Ja?', wahl: [{ text: 'Rechne', wenn: { team: 'christian' }, sagt: 'ok' }] }] }); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => o.ruf));
+  assert.equal(T.leben(CHR), undefined, 'gerufen: Schluss damit'); assert.ok(T.e.gesagt.some(g => /Christian: 1 Bier an der Theke/.test(g)), 'was dabei herauskam');
+  const S = spiel({ zeit: '18:05', x: 50, y: 47, nur: { hildegard: 'schlange' } }); S.welt.waehleWer(CHR); S.welt.tun({ aktivitaet: 'gastro-anstehen' }); assert.ok(S.welt.akt?.schlange); S.lauf(20);
+  assert.ok(!S.e.gesagt.some(g => /Hildegard: .*(schon an|Schlange)/.test(g)), 'einer von uns steht schon an');
+  const R = spiel({ zeit: '14:30', wetter: 'regen', x: 59, y: 61 }); allein(R, HIL, CHR); R.bis(() => R.leben(HIL) === 'regen' && R.trupp(HIL).leben.da != null, 30, 'untergestellt'); R.welt.stelle({ wetter: 'schoen' }); R.lauf(1); assert.notEqual(R.leben(HIL), 'regen', 'der Regen ist vorbei');
+  const drin = versteckt => { const V = spiel({ karte: 'la-sal', zeit: '13:10', x: 24, y: 16 }); allein(V, HIL, CHR); let war; V.lauf(18, () => { V.welt.stand.pakete.weltlauf.zu = versteckt ? { ort: 'la-sal', versteckt: 1, um: 1e9, stufe: 2, bis: 0, seit: 0 } : null; war ||= V.leben(HIL); }); return war; };
+  assert.ok(drin(false), 'im La Sal setzt sie sich hin'); assert.equal(drin(true), undefined, 'aber keiner verlässt das Versteck');
 });

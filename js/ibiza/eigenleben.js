@@ -3,7 +3,7 @@
 // der Schlange. Wer zu ihm wechselt oder „Alle“ drückt, hört einen Satz und bekommt, was er bis dahin hat (heim).
 // Gewohnheit: { id, name (zum …), wo: ['ort:art der Stelle'], wenn, hin, da, heim: Sätze, je: Urlaubsminuten je Portion, mal: so viele Portionen,
 //   wirkt: Wirkung je Portion | (k, E) → { wirkung, fakt, heim }, fakt: Text oder (n) → Text (die Meldung), buch: Tagebuch, tag: so oft am Tag (Vorgabe 2),
-//   ding: [Form, Farbe] (in der Hand und am Gesicht), vor: geht allem vor, trocken: nie nah am Wasser, bei Sonne lieber im Schatten, zu: neben eine Figur mit diesem Merkmal (sie kommt dazu und sagt ruf), akt: Aktivität }
+//   ding: [Form, Farbe] (in der Hand und am Gesicht), vor: geht allem vor, trocken: nie nah am Wasser, bei Sonne lieber im Schatten, zu: neben eine Figur mit diesem Merkmal (sie kommt dazu und sagt ruf), drin: was er statt hin sagt, wenn er schon in einem Haus ist, akt: Aktivität, mit: nur, wo gerade einer steht, den wen meint (allein verkauft und streitet man nicht) }
 import * as K from './kern.js';
 import * as F from './figuren.js';
 import { WLAN, balken } from './familie/ruethers.js';
@@ -11,6 +11,7 @@ import { schattenVon, sonnig } from './strand/haut.js';
 
 const RUHE = 60_000, NOCHMAL = 20_000, WEIT = 70, NASS = 6; // ms der Weltuhr, bis einer losgeht · bis er es noch einmal versucht · Umkreis in Feldern um die Stelle, an der man ihn stehen ließ · so weit bleibt Viktor vom Wasser weg
 const BIER = ['krug', '#F0C23C'], HANDY = ['handy', '#9fd0ea'], TELLER = ['teller', '#E0A860'], TASCHE = ['tasche', '#E0634C'], GLAS = ['glas', '#F2A0B5'], BUCH = ['buch', '#B03B2B'], SCHIRM = ['schirm', '#3FC1B0'];
+const DRIN = ' la-sal.tische-ost:sitz sa-prunera.tische-nord:sitz portofino.halle:sitz kongress:sitz spa.empfang:sitz nassau.lounge:sitz nassau-tanit:sitz xtra-time.lounge:sitz'; // Räume, in denen es sonst nur Stühle gibt: Hinsetzen geht dort auch
 const LEUTE = ['barkeeper', 'kellner'], GAST = ['gast'];
 const G = (id, name, wo, x) => ({ id, name, wo: wo ? wo.split(' ').map(o => o.split(':')) : [], je: 12, mal: 3, tag: 2, hin: [], da: [], heim: [], ...x });
 const heute = (k, key) => k.s.einmal[key] !== k.l.tag; // höchstens ein Kauf am Tag
@@ -22,7 +23,7 @@ export const GEWOHNHEITEN = {
     G('theke', 'zur Theke', 'bossa:theke shake-it:theke olivera:theke xtra-time-terrasse:sitz gavina:sitz lobby-palace.bar:theke xtra-time.bar:theke xtra-time.podest:theke savina.savina:theke', { wenn: { wert: { pegel: { bis: 69.99 } } }, ding: BIER, wen: LEUTE,
       hin: ['Ich schau nur kurz, was der Kurs macht. An der Theke.', 'Ich geh mal eben vor. Eins bestellen. Höchstens.'], da: ['Eins. Höchstens.', 'Plus 70 Prozent. Noch eins.', 'Du kennst Bitcoin nicht? Setz dich.'],
       wirkt: { pegel: 13, laune: 2, zaehle: 'leben-bier' }, fakt: n => `${n} Bier an der Theke`, heim: ['Der Herr neben mir kauft jetzt auch Bitcoin. Und Bier.', 'Ich bin hier Stammgast. Seit eben.'], buch: 'Christian kurz stehen lassen. Er stand dann an der Theke.' }),
-    G('kurs', 'den Kurs prüfen', 'platz-lobby-west:treff rondell:treff kreisel:treff bruecke:treff baumplatz:treff kinder-terrasse:treff zierbecken:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz', { ding: HANDY, je: 15, mal: 1, tag: 1,
+    G('kurs', 'den Kurs prüfen', 'platz-lobby-west:treff rondell:treff kreisel:treff bruecke:treff baumplatz:treff kinder-terrasse:treff zierbecken:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz' + DRIN, { wenn: { sats: 70 }, ding: HANDY, je: 15, mal: 1, tag: 1,
       hin: ['Hier drüben lädt der Kurs besser.'], da: ['Rot heißt nur, dass Grün noch kommt.', 'Nicht gucken. Halten.'], buch: 'Christian hat unbeaufsichtigt gehandelt.',
       wirkt: k => (k.rng() < 0.7 ? { wirkung: { sats: 70 }, fakt: 'Kurs gestiegen: +70 Sats', heim: 'Plus 70. Prozent, Sats, egal. Plus 70.' } : { wirkung: { sats: -70 }, fakt: 'Kurs gefallen: −70 Sats', heim: 'Das ist kein Verlust. Das ist ein Einstieg.' }) }),
     G('liege', 'auf eine Liege', 'garten-palace:liege pool-ovalada:liege pool-palace:liege kinder-liegewiese:liege garten-white-island:liege', { wenn: { zeit: ['12:30', '18:00'], wetter: 'schoen', wert: { sonne: { bis: 55 } } }, ding: null,
@@ -31,10 +32,10 @@ export const GEWOHNHEITEN = {
   hildegard: [
     G('schlange', 'zur Schlange vor dem La Sal', 'la-sal-terrasse:schlange', { akt: 'gastro-anstehen', at: [56, 49], vor: true, tag: 1, wenn: { zeit: [['05:45', '09:30'], ['12:15', '14:15'], ['17:45', '20:45']], einmal: 'gastro-dran' }, ding: TASCHE,
       hin: ['Ich stell mich schon mal an. Einer muss ja.'], da: ['Vordrängeln? Nicht mit mir, junger Mann.'], fakt: 'Platz in der Schlange vor dem La Sal', heim: ['Ich halte uns den Platz. Trödelt nicht.'], buch: 'Hildegard stand schon an, bevor jemand Hunger hatte.' }),
-    G('stullen', 'Stullen schmieren', 'la-sal-terrasse:sitz portofino-terrasse:sitz sa-figuera:sitz lobby-palace.salinas:sitz savina.savina:sitz', { wenn: { zeit: ['08:00', '21:30'] }, ding: ['broetchen', '#E0A860'], je: 15, mal: 2, tag: 1,
+    G('stullen', 'Stullen schmieren', 'la-sal-terrasse:sitz portofino-terrasse:sitz sa-figuera:sitz lobby-palace.salinas:sitz savina.savina:sitz la-sal.tische-ost:sitz sa-prunera.tische-nord:sitz', { wenn: { zeit: ['08:00', '21:30'] }, ding: ['broetchen', '#E0A860'], je: 15, mal: 2, tag: 1,
       hin: ['Ich schmier euch was. Ihr seht dünn aus.'], da: ['Das schmeißen die sonst weg.', 'Viktor isst ja nur M&Ms. Von 2019.'], wirkt: { gib: { 'familie-stulle': 1 } }, fakt: n => `${n > 1 ? `${n} Stullen` : 'eine Stulle'} in der Tasche`, heim: ['Ich hab euch was geschmiert. Keine Widerrede.'], buch: 'Hildegard hat in der Wartezeit Stullen geschmiert.' }),
-    G('bank', 'auf eine Bank', 'garten-palace:sitz rondell:sitz garten-white-island:sitz lobby-palace.sitzgruppe:sitz savina.halle:sitz lobby-palace.eingang:sitz', { ding: TASCHE, wen: GAST,
-      hin: ['Ich setz mich mal. Lauft ihr nur.'], da: ['Wo die wohl stecken?', 'Der Junge hat bestimmt keine Mütze auf.', 'Sie haben auch Enkel? Meine essen nichts.'], wirkt: { erholung: 2, laune: 1 }, fakt: 'Bekanntschaft auf der Bank gemacht', heim: ['Die Dame neben mir hat drei Enkel. Alle mit Beruf.', 'Da seid ihr ja. Ich hab mir schon Sorgen gemacht.'], buch: 'Hildegard hat auf einer Bank Bekanntschaft geschlossen.' }),
+    G('bank', 'sich hinsetzen', 'garten-palace:sitz rondell:sitz garten-white-island:sitz lobby-palace.sitzgruppe:sitz savina.halle:sitz lobby-palace.eingang:sitz' + DRIN, { ding: TASCHE, wen: GAST,
+      hin: ['Ich setz mich mal. Lauft ihr nur.'], da: ['Der Junge hat bestimmt keine Mütze auf.', 'Wo die wohl stecken?', 'Sie haben auch Enkel? Meine essen nichts.'], wirkt: (k, E) => ({ wirkung: { erholung: 2, laune: 1 }, fakt: E.fig ? 'Bekanntschaft im Sitzen gemacht' : 'ausgeruht', heim: E.fig ? 'Die Dame neben mir hat drei Enkel. Alle mit Beruf.' : 'Da seid ihr ja. Ich hab mir schon Sorgen gemacht.' }), buch: 'Hildegard hat sich hingesetzt und sich Sorgen gemacht.' }),
     G('kaffee', 'auf einen Kaffee', 'lobby-palace.piacere:theke kongress.foyer:theke toni-gos-shack:treff', { wenn: { zeit: ['08:00', '18:00'] }, ding: ['glas', '#8A5D36'], wen: LEUTE, je: 12, mal: 2, tag: 1,
       hin: ['Nur ein Tässchen. Und was für die Tasche.'], da: ['Zwei Stück. Eins für den Heimweg.'], wirkt: { laune: 2, gib: { 'strand-kuchen': 1 } }, fakt: n => `${n > 1 ? `${n} Stück` : 'ein Stück'} Kuchen in Servietten`, heim: ['Hier, Kuchen. Der war eh offen.'], buch: 'Hildegard hat Kuchen in Servietten gerettet.' }),
   ],
@@ -46,9 +47,9 @@ export const GEWOHNHEITEN = {
         return { wirkung: { einmal: [`leben-netz-${w.id}`, ...(b === 4 && neu ? ['familie-wlan-fund'] : [])], ...(b === 4 && { flag: { 'familie-wlan-ort': w.name }, laune: 5, ...(neu && { tagebuch: `Micha hat Netz gefunden: ${w.name}.` }) }) },
           fakt: b === 4 ? `volle Balken ${w.name}` : `${['kein Balken', 'ein Balken', 'zwei Balken', 'drei Balken'][b]} ${w.name}`, heim: b === 4 ? 'Volle Balken! Keiner redet. Ich lade.' : b === 3 ? 'Drei Balken. Es ist hier ganz in der Nähe.' : b ? 'Ein bisschen was. Wärmer wird es woanders.' : 'Nichts. Hier endet das Internet.' };
       } }),
-    G('tausch', 'Filme tauschen', 'baumplatz:treff platz-lobby-west:treff kreisel:treff bruecke:treff kinder-terrasse:treff rondell:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz', { ding: ['tuete', '#28282F'], je: 20, mal: 1, tag: 1, wen: GAST,
+    G('tausch', 'Filme tauschen', 'baumplatz:treff platz-lobby-west:treff kreisel:treff bruecke:treff kinder-terrasse:treff rondell:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz', { ding: ['tuete', '#28282F'], je: 20, mal: 1, tag: 1, wen: GAST, mit: true,
       hin: ['Da wartet einer mit einem Stick.'], da: ['Das ist eine Sicherungskopie.', 'Kinoqualität. Man hört die Leute husten.'], wirkt: { gib: { 'familie-raubkopie': 1 } }, fakt: 'einen Film eingetauscht', heim: ['Getauscht. Der Ton ist ungarisch. Aber gut.'], buch: 'Micha hat am Treffpunkt Filme getauscht.' }),
-    G('update', 'die PS3 abkühlen', 'garten-palace:sitz garten-nord:liege garten-white-island:sitz lobby-palace.sitzgruppe:sitz xtra-time.lounge:sitz', { ding: HANDY, hin: ['Die PS3 braucht Luft. Ich auch.'], da: ['Update. Noch neun Stunden.', 'Nicht ausschalten steht da.', '41 Prozent. Nein. 40.'], wirkt: { erholung: 2, sonne: -3 }, fakt: 'Update bei 40 Prozent', heim: ['40 Prozent. Letzte Woche waren es 38.'], buch: 'Micha hat einem Ladebalken zugesehen.' }),
+    G('update', 'die PS3 abkühlen', 'garten-palace:sitz garten-nord:liege garten-white-island:sitz lobby-palace.sitzgruppe:sitz' + DRIN, { ding: HANDY, hin: ['Die PS3 braucht Luft. Ich auch.'], da: ['Update. Noch neun Stunden.', 'Nicht ausschalten steht da.', '41 Prozent. Nein. 40.'], wirkt: { erholung: 2, sonne: -3 }, fakt: 'Update bei 40 Prozent', heim: ['40 Prozent. Letzte Woche waren es 38.'], buch: 'Micha hat einem Ladebalken zugesehen.' }),
   ],
   ramona: [
     G('handel', 'zu den Verkäufern', '', { zu: 'strand-haendler', ruf: '400. Für die Dame 300.', wen: ['strand-haendler'], wenn: { sats: 150 }, ding: TASCHE, je: 14, mal: 1, tag: 1,
@@ -56,14 +57,14 @@ export const GEWOHNHEITEN = {
       wirkt: k => { const [d, t] = eins(k, [['strand-muschelkette', 'Muschelkette'], ['strand-tuch', 'Wickeltuch'], ['strand-ball', 'Wasserball'], ['zimmer-strohhut', 'Strohhut']]); return { wirkung: { sats: -150, gib: { [d]: 1 }, laune: 4, ruf: { familie: -1 } }, fakt: `${t} gekauft, 150 Sats weniger`, heim: 'Statt 400 nur 150. Eigentlich verdient.' }; } }),
     G('schaufenster', 'zu den Regalen', 'shop.mode:regal shop.regale:regal shop-wi.mode:regal shop-wi.regale:regal nassau.boutique:regal', { wenn: { sats: 120 }, ding: TASCHE, je: 14, mal: 1, tag: 1, hin: ['Ich fass das nur kurz an.'], da: ['Das gibt es zu Hause für die Hälfte.', 'Oh. Reduziert.'], buch: 'Ramona hat im Laden 120 Sats gespart. Sagt sie.',
       wirkt: k => { const [d, t] = eins(k, [['zimmer-magnet', 'Kühlschrankmagnet'], ['zimmer-esel', 'Plüschesel'], ['zimmer-schneekugel', 'Schneekugel']]); return { wirkung: { sats: -120, gib: { [d]: 1 }, laune: 3 }, fakt: `${t} gekauft, 120 Sats weniger`, heim: 'Das war runtergesetzt. Ich hab gespart.' }; } }),
-    G('hemd', 'etwas verkaufen', 'platz-lobby-west:treff baumplatz:treff kreisel:treff bruecke:treff rondell:treff kinder-terrasse:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz', { ding: ['tuete', '#F2C94C'], je: 16, mal: 1, tag: 1, wen: GAST, hin: ['Ich hab da noch ein altes Hemd von Christian.'], da: ['Kaum getragen. Der schwitzt nur an Zahltagen.', '90. Weil Sie es sind.'],
+    G('hemd', 'etwas verkaufen', 'platz-lobby-west:treff baumplatz:treff kreisel:treff bruecke:treff rondell:treff kinder-terrasse:treff lobby-palace.sitzgruppe:sitz savina.halle:sitz', { ding: ['tuete', '#F2C94C'], je: 16, mal: 1, tag: 1, wen: GAST, mit: true, hin: ['Ich hab da noch ein altes Hemd von Christian.'], da: ['Kaum getragen. Der schwitzt nur an Zahltagen.', '90. Weil Sie es sind.'],
       wirkt: { sats: 90, laune: 2 }, fakt: 'Christians altes Hemd verkauft: +90 Sats', heim: ['Christians altes Hemd ist weg. Er merkt nichts.'], buch: 'Ramona hat ein Hemd von Christian verkauft. 90 Sats.' }),
     G('drink', 'auf ein Glas', 'shake-it:theke olivera:theke bossa:theke gavina:sitz lobby-palace.lounge:sitz lobby-palace.bar:theke savina.savina:theke', { wenn: { wert: { pegel: { bis: 49.99 } } }, ding: GLAS, wen: LEUTE, mal: 2, hin: ['Eins mit Schirmchen. Ich hab Urlaub.'], da: ['Da fehlt das Schirmchen.', 'Bei uns kostet das zwölf Euro.'], wirkt: { pegel: 10, laune: 2 }, fakt: n => `${n > 1 ? `${n} Gläser` : 'ein Glas'} mit Schirmchen`, heim: ['Der Kellner sagt jetzt Frau Ramona. So gehört sich das.'], buch: 'Ramona hat an der Bar das Du angeboten bekommen. Abgelehnt.' }),
   ],
   viktor: [
-    G('trocken', 'ins Trockene', 'garten-palace:sitz garten-nord:liege garten-palace:liege baumplatz:treff rondell:sitz kinder-terrasse:treff garten-white-island:liege garten-white-island:sitz lobby-palace.sitzgruppe:sitz savina.halle:sitz xtra-time.nischen:sitz', { trocken: true, ding: SCHIRM,
-      hin: ['Hier ist mir zu viel Wasser. Ich geh.', 'Das Becken guckt mich an. Ich such mir was Trockenes.'], da: ['Kein Wasser in Sicht. Guter Platz.', 'Abstand ist auch Urlaub.', 'Luftfeuchtigkeit ist auch Wasser. Nur feiger.'], wirkt: { sonne: -8, nass: -20, erholung: 2 }, fakt: 'trocken und im Schatten geblieben', heim: ['Zwanzig Schritte bis zum Wasser. Das war knapp.', 'Trocken geblieben. Wie geplant.'], buch: 'Viktor hat den trockensten Platz der Anlage gefunden.' }),
-    G('streit', 'diskutieren', 'platz-lobby-west:treff rondell:treff baumplatz:treff kreisel:treff kinder-terrasse:treff lobby-palace.rezeption:theke kongress.foyer:theke savina.rezeption:theke', { trocken: true, ding: BUCH, je: 18, mal: 1, wen: ['gast', 'personal'], hin: ['Der da hat gerade etwas Falsches gesagt.'], da: ['Sie widersprechen sich. Ich warte.', 'Definieren Sie erst mal „all inclusive“.'], buch: 'Viktor hat diskutiert. Der andere wollte nur vorbei.',
+    G('trocken', 'ins Trockene', 'garten-palace:sitz garten-nord:liege garten-palace:liege baumplatz:treff rondell:sitz kinder-terrasse:treff garten-white-island:liege garten-white-island:sitz lobby-palace.sitzgruppe:sitz savina.halle:sitz xtra-time.nischen:sitz' + DRIN, { trocken: true, ding: SCHIRM, drin: ['Hier drin ist es mir zu feucht. Ich setz mich um.'],
+      hin: ['Hier ist mir zu viel Wasser. Ich geh.', 'Das Becken guckt mich an. Ich such mir was Trockenes.'], da: ['Kein Wasser in Sicht. Guter Platz.', 'Abstand ist auch Urlaub.', 'Luftfeuchtigkeit ist auch Wasser. Nur feiger.'], wirkt: { sonne: -8, nass: -20, erholung: 2 }, fakt: 'trocken geblieben', heim: ['Zwanzig Schritte bis zum Wasser. Das war knapp.', 'Trocken geblieben. Wie geplant.'], buch: 'Viktor hat den trockensten Platz der Anlage gefunden.' }),
+    G('streit', 'diskutieren', 'platz-lobby-west:treff rondell:treff baumplatz:treff kreisel:treff kinder-terrasse:treff lobby-palace.rezeption:theke kongress.foyer:theke savina.rezeption:theke', { trocken: true, ding: BUCH, je: 18, mal: 1, wen: ['gast', 'personal'], mit: true, hin: ['Der da hat gerade etwas Falsches gesagt.'], da: ['Sie widersprechen sich. Ich warte.', 'Definieren Sie erst mal „all inclusive“.'], buch: 'Viktor hat diskutiert. Der andere wollte nur vorbei.',
       wirkt: k => (k.rng() < 0.6 ? { wirkung: { ruf: { personal: 1 }, laune: 4 }, fakt: 'eine Diskussion gewonnen', heim: 'Er hat mir recht gegeben. Nach vierzig Minuten.' } : { wirkung: { ruf: { personal: -1 }, laune: 2 }, fakt: 'eine Diskussion durch Abgang gewonnen', heim: 'Er ist gegangen. Also hatte ich recht.' }) }),
     G('mms', 'einen Vorrat holen', 'garten-palace:sitz rondell:sitz baumplatz:treff kreisel:treff garten-white-island:sitz lobby-palace.sitzgruppe:sitz lobby-palace.eingang:sitz savina.halle:sitz', { trocken: true, ding: ['tuete', '#B03B2B'], mal: 1, tag: 1, hin: ['Ich hab da noch was in der Jacke.'], da: ['2019. Ein trockener Jahrgang.'], wirkt: { satt: 6, gib: { 'familie-mms': 1 } }, fakt: 'M&Ms von 2019 in der Tasche', heim: ['Die grünen hab ich dir gelassen.'], buch: 'Viktor hat seinen Vorrat umgelagert.' }),
   ],
@@ -74,7 +75,7 @@ const FRUEH = { christian: 'Zu früh ausgestiegen. Wie immer.', hildegard: 'Ich 
 const essen = { vor: true, ding: TELLER, mal: 2, je: 10, wen: ['kellner'], hin: ['Ich hol mir was. Bin gleich zurück.'], wirkt: { satt: 22, laune: 2 }, fakt: 'satt geworden', heim: ['Satt. Ihr habt was verpasst.'] };
 export const FUER_ALLE = [
   G('regen', 'an eine Hauswand', 'vorfahrt-palace:treff vorfahrt-white-island:treff haus-personal:tuer haus-wing-2000:tuer haus-wing-3000:tuer haus-wing-4000:tuer haus-wing-5000:tuer haus-wing-6000:tuer haus-wing-9000:tuer haus-savina:tuer haus-kongress:tuer haus-spa:tuer haus-portofino:tuer haus-beachouse:tuer haus-nassau:tuer haus-nassau-tanit:tuer', { vor: true, regen: true, ding: SCHIRM, tag: 3, je: 1, mal: 40, wenn: { wetter: 'regen' }, hin: ['Es regnet. Ich stell mich unter.'], da: ['Hier tropft es nur ein bisschen.'], wirkt: { nass: -20 }, fakt: 'untergestellt', heim: ['Trocken. Fast.'] }),
-  G('hunger', 'etwas essen', 'portofino-terrasse:sitz sa-figuera:sitz xtra-time-terrasse:sitz lobby-palace.piacere:theke xtra-time.tische:sitz savina.savina:sitz', { ...essen, wenn: { wert: { satt: { bis: 25 } } } }),
+  G('hunger', 'etwas essen', 'portofino-terrasse:sitz sa-figuera:sitz xtra-time-terrasse:sitz lobby-palace.piacere:theke xtra-time.tische:sitz savina.savina:sitz la-sal.tische-ost:sitz sa-prunera.tische-nord:sitz portofino.halle:sitz', { ...essen, wenn: { wert: { satt: { bis: 25 } } } }),
   G('hunger-ls', 'etwas essen', 'la-sal-terrasse:sitz', { ...essen, wenn: { wert: { satt: { bis: 25 } }, zeit: [['07:00', '10:30'], ['13:00', '15:00'], ['18:30', '21:30']] } }),
   G('rot', 'in den Schatten', 'garten-palace:liege garten-nord:liege rondell:sitz garten-palace:sitz garten-white-island:liege kinder-liegewiese:liege', { vor: true, tag: 1, wenn: { wert: { sonne: 75 } }, trocken: true, ding: SCHIRM, hin: ['Ich bin rot. Ich geh in den Schatten.'], da: ['Schatten. Endlich.', 'Nicht anfassen.'], wirkt: { sonne: -10 }, fakt: 'im Schatten abgekühlt', heim: ['Geht wieder. Nicht auf die Schulter klopfen.'] }),
   G('muede', 'hinlegen', 'garten-palace:liege kinder-liegewiese:liege garten-white-island:liege garten-nord:liege pool-ovalada:liege', { vor: true, wenn: { eins: [{ wert: { erholung: { bis: 15 } } }, { zustand: 'zimmer-muede' }], nicht: { wetter: 'regen' } }, ding: null, hin: ['Ich leg mich kurz ab.'], da: ['Chrrr.', 'Fünf Minuten. Oder fünfzig.'], wirkt: { erholung: 6, 'zimmer-muede': -5 }, fakt: 'ausgeruht', heim: ['Wer hat das Licht angemacht?'] }),
@@ -97,16 +98,20 @@ export function createEigenleben(w) {
   function platzFuer(H, u, anker, k) {
     const W = w.figuren(), L = w.lage(), karte = w.karte(), weit = (q, p) => Math.hypot(q.x - p.x, q.y - p.y), ich = w.figOrt(`familie-${u.id}`);
     const daneben = platz => (platz === 'treff' ? [[0, 0], [1.3, 0.2], [-1.3, 0.2], [0.2, 1.3]] : platz === 'tuer' ? [[2, 1.2], [-2, 1.2], [3.2, 1.2], [-3.2, 1.2]] : [[0, 0]]); // am Treffpunkt ist auch neben dem anderen Platz; vor einer Tür steht man daneben
-    const fern = q => weit(q, u) + (q.platz && q.platz !== H.wo[0]?.[1] ? 25 : 0) + (H.trocken && karte === 'out' && sonnig(L) && !schattenVon(L, q.x, q.y) ? 25 : 0); // die zuerst genannte Art von Platz ist ihm lieber: die Theke vor dem Tisch
+    const fern = q => weit(q, u) + (q.platz && q.platz !== H.wo[0]?.[1] ? 25 : 0) + (H.trocken && karte === 'out' && sonnig(L) && !schattenVon(L, q.x, q.y) ? 25 : 0) + (!H.vor && !HALTUNG[q.platz] && weit(q, u) < 5 ? 25 : 0); // nur dort weiter herumstehen, wo er schon steht, sieht nach nichts aus · die zuerst genannte Art von Platz ist ihm lieber: die Theke vor dem Tisch
     let l = [];
     if (H.zu) { const f = F.nahe(W, L, karte, u.x, u.y, [H.zu], WEIT), p = f && F.stand(W, f, L, { n: 1 }); if (p) l.push({ x: p.x + 1.1, y: p.y + 0.3 }); }
     for (const [ort, platz, was, nr] of H.ziele ? H.ziele(k) : H.wo) if (w.orte[ort]?.map === karte && erlaubt(ort, k)) l.push(...(H.at ? [H.at] : K.stellen(ort, platz, was)).filter((p, i) => nr == null || i === nr).flatMap(p => daneben(platz).map(([a, b]) => ({ x: p[0] + a, y: p[1] + b, p: [p[0] + a, p[1] + b], ort, platz }))));
     l = l.filter(q => weit(q, anker) <= WEIT && (H.akt || ich?.karte !== karte || weit(q, ich) >= 9) && !verboten(q.x, q.y)).map(q => ({ ...q, fern: fern(q) })).sort((a, b) => a.fern - b.fern);
-    let wege = 3;
-    for (const q of l.slice(0, 16)) {
-      if ((q.p && !H.at && !w.leer(q.ort, q.p)) || (H.trocken && karte === 'out' && wasser(q.x, q.y))) continue;
+    let wege = 3, fragen = 16; const umsonst = new Set(); // Orte, zu denen es keinen erlaubten Weg gibt: Ihre übrigen Stellen brauchen keine Wegsuche mehr
+    for (const q of l) {
+      if (umsonst.has(q.ort)) continue;
+      if (!fragen--) return null;
+      if ((q.p && !H.at && !w.leer(q.ort, q.p)) || (H.trocken && karte === 'out' && wasser(q.x, q.y)) || (H.mit && !F.nahe(W, L, karte, q.x, q.y, H.wen, 6))) continue;
+      if (!wege--) return null; // höchstens drei Wegsuchen
+      umsonst.add(q.ort);
       const f = F.naheFrei(w.gitter(), q.x, q.y, 8), legs = F.reiseweg(W, { karte, x: u.x, y: u.y }, { karte, x: f[0], y: f[1] });
-      if (legs.length !== 1 || !wege--) return null; // höchstens drei Wegsuchen
+      if (legs.length !== 1) continue;
       const weg = F.wegVon(W, legs[0]);
       if (weg.len > WEIT * 1.6 || (weg.pts.length < 3 && weg.len > 3)) continue; // zwei Punkte weit auseinander: Es gab keinen Weg
       let geht = true; for (let i = 1; i < 24 && geht; i++) { const [x, y] = F.aufWeg(weg, i / 24); geht = !verboten(x, y); }
@@ -115,12 +120,12 @@ export function createEigenleben(w) {
     return null;
   }
   // Was gerade infrage kommt (in K.als gerechnet: eigener Körper)
-  const moeglich = (T, wer, k) => alleVon(wer).filter(H => (k.s.heute.n[oft(wer, H)] || 0) < H.tag && H.id !== T.zuletzt && !(w.karte() === 'out' && k.l.wetter.regen && !H.regen) && K.gilt(H.wenn, k));
+  const moeglich = (T, wer, k) => alleVon(wer).filter(H => (k.s.heute.n[oft(wer, H)] || 0) < H.tag && H.id !== T.zuletzt && !(H.akt && k.gerade().some(g => g.akt?.schlange)) /* einer von uns steht schon an */ && !(w.karte() === 'out' && k.l.wetter.regen && !H.regen) && K.gilt(H.wenn, k));
   const allein = wer => ({ ...w.kx(), team: [wer], wer });
   // Was tut er als Nächstes? Bedürfnisse gehen vor, danach ist es jeden Tag eine andere Reihenfolge (die erste Gewohnheit seiner Liste ist ihm die liebste)
   function waehle(T, u) {
     const s = w.kx().s, L = w.lage();
-    if (w.karte() === 'out' && L.wetter.flut) return null;
+    if ((w.karte() === 'out' && L.wetter.flut) || s.pakete.weltlauf?.zu?.versteckt) return null; // im Versteck nach Ladenschluss (weltlauf/schluss.js) rührt sich keiner
     return K.als(s, u.id, () => {
       const k = allein(u.id), n = Object.entries(s.heute.n).reduce((a, [z, x]) => a + (z.startsWith(`leben-${u.id}-`) ? x : 0), 0);
       const l = moeglich(T, u.id, k).map((H, i) => ({ H, r: (H.vor ? -1 : 0) + K.rnd(L.tag, K.hashStr(u.id + H.id), n) * (i ? 1 : 0.5) })).sort((a, b) => a.r - b.r);
@@ -143,7 +148,7 @@ export function createEigenleben(w) {
     const k = w.kx();
     T.leben = { H, z, wer: u.id, tag: k.l.tag, da: null, n: 0, fakt: '', heim: null, satz: 0 };
     if (!w.reiseNach({ at: { x: z.fx, y: z.fy }, name: H.name }, { dann: () => an(T) })) return void (T.leben = null);
-    sagt(T, H.id.startsWith('hunger') && HUNGER[u.id] ? [HUNGER[u.id], ...H.hin] : H.hin);
+    sagt(T, H.id.startsWith('hunger') && HUNGER[u.id] ? [HUNGER[u.id], ...H.hin] : (w.karte() !== 'out' && H.drin) || H.hin);
     if (k.s.einmal['leben-erklaert'] == null) { K.wirke({ nie: 'leben-erklaert' }, k); w.sag(`macht sich selbstständig (${H.name}). Gesicht antippen holt zurück, „Bleib hier“ hält fest.`, 6500); }
   }
   function an(T) { // angekommen: Platz nehmen, und wer dort arbeitet, kennt ihn vielleicht schon
@@ -153,7 +158,8 @@ export function createEigenleben(w) {
     E.da = L.min; E.tag = L.tag;
     if (H.akt) { if (F.inReihe(w.figuren(), L, K.REG.aktivitaeten.get(H.akt)?.schlange) >= 0 && !w.akt()) w.starteAkt(H.akt); if (!w.akt()) return ende(T); E.fakt = H.fakt; zaehle(T, k); return sagt(T, H.da); }
     const f = H.wen && F.nahe(w.figuren(), L, w.karte(), z.x, z.y, H.wen, H.zu ? 16 : 6);
-    if (H.zu) { if (!f) { ende(T); T.zuletzt = null; return; } w.ruft(f, H.je + 3); w.blase(f, H.ruf, 4200); E.satz = -1; } // ist der Händler weitergezogen, geht sie ihm nach einer Minute wieder nach
+    if ((H.zu || H.mit) && !f) { ende(T); T.zuletzt = null; return; }
+    if (H.zu) { w.ruft(f, H.je + 3); w.blase(f, H.ruf, 4200); E.satz = -1; } // ist der Händler weitergezogen, geht sie ihm nach einer Minute wieder nach
     const art = HALTUNG[z.platz] || 'steht', fest = art !== 'steht' && w.leer(z.ort, z.p);
     w.setzePose(art, [fest ? { x: z.x, y: z.y } : { x: z.fx, y: z.fy }], 'leben');
     E.fig = f?.def.id || null;
@@ -195,7 +201,7 @@ export function createEigenleben(w) {
     const E = T.leben, { H } = E, L = w.lage(), u = w.fuehrer();
     if (E.da == null) { if (!w.reise()) { T.leben = null; T.seit = L.ms; } return; } // unterwegs angehalten worden
     if (H.akt) { if (!w.akt()) { ende(T); if (w.tuer()) w.sag('steht ganz vorn und darf hinein. Gesicht antippen, dann geht ihr alle.', 5000); } return; } // die Schlange rechnet sich selbst; vorn wartet er auf die anderen
-    if (!u || L.tag !== E.tag || L.wetter.flut || (w.karte() === 'out' && L.wetter.regen && !H.regen) || (E.z.ort && !K.zugang(E.z.ort, w.kx()).ok)) return ende(T);
+    if (!u || L.tag !== E.tag || L.wetter.flut || (w.karte() === 'out' && !!L.wetter.regen !== !!H.regen) /* ins Trockene, sobald es regnet, und weiter, sobald es aufhört */ || (E.z.ort && !K.zugang(E.z.ort, w.kx()).ok)) return ende(T);
     if (doppelt(E.wer, u.x, u.y, 4)) { sagt(T, ['Der da sieht aus wie ich. Nur älter. Ich geh.']); ende(T); T.seit -= RUHE - 6000; return; }
     const vorher = E.n;
     while (E.n < H.mal && L.min - E.da >= H.je * (E.n + 1)) portion(T);

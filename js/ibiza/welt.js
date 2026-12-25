@@ -141,6 +141,7 @@ export function createWelt(env0) {
     if (!T || T === ich || T.fort) return auffrischen();
     if (S().in) return sag('Erst aussteigen, dann kommt jemand dazu.');
     if (T.reise?.ruf) return sag(`${nameVon(u)} kommt schon.`);
+    const war = T.ids.length < 2 ? mit(T, () => leben.heim(T, true)) : ''; // Eigenleben ist damit zu Ende, und was dabei herauskam, erfährt man
     if (T.ids.length < 2 || (drin && !T.ids.some(i => i !== u.i && P.wer.includes(i)))) mit(T, brichAb); // er tat es allein: Es ist zu Ende. Sonst bleiben die anderen dabei
     let M = T;
     if (T.ids.length > 1) {
@@ -148,7 +149,7 @@ export function createWelt(env0) {
       if (T.pose && drin) { T.pose.wer = T.pose.wer.map(i => (i === u.i ? -1 : i)); const f = F.naheFrei(G(), T.pose.zurueck.x, T.pose.zurueck.y, 8); u.x = f[0] + 0.5; u.y = f[1] + 0.5; }
       u.path = []; u.goal = null; u.intent = null;
     }
-    M.tuer = null; v.sagt?.(u.i, RUFT[wer]?.[0] || 'Ich komme!', 2600); herbei(M, Z, 6); auffrischen();
+    M.tuer = null; v.sagt?.(u.i, RUFT[wer]?.[0] || 'Ich komme!', 2600); herbei(M, Z, 6); auffrischen(); if (war) sag(`${war}.`, 3600);
   }
   function herbei(M, Z, n) { // n: so oft läuft er dem noch nach, der inzwischen weitergegangen ist
     const z = v.st.units[Z.ids[0]], f = F.naheFrei(G(), z.x + 1.2, z.y + 0.6, 6);
