@@ -2,9 +2,9 @@
 // bleibt der Schirm auf). Gebacken wird ohne sie (tools/ibiza/schirme.py), die offenen sehen aus wie früher im Bild. Schnittstelle: ./index.js
 // Gezeichnet wird von der Ansicht (js/quest/view.js: male), auch auf der Karte ohne Welt: Schatten unter den Figuren, Dächer über ihnen und unter den Baumkronen.
 // Kosten: nah jeder Schirm für sich als kleines fertiges Bildchen; von weitem (Hunderte im Bild) wie die Statisten in Stücken zu 256 Bildpunkten, neu gemalt wird ein
-// Stück nur, wenn sich darin etwas ändert. Solange es fehlt, kommen seine Schirme einzeln.
+// Stück nur, wenn sich darin etwas ändert, höchstens zwei je Bild; fehlt eins (Schwenk, Zoom), entsteht es sofort.
 // Eigene Abweichungen (Paket liegen, ../liegen/schirm.js) stehen im Spielstand: s.pakete.liegen.sr = { 's<Nr>' | '<Liege>': [was, bis, Liege] }, Liege = '<ort>:<platz>:<nr>'
-//   was = auf | zu | dreh (der Schatten fällt auf die genannte Liege) | fort (weggeflogen) | neu (vom Poolboy gebracht, steht an der Liege)
+//   was = auf | zu | dreh (der Schatten fällt auf die genannte Liege) | fort (weggeflogen) | neu (vom Poolboy gebracht); steht '<Liege>' statt 's<Nr>', ist es der des Poolboys
 import { rnd, hashStr } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { SCHIRME, ARTEN } from './schirme.gen.js';
@@ -47,7 +47,7 @@ export const schirmOffen = (L, x = 0, y = 0) => { const q = schirmBei(x, y); ret
 export function uebernimm(s, jetzt = 0) {
   const sr = s?.pakete?.liegen?.sr || {};
   eigen = new Map(Object.entries(sr).filter(([, e]) => e[1] > jetzt));
-  extra = [...eigen].filter(([, e]) => e[0] === 'neu').flatMap(([id]) => { const p = platz(id), ort = id.split(':')[0]; if (!p) return []; const px = Math.round(p[0] * T) + 9, py = Math.round(p[1] * T) - 4; return [{ i: 1000 + (hashStr(id) % 100000), id, px, py, x: px / T, y: py / T, R: 16, dreh: 1, art: 4, v: 0, ort, nr: -1, spaet: false }]; });
+  extra = [...eigen].flatMap(([id]) => { const p = platz(id), ort = id.split(':')[0]; if (!p) return []; const px = Math.round(p[0] * T) + 9, py = Math.round(p[1] * T) - 4; return [{ i: 1000 + (hashStr(id) % 100000), id, px, py, x: px / T, y: py / T, R: 16, dreh: 1, art: 4, v: 0, ort, nr: -1, spaet: false }]; });
 }
 
 // ---------- Aussehen: Punkt für Punkt wie tools/ibiza/sprites.parasol ----------
@@ -167,22 +167,25 @@ export function male(g, view, scale, t, ebene, lage = null) {
     if (!c) continue;
     let sig = mies(L) ? 1 : 2 + sonne;
     for (const q of c.q) { const m = M.get(q.i), e = m.was && neigung(q); sig = (Math.imul(sig, 31) + (m.ist > 1 ? GANZ : 0) + (m.was === 'fort' ? 7 : 0) + (e ? Math.round(e[0] * 50 + e[1] * 900) : 0)) | 0; }
-    if (c.sig !== sig && frei > 0) {
+    if (c.sig !== sig && (frei > 0 || !c.cv)) {
       frei--; c.sig = sig;
       if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = S0; }
       const G = c.cv.getContext('2d', { willReadFrequently: true }); G.clearRect(0, 0, S0, S0);
       legeAlle(G, c.q, 'schatten', k, cx * S0, cy * S0); legeAlle(G, c.q, 'dach', k, cx * S0, cy * S0);
     }
     c.gesehen = t; n++;
-    if (c.cv) { g.drawImage(c.cv, cx * Z.S, cy * Z.S, Z.S, Z.S); continue; } // ein altes Stück ist besser als keins
-    g.save(); g.beginPath(); g.rect(cx * Z.S, cy * Z.S, Z.S, Z.S); g.clip(); g.scale(1 << k, 1 << k); legeAlle(g, c.q, 'schatten', k, 0, 0); legeAlle(g, c.q, 'dach', k, 0, 0); g.restore();
+    g.drawImage(c.cv, cx * Z.S, cy * Z.S, Z.S, Z.S);
   }
   g.restore();
   return n;
 }
 // Hängt über dieser Stelle (Felder) gerade ein offener Schirm? Wer darunter steht oder liegt, ist von oben nicht zu sehen
 export const unterSchirm = (x, y) => { const q = schirmBei(x, y - 0.1, 0.75); return !!q && (M.get(q.i)?.ist ?? 0) > 2 && Math.hypot((x - q.x) * T, (y - 0.3 - q.y) * T + 8) < q.R; };
-export function vergiss() { for (const Y of stufen.values()) for (const c of Y.l.values()) if (c.cv) c.cv.width = 0; stufen.clear(); bilder.clear(); M.clear(); L = null; eigen = new Map(); extra = []; trotzdem = new Set(); lageJetzt = null; ab = -1e9; }
+export function vergiss() { for (const Y of stufen.values()) for (const c of Y.l.values()) if (c.cv) c.cv.width = 0; stufen.clear(); bilder.clear(); M.clear(); L = null; eigen = new Map(); extra = []; trotzdem = new Set(); lageJetzt = null; ab = -1e9; vorrat = 0; }
+
+// Je Bild ein Bildchen der verkleinerten Stufen auf Vorrat: Beim ersten Herauszoomen fehlten sonst alle auf einmal
+let vorrat = 0;
+function waerme() { for (const n = bilder.size; L && vorrat < ALLE.length * 3 && bilder.size === n; vorrat++) for (const e of ['dach', 'schatten']) teil(ALLE[vorrat % ALLE.length], e, 1 + Math.floor(vorrat / ALLE.length)); }
 
 // ---------- Schicht der Welt: Lage und Eigenes jede Sekunde ----------
 let ab = -1e9, lageJetzt = null, sture = null; // sture = Liegende neben einem Schirm: Wer im Regen liegen bleibt, hat ihn auf
@@ -193,7 +196,7 @@ const besetzte = c => { // im Regen bleibt auf, wo eine Figur darunter steht ode
 };
 export default { id: 'schirme', karten: ['out'],
   takt(c) {
-    lageJetzt = c.L;
+    lageJetzt = c.L; if (typeof document !== 'undefined') waerme();
     if (c.echt - ab < 1000 && c.echt >= ab) return;
     ab = c.echt; uebernimm(c.s, c.L.ms);
     const n = c.s?.pakete?.liegen?.sn, p = n?.[2] === 'genommen' && n[3] === 1 && platz(n[0]); // der Nachbar, dem man den Schatten genommen hat

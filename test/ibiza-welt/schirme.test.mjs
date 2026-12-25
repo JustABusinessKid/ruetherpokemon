@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { stelle, setWetter } from '../../js/ibiza/uhr.js';
+import { stelle, setWetter, tagBeginn } from '../../js/ibiza/uhr.js';
 import schicht, { ALLE, offen, schirmOffen, schirmBei, schattenWeg, schirmBild, male, uebernimm, vergiss } from '../../js/ibiza/bild/schirme.js';
-import { schatten, nachbarPunkt, minute } from '../../js/ibiza/liegen/schirm.js';
+import { schatten, nachbarPunkt, minute, schirmRede } from '../../js/ibiza/liegen/schirm.js';
 import { clean } from '../../js/ibiza/liegen/index.js';
 import { aktId } from '../../js/ibiza/liegen/liegen.js';
 import { testWelt, fakeG } from './hilfe.mjs';
@@ -53,6 +53,7 @@ test('Schatten nehmen: Der Schirm dreht sich, der Nachbar ist um halb drei rot, 
   assert.ok(schatten(k(), key));
   waehle(T, /zu dir drehen/);
   const [dort, , was] = M(T).sn; assert.equal(was, 'genommen'); assert.ok(schatten(k(), key) && !schatten(k(), dort), 'einer hat Schatten, der andere nicht');
+  { const n = [...M(T).sn], z = k(); M(T).sn = [n[0], n[1], n[2], 0, n[4], z.l.ms]; minute({ ...z, l: { ...z.l, min: 1020 } }); assert.equal(M(T).sn[3], 0, 'eine Stunde Sonne braucht er'); M(T).sn = n; }
   T.welt.zu(); T.welt.stelle({ zeit: '14:29' }); vor(T, 3); assert.equal(M(T).sn[3], 1); assert.equal(T.welt.stand.flags['liegen-nachbar-rot'], 1);
   const P = nachbarPunkt(['pool-palace', 'liege']), f = { nr: +dort.split(':')[2] };
   assert.ok(P.wenn({ ...k(), f, gast: () => true }) && !P.wenn({ ...k(), f: { nr: f.nr + 1 }, gast: () => true }));
@@ -74,11 +75,13 @@ test('Schatten geben: Die Frist der Hausordnung steht, bis der Nachbar geht; zur
 
 test('Auf und zu mit der Hand: vor der Welle, im Regen; bei Sturm fliegt er davon, der Poolboy bringt Ersatz; ohne Schirm hilft nur er', () => {
   const T = T0(), key = liege(T, geteilt), i = +key.split(':')[2], k = () => T.welt.kontext();
-  waehle(T, /Zumachen/); assert.ok(!schatten(k(), key)); waehle(T, /Aufmachen/); assert.ok(schatten(k(), key));
+  waehle(T, /Zumachen/); assert.ok(!schatten(k(), key) && M(T).sn); waehle(T, /Aufmachen/); assert.ok(schatten(k(), key) && !M(T).sn, 'wieder auf: Der Nachbar hat nichts gemerkt');
   T.welt.stelle({ wetter: 'regen' }); M(T).sr = {}; uebernimm(T.welt.stand); assert.ok(!schatten(k(), key)); schirm(T, i); waehle(T, /Aufmachen/); assert.ok(schatten(k(), key), 'der einzige offene');
   const sturm = k(); sturm.l = { ...sturm.l, wind: { ...sturm.l.wind, st: 3 } }; M(T).jetzt = ''; minute(sturm);
-  assert.equal(Object.values(M(T).sr)[0][0], 'fort'); assert.equal(T.welt.stand.zaehler['liegen-schirm-fort'], 1);
+  assert.equal(Object.values(M(T).sr)[0][0], 'fort'); assert.equal(Object.values(M(T).sr)[0][1], tagBeginn(k().l.tag + 2), 'fehlt noch den ganzen nächsten Tag'); assert.ok(!K.gilt(schirmRede('pool-palace', 'liege').wahl.find(o => /Poolboy/.test(o.text)).wenn, { ...sturm, f: { nr: i } }), 'bei Sturm bringt keiner einen'); assert.equal(T.welt.stand.zaehler['liegen-schirm-fort'], 1);
   T.welt.stelle({ wetter: 'schoen', zeit: '12:00' }); schirm(T, i); assert.ok(!kann(T, /Aufmachen|Zumachen|drehen/)); const sats = T.e.sats; waehle(T, /Poolboy/); assert.ok(schatten(k(), key) && T.e.sats === sats - 200);
   const U = T0(), leer = liege(U, s => !schirmBei(s[0], s[1])); assert.ok(!schatten(U.welt.kontext(), leer)); waehle(U, /Poolboy/); assert.ok(schatten(U.welt.kontext(), leer)); waehle(U, /Zumachen/); assert.ok(!schatten(U.welt.kontext(), leer));
+  waehle(U, /Aufmachen/); assert.ok(schatten(U.welt.kontext(), leer), 'der gebrachte lässt sich wieder aufmachen'); const s = K.stellen('pool-palace', 'liege')[+leer.split(':')[2]];
+  waehle(U, /zu dir drehen|den Schatten geben/); assert.ok(schirmBei(s[0], s[1]), 'gedreht steht er noch da'); waehle(U, /Zurückdrehen/); assert.ok(schatten(U.welt.kontext(), leer));
   schicht.takt({ echt: 1e12, s: U.welt.stand, L: U.welt.lage, v: null, W: null, kx: () => U.welt.kontext() }); vergiss(); setWetter('schoen');
 });
