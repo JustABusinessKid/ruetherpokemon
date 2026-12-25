@@ -352,6 +352,19 @@ Köpfe sind bedienbar (`entdecken/sprinkler.js`). Nass wird nur, wer im Strahl s
 `c.fertig(k)` aufrufen, sonst gehen Effekte, Töne und Meldungen verloren. Was von der Uhr abhängt, aus `L.min` rechnen, nicht aus `dt`
 (gekappt), und Abfragen mit einer leicht älteren Lage nicht als Zeitsprung werten.
 
+**Sportplätze** (`gaeste/sport.js` rechnet, `bild/sport.js` malt). Jede Partie folgt nur aus Tag und Zufallssaat (`partien(tag)`,
+`simVon(P)`), Stand, Ball und Laufwege nur aus der Uhr. Tennisliga und Playa-Cup laufen vormittags, spätnachmittags und unter Flutlicht,
+sonntags ist Finale. Eigene Partien (Duell, Einspringen) stehen in `eigen`: nur auf diesem Gerät, nur eine zugleich.
+Schnittstellen: `blick(karte, wer)` einer Bildschicht führt die Kamera, aber nur für den Rüther, der spielt. `geht()` einer Bildschicht wird
+in `betritt` bei jedem Kartenwechsel und Missionsstart gerufen; wer Figuren über `fig.lokal` führt, muss sie dort hergeben. Aktivitäten der
+Form `dauer` kennen `solange` (Bedingung, die laufend gilt; sonst `abbruch` und Ende), `umzug` (Meldung dazu) und `einer: true` (nur der
+Handelnde nimmt die Haltung ein). `einer(wirkung)` aus `gaeste/bau.js` trifft nur den, der handelt. `gaeste-satz-<rüther>` zählt Sätze je
+Person (Muskelkater ab zwei am Tag), `gaeste-sport-satz` die Übung der Gruppe. Das Flag `zimmer-muskelkater` darf `<tag>:<rüther>,…` sein.
+Regeln: Regen und Feueralarm brechen die eigene Partie ohne Folgen ab, Weglaufen merkt sich der Gegner (`letzt: -2`). Liga- und
+Cup-Ergebnisse zählen auch bei Regen, laut Aushang wird an der Bar mit Bierdeckeln zu Ende gespielt. In der Liga gibt es keinen Gleichstand,
+der letzte Ballwechsel entscheidet. Barry nimmt von 60 Minuten vor bis 12 Minuten nach Beginn an und zahlt bei Regen und Unentschieden
+zurück. Zahlen in Bedingungen heißen mindestens, für genau diesen Wert `{ ist: n }`.
+
 **Wind** (`js/ibiza/wind.js`, Bild `bild/luft.js`, Handtücher `liegen/weht.js`). Der Wind folgt nur aus Tagesnummer, Uhrzeit und Wetter,
 beide Spieler haben denselben. `L.wind = { st, kraft, x, y, name, aus }`, `st` 0 still, 1 leicht, 2 windig, 3 Sturm; Bedingung `wind: 2`
 (mindestens windig) oder `wind: { bis: 1 }`. Verteilung: Sturm an etwa jedem zehnten Tag für rund vier Stunden am frühen Nachmittag, windig
