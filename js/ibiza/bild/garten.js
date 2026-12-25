@@ -34,7 +34,10 @@ function boden(c) {
       if (an && (!da || an.innen !== innen || an.stein !== stein || an.k !== k)) { zeilen.push([an.px * 8, py * 8, (px - an.px) * 8, an.innen, an.x, an.y, an.k, an.stein]); an = null; }
       if (da && !an) an = { px, innen, x, y, stein, k };
     }
-    return { zeilen, zumWeg: nah.length ? mitte(nah, x0, y0) : 0 };
+    // Ganz nass (nach zwölf Minuten) ist jede Zeile rund um den Kopf ein Stück; der Glanz liegt einzeln darauf
+    const voll = [];
+    for (const [px, py, w, innen] of zeilen) { const z = voll[voll.length - 1]; if (!innen) continue; if (z && z[1] === py && z[0] + z[2] === px) z[2] += w; else voll.push([px, py, w]); }
+    return { zeilen, voll, zumWeg: nah.length ? mitte(nah, x0, y0) : 0 };
   }));
 }
 // Der Strahl des Kopfs i: { w Winkel, r Reichweite, bogen: halbe Breite des Bereichs | null = rundum }
@@ -75,17 +78,19 @@ export default { id: 'garten', karten: ['out'],
     }
   },
   boden(g, c) {
-    const { L, TILE: T, s } = c, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); }, an = laeuft(L);
+    let farbe = '';
+    const { L, TILE: T, s } = c, R = (f, x, y, w, h) => { if (f !== farbe) g.fillStyle = farbe = f; g.fillRect(Math.round(x), Math.round(y), w, h); }, an = laeuft(L);
     const nass = !L.wetter?.klar ? 0 : L.min < BIS ? Math.min(1, (L.min - AB) / 12) : Math.max(0, 1 - (L.min - BIS) / (TROCKEN - BIS)), B = nass > 0 ? boden(c) : null;
     for (let i = 0; i < KOEPFE.length; i++) {
       if (!nah(c, i, 7)) continue;
       const [kx, ky, r, art] = KOEPFE[i], x = (kx + 0.5) * T, y = (ky + 0.5) * T, modus = stellung(s, L.tag, i), tage = gelb(s, L.tag, i);
       if (tage) for (let z = -9; z <= 9; z++) { const b = Math.sqrt(81 - z * z) / 9 * (1.45 - tage * 0.2) * T * (0.85 + rnd(i, z, H) * 0.3); R(`rgba(${tage < 3 ? '214,190,92' : '176,184,84'},${0.72 - tage * 0.14})`, x - b, y + z * 4 - 2, Math.round(2 * b), 4); if (z % 2) R('rgba(150,120,60,.55)', x + (rnd(i, z, H + 3) - 0.5) * 1.6 * b, y + z * 4, 3, 2); }
       if (B && modus !== AUS) {
-        const S = modus ? strahl(c, i, modus) : null;
+        const S = modus ? strahl(c, i, modus) : null, ganz = !S && nass * 1.05 > 0.9;
+        if (ganz) for (const [px, py, w] of B[i].voll) R('rgba(22,40,46,.27)', px, py, w, 8);
         for (const [px, py, w, innen, fx, fy, k, stein] of B[i].zeilen) {
           if (k > nass * 1.05 || (S ? Math.hypot(fx - kx - 0.5, fy - ky - 0.5) > S.r || quer(Math.atan2(fy - ky - 0.5, fx - kx - 0.5), S.m) > S.bogen + 0.12 : !innen)) continue;
-          R('rgba(22,40,46,.27)', px, py, w, 8); const q = rnd(px, py, i); if (q < 0.22) R(`rgba(232,246,255,${stein ? 0.65 : 0.5 + 0.4 * Math.sin(c.t / 300 + q * 90)})`, px + q * 4.4 * w, py + 3, stein ? 5 : 2, stein ? 1 : 2); // Glanz auf dem Stein, Tropfen im Gras
+          if (!ganz) R('rgba(22,40,46,.27)', px, py, w, 8); const q = rnd(px, py, i); if (q < 0.22) R(`rgba(232,246,255,${stein ? 0.65 : 0.5 + 0.4 * Math.sin(c.t / 300 + q * 90)})`, px + q * 4.4 * w, py + 3, stein ? 5 : 2, stein ? 1 : 2); // Glanz auf dem Stein, Tropfen im Gras
         }
       }
       if (!an || !art) { if (art && L.min < 720) { R('#1E2A22', x - 3, y - 3, 6, 6); R('#59636B', x - 2, y - 2, 4, 4); } continue; } // eingefahren
@@ -94,7 +99,8 @@ export default { id: 'garten', karten: ['out'],
   },
   kronen(g, c) { // der Strahl fliegt über alles hinweg und fängt das erste Licht: Tropfen auf einer Bahn, dahinter der Schleier, vorn die Spritzer
     if (!laeuft(c.L)) return;
-    const T = c.TILE, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    let farbe = '';
+    const T = c.TILE, R = (f, x, y, w, h) => { if (f !== farbe) g.fillStyle = farbe = f; g.fillRect(Math.round(x), Math.round(y), w, h); };
     for (let i = 0; i < KOEPFE.length; i++) {
       const modus = stellung(c.s, c.L.tag, i);
       if (modus === AUS || !nah(c, i)) continue;

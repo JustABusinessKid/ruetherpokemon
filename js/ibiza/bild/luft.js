@@ -6,6 +6,7 @@ import { rnd, hashStr, gilt } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { ablagen, lookVon } from '../figuren.js';
 import { ROT, GRUEN } from '../strand/strandleben.js';
+import { fern } from '../../quest/ibiza-life.js';
 
 const H = hashStr('luft'), TURM = [128.5, 182.5], ZAHL = [0, 6, 16, 24], TEMPO = [0, 1.3, 3.2, 6], INK = '#14332A', STURM = 'weltlauf-sandsturm', HAELT = ['schuhe', 'tasche'];
 const FEST = Array.from({ length: 30 }, (_, i) => [0, 1, 2, 3].map(j => rnd(i, H, j))), mod = (a, b) => ((a % b) + b) % b;
@@ -32,13 +33,15 @@ function boden(g, c) { // Schaumkronen: Ein Strich wächst quer zum Wind, läuft
   const G = c.W?.N?.G?.out, wind = c.L.wind;
   if (!G || !wind) return;
   if (grund?.G !== G) grund = baue(G);
-  const { TILE, view: v, t } = c, viel = [0, 0.03, 0.075, 0.11][wind.st];
+  const { TILE, view: v, t } = c, viel = [0, 0.03, 0.075, 0.11][wind.st], weit = fern(g);
   if (!viel || v.y1 < 186) return;
   for (let y = Math.max(186, Math.floor(v.y0)); y <= Math.min(grund.h - 1, v.y1); y++) for (const [x, fy, z, ph] of grund.kronen[y]) {
     if (z > viel || x < v.x0 || x > v.x1) continue;
     const q = mod(t / 2600 + ph, 1), a = Math.sin(q * Math.PI), l = Math.round((9 + z * 160) * a), px = Math.round((x + wind.x * q * 0.8) * TILE), py = Math.round((fy + wind.y * q * 0.8) * TILE);
     if (l < 2) continue;
-    g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.9 * a; g.fillRect(px - l, py, 2 * l, 4); g.fillRect(px - (l >> 1), py - 3, l, 3);
+    g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.9 * a;
+    if (weit) { g.fillRect(px - l, py - 2, 2 * l, 6); continue; }
+    g.fillRect(px - l, py, 2 * l, 4); g.fillRect(px - (l >> 1), py - 3, l, 3);
     g.globalAlpha = 0.45 * a; g.fillRect(px - l + 5, py + 6, l, 3); g.fillStyle = '#2B8F94'; g.globalAlpha = 0.35 * a; g.fillRect(px - l, py + 4, 2 * l, 2);
   }
   g.globalAlpha = 1;

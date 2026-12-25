@@ -419,8 +419,10 @@ const WIRKER = {
   wenn: () => {}, // { wenn, wirkung }-Listen laufen über wirke unten
 };
 export const WIRK_SCHLUESSEL = Object.keys(WIRKER);
+let gewirkt = true; const GEPRUEFT = new WeakMap(); // seit dem letzten lauf() hat etwas gewirkt · letzte Prüfung aller Zustände je Spielstand: [Urlaubszeit, Ruf]
 export function wirke(w, k) {
   if (!w) return k;
+  gewirkt = true;
   if (typeof w === 'function') { w(k); return k; }
   if (Array.isArray(w)) { for (const x of w) if (!x.wenn || gilt(x.wenn, k)) wirke(x.wirkung || x, k); return k; } // Liste: jede mit eigener Bedingung
   for (const [key, v] of Object.entries(w)) {
@@ -535,7 +537,13 @@ export function lauf(s, k) {
   const dt = (l.ms - s.t) / MIN_MS;
   if (dt < 0) s.t = l.ms;
   else if (dt >= 0.2) { tick(s, k, dt); s.t = l.ms; }
-  else { const L = truppsVon(k), vor = {}; for (const T of L) for (const p of T.team) vor[p] = AKTIV.get(s)?.[p] ?? als(s, p, () => fuehlt(s, T.k)); beginnt(s, L, k, vor); } // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
+  else {
+    const ruf = Object.values(s.ruf).join(), [ms, alt] = GEPRUEFT.get(s) || [];
+    if (!gewirkt && ruf === alt && Math.abs(l.ms - ms) < 100) return k; // alle Zustände für jeden: zehnmal je Sekunde und sofort, wenn etwas gewirkt hat oder der Ruf ein anderer ist
+    gewirkt = false; GEPRUEFT.set(s, [l.ms, ruf]);
+    const L = truppsVon(k), vor = {};
+    for (const T of L) for (const p of T.team) vor[p] = AKTIV.get(s)?.[p] ?? als(s, p, () => fuehlt(s, T.k)); beginnt(s, L, k, vor); // auch, was ein Drink oder ein Bad eben ausgelöst hat (sonst begann es unbemerkt)
+  }
   return k;
 }
 // Spruch eines eigenen Rüthers zum Zustand der Reisegruppe: { wer, text } | null. Zustände tragen sprueche: { alle: […], christian: […] },
