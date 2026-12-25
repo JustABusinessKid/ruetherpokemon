@@ -203,10 +203,12 @@ export function createLeute(karte, D, rows, tueren = []) {
   function setze(T, c) {
     puffer ||= new ImageData(S0, S0);
     const D = puffer.data, X = c.x * S0, Y = c.y * S0;
+    let l = S0, o1 = S0, r = 0, u1 = 0; // belegter Teil mit einem leeren Punkt Rand: Nur der kommt ins Bild, meist ist das Stück fast leer
     D.fill(0);
     for (const q of c.q) {
       if (!sitzt(q)) continue;
       const b = punkte(q, T.k);
+      l = Math.min(l, b.x - X); o1 = Math.min(o1, b.y - Y); r = Math.max(r, b.x - X + b.w); u1 = Math.max(u1, b.y - Y + b.h);
       for (let v = Math.max(0, Y - b.y); v < b.h && b.y + v < Y + S0; v++) for (let u = Math.max(0, X - b.x); u < b.w && b.x + u < X + S0; u++) {
         const a = (v * b.w + u) * 4, A = b.d[a + 3];
         if (!A) continue;
@@ -217,6 +219,7 @@ export function createLeute(karte, D, rows, tueren = []) {
     }
     if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = S0; }
     c.cv.getContext('2d').putImageData(puffer, 0, 0);
+    c.x0 = Math.max(0, l - 1); c.y0 = Math.max(0, o1 - 1); c.b = Math.min(S0, r + 1) - c.x0; c.h = Math.min(S0, u1 + 1) - c.y0;
   }
   function male1(g, q, x, y, pose, geht = null) { // einzelne Figur (Laufende): ein kleines Canvas je Bild
     const key = `${q.i}|${pose}|${q.salz}|${geht || ''}`;
@@ -280,7 +283,7 @@ export function createLeute(karte, D, rows, tueren = []) {
         c.sig = sig;
       }
       if (!dom) { for (const p of c.q) if (sitzt(p)) { g.fillStyle = '#E0634C'; g.fillRect(p.x - 3, p.y - 12, 6, 12); n++; } continue; }
-      if (c.cv && c.sig) { g.drawImage(c.cv, cx * T.S, cy * T.S, T.S, T.S); n++; }
+      if (c.cv && c.sig) { if (c.b > 0 && c.h > 0) g.drawImage(c.cv, c.x0, c.y0, c.b, c.h, cx * T.S + (c.x0 << T.k), cy * T.S + (c.y0 << T.k), c.b << T.k, c.h << T.k); n++; }
     }
     stehen = 0;
     erstes = false;

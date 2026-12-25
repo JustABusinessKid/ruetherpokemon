@@ -1679,9 +1679,20 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function drawLife(v) { lifeDraw(g, st.mission.life, v, rt, wx && (wx.rain > 0.05 || wx.level > 0) ? { rain: wx.rain, depth: (x, y) => depthAt(x, y, wx.level) } : null, welt?.gaeste?.().treiben); }
 
   // Wellen-Glitzer auf sichtbaren Wasserkacheln (die Wasserfläche selbst liegt im Karten-Cache)
+  let glitzer = null; // gebackene Karten: je Zeile [x, h] der Felder, auf denen es glitzert (dort ändert sich kein Wasserfeld mehr)
   function drawWater(v) {
     const x0 = Math.max(0, Math.floor(v.x0)), y0 = Math.max(0, Math.floor(v.y0)), x1 = Math.min(st.w - 1, Math.ceil(v.x1)), y1 = Math.min(st.h - 1, Math.ceil(v.y1));
     g.fillStyle = th.ql || PAPER;
+    if (mapCv.baked) {
+      glitzer ||= Array.from({ length: st.h }, (_, y) => Array.from({ length: st.w }, (_, x) => [x, st.tiles[y * st.w + x] === 'W' ? hash(x, y, 7) : 1]).filter(q => q[1] < 0.5));
+      const weit = dpr * zoom < 0.3, gr = weit ? 2 : 1; // ganz weit weg sind die Glanzstriche kleiner als ein Punkt: ein Viertel davon, doppelt so groß
+      for (let y = y0; y <= y1; y++) for (const [x, h] of glitzer[y]) {
+        if (x < x0 || x > x1 || (weit && h > 0.125)) continue;
+        const ph = (rt / 2400 + h * 5) % 1;
+        if (ph < 0.55) g.fillRect(x * TILE + 4 + Math.floor(ph * 8) * 2, y * TILE + 6 + Math.floor(h * 36), 6 * gr, 2 * gr);
+      }
+      return;
+    }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (st.tiles[y * st.w + x] !== 'W') continue;
       const h = hash(x, y, 7), ph = (rt / 2400 + h * 5) % 1;
@@ -2297,14 +2308,19 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   // >>> ibiza:zimmer  Warum: Das durchscheinende Gesicht über Kronen und Schirmen deckte die Kleidung zu (Hut, Brille, Hemd). Gesicht und alles,
   // was die Weltebene an der Figur zeichnet (anFigur), kommen erst zusammen auf ein eigenes Bild, dann als Ganzes durchscheinend ins Spiel.
-  let geistCv = null;
+  // Je Rüther ein Bild (30 Punkte rings um die Mitte: Hut oben −28, Ding in der Hand rechts +25), achtmal je Sekunde neu: Zusammensetzen und Kopieren kostete in jedem Bild mehr als alle Bildschichten zusammen
+  const geister = new Map();
   function geist(u) {
-    geistCv ||= Object.assign(document.createElement('canvas'), { width: 352, height: 352 });
-    const c = geistCv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 352, 352); c.setTransform(4, 0, 0, 4, 176, 176); c.imageSmoothingEnabled = false;
-    faceFrame(c, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) });
-    welt.anFigur(c, u, rt);
-    g.imageSmoothingEnabled = true; g.drawImage(geistCv, -44, -44, 88, 88); g.imageSmoothingEnabled = false;
+    let q = geister.get(u.i);
+    if (!q) geister.set(u.i, q = { cv: Object.assign(document.createElement('canvas'), { width: 240, height: 240 }), ab: -1e9, id: null });
+    if (rt - q.ab > 125 || rt < q.ab || q.id !== u.id) {
+      q.ab = rt; q.id = u.id;
+      const c = q.cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 240, 240); c.setTransform(4, 0, 0, 4, 120, 120); c.imageSmoothingEnabled = false;
+      faceFrame(c, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) });
+      welt.anFigur(c, u, rt);
+    }
+    g.imageSmoothingEnabled = true; g.drawImage(q.cv, -30, -30, 60, 60); g.imageSmoothingEnabled = false;
   }
   // <<<
   function drawUnits() {
@@ -2764,7 +2780,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     if (st.flut && !M.flut.feld) setField(flutFeld(st, TILE)); // ibiza:missionen: Höhen der Innenkarte wie in der Engine
     else if (M.flutWelt) setField(flutFeld(st, TILE, hoehen(st, M.flutWelt.hoehe)));
     else if (wxOut) loadField(`${st.mission.bake.dir}/flood.png`, st.w * TILE).catch(() => {}); // v26: Flutkarte; fehlt sie, regnet es ohne Überschwemmung
-    hasWater = st.tiles.includes('W'); miniBase = null;
+    hasWater = st.tiles.includes('W'); glitzer = null; miniBase = null;
     buildTeam();
     const me = st.units.find(u => isMine(u.i)) || st.units[0]; // Koop: der erste eigene Rüther
     sel = [me.i]; powersKey = ''; follow = true; zoom = M.zoom || 1.25; progAt = -1e9;

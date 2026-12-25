@@ -97,7 +97,7 @@ function schattenBild(R, stufe, dx, dy) {
 // ---------- Zeichnen ----------
 const S0 = 256, SCHATTEN = 0.34; // wie tools/ibiza/render.shade
 const bilder = new Map(), stufen = new Map(), M = new Map(); // fertige Bildchen · Stücke je Zoomstufe · Stand je Schirm { soll, ist, ab }
-let L = null, um = -1e9, gerechnet = -1e9, extraN = '';
+let L = null, um = -1e9, gerechnet = -1e9, extraN = '', hier = {};
 // Verkleinert auf die Zoomstufe k (Mittel über 2^k Punkte): von weitem flimmert nichts, und ins Stück wird nie skaliert
 function bild(key, k, mach) {
   let b = bilder.get(`${key}|${k}`);
@@ -160,7 +160,8 @@ const legeAlle = (g, l, ebene, k, X, Y) => { // Schatten halb durchsichtig, in d
 export function male(g, view, scale, t, ebene, lage = null) {
   rechne(lage || lageJetzt || L || { min: 780, tag: 0, ms: 0, wetter: {} }, t);
   const k = Math.max(0, Math.min(3, Math.floor(Math.log2(1 / Math.max(0.01, scale)) + 0.25)));
-  const nah = k < 2 && alle().filter(q => q.x > view.x0 - 1.5 && q.x < view.x1 + 1.5 && q.y > view.y0 - 1.5 && q.y < view.y1 + 1.5);
+  if (k < 2 && (hier.view !== view || hier.extra !== extra)) hier = { view, extra, l: alle().filter(q => q.x > view.x0 - 1.5 && q.x < view.x1 + 1.5 && q.y > view.y0 - 1.5 && q.y < view.y1 + 1.5) }; // für Schatten und Dächer desselben Bilds
+  const nah = k < 2 && hier.l;
   if (typeof document === 'undefined') return nah ? nah.length : ebene === 'dach' ? 1 : 0;
   if (!nah && ebene === 'schatten') return 0; // von weitem liegt er im selben Stück wie die Dächer
   g.save(); g.imageSmoothingEnabled = scale < 1 || Math.abs(scale - Math.round(scale)) > 0.02; // wie die Karte darunter
@@ -171,10 +172,13 @@ export function male(g, view, scale, t, ebene, lage = null) {
   for (let cy = Math.floor(view.y0 * T / Z.S); cy * Z.S < view.y1 * T; cy++) for (let cx = Math.floor(view.x0 * T / Z.S); cx * Z.S < view.x1 * T; cx++) {
     const c = Z.l.get(cy * 1000 + cx);
     if (!c) continue;
-    let sig = mies(L) ? 1 : 2 + sonne;
-    for (const q of c.q) { const m = M.get(q.i), e = m.was && neigung(q); sig = (Math.imul(sig, 31) + (m.ist > 1 ? GANZ : 0) + (m.was === 'fort' ? 7 : 0) + (e ? Math.round(e[0] * 50 + e[1] * 900) : 0)) | 0; }
-    if (c.sig !== sig && (frei > 0 || !c.cv)) {
-      frei--; c.sig = sig;
+    if (c.um !== gerechnet) { // zwischen zwei rechne() ändert sich nichts
+      let sig = mies(L) ? 1 : 2 + sonne;
+      for (const q of c.q) { const m = M.get(q.i), e = m.was && neigung(q); sig = (Math.imul(sig, 31) + (m.ist > 1 ? GANZ : 0) + (m.was === 'fort' ? 7 : 0) + (e ? Math.round(e[0] * 50 + e[1] * 900) : 0)) | 0; }
+      c.soll = sig; c.um = gerechnet;
+    }
+    if (c.sig !== c.soll && (frei > 0 || !c.cv)) {
+      frei--; c.sig = c.soll;
       if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = S0; }
       const G = c.cv.getContext('2d', { willReadFrequently: true }); G.clearRect(0, 0, S0, S0);
       legeAlle(G, c.q, 'schatten', k, cx * S0, cy * S0); legeAlle(G, c.q, 'dach', k, cx * S0, cy * S0);

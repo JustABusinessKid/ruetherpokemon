@@ -3,7 +3,7 @@
 // steht oder das Wasser kommt, hängt eine Fahrt hinterher (lag); das holt sie wieder auf. Spielregeln dazu: ../weltlauf/strasse.js
 import { REG, WT, MIN_MS, rnd, hashStr, wirke } from '../kern.js';
 import { ereignisZeiten } from '../uhr.js';
-import { wagen } from '../../quest/ibiza-life.js';
+import { wagen, fern } from '../../quest/ibiza-life.js';
 
 const H = hashStr('strasse'), V = 15, DT = 0.1; // Felder je Urlaubsminute (3 je Sekunde), Raster der Fahrplanprüfung in Minuten
 const wochentag = tag => WT[((tag % 7) + 7) % 7];
@@ -204,10 +204,11 @@ const KRUEMEL = Array.from({ length: 70 }, (_, i) => { const x = (i % 2 ? 141.1 
 function maleFlicken(g, T) {
   const F = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(Math.round(x * T), Math.round(y * T)) : g.moveTo(Math.round(x * T), Math.round(y * T)))); g.closePath(); g.fill(); }, R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x * T), Math.round(y * T), w, h); };
   F('#E9DDC0', [141.05, 104.3], [144.6, 105.3], [144.6, 105.72], [143, 105.8], [141.05, 105.62]);
-  for (let i = 0; i < 9; i++) { const x = 141.35 + i * 0.42; R('#D9C7A2', x, unten(x) + 0.12, 1, Math.round((105.62 - unten(x) - 0.12) * T)); }
-  R('#D9C7A2', 141.05, 104.95, 40, 1); R('#D9C7A2', 141.05, 105.3, 88, 1);
+  const nah = !fern(g); // Fugen und Krümel sind von weitem kleiner als ein Bildpunkt
+  if (nah) for (let i = 0; i < 9; i++) { const x = 141.35 + i * 0.42; R('#D9C7A2', x, unten(x) + 0.12, 1, Math.round((105.62 - unten(x) - 0.12) * T)); }
+  if (nah) R('#D9C7A2', 141.05, 104.95, 40, 1), R('#D9C7A2', 141.05, 105.3, 88, 1);
   F('#5B6067', [141.05, 103.6], [144.6, 103.6], [144.6, unten(144.6)], [141.05, unten(141.05)]); F('#5B6067', [145.42, 103.6], [147.9, 103.6], [148.95, 103.85], [148.95, 105.8], [145.42, 105.68]);
-  for (let x = 141.05; x < 144.6; x += 0.125) R('#3C4046', x, unten(x), 4, 1);
-  for (const [x, y, c] of KRUEMEL) R(c, x, y, 2, 1);
+  if (nah) for (let x = 141.05; x < 144.6; x += 0.125) R('#3C4046', x, unten(x), 4, 1);
+  if (nah) for (const [x, y, c] of KRUEMEL) R(c, x, y, 2, 1);
   for (const x of [143.4, 145.2, 147]) for (let i = 0; i < 6; i++) R('#ECEADF', x + i * 0.14, 103.72 + (x - 143.4 + i * 0.14) * 0.29, 5, 2);
 }

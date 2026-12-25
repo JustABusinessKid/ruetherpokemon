@@ -22,10 +22,12 @@ function at(m, s) {
   const a = m.p[i - 1], b = m.p[i], L = m.cum[i] - m.cum[i - 1] || 1, k = (s - m.cum[i - 1]) / L;
   return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, dx: (b[0] - a[0]) / L, dy: (b[1] - a[1]) / L };
 }
+export const fern = (g, k = 0.3) => (g.getTransform?.()?.a ?? 1) < k; // so weit herausgezoomt, dass Einzelheiten kleiner als ein Bildpunkt sind
 const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 
-function walker(g, x, y, seed, step, dx) {
+function walker(g, x, y, seed, step, dx, weit) {
   const skin = SKIN[Math.floor(rnd(seed, 1) * 6)], cloth = CLOTH[Math.floor(rnd(seed, 2) * 10)], hair = HAIR[Math.floor(rnd(seed, 3) * 6)];
+  if (weit) { R(g, INK, x - 4, y - 17, 8, 17); R(g, cloth, x - 3, y - 11, 6, 6); R(g, skin, x - 2, y - 16, 4, 4); return; }
   g.fillStyle = 'rgba(24,38,46,.28)'; g.fillRect(Math.round(x - 3), Math.round(y - 1), 9, 3);
   const a = step ? 1 : 0;
   R(g, skin, x - 2, y - 5 + a, 2, 5 - a); R(g, skin, x + 1, y - 5 + (1 - a), 2, 5 - (1 - a));
@@ -109,24 +111,28 @@ function wet(g, x, y, seed, t, wx) {
 // v32: los = { swim, walk } = Anteil der Schwimmer und Spaziergänger, die zu dieser Tageszeit unterwegs sind (die Welt gibt ihn vor, sonst alle)
 export function lifeDraw(g, life, v, t, wx = null, los = null) {
   if (!life?.movers) return;
-  const x0 = v.x0 * TILE - 40, y0 = v.y0 * TILE - 40, x1 = v.x1 * TILE + 40, y1 = v.y1 * TILE + 40;
+  const weit = (life.shore || life.movers.some(m => m.k === 'walk')) && fern(g), x0 = v.x0 * TILE - 40, y0 = v.y0 * TILE - 40, x1 = v.x1 * TILE + 40, y1 = v.y1 * TILE + 40;
   // Uferwellen: Schaumlinien laufen an und zurück
   if (life.shore) {
-    for (let i = 1; i < life.shore.length; i++) {
-      const a = life.shore[i - 1], b = life.shore[i];
+    const S = life.ufer ||= life.shore.slice(1).map((b, i) => { // je Abschnitt alle acht Punkte: Ort, Versatz der Welle, Unruhe der drei Linien (null = Lücke)
+      const a = life.shore[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8));
+      return { a, b, p: Array.from({ length: n }, (_, k) => { const x = a[0] + (b[0] - a[0]) * k / n; return [Math.round(x), a[1] + (b[1] - a[1]) * k / n, Math.sin(x * 0.004) * 0.25, [0, 1, 2].map(w => (rnd(Math.round(x), w) < 0.2 ? null : Math.sin(x * 0.05 + w) * 2))]; }) };
+    });
+    const a0 = g.globalAlpha, je = weit ? 2 : 1;
+    g.fillStyle = '#FFFFFF';
+    for (const { a, b, p } of S) {
       if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < y0 - 60 || Math.min(a[1], b[1]) > y1) continue;
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 8));
-      for (let k = 0; k < n; k++) {
-        const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n;
+      for (let k = 0; k < p.length; k += je) {
+        const [x, y, vor, unruhe] = p[k];
         for (let w = 0; w < 3; w++) {
-          const ph = (t / (3600 + w * 700) + w * 0.37 + Math.sin(x * 0.004) * 0.25) % 1, far = 4 + w * 13, off = far - ph * (far + 5);
-          const al = (w ? 0.55 : 0.9) * Math.sin(ph * Math.PI);
-          if (al < 0.08 || rnd(Math.round(x), w) < 0.2) continue;
-          g.fillStyle = `rgba(255,255,255,${al.toFixed(2)})`;
-          g.fillRect(Math.round(x), Math.round(y + off + Math.sin(x * 0.05 + w) * 2), 8, w ? 1 : 2);
+          if (unruhe[w] == null) continue;
+          const ph = (t / (3600 + w * 700) + w * 0.37 + vor) % 1, far = 4 + w * 13, al = (w ? 0.55 : 0.9) * Math.sin(ph * Math.PI);
+          if (al < 0.08) continue;
+          g.globalAlpha = al; g.fillRect(x, Math.round(y + far - ph * (far + 5) + unruhe[w]), 8 * je, w ? 1 : 2);
         }
       }
     }
+    g.globalAlpha = a0;
   }
   let id = 0;
   for (const m of life.movers) {
@@ -143,7 +149,7 @@ export function lifeDraw(g, life, v, t, wx = null, los = null) {
       if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
       if (m.k === 'walk') {
         const wxX = p.x + (rnd(seed, 10) - 0.5) * 14, wxY = p.y + (rnd(seed, 11) - 0.5) * 10;
-        walker(g, wxX, wxY, seed, Math.floor(t / 190 + seed) % 2, dx);
+        walker(g, wxX, wxY, seed, Math.floor(t / 190 + seed) % 2, dx, weit);
         if (wx) wet(g, wxX, wxY, seed, t, wx);
       }
       else if (m.k === 'swim') { if (!(wx?.rain > 0.15 || wx?.depth(p.x, p.y) > 0.02)) swimmer(g, p.x, p.y, seed, t); } // v30: bei Regen und im Flutwasser schwimmt niemand

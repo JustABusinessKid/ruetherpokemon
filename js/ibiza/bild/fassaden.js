@@ -5,6 +5,7 @@
 import DATEN from './fenster.gen.js';
 import { REG, rnd, hashStr, offen } from '../kern.js';
 import { aufLeine, farbeVon, teil } from '../zimmer/stoff.js';
+import { fern } from '../../quest/ibiza-life.js';
 
 const TILE = 32, BAY = 44, FH = 13, GLAS = 6, SALZ = hashStr('fassaden'), klemm = v => Math.max(0, Math.min(1, v));
 export const VOR = { 2000: [52, 87], 3000: [76, 118] };                          // hier steht man unter dem Flügel (Punkte in entdecken/fassaden.js)
@@ -144,14 +145,16 @@ function sicht(c) {
   }
   return S;
 }
+// Schräge Fenster bestehen aus vielen schmalen Streifen. Von weitem zusammengefasst, wo sie höchstens vier Punkte auseinanderliegen
+const fasse = (r, egal) => r.reduce((l, [x, y, b, h, teil]) => { const z = l[l.length - 1], o = z && Math.min(z[1], y), u = z && Math.max(z[1] + z[3], y + h); if (z && (egal || z[4] === teil) && u - o <= GLAS + 4) { z[2] = x + b - z[0]; z[1] = o; z[3] = u - o; } else l.push([x, y, b, h, teil]); return l; }, []).map(([x, y, b, h, teil]) => [x, y + ((h - GLAS) >> 1), b, GLAS, teil]);
 const vorhang = (g, f, farbe) => { g.fillStyle = farbe; for (const p of [0, 0.09, 0.18, 0.27, 0.7, 0.79, 0.88, 0.95]) { const [x, y] = an(f, p); g.fillRect(x, y, 2, GLAS); } }; // unsere: türkis, damit man das Fenster von unten findet
-function male(g, q, L, t, al) {
-  const { f, art } = q, tick = Math.floor(t / 170), ton = art === 'tv' ? TV[Math.floor(rnd(f.seed, tick >> (rnd(f.seed, tick >> 3) < 0.5 ? 1 : 0)) * 5)] : art === 'party' ? PARTY_F[Math.floor(t / 420 + f.nr) % 4] : art === 'eigen' ? '#FFF3D6' : q.ton;
+function male(g, q, L, t, al, weit) { // weit: 1 halbe Größe, 2 kleiner: Da ist das Glas ein Strich, Vorhänge sieht man nicht mehr
+  const { f, art } = q, schein = weit ? f.schein ||= fasse(f.r, true) : f.r, zu = weit > 1 ? -1 : q.zu, rs = !weit ? f.r : zu < 0 ? schein : f.grob ||= fasse(f.r), tick = Math.floor(t / 170), ton = art === 'tv' ? TV[Math.floor(rnd(f.seed, tick >> (rnd(f.seed, tick >> 3) < 0.5 ? 1 : 0)) * 5)] : art === 'party' ? PARTY_F[Math.floor(t / 420 + f.nr) % 4] : art === 'eigen' ? '#FFF3D6' : q.ton;
   g.globalAlpha = al * 0.3; g.fillStyle = ton;
-  for (const r of f.r) g.fillRect(r[0], r[1] - 1, r[2], r[3] + 6);                    // Schein auf Balkon und Geländer
+  for (const r of schein) g.fillRect(r[0], r[1] - 1, r[2], r[3] + 6);                    // Schein auf Balkon und Geländer
   g.globalAlpha = al;
-  for (const r of f.r) if (r[4] !== q.zu) g.fillRect(r[0], r[1], r[2], r[3]);
-  if (q.zu >= 0) { g.globalAlpha = al * 0.85; g.fillStyle = art === 'tv' ? '#2C4A86' : q.stoff; for (const r of f.r) if (r[4] === q.zu) g.fillRect(r[0], r[1], r[2], r[3]); g.globalAlpha = al; } // zugezogener Vorhang
+  for (const r of rs) if (zu < 0 || r[4] !== zu) g.fillRect(r[0], r[1], r[2], r[3]);
+  if (zu >= 0) { g.globalAlpha = al * 0.85; g.fillStyle = art === 'tv' ? '#2C4A86' : q.stoff; for (const r of rs) if (r[4] === zu) g.fillRect(r[0], r[1], r[2], r[3]); g.globalAlpha = al; } // zugezogener Vorhang
   if (art === 'eigen') vorhang(g, f, '#22B5A2');
   if (q.wer != null) { // jemand geht vorbei oder steht am Fenster
     const p = q.geht ? klemm(q.wer + Math.sin((L.min % 1) * Math.PI) * 0.35 - 0.1) : q.wer, [x, y] = an(f, Math.min(0.94, p));
@@ -161,9 +164,10 @@ function male(g, q, L, t, al) {
 export default {
   id: 'fassaden', karten: ['out'],
   figuren(g, c) { // unter der Nacht und unter den Kronen: Handtücher und Badehosen, im Wind mit losem Saum
-    const { waesche: l, eigen } = sicht(c), wi = c.L.wind;
+    const { waesche: l, eigen } = sicht(c), wi = c.L.wind, weit = fern(g, 0.6);
     if (eigen) vorhang(g, eigen, '#2FA99A');
     for (const [x, y, art, farbe, seed] of l) {
+      if (weit) { g.fillStyle = farbe; g.fillRect(x - 4, y + 5, 8, art === 'hose' ? 5 : 8); continue; }
       const w = wi?.st ? Math.round(Math.sin(c.t / (420 - 90 * wi.st) + seed % 7) * 0.8 + wi.x * 0.7) : 0;
       if (art === 'hose') { g.fillStyle = farbe; g.fillRect(x - 3, y + 5, 7, 3); g.fillRect(x - 3 + w, y + 8, 3, 3); g.fillRect(x + 1 + w, y + 8, 3, 3); continue; }
       if (art === 'hemd') { g.fillStyle = farbe; g.fillRect(x - 4, y + 5, 9, 3); g.fillRect(x - 2, y + 8, 5, 2); g.fillRect(x - 2 + w, y + 10, 5, 3); continue; }
@@ -174,8 +178,8 @@ export default {
   },
   kronen(g, c) { // liegt über der Nacht: Fenster leuchten wirklich
     const d = c.hell.dunkel; if (!(d > 0.05)) return;
-    const a0 = g.globalAlpha, al = Math.min(1, d * 1.2);
-    for (const q of sicht(c).hell) male(g, q, c.L, c.t, al);
+    const a0 = g.globalAlpha, al = Math.min(1, d * 1.2), weit = fern(g) ? 2 : fern(g, 0.6) ? 1 : 0;
+    for (const q of sicht(c).hell) male(g, q, c.L, c.t, al, weit);
     g.globalAlpha = a0;
   },
   licht: c => (c.hell.dunkel > 0.05 ? sicht(c).licht : []),
