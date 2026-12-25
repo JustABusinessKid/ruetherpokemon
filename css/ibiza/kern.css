@@ -169,6 +169,11 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-weit { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 5px; background: var(--ink); }
 .iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
 .iw-leute .iw-alle { height: 34px; font-size: 12px; }
+/* Eigenleben: unten links das Ding, mit dem er gerade beschäftigt ist; zwei Balken = er bleibt, wo er ist */
+.iw-leute u { position: absolute; left: -7px; bottom: -4px; width: 20px; height: 20px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
+.iw-leute u img { width: 16px; height: 16px; margin: 0; border: 0; filter: none !important; }
+.iw-leute u:empty::before { content: ''; position: absolute; left: 4px; top: 3px; width: 3px; height: 10px; background: var(--ink); box-shadow: 5px 0 var(--ink); }
+.iw-leute .iw-bleib { height: 38px; font-size: 11px; line-height: 13px; }
 /* Das Dringendste dieser Person: ein Zeichen oben rechts, nur wenn es stört (kleider.js drang) */
 .iw-not { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
 /* Für wen? Gesichter unter dem Ding in der Tasche, Reiter im Befinden */

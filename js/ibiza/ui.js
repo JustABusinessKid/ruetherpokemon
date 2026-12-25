@@ -7,6 +7,7 @@ import { PHASEN, WT_NAME } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
 import { notBild } from './kleider.js';
 import { kartenKlein } from '../quest/boden.js';
+import { maleDing } from './figuren.js';
 
 const fmt = n => (Number(n) || 0).toLocaleString('de-DE');
 const bild = b => (b.gesicht ? `<img class="iw-kopf" src="sprites/${esc(b.gesicht)}.png" alt="">` : b.bild ? `<img class="iw-kopf" src="art/${esc(b.bild)}.png" alt="">` : '');
@@ -19,6 +20,8 @@ function symbol(art) {
   if (!symbole.has(art)) { const c = Object.assign(document.createElement('canvas'), { width: 32, height: 34 }); maleZeichen(c.getContext('2d'), { art, stufe: art === 'geheim' ? 'glitzer' : 'voll', geht: true, neu: true }, 16, art === 'geheim' ? 24 : 36, art === 'geheim' ? 315 - 16 * 11.7 : 0); symbole.set(art, c.toDataURL()); }
   return symbole.get(art);
 }
+// Eigenleben: das Ding, mit dem einer beschäftigt ist, klein am Gesicht
+const dingBild = (form, f) => { const key = `ding:${form}:${f}`; if (!symbole.has(key)) { const c = Object.assign(document.createElement('canvas'), { width: 18, height: 18 }); maleDing(c.getContext('2d'), form, f, 9, 9, 2); symbole.set(key, c.toDataURL()); } return symbole.get(key); };
 const gesicht = id => `<img class="iw-mg" src="sprites/${esc(id)}.png" alt="">`;
 const farbe = c => (/^(#[0-9a-f]{3,8}|rgb\([\d, ]+\))$/i.test(c || '') ? c : '#9AA0A6');
 const ikon = i => (!i ? '' : i.gesicht || i.bild ? `<img class="iw-ikon" src="${i.gesicht ? 'sprites' : 'art'}/${esc(i.gesicht || i.bild)}.png" alt="">` : i.look ? `<i class="iw-ikon iw-mini" style="--haar:${farbe(i.look.haar)};--haut:${farbe(i.look.haut)};--hemd:${farbe(i.look.hemd)}"></i>` : `<img class="iw-ikon blank" src="${symbol(ARTEN[i.art] ? i.art : 'ansehen')}" alt="">`);
@@ -125,7 +128,7 @@ export function createUi(stage, welt) {
     const a = b.dataset.a, id = b.dataset.id;
     if (a === 'zu') { if (test) { test = false; zeigeBlatt(null); } else welt.zu(); }
     else if (a === 'tasche') welt.tasche(); else if (a === 'buch') welt.buch(); else if (a === 'alben') welt.album(); else if (a === 'album') welt.album(id);
-    else if (a === 'wer') welt.waehleWer(+b.dataset.i); else if (a === 'alle') welt.sammle();
+    else if (a === 'wer') welt.waehleWer(+b.dataset.i); else if (a === 'alle') welt.sammle(); else if (a === 'bleib') welt.bleibHier();
     else if (a === 'wahl') welt.waehle(+b.dataset.i); else if (a === 'weiter') welt.weiter();
     else if (a === 'bestell') welt.bestelle(id); else if (a === 'trinkgeld') welt.trinkgeld(100);
     else if (a === 'ding') welt.benutze(id); else if (a === 'wen') welt.tasche(welt.blatt?.offen === id ? null : id); else if (a === 'fuer') welt.benutze(id, b.dataset.wer); else if (a === 'befinden') welt.zustaende(b.dataset.wer); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
@@ -161,9 +164,9 @@ export function createUi(stage, welt) {
       if (key === hudKey) return;
       hudKey = key;
       // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen
-      const einzeln = h.leute.some(l => !l.an), leute = $('.iw-leute');
+      const einzeln = h.leute.some(l => !l.an), bleib = h.leute.some(l => l.an && l.bleib), leute = $('.iw-leute');
       leute.classList.toggle('hidden', !h.leute.length);
-      const html = h.leute.map(l => `<button data-a="wer" data-i="${l.i}" class="${l.an ? 'an' : l.fort ? 'fort' : ''}" aria-pressed="${l.an}" aria-label="${esc(l.name)}${l.fort ? ', sitzt an der Rezeption' : l.ruf ? ', wartet auf dich' : l.schl ? ', schläft' : ''}${l.not ? `, ${esc(REG.zustaende.get(l.not).name)}` : ''}"><img src="sprites/${esc(l.id)}.png" alt=""><i class="iw-weit${l.k == null ? ' hidden' : ''}"><i></i></i>${l.ruf ? '<b class="ruf">!</b>' : l.geht ? '<b>›</b>' : ''}${l.schl ? '<b class="schl">z</b>' : l.not ? notBild(l.not) : ''}</button>`).join('') + (h.leute.length ? `<button data-a="alle" class="iw-alle${einzeln ? '' : ' an'}" ${einzeln ? '' : 'aria-pressed="true"'}>Alle</button>` : '');
+      const html = h.leute.map(l => `<button data-a="wer" data-i="${l.i}" class="${l.an ? 'an' : l.fort ? 'fort' : ''}" aria-pressed="${l.an}" aria-label="${esc(l.name)}${l.fort ? ', sitzt an der Rezeption' : l.ruf ? ', wartet auf dich' : l.schl ? ', schläft' : ''}${l.tut ? `, ${esc(l.tut.text)}` : ''}${l.not ? `, ${esc(REG.zustaende.get(l.not).name)}` : ''}"><img src="sprites/${esc(l.id)}.png" alt=""><i class="iw-weit${l.k == null ? ' hidden' : ''}"><i></i></i>${l.ruf ? '<b class="ruf">!</b>' : l.geht ? '<b>›</b>' : ''}${l.schl ? '<b class="schl">z</b>' : l.not ? notBild(l.not) : ''}${l.tut ? `<u title="${esc(l.tut.text)}">${l.tut.bleib ? '' : `<img src="${dingBild(l.tut.form, l.tut.farbe)}" alt="">`}</u>` : ''}</button>`).join('') + (h.leute.length ? `<button data-a="alle" class="iw-alle${einzeln ? '' : ' an'}" ${einzeln ? '' : 'aria-pressed="true"'}>Alle</button>` : '') + (h.leute.some(l => !l.an && !l.fort) ? `<button data-a="bleib" class="iw-alle iw-bleib${bleib ? ' an' : ''}" aria-pressed="${bleib}">Bleib hier</button>` : '');
       if (html !== leuteAlt) leute.innerHTML = leuteAlt = html; // nur bei echter Änderung neu: Ein Knopf, der unter dem Finger ersetzt wird, verliert den Tipp
       h.leute.forEach((l, i) => { leute.children[i].querySelector('.iw-weit i').style.width = `${l.k || 0}%`; });
       $('.iw-zeit').textContent = `${h.tag.slice(0, 2)} ${h.zeit}`;
