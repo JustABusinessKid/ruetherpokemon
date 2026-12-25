@@ -123,7 +123,11 @@ export function createUi(stage, welt) {
     cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * b.b, y = (e.clientY - r.top) / r.height * b.b, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
   }
   const zeigeTest = () => { test = true; root?.classList.add('iw-testan'); blattEl.className = 'iw-blatt iw-b-test'; blattEl.innerHTML = RENDER.test(); };
+  // Ein Tipp auf die Karte öffnet das Blatt schon beim Loslassen. Der Klick danach trifft den Knopf, der gerade unter dem Finger erschienen ist: Er zählt nicht
+  let drin = true;
+  document.addEventListener('pointerdown', e => { drin = el.contains(e.target); }, true);
   el.addEventListener('click', e => {
+    if (e.detail && !drin) return;
     const b = e.target.closest('[data-a]');
     if (!b) return;
     const a = b.dataset.a, id = b.dataset.id;
