@@ -231,7 +231,7 @@ function wann(def) {
 }
 // W = { N: Türnetz, figs: […], ORTE, stand, schlangen, ablagen, gast }. ORTE = js/ibiza/orte.gen.js
 export function baue(karten, ORTE, N = baueNetz(karten)) {
-  const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [];
+  const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [], reihe = new Map();
   for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
   for (const roheDef of REG.figuren.values()) {
     // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
@@ -250,14 +250,19 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
       // <<<
       for (const t of plan) {
         if (t.teil != null && los >= t.teil) continue;
+        // >>> ibiza:chaos  Warum: Die Schlange an der Poolbar soll wachsen, Mann für Mann. at: [[x, y, wenn?], …] an einem Eintrag mit vorrang = feste Felder, jede
+        // Figur nimmt das nächste freie (wenn: gilt erst dann, etwa ab dem zweiten Schwung); sind alle vergeben, betrifft es die übrigen nicht
+        const st = t.vorrang && t.at ? t.at[reihe.get(t.at) || 0] : null;
+        if (st) reihe.set(t.at, (reihe.get(t.at) || 0) + 1); else if (t.vorrang && t.at) continue;
+        // <<<
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
-        if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei }); continue; }
-        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: t.wenn, ei: t.ei, ti: t.ti, heim: !!t.heim,
+        if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei, vorrang: !!t.vorrang }); continue; }
+        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: st?.[2] || t.wenn, ei: t.ei, ti: t.ti, heim: !!t.heim, vorrang: !!t.vorrang, fest: st,
           schlange: Q ? Q.id : null, legt: t.legt || null, neben: t.neben || (def.zusammen && i > 0 ? `${def.id}#0` : null), im: t.im || null, will: t };
         E.e = E; fig.plan.push(E); // e = der Planeintrag selbst (Aussehen, Tätigkeit), auch unterwegs
         if (Q) { fig.hatSchlange = true; Q.glieder.push({ fig, E }); } else if (t.platz) anspruch.push({ fig, E, t });
       }
-      fig.plan.sort((a, b) => a.von - b.von);
+      fig.plan.sort((a, b) => !!a.vorrang - !!b.vorrang || a.von - b.von);
       W.figs.push(fig);
     }
   }
@@ -304,6 +309,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     if (E.weg) continue;
     const G = N.G[E.karte], Q = E.schlange && W.schlangen.get(E.schlange), O = ORTE[E.ort];
     if (Q) { const s = Q.slots[Math.min(Q.slots.length - 1, Q.glieder.findIndex(g => g.E === E))] || Q.slots[0]; E.x = s[0]; E.y = s[1]; }
+    else if (E.fest) { E.x = E.fest[0] + 0.5; E.y = E.fest[1] + 0.5; }
     else if (E.pi < 0) {
       const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
       const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti));
@@ -327,15 +333,19 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
 }
 
 // ---------- Wo ist die Figur jetzt? ----------
-function planIndex(fig, L, min) { // letzter Eintrag, dessen Zeit erreicht ist und dessen Bedingung gilt; bei gleicher Zeit der zuerst genannte
-  let best = -1;
+// >>> ibiza:chaos  Warum: Ein Ereignis geht dem eigenen Tagesablauf vor (kern.js mitVorrang), aber nur bei denen, die gerade in der Welt sind. eigener: nur der eigene Plan (Handtücher bleiben liegen).
+// Danach gehen sie von da zurück, wo sie standen (abschnitt: e.vorrang)
+function planIndex(fig, L, min, eigener = false) { // letzter Eintrag, dessen Zeit erreicht ist und dessen Bedingung gilt; bei gleicher Zeit der zuerst genannte
+  let best = -1, vor = -1;
   for (let i = 0; i < fig.plan.length; i++) {
     const e = fig.plan[i];
-    if (e.von > min) break;
+    if (e.vorrang) { if (vor < 0 && !eigener && weltGilt(e.wenn, L)) vor = i; continue; } // stehen hinten
+    if (e.von > min) continue;
     if ((best < 0 || e.von > fig.plan[best].von) && (!e.wenn || weltGilt(e.wenn, L)) && !(e.legt && fig.def.bleibt?.(fig, L))) best = i; // bleibt: Wer verschläft, legt auch nichts hin
   }
-  return best;
+  return vor >= 0 && best >= 0 && !fig.plan[best].weg && !fig.plan[best].heim ? vor : best;
 }
+// <<<
 const msVon = (L, min) => tagBeginn(L.tag) + (min - TAG0) * MIN_MS;
 // Schlange bedienen: Ab „ab“ ist alle „takt“ Urlaubsminuten der Nächste dran, in der Reihenfolge der Ankunft. Je Lage einmal gerechnet.
 // → Map Eintrag → { a (Ankunft), x (geht aus der Schlange: bedient, oder der Plan ruft) } in Welt-ms
@@ -381,9 +391,9 @@ function abschnitt(W, fig, L, alt) {
   if (c.weg) return c;
   let start = pj.ab ?? t0 + (e.von - TAG0) * MIN_MS;
   const lageNeu = alt && !alt.weg && alt.tag === L.tag && alt.sig !== L.sig;
-  if (lageNeu && alt.e === e) return { ...alt, sig: L.sig, ab: L.ms, bis: c.bis }; // die Lage hat sich geändert, ihr Plan nicht
+  if (alt?.e === e && !alt.weg && alt.tag === L.tag && (lageNeu || e.vorrang)) return { ...alt, sig: L.sig, ab: L.ms, bis: c.bis }; // die Lage hat sich geändert, ihr Plan nicht
   // Der Eintrag war schon fällig, als der alte Abschnitt begann: Dann hat die Lage sie umgeworfen (Regen!), sie geht von da los, wo sie gerade ist
-  if (lageNeu && start <= alt.ab) { c.von = grob(alt, L.ms); start = L.ms; }
+  if (lageNeu && (start <= alt.ab || alt.e?.vorrang)) { c.von = grob(alt, L.ms); start = L.ms; }
   else if (pj.aus) c.von = kopfVon(W, pj.aus); // sie war dran: vom Kopf der Schlange aus weiter
   else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; if (e.heim && !c.von) return { ...c, weg: true, ziel: null }; }
   if (!c.von || (c.von.karte === e.karte && c.von.zx === e.zx && c.von.zy === e.zy)) { c.von = null; return c; }
@@ -577,7 +587,7 @@ function sitze(W, L) {
   const key = `${L.sig}|${Math.floor(L.min)}`;
   if (W.sitze?.key === key) return W.sitze.map;
   const map = new Map();
-  for (const a of W.ablagen) if (L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von)] === a.E) map.set(`${a.karte}:${a.x},${a.y}`, { fig: a.fig, nurDing: true, ablage: a });
+  for (const a of W.ablagen) if (L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von, true)] === a.E) map.set(`${a.karte}:${a.x},${a.y}`, { fig: a.fig, nurDing: true, ablage: a });
   for (const fig of W.figs) { const c = abschnittVon(W, fig, L); if (!c.weg && c.e.pi >= 0) map.set(`${c.e.karte}:${c.e.x},${c.e.y}`, { fig, nurDing: false }); }
   W.sitze = { key, map };
   return map;
@@ -586,7 +596,7 @@ function sitze(W, L) {
 export const besetztBei = (W, L, karte, p) => sitze(W, L).get(`${karte}:${p[0]},${p[1]}`) || null;
 export function besetzt(W, L, ort, platz, i) { const p = stellen(ort, platz)[i]; return p ? besetztBei(W, L, W.ORTE[ort].map, p)?.fig || null : null; }
 // Was Figuren hingelegt haben und gerade daliegt (Handtuch auf der Liege, Koffer): [{ id, fig, karte, x, y, form, farbe, … }]
-export const ablagen = (W, L, karte) => W.ablagen.filter(a => a.karte === karte && L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von)] === a.E);
+export const ablagen = (W, L, karte) => W.ablagen.filter(a => a.karte === karte && L.min >= a.von && L.min < a.bis && a.fig.plan[planIndex(a.fig, L, a.E.von, true)] === a.E);
 // Figur mit einem der tags (an der Figur oder am Planeintrag) näher als r Felder an (x, y) auf dieser Karte → Figur | null (Wächter).
 // mitSicht: nur, wenn keine Wand dazwischen ist
 // Die nächste, nicht die erstbeste; in tags darf auch die Kennung einer Figur stehen

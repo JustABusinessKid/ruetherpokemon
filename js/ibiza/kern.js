@@ -50,6 +50,7 @@ export const REG = {
   vorfaelle: [], // was in einer Schlange passieren kann: [{ id, wenn, wer: 'vor' | 'hinter', figur: '<nur sie>', ab: so viele stehen mindestens davor, sagt, wahl }]
   frueher: {}, // umbenannte Zustände: { <alte Kennung>: <neue> }, damit alte Spielstände sie behalten
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
+  engpaesse: [], // Notausgang chaos (unten: karte)
 };
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
 // Stellen sind [x, y, …] in Feldern mit Kommastelle (Feld = abgerundet). Jede Stelle steht bei genau einem Ort, dem kleinsten; ein
@@ -131,6 +132,7 @@ export function installPaket(p) {
   for (const x of p.ansagen || []) REG.ansagen.push({ ...x, paket: p.id });
   for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
+  for (const x of p.engpaesse || []) REG.engpaesse.push({ ...x, paket: p.id }); // siehe karte
   Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
   Object.assign(REG.frueher, p.frueher);
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
@@ -152,11 +154,13 @@ export function mitAnhang(def) {
   if (!A.length) return def;
   const wahl = A.flatMap(x => x.wahl || []), dazu = e => wahl.filter(o => !o.statt || !(e.wahl || []).some(q => typeof q.text === 'string' && q.text.includes(o.statt)));
   const eigene = def.rede?.length ? def.rede : [{ sagt: def.text || '' }];
-  // >>> ibiza:gegner  Warum: Fehlt Hildegard die Handtasche, sitzt sie nicht, sie sucht. tag am Anhang = Planeinträge für eine fremde Figur; sie gehen vor, solange ihr wenn gilt
-  if (A.some(x => x.tag)) def = { ...def, tag: [...A.flatMap(x => x.tag || []), ...def.tag] };
-  // <<<
-  return { ...def, nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...dazu(e).filter(o => o.vorn), ...(e.wahl || []), ...dazu(e).filter(o => !o.vorn)] })), ...A.flatMap(x => x.rede || [])] };
+  return { ...def, tag: mitVorrang(def.tag, A), nah: [...A.flatMap(x => x.nah || []), ...(def.nah || [])], rede: [...eigene.map(e => (e.nur || !wahl.length ? e : { ...e, wahl: [...dazu(e).filter(o => o.vorn), ...(e.wahl || []), ...dazu(e).filter(o => !o.vorn)] })), ...A.flatMap(x => x.rede || [])] };
 }
+// >>> ibiza:chaos  Warum: Bei einem Ereignis sollen Figuren anderer Pakete wirklich umziehen (alle an die Bar, Engländer hinter die Barrikade), ohne dass jeder Plan davon weiß.
+// anhang: { tags, tag: [Planeintrag …] } (ohne von, ohne platz, wenn aus der Welt). Solange sein wenn gilt, geht ein solcher Eintrag dem eigenen Plan vor (figuren.js planIndex). Er steht hinten: Die Nummern der eigenen Einträge bleiben
+// Ein Eintrag mit eigenem von ist ein gewöhnlicher Planeintrag für diese Uhrzeit und steht vorn (Hildegard sucht vormittags hier, nachmittags dort).
+const mitVorrang = (tag, A) => { const dazu = A.flatMap(x => x.tag || []); return dazu.length && tag ? [...dazu.filter(e => e.von), ...tag, ...dazu.filter(e => !e.von).map(e => ({ ...e, von: '05:30', vorrang: true }))] : tag; };
+// <<<
 // rufworte: { personal: { name: 'Personal', stufen: [[30, 'Liebling des Hauses'], …, [-50, 'verrufen']] } } (absteigend) → Wort statt Zahl; ohne Worte die Zahl
 export const rufWort = (kreis, n) => REG.rufworte[kreis]?.stufen.find(([ab]) => n >= ab)?.[1] ?? String(Math.round(n));
 export const rufName = kreis => REG.rufworte[kreis]?.name || kreis;
@@ -696,10 +700,14 @@ export function karte(id, k, bestellt = false) { // bestellt: vor Ladenschluss a
   if (!K) return null;
   let z = K.ort ? zugang(K.ort, k) : { ok: true };
   if (bestellt && z.art === 'zu') z = { ok: true };
+  // >>> ibiza:chaos  Warum: Ohne Strom kocht keiner, und ein leeres Fass ist an jeder Theke leer, egal, welchem Paket die Karte gehört.
+  // engpaesse: [{ wenn, trifft: (Posten, Karte, k) => bool, grund: 'Text' | k => Text }] = diese Posten stehen auf der Karte, sind aber nicht zu bekommen
+  const E = REG.engpaesse.filter(x => gilt(x.wenn, k)), eng = p => { const x = E.find(x => x.trifft(p, K, k)); return x && (typeof x.grund === 'function' ? x.grund(k) : x.grund); };
+  // <<<
   return { K, ok: z.ok, grund: z.grund || '', zugang: z, ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
-    const pr = preis(K, p, k), ok = gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
+    const pr = preis(K, p, k), leer = eng(p), ok = !leer && gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
-    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: !ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : ''), rechnung: (typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0, neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
+    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: leer || (!ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : '')), rechnung: (typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0, neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
   }) };
 }
 // Wartezeit in echten ms: Grundzeit mal Andrang am Ort, Ruf beim Personal (Trinkgeld) und Zustand (wer sich danebenbenimmt, wartet)
