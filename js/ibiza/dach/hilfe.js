@@ -41,9 +41,11 @@ const LANDUNG = {
   viktor: 'Viktor landet zuerst. Der Busch gibt nach und sagt nichts mehr dazu.', hildegard: 'Hildegard landet im Oleander, die Handtasche oben. „Nichts passiert. Die Brötchen sind heil.“',
   christian: 'Christian landet auf den Füßen und rechnet sofort aus, was das gekostet hätte.', micha: 'Micha rollt ab. „Hab ich aus einem Spiel.“ Er steht im Blumenbeet.', ramona: 'Ramona landet im Busch und fragt, ob es dafür Meilen gibt.',
 };
-// Slapstick, keiner verletzt sich: Man landet im Grünen, dort, wo der Aufgang dieses Dachs steht
+// Slapstick, keiner verletzt sich: Man landet unten, wo man gefallen ist, am Fuß des nächsten Aufgangs. (Der eigene Aufgang des Dachs kann weit weg sein:
+// Das Haupthaus hat nur die Steigleiter im bewachten Lieferhof, vom Seil an seinem Südende sind das 110 Meter.)
 export function faellt(k, bereich, text = '') {
-  const a = Object.values(PLAN.auf).find(x => x.bereich === bereich) || Object.values(PLAN.auf)[0];
+  const p = wo(k), alle = Object.values(PLAN.auf), weit = x => Math.hypot(x.boden[0] - p[0], x.boden[1] - p[1]);
+  const a = (p && alle.reduce((m, x) => (weit(x) < weit(m) ? x : m))) || alle.find(x => x.bereich === bereich) || alle[0];
   wirke({ zaehle: D('gefallen'), laune: -2, erholung: -5, ton: 'hit', zustand: { 'fahrt-blaetter': 60 }, versetze: { karte: 'out', at: a.boden }, sagt: `${text}${LANDUNG[fuehrt(k)[0]] || 'Unten ist ein Busch. Jetzt ist er flacher.'}`,
     tagebuch: 'Vom Dach gefallen. Weich gelandet, hart aufgestanden.', tun: { wirkung: { effekt: { art: 'bebt', gruppe: true, ms: 300 } } } }, k);
 }

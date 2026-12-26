@@ -3,8 +3,9 @@
 // in den Tunnel. Auf der Flucht ist jeder Auf- und Abgang antippbar; Verfolger klettern nicht, sie warten unten an der Stelle, an der man hochkam.
 import { wirke, gilt, hat, offen } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { neben, ortName } from '../entdecken/hilfen.js';
+import { neben } from '../entdecken/hilfen.js';
 import { FLUEGEL, vomDach, aussicht } from '../fahrt/klettern.js';
+import { lerne as tunnelKennt, lassAuf as tunnelAuf } from '../tunnel/hilfe.js';
 import { PLAN, D, UEBER, mein, mitViktor, faellt, chance, wort, sturm, nacht, dachBei } from './hilfe.js';
 
 export const SCHLUESSEL = D('schluessel'), GENERAL = 'entdecken-f-generalschluessel';
@@ -83,12 +84,16 @@ const treppen = TREPPE.flatMap(({ n, raum, at, innen }) => [
       wirkung: k => { entkommen(k); wirke({ versetze: { karte: innen.karte, at: innen.at, fest: true }, dauert: 2, sagt: `Im Treppenhaus vom Flügel ${n}. Es riecht nach Putzmittel und Sonnencreme.` }, k); } }, { text: 'Draußen bleiben' }] }] }]);
 
 // ---------- Hinein in die Räume: Lüftungshauben und Oberlichter ----------
+const ortName = id => ORTE[id]?.name || id; // mit dem Haus davor („Fitnessraum · Kraft“): „Darunter liegt: Kraft“ sagt keinem, wo er landet
+// Die Kletterzeit läuft erst nach der Ankunft im Zeitraffer ab. In einem geschlossenen Haus verbrauchte sie die drei Minuten, die der Ladenschluss (weltlauf/schluss.js)
+// einem lässt: Man stand nach dem Einbruch sofort wieder vor der Tür. Dort kostet der Einstieg deshalb keine Zeit
+const kriecht = (k, raum, min) => (offen(raum, k) ? { dauert: min } : {});
 const einbruch = (k, raum, was) => { if (!offen(raum, k)) wirke({ tat: { was, schwere: 15, r: 6 } }, k); };
 const zuDick = k => (mitViktor(k) ? 'Viktor passt nicht in die Haube. Die Haube ist erleichtert.' : gilt({ zustand: 'pappsatt' }, k) ? 'So satt passt keiner durch die Klappe. Erst verdauen.' : '');
 const HAUBE = [['haube-lobby', 'lobby-palace.rueckwand', 'lobby-palace', 'Rollkoffer und Parfüm'], ['haube-kongress', 'kongress.foyer', 'kongress', 'Kaffee und Teppich'], ['haube-zentropia', 'spa.ostflur', 'spa', 'Eukalyptus'], ['haube-gym', 'gym.kraft', 'gym', 'Eisen und Gummimatte'], ['haube-wi', 'sa-prunera', 'sa-prunera', 'Knoblauch und Spülmaschine']]
   .filter(([f, ort]) => PLAN.fest[f] && ORTE[ort]).map(([f, ort, raum, riecht]) => ({ f, ort, raum, riecht, ziel: neben(ort) }));
 const hauben = HAUBE.map(({ f, ort, raum, riecht, ziel }) => ({ id: D(f), karte: 'dach', at: PLAN.fest[f].at, name: 'Lüftungshaube', zeichen: 'hand', jagd: true, ohneMerk: true, rede: [{ sagt: `Eine Lüftungshaube, die Klappe steht offen. Von unten kommt warme Luft: ${riecht}. Darunter liegt: ${ortName(ort)}.`, wahl: [
-  { text: geht(zuDick, 'Hineinsteigen'), wirkung: oder(zuDick, k => { entkommen(k); einbruch(k, raum, 'Durch die Lüftung eingestiegen'); wirke({ versetze: { karte: ziel.karte, at: ziel.at, fest: true }, zustand: { 'fahrt-staubig': 240 }, dauert: 6, zaehle: D('eingestiegen'), sagt: `Zwei Biegungen, ein Gitter, ein Plumps: ${ortName(ort)}. Grau vom Scheitel bis zur Sohle.`, tagebuch: `Durch die Lüftung vom Dach in ${ortName(ort)}.` }, k); }) },
+  { text: geht(zuDick, 'Hineinsteigen'), wirkung: oder(zuDick, k => { entkommen(k); einbruch(k, raum, 'Durch die Lüftung eingestiegen'); wirke({ versetze: { karte: ziel.karte, at: ziel.at, fest: true }, zustand: { 'fahrt-staubig': 240 }, ...kriecht(k, raum, 6), zaehle: D('eingestiegen'), sagt: `Zwei Biegungen, ein Gitter, ein Plumps: ${ortName(ort)}. Grau vom Scheitel bis zur Sohle.`, tagebuch: `Durch die Lüftung vom Dach in ${ortName(ort)}.` }, k); }) },
   { text: 'Nur horchen', sagt: k => (k.zaehle(raum) > 0 ? `Stimmen. Unten sind ungefähr ${k.zaehle(raum)} Leute.` : 'Still. Unten ist gerade keiner.') }, { text: 'Zumachen' }] }] }));
 const LICHT = [['oberlicht-lasal', 'la-sal.buffet', 'la-sal', 'das Buffet vom La Sal. Von oben sieht man, wer sich zweimal anstellt'], ['oberlicht-xtra', 'xtra-time.tische', 'xtra-time', 'das Xtra Time. Auf dem Bildschirm läuft etwas mit Ball'],
   ['oberlicht-kongress', 'kongress.es-vedra', 'kongress', 'der große Saal. Stuhlreihen, ein Rednerpult, eine vergessene Jacke'], ['oberlicht-palazzo', 'dona-palazzo.il-palazzo-saal', 'dona-palazzo', 'der Saal vom Il Palazzo. Weiße Tischdecken, jede gebügelt'], ['oberlicht-prunera', 'sa-prunera', 'sa-prunera', 'das Sa Prunera. Die Kochinsel dampft']]
@@ -98,13 +103,14 @@ const lichter = LICHT.map(({ f, ort, raum, sieht, ziel }) => ({ id: D(f), karte:
     { text: k => `Das Fenster aufstemmen und hinunter: ${wort(chance(k, 1))}`, wenn: k => !mitViktor(k), zeige: 'immer', sperre: 'Viktor und ein Oberlicht: Das Oberlicht ist dagegen. Für ihn gibt es die Dachhäuser mit Treppe.', wirkung: k => {
       const leise = k.rng() < chance(k, 1), voll = k.zaehle(raum) > 0; entkommen(k);
       if (!offen(raum, k) || !leise) wirke({ tat: { was: 'Durchs Oberlicht eingestiegen', schwere: offen(raum, k) ? 8 : 20, r: 8, ...(voll && !leise && { zeuge: true }) } }, k);
-      wirke({ versetze: { karte: ziel.karte, at: ziel.at, fest: true }, dauert: 3, zaehle: D('eingestiegen'), ...(leise ? { laune: 4 } : { laune: -1, erholung: -3, ton: 'glas' }), sagt: leise ? `Am Fensterheber hinunter, auf einen Tisch, auf den Boden: ${ortName(ort)}. Keiner hat hochgesehen.` : `Der Fensterheber gibt nach. Landung mit Geräusch: ${ortName(ort)}.${voll ? ' Alle schauen her.' : ''}`, tagebuch: `Durchs Oberlicht in ${ortName(ort)} eingestiegen.` }, k); } },
+      wirke({ versetze: { karte: ziel.karte, at: ziel.at, fest: true }, ...kriecht(k, raum, 3), zaehle: D('eingestiegen'), ...(leise ? { laune: 4 } : { laune: -1, erholung: -3, ton: 'glas' }), sagt: leise ? `Am Fensterheber hinunter, auf einen Tisch, auf den Boden: ${ortName(ort)}. Keiner hat hochgesehen.` : `Der Fensterheber gibt nach. Landung mit Geräusch: ${ortName(ort)}.${voll ? ' Alle schauen her.' : ''}`, tagebuch: `Durchs Oberlicht in ${ortName(ort)} eingestiegen.` }, k); } },
     { text: 'Nur schauen' }] }] }));
 
 // ---------- Der Schacht am Haupthaus: hinunter in den Versorgungstunnel (Paket tunnel); solange es den nicht gibt, in den Personalgang ----------
+// Wer von oben durch den Gitterdeckel steigt, lässt ihn offen und weiß, wohin die Leiter führt: Unten am Ausgang „lobby“ des Tunnels klemmt dann nichts mehr
 const tunnelZiel = () => (ORTE['tunnel.schacht-lobby'] ? { ort: 'tunnel.schacht-lobby' } : { ort: 'personal.gang' });
 const schacht = PLAN.fest.schacht ? [{ id: D('schacht'), karte: 'dach', at: PLAN.fest.schacht.at, name: 'Schacht', zeichen: 'hand', jagd: true, ohneMerk: true, rede: [{ sagt: 'Ein Betonkragen mit Gitterdeckel, halb offen. Steigeisen führen ins Dunkle, durchs ganze Haus bis unter den Keller. Es riecht nach Chlor und kaltem Kaffee.', wahl: [
-  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { entkommen(k); wirke({ versetze: tunnelZiel(), dauert: 5, zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); } }] },
+  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { entkommen(k); if (ORTE['tunnel.schacht-lobby']) { tunnelKennt(k, 'lobby'); tunnelAuf(k, 'lobby'); } wirke({ versetze: tunnelZiel(), dauert: 5, zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); } }] },
   { text: k => (mitViktor(k) ? 'Viktor fragt, ob es einen Aufzug gibt' : 'Hineinrufen'), sagt: k => (mitViktor(k) ? 'Es gibt keinen. Aber der Schacht ist breit genug. Viktor nickt, als hätte er das geprüft.' : 'Es antwortet jemand. Sehr weit unten. Mit deiner Stimme.') }, { text: 'Deckel zu' }] }] }] : [];
 
 // ---------- Sprung in den Pool, Seilrutsche ----------

@@ -67,6 +67,10 @@ test('Sprung über die Gasse: gelingt oder endet im Busch; Viktor springt nicht,
   // jeder springt anders: Micha traut sich mehr zu als Hildegard
   const p = team => chance(los({ at: a, team }).welt.kontext(), 0); assert.ok(p(['micha']) > p([ICH]) && p([ICH]) > p(['hildegard']));
 });
+test('Wer fällt, landet unten in der Nähe: vom Stahlseil am Südende des Haupthauses nicht 110 Meter weiter im Lieferhof', () => {
+  const a = PLAN.stellen['seil-lobby'], T = los({ at: a, rng: () => 0.99 }); T.welt.punkt('dach-ueber-seil-lobby'); nimm(T, /Hinüberhangeln/); const o = T.e.versetzt.at(-1);
+  assert.equal(o.karte, 'out'); assert.equal(S(T).zaehler['dach-gefallen'], 1); assert.ok(Math.hypot(o.x - a[0], o.y - a[1]) < 12, `gelandet bei ${o.x},${o.y}, gefallen bei ${a}`); assert.ok(OUT.frei(o.x, o.y));
+});
 test('Sprung in den Pool: nass, Wertung vom Beckenrand, Akte, Ruf bei den Engländern, ein Schild am nächsten Besuch; auf der Flucht ist es ein Ausweg', () => {
   const T = los({ at: PLAN.stellen.poolsprung }); T.welt.punkt('dach-poolsprung'); nimm(T, /Springen/); const o = an(T); assert.deepEqual([o.karte, o.x, o.y], ['out', ...PLAN.pool]);
   assert.equal(W(T, ICH).nass, 100); assert.equal(S(T).akte.at(-1).was, 'Vom Dach in den Pool gesprungen'); assert.ok(S(T).akte.at(-1).zeuge); assert.ok(S(T).ruf.englaender > 0); assert.ok(gesammelt(T, 'poolsprung')); assert.match(T.e.gesagt.join(' '), /sieben Komma fünf/);
@@ -78,11 +82,30 @@ test('Schacht am Haupthaus: hinunter in den Tunnel, solange es den nicht gibt in
   const T = los({ at: PLAN.fest.schacht.at }); assert.ok(P('dach-schacht').jagd); T.welt.punkt('dach-schacht'); nimm(T, /Hinuntersteigen/); const o = T.e.versetzt.at(-1);
   assert.equal(o.karte, ORTE['tunnel.schacht-lobby'] ? ORTE['tunnel.schacht-lobby'].map : 'personal'); assert.ok(gesammelt(T, 'schacht')); assert.ok(ORTE['dach.schacht'], 'Ort für den Rückweg aus dem Tunnel');
 });
+test('Schacht und Tunnel: Wer vom Dach hinuntergestiegen ist, hat den Gitterdeckel offen gelassen und kommt an derselben Leiter ohne Hindernis wieder hinauf', () => {
+  if (!ORTE['tunnel.schacht-lobby']) return;
+  const T = los({ at: PLAN.fest.schacht.at }); T.welt.punkt('dach-schacht'); nimm(T, /Hinuntersteigen/); const u = an(T), L = P('tunnel-aus-lobby');
+  assert.equal(u.karte, 'tunnel'); assert.ok(Math.hypot(u.x - L.at[0], u.y - L.at[1]) < 3, 'kommt an der Leiter im Schacht an');
+  T.welt.zu(); T.welt.punkt('tunnel-aus-lobby'); assert.doesNotMatch(T.welt.blatt.text, /klemmt|steht nicht da/, 'unten klemmt kein Gitter, durch das man gerade gestiegen ist'); assert.match(T.welt.blatt.text, /Dach/);
+  nimm(T, /^Hinauf$/); const o = an(T); assert.equal(o.karte, 'dach'); assert.deepEqual([o.x, o.y], PLAN.fest.schacht.at);
+});
 test('In Räume einsteigen: durch die Lüftungshaube (staubig, Viktor passt nicht) und durchs Oberlicht (nachts ist das Einbruch)', () => {
   const T = los({ at: PLAN.fest['haube-kongress'].at, zeit: '11:00' }); T.welt.punkt('dach-haube-kongress'); assert.match(T.welt.blatt.text, /Kaffee und Teppich/); nimm(T, /Hineinsteigen/); assert.equal(T.e.versetzt.at(-1).karte, 'kongress'); assert.ok(S(T).zust['fahrt-staubig']);
   const V = los({ at: PLAN.fest['haube-kongress'].at, team: ['viktor'] }); V.welt.punkt('dach-haube-kongress'); nimm(V, /geht gerade nicht/); assert.match(V.e.gesagt.join(' ') + (V.welt.blatt?.text || ''), /Haube ist erleichtert/);
   const N = los({ at: PLAN.fest['oberlicht-palazzo'].at, zeit: '03:00' }); N.welt.punkt('dach-oberlicht-palazzo'); assert.match(N.welt.blatt.text, /Il Palazzo/); assert.ok(S(N).zust['dach-ueberblick'], 'hineinschauen gibt Überblick'); nimm(N, /aufstemmen/);
   assert.equal(N.e.versetzt.at(-1).karte, 'dona-palazzo'); const a = S(N).akte.at(-1); assert.equal(a?.was, 'Durchs Oberlicht eingestiegen'); assert.equal(a.schwere, 20);
+});
+test('Lüftungshauben und Oberlichter nennen den Raum mit seinem Haus: „Fitnessraum · Kraft“, nicht nur „Kraft“', () => {
+  const T = los({ at: PLAN.fest['haube-gym'].at }); T.welt.punkt('dach-haube-gym'); assert.match(T.welt.blatt.text, /Darunter liegt: Fitnessraum · Kraft\./);
+  nimm(T, /Hineinsteigen/); assert.match(T.e.gesagt.join(' '), /Plumps: Fitnessraum · Kraft\./); assert.match(S(T).buch.at(-1).text, /in Fitnessraum · Kraft/);
+  const L = los({ at: PLAN.fest['oberlicht-xtra'].at, rng: () => 0.01 }); L.welt.punkt('dach-oberlicht-xtra'); nimm(L, /aufstemmen/); assert.match(L.e.gesagt.join(' '), /auf den Boden: Xtra Time · Tische\./);
+});
+test('Einstieg in ein geschlossenes Haus: Man steht danach drin; die Kletterzeit verbraucht nicht die Frist, nach der der Ladenschluss (Paket weltlauf) vor die Tür setzt', () => {
+  for (const [id, re, f] of [['dach-oberlicht-lasal', /aufstemmen/, 'oberlicht-lasal'], ['dach-haube-wi', /Hineinsteigen/, 'haube-wi']]) {
+    const T = los({ at: PLAN.fest[f].at, zeit: '11:00', rng: () => 0.01 }); T.welt.punkt(id); const zu = /abgeschlossen/.test(T.welt.blatt.text) || id === 'dach-haube-wi'; nimm(T, re); const o = an(T);
+    assert.notEqual(o.karte, 'out'); for (let i = 0; i < 4; i++) { T.e.t += 2500; T.welt.takt(2500); }
+    if (zu) assert.equal(T.e.versetzt.at(-1).karte, o.karte, `${id}: zwei Minuten nach dem Einstieg noch im Haus`);
+  }
 });
 test('Balkone (Paket fahrt): vom letzten Balkon jedes Flügels aufs Dach und vom Dach wieder auf den Balkon', () => {
   for (const f of FLUEGEL) { const z = f.zimmer.at(-1), b = K.REG.punkte.get(`fahrt-balkon-${z}`), T = los({ karte: b.karte, at: b.at }); T.welt.punkt(`fahrt-balkon-${z}`); nimm(T, /Hinauf aufs Dach/); const o = an(T); assert.deepEqual([o.karte, o.x, o.y], ['dach', ...PLAN.balkon[f.nr]], `Flügel ${f.nr}`);
