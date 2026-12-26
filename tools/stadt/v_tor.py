@@ -58,6 +58,16 @@ WEG = ["poller", ("laterne", 240.0, 181.0), ("baum", 300, 280, 320, 300)]
     Namen: laterne, baum, poller, bank, stand, haendler, kanone, fahne, fernrohr, brunnen, denkmal, wachtturm, bewuchs, bewuchs-hof, bewuchs-hang,
     bewuchs-gruen, bewuchs-fels. Was eine Regel wo setzt: bake.py plaetze tor (Abschnitt „Regeln“).
 
+Stand 26.12.2026 (Viertel-Agent v-tor), von oben nach unten in dieser Datei:
+  STIL     Wahrzeichen von Hand (HAND): Mercat Vell auf seinen festen Feldern, Sa Peixateria mit Zeltdach, Ajuntament (drei Flügel um den Kreuzgang),
+           Es Polvorí, Kulissen-Fronten an Plaça de Vila, Markt, Sa Carrossa, Plaça del Sol; alle übrigen Häuser nach Gegend (_gegend).
+  FRONTEN  die neun Parzellen des Plans. Farben sind Dreierreihen aus pal_haeuser (C.GRUEN), kein RGB-Tripel (das Sonnensegel bricht sonst ab).
+  DINGE    Stände am Mercat Vell und an der Peixateria (Standplätze des Plans), Platzmöbel, Bäume und Masten auf Feldecken, Lichterketten.
+  LICHT    Ketten, Lampen in Halle und Bogengang, Wappen, Kirche, Kulissen-Schilder.
+  ZEICHNE  Sant Domingo (_kirche, schräger Grundriss aus OSM), Bogengang im Pati d'Armes (_arkade), Wappenstein am Portal (_wappen), Grabfigur auf
+           der Plaça d'Espanya (_grabfigur), Grate und Laterne der Peixateria, Kleinigkeiten des ganzen Viertels nach festen Regeln (_streu).
+  Flaches aus k_boden mit Rauschen (Riss, Fleck, Moos, Kanaldeckel) immer über _flach setzen, nie über DINGE: sonst Naht zwischen Backblöcken.
+
 Feste Regel: Wo ein Feld begehbar ist, steht nichts Festes mitten darauf. Festes gehört an die Hauswand, auf nicht begehbare Felder (Hof, Grün,
 Hang), auf Feldecken (ganzzahlige Koordinaten: Masten, Stämme, Poller) oder an eine Stelle des Plans (Bank am Sitzplatz, Tisch am Sitzplatz)."""
 import functools, math, zlib
@@ -77,7 +87,9 @@ def _z(*a):
 # ================================================================ STIL: Häuser je Gegend, Wahrzeichen von Hand
 # Von Hand (Kennung aus `bake.py haeuser tor`); alles Übrige bekommt Geschosse, Putz und Dach nach seiner Gegend (_gegend).
 HAND = {
-    374849949: dict(bau="markthalle", kiste=(240, 209, 245, 221)),                              # Mercat Vell: genau auf den festen Feldern
+    374849949: dict(bau="markthalle", kiste=(240, 209, 245, 221), reihe=False, geschosse=1, stil="stein", dach="ziegel", dachzeug=False, sockel=0),
+    # Mercat Vell: die Halle genau auf den festen Feldern; darunter zeichnet das Gerüst weiter das Haus aus dem schrägen Grundriss, dessen Ränder
+    # links unten und rechts oben hervorsehen: deshalb ebenfalls Sandstein mit Ziegeldach und ohne Dachzeug
     322870524: dict(reihe=False, geschosse=1, stil="stein", dach="ziegel", dachzeug=False, sockel=0),      # Sa Peixateria, achteckig; Laterne in ZEICHNE
     322866354: dict(bau="weg"),                                                                 # Sant Domingo: von Hand (ZEICHNE), schräg wie in echt
     322869371: dict(reihe=False, geschosse=3, stil="weiss", dach="ziegel", dachzeug=False, sockel=0),      # Ajuntament im alten Dominikanerkloster
@@ -161,9 +173,9 @@ FRONTEN = {
 # ================================================================ DINGE
 _MARKT = [("obst", 3), ("blumen", 8), ("obst", 11), ("obst", 20), ("blumen", 5), ("obst", 14), ("obst", 2), ("blumen", 17)]
 DINGE = [
-    # ---- Mercat Vell: Obst, Gemüse und Blumen an den acht Standplätzen des Plans, Kisten und Karren hinter der Halle
+    # ---- Mercat Vell: Obst, Gemüse und Blumen an den acht Standplätzen des Plans; Kisten und Karren auf den festen Restfeldern des Grundrisses (239/218–220, 245/210–211)
+    ("hafen:kisten", 239.5, 219.7, dict(seed=3)), ("hafen:kisten", 239.5, 220.95, dict(seed=9)), ("gruen:handkarren", 245.5, 211.4, dict(typ="melonen", seed=2)),
     *[("gruen:stand", (238.25, 246.75)[i // 4], (211, 214, 217, 220)[i % 4] + 0.35, dict(typ=t, seed=s)) for i, (t, s) in enumerate(_MARKT)],
-    ("hafen:kisten", 241.0, 208.92, dict(seed=3)), ("gruen:handkarren", 243.4, 208.8, dict(typ="melonen", seed=2)), ("hafen:kisten", 244.6, 208.92, dict(seed=9)),
     # ---- Plaça de la Constitució
     ("gruen:platane", 236.0, 213.0, dict(R=36, scheibe="rost", seed=1)), ("gruen:platane", 236.0, 219.0, dict(R=38, scheibe="rost", seed=4)),
     ("gruen:platane", 249.0, 213.0, dict(R=38, scheibe="rost", seed=6)), ("gruen:platane", 249.0, 217.0, dict(R=36, scheibe="rost", seed=2)),
@@ -175,7 +187,7 @@ DINGE = [
     ("gruen:fahrradstaender", 243.0, 226.8, dict(n=4, raeder=3)),
     ("gruen:lichterkette", 245.0, 210.0, dict(nach=(253.0, 209.8))), ("gruen:lichterkette", 240.0, 210.0, dict(nach=(233.0, 209.2))),
     ("gruen:lichterkette", 245.0, 219.6, dict(nach=(252.0, 219.2))), ("gruen:lichterkette", 240.0, 220.0, dict(nach=(232.0, 219.6))),
-    ("boden:rosette", 242.5, 224.4, dict(r=40, z=-1)), ("boden:kanaldeckel_rund", 236.5, 222.5, dict(z=-1)), ("boden:gitter_h", 248.5, 208.5, dict(z=-1)),
+    ("boden:rosette", 242.5, 224.4, dict(r=40, z=-1)), ("boden:gitter_h", 248.5, 208.5, dict(z=-1)),
     ("mauern:infotafel", 239.0, 181.0, dict(art="tafel")),
     # ---- Pati d'Armes
     ("boden:rosette", 246.5, 166.6, dict(r=34, z=-1)),
@@ -192,7 +204,7 @@ DINGE = [
     ("gruen:topf", 274.0, 169.0, dict(groesse="xl", pflanze="buchs", topf="kalk", seed=1)), ("gruen:topf", 283.0, 169.0, dict(groesse="xl", pflanze="buchs", topf="kalk", seed=2)),
     ("gruen:topf", 274.0, 172.0, dict(groesse="xl", pflanze="oleander", topf="kalk", seed=3)),
     ("gruen:olive", 259.0, 167.0, dict(R=22, seed=2)), ("gruen:olive", 265.0, 169.0, dict(R=22, seed=7)),
-    ("boden:kanaldeckel_rund", 265.5, 167.5, dict(z=-1)), ("boden:gitter_h", 281.5, 168.5, dict(z=-1)),
+    ("boden:gitter_h", 281.5, 168.5, dict(z=-1)),
     # ---- Sa Carrossa
     ("gruen:lichterkette", 210.5, 166.3, dict(nach=(216.6, 166.1), bunt=True)), ("gruen:windlicht", 212.0, 168.0, dict(typ="gruppe")),
     ("gruen:pinie", 190.0, 168.0, dict(R=34, seed=2)), ("gruen:olive", 197.0, 168.0, dict(R=30, seed=4)), ("gruen:pinie", 204.0, 168.0, dict(R=34, seed=6)), ("gruen:olive", 221.0, 168.0, dict(R=30, seed=8)),
@@ -200,7 +212,7 @@ DINGE = [
     ("gruen:pinie", 346.0, 145.0, dict(R=34, seed=3)), ("gruen:olive", 356.0, 141.0, dict(R=22, seed=5)),
     ("gruen:heizpilz", 351.0, 139.0), ("gruen:heizpilz", 354.0, 139.0),
     ("gruen:lichterkette", 350.0, 136.3, dict(nach=(353.0, 136.3), bunt=True)),
-    ("mauern:infotafel", 358.0, 144.0, dict(art="pult")), ("mauern:fernrohr", 359.0, 143.0, dict(seed=1)),
+    ("mauern:infotafel", 356.0, 143.0, dict(art="pult")), ("mauern:fernrohr", 358.0, 142.0, dict(seed=1)),
     ("boden:rosette_klein", 351.0, 142.5, dict(z=-1)),
     # ---- Plaça d'Espanya (Rathausplatz): Fahnen vor dem Ajuntament, Palmen, Mirador
     ("gruen:fahne", 163.0, 119.0, dict(farben="spanien", seed=1)), ("gruen:fahne", 165.0, 120.0, dict(farben="streifen", seed=2)), ("gruen:fahne", 166.0, 121.0, dict(farben="europa", seed=3)),
@@ -211,7 +223,7 @@ DINGE = [
     ("gruen:zypresse", 170.5, 113.6, dict(hoehe=88, seed=4)), ("gruen:zypresse", 173.4, 113.0, dict(hoehe=64, seed=6)),
     # ---- Baluard de Santa Llúcia: Kugeln neben den vier Kanonen des Plans, Windrose, Tafel, Sonnenuhr, Zisterne, Fahne
     ("mauern:kugelstapel", 181.0, 185.0, dict(n=3)), ("mauern:kugelstapel", 181.0, 188.0, dict(n=3, seed=1)), ("mauern:kugelstapel", 181.0, 191.0, dict(n=4, seed=2)),
-    ("mauern:infotafel", 181.0, 196.0, dict(art="pult")), ("boden:rosette", 162.5, 196.6, dict(r=48, z=-1)),
+    ("mauern:infotafel", 180.0, 194.0, dict(art="pult")), ("boden:rosette", 162.5, 196.6, dict(r=48, z=-1)),
     ("mauern:fahnenmast", 176.0, 181.0, dict(fahne="streifen")), ("mauern:kugelstapel", 165.0, 194.0, dict(n=4, seed=3)),
     ("mauern:sonnenuhr", 172.0, 196.0, dict(art="sockel")), ("mauern:brunnen", 158.0, 187.0, dict(art="zisterne")),
     # ---- Sa Peixateria: Fisch an den beiden Standplätzen, Keramik vor dem Laden
@@ -220,6 +232,7 @@ DINGE = [
     ("gruen:topf", 234.2, 196.95, dict(pflanze="leer", topf="kalk", groesse="k", seed=3)),
 ]
 
+FLACH = [("boden:kanaldeckel_rund", 236.5, 222.5, {}), ("boden:kanaldeckel_rund", 265.5, 167.5, {})]      # Flaches mit Rauschen: über _flach (ZEICHNE), nicht über DINGE
 BOOTE = {}
 WEG = [("laterne", 238.0, 215.0), ("laterne", 248.0, 220.0)]          # stünden mitten in den Marktständen; dafür zwei eigene (DINGE)
 
@@ -261,6 +274,15 @@ def _setz(bild, a, fe, fx, fy, fest=False):
         ax, ay, bx, by = max(0, -x), max(0, -y), min(w, fe.w - x), min(h, fe.h - y)
         a = a.copy(); a[ay:by, ax:bx][fe.begehbar[y + ay:y + by, x + ax:x + bx]] = 0
     im = Image.fromarray(a, "RGBA"); bild.paste(im, (x, y), im)
+
+
+def _flach(base, fe, name, fx, fy, R=44, **o):
+    """Flaches aus k_boden (Riss, Fleck, Moos, Deckel) nahtfest setzen: Diese Bausteine würfeln mit Bildkoordinaten, also sähe dasselbe Ding in zwei
+    Backblöcken verschieden aus. Hier bekommt jedes sein eigenes kleines Blatt mit festem Ursprung."""
+    import render as R_
+    x, y = fe.px(fx, fy)
+    if x + R < 0 or y + R < 0 or x - R >= fe.w or y - R >= fe.h: return
+    sub = base.crop((x - R, y - R, x + R, y + R)); R_.baustein(name)(sub, None, R, R, **o); base.paste(sub, (x - R, y - R))
 
 
 def _poly(pts, w, h):
@@ -420,7 +442,8 @@ TOEPFE = ("ton", "ton", "kalk", "blau", "stein", "gelb")
 def _streu():
     """Kleinigkeiten des ganzen Viertels, einmal gerechnet und nur aus festen Feldkoordinaten: an jeder Hauswand, die zur Gasse zeigt (Töpfe, Kübel,
     Rankgitter, Mopeds, Räder, Kisten, Katzenschälchen, Windlichter), Leinen quer über enge Gassen, Flaches auf dem Pflaster (Risse, Flecken, Moos,
-    Deckel). Felder mit Stellen des Plans, mit Dingen der Regeln und mit DINGE bleiben frei. -> (wand, leinen, flach)"""
+    Deckel). Felder mit Stellen des Plans, mit Dingen der Regeln und mit DINGE bleiben frei. Nur Schmales, das an der Wand lehnt (höchstens ein
+    Drittel Feld tief): keine Kisten, keine Tonnen. -> (wand, leinen, flach)"""
     import render as R, viertel as V
     D = R.daten(); geh = D["geh"]; kl = D["kl"]; mein = V.feld() == V.NAMEN.index("tor")
     belegt = set()
@@ -462,10 +485,9 @@ def _streu():
         elif k < 25 and gasse: wand.append(("gruen:fahrrad", x, yf + 0.25, dict(o, richtung=(0, 180)[s % 2])))
         elif k < 29: wand.append(("gruen:blumenkuebel", x, yf + 0.14, dict(o, laenge=40, pflanze=("geranie", "lavendel", "blumen", "hecke")[s % 4], material=("stein", "kalk", "holz", "ton")[(s >> 2) % 4])))
         elif k < 32: wand.append(("gruen:rankgitter", x, yf, dict(o, breite=28, hoehe=40, pflanze=("jasmin", "boug", "wein", "rose", "efeu")[s % 5])))
-        elif k < 34 and gasse: wand.append(("hafen:kisten", x, yf + 0.16, o))
+        elif k < 34: wand.append(("gruen:topf", x - 0.22, yf + 0.05, dict(o, groesse="g", pflanze=("boug", "oleander", "zitrone")[s % 3], topf="kalk")))
         elif k < 37: wand.append(("napf", x + 0.2, yf + 0.12, o))
         elif k < 39: wand.append(("gruen:windlicht", x - 0.2, yf + 0.12, dict(o, typ=("einzel", "gruppe")[s % 2])))
-        elif k < 40 and gasse: wand.append(("gruen:container", x, yf + 0.34, dict(o, typ=("gruen", "gelb", "blau", "grau")[s % 4])))
     wand.sort(key=lambda e: (e[2], e[1]))
     return wand, leinen, flach
 
@@ -473,8 +495,10 @@ def _streu():
 def ZEICHNE(base, top, fenster):
     fe = fenster
     wand, leinen, flach = _streu()
-    for name, x, y, o in flach:
-        if fe.drin(x, y, 2): fe.ding(base, top, name, x, y, **o)
+    for name, x, y, o in flach + FLACH:
+        if not fe.drin(x, y, 2): continue
+        if name.startswith("boden:"): _flach(base, fe, name, x, y, **o)
+        else: fe.ding(base, top, name, x, y, **o)
     if fe.drin(163.5, 149.0, 18):                                       # Sant Domingo
         sh = np.zeros((fe.h, fe.w), bool); KH.schatten_maske(sh, fe.P(KIRCHE), KWAND); KH.schatten_anwenden(base, sh)
         _setz(base, _kirche(), fe, KX, KY)
