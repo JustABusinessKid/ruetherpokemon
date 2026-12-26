@@ -1,6 +1,6 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
-import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname } from './kern.js';
+import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname, aussen } from './kern.js';
 import { fleckAuswege } from './zimmer/stoff.js';
 import { merkeAn } from './zimmer/gemein.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
@@ -20,9 +20,14 @@ export const PLAN = [
   ['vorfahrt-palace', 'Vorfahrt', 'weg'], ['vorfahrt-white-island', 'Vorfahrt White Island', 'weg'], ['kreisel', 'Bushalt', 'weg'], ['salinen', 'Salinen', 'weg'], ['baumplatz', 'Olivenplatz', 'weg'], ['rondell', 'Rondell', 'weg'], ['bruecke', 'Brücke', 'weg'], ['lieferhof', 'Lieferhof', 'weg'],
 ].map(([ort, name, art]) => ({ ort, name, art }));
 const PLAN_VON = new Map(PLAN.map(p => [p.ort, p]));
+// Zusatzkarten ohne Tür nach draußen bringen ihren eigenen Plan mit (welt.plan: [[Ort, Name, Art], …] im Missionsobjekt, welt.js meldet ihn an). Eigene Liste:
+// Der Hotelplan bleibt, wie er ist (die Rezeption erklärt nur das Resort); gelernt und gekannt werden die Orte wie alle anderen
+const PLAN_ZUSATZ = new Map();
+export function planDazu(karte, l) { for (const [ort, name, art] of l || []) PLAN_ZUSATZ.set(ort, { ort, name, art: art || 'weg', karte }); }
+export const planVon = karte => [...PLAN_ZUSATZ.values()].filter(p => p.karte === karte);
 export const FARBE = { haus: '#F4E8C8', essen: '#F2C94C', bar: '#F2994A', baden: '#3F8EF5', sport: '#3FC1B0', weg: '#9AA0A6' };
-export const planOrt = (id, s) => (id === s?.flags.zimmer ? PLAN_VON.get('@zimmer') : PLAN_VON.get(id) || PLAN_VON.get(ortDaten(id)?.teil)) || null;
-export const nameVon = (id, s) => planOrt(id, s)?.name || ortDaten(id === '@zimmer' ? s?.flags.zimmer : id)?.name || id;
+export const planOrt = (id, s) => (id === s?.flags.zimmer ? PLAN_VON.get('@zimmer') : PLAN_VON.get(id) || PLAN_ZUSATZ.get(id) || PLAN_VON.get(ortDaten(id)?.teil) || PLAN_ZUSATZ.get(ortDaten(id)?.teil)) || null;
+export const nameVon = (id, s) => REG.orte.get(id)?.name /* ein Paket hat den Ort benannt (Parzelle der Stadt) */ || planOrt(id, s)?.name || ortDaten(id === '@zimmer' ? s?.flags.zimmer : id)?.name || id;
 export const kennt = (s, ort) => s.kennt.includes(ort);
 export function lerne(s, orte) { let n = 0; for (const o of orte) { const P = planOrt(o, s); if (P && !s.kennt.includes(P.ort)) { s.kennt.push(P.ort); n++; } } return n; }
 // Stelle auf der Außenkarte (Tür bei Gebäuden)
@@ -53,7 +58,7 @@ export const NICHT_IM_PROGRAMM = new Set(['weltlauf-liegenstapeln', 'weltlauf-na
 // Was man nur mitbekommt, wenn man in der Nähe ist: Augenblicke eines Ereignisses (Tor, Jawort) und Kleinigkeiten am Strand. Alles andere sagt die Anlage durch
 const NUR_DORT = { 'weltlauf-jawort': 'strand-mitte', 'weltlauf-brautstrauss': 'strand-mitte', 'strand-bananenboot': 'strand-palace', 'strand-volleyball': 'volleyball', 'liegen-kontrolle': 'pool-palace', 'strand-streife': 'strand-palace', 'strand-quallen': 'strand-palace' };
 export const hoertMan = (E, l, karte, u) => { /* >>> ibiza:nachts  Warum: Ein Boot ohne Licht sagt sich nicht durch. still: true am Ereignis = keine Durchsage */ if (E.still) return false; // <<<
-  const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (karte !== 'out' || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
+  const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (!aussen(karte) || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
 // Heute: Mahlzeiten im La Sal, der Themenabend und alles Angekündigte: [{ id, von, bis, name, ort, laeuft }] nach Zeit
 export function programm(k) {
   const l = k.l, out = [], T = REG.themen[WT[l.wt]], nass = l.wetter.regen || l.wetter.flut;

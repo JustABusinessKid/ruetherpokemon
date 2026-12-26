@@ -12,7 +12,7 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang } from './kern.js';
+import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang, aussen } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
@@ -68,10 +68,27 @@ export function sieht(G, x0, y0, x1, y1) {
   for (let i = 1; i < n; i++) if (G.wand(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
   return true;
 }
-// karten = { out: Mission der Außenkarte, '<raum>': Mission des Innenraums } (js/quest/ibiza.js: default und INTERIORS)
+const pos = (m, ch) => { const rows = m.layouts[0].map; for (let y = 0; y < rows.length; y++) { const x = rows[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
+// Wohin führt der Ausgang (enter: 'back') eines Raums? Im Hotel an seine Außentür (karten.out.doors). Eine Zusatzkarte nennt die Stelle selbst
+// (welt.tuer: { karte, at: [x, y] }), sonst ist es die erste Tür einer anderen Karte, die in sie hineinführt (enter: '<id>'). null = kein Ausgang dieser Art
+const heime = new WeakMap();
+export function heimTuer(karten, id) {
+  let C = heime.get(karten);
+  if (!C) heime.set(karten, C = new Map());
+  if (C.has(id)) return C.get(id);
+  const d = karten.out?.doors?.[id], m = karten[id], t = m?.welt?.tuer;
+  let h = d ? { karte: 'out', x: d[0], y: d[1] } : t ? { karte: t.karte || 'out', x: t.at[0], y: t.at[1] } : null;
+  if (!h && m?.welt) for (const [k, B] of Object.entries(karten)) { // Hotelräume ohne Außentür bleiben, wie sie waren
+    const ch = k !== id && Object.keys(B.legend || {}).find(c => B.legend[c].enter === id), p = ch && pos(B, ch);
+    if (p) { h = { karte: k, x: p[0], y: p[1] }; break; }
+  }
+  C.set(id, h);
+  return h;
+}
+// karten = { out: Mission der Außenkarte, '<raum>': Mission des Innenraums } (js/quest/ibiza.js: default und INTERIORS; Zusatzkarten: js/quest/karten/index.js).
+// Karten ohne Tür nach draußen (Stadt, Dach, Tunnel, Meer) hängen an keiner Kante oder nur untereinander: Dorthin führt kein Weg, nur versetze.
 export function baueNetz(karten) {
   const G = {}, kanten = {};
-  const pos = (m, ch) => { const rows = m.layouts[0].map; for (let y = 0; y < rows.length; y++) { const x = rows[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
   const add = (a, p, b, q) => { (kanten[a] ||= []).push({ zu: b, x: p[0], y: p[1], zx: q[0], zy: q[1] }); };
   for (const [id, m] of Object.entries(karten)) G[id] = gitter(m);
   for (const [id, m] of Object.entries(karten)) {
@@ -80,10 +97,10 @@ export function baueNetz(karten) {
       const p = D.enter && pos(m, ch), o = /^out:(\d+),(\d+)$/.exec(D.enter || '');
       if (!p) continue;
       if (D.enter === 'back' || o) {
-        const d = o ? [+o[1], +o[2]] : karten.out?.doors?.[id];
-        if (!d) continue;
-        const q = naheFrei(G.out, d[0], d[1]);
-        add(id, p, 'out', q); add('out', q, id, p);
+        const d = o ? { karte: 'out', x: +o[1], y: +o[2] } : heimTuer(karten, id);
+        if (!d || !G[d.karte]) continue;
+        const q = naheFrei(G[d.karte], d.x, d.y);
+        add(id, p, d.karte, q); add(d.karte, q, id, p);
       } else if (karten[D.enter]) {
         const B = karten[D.enter], gegen = Object.keys(B.legend || {}).find(c => B.legend[c].enter === id), q = gegen && pos(B, gegen);
         if (q) add(id, p, D.enter, q);
@@ -401,7 +418,7 @@ function abschnitt(W, fig, L, alt) {
   // nicht alle im Gleichschritt: Gäste brechen über eine halbe Urlaubsstunde verteilt auf, zu einem Programmpunkt zügig. Eine Gruppe (zusammen) geht
   // gemeinsam los, wer jemanden begleitet (mit), bleibt dran
   // Es fängt an zu regnen: Wer draußen ist, rennt los, fast alle gleichzeitig. Danach kommen sie über zwei Minuten verteilt zurück
-  const nass = s => /[rf]/.test(s.split('|')[1]), schauer = lageNeu && nass(L.sig) !== nass(alt.sig), eilt = schauer && nass(L.sig) && c.von.karte === 'out';
+  const nass = s => /[rf]/.test(s.split('|')[1]), schauer = lageNeu && nass(L.sig) !== nass(alt.sig), eilt = schauer && nass(L.sig) && aussen(c.von.karte);
   if (eilt) { c.eilt = true; for (const l of c.legs) l.ms *= 0.5; }
   const spanne = eilt ? 14_000 : schauer ? 120_000 : e.ziele && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
   if (pj.aus) c.start = start;

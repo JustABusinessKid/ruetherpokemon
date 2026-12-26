@@ -134,6 +134,6 @@ export function createVerfolgung(w) {
       J.gesehen = Math.max(J.t, ...J.leute.map(h => h.ab)) - (J.leute.length ? 0 : (J.x.sek ?? 8) * 500);
     },
     zeichen: () => (J ? J.leute.filter(h => h.da).map(h => ({ x: h.x, y: h.y, name: h.sah ? 'ausruf' : 'frage' })) : []),
-    hud: () => (J ? { n: J.leute.length, m: Math.max(1, Math.round(J.d * (J.karte === 'out' ? 2.5 : 1.2))), sicht: J.sicht, kommt: kommt(), rest: Math.max(0, Math.min(J.x.sek ?? 8, Math.ceil((J.x.sek ?? 8) - (J.t - J.gesehen) / 1000))) } : null),
+    hud: () => (J ? { n: J.leute.length, m: Math.max(1, Math.round(J.d * K.massstab(J.karte))), sicht: J.sicht, kommt: kommt(), rest: Math.max(0, Math.min(J.x.sek ?? 8, Math.ceil((J.x.sek ?? 8) - (J.t - J.gesehen) / 1000))) } : null),
   };
 }

@@ -3,6 +3,7 @@
 import { ORTE } from '../orte.gen.js';
 import { gitter } from '../figuren.js';
 import AUSSEN, { INTERIORS } from '../../quest/ibiza.js';
+import { KARTEN as ZUSATZKARTEN } from '../../quest/karten/index.js'; // Rahmen (Zusatzkarten): erreichbar() kennt auch Stadt, Dach, Tunnel, Meer
 
 export const E = n => `entdecken-${n}`;                       // jede Kennung des Pakets
 export const B = n => `ibiza-welt/entdecken/${n}`;            // Bild unter art/
@@ -30,11 +31,12 @@ export function ortBei(karte, x, y) {
 export const ortName = id => ORTE[id]?.name?.split(' · ').pop() || id;
 
 // Zu Fuß erreichbare Felder einer Karte (von einer Tür aus geflutet), Türen selbst ausgenommen: dort liegen die eigenen Punkte
-const KARTEN = { out: AUSSEN, ...INTERIORS }, netze = new Map(), vergeben = new Set();
+const KARTEN = { out: AUSSEN, ...INTERIORS, ...ZUSATZKARTEN }, netze = new Map(), vergeben = new Set();
 export function erreichbar(karte) {
   if (netze.has(karte)) return netze.get(karte);
   const G = gitter(KARTEN[karte]), tuer = KARTEN[karte].legend || {}, start = [];
   if (karte === 'out') start.push([77, 57]); else for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) if (tuer[G.rows[y][x]]?.enter) start.push([x, y]);
+  if (!start.length) start.push(KARTEN[karte].layouts[0].gate); // Rahmen (Zusatzkarten): eine Karte ohne Tür beginnt an ihrem Startfeld
   const da = new Uint8Array(G.w * G.h), q = start.slice(0, 1);
   for (const [x, y] of q) da[y * G.w + x] = 1;
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (G.frei(a, b) && !da[b * G.w + a]) { da[b * G.w + a] = 1; q.push([a, b]); } } }

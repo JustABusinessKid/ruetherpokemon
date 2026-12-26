@@ -72,7 +72,7 @@ export function createUi(stage, welt) {
       ${b.gehoert?.length ? `<h4>Man hört</h4><ul class="iw-prog iw-hoert">${b.gehoert.map(g => `<li class="${g.jetzt ? 'laeuft' : ''}"><b>${g.jetzt ? 'jetzt' : 'dann'}</b><span>${esc(g.text)}<small>${esc([g.wo, g.wann].filter(Boolean).join(' · '))}</small></span><button data-a="hin" data-id="${esc(g.ort)}" data-ev="${esc(g.id)}">Hin</button></li>`).join('')}</ul><h4>Programm</h4>` : '' /* ibiza:missionen */}
       ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.aus ? 'aus' : p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${p.aus ? `<s>${esc(p.name)}</s>` : esc(p.name)}<small>${p.ausfall ? `<em>${esc(p.ausfall)}</em>${p.wo && !p.aus ? ` · ${esc(p.wo)}` : ''}` : `${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}`}</small></span>${p.laeuft || p.aus ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort && !p.aus ? `<button data-a="hin" data-id="${esc(p.ort)}" data-ev="${esc(p.id)}">Hin</button>` : ''}</li>`).join('')}</ul>` : '<p class="iw-text">Für heute ist alles gelaufen. Bett oder Bar.</p>'}
       ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">Auf Bank, Liege oder am Tresen.</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
-    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf('Hotelplan')}<div class="iw-planbox"></div>
+    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || 'Hotelplan')}<div class="iw-planbox"></div>
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. Hingehen, fragen oder Bummelzug fahren.</p>` : ''}`; },
     zustaende: b => {
@@ -112,9 +112,9 @@ export function createUi(stage, welt) {
       const el = document.createElement('div');
       el.className = 'iw-plan'; el.innerHTML = '<canvas width="640" height="640"></canvas>';
       plan = { el, cv: el.firstChild, karte: kartenKlein(el) };
-      new ResizeObserver(() => { const m = plan.b.b * 32; if (el.clientWidth) plan.karte.zeige(plan.b.bilder, m, m, el.clientWidth); }).observe(el); // meldet sich auch beim Einhängen
+      new ResizeObserver(() => { const p = plan.b, h = p.h || p.b; if (el.clientWidth) plan.karte.zeige(p.bilder, p.b * 32, h * 32, el.clientWidth * p.b / Math.max(p.b, h)); }).observe(el); // meldet sich auch beim Einhängen
     }
-    const { el, cv } = plan, g = cv.getContext('2d'), W = cv.width, k = W / b.b;
+    const { el, cv } = plan, g = cv.getContext('2d'), W = cv.width, B = Math.max(b.b, b.h || b.b) /* nicht quadratische Karten (Stadtplan) liegen oben links im Quadrat */, k = W / B;
     plan.b = b;
     blattEl.querySelector('.iw-planbox').append(el);
     const kasten = (x, y, r, c) => { g.fillStyle = '#1E2A22'; g.fillRect(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -125,7 +125,7 @@ export function createUi(stage, welt) {
     const w = b.orte.find(o => o.ort === b.wahl);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
     b.leute.forEach((l, i) => { kasten(l.x * k, l.y * k, 17, i === b.leute.length - 1 ? '#F2C94C' : '#F4E8C8'); if (im[i]) g.drawImage(im[i], l.x * k - 15, l.y * k - 15, 30, 30); }); // der Gesteuerte liegt oben, golden
-    cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * b.b, y = (e.clientY - r.top) / r.height * b.b, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
+    cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * B, y = (e.clientY - r.top) / r.height * B, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
   }
   const zeigeTest = () => { test = true; root?.classList.add('iw-testan'); blattEl.className = 'iw-blatt iw-b-test'; blattEl.innerHTML = RENDER.test(); };
   // Ein Tipp auf die Karte öffnet das Blatt schon beim Loslassen. Der Klick danach trifft den Knopf, der gerade unter dem Finger erschienen ist: Er zählt nicht

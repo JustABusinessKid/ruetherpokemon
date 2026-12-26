@@ -5,6 +5,7 @@
 //   3. Himmel: ein Streifen am oberen Rand mit Sonne, Mond, Sternen, solange sie auf- oder untergeht und in der Nacht.
 // Osten ist rechts (Meer, Sonnenaufgang), Westen links (Salzsee, Sonnenuntergang). tagsüber ist alles aus und kostet nichts.
 import { ORTE } from './orte.gen.js';
+import { aussen } from './kern.js';
 
 const TILE = 32, F = 4; // F: Punkte der festen Lichtkarte je Feld
 const klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), misch = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -56,14 +57,14 @@ const WARM = [1, 0.80, 0.50], KALT = [0.86, 0.92, 1], POOL = [0.30, 0.96, 1];
 export function lichtquellen(karte, w, h, feld) { // feld(x, y) → Zeichen des Rasters
   const lampen = [], koepfe = [], ketten = [], becken = new Set(), meer = new Set();
   const L = (x, y, r, f = WARM, s = 1) => lampen.push([x, y, r, f, s]);
-  if (karte !== 'out') return { lampen, koepfe, ketten, becken, meer };
+  if (!aussen(karte)) return { lampen, koepfe, ketten, becken, meer }; // draußen: das Resort und Zusatzkarten unter freiem Himmel (welt.frei), aus ihren eigenen Orten
   const da = new Uint8Array(w * h); // Wasserflächen trennen: klein und ohne Kartenrand = Schwimmbecken
   for (let i = 0; i < w * h; i++) if (!da[i] && feld(i % w, (i / w) | 0) === 'W') {
     const l = [i]; let rand = false; da[i] = 1;
     for (let n = 0; n < l.length; n++) { const x = l[n] % w, y = (l[n] / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) rand = true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && !da[j] && feld(X, Y) === 'W') { da[j] = 1; l.push(j); } } }
     const Z = !rand && l.length < 1500 ? becken : meer; for (const j of l) Z.add(j);
   }
-  for (const [id, O] of Object.entries(ORTE)) if (O.map === 'out') {
+  for (const [id, O] of Object.entries(ORTE)) if (O.map === karte) {
     const S = O.spots || {}, [x0, y0, x1, y1] = O.rect;
     for (const [x, y] of S.gecko || []) { L(x + 0.3, y - 0.3, 4.6); koepfe.push([x + 0.27, y - 1.15]); }
     for (const [x, y] of S.tuer || []) L(x, y, 3.4, WARM, 0.9);
@@ -112,7 +113,7 @@ export function createLicht(karte, w, h, feld, el) {
       const v = gl.createLinearGradient(l.morgen ? cw : 0, 0, l.morgen ? 0 : cw, ch * 0.35); v.addColorStop(0, rgb(l.sonne)); v.addColorStop(1, rgb(l.schatten));
       gl.fillStyle = v; gl.fillRect(0, 0, cw, ch);
       gl.globalCompositeOperation = 'lighter'; gl.imageSmoothingEnabled = true;
-      if (l.lampen > 0.02 && karte === 'out') { if (!fest) baueFest(); gl.globalAlpha = l.lampen; gl.drawImage(fest, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); }
+      if (l.lampen > 0.02 && aussen(karte)) { if (!fest) baueFest(); gl.globalAlpha = l.lampen; gl.drawImage(fest, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); }
       if (l.dunkel > 0.02) for (const [x, y, r, f, st] of o.extra || []) { gl.globalAlpha = klemm(st * l.dunkel); gl.drawImage(F1(f), (x - r - x0) * s, (y - r - y0) * s, 2 * r * s, 2 * r * s); }
       gl.globalAlpha = 1;
     }

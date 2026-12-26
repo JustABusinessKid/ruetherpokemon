@@ -1132,7 +1132,110 @@ bekommen erfundene Namen, keine Marken, keine Logos.
 - **Karten ohne Tür nach draußen.** `stadt`, `dach`, `tunnel`, `meer` hängen nicht am Türnetz. Dorthin führt nur `versetze`. Figuren mit Planeinträgen dort stehen dort, ohne
   den Weg zu laufen; die Reiseplanung sagt, womit man hinkommt, statt eines Wegs. Türen zwischen Zusatzkarten (`enter` in der Legende) gehen in beide Richtungen.
 - **Eigenschaften je Karte** (im Missionsobjekt unter `welt`): `frei: true` (Himmel, Tageslicht, Regen, Wind wie draußen), `massstab` (Meter je Feld für Anzeigen), `name`.
-- Die genaue Schnittstelle steht nach dem Bau in diesem Abschnitt unter „Zusatzkarten: so geht es“; wer darauf wartet, liest sie dort.
+- Die genaue Schnittstelle steht gleich darunter: „Zusatzkarten: so geht es“ (gebaut, mit Kleinstbeispiel).
+
+### Zusatzkarten: so geht es
+
+Gebaut und Punkt für Punkt belegt in `test/ibiza-welt/zusatzkarten.test.mjs` (vier Probekarten in `test/ibiza-welt/probe/karten.js`). Derselbe Test prüft **jede**
+eingetragene Zusatzkarte und ihre Orte: nach jedem Schreiben `node --test test/ibiza-welt/zusatzkarten.test.mjs` laufen lassen.
+
+**Dateien je Karte `<id>`.** Alle schreibt `tools/ibiza/zusatz.py`, keine von Hand. `js/quest/ibiza.js` und `js/ibiza/orte.gen.js` fasst dafür niemand an.
+
+| Datei | Inhalt |
+|---|---|
+| `js/quest/karten/<id>.gen.js` | `export default { id: 'ibiza-<id>', name, theme, legend, labels, bake, layouts: [{ gate, map }], welt: { … } }`, sonst wie ein Eintrag in `INTERIORS` |
+| `js/ibiza/orte/<id>.gen.js` | `export default { '<id>': { name, map: '<id>', rect, kind, tags, spots }, '<id>.<bereich>': { …, teil: '<id>' } }`, wie in `orte.gen.js` |
+| `js/quest/karten/index.js`, `js/ibiza/orte/index.js` | je Karte eine Importzeile und eine Eintragszeile (`.gitattributes`: `merge=union`, beim Zusammenführen bleiben die Zeilen aller Branches stehen) |
+| `art/ibiza/in-<id>/` | gebackene Bilder `base-<stufe>-<x>-<y>.webp` (unter den Figuren) und `top-…` (verdeckt sie), 512 Pixel je Stück, 32 Pixel je Feld |
+
+`ORTE` (jeder Import von `orte.gen.js` und `K.ORTE`) enthält die Zusatzorte. Der Ort mit der Kennung der Karte deckt die ganze Karte (`schreibe` legt ihn an, wenn er
+fehlt); Bereiche heißen `<id>.<bereich>` mit `teil: '<id>'`, dann gelten Regeln und Stellen des Ganzen auch für sie (Baustein 3). `tools/make_sw.py` nimmt Karten und Orte
+mit, die Bilder nicht.
+
+**Felder der Karte.**
+
+- `map`: eine Zeichenkette je Zeile, alle gleich lang. `#` Wand (versperrt die Sicht), `. , : _ = +` begehbar, `W` Wasser, `H` Möbel, `P` Start (2 × 2 Felder, dort setzt
+  die Ansicht die Gruppe ab), jedes Zeichen der Legende eine Tür (begehbar). Freie Flecken unter 30 Feldern ohne Tür gelten als zu.
+- `legend`: `{ '<zeichen>': { name, enter } }`. `enter: '<id>'` führt auf eine andere Karte, dort an die Tür, die zurück nennt (`enter` mit der eigenen Kennung), sonst an
+  ihren Start. `enter: 'back'` führt an die Tür, durch die man kam; wer nicht durch eine Tür kam (versetzt, neu geladen), kommt an die erste Tür einer anderen Karte mit
+  `enter: '<id>'` oder nach `welt.tuer`. `enter: 'out:<x>,<y>'` führt auf ein Feld des Resorts. So geht `stadt` → `stadt-kathedrale` → `stadt` ohne weitere Angabe: die
+  Stadt nennt die Kathedrale, deren Ausgang ist `back`.
+- `theme`: `'ibiza'` = Außenkarte: Türen sind unsichtbar, ein Tipp auf ein Gebäude (zusammenhängende `#`) geht durch dessen nächste Tür; die Tür muss an ein `#` des
+  Gebäudes grenzen. `'ibizain'` = Raum mit sichtbaren Türschildern. Vorgabe: `'ibiza'`, wenn `welt.frei`.
+- `welt` (alles freiwillig, `{}` genügt):
+
+| Feld | Wirkung |
+|---|---|
+| `frei: true` | wie draußen: Tageslicht und Nacht mit Himmel, Regen sichtbar und laut, Bedingung `draussen`, Sonne und Nässe der Haut, Wind, Leute eilen bei Regen; nachts leuchten die Stellen `gecko` (Laterne), `tuer`, Theken der Bars, Tische der Terrassen und Plätze und jede zwölfte Mauer am Weg. Hochwasser gibt es nur im Resort |
+| `massstab: 2` | Meter je Feld für Anzeigen (Entfernung beim Umschauen und auf dem Plan, Jagd); Vorgabe 1,2 (draußen im Resort 2,5) |
+| `name: 'Ibiza-Stadt'` | Ortsname ohne Unterort (`K.kartenName`), Titel des Plans, `place` der Mission |
+| `hin`, `zurueck` | ein Satz statt eines Wegs. Eine Karte mit `hin` oder `zurueck` hat **keine Tür nach draußen** (Stadt, Dach, Tunnel, Meer): Wer von woanders hinwill, hört `hin` der Zielkarte („Mit dem Bus vom Kreisel oder dem Boot vom Strand.“), wer von dort wegwill, `zurueck` der eigenen. Räume fragen die Karte vor ihrer Tür |
+| `tuer: { karte: 'out', at: [x, y] }` | dorthin führt `back`, wenn keine Tür einer anderen Karte hereinführt (Raum, den man nur über einen Punkt mit `versetze` betritt). Die Karte hängt damit am Türnetz: Figuren und die Gruppe gehen zu Fuß hinein und hinaus |
+| `plan: [['<ort>', 'Name', 'haus']]` | Einträge des eigenen Plans (Arten wie im Hotelplan: `haus`, `essen`, `bar`, `baden`, `sport`, `weg`). Auf einer Karte mit `hin`/`zurueck` und in ihren Räumen zeigt „Plan“ deren gebackene Karte mit diesen Orten statt des Hotelplans; gelernt werden sie wie alle Orte (hingehen, Wirkung `kennt`) |
+
+**Kleinstbeispiel**, vollständig (ein Platz unter freiem Himmel mit einem Haus):
+
+```python
+# tools/<paket>/bau.py        ausführen: python tools/<paket>/bau.py
+import sys; sys.path.insert(0, "tools/ibiza")
+import zusatz
+from PIL import Image
+rows = ["############",
+        "#..........#",
+        "#..####....#",
+        "#..####....#",
+        "#...h......#",        # h grenzt an das Haus darüber
+        "#......PP..#",
+        "#......PP..#",
+        "############"]
+base = Image.new("RGBA", (len(rows[0]) * 32, len(rows) * 32), (232, 220, 190, 255))      # hier malt die eigene Backstraße
+bake = zusatz.backe("beispiel", (base, None))                 # große Karten: zusatz.backe(id, fenster, groesse=(W, H)), fenster(x0, y0, w, h) -> (base, top)
+m = zusatz.mission("beispiel", "Beispielplatz", rows, bake=bake, legend={"h": {"name": "Beispielhaus", "enter": "beispiel-haus"}},
+                   welt=dict(frei=True, massstab=2, name="Beispielplatz", hin="Mit dem Bus vom Kreisel.", zurueck="Zurück fährt der Bus vom Platz.",
+                             plan=[["beispiel.brunnen", "Brunnen", "weg"], ["beispiel-haus", "Beispielhaus", "haus"]]))
+zusatz.schreibe("beispiel", m, {"beispiel.brunnen": dict(name="Brunnen", rect=[6, 1, 10, 3], kind="platz", tags=["treffpunkt"], teil="beispiel",
+                                                         spots=dict(treff=[[8.5, 2.5]], sitz=[[7.5, 1.5]], gecko=[[9.5, 1.5]]))})
+```
+
+```python
+# tools/<paket>/raeume.py     ausführen: python tools/ibiza/zusatz.py raum tools/<paket>/raeume.py beispiel-haus
+from inroom import Room, Plan          # Raumbaukasten wie tools/ibiza/rooms_d.py (Möbel: infurn.py, infurn2.py)
+def haus():
+    p = Plan(12, 9); p.exit(5)
+    r = Room("Beispielhaus", str(p), floor="wood", wall="cream")
+    r.zone("ecke", "Beispielhaus · Ecke", "raum", (1, 1, 5, 4))
+    return r
+def build(): return {"beispiel-haus": haus}
+ART = {"beispiel-haus": ("laden", ["souvenir"])}        # Art und Merkmale des Raum-Orts; WELT = {id: {…}} und THEME = {id: "ibiza"} gehen genauso
+```
+
+`raum` backt die Bilder, schreibt Karte und Orte (Bereiche aus `zone`, Plätze aus den Möbeln, wie `tools/ibiza/orte.py` sie für das Resort ableitet) und trägt beide ein.
+Auch 120 × 80 Felder gehen (ab 2048 Pixeln Kante kommen gröbere Stufen dazu). Türen eines Raums: `walls={"T": dict(enter="<id>" | "out:<x>,<y>", name="…")}`.
+
+**Benutzen** (Pakete, ohne weitere Rahmendatei):
+
+- Hinbringen: Wirkung `versetze: { ort: 'beispiel.brunnen' }` oder `{ karte: 'beispiel', at: [8, 5] }` (Bus, Boot, Leiter, Luke). Der Spielstand merkt sich Karte und Feld; wer
+  neu lädt, steht wieder dort.
+- Orte: alles, was Orte kann (Regeln, Punkte, Figuren mit Planeintrag, Aktivitäten, Ereignisse mit `darin`). Figuren mit Einträgen auf einer Karte ohne Tür nach draußen
+  stehen dort, ohne den Weg zu laufen; innerhalb der Karte und ihrer Räume gehen sie.
+- Parzellen benennen: `orte: { 'beispiel.laden-01': { name: 'Keramik am Brunnen' } }` im Paket setzt den Namen überall (Anzeige, Plan, `Wege.nameVon`, `ORTE[…].name`).
+  Zwei Pakete mit verschiedenen Namen für denselben Ort brechen ab.
+- Bildschichten nur für eine Karte: `karten: ['beispiel']` an der Schicht (Baustein 14), Licht über `licht(c)`.
+- Testwelt: `testWelt().view('beispiel', 8, 5)`; Debug: `__welt.versetze({ karte: 'beispiel', at: [8, 5] })`, `__welt.karte`, `__welt.heimTuer('beispiel-haus')`.
+- Rechnen: `K.aussen(karte)` (Resort draußen oder `welt.frei`), `K.massstab(karte)`, `K.kartenName(karte)`, `K.karteWelt(karte)`, `F.heimTuer(karten, id)`.
+
+**Grenzen.**
+
+- Eine Karte für alle: Die Gruppe ist immer zusammen auf einer Karte (Einzelsteuerung trennt Trupps nur innerhalb der Karte; beim Kartenwechsel sind alle wieder
+  beisammen). Wer im Hotel bleiben soll, während andere in der Stadt sind, braucht eine eigene Lösung im Paket (Muster: der Trupp `fort` an der Rezeption).
+- Statisten der Kulisse (`js/quest/ibiza-leute.gen.js`), Schattenkarte der Haut, Sonnenschirme, Bummelzug, Flut und der Tür-Editor gibt es nur im Resort. Auf Zusatzkarten
+  ohne Schattenkarte zählt jede Stelle unter freiem Himmel als Sonne.
+- Kennungen: höchstens 32 Zeichen, klein, Ziffern, Bindestrich; nicht der Name einer Karte des Resorts. Höchstens 100 Bildstücke je Zeile.
+- Ein Raum des Baukastens braucht einen Ausgang (`Plan.exit`). `enter: 'out'` mit `at` in Metern gibt es nur in `tools/ibiza/rooms_*.py`.
+- Karten ohne `bake` malt die Ansicht aus Feldern (nur für Proben); `theme: 'ibiza'` ohne `bake` versteckt keine Türen.
+- Der eigene Plan zeigt nur Orte aus `welt.plan`, die es im Verzeichnis gibt und die die Gruppe kennt.
+- Wer über alle Orte oder Karten geht und das Resort meint (Zählungen in Tests, „an jedem Ort gibt es …“), lässt Zusatzkarten aus: `K.ZUSATZKARTEN[O.map]`
+  (in Tests auch `HOTEL` und `ZUSATZKARTEN` aus `hilfe.mjs`). `erreichbar(karte)` aus `js/ibiza/entdecken/hilfen.js` kennt die Zusatzkarten.
 
 ### Stadtplan (`plan`): feste Kennungen
 
@@ -1218,6 +1321,8 @@ verdrahtet (der Service Worker nimmt alles unter `js/ibiza/`, `css/ibiza/` und `
 `test/ibiza-welt/hilfe.mjs`, `kern`, `uhr`, `figuren`, `probe`, `rahmen` (Tests) und `probe/`, `docs/ibiza-welt.md`, `index.html`, `sw.js`,
 `tools/*`, alles andere unter `js/` und `css/`, die Dateien anderer Pakete.
 **Gehört dem Karten-Agenten:** die gebackene Karte (`art/ibiza/*`), `tools/ibiza/*`, `js/quest/ibiza.js`, `js/ibiza/orte.gen.js`.
+**Zusatzkarten** (Runde vom 26.12.2026): `js/quest/karten/<id>.gen.js`, `js/ibiza/orte/<id>.gen.js` und `art/ibiza/in-<id>/` gehören dem Paket, das die Karte baut; in
+`js/quest/karten/index.js` und `js/ibiza/orte/index.js` hat jede Karte genau ihre zwei Zeilen. Geschrieben wird alles von `tools/ibiza/zusatz.py` (Rahmen).
 
 **Notausgang, wenn einem Paket ein Baustein fehlt:** erst prüfen, ob es mit den Bausteinen geht (Probe-Paket, Funktionen als
 Bedingung, Wirkung und Text, `on`). Wenn nicht: die kleinste Änderung in der gemeinsamen Datei, in einem markierten Block

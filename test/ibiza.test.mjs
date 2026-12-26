@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ibiza, { INTERIORS } from '../js/quest/ibiza.js';
-import { ORTE, ORTE_STAND } from '../js/ibiza/orte.gen.js';
+import { ORTE as ALLE_ORTE, ORTE_STAND } from '../js/ibiza/orte.gen.js';
+import { ZUSATZ_ORTE } from '../js/ibiza/orte/index.js';
+// Hier geht es um das Resort (js/quest/ibiza.js und sein Verzeichnis). Die Orte der Zusatzkarten prüft test/ibiza-welt/zusatzkarten.test.mjs gegen ihre Karten
+const ORTE = Object.fromEntries(Object.entries(ALLE_ORTE).filter(([id]) => !ZUSATZ_ORTE[id]));
 import { createQuest, tick } from '../js/quest/engine.js';
 import { pickSetup } from '../js/quest/missions.js';
 import { makeFighter } from '../js/battle.js';

@@ -120,7 +120,7 @@ export function createEigenleben(w) {
     return null;
   }
   // Was gerade infrage kommt (in K.als gerechnet: eigener Körper)
-  const moeglich = (T, wer, k) => alleVon(wer).filter(H => (k.s.heute.n[oft(wer, H)] || 0) < H.tag && H.id !== T.zuletzt && !(H.akt && k.gerade().some(g => g.akt?.schlange)) /* einer von uns steht schon an */ && !(w.karte() === 'out' && k.l.wetter.regen && !H.regen) && K.gilt(H.wenn, k));
+  const moeglich = (T, wer, k) => alleVon(wer).filter(H => (k.s.heute.n[oft(wer, H)] || 0) < H.tag && H.id !== T.zuletzt && !(H.akt && k.gerade().some(g => g.akt?.schlange)) /* einer von uns steht schon an */ && !(K.aussen(w.karte()) && k.l.wetter.regen && !H.regen) && K.gilt(H.wenn, k));
   const allein = wer => ({ ...w.kx(), team: [wer], wer });
   // Was tut er als Nächstes? Bedürfnisse gehen vor, danach ist es jeden Tag eine andere Reihenfolge (die erste Gewohnheit seiner Liste ist ihm die liebste)
   function waehle(T, u) {
@@ -201,7 +201,7 @@ export function createEigenleben(w) {
     const E = T.leben, { H } = E, L = w.lage(), u = w.fuehrer();
     if (E.da == null) { if (!w.reise()) { T.leben = null; T.seit = L.ms; } return; } // unterwegs angehalten worden
     if (H.akt) { if (!w.akt()) { ende(T); if (w.tuer()) w.sag('steht ganz vorn und darf hinein. Gesicht antippen, dann geht ihr alle.', 5000); } return; } // die Schlange rechnet sich selbst; vorn wartet er auf die anderen
-    if (!u || L.tag !== E.tag || L.wetter.flut || (w.karte() === 'out' && !!L.wetter.regen !== !!H.regen) /* ins Trockene, sobald es regnet, und weiter, sobald es aufhört */ || (E.z.ort && !K.zugang(E.z.ort, w.kx()).ok)) return ende(T);
+    if (!u || L.tag !== E.tag || L.wetter.flut || (K.aussen(w.karte()) && !!L.wetter.regen !== !!H.regen) /* ins Trockene, sobald es regnet, und weiter, sobald es aufhört */ || (E.z.ort && !K.zugang(E.z.ort, w.kx()).ok)) return ende(T);
     if (doppelt(E.wer, u.x, u.y, 4)) { sagt(T, ['Der da sieht aus wie ich. Nur älter. Ich geh.']); ende(T); T.seit -= RUHE - 6000; return; }
     const vorher = E.n;
     while (E.n < H.mal && L.min - E.da >= H.je * (E.n + 1)) portion(T);
