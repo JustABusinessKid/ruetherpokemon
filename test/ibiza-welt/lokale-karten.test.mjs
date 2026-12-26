@@ -58,12 +58,12 @@ test('Jede Karte ist zu ihrer Zeit bestellbar und sonst zu: am Tisch läuft es a
 });
 
 test('Der Wirt steht zu den Öffnungszeiten an seinem Platz, bringt die Bestellung und ist nach Schluss weg', () => {
-  const S = spiel({ ort: ORT('08'), platz: 'sitz', zeit: '13:00', tag: 'do' }), W = S.T.welt.figuren, biel = W.figs.find(f => f.def.id === 'lokale-wirt-08');
-  S.laufe(2000); assert.equal(S.T.welt.figuren.figs.includes(biel), true);
-  S.sprich('lokale-wirt-08'); assert.match(S.blatt.name, /Biel/); assert.ok(S.opt(/Was empfiehlst du/) && S.opt(/Was ist los in der Stadt/).aus, 'Stadtklatsch nur für Stammgäste'); S.zu();
+  const S = spiel({ ort: ORT('08'), platz: 'sitz', zeit: '13:00', tag: 'do' }), W = S.T.welt.figuren, pau = W.figs.find(f => f.def.id === 'lokale-wirt-08');
+  S.laufe(2000); assert.equal(S.T.welt.figuren.figs.includes(pau), true);
+  S.sprich('lokale-wirt-08'); assert.match(S.blatt.name, /Pau/); assert.ok(S.opt(/Was empfiehlst du/) && S.opt(/Was ist los in der Stadt/).aus, 'Stadtklatsch nur für Stammgäste'); S.zu();
   S.punkt('lokale-08-tisch#0'); S.waehle(/Die Karte/); S.T.welt.bestelle('lokale-08-menu'); assert.equal(S.blatt.art, 'warte'); S.laufe(1500);
-  assert.ok(biel.lokal, 'Biel ist mit dem Tablett unterwegs zum Tisch'); for (let i = 0; i < 200 && S.blatt?.art === 'warte'; i++) S.laufe(250); assert.equal(S.blatt.art, 'karte');
-  assert.ok(stand(W, biel, S.T.welt.lage, { n: 0 }), 'mittags da'); S.um('17:30'); assert.equal(stand(S.T.welt.figuren, biel, S.T.welt.lage, { n: 0 }), null, 'zwischen den Schichten weg');
+  assert.ok(pau.lokal, 'Pau ist mit dem Tablett unterwegs zum Tisch'); for (let i = 0; i < 200 && S.blatt?.art === 'warte'; i++) S.laufe(250); assert.equal(S.blatt.art, 'karte');
+  assert.ok(stand(W, pau, S.T.welt.lage, { n: 0 }), 'mittags da'); S.um('17:30'); assert.equal(stand(S.T.welt.figuren, pau, S.T.welt.lage, { n: 0 }), null, 'zwischen den Schichten weg');
 });
 
 test('Vierzig Sorten: jede Kugel wirkt anders, die Sammlung füllt sich, der Ehrenlöffel bringt jeden Tag eine Kugel', () => {

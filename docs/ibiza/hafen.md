@@ -10,7 +10,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 | `js/ibiza/hafen/hilfe.js` | Kennungen, wer an Bord sein darf (`EINGELADEN`, `PERSONAL`, `GEDULDET`, `DARF`), Hausverbot, Wissen (`weiss`, `lerne`), `rauswurf`, Preis am Kreuzfahrttag (`preisOption`) |
 | `yachten.js` | fünf Yachten mit Besitzern und Besatzung (15 Figuren), Einladung, Schlange an der Gangway, Fest, Namen an den übrigen Hecks, Zugang zur Yacht, Ruf-Kreis `hafen` |
 | `bord.js` | an Bord: Buffet, Whirlpool, Brücke mit Horn und Steuerrad, Tresor, Verstecke, zwei Wachen, Beute, Sprüche der Rüthers |
-| `fischer.js` | Tomeu, Biel, Kaikatzen; Fang des Tages (`hafen-fang`), Netze, Seemannsgarn, Ausfahrt im Morgengrauen; `fangHeute(k)`, `FAENGE` |
+| `fischer.js` | Mateu, Biel, Kaikatzen; Fang des Tages (`hafen-fang`), Netze, Seemannsgarn, Ausfahrt im Morgengrauen; `fangHeute(k)`, `FAENGE` |
 | `faehre.js` | Fährterminal (Schalter, Tafel, Wartende, Fahrplan `FAHRPLAN`), Hafenrundfahrt, Kreuzfahrttag |
 | `wasser.js` | Angler, Schwimmen im Becken, Hafenpolizei, Treibgut, Badeleiter und Festmacher, Obelisk, Mole, Leuchtfeuer, Kaibank, Möwen; Haken `on.ort`, `on.minute` |
 | `bild.js` | Bildschicht auf `stadt`: Fähre am Pierkopf, Bug des Kreuzfahrtschiffs, Rundfahrtboot, Lichterkette beim Fest, Leuchtfeuer (mit Licht) |
@@ -60,7 +60,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 ## Ausprobieren in der Konsole
 
 ```js
-__welt.versetze({ ort: 'stadt.fischerkai' }); __welt.stelle({ zeit: '07:20', tag: 'do' }); __welt.sprich('hafen-tomeu')
+__welt.versetze({ ort: 'stadt.fischerkai' }); __welt.stelle({ zeit: '07:20', tag: 'do' }); __welt.sprich('hafen-mateu')
 __welt.stelle({ zeit: '11:40', tag: 'mi' }); __welt.versetze({ karte: 'stadt', at: [218, 332] })   // Kreuzfahrttag: Bug links vom Pier, Fähre am Pierkopf
 __welt.stelle({ zeit: '19:10' }); __welt.sprich('hafen-quast')                                      // Einladung
 __welt.tun({ wirkung: { einmal: 'hafen-einladung' } }); __welt.stelle({ zeit: '21:20' }); __welt.versetze({ karte: 'stadt-yacht', at: [10, 30] })
@@ -78,7 +78,7 @@ __welt.tun({ wirkung: { steig: 'hafen-schwimmen' } }); __welt.steigAus()
 
 ## Erfunden
 
-Alles außer den Orten selbst: die Yacht von innen und ihr Name, alle Schiffsnamen, Besitzer, Besatzungen und Geschichten, Tomeu, Biel, das Boot „Mare Nostra“, Fänge und Preise, der Fahrplan und die
+Alles außer den Orten selbst: die Yacht von innen und ihr Name, alle Schiffsnamen, Besitzer, Besatzungen und Geschichten, Mateu, Biel, das Boot „Mare Nostra“, Fänge und Preise, der Fahrplan und die
 sieben Gründe, Señora Amparo, Kapitän Baltasar, das Boot „Sirena de Hierro“ und alles, was er erklärt, das Kreuzfahrtschiff und seine Tage, die Führungen, Don Anselmo, die Hafenpolizei im
 Schlauchboot und ihr Bußgeld, die Liegegebühren, das Treibgut, der Blinktakt des Leuchtfeuers, der Ruf-Kreis `hafen`. Die Inschrift des Obelisken ist sinngemäß wiedergegeben, nicht wörtlich geprüft.
 

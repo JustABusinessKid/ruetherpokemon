@@ -37,7 +37,7 @@ const EINTRAEGE = [
   ['baden', 'Von Bord geflogen', 'Im Wortsinn.', 'Ungebeten an Bord erwischt werden.', true],
   ['fang', 'Fang des Tages', 'Vor einer Stunde noch im Wasser.', 'Am Fischerkai, werktags von sieben bis zehn.'],
   ['netze', 'Netze geflickt', 'Der Knoten hält.', 'Am Fischerkai, vormittags ab zehn.'],
-  ['garn', 'Seemannsgarn', 'Der Thunfisch hat sie aus Mitleid losgelassen.', 'Tomeu dreimal erzählen lassen.'],
+  ['garn', 'Seemannsgarn', 'Der Thunfisch hat sie aus Mitleid losgelassen.', 'Mateu dreimal erzählen lassen.'],
   ['ausfahrt', 'Im Morgengrauen draußen', 'Halb sechs, der Himmel hinter der Mole wird rosa.', 'Zweimal Netze flicken, dann im Boot schlafen.'],
   ['katzen', 'Die Kaikatzen', 'Sie folgen ihr jetzt.', 'Fisch von gestern mögen nur noch drei.'],
   ['moewen', 'Vierzig Möwen', 'Kein Angler blieb trocken.', 'Hildegard, eine Möwe und ein Fisch von gestern.'],
@@ -74,7 +74,7 @@ function gehoert(k) {
   if (l.ereignisse.includes(KREUZ)) dazu('kreuz', 'stadt.kai-ost', 'bis 17:00', 'In Ibiza-Stadt liegt ein Kreuzfahrtschiff am Pier: Die Stadt ist voll, alles kostet mehr, Führungen im Akkord.', true);
   if (!inStadt(k)) return out;
   if (verbannt(k)) dazu('verbot', STEG, 'bis übermorgen', 'Hausverbot auf der Gran Dividendo. Kuhnert an der Gangway vergisst es für 500 Sats.', true);
-  if (k.s.flags[H('an-bord')]) dazu('ausfahrt', 'stadt.fischerkai', '05:30', 'Um halb sechs wirft Tomeu die Leinen los. Ihr liegt schon im Boot.', l.min < 360);
+  if (k.s.flags[H('an-bord')]) dazu('ausfahrt', 'stadt.fischerkai', '05:30', 'Um halb sechs wirft Mateu die Leinen los. Ihr liegt schon im Boot.', l.min < 360);
   if (fangHeute(k) && l.min < 600) dazu('fang', 'stadt.fischerkai', '07:00 bis 10:00', `Am Fischerkai gibt es den Fang des Tages: ${fangHeute(k)}. Die Lokale nehmen ihn.`, l.min >= 420);
   if (l.min >= 600 && l.min < 780) dazu('netze', 'stadt.fischerkai', '10:00 bis 13:00', 'Die Fischer flicken Netze. Wer zweimal hilft, darf mit hinausfahren.', true);
   const f = FAHRPLAN.map(minuten).find(m => m > l.min);

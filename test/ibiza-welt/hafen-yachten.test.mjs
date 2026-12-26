@@ -19,7 +19,7 @@ test('Tagesablauf: Matrose putzt, Köchin kauft ein, Wache an der Gangway, Besit
   assert.equal(wo(H('quast'), '01:30').tut, 'schläft'); assert.equal(wo(H('wache'), '03:20').tut, 'schläft im Stehen');
   // jede Besatzung steht an ihrem eigenen Liegeplatz (Stelle liegeplatz mit der Bootslänge), nicht irgendwo am Kai
   const bei = (id, zeit, x, y) => { stelleZeit(T, zeit); const p = steht(T, id); assert.ok(Math.hypot(p.x - x, p.y - y) < 1.5, `${id} am Liegeplatz ${x}/${y}: ${p.x}/${p.y}`); };
-  bei(H('gisela-crew'), '08:30', 162, 278.55); bei(H('pinsel'), '07:00', 133, 270.35); bei(H('koslowski'), '08:30', 306.5, 290.5); bei(H('baltasar'), '10:30', 277, 295.8); bei(H('tomeu'), '06:40', 70.5, 295); bei(H('wache'), '10:30', 303.5, 335.5);
+  bei(H('gisela-crew'), '08:30', 162, 278.55); bei(H('pinsel'), '07:00', 133, 270.35); bei(H('koslowski'), '08:30', 306.5, 290.5); bei(H('baltasar'), '10:30', 277, 295.8); bei(H('mateu'), '06:40', 70.5, 295); bei(H('wache'), '10:30', 303.5, 335.5);
   const R = hafen({ zeit: '10:30', wetter: 'regen' }); assert.equal(steht(R, H('remedios')), null, 'bei Regen wird nicht am Kai gespielt'); assert.ok(steht(R, H('gisela-crew')), 'geputzt wird auch bei Regen');
 });
 

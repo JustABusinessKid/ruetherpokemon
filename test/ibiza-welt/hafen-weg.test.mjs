@@ -10,7 +10,7 @@ test('Ein Tag am Hafen: ankommen, Fang, Rundfahrt, Einladung, Fest, Tresor, Fluc
   const T = hafen({ tag: 'do', zeit: '07:15', karte: 'out', x: 60, y: 60, team: ['hildegard', 'christian', 'micha'], rng: () => 0.3 }), S = T.S;
   T.welt.versetze({ ort: 'stadt.anleger' }); assert.equal(folge(T).karte, 'stadt', 'mit dem Boot angekommen');
   assert.ok(REG.pakete.get('hafen').gehoert(T.k()).some(z => /Fang des Tages: Dorade/.test(z.text)), '„Man hört“ sagt, wo es losgeht');
-  sprich(T, H('tomeu')); waehle(T, /Dorade kaufen/); zu(T); assert.equal(hat(S(), H('fang')), 1);
+  sprich(T, H('mateu')); waehle(T, /Dorade kaufen/); zu(T); assert.equal(hat(S(), H('fang')), 1);
   stelleZeit(T, '10:15'); sprich(T, H('baltasar')); waehle(T, /Einsteigen/); waehle(T, /Bullauge/); laufe(T, 6); waehle(T, /Heck/); laufe(T, 6); waehle(T, /Gangway/); laufe(T, 6); waehle(T, /aufs Wasser/); laufe(T, 6); waehle(T, /Aussteigen/); zu(T);
   assert.ok(S().flags[H('w-tresor')] && S().flags[H('w-heck')]);
   stelleZeit(T, '19:10'); assert.ok(!darfRein(T).ok); sprich(T, H('quast')); waehle(T, /Hildegard: Sie sehen dünn aus/); zu(T); assert.ok(darfRein(T).ok);

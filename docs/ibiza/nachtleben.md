@@ -35,7 +35,7 @@ auf der Karte steht nur die Stufe, die gilt. Wer `voll` ist, wird nicht bedient 
 | `stadt.bar-03` | Sa Guitarra Coixa | Live-Musik in Sa Penya, 20:00 bis 02:00 | Bernat, Rosalia | Offene Bühne ab 21:00 (Würfel): Zustand `nachtleben-lokalheld` oder `nachtleben-heiser`. Rosalia setzt auf die Gästeliste |
 | `stadt.bar-04` | Es Soterrani | Tanzbar, 22:00 bis 04:00 | Macià (Tür) | siehe unten |
 | `stadt.bar-05` | La Lluna Torta | Cocktailbar, Carrer Alt, 20:00 bis 02:30 | Quim, El Mudo | Würfelbecher (600): fünf Ausgänge von Leitungswasser bis Sechserpasch. El Mudo zeichnet den Weg zur Luke (`nachtleben-deckel`) |
-| `stadt.bar-06` | Es Terrat | Dachterrasse in Dalt Vila, 19:00 bis 01:00 | Aina, das Paar mit dem Selfiestab | An der Brüstung sitzen (Mindestverzehr 500, 25 Minuten); zwischen 19:40 und 20:45 klatschen alle |
+| `stadt.bar-06` | Es Terrat | Dachterrasse in Dalt Vila, 19:00 bis 01:00 | Laia, das Paar mit dem Selfiestab | An der Brüstung sitzen (Mindestverzehr 500, 25 Minuten); zwischen 19:40 und 20:45 klatschen alle |
 | `stadt.bar-07` | Sol i Ombra | Cocktailbar, Plaça del Sol, 19:00 bis 01:30 | Don Pep, Señora Remei | Dreimal zuhören (je 12 Minuten) öffnet den Posten „Der aus dem Regal dahinter“. Remei gibt `nachtleben-kraeuter` (Kater −35) |
 | `stadt.bar-08` | La Prórroga | Kneipe mit Fußball, Vara de Rey, 19:00 bis 01:30 | Ximena, die drei vom Tresen | Es läuft immer dasselbe Endspiel. Wer das Ende verrät, steht draußen und kommt heute nicht mehr hinein |
 | `stadt.bar-09` | El Trasto | Live-Musik in La Marina, 20:00 bis 02:00 | Candela, der Bassist | Wunschlied (300), je Rüther ein anderes; der Bassist macht das nächste frei |
