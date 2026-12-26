@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { TABELLE } from '../../js/ibiza/altstadt/weg.js';
+import { TAGS } from '../../js/ibiza/einbruch/finger.js';
 import { A, ST, KAT, stadt, punkt, sprich, waehle, kann, texte, zu, geh, zum, laufe, fertig, bis, morgen, gesagt, hatte, tat, steht } from './altstadt-hilfe.mjs';
 
 const DURST = A('durst'), WEGE = A('wege'), DV = A('dalt-vila');
@@ -84,4 +85,9 @@ test('Sammlung „Dalt Vila“: Bollwerke, Vorwerk, Tore, Burg füllen sich beim
   for (const [o, e] of [['bastion-santa-llucia', 'santa-llucia'], ['bastion-sant-joan', 'sant-joan'], ['bastion-sant-pere', 'sant-pere'], ['bastion-sant-jaume', 'sant-jaume'], ['bastion-sant-jordi', 'sant-jordi'], ['bastion-sant-bernat', 'sant-bernat'], ['bastion-santa-tecla', 'santa-tecla'], ['es-revelli', 'es-revelli'], ['portal-taules', 'tor-taules'], ['portal-nou', 'tor-nou'], ['burg', 'burg']]) {
     const s = K.ORTE[ST(o)].spots.treff[0]; geh(T, 'stadt', s[0], s[1]); T.vor(1); zu(T); assert.ok(hatte(T, DV, A(`d-${e}`)), o); }
   assert.equal(Object.keys(T.S().alben[DV]).length, 11); assert.equal(K.REG.sammlungen.get(DV).eintraege.length, 13);
+});
+
+test('Nähte: Jede Figur von altstadt und ausflug trägt ein Merkmal, das das Paket einbruch kennt (Taschendiebstahl im Gespräch); der Stein des Dichters beschreibt, was dort gezeichnet ist', () => {
+  assert.deepEqual([...K.REG.figuren.values()].filter(f => /^(altstadt|ausflug)-/.test(f.id) && !f.tags?.some(t => TAGS.includes(t))).map(f => f.id), []);
+  assert.match(K.REG.punkte.get(A('poet')).rede[0].sagt, /Steinplatte liegt eine Figur aus Stein/, 'bei 158/115.5 liegt eine Grabfigur auf einer Platte');
 });

@@ -28,7 +28,7 @@ Restaurants, Cafés und Imbisse von Ibiza-Stadt (Runde vom 26.12.2026). Stand: 1
 | 05 | Quaranta | Aina | Eisdiele, 40 Sorten, Sammlung, Ehrenlöffel |
 | 06 | Forn de sa Plaça | Margalida | ab 05:30, um elf ausverkauft, abends die Tüte; Proviant als Ding |
 | 07 | El Bastió Daurat | Don Anselm | fein: Reservierung, lange Hose, Innenraum |
-| 08 | Sa Taula Coixa | Biel | mittags Menü für 900, abends Karte; Micha macht den Tisch fest |
+| 08 | Sa Taula Coixa | Pau | mittags Menü für 900, abends Karte; Micha macht den Tisch fest |
 | 09 | Celler Can Pola | Na Pola | Karte für Touristen oder die richtige (Satz, drei Besuche, Stammgast) |
 | 10 | Suc i Prou | Estel | Saft; Verkaterte bekommen einmal am Tag die Kur aufs Haus |
 | 11 | Bocata Ràpid | Kiko | Imbiss mit Schlange `lokale-imbiss` |

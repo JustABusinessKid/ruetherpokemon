@@ -40,14 +40,14 @@ Kontrolleur) und kostet Urlaubszeit und Sats. Wer beim Einsteigen im gesteuerten
 - **Faltplan.** Benutzen (nur in der Stadt) nennt neun Orte, setzt die Spur, macht sie auf dem Plan bekannt.
 - **Letzter Bus.** Ereignis `ausflug-letzter-bus` (23:40 bis 00:10, Ort `stadt.bushalt`, ohne Durchsage im Hotel); in der Stadt hupt es mit Ansage. Danach am Halt: auf den Nachtbus warten,
   Taxistand, durchmachen.
-- **Um 05:00 noch in der Stadt.** Die Nacht rechnet `zimmer` („durchgemacht“). `on.tag` setzt dazu den Zustand `ausflug-gestrandet` (vier Stunden), Tagebuch und Eintrag. Der Satz
+- **Um 05:00 noch in der Stadt.** Die Nacht rechnet `zimmer` („durchgemacht“). `on.tag` setzt dazu den Zustand `ausflug-gestrandet` (vier Stunden), Tagebuch und Eintrag, aber nur, wenn die Gruppe den Tageswechsel wach erlebt hat (nicht nach einer Nacht im Fischerboot, nicht wenn die Seite zu war). Der Satz
   mit dem ersten Bus kommt eine Minute später (`on.minute`, Merker `ausflug-morgen`): Zum Tageswechsel melden sich alle Pakete im selben Takt, der Rahmen zeigt davon nur drei.
 - **Wer im Hotel bleibt.** Stand `pakete.ausflug.daheim = { wer, ort: 'lobby-palace', tag, min, da }`. Auf den Karten der Stadt sind sie der Trupp „fort“: nicht zu sehen, nicht
   in `k.team`, ihr Gesicht rechts sagt, was sie treiben (anrufen geht einmal am Tag). Zurück am Hotel stehen sie wieder da, einer sagt, was er gemacht hat, und jeder hat es gemacht
   (Wirkung nur für ihn, wenn die anderen länger als 90 Minuten fort waren). Über Nacht fortgeblieben: Ruf in der Familie −2.
 - **Polizei.** `on.gefasst` auf einer Karte der Stadt: Satz, 15 Minuten Streifenwagen, Eintrag. Das Versetzen ins Vernehmungszimmer und alles Weitere macht `fahndung`. Die
   Daheimgebliebenen kommen erst dazu, wenn der Merker `fahndung-haft` weg ist.
-- **Im Hotel sichtbar.** Drei Punkte mit dem Zeichen „Fahren“; „Man hört“ nennt den Bus (bei Flut oder nachts das Taxi), bis man einmal drüben war; die Rezeption (Merkmal
+- **Im Hotel sichtbar.** Drei Punkte mit dem Zeichen „Fahren“, dazu um 09:00 und 17:05 der Shuttle des Pakets `weltlauf` am Kreisel (seine Tür trägt `fahrer('hin')`, also dieselbe Fahrt); „Man hört“ nennt den Bus (bei Flut oder nachts das Taxi), bis man einmal drüben war; die Rezeption (Merkmal
   `rezeption`) hat die Frage „Kommt man von hier in die Stadt?“. In der Stadt stehen die drei Rückwege mit nächster und letzter Abfahrt unter „Heute“.
 
 ## Kennungen für andere
@@ -85,8 +85,7 @@ Dass die Daheimgebliebenen „in der Lobby“ gelten (drinnen, damit sie weder S
   Taxi hin, die drei Halte der Stadt bei Tag, Nacht, Regen und Flut, Ansage zum letzten Bus, verpasst, Nachtbus, durchgemacht, Streifenwagen bis ins Vernehmungszimmer. Halte,
   Treffpunkte und alle acht Plätze der Schlange liegen auf begehbaren Feldern neben Bus und Taxis. Behoben: Der Bus zurück setzte die Gruppe auf die Insel mitten im Kreisel
   (`treff`), jetzt an die Haltestelle (`halt`); der Satz zum Morgen danach ging hinter den Meldungen anderer Pakete verloren.
-- Wer in der Stadt schläft (Fischerboot, Paket `hafen`) oder die Seite über den Tageswechsel zu hat, bekommt trotzdem „Durchgemacht“ und „Gestrandet“: `on.tag` fragt nur, wo die
-  Gruppe steht. `zimmer` unterscheidet das (`pakete.zimmer.nacht.art === 'durch'`), dieses Paket noch nicht.
+- Behoben (26.12.2026): Wer in der Stadt schläft (Fischerboot, Paket `hafen`) oder die Seite über den Tageswechsel zu hat, bekam „Durchgemacht“ und „Gestrandet“. `on.tag` verlangt jetzt, dass der Tageswechsel wach erlebt wurde (`k.l.ms - k.s.t < 5 * MIN_MS`: kein Sprung der Uhr, dieselbe Grenze wie `werteNacht` in `zimmer/schlaf.js`). Die Regel „zwei Stunden am Stück wach“ von `zimmer` gilt hier nicht: Wer um drei in die Stadt kommt und bleibt, ist um fünf gestrandet. Test: `hafen-fischer.test.mjs` (Nacht im Boot, Sprung über den Tag).
 - Im Firefox nicht gespielt: Boot zurück und Taxi zurück bis zur Ankunft, Daheimgebliebene (Gesicht rechts, Anruf, Rückkehr), Kontrolleur ohne Fahrschein. Alle im Test.
 
 - Im Firefox (Handybreite, Rohkarte der Stadt, lokal gebacken) angesehen, ohne Fehler in der Seite: Halt am Kreisel mit Schild, Fahrplan, Fahrer, Szene im Bus, Ankunft am Hafen mit

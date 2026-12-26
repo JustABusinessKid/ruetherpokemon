@@ -51,7 +51,7 @@ export default {
     [DABEI]: { name: 'In der Reisegruppe', art: 'gut', gruppe: true, erklaert: 'Ihr gehört zu der Gruppe mit dem gelben Schirm. Wer aufpasst, schaut auf den Schirm, nicht auf euch.' },
   },
   figuren: [
-    { id: NEUS, name: 'Neus, Stadtführerin', look: { hemd: '#F2C94C', hose: '#FFFFFF', kurz: false, hut: 'stroh', hand: 'schirm', handFarbe: '#F2C94C' }, zeigName: true,
+    { id: NEUS, name: 'Neus, Stadtführerin', tags: ['einheimisch'], look: { hemd: '#F2C94C', hose: '#FFFFFF', kurz: false, hut: 'stroh', hand: 'schirm', handFarbe: '#F2C94C' }, zeigName: true,
       tag: [{ von: '05:30', weg: true },
         ...[['10:20', '12:40'], ['16:50', '19:10']].flatMap(([von, bis]) => [...STATIONEN.map(([ort, platz, tut], i) => ({ von, ort: ST(ort), platz, wenn: { ereignis: F(i) }, tut })).reverse(), { von, ort: ST('portal-taules'), platz: 'treff', tut: 'wartet auf die Gruppe' }, { von: bis, weg: true }])],
       nah: [{ wenn: { traegt: A('ruestung') }, r: 5, sagt: 'Und hier sehen Sie einen typischen Ritter. Er ist nicht von uns. Fotos kosten extra.', einmal: 'tag', wirkung: { sats: 80 } }, { wenn: { flag: A('toga') }, r: 5, sagt: 'Die Toga am Römer ist neu. Sie ist nicht römisch. Sie ist aus einem Hotel.', einmal: 'tag' },

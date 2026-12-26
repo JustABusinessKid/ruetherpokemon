@@ -35,7 +35,7 @@ Am Kreuzfahrttag um 11:30: 719 statt 339. Angelegt sind 1.135 Figuren, höchsten
 
 ## Kennungen für andere
 
-- Ereignisse: `stadtleute-siesta` (täglich 14:00, 180 Minuten), `stadtleute-kontrolle` (11:40, 18:40, 22:10, je 20 Minuten: die Streife am Kai West), dazu drei Ausflüge: `stadtleute-ausflug-kraemers` (Sa 10:30, 200 Minuten, Vara de Rey), `stadtleute-ausflug-stefan` (Fr 08:30, 150 Minuten, Portal de ses Taules), `stadtleute-ausflug-moshe` (So 18:00, 180 Minuten, Yachtsteg 1). Alle `still: true`, mit `ort` fürs Tagesprogramm.
+- Ereignisse: `stadtleute-siesta` (täglich 14:00, 180 Minuten), `stadtleute-kontrolle` (11:40, 18:40, 22:10, je 20 Minuten: die Streife am Kai West), dazu drei Ausflüge: `stadtleute-ausflug-kraemers` (Sa 10:30, 200 Minuten, Vara de Rey), `stadtleute-ausflug-stefan` (Fr 08:30, 120 Minuten, Portal de ses Taules: um 10:30 beginnt dort die Stadtführung), `stadtleute-ausflug-moshe` (So 18:00, 180 Minuten, Yachtsteg 1). Alle `still: true`, mit `ort` fürs Tagesprogramm.
 - Figuren: `stadtleute-streife` (n 2, `security`, `polizei`, `stadt-streife`), `stadtleute-streife-hafen`. Gespräch mit `komm: ['polizei']` holt sie.
 - Merkmale: `stadt-tourist`, `stadt-abend`, `stadt-kreuzfahrer`, `stadt-einheimisch`, `stadt-kuenstler`, `stadt-gauner`, `stadt-bekannte`, `stadt-katze` (dazu `tier`), `stadtleute-dieb`.
 - **`stadt-fliegend`**: Wer das trägt, soll bei der Kontrolle verschwinden. Meine Händler, der Hütchenspieler und die Umfrage tun es über einen Planeintrag mit `wenn: { ereignis: 'stadtleute-kontrolle' }`, dessen `tut` das Wort „wartet“ enthält (dann bricht der Rahmen binnen 20 Sekunden auf statt binnen 60). Die Händler mit Decke des Pakets `laeden` rennen mit, wenn sie denselben Eintrag bekommen.

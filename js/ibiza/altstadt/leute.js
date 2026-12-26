@@ -51,7 +51,7 @@ export default {
       abbruch: { tat: { was: 'Tonis Schlüsselbund behalten', schwere: 10, zeuge: false }, merkeBei: { [TONI]: { bestohlen: '+1' } } } },
   },
   figuren: [
-    { id: PEPITA, name: 'Doña Pepita am Fenster', look: { hemd: '#7A4E8C', haar: '#EEEEEE', kurz: false, brille: true }, zeigName: true,
+    { id: PEPITA, name: 'Doña Pepita am Fenster', tags: ['einheimisch'], look: { hemd: '#7A4E8C', haar: '#EEEEEE', kurz: false, brille: true }, zeigName: true,
       tag: [{ von: '05:30', weg: true }, { von: '08:30', ort: ST('carrer-major'), platz: 'treff', tut: 'schaut aus dem Fenster' }, { von: '12:00', ort: ST('kathedralplatz'), platz: 'sitz', wenn: { ereignis: A('hochzeit') }, tut: 'schaut sich die Hochzeit an' }, { von: '12:00', ort: ST('carrer-major'), platz: 'treff', tut: 'schaut aus dem Fenster' },
         { von: '14:00', weg: true }, { von: '17:00', ort: ST('carrer-major'), platz: 'treff', tut: 'schaut aus dem Fenster' }, { von: '21:30', weg: true }],
       nah: [{ wenn: { merk: { garten: 1 } }, r: 5, sagt: 'DIE! Die aus dem Garten! Ich hab noch Töpfe!', einmal: 'tag' }, { wenn: k => k.s.akte.some(t => t.tag === k.l.tag), r: 5, sagt: 'Ich hab das gesehen. Ich sehe alles. Ich sage nur nichts. Noch nicht.', einmal: 'tag' }, { wenn: { traegt: A('ruestung') }, r: 5, sagt: 'Mein Mann hatte auch so eine. Aus Cord.', einmal: 'tag' }, { r: 4, sagt: ['Na? Wohin?', 'Die Kathedrale ist links. Alle wollen zur Kathedrale.'], einmal: 'besuch' }],

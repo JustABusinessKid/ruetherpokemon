@@ -70,7 +70,7 @@ export const aktivitaeten = {
 };
 // Wer mit ansteht: Fahrgäste zu ein paar Abfahrten, in der Stadt auch zum letzten Bus
 const OHNE_FLUT = { nicht: { wetter: 'flut' } };
-const gaeste = (id, name, schlange, zeiten, sagt, tipp) => ({ id: A(id), name, n: 5, versatz: 2, look: { hand: 'tasche' },
+const gaeste = (id, name, schlange, zeiten, sagt, tipp) => ({ id: A(id), name, n: 5, versatz: 2, tags: ['tourist'] /* Merkmal für das Paket einbruch (Taschendiebstahl) */, look: { hand: 'tasche' },
   tag: [{ von: '05:30', weg: true }, ...zeiten.flatMap(z => [{ von: um(K.minuten(z) - 14), schlange, wenn: OHNE_FLUT, tut: 'wartet auf den Bus' }, { von: um(K.minuten(z) + 2), weg: true }])],
   rede: [{ sagt, wahl: [{ text: 'Und was lohnt sich?', wirkung: { kennt: tipp[0], laune: 1 }, sagt: tipp[1] }, GEHEN] }] });
 export const figuren = [
@@ -120,10 +120,12 @@ export const on = {
   },
   // In der Stadt gefasst: Die Streife fährt die Gruppe ins Hotel; das Verhör dort führt das Paket fahndung (es versetzt ins Vernehmungszimmer)
   gefasst(k, { wen }) { if (!inStadt(k) || !wen?.length) return; delete mein(k).fahrt; K.wirke({ dauert: STREIFE_MIN, zaehle: A('streife'), sammle: S('streife'), tagebuch: `In Ibiza-Stadt gefasst. ${namen(wen)} im Streifenwagen zurück ins Hotel.`, sagt: 'Die Streife fährt euch ins Hotel zurück. Ohne Blaulicht. Das kränkt am meisten.' }, k); },
-  // Um fünf noch in der Stadt: Die Nacht selbst rechnet das Paket zimmer (durchgemacht); hier nur, was die Stadt dazutut
+  // Um fünf noch in der Stadt: Die Nacht selbst rechnet das Paket zimmer (durchgemacht); hier nur, was die Stadt dazutut. Nur wer den Tageswechsel wach erlebt hat:
+  // Wer in der Stadt geschlafen hat (Fischerboot, Paket hafen) oder die Seite zuhatte, kommt mit einem Sprung der Uhr herüber (k.s.t ist der letzte Takt davor).
+  // Dieselbe Grenze wie in zimmer/schlaf.js (werteNacht)
   tag(k) {
     if (k.s.flags[A('karte-tag')] != null && k.s.flags[A('karte-tag')] < k.l.tag - 3) delete k.s.flags[A('karte-tag')];
-    if (!inStadt(k)) return;
+    if (!inStadt(k) || !(k.l.ms - k.s.t < 5 * K.MIN_MS)) return;
     K.wirke({ sammle: S('durch'), zustand: { [A('gestrandet')]: 240 }, laune: -2, tagebuch: 'Um fünf noch in der Stadt gewesen. Die Kehrmaschine hat einen Bogen um euch gemacht. Einen kleinen.', flag: { [A('morgen')]: Math.floor(k.l.min) } }, k);
   },
 };

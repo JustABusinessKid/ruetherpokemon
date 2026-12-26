@@ -170,10 +170,10 @@ L06.posten = [
 // ---------- 08 · Sa Taula Coixa: mittags das Menü, abends die Karte, und der Tisch wackelt ----------
 const L08 = { nn: '08', name: 'Sa Taula Coixa', tab: true, viertel: 'tor', offen: [['12:30', '16:30'], ['19:30', '00:00']], zu: 'Sa Taula Coixa: mittags halb eins bis halb fünf, abends ab halb acht.',
   text: 'Mittags steht eine Tafel vor der Tür: Menü des Tages. Abends ist die Tafel weg und die Karte da.',
-  wirt: { name: 'Biel', look: { haar: '#7A5A3A', hemd: '#6C8E5A' }, ruft: 'He! Der Tisch wackelt, aber die Rechnung steht!',
+  wirt: { name: 'Pau', look: { haar: '#7A5A3A', hemd: '#6C8E5A' }, ruft: 'He! Der Tisch wackelt, aber die Rechnung steht!',
     gruss: ['„Der Tisch wackelt. Alle Tische wackeln. Der Platz ist schief, nicht der Tisch.“', k => (k.l.min < 990 ? '„Mittags gibt es das Menü. Drei Gänge. Frag nicht, welche, sie sind gut.“' : '„Das Menü war mittags. Jetzt gibt es die Karte. Die Karte ist ehrlich, aber teurer.“')],
     haus: ['„Sa Taula Coixa heißt: der hinkende Tisch. Mein Großvater fand das lustig.“', '„Unter jedem Tischbein liegt ein Bierdeckel von 1987.“'], tipp: ['„Mittags das Menü. Hildegard würde es nehmen.“ Er kennt Hildegard nicht. Er kennt den Typ.'],
-    dank: 'Biel klopft auf den Tisch. Der Tisch wackelt zustimmend.' } };
+    dank: 'Pau klopft auf den Tisch. Der Tisch wackelt zustimmend.' } };
 const p08 = P(L08);
 L08.posten = [
   p08('menu', 'Menü des Tages', 'Drei Gänge, Brot, Wein, Nachtisch. Nur mittags. Hildegard hat das Schild schon von der Rampe aus gesehen.', 900, { satt: 50, pegel: 8, laune: 8 }, { wenn: { zeit: ['12:30', '16:30'] }, sperre: 'Das Menü gibt es mittags. Abends gibt es die Karte.', dauert: 45 }),
@@ -186,7 +186,7 @@ L08.posten = [
   p08('clara', 'Bier mit Zitrone', 'Halb Bier, halb Limo, ganz Mittag.', 380, { pegel: 8, erholung: 3 }),
 ];
 L08.tisch = { wahl: [{ text: 'Micha klemmt etwas unter das Tischbein', wenn: { team: 'micha', nie: 'lokale-tisch-fest' }, dauert: 5, chance: { kunst: 'technik', basis: 0.6 },
-  gut: { sagt: 'Micha faltet die Getränkekarte viermal. Der Tisch steht. Biel schaut, als hätte jemand den Platz gerade gerückt.', wirkung: { nie: 'lokale-tisch-fest', flag: { 'lokale-stamm-08': '+2' }, ruf: { wirte: 2 }, laune: 5, tagebuch: 'Micha hat in der Taula Coixa den Tisch repariert. Seit 1987 hat das keiner geschafft.' } },
+  gut: { sagt: 'Micha faltet die Getränkekarte viermal. Der Tisch steht. Pau schaut, als hätte jemand den Platz gerade gerückt.', wirkung: { nie: 'lokale-tisch-fest', flag: { 'lokale-stamm-08': '+2' }, ruf: { wirte: 2 }, laune: 5, tagebuch: 'Micha hat in der Taula Coixa den Tisch repariert. Seit 1987 hat das keiner geschafft.' } },
   schlecht: { sagt: 'Jetzt wackelt er in die andere Richtung. Ein Glas geht mit.', wirkung: k => { st(k).zettel['08'] = [...zettel(k, '08'), ['Glasbruch', 150]]; wirke({ nass: 15, laune: -2, ton: 'glas' }, k); } } }] };
 
 // ---------- 09 · Celler Can Pola: Touristen bekommen die eine Karte, Stammgäste die richtige ----------

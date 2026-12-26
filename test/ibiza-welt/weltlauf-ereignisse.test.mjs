@@ -57,10 +57,13 @@ test('Reisebus: Koffer tragen über die Tür hinweg, Trinkgeld; der Tipp vom Vor
   const U = welt(); U.geh('out', 87, 57); U.zu('weltlauf-reisebus', 3); U.sprich('weltlauf-neuling'); U.waehle(/guten Tipp/); U.morgen(); U.welt.stelle({ zeit: '08:00' }); U.sprich('weltlauf-neuling'); assert.equal(U.s().tasche.dosenbier, 2, 'der gute Tipp zahlt sich aus');
 });
 
-test('Shuttle: Ausflug kostet, dauert, bringt einen Magneten gegen Heimweh', () => {
-  const T = welt(); T.geh('out', 134, 104); T.zu('weltlauf-shuttle'); T.punkt('weltlauf-shuttle-tuer'); T.waehle(/Mitfahren/); T.welt.weiter(); for (let i = 0; i < 60; i++) T.welt.takt(250);
-  assert.ok(T.e.sats === 49_600 && T.s().tasche['weltlauf-magnet'] === 1 && T.s().alben['weltlauf-momente']['weltlauf-m-ausflug'] != null);
-  T.welt.stelle({ werte: { 'weltlauf-heimweh': 50 } }); T.welt.benutze('weltlauf-magnet'); assert.ok(T.s().werte['weltlauf-heimweh'] < 45 && T.s().tasche['weltlauf-magnet'] === 1);
+test('Shuttle: Seine Tür ist der Linienbus nach Ibiza-Stadt (Paket ausflug): Fahrschein, Fahrt ohne Balken, Ankunft am Hafen; „Heute“ nennt die Fahrt einmal', () => {
+  const T = welt(); T.geh('out', 134, 104); T.zu('weltlauf-shuttle');
+  T.welt.heute(); assert.deepEqual(T.welt.blatt.punkte.filter(z => /Shuttle/.test(z.name)), [], 'steht nicht mehr im Programm'); assert.deepEqual(T.welt.blatt.gehoert.filter(g => g.id.startsWith('ausflug')).map(g => g.ort), ['kreisel'], 'einmal, unter „Man hört“');
+  T.punkt('weltlauf-shuttle-tuer'); T.waehle(/Beim Fahrer lösen/); assert.ok(!T.welt.akt, 'kein Balken'); assert.equal(T.welt.blatt.name, 'Im Bus'); T.welt.waehle(0); T.welt.takt(16);
+  assert.equal(T.e.versetzt.at(-1)?.karte, 'stadt', 'kommt in Ibiza-Stadt an'); assert.equal(T.e.sats, 50_000 - 150); assert.equal(T.s().pakete.ausflug.fahrt, undefined, 'die Fahrt ist zu Ende');
+  // Den Magneten bringt nur noch der Ausflug mit dem Taxi (strasse.js): Er hilft weiter gegen Heimweh
+  T.welt.stelle({ gib: { 'weltlauf-magnet': 1 }, werte: { 'weltlauf-heimweh': 50 } }); T.welt.benutze('weltlauf-magnet'); assert.ok(T.s().werte['weltlauf-heimweh'] < 45 && T.s().tasche['weltlauf-magnet'] === 1);
 });
 
 test('Junggesellenabschied und Hochzeit sind eine Geschichte: Wasser am Freitag macht am Samstag zum Gast, am Sonntag weiß es die Brautmutter', () => {

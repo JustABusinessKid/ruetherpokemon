@@ -10,7 +10,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 | `js/ibiza/hafen/hilfe.js` | Kennungen, wer an Bord sein darf (`EINGELADEN`, `PERSONAL`, `GEDULDET`, `DARF`), Hausverbot, Wissen (`weiss`, `lerne`), `rauswurf`, Preis am Kreuzfahrttag (`preisOption`) |
 | `yachten.js` | fünf Yachten mit Besitzern und Besatzung (15 Figuren), Einladung, Schlange an der Gangway, Fest, Namen an den übrigen Hecks, Zugang zur Yacht, Ruf-Kreis `hafen` |
 | `bord.js` | an Bord: Buffet, Whirlpool, Brücke mit Horn und Steuerrad, Tresor, Verstecke, zwei Wachen, Beute, Sprüche der Rüthers |
-| `fischer.js` | Tomeu, Biel, Kaikatzen; Fang des Tages (`hafen-fang`), Netze, Seemannsgarn, Ausfahrt im Morgengrauen; `fangHeute(k)`, `FAENGE` |
+| `fischer.js` | Mateu, Biel, Kaikatzen; Fang des Tages (`hafen-fang`), Netze, Seemannsgarn, Ausfahrt im Morgengrauen; `fangHeute(k)`, `FAENGE` |
 | `faehre.js` | Fährterminal (Schalter, Tafel, Wartende, Fahrplan `FAHRPLAN`), Hafenrundfahrt, Kreuzfahrttag |
 | `wasser.js` | Angler, Schwimmen im Becken, Hafenpolizei, Treibgut, Badeleiter und Festmacher, Obelisk, Mole, Leuchtfeuer, Kaibank, Möwen; Haken `on.ort`, `on.minute` |
 | `bild.js` | Bildschicht auf `stadt`: Fähre am Pierkopf, Bug des Kreuzfahrtschiffs, Rundfahrtboot, Lichterkette beim Fest, Leuchtfeuer (mit Licht) |
@@ -46,7 +46,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 - **Ereignisse:** `hafen-kreuzfahrt` (die Stadt ist voll; `wenn: { ereignis: 'hafen-kreuzfahrt' }` für Preise und Andrang), `hafen-faehre`, `hafen-fest` (täglich 21:00 bis 00:20; Besatzung und Gäste gehen vor der Sperrstunde, damit um 00:30 niemand einfach verschwindet), `hafen-fischmarkt`
   (Mo bis Sa 07:00 bis 10:00), `hafen-horn` (nur ausgelöst). Alle tragen `still: true` (keine Durchsage im Hotel) und `ort`. Im Tagesprogramm („Heute“) stehen nur
   `hafen-kreuzfahrt` und `hafen-fest`; Fähre und Fischverkauf tragen `chance: 1` (finden immer statt, stehen aber nicht im Programm) und erscheinen in der Stadt unter „Man hört“.
-- **Fang für die Lokale:** Ding `hafen-fang` (Merkmale `fang`, `frisch`, `hafen-fang`; Stapel 3; am Merkmal `hafen-fang` erkennt `lokale` den Fisch). Bedingung `hat: 'hafen-fang'`, bezahlt mit `kostet: { 'hafen-fang': 1 }`. Was es heute ist:
+- **Fang für Pep:** Ding `hafen-fang` (Merkmale `fang`, `frisch`, `hafen-fang`; Stapel 3; am Merkmal `hafen-fang` erkennt `lokale` den Fisch). Bedingung `hat: 'hafen-fang'`, bezahlt mit `kostet: { 'hafen-fang': 1 }`. Was es heute ist:
   `import { fangHeute } from '../hafen/index.js'` → `'Dorade'` oder `null` (sonntags). `hafen-fisch-gestern` trägt nur `fang`.
 - **Beute** (`diebesgut`, `hehler`): `hafen-uhr` 3200, `hafen-aktien` 2600, `hafen-kaviar` 900, `hafen-fernglas` 700, `hafen-fender` 450.
 - **Dinge sonst:** `hafen-lieferkiste`, `hafen-flaschenpost`, `hafen-muetze` (Belohnung ab 25 Einträgen; Merkmale `sonnenschutz`, `hafen-muetze`).
@@ -60,7 +60,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 ## Ausprobieren in der Konsole
 
 ```js
-__welt.versetze({ ort: 'stadt.fischerkai' }); __welt.stelle({ zeit: '07:20', tag: 'do' }); __welt.sprich('hafen-tomeu')
+__welt.versetze({ ort: 'stadt.fischerkai' }); __welt.stelle({ zeit: '07:20', tag: 'do' }); __welt.sprich('hafen-mateu')
 __welt.stelle({ zeit: '11:40', tag: 'mi' }); __welt.versetze({ karte: 'stadt', at: [218, 332] })   // Kreuzfahrttag: Bug links vom Pier, Fähre am Pierkopf
 __welt.stelle({ zeit: '19:10' }); __welt.sprich('hafen-quast')                                      // Einladung
 __welt.tun({ wirkung: { einmal: 'hafen-einladung' } }); __welt.stelle({ zeit: '21:20' }); __welt.versetze({ karte: 'stadt-yacht', at: [10, 30] })
@@ -78,7 +78,7 @@ __welt.tun({ wirkung: { steig: 'hafen-schwimmen' } }); __welt.steigAus()
 
 ## Erfunden
 
-Alles außer den Orten selbst: die Yacht von innen und ihr Name, alle Schiffsnamen, Besitzer, Besatzungen und Geschichten, Tomeu, Biel, das Boot „Mare Nostra“, Fänge und Preise, der Fahrplan und die
+Alles außer den Orten selbst: die Yacht von innen und ihr Name, alle Schiffsnamen, Besitzer, Besatzungen und Geschichten, Mateu, Biel, das Boot „Mare Nostra“, Fänge und Preise, der Fahrplan und die
 sieben Gründe, Señora Amparo, Kapitän Baltasar, das Boot „Sirena de Hierro“ und alles, was er erklärt, das Kreuzfahrtschiff und seine Tage, die Führungen, Don Anselmo, die Hafenpolizei im
 Schlauchboot und ihr Bußgeld, die Liegegebühren, das Treibgut, der Blinktakt des Leuchtfeuers, der Ruf-Kreis `hafen`. Die Inschrift des Obelisken ist sinngemäß wiedergegeben, nicht wörtlich geprüft.
 
@@ -92,8 +92,8 @@ Schlauchboot und ihr Bußgeld, die Liegegebühren, das Treibgut, der Blinktakt d
 - **Liegeplätze:** Figuren finden ihr Schiff über die Bootslänge der Stelle (`was: 62` am Ostkai, `was: 18` und `16` am Westkai, `10` und `9` am Fischerkai), Punkte über den Index. Ändert der
   Plan Längen oder Reihenfolge, stehen sie am falschen Schiff (Test „Tagesablauf“ in `hafen-yachten.test.mjs` merkt es).
 - **Schwimmen:** eigenes Fahrzeug nach dem Muster von `fahrt-schwimmen` (jenes ist an die Karte `out` gebunden). Das nasse Gerät und der Zähler `fahrt-geschwommen` des Pakets `fahrt` gelten hier nicht.
-- **Ausfahrt:** verlangt, um 05:30 am Fischerkai zu sein; das geht nur über „Im Boot schlafen“. Ob der letzte Bus des Pakets `ausflug` jemanden zurückholt, der im Boot schläft, ist nicht abgestimmt.
-- **Lokale:** Dass ein Lokal den Fang wirklich nimmt, liegt beim Paket `lokale`; hier steht nur das Ding. Gleiches gilt für höhere Preise der anderen Pakete am Kreuzfahrttag.
+- **Ausfahrt:** verlangt, um 05:30 am Fischerkai zu sein; das geht nur über „Im Boot schlafen“. Ob der letzte Bus des Pakets `ausflug` jemanden zurückholt, der im Boot schläft, ist nicht abgestimmt. Die Nacht im Boot bucht kein Bett bei `zimmer` (dort gibt es keine Art dafür; ohne Buchung zählt sie wie eine im Bett), und `ausflug` wertet sie nicht als „Durchgemacht“ (es fragt, ob der Tageswechsel wach erlebt wurde).
+- **Lokale:** Den Fang nimmt im Paket `lokale` nur Patró Pep (Sa Barca Vella, `stadt.lokal-14`, 12:30 bis 16:00 und 19:30 bis 22:30): Er brät ihn gegen 300 Sats, niemand zahlt dafür. Fischer, Ding und „Man hört“ sagen genau das (Test in `hafen-fischer.test.mjs`); nimmt später ein weiteres Lokal den Fang, die drei Sätze nachziehen. Gleiches gilt für höhere Preise der anderen Pakete am Kreuzfahrttag.
 - **Hafenpolizei:** steht als Figur mit Bild im Wasser (`im: 'wasser'`), sie fährt nicht sichtbar von Ort zu Ort. Im Wasser fängt niemand (Rahmen), darum Bußgeld statt Jagd.
 - **Am Landepunkt** steht auf Zusatzkarten nach `versetze` ein braunes Tor im Bild (Quest-Ansicht, `gate`); das gehört zum Rahmen, nicht zu diesem Paket.
 - Erledigt: `langlauf.test.mjs` bestand nicht, mit und ohne dieses Paket (`akt` 23 statt 30; mit `hafen` `posten` 8 statt 15 und drei nicht gesehene Ereignisse, darunter `gaeste-aquajogging`).
