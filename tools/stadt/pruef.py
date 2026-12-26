@@ -95,13 +95,9 @@ def main():
     # Stadtmauer: ohne Tore kein Weg hinein, mit jedem Tor einzeln schon
     tk = O["stadt.kathedralplatz"]["spots"]["treff"][0]; ziel = (int(tk[1]), int(tk[0]))
     def torfelder(t):
-        out = set()
-        for a, b in zip(t["weg"], t["weg"][1:]):
-            m = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5))
-            for i in range(m + 1):
-                tx, ty = F.m2t(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m)
-                out |= {(int(tx) + dx, int(ty) + dy) for dx in range(-3, 4) for dy in range(-3, 4)}
-        return out
+        """Felder, die ein Tor verschliessen: 5 x 5 um den Knoten, an dem der Weg die Mauer kreuzt"""
+        tx, ty = (int(v) for v in F.m2t(*t["knoten"]))
+        return {(tx + dx, ty + dy) for dx in range(-2, 3) for dy in range(-2, 3)}
     zu = {t["id"]: torfelder(t) for t in plan.TORE}
     def offen(nur):
         w = walk.copy()

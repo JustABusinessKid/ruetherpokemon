@@ -29,13 +29,13 @@ EXTRA_FLAECHEN = [                 # (Polygon, Klasse); SOCKEL = fester Fuss ein
     (_quad(-99, 6, 1.6), S.SOCKEL),        # Standbild Isidor Macabich an Sa Carrossa (OSM-Knoten 12137516753)
 ]
 
-# ---- Tore: einzige Durchgaenge durch die Stadtmauer (in OSM gemeinsame Knoten von Weg und Mauer). weg: von aussen nach innen.
+# ---- Tore: einzige Durchgaenge durch die Stadtmauer (in OSM gemeinsame Knoten von Weg und Mauer = knoten). weg: von aussen nach innen.
 TORE = [
-    dict(id="portal-taules", name="Portal de ses Taules", weg=[(-8, 34), (-8, 26), (-7, 18)], kl=S.GASSE),
-    dict(id="portal-nou", name="Portal Nou", weg=[(257, -88), (247, -76), (240, -66), (223, -54)], kl=S.GASSE),
-    dict(id="tunnel-sant-joan", name="Tunnel im Baluard de Sant Joan (Carrer de la Murada)", weg=[(128, 34), (125, 36), (122, 38), (119, 40), (112, 44), (91, 59)], kl=S.GASSE, breit=5.2),
-    dict(id="tunnel-catedral", name="Túnel de la Catedral (Treppe am Baluard de Sant Bernat)", weg=[(-58, -193), (-55, -191), (-52, -189), (-48, -188), (-29, -197)], kl=S.TREPPE),
-    dict(id="tunnel-ajuntament", name="Túnel al Ajuntament (Es Revellí)", weg=[(-115, -121), (-123, -113), (-123, -111), (-122, -107), (-143, -82)], kl=S.GASSE),
+    dict(id="portal-taules", name="Portal de ses Taules", knoten=(-8, 26), weg=[(-8, 34), (-8, 26), (-7, 18)], kl=S.GASSE),
+    dict(id="portal-nou", name="Portal Nou", knoten=(247, -76), weg=[(257, -88), (247, -76), (240, -66), (223, -54)], kl=S.GASSE),
+    dict(id="tunnel-sant-joan", name="Tunnel im Baluard de Sant Joan (Carrer de la Murada)", knoten=(122, 38), weg=[(128, 34), (125, 36), (122, 38), (119, 40), (112, 44), (91, 59)], kl=S.GASSE, breit=5.2),
+    dict(id="tunnel-catedral", name="Túnel de la Catedral (Treppe am Baluard de Sant Bernat)", knoten=(-52, -189), weg=[(-58, -193), (-55, -191), (-52, -189), (-48, -188), (-29, -197)], kl=S.TREPPE),
+    dict(id="tunnel-ajuntament", name="Túnel al Ajuntament (Es Revellí)", knoten=(-123, -113), weg=[(-115, -121), (-123, -113), (-123, -111), (-122, -107), (-143, -82)], kl=S.GASSE),
 ]
 START = (-20, 262)                 # Ankunft: am Kai beim Obelisken
 
@@ -180,7 +180,8 @@ O("kathedralplatz", "Kathedralplatz", "stadtplatz", "altstadt", rect=(-52, -140,
   portal=((-27, -124), "l"), enter="stadt-kathedrale",
   spots={"aussicht": [(-14, -104, "hafen")], "sitz": [(-20, -112), (-30, -108)], "treff": [(-20, -120)]},
   echt="Plaça de la Catedral mit dem Mirador del Rei Jaume I; Tür an der Catedral d’Eivissa", ll=osm_ll(322862991))
-O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 80, -134), tags=["burg", "baustelle"], schild="Burg", echt="Castell und Almudaina (OSM 607136377)", ll=osm_ll(607136377))
+O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 80, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben",
+  spots={"treff": [an("Plaça de L'Almudaina", 0.5)], "aussicht": [(3, -209, "süden")]}, echt="Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina", ll=osm_ll(607136377))
 O("portal-nou", "Portal Nou", "tor", "altstadt", rect=(236, -92, 262, -58), tags=["tor"], schild="Portal Nou",
   spots={"tor": [(247, -76)], "treff": [(253, -85)]}, echt="Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955)", ll=F.m2ll(247, -76))
 O("mauergang", "Mauergang", "wehrgang", "altstadt", rect=(172, -194, 244, -76), tags=["mauer", "aussicht"], schild="Mauergang",

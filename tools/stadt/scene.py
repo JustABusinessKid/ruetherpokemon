@@ -116,7 +116,7 @@ def sample(arr, X, Y, order=1):
 def hoehe_feld():
     """Meter ueber dem Meer je Feld (HT x WT), aus dem Hoehenmodell, leicht geglaettet; Wasser = 0"""
     h = np.asarray(Image.open(F.DATA / "hoehe.png")).astype(np.float32)
-    assert h.shape == (F.HT, F.WT), "data/hoehe.png passt nicht zum Rahmen (S/st/plan/dem.py neu laufen lassen)"
+    assert h.shape == (F.HT, F.WT), "data/hoehe.png passt nicht zum Rahmen (python tools/stadt/vorlage/hoehe.py neu laufen lassen)"
     return ndi.gaussian_filter(h, 0.8)
 
 
@@ -153,7 +153,7 @@ def ring_innen():
 @functools.lru_cache(None)
 def mauern():
     """Mauern als Linienzuege: art 'stadtmauer' (Ring, Aussenkante der Krone) | 'stuetzmauer' | 'mauer'; hoch = Meter je Punkt
-    (Stadtmauer: Unterschied zwischen Krone innen und Fuss aussen aus dem Hoehenmodell, mindestens 6 m; geschaetzt),
+    (Stadtmauer: Unterschied zwischen Krone innen und Fuss aussen aus dem Hoehenmodell plus 3 m, mindestens 6, hoechstens 25 m; geschaetzt),
     tief = Tiefe der geboeschten Wand im Grundriss (Meter, nach aussen), aussen = +1/-1 (Seite links/rechts der Laufrichtung)."""
     import plan
     out = []
@@ -170,7 +170,7 @@ def mauern():
             if art == "stadtmauer":
                 il = bool(at(rin, p[0] + nx * 4, p[1] + ny * 4)); ir = bool(at(rin, p[0] - nx * 4, p[1] - ny * 4))
                 s = -1 if il and not ir else 1 if ir and not il else (1 if hl < hr else -1)     # aussen = nicht im Ring, sonst die tiefere Seite
-                hoch.append(round(max(6.0, abs(hl - hr) + 3.0), 1)); seiten += s
+                hoch.append(round(min(25.0, max(6.0, abs(hl - hr) + 3.0)), 1)); seiten += s
             else:
                 hoch.append(round(min(6.0, max(1.2, abs(hl - hr))), 1)); seiten += 1 if hl < hr else -1
         aus = 1 if seiten >= 0 else -1
@@ -411,8 +411,12 @@ def ground():
     tor = Canvas()
     for t in plan.TORE: tor.line(t["weg"], 255, t.get("breit", 4.6))
     torm = tor.arr() > 0
-    frei = np.isin(G, (TREPPE, RAMPE)) | torm                           # Treppen und Rampen schneiden Stuetzmauern, Tore die Stadtmauer
-    G[mm & ~frei & (G != WASSER)] = MAUER
+    sm = mauer_maske(True)
+    mitte = Canvas()
+    for w in wege(): mitte.line(w["m"], 255, 3.2)
+    frei = np.isin(G, (TREPPE, RAMPE)) | (mitte.arr() > 0) | torm       # Stuetzmauern oeffnen sich, wo ein Weg sie kreuzt (Treppen, Rampen, 3,2 m um die Wegmitte)
+    G[mm & ~sm & ~frei & (G != WASSER)] = MAUER
+    G[sm & ~torm] = MAUER                                               # die Stadtmauer nur an den Toren
     c = Canvas(255)
     for t in plan.TORE: c.line(t["weg"], t.get("kl", GASSE), t.get("breit", 4.6))
     R = c.arr(); G[R != 255] = R[R != 255]

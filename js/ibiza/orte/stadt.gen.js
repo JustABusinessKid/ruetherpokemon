@@ -32,7 +32,7 @@ export default {
   "stadt.rathausplatz": {"name":"Rathausplatz","map":"stadt","rect":[150,107,186,134],"kind":"stadtplatz","tags":["stadt","viertel-tor","platz","aussicht"],"teil":"stadt","spots":{"aussicht":[[156.0,111.5,"meer"]],"denkmal":[[158.0,115.5]],"sitz":[[165.0,118.0],[172.0,122.0],[168.09,114.54]],"treff":[[170.0,120.0]]}},
   "stadt.carrer-major": {"name":"Carrer Major","map":"stadt","rect":[242,76,308,103],"kind":"gasse","tags":["stadt","viertel-oben","gasse"],"teil":"stadt","spots":{"treff":[[278.85,93.85]]}},
   "stadt.kathedralplatz": {"name":"Kathedralplatz","map":"stadt","rect":[219,90,242,109],"kind":"stadtplatz","tags":["stadt","viertel-oben","platz","aussicht"],"teil":"stadt","spots":{"tuer":[[222.5,98.5,"stadt-kathedrale"]],"aussicht":[[238.0,108.0,"hafen"]],"sitz":[[235.0,104.0],[230.0,106.0]],"treff":[[235.0,100.0]]}},
-  "stadt.burg": {"name":"Burg","map":"stadt","rect":[220,45,284,92],"kind":"burg","tags":["stadt","viertel-oben","burg","baustelle"],"teil":"stadt","spots":{"treff":[[246.5,55.5]],"katze":[[231.5,87.5]]}},
+  "stadt.burg": {"name":"Burg","map":"stadt","rect":[220,45,284,92],"kind":"burg","tags":["stadt","viertel-oben","burg","baustelle"],"teil":"stadt","spots":{"treff":[[222.3,67.0]],"aussicht":[[246.5,55.5,"süden"]],"katze":[[231.5,87.5]]}},
   "stadt.portal-nou": {"name":"Portal Nou","map":"stadt","rect":[363,114,375,130],"kind":"tor","tags":["stadt","viertel-mauer","tor"],"teil":"stadt","spots":{"tor":[[368.5,122.0]],"treff":[[371.5,117.5]]}},
   "stadt.mauergang": {"name":"Mauergang","map":"stadt","rect":[331,63,366,121],"kind":"wehrgang","tags":["stadt","viertel-mauer","mauer","aussicht"],"teil":"stadt","spots":{"aussicht":[[341.4,78.65,"westen"],[352.6,98.55,"westen"],[361.45,116.15,"westen"]],"treff":[[347.9,90.15]]}},
   "stadt.es-soto": {"name":"Es Soto","map":"stadt","rect":[114,1,209,84],"kind":"hang","tags":["stadt","viertel-mauer","hang","abseits"],"teil":"stadt","spots":{"treff":[[161.5,42.5]]}},
@@ -92,4 +92,4 @@ export default {
   "stadt.bar-11": {"name":"Bar 11","map":"stadt","rect":[84,240,88,244],"kind":"stadtbar","tags":["stadt","viertel-penya","fels"],"teil":"stadt","spots":{"tuer":[[87.5,242.5]],"personal":[[87.5,243.05,"bar"]],"theke":[[86.5,242.5],[85.5,242.5]],"schlange":[[87.5,241.5]],"treff":[[86.5,241.5]]}}
 };
 // Prüfsumme des Feldrasters (FNV-1a), wie ORTE_STAND
-export const STAND = {"stadt":"dd0e8d4e"};
+export const STAND = {"stadt":"c1620435"};
