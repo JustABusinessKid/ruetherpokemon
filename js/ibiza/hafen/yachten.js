@@ -78,6 +78,15 @@ const koechin = {
       { text: 'Viel Erfolg.' }] },
     { sagt: ['Raus aus meiner Küche. Außer ihr tragt etwas.', 'Hier drin ist es enger als in seinem Schuhschrank.'], wahl: [{ text: 'Schon weg.' }] }],
 };
+const steward = {
+  id: H('steward'), name: 'Steward Ignacio', zeigName: true, tags: ['hafen-crew'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, haar: '#28282F', hand: 'tablett' },
+  tag: [WEG, { von: '08:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' }, { von: '13:00', weg: true }, { von: '14:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' },
+    { von: '22:00', ort: `${DIV}sonnendeck`, platz: 'theke', wenn: { ereignis: FEST }, tut: 'bringt Nachschub nach oben' }, { von: '22:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' },
+    { von: '22:30', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' }, { von: '00:30', weg: true }],
+  nah: [{ wenn: { tut: 'bewacht den Salon' }, r: 3, sagt: ['Die Tür rechts ist privat.', 'Gläser bitte nicht auf den Flügel.'], einmal: 'besuch' }],
+  rede: [{ sagt: 'Ignacio. Ich stehe hier und sehe die Tür zur Kabine. Mittags bin ich eine Stunde an Land, und um zehn trage ich Eis nach oben. Sonst sehe ich die Tür.', wahl: [
+    { text: 'Was ist hinter der Tür?', sagt: 'Vierzehn Mützen und ein Tresor. Ich habe nichts gesagt.', wirkung: { merke: { tuer: 1 } } }, { text: 'Danke.' }] }],
+};
 const wache = {
   id: H('wache'), name: 'Kuhnert', zeigName: true, nachts: true, tags: ['hafen-gangway'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, brille: true, haar: '#3A3A3A' },
   tag: [{ von: '05:30', ort: STEG, platz: 'tuer', tut: 'bewacht die Gangway' }, { von: '13:30', ort: `${DIV}kombuese`, tut: 'isst' }, { von: '14:00', ort: STEG, platz: 'tuer', tut: 'bewacht die Gangway' },
@@ -184,7 +193,7 @@ const dj = { id: H('dj'), name: 'DJ', look: { hemd: '#28282F', hut: 'kappe', bri
   rede: [{ sagt: 'Der Chef will jeden Abend dasselbe Lied. Ich spiele es alle zwanzig Minuten und nenne es Konzept.', wahl: [{ text: 'Lauter!', sagt: 'Lauter geht nicht. Am Ostkai liegt ein Anwalt.' }] }] };
 
 export default {
-  figuren: [quast, kapitaenin, matrose, koechin, wache, gisela, remedios, kartenspieler, pinsel, doktor, koslowski, heinz, gaeste, dj],
+  figuren: [quast, kapitaenin, matrose, koechin, steward, wache, gisela, remedios, kartenspieler, pinsel, doktor, koslowski, heinz, gaeste, dj],
   rufworte: { hafen: { name: 'Hafen', stufen: [[25, 'gehört zum Hafen'], [10, 'gern gesehen'], [0, 'Landratte'], [-10, 'schwimmt besser'], [-50, 'Hausverbot auf allen Stegen']] } },
   schlangen: { [H('gangway')]: { kopf: { ort: STEG, platz: 'schlange' }, ort: STEG, ab: '21:00', takt: 3, laenge: 12 } },
   ereignisse: [
