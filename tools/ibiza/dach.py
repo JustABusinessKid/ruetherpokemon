@@ -3,6 +3,7 @@ Begehbar sind die Daecher und was sie verbindet; der Boden liegt abgedunkelt dar
 und den Hauswaenden, die nach unten wegfallen. Umrisse und Dacharten aus scene.py / buildings.py, Solar, Terrassen und Glas aus dem Luftbild (roofmat).
 
   python tools/ibiza/dach.py X,Y,W,H,ZOOM,DATEI[,raster] ...   Ausschnitte in Feldern als PNG zur Kontrolle (mit dem, was ueber den Figuren liegt; raster = begehbare Felder)
+  python tools/ibiza/dach.py boden                             setzt nur die Fusspunkte der Leitern in js/ibiza/dach/plan.gen.js neu (Regel: fusspunkt), ohne zu backen
   python tools/ibiza/dach.py all [schnell]                     backt art/ibiza/in-dach/, schreibt js/quest/karten/dach.gen.js, js/ibiza/orte/dach.gen.js
                                                                und js/ibiza/dach/plan.gen.js (alle Felder, an denen das Paket dach etwas tut); rund 5 Minuten
 Zeichnen: dach_bild.py. Alles aus festen Startwerten: gleicher Aufruf, gleiches Bild."""
@@ -134,7 +135,44 @@ def aussenkarte():
         for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if 0 <= a < NF and 0 <= b < NF and frei[b, a] and not da[b, a]: da[b, a] = True; q.append((a, b))
     tuer = np.array([[c in m["legend"] for c in r] for r in rows])
-    return da & ~tuer
+    return da & ~tuer, tuer, rows
+
+
+# Fuss einer Leiter am Boden. Ein Tipp auf eine Fassade sucht 2,4 Felder weit nach einer Stelle (js/ibiza/welt.js tipp): Steht die Leiter naeher als TUER_FERN Felder
+# (groessere Achse) an einer Tuer, oeffnet der Tipp auf die Wand neben der Tuer das Leiterblatt, statt hineinzugehen. Dazu: nicht am Wasser (Steg ueber dem Becken am Zentropia).
+TUER_FERN = 4
+# Wo die Regel allein unter einem Vordach landete (das Raster kennt keine Vordaecher): Anker am Boden, von dem aus gesucht wird
+FUSS = {"leiter-nassau": (199, 172)}                      # Ostwand des Nassau Beach Club, noerdlich des weissen Vordachs
+
+
+def fusspunkt(aid, x, y, aussen, r=7):
+    """Begehbares Feld am Boden nahe (x, y), dem Feld zwei Schritte vor dem Dachrand. Das naechste, wenn es weit genug von jeder Tuer und nicht am Wasser liegt;
+    sonst das naechste solche Feld an einer freien Hauswand."""
+    auf, tuer, rows = aussen; tueren = [(int(a), int(b)) for b, a in np.argwhere(tuer)]
+    neben = lambda a, b, c: any(0 <= a + i < NF and 0 <= b + j < NF and rows[b + j][a + i] == c for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    gut = lambda a, b: 0 <= a < NF and 0 <= b < NF and bool(auf[b, a]) and all(max(abs(a - tx), abs(b - ty)) >= TUER_FERN for tx, ty in tueren) and not neben(a, b, "W")
+    def nahe(x, y, test):
+        for rr in range(r + 1):
+            l = [(math.hypot(a, b), x + a, y + b) for b in range(-rr, rr + 1) for a in range(-rr, rr + 1) if max(abs(a), abs(b)) == rr and test(x + a, y + b)]
+            if l: return [min(l)[1], min(l)[2]]
+        return None
+    if aid in FUSS: return nahe(*FUSS[aid], lambda a, b: gut(a, b) and neben(a, b, "#"))
+    p = nahe(x, y, lambda a, b: 0 <= a < NF and 0 <= b < NF and bool(auf[b, a]))
+    return p if p and gut(*p) else nahe(x, y, lambda a, b: gut(a, b) and neben(a, b, "#")) or nahe(x, y, gut)
+
+
+def nur_boden():
+    """Fusspunkte in plan.gen.js neu setzen, ohne zu backen: Das Bild der Karte dach haengt nicht an ihnen (die Leiter ist oben am Dachrand gezeichnet)."""
+    p = ROOT / "js/ibiza/dach/plan.gen.js"; s = p.read_text(encoding="utf-8"); i = s.index("export const PLAN = ") + 20; plan, _ = json.JSONDecoder().raw_decode(s[i:])
+    k = (ROOT / "js/quest/karten/dach.gen.js").read_text(encoding="utf-8"); rows = json.JSONDecoder().raw_decode(k[k.index("export default ") + 15:])[0]["layouts"][0]["map"]
+    aussen = aussenkarte()
+    for aid, A in plan["auf"].items():
+        x, y = A["dach"]; s_ = next(((a, b) for a, b in ((0, 1), (1, 0), (-1, 0), (0, -1)) if not (0 <= x + a < NF and 0 <= y + b < NF) or rows[y + b][x + a] == "H"), (0, 1))
+        u = fusspunkt(aid, x + s_[0] * 2, y + s_[1] * 2, aussen)
+        if not u: log(f"  AUFGANG {aid}: kein Boden"); continue
+        if u != A["boden"]: log(f"  {aid}: Fuss {A['boden']} -> {u}")
+        A["boden"] = u
+    p.write_text(s[:i] + json.dumps(plan, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
 
 
 # ---------------------------------------------------------------- Gebaeude
@@ -292,18 +330,15 @@ def baue():
         p = nahe(x, y, test)
         if not p: log(f"  STELLE {sid}: nichts frei bei {x},{y}"); continue
         res[p[1], p[0]] = True; plan["stellen"][sid] = list(p)
-    auf = aussenkarte()
+    aussen = aussenkarte()
     def raus(x, y):                                       # Richtung nach draussen (zum Abgrund), bevorzugt Sueden
         for a, b in ((0, 1), (1, 0), (-1, 0), (0, -1)):
             if not (0 <= x + a < NF and 0 <= y + b < NF) or art[y + b, x + a] == "H": return a, b
         return 0, 1
-    def unten(x, y, r=7):
-        p = nahe(x, y, lambda a, b: 0 <= a < NF and 0 <= b < NF and auf[b, a], r)
-        return list(p) if p else None
     for aid, aart, k, x, y in AUF:
         p = nahe(x, y, lambda a, b: frei(a, b) and bereich(a, b) == k and amrand(a, b) and not res[b, a] and art[b, a] != "=")
         if not p: log(f"  AUFGANG {aid}: kein Randfeld bei {x},{y}"); continue
-        s = raus(*p); u = unten(p[0] + s[0] * 2, p[1] + s[1] * 2)
+        s = raus(*p); u = fusspunkt(aid, p[0] + s[0] * 2, p[1] + s[1] * 2, aussen)
         if not u: log(f"  AUFGANG {aid}: kein Boden unter {p}"); continue
         res[p[1], p[0]] = True; h = hh[int(bid[p[1], p[0]])]
         (Z.leiter if aart == "leiter" else Z.feuertreppe)(d, dt, p[0] * T + 16, p[1] * T + 16, s, h)
@@ -488,7 +523,8 @@ def schreibe(R, schnell=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a:                                          # Ausschnitte: x,y,w,h,zoom,datei[,raster] (mehrere aus einem Durchlauf); all [schnell] schreibt
+    if a == ["boden"]: nur_boden()
+    elif a:                                          # Ausschnitte: x,y,w,h,zoom,datei[,raster] (mehrere aus einem Durchlauf); all [schnell] schreibt
         R = baue()
         for spec in [v for v in a if "," in v]:
             q = spec.split(","); x, y, w, h = (int(v) for v in q[:4]); zoom = float(q[4]); out = q[5]
