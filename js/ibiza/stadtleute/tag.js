@@ -99,7 +99,7 @@ const landgang = masse('landgang', 'Landgänger', 300, { hut: 'kappe', hemd: '#F
 
 // ---------- Frühschicht: bevor die Busse kommen ----------
 const frueh = [
-  figur({ id: S('lieferant'), name: 'Lieferant', n: 6, verteilt: true, versatz: 12, tags: ['stadt-einheimisch'], look: { hemd: '#3F8EF5', kurz: false, hand: 'koffer', handFarbe: '#B98A55' }, sonst: 'Keine Zeit.',
+  figur({ id: S('lieferant'), name: 'Lieferant', liefert: true, n: 6, verteilt: true, versatz: 12, tags: ['stadt-einheimisch'], look: { hemd: '#3F8EF5', kurz: false, hand: 'koffer', handFarbe: '#B98A55' }, sonst: 'Keine Zeit.',
     wahl: [{ text: 'Eine Kiste mit anfassen', wenn: { einmal: S('kiste-heute') }, dauert: 6, sagt: 'Die geht ins Lokal an der Ecke. Zweiter Stock gibt es da nicht, keine Angst. Danke. Hier, vom Großmarkt.', wirkung: { einmal: S('kiste-heute'), sats: 60, erholung: -2, merke: { hilfe: '+1' }, sammle: sammle('frueh') } }],
     nah: [{ wenn: { merk: { hilfe: 1 } }, r: 3, sagt: ['Die Träger vom Hotel! Morgen wieder?', 'Na, auch schon wach?'], einmal: 'tag' }, { r: 2.5, sagt: ['Vorsicht, Kiste!', 'Platz da, das ist Eis.'], einmal: 'besuch' }],
     plan: [WEG('05:30'), { von: '06:40', runde: [...R.kai.slice(0, 4), O('lokal-01'), O('lokal-02'), ...R.ost.slice(2, 6), ...R.markt, O('lokal-07'), O('lokal-12')], takt: 9, tut: 'schleppt Kisten in die Lokale', sag: ['Um sieben gehört die Stadt uns. Um zehn den Bussen. Dazwischen muss alles drin sein.', 'Vierzig Kisten Zitronen. Im August pressen die hier eine ganze Plantage aus.', 'Die Gassen sind zu eng für den Wagen. Also bin ich der Wagen.'] }, WEG('09:40')] }),
@@ -107,7 +107,7 @@ const frueh = [
     nah: [{ r: 2.2, sagt: 'Brrrrmmm. Pfffft.', einmal: 'besuch', wirkung: { nass: 18, effekt: { art: 'spritzt', farbe: '#9fd0ea', n: 8, r: 2 }, sammle: sammle('frueh') } }],
     wahl: [{ text: 'Dem Fahrer winken', sagt: 'Er winkt zurück und stellt die Düsen an. Aus Höflichkeit.', wirkung: { nass: 10, laune: 2 } }],
     plan: [WEG('05:30'), { von: '06:30', runde: ['kai-west', 'obelisk', 'hippiemarkt', 'placa-constitucio', 'vara-de-rey', 'placa-parc', 'kai-ost', 'placa-riba'].map(O), takt: 11, tut: 'fährt die Nacht von der Straße', sag: ['Jeden Morgen dieselbe Runde. Nachts war hier ein Fest, um acht war hier nie was.', 'Wer davorsteht, wird mitgewaschen.'] }, WEG('08:50')] }),
-  figur({ id: S('baeckerjunge'), name: 'Bäckerjunge', zeigName: true, tags: ['stadt-einheimisch'], look: { hemd: '#FFFFFF', hand: 'broetchen' }, sonst: 'Noch warm!',
+  figur({ id: S('baeckerjunge'), name: 'Bäckerjunge', liefert: true, zeigName: true, tags: ['stadt-einheimisch'], look: { hemd: '#FFFFFF', hand: 'broetchen' }, sonst: 'Noch warm!',
     wahl: [{ text: 'Zwei warme Brötchen (120 Sats)', kostet: { sats: 120 }, pleite: 'Ohne Sats kein Brot. Im Hotel ist das anders, ich weiß.', sagt: 'Noch warm. Im Hotel kriegen Sie die auch. Um zehn. Kalt.', wirkung: { gib: { 'liegen-broetchen': 2 }, merke: { kunde: '+1' } } },
       { text: 'Hildegard prüft die Kruste', wenn: { team: 'hildegard', einmal: S('kruste') }, sagt: 'Sie klopft auf jedes einzelne. „Das hier.“ Er gibt es ihr umsonst, damit sie aufhört.', wirkung: { einmal: S('kruste'), gib: { 'liegen-broetchen': 1 }, laune: 3 } }],
     nah: [{ wenn: { merk: { kunde: 2 } }, r: 3, sagt: 'Zwei wie immer?', einmal: 'tag' }],

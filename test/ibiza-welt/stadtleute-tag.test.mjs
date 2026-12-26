@@ -5,7 +5,7 @@ import { REG, ORTE } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import * as K from '../../js/ibiza/kern.js';
 import { AUF, offenIn } from '../../js/ibiza/stadtleute/hilfe.js';
-import { stadt, zaehle, steht, fig, punkt, laufe, hatte, S, O, SCHIFFSTAG } from './stadtleute-hilfe.mjs';
+import { stadt, zaehle, steht, fig, punkt, laufe, hatte, geh, S, O, SCHIFFSTAG } from './stadtleute-hilfe.mjs';
 import { ohneZufall } from './hilfe.mjs';
 
 ohneZufall();
@@ -72,6 +72,8 @@ test('Streife: zwei zu Fuß, einer am Hafen, mit den Merkmalen security und poli
   assert.ok([0, 1, 2, 3].every(i => steht(T, S(`haendler#${i}`)).ort === O('sa-penya')), 'alle Händler in der Gasse'); assert.equal(steht(T, S('streife#0')).ort, O('kai-west'));
   assert.equal(steht(T, S('huetchen')).ort, O('sa-penya'), 'der mit den Bechern auch'); assert.equal(steht(T, S('umfrage')).ort, O('sa-penya'));
   assert.match(steht(T, S('streife-hafen')).ort, /kai|obelisk|faehr|fischer/, 'der am Hafen bleibt am Hafen');
+  // Wer sich versteckt, wirbt nicht: kein Ruf nach Kugel, Brille oder Unterschrift, solange die Streife am Kai steht
+  for (const id of ['huetchen', 'haendler#0', 'umfrage']) { const p = steht(T, S(id)), laut = new Set(); geh(T, p.x + 1, p.y); for (let i = 0; i < 24; i++) { laufe(T, 0.25); for (const x of T.welt.blasen || []) laut.add(x.text); } assert.ok(T.L().ereignisse.includes(S('kontrolle')), T.L().zeit); assert.doesNotMatch([...laut].join(' '), /Kugel|Dreihundert|hinschauen|Brille\?|Alles echt|Unterschrift/, `${id} wirbt während der Kontrolle`); T.welt.zu(); }
   T.welt.stelle({ zeit: '12:40' }); T.welt.takt(16); assert.ok([0, 1, 2, 3].every(i => /verkauft/.test(steht(T, S(`haendler#${i}`)).tut)), 'danach liegen die Decken wieder');
 });
 
@@ -85,9 +87,11 @@ test('Keiner aus der Stadt steht länger vor einem Lokal oder einer Bar, die zu 
   const T = stadt({ zeit: '05:40' }), W = T.welt.figuren, zu = {};
   for (const tag of ['di', SCHIFFSTAG]) for (let m = 340; m < 1740; m += 20) {
     T.welt.stelle({ zeit: K.hhmm(m), tag: m < 1440 ? tag : K.WT[(K.WT.indexOf(tag) + 1) % 7] }); const L = T.L(), k = K.kontext(K.neuerStand(), L);
-    for (const q of W.figs) { if (q.def.paket !== 'stadtleute' || q.def.tags?.includes('tier')) continue; const p = F.stand(W, q, L); if (!p || p.geht || !/^(stadtbar|lokal)$/.test(ORTE[p.e?.ort]?.kind) || K.offen(p.e.ort, k)) continue; (zu[`${q.def.id} ${p.e.ort} ${tag}`] ||= new Set()).add(K.hhmm(m)); }
+    for (const q of W.figs) { if (q.def.paket !== 'stadtleute' || q.def.tags?.includes('tier') || /lieferant|baeckerjunge/.test(q.def.id)) continue; const p = F.stand(W, q, L); if (!p || p.geht || !/^(stadtbar|lokal)$/.test(ORTE[p.e?.ort]?.kind) || K.offen(p.e.ort, k)) continue; (zu[`${q.def.id} ${p.e.ort} ${tag}`] ||= new Set()).add(K.hhmm(m)); }
   }
   assert.deepEqual(Object.entries(zu).filter(([, s]) => s.size > 2).map(([key, s]) => `${key} ${[...s]}`), []);
+  T.welt.stelle({ zeit: '07:20', tag: 'di' }); const frueh = K.kontext(K.neuerStand(), T.L()); assert.ok(W.figs.some(q => { const o = /lieferant/.test(q.def.id) && F.stand(W, q, T.L())?.e?.ort; return o && ORTE[o].kind === 'lokal' && !K.offen(o, frueh); }), 'die Lieferanten bringen ihre Kisten, bevor die Lokale öffnen');
+  const rosen = zeit => { T.welt.stelle({ zeit, tag: 'di' }); const q = fig(T, S('rosenmann')); return new Set(q.plan.filter(E => !E.weg && E.von <= T.L().min && /lokal/.test(E.ort)).map(E => E.ort)).size; }; assert.ok(rosen('23:20') >= 4, `der Mann mit den Rosen geht abends durch die Lokale: ${rosen('23:20')}`);
   // abends stehen sie weiter vor den Bars, mittags in den Lokalen: Die Runden sind nicht einfach leer geworden
   const vor = (zeit, art) => { T.welt.stelle({ zeit, tag: 'di' }); let n = 0; for (const q of W.figs) if (q.def.paket === 'stadtleute') { const p = F.stand(W, q, T.L()); if (p && ORTE[p.e?.ort]?.kind === art) n++; } return n; };
   assert.ok(vor('22:30', 'stadtbar') >= 40, `abends vor den Bars: ${vor('22:30', 'stadtbar')}`); assert.ok(vor('11:30', 'lokal') >= 10, `vormittags in den Cafés: ${vor('11:30', 'lokal')}`); assert.equal(vor('11:30', 'stadtbar'), 0, 'vormittags vor keiner Bar');

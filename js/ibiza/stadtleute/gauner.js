@@ -43,7 +43,7 @@ const rosenmann = figur({ id: RO, name: 'Der Mann mit den Rosen', zeigName: true
   vor: [{ wenn: { merk: { recht: 1 } }, sagt: 'Er sieht Viktor. Er sieht die Rosen. Er macht einen Bogen von der Größe eines Hafenbeckens.', wahl: [{ text: 'Guten Abend.' }] }],
   wahl: [], nah: [{ wenn: { merk: { recht: 1 }, team: 'viktor' }, r: 4, flieht: 7, sagt: 'Der mit den Paragrafen!', einmal: 'besuch' }, { wenn: { hat: ROSE }, r: 3, sagt: 'Ah, schon versorgt. Eine zweite? Für die andere Hand?', einmal: 'tag' }],
   plan: [WEG('05:30'),
-    { von: '19:30', runde: ['kai-west', 'lokal-01', 'lokal-02', 'hippiemarkt', 'kai-ost', 'lokal-04', 'lokal-03', 'placa-parc', 'lokal-12', 'sa-penya'].map(O), takt: 14, tut: 'geht mit einem Strauß von Tisch zu Tisch', sag: ['Rose für die Dame? Rose für den Herrn? Rose für den Tisch?', 'Jede ein Einzelstück. Heute Morgen noch am Strauch. Also gestern.'] },
+    ...['19:30', '23:30'].map(von => ({ von, runde: ['kai-west', 'lokal-01', 'lokal-02', 'hippiemarkt', 'kai-ost', 'lokal-04', 'lokal-03', 'placa-parc', 'lokal-13', 'sa-penya'].map(O), takt: 14, tut: 'geht mit einem Strauß von Tisch zu Tisch', sag: ['Rose für die Dame? Rose für den Herrn? Rose für den Tisch?', 'Jede ein Einzelstück. Heute Morgen noch am Strauch. Also gestern.'] })), // ab halb zwölf nur noch, was dann offen hat
     WEG('01:30')] });
 rosenmann.rede = [...rosenmann.rede.slice(0, 1), ...roseRede];
 
@@ -70,7 +70,7 @@ export default {
   figuren: [diebe, rosenmann, umfrage],
   wachen: [
     { id: S('rose-anbieten'), figur: RO, nebenbei: true, wenn: [STADT, { zeit: ['19:30', '01:30'] }, { nicht: { merk: { [`${RO}.recht`]: 1 } } }, { nicht: { hat: ROSE } }], r: 5, frist: 1.5, pause: 240, ruft: 'Rose für die Dame? Für den Herrn?', folge: { rede: roseRede } },
-    { id: S('umfrage-anbieten'), figur: UM, nebenbei: true, wenn: [STADT, { nicht: { merk: { [`${UM}.bitcoin`]: 1 } } }], r: 5, frist: 1.5, pause: 300, ruft: 'Nur zwei Minuten! Eine Unterschrift!', folge: { rede: umfrageRede } }],
+    { id: S('umfrage-anbieten'), figur: UM, nebenbei: true, wenn: [STADT, { nicht: { ereignis: KONTROLLE } }, { nicht: { merk: { [`${UM}.bitcoin`]: 1 } } }], r: 5, frist: 1.5, pause: 300, ruft: 'Nur zwei Minuten! Eine Unterschrift!', folge: { rede: umfrageRede } }],
   dinge: { [ROSE]: { name: 'Rose', text: 'Vom Mann mit den Rosen. Lässt den Kopf hängen, aber sie ist eine Rose. Hildegard und Ramona freuen sich. Auf dem Zimmer hält sie bis morgen.', stapel: 5, tags: ['souvenir'], bild: B('d-rose'),
     benutzen: { wenn: { ort: '@zimmer' }, sperre: 'Die gehört in ein Zahnputzglas auf dem Zimmer. Oder jemandem in die Hand.', wirkung: { zustand: { [S('rosenduft')]: 600 }, laune: 4, tagebuch: 'Eine Rose aus der Stadt steht im Zahnputzglas. Das Zimmer riecht nicht mehr nach Zimmer.' }, sagt: 'Sie steht im Zahnputzglas. Das Zimmer riecht jetzt nach etwas.' } } },
   zustaende: { [S('rosenduft')]: { name: 'Rose auf dem Zimmer', art: 'gut', erklaert: 'Eine Rose aus der Stadt steht im Zahnputzglas. Die Laune hält sich, solange sie hält.', wirkt: { laune: 3 } } },

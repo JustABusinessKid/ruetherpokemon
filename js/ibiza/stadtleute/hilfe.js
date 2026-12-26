@@ -19,13 +19,15 @@ export const jetzt = k => k.l.tag * 1440 + Math.floor(k.l.min);
 // Kein Merkmal „gast“: Das würde sie zwischendurch durch das Resort bummeln lassen.
 // Eine Runde führt nur durch Lokale und Bars, die in ihrer ganzen Zeit offen haben (Öffnungszeiten der Pakete lokale und nachtleben). Die Zeit einer Runde reicht
 // bis zum nächsten Planeintrag, in einer Gruppe um die Streuung (versatz) länger. Was zu hat, fällt aus der Runde; vor einer verschlossenen Tür steht keiner herum.
+// Ausnahme `liefert: true` (Lieferanten, Bäckerjunge): Die bringen ihre Kisten gerade dann, wenn noch zu ist.
+// ponytail: ganz offen oder gar nicht. Wer ein Lokal nur einen Teil der Runde offen hat, teilt den Planeintrag an der Öffnungszeit (Muster: der Mann mit den Rosen).
 export const AUF = Object.fromEntries([...[...LOKALE, L07].map(l => [O(`lokal-${l.nn}`), l.offen]), ...BAR_LISTE.map(b => [b.ort, [b.auf]])]);
 export const offenIn = (ort, von, bis) => !AUF[ort] || AUF[ort].some(([a, z]) => minuten(a) <= von && bis <= minuten(z));
 function nurOffen(x) {
   const zeiten = [...new Set(x.plan.map(e => minuten(e.von)))].sort((a, b) => a - b), streu = x.n > 1 && !x.zusammen ? x.versatz ?? 10 : 0;
   return x.plan.map(e => { if (!e.runde) return e; const von = minuten(e.von), bis = (zeiten.find(z => z > von) ?? von) + streu, runde = e.runde.filter(o => offenIn(o, von, bis)); return runde.length ? { ...e, runde } : e; });
 }
-export const figur = x => bauFigur({ nachts: true, sonst: '…', ...x, ...(x.plan && { plan: nurOffen(x) }) });
+export const figur = ({ liefert, ...x }) => bauFigur({ nachts: true, sonst: '…', ...x, ...(x.plan && !liefert && { plan: nurOffen(x) }) });
 
 // ---------- Spielstand ----------
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
