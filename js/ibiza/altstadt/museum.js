@@ -15,10 +15,11 @@ const TAFELN = [
   ['Die Burg', 'Oben auf dem Hügel: erst Araber, dann Könige, dann Kaserne. Seit 2009 Baustelle. Geplant ist ein Hotel. Die Tafel selbst ist von 2011 und nennt als Eröffnung 2012.', 'burg', 'Die Burg von Dalt Vila ist seit 2009 Baustelle. Es soll ein Hotel werden.'],
 ];
 
-// Hinter dem Bauzaun: der Weg an der Südmauer entlang (Ronda de l’Almudaina), von der Plaça de l’Almudaina aus gesehen rechts oben
-export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 237.5 && p[0] <= 292 && p[1] <= 61; };
-const LOCH = bei('stadt', 235, 56), SCHILD = bei('stadt', 233, 60), LUKE = bei('stadt', 331, 54);
-const ZAUN = [52, 53, 54, 55, 56, 57, 58, 59].map(y => ({ id: A(`zaun-${y}`), karte: 'stadt', at: [237, y], passiv: true, bild: B('bauzaun') }));
+// Hinter dem Bauzaun: der Weg an der Südmauer entlang (Ronda de l’Almudaina) ab Feld 250. Der Wachmann sitzt davor an der Aussicht (Wachen sehen höchstens
+// neun Felder weit), Schild und Loch liegen in seiner Nähe. Der Zaun selbst ist Kulisse; aufgehalten wird man von der Regel an stadt.burg (dicht).
+export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] <= 292 && p[1] <= 60; };
+const LOCH = bei('stadt', 248, 50), SCHILD = bei('stadt', 247, 53), LUKE = bei('stadt', 331, 54), GIPFEL = bei('stadt', 263, 47), DRUEBEN = [253, 50];
+const ZAUN = [48, 49, 50, 51, 52, 53].map(y => ({ id: A(`zaun-${y}`), karte: 'stadt', at: [250, y], passiv: true, bild: B('bauzaun') }));
 
 export default {
   orte: {
@@ -70,7 +71,7 @@ export default {
           { text: 'Hildegard: Rentnerkarte', wenn: { team: 'hildegard' }, chance: { basis: 0.5, kunst: 'mitleid' }, gut: { sagt: 'Hildegard sagt nur: „Für mich und die Kinder.“ Die Kinder sind über vierzig. Hundertfünfzig.', wirkung: { sats: -150, einmal: A('eintritt') } }, schlecht: { sagt: '„Rentner ab siebzig, mit Ausweis.“ Hildegard ist beleidigt, in beide Richtungen.', wirkung: { laune: -1 } } },
           { text: 'Christian: Was kostet die Jahreskarte?', wenn: { team: 'christian' }, sagt: '„Zweitausend.“ Christian rechnet: ab dem siebten Besuch im Plus. „Ich komme nie wieder. Aber rechnerisch wäre es richtig.“' }, WEITER] }] },
     { id: WACHMANN, name: 'Wachmann mit Klappstuhl', look: { hemd: '#E0B13C', hose: '#28282F', kurz: false, hut: 'kappe', hand: 'zeitung' }, zeigName: true, tags: ['personal', 'security', A('aufsicht')],
-      tag: [{ von: '05:30', weg: true }, { von: '07:30', ort: BURG, platz: 'treff', haltung: 'sitzt', tut: 'bewacht den Bauzaun' }, { von: '14:00', ort: BURG, platz: 'treff', haltung: 'sitzt', tut: 'schläft im Klappstuhl' }, { von: '16:30', ort: BURG, platz: 'treff', haltung: 'sitzt', tut: 'bewacht den Bauzaun' }, { von: '21:00', weg: true }],
+      tag: [{ von: '05:30', weg: true }, { von: '07:30', ort: BURG, platz: 'aussicht', haltung: 'sitzt', tut: 'bewacht den Bauzaun' }, { von: '14:00', ort: BURG, platz: 'aussicht', haltung: 'sitzt', tut: 'schläft im Klappstuhl' }, { von: '16:30', ort: BURG, platz: 'aussicht', haltung: 'sitzt', tut: 'bewacht den Bauzaun' }, { von: '21:00', weg: true }],
       nah: [{ wenn: { traegt: RUESTUNG }, r: 5, sagt: 'Mittelalterfest? Hat mir wieder keiner gesagt.', einmal: 'tag' }, { wenn: { tut: 'bewacht den Bauzaun' }, r: 4, sagt: ['Baustelle. Geht nicht.', 'Hier ist zu. Seit 2009.'], einmal: 'besuch' }],
       rede: [
         { wenn: { tut: 'schläft im Klappstuhl' }, sagt: 'Er schläft, die Zeitung über dem Gesicht. Die Trillerpfeife hängt ihm aus dem Mund und pfeift bei jedem Atemzug ein bisschen.', wahl: [{ text: 'Schlafen lassen' }] },
@@ -95,7 +96,7 @@ export default {
       folge: { rede: [{ sagt: 'Die Frau von der Kasse steht vor der Tür. Für jemanden hinter Glas ist sie sehr schnell. „Die ist aus Saal eins.“', wahl: [
         { text: 'Das ist für das Mittelalterfest', chance: { basis: 0.3, kunst: 'bluff' }, gut: { sagt: '„Welches Mittelalterfest?“ Ihr sagt: das nächste. Sie denkt nach. Das reicht, um zu gehen.', wirkung: { versetze: { ort: JAUME, platz: 'treff' } } }, schlecht: { sagt: 'Sie pfeift auf zwei Fingern. Aus dem Saal kommt ein Geräusch wie ein Wärter, der rennt.', wirkung: { jagd: { von: 'security', n: 1, ruft: 'Die ist aus dem 16. Jahrhundert!', sek: 9, grund: 'Rüstung aus dem Museum', gefasst: { nimm: { [RUESTUNG]: 1 }, flagWeg: A('ruestung-fehlt') } } } } },
         { text: 'Ausziehen und zurückgeben', sagt: 'Es dauert vier Minuten und klingt wie ein Unfall in einer Besteckschublade.', dauert: 4, wirkung: { nimm: { [RUESTUNG]: 1 }, flagWeg: A('ruestung-fehlt'), fahndung: -8 } }] }] } },
-    { id: A('zaun'), figur: WACHMANN, orte: [BURG], wenn: k => hinterZaun(k) && !heute(k, A('zaun-frei')) && !k.s.flags[A('zaun-immer')] && !gilt({ zeit: ['14:00', '16:30'] }, k), ausser: { zustand: A('in-der-gruppe') }, r: 12, frist: 2, pause: 30, ruft: 'He! Baustelle!',
+    { id: A('zaun'), figur: WACHMANN, orte: [BURG], wenn: k => hinterZaun(k) && !heute(k, A('zaun-frei')) && !k.s.flags[A('zaun-immer')] && !gilt({ zeit: ['14:00', '16:30'] }, k), ausser: { zustand: A('in-der-gruppe') }, r: 10, frist: 2, pause: 30, ruft: 'He! Baustelle!',
       folge: { wirkung: { tat: { was: 'Auf der Baustelle der Burg erwischt', schwere: 6, zeuge: true }, ende: A('durch-zaun') }, rede: [{ sagt: 'Er steht nicht auf. Er pfeift nur, einmal, und zeigt: auf das Schild, auf euch, auf den Zaun. In dieser Reihenfolge.', wahl: [
         { text: 'Wir sind von der Bauleitung', chance: { basis: 0.25, kunst: 'bluff', hat: { [A('helm')]: 0.25 } }, gut: { sagt: '„Ohne Helm?“ Ihr zeigt auf den Kopf, auf dem keiner ist. „Na gut. Aber nächstes Mal.“', wirkung: { einmal: A('zaun-frei') } }, schlecht: { sagt: '„Die Bauleitung war seit 2014 nicht mehr hier.“ Er pfeift noch einmal, länger.', wirkung: { versetze: { ort: BURG, platz: 'treff' }, laune: -2 } } },
         { text: 'Ein Dosenbier anbieten', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Er nimmt es, ohne hinzusehen. „Ich habe niemanden gesehen. Ich sehe schlecht. Seit eben.“', wirkung: { einmal: A('zaun-frei'), merke: { bier: '+1' } } },
@@ -131,10 +132,10 @@ export default {
       { text: 'Durchzwängen', wirkung: k => {
         const schlaeft = gilt({ zeit: ['14:00', '16:30'] }, k) || !gilt({ zeit: ['07:30', '21:00'] }, k), frei = heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')] || aktiv(k, A('in-der-gruppe'));
         if (k.team.includes('viktor') && !frei && k.rng() < 0.5) return wirke({ tat: { was: 'Im Bauzaun der Burg stecken geblieben', schwere: 5, zeuge: !schlaeft }, erholung: -4, laune: 3, ton: 'glas', sagt: `Viktor passt nicht durch. Er passt zur Hälfte durch. Der Zaun scheppert über die ganze Länge.${schlaeft ? ' Der Wachmann schmatzt im Schlaf und dreht sich um.' : ' Der Wachmann lässt die Zeitung sinken.'}` }, k);
-        const g = dumm(k, 'zaun', 'Durch den Bauzaun auf die Baustelle der Burg', 8, { zeuge: frei || schlaeft ? false : null, r: 12 });
-        wirke({ zustand: { [A('durch-zaun')]: 60 }, versetze: { karte: 'stadt', at: [240, 55], fest: true }, dauert: 2, laune: 5, sagt: g ? 'Durch. Hinter euch pfeift es. Einmal, lang.' : schlaeft ? 'Durch. Der Wachmann schläft unter seiner Zeitung. Vor euch der Weg an der Mauer, leer bis ganz oben.' : 'Durch. Der Wachmann liest. Er liest langsam.' }, k);
+        const g = dumm(k, 'zaun', 'Durch den Bauzaun auf die Baustelle der Burg', 8, { zeuge: frei || schlaeft ? false : null, r: 10 });
+        wirke({ zustand: { [A('durch-zaun')]: 60 }, versetze: { karte: 'stadt', at: DRUEBEN, fest: true }, dauert: 2, laune: 5, sagt: g ? 'Durch. Hinter euch pfeift es. Einmal, lang.' : schlaeft ? 'Durch. Der Wachmann schläft unter seiner Zeitung. Vor euch der Weg an der Mauer, leer bis ganz oben.' : 'Durch. Der Wachmann liest. Er liest langsam.' }, k);
       } }, WEITER] }]),
-    punkt('gipfel', an(BURG, 'aussicht'), 'Der höchste Punkt', 'stern', [{ sagt: k => `Höher geht es nicht: einundachtzig Meter über dem Hafen, auf einem Gerüstbrett an der Burgmauer. Alles andere ist unten.${mein(k).fahne != null ? ' Am Gerüst hängt euer Handtuch und knattert.' : ''}`, wahl: [
+    punkt('gipfel', GIPFEL, 'Der höchste Punkt', 'stern', [{ sagt: k => `Höher geht es nicht: einundachtzig Meter über dem Hafen, auf einem Gerüstbrett an der Burgmauer. Alles andere ist unten.${mein(k).fahne != null ? ' Am Gerüst hängt euer Handtuch und knattert.' : ''}`, wahl: [
       { text: 'Hinunterschauen', tun: { aktivitaet: A('aussicht') } },
       { text: 'Ein Handtuch hissen', wenn: [{ hat: 'handtuch' }, k => mein(k).fahne == null], kostet: { handtuch: 1 }, sagt: 'An die höchste Gerüststange, mit einem Schnürsenkel. Von jedem Bollwerk aus sieht man jetzt: Hier waren Rüthers.', wirkung: k => { mein(k).fahne = k.l.tag; wirke({ laune: 10, tat: { was: 'Auf der Burg von Dalt Vila ein Hotelhandtuch gehisst', schwere: 5, r: 6 }, tagebuch: 'Auf der Burg ein Handtuch gehisst. Man sieht es vom Hafen aus.' }, k); } },
       { text: 'Foto vom Gipfel', wenn: [{ traegt: KAMERA }, { nicht: { gesammelt: { [FOTOS]: A('m-gipfel') } } }], sagt: 'Klick. Ganz Ibiza, und vorn ein Bauzaun.', wirkung: { sammle: { [FOTOS]: A('m-gipfel') }, effekt: { art: 'blitzt' }, ton: 'click' } }, WEITER] }]),

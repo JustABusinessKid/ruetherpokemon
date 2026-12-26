@@ -6,6 +6,9 @@ import { A, B, ST, KAT, KA, FOTOS, DURST, KAMERA, WEITER, BOLLWERKE, an, am, pun
 
 const SONNE = A('sonnenuntergang'), KLATSCH = A('klatschen'), PLATZ = A('mauerplatz'), PERE = ST('bastion-sant-pere'), KUGEL = A('kugel');
 const TROCKEN = { nicht: { wetter: ['regen', 'flut'] } };
+// Die Mauerkrone nach Westen: ein Gang zwischen zwei Brüstungen, außen sitzt man mit den Füßen über der Kante. Feste Felder, damit die Leute auf der Mauer
+// sitzen und nicht irgendwo im Rechteck des Bollwerks stehen
+const KANTE = [[385, 129], [386, 130], [387, 131], [387, 132], [388, 133], [389, 134], [390, 135], [391, 136], [391, 138]], HINTEN = [[385, 132]];
 
 // ---------- Kanonen ----------
 const nr = k => { const m = /kanone-([lj])#(\d)/.exec(k.f?.id || ''); return m ? m[1] + m[2] : 'l0'; };
@@ -75,8 +78,8 @@ const fernrohr = (id, wo) => punkt(`fernrohr-${id}`, wo, 'Fernrohr', 'lupe', [{ 
 
 export default {
   ereignisse: [
-    { id: SONNE, name: 'Sonnenuntergang auf dem Bollwerk', text: 'In Dalt Vila geht gleich die Sonne unter. Auf dem Baluard de Sant Pere sind die Plätze auf der Mauer begehrt.', um: '19:35', dauer: 45, ort: PERE, wenn: TROCKEN,
-      darin: [{ id: KLATSCH, name: 'Einer klatscht', text: 'Die Sonne ist weg. Einer klatscht.', ab: 37, dauer: 4, wirkung: [{ wenn: { ort: PERE }, wirkung: { laune: 6, effekt: { art: 'jubelt', ort: PERE, r: 14 }, ton: 'win' } }] }] },
+    { id: SONNE, name: 'Sonnenuntergang auf dem Bollwerk', text: 'In Dalt Vila geht gleich die Sonne unter. Auf dem Baluard de Sant Pere sind die Plätze auf der Mauer begehrt.', um: '19:05', dauer: 75, ort: PERE, wenn: TROCKEN,
+      darin: [{ id: KLATSCH, name: 'Einer klatscht', text: 'Die Sonne ist weg. Einer klatscht.', ab: 67, dauer: 4, wirkung: [{ wenn: { ort: PERE }, wirkung: { laune: 6, effekt: { art: 'jubelt', ort: PERE, r: 14 }, ton: 'win' } }] }] },
     { id: A('gelaeut'), name: 'Die Glocke schlägt falsch', text: 'Über der Stadt schlägt die Glocke der Kathedrale. Die Uhrzeit dazu gibt es nicht.', chance: 0, still: true, dauer: 15, ort: ST('kathedralplatz') },
   ],
   aktivitaeten: {
@@ -84,6 +87,8 @@ export default {
     [A('sonne')]: { form: 'dauer', name: 'Sonnenuntergang', knopf: 'Zusehen', text: 'Die Sonne macht das jeden Abend. Heute vor euch.', haltung: 'sitzt', min: 28, sek: 8, wirkt: { laune: 36, erholung: 16 },
       ende: k => { const platz = k.s.einmal[PLATZ] === k.l.tag; wirke([{ wenn: { ereignis: SONNE }, wirkung: { einmal: A('sonne-gesehen'), laune: platz ? 12 : 4, tagebuch: platz ? 'Sonnenuntergang auf dem Baluard de Sant Pere, von der Mauer aus, erste Reihe. Einer hat geklatscht.' : 'Sonnenuntergang auf dem Baluard de Sant Pere, über vierzig Hinterköpfe hinweg.', sagt: platz ? 'Die Sonne rutscht hinter die Hügel. Ihr sitzt vorn, die Füße über der Kante. Hinter euch klatscht einer. Dann alle.' : 'Zwischen zwei Sonnenhüten seht ihr ein Stück Rot. Es reicht. Fast.' } }, { wenn: [{ ereignis: SONNE }, { traegt: KAMERA }], wirkung: { sammle: { [FOTOS]: A('m-sonne') }, effekt: { art: 'blitzt' } } }, { wenn: { nicht: { ereignis: SONNE } }, wirkung: { sagt: 'Die Mauer ist warm, der Blick weit. Die Sonne geht gegen halb acht.' } }], k); } },
   },
+  anhang: [{ figur: A('publikum'), tag: [{ ort: PERE, at: KANTE, wenn: { ereignis: SONNE }, als: { hand: 'kamera' }, tut: 'wartet auf die Sonne' }] },
+    { figur: A('klatscher'), tag: [{ ort: PERE, at: HINTEN, wenn: { ereignis: KLATSCH }, als: { bewegt: 'jubelt' }, tut: 'klatscht' }, { ort: PERE, at: [HINTEN[0]], wenn: { ereignis: SONNE }, tut: 'wartet auf den Einsatz' }] }],
   figuren: [
     { id: A('publikum'), name: 'Leute auf der Mauer', n: 9, versatz: 3, tags: ['tourist'],
       tag: [{ von: '05:30', weg: true }, { von: '19:05', ort: PERE, platz: 'aussicht', wenn: TROCKEN, als: { hand: 'kamera' }, tut: 'wartet auf die Sonne' }, { von: '19:05', weg: true }, { von: '20:25', weg: true }],
@@ -102,7 +107,7 @@ export default {
     { id: A('kanone-j'), ort: ST('bastion-sant-jaume'), platz: 'kanone', jede: true, name: 'Kanone', zeichen: 'hand', ohneMerk: true, rede: KANONE },
     ...BLICK.map(o => ({ id: A(`blick-${o}`), ort: ST(o), platz: 'aussicht', jede: true, name: 'Aussicht', zeichen: 'stern', tun: { aktivitaet: A('aussicht') } })),
     fernrohr('llucia', an(ST('bastion-santa-llucia'), 'aussicht', 1)), fernrohr('platz', an(ST('kathedralplatz'), 'aussicht', 0)), fernrohr('bernat', an(ST('bastion-sant-bernat'), 'aussicht', 0)),
-    punkt('mauerplatz', am(PERE, 'aussicht', 0), 'Platz auf der Mauer', 'stern', [
+    punkt('mauerplatz', am(PERE, 'aussicht', 1), 'Platz auf der Mauer', 'stern', [
       { wenn: [{ zeit: ['19:05', '20:25'] }, TROCKEN], sagt: k => (k.s.einmal[PLATZ] === k.l.tag ? 'Euer Platz auf der Mauer ist frei geblieben. Zwei Australier stehen davor und diskutieren, ob ein Handtuch hier gilt. Es gilt.' : 'Die Mauer ist voll, Schulter an Schulter, alle Rücken schon rot. Wer jetzt kommt, steht.'), wahl: [
         { text: 'Hinsetzen, auf euren Platz', wenn: { nicht: { einmal: PLATZ } }, tun: { aktivitaet: A('sonne') } },
         { text: 'Dazwischenquetschen', wenn: { einmal: PLATZ }, chance: { basis: 0.3, kunst: 'ausdauer' }, gut: { sagt: 'Es geht, wenn alle einatmen. Ihr sitzt.', wirkung: { einmal: PLATZ, laune: 3 } }, schlecht: { sagt: 'Ein Ellbogen, höflich, aber aus Stein.', wirkung: { laune: -2 } } },

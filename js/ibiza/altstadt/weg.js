@@ -2,6 +2,7 @@
 // Rathausplatz bis zur Kathedrale: an jedem Pflichtort etwas zu tun, zu erfahren oder falsch zu machen. Je höher, desto müder (Erholung, Durst), Viktor zählt
 // die Stufen. Zu jedem Ziel oben der amtliche und der dumme Weg (TABELLE): Dumme Wege sind Taten, manche mit Zeugen.
 import { wirke, hat } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 import { A, B, ST, KAT, MUS, KA, MU, DV, WEGE, DURST, KAMERA, WEITER, BOLLWERKE, an, am, bei, punkt, stufe, wo, mein, dumm, laeuft, zeit, stellen } from './hilfe.js';
 
 const WASSER = A('wasser'), BEDECKT = A('bedeckt');
@@ -43,7 +44,7 @@ export function minute(k) {
       if (k.team.includes('viktor') && Math.floor(p.heute / 100) > Math.floor(alt / 100)) wirke({ sagt: `Viktor: „${zahl(Math.floor(p.heute / 100) * 100)}.“ Er sagt es zu niemandem. Er sagt es fürs Protokoll.` }, k);
     }
     p.hoch = h;
-    for (const [o, id, st] of OBEN) if (k.orte.has(o) && Math.abs(h - st) <= 1 && k.s.alben[DV]?.[A(`d-${id}`)] == null) wirke({ sammle: { [DV]: A(`d-${id}`) } }, k);
+    for (const [o, id, st] of OBEN) if (k.orte.has(o) && k.s.alben[DV]?.[A(`d-${id}`)] == null && st.some(q => Math.hypot(q[0] - pos[0], q[1] - pos[1]) <= 6)) wirke({ sammle: { [DV]: A(`d-${id}`) } }, k);
   }
   // Wer irgendwo etwas bestellt (Pakete lokale, nachtleben, gastro), hat getrunken
   const n = k.s.heute.n.bestellt || 0;
@@ -52,9 +53,10 @@ export function minute(k) {
 }
 
 // ---------- Sammlung „Dalt Vila“: hingehen genügt ----------
-// Tore, Burg und Turm zählen beim Betreten. Ein Bollwerk zählt erst oben auf der Plattform (sein Rechteck reicht bis an den Fuß der Mauer): Höhe wie am Treffpunkt
+// Tore, Burg und Turm zählen beim Betreten. Ein Bollwerk zählt erst oben auf der Plattform (sein Rechteck reicht bis an den Fuß der Mauer): höchstens sechs
+// Felder von einer seiner Stellen (Treffpunkt, Aussicht, Kanone, Fahne)
 const BESUCH = { [ST('portal-taules')]: 'tor-taules', [ST('portal-nou')]: 'tor-nou', [ST('burg')]: 'burg', [KA('turm')]: 'turm' };
-const OBEN = [...BOLLWERKE.map(b => [ST(`bastion-${b}`), b]), [ST('es-revelli'), 'es-revelli']].map(([o, id]) => [o, id, stufe(...stellen(o, 'treff')[0])]);
+const OBEN = [...BOLLWERKE.map(b => [ST(`bastion-${b}`), b]), [ST('es-revelli'), 'es-revelli']].map(([o, id]) => [o, id, Object.values(ORTE[o].spots).flat()]);
 export function ort(k, o) {
   if (BESUCH[o]) wirke({ sammle: { [DV]: A(`d-${BESUCH[o]}`) } }, k);
   if (o === ST('kathedralplatz') && k.s.einmal[A('oben')] !== k.l.tag) {
@@ -91,7 +93,7 @@ export default {
       ...[['santa-llucia', 'Baluard de Santa Llúcia', 'Vier Kanonen und der Hafen zu Füßen.'], ['sant-joan', 'Baluard de Sant Joan', 'Über dem Tor. Unten die Dächer von La Marina.'], ['sant-pere', 'Baluard de Sant Pere', 'Hier geht abends die Sonne unter. Vor Publikum.'], ['sant-jaume', 'Baluard de Sant Jaume', 'Fünf Kanonen und ein Museum im Bauch.'], ['sant-jordi', 'Baluard de Sant Jordi', 'Ganz hinten, ganz oben. Wind.'], ['sant-bernat', 'Baluard de Sant Bernat', 'Unter der Burg. Dahinter nur noch Meer.'], ['santa-tecla', 'Baluard de Santa Tecla', 'Mit Fahne. Die Fahne hat mehr Urlaub gesehen als ihr.'], ['es-revelli', 'Es Revellí', 'Das Vorwerk vor dem Rathaus. Zwei Bänke, kein Mensch.']].map(([id, name, text]) => ({ id: A(`d-${id}`), name, text, hinweis: 'Hingehen.' })),
       { id: A('d-tor-taules'), name: 'Portal de ses Taules', text: 'Zugbrücke, zwei Römer ohne Kopf, ein Wappen.', hinweis: 'Das Haupttor über der Rampe.' }, { id: A('d-tor-nou'), name: 'Portal Nou', text: 'Das neue Tor. Neu heißt hier: 1585.', hinweis: 'Im Westen, neben dem Baluard de Sant Pere.' },
       { id: A('d-turm'), name: 'Glockenturm', text: '96 Stufen über dem Rest. Die Glocke wiegt mehr als Viktor. Knapp.', hinweis: 'In der Kathedrale, mit Turmkarte. Oder anders.' }, { id: A('d-burg'), name: 'Burg', text: 'Baustelle seit Jahren. Das Schild kennt vier Fertigstellungstermine.', hinweis: 'Ganz oben, hinter der Kathedrale.' },
-      { id: A('d-fuehrung'), name: 'Führung zu Ende gehört', text: 'Alle fünf Stationen. Neus hat am Ende geklatscht. Für euch.', hinweis: 'Täglich um halb elf und halb sechs am Portal de ses Taules. Bis zur Burg dabeibleiben.' }],
+      { id: A('d-fuehrung'), name: 'Führung zu Ende gehört', text: 'Alle fünf Stationen. Neus hat am Ende geklatscht. Für euch.', hinweis: 'Täglich um halb elf und um fünf am Portal de ses Taules. Bis zur Burg dabeibleiben.' }],
       belohnung: [{ ab: 6, text: 'Sechs Orte: 800 Sats', wirkung: { sats: 800 } }, { alle: true, text: 'Ganz Dalt Vila: Ehrenbürger für einen Tag', wirkung: { sats: 3000, laune: 20, tagebuch: 'Ganz Dalt Vila gesehen. Der Mann mit dem Schlüsselbund hat genickt. Das ist hier die höchste Auszeichnung.' } }] },
   },
   aktivitaeten: {

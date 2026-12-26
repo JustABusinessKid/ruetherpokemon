@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
+import * as F from '../../js/ibiza/figuren.js';
 import { unten as UNTEN } from '../../js/ibiza/altstadt/bollwerk.js';
 import { A, ST, MUS, stadt, punkt, sprich, waehle, kann, texte, zu, geh, zum, laufe, fertig, bis, morgen, gesagt, hatte, tat, steht } from './altstadt-hilfe.mjs';
 
@@ -55,11 +56,13 @@ test('Fernrohr gegen Münze: 100 Sats, danach steht der Hafen im Plan; Micha ver
 });
 
 test('Sonnenuntergang: Ereignis mit Ort fürs Programm, alle kommen, einer klatscht; bei Regen fällt er aus', () => {
-  const E = K.REG.ereignisse.get(SONNE); assert.equal(E.ort, PERE); assert.equal(E.um, '19:35');
-  const T = stadt({ zeit: '19:20' }); assert.ok(!T.L().ereignisse.includes(SONNE)); assert.equal(steht(T, A('publikum')).ort, PERE); assert.equal(steht(T, A('klatscher')).tut, 'wartet auf den Einsatz');
-  bis(T, '19:40'); assert.ok(T.L().ereignisse.includes(SONNE)); bis(T, '20:13'); assert.ok(T.L().ereignisse.includes(A('klatschen'))); assert.equal(steht(T, A('klatscher')).tut, 'klatscht');
+  const E = K.REG.ereignisse.get(SONNE); assert.equal(E.ort, PERE); assert.equal(E.um, '19:05');
+  const T = stadt({ zeit: '18:50' }); assert.ok(!T.L().ereignisse.includes(SONNE)); assert.equal(steht(T, A('publikum')), null);
+  bis(T, '19:25'); assert.ok(T.L().ereignisse.includes(SONNE)); const p = steht(T, A('publikum')); assert.equal(p.ort, PERE); assert.ok(p.x >= 385 && p.x <= 392 && p.y >= 129 && p.y <= 139, `sie sitzen auf der Mauerkrone (${p.x}/${p.y})`); assert.equal(steht(T, A('klatscher')).tut, 'wartet auf den Einsatz');
+  assert.equal(new Set(T.welt.figuren.figs.filter(f => f.def.id === A('publikum')).map(f => { const q = F.stand(T.welt.figuren, f, T.L()); return `${Math.floor(q.x)},${Math.floor(q.y)}`; })).size, 9, 'neun Leute, neun Plätze');
+  bis(T, '20:13'); assert.ok(T.L().ereignisse.includes(A('klatschen'))); assert.equal(steht(T, A('klatscher')).tut, 'klatscht');
   sprich(T, A('klatscher')); waehle(T, /Mitklatschen/); assert.equal(T.S().merk[A('klatscher')].geklatscht, 1); bis(T, '20:40'); assert.equal(steht(T, A('publikum')), null);
-  const R = stadt({ zeit: '19:45', wetter: 'regen' }); assert.ok(!R.L().ereignisse.includes(SONNE)); assert.equal(steht(R, A('publikum')), null);
+  const R = stadt({ zeit: '19:45', wetter: 'regen' }); assert.equal(steht(R, A('klatscher')), null); assert.ok(!R.L().ereignisse.includes(SONNE)); assert.equal(steht(R, A('publikum')), null);
 });
 
 test('Die Plätze auf der Mauer sind begehrt: Wer nachmittags ein Handtuch hinlegt, sitzt abends vorn; wer spät kommt, quetscht oder steht', () => {
