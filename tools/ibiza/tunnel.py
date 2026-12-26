@@ -43,7 +43,7 @@ def _floor(rgb, m, kind, X, Y):
         rgb[m & (N.fbm(X, Y, 90, 602, 2) > 0.58)] = c0
         rgb[m & (h1 < 0.03)] = c2
         rgb[m & ((X % 96 == 0) | (Y % 96 == 0))] = c2                                             # Dehnfugen
-        rgb[m & (np.abs(N.fbm(X, Y, 60, 603, 2) - 0.5) < 0.005)] = dark(c2, 0.8)                  # Risse
+        rgb[m & (np.abs(N.fbm(X, Y, 60, 603, 2) - 0.5) < 0.003) & (N.fbm(X, Y, 200, 611, 2) > 0.52)] = dark(c2, 0.86)                  # Risse
         if kind == "betonalt": rgb[m & (N.fbm(X, Y, 40, 604, 2) > 0.66)] = (100, 116, 94)         # feuchte Flecken
     elif kind == "riffel":
         rgb[m & (((X + Y) % 8 < 2) ^ ((X - Y) % 8 < 2))] = c0
@@ -557,7 +557,7 @@ def baue():
     deko(schild(ROT, "u"), 37, 9) if R.kind[8][37] == "wall" else None
     stell(kiste("rad"), 37, 14, 1, 1); stell(G.roomitem("bin"), 39, 20); lampen(38, 11, 38, 24, 1, 6)
     # --- Kuechengang, Kuehlraeume, Muellpresse
-    deko(tuer((226, 230, 234), "aufzug"), 21, 16, 2); deko(schild(GELB, "u"), 19, 8)
+    deko(tuer((226, 230, 234), "aufzug"), 21, 16, 2); deko(schild(GELB, "u"), 19, 8); deko(schalter(), 20, 8)
     deko(tuer((214, 226, 232), "kuehl"), 9, 7); deko(G.shelf("goods", (176, 182, 190)), 11, 7, 4); deko(tuer((214, 226, 232), "kuehl"), 9, 15); deko(G.shelf("products", (176, 182, 190)), 11, 15, 4)
     stell(G.roomitem("crates"), 8, 10, 2, 1); stell(G.kitchen("steel"), 12, 9, 3, 1); stell(G.cart("bread"), 14, 11); stell(G.roomitem("crates"), 8, 18, 1, 1); stell(G.kitchen("fridge"), 13, 17, 2, 1); stell(G.roomitem("crates"), 11, 19, 2, 1)
     stell(G.roomitem("crates"), 20, 12); stell(G.cart("bread"), 18, 20); stell(fleck("pfuetze"), 19, 23, 1, 1, True); lampen(19, 9, 19, 24, 1, 5)
@@ -596,11 +596,11 @@ def baue():
     for y, f in ((36, ORANGE), (53, ROT)): stell(fleck("linie"), 37, y - 3, 1, 2, True)
     stell(G.roomitem("crates"), 36, 44); stell(kiste("rad"), 39, 58); stell(G.roomitem("bin"), 36, 62); stell(fleck("pfuetze"), 38, 48, 1, 1, True); lampen(37, 32, 37, 64, 1, 6); lampen(40, 67, 57, 67, 6, 1)
     deko(kasten("schrank"), 43, 33, 3); deko(G.shelf("goods", (40, 40, 46)), 47, 33, 3); deko(schalter(), 51, 33); deko(G.picture("clock"), 52, 33)
-    stell(podest(), 47, 36, 3, 2, True); stell(kiste("case"), 43, 39); stell(kiste("case"), 44, 40); stell(kiste("case"), 52, 35); stell(kiste("case"), 53, 39, 1, 1); stell(G.dj(), 51, 39, 2, 1) if False else None
+    stell(podest(), 47, 36, 3, 2, True); stell(kiste("case"), 43, 39); stell(kiste("case"), 45, 40); stell(kiste("case"), 52, 35); stell(kiste("case"), 53, 39, 1, 1); stell(G.dj(), 51, 39, 2, 1) if False else None
     stell(kiste("stuehle"), 53, 34); lampen(48, 39, 48, 39)
     R.spot("hebel", 46.5 * T, 35.5 * T)
     deko(tuer((150, 96, 60), "stahl"), 47, 51); deko(schalter(), 49, 51); deko(G.picture("screen"), 44, 51, 2)
-    for x, y in ((43, 52), (44, 52), (45, 52), (43, 56), (44, 56), (50, 55), (51, 55), (51, 56)): stell(kiste("stuehle"), x, y)
+    for x, y in ((43, 52), (44, 52), (45, 52), (43, 56), (44, 56), (51, 54), (51, 55), (51, 56)): stell(kiste("stuehle"), x, y)
     stell(G.stand("lectern"), 49, 56); lampen(47, 54, 47, 54)
     deko(schild(ORANGE, "r"), 39, 30) if False else None
     # --- Technik: Heizraum, Werkstatt, Spa-Treppe, Kabelgang
@@ -615,7 +615,7 @@ def baue():
     stell(fleck("netz"), 68, 31, 1, 1, True); stell(G.roomitem("crates"), 69, 48); lampen(68, 34, 68, 62, 1, 9)
     # --- Alte Schleife, Flut, Weinkeller
     stell(fleck("pfuetze"), 15, 74, 1, 1, True); stell(fleck("netz"), 14, 70, 1, 1, True); stell(fleck("pfuetze"), 40, 81, 2, 1, True); stell(fleck("netz"), 44, 70, 1, 1, True); stell(kiste("holz"), 46, 76); stell(G.roomitem("bin"), 16, 79)
-    deko(schild(BLAU, "r"), 18, 80); deko(schild(BLAU, "l"), 42, 80); deko(rohre(((70, 120, 180), (96, 100, 104)), 9999), 24, 78, 13)
+    deko(schild(BLAU, "r"), 18, 80); deko(schild(BLAU, "l"), 42, 80); deko(schalter(), 20, 80); deko(schalter(), 40, 80); deko(rohre(((70, 120, 180), (96, 100, 104)), 9999), 24, 78, 13)
     stell(pumpe((60, 150, 120)), 22, 82, 2, 1); R.spot("lenzpumpe", 23 * T, 81.5 * T); R.spot("pegel", 30.5 * T, 80.5 * T)
     deko(G.shelf("wine", (70, 46, 30)), 16, 89, 5); deko(G.shelf("wine", (70, 46, 30)), 23, 89, 5)
     stell(weinfass(), 16, 92, 2, 2); stell(weinfass(), 18, 92, 2, 2); stell(weinfass(), 25, 92, 2, 2); stell(F.table("round", (150, 104, 62), chairc=(110, 74, 44), guests=0, sets=False), 22, 92); stell(kiste("holz"), 27, 90); stell(fleck("netz"), 16, 90, 1, 1, True); stell(fleck("netz"), 24, 91, 1, 1, True)
@@ -626,7 +626,7 @@ def baue():
     deko(leiter(licht=True), 62, 88); deko(rohre(((60, 150, 110), (60, 150, 110)), 64), 60, 88, 2); deko(rohre(((60, 150, 110), (60, 150, 110)), 64), 63, 88, 2)
     stell(pumpe((60, 150, 110)), 60, 91, 2, 1); stell(fleck("pfuetze"), 63, 91, 2, 1, True); R.spot("schieber", 61 * T, 90.5 * T)
     deko(G.shelf("bottles", (120, 96, 70)), 51, 100, 3); deko(leiter(luke=True), 59, 100); deko(tuer((170, 130, 80), "stahl"), 60, 100)
-    stell(faesser(), 51, 104, 2, 2); stell(G.roomitem("crates"), 54, 105, 2, 1); stell(kiste("holz"), 61, 104); stell(kiste("holz"), 60, 105); stell(fleck("sand"), 57, 103, 2, 1, True); stell(fleck("sand"), 53, 101, 1, 1, True); stell(G.fridge("drinks"), 54, 100, 2, 1) if False else None
+    stell(faesser(), 51, 104, 2, 2); stell(G.roomitem("crates"), 54, 105, 2, 1); stell(kiste("holz"), 61, 104); stell(kiste("holz"), 58, 105); stell(fleck("sand"), 57, 103, 2, 1, True); stell(fleck("sand"), 53, 101, 1, 1, True); stell(G.fridge("drinks"), 54, 100, 2, 1) if False else None
     R.spot("schmuggel", 60.5 * T, 104.4 * T)
     # --- Alter Gang, Luftschutzraum, Fundkammer
     for x in (63, 74, 87, 99): stell(fleck("netz"), x, 66, 1, 1, True)
@@ -645,7 +645,7 @@ def baue():
     R.spot("golf", 117.5 * T, 80.5 * T); R.spot("tropf", 115.5 * T, 86.5 * T); R.spot("gitter", 123.5 * T, 101.5 * T); R.spot("aussicht", 128.5 * T, 104.5 * T)
     # --- Stellen: Ausgaenge, Schalter, Verstecke
     for aid, (zid, x, y) in AUSGAENGE.items(): R.spot("ausgang", x * T, y * T, aid)
-    for x, y in ((26.5, 26.5), (52.5, 26.5), (33.5, 17.5), (32.5, 59.5), (19.5, 43.5), (13.5, 58.5), (51.5, 33.5), (49.5, 51.5), (56.5, 10.5), (68.5, 10.5)): R.spot("schalter", x * T, y * T)
+    for x, y in ((26.5, 26.5), (52.5, 26.5), (33.5, 17.5), (32.5, 59.5), (19.5, 43.5), (13.5, 58.5), (51.5, 33.5), (49.5, 51.5), (56.5, 10.5), (68.5, 10.5), (20.5, 8.5), (20.5, 80.5), (40.5, 80.5)): R.spot("schalter", x * T, y * T)
     for x, y in ((31.5, 12.5), (35.5, 22.5), (12.5, 29.5), (27.5, 45.5), (53.5, 40.5), (74.5, 16.5), (16.5, 82.5), (84.5, 61.5), (97.5, 75.5), (61.5, 103.5), (116.5, 88.5)): R.spot("versteck", x * T, y * T)
     for x, y in ((14.5, 27.5), (29.5, 28.5), (41.5, 27.5), (58.5, 28.5), (36.5, 36.5), (37.5, 66.5), (61.5, 67.5), (18.5, 81.5)): R.spot("schild", x * T, y * T)
 
@@ -666,6 +666,13 @@ def baue():
     R.top(decke)
     for zid, name, art, rect, tags in ZONEN: R.zone(zid, name, art, rect, *tags)
     R.lampen = LAMPEN
+    start = next((x, y) for y in range(H) for x in range(W) if R.g[y][x] == "P"); da = {start}; q = [start]      # kein Moebel darf ein Feld abschneiden
+    while q:
+        x, y = q.pop()
+        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= a < W and 0 <= b < H and R.g[b][a] in ".P" and (a, b) not in da: da.add((a, b)); q.append((a, b))
+    ab = [(x, y) for y in range(H) for x in range(W) if R.g[y][x] in ".P" and (x, y) not in da]
+    assert not ab, f"abgeschnittene Felder: {ab}"
     return R
 
 
@@ -689,7 +696,7 @@ def male(R):
     for px, py in R.lampen:                                                                                   # Lichtkegel unter den Leuchten
         x0, y0, x1, y1 = max(0, px - 80), max(0, py - 70), min(W * T, px + 80), min(H * T, py + 90)
         yy, xx = np.mgrid[y0:y1, x0:x1]; k = np.clip(1 - np.hypot(xx - px, (yy - py - 10) * 1.2) / 80, 0, 1)
-        stufe = np.where(k > 0.6, 0.15, np.where(k > 0.3, 0.09, np.where(k > 0, 0.04, 0)))
+        stufe = np.where(k > 0.55, 0.10, np.where(k > 0.2, 0.05, 0))
         f = np.where(void[y0:y1, x0:x1], 0, stufe)[..., None]
         a[y0:y1, x0:x1, :3] = np.clip(a[y0:y1, x0:x1, :3] * (1 + f) + f * np.array([40, 30, 0]), 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA"), top

@@ -42,7 +42,7 @@ export const punkte = [
     { text: 'Lassen' }] }] },
   // Fassleitung: was hier gedreht wird, merkt die Poolbar
   { id: N('ventil'), ...U('ventil'), name: 'Verteiler der Fassleitung', zeichen: 'glas', ohneMerk: true, rede: [{ sagt: finster(k => `Kupferrohre, vier Hähne: Poolbar, Xtra Time, Strand, Reserve. ${heute(k, 'fass-zu') ? 'Der Hahn zur Poolbar ist zu.' : 'Es gluckert nach oben.'}`), wahl: [
-    { text: 'Hahn zur Poolbar zudrehen', wenn: k => sieht(k) && !heute(k, 'fass-zu'), wirkung: k => { wirke({ einmal: N('fass-zu'), ...E('t-fass'), tat: { was: 'Die Fassleitung zugedreht', schwere: 8, r: 5 }, ...(gibtEs('chaos-bier-leer') && { loese: { 'chaos-bier-leer': 60 } }), ruf: { englaender: -1 }, tagebuch: 'Der Poolbar das Bier abgedreht.', sagt: 'Oben zischt jetzt ein Zapfhahn Luft. Der Barmann wird nachsehen gehen, und seine Luke ist so lange frei.' }, k); } },
+    { text: 'Hahn zur Poolbar zudrehen', wenn: k => sieht(k) && !heute(k, 'fass-zu'), wirkung: k => { const c = k.s.pakete.chaos; if (c && typeof c.bier === 'number') c.bier = 0; /* Paket chaos: Das Fass an der Theke ist damit leer, seine Kette (Bier alle, Aufstand) läuft von selbst an */ wirke({ einmal: N('fass-zu'), ...E('t-fass'), tat: { was: 'Die Fassleitung zugedreht', schwere: 8, r: 5 }, loese: { [N('hahn-zu')]: 60 }, ruf: { englaender: -1 }, tagebuch: 'Der Poolbar das Bier abgedreht.', sagt: 'Oben zischt jetzt ein Zapfhahn Luft. Der Barmann wird nachsehen gehen, und seine Luke ist so lange frei.' }, k); } },
     { text: 'Einen Schlauch abziehen und trinken', wenn: k => sieht(k), wirkung: { pegel: 18, laune: 5, dauert: 4, tat: { was: 'Bier aus der Leitung gezapft', schwere: 5, r: 5 }, effekt: { art: 'spritzt', farbe: '#F2C94C', n: 8 }, sagt: 'Kellerkalt und ohne Schaum. Die Hälfte landet auf dem Hemd.' } },
     { text: 'Lassen' }] }] },
   { id: N('kiste-bier'), ...U('geraet', 'fass', 1), name: 'Paletten im Getränkelager', zeichen: 'dose', klein: true, wenn: { einmal: N('bier') }, tun: { wirkung: { einmal: N('bier'), gib: { dosenbier: 2 }, tat: { was: 'Dosenbier aus dem Getränkelager genommen', schwere: 8, r: 5 }, sagt: 'Zwei Dosen aus einer offenen Palette. Es sind noch elftausend da.' } } },
@@ -104,11 +104,12 @@ export const zustaende = {
 };
 
 export const aktivitaeten = {
-  [N('abkuehlen')]: { form: 'dauer', name: 'Im Kühlraum abkühlen', knopf: 'Hineinstellen', text: 'Vier Grad zwischen Joghurt und Melonen. Zehn Minuten reichen für einen Nachmittag in der Sonne.', ort: O('kuehlraum'), haltung: 'steht', min: 10, sek: 4, wirkt: { sonne: -25, erholung: 6 }, ende: { tagebuch: 'Im Kühlraum der Küche abgekühlt.', sagt: 'Die Brille beschlägt, als ihr herauskommt.' } },
-  [N('grotte-sitzen')]: { form: 'dauer', name: 'Am Ende des Tunnels sitzen', knopf: 'Hinsetzen', text: 'Der Fels öffnet sich, dahinter schwappt das Meer herein. Hier sucht keiner.', ort: O('grotte'), haltung: 'sitzt', min: 20, sek: 5, wirkt: { erholung: 18, laune: 6 }, ende: { ...E('r-grotte'), fahndung: -4 } },
+  [N('abkuehlen')]: { form: 'dauer', name: 'Im Kühlraum abkühlen', knopf: 'Hineinstellen', text: 'Vier Grad zwischen Joghurt und Melonen. Zehn Minuten reichen für einen Nachmittag in der Sonne.', ort: O('kuehlraum'), haltung: 'steht', min: 10, sek: 4, wirkt: { sonne: -150, erholung: 30 }, ende: { tagebuch: 'Im Kühlraum der Küche abgekühlt.', sagt: 'Die Brille beschlägt, als ihr herauskommt.' } },
+  [N('grotte-sitzen')]: { form: 'dauer', name: 'Am Ende des Tunnels sitzen', knopf: 'Hinsetzen', text: 'Der Fels öffnet sich, dahinter schwappt das Meer herein. Hier sucht keiner.', ort: O('grotte'), haltung: 'sitzt', min: 20, sek: 5, wirkt: { erholung: 54, laune: 18 }, ende: { ...E('r-grotte'), fahndung: -4 } },
 };
 
 export const ereignisse = [
+  { id: N('hahn-zu'), name: 'Poolbar ohne Bier', chance: 0, dauer: 60, ort: 'bossa', text: 'Durchsage: „An der Poolbar Bossa kommt gerade kein Bier aus dem Hahn. Wir sind dran. Bitte nicht klopfen.“' },
   { id: N('wellen'), name: 'Wellengang im Pool Palace', chance: 0, dauer: 20, ort: 'pool-palace', text: 'Durchsage: „Im Pool Palace ist heute Wellenbad. Das war nicht geplant. Viel Vergnügen.“' },
   { id: N('pumpe-aus'), name: 'Pool Palace: Umwälzung steht', chance: 0, dauer: 90, ort: 'pool-palace', leert: 'pool-palace', text: 'Durchsage: „Der Pool Palace ist kurz gesperrt. Das Wasser braucht eine Pause.“' },
   { id: N('kinderpool'), name: 'Kinderpool: braunes Wasser', chance: 0, dauer: 120, ort: 'kinderpool-palace', leert: 'kinderpool-palace', text: 'Durchsage: „Der Kinderpool ist kurz gesperrt. Das Wasser hat heute eine Farbe.“' },
