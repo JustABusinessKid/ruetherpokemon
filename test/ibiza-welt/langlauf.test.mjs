@@ -21,6 +21,12 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
   const M = T.welt.stand.missionen, geschafft = Object.keys(M).filter(id => M[id].done); assert.ok(Z.missionen >= 10 && geschafft.length >= 5, `${Z.missionen} Missionen gestartet, geschafft: ${geschafft}`);
   t.diagnostic(`Spielstand nach ${tage} Tagen ${Z.groesse.at(-1)} Zeichen; ${Z.reden} Gesprächsschritte, ${Z.posten} Bestellungen, ${Z.akt} Aktivitäten, ${Z.punkte} Stellen, ${Z.abgewiesen} von ${Z.tueren} Türen zu; ${Z.missionen} Missionen gestartet, ${geschafft.length} geschafft; Sats 20000 → ${T.e.sats}`);
 });
+// Der Bot wird abends aufs Zimmer versetzt und schlief sofort. Seit es in der Stadt Jagden gibt (fliegende Händler, Zeche), lief dabei manchmal noch eine: Schlafen ging nicht, der Tag endete nie
+test('Wer abends noch gejagt wird, schläft, sobald die Jagd vorbei ist', () => {
+  let lief = 0;
+  const { tage } = bot({ seed: 5, tage: 1, malen: false, abends: T => { T.welt.tun({ wirkung: { jagd: { grund: 'Probe' } } }); if (T.welt.jagd) lief++; } });
+  assert.equal(lief, 1, 'die Jagd läuft, als es ins Bett geht'); assert.equal(tage, 1);
+});
 test('Dabei hat jedes Ereignis stattgefunden (Augenblicke von zwei Minuten dürfen dem Bot entgehen)', () => {
   // Was nur an einem Wochentag bei schönem Wetter stattfindet, trifft der Bot in vier Wochen nicht immer: Höchstens zwei dürfen fehlen, und die werden einzeln angefahren
   // >>> ibiza:coup  Warum: tage: [] = findet nie von selbst statt, nur über die Wirkung loese (die Leute auf ihrem Posten). Darauf kann der Bot nicht warten
