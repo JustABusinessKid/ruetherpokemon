@@ -97,8 +97,8 @@ Marina“. Keine echten Geschäfte, keine Marken. Flaó und Kräuterlikör sind 
 - Auf dem Hippiemarkt sind 8 von 13 Standplätzen belegt, am Mercat Vell 3 von 8, in der Fischhalle 1 von 2.
 - Nicht am Handy geprüft. Die ganze Testsuite lief nicht (das macht der Hauptagent). Gelaufen und bestanden: die eigenen 22 Tests, `rahmen`, `zusatzkarten`, `kette`,
   `probe`, `kleider` und die Tests von `familie`, `markt`, `gaeste`, deren Figuren Zeilen von diesem Paket bekommen (110 von 111).
-- `langlauf.test.mjs`, „Urlaub 11“: Der Bot kommt auf 28 Aktivitäten, verlangt sind 30. Ohne dieses Paket (Zeile in `js/ibiza/index.js` auskommentiert, nachgemessen)
-  sind es 26: Der Test schlägt auf dem Stand von `st-plan` schon fehl, er hängt am Zufallsweg des Bots. „Urlaub 13“ und der Rest von `langlauf` bestehen.
+- Erledigt: `langlauf.test.mjs`, „Urlaub 11“, fiel mit 28 Aktivitäten (verlangt 30), ohne dieses Paket mit 26. Es hing an der Ortsauswahl des Bots, nicht am Paket (behoben in
+  `test/ibiza-welt/bot.mjs`, 9d223a3f). Auf dem zusammengeführten Stand besteht der Langlauf ganz (Korrekturrunde 26.12.2026): 33 und 32 Aktivitäten, einmal gezählt, 24 und 23 verschiedene.
 - Im Firefox angesehen (Rohkarte, Port 8122, keine Fehler in der Seite): Laden 3 mit Händlerin, Gespräch, Feilschen, Karte mit Bildern, „Man hört“, Auslage, Decke am
   Kai vor und während der Streife, Hippiemarkt bei Nacht, Souvenir Imperio mit Umkleide, Kasse und Hinterzimmer, Tasche mit getragenem Hut, Regal im Zimmer.
   Nicht im Browser gesehen: ein gelungener Kauf (der Teststand hatte zu wenig Sats), Jagd nach einem Diebstahl, Verschenken, Micha, die Engländer.

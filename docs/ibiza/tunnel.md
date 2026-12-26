@@ -105,10 +105,10 @@ Ausgänge und ihre Hindernisse, Nofre und die anderen Leute, die Belegungsliste 
 
 ## Geprüft
 
-- 36 eigene Tests, dazu `zusatzkarten`, `entdecken-ecken`, `langlauf` (41 und 354 Aktivitäten in 14 Tagen), `zusammen`, `kette`, `probe`, `figuren`, `verfolgung`, `nacht`, `ungefragt`, `dauer`, `test/ibiza.test.mjs`.
+- 36 eigene Tests, dazu `zusatzkarten`, `entdecken-ecken`, `langlauf` (41 und 354 Aktivitäten in 14 Tagen; die 354 waren ein Zählfehler des Bots, der Getragenes bei jedem Blick aufs Blatt mitzählte: behoben, auf dem zusammengeführten Stand 33 und 32), `zusammen`, `kette`, `probe`, `figuren`, `verfolgung`, `nacht`, `ungefragt`, `dauer`, `test/ibiza.test.mjs`.
   Die ganze Suite `test/ibiza-welt/*.test.mjs` lief einmal ganz im eigenen Baum (1146 Tests); was dabei am Paket lag, ist behoben, es bleiben die zwei Fehler unter „Offen“. Nach den letzten
   Änderungen (fünf Aktivitäten) liefen nur noch die genannten Dateien, nicht mehr alles.
-- Der Langlauf-Bot besucht alle Orte gleich oft. 40 neue Orte ohne Aktivität hätten seine Zahl der Aktivitäten unter die Schwelle gedrückt (27 statt 30); deshalb gibt es unten sieben Aktivitäten mit Dauer.
+- Der Langlauf-Bot besuchte alle Orte gleich oft (seit 9d223a3f: Resort wie zuvor, jede vierte Runde ein Abstecher auf eine Zusatzkarte). 40 neue Orte ohne Aktivität hätten seine Zahl der Aktivitäten unter die Schwelle gedrückt (27 statt 30); deshalb gibt es unten sieben Aktivitäten mit Dauer.
 - Im Firefox (Handybreite, `tools/serve.py 8134`) angesehen, keine Fehler in der Seite: Kellertür im Personalgang mit Sperrtext, hinunter, Kellertreppe, Hauptgang am Tag und nachts,
   Getränkelager ohne und mit Lampe, Verteiler der Fassleitung, Pumpenraum mit Fenster, Stufe 3 mit Durchsage, gefluteter Abschnitt mit Wasser und nach dem Leerpumpen ohne,
   alter Gang, Luftschutzraum, Grotte, Weinkeller, Werkstatt mit Nofre (er stellt die Gruppe, bringt sie in den Personalgang), Raucherecke mittags, Wäschegang mit Licht, Hubpodest
