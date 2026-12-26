@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „gegner“: Ihr zwei gegeneinander. Zwei Spieler ärgern sich zeitversetzt: einbrechen, unterschieben, melden, Hildegards Handtasche.
 // tafeln.js feste Listen · online.js Art ibiza-gegner (Merge) · hilfe.js Gegner, Ausgang, Ersatzfach · zimmer.js Einbruch · faelle.js was beim Opfer
 // ankommt · melden.js Rezeption und Kasten · tasche.js Handtasche · heft.js Stand, Frieden, nächster Schritt, Krämers. Übergabe: docs/ibiza/gegner.md
-import { wirke, hat } from '../kern.js';
+import { wirke, hat, fern } from '../kern.js';
 import { BEUTE } from './tafeln.js';
 import { KIND, ART } from './online.js';
 import { P, clean, feind, ausgang, fehlt, rechnung, sag } from './hilfe.js';
@@ -15,6 +15,13 @@ const NAME = ['', 'Fremde Fernbedienung', 'Fremdes Kopfkissen', 'Linke Badelatsc
 const SATZ = ['', 'Aus einem fremden Zimmer. Sie schaltet hier nichts um.', 'Weich. Noch warm.', 'Links, Größe 43. Rechts steht woanders und wartet.', 'Mit Kettchen. Irgendwo läuft gerade ein Waschbecken leer.', 'Sechs Stück, kräftig. Der Bestohlene ist es morgens nicht mehr.'];
 const umgestellt = (nr, x) => ({ art: 'schlecht', wenn: k => umgeraeumt(k) === nr, ...x });
 const heftGeben = (k, text) => { wirke({ gib: { 'gegner-heft': 1 } }, k); sag(k, text); };
+// Das Heft liegt unter der Zimmertür. In der Stadt gibt es die nicht: Dort wartet es, bis die Gruppe wieder auf der Anlage ist (die nächste Minute holt es nach)
+function heftDa(k) {
+  const p = P(k);
+  if (hat(k.s, 'gegner-heft') || fern(k.karte)) return;
+  if (p.los) heftGeben(k, 'Unter der Tür lag ein Heft: „Fehde, laufendes Jahr“. Es steckt jetzt in deiner Tasche.'); // auch wenn der andere angefangen hat
+  else if (p.seit && k.l.tag > p.seit) heftGeben(k, 'Unter der Tür lag ein Heft: „Fehde, laufendes Jahr“. Aufschlagen: in der Tasche.');
+}
 
 export default {
   id: 'gegner', clean, gehoert,
@@ -55,12 +62,11 @@ export default {
     minute(k) {
       ausgang(k); anwesend(k); post(k); if (daheim(k)) heim(k);
       zimmerMinute(k); faelleMinute(k); taschenMinute(k); kraemerZug(k);
-      if (P(k).los && !hat(k.s, 'gegner-heft')) heftGeben(k, 'Unter der Tür lag ein Heft: „Fehde, laufendes Jahr“. Es steckt jetzt in deiner Tasche.'); // auch wenn der andere angefangen hat
+      heftDa(k);
     },
     ort(k, ort) { if (ort === k.s.flags.zimmer) heim(k); },
     tag(k) {
-      const p = P(k); p.seit ||= k.l.tag;
-      if (!p.los && k.l.tag > p.seit && !hat(k.s, 'gegner-heft')) heftGeben(k, 'Unter der Tür lag ein Heft: „Fehde, laufendes Jahr“. Aufschlagen: in der Tasche.');
+      P(k).seit ||= k.l.tag; heftDa(k);
       taschenTag(k); faelleTag(k); fremderFall(k);
     },
   },
