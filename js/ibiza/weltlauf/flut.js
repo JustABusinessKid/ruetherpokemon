@@ -2,7 +2,7 @@
 // was es mit der Anlage macht. Bei Regen und Flut flüchten die Leute nach innen, das Programm zieht um, in der Halle wird Karten gespielt, eine
 // Kette reicht Sandsäcke. Nach der Flut (wetter: 'nachflut', 25 echte Minuten) treiben Liegen im Pool, die Lobby ist nass und rutschig, zwei
 // Wege sind gesperrt, Treibgut liegt herum, und wer mit aufräumt, hat am nächsten Morgen ein goldenes Bändchen. Geliehen.
-import { REG } from '../kern.js';
+import { REG, fern } from '../kern.js';
 import { BILD, TON, INNEN, auftritt, gross, klangAn, zugangAn, vereine } from './hilfe.js';
 
 const NASS = ['regen', 'flut'], REGEN = { wetter: NASS }, FLUT = { wetter: 'flut' }, NACH = { wetter: 'nachflut' }, WASSER = { wetter: ['flut', 'nachflut'] };
@@ -32,6 +32,8 @@ const flutgut = {
 };
 export const FUNDE = [...GUT.map(g => ({ id: `weltlauf-fund-${g.id}`, name: g.name, text: g.text, hinweis: 'Liegt nur nach einer Flut herum.', bild: BILD(g.id) })), { id: 'weltlauf-fund-muschel', name: 'Muschel, weit vom Meer', text: 'Vom Wind freigelegt.', hinweis: 'Nach einem Sandsturm.', bild: BILD('muschel') }];
 
+// Was die Anlage zum Wetter sagt und tut (Durchsage, Tagebuch, Ton, Handtücher), gilt nur auf der Anlage: In Ibiza-Stadt steht kein Wasser in der Lobby
+const AUF_DER_ANLAGE = k => !fern(k.karte), anlage = ({ text, tagebuch, wirkung, ...x }) => ({ ...x, text: k => (fern(k.karte) ? '' : text), wirkung: [...(tagebuch ? [{ tagebuch }] : []), ...[wirkung || []].flat()].map(w => ({ wenn: [AUF_DER_ANLAGE, ...(w.wirkung && w.wenn ? [w.wenn] : [])], wirkung: w.wirkung || w })) });
 const flut = {
   // Ansagen beim Wechsel des Wetters (Haken minute in index.js); was einmal am Tag gilt, steht unter einmal
   wetterlage: [
@@ -40,7 +42,7 @@ const flut = {
     { neu: 'flut', text: 'Durchsage: „Das Wasser steht jetzt in der Lobby. Bitte nicht schwimmen. Bitte.“', tagebuch: 'Land unter. Das Wasser stand bis in die Lobby.', wirkung: [{ wirkung: { ton: 'warn', 'weltlauf-stimmung': 3 } }, { wenn: { ort: 'spielplatz' }, wirkung: { versetze: { ort: 'kinder-terrasse', platz: 'treff', aus: 'spielplatz' }, sagt: 'Der Spielplatz läuft voll. Jemand winkt euch raus.' } }, { wenn: { ort: 'kinderpool-palace' }, wirkung: { versetze: { karte: 'out', at: [82, 137], aus: 'kinderpool-palace' }, sagt: 'Der Kinderpool läuft über. Jemand winkt euch raus.' } }] },
     { neu: 'nachflut', text: 'Das Wasser ist weg. Der Rest nicht. Durchsage: „Freiwillige bitte zu Eusebio. Eusebio ist der mit dem Besen.“', tagebuch: 'Nach der Flut. Im Pool treiben Liegen, in der Lobby quietschen Schuhe.', wirkung: [{ wirkung: { ton: TON.durchsage } }, { wenn: { ort: 'spielplatz' }, wirkung: { versetze: { ort: 'kinder-terrasse', platz: 'treff', aus: 'spielplatz' } } }, { wenn: { ort: 'kinderpool-palace' }, wirkung: { versetze: { karte: 'out', at: [82, 137], aus: 'kinderpool-palace' } } }] },
     { neu: 'klar', text: ['Die Sonne ist wieder da. Die Engländer auch.', 'Es dampft. Die Liegen werden trockengewischt. Von Hildegard.'], wirkung: { 'weltlauf-stimmung': 4, laune: 3 } },
-  ],
+  ].map(anlage),
 
   zustaende: {
     'weltlauf-rutschig': { name: 'Rutschiger Boden', art: 'schlecht', wenn: { raum: ['lobby-palace', 'savina'], ...WASSER, nicht: { traegt: { tag: 'weltlauf-gummi' } } }, tempo: 0.72, tipp: 0.35, sprueche: { alle: ['Die Lobby quietscht.', 'Kleine Schritte. Ganz kleine.'], viktor: ['Das Wasser verfolgt mich. Jetzt auch drinnen.'], hildegard: ['Schuhe ausziehen! Nein, anlassen! Ach, was weiß ich.'], christian: ['Lobby mit Seeblick. Das kostet sonst extra.'] } },
