@@ -46,3 +46,10 @@ test('Netze flicken (vormittags, einmal am Tag), Seemannsgarn, dann im Boot schl
   assert.equal(hat(T.S(), FANG), 2); assert.ok(hatte(T, 'ausfahrt')); assert.ok(!T.S().flags[H('an-bord')]); assert.match(gesagt(T), /Viktor hing die ganze Fahrt über der Bordwand/); assert.ok(T.L().min >= 380 && T.L().min < 420, `zurück gegen halb sieben: ${T.L().zeit}`);
   const t0 = T.L().tag; morgen(T, '08:00'); assert.equal(T.L().tag, t0 + 1); assert.equal(hat(T.S(), ALT), 2, 'auch dieser Fang hält nur einen Tag');
 });
+
+test('Der Fang vom Fischerkai ist der Fisch, den Pep im Sa Barca Vella kocht (Merkmal hafen-fang des Pakets lokale); Fisch von gestern nimmt er nicht', () => {
+  const T = hafen({ zeit: '07:30', tag: 'do', team: ['christian'] }); sprich(T, TOMEU); waehle(T, /Dorade kaufen/); zu(T); assert.equal(hat(T.S(), FANG), 1);
+  stelleZeit(T, '13:00'); sprich(T, 'lokale-wirt-14'); assert.ok(kann(T, /Ich habe Fisch dabei/), `Pep nimmt den Fang: ${texte(T)}`); assert.match(waehle(T, /Ich habe Fisch dabei/).text, /Fang des Tages\. Von heute\. Gut\./); laufe(T, 5); zu(T);
+  assert.equal(hat(T.S(), FANG), 0, 'der Fisch liegt auf dem Teller');
+  const G = hafen({ zeit: '13:00', tag: 'fr', team: ['christian'] }); G.welt.stelle({ gib: { [ALT]: 1 } }); sprich(G, 'lokale-wirt-14'); assert.ok(!kann(G, /Ich habe Fisch dabei/), 'Fisch von gestern nimmt kein Lokal');
+});

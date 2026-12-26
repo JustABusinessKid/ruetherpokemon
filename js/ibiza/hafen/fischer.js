@@ -71,7 +71,7 @@ const katzen = { id: H('kaikatze'), name: 'Kaikatze', n: 3, bild: B('g-katze'), 
 export default {
   figuren: [tomeu, biel, katzen],
   dinge: {
-    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch'], bild: B('d-fang') },
+    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch', FANG /* Merkmal hafen-fang: daran erkennt das Paket lokale den Fisch (Pep kocht ihn) */], bild: B('d-fang') },
     [ALT]: { name: 'Fisch von gestern', text: 'Kein Lokal nimmt ihn mehr. Katzen und Möwen sehen das anders.', stapel: 3, tags: ['fang'], bild: B('d-fisch-alt'), benutzen: { wirkung: { laune: -2 }, sagt: 'Nein. Wirklich nicht.', bleibt: true } },
   },
   ereignisse: [{ id: H('fischmarkt'), name: 'Fischverkauf am Fischerkai', text: 'Die Boote sind da.', still: true, chance: 1 /* nicht im Tagesprogramm des Hotels, siehe „Man hört“ */, ort: KAI, tage: ['mo', 'di', 'mi', 'do', 'fr', 'sa'], um: '07:00', dauer: 180 }],

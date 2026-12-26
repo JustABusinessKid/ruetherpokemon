@@ -46,7 +46,7 @@ Gespräche mit Würfel, Aktivitäten mit Dauer, Wachen, ein Fahrzeug (Schwimmen)
 - **Ereignisse:** `hafen-kreuzfahrt` (die Stadt ist voll; `wenn: { ereignis: 'hafen-kreuzfahrt' }` für Preise und Andrang), `hafen-faehre`, `hafen-fest` (täglich 21:00 bis 00:20; Besatzung und Gäste gehen vor der Sperrstunde, damit um 00:30 niemand einfach verschwindet), `hafen-fischmarkt`
   (Mo bis Sa 07:00 bis 10:00), `hafen-horn` (nur ausgelöst). Alle tragen `still: true` (keine Durchsage im Hotel) und `ort`. Im Tagesprogramm („Heute“) stehen nur
   `hafen-kreuzfahrt` und `hafen-fest`; Fähre und Fischverkauf tragen `chance: 1` (finden immer statt, stehen aber nicht im Programm) und erscheinen in der Stadt unter „Man hört“.
-- **Fang für die Lokale:** Ding `hafen-fang` (Merkmale `fang`, `frisch`; Stapel 3). Bedingung `hat: 'hafen-fang'`, bezahlt mit `kostet: { 'hafen-fang': 1 }`. Was es heute ist:
+- **Fang für die Lokale:** Ding `hafen-fang` (Merkmale `fang`, `frisch`, `hafen-fang`; Stapel 3; am Merkmal `hafen-fang` erkennt `lokale` den Fisch). Bedingung `hat: 'hafen-fang'`, bezahlt mit `kostet: { 'hafen-fang': 1 }`. Was es heute ist:
   `import { fangHeute } from '../hafen/index.js'` → `'Dorade'` oder `null` (sonntags). `hafen-fisch-gestern` trägt nur `fang`.
 - **Beute** (`diebesgut`, `hehler`): `hafen-uhr` 3200, `hafen-aktien` 2600, `hafen-kaviar` 900, `hafen-fernglas` 700, `hafen-fender` 450.
 - **Dinge sonst:** `hafen-lieferkiste`, `hafen-flaschenpost`, `hafen-muetze` (Belohnung ab 25 Einträgen; Merkmale `sonnenschutz`, `hafen-muetze`).
