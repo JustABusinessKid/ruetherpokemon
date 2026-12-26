@@ -41,7 +41,7 @@ const kapitaenin = {
   id: H('kapitaenin'), name: 'Kapitänin Brodersen', zeigName: true, tags: ['hafen-crew'], look: { hemd: '#FFFFFF', hose: '#1F3A5F', kurz: false, hut: 'kappe', haar: '#8A5D36' },
   tag: [{ von: '05:30', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', tut: 'wacht auf der Brücke' }, { von: '13:00', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', wenn: { ereignis: HORN }, tut: 'rennt zur Brücke' },
     { von: '13:00', ort: 'stadt.kai-west', platz: 'sitz', als: { hand: 'zeitung' }, tut: 'macht Mittag' }, { von: '14:00', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', tut: 'wacht auf der Brücke' },
-    { von: '22:00', ort: `${DIV}achterdeck`, platz: 'sitz', tut: 'sieht dem Fest zu' }, { von: '00:30', weg: true }],
+    { von: '22:00', ort: `${DIV}achterdeck`, platz: 'sitz', tut: 'sieht dem Fest zu' }, { von: '00:20', weg: true }],
   nah: [{ wenn: { tut: 'wacht auf der Brücke' }, r: 3, sagt: ['Finger vom roten Knopf.', 'Wir fahren nie. Aber wir könnten.'], einmal: 'besuch' }],
   rede: [
     { wenn: { tut: 'macht Mittag' }, sagt: 'Eine Stunde Mittag, jeden Tag um eins. In der Zeit ist die Brücke leer. Das sage ich Ihnen nicht, das sehen Sie selbst.', wahl: [
@@ -54,7 +54,7 @@ const matrose = {
   tag: [WEG, { von: '07:00', ort: `${DIV}achterdeck`, platz: 'personal', was: 'matrose', als: { hand: 'besen' }, tut: 'schrubbt das Deck' }, { von: '10:00', ort: STEG, platz: 'treff', als: { hand: 'eimer' }, tut: 'poliert die Reling' },
     { von: '12:00', ort: `${DIV}sonnendeck`, platz: 'becken', als: { hand: 'eimer' }, tut: 'putzt den Whirlpool' }, { von: '15:00', ort: 'stadt.kai-west', platz: 'aussicht', tut: 'macht Pause' },
     { von: '17:00', ort: `${DIV}achterdeck`, platz: 'personal', was: 'matrose', als: { hand: 'besen' }, tut: 'schrubbt das Deck' }, { von: '21:00', ort: `${DIV}sonnendeck`, platz: 'personal', was: 'bar', als: { hand: 'tablett' }, wenn: { ereignis: FEST }, tut: 'schenkt aus' },
-    { von: '21:00', ort: `${DIV}achterdeck`, platz: 'personal', was: 'matrose', als: { hand: 'besen' }, tut: 'schrubbt das Deck' }, { von: '00:30', weg: true }],
+    { von: '21:00', ort: `${DIV}achterdeck`, platz: 'personal', was: 'matrose', als: { hand: 'besen' }, tut: 'schrubbt das Deck' }, { von: '00:20', weg: true }],
   nah: [{ wenn: { tut: 'poliert die Reling' }, r: 3, sagt: ['Nicht anfassen. Ich war gerade fertig.', 'Dieselbe Stange wie gestern. Sie war sauber.'], einmal: 'tag' }],
   plausch: [['Gestern hat einer das Deck betreten.', 'Mit Schuhen?', 'Mit Schuhen.']],
   rede: [
@@ -82,7 +82,7 @@ const steward = {
   id: H('steward'), name: 'Steward Ignacio', zeigName: true, tags: ['hafen-crew'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, haar: '#28282F', hand: 'tablett' },
   tag: [WEG, { von: '08:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' }, { von: '13:00', weg: true }, { von: '14:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' },
     { von: '22:00', ort: `${DIV}sonnendeck`, platz: 'theke', wenn: { ereignis: FEST }, tut: 'bringt Nachschub nach oben' }, { von: '22:00', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' },
-    { von: '22:30', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' }, { von: '00:30', weg: true }],
+    { von: '22:30', ort: `${DIV}salon`, platz: 'personal', was: 'steward', tut: 'bewacht den Salon' }, { von: '00:20', weg: true }],
   nah: [{ wenn: { tut: 'bewacht den Salon' }, r: 3, sagt: ['Die Tür rechts ist privat.', 'Gläser bitte nicht auf den Flügel.'], einmal: 'besuch' }],
   rede: [{ sagt: 'Ignacio. Ich stehe hier und sehe die Tür zur Kabine. Mittags bin ich eine Stunde an Land, und um zehn trage ich Eis nach oben. Sonst sehe ich die Tür.', wahl: [
     { text: 'Was ist hinter der Tür?', sagt: 'Vierzehn Mützen und ein Tresor. Ich habe nichts gesagt.', wirkung: { merke: { tuer: 1 } } }, { text: 'Danke.' }] }],
@@ -175,10 +175,11 @@ const heinz = { id: H('heinz'), name: 'Heinz Koslowski', look: { hemd: '#FFFFFF'
   tag: [WEG, { von: '08:00', mit: H('koslowski') }, { von: '22:00', weg: true }],
   rede: [{ sagt: k => (pumpe(k) ? 'Läuft. Hätte ich auch gemacht.' : 'Die Pumpe. Ich weiß. Ich mache das.'), wahl: [{ text: 'Sicher.' }] }] };
 
-// ---------- Das Fest: Gäste stehen an der Gangway an, drinnen wird getanzt ----------
+// ---------- Das Fest (21:00 bis 00:20): Gäste stehen an der Gangway an, drinnen wird getanzt. Besatzung und Gäste gehen um 00:20, also vor der Sperrstunde:
+// Der Rahmen zählt, wer um 00:30 einfach verschwindet (test/ibiza-welt/nacht.test.mjs) ----------
 const gaeste = {
   id: H('gast'), name: 'Gast der Gran Dividendo', n: 10, versatz: 6, tags: ['hafen-gast'], look: { kurz: false },
-  tag: [WEG, { von: '20:40', schlange: H('gangway'), tut: 'steht auf der Liste' }, { von: '21:00', ort: `${DIV}sonnendeck`, teil: 0.6, als: { bewegt: 'tanzt', hand: 'glas' }, tut: 'tanzt' }, { von: '21:00', ort: `${DIV}salon`, platz: 'sitz', als: { hand: 'glas' }, tut: 'steht am Buffet' }, { von: '00:30', weg: true }],
+  tag: [WEG, { von: '20:40', schlange: H('gangway'), tut: 'steht auf der Liste' }, { von: '21:00', ort: `${DIV}sonnendeck`, teil: 0.6, als: { bewegt: 'tanzt', hand: 'glas' }, tut: 'tanzt' }, { von: '21:00', ort: `${DIV}salon`, platz: 'sitz', als: { hand: 'glas' }, tut: 'steht am Buffet' }, { von: '00:20', weg: true }],
   nah: [{ wenn: [{ bei: YACHT }, { traegt: { tag: 'kittel' } }], r: 3, sagt: 'Noch einen Champagner, bitte. Und die Schuhe da weg.', einmal: 'besuch' },
     { wenn: { bei: YACHT }, r: 3, sagt: ['Und Sie? Auch Tuben?', 'Wir kennen Bodo vom Segeln. Er segelt nicht.', 'Das Buffet ist umsonst. Das macht mich misstrauisch.'], einmal: 'besuch' }],
   plausch: [['Wie lang ist sie nun?', 'Zweiundvierzig. Mit Beiboot.', 'Die am Ostkai hat zweiundsechzig.', 'Pst.'], ['Fährt sie auch?', 'Nach dem Tanken wieder zurück.']],
@@ -189,7 +190,7 @@ const gaeste = {
       { text: 'Schönen Abend.' }] }],
 };
 const dj = { id: H('dj'), name: 'DJ', look: { hemd: '#28282F', hut: 'kappe', brille: true }, tags: ['hafen-gast'],
-  tag: [WEG, { von: '21:00', ort: `${DIV}sonnendeck`, platz: 'personal', was: 'dj', wenn: { ereignis: FEST }, als: { bewegt: 'wippt' }, tut: 'legt auf' }, { von: '21:00', weg: true }, { von: '00:30', weg: true }],
+  tag: [WEG, { von: '21:00', ort: `${DIV}sonnendeck`, platz: 'personal', was: 'dj', wenn: { ereignis: FEST }, als: { bewegt: 'wippt' }, tut: 'legt auf' }, { von: '21:00', weg: true }, { von: '00:20', weg: true }],
   rede: [{ sagt: 'Der Chef will jeden Abend dasselbe Lied. Ich spiele es alle zwanzig Minuten und nenne es Konzept.', wahl: [{ text: 'Lauter!', sagt: 'Lauter geht nicht. Am Ostkai liegt ein Anwalt.' }] }] };
 
 // ---------- Die übrigen Liegeplätze: ein Name am Heck und ein Satz dazu (je Punkt die beiden Boote links und rechts des Stegs) ----------
@@ -216,7 +217,7 @@ export default {
   rufworte: { hafen: { name: 'Hafen', stufen: [[25, 'gehört zum Hafen'], [10, 'gern gesehen'], [0, 'Landratte'], [-10, 'schwimmt besser'], [-50, 'Hausverbot auf allen Stegen']] } },
   schlangen: { [H('gangway')]: { kopf: { ort: STEG, platz: 'schlange' }, ort: STEG, ab: '21:00', takt: 3, laenge: 12 } },
   ereignisse: [
-    { id: FEST, name: 'Fest auf der Gran Dividendo', text: 'Auf der größten Yacht im Hafen geht das Licht an.', still: true, ort: STEG, um: '21:00', dauer: 210},
+    { id: FEST, name: 'Fest auf der Gran Dividendo', text: 'Auf der größten Yacht im Hafen geht das Licht an.', still: true, ort: STEG, um: '21:00', dauer: 200 },
     { id: HORN, name: 'Schiffshorn', still: true, chance: 0, um: '12:00', dauer: 3, ort: STEG }],
   dinge: {
     [KISTE]: { name: 'Lieferkiste für die Gran Dividendo', text: 'Eis, Fisch und etwas, das klirrt. Wer sie trägt, den fragt an der Gangway keiner. Gehört in die Kombüse.', platz: 'hand', zeichne: { form: 'koffer', farbe: '#8FB7D9' }, bild: B('d-kiste') },
