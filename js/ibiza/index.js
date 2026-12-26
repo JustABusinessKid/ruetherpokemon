@@ -27,6 +27,7 @@ import fahrt from './fahrt/index.js';
 import gegner from './gegner/index.js';
 import nachts from './nachts/index.js';
 import chaos from './chaos/index.js';
+import stadtleute from './stadtleute/index.js';
 import ankunft from './ankunft/index.js';
 
 // Ein Paket einhängen (auch das Probe-Paket der Tests): Daten in die Registry, Online-Arten in den Merge, Missionen in die Engine.
@@ -43,6 +44,7 @@ export function installiere(p) {
   return p;
 }
 export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, fahndung, coup, markt, rollen, fahrt, gegner, nachts, chaos, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
+PAKETE.splice(PAKETE.indexOf(ankunft), 0, stadtleute); // Runde vom 26.12.2026: eine Zeile je Paket
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 setKarten(ZUSATZKARTEN); // Eigenschaften der Zusatzkarten (welt: frei, massstab, name): gelten auch ohne laufende Welt
 for (const p of PAKETE) installiere(p);
