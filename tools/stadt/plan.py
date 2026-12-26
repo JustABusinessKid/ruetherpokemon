@@ -154,7 +154,7 @@ O("placa-constitucio", "Plaça de la Constitució", "stadtplatz", "laeden", rect
 O("peixateria", "Sa Peixateria", "markthalle", "laeden", rect=(-66, 44, -34, 80), tags=["markt"],
   spots={"stand": [(-64, 62), (-36, 62)]}, echt="achteckige alte Fischhalle (in OSM als „Mercat Vell“ beschriftet)", ll=osm_ll(322870524))
 O("sa-penya", "Sa Penya", "stadtplatz", "stadtleute", rect=(-118, 138, -90, 158), tags=["platz"], schild="Sa Penya",
-  spots={"sitz": [(-108, 146), (-100, 150)], "katze": [(-112, 152), (-95, 144)], "treff": [(-104, 148)]}, echt="Plaça de sa Drassaneta, Mitte des Viertels Sa Penya", ll=(38.90906, 1.43807))
+  spots={"sitz": [(-108, 146), (-100, 150)], "stadtkatze": [(-112, 152), (-95, 144)], "treff": [(-104, 148)]}, echt="Plaça de sa Drassaneta, Mitte des Viertels Sa Penya", ll=(38.90906, 1.43807))
 
 # ---------------------------------------------------------------- Westen
 O("vara-de-rey", "Passeig de Vara de Rey", "promenade", "stadtleute", rect=(180, 15, 350, 150), tags=["promenade"], schild="Vara de Rey",
@@ -270,8 +270,9 @@ P(11, "stadtbar", "fels", ("Carrer de Miranda", 0.5), "u")
 TUEREN = [dict(enter="stadt-kathedrale", name="Eingang Kathedrale"), dict(enter="stadt-museum", name="Eingang Museum im Bollwerk"), dict(enter="stadt-yacht", name="Gangway der Yacht"),
           dict(enter="stadt-club", name="Eingang Club"), dict(enter="stadt-laden", name="Eingang Souvenirladen"), dict(enter="stadt-lokal", name="Eingang Restaurant")]
 # Stellen ohne eigenen Ort (kommen an den kleinsten Ort, in dem sie liegen, sonst an 'stadt'). Katzen und Moewen sind ausgedacht.
-STADT_SPOTS = {"katze": [(-230, 150), (-150, 135), (-75, 120), (40, -30), (120, -60), (-60, -50), (10, 150), (100, 180), (-20, -150), (150, -120)],
-               "moewe": [(-100, 258), (60, 274), (-340, 250), (-440, 400), (-30, 380), (150, 300), (-200, -100), (-300, 180)]}
+# Katzen und Moewen heissen als Stellen `stadtkatze`, `stadtmoewe`: Die Stellen `katze` und `moewe` gehoeren den Tieren des Resorts (Paket entdecken zaehlt, ob sie bewohnt sind).
+STADT_SPOTS = {"stadtkatze": [(-230, 150), (-150, 135), (-75, 120), (40, -30), (120, -60), (-60, -50), (10, 150), (100, 180), (-20, -150), (150, -120)],
+               "stadtmoewe": [(-100, 258), (60, 274), (-340, 250), (-440, 400), (-30, 380), (150, 300), (-200, -100), (-300, 180)]}
 
 
 # ---- Umrechnen in Felder (orte.py arbeitet nur in Feldern)

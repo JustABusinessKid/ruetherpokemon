@@ -166,7 +166,7 @@ Namen der Parzellen sind Platzhalter („Laden 3“); das Paket benennt sie übe
 `verkauf` Auslage vor dem Laden, Decke des fliegenden Händlers, Fischverkauf · `schlange` Anfang der Schlange · `sitz` Terrasse (jedes zweite Feld vor der Front), Bank, Sockelstufe ·
 `treff` Treffpunkt (immer auf einem begehbaren Feld; jeder Ort hat einen) · `aussicht [x, y, wohin]` · `kanone` · `liegeplatz [x, y, Bootslänge in m, 'heck' | 'laengs' | 'kopf'(, Seite 'l' | 'r' | 'u')]`
 Feld am Kai bzw. auf dem Steg, vor dem das Boot liegt · `stand` Marktstand · `halt [x, y, 'bus' | 'taxi' | 'boot' | 'faehre']` · `tor`, `statue`, `denkmal`, `brunnen`, `leuchtfeuer`, `fahne` ·
-`katze`, `moewe` (ausgedacht). Bänke aus OSM stehen als `sitz` am kleinsten Ort, in dem sie liegen.
+`stadtkatze`, `stadtmoewe` (ausgedacht; nicht `katze` und `moewe`, das sind die Stellen der Tiere des Resorts, die das Paket `entdecken` zählt). Bänke aus OSM stehen als `sitz` am kleinsten Ort, in dem sie liegen.
 
 Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 """)
@@ -283,17 +283,23 @@ Geprüft als Gegner des Plans; festgehalten in `test/ibiza-welt/stadt-karte.test
 - **Format.** Der Plan schrieb die Dateien selbst und nicht im Format des Rahmens (eigener Kopf, `STAND`, immer ein `bake` ohne Bilder, nur ein Startfeld, kein `zurueck`, kein `plan`).
   Jetzt schreibt `zusatz.schreibe`; Start 2 × 2; `bake` nur mit Bildern; `tore` neu.
 - **Türen.** Fünf Ziele gab es nicht (der Rahmen-Test verlangt zu jedem `enter` eine Karte): sechs Platzhalter-Räume. Die Tür der Yacht grenzte an kein festes Feld: Rumpf 4 × 4 Felder.
+- **Stellen.** Katzen und Möwen standen als `katze` und `moewe` im Verzeichnis, wie die Tierstellen des Resorts; damit brach `entdecken-tiere.test.mjs` („die Stellen katze und moewe sind
+  bewohnt“ zählt über alle Orte). Jetzt `stadtkatze` und `stadtmoewe`. Gemeinsame Arten mit dem Resort gibt es sonst nur `haltestelle`, gemeinsame Merkmale `bus`, `taxi`, `ankunft`, `aussicht`,
+  `mode`, `pizza`, `saft`, `wein`: Wer Regeln nach `kind:` oder `tag:` schreibt, trifft damit beide.
 - **Breite.** 1129 begehbare Felder waren nur über 1 Feld breite Stellen angebunden, darunter das ganze Baluard de Sant Pere (340 Felder), der Garten unter der Kathedrale (212), Sackgassen und
   Treppenstücke. Jetzt verbreitert bzw. angeschlossen (Liste oben bei „Engstellen“); am Baluard de Sant Pere ist dafür ein Feld des Mauerbands an der Kehle offen (`plan.MAUER_OFFEN`, beide Seiten
   liegen innerhalb der Mauer). Übrig: rund 70 Felder in Resten zwischen zwei Mauern und 190 Felder auf dem Streifen der Mole zur See; jeder Treffpunkt und jedes Feld vor einer Tür geht zu dritt.
 - **Begehbarkeit.** Vom Anleger, vom Bushalt und vom Taxistand zu jedem Treffpunkt, vor jede Tür und zu jedem Türfeld; keine Insel; kein begehbarer Fleck fällt unter die Taschenregel des Spiels
   (unter 30 Felder). Mit allen Toren zu ist genau Dalt Vila abgeschnitten, jedes Tor allein öffnet alles, der amtliche Weg geht zu dritt bis zur Burg.
-- **Im Firefox** (Rohkarte): Anleger, Plaça de la Constitució, Portal de ses Taules, Kathedralplatz, Kai West und Sa Penya bei Tag, Nacht und Regen; Plan der Stadt; durch die Tür ins Restaurant
+- **Im Firefox** (Rohkarte): bei Tag Anleger, Plaça de la Constitució, Portal de ses Taules, Kathedralplatz, Plaça de Vila, Yachtsteg 2 und Sa Penya; nachts Kathedralplatz, Kai West und
+  Sa Penya (Mond, Licht an Türen); Regen in Sa Penya; Plan der Stadt; durch die Tür ins Restaurant
   (Platzhalter) und zurück auf die Plaça de Vila. Keine Fehler in der Seite.
 
 ## Offen und ungeprüft
 
 - Die fertige Karte fehlt (das backt `bau`); im Repo steht `stadt.gen.js` ohne `bake`. Die Rohkarte ist nur lokal gebacken und angesehen.
+- Mit eingetragener Stadt liefen die 22 Testdateien, die über alle Orte oder Karten gehen (228 Tests, bestanden; die Leistungsmessung in `figuren.test.mjs` nur einzeln, sie hängt an der Last
+  des Rechners). Die ganze Suite lief nicht durch (über zehn Minuten); das macht der Hauptagent nach dem Zusammenführen.
 - Nicht am Handy geprüft. Bildrate auf der großen Karte nicht gemessen (435 × 390 Felder, 947 Bildstücke).
 - Im Firefox gesehen und nicht Sache des Plans: In der Stadt laufen Durchsagen und das Tagesprogramm des Hotels weiter („Poolzeit“, „Spanischer Abend“); der Plan der Stadt sagt „Bummelzug fahren“.
 - Die Sätze `welt.hin` und `welt.zurueck` sind vorläufig. Namen der sechs Räume im Plan („Kathedrale“, „Museum im Bollwerk“, „Yacht“, „Club“, „Souvenirladen“, „Restaurant“) sind Platzhalter.

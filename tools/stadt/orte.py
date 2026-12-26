@@ -5,7 +5,7 @@ kind, tags, teil: 'stadt', spots: { art: [[x, y, …]] } } }. Arten der Stellen 
 tuer [x, y(, ziel)] (Feld vor dem Eingang) · personal [x, y, rolle] (im Eingang bzw. hinter der Theke) · theke (Stehplatz am Tresen) · sitz (Terrasse, Bank, Brunnenrand, Mauer) ·
 verkauf (Auslage vor dem Laden, Haltepunkt fliegender Haendler) · schlange (Anfang der Schlange) · treff · aussicht [x, y, wohin] · kanone ·
 liegeplatz [x, y, laenge in Metern, wie: 'laengs' | 'heck'] (Feld am Kai bzw. Steg, vor dem das Boot liegt) · stand (Marktstand) · halt [x, y, was: 'bus' | 'taxi' | 'boot'] ·
-leuchtfeuer · denkmal · brunnen · katze · moewe."""
+leuchtfeuer · denkmal · brunnen · stadtkatze · stadtmoewe."""
 import collections, json, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import frame as F, viertel as V, scene as S, plan

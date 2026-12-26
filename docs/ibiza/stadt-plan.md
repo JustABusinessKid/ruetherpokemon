@@ -278,7 +278,7 @@ Namen der Parzellen sind Platzhalter („Laden 3“); das Paket benennt sie übe
 `verkauf` Auslage vor dem Laden, Decke des fliegenden Händlers, Fischverkauf · `schlange` Anfang der Schlange · `sitz` Terrasse (jedes zweite Feld vor der Front), Bank, Sockelstufe ·
 `treff` Treffpunkt (immer auf einem begehbaren Feld; jeder Ort hat einen) · `aussicht [x, y, wohin]` · `kanone` · `liegeplatz [x, y, Bootslänge in m, 'heck' | 'laengs' | 'kopf'(, Seite 'l' | 'r' | 'u')]`
 Feld am Kai bzw. auf dem Steg, vor dem das Boot liegt · `stand` Marktstand · `halt [x, y, 'bus' | 'taxi' | 'boot' | 'faehre']` · `tor`, `statue`, `denkmal`, `brunnen`, `leuchtfeuer`, `fahne` ·
-`katze`, `moewe` (ausgedacht). Bänke aus OSM stehen als `sitz` am kleinsten Ort, in dem sie liegen.
+`stadtkatze`, `stadtmoewe` (ausgedacht; nicht `katze` und `moewe`, das sind die Stellen der Tiere des Resorts, die das Paket `entdecken` zählt). Bänke aus OSM stehen als `sitz` am kleinsten Ort, in dem sie liegen.
 
 Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 
@@ -289,21 +289,21 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 | `stadt.bushalt` | Bushaltestelle am Hafen | Haltestelle „Port“ an der Avinguda de Santa Eulària | west | `ausflug` | haltestelle | halt, schlange, sitz 2, treff | 374 / 318 | 367–380 / 310–327 | 1 m |
 | `stadt.taxistand` | Taxistand | Avinguda de Bartomeu de Rosselló (Lage nach Kenntnis der Stadt, in OSM nicht eingetragen) | west | `ausflug` | haltestelle | halt, schlange, treff | 398 / 270 | 389–406 / 265–275 | 2 m |
 | `stadt.anleger` | Anleger der Hafenboote | Kai vor der Plaça d’Antoni Riquer | hafen | `ausflug` | anleger | halt, liegeplatz, schlange, sitz, treff | 258 / 296 | 251–264 / 291–300 | 2 m |
-| `stadt.kai-west` | Kai West | Passeig Marítim vor La Marina (Marina am Westkai) | hafen | `hafen` | kai | liegeplatz 4, aussicht, sitz 3, treff, moewe | 288 / 292 | 245–330 / 284–301 | 2 m |
-| `stadt.kai-ost` | Kai Ost | Avinguda de les Andanes vor Sa Penya (Liegeplätze der großen Yachten) | hafen | `hafen` | kai | liegeplatz 3, aussicht, sitz 3, treff, moewe | 154 / 280 | 95–213 / 264–294 | 2 m |
-| `stadt.yachtsteg-1` | Yachtsteg 1 | westlicher Steg der Marina am Westkai (OSM 803900929) | hafen | `hafen` | steg | liegeplatz 8, treff, moewe | 321 / 298 | 316–328 / 282–331 | 0 m |
+| `stadt.kai-west` | Kai West | Passeig Marítim vor La Marina (Marina am Westkai) | hafen | `hafen` | kai | liegeplatz 4, aussicht, sitz 3, treff, stadtmoewe | 288 / 292 | 245–330 / 284–301 | 2 m |
+| `stadt.kai-ost` | Kai Ost | Avinguda de les Andanes vor Sa Penya (Liegeplätze der großen Yachten) | hafen | `hafen` | kai | liegeplatz 3, aussicht, sitz 3, treff, stadtmoewe | 154 / 280 | 95–213 / 264–294 | 2 m |
+| `stadt.yachtsteg-1` | Yachtsteg 1 | westlicher Steg der Marina am Westkai (OSM 803900929) | hafen | `hafen` | steg | liegeplatz 8, treff, stadtmoewe | 321 / 298 | 316–328 / 282–331 | 0 m |
 | `stadt.yachtsteg-2` | Yachtsteg 2 | östlicher Steg der Marina am Westkai (OSM 803900930); die Party-Yacht am Kopf ist erfunden | hafen | `hafen` | steg | tuer, liegeplatz 7, treff, schlange | 298 / 302 | 292–306 / 285–337 | 0 m |
 | `stadt.yachtsteg-3` | Yachtsteg 3 | Schwimmsteg innen an der Mole (OSM 107994795) | hafen | `hafen` | steg | liegeplatz 3, treff | 78 / 305 | 50–82 / 298–350 | 2 m |
-| `stadt.faehrterminal` | Fährterminal | Gebäude auf der Pier Es Martell (OSM 1549870924), dort stand die alte Estació Marítima | hafen | `hafen` | faehre | tuer, personal, theke 2, schlange, treff, halt 2, sitz 3, moewe | 228 / 320 | 209–240 / 309–359 | 3 m |
+| `stadt.faehrterminal` | Fährterminal | Gebäude auf der Pier Es Martell (OSM 1549870924), dort stand die alte Estació Marítima | hafen | `hafen` | faehre | tuer, personal, theke 2, schlange, treff, halt 2, sitz 3, stadtmoewe | 228 / 320 | 209–240 / 309–359 | 3 m |
 | `stadt.obelisk` | Obelisk der Korsaren | Monumento a los Corsarios | hafen | `hafen` | denkmal | denkmal, sitz 4, treff | 236 / 291 | 231–240 / 290–299 | 2 m |
-| `stadt.fischerkai` | Fischerkai | Fuß der Mole bei Sa Riba, dem alten Fischerviertel; der heutige Fischereihafen liegt außerhalb der Karte im Nordwesten | hafen | `hafen` | kai | liegeplatz 3, verkauf 2, sitz, treff, moewe | 70 / 284 | 58–83 / 265–301 | 1 m |
-| `stadt.mole` | Mole | Wellenbrecher mit Leuchtfeuer (OSM 803664357, Knoten 3644398380) | hafen | `hafen` | mole | leuchtfeuer, aussicht, sitz 3, treff, moewe | 40 / 342 | 9–58 / 296–383 | 1 m |
+| `stadt.fischerkai` | Fischerkai | Fuß der Mole bei Sa Riba, dem alten Fischerviertel; der heutige Fischereihafen liegt außerhalb der Karte im Nordwesten | hafen | `hafen` | kai | liegeplatz 3, verkauf 2, sitz, treff, stadtmoewe | 70 / 284 | 58–83 / 265–301 | 1 m |
+| `stadt.mole` | Mole | Wellenbrecher mit Leuchtfeuer (OSM 803664357, Knoten 3644398380) | hafen | `hafen` | mole | leuchtfeuer, aussicht, sitz 3, treff, stadtmoewe | 40 / 342 | 9–58 / 296–383 | 1 m |
 | `stadt.hippiemarkt` | Hippiemarkt | Plaça d’Antoni Riquer und Plaça de sa Tertúlia (abendlicher Markt von La Marina) | marina | `laeden` | markt | stand 13, treff | 232 / 279 | 220–256 / 271–286 | 2 m |
-| `stadt.placa-riba` | Plaça de sa Riba | Plaça de sa Riba | marina | `laeden` | stadtplatz | stand 4, sitz 2, aussicht, treff, moewe | 102 / 258 | 81–122 / 247–263 | 2 m |
+| `stadt.placa-riba` | Plaça de sa Riba | Plaça de sa Riba | marina | `laeden` | stadtplatz | stand 4, sitz 2, aussicht, treff, stadtmoewe | 102 / 258 | 81–122 / 247–263 | 2 m |
 | `stadt.mercat-vell` | Mercat Vell | Säulenhalle mitten auf der Plaça de la Constitució (OSM-Gebäude 374849949) | tor | `laeden` | markthalle | stand 8, treff | 242 / 224 | 237–247 / 207–223 | 2 m |
 | `stadt.placa-constitucio` | Plaça de la Constitució | Plaça de la Constitució | tor | `laeden` | stadtplatz | sitz 4, treff | 242 / 204 | 231–253 / 202–227 | 2 m |
 | `stadt.peixateria` | Sa Peixateria | achteckige alte Fischhalle (in OSM als „Mercat Vell“ beschriftet) | tor | `laeden` | markthalle | stand 2, treff | 220 / 186 | 212–227 / 182–199 | 4 m |
-| `stadt.sa-penya` | Sa Penya | Plaça de sa Drassaneta, Mitte des Viertels Sa Penya | penya | `stadtleute` | stadtplatz | sitz 2, katze 2, treff | 193 / 234 | 186–199 / 229–238 | 11 m |
+| `stadt.sa-penya` | Sa Penya | Plaça de sa Drassaneta, Mitte des Viertels Sa Penya | penya | `stadtleute` | stadtplatz | sitz 2, stadtkatze 2, treff | 193 / 234 | 186–199 / 229–238 | 11 m |
 | `stadt.vara-de-rey` | Passeig de Vara de Rey | Passeig de Vara de Rey mit dem Denkmal | west | `stadtleute` | promenade | denkmal, sitz 15, treff | 370 / 206 | 335–419 / 167–234 | 2 m |
 | `stadt.placa-parc` | Plaça del Parc | Plaça des Parc; der Brunnen in der Mitte ist angenommen | west | `stadtleute` | stadtplatz | brunnen, sitz 3, treff | 360 / 185 | 345–373 / 167–197 | 2 m |
 | `stadt.portal-taules` | Portal de ses Taules | Haupttor mit Zugbrücke (OSM: gemeinsamer Knoten von Weg und Mauer) | tor | `altstadt` | tor | tor, statue 2, treff | 241 / 179 | 237–245 / 169–180 | 6 m |
@@ -315,7 +315,7 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 | `stadt.rathausplatz` | Rathausplatz | Plaça d’Espanya vor dem Ajuntament, mit dem Mirador del poeta Marià Villangómez | tor | `altstadt` | stadtplatz | aussicht, denkmal, sitz 3, treff | 170 / 120 | 150–186 / 107–134 | 34 m |
 | `stadt.carrer-major` | Carrer Major | Carrer Major mit den Herrenhäusern | oben | `altstadt` | gasse | treff | 279 / 94 | 242–308 / 76–103 | 67 m |
 | `stadt.kathedralplatz` | Kathedralplatz | Plaça de la Catedral mit dem Mirador del Rei Jaume I; Tür an der Catedral d’Eivissa | oben | `altstadt` | stadtplatz | tuer, aussicht, sitz 2, treff | 235 / 100 | 219–242 / 90–109 | 72 m |
-| `stadt.burg` | Burg | Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina | oben | `altstadt` | burg | treff, aussicht, katze | 222 / 67 | 220–284 / 45–92 | 76 m |
+| `stadt.burg` | Burg | Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina | oben | `altstadt` | burg | treff, aussicht, stadtkatze | 222 / 67 | 220–284 / 45–92 | 76 m |
 | `stadt.portal-nou` | Portal Nou | Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955) | mauer | `altstadt` | tor | tor, treff | 372 / 118 | 363–375 / 114–130 | 16 m |
 | `stadt.mauergang` | Mauergang | Ronda de Giovanni Batista Calvi auf der Westmauer zwischen Sant Pere und Sant Jaume | mauer | `altstadt` | wehrgang | aussicht 3, treff | 348 / 90 | 331–366 / 63–121 | 40 m |
 | `stadt.es-soto` | Es Soto | Südosthang unter der Mauer mit Trampelpfaden; von hier führt der Túnel de la Catedral hinein | mauer | `altstadt` | hang | treff | 162 / 42 | 114–209 / 1–84 | 37 m |
@@ -498,17 +498,23 @@ Geprüft als Gegner des Plans; festgehalten in `test/ibiza-welt/stadt-karte.test
 - **Format.** Der Plan schrieb die Dateien selbst und nicht im Format des Rahmens (eigener Kopf, `STAND`, immer ein `bake` ohne Bilder, nur ein Startfeld, kein `zurueck`, kein `plan`).
   Jetzt schreibt `zusatz.schreibe`; Start 2 × 2; `bake` nur mit Bildern; `tore` neu.
 - **Türen.** Fünf Ziele gab es nicht (der Rahmen-Test verlangt zu jedem `enter` eine Karte): sechs Platzhalter-Räume. Die Tür der Yacht grenzte an kein festes Feld: Rumpf 4 × 4 Felder.
+- **Stellen.** Katzen und Möwen standen als `katze` und `moewe` im Verzeichnis, wie die Tierstellen des Resorts; damit brach `entdecken-tiere.test.mjs` („die Stellen katze und moewe sind
+  bewohnt“ zählt über alle Orte). Jetzt `stadtkatze` und `stadtmoewe`. Gemeinsame Arten mit dem Resort gibt es sonst nur `haltestelle`, gemeinsame Merkmale `bus`, `taxi`, `ankunft`, `aussicht`,
+  `mode`, `pizza`, `saft`, `wein`: Wer Regeln nach `kind:` oder `tag:` schreibt, trifft damit beide.
 - **Breite.** 1129 begehbare Felder waren nur über 1 Feld breite Stellen angebunden, darunter das ganze Baluard de Sant Pere (340 Felder), der Garten unter der Kathedrale (212), Sackgassen und
   Treppenstücke. Jetzt verbreitert bzw. angeschlossen (Liste oben bei „Engstellen“); am Baluard de Sant Pere ist dafür ein Feld des Mauerbands an der Kehle offen (`plan.MAUER_OFFEN`, beide Seiten
   liegen innerhalb der Mauer). Übrig: rund 70 Felder in Resten zwischen zwei Mauern und 190 Felder auf dem Streifen der Mole zur See; jeder Treffpunkt und jedes Feld vor einer Tür geht zu dritt.
 - **Begehbarkeit.** Vom Anleger, vom Bushalt und vom Taxistand zu jedem Treffpunkt, vor jede Tür und zu jedem Türfeld; keine Insel; kein begehbarer Fleck fällt unter die Taschenregel des Spiels
   (unter 30 Felder). Mit allen Toren zu ist genau Dalt Vila abgeschnitten, jedes Tor allein öffnet alles, der amtliche Weg geht zu dritt bis zur Burg.
-- **Im Firefox** (Rohkarte): Anleger, Plaça de la Constitució, Portal de ses Taules, Kathedralplatz, Kai West und Sa Penya bei Tag, Nacht und Regen; Plan der Stadt; durch die Tür ins Restaurant
+- **Im Firefox** (Rohkarte): bei Tag Anleger, Plaça de la Constitució, Portal de ses Taules, Kathedralplatz, Plaça de Vila, Yachtsteg 2 und Sa Penya; nachts Kathedralplatz, Kai West und
+  Sa Penya (Mond, Licht an Türen); Regen in Sa Penya; Plan der Stadt; durch die Tür ins Restaurant
   (Platzhalter) und zurück auf die Plaça de Vila. Keine Fehler in der Seite.
 
 ## Offen und ungeprüft
 
 - Die fertige Karte fehlt (das backt `bau`); im Repo steht `stadt.gen.js` ohne `bake`. Die Rohkarte ist nur lokal gebacken und angesehen.
+- Mit eingetragener Stadt liefen die 22 Testdateien, die über alle Orte oder Karten gehen (228 Tests, bestanden; die Leistungsmessung in `figuren.test.mjs` nur einzeln, sie hängt an der Last
+  des Rechners). Die ganze Suite lief nicht durch (über zehn Minuten); das macht der Hauptagent nach dem Zusammenführen.
 - Nicht am Handy geprüft. Bildrate auf der großen Karte nicht gemessen (435 × 390 Felder, 947 Bildstücke).
 - Im Firefox gesehen und nicht Sache des Plans: In der Stadt laufen Durchsagen und das Tagesprogramm des Hotels weiter („Poolzeit“, „Spanischer Abend“); der Plan der Stadt sagt „Bummelzug fahren“.
 - Die Sätze `welt.hin` und `welt.zurueck` sind vorläufig. Namen der sechs Räume im Plan („Kathedrale“, „Museum im Bollwerk“, „Yacht“, „Club“, „Souvenirladen“, „Restaurant“) sind Platzhalter.
