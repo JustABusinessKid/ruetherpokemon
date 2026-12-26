@@ -5,7 +5,8 @@ import { REG, ORTE, hat, zugang } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { SCHICHTEN, schichtLicht } from '../../js/ibiza/bild/index.js';
 import { lichtFuer } from '../../js/ibiza/licht.js';
-import schicht, { abendorte } from '../../js/ibiza/nachtleben/bild.js';
+import schicht, { abendorte, schrift } from '../../js/ibiza/nachtleben/bild.js';
+import stadtKarte from '../../js/quest/karten/stadt.gen.js';
 import { gehoert } from '../../js/ibiza/nachtleben/nacht.js';
 import { fakeG, kleide, testWelt } from './hilfe.mjs';
 import { N, ALBUM, nacht, nach, geh, punkt, sprich, waehle, kann, bestelle, fertig, steht, hatte, gesagt, laufe } from './nachtleben-hilfe.mjs';
@@ -83,6 +84,29 @@ test('Bildschicht „nachtleben“: tags Rollladen, nachts Leuchtschrift, Lichte
   const club = mal('stadt-club', 23 * 60, { x0: 0, y0: 0, x1: 24, y1: 16 }), zu = mal('stadt-club', 14 * 60, { x0: 0, y0: 0, x1: 24, y1: 16 }); assert.ok(club.n > 30 && club.licht >= 6); assert.equal(zu.n + zu.licht, 0, 'tagsüber steht die Orgel');
   assert.doesNotThrow(() => { schicht.boden(fakeG(), { L: { min: 1400, tag: 1 }, t: 0, TILE: 32, karte: 'stadt' }); schicht.licht({ L: { min: 1400, tag: 1 }, t: 0, karte: 'stadt' }); });
   const t0 = performance.now(); for (let i = 0; i < 200; i++) { const g = fakeG(); schicht.boden(g, spaet.c); schicht.kronen(g, spaet.c); schicht.licht(spaet.c); } assert.ok((performance.now() - t0) / 200 < 4, 'unter 4 ms je Bild in Node');
+});
+
+test('Die Parade zieht als Zug über die fertige Karte: Wer vorangeht, bricht mit den anderen auf, geht jeden Schritt zu Fuß über begehbare Felder und springt nie', () => {
+  const T = nacht({ zeit: '21:59', ort: 'stadt.bar-09' }), M = stadtKarte.layouts[0].map, frei = p => '.:=_P'.includes(M[Math.floor(p.y)][Math.floor(p.x)]);
+  const vor = () => alle(T, N('vortaenzer'))[0], rest = () => ['stelzen', 'trommler', 'menge'].flatMap(id => alle(T, N(id)));
+  let alt = null, sprung = 0, fern = 0, gesehen = 0;
+  for (let i = 0; i < 41 * 10; i++) { // 41 Urlaubsminuten in halben Sekunden, ohne die Uhr zu stellen: so sieht es, wer danebensteht
+    laufe(T, 0.5); const p = vor(); if (!p) { alt = null; continue; } gesehen++;
+    if (alt) sprung = Math.max(sprung, Math.hypot(p.x - alt.x, p.y - alt.y)); alt = p;
+    const R = rest(); assert.equal(R.length, 18); fern = Math.max(fern, Math.min(...R.map(q => Math.hypot(q.x - p.x, q.y - p.y))));
+    for (const q of [p, ...R]) assert.ok(frei(q), `${T.L().zeit}: ${q.x.toFixed(1)},${q.y.toFixed(1)} liegt nicht auf der Gasse`);
+  }
+  assert.ok(gesehen > 380, `die ganze Parade lang da (${gesehen})`); assert.ok(sprung < 2.5, `kein Sprung (größter Schritt in einer halben Sekunde: ${sprung.toFixed(1)} Felder)`);
+  assert.ok(fern < 14, `der Vortänzer bleibt beim Zug (größter Abstand zum Nächsten: ${fern.toFixed(1)} Felder; alle brechen binnen fünf Sekunden auf)`);
+  const z = steht(T, N('verteiler')); assert.ok(z && Math.hypot(z.x - 234.5, z.y - 296.5) < 12, 'der Mann mit den Zetteln ist mit am Obelisken angekommen');
+});
+
+test('Die Leuchtschrift hängt an jedem der elf Abendorte auf dem gezeichneten Haus, nicht über der Gasse', () => {
+  const M = stadtKarte.layouts[0].map;
+  for (const b of abendorte()) { // die Schrift ist w × 10 Bildpunkte groß: Mitte oder eine Ecke liegt auf einem Hausfeld
+    const s = schrift(b, 32), P = [[s.x0 + s.w / 2, s.y0 + 5], [s.x0, s.y0], [s.x0 + s.w, s.y0], [s.x0, s.y0 + 10], [s.x0 + s.w, s.y0 + 10]].map(([x, y]) => [x / 32, y / 32]);
+    assert.ok(P.some(([x, y]) => M[Math.floor(y)][Math.floor(x)] === '#'), `${b.name}: Schrift bei ${P[0].map(v => v.toFixed(1))} hängt über der Gasse`);
+  }
 });
 
 test('Musik und Geräusche über die Töne des Rahmens: jede Bar klingt anders, der Keller wummert, die Parade trommelt', () => {

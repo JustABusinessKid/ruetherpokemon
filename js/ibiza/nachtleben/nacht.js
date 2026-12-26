@@ -4,9 +4,11 @@ import { N, B, ALBUM, stempel, STADT, IN_STADT, TUER, CLUB, heute, gestern, hat,
 import { verliere, BAR_LISTE } from './bars.js';
 
 const PARADE = N('parade'), ROUTE = ['stadt.mercat-vell', 'stadt.hippiemarkt', 'stadt.bar-09', 'stadt.obelisk'], LAEUFT = { ereignis: PARADE };
+const TROCKEN = { nicht: { wetter: ['regen', 'flut'] } }; // wann die Parade zieht. Der Zettelverteiler hängt daran statt am Ereignis: Sonst gilt er um 22:40 als nie mitgelaufen und springt vom Obelisken zurück zum Mercat Vell
 const START = ROUTE[0]; // Ort der Parade im Tagesprogramm: wo sie losgeht (am Hippiemarkt steht um diese Zeit schon der Markt selbst im Programm)
 const BAND = N('bandchen'), sats = k => k.env?.sats?.get?.() ?? 0, inStadt = k => STADT.includes(k.karte);
-const zug = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
+// neben: Wer vorangeht, bricht wie seine Begleiter sofort auf (figuren.js abschnitt). Sonst wartet er bis zu zwölf Urlaubsminuten, der Zug läuft ihm davon, und er springt hinterher
+const zug = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, neben: N('vortaenzer'), tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
 // Alle anderen halten sich an den ersten Stelzenläufer: So bleibt der Zug ein Zug (und ein Gedränge), statt sich über den Platz zu verteilen
 const mit = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', mit: N('vortaenzer'), wenn: LAEUFT, tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
 
@@ -45,7 +47,7 @@ export function gehoert(k) {
 
 const E = (id, name, text, hinweis, geheim = false) => ({ id: N(`s-${id}`), name, text, hinweis, ...(geheim && { geheim: true }) });
 export default {
-  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: START, wenn: { nicht: { wetter: ['regen', 'flut'] } },
+  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: START, wenn: TROCKEN,
     wirkung: [{ wenn: IN_STADT, wirkung: { ton: [{ f: 110, t: 0.12, type: 'square' }, { f: 110, t: 0.12, type: 'square' }, { f: 165, t: 0.2, type: 'square' }], sagt: 'Trommeln vom Mercat Vell her. Die Parade kommt.' } }] }],
   orte: {
     'stadt.hippiemarkt': { klang: [{ vor: true, wenn: LAEUFT, musik: { bpm: 126, noten: [36, 36, 43, 36, 0, 43, 36, 43], form: 'square', laut: 0.3 }, rauschen: { laut: 0.5, tief: 1800, welle: 0.4 } }] },
@@ -60,7 +62,7 @@ export default {
     { id: N('menge'), n: 12, versatz: 1, tags: ['stadt', N('menge')], tag: mit({ tut: 'läuft der Parade nach' }) },
     // Bändchen: vor der Parade am Mercat Vell, mit ihr unterwegs, danach bis 00:20 am Obelisken. Bei Regen bleibt er unter den Säulen der Markthalle
     { id: N('verteiler'), name: 'Mann mit den Zetteln', zeigName: true, tags: ['stadt', N('parade')], look: { hemd: '#39FF8A', haar: '#111111', hut: 'kappe', hand: 'brief' }, nachts: true,
-      tag: [{ von: '05:30', weg: true }, { von: '21:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, tut: 'verteilt Zettel hinter der Parade' }, { von: '22:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' },
+      tag: [{ von: '05:30', weg: true }, { von: '21:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' }, { von: '22:00', runde: ROUTE, takt: 10, wenn: TROCKEN, neben: N('vortaenzer'), tut: 'verteilt Zettel hinter der Parade' }, { von: '22:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' },
         { von: '22:40', ort: 'stadt.obelisk', platz: 'treff', tut: 'verteilt die letzten Zettel' }, { von: '00:20', weg: true }],
       nah: [{ wenn: { einmal: N('band') }, r: 4, kommt: true, sagt: 'Heute Nacht! Soterrani! Bändchen!', einmal: 'besuch' }],
       rede: [{ sagt: ['Heute Nacht im Keller. Mit Bändchen an allen vorbei. Ohne Bändchen an mir vorbei.', 'Nimm eins. Nimm zwei. Ich werde nach Stück bezahlt.'], wahl: [
