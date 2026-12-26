@@ -416,7 +416,9 @@ def write(mission, inside):
     js = ("// Erzeugt von tools/ibiza/orte.py (läuft bei jedem Schreiben von js/quest/ibiza.js mit). Nicht von Hand ändern.\n"
           "// Ortsverzeichnis der Ibiza-Welt: jeder Ort der Anlage, außen (map 'out') und innen (map = Schlüssel in INTERIORS), mit seinen Stellen.\n"
           "// rect und Stellen in Feldern der jeweiligen Karte; Arten und Regeln stehen im Kopf von tools/ibiza/orte.py und in tools/ibiza/NOTES.md.\n"
-          "export const ORTE = {\n" + ",\n".join(f"  {dump(k)}: {dump(v)}" for k, v in orte.items()) + "\n};\n"
+          "// Die Orte der Zusatzkarten (js/ibiza/orte/index.js, tools/ibiza/zusatz.py) hängen am Ende an.\n"
+          "import { ZUSATZ_ORTE } from './orte/index.js';\n"
+          "export const ORTE = {\n" + ",\n".join(f"  {dump(k)}: {dump(v)}" for k, v in orte.items()) + ",\n  ...ZUSATZ_ORTE,\n};\n"
           "// Prüfsumme je Karte (FNV-1a über das Feldraster): test/ibiza.test.mjs erkennt daran ein veraltetes Verzeichnis\n"
           f"export const ORTE_STAND = {dump(stand)};\n")
     OUT.parent.mkdir(parents=True, exist_ok=True)

@@ -1,8 +1,9 @@
 // Ibiza-Welt: die Pakete, fest verdrahtet. Wer die Welt braucht, lädt diese Datei (js/app.js beim Einstieg, tools/online-sync.mjs,
 // test/ibiza-welt/*): Sie hängt das Grundpaket, die neun Inhalts-Pakete und „ankunft“ (erster Tag, Bedienung) über kern.js ein, meldet ihre Online-Arten an und trägt die
 // Missionen der Startpunkte in die Quest-Engine ein. Pakete fassen diese Datei nie an.
-import { installPaket, setOrte } from './kern.js';
+import { installPaket, setOrte, setKarten } from './kern.js';
 import { ORTE } from './orte.gen.js';
+import { KARTEN as ZUSATZKARTEN } from '../quest/karten/index.js';
 import { registerKind } from '../online-merge.js';
 import { addEnemyTypes } from '../quest/engine.js';
 import { THEMES } from '../quest/draw.js';
@@ -43,7 +44,8 @@ export function installiere(p) {
 }
 export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, fahndung, coup, markt, rollen, fahrt, gegner, nachts, chaos, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
+setKarten(ZUSATZKARTEN); // Eigenschaften der Zusatzkarten (welt: frei, massstab, name): gelten auch ohne laufende Welt
 for (const p of PAKETE) installiere(p);
 export * from './kern.js';
-export { ORTE };
+export { ORTE, ZUSATZKARTEN }; // ZUSATZKARTEN: Karten außerhalb von js/quest/ibiza.js (js/app.js legt sie zu den Innenkarten)
 export { FREI } from './missionen/regen/frei.js'; // Innenkarten, die bei Hochwasser volllaufen (js/app.js)

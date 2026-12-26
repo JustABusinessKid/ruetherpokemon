@@ -8,7 +8,9 @@ FILES = ['./', 'index.html', 'style.css', 'manifest.json']
 # Ibiza-Welt: css/ibiza, js/ibiza (mit dem Ortsverzeichnis orte.gen.js) und art/ibiza-welt genauso (je Paket ein Ordner).
 # Bewusst nicht dabei: die gebackene Karte art/ibiza/ (auch die Innenkarten in-gym, in-personal, in-dach-lobby): rund 14 MB, die
 # Ansicht lädt ihre Bildstücke bei Bedarf.
-for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
+# Zusatzkarten der Ibiza-Welt (Stadt, Dach, Tunnel, Meer): die Karten js/quest/karten/*.js und ihre Orte js/ibiza/orte/*.js (steckt in js/ibiza/**) sind dabei,
+# ihre gebackenen Bilder art/ibiza/in-<id>/ bleiben draußen wie die des Resorts.
+for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/quest/karten/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
     FILES += sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
 
 h = hashlib.sha256()

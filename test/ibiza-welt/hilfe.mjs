@@ -10,10 +10,13 @@ import { createWelt, EFFEKT_ARTEN, FAHRZEUG_FORMEN } from '../../js/ibiza/welt.j
 import { RUETHER_BY_ID } from '../../js/data.js';
 import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import AUSSEN, { INTERIORS } from '../../js/quest/ibiza.js';
+import { KARTEN as ZUSATZKARTEN } from '../../js/quest/karten/index.js';
 
 const root = new URL('../../', import.meta.url);
 export const datei = p => existsSync(fileURLToPath(new URL(p, root)));
-export const KARTEN = { out: AUSSEN, ...INTERIORS };
+export const HOTEL = { out: AUSSEN, ...INTERIORS }; // das Resort: Außenkarte und die Innenkarten aus js/quest/ibiza.js
+export const KARTEN = { ...HOTEL, ...ZUSATZKARTEN }; // alle Karten der Welt, auch die Zusatzkarten (js/quest/karten/index.js)
+export { ZUSATZKARTEN };
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const GESICHTER = new Set([...Object.keys(RUETHER_BY_ID), 'moshe', 'maita']);
@@ -28,10 +31,11 @@ const ortDa = id => !!ORTE[id] || /^@[a-z0-9-]+$/.test(id) || (/^(kind|tag):/.te
 const echterOrt = id => (typeof id === 'string' && ORTE[id] ? id : null);
 
 // Welt ohne Ansicht für Tests: env-Attrappe mit eigenem Stand, Sats und Uhr. view() liefert die Attrappe der Quest-Ansicht.
-export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = ['christian', 'hildegard', 'viktor'], rng = () => 0.5, online = null, wetter = 'schoen' } = {}) {
+// karten: weitere Karten nur für diesen Test (Probekarten, test/ibiza-welt/probe/karten.js), z. B. testWelt({ karten: meldeProbe() }).view('probe-insel', 12, 8)
+export function testWelt({ t = Date.UTC(2027, 7, 3, 9, 0), sats = 5000, team = ['christian', 'hildegard', 'viktor'], rng = () => 0.5, online = null, wetter = 'schoen', karten = null } = {}) {
   setWetter(wetter); // Tests laufen bei festem Wetter (sonst gälte der echte Regenplan von heute)
   const e = { save: null, sats, t, gesagt: [], missionen: [], gesendet: [], versetzt: [], kulisse: null, toene: [] };
-  const env = { stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: KARTEN, now: () => e.t, rng, team: () => team, toast: x => e.gesagt.push(x),
+  const env = { stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: karten ? { ...KARTEN, ...karten } : KARTEN, now: () => e.t, rng, team: () => team, toast: x => e.gesagt.push(x),
     sats: { get: () => e.sats, add: n => { e.sats += n; }, take: n => { e.sats = Math.max(0, e.sats - n); } }, startMission: s => e.missionen.push(s),
     versetze: o => e.versetzt.push(o), kulisse: p => { e.kulisse = p; }, ton: x => e.toene.push(x),
     online: online || { fach: () => ({}), send: (k, d) => { e.gesendet.push([k, d]); }, ich: () => 'ich' } };
