@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „tunnel“: was es unten gibt und was es oben auslöst. Licht je Abschnitt, Schilder, Plan, Lager mit Dingen, die oben fehlen,
 // Fassleitung, Poolpumpe, Lenzpumpe, Sicherung, die Leute unten und wer einen dort nicht haben will.
 import { wirke, gilt, hat, gib, nimm, REG } from '../kern.js';
-import { N, O, TAGE, LAMPE, PLAN, HAKEN, ZANGE, BILD, U, nah, stellenU, ZONEN, ABSCHNITTE, P, jetzt, dabei, lerne, hell, stromlos, lampe, sieht, sichtbar, hier, aufmachen, viktor, oben } from './hilfe.js';
+import { N, O, TAGE, LAMPE, PLAN, HAKEN, ZANGE, BILD, U, nah, stellenU, ZONEN, ABSCHNITTE, P, jetzt, dabei, lerne, hell, stromlos, lampe, sieht, sichtbar, hier, viktor } from './hilfe.js';
 import { AUSGAENGE } from './ausgaenge.js';
 
 const E = id => ({ sammle: { [TAGE]: N(id) } }), heute = (k, key) => k.s.einmal[N(key)] === k.l.tag, micha = k => dabei(k).includes('micha');
@@ -37,8 +37,8 @@ export const punkte = [
     { text: 'Micha fotografiert ihn', wenn: k => sieht(k) && micha(k), wirkung: k => { allesKennen(k); wirke({ dauert: 1, sagt: 'Klick. „Auflösung reicht“, sagt Micha. Jeder Ausgang ist jetzt euer.' }, k); } },
     { text: 'Abzeichnen', wenn: k => sieht(k) && !micha(k), wirkung: k => { allesKennen(k); wirke({ dauert: 10, sagt: 'Zehn Minuten, ein Bierdeckel, alle dreizehn Ausgänge. Die Schrift wird nach unten kleiner.' }, k); } }, { text: 'Lassen' }] }] },
   { id: N('regal'), ...U('regal'), name: 'Werkzeugregal', zeichen: 'hand', ohneMerk: true, rede: [{ sagt: finster(k => `Schrauben nach Größe, Werkzeug nach Laune. ${hat(k.s, ZANGE) && hat(k.s, HAKEN) ? 'Was ihr brauchen könnt, habt ihr schon.' : 'Ein Bolzenschneider, ein Deckelheber mit T-Griff.'}`), wahl: [
-    { text: 'Bolzenschneider einstecken', wenn: k => sieht(k) && !hat(k.s, ZANGE), wirkung: [{ wirkung: { gib: { [ZANGE]: 1 }, sagt: 'Schwer. Das ist ein gutes Zeichen.' } }, { wenn: { nicht: { merk: { 'tunnel-paco.du': 1 } } }, wirkung: { tat: { was: 'Werkzeug aus der Werkstatt genommen', schwere: 8, r: 6 } } }] },
-    { text: 'Deckelheber einstecken', wenn: k => sieht(k) && !hat(k.s, HAKEN), wirkung: [{ wirkung: { gib: { [HAKEN]: 1 }, sagt: 'Damit geht jeder Gullydeckel auf. Auch der am Parkplatz.' } }, { wenn: { nicht: { merk: { 'tunnel-paco.du': 1 } } }, wirkung: { tat: { was: 'Werkzeug aus der Werkstatt genommen', schwere: 8, r: 6 } } }] },
+    { text: 'Bolzenschneider einstecken', wenn: k => sieht(k) && !hat(k.s, ZANGE), wirkung: [{ wirkung: { gib: { [ZANGE]: 1 }, sagt: 'Schwer. Das ist ein gutes Zeichen.' } }, { wenn: { nicht: { merk: { 'tunnel-nofre.du': 1 } } }, wirkung: { tat: { was: 'Werkzeug aus der Werkstatt genommen', schwere: 8, r: 6 } } }] },
+    { text: 'Deckelheber einstecken', wenn: k => sieht(k) && !hat(k.s, HAKEN), wirkung: [{ wirkung: { gib: { [HAKEN]: 1 }, sagt: 'Damit geht jeder Gullydeckel auf. Auch der am Parkplatz.' } }, { wenn: { nicht: { merk: { 'tunnel-nofre.du': 1 } } }, wirkung: { tat: { was: 'Werkzeug aus der Werkstatt genommen', schwere: 8, r: 6 } } }] },
     { text: 'Lassen' }] }] },
   // Fassleitung: was hier gedreht wird, merkt die Poolbar
   { id: N('ventil'), ...U('ventil'), name: 'Verteiler der Fassleitung', zeichen: 'glas', ohneMerk: true, rede: [{ sagt: finster(k => `Kupferrohre, vier Hähne: Poolbar, Xtra Time, Strand, Reserve. ${heute(k, 'fass-zu') ? 'Der Hahn zur Poolbar ist zu.' : 'Es gluckert nach oben.'}`), wahl: [
@@ -53,7 +53,7 @@ export const punkte = [
     { text: 'Pumpen abstellen', wenn: k => sieht(k) && !stromlos(k.l) && !k.l.ereignisse.includes(N('pumpe-aus')), wirkung: { loese: { [N('pumpe-aus')]: 90 }, ...E('t-pumpe'), tat: { was: 'Die Poolpumpe abgestellt', schwere: 10, r: 5 }, sagt: 'Stille. Oben wird das Wasser in einer Stunde trüb, und der Poolboy holt alle heraus.' } },
     { text: 'Lassen' }] }] },
   // Heizraum, Hauptgang
-  { id: N('zettel'), ...U('zettel'), name: 'Zettel am Kessel', zeichen: 'lupe', klein: true, ohneMerk: true, tun: { wirkung: k => { if (!sieht(k)) return wirke({ sagt: 'Der Kessel ist warm. Etwas klebt daran. Lesen kann man es nicht.' }, k); P(k).code = 1; lerne(k, 'spa'); wirke({ dauert: 1, sagt: 'Mit Klebeband am Kessel: „Spa-Tür: 1-2-3-4. NICHT ÄNDERN. Paco“. Gemerkt.' }, k); } } },
+  { id: N('zettel'), ...U('zettel'), name: 'Zettel am Kessel', zeichen: 'lupe', klein: true, ohneMerk: true, tun: { wirkung: k => { if (!sieht(k)) return wirke({ sagt: 'Der Kessel ist warm. Etwas klebt daran. Lesen kann man es nicht.' }, k); P(k).code = 1; lerne(k, 'spa'); wirke({ dauert: 1, sagt: 'Mit Klebeband am Kessel: „Spa-Tür: 1-2-3-4. NICHT ÄNDERN. Nofre“. Gemerkt.' }, k); } } },
   { id: N('sicherung'), ...T, at: nah(48.5, 26.5), name: 'Sicherungskasten', zeichen: 'ausruf', klein: true, ohneMerk: true, rede: [{ sagt: finster('Ein grauer Kasten. Ein Hebel ist rot und heißt „Außenanlage gesamt“.'), wahl: [
     { text: 'Den roten Hebel umlegen', wenn: k => sieht(k) && !stromlos(k.l), wirkung: k => wirke({ ...E('t-licht'), tat: { was: 'Die Hauptsicherung gezogen', schwere: 10, r: 6 }, ...(gibtEs('weltlauf-stromausfall') ? { loese: { 'weltlauf-stromausfall': 20 } } : {}), ton: 'knall', tagebuch: 'Unten den Hebel umgelegt. Oben wurde es dunkel.', sagt: 'Klack. Dann nichts mehr: keine Röhre, kein Brummen, kein Band. Über euch ruft jemand nach Kerzen.' }, k) },
     { text: 'Lassen' }] }] },
@@ -80,6 +80,7 @@ export const punkte = [
     { text: 'Lassen' }] }] },
   { id: N('kuehltuer'), ...T, at: nah(10.5, 9.5), name: 'Kühlraum', zeichen: 'tropfen', klein: true, tun: { aktivitaet: N('abkuehlen') } },
   { id: N('meerblick'), ...U('aussicht'), name: 'Am Wasser', zeichen: 'stern', tun: { aktivitaet: N('grotte-sitzen') } },
+  { id: N('schieber'), ...U('schieber'), name: 'Schieber der Beregnung', zeichen: 'tropfen', klein: true, wenn: { einmal: N('schieber') }, tun: { wirkung: { einmal: N('schieber'), dauert: 1, tagebuch: 'Dem Tennisplatz das Wasser abgedreht.', sagt: 'Ein Handrad, grün angelaufen. Zu. Heute bleibt der Sandplatz trocken, und wer durch den Schacht steigt, auch.' } } },
   { id: N('tropf'), ...U('tropf'), name: 'Tropfstein', zeichen: 'tropfen', klein: true, ohneMerk: true, tun: { wirkung: { erholung: 2, dauert: 2, sagt: 'Ein Tropfen alle vier Sekunden, seit vor dem Hotel. Das Wasser im Tümpel schmeckt nach Stein.' } } },
 ];
 
@@ -100,7 +101,7 @@ export const dinge = {
 export const zustaende = {
   [N('finster')]: { name: 'Im Finstern', art: 'schlecht', wenn: k => k.karte === 'tunnel' && !sieht(k), tempo: 0.7, erklaert: 'In diesem Abschnitt brennt kein Licht, und ihr habt keins dabei. Ihr tastet euch an der Wand entlang. Dafür sieht euch auch keiner.', tipp: 'Lichtschalter des Abschnitts suchen, die Handlampe von der Kellertreppe mitnehmen oder Micha mit seinem Handy.',
     sprueche: { alle: ['War das eben eine Wand oder ein Mensch?', 'Ich zähle Schritte. Ich habe mich verzählt.'], hildegard: ['Ich sehe nichts. Das ist hier unten vermutlich besser so.'], christian: ['Dunkelheit ist die billigste Beleuchtung. Respekt.'], viktor: ['Ich gehe vor. Was weich ist, bin ich.'] } },
-  [N('geduldet')]: { name: 'Unten geduldet', art: 'gut', erklaert: 'Paco weiß Bescheid. Bis das vorbei ist, schaut unten keiner zweimal hin.' },
+  [N('geduldet')]: { name: 'Unten geduldet', art: 'gut', erklaert: 'Nofre weiß Bescheid. Bis das vorbei ist, schaut unten keiner zweimal hin.' },
 };
 
 export const aktivitaeten = {
@@ -108,18 +109,19 @@ export const aktivitaeten = {
   [N('grotte-sitzen')]: { form: 'dauer', name: 'Am Ende des Tunnels sitzen', knopf: 'Hinsetzen', text: 'Der Fels öffnet sich, dahinter schwappt das Meer herein. Hier sucht keiner.', ort: O('grotte'), haltung: 'sitzt', min: 20, sek: 5, wirkt: { erholung: 54, laune: 18 }, ende: { ...E('r-grotte'), fahndung: -4 } },
 };
 
+// tage: [] = finden nie von selbst statt, nur über die Wirkung loese
 export const ereignisse = [
-  { id: N('hahn-zu'), name: 'Poolbar ohne Bier', chance: 0, dauer: 60, ort: 'bossa', text: 'Durchsage: „An der Poolbar Bossa kommt gerade kein Bier aus dem Hahn. Wir sind dran. Bitte nicht klopfen.“' },
-  { id: N('wellen'), name: 'Wellengang im Pool Palace', chance: 0, dauer: 20, ort: 'pool-palace', text: 'Durchsage: „Im Pool Palace ist heute Wellenbad. Das war nicht geplant. Viel Vergnügen.“' },
-  { id: N('pumpe-aus'), name: 'Pool Palace: Umwälzung steht', chance: 0, dauer: 90, ort: 'pool-palace', leert: 'pool-palace', text: 'Durchsage: „Der Pool Palace ist kurz gesperrt. Das Wasser braucht eine Pause.“' },
-  { id: N('kinderpool'), name: 'Kinderpool: braunes Wasser', chance: 0, dauer: 120, ort: 'kinderpool-palace', leert: 'kinderpool-palace', text: 'Durchsage: „Der Kinderpool ist kurz gesperrt. Das Wasser hat heute eine Farbe.“' },
+  { id: N('hahn-zu'), tage: [], name: 'Poolbar ohne Bier', chance: 0, dauer: 60, ort: 'bossa', text: 'Durchsage: „An der Poolbar Bossa kommt gerade kein Bier aus dem Hahn. Wir sind dran. Bitte nicht klopfen.“' },
+  { id: N('wellen'), tage: [], name: 'Wellengang im Pool Palace', chance: 0, dauer: 20, ort: 'pool-palace', text: 'Durchsage: „Im Pool Palace ist heute Wellenbad. Das war nicht geplant. Viel Vergnügen.“' },
+  { id: N('pumpe-aus'), tage: [], name: 'Pool Palace: Umwälzung steht', chance: 0, dauer: 90, ort: 'pool-palace', leert: 'pool-palace', text: 'Durchsage: „Der Pool Palace ist kurz gesperrt. Das Wasser braucht eine Pause.“' },
+  { id: N('kinderpool'), tage: [], name: 'Kinderpool: braunes Wasser', chance: 0, dauer: 120, ort: 'kinderpool-palace', leert: 'kinderpool-palace', text: 'Durchsage: „Der Kinderpool ist kurz gesperrt. Das Wasser hat heute eine Farbe.“' },
 ];
 
 // ---------- Leben unten ----------
 const RUNDE_A = [O('heizraum'), O('hauptgang'), O('pumpenraum'), O('getraenkelager')], RUNDE_L = [O('kuechengang'), O('hauptgang'), O('getraenkelager'), O('strandkeller')];
 const AUSWEG = AUSGAENGE.find(A => A.id === 'personal');
 export const figuren = [
-  { id: N('paco'), name: 'Paco', zeigName: true, tags: ['personal', 'tunnel-leute'], look: { hemd: '#3B5B7A', hose: '#2B3440', haar: '#3A2A1E', hut: 'kappe', hand: 'schluessel' },
+  { id: N('nofre'), name: 'Nofre', zeigName: true, tags: ['personal', 'tunnel-leute'], look: { hemd: '#3B5B7A', hose: '#2B3440', haar: '#3A2A1E', hut: 'kappe', hand: 'schluessel' },
     tag: [{ von: '05:30', weg: true }, { von: '06:00', ort: O('werkstatt'), platz: 'personal', tut: 'sortiert Schrauben' }, { von: '08:00', runde: RUNDE_A, takt: 35, tut: 'geht seine Runde' }, { von: '12:30', ort: O('raucherecke'), platz: 'personal', tut: 'macht Pause' },
       { von: '13:30', runde: RUNDE_A, takt: 35, tut: 'geht seine Runde' }, { von: '17:30', ort: O('werkstatt'), platz: 'personal', tut: 'schreibt das Störungsbuch' }, { von: '19:00', weg: true }],
     rede: [{ wenn: { merk: { du: 1 } }, sagt: ['Na, Kollegen. Noch alles dran?', 'Wenn einer fragt: Ihr lest Zähler ab.'], wahl: [
@@ -127,19 +129,19 @@ export const figuren = [
         { text: 'Was ist mit dem alten Teil?', sagt: 'Hinter dem Kabelgang ist Schluss mit Strom. Schutzraum, Fundkammer, dann Fels. Ganz hinten riecht es nach Meer. Nehmt eine Lampe mit.', wirkung: k => { lerne(k, 'grotte'); } },
         { text: 'Dosenbier?', kostet: { dosenbier: 1 }, pleite: 'Ihr habt keins.', sagt: 'Ihr seid die ersten Gäste, die hier unten etwas mitbringen.', wirkung: { zustand: { [N('geduldet')]: 240 }, ruf: { personal: 1 } } }, { text: 'Weiter' }] },
       { sagt: ['Gäste? Hier unten? Wer hat euch denn aufgeschlossen?', 'Der Pool ist oben. Alles andere auch.'], wahl: [
-        { text: 'Dosenbier geben', kostet: { dosenbier: 1 }, pleite: 'Ihr habt keins.', sagt: 'Paco. Sag du. Und wenn einer fragt: Ihr lest Zähler ab.', wirkung: { merke: { du: 1 }, zustand: { [N('geduldet')]: 240 }, ruf: { personal: 2 }, effekt: { art: 'steigt', was: 'herz' } } },
+        { text: 'Dosenbier geben', kostet: { dosenbier: 1 }, pleite: 'Ihr habt keins.', sagt: 'Nofre. Sag du. Und wenn einer fragt: Ihr lest Zähler ab.', wirkung: { merke: { du: 1 }, zustand: { [N('geduldet')]: 240 }, ruf: { personal: 2 }, effekt: { art: 'steigt', was: 'herz' } } },
         { text: 'Wir lesen Zähler ab.', chance: { basis: 0.25, traegt: { kittel: 0.6 }, zustand: { betrunken: -0.2 } }, gut: { sagt: 'Dann lest. Der große hängt im Heizraum.', wirkung: { zustand: { [N('geduldet')]: 90 } } }, schlecht: { sagt: 'In Badehose. Kommt, ich bringe euch hoch.', wirkung: { versetze: AUSWEG.oben, ruf: { personal: -1 }, dauert: 5 } } },
         { text: 'Schon gut, wir gehen.', wirkung: { versetze: AUSWEG.oben, dauert: 5 } }] }] },
-  { id: N('waescher'), n: 2, versatz: 25, name: 'Wäscherei', tags: ['personal', 'tunnel-leute'], look: { hemd: '#EDEDE8', hose: '#9AA6B4', hand: 'wagen' },
+  { id: N('waescher'), n: 2, versatz: 25, name: 'Wäschekeller', tags: ['personal', 'tunnel-leute'], look: { hemd: '#EDEDE8', hose: '#9AA6B4', hand: 'wagen' },
     tag: [{ von: '05:30', weg: true }, { von: '06:30', runde: [O('waescheschacht'), O('waeschegang'), O('waeschekeller')], takt: 18, tut: 'schiebt Wäsche zum Band' }, { von: '15:00', weg: true }],
     rede: [{ sagt: ['Aus dem Weg, das ist Kochwäsche.', 'Flügel 3000 wirft wieder alles in den Schacht. Auch Dinge, die keine Wäsche sind.', 'Um drei steht das Band. Dann kurbelt hier keiner mehr.'] }] },
-  { id: N('lieferant'), n: 2, versatz: 40, name: 'Lieferant', tags: ['personal', 'tunnel-leute'], look: { hemd: '#C9642F', hose: '#3A3A40', hut: 'kappe', hand: 'wagen' },
+  { id: N('lieferant'), n: 2, versatz: 40, name: 'Getränkefahrer', tags: ['personal', 'tunnel-leute'], look: { hemd: '#C9642F', hose: '#3A3A40', hut: 'kappe', hand: 'wagen' },
     tag: [{ von: '05:30', weg: true }, { von: '06:00', runde: RUNDE_L, takt: 22, tut: 'fährt Getränke aus' }, { von: '10:00', weg: true }, { von: '15:30', runde: RUNDE_L, takt: 22, tut: 'holt Leergut' }, { von: '17:00', weg: true }],
     rede: [{ sagt: ['Vierzig Fässer am Tag. Die Engländer schaffen fünfundvierzig.', 'Zum Strand? Immer den Sand entlang. Wenn es knirscht, bist du richtig.', 'Ich liefere nur. Was ich hier unten sehe, habe ich nicht gesehen. Bis einer fragt.'] }] },
-  { id: N('raucher'), n: 3, versatz: 6, name: 'Pause', tags: ['personal'], look: { hemd: '#28282F' },
+  { id: N('raucher'), n: 3, versatz: 6, name: 'Raucherpause', tags: ['personal'], look: { hemd: '#28282F' },
     tag: [{ von: '05:30', weg: true }, { von: '10:00', ort: O('raucherecke'), platz: 'personal', tut: 'raucht' }, { von: '10:30', weg: true }, { von: '13:00', ort: O('raucherecke'), platz: 'personal', tut: 'raucht' }, { von: '13:40', weg: true },
       { von: '16:00', ort: O('raucherecke'), platz: 'personal', tut: 'raucht' }, { von: '16:25', weg: true }, { von: '21:00', ort: O('raucherecke'), platz: 'personal', tut: 'raucht' }, { von: '21:25', weg: true }],
-    rede: [{ sagt: ['Der Rauch zieht durch den Gully ab. Oben denken sie, das Auto brennt.', 'Wir haben euch nicht gesehen. Ihr uns auch nicht. Das ist die Raucherecke.', 'Paco macht um halb eins Pause. Danach ist bis zwei keiner im Hauptgang.'] }] },
+    rede: [{ sagt: ['Der Rauch zieht durch den Gully ab. Oben denken sie, das Auto brennt.', 'Wir haben euch nicht gesehen. Ihr uns auch nicht. Das ist die Raucherecke.', 'Nofre macht um halb eins Pause. Danach ist bis zwei keiner im Hauptgang.'] }] },
 ];
 export const wachen = [{ id: N('aufsicht'), tags: ['tunnel-leute'], orte: ['tunnel'], ausser: { eins: [{ traegt: { tag: 'kittel' } }, { zustand: N('geduldet') }, { zustand: 'entdecken-geduldet' }] }, wenn: sichtbar, r: 5, frist: 1.6, pause: 30, ruft: 'He! Hier unten ist kein Gästebereich.',
   folge: { wirkung: { ruf: { personal: -1 } }, rede: [{ sagt: 'Wie seid ihr hier heruntergekommen? Nein, sagt es nicht. Dann muss ich es nicht melden.', wahl: [
@@ -165,7 +167,7 @@ export const sammlungen = { [TAGE]: { name: 'Unter Tage', text: 'Der Versorgungs
     { id: N('r-grotte'), name: 'Ende im Fels', text: 'Am Ende des Tunnels am Meer gesessen.', hinweis: 'Ganz im Osten hört der Gang auf.', bild: BILD('raum') },
     { id: N('r-flut'), name: 'Land unter', text: 'Durch den gefluteten Abschnitt gekommen.', hinweis: 'Unter dem Kinderpool steht Wasser.', bild: BILD('raum') },
     { id: N('r-tresor'), name: 'Die andere Seite', text: 'Hinter dem Tresor der Direktion gestanden.', hinweis: 'Im Hauptgang ist ein Stück Wand aus Stahl.', geheim: true, bild: BILD('raum') }],
-  belohnung: [{ ab: 5, text: 'Fünf Einträge', wirkung: { sats: 500 } }, { ab: 13, text: 'Dreizehn Einträge: Paco legt euch einen Helm hin', wirkung: { sats: 1500, gib: { [N('helm')]: 1 } } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 4000 } }] } };
+  belohnung: [{ ab: 5, text: 'Fünf Einträge', wirkung: { sats: 500 } }, { ab: 13, text: 'Dreizehn Einträge: Nofre legt euch einen Helm hin', wirkung: { sats: 1500, gib: { [N('helm')]: 1 } } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 4000 } }] } };
 
 const NASS = { eins: [{ nicht: { einmal: N('gelenzt') } }, { traegt: { tag: 'badesachen' } }, { team: 'viktor' }] };
 export const orte = {
@@ -204,4 +206,3 @@ export const on = {
 };
 // für die Prüfung des Rahmens: Was Funktionen vergeben, steht hier noch einmal als Daten
 export const daten = { gib: { [PLAN]: 1 }, sammle: { [TAGE]: ['t-plan', 't-fass', 't-licht', 'r-luftschutz', 'r-wein', 'r-fund', 'r-flut', 'r-tresor', 't-depot'].map(N) } };
-export { oben };

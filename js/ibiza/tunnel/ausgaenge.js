@@ -90,8 +90,10 @@ const rede = (E, von) => [{ sagt: k => text(k, E, von), wahl: [
   ...(von === 'unten' ? [{ text: 'Horchen', wenn: { jagd: false }, sagt: k => (lauert(k, E.id) ? 'Zwei Stimmen. „Die kommen hier raus. Die kommen immer hier raus.“' : E.zu(k, von) ? 'Über euch ist Betrieb.' : 'Nichts. Die Luft ist rein.'), wirkung: { dauert: 1 } }] : []),
   { text: 'Lassen' }] }];
 
+// feste Kennung aus der Absprache der drei Ebenen: Der Punkt im Tunnel zur Grotte heißt tunnel-grotte
+export const untenId = id => (id === 'grotte' ? N('grotte') : N(`aus-${id}`));
 export const punkte = [
-  ...AUSGAENGE.map(E => ({ id: N(`aus-${E.id}`), ...E.unten, name: E.name, zeichen: 'tuer', jagd: true, ohneMerk: true, rede: rede(E, 'unten') })),
+  ...AUSGAENGE.map(E => ({ id: untenId(E.id), ...E.unten, name: E.name, zeichen: 'tuer', jagd: true, ohneMerk: true, rede: rede(E, 'unten') })),
   ...AUSGAENGE.filter(E => typeof E.oben !== 'function').map(E => ({ id: N(`ein-${E.id}`), ...E.oben, name: E.obenName, zeichen: 'tuer', klein: E.id !== 'personal', jagd: true, ohneMerk: true, wenn: k => E.id === 'personal' || kennt(k, E.id), rede: rede(E, 'oben') })),
   // die Grotte baut das Paket tauchen (Karte meer); solange es sie nicht gibt, ist der Spalt am Ostende des Strands
   { id: N('ein-grotte'), ...STRAND, name: A('grotte').obenName, zeichen: 'tuer', klein: true, jagd: true, ohneMerk: true, wenn: k => !ORTE['meer.grotte'] && kennt(k, 'grotte'), rede: rede(A('grotte'), 'oben') },

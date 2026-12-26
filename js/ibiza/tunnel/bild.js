@@ -46,5 +46,5 @@ export default {
       }
     }
   },
-  licht(c) { return c.s && c.L && hell(c.s, c.L, 'rot') ? [] : []; }, // die Lichtkarte des Rahmens bleibt im Tunnel aus (orte.tunnel.licht = 0): Dunkel malt diese Schicht
+  // kein licht(c): Die Lichtkarte des Rahmens bleibt im Tunnel aus (orte.tunnel.licht = 0), dunkel malt diese Schicht
 };

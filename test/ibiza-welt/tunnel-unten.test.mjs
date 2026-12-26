@@ -48,10 +48,10 @@ test('Sicherung im Hauptgang: Der rote Hebel nimmt oben den Strom (Tat mit 10), 
   if (K.REG.ereignisse.has('weltlauf-stromausfall')) { assert.ok(ereignis(T, 'weltlauf-stromausfall')); assert.ok(!hell(S(T), T.welt.lage, 'rot')); T.welt.zu(); punkt(T, N('sicherung')); assert.ok(!kann(T, /roten Hebel/)); }
   const C = los(); S(C).flags['coup-code'] = '417'; punkt(C, N('tresorwand')); assert.match(gesagt(C), /mittlere Zahl ist umkringelt: 1/); assert.ok(hatte(C, 'r-tresor'));
 });
-test('Lager mit Dingen, die oben fehlen: Werkzeug (Tat, außer Paco duzt einen), Wein (eine am Tag, sechs insgesamt), Konserve, Golfbälle, Fundkammer; alles nur mit Licht', () => {
+test('Lager mit Dingen, die oben fehlen: Werkzeug (Tat, außer Nofre duzt einen), Wein (eine am Tag, sechs insgesamt), Konserve, Golfbälle, Fundkammer; alles nur mit Licht', () => {
   const T = los({ zeit: '20:00' }); let b = punkt(T, N('regal')); assert.match(b.text, /Zu dunkel/); assert.ok(!kann(T, /Bolzenschneider/)); T.welt.zu(); lampe(T);
   punkt(T, N('regal')); nimm(T, /Bolzenschneider/); assert.equal(K.hat(S(T), N('zange')), 1); assert.equal(S(T).akte.at(-1).was, 'Werkzeug aus der Werkstatt genommen');
-  const D = los({ zeit: '20:00' }); lampe(D); S(D).merk[N('paco')] = { du: 1 }; punkt(D, N('regal')); nimm(D, /Deckelheber/); assert.equal(K.hat(S(D), N('haken')), 1); assert.equal(S(D).akte.length, 0, 'geliehen');
+  const D = los({ zeit: '20:00' }); lampe(D); S(D).merk[N('nofre')] = { du: 1 }; punkt(D, N('regal')); nimm(D, /Deckelheber/); assert.equal(K.hat(S(D), N('haken')), 1); assert.equal(S(D).akte.length, 0, 'geliehen');
   punkt(T, N('weinregal')); nimm(T, /Flasche mitnehmen/); assert.equal(K.hat(S(T), N('wein')), 1); assert.ok(hatte(T, 'r-wein')); T.welt.zu(); punkt(T, N('weinregal')); assert.ok(!kann(T, /Flasche mitnehmen/), 'heute keine zweite'); M(T).wein = 6; assert.match(K.REG.punkte.get(N('weinregal')).rede[0].sagt(T.welt.kontext()), /Staub in Flaschenform/);
   punkt(T, N('konserven')); assert.equal(K.hat(S(T), N('konserve')), 1); assert.ok(hatte(T, 'r-luftschutz')); punkt(T, N('golf')); assert.equal(K.hat(S(T), N('golfball')), 3); assert.ok(hatte(T, 'r-golf'));
   for (const [p, d] of [['fund-hut', 'hut'], ['fund-brille', 'taucherbrille'], ['fund-akte', 'akte']]) { punkt(T, N(p)); assert.equal(K.hat(S(T), N(d)), 1, d); } assert.ok(hatte(T, 'r-fund'));
@@ -71,23 +71,23 @@ test('Aktivitäten mit Dauer: im Kühlraum abkühlen (zehn Minuten, weniger Sonn
   const min = T.welt.lage.min; for (let i = 0; i < 400 && T.welt.akt; i++) laufe(T, 0.5); assert.ok(T.welt.lage.min >= min + 9, 'zehn Urlaubsminuten'); assert.ok(K.leibVon(S(T), ICH).werte.sonne < 45);
   for (const a of ['abkuehlen', 'grotte-sitzen']) { const A = K.REG.aktivitaeten.get(N(a)); assert.ok(A.form === 'dauer' && A.min >= 10 && K.ORTE[A.ort]); }
 });
-test('Leben unten: Paco, Wäscherei, Lieferanten und Raucher nach Plan; nachts ist der Tunnel leer', () => {
-  const T = los({ zeit: '07:00' }); const p = steht(T, N('paco')); assert.equal(p.karte, 'tunnel'); assert.equal(p.e.ort, 'tunnel.werkstatt');
+test('Leben unten: Nofre, Wäscherei, Lieferanten und Raucher nach Plan; nachts ist der Tunnel leer', () => {
+  const T = los({ zeit: '07:00' }); const p = steht(T, N('nofre')); assert.equal(p.karte, 'tunnel'); assert.equal(p.e.ort, 'tunnel.werkstatt');
   const da = zeit => { T.welt.stelle({ zeit }); T.vor(1); return T.welt.figuren.figs.filter(f => f.def.paket === 'tunnel').map(f => ({ id: f.def.id, p: F.stand(T.welt.figuren, f, T.welt.lage) })).filter(x => x.p && x.p.karte === 'tunnel'); };
   const frueh = da('08:30'); assert.ok(frueh.length >= 5, `um halb neun: ${frueh.length}`); assert.ok(frueh.some(x => /waescher/.test(x.id)) && frueh.some(x => /lieferant/.test(x.id)));
   const pause = da('13:10'); assert.ok(pause.filter(x => x.p.e?.ort === 'tunnel.raucherecke').length >= 3, 'mittags stehen sie in der Raucherecke');
   assert.equal(da('02:00').length, 0, 'nachts fast leer: niemand');
 });
-test('Wer hier nichts verloren hat, fällt auf: Paco stellt einen, wenn Licht brennt; im Dunkeln ohne Lampe sieht er nichts; der Kittel und ein Dosenbier helfen', () => {
-  const T = los({ zeit: '07:00', at: [72, 14] }); T.vor(1); const p = steht(T, N('paco')); geh(T, 'tunnel', Math.floor(p.x) + 3, Math.floor(p.y)); laufe(T, 4);
+test('Wer hier nichts verloren hat, fällt auf: Nofre stellt einen, wenn Licht brennt; im Dunkeln ohne Lampe sieht er nichts; der Kittel und ein Dosenbier helfen', () => {
+  const T = los({ zeit: '07:00', at: [72, 14] }); T.vor(1); const p = steht(T, N('nofre')); geh(T, 'tunnel', Math.floor(p.x) + 3, Math.floor(p.y)); laufe(T, 4);
   assert.equal(T.welt.blatt, null, 'Werkstatt dunkel, keine Lampe: nicht gesehen'); assert.ok(!S(T).zaehler.erwischt);
   M(T).licht.orange = T.welt.lage.tag * 2000 + T.welt.lage.min + 40; laufe(T, 4);
   assert.equal(T.welt.blatt?.art, 'rede', 'mit Licht gestellt'); assert.match(T.welt.blatt.text, /Wie seid ihr hier heruntergekommen/); assert.equal(S(T).zaehler.erwischt, 1);
   nimm(T, /Schon gut, wir gehen/); assert.equal(T.e.versetzt.at(-1).karte, 'personal', 'hinausgebracht in den Personalgang');
-  const B = los({ zeit: '07:00', at: [72, 14] }); S(B).tasche.dosenbier = 1; M(B).licht.orange = 1e9; B.vor(1); const q = steht(B, N('paco')); geh(B, 'tunnel', Math.floor(q.x) + 1, Math.floor(q.y)); B.welt.zu();
-  B.welt.sprich(B.welt.figuren.figs.find(f => f.def.id === N('paco')).id); nimm(B, /Dosenbier geben/); assert.equal(S(B).merk[N('paco')].du, 1); assert.ok(aktiv(B, 'geduldet'));
+  const B = los({ zeit: '07:00', at: [72, 14] }); S(B).tasche.dosenbier = 1; M(B).licht.orange = 1e9; B.vor(1); const q = steht(B, N('nofre')); geh(B, 'tunnel', Math.floor(q.x) + 1, Math.floor(q.y)); B.welt.zu();
+  B.welt.sprich(B.welt.figuren.figs.find(f => f.def.id === N('nofre')).id); nimm(B, /Dosenbier geben/); assert.equal(S(B).merk[N('nofre')].du, 1); assert.ok(aktiv(B, 'geduldet'));
   B.welt.zu(); const e = S(B).zaehler.erwischt || 0; laufe(B, 5); assert.equal(S(B).zaehler.erwischt || 0, e, 'geduldet: keiner stellt einen');
-  B.welt.zu(); B.welt.sprich(B.welt.figuren.figs.find(f => f.def.id === N('paco')).id); nimm(B, /Wo kommt man hier überall heraus/); assert.ok(M(B).kennt.includes('strandbar'));
+  B.welt.zu(); B.welt.sprich(B.welt.figuren.figs.find(f => f.def.id === N('nofre')).id); nimm(B, /Wo kommt man hier überall heraus/); assert.ok(M(B).kennt.includes('strandbar'));
   const W = K.REG.wachen?.get?.(N('aufsicht')) || [...(K.REG.wachen || [])].find(w => w.id === N('aufsicht')); assert.ok(JSON.stringify(W.ausser).includes('kittel'));
 });
 test('Sammlung „Unter Tage“: jeder Eintrag hat einen Weg, ab 13 Einträgen gibt es den Helm (zählt als Kittel); „Man hört“ führt erst zur Kellertür, dann zum Plan', () => {

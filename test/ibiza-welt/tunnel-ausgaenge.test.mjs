@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { K, N, ICH, los, S, M, punkt, nimm, kann, an, hatte, gesagt, geh } from './tunnel-hilfe.mjs';
-import { AUSGAENGE, A, naechste } from '../../js/ibiza/tunnel/ausgaenge.js';
+import { AUSGAENGE, A, naechste, untenId } from '../../js/ibiza/tunnel/ausgaenge.js';
 
 const P = id => K.REG.punkte.get(id), sichtbar = (T, id) => K.gilt(P(id).wenn, T.welt.kontext());
 // einen Tag ohne Mietwagen auf dem Gully (jeden dritten Tag parkt einer)
 const tagOhneAuto = T => { for (let i = 0; i < 4 && T.welt.lage.tag % 3 === 0; i++) T.welt.stelle({ zeit: '12:00', tag: K.WT[(T.welt.lage.wt + 1) % 7] }); T.welt.takt(16); };
-const hinauf = (T, id) => { const b = punkt(T, N(`aus-${id}`)); assert.equal(b?.art, 'rede', `${id}: ${gesagt(T).slice(-120)}`); nimm(T, /^Hinauf$/); return an(T); };
+const hinauf = (T, id) => { const b = punkt(T, untenId(id)); assert.equal(b?.art, 'rede', `${id}: ${gesagt(T).slice(-120)}`); nimm(T, /^Hinauf$/); return an(T); };
 
 test('Kellertür im Personalgang: immer zu sehen, abgeschlossen, mit Schlüssel offen, im Kittel mit der Haustechnik, von unten immer; ein lockeres Schloss bleibt offen', () => {
   const T = los({ karte: 'personal', at: [20, 12], rng: () => 0.9 });
@@ -36,9 +36,9 @@ const FAELLE = [
 for (const F of FAELLE) test(`${A(F.id).name}: versperrt (${F.zu.source}), der Text sagt, was hilft, „${F.weg.source}“ löst es`, () => {
   const E = A(F.id), T = los({ zeit: F.zeit || '12:00', team: F.team || [ICH, 'hildegard'], rng: () => 0.1 });
   if (F.von === 'oben') { M(T).kennt.push(F.id); }
-  const b = punkt(T, N(`${F.von === 'unten' ? 'aus' : 'ein'}-${F.id}`));
+  const b = punkt(T, F.von === 'unten' ? untenId(F.id) : N(`ein-${F.id}`));
   assert.match(b.text, F.zu); assert.ok(b.text.includes(E.hilft), 'was hilft, steht da'); assert.ok(!kann(T, /^(Hinauf|Hinunter)$/), 'gesperrt');
-  nimm(T, F.weg); if (T.welt.blatt && kann(T, /^(Hinauf|Hinunter)$/)) nimm(T, /^(Hinauf|Hinunter)$/); if (!T.e.versetzt.length) { punkt(T, N(`${F.von === 'unten' ? 'aus' : 'ein'}-${F.id}`)); nimm(T, /^(Hinauf|Hinunter)$/); }
+  nimm(T, F.weg); if (T.welt.blatt && kann(T, /^(Hinauf|Hinunter)$/)) nimm(T, /^(Hinauf|Hinunter)$/); if (!T.e.versetzt.length) { punkt(T, F.von === 'unten' ? untenId(F.id) : N(`ein-${F.id}`)); nimm(T, /^(Hinauf|Hinunter)$/); }
   const o = an(T); assert.equal(o.karte === 'tunnel', F.von === 'oben'); assert.ok(hatte(T, `e-${F.id}`) && M(T).kennt.includes(F.id));
   if (F.tat) assert.equal(S(T).akte.at(-1).was, F.tat);
   if (F.bleibt) assert.ok(M(T).auf.includes(F.id), 'bleibt offen');
@@ -50,6 +50,10 @@ test('Nur von innen zu öffnen: Bühne, Strandbar und Tennis sind von oben zu, b
     T.welt.zu(); const o = hinauf(T, id); assert.notEqual(o.karte, 'tunnel'); assert.ok(M(T).auf.includes(id));
     T.welt.zu(); b = punkt(T, N(`ein-${id}`)); nimm(T, /^Hinunter$/); assert.equal(an(T).karte, 'tunnel');
   }
+});
+test('Tennis: Läuft die Beregnung (06:00 und 19:00), kommt man gegossen oben an; wer unten den Schieber zudreht, bleibt trocken', () => {
+  const T = los({ zeit: '06:10' }); hinauf(T, 'tennis'); assert.ok(K.leibVon(S(T), ICH).werte.nass > 60); assert.match(gesagt(T), /Beregnung läuft/);
+  const U = los({ zeit: '06:10' }); punkt(U, N('schieber')); assert.match(gesagt(U), /Heute bleibt der Sandplatz trocken/); hinauf(U, 'tennis'); assert.ok(K.leibVon(S(U), ICH).werte.nass < 20);
 });
 test('Hubpodest: Während der Show fährt man mitten in die Nummer (Jubel, Ruf, Eintrag); ohne Strom steht es', () => {
   const show = [...K.REG.ereignisse.keys()].find(id => /^strand-show/.test(id));
@@ -81,10 +85,10 @@ test('Gully am Parkplatz: allein zu schwer, zu zweit oder mit Viktor geht es, vo
   b = punkt(C, N('aus-parkplatz')); assert.match(b.text, /Mietwagen/); const min = C.welt.lage.min; nimm(C, /Warten, bis der Wagen wegfährt/); assert.ok(C.welt.lage.min >= min + 29 || C.e.versetzt.length, 'eine halbe Stunde gewartet'); assert.equal(an(C).karte, 'out');
 });
 test('Grotte: Kette durchkneifen (Bolzenschneider) öffnet für immer, tauchen macht nass, Viktor passt nicht durch; ohne die Karte meer führt der Spalt an den Strand', () => {
-  const T = los({ team: ['viktor', ICH] }); punkt(T, N('aus-grotte')); assert.ok(!kann(T, /Durchzwängen/) && !kann(T, /Kette durchkneifen/) && !kann(T, /durchtauchen/));
-  T.welt.zu(); S(T).tasche[N('zange')] = 1; punkt(T, N('aus-grotte')); nimm(T, /Kette durchkneifen/); const o = an(T); assert.ok(M(T).auf.includes('grotte'));
+  const T = los({ team: ['viktor', ICH] }); punkt(T, N('grotte')); assert.ok(!kann(T, /Durchzwängen/) && !kann(T, /Kette durchkneifen/) && !kann(T, /durchtauchen/));
+  T.welt.zu(); S(T).tasche[N('zange')] = 1; punkt(T, N('grotte')); nimm(T, /Kette durchkneifen/); const o = an(T); assert.ok(M(T).auf.includes('grotte'));
   if (!K.ORTE['meer.grotte']) { assert.equal(o.karte, 'out'); assert.ok(o.x > 200, 'am Ostende des Strands'); assert.ok(sichtbar(T, N('ein-grotte'))); T.welt.zu(); punkt(T, N('ein-grotte')); nimm(T, /^Hinunter$/); assert.equal(an(T).karte, 'tunnel'); }
-  const U = los(); S(U).tasche[N('taucherbrille')] = 1; punkt(U, N('aus-grotte')); nimm(U, /durchtauchen/); an(U); assert.ok(K.leibVon(S(U), ICH).werte.nass > 95);
+  const U = los(); S(U).tasche[N('taucherbrille')] = 1; punkt(U, N('grotte')); nimm(U, /durchtauchen/); an(U); assert.ok(K.leibVon(S(U), ICH).werte.nass > 95);
 });
 test('Oben sieht man einen Ausgang erst, wenn man ihn kennt; wer unten hindurchging, kennt ihn', () => {
   const T = los();
@@ -99,7 +103,7 @@ test('Flucht: Wer auf der Jagd in den Tunnel steigt, ist die Verfolger los; sie 
   punkt(T, N('ein-personal')); assert.match(T.welt.blatt.text, /Schnell!/); nimm(T, /^Hinunter$/); an(T);
   assert.ok(!T.welt.jagd, 'abgehängt'); assert.deepEqual(M(T).suche.wo, naechste('personal')); assert.match(gesagt(T), /Funkgerät/);
   T.welt.zu(); let b = punkt(T, N('aus-personal')); assert.match(b.text, /Über euch knackt ein Funkgerät/); nimm(T, /Horchen/); assert.match(T.welt.blatt.text, /Die kommen immer hier raus/);
-  const fern = AUSGAENGE.find(E => !M(T).suche.wo.includes(E.id) && E.id === 'strandbar'); T.welt.zu(); b = punkt(T, N(`aus-${fern.id}`)); nimm(T, /Horchen/); assert.match(T.welt.blatt.text, /Luft ist rein/);
+  const fern = AUSGAENGE.find(E => !M(T).suche.wo.includes(E.id) && E.id === 'strandbar'); T.welt.zu(); b = punkt(T, untenId(fern.id)); nimm(T, /Horchen/); assert.match(T.welt.blatt.text, /Luft ist rein/);
   T.welt.zu(); hinauf(T, 'personal'); assert.ok(T.welt.jagd, 'am Ausgang abgepasst'); assert.equal(M(T).suche, null);
   const U = los({ karte: 'personal', at: [20, 12] }); S(U).tasche['coup-schluessel'] = 1; U.welt.tun({ wirkung: { jagd: { grund: 'Test' } } }); punkt(U, N('ein-personal')); nimm(U, /^Hinunter$/); an(U); U.vor(30); U.welt.zu(); hinauf(U, 'personal'); assert.ok(!U.welt.jagd, 'nach einer halben Stunde sucht keiner mehr');
 });

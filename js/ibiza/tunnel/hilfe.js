@@ -34,7 +34,7 @@ export function clean(raw) {
   return out;
 }
 export const P = k => (k.s.pakete.tunnel ||= clean(null));
-export const jetzt = k => k.l.tag * 2000 + k.l.min;
+export const jetzt = k => k.l.tag * 2000 + Math.floor(k.l.min); // ganze Minuten: Was im Spielstand steht, übersteht Speichern und Laden unverändert
 export const dabei = k => (k.fuer?.length ? k.fuer : k.team);
 export const lerne = (k, ...ids) => { const p = P(k); let neu = 0; for (const id of ids) if (!p.kennt.includes(id)) { p.kennt.push(id); neu++; } return neu; };
 export const kennt = (k, id) => P(k).kennt.includes(id), istAuf = (k, id) => P(k).auf.includes(id);

@@ -1,6 +1,7 @@
 """Versorgungstunnel unter dem Resort: Zusatzkarte „tunnel“ der Ibiza-Welt. ALLES AUSGEDACHT, im echten Haus gibt es dafuer keine Vorlage.
 Ausfuehren: python tools/ibiza/tunnel.py            (backt art/ibiza/in-tunnel/, schreibt js/quest/karten/tunnel.gen.js und js/ibiza/orte/tunnel.gen.js)
             python tools/ibiza/tunnel.py bild <datei.png> [x0 y0 w h]   (nur ein Pruefbild, Ausschnitt in Feldern)
+            python tools/ibiza/tunnel.py daten          (nur Karte und Orte neu schreiben, Bilder bleiben: fuer Stellen, Bereiche, Merkmale)
 Lage: Die Karte liegt unter der Hotelkarte. Feld unten = (Feld oben - (33, 20)) * 0,7; oben(x, y) rechnet zurueck. Jeder Ausgang liegt unter dem Ort,
 an dem er oben herauskommt (Tabelle AUSGAENGE, in js/ibiza/tunnel/ steht dieselbe Liste mit den Stellen oben).
 Gebaut mit dem Raumbaukasten (inroom.py): eigene Boeden und Wandstile, eigene Moebel und Wanddeko unten in dieser Datei. Jeder Abschnitt hat seinen
@@ -552,7 +553,7 @@ def baue():
     deko(leiter(licht=True), 38, 4); deko(kasten("tafel"), 34, 4); deko(kasten("uhr"), 36, 4); deko(G.lockers((150, 96, 60)), 40, 4, 3)
     stell(F.sofa((150, 110, 84), (190, 96, 60), "s", 0), 34, 5, 3, 1); stell(F.table("square", (206, 206, 200), chairc=(240, 240, 236), guests=0, sets=False), 41, 6); stell(kiste("asche"), 37, 7); stell(F.kiosk("water"), 43, 5)
     stell(G.bench((150, 154, 162)), 33, 7, 2, 1)
-    R.spot("personal", 36.5 * T, 6.5 * T, "raucher"); R.spot("personal", 40.5 * T, 7.5 * T, "raucher"); R.spot("personal", 39.5 * T, 5.5 * T, "raucher")
+    R.spot("personal", 36.5 * T, 6.5 * T, "raucher"); R.spot("personal", 40.5 * T, 7.5 * T, "raucher"); R.spot("personal", 39.5 * T, 5.5 * T, "raucher"); R.spot("personal", 35.5 * T, 6.5 * T, "raucher"); R.spot("personal", 42.5 * T, 7.5 * T, "raucher")
     # --- Nordgang
     deko(schild(ROT, "u"), 37, 9) if R.kind[8][37] == "wall" else None
     stell(kiste("rad"), 37, 14, 1, 1); stell(G.roomitem("bin"), 39, 20); lampen(38, 11, 38, 24, 1, 6)
@@ -702,20 +703,25 @@ def male(R):
     return Image.fromarray(a.astype(np.uint8), "RGBA"), top
 
 
-def schreibe():
+def schreibe(backen=True):
     R = baue()
-    base, top = male(R)
-    if os.environ.get("TUNNEL_BILD"): Image.alpha_composite(base, top).save(os.environ["TUNNEL_BILD"])
+    if backen:
+        base, top = male(R)
+        if os.environ.get("TUNNEL_BILD"): Image.alpha_composite(base, top).save(os.environ["TUNNEL_BILD"])
     for y in range(H):                                 # der gemalte Ausgang ist die Tuer zur Kellertreppe: kein Durchgang der Karte, ein Punkt des Pakets
         for x in range(W):
             if R.g[y][x] == "x": R.g[y][x] = "#"
-    bake = zusatz.backe("tunnel", (base, top))
+    if backen: bake = zusatz.backe("tunnel", (base, top))
+    else:                                              # nur Karte und Orte neu schreiben, die gebackenen Bilder bleiben (nur wenn sich am Bild nichts geaendert hat)
+        import json
+        alt = (zusatz.ZIEL / "js/quest/karten/tunnel.gen.js").read_text(encoding="utf-8")
+        bake = json.loads(alt[alt.index("export default ") + 15:alt.rindex(";")])["bake"]
     plan = [[f"tunnel.{z[0]}", z[1], "weg" if "gang" in z[4] else "haus"] for z in ZONEN]
     m = zusatz.mission("tunnel", "Versorgungstunnel", R.g, bake=bake, labels=[[round((z[3][0] + z[3][2] + 1) / 2, 1), z[3][1] + 0.5, z[1]] for z in ZONEN if "gang" not in z[4] and z[0] not in ("schacht-lobby", "tresorwand")], theme="ibizain",
                        welt=dict(massstab=round(2.5 / MASS, 2), name="Versorgungstunnel",
                                  hin="Hinunter geht es durch die Kellertür im Personalgang oder durch einen Deckel, den ihr schon kennt.",
                                  zurueck="Hinauf geht es nur an einem Ausgang: Treppe, Leiter oder Luke.", plan=plan))
-    R.g[36][23] = "x"; alt = O.RAUM.get("tunnel"); O.RAUM["tunnel"] = ("tunnel", ["verboten", "personal", "unten"])
+    R.g[36][23] = "x"; alt = O.RAUM.get("tunnel"); O.RAUM["tunnel"] = ("tunnel", ["unten"])      # nicht „verboten“: Dieses Merkmal gehoert den Ecken des Pakets entdecken, hier unten passt die eigene Aufsicht auf
     try: K = O.innen("tunnel", R, {"x": {"enter": "back"}}, {"tunnel": R.name})
     finally:
         R.g[36][23] = "#"
@@ -734,4 +740,5 @@ if __name__ == "__main__":
         else: im = im.reduce(4)
         im.save(a[1]); print(a[1], im.size)
     elif a[:1] == ["raster"]: print("\n".join("".join(r) for r in baue().g))
+    elif a[:1] == ["daten"]: schreibe(backen=False)
     else: schreibe()

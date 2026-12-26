@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { K, N, los, S, M } from './tunnel-hilfe.mjs';
 import { fakeG, datei } from './hilfe.mjs';
 import KARTE from '../../js/quest/karten/tunnel.gen.js';
-import { AUSGAENGE, naechste } from '../../js/ibiza/tunnel/ausgaenge.js';
+import { AUSGAENGE, naechste, untenId } from '../../js/ibiza/tunnel/ausgaenge.js';
 import { ZONEN, ROWS, frei, oben, hell, stellenU } from '../../js/ibiza/tunnel/hilfe.js';
 import schicht, { dunkel } from '../../js/ibiza/tunnel/bild.js';
 import { SCHICHTEN } from '../../js/ibiza/bild/index.js';
@@ -38,7 +38,7 @@ test('Dreizehn Ausgänge, jeder zu Fuß erreichbar und unter dem Ort, an dem er 
     const o = typeof E.oben === 'function' ? null : E.oben;
     if (o) assert.ok(!K.ZUSATZKARTEN[o.karte], `${E.id}: die Stelle oben liegt im Resort`);
     assert.ok(E.hilft.length > 20 && E.wege && typeof E.zu === 'function', `${E.id}: Hindernis und was hilft`);
-    assert.ok(K.REG.punkte.get(N(`aus-${E.id}`)).jagd, `${E.id}: auf der Flucht antippbar`);
+    assert.ok(K.REG.punkte.get(untenId(E.id)).jagd, `${E.id}: auf der Flucht antippbar`);
   }
   assert.equal(new Set(AUSGAENGE.map(E => E.unten.at.join())).size, AUSGAENGE.length);
   assert.deepEqual(naechste('strandbar').slice(0, 2), ['strandbar', 'tennis']);
@@ -64,6 +64,6 @@ test('Dunkelheit: Der Hauptgang ist tagsüber hell, nachts nicht; ein Schalter m
   assert.ok(dunkel(80.5, 67.5, idx('rot'), [[80.5, 67.5, 5.6]]) === 0 && dunkel(84, 67.5, idx('rot'), [[80.5, 67.5, 5.6]]) < 1 && dunkel(88, 67.5, idx('rot'), [[80.5, 67.5, 5.6]]) === 1, 'Lampe: Lichtkreis');
   assert.ok(SCHICHTEN.includes(schicht) && schicht.karten.join() === 'tunnel');
   const c = { L: L(), t: 1000, echt: 1000, view: { x0: 20, y0: 70, x1: 40, y1: 90 }, TILE: 32, US: 1, karte: 'tunnel', s };
-  schicht.boden(fakeG(), c); schicht.kronen(fakeG(), c); schicht.kronen(fakeG(), { ...c, s: null }); assert.deepEqual(schicht.licht(c), []);
+  schicht.boden(fakeG(), c); schicht.kronen(fakeG(), c); schicht.kronen(fakeG(), { ...c, s: null }); assert.equal(K.ORTE.tunnel.tags.includes('verboten'), false, 'das Merkmal verboten gehört den Ecken des Pakets entdecken');
   let n = 0; schicht.kronen(new Proxy({}, { get: (t, k) => (k === 'fillRect' ? () => { n++; } : undefined), set: () => true }), c); assert.ok(n > 10 && n < 4000, `${n} Rechtecke im Ausschnitt`);
 });
