@@ -1097,6 +1097,83 @@ Neues Gemerktes braucht eine Obergrenze oder ein Ablaufdatum. Alles Weitere steh
 **Kette, die am Ende spielbar sein muss:** Tat (jedes Paket) → gesehen → Fahndung → Jagd → Flucht über Balkon (`fahrt`), Golfwagen (`fahrt`), Versteck (`fahndung`) oder Verhör (`fahndung`)
 → Strafe oder Beute an Micha (`markt`). Ein ausgelöster Stromausfall (`chaos`) lenkt beim Coup (`coup`) ab.
 
+## Runde vom 26.12.2026: Ibiza-Stadt, Dächer, Tunnel, Tauchen, Einbruch, Wetten
+
+Sebi: „30, 39, 42. Die karte bitte unglaublich gut, detailliert usw. Und ich will nen ausflug nach Ibiza stadt an den Yachthafen bis zu dieser Festung hoch
+auf dem Berg haben. Auch da komplett souvenirshops, restaurants, abends bars usw. Und die map soll unglaublich detailliert, groß, frei und graphisch auf dem
+niveau von dem grand palladium sein.“ Das hebt die frühere Absage an „Karten außerhalb des Hotels“ für Ibiza-Stadt auf. **Nicht gewählt und nie vorschlagen:**
+Erpressung, Zeugen und Alibis, Falcó ermittelt, selbst schmuggeln, Versicherungsbetrug, Direktor für einen Tag, Reviere, Beschweren als Waffe, Ausnahmetage,
+Die Rechnung, große Fahrzeuge, Krämers als Rivalen, Koop-Coup und Kopfgeld. Das wird auch nicht nebenbei eingebaut.
+
+### Karten dieser Runde
+
+| Karte | Was | Bau | Wer |
+|---|---|---|---|
+| `stadt` | Ibiza-Stadt vom Hafen (unten) bis zur Burg (oben), unter freiem Himmel, 2 m je Feld, mindestens 300 × 260 Felder | `tools/stadt/` (eigene Backstraße nach dem Vorbild `tools/ibiza/`), Bilder `art/ibiza/in-stadt/` | `plan`, dann `bau` und die Viertel |
+| `stadt-kathedrale`, `stadt-museum` | Innenräume in Dalt Vila | Raumbaukasten `tools/ibiza/inroom.py` | `altstadt` |
+| `stadt-yacht` | Deck und Salon einer Yacht | Raumbaukasten | `hafen` |
+| `stadt-club` | Tanzbar im Keller | Raumbaukasten | `nachtleben` |
+| `stadt-laden` | großer Souvenirladen | Raumbaukasten | `laeden` |
+| `stadt-lokal` | Restaurant von innen | Raumbaukasten | `lokale` |
+| `dach` | Dachlandschaft des ganzen Resorts, gleiche Felder wie `out` | `tools/ibiza/dach*.py` | `dach` |
+| `tunnel` | Versorgungstunnel unter dem Resort (erfunden) | `tools/ibiza/tunnel*.py` | `tunnel` |
+| `meer` | unter Wasser: Meer vor dem Strand und die Becken | `tools/ibiza/meer*.py` | `tauchen` |
+| `hinterzimmer` | Wettbüro (erfunden) | Raumbaukasten | `wetten` |
+
+Alle Innenräume der Stadt, der Tunnel und das Hinterzimmer sind erfunden und werden so gemeldet. In der Stadt heißen Sehenswürdigkeiten wie in echt
+(Dalt Vila, Portal de ses Taules, Plaça de Vila, Baluard de Santa Llúcia, Kathedrale, Mercat Vell, Vara de Rey); Läden, Lokale, Bars, Clubs und Yachten
+bekommen erfundene Namen, keine Marken, keine Logos.
+
+### Rahmen (`rahmen`, vor allen anderen fertig)
+
+- **Zusatzkarten.** Eine Karte außerhalb von `js/quest/ibiza.js` ist eine Datei `js/quest/karten/<id>.gen.js` (Missionsobjekt wie ein Eintrag in `INTERIORS`) und eine Zeile
+  im Verzeichnis `js/quest/karten/index.js`. Orte dazu in `js/ibiza/orte/<id>.gen.js` und einer Zeile in `js/ibiza/orte/index.js`; `ORTE` enthält sie. Mehr Dateien fasst ein
+  Paket dafür nicht an. Testwelt (`testWelt().view('<id>', x, y)`), Spielstand, Hotelplan, Debug (`__welt.versetze({ karte, at })`) und Bildlader kennen sie.
+- **Karten ohne Tür nach draußen.** `stadt`, `dach`, `tunnel`, `meer` hängen nicht am Türnetz. Dorthin führt nur `versetze`. Figuren mit Planeinträgen dort stehen dort, ohne
+  den Weg zu laufen; die Reiseplanung sagt, womit man hinkommt, statt eines Wegs. Türen zwischen Zusatzkarten (`enter` in der Legende) gehen in beide Richtungen.
+- **Eigenschaften je Karte** (im Missionsobjekt unter `welt`): `frei: true` (Himmel, Tageslicht, Regen, Wind wie draußen), `massstab` (Meter je Feld für Anzeigen), `name`.
+- Die genaue Schnittstelle steht nach dem Bau in diesem Abschnitt unter „Zusatzkarten: so geht es“; wer darauf wartet, liest sie dort.
+
+### Stadtplan (`plan`): feste Kennungen
+
+Meer und Hafen unten, Burg oben (oben ist ungefähr Süden). Alle Orte heißen `stadt.<name>`. Der Plan legt Lage, Felder und Plätze fest und steht in `docs/ibiza/stadt-plan.md`
+(Tabelle aller Orte mit Paket, Art und Plätzen). Pflichtorte:
+
+- **Ankommen (`ausflug`):** `stadt.bushalt`, `stadt.taxistand`, `stadt.anleger`.
+- **Hafen (`hafen`):** `stadt.kai-west`, `stadt.kai-ost`, `stadt.yachtsteg-1` bis `-3`, `stadt.faehrterminal`, `stadt.obelisk`, `stadt.fischerkai`, `stadt.mole`.
+- **La Marina und Sa Penya:** `stadt.hippiemarkt`, `stadt.placa-riba`, `stadt.mercat-vell`, `stadt.placa-constitucio`, `stadt.sa-penya`.
+- **Westen:** `stadt.vara-de-rey`, `stadt.placa-parc`.
+- **Dalt Vila (`altstadt`):** `stadt.portal-taules`, `stadt.pati-armes`, `stadt.placa-vila`, `stadt.placa-sol`, `stadt.sant-domingo`, `stadt.rathausplatz`, `stadt.carrer-major`,
+  `stadt.kathedralplatz`, `stadt.burg`, `stadt.portal-nou`, `stadt.mauergang`, Bollwerke `stadt.bastion-santa-llucia`, `-sant-joan`, `-sant-pere`, `-sant-jaume`, `-sant-jordi`,
+  `-sant-bernat`, `-santa-tecla`.
+- **Parzellen:** `stadt.laden-01` bis mindestens `-16` (`laeden`), `stadt.lokal-01` bis mindestens `-12` (`lokale`), `stadt.bar-01` bis mindestens `-08` (`nachtleben`), jede mit
+  Art (z. B. `keramik`, `mode`, `fisch`, `tapas`, `cocktail`, `pub`), Viertel und Plätzen (`tuer`, `theke`, `sitz`, `verkauf`, `schlange`). Namen vergibt das Paket.
+- **Türen:** je eine Tür auf `stadt` zu `stadt-kathedrale`, `stadt-museum`, `stadt-yacht`, `stadt-club`, `stadt-laden`, `stadt-lokal`.
+
+### Wer was baut
+
+- **`ausflug`.** Hin und zurück: Bus vom Kreisel, Boot vom Strand, Taxi von der Vorfahrt; Fahrplan, Fahrzeit in Urlaubsminuten, letzter Bus, verpasst. Wer am Halt in der Gruppe
+  steht, fährt mit; die anderen bleiben im Hotel. In der Stadt gefasst: Die Polizei überstellt ins Vernehmungszimmer des Hotels (Paket `fahndung` macht weiter).
+- **`laeden`.** Mindestens 16 Läden und Stände mit eigenem Sortiment, Feilschen, Siesta, fliegende Händler mit Decke. Souvenirs sind Dinge mit Nutzen (tragen, verschenken,
+  ins Zimmer stellen, bei Micha verkaufen), Merkmal `souvenir`, dazu eine Sammlung.
+- **`lokale`.** Mindestens 12 Lokale über die Bedienung des Rahmens: Karte, Preise in Sats, Rechnung, Trinkgeld, Touristenfallen, Zeche prellen mit Jagd durch die Gassen.
+- **`nachtleben`.** Mindestens 8 Abendorte ab 19 Uhr: Bars, Live-Musik, Dachterrasse, Tanzbar mit Türsteher, Kleiderregel und Schlange; Parade durch die Hafengassen; Licht und
+  Leuchtschrift als eigene Bildschicht.
+- **`altstadt`.** Dalt Vila: Tor, Rampe, Bollwerke mit Kanonen, Kathedrale mit Turm, Burg, Museum, Stadtführung, Aussichten, Fotomotive, der amtliche und der dumme Weg nach oben.
+- **`hafen`.** Yachthafen: Yachten mit Besatzung und Besitzern, an Bord schleichen, Fischer am Morgen, Fähre, Hafenrundfahrt, Angler, Kreuzfahrttag.
+- **`stadtleute`.** Wer in der Stadt lebt und herumläuft, mit Tagesrhythmus (früh leer, Siesta, abends voll): Touristen, Einheimische, Straßenkünstler (der Karikaturist zeichnet
+  das echte Gesicht), Hütchenspieler, Taschendiebe, Streife; dazu, was die Rüthers in der Stadt von sich aus tun und sagen.
+- **`einbruch` (30).** Jedes Gästezimmer der Flügel hat Bewohner mit Tagesablauf und Besitz. Hinein über geklonte Karte, Balkon oder Trick; Safe; kommen sie zurück: Schrank, Bett,
+  Balkon. Taschendiebstahl an jeder Figur, die wegschaut, auch in der Stadt. Beute ist `diebesgut`.
+- **`wetten` (39).** Buchmacher im Hinterzimmer. Gewettet wird nur auf das, was die Welt wirklich ausspielt und was man ansehen kann; jedes Ergebnis lässt sich in der Welt
+  verschieben. Schulden und Auffliegen haben Folgen.
+- **`dach`, `tunnel`, `tauchen` (42).** Dachlandschaft als Ebene über dem ganzen Resort, Versorgungstunnel darunter, Tauchen unter Absperrungen durch; jede Ebene ist eine eigene,
+  gebackene Karte mit Aufgängen an sinnvollen Stellen. `dach` darf `js/ibiza/fahrt/klettern.js` und dessen Tests ändern (sonst niemand).
+
+**Kette, die am Ende spielbar sein muss:** Hotel → Bus oder Boot → Hafen → Läden und Lokale → Portal de ses Taules → hinauf bis Kathedrale und Burg → Sonnenuntergang auf dem
+Bollwerk → Bars → letzter Bus oder Taxi → Hotel; das Souvenir steht im Zimmer oder geht an Micha. Und: Zimmer ausgeräumt → über das Dach weg → durch den Tunnel zum Strand → getaucht
+zum Boot → Beute verwettet.
+
 ## Feste Kennungen (Schnittstelle zwischen den Paketen)
 
 Damit keiner auf den anderen wartet. Ein Verweis auf etwas, das (noch) fehlt, bricht nichts (die Bedingung gilt nicht, die Wirkung
