@@ -9,6 +9,19 @@ const KUESTER = A('kuester'), PLATZ = ST('kathedralplatz'), LAUT = A('laut'), ki
 const darf = (T, ort = KAT) => K.zugang(ort, T.welt.kontext()), aktiv = (T, z) => K.aktivVon(T.S()).includes(z), fahndung = T => T.S().werte.fahndung || 0;
 const erwischt = T => { for (let i = 0; i < 80 && !T.welt.blatt; i++) laufe(T, 0.25); return T.welt.blatt; };
 
+test('Abnahme: Kein Punkt des Pakets liegt so dicht an einer Tür, dass er den Tipp auf die Tür abfängt (Korb mit Tüchern vor dem Portal)', async () => {
+  for (const karte of ['stadt', KAT, 'stadt-museum']) {
+    const M = (await import(`../../js/quest/karten/${karte}.gen.js`)).default, rows = M.layouts[0].map, tueren = [];
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (M.legend[c]?.enter) tueren.push([x + 0.5, y + 0.5]); }));
+    assert.ok(tueren.length, karte);
+    for (const p of K.REG.punkte.values()) {
+      if (p.paket !== 'altstadt' || p.passiv) continue;
+      const O = p.ort && K.ORTE[p.ort], st = p.at ? (Array.isArray(p.at[0]) ? p.at : [p.at]).map(a => [a[0] + 0.5, a[1] + 0.5]) : (O?.spots?.[p.platz] || []).slice(...(p.jede ? [0] : [p.i ?? 0, (p.i ?? 0) + 1]));
+      if ((p.karte || O?.map) !== karte) continue;
+      for (const [x, y] of st) for (const [tx, ty] of tueren) assert.ok(Math.hypot(x - tx, y - ty) >= 1.7, `${p.id} liegt ${Math.hypot(x - tx, y - ty).toFixed(1)} Felder vor der Tür ${tx},${ty} auf ${karte}`);
+    }
+  }
+});
 test('Kleiderregel: ohne bedeckte Schultern bleibt das Portal zu; Leihtuch, Hotelhandtuch, Hildegards Strickjacke und eine Rüstung öffnen es', () => {
   const T = stadt({ x: 222, y: 99, zeit: '10:00' }); let z = darf(T); assert.ok(!z.ok); assert.match(z.grund, /Schultern/); assert.equal(z.wer, KUESTER);
   const s = T.e.sats; punkt(T, A('tuecher')); assert.ok(kann(T, /Hildegard: Die Strickjacke/) && kann(T, /Hotelhandtuch/)); waehle(T, /Tücher leihen/); zu(T); assert.equal(T.e.sats, s - 200); assert.ok(darf(T).ok && aktiv(T, A('bedeckt')));
