@@ -31,7 +31,8 @@ auf einmal) und beim Zuhören (die drei neuen Bewohner nennen ihre Nummer).
 
 ## Ablauf
 
-- **Hinein** (Stelle „Türschloss“ auf jeder offenen Tür, liegt auf der Zimmertür des Pakets `zimmer`; das Blatt fragt, welche gemeint ist): geklonte Karte (Bewohner ansprechen, „Zimmerkarte neben ihm leihen“,
+- **Hinein** (Stelle „Türschloss“ auf der Zimmertür des Pakets `zimmer`; das Blatt fragt, welche gemeint ist. Es gibt sie nur an Türen, deren Bewohner man kennt; beim Feueralarm, mit
+  Generalschlüssel oder Etagenkarte an jeder. Wer mit einem Trick auffällt, kommt an dieser Tür heute mit keiner Geschichte mehr durch): geklonte Karte (Bewohner ansprechen, „Zimmerkarte neben ihm leihen“,
   am Putzwagen oder am Tresen klonen, zurücklegen; nach 45 Minuten wird sie vermisst und das Schloss neu eingestellt) · Etagenkarte aus der Tasche der Putzkolonne (gilt heute im ganzen Flügel) ·
   Generalschlüssel aus `entdecken` (das Schloss schreibt mit) · Feueralarm (`weltlauf-feueralarm`: Türen offen) · „Zimmerservice!“ (Kochjacke `rolle-koch`, Kittel, Teller helfen) · als Putzkolonne
   (7:45 bis 13 Uhr und 18:30 bis 19:40; Kittel zählt) · „Meine Karte geht nicht“ (jemand vom Haus muss im Flur sein) · über den Balkon (Klettern des Pakets `fahrt`: Wer auf einem fremden
@@ -98,7 +99,8 @@ __welt.tun({ wirkung: { loese: { 'einbruch-alarm-3000': 600 } } })   // Türkont
 - `liegen-ruf` vergleicht die Optionen des Kellners wörtlich: Die eigenen Optionen stehen erst mit dem Merker `einbruch-los` da.
 - `zusammen` verlangt eindeutige Namen: Jede Hausdame heißt anders.
 - `langlauf`: Ereignisse, die nur über `loese` entstehen, tragen `tage: []`; der Bot kann nicht schlafen, solange er gejagt wird, deshalb endet eine eigene Jagd im eigenen Zimmer.
-  Mit der Wahl „In die Tasche greifen“ in jedem Gespräch machte der Bot ein Viertel weniger Aktivitäten (29 statt 39, Grenze 30): Er griff ständig zu und saß dann im Verhör. Jetzt geht es nur hinter dem Rücken.
+  Mit der Wahl „In die Tasche greifen“ in jedem Gespräch machte der Bot ein Viertel weniger Aktivitäten (29 statt 39, Grenze 30): Er griff ständig zu und saß dann im Verhör. Jetzt geht es nur hinter
+  dem Rücken, das Türschloss gibt es nur an bekannten Türen, und ein misslungener Trick verbrennt die Tür für den Tag. Messwerte stehen unter „Offen“.
 - `bedienung`: Die Erklärung eines Zustands bleibt unter 190 Zeichen.
 
 ## Geänderte gemeinsame Dateien
@@ -114,6 +116,14 @@ Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Pu
 
 ## Offen und ungeprüft
 
+- **`langlauf.test.mjs` schlägt auf diesem Branch fehl** (Stand 26.12.2026): „Urlaub 13“ kommt auf 22 Aktivitäten, verlangt sind 30 (ohne dieses Paket: 36); „Urlaub 11“ besteht mit 34 (ohne: 39).
+  Drei Fassungen gemessen: 29 und bestanden · 33 und 28 · 34 und 22. Die Zahl springt mit jeder Änderung am Inhalt, weil der Bot dann andere Wege geht; eine einzelne Ursache ließ sich nicht festmachen.
+  Nach dem Zusammenführen neu messen.
+- **`rahmen.test.mjs`, erster Test, schlägt fehl**, bis `NAMEN` dort, der CSS-Link in `index.html` und `sw.js` das Paket kennen (alle drei hier nicht angefasst). Die übrigen vier Tests der Datei bestehen.
+- Die ganze Weltsuite lief hier nicht durch: 45 der rund 135 Dateien einzeln, davon einige vor den letzten Änderungen. Die beiden „Leistung“-Tests (`figuren`, `gaeste-plan`) verfehlten unter Last die
+  2 ms, auch auf dem Stand ohne dieses Paket; ob das Paket je Bild etwas kostet, ist damit nicht gemessen.
+- Im Firefox gesehen: Flur, Putzwagen, Türschloss, Zimmer mit allen Stellen, Safe, Schritte, Versteck, Türkontrolle mit Hausdame und zweitem Wagen, Zettel, Tasche, Album, „Heute“, Gespräch am Pool. Nicht gesehen:
+  Balkon, Jagd nach dem Ertapptwerden, Griff mit der Zeitung, Taschenkontrolle.
 - Der Griff hinter dem Rücken einer Figur, die geht oder von einem zweiten Trupp im Gespräch gehalten wird, ist im Test nur mit gestelltem Blick geprüft (`k.nahe` liefert niemanden); durch die Laufzeit
   geprüft sind Schlafende (Gespräch und Zeitung) und Wache (Zeitung: nichts passiert).
 - Die Taschenkontrolle der Hausdame ist als Wache gebaut; im Test ist ihre Bedingung und ihr Gespräch geprüft, nicht das Erwischen durch die Laufzeit.
