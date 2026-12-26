@@ -11,6 +11,7 @@ import k_stadt_museum from './stadt-museum.gen.js';
 import k_stadt_yacht from './stadt-yacht.gen.js';
 import k_dach from './dach.gen.js';
 import k_hinterzimmer from './hinterzimmer.gen.js';
+import k_tunnel from './tunnel.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -21,4 +22,5 @@ export const KARTEN = {
   'stadt-yacht': k_stadt_yacht,
   'dach': k_dach,
   'hinterzimmer': k_hinterzimmer,
+  'tunnel': k_tunnel,
 };
