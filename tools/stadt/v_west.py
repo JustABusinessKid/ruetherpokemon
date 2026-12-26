@@ -307,9 +307,14 @@ for _y, _xs in KAI_MITTE:
     elif _y % 8 == 5 and len(_xs) > 1: D(("gruen:blumenkuebel", _m, _y + 0.8, dict(seed=_s, laenge=30, pflanze="hecke", material="stein")))
 
 # ---------------------------------------------------------------- Plaça del Parc: Bäume an Feldecken, Lichterketten von Baum zu Baum
-PARC_BAEUME = [(352.0, 178.0), (356.0, 174.0), (360.0, 170.0), (364.0, 166.0), (355.0, 185.0), (363.0, 177.0), (367.0, 173.0), (352.0, 190.0), (362.0, 190.0), (366.0, 186.0), (368.0, 180.0), (358.0, 163.0)]
+PARC_BAEUME = [(352.0, 178.0), (356.0, 174.0), (360.0, 170.0), (364.0, 166.0), (355.0, 185.0), (363.0, 177.0), (367.0, 173.0), (352.0, 190.0), (362.0, 190.0), (366.0, 186.0), (368.0, 180.0), (358.0, 163.0),
+               (350.0, 184.0), (359.0, 178.0), (364.0, 183.0), (358.0, 188.0)]
+_frei = lambda x, y: all(GEH[int(y) + b, int(x) + a] for a in (-1, 0) for b in (-1, 0))      # Feldecke mitten im Begehbaren: Stamm oder Mast stört keinen Weg
 for _i, (_x, _y) in enumerate(PARC_BAEUME):
-    D(("gruen:platane", _x, _y, dict(seed=20 + _i, R=42 + _i % 3 * 4, scheibe="rost")))
+    if _frei(_x, _y): D(("gruen:platane", _x, _y, dict(seed=20 + _i, R=42 + _i % 3 * 4, scheibe="rost")))
+for _x, _y in ((354.0, 182.0), (361.0, 174.0), (364.0, 187.0)):
+    if _frei(_x, _y): _laterne(_x, _y, "kugel")
+LICHT += [(352.3, 173.2, "schrift", dict(farbe="orange", b=22, h=5, r=2.0)), (349.5, 176.0, "schrift", dict(farbe="gelb", b=22, h=5, r=2.0)), (358.2, 168.5, "schrift", dict(farbe="warm", b=22, h=5, r=2.0))]
 for _a, _b in ((0, 1), (1, 2), (2, 3), (4, 5), (5, 6), (7, 8), (8, 9), (9, 10)):
     (_ax, _ay), (_bx, _by) = PARC_BAEUME[_a], PARC_BAEUME[_b]
     D(("gruen:lichterkette", _ax, _ay - 1.3, dict(nach=(_bx, _by - 1.3), bunt=_a % 2 == 0, seed=_a))); LICHT.append((_ax, _ay - 1.3, "kette", dict(nach=(_bx, _by - 1.3), farbe="warm")))
@@ -332,10 +337,11 @@ def _lauf(y, xmin):
     return (a, x - 1) if x > a else None
 
 
-for _y in (286, 291, 297, 303, 334, 339, 346, 353, 362, 368, 377, 384):      # geparkte Autos am rechten Bordstein der Avinguda de Santa Eulària
+PARKER = True                                                       # False: keine geparkten Autos (dann sperren nur Bus und Taxis Felder der Fahrbahn)
+for _y in (286, 291, 297, 303, 334, 339, 346, 353, 362, 368, 377, 384) if PARKER else ():      # geparkte Autos am rechten Bordstein der Avinguda de Santa Eulària
     _l = _lauf(_y, 350)
     if _l and _l[1] - _l[0] >= 3: FAHRZEUGE.append(("gruen:auto", _l[1] + 0.5, _y + 0.5, dict(richtung=(82, 262)[_y % 2] + _h(_y) % 5 - 2, seed=_h("auto", _y) % 97)))
-_l = _lauf(307, 350); FAHRZEUGE.append(("gruen:lieferwagen", _l[0] + 0.55, 307.6, dict(richtung=264, offen=True, seed=2)))
+if PARKER: _l = _lauf(307, 350); FAHRZEUGE.append(("gruen:lieferwagen", _l[0] + 0.55, 307.6, dict(richtung=264, offen=True, seed=2)))
 DINGE += FAHRZEUGE
 MITTE = [((_l[0] + _l[1] + 1) / 2, _y + 0.5) for _y in range(284, F.HT, 2) for _l in [_lauf(_y, 350)] if _l and _l[1] - _l[0] <= 5 and not 311 <= _y <= 330]     # Mittellinie der Avinguda
 for _n, _x, _y, _o in FAHRZEUGE: D(("boden:fleck_oel", _x + 0.2, _y + 0.3, dict(r=9, z=-1)))
