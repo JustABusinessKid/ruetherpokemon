@@ -99,10 +99,25 @@ __welt.versetze({ karte: 'personal', at: [20, 12] }); __welt.punkt('tunnel-ein-p
 Der ganze Tunnel und jeder Raum darin (Luftschutzraum, Weinkeller, Fundkammer, Fels und Grotte, gefluteter Abschnitt unter dem Kinderpool), die Lage unter den Gebäuden, alle dreizehn
 Ausgänge und ihre Hindernisse, Nofre und die anderen Leute, die Belegungsliste von 1962, der Ordner „Reklamationen 3102“, Bahn 7 ohne Boden, die Zahl 1-2-3-4, die Durchsagen.
 
+## Geprüft
+
+- 36 eigene Tests, dazu `zusatzkarten`, `entdecken-ecken`, `langlauf`, `zusammen`, `test/ibiza.test.mjs`. Die ganze Suite `test/ibiza-welt/*.test.mjs` lief im eigenen Baum; es bleiben die zwei Fehler unter „Offen“.
+- Im Firefox (Handybreite, `tools/serve.py 8134`) angesehen, keine Fehler in der Seite: Kellertür im Personalgang mit Sperrtext, hinunter, Kellertreppe, Hauptgang am Tag und nachts,
+  Getränkelager ohne und mit Lampe, Verteiler der Fassleitung, Pumpenraum mit Fenster, Stufe 3 mit Durchsage, gefluteter Abschnitt mit Wasser und nach dem Leerpumpen ohne,
+  alter Gang, Luftschutzraum, Grotte, Weinkeller, Werkstatt mit Nofre (er stellt die Gruppe, bringt sie in den Personalgang), Raucherecke mittags, Wäschegang mit Licht, Hubpodest
+  hinauf auf die Bühne, Gully hinauf und von oben wieder hinunter, lose Diele, Luke in die Strandbar, Wegweiser, Album „Unter Tage“, Plan oben und unten, „Heute“.
+
 ## Offen und ungeprüft
 
-- `test/ibiza-welt/rahmen.test.mjs`, erster Test: Er zählt die Pakete fest auf und verlangt `css/ibiza/tunnel.css` in `index.html` und `sw.js`. Beides fasst ein Paket nicht an; das stellt die Zusammenführung her.
+- **Zwei fremde Tests schlagen in diesem Baum fehl, beide wegen des Rahmens, nicht wegen des Inhalts:**
+  - `test/ibiza-welt/rahmen.test.mjs`, erster Test: Er zählt die Pakete fest auf (`NAMEN`) und verlangt `css/ibiza/tunnel.css` in `index.html` und `sw.js`. Beides fasst ein Paket nicht an;
+    das stellt die Zusammenführung her.
+  - `test/ibiza-welt/gaeste-plan.test.mjs`, Zeile 148 („Jede Stelle der Pläne ist … zu Fuß erreichbar“): `W.N.kanten[id][0]` gibt es für eine Zusatzkarte ohne Tür nicht (Tunnel, Dach, Meer,
+    Stadt). Der Test bricht mit der ersten solchen Karte, noch bevor er eine Figur prüft. Abhilfe beim Zusammenführen: Zusatzkarten in dieser Schleife auslassen oder mit dem Startfeld beginnen.
 - Der Knopf „Plan“ zeigt die gebackene Karte von Anfang an (so baut es der Rahmen). Was man erst finden muss, sind die Ausgänge und die Namen der Orte.
 - Licht fällt durch Wände: Die Dunkelheit rechnet nur Abstand. Verfolger folgen in den Tunnel nicht, unten jagt nur, wer unten ist.
 - Geräusche hat niemand gehört. Nicht am Handy geprüft. Die Übergänge zu `dach` und `meer` sind nur mit Ausweichziel geprüft (die Karten fehlen in diesem Baum).
-- Nofre und die anderen laufen ihre Runden durch dunkle Abschnitte ohne Lampe.
+- Im Browser nicht gesehen: Küche, Wäscherei, Spa, Kongress, Flügel, Tennis und Grotte als Ausgang (nur im Test), die Flucht mit Abpassen, die Müllpresse, Fundkammer und Golfbälle einsammeln,
+  die beiden Aktivitäten mit Dauer, das Bild bei Stromausfall.
+- Nofre und die anderen laufen ihre Runden durch dunkle Abschnitte ohne Lampe. Die Preise der Belohnungen (500, 1500, 4000 Sats) sind geschätzt.
+- `css/ibiza/tunnel.css` ist leer bis auf einen Kommentar und wird noch nicht geladen.
