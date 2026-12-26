@@ -71,22 +71,48 @@ test('Jagd: Wer abtaucht, ist weg; wer gleich daneben wieder hochkommt, hat sie 
   geh(T, 93, 197); auf(T); assert.match(T.e.gesagt.join(' '), /am Rand gewartet/); assert.ok(T.welt.kontext().jagd || S(T).zaehler.gefasst || true);
   const U = los(); schwimm(U, 90, 196); U.welt.tun({ wirkung: { jagd: { von: 'security', n: 1, grund: 'Test' } } }); U.welt.zu(); U.welt.knopf(N('ab')); folge(U); geh(U, 120, 200); auf(U); assert.doesNotMatch(U.e.gesagt.join(' '), /am Rand gewartet/, 'weit weg aufgetaucht: keiner da');
 });
-test('Grotte: Luftblase im Fels, Laterne, Kisten, Stahltür; ohne Tunnel führt der Gang an den Strand; aus dem Tunnel landet man im Trockenen', () => {
+// bis: die Gruppe steht in der Luftblase der Grotte, Laterne und Kisten sind gespielt
+function grotte() {
   const g = LAGE.grotte, T = unten(los(), g.mund[0], g.mund[1]); assert.deepEqual(knoepfe(T), [N('auf')]);
   geh(T, g.nass[0][0], g.nass[0][1]); T.welt.knopf(N('auf')); assert.match(T.e.gesagt.at(-1), /Fels/); assert.deepEqual(drueber(...g.nass[0]), { fels: true });
   W(T, 'christian')[NOT] = 80; geh(T, g.start[0], g.start[1]); assert.deepEqual(knoepfe(T), [], 'in der Luftblase kein Auftauchen nötig'); sek(T, 3); assert.ok(W(T, 'christian')[NOT] < 30, 'Luft kommt zurück');
   T.welt.punkt(N('laterne')); nimm(T, /dichte Lampe/); assert.equal(hat(T, LAMPE), 1); T.welt.zu(); T.welt.punkt(N('laterne')); nimm(T, /Hinsetzen/); T.welt.zu(); assert.ok(gesammelt(T, 'grotte'));
   T.welt.punkt(N('lager')); nimm(T, /Eine Kiste mitnehmen/); assert.equal(hat(T, N('ware')), 1); assert.ok(!S(T).akte.at(-1).zeuge, 'unter der Erde sieht es keiner'); assert.equal(S(T).merk['nachts-schmuggler'].lager, 1); T.welt.zu();
   T.welt.punkt(N('lager')); assert.ok(T.welt.blatt.wahl.find(o => /Eine Kiste/.test(o.text)).aus, 'eine am Tag'); T.welt.zu();
-  T.welt.punkt(N('gang')); assert.match(T.welt.blatt.text, /Kriechgang/); nimm(T, /Kriechgang|Rad/); const o = T.e.versetzt.at(-1); assert.equal(o.karte, 'out'); assert.ok(K.ORTE['strand-ost'] && o.y < 190); assert.ok(gesammelt(T, 'gang'));
+  return T;
+}
+test('Grotte: Luftblase im Fels, Laterne, Kisten; die Stahltür führt in den Tunnel (Ort tunnel.grotte, begehbares Feld); aus dem Tunnel landet man im Trockenen', () => {
+  const g = LAGE.grotte, T = grotte(), r = K.ORTE['tunnel.grotte']?.rect; assert.ok(r, 'den Tunnel gibt es: Ort tunnel.grotte');
+  T.welt.punkt(N('gang')); assert.match(T.welt.blatt.text, /Stahltür/); assert.doesNotMatch(T.welt.blatt.text, /Kriechgang/); assert.deepEqual(T.welt.blatt.wahl.map(o => o.text), ['Am Rad drehen und durchgehen', 'Hierbleiben']);
+  nimm(T, /Rad/); assert.match(T.welt.blatt?.text || '', /kein Rad.*Spalt im Fels/, 'wer durchgeht, erfährt, dass die Tür von drüben nicht aufgeht und wo es zurückgeht'); const o = folge(T); assert.equal(o.karte, 'tunnel'); assert.ok(o.x >= r[0] && o.x <= r[2] && o.y >= r[1] && o.y <= r[3], `Ankunft ${o.x},${o.y} liegt im Ort tunnel.grotte`);
+  assert.ok(G(T).tunnel.frei(o.x, o.y), 'Ankunft auf einem begehbaren Feld'); assert.ok(gesammelt(T, 'gang')); assert.equal(S(T).zaehler[N('gang')], 1); assert.deepEqual(knoepfe(T), [], 'im Tunnel kein Knopf des Tauchens');
+  T.welt.zu();
+  T.welt.punkt('tunnel-grotte'); assert.match(T.welt.blatt.text, /Spalt zur Grotte/, 'zurück geht es durch den Spalt des Tunnels'); T.welt.zu();
   const U = los(); U.welt.tun({ wirkung: { versetze: { ort: 'meer.grotte' } } }); const z = U.e.versetzt.at(-1); assert.equal(z.karte, 'meer'); assert.ok(z.x >= g.luft[0] && z.x <= g.luft[2] && z.y >= g.luft[1] && z.y <= g.luft[3], 'Ort meer.grotte ist die Luftblase');
   const H = unten(los({ team: ['viktor'] }), g.nass[5][0], g.nass[5][1]); H.n = 1; sek(H, LUNGE.viktor + 2); assert.equal(H.welt.karte, 'meer'); assert.deepEqual([Math.floor(H.v.u.x), Math.floor(H.v.u.y)], g.start, 'unter Fels spült es einen in die Luftblase'); assert.ok(S(H).zust[N('fertig')] > H.welt.lage.ms);
+});
+test('Grotte ohne Tunnel: Das Rad dreht leer, der Kriechgang führt an den Strand', () => {
+  const alle = Object.entries(K.ORTE), setze = l => { for (const id of Object.keys(K.ORTE)) delete K.ORTE[id]; for (const [id, O] of l) K.ORTE[id] = O; };
+  setze(alle.filter(([, O]) => O.map !== 'tunnel')); // dieselbe Welt ohne die Karte tunnel
+  try {
+    const T = grotte(); T.welt.punkt(N('gang')); assert.match(T.welt.blatt.text, /Kriechgang/); assert.doesNotMatch(T.welt.blatt.text, /summt/); nimm(T, /Kriechgang/);
+    const o = T.e.versetzt.at(-1); assert.equal(o.karte, 'out'); assert.deepEqual([o.x, o.y], LAGE.grotte.strand); assert.ok(o.y < 190, 'am Strand, nicht im Wasser'); assert.ok(gesammelt(T, 'gang'));
+  } finally { setze(alle); }
+  assert.ok(K.ORTE['tunnel.grotte'], 'das Verzeichnis ist wieder ganz'); assert.deepEqual(Object.keys(K.ORTE), alle.map(e => e[0]));
+});
+test('Fundsache: an drei Tagen Ring, Brille und Zimmerkarte; die Karte ist die des Pakets einbruch, wenn es sie gibt, sonst die eigene', () => {
+  const FREMD = 'einbruch-fremdkarte', SACHEN = [N('ring'), N('brille'), N('karte'), FREMD];
+  const drei = () => ['do', 'fr', 'sa'].map(tag => { const T = unten(los({ tag }), 90, 196); assert.ok(LAGE.funde.slice(0, 5).some(f => { geh(T, f[0], f[1]); T.welt.punkt(N('fund')); return !!T.welt.blatt; }), `${tag}: an einer der Stellen liegt etwas`);
+    nimm(T, /Einstecken/); T.welt.zu(); const da = SACHEN.filter(d => hat(T, d) > 0); assert.equal(da.length, 1, `${tag}: genau eine Fundsache in der Tasche, nicht ${JSON.stringify(da)}`); return da[0]; }).sort();
+  assert.ok(K.REG.dinge.has(FREMD), 'das Paket einbruch ist da'); assert.deepEqual(drei(), [FREMD, N('brille'), N('ring')].sort());
+  const D = K.REG.dinge.get(FREMD); K.REG.dinge.delete(FREMD);
+  try { assert.deepEqual(drei(), [N('brille'), N('karte'), N('ring')].sort(), 'ohne einbruch: die eigene aufgeweichte Karte'); } finally { K.REG.dinge.set(FREMD, D); }
 });
 test('Am Grund: Fundsache des Tages, Krake, Amphore, Wrack mit Lampe und Flossen, Glocke, Badeinsel, Reuse, Riff', () => {
   const p = LAGE.p, T = unten(los(), 90, 196); K.gib(S(T), MASKE, 1);
   const fund = T.welt.zeichen; assert.ok(fund);
   const stelleFund = LAGE.funde.slice(0, 5).find(f => { geh(T, f[0], f[1]); T.welt.punkt(N('fund')); const da = !!T.welt.blatt; return da; }); assert.ok(stelleFund, 'heute liegt an einer der Stellen etwas');
-  nimm(T, /Einstecken/); assert.ok(hat(T, N('ring')) + hat(T, N('brille')) + hat(T, N('karte')) === 1); assert.ok(gesammelt(T, 'fund')); T.welt.zu(); T.welt.punkt(N('fund')); assert.equal(T.welt.blatt, null, 'eine am Tag');
+  nimm(T, /Einstecken/); assert.equal(hat(T, N('ring')) + hat(T, N('brille')) + hat(T, N('karte')) + hat(T, 'einbruch-fremdkarte'), 1, 'genau eine Fundsache'); assert.ok(gesammelt(T, 'fund')); T.welt.zu(); T.welt.punkt(N('fund')); assert.equal(T.welt.blatt, null, 'eine am Tag');
   geh(T, p.krake[0], p.krake[1]); K.gib(S(T), 'dosenbier', 1); T.welt.punkt(N('krake')); nimm(T, /Tauschen/); assert.equal(hat(T, N('muenze')), 1); assert.equal(hat(T, 'dosenbier'), 0); T.welt.zu(); T.welt.punkt(N('krake')); assert.match(T.welt.blatt.text, /winkt mit der Dose/); T.welt.zu();
   geh(T, p.amphore0[0], p.amphore0[1]); T.welt.punkt(N('amphore-0')); nimm(T, /Mitnehmen/); assert.equal(hat(T, N('amphore')), 1); assert.equal(S(T).akte.at(-1).schwere, 15); assert.ok(!S(T).akte.at(-1).zeuge, 'unter Wasser sieht es keiner'); assert.equal(W(T, 'christian').fahndung, 0); assert.ok(K.REG.dinge.get(N('amphore')).tags.includes('diebesgut')); T.welt.zu();
   T.welt.punkt(N('amphore-0')); assert.ok(T.welt.blatt.wahl.find(o => /Mitnehmen/.test(o.text)).aus); T.welt.zu();
