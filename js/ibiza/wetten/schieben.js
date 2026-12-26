@@ -3,7 +3,7 @@
 import { REG, hhmm, wirke, hat } from '../kern.js';
 import { TEAM, partien } from '../gaeste/sport.js';
 import { tuecher } from '../gaeste/englaender.js';
-import { P, BUERO, SCHEIN, dabei, mess, merke, schub } from './stand.js';
+import { P, STAMM, SCHEIN, dabei, mess, merke, schub } from './stand.js';
 import { WETTE, WB, WB_TOR, WB_TEAM, WB_FIG, WS, SCHLAEFER, wasserball, schlaf, patzer, nummern, PATZT, dreheSport, gleiche, regenKommt, programm, annahme, fix } from './welt.js';
 import { schiebe, stempel } from './buero.js';
 
@@ -40,8 +40,8 @@ function tor(k) { if (!k.orte.has('pool-ovalada')) return; const S = wasserball(
 // ---------- Wettschlafen ----------
 const wsVor = k => offen(k, 'schlafen') && k.l.min >= 870;
 const schlaefer = ([o, name, id], i, look, text) => ({ id, name, zeigName: true, tags: ['gast', 'wetten-stammgast'], look,
-  tag: [{ von: '05:30', ort: BUERO, platz: 'sitz', tut: 'sitzt an Tomeus Stammtisch' }, { von: '06:20', schlange: 'gastro-la-sal', wenn: { ereignis: 'wetten-sekt' }, tut: 'steht für das Sektfrühstück an' }, { von: '07:20', ort: BUERO, platz: 'sitz', tut: 'sitzt an Tomeus Stammtisch' },
-    { von: '14:50', ort: 'kinder-liegewiese', platz: 'liege', wenn: { tag: ['mo', 'mi', 'fr', 'so'], wetter: 'schoen' }, tut: 'liegt beim Wettschlafen' }, { von: '16:45', ort: BUERO, platz: 'sitz', tut: 'sitzt an Tomeus Stammtisch' }],
+  tag: [{ von: '05:30', ...STAMM, tut: 'sitzt an Tomeus Stammtisch' }, { von: '06:20', schlange: 'gastro-la-sal', wenn: { ereignis: 'wetten-sekt' }, tut: 'steht für das Sektfrühstück an' }, { von: '07:20', ...STAMM, tut: 'sitzt an Tomeus Stammtisch' },
+    { von: '14:50', ort: 'kinder-liegewiese', platz: 'liege', wenn: { tag: ['mo', 'mi', 'fr', 'so'], wetter: 'schoen' }, tut: 'liegt beim Wettschlafen' }, { von: '16:45', ...STAMM, tut: 'sitzt an Tomeus Stammtisch' }],
   nah: [{ wenn: { merk: { geschoben: 1 } }, r: 4, sagt: 'Ich habe von einem Wecker geträumt. Dann warst da du.', einmal: 'tag' }],
   plausch: [['Wer gewinnt heute?', 'Tomeu.'], ['Ich hab ein System.', 'Du hast Schulden.']],
   rede: [{ wenn: { tut: 'liegt beim Wettschlafen' }, sagt: k => { const x = schlaf(k, k.l.tag).find(q => q.o === o), z = WETTE.schlafen.da(k.l.tag) ? WETTE.schlafen.zu(k.l.tag) - 5 : 0; return k.l.min >= z + x.wach ? `${name} ist wach und tut, als wäre nichts.` : k.l.min >= z ? `${name} schläft. Tief, gleichmäßig, mit Anspruch.` : `${name} richtet das Handtuch. Gleich geht es los.`; }, wahl: [

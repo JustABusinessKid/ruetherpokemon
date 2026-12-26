@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „wetten“: das Büro. Tomeu und seine Tafel, setzen, abrechnen, Kasse, Limit, Kredit, Sperre, Besuch; Pep, der höflich kassiert; der Wettschein.
 import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { P, TOMEU, PEP, SCHEIN, BUERO, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, melde, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
+import { P, TOMEU, PEP, SCHEIN, BUERO, RAUM, TISCH, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, melde, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
 import { WETTEN, WETTE, programm, annahme, tafel, quote, limit, wissen, fix, gleiche, WB, WS } from './welt.js';
 
 const ortName = o => ORTE[o]?.name || '', sats = k => k.env?.sats?.get?.() ?? 0;
@@ -73,9 +73,9 @@ const wette = W => ({ id: `w-${W.id}`, nur: true, sagt: k => { const t = lageTex
   { text: k => `Einsatz ändern (jetzt ${P(k).einsatz})`, wirkung: k => { const p = P(k); p.einsatz = { 100: 300, 300: 1000, 1000: 100 }[p.einsatz]; }, weiter: `w-${W.id}` },
   { text: 'Zurück zur Tafel', weiter: 'tafel' }] });
 const KLEIN = 'Viktor liest das Kleingedruckte, mit dem Finger. Paragraph 2: Was an der Tafel steht, gilt. Paragraph 4: zwei Scheine je Wette. Paragraph 5: Regen ist, was nass macht. Paragraph 9: Das Tafelgeld von fünf Prozent entfällt, wenn der Kunde danach fragt. Paragraph 12: Wer schiebt und gesehen wird, ist drei Tage gesperrt, der Einsatz verfällt. Paragraph 14: Das Haus darf sich irren, auch mit Absicht. „Paragraph 9“, sagt Viktor. „Ich frage hiermit.“';
-const auszahlen = { text: k => `Auszahlen (${P(k).kasse} Sats an der Kasse)`, wenn: k => P(k).kasse > 0, sagt: k => wort, wirkung: k => { const p = P(k), geld = p.klein ? 0 : Math.round(p.kasse * TAFELGELD), n = p.kasse - geld + (dabei(k, 'christian') ? (10 - ((p.kasse - geld) % 10)) % 10 : 0); p.kasse = 0; wirke({ sats: n, ton: 'coin' }, k); buche(k, 'Ausgezahlt', n);
+export const auszahlen = { text: k => `Auszahlen (${P(k).kasse} Sats an der Kasse)`, wenn: k => P(k).kasse > 0, sagt: k => wort, wirkung: k => { const p = P(k), geld = p.klein ? 0 : Math.round(p.kasse * TAFELGELD), n = p.kasse - geld + (dabei(k, 'christian') ? (10 - ((p.kasse - geld) % 10)) % 10 : 0); p.kasse = 0; wirke({ sats: n, ton: 'coin' }, k); buche(k, 'Ausgezahlt', n);
   wort = `Tomeu zählt ${n} Sats auf den Tisch${geld ? `, ${geld} behält er als Tafelgeld` : ''}.${dabei(k, 'christian') ? ' Christian: „In Sats. Nicht in Euro, nicht in Gutscheinen, nicht in Chips.“ Tomeu rundet auf, damit er aufhört.' : ''}`; } };
-const tilgen = { text: k => `Schulden zahlen (${Math.min(P(k).schuld, sats(k))} von ${P(k).schuld} Sats)`, wenn: k => P(k).schuld > 0 && sats(k) > 0, wirkung: k => { tilge(k, P(k).schuld); }, sagt: k => (P(k).schuld ? `„Bleiben ${P(k).schuld}. Pep weiß Bescheid.“` : '„Glatt. Ich streiche Sie aus dem kleinen Heft.“') };
+export const tilgen = { text: k => `Schulden zahlen (${Math.min(P(k).schuld, sats(k))} von ${P(k).schuld} Sats)`, wenn: k => P(k).schuld > 0 && sats(k) > 0, wirkung: k => { tilge(k, P(k).schuld); }, sagt: k => (P(k).schuld ? `„Bleiben ${P(k).schuld}. Pep weiß Bescheid.“` : '„Glatt. Ich streiche Sie aus dem kleinen Heft.“') };
 const TOMEU_REDE = [
   { wenn: gesperrt, sagt: k => `Tomeu sieht nicht auf. „Hausverbot bis einschließlich ${tagName(P(k).sperre)}. Geschoben und gesehen worden: Das Zweite nehme ich übel.“`, wirkung: k => { P(k).kennt = 1; }, wahl: [auszahlen, tilgen, { text: 'Gehen' }] },
   { id: 'start', sagt: k => { const p = P(k), t = [p.n ? ['Der Kunde.', 'Setzen Sie sich. Also: Setzen Sie.', 'Die Tafel ist frisch.'][Math.floor(rnd(k.l.tag, 961, p.n) * 3)] : 'Tomeu. Früher Bademeister, jetzt Statistik. „Gewettet wird auf alles, was hier wirklich passiert. Sie dürfen hingehen und zusehen. Das Haus gewinnt nicht. Das Haus rundet.“', p.kasse ? `An der Kasse liegen ${p.kasse} Sats für Sie.` : '', p.schuld ? `Im kleinen Heft stehen ${p.schuld} Sats, fällig ${k.l.tag >= p.frist ? 'seit' : 'am'} ${tagName(p.frist)} früh.` : '', p.siege >= 3 ? 'Er mustert dich. „Sie gewinnen oft. Für Sie runde ich jetzt ab.“' : '', p.eng >= k.l.tag ? 'Dein Limit ist halbiert.' : '', wort]; wort = ''; return t.filter(Boolean).join(' '); },
@@ -168,15 +168,15 @@ export function gehoert(k) {
 }
 
 const tomeu = { id: TOMEU, name: 'Tomeu', zeigName: true, tags: ['wetten'], look: { haut: '#C98F62', haar: '#E8E4DA', hemd: '#2E6B5A', hose: '#EDE6D2', kurz: false, hut: 'stroh', brille: true, hand: 'klemmbrett' },
-  tag: [{ von: '05:30', ort: BUERO, platz: 'sitz', tut: 'führt hinter dem Xtra Time die Tafel' }],
+  tag: [{ von: '05:30', ...TISCH, tut: 'führt hinter dem Xtra Time die Tafel' }],
   nah: [{ wenn: gesperrt, r: 4, sagt: 'Sie nicht. Sie wissen, warum.', einmal: 'besuch' }, { wenn: k => P(k).kasse > 0, r: 4, sagt: 'An der Kasse liegt etwas für Sie.', einmal: 'besuch' }, { r: 3, sagt: ['Die Tafel ist frisch.', 'Annahmeschluss ist Annahmeschluss.'], einmal: 'tag' }],
   plausch: [['Tomeu, was sagt die Statistik?', 'Dass du fragst, statt zu setzen.'], ['Früher war mehr Regen.', 'Früher hast du auch verloren.']], rede: TOMEU_REDE };
 export default {
   figuren: [tomeu, pep], wachen: [mahnWache],
   dinge: [{ id: SCHEIN, name: 'Wettschein', bild: 'ibiza-welt/wetten/schein', stapel: 1, text: 'Gestempelt von Tomeu. Was offen ist, wann es sich entscheidet und wo man zusehen kann.', benutzen: { bleibt: true, wirkung: { tun: { rede: SCHEIN_REDE } }, sagt: '' } }],
-  punkte: [{ id: 'wetten-tafel', ort: BUERO, platz: 'tisch', i: 0, name: 'Tomeus Tafel', bild: 'ibiza-welt/wetten/tafel', rede: [{ sagt: k => `${tafelText(k)} ${P(k).tafel === k.l.tag ? 'Hinter der Tafel summt etwas.' : ''} Gesetzt wird bei Tomeu.`, wirkung: k => { P(k).kennt = 1; }, wahl: [{ text: 'Aha' }] }] }],
+  punkte: [{ id: 'wetten-tafel', ...(RAUM ? { ort: 'hinterzimmer.tafel', platz: 'geraet', was: 'flipchart' } : { ort: BUERO, platz: 'tisch', i: 0 }), name: 'Tomeus Tafel', bild: 'ibiza-welt/wetten/tafel', rede: [{ sagt: k => `${tafelText(k)} ${P(k).tafel === k.l.tag ? 'Hinter der Tafel summt etwas.' : ''} Gesetzt wird bei Tomeu.`, wirkung: k => { P(k).kennt = 1; }, wahl: [{ text: 'Aha' }] }] }],
   ereignisse: [{ id: 'wetten-mahnung', name: 'Pep ist unterwegs', chance: 0, dauer: 1090, still: true }, ...['wasserball', 'schlafen', 'show'].map(w => ({ id: `wetten-umschlag-${w}`, name: 'Ein Umschlag wird abgegeben', chance: 0, dauer: 30, still: true }))],
-  anhang: [{ figur: 'gaeste-barry', wahl: [{ text: 'Gibt es auch größere Wetten?', wenn: k => !P(k).kennt, sagt: 'Barry schaut sich um. „Hinter dem Xtra Time sitzt Tomeu. Der nimmt alles: Handtücher, Regen, die Schlange vor dem La Sal. Sag, Barry schickt dich. Sag es leise.“', wirkung: [{ wirkung: k => { P(k).kennt = 1; } }, { wirkung: { kennt: BUERO, flag: { 'ziel-ort': BUERO } } }] }] },
+  anhang: [{ figur: 'gaeste-barry', wahl: [{ text: 'Gibt es auch größere Wetten?', wenn: k => !P(k).kennt, sagt: `Barry schaut sich um. „Hinter dem Xtra Time sitzt Tomeu. ${RAUM ? 'In der Mauernische ist eine Tür ohne Klinke: zweimal klopfen. ' : ''}Der nimmt alles: Handtücher, Regen, die Schlange vor dem La Sal. Sag, Barry schickt dich. Sag es leise.“`, wirkung: [{ wirkung: k => { P(k).kennt = 1; } }, { wirkung: { kennt: BUERO, flag: { 'ziel-ort': BUERO } } }] }] },
     { figur: 'familie-hildegard', nah: [{ wenn: { merk: { schulden: 1 } }, r: 4, sagt: 'Junge, da war ein Herr. Sehr höflich. Du schuldest ihm Geld?', einmal: 'tag', wirkung: { laune: -3 } }] }],
   stempel: { ...STEMPEL, schein: GIB },
 };

@@ -1,12 +1,13 @@
 // Ibiza-Welt, Paket „wetten“ (Punkt 39): wetten und schieben. Tomeu nimmt hinter dem Xtra Time Wetten auf alles an, was die Welt wirklich ausspielt (welt.js),
 // jeden Ausgang kann man in der Welt verschieben (schieben.js), und das hat Folgen: Auszahlung, Limit, Kredit, Pep, Sperre, Besuch (buero.js).
 // Bausteine: docs/ibiza-welt.md, was es gibt und wie man es ausprobiert: docs/ibiza/wetten.md
-import { clean, P } from './stand.js';
+import { clean, P, RAUM } from './stand.js';
 import { beobachte, gleiche } from './welt.js';
 import buero, * as B from './buero.js';
 import schieben, { ansagen, weckerHeute } from './schieben.js';
+import raum from './raum.js';
 
-const TEILE = [buero, schieben], alle = was => TEILE.flatMap(t => t[was] || []);
+const TEILE = [buero, schieben, ...(RAUM ? [raum] : [])], alle = was => TEILE.flatMap(t => t[was] || []);
 const E = (id, name, text, hinweis) => ({ id: `wetten-s-${id}`, name, text, hinweis });
 const sammlungen = { 'wetten-buero': { name: 'Wettbüro', text: 'Was man bei Tomeu erlebt haben kann.', eintraege: [
   E('erste', 'Der erste Schein', 'Gestempelt, gefaltet, in der Badehose.', 'Bei Tomeu hinter dem Xtra Time setzen.'), E('gewinn', 'Kasse!', 'Tomeu zählt zweimal nach.', 'Eine Wette gewinnen.'),
@@ -18,7 +19,7 @@ const sammlungen = { 'wetten-buero': { name: 'Wettbüro', text: 'Was man bei Tom
   belohnung: [{ ab: 6, text: 'Sechs Stempel: Tomeu gibt einen aus', wirkung: { sats: 600, laune: 5 } }, { alle: true, text: 'Stammgast', wirkung: { sats: 2000, ruf: { personal: 3 } } }] } };
 
 export default {
-  id: 'wetten', clean, sammlungen, gehoert: B.gehoert,
+  id: 'wetten', clean, sammlungen, gehoert: B.gehoert, orte: Object.assign({}, ...TEILE.map(t => t.orte || {})),
   figuren: alle('figuren'), punkte: alle('punkte'), dinge: alle('dinge'), wachen: alle('wachen'), ereignisse: alle('ereignisse'), anhang: alle('anhang'), stempel: buero.stempel,
   on: {
     tag(k) { gleiche(k); B.neuerTag(k); weckerHeute(k); },

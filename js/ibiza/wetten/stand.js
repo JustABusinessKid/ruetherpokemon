@@ -1,7 +1,11 @@
 // Ibiza-Welt, Paket „wetten“: der eigene Teil im Spielstand (k.s.pakete.wetten) und was alle Teile brauchen. Ohne DOM.
 import { wirke, WT } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 
-export const TOMEU = 'wetten-tomeu', PEP = 'wetten-pep', SCHEIN = 'wetten-schein', BUERO = 'xtra-time-terrasse';
+export const TOMEU = 'wetten-tomeu', PEP = 'wetten-pep', SCHEIN = 'wetten-schein';
+// Das Büro: die Zusatzkarte „hinterzimmer“ (tools/wetten/raeume.py), solange es sie nicht gibt die Terrasse hinter dem Xtra Time
+export const RAUM = !!ORTE.hinterzimmer, BUERO = RAUM ? 'hinterzimmer' : 'xtra-time-terrasse';
+export const TISCH = RAUM ? { ort: 'hinterzimmer.tafel', platz: 'personal', was: 'buchmacher' } : { ort: BUERO, platz: 'sitz' }, STAMM = RAUM ? { ort: 'hinterzimmer.stammtisch', platz: 'sitz' } : { ort: BUERO, platz: 'sitz' };
 export const SPERRTAGE = 3, FRIST = 2, RAHMEN = 1500, ZINS = 1.1, TAFELGELD = 0.05;
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v, a, b, d = 0) => (Number.isFinite(+v) && v !== null && typeof v !== 'object' ? Math.max(a, Math.min(b, +v)) : d);
