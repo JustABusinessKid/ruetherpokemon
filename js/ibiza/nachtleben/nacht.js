@@ -4,6 +4,7 @@ import { N, B, ALBUM, stempel, STADT, IN_STADT, TUER, CLUB, heute, gestern, hat,
 import { verliere, BAR_LISTE } from './bars.js';
 
 const PARADE = N('parade'), ROUTE = ['stadt.mercat-vell', 'stadt.hippiemarkt', 'stadt.bar-09', 'stadt.obelisk'], LAEUFT = { ereignis: PARADE };
+const START = ROUTE[0]; // Ort der Parade im Tagesprogramm: wo sie losgeht (am Hippiemarkt steht um diese Zeit schon der Markt selbst im Programm)
 const BAND = N('bandchen'), sats = k => k.env?.sats?.get?.() ?? 0, inStadt = k => STADT.includes(k.karte);
 const zug = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
 // Alle anderen halten sich an den ersten Stelzenläufer: So bleibt der Zug ein Zug (und ein Gedränge), statt sich über den Platz zu verteilen
@@ -30,7 +31,7 @@ const singSatz = k => (k.team.includes('hildegard') ? 'Hildegard singt vor. Alle
 const VERLAUF = [
   ['19:00', '20:12', 'stadt.bar-06', 'Sonnenuntergang um 20:12. Von der Dachterrasse Es Terrat in Dalt Vila sieht man ihn am besten.'],
   ['19:00', '22:00', 'stadt.bar-01', 'Erste Runde: Bis zehn gelten in allen Bars die kleinen Preise.'],
-  ['22:00', '22:40', 'stadt.hippiemarkt', 'Parade: Stelzen und Trommler ziehen vom Mercat Vell durch La Marina zum Hafen. Dahinter verteilt einer Bändchen.'],
+  ['22:00', '22:40', START, 'Parade: Stelzen und Trommler ziehen vom Mercat Vell durch La Marina zum Hafen. Dahinter verteilt einer Bändchen.'],
   ['22:00', '04:00', TUER, 'Die Tanzbar Es Soterrani in Sa Penya hat auf. Lange Hose, kein Hut vom Stand (mittwochs umgekehrt).'],
   ['23:00', '00:10', 'stadt.bushalt', 'Der letzte Bus zum Hotel fährt um 00:10. Danach bleibt das Taxi.'],
   ['00:10', '04:00', 'stadt.taxistand', 'Der Bus ist weg. Jetzt sind die da, die bleiben. Die Preise auch.'],
@@ -38,13 +39,13 @@ const VERLAUF = [
 export function gehoert(k) {
   if (k.l.min < 1020) return [];                                                    // vor fünf Uhr nachmittags weiß es keiner
   if (!inStadt(k)) return k.l.min < 1440 ? [{ id: N('stadt'), ort: 'stadt.hippiemarkt', jetzt: k.l.min >= 1140, wann: '19:00 bis 04:00', text: 'In Ibiza-Stadt machen um sieben die Bars auf, um zehn zieht die Parade durch La Marina. Der letzte Bus zurück fährt um 00:10.' }] : [];
-  return VERLAUF.map(([von, bis, ort, text]) => ({ id: N(`v-${von}`), ort, von: hhmm0(von), bis: hhmm0(bis), wann: `${von} bis ${bis}`, text })).filter(z => z.bis > k.l.min && (z.ort !== 'stadt.hippiemarkt' || k.l.ereignisse.includes(PARADE) || k.l.min < 1320))
+  return VERLAUF.map(([von, bis, ort, text]) => ({ id: N(`v-${von}`), ort, von: hhmm0(von), bis: hhmm0(bis), wann: `${von} bis ${bis}`, text })).filter(z => z.bis > k.l.min && (z.ort !== START || k.l.ereignisse.includes(PARADE) || k.l.min < 1320))
     .map(z => ({ ...z, jetzt: k.l.min >= z.von })).slice(0, 3);
 }
 
 const E = (id, name, text, hinweis, geheim = false) => ({ id: N(`s-${id}`), name, text, hinweis, ...(geheim && { geheim: true }) });
 export default {
-  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: 'stadt.hippiemarkt', wenn: { nicht: { wetter: ['regen', 'flut'] } },
+  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: START, wenn: { nicht: { wetter: ['regen', 'flut'] } },
     wirkung: [{ wenn: IN_STADT, wirkung: { ton: [{ f: 110, t: 0.12, type: 'square' }, { f: 110, t: 0.12, type: 'square' }, { f: 165, t: 0.2, type: 'square' }], sagt: 'Trommeln vom Mercat Vell her. Die Parade kommt.' } }] }],
   orte: {
     'stadt.hippiemarkt': { klang: [{ vor: true, wenn: LAEUFT, musik: { bpm: 126, noten: [36, 36, 43, 36, 0, 43, 36, 43], form: 'square', laut: 0.3 }, rauschen: { laut: 0.5, tief: 1800, welle: 0.4 } }] },
@@ -95,7 +96,7 @@ export default {
   // Der Morgen danach: Wer durch drei Bars gezogen ist, hat durcheinander getrunken
   nacht: [{ wenn: k => BAR_LISTE.filter(b => k.s.heute.n[N(`in-${b.nr}`)]).length + (k.s.heute.n[N('in-04')] ? 1 : 0) >= 3 && (k.s.heute.max.pegel || 0) >= 40, wirkung: { kater: 14, tagebuch: 'Drei Bars, drei Sorten. Der Kopf hat Buch geführt.' } }],
   anhang: [
-    { figur: 'familie-hildegard', nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Du hast heute Nacht gesungen. Der Busfahrer hat es der Rezeption erzählt. Die Rezeption mir.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 }, laune: -1 } }] },
+    { figur: 'familie-hildegard', nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Du hast heute Nacht gesungen.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 }, laune: -1, sagt: 'Hildegard: „Der Busfahrer hat es der Rezeption erzählt. Die Rezeption mir.“' } }] },
     { tags: ['rezeption'], nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Guten Morgen. Wir haben gehört, Sie singen.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 } } }] },
   ],
   sprueche: [

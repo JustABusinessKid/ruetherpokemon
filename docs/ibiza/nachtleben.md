@@ -69,12 +69,12 @@ Fundkorb: Was man verliert (Sprung, oder `voll` in den Gassen), merken die Merke
   Hildegard ist dabei.
 - **Pegel:** ab 60 singt man einmal je Nacht in der Gasse; ab 85 verliert man etwas; zwischen 22:30 und 00:10 an der Haltestelle steigt man in den falschen Bus (25 Minuten, Endstation Taxistand),
   außer Rufus hat gewarnt.
-- **Morgen:** ab drei verschiedenen Bars und Pegel 40 Kater +14; Gesang steht bei `familie-hildegard` und `gaeste-rezeption` als `nachtlied` (beide sprechen es an); Rauswurf bei
+- **Morgen:** ab drei verschiedenen Bars und Pegel 40 Kater +14; Gesang steht bei `familie-hildegard` und `gaeste-rezeption` als `nachtlied` (beide sprechen es an; Rufe aus `anhang` haben höchstens 60 Zeichen, der Rest von Hildegards Satz kommt als Meldung); Rauswurf bei
   `nachtleben-tuersteher.raus`; das Bändchen ist weg.
 
 ## Für andere Pakete
 
-- Ereignis `nachtleben-parade` (Ort im Programm: `stadt.hippiemarkt`). Ruf-Kreis `nachtleben` („Wirte der Stadt“). Sammlung `nachtleben-nacht` (40 Einträge, Kennungen `nachtleben-s-…`).
+- Ereignis `nachtleben-parade` (Ort im Programm: `stadt.mercat-vell`, wo sie losgeht; am Hippiemarkt steht um die Zeit der Markt des Pakets `laeden` im Programm). Ruf-Kreis `nachtleben` („Wirte der Stadt“). Sammlung `nachtleben-nacht` (40 Einträge, Kennungen `nachtleben-s-…`).
 - Dinge: `nachtleben-flasche` (Merkmal `souvenir`), `nachtleben-kraeuter`, `nachtleben-krug`, `nachtleben-deckel`, `nachtleben-bandchen`.
 - Zustände: `nachtleben-mut`, `-lokalheld`, `-heiser`, `-ohrwurm`, `-abendrot`, `-getanzt`, `-salz`. Zähler `nachtleben-drink`, `nachtleben-in-NN`.
 - Merker: `nachtleben-luke`, `nachtleben-stammgast`, `nachtleben-serviette`, `nachtleben-fund`, `nachtleben-fund-bar`, `nachtleben-zuletzt`. Tagesmerker (`einmal`): `nachtleben-unterwegs`, `-raus`,

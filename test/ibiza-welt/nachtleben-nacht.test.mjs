@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { REG, ORTE, hat, zugang } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { SCHICHTEN, schichtLicht } from '../../js/ibiza/bild/index.js';
+import { lichtFuer } from '../../js/ibiza/licht.js';
 import schicht, { abendorte } from '../../js/ibiza/nachtleben/bild.js';
 import { gehoert } from '../../js/ibiza/nachtleben/nacht.js';
 import { fakeG, kleide, testWelt } from './hilfe.mjs';
@@ -16,7 +17,7 @@ const buch = T => T.S().buch.map(e => e.text).join('\n');
 const naechsterTag = T => { T.welt.zu(); const t0 = T.L().tag; for (let i = 0; i < 400 && T.L().tag === t0; i++) T.vor(15); T.vor(1); T.vor(1); assert.equal(T.L().tag, t0 + 1); };
 
 test('Parade um 22:00: Stelzen, Trommler, Zettelverteiler und Menge ziehen vom Mercat Vell durch La Marina zum Hafen; die Menge ist ein Gedränge, wie die Jagd es zählt', () => {
-  const T = nacht({ zeit: '22:03', ort: 'stadt.anleger' }); laufe(T, 1); assert.ok(T.L().ereignisse.includes(PARADE)); assert.equal(REG.ereignisse.get(PARADE).ort, 'stadt.hippiemarkt', 'steht mit Ort im Tagesprogramm');
+  const T = nacht({ zeit: '22:03', ort: 'stadt.anleger' }); laufe(T, 1); assert.ok(T.L().ereignisse.includes(PARADE)); assert.equal(REG.ereignisse.get(PARADE).ort, 'stadt.mercat-vell', 'steht mit dem Ort im Tagesprogramm, an dem sie losgeht');
   const zug = () => ['vortaenzer', 'stelzen', 'trommler', 'menge', 'verteiler', 'langfinger'].flatMap(id => alle(T, N(id)));
   const dicht = () => zug().filter(p => F.sichtbar(T.welt.figuren, T.L(), 'stadt', { x0: p.x - 2.5, y0: p.y - 2.5, x1: p.x + 2.5, y1: p.y + 2.5 }, { n: 0 }).length >= 5).length; // so zählt die Jagd ein Gedränge (welt.js menge)
   assert.equal(zug().length, 1 + 2 + 4 + 12 + 1 + 1); assert.ok(zug().filter(p => weit(p, mitte('stadt.mercat-vell')) < 18).length >= 20, 'alle am Mercat Vell');
@@ -74,7 +75,7 @@ test('Der nächste Morgen kennt die Nacht: Kater nach drei Bars, das Hotel weiß
 test('Bildschicht „nachtleben“: tags Rollladen, nachts Leuchtschrift, Lichterketten und Schimmer an allen elf Orten, im Keller die Lichtorgel; nichts wirft ohne Ansicht', () => {
   assert.ok(SCHICHTEN.includes(schicht)); assert.deepEqual(schicht.karten, ['stadt', 'stadt-club']);
   const B = abendorte(); assert.equal(B.length, 11); for (const b of B) { assert.match(b.wort, /^[A-Z ]{5,16}$/, b.wort); assert.ok(Math.abs(b.dx) + Math.abs(b.dy) === 1, `${b.name}: Fassade neben der Tür`); }
-  const mal = (karte, min, view) => { const g = fakeG(), n = { rect: 0 }; g.fillRect = () => { n.rect++; }; const c = { L: { min, tag: 4, wt: 4 }, t: 4321, echt: 4321, TILE: 32, karte, view }; schicht.boden(g, c); schicht.kronen(g, c); return { n: n.rect, licht: schichtLicht(karte, c).length, c }; };
+  const mal = (karte, min, view) => { const g = fakeG(), n = { rect: 0 }; g.fillRect = () => { n.rect++; }; const c = { L: { min, tag: 4, wt: 4 }, t: 4321, echt: 4321, TILE: 32, karte, view, hell: lichtFuer(min) }; schicht.boden(g, c); schicht.kronen(g, c); const licht = schicht.licht(c).length; assert.ok(schichtLicht(karte, c).length >= licht, 'mit allen Schichten der Karte zusammen'); return { n: n.rect, licht, c }; }; // hell: wie welt.js bildC es jeder Schicht mitgibt
   const an = B[0], V = { x0: an.fx - 8, y0: an.fy - 8, x1: an.fx + 8, y1: an.fy + 8 };
   const tag = mal('stadt', 13 * 60, V), abend = mal('stadt', 19 * 60 + 30, V), spaet = mal('stadt', 23 * 60, V), woanders = mal('stadt', 23 * 60, { x0: 0, y0: 0, x1: 10, y1: 10 });
   assert.ok(tag.n > 5 && tag.n < 40, `tags nur der Rollladen (${tag.n})`); assert.equal(tag.licht, 0); assert.ok(abend.n > tag.n, 'abends offene Front und Gäste'); assert.equal(abend.licht, 0, 'vor acht noch kein Licht');
