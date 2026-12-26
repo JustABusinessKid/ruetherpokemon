@@ -2,6 +2,7 @@
 // Flügel und wieder hinunter. Geht es schief: Busch, Pool oder ein fremder Balkon, auf dem schon einer sitzt und es sich merkt.
 import { wirke, gilt, rnd, hashStr } from '../kern.js';
 import { BILD, auftritt, mein, erwischt, weg, abgehaengt, aufmachen } from './hilfe.js';
+import { PLAN as DACH } from '../dach/plan.gen.js'; // Paket dach: wo man vom obersten Balkon aufs Dach kommt (Feld der Karte dach je Flügel)
 
 // Flügel: offene Südzimmer (Nummern auf der Karte), woran man hochkommt, wo man unten steht bzw. landet, wer dort wohnt
 const X = { 2: 1, 4: 6, 6: 11, 8: 16, 10: 25, 12: 30, 14: 35, 16: 40 };
@@ -60,6 +61,7 @@ const punkt = (f, z) => {
     { sagt: k => `${eigenes(k, f, z) ? 'Euer Balkon.' : `Balkon ${z}. Nicht eurer.`} Das Geländer geht bis zur Hüfte. Die Nachbarn sind nah. Unten ist ein Busch.`, wahl: [
       ...nachbarn.map(n => ({ text: k => `Hinüber zu ${n}${eigenes(k, f, n) ? ' (eures)' : ''}: ${wort(aussicht(k, weite(n)))}`, wirkung: k => klettere(k, f, n, weite(n)) })),
       { text: k => `Hinunter, ${f.was}: ${wort(aussicht(k, 0))}`, wirkung: k => { if (k.rng() < aussicht(k, 0)) { abgehaengt(k, 'balkon'); wirke({ versetze: { karte: 'out', at: f.at }, laune: 2, zaehle: 'fahrt-hinunter', sagt: 'Unten. Beide Schuhe noch dran.' }, k); } else faellt(k, f, z); } },
+      ...(z === f.zimmer.at(-1) && DACH.balkon?.[f.nr] ? [{ text: k => `Hinauf aufs Dach: ${wort(aussicht(k, 1))}`, wirkung: k => { if (k.rng() < aussicht(k, 1)) { abgehaengt(k, 'balkon'); wirke({ versetze: { karte: 'dach', at: DACH.balkon[f.nr], fest: true }, laune: 3, zaehle: 'fahrt-aufsdach', dauert: 1, sagt: `Am Fallrohr hinauf, über die Brüstung: das Dach vom Flügel ${f.nr}. Kies, Himmel, niemand.` }, k); } else faellt(k, f, z); } }] : []),
       { text: 'Ins Zimmer schauen', wenn: k => nurFremd(k) && !(z === f.wohnt && da(k, f)), weiter: 'drin' }, { text: 'Oben bleiben' }] },
     { id: 'drin', nur: true, sagt: `${Q[0]} Es ist keiner da.`, wahl: [
       { text: Q[1], wenn: { einmal: merk }, zeige: 'immer', sperre: 'Das habt ihr heute schon getan.', sagt: Q[2], wirkung: { einmal: merk, laune: 4, zaehle: 'fahrt-heimlich' } },
@@ -72,6 +74,8 @@ export const punkte = [
     { text: k => `Hochklettern: ${wort(aussicht(k, 0))}`, wirkung: k => { const p = k.rng() < aussicht(k, 0); if (!p) { wirke({ zaehle: 'fahrt-gefallen', laune: -1, ton: 'hit', zustand: { 'fahrt-blaetter': 60 }, sagt: 'Ein Meter hoch, ein Meter runter. Der Busch kennt euch jetzt.', effekt: { art: 'bebt', gruppe: true, ms: 250 } }, k); if (!k.jagd) erwischt(k, 'An der Fassade geklettert', 6, { n: 1, ruft: 'Runter da!' }); return; } abgehaengt(k, 'balkon'); zu(k, f, z, { sagt: `Oben. Balkon ${z}.${k.jagd ? ' Die Security klettert nicht. Wegen der Versicherung.' : ''}` }); if (z === f.wohnt && da(k, f)) besuch(k, f); } },
     { text: 'Wer wohnt da oben?', sagt: `Auf ${f.wohnt} wohnt jemand: ${f.name}, ${f.tut}. Die anderen sind meistens am Pool.` }, { text: 'Lieber die Treppe' }] }] }; }),
 ];
+// Paket dach: vom Dach am Fallrohr hinunter auf den letzten offenen Balkon des Flügels (geht es schief: wie sonst auch Busch, Pool oder der bewohnte Balkon)
+export const vomDach = (k, nr) => { const f = FLUEGEL.find(x => x.nr === nr), z = f.zimmer.at(-1); klettere(k, f, z, 1, { sagt: `Über die Brüstung, am Fallrohr hinunter: Balkon ${z}.` }); };
 export const figuren = FLUEGEL.map(f => ({ id: bewohner(f), name: f.name, zeigName: true, look: f.look, tags: ['gast'],
   tag: auftritt({ von: '07:00', ort: ort(f, f.wohnt), platz: 'balkon', wenn: { nicht: { wetter: ['regen', 'flut'] } }, tut: f.tut }, { von: '11:15', ort: ['pool-palace', 'pool-ovalada'][f.nr / 1000 % 2], platz: 'liege', haltung: 'liegt', wenn: { nicht: { wetter: ['regen', 'flut'] } }, tut: 'macht Pause vom Balkon' }, { von: '14:00', ort: ort(f, f.wohnt), platz: 'balkon', wenn: { nicht: { wetter: ['regen', 'flut'] } }, tut: f.tut }, { von: '22:00', weg: true }),
   nah: [{ wenn: k => k.karte === 'out' && (k.s.merk[bewohner(f)]?.zuletzt ?? k.l.tag) < k.l.tag, r: 4, sagt: 'Da ist ja der vom Balkon!', einmal: 'tag' }],
