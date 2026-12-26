@@ -91,6 +91,17 @@ test('Grotte: Luftblase im Fels, Laterne, Kisten; die Stahltür führt in den Tu
   const U = los(); U.welt.tun({ wirkung: { versetze: { ort: 'meer.grotte' } } }); const z = U.e.versetzt.at(-1); assert.equal(z.karte, 'meer'); assert.ok(z.x >= g.luft[0] && z.x <= g.luft[2] && z.y >= g.luft[1] && z.y <= g.luft[3], 'Ort meer.grotte ist die Luftblase');
   const H = unten(los({ team: ['viktor'] }), g.nass[5][0], g.nass[5][1]); H.n = 1; sek(H, LUNGE.viktor + 2); assert.equal(H.welt.karte, 'meer'); assert.deepEqual([Math.floor(H.v.u.x), Math.floor(H.v.u.y)], g.start, 'unter Fels spült es einen in die Luftblase'); assert.ok(S(H).zust[N('fertig')] > H.welt.lage.ms);
 });
+test('Oben halten die Leinen Schwimmer auf: Bojenleine und Trennleine im Pool White Island; darunter durch geht es, zurück immer, im Boot und versetzt auch', () => {
+  // zieh: die Gruppe schwimmt Schritt für Schritt (wie im Spiel von Bild zu Bild), dy Felder je Bild
+  const zieh = (T, dy, n = 40) => { for (let i = 0; i < n; i++) { for (const u of T.v.st.units) { u.y += dy; u.path = []; } T.e.t += 16; T.welt.takt(16); } return T.v.st.units.map(u => u.y); };
+  const T = los(); schwimm(T, 120, 199); assert.ok(zieh(T, 0.15).every(y => y < LAGE.leine), 'an der Bojenleine ist oben Schluss'); assert.match(T.e.gesagt.join(' '), /Bojenleine\..*Abtauchen/, 'und es steht da, wie es weitergeht');
+  assert.ok(T.welt.knopf(N('ab'))); folge(T); T.welt.zu(); geh(T, 120, 206); const z = auf(T); assert.deepEqual([z.karte, z.x, z.y], ['out', 120, 206], 'unten durch und jenseits aufgetaucht');
+  assert.ok(zieh(T, 0.15, 10).every(y => y > LAGE.leine + 4), 'draußen schwimmt man weiter hinaus'); assert.ok(zieh(T, -0.15, 70).every(y => y < LAGE.leine), 'zurück geht es immer');
+  const U = los(); schwimm(U, 120, 199); geh(U, 120, 205); assert.ok(U.v.st.units.every(u => u.y > 205), 'wer versetzt wird, bleibt, wo er ist');
+  const B = los(); schwimm(B, 120, 199); S(B).in = 'fahrt-tretboot'; assert.ok(K.REG.fahrzeuge.has('fahrt-tretboot')); assert.ok(zieh(B, 0.15).every(y => y > LAGE.leine + 2), 'Boote hält die Leine nicht auf');
+  const P = los({ at: [160, 140] }), trenn = LAGE.insel.leine + 0.5; schwimm(P, 165, 142); assert.equal(gewaesser(165, 142), 'insel'); assert.ok(zieh(P, 0.15, 30).every(y => y < trenn), 'an der Trennleine auch'); assert.match(P.e.gesagt.join(' '), /Trennleine\..*goldenes Bändchen.*Abtauchen/);
+  P.welt.knopf(N('ab')); folge(P); P.welt.zu(); geh(P, 165, 146); const q = auf(P); assert.deepEqual([q.x, q.y], [165, 146]); P.welt.zu(); assert.ok(zieh(P, 0.1, 5).every(y => y > trenn), 'im goldenen Teil');
+});
 test('Grotte ohne Tunnel: Das Rad dreht leer, der Kriechgang führt an den Strand', () => {
   const alle = Object.entries(K.ORTE), setze = l => { for (const id of Object.keys(K.ORTE)) delete K.ORTE[id]; for (const [id, O] of l) K.ORTE[id] = O; };
   setze(alle.filter(([, O]) => O.map !== 'tunnel')); // dieselbe Welt ohne die Karte tunnel

@@ -3,7 +3,7 @@
 // Meeresleuchten. Alles kleine fillRect im Ausschnitt; was beide Spieler sehen, kommt aus Uhr und rnd(). takt() lässt die Luft knapp werden (tauchen.js atme).
 import { rnd, hashStr, hat, gilt, wirke, REG } from '../kern.js';
 import { LAGE } from './lage.gen.js';
-import { T, LAMPE, atme, luft, unten, inLuft, JAPST } from './tauchen.js';
+import { T, LAMPE, SCHWIMMEN, atme, luft, unten, inLuft, gewaesser, JAPST } from './tauchen.js';
 
 const S = hashStr(T('bild')) | 0, NASS = new Set(['.', ',', ':', '=']);
 const nachts = L => L.min >= 1260 || L.min < 360, daemmer = L => (L.min >= 1200 && L.min < 1260) || (L.min >= 360 && L.min < 400);
@@ -104,11 +104,33 @@ function leine(g, c) { // oben: die Bojenleine der Badezone und die Bootsgasse b
   }
   for (const gx of LAGE.gasse) if (gx > V.x0 - 1 && gx < V.x1 + 1) for (let yy = 190; yy < y; yy += 1.5) { if (!nass(gx, yy)) continue; const px = gx * Tl, py = yy * Tl + Math.sin(t / 700 + yy) * 1.5; R(g, '#16241E', px - 3, py - 3, 6, 6); R(g, '#F2C94C', px - 2, py - 2, 4, 4); }
 }
+function trennleine(g, c) { // oben: die Trennleine im Pool White Island, dahinter der Teil für goldene Bändchen
+  const { view: V, TILE: Tl, t } = c, y = TRENN, G = c.W?.N?.G?.out;
+  if (!G || V.y1 < y - 1 || V.y0 > y + 1 || V.x1 < 156 || V.x0 > 174) return;
+  for (let x = 156; x <= 174; x += 0.5) { if (!G.wasser(Math.floor(x), Math.floor(y - 0.6)) || !G.wasser(Math.floor(x), Math.floor(y))) continue; const px = x * Tl, py = y * Tl + Math.sin(t / 800 + x) * 1;
+    if (x % 1) R(g, 'rgba(240,244,248,.75)', px - 8, py, 16, 1); else { R(g, '#16241E', px - 3, py - 3, 6, 6); R(g, x % 2 ? '#F2C94C' : '#F4F1E6', px - 2, py - 2, 4, 4); } }
+}
+// Oben halten die Leinen Schwimmer auf: hinaus aus der Badezone und hinüber in den goldenen Teil des Pools kommt nur, wer darunter durchtaucht. Zurück geht es
+// immer (keiner sitzt draußen fest), Boote fahren durch die Gasse. Gemessen wird der Schritt von einem Bild zum nächsten: Wer versetzt wird oder jenseits auftaucht, bleibt.
+const TRENN = LAGE.insel.leine + 0.5;
+const LEINEN = [
+  { y: LAGE.leine, wo: 'meer', sagt: 'Die Bojenleine. Oben drüber lässt der Retter keinen. Unten durch sieht es keiner: „Abtauchen“.' },
+  { y: TRENN, wo: 'insel', sagt: 'Die Trennleine. Dahinter schwimmt, wer ein goldenes Bändchen hat. Unten durch fragt keiner danach: „Abtauchen“.' }];
+const vorher = new WeakMap(), SPRUNG = 3, MAHNT = 8000, gemahnt = new Map(); // SPRUNG: mehr Felder in einem Takt schwimmt keiner, auch wenn das Bild eine Sekunde hängt; das war dann versetzt
+function halte(c, k) {
+  const schwimmt = k.s.in === SCHWIMMEN, us = einheiten(c); let stop = null;
+  for (const u of us) { const y0 = vorher.get(u); vorher.set(u, u.y); if (!schwimmt || y0 == null || u.y - y0 >= SPRUNG) continue;
+    for (const L of LEINEN) if (y0 < L.y && u.y >= L.y && gewaesser(Math.floor(u.x), Math.floor(u.y)) === L.wo && (L.wo !== 'meer' || (u.x >= 8 && u.x <= 216))) stop = L; }
+  if (!stop) return;
+  for (const u of us) { if (u.y > stop.y - 0.6 && u.y < stop.y + SPRUNG) u.y = stop.y - 0.6; u.path = []; u.goal = null; u.intent = null; vorher.set(u, u.y); } // wie setzeGruppe (welt.js): Weg und Ziel sind weg, sonst läuft die Gruppe wieder an
+  const bis = gemahnt.get(stop) ?? 0; if (c.echt >= bis || c.echt < bis - MAHNT) { gemahnt.set(stop, c.echt + MAHNT); wirke({ sagt: stop.sagt }, k); } // je Leine höchstens alle acht Sekunden; läuft die Uhr rückwärts, ist es eine neue Welt
+}
 let stich = 0;
 export default {
   id: 'tauchen', karten: ['out', 'meer'],
   takt(c, dt) {
     const k = c.kx(), r = atme(k, dt);
+    if (c.karte === 'out') halte(c, k);
     if (r?.knapp) { const u = einheiten(c).find(u => u.id === r.knapp); if (u) c.blase({ x: u.x, y: u.y }, JAPST[r.knapp] || 'Blubb!'); }
     if (c.karte === 'meer' && unten(k) && c.u && c.echt > stich) { // Qualle gestreift: Es brennt (Zustand des Pakets strand, wenn es ihn gibt)
       const q = quallenJetzt(c.t, c.L.ereignisse?.includes('strand-quallen')).find(([x, y]) => Math.hypot(x - c.u.x, y - c.u.y) < 0.8);
@@ -117,7 +139,7 @@ export default {
     if (k.meld?.length) c.fertig(k);
     if (typeof r?.nach === 'function') r.nach(c.kx()); // oben schwimmt man weiter (tauchen.js hoch)
   },
-  boden(g, c) { if (c.karte === 'out') return leine(g, c); if (!nachts(c.L)) flecken(g, c); },
+  boden(g, c) { if (c.karte === 'out') { leine(g, c); return trennleine(g, c); } if (!nachts(c.L)) flecken(g, c); },
   figuren(g, c) { if (c.karte !== 'meer') return; fische(g, c); krake(g, c); quallen(g, c); },
   kronen(g, c) {
     if (c.karte !== 'meer') return;
