@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „stadtleute“: die Rüthers in der Stadt. Sprüche je Person und Ort, was jeder von sich aus tut, wenn man ihn stehen lässt (Eigenleben:
 // wer wohin zieht, wer wo nicht weiterwill), was die Stadt mit ihnen macht (umwelt), und Bekannte aus dem Hotel, die man auf ihrem Ausflug trifft.
 import { GEWOHNHEITEN } from '../eigenleben.js';
-import { S, B, O, WEG, STADT, SIESTA, KREUZ, figur, sammle } from './hilfe.js';
+import { S, B, O, STADT, SIESTA, KREUZ, sammle } from './hilfe.js';
 
 const in_ = (ort, x = {}) => ({ ort: O(ort), ...x }), ueberall = x => ({ ...STADT, ...x });
 const sprueche = [
@@ -49,39 +49,39 @@ const STADT_LEBEN = {
 };
 for (const [wer, l] of Object.entries(STADT_LEBEN)) for (const H of l) if (!GEWOHNHEITEN[wer].some(X => X.id === H.id)) GEWOHNHEITEN[wer].push(H);
 
-// ---------- Bekannte auf Ausflug: An ihren Tagen sind sie in der Stadt (eigene Figuren; was hier geschieht, merkt sich die Figur im Hotel) ----------
-const AUSFLUG = (tage, von, bis, plan) => [WEG('05:30'), ...plan.flatMap(e => [{ ...e, wenn: { tag: tage } }, WEG(e.von)]), WEG(bis)];
-const MA = S('maita'), JO = S('joerg'), ST = S('stefan-stadt'), MOS = S('moshe');
+// ---------- Bekannte auf Ausflug: An ihren Tagen sind sie in der Stadt. Es sind dieselben Figuren wie im Hotel (Paket familie): Ein Ereignis je Ausflug,
+// und solange es läuft, geht der angehängte Planeintrag ihrem eigenen Plan vor (anhang mit tag). Was hier geschieht, steht in ihrem Gedächtnis ----------
+const KR = S('ausflug-kraemers'), STE = S('ausflug-stefan'), MOE = S('ausflug-moshe');
+const KR_TUT = 'macht mit Jörg einen Stadtbummel an der Vara de Rey', JO_TUT = 'sitzt beim Stadtbummel neben Maita', ST_TUT = 'läuft die Rampe am Tor zum dritten Mal hoch', MO_TUT = 'verteilt am Yachtsteg Prospekte für Wohnrechte mit Hafenblick';
+const ausfluege = [
+  { id: KR, name: 'Krämers machen einen Stadtbummel', tage: ['sa'], um: '10:30', dauer: 200, still: true, ort: O('vara-de-rey') },
+  { id: STE, name: 'Stefan trainiert an der Rampe von Dalt Vila', tage: ['fr'], um: '08:30', dauer: 150, still: true, ort: O('portal-taules') },
+  { id: MOE, name: 'Moshe wirbt am Hafen', tage: ['so'], um: '18:00', dauer: 180, still: true, ort: O('yachtsteg-1') }];
 const bekannte = [
-  figur({ id: MA, name: 'Maita', gesicht: 'maita', rahmen: '#F2C94C', tags: ['kraemer', 'stadt-bekannte'], look: { hemd: '#FFFFFF', hose: '#F4F1E4', brille: true }, sonst: 'Ach, ihr auch hier!',
-    wahl: [{ text: 'Zusammen einen Kaffee trinken', dauert: 20, wenn: { einmal: S('kaffee-kraemers') }, sagt: 'Jörg bestellt für alle und sagt dreimal, dass er zahlt. Dann zahlt er, und sagt es noch einmal. Maita zeigt Fotos vom Hotel, in dem ihr auch wohnt.', wirkung: { einmal: S('kaffee-kraemers'), laune: 4, satt: 6, ruf: { kraemer: 3 }, merkeBei: { 'familie-maita': { stadt: '+1' } }, sammle: sammle('bekannte'), tagebuch: 'In der Stadt die Krämers getroffen. Jörg hat gezahlt und es erwähnt.' } },
-      { text: 'Wie seid ihr hergekommen?', sagt: 'Mit dem Taxi. Jörg sagt, im Bus gibt es keine Klimaanlage, die er versteht.' }],
-    nah: [{ r: 4, sagt: ['Huhu! Hier! Wir sind es!', 'Na so ein Zufall! Jörg, guck, wer da ist!'], einmal: 'tag' }],
-    plan: AUSFLUG(['mi', 'sa'], '10:30', '16:30', [
-      { von: '10:30', ort: O('vara-de-rey'), platz: 'sitz', tut: 'sitzt mit Jörg an der Vara de Rey', sag: ['Wir machen heute Kultur. Jörg hat sich extra das gute Polohemd angezogen.', 'Die Stadt ist ja ganz nett. Aber unser Hotel hat mehr Sterne als die Kathedrale Türme.'] },
-      { von: '12:30', ort: O('placa-vila'), tut: 'sucht auf der Plaça de Vila ein Lokal mit Tischdecke', sag: 'Hier oben kann man essen wie die Einheimischen. Sagt der Reiseführer. Die Einheimischen sehe ich allerdings nicht.' },
-      { von: '14:30', ort: O('kai-west'), tut: 'schaut am Kai nach den Yachten', sag: 'Jörg kennt einen, der einen kennt, der so eine hat. Fast.' }]) }),
-  { id: JO, name: 'Jörg', bild: 'ibiza-welt/familie/joerg', zeigName: true, nachts: true, tags: ['kraemer', 'stadt-bekannte'], tag: [WEG('05:30'), { von: '10:30', mit: MA }, WEG('16:30')],
-    rede: [{ sagt: ['Der Kaffee hier kostet vier Euro. Im Hotel wäre er inklusive. Im Hotel wäre er aber auch nicht so gut. Sag das nicht Maita.', 'Die Apotheke da vorn hat nicht mal ein Kreuz, das blinkt. So führt man kein Geschäft.', 'Taxi, sechzig Euro. Hin. Das muss man sich leisten wollen.'], wahl: [{ text: 'Was kostet hier eigentlich eine Apotheke?', sagt: 'In der Lage? Unbezahlbar. Ich habe trotzdem gefragt. Er hat aufgelegt.', wirkung: { laune: 2, merkeBei: { 'familie-joerg': { stadt: '+1' } } } }, { text: 'Schönen Ausflug noch.' }] }] },
-  figur({ id: ST, name: 'Stefan', bild: 'ibiza-welt/familie/stefan', zeigName: true, tags: ['stadt-bekannte'], sonst: 'Treppen sind Training.',
-    wahl: [{ text: 'Mit Stefan die Treppe hochgehen', dauert: 12, wenn: { einmal: S('treppe-stefan') }, sagt: 'Langsam. Jede Stufe neunzig Sekunden gedacht, auch wenn sie nur zwei dauert. Oben seid ihr außer Atem, er hat den Puls von einem Briefkasten.', wirkung: { einmal: S('treppe-stefan'), erholung: -6, laune: 5, versetze: { ort: O('placa-vila') }, merkeBei: { 'familie-stefan': { stadt: '+1' } }, sammle: sammle('bekannte'), tagebuch: 'Mit Stefan die Rampe nach Dalt Vila hoch. Er nennt es Aufwärmen.' } },
-      { text: 'Was machst du in der Stadt?', sagt: 'Im Hotel gibt es nur ein Laufband. Hier gibt es vierhundert Stufen und keine Schlange davor.' }],
-    nah: [{ r: 4, sagt: ['Grundspannung! Auch im Urlaub!', 'Ah, die Familie. Treppe oder Rampe?'], einmal: 'tag' }],
-    plan: AUSFLUG(['di', 'fr'], '08:30', '12:00', [
-      { von: '08:30', ort: O('portal-taules'), tut: 'läuft die Rampe am Tor zum dritten Mal hoch', sag: ['Dritte Runde. Die Rampe ist besser als jedes Gerät. Und sie hat keine Öffnungszeiten.', 'Langsam hoch, langsam runter. Die Touristen machen es genau falsch herum.'] },
-      { von: '10:15', ort: O('kathedralplatz'), tut: 'dehnt sich vor der Kathedrale', sag: 'Hier oben ist die Luft dünner. Nein. Aber man kann es sich einreden, dann zählt es doppelt.' }]) }),
-  figur({ id: MOS, name: 'Moshe', gesicht: 'moshe', rahmen: '#F2C94C', tags: ['verkaeufer', 'stadt-bekannte'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'klemmbrett' }, sonst: 'Haben Sie fünf Minuten für Ihre Zukunft?',
-    wahl: [{ text: 'Den Prospekt nehmen', wenn: { einmal: S('prospekt-moshe') }, sagt: '„Wohnrecht mit Hafenblick. Woche 47.“ Auf dem Foto ist der Hafen. Auf dem Foto ist auch ein Kran. Der Kran ist nicht mehr da. Das Haus auch noch nicht.', wirkung: { einmal: S('prospekt-moshe'), laune: 2, merkeBei: { 'familie-moshe': { stadt: '+1' } }, sammle: sammle('bekannte') } },
-      { text: 'Was machst du am Hafen?', sagt: 'Kundschaft, mein Freund. Wer hier steht und Yachten ansieht, träumt. Und wer träumt, unterschreibt.' }],
-    nah: [{ r: 4, sagt: ['Die Familie Rüther! Auch in der Stadt braucht man ein Zuhause!', 'Fünf Minuten! Mit Hafenblick!'], einmal: 'tag' }],
-    plan: AUSFLUG(['do', 'so'], '17:30', '21:30', [
-      { von: '17:30', ort: O('kai-west'), tut: 'verteilt am Kai Prospekte für Wohnrechte mit Hafenblick', sag: ['Sehen Sie die Yacht? Die können Sie nicht haben. Aber die Woche 47 im Haus dahinter, die schon.', 'Im Hotel verkaufe ich Urlaub. Hier verkaufe ich das Gefühl, hier zu wohnen. Es ist derselbe Vertrag.'] },
-      { von: '19:30', ort: O('obelisk'), tut: 'spricht am Obelisken Leute mit Tüten an', sag: 'Wer Tüten trägt, hat schon ja gesagt. Zu irgendwas. Ich biete nur das Größere an.' }]) }),
+  { figur: 'familie-maita', tag: [{ ort: O('vara-de-rey'), wenn: { ereignis: KR }, tut: KR_TUT }],
+    nah: [{ wenn: { tut: KR_TUT }, r: 4, sagt: ['Huhu! Hier! Wir sind es!', 'Na so ein Zufall! Jörg, guck, wer da ist!'], einmal: 'tag' },
+      { wenn: { merk: { stadt: 1 }, nicht: { tut: KR_TUT } }, r: 3, sagt: ['In der Stadt wart ihr ja auch! Jörg redet seitdem nur von dem Kaffee.', 'Unser Kaffee in der Stadt! Das machen wir wieder. Jörg zahlt.'], einmal: 'tag' }],
+    wahl: [
+      { text: 'Was macht ihr denn in der Stadt?', vorn: true, wenn: { tut: KR_TUT }, sagt: ['Wir machen heute Kultur. Jörg hat sich extra das gute Polohemd angezogen. Mit dem Taxi, im Bus gibt es keine Klimaanlage, die er versteht.', 'Die Stadt ist ja ganz nett. Aber unser Hotel hat mehr Sterne als die Kathedrale Türme.'] },
+      { text: 'Zusammen einen Kaffee trinken', vorn: true, dauert: 20, wenn: { tut: KR_TUT, einmal: S('kaffee-kraemers') }, sagt: 'Jörg bestellt für alle und sagt dreimal, dass er zahlt. Dann zahlt er, und sagt es noch einmal. Maita zeigt Fotos vom Hotel, in dem ihr auch wohnt.', wirkung: { einmal: S('kaffee-kraemers'), laune: 4, satt: 6, ruf: { kraemer: 3 }, merke: { stadt: '+1' }, sammle: sammle('bekannte'), tagebuch: 'In der Stadt die Krämers getroffen. Jörg hat gezahlt und es erwähnt.' } }] },
+  { figur: 'familie-joerg', tag: [{ ort: O('vara-de-rey'), wenn: { ereignis: KR }, tut: JO_TUT }],
+    wahl: [{ text: 'Wie ist der Kaffee hier?', vorn: true, wenn: { tut: JO_TUT }, sagt: 'Vier Euro. Im Hotel wäre er inklusive. Im Hotel wäre er aber auch nicht so gut. Sag das nicht Maita. Das Taxi hierher: sechzig. Hin. Das muss man sich leisten wollen.', wirkung: { laune: 2, merke: { stadt: '+1' } } }] },
+  { figur: 'familie-stefan', tag: [{ ort: O('portal-taules'), wenn: { ereignis: STE }, tut: ST_TUT }],
+    nah: [{ wenn: { tut: ST_TUT }, r: 4, sagt: ['Grundspannung! Auch im Urlaub!', 'Ah, die Familie. Treppe oder Rampe?'], einmal: 'tag' }],
+    wahl: [
+      { text: 'Was machst du in der Stadt?', vorn: true, wenn: { tut: ST_TUT }, sagt: 'Im Hotel gibt es nur ein Laufband. Hier gibt es vierhundert Stufen und keine Schlange davor. Dritte Runde. Die Rampe ist besser als jedes Gerät.' },
+      { text: 'Mit Stefan die Rampe hochgehen', vorn: true, dauert: 12, wenn: { tut: ST_TUT, einmal: S('treppe-stefan') }, sagt: 'Langsam. Jede Stufe neunzig Sekunden gedacht, auch wenn sie nur zwei dauert. Oben seid ihr außer Atem, er hat den Puls von einem Briefkasten.', wirkung: { einmal: S('treppe-stefan'), erholung: -6, laune: 5, versetze: { ort: O('placa-vila') }, merke: { stadt: '+1' }, sammle: sammle('bekannte'), tagebuch: 'Mit Stefan die Rampe nach Dalt Vila hoch. Er nennt es Aufwärmen.' } }] },
+  { figur: 'familie-moshe', tag: [{ ort: O('yachtsteg-1'), wenn: { ereignis: MOE }, tut: MO_TUT }],
+    nah: [{ wenn: { tut: MO_TUT }, r: 4, sagt: ['Die Familie Rüther! Auch in der Stadt braucht man ein Zuhause!', 'Fünf Minuten! Mit Hafenblick!'], einmal: 'tag' },
+      { wenn: { merk: { stadt: 1 }, nicht: { tut: MO_TUT } }, r: 3, sagt: 'Der Prospekt vom Hafen! Haben Sie ihn gelesen? Woche 47 ist noch frei. Sie ist immer frei.', einmal: 'tag' }],
+    wahl: [
+      { text: 'Was machst du am Hafen?', vorn: true, wenn: { tut: MO_TUT }, sagt: 'Kundschaft, mein Freund. Wer auf diesem Steg steht und Yachten ansieht, träumt. Und wer träumt, unterschreibt. Im Hotel verkaufe ich Urlaub. Hier verkaufe ich das Gefühl, hier zu wohnen. Es ist derselbe Vertrag.' },
+      { text: 'Den Prospekt vom Hafen nehmen', vorn: true, wenn: { tut: MO_TUT, einmal: S('prospekt-moshe') }, sagt: '„Wohnrecht mit Hafenblick. Woche 47.“ Auf dem Foto ist der Hafen. Auf dem Foto ist auch ein Kran. Der Kran ist nicht mehr da. Das Haus auch noch nicht.', wirkung: { einmal: S('prospekt-moshe'), laune: 2, merke: { stadt: '+1' }, sammle: sammle('bekannte') } }] },
 ];
 
 export default {
   sprueche,
-  figuren: bekannte,
+  ereignisse: ausfluege,
   // Was die Stadt mit ihnen macht: Viktor wird vom Steigen müde und vom Sitzen wieder ganz, Hildegard blüht auf dem Markt auf
   umwelt: [
     { wenn: { team: 'viktor', ort: 'tag:viertel-oben' }, wirkt: { erholung: -5 } },
@@ -90,9 +90,7 @@ export default {
     { wenn: { ...STADT, ereignis: SIESTA, draussen: true }, wirkt: { sonne: 4 } },
   ],
   dinge: { [S('faecher')]: { name: 'Fächer', text: 'Aus einem Laden in La Marina. Ramona sagt, er war reduziert. Wedeln hilft gegen die Sonne.', stapel: 3, tags: ['souvenir'], bild: B('d-faecher'), benutzen: { bleibt: true, wenn: { einmal: S('gefaechert') }, sperre: 'Der Arm ist für heute müde.', wirkung: { einmal: S('gefaechert'), sonne: -8, laune: 1 }, sagt: 'Wedel, wedel. Es wird nicht kühler, aber die Luft ist jetzt woanders warm.' } } },
-  anhang: [
-    { figur: 'familie-maita', nah: [{ wenn: { merk: { stadt: 1 } }, r: 3, sagt: ['In der Stadt wart ihr ja auch! Jörg redet seitdem nur von dem Kaffee.', 'Unser Kaffee in der Stadt! Das machen wir wieder. Jörg zahlt.'], einmal: 'tag' }] },
-    { figur: 'familie-moshe', nah: [{ wenn: { merk: { stadt: 1 } }, r: 3, sagt: 'Der Prospekt vom Hafen! Haben Sie ihn gelesen? Woche 47 ist noch frei. Sie ist immer frei.', einmal: 'tag' }] }],
+  anhang: bekannte,
   daten: [{ gib: { [S('faecher')]: 1 } }, STADT_LEBEN],
 };
-export { STADT_LEBEN };
+export { STADT_LEBEN, KR, STE, MOE };

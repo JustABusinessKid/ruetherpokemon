@@ -2,7 +2,7 @@
 // (Gedächtnis, Ding, Album, Ort auf dem Plan) und wirkt später: im nächsten Gespräch, am nächsten Tag, bei einer anderen Figur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REG, hat, traegt } from '../../js/ibiza/index.js';
+import { REG, ORTE as K_ORTE, hat, traegt } from '../../js/ibiza/index.js';
 import { verzerre, N, HOCH } from '../../js/ibiza/stadtleute/karikatur.js';
 import { FENSTER } from '../../js/ibiza/stadtleute/einheimische.js';
 import STADTKARTE from '../../js/quest/karten/stadt.gen.js';
@@ -108,4 +108,28 @@ test('Statue, Gitarre, Trommler, Zopf: Viktor gewinnt das Anstarren, Hildegard s
   assert.ok(REG.orte.get(O('placa-parc')).klang.some(kl => kl.musik), 'Musik auf dem Platz');
   sprich(T, S('trommler#0')); waehle(T, /Mittrommeln/); fertig(T); assert.equal(merk(T, 'trommler').dabei, 1); assert.ok(hatte(T, 'trommel'));
   T.welt.stelle({ zeit: '20:00', tag: 'mi', wetter: 'regen' }); T.welt.takt(16); for (const id of ['gitarrist', 'trommler#0', 'zeichner', 'statue', 'zopf-frau']) assert.equal(steht(T, S(id)), null, `${id} bei Regen nicht da`);
+});
+
+test('Der Rest durch die Laufzeit: Massen geben Auskunft, Frühschicht, Reiseleiterin, Zuhören, Reiseführer, Rose im Zimmer, Fächer', () => {
+  const T = stadt({ zeit: '07:30', ort: 'kai-west', team: ['christian', 'hildegard'], sats: 2000, rng: () => 0.1 });
+  // Frühschicht: Kiste anfassen (einmal am Tag), Brötchen kaufen, vor der Kehrmaschine stehen macht nass
+  const li = [...Array(6)].map((_, i) => S(`lieferant#${i}`)).find(id => steht(T, id)); sprich(T, li); waehle(T, /Kiste mit anfassen/); assert.equal(T.e.sats, 2060); assert.equal(merk(T, 'lieferant').hilfe, 1); T.welt.zu(); laufe(T, 6); sprich(T, li); assert.ok(!kann(T, /Kiste/)); T.welt.zu();
+  sprich(T, S('baeckerjunge')); waehle(T, /Zwei warme Brötchen/); assert.equal(hat(T.S(), 'liegen-broetchen'), 2); T.welt.zu(); sprich(T, S('baeckerjunge')); waehle(T, /prüft die Kruste/); assert.equal(hat(T.S(), 'liegen-broetchen'), 3); T.welt.zu();
+  const nass = () => T.S().werte.nass; const n0 = nass(), km = steht(T, S('kehrmaschine')); geh(T, 300, 150); laufe(T, 1); geh(T, km.x + 1, km.y); laufe(T, 1.5); assert.ok(nass() > n0, 'die Düsen'); assert.ok(hatte(T, 'frueh'));
+  // Massen: jeder weiß, wo gerade etwas los ist; der Ort steht danach auf dem Plan
+  T.welt.stelle({ zeit: '11:00' }); T.welt.takt(16); for (const id of ['bummler#0', 'bummler-hafen#0', 'bummler-west#0', 'bummler-oben#0']) { assert.match(sprich(T, S(id)).text, /./); T.welt.zu(); }
+  sprich(T, S('bummler#1')); waehle(T, /Wo ist hier gerade was los/); assert.ok(T.S().kennt.includes(O('vara-de-rey'))); T.welt.zu();
+  T.welt.stelle({ zeit: '09:00' }); T.welt.takt(16); assert.match(sprich(T, S('paseo#0')).text, /Tomaten|August/); T.welt.zu();
+  T.welt.stelle({ zeit: '22:00' }); T.welt.takt(16); for (const id of ['abend#0', 'nacht#0', 'gedraenge#0', 'streife-hafen']) { assert.match(sprich(T, S(id)).text, /./, id); T.welt.zu(); }
+  // Reiseleiterin: Trinkgeld, dann darf man mitlaufen; Wegauskunft
+  T.welt.stelle({ zeit: '10:45', tag: 'mi' }); T.welt.takt(16); const s0 = T.e.sats; sprich(T, S('reiseleiterin')); waehle(T, /Trinkgeld geben/); assert.equal(T.e.sats, s0 - 150); assert.ok(hatte(T, 'reisegruppe')); assert.equal(merk(T, 'reiseleiterin').tip, 1); T.welt.zu(); laufe(T, 10);
+  sprich(T, S('reiseleiterin-2')); waehle(T, /Wo geht es zur Burg/); assert.ok(T.S().kennt.includes(O('burg'))); T.welt.zu();
+  // abends: Paco zuhören (Aktivität), gibt einen Ohrwurm
+  T.welt.stelle({ zeit: '20:10' }); T.welt.takt(16); sprich(T, S('gitarrist')); waehle(T, /^Zuhören/); fertig(T); assert.ok(hatte(T, 'gitarre')); assert.ok(JSON.stringify(T.S()).includes(S('ohrwurm')));
+  // Dinge: Reiseführer (ein Tipp je Tag), Fächer (kühlt einmal am Tag), Rose (nur im Zimmer)
+  T.welt.tun({ wirkung: { gib: { [S('reisefuehrer')]: 1, [S('faecher')]: 1, [S('rose')]: 1 } } }); T.welt.takt(16); const k0 = T.S().kennt.length;
+  T.welt.benutze(S('reisefuehrer')); T.welt.takt(16); assert.ok(T.S().kennt.length >= k0 && T.S().einmal[S('gelesen')] === T.L().tag); assert.equal(hat(T.S(), S('reisefuehrer')), 1, 'bleibt');
+  T.welt.benutze(S('faecher')); T.welt.takt(16); assert.equal(T.S().einmal[S('gefaechert')], T.L().tag);
+  T.welt.benutze(S('rose')); T.welt.takt(16); assert.equal(hat(T.S(), S('rose')), 1, 'in der Stadt bleibt sie in der Hand');
+  const Z = K_ORTE['wing-3000.zimmer-3102'], t = Z.spots.tisch[0]; geh(T, t[0], t[1] + 1, Z.map); T.welt.zu(); T.welt.benutze(S('rose')); T.welt.takt(16); assert.equal(hat(T.S(), S('rose')), 0); assert.ok(JSON.stringify(T.S()).includes(S('rosenduft')), 'das Zimmer riecht nach etwas');
 });

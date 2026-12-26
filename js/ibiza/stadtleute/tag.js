@@ -145,7 +145,7 @@ export default {
   punkte: schilder,
   orte: { stadt: { klang: KLANG_STADT } },
   ereignisse: [
-    { id: SIESTA, name: 'Siesta in der Stadt', um: '14:00', dauer: 180, still: true, ort: O('vara-de-rey'),
+    { id: SIESTA, name: 'Siesta in der Stadt', um: '14:00', dauer: 180, still: true, ort: O('sa-penya'),
       wirkung: [{ wenn: STADT, wirkung: { sagt: 'Zwei Uhr. Die Rollläden gehen herunter, die Gassen leeren sich. Bis fünf gehört die Stadt den Katzen.', tagebuch: 'Siesta in der Stadt erwischt. Zwei bis fünf: alles zu, alles still.', sammle: sammle('siesta') } }] },
     { id: KONTROLLE, name: 'Die Streife am Kai', um: ['11:40', '18:40', '22:10'], dauer: 20, still: true, ort: O('kai-west'),
       wirkung: [{ wenn: { ort: [O('kai-west'), O('vara-de-rey'), O('kai-ost')] }, wirkung: { sagt: 'Ein Pfiff. Die Händler raffen ihre Decken an allen vier Ecken zusammen und sind weg, bevor die Streife um die Ecke biegt.', sammle: sammle('pfiff') } }] },
