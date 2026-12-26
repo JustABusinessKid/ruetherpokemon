@@ -44,7 +44,7 @@ export function gefunden(k) {
 }
 export function gekauft(k) {
   wirke({ flag: { 'laeden-suche': 7 }, flagWeg: 'ziel-ort' }, k);
-  if (dabei(k, 'hildegard') && gefunden(k)) sag(k, ENDE);
+  if (dabei(k, 'hildegard') && gefunden(k)) wirke({ tun: { rede: { id: 'laeden-ende', name: 'Hildegard', ohneMerk: true, rede: [{ sagt: ENDE }] } } }, k); // als Blatt: Eine Meldung zeigt nur drei Zeilen, und die Pointe wäre die vierte
 }
 // „Man hört“: der nächste Schritt, solange die Suche läuft
 export function gehoert(k) {
