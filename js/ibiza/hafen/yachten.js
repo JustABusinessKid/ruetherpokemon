@@ -10,7 +10,7 @@ const EIN = 'Kuhnert an der Gangway bekommt ein Zeichen. Heute Abend seid ihr G�
 // ---------- Gran Dividendo (Steg 2, Kopf): Besitzer, Kapitänin, Matrose, Köchin, Wache ----------
 const quast = {
   id: H('quast'), name: 'Bodo von Quast', zeigName: true, tags: ['hafen-crew', 'hafen-besitzer'], look: { hemd: '#FFFFFF', hose: '#1F3A5F', kurz: false, hut: 'kappe', haar: '#D8D8D8', brille: true },
-  tag: [WEG, { von: '19:00', ort: 'stadt.kai-west', platz: 'sitz', i: 2, tut: 'betrachtet sein Schiff' }, { von: '20:30', ort: `${DIV}achterdeck`, platz: 'sitz', tut: 'empfängt' },
+  tag: [WEG, { von: '19:00', ort: 'stadt.kai-west', platz: 'sitz', tut: 'betrachtet sein Schiff' }, { von: '20:30', ort: `${DIV}achterdeck`, platz: 'sitz', tut: 'empfängt' },
     { von: '21:00', ort: `${DIV}sonnendeck`, platz: 'theke', wenn: { ereignis: FEST }, tut: 'feiert' }, { von: '21:00', ort: `${DIV}salon`, platz: 'sitz', tut: 'sitzt im Salon' },
     { von: '00:30', ort: `${DIV}kabine`, platz: 'bett', haltung: 'liegt', tut: 'schläft' }],
   nah: [{ wenn: { tut: 'betrachtet sein Schiff' }, r: 4, sagt: ['Zweiundvierzig Meter. Mit Beiboot dreiundvierzig.', 'Die am Ostkai ist nicht länger. Die liegt nur schräg.'], einmal: 'tag' },
@@ -40,7 +40,7 @@ const quast = {
 const kapitaenin = {
   id: H('kapitaenin'), name: 'Kapitänin Brodersen', zeigName: true, tags: ['hafen-crew'], look: { hemd: '#FFFFFF', hose: '#1F3A5F', kurz: false, hut: 'kappe', haar: '#8A5D36' },
   tag: [{ von: '05:30', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', tut: 'wacht auf der Brücke' }, { von: '13:00', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', wenn: { ereignis: HORN }, tut: 'rennt zur Brücke' },
-    { von: '13:00', ort: 'stadt.kai-west', platz: 'sitz', i: 1, als: { hand: 'zeitung' }, tut: 'macht Mittag' }, { von: '14:00', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', tut: 'wacht auf der Brücke' },
+    { von: '13:00', ort: 'stadt.kai-west', platz: 'sitz', als: { hand: 'zeitung' }, tut: 'macht Mittag' }, { von: '14:00', ort: `${DIV}bruecke`, platz: 'personal', was: 'kapitaen', tut: 'wacht auf der Brücke' },
     { von: '22:00', ort: `${DIV}achterdeck`, platz: 'sitz', tut: 'sieht dem Fest zu' }, { von: '00:30', weg: true }],
   nah: [{ wenn: { tut: 'wacht auf der Brücke' }, r: 3, sagt: ['Finger vom roten Knopf.', 'Wir fahren nie. Aber wir könnten.'], einmal: 'besuch' }],
   rede: [
@@ -65,7 +65,7 @@ const matrose = {
 };
 const koechin = {
   id: H('koechin'), name: 'Paquita', zeigName: true, tags: ['hafen-crew'], look: { hemd: '#FFFFFF', hose: '#28282F', kurz: false, haar: '#28282F' },
-  tag: [WEG, { von: '06:40', ort: 'stadt.fischerkai', platz: 'verkauf', i: 1, als: { hand: 'tuete' }, tut: 'kauft Fisch' }, { von: '08:00', ort: `${DIV}kombuese`, platz: 'personal', was: 'koch', tut: 'kocht' },
+  tag: [WEG, { von: '06:40', ort: 'stadt.fischerkai', platz: 'treff', als: { hand: 'tuete' }, tut: 'kauft Fisch' }, { von: '08:00', ort: `${DIV}kombuese`, platz: 'personal', was: 'koch', tut: 'kocht' },
     { von: '10:00', ort: 'stadt.mercat-vell', als: { hand: 'tuete' }, tut: 'kauft Gemüse' }, { von: '11:30', ort: `${DIV}kombuese`, platz: 'personal', was: 'koch', tut: 'kocht' },
     { von: '16:00', ort: STEG, platz: 'treff', als: { hand: 'klemmbrett' }, tut: 'wartet auf die Lieferung' }, { von: '17:00', ort: `${DIV}kombuese`, platz: 'personal', was: 'koch', tut: 'kocht' }, { von: '23:30', weg: true }],
   nah: [{ wenn: { tut: 'wartet auf die Lieferung' }, r: 4, sagt: ['Seid ihr die mit dem Eis? Nein. Schade.', 'Der Lieferant kommt um vier. Es ist zehn nach.'], einmal: 'tag' }],
@@ -107,8 +107,8 @@ const wache = {
 // ---------- Die anderen vier: eine Geschichte je Schiff, vom Kai aus ----------
 const gisela = {
   id: H('gisela-crew'), name: 'Besatzung der „Tante Gisela“', n: 3, zusammen: true, tags: ['hafen-yachtleute'], look: { hemd: '#F2C94C', hose: '#FFFFFF', hand: 'besen' },
-  tag: [WEG, { von: '07:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', i: 1, tut: 'putzt für Tante Gisela' }, { von: '13:00', ort: 'stadt.kai-ost', platz: 'sitz', i: 1, als: { hand: 'broetchen' }, tut: 'macht Mittag' },
-    { von: '14:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', i: 1, tut: 'putzt für Tante Gisela' }, { von: '19:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', i: 1, als: { hand: 'blumen' }, tut: 'wartet mit Blumen' }, { von: '20:30', weg: true }],
+  tag: [WEG, { von: '07:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', was: 62, tut: 'putzt für Tante Gisela' }, { von: '13:00', ort: 'stadt.kai-ost', platz: 'sitz', als: { hand: 'broetchen' }, tut: 'macht Mittag' },
+    { von: '14:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', was: 62, tut: 'putzt für Tante Gisela' }, { von: '19:00', ort: 'stadt.kai-ost', platz: 'liegeplatz', was: 62, als: { hand: 'blumen' }, tut: 'wartet mit Blumen' }, { von: '20:30', weg: true }],
   nah: [{ wenn: [{ team: 'hildegard' }, { einmal: H('gisela-gruss') }], r: 5, kommt: true, sagt: 'Tante Gisela! Sie ist es! Sechs Jahre!', einmal: 'tag' },
     { wenn: { tut: 'wartet mit Blumen' }, r: 4, sagt: ['Falls sie heute kommt.', 'Jeden Abend um sieben. Seit sechs Jahren.'], einmal: 'tag' }],
   plausch: [['Kommt sie heute?', 'Das Geld ist gekommen.', 'Dann kommt sie auch.'], ['Hast du sie je gesehen?', 'Mein Vorgänger kannte einen, der sie gesehen hat.']],
@@ -122,7 +122,7 @@ const gisela = {
 };
 const remedios = {
   id: H('remedios'), name: 'Doña Remedios', zeigName: true, tags: ['hafen-yachtleute', 'hafen-besitzer'], look: { hemd: '#9B51E0', hose: '#28282F', kurz: false, haar: '#FFFFFF', brille: true, hand: 'brief' },
-  tag: [WEG, { von: '10:00', ort: 'stadt.kai-ost', platz: 'sitz', i: 0, wenn: { nicht: NASS }, tut: 'spielt Karten' }, { von: '10:00', weg: true }, { von: '14:00', weg: true }, { von: '17:00', ort: 'stadt.kai-ost', platz: 'sitz', i: 0, wenn: { nicht: NASS }, tut: 'spielt Karten' }, { von: '17:00', weg: true }, { von: '22:00', weg: true }],
+  tag: [WEG, { von: '10:00', ort: 'stadt.kai-ost', platz: 'sitz', wenn: { nicht: NASS }, tut: 'spielt Karten' }, { von: '10:00', weg: true }, { von: '14:00', weg: true }, { von: '17:00', ort: 'stadt.kai-ost', platz: 'sitz', wenn: { nicht: NASS }, tut: 'spielt Karten' }, { von: '17:00', weg: true }, { von: '22:00', weg: true }],
   nah: [{ r: 3, sagt: ['Setzt euch. Ich nehme auch euer Geld.', 'Sin Prisa. Ohne Eile. So heißt das Schiff, so spiele ich.'], einmal: 'tag' }],
   plausch: [['Ich erhöhe.', 'Um meine Heuer?', 'Um deine Heuer.'], ['Noch eine Runde.', 'Ich habe nichts mehr.', 'Du hast nächsten Monat.']],
   rede: [{ sagt: k => `Die „Sin Prisa“ gehört mir. Die Mannschaft auch, seit ich mit ihr Karten spiele. Ich zahle am Ersten die Heuer und gewinne sie bis zum Zehnten zurück.${k.s.merk[H('remedios')]?.verloren >= 2 ? ' Ihr kommt wieder. Das mag ich.' : ''}`, wahl: [
@@ -140,14 +140,14 @@ const NAMEN = { mo: 'Aktenzeichen', di: 'Vergleich', mi: 'Nichtwissen', do: 'Ein
 export const heckname = k => NAMEN[wt(k)];
 const pinsel = {
   id: H('pinsel'), name: 'Matrose mit Pinsel', tags: ['hafen-yachtleute'], look: { hemd: '#3F8EF5', hose: '#FFFFFF', hand: 'eimer', handFarbe: '#FFFFFF' },
-  tag: [WEG, { von: '06:30', ort: 'stadt.kai-ost', platz: 'liegeplatz', i: 2, tut: 'malt den Namen neu' }, { von: '09:00', ort: 'stadt.kai-ost', platz: 'sitz', i: 2, tut: 'lässt trocknen' }, { von: '12:00', weg: true }],
+  tag: [WEG, { von: '06:30', ort: 'stadt.kai-ost', platz: 'liegeplatz', was: 38, tut: 'malt den Namen neu' }, { von: '09:00', ort: 'stadt.kai-ost', platz: 'sitz', tut: 'lässt trocknen' }, { von: '12:00', weg: true }],
   nah: [{ wenn: { tut: 'malt den Namen neu' }, r: 3, sagt: 'Vorsicht, frisch. Wie jeden Morgen.', einmal: 'tag' }],
   rede: [{ sagt: k => `Heute heißt sie „${heckname(k)}“. Gestern anders. Der Doktor sagt, ein Schiff, das jeden Tag anders heißt, kann man nicht pfänden. Ich male, ich frage nicht.`, wahl: [
     { text: 'Wie viele Schichten sind das?', sagt: 'Der Name ist inzwischen zwei Zentimeter dick. Das Heck liegt tiefer als der Bug.', wirkung: { sammle: klebe('aktenzeichen'), ...lerne('aktenzeichen') } }, { text: 'Schöne Schrift.' }] }],
 };
 const doktor = {
   id: H('doktor'), name: 'Dr. Eschenbach', zeigName: true, tags: ['hafen-yachtleute', 'hafen-besitzer'], look: { hemd: '#E8E0D0', hose: '#8A6A45', kurz: false, hut: 'stroh', brille: true, hand: 'zeitung' },
-  tag: [WEG, { von: '18:00', ort: 'stadt.kai-ost', platz: 'sitz', i: 2, tut: 'liest Urteile' }, { von: '21:00', weg: true }],
+  tag: [WEG, { von: '18:00', ort: 'stadt.kai-ost', platz: 'sitz', tut: 'liest Urteile' }, { von: '21:00', weg: true }],
   nah: [{ wenn: { team: 'viktor' }, r: 4, sagt: 'Sie sehen aus wie ein Mann, der Paragrafen kennt.', einmal: 'tag' }],
   rede: [{ sagt: 'Eschenbach, Rechtsanwalt im Ruhestand. Das Schiff gehört einer Stiftung, die Stiftung einem Briefkasten, der Briefkasten meiner Frau. Meine Frau weiß von nichts. So ist es am saubersten.', wahl: [
     { text: 'Viktor: Der Name am Heck muss im Register stehen. Jeden Tag.', wenn: [{ team: 'viktor' }, { einmal: H('doktor') }], sagt: 'Er lässt die Zeitung sinken. „Paragraf?“ Viktor nennt ihn. Mit Absatz. Lange Pause. „Kognak?“ Sie reden eine Stunde über Fristen. Es ist Viktors schönster Abend auf der Insel.',
@@ -157,8 +157,8 @@ const doktor = {
 const pumpe = k => !!k.s.flags[H('pumpe')];
 const koslowski = {
   id: H('koslowski'), name: 'Rita Koslowski', zeigName: true, tags: ['hafen-yachtleute', 'hafen-besitzer'], look: { hemd: '#E0634C', hose: '#3F8EF5', haar: '#C9A24A', hand: 'eimer' },
-  tag: [WEG, { von: '08:00', ort: 'stadt.kai-west', platz: 'liegeplatz', i: 3, tut: 'schrubbt selbst' }, { von: '11:00', ort: 'stadt.kai-west', platz: 'liegeplatz', i: 3, als: { hand: 'glas' }, tut: 'trinkt Kaffee' },
-    { von: '15:00', ort: 'stadt.kai-west', platz: 'sitz', i: 2, als: { hand: 'buch' }, tut: 'löst Kreuzworträtsel' }, { von: '18:30', ort: 'stadt.kai-west', platz: 'liegeplatz', i: 3, als: { hand: 'glas' }, tut: 'trinkt Kaffee' }, { von: '22:00', weg: true }],
+  tag: [WEG, { von: '08:00', ort: 'stadt.kai-west', platz: 'liegeplatz', was: 18, tut: 'schrubbt selbst' }, { von: '11:00', ort: 'stadt.kai-west', platz: 'liegeplatz', was: 18, als: { hand: 'glas' }, tut: 'trinkt Kaffee' },
+    { von: '15:00', ort: 'stadt.kai-west', platz: 'sitz', als: { hand: 'buch' }, tut: 'löst Kreuzworträtsel' }, { von: '18:30', ort: 'stadt.kai-west', platz: 'liegeplatz', was: 18, als: { hand: 'glas' }, tut: 'trinkt Kaffee' }, { von: '22:00', weg: true }],
   nah: [{ wenn: { tut: 'trinkt Kaffee' }, r: 4, sagt: ['Kaffee? Ist Filter. Kostet nichts.', 'Achtzehn Meter! Zwischen denen sieht sie aus wie ein Beiboot.'], einmal: 'tag' }],
   plausch: [['Heinz, die Pumpe.', 'Ich weiß.', 'Seit Pfingsten.', 'Ich weiß.']],
   rede: [{ sagt: k => (pumpe(k) ? 'Die Pumpe läuft! Heinz sitzt davor und hört zu. Kaffee? Und wenn ihr mal ans Wasser wollt: Heinz rudert.' : 'Die „Feierabend“. Achtzehn Meter, abbezahlt, wir putzen selbst. Nur die Lenzpumpe will nicht. Heinz sagt, er macht das. Seit Pfingsten.'), wahl: [
@@ -192,6 +192,25 @@ const dj = { id: H('dj'), name: 'DJ', look: { hemd: '#28282F', hut: 'kappe', bri
   tag: [WEG, { von: '21:00', ort: `${DIV}sonnendeck`, platz: 'personal', was: 'dj', wenn: { ereignis: FEST }, als: { bewegt: 'wippt' }, tut: 'legt auf' }, { von: '21:00', weg: true }, { von: '00:30', weg: true }],
   rede: [{ sagt: 'Der Chef will jeden Abend dasselbe Lied. Ich spiele es alle zwanzig Minuten und nenne es Konzept.', wahl: [{ text: 'Lauter!', sagt: 'Lauter geht nicht. Am Ostkai liegt ein Anwalt.' }] }] };
 
+// ---------- Die übrigen Liegeplätze: ein Name am Heck und ein Satz dazu (je Punkt die beiden Boote links und rechts des Stegs) ----------
+const HECKS = [
+  ['stadt.yachtsteg-1', 0, 'Links „Liquidität“, rechts „Zweitwohnsitz“. Auf der einen wird Sekt getrunken, auf der anderen ein Kredit besprochen. Es ist dieselbe Familie.'],
+  ['stadt.yachtsteg-1', 2, 'Links „Abfindung“, rechts „Abfindung II“. Der Besitzer der zweiten war der Chef des ersten.'],
+  ['stadt.yachtsteg-1', 4, 'Links „Stille Reserve“: Plane drüber, seit Jahren. Rechts „Mamas Erbe“: Drei Geschwister streiten, wer diese Woche darf.'],
+  ['stadt.yachtsteg-1', 6, 'Links „Schwarze Null“, rechts „Bonus III“. Die Skipper tauschen über die Reling Werkzeug und Gerüchte.'],
+  ['stadt.yachtsteg-2', 0, 'Links „Kleine Flucht“, rechts „Große Flucht“. Die Besitzer grüßen sich nicht.'],
+  ['stadt.yachtsteg-2', 2, 'Links „Vorruhestand“, rechts „Ruhestand“. Auf beiden schläft jemand im Liegestuhl. Auf der rechten tiefer.'],
+  ['stadt.yachtsteg-2', 4, 'Links „Nettolohn“, ein Schlauchboot mit Außenborder. Rechts „Rückstellung“, zwanzig Meter. Der vom Schlauchboot hat die bessere Laune.'],
+  ['stadt.yachtsteg-3', 0, '„Tante Erna“. Ein Zweimaster aus Holz. Der Skipper lackiert. Er lackiert immer.'],
+  ['stadt.yachtsteg-3', 1, '„Vamos Ya“. Liegt seit elf Jahren hier. Der Name heißt: Los jetzt.'],
+  ['stadt.yachtsteg-3', 2, '„Seepferdchen“. Am Heck hängt ein Schwimmabzeichen aus Blech. Der Besitzer kann nicht schwimmen, sagt der Nachbar.'],
+  ['stadt.kai-west', 0, '„Sorgenfrei“. An der Reling hängt ein Zettel: „Zu verkaufen. Dringend.“'],
+  ['stadt.kai-west', 2, '„Dritte Säule“. Ein Rentnerpaar frühstückt an Deck und zählt die Schiffe, die größer sind. Alle.'],
+];
+const gelesen = k => (k.s.flags[H('hecks')] || 0).toString(2).replace(/0/g, '').length;
+const heckPunkt = ([ort, i, text], n) => ({ id: H(`heck-${n}`), ort, platz: 'liegeplatz', i, name: 'Name am Heck', zeichen: 'lupe', klein: true, ohneMerk: true, rede: [{ sagt: text, wahl: [
+  { text: 'Merken', sagt: k => `${gelesen(k)} von ${HECKS.length} Hecks gelesen.`, wirkung: k => { const m = (k.s.flags[H('hecks')] || 0) | (1 << n); wirke([{ wirkung: { flag: { [H('hecks')]: m } } }, { wenn: () => gelesen({ s: { flags: { [H('hecks')]: m } } }) >= 6, wirkung: { sammle: klebe('hecks') } }], k); } }, { text: 'Weitergehen' }] }] });
+
 export default {
   figuren: [quast, kapitaenin, matrose, koechin, steward, wache, gisela, remedios, kartenspieler, pinsel, doktor, koslowski, heinz, gaeste, dj],
   rufworte: { hafen: { name: 'Hafen', stufen: [[25, 'gehört zum Hafen'], [10, 'gern gesehen'], [0, 'Landratte'], [-10, 'schwimmt besser'], [-50, 'Hausverbot auf allen Stegen']] } },
@@ -211,6 +230,7 @@ export default {
         { text: 'Dann eben nicht.' }] }] } },
   },
   punkte: [
+    ...HECKS.map(heckPunkt),
     { id: H('schlange'), ort: STEG, platz: 'schlange', name: 'Schlange an der Gangway', zeichen: 'hand', wenn: { ereignis: FEST }, tun: { aktivitaet: H('anstehen') } },
     { id: H('heck-tafel'), ort: 'stadt.kai-ost', platz: 'liegeplatz', i: 2, name: 'Heck der Yacht am Ostkai', zeichen: 'lupe', klein: true, rede: [{ sagt: k => `Am Heck steht in frischer Farbe: „${heckname(k)}“. Darunter schimmert ein anderer Name durch. Und darunter noch einer.`, wahl: [
       { text: 'Merken, wie sie heute heißt', wirkung: k => { const n = (k.s.flags[H('namen')] || 0) | (1 << k.l.wt); wirke([{ wirkung: { flag: { [H('namen')]: n } } }, { wenn: () => [0, 1, 2, 3, 4].filter(i => n & (1 << i)).length >= 3, wirkung: { sammle: klebe('namen') } }], k); }, sagt: 'Notiert. Morgen heißt sie anders.' }, { text: 'Weitergehen' }] }] },
@@ -226,5 +246,5 @@ export default {
     [STEG]: { klang: [{ wenn: { ereignis: FEST }, musik: { bpm: 124, noten: [57, 0, 64, 57, 60, 0, 64, 62], form: 'triangle', laut: 0.15 }, rauschen: { laut: 0.3, tief: 600, welle: 0.2 } }] },
     'kind:kai': { klang: [{ rauschen: { laut: 0.3, tief: 650, welle: 0.18 } }] }, 'kind:steg': { klang: [{ rauschen: { laut: 0.3, tief: 600, welle: 0.2 } }] }, 'kind:mole': { klang: [{ rauschen: { laut: 0.5, tief: 700, welle: 0.22 } }] },
   },
-  daten: [{ sammle: { [H('album')]: ['einladung', 'lieferant', 'fest', 'gisela', 'gisela-frage', 'sinprisa', 'aktenzeichen', 'doktor', 'feierabend', 'pumpe', 'heck', 'visitenkarte', 'namen', 'gebuehr'].map(x => H(`a-${x}`)) } }, { versetze: { karte: YACHT, at: [2, 31], fest: true } }],
+  daten: [{ sammle: { [H('album')]: ['einladung', 'lieferant', 'fest', 'gisela', 'gisela-frage', 'sinprisa', 'aktenzeichen', 'doktor', 'feierabend', 'pumpe', 'heck', 'visitenkarte', 'namen', 'gebuehr', 'hecks'].map(x => H(`a-${x}`)) } }, { versetze: { karte: YACHT, at: [2, 31], fest: true } }],
 };

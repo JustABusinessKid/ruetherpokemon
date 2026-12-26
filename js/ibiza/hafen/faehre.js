@@ -69,7 +69,7 @@ const fahrtEnde = { id: 'fahrt-ende', nur: true, sagt: '„Und damit endet unser
   { text: 'Aussteigen' }] };
 const baltasar = {
   id: BALTASAR, name: 'Kapitän Baltasar', zeigName: true, tags: ['hafen-rundfahrt'], look: { hemd: '#FFFFFF', hose: '#1F3A5F', kurz: false, hut: 'kappe', haar: '#FFFFFF', hand: 'schild' },
-  tag: [WEG, { von: '10:00', ort: 'stadt.kai-west', platz: 'liegeplatz', i: 0, wenn: { nicht: { wetter: ['regen', 'flut', 'nachflut'] } }, tut: 'ruft zur Rundfahrt' }, { von: '10:00', weg: true }, { von: '19:00', weg: true }],
+  tag: [WEG, { von: '10:00', ort: 'stadt.kai-west', platz: 'liegeplatz', was: 16, wenn: { nicht: { wetter: ['regen', 'flut', 'nachflut'] } }, tut: 'ruft zur Rundfahrt' }, { von: '10:00', weg: true }, { von: '19:00', weg: true }],
   nah: [{ r: 5, sagt: ['Hafenrundfahrt! Vierzig Minuten! Alles erklärt!', 'Einsteigen! Das Boot ist älter als die Burg!'], einmal: 'besuch' }],
   rede: [
     { sagt: k => `Die „Sirena de Hierro“. Vierzig Minuten um das ganze Becken, und ich erkläre alles. ${k.s.merk[BALTASAR]?.fahrten ? 'Ihr wart schon mal dabei. Heute erzähle ich es anders.' : 'Ich fahre das seit 1971. Ich weiß alles.'}`, wahl: [
@@ -101,7 +101,7 @@ const fuehrerin = {
 export default {
   figuren: [amparo, wartende, passagiere, baltasar, kreuzfahrer, fuehrerin],
   ereignisse: [
-    { id: FAEHRE, name: 'Fähre am Pierkopf', text: 'Die Fähre legt an.', still: true, ort: TERMINAL, um: FAHRPLAN, dauer: LIEGEZEIT,
+    { id: FAEHRE, name: 'Fähre am Pierkopf', text: 'Die Fähre legt an.', still: true, chance: 1 /* jedes Mal, aber nicht im Tagesprogramm des Hotels: Wann sie kommt, steht in der Stadt unter „Man hört“ und an der Tafel */, ort: TERMINAL, um: FAHRPLAN, dauer: LIEGEZEIT,
       wirkung: [{ wenn: { raum: 'stadt' }, wirkung: { ton: [{ f: 147, t: 0.7, type: 'sawtooth' }, { f: 147, t: 0.4, type: 'sawtooth' }], effekt: { art: 'ruft', ort: TERMINAL, platz: 'halt', text: 'TUUT', ms: 2400 } } },
         { wenn: { ort: TERMINAL }, wirkung: { sammle: klebe('faehre'), sagt: 'Die Fähre schiebt sich an den Pierkopf. Leute steigen aus. Niemand steigt ein.' } }] },
     { id: KREUZ, name: 'Kreuzfahrtschiff im Hafen', text: 'Ein Kreuzfahrtschiff hat am Pier festgemacht. Die Stadt ist voll, alles kostet mehr.', still: true, ort: 'stadt.kai-ost', tage: ['mi', 'sa'], um: '09:00', dauer: 480, tagebuch: 'Kreuzfahrttag in Ibiza-Stadt: viertausend Leute mit demselben Hut.' },

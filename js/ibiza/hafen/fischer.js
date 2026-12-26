@@ -29,10 +29,10 @@ const verkauf = {
 const erzaehlen = { text: 'Erzähl was vom Meer', dauert: 8, sagt: k => jeTag(GARN, k, k.s.merk[TOMEU]?.garn || 0), wirkung: k => { const n = (k.s.merk[TOMEU]?.garn || 0) + 1; wirke([{ wirkung: { merke: { garn: n }, laune: 3 } }, { wenn: () => n >= 3, wirkung: { sammle: klebe('garn') } }], k); } };
 const tomeu = {
   id: TOMEU, name: 'Tomeu', zeigName: true, tags: ['hafen-fischer'], look: { hemd: '#3F6FA8', hose: '#28282F', kurz: false, hut: 'kappe', haut: '#B9773F', haar: '#D8D8D8' },
-  tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', i: 0, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', ort: KAI, platz: 'sitz', tut: 'hat Sonntag' },
-    { von: '07:00', ort: KAI, platz: 'verkauf', i: 0, wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', ort: KAI, platz: 'sitz', tut: 'hat Sonntag' },
+  tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', was: 10, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', ort: KAI, platz: 'sitz', tut: 'hat Sonntag' },
+    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', ort: KAI, platz: 'sitz', tut: 'hat Sonntag' },
     { von: '10:00', ort: KAI, platz: 'sitz', tut: 'flickt Netze' }, { von: '13:00', ort: KAI, platz: 'treff', tut: 'erzählt' }, { von: '15:00', weg: true },
-    { von: '17:00', ort: KAI, platz: 'liegeplatz', i: 0, tut: 'macht das Boot klar' }, { von: '20:00', weg: true }],
+    { von: '17:00', ort: KAI, platz: 'liegeplatz', was: 10, tut: 'macht das Boot klar' }, { von: '20:00', weg: true }],
   nah: [{ wenn: { tut: 'verkauft den Fang' }, r: 4, sagt: k => `${fangHeute(k)}! Frisch! Um zehn ist Schluss!`, einmal: 'tag' },
     { wenn: [{ tut: 'flickt Netze' }], r: 3, sagt: ['Loch an Loch und hält doch.', 'Wer zwei Hände hat, darf helfen.'], einmal: 'tag' }],
   plausch: [['Wie viel?', 'Drei Kisten.', 'Gestern vier.', 'Gestern war gestern.'], ['Die Weiße hat wieder gehupt.', 'Die fährt nicht. Die hupt nur.']],
@@ -52,9 +52,9 @@ function WEGFRUEH() { return { von: '05:30', weg: true }; }
 function WERKTAG_MORGEN() { return { nicht: { tag: 'sa' } }; } // morgen ist nicht Sonntag
 const biel = {
   id: BIEL, name: 'Biel', zeigName: true, tags: ['hafen-fischer'], look: { hemd: '#E0634C', hose: '#28282F', kurz: false, haut: '#B9773F', haar: '#28282F' },
-  tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', i: 1, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', weg: true },
-    { von: '07:00', ort: KAI, platz: 'verkauf', i: 1, wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', i: 1, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
-    { von: '12:00', ort: 'stadt.mole', platz: 'sitz', i: 0, tut: 'angelt nach Feierabend' }, { von: '15:00', weg: true }],
+  tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', was: 9, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', weg: true },
+    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', was: 9, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
+    { von: '12:00', ort: 'stadt.mole', platz: 'sitz', tut: 'angelt nach Feierabend' }, { von: '15:00', weg: true }],
   rede: [verkauf,
     { wenn: { tut: 'angelt nach Feierabend' }, sagt: 'Den ganzen Morgen Fisch. Und was mache ich mittags? Er zuckt mit den Schultern und wirft aus.', wahl: [{ text: 'Petri Heil.' }] },
     { sagt: 'Mein Bruder redet. Ich arbeite. So war das schon im Kinderwagen.', wahl: [{ text: 'Verstehe.' }] }],
@@ -74,7 +74,7 @@ export default {
     [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch'], bild: B('d-fang') },
     [ALT]: { name: 'Fisch von gestern', text: 'Kein Lokal nimmt ihn mehr. Katzen und Möwen sehen das anders.', stapel: 3, tags: ['fang'], bild: B('d-fisch-alt'), benutzen: { wirkung: { laune: -2 }, sagt: 'Nein. Wirklich nicht.', bleibt: true } },
   },
-  ereignisse: [{ id: H('fischmarkt'), name: 'Fischverkauf am Fischerkai', text: 'Die Boote sind da.', still: true, ort: KAI, tage: ['mo', 'di', 'mi', 'do', 'fr', 'sa'], um: '07:00', dauer: 180 }],
+  ereignisse: [{ id: H('fischmarkt'), name: 'Fischverkauf am Fischerkai', text: 'Die Boote sind da.', still: true, chance: 1 /* nicht im Tagesprogramm des Hotels, siehe „Man hört“ */, ort: KAI, tage: ['mo', 'di', 'mi', 'do', 'fr', 'sa'], um: '07:00', dauer: 180 }],
   aktivitaeten: {
     [H('netze')]: { form: 'dauer', name: 'Netze flicken', text: 'Tomeu zeigt den Knoten einmal. Dann sieht er zu und sagt nichts. Das ist schlimmer.', ort: KAI, platz: 'sitz', haltung: 'sitzt', min: 30, sek: 7, wenn: { zeit: ['10:00', '13:00'] }, sperre: 'Geflickt wird vormittags, von zehn bis eins.', wirkt: { erholung: 6, laune: 4 },
       ende: { einmal: H('netze'), merkeBei: { [TOMEU]: { hilfe: '+1' } }, ruf: { hafen: 3 }, sammle: klebe('netze'), sagt: 'Tomeu zieht an eurem Knoten. Er hält. „Für einen vom Hotel.“', tagebuch: 'Am Fischerkai Netze geflickt. Die Finger riechen bis morgen.' }, abbruch: { laune: -1 } },
@@ -84,7 +84,7 @@ export default {
         { wirkung: k => wirke({ flag: { [H('fang-tag')]: k.l.tag }, sagt: `Halb sieben, wieder am Kai. Im Netz: ${fangHeute(k) || 'nichts, es ist Sonntag'}. Zwei Stück gehören euch. Tomeu sagt, ihr habt nicht im Weg gestanden. Mehr Lob gibt es nicht.` }, k) }], abbruch: { flagWeg: H('an-bord') } },
   },
   punkte: [
-    { id: H('fischerboot'), ort: KAI, platz: 'liegeplatz', i: 0, name: 'Fischerboot „Mare Nostra“', zeichen: 'hand', wenn: [{ flag: H('an-bord') }, { zeit: ['05:30', '06:00'] }], rede: [{ sagt: 'Tomeu wirft die Leine los. „Wach? Dann los.“', wahl: [{ text: 'Leinen los', tun: { aktivitaet: H('ausfahrt') } }, { text: 'Doch an Land bleiben', wirkung: { flagWeg: H('an-bord') }, sagt: 'Er zuckt mit den Schultern und fährt.' }] }] },
+    { id: H('fischerboot'), ort: KAI, platz: 'liegeplatz', was: 10, name: 'Fischerboot „Mare Nostra“', zeichen: 'hand', wenn: [{ flag: H('an-bord') }, { zeit: ['05:30', '06:00'] }], rede: [{ sagt: 'Tomeu wirft die Leine los. „Wach? Dann los.“', wahl: [{ text: 'Leinen los', tun: { aktivitaet: H('ausfahrt') } }, { text: 'Doch an Land bleiben', wirkung: { flagWeg: H('an-bord') }, sagt: 'Er zuckt mit den Schultern und fährt.' }] }] },
     { id: H('fischtisch'), ort: KAI, platz: 'verkauf', i: 0, name: 'Tisch mit dem Fang', zeichen: 'teller', klein: true, passiv: true, wenn: { ereignis: H('fischmarkt') }, zeichne: { form: 'teller', farbe: '#8FB7D9' } },
   ],
   on: {

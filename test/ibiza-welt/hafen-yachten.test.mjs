@@ -17,6 +17,9 @@ test('Tagesablauf: Matrose putzt, Köchin kauft ein, Wache an der Gangway, Besit
   assert.equal(wo(H('quast'), '19:10').ort, 'stadt.kai-west'); assert.equal(steht(T, H('gisela-crew')).tut, 'wartet mit Blumen');
   assert.equal(wo(H('quast'), '21:30').karte, YACHT); assert.ok(alleDa(T, H('gast')).filter(p => p.karte === YACHT).length >= 8, 'die Gäste sind an Bord'); assert.equal(steht(T, H('dj')).tut, 'legt auf');
   assert.equal(wo(H('quast'), '01:30').tut, 'schläft'); assert.equal(wo(H('wache'), '03:20').tut, 'schläft im Stehen');
+  // jede Besatzung steht an ihrem eigenen Liegeplatz (Stelle liegeplatz mit der Bootslänge), nicht irgendwo am Kai
+  const bei = (id, zeit, x, y) => { stelleZeit(T, zeit); const p = steht(T, id); assert.ok(Math.hypot(p.x - x, p.y - y) < 1.5, `${id} am Liegeplatz ${x}/${y}: ${p.x}/${p.y}`); };
+  bei(H('gisela-crew'), '08:30', 162, 278.55); bei(H('pinsel'), '07:00', 133, 270.35); bei(H('koslowski'), '08:30', 306.5, 290.5); bei(H('baltasar'), '10:30', 277, 295.8); bei(H('tomeu'), '06:40', 70.5, 295); bei(H('wache'), '10:30', 303.5, 335.5);
   const R = hafen({ zeit: '10:30', wetter: 'regen' }); assert.equal(steht(R, H('remedios')), null, 'bei Regen wird nicht am Kai gespielt'); assert.ok(steht(R, H('gisela-crew')), 'geputzt wird auch bei Regen');
 });
 
@@ -38,6 +41,7 @@ test('Die anderen Schiffe: Kartenrunde mit Einsatz, täglich neuer Name am Heck,
   stelleZeit(T, '07:00', 'mi'); punkt(T, H('heck-tafel')); waehle(T, /Merken/); assert.ok(hatte(T, 'namen'), 'drei Namen an drei Tagen');
   stelleZeit(T, '18:30'); const l = T.S().werte.laune; sprich(T, H('doktor')); waehle(T, /Viktor: Der Name am Heck/); zu(T); assert.ok(hatte(T, 'doktor')); assert.ok(T.S().ruf.hafen >= 4); assert.ok(l != null);
   sprich(T, H('doktor')); assert.ok(!texte(T).some(t => /Viktor: Der Name/.test(t)), 'heute nicht noch einmal'); zu(T);
+  for (let n = 0; n < 6; n++) { assert.ok(!hatte(T, 'hecks')); assert.match(punkt(T, H(`heck-${n}`)).text, /„/); waehle(T, /Merken/); zu(T); } assert.ok(hatte(T, 'hecks'), 'sechs Hecks gelesen');
   const M = hafen({ zeit: '11:15', team: ['micha', 'christian'], rng: () => 0.01 }); sprich(M, H('koslowski')); waehle(M, /Kaffee/); assert.ok(hatte(M, 'feierabend')); zu(M);
   sprich(M, H('koslowski')); assert.ok(texte(M).some(t => /Kaffee.*\[aus\]/.test(t)), 'die Kanne ist leer'); assert.ok(texte(M).some(t => /rudern.*\[aus\]/.test(t)), 'Heinz rudert erst nach der Pumpe');
   waehle(M, /Micha: Zeigen Sie mal die Pumpe/); zu(M); assert.ok(M.S().flags[H('pumpe')]); assert.ok(hatte(M, 'pumpe')); assert.match(sprich(M, H('heinz')).text, /Läuft/); zu(M);

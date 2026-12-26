@@ -15,7 +15,7 @@ const treibgut = (id, name, text, form, farbe, wirkung, i) => ({ id: H(`treib-${
 
 const anselmo = {
   id: H('anselmo'), name: 'Don Anselmo', zeigName: true, tags: ['hafen-angler'], look: { hemd: '#6B8E4E', hose: '#8A6A45', kurz: false, hut: 'stroh', haar: '#FFFFFF', hand: 'besen', handFarbe: '#8A6A45' },
-  tag: [{ von: '05:30', ort: MOLE, platz: 'sitz', i: 2, tut: 'angelt' }, { von: '11:00', weg: true }, { von: '17:00', ort: MOLE, platz: 'sitz', i: 2, tut: 'angelt' }, { von: '21:30', weg: true }],
+  tag: [{ von: '05:30', ort: MOLE, platz: 'sitz', tut: 'angelt' }, { von: '11:00', weg: true }, { von: '17:00', ort: MOLE, platz: 'sitz', tut: 'angelt' }, { von: '21:30', weg: true }],
   nah: [{ r: 3, sagt: ['Pst. Sie beißen gleich.', 'Seit 1994 beißen sie gleich.'], einmal: 'tag' }],
   rede: [{ sagt: k => `Ich angle hier seit dreißig Jahren. Gefangen habe ich: einen Schuh, eine Flasche, einmal einen Engländer.${k.s.merk[H('anselmo')]?.geangelt ? ' Und ihr habt meine zweite Rute schon gehalten. Ihr dürft wieder.' : ' Ich habe eine zweite Rute. Sie ist nicht besser.'}`, wahl: [
     { text: 'Die zweite Rute nehmen', wenn: { einmal: H('geangelt') }, zeige: 'immer', sperre: 'Einmal am Tag reicht. Sagt Don Anselmo. Die Fische sagen nichts.', tun: { aktivitaet: H('angeln') } },
@@ -23,7 +23,7 @@ const anselmo = {
     { text: 'Petri Heil.' }] }],
 };
 const angler = { id: H('angler'), name: 'Angler', n: 2, tags: ['hafen-angler'], look: { hut: 'kappe', hand: 'besen', handFarbe: '#8A6A45' },
-  tag: [{ von: '05:30', ort: MOLE, platz: 'sitz', tut: 'angelt' }, { von: '10:00', weg: true }, { von: '18:00', ort: MOLE, platz: 'aussicht', tut: 'angelt' }, { von: '22:00', weg: true }],
+  tag: [{ von: '05:30', ort: MOLE, tut: 'angelt' }, { von: '10:00', weg: true }, { von: '18:00', ort: MOLE, tut: 'angelt' }, { von: '22:00', weg: true }],
   plausch: [['Was beißt?', 'Nichts.', 'Wie gestern.', 'Besser als gestern. Gestern hat es geregnet.']],
   rede: [{ sagt: 'Wenn ihr ins Becken springt, vertreibt ihr die Fische. Welche Fische, fragt der andere.', wahl: [{ text: 'Verstanden.' }] }] };
 const polizei = {

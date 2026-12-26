@@ -14,6 +14,7 @@ const TEILE = [yachten, bord, fischer, faehre, wasser], p = fuege('hafen', ...TE
 const EINTRAEGE = [
   ['gebuehr', 'Liegegebühren', 'Nach Vereinbarung und Anzahlung.', 'Die Tafel des Hafenmeisters am Westkai.'],
   ['gucken', 'Yachten geguckt', 'Mehr Geld im Wasser, als das Hotel wert ist.', 'Eine Bank am Westkai.'],
+  ['hecks', 'Heckparade', 'Kein Name ohne Geld darin.', 'An den Stegen und am Westkai stehen die Namen am Heck. Sechs lesen.'],
   ['feierabend', 'Filterkaffee auf der „Feierabend“', 'Das Einzige im Hafen, das nichts kostet.', 'Am Westkai liegt das kleinste Schiff. Vormittags gibt es Kaffee.'],
   ['pumpe', 'Die Lenzpumpe', 'Es war die Sicherung.', 'Frau Koslowski braucht jemanden, der der Technik misstraut.'],
   ['gisela', 'Tante Gisela', 'Sechs Jahre geputzt, falls sie kommt.', 'Die Besatzung am Ostkai wartet auf eine ältere Dame.'],
