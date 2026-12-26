@@ -16,7 +16,9 @@ const FINGER = {
   viktor: [0.26, 'Viktor greift zu. Gegen jede Wahrscheinlichkeit.', 'Viktor hat geatmet. Man hat es gehört.'],
 };
 const kann = wer => FINGER[wer] || [0.5, 'Ein Griff.', 'Daneben.'];
-const KIND = /emil|finn|kind|kids|baby/, ABGELENKT = /schläft|döst|liest|telefon|schaut|tanzt|singt|jubelt|isst|frühstückt|trinkt|fotograf|streit|zählt|sonnt|liegt/;
+// Kinder: an der Kennung (Hotel) oder am Namen (Stadt: Bäckerjunge, Kinderwagen, der Junge mit der Sonnenbrille)
+const kind = def => KIND_ID.test(def.id) || KIND_NAME.test(def.name || '');
+const KIND_ID = /emil|finn|kind|kids|baby/, KIND_NAME = /^Kinder|[Jj]unge\b/, ABGELENKT = /schläft|döst|liest|telefon|schaut|tanzt|singt|jubelt|isst|frühstückt|trinkt|fotograf|streit|zählt|sonnt|liegt/;
 // Die Familie bestiehlt man nicht. Man versucht es höchstens
 const RUETHER = {
   'familie-hildegard': ['In Hildegards Handtasche ist alles: Taschentücher, Kekse, ein Regenschirm, deine Hand. Sie hält sie fest. „Hunger? Sag das doch.“', { satt: 6, laune: 2 }],
@@ -45,18 +47,18 @@ const wort = p => (p > 0.75 ? 'sieht machbar aus' : p > 0.55 ? 'gewagt' : p > 0.
 export function zieh(def, k) {
   const t = def.tags || [], hatTag = (...x) => x.some(q => t.includes(q)), h = rnd(k.l.tag, hashStr(def.id), (k.s.merk[def.id]?.griff | 0) + 3), nr = zimmerVon(def.id);
   if (hatTag('tier')) return { nichts: 'Keine Taschen. Dafür Krallen.' };
-  if (hatTag('security', 'polizei')) return { d: E(h < 0.5 ? 'funk' : 'pfeife') };
+  if (hatTag('security', 'polizei', 'hafenpolizei')) return { d: E(h < 0.5 ? 'funk' : 'pfeife') };
   if (hatTag('putzkolonne')) return { d: ETAGE, etage: +(/(\d)000/.exec(def.id)?.[1] || /wing-(\d)/.exec(k.karte)?.[1] || 3) };
-  if (hatTag('kellner', 'barkeeper')) return { sats: 40 + Math.floor(h * 100), text: 'Das Trinkgeld von heute, in einer Serviette.' };
+  if (hatTag('kellner', 'barkeeper', 'lokale-kellner')) return { sats: 40 + Math.floor(h * 100), text: 'Das Trinkgeld von heute, in einer Serviette.' };
   if (hatTag('rezeption', 'verkauf', 'hostess')) return { d: E('kugelschreiber') };
   if (hatTag('animateur')) return { d: E('pfeife') };
   if (hatTag('personal')) return { sats: 20 + Math.floor(h * 40), text: 'Ein paar Münzen für den Automaten im Personalraum.' };
-  if (nr && h < 0.3 && !P(k).karte && !hat(k.s, FREMDKARTE)) return { d: FREMDKARTE, nr };
+  if (nr && h < 0.3 && !P(k).karte) return { d: FREMDKARTE, nr };
   if (hatTag('englaender', 'fan')) return h < 0.55 ? { d: E('wettschein') } : { d: 'dosenbier', frei: true };
   if (hatTag('rentner')) return { d: E(h < 0.6 ? 'bonbons' : 'brille') };
   if (hatTag('kraemer')) return { d: E('kugelschreiber') };
-  if (hatTag('tourist', 'stadt', 'kreuzfahrer') && h < 0.35) return { d: E('stadtplan') };
-  if (hatTag('haendler', 'strand-haendler', 'verkaeufer', 'buchmacher')) return { sats: 60 + Math.floor(h * 140), text: 'Wechselgeld, nach Größe gerollt.' };
+  if (hatTag('tourist', 'stadt', 'kreuzfahrer', 'stadt-tourist', 'hafen-kreuzfahrer', 'hafen-terminal') && h < 0.35) return { d: E('stadtplan') };
+  if (hatTag('haendler', 'strand-haendler', 'verkaeufer', 'buchmacher', 'stadt-haendler', 'wetten')) return { sats: 60 + Math.floor(h * 140), text: 'Wechselgeld, nach Größe gerollt.' };
   return { d: E(h < 0.45 ? 'boerse' : h < 0.75 ? 'handy' : 'bonbons') };
 }
 const haltet = (k, def, was) => wirke({ ton: 'warn', effekt: { art: 'ruft', text: 'Haltet den Dieb!', ms: 3000 }, laune: -3, zaehle: E('ertappt'), ruf: { [kreis(def)]: -3 }, tat: { was, schwere: 12, zeuge: true },
@@ -64,7 +66,7 @@ const haltet = (k, def, was) => wirke({ ton: 'warn', effekt: { art: 'ruft', text
 // Der Griff. fest: was man holen will (die Zimmerkarte). → true, wenn es geklappt hat
 export function greife(k, def = k.f, fest = null) {
   const m = (k.s.merk[def.id] ||= {});
-  if (KIND.test(def.id)) { k.zt = 'Einem Kind greift man nicht in die Tasche. Hildegard schaut schon her, egal wo sie gerade ist.'; return false; }
+  if (kind(def)) { k.zt = 'Einem Kind greift man nicht in die Tasche. Hildegard schaut schon her, egal wo sie gerade ist.'; return false; }
   if (RUETHER[def.id]) { k.zt = RUETHER[def.id][0]; if (k.s.einmal[E(`fam-${def.id}`)] !== k.l.tag) wirke({ ...RUETHER[def.id][1], einmal: E(`fam-${def.id}`) }, k); return false; }
   const A = aussicht(k, def), W = kann(A.wer), wie = '';
   if (A.blick && !fest) { k.zt = SIEHT(def); return false; } // nur hinter dem Rücken
@@ -111,11 +113,11 @@ function zurueck(k) {
   wirke({ sats: lohn, ruf: { [kreis(k.f)]: 2 }, fahndung: -5, laune: 3, merke: { ehrlich: '+1', dieb: 0 }, zaehle: E('zurueck'), sammle: { [SAMMLUNG]: E('zurueck') }, effekt: { art: 'steigt', was: 'herz' } }, k);
   k.zt = `„Das habe ich überall gesucht!“ ${lohn} Sats Finderlohn. Ehrlich währt am längsten, sagt man. Du sagst nichts.`;
 }
-const fremdeFigur = k => los(k) && !!k.f?.id && !KIND.test(k.f.id); // erst, wenn die Gruppe damit angefangen hat: Vorher steht in keinem Gespräch etwas davon
+const fremdeFigur = k => los(k) && !!k.f?.id && !kind(k.f); // erst, wenn die Gruppe damit angefangen hat: Vorher steht in keinem Gespräch etwas davon
 const WAHL = [
   { text: k => `In die Tasche greifen: sieht nicht her, ${wort(aussicht(k, k.f).p)}`, wenn: k => fremdeFigur(k) && !sieht(k, k.f), wirkung: k => { greife(k); }, sagt: k => k.zt },
   { text: 'In die Tasche greifen: sieht her', wenn: k => fremdeFigur(k) && sieht(k, k.f), wirkung: k => { if (RUETHER[k.f.id]) greife(k); else k.zt = SIEHT(k.f); }, sagt: k => k.zt },
-  { text: k => `Die Zimmerkarte neben ihm leihen: ${wort(aussicht(k, k.f).p)}`, wenn: k => { const A = fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).karte && !hat(k.s, FREMDKARTE) && !RUETHER[k.f.id] && k.s.merk[k.f.id]?.karte !== k.l.tag && aussicht(k, k.f); return !!A && (!A.blick || A.beschaeftigt); },
+  { text: k => `Die Zimmerkarte neben ihm leihen: ${wort(aussicht(k, k.f).p)}`, wenn: k => { const A = fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).karte && !RUETHER[k.f.id] && k.s.merk[k.f.id]?.karte !== k.l.tag && aussicht(k, k.f); return !!A && (!A.blick || A.beschaeftigt); },
     wirkung: k => { greife(k, k.f, { d: FREMDKARTE, nr: zimmerVon(k.f.id) }); }, sagt: k => k.zt },
   { text: 'Die Karte unauffällig zurücklegen', wenn: k => P(k).karte?.fig === k.f?.id && hat(k.s, FREMDKARTE) > 0, wirkung: k => { nimm(k.s, FREMDKARTE, 1); P(k).karte = null; delete P(k).zug[k.f.id]; wirke({ zaehle: E('zurueckgelegt'), dauert: 1 }, k); }, sagt: 'Die Karte liegt wieder da, wo sie lag. Nur wärmer.' },
   { text: k => `${name(P(k).zug[k.f.id].d)} zurückgeben: „Das lag am Boden.“`, wenn: k => { const z = P(k).zug[k.f?.id]; return !!z && hat(k.s, z.d) > 0 && P(k).karte?.fig !== k.f.id; }, wirkung: zurueck, sagt: k => k.zt },
@@ -127,8 +129,11 @@ const NAH = [
   { wenn: k => k.s.merk[k.f?.id]?.dieb === k.l.tag, r: 3.5, sagt: ['Hand aus der Tasche. Aus meiner.', 'Der da! Der mit den Fingern!'], einmal: 'besuch' },
   { wenn: k => (P(k).zug[k.f?.id]?.tag ?? 1e9) < k.l.tag, r: 3.5, sagt: ['Seit gestern fehlt mir etwas. Aus der Tasche.', 'Ich hatte es doch eben noch. Gestern.'], einmal: 'tag' },
   { wenn: k => (P(k).unter[k.f?.id]?.tag ?? 1e9) < k.l.tag, r: 3.5, sagt: ['Die haben in MEINER Tasche etwas gefunden. Ich weiß nicht, woher.'], einmal: 'tag' }];
-// Merkmale, an denen die Wahl hängt: alles, was Taschen hat. Stadt und spätere Pakete geben ihren Figuren eines davon
-export const TAGS = ['gast', 'englaender', 'kraemer', 'familie', 'stefan', 'verkaeufer', 'personal', 'security', 'polizei', 'buchmacher', 'kuenstler', 'tourist', 'einheimisch', 'haendler', 'stadt', 'kreuzfahrer', 'gauner', 'passant', 'taschen'];
+// Merkmale, an denen die Wahl hängt: alles, was Taschen hat. Die zweite Zeile sind die Merkmale, die die Figuren der Stadt wirklich tragen (Pakete stadtleute, lokale, hafen, wetten;
+// laeden und nachtleben tragen 'stadt'): Ohne sie stünde die Wahl dort bei niemandem
+export const TAGS = ['gast', 'englaender', 'kraemer', 'familie', 'stefan', 'verkaeufer', 'personal', 'security', 'polizei', 'buchmacher', 'kuenstler', 'tourist', 'einheimisch', 'haendler', 'stadt', 'kreuzfahrer', 'gauner', 'passant', 'taschen',
+  'stadt-tourist', 'stadt-einheimisch', 'stadt-kuenstler', 'stadt-gauner', 'stadt-zuschauer', 'stadt-haendler', 'lokale-kellner', 'lokale-koch', 'lokale-schlepper', 'lokale-gast',
+  'hafen-crew', 'hafen-yachtleute', 'hafen-gast', 'hafen-fischer', 'hafen-terminal', 'hafen-rundfahrt', 'hafen-kreuzfahrer', 'hafen-angler', 'hafen-gangway', 'hafenpolizei', 'wetten'];
 
 const ding = (kurz, nm, text, hehler, gruppe, form, farbe, x = {}) => [E(kurz), { name: nm, text, stapel: 9, tags: ['diebesgut', `markt-g-${gruppe}`], hehler, zeichne: { form, farbe }, ...x }];
 export default {

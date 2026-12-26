@@ -186,3 +186,18 @@ test('Zurückgeben beim Bestohlenen bringt Finderlohn und Ruf; Unterschieben mac
   const sats = Z.T.e.sats, ruf = Z.s.ruf.personal || 0; Z.zu_('einbruch-dombrowski'); Z.sprich('einbruch-dombrowski'); Z.waehle(/Was ist denn passiert/); assert.match(Z.waehle(/Zurückgeben/).text, /Finderlohn.*erledigt/);
   assert.ok(Z.T.e.sats > sats && Z.s.ruf.personal === ruf + 3); assert.equal(Z.p.faelle[0].st, 2); assert.ok(!Z.s.tasche[E('pokal')]); assert.ok(gesammelt(Z, 'zurueck')); assert.equal(Z.p.raum[ERSTES].g, 0, 'liegt wieder im Zimmer');
 });
+
+test('Wo das Bett quer vor der Balkontür steht (3104), führt an beiden Enden eine Wahl hinüber: vom Balkon ins Zimmer und zurück', () => {
+  const S = spiel(); S.T.welt.versetze({ karte: 'wing-3000', at: [8, 24], fest: true }); S.T.welt.takt(16); assert.equal(S.p.drin?.wie, 'balkon');
+  S.punkt(E('balkon-3104')); S.waehle(/Durch die Balkontür ins Zimmer/); S.folge(); S.lass(1);
+  assert.ok(S.T.v.u.y < 20 && S.k().orte.has('wing-3000.zimmer-3104'), 'die Gruppe steht drinnen vor Schrank und Bad'); assert.equal(S.p.drin?.nr, 3104, 'der Besuch läuft weiter');
+  S.punkt(E('z-bett')); S.waehle(/Auf den Balkon hinaus/); S.folge(); S.lass(1);
+  assert.ok(S.T.v.u.y >= 24, 'wieder am Geländer'); assert.equal(S.p.drin?.nr, 3104); assert.match(S.punkt(E('balkon-3104')).text, /Der Balkon von 3104/);
+});
+
+test('Eine gefundene Zimmerkarte (Paket tauchen: vom Meeresgrund) ist gesperrt: Der Putzwagen klont sie nicht, eine frische leihen geht trotzdem', () => {
+  const S = spiel(); S.T.welt.stelle({ gib: { [E('fremdkarte')]: 1 } }); S.punkt(E('wagen-3000'));
+  assert.ok(S.opt(/Karte klonen/).aus, 'keine Erfolgsmeldung ohne Karte, die noch gilt'); assert.match(S.opt(/Karte klonen/).grund, /gesperrt/); assert.ok(!S.s.tasche[E('klon')]);
+  S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski'); S.waehle(/Zimmerkarte neben ihm leihen/); assert.equal(S.p.karte?.nr, 3104); assert.equal(S.s.tasche[E('fremdkarte')], 1);
+  S.geh(4, 14, 'wing-3000'); S.punkt(E('wagen-3000')); assert.match(S.waehle(/Karte klonen/).text, /zwei Karten für Zimmer 3104/);
+});

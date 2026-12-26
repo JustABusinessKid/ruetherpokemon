@@ -114,6 +114,17 @@ __welt.tun({ wirkung: { loese: { 'einbruch-alarm-3000': 600 } } })   // Türkont
 Herr Dombrowski mit Kegelclub „Gut Holz“, Frau von Hagen, die Brüder Koslowski; die acht Hausdamen (Señora Roig, Marí, Tur, Ribas, Torres, Cardona, Planells, Bonet); alle Zimmerinhalte, Safe-Zahlen, Preise, Wahrscheinlichkeiten und Texte; die Zuordnung der Gäste zu
 Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Putzwagen, Etagenkarte, Schloss-Protokoll, Siegel der Hausdame. Echt sind Flügel, Zimmernummern und Grundrisse der Karte.
 
+## Abnahme auf dem zusammengeführten Stand (26.12.2026)
+
+- **Stadt:** Die Figuren der Stadt tragen eigene Merkmale (`stadt-tourist`, `stadt-einheimisch`, `stadt-kuenstler`, `stadt-gauner`, `stadt-zuschauer`, `stadt-haendler`, `lokale-kellner`, `-koch`,
+  `-schlepper`, `-gast`, `hafen-crew`, `-yachtleute`, `-gast`, `-fischer`, `-terminal`, `-rundfahrt`, `-kreuzfahrer`, `-angler`, `-gangway`, `hafenpolizei`, `wetten`), keines aus der alten Liste. Sie stehen jetzt
+  in `TAGS` (`finger.js`); die Beute nach Art kennt sie (Trinkgeld, Stadtplan, Wechselgeld, Funkgerät). Ohne Merkmal bleiben die Figuren von `altstadt` und `ausflug`: dort nur mit der Zeitung.
+- **Kinder in der Stadt** erkennt der Griff auch am Namen (Bäckerjunge, Kinderwagen, der Junge mit der Sonnenbrille), nicht nur an der Kennung.
+- **Balkon:** In 3104, 3112, 3116 und ihren Gegenstücken steht das Bett quer vor der Balkontür (Karte: zwei Zeilen Möbel), zu Fuß kommt man weder hinein noch hinaus („Da komm ich nicht hin.“).
+  Die Stelle am Geländer hat deshalb „Durch die Balkontür ins Zimmer“, die Stelle am Bett „Auf den Balkon hinaus“ (nur Südzimmer).
+- **Gefundene Zimmerkarte** (Paket `tauchen` gibt `einbruch-fremdkarte` ohne Zimmer): Putzwagen und Tresen klonen nur eine frisch geliehene (`leihkarte`); leihen geht auch mit der toten Karte in der Tasche.
+- Im Firefox gesehen: Balkon 3104 mit Stelle, über das Geländer hinunter, Türschloss, Einstieg mit Klon, Schrank. Nicht mehr gesehen: die beiden neuen Wahlen am Balkon, Jagd, Griff in der Stadt, Taschenkontrolle.
+
 ## Offen und ungeprüft
 
 - **`langlauf.test.mjs` schlägt auf diesem Branch fehl** (Stand 26.12.2026): „Urlaub 13“ kommt auf 22 Aktivitäten, verlangt sind 30 (ohne dieses Paket: 36); „Urlaub 11“ besteht mit 34 (ohne: 39).
