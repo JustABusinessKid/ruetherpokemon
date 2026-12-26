@@ -3,7 +3,8 @@
 Erzeugt von `python tools/stadt/doku.py` aus dem Plan; nicht von Hand ändern (Text und Tabellen stehen in `tools/stadt/doku.py` und `tools/stadt/plan.py`).
 Diese Datei beschreibt, wie die Stadt im Spiel liegt: Rahmen, Viertel, Bodenklassen, Höhen, Mauern und Tore, alle Orte `stadt.<name>` mit Plätzen, die sechs Türen,
 die Befehle der Backstraße `tools/stadt/` und was vereinfacht, verschoben oder erfunden ist. Karte: `stadt` (`js/quest/karten/stadt.gen.js`), Orte: `js/ibiza/orte/stadt.gen.js`.
-**Die beiden Verzeichnis-Dateien (`js/quest/karten/index.js`, `js/ibiza/orte/index.js`) trägt der Schritt `plan-pruef` ein, nicht dieser.**
+Die Karte hängt am Rahmen für Zusatzkarten (Leitfaden „Zusatzkarten: so geht es“): `game.py` schreibt beide Dateien über `tools/ibiza/zusatz.py`, die Verzeichnisse
+`js/quest/karten/index.js` und `js/ibiza/orte/index.js` nennen `stadt` und die sechs Innenräume. Geprüft von `test/ibiza-welt/stadt-karte.test.mjs` (Abschnitt „Geprüft und berichtigt“).
 
 Quellen: Grundrisse, Wege, Mauern, Plätze © OpenStreetMap-Mitwirkende (ODbL), Ausschnitt in `docs/superpowers/research/stadt-osm.json` (Stand 2026-12-26T09:47:06Z).
 Höhen: MDT05 des Instituto Geográfico Nacional (CC BY 4.0, scne.es), umgerechnet nach `tools/stadt/data/hoehe.png` (1 Pixel je Feld, Grauwert = Meter). Luftbild (PNOA, IGN)
@@ -149,23 +150,23 @@ hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhwwwwwwwwww
 | Nr. | Klasse | begehbar | Feldzeichen | fuelle | Felder | Fläche m² |
 |---|---|---|---|---|---|---|
 | 0 | `S.WASSER` | nein | `W` | `wasser` | 67024 | 268344 |
-| 1 | `S.KAI` | ja | `.` | `kai` | 2192 | 9041 |
-| 2 | `S.PROMENADE` | ja | `.` | `promenade` | 14603 | 58678 |
-| 3 | `S.GASSE` | ja | `.` | `gasse` | 12001 | 48710 |
-| 4 | `S.PLATZ` | ja | `.` | `platz` | 3777 | 15257 |
-| 5 | `S.TREPPE` | ja | `.` | `treppe` | 1793 | 7069 |
+| 1 | `S.KAI` | ja | `.` | `kai` | 2194 | 9041 |
+| 2 | `S.PROMENADE` | ja | `.` | `promenade` | 14652 | 58678 |
+| 3 | `S.GASSE` | ja | `.` | `gasse` | 12103 | 48710 |
+| 4 | `S.PLATZ` | ja | `.` | `platz` | 3785 | 15257 |
+| 5 | `S.TREPPE` | ja | `.` | `treppe` | 1794 | 7069 |
 | 6 | `S.RAMPE` | ja | `.` | `rampe` | 78 | 349 |
 | 7 | `S.STRASSE` | ja | `_` | `strasse` | 7113 | 28713 |
-| 8 | `S.MAUER` | nein | `#` | `–` | 3404 | 11118 |
-| 9 | `S.MAUERKRONE` | ja | `.` | `mauerkrone` | 436 | 1712 |
-| 10 | `S.BOLLWERK` | ja | `.` | `mauerkrone` | 3132 | 13308 |
-| 11 | `S.GEBAEUDE` | nein | `#` | `–` | 28998 | 114903 |
-| 12 | `S.HOF` | nein | `T` | `hof` | 5870 | 23268 |
-| 13 | `S.GRUEN` | nein | `T` | `gruen` | 2820 | 11413 |
-| 14 | `S.HANG` | nein | `T` | `hang` | 13374 | 54968 |
-| 15 | `S.FELS` | nein | `T` | `fels` | 2005 | 8068 |
+| 8 | `S.MAUER` | nein | `#` | `–` | 3392 | 11118 |
+| 9 | `S.MAUERKRONE` | ja | `.` | `mauerkrone` | 437 | 1712 |
+| 10 | `S.BOLLWERK` | ja | `.` | `mauerkrone` | 3135 | 13308 |
+| 11 | `S.GEBAEUDE` | nein | `#` | `–` | 28907 | 114903 |
+| 12 | `S.HOF` | nein | `T` | `hof` | 5822 | 23268 |
+| 13 | `S.GRUEN` | nein | `T` | `gruen` | 2819 | 11413 |
+| 14 | `S.HANG` | nein | `T` | `hang` | 13359 | 54968 |
+| 15 | `S.FELS` | nein | `T` | `fels` | 2004 | 8068 |
 | 16 | `S.STEG` | ja | `=` | `kai` | 515 | 1856 |
-| 17 | `S.PFAD` | ja | `:` | `hang` | 497 | 1759 |
+| 17 | `S.PFAD` | ja | `:` | `hang` | 499 | 1759 |
 | 18 | `S.SOCKEL` | nein | `#` | `platz` | 18 | 60 |
 
 - **Gassen** folgen den OSM-Linien, sind aber 5,2 m breit gezeichnet (Treppen 5,2 m, Rampe 6 m, Stege 4,4 m, Trampelpfade 4,6 m) und im Feldraster mindestens 2 Felder breit gestempelt:
@@ -175,7 +176,28 @@ hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhwwwwwwwwww
 - **Hof, Grün, Hang, Fels** sind nicht begehbar (`T`). Auf dem Hang im Süden (Es Soto) sind nur die Trampelpfade aus OSM begehbar (`PFAD`, `:`).
 - **Kai** ist der Streifen von 7 m am Hafenwasser und die Piers; **Promenade** die übrige offene Fläche im Viertel `hafen`.
 - **Sockel**: fester Fuß von Obelisk, Denkmal an der Vara de Rey, Leuchtfeuer und Standbild an Sa Carrossa (je rund 2 × 2 Felder).
-- Felder am Kartenrand sind fest. Begehbare Flächen ohne Anschluss an den Start wurden zu Hof (255 Felder). Begehbar und erreichbar: 45890 Felder, davon 44766 (97.6 %) mit drei Figuren nebeneinander (ein 2 × 2-Block kommt vom Start dorthin).
+- Felder am Kartenrand sind fest. Begehbare Flächen ohne Anschluss an den Start wurden zu Hof (255 Felder). Begehbar und erreichbar: 46058 Felder, davon 45804 (99.4 %) mit drei Figuren nebeneinander (ein 2 × 2-Block kommt vom Start dorthin).
+- **Engstellen** (`game._breiter`, `game._aufweiten`): Nach dem Stempeln der Wege werden 1 Feld breite Stücke verbreitert (Hof, Grün, Hang, Fels, Hausrand weichen) und Flächen,
+  die nur über einen 1 Feld breiten Durchlass am Netz hingen, 2 Felder breit angeschlossen (auch durch eine Stützmauer, nie durch die Stadtmauer, Wasser oder einen Sockel):
+  zusammen 167 Felder. 1 Feld breit bleiben nur Reste zwischen zwei Mauern und der Streifen der Mole zur See (dort bleibt die Mauer in der Mitte ganz,
+  `game.KEIN_AUFWEITEN`). **Das Feldraster gilt:** Wo ein Feld begehbar ist, zeichnet niemand eine Mauer oder ein Haus darüber (Mauern bekommen dort ihre Lücke).
+  - 1 Feld breite Stücke verbreitert: 147 Felder (Hof, Grün, Hang, Hausrand)
+  - Engstelle bei 146/199 aufgeweitet (6 Felder dahinter): 147/201 MAUER
+  - Engstelle bei 256/122 aufgeweitet (18 Felder dahinter): 256/124 MAUER
+  - Engstelle bei 265/108 aufgeweitet (217 Felder dahinter): 267/109 MAUER
+  - Engstelle bei 295/175 aufgeweitet (6 Felder dahinter): 294/175 HOF
+  - Engstelle bei 306/190 aufgeweitet (19 Felder dahinter): 308/191 GEBAEUDE
+  - Engstelle bei 209/74 aufgeweitet (8 Felder dahinter): 208/74 HANG, 208/75 HANG
+  - Engstelle bei 181/173 aufgeweitet (58 Felder dahinter): 181/172 MAUER, 182/172 MAUER
+  - Engstelle bei 263/127 aufgeweitet (21 Felder dahinter): 263/129 MAUER, 264/129 MAUER
+  - Engstelle bei 263/109 aufgeweitet (212 Felder dahinter): 265/110 MAUER
+  - Engstelle bei 250/118 aufgeweitet (13 Felder dahinter): 250/120 MAUER
+  - Engstelle bei 305/191 aufgeweitet (16 Felder dahinter): 307/192 GEBAEUDE
+  - Engstelle bei 261/110 aufgeweitet (207 Felder dahinter): 263/111 MAUER
+  - Engstelle bei 303/192 aufgeweitet (13 Felder dahinter): 305/193 GEBAEUDE, 306/193 GEBAEUDE
+  - Engstelle bei 256/117 aufgeweitet (7 Felder dahinter): 256/116 MAUER
+  - Engstelle bei 302/193 aufgeweitet (9 Felder dahinter): 304/194 GEBAEUDE
+  - Engstelle bei 301/194 aufgeweitet (6 Felder dahinter): 303/195 GEBAEUDE
 
 ## Höhen (`S.hoehe_feld()`, `S.stufe_feld()`, `S.hoehe(x, y)`)
 
@@ -371,7 +393,7 @@ Verteilung der Parzellen: laden in `hafen`: 2 · laden in `marina`: 11 · laden 
 
 ## Die sechs Türen
 
-Legende mit `enter`; das Türfeld selbst ist nicht begehbar (Hauswand, Mauer, bei der Yacht das Wasserfeld am Stegkopf), das Feld davor steht als `tuer [x, y, ziel]` am Ort. `karte.doors` nennt je Ziel das Türfeld.
+Legende mit `enter`. Das Türfeld liegt in der Hauswand bzw. in der Mauer (bei der Yacht im Wasser am Stegkopf; die 4 × 4 Felder darunter sind als Rumpf fest, damit ein Tipp auf die Yacht zur Tür führt) und ist im Spiel die Tür: begehbar, wer es betritt, wechselt die Karte. Das Feld davor steht als `tuer [x, y, ziel]` am Ort. Hinter jeder Tür liegt anfangs ein leerer Platzhalter-Raum (`tools/stadt/platzhalter.py`, 12 × 9 Felder, Ausgang `back`), damit die Türen von Anfang an gehen und `zusatzkarten.test.mjs` besteht. Das Paket ersetzt ihn unter derselben Kennung: `python tools/ibiza/zusatz.py raum tools/<paket>/raeume.py <kennung>` (altstadt: `stadt-kathedrale`, `stadt-museum`; hafen: `stadt-yacht`; nachtleben: `stadt-club`; laeden: `stadt-laden`; lokale: `stadt-lokal`). Die Verzeichniszeilen stehen schon. `karte.doors` nennt je Ziel das Türfeld.
 
 | Ziel | Zeichen | Türfeld | Ort | Schild | Viertel |
 |---|---|---|---|---|---|
@@ -385,16 +407,23 @@ Legende mit `enter`; das Türfeld selbst ist nicht begehbar (Hauswand, Mauer, be
 ## Befehle und Schnittstellen (`tools/stadt/`)
 
 ```
-python tools/stadt/game.py                              # Feldraster, Türen, Orte -> js/quest/karten/stadt.gen.js und js/ibiza/orte/stadt.gen.js (rund 30 s)
+python tools/stadt/game.py                              # Feldraster, Türen, Orte -> js/quest/karten/stadt.gen.js und js/ibiza/orte/stadt.gen.js über tools/ibiza/zusatz.py, OHNE bake (so steht es im Repo)
+python tools/stadt/game.py bild                         # dasselbe MIT bake für die Bilder, die unter art/ibiza/in-stadt/ liegen
+node --test test/ibiza-welt/stadt-karte.test.mjs        # Test der Karte im Spiel (nach jeder Änderung am Feldraster), dazu zusatzkarten.test.mjs
+python tools/stadt/platzhalter.py                       # die sechs Platzhalter-Räume neu bauen (nur solange ein Raum noch Platzhalter ist)
 python tools/stadt/pruef.py                             # Selbstprüfung (Pflichtorte, Plätze, Türen, Wege, Mauer dicht, Tore, Passpunkte); Fehler = Abbruch
 python tools/stadt/bake.py view X Y W H [zoom] [datei]  # Rohkarte, Ausschnitt in FELDERN, mit Orten, Plätzen, Feldgitter (Linien alle 10 Felder)
-python tools/stadt/bake.py all [ordner]                 # ganze Rohkarte als Bildstücke (ohne Ordner: art/ibiza/in-stadt/ und neue Spieldaten; Rohbilder nicht committen)
+python tools/stadt/bake.py all [ordner]                 # ganze Rohkarte als Bildstücke (ohne Ordner: art/ibiza/in-stadt/ und Spieldaten mit bake; rund 65 s, 947 Stücke, 2,6 MB)
 python tools/stadt/viertel.py datei.png                 # Karte der Viertel
 python tools/stadt/doku.py                              # diese Datei neu schreiben
 python tools/stadt/osm_holen.py [rohdatei.json]         # OSM-Ausschnitt neu holen und eindampfen
 python tools/stadt/vorlage/hoehe.py [ordner]            # Höhenmodell holen -> tools/stadt/data/hoehe.png (nach jeder Änderung des Ausschnitts)
 python tools/stadt/vorlage/pnoa.py ordner               # Orthofoto als Vorlage in die Zwischenablage (luft.png: 4 Pixel je Meter im Rahmen)
 ```
+
+**Rohbilder und `bake` nicht committen.** Im Repo steht `stadt.gen.js` ohne `bake`, bis `bau` die fertige Karte backt (der Rahmen verlangt zu jedem `bake` das Bild; ohne `bake` malt die
+Ansicht aus Feldern). `bake.py all` trägt `bake` ein und ändert damit `js/quest/karten/stadt.gen.js`: vor dem Commit `git checkout js/quest/karten/stadt.gen.js` (oder `python tools/stadt/game.py`)
+und `art/ibiza/in-stadt/` nicht hinzufügen. Wer die Karte neu erzeugt, ohne den Plan zu ändern, bekommt dieselbe Datei.
 
 Die Rohkarte zeigt flache Farben je Klasse, feste Felder mit Punkt, nicht begehbare mit Kreuz, Orte als Rahmen, Plätze als farbige Punkte (rot Tür, orange Personal und Theke, blau Sitz,
 violett Verkauf, grau Schlange, schwarz Treff, türkis Aussicht, dunkelblau Liegeplatz, braun Stand, gelb Halt), Türfelder rot umrandet.
@@ -408,7 +437,7 @@ Für Zeichner (`render.py`, Viertel-Dateien), alles in `scene.py` (`import scene
 - `S.wege()` → `[{ id, m, kl, breit, name, hw }]` (alle Gassen, Treppen, Straßen, Stege mit Klasse und Breite); `plan.TORE` die Tore mit Linienzug von außen nach innen.
 - `S.hoehe_feld()`, `S.stufe_feld()`, `S.hoehe(x, y)`; `S.wasser()` Wassermaske.
 - `plan.ORTE` (nach dem Lauf von `game.karte()` mit `_viertel`, `_rect`, `_spots` in Feldern), `plan.TUEREN`, `game.karte()` → `{ rows, legend, labels, doors, start, orte, raster }`,
-  `game.raster()` → `{ kl, rows, start, seen, fett }`. Liegeplätze, Stände, Terrassen, Kanonen, Aussichten stehen als Stellen an den Orten (Tabelle oben).
+  `game.raster()` → `{ kl, rows, start, seen, fett, aufgeweitet, meldungen }`, `game.mission(bake)` das Missionsobjekt, `game.bild_da()` Angaben zu vorhandenen Bildern. Liegeplätze, Stände, Terrassen, Kanonen, Aussichten stehen als Stellen an den Orten (Tabelle oben).
 - Die teuren Raster (`ground`, `haus_nr`) liegen nach dem ersten Lauf im Temp-Ordner (`stadt-<Prüfsumme>-*.npy`); ändert sich `frame.py`, `viertel.py`, `plan.py`, `scene.py`, die OSM-Datei oder
   `data/hoehe.png`, wird neu gerechnet (rund 25 s).
 - **Fassaden gehören in den Grundriss** (wie auf der Hotelkarte): Begehbare Felder dürfen nicht übermalt werden. Die Stadtmauer hat dafür ihr Band (bis 7 m tief).
@@ -437,11 +466,55 @@ Für Zeichner (`render.py`, Viertel-Dateien), alles in `scene.py` (`import scene
 - **Viertelgrenzen** sind von Hand gezogen (keine amtlichen Grenzen): Sa Penya beginnt hier am Carrer des Passadís; die vorderste Häuserzeile zählt zum Hafen; die Plaça de sa Riba zählt nach Vorgabe zu `marina`.
 - **Kathedrale, Burg, Sant Domingo** sind feste Gebäude aus OSM; nur die Kathedrale hat eine Tür. Die Burg hat keinen Eingang (Baustelle); ihr Ort ist die ganze Anlage (Umriss `historic=castle`), Treffpunkt an der Plaça de l’Almudaina zwischen Kathedrale und Burg, Aussicht an der Ronda de l’Almudaina.
 
+## Im Spiel (Rahmen für Zusatzkarten)
+
+`js/quest/karten/stadt.gen.js` ist ein Missionsobjekt im Format des Rahmens (`zusatz.mission`), Feldzeichen `#` fest, `W` Wasser, `T` nicht begehbar (Hof, Grün, Hang, Fels; versperrt keine Sicht),
+`. _ = :` begehbar, `P` Start (2 × 2 Felder am Kai beim Obelisken), `a` bis `f` die sechs Türen. Dazu, über den Rahmen hinaus (liest nur, wer will):
+
+- `welt`: `frei`, `massstab` 2, `name` „Ibiza-Stadt“, `hin` und `zurueck` (vorläufige Sätze; das Paket `ausflug` kennt die Fahrpläne), `plan` (alle Orte der Stadt und die sechs Räume für das Blatt „Plan“:
+  Läden und Sehenswürdigkeiten `haus`, Lokale `essen`, Bars `bar`, alles andere `weg`; ein Name, den ein Paket vergibt, gilt auch dort).
+- `doors`: `{ '<ziel>': [x, y] }` Türfeld je Innenraum.
+- `tore`: `[{ id, name, zu: [x0, y0, x1, y1] }]` die fünf Durchgänge der Stadtmauer; `zu` ist das Rechteck (5 × 5 Felder), das den Durchgang verschließt. Sperrt man alle, ist genau Dalt Vila abgeschnitten.
+- `viertel`: `{ zeichen: { h: 'hafen', … }, rle: [Zeile, …] }`, `stufen`: `{ meter: 3, rle: […] }`; entpacken: `zeile.replace(/(\D)(\d+)/g, (_, c, n) => c.repeat(n))`, dann `[y][x]`.
+
+Ausprobieren (Adresse mit `?debug=1&slot=7`; für Bilder vorher einmal `python tools/stadt/bake.py all`):
+
+```js
+__welt.versetze({ ort: 'stadt.anleger' })                  // oder { karte: 'stadt', at: [241, 180] } (vor dem Portal de ses Taules)
+__welt.stelle({ zeit: '23:30' }); __welt.stelle({ zeit: '13:00', wetter: 'regen' })
+__welt.plan()                                               // Plan der Stadt
+__welt.reiseNach('stadt-lokal')                             // zu Fuß durch die Tür in den Raum; __welt.reiseNach('stadt.burg') zurück und hinauf
+__welt.heimTuer('stadt-kathedrale')                         // { karte: 'stadt', x: 221, y: 98 }
+```
+
+## Geprüft und berichtigt (`plan-pruef`)
+
+Geprüft als Gegner des Plans; festgehalten in `test/ibiza-welt/stadt-karte.test.mjs` (sechs Tests), dazu `tools/stadt/pruef.py`.
+
+- **Lage.** Unabhängig von `frame.py` nachgerechnet (Peilung 284° nach rechts, 14° nach unten): 22 Passpunkte aus der OSM-Datei (acht Bollwerke als Knoten, Burg, Kathedralplatz, Plätze, Obelisk,
+  Sant Domingo, Mercat Vell, Sa Peixateria, Fährterminal) liegen in ihren Orten oder höchstens 6 m daneben. Nichts ist gespiegelt oder vertauscht: Osten links, Westen rechts, wie vom Hafen aus
+  gesehen; Santa Llúcia links, Sant Joan rechts vom Portal de ses Taules; die Burg oberhalb und rechts der Kathedrale; Südseite von links Santa Tecla, Sant Bernat, Sant Jordi, Sant Jaume;
+  Mercat Vell unter dem Tor, Obelisk am Kai, Fähre auf der Pier. Kein Fehler gefunden. Das Meer links (östlich von Dalt Vila und Sa Penya, x unter 140 bis y 230) ist richtig.
+- **Format.** Der Plan schrieb die Dateien selbst und nicht im Format des Rahmens (eigener Kopf, `STAND`, immer ein `bake` ohne Bilder, nur ein Startfeld, kein `zurueck`, kein `plan`).
+  Jetzt schreibt `zusatz.schreibe`; Start 2 × 2; `bake` nur mit Bildern; `tore` neu.
+- **Türen.** Fünf Ziele gab es nicht (der Rahmen-Test verlangt zu jedem `enter` eine Karte): sechs Platzhalter-Räume. Die Tür der Yacht grenzte an kein festes Feld: Rumpf 4 × 4 Felder.
+- **Breite.** 1129 begehbare Felder waren nur über 1 Feld breite Stellen angebunden, darunter das ganze Baluard de Sant Pere (340 Felder), der Garten unter der Kathedrale (212), Sackgassen und
+  Treppenstücke. Jetzt verbreitert bzw. angeschlossen (Liste oben bei „Engstellen“); am Baluard de Sant Pere ist dafür ein Feld des Mauerbands an der Kehle offen (`plan.MAUER_OFFEN`, beide Seiten
+  liegen innerhalb der Mauer). Übrig: rund 70 Felder in Resten zwischen zwei Mauern und 190 Felder auf dem Streifen der Mole zur See; jeder Treffpunkt und jedes Feld vor einer Tür geht zu dritt.
+- **Begehbarkeit.** Vom Anleger, vom Bushalt und vom Taxistand zu jedem Treffpunkt, vor jede Tür und zu jedem Türfeld; keine Insel; kein begehbarer Fleck fällt unter die Taschenregel des Spiels
+  (unter 30 Felder). Mit allen Toren zu ist genau Dalt Vila abgeschnitten, jedes Tor allein öffnet alles, der amtliche Weg geht zu dritt bis zur Burg.
+- **Im Firefox** (Rohkarte): Anleger, Plaça de la Constitució, Portal de ses Taules, Kathedralplatz, Kai West und Sa Penya bei Tag, Nacht und Regen; Plan der Stadt; durch die Tür ins Restaurant
+  (Platzhalter) und zurück auf die Plaça de Vila. Keine Fehler in der Seite.
+
 ## Offen und ungeprüft
 
-- Nicht im Spiel betreten: Das Anbinden an den Rahmen (Verzeichnis-Dateien, Testwelt, Firefox) macht `plan-pruef`; hier sind nur die beiden `.gen.js` in Node geladen und der Plan mit `pruef.py` geprüft.
-- Kein Test unter `test/ibiza-welt/` (den schreibt `plan-pruef` als `stadt-karte.test.mjs`); die Prüfung dieses Schritts ist `tools/stadt/pruef.py`.
+- Die fertige Karte fehlt (das backt `bau`); im Repo steht `stadt.gen.js` ohne `bake`. Die Rohkarte ist nur lokal gebacken und angesehen.
+- Nicht am Handy geprüft. Bildrate auf der großen Karte nicht gemessen (435 × 390 Felder, 947 Bildstücke).
+- Im Firefox gesehen und nicht Sache des Plans: In der Stadt laufen Durchsagen und das Tagesprogramm des Hotels weiter („Poolzeit“, „Spanischer Abend“); der Plan der Stadt sagt „Bummelzug fahren“.
+- Die Sätze `welt.hin` und `welt.zurueck` sind vorläufig. Namen der sechs Räume im Plan („Kathedrale“, „Museum im Bollwerk“, „Yacht“, „Club“, „Souvenirladen“, „Restaurant“) sind Platzhalter.
+- Der Rumpf der Yacht (4 × 4 Felder unter der Gangway) ist gesetzt, bevor das Boot gezeichnet ist: `v_hafen` legt die Party-Yacht am Liegeplatz „kopf“ so, dass sie diese Felder deckt.
+- Wo Engstellen aufgeweitet sind, läuft in OSM eine Stützmauer oder ein Hausrand: Die Zeichner lassen dort die Lücke (Liste bei „Engstellen“).
 - Masken aus dem Luftbild (Grün, Dachton) sind nicht abgeleitet; Bäume und Dachfarben müssen die Zeichner aus OSM (`natural=tree`, 71 Knoten) und eigenen Regeln nehmen.
 - Fronten der Parzellen sind an die Fassade gerückt und auf dem Rohbild stichprobenhaft angesehen (Hafen West, La Marina, Sa Penya, Tor, Westen), nicht jede einzeln.
-- Der rechte Rand (Neustadt) und der Westkai sind nur aus OSM übernommen, nicht nachgesehen.
-- `stadt.bastion-sant-pere`: Der Treffpunkt ist nur einzeln erreichbar (Mauern auf dem Bollwerk lassen 1 Feld).
+- Der rechte Rand (Neustadt) und der Westkai sind nur aus OSM übernommen, nicht nachgesehen. Taxistand und Anleger sind gesetzt, nicht belegt (siehe oben).
+- Die Prüfung der Lage stützt sich auf OSM und allgemeine Kenntnis der Stadt; das Orthofoto hat nur `plan` angesehen.
