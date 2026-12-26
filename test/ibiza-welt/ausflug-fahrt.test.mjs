@@ -81,7 +81,7 @@ test('Abends in der Stadt: der letzte Bus wird angesagt; verpasst heißt Nachtbu
   T.welt.zu(); assert.match(punkt(T, A('s-halt')).text, /Der Nachtbus steht da/); waehle(T, /Beim Fahrer lösen \(200/); assert.equal(T.welt.blatt.name, 'Im Nachtbus'); T.welt.waehle(0); T.welt.takt(16); assert.equal(folge(T).karte, 'out'); assert.ok(hatte(T, 'nachtbus'));
   // durchgemacht
   const D = welt({ zeit: '03:10', karte: 'stadt', x: 300, y: 292 }); assert.match(punkt(D, A('s-halt')).text, /Auch der Nachtbus ist durch/); waehle(D, /Durchmachen/); D.welt.zu(); const tag = D.L().tag;
-  for (let i = 0; i < 300 && D.L().tag === tag; i++) laufe(D, 5); assert.equal(D.L().tag, tag + 1); laufe(D, 1);
+  for (let i = 0; i < 300 && D.L().tag === tag; i++) laufe(D, 5); assert.equal(D.L().tag, tag + 1); laufe(D, 6); // der Satz zum Morgen kommt eine Urlaubsminute nach dem Tageswechsel (eigene Meldung)
   assert.ok(hatte(D, 'durch')); assert.ok(D.S().zust[A('gestrandet')] > D.L().ms); assert.ok(D.S().buch.some(e => /Um fünf noch in der Stadt/.test(JSON.stringify(e)))); assert.ok(gesagt(D, /erste Bus zum Hotel fährt um 06:10/));
   D.welt.stelle({ zeit: '06:05' }); D.welt.zu(); assert.match(punkt(D, A('s-halt')).text, /Der Bus steht da, Abfahrt 06:10/);
 });
