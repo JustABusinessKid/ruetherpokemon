@@ -2,7 +2,8 @@
 // unten gerade wirklich los ist, Fernrohr gegen Münze, und der Sonnenuntergang auf dem Baluard de Sant Pere (Ereignis altstadt-sonnenuntergang).
 import { wirke, hat, gilt, REG, WT } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { A, B, ST, KAT, KA, FOTOS, DURST, KAMERA, WEITER, BOLLWERKE, an, am, punkt, hoehe, mein, laeuft, zeit } from './hilfe.js';
+import { erreichbar } from '../entdecken/hilfen.js';
+import { A, B, ST, KAT, KA, FOTOS, DURST, KAMERA, WEITER, BOLLWERKE, an, am, punkt, hoehe, mein, laeuft, zeit, stellen } from './hilfe.js';
 
 const SONNE = A('sonnenuntergang'), KLATSCH = A('klatschen'), PLATZ = A('mauerplatz'), PERE = ST('bastion-sant-pere'), KUGEL = A('kugel');
 const TROCKEN = { nicht: { wetter: ['regen', 'flut'] } };
@@ -74,7 +75,10 @@ const fernrohr = (id, wo) => punkt(`fernrohr-${id}`, wo, 'Fernrohr', 'lupe', [{ 
   { text: 'Münze einwerfen (100 Sats)', kostet: { sats: 100 }, pleite: 'Das Fernrohr nimmt nur, was man hat.', dauert: 3, wirkung: k => wirke({ kennt: HAFEN, laune: 4, sagt: `Klack. Drei Minuten. ${unten(k).join(' ')} Den Hafen kennt ihr jetzt: Er steht im Plan.` }, k) },
   { text: 'Micha: Münze am Faden', wenn: { team: 'micha' }, chance: { basis: 0.45, kunst: 'technik' }, gut: { wirkung: k => wirke({ dauert: 3, kennt: HAFEN, laune: 6, tat: { was: 'Münzfernrohr mit einer Münze am Faden betrogen', schwere: 3, r: 6 }, sagt: `Rein, klack, raus. Micha wickelt den Faden auf. ${unten(k).join(' ')}` }, k) }, schlecht: { sagt: 'Der Faden reißt. Die Münze ist drin, das Fernrohr bleibt dunkel. „Das ist ein Hardwarefehler“, sagt Micha.', wirkung: { sats: -100, laune: -2 } } },
   { text: 'Christian: Nachrechnen', wenn: { team: 'christian' }, sagt: 'Christian rechnet: 100 Sats für drei Minuten, 2.000 die Stunde, rund um die Uhr, kein Personal. „Das Fernrohr verdient mehr als ich. Und es zahlt keine Steuern.“', wirkung: { laune: 2 } },
-  { text: 'Ramona: Die Zeit stoppen', wenn: [{ team: 'ramona' }, { einmal: A('gestoppt') }], kostet: { sats: 100 }, dauert: 3, sagt: 'Zwei Minuten vierzig. Ramona schreibt es auf die Rückseite der Turmkarte. Im Rathaus zahlt man ihr den Unterschied zurück, aufgerundet. Aus Respekt.', wirkung: { einmal: A('gestoppt'), sats: 150, kennt: HAFEN } }, WEITER] }]);
+  { text: 'Ramona: Die Zeit stoppen', wenn: [{ team: 'ramona' }, { einmal: A('gestoppt') }], kostet: { sats: 100 }, dauert: 3, sagt: 'Zwei Minuten vierzig. Ramona schreibt es auf die Rückseite der Turmkarte. Im Rathaus zahlt man ihr den Unterschied zurück, aufgerundet. Aus Respekt.', wirkung: { einmal: A('gestoppt'), sats: 150, kennt: HAFEN } }, WEITER] }], { art: 'ansehen' });
+// Gezeichnet ist das Münzfernrohr an der ersten Aussicht eines Orts (tools/stadt/render.py), dort liegt auch der Punkt „Aussicht“. Der Punkt des Fernrohrs
+// liegt ein Feld daneben: Näher als ein Feld zeigt die Ansicht nur eins der beiden Zeichen. Offen als „Ansehen“, kein Glitzern: Das Fernrohr steht ja da
+const amRohr = ort => { const [x, y] = stellen(ST(ort), 'aussicht')[0], N = erreichbar('stadt'); let at = null, d = 9; for (let b = Math.floor(y) - 2; b <= y + 2; b++) for (let a = Math.floor(x) - 2; a <= x + 2; a++) { const e = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (e >= 1 && e < d && N.frei(a, b)) { at = [a, b]; d = e; } } return { karte: 'stadt', at }; };
 
 export default {
   ereignisse: [
@@ -106,7 +110,7 @@ export default {
     { id: A('kanone-l'), ort: ST('bastion-santa-llucia'), platz: 'kanone', jede: true, name: 'Kanone', zeichen: 'hand', ohneMerk: true, rede: KANONE },
     { id: A('kanone-j'), ort: ST('bastion-sant-jaume'), platz: 'kanone', jede: true, name: 'Kanone', zeichen: 'hand', ohneMerk: true, rede: KANONE },
     ...BLICK.map(o => ({ id: A(`blick-${o}`), ort: ST(o), platz: 'aussicht', jede: true, name: 'Aussicht', zeichen: 'stern', tun: { aktivitaet: A('aussicht') } })),
-    fernrohr('llucia', an(ST('bastion-santa-llucia'), 'aussicht', 1)), fernrohr('platz', an(ST('kathedralplatz'), 'aussicht', 0)), fernrohr('bernat', an(ST('bastion-sant-bernat'), 'aussicht', 0)),
+    fernrohr('llucia', amRohr('bastion-santa-llucia')), fernrohr('platz', amRohr('kathedralplatz')), fernrohr('bernat', amRohr('bastion-sant-bernat')),
     punkt('mauerplatz', am(PERE, 'aussicht', 1), 'Platz auf der Mauer', 'stern', [
       { wenn: [{ zeit: ['19:05', '20:25'] }, TROCKEN], sagt: k => (k.s.einmal[PLATZ] === k.l.tag ? 'Euer Platz auf der Mauer ist frei geblieben. Zwei Australier stehen davor und diskutieren, ob ein Handtuch hier gilt. Es gilt.' : 'Die Mauer ist voll, Schulter an Schulter, alle Rücken schon rot. Wer jetzt kommt, steht.'), wahl: [
         { text: 'Hinsetzen, auf euren Platz', wenn: { nicht: { einmal: PLATZ } }, tun: { aktivitaet: A('sonne') } },

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
+import * as Zei from '../../js/ibiza/zeichen.js';
 import { unten as UNTEN } from '../../js/ibiza/altstadt/bollwerk.js';
 import { A, ST, MUS, stadt, punkt, sprich, waehle, kann, texte, zu, geh, zum, laufe, fertig, bis, morgen, gesagt, hatte, tat, steht } from './altstadt-hilfe.mjs';
 
@@ -49,6 +50,15 @@ test('Aussicht zählt wirklich: Stehen Leute am Kai, steht die Zahl im Text', ()
   const T = stadt({ zeit: '09:00' }), k = T.welt.kontext(); assert.match(UNTEN({ ...k, zaehle: () => 0 }).join(' '), /Der Kai ist leer/); assert.match(UNTEN({ ...k, zaehle: o => (o === ST('kai-west') ? 5 : 0) }).join(' '), /Am Kai stehen 5 Leute/);
 });
 
+test('Abnahme: Jedes Fernrohr steht dort, wo eins gezeichnet ist (erste Aussicht des Orts), und zeigt sich offen neben dem Zeichen der Aussicht', () => {
+  for (const [id, ort] of [['llucia', 'bastion-santa-llucia'], ['platz', 'kathedralplatz'], ['bernat', 'bastion-sant-bernat']]) {
+    const p = K.REG.punkte.get(A(`fernrohr-${id}`)), [x, y] = K.ORTE[ST(ort)].spots.aussicht[0], d = Math.hypot(p.at[0] + 0.5 - x, p.at[1] + 0.5 - y);
+    assert.ok(d >= 0.95 && d <= 2.2, `${id}: ${d.toFixed(2)} Felder vom gezeichneten Fernrohr`); assert.equal(Zei.artVon(p), 'ansehen', `${id} glitzert nicht nur`);
+    const T = stadt({ x: p.at[0], y: p.at[1] + 1, zeit: '11:00' }), blick = K.REG.punkte.get(A(`blick-${ort}`)), u = { x: p.at[0] + 0.5, y: p.at[1] + 1.5 };
+    const Z = Zei.auswahl([{ p, x: p.at[0] + 0.5, y: p.at[1] + 0.5 }, { p: blick, x, y }], u, T.welt.kontext()).filter(z => z.stufe === 'voll').map(z => z.p.id);
+    assert.ok(Z.includes(A(`fernrohr-${id}`)) && Z.includes(A(`blick-${ort}`)), `${id}: beide Zeichen groß zu sehen (${Z})`);
+  }
+});
 test('Fernrohr gegen Münze: 100 Sats, danach steht der Hafen im Plan; Micha versucht es mit dem Faden', () => {
   const T = stadt({ zeit: '11:00' }); const s = T.e.sats; punkt(T, A('fernrohr-llucia')); waehle(T, /Münze einwerfen/); zu(T); assert.equal(T.e.sats, s - 100); for (const o of ['mole', 'kai-west', 'faehrterminal', 'bushalt']) assert.ok(T.S().kennt.includes(ST(o)), o);
   const M = stadt({ zeit: '11:00', team: ['micha'], n: 1, rng: () => 0.05 }), m = M.e.sats; punkt(M, A('fernrohr-platz')); waehle(M, /Micha: Münze am Faden/); zu(M); assert.equal(M.e.sats, m); assert.ok(tat(M, /Faden/) && M.S().kennt.includes(ST('mole')));

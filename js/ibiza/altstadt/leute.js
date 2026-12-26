@@ -23,7 +23,7 @@ const MOTIVE = [
   ['ritter', 'Vier Ritter, keiner da', an(MU('ruestungen'), 'ruestung', 2), null, 'Sie stehen sehr gerade. Sie haben Übung.', 'Im Saal der Rüstungen.'],
   ['helm', 'Mit Helm', null, null, 'Der Wärter hat ihn gehalten. Mit beiden Händen.', 'Den Wärter im Museum so lange fragen, bis er weich wird.'],
   ['kuppeln', 'Drei Kuppeln', null, null, 'Sant Domingo von innen. Dafür braucht man einen Schlüssel oder einen Freund.', 'In Sant Domingo, wenn Toni aufschließt.'],
-  ['zaun', 'Schöner Zaun', an(ST('burg'), 'treff'), null, 'Die Burg. Davor: ein Zaun, ein Schild, ein Klappstuhl. Seit 2009.', 'Vor der Baustelle der Burg.'],
+  ['zaun', 'Schöner Zaun', bei('stadt', 245, 52), null, 'Die Burg. Davor: ein Zaun, ein Schild, ein Klappstuhl. Seit 2009.', 'Vor der Baustelle der Burg.'],
   ['gipfel', 'Ganz oben', null, null, 'Höher geht es nicht. Vorn ein Bauzaun, hinten ganz Ibiza.', 'Am höchsten Punkt, hinter dem Bauzaun.'],
   ['pepita', 'Doña Pepita am Fenster', bei('stadt', 276, 95), { zeit: [['08:30', '14:00'], ['17:00', '21:30']] }, 'Sie hat zuerst geguckt. Sie guckt immer zuerst.', 'Im Carrer Major, wenn das Fenster offen ist.'],
   ['mauergang', 'Abendlicht auf dem Mauergang', an(ST('mauergang'), 'aussicht', 1), { zeit: ['18:00', '20:15'] }, 'Die Mauer wird orange. Die Leute darauf auch.', 'Gegen Abend auf der Westmauer.'],
@@ -39,7 +39,7 @@ const KATZEN = [
 
 export default {
   sammlungen: {
-    [FOTOS]: { wenn: { hat: KAMERA }, name: 'Fotoalbum Dalt Vila', text: 'Was es oben zu sehen gibt, wenn man die Kamera aus dem Hotel dabeihat.', eintraege: MOTIVE.map(([kurz, name, , , text, hinweis]) => ({ id: A(`m-${kurz}`), name, text, hinweis })),
+    [FOTOS]: { name: 'Fotoalbum Dalt Vila', text: 'Was es oben zu sehen gibt, wenn man die Kamera aus dem Hotel dabeihat.', eintraege: MOTIVE.map(([kurz, name, , , text, hinweis]) => ({ id: A(`m-${kurz}`), name, text, hinweis })),
       belohnung: [{ ab: 6, text: 'Sechs Motive: 500 Sats', wirkung: { sats: 500 } }, { ab: 12, text: 'Zwölf Motive: Das Museum hängt eins auf', wirkung: { sats: 900, flag: A('im-museum'), tagebuch: 'Zwölf Bilder aus Dalt Vila. Eins hängt jetzt im Museumsladen. Es ist das mit dem Zaun.' } }, { alle: true, text: 'Alle Motive: 2.500 Sats', wirkung: { sats: 2500, laune: 15 } }] },
   },
   dinge: {

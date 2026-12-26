@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „altstadt“: die Kathedrale (Karte stadt-kathedrale, erfunden). Kleiderregel am Portal, Stille im Schiff (der Küster passt auf), Kerzen,
 // Opferstock, Beichtstuhl, Sakristei, Turmaufgang mit Kasse, oben die Glocke: zur vollen Stunde ein Dienst, sonst eine Tat. Samstags Hochzeit.
 import { wirke, hat, gilt, aktivVon } from '../kern.js';
-import { A, B, ST, KAT, KA, DV, FOTOS, DURST, KAMERA, WEITER, an, am, punkt, mein, tor, zeit, laeuft } from './hilfe.js';
+import { A, B, ST, KAT, KA, DV, FOTOS, DURST, KAMERA, WEITER, an, am, bei, punkt, mein, tor, zeit, laeuft } from './hilfe.js';
 
 const KUESTER = A('kuester'), BEDECKT = A('bedeckt'), LAUT = A('laut'), HOCHZEIT = A('hochzeit'), JA = A('ja'), REIS = A('reis'), STRAUSS = A('brautstrauss'), BUND = A('schluesselbund');
 const PLATZ = ST('kathedralplatz');
@@ -102,7 +102,8 @@ export default {
           { text: 'Gehen', wirkung: { ...raus, ende: LAUT } }] }] } },
   ],
   punkte: [
-    punkt('tuecher', an(PLATZ, 'tuer'), 'Korb mit Tüchern', 'tuch', [
+    // Neben dem Portal, nicht davor: Ein Punkt näher als gut ein Feld am Türfeld (221, 98) fängt jeden Tipp auf das Portal ab, und keiner kommt hinein
+    punkt('tuecher', bei('stadt', 224, 101), 'Korb mit Tüchern', 'tuch', [
       { wenn: { zustand: BEDECKT }, sagt: 'Ihr tragt schon Tuch. Drinnen ist es kühler als hier.' },
       { sagt: 'Ein Korb mit Leihtüchern, daneben eine Frau auf einem Hocker. „Schultern. Zweihundert für alle, Rückgabe am Abend.“ Die Tücher sind lila und riechen nach Weihrauch und Sonnencreme.', wahl: [
         { text: 'Tücher leihen (200 Sats)', kostet: { sats: 200 }, pleite: 'Zweihundert habt ihr nicht mehr. Die Schultern bleiben draußen.', sagt: 'Lila steht keinem. Aber die Tür geht auf.', wirkung: { zustand: { [BEDECKT]: 240 } } },

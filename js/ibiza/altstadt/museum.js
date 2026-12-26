@@ -17,15 +17,20 @@ const TAFELN = [
 
 // Hinter dem Bauzaun: der Weg an der Südmauer entlang (Ronda de l’Almudaina) ab Feld 250. Der Wachmann sitzt davor an der Aussicht (Wachen sehen höchstens
 // neun Felder weit), Schild und Loch liegen in seiner Nähe. Der Zaun selbst ist Kulisse; aufgehalten wird man von der Regel an stadt.burg (dicht).
-export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] <= 292 && p[1] <= 60; };
+// Auf der fertigen Karte läuft die Ronda hinter dem höchsten Punkt weiter nach Osten und kommt am Baluard de Sant Jaume wieder heraus; der einzige Zugang zum
+// Baluard de Sant Jordi zweigt von ihr ab. Darum endet die Baustelle an einem zweiten Zaun (Felder 264/44 bis 264/47): Von Osten kommt man bis Sant Jordi,
+// zum höchsten Punkt von keiner Seite ohne Loch, Bier oder Bauleitung.
+export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] < 265 && p[1] <= 60; };
 const LOCH = bei('stadt', 248, 50), SCHILD = bei('stadt', 247, 53), LUKE = bei('stadt', 331, 54), GIPFEL = bei('stadt', 263, 47), DRUEBEN = [253, 50];
-const ZAUN = [48, 49, 50, 51, 52, 53].map(y => ({ id: A(`zaun-${y}`), karte: 'stadt', at: [250, y], passiv: true, bild: B('bauzaun') }));
+// Wohin der Wachmann einen zurückschickt: vor den Zaun. Der Treffpunkt der Burg liegt auf der fertigen Karte dreißig Felder weiter unten am Túnel de la Catedral
+export const DAVOR = { karte: 'stadt', at: bei('stadt', 246, 51).at };
+const ZAUN = [...[48, 49, 50, 51, 52, 53].map(y => [`zaun-${y}`, 250, y]), ...[44, 45, 46, 47].map(y => [`zaun-o${y}`, 264, y])].map(([id, x, y]) => ({ id: A(id), karte: 'stadt', at: [x, y], passiv: true, bild: B('bauzaun') }));
 
 export default {
   orte: {
     [MUS]: { offen: [['10:00', '14:00'], ['17:00', '20:30']], zu: 'Das Museum im Bollwerk hat zu. Geöffnet zehn bis zwei und fünf bis halb neun. Dazwischen ist Siesta, auch für Rüstungen.', licht: 0.4, klang: [{ rauschen: { laut: 0.1, tief: 200 } }] },
     ...Object.fromEntries(['ruestungen', 'kanonen'].map(z => [MU(z), { dicht: true, zugang: [{ wenn: tor('saal', imSaal, k => heute(k, A('eintritt')) || aktiv(k, A('eingestiegen'))), sonst: 'Erst an die Kasse. 300 Sats, Kinder die Hälfte. Ihr seid keine Kinder.' }, { wenn: { einmal: A('museum-raus') }, sonst: 'Señor Bonet steht im Durchgang. Heute nicht mehr.' }] }])),
-    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')], true), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Der Wachmann auf dem Klappstuhl hebt einen Finger.' }] },
+    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')], true), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Irgendwo dahinter knarrt ein Klappstuhl.' }] },
   },
   zustaende: {
     [ANGEFASST]: { name: 'Fingerabdrücke', art: 'schlecht', gruppe: true, erklaert: 'Ihr habt ein Ausstellungsstück angefasst. Solange Señor Bonet es nicht sieht, ist nichts passiert.' },
@@ -98,9 +103,9 @@ export default {
         { text: 'Ausziehen und zurückgeben', sagt: 'Es dauert vier Minuten und klingt wie ein Unfall in einer Besteckschublade.', dauert: 4, wirkung: { nimm: { [RUESTUNG]: 1 }, flagWeg: A('ruestung-fehlt'), fahndung: -8 } }] }] } },
     { id: A('zaun'), figur: WACHMANN, orte: [BURG], wenn: k => hinterZaun(k) && !heute(k, A('zaun-frei')) && !k.s.flags[A('zaun-immer')] && !gilt({ zeit: ['14:00', '16:30'] }, k), ausser: { zustand: A('in-der-gruppe') }, r: 10, frist: 2, pause: 30, ruft: 'He! Baustelle!',
       folge: { wirkung: { tat: { was: 'Auf der Baustelle der Burg erwischt', schwere: 6, zeuge: true }, ende: A('durch-zaun') }, rede: [{ sagt: 'Er steht nicht auf. Er pfeift nur, einmal, und zeigt: auf das Schild, auf euch, auf den Zaun. In dieser Reihenfolge.', wahl: [
-        { text: 'Wir sind von der Bauleitung', chance: { basis: 0.25, kunst: 'bluff', hat: { [A('helm')]: 0.25 } }, gut: { sagt: '„Ohne Helm?“ Ihr zeigt auf den Kopf, auf dem keiner ist. „Na gut. Aber nächstes Mal.“', wirkung: { einmal: A('zaun-frei') } }, schlecht: { sagt: '„Die Bauleitung war seit 2014 nicht mehr hier.“ Er pfeift noch einmal, länger.', wirkung: { versetze: { ort: BURG, platz: 'treff' }, laune: -2 } } },
+        { text: 'Wir sind von der Bauleitung', chance: { basis: 0.25, kunst: 'bluff', hat: { [A('helm')]: 0.25 } }, gut: { sagt: '„Ohne Helm?“ Ihr zeigt auf den Kopf, auf dem keiner ist. „Na gut. Aber nächstes Mal.“', wirkung: { einmal: A('zaun-frei') } }, schlecht: { sagt: '„Die Bauleitung war seit 2014 nicht mehr hier.“ Er pfeift noch einmal, länger.', wirkung: { versetze: DAVOR, laune: -2 } } },
         { text: 'Ein Dosenbier anbieten', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Er nimmt es, ohne hinzusehen. „Ich habe niemanden gesehen. Ich sehe schlecht. Seit eben.“', wirkung: { einmal: A('zaun-frei'), merke: { bier: '+1' } } },
-        { text: 'Schon gut', wirkung: { versetze: { ort: BURG, platz: 'treff' } } }] }] } },
+        { text: 'Schon gut', wirkung: { versetze: DAVOR } }] }] } },
   ],
   punkte: [
     // Museum

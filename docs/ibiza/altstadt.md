@@ -51,7 +51,7 @@ Gemeinsame Dateien wurden nicht geändert, kein Notausgang.
 - **Museum:** 10 bis 14 und 17 bis 20:30 Uhr, Säle `dicht` bis zur Karte (300). Anfassen setzt `altstadt-angefasst`; sieht es der Wärter (Runde durch beide Säle), steht er
   daneben, beim dritten Mal fliegt man hinaus. Rüstung anziehen: Ding `altstadt-ruestung` (`diebesgut`, `hehler: 1200`, Platz `oben`), Zustand `altstadt-gepanzert`
   (langsam, heiß); die Kasse erkennt sie, Touristen zahlen für Fotos, die Kirchentür geht auf, der Wärter nimmt sie zurück.
-- **Burg:** Regel an `stadt.burg` (`dicht` mit Funktion): Hinter Feld x = 250 der Ronda geht es nur mit Zustand `altstadt-durch-zaun` (Loch), `altstadt-zaun-frei` (Bier) oder
+- **Burg:** Regel an `stadt.burg` (`dicht` mit Funktion): Zwischen Feld x = 250 und x = 264 der Ronda geht es nur mit Zustand `altstadt-durch-zaun` (Loch), `altstadt-zaun-frei` (Bier) oder
   Merker `altstadt-zaun-immer` (Bauleitung). Der Wachmann sitzt an der Aussicht davor, schläft 14:00 bis 16:30, ist ab 21 Uhr fort.
 - **Führung** `altstadt-fuehrung` 10:30 und 17:00, 125 Minuten, Stationen `altstadt-f-1` … `-5` (Tor, Plaça de Vila, Santa Llúcia, Kathedralplatz, Sant Bernat unter der
   Burg). Zuhören gibt die Merker `altstadt-wissen-{tor,vila,mauer,kathedrale,burg}` und 30 Minuten `altstadt-in-der-gruppe` (der Wachmann übersieht einen). Dasselbe Wissen
@@ -95,12 +95,33 @@ __welt.stelle({ zeit: '19:40' }); __welt.versetze({ karte: 'stadt', at: [387, 13
 - Lieferkarren, Privatgarten, Dachweg, Luke, Loch im Zaun, Bauzaun und sein Verlauf, Fernrohre, Tücherkorb, Kanonenputzen am Montag, kaputter Glockenmotor.
 - Die fünfte Station der Führung steht auf dem Baluard de Sant Bernat (am Treffpunkt der Burg säße der Wachmann im Weg).
 
+## Abnahme auf dem zusammengeführten Stand (26.12.2026)
+
+Im Firefox auf der fertig gezeichneten Karte abgegangen (412 × 780): Wegweiser, Tor mit Statuen und Karren, Waffenhof, Brunnen, Kletterstelle, Kanonen, Aussichten,
+Sant Domingo, Rathausplatz, Kathedralplatz, Regenrinne, Gartentor, Tunnel, Bauzaun, höchster Punkt, Sant Bernat, Sant Jaume mit Luke, Sonnenuntergang mit Publikum,
+beide Innenräume (hinein über einen Tipp auf das Gebäude, hinaus durch „Ausgang“: Man steht wieder vor der richtigen Tür), Hochzeit, Museumsladen, Rüstung. Behoben:
+
+- **Fotoalbum Dalt Vila** erschien schon mit der Kamera in der Tasche. Jetzt wie jede Sammlung erst mit dem ersten Bild (`zusammen.test.mjs` Nr. 29).
+- **Fernrohre.** Gezeichnet ist ein Münzfernrohr an der ersten Aussicht jedes Orts (`tools/stadt/render.py`). Das Fernrohr auf Santa Llúcia lag an der zweiten; alle drei
+  trugen `zeichen: 'lupe'` (im Rahmen: Verborgenes, nur Glitzern) und lagen unter dem Zeichen der Aussicht. Jetzt: `amRohr(ort)` in `bollwerk.js`, ein Feld neben der
+  ersten Aussicht, `art: 'ansehen'`.
+- **Korb mit Tüchern** lag ein Feld neben dem Türfeld der Kathedrale und fing jeden Tipp auf das Portal ab. Jetzt bei 224/101.
+- **Bauzaun.** Die Ronda läuft auf der fertigen Karte hinter dem höchsten Punkt weiter nach Osten bis zum Baluard de Sant Jaume, und der einzige Zugang zum Baluard de
+  Sant Jordi zweigt von ihr ab. Die Regel reichte bis Feld 292: Von Osten stand man vor einem Zaun, den es nicht gab, und Sant Jordi war nur durch das Loch zu
+  erreichen. Jetzt endet die Baustelle an einem zweiten Zaun (Kulisse auf 264/44 bis 264/47, `hinterZaun` bis Feld 264). Sant Jordi erreicht man von Osten zu Fuß.
+- **Treffpunkt der Burg** liegt auf der fertigen Karte am Túnel de la Catedral, dreißig Felder vom Zaun. Das Motiv „Schöner Zaun“ lag dort und liegt jetzt am Zaun
+  (245/52); der Wachmann schickt einen nach dem Pfiff vor den Zaun zurück (`DAVOR` in `museum.js`) statt hinunter zum Tunnel.
+
+Gemeldet, nicht behoben (Rahmen): `__welt.versetze({ ort: 'stadt.burg' })` ohne Platz nimmt die Mitte des Rechtecks; dort ist im Umkreis von acht Feldern kein
+begehbares Feld, die Gruppe steht auf dem Dach der Burg. Mit `platz: 'treff'` (so benutzt es das Paket) steht sie am Túnel de la Catedral. Ein Tipp genau auf ein
+Türfeld der Stadt (221/98, 335/50) führt nicht hinein, nur der Tipp auf die Mauer daneben (`js/quest/view.js`, Gebäudetipp).
+
 ## Offen und ungeprüft
 
 - **Fotomotive liegen im eigenen Album `altstadt-fotos`, nicht in `entdecken-fotos`.** Benutzt wird die Kamera von `entdecken` (`traegt: 'entdecken-kamera'`), der
   Museumsladen verkauft eine. Grund: `test/ibiza-welt/entdecken-fotos.test.mjs` verlangt, dass das Album von `entdecken` genau dessen Motive enthält
   (`offen.length === MOTIVE.length`); fremde Einträge brächen diesen Test. Umhängen wäre eine Zeile (`FOTOS` in `hilfe.js`), wenn der Test das zulässt.
-- Der Bauzaun ist Kulisse (sechs Bilder auf den Feldern 250/48 bis 250/53) plus Regel. Die Zeichner der Karte wissen nichts davon; steht dort später etwas anderes,
+- Der Bauzaun ist Kulisse (sechs Bilder auf den Feldern 250/48 bis 250/53, vier auf 264/44 bis 264/47) plus Regel. Die Zeichner der Karte wissen nichts davon; steht dort später etwas anderes,
   müssen `ZAUN`, `LOCH`, `SCHILD`, `GIPFEL`, `DRUEBEN` und `hinterZaun` in `museum.js` mit. Dasselbe gilt für alle Stellen aus `bei('stadt', x, y)` (Karren, Kletterstelle,
   Gartentor, Regenrinne, Tunnel, Luke) und die festen Felder von Publikum (`KANTE`) und Reisegruppe (`FELDER`): Sie hängen am Feldraster des Plans.
 - Rechtecke der Bollwerke reichen bis unter die Mauer. Figuren ohne festen Platz stünden dort verstreut; deshalb die festen Felder. Die zwölf Hochzeitsgäste und die
