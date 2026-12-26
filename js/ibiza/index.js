@@ -39,6 +39,8 @@ import stadt from './stadt/index.js';
 import ausflug from './ausflug/index.js';
 import nachtleben from './nachtleben/index.js';
 import tauchen from './tauchen/index.js';
+import wetten from './wetten/index.js';
+import altstadt from './altstadt/index.js';
 
 // Ein Paket einhängen (auch das Probe-Paket der Tests): Daten in die Registry, Online-Arten in den Merge, Missionen in die Engine.
 // quest = { missions: [Missionsdaten wie in docs/jahr-2027.md (3)], enemies: { … }, themes: { … } }; Kennungen beginnen mit „iw-“
@@ -67,6 +69,8 @@ installiere(ausflug); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Sch
 installiere(laeden); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 installiere(nachtleben); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 installiere(stadtleute); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
+installiere(altstadt); // Runde vom 26.12.2026: eine Zeile je Paket
+installiere(wetten); // Runde vom 26.12.2026: eine Zeile je Paket
 installiere(tauchen); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 export * from './kern.js';
 export { ORTE, ZUSATZKARTEN }; // ZUSATZKARTEN: Karten außerhalb von js/quest/ibiza.js (js/app.js legt sie zu den Innenkarten)
