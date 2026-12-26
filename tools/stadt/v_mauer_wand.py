@@ -104,7 +104,7 @@ def rueckseite(base, fe, nur, seed=7):
             mw = m & ~fuss
             sub = a[y0:y1, x0:x1]; sub[mw, :3] = rgb[mw]; sub[mw, 3] = 255
             kante = m & fuss & (v < Tw + 2)
-            sub[kante, :3] = K.INK[:3]
+            sub[kante, :3] = K.INK[:3]; sub[kante, 3] = 255
             sh = m & (v >= Tw + 2) & (v < Tw + 2 + np.clip(hm * 1.1, 6, 22)) & ~wand[y0:y1, x0:x1]
             sub[sh, :3] = (sub[sh, :3].astype(np.float32) * 0.66 + np.array(K.P.SHADOW, np.float32) * 0.34).astype(np.uint8)
             wand[y0:y1, x0:x1] |= mw | kante
@@ -239,7 +239,7 @@ def kueste(base, fe, wasser, seed=71):
     Y, X = np.mgrid[y0 + fe.y0:y1 + fe.y0, x0 + fe.x0:x1 + fe.x0]
     dz = dist[y0:y1, x0:x1]; z = zone[y0:y1, x0:x1]
     n = N.fbm(X, Y, 44, seed) + (N.fbm(X, Y, 11, seed + 1) - 0.5) * 0.3
-    fels = z & (dz > 7) & (n > 0.69 + dz / 520.0)
+    fels = z & (dz > 5) & (n > 0.635 + dz / 460.0)
     fels = ndi.binary_opening(fels, iterations=2)
     a = np.asarray(base).copy(); sub = a[y0:y1, x0:x1]
     h1 = N.hash2(X, Y, seed + 2); h2 = N.hash2(X // 2, Y, seed + 3)
@@ -261,3 +261,51 @@ def kueste(base, fe, wasser, seed=71):
         unten = fels & ~np.roll(fels, -2, 0) | fels & ~np.roll(fels, -2, 1)
         sub[unten & fels, :3] = NASS; sub[kante, :3] = K.INK[:3]
         base.paste(Image.fromarray(a))
+
+
+@functools.lru_cache(None)
+def platzbaeume(x0, y0, x1, y1, schritt=4):
+    """Feldecken auf dem Rand eines Rechtecks (Felder), an denen ringsum Platz liegt: Standorte für Bäume in Baumscheiben -> [(fx, fy)]"""
+    import render as R, viertel as V
+    D = R.daten(); geh = D["geh"]; kl = D["kl"]; vf = V.feld(); out = []
+    rand = [(x, y) for x in range(x0, x1 + 1, schritt) for y in (y0, y1)] + [(x, y) for y in range(y0 + schritt, y1, schritt) for x in (x0, x1)]
+    for cx, cy in rand:
+        nb = [(cx - 1, cy - 1), (cx, cy - 1), (cx - 1, cy), (cx, cy)]
+        if all(geh[y, x] and kl[y, x] == S.PLATZ and vf[y, x] == V.MAUER for x, y in nb): out.append((cx, cy))
+    return out
+
+
+def tore(top, fe, mein):
+    """Über jedem Durchgang durch eine abgewandte Mauer läuft die Mauer in top weiter: Wer hindurchgeht, verschwindet darunter (Portal Nou, Tunnel)."""
+    import plan, frame as F
+    m = np.zeros((fe.h, fe.w), bool)
+    for t in plan.TORE:
+        fx, fy = F.m2t(*t["knoten"])
+        if fe.drin(fx, fy, 8): m |= fe.rechteck(fx - 3, fy - 3, fx + 3, fy + 3)
+    m &= mein & fe.begehbar
+    if m.any(): rueckseite(top, fe, m)
+
+
+def felsnasen(base, fe, nur, seed=83):
+    """Felsnasen im Hang: Flecken aus blankem Fels mit dunkler Kante nach unten (Stufe). nur = wo sie liegen dürfen. Gibt die Maske zurück."""
+    from scipy import ndimage as ndi
+    out = np.zeros((fe.h, fe.w), bool)
+    if not nur.any(): return out
+    ys, xs = np.nonzero(nur.any(1))[0], np.nonzero(nur.any(0))[0]
+    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    Y, X = np.mgrid[y0 + fe.y0:y1 + fe.y0, x0 + fe.x0:x1 + fe.x0]
+    n = N.fbm(X, Y * 2, 90, seed) + (N.fbm(X, Y, 13, seed + 1) - 0.5) * 0.22          # quer gestreckt: Bänke entlang der Höhenlinien
+    m = ndi.binary_opening(n > 0.665, iterations=3)
+    ok = np.pad(ndi.binary_erosion(nur[y0:y1, x0:x1], iterations=5), 1)[1:-1, 1:-1]; ok[[0, -1], :] = False; ok[:, [0, -1]] = False
+    lab, k = ndi.label(m)                                                             # nur ganze Flecken: was an Weg, Mauer oder Zonengrenze stieße, entfällt
+    if k: m = np.isin(lab, np.setdiff1d(np.arange(1, k + 1), np.unique(lab[m & ~ok])))
+    if not m.any(): return out
+    out[y0:y1, x0:x1] = m
+    KB.fuelle(base, out, "fels", seed, fe.hoehe, fe.x0, fe.y0)
+    a = np.asarray(base).copy(); sub = a[y0:y1, x0:x1]
+    unten = m & ~np.roll(m, -1, 0); stufe = ndi.binary_dilation(unten, structure=np.ones((5, 1), bool), origin=(-2, 0)) & ~m
+    sub[stufe, :3] = (sub[stufe, :3].astype(np.float32) * 0.62 + np.array(K.P.SHADOW, np.float32) * 0.38).astype(np.uint8)
+    sub[unten, :3] = K.INK[:3]
+    oben = m & ~np.roll(m, 1, 0); sub[oben, :3] = np.minimum(255, sub[oben, :3].astype(np.int16) + 26).astype(np.uint8)
+    base.paste(Image.fromarray(a))
+    return out

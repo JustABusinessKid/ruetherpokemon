@@ -69,6 +69,7 @@ STIL = dict(
     geschosse=(2, 4), stile=("weiss", "sand", "kalk", "ocker", "weiss", "lachs"),
     mauer={RING: dict(scharten=96, bewuchs=0.9), 607136381: dict(scharten=96, bewuchs=0.9), 1057717422: dict(bewuchs=1.0), 173543030: dict(bewuchs=0.8)},
     bewuchs={"hang": None, "gruen": None, "fels": None},          # der Bewuchs des Viertels kommt aus ZEICHNE (Zonen)
+    boden={"pfad": "geroell"},                                    # Trampelpfade von Es Soto: heller Schotter, damit man sie am Hang findet
     flaechen=[(354, 78, 396, 118, "platz_grau", "platz"), (364, 90, 386, 106, "platz_rot", "platz")],      # Parc Reina Sofia: Festplatz vor dem Portal Nou
     haus={
         359847238: dict(geschosse=1, stil="kalk", dach="flach", dachzeug=["antenne"], seed=5),                      # Finca am Hang von Es Soto
@@ -99,17 +100,27 @@ DINGE = [
     ("hafen:motor", 40.0, 190.0, dict(lage="rechts", dreh=10, seed=4)), ("hafen:segel-holz", 78.0, 206.0, dict(lage="links", dreh=6, seed=9)),
     ("hafen:super-sport", 30.0, 40.0, dict(lage="unten", dreh=-30, seed=6)), ("hafen:motor-offen", 118.0, 122.0, dict(lage="oben", dreh=-20, seed=8)),
     ("hafen:llaut", 104.0, 18.0, dict(lage="rechts", dreh=12, seed=11)), ("hafen:schlauch", 131.0, 143.0, dict(lage="links", dreh=30, seed=2)),
+    ("hafen:faehre-schnell", 58.0, 162.0, dict(lage="unten", dreh=-28, seed=1)), ("hafen:super-klassik", 84.0, 44.0, dict(lage="links", dreh=8, seed=3)),
+    ("hafen:segel", 20.0, 78.0, dict(lage="oben", dreh=-10, seed=12)), ("hafen:katamaran", 30.0, 150.0, dict(lage="links", dreh=14, seed=5)),
+    ("hafen:segel-ketsch", 100.0, 226.0, dict(lage="rechts", dreh=-6, seed=8)), ("hafen:motor", 136.0, 82.0, dict(lage="oben", dreh=12, seed=9)),
+    ("hafen:llaut", 14.0, 206.0, dict(lage="rechts", dreh=-12, seed=3)), ("hafen:segel-holz", 70.0, 128.0, dict(lage="unten", dreh=16, seed=4)),
+    ("hafen:polizei", 46.0, 228.0, dict(lage="rechts", dreh=6, seed=1)), ("hafen:schlauch", 128.0, 30.0, dict(lage="oben", dreh=-24, seed=6)),
     ("hafen:boje-gelb", 120.0, 100.0), ("hafen:boje-gelb", 124.0, 132.0), ("hafen:boje-gelb", 128.0, 160.0), ("hafen:boje-gelb", 112.0, 204.0),
     ("hafen:boje-fest", 92.5, 151.0), ("hafen:boje-fest", 60.5, 98.0), ("hafen:boje-rot", 20.0, 120.0), ("hafen:boje-gruen", 24.0, 222.0),
     # Sant Jaume: Kugelstapel neben den Geschützen, Fahne an der Brüstung
     ("mauern:kugelstapel", 343.0, 59.0, dict(n=3)), ("mauern:kugelstapel", 340.0, 56.0, dict(n=4)), ("mauern:kugelstapel", 337.0, 54.0, dict(n=3)),
     ("mauern:kugelstapel", 332.0, 53.0, dict(n=2)), ("mauern:fahnenmast", 345.0, 60.0, dict(fahne="streifen")),
     # Sant Jordi, Sant Pere, Sant Joan: Fahnen
-    ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 391.0, 138.0, dict(fahne="rot", seed=3)),
-    ("mauern:fahnenmast", 287.0, 199.0, dict(fahne="streifen", seed=4)),
+    ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 392.0, 138.0, dict(fahne="rot", seed=3)),
+    ("mauern:fahnenmast", 286.0, 201.0, dict(fahne="streifen", seed=4)),
+    # Parc Reina Sofia: Bühne auf dem roten Feld (flach, begehbar)
+    ("gruen:podest", 375.0, 105.6, dict(w=288, h=104, z=-1)),
+    ("gruen:lichterkette", 367.0, 105.0, dict(nach=(375.0, 104.6), bunt=True)), ("gruen:lichterkette", 375.0, 104.6, dict(nach=(383.0, 105.0), bunt=True)),
+    # Windrosen in der Mitte der Bollwerke (flach)
+    ("boden:rosette", 271.5, 35.5, dict(r=44, z=-1)), ("boden:rosette", 336.0, 60.5, dict(r=40, z=-1)), ("boden:rosette", 376.5, 127.5, dict(r=40, z=-1)),
 ]
 BOOTE = {}
-LICHT = []
+LICHT = [(367.0, 105.0, "kette", dict(nach=(375.0, 104.6), farbe="warm")), (375.0, 104.6, "kette", dict(nach=(383.0, 105.0), farbe="warm"))]
 WEG = []
 
 GUERTEL = [("agave", 3), ("agave", 0.35, {"bluete": True}), ("kaktus", 2.2, {"typ": "feige"}), ("kaktus", 0.8, {"typ": "saeule"}), ("gras", 3.5), ("zwergpalme", 1),
@@ -148,6 +159,8 @@ def ZEICHNE(base, top, fenster):
     gg = guertel & frei & (fe.klasse == S.GRUEN)
     if gg.any(): KG.streue(base, top, gg, GARTEN, 12, 34, ur, rand=5)
     hang = frei & ~innen & ~guertel & np.isin(fe.klasse, (S.HANG, S.MAUER))
+    nase = W.felsnasen(base, fe, hang & (wolke < 0.5))                                  # Felsnasen im kahlen Hang
+    hang &= ~nase
     pin = hang & (wolke > 0.56) & (FX > 150)
     if pin.any(): KG.streue(base, top, pin, PINIEN, 13, 58, ur, rand=8)
     karg = hang & ~pin
@@ -160,6 +173,10 @@ def ZEICHNE(base, top, fenster):
     if m.any(): KG.bewuchs(base, top, m, "hang", R.SEED + 6, ur)
     # ---- Sant Jaume: Eingang zum Museum (Tür stadt-museum auf Feld 335 / 50)
     if fe.drin(336, 50, 8): W.kasematte(base, top, fe, 333.0, 338.0, 51.0, 335.0)
+    # ---- Parc Reina Sofia: Platanen in Baumscheiben rings um das rote Feld; Mauer über den Toren
+    for cx, cy in W.platzbaeume(363, 89, 387, 107):
+        if fe.drin(cx, cy, 6): fe.ding(base, top, "gruen:platane", cx, cy, scheibe="rost", seed=cx * 3 + cy)
+    W.tore(top, fe, mein)
     # ---- Licht: Laternen auf Bollwerken und Wehrgang, Strahler am Fuß der Mauer
     for cx, cy in W.laternen():
         if fe.drin(cx, cy, 4) and not (331 <= cx <= 340 and cy <= 53):          # nicht vor der Tür des Museums
