@@ -105,11 +105,10 @@ const regalText = k => { const r = Object.entries(P(k).regal); return r.length ?
 const stelleHin = (k, id) => { if (stueck(k) >= MAX) return 'Das Regal ist voll. Acht Stück, dann biegt es sich.'; if (!nimm(k.s, id, 1)) return ''; P(k).regal[id] = (P(k).regal[id] || 0) + 1; wirke({ laune: 2, zaehle: 'laeden-gestellt', tagebuch: `${REG.dinge.get(id).name} steht jetzt im Zimmer.` }, k); return `${REG.dinge.get(id).name}: steht. ${ware(id).albern ? 'Das Zimmer sieht jetzt aus wie bei jemandem, der gern im Urlaub ist.' : 'Macht sich gut im Gegenlicht.'}`; };
 const raeumeAb = k => { const p = P(k); let rest = 0; for (const [id, n] of Object.entries(p.regal)) { const d = REG.dinge.has(id) ? gib(k.s, id, n) : n; if (d < n) { p.regal[id] = n - d; rest += n - d; } else delete p.regal[id]; } return rest ? 'Die Tasche ist voll. Ein Teil bleibt stehen.' : 'Alles wieder in der Tasche. Das Regal sieht aus wie bei der Anreise.'; };
 const punkte = [
-  { id: 'laeden-regal', ort: '@zimmer', at: [3.5, 23], name: 'Regal am Fenster', bild: `${B}regal`, klein: true, ohneMerk: true, rede: [{ sagt: regalText, wahl: [
+  { id: 'laeden-regal', ort: '@zimmer', at: [2, 23], name: 'Regal am Fenster', bild: `${B}regal`, klein: true, ohneMerk: true, rede: [{ sagt: regalText, wahl: [
     ...Array.from({ length: SLOTS }, (_, i) => ({ text: k => `${REG.dinge.get(slot(frei, i)(k)).name} hinstellen`, wenn: k => !!slot(frei, i)(k), sagt: zt, wirkung: merk(k => stelleHin(k, slot(frei, i)(k))) })),
     { text: 'Alles wieder einpacken', wenn: k => stueck(k) > 0, sagt: zt, wirkung: merk(raeumeAb) },
     { text: 'Micha macht den Rest zu Geld', wenn: k => dabei(k, 'micha') && ehrlich(k).length > 0, weiter: 'laeden-micha' }, { text: 'Fertig' }] }, ...michaRede] },
-  { id: 'laeden-regal-voll', ort: '@zimmer', at: [3.9, 22.5], passiv: true, bild: `${B}esel`, wenn: k => stueck(k) >= 3 },
 ];
 // Morgens wirkt, was im Zimmer steht
 export function morgen(k) {

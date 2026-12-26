@@ -44,10 +44,10 @@ export function installiere(p) {
   return p;
 }
 export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, fahndung, coup, markt, rollen, fahrt, gegner, nachts, chaos, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
-PAKETE.splice(PAKETE.indexOf(ankunft), 0, laeden); // Runde vom 26.12.2026: eine Zeile je Paket
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 setKarten(ZUSATZKARTEN); // Eigenschaften der Zusatzkarten (welt: frei, massstab, name): gelten auch ohne laufende Welt
 for (const p of PAKETE) installiere(p);
+installiere(laeden); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 export * from './kern.js';
 export { ORTE, ZUSATZKARTEN }; // ZUSATZKARTEN: Karten außerhalb von js/quest/ibiza.js (js/app.js legt sie zu den Innenkarten)
 export { FREI } from './missionen/regen/frei.js'; // Innenkarten, die bei Hochwasser volllaufen (js/app.js)

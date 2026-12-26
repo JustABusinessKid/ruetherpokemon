@@ -8,7 +8,7 @@ import { P, feil, sag, mit, runde } from './stand.js';
 import { frage } from './suche.js';
 
 export const D = id => `laeden-${id}`, X = id => `laeden-x-${id}`;
-export const STREIFE = 'laeden-streife';
+export const STREIFE = 'laeden-streife', FLUCHT = 'wartet, bis die Luft rein ist'; // „wartet“: Dann bricht die Figur binnen Sekunden auf (figuren.js), nicht erst nach Minuten
 const zeitText = z => z.map(([a, b]) => `${a} bis ${b}`).join(' und ');
 // ---------- alle Verkaufsstellen in einer Form ----------
 export const PARZELLEN = LAEDEN.map(L => ({ ...L, key: L.nr, ort: `stadt.laden-${L.nr}`, fig: `laeden-h-${L.nr}`, mid: `laeden-h-${L.nr}`, karte: `laeden-k-${L.nr}`, vorn: L.waren.slice(0, 3) }));
@@ -37,11 +37,10 @@ export function kauf(k, L, id, n = 1) {
   if (k.s.flags['laeden-kenner']) f *= 0.95;
   if (m.freund) f *= 0.8;
   if ((m.fehlt || 0) > 0 && !L.fest) f *= 1.05;
-  const d = Math.round(pr * (1 - f) / 10) * 10, t = [];
-  if (d) wirke({ sats: d }, k);
-  if (d > 0) t.push(`Ausgehandelt: ${d} Sats zurück.`); else if (d < 0) t.push(voll && z.f <= 1 ? `Kreuzfahrttag, die Stadt ist voll: ${-d} Sats Aufschlag.` : `${wer(L)} schlägt ${-d} Sats auf.`);
+  const d = Math.round(pr * (1 - f) / 10) * 10, t = [], konto = k.env?.sats;
+  if (d > 0) { konto?.add?.(d); t.push(`Ausgehandelt: ${d} Sats zurück.`); } else if (d < 0) { konto?.take?.(-d); t.push(voll && z.f <= 1 ? `Kreuzfahrttag, die Stadt ist voll: ${-d} Sats Aufschlag.` : `${wer(L)} schlägt ${-d} Sats auf.`); }
   z.n += 1; z.sum += pr - d;
-  if (z.menge === 1 && z.n >= 3) { const r = runde(z.sum * 0.25); z.menge = 0; wirke({ sats: r }, k); t.push(`Das dritte Stück: ${r} Sats zurück, wie versprochen.`); }
+  if (z.menge === 1 && z.n >= 3) { const r = runde(z.sum * 0.25); z.menge = 0; konto?.add?.(r); t.push(`Das dritte Stück: ${r} Sats zurück, wie versprochen.`); }
   P(k).bezahlt[D(id)] = Math.round((pr - d) / n);
   if (z.zert && W.kunst) { P(k).zert[D(id)] = (P(k).zert[D(id)] || 0) + 1; t.push('Mit Echtheitszertifikat. Der Stempel ist noch feucht.'); }
   m.kauf = (m.kauf || 0) + 1;
@@ -49,7 +48,7 @@ export function kauf(k, L, id, n = 1) {
   sag(k, t.join(' '));
 }
 export const posten = (L, id, x = {}) => ({ id: `laeden-p-${L.key}-${id}`, name: WAREN[id].name, text: WAREN[id].text, bild: WAREN[id].bild, preis: preisIn(L, id), ...x,
-  wirkung: [{ wirkung: { gib: { [D(id)]: 1 }, sammle: { [S]: D(id) }, zaehle: 'laeden-kauf' } }, { wirkung: k => kauf(k, L, id) }] });
+  wirkung: [{ wirkung: k => kauf(k, L, id) }, { wirkung: { gib: { [D(id)]: 1 }, sammle: { [S]: D(id) }, zaehle: 'laeden-kauf' } }] }); // erst der Preis: Die Meldung zeigt nur drei Zeilen
 
 // ---------- Feilschen ----------
 const ARG = {
@@ -145,7 +144,7 @@ const klauWahl = (L, id) => ({ text: `${WAREN[id].name} einstecken`, wenn: [{ ze
   gut: { sagt: `${WAREN[id].name}: in der Tasche. ${wer(L)} zählt gerade Wechselgeld und zählt sich dabei laut vor.`,
     wirkung: { gib: { [X(id)]: 1 }, sammle: { [S]: D(id) }, tat: { was: `${WAREN[id].name} bei ${L.name} eingesteckt`, schwere: 10, zeuge: false }, merkeBei: { [L.mid]: { fehlt: '+1' } }, zaehle: 'laeden-klau', laune: 2 } },
   schlecht: { sagt: `„¡Ladrón! Haltet den Dieb!“ ${wer(L)} hat Augen im Hinterkopf. Die Gasse dreht sich um.`,
-    wirkung: [{ wirkung: { tat: { was: `Bei ${L.name} beim Einstecken erwischt`, schwere: 12, zeuge: true }, zaehle: 'laeden-erwischt', laune: -4,
+    wirkung: [{ wirkung: { sagt: `„¡Ladrón!“ ${wer(L)} hat es gesehen. Lauf.`, tat: { was: `Bei ${L.name} beim Einstecken erwischt`, schwere: 12, zeuge: true }, zaehle: 'laeden-erwischt', laune: -4,
       jagd: { von: [L.fig, 'polizei'], n: 2, ruft: '¡Ladrón!', sek: 8, grund: 'Ladendiebstahl', entkommen: { tagebuch: `${wer(L)} durch die Gassen abgehängt.`, laune: 3 } } } }, { wirkung: k => { M(k, L).dieb = k.l.tag; } }] } });
 const auslageText = (k, L) => { if (!offenJetzt(k, L)) return L.decke && k.l.ereignisse.includes(STREIFE) ? 'Wo eben die Decke lag, liegt ein Kronkorken. Die Streife ist unterwegs.' : zuText(L); const m = k.s.merk[L.mid] || {};
   return `Vor ${L.name} ${L.decke ? 'liegt die Decke' : 'steht die Auslage'}: ${L.vorn.map(id => `${WAREN[id].name} (${preisIn(L, id)})`).join(', ')}.${kette(k, L) ? ' Alles hängt an einer dünnen Kette. Das ist neu.' : (m.fehlt || 0) === 1 ? ` ${wer(L)} zählt die Stücke jetzt jede Stunde durch.` : ''}`; };
@@ -155,24 +154,25 @@ const ab = (z, d) => { const m = minuten(z) + d; return `${String(Math.floor(m /
 function plan(L) {
   const t = [{ von: '05:30', weg: true }], z = ZEITEN[L.zeiten];
   z.forEach(([von, bis], i) => {
-    if (L.flucht) t.push({ von: ab(von, -15), ort: L.flucht, tut: 'tut unbeteiligt', wenn: { ereignis: STREIFE }, als: { hand: 'tasche' } });
-    t.push({ von: ab(von, -15), ort: L.ort, platz: 'personal', tut: 'verkauft' });
-    t.push(i < z.length - 1 && L.siesta ? { von: ab(bis, 5), ort: L.siesta, platz: 'sitz', tut: 'hält Siesta' } : { von: ab(bis, 5), weg: true });
+    if (L.flucht) t.push({ von: ab(von, -15), ort: L.flucht, tut: FLUCHT, wenn: { ereignis: STREIFE }, als: { hand: 'tasche' } });
+    t.push({ von: ab(von, -15), ort: L.ort, platz: 'personal', tut: 'wartet auf Kundschaft' });
+    if (L.siesta && minuten(bis) <= minuten('14:30')) { t.push({ von: ab(bis, 5), ort: L.siesta, platz: 'sitz', tut: 'hält Siesta' }); if (i === z.length - 1) t.push({ von: '17:00', weg: true }); } else t.push({ von: ab(bis, 5), weg: true });
   });
   return t;
 }
+const rueckgabe = L => ({ text: 'Die Uhr haben Sie vorhin verloren.', wenn: k => (k.s.merk[L.mid] || {}).fund > 0 && hat(k.s, D('uhr-fake')) > 0, kostet: { [D('uhr-fake')]: 1 }, sagt: '„Du bringst sie ZURÜCK?“ Er sieht dich an wie ein Wunder. „Mein Freund. Für immer. Ein Fünftel weniger, jedes Mal. Und wenn du Ware in Kartons willst: Im Imperio hinten, sag, ich schicke dich.“',
+    wirkung: [{ wirkung: { flag: { 'laeden-hinten': true }, ruf: { familie: 1 }, laune: 4, zaehle: 'laeden-ehrlich', tagebuch: `${L.wer} hat seine Uhr zurück. Er nennt dich jetzt Bruder.` } }, { wirkung: k => { const m = M(k, L); m.fund = 0; m.freund = 1; } }] });
 const jagdNah = L => ({ wenn: k => L.vorn.some(id => traegt(k.s, X(id))) && (k.s.merk[L.mid] || {}).gesehen !== k.l.tag, r: 4, einmal: 'tag', sagt: '„Das kenne ich! Das hing gestern noch bei mir!“',
   wirkung: [{ wirkung: { tat: { was: `Mit Geklautem an ${L.name} vorbeigelaufen`, schwere: 8, zeuge: true }, jagd: { von: [L.fig, 'polizei'], n: 2, ruft: '¡Mío! ¡Eso es mío!', sek: 8, grund: 'Ladendiebstahl' } } }, { wirkung: k => { M(k, L).gesehen = k.l.tag; M(k, L).dieb = k.l.tag; } }] });
 const figuren = PARZELLEN.map(L => ({ id: L.fig, name: L.wer, zeigName: true, tags: ['haendler', 'stadt'], look: L.look, tag: plan(L),
-  nah: [jagdNah(L), { wenn: k => (k.s.merk[L.mid] || {}).dieb != null && offenJetzt(k, L), r: 4, sagt: 'Du! Hände dahin, wo ich sie sehe.', einmal: 'besuch' }, { wenn: { tut: 'verkauft' }, r: 3, sagt: L.gruss, einmal: 'besuch' }],
+  nah: [jagdNah(L), { wenn: k => (k.s.merk[L.mid] || {}).dieb != null && offenJetzt(k, L), r: 4, sagt: 'Du! Hände dahin, wo ich sie sehe.', einmal: 'besuch' }, { wenn: { tut: 'wartet auf Kundschaft' }, r: 3, sagt: L.gruss, einmal: 'besuch' }],
   rede: gespraech(L, [
     ...(L.siesta ? [{ wenn: { tut: 'hält Siesta' }, sagt: ['Siesta. Um fünf wieder. Auch für dich.', 'Jetzt ist zu. Der Laden, die Augen, alles.'] }] : []),
-    ...(L.flucht ? [{ wenn: { tut: 'tut unbeteiligt' }, sagt: k => `„Ich? Ich sitze hier nur. Die Tasche gehört meinem Cousin.“ ${k.l.ereignisse.includes(STREIFE) ? 'Solange die Streife da ist, gibt es hier nichts zu kaufen.' : ''}`, wahl: [
-      { text: 'Die Uhr haben Sie vorhin verloren.', wenn: k => (k.s.merk[L.mid] || {}).fund > 0 && hat(k.s, D('uhr-fake')) > 0, kostet: { [D('uhr-fake')]: 1 }, sagt: '„Du bringst sie ZURÜCK?“ Er sieht dich an wie ein Wunder. „Mein Freund. Für immer. Ein Fünftel weniger, jedes Mal. Und wenn du Ware in Kartons willst: Im Imperio hinten, sag, ich schicke dich.“',
-        wirkung: [{ wirkung: { flag: { 'laeden-hinten': true }, ruf: { familie: 1 }, laune: 4, zaehle: 'laeden-ehrlich', tagebuch: `${L.wer} hat seine Uhr zurück. Er nennt dich jetzt Bruder.` } }, { wirkung: k => { const m = M(k, L); m.fund = 0; m.freund = 1; } }] },
+    ...(L.flucht ? [{ wenn: { tut: FLUCHT }, sagt: k => `„Ich? Ich sitze hier nur. Die Tasche gehört meinem Cousin.“ ${k.l.ereignisse.includes(STREIFE) ? 'Solange die Streife da ist, gibt es hier nichts zu kaufen.' : ''}`, wahl: [
+      rueckgabe(L),
       { text: 'Schon gut' }] }] : []),
     { wenn: k => !offenJetzt(k, L), sagt: zuText(L) }],
-  L.decke ? [{ text: 'Gibt es das auch im Karton?', wenn: k => (M(k, L).kauf || 0) >= 3 && !k.s.flags['laeden-hinten'], sagt: '„Im Karton? Psst.“ Er sieht nach links, dann nach rechts. „Souvenir Imperio. Hinten. Sag, ich schicke dich.“', wirkung: { flag: { 'laeden-hinten': true }, kennt: 'stadt-laden' } }] : []) }));
+  L.decke ? [rueckgabe(L), { text: 'Gibt es das auch im Karton?', wenn: k => (M(k, L).kauf || 0) >= 3 && !k.s.flags['laeden-hinten'], sagt: '„Im Karton? Psst.“ Er sieht nach links, dann nach rechts. „Souvenir Imperio. Hinten. Sag, ich schicke dich.“', wirkung: { flag: { 'laeden-hinten': true }, kennt: 'stadt-laden' } }] : []) }));
 // Leben an den Märkten: stehen abends am Hippiemarkt, morgens unter den Säulen
 figuren.push({ id: 'laeden-marktleute', n: 6, versatz: 8, name: 'Leute vom Markt', tags: ['haendler', 'stadt'], look: { hand: 'tuete' },
   tag: [{ von: '05:30', weg: true }, { von: '07:15', ort: 'stadt.mercat-vell', tut: 'baut auf' }, { von: '14:10', weg: true }, { von: '18:40', ort: 'stadt.hippiemarkt', tut: 'baut auf', als: { hand: 'koffer' } }, { von: '19:00', ort: 'stadt.hippiemarkt', tut: 'steht am Stand' }, { von: '00:35', weg: true }],
