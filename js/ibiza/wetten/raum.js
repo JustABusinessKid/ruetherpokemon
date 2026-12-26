@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „wetten“: das Hinterzimmer (Zusatzkarte „hinterzimmer“, gebaut von tools/wetten/raeume.py). Gilt nur, wenn es die Karte gibt (stand.js RAUM).
-// Hinein: durch die Tür ohne Klinke in der Mauernische hinter dem Xtra Time oder durch die Tür „Privat“ in der Bar, beides erst, wenn man von Tomeu gehört hat.
+// Hinein: durch die Tür ohne Klinke in der Mauernische hinter dem Xtra Time oder durch die Tür „Privat“ in der Bar (am Podest mit dem Wandtresen, nicht beim Billard), beides erst, wenn man von Tomeu gehört hat.
 // Hinaus: der Hinterausgang (einzige Tür des Raums) führt in die Mauernische.
 import { hhmm } from '../kern.js';
 import { P, tagName, gesperrt } from './stand.js';
@@ -16,7 +16,7 @@ export default {
   orte: { hinterzimmer: { licht: 0.15, klang: [{ rauschen: { laut: 0.22, tief: 900, welle: 0.1 } }] } },
   punkte: [
     tuer('wetten-hintertuer', { karte: 'out', at: NISCHE }, 'Tür ohne Klinke', 'Eine graue Tür in der Mauernische hinter dem Xtra Time. Keine Klinke, kein Schild, ein Guckloch.'),
-    tuer('wetten-privat', { karte: 'xtra-time', at: [2, 12] }, 'Tür „Privat“', 'Neben dem Billard eine Tür mit dem Schild „Privat“. Darunter, mit Kugelschreiber: „Wirklich.“'),
+    tuer('wetten-privat', { karte: 'xtra-time', at: [2, 12] }, 'Tür „Privat“', 'Am Ende des Podests, hinter dem Wandtresen, eine Tür mit dem Schild „Privat“. Darunter, mit Kugelschreiber: „Wirklich.“'),
     { id: 'wetten-kasse', ort: 'hinterzimmer', platz: 'kasse', name: 'Kasse', zeichen: 'safe', rede: [{ sagt: k => { const p = P(k); return `Ein Tresor, darauf eine Geldkassette und ein Stempelkissen. ${p.kasse ? `Für dich liegen ${p.kasse} Sats bereit.` : 'Für dich liegt nichts bereit.'}${p.schuld ? ` Im kleinen Heft stehen ${p.schuld} Sats, fällig ${tagName(p.frist)} früh.` : ''}${gesperrt(k) ? ' Hausverbot hin oder her: Ausgezahlt wird immer.' : ''}`; }, wahl: [auszahlen, tilgen,
       { text: 'Ins zweite Heft im Tresor schauen', wenn: k => !P(k).chef, chance: { kunst: 'technik', basis: 0.35 }, gut: { sagt: 'Tomeu sieht zum Fernseher. Im Tresor liegt ein zweites Heft, dünner als das erste: Datum, Spiel, eine Seite, ein Betrag für den, der pfeift oder zählt. Tomeu schiebt selbst.', wirkung: [{ wirkung: k => { P(k).chef = 1; } }, { wirkung: STEMPEL.durchschaut }] },
         schlecht: { sagt: 'Tomeu räuspert sich, ohne aufzusehen. Die Tresortür geht von selbst zu. So etwas gibt es.', wirkung: { laune: -1 } } },

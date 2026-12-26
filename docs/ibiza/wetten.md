@@ -48,7 +48,7 @@ Scheine je Wette, acht offene.
 18 × 12 Felder, drei Orte: `hinterzimmer`, `hinterzimmer.tafel` (Tomeus Tisch: `personal` mit `buchmacher`, `geraet` mit `flipchart` = die Tafel, `safe`, `kasse`),
 `hinterzimmer.stammtisch` (Sessel vor dem Fernseher, zwei Tische, Bank, `bildschirm`, `tuer`). Der einzige Ausgang ist der Hinterausgang: Er führt in die Mauernische
 hinter dem Xtra Time (`welt.tuer`, Feld 76/80 der Außenkarte), auf demselben Weg gehen Tomeu, Pep und der Stammtisch zu Fuß hinein und hinaus. Die Gruppe kommt
-hinein über `wetten-hintertuer` (Nische) oder `wetten-privat` (im Xtra Time neben dem Billard, Feld 2/12), beide erst mit `kennt` (Barry sagt es, „Man hört“ nennt das
+hinein über `wetten-hintertuer` (Nische) oder `wetten-privat` (im Xtra Time am Podest mit dem Wandtresen, Feld 2/12), beide erst mit `kennt` (Barry sagt es, „Man hört“ nennt das
 Gerücht ab zehn Uhr). Drinnen: `wetten-tafel`, `wetten-kasse` (auszahlen, tilgen, das zweite Heft), `wetten-fernseher` (Stand aller Wetten des Tages).
 
 ## Schieben und wissen
@@ -57,7 +57,7 @@ Gerücht ab zehn Uhr). Drinnen: `wetten-tafel`, `wetten-kasse` (auszahlen, tilge
 |---|---|---|
 | drei Dosenbier vor dem Spiel | im Gespräch mit Herbert, Silke, Nigel, Uschi, den Cup-Mannschaften, den Volleyballern, den Wasserballern | wer sie bekommt, verliert (`dreheSport`, Notausgang `eingriff` in gaeste/sport.js) |
 | Ball anstechen | `wetten-wb-netz` am ovalen Pool, 13 bis 16 Uhr, mit dem Wettschein in der Tasche | Bojen gewinnen |
-| Wecker verstellen | `wetten-wecker`, Flügel 4000, Tür 4104, ab 20 Uhr für morgen oder vor 05:58 | kein englisches Handtuch (derselbe Weg wie `bettruhe` in bild/fassaden.js: `einmal['ab:…']`) |
+| Wecker verstellen | `wetten-wecker` an der Tür, hinter der die Engländer laut Paket `einbruch` wohnen (`zimmerVon('gaeste-englaender')`, Flügel 3000, Tür 3112; der Text richtet sich nach `daheim`), ab 20 Uhr für morgen oder vor 05:58 | kein englisches Handtuch (derselbe Weg wie `bettruhe` in bild/fassaden.js: `einmal['ab:…']`) |
 | selbst Handtücher legen, fremde wegräumen | Paket `liegen` | `tuecher`, `reihe` |
 | Sektgerücht | `wetten-aushang` vor dem La Sal, bis 06:40 | Stammtisch und Wasserballer stellen sich an (Ereignis `wetten-sekt`) |
 | falsches Band | `wetten-pult` am Theater, 18 bis 20 Uhr | genau diese Nummer patzt |
@@ -111,7 +111,7 @@ __welt.benutze('wetten-schein')
 
 ## Erfunden
 
-Das Hinterzimmer samt Tür in der Mauernische und Tür „Privat“ im Xtra Time. Tomeu, Pep, Colin, Frau Dorn, Kurt, Orcas und Bojen, das Wettschlafen, der Wasserball im ovalen Pool, Zimmer 4104 als Zimmer der Engländer, der Aushang am La Sal, das
+Das Hinterzimmer samt Tür in der Mauernische und Tür „Privat“ im Xtra Time. Tomeu, Pep, Colin, Frau Dorn, Kurt, Orcas und Bojen, das Wettschlafen, der Wasserball im ovalen Pool, die sechs Wecker im Zimmer der Engländer, der Aushang am La Sal, das
 Technikpult, alle Quoten, Limits, Fristen und Zinsen, alle Texte.
 
 ## Offen und ungeprüft

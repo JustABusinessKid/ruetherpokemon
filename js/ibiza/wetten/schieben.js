@@ -3,6 +3,7 @@
 import { REG, hhmm, wirke, hat } from '../kern.js';
 import { TEAM, partien } from '../gaeste/sport.js';
 import { tuecher } from '../gaeste/englaender.js';
+import { zimmerVon, bewohner, daheim } from '../einbruch/bewohner.js';
 import { P, STAMM, SCHEIN, dabei, mess, merke, schub } from './stand.js';
 import { WETTE, WB, WB_TOR, WB_TEAM, WB_FIG, WS, SCHLAEFER, wasserball, schlaf, patzer, nummern, PATZT, dreheSport, gleiche, regenKommt, programm, annahme, fix } from './welt.js';
 import { schiebe, stempel } from './buero.js';
@@ -56,7 +57,9 @@ const wsTafel = { id: 'wetten-ws-tafel', karte: 'out', at: [126, 76], name: 'Taf
 // ---------- Wecker der Engländer, Sektgerücht, das falsche Band, die Dose vor zwölf ----------
 const stelleWecker = (k, tag) => { if (tag === k.l.tag) for (const key of tuecher(0, 24)) k.s.einmal[key] = tag; else P(k).wecker = tag; };
 export const weckerHeute = k => { if (P(k).wecker === k.l.tag) { stelleWecker(k, k.l.tag); P(k).wecker = 0; } };
-const wecker = { id: 'wetten-wecker', ort: 'wing-4000.flur', platz: 'zimmertuer', i: 3, name: 'Zimmer der Engländer', zeichen: 'tuer', rede: [{ sagt: k => (k.l.min >= 360 && k.l.min < 1200 ? 'Zimmer 4104. Keiner da. Auf dem Nachttisch stehen sechs Wecker in einer Reihe, alle auf Viertel vor sechs.' : 'Zimmer 4104, die Tür ist angelehnt. Drinnen schnarcht es in vier Tonlagen. Sechs Wecker in einer Reihe, alle auf Viertel vor sechs: So kommt man zur ersten Reihe.'), wahl: [
+// Wo die Engländer wohnen und ob sie gerade da sind, sagt das Paket einbruch (BELEGUNG, daheim): dieselbe Tür und derselbe Tagesablauf wie beim Türschloss dort
+export const ENG_NR = zimmerVon('gaeste-englaender'), ENG_FLUR = `wing-${Math.floor(ENG_NR / 1000)}000.flur`;
+const wecker = { id: 'wetten-wecker', ort: ENG_FLUR, platz: 'zimmertuer', was: ENG_NR, name: 'Zimmer der Engländer', zeichen: 'tuer', rede: [{ sagt: k => (daheim(bewohner(ENG_NR), k) ? `Zimmer ${ENG_NR}, die Tür ist angelehnt. Drinnen schnarcht es in vier Tonlagen. Sechs Wecker in einer Reihe, alle auf Viertel vor sechs: So kommt man zur ersten Reihe.` : `Zimmer ${ENG_NR}, die Tür ist nur angelehnt. Keiner da. Auf dem Nachttisch stehen sechs Wecker in einer Reihe, alle auf Viertel vor sechs.`), wahl: [
   { text: k => (dabei(k, 'micha') ? 'Micha stellt alle sechs auf elf' : 'Alle sechs Wecker auf elf stellen'), wenn: k => (k.l.min >= 1200 || k.l.min < 358) && !schub(k, 'reihe', k.l.min >= 1200 ? k.l.tag + 1 : k.l.tag), zeige: 'immer', sperre: 'Das geht nur, bevor sie losziehen: abends ab acht für morgen, oder in aller Frühe.',
     wirkung: k => { const ziel = k.l.min >= 1200 ? k.l.tag + 1 : k.l.tag; P(k).schub.tuecher = { tag: ziel, was: 'wecker', o: 'unter', n: 0, pid: '', auf: 0 }; schiebe(k, 'reihe', { was: 'wecker' }, { was: 'Wecker der Engländer verstellt', technik: true, wen: 'gaeste-englaender' }, ziel); stelleWecker(k, ziel); },
     sagt: k => (dabei(k, 'micha') ? 'Micha macht es mit einer Hand, im Dunkeln, und stellt nebenbei die Sommerzeit richtig. Morgen um sechs liegt am Pool kein englisches Handtuch.' : 'Sechsmal klick. Morgen um sechs liegt am Pool kein englisches Handtuch. Um elf wird es dafür laut.') },

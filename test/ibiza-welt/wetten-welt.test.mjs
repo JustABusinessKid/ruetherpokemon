@@ -6,7 +6,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
 import { partien, simVon, tabelle } from '../../js/ibiza/gaeste/sport.js';
 import { WETTEN, WETTE, programm, quote, annahme, liegen, wasserball, schlaf, patzer, nummern, fix, WB_TOR } from '../../js/ibiza/wetten/welt.js';
-import { spiel } from './wetten-hilfe.mjs';
+import { spiel, ENG } from './wetten-hilfe.mjs';
 
 // Ein Schein, wie Tomeu ihn stempelt, ohne den Weg über die Tafel (die zeigt nur sieben Wetten am Tag)
 const schein = (S, w, o, sats = 100, q = 2) => { S.p.scheine.push({ w, o, tag: S.tag, sats, q, wer: '' }); };
@@ -124,7 +124,7 @@ test('Wasserball schieben: Ball anstechen hilft den Bojen, Bier für den Torwart
 
 test('Wecker der Engländer verstellen: Am Morgen liegt kein englisches Handtuch; mit zwei eigenen gehört die erste Reihe den Rüthers', () => {
   const N = spiel({ zeit: '07:25', tag: 'mi', x: 45, y: 112 }); N.auf('07:30'); N.auf('08:00'); const normal = N.p.mess.tuecher.v; assert.equal(N.p.mess.reihe.t, 'eng');
-  const S = spiel({ zeit: '21:00', tag: 'di', karte: 'wing-4000', x: 7, y: 14 });
+  const S = spiel({ zeit: '21:00', tag: 'di', ...ENG });
   assert.match(S.punkt('wetten-wecker').text, /Sechs Wecker/); S.waehle(/Wecker auf elf/); S.zu();
   assert.equal(S.p.schub.reihe.tag, S.tag + 1); assert.match(S.s.akte.at(-1).was, /Wecker der Engländer/);
   S.morgen('05:40'); S.geh(45, 112, 'out'); const tag = S.tag;
