@@ -1,5 +1,5 @@
 // Ibiza-Welt, Paket „hafen“: die Fischer am Fischerkai. Sie laufen um halb sieben ein, sortieren, verkaufen bis zehn den Fang des Tages, flicken Netze und erzählen.
-// Wer ihnen zweimal geholfen hat, darf im Boot schlafen und im Morgengrauen mit hinaus. Der Fang ist das Ding hafen-fang (Merkmal „fang“): Die Lokale der Stadt nehmen ihn
+// Wer ihnen zweimal geholfen hat, darf im Boot schlafen und im Morgengrauen mit hinaus. Der Fang ist das Ding hafen-fang (Merkmal „fang“): Patró Pep in der Sa Barca Vella brät ihn
 // (Absprache: Kennung hafen-fang; was heute im Netz war, sagt fangHeute(k)). Am nächsten Morgen ist er Fisch von gestern. Alles erfunden, auch die Lage der Boote.
 import { wirke, hat, gib, nimm } from '../kern.js';
 import { H, B, FANG, VOLL, klebe, wt, jeTag, preisOption } from './hilfe.js';
@@ -19,7 +19,7 @@ const GARN = [
 ];
 const kaufe = k => wirke([{ wirkung: { gib: { [FANG]: 1 }, flag: { [H('fang-tag')]: k.l.tag }, merke: { kunde: '+1' }, ruf: { hafen: 1 }, sammle: klebe('fang'), zaehle: H('fang') } }], k);
 const verkauf = {
-  wenn: { tut: 'verkauft den Fang' }, sagt: k => `Heute: ${fangHeute(k)}. Vor einer Stunde noch im Wasser. ${hat(k.s, FANG) ? 'Ihr habt schon welchen. Der wird nicht besser vom Tragen.' : 'Die Lokale nehmen ihn euch aus der Hand, wenn ihr vor Mittag da seid.'}`, wahl: [
+  wenn: { tut: 'verkauft den Fang' }, sagt: k => `Heute: ${fangHeute(k)}. Vor einer Stunde noch im Wasser. ${hat(k.s, FANG) ? 'Ihr habt schon welchen. Der wird nicht besser vom Tragen.' : 'Pep in der Sa Barca Vella brät ihn euch, mittags ab halb eins oder abends. Fürs Feuer nimmt er dreihundert.'}`, wahl: [
     ...Object.entries(FAENGE).filter(([, f]) => f).flatMap(([tag, [name, preis]]) => preisOption({ text: `${name} kaufen`, wenn: [{ tag }], pleite: 'Fisch gibt es gegen Geld. Geld gibt es am Automaten.', sagt: 'In Zeitung gewickelt. Die Zeitung ist von heute, der Fisch auch.', wirkung: kaufe }, preis, Math.round(preis * 1.5))),
     { text: 'Hildegard feilscht', wenn: [{ team: 'hildegard' }, { einmal: H('gefeilscht') }], chance: { basis: 0.55, kunst: 'handeln' },
       gut: { sagt: 'Hildegard drückt auf den Fisch, riecht daran und nennt einen Preis von 1974. Mateu lacht, dann nicht mehr. Sie bekommt ihn für die Hälfte und zwei Sardinen für die Katzen dazu.', wirkung: k => { wirke({ einmal: H('gefeilscht'), sats: -Math.round((FAENGE[wt(k)]?.[1] || 400) / 2), gib: { [ALT]: 1 } }, k); kaufe(k); } },
@@ -71,8 +71,8 @@ const katzen = { id: H('kaikatze'), name: 'Kaikatze', n: 3, bild: B('g-katze'), 
 export default {
   figuren: [mateu, biel, katzen],
   dinge: {
-    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch', FANG /* Merkmal hafen-fang: daran erkennt das Paket lokale den Fisch (Pep kocht ihn) */], bild: B('d-fang') },
-    [ALT]: { name: 'Fisch von gestern', text: 'Kein Lokal nimmt ihn mehr. Katzen und Möwen sehen das anders.', stapel: 3, tags: ['fang'], bild: B('d-fisch-alt'), benutzen: { wirkung: { laune: -2 }, sagt: 'Nein. Wirklich nicht.', bleibt: true } },
+    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Patró Pep in der Sa Barca Vella brät ihn euch, für 300 Sats. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch', FANG /* Merkmal hafen-fang: daran erkennt das Paket lokale den Fisch (Pep kocht ihn) */], bild: B('d-fang') },
+    [ALT]: { name: 'Fisch von gestern', text: 'Auch Pep nimmt ihn nicht mehr. Katzen und Möwen sehen das anders.', stapel: 3, tags: ['fang'], bild: B('d-fisch-alt'), benutzen: { wirkung: { laune: -2 }, sagt: 'Nein. Wirklich nicht.', bleibt: true } },
   },
   ereignisse: [{ id: H('fischmarkt'), name: 'Fischverkauf am Fischerkai', text: 'Die Boote sind da.', still: true, chance: 1 /* nicht im Tagesprogramm des Hotels, siehe „Man hört“ */, ort: KAI, tage: ['mo', 'di', 'mi', 'do', 'fr', 'sa'], um: '07:00', dauer: 180 }],
   aktivitaeten: {

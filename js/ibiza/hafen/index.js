@@ -75,7 +75,7 @@ function gehoert(k) {
   if (!inStadt(k)) return out;
   if (verbannt(k)) dazu('verbot', STEG, 'bis übermorgen', 'Hausverbot auf der Gran Dividendo. Kuhnert an der Gangway vergisst es für 500 Sats.', true);
   if (k.s.flags[H('an-bord')]) dazu('ausfahrt', 'stadt.fischerkai', '05:30', 'Um halb sechs wirft Mateu die Leinen los. Ihr liegt schon im Boot.', l.min < 360);
-  if (fangHeute(k) && l.min < 600) dazu('fang', 'stadt.fischerkai', '07:00 bis 10:00', `Am Fischerkai gibt es den Fang des Tages: ${fangHeute(k)}. Die Lokale nehmen ihn.`, l.min >= 420);
+  if (fangHeute(k) && l.min < 600) dazu('fang', 'stadt.fischerkai', '07:00 bis 10:00', `Am Fischerkai gibt es den Fang des Tages: ${fangHeute(k)}. Pep in der Sa Barca Vella brät ihn euch.`, l.min >= 420);
   if (l.min >= 600 && l.min < 780) dazu('netze', 'stadt.fischerkai', '10:00 bis 13:00', 'Die Fischer flicken Netze. Wer zweimal hilft, darf mit hinausfahren.', true);
   const f = FAHRPLAN.map(minuten).find(m => m > l.min);
   if (f != null) dazu('faehre', 'stadt.faehrterminal', hhmm(f), `Die nächste Fähre legt um ${hhmm(f)} an. Mitfahren: ausgebucht. Warum, sagt der Schalter. Heißt es.`);

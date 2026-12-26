@@ -48,7 +48,10 @@ test('Netze flicken (vormittags, einmal am Tag), Seemannsgarn, dann im Boot schl
 });
 
 test('Der Fang vom Fischerkai ist der Fisch, den Pep im Sa Barca Vella kocht (Merkmal hafen-fang des Pakets lokale); Fisch von gestern nimmt er nicht', () => {
-  const T = hafen({ zeit: '07:30', tag: 'do', team: ['christian'] }); sprich(T, MATEU); waehle(T, /Dorade kaufen/); zu(T); assert.equal(hat(T.S(), FANG), 1);
+  const T = hafen({ zeit: '07:30', tag: 'do', team: ['christian'] });
+  // Was der Fischer, das Ding und „Man hört“ versprechen, ist das, was geht: Nur Pep brät den Fang (300 Sats fürs Feuer), kein Lokal zahlt dafür
+  for (const t of [sprich(T, MATEU).text, REG.dinge.get(FANG).text, REG.pakete.get('hafen').gehoert(T.k()).find(z => /Fang des Tages/.test(z.text)).text]) { assert.match(t, /Pep in der Sa Barca Vella brät ihn/, t); assert.doesNotMatch(t, /Die Lokale|zahlen dafür/, t); }
+  waehle(T, /Dorade kaufen/); zu(T); assert.equal(hat(T.S(), FANG), 1);
   stelleZeit(T, '13:00'); sprich(T, 'lokale-wirt-14'); assert.ok(kann(T, /Ich habe Fisch dabei/), `Pep nimmt den Fang: ${texte(T)}`); assert.match(waehle(T, /Ich habe Fisch dabei/).text, /Fang des Tages\. Von heute\. Gut\./); laufe(T, 5); zu(T);
   assert.equal(hat(T.S(), FANG), 0, 'der Fisch liegt auf dem Teller');
   const G = hafen({ zeit: '13:00', tag: 'fr', team: ['christian'] }); G.welt.stelle({ gib: { [ALT]: 1 } }); sprich(G, 'lokale-wirt-14'); assert.ok(!kann(G, /Ich habe Fisch dabei/), 'Fisch von gestern nimmt kein Lokal');
