@@ -5,4 +5,4 @@ import { clean } from './hilfe.js';
 import * as wege from './wege.js';
 import oben from './oben.js';
 
-export default { id: 'dach', clean, ...oben, punkte: [...wege.punkte, ...oben.punkte], zustaende: { ...wege.zustaende, ...oben.zustaende } };
+export default { id: 'dach', clean, ...oben, daten: wege.daten, punkte: [...wege.punkte, ...oben.punkte], zustaende: { ...wege.zustaende, ...oben.zustaende } };

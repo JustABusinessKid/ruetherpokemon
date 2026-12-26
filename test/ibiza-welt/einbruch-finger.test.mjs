@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/kern.js';
 import { REG, installiere } from '../../js/ibiza/index.js';
-import { aussicht, greife, TAGS } from '../../js/ibiza/einbruch/finger.js';
+import { aussicht, greife, zieh as inDerTasche, TAGS } from '../../js/ibiza/einbruch/finger.js';
 import { ERSTES } from '../../js/ibiza/einbruch/bewohner.js';
 import { spiel, E } from './einbruch-hilfe.mjs';
 
@@ -117,4 +117,12 @@ test('In der Stadt: Die Figuren der Pakete stadtleute, lokale und hafen tragen e
   for (const id of ['stadtleute-familie-wagen', 'stadtleute-baeckerjunge', 'stadtleute-zuschauer-brille', 'stadtleute-kinder']) assert.match(hinterruecks(S, id).zt, /Einem Kind greift man nicht/, `${id} ist tabu`);
   assert.ok(hinterruecks(S, 'lokale-wirt-01').sats > 0, 'der Kellner in der Stadt trägt Trinkgeld wie der im Hotel');
   assert.match(hinterruecks(S, 'hafen-polizei').zt, /Funkgerät|Trillerpfeife/, 'die Hafenpolizei trägt, was die Security trägt');
+});
+
+test('Buchmacher: Tomeu und Pep (Merkmal „wetten“) tragen Wechselgeld wie Barry (Merkmal „buchmacher“), und die Wahl steht bei allen dreien im Gespräch', () => {
+  const S = spiel({ team: ['micha'], zeit: '12:00' }); S.p.karte = { nr: ERSTES, bis: 1e9, fig: null }; // eine Karte ist schon geliehen: Barrys eigene (4113) fällt als Beute aus
+  for (const id of ['wetten-tomeu', 'wetten-pep', 'gaeste-barry']) {
+    const def = REG.figuren.get(id); assert.ok(def, `${id} gibt es`); assert.ok(def.tags.some(t => TAGS.includes(t)), `${id}: die Wahl „In die Tasche greifen“ hängt an einem seiner Merkmale (${def.tags})`);
+    const L = inDerTasche(def, S.k()); assert.match(L.text || '', /Wechselgeld/, `${id}: ${JSON.stringify(L)}`); assert.ok(L.sats >= 60 && L.sats < 200);
+  }
 });

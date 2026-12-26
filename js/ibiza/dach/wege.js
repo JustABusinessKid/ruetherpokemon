@@ -134,4 +134,5 @@ const seil = PLAN.fest.seilturm && PLAN.seil ? [{ id: D('seilrutsche'), karte: '
   { text: 'Wem gehört das?', sagt: 'Dem Animationsteam. Donnerstags fliegt damit der Pirat in die Show. Die übrige Woche hängt der Gurt hier und wartet.' }, { text: 'Lieber nicht' }] }] }] : [];
 
 export const punkte = [...auf, ...stege, ...uebergaenge, ...balkone, ...haus, ...treppen, ...hauben, ...lichter, ...schacht, ...pool, ...seil];
+export const daten = { sammle: { [UEBER]: [D('u-flucht')] } }; // für die Prüfung des Rahmens: was entkommen() vergibt, steht hier noch einmal als Daten
 export const zustaende = { [D('ueberblick')]: { name: 'Überblick', art: 'gut', blick: 0.8, erklaert: 'Von oben gesehen, wo wer steht. Wer das weiß, läuft den Wachen seltener in die Arme.', sprueche: { alle: ['Von oben sieht alles machbar aus.'], christian: ['Ich habe jetzt einen Lageplan im Kopf. Maßstab eins zu ungefähr.'] } } };

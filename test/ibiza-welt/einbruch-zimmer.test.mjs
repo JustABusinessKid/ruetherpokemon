@@ -195,9 +195,30 @@ test('Wo das Bett quer vor der Balkontür steht (3104), führt an beiden Enden e
   assert.ok(S.T.v.u.y >= 24, 'wieder am Geländer'); assert.equal(S.p.drin?.nr, 3104); assert.match(S.punkt(E('balkon-3104')).text, /Der Balkon von 3104/);
 });
 
-test('Eine gefundene Zimmerkarte (Paket tauchen: vom Meeresgrund) ist gesperrt: Der Putzwagen klont sie nicht, eine frische leihen geht trotzdem', () => {
-  const S = spiel(); S.T.welt.stelle({ gib: { [E('fremdkarte')]: 1 } }); S.punkt(E('wagen-3000'));
-  assert.ok(S.opt(/Karte klonen/).aus, 'keine Erfolgsmeldung ohne Karte, die noch gilt'); assert.match(S.opt(/Karte klonen/).grund, /gesperrt/); assert.ok(!S.s.tasche[E('klon')]);
-  S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski'); S.waehle(/Zimmerkarte neben ihm leihen/); assert.equal(S.p.karte?.nr, 3104); assert.equal(S.s.tasche[E('fremdkarte')], 1);
-  S.geh(4, 14, 'wing-3000'); S.punkt(E('wagen-3000')); assert.match(S.waehle(/Karte klonen/).text, /zwei Karten für Zimmer 3104/);
+// Korrektur 26.12.2026: Vorher galt eine gefundene Karte als gesperrt (der Putzwagen klonte sie nicht). Sachlich überholt: Sie gehört jetzt zu einem bestimmten Zimmer
+// und gilt wie eine geliehene. Geblieben ist: Ungesehen in der Tasche hindert sie niemanden daran, eine frische zu leihen
+test('Eine gefundene Zimmerkarte (Paket tauchen: vom Meeresgrund, ohne Zimmer) gehört zu einem bestimmten Zimmer, sobald man sie ansieht oder benutzt, und gilt dann wie eine geliehene', () => {
+  const fund = (o = {}) => { const S = spiel(o); S.T.welt.stelle({ gib: { [E('fremdkarte')]: 1 } }); assert.equal(S.p?.karte ?? null, null, 'gefunden: noch ohne Zimmer'); return S; };
+  // ansehen (in der Tasche benutzen) legt das Zimmer fest, und es bleibt dabei
+  const S = fund(); S.T.welt.benutze(E('fremdkarte')); const nr = S.p.karte?.nr;
+  assert.ok(BELEGUNG[nr], `ein bewohntes Gästezimmer: ${nr}`); assert.match(S.gesagt, new RegExp(`Zimmer ${nr}\\. In 45 Minuten wird sie vermisst`)); assert.equal(S.p.karte.fig, BELEGUNG[nr]); assert.ok(S.p.weiss.includes(nr));
+  S.vor(3); S.T.welt.benutze(E('fremdkarte')); assert.equal(S.p.karte.nr, nr, 'dieselbe Karte, dasselbe Zimmer');
+  // am Putzwagen klonen: zwei Karten für genau dieses Zimmer, und die Tür nimmt die Kopie
+  S.punkt(E('wagen-3000')); assert.match(S.waehle(/Karte klonen/).text, new RegExp(`zwei Karten für Zimmer ${nr}\\.`)); assert.equal(S.s.tasche[E('klon')], 1); assert.ok(S.p.klon[nr] >= S.T.welt.lage.tag);
+  assert.ok(S.tuer(nr), 'an der Tür des Zimmers gibt es etwas zu versuchen'); assert.ok(!S.opt(/geklonten Karte/).aus, 'die Kopie öffnet');
+  // nach einer Dreiviertelstunde wird sie vermisst wie jede geliehene
+  S.vor(47); assert.equal(S.p.karte, null); assert.ok(!S.s.tasche[E('fremdkarte')]); assert.equal(S.p.klon[nr], undefined); assert.match(S.gesagt, new RegExp(`Karte von ${nr} wird vermisst`));
+  // gleich benutzt, ohne sie vorher anzusehen: Der Putzwagen liest die Nummer, kein leerer Satz, keine Kopie ohne Zimmer
+  const D = fund(); D.punkt(E('wagen-3000')); assert.ok(!D.opt(/Karte klonen/).aus); const t = D.waehle(/Karte klonen/).text; assert.match(t, /zwei Karten für Zimmer \d{4}\./);
+  assert.equal(D.s.tasche[E('klon')], 1); assert.ok(D.p.klon[D.p.karte.nr] >= D.T.welt.lage.tag, 'die Kopie gehört zu einem Zimmer');
+  // am Tresen: klonen zu zweit, abgeben mit und ohne festgelegtes Zimmer
+  const R = fund({ team: ['micha', 'hildegard'] }); R.zu_('gaeste-rezeption'); R.sprich('gaeste-rezeption'); R.waehle(/Kartenleser des Tresens klonen/); assert.equal(R.s.tasche[E('klon')], 1); assert.ok(R.p.klon[R.p.karte.nr]);
+  const sats = R.T.e.sats; R.sprich('gaeste-rezeption'); R.waehle(/Zimmerkarte abgeben/); assert.equal(R.p.karte, null); assert.ok(!R.s.tasche[E('fremdkarte')]); assert.equal(R.T.e.sats, sats + 40);
+  const A = fund(); A.zu_('gaeste-rezeption'); A.sprich('gaeste-rezeption'); A.waehle(/Zimmerkarte abgeben/); assert.equal(A.p.karte, null); assert.ok(!A.s.tasche[E('fremdkarte')], 'ungesehen abgegeben');
+  // beim Bewohner zurücklegen, wie eine geliehene
+  const Z = fund({ zeit: '11:00' }); Z.p.karte = { nr: ERSTES, bis: Z.T.welt.lage.tag * 1440 + Z.min + 45, fig: BELEGUNG[ERSTES] };
+  Z.zu_('einbruch-dombrowski'); Z.sprich('einbruch-dombrowski'); Z.waehle(/unauffällig zurücklegen/); assert.equal(Z.p.karte, null); assert.ok(!Z.s.tasche[E('fremdkarte')]);
+  // ungesehen in der Tasche: Eine frische leihen geht trotzdem, und geklont wird dann die
+  const L = fund(); L.zu_('einbruch-dombrowski'); L.sprich('einbruch-dombrowski'); L.waehle(/Zimmerkarte neben ihm leihen/); assert.equal(L.p.karte?.nr, 3104); assert.equal(L.s.tasche[E('fremdkarte')], 1);
+  L.geh(4, 14, 'wing-3000'); L.punkt(E('wagen-3000')); assert.match(L.waehle(/Karte klonen/).text, /zwei Karten für Zimmer 3104/);
 });

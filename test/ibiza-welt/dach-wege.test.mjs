@@ -28,6 +28,14 @@ test('Karte: 224 × 224 Felder unter freiem Himmel, jedes Dach begehbar, jede St
   for (const p of [...K.REG.punkte.values()].filter(x => x.paket === 'dach')) for (const a of Array.isArray(p.at[0]) ? p.at : [p.at]) assert.ok(F.gitter(KARTEN[p.karte]).frei(...a), `Punkt ${p.id} bei ${a} (${p.karte})`);
   assert.ok(Object.keys(PLAN.stege).length >= 6 && Object.keys(PLAN.auf).length >= 16);
 });
+test('Leitern und Feuertreppen stehen nicht an Türen: Ein Tipp auf die Fassade neben einer Tür der Hotelkarte trifft keinen der 22 Fußpunkte, keiner steht am Wasser', () => {
+  const M = KARTEN.out, rows = M.layouts[0].map, tueren = []; rows.forEach((r, y) => [...r].forEach((c, x) => { if (M.legend[c]) tueren.push([x, y, M.legend[c].name]); }));
+  assert.ok(tueren.length >= 25, `${tueren.length} Türen auf der Karte out`); assert.equal(Object.keys(PLAN.auf).length, 22);
+  for (const [id, a] of Object.entries(PLAN.auf)) { const [x, y] = a.boden, p = P(`dach-hoch-${id}`); assert.deepEqual(p.at, a.boden); assert.ok(!p.klein, 'die Stelle fängt Tipps auf Wände im Umkreis von 2,4 Feldern (welt.js tipp)');
+    for (const [tx, ty, name] of tueren) { assert.ok(Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 4, `${id} bei ${a.boden}: zu nah an „${name}“ (${tx},${ty})`);
+      for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) assert.ok(Math.hypot(tx + c - x, ty + b - y) > 2.4, `${id}: Tipp auf ${tx + c},${ty + b} neben „${name}“ träfe die Leiter`); }
+    for (const [c, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.notEqual(rows[y + b][x + c], 'W', `${id} bei ${a.boden}: am Wasser`); }
+});
 test('Von jedem Dach kommt man wieder herunter: Jede Insel aus Dächern und Stegen hat eine Leiter oder Feuertreppe ohne Schloss', () => {
   const insel = new Int32Array(G.w * G.h); let n = 0;
   for (let i = 0; i < insel.length; i++) if (!insel[i] && G.frei(i % G.w, (i / G.w) | 0)) { n++; const q = [i]; insel[i] = n; while (q.length) { const j = q.pop(), x = j % G.w, y = (j / G.w) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = (y + b) * G.w + x + a; if (G.frei(x + a, y + b) && !insel[m]) { insel[m] = n; q.push(m); } } } }
@@ -51,6 +59,7 @@ test('Steigleiter am Haupthaus: abgeschlossen, das Blatt sagt, was hilft; mit Ma
 test('Flucht: Auf der Jagd ist der Aufgang antippbar, oben ist man sie los, aber unten wartet einer: derselbe Abgang startet die Jagd neu, ein anderer nicht', () => {
   const A = PLAN.auf['treppe-2000'], T = los({ karte: 'out', at: A.boden }); jagd(T); assert.ok(P('dach-hoch-treppe-2000').jagd); T.welt.punkt('dach-hoch-treppe-2000'); nimm(T, /Hinauf/); an(T);
   assert.ok(!T.welt.jagd, 'abgehängt'); assert.equal(M(T).sucht.id, 'treppe-2000'); assert.equal(S(T).akte.length, 0, 'auf der Flucht zählt das Hinaufsteigen nicht extra');
+  assert.ok(K.REG.sammlungen.get('dach-ueber').eintraege.some(e => e.id === 'dach-u-flucht'), 'die Sammlung hat den Eintrag, den die Flucht vergibt'); assert.ok(gesammelt(T, 'flucht'), 'die Flucht übers Dach steht in der Sammlung');
   T.welt.zu(); T.welt.punkt('dach-runter-treppe-2000'); assert.match(T.welt.blatt.text, /Security.*Stuhl/s); nimm(T, /anderen Abgang/); T.welt.zu();
   // über die Rohrbrücke zum Haupthaus ist ein anderer Weg: die Seilrutsche
   T.welt.punkt('dach-seilrutsche'); nimm(T, /Einhängen/); const o = an(T); assert.equal(o.karte, 'out'); assert.deepEqual([o.x, o.y], PLAN.seil); assert.ok(!T.welt.jagd);

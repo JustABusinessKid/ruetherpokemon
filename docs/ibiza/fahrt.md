@@ -70,6 +70,8 @@ Jede Zeile hat vor Ort ein Gekritzel (`fahrt-zettel-<ziel>`); „Merken“ schre
 | Mitten im Pool | Vom Beckenrand, mit Badesachen, vor 21 Uhr | Mit dem Golfwagen, geradeaus | Der Mitfahrer, die Bergung, das Schild | Es gibt danach ein Schild | `pool`, out 42,96 |
 | Aufs Meer | Boot bei Pepe mieten, mit Pfand | In Juttas und Bernds Tretboot umsteigen | Pepe rechnet nach. Am nächsten Tag | Bernd blüht auf | `boot`, out 105,189 |
 
+Korrektur 26.12.: „Ins Zimmer schauen“ am Balkon steht nur da, wenn das Zimmer laut Paket `einbruch` leer ist (`daheim(bewohner(z), k)` aus `einbruch/bewohner.js`). Was man sieht, passt zum Bewohner: Schwäne, Fernseher und Klimaanlage überall, Koffer mit Zettel bei Rentnern, sortierte Socken bei Frühaufstehern, das Hochzeitskleid nur bei Okafors.
+
 ## Tests
 
 `node --test test/ibiza-welt/fahrt-*.test.mjs`: `wagen` (Golfwagen), `wasser` (Tretboot, Schwimmen, Roller, Wäschewagen), `wege` (Balkone, Lüftung, jede Tabellenzeile, Erreichbarkeit, Hauptweg).

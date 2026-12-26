@@ -3,6 +3,7 @@
 import { wirke, gilt, rnd, hashStr } from '../kern.js';
 import { BILD, auftritt, mein, erwischt, weg, abgehaengt, aufmachen } from './hilfe.js';
 import { PLAN as DACH } from '../dach/plan.gen.js'; // Paket dach: wo man vom obersten Balkon aufs Dach kommt (Feld der Karte dach je Flügel)
+import { bewohner as wohntIn, daheim } from '../einbruch/bewohner.js'; // Paket einbruch: wer in welchem Gästezimmer wohnt und ob er gerade dort ist
 
 // Flügel: offene Südzimmer (Nummern auf der Karte), woran man hochkommt, wo man unten steht bzw. landet, wer dort wohnt
 const X = { 2: 1, 4: 6, 6: 11, 8: 16, 10: 25, 12: 30, 14: 35, 16: 40 };
@@ -48,23 +49,26 @@ function besuch(k, f) {
     { text: 'Entschuldigung. Falscher Balkon.', sagt: '„Es gibt hier keinen richtigen.“', wirkung: { merkeBei: { [id]: { hoeflich: '+1' } } } }] }] });
 }
 
-// Was in fremden Zimmern zu sehen ist, wechselt je Zimmer; mitnehmen ist Einbruch, aufräumen erstaunt
+// Was in fremden Zimmern zu sehen ist, wechselt je Zimmer; mitnehmen ist Einbruch, aufräumen erstaunt. Es passt zu dem, der dort wohnt (Paket einbruch, bewohner.js):
+// Schwäne, Fernseher und Klimaanlage gehören dem Haus und passen überall; Koffer mit Zettel stehen bei Rentnern, sortierte Socken bei Frühaufstehern, das Kleid bei den Frischvermählten
 const ZIMMER = [
-  ['Auf dem Bett liegen 14 Handtuch-Schwäne. Sie schauen zur Tür.', 'Einen fünfzehnten falten', 'Er sieht aus wie eine Ente mit Sorgen. Er passt dazu.'], ['Drei Koffer, alle zu. Ein Zettel: „Nicht öffnen, Heinz.“', 'Darunter schreiben: „Heinz war es nicht.“', 'Heinz hat jetzt ein Alibi.'],
+  ['Auf dem Sessel sitzen 14 Handtuch-Schwäne. Sie schauen zur Tür.', 'Einen fünfzehnten falten', 'Er sieht aus wie eine Ente mit Sorgen. Er passt dazu.'], ['Drei Koffer, alle zu. Ein Zettel: „Nicht öffnen, Heinz.“', 'Darunter schreiben: „Heinz war es nicht.“', 'Heinz hat jetzt ein Alibi.'],
   ['Alles ordentlich. Die Socken nach Datum sortiert.', 'Dienstag und Mittwoch vertauschen', 'Das wird ein langer Mittwoch.'], ['Der Fernseher läuft. Tennis, ohne Ton. Es steht schon lange 40 beide.', 'Den Ton anmachen', 'Plopp. Plopp. Jetzt ist es gemütlich.'],
   ['Ein Hochzeitskleid am Fenster und Turnschuhe darunter.', 'Einen Glückwunsch auf den Block schreiben', '„Alles Gute von außen.“'], ['Die Klimaanlage steht auf 16. Auf dem Nachttisch liegt eine Mütze.', 'Auf 24 stellen', 'Das Zimmer atmet aus. Irgendwer wird das Hildegard zu verdanken haben.'],
 ];
-const zimmerVon = z => ZIMMER[hashStr(`z${z}`) % ZIMMER.length];
+const zimmerVon = z => { const B = wohntIn(z), i = B?.fig === 'entdecken-okafor' ? 4 : { rentner: 1, sportler: 2 }[B?.art]; return ZIMMER[i ?? [0, 3, 5][hashStr(`z${z}`) % 3]]; };
+// Ob drinnen jemand ist, entscheidet der Tagesablauf des Bewohners (einbruch: daheim), nicht nur der eine, der auf seinem Balkon sitzt. Ein Zimmer ohne Bewohner dort ist leer
+const leer = (k, z) => { const B = wohntIn(z); return !B || !daheim(B, k); };
 const punkt = (f, z) => {
-  const i = f.zimmer.indexOf(z), nachbarn = [f.zimmer[i - 1], f.zimmer[i + 1]].filter(Boolean), weite = n => Math.abs(Object.keys(X).indexOf(String(n % 100)) - Object.keys(X).indexOf(String(z % 100))) - 1 + ((z % 100 < 9) !== (n % 100 < 9) ? 1 : 0), Q = zimmerVon(z), merk = `fahrt-in-${z}`, nurFremd = k => !eigenes(k, f, z);
+  const i = f.zimmer.indexOf(z), nachbarn = [f.zimmer[i - 1], f.zimmer[i + 1]].filter(Boolean), weite = n => Math.abs(Object.keys(X).indexOf(String(n % 100)) - Object.keys(X).indexOf(String(z % 100))) - 1 + ((z % 100 < 9) !== (n % 100 < 9) ? 1 : 0), Q = i => () => zimmerVon(z)[i] /* erst zur Laufzeit: Wer wo wohnt, steht erst fest, wenn alle Pakete eingehängt sind */, merk = `fahrt-in-${z}`, nurFremd = k => !eigenes(k, f, z);
   return { id: `fahrt-balkon-${z}`, ...balkon(f, z), name: `Balkon ${z}`, zeichen: 'hand', klein: true, jagd: true, ohneMerk: true, rede: [
     { sagt: k => `${eigenes(k, f, z) ? 'Euer Balkon.' : `Balkon ${z}. Nicht eurer.`} Das Geländer geht bis zur Hüfte. Die Nachbarn sind nah. Unten ist ein Busch.`, wahl: [
       ...nachbarn.map(n => ({ text: k => `Hinüber zu ${n}${eigenes(k, f, n) ? ' (eures)' : ''}: ${wort(aussicht(k, weite(n)))}`, wirkung: k => klettere(k, f, n, weite(n)) })),
       { text: k => `Hinunter, ${f.was}: ${wort(aussicht(k, 0))}`, wirkung: k => { if (k.rng() < aussicht(k, 0)) { abgehaengt(k, 'balkon'); wirke({ versetze: { karte: 'out', at: f.at }, laune: 2, zaehle: 'fahrt-hinunter', sagt: 'Unten. Beide Schuhe noch dran.' }, k); } else faellt(k, f, z); } },
       ...(z === f.zimmer.at(-1) && DACH.balkon?.[f.nr] ? [{ text: k => `Hinauf aufs Dach: ${wort(aussicht(k, 1))}`, wirkung: k => { if (k.rng() < aussicht(k, 1)) { abgehaengt(k, 'balkon'); wirke({ versetze: { karte: 'dach', at: DACH.balkon[f.nr], fest: true }, laune: 3, zaehle: 'fahrt-aufsdach', dauert: 1, sagt: `Am Fallrohr hinauf, über die Brüstung: das Dach vom Flügel ${f.nr}. Kies, Himmel, niemand.` }, k); } else faellt(k, f, z); } }] : []),
-      { text: 'Ins Zimmer schauen', wenn: k => nurFremd(k) && !(z === f.wohnt && da(k, f)), weiter: 'drin' }, { text: 'Oben bleiben' }] },
-    { id: 'drin', nur: true, sagt: `${Q[0]} Es ist keiner da.`, wahl: [
-      { text: Q[1], wenn: { einmal: merk }, zeige: 'immer', sperre: 'Das habt ihr heute schon getan.', sagt: Q[2], wirkung: { einmal: merk, laune: 4, zaehle: 'fahrt-heimlich' } },
+      { text: 'Ins Zimmer schauen', wenn: k => nurFremd(k) && leer(k, z) && !(z === f.wohnt && da(k, f)), weiter: 'drin' }, { text: 'Oben bleiben' }] },
+    { id: 'drin', nur: true, sagt: () => `${Q(0)()} Es ist keiner da.`, wahl: [
+      { text: Q(1), wenn: { einmal: merk }, zeige: 'immer', sperre: 'Das habt ihr heute schon getan.', sagt: Q(2), wirkung: { einmal: merk, laune: 4, zaehle: 'fahrt-heimlich' } },
       { text: 'Den Bademantel mitnehmen', wenn: { einmal: `${merk}-m` }, zeige: 'immer', sperre: 'Am Haken hängt keiner mehr.', sagt: 'Flauschig, mit Nummer. Die Nummer ist nicht deine.', wirkung: [{ wirkung: { einmal: `${merk}-m`, gib: 'fahrt-bademantel' } }, { wirkung: k => { erwischt(k, `Einbruch in Zimmer ${z}`, 25, { ruft: 'Das ist nicht Ihr Zimmer!' }); } }] },
       { text: 'Ordentlich durch die Tür hinaus', wirkung: { versetze: { karte: karte(f), at: [X[z % 100] + 1, 14] }, sagt: 'Die Tür fällt zu. Von innen ging sie ganz leicht.' } }, { text: 'Weiter' }] }] };
 };

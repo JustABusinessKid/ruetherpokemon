@@ -98,14 +98,14 @@ test('Grotte und Meer: Der Spalt führt an die Stahltür der Grotte (tauchen-gan
   const U = los({ karte: 'meer', at: tuer.at }); punkt(U, 'tauchen-gang'); nimm(U, /Am Rad drehen/); o = an(U);
   assert.equal(o.karte, 'tunnel'); assert.deepEqual([o.x, o.y], A('grotte').unten.at); assert.match(gesagt(U), /Kette nur eingehakt/);
   assert.ok(M(U).kennt.includes('grotte') && M(U).auf.includes('grotte') && hatte(U, 'e-grotte') && S(U).flags[N('drin')], 'bekannt, offen, im Album, „Unter Tage“ läuft');
-  U.welt.zu(); const b = punkt(U, N('grotte')); assert.doesNotMatch(b.text, /versperrt/, 'wer eben hindurchkam, steht nicht vor einem Gitter'); nimm(U, /^Hinauf$/); assert.equal(an(U).karte, 'meer');
+  U.welt.zu(); const b = punkt(U, N('grotte')); assert.doesNotMatch(b.text, /versperrt/, 'wer eben hindurchkam, steht nicht vor einem Gitter'); assert.match(b.text, /Hier geht es hinauf: Meeresgrotte\./, 'und weiß, wohin es geht'); assert.doesNotMatch(b.text, /steht nicht da/); nimm(U, /^Hinauf$/); assert.equal(an(U).karte, 'meer');
 });
 test('Schacht und Dach: Die Leiter führt an den Schacht auf dem Haupthaus (dach-schacht); wer von dort hinuntersteigt, findet das Gitter von unten offen; auf der Flucht warten sie an den nächsten Ausgängen', () => {
   const oben = P('dach-schacht'); assert.ok(oben?.at && oben.karte === 'dach', 'der Schacht des Pakets dach');
   const T = los({ karte: 'dach', at: oben.at }); punkt(T, 'dach-schacht'); nimm(T, /Hinuntersteigen/); let o = an(T);
   assert.equal(o.karte, 'tunnel'); assert.deepEqual([o.x, o.y], A('lobby').unten.at); assert.match(gesagt(T), /Unten ist es kühl, und es brummt/, 'der Satz des Dachs geht nicht in den Meldungen des Tunnels unter');
   assert.ok(M(T).kennt.includes('lobby') && M(T).auf.includes('lobby') && hatte(T, 'e-lobby') && S(T).flags[N('drin')]); assert.equal(S(T).zaehler['dach-schacht'], 1); assert.equal(M(T).suche, null);
-  T.welt.zu(); punkt(T, N('aus-lobby')); nimm(T, /^Hinauf$/); o = an(T); assert.equal(o.karte, 'dach'); assert.deepEqual([o.x, o.y], oben.at);
+  T.welt.zu(); const b = punkt(T, N('aus-lobby')); assert.match(b.text, /Hier geht es hinauf: Dach\./, 'wer von oben kam, weiß, wohin die Leiter führt'); assert.doesNotMatch(b.text, /steht nicht da|klemmt/); nimm(T, /^Hinauf$/); o = an(T); assert.equal(o.karte, 'dach'); assert.deepEqual([o.x, o.y], oben.at);
   const J = los({ karte: 'dach', at: oben.at }); J.welt.tun({ wirkung: { jagd: { grund: 'Test' } } }); assert.ok(J.welt.jagd); punkt(J, 'dach-schacht'); nimm(J, /Hinuntersteigen/); an(J);
   assert.ok(!J.welt.jagd, 'abgehängt'); assert.deepEqual(M(J).suche.wo, naechste('lobby')); assert.match(gesagt(J), /Unten ist es kühl/);
 });
