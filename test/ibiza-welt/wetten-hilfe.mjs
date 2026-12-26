@@ -5,11 +5,15 @@ import { REG, WT, installiere } from '../../js/ibiza/index.js';
 import wetten from '../../js/ibiza/wetten/index.js';
 import { programm } from '../../js/ibiza/wetten/welt.js';
 import { RAUM } from '../../js/ibiza/wetten/stand.js';
+import { ENG_NR, ENG_FLUR } from '../../js/ibiza/wetten/schieben.js';
+import { stellen } from '../../js/ibiza/kern.js';
 import { ohneZufall, testWelt } from './hilfe.mjs';
 
 if (!REG.pakete.has('wetten')) installiere(wetten); // bis die Paketliste des Rahmens die Zeile hat
 ohneZufall(); // gewöhnliche Tage: kein Stromausfall, kein Alarm, kein Sturm
 // mit: '<wette>' = ein Tag, an dem diese Wette an der Tafel steht (die Tafel wechselt täglich; der Wochentag gilt dann nicht)
+// der Flur vor dem Zimmer der Engländer (wo sie wohnen, sagt das Paket einbruch): spiel({ ...ENG }) oder S.geh(ENG.x, ENG.y, ENG.karte)
+export const ENG = (([x, y]) => ({ karte: ENG_FLUR.split('.')[0], x: Math.floor(x), y: Math.floor(y) - 1, nr: ENG_NR }))(stellen(ENG_FLUR, 'zimmertuer', ENG_NR)[0]);
 const DRIN = new Set(['wetten-tomeu', 'wetten-tafel', 'wetten-kasse', 'wetten-fernseher']);
 export function spiel({ karte = 'out', x = 70, y = 89, zeit = '09:00', tag = 'di', mit = null, ...o } = {}) {
   const T = testWelt({ sats: 5000, rng: () => 0.1, ...o });

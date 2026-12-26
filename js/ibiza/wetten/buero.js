@@ -1,5 +1,6 @@
 // Ibiza-Welt, Paket „wetten“: das Büro. Tomeu und seine Tafel, setzen, abrechnen, Kasse, Limit, Kredit, Sperre, Besuch; Pep, der höflich kassiert; der Wettschein.
-import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt } from '../kern.js';
+import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt, karteWelt } from '../kern.js';
+import { heimTuer } from '../figuren.js';
 import { ORTE } from '../orte.gen.js';
 import { P, TOMEU, PEP, SCHEIN, BUERO, RAUM, TISCH, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, melde, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
 import { WETTEN, WETTE, programm, annahme, tafel, quote, limit, wissen, fix, gleiche, WB, WS } from './welt.js';
@@ -76,8 +77,10 @@ const KLEIN = 'Viktor liest das Kleingedruckte, mit dem Finger. Paragraph 2: Was
 export const auszahlen = { text: k => `Auszahlen (${P(k).kasse} Sats an der Kasse)`, wenn: k => P(k).kasse > 0, sagt: k => wort, wirkung: k => { const p = P(k), geld = p.klein ? 0 : Math.round(p.kasse * TAFELGELD), n = p.kasse - geld + (dabei(k, 'christian') ? (10 - ((p.kasse - geld) % 10)) % 10 : 0); p.kasse = 0; wirke({ sats: n, ton: 'coin' }, k); buche(k, 'Ausgezahlt', n);
   wort = `Tomeu zählt ${n} Sats auf den Tisch${geld ? `, ${geld} behält er als Tafelgeld` : ''}.${dabei(k, 'christian') ? ' Christian: „In Sats. Nicht in Euro, nicht in Gutscheinen, nicht in Chips.“ Tomeu rundet auf, damit er aufhört.' : ''}`; } };
 export const tilgen = { text: k => `Schulden zahlen (${Math.min(P(k).schuld, sats(k))} von ${P(k).schuld} Sats)`, wenn: k => P(k).schuld > 0 && sats(k) > 0, wirkung: k => { tilge(k, P(k).schuld); }, sagt: k => (P(k).schuld ? `„Bleiben ${P(k).schuld}. Pep weiß Bescheid.“` : '„Glatt. Ich streiche Sie aus dem kleinen Heft.“') };
+// Hausverbot hat zwei Gründe: beim Schieben gesehen (fliegAuf) oder drei Tage überfällig (neuerTag). Tomeu nennt den, der gilt
+const wegenHeft = k => { const p = P(k); return p.mahn >= 3 && p.schuld > 0 && !Object.values(p.schub).some(s => s.auf); };
 const TOMEU_REDE = [
-  { wenn: gesperrt, sagt: k => `Tomeu sieht nicht auf. „Hausverbot bis einschließlich ${tagName(P(k).sperre)}. Geschoben und gesehen worden: Das Zweite nehme ich übel.“`, wirkung: k => { P(k).kennt = 1; }, wahl: [auszahlen, tilgen, { text: 'Gehen' }] },
+  { wenn: gesperrt, sagt: k => (wegenHeft(k) ? `Tomeu sieht nicht auf. „Hausverbot, bis das kleine Heft glatt ist: ${P(k).schuld} Sats. Pep hat dreimal höflich gefragt.“` : `Tomeu sieht nicht auf. „Hausverbot bis einschließlich ${tagName(P(k).sperre)}. Geschoben und gesehen worden: Das Zweite nehme ich übel.“`), wirkung: k => { P(k).kennt = 1; }, wahl: [auszahlen, tilgen, { text: 'Gehen' }] },
   { id: 'start', sagt: k => { const p = P(k), t = [p.n ? ['Der Kunde.', 'Setzen Sie sich. Also: Setzen Sie.', 'Die Tafel ist frisch.'][Math.floor(rnd(k.l.tag, 961, p.n) * 3)] : 'Tomeu. Früher Bademeister, jetzt Statistik. „Gewettet wird auf alles, was hier wirklich passiert. Sie dürfen hingehen und zusehen. Das Haus gewinnt nicht. Das Haus rundet.“', p.kasse ? `An der Kasse liegen ${p.kasse} Sats für Sie.` : '', p.schuld ? `Im kleinen Heft stehen ${p.schuld} Sats, fällig ${k.l.tag >= p.frist ? 'seit' : 'am'} ${tagName(p.frist)} früh.` : '', p.siege >= 3 ? 'Er mustert dich. „Sie gewinnen oft. Für Sie runde ich jetzt ab.“' : '', p.eng >= k.l.tag ? 'Dein Limit ist halbiert.' : '', wort]; wort = ''; return t.filter(Boolean).join(' '); },
     wirkung: k => { P(k).kennt = 1; }, wahl: [
       { text: 'Die Tafel von heute', weiter: 'tafel' }, auszahlen, tilgen,
@@ -152,9 +155,11 @@ export function neuerTag(k) {
 const scheinText = k => { const p = P(k), l = p.scheine; return [l.length ? `Offen: ${l.map(s => { const W = WETTE[s.w]; return `${s.sats} auf ${W.seiten(s.tag, k).find(x => x[0] === s.o)?.[1] || s.o} (${W.name}, ${mal(s.q)}), ${s.tag !== k.l.tag ? 'morgen ' : ''}${hhmm(W.um(s.tag))}, ${ortName(W.wo)}`; }).join(' · ')}.` : 'Kein Schein offen.', p.kasse ? `An der Kasse liegen ${p.kasse} Sats.` : '', p.schuld ? `Schulden: ${p.schuld} Sats, fällig ${tagName(p.frist)} früh.` : '', gesperrt(k) ? `Hausverbot bis ${tagName(p.sperre)}.` : '',
   dabei(k, 'ramona') ? `Ramona führt Buch: ${p.n} Scheine, ${p.umsatz} Sats gesetzt, unterm Strich ${p.bilanz >= 0 ? 'plus' : 'minus'} ${Math.abs(p.bilanz)}.${p.schuld && k.l.tag + 1 >= p.frist ? ' „Und morgen früh ist das Heft fällig. Ich sage es nur.“' : ''}` : ''].filter(Boolean).join(' '); };
 const naechste = k => P(k).scheine.map(s => WETTE[s.w]).find(Boolean) || null;
+// Stadt, Dach, Tunnel, Meer und ihre Räume hängen nicht am Türnetz: Von dort gibt es keine Spur zum Ziel, der Rahmen löscht sie stumm. → der Satz der Karte, wie es zurückgeht, sonst ''
+const fern = k => { for (let id = k.karte, n = 0; id && id !== 'out' && n < 6; n++) { const w = karteWelt(id); if (w?.hin || w?.zurueck) return w.zurueck || 'Von hier führt kein Weg dorthin.'; id = heimTuer(k.env?.karten || {}, id)?.karte; } return ''; };
 const SCHEIN_REDE = { id: 'wetten-schein-blatt', name: 'Wettschein', bild: 'ibiza-welt/wetten/schein', ohneMerk: true, rede: [{ id: 'heute', sagt: scheinText, wahl: [
-  { text: 'Hingehen und zusehen', wenn: k => !!naechste(k), sagt: k => `${naechste(k).name}: ${ortName(naechste(k).wo)}.`, wirkung: k => { k.s.flags['ziel-ort'] = naechste(k).wo; } },
-  { text: 'Zu Tomeu', wenn: k => P(k).kasse > 0 || !P(k).scheine.length, wirkung: k => { k.s.flags['ziel-ort'] = REG.figuren.get(TOMEU).tag[0].ort; }, sagt: 'Der Weg zum Büro ist markiert.' },
+  { text: 'Hingehen und zusehen', wenn: k => !!naechste(k), sagt: k => `${naechste(k).name}: ${ortName(naechste(k).wo)}.${fern(k) && ` Das ist im Hotel. ${fern(k)}`}`, wirkung: k => { if (!fern(k)) k.s.flags['ziel-ort'] = naechste(k).wo; } },
+  { text: 'Zu Tomeu', wenn: k => P(k).kasse > 0 || !P(k).scheine.length, wirkung: k => { if (!fern(k)) k.s.flags['ziel-ort'] = REG.figuren.get(TOMEU).tag[0].ort; }, sagt: k => (fern(k) ? `Das Büro ist im Hotel, hinter dem Xtra Time. ${fern(k)}` : 'Der Weg zum Büro ist markiert.') },
   { text: 'Die letzten Ergebnisse', weiter: 'buch' }, { text: 'Einstecken' }] },
   { id: 'buch', nur: true, sagt: k => P(k).buch.slice(-6).reverse().map(e => `${e.tag === k.l.tag ? 'heute' : tagName(e.tag)}: ${e.text}${e.sats ? ` (${e.sats > 0 ? '+' : '−'}${Math.abs(e.sats)})` : ''}`).join(' · ') || 'Noch nichts entschieden.', wahl: [{ text: 'Zurück', weiter: 'heute' }, { text: 'Einstecken' }] }] };
 

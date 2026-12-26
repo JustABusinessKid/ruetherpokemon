@@ -5,7 +5,7 @@ import { REG, stellen } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { clean, BUERO, RAUM } from '../../js/ibiza/wetten/stand.js';
 import { WETTE, programm, quote, limit, tafel, fix } from '../../js/ibiza/wetten/welt.js';
-import { spiel } from './wetten-hilfe.mjs';
+import { spiel, ENG } from './wetten-hilfe.mjs';
 
 const schein = (S, w, o, sats = 100, q = 2, tag = S.tag) => { S.p.scheine.push({ w, o, tag, sats, q, wer: '' }); };
 
@@ -90,7 +90,7 @@ test('Auffliegen: Wer beim Schieben gesehen wird, ist drei Tage gesperrt, der Sc
   // ohne Schein auf den Strom ist die gezogene Sicherung Sache des Hauses, nicht des Büros
   const R = spiel({ zeit: '10:00' }); R.T.welt.tun({ wirkung: { tat: { was: 'Hauptschalter umgelegt', zeuge: true } } }); R.vor(1); assert.equal(R.p.sperre, 0);
   // gesehen beim Wecker: Der Engländer erkennt einen am nächsten Tag
-  const E = spiel({ zeit: '21:00', karte: 'wing-4000', x: 7, y: 14 }), k = E.k(); k.zeuge = () => ({ id: 'gaeste-putzkolonne' });
+  const E = spiel({ zeit: '21:00', ...ENG }), k = E.k(); k.zeuge = () => ({ id: 'gaeste-putzkolonne' });
   REG.pakete.get('wetten'); const P = REG.punkte.get('wetten-wecker'), o = P.rede[0].wahl[0]; o.wirkung(k); assert.equal(E.p.schub.reihe.auf, 1); assert.equal(E.s.merk['gaeste-englaender'].geschoben, 1);
   const eng = E.T.welt.figuren.figs.find(f => f.def.id === 'gaeste-englaender').def; assert.ok(eng.nah.some(n => /alarm clock/.test(n.sagt)));
 });
@@ -118,8 +118,8 @@ test('Ein ganzer Tag: setzen, Wecker verstellen, Handtücher legen, zusehen, gew
   assert.ok(programm(tag).includes(WETTE.reihe));
   // 05:35 bei Tomeu: 300 auf die Rüthers in Reihe eins
   const q = quote(S.k(), WETTE.reihe, tag, 'wir'); assert.ok(q >= 8, `Außenseiter: mal ${q}`); S.p.einsatz = 300; S.setze(/Erste Reihe/, /auf die Rüthers/, 300); assert.equal(S.sats, start - 300);
-  // 05:45 im Flügel 4000: Micha stellt die Wecker (heute)
-  S.geh(7, 14, 'wing-4000'); S.auf('05:45'); S.punkt('wetten-wecker'); S.waehle(/Micha stellt alle sechs auf elf/); S.zu(); assert.equal(S.s.akte.at(-1).zeuge, null);
+  // 05:45 vor dem Zimmer der Engländer: Micha stellt die Wecker (heute)
+  S.geh(ENG.x, ENG.y, ENG.karte); S.auf('05:45'); S.punkt('wetten-wecker'); S.waehle(/Micha stellt alle sechs auf elf/); S.zu(); assert.equal(S.s.akte.at(-1).zeuge, null);
   // 06:10 am Pool: zwei Handtücher in die erste Reihe (Reservierung des Pakets liegen)
   S.geh(45, 112, 'out'); S.auf('06:10'); const r1 = stellen('pool-palace', 'liege').map((p, i) => [p, i]).filter(([p]) => p[2] === 1); let gelegt = 0;
   for (const [, i] of r1) { if (gelegt >= 2) break; if (S.k().besetzt('pool-palace', 'liege', i)) continue; S.s.plaetze[`pool-palace:liege:${i}`] = S.T.welt.lage.ms + 6 * 3600_000; gelegt++; }

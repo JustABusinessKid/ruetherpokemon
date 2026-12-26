@@ -59,6 +59,7 @@ const NAME = { viktor: 'Viktor', micha: 'Micha', christian: 'Christian', hildega
 export const verwandter = k => Object.keys(NAME).find(r => !dabei(k, r) && REG.figuren.has(`familie-${r}`)) || null; // einer aus der Familie, der nicht mitreist, schläft außer Konkurrenz mit
 export function schlaf(k, tag) { // → [{ o, name, wach: Minuten nach Beginn }], der Sieger zuerst
   const dreh = schub(k, 'schlafen', tag), f = fix(tag), v = verwandter(k), l = [...SCHLAEFER.map(([o, name], i) => ({ o, name, wach: 14 + Math.floor(rnd(tag, 921, i) * 60) + i })), ...(v ? [{ o: 'f', name: NAME[v], wach: 20 + Math.floor(rnd(tag, 922) * 58) + (v === 'viktor' ? 6 : 0) }] : [])];
+  l.forEach((x, i) => { while (l.slice(0, i).some(y => y.wach === x.wach)) x.wach++; }); // keine zwei wachen in derselben Minute auf: Der Schlafrichter kennt kein Unentschieden
   if (dreh) for (const x of l) { if (x.o === dreh.o) x.wach = dreh.was === 'wecker' ? 3 : 88; } else if (f?.w === 'schlafen') l.find(x => x.o === f.o).wach = 87;
   return l.sort((a, b) => b.wach - a.wach);
 }
@@ -127,7 +128,7 @@ export const WETTEN = [
     aus: (k, tag) => { const z = stromAus(tag, 1350); return { o: z ? 'ja' : 'nein', text: z ? `Stromausfall: ja, um ${hhmm(z.von)}, ${z.bis - z.von} Minuten` : 'Stromausfall: keiner' }; } },
   { id: 'show', name: 'Welche Nummer der Show patzt', wo: 'the-stage', da: tag => nummern(tag).length === 5, zu: () => 1200, um: () => 1280, seiten: tag => nummern(tag).map((n, i) => [`n${i}`, `${i + 1}: ${E(n.id)?.name || n.id}`]),
     p: () => ({ n0: 0.14, n1: 0.2, n2: 0.3, n3: 0.2, n4: 0.16 }),
-    aus: (k, tag) => { if (mess(k, 'ab:show', tag)) return { o: null, text: 'Die Show ist ausgefallen' }; const i = patzer(k, tag); return { o: `n${i}`, text: `Show: gepatzt hat Nummer ${i + 1}, „${E(nummern(tag)[i].id)?.name}“` }; } },
+    aus: (k, tag) => { if (mess(k, 'ab:show', tag)) return { o: null, text: 'Die Show ist ausgefallen' }; const i = patzer(k, tag); return { o: `n${i}`, text: `Show: gepatzt hat Auftritt ${i + 1}, „${E(nummern(tag)[i].id)?.name}“` }; } },
   { id: 'schlafen', name: 'Wettschlafen', wo: 'kinder-liegewiese', da: tag => !!zeit(WS, tag), zu: tag => zeit(WS, tag).von + 5, um: tag => zeit(WS, tag).bis, seiten: (tag, k) => [...SCHLAEFER.map(([o, n]) => [o, n]), ...(k && verwandter(k) ? [['f', NAME[verwandter(k)]]] : [])],
     p: (k, tag) => { const l = schlaf({ ...k, s: { ...k.s, pakete: {} } }, tag), w = l.map((_, i) => [0.4, 0.27, 0.2, 0.13][i]), s = w.slice(0, l.length).reduce((a, b) => a + b, 0); return Object.fromEntries(l.map((x, i) => [x.o, 0.5 * w[i] / s + 0.5 / l.length])); }, // Tomeu kennt die Form, nicht den Ausgang
     aus: (k, tag) => { if (mess(k, 'ab:schlafen', tag)) return { o: null, text: 'Wettschlafen: abgesagt' }; const l = schlaf(k, tag); return { o: l[0].o, text: `Wettschlafen: ${l[0].name} schlief ${l[0].wach} Minuten, ${l[1].name} nur ${l[1].wach}` }; } },

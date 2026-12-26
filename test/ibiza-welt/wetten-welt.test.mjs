@@ -6,7 +6,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
 import { partien, simVon, tabelle } from '../../js/ibiza/gaeste/sport.js';
 import { WETTEN, WETTE, programm, quote, annahme, liegen, wasserball, schlaf, patzer, nummern, fix, WB_TOR } from '../../js/ibiza/wetten/welt.js';
-import { spiel } from './wetten-hilfe.mjs';
+import { spiel, ENG } from './wetten-hilfe.mjs';
 
 // Ein Schein, wie Tomeu ihn stempelt, ohne den Weg über die Tafel (die zeigt nur sieben Wetten am Tag)
 const schein = (S, w, o, sats = 100, q = 2) => { S.p.scheine.push({ w, o, tag: S.tag, sats, q, wer: '' }); };
@@ -93,8 +93,8 @@ test('Die Show: Eine der fünf Nummern patzt, vor Ort hört man es, und genau di
   assert.equal(N.length, 5); assert.equal(WETTE.show.seiten(tag).length, 5);
   for (let n = 0; n < 5; n++) schein(S, 'show', `n${n}`, 100, 4);
   const um = 1200 + N[i].ab + 1; S.bis(`${Math.floor(um / 60)}:${String(um % 60).padStart(2, '0')}`);
-  assert.ok(S.T.welt.lage.ereignisse.includes(N[i].id)); assert.match(S.gesagt, new RegExp(`Nummer ${i + 1}, „.*Das war der Patzer des Abends`));
-  S.bis('21:20'); assert.equal(S.p.kasse, 400); assert.match(S.gesagt, new RegExp(`Show: gepatzt hat Nummer ${i + 1}`));
+  assert.ok(S.T.welt.lage.ereignisse.includes(N[i].id)); assert.match(S.gesagt, new RegExp(`Auftritt ${i + 1}, „.*Das war der Patzer des Abends`));
+  S.bis('21:20'); assert.equal(S.p.kasse, 400); assert.match(S.gesagt, new RegExp(`Show: gepatzt hat Auftritt ${i + 1}`));
 });
 
 // ---------- Schieben ----------
@@ -124,8 +124,8 @@ test('Wasserball schieben: Ball anstechen hilft den Bojen, Bier für den Torwart
 
 test('Wecker der Engländer verstellen: Am Morgen liegt kein englisches Handtuch; mit zwei eigenen gehört die erste Reihe den Rüthers', () => {
   const N = spiel({ zeit: '07:25', tag: 'mi', x: 45, y: 112 }); N.auf('07:30'); N.auf('08:00'); const normal = N.p.mess.tuecher.v; assert.equal(N.p.mess.reihe.t, 'eng');
-  const S = spiel({ zeit: '21:00', tag: 'di', karte: 'wing-4000', x: 7, y: 14 });
-  assert.match(S.punkt('wetten-wecker').text, /Sechs Wecker/); S.waehle(/Wecker auf elf/); S.zu();
+  const S = spiel({ zeit: '20:10', tag: 'di', ...ENG }); // um neun steht der Page im Flur des Flügels 3000 und sähe zu (wetten-naht.test.mjs)
+  assert.match(S.punkt('wetten-wecker').text, /sechs Wecker/i); S.waehle(/Wecker auf elf/); S.zu();
   assert.equal(S.p.schub.reihe.tag, S.tag + 1); assert.match(S.s.akte.at(-1).was, /Wecker der Engländer/);
   S.morgen('05:40'); S.geh(45, 112, 'out'); const tag = S.tag;
   const frei = stellen('pool-palace', 'liege').map((p, i) => [p, i]).filter(([p]) => p[2] === 1).slice(0, 2); for (const [, i] of frei) S.s.plaetze[`pool-palace:liege:${i}`] = S.T.welt.lage.ms + 8 * 3600_000; // zwei eigene Handtücher in Reihe eins
