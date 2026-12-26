@@ -1,14 +1,14 @@
 // Gemeinsames der stadtleute-Tests: eine Welt in der Stadt, Figuren finden, Optionen nach Text wählen, echte Zeit laufen lassen.
 import assert from 'node:assert/strict';
-import { REG, ORTE, installiere } from '../../js/ibiza/index.js';
+import { REG, ORTE } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import { testWelt } from './hilfe.mjs';
 
 export const S = n => `stadtleute-${n}`, O = n => `stadt.${n}`;
-// Das Paket hafen baut den Kreuzfahrttag (hafen-kreuzfahrt). Solange es in diesem Arbeitsbaum fehlt, steht hier ein Platzhalter mit nur diesem Ereignis,
-// damit Verweise darauf geprüft und Kreuzfahrttage gestellt werden können. Nach dem Zusammenführen gilt das echte Paket.
-if (!REG.pakete.has('hafen')) installiere({ id: 'hafen', ereignisse: [{ id: 'hafen-kreuzfahrt', name: 'Kreuzfahrtschiff im Hafen', tage: [], um: '08:30', dauer: 600, still: true }] });
+// Kreuzfahrttag (hafen-kreuzfahrt, Paket hafen): mittwochs und samstags von 9 bis 17 Uhr. Tests stellen dafür den Mittwoch; `stelle({ ereignis })` spränge
+// eine halbe Minute VOR den nächsten Beginn, da ist das Schiff noch nicht da.
+export const SCHIFFSTAG = 'mi';
 
 export function stadt({ zeit = '11:10', tag = 'di', wetter = 'schoen', ort = 'obelisk', team = ['christian', 'hildegard'], ereignis = null, ...rest } = {}) {
   stelle({ versatz: 0 });

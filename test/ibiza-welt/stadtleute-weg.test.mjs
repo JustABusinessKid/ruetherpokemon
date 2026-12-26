@@ -6,7 +6,7 @@ import * as K from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { GEWOHNHEITEN } from '../../js/ibiza/eigenleben.js';
 import { STADT_LEBEN } from '../../js/ibiza/stadtleute/ruethers.js';
-import { stadt, steht, fig, sprich, waehle, kann, neben, geh, punkt, laufe, hatte, zaehle, S, O } from './stadtleute-hilfe.mjs';
+import { stadt, steht, fig, sprich, waehle, kann, neben, geh, punkt, laufe, hatte, zaehle, S, O, SCHIFFSTAG } from './stadtleute-hilfe.mjs';
 import { testWelt, ohneZufall, fakeG } from './hilfe.mjs';
 
 ohneZufall();
@@ -57,10 +57,10 @@ test('„Man hört“: In der Stadt steht im Tagesprogramm, was gerade geht und 
 });
 
 test('Leistung: so viele Figuren stehen höchstens gleichzeitig auf der Karte; alle zu stellen und zu zeichnen bleibt billig', () => {
-  const T = stadt({ zeit: '21:45' }), W = T.welt.figuren, def = W.figs.filter(q => q.def.paket === 'stadtleute').length; let max = 0, wann = '';
-  for (let m = 6 * 60; m < 28 * 60; m += 30) { const zeit = `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (m >= 29 * 60) break; T.welt.stelle({ zeit }); T.welt.takt(16); const n = zaehle(T); if (n > max) { max = n; wann = zeit; } }
-  T.welt.stelle({ zeit: '11:30', ereignis: 'hafen-kreuzfahrt' }); T.welt.takt(16); const kreuz = zaehle(T);
-  assert.ok(max >= 500 && max <= 1200, `Höchststand ${max}`);
+  const T = stadt({ zeit: '21:45', tag: 'mo' }), W = T.welt.figuren, def = W.figs.filter(q => q.def.paket === 'stadtleute').length; let max = 0, wann = '';
+  for (let m = 6 * 60; m < 28 * 60; m += 30) { const zeit = `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (m >= 29 * 60) break; T.welt.stelle({ zeit }); T.welt.takt(16); assert.ok(!T.L().ereignisse.includes('hafen-kreuzfahrt'), 'gezählt wird ein Tag ohne Schiff'); const n = zaehle(T); if (n > max) { max = n; wann = zeit; } }
+  T.welt.stelle({ zeit: '11:30', tag: SCHIFFSTAG }); T.welt.takt(16); const kreuz = zaehle(T); assert.ok(T.L().ereignisse.includes('hafen-kreuzfahrt'));
+  assert.ok(max >= 500 && max <= 1200, `Höchststand ${max}`); assert.ok(kreuz > max, `am Kreuzfahrttag steht mittags mehr als sonst je: ${kreuz} gegen ${max}`);
   // der beste von fünf Durchgängen zu je zwanzig Bildern (die Messung hängt an der Last des Rechners; die Grenze ist weit, der Wert steht im Protokoll)
   const L = T.L(); let ms = 1e9; for (let d = 0; d < 5; d++) { const t0 = performance.now(); for (let r = 0; r < 20; r++) for (const q of W.figs) F.stand(W, q, { ...L, ms: L.ms + (d * 20 + r) * 16 }); ms = Math.min(ms, (performance.now() - t0) / 20); }
   assert.ok(ms < 16, `alle ${W.figs.length} Figuren der Welt stellen: ${ms.toFixed(2)} ms je Bild`);

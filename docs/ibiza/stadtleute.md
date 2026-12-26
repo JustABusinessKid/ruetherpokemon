@@ -8,7 +8,7 @@ Echte Gesichter gibt es nur zur Laufzeit aus `sprites/<id>.png` (Maita, Moshe, d
 | Datei | Inhalt |
 |---|---|
 | `js/ibiza/stadtleute/index.js` | setzt die Teile zusammen, Sammlung „Stadtmenschen“ (34 Einträge), `gehoert` („Man hört“ in der Stadt), `clean`, `on.minute` |
-| `hilfe.js` | Kennungen (`S`, `B`, `O`), Spielstand `k.s.pakete.stadtleute` (`beute`, `klau`, `hut`, `kari`), `figur()` (Baukasten von `gaeste/bau.js`, immer `nachts: true`) |
+| `hilfe.js` | Kennungen (`S`, `B`, `O`), Spielstand `k.s.pakete.stadtleute` (`beute`, `klau`, `hut`, `kari`), `figur()` (Baukasten von `gaeste/bau.js`, immer `nachts: true`; streicht aus jeder Runde Lokale und Bars, die in ihrer Zeit nicht durchgehend offen haben: `AUF`, `offenIn`, Ausnahme `liefert: true`) |
 | `tag.js` | Ereignisse `stadtleute-siesta` (im Programm unter Sa Penya) und `stadtleute-kontrolle`, die Massen (Urlauber je Viertel, Abendgäste, Nachtschwärmer, Gedränge am Hafen, Leute aus der Stadt, Landgänger am Kreuzfahrttag), Frühschicht (Lieferanten, Kehrmaschine, Bäckerjunge), Katzen, Siesta-Schilder an den Ladentüren, Geräuschkulisse der Karte |
 | `touristen.js` | Reisegruppe mit Kappen und Leiterin (zweimal), acht Paare mit Stadtplan, fünf Familien mit Kinderwagen, vier Kreuzfahrergruppen mit Aufkleber, fünf Paar Rucksackreisende, neun mit Selfie-Stab; Lunchpakete am Fährterminal |
 | `einheimische.js` | die Herren von der Bank, Doña Catalina am Fenster (Punkt), Postbote Vicent, Kinder aus dem Viertel, Tante Pepita, Juanito mit dem Moped |
@@ -18,7 +18,7 @@ Echte Gesichter gibt es nur zur Laufzeit aus `sprites/<id>.png` (Maita, Moshe, d
 | `streife.js` | `stadtleute-streife` (zwei zu Fuß) und `stadtleute-streife-hafen`, fliegende Händler, Wache `stadtleute-ware-gesehen` |
 | `ruethers.js` | Sprüche je Rüther und Ort, Eigenleben in der Stadt, `umwelt`, Bekannte auf Ausflug (Maita und Jörg, Stefan, Moshe: dieselben Figuren wie im Hotel, über `anhang` mit `tag`) |
 | `art/ibiza-welt/stadtleute/bilder.py` | erzeugt die 20 PNGs (Dinge, Katze, Kinderwagen, Moped, Statue, Kehrmaschine, Fenster) |
-| `test/ibiza-welt/stadtleute-*.test.mjs` | `stub` (Pflichtprüfung), `tag` (Tageskurve, Kreuzfahrttag, Siesta, Kontrolle), `leute`, `gauner`, `weg` (Rüthers, „Man hört“, Leistung, ganzer Weg); Helfer `stadtleute-hilfe.mjs` |
+| `test/ibiza-welt/stadtleute-*.test.mjs` | `stub` (Pflichtprüfung), `tag` (Tageskurve, Kreuzfahrttag, Siesta, Kontrolle, Öffnungszeiten), `leute`, `gauner`, `weg` (Rüthers, „Man hört“, Leistung, ganzer Weg); Helfer `stadtleute-hilfe.mjs` |
 
 ## Der Tag der Stadt
 
@@ -30,7 +30,8 @@ Am Kreuzfahrttag um 11:30: 719 statt 339. Angelegt sind 1.135 Figuren, höchsten
 - **14:00 bis 17:00** `stadtleute-siesta`: fast alle weg, an 18 Ladentüren ein Schild, Katzen liegen in den Gassen, Kinder spielen als Einzige. Der Spieler bekommt einen Satz und einen Albumeintrag, wenn er dabei in der Stadt ist (`still: true`: keine Durchsage im Hotel).
 - **ab 17:20** kommen sie zurück, ab 18:10 Abendspaziergang der Einheimischen, ab 19:10 Abendgäste, ab 19:40 Gedränge um Obelisk, Anleger und Markt, ab 21:10 Nachtschwärmer in Sa Penya.
 - **ab 23:40 bis 01:00** gehen die meisten; „die Letzten“ (`teil`) bleiben am Kai, am Markt und in Sa Penya bis 02:30 bzw. 03:30.
-- **Kreuzfahrttag** (`ereignis: 'hafen-kreuzfahrt'`, Paket `hafen`): 300 Landgänger und vier Gruppen zu 20 mit Aufkleber, 09:00 bis 17:00.
+- **Kreuzfahrttag** (`ereignis: 'hafen-kreuzfahrt'`, Paket `hafen`: mittwochs und samstags 09:00 bis 17:00): 300 Landgänger und vier Gruppen zu 20 mit Aufkleber.
+- **Öffnungszeiten.** Runden führen nur durch Lokale (`lokale`) und Bars (`nachtleben`), die in der ganzen Zeit des Planeintrags offen haben (in einer Gruppe um `versatz` länger); was zu hat, fällt aus der Runde. Vormittags steht darum keiner vor einer Bar, abends keiner vor der Saftbar. Wer ein Lokal nur einen Teil der Runde offen hat, teilt den Planeintrag (Muster: der Mann mit den Rosen, 19:30 und 23:30). Lieferanten und Bäckerjunge (`liefert: true`) bringen ihre Ware weiter, bevor geöffnet ist.
 
 ## Kennungen für andere
 
@@ -55,7 +56,7 @@ Am Kreuzfahrttag um 11:30: 719 statt 339. Angelegt sind 1.135 Figuren, höchsten
 
 ## Ausprobieren in der Konsole
 
-Adresse mit `?debug=1&slot=7`, vorher einmal `python tools/stadt/bake.py all` (Rohkarte; nicht committen):
+Adresse mit `?debug=1&slot=7`:
 
 ```js
 __welt.stelle({ zeit: '21:50', tag: 'di' }); __welt.versetze({ ort: 'stadt.obelisk' })     // volle Stadt
@@ -66,7 +67,7 @@ const D = await import('/js/ibiza/stadtleute/dieb.js'); __welt.tun({ wirkung: k 
 __welt.stand.pakete.stadtleute                                                              // beute, hut, kari
 ```
 
-Kreuzfahrttag ohne das Paket `hafen`: `const I = await import('/js/ibiza/index.js'); I.installiere({ id: 'hafen', ereignisse: [{ id: 'hafen-kreuzfahrt', name: 'Schiff', tage: [], um: '08:30', dauer: 600 }] })`, dann `__welt.stelle({ zeit: '11:30', ereignis: 'hafen-kreuzfahrt' })`.
+Kreuzfahrttag: `__welt.stelle({ zeit: '11:30', tag: 'mi' })` (oder `'sa'`). Nicht `stelle({ ereignis: 'hafen-kreuzfahrt' })`: Das springt eine halbe Minute vor den Beginn, da ist das Schiff noch nicht da.
 
 ## Leistung
 
@@ -84,6 +85,20 @@ Im Mittel also 60 Bilder je Sekunde. Einzelne Hänger gibt es kurz nach einem Sp
 einzelnes Bild nach dem Sprung auf den Kreuzfahrttag 2,5 Sekunden, im zweiten Lauf nicht. In Node kostet es 0,24 ms je Bild, alle 2.317 Figuren der Welt zu stellen (bester von fünf Durchgängen; der erste, kalte Durchgang lag bei rund 6 ms).
 Gemessen vor dem letzten Umbau (Bekannte auf Ausflug über `anhang`, Kontrolle nicht im Programm); an den Massen hat sich danach nichts geändert.
 
+Abnahme am 26.12.2026 auf dem zusammengeführten Stand mit der fertigen Karte (Firefox, 412 × 780, alle Pakete; Median, 95 %, 99,5 %):
+
+| Lage | auf der Karte | im Bild | rechnet | Abstand |
+|---|---|---|---|---|
+| Obelisk 22:00 | 798 | 39 | 11 / 15 / 18 | 16,7 / 16,7 / 33 |
+| Hippiemarkt 22:00 | 798 | 25 | 10 / 16 / 34 | 16,7 / 16,7 / 33 |
+| Sa Penya 22:00 | 798 | 21 | 10 / 15 / 21 | 16,7 / 16,7 / 33 |
+| Kreuzfahrttag (Mi), Obelisk 11:30 | 839 | 19 | 10 / 16 / 107 | 16,7 / 24 / 186 |
+| Kreuzfahrttag, Portal de ses Taules 11:10 | 827 | 56 | 10 / 13 / 15 | 16,7 / 16,7 / 16,7 |
+| Kreuzfahrttag, Hippiemarkt 11:30 | 839 | 7 | 8 / 12 / 28 | 16,7 / 16,7 / 284 |
+| zum Vergleich: Karte `out`, Pool Palace 14:00 | 304 | 20 | 13 / 16 / 20 | 16,7 / 16,7 / 16,7 |
+
+Die volle Stadt rechnet je Bild weniger als der Pool; die einzelnen Hänger (bis 0,3 s) kommen direkt nach dem Sprung.
+
 ## Gemeinsame Dateien
 
 - `js/ibiza/index.js`: zwei Zeilen (Import, `installiere(stadtleute)` nach der Schleife; die Liste `PAKETE` und ihr Test bleiben unverändert).
@@ -93,13 +108,12 @@ Gemessen vor dem letzten Umbau (Bekannte auf Ausflug über `anhang`, Kontrolle n
 
 ## Offen und ungeprüft
 
-- Gesehen nur auf der Rohkarte; mit der fertigen Karte stehen Figuren ohne Platz weiter irgendwo im Rechteck ihres Orts, also auch vor Fassaden.
+- Auf der fertigen Karte gesehen (Abnahme 26.12.2026, 07:00, 11:00, 15:00, 19:00, 22:00, 01:30 und Kreuzfahrttag): Niemand steht im Wasser, auf einem Dach oder in einer Mauer. Über zwei Tage im Zehn-Minuten-Raster gerechnet liegen außer den Bänken (Stelle `sitz`) und den Katzenmauern (`stadtkatze`) alle Standorte auf freien Feldern. Figuren ohne Platz stehen aber irgendwo im Rechteck ihres Orts: 1 bis 5 Prozent auf der Fahrbahn (Zeichen `_`, vor allem im Rechteck der Vara de Rey und um das Café), und am Obelisken auf den Stufen des Sockels (die Felder sind begehbar). Das entscheidet `punktIn` in `js/ibiza/figuren.js`, nicht dieses Paket.
 - Doña Catalina ist ein Punkt, keine Figur. Auf der Karte steht ihr Zeichen an der Hauswand, das Fensterbild sieht man erst im Blatt.
 - Bekannte auf Ausflug: Ihre erste Zeile im Gespräch ist in der Stadt dieselbe wie im Hotel (der Baustein `anhang` hängt Optionen an, keinen Einstieg); das Stadtgespräch beginnt mit der ersten Option. Jede Figur hat in der Stadt nur einen Ort. Wer samstags vormittags, freitags früh oder sonntags abends im Hotel etwas von ihnen will, findet sie nicht (das Programm sagt, warum).
-- `hafen-kreuzfahrt` gibt es in diesem Arbeitsbaum nicht; die Tests hängen einen Platzhalter ein, solange `hafen` fehlt. Ob die Dauer des echten Ereignisses zu 09:00 bis 17:00 passt, zeigt sich nach dem Zusammenführen.
 - Das Fahrgast-Mitnehmen von Juanito und das Tragen mit Stefan versetzen die Gruppe; mit getrennten Trupps nicht geprüft.
 - Durchsagen und Programm des Hotels laufen in der Stadt weiter (im Firefox gesehen); das liegt nicht in diesem Paket.
 - Nicht am Handy geprüft. Die ganze Testsuite lief nicht: die eigenen fünf Dateien (28 Tests) und auf dem letzten Stand 24 fremde Dateien, die Figuren, Ereignisse, Programm oder Eigenleben berühren (`rahmen`, `kette`, `langlauf`, `zusammen`, `ausfall`, `bedienung`, `familie-plan`, `familie-geschichten`, `familie-stub`, `strand-kongress`, `strand-alles`, `weltlauf-alles`, `weltlauf-ereignisse`, `missionen-starts`, `uhr`, `eigenleben`, `figuren`, `zusatzkarten`, `stadt-karte`, `entdecken-tiere`, `ungefragt`, `fahndung-suche`, `zimmer-welt`); rund zwanzig weitere liefen auf einem Stand kurz davor.
-- Im Firefox nicht mehr angesehen nach dem letzten Umbau: Bekannte auf Ausflug (Maita, Jörg, Stefan, Moshe in der Stadt) und das Programm ohne die Kontrolle. Im Firefox gar nicht durchgespielt: die Jagd auf den Taschendieb, Rosen und Umfrage (kommen von selbst), die Aktivitäten (Bank, Brief, Anstarren, Trommeln, Zuhören), das Eigenleben; das alles nur in Node.
+- Im Firefox nicht angesehen: Bekannte auf Ausflug (Maita, Jörg, Stefan, Moshe in der Stadt), die Aktivitäten Brief, Anstarren, Trommeln, Zuhören. Bei der Abnahme im Firefox durchgespielt: Bank (dazusetzen), Karikatur, Statue, Hütchenspiel (setzen), Taschendieb (bestohlen, dreimal weggerannt, gestellt, Zinsen), Rosenmann (ruft von selbst), Kontrolle (Händler, Hütchenspieler und Umfrage verschwinden nach Sa Penya und werben dort nicht), Fahndung 60 neben der Streife (Jagd, Festnahme, Vernehmungszimmer im Hotel).
 - Eigenleben: nur Viktors Bank ist durch die Laufzeit gespielt, die übrigen vier Gewohnheiten sind auf Plätze, Dinge und Satzlängen geprüft.
 - Die Sätze von Stefan, Moshe, Maita und Jörg in der Stadt sind neu und sollten gegengelesen werden (Regeln zu echten Personen).
