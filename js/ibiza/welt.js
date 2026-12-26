@@ -884,6 +884,7 @@ export function createWelt(env0) {
   const inselId = id => { for (let k = id, n = 0; k && n < 6; n++) { const w = env.karten[k]?.welt; if (w?.hin || w?.zurueck) return k; k = F.heimTuer(env.karten, k)?.karte; } return null; };
   const insel = id => env.karten[inselId(id)]?.welt || null;
   const tuerAuf = (R, karte) => { for (let k = karte, n = 0; k && n < 6; n++) { const h = F.heimTuer(env.karten, k); if (!h) return null; if (h.karte === R) return h; k = h.karte; } return null; }; // die Tür auf Karte R, hinter der diese Karte liegt (auch über Zwischenräume)
+  const zielHier = id => inselId(ORTE[id]?.map) === inselId(karteId); // das Ziel der goldenen Spur liegt dort, wo die Gruppe ist (Hotel oder dieselbe Karte ohne Tür nach draußen)
   const keinWeg = zu => { const a = insel(karteId), b = zu ? insel(zu) : null; return (b && b !== a && b.hin) || (a && a !== b && a.zurueck) || 'Da kommt man von hier nicht hin.'; };
   function reiseZiel(ort) {
     const Or = ORTE[ort], g = Or && W.N.G[Or.map];
@@ -1459,7 +1460,7 @@ export function createWelt(env0) {
     const id = K.ortRef(ort, kx());
     if (orte.has(id)) { delete S().flags['ziel-ort']; wegweiser = null; return; }
     const w0 = wegweiser, i0 = w0?.i ?? 0, nah = w0?.karte === karteId && w0.ort === id ? Math.hypot(w0.w.pts[i0][0] - u.x, w0.w.pts[i0][1] - u.y) : 99;
-    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; }
+    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { if (zielHier(id)) delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; } // kein Weg: vergessen. Liegt das Ziel nur gerade woanders (Hotel, während die Gruppe in der Stadt, auf dem Dach, im Tunnel oder unter Wasser ist), bleibt es gemerkt
     const R = wegweiser, P = R.w.pts;
     let best = 1e9; for (let i = Math.max(0, R.i - 6); i < Math.min(P.length, R.i + 14); i++) { const d = Math.hypot(P[i][0] - u.x, P[i][1] - u.y); if (d < best) { best = d; R.i = i; } }
     malSpur(g, [[u.x, u.y], ...P.slice(R.i + 1, R.i + 26)], { TILE, t });
@@ -1590,7 +1591,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
