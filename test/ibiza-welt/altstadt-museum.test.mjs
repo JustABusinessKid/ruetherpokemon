@@ -79,6 +79,11 @@ test('Abnahme: Die Baustelle ist auf der fertigen Karte von beiden Seiten zu; da
   const O = stadt({ x: 290, y: 46, zeit: '10:00' }); geh(O, 'stadt', 270.5, 45.5); laufe(O, 0.5); assert.ok(!hinterZaun(O.welt.kontext()) && Math.abs(O.v.u.x - 270.5) < 0.1, 'von Osten bis vor Sant Jordi hält einen nichts auf'); assert.doesNotMatch(gesagt(O), /Bauzaun/);
   for (const u of O.v.st.units) { u.x = 262.5; u.y = 45.5; } laufe(O, 0.5); assert.ok(O.v.u.x > 264.9, `am zweiten Zaun zurückgestellt: ${O.v.u.x}`); assert.match(gesagt(O), /Bauzaun/);
 });
+test('Abnahme: Das Motiv „Schöner Zaun“ liegt am Zaun, und der Wachmann schickt einen vor den Zaun zurück, nicht hinunter zum Tunnel', () => {
+  const m = K.REG.punkte.get(A('m-zaun')), w = K.ORTE[BURG].spots.aussicht[0]; assert.ok(m.at[0] < 250 && Math.hypot(m.at[0] - 250, m.at[1] - 51) <= 7 && Math.hypot(m.at[0] + 0.5 - w[0], m.at[1] + 0.5 - w[1]) <= 7, `Motiv bei ${m.at}: Zaun, Schild und Klappstuhl sind im Bild`);
+  const T = stadt({ x: 244, y: 55, zeit: '10:00', team: ['christian', 'micha'], n: 2 }); punkt(T, A('zaunloch')); waehle(T, /Durchzwängen/); laufe(T, 0.3); zu(T); geh(T, 'stadt', 253.5, 50.5); assert.ok(erwischt(T, 30), 'der Wachmann pfeift'); waehle(T, /Schon gut/); laufe(T, 0.5); zu(T);
+  assert.ok(T.v.u.x < 250.5 && Math.hypot(T.v.u.x - 250, T.v.u.y - 51) <= 6, `steht vor dem Zaun: ${T.v.u.x}, ${T.v.u.y}`); assert.ok(!hinterZaun(T.welt.kontext()));
+});
 test('Burg: Der Bauzaun hält auf, das Loch führt hindurch (Tat), der Wachmann erwischt einen, außer er schläft; Wissen macht aus euch die Bauleitung', () => {
   const k0 = stadt({ x: 244, y: 55, zeit: '10:00' }); assert.equal(steht(k0, A('wachmann')).tut, 'bewacht den Bauzaun'); assert.ok(darf(k0, BURG).ok, 'vor dem Zaun ist alles erlaubt');
   geh(k0, 'stadt', 249.5, 50.5); laufe(k0, 0.3); for (const u of k0.v.st.units) { u.x = 253.5; u.y = 50.5; } assert.ok(hinterZaun(k0.welt.kontext())); assert.match(darf(k0, BURG).grund, /Bauzaun/); laufe(k0, 0.5); assert.ok(k0.v.u.x < 250.5, `zurückgestellt: ${k0.v.u.x}`); assert.match(gesagt(k0), /Bauzaun/);

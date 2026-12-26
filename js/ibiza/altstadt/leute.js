@@ -23,7 +23,7 @@ const MOTIVE = [
   ['ritter', 'Vier Ritter, keiner da', an(MU('ruestungen'), 'ruestung', 2), null, 'Sie stehen sehr gerade. Sie haben Übung.', 'Im Saal der Rüstungen.'],
   ['helm', 'Mit Helm', null, null, 'Der Wärter hat ihn gehalten. Mit beiden Händen.', 'Den Wärter im Museum so lange fragen, bis er weich wird.'],
   ['kuppeln', 'Drei Kuppeln', null, null, 'Sant Domingo von innen. Dafür braucht man einen Schlüssel oder einen Freund.', 'In Sant Domingo, wenn Toni aufschließt.'],
-  ['zaun', 'Schöner Zaun', an(ST('burg'), 'treff'), null, 'Die Burg. Davor: ein Zaun, ein Schild, ein Klappstuhl. Seit 2009.', 'Vor der Baustelle der Burg.'],
+  ['zaun', 'Schöner Zaun', bei('stadt', 245, 52), null, 'Die Burg. Davor: ein Zaun, ein Schild, ein Klappstuhl. Seit 2009.', 'Vor der Baustelle der Burg.'],
   ['gipfel', 'Ganz oben', null, null, 'Höher geht es nicht. Vorn ein Bauzaun, hinten ganz Ibiza.', 'Am höchsten Punkt, hinter dem Bauzaun.'],
   ['pepita', 'Doña Pepita am Fenster', bei('stadt', 276, 95), { zeit: [['08:30', '14:00'], ['17:00', '21:30']] }, 'Sie hat zuerst geguckt. Sie guckt immer zuerst.', 'Im Carrer Major, wenn das Fenster offen ist.'],
   ['mauergang', 'Abendlicht auf dem Mauergang', an(ST('mauergang'), 'aussicht', 1), { zeit: ['18:00', '20:15'] }, 'Die Mauer wird orange. Die Leute darauf auch.', 'Gegen Abend auf der Westmauer.'],

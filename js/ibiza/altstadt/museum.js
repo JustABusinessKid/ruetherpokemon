@@ -22,6 +22,8 @@ const TAFELN = [
 // zum höchsten Punkt von keiner Seite ohne Loch, Bier oder Bauleitung.
 export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] < 265 && p[1] <= 60; };
 const LOCH = bei('stadt', 248, 50), SCHILD = bei('stadt', 247, 53), LUKE = bei('stadt', 331, 54), GIPFEL = bei('stadt', 263, 47), DRUEBEN = [253, 50];
+// Wohin der Wachmann einen zurückschickt: vor den Zaun. Der Treffpunkt der Burg liegt auf der fertigen Karte dreißig Felder weiter unten am Túnel de la Catedral
+export const DAVOR = { karte: 'stadt', at: bei('stadt', 246, 51).at };
 const ZAUN = [...[48, 49, 50, 51, 52, 53].map(y => [`zaun-${y}`, 250, y]), ...[44, 45, 46, 47].map(y => [`zaun-o${y}`, 264, y])].map(([id, x, y]) => ({ id: A(id), karte: 'stadt', at: [x, y], passiv: true, bild: B('bauzaun') }));
 
 export default {
@@ -101,9 +103,9 @@ export default {
         { text: 'Ausziehen und zurückgeben', sagt: 'Es dauert vier Minuten und klingt wie ein Unfall in einer Besteckschublade.', dauert: 4, wirkung: { nimm: { [RUESTUNG]: 1 }, flagWeg: A('ruestung-fehlt'), fahndung: -8 } }] }] } },
     { id: A('zaun'), figur: WACHMANN, orte: [BURG], wenn: k => hinterZaun(k) && !heute(k, A('zaun-frei')) && !k.s.flags[A('zaun-immer')] && !gilt({ zeit: ['14:00', '16:30'] }, k), ausser: { zustand: A('in-der-gruppe') }, r: 10, frist: 2, pause: 30, ruft: 'He! Baustelle!',
       folge: { wirkung: { tat: { was: 'Auf der Baustelle der Burg erwischt', schwere: 6, zeuge: true }, ende: A('durch-zaun') }, rede: [{ sagt: 'Er steht nicht auf. Er pfeift nur, einmal, und zeigt: auf das Schild, auf euch, auf den Zaun. In dieser Reihenfolge.', wahl: [
-        { text: 'Wir sind von der Bauleitung', chance: { basis: 0.25, kunst: 'bluff', hat: { [A('helm')]: 0.25 } }, gut: { sagt: '„Ohne Helm?“ Ihr zeigt auf den Kopf, auf dem keiner ist. „Na gut. Aber nächstes Mal.“', wirkung: { einmal: A('zaun-frei') } }, schlecht: { sagt: '„Die Bauleitung war seit 2014 nicht mehr hier.“ Er pfeift noch einmal, länger.', wirkung: { versetze: { ort: BURG, platz: 'treff' }, laune: -2 } } },
+        { text: 'Wir sind von der Bauleitung', chance: { basis: 0.25, kunst: 'bluff', hat: { [A('helm')]: 0.25 } }, gut: { sagt: '„Ohne Helm?“ Ihr zeigt auf den Kopf, auf dem keiner ist. „Na gut. Aber nächstes Mal.“', wirkung: { einmal: A('zaun-frei') } }, schlecht: { sagt: '„Die Bauleitung war seit 2014 nicht mehr hier.“ Er pfeift noch einmal, länger.', wirkung: { versetze: DAVOR, laune: -2 } } },
         { text: 'Ein Dosenbier anbieten', wenn: { hat: 'dosenbier' }, kostet: { dosenbier: 1 }, sagt: 'Er nimmt es, ohne hinzusehen. „Ich habe niemanden gesehen. Ich sehe schlecht. Seit eben.“', wirkung: { einmal: A('zaun-frei'), merke: { bier: '+1' } } },
-        { text: 'Schon gut', wirkung: { versetze: { ort: BURG, platz: 'treff' } } }] }] } },
+        { text: 'Schon gut', wirkung: { versetze: DAVOR } }] }] } },
   ],
   punkte: [
     // Museum

@@ -109,6 +109,8 @@ beide Innenräume (hinein über einen Tipp auf das Gebäude, hinaus durch „Aus
 - **Bauzaun.** Die Ronda läuft auf der fertigen Karte hinter dem höchsten Punkt weiter nach Osten bis zum Baluard de Sant Jaume, und der einzige Zugang zum Baluard de
   Sant Jordi zweigt von ihr ab. Die Regel reichte bis Feld 292: Von Osten stand man vor einem Zaun, den es nicht gab, und Sant Jordi war nur durch das Loch zu
   erreichen. Jetzt endet die Baustelle an einem zweiten Zaun (Kulisse auf 264/44 bis 264/47, `hinterZaun` bis Feld 264). Sant Jordi erreicht man von Osten zu Fuß.
+- **Treffpunkt der Burg** liegt auf der fertigen Karte am Túnel de la Catedral, dreißig Felder vom Zaun. Das Motiv „Schöner Zaun“ lag dort und liegt jetzt am Zaun
+  (245/52); der Wachmann schickt einen nach dem Pfiff vor den Zaun zurück (`DAVOR` in `museum.js`) statt hinunter zum Tunnel.
 
 Gemeldet, nicht behoben (Rahmen): `__welt.versetze({ ort: 'stadt.burg' })` ohne Platz nimmt die Mitte des Rechtecks; dort ist im Umkreis von acht Feldern kein
 begehbares Feld, die Gruppe steht auf dem Dach der Burg. Mit `platz: 'treff'` (so benutzt es das Paket) steht sie am Túnel de la Catedral. Ein Tipp genau auf ein
