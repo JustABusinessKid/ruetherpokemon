@@ -90,6 +90,25 @@ test('Grotte: Kette durchkneifen (Bolzenschneider) öffnet für immer, tauchen m
   if (!K.ORTE['meer.grotte']) { assert.equal(o.karte, 'out'); assert.ok(o.x > 200, 'am Ostende des Strands'); assert.ok(sichtbar(T, N('ein-grotte'))); T.welt.zu(); punkt(T, N('ein-grotte')); nimm(T, /^Hinunter$/); assert.equal(an(T).karte, 'tunnel'); }
   const U = los(); S(U).tasche[N('taucherbrille')] = 1; punkt(U, N('grotte')); nimm(U, /durchtauchen/); an(U); assert.ok(K.leibVon(S(U), ICH).werte.nass > 95);
 });
+// Abnahme 26.12.2026: Die Karten dach und meer gibt es jetzt. Beide Übergänge führen an die Stelle, durch die es zurückgeht, und zählen in beide Richtungen als derselbe Ausgang.
+test('Grotte und Meer: Der Spalt führt an die Stahltür der Grotte (tauchen-gang); wer dort am Rad dreht, kommt am Spalt an, kennt den Ausgang, hat ihn im Album und findet das Gitter offen', () => {
+  const tuer = P('tauchen-gang'); assert.ok(tuer?.at && tuer.karte === 'meer', 'die Stahltür des Pakets tauchen');
+  const T = los(); S(T).tasche[N('zange')] = 1; punkt(T, N('grotte')); nimm(T, /Kette durchkneifen/); let o = an(T);
+  assert.equal(o.karte, 'meer'); assert.deepEqual([o.x, o.y], tuer.at, 'man steht an der Tür, durch die es zurückgeht'); assert.ok(!sichtbar(T, N('ein-grotte')), 'kein zweiter Einstieg am Strand');
+  const U = los({ karte: 'meer', at: tuer.at }); punkt(U, 'tauchen-gang'); nimm(U, /Am Rad drehen/); o = an(U);
+  assert.equal(o.karte, 'tunnel'); assert.deepEqual([o.x, o.y], A('grotte').unten.at); assert.match(gesagt(U), /Kette nur eingehakt/);
+  assert.ok(M(U).kennt.includes('grotte') && M(U).auf.includes('grotte') && hatte(U, 'e-grotte') && S(U).flags[N('drin')], 'bekannt, offen, im Album, „Unter Tage“ läuft');
+  U.welt.zu(); const b = punkt(U, N('grotte')); assert.doesNotMatch(b.text, /versperrt/, 'wer eben hindurchkam, steht nicht vor einem Gitter'); nimm(U, /^Hinauf$/); assert.equal(an(U).karte, 'meer');
+});
+test('Schacht und Dach: Die Leiter führt an den Schacht auf dem Haupthaus (dach-schacht); wer von dort hinuntersteigt, findet das Gitter von unten offen; auf der Flucht warten sie an den nächsten Ausgängen', () => {
+  const oben = P('dach-schacht'); assert.ok(oben?.at && oben.karte === 'dach', 'der Schacht des Pakets dach');
+  const T = los({ karte: 'dach', at: oben.at }); punkt(T, 'dach-schacht'); nimm(T, /Hinuntersteigen/); let o = an(T);
+  assert.equal(o.karte, 'tunnel'); assert.deepEqual([o.x, o.y], A('lobby').unten.at); assert.match(gesagt(T), /Unten ist es kühl, und es brummt/, 'der Satz des Dachs geht nicht in den Meldungen des Tunnels unter');
+  assert.ok(M(T).kennt.includes('lobby') && M(T).auf.includes('lobby') && hatte(T, 'e-lobby') && S(T).flags[N('drin')]); assert.equal(S(T).zaehler['dach-schacht'], 1); assert.equal(M(T).suche, null);
+  T.welt.zu(); punkt(T, N('aus-lobby')); nimm(T, /^Hinauf$/); o = an(T); assert.equal(o.karte, 'dach'); assert.deepEqual([o.x, o.y], oben.at);
+  const J = los({ karte: 'dach', at: oben.at }); J.welt.tun({ wirkung: { jagd: { grund: 'Test' } } }); assert.ok(J.welt.jagd); punkt(J, 'dach-schacht'); nimm(J, /Hinuntersteigen/); an(J);
+  assert.ok(!J.welt.jagd, 'abgehängt'); assert.deepEqual(M(J).suche.wo, naechste('lobby')); assert.match(gesagt(J), /Unten ist es kühl/);
+});
 test('Oben sieht man einen Ausgang erst, wenn man ihn kennt; wer unten hindurchging, kennt ihn', () => {
   const T = los();
   for (const E of AUSGAENGE) if (P(N(`ein-${E.id}`)) && E.id !== 'personal') assert.ok(!sichtbar(T, N(`ein-${E.id}`)), `${E.id} ist ohne Wissen nicht zu sehen`);
