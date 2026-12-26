@@ -16,9 +16,9 @@ const RESORT = BESUCH.filter(id => !K.ZUSATZKARTEN[ORTE[id].map]), ABSTECHER = B
 
 export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen', 'flut', 'nachflut', 'schoen', 'aufzug'], schritt = 9, team = ['christian', 'hildegard', 'viktor'], sats = 20_000, malen = true, melde = null, abends = null } = {}) {
   stelle({ versatz: 0 });
-  const rng = mulberry(seed), T = testWelt({ sats, team, rng }), w = l => l[Math.floor(rng() * l.length)], Z = { reden: 0, wahl: 0, karten: 0, posten: 0, akt: 0, tueren: 0, abgewiesen: 0, wachen: 0, punkte: 0, dinge: 0, missionen: 0, geld: new Map(), ereignisse: new Set(), groesse: [], sackgassen: [] };
+  const rng = mulberry(seed), T = testWelt({ sats, team, rng }), w = l => l[Math.floor(rng() * l.length)], Z = { reden: 0, wahl: 0, karten: 0, posten: 0, akt: 0, arten: new Set(), tueren: 0, abgewiesen: 0, wachen: 0, punkte: 0, dinge: 0, missionen: 0, geld: new Map(), ereignisse: new Set(), groesse: [], sackgassen: [] };
   const S = () => T.welt.stand;
-  let v = T.view('out', 77.5, 57.5, 3), karte = 'out', was = 'start', alt = T.e.sats;
+  let v = T.view('out', 77.5, 57.5, 3), karte = 'out', was = 'start', alt = T.e.sats, lief = null;
   const kasse = () => { const d = T.e.sats - alt; if (d) { const g = Z.geld.get(was) || { n: 0, sum: 0 }; g.n++; g.sum += d; Z.geld.set(was, g); alt = T.e.sats; } };
   const zeit = sek => { for (let i = 0; i < sek * 4; i++) { T.e.t += 250; T.welt.takt(250); for (const id of T.welt.lage.ereignisse) Z.ereignisse.add(id); } }; // auch, was während einer Aktivität im Zeitraffer stattfindet
   const pruefe = wo => {
@@ -53,7 +53,8 @@ export function bot({ seed = 1, tage = 7, wetter = ['schoen', 'regen', 'schoen',
         const p = b.posten.filter(q => !q.aus); Z.karten++;
         if (!p.length || i > 9 || rng() < 0.35) T.welt.zu(); else { const q = w(p); was = `Karte ${b.id}: ${q.name}`; Z.posten++; T.welt.bestelle(q.id); zeit(31); assert.ok(!T.welt.warte, `Bestellung ${q.id} kommt nie`); if (rng() < 0.2) { was = 'Trinkgeld'; T.welt.trinkgeld(100); } }
       } else if (b.art === 'akt') {
-        was = `Aktivität ${b.id}`; Z.akt++;
+        was = `Aktivität ${b.id}`;
+        if (T.welt.akt !== lief) { lief = T.welt.akt; Z.akt++; Z.arten.add(b.id); } // eine laufende Aktivität zählt einmal: Was getragen wird („weg“), läuft über viele Runden und kam sonst bei jedem Aufruf dazu (gaeste-boxen 42-mal)
         if (b.form === 'weg') return;
         for (let j = 0; j < 60 && T.welt.akt; j++) zeit(1);
         if (T.welt.akt) T.welt.aktKnopf('ab');
