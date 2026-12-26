@@ -73,7 +73,7 @@ def _tor(art, hoehe, seed, dicke, zu):
     front = (np.abs(xa + 0.5) <= B / 2) & (ya >= 0) & (ya < Hh)
     rgb = K.wand_rgb(xa + 3000, ya, float(Hh), seed + 71, -1 if art in ("taules", "nou") else 0, "festung", "quader", zb)
     a[front, :3] = rgb[front]; a[front, 3] = 255
-    G = Image.fromarray(a, "RGBA"); d = ImageDraw.Draw(G)
+    G = Image.fromarray(a); d = ImageDraw.Draw(G)
     L = lambda x, y: (x - st.ox, y - st.oy)
     R = lambda x0, y0, x1, y1, **k: d.rectangle([x0 - st.ox, y0 - st.oy, x1 - st.ox, y1 - st.oy], **k)
     S = F
@@ -171,8 +171,8 @@ def _tor(art, hoehe, seed, dicke, zu):
         g[gang, :3] = F.TU3; g[gang, 3] = 255
         deck = (np.abs(xa + 0.5) < ow / 2 + fw + 3) & (ya < yo0 + oh * 0.5) & ~mund & (vorn[..., 3] > 0)
         t = np.zeros_like(g); t[deck] = vorn[deck]
-        st.t = Image.fromarray(t, "RGBA")
-    G = Image.fromarray(g, "RGBA"); d = ImageDraw.Draw(G)
+        st.t = Image.fromarray(t)
+    G = Image.fromarray(g); d = ImageDraw.Draw(G)
     if art == "pforte" or zu:                                             # Holztür mit Beschlag
         for x in range(int(xo0), int(xo1) + 1):
             for y in range(int(yo0), Hh):

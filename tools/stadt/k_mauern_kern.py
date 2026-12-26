@@ -100,7 +100,7 @@ class Stueck:
         a = np.asarray(self.b).copy(); t = np.asarray(self.t).copy()
         ob = a[:k]; m = ob[..., 3] > 0
         t[:k][m] = ob[m]; ob[m] = 0
-        self.b = Image.fromarray(a, "RGBA"); self.t = Image.fromarray(t, "RGBA")
+        self.b = Image.fromarray(a); self.t = Image.fromarray(t)
 
     def schatte(self, base, x, y):
         if not SCHATTEN or self._sch is False: return
@@ -108,7 +108,7 @@ class Stueck:
             if not self.s.any():
                 self._sch = False; return
             sch = np.zeros((self.h, self.w, 4), np.uint8); sch[self.s] = (*P.SHADOW, 87)
-            self._sch = Image.fromarray(sch, "RGBA")
+            self._sch = Image.fromarray(sch)
         setze(base, self._sch, int(math.floor(x)) + self.ox, int(math.floor(y)) + self.oy)
 
     def lege(self, base, top, x, y):
@@ -174,9 +174,6 @@ def mauerwerk(U, V, seed=0, textur="quader"):
     elif textur == "putz":
         v = N.fbm(Ui, Vi, 34, seed + 5)
         ix = 2 - (v > 0.55).astype(np.int64) + (v < 0.3)
-        d1, d2, ox, oy, idv = N.cells(Ui, Vi, 8, seed + 15)
-        ab = N.fbm(Ui, Vi, 22, seed + 16) < 0.27                       # abgeplatzter Putz zeigt den Bruchstein
-        ix = np.where(ab, np.where(d2 - d1 < 1.4, 5, 4), ix)
     else:
         ch = 5
         row = Vi // ch
@@ -213,6 +210,11 @@ def wand_rgb(U, V, H, seed=0, ton=0, art="festung", textur="quader", kordon=0, f
         ix = np.where((V >= kordon + 2) & (V < kordon + 3), 5, ix)
         ix = np.where((V >= kordon + 3) & (V < kordon + 5) & ((Ui + Vi) % 2 == 0), ix + 1, ix)
     rgb = rampe[np.clip(ix, 0, 6)]
+    if textur == "putz":                                               # abgeplatzter Putz zeigt den Bruchstein darunter
+        ab = N.fbm(Ui, Vi, 20, seed + 16) < 0.2
+        d1, d2, ox, oy, idv = N.cells(Ui, Vi, 7, seed + 15)
+        rgb[ab] = F.SS2; rgb[ab & (idv > 0.6)] = F.SS1; rgb[ab & (d2 - d1 < 1.3)] = F.SS4
+        rgb[ab & ~(N.fbm(Ui, Vi + 1, 20, seed + 16) < 0.2)] = rampe[4]   # Schattenkante des Putzes
     if art != "kalk": rgb[moos] = F.MOOS1
     else: rgb[moos] = F.KA5
     return rgb
@@ -244,7 +246,7 @@ def kopfstein_rgb(U, V, seed=0, rippe=0):
     tint = N.hash2(col, row, seed + 31)
     ix = 1 + (tint < 0.22).astype(np.int64) - (tint > 0.72)
     ix = np.where((Vi % 5 == 0) | (xo % 7 == 0), 2, ix)
-    ix = ix + (N.fbm(Ui, Vi, 60, seed + 32) < 0.32)
+    ix = ix + (N.fbm(col * 7, row * 5, 60, seed + 32) < 0.27)        # ganze Steine dunkler, keine Wolken
     if rippe:
         ix = np.where(Vi % rippe == 0, 0, ix); ix = np.where(Vi % rippe == 1, 3, ix)
     return KOPF[np.clip(ix, 0, 3)]
@@ -276,7 +278,7 @@ def fuelle(base, maske, rgb_fn, ursprung=(0, 0)):
     rgb = rgb_fn(X + ursprung[0], Y + ursprung[1])
     m = maske[y0:y1, x0:x1]
     a = np.zeros((y1 - y0, x1 - x0, 4), np.uint8); a[m, :3] = rgb[m]; a[m, 3] = 255
-    setze(base, Image.fromarray(a, "RGBA"), int(x0), int(y0))
+    setze(base, Image.fromarray(a), int(x0), int(y0))
 
 
 def busch(d_im, x, y, var, R, flower=None):

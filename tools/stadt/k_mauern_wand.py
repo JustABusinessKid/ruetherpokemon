@@ -41,6 +41,8 @@ def mauer(base, top, linie, hoehe, seite="rechts", seed=0, *, art="festung", boe
     if len(pts) < 2: return
     hs = [float(hoehe)] * len(pts) if np.isscalar(hoehe) else [float(v) for v in hoehe]
     zu = len(pts) > 3 and pts[0] == pts[-1]
+    wx, wy = math.floor(pts[0][0]), math.floor(pts[0][1])               # ab hier relativ zum ersten Punkt rechnen: in jedem Fenster dieselben Zahlen
+    pts = [(round(x - wx, 3), round(y - wy, 3)) for x, y in pts]
     pts, hs, eck = _teile(pts, hs)
     sg = 1.0 if seite == "rechts" else -1.0
     Pk = np.array(pts); Hs = np.array(hs); n = len(Pk)
@@ -69,10 +71,10 @@ def mauer(base, top, linie, hoehe, seite="rechts", seed=0, *, art="festung", boe
         ax, ay = math.floor(Pk[i][0]), math.floor(Pk[i][1])
         sl = slice(i, j + 1)
         alle = np.vstack([Pk[sl], Fu[sl], In2[sl]])
-        if (alle[:, 0].max() + 80 > 0 and alle[:, 1].max() + 60 > 0 and alle[:, 0].min() - 20 < base.width and alle[:, 1].min() - 20 < base.height):
+        if (alle[:, 0].max() + wx + 80 > 0 and alle[:, 1].max() + wy + 60 > 0 and alle[:, 0].min() + wx - 20 < base.width and alle[:, 1].min() + wy - 20 < base.height):
             geo = np.column_stack([Pk[sl] - (ax, ay), Fu[sl] - (ax, ay), In[sl] - (ax, ay), In2[sl] - (ax, ay), Hs[sl]])
             st = _mauer_stueck(tuple(map(tuple, np.round(geo, 2))), tuple(bool(v) for v in vis[i:j]), tuple(flag[i:j + 1]), round(float(cum[i]), 2), i, par)
-            stuecke.append((st, ax, ay))
+            stuecke.append((st, ax + wx, ay + wy))
         i = j
     for st, ax, ay in stuecke: st.schatte(base, ax, ay)
     for st, ax, ay in stuecke: st.lege(base, top, ax, ay)
@@ -112,7 +114,7 @@ def _mauer_stueck(geo, vis, flag, u0, i0, par):
             s, t = K.lage(In[i], In[i + 1], In2[i], In2[i + 1], X, Y)
             rgb = K.pflaster_rgb(cum[i] + s * L[i], t * gang, seed + 3)
             sub = arr[y0:y1, x0:x1]; sub[m, :3] = rgb[m]; sub[m, 3] = 255
-    pflaster = Image.fromarray(arr, "RGBA")
+    pflaster = Image.fromarray(arr)
     arr = np.zeros((H, W, 4), np.uint8)
 
     # ---- Wandflächen, hinten zuerst
@@ -135,7 +137,7 @@ def _mauer_stueck(geo, vis, flag, u0, i0, par):
             lue = frei & (V < tief) & (du < (3.5 if zinnen else 8 - 3.5 * V / tief))
             rgb[lue] = rampe[5]; rgb[lue & (V > tief - 2)] = rampe[3]
         sub = arr[y0:y1, x0:x1]; sub[m, :3] = rgb[m]; sub[m, 3] = 255; wand[y0:y1, x0:x1] |= m
-    im = Image.fromarray(arr, "RGBA"); d = ImageDraw.Draw(im)
+    im = Image.fromarray(arr); d = ImageDraw.Draw(im)
     Lp = lambda p: (p[0] - st.ox, p[1] - st.oy)
 
     # ---- Eckverstärkung: lange und kurze Quader im Wechsel
@@ -152,7 +154,7 @@ def _mauer_stueck(geo, vis, flag, u0, i0, par):
             dq.point([(x - a, y + 1), (x + b, y + 2)], fill=R(4))
         dq.line([(xa, ya), (xb, yb)], fill=R(3))
     qa = np.asarray(q).copy(); qa[~wand] = 0
-    im.alpha_composite(Image.fromarray(qa, "RGBA"))
+    im.alpha_composite(Image.fromarray(qa))
 
     # ---- Bewuchs in der Wand: Kapernbüsche in den Fugen, mit Schmutzfahne darunter
     for i in range(n - 1):
@@ -237,7 +239,7 @@ def _mauer_stueck(geo, vis, flag, u0, i0, par):
     st.s = (K.wurf(alles, r) & ~innen) | kurz
     pa = np.asarray(pflaster).copy(); km = kurz & (pa[..., 3] > 0)
     pa[km, :3] = (pa[km, :3] * 0.66 + np.array(P.SHADOW) * 0.34).astype(np.uint8)
-    pflaster = Image.fromarray(pa, "RGBA")
+    pflaster = Image.fromarray(pa)
     pflaster.alpha_composite(im)
     st.b = pflaster
     return st
@@ -264,7 +266,7 @@ def _poly_fuelle(base, punkte, rgb_fn):
     Y, X = np.mgrid[y0:y1, x0:x1]
     rgb = rgb_fn(X - ax, Y - ay)
     a = np.zeros((y1 - y0, x1 - x0, 4), np.uint8); a[m, :3] = rgb[m]; a[m, 3] = 255
-    K.setze(base, Image.fromarray(a, "RGBA"), x0, y0)
+    K.setze(base, Image.fromarray(a), x0, y0)
 
 
 def bollwerk(base, top, punkte, hoehe, seite="rechts", seed=0, *, scharten=96, tuerme="auto", art="festung", bewuchs=0.5):
@@ -274,14 +276,11 @@ def bollwerk(base, top, punkte, hoehe, seite="rechts", seed=0, *, scharten=96, t
     _poly_fuelle(base, pts, lambda X, Y: K.pflaster_rgb(X, Y, seed + 3))
     mauer(base, top, pts, hoehe, seite, seed, art=art, scharten=scharten, bewuchs=bewuchs)
     idx = []
-    if tuerme == "auto":
-        sg = 1.0 if seite == "rechts" else -1.0
-        for i in range(1, len(pts) - 1):
-            a, b, c = pts[i - 1], pts[i], pts[i + 1]
-            e1 = (b[0] - a[0], b[1] - a[1]); e2 = (c[0] - b[0], c[1] - b[1])
-            cr = (e1[0] * e2[1] - e1[1] * e2[0]) * sg; dot = e1[0] * e2[0] + e1[1] * e2[1]
-            if cr < 0: idx.append((math.degrees(math.atan2(-cr, dot)), i))
-        idx = [max(idx)[1]] if idx else []                              # nur die schärfste Spitze
+    if tuerme == "auto" and len(pts) > 2:                                # die Spitze: der Punkt, der am weitesten vor der Kurtine liegt
+        (ax, ay), (bx, by) = pts[0], pts[-1]
+        if (ax, ay) == (bx, by): (bx, by) = pts[len(pts) // 2]
+        L = math.hypot(bx - ax, by - ay) or 1
+        idx = [max(range(1, len(pts) - 1), key=lambda i: abs((pts[i][0] - ax) * (by - ay) - (pts[i][1] - ay) * (bx - ax)) / L)]
     elif tuerme: idx = list(tuerme)
     for i in idx: wachtturm(base, top, pts[i][0], pts[i][1], seed + i)
 
@@ -333,9 +332,10 @@ def boeschung(base, maske, seed=0, hoehe=None, ursprung=(0, 0)):
             hh = np.asarray(hoehe, float)[Y[:, 0].min() - ursprung[1]:Y[:, 0].max() + 1 - ursprung[1], X[0].min() - ursprung[0]:X[0].max() + 1 - ursprung[0]]
             gy, gx = np.gradient(hh)
             steil = np.hypot(gx, gy)
-            lin = (np.floor(hh / max(1e-6, (np.nanmax(hh) - np.nanmin(hh)) / 9 or 1)) != np.floor(np.roll(hh, 1, 0) / max(1e-6, (np.nanmax(hh) - np.nanmin(hh)) / 9 or 1)))
-            rgb[lin & (N.hash2(X // 3, Y, seed + 46) < 0.6)] = F.BG3
-            rgb[(gx + gy * 0.5 < -steil * 0.5) & (steil > 0) & ((X + Y) % 2 == 0)] = F.BG3      # Schattenseite
+            stufe = np.floor(hh / (float(np.ptp(np.asarray(hoehe, float))) / 9 or 1.0))       # neun Höhenlinien über die ganze Karte
+            lin = (stufe != np.roll(stufe, 1, 0)) | (stufe != np.roll(stufe, 1, 1))
+            rgb[lin & (N.hash2(X // 3, Y // 3, seed + 46) < 0.6)] = F.BG3
+            rgb[(gx + gy * 0.5 > steil * 0.5) & (steil > 0) & ((X + Y) % 2 == 0)] = F.BG3        # fällt nach rechts unten ab: Schattenseite
         return rgb
     K.fuelle(base, maske, fn, ursprung)
     _streu(base, maske, seed, ursprung, 0.00022)
@@ -343,7 +343,13 @@ def boeschung(base, maske, seed=0, hoehe=None, ursprung=(0, 0)):
 
 def graben(base, maske, seed=0, hoehe=None, ursprung=(0, 0)):
     """Flächenfüller: trockener Graben vor der Mauer, tiefer liegend (dunkler Rand ringsum, Gras und Geröll am Grund)."""
-    dist = ndi.distance_transform_edt(maske)
+    ys, xs = np.nonzero(maske)
+    if not len(ys): return
+    dist = np.zeros(maske.shape, np.float32)                              # nur im Ausschnitt der Maske rechnen
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    k = 16                                                               # am Bildrand läuft der Graben weiter: Rand dort nicht dunkel
+    mp = np.pad(maske, k, mode="edge")[y0:y1 + 2 * k, x0:x1 + 2 * k]
+    dist[y0:y1, x0:x1] = ndi.distance_transform_edt(np.pad(mp, 1))[1 + k:-1 - k, 1 + k:-1 - k]
 
     def fn(X, Y):
         rgb = K.gras_rgb(X, Y, seed + 50, graben=True)
@@ -359,20 +365,20 @@ def graben(base, maske, seed=0, hoehe=None, ursprung=(0, 0)):
 def _streu(base, maske, seed, ursprung, dichte):
     """Büsche und Steine auf eine Fläche streuen (Raster in Weltpixeln, damit Kacheln zusammenpassen)."""
     H, W = maske.shape
-    d = ImageDraw.Draw(base)
     c = 24
-    for gy in range((ursprung[1]) // c, (ursprung[1] + H) // c + 1):
-        for gx in range((ursprung[0]) // c, (ursprung[0] + W) // c + 1):
-            v = float(N.hash2(gx, gy, seed + 61))
-            if v > dichte * c * c: continue
-            x = gx * c + int(N.hash2(gx, gy, seed + 62) * c) - ursprung[0]; y = gy * c + int(N.hash2(gx, gy, seed + 63) * c) - ursprung[1]
-            if not (6 <= x < W - 6 and 6 <= y < H - 6) or not maske[y, x] or not maske[y - 6:y + 7, x - 6:x + 7].all(): continue
-            w = float(N.hash2(gx, gy, seed + 64))
-            if w < 0.3:
-                d.polygon([(x - 3, y), (x - 1, y - 3), (x + 3, y - 2), (x + 4, y + 1), (x, y + 2)], fill=F.BO2, outline=F.SS5); d.point((x, y - 1), fill=F.BO0)
-            else:
-                d.ellipse([x - 3, y + 1, x + 7, y + 6], fill=F.BG4)
-                K.busch(base, x, y, int(w * 97), 5 + int(w * 5) % 5, P.YELLOW if w > 0.9 else None); d = ImageDraw.Draw(base)
+    GY, GX = np.mgrid[ursprung[1] // c - 1:(ursprung[1] + H) // c + 2, ursprung[0] // c - 1:(ursprung[0] + W) // c + 2]
+    mp = np.pad(maske, 24, mode="edge")                                    # über den Bildrand hinaus gilt die Fläche weiter (Kacheln passen)
+    ja = N.hash2(GX, GY, seed + 61) <= dichte * c * c
+    xs = GX * c + (N.hash2(GX, GY, seed + 62) * c).astype(np.int64) - ursprung[0]; ys = GY * c + (N.hash2(GX, GY, seed + 63) * c).astype(np.int64) - ursprung[1]
+    ws = N.hash2(GX, GY, seed + 64)
+    d = ImageDraw.Draw(base)
+    for x, y, w in zip(xs[ja].tolist(), ys[ja].tolist(), ws[ja].tolist()):
+        if not (-16 <= x < W + 16 and -16 <= y < H + 16) or not mp[y + 18:y + 31, x + 18:x + 31].all(): continue
+        if w < 0.3:
+            d.polygon([(x - 3, y), (x - 1, y - 3), (x + 3, y - 2), (x + 4, y + 1), (x, y + 2)], fill=F.BO2, outline=F.SS5); d.point((x, y - 1), fill=F.BO0)
+        else:
+            d.ellipse([x - 3, y + 1, x + 7, y + 6], fill=F.BG4)
+            K.busch(base, x, y, int(w * 97), 5 + int(w * 5) % 5, P.YELLOW if w > 0.9 else None); d = ImageDraw.Draw(base)
 
 
 def rampe(base, top, x0, y0, x1, y1, breite, hoehe, seed=0, *, art="stuetz", bruestung=6):
@@ -412,7 +418,7 @@ def _mauerrest(laenge, seed):
     a[front, :3] = rgb[front]; a[front, 3] = 255
     kr = K.RAMPEN["alt"][np.clip(1 + (N.hash2(xa // 5, ya // 4, seed + 4) < 0.3) + (N.hash2(xa, ya, seed + 5) < 0.06) * 2, 0, 6)]
     a[oben, :3] = kr[oben]; a[oben, 3] = 255
-    im = Image.fromarray(a, "RGBA"); im = K.umriss(im)
+    im = Image.fromarray(a); im = K.umriss(im)
     d = ImageDraw.Draw(im)
     for _ in range(max(2, laenge // 30)):                                         # herabgefallene Steine, Gras
         x = rng.uniform(0, laenge) - st.ox; y = rng.uniform(2, 9) - st.oy
