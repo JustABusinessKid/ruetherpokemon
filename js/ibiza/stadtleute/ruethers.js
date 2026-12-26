@@ -55,7 +55,7 @@ const KR = S('ausflug-kraemers'), STE = S('ausflug-stefan'), MOE = S('ausflug-mo
 const KR_TUT = 'macht mit Jörg einen Stadtbummel an der Vara de Rey', JO_TUT = 'sitzt beim Stadtbummel neben Maita', ST_TUT = 'läuft die Rampe am Tor zum dritten Mal hoch', MO_TUT = 'verteilt am Yachtsteg Prospekte für Wohnrechte mit Hafenblick';
 const ausfluege = [
   { id: KR, name: 'Krämers machen einen Stadtbummel', tage: ['sa'], um: '10:30', dauer: 200, still: true, ort: O('vara-de-rey') },
-  { id: STE, name: 'Stefan trainiert an der Rampe von Dalt Vila', tage: ['fr'], um: '08:30', dauer: 150, still: true, ort: O('portal-taules') },
+  { id: STE, name: 'Stefan trainiert an der Rampe von Dalt Vila', tage: ['fr'], um: '08:30', dauer: 120, still: true, ort: O('portal-taules') },
   { id: MOE, name: 'Moshe wirbt am Hafen', tage: ['so'], um: '18:00', dauer: 180, still: true, ort: O('yachtsteg-1') }];
 const bekannte = [
   { figur: 'familie-maita', tag: [{ ort: O('vara-de-rey'), wenn: { ereignis: KR }, tut: KR_TUT }],
@@ -73,7 +73,7 @@ const bekannte = [
       { text: 'Mit Stefan die Rampe hochgehen', vorn: true, dauert: 12, wenn: { tut: ST_TUT, einmal: S('treppe-stefan') }, sagt: 'Langsam. Jede Stufe neunzig Sekunden gedacht, auch wenn sie nur zwei dauert. Oben seid ihr außer Atem, er hat den Puls von einem Briefkasten.', wirkung: { einmal: S('treppe-stefan'), erholung: -6, laune: 5, versetze: { ort: O('placa-vila') }, merke: { stadt: '+1' }, sammle: sammle('bekannte'), tagebuch: 'Mit Stefan die Rampe nach Dalt Vila hoch. Er nennt es Aufwärmen.' } }] },
   { figur: 'familie-moshe', tag: [{ ort: O('yachtsteg-1'), wenn: { ereignis: MOE }, tut: MO_TUT }],
     nah: [{ wenn: { tut: MO_TUT }, r: 4, sagt: ['Die Familie Rüther! Auch in der Stadt braucht man ein Zuhause!', 'Fünf Minuten! Mit Hafenblick!'], einmal: 'tag' },
-      { wenn: { merk: { stadt: 1 }, nicht: { tut: MO_TUT } }, r: 3, sagt: 'Der Prospekt vom Hafen! Haben Sie ihn gelesen? Woche 47 ist noch frei. Sie ist immer frei.', einmal: 'tag' }],
+      { wenn: { merk: { stadt: 1 }, nicht: { tut: MO_TUT } }, r: 3, sagt: 'Der Prospekt vom Hafen! Haben Sie ihn gelesen?', einmal: 'tag', wirkung: { sagt: 'Moshe: „Woche 47 ist noch frei. Sie ist immer frei.“' } }],
     wahl: [
       { text: 'Was machst du am Hafen?', vorn: true, wenn: { tut: MO_TUT }, sagt: 'Kundschaft, mein Freund. Wer auf diesem Steg steht und Yachten ansieht, träumt. Und wer träumt, unterschreibt. Im Hotel verkaufe ich Urlaub. Hier verkaufe ich das Gefühl, hier zu wohnen. Es ist derselbe Vertrag.' },
       { text: 'Den Prospekt vom Hafen nehmen', vorn: true, wenn: { tut: MO_TUT, einmal: S('prospekt-moshe') }, sagt: '„Wohnrecht mit Hafenblick. Woche 47.“ Auf dem Foto ist der Hafen. Auf dem Foto ist auch ein Kran. Der Kran ist nicht mehr da. Das Haus auch noch nicht.', wirkung: { einmal: S('prospekt-moshe'), laune: 2, merke: { stadt: '+1' }, sammle: sammle('bekannte') } }] },
