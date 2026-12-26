@@ -70,7 +70,7 @@ export const aktivitaeten = {
 };
 // Wer mit ansteht: Fahrgäste zu ein paar Abfahrten, in der Stadt auch zum letzten Bus
 const OHNE_FLUT = { nicht: { wetter: 'flut' } };
-const gaeste = (id, name, schlange, zeiten, sagt, tipp) => ({ id: A(id), name, n: 5, versatz: 2, look: { hand: 'tasche' },
+const gaeste = (id, name, schlange, zeiten, sagt, tipp) => ({ id: A(id), name, n: 5, versatz: 2, tags: ['tourist'] /* Merkmal für das Paket einbruch (Taschendiebstahl) */, look: { hand: 'tasche' },
   tag: [{ von: '05:30', weg: true }, ...zeiten.flatMap(z => [{ von: um(K.minuten(z) - 14), schlange, wenn: OHNE_FLUT, tut: 'wartet auf den Bus' }, { von: um(K.minuten(z) + 2), weg: true }])],
   rede: [{ sagt, wahl: [{ text: 'Und was lohnt sich?', wirkung: { kennt: tipp[0], laune: 1 }, sagt: tipp[1] }, GEHEN] }] });
 export const figuren = [
