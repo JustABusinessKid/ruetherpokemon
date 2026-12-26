@@ -5,14 +5,20 @@ Ansehen:   python tools/stadt/bake.py viertel hafen datei.png [zoom]   ·   pyth
 Nachsehen: python tools/stadt/bake.py haeuser hafen   ·   plaetze hafen   ·   wer X Y   ·   bausteine [modul]
 
 Von Hand (Vorlage: Luftbild PNOA in der Zwischenablage, Kenntnis der Stadt):
-- Straßenband der Avinguda de les Andanes quer durch die Promenade (dunkler Belag mit Randsteinen und Überwegen, flach und begehbar), Palmen am Ostkai,
-  Platanen am Westkai, Wellenpflaster zwischen Band und Kai, graues Plattenfeld auf der Pier, Rosette unter dem Obelisken.
-- Jede Yacht anders (BOOTE und BOOTE_HAND), am Kai ausgerichtet; die drei großen am Ostkai längs, je sechs Heck voraus an den Flanken der Pier, Fähre mit
-  Heckrampe am Pierkopf, Ausflugsboot, Lotse, Polizei, Ankerlieger im Becken, doppelt belegte Yachtstege, Tankponton, llaüts in der Kerbe am Fischerkai.
-- Party-Yacht am Kopf von Steg 2 (Tür stadt-yacht): Tanzfläche, Pult, Ballons, Wimpel, Schwimmtiere im Wasser, roter Teppich auf dem Steg.
-- Wellenbrecher an der Seeseite der Mole, Möwenfelsen, Bojen, Leitern, Ölfilm, höheres Leuchtfeuer.
-- Häuser: jedes mit gewählten Geschossen, Putz, Dach; Kulissenläden in der Zeile zum Wasser; die sieben Parzellen mit eigener Front und Terrasse.
-Die Regeln des Gerüsts (Laternen, Poller, Bänke, Decken der Händler, Obelisk) bleiben, nur das Leuchtfeuer ist ersetzt (höher).
+- Straßenband der Avinguda de les Andanes quer durch die Promenade (dunkler Belag mit Randsteinen und acht Überwegen, flach und begehbar; zwischen
+  x 220 und 243,5 unter y 287 geführt, darüber liegt `marina`), beiderseits Palmen (Ostkai) und Platanen (Westkai), Wellenpflaster zwischen Band und
+  Kai, graues Plattenfeld mit Baumraster auf der Pier, Rosette unter dem Obelisken, Fahnen am Pierfuß.
+- Boote: 23 an den Liegeplätzen des Plans (BOOTE, jede anders, am Kai ausgerichtet), 72 von Hand (BOOTE_HAND): dritte Yacht am Ostkai, je sechs Heck
+  voraus an den Flanken der Pier, Fähre mit Heckrampe am Pierkopf, Ausflugsboot, Lotse, Polizei, zweite Reihe an den Yachtstegen 1 und 2, Steg 3 quer
+  belegt, fünf llaüts in der Kerbe am Fischerkai, Ankerlieger, alte Fähre auf Reede. Namensschilder (Zeichenreihen) am Heck der großen Yachten.
+- Party-Yacht am Kopf von Steg 2 (Tür stadt-yacht): Tanzfläche, Pult, Boxen, Ballons, Wimpel, Lichterketten, Schwimmtiere, roter Teppich, Gangway.
+- Mole: Wellenbrecher aus Blöcken an der Seeseite, Möwenfelsen davor, höheres Leuchtfeuer, Netze; Wasser: Bojen, Leitern, Ringe, Ölfilm, Tankponton.
+- Fährterminal: helles Lamellendach statt Kiesdach (umgefärbt). Fischerkai: Fischkisten an den beiden Verkaufsstellen, Netze, Kran auf der Mauer, Slip.
+- Häuser: alle 61 mit gewählten Geschossen, Putz, Dach, Dachzeug; Kulissenläden in der Zeile zum Wasser; die sieben Parzellen mit Front und Terrasse.
+Regeln des Gerüsts (Laternen, Poller, Bänke, Decken der Händler, Obelisk) bleiben; nur das Leuchtfeuer ist ersetzt (höher).
+Eigene Bausteine `boden:hafen_flaeche` und `boden:hafen_klein` werden beim Laden in k_boden.KATALOG eingetragen (nur so liegen sie als DINGE mit z < 0
+unter Laternen und Bäumen). Töpfe, Roller und Räder rückt `_wand` an die Hauswand des Feldrasters; wo keine Wand ist, entfallen sie.
+Geprüft: bake.py naht und 28 eigene Stellen (keine Naht), jeder benutzte Baustein fensterfest, nichts Festes mitten auf begehbaren Feldern.
 
 KOORDINATEN SIND FELDER DER KARTE (x.5 = Feldmitte, 32 Pixel je Feld); Längen der Bausteine bleiben Pixel, Bootslängen in BOOTE und BOOTE_HAND sind Meter."""
 import math
@@ -191,12 +197,12 @@ BOOTE_HAND = [
     (x_s3(334.0) - 1.15, 333.35, 9, "links", 30.0, "motor-offen", "heck", 3, dict(licht=False)),
     (x_s3(340.0) - 1.15, 339.35, 11, "links", 30.0, "segel-holz", "heck", 2, dict(licht=False)),
     # Fischerkai: llaüts in der Kerbe, Heck an der schrägen Kante
-    (89.6, 282.6, 9, "rechts", 32.0, "llaut", "heck", 1, dict(farbe=(47, 111, 184), licht=False)),
-    (87.8, 285.5, 10, "rechts", 32.0, "llaut", "heck", 4, dict(farbe=(216, 53, 42), licht=False)),
-    (86.0, 288.4, 8, "rechts", 32.0, "llaut", "heck", 9, dict(farbe=(232, 168, 44), licht=False)),
-    (84.2, 291.3, 10, "rechts", 32.0, "llaut", "heck", 5, dict(farbe=(31, 154, 168), kabine=True, licht=False)),
-    (97.5, 283.0, 8, "links", -20.0, "llaut", "heck", 11, dict(farbe=(138, 79, 176), licht=False)),
-    (107.5, y_ost(107.5) + 1.2, 7, "rechts", _D12, "motor-offen", "mitte", 2, dict(licht=False)),
+    (93.2, 282.6, 9, "rechts", 32.0, "llaut", "heck", 1, dict(farbe=(47, 111, 184), licht=False)),
+    (91.3, 285.5, 10, "rechts", 32.0, "llaut", "heck", 4, dict(farbe=(216, 53, 42), licht=False)),
+    (89.3, 288.4, 8, "rechts", 32.0, "llaut", "heck", 9, dict(farbe=(232, 168, 44), licht=False)),
+    (88.2, 291.3, 10, "rechts", 32.0, "llaut", "heck", 5, dict(farbe=(31, 154, 168), kabine=True, licht=False)),
+    (99.7, 279.3, 8, "links", -24.0, "llaut", "heck", 11, dict(farbe=(138, 79, 176), licht=False)),
+    (110.0, 275.0, 7, "rechts", _D12, "motor-offen", "mitte", 2, dict(licht=False)),
     # Ankerlieger und Beiboote im Becken
     (128.0, 312.0, 16, "links", 24.0, "segel", "mitte", 3, dict(rumpf="weiss", licht=False)),
     (152.0, 331.0, 18, "rechts", -18.0, "segel-holz", "mitte", 7, dict(licht=False)),
@@ -206,6 +212,14 @@ BOOTE_HAND = [
     (146.0, 285.9, 5, "rechts", 40.0, "schlauch", "mitte", 2, dict(licht=False)), (178.6, 292.6, 5, "links", 10.0, "schlauch", "mitte", 5, dict(licht=False)),
     (166.0, 351.0, 6, "rechts", -30.0, "schlauch", "mitte", 3, dict(licht=False)), (309.5, 343.0, 5, "unten", 20.0, "schlauch", "mitte", 7, dict(licht=False)),
     (330.3, 289.4, 14, "unten", _DW, "polizei", "heck", 1, dict(licht=False)),
+    # auf Reede und vor der Mole
+    (98.0, 377.0, 56, "rechts", -14.0, "faehre-alt", "mitte", 3, dict(licht="faehre")),
+    (270.0, 366.0, 22, "links", -16.0, "segel-ketsch", "mitte", 4, dict(rumpf="weiss", licht=False)),
+    (322.0, 357.0, 18, "oben", 22.0, "motor", "mitte", 11, dict(rumpf="marine", licht=False)),
+    (256.0, 380.5, 16, "rechts", 12.0, "katamaran", "mitte", 9, dict(licht=False)),
+    (18.0, 297.0, 12, "unten", 28.0, "segel", "mitte", 14, dict(rumpf="marine", licht=False)),
+    (6.5, 352.0, 9, "oben", 20.0, "llaut", "mitte", 6, dict(farbe=(46, 150, 106), licht=False)),
+    (52.0, 381.0, 8, "links", 16.0, "motor-offen", "mitte", 8, dict(licht=False)),
 ]
 
 
@@ -241,6 +255,16 @@ def _heck(b):
 
 
 # ---------------------------------------------------------------- Dinge
+def _wand(x, y):
+    """Zeile des begehbaren Felds direkt unter der Hauswand bei (x, y ± 2): dorthin gehört, was an der Wand lehnt. None, wenn dort keine Wand ist."""
+    import render as R
+    D = R.daten(); geh = D["geh"]; kl = D["kl"]; c = int(x)
+    for r in sorted(range(int(y) - 2, int(y) + 3), key=lambda r: abs(r + 0.5 - y)):
+        if geh[r, c] and not geh[r - 1, c] and kl[r - 1, c] == S.GEBAEUDE: return float(r)
+    return None
+
+
+
 def _kai_ost(x, dy=0.0): return (x, y_ost(x) + dy)
 def _kai_west(x, dy=0.0): return (x, y_west(x) + dy)
 
@@ -322,7 +346,7 @@ def _fischerkai():
         ("hafen:kran", 66.5, 278.5, dict(laenge=110, farbe=(47, 111, 184))),                                      # auf der Mauer am Aufgang zur Mole
         ("hafen:slip", 92.6, 276.3, dict(lage="unten", dreh=-20, laenge=150, breite=74)),
         ("boden:rosette", 71.0, 269.0, dict(r=56, z=-1)),
-        ("gruen:lichterkette", 78.9, 272.6, dict(nach=(72.0, 276.9))), ("gruen:menuetafel", 82.6, 274.4, dict(typ="aufsteller", zeichen="fisch")),
+        ("gruen:lichterkette", 78.9, 272.6, dict(nach=(72.0, 276.9))), ("gruen:menuetafel", 80.6, 274.3, dict(typ="aufsteller", zeichen="fisch")),
         ("gruen:muelleimer", 66.0, 274.0, dict(typ="korb")), ("gruen:wegweiser", 84.0, 276.0, dict(n=2)),
         ("hafen:netz", 84.4, 279.4, dict(laenge=84, breite=52, lage="unten", dreh=-32, z=-1, seed=7)),
         ("hafen:taurolle", 77.0, 286.0, dict(seed=4)), ("hafen:fass", 81.0, 284.0, dict(seed=6)), ("gruen:handkarren", 76.0, 281.0, dict(typ="kisten", seed=2)),
@@ -351,17 +375,19 @@ def _promenade():
             (182.6, 264.75), (185.5, 265.65), (192.4, 275.05), (196.5, 275.5), (201.6, 276.9), (207.4, 277.6), (211.5, 278.25), (216.6, 279.45),
             (279.4, 273.45), (283.5, 273.6), (292.5, 273.8), (296.4, 273.95), (300.6, 274.1), (303.5, 274.15), (307.5, 274.1), (311.4, 274.0), (245.4, 286.45), (249.5, 286.3), (253.4, 285.8), (259.5, 284.35), (263.5, 284.35))
     for i, (x, y) in enumerate(wand):
-        if i % 4 == 3: out.append(("gruen:topfgruppe", x, y, dict(n=3, seed=i)))
-        else: out.append(("gruen:topf", x, y, dict(pflanze=("geranie", "boug", "oleander", "zitrone", "lavendel", "palme", "agave")[i % 7], groesse=("k", "g", "k", "xl")[i % 4], topf=("ton", "kalk", "blau", "ton")[i % 4], seed=i)))
+        r = _wand(x, y)
+        if r is None: continue
+        if i % 4 == 3: out.append(("gruen:topfgruppe", x, r + 0.24, dict(n=3, seed=i)))
+        else: out.append(("gruen:topf", x, r + 0.22, dict(pflanze=("geranie", "boug", "oleander", "zitrone", "lavendel", "palme", "agave")[i % 7], groesse=("k", "g", "k", "xl")[i % 4], topf=("ton", "kalk", "blau", "ton")[i % 4], seed=i)))
     # Mopeds und Roller an der Wand
-    out += [("gruen:roller", 294.5, 274.45, dict(typ="moped", richtung=90, helm=True, seed=1)), ("gruen:roller", 295.5, 274.45, dict(typ="roller", richtung=90, seed=2)),
-            ("gruen:roller", 309.5, 274.4, dict(typ="roller", richtung=90, seed=3)), ("gruen:roller", 144.3, 258.6, dict(typ="moped", richtung=90, seed=4)),
-            ("gruen:roller", 198.6, 276.2, dict(typ="roller", richtung=90, helm=True, seed=5)), ("gruen:roller", 251.5, 286.5, dict(typ="moped", richtung=90, seed=6)),
-            ("gruen:fahrrad", 213.5, 278.9, dict(typ="stadt", seed=2)), ("gruen:fahrrad", 281.5, 273.75, dict(typ="korb", seed=3)), ("gruen:fahrrad", 139.5, 258.0, dict(typ="renn", seed=4))]
-    # Menütafeln der Lokale an der Tür, Windlichter der Bars
-    out += [("gruen:menuetafel", 286.2, 274.35, dict(typ="aufsteller", zeichen="fisch")), ("gruen:menuetafel", 316.6, 269.35, dict(typ="staffelei", zeichen="krug")),
-            ("gruen:menuetafel", 131.2, 258.35, dict(typ="pult", zeichen="krug")), ("gruen:menuetafel", 179.7, 265.3, dict(typ="aufsteller", zeichen="brot")),
-            ("gruen:windlicht", 161.3, 262.2, dict(typ="gruppe")), ("gruen:windlicht", 323.3, 269.2, dict(typ="gruppe")), ("gruen:postkartenstaender", 143.5, 258.75, dict(seed=3))]
+    for name, x, y, opt in (("gruen:roller", 294.5, 274.4, dict(typ="moped", richtung=90, helm=True, seed=1)), ("gruen:roller", 295.5, 274.4, dict(typ="roller", richtung=90, seed=2)),
+                            ("gruen:roller", 308.5, 274.4, dict(typ="roller", richtung=90, seed=3)), ("gruen:roller", 198.6, 276.2, dict(typ="roller", richtung=90, helm=True, seed=5)),
+                            ("gruen:roller", 250.5, 286.5, dict(typ="moped", richtung=90, seed=6)), ("gruen:fahrrad", 212.5, 278.9, dict(typ="stadt", seed=2)),
+                            ("gruen:fahrrad", 280.5, 273.75, dict(typ="korb", seed=3)), ("gruen:fahrrad", 139.5, 258.0, dict(typ="renn", seed=4)),
+                            ("gruen:roller", 154.5, 260.0, dict(typ="moped", richtung=90, seed=4)), ("gruen:fahrrad", 169.5, 263.0, dict(typ="stadt", seed=7))):
+        r = _wand(x, y)
+        if r is not None: out.append((name, x, r + 0.42, opt))
+    out += [("gruen:postkartenstaender", 143.5, 258.75, dict(seed=3))]              # an der Auslage von laden-18 (Stelle „verkauf“)
     # Lichterketten über den Terrassen (leuchten nachts: LICHT)
     for a, b, bunt in KETTEN: out.append(("gruen:lichterkette", a[0], a[1], dict(nach=b, bunt=bunt)))
     out += [("gruen:wimpelkette", 254.0, 293.4, dict(nach=(261.0, 292.6))), ("gruen:wimpelkette", 78.9, 270.2, dict(nach=(69.0, 264.6)))]
@@ -378,7 +404,7 @@ KETTEN = [((283.8, 273.6), (287.4, 277.3), False), ((287.4, 277.3), (291.2, 273.
 
 BOJEN = [("gelb", 112.0, 322.0), ("gelb", 136.0, 343.0), ("gelb", 168.0, 344.0), ("gelb", 193.0, 331.0), ("gelb", 190.0, 308.0), ("gelb", 262.0, 322.0), ("gelb", 282.0, 334.0),
          ("fest", 124.2, 314.0), ("fest", 155.4, 329.6), ("fest", 177.4, 314.6), ("fest", 135.6, 359.4), ("fest", 101.4, 332.4),
-         ("gruen", 50.0, 373.0), ("gruen", 80.0, 362.0), ("rot", 27.0, 385.5), ("rot", 12.0, 356.0), ("gelb", 340.0, 318.0), ("gelb", 316.0, 340.0)]
+         ("gruen", 50.0, 373.0), ("gruen", 80.0, 362.0), ("rot", 27.0, 385.5), ("rot", 12.0, 356.0), ("gelb", 340.0, 318.0), ("gelb", 316.0, 340.0), ("fest", 273.4, 364.4), ("fest", 320.6, 359.6), ("gelb", 292.0, 372.0), ("gelb", 228.0, 386.0)]
 
 DINGE = (_band() + _baeume() + _kai_zeug() + _yacht_zeug() + _fischerkai() + _promenade()
          + [("hafen:boje-" + a, x, y, dict(seed=i)) for i, (a, x, y) in enumerate(BOJEN)]
@@ -395,7 +421,7 @@ LICHT += [(234.6, 296.4, "laterne", dict(farbe="warm", r=3.4)), (237.4, 296.4, "
           (228.5, 320.4, "schrift", dict(farbe="kalt", b=64, h=8)), (227.0, 333.6, "schrift", dict(farbe="kalt", b=40, h=6)),   # Fährterminal
           (257.5, 295.0, "schrift", dict(farbe="blau", b=22, h=6)),                                                          # Anleger
           (333.0, 297.6, "schrift", dict(farbe="gruen", b=30, h=7)), (333.0, 298.6, "laterne", dict(farbe="kalt", r=3.0)),      # Tankponton
-          (78.9, 272.6, "kette", dict(nach=(72.0, 276.9), farbe="warm")), (80.4, 273.6, "schrift", dict(farbe="orange", b=22, h=6)),
+          (78.9, 272.6, "kette", dict(nach=(72.0, 276.9), farbe="warm")), (80.0, 273.4, "schrift", dict(farbe="orange", b=22, h=6)),
           (71.0, 277.6, "laterne", dict(farbe="warm", r=1.8)), (66.5, 276.2, "laterne", dict(farbe="kalt", r=2.0)),
           # Party-Yacht
           (PARTY[0], PARTY[1] + 5.4, "schrift", dict(farbe="pink", b=44, h=30, blink=700, ab="20:00", bis="04:00")),
