@@ -6,7 +6,7 @@ import { A, B, FAHRT, HOTEL, HAFEN, STRAFE, mein, namen, karteGilt, taxiPreis, w
 export const ALBUM = A('album'), S = e => ({ [ALBUM]: A(`s-${e}`) });
 const FAHRSCHEIN = A('fahrschein'), TAGESKARTE = A('tageskarte'), FALTPLAN = A('faltplan');
 export const DAHEIM_ORT = 'lobby-palace'; // dort warten sie (drinnen: weder Sonne noch Regen), bis die anderen wieder am Hotel sind
-const HOTEL_PLATZ = { bus: 'treff', nachtbus: 'treff', boot: 'verkauf', taxi: 'treff' };
+const HOTEL_PLATZ = { bus: 'halt', nachtbus: 'halt', boot: 'verkauf', taxi: 'treff' }; // der Bus hält am Schild: „treff“ des Kreisels ist die Insel in seiner Mitte
 
 // ---------- Ankommen ----------
 // Beim ersten Mal in der Stadt (wie auch immer man hinkam): ein Satz Orientierung, der Faltplan, eine Spur zum Hafen (stadt.js on.ort)
