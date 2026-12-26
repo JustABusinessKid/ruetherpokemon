@@ -48,7 +48,7 @@ Scheine je Wette, acht offene.
 18 × 12 Felder, drei Orte: `hinterzimmer`, `hinterzimmer.tafel` (Tomeus Tisch: `personal` mit `buchmacher`, `geraet` mit `flipchart` = die Tafel, `safe`, `kasse`),
 `hinterzimmer.stammtisch` (Sessel vor dem Fernseher, zwei Tische, Bank, `bildschirm`, `tuer`). Der einzige Ausgang ist der Hinterausgang: Er führt in die Mauernische
 hinter dem Xtra Time (`welt.tuer`, Feld 76/80 der Außenkarte), auf demselben Weg gehen Tomeu, Pep und der Stammtisch zu Fuß hinein und hinaus. Die Gruppe kommt
-hinein über `wetten-hintertuer` (Nische) oder `wetten-privat` (im Xtra Time am Podest mit dem Wandtresen, Feld 2/12), beide erst mit `kennt` (Barry sagt es, „Man hört“ nennt das
+hinein über `wetten-hintertuer` (Nische) oder `wetten-privat` (im Xtra Time am Podest mit dem Wandtresen, Feld 2/12), beide erst mit `kennt`; dieselbe Bedingung steht als `zugang` am Ort `hinterzimmer`, weil die Reise („Hin“, Spur zum Ziel) sonst durch die Tür führte (Barry sagt es, „Man hört“ nennt das
 Gerücht ab zehn Uhr). Drinnen: `wetten-tafel`, `wetten-kasse` (auszahlen, tilgen, das zweite Heft), `wetten-fernseher` (Stand aller Wetten des Tages).
 
 ## Schieben und wissen
@@ -113,6 +113,23 @@ __welt.benutze('wetten-schein')
 
 Das Hinterzimmer samt Tür in der Mauernische und Tür „Privat“ im Xtra Time. Tomeu, Pep, Colin, Frau Dorn, Kurt, Orcas und Bojen, das Wettschlafen, der Wasserball im ovalen Pool, die sechs Wecker im Zimmer der Engländer, der Aushang am La Sal, das
 Technikpult, alle Quoten, Limits, Fristen und Zinsen, alle Texte.
+
+## Abnahme auf dem zusammengeführten Stand (26.12.2026)
+
+Gespielt in Node und im Firefox (Port 8149), Tests dazu in `test/ibiza-welt/wetten-naht.test.mjs`. Behoben:
+
+- **Wecker:** standen an Tür 4104, dort wohnt laut `einbruch` (`BELEGUNG`) eine Familie. Jetzt an der Tür von `zimmerVon('gaeste-englaender')` (3112, Flügel 3000); ob jemand da ist, sagt
+  `daheim` aus `einbruch/bewohner.js` (abends sitzen die Engländer im Xtra Time, der alte Text ließ sie um neun schnarchen). Im Flügel 3000 steht um neun der Page im Flur und sieht zu.
+- **Tür „Privat“:** Der Text sagte „neben dem Billard“, die Tür liegt am Podest mit dem Wandtresen.
+- **Ohne Tipp ins Büro:** „Hin“ beim Gerücht führte durch die Tür, weil die Karte am Türnetz hängt. Jetzt `zugang` am Ort; Tür und Regel nennen Barry und wo er steht (Tennisplatz, Fußballplatz).
+- **Wettschein auf Karten ohne Tür (Stadt, Dach, Tunnel, Meer):** „Der Weg zum Büro ist markiert“ stimmte dort nicht (der Rahmen löscht `ziel-ort` ohne Weg stumm) und überschrieb die Spur durch
+  die Stadt. Der Schein nennt jetzt den Satz `welt.zurueck` der Karte und lässt die Spur stehen.
+- **Hausverbot wegen Schulden:** Tomeu sagte „Geschoben und gesehen worden“. Jetzt nennt er das kleine Heft.
+- **Wettschlafen:** zwei konnten in derselben Minute aufwachen („schlief 61 Minuten, der Zweite nur 61“).
+- **Show:** Ergebnis, Ansage und Pult zählen „Auftritt 1 bis 5“ statt „Nummer“: In der Gästeshow heißt der dritte Auftritt „Nummer sieben“.
+
+Geprüft und in Ordnung: Abrechnung in der Stadt, auf dem Dach, im Tunnel und unter Wasser (Handtücher, Reihe und Schlange werden auch von dort richtig gezählt); die Hauptsicherung im
+Tunnel entscheidet die Stromwette; Beute aus `einbruch` wird über Michas Kiste zu Sats und so zum Einsatz, Pep nimmt sie als Pfand. Einen Einsatz in Beute statt Sats gibt es nicht.
 
 ## Offen und ungeprüft
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REG, ORTE, stellen } from '../../js/ibiza/index.js';
 import { BELEGUNG, zimmerVon, bewohner, daheim } from '../../js/ibiza/einbruch/bewohner.js';
-import { schlaf } from '../../js/ibiza/wetten/welt.js';
+import { schlaf, WETTE, nummern } from '../../js/ibiza/wetten/welt.js';
 import { spiel, ENG } from './wetten-hilfe.mjs';
 
 const drin = (ort, [x, y]) => { const [a, b, c, d] = ORTE[ort].rect; return x >= a && x <= c + 1 && y >= b && y <= d + 1; };
@@ -56,4 +56,10 @@ test('Hausverbot wegen Schulden: Tomeu nennt das kleine Heft, nicht eine Schiebu
   for (let i = 0; i < 5; i++) S.morgen('09:00');
   assert.ok(S.p.mahn >= 3 && S.p.sperre >= S.tag); S.sprich('wetten-tomeu'); assert.match(S.blatt.text, /Hausverbot, bis das kleine Heft glatt ist: \d+ Sats/); assert.doesNotMatch(S.blatt.text, /Geschoben/); assert.ok(S.opt(/Schulden zahlen/)); S.zu();
   const R = spiel({ zeit: '09:00' }); R.p.sperre = R.tag + 2; R.p.schub.show = { tag: R.tag, was: 'band', o: 'n1', n: 0, pid: '', auf: 1 }; R.sprich('wetten-tomeu'); assert.match(R.blatt.text, /Geschoben und gesehen worden/);
+});
+
+test('Show: Das Ergebnis zählt Auftritte, nicht „Nummern“ (in der Gästeshow heißt der dritte Auftritt „Nummer sieben“)', () => {
+  const S = spiel({ zeit: '10:00', tag: 'mi' }), namen = nummern(S.tag).map(n => REG.ereignisse.get(n.id)?.name);
+  assert.ok(namen.some((n, i) => /^Nummer /.test(n) && !new RegExp(`^Nummer ${['eins', 'zwei', 'drei', 'vier', 'fünf'][i]}\\b`).test(n)), `mittwochs heißen Auftritte „Nummer …“ mit anderer Zahl: ${namen.join(' · ')}`);
+  const t = WETTE.show.aus(S.k(), S.tag).text; assert.match(t, /^Show: gepatzt hat Auftritt [1-5], „/); assert.doesNotMatch(t, /hat Nummer \d/);
 });

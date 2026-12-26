@@ -93,8 +93,8 @@ test('Die Show: Eine der fünf Nummern patzt, vor Ort hört man es, und genau di
   assert.equal(N.length, 5); assert.equal(WETTE.show.seiten(tag).length, 5);
   for (let n = 0; n < 5; n++) schein(S, 'show', `n${n}`, 100, 4);
   const um = 1200 + N[i].ab + 1; S.bis(`${Math.floor(um / 60)}:${String(um % 60).padStart(2, '0')}`);
-  assert.ok(S.T.welt.lage.ereignisse.includes(N[i].id)); assert.match(S.gesagt, new RegExp(`Nummer ${i + 1}, „.*Das war der Patzer des Abends`));
-  S.bis('21:20'); assert.equal(S.p.kasse, 400); assert.match(S.gesagt, new RegExp(`Show: gepatzt hat Nummer ${i + 1}`));
+  assert.ok(S.T.welt.lage.ereignisse.includes(N[i].id)); assert.match(S.gesagt, new RegExp(`Auftritt ${i + 1}, „.*Das war der Patzer des Abends`));
+  S.bis('21:20'); assert.equal(S.p.kasse, 400); assert.match(S.gesagt, new RegExp(`Show: gepatzt hat Auftritt ${i + 1}`));
 });
 
 // ---------- Schieben ----------
