@@ -177,10 +177,10 @@ export default {
     }
   },
   kronen(g, c) { // liegt über der Nacht: Fenster leuchten wirklich
-    const d = c.hell.dunkel; if (!(d > 0.05)) return;
+    const d = c.hell?.dunkel; if (!(d > 0.05)) return;
     const a0 = g.globalAlpha, al = Math.min(1, d * 1.2), weit = fern(g) ? 2 : fern(g, 0.6) ? 1 : 0;
     for (const q of sicht(c).hell) male(g, q, c.L, c.t, al, weit);
     g.globalAlpha = a0;
   },
-  licht: c => (c.hell.dunkel > 0.05 ? sicht(c).licht : []),
+  licht: c => (c.hell?.dunkel > 0.05 ? sicht(c).licht : []),
 };

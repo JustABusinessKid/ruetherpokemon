@@ -124,7 +124,7 @@ export default {
     g.globalAlpha = a0;
   },
   licht(c) { // helle Flecken in der Lichtkarte: Laternen zuerst, dann Schilder, Leuchtfeuer, zuletzt ein paar Fenster
-    if (!(c.hell.dunkel > 0.05)) return [];
+    if (!(c.hell?.dunkel > 0.05)) return []; // ein Kontext ohne Licht (Tests, Vorschau) ist Tag
     const s = sicht(c), v = c.view, out = [];
     for (const l of s.lichter) {
       if (out.length >= MAX_LICHT) break;
