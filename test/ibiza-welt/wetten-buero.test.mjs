@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REG, stellen } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { clean } from '../../js/ibiza/wetten/stand.js';
+import { clean, BUERO, RAUM } from '../../js/ibiza/wetten/stand.js';
 import { WETTE, programm, quote, limit, tafel, fix } from '../../js/ibiza/wetten/welt.js';
 import { spiel } from './wetten-hilfe.mjs';
 
@@ -18,7 +18,7 @@ test('Stand: überlebt Unsinn, ist stabil und beschränkt', () => {
 test('Davon erfahren: „Man hört“ nennt das Gerücht, Barry schickt einen hin; danach stehen die Wetten des Tages mit Ort und Zeit unter „Heute“', () => {
   const S = spiel({ zeit: '10:30' }), wetten = REG.pakete.get('wetten');
   assert.match(wetten.gehoert(S.k())[0].text, /Hinter dem Xtra Time soll einer Wetten annehmen/); assert.equal(S.p.kennt, 0);
-  S.figur('gaeste-barry'); S.waehle(/größere Wetten/); assert.match(S.blatt.text, /Tomeu/); S.zu(); assert.equal(S.p.kennt, 1); assert.equal(S.s.flags['ziel-ort'], 'xtra-time-terrasse');
+  S.figur('gaeste-barry'); S.waehle(/größere Wetten/); assert.match(S.blatt.text, /Tomeu/); S.zu(); assert.equal(S.p.kennt, 1); assert.equal(S.s.flags['ziel-ort'], BUERO);
   const h = wetten.gehoert(S.k()), heute = programm(S.tag).filter(W => S.min < W.um(S.tag));
   assert.equal(h.length, heute.length); for (const W of heute) { const z = h.find(x => x.text.includes(W.name)); assert.ok(z && z.ort === W.wo && /^\d\d:\d\d$/.test(z.wann), W.id); assert.ok(REG.orte.has(W.wo) || stellen(W.wo, 'sitz') || true); }
   S.T.welt.heute(); assert.equal(S.blatt.art, 'heute'); assert.ok(S.blatt.gehoert.some(g => /^Wette: /.test(g.text) && g.wo)); S.zu();
@@ -140,4 +140,21 @@ test('Wissen ist auch ein Vorteil: Wetterbericht vom Poolboy, der Verkaterte vom
   if (sport) { S.figur('gaeste-barkeeper'); S.waehle(/Wer hat gestern lange gesessen/); S.zu(); const w = Object.keys(S.p.wissen).find(x => ['tennis', 'volley', 'cup'].includes(x)); const A = WETTE[w].aus(S.k(), tag); assert.ok(A.o == null || S.p.wissen[w].o === A.o, 'der Barkeeper nennt den, der verliert'); }
   // bei Regen sagt der Poolboy etwas anderes
   const R = spiel({ zeit: '09:30', x: 200, y: 136 }); R.p.kennt = 1; R.T.welt.stelle({ wetter: 'regen' }); R.vor(1); R.figur('gaeste-rezeption'); R.waehle(/Wie wird das Wetter/); assert.match(R.blatt.text, /Vor drei wird es nass/); assert.equal(R.p.wissen.regen.o, 'ja'); R.T.welt.stelle({ wetter: 'schoen' });
+});
+
+test('Das Hinterzimmer: Die Tür ohne Klinke geht erst auf, wenn man von Tomeu gehört hat; drinnen Tomeu am Tisch, Stammtisch, Tafel, Kasse, Fernseher; hinaus durch den Hinterausgang', { skip: !RAUM && 'die Zusatzkarte hinterzimmer ist noch nicht gebaut' }, () => {
+  const S = spiel({ zeit: '09:00', x: 76, y: 81 }), W = S.T.welt;
+  assert.equal(REG.figuren.get('wetten-tomeu').tag[0].ort, 'hinterzimmer.tafel'); assert.deepEqual(W.heimTuer('hinterzimmer'), { karte: 'out', x: 76, y: 80 });
+  assert.match(S.punkt('wetten-hintertuer').text, /Auf Klopfen antwortet keiner/); assert.ok(!S.opt(/klopfen/), 'ohne Tipp bleibt sie zu'); S.zu();
+  S.p.kennt = 1; S.punkt('wetten-hintertuer'); S.waehle(/Zweimal klopfen/); S.zu(); assert.deepEqual(S.T.e.versetzt.at(-1), { karte: 'hinterzimmer', x: 9, y: 9 });
+  S.geh(2, 13, 'xtra-time'); S.punkt('wetten-privat'); assert.ok(S.opt(/Zweimal klopfen/), 'auch aus der Bar'); S.zu();
+  S.geh(9, 8, 'hinterzimmer'); assert.ok(S.k().orte.has('hinterzimmer'));
+  const wo = id => { const f = W.figuren.figs.find(q => q.def.id === id); return F.stand(W.figuren, f, W.lage); };
+  assert.equal(wo('wetten-tomeu').karte, 'hinterzimmer'); assert.equal(wo('wetten-tomeu').ort, 'hinterzimmer.tafel'); for (const id of ['wetten-colin', 'wetten-dorn', 'wetten-kurt']) assert.equal(wo(id).ort, 'hinterzimmer.stammtisch', `${id} sitzt am Stammtisch`);
+  assert.match(S.sprich('wetten-tomeu').text, /Früher Bademeister/); S.zu(); assert.match(S.punkt('wetten-tafel').text, /Die Tafel, mit Kreide/); S.zu();
+  assert.match(S.punkt('wetten-fernseher').text, /Auf dem Fernseher läuft ein Band mit Tomeus Handschrift: /); S.zu();
+  S.p.kasse = 400; const vor = S.sats; assert.match(S.punkt('wetten-kasse').text, /Für dich liegen 400 Sats bereit/); S.waehle(/Auszahlen/); assert.ok(S.sats > vor + 350); S.zu();
+  S.punkt('wetten-kasse'); S.waehle(/Ins zweite Heft/); assert.match(S.blatt.text, /Tomeu schiebt selbst/); S.zu(); assert.equal(S.p.chef, 1); assert.ok(S.s.alben['wetten-buero']['wetten-s-durchschaut']);
+  // die Stammgäste kommen zu Fuß hinaus: mittwochs liegen sie um halb vier auf der Wiese
+  const R = spiel({ zeit: '15:30', tag: 'mi', x: 126, y: 77 }); R.vor(2); const f = R.T.welt.figuren.figs.find(q => q.def.id === 'wetten-colin'); assert.equal(F.stand(R.T.welt.figuren, f, R.T.welt.lage).karte, 'out');
 });
