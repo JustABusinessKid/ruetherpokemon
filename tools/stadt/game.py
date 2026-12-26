@@ -59,6 +59,13 @@ def _reach(ok, sx, sy):
     return seen
 
 
+# Fahrzeuge aus tools/stadt/v_west.py (Linienbus am Busbahnhof, drei Taxis, zwoelf geparkte Autos, Lieferwagen) stehen auf der Fahrbahn: Felder, die sie zu
+# mindestens 30 % decken, sind nicht begehbar ("T"). Aendert v_west.FAHRZEUGE, diese Liste nachziehen (Footprint aus Lage, Richtung und Mass des Bausteins).
+FEST_DAZU = [(360, 285), (360, 286), (360, 287), (362, 290), (362, 291), (362, 292), (364, 296), (364, 297), (364, 298), (364, 306), (364, 307), (364, 308), (366, 302), (366, 303),
+             (366, 304), (369, 315), (369, 316), (369, 317), (369, 318), (370, 315), (370, 316), (370, 317), (370, 318), (370, 319), (370, 320), (377, 333), (377, 334), (377, 335),
+             (377, 338), (377, 339), (377, 340), (377, 345), (377, 346), (377, 347), (378, 352), (378, 353), (378, 354), (378, 361), (378, 362), (378, 363), (378, 367), (378, 368),
+             (378, 369), (379, 376), (379, 377), (379, 378), (379, 383), (379, 384), (379, 385), (387, 270), (387, 271), (388, 270), (391, 269), (391, 270), (392, 269), (392, 270),
+             (395, 268), (395, 269), (396, 268), (396, 269)]
 KEIN_AUFWEITEN = [(0, 290, 75, 389)]        # Felder x0, y0, x1, y1: an der Mole bleibt die Mauer in der Mitte ganz (der Streifen zur See ist nur schraeg 2 Felder breit)
 
 
@@ -174,6 +181,7 @@ def raster():
     for t in plan.TORE: _fett(kl, t["weg"], t.get("kl", S.GASSE), None, wand)
     geh = np.isin(kl, S.BEGEHBAR)
     geh[0] = geh[-1] = False; geh[:, 0] = geh[:, -1] = False
+    for x, y in FEST_DAZU: geh[y, x] = False
     tx, ty = (int(v) for v in F.m2t(*plan.START))
     best = None
     for y in range(ty - 8, ty + 9):

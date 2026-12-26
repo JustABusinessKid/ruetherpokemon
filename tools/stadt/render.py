@@ -362,6 +362,21 @@ def _zellen(fe, raster):
     return raster[np.ix_(ys, xs)]
 
 
+@functools.lru_cache(None)
+def _auf_feld():
+    """Steigrichtung je Feld (0 oben, 1 rechts, 2 unten, 3 links), einmal fuer die ganze Karte: Treppen und Rampen je zusammenhaengender Flaeche,
+    alles andere (Treppengasse als Belag einer Gasse) aus dem Gefaelle der Umgebung. Je Fenster gerechnet gab das Naehte (Costa de sa Drassaneta, Tunnel der Kathedrale)."""
+    Hf = S.hoehe_feld().astype(np.float64); kl = daten()["kl"]
+    gy, gx = np.gradient(ndi.uniform_filter(Hf, 5))
+    out = np.where(np.abs(gx) > np.abs(gy), np.where(gx > 0, 1, 3), np.where(gy > 0, 2, 0)).astype(np.int8)
+    for c in (S.TREPPE, S.RAMPE):
+        lab, _ = ndi.label(kl == c)
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            g = tuple(slice(max(0, q.start - 3), q.stop + 3) for q in sl)
+            out[g][lab[g] == i] = KB._richtung(lab[g] == i, Hf[g])
+    return out
+
+
 def _boden(fe, base, malen=True):
     D = daten(); k = round(F.PPM / S.GP); z = round(F.RES * S.GP)
     R = _zellen(fe, S.ground()).copy()
@@ -397,7 +412,8 @@ def _boden(fe, base, malen=True):
     ax, ay = max(0, px0 - BODENRAND - fe.x0), max(0, py0 - BODENRAND - fe.y0); bx, by = min(fe.w, px0 + w + BODENRAND - fe.x0), min(fe.h, py0 + h + BODENRAND - fe.y0)
     sub = np.zeros((by - ay, bx - ax, 4), np.uint8); sub[..., 3] = 255
     Ks = Kb[ay:by, ax:bx]
-    KB.boden(sub, Ks, {c: n for c, n in namen.items() if (Ks == c).any()}, seed=SEED, hoehe=fe.hoehe[ay:by, ax:bx], ox=fe.x0 + ax, oy=fe.y0 + ay, tiefe=tiefe[ay:by, ax:bx])
+    KB.boden(sub, Ks, {c: n for c, n in namen.items() if (Ks == c).any()}, seed=SEED, hoehe=fe.hoehe[ay:by, ax:bx], ox=fe.x0 + ax, oy=fe.y0 + ay, tiefe=tiefe[ay:by, ax:bx],
+             aufkarte=_felder(fe, _auf_feld())[ay:by, ax:bx])
     base.paste(Image.fromarray(sub), (ax, ay))
 
 
@@ -632,6 +648,12 @@ def _breite_oben(tx, ty, yb):
     return a * k, (b + 1) * k
 
 
+def _anstrich(f):
+    """FRONTEN farbe: Dreierreihe aus pal_haeuser (C.BLAU) oder ein einzelnes (r, g, b); daraus wird die Reihe hell, Ton, dunkel"""
+    if f is None or not isinstance(f[0], (int, float)): return f
+    return (tuple(int(v + (255 - v) * 0.3) for v in f), tuple(int(v) for v in f), tuple(int(v * 0.68) for v in f))
+
+
 def _fronten(fe, base, top):
     D = daten(); extra = _alle("FRONTEN")
     for pid, p in D["parz"].items():
@@ -639,6 +661,7 @@ def _fronten(fe, base, top):
         if not fe.drin(tx, ty, 4): continue
         o = {**extra.get("stadt." + pid, {}), **extra.get(pid, {})}
         if o.get("weg"): continue
+        if "farbe" in o: o["farbe"] = _anstrich(o["farbe"])
         art = o.get("art", p["art"]); art = FRONT_ART.get(art, art)
         if art not in KH.FRONTEN: art = "souvenir" if p["kind"] == "laden" else "tapas" if p["kind"] == "lokal" else "cocktail"
         s = o.get("seed", _h(pid) % 997)
@@ -724,6 +747,7 @@ def zeichne(px0, py0, w, h, nur=None, zeit=None, malen=True):
     Mitstoppen, malen=False laesst den Boden schwarz (wer nur die Lichter sammelt)"""
     import time
     fe = Fenster(px0, py0, w, h)
+    KB.URSPRUNG[:] = [fe.x0, fe.y0]                              # Kleinkram am Boden wuerfelt nach Weltpixeln
     base = Image.new("RGBA", (fe.w, fe.h), (0, 0, 0, 255)); top = Image.new("RGBA", (fe.w, fe.h), (0, 0, 0, 0))
     KG.schatten_neu(base) if hasattr(KG, "schatten_neu") else None
     for name, fn in SCHRITTE:

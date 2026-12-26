@@ -113,6 +113,8 @@ def _hash2(X, Y, seed=0):
 
 _hash_alt, N.hash2 = N.hash2, _hash2
 FELD, PPM = 32, 16
+URSPRUNG = [0, 0]          # Weltpixel der linken oberen Bildecke. render.zeichne setzt es je Fenster: Kleinkram (Deckel, Fleck, Riss, Moos, Laub, Podest,
+                           # Treppe, Rampe) würfelt damit nach Weltpixeln und sieht in jedem Fenster gleich aus (sonst Nähte zwischen den Backblöcken)
 KLASSEN = ("wasser", "kai", "promenade", "gasse", "platz", "treppe", "rampe", "strasse", "mauerkrone", "hof", "gruen", "hang", "fels")
 NASS = {"wasser", "meer", "flachwasser"}
 NATUR = {"gruen", "hang", "fels", "erde", "gras", "macchia", "geroell", "boeschung"}
@@ -211,6 +213,7 @@ class _Ktx:
     @functools.cached_property
     def auf(s):                        # Steigrichtung je Pixel: 0 oben, 1 rechts, 2 unten, 3 links
         out = np.zeros(s.m.shape, np.int8)
+        if s.opt.get("aufkarte") is not None: return np.asarray(s.opt["aufkarte"], np.int8)[s.m]     # je Pixel vorgegeben (render: für die ganze Karte einmal gerechnet, sonst Nähte)
         if s.opt.get("auf") is not None: out[:] = RICHT[s.opt["auf"]]
         elif s.h2 is not None:
             lab, n = ndi.label(s.m)
@@ -892,7 +895,7 @@ def uebergaenge(base, klassen, namen, seed=0, ox=0, oy=0):
     return nd
 
 
-def boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True, tiefe=None):
+def boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True, tiefe=None, aufkarte=None):
     K = np.asarray(klassen)
     nass = np.isin(K, [z for z, nm in namen.items() if nm in NASS])
     rand = _nachbar(K)[0]                                                     # ein Abstandsfeld für alle Füller
@@ -900,7 +903,7 @@ def boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True, t
     extra = {"tiefe": tiefe, "land": ~nass} if nass.any() else {}
     with _Feld(base) as a:
         for z, nm in namen.items():
-            fuelle(a, K == z, nm, seed, hoehe, ox, oy, rand=rand, **(extra if nm in NASS else {}))
+            fuelle(a, K == z, nm, seed, hoehe, ox, oy, rand=rand, **({} if aufkarte is None else {"aufkarte": aufkarte}), **(extra if nm in NASS else {}))
         uebergaenge(a, K, namen, seed, ox, oy)
         if hoehe is not None and schatten: hoehenschatten(a, hoehe, ~nass)
 
@@ -916,7 +919,7 @@ def podest(base, top, x, y, w=40, h=40, material="stein", seed=0):
     with _fenster(base, x, y, w, h) as (a, X, Y):
         if a is None: return
         lx, ly = X - x, Y - y
-        t = N.hash2(lx // 20, ly // 20, seed + x * 7 + y * 13)
+        t = N.hash2(lx // 20, ly // 20, seed + (x + URSPRUNG[0]) * 7 + (y + URSPRUNG[1]) * 13)
         a[..., :3] = _leiter(L, np.where(t > 0.6, 0, np.where(t < 0.2, 2, 1))); a[..., 3] = 255
         _put(a, (lx % 20 == 0) | (ly % 20 == 0), L[3])
         _put(a, (lx == 0) | (ly == 0) | (lx == w - 1) | (ly == h - 1), L[4])
@@ -927,7 +930,7 @@ def treppe(base, top, x, y, w=64, h=96, auf="oben", tritt=8, stufe=0.17, materia
     with _fenster(base, x, y, w, h) as (a, X, Y):
         if a is None: return
         lx, ly = X - x, Y - y
-        _male(a, np.ones(X.shape, bool), lx, ly, "treppe", seed + x * 7 + y * 13, auf=auf, tritt=tritt, stufe=stufe, material=material)
+        _male(a, np.ones(X.shape, bool), lx, ly, "treppe", seed + (x + URSPRUNG[0]) * 7 + (y + URSPRUNG[1]) * 13, auf=auf, tritt=tritt, stufe=stufe, material=material)
         senk = auf in ("oben", "unten")
         q, qn = (lx, w) if senk else (ly, h)                                   # quer zur Laufrichtung
         lauf, ln = (ly, h) if senk else (lx, w)
@@ -970,7 +973,7 @@ def rampe(base, top, x, y, w=64, h=128, auf="oben", material="stein", seed=0):
         if a is None: return
         lx, ly = X - x, Y - y
         qn = w if auf in ("oben", "unten") else h
-        _male(a, np.ones(X.shape, bool), lx, ly, "rampe", seed + x * 7 + y * 13, auf=auf, material=material, periode=qn, mitte=qn // 2)
+        _male(a, np.ones(X.shape, bool), lx, ly, "rampe", seed + (x + URSPRUNG[0]) * 7 + (y + URSPRUNG[1]) * 13, auf=auf, material=material, periode=qn, mitte=qn // 2)
         lauf, ln = (ly, h) if auf in ("oben", "unten") else (lx, w)
         tief = lauf if auf in ("oben", "links") else ln - 1 - lauf              # 0 am oberen Ende
         _ton(a, tief > ln // 3, P.SHADOW, 0.07); _ton(a, tief > 2 * ln // 3, P.SHADOW, 0.07)   # drei Stufen: unten dunkler
@@ -1070,7 +1073,7 @@ def kanaldeckel(base, top, x, y, art="rund", seed=0):
         _put(a, (d > r - 1.4) & (d <= r - 0.4) & (dx + dy < 0), B.EISEN[0]); _put(a, (d > r - 1.4) & (d <= r - 0.4) & (dx + dy >= 0), B.EISEN[3])
         if r > 3:
             _put(a, (np.abs(dx) <= 1) & (np.abs(dy) <= 1), B.EISEN[2]); _put(a, (np.abs(dx) == 3) & (dy == 0), B.EISEN[4])
-        if N.hash2(x, y, seed + 241) < 0.4: _put(a, (d <= r - 0.4) & (N.hash2(X, Y, seed + 242) < 0.12), B.ROST[1])
+        if N.hash2(x + URSPRUNG[0], y + URSPRUNG[1], seed + 241) < 0.4: _put(a, (d <= r - 0.4) & (N.hash2(X + URSPRUNG[0], Y + URSPRUNG[1], seed + 242) < 0.12), B.ROST[1])
 
 
 def gitter(base, top, x, y, lage="h", seed=0):
@@ -1105,13 +1108,13 @@ def fleck(base, top, x, y, r=10, art="oel", seed=0):
     farbe, anteil = {"oel": ((38, 38, 46), 0.26), "nass": (P.SHADOW, 0.15), "rost": (B.ROST[0], 0.22), "hell": ((255, 252, 240), 0.26)}[art]
     with _fenster(base, x - r - 2, y - r - 2, 2 * r + 5, 2 * r + 5) as (a, X, Y):
         if a is None: return
-        d = np.hypot(X - x, (Y - y) * 1.25) / r + (N.value(X, Y, max(3, r // 2), seed + 261) - 0.5) * 0.9
+        d = np.hypot(X - x, (Y - y) * 1.25) / r + (N.value(X + URSPRUNG[0], Y + URSPRUNG[1], max(3, r // 2), seed + 261) - 0.5) * 0.9
         _ton(a, (d < 0.62) | ((d < 1) & ((X + Y) % 2 == 0)), farbe, anteil)                 # Kern voll, Rand gerastert
         _ton(a, (d < 0.3) & ((X + Y) % 2 == 0), farbe, anteil * 0.6)
 
 
 def riss(base, top, x, y, laenge=40, winkel=0.6, seed=0):
-    rng = N.rnd(seed * 7919 + x * 31 + y * 17)
+    rng = N.rnd(seed * 7919 + (x + URSPRUNG[0]) * 31 + (y + URSPRUNG[1]) * 17)
     pts, px, py, w = [], float(x), float(y), winkel
     for i in range(int(laenge)):
         pts.append((int(round(px)), int(round(py))))
@@ -1131,10 +1134,10 @@ def riss(base, top, x, y, laenge=40, winkel=0.6, seed=0):
 def moos(base, top, x, y, r=12, seed=0):
     with _fenster(base, x - r, y - r, 2 * r + 1, 2 * r + 1) as (a, X, Y):
         if a is None: return
-        d = np.hypot(X - x, Y - y) / r + (N.value(X, Y, 5, seed + 271) - 0.5) * 0.8
+        d = np.hypot(X - x, Y - y) / r + (N.value(X + URSPRUNG[0], Y + URSPRUNG[1], 5, seed + 271) - 0.5) * 0.8
         lum = a[..., :3].astype(np.int32).sum(2)
         fuge = lum < np.median(lum) - 18                                        # Moos sitzt zuerst in den Fugen
-        hh = N.hash2(X, Y, seed + 272)
+        hh = N.hash2(X + URSPRUNG[0], Y + URSPRUNG[1], seed + 272)
         m = (d < 1) & ((fuge & (hh < 0.85)) | (hh < 0.30 * (1 - d)))
         _put(a, m, B.MOOS[2]); _put(a, m & (hh < 0.12), B.MOOS[0]); _put(a, m & (hh > 0.6) & (hh < 0.85), B.MOOS[1])
 
@@ -1143,6 +1146,7 @@ def laub(base, top, x, y, r=14, art="laub", seed=0):
     L = {"laub": B.LAUB, "bluete": B.BLUETE, "nadeln": [B.LAUB[2], B.LAUB[3], B.LAUB[1]]}[art]
     with _fenster(base, x - r, y - r, 2 * r + 2, 2 * r + 2) as (a, X, Y):
         if a is None: return
+        X, Y = X + URSPRUNG[0], Y + URSPRUNG[1]; x, y = x + URSPRUNG[0], y + URSPRUNG[1]
         d = np.hypot(X - x, Y - y) / r
         hh = N.hash2(X, Y, seed + 281)
         kern = (hh < (0.035 if art == "nadeln" else 0.10) * (1.15 - d)) & (d < 1)
@@ -1162,7 +1166,7 @@ def streue(base, maske, art, dichte=0.3, seed=0, ox=0, oy=0):
     if not m.any(): return
     nahrand = ndi.distance_transform_edt(m) if art == "moos" else None
     bild = base if not isinstance(base, np.ndarray) else Image.fromarray(base)
-    q = 48
+    q = 48; alt = URSPRUNG[:]; URSPRUNG[:] = [ox, oy]
     for gy in range((oy // q), (oy + m.shape[0]) // q + 1):
         for gx in range((ox // q), (ox + m.shape[1]) // q + 1):
             if N.hash2(gx, gy, seed + 291) >= dichte: continue
@@ -1174,6 +1178,7 @@ def streue(base, maske, art, dichte=0.3, seed=0, ox=0, oy=0):
             elif art == "riss": riss(bild, None, px, py, 18 + z % 40, (z % 628) / 100, seed + z)
             elif art == "moos": moos(bild, None, px, py, 8 + z % 9, seed + z)
             else: STREU[art](bild, None, px, py, 8 + z % 10, seed=seed + z)
+    URSPRUNG[:] = alt
     if bild is not base: base[...] = np.asarray(bild)
 
 

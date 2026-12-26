@@ -13,6 +13,8 @@ Der Kopfkommentar jeder `v_*.py` nennt dieselben Namen in Kurzform.
   Hang, Fels), auf **Feldecken** (ganzzahlige Koordinaten: Masten, Stämme, Poller; die Figuren laufen über Feldmitten) oder an eine **Stelle des Plans**
   (Bank und Tisch am `sitz`, Stand am `stand`). Flaches (Teppich, Kanaldeckel, Rosette, Podest, Netz) und alles in `top` (Markise, Segel, Leine, Krone) darf überall liegen.
 - **Zwei Ebenen:** `base` liegt unter den Figuren, `top` darüber. Wer hinter etwas verschwinden soll, braucht es in `top`.
+- **Kleinkram am Boden** (`boden:kanaldeckel_*`, `fleck_*`, `riss`, `moos`, `laub`, `podest`, `KB.streue`) würfelt seit dem Zusammenführen nach Weltpixeln
+  (`KB.URSPRUNG`, setzt das Gerüst je Fenster) und ist damit nahtfest; die Steigrichtung von Treppen kommt für die ganze Karte aus `render._auf_feld()`.
 - **Gleicher Aufruf, gleiches Bild.** Nichts aus dem Ausschnitt ableiten (keine Zufallszahl ohne festen Startwert, kein „Mitte des Fensters“): Die Karte wird in
   Blöcken von 2048 Pixeln mit 192 Pixeln Rand gebacken; was in zwei Blöcken verschieden aussähe, ergibt eine Naht.
 - **Nur im eigenen Viertel.** `DINGE` mit Fußpunkt außerhalb entfallen mit einer Meldung. Kronen, Markisen und Leinen dürfen über die Grenze hängen.
@@ -107,7 +109,7 @@ Kennung ohne `stadt.` (Liste: `bake.py plaetze <viertel>`). Arten: Läden `souve
 `markt`, `decke`; Lokale `fisch`, `paella`, `tapas`, `pizza`, `eis`, `bäckerei`, `saft`, `imbiss`, `fein`, `bodega`; Bars `cocktail`, `pub`, `live`, `tanz`
 (bei Tag Rollladen unten, Leuchtkasten aus). Die Art des Plans gilt, wenn nichts dasteht. Tische: `holz`, `korb`, `metall`, `plastik`, `decke`, `steh`,
 `fass`, `lounge`; Schirme wie `sonnenschirm`. `terrasse=False` lässt die Tische weg. Die Tische stehen genau auf den `sitz`-Plätzen des Plans:
-dort setzen sich Figuren hin. `licht=` Farbe des Schilds bei Nacht.
+dort setzen sich Figuren hin. `licht=` Farbe des Schilds bei Nacht. `farbe=` nimmt ein (r, g, b) oder eine Dreierreihe aus `pal_haeuser` (`KH.C.BLAU`).
 
 ### `DINGE`: Bausteine an einer Stelle
 
