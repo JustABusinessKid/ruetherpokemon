@@ -33,24 +33,37 @@ def zuege():
 
 
 def _quad(fe, pts):
-    """Viereck (Fensterpixel) -> (x0, y0, x1, y1, maske, X, Y) oder None"""
+    """Viereck in Weltpixeln -> (x0, y0, x1, y1 im Fenster, maske, X, Y, g) oder None. Gerastert wird in einem Rahmen, der nur vom Viereck abhängt
+    (Ursprung g, ganzzahlig): X, Y und alle Rechnungen darin sind in jedem Fenster Bit für Bit gleich; Punkte dafür als p - g übergeben."""
     xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
-    x0, y0 = max(0, int(math.floor(min(xs))) - 1), max(0, int(math.floor(min(ys))) - 1)
-    x1, y1 = min(fe.w, int(math.ceil(max(xs))) + 2), min(fe.h, int(math.ceil(max(ys))) + 2)
-    if x1 <= x0 or y1 <= y0: return None
-    m = K.poly_maske(x1 - x0, y1 - y0, [(x - x0, y - y0) for x, y in pts])
+    gx0, gy0 = int(math.floor(min(xs))) - 1, int(math.floor(min(ys))) - 1
+    gx1, gy1 = int(math.ceil(max(xs))) + 2, int(math.ceil(max(ys))) + 2
+    ax, ay, bx, by = max(gx0, fe.x0), max(gy0, fe.y0), min(gx1, fe.x0 + fe.w), min(gy1, fe.y0 + fe.h)
+    if bx <= ax or by <= ay: return None
+    m = K.poly_maske(gx1 - gx0, gy1 - gy0, [(x - gx0, y - gy0) for x, y in pts])[ay - gy0:by - gy0, ax - gx0:bx - gx0]
     if not m.any(): return None
-    Y, X = np.mgrid[y0:y1, x0:x1]
-    return x0, y0, x1, y1, m, X, Y
+    Y, X = np.mgrid[ay - gy0:by - gy0, ax - gx0:bx - gx0]
+    return ax - fe.x0, ay - fe.y0, bx - fe.x0, by - fe.y0, m, X, Y, np.array((gx0, gy0), float)
 
 
 def front(fe):
     """bool je Pixel: sichtbare Wandflächen des Rings samt Brüstung (dort malt dieses Modul nicht)"""
-    m = np.zeros((fe.h, fe.w), bool); o = np.array((fe.x0, fe.y0), float)
+    m = np.zeros((fe.h, fe.w), bool)
     for z in zuege():
-        Pk, Fu, aus = z["Pk"] - o, z["Fu"] - o, z["aus"]
+        Pk, Fu, aus = z["Pk"], z["Fu"], z["aus"]
         for i in np.nonzero(z["vis"])[0]:
             q = _quad(fe, [Pk[i] - aus[i] * 14, Pk[i + 1] - aus[i + 1] * 14, Fu[i + 1] + (5 * np.sign(aus[i + 1][0]), 6), Fu[i] + (-5 * np.sign(aus[i][0]), 6)])
+            if q: m[q[1]:q[3], q[0]:q[2]] |= q[4]
+    return m
+
+
+def vorfeld(fe, tief=150):
+    """bool je Pixel: Streifen vor dem Fuß der sichtbaren Wände (dort stehen keine Bäume, damit die Wand frei bleibt)"""
+    m = np.zeros((fe.h, fe.w), bool)
+    for z in zuege():
+        Fu = z["Fu"]
+        for i in np.nonzero(z["vis"])[0]:
+            q = _quad(fe, [Fu[i] + (-24, -8), Fu[i + 1] + (24, -8), Fu[i + 1] + (24, tief), Fu[i] + (-24, tief)])
             if q: m[q[1]:q[3], q[0]:q[2]] |= q[4]
     return m
 
@@ -58,18 +71,18 @@ def front(fe):
 def rueckseite(base, fe, nur, seed=7):
     """Mauer von oben an allen Strecken, deren Wand nicht zum Betrachter zeigt. nur = bool je Pixel, wo gemalt werden darf.
     Gibt (wand, guertel) zurück: wo jetzt Mauer liegt und der Streifen davor (für Pflanzen)."""
-    wand = np.zeros((fe.h, fe.w), bool); guertel = wand.copy(); o = np.array((fe.x0, fe.y0), float)
+    wand = np.zeros((fe.h, fe.w), bool); guertel = wand.copy()
     a = np.asarray(base).copy(); neu = False
     for z in zuege():
-        Pk, aus, sp, sd = z["Pk"] - o, z["aus"], z["sp"], seed + z["seed"]
+        Pk, aus, sp, sd = z["Pk"], z["aus"], z["sp"], seed + z["seed"]
         for i in np.nonzero(~z["vis"])[0]:
             pa, pb = Pk[i], Pk[i + 1]; qa, qb = pa + aus[i] * TQ, pb + aus[i + 1] * TQ
             q = _quad(fe, [pa, pb, qb, qa])
             if not q: continue
-            x0, y0, x1, y1, m, X, Y = q
-            m &= nur[y0:y1, x0:x1]
+            x0, y0, x1, y1, m, X, Y, g = q
+            m = m & nur[y0:y1, x0:x1]
             if not m.any(): continue
-            s, t = K.lage(pa, pb, qa, qb, X + 0.5, Y + 0.5)
+            s, t = K.lage(pa - g, pb - g, qa - g, qb - g, X + 0.5, Y + 0.5)
             Li = z["L"][i]; U = z["cum"][i] + s * Li; d = t * TQ
             hm = z["hm"][i] + s * (z["hm"][i + 1] - z["hm"][i])
             Tw = np.clip(hm * 2.6, 20, 62)                                         # Breite der geböschten Wand in der Aufsicht
@@ -129,17 +142,17 @@ def flutlicht(fe, abstand=5.0, farbe="warm"):
 
 def bankett(base, fe, nur, breite=40, seed=5):
     """Plattenband hinter der Brüstung (Bankett der Geschütze): Sandsteinplatten längs der Mauer, Stufenkante zur Plattform. nur = wo gemalt werden darf."""
-    o = np.array((fe.x0, fe.y0), float); a = np.asarray(base).copy(); neu = False
+    a = np.asarray(base).copy(); neu = False
     for z in zuege():
-        Pk, aus = z["Pk"] - o, z["aus"]
+        Pk, aus = z["Pk"], z["aus"]
         for i in range(len(Pk) - 1):
             pa, pb = Pk[i] - aus[i] * 11, Pk[i + 1] - aus[i + 1] * 11; qa, qb = Pk[i] - aus[i] * (11 + breite), Pk[i + 1] - aus[i + 1] * (11 + breite)
             q = _quad(fe, [pa, pb, qb, qa])
             if not q: continue
-            x0, y0, x1, y1, m, X, Y = q
-            m &= nur[y0:y1, x0:x1]
+            x0, y0, x1, y1, m, X, Y, g = q
+            m = m & nur[y0:y1, x0:x1]
             if not m.any(): continue
-            s, t = K.lage(pa, pb, qa, qb, X + 0.5, Y + 0.5)
+            s, t = K.lage(pa - g, pb - g, qa - g, qb - g, X + 0.5, Y + 0.5)
             rgb = K.pflaster_rgb(z["cum"][i] + s * z["L"][i], t * breite, seed + z["seed"])
             rgb[t * breite > breite - 2] = PAL.BO3; rgb[t * breite > breite - 1] = PAL.BO4
             sub = a[y0:y1, x0:x1]; sub[m, :3] = rgb[m]; neu = True
@@ -214,6 +227,7 @@ def kasematte(base, top, fe, fx0, fx1, fy, tuer_fx, hoehe=40, dach=46, seed=3):
             seg = b[ya:ye, xa:xa + 2, :3]; b[ya:ye, xa:xa + 2, :3] = (seg.astype(np.float32) * 0.66 + np.array(K.P.SHADOW, np.float32) * 0.34).astype(np.uint8)
     base.paste(Image.fromarray(b))
     K.setze(base, im, x0, yb - H)
+    top.paste((0, 0, 0, 0), (max(0, x0), max(0, yb - H), max(0, min(fe.w, x1)), max(0, min(fe.h, yb))))      # die Brüstung, die das Gerüst über das Türfeld nach top legt, weicht dem Haus
     t = Image.new("RGBA", (26, 46)); dt = ImageDraw.Draw(t)                                                                               # Banner über der Tür
     dt.line([(2, 2), (24, 2)], fill=PAL.EI2); dt.rectangle([5, 3, 20, 34], fill=PAL.WR); dt.polygon([(5, 34), (20, 34), (12, 42)], fill=PAL.WR)
     dt.rectangle([5, 3, 20, 34], outline=(120, 40, 34)); dt.ellipse([9, 12, 16, 19], outline=PAL.WG); dt.line([(8, 24), (17, 24)], fill=PAL.WG); dt.line([(8, 27), (17, 27)], fill=PAL.WG)
@@ -295,7 +309,7 @@ def felsnasen(base, fe, nur, seed=83):
     y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
     Y, X = np.mgrid[y0 + fe.y0:y1 + fe.y0, x0 + fe.x0:x1 + fe.x0]
     n = N.fbm(X, Y * 2, 90, seed) + (N.fbm(X, Y, 13, seed + 1) - 0.5) * 0.22          # quer gestreckt: Bänke entlang der Höhenlinien
-    m = ndi.binary_opening(n > 0.665, iterations=3)
+    m = ndi.binary_opening(n > 0.68, iterations=3)
     ok = np.pad(ndi.binary_erosion(nur[y0:y1, x0:x1], iterations=5), 1)[1:-1, 1:-1]; ok[[0, -1], :] = False; ok[:, [0, -1]] = False
     lab, k = ndi.label(m)                                                             # nur ganze Flecken: was an Weg, Mauer oder Zonengrenze stieße, entfällt
     if k: m = np.isin(lab, np.setdiff1d(np.arange(1, k + 1), np.unique(lab[m & ~ok])))

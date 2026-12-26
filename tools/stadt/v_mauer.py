@@ -116,11 +116,13 @@ DINGE = [
     # Parc Reina Sofia: Bühne auf dem roten Feld (flach, begehbar)
     ("gruen:podest", 375.0, 105.6, dict(w=288, h=104, z=-1)),
     ("gruen:lichterkette", 367.0, 105.0, dict(nach=(375.0, 104.6), bunt=True)), ("gruen:lichterkette", 375.0, 104.6, dict(nach=(383.0, 105.0), bunt=True)),
+    # Portal Nou: Wegweiser und Laterne am äußeren Mundloch (Feldecken am Rand des Wegs)
+    ("gruen:wegweiser", 374.0, 117.0, dict(n=2, seed=3)), ("gruen:laterne", 370.0, 117.0, dict(typ="mast", seed=5)),
     # Windrosen in der Mitte der Bollwerke (flach)
     ("boden:rosette", 271.5, 35.5, dict(r=44, z=-1)), ("boden:rosette", 336.0, 60.5, dict(r=40, z=-1)), ("boden:rosette", 376.5, 127.5, dict(r=40, z=-1)),
 ]
 BOOTE = {}
-LICHT = [(367.0, 105.0, "kette", dict(nach=(375.0, 104.6), farbe="warm")), (375.0, 104.6, "kette", dict(nach=(383.0, 105.0), farbe="warm"))]
+LICHT = [(370.0, 117.0 - 58 / 32), (367.0, 105.0, "kette", dict(nach=(375.0, 104.6), farbe="warm")), (375.0, 104.6, "kette", dict(nach=(383.0, 105.0), farbe="warm"))]
 WEG = []
 
 GUERTEL = [("agave", 3), ("agave", 0.35, {"bluete": True}), ("kaktus", 2.2, {"typ": "feige"}), ("kaktus", 0.8, {"typ": "saeule"}), ("gras", 3.5), ("zwergpalme", 1),
@@ -145,11 +147,16 @@ def ZEICHNE(base, top, fenster):
     front = W.front(fe)
     # ---- der Ring von oben, wo die Wand nicht zum Betrachter zeigt; Plattenband hinter jeder Brüstung
     wand, guertel = W.rueckseite(base, fe, natur & ~front)
+    graben = guertel & natur & (fe.klasse == S.HANG) & fe.rechteck(338, 62, 376, 124)        # trockener Graben vor der Westfront (dort liegt der Parc Reina Sofia)
+    if graben.any():
+        KM.graben(base, graben, 3, fe.hoehe, ur)
+        W.rueckseite(base, fe, graben)                                                       # der Schatten am Mauerfuß fällt auch in den Graben
+    guertel |= W.vorfeld(fe)
     rest = natur & (fe.klasse == S.MAUER) & ~wand & ~front
     if rest.any(): KB.fuelle(base, rest, "hang", R.SEED, fe.hoehe, fe.x0, fe.y0)
     W.bankett(base, fe, mein & fe.begehbar & np.isin(fe.klasse, (S.BOLLWERK, S.MAUERKRONE)))
     bol = mein & fe.begehbar & (fe.klasse == S.BOLLWERK)
-    if bol.any(): KB.streue(base, bol, "moos", 0.35, 5, fe.x0, fe.y0)
+    if bol.any(): KG.streue(base, top, bol, [("gras", 1)], 21, 80, ur, rand=10)                  # Grasbüschel in den Fugen (bleiben begehbar); KB.streue("moos") rechnet in Fensterpixeln und gäbe Nähte
     # ---- Meer: Felsen und Schaum vor der Küste
     W.kueste(base, fe, mein & (fe.klasse == S.WASSER))
     # ---- Bewuchs in Zonen: Gürtel aus Agaven und Kakteen am Mauerfuß, Pinien am Südhang, karge Macchia, Park
