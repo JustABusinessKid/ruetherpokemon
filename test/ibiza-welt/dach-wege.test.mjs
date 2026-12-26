@@ -51,6 +51,7 @@ test('Steigleiter am Haupthaus: abgeschlossen, das Blatt sagt, was hilft; mit Ma
 test('Flucht: Auf der Jagd ist der Aufgang antippbar, oben ist man sie los, aber unten wartet einer: derselbe Abgang startet die Jagd neu, ein anderer nicht', () => {
   const A = PLAN.auf['treppe-2000'], T = los({ karte: 'out', at: A.boden }); jagd(T); assert.ok(P('dach-hoch-treppe-2000').jagd); T.welt.punkt('dach-hoch-treppe-2000'); nimm(T, /Hinauf/); an(T);
   assert.ok(!T.welt.jagd, 'abgehängt'); assert.equal(M(T).sucht.id, 'treppe-2000'); assert.equal(S(T).akte.length, 0, 'auf der Flucht zählt das Hinaufsteigen nicht extra');
+  assert.ok(K.REG.sammlungen.get('dach-ueber').eintraege.some(e => e.id === 'dach-u-flucht'), 'die Sammlung hat den Eintrag, den die Flucht vergibt'); assert.ok(gesammelt(T, 'flucht'), 'die Flucht übers Dach steht in der Sammlung');
   T.welt.zu(); T.welt.punkt('dach-runter-treppe-2000'); assert.match(T.welt.blatt.text, /Security.*Stuhl/s); nimm(T, /anderen Abgang/); T.welt.zu();
   // über die Rohrbrücke zum Haupthaus ist ein anderer Weg: die Seilrutsche
   T.welt.punkt('dach-seilrutsche'); nimm(T, /Einhängen/); const o = an(T); assert.equal(o.karte, 'out'); assert.deepEqual([o.x, o.y], PLAN.seil); assert.ok(!T.welt.jagd);
