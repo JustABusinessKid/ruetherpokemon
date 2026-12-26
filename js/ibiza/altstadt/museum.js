@@ -17,15 +17,18 @@ const TAFELN = [
 
 // Hinter dem Bauzaun: der Weg an der Südmauer entlang (Ronda de l’Almudaina) ab Feld 250. Der Wachmann sitzt davor an der Aussicht (Wachen sehen höchstens
 // neun Felder weit), Schild und Loch liegen in seiner Nähe. Der Zaun selbst ist Kulisse; aufgehalten wird man von der Regel an stadt.burg (dicht).
-export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] <= 292 && p[1] <= 60; };
+// Auf der fertigen Karte läuft die Ronda hinter dem höchsten Punkt weiter nach Osten und kommt am Baluard de Sant Jaume wieder heraus; der einzige Zugang zum
+// Baluard de Sant Jordi zweigt von ihr ab. Darum endet die Baustelle an einem zweiten Zaun (Felder 264/44 bis 264/47): Von Osten kommt man bis Sant Jordi,
+// zum höchsten Punkt von keiner Seite ohne Loch, Bier oder Bauleitung.
+export const hinterZaun = k => { const p = wo(k); return !!p && k.karte === 'stadt' && p[0] >= 250.5 && p[0] < 265 && p[1] <= 60; };
 const LOCH = bei('stadt', 248, 50), SCHILD = bei('stadt', 247, 53), LUKE = bei('stadt', 331, 54), GIPFEL = bei('stadt', 263, 47), DRUEBEN = [253, 50];
-const ZAUN = [48, 49, 50, 51, 52, 53].map(y => ({ id: A(`zaun-${y}`), karte: 'stadt', at: [250, y], passiv: true, bild: B('bauzaun') }));
+const ZAUN = [...[48, 49, 50, 51, 52, 53].map(y => [`zaun-${y}`, 250, y]), ...[44, 45, 46, 47].map(y => [`zaun-o${y}`, 264, y])].map(([id, x, y]) => ({ id: A(id), karte: 'stadt', at: [x, y], passiv: true, bild: B('bauzaun') }));
 
 export default {
   orte: {
     [MUS]: { offen: [['10:00', '14:00'], ['17:00', '20:30']], zu: 'Das Museum im Bollwerk hat zu. Geöffnet zehn bis zwei und fünf bis halb neun. Dazwischen ist Siesta, auch für Rüstungen.', licht: 0.4, klang: [{ rauschen: { laut: 0.1, tief: 200 } }] },
     ...Object.fromEntries(['ruestungen', 'kanonen'].map(z => [MU(z), { dicht: true, zugang: [{ wenn: tor('saal', imSaal, k => heute(k, A('eintritt')) || aktiv(k, A('eingestiegen'))), sonst: 'Erst an die Kasse. 300 Sats, Kinder die Hälfte. Ihr seid keine Kinder.' }, { wenn: { einmal: A('museum-raus') }, sonst: 'Señor Bonet steht im Durchgang. Heute nicht mehr.' }] }])),
-    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')], true), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Der Wachmann auf dem Klappstuhl hebt einen Finger.' }] },
+    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')], true), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Irgendwo dahinter knarrt ein Klappstuhl.' }] },
   },
   zustaende: {
     [ANGEFASST]: { name: 'Fingerabdrücke', art: 'schlecht', gruppe: true, erklaert: 'Ihr habt ein Ausstellungsstück angefasst. Solange Señor Bonet es nicht sieht, ist nichts passiert.' },

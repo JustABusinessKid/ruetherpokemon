@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { hinterZaun } from '../../js/ibiza/altstadt/museum.js';
+import { erreichbar } from '../../js/ibiza/entdecken/hilfen.js';
 import { A, ST, KAT, MUS, stadt, punkt, sprich, waehle, kann, texte, zu, geh, zum, laufe, fertig, bis, morgen, gesagt, hatte, tat, steht, stelleVon } from './altstadt-hilfe.mjs';
 
 const WAERTER = A('waerter'), RUESTUNG = A('ruestung'), BURG = ST('burg'), KAMERA = 'entdecken-kamera', DV = A('dalt-vila'), FOTOS = A('fotos');
@@ -68,6 +69,16 @@ test('Museumsladen: Souvenirs mit Nutzen, der Faltplan füllt den Plan, die Einw
   for (const d of ['kugel', 'helm', 'postkarte']) assert.ok(K.REG.dinge.get(A(d)).tags.includes('souvenir'), d); assert.ok(K.REG.dinge.get(A('helm')).schutz.sonne < 1);
 });
 
+test('Abnahme: Die Baustelle ist auf der fertigen Karte von beiden Seiten zu; das Baluard de Sant Jordi erreicht man trotzdem zu Fuß, von Osten', () => {
+  const G = erreichbar('stadt').G, R = K.ORTE[BURG].rect, zaun = (x, y) => x >= 250 && x <= 264 && y <= 60 && x >= R[0] && x <= R[2] && y >= R[1] && y <= R[3]; // Felder, die die Regel sperrt
+  const von = K.ORTE[ST('kathedralplatz')].spots.treff[0].map(Math.floor), da = new Set([von.join()]), q = [von];
+  while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (!da.has(`${a},${b}`) && G.frei(a, b) && !zaun(a, b)) { da.add(`${a},${b}`); q.push([a, b]); } } }
+  assert.ok(da.has(K.ORTE[ST('bastion-sant-jordi')].spots.treff[0].map(Math.floor).join()), 'Sant Jordi ohne Zaunloch erreichbar');
+  assert.ok(!da.has(K.REG.punkte.get(A('gipfel')).at.join()), 'zum höchsten Punkt führt kein Weg am Zaun vorbei');
+  for (const [x, ys] of [[250, [48, 49, 50, 51, 52, 53]], [264, [44, 45, 46, 47]]]) { for (const y of ys) assert.ok([...K.REG.punkte.values()].some(p => p.bild && p.passiv && p.at?.[0] === x && p.at?.[1] === y), `Zaunfeld ${x}/${y} ist gezeichnet`); for (const y of [ys[0] - 1, ys.at(-1) + 1]) assert.ok(!G.frei(x, y) || !zaun(x, y), `neben dem Zaun bei ${x}/${y} ist keine Lücke`); }
+  const O = stadt({ x: 290, y: 46, zeit: '10:00' }); geh(O, 'stadt', 270.5, 45.5); laufe(O, 0.5); assert.ok(!hinterZaun(O.welt.kontext()) && Math.abs(O.v.u.x - 270.5) < 0.1, 'von Osten bis vor Sant Jordi hält einen nichts auf'); assert.doesNotMatch(gesagt(O), /Bauzaun/);
+  for (const u of O.v.st.units) { u.x = 262.5; u.y = 45.5; } laufe(O, 0.5); assert.ok(O.v.u.x > 264.9, `am zweiten Zaun zurückgestellt: ${O.v.u.x}`); assert.match(gesagt(O), /Bauzaun/);
+});
 test('Burg: Der Bauzaun hält auf, das Loch führt hindurch (Tat), der Wachmann erwischt einen, außer er schläft; Wissen macht aus euch die Bauleitung', () => {
   const k0 = stadt({ x: 244, y: 55, zeit: '10:00' }); assert.equal(steht(k0, A('wachmann')).tut, 'bewacht den Bauzaun'); assert.ok(darf(k0, BURG).ok, 'vor dem Zaun ist alles erlaubt');
   geh(k0, 'stadt', 249.5, 50.5); laufe(k0, 0.3); for (const u of k0.v.st.units) { u.x = 253.5; u.y = 50.5; } assert.ok(hinterZaun(k0.welt.kontext())); assert.match(darf(k0, BURG).grund, /Bauzaun/); laufe(k0, 0.5); assert.ok(k0.v.u.x < 250.5, `zurückgestellt: ${k0.v.u.x}`); assert.match(gesagt(k0), /Bauzaun/);
