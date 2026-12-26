@@ -1,9 +1,9 @@
 // Ibiza-Welt, Paket „tauchen“, Bildschicht: Bewegung und Licht unter Wasser (Karte „meer“) und die Bojenleine oben (Karte „out“). Schnittstelle: ../bild/index.js
 // Unten: Lichtflecken der Sonne, Fischschwärme, Krake, Quallen, Beine der Schwimmer, Blasen und Luftbalken der Gruppe, nachts Dunkel mit Lampenkegel und
 // Meeresleuchten. Alles kleine fillRect im Ausschnitt; was beide Spieler sehen, kommt aus Uhr und rnd(). takt() lässt die Luft knapp werden (tauchen.js atme).
-import { rnd, hashStr, hat, gilt } from '../kern.js';
+import { rnd, hashStr, hat, gilt, wirke, REG } from '../kern.js';
 import { LAGE } from './lage.gen.js';
-import { T, LAMPE, MASKE, atme, luft, unten, inLuft, JAPST, mein } from './tauchen.js';
+import { T, LAMPE, atme, luft, unten, inLuft, JAPST } from './tauchen.js';
 
 const S = hashStr(T('bild')) | 0, NASS = new Set(['.', ',', ':', '=']);
 const nachts = L => L.min >= 1260 || L.min < 360, daemmer = L => (L.min >= 1200 && L.min < 1260) || (L.min >= 360 && L.min < 400);
@@ -112,10 +112,10 @@ export default {
     if (r?.knapp) { const u = einheiten(c).find(u => u.id === r.knapp); if (u) c.blase({ x: u.x, y: u.y }, JAPST[r.knapp] || 'Blubb!'); }
     if (c.karte === 'meer' && unten(k) && c.u && c.echt > stich) { // Qualle gestreift: Es brennt (Zustand des Pakets strand, wenn es ihn gibt)
       const q = quallenJetzt(c.t, c.L.ereignisse?.includes('strand-quallen')).find(([x, y]) => Math.hypot(x - c.u.x, y - c.u.y) < 0.8);
-      if (q) { stich = c.echt + 20000; c.kx && (k.meld.length, 0); c.effekt?.({ art: 'ruft', gruppe: true, text: 'Au!' }); r || 0; stechen(k); }
+      if (q) { stich = c.echt + 20000; c.effekt?.({ art: 'ruft', gruppe: true, text: 'Au!' }); stechen(k); }
     }
     if (k.meld?.length) c.fertig(k);
-    r?.nach?.(c.kx());
+    if (typeof r?.nach === 'function') r.nach(c.kx()); // oben schwimmt man weiter (tauchen.js hoch)
   },
   boden(g, c) { if (c.karte === 'out') return leine(g, c); if (!nachts(c.L)) flecken(g, c); },
   figuren(g, c) { if (c.karte !== 'meer') return; fische(g, c); krake(g, c); quallen(g, c); },
@@ -126,6 +126,5 @@ export default {
     blasenUndLuft(g, c);
   },
 };
-import { wirke, REG } from '../kern.js';
 function stechen(k) { wirke({ zustand: { [REG.zustaende.has('strand-verbrannt') ? 'strand-verbrannt' : T('gebrannt')]: 45 }, laune: -4, zaehle: T('qualle'), sagt: k.team.includes('viktor') ? 'Eine Qualle. Viktor sagt unter Wasser etwas, das oben ein Satz wäre: Die hat angefangen.' : 'Eine Qualle gestreift. Es brennt lila. Sie schwimmt weiter, als wäre nichts gewesen.' }, k); }
 export const zustaende = { [T('gebrannt')]: { name: 'Quallenkuss', art: 'schlecht', wirkt: { laune: -6 }, tempo: 0.9, erklaert: 'Eine Qualle gestreift. Brennt eine Weile.' } };

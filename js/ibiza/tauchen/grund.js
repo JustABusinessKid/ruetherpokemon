@@ -85,4 +85,4 @@ export const punkte = [
     { text: 'Hierbleiben' }] }] },
 ];
 export const ereignisse = [{ id: T('treibt'), name: 'Ein Boot treibt ab', ort: 'strand-palace', dauer: 240, chance: 0, text: 'Vor dem Strand treibt ein weißes Boot ohne Anker Richtung Ufer. Der Retter pfeift, der Verleiher rudert hinterher. Wem es gehört, steht an der Rezeption auf einem Zettel.', tagebuch: 'Ein Boot trieb an den Strand. Keiner wusste, warum.' }];
-export const daten = [KARTE_EIGEN];
+export const daten = [KARTE_EIGEN, ...FUND.map(f => f[1]).filter(w => typeof w === 'object')]; // was Funktionen vergeben (für die Pflichtprüfung sichtbar)

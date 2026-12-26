@@ -73,7 +73,7 @@ const HUSTET = { hildegard: 'Hildegard taucht auf und hustet einmal, damenhaft. 
 // ---------- Abtauchen ----------
 // Darf man hier und jetzt? → { ok, text, tat } (tat: verboten, geht aber)
 export function darf(k, art) {
-  if (aktivVon(k.s, k.s.wer).includes(T('fertig')) || k.team.some(w => aktivVon(k.s, w).includes(T('fertig')))) return { ok: false, text: 'Erst wieder Luft kriegen. Das Husten sagt Bescheid, wenn es so weit ist.' };
+  if (k.s.zust[T('fertig')] > k.l.ms || k.team.some(w => aktivVon(k.s, w).includes(T('fertig')))) return { ok: false, text: 'Erst wieder Luft kriegen. Das Husten sagt Bescheid, wenn es so weit ist.' };
   if (art === 'salz') return { ok: false, text: 'Im Salzsee geht keiner unter. Man liegt obenauf wie ein Korken und wird gepökelt.' };
   if (art === 'flach') return { ok: false, text: 'Hier ist es vierzig Zentimeter tief. Tauchen hieße: hinlegen.' };
   if (sturm(k)) return { ok: false, text: art === 'meer' ? 'Bei dem Seegang taucht nur, was nicht wieder hochkommt.' : 'Bei dem Wetter bleibt der Kopf über Wasser.' };
@@ -90,7 +90,7 @@ export function ab(k) {
   else if (d.tat) { const n = k.s.akte.length; wirke({ tat: d.tat }, k); zeuge = k.s.akte.length > n && !!k.s.akte.at(-1)?.zeuge; }
   m.ab = { x, y, wo: art, tag: k.l.tag, min: k.l.min, jagd, zeuge, ms: 0 }; m.auf = null;
   const erst = !k.s.zaehler?.[T('ab')];
-  wirke({ zaehle: T('ab'), ton: 'wave', effekt: { art: 'spritzt', gruppe: true, n: 16 }, sammle: { [ALBUM]: T(art === 'meer' ? 's-meer' : 's-becken') }, versetze: { karte: 'meer', at: [x, y] },
+  wirke({ zaehle: T('ab'), ton: 'wave', effekt: { art: 'spritzt', gruppe: true, n: 16 }, sammle: { [ALBUM]: [T(art === 'meer' ? 's-meer' : 's-becken'), ...(nachts(k) && hat(k.s, LAMPE) ? [T('s-nacht')] : [])] }, versetze: { karte: 'meer', at: [x, y] },
     ...(erst && { sagt: 'Unten. Die Balken über den Köpfen sind die Luft. „Auftauchen“ geht überall, wo Wasser über einem ist.', tagebuch: 'Zum ersten Mal abgetaucht. Unten ist es still. Oben nie.' }),
     ...(k.team.includes('viktor') && erst && { sprich: { wer: 'viktor', sagt: 'Ich mache das unter Protest. Der Protest ist luftdicht.' } }) }, k);
   return true;
@@ -140,7 +140,7 @@ function oben(k) {
 }
 
 // ---------- Rahmen: Knöpfe, Größe, Zustände, Sprüche ----------
-export const daten = [{ sammle: { [ALBUM]: [T('s-meer'), T('s-becken'), T('s-minute'), T('s-husten'), T('s-rekord')] } }]; // was die Funktionen oben vergeben (für die Pflichtprüfung sichtbar)
+export const daten = [{ sammle: { [ALBUM]: [T('s-meer'), T('s-becken'), T('s-minute'), T('s-husten'), T('s-rekord'), T('s-nacht')] } }, { zustand: { [T('fertig')]: 20 } }, { zustand: { [T('gebrannt')]: 45 } }]; // was die Funktionen oben vergeben (für die Pflichtprüfung sichtbar)
 export const knoepfe = [
   { id: T('ab'), name: 'Abtauchen', wenn: { fahrzeug: SCHWIMMEN }, wirkung: k => { ab(k); } },
   { id: T('auf'), name: 'Auftauchen', wenn: k => unten(k), wirkung: k => auf(k) }, // gibt die Funktion für danach zurück (Knopf des Rahmens ruft sie nach dem Versetzen)
