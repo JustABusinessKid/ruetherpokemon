@@ -100,7 +100,7 @@ export function beobachte(k) {
 export function regenKommt(k) { const real = k.l.ms - (k.l.vor || 0); for (let m = k.l.min; m < 900; m += 5) if (wetter(real + (m - k.l.min) * MIN_MS).regen) return true; return false; }
 
 const jaNein = [['ja', 'Ja'], ['nein', 'Nein']], drUn = w => [['ueber', `mehr als ${LINIE[w]}`], ['unter', `höchstens ${LINIE[w]}`]];
-const gezaehlt = (k, tag, key, fn) => { const m = mess(k, key, tag); return m ? fn(m) : { o: null, text: 'Zur Zeit der Zählung hat keiner hingesehen' }; };
+const gezaehlt = (k, tag, key, fn) => { const m = mess(k, key, tag); return m ? fn(m) : { o: null, text: `${WETTE[key].name}: Zur Zeit der Zählung hat keiner hingesehen` }; };
 export const WETTEN = [
   sport('tennis', 'Tennisliga am Vormittag', 'tennis', 'tennis-sand'),
   sport('volley', 'Beachvolleyball', 'volleyball', 'volleyball'),

@@ -1,7 +1,12 @@
 # Ibiza-Welt, Paket „wetten“: wetten und schieben (Punkt 39)
 
 Tomeu nimmt Wetten auf alles an, was die Welt wirklich ausspielt. Jeden Ausgang kann man in der Welt verschieben, und das hat Folgen. Kein neues Minispiel, nichts
-online: Alles steht im eigenen Teil des Spielstands (`s.pakete.wetten`). Das Büro steht bis zur Zusatzkarte `hinterzimmer` auf der Terrasse hinter dem Xtra Time.
+online: Alles steht im eigenen Teil des Spielstands (`s.pakete.wetten`). Das Büro ist die Zusatzkarte `hinterzimmer` (erfunden) hinter dem Xtra Time; gäbe es die Karte
+nicht, säße Tomeu auf der Terrasse davor (`RAUM` in stand.js).
+
+**Einhängen muss der Hauptagent:** Das Paket steht noch nicht in `PAKETE` (`js/ibiza/index.js`), nicht in `NAMEN` (`test/ibiza-welt/rahmen.test.mjs`), `css/ibiza/wetten.css`
+nicht in `index.html`, und `sw.js` kennt es nicht. Bis dahin hängt `test/ibiza-welt/wetten-hilfe.mjs` es für die eigenen Tests selbst ein. Mit dem Paket in `PAKETE`
+(vor `ankunft`) liefen `kette`, `pruefung`, `probe`, `figuren` und die Tests von `gaeste` durch.
 
 | Datei | Inhalt |
 |---|---|
@@ -9,7 +14,10 @@ online: Alles steht im eigenen Teil des Spielstands (`s.pakete.wetten`). Das Bü
 | `welt.js` | die zwölf Wetten (`WETTEN`), Tagesprogramm, Annahme, Quote, Limit; Wasserball, Wettschlafen und Patzer als eigene Rechnung; `beobachte` misst jede Urlaubsminute |
 | `schieben.js` | Schiebungen (Punkte, Optionen an fremden Figuren), Wissen, Mannschaften, Stammgäste, Tafeln am Ort, die beiden eigenen Ereignisse |
 | `buero.js` | Tomeu, setzen, abrechnen, Kasse, Kredit, Pep (Schulden und Besuch), Auffliegen, Wettschein, „Man hört“ |
+| `raum.js` | das Hinterzimmer: die beiden Türen hinein, Kasse, Fernseher, Licht und Klang |
 | `index.js` | Zusammenbau, Sammlung, Haken `tag`, `minute`, `tat` |
+| `tools/wetten/raeume.py` | Raumplan fürs Hinterzimmer (`python tools/ibiza/zusatz.py raum tools/wetten/raeume.py hinterzimmer`) |
+| `js/quest/karten/hinterzimmer.gen.js`, `js/ibiza/orte/hinterzimmer.gen.js`, `art/ibiza/in-hinterzimmer/` | erzeugt, nicht von Hand ändern |
 | `art/ibiza-welt/wetten/bilder.py` | zeichnet `schein.png` und `tafel.png` (`python -B art/ibiza-welt/wetten/bilder.py`) |
 | `test/ibiza-welt/wetten-welt.test.mjs`, `wetten-buero.test.mjs` | Tests, Bauhilfe `wetten-hilfe.mjs` (hängt das Paket ein, falls die Paketliste es noch nicht tut) |
 
@@ -34,6 +42,14 @@ Minute der Entscheidung (bis 45 bzw. 5 Minuten danach); war die Welt da nicht of
 **Quote** (`quote`): 0,9 geteilt durch die Wahrscheinlichkeit aus der Lage (`W.p`), verschoben durch das Geld der anderen (wächst bis zum Annahmeschluss, je Tag und
 Seite gewürfelt) und das eigene. Ab dem dritten Sieg zehn Prozent weniger, je weiterem Sieg noch einmal zehn, höchstens dreißig (jede Niederlage und jeder Morgen zählen einen halben Sieg ab). **Limit**: 300 Sats plus ein Zehntel des Umsatzes, höchstens 2000, zwei
 Scheine je Wette, acht offene.
+
+## Das Hinterzimmer
+
+18 × 12 Felder, drei Orte: `hinterzimmer`, `hinterzimmer.tafel` (Tomeus Tisch: `personal` mit `buchmacher`, `geraet` mit `flipchart` = die Tafel, `safe`, `kasse`),
+`hinterzimmer.stammtisch` (Sessel vor dem Fernseher, zwei Tische, Bank, `bildschirm`, `tuer`). Der einzige Ausgang ist der Hinterausgang: Er führt in die Mauernische
+hinter dem Xtra Time (`welt.tuer`, Feld 76/80 der Außenkarte), auf demselben Weg gehen Tomeu, Pep und der Stammtisch zu Fuß hinein und hinaus. Die Gruppe kommt
+hinein über `wetten-hintertuer` (Nische) oder `wetten-privat` (im Xtra Time neben dem Billard, Feld 2/12), beide erst mit `kennt` (Barry sagt es, „Man hört“ nennt das
+Gerücht ab zehn Uhr). Drinnen: `wetten-tafel`, `wetten-kasse` (auszahlen, tilgen, das zweite Heft), `wetten-fernseher` (Stand aller Wetten des Tages).
 
 ## Schieben und wissen
 
@@ -78,13 +94,14 @@ Wissen: Poolboy und Rezeption sagen das Wetter bis drei, Barkeeper nennen, wer v
 
 - `js/ibiza/gaeste/sport.js`, Block `ibiza:wetten`: `eingriff(id, n)` rechnet eine Partie mit anderem Seed (und die Seed-Zeile in `partien`). Ohne Eingriff ändert sich
   nichts. Test: „Drei Bier vor dem Spiel“ in `wetten-welt.test.mjs`. Die Liste in `rahmen.test.mjs` sieht nicht in Paketordner, dort steht deshalb nichts.
-- `js/ibiza/index.js`: Importzeile und Eintrag in `PAKETE` (vor `ankunft`).
-- `index.html` nennt `css/ibiza/wetten.css` nicht; die Datei ist leer bis auf einen Kommentar.
+- `js/quest/karten/index.js`, `js/ibiza/orte/index.js`: je eine Importzeile und eine Eintragszeile für `hinterzimmer` (geschrieben von `zusatz.py`).
+- Nicht angefasst, aber nötig (siehe oben): `js/ibiza/index.js`, `index.html`, `rahmen.test.mjs`, `sw.js`.
 
 ## Ausprobieren (Konsole)
 
 ```js
-__welt.stelle({ zeit: '05:40', tag: 'di' }); __welt.versetze({ karte: 'out', at: [71, 90] })   // Tomeu und der Stammtisch
+__welt.stelle({ zeit: '05:40', tag: 'di' }); __welt.versetze({ karte: 'out', at: [76, 81] })   // Mauernische: wetten-hintertuer antippen
+__welt.stand.pakete.wetten.kennt = 1; __welt.versetze({ karte: 'hinterzimmer', at: [9, 9] })   // Tomeu, Tafel, Kasse, Fernseher, Stammtisch
 __welt.stand.pakete.wetten.scheine.push({ w: 'wasserball', o: 's1', tag: __welt.lage.tag, sats: 300, q: 2.2, wer: '' })
 __welt.stelle({ zeit: '16:10', tag: 'di' }); __welt.versetze({ karte: 'out', at: [86, 120] })  // Wasserball, Tafel am Beckenrand
 __welt.stelle({ zeit: '15:30', tag: 'mi' }); __welt.versetze({ karte: 'out', at: [126, 78] })  // Wettschlafen
@@ -94,12 +111,15 @@ __welt.benutze('wetten-schein')
 
 ## Erfunden
 
-Tomeu, Pep, Colin, Frau Dorn, Kurt, Orcas und Bojen, das Wettschlafen, der Wasserball im ovalen Pool, Zimmer 4104 als Zimmer der Engländer, der Aushang am La Sal, das
+Das Hinterzimmer samt Tür in der Mauernische und Tür „Privat“ im Xtra Time. Tomeu, Pep, Colin, Frau Dorn, Kurt, Orcas und Bojen, das Wettschlafen, der Wasserball im ovalen Pool, Zimmer 4104 als Zimmer der Engländer, der Aushang am La Sal, das
 Technikpult, alle Quoten, Limits, Fristen und Zinsen, alle Texte.
 
 ## Offen und ungeprüft
 
-- Das Hinterzimmer als Zusatzkarte: siehe Abschnitt am Ende dieser Datei, falls der Rahmen rechtzeitig fertig war; sonst steht das Büro auf der Terrasse.
+- Das Paket ist nicht eingehängt (siehe oben). Im Firefox angesehen wurde es mit einer vorübergehenden Zeile in `js/ibiza/index.js`, die nicht committet ist.
+- Die ganze Suite lief nicht bis zum Ende durch (Rechner unter Last, nach 25 Minuten abgebrochen): 374 Tests ohne echten Fehler, dazu einzeln die Tests des Rahmens und der berührten Pakete.
+- Der Weg zu Fuß ins Hinterzimmer ist für Figuren im Test belegt, für die Gruppe nur über die beiden Türpunkte und den Ausgang (Firefox). Ob der Wegweiser (`ziel-ort: 'hinterzimmer'`) die Gruppe bis in die Nische führt, hat niemand angesehen.
+- Bei Hochwasser läuft die Nische voll wie der Rest; ob die Tür dann erreichbar bleibt, ist nicht geprüft.
 - Töne hat niemand gehört. Die Bildrate mit den 15 neuen Figuren ist nicht gemessen.
 - Die Optionen an fremden Figuren (Bier, Dose, Fragen) sind im Test über das zusammengesetzte Gespräch der Figur geprüft, im Browser nicht einzeln angetippt.
 - Geschoben wird nur am selben Urlaubstag; einzig der Wecker gilt für morgen. Wer eine Partie dreht, dreht sie nur in der eigenen Welt: Der zweite Spieler sieht den geplanten Verlauf.
