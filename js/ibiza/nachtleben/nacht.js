@@ -17,6 +17,7 @@ const F = {
   sonne: { einmal: N('a-sonne'), sagt: 'Die Sonne ist weg. In den Gassen gehen die Lichter an, die Rollläden hoch.' },
   voll: { einmal: N('a-voll'), sagt: 'Elf Uhr. Jetzt ist es voll. In den Gassen geht man seitwärts.' },
   bald: { einmal: N('a-bald'), sagt: 'Noch zwanzig Minuten bis zum letzten Bus (00:10, Haltestelle am Hafen).', kennt: 'stadt.bushalt' },
+  gleich: { einmal: N('a-bald'), sagt: 'Der letzte Bus fährt gleich: 00:10, Haltestelle am Hafen.', kennt: 'stadt.bushalt' }, // wer erst nach 23:53 in die Stadt kommt: Die zwanzig Minuten stimmen dann nicht mehr
   weg: { einmal: [N('a-weg'), N('geblieben')], ...stempel('geblieben'), sagt: 'Zehn nach zwölf. Der letzte Bus ist weg. Wer jetzt noch hier ist, bleibt, bis um 02:30 der Nachtbus kommt. Oder nimmt das Taxi.', kennt: 'stadt.taxistand', tagebuch: 'Den letzten Bus fahren lassen. Die Nacht in der Stadt geblieben.' },
   singt: { einmal: [N('gesungen'), N('gesungen-strasse')], laune: 3, ruf: { nachtleben: -1 }, effekt: { art: 'steigt', was: 'note', gruppe: true, n: 6 }, ...stempel('gesungen'), tagebuch: 'Nachts in der Gasse gesungen. Zwei Strophen. Die zweite gibt es nicht.' },
   bus: { einmal: N('falschbus'), dauert: 25, laune: -3, versetze: { ort: 'stadt.taxistand', platz: 'treff' }, ...stempel('bus'), sagt: 'Ein Bus hält. Ihr steigt ein. Es ist der mit der Drei im Fenster. Er fährt im Kreis. Endstation: Taxistand.', tagebuch: 'In den falschen Bus gestiegen. Eine Runde um die Altstadt, Endstation Taxistand.' },
@@ -112,7 +113,7 @@ export default {
       if (!inStadt(k) || k.l.min < 1140) return;
       if (!heute(k, 'unterwegs')) wirke({ einmal: N('unterwegs') }, k);
       const m = k.l.min, einmal = (key, ab, bis, w) => { if (m >= ab && m < bis && !heute(k, key)) wirke(w, k); };
-      einmal('a-sonne', 1212, 1260, F.sonne); einmal('a-voll', 1380, 1420, F.voll); einmal('a-bald', 1430, 1450, F.bald); einmal('a-weg', 1451, 1500, F.weg);
+      einmal('a-sonne', 1212, 1260, F.sonne); einmal('a-voll', 1380, 1420, F.voll); einmal('a-bald', 1430, 1434, F.bald); einmal('a-bald', 1434, 1450, F.gleich); einmal('a-weg', 1451, 1500, F.weg);
       const voll = (k.s.werte.pegel || 0) >= 85, betrunken = (k.s.werte.pegel || 0) >= 60;
       if (betrunken && !heute(k, 'gesungen-strasse') && k.rng() < (voll ? 0.3 : 0.1)) wirke([{ wirkung: F.singt }, { wirkung: { sagt: singSatz(k) } }], k);
       if (voll && !heute(k, 'verloren') && k.rng() < 0.15) { wirke({ einmal: N('verloren') }, k); verliere(k, k.s.flags[N('zuletzt')] || 'stadt.bar-01'); }

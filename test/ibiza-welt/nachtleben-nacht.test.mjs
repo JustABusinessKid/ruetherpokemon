@@ -113,6 +113,7 @@ test('Die Leuchtschrift hängt an jedem der elf Abendorte auf dem gezeichneten H
 test('Was die Nacht über den Bus sagt, stimmt mit dem Fahrplan des Pakets ausflug: letzter Bus 00:10, danach Taxi und Nachtbus', () => {
   const um = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, letzter = um(LETZTER_BUS), nachtbus = um(NACHTBUS);
   const T = nacht({ zeit: '23:30', ort: 'stadt.anleger' }), bus = gehoert(T.welt.kontext()).find(z => z.ort === 'stadt.bushalt'); assert.ok(bus.text.includes(letzter) && bus.text.includes(nachtbus), bus.text); assert.equal(bus.wann, `23:00 bis ${letzter}`);
+  const S = nacht({ zeit: '00:04', ort: 'stadt.anleger' }); S.vor(1); S.vor(1); assert.ok(!/zwanzig Minuten/.test(gesagt(S)), 'wer um 00:05 ankommt, hört nichts von zwanzig Minuten'); assert.match(gesagt(S), new RegExp(`letzte Bus fährt gleich: ${letzter}`));
   T.welt.stelle({ zeit: '00:11' }); T.vor(1); T.vor(1); const weg = gesagt(T).split('\n').find(z => /letzte Bus ist weg/.test(z)); assert.ok(weg?.includes(nachtbus), `wer bleibt, erfährt vom Nachtbus: ${weg}`);
 });
 
