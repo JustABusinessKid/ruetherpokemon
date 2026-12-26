@@ -18,12 +18,20 @@ A) Flächenfüller (Maske = numpy bool in Bildgröße; `base` PIL-Bild RGBA oder
        gasse_steil und boeschung je zusammenhängender Fläche, Geländekanten in hang und fels.
        ox, oy: Weltpixel der linken oberen Bildecke. Muster hängen an Weltpixeln, Bildstücke schließen so nahtlos an.
        opt: auf='oben'|'unten'|'links'|'rechts' (Steigrichtung festlegen statt aus hoehe), tritt=8 (Stufentiefe px),
-            stufe=0.17 (Stufenhöhe m), material='stein'|'sand', rinne=True (Mittelrinne der Gasse),
-            tiefe=Feld (px bis zum Ufer, für Wasser über Fenstergrenzen), land=Maske (was Schatten aufs Wasser wirft).
+            stufe=0.17 (Stufenhöhe m), material='stein'|'sand', rinne=True (Mittelrinne gerader Gassen, 26–88 px breit),
+            tiefe=Feld (px bis zum Ufer, für Wasser über Fenstergrenzen), land=Maske (was Schatten aufs Wasser wirft),
+            kaischatten=22 (px), rand=Feld (px bis zur nächsten fremden Klasse; spart das Abstandsfeld je Aufruf).
+       Das Hafenbecken (wasser) ist am Kai gleich tief und wird nach außen dunkler; das helle Band und der Schaum am Naturufer
+       und die Kaiwand kommen aus uebergaenge. meer und flachwasser malen ihre Brandung selbst.
        Beispiel: fuelle(base, klassen == 3, 'gasse', seed=7, hoehe=H, ox=px0, oy=py0)
-   boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True)
+   boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True, tiefe=None)
        Alles auf einmal: jede Klasse füllen, Übergänge, Geländeschatten. klassen = Zahlenfeld (h, w), namen = {zahl: 'klasse'};
-       Zahlen ohne Namen (Gebäude, Mauern) bleiben unberührt.
+       Zahlen ohne Namen (Gebäude, Mauern) bleiben unberührt, gelten aber als Land (werfen Schatten aufs Wasser).
+       tiefe: px bis zum Ufer je Pixel. Ohne Angabe aus dem Fenster selbst berechnet; ein Fenster ganz ohne Ufer gilt als tief.
+       Wer die Karte in Stücken backt, gibt tiefe aus dem ganzen Plan mit (Abstandsfeld des Wassers, auf Pixel gezogen),
+       sonst springt die Wassertiefe an den Stückgrenzen.
+       Nahtlos in Stücken: Fenster mit 64 px (2 Felder) Rand rechnen und den Rand abschneiden (geprüft in `pruef`).
+       Rechenzeit: rund 2 s Rechnerzeit je Megapixel, wenn jede Klasse vorkommt (60 × 45 Felder: etwa 5 s).
        Beispiel: boden(base, K, {0: 'wasser', 1: 'kai', 2: 'gasse'}, seed=1, hoehe=H, ox=px0, oy=py0)
    uebergaenge(base, klassen, namen, seed=0, ox=0, oy=0)
        Kanten zwischen allen Klassen: Kaikante mit Deckstein und Kaiwand (Wasser unterhalb), Felsufer mit Schaum,
@@ -46,7 +54,7 @@ B) Bausteine: funktion(base, top, x, y, …, seed=0) zeichnet an Pixelposition (
      wendung(base, top, x, y, w=96, h=96, erst='oben', dann='rechts', breite=40, …)   Viertelwendung mit Podest in der Ecke
      kehre(base, top, x, y, w=96, h=112, erst='oben', …)                             zwei Läufe nebeneinander, Podest am Ende
      podest(base, top, x, y, w=40, h=40, material='stein', seed=0)
-     rampe(base, top, x, y, w=64, h=128, auf='oben', material='stein', seed=0)       Gefälle-Schraffur, Keile zeigen bergab
+     rampe(base, top, x, y, w=64, h=128, auf='oben', material='stein', seed=0)       Gefälle-Schraffur: Pflaster im Winkel, Spitze bergauf
      treppengasse(base, top, x, y, w=96, h=192, auf='oben', tritt=24, seed=0)        Stufen aus Kopfstein über die ganze Breite
      zebra(base, top, x, y, w=64, h=96, fahrt='h', seed=0)        Überweg; fahrt = Fahrtrichtung der Straße (h waagerecht)
      band(base, top, x, y, w=192, h=8, art='ocker'|'grau'|'rot', seed=0)   Schmuckband aus Stein für Plätze
@@ -71,6 +79,7 @@ C) KATALOG = {'name': funktion}: alle Bausteine mit Varianten, aufrufbar als KAT
 
 Aufruf:  python tools/stadt/k_boden.py demo datei.png     Musterbogen aller Füller, Bausteine und Übergänge
          python tools/stadt/k_boden.py szene datei.png    ein Stück Stadt (40 × 30 Felder) nur aus diesen Bausteinen
+         python tools/stadt/k_boden.py pruef              Selbstprüfung: wiederholbar, nahtlos in Stücken, jeder Baustein am Bildrand
 """
 import contextlib, functools, importlib.util, math, pathlib, sys
 import numpy as np
@@ -91,6 +100,18 @@ N = _lade("ibiza_noise", _HIER.parent / "ibiza" / "noise.py")
 P = _lade("ibiza_pal", _HIER.parent / "ibiza" / "pal.py")
 B = _lade("stadt_pal_boden", _HIER / "pal_boden.py")
 
+
+
+def _hash2(X, Y, seed=0):
+    """Wie noise.hash2 (dieselben Werte), aber in 32-Bit-Rechnung: rund dreimal so schnell. Gilt nur für diese Kopie des Moduls."""
+    with np.errstate(over="ignore"):                                          # Überlauf ist gewollt (Rechnung modulo 2^32)
+        n = np.asarray(X).astype(np.uint32) * np.uint32(374761393) + np.asarray(Y).astype(np.uint32) * np.uint32(668265263) + np.uint32((int(seed) * 1442695041) & 0xFFFFFFFF)
+        n = (n ^ (n >> np.uint32(13))) * np.uint32(1274126177)
+    n = n ^ (n >> np.uint32(16))
+    return (n & np.uint32(0xFFFFFF)) / 16777216.0
+
+
+_hash_alt, N.hash2 = N.hash2, _hash2
 FELD, PPM = 32, 16
 KLASSEN = ("wasser", "kai", "promenade", "gasse", "platz", "treppe", "rampe", "strasse", "mauerkrone", "hof", "gruen", "hang", "fels")
 NASS = {"wasser", "meer", "flachwasser"}
@@ -170,7 +191,10 @@ class _Ktx:
     def __init__(s, m, hoehe, opt): s.m, s.h2, s.opt = m, hoehe, opt
 
     @functools.cached_property
-    def rand2(s): return ndi.distance_transform_edt(s.m)
+    def rand2(s):
+        r = s.opt.get("rand")
+        if r is not None: return np.asarray(r)
+        return np.full(s.m.shape, 1e4, np.float32) if s.m.all() else ndi.distance_transform_edt(s.m)   # kein Rand im Bild: weit weg
 
     @functools.cached_property
     def rand(s):                       # px bis zum Rand der Fläche
@@ -411,7 +435,7 @@ def _f_strasse(X, Y, s, k):
     i[flick & (i < 3)] += 1
     i[flick & ((px == 6) | (py == 6))] = 3
     d1, d2, _, _, _ = N.cells(X, Y, 84, s + 84)                                # Risse: Stücke der Zellgrenzen, immer 1–2 px
-    i[(d2 - d1 < 0.9) & (N.fbm(X, Y, 60, s + 86) > 0.58)] = 4
+    i[(d2 - d1 < 0.9) & (N.fbm(X, Y, 60, s + 86) > 0.63)] = 4
     i[(N.fbm(X, Y, 150, s + 87) > 0.62) & ((X + Y) % 2 == 0) & (i == 1)] = 0
     return _leiter(ASPHALT, i)
 
@@ -520,7 +544,7 @@ def _f_erde(X, Y, s, k):
     i = np.ones(X.shape, np.int64); i[v > 0.6] = 0; i[v < 0.34] = 2
     i[h1 < 0.05] += 1; i[h1 > 0.985] -= 1
     d1, d2, _, _, _ = N.cells(X, Y, 30, s + 113)                               # Trockenrisse: Stücke der Zellgrenzen
-    i[(d2 - d1 < 0.8) & (N.fbm(X, Y, 50, s + 115) > 0.56)] = 3
+    i[(d2 - d1 < 0.8) & (N.fbm(X, Y, 50, s + 115) > 0.62)] = 3
     c = _leiter(B.ERDE, i)
     st = N.hash2(X // 2, Y // 2, s + 116)
     c[st > 0.985] = B.FELS[1]; c[st > 0.995] = B.FELS[3]
@@ -651,7 +675,9 @@ def _tiefen(X, Y, s, d, grenzen):
 def _f_wasser(X, Y, s, k):
     """Hafenbecken: Tiefe als Verlauf vom Ufer weg, Kaischatten, ruhige Wellen."""
     d = k.tiefe + (N.fbm(X, Y, 60, s + 71) - 0.5) * 16 + (N.value(X, Y, 14, s + 72) - 0.5) * 3
-    i = _tiefen(X, Y, s, d, (70, 160, 280)) + 2                               # am Kai ist es gleich tief; das helle Band am Naturufer malt uebergaenge
+    i = _tiefen(X, Y, s, d, (70, 170)) + 2                                    # am Kai ist es gleich tief; das helle Band am Naturufer malt uebergaenge
+    gross = N.fbm(X, Y, 240, s + 77, 2); chk = (X + Y) % 2 == 0               # in der Beckenmitte: tiefere Rinnen als große, weiche Flecken
+    i[(i == 5) & ((gross > 0.56) | ((gross > 0.54) & chk))] = 6
     sch = k.schatten
     _wellen(X, Y, s, i, sch)
     i[sch] += 2
@@ -683,7 +709,10 @@ def _f_flach(X, Y, s, k):
 def _f_meer(X, Y, s, k):
     """Offenes Meer: blauer als das Becken, lange Dünung, Schaumkronen, Brandung am Ufer."""
     d = k.tiefe + (N.fbm(X, Y, 80, s + 171) - 0.5) * 26
-    i = _tiefen(X, Y, s, d, (8, 26, 64, 130, 220))
+    i = _tiefen(X, Y, s, d, (8, 26, 64, 130))
+    gross = N.fbm(X, Y, 260, s + 177, 2); chk = (X + Y) % 2 == 0              # draußen: hellere Bänke und dunklere Tiefen als große Flecken
+    i[(i == 5) & ((gross > 0.58) | ((gross > 0.56) & chk))] = 4
+    i[(i == 5) & ((gross < 0.40) | ((gross < 0.42) & chk))] = 6
     wy = Y + (N.fbm(X, Y, 120, s + 172) * 30).astype(np.int64)
     duen = (wy % 11 == 0) & (N.hash2(X // 22, wy // 11, s + 173) < 0.42)
     i[duen] -= 1
@@ -762,126 +791,116 @@ def hochziehen(raster, namen, f=FELD, ox=0, oy=0, seed=0):
     return np.where(np.isin(out, weich), wahl, out)
 
 
-def _kairand(a, land, wasser, X, Y, s):
-    """Kaikante: Deckstein auf dem Land (6 px), Kaiwand im Wasser, wo das Wasser unterhalb liegt (10 px)."""
-    if not (land.any() and wasser.any()): return
-    dw = ndi.distance_transform_edt(~wasser)
-    deck = land & (dw <= 6)
-    if not deck.any(): return
-    waag = ndi.binary_dilation(wasser, np.ones((15, 1), bool))                # Wasser senkrecht darüber oder darunter
-    fuge = np.where(waag, X % 24 == 0, Y % 24 == 0)
-    h1 = N.hash2(X, Y, s + 201)
-    _put(a, deck, B.KAI[1]); _put(a, deck & (h1 < 0.08), B.KAI[2]); _put(a, deck & (dw <= 2), B.KAI[0])
-    _put(a, deck & fuge, B.KAI[3]); _put(a, deck & (dw > 5), B.KAI[3])
-    _put(a, deck & (dw > 4) & (dw <= 5) & ~fuge, B.KAI[0])
-    _put(a, wasser & (_schieb(land, 1, 0) | _schieb(land, -1, 0) | _schieb(land, 0, -1)), B.KAIWAND[3])   # seitliche und hintere Kante
+def _nachbar(K):
+    """Je Pixel aus einem einzigen Abstandsfeld: Abstand zur nächsten fremden Klasse (px), deren Zahl, und ob die Grenze dort
+    waagerecht verläuft (die fremde Klasse liegt darüber oder darunter)."""
+    F = np.full(K.shape, -1, np.int32); g = np.zeros(K.shape, bool); gv = np.zeros(K.shape, bool)
+    for sl, sr, senk in (((slice(None), slice(1, None)), (slice(None), slice(None, -1)), False), ((slice(1, None), slice(None)), (slice(None, -1), slice(None)), True)):
+        for p_, q_ in ((sl, sr), (sr, sl)):
+            d = K[p_] != K[q_]
+            F[p_][d] = K[q_][d]; g[p_] |= d
+            if senk: gv[p_] |= d
+    if not g.any(): return np.full(K.shape, 1e9, np.float32), F, gv
+    dist, (iy, ix) = ndi.distance_transform_edt(~g, return_indices=True)
+    eigen = K[iy, ix] == K
+    return (dist + eigen).astype(np.float32), np.where(eigen, F[iy, ix], K[iy, ix]), gv[iy, ix]
+
+
+def _kaiwand(a, land, wasser, X, Y, s):
+    """Kaiwand im Wasser, wo das Land direkt oberhalb liegt (10 px, von vorn gesehen), dazu die dunkle Kante an den übrigen Seiten."""
+    _put(a, wasser & (_schieb(land, 1, 0) | _schieb(land, -1, 0) | _schieb(land, 0, -1)), B.KAIWAND[3])
     tief = np.zeros(wasser.shape, np.int16)
     for k_ in range(10, 0, -1): tief[wasser & _schieb(land, 0, k_)] = k_
-    for k_ in range(1, 11):
-        z = tief == k_
-        if not z.any(): continue
-        if k_ == 1: _put(a, z, B.KAIWAND[4])
-        elif k_ <= 7:
-            _put(a, z, B.KAIWAND[1]); _put(a, z & (h1 < 0.12), B.KAIWAND[0])
-            _put(a, z & ((X + (16 if k_ > 4 else 0)) % 32 == 0), B.KAIWAND[2])
-            if k_ == 4: _put(a, z, B.KAIWAND[2])
-            if 3 <= k_ <= 5: _put(a, z & (X % 128 >= 62) & (X % 128 < 64) & (k_ != 4), B.EISEN[3])     # Festmacherring
-            if k_ == 6: _put(a, z & (X % 128 >= 61) & (X % 128 < 65), B.EISEN[2])
-            if k_ == 7: _put(a, z & (X % 128 >= 61) & (X % 128 < 65) & (h1 < 0.6), B.ROST[1])
-        elif k_ <= 9:
-            _put(a, z, B.KAIWAND[3]); _put(a, z & (N.hash2(X // 2, Y, s + 202) < 0.55), B.ALGE[1 if k_ == 8 else 2])
-        else:
-            _put(a, z, B.HAFEN[7]); _put(a, z & (N.hash2(X // 3, Y, s + 203) < 0.4), B.HAFEN[1])
-
-
-def _bord(a, strasse, geh, X, Y, s):
-    """Bordstein (3 px, hell) auf der Gehseite, Rinnstein (2 px, dunkel) auf der Fahrbahn."""
-    if not (strasse.any() and geh.any()): return
-    ds = ndi.distance_transform_edt(~strasse)
-    bord = geh & (ds <= 3)
-    if not bord.any(): return
-    waag = ndi.binary_dilation(strasse, np.ones((9, 1), bool))
-    fuge = np.where(waag, X % 16 == 0, Y % 16 == 0)
-    _put(a, bord, B.KAI[1]); _put(a, bord & (ds > 2), B.KAI[0]); _put(a, bord & fuge, B.KAI[3])
-    _put(a, geh & (ds > 3) & (ds <= 4), B.KAI[3])
-    dg = ndi.distance_transform_edt(~bord)
-    _put(a, strasse & (dg <= 2.3), ASPHALT[2]); _put(a, strasse & (dg <= 1), ASPHALT[4])
-    _put(a, strasse & (dg <= 2.3) & (dg > 1) & (N.hash2(X // 3, Y // 3, s + 211) < 0.12), B.LAUB[2])
+    z = tief > 0
+    if not z.any(): return
+    t, x, y = tief[z], X[z], Y[z]; h1 = N.hash2(x, y, s + 201); ring = x % 128
+    c = _leiter(B.KAIWAND, np.where(h1 < 0.12, 0, 1))                          # Mauerwerk, Reihen 2–7
+    c[((x + np.where(t > 4, 16, 0)) % 32 == 0) | (t == 4)] = B.KAIWAND[2]
+    c[t == 1] = B.KAIWAND[4]                                                   # Schatten unter dem Deckstein
+    c[(ring >= 62) & (ring < 64) & ((t == 3) | (t == 5))] = B.EISEN[3]          # Festmacherring alle 4 Felder
+    c[(ring >= 61) & (ring < 65) & (t == 6)] = B.EISEN[2]
+    c[(ring >= 61) & (ring < 65) & (t == 7) & (h1 < 0.6)] = B.ROST[1]
+    nass = t >= 8                                                             # Algensaum und Wasserlinie
+    c[nass] = B.KAIWAND[3]
+    c[nass & (N.hash2(x // 2, y, s + 202) < 0.55)] = B.ALGE[2]; c[(t == 8) & (N.hash2(x // 2, y, s + 202) < 0.55)] = B.ALGE[1]
+    c[t == 10] = B.HAFEN[7]; c[(t == 10) & (N.hash2(x // 3, y, s + 203) < 0.4)] = B.HAFEN[1]
+    a[z, :3] = c
 
 
 def uebergaenge(base, klassen, namen, seed=0, ox=0, oy=0):
     K = np.asarray(klassen)
-    Y, X = np.mgrid[oy:oy + K.shape[0], ox:ox + K.shape[1]]
-    M = lambda *n: np.isin(K, [z for z, nm in namen.items() if nm in n])
-    bekannt, nass, natur = M(*FUELLER), M(*NASS), M(*NATUR)
-    hart = bekannt & ~nass & ~natur
-    strasse = M("strasse")
+    nd, nk, waag = _nachbar(K)
+    zone = nd <= 12
+    if not zone.any(): return
+    ys, xs = np.nonzero(zone); X, Y = xs + ox, ys + oy
+    k, n, d, wg = K[zone], nk[zone], nd[zone], waag[zone]
+    art = lambda v, *nm: np.isin(v, [z for z, q in namen.items() if q in nm])
+    k_da, n_da = art(k, *FUELLER), art(n, *FUELLER)
+    k_nass, n_nass, k_natur, n_natur, k_str, n_str = art(k, *NASS), art(n, *NASS), art(k, *NATUR), art(n, *NATUR), art(k, "strasse"), art(n, "strasse")
+    k_hart, n_hart = k_da & ~k_nass & ~k_natur, n_da & ~n_nass & ~n_natur
     h1 = N.hash2(X, Y, seed + 5); h2 = N.hash2(X // 2, Y // 2, seed + 6)
-
-    def grenzt(a_, b_):
-        """Pixel von a_, die an b_ grenzen."""
-        return a_ & (_schieb(b_, 1, 0) | _schieb(b_, -1, 0) | _schieb(b_, 0, 1) | _schieb(b_, 0, -1))
-
+    lang = np.where(wg, X, Y)                                                 # Koordinate entlang der Kante
     with _Feld(base) as a:
-        # Gebautes untereinander: dunkle Fuge, an Platz und Promenade eine Randreihe aus Läufern
-        for nm, leiter in (("platz", B.PLATZ), ("platz_grau", B.PLATZ), ("platz_rot", B.PLATZ), ("promenade", B.PROM),
-                           ("promenade_welle", B.PROM), ("promenade_karo", B.PROM), ("kai", B.KAI)):
-            m = M(nm)
-            if not m.any(): continue
-            and_ = hart & ~m & ~strasse
-            if not and_.any(): continue
-            d = ndi.distance_transform_edt(~and_)
-            saum = m & (d <= 5)
-            waag = ndi.binary_dilation(and_, np.ones((13, 1), bool))
-            _put(a, saum, leiter[1]); _put(a, saum & (h1 < 0.3), leiter[0])
-            _put(a, saum & np.where(waag, X % 14 == 0, Y % 14 == 0), leiter[3]); _put(a, saum & (d > 4), leiter[3])
-        for z, nm in namen.items():
-            if nm in HART and nm != "strasse":
-                m = K == z
-                if m.any(): _put(a, grenzt(m, hart & ~m & ~strasse & (K > z)), B.KOPF[4])
-        for nm in ("treppe", "rampe", "treppengasse"):                         # Wangenlinie an Treppen und Rampen
-            m = M(nm)
-            if m.any(): _put(a, grenzt(m, bekannt & ~m), B.KAI[4])
+        c = a[zone, :3]
+        def ton(m, farbe, anteil): c[m] = (c[m].astype(np.float32) * (1 - anteil) + np.array(farbe, np.float32) * anteil).astype(np.uint8)
+        # Gebautes untereinander: an Platz, Promenade und Kai eine Randreihe aus Läufern, sonst eine dunkle Fuge
+        for nm, L in (("platz", B.PLATZ), ("platz_grau", B.PLATZ), ("platz_rot", B.PLATZ), ("promenade", B.PROM), ("promenade_welle", B.PROM),
+                      ("promenade_karo", B.PROM), ("kai", B.KAI)):
+            m = art(k, nm) & n_hart & ~n_str & (d <= 5)
+            if m.any():
+                c[m] = L[1]; c[m & (h1 < 0.3)] = L[0]; c[m & ((lang % 14 == 0) | (d > 4))] = L[3]
+        c[k_hart & ~k_str & n_hart & ~n_str & (d <= 1) & (k < n)] = B.KOPF[4]
+        c[art(k, "treppe", "rampe", "treppengasse") & n_da & (d <= 1)] = B.KAI[4]   # Wangenlinie
         # Natur gegen Gebautes: Grasnarbe, Erdsaum, Felskante
-        gruen = M("gruen", "gras", "macchia")
-        if gruen.any() and hart.any():
-            _put(a, grenzt(gruen, hart), P.G4)
-            _put(a, hart & _nah(gruen, 2.5) & (h2 < 0.22), P.G3)
-        erde = M("hang", "erde", "geroell", "boeschung")
-        if erde.any() and hart.any():
-            _put(a, grenzt(erde, hart), B.ERDE[4])
-            n3 = hart & _nah(erde, 4)
-            _put(a, n3 & (h1 < 0.16), B.ERDE[1]); _put(a, n3 & (h2 > 0.97), B.FELS[2])
-        fels = M("fels")
-        if fels.any():
-            _put(a, grenzt(fels, bekannt & ~fels & ~nass), B.FELS[5])
-            _put(a, _schieb(grenzt(fels, bekannt & ~fels & ~nass), 1, 1) & fels & (h1 < 0.6), B.FELS[4])
-        # Bordstein und Rinnstein an jeder Fahrbahn
-        _bord(a, strasse, bekannt & ~strasse & ~nass, X, Y, seed)
-        # Ufer
+        gr, erd = ("gruen", "gras", "macchia"), ("hang", "erde", "geroell", "boeschung")
+        c[art(k, *gr) & n_hart & (d <= 1)] = P.G4
+        c[k_hart & art(n, *gr) & (d <= 2.5) & (h2 < 0.22)] = P.G3
+        c[art(k, *erd) & n_hart & (d <= 1)] = B.ERDE[4]
+        m = k_hart & art(n, *erd) & (d <= 4)
+        c[m & (h1 < 0.16)] = B.ERDE[1]; c[m & (h2 > 0.97)] = B.FELS[2]
+        m = art(k, "fels") & n_da & ~n_nass
+        c[m & (d <= 1)] = B.FELS[5]; c[m & (d > 1) & (d <= 2.5) & (h1 < 0.5)] = B.FELS[4]
+        # Bordstein (3 px, hell) auf der Gehseite, Rinnstein (2 px, dunkel) auf der Fahrbahn
+        m = k_da & ~k_str & ~k_nass & n_str
+        c[m & (d <= 3)] = B.KAI[1]; c[m & (d > 2) & (d <= 3)] = B.KAI[0]
+        c[m & (((d <= 3) & (lang % 16 == 0)) | ((d > 3) & (d <= 4)))] = B.KAI[3]
+        m = k_str & n_da & ~n_nass & (d <= 2.3)
+        c[m] = ASPHALT[2]; c[m & (d <= 1)] = ASPHALT[4]; c[m & (d > 1) & (N.hash2(X // 3, Y // 3, seed + 211) < 0.12)] = B.LAUB[2]
+        # Kaikante: Deckstein (6 px) auf allem Gebauten am Wasser
+        m = k_hart & n_nass & (d <= 6)
+        if m.any():
+            c[m] = B.KAI[1]; c[m & (h1 < 0.08)] = B.KAI[2]; c[m & (d <= 2)] = B.KAI[0]
+            c[m & ((lang % 24 == 0) | (d > 5))] = B.KAI[3]; c[m & (d > 4) & (d <= 5) & (lang % 24 != 0)] = B.KAI[0]
+        # Naturufer: nasser Saum an Land, Schaum und helles Band im Wasser
+        m = k_natur & n_nass
+        ton(m & (d <= 4), (40, 52, 60), 0.30); ton(m & (d <= 1.5), (40, 52, 60), 0.30)
+        m = k_nass & n_natur
+        if m.any():
+            w_ = m & art(k, "wasser")
+            if w_.any():
+                dv = np.full(d.shape, 99.0); dv[w_] = d[w_] + (N.fbm(X[w_], Y[w_], 30, seed + 8) - 0.5) * 8
+                chk = (X + Y) % 2 == 0
+                c[(dv <= 17) | ((dv <= 20) & chk)] = B.HAFEN[2]; c[(dv <= 8) | ((dv <= 11) & chk)] = B.HAFEN[1]; c[dv <= 3.5] = B.HAFEN[0]
+            c[m & (d <= 2) & (h1 < 0.75)] = B.MEER[0]
+            c[m & (d > 2) & (d <= 5) & (N.hash2(X // 2, Y, seed + 7) < 0.30)] = B.MEER[0]
+        a[zone, :3] = c
+        nass = np.isin(K, [z for z, q in namen.items() if q in NASS])
         if nass.any():
-            _kairand(a, hart, nass, X, Y, seed)
-            ufer = natur
-            if ufer.any():
-                dn = ndi.distance_transform_edt(~nass)
-                feucht = ufer & (dn <= 4)
-                _ton(a, feucht, (40, 52, 60), 0.30); _ton(a, ufer & (dn <= 1.5), (40, 52, 60), 0.30)
-                du = ndi.distance_transform_edt(~ufer)
-                duv = du + (N.fbm(X, Y, 30, seed + 8) - 0.5) * 8
-                w_ = M("wasser")
-                _put(a, w_ & ((duv <= 17) | ((duv <= 20) & ((X + Y) % 2 == 0))), B.HAFEN[2])
-                _put(a, w_ & ((duv <= 8) | ((duv <= 11) & ((X + Y) % 2 == 0))), B.HAFEN[1]); _put(a, w_ & (duv <= 3.5), B.HAFEN[0])
-                _put(a, nass & (du <= 2) & (h1 < 0.75), B.MEER[0])
-                _put(a, nass & (du > 2) & (du <= 5) & (N.hash2(X // 2, Y, seed + 7) < 0.30), B.MEER[0])
+            hart = np.isin(K, [z for z, q in namen.items() if q in HART])
+            Y2, X2 = np.mgrid[oy:oy + K.shape[0], ox:ox + K.shape[1]]
+            _kaiwand(a, hart, nass, X2, Y2, seed)
+    return nd
 
 
-def boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True):
+def boden(base, klassen, namen, seed=0, hoehe=None, ox=0, oy=0, schatten=True, tiefe=None):
     K = np.asarray(klassen)
     nass = np.isin(K, [z for z, nm in namen.items() if nm in NASS])
-    extra = {"tiefe": ndi.distance_transform_edt(nass), "land": ~nass} if nass.any() else {}
+    rand = _nachbar(K)[0]                                                     # ein Abstandsfeld für alle Füller
+    if tiefe is None: tiefe = np.full(K.shape, 1e4, np.float32) if nass.all() else ndi.distance_transform_edt(nass)
+    extra = {"tiefe": tiefe, "land": ~nass} if nass.any() else {}
     with _Feld(base) as a:
         for z, nm in namen.items():
-            fuelle(a, K == z, nm, seed, hoehe, ox, oy, **(extra if nm in NASS else {}))
+            fuelle(a, K == z, nm, seed, hoehe, ox, oy, rand=rand, **(extra if nm in NASS else {}))
         uebergaenge(a, K, namen, seed, ox, oy)
         if hoehe is not None and schatten: hoehenschatten(a, hoehe, ~nass)
 
@@ -1007,13 +1026,13 @@ def _halb(base, x, y, laenge, seite, davor, dahinter):
 def kaikante(base, top, x, y, laenge=128, seite="unten", seed=0):
     f, wo = _halb(base, x, y, laenge, seite, 11, 7)
     with f as (a, X, Y):
-        if a is not None: _kairand(a, ~wo(X, Y), wo(X, Y), X, Y, seed)
+        if a is not None: uebergaenge(a, wo(X, Y).astype(np.int8), {0: "gasse", 1: "wasser"}, seed, int(X[0, 0]), int(Y[0, 0]))
 
 
 def bordstein(base, top, x, y, laenge=128, seite="unten", seed=0):
     f, wo = _halb(base, x, y, laenge, seite, 3, 4)
     with f as (a, X, Y):
-        if a is not None: _bord(a, wo(X, Y), ~wo(X, Y), X, Y, seed)
+        if a is not None: uebergaenge(a, wo(X, Y).astype(np.int8), {0: "gasse", 1: "strasse"}, seed, int(X[0, 0]), int(Y[0, 0]))
 
 
 def rinnstein(base, top, x, y, laenge=128, lage="h", seed=0):
@@ -1283,7 +1302,8 @@ def demo(datei):
     print(datei, base.size, len(KATALOG), "Bausteine")
 
 
-def szene(datei, seed=1):
+def _szene_plan(seed=1):
+    """Klassen, Namen und Höhen der Szene (40 × 30 Felder): -> (K in Pixeln, namen, c = {name: zahl}, H in Metern)."""
     W, Hf = 40, 30
     nm = ["meer", "flachwasser", "fels", "hang", "macchia", "geroell", "mauerkrone", "gras", "gruen", "boeschung", "treppe", "rampe", "gasse",
           "hof", "treppengasse", "platz", "gasse_steil", "erde", "strasse", "promenade", "kai", "wasser", "festung"]
@@ -1302,7 +1322,12 @@ def szene(datei, seed=1):
     Y, X = np.mgrid[0:Hf * FELD, 0:W * FELD]; fy = Y / FELD
     H = np.select([fy >= 20, fy >= 13, fy >= 11, fy >= 7, fy >= 3], [0.0, (20 - fy) * 0.85, 6 + (13 - fy) * 2.0, 12.0, (fy - 3) * 3.0], 0.0).astype(np.float32)
     H[(K == c["platz"])] = 2.6
-    base = Image.new("RGBA", (W * FELD, Hf * FELD), (0, 0, 0, 255)); top = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    return K, namen, c, H
+
+
+def szene(datei, seed=1):
+    K, namen, c, H = _szene_plan(seed); W = K.shape[1] // FELD
+    base = Image.new("RGBA", K.shape[::-1], (0, 0, 0, 255)); top = Image.new("RGBA", base.size, (0, 0, 0, 0))
     boden(base, K, namen, seed=seed, hoehe=H)
     F = FELD
     for i in range(0, W, 4):
@@ -1320,13 +1345,39 @@ def szene(datei, seed=1):
     kehre(base, top, 0, 10 * F + 8, 80, 88, erst="oben", seed=seed)
     rampe(base, top, 14 * F, 11 * F, 64, 64, auf="oben", material="sand", seed=seed)
     for art, kl, di in (("moos", ("gasse", "gasse_steil", "treppengasse", "hof"), 0.6), ("laub", ("platz", "hof", "gasse", "promenade"), 0.22), ("bluete", ("hof", "gasse"), 0.12),
-                        ("nadeln", ("promenade", "mauerkrone"), 0.15), ("fleck", ("kai", "strasse", "promenade", "platz", "gasse"), 0.25), ("riss", ("kai", "strasse", "platz", "mauerkrone"), 0.2)):
+                        ("nadeln", ("promenade", "mauerkrone"), 0.15), ("fleck", ("kai", "strasse", "promenade", "platz", "gasse"), 0.25), ("riss", ("kai", "strasse", "platz", "mauerkrone"), 0.12)):
         streue(base, np.isin(K, [c[k_] for k_ in kl]), art, di, seed + len(art))
     Image.alpha_composite(base, top).convert("RGB").save(datei)
     print(datei, base.size)
 
 
+def pruefe():
+    """Selbstprüfung: gleiches Bild bei gleichem Aufruf, nahtloses Fensterstück, jeder Baustein auch über den Bildrand hinaus."""
+    assert set(KLASSEN) <= set(FUELLER)
+    q = np.arange(-3000, 3000, 7); assert (_hash2(q, q[::-1], 5) == _hash_alt(q, q[::-1], 5)).all(), "hash2 weicht von noise.hash2 ab"
+    K, namen, c, H = _szene_plan()
+    bild = lambda: np.zeros(K.shape + (4,), np.uint8)
+    a, b = bild(), bild()
+    boden(a, K, namen, 1, H); boden(b, K, namen, 1, H)
+    assert (a == b).all() and (a[..., 3] == 255).all(), "nicht wiederholbar oder Lücken"
+    x0, y0, x1, y1, r = 320, 224, 992, 736, 64                                # Fensterstück mit eigenem Ursprung, r = Rand
+    t = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    boden(t, K[y0:y1, x0:x1], namen, 1, H[y0:y1, x0:x1], ox=x0, oy=y0)
+    ab = (t[r:-r, r:-r] != a[y0 + r:y1 - r, x0 + r:x1 - r]).any(2)
+    assert ab.mean() < 0.002, f"Fensterstück weicht ab: {ab.mean():.4f}"
+    for n, fn in KATALOG.items():
+        for xy in ((-20, -20), (230, 230)):
+            zwei = []
+            for _ in range(2):
+                base = Image.new("RGBA", (256, 256), (*B.KAI[1], 255)); top = Image.new("RGBA", (256, 256))
+                fn(base, top, *xy); zwei.append(np.asarray(base).copy())
+                assert not np.asarray(top).any(), n
+            assert (zwei[0] == zwei[1]).all(), n
+    print("ok:", len(FUELLER), "Füller,", len(KATALOG), "Bausteine, Abweichung im Fensterstück", f"{ab.mean():.5f}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if len(a) == 2 and a[0] in ("demo", "szene"): {"demo": demo, "szene": szene}[a[0]](a[1])
+    if a == ["pruef"]: pruefe()
+    elif len(a) == 2 and a[0] in ("demo", "szene"): {"demo": demo, "szene": szene}[a[0]](a[1])
     else: print(__doc__.split("Aufruf:")[1])
