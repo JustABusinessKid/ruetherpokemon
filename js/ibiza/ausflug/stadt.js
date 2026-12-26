@@ -113,6 +113,9 @@ export const on = {
     // Zurück am Hotel (auch nach der Haft oder einer Mission): in der zweiten Minute dort, dann hat welt.js den Trupp „fort“ auf dieser Karte schon gebildet und
     // meldet ihn zurück (fort.zurueck, fort.satz); der Eintrag geht, sobald das gesagt ist
     if (d && !m.fahrt && !inStadt(k) && !k.s.flags[HAFT]) { if (!d.da) { if (d.heim) heimkehr(k); else d.heim = 1; } else if (d.gesagt || ++d.da > 30) delete m.daheim; }
+    // Der Morgen danach, eine Minute nach dem Tageswechsel (05:00 springt auf 05:30): Im selben Takt melden sich alle Pakete auf einmal, und der Rahmen zeigt davon nur drei Sätze
+    const mo = k.s.flags[A('morgen')];
+    if (mo != null && Math.floor(k.l.min) !== mo) { delete k.s.flags[A('morgen')]; if (inStadt(k)) K.wirke({ sagt: `Halb sechs am Hafen. Der erste Bus zum Hotel fährt um ${um(FAHRT.bus.zurueck[0])}. Das Frühstück dort beginnt ohne euch.` }, k); }
     if (m.fahrt && !k.gerade?.().some(T => T.blatt) && (m.fahrt.t = (m.fahrt.t || 0) + 1) > 3) ankunft(k); // Blatt weggetippt, bevor die Fahrt zu Ende war: Sie kommt trotzdem an
   },
   // In der Stadt gefasst: Die Streife fährt die Gruppe ins Hotel; das Verhör dort führt das Paket fahndung (es versetzt ins Vernehmungszimmer)
@@ -121,7 +124,7 @@ export const on = {
   tag(k) {
     if (k.s.flags[A('karte-tag')] != null && k.s.flags[A('karte-tag')] < k.l.tag - 3) delete k.s.flags[A('karte-tag')];
     if (!inStadt(k)) return;
-    K.wirke({ sammle: S('durch'), zustand: { [A('gestrandet')]: 240 }, laune: -2, tagebuch: 'Um fünf noch in der Stadt gewesen. Die Kehrmaschine hat einen Bogen um euch gemacht. Einen kleinen.', sagt: `Halb sechs am Hafen. Der erste Bus zum Hotel fährt um ${um(FAHRT.bus.zurueck[0])}. Das Frühstück dort beginnt ohne euch.` }, k);
+    K.wirke({ sammle: S('durch'), zustand: { [A('gestrandet')]: 240 }, laune: -2, tagebuch: 'Um fünf noch in der Stadt gewesen. Die Kehrmaschine hat einen Bogen um euch gemacht. Einen kleinen.', flag: { [A('morgen')]: Math.floor(k.l.min) } }, k);
   },
 };
 

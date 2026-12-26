@@ -13,6 +13,7 @@ Kontrolleur) und kostet Urlaubszeit und Sats. Wer beim Einsteigen im gesteuerten
 | `js/ibiza/ausflug/daheim.js` | wer im Hotel bleibt: Quelle des Trupps „fort“, was jeder so lange treibt, Rückkehr |
 | `art/ibiza-welt/ausflug/bilder.py` | acht Bilder (Bus, Haltestelle, Boot, Taxi, Fahrschein, Tageskarte, Faltplan, Busfahrer) |
 | `test/ibiza-welt/ausflug-fahrt.test.mjs`, `ausflug-hilfe.mjs`, `ausflug-stub.test.mjs` | zehn Tests durch die Laufzeit, der letzte spielt den ganzen Weg |
+| `test/ibiza-welt/ausflug-abnahme.test.mjs` | Abnahme auf dem zusammengeführten Stand: Ausstieg an der Haltestelle, der Morgen danach, Halte und Schlange auf der fertigen Stadtkarte |
 | `css/ibiza/ausflug.css` | leer (keine eigene Oberfläche); `index.html` bindet sie nicht ein |
 
 ## Ablauf
@@ -39,7 +40,8 @@ Kontrolleur) und kostet Urlaubszeit und Sats. Wer beim Einsteigen im gesteuerten
 - **Faltplan.** Benutzen (nur in der Stadt) nennt neun Orte, setzt die Spur, macht sie auf dem Plan bekannt.
 - **Letzter Bus.** Ereignis `ausflug-letzter-bus` (23:40 bis 00:10, Ort `stadt.bushalt`, ohne Durchsage im Hotel); in der Stadt hupt es mit Ansage. Danach am Halt: auf den Nachtbus warten,
   Taxistand, durchmachen.
-- **Um 05:00 noch in der Stadt.** Die Nacht rechnet `zimmer` („durchgemacht“). `on.tag` setzt dazu den Zustand `ausflug-gestrandet` (vier Stunden), Tagebuch und Eintrag.
+- **Um 05:00 noch in der Stadt.** Die Nacht rechnet `zimmer` („durchgemacht“). `on.tag` setzt dazu den Zustand `ausflug-gestrandet` (vier Stunden), Tagebuch und Eintrag. Der Satz
+  mit dem ersten Bus kommt eine Minute später (`on.minute`, Merker `ausflug-morgen`): Zum Tageswechsel melden sich alle Pakete im selben Takt, der Rahmen zeigt davon nur drei.
 - **Wer im Hotel bleibt.** Stand `pakete.ausflug.daheim = { wer, ort: 'lobby-palace', tag, min, da }`. Auf den Karten der Stadt sind sie der Trupp „fort“: nicht zu sehen, nicht
   in `k.team`, ihr Gesicht rechts sagt, was sie treiben (anrufen geht einmal am Tag). Zurück am Hotel stehen sie wieder da, einer sagt, was er gemacht hat, und jeder hat es gemacht
   (Wirkung nur für ihn, wenn die anderen länger als 90 Minuten fort waren). Über Nacht fortgeblieben: Ruf in der Familie −2.
@@ -78,6 +80,14 @@ Kontrolleurs, die Strafe von 600 Sats, alle Texte und Szenen (Huhn im Bus, Stroh
 Dass die Daheimgebliebenen „in der Lobby“ gelten (drinnen, damit sie weder Sonne noch Regen abbekommen), und was jeder dort treibt.
 
 ## Offen und ungeprüft
+
+- **Abnahme 26.12.2026** (zusammengeführter Stand, fertige Stadtkarte, Firefox 412 × 780, keine Fehler in der Seite): Bus hin und zurück mit Schlange, Fahrer und Kontrolleur, Boot hin,
+  Taxi hin, die drei Halte der Stadt bei Tag, Nacht, Regen und Flut, Ansage zum letzten Bus, verpasst, Nachtbus, durchgemacht, Streifenwagen bis ins Vernehmungszimmer. Halte,
+  Treffpunkte und alle acht Plätze der Schlange liegen auf begehbaren Feldern neben Bus und Taxis. Behoben: Der Bus zurück setzte die Gruppe auf die Insel mitten im Kreisel
+  (`treff`), jetzt an die Haltestelle (`halt`); der Satz zum Morgen danach ging hinter den Meldungen anderer Pakete verloren.
+- Wer in der Stadt schläft (Fischerboot, Paket `hafen`) oder die Seite über den Tageswechsel zu hat, bekommt trotzdem „Durchgemacht“ und „Gestrandet“: `on.tag` fragt nur, wo die
+  Gruppe steht. `zimmer` unterscheidet das (`pakete.zimmer.nacht.art === 'durch'`), dieses Paket noch nicht.
+- Im Firefox nicht gespielt: Boot zurück und Taxi zurück bis zur Ankunft, Daheimgebliebene (Gesicht rechts, Anruf, Rückkehr), Kontrolleur ohne Fahrschein. Alle im Test.
 
 - Im Firefox (Handybreite, Rohkarte der Stadt, lokal gebacken) angesehen, ohne Fehler in der Seite: Halt am Kreisel mit Schild, Fahrplan, Fahrer, Szene im Bus, Ankunft am Hafen mit
   Spur und Zustand „In der Stadt“, Faltplan, „Heute“ mit den drei Rückwegen, die drei Halte der Stadt, Taxi zurück an die Vorfahrt, Anleger am Strand. Nicht im Firefox: Schlange mit
