@@ -40,7 +40,10 @@ def main(ordner=None):
     for f in sorted(out.glob("*.webp")): h.update(f.read_bytes())
     n = len(list(out.glob("*.webp")))
     print(f"{n} Stücke nach {out}, {sum(f.stat().st_size for f in out.glob('*.webp')) // 1024} KB, {time.time() - t:.0f}s")
-    if not ordner: game.write(dict(dir=DIR, chunk=CHUNK, levels=LEVELS, v=h.hexdigest()[:8], top={}, obj={}))
+    if not ordner:
+        game.write(dict(dir=DIR, chunk=CHUNK, levels=LEVELS, v=h.hexdigest()[:8], top={}))
+        print("ACHTUNG: js/quest/karten/stadt.gen.js traegt jetzt bake (Rohkarte) und ist damit geaendert. Die Rohbilder und diese Aenderung NICHT committen:\n"
+              "  vor dem Commit `git checkout js/quest/karten/stadt.gen.js` (oder `python tools/stadt/game.py`), art/ibiza/in-stadt/ nicht hinzufuegen.")
 
 
 if __name__ == "__main__":

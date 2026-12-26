@@ -10,7 +10,6 @@ import collections, json, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import frame as F, viertel as V, scene as S, plan
 
-OUT = F.ROOT / "js/ibiza/orte/stadt.gen.js"
 RICHT = {"o": (0, -1), "u": (0, 1), "l": (-1, 0), "r": (1, 0)}       # wo das Haus steht: oben, unten, links, rechts vom Feld davor
 
 
@@ -139,17 +138,10 @@ def build(rows, R):
     return dict(orte=orte, tueren=tueren, meldungen=meld)
 
 
-def write(K):
-    dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
-    js = ("// Erzeugt von tools/stadt/orte.py (läuft mit tools/stadt/game.py). Nicht von Hand ändern. Grundlage: © OpenStreetMap-Mitwirkende, ODbL.\n"
-          "// Orte der Zusatzkarte „Ibiza-Stadt“ (map 'stadt'): rect und Stellen in Feldern (2 m), Aufbau wie js/ibiza/orte.gen.js.\n"
-          "// Arten der Stellen: Kopf von tools/stadt/orte.py; Tabelle aller Orte: docs/ibiza/stadt-plan.md.\n"
-          "export default {\n" + ",\n".join(f"  {dump(k)}: {dump(v)}" for k, v in K["orte"].items()) + "\n};\n"
-          f"// Prüfsumme des Feldrasters (FNV-1a), wie ORTE_STAND\nexport const STAND = {dump({'stadt': fnv(K['rows'])})};\n")
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(js, encoding="utf-8", newline="\n")
+def bericht(K):
+    """Geschrieben wird ueber tools/ibiza/zusatz.py (game.write); hier nur die Zaehlung und die Meldungen"""
     n = collections.Counter(k for o in K["orte"].values() for k, v in o["spots"].items() for _ in v)
-    print(f"Ortsverzeichnis Stadt: {len(K['orte'])} Orte, {sum(n.values())} Stellen -> {OUT.relative_to(F.ROOT)}")
+    print(f"Ortsverzeichnis Stadt: {len(K['orte'])} Orte, {sum(n.values())} Stellen")
     print("  " + ", ".join(f"{k} {v}" for k, v in sorted(n.items(), key=lambda q: -q[1])))
     for m in K["meldungen"]: print("  !", m)
 

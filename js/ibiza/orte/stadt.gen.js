@@ -1,6 +1,4 @@
-// Erzeugt von tools/stadt/orte.py (läuft mit tools/stadt/game.py). Nicht von Hand ändern. Grundlage: © OpenStreetMap-Mitwirkende, ODbL.
-// Orte der Zusatzkarte „Ibiza-Stadt“ (map 'stadt'): rect und Stellen in Feldern (2 m), Aufbau wie js/ibiza/orte.gen.js.
-// Arten der Stellen: Kopf von tools/stadt/orte.py; Tabelle aller Orte: docs/ibiza/stadt-plan.md.
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Ibiza-Stadt“). Nicht von Hand ändern.
 export default {
   "stadt": {"name":"Ibiza-Stadt","map":"stadt","rect":[0,0,434,389],"kind":"stadt","tags":["stadt","draussen"],"spots":{"sitz":[[366.54,364.24],[369.5,150.5],[335.37,24.8],[281.77,1.8],[339.51,20.15],[337.21,21.94],[258.01,17.05],[335.7,23.98]],"katze":[[130.0,235.0],[170.0,227.5],[204.5,217.5],[265.0,145.0],[307.5,129.5],[215.0,135.0],[253.5,235.5],[295.0,250.0],[320.0,100.0]]}},
   "stadt.bushalt": {"name":"Bushaltestelle am Hafen","map":"stadt","rect":[367,310,380,327],"kind":"haltestelle","tags":["stadt","viertel-west","bus","ankunft"],"teil":"stadt","spots":{"halt":[[373.5,320.5,"bus"]],"schlange":[[373.0,317.0]],"sitz":[[372.5,323.0],[372.5,325.0]],"treff":[[373.5,318.5]]}},
@@ -89,7 +87,5 @@ export default {
   "stadt.bar-08": {"name":"Bar 8","map":"stadt","rect":[369,177,374,183],"kind":"stadtbar","tags":["stadt","viertel-west","pub"],"teil":"stadt","spots":{"tuer":[[372.5,180.5]],"personal":[[373.05,180.5,"bar"]],"theke":[[372.5,179.5],[372.5,178.5]],"schlange":[[371.5,180.5]],"treff":[[371.5,179.5]],"sitz":[[371.5,181.5],[370.5,178.5],[370.5,180.5],[370.5,182.5]]}},
   "stadt.bar-09": {"name":"Bar 9","map":"stadt","rect":[275,260,279,264],"kind":"stadtbar","tags":["stadt","viertel-marina","live"],"teil":"stadt","spots":{"tuer":[[277.5,261.5]],"personal":[[278.05,261.5,"bar"]],"theke":[[277.5,262.5],[277.5,263.5]],"schlange":[[276.5,261.5]],"treff":[[276.5,262.5]]}},
   "stadt.bar-10": {"name":"Bar 10","map":"stadt","rect":[175,162,179,166],"kind":"stadtbar","tags":["stadt","viertel-tor","wein"],"teil":"stadt","spots":{"tuer":[[176.5,164.5]],"personal":[[176.5,163.95,"bar"]],"theke":[[177.5,164.5],[178.5,164.5]],"schlange":[[176.5,165.5]],"treff":[[177.5,165.5]]}},
-  "stadt.bar-11": {"name":"Bar 11","map":"stadt","rect":[84,240,88,244],"kind":"stadtbar","tags":["stadt","viertel-penya","fels"],"teil":"stadt","spots":{"tuer":[[87.5,242.5]],"personal":[[87.5,243.05,"bar"]],"theke":[[86.5,242.5],[85.5,242.5]],"schlange":[[87.5,241.5]],"treff":[[86.5,241.5]]}}
+  "stadt.bar-11": {"name":"Bar 11","map":"stadt","rect":[84,240,88,244],"kind":"stadtbar","tags":["stadt","viertel-penya","fels"],"teil":"stadt","spots":{"tuer":[[87.5,242.5]],"personal":[[87.5,243.05,"bar"]],"theke":[[86.5,242.5],[85.5,242.5]],"schlange":[[87.5,241.5]],"treff":[[86.5,241.5]]}},
 };
-// Prüfsumme des Feldrasters (FNV-1a), wie ORTE_STAND
-export const STAND = {"stadt":"c1620435"};

@@ -10,7 +10,6 @@ import frame as F, scene as S, viertel as V, plan
 
 WALK = set(".,:_=")
 CH = {S.STRASSE: "_", S.STEG: "=", S.PFAD: ":"}
-OUT = F.ROOT / "js/quest/karten/stadt.gen.js"
 
 
 def _fett(kl, pts, klasse, schutz, wand=None):
@@ -138,35 +137,53 @@ def rle(zeile):
     return "".join(out)
 
 
+PLAN_ART = {"laden": "haus", "markt": "haus", "markthalle": "haus", "lokal": "essen", "stadtbar": "bar", "kirche": "haus", "burg": "haus", "bollwerk": "haus", "tor": "haus",
+            "waffenhof": "haus", "faehre": "haus"}                      # Art auf dem Plan der Stadt (Farbe); alles andere ist "weg"
+RAUM_NAME = {"stadt-kathedrale": "Kathedrale", "stadt-museum": "Museum im Bollwerk", "stadt-yacht": "Yacht", "stadt-club": "Club", "stadt-laden": "Souvenirladen", "stadt-lokal": "Restaurant"}
+
+
+@functools.lru_cache(None)
+def _zusatz():
+    """tools/ibiza/zusatz.py laden, ohne dass dessen Ordner die gleichnamigen Module von hier (frame, scene, orte) verdeckt"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("zusatz", F.ROOT / "tools/ibiza/zusatz.py"); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    hier = str(pathlib.Path(__file__).resolve().parent)
+    sys.path[:] = [hier] + [q for q in sys.path if q not in (hier, str(mod.HIER))]
+    return mod
+
+
+def torfelder(t):
+    """Felder, die ein Tor verschliessen: 5 x 5 um den Knoten, an dem der Weg die Stadtmauer kreuzt (pruef.py und der Test sperren damit Tore)"""
+    tx, ty = (int(v) for v in F.m2t(*t["knoten"]))
+    return [tx - 2, ty - 2, tx + 2, ty + 2]
+
+
 def mission(bake=None):
+    """Missionsobjekt im Format des Rahmens (tools/ibiza/zusatz.py). Dazu, nur fuer Pakete und Zeichner: doors (Tuerfeld je Ziel), tore (Durchgaenge der
+    Stadtmauer: Kennung, Name, zu = Rechteck in Feldern, das das Tor verschliesst), viertel und stufen je Feld (lauflaengenkodiert)."""
+    zusatz = _zusatz()
     K = karte(); vf = V.feld(); st = S.stufe_feld()
-    return {
-        "id": "ibiza-stadt", "name": "Ibiza-Stadt", "place": "Ibiza-Stadt", "theme": "ibiza", "timeMs": None, "nofight": True, "mirror": False,
-        "zoom": 1, "unitScale": 1.2, "objective": {"type": "reach", "label": "Erkunden"}, "intro": "", "hint": "",
-        "texts": {"success": "", "fail": "Vorschau beendet."},
-        "legend": K["legend"], "labels": K["labels"], "bake": bake or {"dir": "art/ibiza/in-stadt", "chunk": 512, "levels": 4, "top": {}, "obj": {}, "v": "roh"},
-        "layouts": [{"id": "stadt", "name": "Ibiza-Stadt", "gate": K["start"], "map": ["".join(r) for r in K["rows"]],
-                     "variants": [{"id": "sommer", "name": "Sommertag", "desc": "", "enemies": []}]}],
-        "doors": K["doors"],
-        "welt": {"frei": True, "massstab": 2, "name": "Ibiza-Stadt", "hin": "Mit dem Bus vom Kreisel, dem Boot vom Strand oder dem Taxi von der Vorfahrt."},
+    plan_orte = [["stadt." + o["id"], o["name"], PLAN_ART.get(o["kind"], "weg")] for o in plan.ORTE] + [[t["enter"], RAUM_NAME[t["enter"]], "haus"] for t in plan.TUEREN]
+    return zusatz.mission(
+        "stadt", "Ibiza-Stadt", K["rows"], legend={ch: {"name": D["name"], "enter": D["enter"]} for ch, D in K["legend"].items()}, bake=bake, labels=K["labels"], gate=K["start"],
+        welt=dict(frei=True, massstab=F.RES, name="Ibiza-Stadt", hin="Mit dem Bus vom Kreisel, dem Boot vom Strand oder dem Taxi von der Vorfahrt.",
+                  zurueck="Zurück ins Hotel geht es mit dem Bus vom Hafen, dem Boot vom Anleger oder einem Taxi.", plan=plan_orte),
+        unitScale=1.2, doors=K["doors"],
+        tore=[{"id": t["id"], "name": t["name"], "zu": torfelder(t)} for t in plan.TORE],
         # Viertel je Feld, zeilenweise lauflaengenkodiert: Zeichen + Anzahl (h12m30 …); Hoehenstufe je Feld ebenso mit Buchstaben a = 0, b = 1 … (je 3 m)
-        "viertel": {"zeichen": dict(zip(V.ZEICHEN, V.NAMEN)), "rle": [rle("".join(V.ZEICHEN[i] for i in vf[y])) for y in range(F.HT)]},
-        "stufen": {"meter": S.STUFE_M, "rle": [rle("".join(chr(97 + min(25, int(v))) if v < 26 else chr(65 + int(v) - 26) for v in st[y])) for y in range(F.HT)]},
-    }
+        viertel={"zeichen": dict(zip(V.ZEICHEN, V.NAMEN)), "rle": [rle("".join(V.ZEICHEN[i] for i in vf[y])) for y in range(F.HT)]},
+        stufen={"meter": S.STUFE_M, "rle": [rle("".join(chr(97 + min(25, int(v))) if v < 26 else chr(65 + int(v) - 26) for v in st[y])) for y in range(F.HT)]})
 
 
 def write(bake=None):
+    """Karte und Orte ueber den Rahmen schreiben und eintragen (zusatz.schreibe). bake: Angaben zu gebackenen Bildern (export.py); ohne Bilder steht
+    kein bake in der Karte (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild), die Ansicht malt dann aus Feldern."""
     import orte
-    m = mission(bake)
-    js = ("// Erzeugt von tools/stadt/game.py (Grundrisse und Wege: © OpenStreetMap-Mitwirkende, ODbL; Höhen: MDT05 © Instituto Geográfico Nacional, CC BY 4.0).\n"
-          "// Nicht von Hand ändern. Zusatzkarte „Ibiza-Stadt“: Hafen unten, Burg oben, 2 m je Feld. Das Feldraster dient der Kollision,\n"
-          "// die Karte selbst ist gebacken (art/ibiza/in-stadt/). Plan und Kennungen: docs/ibiza/stadt-plan.md.\n"
-          f"export default {json.dumps(m, ensure_ascii=False, separators=(',', ':'))};\n")
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(js, encoding="utf-8", newline="\n")
-    orte.write(karte())
-    R = karte()["raster"]
-    print(f"{F.WT} x {F.HT} Felder, begehbar {int(R['seen'].sum())}, zu dritt nebeneinander {int(R['fett'].sum())}, Inseln entfernt {R['inseln']}, Start {karte()['start']}, Türen {len(karte()['legend'])} -> {OUT.relative_to(F.ROOT)}")
+    K = karte()
+    _zusatz().schreibe("stadt", mission(bake), K["orte"])
+    orte.bericht(K)
+    R = K["raster"]
+    print(f"{F.WT} x {F.HT} Felder, begehbar {int(R['seen'].sum())}, zu dritt nebeneinander {int(R['fett'].sum())}, Inseln entfernt {R['inseln']}, Start {K['start']}, Türen {len(K['legend'])}")
 
 
 if __name__ == "__main__":

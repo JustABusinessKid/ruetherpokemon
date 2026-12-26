@@ -95,9 +95,8 @@ def main():
     # Stadtmauer: ohne Tore kein Weg hinein, mit jedem Tor einzeln schon
     tk = O["stadt.kathedralplatz"]["spots"]["treff"][0]; ziel = (int(tk[1]), int(tk[0]))
     def torfelder(t):
-        """Felder, die ein Tor verschliessen: 5 x 5 um den Knoten, an dem der Weg die Mauer kreuzt"""
-        tx, ty = (int(v) for v in F.m2t(*t["knoten"]))
-        return {(tx + dx, ty + dy) for dx in range(-2, 3) for dy in range(-2, 3)}
+        x0, y0, x1, y1 = game.torfelder(t)
+        return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
     zu = {t["id"]: torfelder(t) for t in plan.TORE}
     def offen(nur):
         w = walk.copy()

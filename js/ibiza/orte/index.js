@@ -1,5 +1,19 @@
 // Orte der Zusatzkarten (js/quest/karten/index.js): je Karte eine Datei js/ibiza/orte/<id>.gen.js (Orte wie in orte.gen.js, map = Kennung der Karte) und
 // hier genau eine Importzeile und eine Eintragszeile. js/ibiza/orte.gen.js nimmt sie in ORTE auf. Geschrieben von tools/ibiza/zusatz.py, nicht von Hand.
 
+import o_stadt from './stadt.gen.js';
+import o_stadt_kathedrale from './stadt-kathedrale.gen.js';
+import o_stadt_museum from './stadt-museum.gen.js';
+import o_stadt_yacht from './stadt-yacht.gen.js';
+import o_stadt_club from './stadt-club.gen.js';
+import o_stadt_laden from './stadt-laden.gen.js';
+import o_stadt_lokal from './stadt-lokal.gen.js';
 export const ZUSATZ_ORTE = {
+  ...o_stadt,
+  ...o_stadt_kathedrale,
+  ...o_stadt_museum,
+  ...o_stadt_yacht,
+  ...o_stadt_club,
+  ...o_stadt_laden,
+  ...o_stadt_lokal,
 };
