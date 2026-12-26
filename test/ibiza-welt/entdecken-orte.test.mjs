@@ -11,7 +11,7 @@ const bild = T => { const s = T.welt.stand; return JSON.stringify([s.werte, s.ta
 test('Zählung: An allen 223 Orten außerhalb der Zimmer gibt es etwas anzutippen (Räume über ihre Bereiche), dazu an 72 Zimmern', t => {
   const eigen = new Set(), figuren = new Set(paket.figuren.flatMap(f => f.tag.flatMap(e => e.runde || (e.ort ? [e.ort] : []))));
   for (const p of P) { if (p.passiv) continue; if (p.zu) eigen.add(p.zu); else if (p.at) for (const a of Array.isArray(p.at[0]) ? p.at : [p.at]) eigen.add(ortBei(p.karte || 'out', a[0], a[1])); else eigen.add(p.ort); }
-  const alle = Object.entries(K.ORTE), zimmer = alle.filter(([, O]) => O.kind === 'zimmer'), uebrige = alle.filter(([, O]) => O.kind !== 'zimmer');
+  const alle = Object.entries(K.ORTE).filter(([, O]) => !K.ZUSATZKARTEN[O.map]) /* gezählt wird das Resort; Zusatzkarten (Stadt, Dach …) gehören ihren Paketen */, zimmer = alle.filter(([, O]) => O.kind === 'zimmer'), uebrige = alle.filter(([, O]) => O.kind !== 'zimmer');
   const ueberTeile = id => eigen.has(id) || alle.some(([k, O]) => O.teil === id && eigen.has(k));
   const mit = uebrige.filter(([id]) => ueberTeile(id)), tueren = zimmer.filter(([id]) => P.some(p => p.id === E(`tuer-${id.split('-').pop()}`)) || eigen.has(id));
   t.diagnostic(`${uebrige.filter(([id]) => eigen.has(id)).length} Orte mit eigener Stelle, ${mit.length} von ${uebrige.length} mit Räumen über ihre Bereiche, ${tueren.length} von ${zimmer.length} Zimmern über Tür oder Stelle, zusammen ${mit.length + tueren.length} von ${alle.length}; Figuren und Tiere an ${figuren.size} Orten; ${P.length} Punkte`);

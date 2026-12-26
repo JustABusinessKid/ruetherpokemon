@@ -72,7 +72,7 @@ test('Verstecke und Hindernisse: genug, gut verteilt, je eigener Text; riskante 
   assert.ok(V.filter(p => JSON.stringify(p.tun).includes(f('wacklig'))).length >= 6, 'einige riskant');
   const stellen = P.map(p => ({ ...punktFeld(p) }));
   for (const [id, O] of Object.entries(K.ORTE)) {
-    if (O.kind === 'zimmer' || id.startsWith('haus-') || (O.map !== 'out' && id !== O.map)) continue; const N = erreichbar(O.map), d = [];
+    if (O.kind === 'zimmer' || id.startsWith('haus-') || (O.map !== 'out' && id !== O.map) || K.ZUSATZKARTEN[O.map] /* gemeint ist das Resort; Zusatzkarten gehören ihren Paketen */) continue; const N = erreichbar(O.map), d = [];
     for (let y = O.rect[1]; y <= O.rect[3]; y += 2) for (let x = O.rect[0]; x <= O.rect[2]; x += 2) if (N.frei(x, y)) d.push(Math.min(...stellen.filter(s => s.karte === O.map).map(s => Math.hypot(s.x - x, s.y - y))));
     if (!d.length) continue; d.sort((a, b) => a - b); assert.ok(d[d.length >> 1] < 20, `${id}: im Mittel ${d[d.length >> 1]?.toFixed(0)} Felder bis zum nächsten Versteck oder Hindernis`);
   }
