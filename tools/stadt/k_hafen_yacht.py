@@ -8,6 +8,7 @@ from k_hafen_kern import N, P, H, Mal, dunkel, hell, misch, rumpf, halb
 WEISS = (H.GC0, H.GC1, H.GC2, H.GC3); MARINE = (H.NV0, H.NV1, H.NV2, H.NV3); ANTHRAZIT = (H.AN0, H.AN1, H.AN2, H.AN3)
 CREME = (H.CR0, H.CR1, H.CR2, dunkel(H.CR2, 0.8)); GRUEN = (H.BG0, H.BG1, H.BG2, dunkel(H.BG2, 0.7)); SILBER = (H.SI0, H.SI1, H.SI2, dunkel(H.SI2, 0.75))
 ROT = (hell(H.SRT, 30), H.SRT, H.SRT2, dunkel(H.SRT2, 0.7)); HOLZ = (P.W0, P.W1, P.W2, P.W3)
+RUMPF = dict(weiss=WEISS, marine=MARINE, anthrazit=ANTHRAZIT, creme=CREME, gruen=GRUEN, silber=SILBER, rot=ROT, holz=HOLZ)
 FLAGGEN = [((198, 40, 40), (244, 200, 40), (198, 40, 40)), (P.WH0, (198, 40, 40)), ((40, 60, 140), P.WH0, (198, 40, 40)), ((198, 40, 40), P.WH0), ((40, 120, 70), P.WH0, (198, 40, 40)), ((30, 30, 34), (198, 40, 40), (244, 200, 40))]
 
 
@@ -127,7 +128,7 @@ SUPER = {
 def superyacht(L, ang, art, seed, opt):
     rng = _rng(art, seed); c = SUPER[art]
     B = opt.get("breite") or round(L * (c["b"] - (L - 480) / 640 * 0.03))
-    farb = opt.get("rumpf") or _wahl(rng, c["rumpf"]); pc = _wahl(rng, H.POLSTER); pc2 = _wahl(rng, H.POLSTER[:4])
+    farb = RUMPF.get(opt.get("rumpf")) or _wahl(rng, c["rumpf"]); pc = _wahl(rng, H.POLSTER); pc2 = _wahl(rng, H.POLSTER[:4])
     prof = lambda t: K.prof_motor(t, **c["prof"])
     m = Mal(L, B, ang, rand=34, hoch=34)
     U = lambda t: (t - 0.5) * L
@@ -302,7 +303,7 @@ def segelyacht(L, ang, art, seed, opt):
     rng = _rng(art, seed)
     zwei = art == "segel-ketsch"; holz = art == "segel-holz"
     B = opt.get("breite") or round(L * (0.30 if L < 220 else 0.26 if L < 320 else 0.23) * (0.9 if holz else 1))
-    farb = opt.get("rumpf") or (_wahl(rng, [HOLZ, MARINE, GRUEN, WEISS]) if holz else _wahl(rng, [WEISS, WEISS, WEISS, MARINE, CREME, ROT, ANTHRAZIT, SILBER]))
+    farb = RUMPF.get(opt.get("rumpf")) or (_wahl(rng, [HOLZ, MARINE, GRUEN, WEISS]) if holz else _wahl(rng, [WEISS, WEISS, WEISS, MARINE, CREME, ROT, ANTHRAZIT, SILBER]))
     pers = opt.get("persenning") or _wahl(rng, H.PERS)
     prof = (lambda t: K.prof_segel(t, heck=0.42, mitte=0.45, spitz=1.6)) if holz else (lambda t: K.prof_segel(t, heck=_hk, mitte=0.4, spitz=1.75))
     _hk = rng.uniform(0.6, 0.86)
@@ -372,7 +373,7 @@ def motorboot(L, ang, art, seed, opt):
     rng = _rng(art, seed)
     offen = art == "motor-offen"
     B = opt.get("breite") or round(L * (0.34 if offen else 0.31))
-    farb = opt.get("rumpf") or _wahl(rng, [WEISS, WEISS, MARINE, ROT, SILBER, CREME, ANTHRAZIT] if offen else [WEISS, WEISS, WEISS, MARINE, CREME])
+    farb = RUMPF.get(opt.get("rumpf")) or _wahl(rng, [WEISS, WEISS, MARINE, ROT, SILBER, CREME, ANTHRAZIT] if offen else [WEISS, WEISS, WEISS, MARINE, CREME])
     pc = _wahl(rng, H.POLSTER); pers = _wahl(rng, H.PERS)
     prof = lambda t: K.prof_motor(t, heck=0.9, voll=0.1, ab=0.46 if offen else 0.5, spitz=1.8)
     m = Mal(L, B, ang, rand=20, hoch=16)
@@ -447,8 +448,8 @@ def katamaran(L, ang, art, seed, opt):
         r.fleck(U(0.975), sg * vh, H.ST1, 1)
     # Trampolin: Netz, durch das Wasser scheint
     def netz(Uu, V, X, Y):
-        a = np.zeros((len(X), 4), np.uint8); a[:] = (255, 255, 255, 46)
-        a[((X + Y) % 4 == 0) | ((X - Y) % 4 == 0)] = (244, 246, 248, 235)
+        a = np.zeros((len(X), 4), np.uint8); a[:] = (255, 255, 255, 30)
+        a[((X + Y) % 5 == 0) | ((X - Y) % 5 == 0)] = (244, 246, 248, 225)
         return a
     r.muster([(U(0.64), -vh + bh * 0.42), (U(0.93), -vh + bh * 0.3), (U(0.93), vh - bh * 0.3), (U(0.64), vh - bh * 0.42)], netz)
     r.linie([(U(0.64), 0), (U(0.96), 0)], H.ST1, 3); r.linie([(U(0.64), -1), (U(0.96), -1)], H.GC0, 1)
@@ -473,5 +474,5 @@ def schlauchboot(L, ang, art, seed, opt):
     B = opt.get("breite") or round(L * 0.44)
     m = Mal(L + 12, B, ang, rand=12, hoch=4)
     s = m.neu(2)
-    T.rib(s, 0, 0, L, B, ri=0, farbe=opt.get("rumpf"), seed=seed)
+    T.rib(s, 0, 0, L, B, ri=0, farbe=opt.get("farbe"), seed=seed)
     return m

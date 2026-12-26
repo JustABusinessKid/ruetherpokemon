@@ -108,6 +108,8 @@ def faehre_schnell(L, ang, art, seed, opt):
     h1.poly(gl, fill=H.GLA2); h1.licht_farbe(H.GLA2, H.GLA1, H.GLA3, 2)
     h1.poly(_kontur(m, [(U(0.685), w1 - 6), (U(0.75), w1 * 0.8), (U(0.795), w1 * 0.5), (U(0.81), 0)]), fill=H.GC1, outline=H.GC3)
     for k in range(-5, 6): h1.linie([(U(0.80), k * w1 * 0.1), (U(0.842) - abs(k) * L * 0.006, k * w1 * 0.17)], H.GLA3)
+    for q in range(18, 68, 6): h1.linie([(U(q / 100), -w1 + 4), (U(q / 100), w1 - 4)], H.GC2)          # Dachfugen
+    h1.linie([(U(0.15), 0), (U(0.6), 0)], H.GC2)
     # Farbbänder schräg über das Dach
     for off, c, br in ((0.30, fa[0], 0.05), (0.37, fa[1], 0.022)):
         h1.poly([(U(off), -w1 + 3), (U(off + br), -w1 + 3), (U(off + br + 0.12), w1 - 3), (U(off + 0.12), w1 - 3)], fill=c)
@@ -117,7 +119,7 @@ def faehre_schnell(L, ang, art, seed, opt):
         for i in range(max(3, int(L / 110))):
             uu = U(0.2) + i * L * 0.05
             h1.rund(uu, sg * (w1 - 13), uu + 13, sg * (w1 - 7), 2, fill=H.GC0, outline=H.ST2); h1.linie([(uu + 6, sg * (w1 - 13)), (uu + 6, sg * (w1 - 7))], H.SOR)
-    dachzeug(h1, U(0.5), U(0.68), w1 * 0.55, rng)
+    dachzeug(h1, U(0.2), U(0.3), w1 * 0.5, rng); dachzeug(h1, U(0.48), U(0.6), w1 * 0.6, rng, solar=True)
     for sg in (-1, 1):                                                                             # Abgasrohre mit Ruß
         h1.rund(U(0.16), sg * w1 * 0.5 - 8, U(0.16) + 20, sg * w1 * 0.5 + 8, 3, fill=H.AN1, outline=H.AN3)
         h1.rund(U(0.16) + 4, sg * w1 * 0.5 - 4, U(0.16) + 14, sg * w1 * 0.5 + 4, 2, fill=H.EI2)
@@ -221,6 +223,9 @@ def faehre_alt(L, ang, art, seed, opt):
     h2.poly([(ub1 - 22, -hB * 0.84), (ub1 - 12, -hB * 0.7), (ub1 - 8, 0), (ub1 - 12, hB * 0.7), (ub1 - 22, hB * 0.84)], fill=H.GC1)
     for k in range(-4, 5): h2.linie([(ub1 - 11, k * hB * 0.17), (ub1 - 2, k * hB * 0.17)], H.GLA3)
     for sg in (-1, 1): h2.fleck(ub0 + 6, sg * (hB + 4), H.SGN if sg > 0 else H.SRT, 1)             # Positionslichter
+    for sg in (-1, 1):
+        h2.linie([(ub0 + 3, sg * hB * 0.45), (ub1 - 24, sg * hB * 0.45)], H.GC2); h2.kreis(ub0 + 12, sg * hB * 0.72, 4, fill=H.GC0, outline=H.ST2)
+    T.luke(h2, ub0 + 14, 0, 4, 4, glas=False); h2.box(ub0 + 22, -hB * 0.25, ub0 + 30, hB * 0.25, fill=H.ST0, outline=H.ST2)
     h2.umriss(H.ST3)
     radarmast(m, ub0 + 8, hB * 0.5, gross=1.7, bogen=False)
     fl = m.neu(0, "top"); T.flagge(fl, -L / 2 + 8, 0, _wahl(rng, Y.FLAGGEN), lang=15, hoch=22)
@@ -414,6 +419,19 @@ def kreuzfahrt_bug(L, ang, art, seed, opt):
             cap = [(-L / 2, max(0, v - 22)) if k == 0 else (u - 30, max(0, v - 22)) for k, (u, v) in enumerate(pts[:4])]
             cap = cap + [(u, -v) for u, v in reversed(cap)]
             h.poly(cap, fill=H.GC1, outline=H.GC3)
+            ue = ub - B * d0 - 46; wa, we = hbd(L, i), hbd(B * d0 + 40, i)
+            k = -L / 2 + 8
+            while k < ue:                                                                          # Balkonteilung an den Seiten, Fugen im Dach
+                wk = wa + (we - wa) * (k + L / 2) / max(1, ue + L / 2)
+                for sg in (-1, 1): h.linie([(k, sg * (wk - 10)), (k, sg * (wk - 21))], H.GLA3)
+                k += 15
+            k = -L / 2 + 40
+            while k < ue - 30: h.linie([(k, -wa + 26), (k, wa - 26)], H.GC2); k += 64
+            dachzeug(h, -L / 2 + 16, ue - 40, wa * 0.55, rng, solar=(d0 > 1.5))
+            for sg in (-1, 1):
+                k = -L / 2 + 30
+                while k < ue - 50:
+                    h.rund(k, sg * (wa - 40) - 4, k + 16, sg * (wa - 40) + 4, 2, fill=H.GC0, outline=H.ST2); h.linie([(k + 8, sg * (wa - 40) - 4), (k + 8, sg * (wa - 40) + 4)], H.SOR); k += 46
         h.umriss(H.ST3)
         if teak:
             dd = m.neu(2)
@@ -430,6 +448,11 @@ def kreuzfahrt_bug(L, ang, art, seed, opt):
         hbk.poly([(u1 - 26, -hB - 10), (u1 - 14, -hB * 0.82), (u1 + 4, 0), (u1 - 14, hB * 0.82), (u1 - 26, hB + 10)], fill=H.GLA2); hbk.licht_farbe(H.GLA2, H.GLA1, H.GLA3, 3)
         hbk.poly([(u1 - 44, -hB - 10), (u1 - 26, -hB * 0.82), (u1 - 10, 0), (u1 - 26, hB * 0.82), (u1 - 44, hB + 10), (u0, hB + 10), (u0, -hB - 10)], fill=H.GC1)
         for k in range(-9, 10): hbk.linie([(u1 - 22, k * hB * 0.09), (u1 - 2, k * hB * 0.09)], H.GLA3)
+        for sg in (-1, 1):
+            hbk.fleck(u1 - 20, sg * (hB + 12), H.SGN if sg > 0 else H.SRT, 2)
+            hbk.kreis((u0 + u1) / 2 - 16, sg * hB * 0.62, 9, fill=H.GC0, outline=H.ST2); hbk.kreis((u0 + u1) / 2 - 18, sg * hB * 0.62 - 2, 4, fill=P.WH0)
+            hbk.linie([(u0 + 4, sg * hB * 0.3), (u1 - 46, sg * hB * 0.3)], H.GC2)
+        dachzeug(hbk, u0 + 8, u1 - 50, hB * 0.25, rng)
         hbk.umriss(H.ST3)
         if u0 > -L / 2 + 30: radarmast(m, u0 + 20, hB * 0.4, gross=2.2, bogen=False)
     return m

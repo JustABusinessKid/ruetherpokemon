@@ -165,15 +165,16 @@ class Schicht:
         Y, X = np.nonzero(np.asarray(mk))
         if not len(X): return
         dx, dy = X - m.ox, Y - m.oy
-        U = dx * m.c + dy * m.s; V = -dx * m.s + dy * m.c
+        U = dx * m.c + dy * m.s + m.du; V = -dx * m.s + dy * m.c
         a = self._arr(); a[Y, X] = fn(U, V, X, Y); self._set(a)
 
 
 class Mal:
     """Zeichenbrett für ein Ding der Länge L und Breite B (Pixel), gedreht um ang. rand: Luft ringsum, hoch: Luft nach oben (Masten)."""
 
-    def __init__(self, L, B, ang, rand=26, hoch=0):
+    def __init__(self, L, B, ang, rand=26, hoch=0, start=False):
         self.ang = ang; self.c, self.s = math.cos(ang), math.sin(ang)
+        self.du = L / 2 if start else 0.0                  # start: u läuft von 0 bis L (Ankerpunkt am Anfang) statt von -L/2 bis L/2
         if abs(self.c) < 1e-9: self.c = 0.0
         if abs(self.s) < 1e-9: self.s = 0.0
         hw = abs(L / 2 * self.c) + abs(B / 2 * self.s) + rand; hh = abs(L / 2 * self.s) + abs(B / 2 * self.c) + rand
@@ -183,6 +184,7 @@ class Mal:
         self.gim = Image.new("L", (self.W, self.Hh), 0); self.gd = ImageDraw.Draw(self.gim)     # freie Bodenschatten (Masten, Türme)
 
     def p(self, u, v, z=0):
+        u = u - self.du
         return (self.ox + u * self.c - v * self.s, self.oy + u * self.s + v * self.c - z)
 
     def P(self, pts, z=0):
@@ -210,7 +212,8 @@ class Mal:
         g = np.asarray(self.gim) > 0
         if g.any():
             _schatten_voll(cb, g); G |= g
-        return Stempel(cb, ct, G, self.ox, self.oy)
+        ax, ay = self.p(0, 0)
+        return Stempel(cb, ct, G, int(round(ax)), int(round(ay)))
 
 
 def _schatten_voll(a, m):
