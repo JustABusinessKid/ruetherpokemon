@@ -18,6 +18,8 @@ verbindet. Der Boden liegt abgedunkelt darunter, mit Schlagschatten und den Haus
 | `art/ibiza-welt/dach/alles.py` | 7 PNG (Möwe, Taube, Katze, Schlüssel, Dreizehner, Fernglas, Feder) |
 | `test/ibiza-welt/dach-{wege,oben}.test.mjs` | 20 Tests, dazu der Stub-Test |
 
+Stand der Karte: 3.328 begehbare Felder auf 23 Dächern, 22 Leitern und Feuertreppen, 7 Stege, 29 feste Dinge, rund 570 Dinge insgesamt; gebacken 10,6 MB.
+
 Neu backen: `python tools/ibiza/dach.py all` (rund 5 Minuten; `schnell` packt schwächer). Kontrollbilder: `python tools/ibiza/dach.py 56,40,30,30,1,bild.png,raster` (Felder, Zoom, Datei; `raster` zeigt die begehbaren Felder).
 Nach einem neuen Backen der Hotelkarte oder geänderten Gebäuden die Karte `dach` neu backen: Sie liest `art/ibiza/base-0-*`, `top-0-*` und das Feldraster von `out`.
 
@@ -32,7 +34,7 @@ Nach einem neuen Backen der Hotelkarte oder geänderten Gebäuden die Karte `dac
 
 | Was | Punkte | Regel |
 |---|---|---|
-| 19 Leitern und Feuertreppen | unten `dach-hoch-<id>` (Karte `out`), oben `dach-runter-<id>` | hinauf ist eine Tat (5), wenn es einer sieht; die Steigleiter am Lieferhof braucht `dach-schluessel` oder den Generalschlüssel |
+| 22 Leitern und Feuertreppen | unten `dach-hoch-<id>` (Karte `out`), oben `dach-runter-<id>` | hinauf ist eine Tat (5), wenn es einer sieht; die Steigleiter am Lieferhof braucht `dach-schluessel` oder den Generalschlüssel |
 | Dachhaus Lobby | `dach-haus-lobby` ↔ `dach-bruestung` (auf `dach-lobby`) | frei in beide Richtungen: So hängt die alte Karte an |
 | Dachhäuser 3000, 4000, 7000, 8000 | innen `dach-treppe-<n>` (Halle des Flügels), oben `dach-haus-<n>` | von innen 10:00–11:30 (Manolo lüftet) oder mit Schlüssel; wer hinaufgeht, klemmt einen Keil (heute geht die Tür dann auch von außen) |
 | Balkone (`fahrt`) | am letzten Balkon jedes Flügels „Hinauf aufs Dach“, oben `dach-balkon-<flügel>` | Würfel wie beim Klettern |
@@ -52,14 +54,14 @@ Alle Auf- und Abgänge haben `jagd: true`. Wer auf der Flucht hinaufsteigt, ist 
 - **Manolo** (`dach-manolo`, Haustechniker, erfunden) sitzt 8:30 bis 19:30 oben, dreht Runden über Haupthaus und Flügel 2000 und stellt Fremde (Wache `dach-revier`): Ausrede, Dosenbier oder Abgang. Sein Dreizehner liegt auf dem Flügel 2000 (`dach-dreizehner`); wer ihn bringt, bekommt `dach-schluessel` und `dach-weste` (Merkmal `kittel`).
 - **Hitze:** 12:00 bis 16:30 Sonne +8 auf der ganzen Karte, auf Blech ohne Schuhe `dach-sohlen`. **Sturm** (`chaos-sturm` oder Wind 3): Stege und Rand werfen einen ab, Sprünge, Poolsprung und Seilrutsche gehen nicht. **Regen:** auf Ziegeln rutscht man ab. **Nacht:** Springen schwerer, Funde unsichtbar, dafür Sterne (`dach-sterne`) und der Funk am Mast (`dach-funk`).
 - **Ausblicke** `dach-blick-<ort>` (neun Stück): Zahl der Leute unten (`k.zaehle`), Standort der Security aus ihrem Tagesplan, mit `dach-fernglas` die Namen der Familie. Jeder gibt den Zustand `dach-ueberblick` (`blick: 0.8`).
-- **Sammlung** `dach-ueber` „Über den Dächern“: je Dach ein Eintrag (beim Betreten oder an der Messingmarke `dach-marke-<dach>`), dazu 13 besondere. Drei Motive hängen an `entdecken-fotos` (`dach-foto-schrift`, `-pool`, `-nacht`).
+- **Sammlung** `dach-ueber` „Über den Dächern“: je Dach ein Eintrag (beim Betreten oder an der Messingmarke `dach-marke-<dach>`), dazu 13 besondere und drei Fotos (Punkte `dach-foto-schrift`, `-pool`, `-nacht`, nur mit der Kamera von `entdecken` in der Hand). Ins Album `entdecken-fotos` hängen sie nicht: Dessen Test zählt die Motive genau.
 
 ## Kennungen für andere Pakete
 
 - Wissen von oben: Zustand `dach-ueberblick` (aktiv = Die Gruppe weiß, wo wer steht). Für Einbruch und Wetten: `{ zustand: 'dach-ueberblick' }`.
 - Hinbringen: `versetze: { ort: 'dach.schacht' }` (aus dem Tunnel), `{ ort: 'dach.<dach>' }`, `{ karte: 'dach', at: PLAN.start }`.
 - Dinge: `dach-schluessel`, `dach-weste` (Kittel), `dach-dreizehner`, `dach-fernglas`, `dach-ball`, `dach-feder`. Zähler: `dach-hinauf`, `dach-hinunter`, `dach-gesprungen`, `dach-gefallen`, `dach-geweht`, `dach-gerutscht`, `dach-poolsprung`, `dach-seilrutsche`, `dach-eingestiegen`, `dach-schacht`, `dach-ausblick`, `dach-gefunden`, `dach-gefunkt`.
-- Figuren: `dach-manolo`, `dach-loli`, `dach-iker`, `dach-nuria` (Pause; Merkmal `pause`, kein `personal`: Sie verpetzen niemanden), `dach-moewen`, `dach-moewen-wi`, `dach-tauben`, `dach-katze`.
+- Figuren: `dach-manolo`, `dach-loli`, `dach-vicente`, `dach-maribel` (Pause; Merkmal `pause`, kein `personal`: Sie verpetzen niemanden), `dach-moewen`, `dach-moewen-wi`, `dach-tauben`, `dach-katze`.
 
 ## Geändert außerhalb des Pakets
 
@@ -83,8 +85,22 @@ __welt.tun({ wirkung: { jagd: { grund: 'Test' } } }); __welt.punkt('dach-hoch-tr
 
 ## Erfunden
 
-Alles auf den Dächern außer dem, was das Luftbild zeigt (Umrisse, Solarfelder, weiße Terrassen, Glasdächer, Ziegelflächen): Stege, Leitern, Feuertreppen, Dachhäuser, Schacht, Hauben, Oberlichter und ihre Lage, Tanks, Antennen, Taubenschlag, Funkmast, Seilrutsche, die Leuchtschrift, Manolo mit Werkbank, Loli, Iker, Nuria, die Katze, das „Lagerhaus am Kreisel“, „Küchentrakt“, „Schuppenzeile“ und „Wirtschaftshof“ als Namen der kleinen Bauten, alle Texte und Zahlen.
+Alles auf den Dächern außer dem, was das Luftbild zeigt (Umrisse, Solarfelder, weiße Terrassen, Glasdächer, Ziegelflächen): Stege, Leitern, Feuertreppen, Dachhäuser, Schacht, Hauben, Oberlichter und ihre Lage, Tanks, Antennen, Taubenschlag, Funkmast, Seilrutsche, die Leuchtschrift, Manolo mit Werkbank, Loli, Vicente, Maribel, die Katze, das „Lagerhaus am Kreisel“, „Küchentrakt“, „Schuppenzeile“ und „Wirtschaftshof“ als Namen der kleinen Bauten, alle Texte und Zahlen.
+
+## Geprüft
+
+- `node --test test/ibiza-welt/dach-*.test.mjs` (21 Tests), dazu `zusatzkarten`, `fahrt-*`, `entdecken-fotos`, `entdecken-orte`, `figuren`, `probe`, `kette`, `test/ibiza.test.mjs`: grün.
+- Im Firefox (Handybreite, zwei Durchläufe, keine Fehler in der Seite): Start am Dachhaus, Leuchtschrift mit Blatt, Manolo (stellt die Gruppe von sich aus), Rohrbrücke, Kante und Sprung in den Pool, Feuertreppe hinauf, Oberlicht, Taubenschlag, Terrasse mit Loli, Seilrutsche bis zur Bühne, Regen auf dem Ziegeldach, Nacht am Funkmast, Sterne schauen (die Gruppe liegt), eigener Plan, Schacht bis in den Personalgang.
+- Kontrollbilder der Backstraße in vier Runden angesehen (ganze Karte, Haupthaus, Nordgruppe, White Island, Strandclubs, Kongress, Flügel 2000, 3000, 4000).
 
 ## Offen und ungeprüft
 
-Siehe Bericht des Agenten (unten im Commit). Kurz: Das Bild ist ein Standbild (Wäsche und Leuchtschrift bewegen sich nicht, die Schrift leuchtet nachts nicht eigens). „Leicht verkleinert“ entsteht nur aus Abdunklung, Schatten, Wänden und einem kleinen Überstand der Dächer, nicht aus echter Verkleinerung des Bodens. Wer von unten hochsieht, wird aus der Zahl der Leute am Ort darunter gerechnet, nicht aus Blickrichtungen einzelner Figuren.
+- **`test/ibiza-welt/rahmen.test.mjs`, erster Test** (feste Paketliste) schlägt an, bis beim Zusammenführen `dach` in `NAMEN`, in `index.html` (`css/ibiza/dach.css`) und in `sw.js` steht. Das dürfen Pakete nicht selbst.
+- Das Bild ist ein Standbild: Wäsche und Seil bewegen sich nicht, die Leuchtschrift leuchtet nachts nicht eigens (keine eigene Bildschicht).
+- „Leicht verkleinert“ entsteht aus Abdunklung, Schatten, Wänden und einem kleinen Überstand der Dächer, nicht aus echter Verkleinerung des Bodens (sonst läge der Pool nicht mehr unter der Kante).
+- Wer von unten hochsieht, wird aus der Zahl der Figuren am Ort darunter gerechnet (`k.zaehle`), nicht aus Blickrichtungen. Statisten der Kulisse zählen nicht mit.
+- Sprünge gibt es nur an zwei schmalen Lücken (Gasse am Il Palazzo, Lichtschacht White Island), dazu Seil und Regenrinne: Die Flügel des Palace stehen 15 m und mehr auseinander.
+- Nicht im Browser gesehen: Sturm (nur im Test), Lüftungshauben, Dachhäuser der Flügel, Balkon ↔ Dach, Fundstücke, Nester, Katze, die Dächer von Portofino, Beachouse, Tanit, Lagerhaus, Nebenhaus, Flügel 5000, 6000, 9000 aus der Nähe. Nicht am Handy geprüft. Töne nicht gehört.
+- Verfolger „suchen an den Ausgängen“ ist ein Merker mit Frist am benutzten Aufgang, keine Figur, die dort sichtbar steht.
+- Die Karte ist 10,6 MB groß (verlustfrei). Kleiner ginge nur mit weniger Stufen oder gröberem Boden.
+- `tunnel` und `tauchen` gab es in diesem Baum nicht: Der Schacht führt deshalb in den Personalgang, bis `tunnel.schacht-lobby` im Ortsverzeichnis steht (dann von selbst dorthin).

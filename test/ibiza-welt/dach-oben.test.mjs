@@ -74,15 +74,15 @@ test('Funde, Nester, Katze, Taubenschlag, Glasdach: jedes tut etwas und steht da
 });
 test('Figuren oben: Personal in der Pause, Möwen, Tauben und die Katze stehen auf begehbaren Feldern der Karte dach; bei Regen ist die Terrasse leer', () => {
   const T = los({ zeit: '13:30' }), W_ = T.welt.figuren, wo = id => F.stand(W_, W_.figs.find(x => x.def.id === id || x.id === id), T.welt.lage);
-  for (const id of ['dach-loli', 'dach-nuria', 'dach-katze']) { const p = wo(id); assert.equal(p?.karte, 'dach', id); assert.ok(G.frei(Math.floor(p.x), Math.floor(p.y)), id); }
+  for (const id of ['dach-loli', 'dach-maribel', 'dach-katze']) { const p = wo(id); assert.equal(p?.karte, 'dach', id); assert.ok(G.frei(Math.floor(p.x), Math.floor(p.y)), id); }
   assert.ok(W_.figs.filter(x => x.def.id === 'dach-moewen').length === 5 && W_.figs.filter(x => x.def.id === 'dach-tauben').length === 4);
   T.welt.sprich('dach-loli'); nimm(T, /nicht gesehen/); assert.equal(S(T).merk['dach-loli'].pakt, 1); T.welt.zu(); T.welt.sprich('dach-loli'); assert.match(T.welt.blatt.text, /Keiner hat keinen gesehen/);
   const R = los({ zeit: '13:30', wetter: 'regen' }), p = F.stand(R.welt.figuren, R.welt.figuren.figs.find(x => x.def.id === 'dach-loli'), R.welt.lage); assert.equal(p, null);
 });
-test('Fotomotive: mit der Kamera in der Hand stehen drei Motive auf dem Dach, eins davon nur nachts', () => {
+test('Fotomotive: mit der Kamera in der Hand stehen drei Motive auf dem Dach, eins davon nur nachts; sie zählen zur eigenen Sammlung, das Album von entdecken bleibt, wie es ist', () => {
   const T = los({ zeit: '12:00' }), k = () => T.welt.kontext(), p = id => K.REG.punkte.get(id); assert.ok(!K.gilt(p('dach-foto-schrift').wenn, k()), 'ohne Kamera kein Motiv');
+  assert.ok(!K.REG.sammlungen.get('entdecken-fotos')?.eintraege.some(e => e.id.startsWith('dach-')));
   if (!K.REG.dinge.has('entdecken-kamera')) return;
   T.welt.stelle({ gib: { 'entdecken-kamera': 1 } }); K.als(S(T), ICH, () => K.trage(S(T), 'entdecken-kamera'));
-  assert.ok(K.gilt(p('dach-foto-schrift').wenn, k())); assert.ok(!K.gilt(p('dach-foto-nacht').wenn, k())); T.welt.punkt('dach-foto-schrift'); assert.ok(S(T).alben['entdecken-fotos']?.['dach-foto-schrift'] != null); assert.ok(!K.gilt(p('dach-foto-schrift').wenn, k()));
-  assert.ok(K.REG.sammlungen.get('entdecken-fotos').eintraege.some(e => e.id === 'dach-foto-nacht'));
+  assert.ok(K.gilt(p('dach-foto-schrift').wenn, k())); assert.ok(!K.gilt(p('dach-foto-nacht').wenn, k())); T.welt.punkt('dach-foto-schrift'); assert.ok(gesammelt(T, 'foto-schrift')); assert.ok(!K.gilt(p('dach-foto-schrift').wenn, k()));
 });
