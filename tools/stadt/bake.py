@@ -10,7 +10,7 @@ import frame as F, scene as S
 
 FARBE = {S.WASSER: (62, 118, 168), S.KAI: (206, 200, 186), S.PROMENADE: (222, 208, 176), S.GASSE: (186, 172, 150), S.PLATZ: (232, 218, 170), S.TREPPE: (214, 120, 96),
          S.RAMPE: (226, 170, 110), S.STRASSE: (128, 128, 134), S.MAUER: (150, 110, 60), S.MAUERKRONE: (226, 196, 130), S.BOLLWERK: (214, 186, 128), S.GEBAEUDE: (238, 232, 222),
-         S.HOF: (176, 190, 160), S.GRUEN: (106, 160, 90), S.HANG: (170, 158, 116), S.FELS: (140, 132, 124), S.STEG: (150, 110, 78), S.PFAD: (204, 186, 140)}
+         S.HOF: (176, 190, 160), S.GRUEN: (106, 160, 90), S.HANG: (170, 158, 116), S.FELS: (140, 132, 124), S.STEG: (150, 110, 78), S.PFAD: (204, 186, 140), S.SOCKEL: (90, 90, 110)}
 PLATZFARBE = {"tuer": (220, 30, 30), "theke": (200, 90, 0), "sitz": (20, 110, 200), "verkauf": (180, 0, 160), "schlange": (120, 120, 120), "treff": (0, 0, 0), "aussicht": (0, 150, 150),
               "kanone": (60, 60, 60), "liegeplatz": (0, 60, 140), "stand": (160, 100, 0), "halt": (255, 200, 0), "personal": (240, 120, 0)}
 

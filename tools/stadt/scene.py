@@ -9,13 +9,13 @@ import frame as F, viertel as V
 
 GP = 4                                   # Rasterzellen je Meter
 GW, GH = round((F.X1 - F.X0) * GP), round((F.Y1 - F.Y0) * GP)
-NAMES = "WASSER KAI PROMENADE GASSE PLATZ TREPPE RAMPE STRASSE MAUER MAUERKRONE BOLLWERK GEBAEUDE HOF GRUEN HANG FELS STEG PFAD".split()
-WASSER, KAI, PROMENADE, GASSE, PLATZ, TREPPE, RAMPE, STRASSE, MAUER, MAUERKRONE, BOLLWERK, GEBAEUDE, HOF, GRUEN, HANG, FELS, STEG, PFAD = range(18)
+NAMES = "WASSER KAI PROMENADE GASSE PLATZ TREPPE RAMPE STRASSE MAUER MAUERKRONE BOLLWERK GEBAEUDE HOF GRUEN HANG FELS STEG PFAD SOCKEL".split()
+WASSER, KAI, PROMENADE, GASSE, PLATZ, TREPPE, RAMPE, STRASSE, MAUER, MAUERKRONE, BOLLWERK, GEBAEUDE, HOF, GRUEN, HANG, FELS, STEG, PFAD, SOCKEL = range(19)
 BEGEHBAR = (KAI, PROMENADE, GASSE, PLATZ, TREPPE, RAMPE, STRASSE, MAUERKRONE, BOLLWERK, STEG, PFAD)
-FEST = (MAUER, GEBAEUDE)
+FEST = (MAUER, GEBAEUDE, SOCKEL)          # SOCKEL = Grundflaeche eines Denkmals (Obelisk, Standbild, Leuchtfeuer): fest, wird als Platz gefuellt
 # Name der Klasse fuer k_boden.fuelle (BOLLWERK wird wie mauerkrone gefuellt, STEG zeichnet k_hafen, PFAD = heller Trampelpfad auf hang)
 FUELLE = {WASSER: "wasser", KAI: "kai", PROMENADE: "promenade", GASSE: "gasse", PLATZ: "platz", TREPPE: "treppe", RAMPE: "rampe", STRASSE: "strasse",
-          MAUERKRONE: "mauerkrone", BOLLWERK: "mauerkrone", HOF: "hof", GRUEN: "gruen", HANG: "hang", FELS: "fels", STEG: "kai", PFAD: "hang"}
+          MAUERKRONE: "mauerkrone", BOLLWERK: "mauerkrone", HOF: "hof", GRUEN: "gruen", HANG: "hang", FELS: "fels", STEG: "kai", PFAD: "hang", SOCKEL: "platz"}
 STUFE_M = 3.0                            # Meter je Hoehenstufe
 BREIT = {GASSE: 5.2, TREPPE: 5.2, RAMPE: 6.0, PROMENADE: 5.2, PFAD: 4.6, STEG: 4.4, MAUERKRONE: 5.2, PLATZ: 5.2}     # Wege: Breite in Metern (mindestens 2 Felder)
 W_STR = {"tertiary": 9.0, "tertiary_link": 7.0, "residential": 6.6, "unclassified": 6.6, "living_street": 6.0, "service": 5.2}
@@ -243,6 +243,7 @@ def _ringlinie():
 def haeuser_roh():
     import plan
     out = [dict(id=o["id"], m=o["m"], tags=o["tags"]) for o in ways(lambda t: "building" in t and t.get("building") != "roof") if closed(o["m"]) and o["id"] not in plan.DROP_HAEUSER]
+    out += [dict(id=o["id"], m=o["m"], tags=plan.ALS_HAUS[o["id"]]) for o in osm() if "m" in o and o["id"] in plan.ALS_HAUS]
     out += [dict(id=f"x{i}", m=list(p) + [p[0]], tags=dict(t)) for i, (p, t) in enumerate(plan.EXTRA_HAEUSER)]
     return [b for b in out if any(F.X0 < p[0] < F.X1 and F.Y0 < p[1] < F.Y1 for p in b["m"])]
 
@@ -363,7 +364,7 @@ def ground():
     W = wasser()
     c = Canvas(255)
     for o in ways(lambda t: t.get("man_made") in ("pier", "breakwater", "quay", "groyne")):
-        if closed(o["m"]): c.poly(o["m"], KAI)
+        if closed(o["m"]) and o["id"] not in plan.DROP_FLAECHEN: c.poly(o["m"], KAI)
     R = c.arr()
     G[W] = WASSER
     G[R != 255] = KAI
@@ -374,7 +375,8 @@ def ground():
     # Plaetze und Flaechen
     c = Canvas(255)
     for pts in _platz_polys(): c.poly(pts, PLATZ)
-    for pts, kl in plan.EXTRA_FLAECHEN: c.poly(pts, kl)
+    for pts, kl in plan.EXTRA_FLAECHEN:
+        if kl != SOCKEL: c.poly(pts, kl)
     R = c.arr(); keep = (R != 255) & (G != WASSER); G[keep] = R[keep]
     # Wege: erst Strassen, dann Gehsteig daneben, dann Gassen, Treppen, Rampen
     c = Canvas(255)
@@ -392,8 +394,19 @@ def ground():
     keep &= ~((G == STRASSE) & np.isin(R, (PROMENADE, PFAD)))            # Gehsteig-Linien ueberdecken die Fahrbahn nicht
     keep &= ~(np.isin(G, (PLATZ, KAI, BOLLWERK)) & np.isin(R, (GASSE, PROMENADE, PFAD, MAUERKRONE)))   # ueber Plaetze, Kai und Bollwerke laufen Wege unsichtbar
     G[keep] = R[keep]
+    # Gassen reichen von Hauswand zu Hauswand: Hof, der naeher als 3 m an einem Weg liegt, bekommt dessen Belag (neben Asphalt Gehsteig)
+    haus = building_mask()
+    weg = np.isin(G, (GASSE, PROMENADE, PLATZ, TREPPE, RAMPE, STRASSE, KAI, MAUERKRONE))
+    dist, (iy, ix) = ndi.distance_transform_edt(~weg, return_indices=True)
+    rand = (G == HOF) & (dist < 3.0 * GP) & ~haus
+    nb = G[iy, ix]
+    G[rand] = np.where(nb == STRASSE, PROMENADE, np.where(np.isin(nb, (TREPPE, RAMPE)), GASSE, nb))[rand]
+    c = Canvas(255)
+    for pts, kl in plan.EXTRA_FLAECHEN:
+        if kl == SOCKEL: c.poly(pts, kl)
+    R = c.arr(); G[R != 255] = SOCKEL
     # Haeuser (gestutzt) und Mauern; Tore oeffnen die Mauer
-    G[building_mask() & (G != WASSER)] = GEBAEUDE
+    G[haus & (G != WASSER)] = GEBAEUDE
     mm = mauer_maske()
     tor = Canvas()
     for t in plan.TORE: tor.line(t["weg"], 255, t.get("breit", 4.6))
@@ -412,11 +425,11 @@ def feldklasse_roh():
     G = ground(); k = round(F.RES * GP)
     fr = np.stack([(G == i).reshape(F.HT, k, F.WT, k).mean(axis=(1, 3)) for i in range(len(NAMES))])
     out = fr.argmax(axis=0).astype(np.uint8)
-    fest = fr[GEBAEUDE] + fr[MAUER]
-    rest = fr.copy(); rest[[GEBAEUDE, MAUER, WASSER]] = 0
+    fest = fr[GEBAEUDE] + fr[MAUER] + fr[SOCKEL]
+    rest = fr.copy(); rest[[GEBAEUDE, MAUER, SOCKEL, WASSER]] = 0
     geh = rest[list(BEGEHBAR)].sum(axis=0)
     out = rest.argmax(axis=0).astype(np.uint8)
     out[geh >= 0.5 * rest.sum(axis=0)] = np.array(BEGEHBAR, np.uint8)[rest[list(BEGEHBAR)].argmax(axis=0)][geh >= 0.5 * rest.sum(axis=0)]
     out[fr[WASSER] > 0.5] = WASSER
-    out[fest > 0.45] = np.where(fr[MAUER] > fr[GEBAEUDE], MAUER, GEBAEUDE)[fest > 0.45]
+    out[fest > 0.45] = np.where(fr[SOCKEL] > 0.2, SOCKEL, np.where(fr[MAUER] > fr[GEBAEUDE], MAUER, GEBAEUDE))[fest > 0.45]
     return out

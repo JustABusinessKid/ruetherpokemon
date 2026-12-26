@@ -13,27 +13,39 @@ CH = {S.STRASSE: "_", S.STEG: "=", S.PFAD: ":"}
 OUT = F.ROOT / "js/quest/karten/stadt.gen.js"
 
 
-def _fett(kl, pts, klasse, schutz):
-    """Weg mindestens 2 Felder breit ins Feldraster stempeln: entlang der Linie 2x2-Bloecke, bei schraegem Versatz der Zwischenblock"""
+def _fett(kl, pts, klasse, schutz, wand=None):
+    """Weg mindestens 2 Felder breit ins Feldraster stempeln: entlang der Linie 2x2-Bloecke. Von den vier Bloecken um das Feld der Linie
+    zaehlt der mit den wenigsten gesperrten Feldern (Stadtmauer, Mauer daneben, Wasser, Sockel), dann der naechste zur Linie; bei
+    schraegem Versatz kommt der Zwischenblock dazu. Eine Mauer oeffnet sich nur dort, wo die Linie selbst durch ihr Feld laeuft."""
     last = None
 
-    def stamp(bx, by):
+    def zu(x, y, cx, cy):
+        if not (1 <= x < F.WT - 1 and 1 <= y < F.HT - 1): return True
+        if schutz is not None and schutz[y, x]: return True
+        if wand is not None and wand[y, x] and not wand[cy, cx]: return True      # Mauer neben dem Weg bleibt; laeuft die Linie selbst durch ein Mauerfeld, oeffnet sich der Durchgang 2 Felder breit
+        c = kl[y, x]
+        return c == S.SOCKEL or (c == S.WASSER and klasse != S.STEG)
+
+    def stamp(bx, by, cx, cy):
         for dy in (0, 1):
             for dx in (0, 1):
                 x, y = bx + dx, by + dy
-                if not (1 <= x < F.WT - 1 and 1 <= y < F.HT - 1): continue
-                if schutz is not None and schutz[y, x]: continue
-                c = kl[y, x]
-                if c == S.WASSER and klasse != S.STEG: continue
-                if c in S.BEGEHBAR and klasse not in (S.TREPPE, S.RAMPE): continue
+                if zu(x, y, cx, cy): continue
+                if kl[y, x] in S.BEGEHBAR and klasse not in (S.TREPPE, S.RAMPE): continue
                 kl[y, x] = klasse
     for a, b in zip(pts, pts[1:]):
         n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5))
         for i in range(n + 1):
             tx, ty = F.m2t(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
-            bx, by = round(tx) - 1, round(ty) - 1
-            if last and bx != last[0] and by != last[1]: stamp(bx, last[1])
-            if last != (bx, by): stamp(bx, by)
+            cx, cy = int(math.floor(tx)), int(math.floor(ty))
+            best = None
+            for bx in (cx - 1, cx):
+                for by in (cy - 1, cy):
+                    sc = sum(zu(bx + dx, by + dy, cx, cy) for dx in (0, 1) for dy in (0, 1)) * 10 + abs(bx + 1 - tx) + abs(by + 1 - ty) - (0.3 if last == (bx, by) else 0)
+                    if best is None or sc < best[0]: best = (sc, bx, by)
+            bx, by = best[1], best[2]
+            if last and bx != last[0] and by != last[1]: stamp(bx, last[1], cx, cy)
+            if last != (bx, by): stamp(bx, by, cx, cy)
             last = (bx, by)
 
 
@@ -58,8 +70,17 @@ def raster():
     sm = S.mauer_maske(True) & ~(tor.arr() > 0)
     schutz = sm.reshape(F.HT, k, F.WT, k).mean(axis=(1, 3)) > 0.3          # Stadtmauer: kein Weg stempelt sie auf, nur die Tore
     kl[schutz] = S.MAUER
-    for w in S.wege(): _fett(kl, w["m"], w["kl"], schutz)
-    for t in plan.TORE: _fett(kl, t["weg"], t.get("kl", S.GASSE), None)
+    wand = np.zeros((F.HT, F.WT), bool)                                    # Stuetzmauern und Mauern: jedes Feld, durch das die Linie laeuft, ist fest
+    for w in S.mauern():
+        if w["art"] == "stadtmauer": continue
+        for a, b in zip(w["m"], w["m"][1:]):
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25))
+            for i in range(n + 1):
+                tx, ty = F.m2t(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+                if 0 <= int(tx) < F.WT and 0 <= int(ty) < F.HT: wand[int(ty), int(tx)] = True
+    kl[wand & (kl != S.WASSER) & (kl != S.GEBAEUDE)] = S.MAUER
+    for w in S.wege(): _fett(kl, w["m"], w["kl"], schutz, wand)
+    for t in plan.TORE: _fett(kl, t["weg"], t.get("kl", S.GASSE), None, wand)
     geh = np.isin(kl, S.BEGEHBAR)
     geh[0] = geh[-1] = False; geh[:, 0] = geh[:, -1] = False
     tx, ty = (int(v) for v in F.m2t(*plan.START))
