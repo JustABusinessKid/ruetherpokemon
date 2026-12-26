@@ -66,6 +66,27 @@ wo darunter ein Weg läuft; `render.boote` sucht die Wasserkante nur 6 Felder we
 des Fischerkais liegen auf der Treppe zur Mole (71/278, 69/281), Bushalt und Tische von lokal-12 und lokal-13 auf der Fahrbahn, keine `kanone`-Stellen auf Sant Joan, Sant Pere,
 Sant Jordi, Santa Tecla, Sant Bernat.
 
+## Abnahme des Plans gegen die gezeichnete Karte (`ab-plan`, 26.12.2026)
+
+Jede Stelle aus `js/ibiza/orte/stadt.gen.js` gegen die gebackenen Bildstücke gelegt (Stufe 0, `base` und `top`, mit Feldraster und Stellen darüber), dazu im Firefox
+zwölf Stellen. Berichtigt in `tools/stadt/plan.py`, `game.py`, `orte.py`; nur Spieldaten, kein Bild neu gebacken. Festgehalten in `test/ibiza-welt/stadt-karte.test.mjs` (zwei Tests „Abnahme“).
+
+- **Kai Ost.** Die drei Liegeplätze lagen 3 bis 6 Felder hinter der Kaikante, zwei davon auf der Promenade an der Fahrbahn. Jetzt das letzte Feld vor dem Wasser in derselben
+  Spalte (191/289,5 · 162/283,5 · 133/277,5), also an der Bordwand der gezeichneten Yacht.
+- **Fischerkai.** Zwei Liegeplätze lagen mitten auf dem Platz zwischen den Netzen (77/283, 74/289); die Llauts liegen an der Kaikante im Osten. Jetzt 92,5/282,5 und 88,5/288,5
+  (vor dem blauen und dem gelben Boot), das Rechteck reicht dafür bis Feld 94. Die erste Verkaufsstelle stand auf der Treppe zur Mole (71/278), jetzt am Fuß der Treppe zwischen
+  Waage und Fass (74,5/280). Die Fischkisten an der alten Stelle bleiben im Bild.
+- **Burg.** Um die Mitte des Rechtecks (252/68) lag in 8 Feldern kein begehbares Feld: Wer ohne Platz dorthin versetzt wurde, stand auf dem Dach fest. Das Rechteck endet jetzt
+  bei Feld 253; die Landung ist 231/63 an der Plaça de l’Almudaina. Das Schild „Burg“ bleibt über dem Bau.
+- **Denkmäler.** Nicht begehbar sind jetzt die beiden Felder unter der Grabfigur am Rathausplatz (157–158/115), das umzäunte Beet um das Denkmal an der Vara de Rey
+  (373–377/199–202) und die unteren Stufen des Obelisken (235–236/296); `game.FEST_DAZU`. Die Stelle `denkmal` der Vara de Rey liegt deshalb vor dem Zaun (375,5/198,5).
+- **Lokal 11.** Schlange und Treffpunkt standen auf dem Asphalt; jetzt am Haus entlang auf dem Gehsteig (eigene Stellen im Plan ersetzen die abgeleiteten).
+- **Nicht geändert, weil die Zeichnung es deckt:** Bushalt (Halt, Wartehäuschen und Schlange stehen auf einer gepflasterten Insel, auch wenn das Feldzeichen `_` ist), Tische von
+  Lokal 12 und 13 (dort ist Platz gepflastert). Auf Sant Joan, Sant Pere, Sant Jordi, Santa Tecla und Sant Bernat stehen Kugelstapel, Sonnenuhren und Fahnen, aber keine
+  Geschütze: keine `kanone`-Stellen ergänzt. Bar 6 und Lokal 15 haben keine gezeichneten Tische und keine `sitz`-Stellen; kein Paket verlangt dort welche.
+- **Vor dem nächsten Backen:** in `v_hafen.BOOTE` die Einträge `'fischerkai:0'`, `'fischerkai:1'` und `'kai-ost:2'` auf `dict(weg=True)` setzen. Das Gerüst erreicht diese Liegeplätze
+  jetzt und legte sonst je ein zweites Boot über die von Hand gesetzten.
+
 ## Kennungen für andere
 
 - **Paket `stadt`:** keine Dinge, Zustände, Figuren, Punkte. Nur `orte: { stadt, 'tag:viertel-hafen' … 'tag:viertel-mauer' }` mit `klang`. Wer an einem Ort

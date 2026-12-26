@@ -254,6 +254,8 @@ test('Abnahme: Wer ohne Platz an einen Ort versetzt wird, steht auf einem begehb
   const T = testWelt(), v = T.view('stadt', ...M.layouts[0].gate.map(q => q + 0.5));
   assert.ok(T.welt.versetze({ ort: 'stadt.burg' }));
   assert.ok(G.frei(v.u.x, v.u.y) && T.welt.kontext().orte.has('stadt.burg'), `versetze({ ort: 'stadt.burg' }) stellt auf ein festes Feld (${v.u.x}/${v.u.y})`);
+  const sb = ort('bastion-sant-bernat').rect; // die Landung liegt nicht im kleineren Rechteck des Bollwerks daneben, sonst nennt die Anzeige den Ort „Baluard de Sant Bernat“
+  assert.ok(!(v.u.x >= sb[0] && v.u.x < sb[2] + 1 && v.u.y >= sb[1] && v.u.y < sb[3] + 1), `versetze({ ort: 'stadt.burg' }) landet auf Sant Bernat (${v.u.x}/${v.u.y})`);
 });
 
 test('Abnahme: Liegeplätze am Wasser, Verkauf nicht auf der Treppe, Schlange nicht auf dem Asphalt, Denkmäler versperren ihre Felder', () => {

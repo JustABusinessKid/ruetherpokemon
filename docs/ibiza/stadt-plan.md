@@ -40,7 +40,7 @@ Soll ist die Koordinate aus OSM (Knoten oder Mitte des Umrisses), Ist die Mitte 
 | `stadt.placa-constitucio` | Plaça de la Constitució | 38.90894 | 1.43687 | 242 / 215 | 1.1 m |
 | `stadt.peixateria` | Sa Peixateria | 38.90843 | 1.43725 | 219 / 191 | 1.5 m |
 | `stadt.sa-penya` | Sa Penya | 38.90906 | 1.43807 | 193 / 234 | 0.8 m |
-| `stadt.vara-de-rey` | Passeig de Vara de Rey | 38.90928 | 1.43380 | 376 / 201 | 0.5 m |
+| `stadt.vara-de-rey` | Passeig de Vara de Rey | 38.90928 | 1.43380 | 376 / 201 | 4.7 m |
 | `stadt.placa-parc` | Plaça del Parc | 38.90883 | 1.43409 | 358 / 180 | 7.1 m |
 | `stadt.portal-taules` | Portal de ses Taules | 38.90821 | 1.43666 | 241 / 173 | 1.0 m |
 | `stadt.placa-vila` | Plaça de Vila | 38.90828 | 1.43580 | 278 / 168 | 3.4 m |
@@ -48,7 +48,7 @@ Soll ist die Koordinate aus OSM (Knoten oder Mitte des Umrisses), Ist die Mitte 
 | `stadt.sant-domingo` | Sant Domingo | 38.90746 | 1.43827 | 163 / 150 | 1.2 m |
 | `stadt.rathausplatz` | Rathausplatz | 38.90699 | 1.43799 | 169 / 121 | 0.4 m |
 | `stadt.kathedralplatz` | Kathedralplatz | 38.90690 | 1.43649 | 231 / 100 | 0.6 m |
-| `stadt.burg` | Burg | 38.90645 | 1.43583 | 252 / 69 | 0.6 m |
+| `stadt.burg` | Burg | 38.90645 | 1.43583 | 252 / 69 | 30.8 m |
 | `stadt.portal-nou` | Portal Nou | 38.90787 | 1.43352 | 368 / 122 | 0.0 m |
 | `stadt.bastion-santa-llucia` | Baluard de Santa Llúcia | 38.90827 | 1.43859 | 161 / 196 | 4.6 m |
 | `stadt.bastion-sant-joan` | Baluard de Sant Joan | 38.90873 | 1.43583 | 283 / 192 | 12.9 m |
@@ -176,7 +176,7 @@ hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhwwwwwwwwww
 - **Hof, Grün, Hang, Fels** sind nicht begehbar (`T`). Auf dem Hang im Süden (Es Soto) sind nur die Trampelpfade aus OSM begehbar (`PFAD`, `:`).
 - **Kai** ist der Streifen von 7 m am Hafenwasser und die Piers; **Promenade** die übrige offene Fläche im Viertel `hafen`.
 - **Sockel**: fester Fuß von Obelisk, Denkmal an der Vara de Rey, Leuchtfeuer und Standbild an Sa Carrossa (je rund 2 × 2 Felder).
-- Felder am Kartenrand sind fest. Begehbare Flächen ohne Anschluss an den Start wurden zu Hof (255 Felder). Begehbar und erreichbar: 46058 Felder, davon 45804 (99.4 %) mit drei Figuren nebeneinander (ein 2 × 2-Block kommt vom Start dorthin).
+- Felder am Kartenrand sind fest. Begehbare Flächen ohne Anschluss an den Start wurden zu Hof (255 Felder). Begehbar und erreichbar: 45980 Felder, davon 45726 (99.4 %) mit drei Figuren nebeneinander (ein 2 × 2-Block kommt vom Start dorthin).
 - **Engstellen** (`game._breiter`, `game._aufweiten`): Nach dem Stempeln der Wege werden 1 Feld breite Stücke verbreitert (Hof, Grün, Hang, Fels, Hausrand weichen) und Flächen,
   die nur über einen 1 Feld breiten Durchlass am Netz hingen, 2 Felder breit angeschlossen (auch durch eine Stützmauer, nie durch die Stadtmauer, Wasser oder einen Sockel):
   zusammen 167 Felder. 1 Feld breit bleiben nur Reste zwischen zwei Mauern und der Streifen der Mole zur See (dort bleibt die Mauer in der Mitte ganz,
@@ -296,7 +296,7 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 | `stadt.yachtsteg-3` | Yachtsteg 3 | Schwimmsteg innen an der Mole (OSM 107994795) | hafen | `hafen` | steg | liegeplatz 3, treff | 78 / 305 | 50–82 / 298–350 | 2 m |
 | `stadt.faehrterminal` | Fährterminal | Gebäude auf der Pier Es Martell (OSM 1549870924), dort stand die alte Estació Marítima | hafen | `hafen` | faehre | tuer, personal, theke 2, schlange, treff, halt 2, sitz 3, stadtmoewe | 228 / 320 | 209–240 / 309–359 | 3 m |
 | `stadt.obelisk` | Obelisk der Korsaren | Monumento a los Corsarios | hafen | `hafen` | denkmal | denkmal, sitz 4, treff | 236 / 291 | 231–240 / 290–299 | 2 m |
-| `stadt.fischerkai` | Fischerkai | Fuß der Mole bei Sa Riba, dem alten Fischerviertel; der heutige Fischereihafen liegt außerhalb der Karte im Nordwesten | hafen | `hafen` | kai | liegeplatz 3, verkauf 2, sitz, treff, stadtmoewe | 70 / 284 | 58–83 / 265–301 | 1 m |
+| `stadt.fischerkai` | Fischerkai | Fuß der Mole bei Sa Riba, dem alten Fischerviertel; der heutige Fischereihafen liegt außerhalb der Karte im Nordwesten | hafen | `hafen` | kai | liegeplatz 3, verkauf 2, sitz, treff, stadtmoewe | 70 / 284 | 58–94 / 265–301 | 1 m |
 | `stadt.mole` | Mole | Wellenbrecher mit Leuchtfeuer (OSM 803664357, Knoten 3644398380) | hafen | `hafen` | mole | leuchtfeuer, aussicht, sitz 3, treff, stadtmoewe | 40 / 342 | 9–58 / 296–383 | 1 m |
 | `stadt.hippiemarkt` | Hippiemarkt | Plaça d’Antoni Riquer und Plaça de sa Tertúlia (abendlicher Markt von La Marina) | marina | `laeden` | markt | stand 13, treff | 232 / 279 | 220–256 / 271–286 | 2 m |
 | `stadt.placa-riba` | Plaça de sa Riba | Plaça de sa Riba | marina | `laeden` | stadtplatz | stand 4, sitz 2, aussicht, treff, stadtmoewe | 102 / 258 | 81–122 / 247–263 | 2 m |
@@ -315,7 +315,7 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 | `stadt.rathausplatz` | Rathausplatz | Plaça d’Espanya vor dem Ajuntament, mit dem Mirador del poeta Marià Villangómez | tor | `altstadt` | stadtplatz | aussicht, denkmal, sitz 3, treff | 170 / 120 | 150–186 / 107–134 | 34 m |
 | `stadt.carrer-major` | Carrer Major | Carrer Major mit den Herrenhäusern | oben | `altstadt` | gasse | treff | 279 / 94 | 242–308 / 76–103 | 67 m |
 | `stadt.kathedralplatz` | Kathedralplatz | Plaça de la Catedral mit dem Mirador del Rei Jaume I; Tür an der Catedral d’Eivissa | oben | `altstadt` | stadtplatz | tuer, aussicht, sitz 2, treff | 235 / 100 | 219–242 / 90–109 | 72 m |
-| `stadt.burg` | Burg | Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina | oben | `altstadt` | burg | treff, aussicht, stadtkatze | 222 / 67 | 220–284 / 45–92 | 76 m |
+| `stadt.burg` | Burg | Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina | oben | `altstadt` | burg | treff, aussicht, stadtkatze | 222 / 67 | 220–253 / 45–92 | 76 m |
 | `stadt.portal-nou` | Portal Nou | Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955) | mauer | `altstadt` | tor | tor, treff | 372 / 118 | 363–375 / 114–130 | 16 m |
 | `stadt.mauergang` | Mauergang | Ronda de Giovanni Batista Calvi auf der Westmauer zwischen Sant Pere und Sant Jaume | mauer | `altstadt` | wehrgang | aussicht 3, treff | 348 / 90 | 331–366 / 63–121 | 40 m |
 | `stadt.es-soto` | Es Soto | Südosthang unter der Mauer mit Trampelpfaden; von hier führt der Túnel de la Catedral hinein | mauer | `altstadt` | hang | treff | 162 / 42 | 114–209 / 1–84 | 37 m |
@@ -367,7 +367,7 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
 | `stadt.lokal-08` | Lokal 8 | Plaça de Vila (Platz) | tor | `lokale` | lokal · tapas | tuer, personal, theke 2, schlange, treff, sitz 4 | 290 / 168 | 286–292 / 164–169 | 11 m |
 | `stadt.lokal-09` | Lokal 9 | Carrer de sa Carrossa (Platz) | tor | `lokale` | lokal · bodega | tuer, personal, theke 2, schlange, treff, sitz 4 | 212 / 168 | 210–216 / 166–171 | 19 m |
 | `stadt.lokal-10` | Lokal 10 | Carrer des Paraires | marina | `lokale` | lokal · saft | tuer, personal, theke 2, schlange, treff | 274 / 232 | 272–276 / 229–233 | 2 m |
-| `stadt.lokal-11` | Lokal 11 | Avinguda de Bartomeu Ramon i Tur | west | `lokale` | lokal · imbiss | tuer, personal, theke 2, schlange, treff | 342 / 256 | 339–343 / 254–258 | 2 m |
+| `stadt.lokal-11` | Lokal 11 | Avinguda de Bartomeu Ramon i Tur | west | `lokale` | lokal · imbiss | tuer, personal, theke 2, schlange, treff | 342 / 260 | 339–342 / 254–260 | 2 m |
 | `stadt.lokal-12` | Lokal 12 |  (Platz) | west | `lokale` | lokal · paella | tuer, personal, theke 2, schlange, treff, sitz 6 | 346 / 190 | 343–349 / 188–194 | 2 m |
 | `stadt.lokal-13` | Lokal 13 |  (Platz) | west | `lokale` | lokal · eis | tuer, personal, theke 2, schlange, treff, sitz 4 | 396 / 200 | 392–398 / 197–202 | 2 m |
 | `stadt.lokal-14` | Lokal 14 |  (Platz) | penya | `lokale` | lokal · fisch | tuer, personal, theke 2, schlange, treff, sitz 7 | 104 / 244 | 98–106 / 240–246 | 7 m |

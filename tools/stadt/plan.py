@@ -192,8 +192,9 @@ O("kathedralplatz", "Kathedralplatz", "stadtplatz", "altstadt", rect=(-52, -140,
   spots={"aussicht": [(-14, -104, "hafen")], "sitz": [(-20, -112), (-30, -108)], "treff": [(-20, -120)]},
   echt="Plaça de la Catedral mit dem Mirador del Rei Jaume I; Tür an der Catedral d’Eivissa", ll=osm_ll(322862991))
 # Abnahme 26.12.2026: Das Rechteck reichte bis Feld 284; um seine Mitte (252/68, Dach der Burg) lag im Umkreis von 8 Feldern kein begehbares Feld, und wer ohne Platz
-# dorthin versetzt wurde, stand auf dem Dach fest. Jetzt endet es bei Feld 256 (Fluegel mit dem Geruest): Die Mitte landet an der Placa de l'Almudaina. Schild bleibt ueber der Burg.
-O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 24, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben", mitte=(15, -181.5),
+# dorthin versetzt wurde, stand auf dem Dach fest. Jetzt endet es bei Feld 253 (Fluegel mit dem Geruest): Die Mitte landet an der Placa de l'Almudaina,
+# ein Feld unterhalb des Rechtecks von Sant Bernat (sonst hiesse der Ort in der Anzeige nach dem Bollwerk). Das Schild bleibt ueber der Burg.
+O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 18, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben", mitte=(15, -181.5),
   spots={"treff": [an("Plaça de L'Almudaina", 0.5)], "aussicht": [(3, -209, "süden")]}, echt="Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina", ll=osm_ll(607136377))
 O("portal-nou", "Portal Nou", "tor", "altstadt", rect=(236, -92, 262, -58), tags=["tor"], schild="Portal Nou",
   spots={"tor": [(247, -76)], "treff": [(253, -85)]}, echt="Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955)", ll=F.m2ll(247, -76))
