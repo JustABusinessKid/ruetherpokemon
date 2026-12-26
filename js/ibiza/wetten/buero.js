@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „wetten“: das Büro. Tomeu und seine Tafel, setzen, abrechnen, Kasse, Limit, Kredit, Sperre, Besuch; Pep, der höflich kassiert; der Wettschein.
 import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { P, TOMEU, PEP, SCHEIN, BUERO, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
+import { P, TOMEU, PEP, SCHEIN, BUERO, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, melde, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
 import { WETTEN, WETTE, programm, annahme, tafel, quote, limit, wissen, fix, gleiche, WB, WS } from './welt.js';
 
 const ortName = o => ORTE[o]?.name || '', sats = k => k.env?.sats?.get?.() ?? 0;
@@ -39,13 +39,13 @@ export function rechneAb(k) {
   p.scheine = p.scheine.filter(s => !fertig.includes(s));
   for (const s of fertig) {
     const W = WETTE[s.w], A = W ? W.aus(k, s.tag) : { o: null, text: 'Diese Wette gibt es nicht mehr' }, zu = schub(k, s.w, s.tag), wer = s.wer ? 'Hildegards Schein' : 'Wettschein';
-    if (zu?.auf) { p.bilanz -= s.sats; buche(k, `${A.text}. Verfallen: geschoben und gesehen`, -s.sats); sag(k, `${wer}: ${A.text}. Der Einsatz ist verfallen, Tomeu weiß von der Schiebung.`); continue; }
-    if (A.o == null) { zahle(k, s.sats); buche(k, `${A.text}. Einsatz zurück`, 0); sag(k, `${wer}: ${A.text}. Der Einsatz liegt wieder an der Kasse.`); continue; }
-    if (A.o !== s.o) { p.bilanz -= s.sats; p.siege = Math.max(0, p.siege - 0.5); buche(k, A.text, -s.sats); wirke({ laune: -2 }, k); sag(k, `${wer}: ${A.text}. ${s.sats} Sats gehören jetzt Tomeu.`); continue; }
+    if (zu?.auf) { p.bilanz -= s.sats; buche(k, `${A.text}. Verfallen: geschoben und gesehen`, -s.sats); melde(k, `${wer}: ${A.text}. Der Einsatz ist verfallen, Tomeu weiß von der Schiebung.`); continue; }
+    if (A.o == null) { zahle(k, s.sats); buche(k, `${A.text}. Einsatz zurück`, 0); melde(k, `${wer}: ${A.text}. Der Einsatz liegt wieder an der Kasse.`); continue; }
+    if (A.o !== s.o) { p.bilanz -= s.sats; p.siege = Math.max(0, p.siege - 0.5); buche(k, A.text, -s.sats); wirke({ laune: -2 }, k); melde(k, `${wer}: ${A.text}. ${s.sats} Sats gehören jetzt Tomeu.`); continue; }
     const n = Math.round(s.sats * s.q);
     zahle(k, n); p.bilanz += n - s.sats; p.siege++; buche(k, A.text, n - s.sats);
     wirke({ laune: 6, zaehle: 'wetten-gewonnen', ton: 'coin' }, k); stempel(k, 'gewinn'); if (s.q >= 5) stempel(k, 'aussenseiter'); if (s.wer) stempel(k, 'mitleid'); if (zu) stempel(k, 'schieber');
-    sag(k, `${wer}: ${A.text}. Gewonnen, ${mal(s.q)}: ${n} Sats${p.schuld ? '. Pep hat es gleich verrechnet' : ' liegen an der Kasse bei Tomeu'}.`);
+    melde(k, `${wer}: ${A.text}. Gewonnen, ${mal(s.q)}: ${n} Sats${p.schuld ? '. Pep hat es gleich verrechnet' : ' liegen an der Kasse bei Tomeu'}.`);
     if (fix(s.tag)?.w === s.w && dabei(k, 'ramona') && !p.chef && p.n >= 4) { p.chef = 1; stempel(k, 'durchschaut'); sag(k, 'Ramona blättert in ihrem Heft: „Immer wenn alle auf einen setzen, gewinnt bei Tomeus eigenen Spielen der andere. Ich habe es mit Datum.“'); }
     if (p.siege >= 3 && p.besuch + 3 <= k.l.tag) p.besuch = -k.l.tag; // Pep kommt vorbei (negativ: steht noch aus)
   }

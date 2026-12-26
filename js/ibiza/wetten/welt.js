@@ -89,7 +89,7 @@ export function beobachte(k) {
   if (min < 900 && k.l.wetter.regen && !mess(k, 'regen')) merke(k, 'regen', 1);
   if (min < 900 && k.l.ereignisse.includes('chaos-sprinkler') && !mess(k, 'sprinkler')) merke(k, 'sprinkler', 1);
   if (min < 720 && ['chaos-freibier', 'chaos-zapfhahn'].some(e => k.l.ereignisse.includes(e)) && !mess(k, 'bier')) merke(k, 'bier', 1, 'frei');
-  einmal('schlange', 415, 425, () => merke(k, 'schlange', wartet(k)));
+  einmal('schlange', 419, 425, () => merke(k, 'schlange', wartet(k)));
   einmal('tuecher', 450, 495, () => merke(k, 'tuecher', liegen(k).n));
   einmal('reihe', 480, 525, () => { const L = liegen(k); merke(k, 'reihe', L.r[L.vorn], L.vorn); });
   for (const W of [WETTE.tennis, WETTE.cup, WETTE.volley]) if (W.da(tag)) { const Q = partie(tag, W.art); if (in_(Q.von, Q.bis) && !k.l.wetter.schoen && !mess(k, `ab:${W.id}`)) merke(k, `ab:${W.id}`, 1); }
@@ -108,10 +108,10 @@ export const WETTEN = [
   { id: 'wasserball', name: 'Wasserball', wo: 'pool-ovalada', da: tag => !!zeit(WB, tag), zu: tag => zeit(WB, tag).von + 5, um: tag => zeit(WB, tag).bis, seiten: () => WB_TEAM.map((n, i) => [`s${i}`, n]),
     p: (k, tag) => { const a = clamp(0.5 + (rnd(tag, 911) - 0.5) * 0.5, 0.2, 0.8); return { s0: a, s1: 1 - a }; },
     aus: (k, tag) => { if (mess(k, 'ab:wasserball', tag)) return { o: null, text: 'Wasserball: abgesagt' }; const S = wasserball(k, tag); return { o: `s${S.sieger}`, text: `Wasserball: ${S.text}` }; } },
-  { id: 'tuecher', name: 'Handtücher um halb acht', wo: POOL, da: () => true, zu: () => 430, um: () => 451, seiten: () => drUn('tuecher'),
+  { id: 'tuecher', name: 'Handtücher um halb acht', wo: POOL, da: () => true, zu: () => 430, um: () => 450, seiten: () => drUn('tuecher'),
     p: k => (k.l.wetter.nass ? { ueber: 0.12, unter: 0.88 } : { ueber: 0.5, unter: 0.5 }),
     aus: (k, tag) => gezaehlt(k, tag, 'tuecher', m => ({ o: m.v > LINIE.tuecher ? 'ueber' : 'unter', text: `Handtücher am Pool Palace um halb acht: ${m.v}` })) },
-  { id: 'reihe', name: 'Erste Reihe um acht', wo: POOL, da: () => true, zu: () => 460, um: () => 481, seiten: () => [['eng', 'die Engländer'], ['kra', 'Familie Krämer'], ['wir', 'die Rüthers'], ['sonst', 'sonst wer']],
+  { id: 'reihe', name: 'Erste Reihe um acht', wo: POOL, da: () => true, zu: () => 460, um: () => 480, seiten: () => [['eng', 'die Engländer'], ['kra', 'Familie Krämer'], ['wir', 'die Rüthers'], ['sonst', 'sonst wer']],
     p: k => (k.l.wetter.nass ? { eng: 0.4, kra: 0.1, wir: 0.1, sonst: 0.4 } : { eng: 0.84, kra: 0.07, wir: 0.03, sonst: 0.06 }),
     aus: (k, tag) => gezaehlt(k, tag, 'reihe', m => ({ o: m.t, text: `Erste Reihe am Pool Palace um acht: ${{ eng: 'die Engländer', kra: 'Familie Krämer', wir: 'die Rüthers', sonst: 'sonst wer' }[m.t]} mit ${m.v} Liegen` })) },
   { id: 'schlange', name: 'Schlange vor dem La Sal', wo: 'la-sal-terrasse', da: () => true, zu: () => 400, um: () => 420, seiten: () => drUn('schlange'), p: () => ({ ueber: 0.38, unter: 0.62 }),

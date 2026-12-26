@@ -22,6 +22,8 @@ export function spiel({ karte = 'out', x = 70, y = 89, zeit = '09:00', tag = 'di
     waehle(re) { const q = S.opt(re); assert.ok(q, `${re} fehlt in: ${S.texte()}`); assert.ok(!q.aus, `${q.text}: ${q.grund}`); T.welt.waehle(T.welt.blatt.wahl.indexOf(q)); return T.welt.blatt; },
     vor(n) { zu(); for (let i = 0; i < n; i++) T.vor(1); },
     bis(zeit) { zu(); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); },
+    auf(zeit) { zu(); T.welt.stelle({ zeit }); T.welt.takt(16); }, // genau diese Minute, ohne weiterzulaufen
+    hm: min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`,
     morgen(zeit = '05:40') { zu(); T.vor(Math.ceil(1740 - S.min) + 1); T.vor(1); if (zeit) { T.welt.stelle({ zeit }); T.vor(1); } },
     // bei Tomeu auf eine Seite setzen: Wette (Name auf der Tafel), Seite (Text der Option)
     setze(wette, seite, einsatz = 100) { S.geh(70, 89, 'out'); S.sprich('wetten-tomeu'); S.waehle(/Die Tafel/); S.waehle(wette); while (S.p.einsatz !== einsatz) S.waehle(/Einsatz ändern/); S.waehle(seite); const t = S.blatt.text; S.zu(); return t; },

@@ -25,6 +25,8 @@ export function clean(raw) {
 }
 export const P = k => (k.s.pakete.wetten ||= clean());
 export const sag = (k, text) => text && wirke({ sagt: text }, k);
+// Geld geht vor: Der Rahmen zeigt je Urlaubsminute höchstens drei Meldungen, die vom Wettschein steht vorn (und immer im Schein unter „Die letzten Ergebnisse“)
+export const melde = (k, text) => { sag(k, text); const m = k.meld.pop(); if (m) k.meld.unshift(m); };
 export const dabei = (k, wer) => (k.alle?.length ? k.alle : k.team).includes(wer);
 export const tagName = tag => ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][((tag % 7) + 7) % 7];
 export const wt = tag => WT[((tag % 7) + 7) % 7];
