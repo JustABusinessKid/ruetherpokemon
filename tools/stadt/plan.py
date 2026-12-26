@@ -49,6 +49,7 @@ START = (-20, 262)                 # Ankunft: am Kai beim Obelisken
 #       orte.py rueckt an die Fassade und leitet tuer, personal, theke, verkauf, schlange, treff ab
 #   portal=((x, y), seite): nur Tuer und Treffpunkt (Kirche) · tuer_bei=((x, y), seite): Tuerfeld neben einem begehbaren Feld (Mauer, Wasser)
 #   terr=(breit, tief): Terrasse vor der Front in Feldern (jedes zweite Feld ein Sitzplatz) · enter: Innenkarte hinter der Tuer · schild: Text auf der Karte
+#   mitte=(x, y): Lage des Schilds, wenn sie nicht die Mitte des Rechtecks sein soll · bei Parzellen ersetzen eigene schlange / treff in spots die abgeleiteten
 ORTE = []
 
 
@@ -113,7 +114,9 @@ O("kai-west", "Kai West", "kai", "hafen", rect=(0, 248, 172, 284), tags=["kai", 
   spots={"liegeplatz": [(x, round(_kw(x) - 3, 1), l, "heck") for x, l in ((48, 14), (64, 16), (80, 14), (124, 18))], "aussicht": [(60, round(_kw(60) - 3, 1), "hafen")],
          "sitz": [(52, 262), (88, 258), (134, 254)]}, echt="Passeig Marítim vor La Marina (Marina am Westkai)")
 O("kai-ost", "Kai Ost", "kai", "hafen", rect=(-300, 208, -62, 270), tags=["kai", "promenade"], schild="Kai Ost",
-  spots={"liegeplatz": [(x, round(_ko(x) - 3, 1), l, "laengs") for x, l in ((-108, 46), (-166, 62), (-224, 38))], "aussicht": [(-140, round(_ko(-140) - 3, 1), "hafen")],
+  # Abnahme 26.12.2026: Die Liegeplaetze lagen 3 bis 6 Felder hinter der Kaikante (die Kueste knickt nach Osten ab, _ko ist eine Gerade), der zweite und dritte auf der
+  # Promenade an der Fahrbahn; wer dort putzt oder den Namen am Heck malt, stand weit weg von der Yacht. Jetzt je das letzte Feld vor dem Wasser, gleiche Spalte.
+  spots={"liegeplatz": [(-108, 259, 46, "laengs"), (-166, 247, 62, "laengs"), (-224, 235, 38, "laengs")], "aussicht": [(-140, round(_ko(-140) - 3, 1), "hafen")],
          "sitz": [(-120, 246), (-180, 228), (-236, 214)]}, echt="Avinguda de les Andanes vor Sa Penya (Liegeplätze der großen Yachten)")
 _s1 = [(147, 249), (164, 339)]; _s2 = [(101, 257), (118, 350)]; _s3 = [(-329, 280), (-356, 327), (-385, 377)]
 O("yachtsteg-1", "Yachtsteg 1", "steg", "hafen", rect=box(_s1), tags=["steg", "yachten"], schild="Steg 1",
@@ -132,8 +135,13 @@ O("faehrterminal", "Fährterminal", "faehre", "hafen", rect=(-72, 298, -8, 400),
 O("obelisk", "Obelisk der Korsaren", "denkmal", "hafen", rect=(-28, 260, -8, 280), tags=["denkmal"], schild="Obelisk",
   spots={"denkmal": [(-18, 270)], "sitz": [(-22.5, 270), (-13.5, 270), (-18, 265.5), (-18, 274.5)], "treff": [(-18, 262)]},
   echt="Monumento a los Corsarios", ll=osm_ll(803664356))
-O("fischerkai", "Fischerkai", "kai", "hafen", rect=(-374, 210, -322, 284), tags=["kai", "fischer"], schild="Fischerkai",
-  spots={"liegeplatz": [(-336, 246, 9, "laengs"), (-342, 258, 9, "laengs"), (-349, 270, 10, "laengs")], "verkauf": [(-348, 236), (-352, 242)], "sitz": [(-356, 226)]},
+# Abnahme 26.12.2026: Die Llauts liegen mit dem Heck an der schraegen Kaikante im Osten (v_hafen.BOOTE_HAND, Felder 88-93 / 282-291); die ersten beiden Liegeplaetze lagen
+# mitten auf dem Platz zwischen den Netzen (77/283, 74/289), die erste Verkaufsstelle auf der Treppe zur Mole (71/278). Jetzt: Feld am Kai vor dem blauen und dem gelben Boot,
+# Verkauf am Fuss der Treppe zwischen Waage und Fass. Das Rechteck reicht dafuer bis an diese Kaikante (Feld 94; Kai Ost beginnt bei 95).
+# VOR DEM NAECHSTEN BACKEN: in v_hafen.BOOTE 'fischerkai:0', 'fischerkai:1' und 'kai-ost:2' auf dict(weg=True) setzen. Das Geruest erreicht diese Liegeplaetze jetzt
+# (Wasserkante naeher als 6 Felder) und legte sonst je ein zweites Boot ueber die von Hand gesetzten (BOOTE_HAND).
+O("fischerkai", "Fischerkai", "kai", "hafen", rect=(-374, 210, -300, 284), tags=["kai", "fischer"], schild="Fischerkai", mitte=(-348, 247),
+  spots={"liegeplatz": [(-305, 245, 9, "heck"), (-313, 257, 9, "heck"), (-349, 270, 10, "laengs")], "verkauf": [(-341, 240), (-352, 242)], "sitz": [(-356, 226)], "treff": [(-349, 247)]},
   echt="Fuß der Mole bei Sa Riba, dem alten Fischerviertel; der heutige Fischereihafen liegt außerhalb der Karte im Nordwesten")
 O("mole", "Mole", "mole", "hafen", rect=(-472, 272, -372, 448), tags=["mole", "aussicht"], schild="Mole",
   spots={"leuchtfeuer": [(-458, 431)], "aussicht": [(-452, 422, "meer")], "sitz": [(-396, 302), (-416, 340), (-436, 380)]},
@@ -183,7 +191,9 @@ O("kathedralplatz", "Kathedralplatz", "stadtplatz", "altstadt", rect=(-52, -140,
   portal=((-27, -124), "l"), enter="stadt-kathedrale",
   spots={"aussicht": [(-14, -104, "hafen")], "sitz": [(-20, -112), (-30, -108)], "treff": [(-20, -120)]},
   echt="Plaça de la Catedral mit dem Mirador del Rei Jaume I; Tür an der Catedral d’Eivissa", ll=osm_ll(322862991))
-O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 80, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben",
+# Abnahme 26.12.2026: Das Rechteck reichte bis Feld 284; um seine Mitte (252/68, Dach der Burg) lag im Umkreis von 8 Feldern kein begehbares Feld, und wer ohne Platz
+# dorthin versetzt wurde, stand auf dem Dach fest. Jetzt endet es bei Feld 256 (Fluegel mit dem Geruest): Die Mitte landet an der Placa de l'Almudaina. Schild bleibt ueber der Burg.
+O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 24, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben", mitte=(15, -181.5),
   spots={"treff": [an("Plaça de L'Almudaina", 0.5)], "aussicht": [(3, -209, "süden")]}, echt="Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina", ll=osm_ll(607136377))
 O("portal-nou", "Portal Nou", "tor", "altstadt", rect=(236, -92, 262, -58), tags=["tor"], schild="Portal Nou",
   spots={"tor": [(247, -76)], "treff": [(253, -85)]}, echt="Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955)", ll=F.m2ll(247, -76))
@@ -250,6 +260,7 @@ P(8, "lokal", "tapas", ("Plaça de Vila", 0.82), "o", terr=(5, 2))
 P(9, "lokal", "bodega", ("Carrer de sa Carrossa", 0.9), "u", terr=(5, 2))
 P(10, "lokal", "saft", ("Carrer des Paraires", 0.5), "o")
 P(11, "lokal", "imbiss", ("Avinguda de Bartomeu Ramon i Tur", 0.5), "l")
+ORTE[-1]["spots"] = {"schlange": [(193, 197)], "treff": [(193, 199)]}      # Abnahme 26.12.2026: Der Gehsteig ist dort 1 Feld breit, die abgeleiteten Stellen lagen auf dem Asphalt (342/256, 342/257); jetzt am Haus entlang
 P(12, "lokal", "paella", (214, 62), "l", terr=(5, 3))
 P(13, "lokal", "eis", (300, 78), "u", terr=(5, 2))
 P(14, "lokal", "fisch", (-286, 178), "o", terr=(7, 3))
@@ -282,7 +293,7 @@ def _t(p):
 
 for _o in ORTE:
     if _o.get("rect"):
-        _r = _o["rect"]; _o["mitte"] = ((_r[0] + _r[2]) / 2, (_r[1] + _r[3]) / 2); _o["rect"] = (*F.m2t(_r[0], _r[1]), *[v - 0.01 for v in F.m2t(_r[2], _r[3])])
+        _r = _o["rect"]; _o.setdefault("mitte", ((_r[0] + _r[2]) / 2, (_r[1] + _r[3]) / 2)); _o["rect"] = (*F.m2t(_r[0], _r[1]), *[v - 0.01 for v in F.m2t(_r[2], _r[3])])
     else:
         _q = (_o.get("front") or _o.get("portal") or [next(iter(_o["spots"].values()))[0]])[0]; _o["mitte"] = (_q[0], _q[1])
     for _k in ("front", "portal", "tuer_bei"):

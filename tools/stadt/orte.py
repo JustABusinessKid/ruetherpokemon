@@ -79,9 +79,9 @@ def build(rows, R):
                 aus = [lang(k) for k in (-k1, -2 * k1, 2 * k1, 3 * k1) if frei(k)][:2] or [lang(k, 1) for k in (-k1, k1, 0) if frei(k, 1)][:1] or [(x, y)]
                 for a_ in aus: put("verkauf", a_[0] + 0.5, a_[1] + 0.5)
             q = lang(0, 1) if frei(0, 1) else lang(-k1) if frei(-k1) else (x, y)
-            put("schlange", q[0] + 0.5, q[1] + 0.5)
+            if "schlange" not in o.get("spots", {}): put("schlange", q[0] + 0.5, q[1] + 0.5)      # eigene schlange / treff des Plans ersetzen die abgeleiteten (Lokal 11: sonst auf der Fahrbahn)
             q2 = lang(k1, 1) if frei(k1, 1) else q
-            put("treff", q2[0] + 0.5, q2[1] + 0.5)
+            if "treff" not in o.get("spots", {}): put("treff", q2[0] + 0.5, q2[1] + 0.5)
             if o.get("terr"):                                   # Terrasse: von der zweiten Reihe an jedes zweite Feld ein Sitzplatz
                 br, tf = o["terr"]
                 for d in range(1, tf + 1):
@@ -110,6 +110,9 @@ def build(rows, R):
             x0, y0, x1, y1 = min(q[0] for q in pts) - 1, min(q[1] for q in pts) - 1, max(q[0] for q in pts) + 1, max(q[1] for q in pts) + 1
         rect = [max(0, int(math.floor(x0))), max(0, int(math.floor(y0))), min(F.WT - 1, int(math.floor(x1))), min(F.HT - 1, int(math.floor(y1)))]
         mx, my = (rect[0] + rect[2] + 1) / 2, (rect[1] + rect[3] + 1) / 2
+        cx, cy = (rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2      # dorthin stellt der Rahmen, wer ohne Platz an den Ort versetzt wird (figuren.js stelleVon, dann naheFrei mit 8 Feldern)
+        if not any(ok(cx + a, cy + b) for a in range(-8, 9) for b in range(-8, 9)):
+            meld.append(f"{oid}: um die Mitte des Rechtecks ({cx}/{cy}) liegt in 8 Feldern kein begehbares Feld; wer ohne Platz dorthin versetzt wird, steht im Festen")
         if "treff" not in spots:
             n = naechst(mx, my, 8, True) or naechst(mx, my, 14)
             if n: spots["treff"] = [[n[0] + 0.5, n[1] + 0.5]]

@@ -242,3 +242,34 @@ test('Türen: sechs Innenräume, jede Tür an ihrem Ort, am Gebäude, erreichbar
   assert.deepEqual([...nach('stadt')].sort(), ['stadt', ...TUEREN].sort());
   assert.ok(!nach('out').has('stadt'));
 });
+
+// Abnahme vom 26.12.2026: der Plan gegen die fertig gezeichnete Karte (tools/stadt/plan.py, game.py FEST_DAZU, orte.py)
+test('Abnahme: Wer ohne Platz an einen Ort versetzt wird, steht auf einem begehbaren Feld des Orts', () => {
+  // der Rahmen stellt in die Mitte des Rechtecks und sucht 8 Felder weit (figuren.js stelleVon, welt.js begehbar); um die Mitte der Burg lag nur Dach
+  for (const [id, o] of Object.entries(ORTE)) {
+    const s = F.stelleVon({ ort: id }, ZUSATZ_ORTE), [x, y] = F.naheFrei(G, s.x, s.y, 8), [x0, y0, x1, y1] = o.rect;
+    assert.ok(G.frei(x + 0.5, y + 0.5), `${id}: um die Mitte des Rechtecks (${Math.floor(s.x)}/${Math.floor(s.y)}) liegt in 8 Feldern kein begehbares Feld`);
+    assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1 && !M.legend[ROWS[y][x]], `${id}: Die Landung ${x}/${y} liegt außerhalb des Orts oder auf einem Türfeld`);
+  }
+  const T = testWelt(), v = T.view('stadt', ...M.layouts[0].gate.map(q => q + 0.5));
+  assert.ok(T.welt.versetze({ ort: 'stadt.burg' }));
+  assert.ok(G.frei(v.u.x, v.u.y) && T.welt.kontext().orte.has('stadt.burg'), `versetze({ ort: 'stadt.burg' }) stellt auf ein festes Feld (${v.u.x}/${v.u.y})`);
+});
+
+test('Abnahme: Liegeplätze am Wasser, Verkauf nicht auf der Treppe, Schlange nicht auf dem Asphalt, Denkmäler versperren ihre Felder', () => {
+  const amWasser = (p, r) => { const [x, y] = feld(p); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (G.wasser(x + a + 0.5, y + b + 0.5)) return true; return false; };
+  for (const [id, o] of Object.entries(ORTE)) for (const p of o.spots.liegeplatz || []) assert.ok(amWasser(p, 3), `${id}: Liegeplatz ${p} liegt an Land (kein Wasser in 3 Feldern)`);
+  // Fischerkai: die Llauts liegen an der Kaikante im Osten (Felder 88–93 / 282–291); die Treppe zur Mole deckt 71–73 / 275–283
+  const fk = ort('fischerkai');
+  for (const was of [9, 10]) assert.ok(fk.spots.liegeplatz.some(p => p[2] === was), `Fischerkai: Liegeplatz für das ${was}-Meter-Boot (Paket hafen)`);
+  for (const p of fk.spots.verkauf) { const [x, y] = feld(p); assert.ok(!(x >= 71 && x <= 73 && y >= 275 && y <= 283), `Fischerkai: Verkauf ${p} steht auf der Treppe zur Mole`); }
+  for (const k of Object.keys(fk.spots)) for (const p of fk.spots[k]) assert.ok(p[0] >= fk.rect[0] && p[0] < fk.rect[2] + 1 && p[1] >= fk.rect[1] && p[1] < fk.rect[3] + 1, `Fischerkai: ${k} ${p} liegt außerhalb des Orts`);
+  // Lokal 11 (Imbiss an der Avinguda): Schlange und Treffpunkt auf dem Gehsteig, nicht auf der Fahrbahn
+  for (const k of ['schlange', 'treff']) { const [x, y] = feld(ort('lokal-11').spots[k][0]); assert.notEqual(ROWS[y][x], '_', `lokal-11: ${k} steht auf dem Asphalt`); }
+  // Grabfigur am Rathausplatz, Beet um das Denkmal an der Vara de Rey (5 × 4 Felder), untere Stufen des Obelisken: gezeichnet, also nicht begehbar
+  const zu = [[157, 115], [158, 115], [235, 296], [236, 296]];
+  for (let x = 373; x <= 377; x++) for (let y = 199; y <= 202; y++) zu.push([x, y]);
+  for (const [x, y] of zu) assert.ok(!G.frei(x + 0.5, y + 0.5), `Feld ${x}/${y} unter einem Denkmal ist begehbar`);
+  // ringsum bleibt frei: Die Bänke am Obelisken und am Denkmal sind erreichbar
+  for (const n of ['obelisk', 'vara-de-rey', 'rathausplatz']) for (const p of [...ort(n).spots.sitz.slice(0, 4), ...ort(n).spots.denkmal]) assert.ok(G.frei(...F.naheFrei(G, p[0], p[1], 1)), `${n}: ${p} ist zugestellt`);
+});

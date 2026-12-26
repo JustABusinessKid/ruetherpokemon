@@ -66,6 +66,9 @@ FEST_DAZU = [(360, 285), (360, 286), (360, 287), (362, 290), (362, 291), (362, 2
              (377, 338), (377, 339), (377, 340), (377, 345), (377, 346), (377, 347), (378, 352), (378, 353), (378, 354), (378, 361), (378, 362), (378, 363), (378, 367), (378, 368),
              (378, 369), (379, 376), (379, 377), (379, 378), (379, 383), (379, 384), (379, 385), (387, 270), (387, 271), (388, 270), (391, 269), (391, 270), (392, 269), (392, 270),
              (395, 268), (395, 269), (396, 268), (396, 269)]
+# Abnahme 26.12.2026: Denkmaeler, die groesser gezeichnet sind als ihr fester Sockel; Figuren liefen hindurch. Grabfigur am Rathausplatz (liegt auf der Kante zweier Felder,
+# kein Sockel im Plan), umzaeuntes Beet um das Denkmal an der Vara de Rey (5 x 4 Felder um den Sockel 374-376 / 200-201), untere Stufen des Obelisken.
+FEST_DAZU += [(157, 115), (158, 115), (235, 296), (236, 296)] + [(x, y) for x in range(373, 378) for y in range(199, 203)]
 KEIN_AUFWEITEN = [(0, 290, 75, 389)]        # Felder x0, y0, x1, y1: an der Mole bleibt die Mauer in der Mitte ganz (der Streifen zur See ist nur schraeg 2 Felder breit)
 
 
