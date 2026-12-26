@@ -125,6 +125,7 @@ def build(rows, R):
     lose = [("sitz", *F.m2t(*b["node"])) for b in S.nodes(lambda t: t.get("amenity") == "bench") if F.X0 < b["node"][0] < F.X1 and F.Y0 < b["node"][1] < F.Y1]
     lose += [(k, q[0], q[1]) for k, lst in plan.STADT_SPOTS_FELD.items() for q in lst]
     for kind, x, y in lose:
+        if kind == "sitz" and rows[int(y)][int(x)] == "_": continue          # Bank aus OSM, die im Feldraster auf der Fahrbahn landet (258/17 vor der Mauer): entfaellt
         if not any(ok(int(x) + a, int(y) + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
             n = naechst(x, y, 6)
             if not n: continue

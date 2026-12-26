@@ -275,3 +275,39 @@ test('Abnahme: Liegeplätze am Wasser, Verkauf nicht auf der Treppe, Schlange ni
   // ringsum bleibt frei: Die Bänke am Obelisken und am Denkmal sind erreichbar
   for (const n of ['obelisk', 'vara-de-rey', 'rathausplatz']) for (const p of [...ort(n).spots.sitz.slice(0, 4), ...ort(n).spots.denkmal]) assert.ok(G.frei(...F.naheFrei(G, p[0], p[1], 1)), `${n}: ${p} ist zugestellt`);
 });
+
+// Korrekturrunde nach der Abnahme (26.12.2026): Plan gegen Zeichnung, zweiter Durchgang mit Backen (docs/ibiza/stadt.md „Korrekturrunde“)
+test('Korrektur: Händler und Schalter stehen vor einer gezeichneten Fassade, Tische und Wartende auf Pflaster', () => {
+  // Läden 4 und 6, Fährterminal: Das Haus steht über dem Türfeld (nur dort zeigt die Karte eine Front zum Betrachter), das Personal im Eingang darüber
+  for (const n of ['laden-04', 'laden-06', 'faehrterminal']) {
+    const s = ort(n).spots, [x, y] = feld(s.tuer[0]);
+    assert.equal(ROWS[y - 1][x], '#', `${n}: über dem Türfeld ${x}/${y} steht kein Haus`);
+    assert.ok(Math.floor(s.personal[0][0]) === x && Math.floor(s.personal[0][1]) === y - 1, `${n}: Personal ${s.personal[0]} steht nicht im Eingang über der Tür`);
+  }
+  assert.ok(ort('faehrterminal').spots.tuer[0][1] > 330, 'Fährterminal: Die Tür liegt an der Südfassade');
+  // Lokal 12, Lokal 13, Bushalt: gezeichnet ist Pflaster, das Feldzeichen folgt der Zeichnung (tools/stadt/game.py PFLASTER); Lokal 11 steht am Gehsteig
+  for (const n of ['lokal-11', 'lokal-12', 'lokal-13', 'bushalt']) for (const [k, ps] of Object.entries(ort(n).spots)) for (const p of ps) { const [x, y] = feld(p); if (k !== 'personal') assert.notEqual(ROWS[y][x], '_', `${n}: ${k} ${p} liegt auf der Fahrbahn`); }
+  for (const p of ZUSATZ_ORTE.stadt.spots.sitz) { const [x, y] = feld(p); assert.notEqual(ROWS[y][x], '_', `lose Bank ${p} steht auf der Fahrbahn`); }
+});
+test('Korrektur: Was fest gezeichnet ist, ist gesperrt: Rumpf der Yacht, Sockel des Obelisken, Grabfigur, Standbild an Sa Carrossa', () => {
+  for (let y = 337; y <= 351; y++) for (let x = 302; x <= 305; x++) assert.equal(ROWS[y][x], '#', `Rumpf der Yacht bei ${x}/${y}`);
+  for (let y = 352; y <= 355; y++) for (const x of [303, 304]) assert.equal(ROWS[y][x], '#', `Bug der Yacht bei ${x}/${y}`);
+  assert.ok(G.wasser(301.5, 345.5) && G.wasser(306.5, 345.5) && G.frei(303.5, 335.5), 'neben dem Rumpf ist Wasser, die Gangway bleibt begehbar');
+  for (const [x, y] of [[234, 294], [237, 294], [234, 295], [237, 295], [233, 296], [234, 296], [237, 296], [238, 296]]) assert.ok(!G.frei(x + 0.5, y + 0.5), `Sockel des Obelisken bei ${x}/${y} ist begehbar`);
+  for (const [x, y] of [[233, 295], [238, 295], [236, 297], [236, 293]]) assert.ok(G.frei(x + 0.5, y + 0.5), `Bank am Obelisken bei ${x}/${y} ist zugestellt`);
+  for (const [x, y] of [[157, 115], [158, 115]]) assert.ok(!G.frei(x + 0.5, y + 0.5), `Grabfigur am Rathausplatz bei ${x}/${y} ist begehbar`);
+  const d = ort('sa-carrossa').spots.denkmal[0]; assert.equal(ROWS[Math.floor(d[1]) + 1][Math.floor(d[0])], '#', `Sa Carrossa: Stelle denkmal ${d} liegt nicht am Sockel des Standbilds`);
+  const ob = ort('obelisk').spots.denkmal[0]; assert.ok(!G.frei(ob[0], ob[1]) && G.frei(ob[0], ob[1] + 1), `Obelisk: Stelle denkmal ${ob} liegt nicht vorn an der untersten Stufe`);
+});
+test('Korrektur: Wo Fähre und Kreuzfahrtschiff anlegen (Paket hafen), liegt kein gebackenes Schiff und kein Land', async () => {
+  const { default: L } = await import('../../js/ibiza/stadt/licht.gen.js'), src = readFileSync(new URL('../../js/ibiza/hafen/bild.js', import.meta.url), 'utf8');
+  const [px, py, bx, by] = src.match(/PIER = \[(\d+), (\d+)\], BUG = \[(\d+), (\d+)\]/).slice(1).map(Number);
+  // Fähre: 34 × 9 Felder ab PIER - 16 · Kreuzfahrtschiff: Bug bei BUG, Rumpf 26 Felder breit ab BUG + 22 bis zum Kartenrand (js/ibiza/hafen/bild.js boden)
+  const zonen = [['Fähre', px - 16, py, px + 18, py + 9], ['Kreuzfahrtschiff', bx - 13, by + 2, bx + 13, H]];
+  for (const [x, y, lang, lage] of L.boote) {
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][lage];
+    for (const t of [0, 0.5, 1]) { const fx = (x + dx * lang * t) / 32, fy = (y + dy * lang * t) / 32; for (const [n, x0, y0, x1, y1] of zonen) assert.ok(!(fx > x0 && fx < x1 && fy > y0 && fy < y1), `${n}: Ein gebackenes Boot liegt bei ${fx.toFixed(1)}/${fy.toFixed(1)} am Liegeplatz`); }
+  }
+  for (let y = by + 22; y < H - 1; y++) for (let x = bx - 13; x < bx + 13; x++) assert.equal(ROWS[y][x], 'W', `Kreuzfahrtschiff: Der Rumpf deckt Land bei ${x}/${y}`);
+  for (let y = py; y < py + 9; y++) for (let x = px - 16; x < px + 18; x++) assert.equal(ROWS[y][x], 'W', `Fähre: Der Rumpf deckt Land bei ${x}/${y}`);
+});
