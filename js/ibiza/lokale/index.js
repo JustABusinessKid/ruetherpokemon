@@ -42,7 +42,8 @@ const gast = (id, name, mittag, abend, x) => ({ id: L(`gast-${id}`), name, n: 2,
   tag: [{ von: '05:30', weg: true }, { von: '13:10', ort: ORT(mittag), platz: 'sitz', tut: 'isst zu Mittag', als: { hand: 'glas' } }, { von: '15:20', weg: true }, { von: '20:20', ort: ORT(abend), platz: 'sitz', tut: 'isst zu Abend', als: { hand: 'glas' } }, { von: '22:50', weg: true }],
   nah: [{ r: 3, sagt: x.nah, einmal: 'tag' }], plausch: x.plausch, rede: [{ sagt: x.sagt }] });
 const leute = {
-  schlangen: { 'lokale-imbiss': { kopf: { ort: ORT('11'), platz: 'schlange' }, ort: ORT('11'), ab: ['11:00', '03:00'], takt: 3, laenge: 10 } },
+  // Kopf an der Luke, von dort den Gehweg hinunter: Die Stelle „schlange“ der Parzelle und alles darüber liegt auf der Fahrbahn der Avinguda
+  schlangen: { 'lokale-imbiss': { kopf: { ort: ORT('11'), platz: 'tuer' }, richtung: [0, 1], ort: ORT('11'), ab: ['11:00', '03:00'], takt: 3, laenge: 10 } },
   aktivitaeten: {
     'lokale-anstehen': { form: 'anstehen', name: 'Anstehen am Imbiss', text: 'Hinten anstellen. Kiko ist schnell, die Schlange nicht.', ort: ORT('11'), schlange: 'lokale-imbiss', ruf: 'wirte', min: 4, dran: { karte: L('11') },
       vor: { plaetze: 2, chance: { kunst: 'bluff', basis: 0.25, zustand: { betrunken: -0.15 } }, gut: { sagt: '„Ich hatte vorbestellt.“ Keiner hier hat je vorbestellt. Es wirkt trotzdem.' }, schlecht: { sagt: 'Kiko, ohne aufzusehen: „Hinten anstellen. Und für dich das Brot von gestern.“', wirkung: { ruf: { wirte: -2 }, laune: -2 } } } },

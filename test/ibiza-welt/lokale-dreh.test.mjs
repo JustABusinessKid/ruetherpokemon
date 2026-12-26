@@ -141,3 +141,17 @@ test('Vinya Alta: Wer etwas Kluges über den Wein sagt, trinkt umsonst; die Flas
   H.T.welt.tun({ wirkung: { loese: 'hafen-kreuzfahrt' } }); H.laufe(500); assert.equal(karte(H, '01').find(p => /bier/.test(p.id)).rechnung, 880, 'ein Viertel mehr am Kai'); H.zu();
   H.geh(ORT('08'), 'sitz'); assert.equal(karte(H, '08').find(p => /kroketten/.test(p.id)).rechnung, 520, 'oben in Dalt Vila nicht');
 });
+
+// ---------- Abnahme auf dem zusammengeführten Stand ----------
+test('Pep nimmt den echten Fang vom Fischerkai (Ding hafen-fang des Pakets hafen), den Fisch von gestern nicht', () => {
+  assert.ok(REG.dinge.has('hafen-fang') && REG.dinge.has('hafen-fisch-gestern'), 'das Paket hafen bringt beide Dinge');
+  const S = spiel({ ort: ORT('14'), platz: 'treff', zeit: '13:00' }); S.T.welt.stelle({ gib: { 'hafen-fisch-gestern': 1 } });
+  S.sprich('lokale-wirt-14'); assert.ok(S.opt(/Ich habe Fisch dabei/).aus, 'Fisch von gestern kocht er nicht'); S.zu();
+  S.T.welt.stelle({ gib: { 'hafen-fang': 1 } }); const v = S.sats; S.sprich('lokale-wirt-14'); S.waehle(/Ich habe Fisch dabei/); S.laufe(4000);
+  assert.equal(hat(S.s, 'hafen-fang'), 0); assert.equal(hat(S.s, 'hafen-fisch-gestern'), 1); assert.equal(S.sats, v - 300); assert.ok(S.s.alben['lokale-gegessen']['lokale-g-fang'] != null);
+});
+test('Die Schlange am Imbiss steht auf dem Gehweg, nicht auf der Fahrbahn der Avinguda', async () => {
+  const map = (await import('../../js/quest/karten/stadt.gen.js')).default.layouts[0].map, S = spiel({ ort: ORT('11'), platz: 'tuer', zeit: '12:40' });
+  const Q = S.T.welt.figuren.schlangen.get('lokale-imbiss'); assert.equal(Q.slots.length, 10);
+  for (const [x, y] of Q.slots) assert.equal(map[Math.floor(y)][Math.floor(x)], '.', `Stellplatz ${x.toFixed(1)}/${y.toFixed(1)} liegt auf „${map[Math.floor(y)][Math.floor(x)]}“`);
+});

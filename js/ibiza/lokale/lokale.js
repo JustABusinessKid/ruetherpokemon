@@ -45,7 +45,7 @@ const p02 = P(L02);
 L02.posten = [
   p02('banda', 'Arròs a banda', 'Reis im Fischsud, der Fisch kommt daneben. Für zwei, sagt die Karte. Für vier, sagt die Pfanne.', 3200, { satt: 55, laune: 10, erholung: 4 }, { ...ZU_ZWEIT, dauert: 40, insel: 'arros', sagt: 'Vierzig Minuten. Dann steht die Pfanne da, und keiner redet mehr.' }),
   p02('negre', 'Schwarzer Reis', 'Mit Tinte. Die Zähne sind danach für Fotos nicht mehr zu gebrauchen.', 2900, { satt: 48, laune: 6, zustand: { 'lokale-schwarzzahn': 120 } }, { ...ZU_ZWEIT, dauert: 40 }),
-  p02('expres', 'Paella exprés', 'Für eine Person, in vier Minuten. Man hört die Mikrowelle bis zum Kai.', 1200, { satt: 30, laune: -4, zustand: { 'lokale-reisbauch': 120 }, ton: 'glas' }, { dauert: 10, sagt: 'Pling. Catalina stellt den Teller hin und schaut weg. Sie schämt sich für dich mit.' }),
+  p02('expres', 'Paella exprés', 'Für eine Person, in vier Minuten. Man hört die Mikrowelle bis zum Kai.', 1200, { satt: 30, laune: -4, zustand: { 'lokale-reisbauch': 120 }, ton: 'glas' }, { dauert: 15, sagt: 'Pling. Catalina stellt den Teller hin und schaut weg. Sie schämt sich für dich mit.' }),
   p02('allioli', 'Brot mit Allioli', 'Knoblauch mit etwas Öl. Die nächsten Gespräche führst du auf Abstand.', 380, { satt: 9, laune: 3, zustand: { 'lokale-knoblauch': 90 } }),
   p02('krug', 'Weißwein im Krug', 'Der Krug hat einen Sprung. Der Wein nicht.', 520, { pegel: 15, laune: 5 }),
   p02('brause', 'Rotwein mit Brause', 'Trinken die Einheimischen. Keiner weiß, warum. Es schmeckt.', 400, { pegel: 9, erholung: 3, kater: -2 }),
@@ -310,7 +310,7 @@ L13.tisch = { rechnungDauert: 20, wahl: [
 
 // ---------- 14 · Sa Barca Vella: Pep verkauft nur, was heute im Netz war ----------
 const NETZ = (p, id) => ({ wenn: { zufall: [p, `lokale-netz-${id}`] }, sperre: 'War heute nicht im Netz.' });
-const fang = k => Object.keys(k.s.tasche).find(d => k.s.tasche[d] > 0 && REG.dinge.get(d)?.tags?.includes('hafen-fang')); // Fisch vom Fischerkai (Paket hafen: Merkmal hafen-fang)
+const fang = k => Object.keys(k.s.tasche).find(d => k.s.tasche[d] > 0 && (d === 'hafen-fang' || REG.dinge.get(d)?.tags?.includes('hafen-fang'))); // Fisch vom Fischerkai: das Ding hafen-fang des Pakets hafen (nicht der Fisch von gestern)
 const L14 = { nn: '14', name: 'Sa Barca Vella', tab: true, viertel: 'penya', offen: [['12:30', '16:00'], ['19:30', '22:30']], zu: 'Pep kocht mittags ab halb eins und abends ab halb acht. Vormittags ist er auf dem Wasser.',
   text: 'Eine Schiefertafel. Was durchgestrichen ist, war heute nicht im Netz. Heute ist viel durchgestrichen.',
   wirt: { name: 'Patró Pep', look: { haar: '#8A8A8A', hemd: '#3B5B7A', hut: 'kappe', haut: '#B9794F' }, ruft: 'Der Fisch war heute Morgen noch im Meer! Und du bist gleich drin!',
