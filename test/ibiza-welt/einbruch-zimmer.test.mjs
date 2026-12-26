@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/kern.js';
 import { REG, ORTE } from '../../js/ibiza/index.js';
 import { BELEGUNG, ZIMMER, ERSTES, bewohner, daheim, wechsel } from '../../js/ibiza/einbruch/bewohner.js';
+import { greife } from '../../js/ibiza/einbruch/finger.js';
 import { spiel, E } from './einbruch-hilfe.mjs';
 
 const gesammelt = (S, e) => !!S.s.alben['einbruch-finger']?.[E(e)];
@@ -80,7 +81,7 @@ test('Über den Balkon, beim Feueralarm, mit der Etagenkarte der Putzkolonne', (
   const A = spiel({ zeit: '13:30' }); A.T.welt.stelle({ ereignis: 'weltlauf-feueralarm' }); A.T.vor(1);
   A.tuer(ERSTES); A.waehle(/Feueralarm/); assert.equal(A.p.drin.wie, 'alarm'); assert.ok(gesammelt(A, 'w-alarm'));
   // Etagenkarte: aus der Tasche der Putzkolonne, gilt heute im ganzen Flügel
-  const P = spiel({ zeit: '09:00' }); P.zu_('gaeste-putzkolonne'); P.sprich('gaeste-putzkolonne'); assert.match(P.waehle(/In die Tasche greifen/).text, /Etagenkarte für Flügel 3000/);
+  const P = spiel({ zeit: '09:00' }); { const k = P.k(); k.f = REG.figuren.get('gaeste-putzkolonne'); k.nahe = () => null; /* hinter ihrem Rücken, während sie die Zimmer macht */ greife(k, k.f); assert.match(k.zt, /Etagenkarte für Flügel 3000/); }
   P.tuer(3110); P.waehle(/Etagenkarte/); assert.equal(P.p.drin.wie, 'etage'); P.punkt(E('z-bett')); P.waehle(/Fertig, raus hier/);
   P.morgen('09:30'); P.tuer(3110); assert.ok(!P.opt(/Etagenkarte/), 'über Nacht neu eingestellt');
 });

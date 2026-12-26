@@ -1,7 +1,8 @@
-// Ibiza-Welt, Paket „einbruch“: Taschendiebstahl. An jeder Figur, im Gespräch (Wahl „In die Tasche greifen“, hängt über Merkmale an allen) oder aus der Nähe
-// (die Zeitung über dem Arm, in der Tasche benutzt: der Nächste, der dasteht). Ob es klappt, hängt daran, ob sie hersieht (figuren.js imBlick über k.nahe),
-// wer zugreift (Micha ruhig, Viktor nicht) und in welchem Zustand. Was man zieht, hängt an der Art der Figur. Dazu: zurückgeben, zustecken, Karte leihen.
-import { REG, wirke, hat, nimm, rnd, hashStr, aktivVon, rufname } from '../kern.js';
+// Ibiza-Welt, Paket „einbruch“: Taschendiebstahl. Nur an Figuren, die gerade nicht hersehen (figuren.js imBlick über k.nahe): Wer schläft, sieht nichts, wer geht, sieht
+// nach vorn, wer mit einem anderen von euch redet, sieht nur den. Im Gespräch steht die Wahl deshalb nur bei Schlafenden; sonst aus der Nähe mit der Zeitung über dem
+// Arm (in der Tasche benutzt: der Nächste, der dasteht). Ob es klappt, hängt daran, wer zugreift (Micha ruhig, Viktor nicht) und in welchem Zustand. Was man zieht,
+// hängt an der Art der Figur. Dazu: zurückgeben, zustecken, Karte leihen.
+import { REG, wirke, hat, nimm, rnd, hashStr, aktivVon } from '../kern.js';
 import { E, P, LOS, los, jetzt, hetze, fuehrer, lerne } from './stand.js';
 import { zimmerVon, bewohner, lage } from './bewohner.js';
 import { SAMMLUNG, FREMDKARTE, ETAGE, beute, dingeVon } from './zimmer.js';
@@ -34,13 +35,14 @@ const alle = () => { if (idsStand !== REG.stand) { ids = [...REG.figuren.keys()]
 const sieht = (k, def, r = 4) => !!k.nahe?.([def.id], r, true);        // hat diese Figur die Gruppe gerade im Blick?
 export function aussicht(k, def, tut = k.tut) {
   const l = fuehrer(k), w = [...l].sort((a, b) => kann(b)[0] - kann(a)[0])[0], z = aktivVon(k.s), blick = sieht(k, def), m = k.s.merk[def.id] || {};
-  const p = kann(w)[0] + (blick ? -0.22 : 0.18) + (blick && l.length > 1 ? 0.12 : 0) + (ABGELENKT.test(tut || '') ? 0.08 : 0) + (hat(k.s, E('zeitung')) ? 0.06 : 0) - (z.includes('betrunken') || z.includes('voll') ? 0.25 : z.includes('angeheitert') ? 0.05 : 0)
+  const p = kann(w)[0] + (blick ? -0.22 : 0.18) + (ABGELENKT.test(tut || '') ? 0.08 : 0) + (hat(k.s, E('zeitung')) ? 0.06 : 0) - (z.includes('betrunken') || z.includes('voll') ? 0.25 : z.includes('angeheitert') ? 0.05 : 0)
     - (m.dieb === k.l.tag ? 0.3 : 0) - (w !== 'viktor' && l.includes('viktor') ? 0.08 : 0) + (m.ehrlich ? 0.08 : 0);
-  return { p: Math.max(0.05, Math.min(0.95, p)), wer: w, blick, zwei: blick && l.length > 1 };
+  return { p: Math.max(0.05, Math.min(0.95, p)), wer: w, blick, beschaeftigt: ABGELENKT.test(tut || '') };
 }
+const SIEHT = def => `${def.name || 'Jemand'}: sieht her. In die Tasche greift man hinter dem Rücken: wenn einer schläft, weggeht oder von einem anderen von euch im Gespräch gehalten wird. Dann die Zeitung aus der Tasche benutzen.`;
 const wort = p => (p > 0.75 ? 'sieht machbar aus' : p > 0.55 ? 'gewagt' : p > 0.35 ? 'sehr gewagt' : 'eigentlich nein');
 // Was in der Tasche steckt, nach Art der Figur. { d: Ding, sats, text } · frei: kein Diebesgut
-function zieh(def, k) {
+export function zieh(def, k) {
   const t = def.tags || [], hatTag = (...x) => x.some(q => t.includes(q)), h = rnd(k.l.tag, hashStr(def.id), (k.s.merk[def.id]?.griff | 0) + 3), nr = zimmerVon(def.id);
   if (hatTag('tier')) return { nichts: 'Keine Taschen. Dafür Krallen.' };
   if (hatTag('security', 'polizei')) return { d: E(h < 0.5 ? 'funk' : 'pfeife') };
@@ -64,9 +66,13 @@ export function greife(k, def = k.f, fest = null) {
   const m = (k.s.merk[def.id] ||= {});
   if (KIND.test(def.id)) { k.zt = 'Einem Kind greift man nicht in die Tasche. Hildegard schaut schon her, egal wo sie gerade ist.'; return false; }
   if (RUETHER[def.id]) { k.zt = RUETHER[def.id][0]; if (k.s.einmal[E(`fam-${def.id}`)] !== k.l.tag) wirke({ ...RUETHER[def.id][1], einmal: E(`fam-${def.id}`) }, k); return false; }
-  const A = aussicht(k, def), W = kann(A.wer), wie = A.zwei ? ` ${rufname(fuehrer(k).find(p => p !== A.wer))} fragt nach dem Weg.` : '';
+  const A = aussicht(k, def), W = kann(A.wer), wie = '';
+  if (A.blick && !fest) { k.zt = SIEHT(def); return false; } // nur hinter dem Rücken
   wirke({ dauert: 1 }, k);
-  if (k.rng() >= A.p) { m.dieb = k.l.tag; wirke({ sagt: `${W[2]} ${def.name || 'Jemand'}: dreht sich um. „Haltet den Dieb!“` }, k); haltet(k, def, `${def.name || 'Jemand'}: beim Griff in die Tasche erwischt`); k.zt = ''; return false; }
+  if (k.rng() >= A.p) {
+    if (fest) { m.karte = k.l.tag; wirke({ ruf: { [kreis(def)]: -1 }, laune: -1 }, k); k.zt = `${W[2]} ${def.name || 'Jemand'}: legt die Hand auf die Karte. „Suchen Sie etwas?“ Heute steckt sie in der Badehose.`; return false; } // daneben greifen ist noch kein Diebstahl
+    m.dieb = k.l.tag; wirke({ sagt: `${W[2]} ${def.name || 'Jemand'}: dreht sich um. „Haltet den Dieb!“` }, k); haltet(k, def, `${def.name || 'Jemand'}: beim Griff in die Tasche erwischt`); k.zt = ''; return false;
+  }
   const L = fest || zieh(def, k), p = P(k);
   if (L.nichts) { k.zt = L.nichts; return false; }
   m.griff = (m.griff | 0) + 1;
@@ -86,6 +92,7 @@ const nah = { t: '' };
 function nahGriff(k) {
   const def = k.nahe?.(alle(), 2.5, false);
   if (!def) { nah.t = 'Keiner nah genug. Zwei Schritte, nicht mehr.'; return; }
+  if (sieht(k, def)) { nah.t = SIEHT(def); return; }
   const q = { ...k, f: def, tut: null }; greife(q, def); k.meld.push(...q.meld.filter(x => !k.meld.includes(x))); nah.t = `${def.name || 'Jemand'}, aus der Nähe. ${q.zt}`;
 }
 // Etwas zustecken: Diebesgut wandert in eine fremde Tasche
@@ -106,8 +113,10 @@ function zurueck(k) {
 }
 const fremdeFigur = k => los(k) && !!k.f?.id && !KIND.test(k.f.id); // erst, wenn die Gruppe damit angefangen hat: Vorher steht in keinem Gespräch etwas davon
 const WAHL = [
-  { text: k => { const A = aussicht(k, k.f); return `In die Tasche greifen: ${A.blick ? (A.zwei ? 'sieht her, einer lenkt ab' : 'sieht her') : 'sieht nicht her'}, ${wort(A.p)}`; }, wenn: fremdeFigur, wirkung: k => { greife(k); }, sagt: k => k.zt },
-  { text: 'Die Zimmerkarte neben ihm leihen', wenn: k => fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).karte && !hat(k.s, FREMDKARTE) && !RUETHER[k.f.id], wirkung: k => { greife(k, k.f, { d: FREMDKARTE, nr: zimmerVon(k.f.id) }); }, sagt: k => k.zt },
+  { text: k => `In die Tasche greifen: sieht nicht her, ${wort(aussicht(k, k.f).p)}`, wenn: k => fremdeFigur(k) && !sieht(k, k.f), wirkung: k => { greife(k); }, sagt: k => k.zt },
+  { text: 'In die Tasche greifen: sieht her', wenn: k => fremdeFigur(k) && sieht(k, k.f), wirkung: k => { if (RUETHER[k.f.id]) greife(k); else k.zt = SIEHT(k.f); }, sagt: k => k.zt },
+  { text: k => `Die Zimmerkarte neben ihm leihen: ${wort(aussicht(k, k.f).p)}`, wenn: k => { const A = fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).karte && !hat(k.s, FREMDKARTE) && !RUETHER[k.f.id] && k.s.merk[k.f.id]?.karte !== k.l.tag && aussicht(k, k.f); return !!A && (!A.blick || A.beschaeftigt); },
+    wirkung: k => { greife(k, k.f, { d: FREMDKARTE, nr: zimmerVon(k.f.id) }); }, sagt: k => k.zt },
   { text: 'Die Karte unauffällig zurücklegen', wenn: k => P(k).karte?.fig === k.f?.id && hat(k.s, FREMDKARTE) > 0, wirkung: k => { nimm(k.s, FREMDKARTE, 1); P(k).karte = null; delete P(k).zug[k.f.id]; wirke({ zaehle: E('zurueckgelegt'), dauert: 1 }, k); }, sagt: 'Die Karte liegt wieder da, wo sie lag. Nur wärmer.' },
   { text: k => `${name(P(k).zug[k.f.id].d)} zurückgeben: „Das lag am Boden.“`, wenn: k => { const z = P(k).zug[k.f?.id]; return !!z && hat(k.s, z.d) > 0 && P(k).karte?.fig !== k.f.id; }, wirkung: zurueck, sagt: k => k.zt },
   { text: 'Aufs Handtuch schielen: welche Zimmernummer?', wenn: k => fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).weiss.includes(zimmerVon(k.f.id)), wirkung: k => { lerne(k, zimmerVon(k.f.id)); }, sagt: k => { const n = zimmerVon(k.f.id); return `Mit Filzstift auf dem Handtuch: ${n}. ${lage(bewohner(n), k)}`; } },
