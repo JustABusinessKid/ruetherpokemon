@@ -49,7 +49,7 @@ Stellen im Verzeichnis: `ausgang` (mit Kennung), `schalter`, `schild`, `versteck
 | `parkplatz` | Parkplatz Nord | Deckel zu schwer; jeden dritten Tag parkt ein Mietwagen darauf | zu zweit, Viktor, Deckelheber; warten |
 | `strandbar` | Beachouse, Bar | nur von innen zu öffnen | einmal von unten |
 | `tennis` | Sandplätze | von unten verschraubt | einmal von unten; bei Beregnung nass |
-| `grotte` | `meer.grotte`, sonst Ostende des Strands | rostiges Gitter | Bolzenschneider, durchzwängen (nicht Viktor), tauchen |
+| `grotte` | Stahltür in der Grotte (Punkt `tauchen-gang` auf `meer`), sonst `meer.grotte`, sonst Ostende des Strands | rostiges Gitter | Bolzenschneider, durchzwängen (nicht Viktor), tauchen |
 | `lobby` | Punkt `dach-schacht`, sonst Ort `dach`, sonst Dach der Lobby | Gitter klemmt | Schulter, Deckelheber |
 
 **Flucht.** Wer auf der Jagd hinuntersteigt, ist die Verfolger los (`jagd: false`). Sie warten 25 Urlaubsminuten an diesem und den zwei nächsten Ausgängen (`P(k).suche`). Unten sagt „Horchen“, ob oben einer steht.
@@ -57,7 +57,10 @@ Stellen im Verzeichnis: `ausgang` (mit Kennung), `schalter`, `schild`, `versteck
 ## Für andere Pakete
 
 - **`dach`:** Der Schacht kommt am Ort `tunnel.schacht-lobby` an (Stelle `ausgang` mit `lobby`, Feld 34,26). Hinauf geht `tunnel-aus-lobby` zu eurem Punkt `dach-schacht`, wenn er `at` hat.
+  Hinunter ruft euer Punkt `herein(k, 'lobby', flucht)` aus `tunnel/ausgaenge.js` (seit der Abnahme vom 26.12.2026): Der Ausgang ist dann bekannt, im Album und von unten offen, und auf der
+  Flucht warten sie an den nächsten Ausgängen. `herein` versetzt selbst. Der Rahmen zeigt je Handgriff höchstens drei Sätze: eigene Sätze vor dem Aufruf sagen.
 - **`tauchen`:** Punkt im Tunnel `tunnel-grotte` (Ort `tunnel.grotte`). Gibt es `meer.grotte`, führt er dorthin, und mein Punkt am Strand (`tunnel-ein-grotte`) verschwindet. Zurück in den Tunnel: `versetze: { ort: 'tunnel.grotte' }`.
+  Seit der Abnahme: Hinaus landet man an eurer Stahltür (`tauchen-gang`), und die Stahltür ruft `herein(k, 'grotte')`; das Gitter gilt danach als offen (Kette von der Grotte aus nur eingehakt).
   Die Taucherbrille aus der Fundkammer ist `tunnel-taucherbrille` (Merkmal `taucherbrille`).
 - Dinge: `tunnel-lampe`, `tunnel-plan`, `tunnel-haken` (Deckelheber), `tunnel-zange` (Bolzenschneider), `tunnel-wein`, `tunnel-konserve`, `tunnel-golfball`, `tunnel-hut` (`sonnenschutz`), `tunnel-taucherbrille`, `tunnel-akte`, `tunnel-helm` (`kittel`).
 - Aktivitäten mit Dauer: `tunnel-abkuehlen` (Kühlraum, Sonne sinkt), `tunnel-trocknen` (Kessel, nass sinkt), `tunnel-pause` (Raucherecke), `tunnel-feldbett` (Luftschutzraum, Fahndung sinkt), `tunnel-weinprobe`, `tunnel-zuschauen` (Fenster), `tunnel-grotte-sitzen`.
@@ -120,7 +123,8 @@ Ausgänge und ihre Hindernisse, Nofre und die anderen Leute, die Belegungsliste 
     Stadt). Der Test bricht mit der ersten solchen Karte, noch bevor er eine Figur prüft. Abhilfe beim Zusammenführen: Zusatzkarten in dieser Schleife auslassen oder mit dem Startfeld beginnen.
 - Der Knopf „Plan“ zeigt die gebackene Karte von Anfang an (so baut es der Rahmen). Was man erst finden muss, sind die Ausgänge und die Namen der Orte.
 - Licht fällt durch Wände: Die Dunkelheit rechnet nur Abstand. Verfolger folgen in den Tunnel nicht, unten jagt nur, wer unten ist.
-- Geräusche hat niemand gehört. Nicht am Handy geprüft. Die Übergänge zu `dach` und `meer` sind nur mit Ausweichziel geprüft (die Karten fehlen in diesem Baum).
+- Geräusche hat niemand gehört. Nicht am Handy geprüft. Die Übergänge zu `dach` und `meer` sind seit der Abnahme vom 26.12.2026 mit den echten Karten geprüft (Test und Firefox).
+- Am Tunnelende ist kein Gitter gezeichnet (nur Fels und Wasser); der Text spricht von einem Gitter im Spalt. Neu backen dauert acht Minuten und stand bei der Abnahme nicht an.
 - Im Browser nicht gesehen: Küche, Wäscherei, Spa, Kongress, Flügel, Tennis und Grotte als Ausgang (nur im Test), die Flucht mit Abpassen, die Müllpresse, Fundkammer und Golfbälle einsammeln,
   die beiden Aktivitäten mit Dauer, das Bild bei Stromausfall.
 - Nofre und die anderen laufen ihre Runden durch dunkle Abschnitte ohne Lampe. Die Preise der Belohnungen (500, 1500, 4000 Sats) sind geschätzt.
