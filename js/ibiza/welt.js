@@ -344,10 +344,11 @@ export function createWelt(env0) {
   // Durchsagen und Ansagen kommen nacheinander: Beim Wechsel der Tagesphase sind es drei oder vier auf einmal, und nur die letzte war zu lesen.
   // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
   let ansagenL = [], redetBis = 0;
-  const durchsage = (t, ms, zuerst = false) => {
+  // anlage: was das Haus (oder die Stadt) nur dort durchsagt, wo die Gruppe gerade ist. Steht es noch an, wenn sie die Seite wechselt (Bus in die Stadt, zurück ins Hotel), verfällt es
+  const durchsage = (t, ms, zuerst = false, anlage = false) => {
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
-    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst };
+    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst, seite: anlage ? K.fern(karteId) : null };
     ansagenL = zuerst ? [neu, ...rest.slice(-3)] : [...rest, neu].slice(-4);
   };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
@@ -504,20 +505,20 @@ export function createWelt(env0) {
   const abgesagt = new Set();
   function lageNeu(alt) {
     const k = kx(), neu = L.ereignisse.filter(id => !alt.ereignisse.includes(id));
-    for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
+    for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600, false, true); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
     if (K.fern(karteId)) return void fertig(k); // in der Stadt: weder Themenabend noch Ausfälle der Anlage
-    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
-    if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
+    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600, false, true); }
+    if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200, false, true);
     // Was dadurch ausfällt, später beginnt oder umzieht, sagt die Anlage durch (jedes einmal)
     const weg = ausfaelle(L).filter(a => a.von - L.min <= 240 && !Wege.NICHT_IM_PROGRAMM.has(a.id) && !abgesagt.has(`${L.tag}:${a.id}:${a.von}:${a.art}`));
     for (const a of weg) abgesagt.add(`${L.tag}:${a.id}:${a.von}:${a.art}`);
-    if (weg.length) durchsage(Wege.absage(weg, S()), 4200);
+    if (weg.length) durchsage(Wege.absage(weg, S()), 4200, false, true);
     fertig(k); // was das Ereignis mit der Gruppe macht (gekentert, Bier beim Tor), steht sofort da
   }
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
   function phaseNeu(alt) {
     const k = kx();
-    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && (!K.fern(karteId) || /stadt/.test(JSON.stringify(A.wenn || ''))) /* in der Stadt nur, was eigens für die Stadt gilt */ && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
+    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && (!K.fern(karteId) || /stadt/.test(JSON.stringify(A.wenn || ''))) /* in der Stadt nur, was eigens für die Stadt gilt */ && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400, false, true); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
     K.melde('phase', k, { neu: L.phase, alt: alt.phase });
     fertig(k, { reihum: true });
   }
@@ -884,6 +885,7 @@ export function createWelt(env0) {
   const inselId = id => { for (let k = id, n = 0; k && n < 6; n++) { const w = env.karten[k]?.welt; if (w?.hin || w?.zurueck) return k; k = F.heimTuer(env.karten, k)?.karte; } return null; };
   const insel = id => env.karten[inselId(id)]?.welt || null;
   const tuerAuf = (R, karte) => { for (let k = karte, n = 0; k && n < 6; n++) { const h = F.heimTuer(env.karten, k); if (!h) return null; if (h.karte === R) return h; k = h.karte; } return null; }; // die Tür auf Karte R, hinter der diese Karte liegt (auch über Zwischenräume)
+  const zielHier = id => inselId(ORTE[id]?.map) === inselId(karteId); // das Ziel der goldenen Spur liegt dort, wo die Gruppe ist (Hotel oder dieselbe Karte ohne Tür nach draußen)
   const keinWeg = zu => { const a = insel(karteId), b = zu ? insel(zu) : null; return (b && b !== a && b.hin) || (a && a !== b && a.zurueck) || 'Da kommt man von hier nicht hin.'; };
   function reiseZiel(ort) {
     const Or = ORTE[ort], g = Or && W.N.G[Or.map];
@@ -1209,7 +1211,7 @@ export function createWelt(env0) {
     zustandNeu(s, kA);
     fuerAlle = true; fertig(kA, { nurMeld: true, reihum: true }); fuerAlle = false;
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
-    ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
+    ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS && (a.seite == null || landung || a.seite === K.fern(karteId))); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + (Vf.laeuft ? 250 : 500); ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
@@ -1459,7 +1461,7 @@ export function createWelt(env0) {
     const id = K.ortRef(ort, kx());
     if (orte.has(id)) { delete S().flags['ziel-ort']; wegweiser = null; return; }
     const w0 = wegweiser, i0 = w0?.i ?? 0, nah = w0?.karte === karteId && w0.ort === id ? Math.hypot(w0.w.pts[i0][0] - u.x, w0.w.pts[i0][1] - u.y) : 99;
-    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; }
+    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { if (zielHier(id)) delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; } // kein Weg: vergessen. Liegt das Ziel nur gerade woanders (Hotel, während die Gruppe in der Stadt, auf dem Dach, im Tunnel oder unter Wasser ist), bleibt es gemerkt
     const R = wegweiser, P = R.w.pts;
     let best = 1e9; for (let i = Math.max(0, R.i - 6); i < Math.min(P.length, R.i + 14); i++) { const d = Math.hypot(P[i][0] - u.x, P[i][1] - u.y); if (d < best) { best = d; R.i = i; } }
     malSpur(g, [[u.x, u.y], ...P.slice(R.i + 1, R.i + 26)], { TILE, t });
@@ -1590,7 +1592,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
