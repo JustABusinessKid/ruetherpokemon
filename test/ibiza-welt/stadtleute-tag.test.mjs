@@ -1,0 +1,76 @@
+// Ibiza-Welt, Paket „stadtleute“: Die Stadt hat einen Tag. Gezählt wird, wer zu welcher Stunde auf der Karte steht; dazu Siesta, Kontrolle, Kreuzfahrttag.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { REG, ORTE } from '../../js/ibiza/index.js';
+import * as F from '../../js/ibiza/figuren.js';
+import { stadt, zaehle, steht, fig, punkt, laufe, hatte, S, O } from './stadtleute-hilfe.mjs';
+import { ohneZufall } from './hilfe.mjs';
+
+ohneZufall();
+const um = (T, zeit, x = {}) => { T.welt.stelle({ zeit, ...x }); T.welt.takt(16); return zaehle(T); };
+const tourist = q => q.def.tags?.includes('stadt-tourist');
+
+test('Tageskurve: früh nur die Frühschicht, vormittags Touristen, Siesta leer, ab 18 Uhr Flanieren, ab 21 Uhr voll, nach eins die Letzten', () => {
+  const T = stadt({ zeit: '07:30' }), n = {};
+  for (const zeit of ['07:30', '11:30', '15:00', '18:45', '21:45', '02:00', '04:15']) n[zeit] = [um(T, zeit), zaehle(T, tourist)];
+  assert.ok(n['07:30'][1] === 0 && n['07:30'][0] >= 15, `07:30 nur Frühschicht und Katzen: ${n['07:30']}`);
+  for (const id of ['lieferant#0', 'kehrmaschine', 'baeckerjunge']) { T.welt.stelle({ zeit: '07:30' }); assert.ok(steht(T, S(id)), `${id} ist um halb acht unterwegs`); }
+  assert.ok(n['11:30'][1] >= 150, `vormittags Touristen: ${n['11:30']}`);
+  assert.ok(n['15:00'][0] < n['11:30'][0] * 0.4, `Siesta: ${n['15:00']} gegen ${n['11:30']}`);
+  assert.ok(n['18:45'][0] > n['15:00'][0] * 2.5, `ab 18 Uhr wieder Leute: ${n['18:45']}`);
+  assert.ok(n['21:45'][0] > n['11:30'][0] * 1.3 && n['21:45'][0] > n['18:45'][0], `ab 21 Uhr voll: ${n['21:45']} gegen vormittags ${n['11:30']} und abends ${n['18:45']}`);
+  assert.ok(n['02:00'][0] > 20 && n['02:00'][0] < n['21:45'][0] * 0.35, `nach eins die Letzten: ${n['02:00']}`);
+  assert.ok(n['04:15'][1] === 0, `um vier keiner mehr: ${n['04:15']}`);
+  console.log('Figuren des Pakets auf der Karte:', JSON.stringify(n));
+});
+
+test('Kreuzfahrttag (hafen-kreuzfahrt): tagsüber doppelt so voll, abends wie immer; Kreuzfahrer mit Aufkleber gibt es nur dann', () => {
+  const T = stadt({ zeit: '11:30' }), normal = um(T, '11:30');
+  assert.equal(steht(T, S('kreuzfahrer#0')), null, 'ohne Schiff keine Kreuzfahrer');
+  const voll = um(T, '11:30', { ereignis: 'hafen-kreuzfahrt' });
+  assert.ok(T.L().ereignisse.includes('hafen-kreuzfahrt'));
+  assert.ok(voll >= normal * 1.9, `Kreuzfahrttag ${voll} gegen ${normal}`);
+  assert.ok(steht(T, S('kreuzfahrer#0')) && steht(T, S('landgang#5')));
+  console.log(`Kreuzfahrttag um 11:30: ${voll} Figuren (sonst ${normal})`);
+});
+
+test('Verteilt über die Orte des Plans: Zur vollen Stunde stehen Leute in jedem Viertel, auf Plätzen und in Gassen', () => {
+  const T = stadt({ zeit: '21:45' }), W = T.welt.figuren, je = {}, orte = new Set();
+  for (const q of W.figs) if (q.def.paket === 'stadtleute') { const p = F.stand(W, q, T.L()); if (p?.karte !== 'stadt') continue; orte.add(p.e.ort); const v = ORTE[p.e.ort]?.tags.find(t => t.startsWith('viertel-')); if (v) je[v] = (je[v] || 0) + 1; }
+  assert.ok(orte.size >= 30, `abends an ${orte.size} Orten`);
+  for (const v of ['viertel-hafen', 'viertel-marina', 'viertel-penya', 'viertel-west']) assert.ok(je[v] >= 20, `${v}: ${je[v]}`);
+  T.welt.stelle({ zeit: '11:30' }); T.welt.takt(16); const tags = new Set();
+  for (const q of W.figs) if (q.def.paket === 'stadtleute') { const p = F.stand(W, q, T.L()); if (p?.karte === 'stadt') tags.add(ORTE[p.e.ort]?.tags.find(t => t.startsWith('viertel-'))); }
+  for (const v of ['viertel-hafen', 'viertel-marina', 'viertel-tor', 'viertel-oben', 'viertel-west']) assert.ok(tags.has(v), `vormittags jemand in ${v}`);
+});
+
+test('Siesta: Ereignis stadtleute-siesta täglich 14 bis 17 Uhr, Schilder an den Ladentüren, Katzen in den Gassen, Kinder als Einzige wach', () => {
+  const T = stadt({ zeit: '13:50', ort: 'sa-penya' });
+  assert.ok(!T.L().ereignisse.includes(S('siesta')));
+  const E = REG.ereignisse.get(S('siesta')); assert.equal(E.um, '14:00'); assert.equal(E.dauer, 180); assert.ok(!E.tage, 'jeden Tag');
+  laufe(T, 60, 500); assert.ok(T.L().ereignisse.includes(S('siesta')), T.L().zeit); assert.ok(hatte(T, 'siesta'), 'wer dabei ist, bekommt den Eintrag');
+  assert.match(T.e.gesagt.join(' '), /Rollläden/);
+  T.welt.stelle({ zeit: '15:00' }); T.welt.takt(16);
+  assert.match(steht(T, S('katze#3')).tut, /leeren Gasse/); assert.match(steht(T, S('kinder#0')).tut, /Siesta/);
+  const schild = [...REG.punkte.values()].filter(p => p.paket === 'stadtleute' && /-zu-/.test(p.id)); assert.ok(schild.length >= 16, `${schild.length} Schilder`);
+  punkt(T, schild[0].id); assert.match(T.e.gesagt.join(' '), /Siesta|Geschlossen|Tancat/);
+  T.welt.stelle({ zeit: '17:30' }); T.welt.takt(16); const vorher = T.e.gesagt.length; T.welt.punkt(schild[0].id); assert.equal(T.e.gesagt.length, vorher, 'nach fünf hängt kein Schild mehr');
+});
+
+test('Streife: zwei zu Fuß, einer am Hafen, mit den Merkmalen security und polizei; bei der Kontrolle sind die fliegenden Händler weg', () => {
+  const T = stadt({ zeit: '11:30', ort: 'kai-west' });
+  for (const id of ['streife#0', 'streife#1', 'streife-hafen']) { const f = fig(T, S(id)); assert.ok(f.def.tags.includes('security') && f.def.tags.includes('polizei'), id); assert.ok(steht(T, S(id)), id); }
+  assert.match(steht(T, S('streife-hafen')).ort, /kai|obelisk|faehr|fischer/);
+  assert.ok([0, 1, 2, 3].every(i => /verkauft/.test(steht(T, S(`haendler#${i}`)).tut)));
+  laufe(T, 100, 500); // 20 Urlaubsminuten: Die Kontrolle läuft seit 11:40
+  assert.ok(T.L().ereignisse.includes(S('kontrolle')), T.L().zeit); assert.ok(hatte(T, 'pfiff'));
+  assert.ok([0, 1, 2, 3].every(i => steht(T, S(`haendler#${i}`)).ort === O('sa-penya')), 'alle Händler in der Gasse'); assert.equal(steht(T, S('streife#0')).ort, O('kai-west'));
+  assert.equal(steht(T, S('huetchen')).ort, O('sa-penya'), 'der mit den Bechern auch'); assert.equal(steht(T, S('umfrage')).ort, O('sa-penya'));
+  assert.match(steht(T, S('streife-hafen')).ort, /kai|obelisk|faehr|fischer/, 'der am Hafen bleibt am Hafen');
+  T.welt.stelle({ zeit: '12:40' }); T.welt.takt(16); assert.ok([0, 1, 2, 3].every(i => /verkauft/.test(steht(T, S(`haendler#${i}`)).tut)), 'danach liegen die Decken wieder');
+});
+
+test('Jede Stelle im Plan der Stadtfiguren liegt auf der Karte der Stadt und ist begehbar; nachts geht keiner in einen Hotelflügel', () => {
+  const T = stadt({ zeit: '00:45' }), W = T.welt.figuren;
+  for (const q of W.figs) if (q.def.paket === 'stadtleute') for (const E of q.plan) if (!E.weg) { assert.equal(E.karte, 'stadt', `${q.id}: ${E.ort}`); assert.ok(W.N.G.stadt.frei(E.zx, E.zy), `${q.id}: ${E.ort} begehbar`); }
+});

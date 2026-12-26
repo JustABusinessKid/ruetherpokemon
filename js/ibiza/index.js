@@ -30,6 +30,7 @@ import chaos from './chaos/index.js';
 import laeden from './laeden/index.js';
 import lokale from './lokale/index.js';
 import hafen from './hafen/index.js';
+import stadtleute from './stadtleute/index.js';
 import ankunft from './ankunft/index.js';
 import stadt from './stadt/index.js';
 import ausflug from './ausflug/index.js';
@@ -58,6 +59,7 @@ installiere(stadt); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schle
 installiere(ausflug); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 installiere(laeden); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 installiere(nachtleben); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
+installiere(stadtleute); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 export * from './kern.js';
 export { ORTE, ZUSATZKARTEN }; // ZUSATZKARTEN: Karten außerhalb von js/quest/ibiza.js (js/app.js legt sie zu den Innenkarten)
 export { FREI } from './missionen/regen/frei.js'; // Innenkarten, die bei Hochwasser volllaufen (js/app.js)
