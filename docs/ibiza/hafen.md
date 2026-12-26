@@ -96,4 +96,9 @@ Schlauchboot und ihr Bußgeld, die Liegegebühren, das Treibgut, der Blinktakt d
 - **Lokale:** Dass ein Lokal den Fang wirklich nimmt, liegt beim Paket `lokale`; hier steht nur das Ding. Gleiches gilt für höhere Preise der anderen Pakete am Kreuzfahrttag.
 - **Hafenpolizei:** steht als Figur mit Bild im Wasser (`im: 'wasser'`), sie fährt nicht sichtbar von Ort zu Ort. Im Wasser fängt niemand (Rahmen), darum Bußgeld statt Jagd.
 - **Am Landepunkt** steht auf Zusatzkarten nach `versetze` ein braunes Tor im Bild (Quest-Ansicht, `gate`); das gehört zum Rahmen, nicht zu diesem Paket.
-- Die ganze Suite lief nicht; gelaufen sind die eigenen Tests und die im Bericht genannten des Rahmens.
+- **`langlauf.test.mjs` besteht nicht**, mit und ohne dieses Paket: Auf dem Stand von `st-plan` (ohne `hafen`) fällt „Urlaub 11“ an `akt` 23 statt mindestens 30; mit `hafen` läuft der Bot einen
+  anderen Weg und fällt an `posten` 8 statt mindestens 15, dazu sieht er drei Ereignisse nicht (`gaeste-minigolf`, `gaeste-aquajogging`, `weltlauf-sandsturm`; erlaubt sind zwei). Der Spielstand
+  bleibt klein (47.203 Zeichen am 14. Tag). Welche Stelle des Pakets den Weg des Bots verschiebt, ist nicht untersucht; im Hotel ist vom Paket nur `hafen-fest` und am Kreuzfahrttag
+  `hafen-kreuzfahrt` im Tagesprogramm zu sehen.
+- Die ganze Suite lief nicht. Gelaufen und bestanden: die 27 eigenen Tests, `zusatzkarten`, `stadt-karte`, `pruefung`, `kette`, `nacht`, `verfolgung`, `ausfall`, `ungefragt`, `entdecken-tiere`,
+  `entdecken-orte`, `markt-handel`, `fahndung-suche`, `licht`, `uhr`, `kern`, `eigenleben`; `rahmen` bis auf den Test mit der festen Paketliste (oben).
