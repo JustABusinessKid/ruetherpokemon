@@ -145,6 +145,9 @@ export function installPaket(p) {
   for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
   for (const x of p.engpaesse || []) REG.engpaesse.push({ ...x, paket: p.id }); // siehe karte
+  // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung }] = Knopf im Kopf der Welt neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
+  for (const x of p.knoepfe || []) { eigen(p, x.id, 'Knopf'); (REG.knoepfe ||= []).push({ ...x, paket: p.id }); }
+  // <<<
   Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
   Object.assign(REG.frueher, p.frueher);
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }

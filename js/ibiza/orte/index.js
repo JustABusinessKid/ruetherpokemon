@@ -10,6 +10,7 @@ import o_stadt_museum from './stadt-museum.gen.js';
 import o_stadt_yacht from './stadt-yacht.gen.js';
 import o_dach from './dach.gen.js';
 import o_hinterzimmer from './hinterzimmer.gen.js';
+import o_meer from './meer.gen.js';
 import o_tunnel from './tunnel.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
@@ -21,5 +22,6 @@ export const ZUSATZ_ORTE = {
   ...o_stadt_yacht,
   ...o_dach,
   ...o_hinterzimmer,
+  ...o_meer,
   ...o_tunnel,
 };
