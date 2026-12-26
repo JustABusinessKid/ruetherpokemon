@@ -9,17 +9,20 @@ export const frei = k => hat(k.s, BAND) > 0 || heute(k, 'liste') || !!k.s.flags[
 const RAUS = { einmal: N('raus'), versetze: { ort: TUER, platz: 'treff' }, laune: -4, ruf: { nachtleben: -2 }, ...stempel('raus'), tagebuch: 'Aus dem Soterrani geflogen. Die Treppe hoch ging schneller als runter.' };
 const rein = { einmal: [N('dran'), N('eintritt')], reise: CLUB };
 
-// Die Tür, Regel für Regel. id = woran auswege() erkennt, was fehlt
+// Die Tür, Regel für Regel. id = woran auswege() erkennt, was fehlt. Die Regeln eines Raums gelten auch für seine Bereiche (Bar, Kordel): Wer schon unten ist,
+// wird nicht noch einmal gemustert (unten gelten die eigenen Regeln von Bar und Kordel)
+const tuer = w => k => k.karte === CLUB || gilt(w, k);
 const REGELN = [
-  { id: 'raus', wenn: k => !heute(k, 'raus') || verkleidet(k), sonst: 'Dich habe ich heute schon hinausgetragen. Mein Rücken erinnert sich an dein Gesicht.', wer: TS },
-  { id: 'voll', wenn: { ohne: 'voll' }, sonst: 'Du stehst schief. Unten ist eine Treppe. Nein.', wer: TS },
-  { id: 'nass', wenn: { ohne: 'nass' }, sonst: 'Tropfend kommt hier keiner runter. Der Keller ist feucht genug.', wer: TS },
-  { id: 'baden', wenn: k => !baden(k), sonst: 'Keine Badehose, keine Schlappen. Das ist ein Keller, kein Strand.', wer: TS },
-  { id: 'hose', wenn: k => hose(k) || touristennacht(k), sonst: 'Lange Hose. Unten sieht keiner die Knie, aber ich weiß, dass sie da sind.', wer: TS },
-  { id: 'hut', wenn: k => !souvenirHut(k) || touristennacht(k), sonst: 'Mit dem Hut nicht. Der Hut weiß, warum. Mittwochs ist es andersherum.', wer: TS },
-  { id: 'reihe', wenn: k => frei(k) || heute(k, 'dran'), sonst: 'Hinten anstellen. Die Schlange fängt da an, wo sie aufhört.', wer: TS },
-  { id: 'eintritt', wenn: k => frei(k) || heute(k, 'eintritt'), sonst: 'Eintritt neunhundert. In Sats, nicht in Geschichten.', wer: TS },
+  { id: 'raus', wenn: tuer(k => !heute(k, 'raus') || verkleidet(k)), sonst: 'Dich habe ich heute schon hinausgetragen. Mein Rücken erinnert sich an dein Gesicht.', wer: TS },
+  { id: 'voll', wenn: tuer({ ohne: 'voll' }), sonst: 'Du stehst schief. Unten ist eine Treppe. Nein.', wer: TS },
+  { id: 'nass', wenn: tuer({ ohne: 'nass' }), sonst: 'Tropfend kommt hier keiner runter. Der Keller ist feucht genug.', wer: TS },
+  { id: 'baden', wenn: tuer(k => !baden(k)), sonst: 'Keine Badehose, keine Schlappen. Das ist ein Keller, kein Strand.', wer: TS },
+  { id: 'hose', wenn: tuer(k => hose(k) || touristennacht(k)), sonst: 'Lange Hose. Unten sieht keiner die Knie, aber ich weiß, dass sie da sind.', wer: TS },
+  { id: 'hut', wenn: tuer(k => !souvenirHut(k) || touristennacht(k)), sonst: 'Mit dem Hut nicht. Der Hut weiß, warum. Mittwochs ist es andersherum.', wer: TS },
+  { id: 'reihe', wenn: tuer(k => frei(k) || heute(k, 'dran')), sonst: 'Hinten anstellen. Die Schlange fängt da an, wo sie aufhört.', wer: TS },
+  { id: 'eintritt', wenn: tuer(k => frei(k) || heute(k, 'eintritt')), sonst: 'Eintritt neunhundert. In Sats, nicht in Geschichten.', wer: TS },
 ];
+const gestempelt = k => !heute(k, 'hinten') || heute(k, 'eintritt') || frei(k) || heute(k, 'geduldet');   // wer durch die Luke kam, hat keinen Stempel
 // Was an der Tür geht, je nachdem, woran es hängt (fuer = Kennung der Regel). Dieselben Wege bietet Ximo im Gespräch an
 const WEGE = [
   { fuer: ['raus'], nur: k => !verkleidet(k), text: 'Was, wenn ich anders aussehe?', sagt: 'Ximo schaut in die Gasse: „Ich merke mir Gesichter. Hüte und Brillen merke ich mir nicht.“ Hut und Brille gibt es im Hotelladen und in La Marina.', wirkung: { einmal: N('tipp-hut') } },
@@ -61,7 +64,7 @@ export default {
     [TUER]: { name: 'Es Soterrani', klang: [{ wenn: { zeit: AUF }, musik: { bpm: 128, noten: [33, 0, 33, 0, 36, 0, 33, 0], form: 'sine', laut: 0.2 }, rauschen: { laut: 0.3, tief: 260 } }] },
     [CLUB]: { offen: AUF, zu: 'Rollladen unten. Zettel: „Ab zehn. Wer vorher klopft, weckt den Türsteher. Das will keiner.“', zugang: REGELN, licht: 0.05,
       klang: [{ musik: { bpm: 128, noten: [45, 0, 45, 57, 48, 0, 45, 52], form: 'square', laut: 0.28 }, rauschen: { laut: 0.35, tief: 320 } }] },
-    [`${CLUB}.bar`]: { zugang: [{ wenn: { ohne: 'voll' }, sonst: 'Neus schiebt dir ein Wasser hin. Es kostet nichts. Das ist hier das deutlichste Zeichen.', wer: NEUS }] },
+    [`${CLUB}.bar`]: { zugang: [{ wenn: { ohne: 'voll' }, sonst: 'Neus schiebt dir ein Wasser hin. Es kostet nichts. Das ist hier das deutlichste Zeichen.', wer: NEUS }, { wenn: gestempelt, sonst: 'Neus dreht deine Hand um. Kein Stempel. „Erst zu Biel. Der steht an der Kordel.“', wer: NEUS }] },
     [`${CLUB}.vip`]: { dicht: true, zugang: [{ id: 'vip', wenn: k => heute(k, 'vip'), sonst: 'Hinter die Kordel nur mit Namen. Oder mit Flasche.', wer: KORDEL }] },
   },
   schlangen: { [N('club')]: { kopf: { ort: TUER, platz: 'schlange' }, ort: TUER, ab: AUF, takt: 4, laenge: 12 } },
@@ -130,7 +133,7 @@ export default {
   ],
   wachen: [
     // Durch die Luke gekommen: kein Stempel auf der Hand. Biel sieht so etwas
-    { id: N('stempelkontrolle'), figur: KORDEL, orte: [CLUB], wenn: k => heute(k, 'hinten') && !heute(k, 'eintritt') && !frei(k) && !heute(k, 'geduldet'), r: 4, frist: 4, pause: 90, ruft: 'Moment. Zeig mal die Hand.',
+    { id: N('stempelkontrolle'), figur: KORDEL, orte: [CLUB], wenn: k => !gestempelt(k), r: 4, frist: 4, pause: 90, ruft: 'Moment. Zeig mal die Hand.',
       folge: { rede: [{ sagt: 'Kein Stempel. Durch welche Tür bist du gekommen?', wahl: [
         { text: 'Der ist abgewaschen. Vom Schwitzen.', chance: { basis: 0.35, zustand: { [N('getanzt')]: 0.35, betrunken: -0.15 } }, gut: { sagt: 'Er schaut auf dein Hemd. Es klebt. „Na gut. Weitertanzen.“', wirkung: { einmal: N('geduldet') } }, schlecht: { sagt: '„Hier schwitzt keiner Stempel ab. Die sind aus dem Baumarkt.“ Er zeigt zur Treppe.', wirkung: RAUS } },
         { text: 'Eintritt nachzahlen (1.200 Sats)', kostet: { sats: 1200 }, pleite: 'So viel ist nicht mehr da.', zeige: 'immer', sagt: 'Er stempelt selbst. Fest.', wirkung: { einmal: N('eintritt') } },

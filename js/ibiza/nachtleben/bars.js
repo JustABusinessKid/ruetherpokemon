@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „nachtleben“: die zehn Bars der Stadt (die elfte Parzelle, stadt.bar-04, ist der Eingang der Tanzbar: club.js). Jede hat einen Namen,
 // einen Wirt, eine Karte in drei Preisstufen, einen Stammgast und einen eigenen Dreh mit Folgen. Alle Namen, Wirte und Gäste sind erfunden.
-import { N, drink, stempel, preisJetzt, heute, hat, wirke, rnd, hashStr } from './gemein.js';
+import { N, drink, stempel, preisJetzt, heute, hat, wirke } from './gemein.js';
 
 const ort = nr => `stadt.bar-${nr}`, W = nr => N(`wirt-${nr}`), G = nr => N(`gast-${nr}`), K = nr => N(`karte-${nr}`);
 const merk = (k, id, key) => k.s.merk[id]?.[key] || 0, sats = k => k.env?.sats?.get?.() ?? 0;
@@ -93,7 +93,7 @@ const DREH = {
     wahl: [
       { text: 'Vom Fels ins Wasser springen', wenn: { wert: { pegel: 25 }, einmal: N('sprung') }, zeige: 'immer', sperre: 'Nüchtern traut sich das keiner. Und nur einmal am Abend.', sagt: 'Drei Meter. Das Wasser ist schwarz und warm. Oben klatscht Tià mit einer Hand, in der anderen hält er dein Glas.', dauert: 8,
         wirkung: [{ wirkung: { einmal: N('sprung'), nass: 300, pegel: -15, laune: 8, erholung: 4, zustand: { [N('salz')]: 150 }, effekt: { art: 'spritzt', gruppe: true, n: 14 }, ...stempel('fels'), tagebuch: 'Nachts vom Fels gesprungen. Mit Anlauf und ohne Plan.' } },
-          { wenn: k => !heute(k, 'tasche-sicher') && rnd(k.l.tag, hashStr(N('sprung'))) < 0.5, wirkung: k => verliere(k, ort('11')) }] },
+          { wenn: k => !heute(k, 'tasche-sicher') && k.rng() < 0.5, wirkung: k => verliere(k, ort('11')) }] },
       { text: 'Die Füße ins Wasser hängen (15 Minuten)', tun: { aktivitaet: N('fuesse') } },
     ],
     aktivitaeten: { [N('fuesse')]: { form: 'dauer', name: 'Füße im Wasser', text: 'Der Fels ist noch warm vom Tag. Das Meer nicht mehr.', knopf: 'Hinsetzen', ort: ort('11'), min: 15, sek: 4, wirkt: { erholung: 36, laune: 12 }, ende: { zustand: { [N('salz')]: 90 }, tagebuch: 'An der Felsbar die Füße ins Meer gehängt.' } } },
@@ -137,7 +137,7 @@ const BARS = [
     zettel: 'Rollladen unten. Zettel: „Anpfiff 19 Uhr. Wie jeden Tag.“', gruss: ['Psst. Es steht noch null zu null.', 'Setz dich. Gleich kommt die Ecke.'],
     klang: { rauschen: { laut: 0.7, tief: 1400, welle: 0.35 } },
     drinks: [['cana', 'Caña', 'Klein, kalt, schnell. Das Gegenteil vom Spiel.', 400, { pegel: 10, laune: 3 }], ['halbzeit', 'Halbzeit', 'Bier mit Limo. Für die zweite Hälfte.', 450, { pegel: 7, laune: 4, erholung: 2 }], ['bocadillo', 'Bocadillo', 'Schinken, Brot, sonst nichts. Hält bis zur Verlängerung.', 600, { satt: 30 }], ['verlaengerung', 'Verlängerung', 'Anis. Für alle, die nicht nach Hause wollen.', 500, { pegel: 19 }]],
-    gast: ['Die drei vom Tresen', { hemd: '#D8D8D8', hand: 'krug' }, ['Heute schaffen sie es.', 'Der Schiedsrichter war schon damals gekauft. Also heute.'], 'Eine Runde für die drei (900 Sats)', 900, 'Sie rücken zusammen. Einer schiebt dir die Hälfte von seinem Bocadillo hin. Das ist hier ein Orden.', { satt: 14, ruf: { nachtleben: 2 } }] },
+    gast: ['Die drei vom Tresen', { hemd: '#D8D8D8', hand: 'krug' }, ['Heute schaffen sie es.', 'Der Schiedsrichter war schon damals gekauft. Also heute.'], 'Eine Runde für die drei (900 Sats)', 900, 'Sie rücken zusammen. Einer schiebt dir die Hälfte von seinem Bocadillo hin. Das ist hier ein Orden.', { satt: 14, ruf: { nachtleben: 3 } }] },
   { nr: '09', name: 'El Trasto', art: 'Bar mit Live-Musik in La Marina', auf: ['20:00', '02:00'], farbe: [0.95, 0.35, 0.95], wirt: ['Candela', { hemd: '#111111', haar: '#C0392B' }],
     zettel: 'Rollladen unten. Zettel: „Ab acht laut. Vorher: Soundcheck. Auch laut.“', gruss: ['Was?! … WAS?! … Ach so. Die Karte.', 'Die Band nimmt Wünsche. Die Band nimmt auch Scheine.'],
     klang: { musik: { bpm: 132, noten: [52, 52, 55, 52, 57, 52, 55, 59], form: 'square', laut: 0.2 }, rauschen: { laut: 0.4, tief: 2200 } },
@@ -187,7 +187,7 @@ function bar(b) {
       { id: G(nr), name: gname, zeigName: true, tags: ['stadt', N('stammgast')], look: glook, nachts: true, ...(nr === '08' && { n: 3, zusammen: true }), ...(nr === '06' && { n: 2, zusammen: true }),
         tag: [{ von: '05:30', weg: true }, { von: b.auf[0], ort: o, platz: sitz ? 'sitz' : 'treff', tut: 'sitzt, wo er immer sitzt', ...(nr === '08' && { als: { bewegt: 'jubelt', hand: 'krug' } }) }, { von: b.auf[1], weg: true }],
         nah: [{ wenn: { merk: { drink: 1 } }, r: 3, sagt: 'Mein Sponsor!', einmal: 'tag' }],
-        rede: [{ sagt: gsagt, wahl: [{ text: gtext, wenn: { einmal: N(`aus-${nr}`) }, ...(gpreis && { kostet: { sats: gpreis }, pleite: 'So viel ist nicht mehr da.' }), zeige: 'immer', sperre: 'Heute schon erledigt.', sagt: gantwort, wirkung: { einmal: N(`aus-${nr}`), merke: { drink: '+1' }, ruf: { nachtleben: 1 }, laune: 2, ...gwirk } }, { text: 'Schönen Abend noch' }] }] },
+        rede: [{ sagt: gsagt, wahl: [{ text: gtext, wenn: { einmal: N(`aus-${nr}`) }, ...(gpreis && { kostet: { sats: gpreis }, pleite: 'So viel ist nicht mehr da.' }), zeige: 'immer', sperre: 'Heute schon erledigt.', sagt: gantwort, wirkung: { merke: { drink: '+1' }, ruf: { nachtleben: 1 }, laune: 2, ...gwirk, einmal: [N(`aus-${nr}`), ...[gwirk.einmal || []].flat()] } }, { text: 'Schönen Abend noch' }] }] },
     ],
     dinge: D.dinge || {}, aktivitaeten: D.aktivitaeten || {}, anhang: D.anhang || [],
     sprueche: SPRUECHE.filter(s => s[0] === nr).map(([, wer, sagt]) => ({ wenn: { ort: o, zeit: auf, team: wer }, wer, sagt })),

@@ -16,7 +16,7 @@ const F = {
   singt: { einmal: [N('gesungen'), N('gesungen-strasse')], laune: 3, ruf: { nachtleben: -1 }, effekt: { art: 'steigt', was: 'note', gruppe: true, n: 6 }, ...stempel('gesungen'), tagebuch: 'Nachts in der Gasse gesungen. Zwei Strophen. Die zweite gibt es nicht.' },
   bus: { einmal: N('falschbus'), dauert: 25, laune: -3, versetze: { ort: 'stadt.taxistand', platz: 'treff' }, ...stempel('bus'), sagt: 'Ein Bus hält. Ihr steigt ein. Es ist der mit der Drei im Fenster. Er fährt im Kreis. Endstation: Taxistand.', tagebuch: 'In den falschen Bus gestiegen. Eine Runde um die Altstadt, Endstation Taxistand.' },
   gewarnt: { einmal: N('falschbus'), laune: 2, sagt: 'Der Bus mit der Drei im Fenster hält. Ihr winkt ab. Kapitän Rufus hatte recht.' },
-  bandWeg: { nimm: { [BAND]: 9 }, sagt: 'Das Bändchen von gestern Nacht gilt nicht mehr. Es klebt trotzdem.' },
+  bandWeg: { nimm: { [BAND]: 1 }, sagt: 'Das Bändchen von gestern Nacht gilt nicht mehr. Es klebt trotzdem.' },
   morgenLied: { merkeBei: { 'familie-hildegard': { nachtlied: '+1' }, 'gaeste-rezeption': { nachtlied: '+1' } }, tagebuch: 'Der Busfahrer hat erzählt, wer gestern Nacht in der Stadt gesungen hat. Das Hotel weiß es jetzt auch.' },
   morgenRaus: { merkeBei: { [N('tuersteher')]: { raus: '+1' } }, tagebuch: 'Gestern aus dem Soterrani geflogen. Der Türsteher merkt sich so etwas.' },
   morgenHeld: { ruf: { nachtleben: 1 }, tagebuch: 'In Sa Penya summen sie heute den Refrain von gestern.' },
@@ -106,15 +106,15 @@ export default {
       if (!heute(k, 'unterwegs')) wirke({ einmal: N('unterwegs') }, k);
       const m = k.l.min, einmal = (key, ab, bis, w) => { if (m >= ab && m < bis && !heute(k, key)) wirke(w, k); };
       einmal('a-sonne', 1212, 1260, F.sonne); einmal('a-voll', 1380, 1420, F.voll); einmal('a-bald', 1430, 1450, F.bald); einmal('a-weg', 1451, 1500, F.weg);
-      const z = k.s.zust, voll = (k.s.werte.pegel || 0) >= 85, betrunken = (k.s.werte.pegel || 0) >= 60;
-      if (z && betrunken && !heute(k, 'gesungen-strasse') && k.rng() < (voll ? 0.3 : 0.1)) wirke([{ wirkung: F.singt }, { wirkung: { sagt: singSatz(k) } }], k);
+      const voll = (k.s.werte.pegel || 0) >= 85, betrunken = (k.s.werte.pegel || 0) >= 60;
+      if (betrunken && !heute(k, 'gesungen-strasse') && k.rng() < (voll ? 0.3 : 0.1)) wirke([{ wirkung: F.singt }, { wirkung: { sagt: singSatz(k) } }], k);
       if (voll && !heute(k, 'verloren') && k.rng() < 0.15) { wirke({ einmal: N('verloren') }, k); verliere(k, k.s.flags[N('zuletzt')] || 'stadt.bar-01'); }
     },
     ort(k, o) {
       if (o !== 'stadt.bushalt' || heute(k, 'falschbus') || k.l.min < 1350 || k.l.min >= 1450) return;
       const p = k.s.werte.pegel || 0;
       if (p < 60) return;
-      wirke(heute(k, 'gewarnt') ? F.gewarnt : (p >= 85 || k.rng() < 0.5) ? F.bus : null, k);
+      if (heute(k, 'gewarnt')) wirke(F.gewarnt, k); else if (p >= 85 || k.rng() < 0.5) wirke(F.bus, k);
     },
     tag(k) {
       if (hat(k.s, BAND) > 0) wirke(F.bandWeg, k);
