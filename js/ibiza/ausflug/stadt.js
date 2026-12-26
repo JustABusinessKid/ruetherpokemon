@@ -2,8 +2,10 @@
 // wer im Hotel bleibt (Trupp „fort“, welt.js Notausgang), Polizei, Sammlung. Fahrten selbst: fahrten.js.
 import * as K from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { A, B, FAHRT, HOTEL, HAFEN, IN_STADT, IM_HOTEL, TAGESKARTE as KARTENPREIS, LETZTER_BUS, LETZTES_BOOT, NACHTBUS, STREIFE_MIN, EINSTIEG, inStadt, mein, naechste, steht, fenster, ausfall, karteGilt, taxiPreis, nachts, war } from './plan.js';
-import { ALBUM, S, FAHRSCHEIN, TAGESKARTE, FALTPLAN, namen, einsteigen, fahrer, bootWahl, taxiWahl } from './fahrten.js';
+import { A, B, FAHRT, HOTEL, HAFEN, IN_STADT, IM_HOTEL, TAGESKARTE as KARTENPREIS, LETZTER_BUS, LETZTES_BOOT, NACHTBUS, STREIFE_MIN, EINSTIEG, namen, inStadt, mein, naechste, steht, fenster, ausfall, karteGilt, taxiPreis, nachts, war } from './plan.js';
+import { ALBUM, S, FAHRSCHEIN, TAGESKARTE, FALTPLAN, ERSTMALS, ankunft, einsteigen, fahrer, bootWahl, taxiWahl } from './fahrten.js';
+import { heimkehr, fort } from './daheim.js';
+export { fort };
 
 const GEHEN = { text: 'Weitergehen' }, arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const hin = (ort, text) => ({ text, wirkung: { kennt: ort, flag: { 'ziel-ort': ort }, sagt: 'Den goldenen Spuren nach.' } });
@@ -98,44 +100,20 @@ export const sammlungen = { [ALBUM]: { name: 'Ausflug', text: 'Hin, zurück und 
   ...Object.entries(VIERTEL).map(([v, name]) => [`v-${v}`, `Viertel: ${name}`, 'Betreten.', 'Ein Viertel von Ibiza-Stadt.'])].map(([id, name, text, hinweis]) => ({ id: A(`s-${id}`), name, text, hinweis })),
   belohnung: [{ ab: 6, text: 'Sechs Einträge: zwei Fahrscheine und 300 Sats', wirkung: { gib: { [FAHRSCHEIN]: 2 }, sats: 300 } }, { alle: true, text: 'Alles gesehen', wirkung: { sats: 2500, tagebuch: 'Ausflug komplett: jeder Weg, jedes Viertel, jede Panne.' } }] } };
 
-// ---------- Wer im Hotel bleibt ----------
-// Stand daheim = { wer, ort, tag, min, da }: da = 0, solange sie fort sind; ab der Rückkehr zählt da die Minuten, nach zwölf ist der Eintrag weg.
-const DAHEIM = {
-  hildegard: [['Ich war dreimal am Buffet. Einer muss ja. Ich hab euch was eingepackt.', { satt: 60, gib: { 'liegen-broetchen': 2 } }], ['Ich habe eure Betten neu bezogen. Die vom Hotel können das nicht.', { erholung: 6, laune: 3 }]],
-  viktor: [['Ich saß im Schatten. Es war derselbe Schatten wie gestern. Er hat sich bewährt.', { erholung: 14, satt: 25 }], ['Ich habe die Hausordnung gelesen. Ganz. Paragraf neun ist anfechtbar.', { laune: 5, satt: 20 }]],
-  christian: [['Ich habe den Kurs beobachtet. Vom Xtra Time aus. Plus 70 Prozent. Beim Bier.', { pegel: 35, laune: 4, satt: 15 }], ['Ich habe dem Barkeeper ein Wallet eingerichtet. Er weiß es noch nicht.', { pegel: 20, laune: 3 }]],
-  micha: [['Ich habe das WLAN gefunden. Es wohnt hinter der Eismaschine. Sagt es keinem.', { laune: 6, satt: 20 }], ['Vier Raubkopien verkauft. Vom Handtuch aus. Bar.', { sats: 200, sonne: 15 }]],
-  ramona: [['Ich war in allen Shops. Zweimal. Gekauft habe ich nichts, aber ich weiß jetzt alles.', { laune: 4, satt: 20 }], ['Ich habe nachgerechnet, was euer Ausflug gekostet hat. Wollt ihr es wissen? Nein.', { laune: 2, satt: 25 }]],
-};
-const JETZT = { hildegard: 'steht vermutlich vor dem La Sal. Oder in eurem Zimmer und räumt um.', viktor: 'sitzt. Wo, ist offen. Dass, nicht.', christian: 'ist im Xtra Time und hält. Den Kurs und ein Glas.', micha: 'sucht WLAN oder verkauft etwas vom Handtuch aus.', ramona: 'ist in einem der Shops. In welchem, ändert sich minütlich.' };
-const wahlVon = (wer, d) => DAHEIM[wer]?.[Math.floor(K.rnd(d.tag * 31 + d.min, wer) * 2)] || ['Es war ruhig. Verdächtig ruhig.', { erholung: 5 }];
-export function heimkehr(k) {
-  const m = mein(k), d = m.daheim; if (!d || d.da) return;
-  d.da = 1;
-  const lang = (k.l.tag - d.tag) * 1410 + k.l.min - d.min > 90; // wer nur kurz weg war, hat drüben nichts verpasst
-  for (const wer of d.wer) { const [, w] = wahlVon(wer, d); if (lang) K.wirke(w, { ...k, fuer: [wer] }); }
-  if (k.l.tag > d.tag) K.wirke({ ruf: { familie: -2 }, tagebuch: `${namen(d.wer)} ${d.wer.length > 1 ? 'haben' : 'hat'} die ganze Nacht nichts von euch gehört.` }, k);
-}
-export const fort = {
-  an: s => !!s.pakete.ausflug?.daheim,
-  wer: s => { const d = s.pakete.ausflug.daheim; return d.da ? [] : d.wer; },
-  entlasse: s => { const d = s.pakete.ausflug?.daheim; if (d && !d.da) d.da = 1; },
-  ort: s => s.pakete.ausflug.daheim.ort, zurueck: () => 'War im Hotel. Jetzt wieder dabei.',
-  satz: (wer, s) => wahlVon(wer, s.pakete.ausflug.daheim)[0],
-  anruf: (k, wer, name) => ({ id: A('daheim'), name, gesicht: wer[0], ohneMerk: true, rede: [{ sagt: `${name} ${wer.length > 1 ? 'sind' : 'ist'} im Hotel geblieben. ${K.rufname(wer[0])} ${JETZT[wer[0]] || 'macht Urlaub.'} Am Hotel ${wer.length > 1 ? 'sind sie' : `ist ${wer[0] === 'hildegard' || wer[0] === 'ramona' ? 'sie' : 'er'}`} wieder dabei.`, wahl: [
-    { text: 'Anrufen', wenn: { einmal: A('anruf') }, wirkung: { einmal: A('anruf'), ruf: { familie: 1 }, laune: 1 }, sagt: wer[0] === 'micha' ? 'Kein Netz. Bei ihm, nicht bei dir. Die Mailbox sagt: „Hinter der Eismaschine.“' : wer[0] === 'hildegard' ? '„Habt ihr was gegessen? Was Richtiges?“ Dann erst: „Hallo.“' : wer[0] === 'viktor' ? '„Ich sitze. Ist was?“ Es ist nichts. Er legt auf.' : wer[0] === 'christian' ? '„Was kostet das drüben? Nein, sag es nicht. In Sats. Doch, sag es.“' : '„Bringt Stadtpläne mit. Die sind umsonst.“' },
-    { text: 'Gut so' }] }] }),
-  abholung: (wer, name, frei) => ({ id: A('daheim'), name, gesicht: wer[0], ohneMerk: true, rede: [{ sagt: 'Da seid ihr ja wieder.', wahl: [{ text: 'Weiter zusammen', wirkung: frei }] }] }),
-};
-
 // ---------- Haken ----------
 const HAFT = 'fahndung-haft';
 export const on = {
-  ort(k, ort) { const v = ORTE[ort]?.tags?.find(t => t.startsWith('viertel-'))?.slice(8); if (v && VIERTEL[v]) K.wirke({ sammle: S(`v-${v}`) }, k); },
+  ort(k, ort) {
+    if (!String(ort).startsWith('stadt')) return;
+    if (k.s.einmal[A('orientiert')] == null) K.wirke(ERSTMALS, k);
+    const v = ORTE[ort]?.tags?.find(t => t.startsWith('viertel-'))?.slice(8); if (v && VIERTEL[v]) K.wirke({ sammle: S(`v-${v}`) }, k);
+  },
   minute(k) {
     const m = mein(k), d = m.daheim;
-    if (d && !m.fahrt && !inStadt(k) && !k.s.flags[HAFT]) { if (!d.da) heimkehr(k); else if (++d.da > 12) delete m.daheim; }
-    if (m.fahrt && !k.gerade?.().some(T => T.blatt) && (m.fahrt.t = (m.fahrt.t || 0) + 1) > 3) K.wirke(ankunftSpaet, k); // Blatt weggetippt, bevor die Fahrt zu Ende war: Sie kommt trotzdem an
+    // Zurück am Hotel (auch nach der Haft oder einer Mission): in der zweiten Minute dort, dann hat welt.js den Trupp „fort“ auf dieser Karte schon gebildet und
+    // meldet ihn zurück (fort.zurueck, fort.satz); der Eintrag geht, sobald das gesagt ist
+    if (d && !m.fahrt && !inStadt(k) && !k.s.flags[HAFT]) { if (!d.da) { if (d.heim) heimkehr(k); else d.heim = 1; } else if (d.gesagt || ++d.da > 30) delete m.daheim; }
+    if (m.fahrt && !k.gerade?.().some(T => T.blatt) && (m.fahrt.t = (m.fahrt.t || 0) + 1) > 3) ankunft(k); // Blatt weggetippt, bevor die Fahrt zu Ende war: Sie kommt trotzdem an
   },
   // In der Stadt gefasst: Die Streife fährt die Gruppe ins Hotel; das Verhör dort führt das Paket fahndung (es versetzt ins Vernehmungszimmer)
   gefasst(k, { wen }) { if (!inStadt(k) || !wen?.length) return; delete mein(k).fahrt; K.wirke({ dauert: STREIFE_MIN, zaehle: A('streife'), sammle: S('streife'), tagebuch: `In Ibiza-Stadt gefasst. ${namen(wen)} im Streifenwagen zurück ins Hotel.`, sagt: 'Die Streife fährt euch ins Hotel zurück. Ohne Blaulicht. Das kränkt am meisten.' }, k); },
@@ -146,8 +124,6 @@ export const on = {
     K.wirke({ sammle: S('durch'), zustand: { [A('gestrandet')]: 240 }, laune: -2, tagebuch: 'Um fünf noch in der Stadt gewesen. Die Kehrmaschine hat einen Bogen um euch gemacht. Einen kleinen.', sagt: `Halb sechs am Hafen. Der erste Bus zum Hotel fährt um ${um(FAHRT.bus.zurueck[0])}. Das Frühstück dort beginnt ohne euch.` }, k);
   },
 };
-import { ankunft } from './fahrten.js';
-const ankunftSpaet = k => ankunft(k);
 
 // ---------- Rest: Zustände, Ereignis, „Man hört“, Rezeption ----------
 export const zustaende = {
@@ -178,4 +154,4 @@ export const sprueche = [
   { wenn: { ort: HOTEL.bus, zeit: ['08:00', '23:30'] }, wer: 'hildegard', sagt: 'In der Stadt gibt es bestimmt einen Markt. Ich nehme die große Tasche.' },
 ];
 // Was in Funktionen vergeben wird (für die Prüfung der Verweise)
-export const daten = [{ gib: { [FALTPLAN]: 1 }, zustand: { [A('gestrandet')]: 240 }, sammle: { [ALBUM]: ['bus', 'boot', 'taxi', 'nachtbus', 'einfahrt', 'kontrolle', 'schwarz', 'allein', 'durch', 'streife', ...Object.keys(VIERTEL).map(v => `v-${v}`)].map(e => A(`s-${e}`)) } }];
+export const daten = [ERSTMALS, { zustand: { [A('gestrandet')]: 240 }, sammle: { [ALBUM]: ['bus', 'boot', 'taxi', 'nachtbus', 'einfahrt', 'kontrolle', 'schwarz', 'allein', 'durch', 'streife', ...Object.keys(VIERTEL).map(v => `v-${v}`)].map(e => A(`s-${e}`)) } }];

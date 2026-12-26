@@ -1,17 +1,16 @@
 // Ibiza-Welt, Paket „ausflug“: Einsteigen, unterwegs, ankommen. Jede Fahrt ist ein Gespräch: Fahrer bzw. Kapitän, eine kleine Szene unterwegs (im Bus manchmal
 // der Kontrolleur), dann steht die Gruppe am Ziel. Wer beim Einsteigen im Trupp steht, fährt mit; die anderen bleiben im Hotel (stand daheim, stadt.js).
 import * as K from '../kern.js';
-import { A, B, FAHRT, HOTEL, HAFEN, STRAFE, mein, karteGilt, taxiPreis, war } from './plan.js';
+import { A, B, FAHRT, HOTEL, HAFEN, STRAFE, mein, namen, karteGilt, taxiPreis, war } from './plan.js';
 
 export const ALBUM = A('album'), S = e => ({ [ALBUM]: A(`s-${e}`) });
 const FAHRSCHEIN = A('fahrschein'), TAGESKARTE = A('tageskarte'), FALTPLAN = A('faltplan');
-const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
-export const namen = l => und(l.map(K.rufname));
 export const DAHEIM_ORT = 'lobby-palace'; // dort warten sie (drinnen: weder Sonne noch Regen), bis die anderen wieder am Hotel sind
 const HOTEL_PLATZ = { bus: 'treff', nachtbus: 'treff', boot: 'verkauf', taxi: 'treff' };
 
 // ---------- Ankommen ----------
-const ERSTMALS = 'Ibiza-Stadt. Vorn der Hafen, dahinter die Gassen, ganz oben die Burg. Das Bändchen gilt hier nichts: Alles kostet Sats. Den goldenen Spuren nach geht es zum Obelisken am Kai.';
+// Beim ersten Mal in der Stadt (wie auch immer man hinkam): ein Satz Orientierung, der Faltplan, eine Spur zum Hafen (stadt.js on.ort)
+export const ERSTMALS = { nie: A('orientiert'), gib: { [FALTPLAN]: 1 }, flag: { 'ziel-ort': 'stadt.obelisk' }, kennt: ['stadt.obelisk', 'stadt.kai-west'], sagt: 'Ibiza-Stadt: vorn der Hafen, dahinter die Gassen, ganz oben die Burg. Die goldene Spur führt zum Obelisken am Kai. Der Faltplan in der Tasche kennt den Rest.' };
 const DA = { bus: 'Endstation Hafen. Der Bus leert sich in eine Richtung: zum Wasser.', boot: 'Angelegt. Der Kapitän wirft das Tau, ohne hinzusehen. Es trifft.', taxi: '„Taxistand. Weiter fahre ich nicht, da wohnen Fußgänger.“', nachtbus: 'Hafen. Um diese Zeit steigt hier keiner aus. Außer euch.' };
 const HEIM = { bus: 'Kreisel. Das Hotel hat euch wieder. Ab hier ist alles inklusive, sogar die Luft.', boot: 'Der Strand vom Hotel. Das Boot setzt euch ab, wo die Tretboote wohnen.', taxi: 'Vorfahrt. Der Fahrer redet noch, als die Tür schon zu ist.', nachtbus: 'Kreisel, tief in der Nacht. Der Nachtbus fährt weiter. Er hat noch neun Hotels vor sich.' };
 export function ankunft(k) {
@@ -19,12 +18,10 @@ export function ankunft(k) {
   delete m.fahrt;
   const P = FAHRT[f.art];
   if (f.nach === 'stadt') {
-    const neu = !war(k);
-    K.wirke({ dauert: P.min, zaehle: A('hin'), nie: A('war-da'), kennt: [...new Set(Object.values(HAFEN)), 'stadt.obelisk'], sammle: S(f.art), tagebuch: `Mit dem ${P.name} nach Ibiza-Stadt.`, ...(neu && { gib: { [FALTPLAN]: 1 }, flag: { 'ziel-ort': 'stadt.obelisk' } }), sagt: neu ? ERSTMALS : DA[f.art] }, k);
+    K.wirke({ dauert: P.min, zaehle: A('hin'), nie: A('war-da'), kennt: [...new Set(Object.values(HAFEN)), 'stadt.obelisk'], sammle: S(f.art), tagebuch: `Mit dem ${P.name} nach Ibiza-Stadt.`, ...(war(k) && { sagt: DA[f.art] }) }, k);
     if (m.daheim) K.wirke({ sammle: S('allein'), sagt: `${namen(m.daheim.wer)} ${m.daheim.wer.length > 1 ? 'bleiben' : 'bleibt'} im Hotel.` }, k);
     K.wirke({ versetze: { ort: HAFEN[f.art], platz: 'treff', sauber: true } }, k);
   } else {
-    if (m.daheim) m.daheim.da = true; // am Hotel stehen die Daheimgebliebenen wieder da (stadt.js: heimkehr)
     K.wirke({ dauert: P.min, zaehle: A('zurueck'), sammle: S(f.art), tagebuch: `Mit dem ${P.name} zurück ins Hotel.`, sagt: HEIM[f.art], versetze: { ort: HOTEL[f.art], platz: HOTEL_PLATZ[f.art], sauber: true } }, k);
   }
 }

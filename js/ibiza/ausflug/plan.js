@@ -8,6 +8,8 @@ export const STADT = ['stadt', 'stadt-kathedrale', 'stadt-museum', 'stadt-yacht'
 export const IN_STADT = { raum: STADT }, IM_HOTEL = { nicht: IN_STADT };
 export const inStadt = k => K.gilt(IN_STADT, k);
 export const mein = k => (k.s.pakete.ausflug ||= {});
+const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
+export const namen = l => und(l.map(K.rufname));
 const RUETHER = ['christian', 'hildegard', 'viktor', 'micha', 'ramona'];
 const ARTEN = ['bus', 'boot', 'taxi', 'nachtbus'];
 export function clean(raw) {
