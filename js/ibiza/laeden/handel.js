@@ -145,6 +145,8 @@ const klauWahl = (L, id) => ({ text: `${WAREN[id].name} einstecken`, wenn: [{ ze
     wirkung: { gib: { [X(id)]: 1 }, sammle: { [S]: D(id) }, tat: { was: `${WAREN[id].name} bei ${L.name} eingesteckt`, schwere: 10, zeuge: false }, merkeBei: { [L.mid]: { fehlt: '+1' } }, zaehle: 'laeden-klau', laune: 2 } },
   schlecht: { sagt: `„¡Ladrón! Haltet den Dieb!“ ${wer(L)} hat Augen im Hinterkopf. Die Gasse dreht sich um.`,
     wirkung: [{ wirkung: { sagt: `„¡Ladrón!“ ${wer(L)} hat es gesehen. Lauf.`, tat: { was: `Bei ${L.name} beim Einstecken erwischt`, schwere: 12, zeuge: true }, zaehle: 'laeden-erwischt', laune: -4,
+      // Der Händler steht zwei Schritte neben der Auslage: Ohne Hindernis hat er einen nach gut einer Sekunde, bevor man einen Schritt tun kann. Er stolpert erst über die eigene Ware.
+      hindernis: { r: 2.6, sek: 5, halt: 2, ruft: L.decke ? '¡Mi manta!' : '¡Mi mesa!', form: 'tasche', farbe: '#D9B36A' },
       jagd: { von: [L.fig, 'polizei'], n: 2, ruft: '¡Ladrón!', sek: 8, grund: 'Ladendiebstahl', entkommen: { tagebuch: `${wer(L)} durch die Gassen abgehängt.`, laune: 3 } } } }, { wirkung: k => { M(k, L).dieb = k.l.tag; } }] } });
 const auslageText = (k, L) => { if (!offenJetzt(k, L)) return L.decke && k.l.ereignisse.includes(STREIFE) ? 'Wo eben die Decke lag, liegt ein Kronkorken. Die Streife ist unterwegs.' : zuText(L); const m = k.s.merk[L.mid] || {};
   return `Vor ${L.name} ${L.decke ? 'liegt die Decke' : 'steht die Auslage'}: ${L.vorn.map(id => `${WAREN[id].name} (${preisIn(L, id)})`).join(', ')}.${kette(k, L) ? ' Alles hängt an einer dünnen Kette. Das ist neu.' : (m.fehlt || 0) === 1 ? ` ${wer(L)} zählt die Stücke jetzt jede Stunde durch.` : ''}`; };

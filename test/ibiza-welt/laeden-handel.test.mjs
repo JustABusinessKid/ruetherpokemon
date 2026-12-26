@@ -204,3 +204,12 @@ test('Kein Punkt steckt in einer Wand: Regale, Umkleide und Kartons im Imperio l
   assert.ok(g3.at[0] >= mode[0] && g3.at[0] <= mode[2] && g3.at[1] >= mode[1] && g3.at[1] <= mode[3], 'der Kleiderständer steht bei den Kleidern');
   assert.equal(G['stadt-laden'].rows[g3.at[1] - 1][g3.at[0]], 'H', 'direkt vor dem Ständer');
 });
+
+test('Erwischt an der Auslage: Der Händler steht zwei Schritte daneben, stolpert aber erst über die eigene Auslage. Wer anderthalb Sekunden braucht, um loszulaufen, ist noch nicht gefasst; wer stehen bleibt, schon', () => {
+  for (const nr of ['01', '06', '13']) {
+    const S = spiel({ ort: O(nr), rng: () => 0.99, team: ['christian'] }), L = PARZELLEN.find(q => q.nr === nr), v = K.stellen(L.ort, 'verkauf')[0];
+    S.stell(Math.floor(v[0]), Math.floor(v[1])); S.punkt(`laeden-auslage-${nr}`); S.waehle(/einstecken/); S.zu(); // so steht man, wenn man die Auslage antippt: an der Auslage
+    S.echt(1600); assert.ok(S.jagd(), `${L.name}: Die Jagd läuft`); assert.ok(!S.s.zaehler.gefasst, `${L.name}: nach 1,6 Sekunden schon gefasst, ohne dass man einen Schritt tun konnte`);
+    S.echt(6000); assert.equal(S.s.zaehler.gefasst, 1, `${L.name}: Wer stehen bleibt, den hat ${L.wer}`);
+  }
+});
