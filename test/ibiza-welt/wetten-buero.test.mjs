@@ -9,6 +9,8 @@ import { spiel } from './wetten-hilfe.mjs';
 
 const schein = (S, w, o, sats = 100, q = 2, tag = S.tag) => { S.p.scheine.push({ w, o, tag, sats, q, wer: '' }); };
 
+// Abnahme (langlauf, Urlaub 13, Tag 7): clean schnitt besuch bei 0 ab; nach Speichern und Laden kam Pep nicht mehr
+test('Stand: Peps ausstehender Besuch (negativer Tag) übersteht Speichern und Laden', () => { assert.equal(clean({ besuch: -8787 }).besuch, -8787); assert.equal(clean({ besuch: 8787 }).besuch, 8787); });
 test('Stand: überlebt Unsinn, ist stabil und beschränkt', () => {
   for (const r of [null, 5, 'x', [], { scheine: 'x', schub: { a: 7, 'BÖSE': {} }, mess: [], kasse: '1e99', einsatz: 7, buch: [{ text: 5 }], gespielt: { tennis: 2 } }]) { const a = clean(r); assert.deepEqual(clean(structuredClone(a)), a); assert.deepEqual(JSON.parse(JSON.stringify(a)), a); }
   const a = clean({ scheine: Array(20).fill({ w: 'tennis', o: 's0', sats: 1e9, q: 99 }), buch: Array(40).fill({ text: 'x'.repeat(500) }), schub: { reihe: { tag: 5, was: 'wecker' } }, schuld: 800, frist: 9 });
