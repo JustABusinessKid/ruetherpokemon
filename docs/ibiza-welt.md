@@ -1139,6 +1139,12 @@ bekommen erfundene Namen, keine Marken, keine Logos.
 Gebaut und Punkt für Punkt belegt in `test/ibiza-welt/zusatzkarten.test.mjs` (vier Probekarten in `test/ibiza-welt/probe/karten.js`). Derselbe Test prüft **jede**
 eingetragene Zusatzkarte und ihre Orte: nach jedem Schreiben `node --test test/ibiza-welt/zusatzkarten.test.mjs` laufen lassen.
 
+**Zwei Seiten: Anlage und Ibiza-Stadt.** `K.fern(karte)` ist wahr für `stadt` und `stadt-*`. Kopfzeile („dann …“), Warteziele, Programm und „Man hört“ zeigen nur
+die Seite der Gruppe (`Wege.hier(eintrag, k)`, `wege.js`): Ein Eintrag gehört dorthin, wo sein `ort` liegt, ohne Ort dorthin, wo sein Paket spielt (`STADTPAKETE` in
+`wege.js`; ein neues Stadtpaket dort eintragen). Von drüben bleiben die Einträge des Pakets `ausflug` und im Hotel höchstens zwei Hinweise auf die Stadt. Was die Uhr
+auf einer Seite meldet und beim Wechsel noch ansteht, verfällt. Die Tagesphase heißt in der Stadt nach der Tageszeit (`Wege.phaseWort`). Eine Wetterlage, die nur auf
+der Anlage gilt, schweigt in der Stadt (`weltlauf/flut.js`, `anlage`). Belegt in `test/ibiza-welt/seite.test.mjs`.
+
 **Dateien je Karte `<id>`.** Alle schreibt `tools/ibiza/zusatz.py`, keine von Hand. `js/quest/ibiza.js` und `js/ibiza/orte.gen.js` fasst dafür niemand an.
 
 | Datei | Inhalt |

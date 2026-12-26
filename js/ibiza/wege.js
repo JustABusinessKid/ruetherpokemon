@@ -77,8 +77,16 @@ export function absage(l, s) {
   const nah = l.filter(a => a.art !== 'pause'), namen = q => `${q.slice(0, 2).map(a => a.name.split(':')[0]).join(', ')}${q.length > 2 ? ` und ${q.length - 2} mehr` : ''}`, von = art => nah.filter(a => a.art === art), aus = von('aus'), sp = von('spaeter'), v = von('verlegt').filter(a => a.ort);
   return [aus.length && `Fällt aus: ${namen(aus)}. Grund: ${aus[0].grund}.`, sp.length && `Später: ${namen(sp)}. Grund: ${sp[0].grund}.`, v.length && `Verlegt: ${v[0].statt || v[0].name.split(':')[0]} (${nameVon(v[0].ort, s)}).`].filter(Boolean).join(' ');
 }
+// ---------- Zwei Seiten: die Anlage und Ibiza-Stadt ----------
+// Programm, „Man hört“, Kopfzeile und Warteziele zeigen, was auf der Seite der Gruppe liegt. Ein Eintrag gehört dorthin, wo sein Ort liegt; ohne Ort dorthin, wo sein Paket spielt
+const STADTPAKETE = new Set(['stadt', 'laeden', 'lokale', 'nachtleben', 'altstadt', 'hafen', 'stadtleute']);
+export const inStadt = (z, s) => { const O = z.ort && ortDaten(z.ort[0] === '@' ? s?.flags[z.ort.slice(1)] : z.ort); return O ? fern(O.map) : STADTPAKETE.has(z.paket || REG.ereignisse.get(z.id)?.paket); };
+export const hier = (z, k) => inStadt(z, k.s) === fern(k.karte);
+// Die Tagesphasen heißen nach dem Hotel (Poolzeit, Showzeit). In der Stadt steht dafür die Tageszeit
+const PHASE_STADT = { fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', abendessen: 'Früher Abend', show: 'Abend' };
+export const phaseWort = (id, karte) => (fern(karte) && PHASE_STADT[id]) || PHASEN.find(p => p.id === id)?.name || '';
 // Der nächste Punkt, zu dem man noch hingehen kann (Mahlzeiten zählen nur, wenn man hungrig werden könnte)
-export const naechster = k => programm(k).find(z => !z.laeuft && z.ausfall?.art !== 'aus' && z.von - k.l.min <= 150 && !(z.id.startsWith('essen-') && k.s.werte.satt > 70)) || null;
+export const naechster = k => programm(k).find(z => hier(z, k) && !z.laeuft && z.ausfall?.art !== 'aus' && z.von - k.l.min <= 150 && !(z.id.startsWith('essen-') && k.s.werte.satt > 70)) || null;
 
 // ---------- Auswege: Eine Tür bleibt zu, und jetzt? ----------
 // z = Ergebnis von zugang() → [{ text, wirkung | tun, sagt }] für das Gespräch an der Tür. Es ist immer mindestens einer dabei, der weiterführt.
@@ -152,10 +160,10 @@ export const HALTE = [
 export const WARTE_TEMPO = 60, SCHLANGE_TEMPO = 24; // so viel schneller läuft die eigene Uhr: eine Urlaubsstunde in fünf Sekunden, eine Schlange in wenigen
 export function warteZiele(k) { // bis wohin man warten kann: nächste Tagesphase, nächster Programmpunkt, nächste Mahlzeit
   const l = k.l, out = [], add = (min, text) => { if (min > l.min + 3 && min < TAG1 - 5 && !out.some(o => Math.abs(o.min - min) < 4)) out.push({ min, text: `${text} (${hhmm(min)})` }); };
-  const p = programm(k).filter(z => z.ausfall?.art !== 'aus'), n = p.find(z => !z.laeuft && z.von > l.min + 3), i = PHASEN.findIndex(q => q.id === l.phase), e = p.find(z => !z.laeuft && z.id.startsWith('essen-'));
+  const p = programm(k).filter(z => z.ausfall?.art !== 'aus' && hier(z, k)), n = p.find(z => !z.laeuft && z.von > l.min + 3), i = PHASEN.findIndex(q => q.id === l.phase), e = p.find(z => !z.laeuft && z.id.startsWith('essen-'));
   for (const z of p) if (!z.laeuft && k.s.einmal[`merken:${z.id}`] === l.tag) add(z.von, `Bis: ${z.name}`); // was man sich gemerkt hat, zuerst
   if (n) add(n.von, `Bis: ${n.name}`);
-  if (PHASEN[i + 1]) add(PHASEN[i + 1].a, `Bis: ${PHASEN[i + 1].name}`);
+  if (PHASEN[i + 1]) add(PHASEN[i + 1].a, `Bis: ${phaseWort(PHASEN[i + 1].id, k.karte)}`);
   if (e) add(e.von, `Bis: ${e.name}`);
   const show = p.find(z => !z.laeuft && z.von >= 1200);
   if (show) add(show.von, `Bis: ${show.name}`);

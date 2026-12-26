@@ -11,7 +11,7 @@ import { lichtFuer, createLicht } from './licht.js';
 import { schichten, schichtLicht, SCHICHTEN } from './bild/index.js';
 import { maleStoff, wortZu, pflege, pflegeZeile } from './zimmer/stoff.js';
 import { unterSchirm } from './bild/schirme.js';
-import { lage, phaseName, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, setEigen, WT_NAME } from './uhr.js';
+import { lage, tagBeginn, stelle as stelleUhr, setWetter, versatzVon, ereignisZeiten, ausfaelle, setEigen, WT_NAME } from './uhr.js';
 import * as F from './figuren.js';
 import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, heile } from './zustand.js';
@@ -331,8 +331,10 @@ export function createWelt(env0) {
     k.meld.length = 0;
     // Ein neuer Zustand: ein Satz (was, wodurch), und über der Gruppe steigt etwas auf. Tageszeit und Dauerhaftes melden sich nur oben links
     for (const m of z) { gemeldet.set(m.zustand, echt); effekt({ art: 'steigt', was: zeichenVon(m.zustand), n: 4, ms: 2000, gruppe: true }); hudNeu.push(m.zustand); }
+    const dort = reihum && !landung && !auf.some(a => a.was === 'versetze'); // was die Uhr gebracht hat, gilt auf der Seite, auf der die Gruppe gerade ist (durchsage: anlage)
     const rueber = v && auf.some(a => a.was === 'versetze' && (stelle(a.v?.zu ?? a.v)?.karte ?? karteId) !== karteId); // die Karte wechselt gleich: Der Satz dazu steht drüben, hier wäre er sofort weg
-    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber || vorn ? 3600 : 2600, rueber || vorn);
+    if (t.length || z.length) (reihum || rueber ? durchsage : sag)([...t.slice(0, 3), ...(t.length < 2 && z.length ? [hinweis(z[z.length - 1].zustand, z[z.length - 1].nur)] : z.map(m => m.text).slice(0, 1))].join(' · '), z.length || rueber || vorn ? 3600 : 2600, rueber || vorn, dort);
+    for (let i = 3; i < t.length; i += 3) durchsage(t.slice(i, i + 3).join(' · '), 2600, false, dort); // ab der vierten Meldung desselben Handgriffs: als nächste Durchsage, nichts fällt weg
     for (const a of auf) AUFTRAG[a.was]?.(a.v, a.f, a.fuer);
     if (vorn && !hinten) auffrischen(); // wer gerade mit dem Personal spricht, kann jetzt gleich helfen oder um Aufschub bitten
     if (!nurMeld) ui?.hud(hud());
@@ -1004,9 +1006,12 @@ export function createWelt(env0) {
     waehlbar(l, 'Umschauen', ortName ? `${ortName}. Antippen geht hin.` : 'Antippen geht hin.');
   }
   function heute() { // Tagesprogramm: Wer es liest, kennt danach die Orte darin
-    const k = kx(), l = Wege.programm(k), s = S();
+    const k = kx(), l = Wege.programm(k).filter(z => Wege.hier(z, k)), s = S(); // nur die eigene Seite (Anlage oder Ibiza-Stadt)
     // >>> ibiza:missionen  Warum: Wo es etwas zu erleben gibt, erfuhr man nur, wenn man zufällig daran vorbeilief. paket.gehoert(k) → [{ jetzt, text, wann, ort }]
-    const gehoert = [...K.REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).map(g => ({ id: `${p.id}-gehoert`, ...g }))); // ohne eigene Kennung trägt der Eintrag die seines Pakets
+    const alle = [...K.REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).map(g => ({ id: `${p.id}-gehoert`, paket: p.id, ...g }))); // ohne eigene Kennung trägt der Eintrag die seines Pakets
+    // Erst die eigene Seite (zuerst, was auf dieser Karte liegt), dann der Weg hinüber und zurück (Paket ausflug), im Hotel dazu höchstens zwei Hinweise auf die Stadt
+    const drueben = alle.filter(g => !Wege.hier(g, k)), weit = g => (ORTE[K.ortRef(g.ort, k)]?.map === karteId ? 0 : 1);
+    const gehoert = [...alle.filter(g => Wege.hier(g, k)).sort((a, b) => weit(a) - weit(b)), ...drueben.filter(g => g.paket === 'ausflug'), ...(K.fern(karteId) ? [] : drueben.filter(g => g.paket !== 'ausflug').slice(0, 2))];
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
     zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
@@ -1019,7 +1024,7 @@ export function createWelt(env0) {
       const M = env.karten[R], g = W?.N.G[R], da0 = karteId === R ? u : tuerAuf(R, karteId), alle = Wege.planVon(R).filter(p => ORTE[p.ort]), ms = K.massstab(R);
       const stelle1 = O => (O.map === R ? { x: (O.rect[0] + O.rect[2] + 1) / 2, y: (O.rect[1] + O.rect[3] + 1) / 2 } : (t => t && { x: t.x + 0.5, y: t.y + 0.5 })(tuerAuf(R, O.map)));
       const da = alle.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = stelle1(ORTE[p.ort]); return z && { ort: p.ort, name: K.REG.orte.get(p.ort)?.name || p.name, art: p.art, farbe: Wege.FARBE[p.art] || Wege.FARBE.weg, x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) ? Wege.zeitText(p.ort, k) : '', m: da0 ? Math.round(Math.hypot(z.x - da0.x, z.y - da0.y) * ms / 10) * 10 : 0, zug: null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
-      return zeige({ art: 'plan', titel: M.welt.name || M.name, orte: da, rest: alle.length - da.length, wahl, leute: karteId === R ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {} });
+      return zeige({ art: 'plan', titel: M.welt.name || M.name, ohneZug: true, orte: da, rest: alle.length - da.length, wahl, leute: karteId === R ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {} });
     }
     const orte0 = Wege.PLAN.filter(p => p.ort === '@zimmer' ? Wege.kennt(s, '@zimmer') : ORTE[p.ort]), da = orte0.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = Wege.planStelle(p.ort, s, tueren); return z && { ort: p.ort, name: p.name, art: p.art, farbe: Wege.FARBE[p.art], x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) && p.ort !== '@zimmer' ? Wege.zeitText(p.ort, k) : '', m: hier ? Math.round(Math.hypot(z.x - hier.x, z.y - hier.y) * 2.5 / 10) * 10 : 0, zug: Wege.HALTE.find(h => h.ort === p.ort)?.id || null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
     zeige({ art: 'plan', orte: da, rest: orte0.length - da.length, wahl, leute: karteId === 'out' ? [...andere(), ich].map(T => { const u = v?.st.units[T.ids[0]]; return u && { x: u.x, y: u.y, id: u.id }; }).filter(Boolean) : hier ? [{ x: hier.x, y: hier.y, id: fuehrer()?.id || env.team()[0] }] : [], b: W?.N.G.out?.w || 224, bilder: env.karten.out?.bake || {} });
@@ -1223,7 +1228,7 @@ export function createWelt(env0) {
     if (paused) return;
     Vf.takt(dt);
     if (reise) reiseSchritt(dt);
-    if (warten && !warten.schlange) { if (L.ms >= warten.bis) wartenAus(`${L.zeit}. ${phaseName(L.phase)}.`); else ui?.fortschritt((L.ms - warten.von) / (warten.bis - warten.von), L.zeit); }
+    if (warten && !warten.schlange) { if (L.ms >= warten.bis) wartenAus(`${L.zeit}. ${Wege.phaseWort(L.phase, karteId)}.`); else ui?.fortschritt((L.ms - warten.von) / (warten.bis - warten.von), L.zeit); }
     if (akt) aktSchritt(dt);
     while (spaeter[0]?.ab <= echt) spaeter.shift().fn();
     erinnere(s);
@@ -1587,11 +1592,11 @@ export function createWelt(env0) {
   function hud() {
     const s = S();
     const l = sortiert(s), n = Wege.naechster(kx()), z = s.flags['ziel-ort'], neu = hudNeu; hudNeu = [];
-    const los = L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
+    const stadt = K.fern(karteId), los = stadt ? null : L.ereignisse.map(id => K.REG.ereignisse.get(id)).find(E => E.chance != null && !E.in && E.dauer < 200 && E.paket === 'weltlauf'); // Ungeplantes steht da, solange es läuft (Feueralarm, Stromausfall)
     const leute = (v?.st.units.length > 1 ? v.st.units : []).map(u => { const T = stand(u), vorn = ich.ids.includes(u.i); // je Gesicht: gesteuert? wartet etwas auf ihn? wie weit ist er?
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
-    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || phaseName(L.phase), los: !!los, thema: Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
+    return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || Wege.phaseWort(L.phase, karteId) /* in der Stadt die Tageszeit statt „Poolzeit“, kein Alarm und kein Themenabend der Anlage */, los: !!los, thema: stadt ? '' : Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
       zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
