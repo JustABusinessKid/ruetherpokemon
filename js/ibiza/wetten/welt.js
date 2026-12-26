@@ -59,6 +59,7 @@ const NAME = { viktor: 'Viktor', micha: 'Micha', christian: 'Christian', hildega
 export const verwandter = k => Object.keys(NAME).find(r => !dabei(k, r) && REG.figuren.has(`familie-${r}`)) || null; // einer aus der Familie, der nicht mitreist, schläft außer Konkurrenz mit
 export function schlaf(k, tag) { // → [{ o, name, wach: Minuten nach Beginn }], der Sieger zuerst
   const dreh = schub(k, 'schlafen', tag), f = fix(tag), v = verwandter(k), l = [...SCHLAEFER.map(([o, name], i) => ({ o, name, wach: 14 + Math.floor(rnd(tag, 921, i) * 60) + i })), ...(v ? [{ o: 'f', name: NAME[v], wach: 20 + Math.floor(rnd(tag, 922) * 58) + (v === 'viktor' ? 6 : 0) }] : [])];
+  l.forEach((x, i) => { while (l.slice(0, i).some(y => y.wach === x.wach)) x.wach++; }); // keine zwei wachen in derselben Minute auf: Der Schlafrichter kennt kein Unentschieden
   if (dreh) for (const x of l) { if (x.o === dreh.o) x.wach = dreh.was === 'wecker' ? 3 : 88; } else if (f?.w === 'schlafen') l.find(x => x.o === f.o).wach = 87;
   return l.sort((a, b) => b.wach - a.wach);
 }

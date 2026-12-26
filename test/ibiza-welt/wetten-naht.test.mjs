@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REG, ORTE, stellen } from '../../js/ibiza/index.js';
 import { BELEGUNG, zimmerVon, bewohner, daheim } from '../../js/ibiza/einbruch/bewohner.js';
+import { schlaf } from '../../js/ibiza/wetten/welt.js';
 import { spiel, ENG } from './wetten-hilfe.mjs';
 
 const drin = (ort, [x, y]) => { const [a, b, c, d] = ORTE[ort].rect; return x >= a && x <= c + 1 && y >= b && y <= d + 1; };
@@ -34,4 +35,9 @@ test('Wettschein in der Stadt: Keine Spur wird versprochen, die es von dort nich
   S.bis('16:41'); assert.equal(S.p.scheine.length, 0, 'abgerechnet wird auch in der Stadt'); assert.equal(S.p.kasse, 200); assert.match(S.gesagt, /Wettschein: Wasserball: Orcas gegen Bojen \d+:\d+.*Gewonnen/);
   S.T.welt.benutze('wetten-schein'); S.waehle(/Zu Tomeu/); assert.doesNotMatch(S.blatt.text, /markiert/); assert.match(S.blatt.text, /Büro ist im Hotel.*Zurück ins Hotel geht es mit dem Bus/); assert.equal(S.s.flags['ziel-ort'], spur);
   S.geh(62, 96, 'out'); S.T.welt.benutze('wetten-schein'); S.waehle(/Zu Tomeu/); assert.match(S.blatt.text, /Der Weg zum Büro ist markiert/); assert.equal(S.s.flags['ziel-ort'], 'hinterzimmer.tafel');
+});
+
+test('Wettschlafen: Nie wachen zwei in derselben Minute auf (sonst stünde im Ergebnis „schlief 61 Minuten, der Zweite nur 61“)', () => {
+  const S = spiel({ zeit: '10:00', tag: 'mo' }), k = S.k();
+  for (let tag = S.tag; tag < S.tag + 200; tag++) { const l = schlaf(k, tag); assert.equal(l.length, 4, 'drei Stammgäste und der Verwandte'); assert.equal(new Set(l.map(x => x.wach)).size, 4, `Tag ${tag}: ${l.map(x => `${x.name} ${x.wach}`).join(', ')}`); assert.ok(l[0].wach > l[1].wach); }
 });
