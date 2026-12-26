@@ -28,6 +28,7 @@ import gegner from './gegner/index.js';
 import nachts from './nachts/index.js';
 import chaos from './chaos/index.js';
 import ankunft from './ankunft/index.js';
+import nachtleben from './nachtleben/index.js';
 
 // Ein Paket einhängen (auch das Probe-Paket der Tests): Daten in die Registry, Online-Arten in den Merge, Missionen in die Engine.
 // quest = { missions: [Missionsdaten wie in docs/jahr-2027.md (3)], enemies: { … }, themes: { … } }; Kennungen beginnen mit „iw-“
@@ -46,6 +47,7 @@ export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 setKarten(ZUSATZKARTEN); // Eigenschaften der Zusatzkarten (welt: frei, massstab, name): gelten auch ohne laufende Welt
 for (const p of PAKETE) installiere(p);
+installiere(nachtleben); // Runde vom 26.12.2026: eine Zeile je Paket (nach der Schleife: Die Liste der ersten Runde und ihr Test bleiben, wie sie sind)
 export * from './kern.js';
 export { ORTE, ZUSATZKARTEN }; // ZUSATZKARTEN: Karten außerhalb von js/quest/ibiza.js (js/app.js legt sie zu den Innenkarten)
 export { FREI } from './missionen/regen/frei.js'; // Innenkarten, die bei Hochwasser volllaufen (js/app.js)
