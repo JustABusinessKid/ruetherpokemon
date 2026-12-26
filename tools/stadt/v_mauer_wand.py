@@ -323,3 +323,20 @@ def felsnasen(base, fe, nur, seed=83):
     oben = m & ~np.roll(m, 1, 0); sub[oben, :3] = np.minimum(255, sub[oben, :3].astype(np.int16) + 26).astype(np.uint8)
     base.paste(Image.fromarray(a))
     return out
+
+
+def rundbuehne(base, fe, fx, fy, r=132):
+    """Runde Bühne des Parc Reina Sofia in der Aufsicht: drei flache Sitzstufen als Ringe, in der Mitte die hellblau gestrichene Scheibe. Flach, begehbar."""
+    from PIL import ImageDraw
+    if not fe.drin(fx, fy, 8): return
+    x, y = fe.px(fx, fy); d = ImageDraw.Draw(base)
+    for k, (rr, f, kante) in enumerate(((r, PAL.BO2, PAL.BO4), (r - 22, PAL.BO1, PAL.BO3), (r - 44, PAL.BO0, PAL.BO3), (r - 66, (168, 206, 222), (104, 150, 176)))):
+        d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=f, outline=kante)
+        d.arc([x - rr + 1, y - rr + 1, x + rr - 1, y + rr - 1], 20, 160, fill=kante)                      # Schattenkante der Stufe unten
+        if k < 3:
+            for g in range(0, 360, 15 if k == 0 else 20 if k == 1 else 30):                             # Plattenfugen der Ringe
+                c, s_ = math.cos(math.radians(g)), math.sin(math.radians(g))
+                d.line([(x + c * (rr - 21), y + s_ * (rr - 21)), (x + c * (rr - 1), y + s_ * (rr - 1))], fill=kante)
+    rr = r - 66
+    d.ellipse([x - rr + 6, y - rr + 6, x + rr - 6, y + rr - 6], outline=(196, 224, 236))
+    d.line([(x - rr + 10, y), (x + rr - 10, y)], fill=(140, 182, 204)); d.line([(x, y - rr + 10), (x, y + rr - 10)], fill=(140, 182, 204))

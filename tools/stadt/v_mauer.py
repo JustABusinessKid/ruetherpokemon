@@ -60,6 +60,21 @@ WEG = ["poller", ("laterne", 240.0, 181.0), ("baum", 300, 280, 320, 300)]
 
 Feste Regel: Wo ein Feld begehbar ist, steht nichts Festes mitten darauf. Festes gehört an die Hauswand, auf nicht begehbare Felder (Hof, Grün,
 Hang), auf Feldecken (ganzzahlige Koordinaten: Masten, Stämme, Poller) oder an eine Stelle des Plans (Bank am Sitzplatz, Tisch am Sitzplatz)."""
+# Was dieses Viertel von Hand bekommt (Stand 26.12.2026; Bausteine dafür in v_mauer_wand.py):
+#   Ring       Wo die Wand vom Betrachter weg zeigt (Süden, Westen, Osten), malt W.rueckseite die Mauer in der Aufsicht: Brüstung nach außen
+#              verbreitert, Scharten alle 96 Pixel, Kordon, geböschte Wand mit Quaderlagen, Wasserfahnen und Moos, Schattenfuge am Fuß. Die sichtbaren
+#              Wände (Norden) zeichnet das Gerüst; hier kommen nur Scharten (STIL), Flutlicht am Fuß und ein baumfreies Vorfeld dazu.
+#   Tore       Über Portal Nou und den drei Tunneln läuft die Mauer in top weiter (W.tore): Wer durchgeht, verschwindet darunter.
+#   Bollwerke  Plattenband hinter jeder Brüstung (W.bankett), Mastlaternen an Feldecken (W.laternen), Fahnen, Windrosen, Grasbüschel;
+#              Sant Jaume: Kugelstapel neben den Geschützen und das Treppenhaus des Museums über dem Türfeld 335 / 50 (W.kasematte).
+#   Hänge      Bewuchs in Zonen statt nach Regel: Gürtel aus Agaven und Kakteen am Mauerfuß, trockener Graben vor der Westfront, Pinienhaine
+#              (nach Luftbild und Rauschen), karge Macchia, Felsnasen, Parks mit Pinien, Oliven, Zypressen. Trampelpfade als heller Schotter.
+#   Park       Parc Reina Sofia vor dem Portal Nou: grauer Platz, rotes Feld, runde Bühne mit blauer Scheibe (Luftbild), Platanen in Baumscheiben.
+#   Meer       Felsen und Schaum vor der Küste (W.kueste), Boote vor Anker, Fähre, Bojen.
+#   Neustadt   Geschosse, Putz und Dach für die Häuser am rechten Rand; der lange Bau über dem Park ist ein Haus mit Ziegeldach (Luftbild).
+# Erfunden: Treppenhaus des Museums (Lage folgt der Tür des Plans, in echt liegt der Eingang in den Kasematten), Banner und Tafel daran, Windrosen,
+#   Fahnen, Laternen und Flutlicht (Lage), Lichterketten und Baumring im Park, alle Boote und Bojen, Felsen im Wasser und im Hang (Rauschen).
+# Nahtfest: geprüft mit bake.naht an 16 Stellen des Viertels. KB.streue("moos") hier nicht verwenden (rechnet in Fensterpixeln).
 import numpy as np
 import scene as S, k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM      # noqa: F401  (für ZEICHNE)
 import v_mauer_wand as W
@@ -76,7 +91,7 @@ STIL = dict(
         1287431837: dict(geschosse=1, stil="sand", dach="ziegel", dachzeug=False),                                   # Wärterhaus am Fuß von Sant Pere
         324010855: dict(geschosse=3, stil="ocker", dach="ziegel", seed=2),                                           # Jugendzentrum
         323323035: dict(geschosse=2, stil="lachs", dach="ziegel", seed=4), 323323036: dict(geschosse=3, stil="weiss", dach="terrasse"),
-        322863248: dict(reihe=dict(breite=(96, 144), geschosse=(2, 3), stile=("weiss", "sand", "weiss", "ocker"))),
+        322863248: dict(reihe=False, geschosse=2, stil="sand", dach="ziegel", dachzeug=False, seed=3),                # der lange Bau über dem Park (Luftbild: ein Haus, Ziegeldach)
         322852666: dict(reihe=dict(breite=(96, 160), geschosse=(3, 4), stile=("ocker", "weiss", "lachs", "sand"))),
         322852669: dict(reihe=dict(breite=(96, 144), geschosse=(3, 4), stile=("weiss", "sand", "himmel"))),
         203144016: dict(reihe=dict(breite=(96, 160), geschosse=(3, 5), stile=("sand", "ocker", "weiss", "lachs"))),
@@ -102,9 +117,9 @@ DINGE = [
     ("hafen:llaut", 104.0, 18.0, dict(lage="rechts", dreh=12, seed=11)), ("hafen:schlauch", 131.0, 143.0, dict(lage="links", dreh=30, seed=2)),
     ("hafen:faehre-schnell", 58.0, 162.0, dict(lage="unten", dreh=-28, seed=1)), ("hafen:super-klassik", 84.0, 44.0, dict(lage="links", dreh=8, seed=3)),
     ("hafen:segel", 20.0, 78.0, dict(lage="oben", dreh=-10, seed=12)), ("hafen:katamaran", 30.0, 150.0, dict(lage="links", dreh=14, seed=5)),
-    ("hafen:segel-ketsch", 100.0, 226.0, dict(lage="rechts", dreh=-6, seed=8)), ("hafen:motor", 136.0, 82.0, dict(lage="oben", dreh=12, seed=9)),
+    ("hafen:segel-ketsch", 100.0, 216.0, dict(lage="rechts", dreh=-6, seed=8)), ("hafen:motor", 136.0, 82.0, dict(lage="oben", dreh=12, seed=9)),
     ("hafen:llaut", 14.0, 206.0, dict(lage="rechts", dreh=-12, seed=3)), ("hafen:segel-holz", 70.0, 128.0, dict(lage="unten", dreh=16, seed=4)),
-    ("hafen:polizei", 46.0, 228.0, dict(lage="rechts", dreh=6, seed=1)), ("hafen:schlauch", 128.0, 30.0, dict(lage="oben", dreh=-24, seed=6)),
+    ("hafen:polizei", 38.0, 226.0, dict(lage="rechts", dreh=6, seed=1)), ("hafen:schlauch", 128.0, 30.0, dict(lage="oben", dreh=-24, seed=6)),
     ("hafen:boje-gelb", 120.0, 100.0), ("hafen:boje-gelb", 124.0, 132.0), ("hafen:boje-gelb", 128.0, 160.0), ("hafen:boje-gelb", 112.0, 204.0),
     ("hafen:boje-fest", 92.5, 151.0), ("hafen:boje-fest", 60.5, 98.0), ("hafen:boje-rot", 20.0, 120.0), ("hafen:boje-gruen", 24.0, 222.0),
     # Sant Jaume: Kugelstapel neben den Geschützen, Fahne an der Brüstung
@@ -113,16 +128,15 @@ DINGE = [
     # Sant Jordi, Sant Pere, Sant Joan: Fahnen
     ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 392.0, 138.0, dict(fahne="rot", seed=3)),
     ("mauern:fahnenmast", 286.0, 201.0, dict(fahne="streifen", seed=4)),
-    # Parc Reina Sofia: Bühne auf dem roten Feld (flach, begehbar)
-    ("gruen:podest", 375.0, 105.6, dict(w=288, h=104, z=-1)),
-    ("gruen:lichterkette", 367.0, 105.0, dict(nach=(375.0, 104.6), bunt=True)), ("gruen:lichterkette", 375.0, 104.6, dict(nach=(383.0, 105.0), bunt=True)),
+    # Parc Reina Sofia: Lichterketten zwischen den Platanen (die runde Bühne zeichnet ZEICHNE)
+    ("gruen:lichterkette", 367.0, 106.6, dict(nach=(375.0, 106.2), bunt=True)), ("gruen:lichterkette", 375.0, 106.2, dict(nach=(383.0, 106.6), bunt=True)),
     # Portal Nou: Wegweiser und Laterne am äußeren Mundloch (Feldecken am Rand des Wegs)
     ("gruen:wegweiser", 374.0, 117.0, dict(n=2, seed=3)), ("gruen:laterne", 370.0, 117.0, dict(typ="mast", seed=5)),
     # Windrosen in der Mitte der Bollwerke (flach)
     ("boden:rosette", 271.5, 35.5, dict(r=44, z=-1)), ("boden:rosette", 336.0, 60.5, dict(r=40, z=-1)), ("boden:rosette", 376.5, 127.5, dict(r=40, z=-1)),
 ]
 BOOTE = {}
-LICHT = [(370.0, 117.0 - 58 / 32), (367.0, 105.0, "kette", dict(nach=(375.0, 104.6), farbe="warm")), (375.0, 104.6, "kette", dict(nach=(383.0, 105.0), farbe="warm"))]
+LICHT = [(370.0, 117.0 - 58 / 32), (367.0, 106.6, "kette", dict(nach=(375.0, 106.2), farbe="warm")), (375.0, 106.2, "kette", dict(nach=(383.0, 106.6), farbe="warm"))]
 WEG = []
 
 GUERTEL = [("agave", 3), ("agave", 0.35, {"bluete": True}), ("kaktus", 2.2, {"typ": "feige"}), ("kaktus", 0.8, {"typ": "saeule"}), ("gras", 3.5), ("zwergpalme", 1),
@@ -168,7 +182,8 @@ def ZEICHNE(base, top, fenster):
     hang = frei & ~innen & ~guertel & np.isin(fe.klasse, (S.HANG, S.MAUER))
     nase = W.felsnasen(base, fe, hang & (wolke < 0.5))                                  # Felsnasen im kahlen Hang
     hang &= ~nase
-    pin = hang & (wolke > 0.56) & (FX > 150)
+    hain = ((FX > 350) & (FX < 376) & (FY > 44) & (FY < 82)) | ((FX > 322) & (FX < 364) & (FY < 30)) | ((FX > 216) & (FX < 256) & (FY > 3) & (FY < 23))   # Pinienhaine laut Luftbild
+    pin = hang & ((wolke > 0.56) | hain) & (FX > 150)
     if pin.any(): KG.streue(base, top, pin, PINIEN, 13, 58, ur, rand=8)
     karg = hang & ~pin
     if karg.any(): KG.streue(base, top, karg, KARG, 14, 34, ur, rand=5)
@@ -181,6 +196,7 @@ def ZEICHNE(base, top, fenster):
     # ---- Sant Jaume: Eingang zum Museum (Tür stadt-museum auf Feld 335 / 50)
     if fe.drin(336, 50, 8): W.kasematte(base, top, fe, 333.0, 338.0, 51.0, 335.0)
     # ---- Parc Reina Sofia: Platanen in Baumscheiben rings um das rote Feld; Mauer über den Toren
+    W.rundbuehne(base, fe, 375.0, 98.0)
     for cx, cy in W.platzbaeume(363, 89, 387, 107):
         if fe.drin(cx, cy, 6): fe.ding(base, top, "gruen:platane", cx, cy, scheibe="rost", seed=cx * 3 + cy)
     W.tore(top, fe, mein)
