@@ -298,3 +298,63 @@ def kisten(base, x, y, seed=0):
         cx, cy = x + (k % 2) * 13, y - (k // 2) * 9
         d.rectangle([cx - 6, cy - 8, cx + 6, cy], fill=farben[(seed + k) % 4], outline=INK); d.line([(cx - 5, cy - 4), (cx + 5, cy - 4)], fill=INK)
         for j in (-3, 0, 3): d.point((cx + j, cy - 6), fill=(240, 240, 230))
+
+
+def gartenmauer(base, top, x, y, unten, links, rechts, oben=False, seed=0):
+    """Gekalkte Gartenmauer am Rand eines festen Hof-Felds (linke obere Ecke x, y): unten die Ansicht (16 Pixel hoch, mit Decksteinen), an den
+    Seiten die Mauerkrone von oben. Manche Felder tragen eine Pforte, einen Topf auf der Krone oder Bougainvillea (top)."""
+    d = ImageDraw.Draw(base); k0, k1, k2, k3 = F.KA0, F.KA1, F.KA3, F.KA5
+    if oben: d.rectangle([x, y, x + 31, y + 5], fill=k1, outline=k3); d.line([(x + 1, y + 1), (x + 30, y + 1)], fill=k0); d.line([(x + 1, y + 6), (x + 30, y + 6)], fill=F.KA4)
+    if links: d.rectangle([x, y, x + 5, y + 31], fill=k1, outline=k3); d.line([(x + 1, y + 1), (x + 1, y + 30)], fill=k0)
+    if rechts: d.rectangle([x + 26, y, x + 31, y + 31], fill=k1, outline=k3); d.line([(x + 27, y + 1), (x + 27, y + 30)], fill=k0); d.line([(x + 32, y + 2), (x + 32, y + 31)], fill=F.KA5)
+    if unten:
+        d.rectangle([x, y + 15, x + 31, y + 31], fill=k1, outline=INK)
+        d.rectangle([x, y + 13, x + 31, y + 16], fill=F.SS1 if seed % 5 == 0 else k0, outline=k3)
+        for i in range(3):                                                      # Flecken, abgeplatzter Putz
+            fx, fy = x + 3 + (seed * (i + 3)) % 25, y + 19 + (seed // (i + 2)) % 9
+            d.rectangle([fx, fy, fx + 2 + (seed + i) % 3, fy + 1], fill=k2 if (seed + i) % 3 else F.SS2)
+        d.line([(x + 1, y + 30), (x + 30, y + 30)], fill=F.KA4)
+        if seed % 11 == 3:                                                      # Gartenpforte aus Holz
+            f = ((46, 96, 150), (40, 120, 90), (120, 78, 46))[seed % 3]
+            d.rectangle([x + 10, y + 12, x + 21, y + 31], fill=f, outline=INK); d.line([(x + 15, y + 13), (x + 15, y + 30)], fill=K.dunkel(f, 0.7)); d.point((x + 19, y + 22), fill=F.BR0)
+        elif seed % 7 == 2:                                                     # Topf auf der Mauerkrone
+            d.rectangle([x + 13, y + 8, x + 19, y + 13], fill=P.T1, outline=P.T3); K.busch(base, x + 16, y + 6, seed, 5, (P.PINK, P.RED, None)[seed % 3])
+        if seed % 9 == 4:                                                       # Bougainvillea hängt über die Mauer
+            dt = ImageDraw.Draw(top); rng = N.rnd(seed)
+            for _ in range(26):
+                px, py = x + rng.uniform(0, 31), y + 6 + rng.uniform(0, 16) * rng.uniform(0.3, 1)
+                dt.rectangle([px, py, px + 2, py + 2], fill=((214, 62, 150), (236, 96, 176), (168, 40, 120), (70, 130, 70))[int(rng.integers(0, 4))])
+
+
+def fleckchen(base, x, y, wx, wy, art, seed=0):
+    """Kleinigkeit am Boden (flach, begehbar): moos, laub, riss, nass, deckel. (x, y) Bildpixel, (wx, wy) dieselbe Stelle in Weltpixeln: Das Muster hängt
+    nur an den Weltpixeln, damit es in jedem Fenster gleich aussieht."""
+    r = 13
+    if art == "deckel":                                                                    # Kanaldeckel aus Gusseisen, rund oder eckig
+        d = ImageDraw.Draw(base); form = d.ellipse if seed % 2 else d.rectangle
+        form([x - 8, y - 7, x + 8, y + 7], fill=F.EI1, outline=F.EI3); form([x - 6, y - 5, x + 6, y + 5], outline=F.EI2)
+        for k in (-3, 0, 3): d.line([(x - 4, y + k), (x + 4, y + k)], fill=F.EI2)
+        d.point((x - 5, y - 4), fill=F.EI0); d.point((x + 5, y + 4), fill=F.EI3)
+        return
+    box = (max(0, x - r), max(0, y - r), min(base.width, x + r + 1), min(base.height, y + r + 1))
+    if box[2] <= box[0] or box[3] <= box[1]: return
+    a = np.array(base.crop(box)); Y, X = np.mgrid[box[1]:box[3], box[0]:box[2]]
+    WX, WY = X - x + wx, Y - y + wy
+    d = np.hypot(X - x, Y - y) / r; hh = N.hash2(WX, WY, seed + 5)
+    if art == "moos":
+        lum = a[..., :3].astype(np.int32).sum(2)
+        m = (d < 1) & ((hh < 0.3 * (1.1 - d)) | ((lum < 380) & (hh < 0.8)))                # zuerst in den dunklen Fugen
+        a[m, :3] = F.MOOS1; a[m & (hh < 0.1), :3] = F.MOOS0
+    elif art == "laub":
+        m = (d < 1) & (hh < 0.11 * (1.15 - d)); f = N.hash2(WX, WY, seed + 6)
+        for j, c in enumerate(((176, 128, 60), (150, 96, 44), (196, 160, 80), (120, 110, 52))): a[m & (f >= j / 4) & (f < (j + 1) / 4), :3] = c
+    elif art == "nass":
+        m = (np.hypot(X - x, (Y - y) * 1.3) / r + (N.hash2(WX // 4, WY // 4, seed + 7) - 0.5) * 0.5) < 0.8
+        a[m, :3] = (a[m, :3] * 0.84 + np.array(P.SHADOW, np.float32) * 0.16).astype(np.uint8)
+    else:                                                                                  # Riss: kurzer Zickzack aus einem festen Startwert
+        rng = N.rnd(seed * 7919 + wx * 31 + wy * 17); px, py, w = float(x - 9), float(y), rng.uniform(-0.6, 0.6); w0 = w
+        for _ in range(int(rng.integers(14, 24))):
+            ix, iy = int(round(px)) - box[0], int(round(py)) - box[1]
+            if 0 <= ix < a.shape[1] and 0 <= iy < a.shape[0]: a[iy, ix, :3] = (a[iy, ix, :3] * 0.55 + np.array((30, 26, 22)) * 0.45).astype(np.uint8)
+            w = w0 + (w + rng.uniform(-0.5, 0.5) - w0) * 0.8; px += math.cos(w); py += math.sin(w)
+    base.paste(Image.fromarray(a), box[:2])
