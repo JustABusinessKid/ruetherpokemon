@@ -5,7 +5,7 @@
 import { REG, wirke, hat, nimm, rnd, hashStr, aktivVon } from '../kern.js';
 import { E, P, LOS, los, jetzt, hetze, fuehrer, lerne } from './stand.js';
 import { zimmerVon, bewohner, lage } from './bewohner.js';
-import { SAMMLUNG, FREMDKARTE, ETAGE, beute, dingeVon } from './zimmer.js';
+import { SAMMLUNG, FREMDKARTE, ETAGE, beute, dingeVon, fremdkarte } from './zimmer.js';
 
 // Geschick je Rüther: [Aussicht, wie es klingt, wenn es klappt, und wenn nicht]
 const FINGER = {
@@ -158,7 +158,7 @@ export default {
     [E('bonbons'), { name: 'Tüte Bonbons', text: 'Eukalyptus, verklebt. Aus einer Jackentasche.', stapel: 9, tags: ['diebesgut', 'markt-g-essen'], hehler: 6, zeichne: { form: 'tuete', farbe: '#3FC1B0' }, benutzen: { wirkung: { laune: 2 }, sagt: 'Schmeckt nach Wartezimmer.' } }],
     [E('kugelschreiber'), { name: 'Kugelschreiber der Apotheke', text: 'Mit Aufdruck. Schreibt nur schräg gehalten.', stapel: 9, zeichne: { form: 'schluessel', farbe: '#3F8EF5' } }],
     [E('klon'), { bild: 'ibiza-welt/einbruch/d-klon', name: 'Geklonte Zimmerkarte', text: 'Öffnet ein fremdes Zimmer, zwei Tage lang. Benutzen zeigt, welches.', stapel: 8, zeichne: { form: 'brief', farbe: '#DCE6EE' }, benutzen: { bleibt: true, sagt: k => { const l = Object.entries(P(k).klon).filter(([, t]) => t >= k.l.tag).map(([n]) => n); return l.length ? `Öffnet: ${l.join(', ')}. An der Tür „Mit der geklonten Karte öffnen“.` : 'Sie öffnet nichts mehr. Das Schloss wurde neu eingestellt.'; } } }],
-    [FREMDKARTE, { bild: 'ibiza-welt/einbruch/d-fremdkarte', name: 'Fremde Zimmerkarte', text: 'Geliehen. Am Putzwagen im Flur klonen, dann zurücklegen, bevor sie fehlt. Oder an der Rezeption abgeben.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 30, zeichne: { form: 'brief', farbe: '#F2C94C' }, benutzen: { bleibt: true, sagt: k => (P(k).karte ? `Zimmer ${P(k).karte.nr}. In ${Math.max(1, P(k).karte.bis - jetzt(k))} Minuten wird sie vermisst.` : 'Sie ist gesperrt. Ein Stück Plastik.') } }],
+    [FREMDKARTE, { bild: 'ibiza-welt/einbruch/d-fremdkarte', name: 'Fremde Zimmerkarte', text: 'Geliehen. Am Putzwagen im Flur klonen, dann zurücklegen, bevor sie fehlt. Oder an der Rezeption abgeben.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 30, zeichne: { form: 'brief', farbe: '#F2C94C' }, benutzen: { bleibt: true, sagt: k => { const c = fremdkarte(k); return c ? `Auf der Hülle steht die Nummer: Zimmer ${c.nr}. In ${Math.max(1, c.bis - jetzt(k))} Minuten wird sie vermisst.` : 'Keine Karte mehr da.'; } } }],
     [ETAGE, { bild: 'ibiza-welt/einbruch/d-etagenkarte', name: 'Etagenkarte der Putzkolonne', text: 'Öffnet am Tag, an dem man sie zog, jede Tür eines Flügels. Nachts wird sie neu eingestellt.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 180, zeichne: { form: 'brief', farbe: '#3CA050' }, benutzen: { bleibt: true, sagt: k => (P(k).etage?.tag === k.l.tag ? `Heute: jede Tür im Flügel ${P(k).etage.w}000.` : 'Seit heute Nacht öffnet sie nichts mehr.') } }],
     [E('zeitung'), { bild: 'ibiza-welt/einbruch/d-zeitung', name: 'Zeitung von gestern', text: 'Über den Arm gelegt verdeckt sie eine Hand. Benutzen: ein Griff in die Tasche dessen, der am nächsten steht.', stapel: 1, zeichne: { form: 'zeitung', farbe: '#DCE6EE' }, benutzen: { bleibt: true, wirkung: nahGriff, sagt: () => nah.t } }],
   ]),

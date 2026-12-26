@@ -4,7 +4,7 @@
 import { REG, wirke, hat, nimm, hhmm } from '../kern.js';
 import { E, P, R, BIT, jetzt, sag, hetze, fuehrer, fluegel, kennt, lerne } from './stand.js';
 import { ZIMMER, ERSTES, bewohner, zimmerVon, daheim, wechsel } from './bewohner.js';
-import { SAMMLUNG, FREMDKARTE, beute, dingeVon, bitVon, klone, leihkarte } from './zimmer.js';
+import { SAMMLUNG, FREMDKARTE, beute, dingeVon, bitVon, klone } from './zimmer.js';
 import { TAGS } from './finger.js';
 
 const name = d => REG.dinge.get(d)?.name || d, und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)}` : l[0] || '');
@@ -47,7 +47,7 @@ const rezeption = { tags: ['rezeption'], wahl: [
   { text: 'Den Belegungsplan auf dem Tresen mitlesen', wenn: [{ einmal: E('plan') }, k => P(k).weiss.length < ZIMMER.length], chance: { kunst: 'bluff', basis: 0.5, ruf: { personal: 0.01 } }, wirkung: { einmal: E('plan') }, dauert: 3,
     gut: { wirkung: k => { const neu = ZIMMER.filter(n => !kennt(k, n)).slice(0, 12); lerne(k, ...neu); k.zt = `Verkehrt herum, aber lesbar: ${neu.map(n => `${n} ${bewohner(n).name}`).join(' · ')}. Wann wer unterwegs ist, steht am Putzwagen im Flur.`; }, sagt: k => k.zt },
     schlecht: { sagt: '„Kann ich helfen?“ Der Plan liegt jetzt unter dem Tresen.', wirkung: { ruf: { personal: -1 } } } },
-  { text: 'Am Kartenleser des Tresens klonen, während einer redet', wenn: [leihkarte, k => fuehrer(k).length > 1], chance: { kunst: 'technik', basis: 0.45, zustand: { betrunken: -0.2 } }, dauert: 3,
+  { text: 'Am Kartenleser des Tresens klonen, während einer redet', wenn: [{ hat: FREMDKARTE }, k => fuehrer(k).length > 1], chance: { kunst: 'technik', basis: 0.45, zustand: { betrunken: -0.2 } }, dauert: 3,
     gut: { wirkung: klone, sagt: 'Einer fragt nach dem Wetter in Wanne-Eickel, der andere hält die Karte ans Gerät. Es summt. Zwei Karten für ein Zimmer.' },
     schlecht: { sagt: '„Das Gerät ist nur für Mitarbeiter.“ Sie zieht es zu sich. Und merkt sich ein Gesicht.', wirkung: { tat: { was: 'Am Kartenleser der Rezeption gespielt', schwere: 10, zeuge: true } } } },
   { text: 'Eine Zimmerkarte abgeben: „Lag am Pool.“', wenn: { hat: FREMDKARTE }, wirkung: k => { const p = P(k); nimm(k.s, FREMDKARTE, 1); if (p.karte) delete p.zug[p.karte.fig]; p.karte = null; wirke({ sats: 40, ruf: { personal: 1 }, zaehle: E('zurueck'), sammle: { [SAMMLUNG]: E('zurueck') } }, k); }, sagt: '„Wie aufmerksam!“ 40 Sats Finderlohn aus der Kaffeekasse. Die Kopie in deiner Tasche erwähnst du nicht.' }] };

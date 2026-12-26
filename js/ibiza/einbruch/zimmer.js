@@ -239,15 +239,22 @@ function plan(k, w) {
   const nrn = ZIMMER.filter(n => fluegel(n) === w); lerne(k, ...nrn);
   k.zt = `Putzplan Flügel ${w}000. ${nrn.map(n => { const B = bewohner(n), da = daheim(B, k), x = wechsel(B, k); return `${n} ${B.name} (${da ? 'da' : 'weg'}${x ? ` bis ${hhmm(x)}` : ''})`; }).join(' · ')}. Renoviert wird der Rest.`;
 }
-// Eine Karte, die noch gilt: frisch geliehen. Eine gefundene (Paket tauchen: vom Meeresgrund) ist längst gesperrt
-export const leihkarte = k => hat(k.s, FREMDKARTE) > 0 && !!P(k).karte;
-export function klone(k) { const p = P(k); if (!p.karte) return; p.klon[p.karte.nr] = k.l.tag + 2; const keys = Object.keys(p.klon); if (keys.length > 8) delete p.klon[keys[0]]; wirke({ gib: { [KLON]: 1 }, zaehle: E('geklont'), tat: { was: 'Zimmerkarte geklont', schwere: 8, r: 4 } }, k); }
+// Die fremde Karte in der Tasche: geliehen (finger.js, p.karte steht) oder gefunden (Paket tauchen: vom Meeresgrund, ohne p.karte). Eine gefundene gehört zu einem
+// bestimmten Zimmer. Welches, steht fest, sobald man sie zum ersten Mal ansieht oder benutzt; von da an gilt für sie alles wie für eine geliehene
+// (klonen, zurücklegen beim Bewohner, abgeben, nach einer Dreiviertelstunde vermisst)
+export function fremdkarte(k) {
+  const p = P(k);
+  if (!(hat(k.s, FREMDKARTE) > 0)) return null;
+  if (!p.karte) { const nr = ZIMMER[Math.floor(rnd(k.l.tag, 91) * ZIMMER.length)]; p.karte = { nr, bis: jetzt(k) + 45, fig: BELEGUNG[nr] }; lerne(k, nr); }
+  return p.karte;
+}
+export function klone(k) { const p = P(k), c = fremdkarte(k); if (!c) return; p.klon[c.nr] = k.l.tag + 2; const keys = Object.keys(p.klon); if (keys.length > 8) delete p.klon[keys[0]]; wirke({ gib: { [KLON]: 1 }, zaehle: E('geklont'), tat: { was: 'Zimmerkarte geklont', schwere: 8, r: 4 } }, k); }
 const KLONEN = { kunst: 'technik', basis: 0.6, zustand: { betrunken: -0.2, voll: -0.4 } };
 const wagen = [2, 3, 4, 5, 6, 7, 8, 9].map(w => ({ id: E(`wagen-${w}000`), ort: `wing-${w}000.flur`, platz: 'geraet', was: 'putzwagen', name: 'Putzplan und Lesegerät', bild: 'ibiza-welt/einbruch/putzplan', ohneMerk: true, rede: [
   { sagt: k => `Der Putzwagen vom Flügel ${w}000. Am Griff hängt der Putzplan: wer wo wohnt und wann man nicht stören soll. In der Halterung klemmt das Lesegerät für die Karten.${(P(k).alarm[w] ?? -1e9) >= k.l.tag ? ' Heute steht ein zweiter Wagen daneben. Es wird kontrolliert.' : ''}`, wahl: [
     { text: 'Den Putzplan lesen', wirkung: [{ wirkung: { dauert: 3, flag: LOS } }, { wirkung: k => plan(k, w) }], sagt: k => k.zt },
-    { text: 'Die geliehene Karte klonen', wenn: leihkarte, zeige: 'immer', sperre: 'Dafür brauchst du die frisch geliehene Karte eines Gastes. Sie liegt neben ihm, wo er gerade sitzt oder liegt: ansprechen und leihen. Eine gefundene Karte ist längst gesperrt.', chance: KLONEN, dauert: 3,
-      gut: { wirkung: klone, sagt: k => `Das Gerät summt. Ein Rohling aus dem Wagen, und es gibt zwei Karten für Zimmer ${P(k).karte?.nr ?? ''}. Die echte gehört zurück, bevor sie fehlt.` },
+    { text: 'Die geliehene Karte klonen', wenn: { hat: FREMDKARTE }, zeige: 'immer', sperre: 'Dafür brauchst du die Karte eines Gastes. Sie liegt neben ihm, wo er gerade sitzt oder liegt: ansprechen und leihen.', chance: KLONEN, dauert: 3,
+      gut: { wirkung: klone, sagt: k => `Das Gerät summt. Ein Rohling aus dem Wagen, und es gibt zwei Karten für Zimmer ${fremdkarte(k).nr}. Die echte gehört zurück, bevor sie fehlt.` },
       schlecht: { sagt: 'Das Gerät piept dreimal. Auf der Anzeige steht: „FEHLER, Karte 3102 nicht berechtigt“. Das ist deine Nummer.', wirkung: { tat: { was: 'Am Lesegerät der Putzkolonne gespielt', schwere: 8, r: 6 }, laune: -1 } } },
     { text: 'Die Zeitung von gestern mitnehmen', wenn: { nicht: { hat: E('zeitung') } }, wirkung: { gib: { [E('zeitung')]: 1 }, flag: LOS }, sagt: 'Über den Arm gelegt verdeckt sie eine Hand. In der Tasche benutzt: ein Griff in die Tasche dessen, der am nächsten steht und gerade nicht hersieht.' },
     { text: 'Weitergehen' }] }] }));
