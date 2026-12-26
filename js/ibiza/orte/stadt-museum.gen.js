@@ -1,4 +1,9 @@
 // Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Museum im Bollwerk“). Nicht von Hand ändern.
 export default {
-  "stadt-museum": {"name":"Museum im Bollwerk","map":"stadt-museum","rect":[0,0,11,8],"kind":"raum","tags":[],"spots":{"tuer":[[5.5,8.5,"back"]]}},
+  "stadt-museum": {"name":"Museum im Bollwerk","map":"stadt-museum","rect":[0,0,31,21],"kind":"museum","tags":["stadt","viertel-mauer"],"spots":{}},
+  "stadt-museum.ruestungen": {"name":"Museum · Saal der Rüstungen","map":"stadt-museum","rect":[1,3,10,20],"kind":"ausstellung","tags":["exponate"],"teil":"stadt-museum","spots":{"geraet":[[5.5,10.5,"vitrine"],[7.5,10.5,"vitrine"],[9.5,19.5,"vitrine"]],"ruestung":[[2.5,4.5],[4.5,4.5],[6.5,4.5],[8.5,4.5],[1.5,9.5],[1.5,13.5]],"sitz":[[5.5,15.5],[6.5,15.5]],"personal":[[6.5,12.5,"waerter"],[9.5,17.5,"waerter"]],"tafel":[[3.5,3.5],[6.5,3.5]]}},
+  "stadt-museum.kanonen": {"name":"Museum · Saal der Kanonen","map":"stadt-museum","rect":[12,3,19,12],"kind":"ausstellung","tags":["exponate"],"teil":"stadt-museum","spots":{"geraet":[[18.5,9.5,"vitrine"]],"modell":[[15.5,8.38]],"kanone":[[14.5,12.38]],"personal":[[17.5,5.5,"waerter"],[14.5,9.5,"waerter"]],"tafel":[[14.5,3.5],[17.5,3.5]]}},
+  "stadt-museum.kasse": {"name":"Museum · Kasse","map":"stadt-museum","rect":[12,15,19,20],"kind":"kasse","tags":[],"teil":"stadt-museum","spots":{"personal":[[18.0,16.16,"kasse"]],"kasse":[[17.5,17.5],[16.5,16.5]],"theke":[[18.5,17.5],[19.5,16.5]],"tuer":[[15.5,21.5,"back"]]}},
+  "stadt-museum.laden": {"name":"Museum · Museumsladen","map":"stadt-museum","rect":[21,12,30,20],"kind":"laden","tags":["souvenir"],"teil":"stadt-museum","spots":{"regal":[[30.5,13.62,"schaufensterpuppe"],[24.0,14.56,"goods"],[28.0,14.56,"goods"],[24.0,17.56,"toys"],[22.5,19.62,"postkarten"]],"personal":[[28.5,18.16,"laden"]],"kasse":[[27.5,19.5],[26.5,18.5]],"theke":[[28.5,19.5],[29.5,19.5],[30.5,18.5]]}},
+  "stadt-museum.kasematte": {"name":"Museum · Kasematte","map":"stadt-museum","rect":[21,3,30,9],"kind":"kasematte","tags":["abgesperrt"],"teil":"stadt-museum","spots":{"geraet":[[29.5,3.5,"kisten"],[30.5,5.5,"kisten"]],"luke":[[29.5,6.5]],"kordel":[[21.5,6.5]]}},
 };
