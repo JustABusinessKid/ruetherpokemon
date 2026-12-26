@@ -1,5 +1,6 @@
 // Ibiza-Welt, Paket „wetten“: das Büro. Tomeu und seine Tafel, setzen, abrechnen, Kasse, Limit, Kredit, Sperre, Besuch; Pep, der höflich kassiert; der Wettschein.
-import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt } from '../kern.js';
+import { REG, rnd, hhmm, wirke, hat, nimm, gib, gilt, karteWelt } from '../kern.js';
+import { heimTuer } from '../figuren.js';
 import { ORTE } from '../orte.gen.js';
 import { P, TOMEU, PEP, SCHEIN, BUERO, RAUM, TISCH, SPERRTAGE, FRIST, RAHMEN, ZINS, TAFELGELD, sag, melde, dabei, tagName, mal, gesperrt, faellig, buche, schub, clamp } from './stand.js';
 import { WETTEN, WETTE, programm, annahme, tafel, quote, limit, wissen, fix, gleiche, WB, WS } from './welt.js';
@@ -152,9 +153,11 @@ export function neuerTag(k) {
 const scheinText = k => { const p = P(k), l = p.scheine; return [l.length ? `Offen: ${l.map(s => { const W = WETTE[s.w]; return `${s.sats} auf ${W.seiten(s.tag, k).find(x => x[0] === s.o)?.[1] || s.o} (${W.name}, ${mal(s.q)}), ${s.tag !== k.l.tag ? 'morgen ' : ''}${hhmm(W.um(s.tag))}, ${ortName(W.wo)}`; }).join(' · ')}.` : 'Kein Schein offen.', p.kasse ? `An der Kasse liegen ${p.kasse} Sats.` : '', p.schuld ? `Schulden: ${p.schuld} Sats, fällig ${tagName(p.frist)} früh.` : '', gesperrt(k) ? `Hausverbot bis ${tagName(p.sperre)}.` : '',
   dabei(k, 'ramona') ? `Ramona führt Buch: ${p.n} Scheine, ${p.umsatz} Sats gesetzt, unterm Strich ${p.bilanz >= 0 ? 'plus' : 'minus'} ${Math.abs(p.bilanz)}.${p.schuld && k.l.tag + 1 >= p.frist ? ' „Und morgen früh ist das Heft fällig. Ich sage es nur.“' : ''}` : ''].filter(Boolean).join(' '); };
 const naechste = k => P(k).scheine.map(s => WETTE[s.w]).find(Boolean) || null;
+// Stadt, Dach, Tunnel, Meer und ihre Räume hängen nicht am Türnetz: Von dort gibt es keine Spur zum Ziel, der Rahmen löscht sie stumm. → der Satz der Karte, wie es zurückgeht, sonst ''
+const fern = k => { for (let id = k.karte, n = 0; id && id !== 'out' && n < 6; n++) { const w = karteWelt(id); if (w?.hin || w?.zurueck) return w.zurueck || 'Von hier führt kein Weg dorthin.'; id = heimTuer(k.env?.karten || {}, id)?.karte; } return ''; };
 const SCHEIN_REDE = { id: 'wetten-schein-blatt', name: 'Wettschein', bild: 'ibiza-welt/wetten/schein', ohneMerk: true, rede: [{ id: 'heute', sagt: scheinText, wahl: [
-  { text: 'Hingehen und zusehen', wenn: k => !!naechste(k), sagt: k => `${naechste(k).name}: ${ortName(naechste(k).wo)}.`, wirkung: k => { k.s.flags['ziel-ort'] = naechste(k).wo; } },
-  { text: 'Zu Tomeu', wenn: k => P(k).kasse > 0 || !P(k).scheine.length, wirkung: k => { k.s.flags['ziel-ort'] = REG.figuren.get(TOMEU).tag[0].ort; }, sagt: 'Der Weg zum Büro ist markiert.' },
+  { text: 'Hingehen und zusehen', wenn: k => !!naechste(k), sagt: k => `${naechste(k).name}: ${ortName(naechste(k).wo)}.${fern(k) && ` Das ist im Hotel. ${fern(k)}`}`, wirkung: k => { if (!fern(k)) k.s.flags['ziel-ort'] = naechste(k).wo; } },
+  { text: 'Zu Tomeu', wenn: k => P(k).kasse > 0 || !P(k).scheine.length, wirkung: k => { if (!fern(k)) k.s.flags['ziel-ort'] = REG.figuren.get(TOMEU).tag[0].ort; }, sagt: k => (fern(k) ? `Das Büro ist im Hotel, hinter dem Xtra Time. ${fern(k)}` : 'Der Weg zum Büro ist markiert.') },
   { text: 'Die letzten Ergebnisse', weiter: 'buch' }, { text: 'Einstecken' }] },
   { id: 'buch', nur: true, sagt: k => P(k).buch.slice(-6).reverse().map(e => `${e.tag === k.l.tag ? 'heute' : tagName(e.tag)}: ${e.text}${e.sats ? ` (${e.sats > 0 ? '+' : '−'}${Math.abs(e.sats)})` : ''}`).join(' · ') || 'Noch nichts entschieden.', wahl: [{ text: 'Zurück', weiter: 'heute' }, { text: 'Einstecken' }] }] };
 

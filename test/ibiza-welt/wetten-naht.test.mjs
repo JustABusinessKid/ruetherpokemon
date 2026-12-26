@@ -26,3 +26,12 @@ test('Die Tür „Privat“ im Xtra Time: Der Text nennt die Stelle, an der sie 
   const S = spiel({ zeit: '14:00', karte: 'xtra-time', x: 2, y: 13 }); S.p.kennt = 1;
   const b = S.punkt('wetten-privat'); assert.match(b.text, /Podest/); assert.doesNotMatch(b.text, /Billard/);
 });
+
+test('Wettschein in der Stadt: Keine Spur wird versprochen, die es von dort nicht gibt; der Schein sagt, wie es zurück ins Hotel geht. Im Hotel markiert er den Weg', () => {
+  const bus = ORTE['stadt.bushalt'].spots.treff[0], S = spiel({ zeit: '16:30', tag: 'di', karte: 'stadt', x: Math.floor(bus[0]), y: Math.floor(bus[1]) });
+  S.T.welt.stelle({ gib: { 'wetten-schein': 1 } }); S.p.kennt = 1; S.p.scheine.push({ w: 'wasserball', o: 's0', tag: S.tag, sats: 100, q: 2, wer: '' }); S.p.scheine.push({ w: 'wasserball', o: 's1', tag: S.tag, sats: 100, q: 2, wer: '' });
+  S.T.welt.benutze('wetten-schein'); S.waehle(/Hingehen und zusehen/); assert.match(S.blatt.text, /ovaler Pool/); assert.match(S.blatt.text, /Zurück ins Hotel geht es mit dem Bus/); const spur = S.s.flags['ziel-ort']; assert.notEqual(spur, 'pool-ovalada', 'kein Ziel, das der Rahmen gleich wieder löscht (und die Spur durch die Stadt bleibt, wie sie war)');
+  S.bis('16:41'); assert.equal(S.p.scheine.length, 0, 'abgerechnet wird auch in der Stadt'); assert.equal(S.p.kasse, 200); assert.match(S.gesagt, /Wettschein: Wasserball: Orcas gegen Bojen \d+:\d+.*Gewonnen/);
+  S.T.welt.benutze('wetten-schein'); S.waehle(/Zu Tomeu/); assert.doesNotMatch(S.blatt.text, /markiert/); assert.match(S.blatt.text, /Büro ist im Hotel.*Zurück ins Hotel geht es mit dem Bus/); assert.equal(S.s.flags['ziel-ort'], spur);
+  S.geh(62, 96, 'out'); S.T.welt.benutze('wetten-schein'); S.waehle(/Zu Tomeu/); assert.match(S.blatt.text, /Der Weg zum Büro ist markiert/); assert.equal(S.s.flags['ziel-ort'], 'hinterzimmer.tafel');
+});
