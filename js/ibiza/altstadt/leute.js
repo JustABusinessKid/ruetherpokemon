@@ -39,7 +39,7 @@ const KATZEN = [
 
 export default {
   sammlungen: {
-    [FOTOS]: { wenn: { hat: KAMERA }, name: 'Fotoalbum Dalt Vila', text: 'Was es oben zu sehen gibt, wenn man die Kamera aus dem Hotel dabeihat.', eintraege: MOTIVE.map(([kurz, name, , , text, hinweis]) => ({ id: A(`m-${kurz}`), name, text, hinweis })),
+    [FOTOS]: { name: 'Fotoalbum Dalt Vila', text: 'Was es oben zu sehen gibt, wenn man die Kamera aus dem Hotel dabeihat.', eintraege: MOTIVE.map(([kurz, name, , , text, hinweis]) => ({ id: A(`m-${kurz}`), name, text, hinweis })),
       belohnung: [{ ab: 6, text: 'Sechs Motive: 500 Sats', wirkung: { sats: 500 } }, { ab: 12, text: 'Zwölf Motive: Das Museum hängt eins auf', wirkung: { sats: 900, flag: A('im-museum'), tagebuch: 'Zwölf Bilder aus Dalt Vila. Eins hängt jetzt im Museumsladen. Es ist das mit dem Zaun.' } }, { alle: true, text: 'Alle Motive: 2.500 Sats', wirkung: { sats: 2500, laune: 15 } }] },
   },
   dinge: {

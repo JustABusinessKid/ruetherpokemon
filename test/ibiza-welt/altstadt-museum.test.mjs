@@ -121,7 +121,11 @@ test('Toni: Den zweiten Schlüsselbund zur Kathedrale tragen öffnet Sant Doming
 });
 
 test('Fotomotive von Dalt Vila: nur mit der Kamera in der Hand, jedes unter seiner Bedingung erreichbar, im eigenen Album', () => {
-  const S = K.REG.sammlungen.get(FOTOS); assert.equal(S.eintraege.length, 19); assert.deepEqual(S.wenn, { hat: KAMERA });
+  const S = K.REG.sammlungen.get(FOTOS); assert.equal(S.eintraege.length, 19);
+  { // Abnahme: Wie jede Sammlung erscheint das Album erst mit dem ersten Bild; die Kamera in der Tasche allein zeigt nur das Fotoalbum von entdecken
+    const T = stadt({ zeit: '10:00', gib: { [KAMERA]: 1 } }); T.welt.tun({ wirkung: { trage: KAMERA } }); zu(T); T.welt.album(); assert.ok(!T.welt.blatt.liste.some(a => a.id === FOTOS), 'ohne Bild kein Album Dalt Vila'); zu(T);
+    punkt(T, A('m-tor')); zu(T); assert.ok(hatte(T, FOTOS, A('m-tor'))); T.welt.album(); assert.ok(T.welt.blatt.liste.some(a => a.id === FOTOS), 'mit dem ersten Bild steht es im Album'); zu(T);
+  }
   const O = stadt({ zeit: '10:00' }); assert.ok(!K.gilt(K.REG.punkte.get(A('m-tor')).wenn, O.welt.kontext()), 'ohne Kamera kein Motiv');
   const mit = (o = {}) => { const T = stadt({ gib: { [KAMERA]: 1 }, ...o }); T.welt.tun({ wirkung: { trage: KAMERA } }); zu(T); return T; };
   const WANN = { schiff: { zeit: '10:00', ereignis: 'hafen-kreuzfahrt' }, fassade: { zeit: '17:00' }, reis: { zeit: '13:10', tag: 'sa' }, pepita: { zeit: '10:00' }, mauergang: { zeit: '19:00' }, nacht: { zeit: '22:00' } };
