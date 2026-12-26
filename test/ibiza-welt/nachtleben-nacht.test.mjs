@@ -7,6 +7,7 @@ import { SCHICHTEN, schichtLicht } from '../../js/ibiza/bild/index.js';
 import { lichtFuer } from '../../js/ibiza/licht.js';
 import schicht, { abendorte, schrift } from '../../js/ibiza/nachtleben/bild.js';
 import stadtKarte from '../../js/quest/karten/stadt.gen.js';
+import { LETZTER_BUS, NACHTBUS } from '../../js/ibiza/ausflug/plan.js';
 import { gehoert } from '../../js/ibiza/nachtleben/nacht.js';
 import { fakeG, kleide, testWelt } from './hilfe.mjs';
 import { N, ALBUM, nacht, nach, geh, punkt, sprich, waehle, kann, bestelle, fertig, steht, hatte, gesagt, laufe } from './nachtleben-hilfe.mjs';
@@ -107,6 +108,12 @@ test('Die Leuchtschrift hängt an jedem der elf Abendorte auf dem gezeichneten H
     const s = schrift(b, 32), P = [[s.x0 + s.w / 2, s.y0 + 5], [s.x0, s.y0], [s.x0 + s.w, s.y0], [s.x0, s.y0 + 10], [s.x0 + s.w, s.y0 + 10]].map(([x, y]) => [x / 32, y / 32]);
     assert.ok(P.some(([x, y]) => M[Math.floor(y)][Math.floor(x)] === '#'), `${b.name}: Schrift bei ${P[0].map(v => v.toFixed(1))} hängt über der Gasse`);
   }
+});
+
+test('Was die Nacht über den Bus sagt, stimmt mit dem Fahrplan des Pakets ausflug: letzter Bus 00:10, danach Taxi und Nachtbus', () => {
+  const um = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, letzter = um(LETZTER_BUS), nachtbus = um(NACHTBUS);
+  const T = nacht({ zeit: '23:30', ort: 'stadt.anleger' }), bus = gehoert(T.welt.kontext()).find(z => z.ort === 'stadt.bushalt'); assert.ok(bus.text.includes(letzter) && bus.text.includes(nachtbus), bus.text); assert.equal(bus.wann, `23:00 bis ${letzter}`);
+  T.welt.stelle({ zeit: '00:11' }); T.vor(1); T.vor(1); const weg = gesagt(T).split('\n').find(z => /letzte Bus ist weg/.test(z)); assert.ok(weg?.includes(nachtbus), `wer bleibt, erfährt vom Nachtbus: ${weg}`);
 });
 
 test('Musik und Geräusche über die Töne des Rahmens: jede Bar klingt anders, der Keller wummert, die Parade trommelt', () => {

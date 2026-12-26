@@ -17,7 +17,7 @@ const F = {
   sonne: { einmal: N('a-sonne'), sagt: 'Die Sonne ist weg. In den Gassen gehen die Lichter an, die Rollläden hoch.' },
   voll: { einmal: N('a-voll'), sagt: 'Elf Uhr. Jetzt ist es voll. In den Gassen geht man seitwärts.' },
   bald: { einmal: N('a-bald'), sagt: 'Noch zwanzig Minuten bis zum letzten Bus (00:10, Haltestelle am Hafen).', kennt: 'stadt.bushalt' },
-  weg: { einmal: [N('a-weg'), N('geblieben')], ...stempel('geblieben'), sagt: 'Zehn nach zwölf. Der letzte Bus ist weg. Wer jetzt noch hier ist, bleibt. Oder nimmt das Taxi.', kennt: 'stadt.taxistand', tagebuch: 'Den letzten Bus fahren lassen. Die Nacht in der Stadt geblieben.' },
+  weg: { einmal: [N('a-weg'), N('geblieben')], ...stempel('geblieben'), sagt: 'Zehn nach zwölf. Der letzte Bus ist weg. Wer jetzt noch hier ist, bleibt, bis um 02:30 der Nachtbus kommt. Oder nimmt das Taxi.', kennt: 'stadt.taxistand', tagebuch: 'Den letzten Bus fahren lassen. Die Nacht in der Stadt geblieben.' },
   singt: { einmal: [N('gesungen'), N('gesungen-strasse')], laune: 3, ruf: { nachtleben: -1 }, effekt: { art: 'steigt', was: 'note', gruppe: true, n: 6 }, ...stempel('gesungen'), tagebuch: 'Nachts in der Gasse gesungen. Zwei Strophen. Die zweite gibt es nicht.' },
   bus: { einmal: N('falschbus'), dauert: 25, laune: -3, versetze: { ort: 'stadt.taxistand', platz: 'treff' }, ...stempel('bus'), sagt: 'Ein Bus hält. Ihr steigt ein. Es ist der mit der Drei im Fenster. Er fährt im Kreis. Endstation: Taxistand.', tagebuch: 'In den falschen Bus gestiegen. Eine Runde um die Altstadt, Endstation Taxistand.' },
   gewarnt: { einmal: N('falschbus'), laune: 2, sagt: 'Der Bus mit der Drei im Fenster hält. Ihr winkt ab. Kapitän Rufus hatte recht.' },
@@ -35,7 +35,7 @@ const VERLAUF = [
   ['19:00', '22:00', 'stadt.bar-01', 'Erste Runde: Bis zehn gelten in allen Bars die kleinen Preise.'],
   ['22:00', '22:40', START, 'Parade: Stelzen und Trommler ziehen vom Mercat Vell durch La Marina zum Hafen. Dahinter verteilt einer Bändchen.'],
   ['22:00', '04:00', TUER, 'Die Tanzbar Es Soterrani in Sa Penya hat auf. Lange Hose, kein Hut vom Stand (mittwochs umgekehrt).'],
-  ['23:00', '00:10', 'stadt.bushalt', 'Der letzte Bus zum Hotel fährt um 00:10. Danach bleibt das Taxi.'],
+  ['23:00', '00:10', 'stadt.bushalt', 'Der letzte Bus zum Hotel fährt um 00:10. Danach bleiben das Taxi und um 02:30 der Nachtbus.'],
   ['00:10', '04:00', 'stadt.taxistand', 'Der Bus ist weg. Jetzt sind die da, die bleiben. Die Preise auch.'],
 ];
 export function gehoert(k) {
