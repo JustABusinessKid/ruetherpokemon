@@ -50,21 +50,21 @@ test('Touristenfallen: derselbe Magnet in fünf Läden zu fünf Preisen, am teue
   const S = spiel({ ort: O('03') }); S.gib({ [D('messer')]: 1 }); S.T.welt.benutze(D('messer')); assert.match(S.gesagt, /nichts, was man damit aufkratzen/); assert.ok(!S.s.flags['laeden-aufkleber']);
   assert.ok(S.kaufe(Ka('03'), P('03', 'schale'))); S.T.welt.benutze(D('messer')); assert.match(S.gesagt, /Darunter klebt ein zweiter/); assert.equal(S.s.flags['laeden-aufkleber'], true); assert.equal(S.hat(D('messer')), 1, 'das Messer bleibt');
   S.sprich(H('03')); assert.match(S.waehle(/zweiter Aufkleber/).text, /Verpackungsfirma/); const vor = S.sats; S.kaufe(Ka('03'), P('03', 'kachel')); assert.ok(vor - S.sats < preisIn(PARZELLEN.find(L => L.nr === '03'), 'kachel') * 0.7, 'ein Drittel weniger');
-  S.sprich(H('03')); assert.ok(!S.opt(/zweiter Aufkleber/), 'nur einmal je Laden'); S.sprich(H('13')); assert.ok(S.opt(/zweiter Aufkleber/), 'bei Biel klebt er auch'); S.sprich(H('04')); assert.ok(!S.opt(/zweiter Aufkleber/), 'der Juwelier hat keine Schale');
+  S.sprich(H('03')); assert.ok(!S.opt(/zweiter Aufkleber/), 'nur einmal je Laden'); S.sprich(H('13')); assert.ok(S.opt(/zweiter Aufkleber/), 'bei Blai klebt er auch'); S.sprich(H('04')); assert.ok(!S.opt(/zweiter Aufkleber/), 'der Juwelier hat keine Schale');
 });
 
 test('Feilschen: Das richtige Argument gibt Rabatt beim Bezahlen; das falsche kostet erst nichts, dann ein Fünftel, dann fliegt man raus bis morgen', () => {
   for (const L of PARZELLEN.filter(q => ['schmeichel', 'weg', 'bar', 'fussball'].includes(q.schwach))) {
-    const S = spiel({ ort: L.ort, zeit: ZEITEN[L.zeiten][0][0] === '11:00' ? '12:00' : '11:30', team: ['micha'] }), wort = { schmeichel: /^Schmeicheln/, weg: /^Weggehen/, bar: /^Bar zahlen/, fussball: /^Fußball/ }[L.schwach];
+    const S = spiel({ ort: L.ort, zeit: ZEITEN[L.zeiten][0][0] === '11:00' ? '12:00' : '11:30', tag: 'so', team: ['micha'] }), wort = { schmeichel: /^Schmeicheln/, weg: /^Weggehen/, bar: /^Bar zahlen/, fussball: /^Fußball/ }[L.schwach];
     S.sprich(L.fig); S.waehle(/^Feilschen/); assert.ok(S.blatt.text.includes(L.wink), 'der Wink steht da'); assert.ok(S.waehle(wort).text.includes(L.ja), `${L.name}: ${S.blatt.text}`);
     const id = L.waren[0], vor = S.sats; assert.ok(S.kaufe(L.karte, P(L.key, id))); assert.ok(Math.abs((vor - S.sats) - preisIn(L, id) * (L.schwach === 'bar' ? 0.75 : 0.7)) <= 10, `${L.name}: bezahlt ${vor - S.sats} statt ${preisIn(L, id)}`);
     S.sprich(L.fig); assert.ok(!S.opt(/^Feilschen/), 'mehr geht heute nicht'); assert.match(S.blatt.text, /Heute ausgehandelt/);
-    S.morgen(); S.geh(L.ort); const v2 = S.sats; if (S.kaufe(L.karte, P(L.key, id))) assert.equal(v2 - S.sats, preisIn(L, id), 'am nächsten Tag gilt wieder der Listenpreis');
+    S.morgen(); S.geh(L.ort); const v2 = S.sats; if (S.kaufe(L.karte, P(L.key, id))) assert.equal(v2 - S.sats, preisIn(L, id), 'am nächsten Tag gilt wieder der Listenpreis (Montag: kein Schiff im Hafen)'); else assert.equal(WAREN[id].stapel, 1, `${L.name}: ${S.grund}`); // ein Bild trägt man nur einmal
   }
   // falsch, falsch, falsch
   const S = spiel({ ort: O('04'), team: ['micha'] }), L = PARZELLEN.find(q => q.nr === '04'), feil = () => { S.sprich(H('04')); S.waehle(/^Feilschen/); };
   feil(); assert.match(S.waehle(/^Schmeicheln/).text, /Falsches Argument\. Sieh genau hin: Kein Kartengerät/); let vor = S.sats; S.kaufe(Ka('04'), P('04', 'armreif')); assert.equal(vor - S.sats, preisIn(L, 'armreif'));
-  feil(); assert.match(S.waehle(/^Fußball/).text, /ein Fünftel mehr/); vor = S.sats; S.kaufe(Ka('04'), P('04', 'armreif')); assert.equal(vor - S.sats, Math.round(preisIn(L, 'armreif') * 1.2 / 10) * 10, 'Nervenzuschlag'); assert.match(S.gesagt, /Ramón schlägt \d+ Sats auf/);
+  feil(); assert.match(S.waehle(/^Fußball/).text, /ein Fünftel mehr/); vor = S.sats; S.kaufe(Ka('04'), P('04', 'armreif')); assert.equal(vor - S.sats, Math.round(preisIn(L, 'armreif') * 1.2 / 10) * 10, 'Nervenzuschlag'); assert.match(S.gesagt, /Rafel schlägt \d+ Sats auf/);
   feil(); assert.match(S.waehle(/^Menge/).text, /Raus\. Morgen wieder/); assert.equal(S.merk(H('04')).raus, S.tag); assert.equal(S.s.zaehler['laeden-rauswurf'], 1);
   assert.ok(!S.kaufe(Ka('04'), P('04', 'armreif'))); assert.match(S.grund, /Hausverbot/); assert.match(S.sprich(H('04')).text, /Du nicht\. Heute nicht mehr/); assert.equal(S.blatt.wahl.length, 0);
   S.morgen(); assert.match(S.sprich(H('04')).text, /Silber|Anprobieren/); assert.ok(S.opt(/^Feilschen/)); S.zu(); assert.ok(S.kaufe(Ka('04'), P('04', 'armreif')), 'am nächsten Tag vergessen'); assert.equal(S.merk(H('04')).frech, 1, 'aber er merkt es sich');
@@ -129,7 +129,7 @@ test('Erwischt: „¡Ladrón!“, Zeuge, Fahndung, der Händler rennt hinterher,
   const S = spiel({ ort: O('01'), rng: () => 0.99, team: ['hildegard'] });
   S.zuFigur(H('01')); S.punkt('laeden-auslage-01'); S.waehle(/Eidechsen-Magnet einstecken/); assert.match(`${S.blatt?.text || ''}${S.gesagt}`, /¡Ladrón!/);
   assert.equal(S.hat(X('magnet')), 0); assert.ok(S.akte().at(-1).zeuge, 'gesehen'); assert.ok(S.s.leib.hildegard.werte.fahndung >= 12, `Fahndung ${S.s.leib.hildegard.werte.fahndung}`); assert.equal(S.merk(H('01')).dieb, S.tag);
-  S.zu(); S.echt(400); assert.ok(S.jagd(), 'Paquita rennt los'); assert.ok(S.T.welt.jagd);
+  S.zu(); S.echt(400); assert.ok(S.jagd(), 'Trini rennt los'); assert.ok(S.T.welt.jagd);
   assert.ok(!S.kaufe(Ka('01'), P('01', 'magnet'))); assert.match(S.grund, /Hausverbot/);
   S.morgen(); S.T.welt.stelle({ werte: { fahndung: 0 } }); assert.match(S.sprich(H('01')).text, /Der Dieb!/); S.morgen(); S.morgen(); assert.match(S.sprich(H('01')).text, /Alles original|Schauen kostet/); assert.ok(S.punkt('laeden-auslage-01').text.includes('Kette'), 'die Kette bleibt noch');
   // geklauten Hut tragen und am Laden vorbeigehen
@@ -152,7 +152,8 @@ test('Fliegende Händler: Decke von elf bis zwei und ab sechs; kommt die Streife
   let L = null; for (let i = 0; i < 12 && !L; i++) { const Q = spiel({ ort: O('19'), zeit: '19:00', team: ['micha'], tag: ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'][i % 7] }); for (let d = 0; d < Math.floor(i / 7); d++) Q.morgen('19:00'); Q.geh(O('19')); Q.T.welt.stelle({ ereignis: STREIFE }); Q.vor(2); if (Q.punkt('laeden-liegt-19')) L = Q; }
   assert.ok(L, 'an manchen Tagen bleibt eine Uhr liegen'); assert.match(L.waehle(/Einstecken/).text, /tickt in der Tasche/); assert.equal(L.hat(D('uhr-fake')), 1); assert.equal(L.merk(H('19')).fund, 1); assert.equal(L.punkt('laeden-liegt-19'), null, 'nur einmal');
   L.vor(16); L.geh(O('19')); L.sprich(H('19')); assert.match(L.waehle(/haben Sie vorhin verloren/).text, /Du bringst sie ZURÜCK/); assert.equal(L.hat(D('uhr-fake')), 0); assert.equal(L.merk(H('19')).freund, 1); assert.equal(L.s.flags['laeden-hinten'], true, 'er schickt einen ins Hinterzimmer');
-  L.morgen('12:00'); L.geh(O('19')); assert.match(L.sprich(H('19')).text, /Preis für Freunde/); L.zu(); const vor = L.sats; L.kaufe(Ka('19'), P('19', 'brille-fake')); assert.equal(vor - L.sats, Math.round(preisIn(PARZELLEN.find(q => q.nr === '19'), 'brille-fake') * 0.8 / 10) * 10);
+  L.morgen('12:00'); if (L.T.welt.lage.ereignisse.includes('hafen-kreuzfahrt')) L.morgen('12:00'); // nicht am Kreuzfahrttag nachrechnen (15 Prozent Aufschlag)
+  L.geh(O('19')); assert.match(L.sprich(H('19')).text, /Preis für Freunde/); L.zu(); const vor = L.sats; L.kaufe(Ka('19'), P('19', 'brille-fake')); assert.equal(vor - L.sats, Math.round(preisIn(PARZELLEN.find(q => q.nr === '19'), 'brille-fake') * 0.8 / 10) * 10);
   // Stammkunde an der Decke: Er verrät das Hinterzimmer
   const St = spiel({ ort: O('20'), zeit: '12:00', team: ['micha'] }); for (const id of ['trikot', 'uhr-fake', 'brille-fake']) St.kaufe(Ka('20'), P('20', id)); St.sprich(H('20')); assert.match(St.waehle(/auch im Karton/).text, /Souvenir Imperio\. Hinten/); assert.equal(St.s.flags['laeden-hinten'], true);
 });
@@ -174,4 +175,41 @@ test('Jede Figur und jeder Punkt des Pakets ist zu seiner Zeit da und antwortet;
   for (const p of meinePunkte().filter(p => !p.passiv && !/^laeden-liegt-/.test(p.id))) assert.ok(reden.has(p.id), `Punkt ${p.id} ging nie auf`);
   const S = spiel({ zeit: '15:00', team: ['micha'] }); for (const nr of ['01', '03', '12', '13']) assert.equal(S.wo(H(nr)).tut, 'hält Siesta'); assert.match(S.sprich(H('03')).text, /Siesta|Jetzt ist zu/); assert.equal(S.wo(H('02')), null);
   S.bis('20:00'); assert.equal(S.wo('laeden-marktleute#0').ort, 'stadt.hippiemarkt'); S.bis('09:00');
+});
+
+// ---------- Abnahme auf dem zusammengeführten Stand ----------
+test('Kreuzfahrttag (Paket hafen: mittwochs und samstags von neun bis fünf): 15 Prozent Aufschlag in den Gassen, es steht im Gruß; der große Laden bleibt fest, abends gilt wieder die Liste', () => {
+  assert.deepEqual(K.REG.ereignisse.get('hafen-kreuzfahrt')?.tage, ['mi', 'sa'], 'das Schiff des Pakets hafen');
+  const L = PARZELLEN.find(q => q.nr === '03'), S = spiel({ ort: O('03'), zeit: '11:00', tag: 'mi', team: ['micha'] });
+  assert.ok(S.T.welt.lage.ereignisse.includes('hafen-kreuzfahrt'), 'mittwochs liegt das Schiff da'); assert.match(S.sprich(H('03')).text, /Kreuzfahrtschiff liegt im Hafen\. Heute ist alles teurer/);
+  let vor = S.sats; assert.ok(S.kaufe(Ka('03'), P('03', 'kachel'))); assert.ok(vor - S.sats > preisIn(L, 'kachel') && Math.abs((vor - S.sats) - preisIn(L, 'kachel') * 1.15) <= 10, `bezahlt ${vor - S.sats}`); assert.match(S.gesagt, /Kreuzfahrttag, die Stadt ist voll: \d+ Sats Aufschlag/);
+  const G = GROSS[0]; S.stell(G.at[0], G.at[1] + 1, 'stadt-laden'); vor = S.sats; assert.ok(S.kaufe(G.karte, P(G.key, G.waren[0])), S.grund); assert.equal(vor - S.sats, preisIn(G, G.waren[0]), 'feste Preise im Imperio');
+  S.bis('18:00'); S.geh(O('03')); assert.ok(!S.T.welt.lage.ereignisse.includes('hafen-kreuzfahrt')); vor = S.sats; assert.ok(S.kaufe(Ka('03'), P('03', 'kachel')), S.grund); assert.equal(vor - S.sats, preisIn(L, 'kachel'), 'abends ist das Schiff weg');
+});
+
+test('Kein Händler heißt wie jemand anderes in der Welt (Hotel, Hafen, Lokale): Wer „Blai“ sagt, meint den Töpfer', () => {
+  const namen = new Map(); for (const f of K.REG.figuren.values()) if (f.name && f.zeigName && !(f.n > 1)) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);
+  for (const f of meineFiguren().filter(q => q.zeigName)) assert.deepEqual(namen.get(f.name), [f.id], `${f.name} gibt es doppelt`);
+});
+
+test('Kein Punkt steckt in einer Wand: Regale, Umkleide und Kartons im Imperio liegen auf freiem Boden vor ihrem Möbel, Auslagen und Stände der Stadt auf der Gasse', async () => {
+  const F = await import('../../js/ibiza/figuren.js'), G = {};
+  for (const id of ['stadt', 'stadt-laden']) G[id] = F.gitter((await import(`../../js/quest/karten/${id}.gen.js`)).default);
+  for (const p of meinePunkte()) {
+    if (p.ort === '@zimmer') continue;
+    const karte = p.karte || K.ORTE[p.ort].map, at = p.at || K.stellen(p.ort, p.platz)[p.i || 0];
+    assert.ok(at, `${p.id}: Platz ${p.platz} Nr. ${p.i} fehlt in ${p.ort}`); assert.ok(G[karte].frei(at[0], at[1]), `${p.id} liegt bei ${at} auf „${G[karte].rows[Math.floor(at[1])][Math.floor(at[0])]}“`);
+  }
+  const g3 = meinePunkte().find(p => p.id === 'laeden-regal-g3'), mode = K.ORTE['stadt-laden.mode'].rect;
+  assert.ok(g3.at[0] >= mode[0] && g3.at[0] <= mode[2] && g3.at[1] >= mode[1] && g3.at[1] <= mode[3], 'der Kleiderständer steht bei den Kleidern');
+  assert.equal(G['stadt-laden'].rows[g3.at[1] - 1][g3.at[0]], 'H', 'direkt vor dem Ständer');
+});
+
+test('Erwischt an der Auslage: Der Händler steht zwei Schritte daneben, stolpert aber erst über die eigene Auslage. Wer anderthalb Sekunden braucht, um loszulaufen, ist noch nicht gefasst; wer stehen bleibt, schon', () => {
+  for (const nr of ['01', '06', '13']) {
+    const S = spiel({ ort: O(nr), rng: () => 0.99, team: ['christian'] }), L = PARZELLEN.find(q => q.nr === nr), v = K.stellen(L.ort, 'verkauf')[0];
+    S.stell(Math.floor(v[0]), Math.floor(v[1])); S.punkt(`laeden-auslage-${nr}`); S.waehle(/einstecken/); S.zu(); // so steht man, wenn man die Auslage antippt: an der Auslage
+    S.echt(1600); assert.ok(S.jagd(), `${L.name}: Die Jagd läuft`); assert.ok(!S.s.zaehler.gefasst, `${L.name}: nach 1,6 Sekunden schon gefasst, ohne dass man einen Schritt tun konnte`);
+    S.echt(6000); assert.equal(S.s.zaehler.gefasst, 1, `${L.name}: Wer stehen bleibt, den hat ${L.wer}`);
+  }
 });

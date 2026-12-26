@@ -9,8 +9,14 @@ import { D, X, STELLEN, GROSS, preisIn } from './handel.js';
 import { schritt, beginne, gefunden, AUFTRAG, ENDE } from './suche.js';
 
 const B = 'ibiza-welt/laeden/';
-export const kurz = id => id.replace(/^laeden-(x-)?/, ''), ware = id => WAREN[kurz(id)], heiss = id => id.startsWith('laeden-x-');
-export const meine = k => Object.keys(k.s.tasche).filter(id => hat(k.s, id) > 0 && id.startsWith('laeden-') && ware(id));
+export const kurz = id => id.replace(/^laeden-(x-)?/, ''), heiss = id => id.startsWith('laeden-x-'), eigen = id => id.startsWith('laeden-');
+// Souvenirs der anderen Pakete (Merkmal souvenir, nichts zum Anziehen: Rose, Karikatur, Flasche von der Insel, Kanonenkugel …): verschenken und hinstellen wie die eigenen.
+// Micha und die Rolle Aufkleber bleiben bei der Ware aus den Läden (nur die hat Preis und Warengruppe).
+const fremd = id => { const Dg = REG.dinge.get(id); return Dg && Dg.paket !== 'laeden' && !Dg.platz && Dg.tags?.includes('souvenir') ? { p: 300, g: 'deko', ...Dg } : null; };
+export const ware = id => (eigen(id) && WAREN[kurz(id)]) || fremd(id);
+export const meine = k => Object.keys(k.s.tasche).filter(id => hat(k.s, id) > 0 && ware(id));
+const SELBST = { 'familie-hildegard': ['stadtleute-karikatur'] }; // dafür hat die Figur schon eine eigene Zeile (Paket stadtleute)
+const zumSchenken = k => meine(k).filter(id => !(SELBST[k.f?.id] || []).includes(id));
 const SLOTS = 8, slot = (liste, i) => k => liste(k)[i], zt = k => P(k).zt;
 // Was für ein Geschenk ist das? (das Erste, das zutrifft)
 export function sorte(id) {
@@ -61,16 +67,16 @@ function schenke(k, id) {
 }
 const merk = fn => k => { P(k).zt = fn(k) || ''; };
 const schenkRede = { id: 'laeden-schenk', nur: true, sagt: 'Was holst du aus der Tasche?', wahl: [
-  ...Array.from({ length: SLOTS }, (_, i) => ({ text: k => { const id = slot(meine, i)(k); return `${REG.dinge.get(id).name}${hat(k.s, id) > 1 ? ` (${hat(k.s, id)})` : ''}`; }, wenn: k => !!slot(meine, i)(k), sagt: zt, wirkung: merk(k => schenke(k, slot(meine, i)(k))) })), { text: 'Doch nichts' }] };
+  ...Array.from({ length: SLOTS }, (_, i) => ({ text: k => { const id = slot(zumSchenken, i)(k); return `${REG.dinge.get(id).name}${hat(k.s, id) > 1 ? ` (${hat(k.s, id)})` : ''}`; }, wenn: k => !!slot(zumSchenken, i)(k), sagt: zt, wirkung: merk(k => schenke(k, slot(zumSchenken, i)(k))) })), { text: 'Doch nichts' }] };
 const dank = [
   { wenn: k => { const m = k.s.merk[k.f?.id] || {}; return m['laeden-dank'] === k.l.tag - 1 && m['laeden-gut'] > 0; }, r: 4, einmal: 'tag', sagt: ['Das von gestern steht schon auf dem Nachttisch.', 'Ich habe es allen gezeigt. Allen.'], wirkung: { laune: 2 } },
   { wenn: k => { const m = k.s.merk[k.f?.id] || {}; return m['laeden-dank'] === k.l.tag - 1 && m['laeden-gut'] < 0; }, r: 4, einmal: 'tag', sagt: ['Das von gestern habe ich dem Zimmermädchen geschenkt. Die hat sich gefreut.', 'Nächstes Mal bringst du einfach nichts mit.'] }];
-const geschenke = [{ tags: ['familie', 'kraemer'], wahl: [{ text: 'Ich habe dir etwas aus der Stadt mitgebracht', wenn: k => meine(k).length > 0, weiter: 'laeden-schenk' }], rede: [schenkRede], nah: dank },
-  ...['familie-stefan', 'familie-moshe'].map(figur => ({ figur, wahl: [{ text: 'Ich habe dir etwas aus der Stadt mitgebracht', wenn: k => meine(k).length > 0, weiter: 'laeden-schenk' }], rede: [schenkRede] })),
+const geschenke = [{ tags: ['familie', 'kraemer'], wahl: [{ text: 'Ich habe dir etwas aus der Stadt mitgebracht', wenn: k => zumSchenken(k).length > 0, weiter: 'laeden-schenk' }], rede: [schenkRede], nah: dank },
+  ...['familie-stefan', 'familie-moshe'].map(figur => ({ figur, wahl: [{ text: 'Ich habe dir etwas aus der Stadt mitgebracht', wenn: k => zumSchenken(k).length > 0, weiter: 'laeden-schenk' }], rede: [schenkRede] })),
   { figur: 'familie-hildegard', wahl: [{ text: 'Soll ich dir etwas aus der Stadt mitbringen?', wenn: k => !schritt(k), sagt: `„Ja. ${AUFTRAG} Und lass dich nicht übers Ohr hauen.“ Unter „Heute“ steht, wo man anfängt.`, wirkung: k => { beginne(k, true); } }] }];
 
 // ---------- Micha: Preis dort gegen Preis hier ----------
-const ehrlich = k => meine(k).filter(id => !heiss(id)); // Geklautes kauft Micha über sein eigenes Geschäft (Paket markt)
+const ehrlich = k => meine(k).filter(id => eigen(id) && !heiss(id)); // Geklautes kauft Micha über sein eigenes Geschäft (Paket markt)
 export function michaPreis(k, id) {
   const W = ware(id), f = (W.micha ?? (W.fake ? 1.4 : W.kunst ? 0.7 : 0.45)) * nachfrage(k.l.tag, W.g) * (P(k).zert[id] ? (W.kunst ? 1.6 : 1.3) : 1);
   return runde(W.p * f);
@@ -100,7 +106,7 @@ const englaender = { tags: ['englaender'], wahl: [{ text: 'Psst. Echte Ware. Fas
     wirkung: [{ wirkung: { ruf: { englaender: -4 }, tat: { was: 'Nachgemachtes am Pool als echt verkauft', schwere: 12, zeuge: true }, laune: -2, zaehle: 'laeden-aufgeflogen' } }, { wirkung: k => { const m = k.s.merk[k.f.id]; delete m.faul; m.reingelegt = (m.reingelegt || 0) + 1; } }] }] };
 
 // ---------- Regal im eigenen Zimmer ----------
-const MAX = 8, stueck = k => Object.values(P(k).regal).reduce((a, b) => a + b, 0), frei = k => meine(k).filter(id => !ware(id).benutzen || ware(id).albern);
+const MAX = 8, stueck = k => Object.values(P(k).regal).reduce((a, b) => a + b, 0), frei = k => meine(k).filter(id => !ware(id).benutzen || ware(id).albern || !eigen(id));
 const regalText = k => { const r = Object.entries(P(k).regal); return r.length ? `Auf dem Regal am Fenster: ${r.map(([id, n]) => `${REG.dinge.get(id)?.name || id}${n > 1 ? ` ×${n}` : ''}`).join(', ')}. ${stueck(k) >= MAX ? 'Mehr passt nicht.' : 'Morgens sieht man es zuerst.'}` : 'Ein leeres Regal am Fenster. Hier stünde gut, was man aus der Stadt mitbringt.'; };
 const stelleHin = (k, id) => { if (stueck(k) >= MAX) return 'Das Regal ist voll. Acht Stück, dann biegt es sich.'; if (!nimm(k.s, id, 1)) return ''; P(k).regal[id] = (P(k).regal[id] || 0) + 1; wirke({ laune: 2, zaehle: 'laeden-gestellt', tagebuch: `${REG.dinge.get(id).name} steht jetzt im Zimmer.` }, k); return `${REG.dinge.get(id).name}: steht. ${ware(id).albern ? 'Das Zimmer sieht jetzt aus wie bei jemandem, der gern im Urlaub ist.' : 'Macht sich gut im Gegenlicht.'}`; };
 const raeumeAb = k => { const p = P(k); let rest = 0; for (const [id, n] of Object.entries(p.regal)) { const d = REG.dinge.has(id) ? gib(k.s, id, n) : n; if (d < n) { p.regal[id] = n - d; rest += n - d; } else delete p.regal[id]; } return rest ? 'Die Tasche ist voll. Ein Teil bleibt stehen.' : 'Alles wieder in der Tasche. Das Regal sieht aus wie bei der Anreise.'; };
@@ -121,7 +127,7 @@ export function morgen(k) {
 }
 // Die Rolle Aufkleber: macht aus jedem Stück Handarbeit von der Insel (bei Micha mehr wert)
 export const aufkleber = { bleibt: true, wirkung: k => {
-  const p = P(k), id = meine(k).find(d => !p.zert[d] && !heiss(d) && ['deko', 'tisch', 'spiel'].includes(ware(d).g) && kurz(d) !== 'aufkleber');
+  const p = P(k), id = meine(k).find(d => eigen(d) && !p.zert[d] && !heiss(d) && ['deko', 'tisch', 'spiel'].includes(ware(d).g) && kurz(d) !== 'aufkleber');
   if (!id) return sag(k, 'Nichts in der Tasche, das noch einen Aufkleber verträgt.');
   p.zert[id] = 1; wirke({ zaehle: 'laeden-geklebt', laune: 1 }, k); sag(k, `${REG.dinge.get(id).name}: Aufkleber drauf. Jetzt ist es Handarbeit von der Insel. Micha zahlt dafür mehr.`);
 } };

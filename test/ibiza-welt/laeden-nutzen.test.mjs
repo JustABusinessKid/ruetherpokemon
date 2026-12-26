@@ -117,8 +117,8 @@ test('Der große Laden von innen: feste Preise an den Regalen, Umkleide (anziehe
 test('Hildegards Eidechse: beginnt beim ersten Schritt in die Stadt, steht unter „Man hört“, führt durch fünf Läden ins Hinterzimmer; Hildegard nimmt sie', () => {
   const S = spiel({ suche: 0, ort: 'stadt.anleger', zeit: '11:00', team: ['christian'] }); S.geh('stadt.obelisk'); S.vor(1);
   assert.equal(S.s.flags['laeden-suche'], 1); assert.match(S.gesagt, /Hildegards Zettel: „Eine Eidechse aus Ton für die Fensterbank/); const hoert = () => K.REG.pakete.get('laeden').gehoert(S.k());
-  assert.equal(hoert().length, 1); assert.equal(hoert()[0].ort, O('01')); assert.match(hoert()[0].text, /Paquita/);
-  S.T.welt.heute(); assert.ok(S.blatt.gehoert.some(g => g.id === 'laeden-suche' && /Paquita/.test(g.text)), 'steht unter „Man hört“'); S.zu();
+  assert.equal(hoert().length, 1); assert.equal(hoert()[0].ort, O('01')); assert.match(hoert()[0].text, /Trini/);
+  S.T.welt.heute(); assert.ok(S.blatt.gehoert.some(g => g.id === 'laeden-suche' && /Trini/.test(g.text)), 'steht unter „Man hört“'); S.zu();
   for (const [n, fig, zeit] of [[1, H('01'), '11:00'], [2, H('03'), '11:20'], [3, H('13'), '11:40']]) {
     S.bis(zeit); S.sprich(H('04')); assert.ok(!S.opt(/Für Hildegard/), 'woanders fragt man nicht danach'); S.sprich(fig); assert.ok(S.waehle(/Für Hildegard: eine Eidechse aus Ton/).text.includes(SUCHE[n].antwort)); assert.equal(S.s.flags['laeden-suche'], n + 1); assert.equal(S.s.flags['ziel-ort'], SUCHE[n + 1].ort, 'Wegweiser'); assert.equal(hoert()[0].ort, SUCHE[n + 1].ort);
   }
@@ -165,4 +165,22 @@ test('Der ganze Weg: im Hotel beauftragt, in der Stadt angekommen, gefeilscht, g
   S.stell(3, 22, 'wing-3000'); S.punkt('laeden-regal'); S.waehle(/Schneekugel mit Dalt Vila hinstellen/); assert.equal(S.p.regal[D('schneekugel')], 1);
   const buch = S.s.buch.length; S.morgen('09:00'); assert.match(S.s.buch.slice(buch).map(b => b.text).join(' '), /aufs Regal/); assert.equal(S.s.flags['laeden-suche'], 1, 'die Eidechse steht noch aus'); assert.equal(K.REG.pakete.get('laeden').gehoert(S.k())[0].ort, O('01'));
   const neu = K.cleanStand(JSON.parse(JSON.stringify(S.s))); assert.deepEqual(neu.pakete.laeden.regal, S.p.regal); assert.equal(neu.tasche[X('magnet')], 1); assert.equal(neu.leib.christian.an.kopf, D('hut-panama'));
+});
+
+// ---------- Abnahme auf dem zusammengeführten Stand ----------
+test('Souvenirs der anderen Pakete (Rose, Flasche von der Insel, Kanonenkugel) lassen sich verschenken und ins Regal stellen, wie es an ihnen steht; Micha und die Aufkleber bleiben bei der Ware aus den Läden', () => {
+  for (const id of ['stadtleute-rose', 'nachtleben-flasche', 'altstadt-kugel', 'stadtleute-karikatur']) { const Dg = K.REG.dinge.get(id); assert.ok(Dg?.tags.includes('souvenir') && !Dg.platz, `${id} gibt es als Souvenir`); }
+  assert.match(K.REG.dinge.get('nachtleben-flasche').text, /Verschenken oder Hinstellen/); assert.match(K.REG.dinge.get('stadtleute-rose').text, /Hildegard und Ramona freuen sich/);
+  // verschenken
+  const S = spiel({ ort: 'pool-palace', zeit: '09:00', team: ['christian'] }); S.gib({ 'stadtleute-rose': 1, 'nachtleben-flasche': 1, 'stadtleute-karikatur': 1 });
+  S.sprich('familie-hildegard'); S.waehle(/aus der Stadt mitgebracht/); assert.ok(S.opt(/^Rose/) && S.opt(/^Flasche von der Insel/), S.texte()); assert.ok(!S.opt(/^Karikatur/), 'die Karikatur hat bei Hildegard ihre eigene Zeile (Paket stadtleute)');
+  assert.match(S.waehle(/^Flasche von der Insel/).text, /Ich trinke nicht/); assert.equal(S.hat('nachtleben-flasche'), 0);
+  S.sprich('familie-hildegard'); S.waehle(/aus der Stadt mitgebracht/); assert.match(S.waehle(/^Rose/).text, /nicht nötig gewesen/); assert.equal(S.hat('stadtleute-rose'), 0); assert.equal(S.merk('familie-hildegard').geschenk, 2);
+  // Micha kauft nur, was einen Bon aus den Läden hat; die Rolle Aufkleber klebt nur auf Ladenware
+  const M = spiel({ ort: 'pool-palace', zeit: '13:00', team: ['christian'] }); M.gib({ 'altstadt-kugel': 1, [D('aufkleber')]: 1 }); M.sprich('familie-micha'); assert.ok(M.opt(/Souvenirs aus der Stadt, mit Bon/), 'die Rolle hat einen Bon'); M.waehle(/Souvenirs aus der Stadt, mit Bon/); assert.ok(!M.opt(/Kanonenkugel/), M.texte()); M.zu();
+  M.T.welt.benutze(D('aufkleber')); assert.match(M.gesagt, /Nichts in der Tasche, das noch einen Aufkleber verträgt/);
+  // Regal im Zimmer
+  const R = spiel({ ort: ZIMMER, platz: 'bett', team: ['christian'] }); R.stell(3, 22, 'wing-3000'); R.gib({ 'altstadt-kugel': 1, 'nachtleben-flasche': 1, [D('likoer')]: 1 });
+  R.punkt('laeden-regal'); assert.ok(!R.opt(/Kräuterlikör der Insel hinstellen/), 'der eigene Likör bleibt zum Trinken'); assert.match(R.waehle(/Kanonenkugel hinstellen/).text, /steht/); R.punkt('laeden-regal'); R.waehle(/Flasche von der Insel hinstellen/);
+  assert.match(R.punkt('laeden-regal').text, /Kanonenkugel, Flasche von der Insel/); assert.equal(R.hat('altstadt-kugel'), 0); R.morgen('08:00'); R.stell(3, 22, 'wing-3000'); R.punkt('laeden-regal'); R.waehle(/Alles wieder einpacken/); assert.equal(R.hat('altstadt-kugel'), 1); assert.equal(R.hat('nachtleben-flasche'), 1);
 });

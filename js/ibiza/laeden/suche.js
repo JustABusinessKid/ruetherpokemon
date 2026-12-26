@@ -7,12 +7,12 @@ import { mit, dabei, sag } from './stand.js';
 export const FRAGE = 'Für Hildegard: eine Eidechse aus Ton? Grün, freundlich?';
 // key: Laden oder Stand (daten.js) · hoert: Zeile unter „Man hört“ · antwort: was man dort erfährt · hilde: was Hildegard dazu sagt, wenn sie dabei ist
 export const SUCHE = [null,
-  { key: '01', ort: 'stadt.laden-01', hoert: 'Hildegard sucht eine Eidechse aus Ton. Paquita in der Carrer de Josep Verdera hat Eidechsen.',
-    antwort: '„Eidechse! Hier, hundert Stück. Grün, freundlich.“ Paquita drückt eine. Sie quietscht. „Ton? Ton hat Catalina in der Carrer de Mar. Aber meine quietschen.“', hilde: 'Plastik. Die schmilzt mir auf der Fensterbank.' },
+  { key: '01', ort: 'stadt.laden-01', hoert: 'Hildegard sucht eine Eidechse aus Ton. Trini in der Carrer de Josep Verdera hat Eidechsen.',
+    antwort: '„Eidechse! Hier, hundert Stück. Grün, freundlich.“ Trini drückt eine. Sie quietscht. „Ton? Ton hat Catalina in der Carrer de Mar. Aber meine quietschen.“', hilde: 'Plastik. Die schmilzt mir auf der Fensterbank.' },
   { key: '03', ort: 'stadt.laden-03', hoert: 'Eidechsen aus Ton: Catalina, Cerámica Sa Teulera.',
-    antwort: '„Aus Ton, natürlich aus Ton. In Blau.“ – „Und in Grün?“ – „Grün ist Kitsch. Grün macht Biel, unten am Tor. Der macht alles.“', hilde: 'Blau. Hat man je eine blaue Eidechse gesehen? Eben.' },
-  { key: '13', ort: 'stadt.laden-13', hoert: 'Grüne Eidechsen aus Ton macht Biel, Terra Cuita unter dem Tor.',
-    antwort: 'Biel holt eine grüne Eidechse vom Regal. Sie schaut, als hättest du ihr Geld geliehen. „Freundlich? Freundliche macht der Lange vom Hippiemarkt. Abends am Hafen, Stand mit den Tieren.“', hilde: 'Die schaut wie das Finanzamt. Die kommt mir nicht ins Haus.' },
+    antwort: '„Aus Ton, natürlich aus Ton. In Blau.“ – „Und in Grün?“ – „Grün ist Kitsch. Grün macht Blai, unten am Tor. Der macht alles.“', hilde: 'Blau. Hat man je eine blaue Eidechse gesehen? Eben.' },
+  { key: '13', ort: 'stadt.laden-13', hoert: 'Grüne Eidechsen aus Ton macht Blai, Terra Cuita unter dem Tor.',
+    antwort: 'Blai holt eine grüne Eidechse vom Regal. Sie schaut, als hättest du ihr Geld geliehen. „Freundlich? Freundliche macht der Lange vom Hippiemarkt. Abends am Hafen, Stand mit den Tieren.“', hilde: 'Die schaut wie das Finanzamt. Die kommt mir nicht ins Haus.' },
   { key: 'h7', ort: 'stadt.hippiemarkt', wann: 'ab 19 Uhr', hoert: 'Freundliche Eidechsen: Stand „Ton und Tier“ auf dem Hippiemarkt am Hafen.',
     antwort: 'Sie ist grün. Sie lächelt. Sie ist so groß wie ein Schäferhund. „Kleiner? Kleine macht meine Cousine Dolors, oben in Sa Penya. Sehr kleine.“', hilde: 'Schön ist sie. Und wer trägt die? Du trägst die.' },
   { key: '15', ort: 'stadt.laden-15', hoert: 'Kleine Eidechsen: Dolors, Es Tresor in Sa Penya.',
