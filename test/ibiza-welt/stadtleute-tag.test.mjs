@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REG, ORTE } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { stadt, zaehle, steht, fig, punkt, laufe, hatte, S, O } from './stadtleute-hilfe.mjs';
+import * as K from '../../js/ibiza/kern.js';
+import { AUF, offenIn } from '../../js/ibiza/stadtleute/hilfe.js';
+import { stadt, zaehle, steht, fig, punkt, laufe, hatte, S, O, SCHIFFSTAG } from './stadtleute-hilfe.mjs';
 import { ohneZufall } from './hilfe.mjs';
 
 ohneZufall();
@@ -27,10 +29,13 @@ test('Tageskurve: früh nur die Frühschicht, vormittags Touristen, Siesta leer,
 test('Kreuzfahrttag (hafen-kreuzfahrt): tagsüber doppelt so voll, abends wie immer; Kreuzfahrer mit Aufkleber gibt es nur dann', () => {
   const T = stadt({ zeit: '11:30' }), normal = um(T, '11:30');
   assert.equal(steht(T, S('kreuzfahrer#0')), null, 'ohne Schiff keine Kreuzfahrer');
-  const voll = um(T, '11:30', { ereignis: 'hafen-kreuzfahrt' });
+  const E = REG.ereignisse.get('hafen-kreuzfahrt'); assert.equal(E.paket, 'hafen', 'das echte Ereignis des Pakets hafen'); assert.ok(E.tage.includes(SCHIFFSTAG)); assert.equal(E.um, '09:00'); assert.equal(E.dauer, 480, '9 bis 17 Uhr: so lange laufen die Pläne der Landgänger');
+  const voll = um(T, '11:30', { tag: SCHIFFSTAG });
   assert.ok(T.L().ereignisse.includes('hafen-kreuzfahrt'));
   assert.ok(voll >= normal * 1.9, `Kreuzfahrttag ${voll} gegen ${normal}`);
   assert.ok(steht(T, S('kreuzfahrer#0')) && steht(T, S('landgang#5')));
+  const abend = um(T, '18:45'); assert.ok(!T.L().ereignisse.includes('hafen-kreuzfahrt') && !zaehle(T, q => q.def.tags.includes('stadt-kreuzfahrer')), 'abends ist das Schiff weg und mit ihm alle Landgänger');
+  assert.equal(abend, um(T, '18:45', { tag: 'do' }), 'abends wie immer');
   console.log(`Kreuzfahrttag um 11:30: ${voll} Figuren (sonst ${normal})`);
 });
 
@@ -73,4 +78,17 @@ test('Streife: zwei zu Fuß, einer am Hafen, mit den Merkmalen security und poli
 test('Jede Stelle im Plan der Stadtfiguren liegt auf der Karte der Stadt und ist begehbar; nachts geht keiner in einen Hotelflügel', () => {
   const T = stadt({ zeit: '00:45' }), W = T.welt.figuren;
   for (const q of W.figs) if (q.def.paket === 'stadtleute') for (const E of q.plan) if (!E.weg) { assert.equal(E.karte, 'stadt', `${q.id}: ${E.ort}`); assert.ok(W.N.G.stadt.frei(E.zx, E.zy), `${q.id}: ${E.ort} begehbar`); }
+});
+
+test('Keiner aus der Stadt steht länger vor einem Lokal oder einer Bar, die zu hat (Öffnungszeiten der Pakete lokale und nachtleben), auch am Kreuzfahrttag', () => {
+  assert.ok(Object.keys(AUF).length >= 25, 'Öffnungszeiten aller Lokale und Bars gelesen'); assert.ok(!offenIn(O('bar-09'), 600, 760) && offenIn(O('bar-09'), 1260, 1390) && offenIn(O('lokal-10'), 580, 740) && !offenIn(O('lokal-10'), 1260, 1390));
+  const T = stadt({ zeit: '05:40' }), W = T.welt.figuren, zu = {};
+  for (const tag of ['di', SCHIFFSTAG]) for (let m = 340; m < 1740; m += 20) {
+    T.welt.stelle({ zeit: K.hhmm(m), tag: m < 1440 ? tag : K.WT[(K.WT.indexOf(tag) + 1) % 7] }); const L = T.L(), k = K.kontext(K.neuerStand(), L);
+    for (const q of W.figs) { if (q.def.paket !== 'stadtleute' || q.def.tags?.includes('tier')) continue; const p = F.stand(W, q, L); if (!p || p.geht || !/^(stadtbar|lokal)$/.test(ORTE[p.e?.ort]?.kind) || K.offen(p.e.ort, k)) continue; (zu[`${q.def.id} ${p.e.ort} ${tag}`] ||= new Set()).add(K.hhmm(m)); }
+  }
+  assert.deepEqual(Object.entries(zu).filter(([, s]) => s.size > 2).map(([key, s]) => `${key} ${[...s]}`), []);
+  // abends stehen sie weiter vor den Bars, mittags in den Lokalen: Die Runden sind nicht einfach leer geworden
+  const vor = (zeit, art) => { T.welt.stelle({ zeit, tag: 'di' }); let n = 0; for (const q of W.figs) if (q.def.paket === 'stadtleute') { const p = F.stand(W, q, T.L()); if (p && ORTE[p.e?.ort]?.kind === art) n++; } return n; };
+  assert.ok(vor('22:30', 'stadtbar') >= 40, `abends vor den Bars: ${vor('22:30', 'stadtbar')}`); assert.ok(vor('11:30', 'lokal') >= 10, `vormittags in den Cafés: ${vor('11:30', 'lokal')}`); assert.equal(vor('11:30', 'stadtbar'), 0, 'vormittags vor keiner Bar');
 });

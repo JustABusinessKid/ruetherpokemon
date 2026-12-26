@@ -6,7 +6,7 @@ import { REG, ORTE as K_ORTE, hat, traegt } from '../../js/ibiza/index.js';
 import { verzerre, N, HOCH } from '../../js/ibiza/stadtleute/karikatur.js';
 import { FENSTER } from '../../js/ibiza/stadtleute/einheimische.js';
 import STADTKARTE from '../../js/quest/karten/stadt.gen.js';
-import { stadt, steht, fig, sprich, waehle, kann, neben, geh, punkt, laufe, fertig, hatte, S, O } from './stadtleute-hilfe.mjs';
+import { stadt, steht, fig, sprich, waehle, kann, neben, geh, punkt, laufe, fertig, hatte, S, O, SCHIFFSTAG } from './stadtleute-hilfe.mjs';
 import { ohneZufall } from './hilfe.mjs';
 
 ohneZufall();
@@ -37,7 +37,7 @@ test('Paar mit Stadtplan: Wer falsch zeigt, hört es später und kann es mit ein
 });
 
 test('Kreuzfahrer: Aufkleber abstauben, mittags am Terminal das einzige Gratisessen der Stadt; ab halb vier will man euch an Bord bringen', () => {
-  const T = stadt({ zeit: '11:30', ort: 'obelisk', team: ['christian', 'ramona'], sats: 500, rng: () => 0.1, ereignis: 'hafen-kreuzfahrt' });
+  const T = stadt({ zeit: '11:30', ort: 'obelisk', team: ['christian', 'ramona'], sats: 500, rng: () => 0.1, tag: SCHIFFSTAG });
   assert.equal(punkt(T, S('lunchpakete')).art, 'rede'); assert.ok(!kann(T, /Gruppe 7/), 'ohne Aufkleber nichts'); T.welt.zu();
   sprich(T, S('kreuzfahrer#0')); waehle(T, /Aufkleber abstauben/); assert.equal(hat(T.S(), S('aufkleber')), 1); T.welt.zu();
   punkt(T, S('lunchpakete')); waehle(T, /Gruppe 7/); assert.equal(hat(T.S(), S('lunch')), 1); assert.ok(hatte(T, 'lunch')); T.welt.zu(); punkt(T, S('lunchpakete')); assert.ok(!kann(T, /Gruppe 7/), 'einmal am Tag'); waehle(T, /Ramona rechnet/); assert.equal(hat(T.S(), S('lunch')), 2); T.welt.zu();
