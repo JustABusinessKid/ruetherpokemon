@@ -129,3 +129,15 @@ test('Ein ganzer Tag: setzen, Wecker verstellen, Handtücher legen, zusehen, gew
   S.geh(70, 89); S.sprich('wetten-tomeu'); S.waehle(/Auszahlen/); S.zu(); assert.ok(S.sats > start + 1500, `${S.sats} nach ${start}`); assert.equal(S.p.kasse, 0); assert.equal(S.p.scheine.length, 0);
   assert.equal(S.p.bilanz, Math.round(300 * q) - 300); assert.ok(S.p.buch.some(e => /Ausgezahlt/.test(e.text)));
 });
+
+test('Wissen ist auch ein Vorteil: Wetterbericht vom Poolboy, der Verkaterte vom Barkeeper, die wacklige Nummer vom Animateur; es steht danach bei der Wette und stimmt', () => {
+  const S = spiel({ zeit: '09:30', mit: 'show', x: 200, y: 136 }), tag = S.tag; S.p.kennt = 1;
+  S.figur('gaeste-poolboy'); S.waehle(/Wie wird das Wetter bis drei/); assert.match(S.blatt.text, /Bis drei kommt nichts/); S.zu(); assert.deepEqual(S.p.wissen.regen, { tag, o: 'nein' });
+  S.figur('gaeste-animateur'); S.waehle(/Welche Nummer wackelt/); const i = +S.p.wissen.show.o[1]; assert.match(S.blatt.text, new RegExp(`Bei der ${i + 1} haben wir`)); S.zu();
+  assert.equal(WETTE.show.aus(S.k(), tag).o, `n${i}`, 'der Tipp stimmt');
+  S.geh(70, 89); S.sprich('wetten-tomeu'); S.waehle(/Die Tafel/); S.waehle(/Welche Nummer/); assert.match(S.blatt.text, /Du weißt mehr als die Tafel: /); S.zu();
+  const sport = ['tennis', 'volley', 'cup'].find(w => programm(tag).includes(WETTE[w]) && S.min < WETTE[w].zu(tag));
+  if (sport) { S.figur('gaeste-barkeeper'); S.waehle(/Wer hat gestern lange gesessen/); S.zu(); const w = Object.keys(S.p.wissen).find(x => ['tennis', 'volley', 'cup'].includes(x)); const A = WETTE[w].aus(S.k(), tag); assert.ok(A.o == null || S.p.wissen[w].o === A.o, 'der Barkeeper nennt den, der verliert'); }
+  // bei Regen sagt der Poolboy etwas anderes
+  const R = spiel({ zeit: '09:30', x: 200, y: 136 }); R.p.kennt = 1; R.T.welt.stelle({ wetter: 'regen' }); R.vor(1); R.figur('gaeste-rezeption'); R.waehle(/Wie wird das Wetter/); assert.match(R.blatt.text, /Vor drei wird es nass/); assert.equal(R.p.wissen.regen.o, 'ja'); R.T.welt.stelle({ wetter: 'schoen' });
+});
