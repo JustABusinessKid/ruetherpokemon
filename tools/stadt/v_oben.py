@@ -60,15 +60,231 @@ WEG = ["poller", ("laterne", 240.0, 181.0), ("baum", 300, 280, 320, 300)]
 
 Feste Regel: Wo ein Feld begehbar ist, steht nichts Festes mitten darauf. Festes gehört an die Hauswand, auf nicht begehbare Felder (Hof, Grün,
 Hang), auf Feldecken (ganzzahlige Koordinaten: Masten, Stämme, Poller) oder an eine Stelle des Plans (Bank am Sitzplatz, Tisch am Sitzplatz)."""
+import zlib
+import numpy as np
 import scene as S, k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM      # noqa: F401  (für ZEICHNE)
+import render as R, viertel as V
+import v_oben_bauten as VB
 
-STIL = {}
-FRONTEN = {}
-DINGE = []
+
+def _h(g, stil, dach=None, **mehr):
+    """ein Haus: Geschosse, Putz, Dach"""
+    return dict(geschosse=g, stil=stil, **({"dach": dach} if dach else {}), **mehr)
+
+
+def _z(*a):
+    return zlib.crc32(repr(a).encode())
+
+
+BURG = (231.0, 64.5, 992, 592)        # Kiste der Burg: linke obere Ecke (Feld), Breite und Tiefe in Pixeln (31 × 18,5 Felder, alles fest)
+PALAST = (240.0, 87.6, 448, 262)      # Kiste des Bischofspalasts (14 × 8,2 Felder, alles fest)
+# Zonen (Felder x0, y0, x1, y1), in denen die Regeln unten nichts setzen: dort steht ein Wahrzeichen
+ZONEN = ((229, 58, 263, 84), (239, 85, 255, 97), (206, 76, 232, 104))
+GARTEN = ((262, 99, 303, 119), (206, 100, 262, 121), (296, 100, 345, 121), (336, 84, 362, 121))       # Gärten hinter Mauern: Gras statt Hofpflaster
+BURGBERG = (223, 44, 292, 86)
+
+STIL = dict(
+    geschosse=(2, 3), stile=("weiss", "weiss", "kalk", "sand", "stein"), reihe=300, breite=(96, 160),
+    flaechen=[(BURGBERG + ("erde", "hof")), (BURGBERG + ("erde", "gebaeude")), (285, 50, 306, 82, "gras", "gruen")] + [g + ("gras", "hof") for g in GARTEN]
+             + [(300, 92, 345, 121, "gasse_steil", "gasse")],                                                         # Carrer de la Conquista: steil, mit Rippen
+    bewuchs={"hof": None, "gruen": ("garten", 1.3), "hang": "macchia"},                                                # Höfe bepflanzt ZEICHNE je Zone
+    haus={
+        # ---- Kathedrale, Burg, Bischofspalast: von Hand (ZEICHNE)
+        173542977: dict(bau="weg"), 322862385: dict(bau="weg"), 587538092: dict(bau="weg"), 587538094: dict(bau="weg"), 323502210: dict(bau="weg"),
+        # ---- Burgbezirk: Nebengebäude aus Sandstein
+        322862387: _h(2, "stein", "ziegel", reihe=False, dachzeug=["kamin"]), 322862989: _h(3, "stein", "flach", dachzeug=["dachluke", "geruempel"]),
+        322862990: _h(3, "stein", "ziegel", reihe=False, dachzeug=["kamin", "kamin"]), 322862386: _h(3, "stein", "grau", reihe=False, dachzeug=["aufbau", "dachluke", "antenne"]),
+        325195574: _h(2, "sand", "ziegel", reihe=False),
+        # ---- Kathedralplatz
+        173542979: _h(2, "stein", "ziegel", reihe=False, dachzeug=["kamin"]),                                         # Museum (alte Universität)
+        322863136: _h(2, "sand", "ziegel"), 1311803407: _h(2, "weiss", "terrasse", dachzeug=["pergola", "toepfe", "liegestuhl", "waesche"]),
+        # ---- Carrer Major: Herrenhäuser, viel Sandstein
+        323504024: _h(3, "stein", "terrasse", dachzeug=["pergola", "toepfe", "tisch"]),                               # Can Bardaixi / Can Clara
+        1067336068: _h(3, "sand", "ziegel"), 1067336067: _h(2, "weiss", "flach", dachzeug=["waesche", "wassertank"]),
+        323504026: dict(reihe=dict(breite=(112, 160), geschosse=(3, 3), stile=("stein", "weiss", "sand"), dach="ziegel")),
+        1066896176: _h(2, "weiss", "flach", dachzeug=["toepfe", "antenne"]), 1066896175: _h(3, "stein", "terrasse", dachzeug=["pergola", "schirmtisch", "toepfe"]),   # Haus des feinen Lokals
+        1066896179: _h(3, "weiss", "terrasse", dachzeug=["liegestuhl", "toepfe", "waesche"]),
+        322880296: _h(3, "weiss", "ziegel"), 322880297: _h(2, "sand", "terrasse", dachzeug=["tisch", "toepfe", "beet"]),
+        387564931: _h(3, "stein", "ziegel", reihe=False, dachzeug=["kamin", "kamin"]),                                # Can Llaudis
+        323501808: _h(2, "stein", "ziegel"), 323768282: _h(3, "kalk", "flach", dachzeug=["wassertank", "antenne", "waesche"]),
+        387564932: _h(2, "kalk", "flach", dachzeug=["toepfe"]), 1066918752: _h(3, "weiss", "ziegel"),
+        322863138: _h(4, "stein", "flach", dachzeug=["aufbau", "antenne"]),                                           # La Torre del Canónigo: der höchste Kasten der Gasse
+        1311803409: _h(3, "kalk", "terrasse", dachzeug=["liegestuhl", "schirmtisch", "toepfe"]), 1311803408: _h(3, "weiss", "flach", dachzeug=["solar", "waesche"]),
+        # ---- oberhalb des Carrer Major
+        1066896181: dict(reihe=dict(breite=(96, 144), geschosse=(2, 3), stile=("kalk", "weiss", "stein"))),
+        323503245: dict(reihe=dict(breite=(96, 144), geschosse=(2, 3), stile=("weiss", "kalk", "weiss"))),
+        1311803406: _h(2, "sand", "flach", dachzeug=["toepfe"]), 1067336069: _h(3, "kalk", "flach", dachzeug=["wassertank", "antenne"]),
+        323503244: _h(2, "weiss", "terrasse", dachzeug=["tisch", "toepfe"]), 323501291: _h(2, "sand", "flach", dachzeug=["waesche"]),
+        # ---- Westhang (Sant Cristòfol, Carrer de la Conquista)
+        374110227: dict(reihe=dict(breite=(112, 160), geschosse=(2, 3), stile=("weiss", "sand", "weiss", "kalk"))),
+        323501290: _h(2, "weiss", "ziegel"), 1066896187: _h(2, "kalk", "flach", dachzeug=["toepfe", "antenne"]),
+        323501288: _h(3, "kalk", "ziegel", reihe=False, dachzeug=["kamin"]),                                         # Kloster Sant Cristòfol
+        1066918744: _h(3, "weiss", "flach", dachzeug=["solar", "waesche", "klima"]), 1066918742: _h(3, "weiss", "flach", dachzeug=["wassertank"]),
+        1066918743: _h(3, "kalk", "terrasse", dachzeug=["pergola", "liegestuhl", "toepfe"]), 322877563: _h(3, "weiss", "terrasse", dachzeug=["schirmtisch", "liegestuhl", "beet", "toepfe"]),
+        1066896185: _h(3, "weiss", "flach", dachzeug=["waesche", "antenne"]), 1066896184: _h(2, "sand", "flach", dachzeug=["toepfe"]),
+        1066896186: _h(2, "stein", "terrasse", dachzeug=["tisch", "toepfe", "waesche"]), 1066896183: _h(2, "kalk", "flach", dachzeug=["gasflaschen"]),
+        322878698: _h(3, "weiss", "terrasse", dachzeug=["pergola", "schirmtisch", "tisch", "schirmtisch", "beet", "toepfe"]),      # die Dachterrassen-Bar
+        1066863848: _h(3, "kalk", "flach", dachzeug=["solar", "antenne"]), 1066863849: _h(2, "weiss", "ziegel"),
+        322877602: _h(3, "weiss", "terrasse", dachzeug=["liegestuhl", "waesche", "toepfe"]), 322878488: _h(3, "sand", "flach", dachzeug=["wassertank", "klima"]),
+        1066863844: _h(2, "sand", "flach", dachzeug=["toepfe"]), 322877850: _h(2, "weiss", "flach", dachzeug=["waesche"]),
+        322877849: _h(2, "weiss", "flach", dachzeug=["antenne", "toepfe"]), 322877847: _h(2, "kalk", "flach", dachzeug=["wassertank"]),
+        323770557: _h(2, "stein", "ziegel"), 323500041: _h(3, "kalk", "ziegel"), 323496846: _h(2, "sand", "ziegel"),      # Casa Puget
+    },
+)
+FRONTEN = {"lokal-15": dict(art="fein", farbe=(120, 38, 46), breite=96, licht="warm"),
+           "bar-06": dict(farbe=(40, 130, 140), licht="tuerkis")}
+
+# ---------------------------------------------------------------- Dinge von Hand
+DINGE = [
+    # Kathedralplatz: Windrose im Pflaster, Kübel an den Ecken, Wegweiser, Stadtplan, Fernrohr und Tafel am Mirador
+    ("boden:rosette", 232.0, 98.5, dict(r=44, z=-1)), ("boden:rosette_klein", 222.0, 100.6, dict(z=-1)),
+    ("gruen:topf", 225.0, 97.0, dict(pflanze="orange", groesse="xl", topf="stein", seed=2)), ("gruen:topf", 228.0, 95.0, dict(pflanze="orange", groesse="xl", topf="stein", seed=5)),
+    ("gruen:topf", 219.0, 100.0, dict(pflanze="zitrone", groesse="g", topf="kalk", seed=1)), ("gruen:topf", 241.0, 100.0, dict(pflanze="olive", groesse="xl", topf="stein", seed=3)),
+    ("gruen:wegweiser", 233.0, 92.0, dict(seed=2)), ("gruen:stadtplan", 239.0, 97.0, dict(seed=1)),
+    ("mauern:fernrohr", 239.0, 108.0, dict(seed=1)), ("mauern:infotafel", 236.0, 107.0, dict(art="pult")), ("mauern:sonnenuhr", 228.0, 101.0, dict(art="sockel")),
+    ("gruen:muelleimer", 242.0, 99.0, dict(typ="pfosten")), ("gruen:kettenpfosten", 223.0, 101.0, dict(nach=(226.0, 102.0), typ="stein")),
+    # Santa Tecla: Windrose, Tafel, Kugeln, Pfosten an der Kehle, trockenes Gras in den Fugen
+    ("boden:rosette", 198.0, 103.0, dict(r=40, z=-1)), ("mauern:infotafel", 192.0, 104.0, dict(art="pult")), ("mauern:kugelstapel", 196.0, 100.0, dict(n=3)),
+    ("mauern:kugelstapel", 203.0, 108.0, dict(n=2)), ("gruen:kettenpfosten", 206.0, 98.0, dict(nach=(208.0, 102.0), typ="eisen")),
+    ("gruen:gras", 199.5, 97.5), ("gruen:gras", 201.5, 100.5), ("gruen:gras", 190.5, 107.5), ("gruen:gras", 205.5, 105.5), ("gruen:gras", 199.5, 109.5), ("gruen:gras", 194.5, 102.5),
+    ("boden:fleck_hell", 200.0, 96.0, dict(z=-1)), ("boden:riss", 195.0, 108.0, dict(z=-1)), ("boden:riss", 203.0, 102.0, dict(z=-1)), ("boden:moos", 192.5, 104.5, dict(z=-1)),
+    ("boden:podest_sand", 196.0, 106.6, dict(z=-1)),
+    # Sant Bernat: Windrose, Tafel, Kugeln; der Wind fegt hier, nur Gras hält sich
+    ("boden:rosette", 222.0, 54.0, dict(r=36, z=-1)), ("mauern:infotafel", 221.0, 50.0, dict(art="pult")), ("mauern:kugelstapel", 226.0, 57.0, dict(n=3)),
+    ("mauern:kugelstapel", 218.0, 52.0, dict(n=2)), ("gruen:gras", 224.5, 49.5), ("gruen:gras", 219.5, 56.5), ("gruen:gras", 226.5, 53.5), ("gruen:gras", 221.5, 58.5),
+    ("boden:riss", 224.0, 51.0, dict(z=-1)), ("boden:fleck_hell", 220.0, 54.0, dict(z=-1)), ("boden:moos", 227.0, 59.0, dict(z=-1)),
+    # Ronda de l'Almudaina: Fernrohr und Tafel an der Aussicht, Wegweiser am Tunnel
+    ("mauern:fernrohr", 247.0, 55.0, dict(seed=0)), ("mauern:infotafel", 245.0, 56.0, dict(art="tafel")), ("gruen:wegweiser", 233.0, 61.0, dict(seed=4)),
+    # Baustelle an der Burg (im festen Streifen zwischen Gasse und Burg): Schuttcontainer, Kisten, Fässer, Säcke, Schubkarre
+    ("gruen:container.offen", 228.5, 73.5, dict(seed=3)), ("hafen:kisten", 227.5, 76.5, dict(seed=2)), ("hafen:fass", 229.5, 71.5, dict(seed=1)), ("hafen:fass", 229.9, 72.1, dict(seed=4)),
+    ("gruen:handkarren", 228.5, 79.5, dict(typ="saecke", seed=2)), ("hafen:kisten", 229.5, 67.5, dict(seed=5)), ("hafen:taurolle", 226.5, 71.5, dict(seed=1)),
+    # Plaça de l'Almudaina (Treffpunkt der Burg): Tafel zur Baustelle, Katzenplatz an der Burgmauer
+    ("mauern:infotafel", 225.0, 67.0, dict(art="tafel")),
+    # der große Garten über dem Carrer Major: Zypressen an der Mauer, Palmen, Feigen, ein Brunnen
+    ("gruen:zypresse", 288.5, 60.5, dict(hoehe=88, seed=1)), ("gruen:zypresse", 290.5, 58.5, dict(hoehe=88, seed=2)), ("gruen:zypresse", 292.5, 56.5, dict(hoehe=64, seed=3)),
+    ("gruen:zypresse", 300.5, 62.5, dict(hoehe=88, seed=4)), ("gruen:zypresse", 302.5, 66.5, dict(hoehe=64, seed=5)), ("gruen:palme", 295.5, 64.5, dict(R=40, seed=2)),
+    ("gruen:palme", 298.5, 72.5, dict(R=30, seed=6)), ("gruen:feige", 291.5, 68.5, dict(seed=3)), ("gruen:olive", 296.5, 58.5, dict(R=30, seed=1)), ("gruen:olive", 293.5, 74.5, dict(R=22, seed=5)),
+    ("mauern:brunnen", 296.5, 68.5, dict(art="zisterne")), ("gruen:bank", 294.5, 70.5, dict(typ="stein", seed=2)), ("gruen:oleander", 299.5, 60.5, dict(farbe="rosa", seed=1)),
+    ("gruen:oleander", 289.5, 64.5, dict(farbe="weiss", seed=2)), ("gruen:agave", 301.5, 76.5, dict(bluete=True, seed=1)),
+    # Garten unter den Herrenhäusern (hinter der Stützmauer): Orangen, Zitronen, eine Pergola, Olivenbäume
+    ("gruen:olive", 278.5, 104.5, dict(R=30, seed=2)), ("gruen:olive", 284.5, 108.5, dict(R=22, seed=4)), ("gruen:palme", 291.5, 106.5, dict(R=40, seed=3)),
+    ("gruen:feige", 281.5, 112.5, dict(seed=1)), ("gruen:zypresse", 296.5, 103.5, dict(hoehe=88, seed=6)), ("gruen:zypresse", 298.5, 104.5, dict(hoehe=64, seed=7)),
+    ("gruen:topf", 286.5, 104.5, dict(pflanze="zitrone", groesse="xl", seed=1)), ("gruen:topf", 288.5, 110.5, dict(pflanze="orange", groesse="xl", seed=2)),
+    ("gruen:brunnen", 289.5, 113.5, dict(typ="trink")), ("gruen:bank", 293.5, 110.5, dict(typ="eisen", seed=3)), ("gruen:oleander", 279.5, 108.5, dict(farbe="rot", seed=3)),
+    # Garten unter dem Mirador
+    ("gruen:palme", 244.5, 113.5, dict(R=40, seed=5)), ("gruen:olive", 251.5, 112.5, dict(R=30, seed=6)), ("gruen:zypresse", 226.5, 112.5, dict(hoehe=88, seed=8)),
+    ("gruen:zypresse", 222.5, 106.5, dict(hoehe=64, seed=9)), ("gruen:feige", 236.5, 112.5, dict(seed=4)),
+    # Dachterrassen-Bar am Carrer de la Conquista: Lichterketten über dem Dach und über der Gasse, Kübel, Tafel am Eingang
+    ("gruen:lichterkette", 311.2, 104.6, dict(nach=(318.4, 105.4), bunt=False, seed=1)), ("gruen:lichterkette", 311.4, 107.2, dict(nach=(318.2, 108.6), bunt=True, seed=2)),
+    ("gruen:lichterkette", 318.4, 105.6, dict(nach=(320.6, 107.2), bunt=True, seed=3)), ("gruen:windlicht", 319.0, 108.0, dict(typ="gruppe")),
+    ("gruen:topf", 319.0, 110.0, dict(pflanze="palme", groesse="xl", topf="kalk", seed=4)), ("gruen:menuetafel", 319.0, 107.0, dict(zeichen="glas", typ="staffelei")),
+    # feines Lokal am Carrer Major: Buchskübel am Eingang, Lichterkette über der Gasse, Karte auf dem Pult
+    ("gruen:topf", 285.0, 89.0, dict(pflanze="buchs", groesse="g", topf="stein", seed=1)), ("gruen:topf", 289.0, 89.0, dict(pflanze="buchs", groesse="g", topf="stein", seed=2)),
+    ("gruen:lichterkette", 283.2, 88.2, dict(nach=(290.4, 90.6), bunt=False, seed=4)), ("gruen:menuetafel", 290.0, 89.0, dict(zeichen="krug", typ="pult")),
+    # Carrer Major: Wimpel zur Kathedrale hin, Bougainvillea über den Gartenmauern
+    ("gruen:wimpelkette", 262.2, 97.6, dict(nach=(264.4, 100.2), seed=1)), ("gruen:wimpelkette", 248.2, 98.2, dict(nach=(250.2, 101.2), seed=2)),
+    ("gruen:bougainvillea", 256.2, 101.6, dict(nach=(259.8, 102.6), farbe="magenta", seed=1)), ("gruen:bougainvillea", 275.6, 100.4, dict(nach=(279.4, 101.2), farbe="lila", seed=2)),
+    ("gruen:bougainvillea", 305.2, 93.6, dict(nach=(308.6, 94.8), farbe="orange", seed=3)), ("gruen:bougainvillea", 268.4, 84.2, dict(nach=(271.8, 83.4), farbe="magenta", seed=4)),
+]
+
+# ---------------------------------------------------------------- Kleinigkeiten nach festen Regeln aus dem Feldraster (fester Startwert je Feld)
+SCHALEN, KISTEN = [], [(288.2, 87.9, 1), (316.3, 109.6, 2)]
+
+
+def _klein():
+    D = R.daten(); geh, kl = D["geh"], D["kl"]; vf = V.feld() == V.NAMEN.index("oben")
+    zone = lambda x, y: any(a <= x < c and b <= y < d for a, b, c, d in ZONEN)
+    tuer = {(p["tx"], p["ty"]) for p in D["parz"].values()} | {tuple(v) for v in D["doors"].values()}
+    out = []
+    pflanzen = ("geranie", "geranie", "lavendel", "farn", "kaktus", "kraeuter", "boug", "agave", "buchs", "oleander")
+    for y in range(43, 122):
+        for x in range(181, 363):
+            if not vf[y, x]: continue
+            z = _z(x, y, "k") % 1000
+            wand = geh[y, x] and not geh[y - 1, x] and kl[y - 1, x] == S.GEBAEUDE and kl[y, x] in (S.GASSE, S.PLATZ) and not zone(x, y - 1)
+            nah_tuer = any(abs(x - tx) <= 2 and abs(y - ty) <= 1 for tx, ty in tuer)
+            if wand and not nah_tuer:                                              # an der Hauswand über der Gasse
+                if z < 150: out.append(("gruen:topf", x + (0.24 if z % 2 else 0.76), y + 0.1, dict(pflanze=pflanzen[z % 10], groesse="k" if z % 3 else "g", topf=("ton", "kalk", "blau", "ton")[z % 4], seed=z)))
+                elif z < 215: out.append(("gruen:topfgruppe", x + 0.5, y + 0.13, dict(n=3 if z % 2 else 5, seed=z)))
+                elif z < 245: SCHALEN.append((x + 0.3, y + 0.16, z))
+                elif z < 290: out.append(("gruen:rankgitter", x + 0.5, y + 0.03, dict(pflanze=("boug", "jasmin", "wein", "rose")[z % 4], seed=z)))
+                elif z < 310 and geh[y, x + 1] and geh[y, x - 1]: out.append(("gruen:roller", x + 0.5, y + 0.2, dict(typ="moped" if z % 2 else "roller", richtung=0, seed=z)))
+                elif z < 325: out.append(("gruen:fahrrad", x + 0.5, y + 0.16, dict(seed=z)))
+            if geh[y, x] and kl[y, x] in (S.GASSE, S.PLATZ, S.TREPPE):          # am Boden: Deckel, Risse, Moos, Laub, feuchte Flecken
+                b = _z(x, y, "b") % 1000
+                if b < 7: out.append(("boden:kanaldeckel_rund" if b % 2 else "boden:kanaldeckel_eckig", x + 0.5, y + 0.5, dict(z=-1)))
+                elif b < 30: out.append(("boden:riss", x + 0.5, y + 0.5, dict(z=-1, seed=b)))
+                elif b < 55: out.append(("boden:moos", x + 0.5, y + 0.5, dict(z=-1, seed=b)))
+                elif b < 72: out.append(("boden:laub", x + 0.5, y + 0.5, dict(z=-1, seed=b)))
+                elif b < 82: out.append(("boden:fleck_nass", x + 0.5, y + 0.5, dict(z=-1, seed=b)))
+            if geh[y, x] and kl[y, x] == S.GASSE and not zone(x, y):               # Wäsche über engen Gassen: links und rechts ein Haus, höchstens drei Felder breit
+                l = x - 1; r = x
+                while r < x + 4 and geh[y, r]: r += 1
+                if not geh[y, l] and kl[y, l] == S.GEBAEUDE and r < x + 4 and kl[y, r] == S.GEBAEUDE and _z(x, y, "w") % 100 < 16 and not zone(l, y) and not zone(r, y):
+                    out.append(("gruen:waescheleine", x - 0.1, y + 0.25, dict(nach=(r + 0.1, y + 0.4), seed=z)))
+            if kl[y, x] == S.HOF and not geh[y, x] and not zone(x, y) and not (BURGBERG[0] <= x < BURGBERG[2] and BURGBERG[1] <= y < BURGBERG[3]):
+                frei = not geh[y - 1:y + 2, x - 1:x + 2].any() and (kl[y - 1:y + 2, x - 1:x + 2] == S.HOF).all()                   # mitten im Garten: Bäume
+                g = _z(x, y, "g") % 1000
+                if frei and g < 60: out.append((("gruen:olive", "gruen:feige", "gruen:zypresse", "gruen:palme", "gruen:pinie", "gruen:oleander")[g % 6], x + 0.5, y + 0.5, dict(seed=g)))
+    return out
+
+
+DINGE += _klein()
 BOOTE = {}
-LICHT = []
+LICHT = [
+    # Kathedrale: Laternen am Portal, die Turmuhr, Strahler am Turmfuß und an der Apsis
+    (220.45, 98.2, "laterne", dict(farbe="warm", r=2.2)), (222.55, 98.2, "laterne", dict(farbe="warm", r=2.2)),
+    (212.4, 93.9, "fenster", dict(farbe="weiss", b=16, h=16)), (212.4, 96.9, "laterne", dict(farbe="warm", r=3.4)), (214.8, 102.9, "laterne", dict(farbe="warm", r=3.0)),
+    (226.0, 95.3, "laterne", dict(farbe="warm", r=3.0)),
+    # Bischofspalast: Laternen am Portal
+    (242.9, 92.2, "laterne", dict(farbe="warm", r=2.0)), (244.5, 92.2, "laterne", dict(farbe="warm", r=2.0)),
+    # Burg: Baustrahler im Hof, orange Warnleuchten am Bauzaun, rotes Licht an der Kranspitze
+    (247.0, 76.0, "laterne", dict(farbe="kalt", r=4.2)), (256.0, 72.0, "laterne", dict(farbe="kalt", r=3.6)),
+    dict(x=225.4, y=68.2, art="feuer", farbe="orange", r=1.2, blink=1400), dict(x=222.4, y=74.0, art="feuer", farbe="orange", r=1.2, blink=1700),
+    dict(x=225.6, y=79.3, art="feuer", farbe="orange", r=1.2, blink=1500), dict(x=239.4, y=58.9, art="feuer", farbe="rot", r=1.6, blink=2200),
+    # Dachterrassen-Bar: Lichterketten und Leuchtschrift
+    (311.2, 104.6, "kette", dict(nach=(318.4, 105.4), farbe="warm", ab="20:00", bis="03:00")), (311.4, 107.2, "kette", dict(nach=(318.2, 108.6), farbe="pink", ab="20:00", bis="03:00")),
+    (318.4, 105.6, "kette", dict(nach=(320.6, 107.2), farbe="tuerkis", ab="20:00", bis="03:00")), (314.8, 104.2, "schrift", dict(farbe="tuerkis", b=34, h=9, ab="20:00", bis="03:00")),
+    (319.0, 107.8, "kerze", dict(r=1.2)),
+    # feines Lokal: Lichterkette über der Gasse
+    (283.2, 88.2, "kette", dict(nach=(290.4, 90.6), farbe="warm")), (290.0, 88.6, "kerze", dict(r=1.0)),
+    # Aussichten: je eine warme Leuchte an der Brüstung
+    (238.0, 107.2, "laterne", dict(farbe="warm", r=2.4)), (190.0, 103.2, "laterne", dict(farbe="warm", r=2.4)), (220.0, 49.2, "laterne", dict(farbe="warm", r=2.4)),
+    (246.5, 54.6, "laterne", dict(farbe="warm", r=2.4)),
+]
 WEG = []
 
 
+def _hof(fenster, x0, y0, x1, y1):
+    return fenster.maske("oben") & (fenster.klasse == S.HOF) & ~fenster.begehbar & fenster.rechteck(x0, y0, x1, y1)
+
+
 def ZEICHNE(base, top, fenster):
-    pass
+    urs = (fenster.x0, fenster.y0)
+    # ---- Bewuchs der Höfe je Zone: Burgberg karg, Gärten üppig, sonst Töpfe und Beete im Hof
+    alle = fenster.maske("oben") & (fenster.klasse == S.HOF) & ~fenster.begehbar
+    if alle.any():
+        berg = alle & fenster.rechteck(*BURGBERG)
+        for a, b, c, d in ZONEN[:2]: berg &= ~fenster.rechteck(a, b, c, d)
+        gart = np.zeros_like(alle)
+        for g in GARTEN: gart |= alle & fenster.rechteck(*g)
+        rest = alle & ~fenster.rechteck(*BURGBERG) & ~gart & ~fenster.rechteck(*ZONEN[2])
+        if berg.any(): KG.bewuchs(base, top, berg, "hang", seed=61, ursprung=urs, dichte=0.7)
+        if gart.any(): KG.bewuchs(base, top, gart, "garten", seed=62, ursprung=urs, dichte=1.25)
+        if rest.any(): KG.bewuchs(base, top, rest, "garten", seed=63, ursprung=urs, dichte=0.7)
+    # ---- Burg mit Kran und Bauzaun
+    bx, by, bw, bh = BURG
+    if fenster.drin(bx + 15.5, by + 9, 28):
+        KM.burg(base, top, *fenster.px(bx, by), bw, bh, 5)
+        VB.kran(base, top, *fenster.px(227.5, 69.5))
+        VB.bauzaun(base, fenster.P([(226.6, 66.3), (225.4, 67.6), (225.4, 68.9), (223.5, 70.9), (222.4, 73.0), (222.4, 75.0), (224.4, 77.0), (225.5, 78.6), (225.6, 80.0), (228.5, 82.9)]), 2, tor=5)
+    # ---- Bischofspalast, Kathedrale
+    px, py, pw, ph = PALAST
+    if fenster.drin(px + 7, py + 4, 14): KM.bischofspalast(base, top, *fenster.px(px, py), pw, ph, 2)
+    VB.kathedrale(base, top, fenster)
+    # ---- Katzenschälchen, Getränkekisten
+    for x, y, s in SCHALEN:
+        if fenster.drin(x, y, 1): VB.schaelchen(base, *fenster.px(x, y), s)
+    if fenster.drin(232.3, 87.4, 1): VB.schaelchen(base, *fenster.px(232.3, 87.4), 3)          # am Katzenplatz der Burg
+    for x, y, s in KISTEN:
+        if fenster.drin(x, y, 1): VB.kisten(base, *fenster.px(x, y), s)
