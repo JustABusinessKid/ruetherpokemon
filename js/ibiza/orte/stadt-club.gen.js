@@ -1,4 +1,8 @@
-// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Club“). Nicht von Hand ändern.
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Es Soterrani“). Nicht von Hand ändern.
 export default {
-  "stadt-club": {"name":"Club","map":"stadt-club","rect":[0,0,11,8],"kind":"raum","tags":[],"spots":{"tuer":[[5.5,8.5,"back"]]}},
+  "stadt-club": {"name":"Es Soterrani","map":"stadt-club","rect":[0,0,23,15],"kind":"club","tags":["nachtleben","stadt","tanz"],"spots":{"personal":[[11.5,3.5,"dj"]],"notausgang":[[15.5,3.5]],"treff":[[9.5,13.5]],"theke":[[9.5,4.5],[10.5,3.5],[11.5,3.5],[13.5,4.5],[12.5,3.5]],"tuer":[[4.5,15.5,"back"]]}},
+  "stadt-club.bar": {"name":"Es Soterrani · Bar","map":"stadt-club","rect":[1,3,6,11],"kind":"bar","tags":["nachtleben"],"teil":"stadt-club","spots":{"theke":[[3.38,4.44],[3.38,5.25],[3.38,6.06],[3.38,6.88],[3.38,7.69],[3.38,8.5],[3.38,9.31]],"personal":[[1.5,6.5,"bar"]],"regal":[[3.0,3.5,"bottles"],[5.0,3.5,"bottles"]]}},
+  "stadt-club.tanz": {"name":"Es Soterrani · Tanzfläche","map":"stadt-club","rect":[7,5,16,12],"kind":"tanzflaeche","tags":["nachtleben"],"teil":"stadt-club","spots":{"tanz":[[8.5,7.5],[10.5,6.5],[12.5,8.5],[14.5,7.5],[9.5,9.5],[11.5,10.5],[13.5,10.5],[15.5,9.5],[8.5,10.5],[15.5,6.5],[11.5,8.5],[13.5,6.5]],"theke":[[10.5,5.5],[11.5,5.5],[12.5,5.5]]}},
+  "stadt-club.vip": {"name":"Es Soterrani · Ecke für wichtige Leute","map":"stadt-club","rect":[17,3,22,6],"kind":"raum","tags":["nachtleben","vip"],"teil":"stadt-club","spots":{"sitz":[[18.5,3.59],[19.5,3.59],[20.5,3.59],[22.41,4.5],[22.41,5.5]],"tisch":[[19.5,5.5]]}},
+  "stadt-club.bank": {"name":"Es Soterrani · Bank an der Wand","map":"stadt-club","rect":[17,8,22,13],"kind":"raum","tags":["nachtleben"],"teil":"stadt-club","spots":{"sitz":[[22.5,9.5],[22.5,10.5],[22.5,11.5],[22.5,12.5]],"personal":[[18.5,8.5,"kordel"]]}},
 };
