@@ -344,10 +344,11 @@ export function createWelt(env0) {
   // Durchsagen und Ansagen kommen nacheinander: Beim Wechsel der Tagesphase sind es drei oder vier auf einmal, und nur die letzte war zu lesen.
   // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
   let ansagenL = [], redetBis = 0;
-  const durchsage = (t, ms, zuerst = false) => {
+  // anlage: was das Haus (oder die Stadt) nur dort durchsagt, wo die Gruppe gerade ist. Steht es noch an, wenn sie die Seite wechselt (Bus in die Stadt, zurück ins Hotel), verfällt es
+  const durchsage = (t, ms, zuerst = false, anlage = false) => {
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
-    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst };
+    const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst, seite: anlage ? K.fern(karteId) : null };
     ansagenL = zuerst ? [neu, ...rest.slice(-3)] : [...rest, neu].slice(-4);
   };
   const text = (t, k) => { const x = typeof t === 'function' ? t(k) : t; return Array.isArray(x) ? text(x[Math.floor(rng() * x.length)], k) : x || ''; };
@@ -504,20 +505,20 @@ export function createWelt(env0) {
   const abgesagt = new Set();
   function lageNeu(alt) {
     const k = kx(), neu = L.ereignisse.filter(id => !alt.ereignisse.includes(id));
-    for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
+    for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600, false, true); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
     if (K.fern(karteId)) return void fertig(k); // in der Stadt: weder Themenabend noch Ausfälle der Anlage
-    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
-    if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
+    if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600, false, true); }
+    if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200, false, true);
     // Was dadurch ausfällt, später beginnt oder umzieht, sagt die Anlage durch (jedes einmal)
     const weg = ausfaelle(L).filter(a => a.von - L.min <= 240 && !Wege.NICHT_IM_PROGRAMM.has(a.id) && !abgesagt.has(`${L.tag}:${a.id}:${a.von}:${a.art}`));
     for (const a of weg) abgesagt.add(`${L.tag}:${a.id}:${a.von}:${a.art}`);
-    if (weg.length) durchsage(Wege.absage(weg, S()), 4200);
+    if (weg.length) durchsage(Wege.absage(weg, S()), 4200, false, true);
     fertig(k); // was das Ereignis mit der Gruppe macht (gekentert, Bier beim Tor), steht sofort da
   }
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
   function phaseNeu(alt) {
     const k = kx();
-    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && (!K.fern(karteId) || /stadt/.test(JSON.stringify(A.wenn || ''))) /* in der Stadt nur, was eigens für die Stadt gilt */ && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
+    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && (!K.fern(karteId) || /stadt/.test(JSON.stringify(A.wenn || ''))) /* in der Stadt nur, was eigens für die Stadt gilt */ && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400, false, true); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
     K.melde('phase', k, { neu: L.phase, alt: alt.phase });
     fertig(k, { reihum: true });
   }
@@ -1210,7 +1211,7 @@ export function createWelt(env0) {
     zustandNeu(s, kA);
     fuerAlle = true; fertig(kA, { nurMeld: true, reihum: true }); fuerAlle = false;
     if (L.tag !== alt.tag && v) sag(`${WT_NAME[K.WT[L.wt]]}. Ein neuer Urlaubstag.`, 3200);
-    ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
+    ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS && (a.seite == null || landung || a.seite === K.fern(karteId))); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + (Vf.laeuft ? 250 : 500); ui?.hud(hud()); kulisse(); }
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
