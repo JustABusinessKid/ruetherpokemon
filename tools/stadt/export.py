@@ -2,7 +2,7 @@
 weitere halbiert), dazu js/ibiza/stadt/licht.gen.js (Lichter fuer die Nacht) und die Spieldaten mit `bake` (game.write). Wie tools/ibiza/export.py.
 Aufruf ueber `python tools/stadt/bake.py all [ordner] [prozesse]`: mit Ordner nur die Bilder dorthin (Probe), ohne Ordner alles.
 Die Ebene `obj` der Hotelkarte (was aus Hochwasser ragt) gibt es hier nicht: Hochwasser gibt es nur im Resort."""
-import hashlib, json, math, pathlib, sys, time
+import json, math, pathlib, sys, time
 from multiprocessing import Pool
 from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -79,15 +79,13 @@ def rest(procs=3):
 
 def fertig(out, tops0, licht, t):
     import game
-    tops = pyramide(out, tops0)
-    h = hashlib.sha256()
-    for f in sorted(out.glob("*.webp")): h.update(f.name.encode()); h.update(f.read_bytes())
+    pyramide(out, tops0)
     n = len(list(out.glob("*.webp")))
     print(f"{n} Stücke nach {out}, {sum(f.stat().st_size for f in out.glob('*.webp')) / 1e6:.1f} MB, {time.time() - t:.0f}s")
     if out == F.ROOT / DIR:
         ROH.write_text(json.dumps(licht), encoding="utf-8")                # Rohliste merken: `python tools/stadt/export.py licht` schreibt die Datei ohne neuen Bake
         licht_schreiben(licht)
-        game.write(dict(dir=DIR, chunk=CHUNK, levels=LEVELS, v=h.hexdigest()[:8], top=tops))
+        game.write(game.bild_da())                                         # dieselben Angaben, die `python tools/stadt/game.py` aus den Dateien liest
 
 
 def _min(t):

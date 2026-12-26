@@ -305,5 +305,5 @@ def bild_da():
 
 
 if __name__ == "__main__":
-    # ohne Angabe: Spieldaten ohne bake (so stehen sie im Repo, bis `bau` die fertige Karte backt) · „bild“: mit den Bildern, die unter art/ibiza/in-stadt/ liegen
-    write(bild_da() if sys.argv[1:] == ["bild"] else None)
+    # ohne Angabe: Spieldaten mit bake fuer die Bilder unter art/ibiza/in-stadt/ (die fertige Karte von `bau`; so steht es im Repo) · „ohne“: ohne bake (die Ansicht malt dann aus Feldern)
+    write(None if sys.argv[1:] == ["ohne"] else bild_da())

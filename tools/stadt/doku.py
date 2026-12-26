@@ -192,13 +192,14 @@ Spalten: Feld = Treffpunkt; Höhe am Treffpunkt.
     T.append("""## Befehle und Schnittstellen (`tools/stadt/`)
 
 ```
-python tools/stadt/game.py                              # Feldraster, Türen, Orte -> js/quest/karten/stadt.gen.js und js/ibiza/orte/stadt.gen.js über tools/ibiza/zusatz.py, OHNE bake (so steht es im Repo)
-python tools/stadt/game.py bild                         # dasselbe MIT bake für die Bilder, die unter art/ibiza/in-stadt/ liegen
+python tools/stadt/game.py                              # Feldraster, Türen, Orte -> js/quest/karten/stadt.gen.js und js/ibiza/orte/stadt.gen.js über tools/ibiza/zusatz.py, mit bake für die Bilder unter art/ibiza/in-stadt/ (so steht es im Repo)
+python tools/stadt/game.py ohne                         # dasselbe ohne bake (die Ansicht malt dann aus Feldern)
 node --test test/ibiza-welt/stadt-karte.test.mjs        # Test der Karte im Spiel (nach jeder Änderung am Feldraster), dazu zusatzkarten.test.mjs
 python tools/stadt/platzhalter.py                       # die sechs Platzhalter-Räume neu bauen (nur solange ein Raum noch Platzhalter ist)
 python tools/stadt/pruef.py                             # Selbstprüfung (Pflichtorte, Plätze, Türen, Wege, Mauer dicht, Tore, Passpunkte); Fehler = Abbruch
-python tools/stadt/bake.py view X Y W H [zoom] [datei]  # Rohkarte, Ausschnitt in FELDERN, mit Orten, Plätzen, Feldgitter (Linien alle 10 Felder)
-python tools/stadt/bake.py all [ordner]                 # ganze Rohkarte als Bildstücke (ohne Ordner: art/ibiza/in-stadt/ und Spieldaten mit bake; rund 65 s, 947 Stücke, 2,6 MB)
+python tools/stadt/bake.py roh X Y W H [zoom] [datei]   # Rohkarte, Ausschnitt in FELDERN, mit Orten, Plätzen, Feldgitter (Linien alle 10 Felder)
+python tools/stadt/bake.py view X Y W H [zoom] [datei] [plan]   # die gezeichnete Karte (`bau`, tools/stadt/NOTES.md); „plan“ blendet Orte, Plätze und Gitter ein
+python tools/stadt/bake.py all [ordner] [prozesse]      # ganze gezeichnete Karte backen: art/ibiza/in-stadt/, Spieldaten mit bake, js/ibiza/stadt/licht.gen.js (rund 15 Minuten)
 python tools/stadt/viertel.py datei.png                 # Karte der Viertel
 python tools/stadt/doku.py                              # diese Datei neu schreiben
 python tools/stadt/osm_holen.py [rohdatei.json]         # OSM-Ausschnitt neu holen und eindampfen
@@ -206,9 +207,8 @@ python tools/stadt/vorlage/hoehe.py [ordner]            # Höhenmodell holen -> 
 python tools/stadt/vorlage/pnoa.py ordner               # Orthofoto als Vorlage in die Zwischenablage (luft.png: 4 Pixel je Meter im Rahmen)
 ```
 
-**Rohbilder und `bake` nicht committen.** Im Repo steht `stadt.gen.js` ohne `bake`, bis `bau` die fertige Karte backt (der Rahmen verlangt zu jedem `bake` das Bild; ohne `bake` malt die
-Ansicht aus Feldern). `bake.py all` trägt `bake` ein und ändert damit `js/quest/karten/stadt.gen.js`: vor dem Commit `git checkout js/quest/karten/stadt.gen.js` (oder `python tools/stadt/game.py`)
-und `art/ibiza/in-stadt/` nicht hinzufügen. Wer die Karte neu erzeugt, ohne den Plan zu ändern, bekommt dieselbe Datei.
+**Die gezeichnete Karte steht im Repo** (`art/ibiza/in-stadt/`, gebacken von `bau`: `tools/stadt/render.py`, Übergabe `docs/ibiza/stadt.md`), `stadt.gen.js` trägt ihr `bake`.
+Neu backt nur, wer die Karte zeichnet (`bau`, die Viertel über `bau`). Wer den Plan ändert, ruft `python tools/stadt/game.py`: Die Angaben zu den Bildern bleiben, wie sie auf der Platte liegen.
 
 Die Rohkarte zeigt flache Farben je Klasse, feste Felder mit Punkt, nicht begehbare mit Kreuz, Orte als Rahmen, Plätze als farbige Punkte (rot Tür, orange Personal und Theke, blau Sitz,
 violett Verkauf, grau Schlange, schwarz Treff, türkis Aussicht, dunkelblau Liegeplatz, braun Stand, gelb Halt), Türfelder rot umrandet.
@@ -297,7 +297,7 @@ Geprüft als Gegner des Plans; festgehalten in `test/ibiza-welt/stadt-karte.test
 
 ## Offen und ungeprüft
 
-- Die fertige Karte fehlt (das backt `bau`); im Repo steht `stadt.gen.js` ohne `bake`. Die Rohkarte ist nur lokal gebacken und angesehen.
+- Die gezeichnete Karte hat `bau` gebacken (`docs/ibiza/stadt.md`); der Plan selbst hat nur die Rohkarte angesehen.
 - Mit eingetragener Stadt liefen die 22 Testdateien, die über alle Orte oder Karten gehen (228 Tests, bestanden; die Leistungsmessung in `figuren.test.mjs` nur einzeln, sie hängt an der Last
   des Rechners). Die ganze Suite lief nicht durch (über zehn Minuten); das macht der Hauptagent nach dem Zusammenführen.
 - Nicht am Handy geprüft. Bildrate auf der großen Karte nicht gemessen (435 × 390 Felder, 947 Bildstücke).

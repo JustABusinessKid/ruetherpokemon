@@ -30,6 +30,7 @@ python tools/stadt/bake.py wer X Y                 Viertel, Bodenklasse, begehba
 python tools/stadt/bake.py bausteine [modul]       alle Bausteinnamen (gruen, hafen, mauern, boden, haeuser)
 python tools/stadt/bake.py roh X Y W H [zoom] [datei]    Rohkarte des Plans (Bodenklassen, Orte, Plätze)
 python tools/stadt/bake.py all [ordner] [prozesse]       ganze Karte backen (nur `bau`): Bilder, Spieldaten, licht.gen.js
+python tools/stadt/bake.py naht                          Selbstprüfung: überlappende Fenster sind Pixel für Pixel gleich (nach Änderungen an ZEICHNE laufen lassen)
 python tools/stadt/k_gruen.py demo datei.png [zoom] [Gruppe]     Musterbogen eines Moduls; ebenso k_boden, k_haeuser, k_hafen, k_mauern (`demo`, `szene`)
 ```
 

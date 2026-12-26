@@ -370,6 +370,7 @@ def _boden(fe, base, malen=True):
     um = gehf & ~np.isin(R, GEH)                                  # das Feldraster gilt: begehbare Felder zeigen begehbaren Boden
     R[um] = np.where(np.isin(klf, GEH), klf, S.GASSE)[um]
     namen = dict(S.FUELLE); namen[S.GEBAEUDE] = "hof"; namen[S.MAUER] = "festung"; namen[S.STEG] = "wasser"; namen[S.BOLLWERK] = "bollwerk"
+    R[np.isin(R, (S.STRASSE, S.PROMENADE)) & _zellen(fe, S.ring_innen())] = S.GASSE     # in Dalt Vila gibt es keinen Asphalt: Fahrstrassen und Gehsteige im Mauerring sind Gasse
     Kz = KB.hochziehen(R, namen, f=k, ox=fe.x0, oy=fe.y0, seed=SEED)
     fe.klasse = Kz
     fe.begehbar = _felder(fe, D["geh"])
@@ -491,6 +492,8 @@ def _festung(fe, base, top):
     dl = np.repeat(np.repeat(_zellen(fe, _durchlass()), round(F.PPM / S.GP), 0), round(F.PPM / S.GP), 1)
     if dl.any():
         jetzt = np.asarray(base); neu = dl & (jetzt != vorher).any(2)
+        schatten = (vorher[..., :3].astype(np.float32) * 0.66 + np.array(KB.P.SHADOW, np.float32) * 0.34)          # nur abgedunkelter Boden ist keine Mauer
+        neu &= (np.abs(jetzt[..., :3].astype(np.float32) - schatten).max(2) > 3)
         if neu.any():
             t = np.asarray(top).copy(); t[neu] = jetzt[neu]; top.paste(Image.fromarray(t))
     tore = _alle("tor")

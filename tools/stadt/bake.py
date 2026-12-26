@@ -7,7 +7,8 @@
   python tools/stadt/bake.py haeuser <viertel>             Haeuser des Viertels: Kennung, Felder, Flaeche, Name, was die Regeln gewaehlt haben
   python tools/stadt/bake.py plaetze <viertel>             Parzellen, Liegeplaetze, Stellen des Plans und was die Regeln setzen
   python tools/stadt/bake.py wer X Y                       was an einem Feld liegt
-  python tools/stadt/bake.py bausteine [modul]             Namen aller Bausteine (gruen, hafen, mauern, boden, haeuser)"""
+  python tools/stadt/bake.py bausteine [modul]             Namen aller Bausteine (gruen, hafen, mauern, boden, haeuser)
+  python tools/stadt/bake.py naht                          Selbstpruefung: ueberlappende Fenster sind Pixel fuer Pixel gleich (keine Naehte)"""
 import pathlib, sys, time
 import numpy as np
 from PIL import Image, ImageDraw
@@ -154,6 +155,18 @@ def liste_plaetze(name):
         if R.V.von_feld(x, y) == name: print(f"  {regel:9} {bs:24} {x:g}/{y:g}  {opt}")
 
 
+def naht(stellen=((1848, 7968), (7968, 5900), (9900, 9200), (5200, 3900), (2000, 9100))):
+    """Selbstpruefung: zwei Fenster, die sich ueberlappen, muessen im gemeinsamen Teil Pixel fuer Pixel gleich sein (sonst gibt es Naehte zwischen den Bloecken)"""
+    import render as R
+    for x, y in stellen:
+        a = R.window(x, y, 400, 400); b = R.window(x + 200, y + 136, 400, 400)
+        for name, p, q in zip(("base", "top"), a, b):
+            d = (np.asarray(p)[136:, 200:] != np.asarray(q)[:264, :200]).any(2)
+            assert not d.any(), f"Naht bei {x}/{y} in {name}: {int(d.sum())} Pixel verschieden, zuerst bei {np.argwhere(d)[0].tolist()}"
+        print(f"  {x}/{y} gleich", flush=True)
+    print("ok: keine Naht an", len(stellen), "Stellen")
+
+
 def wer(x, y):
     import render as R, viertel as V, scene as S
     D = R.daten(); tx, ty = int(x), int(y)
@@ -178,6 +191,7 @@ if __name__ == "__main__":
     elif a and a[0] == "haeuser": liste_haeuser(a[1])
     elif a and a[0] == "plaetze": liste_plaetze(a[1])
     elif a and a[0] == "wer": wer(float(a[1]), float(a[2]))
+    elif a and a[0] == "naht": naht()
     elif a and a[0] == "bausteine":
         import render as R
         for m, mod in R.BAUSTEINE.items():
