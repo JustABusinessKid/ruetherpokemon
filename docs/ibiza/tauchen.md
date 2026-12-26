@@ -29,8 +29,10 @@ Ausschnitt ansehen, ohne zu schreiben: `python tools/ibiza/meer.py bild 60 184 8
   hinter der Kante frisst die Strömung 40 %, außer mit Flossen; betrunken × 0,7. Über jedem Gesicht steht ein Balken. Bei 70 % japst einer (Sprechblase), bei 100 % taucht die Gruppe
   hustend auf: Zustand „Außer Atem“ für 20 Urlaubsminuten, so lange kein neuer Tauchgang. Unter Fels spült es einen in die Luftblase der Grotte.
 - **Auftauchen:** Knopf „Auftauchen“, überall, wo Wasser über einem ist. Oben schwimmt man weiter. Aus der Tiefe (unter Zeile 223) kommt man vor der Kante hoch.
-- **Unter Absperrungen durch:** Die Bojenleine der Badezone und die Bootsgasse beim Wassersport malt die Bildschicht oben auf `out` (Zeile 201,5); unten hängen ihre Gewichte. Oben holt
-  der Retter des Pakets `fahrt` Schwimmer nach zehn Minuten zurück, unten zählt das nicht. Nachts gesperrte Becken und die Trennleine im Pool White Island: unten sieht es keiner.
+- **Unter Absperrungen durch:** Die Bojenleine der Badezone und die Bootsgasse beim Wassersport malt die Bildschicht oben auf `out` (Zeile 201,5), ebenso die Trennleine im Pool
+  White Island (Zeile 144,5); unten hängen ihre Gewichte. Oben halten beide Leinen Schwimmer auf (`bild.js`, `halte`): hinaus aus der Badezone und hinüber in den goldenen Teil kommt
+  nur, wer darunter durchtaucht; der Hinweis nennt den Knopf. Zurück geht es immer, Boote hält nichts auf, und wer versetzt wird oder jenseits auftaucht, bleibt dort. Oben holt
+  der Retter des Pakets `fahrt` Schwimmer nach zehn Minuten zurück, unten zählt das nicht. Nachts gesperrte Becken: unten sieht es keiner.
 - **Regeln:** Im Becken tauchen ist eine Tat (Schwere 4), die nur zählt, wenn einer vom Haus zusieht; dann steht nach dem Auftauchen im selben Becken der Bademeister da und hat mitgezählt.
   Nachts (21 bis 6 Uhr) im Meer ist es eine Tat (Schwere 5), und ohne Lampe sieht und findet man unten nichts.
 - **Jagd:** Abtauchen hängt die Verfolger ab (`jagd: false`). Wer innerhalb von sechs Urlaubsminuten näher als zwölf Felder wieder hochkommt, hat einen wieder am Hals.
@@ -41,7 +43,8 @@ Ausschnitt ansehen, ohne zu schreiben: `python tools/ibiza/meer.py bild 60 184 8
 
 - Karte `meer`; Orte `meer.badezone`, `meer.draussen`, `meer.tiefe`, `meer.wrack`, `meer.grotte` (die Luftblase, Stelle `treff`), `meer.palace`, `meer.ovalada`, `meer.insel`.
 - **Tunnel:** `versetze: { ort: 'meer.grotte' }` stellt die Gruppe ins Trockene der Grotte. Der Punkt `tauchen-gang` (Stahltür, 209/167) führt in den ersten Ort der Karte `tunnel`, dessen
-  Kennung „grotte“ enthält, sonst in den Ort `tunnel`; gibt es die Karte nicht, über einen Kriechgang an den Strand (`out` 209/171).
+  Kennung „grotte“ enthält (heute `tunnel.grotte`, Ankunft 128/104), sonst in den Ort `tunnel`; gibt es die Karte nicht, über einen Kriechgang an den Strand (`out` 209/171). Die Tür
+  geht nur von der Grotte aus auf (kein Rad auf der anderen Seite, der Text sagt es); zurück führt der Punkt `tunnel-grotte` des Pakets `tunnel` (Spalt mit Gitter).
 - Knöpfe `tauchen-ab`, `tauchen-auf` (`__welt.knopf('<id>')`). Aus eigenem Code: `import { ab, auf, unten } from './tauchen/tauchen.js'`.
 - Dinge: `tauchen-maske` (Augen), `tauchen-schnorchel`, `tauchen-flossen` (Füße), `tauchen-lampe`; Fundsachen `tauchen-ring`, `tauchen-muenze`, `tauchen-amphore`, `tauchen-ware`
   (alle `diebesgut` mit `hehler`), `tauchen-brille` (`sonnenbrille`), `tauchen-karte`, `tauchen-kappe` (Kopf), `tauchen-koffer`.
@@ -80,12 +83,14 @@ Bademeister mit der Tafel; alle Zahlen (Luft, Preise, Finderlohn) und Texte. Ech
 
 ## Offen und ungeprüft
 
-- Steg und Brücke über Wasser gibt es auf der Hotelkarte nicht (die „Brücke“ führt über die Straße): Darunter durchtauchen ist nicht gebaut.
-- Die Trennleine im Pool White Island sperrt oben nichts (kein Paket regelt dort Zugang); unten ist sie Stelle und Sammeleintrag.
-- Die Karte ist mit `schnell` gebacken. Bildrate im Firefox ohne Bildschirm: unter Wasser 39 Bilder je Sekunde am Tag, 55 nachts, oben am Meer 51, im Garten 12 (ohne dieses Paket
+- Steg und Brücke über Wasser gibt es auf der Hotelkarte nicht (bei der Abnahme am 26.12. am Feldraster nachgezählt: im Meer liegt kein einziges begehbares Feld, die „Brücke“
+  führt über die Straße, die schmalen Landzungen im Pool Palace sind Beckenrand): Darunter durchtauchen ist nicht gebaut, es gäbe nichts, worunter.
+- Die Bootsgasse hält Schwimmer nicht auf (nur Bojenleine und Trennleine tun das). Nachts gesperrte Becken regelt oben kein Paket.
+- Die Bilder der Karte sind seit der Abnahme dicht gepackt (verlustfrei, `method=6`, 1,3 statt 3,0 MB, Pixel gleich): die mit `schnell` gebackenen Stücke einzeln neu gepackt,
+  `bake.v` nachgezogen. Wer die Karte neu backt, lässt `schnell` weg oder packt danach wieder dicht. Bildrate im Firefox ohne Bildschirm: unter Wasser 39 Bilder je Sekunde am Tag, 55 nachts, oben am Meer 51, im Garten 12 (ohne dieses Paket
   genauso). Am Handy nicht geprüft.
 - Im Firefox angesehen: Abtauchen und Auftauchen über die Knöpfe, Badezone, Badeinsel, Wrack, Boot, Grotte, Pool Palace bei Tag und Nacht, Meer nachts ohne und mit Lampe. Nicht
   angesehen: ovaler Pool und Pool White Island von unten, Amphoren, Riff, die Gespräche außer „Unter der Badeinsel“ (die laufen in den Tests).
-- Übergang in den Tunnel: nur die Ausweichstrecke an den Strand ist gelaufen, die Karte `tunnel` gab es hier nicht.
+- Übergang in den Tunnel: bei der Abnahme im Firefox hin und zurück gelaufen (Stahltür → `tunnel.grotte` → Spalt → `meer.grotte`); beide Fälle (mit und ohne Karte `tunnel`) stehen im Test.
 - Der Bademeister erscheint als Gespräch; ob dabei wirklich eine Figur herkommt (`komm: ['poolboy']`), hängt davon ab, wer am Becken steht.
 - Nächtliches Dunkel ist in halben Feldern gerastert und sieht aus der Nähe grob aus.
