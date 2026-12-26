@@ -66,10 +66,12 @@ test('Beute: unter der Diele im Strandkeller liegt sie sicher und kommt wieder h
   K.leibVon(S(T), ICH).werte.fahndung = 30; T.welt.zu(); punkt(T, N('presse')); nimm(T, /Beute hineinwerfen/); assert.equal(K.hat(S(T), beute.id), 0); assert.ok(K.leibVon(S(T), ICH).werte.fahndung <= 20.5);
   assert.ok(K.REG.punkte.get(N('depot')).jagd, 'auch auf der Flucht');
 });
-test('Aktivitäten mit Dauer: im Kühlraum abkühlen (zehn Minuten, weniger Sonne), am Ende des Tunnels am Meer sitzen (zwanzig Minuten, Erholung, Fahndung sinkt)', () => {
+test('Aktivitäten mit Dauer an sieben Stellen: im Kühlraum abkühlen (zehn Minuten, weniger Sonne), am Kessel trocknen, Sofa, Feldbett, Weinprobe, Fenster, am Meer sitzen', () => {
   const T = los(); lampe(T); K.leibVon(S(T), ICH).werte.sonne = 60; punkt(T, N('kuehltuer')); assert.ok(T.welt.akt || T.welt.blatt, gesagt(T).slice(-100)); if (T.welt.blatt && !T.welt.akt) T.welt.starte?.();
   const min = T.welt.lage.min; for (let i = 0; i < 400 && T.welt.akt; i++) laufe(T, 0.5); assert.ok(T.welt.lage.min >= min + 9, 'zehn Urlaubsminuten'); assert.ok(K.leibVon(S(T), ICH).werte.sonne < 45);
-  for (const a of ['abkuehlen', 'grotte-sitzen']) { const A = K.REG.aktivitaeten.get(N(a)); assert.ok(A.form === 'dauer' && A.min >= 10 && K.ORTE[A.ort]); }
+  const alle = ['abkuehlen', 'grotte-sitzen', 'pause', 'weinprobe', 'trocknen', 'feldbett', 'zuschauen'];
+  for (const a of alle) { const A = K.REG.aktivitaeten.get(N(a)); assert.ok(A.form === 'dauer' && A.min >= 10 && K.ORTE[A.ort], a); const p = [...K.REG.punkte.values()].find(q => q.tun?.aktivitaet === N(a)); assert.ok(p, `${a} hat eine Stelle`); const [x0, y0, x1, y1] = K.ORTE[A.ort].rect; assert.ok(p.at[0] >= x0 && p.at[0] <= x1 && p.at[1] >= y0 && p.at[1] <= y1, `${a}: die Stelle liegt im Ort`); }
+  const N2 = los(); lampe(N2); K.leibVon(S(N2), ICH).werte.nass = 90; punkt(N2, N('p-trocknen')); assert.ok(N2.welt.akt); for (let i = 0; i < 400 && N2.welt.akt; i++) laufe(N2, 0.5); assert.ok(K.leibVon(S(N2), ICH).werte.nass < 20, 'am Kessel trocken geworden');
 });
 test('Leben unten: Nofre, Wäscherei, Lieferanten und Raucher nach Plan; nachts ist der Tunnel leer', () => {
   const T = los({ zeit: '07:00' }); const p = steht(T, N('nofre')); assert.equal(p.karte, 'tunnel'); assert.equal(p.e.ort, 'tunnel.werkstatt');

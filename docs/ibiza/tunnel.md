@@ -60,6 +60,7 @@ Stellen im Verzeichnis: `ausgang` (mit Kennung), `schalter`, `schild`, `versteck
 - **`tauchen`:** Punkt im Tunnel `tunnel-grotte` (Ort `tunnel.grotte`). Gibt es `meer.grotte`, führt er dorthin, und mein Punkt am Strand (`tunnel-ein-grotte`) verschwindet. Zurück in den Tunnel: `versetze: { ort: 'tunnel.grotte' }`.
   Die Taucherbrille aus der Fundkammer ist `tunnel-taucherbrille` (Merkmal `taucherbrille`).
 - Dinge: `tunnel-lampe`, `tunnel-plan`, `tunnel-haken` (Deckelheber), `tunnel-zange` (Bolzenschneider), `tunnel-wein`, `tunnel-konserve`, `tunnel-golfball`, `tunnel-hut` (`sonnenschutz`), `tunnel-taucherbrille`, `tunnel-akte`, `tunnel-helm` (`kittel`).
+- Aktivitäten mit Dauer: `tunnel-abkuehlen` (Kühlraum, Sonne sinkt), `tunnel-trocknen` (Kessel, nass sinkt), `tunnel-pause` (Raucherecke), `tunnel-feldbett` (Luftschutzraum, Fahndung sinkt), `tunnel-weinprobe`, `tunnel-zuschauen` (Fenster), `tunnel-grotte-sitzen`.
 - Zustände: `tunnel-finster` (kein Licht: Tempo 0,7), `tunnel-geduldet` (auf Zeit; darf jeder setzen, schaltet die Aufsicht unten ab).
 - Ereignisse (nur über `loese`): `tunnel-hahn-zu`, `tunnel-wellen`, `tunnel-pumpe-aus` (`leert: 'pool-palace'`), `tunnel-kinderpool` (`leert: 'kinderpool-palace'`).
 - Merker: `tunnel-drin`; einmal am Tag: `tunnel-fass-zu`, `tunnel-gelenzt`, `tunnel-schieber`, `tunnel-auto-weg`. Zähler `tunnel-hinunter`, `tunnel-hinauf`, `tunnel-licht`.
@@ -101,7 +102,10 @@ Ausgänge und ihre Hindernisse, Nofre und die anderen Leute, die Belegungsliste 
 
 ## Geprüft
 
-- 36 eigene Tests, dazu `zusatzkarten`, `entdecken-ecken`, `langlauf`, `zusammen`, `test/ibiza.test.mjs`. Die ganze Suite `test/ibiza-welt/*.test.mjs` lief im eigenen Baum; es bleiben die zwei Fehler unter „Offen“.
+- 36 eigene Tests, dazu `zusatzkarten`, `entdecken-ecken`, `langlauf` (41 und 354 Aktivitäten in 14 Tagen), `zusammen`, `kette`, `probe`, `figuren`, `verfolgung`, `nacht`, `ungefragt`, `dauer`, `test/ibiza.test.mjs`.
+  Die ganze Suite `test/ibiza-welt/*.test.mjs` lief einmal ganz im eigenen Baum (1146 Tests); was dabei am Paket lag, ist behoben, es bleiben die zwei Fehler unter „Offen“. Nach den letzten
+  Änderungen (fünf Aktivitäten) liefen nur noch die genannten Dateien, nicht mehr alles.
+- Der Langlauf-Bot besucht alle Orte gleich oft. 40 neue Orte ohne Aktivität hätten seine Zahl der Aktivitäten unter die Schwelle gedrückt (27 statt 30); deshalb gibt es unten sieben Aktivitäten mit Dauer.
 - Im Firefox (Handybreite, `tools/serve.py 8134`) angesehen, keine Fehler in der Seite: Kellertür im Personalgang mit Sperrtext, hinunter, Kellertreppe, Hauptgang am Tag und nachts,
   Getränkelager ohne und mit Lampe, Verteiler der Fassleitung, Pumpenraum mit Fenster, Stufe 3 mit Durchsage, gefluteter Abschnitt mit Wasser und nach dem Leerpumpen ohne,
   alter Gang, Luftschutzraum, Grotte, Weinkeller, Werkstatt mit Nofre (er stellt die Gruppe, bringt sie in den Personalgang), Raucherecke mittags, Wäschegang mit Licht, Hubpodest
