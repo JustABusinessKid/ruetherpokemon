@@ -3,7 +3,7 @@
 import { REG, stellen, wirke, hat, nimm, hhmm, rnd, satsJeEuro } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import * as Klettern from '../fahrt/klettern.js';   // nur lesen: wo man unten landet und wie gut es geht
-import { E, P, R, RAUM, BIT, SPUR, LOS, jetzt, sag, hetze, fuehrer, dabei, fluegel, raumVon, kennt, lerne } from './stand.js';
+import { E, P, R, RAUM, BIT, SPUR, LOS, los, jetzt, sag, hetze, fuehrer, dabei, fluegel, raumVon, kennt, lerne } from './stand.js';
 import { BELEGUNG, ZIMMER, ALARM, SPUR_NAME, bewohner, daheim, wechsel, lage } from './bewohner.js';
 
 export const SAMMLUNG = E('finger'), KLON = E('klon'), FREMDKARTE = E('fremdkarte'), ETAGE = E('etagenkarte'), GENERAL = 'entdecken-f-generalschluessel';
@@ -65,7 +65,7 @@ export function ertappt(k, B, satz) {
 
 // ---------- Vor der Tür ----------
 const tuer = k => { const t = stellen(k.f.ort, 'zimmertuer')[k.f.nr]; return t ? { nr: t[2], offen: t[3] === 1 } : null; };
-const fremd = k => { const t = tuer(k); return !!t && t.offen && !!BELEGUNG[t.nr] && raumVon(t.nr) !== k.s.flags.zimmer && raumVon(t.nr) !== k.s.flags['rollen-zimmer']; };
+const fremd = k => { if (!los(k)) return false; /* vorher bleibt jede Zimmertür, wie das Paket zimmer sie gebaut hat */ const t = tuer(k); return !!t && t.offen && !!BELEGUNG[t.nr] && raumVon(t.nr) !== k.s.flags.zimmer && raumVon(t.nr) !== k.s.flags['rollen-zimmer']; };
 const kontrolle = (k, nr) => (P(k).alarm[fluegel(nr)] ?? -1e9) >= k.l.tag;
 const personalNah = k => !!k.nahe?.(['putzkolonne', 'page', 'security', 'personal'], 14, false);
 function tuerText(k) {
@@ -210,7 +210,8 @@ export function minute(k) {
   if (!x.v) return void ertappt(k, B, `Die Tür geht auf. ${B.name}: in der Tür. Du: mitten im Zimmer.`);
   const V = VERSTECK[x.v];
   if (k.rng() < V.p(k)) return void ertappt(k, B, txt(V.schlecht, k));
-  x.bleibt = x.frueh === 1 ? t + 4 : (() => { const w = wechsel(B, k); return w != null && daheim(B, k) ? absMin(k, w) : x.frueh ? t + 25 : 0; })();
+  // wie lange sie bleiben: nach Plan bis zum nächsten Aufbruch; wer nur etwas holt, vier Minuten; wer wegen Regen oder Safe-Alarm außer der Reihe kommt, eine Weile
+  x.bleibt = x.frueh === 1 ? t + 4 : (() => { const heim = daheim(B, k), w = wechsel(B, k); return heim ? (w != null ? absMin(k, w) : 0) : t + (x.frueh === 2 ? 25 : 12); })();
   const s = stehe(k); if (s && x.px == null) { x.px = s[0]; x.py = s[1]; }
   wirke({ sagt: txt(V.gut, k), tun: { rede: { id: E('wartet'), name: `Zimmer ${x.nr}`, ohneMerk: true, rede: [WARTET, { sagt: 'Still.' }] } } }, k);
 }

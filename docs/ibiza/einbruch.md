@@ -15,7 +15,7 @@ Kein eigener Bildschirm: alles sind Gespräche an Stellen, Wahl mit Würfel und 
 | `finger.js` | Taschendiebstahl im Gespräch und aus der Nähe, Geschick je Rüther, Beute nach Art der Figur, zurückgeben, zustecken, alle 36 Dinge |
 | `folgen.js` | Verlust bemerkt, Klage des Bewohners, Türkontrolle im Flügel (Ereignis, Hausdame, zweiter Wagen, Zustand, Taschenkontrolle), Rezeption, Zettel, Schloss-Protokoll, „Man hört“, Sammlung |
 | `art/ibiza-welt/einbruch/bilder.py` | acht PNG (nur Dinge): `python -B art/ibiza-welt/einbruch/bilder.py` |
-| `test/ibiza-welt/einbruch-zimmer.test.mjs`, `einbruch-finger.test.mjs`, `einbruch-hilfe.mjs` | 16 Tests durch die Laufzeit, dazu der Stub-Test |
+| `test/ibiza-welt/einbruch-zimmer.test.mjs`, `einbruch-finger.test.mjs`, `einbruch-hilfe.mjs` | 17 Tests durch die Laufzeit, dazu der Stub-Test |
 
 ## Wer wo wohnt (feste Regel, als Tabelle in `bewohner.js`)
 
@@ -50,22 +50,25 @@ auf einmal) und beim Zuhören (die drei neuen Bewohner nennen ihre Nummer).
   sieht 1,3-mal so weit, Tricks −20), Siegel an den Türen (auffallen kostet mehr), geklonte Karten des Flügels sind tot, wer Diebesgut dieses Pakets trägt, wird von der Hausdame gefragt.
   Der Bewohner ruft es einem zu und erzählt es („Was ist denn passiert?“): zurückgeben (30 % vom Hehlerpreis, Ruf +3, Fahndung −6), auf die Engländer schieben oder Mitgefühl. An der Rezeption hängt
   ein Zettel. Am Morgen nach dem Generalschlüssel: Fahndung +20, Ruf −3.
-- **Taschendiebstahl:** Wahl „In die Tasche greifen“ an jeder Figur mit einem Merkmal aus `TAGS` (finger.js), mit Ansage, ob sie hersieht und wie es steht. Aus der Nähe: „Zeitung von gestern“
+- **Taschendiebstahl:** Wahl „In die Tasche greifen“ an jeder Figur mit einem Merkmal aus `TAGS` (finger.js), mit Ansage, ob sie hersieht und wie es steht. Die Wahl (wie „Zimmerkarte leihen“,
+  „Aufs Handtuch schielen“, „Etwas zustecken“) steht erst da, wenn die Gruppe damit angefangen hat: Merker `einbruch-los`, gesetzt beim Putzplan, bei der Zeitung, bei Michas Rat und beim ersten Einstieg.
+  Vorher ändert das Paket kein Gespräch, und auch die Stelle „Türschloss“ gibt es erst danach. Aus der Nähe: „Zeitung von gestern“
   (Putzwagen oder Micha) in der Tasche benutzen, dann ist der Nächste im Umkreis von 2,5 Feldern dran, auch Figuren ohne Merkmal und ohne Gespräch. Aussicht: Micha 74, Ramona 62, Christian 52,
   Hildegard 50, Viktor 26 Prozent; sieht sie her −22, sonst +18; zu zweit lenkt einer ab +12; beschäftigt +8; Zeitung +6; betrunken −25; heute schon ertappt −30. Bemerkt: „Haltet den Dieb!“,
   Zeuge, Jagd, Ruf −3. Zieht man unbemerkt, aber jemand vom Haus sieht zu: ebenfalls Jagd. Beute nach Art: Putzkolonne Etagenkarte, Security Funkgerät oder Pfeife, Kellner Trinkgeld, Engländer
   Wettschein oder Dosenbier, Rentner Bonbons oder Lesebrille, Bewohner manchmal die Zimmerkarte, sonst Portemonnaie, Handy, Bonbons. Rüthers, Krämers, Stefan und Moshe: nur ein Spruch. Kinder: nie.
   Zurückgeben beim Bestohlenen (Finderlohn, Ruf, er merkt sich den ehrlichen Finder), zustecken (Fahndung −8, falsche Spur).
+- **Abgehängt im eigenen Zimmer:** Eine Jagd, die dieses Paket ausgelöst hat (Griff, Einbruch, Taschenkontrolle), endet, sobald die Gruppe ihr eigenes Zimmer betritt („Tür zu, Kette vor“).
 
 ## Kennungen für andere Pakete
 
-- **Merkmal für Taschen:** Eine Figur mit einem dieser Merkmale bekommt die Wahl im Gespräch: `gast`, `englaender`, `kraemer`, `familie`, `personal`, `security`, `polizei`, `tourist`, `einheimisch`, `haendler`,
-  `stadt`, `kreuzfahrer`, `gauner`, `passant`, `kuenstler`, `taschen` (das allgemeine: „hat Taschen“) und weitere in `TAGS`. Besondere Beute: `tourist`, `stadt`, `kreuzfahrer` (Stadtplan), `haendler`,
+- **Merkmal für Taschen:** Eine Figur mit einem dieser Merkmale bekommt die Wahl im Gespräch: `gast`, `englaender`, `kraemer`, `familie`, `stefan`, `verkaeufer`, `personal`, `security`, `polizei`, `buchmacher`,
+  `kuenstler`, `tourist`, `einheimisch`, `haendler`, `stadt`, `kreuzfahrer`, `gauner`, `passant`, `taschen` (das allgemeine: „hat Taschen“). Statisten ohne Gespräch (Publikum, Badegäste) bleiben ohne: Sie rufen weiter nur etwas herüber. Besondere Beute: `tourist`, `stadt`, `kreuzfahrer` (Stadtplan), `haendler`,
   `verkaeufer`, `buchmacher` (Wechselgeld), `polizei`, `security` (Funkgerät, Pfeife). Aus der Nähe geht es bei jeder Figur, auf jeder Karte.
 - Dinge (alle `diebesgut` mit `hehler` und `markt-g-<gruppe>`): `einbruch-foehn`, `-wecker`, `-fernglas`, `-trikot`, `-teebeutel`, `-wolle`, `-raetselheft`, `-yogamatte`, `-pokal`, `-schwimmfluegel`, `-selfiestab`,
   `-krimi`, `-laptop`, `-parfuem`, `-schlafmaske`, `-pflanze`, `-film`, `-kette`, `-uhr`, `-pass`, `-tabletten`, `-kuscheltier`, `-brille`, `-diensthandy`, `-boerse`, `-handy`, `-funk`, `-pfeife`, `-wettschein`,
   `-stadtplan`, `-bonbons`, `-fremdkarte`, `-etagenkarte`. Kein Diebesgut: `einbruch-klon`, `-zeitung`, `-kugelschreiber`.
-- Merker `einbruch-raum` (das Zimmer des laufenden Besuchs), Zustände `einbruch-drin`, `einbruch-kontrolle`, Ereignisse `einbruch-alarm-2000` … `-9000` (nur ausgelöst), Figuren `einbruch-dombrowski`,
+- Merker `einbruch-raum` (das Zimmer des laufenden Besuchs), `einbruch-los` (die Gruppe hat angefangen), Zustände `einbruch-drin`, `einbruch-kontrolle`, Ereignisse `einbruch-alarm-2000` … `-9000` (`tage: []`, nur über `loese`), Figuren `einbruch-dombrowski`,
   `-hagen`, `-koslowski`, `einbruch-hausdame-<flügel>` (Merkmal `einbruch-hausdame`), Sammlung `einbruch-finger` (18 Einträge), Wache `einbruch-kontrolle`.
 - Zähler `einbruch-drin`, `-klau`, `-safe`, `-versteckt`, `-ertappt`, `-griff`, `-unter`, `-zurueck`, `-geklont`. Gedächtnis an der Figur des Bewohners: `einbrecher`, `bestohlen`, `bett`, `ehrlich`; am Bestohlenen: `dieb`, `griff`.
 - `bewohner(nr)`, `zimmerVon(figur)`, `daheim(B, k)`, `wechsel(B, k)` aus `bewohner.js` für alle, die wissen wollen, wer wo wohnt (Dach, Wetten).
@@ -84,6 +87,15 @@ __welt.sprich('einbruch-dombrowski')                         // leihen, greifen,
 __welt.stelle({ gib: { 'einbruch-zeitung': 1 } })           // in der Tasche benutzen: der Nächste
 __welt.tun({ wirkung: { loese: { 'einbruch-alarm-3000': 600 } } })   // Türkontrolle sofort
 ```
+
+## Rücksicht auf die Tests der anderen (beim Bauen aufgefallen)
+
+- `gegner-zwei` zählt die `einlass`-Regeln an `kind:zimmer`: Die eigene Regel hängt deshalb an jedem Zimmer einzeln.
+- `zimmer-welt` verlangt, dass fremde Türen zu bleiben: Betreten zählt nur vom Balkon aus (Zeilen 24 und 25 der Flügelkarte).
+- `liegen-ruf` vergleicht die Optionen des Kellners wörtlich: Die eigenen Optionen stehen erst mit dem Merker `einbruch-los` da.
+- `zusammen` verlangt eindeutige Namen: Jede Hausdame heißt anders.
+- `langlauf`: Ereignisse, die nur über `loese` entstehen, tragen `tage: []`; der Bot kann nicht schlafen, solange er gejagt wird, deshalb endet eine eigene Jagd im eigenen Zimmer.
+- `bedienung`: Die Erklärung eines Zustands bleibt unter 190 Zeichen.
 
 ## Geänderte gemeinsame Dateien
 

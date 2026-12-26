@@ -66,7 +66,7 @@ test('Auch bei Figuren anderer Pakete und ohne Gespräch: Merkmal genügt, und m
   N.zu_('probestadt-stumm'); N.T.welt.benutze(E('zeitung'));
   assert.match(N.gesagt, /Mann ohne Merkmal, aus der Nähe\. Micha greift zu/); assert.ok(N.p.zug['probestadt-stumm']); assert.equal(N.s.tasche[E('zeitung')], 1, 'die Zeitung bleibt');
   // wer mit langen Fingern noch nicht angefangen hat, liest in keinem Gespräch etwas davon; nach dem ersten Blick auf den Putzplan steht es überall
-  const U = spiel({ neu: true, team: ['micha'], zeit: '11:00' }); U.zu_('gaeste-rentner-3'); U.sprich('gaeste-rentner-3'); assert.doesNotMatch(U.texte(), /Tasche greifen|Zimmerkarte|Handtuch schielen/);
+  const U = spiel({ neu: true, team: ['micha'], zeit: '11:00' }); assert.equal(U.tuer(3104), null, 'auch das Türschloss gibt es erst danach'); U.zu_('gaeste-rentner-3'); U.sprich('gaeste-rentner-3'); assert.doesNotMatch(U.texte(), /Tasche greifen|Zimmerkarte|Handtuch schielen/);
   U.geh(4, 14, 'wing-3000'); U.punkt(E('wagen-3000')); U.waehle(/Putzplan lesen/); assert.equal(U.s.flags[E('los')], true); U.zu_('gaeste-rentner-3'); U.sprich('gaeste-rentner-3'); assert.match(U.texte(), /In die Tasche greifen.*Zimmerkarte neben ihm leihen/);
   // die Zeitung gibt es am Putzwagen und bei Micha
   const W = spiel({ team: ['christian'] }); W.punkt(E('wagen-3000')); W.waehle(/Zeitung von gestern mitnehmen/); assert.equal(W.s.tasche[E('zeitung')], 1);
