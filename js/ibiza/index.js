@@ -31,6 +31,7 @@ import laeden from './laeden/index.js';
 import lokale from './lokale/index.js';
 import hafen from './hafen/index.js';
 import stadtleute from './stadtleute/index.js';
+import einbruch from './einbruch/index.js';
 import ankunft from './ankunft/index.js';
 import stadt from './stadt/index.js';
 import ausflug from './ausflug/index.js';
@@ -52,6 +53,7 @@ export function installiere(p) {
 export const PAKETE = [basis, familie, gaeste, gastro, zimmer, entdecken, strand, weltlauf, liegen, fahndung, coup, markt, rollen, fahrt, gegner, nachts, chaos, ankunft, missionen]; // ankunft vor missionen: sich selbst zu treffen geht vor einem Missionshinweis
 PAKETE.splice(PAKETE.indexOf(ankunft), 0, lokale); // Runde vom 26.12.2026: eine Zeile je Paket
 PAKETE.splice(PAKETE.indexOf(ankunft), 0, hafen); // Runde vom 26.12.2026: eine Zeile je Paket
+PAKETE.splice(PAKETE.indexOf(ankunft), 0, einbruch); // Runde vom 26.12.2026: eine Zeile je Paket
 setOrte(ORTE); // das Ortsverzeichnis für Stellen, Regeln nach Art und Merkmal, Teilbereiche
 setKarten(ZUSATZKARTEN); // Eigenschaften der Zusatzkarten (welt: frei, massstab, name): gelten auch ohne laufende Welt
 for (const p of PAKETE) installiere(p);
