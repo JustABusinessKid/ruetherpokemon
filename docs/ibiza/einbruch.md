@@ -120,8 +120,8 @@ Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Pu
   Drei Fassungen gemessen: 29 und bestanden · 33 und 28 · 34 und 22. Die Zahl springt mit jeder Änderung am Inhalt, weil der Bot dann andere Wege geht; eine einzelne Ursache ließ sich nicht festmachen.
   Nach dem Zusammenführen neu messen.
 - **`rahmen.test.mjs`, erster Test, schlägt fehl**, bis `NAMEN` dort, der CSS-Link in `index.html` und `sw.js` das Paket kennen (alle drei hier nicht angefasst). Die übrigen vier Tests der Datei bestehen.
-- Die ganze Weltsuite lief hier nicht durch: 45 der rund 135 Dateien einzeln, davon einige vor den letzten Änderungen. Die beiden „Leistung“-Tests (`figuren`, `gaeste-plan`) verfehlten unter Last die
-  2 ms, auch auf dem Stand ohne dieses Paket; ob das Paket je Bild etwas kostet, ist damit nicht gemessen.
+- Die ganze Weltsuite lief hier nicht durch: 45 der rund 135 Dateien einzeln, davon einige vor den letzten Änderungen. Drei „Leistung“-Tests verfehlten unter Last ihre Grenze: `figuren` (8,3 ms statt 2) und `gaeste-plan` (8,0 ms statt 2; im zweiten Lauf bestanden)
+  auch auf dem Stand ohne dieses Paket (3,6 und 8,4 ms), `weltlauf-alles` (4,3 ms statt 3) ohne Vergleichslauf. Ob das Paket je Bild etwas kostet, ist damit nicht gemessen.
 - Im Firefox gesehen: Flur, Putzwagen, Türschloss, Zimmer mit allen Stellen, Safe, Schritte, Versteck, Türkontrolle mit Hausdame und zweitem Wagen, Zettel, Tasche, Album, „Heute“, Gespräch am Pool. Nicht gesehen:
   Balkon, Jagd nach dem Ertapptwerden, Griff mit der Zeitung, Taschenkontrolle.
 - Der Griff hinter dem Rücken einer Figur, die geht oder von einem zweiten Trupp im Gespräch gehalten wird, ist im Test nur mit gestelltem Blick geprüft (`k.nahe` liefert niemanden); durch die Laufzeit
