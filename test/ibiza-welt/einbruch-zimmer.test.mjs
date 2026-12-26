@@ -35,9 +35,9 @@ test('Jedes offene Gästezimmer außer dem eigenen und der Suite hat Bewohner au
 });
 
 test('Wer wo wohnt, erfährt man in der Welt (Putzplan, Handtuch, Rezeption); „Man hört“ führt Schritt für Schritt zum ersten Einbruch', () => {
-  const S = spiel(), hoert = () => { S.zu(); S.T.welt.heute(); const g = S.blatt.gehoert.find(x => x.id === E('ziel')); S.zu(); return g; };
+  const S = spiel({ unbekannt: true }), hoert = () => { S.zu(); S.T.welt.heute(); const g = S.blatt.gehoert.find(x => x.id === E('ziel')); S.zu(); return g; };
   assert.match(hoert().text, /Putzwagen im Flügel 3000/); assert.equal(hoert().ort, 'wing-3000.flur');
-  assert.match(S.tuer(ERSTES).text, /Wer hier wohnt, weißt du nicht/);
+  assert.equal(S.tuer(ERSTES), null, 'an Türen, von denen man nichts weiß, gibt es nichts zu versuchen');
   S.punkt(E('wagen-3000')); assert.match(S.waehle(/Putzplan lesen/).text, /3104 Herr Dombrowski \(weg bis 13:00\)/); assert.ok(S.p.weiss.includes(3104) && S.p.weiss.includes(3116));
   assert.match(S.tuer(ERSTES).text, /Herr Dombrowski: unterwegs, zurück gegen 13:00/);
   const g = hoert(); assert.ok(g.jetzt); assert.match(g.text, /Dombrowski aus 3104 ist unterwegs bis 13:00.*Balkon.*Kittel.*klonen/);
@@ -80,6 +80,7 @@ test('Über den Balkon, beim Feueralarm, mit der Etagenkarte der Putzkolonne', (
   // Feueralarm: alle Türen offen, auch mittags, wenn er sonst schliefe
   const A = spiel({ zeit: '13:30' }); A.T.welt.stelle({ ereignis: 'weltlauf-feueralarm' }); A.T.vor(1);
   A.tuer(ERSTES); A.waehle(/Feueralarm/); assert.equal(A.p.drin.wie, 'alarm'); assert.ok(gesammelt(A, 'w-alarm'));
+  const A2 = spiel({ unbekannt: true }); assert.equal(A2.tuer(3110), null); A2.T.welt.stelle({ ereignis: 'weltlauf-feueralarm' }); A2.T.vor(1); assert.match(A2.tuer(3110).text, /Wer hier wohnt, weißt du nicht/, 'beim Alarm steht jede Tür offen, auch die unbekannte');
   // Etagenkarte: aus der Tasche der Putzkolonne, gilt heute im ganzen Flügel
   const P = spiel({ zeit: '09:00' }); { const k = P.k(); k.f = REG.figuren.get('gaeste-putzkolonne'); k.nahe = () => null; /* hinter ihrem Rücken, während sie die Zimmer macht */ greife(k, k.f); assert.match(k.zt, /Etagenkarte für Flügel 3000/); }
   P.tuer(3110); P.waehle(/Etagenkarte/); assert.equal(P.p.drin.wie, 'etage'); P.punkt(E('z-bett')); P.waehle(/Fertig, raus hier/);
@@ -90,7 +91,8 @@ test('Tricks an der Tür: Zimmerservice, Putzkolonne (Kittel zählt), falsches Z
   const S = spiel(); S.tuer(ERSTES); S.waehle(/Zimmerservice/); assert.equal(S.p.drin.wie, 'service'); assert.ok(gesammelt(S, 'w-service'));
   let r = 0.6; const P = spiel({ rng: () => r, team: ['ramona'] });
   P.tuer(ERSTES); P.waehle(/Als Putzkolonne/); assert.equal(P.p.drin, null, 'ohne Kittel glaubt es keiner'); assert.equal(P.s.ruf.personal, -1); assert.match(P.akte().at(-1).was, /An der Tür von 3104 aufgefallen/);
-  P.kleide('zimmer-kittel'); P.tuer(ERSTES); P.waehle(/Als Putzkolonne/); assert.equal(P.p.drin?.wie, 'putz', 'im Kittel schließt die Kollegin auf');
+  assert.match(P.tuer(ERSTES).text, /heute schon aufgefallen/); assert.ok(!P.opt(/Als Putzkolonne|Zimmerservice/), 'an dieser Tür glaubt heute keiner mehr etwas');
+  P.kleide('zimmer-kittel'); P.tuer(3110); P.waehle(/Als Putzkolonne/); assert.equal(P.p.drin?.wie, 'putz', 'im Kittel schließt die Kollegin auf (an einer anderen Tür)');
   const F = spiel(); F.tuer(ERSTES);
   if (F.opt(/Meine Karte geht nicht/).aus) { assert.match(F.opt(/Meine Karte geht nicht/).grund, /jemand vom Haus im Flur/); F.T.welt.stelle({ ereignis: E('alarm-3000') }); F.T.vor(1); F.tuer(ERSTES); }
   F.waehle(/Meine Karte geht nicht/); assert.equal(F.p.drin?.wie, 'falsch');

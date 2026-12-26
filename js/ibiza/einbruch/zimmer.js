@@ -65,7 +65,15 @@ export function ertappt(k, B, satz) {
 
 // ---------- Vor der Tür ----------
 const tuer = k => { const t = stellen(k.f.ort, 'zimmertuer')[k.f.nr]; return t ? { nr: t[2], offen: t[3] === 1 } : null; };
-const fremd = k => { if (!los(k)) return false; /* vorher bleibt jede Zimmertür, wie das Paket zimmer sie gebaut hat */ const t = tuer(k); return !!t && t.offen && !!BELEGUNG[t.nr] && raumVon(t.nr) !== k.s.flags.zimmer && raumVon(t.nr) !== k.s.flags['rollen-zimmer']; };
+const etageGilt = (k, nr) => hat(k.s, ETAGE) > 0 && P(k).etage?.w === fluegel(nr) && P(k).etage.tag === k.l.tag;
+// Die Stelle gibt es erst, wenn die Gruppe angefangen hat (vorher bleibt jede Zimmertür, wie das Paket zimmer sie gebaut hat), und nur an Türen, von denen man weiß,
+// wer dahinter wohnt. Ausnahmen: Feueralarm (alle Türen stehen offen), Generalschlüssel und Etagenkarte (die fragen nicht, wer dort wohnt)
+const fremd = k => {
+  if (!los(k)) return false;
+  const t = tuer(k);
+  if (!t || !t.offen || !BELEGUNG[t.nr] || raumVon(t.nr) === k.s.flags.zimmer || raumVon(t.nr) === k.s.flags['rollen-zimmer']) return false;
+  return kennt(k, t.nr) || k.l.ereignisse.includes(ALARM) || hat(k.s, GENERAL) > 0 || etageGilt(k, t.nr);
+};
 const kontrolle = (k, nr) => (P(k).alarm[fluegel(nr)] ?? -1e9) >= k.l.tag;
 const personalNah = k => !!k.nahe?.(['putzkolonne', 'page', 'security', 'personal'], 14, false);
 function tuerText(k) {
@@ -75,13 +83,18 @@ function tuerText(k) {
 // Ein Trick an der Tür: Jemand vom Haus schließt auf. Ist der Bewohner da, öffnet er selbst, und es wird nur peinlich oder aufschlussreich
 const trick = (wie, text, chance, daheimSatz, gut, schlecht, x = {}) => ({ text, ...x, chance: { kunst: 'bluff', zustand: { betrunken: -0.2, voll: -0.4, aufgefallen: -0.1, gesucht: -0.25, [E('kontrolle')]: -0.2 }, ...chance }, dauert: 3,
   gut: { sagt: k => (daheim(bewohner(tuer(k).nr), k) ? daheimSatz : gut), wirkung: k => { const nr = tuer(k).nr, B = bewohner(nr); if (daheim(B, k)) { lerne(k, nr); R(k, nr).c |= wie === 'service' ? 15 : 0; } else hinein(k, wie, nr); } },
-  schlecht: { sagt: schlecht, wirkung: k => wirke({ ruf: { personal: -1 }, laune: -2, tat: { was: `An der Tür von ${tuer(k).nr} aufgefallen`, schwere: kontrolle(k, tuer(k).nr) ? 12 : 5, r: 6 } }, k) } });
-const TUER = [{ sagt: tuerText, wahl: [
+  schlecht: { sagt: schlecht, wirkung: k => wirke({ einmal: abgeblitzt(tuer(k).nr), ruf: { personal: -1 }, laune: -2, tat: { was: `An der Tür von ${tuer(k).nr} aufgefallen`, schwere: kontrolle(k, tuer(k).nr) ? 12 : 5, r: 6 } }, k) } });
+const abgeblitzt = nr => E(`tuer-${nr}`); // heute an dieser Tür schon aufgefallen: Dann glaubt einem dort keiner mehr etwas
+const KARTEN = [
   { text: 'Mit der geklonten Karte öffnen', wenn: k => hat(k.s, KLON) > 0 && (P(k).klon[tuer(k).nr] ?? -1e9) >= k.l.tag, zeige: 'immer', sperre: 'Für dieses Schloss hast du keine Karte. Die Karte des Gastes leihen (sie liegt neben ihm, wo er gerade sitzt) und am Putzwagen im Flur klonen.',
     wirkung: k => hinein(k, 'klon', tuer(k).nr), sagt: 'Grün.' },
-  { text: 'Mit der Etagenkarte der Putzkolonne', wenn: k => hat(k.s, ETAGE) > 0 && P(k).etage?.w === fluegel(tuer(k).nr) && P(k).etage.tag === k.l.tag, wirkung: k => hinein(k, 'etage', tuer(k).nr), sagt: 'Grün. Die Karte gilt heute für diesen Flügel.' },
+  { text: 'Mit der Etagenkarte der Putzkolonne', wenn: k => etageGilt(k, tuer(k).nr), wirkung: k => hinein(k, 'etage', tuer(k).nr), sagt: 'Grün. Die Karte gilt heute für diesen Flügel.' },
   { text: 'Mit dem Generalschlüssel', wenn: { hat: GENERAL }, wirkung: k => hinein(k, 'general', tuer(k).nr), sagt: 'Das Schloss summt länger als sonst. Es schreibt mit, wer wann mit welchem Schlüssel da war.' },
   { text: 'Hineingehen: Beim Feueralarm stehen die Türen offen', wenn: { ereignis: ALARM }, wirkung: k => hinein(k, 'alarm', tuer(k).nr), sagt: 'Die Tür steht einen Spalt offen. Alle anderen stehen am Sammelplatz.' },
+];
+const TUER = [
+  { wenn: k => k.s.einmal[abgeblitzt(tuer(k).nr)] === k.l.tag, sagt: k => `${tuerText(k)} An dieser Tür bist du heute schon aufgefallen. Mit einer Geschichte kommst du hier erst morgen wieder durch.`, wahl: [...KARTEN, { text: 'Weitergehen' }] },
+  { sagt: tuerText, wahl: [...KARTEN,
   trick('service', '„Zimmerservice!“', { basis: 0.3, traegt: { 'rolle-koch': 0.4, kittel: 0.15 }, hat: { 'gastro-teller': 0.15 } },
     'Die Tür geht auf. „Ich habe nichts bestellt.“ Über die Schulter siehst du das ganze Zimmer: Pass, Foto, Hemd im Schrank, Zettel am Spiegel. Vier Zahlen, gemerkt.',
     'Ein Page hält dir im Vorbeigehen die Tür auf. „Stell es einfach hin.“', '„Zimmerservice kommt mit Wagen.“ Die Dame vom Haus schaut dir lange nach.', { wenn: { zeit: ['07:00', '23:00'] }, zeige: 'immer', sperre: 'Zimmerservice gibt es von 7 bis 23 Uhr.' }),

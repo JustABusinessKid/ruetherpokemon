@@ -50,14 +50,17 @@ auf einmal) und beim Zuhören (die drei neuen Bewohner nennen ihre Nummer).
   sieht 1,3-mal so weit, Tricks −20), Siegel an den Türen (auffallen kostet mehr), geklonte Karten des Flügels sind tot, wer Diebesgut dieses Pakets trägt, wird von der Hausdame gefragt.
   Der Bewohner ruft es einem zu und erzählt es („Was ist denn passiert?“): zurückgeben (30 % vom Hehlerpreis, Ruf +3, Fahndung −6), auf die Engländer schieben oder Mitgefühl. An der Rezeption hängt
   ein Zettel. Am Morgen nach dem Generalschlüssel: Fahndung +20, Ruf −3.
-- **Taschendiebstahl:** Wahl „In die Tasche greifen“ an jeder Figur mit einem Merkmal aus `TAGS` (finger.js), mit Ansage, ob sie hersieht und wie es steht. Die Wahl (wie „Zimmerkarte leihen“,
-  „Aufs Handtuch schielen“, „Etwas zustecken“) steht erst da, wenn die Gruppe damit angefangen hat: Merker `einbruch-los`, gesetzt beim Putzplan, bei der Zeitung, bei Michas Rat und beim ersten Einstieg.
-  Vorher ändert das Paket kein Gespräch, und auch die Stelle „Türschloss“ gibt es erst danach. Aus der Nähe: „Zeitung von gestern“
-  (Putzwagen oder Micha) in der Tasche benutzen, dann ist der Nächste im Umkreis von 2,5 Feldern dran, auch Figuren ohne Merkmal und ohne Gespräch. Aussicht: Micha 74, Ramona 62, Christian 52,
-  Hildegard 50, Viktor 26 Prozent; sieht sie her −22, sonst +18; zu zweit lenkt einer ab +12; beschäftigt +8; Zeitung +6; betrunken −25; heute schon ertappt −30. Bemerkt: „Haltet den Dieb!“,
-  Zeuge, Jagd, Ruf −3. Zieht man unbemerkt, aber jemand vom Haus sieht zu: ebenfalls Jagd. Beute nach Art: Putzkolonne Etagenkarte, Security Funkgerät oder Pfeife, Kellner Trinkgeld, Engländer
-  Wettschein oder Dosenbier, Rentner Bonbons oder Lesebrille, Bewohner manchmal die Zimmerkarte, sonst Portemonnaie, Handy, Bonbons. Rüthers, Krämers, Stefan und Moshe: nur ein Spruch. Kinder: nie.
+- **Taschendiebstahl:** nur hinter dem Rücken, nach dem Blick des Rahmens (`figuren.js` `imBlick`): Wer schläft, sieht nichts, wer geht, sieht nach vorn, wer von einem anderen der Gruppe im
+  Gespräch gehalten wird, sieht nur den. Im Gespräch steht „In die Tasche greifen: sieht nicht her, …“ deshalb nur bei Schlafenden; sieht die Figur her, erklärt dieselbe Zeile, wie es geht, und
+  nichts passiert. Aus der Nähe: „Zeitung von gestern“ (Putzwagen oder Micha) in der Tasche benutzen, dann ist der Nächste im Umkreis von 2,5 Feldern dran, auf jeder Karte, auch Figuren ohne
+  Merkmal und ohne Gespräch; sieht er her, passiert nichts. Aussicht: Micha 74, Ramona 62, Christian 52, Hildegard 50, Viktor 26 Prozent, dazu +18 (sieht nicht her), +8 beschäftigt, +6 Zeitung,
+  −25 betrunken, −30 heute schon ertappt, −8 wenn Viktor danebensteht, +8 ehrlicher Finder. Bemerkt: „Haltet den Dieb!“, Zeuge, Jagd, Ruf −3. Unbemerkt gezogen, aber jemand vom Haus sieht zu:
+  ebenfalls Jagd. Beute nach Art: Putzkolonne Etagenkarte, Security Funkgerät oder Pfeife, Kellner Trinkgeld, Engländer Wettschein oder Dosenbier, Rentner Bonbons oder Lesebrille, Bewohner
+  manchmal die Zimmerkarte, sonst Portemonnaie, Handy, Bonbons. Rüthers, Krämers, Stefan und Moshe: nur ein Spruch. Kinder: nie.
+  „Die Zimmerkarte neben ihm leihen“ geht auch, wenn der Bewohner hersieht, aber beschäftigt ist (liegt, liest, isst, zählt); misslingt es, legt er nur die Hand darauf (Ruf −1, heute nicht mehr).
   Zurückgeben beim Bestohlenen (Finderlohn, Ruf, er merkt sich den ehrlichen Finder), zustecken (Fahndung −8, falsche Spur).
+  Alle diese Zeilen stehen erst da, wenn die Gruppe damit angefangen hat: Merker `einbruch-los`, gesetzt beim Putzplan, bei der Zeitung, bei Michas Rat und beim ersten Einstieg.
+  Vorher ändert das Paket kein Gespräch, und auch die Stelle „Türschloss“ gibt es erst danach.
 - **Abgehängt im eigenen Zimmer:** Eine Jagd, die dieses Paket ausgelöst hat (Griff, Einbruch, Taschenkontrolle), endet, sobald die Gruppe ihr eigenes Zimmer betritt („Tür zu, Kette vor“).
 
 ## Kennungen für andere Pakete
@@ -95,6 +98,7 @@ __welt.tun({ wirkung: { loese: { 'einbruch-alarm-3000': 600 } } })   // Türkont
 - `liegen-ruf` vergleicht die Optionen des Kellners wörtlich: Die eigenen Optionen stehen erst mit dem Merker `einbruch-los` da.
 - `zusammen` verlangt eindeutige Namen: Jede Hausdame heißt anders.
 - `langlauf`: Ereignisse, die nur über `loese` entstehen, tragen `tage: []`; der Bot kann nicht schlafen, solange er gejagt wird, deshalb endet eine eigene Jagd im eigenen Zimmer.
+  Mit der Wahl „In die Tasche greifen“ in jedem Gespräch machte der Bot ein Viertel weniger Aktivitäten (29 statt 39, Grenze 30): Er griff ständig zu und saß dann im Verhör. Jetzt geht es nur hinter dem Rücken.
 - `bedienung`: Die Erklärung eines Zustands bleibt unter 190 Zeichen.
 
 ## Geänderte gemeinsame Dateien
@@ -110,6 +114,8 @@ Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Pu
 
 ## Offen und ungeprüft
 
+- Der Griff hinter dem Rücken einer Figur, die geht oder von einem zweiten Trupp im Gespräch gehalten wird, ist im Test nur mit gestelltem Blick geprüft (`k.nahe` liefert niemanden); durch die Laufzeit
+  geprüft sind Schlafende (Gespräch und Zeitung) und Wache (Zeitung: nichts passiert).
 - Die Taschenkontrolle der Hausdame ist als Wache gebaut; im Test ist ihre Bedingung und ihr Gespräch geprüft, nicht das Erwischen durch die Laufzeit.
 - `entdecken/fund.js` beschreibt die Leute hinter den Zimmertüren (Fundsachen) nach eigener Regel ohne Namen. Die Beschreibungen passen nicht zu den Bewohnern dieses Pakets.
 - Auf der Karte `stadt` nicht ausprobiert (sie entsteht gleichzeitig): Die Wahl hängt an den Merkmalen, der Griff aus der Nähe an keiner Karte. Welche Merkmale die Stadtfiguren tragen, ist unbekannt;
