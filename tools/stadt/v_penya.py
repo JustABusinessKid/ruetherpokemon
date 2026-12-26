@@ -1,6 +1,24 @@
 """Viertel „penya“ der Stadtkarte: Sa Penya: die Gassen unter dem Baluard de Santa Llúcia bis zur Felsspitze.
 Felder x 45–220 / y 177–268. Karte der Viertel: python tools/stadt/viertel.py datei.png · Anleitung mit allen Bausteinen: tools/stadt/NOTES.md
 
+Stand 26.12.2026, von Hand ausgearbeitet (Runde „v-penya“). Was hier steht, über das Gerüst hinaus:
+  HAUS      jedes der 279 Häuser mit Geschossen, Putz, Dach und Alter des Putzes, nach Lage geordnet: „alt“ (unter der Mauer: niedrig, bröckelnd),
+            „mitte“ (Gassen am Hang), „mare“ (Carrer de la Mare de Déu: bunt, Bars im Hauseingang mit Rollladen), „enmig“, „spitze“ (Fischerhäuser am
+            Fels, blauer Sockel), „carrio“, „drass“ (um die Plaça de sa Drassaneta), „sw“ (zum Hafen hin höher). Eigener Putz: gelb, rosa, minze (EIGEN).
+            Casa Broner (328797114) als weißer Kubus mit Tafel, das Haus über dem Club (328606487) aus rohem Sandstein.
+  FRONTEN   die acht Parzellen; bar-04 ist abgeschaltet, dort zeichnet ZEICHNE die Kellertür des Clubs (Tür stadt-club 187 / 243).
+  DINGE     Bausteine der k_*-Module: Töpfe, Mopeds, Räder vor den Türen, Bäume in den Höfen und auf Feldecken, Fischerhof, Mauerreste, Aussicht.
+  KLEIN     Kleinkram aus v_penya_dinge.py (Stühle, Gasflaschen, Dosen mit Geranien, Katzenschälchen, Putzschäden, Graffiti, Risse, Moos, Deckel …),
+            gezeichnet in ZEICHNE von hinten nach vorn. Festes steht am Fuß einer Fassade, auf festem Feld oder auf einer Feldecke; Flaches liegt im Pflaster.
+  LEINEN    Wäsche, Kabel, Wimpel über den Gassen (nur top) · KETTEN: Lichterketten, die nachts leuchten (LICHT) · CLUB, FELSBAR, BOLZ: feste Stellen.
+  Die Listen DINGE, KLEIN, LEINEN sind aus den Fassaden berechnete Entwürfe (Tür, Unterkante, Haus gegenüber), danach von Hand ergänzt und bereinigt.
+  Wer ein Haus in HAUS ändert (Geschosse, Putz), verschiebt dessen Tür: Was davor steht, danach im Bild prüfen.
+Erfunden: Bolzplatz unter der Mauer, Wäscheplatz daneben, Anker und Fischerhof an der Felsspitze, Tresen und Lichterketten der Bar am Fels, Heiligenbild in
+  der Carrer de la Mare de Déu, Fernrohr und Bank an der Spitze, die Bars in den Hauseingängen, alle Farben und Geschosszahlen der Häuser, Bäume auf den Feldecken.
+Nach Vorlage: Lage von Casa Broner (OSM), Gassen, Treppen, Plaça de sa Drassaneta, weiße und gelbe Häuser, Wimpel und Wäsche über den Gassen.
+Offen: boden:riss, moos, fleck, laub, kanaldeckel, gitter hängen am Fensterausschnitt (Naht) und werden hier nicht benutzt (eigene flache Dinge);
+  die Treppen des Gerüsts (Klasse treppe) zeigen an der Costa de sa Drassaneta selbst eine Naht (Richtung je Fenster), das liegt nicht in dieser Datei.
+
 Diese Datei gehört dem Viertel-Agenten. Das Gerüst (render.py) hat das Viertel schon nach Regeln bebaut; hier steht, was davon abweicht und was
 dazukommt. Alles ist freiwillig: Was fehlt, gilt als leer. KOORDINATEN SIND FELDER DER KARTE (Kommazahlen erlaubt, x.5 = Feldmitte, 32 Pixel je
 Feld); Längen und Größen der Bausteine bleiben Pixel. Nur im eigenen Viertel zeichnen (DINGE außerhalb entfallen mit einer Meldung).
@@ -288,7 +306,7 @@ HAUS = {
     325423271: _h(1, "weiss", "flach", 0.87),       # 178/227  38 m²  136×76
     325423268: _h(2, "sand", "flach", 0.6),         # 183/226  28 m²  72×116
     1066702901: _h(2, "kalk", "flach", 0.84),       # 185/226  24 m²  80×96
-    328797114: _h(2, "weiss", "flach", 0.74),       # 125/230  110 m²  172×256
+    328797114: _h(2, "weiss", "flach", 0.03, dachzeug=["pergola", "liegestuhl", "toepfe"]),# 125/230  110 m²  172×256  · Casa Broner (Museum, OSM-Knoten 3774731211): das weiße Haus des Architekten über dem Fels, frisch gekalkt
     328795744: _h(1, "blausockel", "flach", 0.74),  # 127/232  11 m²  40×96
     1066722216: _h(1, "blausockel", "flach", 0.54), # 131/232  17 m²  68×84
     1066722215: _h(1, "kalk", "flach", 0.56),       # 133/234  11 m²  72×48
@@ -376,7 +394,8 @@ HAUS = {
 STIL = dict(
     geschosse=(1, 3), stile=("kalk", "kalk", "weiss", "blausockel"),
     boden={"treppe": "treppengasse"},                                        # die Treppen von Sa Penya sind gepflasterte Stufengassen
-    flaechen=[(152, 214, 164, 218, "erde", "gasse")],                        # Bolzplatz unter der Mauer (erfunden): gestampfte Erde
+    flaechen=[(152, 214, 164, 218, "erde", "gasse"),                         # Bolzplatz unter der Mauer (erfunden): gestampfte Erde
+              (123, 222, 131, 229, "treppe", "treppe"), (94, 236, 100, 242, "treppe", "treppe")],     # zwei Treppen, die quer laufen: glatte Stufen statt Stufengasse
     bewuchs={"hof": ("garten", 0.6), "fels": "fels", "hang": "macchia", "gruen": "garten"},
     haus=HAUS,
 )
@@ -415,7 +434,6 @@ DINGE = [
     ("gruen:roller", 162.81, 250.78, {'typ': 'roller', 'richtung': 180, 'seed': 71}),
     ("gruen:topf", 186.41, 250.25, {'pflanze': 'farn', 'groesse': 'k', 'topf': 'ton', 'seed': 36}),
     # ---- spitze
-    ("gruen:topf", 114.72, 247.78, {'pflanze': 'zitrone', 'groesse': 'xl', 'topf': 'blau', 'seed': 67}),
     # ---- carrio
     # ---- drass
     ("gruen:roller", 208.34, 233.73, {'typ': 'moped', 'richtung': 0, 'seed': 14}),
@@ -432,95 +450,6 @@ DINGE = [
     ("gruen:topf", 126.14, 226.75, dict(pflanze="geranie", groesse="k", topf="blau", seed=42)),
     ("gruen:topf", 127.14, 227.75, dict(pflanze="kraeuter", groesse="k", topf="ton", seed=75)),
     ("gruen:topf", 174.86, 240.75, dict(pflanze="boug", groesse="g", topf="kalk", seed=1)),
-    # ---- flach in den Gassen (auf Feldecken mitten im Pflaster, begehbar): Risse, Moos, Deckel, Pfützen
-    ("boden:fleck_nass", 195.88, 177.97, dict(r=9, seed=11, z=-1)), ("boden:laub", 190.94, 180.03, dict(r=12, art="bluete", seed=61, z=-1)),
-    ("boden:riss", 201.03, 179.91, dict(laenge=29, winkel=-1.4, seed=14, z=-1)), ("boden:fleck_rost", 205.03, 179.94, dict(r=13, seed=18, z=-1)),
-    ("boden:gitter_h", 208.88, 180.97, dict(seed=2, z=-1)), ("boden:moos", 197.06, 181.97, dict(r=12, seed=72, z=-1)),
-    ("boden:fleck_hell", 189.94, 185.03, dict(r=12, seed=46, z=-1)), ("boden:fleck_nass", 198.03, 186.12, dict(r=13, seed=15, z=-1)),
-    ("boden:moos", 211.03, 185.97, dict(r=15, seed=48, z=-1)), ("boden:fleck_nass", 189.0, 189.09, dict(r=13, seed=41, z=-1)),
-    ("boden:fleck_hell", 201.06, 189.94, dict(r=7, seed=32, z=-1)), ("boden:riss", 211.03, 191.97, dict(laenge=33, winkel=-1.1, seed=39, z=-1)),
-    ("boden:riss", 189.12, 193.94, dict(laenge=32, winkel=-0.35, seed=20, z=-1)),
-    ("boden:riss", 198.12, 194.0, dict(laenge=46, winkel=-0.25, seed=77, z=-1)), ("boden:fleck_nass", 202.0, 193.94, dict(r=8, seed=74, z=-1)),
-    ("boden:riss", 194.03, 196.91, dict(laenge=26, winkel=-1.25, seed=78, z=-1)), ("boden:riss", 188.0, 198.91, dict(laenge=49, winkel=0.9, seed=11, z=-1)),
-    ("boden:kanaldeckel_rund", 205.09, 199.03, dict(seed=92, z=-1)), ("boden:riss", 218.91, 199.12, dict(laenge=37, winkel=0.9, seed=41, z=-1)),
-    ("boden:riss", 213.91, 200.88, dict(laenge=48, winkel=1.05, seed=84, z=-1)), ("boden:riss", 183.09, 202.06, dict(laenge=35, winkel=-0.6, seed=35, z=-1)),
-    ("boden:fleck_nass", 186.91, 203.12, dict(r=9, seed=54, z=-1)), ("boden:moos", 195.91, 203.0, dict(r=9, seed=18, z=-1)),
-    ("boden:moos", 178.12, 203.88, dict(r=9, seed=18, z=-1)), ("boden:gitter_h", 192.0, 204.88, dict(seed=6, z=-1)),
-    ("boden:gitter_h", 206.09, 204.88, dict(seed=21, z=-1)), ("boden:fleck_rost", 174.06, 206.09, dict(r=11, seed=67, z=-1)),
-    ("boden:fleck_rost", 214.12, 205.91, dict(r=10, seed=19, z=-1)), ("boden:riss", 197.12, 206.91, dict(laenge=32, winkel=0.05, seed=43, z=-1)),
-    ("boden:moos", 169.88, 209.06, dict(r=15, seed=19, z=-1)), ("boden:fleck_nass", 192.06, 208.88, dict(r=7, seed=3, z=-1)),
-    ("boden:riss", 197.91, 210.94, dict(laenge=25, winkel=0.4, seed=59, z=-1)), ("boden:fleck_nass", 202.12, 210.91, dict(r=10, seed=91, z=-1)),
-    ("boden:fleck_nass", 213.97, 210.91, dict(r=7, seed=27, z=-1)), ("boden:laub", 159.0, 212.03, dict(r=12, art="bluete", seed=78, z=-1)),
-    ("boden:moos", 163.12, 213.12, dict(r=12, seed=87, z=-1)), ("boden:moos", 194.03, 213.06, dict(r=10, seed=89, z=-1)),
-    ("boden:riss", 154.91, 214.88, dict(laenge=51, winkel=-0.7, seed=26, z=-1)), ("boden:fleck_hell", 186.94, 215.06, dict(r=9, seed=54, z=-1)),
-    ("boden:kanaldeckel_eckig", 177.09, 215.88, dict(seed=87, z=-1)), ("boden:moos", 183.0, 215.97, dict(r=13, seed=41, z=-1)),
-    ("boden:riss", 202.91, 215.94, dict(laenge=48, winkel=-0.65, seed=77, z=-1)), ("boden:riss", 216.06, 215.94, dict(laenge=33, winkel=1.1, seed=26, z=-1)),
-    ("boden:moos", 162.91, 217.0, dict(r=9, seed=66, z=-1)), ("boden:moos", 173.0, 216.94, dict(r=14, seed=46, z=-1)),
-    ("boden:riss", 191.06, 217.06, dict(laenge=36, winkel=0.75, seed=86, z=-1)), ("boden:fleck_nass", 145.12, 217.97, dict(r=13, seed=81, z=-1)),
-    ("boden:gitter_h", 150.09, 217.97, dict(seed=60, z=-1)), ("boden:riss", 158.97, 218.03, dict(laenge=42, winkel=0.95, seed=91, z=-1)),
-    ("boden:fleck_hell", 167.94, 217.91, dict(r=13, seed=74, z=-1)), ("boden:fleck_nass", 153.97, 219.12, dict(r=9, seed=12, z=-1)),
-    ("boden:fleck_nass", 131.91, 220.0, dict(r=12, seed=18, z=-1)), ("boden:moos", 139.94, 219.94, dict(r=15, seed=30, z=-1)),
-    ("boden:riss", 214.88, 219.88, dict(laenge=38, winkel=-0.25, seed=48, z=-1)), ("boden:fleck_nass", 176.06, 220.91, dict(r=10, seed=53, z=-1)),
-    ("boden:fleck_hell", 182.94, 221.09, dict(r=7, seed=51, z=-1)), ("boden:riss", 189.88, 221.0, dict(laenge=50, winkel=-0.35, seed=83, z=-1)),
-    ("boden:laub", 201.88, 220.97, dict(r=12, art="bluete", seed=37, z=-1)), ("boden:riss", 127.94, 221.97, dict(laenge=42, winkel=-1.35, seed=43, z=-1)),
-    ("boden:fleck_nass", 136.0, 221.97, dict(r=9, seed=35, z=-1)), ("boden:fleck_hell", 170.0, 221.97, dict(r=12, seed=25, z=-1)),
-    ("boden:riss", 124.06, 224.88, dict(laenge=47, winkel=-1.5, seed=39, z=-1)), ("boden:laub", 140.97, 225.03, dict(r=12, art="bluete", seed=66, z=-1)),
-    ("boden:moos", 199.06, 225.0, dict(r=15, seed=77, z=-1)), ("boden:fleck_hell", 128.94, 226.06, dict(r=7, seed=48, z=-1)),
-    ("boden:riss", 136.94, 226.09, dict(laenge=31, winkel=-0.5, seed=87, z=-1)), ("boden:riss", 147.0, 226.12, dict(laenge=31, winkel=0.7, seed=69, z=-1)),
-    ("boden:fleck_rost", 154.06, 226.09, dict(r=8, seed=40, z=-1)), ("boden:gitter_h", 157.91, 226.12, dict(seed=69, z=-1)),
-    ("boden:riss", 194.09, 226.06, dict(laenge=43, winkel=-1.4, seed=73, z=-1)), ("boden:kanaldeckel_klein", 216.97, 225.97, dict(seed=89, z=-1)),
-    ("boden:moos", 190.03, 227.09, dict(r=15, seed=59, z=-1)), ("boden:laub", 162.97, 228.03, dict(r=12, art="bluete", seed=37, z=-1)),
-    ("boden:fleck_nass", 167.91, 228.06, dict(r=11, seed=49, z=-1)), ("boden:riss", 185.97, 228.12, dict(laenge=48, winkel=1.15, seed=38, z=-1)),
-    ("boden:fleck_nass", 172.12, 229.09, dict(r=12, seed=58, z=-1)), ("boden:gitter_h", 175.94, 229.06, dict(seed=19, z=-1)),
-    ("boden:laub", 179.88, 228.94, dict(r=12, art="bluete", seed=90, z=-1)), ("boden:fleck_nass", 197.88, 228.94, dict(r=11, seed=93, z=-1)),
-    ("boden:fleck_nass", 135.94, 230.0, dict(r=8, seed=83, z=-1)), ("boden:moos", 140.03, 230.12, dict(r=9, seed=81, z=-1)),
-    ("boden:fleck_rost", 128.09, 232.12, dict(r=7, seed=85, z=-1)), ("boden:moos", 144.0, 232.0, dict(r=15, seed=60, z=-1)),
-    ("boden:fleck_rost", 149.03, 231.97, dict(r=12, seed=35, z=-1)), ("boden:kanaldeckel_klein", 154.12, 231.88, dict(seed=33, z=-1)),
-    ("boden:laub", 157.88, 231.94, dict(r=12, art="bluete", seed=76, z=-1)), ("boden:fleck_hell", 161.88, 231.94, dict(r=10, seed=94, z=-1)),
-    ("boden:riss", 167.12, 232.12, dict(laenge=31, winkel=-0.4, seed=31, z=-1)), ("boden:riss", 187.03, 231.97, dict(laenge=29, winkel=-1.2, seed=92, z=-1)),
-    ("boden:riss", 172.09, 233.09, dict(laenge=50, winkel=-0.35, seed=44, z=-1)),
-    ("boden:riss", 196.88, 232.91, dict(laenge=46, winkel=0.45, seed=56, z=-1)), ("boden:moos", 214.12, 233.06, dict(r=11, seed=42, z=-1)),
-    ("boden:moos", 192.0, 233.91, dict(r=11, seed=52, z=-1)), ("boden:kanaldeckel_rund", 206.97, 233.91, dict(seed=4, z=-1)),
-    ("boden:fleck_hell", 128.94, 236.03, dict(r=10, seed=56, z=-1)), ("boden:moos", 132.94, 236.0, dict(r=11, seed=52, z=-1)),
-    ("boden:riss", 176.91, 236.06, dict(laenge=45, winkel=0.3, seed=88, z=-1)), ("boden:riss", 188.0, 235.94, dict(laenge=25, winkel=0.1, seed=3, z=-1)),
-    ("boden:riss", 116.94, 236.94, dict(laenge=28, winkel=0.75, seed=42, z=-1)), ("boden:laub", 121.06, 237.03, dict(r=12, art="bluete", seed=6, z=-1)),
-    ("boden:fleck_rost", 139.88, 237.03, dict(r=7, seed=87, z=-1)), ("boden:kanaldeckel_klein", 211.12, 237.03, dict(seed=62, z=-1)),
-    ("boden:kanaldeckel_eckig", 215.88, 237.03, dict(seed=95, z=-1)), ("boden:laub", 109.97, 238.0, dict(r=12, art="bluete", seed=73, z=-1)),
-    ("boden:fleck_rost", 144.03, 238.03, dict(r=7, seed=44, z=-1)), ("boden:moos", 156.03, 238.12, dict(r=11, seed=69, z=-1)),
-    ("boden:kanaldeckel_eckig", 167.94, 238.06, dict(seed=19, z=-1)), ("boden:kanaldeckel_klein", 219.94, 238.06, dict(seed=22, z=-1)),
-    ("boden:fleck_nass", 98.94, 238.88, dict(r=7, seed=66, z=-1)), ("boden:fleck_hell", 102.97, 239.03, dict(r=8, seed=96, z=-1)),
-    ("boden:fleck_nass", 149.91, 238.97, dict(r=13, seed=27, z=-1)), ("boden:riss", 161.03, 239.12, dict(laenge=35, winkel=-1.1, seed=20, z=-1)),
-    ("boden:riss", 181.0, 238.94, dict(laenge=39, winkel=-0.3, seed=49, z=-1)), ("boden:kanaldeckel_rund", 91.88, 240.06, dict(seed=34, z=-1)),
-    ("boden:kanaldeckel_klein", 206.91, 239.88, dict(seed=12, z=-1)), ("boden:moos", 88.0, 240.88, dict(r=14, seed=90, z=-1)),
-    ("boden:riss", 115.91, 240.94, dict(laenge=24, winkel=1.15, seed=74, z=-1)), ("boden:laub", 120.09, 241.0, dict(r=12, art="bluete", seed=48, z=-1)),
-    ("boden:riss", 108.09, 241.94, dict(laenge=40, winkel=-0.55, seed=7, z=-1)),
-    ("boden:riss", 170.06, 242.03, dict(laenge=34, winkel=-1.25, seed=70, z=-1)), ("boden:kanaldeckel_eckig", 201.97, 242.03, dict(seed=39, z=-1)),
-    ("boden:riss", 220.0, 241.94, dict(laenge=32, winkel=1.15, seed=27, z=-1)), ("boden:riss", 84.06, 243.0, dict(laenge=39, winkel=-1.2, seed=52, z=-1)),
-    ("boden:kanaldeckel_eckig", 123.97, 242.97, dict(seed=8, z=-1)), ("boden:fleck_nass", 133.91, 243.0, dict(r=13, seed=55, z=-1)),
-    ("boden:moos", 103.0, 244.12, dict(r=13, seed=37, z=-1)), ("boden:fleck_hell", 128.0, 243.91, dict(r=12, seed=38, z=-1)),
-    ("boden:fleck_hell", 174.88, 243.91, dict(r=9, seed=40, z=-1)), ("boden:riss", 180.91, 244.06, dict(laenge=48, winkel=-0.45, seed=44, z=-1)),
-    ("boden:moos", 195.06, 243.91, dict(r=13, seed=69, z=-1)), ("boden:riss", 98.97, 245.0, dict(laenge=28, winkel=1.25, seed=82, z=-1)),
-    ("boden:riss", 141.09, 244.94, dict(laenge=49, winkel=-1.4, seed=41, z=-1)), ("boden:riss", 155.03, 244.88, dict(laenge=25, winkel=-1.5, seed=34, z=-1)),
-    ("boden:fleck_hell", 158.97, 245.06, dict(r=9, seed=15, z=-1)), ("boden:riss", 165.88, 245.0, dict(laenge=25, winkel=0.8, seed=39, z=-1)),
-    ("boden:fleck_hell", 185.88, 245.06, dict(r=10, seed=43, z=-1)), ("boden:moos", 191.03, 244.88, dict(r=16, seed=94, z=-1)),
-    ("boden:gitter_h", 145.0, 245.91, dict(seed=61, z=-1)), ("boden:fleck_hell", 151.03, 246.0, dict(r=7, seed=14, z=-1)),
-    ("boden:moos", 218.91, 247.97, dict(r=16, seed=23, z=-1)), ("boden:gitter_h", 204.91, 249.12, dict(seed=20, z=-1)),
-    ("boden:kanaldeckel_eckig", 208.94, 248.91, dict(seed=50, z=-1)), ("boden:riss", 214.09, 248.97, dict(laenge=53, winkel=-0.2, seed=87, z=-1)),
-    ("boden:kanaldeckel_klein", 175.0, 250.0, dict(seed=46, z=-1)), ("boden:riss", 123.88, 250.91, dict(laenge=53, winkel=-1.2, seed=67, z=-1)),
-    ("boden:kanaldeckel_eckig", 164.94, 250.91, dict(seed=20, z=-1)), ("boden:kanaldeckel_rund", 187.03, 250.94, dict(seed=43, z=-1)),
-    ("boden:riss", 200.03, 251.03, dict(laenge=40, winkel=0.95, seed=30, z=-1)), ("boden:riss", 127.94, 251.88, dict(laenge=29, winkel=-0.4, seed=16, z=-1)),
-    ("boden:riss", 134.06, 252.0, dict(laenge=49, winkel=1.2, seed=28, z=-1)), ("boden:fleck_hell", 150.91, 251.88, dict(r=8, seed=31, z=-1)),
-    ("boden:riss", 158.06, 252.0, dict(laenge=35, winkel=0.0, seed=73, z=-1)), ("boden:riss", 170.09, 252.09, dict(laenge=30, winkel=-0.35, seed=28, z=-1)),
-    ("boden:fleck_nass", 180.03, 251.97, dict(r=9, seed=66, z=-1)), ("boden:fleck_hell", 193.88, 252.0, dict(r=9, seed=15, z=-1)),
-    ("boden:riss", 220.0, 252.03, dict(laenge=24, winkel=-0.15, seed=37, z=-1)), ("boden:moos", 139.0, 252.94, dict(r=12, seed=75, z=-1)),
-    ("boden:fleck_rost", 146.06, 253.06, dict(r=13, seed=28, z=-1)), ("boden:kanaldeckel_eckig", 190.03, 255.09, dict(seed=26, z=-1)),
-    ("boden:fleck_hell", 212.06, 256.0, dict(r=9, seed=71, z=-1)), ("boden:fleck_hell", 219.88, 258.06, dict(r=12, seed=46, z=-1)),
-    ("boden:riss", 210.97, 260.12, dict(laenge=37, winkel=0.3, seed=38, z=-1)), ("boden:kanaldeckel_klein", 198.97, 261.09, dict(seed=22, z=-1)),
-    ("boden:kanaldeckel_rund", 190.12, 262.03, dict(seed=6, z=-1)), ("boden:kanaldeckel_klein", 220.12, 262.91, dict(seed=18, z=-1)),
-    ("boden:laub", 211.97, 263.91, dict(r=12, art="bluete", seed=81, z=-1)), ("boden:fleck_nass", 220.03, 267.12, dict(r=12, seed=19, z=-1)),
-    ("boden:fleck_nass", 190.12, 267.88, dict(r=7, seed=55, z=-1)), ("boden:moos", 193.94, 268.03, dict(r=11, seed=37, z=-1)),
-    ("boden:moos", 200.09, 267.97, dict(r=15, seed=46, z=-1)), ("boden:fleck_rost", 205.97, 267.97, dict(r=8, seed=8, z=-1)),
-    ("boden:moos", 211.03, 268.12, dict(r=13, seed=21, z=-1)), ("boden:moos", 214.94, 267.94, dict(r=12, seed=28, z=-1)),
     # ---- unter der Mauer: Rest der alten Mauer im Gestrüpp, Laternen am Bolzplatz
     ("mauern:mauerrest", 166.0, 214.95, dict(laenge=150, seed=3)), ("gruen:agave", 168.5, 212.7, dict(bluete=True, seed=2)), ("gruen:kaktus", 170.4, 213.7, dict(typ="feige", seed=5)),
     ("gruen:feige", 167.5, 216.2, dict(seed=4)), ("gruen:strauch", 169.5, 211.8, dict(typ="ginster", seed=1)),
@@ -537,8 +466,24 @@ DINGE = [
     ("gruen:feige", 204.5, 230.3, dict(seed=3)), ("gruen:olive", 210.5, 223.6, dict(seed=2)), ("gruen:feige", 206.0, 187.6, dict(seed=5)), ("gruen:palme", 205.5, 189.3, dict(R=30, seed=4)),
     ("gruen:olive", 197.5, 213.7, dict(seed=6)), ("gruen:palme", 205.5, 224.7, dict(R=30, seed=9)), ("gruen:oleander", 203.5, 182.0, dict(farbe="rosa", seed=2)),
     ("gruen:container", 176.5, 225.3, dict(typ="gruen", seed=1)), ("gruen:container", 145.5, 229.3, dict(typ="gelb", seed=2)), ("gruen:container", 140.5, 228.7, dict(typ="grau", offen=True, seed=3)),
+    # ---- Casa Broner: Tafel des Museums an der Hausecke zur Gasse; oben am Fels ein Rest der alten Mauer und eine Bank (beides auf festem Grund)
+    ("mauern:infotafel", 127.2, 230.9, dict(art="tafel", seed=1)), ("mauern:mauerrest", 128.6, 218.95, dict(laenge=96, seed=5)), ("gruen:bank", 126.6, 218.85, dict(typ="stein", seed=2)),
+    # ---- Aussicht an der Felsspitze (Blick auf Hafen und Meer): Münzfernrohr und Steinbank auf dem Fels neben der Promenade
+    ("mauern:fernrohr", 88.5, 238.7, dict(seed=1)), ("gruen:bank", 86.6, 239.75, dict(typ="stein", seed=4)),
+    # ---- Bäume auf Feldecken in den weiten Stücken (Stamm auf der Ecke, Krone in top): oben am Fels, unter der Mauer, vor den Gassen der Mitte
+    ("gruen:olive", 130.0, 220.0, dict(seed=3)), ("gruen:pinie", 138.0, 220.0, dict(R=34, seed=5)), ("gruen:olive", 146.0, 218.0, dict(seed=8)),
+    ("gruen:pinie", 178.0, 204.0, dict(R=34, seed=2)), ("gruen:olive", 186.0, 201.0, dict(seed=6)), ("gruen:olive", 171.0, 219.0, dict(seed=4)),
+    ("gruen:olive", 198.0, 181.0, dict(seed=17)), ("gruen:feige", 190.0, 182.0, dict(seed=82)), ("gruen:pinie", 211.0, 188.0, dict(R=34, seed=63)),
+    ("gruen:olive", 190.0, 190.0, dict(seed=17)), ("gruen:feige", 202.0, 194.0, dict(seed=74)), ("gruen:olive", 214.0, 201.0, dict(seed=84)),
+    ("gruen:olive", 193.0, 205.0, dict(seed=0)), ("gruen:feige", 214.0, 209.0, dict(seed=46)), ("gruen:olive", 201.0, 211.0, dict(seed=0)),
+    ("gruen:olive", 182.0, 218.0, dict(seed=96)), ("gruen:feige", 216.0, 226.0, dict(seed=18)), ("gruen:feige", 140.0, 231.0, dict(seed=42)),
+    ("gruen:olive", 171.0, 232.0, dict(seed=91)), ("gruen:olive", 129.0, 235.0, dict(seed=43)), ("gruen:olive", 214.0, 236.0, dict(seed=1)),
+    ("gruen:olive", 120.0, 238.0, dict(seed=68)), ("gruen:olive", 109.0, 239.0, dict(seed=91)), ("gruen:olive", 171.0, 241.0, dict(seed=4)),
+    ("gruen:olive", 217.0, 249.0, dict(seed=8)), ("gruen:olive", 205.0, 250.0, dict(seed=73)), 
+    ("gruen:feige", 220.0, 257.0, dict(seed=30)),
     # ---- Plaça de sa Drassaneta: Windrose im Pflaster
     ("boden:rosette_klein", 193.0, 234.5, dict(seed=1, z=-1)),
+    ("gruen:topf", 189.0, 234.0, dict(pflanze="olive", groesse="xl", topf="kalk", seed=3)), ("gruen:topf", 196.0, 237.0, dict(pflanze="oleander", groesse="xl", topf="ton", seed=5)),
     # ---- Sonnensegel über der Carrer de la Mare de Déu vor den Bars
     ("gruen:sonnensegel", 147.8, 244.8, dict(ecken=[(146.2, 243.3), (149.6, 243.4), (149.4, 246.4), (146.4, 246.3)], farbe="terrakotta", seed=1)),
     ("gruen:sonnensegel", 177.0, 244.4, dict(ecken=[(175.6, 242.9), (178.6, 243.0), (178.4, 246.0), (175.8, 245.9)], farbe="creme", seed=2)),
@@ -583,6 +528,98 @@ KLEIN = [
     ("kiste", 211.03, 236.1, 36), ("kaefig", 198.16, 242.25, 46), ("kiste", 210.91, 246.94, 4), ("dosen", 205.97, 248.01, 55), ("putz", 206.88, 247.74, 58),
     ("kaefig", 217.81, 246.26, 2), ("butan", 201.84, 248.91, 35), ("eimer", 191.94, 250.19, 33),
     # ---- sw
+    # ---- flach in den Gassen (auf Feldecken mitten im Pflaster, begehbar): Risse, Moos, Pfützen, Kanaldeckel, Abflussgitter, Blüten
+    ("deckel", 199.06, 178.0, 35, dict(art="rund")), ("deckel", 208.94, 179.03, 15, dict(art="eckig")), ("blueten", 190.94, 180.03, 61),
+    ("deckel", 201.88, 180.09, 26, dict(art="rund")), ("moos", 205.03, 179.94, 18, dict(r=13)), ("deckel", 196.0, 180.91, 70, dict(art="rund")),
+    ("riss", 198.94, 180.94, 76, dict(laenge=38, winkel=1.25)), ("moos", 207.88, 181.97, 19, dict(r=10)),
+    ("riss", 210.91, 183.06, 52, dict(laenge=53, winkel=-0.2)), ("moos", 189.94, 185.03, 46, dict(r=12)), ("pfuetze", 198.03, 186.12, 15, dict(r=13)),
+    ("moos", 211.03, 185.97, 48, dict(r=15)), ("pfuetze", 189.0, 189.09, 41, dict(r=13)), ("riss", 210.0, 189.06, 65, dict(laenge=26, winkel=0.85)),
+    ("moos", 201.06, 189.94, 32, dict(r=7)), ("riss", 190.0, 191.94, 23, dict(laenge=30, winkel=1.15)),
+    ("riss", 211.03, 191.97, 39, dict(laenge=33, winkel=-1.1)), ("riss", 198.12, 194.0, 77, dict(laenge=46, winkel=-0.25)),
+    ("pfuetze", 202.0, 193.94, 74, dict(r=8)), ("riss", 189.12, 194.88, 38, dict(laenge=52, winkel=1.45)),
+    ("riss", 194.03, 196.91, 78, dict(laenge=26, winkel=-1.25)), ("riss", 188.0, 198.91, 11, dict(laenge=49, winkel=0.9)),
+    ("deckel", 205.09, 199.03, 92, dict(art="rund")), ("riss", 218.91, 199.12, 41, dict(laenge=37, winkel=0.9)), ("blueten", 193.94, 199.94, 15),
+    ("riss", 213.91, 200.88, 84, dict(laenge=48, winkel=1.05)), ("riss", 183.09, 202.06, 35, dict(laenge=35, winkel=-0.6)),
+    ("pfuetze", 186.91, 203.12, 54, dict(r=9)), ("moos", 195.91, 203.0, 18, dict(r=9)), ("moos", 190.12, 204.03, 15, dict(r=15)),
+    ("deckel", 206.09, 204.88, 21, dict(art="gitter")), ("moos", 174.06, 206.09, 67, dict(r=11)), ("moos", 193.97, 206.09, 10, dict(r=9)),
+    ("moos", 214.12, 205.91, 19, dict(r=10)), ("riss", 197.12, 206.91, 43, dict(laenge=32, winkel=0.05)), ("moos", 204.06, 208.0, 78, dict(r=15)),
+    ("moos", 169.88, 209.06, 19, dict(r=15)), ("pfuetze", 192.06, 208.88, 3, dict(r=7)), ("pfuetze", 214.91, 209.06, 77, dict(r=11)),
+    ("deckel", 166.88, 211.12, 51, dict(art="rund")), ("riss", 197.91, 210.94, 59, dict(laenge=25, winkel=0.4)), ("pfuetze", 202.12, 210.91, 91, dict(r=10)),
+    ("blueten", 159.0, 212.03, 78), ("deckel", 161.88, 212.06, 11, dict(art="eckig")), ("riss", 189.12, 211.91, 92, dict(laenge=26, winkel=1.15)),
+    ("moos", 194.03, 213.06, 89, dict(r=10)), ("deckel", 215.97, 213.03, 54, dict(art="eckig")), ("deckel", 201.03, 214.0, 82, dict(art="eckig")),
+    ("deckel", 151.94, 215.06, 73, dict(art="eckig")), ("deckel", 156.09, 215.09, 28, dict(art="klein")),
+    ("riss", 159.91, 215.0, 75, dict(laenge=51, winkel=-0.6)), ("deckel", 162.94, 215.0, 87, dict(art="rund")), ("moos", 186.94, 215.06, 54, dict(r=9)),
+    ("deckel", 177.09, 215.88, 87, dict(art="eckig")), ("moos", 183.0, 215.97, 41, dict(r=13)), ("deckel", 192.06, 215.88, 33, dict(art="eckig")),
+    ("riss", 216.06, 215.94, 26, dict(laenge=33, winkel=1.1)), ("moos", 173.0, 216.94, 46, dict(r=14)), ("deckel", 179.97, 217.12, 71, dict(art="eckig")),
+    ("moos", 203.91, 216.88, 77, dict(r=7)), ("pfuetze", 145.12, 217.97, 81, dict(r=13)), ("deckel", 150.09, 217.97, 60, dict(art="gitter")),
+    ("riss", 158.97, 218.03, 91, dict(laenge=42, winkel=0.95)), ("moos", 162.06, 217.97, 75, dict(r=15)), ("moos", 167.94, 217.91, 74, dict(r=13)),
+    ("riss", 153.06, 218.91, 41, dict(laenge=35, winkel=0.5)), ("riss", 156.09, 218.97, 1, dict(laenge=35, winkel=-0.1)),
+    ("moos", 164.94, 219.03, 52, dict(r=10)), ("moos", 215.06, 218.97, 59, dict(r=15)), ("pfuetze", 131.91, 220.0, 18, dict(r=12)),
+    ("moos", 135.0, 219.88, 16, dict(r=15)), ("pfuetze", 170.94, 219.97, 39, dict(r=11)), ("pfuetze", 145.09, 221.0, 71, dict(r=13)),
+    ("moos", 148.88, 221.03, 0, dict(r=12)), ("deckel", 168.12, 220.88, 18, dict(art="klein")), ("pfuetze", 176.06, 220.91, 53, dict(r=10)),
+    ("moos", 180.03, 221.0, 1, dict(r=7)), ("moos", 182.94, 221.09, 51, dict(r=7)), ("riss", 189.88, 221.0, 83, dict(laenge=50, winkel=-0.35)),
+    ("blueten", 201.88, 220.97, 37), ("riss", 127.94, 221.97, 43, dict(laenge=42, winkel=-1.35)), ("blueten", 139.03, 221.91, 0),
+    ("pfuetze", 186.06, 222.12, 16, dict(r=8)), ("pfuetze", 215.06, 221.97, 54, dict(r=7)), ("riss", 131.91, 223.0, 73, dict(laenge=50, winkel=1.25)),
+    ("deckel", 136.0, 223.03, 64, dict(art="gitter")), ("pfuetze", 189.91, 223.91, 89, dict(r=10)), ("deckel", 202.03, 223.91, 91, dict(art="rund")),
+    ("riss", 124.06, 224.88, 39, dict(laenge=47, winkel=-1.5)), ("blueten", 140.97, 225.03, 66), ("moos", 144.12, 225.06, 44, dict(r=10)),
+    ("moos", 150.12, 225.12, 33, dict(r=13)), ("moos", 199.06, 225.0, 77, dict(r=15)), ("moos", 128.94, 226.06, 48, dict(r=7)),
+    ("riss", 136.94, 226.09, 87, dict(laenge=31, winkel=-0.5)), ("riss", 147.0, 226.12, 69, dict(laenge=31, winkel=0.7)),
+    ("moos", 154.06, 226.09, 40, dict(r=8)), ("deckel", 157.91, 226.12, 69, dict(art="gitter")), ("riss", 194.09, 226.06, 73, dict(laenge=43, winkel=-1.4)),
+    ("deckel", 216.97, 225.97, 89, dict(art="klein")), ("moos", 190.03, 227.09, 59, dict(r=15)), ("blueten", 162.97, 228.03, 37),
+    ("pfuetze", 167.91, 228.06, 49, dict(r=11)), ("pfuetze", 187.0, 228.0, 51, dict(r=7)), ("riss", 129.06, 229.09, 35, dict(laenge=53, winkel=-0.4)),
+    ("deckel", 175.94, 229.06, 19, dict(art="gitter")), ("riss", 179.03, 229.12, 81, dict(laenge=52, winkel=-0.85)), ("moos", 183.94, 229.0, 7, dict(r=10)),
+    ("moos", 196.88, 229.12, 10, dict(r=13)), ("riss", 217.12, 228.88, 66, dict(laenge=34, winkel=-0.65)), ("pfuetze", 135.94, 230.0, 83, dict(r=8)),
+    ("moos", 140.03, 230.12, 81, dict(r=9)), ("moos", 171.0, 230.06, 55, dict(r=10)), ("moos", 128.09, 232.12, 85, dict(r=7)),
+    ("moos", 144.0, 232.0, 60, dict(r=15)), ("deckel", 151.09, 232.0, 26, dict(art="gitter")), ("deckel", 154.12, 231.88, 33, dict(art="klein")),
+    ("blueten", 157.88, 231.94, 76), ("moos", 161.88, 231.94, 94, dict(r=10)), ("pfuetze", 165.06, 231.94, 37, dict(r=11)),
+    ("riss", 168.03, 231.94, 0, dict(laenge=42, winkel=-0.75)), ("riss", 187.03, 231.97, 92, dict(laenge=29, winkel=-1.2)),
+    ("pfuetze", 195.0, 231.91, 0, dict(r=9)), ("moos", 147.03, 233.03, 17, dict(r=9)), ("riss", 172.09, 233.09, 44, dict(laenge=50, winkel=-0.35)),
+    ("moos", 214.12, 233.06, 42, dict(r=11)), ("moos", 192.0, 233.91, 52, dict(r=11)), ("deckel", 198.03, 233.91, 93, dict(art="klein")),
+    ("deckel", 206.97, 233.91, 4, dict(art="rund")), ("pfuetze", 194.94, 234.88, 74, dict(r=12)), ("moos", 128.94, 236.03, 56, dict(r=10)),
+    ("moos", 132.94, 236.0, 52, dict(r=11)), ("moos", 136.0, 236.0, 93, dict(r=11)), ("deckel", 174.03, 235.94, 32, dict(art="gitter")),
+    ("riss", 176.91, 236.06, 88, dict(laenge=45, winkel=0.3)), ("riss", 180.0, 235.97, 95, dict(laenge=53, winkel=1.4)),
+    ("riss", 116.94, 236.94, 42, dict(laenge=28, winkel=0.75)), ("moos", 139.88, 237.03, 87, dict(r=7)),
+    ("riss", 189.91, 236.97, 55, dict(laenge=28, winkel=0.85)), ("deckel", 211.12, 237.03, 62, dict(art="klein")),
+    ("deckel", 215.88, 237.03, 95, dict(art="eckig")), ("blueten", 109.97, 238.0, 73), ("moos", 120.09, 237.97, 68, dict(r=10)),
+    ("moos", 144.03, 238.03, 44, dict(r=7)), ("moos", 153.0, 238.0, 25, dict(r=11)), ("moos", 156.03, 238.12, 69, dict(r=11)),
+    ("deckel", 163.94, 237.97, 6, dict(art="gitter")), ("deckel", 167.94, 238.06, 19, dict(art="eckig")), ("deckel", 219.94, 238.06, 22, dict(art="klein")),
+    ("pfuetze", 98.94, 238.88, 66, dict(r=7)), ("moos", 102.97, 239.03, 96, dict(r=8)), ("deckel", 106.12, 238.97, 25, dict(art="rund")),
+    ("blueten", 130.88, 238.97, 48), ("blueten", 147.06, 238.97, 79), ("pfuetze", 149.91, 238.97, 27, dict(r=13)),
+    ("riss", 161.03, 239.12, 20, dict(laenge=35, winkel=-1.1)), ("blueten", 171.06, 238.97, 60), ("moos", 179.91, 239.0, 41, dict(r=12)),
+    ("deckel", 91.88, 240.06, 34, dict(art="rund")), ("riss", 95.0, 239.94, 8, dict(laenge=40, winkel=-0.05)),
+    ("deckel", 206.91, 239.88, 12, dict(art="klein")), ("blueten", 110.12, 241.12, 58), ("deckel", 113.09, 240.94, 67, dict(art="eckig")),
+    ("riss", 115.91, 240.94, 74, dict(laenge=24, winkel=1.15)), ("blueten", 120.09, 241.0, 48), ("deckel", 204.0, 240.91, 52, dict(art="klein")),
+    ("deckel", 87.03, 241.97, 81, dict(art="rund")), ("pfuetze", 105.94, 242.03, 10, dict(r=8)), ("riss", 170.06, 242.03, 70, dict(laenge=34, winkel=-1.25)),
+    ("blueten", 201.12, 242.0, 56), ("riss", 220.0, 241.94, 27, dict(laenge=32, winkel=1.15)), ("riss", 84.06, 243.0, 52, dict(laenge=39, winkel=-1.2)),
+    ("deckel", 89.88, 243.12, 23, dict(art="klein")), ("riss", 123.09, 243.09, 61, dict(laenge=29, winkel=0.0)), ("pfuetze", 133.91, 243.0, 55, dict(r=13)),
+    ("moos", 103.0, 244.12, 37, dict(r=13)), ("moos", 128.0, 243.91, 38, dict(r=12)), ("moos", 131.06, 244.09, 74, dict(r=14)),
+    ("moos", 174.88, 243.91, 40, dict(r=9)), ("riss", 180.91, 244.06, 44, dict(laenge=48, winkel=-0.45)), ("moos", 195.06, 243.91, 69, dict(r=13)),
+    ("riss", 98.97, 245.0, 82, dict(laenge=28, winkel=1.25)), ("riss", 136.94, 245.09, 45, dict(laenge=31, winkel=-0.4)),
+    ("riss", 141.09, 244.94, 41, dict(laenge=49, winkel=-1.4)), ("riss", 148.09, 245.06, 48, dict(laenge=52, winkel=-1.15)),
+    ("deckel", 156.03, 245.03, 68, dict(art="rund")), ("moos", 158.97, 245.06, 15, dict(r=9)), ("riss", 162.09, 245.03, 78, dict(laenge=36, winkel=0.75)),
+    ("riss", 165.88, 245.0, 39, dict(laenge=25, winkel=0.8)), ("moos", 169.03, 245.09, 43, dict(r=13)), ("moos", 172.03, 245.0, 77, dict(r=16)),
+    ("riss", 178.09, 244.94, 73, dict(laenge=30, winkel=1.35)), ("moos", 185.88, 245.06, 43, dict(r=10)),
+    ("riss", 188.94, 244.91, 76, dict(laenge=26, winkel=1.05)), ("riss", 192.06, 245.0, 17, dict(laenge=49, winkel=1.3)),
+    ("moos", 197.91, 245.06, 88, dict(r=8)), ("moos", 220.0, 244.94, 21, dict(r=7)), ("deckel", 145.0, 245.91, 61, dict(art="gitter")),
+    ("moos", 151.03, 246.0, 14, dict(r=7)), ("moos", 218.91, 247.97, 23, dict(r=16)), ("deckel", 204.91, 249.12, 20, dict(art="gitter")),
+    ("deckel", 208.94, 248.91, 50, dict(art="eckig")), ("riss", 214.09, 248.97, 87, dict(laenge=53, winkel=-0.2)),
+    ("deckel", 175.0, 250.0, 46, dict(art="klein")), ("pfuetze", 125.12, 251.03, 84, dict(r=11)), ("deckel", 160.88, 251.06, 95, dict(art="klein")),
+    ("deckel", 164.94, 250.91, 20, dict(art="eckig")), ("pfuetze", 184.09, 250.88, 18, dict(r=13)), ("deckel", 187.03, 250.94, 43, dict(art="rund")),
+    ("riss", 197.09, 250.88, 25, dict(laenge=38, winkel=-0.25)), ("riss", 200.03, 251.03, 30, dict(laenge=40, winkel=0.95)),
+    ("riss", 127.94, 251.88, 16, dict(laenge=29, winkel=-0.4)), ("deckel", 131.0, 252.03, 63, dict(art="klein")),
+    ("riss", 134.06, 252.0, 28, dict(laenge=49, winkel=1.2)), ("moos", 150.91, 251.88, 31, dict(r=8)), ("moos", 153.88, 252.03, 10, dict(r=13)),
+    ("riss", 158.06, 252.0, 73, dict(laenge=35, winkel=0.0)), ("riss", 170.09, 252.09, 28, dict(laenge=30, winkel=-0.35)),
+    ("pfuetze", 180.03, 251.97, 66, dict(r=9)), ("riss", 190.91, 252.03, 64, dict(laenge=49, winkel=0.3)), ("moos", 193.88, 252.0, 15, dict(r=9)),
+    ("riss", 220.0, 252.03, 37, dict(laenge=24, winkel=-0.15)), ("moos", 139.0, 252.94, 75, dict(r=12)),
+    ("riss", 142.09, 252.88, 16, dict(laenge=45, winkel=-1.2)), ("moos", 146.06, 253.06, 28, dict(r=13)), ("moos", 174.12, 252.97, 9, dict(r=12)),
+    ("deckel", 176.94, 252.88, 67, dict(art="rund")), ("deckel", 190.03, 255.09, 26, dict(art="eckig")),
+    ("riss", 218.88, 254.88, 85, dict(laenge=37, winkel=-1.0)), ("moos", 212.06, 256.0, 71, dict(r=9)), ("moos", 198.09, 257.94, 95, dict(r=9)),
+    ("moos", 219.88, 258.06, 46, dict(r=12)), ("riss", 210.97, 260.12, 38, dict(laenge=37, winkel=0.3)), ("deckel", 198.97, 261.09, 22, dict(art="klein")),
+    ("deckel", 190.12, 262.03, 6, dict(art="rund")), ("moos", 212.03, 262.88, 58, dict(r=15)), ("deckel", 220.12, 262.91, 18, dict(art="klein")),
+    ("blueten", 198.91, 264.03, 82), ("moos", 219.97, 266.0, 81, dict(r=9)), ("pfuetze", 190.12, 267.88, 55, dict(r=7)),
+    ("moos", 193.94, 268.03, 37, dict(r=11)), ("moos", 197.03, 267.88, 63, dict(r=12)), ("moos", 200.09, 267.97, 46, dict(r=15)),
+    ("moos", 202.94, 267.97, 53, dict(r=11)), ("moos", 205.97, 267.97, 8, dict(r=8)), ("moos", 211.03, 268.12, 21, dict(r=13)),
+    ("moos", 214.94, 267.94, 28, dict(r=12)),
     # ---- von Hand
     ("schrein", 152.81, 243.53, 1),                                                              # Heiligenbild in der Carrer de la Mare de Déu (erfunden)
     ("schale", 189.4, 236.4, 3), ("zeitung", 190.2, 236.6, 1), ("schale", 197.3, 232.5, 5),   # Katzen-Ecken an der Plaça de sa Drassaneta (stadtkatze)
@@ -598,33 +635,53 @@ KLEIN = [
 LEINEN = [
 
     # ---- alt
-    ("kabel", 188.03, 206.62, 188.31, 212.06, 84), ("kabel", 175.16, 213.06, 175.78, 217.38, 36), ("waesche", 174.31, 218.56, 179.09, 222.38, 84),
+    ("waesche", 185.16, 207.74, 187.97, 208.81, 16), ("waesche", 175.75, 210.6, 178.03, 213.62, 46), ("waesche", 183.78, 209.97, 186.59, 210.53, 27),
+    ("waesche", 174.09, 211.32, 176.22, 212.86, 85), ("waesche", 173.75, 218.38, 175.66, 218.03, 4), ("waesche", 174.31, 218.56, 179.09, 222.38, 84),
     ("waesche", 187.41, 219.81, 183.53, 223.38, 84),
     # ---- mitte
-    ("kabel", 143.22, 222.44, 143.38, 226.5, 93), ("kabel", 146.25, 222.81, 146.69, 227.0, 92), ("kabel", 149.31, 222.84, 149.44, 227.28, 80),
-    ("waesche", 159.53, 224.5, 154.66, 228.31, 9), ("kabel", 163.28, 224.31, 162.72, 229.0, 16), ("kabel", 177.81, 227.0, 178.41, 230.56, 70),
-    ("waesche", 143.81, 230.31, 139.81, 233.88, 9), ("kabel", 155.75, 230.62, 156.38, 234.19, 11), ("kabel", 159.0, 230.12, 158.69, 234.19, 1),
-    ("kabel", 160.97, 230.12, 160.97, 234.19, 19), ("waesche", 164.38, 230.62, 160.12, 234.19, 75), ("kabel", 167.34, 230.62, 167.03, 234.19, 27),
-    ("kabel", 132.97, 233.75, 133.06, 237.44, 24), ("kabel", 136.72, 233.94, 136.91, 238.0, 44), ("waesche", 138.94, 234.22, 133.88, 238.28, 24),
-    ("kabel", 144.16, 235.69, 143.62, 239.25, 32), ("kabel", 167.75, 235.56, 167.78, 239.62, 25), ("waesche", 177.66, 234.5, 181.94, 237.94, 93),
-    ("waesche", 147.09, 235.62, 151.81, 239.69, 21), ("waesche", 150.41, 236.25, 154.25, 239.69, 62), ("waesche", 159.16, 235.94, 154.16, 240.0, 76),
-    ("waesche", 162.06, 235.78, 166.41, 239.84, 18), ("waesche", 164.25, 236.12, 168.78, 239.56, 38),
+    ("kabel", 143.22, 222.44, 143.38, 226.5, 93), ("waesche", 145.0, 222.77, 146.66, 222.98, 39), ("kabel", 146.25, 222.81, 146.69, 227.0, 92),
+    ("waesche", 159.53, 224.5, 154.66, 228.31, 9), ("waesche", 164.25, 224.99, 167.03, 222.88, 15), ("waesche", 181.88, 226.56, 183.41, 226.56, 90),
+    ("waesche", 149.0, 230.09, 151.66, 230.09, 44), ("waesche", 143.81, 230.31, 139.81, 233.88, 9), ("waesche", 153.91, 230.69, 156.28, 230.69, 15),
+    ("kabel", 164.38, 230.62, 164.12, 234.19, 75), ("kabel", 132.97, 233.75, 133.06, 237.44, 24), ("waesche", 138.94, 234.22, 133.88, 238.28, 24),
+    ("kabel", 167.75, 235.56, 167.78, 239.62, 25), ("kabel", 177.66, 234.5, 177.91, 237.94, 93), ("waesche", 146.06, 235.48, 148.34, 235.65, 38),
+    ("kabel", 147.09, 235.62, 146.66, 239.69, 21), ("waesche", 150.41, 236.25, 154.25, 239.69, 62), ("waesche", 155.06, 235.94, 157.22, 235.94, 56),
+    ("kabel", 159.16, 235.94, 159.75, 240.0, 76), ("waesche", 161.0, 235.85, 162.78, 235.76, 88), ("kabel", 162.06, 235.78, 162.31, 239.84, 18),
+    ("kabel", 164.25, 236.12, 164.62, 239.56, 38),
     # ---- mare
-    ("wimpel", 123.72, 240.66, 118.59, 244.97, 53), ("kabel", 135.88, 241.78, 136.28, 246.34, 6),
+    ("wimpel", 135.88, 241.78, 130.88, 246.34, 6), ("kabel", 130.84, 241.41, 130.41, 245.34, 25), ("kabel", 139.0, 241.94, 138.59, 246.38, 61),
+    ("wimpel", 154.78, 242.28, 149.66, 246.47, 26), ("waesche", 158.59, 242.25, 153.91, 246.44, 17),
     # ---- enmig
-    ("waesche", 123.75, 247.97, 118.5, 252.41, 26), ("kabel", 127.31, 248.62, 126.84, 252.69, 91), ("kabel", 164.88, 249.16, 165.44, 253.84, 41),
-    ("waesche", 138.69, 250.19, 143.59, 254.12, 64), ("kabel", 141.44, 250.28, 141.0, 254.34, 89), ("waesche", 186.03, 248.88, 179.47, 254.56, 4),
-    ("waesche", 145.84, 250.78, 150.31, 254.22, 26),
+    ("waesche", 123.75, 247.97, 118.5, 252.41, 26), ("waesche", 164.28, 249.1, 165.66, 249.02, 36), ("waesche", 176.0, 249.38, 177.66, 249.38, 87),
+    ("waesche", 180.62, 248.55, 183.47, 248.7, 18), ("kabel", 138.69, 250.19, 138.59, 254.12, 64), ("kabel", 141.44, 250.28, 141.0, 254.34, 89),
+    ("waesche", 160.03, 248.62, 162.22, 249.1, 62), ("waesche", 186.03, 248.88, 179.47, 254.56, 4), ("waesche", 145.84, 250.78, 150.31, 254.22, 26),
     # ---- spitze
-    ("kabel", 114.0, 238.81, 113.91, 242.88, 59), ("waesche", 116.78, 239.06, 121.56, 243.12, 39), ("waesche", 94.09, 245.44, 89.28, 249.5, 3),
+    ("waesche", 120.03, 234.85, 121.66, 234.0, 79), ("waesche", 98.12, 236.61, 100.91, 236.24, 7), ("kabel", 114.0, 238.81, 113.91, 242.88, 59),
+    ("waesche", 116.78, 239.06, 121.56, 243.12, 39), ("waesche", 92.16, 242.99, 93.84, 245.34, 43), ("kabel", 94.09, 245.44, 94.28, 249.5, 3),
+    ("waesche", 109.88, 246.58, 111.59, 246.65, 6), ("waesche", 112.97, 246.22, 114.59, 246.33, 50), ("waesche", 116.72, 247.11, 119.47, 246.71, 58),
     # ---- carrio
+    ("waesche", 192.97, 192.83, 195.03, 193.34, 38), ("waesche", 195.78, 192.49, 198.16, 191.93, 43), ("waesche", 207.22, 197.62, 209.66, 197.78, 42),
     ("waesche", 210.53, 199.03, 206.22, 202.72, 79),
     # ---- drass
-    ("waesche", 195.09, 222.62, 201.5, 228.69, 86), ("kabel", 200.53, 229.5, 200.94, 234.19, 5), ("waesche", 210.28, 234.62, 205.22, 238.94, 58),
-    ("kabel", 198.19, 239.75, 197.88, 245.44, 12), ("kabel", 203.66, 238.19, 203.34, 242.38, 77), ("waesche", 194.44, 249.0, 189.19, 253.44, 37),
-    ("waesche", 197.06, 248.25, 201.91, 252.81, 30), ("kabel", 199.5, 247.94, 199.16, 252.75, 69), ("kabel", 201.47, 247.5, 201.88, 252.44, 7),
+    ("waesche", 201.0, 207.28, 203.53, 204.82, 25), ("waesche", 198.69, 207.53, 200.41, 207.82, 62), ("waesche", 191.38, 221.33, 193.72, 220.91, 74),
+    ("kabel", 195.09, 222.62, 194.75, 228.69, 86), ("waesche", 205.62, 230.6, 208.09, 232.08, 1), ("waesche", 210.28, 234.62, 205.22, 238.94, 58),
+    ("kabel", 198.19, 239.75, 197.88, 245.44, 12), ("waesche", 192.38, 239.1, 194.97, 240.66, 61), ("waesche", 194.44, 249.0, 189.19, 253.44, 37),
+    ("waesche", 197.06, 248.25, 201.91, 252.81, 30), ("waesche", 198.94, 246.52, 200.78, 247.72, 20), ("kabel", 199.5, 247.94, 199.16, 252.75, 69),
+    ("kabel", 201.47, 247.5, 201.88, 252.44, 7),
     # ---- sw
-    ("waesche", 207.09, 266.22, 213.06, 271.78, 19), ("waesche", 209.34, 266.06, 203.03, 272.12, 9),
+    ("waesche", 213.81, 266.18, 215.91, 266.08, 53), ("kabel", 207.09, 266.22, 206.53, 271.78, 19), ("waesche", 208.53, 266.02, 210.41, 265.92, 20),
+    ("waesche", 209.34, 266.06, 203.03, 272.12, 9),
+    # ---- quer über die Gassen, die bergauf laufen, von Hauswand zu Hauswand
+    ("wimpel", 196.85, 184.6, 199.15, 184.4, 25), ("waesche", 198.85, 189.6, 202.15, 189.4, 22), ("kabel", 199.85, 191.3, 204.15, 191.4, 17),
+    ("wimpel", 209.85, 191.5, 214.15, 191.5, 55), ("waesche", 192.85, 197.2, 195.15, 197.4, 13), ("kabel", 201.85, 197.6, 206.15, 197.3, 36),
+    ("waesche", 193.85, 201.5, 198.15, 201.5, 36), ("kabel", 211.85, 204.4, 216.15, 204.5, 85), ("waesche", 211.85, 207.2, 216.15, 207.4, 16),
+    ("waesche", 213.85, 213.5, 217.15, 213.4, 74), ("wimpel", 189.85, 214.3, 193.15, 214.5, 78), ("kabel", 199.85, 215.2, 204.15, 215.5, 24),
+    ("waesche", 188.85, 217.5, 192.15, 217.3, 82), ("waesche", 200.85, 218.5, 204.15, 218.6, 27), ("waesche", 213.85, 218.4, 217.15, 218.5, 4),
+    ("waesche", 174.85, 223.5, 177.15, 223.5, 40), ("waesche", 197.85, 225.2, 202.15, 225.4, 84), ("waesche", 125.85, 226.6, 130.15, 226.6, 69),
+    ("kabel", 135.85, 227.2, 138.15, 227.2, 75), ("kabel", 214.85, 228.2, 218.15, 228.2, 7), ("kabel", 143.85, 230.2, 146.15, 230.3, 54),
+    ("waesche", 204.85, 232.5, 207.15, 232.6, 58), ("wimpel", 117.85, 238.4, 122.15, 238.2, 42), ("waesche", 178.85, 238.4, 182.15, 238.5, 37),
+    ("kabel", 178.85, 242.3, 181.15, 242.6, 58), ("waesche", 193.85, 242.2, 196.15, 242.2, 4), ("waesche", 159.85, 250.5, 162.15, 250.3, 45),
+    ("waesche", 217.85, 253.2, 222.15, 253.3, 77), ("wimpel", 196.85, 257.4, 200.15, 257.5, 0), ("waesche", 217.85, 258.2, 222.15, 258.4, 69),
+    ("waesche", 196.85, 260.2, 200.15, 260.4, 93), ("wimpel", 218.85, 261.2, 222.15, 261.4, 39),
     # ---- von Hand: Wäscheplatz unter der Mauer
     ("waesche", 158.0, 211.9, 161.0, 210.9, 1), ("waesche", 161.0, 210.9, 166.0, 209.9, 2),
 ]

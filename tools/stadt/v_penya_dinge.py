@@ -12,7 +12,8 @@ An der Wand, fest (stehen am Fuß der Fassade, nie auf der Mitte eines begehbare
   staender (Wäscheständer) · sack · leiter · domino (Tischchen mit zwei Hockern) · bojen · stange (Pfosten für Leinen, auf die Feldecke)
 An der Wand, hängt (belegt kein Feld): kaefig · zaehler · plakate · graffiti (art tag, herz, fisch, sonne, auge) · putz (abgeplatzter Putz) · schrein
 Am Boden, flach (begehbar): schale (Katzenschälchen) · hopse (Himmel und Hölle aus Kreide) · kreide (art sonne, fisch, herz, blume) · ball · tor (Tor aus Kreide
-  mit zwei Jacken, breite Pixel) · zeitung"""
+  mit zwei Jacken, breite Pixel) · zeitung · riss (laenge, winkel) · moos (r) · pfuetze (r) · deckel (art rund, eckig, klein, gitter) · blueten (r)
+Die flachen Dinge ersetzen hier boden:riss, moos, fleck, laub, kanaldeckel und gitter: Die hängen am Fensterausschnitt und geben Nähte zwischen den Blöcken."""
 import functools, math, sys, zlib
 import pathlib
 from PIL import Image
@@ -360,6 +361,65 @@ def zeitung(z, rng):
     x, y = z.x, z.y; d = z.b
     d.polygon([(x - 6, y - 3), (x + 5, y - 4), (x + 6, y + 2), (x - 5, y + 3)], fill=G.PAPIER1, outline=G.PAPIER2)
     for k in (-2, 0, 2): d.line([(x - 3, y + k - 1), (x + 3, y + k - 1)], fill=(150, 146, 136))
+
+
+@ding("riss", 70)
+def riss(z, rng, laenge=40, winkel=0.6):
+    """Riss im Pflaster (flach): gezackte dunkle Linie"""
+    x, y = z.x, z.y; d = z.b; n = max(3, int(laenge) // 7); pts = []
+    for i in range(n + 1):
+        t = i / n - 0.5; q = float(rng.uniform(-2.5, 2.5))
+        pts.append((x + t * laenge * math.cos(winkel) - q * math.sin(winkel), y + t * laenge * math.sin(winkel) + q * math.cos(winkel)))
+    d.line(pts, fill=(74, 64, 52, 190)); d.line([(a + 1, b + 1) for a, b in pts[n // 3:n // 3 + 3]], fill=(74, 64, 52, 120))
+    k = pts[n // 2]; d.line([k, (k[0] + 6 * math.sin(winkel), k[1] - 6 * math.cos(winkel))], fill=(74, 64, 52, 150))
+
+
+@ding("moos")
+def moos(z, rng, r=12):
+    """Moos und Gras in den Fugen (flach)"""
+    x, y = z.x, z.y; d = z.b
+    for _ in range(int(r) * 2):
+        a = float(rng.uniform(0, 6.283)); rr = float(rng.uniform(0, r)); px, py = x + rr * math.cos(a), y + rr * 0.7 * math.sin(a)
+        c = _w(rng, [C.BLATT[2], C.BLATT[3], G.MAC1, G.MAC2]) + (210,)
+        d.point((px, py), fill=c)
+        if rng.random() < 0.5: d.point((px + 1, py), fill=c)
+        if rng.random() < 0.25: d.line([(px, py), (px + int(rng.integers(-1, 2)), py - 2)], fill=C.BLATT[1] + (220,))
+
+
+@ding("pfuetze")
+def pfuetze(z, rng, r=10):
+    """Nasser Fleck vom Putzeimer (flach)"""
+    x, y = z.x, z.y; d = z.b; pts = []
+    for i in range(10):
+        a = i / 10 * 6.283; rr = r * float(rng.uniform(0.65, 1.1)); pts.append((x + rr * 1.3 * math.cos(a), y + rr * 0.6 * math.sin(a)))
+    d.polygon(pts, fill=(52, 62, 72, 70)); d.line(pts[5:9], fill=(214, 228, 238, 110)); d.point((x - 2, y - 1), fill=(230, 240, 246, 150))
+
+
+@ding("deckel")
+def deckel(z, rng, art="rund"):
+    """Kanaldeckel aus Gusseisen (flach)"""
+    x, y = z.x, z.y; d = z.b
+    if art == "klein":
+        d.ellipse([x - 4, y - 3, x + 4, y + 3], fill=G.EISEN2, outline=INK); d.line([(x - 2, y), (x + 2, y)], fill=G.EISEN0)
+    elif art == "gitter":
+        d.rectangle([x - 9, y - 4, x + 9, y + 4], fill=G.EISEN3, outline=INK)
+        for k in range(-7, 8, 2): d.line([(x + k, y - 3), (x + k, y + 3)], fill=G.EISEN1)
+    elif art == "eckig":
+        d.rectangle([x - 8, y - 6, x + 8, y + 6], fill=G.EISEN2, outline=INK)
+        for k in range(-6, 7, 3): d.line([(x + k, y - 4), (x + k, y + 4)], fill=G.EISEN1)
+        d.line([(x - 7, y - 5), (x + 7, y - 5)], fill=G.EISEN0)
+    else:
+        d.ellipse([x - 8, y - 6, x + 8, y + 6], fill=G.EISEN2, outline=INK); d.ellipse([x - 5, y - 4, x + 5, y + 4], outline=G.EISEN1)
+        d.line([(x - 4, y), (x + 4, y)], fill=G.EISEN1); d.line([(x, y - 3), (x, y + 3)], fill=G.EISEN1); d.arc([x - 7, y - 5, x + 7, y + 5], 180, 290, fill=G.EISEN0)
+
+
+@ding("blueten")
+def blueten(z, rng, r=12):
+    """Abgefallene Blüten der Bougainvillea (flach)"""
+    x, y = z.x, z.y; d = z.b
+    for _ in range(int(r) + 4):
+        a = float(rng.uniform(0, 6.283)); rr = float(rng.uniform(0, r))
+        d.point((x + rr * math.cos(a), y + rr * 0.7 * math.sin(a)), fill=_w(rng, [C.BOUG[0], C.BOUG[1], C.BOUG[1], (255, 236, 246)]))
 
 
 NAMEN = sorted(FN)
