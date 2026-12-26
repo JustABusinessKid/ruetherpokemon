@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „wetten“: das Büro. Setzen, Quoten, Limit, Kasse, Kredit, Pep, Sperre, Besuch, die Rüthers, Wettschein, „Heute“, ein ganzer Tag.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REG, stellen } from '../../js/ibiza/index.js';
+import { REG, stellen, rnd } from '../../js/ibiza/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { clean, BUERO, RAUM } from '../../js/ibiza/wetten/stand.js';
 import { WETTE, programm, quote, limit, tafel, fix } from '../../js/ibiza/wetten/welt.js';
@@ -159,4 +159,21 @@ test('Das Hinterzimmer: Die Tür ohne Klinke geht erst auf, wenn man von Tomeu g
   S.punkt('wetten-kasse'); S.waehle(/Ins zweite Heft/); assert.match(S.blatt.text, /Tomeu schiebt selbst/); S.zu(); assert.equal(S.p.chef, 1); assert.ok(S.s.alben['wetten-buero']['wetten-s-durchschaut']);
   // die Stammgäste kommen zu Fuß hinaus: mittwochs liegen sie um halb vier auf der Wiese
   const R = spiel({ zeit: '15:30', tag: 'mi', x: 126, y: 77 }); R.vor(2); const f = R.T.welt.figuren.figs.find(q => q.def.id === 'wetten-colin'); assert.equal(F.stand(R.T.welt.figuren, f, R.T.welt.lage).karte, 'out');
+});
+
+// Abnahme (langlauf, Urlaub 13, „Gespräche ohne Ende“): Tafel und Wettseiten hatten nur „Zurück“. Hinaus ging es allein über den Anfang; wer irgendetwas tippte (der Bot), war nach 40 Schritten noch drin
+test('Bei Tomeu hat jede Seite einen Ausgang, der das Blatt schließt: am Anfang, an der Tafel, auf jeder Wette; wer blind tippt, ist nach 40 Schritten draußen', () => {
+  const S = spiel({ zeit: '09:00' }), W = S.T.welt, zurTafel = () => { S.sprich('wetten-tomeu'); S.waehle(/Die Tafel/); };
+  const gehen = wo => { const q = S.blatt.wahl.find(o => o.geht); assert.ok(q, `${wo}: kein Ausgang in: ${S.texte()}`); W.waehle(S.blatt.wahl.indexOf(q)); assert.equal(S.blatt, null, `${wo}: „${q.text}“ schließt das Blatt`); };
+  S.sprich('wetten-tomeu'); gehen('Anfang'); zurTafel(); gehen('Tafel');
+  const l = tafel(S.k()); assert.ok(l.length >= 2, 'an der Tafel steht etwas');
+  for (const [w] of l) { zurTafel(); W.waehle(S.blatt.wahl.findIndex(o => o.text.startsWith(w.name))); gehen(w.name); zurTafel(); W.waehle(S.blatt.wahl.findIndex(o => o.text.startsWith(w.name))); W.waehle(0); gehen(`${w.name}, nach dem Setzen`); }
+  // wie der Bot in bot.mjs: unter dem, was geht, irgendetwas; was nach 40 Schritten noch offen ist, zählt er als Sackgasse
+  let offen = 0, laengstes = 0;
+  for (let n = 0; n < 300; n++) {
+    S.sprich('wetten-tomeu'); let i = 0;
+    for (; i < 40 && S.blatt; i++) { const frei = S.blatt.wahl.map((o, j) => ({ o, j })).filter(q => !q.o.aus); if (!S.blatt.wahl.length) W.weiter(); else if (!frei.length) W.zu(); else W.waehle(frei[Math.floor(rnd(n, i, 4711) * frei.length)].j); }
+    if (S.blatt) offen++; laengstes = Math.max(laengstes, i);
+  }
+  assert.equal(offen, 0, `${offen} von 300 Gesprächen ohne Ende`); console.log(`# wetten: längstes Gespräch bei blindem Tippen ${laengstes} Schritte`);
 });

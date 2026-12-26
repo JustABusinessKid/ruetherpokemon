@@ -127,6 +127,8 @@ Gespielt in Node und im Firefox (Port 8149), Tests dazu in `test/ibiza-welt/wett
 - **Hausverbot wegen Schulden:** Tomeu sagte „Geschoben und gesehen worden“. Jetzt nennt er das kleine Heft.
 - **Wettschlafen:** zwei konnten in derselben Minute aufwachen („schlief 61 Minuten, der Zweite nur 61“).
 - **Show:** Ergebnis, Ansage und Pult zählen „Auftritt 1 bis 5“ statt „Nummer“: In der Gästeshow heißt der dritte Auftritt „Nummer sieben“.
+- **Tafel und Wettseiten ohne Ausgang** (Korrekturrunde): Von der Tafel und von jeder Wette ging es nur „Zurück“, hinaus allein über den Anfang. Der Langlauf-Bot, der irgendetwas tippt, war in
+  9 von 100 Gesprächen nach 40 Schritten noch drin („Gespräche ohne Ende“). Jede Seite hat jetzt „Gehen“, wie der Wettschein „Einstecken“ (`wetten-buero.test.mjs`, letzter Test).
 
 Geprüft und in Ordnung: Abrechnung in der Stadt, auf dem Dach, im Tunnel und unter Wasser (Handtücher, Reihe und Schlange werden auch von dort richtig gezählt); die Hauptsicherung im
 Tunnel entscheidet die Stromwette; Beute aus `einbruch` wird über Michas Kiste zu Sats und so zum Einsatz, Pep nimmt sie als Pfand. Einen Einsatz in Beute statt Sats gibt es nicht.

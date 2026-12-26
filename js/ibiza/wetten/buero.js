@@ -72,7 +72,7 @@ const wette = W => ({ id: `w-${W.id}`, nur: true, sagt: k => { const t = lageTex
   ...[0, 1, 2, 3, 4].map(i => ({ text: k => { const tag = annahme(k, W), S = W.seiten(tag, k)[i]; return `${Math.min(P(k).einsatz, limit(k))} auf ${S[1]} (${mal(quote(k, W, tag, S[0]))})`; }, wenn: k => { const tag = annahme(k, W); return tag != null && !!W.seiten(tag, k)[i]; }, wirkung: k => setze(k, W, i), weiter: `w-${W.id}` })),
   { text: 'Hildegard setzt aus Mitleid auf den Schwächsten', wenn: k => dabei(k, 'hildegard') && annahme(k, W) != null && !offene(k, W.id, annahme(k, W)).some(s => s.wer), wirkung: k => setze(k, W, 0, 'hildegard'), weiter: `w-${W.id}` },
   { text: k => `Einsatz ändern (jetzt ${P(k).einsatz})`, wirkung: k => { const p = P(k); p.einsatz = { 100: 300, 300: 1000, 1000: 100 }[p.einsatz]; }, weiter: `w-${W.id}` },
-  { text: 'Zurück zur Tafel', weiter: 'tafel' }] });
+  { text: 'Zurück zur Tafel', weiter: 'tafel' }, { text: 'Gehen' }] }); // jede Seite hat einen Ausgang, der das Blatt schließt (wie am Wettschein: „Einstecken“)
 const KLEIN = 'Viktor liest das Kleingedruckte, mit dem Finger. Paragraph 2: Was an der Tafel steht, gilt. Paragraph 4: zwei Scheine je Wette. Paragraph 5: Regen ist, was nass macht. Paragraph 9: Das Tafelgeld von fünf Prozent entfällt, wenn der Kunde danach fragt. Paragraph 12: Wer schiebt und gesehen wird, ist drei Tage gesperrt, der Einsatz verfällt. Paragraph 14: Das Haus darf sich irren, auch mit Absicht. „Paragraph 9“, sagt Viktor. „Ich frage hiermit.“';
 export const auszahlen = { text: k => `Auszahlen (${P(k).kasse} Sats an der Kasse)`, wenn: k => P(k).kasse > 0, sagt: k => wort, wirkung: k => { const p = P(k), geld = p.klein ? 0 : Math.round(p.kasse * TAFELGELD), n = p.kasse - geld + (dabei(k, 'christian') ? (10 - ((p.kasse - geld) % 10)) % 10 : 0); p.kasse = 0; wirke({ sats: n, ton: 'coin' }, k); buche(k, 'Ausgezahlt', n);
   wort = `Tomeu zählt ${n} Sats auf den Tisch${geld ? `, ${geld} behält er als Tafelgeld` : ''}.${dabei(k, 'christian') ? ' Christian: „In Sats. Nicht in Euro, nicht in Gutscheinen, nicht in Chips.“ Tomeu rundet auf, damit er aufhört.' : ''}`; } };
@@ -95,7 +95,7 @@ const TOMEU_REDE = [
     { text: 'Micha schraubt an der Quotentafel', wenn: k => dabei(k, 'micha') && P(k).tafel !== k.l.tag, chance: { kunst: 'technik', basis: 0.7 },
       gut: { sagt: 'Micha steckt etwas hinter die Tafel, das einmal eine PS3 war. Jede Quote steht jetzt drei Zehntel höher. „Paragraph 2“, sagt Micha leise. „Was dransteht, gilt.“', wirkung: [{ wirkung: k => { P(k).tafel = k.l.tag; P(k).schub.tafel = { tag: k.l.tag, was: 'umbau', o: '', n: 0, pid: '', auf: 0 }; } }, { wirkung: { ...STEMPEL.umbau, tat: { was: 'Schiebung: Quotentafel umgebaut', schwere: 8, zeuge: false } } }], weiter: 'tafel' },
       schlecht: { sagt: 'Die Tafel piept. Tomeu dreht sich langsam um. Micha hält einen Schraubenzieher hoch. „Der lag hier.“', wirkung: k => fliegAuf(k, 'tafel', 'Die Quotentafel piept jetzt bei jedem, der vorbeigeht.') } },
-    { text: 'Zurück', weiter: 'start' }] },
+    { text: 'Zurück', weiter: 'start' }, { text: 'Gehen' }] },
   ...WETTEN.map(wette)];
 
 // ---------- Auffliegen: gesperrt, die Scheine auf diese Wette verfallen, der Geschädigte merkt es sich ----------

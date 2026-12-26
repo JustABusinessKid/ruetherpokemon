@@ -1055,7 +1055,8 @@ Cocktails selbst mischen, Tiere als Komplizen. Das wird auch nicht nebenbei eing
 | Zustand: `verraet: <Felder>` | `verfolgung.js` (fahndung) | wer so nah sucht, findet auch Versteckte |
 | `male(canvas)` an der Quelle eines Gesprächs | `ui.js` (fahndung) | malt das Bild im Blatt selbst |
 
-Mehrere Pakete zusammen prüft `test/ibiza-welt/kette.test.mjs`. Der Spielstand flacht ab (`langlauf`): rund 53.000 Zeichen am 14., 78.000 am 40. Urlaubstag.
+Mehrere Pakete zusammen prüft `test/ibiza-welt/kette.test.mjs`. Der Spielstand flacht ab (`langlauf`): rund 70.000 Zeichen am 14. Urlaubstag (gemessen 71.100 und 69.000, erlaubt 90.000). Vor der Runde vom 26.12.2026 (dreizehn Pakete, vier Karten weniger) waren es
+55.000 am 14. und 78.000 am 40. Tag; der 40. Tag ist seither nicht neu gemessen.
 Neues Gemerktes braucht eine Obergrenze oder ein Ablaufdatum. Alles Weitere steht je Paket in `docs/ibiza/<paket>.md`.
 
 ### Kennungen zwischen den Paketen

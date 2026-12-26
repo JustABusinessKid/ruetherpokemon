@@ -127,9 +127,9 @@ Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Pu
 
 ## Offen und ungeprüft
 
-- **`langlauf.test.mjs` schlägt auf diesem Branch fehl** (Stand 26.12.2026): „Urlaub 13“ kommt auf 22 Aktivitäten, verlangt sind 30 (ohne dieses Paket: 36); „Urlaub 11“ besteht mit 34 (ohne: 39).
-  Drei Fassungen gemessen: 29 und bestanden · 33 und 28 · 34 und 22. Die Zahl springt mit jeder Änderung am Inhalt, weil der Bot dann andere Wege geht; eine einzelne Ursache ließ sich nicht festmachen.
-  Nach dem Zusammenführen neu messen.
+- Erledigt: `langlauf.test.mjs` schlug auf diesem Branch fehl („Urlaub 13“ mit 22 Aktivitäten, verlangt 30; ohne dieses Paket 36). Am Paket lag es nicht. Der Bot zog seine Ziele aus allen Orten
+  gleich oft, auch aus den vielen neuen ohne Aktivität; mit jedem neuen Ort erlebte er im Hotel weniger (behoben in `test/ibiza-welt/bot.mjs`, 9d223a3f: Resort wie zuvor, jede vierte Runde ein Abstecher).
+  Nach dem Zusammenführen neu gemessen (Korrekturrunde 26.12.2026): Der Langlauf besteht, 33 und 32 Aktivitäten, einmal gezählt, 24 und 23 verschiedene; verlangt sind 30 und 20.
 - **`rahmen.test.mjs`, erster Test, schlägt fehl**, bis `NAMEN` dort, der CSS-Link in `index.html` und `sw.js` das Paket kennen (alle drei hier nicht angefasst). Die übrigen vier Tests der Datei bestehen.
 - Die ganze Weltsuite lief hier nicht durch: 45 der rund 135 Dateien einzeln, davon einige vor den letzten Änderungen. Drei „Leistung“-Tests verfehlten unter Last ihre Grenze: `figuren` (8,3 ms statt 2) und `gaeste-plan` (8,0 ms statt 2; im zweiten Lauf bestanden)
   auch auf dem Stand ohne dieses Paket (3,6 und 8,4 ms), `weltlauf-alles` (4,3 ms statt 3) ohne Vergleichslauf. Ob das Paket je Bild etwas kostet, ist damit nicht gemessen.
