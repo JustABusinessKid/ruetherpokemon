@@ -42,7 +42,8 @@ const gast = (id, name, mittag, abend, x) => ({ id: L(`gast-${id}`), name, n: 2,
   tag: [{ von: '05:30', weg: true }, { von: '13:10', ort: ORT(mittag), platz: 'sitz', tut: 'isst zu Mittag', als: { hand: 'glas' } }, { von: '15:20', weg: true }, { von: '20:20', ort: ORT(abend), platz: 'sitz', tut: 'isst zu Abend', als: { hand: 'glas' } }, { von: '22:50', weg: true }],
   nah: [{ r: 3, sagt: x.nah, einmal: 'tag' }], plausch: x.plausch, rede: [{ sagt: x.sagt }] });
 const leute = {
-  schlangen: { 'lokale-imbiss': { kopf: { ort: ORT('11'), platz: 'schlange' }, ort: ORT('11'), ab: ['11:00', '03:00'], takt: 3, laenge: 10 } },
+  // Kopf an der Luke, von dort den Gehweg hinunter: Die Stelle „schlange“ der Parzelle und alles darüber liegt auf der Fahrbahn der Avinguda
+  schlangen: { 'lokale-imbiss': { kopf: { ort: ORT('11'), platz: 'tuer' }, richtung: [0, 1], ort: ORT('11'), ab: ['11:00', '03:00'], takt: 4, laenge: 10 } },
   aktivitaeten: {
     'lokale-anstehen': { form: 'anstehen', name: 'Anstehen am Imbiss', text: 'Hinten anstellen. Kiko ist schnell, die Schlange nicht.', ort: ORT('11'), schlange: 'lokale-imbiss', ruf: 'wirte', min: 4, dran: { karte: L('11') },
       vor: { plaetze: 2, chance: { kunst: 'bluff', basis: 0.25, zustand: { betrunken: -0.15 } }, gut: { sagt: '„Ich hatte vorbestellt.“ Keiner hier hat je vorbestellt. Es wirkt trotzdem.' }, schlecht: { sagt: 'Kiko, ohne aufzusehen: „Hinten anstellen. Und für dich das Brot von gestern.“', wirkung: { ruf: { wirte: -2 }, laune: -2 } } } },
@@ -50,7 +51,8 @@ const leute = {
       wenn: k => summe(k, '13') > 0, sperre: 'Erst etwas bestellen. Ein Kaffee reicht. Für Stunden.', ende: { zaehle: 'lokale-gesessen', flag: { 'lokale-stamm-13': '+1' }, tagebuch: 'Anderthalb Stunden im Café gesessen. Mit einem Kaffee.' }, abbruch: { laune: -1 } },
   },
   figuren: [
-    { id: L('hungrige'), name: 'Hungrige', n: 5, versatz: 6, tags: ['lokale-gast'], look: { kurz: true }, tag: [{ von: '05:30', weg: true }, ...steh('12:30', '13:40'), ...steh('21:00', '22:10'), ...steh('01:00', '02:10')],
+    { id: L('hungrige'), name: 'Hungrige', n: 5, versatz: 1, // alle kommen fast zugleich, bedient wird alle vier Minuten: Nur so steht wirklich eine Schlange
+      tags: ['lokale-gast'], look: { kurz: true }, tag: [{ von: '05:30', weg: true }, ...steh('12:30', '12:56'), ...steh('13:00', '13:40'), ...steh('21:00', '21:26'), ...steh('21:30', '22:10'), ...steh('01:00', '01:26'), ...steh('01:30', '02:10')],
       plausch: [['Wie lange stehst du schon?', 'Seit dem Tintenfisch von dem da vorn.'], ['Der heißt „Ràpid“.', 'Der Name ist älter als die Schlange.']], rede: [{ sagt: ['„Lende mit Käse. Das nehmen alle. Deshalb dauert es.“', '„Nicht drängeln. Kiko sieht alles.“'] }] },
     gast('a', 'Paar aus dem Norden', '01', '02', { look: { hut: 'stroh' }, nah: 'Pst. Hier kostet das Brot extra. Und der Blick. Steht ganz unten im Fenster.', plausch: [['Auf dem Foto waren es mehr Ringe.', 'Auf dem Foto warst du auch jünger.']], sagt: ['„Wir sind reingefallen. Sie müssen ja nicht.“'] }),
     gast('b', 'Zwei von hier', '12', '09', { look: { hemd: '#3B5B7A' }, nah: 'Bei Vicent fragt man nicht nach der Karte. Man isst.', plausch: [['Was gibt es heute?', 'Was es gibt.']], sagt: ['„In der Bodega oben kennt man uns. Deshalb bekommen wir die andere Karte.“'] }),

@@ -34,7 +34,7 @@ Restaurants, Cafés und Imbisse von Ibiza-Stadt (Runde vom 26.12.2026). Stand: 1
 | 11 | Bocata Ràpid | Kiko | Imbiss mit Schlange `lokale-imbiss` |
 | 12 | Can Vicent | Vicent | keine Karte, je Wochentag ein Gericht; wer nach anderem fragt, wird heute nicht bedient |
 | 13 | Cafè de s’Estona | Bartomeu | 90 Minuten sitzen mit einem Kaffee (Aktivität `lokale-sitzen`) |
-| 14 | Sa Barca Vella | Patró Pep | nur, was heute im Netz war; kocht den mitgebrachten Fang (Merkmal `hafen-fang`) |
+| 14 | Sa Barca Vella | Patró Pep | nur, was heute im Netz war; kocht den mitgebrachten Fang (Ding `hafen-fang` vom Fischerkai) |
 | 15 | Vinya Alta | Monsieur Thibault | Vinothek ohne Stühle; ein kluger Satz über den Wein |
 
 ## Ablauf
@@ -57,7 +57,7 @@ Restaurants, Cafés und Imbisse von Ibiza-Stadt (Runde vom 26.12.2026). Stand: 1
 - Figuren: `lokale-wirt-<nn>` (Merkmale `wirt`, `lokale-kellner`, `lokale-k-<nn>`), `lokale-kellner-07`, `lokale-koch`, `lokale-schlepper-01`, `-04`.
 - Dinge: `lokale-ensaimada`, `lokale-bocata`, `lokale-wein`, `lokale-ehrenloeffel`, `lokale-flasche` (`diebesgut`, `hehler: 1200`).
 - Sammlungen: `lokale-gegessen` („Durch die Stadt gegessen“), `lokale-eis`.
-- Erwartet von anderen: Ding-Merkmal `hafen-fang` (Paket `hafen`), Ereignis `hafen-kreuzfahrt` (25 % Aufschlag im Viertel Hafen); genannt im Stadtklatsch:
+- Erwartet von anderen: Ding `hafen-fang` (Paket `hafen`; ein anderes Ding mit dem Merkmal `hafen-fang` gilt auch, der Fisch von gestern nicht), Ereignis `hafen-kreuzfahrt` (25 % Aufschlag im Viertel Hafen); genannt im Stadtklatsch:
   `nachtleben-parade`, `altstadt-sonnenuntergang`, `stadtleute-siesta`, `ausflug-letzter-bus`. Fehlt etwas davon, passiert nichts.
 
 ## Änderungen außerhalb der eigenen Dateien
@@ -94,8 +94,19 @@ auf das Bollwerk Sant Joan geht; Platzgebühr, „Rundung“, Risikozuschlag, Na
 - Die ganze Suite lief nicht. Gelaufen: eigene Tests (33), `zusammen`, `zusatzkarten`, dazu einmal 14 weitere Dateien (158 von 159; der eine Fehler war ein doppelter
   Figurenname und ist behoben, danach lief nur `zusammen` erneut).
 - Namen der Wirte können sich mit Figuren anderer Stadtpakete doppeln (`zusammen.test.mjs` prüft das); gegen den Stand dieses Branches sind sie frei.
-- `hafen-fang` und `hafen-kreuzfahrt` sind nur gegen Ersatz geprüft (Probefisch und Probe-Ereignis in `lokale-dreh.test.mjs`), nicht gegen das Paket `hafen`.
+- `hafen-kreuzfahrt` ist nur gegen ein gestelltes Ereignis geprüft; `hafen-fang` seit der Abnahme gegen das echte Ding.
 - Firefox: nur auf der Rohkarte angesehen (Kai mit Schlepper, Tisch, Bildkarte, Rechnung, Eiskarte, Imbiss, Plaça de Vila bei Nacht, Tür, Gastraum, Küche, Fenster,
   Keller, Plan; keine Fehler in der Seite). Nicht im Browser gesehen: Jagd, Zettel im Fenster, eine volle Schlange, Stammgast. Nicht am Handy, Töne nicht gehört.
 - Gestellt vom Wirt führt über `on.gefasst` ins Vernehmungszimmer des Hotels; den Satz dazu soll `ausflug` sagen, das ist nicht zusammen geprüft.
 - In der Stadt laufen Durchsagen des Hotels weiter (im Bild gesehen); nicht Sache dieses Pakets.
+
+## Abnahme auf dem zusammengeführten Stand (26.12.2026)
+
+- Behoben: Pep nahm den Fang nie (gesucht war ein Merkmal `hafen-fang`, das Paket `hafen` liefert ein Ding mit dieser Kennung). Die Schlange am Imbiss stand auf der
+  Fahrbahn der Avinguda und bestand aus höchstens einer Figur: Kopf jetzt an der Luke (`tuer`), `richtung: [0, 1]` den Gehweg hinunter; die fünf Hungrigen kommen fast
+  zugleich, je Essenszeit in zwei Wellen, bedient wird alle vier Minuten. Paella exprés dauert 15 Minuten (`dauer.test.mjs`).
+- Im Firefox auf der fertigen Karte gesehen: alle 15 Parzellen (Tische unter den gezeichneten Schirmen, Theken an den Markisen), Bildkarte, Rechnung mit Gedeck, „stimmt so“,
+  Schlange am Imbiss, Jagd von Es Palillo bis zur Plaça de sa Riba (gestellt, Vernehmungszimmer), Tür des Bastió mit und ohne Reservierung, Küche mit Koch, Fenster hinaus
+  aufs Bollwerk, Schlepper am Kai. Laufen geht im Firefox nur mit Tipp (`touchscreen.tap`), nicht mit Mausklick.
+- Bekannt und nicht hier zu lösen: Die Stellen `schlange` und `treff` von `stadt.lokal-11` liegen auf der Fahrbahn (Plan); bei `-12` und `-13` gilt der Boden unter
+  den Tischen als Straße, gezeichnet ist dort Platz mit Schirmen. Wer am Tisch „Rennen!“ wählt, hat knapp eine Sekunde, bevor der Wirt losläuft.
