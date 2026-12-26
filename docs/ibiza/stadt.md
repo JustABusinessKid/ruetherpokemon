@@ -87,6 +87,29 @@ zwölf Stellen. Berichtigt in `tools/stadt/plan.py`, `game.py`, `orte.py`; nur S
 - **Vor dem nächsten Backen:** in `v_hafen.BOOTE` die Einträge `'fischerkai:0'`, `'fischerkai:1'` und `'kai-ost:2'` auf `dict(weg=True)` setzen. Das Gerüst erreicht diese Liegeplätze
   jetzt und legte sonst je ein zweites Boot über die von Hand gesetzten.
 
+## Korrekturrunde nach der Abnahme (`fx-stadtplan`, 26.12.2026)
+
+Zweiter Durchgang Plan gegen Zeichnung, diesmal mit Backen (ein Lauf, `bake.py all 3`). Festgehalten in `test/ibiza-welt/stadt-karte.test.mjs` (drei Tests „Korrektur“).
+
+- **Läden 4 und 6.** Das Haus stand neben bzw. unter dem Türfeld, der Händler an der Dachkante. Beide Parzellen liegen jetzt an einer Fassade, die zum Betrachter zeigt
+  (Laden 4: Tür 258/242 an der Nordseite des Platzes; Laden 6: Tür 298/259 gegenüber an der Carrer de sa Creu); das Gerüst zeichnet dort die Ladenfront.
+- **Fährterminal.** Tür, Schalter, Theke, Schlange und Treffpunkt lagen an der Nordwand (Dachkante). Jetzt vor der gezeichneten Tür in der Südfassade des nördlichen Baus (Tür 230/332).
+- **Lokal 12, Lokal 13, Bushalt.** `v_west.STIL flaechen` zeichnet die Fahrbahn dort als Pflaster; das Feldzeichen blieb `_`. `game.PFLASTER` nennt dieselben drei Rechtecke,
+  Fahrbahn darin trägt `.`. Wer die Rechtecke in `v_west.py` ändert, zieht die Liste nach.
+- **Yacht am Kopf von Steg 2.** Fest waren 4 × 4 Felder, gezeichnet sind 4 × 21. Jetzt der ganze Rumpf (302–305 / 337–351, Bug 303–304 / 352–355; `game.RUMPF`).
+- **Obelisk.** Der gezeichnete Sockel ist gesperrt (234–237 / 294–295 und 233–238 / 296); die vier Bänke bleiben frei. Die Stelle `denkmal` liegt vorn auf der untersten Stufe (236/296,9).
+- **Liegeplätze des Pakets `hafen`.** Die gebackene Fähre am Pierkopf und die vier Boote an der linken Flanke der Pier ab y 322 sind entfernt: Dort legen die Fähre
+  (`js/ibiza/hafen/bild.js` `PIER`) und das Kreuzfahrtschiff (`BUG`) an. `BUG` liegt drei Felder weiter links (197 statt 200), sonst deckte der Rumpf die Ecke der Pier.
+- **`v_hafen.BOOTE`:** `fischerkai:0`, `fischerkai:1`, `kai-ost:2` mit `weg=True` (dort liegen Boote von Hand).
+- **Burg.** Kein Fernrohr mehr neben dem Wachmann (246/55). Das Rechteck des Orts reicht wieder bis Feld 264: Die Regel des Bauzauns (Paket `altstadt`) gilt nur im Ort,
+  und mit dem Ende bei Feld 253 kam man von Osten ohne Loch im Zaun zum höchsten Punkt (`altstadt-museum.test.mjs` Nr. 7). Die Landung ohne Platz ist 235/60 auf der Ronda.
+- **Sa Carrossa.** Die Stelle `denkmal` lag zwei Felder über dem Standbild auf dem Pflaster unter den Bäumen; jetzt am oberen Rand des Sockels im Beet (195,5/161,9).
+- **Lose Bank auf der Fahrbahn** (258/17, aus OSM): entfällt (`orte.py`), mit ihr das gezeichnete Möbel.
+
+Offen geblieben: Läden 8 und 13 (in der Nähe steht kein Haus über einem begehbaren Feld; der Händler steht weiter unter dem Sonnensegel an der Dachkante); die Rümpfe der
+übrigen großen Yachten sind Wasser, nicht fest (Schwimmer kommen darüber); die kargen Flächen und Schönheitsfehler aus „Offen und ungeprüft“ (Neustadt, Kaipromenade West,
+Schatten am Kathedralturm, Zebrastreifen am Busbahnhof, Front von Lokal 15).
+
 ## Kennungen für andere
 
 - **Paket `stadt`:** keine Dinge, Zustände, Figuren, Punkte. Nur `orte: { stadt, 'tag:viertel-hafen' … 'tag:viertel-mauer' }` mit `klang`. Wer an einem Ort

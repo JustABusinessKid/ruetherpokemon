@@ -160,9 +160,10 @@ BOOTE = {
     "yachtsteg-2:0": dict(art="segel-holz", laenge=16, seed=1, dreh=_DS), "yachtsteg-2:1": dict(art="motor", laenge=16, rumpf="rot", seed=1, dreh=_DS),
     "yachtsteg-2:2": dict(art="segel-ketsch", laenge=18, rumpf="marine", seed=5, dreh=_DS), "yachtsteg-2:3": dict(art="motor", laenge=18, rumpf="weiss", seed=8, dreh=_DS),
     "yachtsteg-2:4": dict(art="motor", laenge=18, rumpf="silber", seed=5, dreh=_DS), "yachtsteg-2:5": dict(art="segel", laenge=18, rumpf="creme", seed=4, dreh=_DS),
-    "yachtsteg-2:6": dict(art="super-pool", laenge=42, rumpf="weiss", seed=5),                # Party-Yacht: gerade, deckt die festen Felder 302–305 / 337–340
+    "yachtsteg-2:6": dict(art="super-pool", laenge=42, rumpf="weiss", seed=5),                # Party-Yacht: gerade, deckt die festen Felder 302–305 / 337–351 und 303–304 / 352–355 (game.RUMPF)
     "yachtsteg-3:0": dict(weg=True), "yachtsteg-3:1": dict(weg=True), "yachtsteg-3:2": dict(weg=True),      # von Hand quer zum schrägen Steg (BOOTE_HAND)
     "fischerkai:2": dict(art="llaut", laenge=9, farbe=(46, 150, 106), seed=7, dreh=20),
+    "fischerkai:0": dict(weg=True), "fischerkai:1": dict(weg=True), "kai-ost:2": dict(weg=True),      # seit der Abnahme des Plans erreicht das Gerüst diese Liegeplätze; dort liegen schon Boote von Hand (BOOTE_HAND)
 }
 PARTY = (303.8, 336.5, 42)             # Heck der Party-Yacht (Felder), Länge in Metern
 
@@ -174,10 +175,7 @@ BOOTE_HAND = [
     (x_pl(304.0) - 0.3, 304.0, 32, "links", 12.4, "super-sport", "heck", 1, dict(rumpf="weiss", name=True)),
     (x_pl(311.5) - 0.3, 311.5, 30, "links", 12.4, "super-klassik", "heck", 3, dict(rumpf="creme", name=True)),
     (x_pl(318.5) - 0.3, 318.5, 20, "links", 12.4, "motor", "heck", 6, dict(rumpf="marine")),
-    (x_pl(325.5) - 0.3, 325.5, 36, "links", 12.4, "super-pool", "heck", 2, dict(rumpf="marine", name=True)),
-    (x_pl(333.0) - 0.3, 333.0, 34, "links", 12.4, "super-sport", "heck", 4, dict(rumpf="anthrazit", name=True)),
-    (x_pl(340.0) - 0.3, 340.0, 26, "links", 12.4, "segel-ketsch", "heck", 2, dict(rumpf="weiss")),
-    (x_pl(347.5) - 1.7, 347.5, 20, "oben", 12.4, "ausflug", "mitte", 2, dict(farbe=(210, 60, 50), licht=False)),
+    # ab y 322 bleibt die linke Flanke frei: Dort legt mittwochs und samstags das Kreuzfahrtschiff an (js/ibiza/hafen/bild.js BUG)
     # Pier, rechte Flanke
     (x_pr(309.0) + 0.3, 309.0, 30, "rechts", 12.0, "super-klassik", "heck", 5, dict(rumpf="weiss", name=True)),
     (x_pr(316.5) + 0.3, 316.5, 18, "rechts", 12.0, "motor", "heck", 3, dict(rumpf="creme")),
@@ -185,8 +183,7 @@ BOOTE_HAND = [
     (x_pr(330.0) + 0.3, 330.0, 18, "rechts", 12.0, "katamaran", "heck", 5, {}),
     (x_pr(338.0) + 0.3, 338.0, 40, "rechts", 12.0, "super-heli", "heck", 7, dict(rumpf="marine", name=True)),
     (x_pr(347.5) + 1.5, 347.5, 13, "oben", 12.0, "lotse", "mitte", 1, dict(licht=False)),
-    # Fähre mit Heckrampe am Pierkopf
-    (229.0, 358.5, 46, "unten", 12.0, "faehre-schnell", "heck", 2, dict(rampe=True, licht="faehre")),
+    # Pierkopf: kein Schiff. Die Fähre kommt und geht nach Fahrplan (js/ibiza/hafen/bild.js PIER)
     # Yachtsteg 3 innen an der Mole: quer zum Steg, Bug ins Becken; dahinter kleine Segler
     (x_s3(309.0) + 1.15, 309.65, 20, "rechts", 30.0, "motor", "heck", 4, dict(rumpf="weiss")),
     (x_s3(317.5) + 1.15, 318.15, 24, "rechts", 30.0, "segel-ketsch", "heck", 6, dict(rumpf="marine")),
@@ -321,7 +318,7 @@ def _yacht_zeug():
         out.append(("hafen:gangway", hx + 1.6, y_ost(hx + 1.6) + 1.15, dict(lage="oben", dreh=_D12, laenge=44, seed=s)))
         out.append(("hafen:teppich", hx + 1.6, y_ost(hx + 1.6) - 0.3, dict(lage="oben", dreh=_D12, laenge=56, z=-1, seed=s)))
         out.append(("hafen:schuhkorb", float(round(hx + 3)), float(round(y_ost(hx + 3) - 1.5)), dict(seed=s)))
-    for y, s in ((304.0, 4), (311.5, 5), (325.5, 6), (333.0, 7)):             # Pier links
+    for y, s in ((304.0, 4), (311.5, 5)):             # Pier links
         out.append(("hafen:gangway", x_pl(y) - 0.25, y + 0.05, dict(lage="rechts", dreh=12.4, laenge=40, seed=s)))
         out.append(("hafen:teppich", x_pl(y) + 0.9, y + 0.25, dict(lage="rechts", dreh=12.4, laenge=48, z=-1, seed=s)))
     for y, s in ((309.0, 8), (323.0, 9), (338.0, 10)):                        # Pier rechts

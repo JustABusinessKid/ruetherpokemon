@@ -69,6 +69,14 @@ FEST_DAZU = [(360, 285), (360, 286), (360, 287), (362, 290), (362, 291), (362, 2
 # Abnahme 26.12.2026: Denkmaeler, die groesser gezeichnet sind als ihr fester Sockel; Figuren liefen hindurch. Grabfigur am Rathausplatz (liegt auf der Kante zweier Felder,
 # kein Sockel im Plan), umzaeuntes Beet um das Denkmal an der Vara de Rey (5 x 4 Felder um den Sockel 374-376 / 200-201), untere Stufen des Obelisken.
 FEST_DAZU += [(157, 115), (158, 115), (235, 296), (236, 296)] + [(x, y) for x in range(373, 378) for y in range(199, 203)]
+# Korrektur 26.12.2026: Der Sockel des Obelisken ist mit seinen Stufen gezeichnet (oberer Block 234-237 / 294-295, breite Stufe 233-238 / 296); die Baenke
+# daneben (233/295, 238/295, 236/297) bleiben frei.
+FEST_DAZU += [(x, y) for x in range(234, 238) for y in (294, 295)] + [(x, 296) for x in range(233, 239)]
+# Fahrbahn, die ein Viertel als Pflaster zeichnet (v_west.STIL flaechen mit Klasse "strasse": Fussgaengerzone an der Placa del Parc, Insel am Bushalt, Platz vor dem
+# Eiscafe): Feldzeichen "." statt "_", sonst stehen Tische und Wartende laut Karte auf Asphalt. Rechtecke wie dort (x0, y0, x1, y1), bei Aenderung nachziehen.
+PFLASTER = [(340, 179, 352, 200), (368, 314, 378, 328), (390, 191, 402, 201)]
+# Rumpf der Party-Yacht am Kopf von Steg 2, in Feldern unter dem Tuerfeld (dx, dy): gezeichnet 4 Felder breit und 21 lang, der Bug laeuft ab Zeile 16 spitz zu
+RUMPF = [(a, b) for b in range(1, 16) for a in (-1, 0, 1, 2)] + [(a, b) for b in range(16, 20) for a in (0, 1)]
 KEIN_AUFWEITEN = [(0, 290, 75, 389)]        # Felder x0, y0, x1, y1: an der Mole bleibt die Mauer in der Mitte ganz (der Streifen zur See ist nur schraeg 2 Felder breit)
 
 
@@ -212,7 +220,7 @@ def raster():
         row = []
         for x in range(F.WT):
             c = int(kl[y, x])
-            row.append("W" if c == S.WASSER else "#" if c in S.FEST else CH.get(c, ".") if geh[y, x] else "T")
+            row.append("W" if c == S.WASSER else "#" if c in S.FEST else ("." if c == S.STRASSE and any(a <= x < d and b <= y < e for a, b, d, e in PFLASTER) else CH.get(c, ".")) if geh[y, x] else "T")
         rows.append(row)
     for y in range(F.HT): rows[y][0] = rows[y][-1] = "#"
     rows[0] = ["#"] * F.WT; rows[-1] = ["#"] * F.WT
@@ -231,10 +239,9 @@ def karte():
         rows[y][x] = ch
         legend[ch] = {"art": "q-tuerschild", "name": t["name"], "ms": 300, "n": 1e9, "cd": 600, "enter": t["enter"], "quiet": True}
         doors[t["enter"]] = [x, y]
-        if t["enter"] == "stadt-yacht":                      # fester Rumpf unter der Gangway (4 x 4 Felder Wasser): Ein Tipp auf die Yacht fuehrt so zur Tuer
-            for b in range(y + 1, y + 5):                    # (Aussenkarte: Die Tuer muss an ein '#' ihres Gebaeudes grenzen). Das Boot selbst zeichnet v_hafen am Liegeplatz „kopf“.
-                for a in range(x - 1, x + 3):
-                    if rows[b][a] == "W": rows[b][a] = "#"
+        if t["enter"] == "stadt-yacht":                      # fester Rumpf unter der Gangway: Ein Tipp auf die Yacht fuehrt so zur Tuer
+            for a, b in RUMPF:                               # (Aussenkarte: Die Tuer muss an ein '#' ihres Gebaeudes grenzen). Das Boot selbst zeichnet v_hafen am Liegeplatz „kopf“.
+                if rows[y + b][x + a] == "W": rows[y + b][x + a] = "#"          # der ganze gezeichnete Rumpf: Schwimmer und Treibgut bleiben draussen
     sx, sy = R["start"]
     for b in (sy, sy + 1):                                   # Start: 2 x 2 Felder, dort setzt die Ansicht die Gruppe ab
         for a in (sx, sx + 1): rows[b][a] = "P"

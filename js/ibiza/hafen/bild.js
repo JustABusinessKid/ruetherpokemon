@@ -6,7 +6,7 @@ import { FEST, KREUZ, FAEHRE } from './hilfe.js';
 import { FAHRPLAN, LIEGEZEIT } from './faehre.js';
 
 const an = (L, id) => !!L.ereignisse?.includes(id);
-const PIER = [226, 361], BUG = [200, 322], YACHT = [302, 337], FEUER = [16, 375.5];
+const PIER = [226, 361], BUG = [197, 322], YACHT = [302, 337], FEUER = [16, 375.5];
 const FARBEN = [[1, 0.35, 0.6], [0.4, 0.7, 1], [1, 0.85, 0.3], [0.5, 1, 0.6]];
 // 0..1: wie weit die Fähre am Pier ist (fährt drei Minuten ein, liegt, fährt drei Minuten aus)
 export function faehreDa(L) { const z = FAHRPLAN.map(minuten).find(m => L.min >= m && L.min < m + LIEGEZEIT); if (z == null) return 0; const t = L.min - z; return Math.max(0, Math.min(1, t / 3, (LIEGEZEIT - t) / 3)); }

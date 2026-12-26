@@ -158,8 +158,8 @@ DINGE = [
     # Sant Bernat: Windrose, Tafel, Kugeln; der Wind fegt hier, nur Gras hält sich
     ("boden:rosette", 222.0, 54.0, dict(r=36, z=-1)), ("mauern:infotafel", 221.0, 50.0, dict(art="pult")), ("mauern:kugelstapel", 226.0, 57.0, dict(n=3)),
     ("mauern:kugelstapel", 218.0, 52.0, dict(n=2)), ("gruen:gras", 224.5, 49.5), ("gruen:gras", 219.5, 56.5), ("gruen:gras", 226.5, 53.5), ("gruen:gras", 221.5, 58.5),
-    # Ronda de l'Almudaina: Fernrohr und Tafel an der Aussicht, Wegweiser am Tunnel
-    ("mauern:fernrohr", 247.0, 55.0, dict(seed=0)), ("mauern:infotafel", 245.0, 56.0, dict(art="tafel")), ("gruen:wegweiser", 233.0, 61.0, dict(seed=4)),
+    # Ronda de l'Almudaina: Tafel an der Aussicht (kein Fernrohr: Dort sitzt der Wachmann der Baustelle), Wegweiser am Tunnel
+    ("mauern:infotafel", 245.0, 56.0, dict(art="tafel")), ("gruen:wegweiser", 233.0, 61.0, dict(seed=4)),
     # Baustelle an der Burg (im festen Streifen zwischen Gasse und Burg): Schuttcontainer, Kisten, Fässer, Säcke, Schubkarre
     ("gruen:container.offen", 228.5, 73.5, dict(seed=3)), ("hafen:kisten", 227.5, 76.5, dict(seed=2)), ("hafen:fass", 229.5, 71.5, dict(seed=1)), ("hafen:fass", 229.9, 72.1, dict(seed=4)),
     ("gruen:handkarren", 228.5, 79.5, dict(typ="saecke", seed=2)), ("hafen:kisten", 229.5, 67.5, dict(seed=5)), ("hafen:taurolle", 226.5, 71.5, dict(seed=1)),

@@ -130,10 +130,13 @@ O("yachtsteg-3", "Yachtsteg 3", "steg", "hafen", rect=box(_s3), tags=["steg", "y
   spots={"liegeplatz": [(x, y, 22 + 4 * i, "laengs", "r") for i, (x, y) in enumerate(entlang(_s3, (0.3, 0.55, 0.8)))], "treff": [entlang(_s3, (0.1,))[0]]},
   echt="Schwimmsteg innen an der Mole (OSM 107994795)")
 O("faehrterminal", "Fährterminal", "faehre", "hafen", rect=(-72, 298, -8, 400), tags=["faehre"], schild="Fähre",
-  front=((-33, 315), "u"), spots={"halt": [(-31, 392, "faehre"), (-56, 388, "faehre")], "sitz": [(-42, 311), (-24, 311), (-46, 308)]},
+  front=((-29, 345), "o"),      # Korrektur 26.12.2026: vor der gezeichneten Tuer in der Suedfassade (Feld 230/332); vorher an der Nordwand (228/321, Dachkante)
+  spots={"halt": [(-31, 392, "faehre"), (-56, 388, "faehre")], "sitz": [(-42, 311), (-24, 311), (-46, 308)]},
   echt="Gebäude auf der Pier Es Martell (OSM 1549870924), dort stand die alte Estació Marítima", ll=osm_ll(1549870924))
+# Korrektur 26.12.2026: Der gezeichnete Sockel mit seinen Stufen ist gesperrt (game.FEST_DAZU). Die Stelle `denkmal` liegt deshalb vorn auf der untersten Stufe
+# (236/296,9) statt in der Mitte: So grenzt sie an ein begehbares Feld, und wer den Obelisken ansieht, steht davor.
 O("obelisk", "Obelisk der Korsaren", "denkmal", "hafen", rect=(-28, 260, -8, 280), tags=["denkmal"], schild="Obelisk",
-  spots={"denkmal": [(-18, 270)], "sitz": [(-22.5, 270), (-13.5, 270), (-18, 265.5), (-18, 274.5)], "treff": [(-18, 262)]},
+  spots={"denkmal": [(-18, 273.8)], "sitz": [(-22.5, 270), (-13.5, 270), (-18, 265.5), (-18, 274.5)], "treff": [(-18, 262)]},
   echt="Monumento a los Corsarios", ll=osm_ll(803664356))
 # Abnahme 26.12.2026: Die Llauts liegen mit dem Heck an der schraegen Kaikante im Osten (v_hafen.BOOTE_HAND, Felder 88-93 / 282-291); die ersten beiden Liegeplaetze lagen
 # mitten auf dem Platz zwischen den Netzen (77/283, 74/289), die erste Verkaufsstelle auf der Treppe zur Mole (71/278). Jetzt: Feld am Kai vor dem blauen und dem gelben Boot,
@@ -176,7 +179,10 @@ O("portal-taules", "Portal de ses Taules", "tor", "altstadt", rect=(-16, 18, 2, 
 O("pati-armes", "Pati d’Armes", "waffenhof", "altstadt", rect=(-14, 9, 20, 21), tags=["hof"], spots={"sitz": [(-8, 13), (12, 13)], "treff": [(3, 15)]}, echt="Waffenhof hinter dem Tor")
 O("placa-vila", "Plaça de Vila", "stadtplatz", "altstadt", rect=(20, 2, 106, 28), tags=["platz"], schild="Plaça de Vila",
   spots={"brunnen": [(83, 25)], "sitz": [(40, 14), (62, 16)], "treff": [(55, 15)]}, echt="Plaça de Vila", ll=(38.90828, 1.43580))
-O("sa-carrossa", "Sa Carrossa", "gasse", "altstadt", rect=(-165, -4, -50, 22), tags=["rampe"], spots={"denkmal": [(-99, 6)], "sitz": [(-92, 9), (-106, 9)], "treff": [(-80, 12)]},
+# Korrektur 26.12.2026: Das Standbild steht mitten im Beet (Sockel 195 / 162-163), zwei Felder vom Pflaster; die Stelle wurde auf das Pflaster unter die Baeume gezogen (195,5/160,5).
+# Jetzt am oberen Rand des Sockels (195,5/161,9): das Feld grenzt ans Pflaster, die Stelle bleibt, wo sie ist.
+O("sa-carrossa", "Sa Carrossa", "gasse", "altstadt", rect=(-165, -4, -50, 22), tags=["rampe"],
+  spots={"denkmal": [(-99, 3.8)], "sitz": [(-92, 9), (-106, 9)], "treff": [(-80, 12)]},
   echt="Carrer de sa Carrossa mit dem Standbild von Isidor Macabich")
 O("placa-sol", "Plaça del Sol", "stadtplatz", "altstadt", rect=(195, -54, 235, -22), tags=["platz"], schild="Plaça del Sol",
   spots={"sitz": [(205, -36), (215, -40)], "aussicht": [(228, -30, "westen")], "treff": [(212, -36)]}, echt="Plaça del Sol", ll=(38.90810, 1.43403))
@@ -194,7 +200,10 @@ O("kathedralplatz", "Kathedralplatz", "stadtplatz", "altstadt", rect=(-52, -140,
 # Abnahme 26.12.2026: Das Rechteck reichte bis Feld 284; um seine Mitte (252/68, Dach der Burg) lag im Umkreis von 8 Feldern kein begehbares Feld, und wer ohne Platz
 # dorthin versetzt wurde, stand auf dem Dach fest. Jetzt endet es bei Feld 253 (Fluegel mit dem Geruest): Die Mitte landet an der Placa de l'Almudaina,
 # ein Feld unterhalb des Rechtecks von Sant Bernat (sonst hiesse der Ort in der Anzeige nach dem Bollwerk). Das Schild bleibt ueber der Burg.
-O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 18, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben", mitte=(15, -181.5),
+# Korrektur 26.12.2026: Bei Feld 253 endete der Ort mitten in der Baustelle. Die Regel des Pakets altstadt (Bauzaun, js/ibiza/altstadt/museum.js hinterZaun) gilt nur im
+# Ort und sperrt die Ronda von Feld 250 bis zum zweiten Zaun bei 264; die Felder 254 bis 264 lagen ausserhalb, von Osten kam man ohne Loch im Zaun zum hoechsten Punkt.
+# Jetzt reicht das Rechteck bis Feld 264. Die Mitte (242/68) hat die Ronda in 8 Feldern (235/60).
+O("burg", "Burg", "burg", "altstadt", rect=(-50, -229, 40, -134), tags=["burg", "baustelle"], schild="Burg", viertel="oben", mitte=(15, -181.5),
   spots={"treff": [an("Plaça de L'Almudaina", 0.5)], "aussicht": [(3, -209, "süden")]}, echt="Castell und Almudaina (OSM 607136377); Treffpunkt an der Plaça de l’Almudaina", ll=osm_ll(607136377))
 O("portal-nou", "Portal Nou", "tor", "altstadt", rect=(236, -92, 262, -58), tags=["tor"], schild="Portal Nou",
   spots={"tor": [(247, -76)], "treff": [(253, -85)]}, echt="Tor neben dem Baluard de Sant Pere (OSM: gemeinsamer Knoten, Tunnel 242644955)", ll=F.m2ll(247, -76))
@@ -230,9 +239,11 @@ def P(nr, kind, art, wo, seite, terr=None, enter=None):
 P(1, "laden", "souvenir", ("Carrer de Josep Verdera", 0.25), "o")
 P(2, "laden", "mode", ("Carrer de Josep Verdera", 0.7), "o")
 P(3, "laden", "keramik", ("Carrer de Mar", 0.3), "l")
-P(4, "laden", "schmuck", ("Carrer de Mar", 0.65), "r")
+# Korrektur 26.12.2026: Laden 4 und 6 hatten das Haus neben bzw. unter dem Tuerfeld (Carrer de Mar 0,65 „r“, Carrer de sa Creu 0,75 „u“): Die Karte zeigt dort nur das Dach,
+# der Haendler stand an der Dachkante. Jetzt an derselben Gasse vor einem Haus ueber dem Tuerfeld (Felder 258/242 und 298/259); dort zeichnet das Geruest die Ladenfront.
+P(4, "laden", "schmuck", (27, 165), "o"); ORTE[-1]["echt"] = "Carrer de Mar"
 P(5, "laden", "leder", ("Carrer de sa Creu", 0.35), "o")
-P(6, "laden", "hut", ("Carrer de sa Creu", 0.75), "u")
+P(6, "laden", "hut", (107, 199), "o"); ORTE[-1]["echt"] = "Carrer de sa Creu"
 P(7, "laden", "mode", ("Carrer de Castelar", 0.4), "l")
 P(8, "laden", "souvenir", ("Carrer d'Antoni Palau", 0.75), "u")
 P(9, "laden", "galerie", ("Carrer de Guillem de Montgrí", 0.4), "r")

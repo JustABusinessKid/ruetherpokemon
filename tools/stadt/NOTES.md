@@ -136,7 +136,7 @@ BOOTE = {"kai-ost:1": dict(art="super-heli", laenge=56, rumpf="anthrazit", seed=
 Kennung `<ort>:<nummer>` (`bake.py plaetze hafen`). `laenge` in Metern, `lage` (`unten`, `oben`, `links`, `rechts` = wohin der Bug zeigt), `dreh` (Grad),
 `anker` (`heck`, `mitte`, `bug`), `dx`, `dy` (Pixel), alles Weitere geht an `k_hafen.boot` (`rumpf=`, `persenning=`, `fender=False`, `farbe=` …). Arten und
 ihre Längen stehen im Kopf von `k_hafen.py`. Die Party-Yacht liegt am Liegeplatz `yachtsteg-2:6` (Kopf des Stegs, Tür `stadt-yacht` bei 303 / 336,
-Rumpf-Felder 302–305 / 337–340 sind fest): Das Boot muss diese Felder decken.
+Rumpf-Felder 302–305 / 337–351 und der Bug 303–304 / 352–355 sind fest, `game.RUMPF`): Das Boot muss diese Felder decken.
 
 ### `ZEICHNE(base, top, fenster)`: freies Zeichnen, zuletzt
 
@@ -216,6 +216,7 @@ Alle Namen: `python tools/stadt/bake.py bausteine`. Varianten heißen in `k_grue
 - Mauerhöhen sind gekappt, wo unter der Mauer ein Weg läuft (am Portal de ses Taules rund 90 Pixel). Höher geht nur, wenn darunter nichts Begehbares liegt.
 - Besondere Bauten (Kathedrale, Kirche, Markthalle, Fährterminal) stehen im Rechteck um ihren schrägen Grundriss; begehbare Felder schneiden sie an.
   Mit `kiste=` passend legen oder mit `bau="weg"` und `ZEICHNE` selbst bauen.
-- Das Denkmal an der Vara de Rey (5 × 4 Felder) und der Obelisk (3 × 3) sind größer als ihr fester Sockel im Feldraster (2 × 2): Figuren laufen am Rand durch.
+- Das Denkmal an der Vara de Rey (5 × 4 Felder) und der Obelisk sind größer als ihr fester Sockel im Plan (2 × 2): Die Felder darum sperrt `game.FEST_DAZU`.
+- Fahrbahn, die ein Viertel über `STIL flaechen` als Pflaster zeichnet, braucht denselben Eintrag in `game.PFLASTER` (Feldzeichen `.` statt `_`).
 - Boote liegen gerade im Bild, auch wo der Kai schräg läuft; `dreh` in `BOOTE` richtet sie aus.
 - Parzellen, deren Haus neben oder unter dem Türfeld steht, haben keine Ladenfront (die Fassade zeigt nicht zum Betrachter), nur Segel und Zeichen.
