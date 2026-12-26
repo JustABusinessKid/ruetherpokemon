@@ -50,11 +50,12 @@ export const mein = k => (k.s.pakete.altstadt ||= clean(null));
 
 // ---------- dichte Bereiche ----------
 // Regel für orte[...].zugang: Wer mit Erlaubnis hineinkam, bleibt drin, auch wenn die Erlaubnis abläuft (sonst stellte ihn die Tür immer wieder zurück).
-// zone: Schlüssel in drin · innen(k): steht die Gruppe im Bereich · erlaubt(k): darf sie hinein. raeume(k) räumt auf (jede Urlaubsminute).
+// zone: Schlüssel in drin · innen(k): steht die Gruppe im Bereich · erlaubt(k): darf sie hinein · teil: Der Bereich ist nur ein Stück des Orts (Bauzaun quer
+// durch stadt.burg), davor gilt die Regel nicht. raeume(k) räumt auf (jede Urlaubsminute).
 const ZONEN = [];
-export function tor(zone, innen, erlaubt) {
+export function tor(zone, innen, erlaubt, teil = false) {
   ZONEN.push([zone, innen]);
-  return k => { const p = mein(k), ok = !!erlaubt(k) || !!p.drin[zone]; if (ok && innen(k)) p.drin[zone] = true; return ok || !innen(k); };
+  return k => { const p = mein(k), ok = !!erlaubt(k) || !!p.drin[zone]; if (ok && innen(k)) p.drin[zone] = true; return ok || (teil && !innen(k)); };
 }
 export const raeume = k => { const p = mein(k); for (const [zone, innen] of ZONEN) if (p.drin[zone] && !innen(k)) delete p.drin[zone]; };
 

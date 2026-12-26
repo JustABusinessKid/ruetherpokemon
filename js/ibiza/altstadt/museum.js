@@ -24,7 +24,7 @@ export default {
   orte: {
     [MUS]: { offen: [['10:00', '14:00'], ['17:00', '20:30']], zu: 'Das Museum im Bollwerk hat zu. Geöffnet zehn bis zwei und fünf bis halb neun. Dazwischen ist Siesta, auch für Rüstungen.', licht: 0.4, klang: [{ rauschen: { laut: 0.1, tief: 200 } }] },
     ...Object.fromEntries(['ruestungen', 'kanonen'].map(z => [MU(z), { dicht: true, zugang: [{ wenn: tor('saal', imSaal, k => heute(k, A('eintritt')) || aktiv(k, A('eingestiegen'))), sonst: 'Erst an die Kasse. 300 Sats, Kinder die Hälfte. Ihr seid keine Kinder.' }, { wenn: { einmal: A('museum-raus') }, sonst: 'Señor Bonet steht im Durchgang. Heute nicht mehr.' }] }])),
-    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')]), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Der Wachmann auf dem Klappstuhl hebt einen Finger.' }] },
+    [BURG]: { dicht: true, zugang: [{ wenn: tor('zaun', hinterZaun, k => aktiv(k, A('durch-zaun')) || heute(k, A('zaun-frei')) || !!k.s.flags[A('zaun-immer')], true), sonst: 'Bauzaun. „Betreten der Baustelle verboten. Eltern haften für ihre Kinder.“ Der Wachmann auf dem Klappstuhl hebt einen Finger.' }] },
   },
   zustaende: {
     [ANGEFASST]: { name: 'Fingerabdrücke', art: 'schlecht', gruppe: true, erklaert: 'Ihr habt ein Ausstellungsstück angefasst. Solange Señor Bonet es nicht sieht, ist nichts passiert.' },

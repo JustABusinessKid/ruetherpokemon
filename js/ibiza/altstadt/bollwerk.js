@@ -80,8 +80,8 @@ export default {
     { id: A('gelaeut'), name: 'Die Glocke schlägt falsch', text: 'Über der Stadt schlägt die Glocke der Kathedrale. Die Uhrzeit dazu gibt es nicht.', chance: 0, still: true, dauer: 15, ort: ST('kathedralplatz') },
   ],
   aktivitaeten: {
-    [A('aussicht')]: { form: 'dauer', name: 'Aussicht', knopf: 'Hinunterschauen', text: 'Von hier oben sieht man, was unten gerade los ist.', haltung: 'steht', min: 8, sek: 5, wirkt: { laune: 5, erholung: 4 }, ende: schau },
-    [A('sonne')]: { form: 'dauer', name: 'Sonnenuntergang', knopf: 'Zusehen', text: 'Die Sonne macht das jeden Abend. Heute vor euch.', haltung: 'sitzt', min: 28, sek: 8, wirkt: { laune: 16, erholung: 8 },
+    [A('aussicht')]: { form: 'dauer', name: 'Aussicht', knopf: 'Hinunterschauen', text: 'Von hier oben sieht man, was unten gerade los ist.', haltung: 'steht', min: 8, sek: 5, wirkt: { laune: 30, erholung: 20 }, ende: schau },
+    [A('sonne')]: { form: 'dauer', name: 'Sonnenuntergang', knopf: 'Zusehen', text: 'Die Sonne macht das jeden Abend. Heute vor euch.', haltung: 'sitzt', min: 28, sek: 8, wirkt: { laune: 36, erholung: 16 },
       ende: k => { const platz = k.s.einmal[PLATZ] === k.l.tag; wirke([{ wenn: { ereignis: SONNE }, wirkung: { einmal: A('sonne-gesehen'), laune: platz ? 12 : 4, tagebuch: platz ? 'Sonnenuntergang auf dem Baluard de Sant Pere, von der Mauer aus, erste Reihe. Einer hat geklatscht.' : 'Sonnenuntergang auf dem Baluard de Sant Pere, über vierzig Hinterköpfe hinweg.', sagt: platz ? 'Die Sonne rutscht hinter die Hügel. Ihr sitzt vorn, die Füße über der Kante. Hinter euch klatscht einer. Dann alle.' : 'Zwischen zwei Sonnenhüten seht ihr ein Stück Rot. Es reicht. Fast.' } }, { wenn: [{ ereignis: SONNE }, { traegt: KAMERA }], wirkung: { sammle: { [FOTOS]: A('m-sonne') }, effekt: { art: 'blitzt' } } }, { wenn: { nicht: { ereignis: SONNE } }, wirkung: { sagt: 'Die Mauer ist warm, der Blick weit. Die Sonne geht gegen halb acht.' } }], k); } },
   },
   figuren: [

@@ -7,6 +7,8 @@ const KUESTER = A('kuester'), BEDECKT = A('bedeckt'), LAUT = A('laut'), HOCHZEIT
 const PLATZ = ST('kathedralplatz');
 const aktiv = (k, z) => aktivVon(k.s).includes(z), heute = (k, key) => k.s.einmal[key] === k.l.tag;
 const raus = { versetze: { ort: PLATZ, platz: 'treff' } };
+// Regeln der Kirchentür gelten an der Tür: Wer drin ist, scheitert in Turm und Sakristei nicht mehr an ihnen (Bereiche erben die Regeln ihres Raums)
+const anDerTuer = regel => k => k.karte === KAT || gilt(regel, k);
 const lauter = (min = 4) => ({ zustand: { [LAUT]: min } });
 const KERZEN = [
   ['Für die Familie', null, 1, 'Eine Kerze für die Familie. Sie brennt schief, aber sie brennt.'],
@@ -33,9 +35,9 @@ const kerze = o => ({ id: A(`kerze-${o}`), ort: KA(o), platz: 'kerze', jede: tru
 export default {
   orte: {
     [KAT]: { offen: [['08:00', '20:30']], zu: 'Die Kathedrale ist zu. Am Portal hängen die Zeiten: acht bis halb neun abends.', licht: 0.34,
-      zugang: [{ wenn: { einmal: A('hausverbot') }, sonst: 'Der Küster steht in der Tür und schüttelt den Kopf. Heute nicht mehr.', wer: KUESTER },
-        { wenn: { eins: [{ traegt: { platz: 'oben' } }, { zustand: BEDECKT }] }, sonst: 'Schultern bedecken, sagt das Schild in sechs Sprachen. Neben dem Portal steht ein Korb mit Tüchern.', wer: KUESTER },
-        { wenn: { ohne: 'voll' }, sonst: 'So kommt ihr nicht hinein. Der Küster hat eine Nase für Messwein und eine für alles andere.', wer: KUESTER }],
+      zugang: [{ wenn: anDerTuer({ einmal: A('hausverbot') }), sonst: 'Der Küster steht in der Tür und schüttelt den Kopf. Heute nicht mehr.', wer: KUESTER },
+        { wenn: anDerTuer({ eins: [{ traegt: { platz: 'oben' } }, { zustand: BEDECKT }] }), sonst: 'Schultern bedecken, sagt das Schild in sechs Sprachen. Neben dem Portal steht ein Korb mit Tüchern.', wer: KUESTER },
+        { wenn: anDerTuer({ ohne: 'voll' }), sonst: 'So kommt ihr nicht hinein. Der Küster hat eine Nase für Messwein und eine für alles andere.', wer: KUESTER }],
       klang: [{ wenn: { ereignis: HOCHZEIT }, musik: { bpm: 66, noten: [60, 64, 67, 72, [60, 67], 65, 64, 62], form: 'sine', laut: 0.35 } }, { rauschen: { laut: 0.12, tief: 260 } }] },
     [KA('turm')]: { dicht: true, zugang: [{ wenn: tor('turm', k => k.orte.has(KA('turm')), k => heute(k, A('turmkarte')) || aktiv(k, A('im-turm')) || hat(k.s, A('turmschluessel')) > 0 || hat(k.s, BUND) > 0), sonst: 'Zur Glockenstube nur mit Turmkarte. Die Kasse steht unten an der Treppe.' }] },
     [KA('sakristei')]: { dicht: true, zugang: [{ wenn: tor('sakristei', k => k.orte.has(KA('sakristei')), k => !!k.s.flags[A('sakristei')] || hat(k.s, BUND) > 0), sonst: 'Die Sakristei ist privat. Sagt die Kordel. Der Küster lässt nur hinein, wer weiß, wem die Kathedrale geweiht ist.' }] },
@@ -43,7 +45,7 @@ export default {
   ereignisse: [
     { id: HOCHZEIT, name: 'Hochzeit in der Kathedrale', text: 'In der Kathedrale von Dalt Vila wird geheiratet. Vor dem Portal sammeln sich Hüte.', tage: ['sa'], um: '12:00', dauer: 80, ort: PLATZ,
       darin: [{ id: JA, name: 'Das Jawort', text: 'In der Kathedrale fragt jemand, ob einer etwas einzuwenden hat.', ab: 42, dauer: 4 },
-        { id: REIS, name: 'Reis vor dem Portal', text: 'Das Brautpaar kommt heraus. Es regnet Reis.', ab: 66, dauer: 8, wirkung: [{ wirkung: { effekt: { art: 'fliegt', ort: PLATZ, platz: 'tuer', was: 'blumen', farbe: '#FFFFFF', n: 12, r: 4 }, ton: 'bells' } }, { wenn: { ort: PLATZ }, wirkung: { laune: 6 } }] }] },
+        { id: REIS, name: 'Reis vor dem Portal', text: 'Das Brautpaar kommt heraus. Es regnet Reis.', ab: 66, dauer: 10, wirkung: [{ wirkung: { effekt: { art: 'fliegt', ort: PLATZ, platz: 'tuer', was: 'blumen', farbe: '#FFFFFF', n: 12, r: 4 }, ton: 'bells' } }, { wenn: { ort: PLATZ }, wirkung: { laune: 6 } }] }] },
   ],
   zustaende: {
     [LAUT]: { name: 'Zu laut', art: 'schlecht', gruppe: true, erklaert: 'In der Kathedrale hallt alles viermal. Der Küster hört es fünfmal.' },
@@ -54,7 +56,7 @@ export default {
     [STRAUSS]: { name: 'Brautstrauß', text: 'Gefangen vor der Kathedrale. Weiße Rosen, ein Band, an dem noch Reis klebt.', platz: 'hand', tags: ['souvenir'], zeichne: { form: 'blumen', farbe: '#FFFFFF' }, bild: B('strauss') },
   },
   aktivitaeten: {
-    [A('andacht')]: { form: 'dauer', name: 'In der Bank sitzen', knopf: 'Hinsetzen', text: 'Kühl, dunkel, still. Draußen sind es vierunddreißig Grad.', ort: KA('schiff'), platz: 'sitz', min: 15, sek: 6, wirkt: { erholung: 22, [DURST]: -8 },
+    [A('andacht')]: { form: 'dauer', name: 'In der Bank sitzen', knopf: 'Hinsetzen', text: 'Kühl, dunkel, still. Draußen sind es vierunddreißig Grad.', ort: KA('schiff'), platz: 'sitz', min: 15, sek: 6, wirkt: { erholung: 88, [DURST]: -32 },
       ende: [{ wenn: { ereignis: JA }, wirkung: { laune: 10, tagebuch: 'Bei einer fremden Hochzeit in der letzten Bank gesessen. Wir haben geweint. Wegen der Klimaanlage, die es nicht gibt.', sagt: 'Vorn sagt jemand Ja. Hinten putzt sich eine ganze Bank die Nase. Ihr auch.' } }, { wenn: { nicht: { ereignis: JA } }, wirkung: { sagt: 'Eine Viertelstunde Stille. Der Küster nickt, als hättet ihr etwas richtig gemacht.', merkeBei: { [KUESTER]: { still: '+1' } } } }] },
   },
   figuren: [
@@ -81,12 +83,12 @@ export default {
         { text: 'Ein Eis ausgeben (60 Sats)', kostet: { sats: 60 }, sagt: '„Der Küster schläft von halb zwei bis drei in der Sakristei. Der Turmschlüssel hängt am Schrank. Und zur vollen Stunde darf man läuten, da freut er sich. Sonst nicht.“ Sie rennen los.', wirkung: { flag: A('glocke-weiss'), merke: { eis: '+1' }, tagebuch: 'Die Messdiener sagen: Der Küster schläft von halb zwei bis drei. Zur vollen Stunde darf man läuten.' } }, WEITER] },
         { sagt: 'Sie stehen sehr gerade und flüstern, ohne die Lippen zu bewegen. „Nicht jetzt. Er guckt.“' }] },
     { id: A('braut'), name: 'Braut', look: { hemd: '#FFFFFF', hose: '#FFFFFF', kurz: false, hand: 'blumen', haar: '#3A2A1A' }, zeigName: true,
-      tag: [{ von: '05:30', weg: true }, { von: '11:50', ort: KA('chor'), platz: 'braut', wenn: { tag: 'sa' }, tut: 'heiratet' }, { von: '11:50', weg: true }, { von: '13:06', ort: PLATZ, platz: 'treff', wenn: { tag: 'sa' }, als: { bewegt: 'winkt' }, tut: 'wirft den Strauß' }, { von: '13:06', weg: true }, { von: '13:40', weg: true }],
+      tag: [{ von: '05:30', weg: true }, { von: '11:50', ort: KA('chor'), platz: 'braut', wenn: { tag: 'sa' }, tut: 'heiratet' }, { von: '11:50', weg: true }, { von: '12:54', ort: PLATZ, platz: 'treff', wenn: { tag: 'sa' }, als: { bewegt: 'winkt' }, tut: 'wirft den Strauß' }, { von: '12:54', weg: true }, { von: '13:40', weg: true }],
       rede: [{ wenn: { merk: { einspruch: 1 } }, sagt: 'Sie sieht euch an. Dann lacht sie. „Ihr wart das. Er hat drei Sekunden gezögert. Jetzt weiß ich wenigstens, woran ich bin.“' }, { sagt: 'Sie sieht durch euch hindurch auf etwas, das in vierzig Jahren liegt.' }] },
     { id: A('braeutigam'), name: 'Bräutigam', look: { hemd: '#28282F', hose: '#28282F', kurz: false }, tag: [{ von: '05:30', weg: true }, { von: '11:50', mit: A('braut') }, { von: '13:40', weg: true }],
       rede: [{ sagt: ['Er schwitzt durch drei Lagen Stoff und lächelt in alle Richtungen.', 'Er fragt, ob jemand die Ringe gesehen hat. Der Küster hebt ein Kissen.'] }] },
     { id: A('gaeste'), name: 'Hochzeitsgäste', n: 12, zusammen: true, look: { kurz: false },
-      tag: [{ von: '05:30', weg: true }, { von: '11:40', ort: KA('schiff'), platz: 'sitz', wenn: { tag: 'sa' }, tut: 'sitzt in der Bank' }, { von: '11:40', weg: true }, { von: '13:06', ort: PLATZ, platz: 'treff', wenn: { tag: 'sa' }, als: { bewegt: 'jubelt' }, tut: 'wirft Reis' }, { von: '13:06', weg: true }, { von: '13:40', weg: true }],
+      tag: [{ von: '05:30', weg: true }, { von: '11:40', ort: KA('schiff'), platz: 'sitz', wenn: { tag: 'sa' }, tut: 'sitzt in der Bank' }, { von: '11:40', weg: true }, { von: '12:50', ort: PLATZ, platz: 'treff', wenn: { tag: 'sa' }, als: { bewegt: 'jubelt' }, tut: 'wirft Reis' }, { von: '12:50', weg: true }, { von: '13:40', weg: true }],
       plausch: [['Sie hätte den anderen nehmen sollen.', 'Welchen?', 'Irgendeinen.'], ['Wie lange noch?', 'Bis er Ja sagt. Das kann dauern.']],
       rede: [{ sagt: ['Seid ihr von ihrer Seite oder von seiner? Egal. Hinten ist noch Platz.', 'Die Schuhe drücken. Bei allen. Das verbindet.'] }] },
   ],

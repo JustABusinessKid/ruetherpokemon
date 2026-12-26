@@ -37,12 +37,13 @@ export function minute(k) {
   else {
     const h = stufe(pos[0], pos[1]);
     if (p.tag !== k.l.tag) { p.tag = k.l.tag; p.heute = 0; }
-    if (p.hoch != null && h > p.hoch && h - p.hoch <= 4) {
+    if (p.hoch != null && h > p.hoch && h - p.hoch <= 8) {
       const n = (h - p.hoch) * 18, alt = p.heute; p.heute += n; p.stufen += n;
-      wirke({ erholung: -(h - p.hoch) * 1.5, [DURST]: (h - p.hoch) * 4 }, k);
+      wirke({ erholung: -(h - p.hoch), [DURST]: (h - p.hoch) * 2 }, k);
       if (k.team.includes('viktor') && Math.floor(p.heute / 100) > Math.floor(alt / 100)) wirke({ sagt: `Viktor: „${zahl(Math.floor(p.heute / 100) * 100)}.“ Er sagt es zu niemandem. Er sagt es fürs Protokoll.` }, k);
     }
     p.hoch = h;
+    for (const [o, id, st] of OBEN) if (k.orte.has(o) && Math.abs(h - st) <= 1 && k.s.alben[DV]?.[A(`d-${id}`)] == null) wirke({ sammle: { [DV]: A(`d-${id}`) } }, k);
   }
   // Wer irgendwo etwas bestellt (Pakete lokale, nachtleben, gastro), hat getrunken
   const n = k.s.heute.n.bestellt || 0;
@@ -51,7 +52,9 @@ export function minute(k) {
 }
 
 // ---------- Sammlung „Dalt Vila“: hingehen genügt ----------
-const BESUCH = { [ST('portal-taules')]: 'tor-taules', [ST('portal-nou')]: 'tor-nou', [ST('burg')]: 'burg', [ST('es-revelli')]: 'es-revelli', [KA('turm')]: 'turm', ...Object.fromEntries(BOLLWERKE.map(b => [ST(`bastion-${b}`), b])) };
+// Tore, Burg und Turm zählen beim Betreten. Ein Bollwerk zählt erst oben auf der Plattform (sein Rechteck reicht bis an den Fuß der Mauer): Höhe wie am Treffpunkt
+const BESUCH = { [ST('portal-taules')]: 'tor-taules', [ST('portal-nou')]: 'tor-nou', [ST('burg')]: 'burg', [KA('turm')]: 'turm' };
+const OBEN = [...BOLLWERKE.map(b => [ST(`bastion-${b}`), b]), [ST('es-revelli'), 'es-revelli']].map(([o, id]) => [o, id, stufe(...stellen(o, 'treff')[0])]);
 export function ort(k, o) {
   if (BESUCH[o]) wirke({ sammle: { [DV]: A(`d-${BESUCH[o]}`) } }, k);
   if (o === ST('kathedralplatz') && k.s.einmal[A('oben')] !== k.l.tag) {
@@ -92,7 +95,7 @@ export default {
       belohnung: [{ ab: 6, text: 'Sechs Orte: 800 Sats', wirkung: { sats: 800 } }, { alle: true, text: 'Ganz Dalt Vila: Ehrenbürger für einen Tag', wirkung: { sats: 3000, laune: 20, tagebuch: 'Ganz Dalt Vila gesehen. Der Mann mit dem Schlüsselbund hat genickt. Das ist hier die höchste Auszeichnung.' } }] },
   },
   aktivitaeten: {
-    [A('verschnaufen')]: { form: 'dauer', name: 'Verschnaufen', knopf: 'Hinsetzen', text: 'Eine Steinbank. Sie war schon warm, als die Mauer gebaut wurde.', haltung: 'sitzt', min: 12, sek: 5, wirkt: { erholung: 16, laune: 3 }, ende: { sagt: 'Die Beine gehören wieder euch.' } },
+    [A('verschnaufen')]: { form: 'dauer', name: 'Verschnaufen', knopf: 'Hinsetzen', text: 'Eine Steinbank. Sie war schon warm, als die Mauer gebaut wurde.', haltung: 'sitzt', min: 12, sek: 5, wirkt: { erholung: 75, laune: 12 }, ende: { sagt: 'Die Beine gehören wieder euch.' } },
   },
   punkte: [
     // Mercat Vell: Wegweiser
