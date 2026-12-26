@@ -91,3 +91,19 @@ test('Von Anfang bis Ende: Golfwagen klauen, verfolgt in den Pool, hinüberschwi
   geh(T, 77, 121); assert.ok(T.welt.steigAus()); geh(T, 70, 121); T.welt.punkt('fahrt-hoch-3000'); nimm(T, /Hochklettern/); an(T); assert.ok(S(T).flags['zimmer-drin']); assert.deepEqual(['zimmer', 'pool'].map(id => hatWeg(T, id)), [true, true]); assert.ok(S(T).akte.some(a => /geklaut/.test(a.was)) && S(T).akte.some(a => /versenkt/.test(a.was)));
   const c = K.cleanStand(JSON.parse(JSON.stringify(S(T)))); assert.deepEqual(c.pakete.fahrt, M(T)); assert.equal(c.pakete.fahrt.pool.wo, 'ovalada'); assert.equal(ORTE['pool-ovalada'].map, 'out');
 });
+
+test('Balkon, „Ins Zimmer schauen“: Ob drinnen jemand ist, sagt die Belegung des Pakets einbruch; was man sieht, passt zu dem, der dort wohnt', async () => {
+  const { bewohner, daheim, ZIMMER } = await import('../../js/ibiza/einbruch/bewohner.js');
+  const auf = (z, zeit) => { const p = K.REG.punkte.get(`fahrt-balkon-${z}`), T = los({ karte: p.karte, at: p.at, zeit }); T.welt.punkt(`fahrt-balkon-${z}`); return T; }, schaut = T => T.welt.blatt.wahl.find(o => /Ins Zimmer schauen/.test(o.text));
+  // 3104, Herr Dombrowski: vormittags am Pool, um 13:30 auf dem Zimmer
+  const leer = auf(3104, '11:00'); assert.equal(daheim(bewohner(3104), leer.welt.kontext()), false); assert.ok(schaut(leer)); nimm(leer, /Ins Zimmer schauen/); assert.match(leer.welt.blatt.text, /Es ist keiner da\.$/);
+  const voll = auf(3104, '13:30'); assert.equal(daheim(bewohner(3104), voll.welt.kontext()), true); assert.ok(!schaut(voll), 'Herr Dombrowski ist auf dem Zimmer: Hineinschauen und „Es ist keiner da“ gibt es nicht');
+  // jeder Balkon zu sechs Tageszeiten: Die Wahl steht genau dann da, wenn das Zimmer laut einbruch leer ist
+  const balkone = FLUEGEL.flatMap(f => f.zimmer).filter(z => ZIMMER.includes(z)), wahl = z => K.REG.punkte.get(`fahrt-balkon-${z}`).rede[0].wahl.find(o => o.text === 'Ins Zimmer schauen'); assert.ok(balkone.length >= 35, `${balkone.length} Balkone`);
+  for (const zeit of ['08:00', '10:00', '12:00', '15:00', '18:00', '21:00']) { const T = los({ zeit }), k = T.welt.kontext(); for (const z of balkone) assert.equal(K.gilt(wahl(z).wenn, k), !daheim(bewohner(z), k), `${z} um ${zeit}`); }
+  // die Beschreibung widerspricht dem Bewohner nicht: Zettel an Heinz nur bei Rentnern, sortierte Socken nur bei Frühaufstehern, das Hochzeitskleid nur bei den Frischvermählten
+  const T = los(), k = T.welt.kontext();
+  for (const z of balkone) { const B = bewohner(z), r = K.REG.punkte.get(`fahrt-balkon-${z}`).rede.find(q => q.id === 'drin'), t = r.sagt(k); assert.match(t, / Es ist keiner da\.$/); assert.ok(typeof r.wahl[0].text(k) === 'string' && typeof r.wahl[0].sagt(k) === 'string');
+    if (/Heinz/.test(t)) assert.equal(B.art, 'rentner', `${z} ${B.name}: ${t}`); if (/Socken/.test(t)) assert.equal(B.art, 'sportler', `${z} ${B.name}: ${t}`); if (/Hochzeitskleid/.test(t)) assert.equal(B.fig, 'entdecken-okafor', `${z} ${B.name}: ${t}`);
+    assert.doesNotMatch(t, /Auf dem Bett/, `${z}: Was auf dem Bett liegt, beschreibt das Paket einbruch`); }
+});
