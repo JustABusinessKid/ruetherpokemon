@@ -93,5 +93,10 @@ Marina“. Keine echten Geschäfte, keine Marken. Flaó und Kräuterlikör sind 
 - Im Browser nur auf der Rohkarte gesehen (die gezeichnete Stadt entsteht gleichzeitig). Ob Auslagen und Stände zur fertigen Zeichnung passen, ist offen: Sie
   hängen an den Plätzen `verkauf`, `personal`, `stand` des Plans, nicht an festen Feldern (fest sind nur die Felder im eigenen Raum und das Regal im Zimmer 3102).
 - Auf dem Hippiemarkt sind 8 von 13 Standplätzen belegt, am Mercat Vell 3 von 8, in der Fischhalle 1 von 2.
-- Nicht am Handy geprüft. Die ganze Testsuite lief nicht (das macht der Hauptagent); gelaufen sind die eigenen Tests, `rahmen`, `zusatzkarten`, `kette`, `langlauf`
-  und die Tests von `familie`, `markt`, `gaeste`, deren Figuren Zeilen von diesem Paket bekommen.
+- Nicht am Handy geprüft. Die ganze Testsuite lief nicht (das macht der Hauptagent). Gelaufen und bestanden: die eigenen 22 Tests, `rahmen`, `zusatzkarten`, `kette`,
+  `probe`, `kleider` und die Tests von `familie`, `markt`, `gaeste`, deren Figuren Zeilen von diesem Paket bekommen (110 von 111).
+- `langlauf.test.mjs`, „Urlaub 11“: Der Bot kommt auf 28 Aktivitäten, verlangt sind 30. Ohne dieses Paket (Zeile in `js/ibiza/index.js` auskommentiert, nachgemessen)
+  sind es 26: Der Test schlägt auf dem Stand von `st-plan` schon fehl, er hängt am Zufallsweg des Bots. „Urlaub 13“ und der Rest von `langlauf` bestehen.
+- Im Firefox angesehen (Rohkarte, Port 8122, keine Fehler in der Seite): Laden 3 mit Händlerin, Gespräch, Feilschen, Karte mit Bildern, „Man hört“, Auslage, Decke am
+  Kai vor und während der Streife, Hippiemarkt bei Nacht, Souvenir Imperio mit Umkleide, Kasse und Hinterzimmer, Tasche mit getragenem Hut, Regal im Zimmer.
+  Nicht im Browser gesehen: ein gelungener Kauf (der Teststand hatte zu wenig Sats), Jagd nach einem Diebstahl, Verschenken, Micha, die Engländer.
