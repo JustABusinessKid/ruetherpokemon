@@ -155,3 +155,7 @@ test('Die Schlange am Imbiss steht auf dem Gehweg, nicht auf der Fahrbahn der Av
   const Q = S.T.welt.figuren.schlangen.get('lokale-imbiss'); assert.equal(Q.slots.length, 10);
   for (const [x, y] of Q.slots) assert.equal(map[Math.floor(y)][Math.floor(x)], '.', `Stellplatz ${x.toFixed(1)}/${y.toFixed(1)} liegt auf „${map[Math.floor(y)][Math.floor(x)]}“`);
 });
+test('Am Imbiss stehen zur Essenszeit wirklich Leute an: mittags, abends und nachts mindestens drei hintereinander', async () => {
+  const F = await import('../../js/ibiza/figuren.js');
+  for (const zeit of ['12:36', '13:06', '21:06', '21:36', '01:06']) { const S = spiel({ ort: ORT('11'), platz: 'tuer', zeit }); S.laufe(2000); const n = F.inReihe(S.T.welt.figuren, S.T.welt.lage, 'lokale-imbiss'); assert.ok(n >= 3, `${zeit}: ${n} in der Schlange`); }
+});
