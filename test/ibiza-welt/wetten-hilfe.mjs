@@ -1,14 +1,18 @@
 // Ibiza-Welt, Paket „wetten“: Bauhilfen für wetten-*.test.mjs. Alles geht durch die Laufzeit: hingehen, ansprechen, wählen, Uhr laufen lassen.
+// Die Weltuhr gehört allen Welten eines Laufs gemeinsam: Wer eine zweite Welt aufmacht, stellt die erste mit. Also nacheinander spielen, nie abwechselnd.
 import assert from 'node:assert/strict';
-import { REG, installiere } from '../../js/ibiza/index.js';
+import { REG, WT, installiere } from '../../js/ibiza/index.js';
 import wetten from '../../js/ibiza/wetten/index.js';
+import { programm } from '../../js/ibiza/wetten/welt.js';
 import { ohneZufall, testWelt } from './hilfe.mjs';
 
 if (!REG.pakete.has('wetten')) installiere(wetten); // bis die Paketliste des Rahmens die Zeile hat
 ohneZufall(); // gewöhnliche Tage: kein Stromausfall, kein Alarm, kein Sturm
-export function spiel({ karte = 'out', x = 70, y = 89, zeit = '09:00', tag = 'di', ...o } = {}) {
+// mit: '<wette>' = ein Tag, an dem diese Wette an der Tafel steht (die Tafel wechselt täglich; der Wochentag gilt dann nicht)
+export function spiel({ karte = 'out', x = 70, y = 89, zeit = '09:00', tag = 'di', mit = null, ...o } = {}) {
   const T = testWelt({ sats: 5000, rng: () => 0.1, ...o });
   T.v = T.view(karte, x + 0.5, y + 0.5); T.welt.stelle({ zeit, tag }); T.welt.takt(16);
+  for (let i = 0; mit && i < 30 && !programm(T.welt.lage.tag).some(W => W.id === mit); i++) { T.welt.stelle({ tag: WT[(T.welt.lage.wt + 1) % 7] }); T.welt.takt(16); }
   const zu = () => { if (T.welt.blatt) T.welt.zu(); };
   const S = { T, zu, karte, get p() { return T.welt.stand.pakete.wetten; }, get s() { return T.welt.stand; }, get min() { return T.welt.lage.min; }, get tag() { return T.welt.lage.tag; }, get blatt() { return T.welt.blatt; }, get gesagt() { return T.e.gesagt.join('\n'); }, get sats() { return T.e.sats; },
     k: () => T.welt.kontext(),
