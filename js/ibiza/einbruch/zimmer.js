@@ -177,12 +177,17 @@ function tippe(k, key) {
   if (r.v >= 3) { r.s = 2; x.zurueck = Math.min(x.zurueck, jetzt(k) + 5); wirke({ ton: 'alarm', dauert: 1 }, k); k.zt = `${z.code}. Falsch. Der Safe piept, erst kurz, dann durchgehend. Das hört man bis zur Rezeption. In fünf Minuten steht hier jemand.`; } else { wirke({ ton: 'warn', dauert: 1 }, k); k.zt = `${z.code}. Falsch. Ein kurzes Piepen. Noch ${3 - r.v === 1 ? 'ein Versuch' : 'zwei Versuche'}, dann piept er richtig.`; }
 }
 const hatSpur = key => k => key === 'werk' || !!(r_(k).c & SPUR[key]);
+// In jedem zweiten Zimmer steht das Bett quer vor der Balkontür (3104, 3112, 3116 …): Zu Fuß kommt man dort weder hinein noch hinaus. Deshalb geht es an beiden Enden über eine Wahl
+const sued = k => !!D(k) && !!ortDaten(raumVon(D(k).nr))?.tags.includes('sued');
+const HINEIN = { text: 'Durch die Balkontür ins Zimmer', wirkung: k => wirke({ versetze: { ort: raumVon(D(k).nr), platz: 'bett' }, sagt: 'Die Balkontür ist nur angelehnt. Drin.' }, k) };
+const HINAUS = { text: 'Auf den Balkon hinaus', wenn: sued, wirkung: k => { const nr = D(k).nr; wirke({ versetze: { karte: `wing-${fluegel(nr)}000`, at: [ortDaten(raumVon(nr)).rect[0] + 2, 24], fest: true }, sagt: 'Die Balkontür klemmt kurz. Draußen: ein Geländer, ein Handtuch, unten ein Busch.' }, k); } };
 const drin = [
   innen('bett', 'bett', 'Bett und Nachttisch', 'bett', 'bett', k => { sehe('pass')(k); const B = B_(k); return `${B.bett} Auf dem Nachttisch liegt ein Pass, aufgeschlagen: geboren am ${B.zahlen.pass.text} ${r_(k).g & BIT.heikel ? '' : HEIKEL[B.heikel] || ''} ${rest(k)}`; }, [
     nehmen(BIT.heikel, k => B_(k).heikel, 'Eingesteckt. So etwas fehlt, sobald jemand zur Tür hereinkommt.'),
     { text: 'Diebesgut unters Kopfkissen schieben', wenn: k => !r_(k).u && beute(k).length > 0, weiter: 'unter' },
     { text: 'Hildegard macht das Bett', wenn: [{ team: 'hildegard' }, { einmal: E('bett') }], wirkung: [{ wirkung: { einmal: E('bett'), dauert: 4, laune: 3 } }, { wirkung: k => wirke({ merkeBei: { [B_(k).fig]: { bett: k.l.tag } } }, k) }], sagt: 'Hildegard zieht das Laken glatt und klopft die Kissen auf. „So geht man nicht aus dem Haus.“ Jetzt sieht jeder, dass jemand hier war. Jemand Ordentliches.' },
-    { text: 'Viktor legt sich kurz hin', wenn: [{ team: 'viktor' }, { einmal: E('liegen') }], wirkung: { einmal: E('liegen'), dauert: 12, erholung: 8 }, sagt: 'Viktor liegt. „Ich prüfe nur die Matratze. Das ist Verbraucherschutz.“ Zwölf Minuten später ist sie geprüft.' }],
+    { text: 'Viktor legt sich kurz hin', wenn: [{ team: 'viktor' }, { einmal: E('liegen') }], wirkung: { einmal: E('liegen'), dauert: 12, erholung: 8 }, sagt: 'Viktor liegt. „Ich prüfe nur die Matratze. Das ist Verbraucherschutz.“ Zwölf Minuten später ist sie geprüft.' },
+    HINAUS],
     { dazu: [{ id: 'unter', nur: true, sagt: 'Was soll man hier finden?', wahl: [...unter, { text: 'Doch nicht' }] }] }),
   innen('schrank', 'safe', 'Schrank und Safe', 'safe', 'schrank', k => { sehe('trikot')(k); const B = B_(k), r = r_(k); return `${B.schrank} Dazwischen hängt ${B.hemd}: ${B.zahlen.trikot.text}. Unten steht der Safe${r.s === 1 ? ', offen und leer' : r.s === 2 ? '. Er piept beleidigt vor sich hin' : ''}. ${rest(k)}`; }, [
     nehmen(BIT.s0, k => B_(k).sachen[0], 'Eingesteckt. Jetzt ist es Diebesgut.'),
@@ -201,7 +206,7 @@ const drin = [
 // Balkone der Südzimmer: je eine Stelle draußen am Geländer (eine Zeile unter der Stelle des Pakets fahrt)
 const balkone = ZIMMER.filter(nr => ortDaten(raumVon(nr))?.tags.includes('sued')).map(nr => ({ id: E(`balkon-${nr}`), karte: `wing-${fluegel(nr)}000`, at: [ortDaten(raumVon(nr)).rect[0] + 2, 25], name: `Balkon ${nr}`, zeichen: 'hand', klein: true, ohneMerk: true, jagd: true, wenn: k => D(k)?.nr === nr,
   rede: [{ ...WARTET, wenn: k => !!D(k)?.da }, { wenn: kommen, sagt: 'Drinnen piept eine Karte an der Tür. Jetzt.', wahl: [versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }] },
-    { sagt: k => `Der Balkon von ${nr}. Über dem Geländer hängt ein Handtuch, die Zimmernummer mit Filzstift. Unten ein Busch. ${rest(k)}`, wahl: [versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }, WEITER] }] }));
+    { sagt: k => `Der Balkon von ${nr}. Über dem Geländer hängt ein Handtuch, die Zimmernummer mit Filzstift. Unten ein Busch. ${rest(k)}`, wahl: [HINEIN, versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }, WEITER] }] }));
 
 // ---------- Jede Urlaubsminute: Sie kommen zurück ----------
 export function minute(k) {
@@ -234,12 +239,14 @@ function plan(k, w) {
   const nrn = ZIMMER.filter(n => fluegel(n) === w); lerne(k, ...nrn);
   k.zt = `Putzplan Flügel ${w}000. ${nrn.map(n => { const B = bewohner(n), da = daheim(B, k), x = wechsel(B, k); return `${n} ${B.name} (${da ? 'da' : 'weg'}${x ? ` bis ${hhmm(x)}` : ''})`; }).join(' · ')}. Renoviert wird der Rest.`;
 }
+// Eine Karte, die noch gilt: frisch geliehen. Eine gefundene (Paket tauchen: vom Meeresgrund) ist längst gesperrt
+export const leihkarte = k => hat(k.s, FREMDKARTE) > 0 && !!P(k).karte;
 export function klone(k) { const p = P(k); if (!p.karte) return; p.klon[p.karte.nr] = k.l.tag + 2; const keys = Object.keys(p.klon); if (keys.length > 8) delete p.klon[keys[0]]; wirke({ gib: { [KLON]: 1 }, zaehle: E('geklont'), tat: { was: 'Zimmerkarte geklont', schwere: 8, r: 4 } }, k); }
 const KLONEN = { kunst: 'technik', basis: 0.6, zustand: { betrunken: -0.2, voll: -0.4 } };
 const wagen = [2, 3, 4, 5, 6, 7, 8, 9].map(w => ({ id: E(`wagen-${w}000`), ort: `wing-${w}000.flur`, platz: 'geraet', was: 'putzwagen', name: 'Putzplan und Lesegerät', bild: 'ibiza-welt/einbruch/putzplan', ohneMerk: true, rede: [
   { sagt: k => `Der Putzwagen vom Flügel ${w}000. Am Griff hängt der Putzplan: wer wo wohnt und wann man nicht stören soll. In der Halterung klemmt das Lesegerät für die Karten.${(P(k).alarm[w] ?? -1e9) >= k.l.tag ? ' Heute steht ein zweiter Wagen daneben. Es wird kontrolliert.' : ''}`, wahl: [
     { text: 'Den Putzplan lesen', wirkung: [{ wirkung: { dauert: 3, flag: LOS } }, { wirkung: k => plan(k, w) }], sagt: k => k.zt },
-    { text: 'Die geliehene Karte klonen', wenn: { hat: FREMDKARTE }, zeige: 'immer', sperre: 'Dafür brauchst du die Karte eines Gastes. Sie liegt neben ihm, wo er gerade sitzt oder liegt: ansprechen und leihen.', chance: KLONEN, dauert: 3,
+    { text: 'Die geliehene Karte klonen', wenn: leihkarte, zeige: 'immer', sperre: 'Dafür brauchst du die frisch geliehene Karte eines Gastes. Sie liegt neben ihm, wo er gerade sitzt oder liegt: ansprechen und leihen. Eine gefundene Karte ist längst gesperrt.', chance: KLONEN, dauert: 3,
       gut: { wirkung: klone, sagt: k => `Das Gerät summt. Ein Rohling aus dem Wagen, und es gibt zwei Karten für Zimmer ${P(k).karte?.nr ?? ''}. Die echte gehört zurück, bevor sie fehlt.` },
       schlecht: { sagt: 'Das Gerät piept dreimal. Auf der Anzeige steht: „FEHLER, Karte 3102 nicht berechtigt“. Das ist deine Nummer.', wirkung: { tat: { was: 'Am Lesegerät der Putzkolonne gespielt', schwere: 8, r: 6 }, laune: -1 } } },
     { text: 'Die Zeitung von gestern mitnehmen', wenn: { nicht: { hat: E('zeitung') } }, wirkung: { gib: { [E('zeitung')]: 1 }, flag: LOS }, sagt: 'Über den Arm gelegt verdeckt sie eine Hand. In der Tasche benutzt: ein Griff in die Tasche dessen, der am nächsten steht und gerade nicht hersieht.' },

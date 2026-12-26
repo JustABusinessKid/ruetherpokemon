@@ -110,3 +110,11 @@ test('Der ganze Weg: Putzplan, Karte leihen, klonen, hinein, Zahlen lesen, Safe,
   // der Bewohner merkt es zu seiner Zeit
   S.bis('13:02'); S.vor(1); assert.equal(S.p.faelle[0].st, 1); assert.ok(S.T.welt.lage.ereignisse.includes(E('alarm-3000')));
 });
+
+test('In der Stadt: Die Figuren der Pakete stadtleute, lokale und hafen tragen eigene Merkmale. Die Wahl steht auch bei ihnen, die Beute passt zur Art, Kinder und Kinderwagen bleiben tabu', () => {
+  const S = spiel({ team: ['micha'], zeit: '12:00', karte: 'stadt', x: 150, y: 200 });
+  for (const id of ['stadtleute-paar', 'stadtleute-zeichner', 'lokale-wirt-01', 'hafen-matrose']) { S.zu_(id); S.sprich(id); assert.match(S.texte(), /In die Tasche greifen/, `${id}: die Wahl steht im Gespräch`); }
+  for (const id of ['stadtleute-familie-wagen', 'stadtleute-baeckerjunge', 'stadtleute-zuschauer-brille', 'stadtleute-kinder']) assert.match(hinterruecks(S, id).zt, /Einem Kind greift man nicht/, `${id} ist tabu`);
+  assert.ok(hinterruecks(S, 'lokale-wirt-01').sats > 0, 'der Kellner in der Stadt trägt Trinkgeld wie der im Hotel');
+  assert.match(hinterruecks(S, 'hafen-polizei').zt, /Funkgerät|Trillerpfeife/, 'die Hafenpolizei trägt, was die Security trägt');
+});
