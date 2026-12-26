@@ -54,7 +54,8 @@ export const AUSGAENGE = [
   { id: 'tennis', name: 'Schieberschacht', obenName: 'Schachtgitter am Tennisplatz', ziel: 'Tennis, Sandplätze', oben: oben('tennis-sand', 'feld', 0), bleibtAuf: true, hilft: 'Von unten sind es vier Flügelmuttern.',
     zu: (k, von) => (von === 'oben' && !istAuf(k, 'tennis') ? 'Ein Schachtgitter am Platzrand, von unten verschraubt.' : null), wege: [],
     nach: k => { if (beregnung(k)) sag(k, 'Die Beregnung läuft. Ihr kommt gegossen an.', { nass: 70 }); } },
-  { id: 'grotte', name: 'Spalt zur Grotte', obenName: 'Felsspalt am Ende des Strands', ziel: 'Meeresgrotte', oben: () => (ORTE['meer.grotte'] ? { ort: 'meer.grotte' } : STRAND), hilft: 'Der Bolzenschneider aus der Werkstatt hilft. Schmale kommen so durch. Unter Wasser hört das Gitter auf.',
+  { id: 'grotte', name: 'Spalt zur Grotte', obenName: 'Felsspalt am Ende des Strands', ziel: 'Meeresgrotte', vonOben: 'Hinter der Tür hängt ein rostiges Gitter im Spalt. Von dieser Seite ist die Kette nur eingehakt. Ihr lasst sie unten.',
+    oben: () => { const p = REG.punkte.get('tauchen-gang'); return p?.at ? { karte: p.karte || 'out', at: p.at } : ORTE['meer.grotte'] ? { ort: 'meer.grotte' } : STRAND; }, hilft: 'Der Bolzenschneider aus der Werkstatt hilft. Schmale kommen so durch. Unter Wasser hört das Gitter auf.',
     zu: k => (istAuf(k, 'grotte') ? null : 'Ein rostiges Gitter mit Kette versperrt den Spalt zum Meer.'),
     wege: [{ text: 'Kette durchkneifen', wenn: k => !!hat(k.s, ZANGE), tut: k => { lassAuf(k, 'grotte'); sag(k, 'Knack. Die Kette fällt ins Wasser und ist weg.', { ton: 'click' }); } },
       { text: 'Durchzwängen', wenn: k => !viktor(k), tut: k => { if (wurf(k, 0.5)) { sag(k, 'Es kostet einen Knopf und etwas Würde.', { laune: -2 }); return 'durch'; } sag(k, 'Ihr steckt halb drin und kommt gerade so zurück.', { dauert: 3, erholung: -2 }); return false; } },
@@ -70,11 +71,11 @@ const dist = (a, b) => Math.hypot(a.unten.at[0] - b.unten.at[0], a.unten.at[1] -
 export const naechste = id => [...AUSGAENGE].sort((a, b) => dist(a, A(id)) - dist(b, A(id))).slice(0, 3).map(E => E.id);
 export const lauert = (k, id) => { const s = P(k).suche; return !!s && s.bis > jetzt(k) && s.wo.includes(id); };
 
-export function durch(k, E, von) {
+export function durch(k, E, von, flucht = !!k.jagd) {
   const p = P(k), ziel = von === 'unten' ? (typeof E.oben === 'function' ? E.oben(k) : E.oben) : E.unten, abgepasst = von === 'unten' && lauert(k, E.id);
   lerne(k, E.id);
   if (E.bleibtAuf && von === 'unten') lassAuf(k, E.id);
-  if (k.jagd) { wirke({ jagd: false, sagt: von === 'oben' ? 'Über euch fällt etwas ins Schloss. Schritte, ein Funkgerät, dann nichts mehr.' : 'Deckel zu. Unten flucht jemand und sucht den Lichtschalter.' }, k); if (von === 'oben') p.suche = { bis: jetzt(k) + 25, wo: naechste(E.id) }; }
+  if (flucht) { wirke({ jagd: false, sagt: von === 'oben' ? 'Über euch fällt etwas ins Schloss. Schritte, ein Funkgerät, dann nichts mehr.' : 'Deckel zu. Unten flucht jemand und sucht den Lichtschalter.' }, k); if (von === 'oben') p.suche = { bis: jetzt(k) + 25, wo: naechste(E.id) }; }
   wirke({ versetze: ziel, dauert: E.dauert || 1, ton: 'click', sammle: { [TAGE]: N(`e-${E.id}`) }, zaehle: N(von === 'oben' ? 'hinunter' : 'hinauf'), ...(von === 'oben' && { flag: { [N('drin')]: true } }) }, k);
   E.nach?.(k, von);
   if (abgepasst) { p.suche = null; wirke({ jagd: { von: 'security', n: 2, ruft: 'Da kommen sie raus!', grund: 'Am Tunnelausgang abgepasst' } }, k); }
@@ -83,6 +84,10 @@ const text = (k, E, von) => {
   const z = E.zu(k, von), wohin = von === 'unten' ? (kennt(k, E.id) ? `Hier geht es hinauf: ${E.ziel}.` : 'Hier geht es hinauf. Wohin, steht nicht da.') : 'Darunter geht es in den Versorgungstunnel.';
   return `${E[von === 'unten' ? 'name' : 'obenName']}. ${wohin}${z ? ` ${z} ${E.hilft}` : ''}${von === 'unten' && lauert(k, E.id) ? ' Über euch knackt ein Funkgerät.' : ''}${k.jagd ? ' Schnell!' : ''}`;
 };
+// für dach und tauchen: Wer durch deren Zugang kommt (Schacht auf dem Haupthaus, Stahltür in der Grotte), kommt durch denselben Ausgang herein wie an einer Stelle dieses Pakets:
+// bekannt, im Album, Verfolger abgehängt (flucht: Die Jagd hat der Aufrufer schon beendet). Der Verschluss, der von unten versperrt war, bleibt danach offen.
+// Der Rahmen zeigt je Handgriff höchstens drei Sätze: Was der Aufrufer selbst sagt, sagt er vor diesem Aufruf.
+export function herein(k, id, flucht = !!k.jagd) { const E = A(id); if (!istAuf(k, id) && E.vonOben) sag(k, E.vonOben); lassAuf(k, id); durch(k, E, 'oben', flucht); }
 function versuche(k, E, von, w) { const r = w.tut(k, von); if (r === 'durch' || (r !== false && !E.zu(k, von))) durch(k, E, von); }
 const rede = (E, von) => [{ sagt: k => text(k, E, von), wahl: [
   { text: von === 'unten' ? 'Hinauf' : 'Hinunter', wenn: k => !E.zu(k, von), wirkung: k => durch(k, E, von) },

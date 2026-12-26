@@ -6,6 +6,7 @@ import { ORTE } from '../orte.gen.js';
 import { neben, ortName } from '../entdecken/hilfen.js';
 import { FLUEGEL, vomDach, aussicht } from '../fahrt/klettern.js';
 import { PLAN, D, UEBER, mein, mitViktor, faellt, chance, wort, sturm, nacht, dachBei } from './hilfe.js';
+import { herein } from '../tunnel/ausgaenge.js';
 
 export const SCHLUESSEL = D('schluessel'), GENERAL = 'entdecken-f-generalschluessel';
 const mitSchluessel = k => hat(k.s, SCHLUESSEL) > 0 || hat(k.s, GENERAL) > 0;
@@ -104,7 +105,7 @@ const lichter = LICHT.map(({ f, ort, raum, sieht, ziel }) => ({ id: D(f), karte:
 // ---------- Der Schacht am Haupthaus: hinunter in den Versorgungstunnel (Paket tunnel); solange es den nicht gibt, in den Personalgang ----------
 const tunnelZiel = () => (ORTE['tunnel.schacht-lobby'] ? { ort: 'tunnel.schacht-lobby' } : { ort: 'personal.gang' });
 const schacht = PLAN.fest.schacht ? [{ id: D('schacht'), karte: 'dach', at: PLAN.fest.schacht.at, name: 'Schacht', zeichen: 'hand', jagd: true, ohneMerk: true, rede: [{ sagt: 'Ein Betonkragen mit Gitterdeckel, halb offen. Steigeisen führen ins Dunkle, durchs ganze Haus bis unter den Keller. Es riecht nach Chlor und kaltem Kaffee.', wahl: [
-  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { entkommen(k); wirke({ versetze: tunnelZiel(), dauert: 5, zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); } }] },
+  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { const flucht = entkommen(k), unten = !!ORTE['tunnel.schacht-lobby']; wirke({ ...(!unten && { versetze: tunnelZiel(), dauert: 5 }), zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); if (unten) herein(k, 'lobby', flucht); /* Paket tunnel: Ausgang „lobby“ ist damit bekannt, offen und im Album; es versetzt selbst */ } }] },
   { text: k => (mitViktor(k) ? 'Viktor fragt, ob es einen Aufzug gibt' : 'Hineinrufen'), sagt: k => (mitViktor(k) ? 'Es gibt keinen. Aber der Schacht ist breit genug. Viktor nickt, als hätte er das geprüft.' : 'Es antwortet jemand. Sehr weit unten. Mit deiner Stimme.') }, { text: 'Deckel zu' }] }] }] : [];
 
 // ---------- Sprung in den Pool, Seilrutsche ----------
