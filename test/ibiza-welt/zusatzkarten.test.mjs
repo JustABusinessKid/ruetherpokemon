@@ -291,7 +291,7 @@ test('Werkzeug tools/ibiza/zusatz.py: schreibt Karte, Orte und Verzeichniszeilen
     assert.deepEqual(Object.keys(Kn).sort(), ['probe-daten', 'probe-gross', 'probe-raum'], 'drei Karten, je eine Zeile im Verzeichnis');
     const idx = readFileSync(join(tmp, 'js/quest/karten/index.js'), 'utf8'), idxO = readFileSync(join(tmp, 'js/ibiza/orte/index.js'), 'utf8');
     for (const id of Object.keys(Kn)) { assert.equal(idx.split('\n').filter(z => z.includes(`./${id}.gen.js`)).length, 1, `${id}: genau eine Importzeile`); assert.equal(idx.split('\n').filter(z => z.trim().startsWith(`'${id}':`)).length, 1, `${id}: genau eine Eintragszeile`); assert.equal(idxO.split('\n').filter(z => z.includes(`./${id}.gen.js`)).length, 1); }
-    assert.ok(idx.startsWith(readFileSync(join(root, 'js/quest/karten/index.js'), 'utf8').split('\nexport const')[0].split('\nimport ')[0]), 'der Kopf des Verzeichnisses bleibt stehen');
+    assert.ok(idx.startsWith(readFileSync(join(root, 'js/quest/karten/index.js'), 'utf8').replace(/\r\n/g, '\n') /* Git unter Windows checkt mit CRLF aus */.split('\nexport const')[0].split('\nimport ')[0]), 'der Kopf des Verzeichnisses bleibt stehen');
     const alle = { ...HOTEL, ...Kn }, orte = { ...K.ORTE, ...On };
     const pruefe = id => { const m = Kn[id]; pruefeKarte(id, { ...m, bake: undefined }, alle, orte); for (const [o, O] of Object.entries(On)) if (O.map === id) pruefeOrt(o, O, alle, orte); return m; };
     // (a) aus Python-Daten
