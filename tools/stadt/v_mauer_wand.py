@@ -140,9 +140,23 @@ def flutlicht(fe, abstand=5.0, farbe="warm"):
                 k += abstand * 32
 
 
+@functools.lru_cache(None)
+def bodenfarben():
+    """Farben, die der Boden von Bollwerk und Mauerkrone hat (als r << 16 | g << 8 | b): Was eine andere Farbe trägt, ist ein Ding oder ein Schatten."""
+    import render as R
+    out = []
+    for name in ("bollwerk", "mauerkrone"):
+        a = np.zeros((384, 384, 4), np.uint8); a[..., 3] = 255
+        KB.fuelle(a, np.ones((384, 384), bool), name, R.SEED, np.tile(np.linspace(0, 90, 384, dtype=np.float32), (384, 1)), 5000, 3000)
+        out.append(np.unique(a[..., 0].astype(np.int64) << 16 | a[..., 1].astype(np.int64) << 8 | a[..., 2]))
+    return np.union1d(*out)
+
+
 def bankett(base, fe, nur, breite=40, seed=5):
-    """Plattenband hinter der Brüstung (Bankett der Geschütze): Sandsteinplatten längs der Mauer, Stufenkante zur Plattform. nur = wo gemalt werden darf."""
+    """Plattenband hinter der Brüstung (Bankett der Geschütze): Sandsteinplatten längs der Mauer, Stufenkante zur Plattform. nur = wo gemalt werden darf.
+    Gemalt wird nur auf blankem Boden: Geschütze, Fernrohre und Schatten, die schon dort liegen, bleiben stehen."""
     a = np.asarray(base).copy(); neu = False
+    nur = nur & np.isin(a[..., 0].astype(np.int64) << 16 | a[..., 1].astype(np.int64) << 8 | a[..., 2], bodenfarben())
     for z in zuege():
         Pk, aus = z["Pk"], z["aus"]
         for i in range(len(Pk) - 1):

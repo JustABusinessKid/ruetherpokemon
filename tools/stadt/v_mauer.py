@@ -122,18 +122,19 @@ DINGE = [
     ("hafen:polizei", 38.0, 226.0, dict(lage="rechts", dreh=6, seed=1)), ("hafen:schlauch", 128.0, 30.0, dict(lage="oben", dreh=-24, seed=6)),
     ("hafen:boje-gelb", 120.0, 100.0), ("hafen:boje-gelb", 124.0, 132.0), ("hafen:boje-gelb", 128.0, 160.0), ("hafen:boje-gelb", 112.0, 204.0),
     ("hafen:boje-fest", 92.5, 151.0), ("hafen:boje-fest", 60.5, 98.0), ("hafen:boje-rot", 20.0, 120.0), ("hafen:boje-gruen", 24.0, 222.0),
-    # Sant Jaume: Kugelstapel neben den Geschützen, Fahne an der Brüstung
-    ("mauern:kugelstapel", 343.0, 59.0, dict(n=3)), ("mauern:kugelstapel", 340.0, 56.0, dict(n=4)), ("mauern:kugelstapel", 337.0, 54.0, dict(n=3)),
-    ("mauern:kugelstapel", 332.0, 53.0, dict(n=2)), ("mauern:fahnenmast", 345.0, 60.0, dict(fahne="streifen")),
-    # Sant Jordi, Sant Pere, Sant Joan: Fahnen
-    ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 392.0, 138.0, dict(fahne="rot", seed=3)),
-    ("mauern:fahnenmast", 286.0, 201.0, dict(fahne="streifen", seed=4)),
     # Parc Reina Sofia: Lichterketten zwischen den Platanen (die runde Bühne zeichnet ZEICHNE)
     ("gruen:lichterkette", 367.0, 106.6, dict(nach=(375.0, 106.2), bunt=True)), ("gruen:lichterkette", 375.0, 106.2, dict(nach=(383.0, 106.6), bunt=True)),
     # Portal Nou: Wegweiser und Laterne am äußeren Mundloch (Feldecken am Rand des Wegs)
     ("gruen:wegweiser", 374.0, 117.0, dict(n=2, seed=3)), ("gruen:laterne", 370.0, 117.0, dict(typ="mast", seed=5)),
     # Windrosen in der Mitte der Bollwerke (flach)
     ("boden:rosette", 271.5, 35.5, dict(r=44, z=-1)), ("boden:rosette", 336.0, 60.5, dict(r=40, z=-1)), ("boden:rosette", 376.5, 127.5, dict(r=40, z=-1)),
+]
+# Auf den Bollwerken, nach dem Plattenband gezeichnet (ZEICHNE), alle an Feldecken: Kugelstapel neben den Geschützen von Sant Jaume, Fahnen
+BOLLWERK = [
+    ("mauern:kugelstapel", 343.0, 59.0, dict(n=3)), ("mauern:kugelstapel", 340.0, 56.0, dict(n=4)), ("mauern:kugelstapel", 337.0, 54.0, dict(n=3)),
+    ("mauern:kugelstapel", 332.0, 53.0, dict(n=2)), ("mauern:fahnenmast", 345.0, 60.0, dict(fahne="streifen")),
+    ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 392.0, 138.0, dict(fahne="rot", seed=3)),
+    ("mauern:fahnenmast", 286.0, 201.0, dict(fahne="streifen", seed=4)),
 ]
 BOOTE = {}
 LICHT = [(370.0, 117.0 - 58 / 32), (367.0, 106.6, "kette", dict(nach=(375.0, 106.2), farbe="warm")), (375.0, 106.2, "kette", dict(nach=(383.0, 106.6), farbe="warm"))]
@@ -200,6 +201,8 @@ def ZEICHNE(base, top, fenster):
     for cx, cy in W.platzbaeume(363, 89, 387, 107):
         if fe.drin(cx, cy, 6): fe.ding(base, top, "gruen:platane", cx, cy, scheibe="rost", seed=cx * 3 + cy)
     W.tore(top, fe, mein)
+    for name, x, y, opt in sorted(BOLLWERK, key=lambda e: e[2]):
+        if fe.drin(x, y, 6): fe.ding(base, top, name, x, y, **opt)
     # ---- Licht: Laternen auf Bollwerken und Wehrgang, Strahler am Fuß der Mauer
     for cx, cy in W.laternen():
         if fe.drin(cx, cy, 4) and not (331 <= cx <= 340 and cy <= 53):          # nicht vor der Tür des Museums
