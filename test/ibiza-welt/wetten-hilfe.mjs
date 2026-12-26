@@ -1,0 +1,30 @@
+// Ibiza-Welt, Paket „wetten“: Bauhilfen für wetten-*.test.mjs. Alles geht durch die Laufzeit: hingehen, ansprechen, wählen, Uhr laufen lassen.
+import assert from 'node:assert/strict';
+import { REG, installiere } from '../../js/ibiza/index.js';
+import wetten from '../../js/ibiza/wetten/index.js';
+import { ohneZufall, testWelt } from './hilfe.mjs';
+
+if (!REG.pakete.has('wetten')) installiere(wetten); // bis die Paketliste des Rahmens die Zeile hat
+ohneZufall(); // gewöhnliche Tage: kein Stromausfall, kein Alarm, kein Sturm
+export function spiel({ karte = 'out', x = 70, y = 89, zeit = '09:00', tag = 'di', ...o } = {}) {
+  const T = testWelt({ sats: 5000, rng: () => 0.1, ...o });
+  T.v = T.view(karte, x + 0.5, y + 0.5); T.welt.stelle({ zeit, tag }); T.welt.takt(16);
+  const zu = () => { if (T.welt.blatt) T.welt.zu(); };
+  const S = { T, zu, karte, get p() { return T.welt.stand.pakete.wetten; }, get s() { return T.welt.stand; }, get min() { return T.welt.lage.min; }, get tag() { return T.welt.lage.tag; }, get blatt() { return T.welt.blatt; }, get gesagt() { return T.e.gesagt.join('\n'); }, get sats() { return T.e.sats; },
+    k: () => T.welt.kontext(),
+    geh(a, b, k = null) { zu(); if (k && k !== S.karte) { T.v = T.view(k, a + 0.5, b + 0.5); S.karte = k; } T.v.u.x = a + 0.5; T.v.u.y = b + 0.5; T.welt.takt(16); },
+    punkt(id) { zu(); T.welt.punkt(id); return T.welt.blatt; },
+    sprich(id) { zu(); T.welt.sprich(id); assert.ok(T.welt.blatt, `${id} ist nicht da`); return T.welt.blatt; },
+    rede(q) { zu(); T.welt.tun({ rede: q }); return T.welt.blatt; }, // Gespräch einer Figur, die gerade woanders steht
+    figur(id) { return S.rede({ id, name: REG.figuren.get(id).name, rede: T.welt.figuren.figs.find(f => f.def.id === id).def.rede }); },
+    texte: () => (T.welt.blatt?.wahl || []).map(q => q.text).join(' | '),
+    opt: re => (T.welt.blatt?.wahl || []).find(q => re.test(q.text)),
+    waehle(re) { const q = S.opt(re); assert.ok(q, `${re} fehlt in: ${S.texte()}`); assert.ok(!q.aus, `${q.text}: ${q.grund}`); T.welt.waehle(T.welt.blatt.wahl.indexOf(q)); return T.welt.blatt; },
+    vor(n) { zu(); for (let i = 0; i < n; i++) T.vor(1); },
+    bis(zeit) { zu(); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); },
+    morgen(zeit = '05:40') { zu(); T.vor(Math.ceil(1740 - S.min) + 1); T.vor(1); if (zeit) { T.welt.stelle({ zeit }); T.vor(1); } },
+    // bei Tomeu auf eine Seite setzen: Wette (Name auf der Tafel), Seite (Text der Option)
+    setze(wette, seite, einsatz = 100) { S.geh(70, 89, 'out'); S.sprich('wetten-tomeu'); S.waehle(/Die Tafel/); S.waehle(wette); while (S.p.einsatz !== einsatz) S.waehle(/Einsatz ändern/); S.waehle(seite); const t = S.blatt.text; S.zu(); return t; },
+  };
+  return S;
+}

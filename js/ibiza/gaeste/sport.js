@@ -166,10 +166,15 @@ const LIGAPLAN = [[[H, GA], [SI, U]], [[H, U], [SI, GA]], [[GA, U], [H, SI]], [[
 const CUPPLAN = [['sport', 'england', 'kueche', 'buffet'], ['sport', 'kueche', 'england', 'buffet'], ['sport', 'buffet', 'england', 'kueche'], ['england', 'sport', 'buffet', 'kueche'], ['kueche', 'sport', 'buffet', 'england'], ['buffet', 'sport', 'kueche', 'england']];
 const wtVon = tag => ((tag % 7) + 7) % 7, vier = (id, ab, n) => Array.from({ length: n }, (_, i) => `${id}#${ab + i}`);
 const TAGE = new Map(), SIM = new Map();
+// >>> ibiza:wetten  Warum: Wer einem Spieler vor der Partie Bier ausgibt, verschiebt sie wirklich. Jede Partie ist aber fest aus ihrem Seed gerechnet: eingriff(id, n) rechnet
+// diese eine mit anderem Seed (n = 0: wie geplant), nur in dieser Welt. Ball, Laufwege, Stand und Tabelle folgen dann dem neuen Verlauf
+const EINGRIFF = new Map();
+export function eingriff(id, n) { n |= 0; if ((EINGRIFF.get(id) || 0) === n) return; if (n) EINGRIFF.set(id, n); else EINGRIFF.delete(id); TAGE.clear(); SIM.delete(id); }
+// <<<
 const wasch = m => { if (m.size > 60) m.clear(); };
 export function partien(tag) { // alle Partien des Tages: { id, tag, ort, art, n, von, bis, namen, figs, farben, wer (Kennungen für die Tabelle), wettbewerb }
   if (TAGE.has(tag)) return TAGE.get(tag);
-  const wt = wtVon(tag), out = [], P = (kurz, ort, art, von, bis, x) => { const id = `${tag}-${kurz}`; out.push({ id, tag, ort, art, von, bis, n: 1, seed: hashStr(`sport-${id}`) | 0, dur: (bis - von) * MIN_MS, wind: windVon(tag, von).st, farben: [], kraft: [0.5, 0.5], ...x }); };
+  const wt = wtVon(tag), out = [], P = (kurz, ort, art, von, bis, x) => { const id = `${tag}-${kurz}`; out.push({ id, tag, ort, art, von, bis, n: 1, seed: (hashStr(`sport-${id}`) + (EINGRIFF.get(id) || 0) * 7919) | 0, dur: (bis - von) * MIN_MS, wind: windVon(tag, von).st, farben: [], kraft: [0.5, 0.5], ...x }); };
   const liga = (kurz, ort, von, bis, wer, x) => P(kurz, ort, 'tennis', von, bis, { wer, figs: wer, namen: wer.map(w => LIGA[w].name), kraft: wer.map(w => LIGA[w].kraft), titel: 'Tennisliga', ...x });
   const cup = (kurz, von, bis, wer, x) => P(kurz, 'fussball', 'fussball', von, bis, { n: 4, wer, figs: wer.flatMap(w => vier(TEAM[w].fig, 0, 4)), namen: wer.map(w => TEAM[w].name), farben: wer.map(w => TEAM[w].farbe), kraft: wer.map(w => TEAM[w].kraft), titel: 'Playa-Cup', ...x });
   const so = wt === 6, tl = so && tabelle('liga', tag).map(z => z.id), tc = so && tabelle('cup', tag).map(z => z.id), l = so ? [[tl[2], tl[3]], [tl[0], tl[1]]] : LIGAPLAN[wt], c = so ? [tc[2], tc[3], tc[0], tc[1]] : CUPPLAN[wt];
