@@ -199,7 +199,7 @@ test('Eigenschaften je Karte: frei verhält sich wie draußen, massstab und name
   const T = frisch(); T.view('out', 88, 57);
   assert.ok(K.aussen('out') && K.aussen('probe-insel') && !K.aussen('probe-haus') && !K.aussen('lobby-palace') && !K.aussen('dach-lobby'));
   assert.deepEqual(['out', 'lobby-palace', 'probe-insel', 'probe-haus', 'probe-keller'].map(K.massstab), [2.5, 1.2, 2, 1, 1.2]);
-  assert.deepEqual(['out', 'lobby-palace', 'probe-insel', 'probe-haus'].map(K.kartenName), ['Playa Rüther', '', 'Probeinsel', '']);
+  assert.deepEqual(['out', 'lobby-palace', 'probe-insel', 'probe-haus'].map(K.kartenName), ['Playa Rüther', '', 'Probeinsel', 'Probehaus']); // Korrektur 26.12.2026: ohne welt.name heißt eine Zusatzkarte wie ihre Karte (vorher leer: Souvenir Imperio hatte keinen Ortsnamen)
   T.welt.stelle({ zeit: '13:00', tag: 'di' });
   T.welt.versetze({ karte: 'probe-insel', at: [12, 8] }); const v = T.view('probe-insel', 12, 8);
   assert.ok(K.gilt({ draussen: true }, T.welt.kontext()), 'Bedingung draussen');
