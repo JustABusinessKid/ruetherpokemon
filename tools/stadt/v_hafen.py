@@ -8,7 +8,7 @@ Von Hand (Vorlage: Luftbild PNOA in der Zwischenablage, Kenntnis der Stadt):
 - Straßenband der Avinguda de les Andanes quer durch die Promenade (dunkler Belag mit Randsteinen und acht Überwegen, flach und begehbar; zwischen
   x 220 und 243,5 unter y 287 geführt, darüber liegt `marina`), beiderseits Palmen (Ostkai) und Platanen (Westkai), Wellenpflaster zwischen Band und
   Kai, graues Plattenfeld mit Baumraster auf der Pier, Rosette unter dem Obelisken, Fahnen am Pierfuß.
-- Boote: 23 an den Liegeplätzen des Plans (BOOTE, jede anders, am Kai ausgerichtet), 72 von Hand (BOOTE_HAND): dritte Yacht am Ostkai, je sechs Heck
+- Boote: 23 an den Liegeplätzen des Plans (BOOTE, jede anders, am Kai ausgerichtet), 65 von Hand (BOOTE_HAND): dritte Yacht am Ostkai, je sechs Heck
   voraus an den Flanken der Pier, Fähre mit Heckrampe am Pierkopf, Ausflugsboot, Lotse, Polizei, zweite Reihe an den Yachtstegen 1 und 2, Steg 3 quer
   belegt, fünf llaüts in der Kerbe am Fischerkai, Ankerlieger, alte Fähre auf Reede. Namensschilder (Zeichenreihen) am Heck der großen Yachten.
 - Party-Yacht am Kopf von Steg 2 (Tür stadt-yacht): Tanzfläche, Pult, Boxen, Ballons, Wimpel, Lichterketten, Schwimmtiere, roter Teppich, Gangway.
