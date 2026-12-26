@@ -1,6 +1,8 @@
 """Eigene Bausteine des Viertels „hafen“ (tools/stadt/v_hafen.py): was die k_*-Module nicht haben. Reine Zeichenfunktionen in Bildpixeln.
 Gleicher Aufruf, gleiches Bild: Alles Gestreute hängt an Weltpixeln (ox, oy = Weltpixel der linken oberen Bildecke) und festen Startwerten.
   flaeche        Vieleck mit einem Belag füllen, mit Randsteinen (flach, begehbar): das Straßenband der Avinguda de les Andanes
+  klein          Fleck (nass, oel, rost), Riss, Kanaldeckel am Boden: wie k_boden.fleck, riss, kanaldeckel, aber in jedem Fenster gleich
+                 (die Bausteine aus k_boden würfeln nach Bildpixeln und sehen in zwei Fenstern verschieden aus)
   steinwurf      Wellenbrecher: Blöcke im Wasser entlang einer Maske (fest, im Wasser)
   namensschild   erfundener Name am Heck einer Yacht als Zeichenreihe (keine lesbare Schrift)
   oelfilm        schillernder Fleck auf dem Wasser
@@ -76,6 +78,47 @@ def flaeche(base, top, x, y, polygon=None, klasse="strasse", feld=None, seed=26,
                 d.line([(cx, cy - 1), (cx, cy + 1)], fill=_ton(rand, 0.74)); t += 20
             L += n
     base.paste(st, (x0, y0))
+
+
+def _rausch(dx, dy, seed):
+    """Zufallswert 0…1 je Pixel aus der Lage zum Fußpunkt (nicht zum Bild): gleich in jedem Fenster"""
+    n = (dx.astype(np.int64) * 73856093) ^ (dy.astype(np.int64) * 19349663) ^ (int(seed) * 83492791 + 12345)
+    n = (n ^ (n >> 13)) * 1274126177
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def klein(base, top, x, y, art="nass", seed=0, r=None, **_):
+    """Kleinkram am Boden, flach und begehbar. art: nass, oel, rost (Fleck: dunkelt den Boden gerastert ab), riss, deckel_rund, deckel_eckig, deckel_klein"""
+    w, h = base.size; d = ImageDraw.Draw(base)
+    if art.startswith("deckel"):
+        if art == "deckel_eckig":
+            d.rectangle([x - 8, y - 8, x + 8, y + 8], fill=(112, 112, 108), outline=(66, 66, 64))
+            for k in range(-6, 7, 3): d.line([(x - 6, y + k), (x + 6, y + k)], fill=(86, 86, 84))
+            d.rectangle([x - 2, y - 2, x + 2, y + 2], fill=(72, 72, 70))
+        else:
+            q = 5 if art == "deckel_klein" else 8
+            d.ellipse([x - q, y - q, x + q, y + q], fill=(118, 116, 110), outline=(64, 64, 62)); d.ellipse([x - q + 2, y - q + 2, x + q - 2, y + q - 2], outline=(90, 90, 86))
+            d.line([(x - q + 3, y), (x + q - 3, y)], fill=(84, 84, 80)); d.line([(x, y - q + 3), (x, y + q - 3)], fill=(84, 84, 80)); d.point((x - 2, y - 2), fill=(150, 148, 140))
+        return
+    if art == "riss":
+        px, py = float(x), float(y); pts = [(px, py)]
+        for i in range(5 + _h(seed, "n") % 4):
+            px += 4 + _r(seed, i, 1) * 6; py += (_r(seed, i, 2) - 0.5) * 9; pts.append((px, py))
+        d.line(pts, fill=(150, 136, 112)); d.line([pts[2], (pts[2][0] + 5, pts[2][1] + 7)], fill=(150, 136, 112))
+        return
+    r = r or 9 + _h(seed, "r") % 6
+    x0, y0, x1, y1 = max(0, x - 2 * r), max(0, y - r), min(w, x + 2 * r + 1), min(h, y + r + 1)
+    if x1 <= x0 or y1 <= y0: return
+    a = np.asarray(base.crop((x0, y0, x1, y1))).copy()
+    Y, X = np.mgrid[y0 - y:y1 - y, x0 - x:x1 - x]
+    dd = np.hypot(X / 1.7, Y) / r + 0.22 * np.sin(X / 4.0 + seed) * np.cos(Y / 3.0 - seed)
+    zufall = _rausch(X, Y, seed)
+    ton, anteil = {"nass": ((120, 112, 96), 0.2), "oel": ((52, 50, 56), 0.34), "rost": ((168, 96, 52), 0.3)}[art]
+    m = (dd < 1.0) & (zufall < 1.15 - dd)
+    a[m, :3] = (a[m, :3].astype(np.float32) * (1 - anteil) + np.array(ton, np.float32) * anteil).astype(np.uint8)
+    kern = (dd < 0.45) & (zufall < 0.7)
+    a[kern, :3] = (a[kern, :3].astype(np.float32) * (1 - anteil * 0.6) + np.array(ton, np.float32) * anteil * 0.6).astype(np.uint8)
+    base.paste(Image.fromarray(a), (x0, y0))
 
 
 # ---------------------------------------------------------------- Wellenbrecher
@@ -158,12 +201,12 @@ def party(base, top, x, y, laenge, breite=110):
     """Schmuck der Party-Yacht. (x, y) = Heck (Mitte), der Bug zeigt nach unten, laenge und breite in Pixeln."""
     d = ImageDraw.Draw(base); t = ImageDraw.Draw(top)
     # Tanzfläche: bunte Platten mittschiffs hinter dem Aufbau
-    fx, fy = x - 22, y + int(laenge * 0.24)
-    d.rectangle([fx - 2, fy - 2, fx + 45, fy + 33], fill=(34, 30, 44), outline=H.MS2)
+    fx, fy = x - 32, y + int(laenge * 0.24)
+    d.rectangle([fx - 2, fy - 2, fx + 65, fy + 40], fill=(34, 30, 44), outline=H.MS2)
     for j in range(3):
-        for i in range(4):
+        for i in range(5):
             c = BUNT[_h(i, j, "t") % 6]
-            d.rectangle([fx + i * 11, fy + j * 11, fx + i * 11 + 9, fy + j * 11 + 9], fill=c); d.line([(fx + i * 11, fy + j * 11), (fx + i * 11 + 9, fy + j * 11)], fill=_ton(c, 1.3))
+            d.rectangle([fx + i * 13, fy + j * 13, fx + i * 13 + 11, fy + j * 13 + 11], fill=c); d.line([(fx + i * 13, fy + j * 13), (fx + i * 13 + 11, fy + j * 13)], fill=_ton(c, 1.3))
     # Pult mit zwei Tellern, Boxen links und rechts
     px, py = x - 13, fy - 15
     d.rectangle([px, py, px + 26, py + 9], fill=(40, 42, 50), outline=INK)
@@ -186,6 +229,14 @@ def party(base, top, x, y, laenge, breite=110):
         wx = x - 46 + k * 7; wy = y + 44 + int(3 * math.sin(k / 13 * math.pi))
         t.polygon([(wx, wy), (wx + 5, wy), (wx + 2, wy + 6)], fill=BUNT[k % 6] + (255,))
     t.line([(x - 46, y + 44), (x + 46, y + 44)], fill=(240, 240, 240, 255))
+    # Lichterketten vom Heck zum Aufbau (bei Tag bunte Birnen)
+    for s in (-1, 1):
+        a, b = (x + s * 50, y + 6), (x + s * 14, y + int(laenge * 0.47))
+        t.line([a, b], fill=(60, 60, 66, 255))
+        n = int(math.hypot(b[0] - a[0], b[1] - a[1]) // 9)
+        for k in range(1, n):
+            qx, qy = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n + 2
+            t.rectangle([qx - 1, qy - 1, qx + 1, qy + 1], fill=BUNT[k % 6] + (255,))
 
 
 # ---------------------------------------------------------------- Wasser
@@ -237,6 +288,7 @@ if __name__ == "__main__":
         m = np.zeros((300, 420), bool); m[100:150, 10:200] = True
         steinwurf(b, m, 640, 320, nass=np.tile(np.arange(420) < 60, (300, 1)))
         namensschild(b, 300, 40, 3); namensschild(b, 300, 70, 4, quer=False); unterwasser(b, 300, 120); oelfilm(b, 330, 180, 20, 2)
+        for i, art in enumerate(("nass", "oel", "rost", "riss", "deckel_rund", "deckel_eckig", "deckel_klein")): klein(b, t, 30 + i * 28, 52, art, i)
         moewenfels(b, 80, 220, 20, 5); party(b, t, 300, 150, 300); schwimmtier(b, 380, 40); schwimmtier(b, 380, 70, "einhorn"); schwimmtier(b, 380, 100, "ring")
         return Image.alpha_composite(b, t)
     a, c = probe(), probe()

@@ -19,7 +19,8 @@ import math
 import scene as S, k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM      # noqa: F401  (für ZEICHNE)
 import v_hafen_teile as T
 
-KB.KATALOG.setdefault("hafen_flaeche", T.flaeche)      # eigener flacher Baustein für DINGE (z=-1: liegt unter Laternen, Bäumen, Bänken)
+KB.KATALOG.setdefault("hafen_flaeche", T.flaeche)      # eigene flache Bausteine für DINGE (z < 0: liegen unter Laternen, Bäumen, Bänken)
+KB.KATALOG.setdefault("hafen_klein", T.klein)
 
 
 # ---------------------------------------------------------------- Linien des Hafens (aus dem Feldraster abgelesen)
@@ -50,7 +51,8 @@ def _band():
     while x < BAND[1]:
         xb = min(BAND[1], x + 6.0); ya, yb = band_y(x), band_y(xb)
         o = [(x, ya - 1.5), (xb, yb - 1.5)]; u = [(x, ya + 1.5), (xb, yb + 1.5)]
-        out.append(("boden:hafen_flaeche", (x + xb) / 2, (ya + yb) / 2, dict(polygon=o + u[::-1], linie=o, punkte=u, klasse="strasse", feld=((x + xb) / 2, (ya + yb) / 2), z=-2)))
+        kopf = [(x, ya + 1.5)] if x == BAND[0] else []                       # am Anfang des Bands ein Randstein quer
+        out.append(("boden:hafen_flaeche", (x + xb) / 2, (ya + yb) / 2, dict(polygon=o + u[::-1], linie=kopf + o, punkte=u, klasse="strasse", feld=((x + xb) / 2, (ya + yb) / 2), z=-2)))
         x = xb
     for x in UEBERWEGE:
         ya, yb = band_y(x), band_y(x + 2)
@@ -185,9 +187,9 @@ BOOTE_HAND = [
     (x_s3(326.5) + 1.15, 327.15, 30, "rechts", 30.0, "super-klassik", "heck", 8, dict(rumpf="weiss", name=True)),
     (x_s3(335.0) + 1.15, 335.65, 18, "rechts", 30.0, "motor", "heck", 9, dict(rumpf="anthrazit")),
     (x_s3(342.5) + 1.15, 343.15, 16, "rechts", 30.0, "katamaran", "heck", 4, {}),
-    (x_s3(324.0) - 1.15, 323.35, 11, "links", 30.0, "segel", "heck", 12, dict(licht=False)),
-    (x_s3(331.0) - 1.15, 330.35, 9, "links", 30.0, "motor-offen", "heck", 3, dict(licht=False)),
-    (x_s3(338.0) - 1.15, 337.35, 12, "links", 30.0, "segel-holz", "heck", 2, dict(licht=False)),
+    (x_s3(328.0) - 1.15, 327.35, 10, "links", 30.0, "segel", "heck", 12, dict(licht=False)),
+    (x_s3(334.0) - 1.15, 333.35, 9, "links", 30.0, "motor-offen", "heck", 3, dict(licht=False)),
+    (x_s3(340.0) - 1.15, 339.35, 11, "links", 30.0, "segel-holz", "heck", 2, dict(licht=False)),
     # Fischerkai: llaüts in der Kerbe, Heck an der schrägen Kante
     (89.6, 282.6, 9, "rechts", 32.0, "llaut", "heck", 1, dict(farbe=(47, 111, 184), licht=False)),
     (87.8, 285.5, 10, "rechts", 32.0, "llaut", "heck", 4, dict(farbe=(216, 53, 42), licht=False)),
@@ -213,7 +215,7 @@ def _stege():
     arts = (("motor-offen", 9, "weiss"), ("segel", 11, "marine"), ("motor", 12, "creme"), ("segel-holz", 12, None), ("motor-offen", 10, "silber"), ("segel", 13, "rot"),
             ("motor", 13, "weiss"), ("schlauch", 6, None), ("katamaran", 11, None), ("motor", 11, "anthrazit"), ("segel", 10, "creme"), ("motor-offen", 8, "marine"))
     k = 0
-    for fx, ys_l, ys_r in ((x_s2, (304.3, 311.7, 319.2, 326.6), (300.6, 304.3, 311.7, 319.2, 326.6)), (x_s1, (296.2, 299.8, 307.0, 314.2, 321.4, 328.4), (296.0, 299.8, 307.0, 314.2, 321.4, 328.4))):
+    for fx, ys_l, ys_r in ((x_s2, (304.3, 311.7, 319.2, 326.6), (300.6, 304.3, 311.7, 319.2, 326.6)), (x_s1, (296.2, 307.2, 314.2, 321.4, 328.6), (296.0, 299.8, 307.0, 314.2, 320.9))):
         for y in ys_l:
             a, L, r = arts[k % len(arts)]; k += 1
             out.append((fx(y) - 1.5, y, L, "links", _DS, a, "heck", 20 + k, dict(licht=False, **({"rumpf": r} if r else {}))))
@@ -251,6 +253,10 @@ def _baeume():
     for i, x in enumerate(range(249, 314, 7)):                    # Platanen am Westkai
         if any(abs(x - q) < 2.0 for q in (271, 289, 256.5, 260.5)): continue
         out.append(("gruen:platane", float(x), float(round(band_y(x) + 2.6)), dict(scheibe=("rost", "erde")[i % 2], seed=50 + i)))
+    for i, x in enumerate((135, 143, 151, 159, 167, 175, 199, 215)):       # Landseite des Bands: zweite Reihe, versetzt
+        out.append(("gruen:palme", float(x), float(round(band_y(x) - 2.6)), dict(R=(34, 40, 46, 40)[i % 4], seed=70 + i)))
+    for i, x in enumerate((266, 273, 280, 294, 301, 308)):
+        out.append(("gruen:platane", float(x), float(round(band_y(x) - 2.6)), dict(scheibe=("erde", "rost")[i % 2], seed=80 + i)))
     for x in (226, 231, 236, 240):                                # Baumraster auf der Pier (Luftbild)
         for y in (304, 308, 312):
             out.append(("gruen:olive", float(x), float(y), dict(R=22, seed=x + y)))
@@ -276,11 +282,11 @@ def _kai_zeug():
     flecken = ((115.5, 274.6, "nass"), (131.2, 278.0, "rost"), (151.5, 281.9, "oel"), (168.4, 285.6, "nass"), (186.5, 289.3, "rost"), (199.5, 292.2, "nass"), (214.5, 295.0, "oel"),
                (259.5, 298.2, "nass"), (274.5, 295.6, "rost"), (294.5, 292.2, "nass"), (316.5, 288.3, "oel"), (221.5, 318.5, "rost"), (241.5, 330.5, "nass"), (225.5, 354.5, "oel"),
                (72.5, 280.5, "nass"), (70.5, 277.0, "nass"), (76.5, 290.5, "rost"), (48.5, 322.5, "nass"), (33.5, 348.5, "rost"), (86.5, 287.5, "oel"))
-    for i, (x, y, art) in enumerate(flecken): out.append(("boden:fleck_" + art, x, y, dict(seed=i, z=-1)))
+    for i, (x, y, art) in enumerate(flecken): out.append(("boden:hafen_klein", x, y, dict(art=art, seed=i, z=-1)))
     for i, (x, y) in enumerate(((137.5, 270.5), (158.5, 276.5), (196.5, 284.5), (224.5, 289.5), (249.5, 293.5), (276.5, 290.5), (302.5, 286.5), (230.5, 306.5), (237.5, 316.5), (70.5, 270.5), (140.5, 262.5), (300.5, 277.5))):
-        out.append(("boden:kanaldeckel_" + ("rund", "eckig", "klein")[i % 3], x, y, dict(seed=i, z=-1)))
+        out.append(("boden:hafen_klein", x, y, dict(art="deckel_" + ("rund", "eckig", "klein")[i % 3], seed=i, z=-1)))
     for i, (x, y) in enumerate(((120.5, 273.2), (163.5, 283.2), (211.5, 293.0), (266.5, 296.2), (305.5, 289.4), (219.5, 329.5), (243.5, 312.5), (46.5, 326.5), (72.5, 286.5), (126.5, 262.2))):
-        out.append(("boden:riss", x, y, dict(seed=i, z=-1)))
+        out.append(("boden:hafen_klein", x, y, dict(art="riss", seed=i, z=-1)))
     return out
 
 
@@ -318,6 +324,12 @@ def _fischerkai():
         ("boden:rosette", 71.0, 269.0, dict(r=56, z=-1)),
         ("gruen:lichterkette", 78.9, 272.6, dict(nach=(72.0, 276.9))), ("gruen:menuetafel", 82.6, 274.4, dict(typ="aufsteller", zeichen="fisch")),
         ("gruen:muelleimer", 66.0, 274.0, dict(typ="korb")), ("gruen:wegweiser", 84.0, 276.0, dict(n=2)),
+        ("hafen:netz", 84.4, 279.4, dict(laenge=84, breite=52, lage="unten", dreh=-32, z=-1, seed=7)),
+        ("hafen:taurolle", 77.0, 286.0, dict(seed=4)), ("hafen:fass", 81.0, 284.0, dict(seed=6)), ("gruen:handkarren", 76.0, 281.0, dict(typ="kisten", seed=2)),
+        ("gruen:olive", 79.0, 279.0, dict(R=30, seed=2)), ("gruen:palme", 86.0, 272.0, dict(R=40, seed=5)), ("gruen:palme", 76.0, 268.0, dict(R=34, seed=6)),
+        ("hafen:netz", 46.6, 326.4, dict(laenge=64, breite=40, lage="unten", dreh=31, z=-1, seed=3)),                      # Netze zum Trocknen auf der Mole
+        ("hafen:netz", 35.2, 345.2, dict(laenge=60, breite=38, lage="unten", dreh=31, farbe=((200, 87, 74), (147, 58, 50)), z=-1, seed=4)),
+        ("hafen:taurolle", 45.0, 330.0, dict(seed=7)), ("hafen:fass", 34.0, 349.0, dict(seed=8)), ("hafen:taurolle", 24.0, 364.0, dict(seed=9)),
     ]
 
 
@@ -327,9 +339,9 @@ def _promenade():
         ("boden:rosette", 236.0, 295.0, dict(r=92, z=-1)),                                                        # Rund um den Obelisken
         ("boden:rosette_klein", 232.5, 302.0, dict(z=-1)),
         ("gruen:fahne", 229.0, 300.0, dict(farben="spanien", seed=1)), ("gruen:fahne", 231.0, 300.0, dict(farben="europa", seed=2)), ("gruen:fahne", 233.0, 300.0, dict(farben="blauweiss", seed=3)),
-        ("gruen:stadtplan", 229.0, 289.0), ("gruen:wegweiser", 243.0, 299.0, dict(n=4)), ("gruen:uhr", 259.0, 292.0), ("gruen:stadtplan", 259.0, 295.0),
-        ("gruen:fahne", 262.0, 296.0, dict(farben="tuerkis", seed=4)), ("gruen:telefonzelle", 244.0, 290.0), ("gruen:briefkasten", 230.0, 321.0),
-        ("gruen:wegweiser", 232.0, 354.0, dict(n=2)), ("gruen:fahrradstaender", 236.6, 317.9, dict(raeder=3)),
+        ("gruen:stadtplan", 229.0, 291.0), ("gruen:wegweiser", 243.0, 299.0, dict(n=4)), ("gruen:uhr", 259.0, 293.0), ("gruen:stadtplan", 259.0, 295.0),
+        ("gruen:fahne", 262.0, 296.0, dict(farben="tuerkis", seed=4)), ("gruen:telefonzelle", 244.0, 292.0), ("gruen:briefkasten", 230.0, 321.0),
+        ("gruen:wegweiser", 232.0, 354.0, dict(n=2)),
         ("gruen:fahne", 20.0, 372.0, dict(farben="spanien", seed=7)),
     ]
     eimer = ((128, 268), (156, 275), (186, 284), (214, 290), (234, 291), (252, 296), (272, 292), (290, 290), (313, 288), (223, 316), (234, 316), (53, 314), (43, 332), (31, 353), (120, 269), (200, 278), (274, 277), (300, 275))
@@ -349,10 +361,10 @@ def _promenade():
     # Menütafeln der Lokale an der Tür, Windlichter der Bars
     out += [("gruen:menuetafel", 286.2, 274.35, dict(typ="aufsteller", zeichen="fisch")), ("gruen:menuetafel", 316.6, 269.35, dict(typ="staffelei", zeichen="krug")),
             ("gruen:menuetafel", 131.2, 258.35, dict(typ="pult", zeichen="krug")), ("gruen:menuetafel", 179.7, 265.3, dict(typ="aufsteller", zeichen="brot")),
-            ("gruen:windlicht", 161.3, 262.2, dict(typ="gruppe")), ("gruen:windlicht", 323.3, 269.2, dict(typ="gruppe")), ("gruen:postkartenstaender", 144.3, 259.3, dict(seed=3))]
+            ("gruen:windlicht", 161.3, 262.2, dict(typ="gruppe")), ("gruen:windlicht", 323.3, 269.2, dict(typ="gruppe")), ("gruen:postkartenstaender", 143.5, 258.75, dict(seed=3))]
     # Lichterketten über den Terrassen (leuchten nachts: LICHT)
     for a, b, bunt in KETTEN: out.append(("gruen:lichterkette", a[0], a[1], dict(nach=b, bunt=bunt)))
-    out += [("gruen:wimpelkette", 254.0, 291.6, dict(nach=(261.0, 290.6))), ("gruen:wimpelkette", 78.9, 270.2, dict(nach=(69.0, 264.6)))]
+    out += [("gruen:wimpelkette", 254.0, 293.4, dict(nach=(261.0, 292.6))), ("gruen:wimpelkette", 78.9, 270.2, dict(nach=(69.0, 264.6)))]
     return out
 
 
@@ -370,7 +382,7 @@ BOJEN = [("gelb", 112.0, 322.0), ("gelb", 136.0, 343.0), ("gelb", 168.0, 344.0),
 
 DINGE = (_band() + _baeume() + _kai_zeug() + _yacht_zeug() + _fischerkai() + _promenade()
          + [("hafen:boje-" + a, x, y, dict(seed=i)) for i, (a, x, y) in enumerate(BOJEN)]
-         + [("hafen:boje-kette", 96.0, 300.0, dict(lage="rechts", dreh=24, laenge=220)),
+         + [("hafen:gangway", PARTY[0] - 0.15, PARTY[1] + 0.7, dict(lage="oben", laenge=52, seed=3)),                # vom Heck der Party-Yacht zum Stegkopf (Tür stadt-yacht)
             ("hafen:tankstelle", 333.0, 299.0, dict(seed=1)),                                                     # Tankponton im Wasser neben Steg 1
             ("hafen:leuchtfeuer-rot", 16.0, 375.9, dict(hoehe=96)),
             ("hafen:fender-kugel", 252.6, 301.4), ("hafen:fender", 262.5, 299.6), ("hafen:fender", 224.6, 359.2), ("hafen:fender-kugel", 233.8, 360.6)])
@@ -423,7 +435,7 @@ LICHT += _boot_licht()
 
 # ---------------------------------------------------------------- freies Zeichnen
 def _mole_maske(fenster, np):
-    """Wasser an der Seeseite der Mole und der Küste davor, bis 44 Pixel vom Land"""
+    """Wasser an der Seeseite der Mole und der Küste davor, bis 62 Pixel vom Land"""
     from scipy import ndimage as ndi
     wasser = fenster.klasse == S.WASSER
     Y, X = np.mgrid[0:fenster.h, 0:fenster.w]
@@ -432,7 +444,7 @@ def _mole_maske(fenster, np):
     m = wasser & see
     if not m.any(): return None, None
     dist = ndi.distance_transform_edt(wasser)
-    return m & (dist < 44) & fenster.maske("hafen"), m & (dist > 22)
+    return m & (dist < 62) & fenster.maske("hafen"), m & (dist > 36)
 
 
 def ZEICHNE(base, top, fenster):
@@ -443,7 +455,7 @@ def ZEICHNE(base, top, fenster):
         if m is not None and m.any(): T.steinwurf(base, m, fenster.x0, fenster.y0, seed=7, nass=nass)
         for i, (x, y) in enumerate(((57.2, 296.0), (50.4, 314.2), (44.3, 324.6), (37.2, 336.4), (30.6, 347.5), (24.0, 358.4), (60.6, 268.4), (61.0, 281.0), (17.4, 369.6))):
             if fenster.drin(x, y, 1): T.moewe(base, *fenster.px(x, y), seed=i)
-    for i, (x, y, r, n) in enumerate(((28.0, 318.0, 20, 3), (12.0, 338.0, 15, 2), (40.0, 292.0, 12, 1), (98.5, 309.0, 13, 2))):       # Möwenfelsen
+    for i, (x, y, r, n) in enumerate(((27.0, 316.0, 36, 4), (10.5, 340.0, 26, 3), (38.0, 290.0, 20, 2))):       # Möwenfelsen vor der Mole
         if fenster.drin(x, y, 3): T.moewenfels(base, *fenster.px(x, y), r=r, seed=20 + i, moewen=n)
     # --- Unterwasserstrahler (heller Schein hinter dem Heck der großen Yachten), vor den Booten gemalt
     for b in BOOTE_HAND:
@@ -467,6 +479,24 @@ def ZEICHNE(base, top, fenster):
         T.party(base, top, px, py, PARTY[2] * 16)
         for (x, y), art in (((300.4, 343.6), "flamingo"), ((307.6, 349.0), "einhorn"), ((299.8, 351.4), "ring"), ((308.2, 340.6), "ring"), ((300.9, 357.5), "flamingo")):
             T.schwimmtier(base, *fenster.px(x, y), art)
+    # --- Fährterminal: aus dem grauen Kiesdach wird ein helles Lamellendach (nur die Dachfarben werden umgefärbt, Aufbauten und Schatten bleiben)
+    if fenster.drin(227, 336, 24):
+        (ax, ay), (bx, by) = fenster.px(219, 320.5), fenster.px(236, 352)
+        ax, ay, bx, by = max(0, ax), max(0, ay), min(fenster.w, bx), min(fenster.h, by)
+        if bx > ax and by > ay:
+            from PIL import Image
+            a = np.asarray(base.crop((ax, ay, bx, by))).copy(); rgb = a[..., :3]
+            Y, X = np.mgrid[ay + fenster.y0:by + fenster.y0, ax + fenster.x0:bx + fenster.x0]
+            lat = (X + (Y * 0.22).astype(np.int64)) % 12
+            grau = KH.C.DACH_GRAU; hell = KH.C.DACH_KALK
+            dach = np.zeros(rgb.shape[:2], bool); kante = np.zeros_like(dach)
+            for i, c in enumerate(grau):
+                t = (rgb == np.array(c, np.uint8)).all(2)
+                if i < 3: dach |= t
+                else: kante |= t
+            rgb[dach & (lat < 6)] = hell[0]; rgb[dach & (lat >= 6)] = hell[1]; rgb[dach & ((lat == 0) | (lat == 6))] = hell[2]
+            rgb[dach & (Y % 64 == 0)] = hell[3]; rgb[kante] = hell[3]
+            base.paste(Image.fromarray(a), (ax, ay))
     # --- Ölfilm
-    for i, (x, y, r) in enumerate(((335.4, 302.2, 24), (88.6, 294.6, 18), (232.6, 365.0, 26), (212.0, 300.4, 14), (270.6, 304.6, 12))):
+    for i, (x, y, r) in enumerate(((335.4, 302.2, 24), (88.6, 294.6, 18), (233.6, 366.0, 26), (212.0, 300.4, 14), (270.6, 304.6, 12), (64.0, 322.0, 12))):
         if fenster.drin(x, y, 3): T.oelfilm(base, *fenster.px(x, y), r=r, seed=i)
