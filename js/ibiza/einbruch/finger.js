@@ -75,8 +75,9 @@ export function greife(k, def = k.f, fest = null) {
   if (L.d === FREMDKARTE) { p.karte = { nr: L.nr, bis: jetzt(k) + 45, fig: def.id }; lerne(k, L.nr); }
   if (L.etage) p.etage = { w: L.etage, tag: k.l.tag };
   const personal = def.tags?.includes('personal');
-  wirke({ ton: 'steal', zaehle: E('griff'), sammle: { [SAMMLUNG]: personal ? [E('griff'), E('personal')] : [E('griff')] }, tat: { was: `${def.name || 'Jemand'}: ${L.d ? name(L.d) : 'Geld'} aus der Tasche gezogen`, schwere: personal ? 15 : 10, r: 5 } }, k);
-  if (k.s.akte.at(-1)?.zeuge && !k.jagd) wirke({ jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
+  const zeuge = k.nahe?.(['personal'], 5, true), gesehen = !!zeuge && zeuge.id !== def.id; // wer vom Haus zusieht; der Bestohlene selbst hat ja nichts gemerkt
+  wirke({ ton: 'steal', zaehle: E('griff'), sammle: { [SAMMLUNG]: personal ? [E('griff'), E('personal')] : [E('griff')] }, tat: { was: `${def.name || 'Jemand'}: ${L.d ? name(L.d) : 'Geld'} aus der Tasche gezogen`, schwere: personal ? 15 : 10, zeuge: gesehen } }, k);
+  if (gesehen && !k.jagd) wirke({ jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
   k.zt = `${W[1]}${wie} ${L.d === FREMDKARTE ? `Eine Zimmerkarte, Nummer ${L.nr}. Am Putzwagen im Flur lässt sie sich klonen. In einer Dreiviertelstunde vermisst er sie.` : L.etage ? `Die Etagenkarte für Flügel ${L.etage}000. Sie öffnet dort heute jede Tür.` : L.d ? `${name(L.d)}.` : L.text}`;
   return true;
 }

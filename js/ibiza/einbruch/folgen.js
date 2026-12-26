@@ -53,7 +53,7 @@ const rezeption = { tags: ['rezeption'], wahl: [
   { text: 'Eine Zimmerkarte abgeben: „Lag am Pool.“', wenn: { hat: FREMDKARTE }, wirkung: k => { const p = P(k); nimm(k.s, FREMDKARTE, 1); if (p.karte) delete p.zug[p.karte.fig]; p.karte = null; wirke({ sats: 40, ruf: { personal: 1 }, zaehle: E('zurueck'), sammle: { [SAMMLUNG]: E('zurueck') } }, k); }, sagt: '„Wie aufmerksam!“ 40 Sats Finderlohn aus der Kaffeekasse. Die Kopie in deiner Tasche erwähnst du nicht.' }] };
 const liste = k => P(k).faelle.filter(f => f.st >= 1 && f.tag >= k.l.tag - 2);
 const zettel = { id: E('zettel'), karte: 'lobby-palace', at: [24, 22], name: 'Zettel an der Rezeption', zeichen: 'frage', ohneMerk: true, wenn: k => liste(k).length > 0, rede: [{
-  sagt: k => `Ein Zettel, mit Klebeband am Tresen: „Gäste vermissen: ${liste(k).map(f => `Zimmer ${f.nr}: ${und(dingeVon(f.nr, f.g).map(name)) || 'Inhalt der Minibar'}${f.st === 2 ? ' (wieder da)' : ''}${f.bei ? `, zum Teil gefunden in ${f.bei}` : ''}`).join('. ')}. Hinweise an die Rezeption. Bitte schließen Sie Ihre Balkontür.“`, wahl: [
+  sagt: k => `Ein Zettel, mit Klebeband am Tresen: „Gäste vermissen: ${liste(k).map(f => `Zimmer ${f.nr}: ${und(dingeVon(f.nr, f.g).map(name)) || (f.st === 2 ? 'alles' : 'Inhalt der Minibar')}${f.st === 2 ? ' (wieder da)' : ''}${f.bei ? `, zum Teil gefunden in ${f.bei}` : ''}`).join('. ')}. Hinweise an die Rezeption. Bitte schließen Sie Ihre Balkontür.“`, wahl: [
     { text: 'Dazuschreiben: „Ich habe Engländer gesehen.“', wenn: { einmal: E('hinweis') }, wirkung: { einmal: E('hinweis'), fahndung: -5, ruf: { englaender: -1 }, dauert: 1 }, sagt: 'Mit dem Kugelschreiber vom Tresen, in verstellter Schrift. Sie sieht aus wie deine, nur schiefer.' },
     { text: 'Weitergehen' }] }] };
 

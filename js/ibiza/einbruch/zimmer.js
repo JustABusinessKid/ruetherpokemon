@@ -24,7 +24,7 @@ export function hinein(k, wie, nr) {
   const w = wechsel(B, k);
   let zurueck = da ? t : w != null ? absMin(k, w) : t + 600, frueh = 0;
   if (!da && wie !== 'alarm' && zurueck - t > 25 && rnd(k.l.tag, nr, 77) < 0.22) { zurueck = t + 8 + Math.floor(rnd(k.l.tag, nr, 78) * 10); frueh = 1; } // etwas vergessen
-  p.drin = { nr, wie, ab: t, zurueck, plan: da ? t : w != null ? absMin(k, w) : t + 600, frueh, hoert: da ? 1 : 0, da: da ? 1 : 0, bleibt: da && w != null ? absMin(k, w) : 0, v: da ? 'balkon' : '', g0: r.g, wer: wer(k) || null };
+  p.drin = { nr, wie, ab: t, zurueck, plan: da ? t : w != null ? absMin(k, w) : t + 600, frueh, hoert: da ? 1 : 0, da: da ? 1 : 0, bleibt: da && w != null ? absMin(k, w) : 0, v: da ? 'balkon' : '', g0: r.g, wer: wer(k) || null, px: da ? k.stehen?.()[0]?.[0] ?? null : null, py: da ? k.stehen?.()[0]?.[1] ?? null : null };
   if (wie === 'general') { p.proto.push({ nr, tag: k.l.tag, min: Math.floor(k.l.min), wer: wer(k) || null }); if (p.proto.length > 8) p.proto.shift(); }
   wirke({ flag: { [RAUM]: B.raum }, zustand: { [E('drin')]: 600 }, zaehle: E('drin'), sammle: { [SAMMLUNG]: E(`w-${wie}`) }, tat: { was: `In Zimmer ${nr} eingestiegen`, schwere: 25, r: 4, ...(LEISE.includes(wie) && { zeuge: false }) },
     ...(wie !== 'balkon' && { versetze: { ort: B.raum, platz: 'bett' }, dauert: 1 }) }, k);
