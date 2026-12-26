@@ -49,7 +49,7 @@ export default {
       aus: { effekt: { art: 'spritzt', gruppe: true, n: 8 }, ton: 'wave', sagt: 'Wieder an Land. Ihr riecht jetzt wie der Hafen.', zustand: { [H('hafenwasser')]: 90 } } },
   },
   zustaende: {
-    [H('hafenwasser')]: { name: 'Riecht nach Hafen', art: 'schlecht', warte: 1.3, tagebuch: 'Im Hafenbecken gewesen. Man riecht es.', sprueche: { hildegard: ['Du gehst so in kein Lokal.'], viktor: ['Diesel. Ehrlicher Geruch.'], christian: ['Das war das teuerste Bad meines Lebens, wenn die uns kriegen.'] } },
+    [H('hafenwasser')]: { name: 'Riecht nach Hafen', art: 'schlecht', warte: 1.3, erklaert: 'Ihr wart im Hafenbecken und riecht nach Diesel. Bedient werdet ihr später als die anderen. Es verfliegt von selbst.', tagebuch: 'Im Hafenbecken gewesen. Man riecht es.', sprueche: { hildegard: ['Du gehst so in kein Lokal.'], viktor: ['Diesel. Ehrlicher Geruch.'], christian: ['Das war das teuerste Bad meines Lebens, wenn die uns kriegen.'] } },
   },
   dinge: {
     [POST]: { name: 'Flaschenpost', text: 'Eine Sektflasche mit Zettel. Aufmachen.', bild: B('d-flaschenpost'), benutzen: { wirkung: { sats: 150, laune: 5, sammle: klebe('flaschenpost') }, sagt: '„Wer das findet: Die Gran Dividendo ist NICHT die größte. Gez. ein Nachbar vom Ostkai.“ Dazu 150 Sats Finderlohn, in bar, feucht.' } },
