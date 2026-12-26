@@ -1,0 +1,97 @@
+// Ibiza-Welt, Paket „einbruch“: Taschendiebstahl gesehen und ungesehen, je Rüther, aus der Nähe, an Figuren anderer Pakete; zurückgeben, zustecken; der ganze Weg bis Micha.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as K from '../../js/ibiza/kern.js';
+import { REG, installiere } from '../../js/ibiza/index.js';
+import { aussicht } from '../../js/ibiza/einbruch/finger.js';
+import { TAGS } from '../../js/ibiza/einbruch/finger.js';
+import { ERSTES } from '../../js/ibiza/einbruch/bewohner.js';
+import { spiel, E } from './einbruch-hilfe.mjs';
+
+// eine Figur, wie sie ein anderes Paket (etwa die Stadt) mitbringt: Merkmal „tourist“, sonst nichts; und eine ganz ohne Merkmal
+installiere({ id: 'probestadt', figuren: [
+  { id: 'probestadt-tourist', name: 'Tourist mit Stadtplan', tags: ['tourist'], look: { hemd: '#F2C94C' }, tag: [{ von: '05:30', ort: 'bruecke', platz: 'treff', tut: 'sucht den Hafen' }] },
+  { id: 'probestadt-stumm', name: 'Mann ohne Merkmal', look: { hemd: '#9AA0A6' }, tag: [{ von: '05:30', ort: 'baumplatz', tut: 'schaut in die Luft' }] }] });
+const gesammelt = (S, e) => !!S.s.alben['einbruch-finger']?.[E(e)];
+const griff = S => S.waehle(/In die Tasche greifen/);
+
+test('Der Griff hängt am Blick und an den Fingern: Micha ruhig, Viktor nicht; wer schläft, sieht nichts; zu zweit lenkt einer ab', () => {
+  const p = (team, zeit = '10:30', n = 1) => { const S = spiel({ team, zeit, n }); S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski'); const k = S.k(); k.f = REG.figuren.get('einbruch-dombrowski'); k.tut = S.wo('einbruch-dombrowski').tut; return { S, A: aussicht(k, k.f) }; };
+  const micha = p(['micha']), viktor = p(['viktor']), zwei = p(['christian', 'hildegard']), christian = p(['christian']);
+  assert.ok(micha.A.blick && viktor.A.blick, 'im Gespräch sieht er einen an'); assert.ok(micha.A.p > viktor.A.p + 0.4, `Micha ${micha.A.p}, Viktor ${viktor.A.p}`);
+  assert.ok(zwei.A.zwei && zwei.A.p > christian.A.p, 'einer redet, einer greift'); assert.match(zwei.S.opt(/In die Tasche greifen/).text, /sieht her, einer lenkt ab/); assert.match(micha.S.opt(/In die Tasche greifen/).text, /sieht her, /);
+  const schlaf = p(['micha'], '14:40'); assert.match(schlaf.S.wo('einbruch-dombrowski').tut, /schläft/); assert.equal(schlaf.A.blick, false); assert.ok(schlaf.A.p > micha.A.p + 0.3); assert.match(schlaf.S.opt(/In die Tasche greifen/).text, /sieht nicht her, sieht machbar aus/);
+  const voll = spiel({ team: ['micha'] }); voll.T.welt.stelle({ werte: { pegel: 70 } }); voll.T.vor(1); voll.zu_('einbruch-dombrowski'); const k = voll.k(); k.f = REG.figuren.get('einbruch-dombrowski'); assert.ok(aussicht(k, k.f).p < micha.A.p - 0.2, 'betrunken zittert die Hand');
+});
+
+test('Ungesehen: Das Stück steckt in der Tasche, steht in der Akte ohne Zeugen, und der Bestohlene vermisst es am nächsten Tag; zurückgeben bringt Finderlohn', () => {
+  const S = spiel({ zeit: '14:40', team: ['micha'] }); S.p.karte = { nr: 2101, bis: 1e9, fig: 'gaeste-rentner' }; /* eine Karte ist schon geliehen: Dann zieht man keine zweite */ S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski');
+  const b = griff(S); assert.match(b.text, /Micha greift zu, ruhig wie beim Löten/);
+  const z = S.p.zug['einbruch-dombrowski']; assert.ok(z && S.s.tasche[z.d] === 1, 'gezogen und eingesteckt'); assert.ok(REG.dinge.get(z.d).tags.includes('diebesgut'));
+  assert.equal(S.akte().at(-1).zeuge, null); assert.match(S.akte().at(-1).was, /Herr Dombrowski: .* aus der Tasche gezogen/); assert.equal(S.jagd(), null); assert.ok(gesammelt(S, 'griff')); assert.equal(S.s.zaehler[E('griff')], 1);
+  S.morgen('10:30'); S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski');
+  const sats = S.T.e.sats; assert.match(S.waehle(/zurückgeben: „Das lag am Boden\.“/).text, /Finderlohn/); assert.ok(S.T.e.sats > sats); assert.equal(S.p.zug['einbruch-dombrowski'], undefined); assert.ok(!S.s.tasche[z.d]); assert.ok(gesammelt(S, 'zurueck'));
+  assert.equal(S.s.merk['einbruch-dombrowski'].ehrlich, 1, 'er merkt sich den ehrlichen Finder');
+});
+
+test('Gesehen: „Haltet den Dieb!“, Zeuge, Jagd, schlechter Ruf, und er hält ab jetzt die Tasche fest', () => {
+  const S = spiel({ rng: () => 0.99, team: ['viktor'] }); S.zu_('gaeste-englaender'); S.sprich('gaeste-englaender');
+  griff(S); assert.match(S.gesagt, /Viktor hat geatmet.*Haltet den Dieb/);
+  assert.ok(S.akte().at(-1).zeuge); assert.match(S.akte().at(-1).was, /beim Griff in die Tasche erwischt/); assert.ok(S.jagd(), 'einer rennt los'); assert.equal(S.s.ruf.englaender, -3);
+  assert.equal(S.s.merk['gaeste-englaender'].dieb, S.T.welt.lage.tag); assert.ok(!Object.keys(S.s.tasche).some(d => d.startsWith('einbruch-')), 'nichts gezogen');
+  const k = S.k(); k.f = REG.figuren.get('gaeste-englaender'); const A = aussicht(k, k.f); assert.ok(A.p <= 0.06, 'heute nicht noch einmal');
+});
+
+test('Was man zieht, hängt an der Art der Figur; an der Familie beißt man sich die Zähne aus; Kinder sind tabu', () => {
+  const zieh = (id, zeit = '11:00') => { const S = spiel({ zeit, team: ['micha'] }); S.zu_(id); S.sprich(id); const vorher = S.T.e.sats; griff(S); return { S, d: Object.keys(S.s.tasche).filter(d => !['handtuch', 'zimmerkarte'].includes(d)), sats: S.T.e.sats - vorher }; };
+  assert.deepEqual(zieh('gaeste-putzkolonne', '09:00').d, [E('etagenkarte')]);
+  const kellner = zieh('gaeste-kellner', '08:00'); assert.ok(kellner.sats >= 40 && !kellner.d.length, 'Trinkgeld'); assert.ok(gesammelt(kellner.S, 'personal'));
+  assert.ok([E('funk'), E('pfeife')].includes(zieh('gaeste-security', '10:00').d[0]));
+  const eng = zieh('gaeste-englaender', '13:00').d; assert.ok([E('wettschein'), 'dosenbier', E('fremdkarte')].includes(eng[0]), `Engländer: ${eng}`);
+  const rent = zieh('gaeste-rentner-3', '15:00').d; assert.ok([E('bonbons'), E('brille'), E('fremdkarte')].includes(rent[0]), `Rentner: ${rent}`);
+  // die eigene Familie
+  const H = spiel({ team: ['micha'], zeit: '11:00' }); H.zu_('familie-hildegard'); H.sprich('familie-hildegard'); assert.match(griff(H).text, /Sie hält sie fest/); assert.equal(H.akte().length, 0); assert.equal(H.jagd(), null);
+  const J = spiel({ team: ['micha'], zeit: '13:00' }); J.zu_('familie-joerg'); J.sprich('familie-joerg'); assert.match(griff(J).text, /Aus der Apotheke/); assert.equal(J.s.tasche[E('kugelschreiber')], 1);
+  // Kinder
+  const E_ = spiel({ team: ['micha'], zeit: '11:00' }); E_.zu_('entdecken-emil'); E_.sprich('entdecken-emil'); assert.ok(!E_.opt(/In die Tasche greifen/), 'bei Emil steht es gar nicht da');
+});
+
+test('Auch bei Figuren anderer Pakete und ohne Gespräch: Merkmal genügt, und mit der Zeitung geht es aus der Nähe bei jedem', () => {
+  assert.ok(TAGS.includes('tourist') && TAGS.includes('gast') && TAGS.includes('personal'));
+  const S = spiel({ team: ['micha'], zeit: '11:00' }); S.zu_('probestadt-tourist'); S.sprich('probestadt-tourist');
+  assert.match(S.texte(), /In die Tasche greifen/, 'hängt an jeder Figur mit Merkmal'); griff(S); assert.ok(Object.keys(S.s.tasche).some(d => d.startsWith('einbruch-')));
+  // ohne Merkmal: kein Gespräch, aber aus der Nähe mit der Zeitung
+  const N = spiel({ team: ['micha'], zeit: '11:00' }); N.T.welt.stelle({ gib: { [E('zeitung')]: 1 } });
+  N.T.welt.benutze(E('zeitung')); assert.match(N.gesagt, /Keiner nah genug/);
+  N.zu_('probestadt-stumm'); N.T.welt.benutze(E('zeitung'));
+  assert.match(N.gesagt, /Mann ohne Merkmal, aus der Nähe\. Micha greift zu/); assert.ok(N.p.zug['probestadt-stumm']); assert.equal(N.s.tasche[E('zeitung')], 1, 'die Zeitung bleibt');
+  // die Zeitung gibt es am Putzwagen und bei Micha
+  const W = spiel({ team: ['christian'] }); W.punkt(E('wagen-3000')); W.waehle(/Zeitung von gestern mitnehmen/); assert.equal(W.s.tasche[E('zeitung')], 1);
+});
+
+test('Zustecken: Diebesgut wandert in eine fremde Tasche, die Fahndung zeigt woandershin, am nächsten Tag wundert sich einer', () => {
+  const S = spiel({ team: ['micha'], zeit: '13:00' }); S.T.welt.stelle({ gib: { [E('foehn')]: 1 } }); { const k = S.k(); K.wirke({ fahndung: 30 }, k); }
+  const vorher = K.leibVon(S.s, 'micha').werte.fahndung; S.zu_('gaeste-englaender'); S.sprich('gaeste-englaender'); S.waehle(/Etwas zustecken/); assert.match(S.waehle(/Reiseföhn/).text, /steckt jetzt in einer fremden Tasche/);
+  assert.ok(!S.s.tasche[E('foehn')]); assert.equal(S.p.unter['gaeste-englaender'].d, E('foehn')); assert.ok(K.leibVon(S.s, 'micha').werte.fahndung < vorher - 7); assert.ok(S.s.zust['fahndung-falsche-spur'] > S.T.welt.lage.ms || !REG.zustaende.has('fahndung-falsche-spur')); assert.ok(gesammelt(S, 'unter'));
+  // danebengegriffen: Er hält es hoch
+  const F = spiel({ team: ['viktor'], zeit: '13:00', rng: () => 0.99 }); F.T.welt.stelle({ gib: { [E('foehn')]: 1 } }); F.zu_('gaeste-englaender'); F.sprich('gaeste-englaender'); F.waehle(/Etwas zustecken/);
+  assert.match(F.waehle(/Reiseföhn/).text, /Was stecken Sie mir da zu/); assert.equal(F.s.tasche[E('foehn')], 1); assert.ok(F.akte().at(-1).zeuge);
+});
+
+test('Der ganze Weg: Putzplan, Karte leihen, klonen, hinein, Zahlen lesen, Safe, hinaus, und die Beute zu Onkel Micha', () => {
+  const S = spiel({ team: ['christian', 'hildegard'], sats: 500 }), hoert = () => { S.zu(); S.T.welt.heute(); const g = S.blatt.gehoert.find(x => x.id === E('ziel')); S.zu(); return g; };
+  S.punkt(E('wagen-3000')); S.waehle(/Putzplan lesen/); assert.match(hoert().text, /Dombrowski aus 3104 ist unterwegs/);
+  S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski'); S.waehle(/Zimmerkarte neben ihm leihen/);
+  S.geh(4, 14, 'wing-3000'); S.punkt(E('wagen-3000')); S.waehle(/Karte klonen/);
+  S.zu_('einbruch-dombrowski'); S.sprich('einbruch-dombrowski'); S.waehle(/zurücklegen/);
+  S.tuer(ERSTES); S.waehle(/geklonten Karte/); assert.match(hoert().text, /Zimmer 3104: Bett, Schrank, Sideboard und Bad antippen/);
+  S.punkt(E('z-schrank')); S.waehle(/Kegelpokal einstecken/); S.punkt(E('z-schrank')); S.waehle(/Safe versuchen/); S.waehle(/Rückennummer und Jahr/);
+  S.punkt(E('z-bord')); S.waehle(/Reiseföhn einstecken/); S.punkt(E('z-bord')); S.waehle(/Fertig, raus hier/);
+  assert.equal(S.p.drin, null); assert.match(hoert().text, /Beute aus dem Zimmer kauft Onkel Micha/);
+  // Micha kauft alles mit diebesgut (Paket markt)
+  const sats = S.T.e.sats; S.vor(1); S.sprich('familie-micha'); S.waehle(/Ich hätte da etwas/); S.waehle(/Kegelpokal: /); S.waehle(/Abgemacht/);
+  assert.ok(S.T.e.sats > sats, 'Micha zahlt'); assert.ok(!S.s.tasche[E('pokal')]); S.vor(2); assert.ok(gesammelt(S, 'micha'), 'steht in der Sammlung „Lange Finger“');
+  assert.equal(hoert(), undefined, 'das Ziel ist erfüllt'); assert.ok(Object.keys(S.s.alben['einbruch-finger']).length >= 4);
+  // der Bewohner merkt es zu seiner Zeit
+  S.bis('13:02'); S.vor(1); assert.equal(S.p.faelle[0].st, 1); assert.ok(S.T.welt.lage.ereignisse.includes(E('alarm-3000')));
+});

@@ -66,7 +66,7 @@ export function greife(k, def = k.f, fest = null) {
   if (RUETHER[def.id]) { k.zt = RUETHER[def.id][0]; if (k.s.einmal[E(`fam-${def.id}`)] !== k.l.tag) wirke({ ...RUETHER[def.id][1], einmal: E(`fam-${def.id}`) }, k); return false; }
   const A = aussicht(k, def), W = kann(A.wer), wie = A.zwei ? ` ${rufname(fuehrer(k).find(p => p !== A.wer))} fragt nach dem Weg.` : '';
   wirke({ dauert: 1 }, k);
-  if (k.rng() >= A.p) { m.dieb = k.l.tag; haltet(k, def, `${def.name || 'Jemand'}: beim Griff in die Tasche erwischt`); k.zt = `${W[2]} ${def.name || 'Jemand'}: dreht sich um. „Haltet den Dieb!“`; return false; }
+  if (k.rng() >= A.p) { m.dieb = k.l.tag; wirke({ sagt: `${W[2]} ${def.name || 'Jemand'}: dreht sich um. „Haltet den Dieb!“` }, k); haltet(k, def, `${def.name || 'Jemand'}: beim Griff in die Tasche erwischt`); k.zt = ''; return false; }
   const L = fest || zieh(def, k), p = P(k);
   if (L.nichts) { k.zt = L.nichts; return false; }
   m.griff = (m.griff | 0) + 1;
@@ -77,7 +77,7 @@ export function greife(k, def = k.f, fest = null) {
   const personal = def.tags?.includes('personal');
   const zeuge = k.nahe?.(['personal'], 5, true), gesehen = !!zeuge && zeuge.id !== def.id; // wer vom Haus zusieht; der Bestohlene selbst hat ja nichts gemerkt
   wirke({ ton: 'steal', zaehle: E('griff'), sammle: { [SAMMLUNG]: personal ? [E('griff'), E('personal')] : [E('griff')] }, tat: { was: `${def.name || 'Jemand'}: ${L.d ? name(L.d) : 'Geld'} aus der Tasche gezogen`, schwere: personal ? 15 : 10, zeuge: gesehen } }, k);
-  if (gesehen && !k.jagd) wirke({ jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
+  if (gesehen && !k.jagd) wirke({ sagt: `${W[1]} Nur: ${zeuge.name || 'Jemand vom Haus'} hat zugesehen.`, jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
   k.zt = `${W[1]}${wie} ${L.d === FREMDKARTE ? `Eine Zimmerkarte, Nummer ${L.nr}. Am Putzwagen im Flur lässt sie sich klonen. In einer Dreiviertelstunde vermisst er sie.` : L.etage ? `Die Etagenkarte für Flügel ${L.etage}000. Sie öffnet dort heute jede Tür.` : L.d ? `${name(L.d)}.` : L.text}`;
   return true;
 }
