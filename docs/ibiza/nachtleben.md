@@ -63,18 +63,18 @@ Fundkorb: Was man verliert (Sprung, oder `voll` in den Gassen), merken die Merke
 ## Verlauf der Nacht
 
 - „Man hört“ (`gehoert`): im Hotel ab 17:00 ein Satz über die Stadt; in der Stadt die nächsten drei aus Sonnenuntergang 20:12, erste Runde bis 22:00, Parade, Soterrani, letzter Bus 00:10, danach.
-- Durchsagen in der Stadt (je einmal): 20:12, 23:00, 23:50, 00:10 (ab dann `einmal nachtleben-geblieben`).
+- Durchsagen in der Stadt (je einmal): 20:12, 23:00, 23:50 (wer erst nach 23:53 ankommt, hört „fährt gleich“ statt „noch zwanzig Minuten“), 00:10 (ab dann `einmal nachtleben-geblieben`; der Satz nennt den Nachtbus um 02:30 des Pakets `ausflug`).
 - **Parade** `nachtleben-parade`, 22:00 bis 22:40, nicht bei Regen oder Flut: `nachtleben-vortaenzer`, `-stelzen`, `-trommler`, `-menge`, `-langfinger` ziehen Mercat Vell → Hippiemarkt → vor El Trasto
-  → Obelisk; `nachtleben-verteiler` gibt von 21:00 bis 00:20 Bändchen aus. Vor El Trasto und unterwegs ist es ein Gedränge, wie die Jagd es zählt. Der Langfinger nimmt bis 400 Sats, außer
+  → Obelisk; `nachtleben-verteiler` gibt von 21:00 bis 00:20 Bändchen aus. Vortänzer und Verteiler tragen im Plan `neben: nachtleben-vortaenzer`: Damit brechen sie wie die Begleiter binnen fünf Sekunden auf (sonst bis zu zwölf Urlaubsminuten später, mit Sprung). Die Runde des Verteilers hängt am Wetter, nicht am Ereignis, damit er um 22:40 am Obelisken bleibt. Vor El Trasto und unterwegs ist es ein Gedränge, wie die Jagd es zählt. Der Langfinger nimmt bis 400 Sats, außer
   Hildegard ist dabei.
 - **Pegel:** ab 60 singt man einmal je Nacht in der Gasse; ab 85 verliert man etwas; zwischen 22:30 und 00:10 an der Haltestelle steigt man in den falschen Bus (25 Minuten, Endstation Taxistand),
   außer Rufus hat gewarnt.
-- **Morgen:** ab drei verschiedenen Bars und Pegel 40 Kater +14; Gesang steht bei `familie-hildegard` und `gaeste-rezeption` als `nachtlied` (beide sprechen es an); Rauswurf bei
+- **Morgen:** ab drei verschiedenen Bars und Pegel 40 Kater +14; Gesang steht bei `familie-hildegard` und `gaeste-rezeption` als `nachtlied` (beide sprechen es an; Rufe aus `anhang` haben höchstens 60 Zeichen, der Rest von Hildegards Satz kommt als Meldung); Rauswurf bei
   `nachtleben-tuersteher.raus`; das Bändchen ist weg.
 
 ## Für andere Pakete
 
-- Ereignis `nachtleben-parade` (Ort im Programm: `stadt.hippiemarkt`). Ruf-Kreis `nachtleben` („Wirte der Stadt“). Sammlung `nachtleben-nacht` (40 Einträge, Kennungen `nachtleben-s-…`).
+- Ereignis `nachtleben-parade` (Ort im Programm: `stadt.mercat-vell`, wo sie losgeht; am Hippiemarkt steht um die Zeit der Markt des Pakets `laeden` im Programm). Ruf-Kreis `nachtleben` („Wirte der Stadt“). Sammlung `nachtleben-nacht` (40 Einträge, Kennungen `nachtleben-s-…`).
 - Dinge: `nachtleben-flasche` (Merkmal `souvenir`), `nachtleben-kraeuter`, `nachtleben-krug`, `nachtleben-deckel`, `nachtleben-bandchen`.
 - Zustände: `nachtleben-mut`, `-lokalheld`, `-heiser`, `-ohrwurm`, `-abendrot`, `-getanzt`, `-salz`. Zähler `nachtleben-drink`, `nachtleben-in-NN`.
 - Merker: `nachtleben-luke`, `nachtleben-stammgast`, `nachtleben-serviette`, `nachtleben-fund`, `nachtleben-fund-bar`, `nachtleben-zuletzt`. Tagesmerker (`einmal`): `nachtleben-unterwegs`, `-raus`,
@@ -102,13 +102,15 @@ Echte Personen sind nur die Rüthers mit ihren Sprüchen und Wahlmöglichkeiten;
 
 ## Offen und ungeprüft
 
+- Abnahme am 26.12.2026 auf der fertigen Karte (Firefox): alle elf Bars nachts, vier tags, Parade an allen vier Stationen, Tür, Keller, Notausgang, Luke, Stempelkontrolle, Rauswurf, Preise um 21:40, 22:05
+  und 00:05, voll an der Theke, falscher Bus, Morgen an der Rezeption. Die Leuchtschrift hängt bei seitlicher Front (Bars 06, 08, 09) jetzt neben dem Wirt am Haus (`schrift()` in `bild.js`).
+- Bildrate nachts im Firefox (412 × 780, zweifach): Hafen, Sa Penya, Tür, Keller im Mittel 8 bis 13 ms Rechenzeit je Bild (60 Bilder je Sekunde), vor El Trasto mit Parade 10 bis 16 ms (etwa 45).
+  In der ganzen Stadt, auch tags und ohne Parade, hängt es alle paar Sekunden einmal 150 bis 500 ms; in Node kostet der Minutentakt 20 bis 60 ms, die Bildschicht unter 4 ms. Ursache außerhalb des Pakets, nicht gefunden.
+
 - `test/ibiza-welt/stadt-karte.test.mjs` (Paket `plan`, Zeile 140) verlangt für jede Parzelle den Platzhalternamen („Bar 1“). Sobald ein Paket eine Parzelle benennt, wie der Leitfaden es
   vorsieht, schlägt der Test fehl, weil der Name im Ortsverzeichnis selbst ersetzt wird. Der Test ist nicht angefasst; er muss beim Zusammenführen den Namen des Pakets gelten lassen.
-- Im Firefox angesehen auf der Rohkarte (flache Farben): fünf Bars bei Nacht, eine bei Tag und Abend, Karte, Wirt, Tür mit Türsteher, Keller mit Lichtorgel, Bar, Tanzen, Kordel, Parade am Mercat
-  Vell, „Heute“, Luke, Album; keine Fehler in der Seite. Nicht angesehen: die fertige gezeichnete Karte (Schrift und Rollladen sitzen am Fassadenfeld neben der Tür und müssen dort zur Zeichnung
-  passen), die Bars 05, 07, 09, 10, 11 einzeln, die Jagd durch den Notausgang, der falsche Bus.
-- Bildrate nur in Node gemessen (Schicht unter 4 ms je Bild), nicht im Browser und nicht am Handy.
-- Der letzte Bus steht mit 00:10 fest im Text (Vorgabe des Auftrags). Das Paket `ausflug` fährt ihn; weicht dessen Fahrplan ab, stimmen die Sätze nicht.
+- Nicht angesehen: die Jagd durch den Notausgang, die Gästeliste und die Wege der einzelnen Rüthers an der Tür im Browser (nur im Test), das Handy.
+- Der letzte Bus (00:10) und der Nachtbus (02:30) stehen fest im Text; `nachtleben-nacht.test.mjs` vergleicht sie mit dem Fahrplan des Pakets `ausflug` (`plan.js`).
 - Auf Zusatzkarten laufen Durchsagen und Programm des Hotels weiter (Rahmen); die Parade steht deshalb auch im Hotel im Tagesprogramm.
 - Souvenir-Hüte des Pakets `laeden` zählen über das Merkmal `souvenir` am Kopf; mit dessen echten Dingen ist das nicht geprüft (im Test: Strohhut und Sombrero des Hotelladens).
 - Der Zettelverteiler bleibt stehen, solange er zur Gruppe gekommen ist (`nah` mit `kommt`); er holt die Parade danach ein.

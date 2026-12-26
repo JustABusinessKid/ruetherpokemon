@@ -53,13 +53,16 @@ function stadtBoden(g, c) {
     });
   }
 }
+// Wo die Leuchtschrift hängt (Bildpunkte der Karte): immer auf dem Haus. Front oberhalb der Tür: über dem Namen des Wirts; Haus unterhalb der Gasse: an seiner
+// Dachkante; Front seitlich der Tür: neben dem Wirt ins Haus hinein gerückt (darüber läge die Gasse)
+const schrift = (b, T = 32) => { const w = b.wort.length * 8 - 2; return { w, x0: (b.fx + b.dx * 1.4) * T - w / 2, y0: b.dx ? (b.py - 0.5) * T - 8 : b.dy > 0 ? (b.fy + 0.5) * T + 7 : (b.py - 0.95) * T - 46 }; };
 function stadtKronen(g, c) {
   const { L, TILE: T, view: V, t } = c, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (!nacht(L)) return;
   for (const b of alle()) {
     if (!offen(b, L) || !imBild(b, V, 8)) continue;
     // Leuchtschrift: über dem Eingang, zwei Bildpunkte je Punkt. Ein Buchstabe flackert (der Trafo)
-    const n = b.wort.length, w = n * 8 - 2, x0 = b.fx * T - w / 2, y0 = b.dy > 0 ? (b.fy + 0.5) * T + 7 : (b.py - 0.95) * T - 46 - (b.dx ? 30 : 0), // über dem Namen des Wirts; liegt das Haus unterhalb der Gasse, an seiner Dachkante
+    const n = b.wort.length, { x0, y0, w } = schrift(b, T),
        kaputt = Math.floor(rnd(b.salz, L.tag) * n), aus = Math.sin(t / 130 + b.salz) > 0.72 && Math.sin(t / 1700 + b.salz) > 0;
     R('rgba(10,12,24,.72)', x0 - 4, y0 - 3, w + 8, 16); R(rgb(b.farbe, 0.22), x0 - 6, y0 - 5, w + 12, 20);
     for (let i = 0; i < n; i++) {
@@ -113,4 +116,4 @@ export default {
     return out;
   },
 };
-export { alle as abendorte, schild, offen };
+export { alle as abendorte, schild, offen, schrift };

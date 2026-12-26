@@ -4,8 +4,11 @@ import { N, B, ALBUM, stempel, STADT, IN_STADT, TUER, CLUB, heute, gestern, hat,
 import { verliere, BAR_LISTE } from './bars.js';
 
 const PARADE = N('parade'), ROUTE = ['stadt.mercat-vell', 'stadt.hippiemarkt', 'stadt.bar-09', 'stadt.obelisk'], LAEUFT = { ereignis: PARADE };
+const TROCKEN = { nicht: { wetter: ['regen', 'flut'] } }; // wann die Parade zieht. Der Zettelverteiler hängt daran statt am Ereignis: Sonst gilt er um 22:40 als nie mitgelaufen und springt vom Obelisken zurück zum Mercat Vell
+const START = ROUTE[0]; // Ort der Parade im Tagesprogramm: wo sie losgeht (am Hippiemarkt steht um diese Zeit schon der Markt selbst im Programm)
 const BAND = N('bandchen'), sats = k => k.env?.sats?.get?.() ?? 0, inStadt = k => STADT.includes(k.karte);
-const zug = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
+// neben: Wer vorangeht, bricht wie seine Begleiter sofort auf (figuren.js abschnitt). Sonst wartet er bis zu zwölf Urlaubsminuten, der Zug läuft ihm davon, und er springt hinterher
+const zug = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, neben: N('vortaenzer'), tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
 // Alle anderen halten sich an den ersten Stelzenläufer: So bleibt der Zug ein Zug (und ein Gedränge), statt sich über den Platz zu verteilen
 const mit = (x = {}) => [{ von: '05:30', weg: true }, { von: '22:00', mit: N('vortaenzer'), wenn: LAEUFT, tut: 'zieht mit der Parade', ...x }, { von: '22:00', weg: true }, { von: '22:40', weg: true }];
 
@@ -14,7 +17,8 @@ const F = {
   sonne: { einmal: N('a-sonne'), sagt: 'Die Sonne ist weg. In den Gassen gehen die Lichter an, die Rollläden hoch.' },
   voll: { einmal: N('a-voll'), sagt: 'Elf Uhr. Jetzt ist es voll. In den Gassen geht man seitwärts.' },
   bald: { einmal: N('a-bald'), sagt: 'Noch zwanzig Minuten bis zum letzten Bus (00:10, Haltestelle am Hafen).', kennt: 'stadt.bushalt' },
-  weg: { einmal: [N('a-weg'), N('geblieben')], ...stempel('geblieben'), sagt: 'Zehn nach zwölf. Der letzte Bus ist weg. Wer jetzt noch hier ist, bleibt. Oder nimmt das Taxi.', kennt: 'stadt.taxistand', tagebuch: 'Den letzten Bus fahren lassen. Die Nacht in der Stadt geblieben.' },
+  gleich: { einmal: N('a-bald'), sagt: 'Der letzte Bus fährt gleich: 00:10, Haltestelle am Hafen.', kennt: 'stadt.bushalt' }, // wer erst nach 23:53 in die Stadt kommt: Die zwanzig Minuten stimmen dann nicht mehr
+  weg: { einmal: [N('a-weg'), N('geblieben')], ...stempel('geblieben'), sagt: 'Zehn nach zwölf. Der letzte Bus ist weg. Wer jetzt noch hier ist, bleibt, bis um 02:30 der Nachtbus kommt. Oder nimmt das Taxi.', kennt: 'stadt.taxistand', tagebuch: 'Den letzten Bus fahren lassen. Die Nacht in der Stadt geblieben.' },
   singt: { einmal: [N('gesungen'), N('gesungen-strasse')], laune: 3, ruf: { nachtleben: -1 }, effekt: { art: 'steigt', was: 'note', gruppe: true, n: 6 }, ...stempel('gesungen'), tagebuch: 'Nachts in der Gasse gesungen. Zwei Strophen. Die zweite gibt es nicht.' },
   bus: { einmal: N('falschbus'), dauert: 25, laune: -3, versetze: { ort: 'stadt.taxistand', platz: 'treff' }, ...stempel('bus'), sagt: 'Ein Bus hält. Ihr steigt ein. Es ist der mit der Drei im Fenster. Er fährt im Kreis. Endstation: Taxistand.', tagebuch: 'In den falschen Bus gestiegen. Eine Runde um die Altstadt, Endstation Taxistand.' },
   gewarnt: { einmal: N('falschbus'), laune: 2, sagt: 'Der Bus mit der Drei im Fenster hält. Ihr winkt ab. Kapitän Rufus hatte recht.' },
@@ -30,21 +34,21 @@ const singSatz = k => (k.team.includes('hildegard') ? 'Hildegard singt vor. Alle
 const VERLAUF = [
   ['19:00', '20:12', 'stadt.bar-06', 'Sonnenuntergang um 20:12. Von der Dachterrasse Es Terrat in Dalt Vila sieht man ihn am besten.'],
   ['19:00', '22:00', 'stadt.bar-01', 'Erste Runde: Bis zehn gelten in allen Bars die kleinen Preise.'],
-  ['22:00', '22:40', 'stadt.hippiemarkt', 'Parade: Stelzen und Trommler ziehen vom Mercat Vell durch La Marina zum Hafen. Dahinter verteilt einer Bändchen.'],
+  ['22:00', '22:40', START, 'Parade: Stelzen und Trommler ziehen vom Mercat Vell durch La Marina zum Hafen. Dahinter verteilt einer Bändchen.'],
   ['22:00', '04:00', TUER, 'Die Tanzbar Es Soterrani in Sa Penya hat auf. Lange Hose, kein Hut vom Stand (mittwochs umgekehrt).'],
-  ['23:00', '00:10', 'stadt.bushalt', 'Der letzte Bus zum Hotel fährt um 00:10. Danach bleibt das Taxi.'],
+  ['23:00', '00:10', 'stadt.bushalt', 'Der letzte Bus zum Hotel fährt um 00:10. Danach bleiben das Taxi und um 02:30 der Nachtbus.'],
   ['00:10', '04:00', 'stadt.taxistand', 'Der Bus ist weg. Jetzt sind die da, die bleiben. Die Preise auch.'],
 ];
 export function gehoert(k) {
   if (k.l.min < 1020) return [];                                                    // vor fünf Uhr nachmittags weiß es keiner
   if (!inStadt(k)) return k.l.min < 1440 ? [{ id: N('stadt'), ort: 'stadt.hippiemarkt', jetzt: k.l.min >= 1140, wann: '19:00 bis 04:00', text: 'In Ibiza-Stadt machen um sieben die Bars auf, um zehn zieht die Parade durch La Marina. Der letzte Bus zurück fährt um 00:10.' }] : [];
-  return VERLAUF.map(([von, bis, ort, text]) => ({ id: N(`v-${von}`), ort, von: hhmm0(von), bis: hhmm0(bis), wann: `${von} bis ${bis}`, text })).filter(z => z.bis > k.l.min && (z.ort !== 'stadt.hippiemarkt' || k.l.ereignisse.includes(PARADE) || k.l.min < 1320))
+  return VERLAUF.map(([von, bis, ort, text]) => ({ id: N(`v-${von}`), ort, von: hhmm0(von), bis: hhmm0(bis), wann: `${von} bis ${bis}`, text })).filter(z => z.bis > k.l.min && (z.ort !== START || k.l.ereignisse.includes(PARADE) || k.l.min < 1320))
     .map(z => ({ ...z, jetzt: k.l.min >= z.von })).slice(0, 3);
 }
 
 const E = (id, name, text, hinweis, geheim = false) => ({ id: N(`s-${id}`), name, text, hinweis, ...(geheim && { geheim: true }) });
 export default {
-  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: 'stadt.hippiemarkt', wenn: { nicht: { wetter: ['regen', 'flut'] } },
+  ereignisse: [{ id: PARADE, name: 'Parade in Ibiza-Stadt', text: 'In Ibiza-Stadt zieht jetzt die Parade durch La Marina zum Hafen.', um: '22:00', dauer: 40, ort: START, wenn: TROCKEN,
     wirkung: [{ wenn: IN_STADT, wirkung: { ton: [{ f: 110, t: 0.12, type: 'square' }, { f: 110, t: 0.12, type: 'square' }, { f: 165, t: 0.2, type: 'square' }], sagt: 'Trommeln vom Mercat Vell her. Die Parade kommt.' } }] }],
   orte: {
     'stadt.hippiemarkt': { klang: [{ vor: true, wenn: LAEUFT, musik: { bpm: 126, noten: [36, 36, 43, 36, 0, 43, 36, 43], form: 'square', laut: 0.3 }, rauschen: { laut: 0.5, tief: 1800, welle: 0.4 } }] },
@@ -59,7 +63,7 @@ export default {
     { id: N('menge'), n: 12, versatz: 1, tags: ['stadt', N('menge')], tag: mit({ tut: 'läuft der Parade nach' }) },
     // Bändchen: vor der Parade am Mercat Vell, mit ihr unterwegs, danach bis 00:20 am Obelisken. Bei Regen bleibt er unter den Säulen der Markthalle
     { id: N('verteiler'), name: 'Mann mit den Zetteln', zeigName: true, tags: ['stadt', N('parade')], look: { hemd: '#39FF8A', haar: '#111111', hut: 'kappe', hand: 'brief' }, nachts: true,
-      tag: [{ von: '05:30', weg: true }, { von: '21:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' }, { von: '22:00', runde: ROUTE, takt: 10, wenn: LAEUFT, tut: 'verteilt Zettel hinter der Parade' }, { von: '22:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' },
+      tag: [{ von: '05:30', weg: true }, { von: '21:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' }, { von: '22:00', runde: ROUTE, takt: 10, wenn: TROCKEN, neben: N('vortaenzer'), tut: 'verteilt Zettel hinter der Parade' }, { von: '22:00', ort: 'stadt.mercat-vell', platz: 'treff', tut: 'verteilt Zettel' },
         { von: '22:40', ort: 'stadt.obelisk', platz: 'treff', tut: 'verteilt die letzten Zettel' }, { von: '00:20', weg: true }],
       nah: [{ wenn: { einmal: N('band') }, r: 4, kommt: true, sagt: 'Heute Nacht! Soterrani! Bändchen!', einmal: 'besuch' }],
       rede: [{ sagt: ['Heute Nacht im Keller. Mit Bändchen an allen vorbei. Ohne Bändchen an mir vorbei.', 'Nimm eins. Nimm zwei. Ich werde nach Stück bezahlt.'], wahl: [
@@ -95,7 +99,7 @@ export default {
   // Der Morgen danach: Wer durch drei Bars gezogen ist, hat durcheinander getrunken
   nacht: [{ wenn: k => BAR_LISTE.filter(b => k.s.heute.n[N(`in-${b.nr}`)]).length + (k.s.heute.n[N('in-04')] ? 1 : 0) >= 3 && (k.s.heute.max.pegel || 0) >= 40, wirkung: { kater: 14, tagebuch: 'Drei Bars, drei Sorten. Der Kopf hat Buch geführt.' } }],
   anhang: [
-    { figur: 'familie-hildegard', nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Du hast heute Nacht gesungen. Der Busfahrer hat es der Rezeption erzählt. Die Rezeption mir.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 }, laune: -1 } }] },
+    { figur: 'familie-hildegard', nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Du hast heute Nacht gesungen.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 }, laune: -1, sagt: 'Hildegard: „Der Busfahrer hat es der Rezeption erzählt. Die Rezeption mir.“' } }] },
     { tags: ['rezeption'], nah: [{ wenn: { merk: { nachtlied: 1 }, nicht: { raum: STADT } }, r: 3, sagt: 'Guten Morgen. Wir haben gehört, Sie singen.', einmal: 'tag', wirkung: { merke: { nachtlied: 0 } } }] },
   ],
   sprueche: [
@@ -109,7 +113,7 @@ export default {
       if (!inStadt(k) || k.l.min < 1140) return;
       if (!heute(k, 'unterwegs')) wirke({ einmal: N('unterwegs') }, k);
       const m = k.l.min, einmal = (key, ab, bis, w) => { if (m >= ab && m < bis && !heute(k, key)) wirke(w, k); };
-      einmal('a-sonne', 1212, 1260, F.sonne); einmal('a-voll', 1380, 1420, F.voll); einmal('a-bald', 1430, 1450, F.bald); einmal('a-weg', 1451, 1500, F.weg);
+      einmal('a-sonne', 1212, 1260, F.sonne); einmal('a-voll', 1380, 1420, F.voll); einmal('a-bald', 1430, 1434, F.bald); einmal('a-bald', 1434, 1450, F.gleich); einmal('a-weg', 1451, 1500, F.weg);
       const voll = (k.s.werte.pegel || 0) >= 85, betrunken = (k.s.werte.pegel || 0) >= 60;
       if (betrunken && !heute(k, 'gesungen-strasse') && k.rng() < (voll ? 0.3 : 0.1)) wirke([{ wirkung: F.singt }, { wirkung: { sagt: singSatz(k) } }], k);
       if (voll && !heute(k, 'verloren') && k.rng() < 0.15) { wirke({ einmal: N('verloren') }, k); verliere(k, k.s.flags[N('zuletzt')] || 'stadt.bar-01'); }
