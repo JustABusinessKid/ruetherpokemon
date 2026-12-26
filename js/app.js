@@ -1774,7 +1774,7 @@ $('#dbg-bernd').addEventListener('click', () => dbgQuest('camping', true));
 $('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
 // v21/v22: Ibiza-Vorschau (August-Update): freie Erkundung der gebackenen Resort-Karte (tools/ibiza/) mit dem Team, ohne Gegner, Zeit und Belohnung.
 // Türen (legend.enter) wechseln mit Ladebildschirm in die Innenkarte und zurück an dieselbe Tür (ibizaPortal)
-let ibiza = null; // { outside, inside, back: {x, y} }
+let ibiza = null; // { outside, inside (Innenkarten und Zusatzkarten), room: Kennung der Karte | null = draußen, back: { karte, x, y } (dorthin führt enter: 'back') }
 async function startIbiza(mission, { intro = true } = {}) {
   const insts = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   const setup = pickSetup(mission, Math.random);
@@ -1802,13 +1802,16 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
   flying = true;
   // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
   const from = ibiza.room || null, zurueck = ibiza.back, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
-  let m;
+  let m, raum = null; // raum: die Karte, auf der man ankommt (null = draußen im Resort)
   if (out) m = outsideAt(ibiza.outside, +out[1], +out[2]);
-  else if (!into) m = outsideAt(ibiza.outside, ibiza.back.x, ibiza.back.y);
-  else {
-    m = ibiza.inside[target];
-    const d = ibiza.outside.doors?.[target];
-    if (!from) ibiza.back = at; else if (d) ibiza.back = { x: d[0], y: d[1] }; // von innen betreten: der Ausgang führt an die eigene Außentür
+  else if (!into) { // Ausgang: an die Tür, durch die man kam. Bei Zusatzkarten liegt sie auf einer anderen Karte als dem Resort (Kathedrale → Stadt)
+    raum = ibiza.inside[ibiza.back.karte] ? ibiza.back.karte : null;
+    m = outsideAt(raum ? ibiza.inside[raum] : ibiza.outside, ibiza.back.x, ibiza.back.y);
+    if (raum) ibiza.back = ibizaHeim(raum);
+  } else {
+    m = ibiza.inside[target]; raum = target;
+    const d = weltIbiza?.heimTuer(target) || null; // die eigene Tür nach draußen: im Resort die Außentür, bei Zusatzkarten welt.tuer oder die Tür der Karte davor
+    if (!from) ibiza.back = { karte: 'out', x: at.x, y: at.y }; else if (d?.karte === from) ibiza.back = { karte: from, x: at.x, y: at.y }; else if (d) ibiza.back = d; // von innen betreten: der Ausgang führt an die eigene Außentür
     // Ankunft an der passenden Tür: von innen an der Gegentür; von draußen an der Tür, die an genau diese Stelle hinausführt,
     // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang
     const L = m?.legend || {}, near = c => { const o = /^out:(\d+),(\d+)$/.exec(L[c].enter); return o && Math.abs(o[1] - at.x) + Math.abs(o[2] - at.y) <= 4; };
@@ -1816,10 +1819,10 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
     const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));
     if (y >= 0) m = outsideAt(m, rows[y].indexOf(ch), y);
   }
-  const scr = ladeTafel(into ? m?.name || name : 'Draußen');
+  const scr = ladeTafel(raum ? m?.name || name : 'Draußen');
   try {
     if (m && !(await karteDa(m))) { ibiza.back = zurueck; return toast('Kein Netz. Die Tür klemmt. Gleich noch mal versuchen.', { icon: 'lock' }); } // jahr:m08-ibiza
-    ibiza.room = into && m ? target : null;
+    ibiza.room = m ? raum : null;
     if (m) await Promise.all([startIbiza(m, { intro: false }), new Promise(r => setTimeout(r, 900))]);
   } finally { scr.remove(); flying = false; }
 }
@@ -1900,6 +1903,7 @@ async function ibizaWeltLaden() {
   if (weltIbiza) return weltIbiza;
   const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
   weltStarts = I.REG.starts; weltAlben = I.REG.sammlungen; // ibiza:missionen, jahr:m08-ibiza
+  ibiza.inside = { ...ibiza.inside, ...I.ZUSATZKARTEN }; // Zusatzkarten (js/quest/karten/index.js): Stadt, Dach, Tunnel, Meer und ihre Räume
   for (const [id, x] of Object.entries(I.FREI)) ibiza.inside = { ...ibiza.inside, [id]: { ...ibiza.inside[id], ...x } }; // ibiza:missionen: Hochwasser in der Lobby
   weltIbiza = W.createWelt({
     stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
@@ -1911,9 +1915,11 @@ async function ibizaWeltLaden() {
   if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__welt = weltIbiza; // Debug: Welt von außen stellen (docs/ibiza-welt.md)
   return weltIbiza;
 }
+// Wohin der Ausgang (enter: 'back') einer Karte führt, wenn man nicht durch eine Tür hineinkam: an ihre eigene Tür, sonst vor den Haupteingang
+const ibizaHeim = id => weltIbiza?.heimTuer(id) || (ibiza.outside.doors?.[id] ? { karte: 'out', x: ibiza.outside.doors[id][0], y: ibiza.outside.doors[id][1] } : { karte: 'out', x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] });
 // In die Welt (zurück) an eine Stelle { karte, x, y }; ohne Stelle am Haupteingang
 async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), sonst erst, wenn es dauert
-  const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null, d = o && ibiza.outside.doors?.[o.karte];
+  const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null;
   // jahr:m08-ibiza: Ist die Karte nicht zu bekommen (Netz weg nach einer Mission oder beim Schlafen), geht es heim statt in ein schwarzes Bild
   let warte = titel ? ladeTafel(titel) : null;
   const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment'); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
@@ -1924,7 +1930,7 @@ async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), 
   if (!da) { weg(); questScreen?.stop(); return weltVerlassen('Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.'); }
   questRun = null;
   ibiza.room = o && o.karte !== 'out' ? o.karte : null;
-  if (ibiza.room) ibiza.back = d ? { x: d[0], y: d[1] } : { x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] };
+  if (ibiza.room) ibiza.back = ibizaHeim(ibiza.room);
   if (o) weltIbiza?.lande(o);
   try { await startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: false }); } finally { weg(); }
 }

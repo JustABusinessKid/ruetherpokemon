@@ -334,6 +334,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // Der Knopf der Vorschau löst ein Unwetter aus, beendet es und gibt wieder an den Zeitplan ab.
   const wxBtn = $('.q-wxbtn'), WX_LABEL = { auto: 'Regen', storm: 'Stopp', drain: 'Plan' };
   let wx = null, wxOut = false, wxNass = false /* hier steht Wasser auf dem Boden: draußen, Flut-Mission, Lobby der freien Welt */, wxPhase = 'clear', wxLoud = -1, wxQ = 2;
+  // Zusatzkarten der Ibiza-Welt (mission.welt, js/quest/karten/): Regen und Himmel richten sich nach welt.frei, die Flut gibt es nur im Resort
+  let wxFrei = false;
   // v28: draußen in der Ibiza-Welt sind Türen (legend.enter) unsichtbar und nicht einzeln antippbar; bDoor findet zum Gebäude die Tür
   let bDoor = null;
   const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
@@ -343,14 +345,14 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(+eventNow()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
     if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
-    wxNass = wxOut || !!st.flut || !!st.mission.flutWelt;
+    wxNass = (wxOut && !st.mission.welt) || !!st.flut || !!st.mission.flutWelt;
     if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
       if (wx.phase === 'build') msg('Da zieht was auf. Gabrielle ist zurück.', 3200);
       else if (wx.phase === 'drain' && wxPhase !== 'clear' && !start) msg('Es klart auf. Das Wasser läuft ab.', 3000);
       if (wx.phase === 'clear') wxSync();
       wxPhase = wx.phase;
     }
-    const loud = paused ? 0 : Math.round(wx.rain * (wxOut || st.mission.frei ? 1 : 0.35) * 20) / 20;
+    const loud = paused ? 0 : Math.round(wx.rain * (wxFrei ? 1 : 0.35) * 20) / 20;
     if (loud !== wxLoud) { wxLoud = loud; sfx.rain(loud); }
     if (!st.flut) for (const u of st.units) u.wade = wxNass && wx.level > 0 ? clamp(depthAt(u.x * TILE, u.y * TILE, wx.level) / 0.25) : 0;
   }
@@ -1646,10 +1648,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     flutOben(g, st, upos, rt, TILE, label, view); // ibiza:missionen
     regie('oben');
     welt?.male('ganz-oben', g, view, rt); // ibiza:welt
-    if (wx && (wxOut || st.mission.frei)) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
+    if (wx && wxFrei) rainDraw(g, view, s, rt, wx, (tx, ty) => st.tiles[ty * st.w + tx] === 'W', wxQ); // v26: Ringe und Spritzer über allem
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (wx) { // v26: Wolken, Gewitterlicht, Regen, Blitz, Regenbogen; unter Beschriftung und Anzeigen
-      const r = skyDraw(g, { vw, vh, dpr, cam, zoom, t: rt, dt: frameDt, wx, indoor: !wxOut && !welt?.frei?.() && !st.mission.frei }); // ibiza:welt frei = Karte unter freiem Himmel (Dach)
+      const r = skyDraw(g, { vw, vh, dpr, cam, zoom, t: rt, dt: frameDt, wx, indoor: !wxFrei && !welt?.frei?.() }); // ibiza:welt frei = Karte unter freiem Himmel (Dach)
       wxQ = r.q;
       if (r.thunder && !paused) { setTimeout(() => sfx.thunder(r.thunder * (wxOut ? 1 : 0.6)), 250 + 900 * (1 - r.thunder)); haptic([30, 60, 90]); }
     }
@@ -2776,9 +2778,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     noteEl.classList.toggle('warn', !!catcher.fine);
     mapBtn.classList.toggle('hidden', st.w <= MINI_W);
     doorBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); doorBtn.classList.toggle('on', doorEd.active); doorEd.refresh();
-    wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; bDoor = null; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
+    wxOut = st.mission.theme === 'ibiza' && !!st.mission.bake; wxFrei = M.welt ? !!M.welt.frei : wxOut || !!M.frei; bDoor = null; wxBtn.classList.toggle('hidden', !/^ibiza/.test(st.mission.id || '')); wxSync(); wxLoud = -1;
     if (st.flut && !M.flut.feld) setField(flutFeld(st, TILE)); // ibiza:missionen: Höhen der Innenkarte wie in der Engine
     else if (M.flutWelt) setField(flutFeld(st, TILE, hoehen(st, M.flutWelt.hoehe)));
+    else if (M.welt) setField(null); // Zusatzkarte: keine Flutkarte, es regnet ohne Überschwemmung
     else if (wxOut) loadField(`${st.mission.bake.dir}/flood.png`, st.w * TILE).catch(() => {}); // v26: Flutkarte; fehlt sie, regnet es ohne Überschwemmung
     hasWater = st.tiles.includes('W'); glitzer = null; miniBase = null;
     buildTeam();

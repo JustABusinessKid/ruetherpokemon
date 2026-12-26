@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { lage, stelle, setWetter } from '../../js/ibiza/uhr.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { KARTEN, fakeG } from './hilfe.mjs';
+import { KARTEN, ZUSATZKARTEN, fakeG } from './hilfe.mjs';
 import { nurProbe } from './probe/allein.mjs';
 
 nurProbe();
@@ -38,7 +38,7 @@ test('Ortsverzeichnis: 348 Orte, Stellen mit Kommastelle auf der Karte; ein Raum
 });
 
 test('Türnetz: von draußen kommt man in jeden der 27 Innenräume und zurück (auch Fitnessraum, Personalbereich, Dach)', () => {
-  const W = F.baue(KARTEN, K.ORTE, N), raeume = Object.keys(KARTEN).filter(k => k !== 'out');
+  const W = F.baue(KARTEN, K.ORTE, N), raeume = Object.keys(KARTEN).filter(k => k !== 'out' && !ZUSATZKARTEN[k]); // Zusatzkarten (Stadt, Dach …) hängen nicht alle am Türnetz: zusatzkarten.test.mjs
   assert.equal(raeume.length, 27);
   for (const raum of raeume) for (const [a, b] of [['out', raum], [raum, 'out']]) {
     const vor = new Set([a]), q = [a];

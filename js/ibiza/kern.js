@@ -59,6 +59,16 @@ let ORTE = {};
 const stellenCache = new Map();
 export function setOrte(o) { if (o && o !== ORTE) { ORTE = o; stellenCache.clear(); } }
 export const ortDaten = id => ORTE[id] || null;
+// ---------- Karten der Welt ----------
+// 'out' (das Resort), die Innenkarten aus js/quest/ibiza.js und die Zusatzkarten (js/quest/karten/index.js). Eine Zusatzkarte trägt ihre Eigenschaften im
+// Missionsobjekt unter welt: { frei, massstab, name, hin, zurueck, tuer } (docs/ibiza-welt.md „Zusatzkarten: so geht es“). index.js meldet die Zusatzkarten an,
+// welt.js alle Karten seiner Welt (auch die Probekarte der Tests).
+const WELT = {};
+export function setKarten(karten) { for (const [id, m] of Object.entries(karten || {})) if (m?.welt) WELT[id] = m.welt; }
+export const karteWelt = id => WELT[id] || null;
+export const aussen = id => id === 'out' || !!WELT[id]?.frei;                      // wie draußen: Tageslicht und Nacht, Regen, Wind, Sonne (die Flut gibt es nur auf 'out')
+export const massstab = id => WELT[id]?.massstab ?? (id === 'out' ? 2.5 : 1.2);    // Meter je Feld (Anzeigen)
+export const kartenName = id => WELT[id]?.name ?? (id === 'out' ? 'Playa Rüther' : ''); // Ortsname, wenn man in keinem Ort des Verzeichnisses steht
 export function stellen(id, art, was = null) {
   const key = `${id}|${art}|${was == null ? '' : arr(was).join(',')}`;
   let l = stellenCache.get(key);
@@ -95,7 +105,9 @@ export function installPaket(p) {
   for (const [id, o] of Object.entries(p.orte || {})) { // Funktion eines Ortes; die Lage steht in orte.gen.js. Mehrere Pakete dürfen denselben Ort erweitern.
     const alt = REG.orte.get(id) || { id, zugang: [], wirkt: {}, tags: [], klang: [] };
     if (o.offen && alt.offen) fail(p, `Ort ${id}: Öffnungszeiten hat schon ${alt.offenVon}`);
-    REG.orte.set(id, { ...alt, ...(o.offen && { offen: o.offen, zu: o.zu, offenVon: p.id }), zugang: [...alt.zugang, ...arr(o.zugang)], tags: [...new Set([...alt.tags, ...arr(o.tags)])],
+    // Ein Paket darf einen Ort benennen (Parzellen der Stadt: Das Verzeichnis kennt nur „Laden 7“). Der Name gilt überall, wo der Ort genannt wird
+    if (o.name) { if (alt.name && alt.name !== o.name) fail(p, `Ort ${id}: heißt schon „${alt.name}“ (${alt.nameVon})`); if (ORTE[id]) ORTE[id].name = o.name; }
+    REG.orte.set(id, { ...alt, ...(o.offen && { offen: o.offen, zu: o.zu, offenVon: p.id }), ...(o.name && { name: o.name, nameVon: p.id }), zugang: [...alt.zugang, ...arr(o.zugang)], tags: [...new Set([...alt.tags, ...arr(o.tags)])],
       // >>> ibiza:gegner  Warum: Ins Zimmer des anderen kommt man auf einem Umweg, obwohl die Zugangsregeln der Zimmertür (Paket zimmer) nein sagen. einlass: [Bedingung …] = wer eine erfüllt, kommt trotz zugang hinein (ziel in der Bedingung = der Ort)
       einlass: [...(alt.einlass || []), ...arr(o.einlass)],
       // <<<
@@ -281,7 +293,7 @@ const PRUEFER = {
   raum: (v, k) => arr(v).includes(k.karte),                     // 'out' oder Kennung des Innenraums, in dem der Spieler ist
   bei: (v, k) => arr(v).some(o => o === k.bei || (k.bei && o === ORTE[k.bei]?.teil)), // Ort (oder dessen Raum), an dem die angesprochene Figur laut Plan gerade ist
   tut: (v, k) => arr(v).includes(k.tut),                        // was sie dort tut (tut des Planeintrags)
-  draussen: (v, k) => (k.karte === 'out' || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Karten mit frei: true, das Dach)
+  draussen: (v, k) => (aussen(k.karte) || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Zusatzkarten mit welt.frei und Orte mit frei: true, das Dach)
   jagd: (v, k) => !!k.jagd === v,                                 // jemand ist gerade hinter diesem Trupp her (verfolgung.js)
   schatten: (v, k) => !!k.schatten?.(k.s.wer) === v,             // wo dieser eine gerade steht oder liegt: Baum, Segel, Vordach, offener Schirm (strand/haut.js)
   zustand: (v, k) => arr(v).some(z => aktivVon(k.s).includes(z)),
