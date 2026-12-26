@@ -7,13 +7,16 @@ import { WETTE, programm, wasserball, WB } from './welt.js';
 import { auszahlen, tilgen, STEMPEL } from './buero.js';
 
 export const HINEIN = { karte: 'hinterzimmer', at: [9, 9] }, NISCHE = [76, 80];
+// Der nächste Schritt steht an der Tür: Barry steht tagsüber am Tennisplatz und am Fußballplatz (gaeste/sport.js), nicht im Xtra Time
+const KENNEN = 'Wer hier hineinwill, muss wohl jemanden kennen. Barry kennt hier jeden: Er nimmt am Tennisplatz und am Fußballplatz Wetten an.';
 const tuer = (id, wo, name, text) => ({ id, ...wo, name, zeichen: 'tuer', rede: [
-  { wenn: k => !P(k).kennt, sagt: `${text} Auf Klopfen antwortet keiner. Dahinter läuft ein Fernseher, und jemand sagt: „Annahmeschluss.“ Wer hier hineinwill, muss wohl jemanden kennen.`, wahl: [{ text: 'Weitergehen' }] },
+  { wenn: k => !P(k).kennt, sagt: `${text} Auf Klopfen antwortet keiner. Dahinter läuft ein Fernseher, und jemand sagt: „Annahmeschluss.“ ${KENNEN}`, wahl: [{ text: 'Weitergehen' }] },
   { sagt: `${text} Dahinter läuft ein Fernseher.`, wahl: [{ text: 'Zweimal klopfen: „Barry schickt mich.“', wirkung: { versetze: HINEIN }, sagt: 'Ein Riegel. Die Tür geht nach innen auf. Es riecht nach Kreide und kaltem Kaffee.' }, { text: 'Weitergehen' }] }] });
 // Der Fernseher zeigt, was heute auf der Tafel steht und wie es steht
 const ticker = k => { const tag = k.l.tag, l = programm(tag).map(W => (k.l.min >= W.um(tag) ? W.aus(k, tag).text : W.id === 'wasserball' && k.l.ereignisse.includes(WB) ? `Wasserball läuft: ${wasserball(k, tag, k.l.min).text}` : `${W.name} um ${hhmm(W.um(tag))}`)); return `Auf dem Fernseher läuft ein Band mit Tomeus Handschrift: ${l.join(' · ')}.`; };
 export default {
-  orte: { hinterzimmer: { licht: 0.15, klang: [{ rauschen: { laut: 0.22, tief: 900, welle: 0.1 } }] } },
+  // zugang: Die Karte hängt am Türnetz (welt.tuer), also führt auch die Reise („Hin“ beim Gerücht, Spur zum Ziel) durch die Tür. Ohne Tipp bleibt sie auch dann zu
+  orte: { hinterzimmer: { licht: 0.15, klang: [{ rauschen: { laut: 0.22, tief: 900, welle: 0.1 } }], zugang: [{ wenn: k => !!P(k).kennt, sonst: `Eine graue Tür ohne Klinke. Auf Klopfen antwortet keiner. ${KENNEN}` }] } },
   punkte: [
     tuer('wetten-hintertuer', { karte: 'out', at: NISCHE }, 'Tür ohne Klinke', 'Eine graue Tür in der Mauernische hinter dem Xtra Time. Keine Klinke, kein Schild, ein Guckloch.'),
     tuer('wetten-privat', { karte: 'xtra-time', at: [2, 12] }, 'Tür „Privat“', 'Am Ende des Podests, hinter dem Wandtresen, eine Tür mit dem Schild „Privat“. Darunter, mit Kugelschreiber: „Wirklich.“'),

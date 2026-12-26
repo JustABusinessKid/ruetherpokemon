@@ -124,8 +124,8 @@ test('Wasserball schieben: Ball anstechen hilft den Bojen, Bier für den Torwart
 
 test('Wecker der Engländer verstellen: Am Morgen liegt kein englisches Handtuch; mit zwei eigenen gehört die erste Reihe den Rüthers', () => {
   const N = spiel({ zeit: '07:25', tag: 'mi', x: 45, y: 112 }); N.auf('07:30'); N.auf('08:00'); const normal = N.p.mess.tuecher.v; assert.equal(N.p.mess.reihe.t, 'eng');
-  const S = spiel({ zeit: '21:00', tag: 'di', ...ENG });
-  assert.match(S.punkt('wetten-wecker').text, /Sechs Wecker/); S.waehle(/Wecker auf elf/); S.zu();
+  const S = spiel({ zeit: '20:10', tag: 'di', ...ENG }); // um neun steht der Page im Flur des Flügels 3000 und sähe zu (wetten-naht.test.mjs)
+  assert.match(S.punkt('wetten-wecker').text, /sechs Wecker/i); S.waehle(/Wecker auf elf/); S.zu();
   assert.equal(S.p.schub.reihe.tag, S.tag + 1); assert.match(S.s.akte.at(-1).was, /Wecker der Engländer/);
   S.morgen('05:40'); S.geh(45, 112, 'out'); const tag = S.tag;
   const frei = stellen('pool-palace', 'liege').map((p, i) => [p, i]).filter(([p]) => p[2] === 1).slice(0, 2); for (const [, i] of frei) S.s.plaetze[`pool-palace:liege:${i}`] = S.T.welt.lage.ms + 8 * 3600_000; // zwei eigene Handtücher in Reihe eins
