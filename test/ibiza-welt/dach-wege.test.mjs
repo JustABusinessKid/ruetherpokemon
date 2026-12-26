@@ -100,6 +100,13 @@ test('Lüftungshauben und Oberlichter nennen den Raum mit seinem Haus: „Fitnes
   nimm(T, /Hineinsteigen/); assert.match(T.e.gesagt.join(' '), /Plumps: Fitnessraum · Kraft\./); assert.match(S(T).buch.at(-1).text, /in Fitnessraum · Kraft/);
   const L = los({ at: PLAN.fest['oberlicht-xtra'].at, rng: () => 0.01 }); L.welt.punkt('dach-oberlicht-xtra'); nimm(L, /aufstemmen/); assert.match(L.e.gesagt.join(' '), /auf den Boden: Xtra Time · Tische\./);
 });
+test('Einstieg in ein geschlossenes Haus: Man steht danach drin; die Kletterzeit verbraucht nicht die Frist, nach der der Ladenschluss (Paket weltlauf) vor die Tür setzt', () => {
+  for (const [id, re, f] of [['dach-oberlicht-lasal', /aufstemmen/, 'oberlicht-lasal'], ['dach-haube-wi', /Hineinsteigen/, 'haube-wi']]) {
+    const T = los({ at: PLAN.fest[f].at, zeit: '11:00', rng: () => 0.01 }); T.welt.punkt(id); const zu = /abgeschlossen/.test(T.welt.blatt.text) || id === 'dach-haube-wi'; nimm(T, re); const o = an(T);
+    assert.notEqual(o.karte, 'out'); for (let i = 0; i < 4; i++) { T.e.t += 2500; T.welt.takt(2500); }
+    if (zu) assert.equal(T.e.versetzt.at(-1).karte, o.karte, `${id}: zwei Minuten nach dem Einstieg noch im Haus`);
+  }
+});
 test('Balkone (Paket fahrt): vom letzten Balkon jedes Flügels aufs Dach und vom Dach wieder auf den Balkon', () => {
   for (const f of FLUEGEL) { const z = f.zimmer.at(-1), b = K.REG.punkte.get(`fahrt-balkon-${z}`), T = los({ karte: b.karte, at: b.at }); T.welt.punkt(`fahrt-balkon-${z}`); nimm(T, /Hinauf aufs Dach/); const o = an(T); assert.deepEqual([o.karte, o.x, o.y], ['dach', ...PLAN.balkon[f.nr]], `Flügel ${f.nr}`);
     T.welt.zu(); T.welt.punkt(`dach-balkon-${f.nr}`); nimm(T, /Hinunter auf den Balkon/); assert.equal(an(T).karte, `wing-${f.nr}`); }
