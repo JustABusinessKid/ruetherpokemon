@@ -3,8 +3,9 @@
 // in den Tunnel. Auf der Flucht ist jeder Auf- und Abgang antippbar; Verfolger klettern nicht, sie warten unten an der Stelle, an der man hochkam.
 import { wirke, gilt, hat, offen } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
-import { neben, ortName } from '../entdecken/hilfen.js';
+import { neben } from '../entdecken/hilfen.js';
 import { FLUEGEL, vomDach, aussicht } from '../fahrt/klettern.js';
+import { lerne as tunnelKennt, lassAuf as tunnelAuf } from '../tunnel/hilfe.js';
 import { PLAN, D, UEBER, mein, mitViktor, faellt, chance, wort, sturm, nacht, dachBei } from './hilfe.js';
 
 export const SCHLUESSEL = D('schluessel'), GENERAL = 'entdecken-f-generalschluessel';
@@ -83,6 +84,7 @@ const treppen = TREPPE.flatMap(({ n, raum, at, innen }) => [
       wirkung: k => { entkommen(k); wirke({ versetze: { karte: innen.karte, at: innen.at, fest: true }, dauert: 2, sagt: `Im Treppenhaus vom Flügel ${n}. Es riecht nach Putzmittel und Sonnencreme.` }, k); } }, { text: 'Draußen bleiben' }] }] }]);
 
 // ---------- Hinein in die Räume: Lüftungshauben und Oberlichter ----------
+const ortName = id => ORTE[id]?.name || id; // mit dem Haus davor („Fitnessraum · Kraft“): „Darunter liegt: Kraft“ sagt keinem, wo er landet
 const einbruch = (k, raum, was) => { if (!offen(raum, k)) wirke({ tat: { was, schwere: 15, r: 6 } }, k); };
 const zuDick = k => (mitViktor(k) ? 'Viktor passt nicht in die Haube. Die Haube ist erleichtert.' : gilt({ zustand: 'pappsatt' }, k) ? 'So satt passt keiner durch die Klappe. Erst verdauen.' : '');
 const HAUBE = [['haube-lobby', 'lobby-palace.rueckwand', 'lobby-palace', 'Rollkoffer und Parfüm'], ['haube-kongress', 'kongress.foyer', 'kongress', 'Kaffee und Teppich'], ['haube-zentropia', 'spa.ostflur', 'spa', 'Eukalyptus'], ['haube-gym', 'gym.kraft', 'gym', 'Eisen und Gummimatte'], ['haube-wi', 'sa-prunera', 'sa-prunera', 'Knoblauch und Spülmaschine']]
@@ -102,9 +104,10 @@ const lichter = LICHT.map(({ f, ort, raum, sieht, ziel }) => ({ id: D(f), karte:
     { text: 'Nur schauen' }] }] }));
 
 // ---------- Der Schacht am Haupthaus: hinunter in den Versorgungstunnel (Paket tunnel); solange es den nicht gibt, in den Personalgang ----------
+// Wer von oben durch den Gitterdeckel steigt, lässt ihn offen und weiß, wohin die Leiter führt: Unten am Ausgang „lobby“ des Tunnels klemmt dann nichts mehr
 const tunnelZiel = () => (ORTE['tunnel.schacht-lobby'] ? { ort: 'tunnel.schacht-lobby' } : { ort: 'personal.gang' });
 const schacht = PLAN.fest.schacht ? [{ id: D('schacht'), karte: 'dach', at: PLAN.fest.schacht.at, name: 'Schacht', zeichen: 'hand', jagd: true, ohneMerk: true, rede: [{ sagt: 'Ein Betonkragen mit Gitterdeckel, halb offen. Steigeisen führen ins Dunkle, durchs ganze Haus bis unter den Keller. Es riecht nach Chlor und kaltem Kaffee.', wahl: [
-  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { entkommen(k); wirke({ versetze: tunnelZiel(), dauert: 5, zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); } }] },
+  { text: 'Hinuntersteigen', wirkung: [{ wirkung: { sammle: { [UEBER]: D('u-schacht') } } }, { wirkung: k => { entkommen(k); if (ORTE['tunnel.schacht-lobby']) { tunnelKennt(k, 'lobby'); tunnelAuf(k, 'lobby'); } wirke({ versetze: tunnelZiel(), dauert: 5, zaehle: D('schacht'), sagt: ORTE['tunnel.schacht-lobby'] ? 'Vierzig Steigeisen. Unten ist es kühl, und es brummt: der Versorgungstunnel.' : 'Vierzig Steigeisen. Unten ist der Personalgang. Der Schacht geht noch tiefer, aber da ist ein Gitter.', tagebuch: 'Vom Dach durch den Schacht nach ganz unten gestiegen.' }, k); } }] },
   { text: k => (mitViktor(k) ? 'Viktor fragt, ob es einen Aufzug gibt' : 'Hineinrufen'), sagt: k => (mitViktor(k) ? 'Es gibt keinen. Aber der Schacht ist breit genug. Viktor nickt, als hätte er das geprüft.' : 'Es antwortet jemand. Sehr weit unten. Mit deiner Stimme.') }, { text: 'Deckel zu' }] }] }] : [];
 
 // ---------- Sprung in den Pool, Seilrutsche ----------
