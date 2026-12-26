@@ -55,3 +55,12 @@ test('Angler, Mole, Leuchtfeuer, Obelisk, Kaibank: sitzen, schauen, etwas mitneh
   T.welt.tun({ wirkung: { gib: { [H('fernglas')]: 1 } } }); zu(T); punkt(T, H('kaibank')); fertig(T); assert.ok(T.S().flags[H('w-tresor')] && T.S().flags[H('w-wache')], 'mit Fernglas auch Tresor und Wache');
   punkt(T, H('tafel-gebuehr')); waehle(T, /Christian rechnet/); assert.ok(hatte(T, 'gebuehr'));
 });
+
+test('Abnahme auf der fertigen Karte: Badeleiter im Wasser am Rumpf, kein zweites Rundfahrtboot über dem gezeichneten, Leuchtfeuer rot-weiß, Biel am Boot', async () => {
+  const { KARTEN } = await import('./hilfe.mjs'), M = KARTEN.stadt.layouts[0].map, [x, y] = REG.punkte.get(H('heckleiter')).at;
+  assert.equal(M[y][x], 'W', 'die Leiter hängt im Wasser'); assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => M[y + b][x + a] === '#'), 'und zwar am Rumpf der Yacht, nicht mitten auf dem gezeichneten Deck');
+  const bild = (await import('../../js/ibiza/hafen/bild.js')).default, mal = []; const g = new Proxy({}, { get: (t, k) => (k === 'fillRect' ? (...a) => mal.push(a) : k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  bild.boden(g, { L: { min: 720, ereignisse: [], wetter: {} }, TILE: 32, view: { x0: 265, x1: 290, y0: 290, y1: 305 }, t: 0 }); assert.equal(mal.length, 0, 'am Westkai malt die Schicht kein Boot über das gebackene');
+  const T = hafen({ zeit: '12:00' }); assert.match(punkt(T, H('leuchtfeuer')).text, /rot und weiß/); zu(T);
+  stelleZeit(T, '10:30'); assert.deepEqual([steht(T, H('biel')).x, steht(T, H('biel')).y], [70.5, 295], 'Biel spritzt das Deck des Boots ab, das es gibt (die Liegeplätze mit 9 m liegen an Land)');
+});

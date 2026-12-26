@@ -49,7 +49,7 @@ export default {
       aus: { effekt: { art: 'spritzt', gruppe: true, n: 8 }, ton: 'wave', sagt: 'Wieder an Land. Ihr riecht jetzt wie der Hafen.', zustand: { [H('hafenwasser')]: 90 } } },
   },
   zustaende: {
-    [H('hafenwasser')]: { name: 'Riecht nach Hafen', art: 'schlecht', warte: 1.3, tagebuch: 'Im Hafenbecken gewesen. Man riecht es.', sprueche: { hildegard: ['Du gehst so in kein Lokal.'], viktor: ['Diesel. Ehrlicher Geruch.'], christian: ['Das war das teuerste Bad meines Lebens, wenn die uns kriegen.'] } },
+    [H('hafenwasser')]: { name: 'Riecht nach Hafen', art: 'schlecht', warte: 1.3, erklaert: 'Ihr wart im Hafenbecken und riecht nach Diesel. Bedient werdet ihr später als die anderen. Es verfliegt von selbst.', tagebuch: 'Im Hafenbecken gewesen. Man riecht es.', sprueche: { hildegard: ['Du gehst so in kein Lokal.'], viktor: ['Diesel. Ehrlicher Geruch.'], christian: ['Das war das teuerste Bad meines Lebens, wenn die uns kriegen.'] } },
   },
   dinge: {
     [POST]: { name: 'Flaschenpost', text: 'Eine Sektflasche mit Zettel. Aufmachen.', bild: B('d-flaschenpost'), benutzen: { wirkung: { sats: 150, laune: 5, sammle: klebe('flaschenpost') }, sagt: '„Wer das findet: Die Gran Dividendo ist NICHT die größte. Gez. ein Nachbar vom Ostkai.“ Dazu 150 Sats Finderlohn, in bar, feucht.' } },
@@ -74,7 +74,7 @@ export default {
       { text: 'Die Inschrift lesen', sagt: '„Ibiza ihren Korsaren.“ Darunter ein Name, den keiner in der Familie aussprechen kann.', wirkung: { sammle: klebe('obelisk'), kennt: OBELISK } },
       { text: 'Viktor erklärt die Rechtslage', wenn: { team: 'viktor' }, dauert: 10, sagt: 'Kaperbrief. Staatlich genehmigtes Wegnehmen, mit Abgabe an die Krone. „Im Grunde wie Kurtaxe“, sagt Viktor, „nur andersherum.“ Zwei Kreuzfahrer hören zu und schreiben mit.', wirkung: { laune: 5, ruf: { familie: 1 }, sammle: klebe('obelisk') } },
       { text: 'Auf die Stufen setzen', tun: { aktivitaet: H('stufen') } }, { text: 'Weitergehen' }] }] },
-    { id: H('leuchtfeuer'), ort: MOLE, platz: 'leuchtfeuer', name: 'Leuchtfeuer', zeichen: 'stern', rede: [{ sagt: k => (gilt(NACHT, k) ? 'Drei kurz, eins lang. Das grüne Licht wischt über das Becken und über jede Yacht einmal.' : 'Ein kleiner Turm am Ende der Mole, grün gestrichen. Tagsüber steht er nur da.'), wahl: [
+    { id: H('leuchtfeuer'), ort: MOLE, platz: 'leuchtfeuer', name: 'Leuchtfeuer', zeichen: 'stern', rede: [{ sagt: k => (gilt(NACHT, k) ? 'Drei kurz, eins lang. Das grüne Licht wischt über das Becken und über jede Yacht einmal.' : 'Ein kleiner Turm am Ende der Mole, rot und weiß geringelt. Tagsüber steht er nur da.'), wahl: [
       { text: 'Den Takt mitzählen', wenn: NACHT, zeige: 'immer', sperre: 'Es blinkt erst, wenn es dunkel ist: ab zehn.', sagt: 'Drei kurz, eins lang. Drei kurz, eins lang. Man wird ruhig davon.', wirkung: { erholung: 4, sammle: klebe('leuchtfeuer') } },
       { text: 'Micha sieht sich die Lampe an', wenn: { team: 'micha' }, sagt: '„LED. Mit Dämmerungsschalter. Früher war da Feuer, und einer, der aufgepasst hat.“ Micha klopft gegen das Gehäuse. Es blinkt einmal außer der Reihe. Er geht schnell weiter.', wirkung: { laune: 2, sammle: klebe('leuchtfeuer') } },
       { text: 'Hinsetzen und aufs Meer schauen', tun: { aktivitaet: H('molesitzen') } }, { text: 'Zurück' }] }] },
@@ -90,7 +90,7 @@ export default {
         gut: { sagt: 'Die Leine hängt so tief, dass man fast gehen kann. Ihr steht auf dem Achterdeck, hinter Kuhnerts Rücken.', wirkung: { zustand: { [H('geduldet')]: 20 }, sammle: klebe('festmacher'), versetze: { karte: YACHT, at: [17, 31], fest: true } } },
         schlecht: { sagt: 'Die Leine hängt durch. Jetzt noch mehr.', wirkung: { steig: SCHWIMMEN } } },
       { text: 'Lieber nicht' }] }] },
-    { id: H('heckleiter'), karte: 'stadt', at: [303, 342], name: 'Badeleiter am Heck', zeichen: 'tuer', jagd: true, wenn: IM_WASSER, rede: [{ sagt: 'Vom Wasser aus ist die Gran Dividendo eine weiße Wand. Am Heck hängt die Badeleiter herunter. Oben Musik oder Stille, je nach Uhrzeit.', wahl: [
+    { id: H('heckleiter'), karte: 'stadt', at: [306, 338] /* Wasser neben dem Heck: Der gezeichnete Rumpf reicht von 337 bis 357, weit über die vier Wandfelder hinaus */, name: 'Badeleiter am Heck', zeichen: 'tuer', jagd: true, wenn: IM_WASSER, rede: [{ sagt: 'Vom Wasser aus ist die Gran Dividendo eine weiße Wand. Am Heck hängt die Badeleiter herunter. Oben Musik oder Stille, je nach Uhrzeit.', wahl: [
       { text: 'Hinaufklettern', sagt: 'Tropfend aufs Teak. Yannick wird weinen.', wirkung: { steig: false, jagd: false, zustand: { [H('geduldet')]: 10 }, sammle: klebe('heck'), tat: { was: 'Vom Wasser aus auf die Gran Dividendo geklettert', schwere: 8, r: 4 }, versetze: { karte: YACHT, at: [2, 31], fest: true } } },
       { text: 'Weiterschwimmen' }] }] },
     treibgut('sandale', 'Treibende Sandale', 'Eine einzelne Sandale, Größe 46, mit Socke.', 'tasche', '#8A6A45', { sagt: 'Der Besitzer steht vermutlich noch auf einer Yacht und sucht.' }, 0),

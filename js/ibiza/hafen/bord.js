@@ -21,7 +21,7 @@ export default {
     [GLAS]: { name: 'Fernglas von der Brücke', text: 'Zeigt, was auf den anderen Yachten los ist. Am Kai auf eine Bank setzen und hindurchsehen.', tags: ['diebesgut', 'markt-g-technik'], hehler: 700, bild: B('d-fernglas') },
   },
   zustaende: {
-    [H('geduldet')]: { name: 'An Bord geduldet', art: 'gut' },
+    [H('geduldet')]: { name: 'An Bord geduldet', art: 'gut', erklaert: 'Auf der Gran Dividendo fragt euch gerade keiner, was ihr hier wollt. Läuft die Zeit ab, fragt die Besatzung wieder.' },
   },
   karten: {
     [H('buffet')]: { name: 'Buffet der Gran Dividendo', ort: Y('salon'), art: 'essen', warte: 0, sammlung: H('buffetpass'), posten: [

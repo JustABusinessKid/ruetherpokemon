@@ -6,7 +6,7 @@ import { FEST, KREUZ, FAEHRE } from './hilfe.js';
 import { FAHRPLAN, LIEGEZEIT } from './faehre.js';
 
 const an = (L, id) => !!L.ereignisse?.includes(id);
-const PIER = [226, 361], BUG = [200, 322], BOOT = [273.5, 298.2], YACHT = [302, 337], FEUER = [16, 375.5];
+const PIER = [226, 361], BUG = [200, 322], YACHT = [302, 337], FEUER = [16, 375.5];
 const FARBEN = [[1, 0.35, 0.6], [0.4, 0.7, 1], [1, 0.85, 0.3], [0.5, 1, 0.6]];
 // 0..1: wie weit die Fähre am Pier ist (fährt drei Minuten ein, liegt, fährt drei Minuten aus)
 export function faehreDa(L) { const z = FAHRPLAN.map(minuten).find(m => L.min >= m && L.min < m + LIEGEZEIT); if (z == null) return 0; const t = L.min - z; return Math.max(0, Math.min(1, t / 3, (LIEGEZEIT - t) / 3)); }
@@ -35,7 +35,7 @@ export default {
       for (let d = 0; d < 5; d++) { R(d % 2 ? '#E2E6EA' : '#FFFFFF', (x + 3 + d) * T, (y + 16 + d * 4) * T, Math.round((20 - d * 2) * T), 60 * T); for (let j = 0; j < 14; j++) R('#3F6FA8', (x + 3.4 + d) * T, (y + 17 + d * 4 + j * 3) * T, Math.round(0.5 * T), T); }
       R('#F2994A', (x + 9) * T, (y + 40) * T, 8 * T, 5 * T); R('#28282F', (x + 10.5) * T, (y + 41) * T, 5 * T, 3 * T);
     }
-    if (nah(BOOT, 12) && !L.wetter?.nass && L.min >= 600 && L.min < 1140) schiff(g, T, BOOT[0], BOOT[1] + Math.sin(t / 900) * 0.06, 7, 2.4, { rumpf: '#3F8EF5', streif: '#F2C94C', decks: 1, schlot: '#F2C94C' }); // „Sirena de Hierro“
+    // Die „Sirena de Hierro“ malt die gebackene Karte selbst (Holzboot am Liegeplatz 277/296, wo Kapitän Baltasar steht): hier kein zweites Boot darüber
     if (an(L, FEST) && nah(YACHT, 14)) for (let i = 0; i < 22; i++) { const [r, gr, b] = FARBEN[(i + Math.floor(t / 380)) % 4]; R(`rgb(${r * 255},${gr * 255},${b * 255})`, (YACHT[0] - 1.6 + i * 0.34) * T, (YACHT[1] - 0.5 + Math.sin(i / 21 * Math.PI) * 0.5) * T, 5, 5); } // Lichterkette über dem Heck
   },
   kronen(g, { L, TILE: T, view: V, t }) {

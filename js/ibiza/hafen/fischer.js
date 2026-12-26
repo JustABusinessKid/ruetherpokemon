@@ -53,7 +53,7 @@ function WERKTAG_MORGEN() { return { nicht: { tag: 'sa' } }; } // morgen ist nic
 const biel = {
   id: BIEL, name: 'Biel', zeigName: true, tags: ['hafen-fischer'], look: { hemd: '#E0634C', hose: '#28282F', kurz: false, haut: '#B9773F', haar: '#28282F' },
   tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', was: 9, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', weg: true },
-    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', was: 9, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
+    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', was: 10, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
     { von: '12:00', ort: 'stadt.mole', platz: 'sitz', tut: 'angelt nach Feierabend' }, { von: '15:00', weg: true }],
   rede: [verkauf,
     { wenn: { tut: 'angelt nach Feierabend' }, sagt: 'Den ganzen Morgen Fisch. Und was mache ich mittags? Er zuckt mit den Schultern und wirft aus.', wahl: [{ text: 'Petri Heil.' }] },
@@ -71,7 +71,7 @@ const katzen = { id: H('kaikatze'), name: 'Kaikatze', n: 3, bild: B('g-katze'), 
 export default {
   figuren: [tomeu, biel, katzen],
   dinge: {
-    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch'], bild: B('d-fang') },
+    [FANG]: { name: 'Fang des Tages', text: 'In Zeitung gewickelt, vom Fischerkai. Die Lokale in der Stadt zahlen dafür oder braten ihn euch. Morgen früh ist er Fisch von gestern.', stapel: 3, tags: ['fang', 'frisch', FANG /* Merkmal hafen-fang: daran erkennt das Paket lokale den Fisch (Pep kocht ihn) */], bild: B('d-fang') },
     [ALT]: { name: 'Fisch von gestern', text: 'Kein Lokal nimmt ihn mehr. Katzen und Möwen sehen das anders.', stapel: 3, tags: ['fang'], bild: B('d-fisch-alt'), benutzen: { wirkung: { laune: -2 }, sagt: 'Nein. Wirklich nicht.', bleibt: true } },
   },
   ereignisse: [{ id: H('fischmarkt'), name: 'Fischverkauf am Fischerkai', text: 'Die Boote sind da.', still: true, chance: 1 /* nicht im Tagesprogramm des Hotels, siehe „Man hört“ */, ort: KAI, tage: ['mo', 'di', 'mi', 'do', 'fr', 'sa'], um: '07:00', dauer: 180 }],
