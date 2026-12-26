@@ -15,7 +15,9 @@ import leine from './leine.js';
 import goldpool from './goldpool.js';
 import chaos from './chaos.js';
 import nachts from '../nachts/bild.js';
+import hafen from '../hafen/bild.js';
 
 export const SCHICHTEN = [goldpool, garten, strasse, sport, schirme, fassaden, luft, leine, chaos, nachts];
+SCHICHTEN.push(hafen); // Runde vom 26.12.2026: eine Zeile je Schicht
 export function schichten(was, karte, g, c) { for (const x of SCHICHTEN) if (x[was] && (!x.karten || x.karten.includes(karte))) x[was](g, c); }
 export const schichtLicht = (karte, c) => SCHICHTEN.flatMap(x => (x.licht && (!x.karten || x.karten.includes(karte)) ? x.licht(c) || [] : []));
