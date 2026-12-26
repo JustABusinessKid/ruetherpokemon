@@ -34,7 +34,7 @@ export const FRAGEN = { text: 'Wo ist hier gerade was los?', sagt: k => wasLos(k
 const SIESTA_SCHATTEN = (ort, teil = 0.12) => [{ von: '14:00', ort, teil, tut: 'sitzt die Siesta im Schatten aus', sag: ['Um die Zeit bewegt sich hier nur der Schatten. Dem laufe ich nach.', 'Alles zu. Sogar der Brunnen sieht aus, als hätte er Pause.', 'Wir sind die Einzigen. Das ist entweder ein Geheimtipp oder ein Fehler.'] }, WEG('14:00')];
 const masse = (id, name, n, look, plan, x = {}) => figur({ id: S(id), name, n, look, versatz: 40, verteilt: true, tags: ['stadt-tourist'], wahl: [FRAGEN], sonst: 'Schön hier. Teuer, aber schön.', plan: [WEG('05:30'), ...plan], ...x });
 const bummler = [
-  masse('bummler', 'Urlauber', 46, {}, [
+  masse('bummler', 'Urlauber', 80, {}, [
     { von: '09:40', runde: R.marina, takt: 20, tut: 'bummelt durch die Gassen von La Marina', sag: ['Vier Läden, viermal dasselbe Armband. Jedes ein Unikat.', 'Wir wollten nur gucken. Jetzt haben wir eine Tüte.', 'Hier kostet der Magnet so viel wie zu Hause der Kühlschrank.'] },
     { von: '12:20', runde: R.kai, takt: 20, tut: 'läuft am Kai die Yachten ab', sag: ['Die da hat einen Hubschrauber. Auf dem Boot. Für den Fall, dass das Boot nicht reicht.', 'Wem gehört so was? Und warum nicht mir?'] },
     ...SIESTA_SCHATTEN(O('obelisk')),
@@ -42,21 +42,21 @@ const bummler = [
     { von: '19:30', runde: R.kai, takt: 25, tut: 'flaniert am Hafen', sag: ['Abends ist der Kai eine Bühne. Wir sind das Publikum. Die auf den Booten auch.', 'Hier läuft man langsam. Sonst ist man zu schnell fertig.'] },
     { von: '21:30', runde: ['hippiemarkt', 'kai-west', 'hippiemarkt', 'obelisk', 'placa-constitucio'].map(O), takt: 25, tut: 'schiebt sich abends über den Markt am Hafen', sag: ['Um die Zeit ist hier mehr los als bei uns im ganzen Jahr.', 'Handgemacht, sagt sie. Von wessen Hand, sagt sie nicht.'] },
     { von: '00:10', ort: O('kai-west'), teil: 0.2, tut: 'gehört zu den Letzten am Kai', sag: ['Der letzte Bus ist weg. Das wissen wir. Wir stehen trotzdem hier.', 'Ein Taxi kostet jetzt so viel wie der Flug.'] }, WEG('00:10'), WEG('02:30')]),
-  masse('bummler-hafen', 'Urlauber', 34, { hut: 'stroh' }, [
+  masse('bummler-hafen', 'Urlauber', 50, { hut: 'stroh' }, [
     { von: '09:20', runde: R.kai, takt: 20, tut: 'schaut sich den Hafen an', sag: ['Vom Boot aus sieht die Burg aus wie gemalt. Von hier wie Arbeit.', 'Da drüben fährt die Fähre. Da will ich aber nicht hin. Glaube ich.'] },
     { von: '11:30', runde: R.ost, takt: 20, tut: 'läuft den Ostkai hinunter', sag: ['Hier liegen die großen. Die ganz großen liegen draußen und schicken ein Beiboot.', 'Sa Penya fängt gleich dahinter an. Da gehen wir heute Abend hin. Sagt sie.'] },
     ...SIESTA_SCHATTEN(O('placa-riba')),
     { von: '17:40', runde: R.kai, takt: 20, tut: 'ist nach der Siesta wieder am Wasser', sag: ['Das Licht wird jetzt gut. Sagen alle mit Kamera.', 'Noch drei Stunden bis zum Sonnenuntergang. Wir üben schon.'] },
     { von: '20:30', runde: R.ost, takt: 25, tut: 'sucht am Ostkai einen freien Tisch', sag: ['Alles voll. Der Kellner sagt zehn Minuten. Das hat er vor zwanzig gesagt.', 'Wir essen spät. Hier isst man spät. Wir haben Hunger seit sechs.'] },
     { von: '23:40', ort: O('kai-ost'), teil: 0.25, tut: 'gehört zu den Letzten am Kai', sag: ['Auf der Yacht da läuft noch Musik. Wir tun so, als wären wir eingeladen.', 'Nur noch das eine Lied.'] }, WEG('23:40'), WEG('02:30')]),
-  masse('bummler-west', 'Urlauber', 26, { brille: true }, [
+  masse('bummler-west', 'Urlauber', 36, { brille: true }, [
     { von: '09:10', runde: R.west, takt: 20, tut: 'trinkt sich die Vara de Rey entlang', sag: ['Hier sitzen die Einheimischen. Man erkennt sie daran, dass sie nichts fotografieren.', 'Der Kaffee kostet das Doppelte. Dafür darf man zwei Stunden sitzen.'] },
     { von: '12:00', runde: R.markt, takt: 20, tut: 'schaut auf den alten Markt', sag: ['Tomaten wie früher. Preise wie später.', 'Sie hat Feigen gekauft. Wir haben kein Messer, keinen Teller und kein Zimmer mit Küche.'] },
     ...SIESTA_SCHATTEN(O('placa-parc'), 0.2),
     { von: '17:30', runde: R.west, takt: 20, tut: 'sitzt am späten Nachmittag an der Vara de Rey', sag: ['Um sechs kommt die ganze Stadt hier durch. Man muss nur sitzen bleiben.', 'Die Herren auf der Bank da drüben wissen alles. Fragen Sie die.'] },
     { von: '21:00', runde: [...R.west, O('bar-08'), O('placa-parc')], takt: 25, tut: 'bleibt abends an der Plaça del Parc hängen', sag: ['Hier spielt einer Gitarre. Immer dasselbe Lied. Es ist ein gutes Lied.', 'Noch ein Glas. Der Bus fährt ja noch. Fährt der noch?'] },
     WEG('00:00')]),
-  masse('bummler-oben', 'Besucher', 34, { hut: 'kappe' }, [
+  masse('bummler-oben', 'Besucher', 50, { hut: 'kappe' }, [
     { von: '09:50', runde: R.tor, takt: 20, tut: 'steigt durch das Tor nach Dalt Vila', sag: ['Die Rampe sieht kurz aus. Das ist ihr Trick.', 'Durch das Tor sind schon Römer gegangen. Die hatten auch keine Wahl.'] },
     { von: '11:10', runde: R.oben, takt: 20, tut: 'läuft sich in Dalt Vila müde', sag: ['Noch eine Treppe. Die Stadt besteht aus der Antwort auf die Frage „Und dahinter?“', 'Oben ist die Kathedrale. Über der Kathedrale ist die Burg. Über der Burg ist hoffentlich nichts.'] },
     { von: '12:50', runde: R.aussicht, takt: 20, tut: 'steht an einer Brüstung und schaut', sag: ['Von hier sieht man das Hotel. Nein. Doch. Nein.', 'Formentera. Oder eine Wolke. Wir haben beides fotografiert.'] },
@@ -67,15 +67,19 @@ const bummler = [
     WEG('23:30')]),
 ];
 const abends = [
-  masse('abend', 'Abendgäste', 76, { kurz: false }, [
+  masse('abend', 'Abendgäste', 150, { kurz: false }, [
     { von: '19:10', runde: R.kai, takt: 25, tut: 'führt die gute Hose am Hafen aus', sag: ['Um die Zeit zieht man sich hier um. Für den Weg von einem Tisch zum anderen.', 'Wir sind zu früh. Vor zehn ist hier Vorprogramm.'] },
     { von: '21:00', runde: R.marina, takt: 25, tut: 'schiebt sich durch die vollen Gassen', sag: ['Um neun ist die ganze Insel in dieser Gasse. Und will entgegenkommen.', 'Halt meine Hand. Nein, die Tasche. Halt die Tasche.', 'Hier hat nachts alles auf, was mittags zu war.'] },
     { von: '23:10', runde: R.bars, takt: 30, tut: 'zieht von Bar zu Bar', sag: ['Die Bar davor war besser. Das sagen wir in jeder.', 'Ein Getränk kostet, was es will. Wir fragen nicht mehr.'] },
     { von: '01:00', ort: O('sa-penya'), teil: 0.18, tut: 'gehört zu den Letzten in Sa Penya', sag: ['Nach eins bleiben nur die, die morgen nichts vorhaben. Oder es vergessen haben.', 'Psst. Hier wohnen Leute. Sagt die Frau am Fenster. Seit einer Stunde.'] }, WEG('01:00'), WEG('03:00')], { tags: ['stadt-tourist', 'stadt-abend'] }),
-  masse('nacht', 'Nachtschwärmer', 64, { hemd: '#28282F', kurz: false }, [
+  masse('nacht', 'Nachtschwärmer', 120, { hemd: '#28282F', kurz: false }, [
     { von: '21:10', runde: R.bars, takt: 30, tut: 'steht mit einem Glas vor einer Tür', sag: ['Drinnen ist es voll. Draußen ist es auch voll. Aber draußen darf man reden.', 'Wir warten auf einen, der einen kennt.'] },
     { von: '23:30', runde: [...R.penya, O('kai-ost')], takt: 30, tut: 'zieht durch Sa Penya', sag: ['Um Mitternacht fängt es an. Sagen die, die um zehn schon da waren.', 'Jede Gasse hat ihre Musik. An den Ecken mischt es sich. Das ist der eigentliche Club.'] },
     { von: '01:00', runde: [O('bar-04'), O('sa-penya'), O('kai-ost')], takt: 30, teil: 0.3, tut: 'gehört zu den Letzten', sag: ['Nach Hause? Das ist eine Frage für morgen.', 'Der mit den Rosen war dreimal da. Beim dritten Mal haben wir eine genommen.'] }, WEG('01:00'), WEG('03:30')], { tags: ['stadt-tourist', 'stadt-abend'] }),
+  // Wo es abends am engsten ist: rund um Obelisk, Anleger und Markt (kleine Orte, darum steht man dort Schulter an Schulter)
+  masse('gedraenge', 'Abendgäste', 90, { kurz: false, hemd: '#FFFFFF' }, [
+    { von: '19:40', runde: ['obelisk', 'anleger', 'hippiemarkt', 'lokal-01', 'lokal-05', 'hippiemarkt', 'bar-09', 'lokal-02', 'bar-02', 'obelisk'].map(O), takt: 20, tut: 'steht im Gedränge am Hafen', sag: ['Hier bleibt man nicht stehen. Hier wird man stehen gelassen.', 'Ich wollte zum Eis. Die Menge wollte zum Obelisken. Wir sind am Obelisken.', 'Passen Sie auf Ihre Tasche auf. Ich passe auf meine auf, seit sie leichter ist.'] },
+    { von: '23:50', ort: O('hippiemarkt'), teil: 0.2, tut: 'gehört zu den Letzten am Markt', sag: 'Die bauen ab. Jetzt wird es billiger. Sagt man.' }, WEG('23:50'), WEG('01:30')], { tags: ['stadt-tourist', 'stadt-abend'] }),
   masse('paseo', 'Leute aus der Stadt', 40, { kurz: false }, [
     { von: '08:10', runde: R.markt, takt: 15, tut: 'kauft auf dem Markt ein', als: { hand: 'tasche' }, sag: ['Tomaten, Brot, Fisch. Mehr braucht keiner. Sagen Sie das den Leuten mit den Magneten.', 'Im August kaufe ich um acht. Um zehn gehört die Stadt den Bussen.'] },
     WEG('10:30'),
@@ -85,7 +89,7 @@ const abends = [
 ];
 // Kreuzfahrttag: dieselbe Stadt noch einmal obendrauf, alle mit demselben Ziel und derselben Uhrzeit im Kopf (die Gruppen mit Aufkleber stehen in touristen.js)
 const AN_LAND = { ereignis: KREUZ };
-const landgang = masse('landgang', 'Landgänger', 96, { hut: 'kappe', hemd: '#FFFFFF' }, [
+const landgang = masse('landgang', 'Landgänger', 300, { hut: 'kappe', hemd: '#FFFFFF' }, [
   { von: '09:00', runde: R.kai, takt: 15, wenn: AN_LAND, tut: 'kommt vom Schiff und sucht die Altstadt', sag: ['Wir haben sechs Stunden. Davon gehen zwei für die Schlange drauf.', 'Das Schiff ist das große Weiße. Nein, das größere.'] }, WEG('09:00'),
   { von: '10:00', runde: [...R.marina, ...R.tor], takt: 15, wenn: AN_LAND, tut: 'will in sechs Stunden alles sehen', sag: ['Erst das Tor, dann die Kathedrale, dann ein Magnet. In der Reihenfolge.', 'Gestern Palma, heute das hier, morgen irgendwas mit V.'] }, WEG('10:00'),
   { von: '12:30', runde: [...R.oben, ...R.kai], takt: 15, wenn: AN_LAND, tut: 'läuft mit Blick auf die Uhr durch die Stadt', sag: ['Um fünf legt es ab. Mit oder ohne uns. Das haben sie dreimal gesagt.', 'Siesta? Wir haben keine Zeit für Siesta.'] }, WEG('12:30'),
@@ -143,7 +147,7 @@ export default {
   ereignisse: [
     { id: SIESTA, name: 'Siesta in der Stadt', um: '14:00', dauer: 180, still: true, ort: O('vara-de-rey'),
       wirkung: [{ wenn: STADT, wirkung: { sagt: 'Zwei Uhr. Die Rollläden gehen herunter, die Gassen leeren sich. Bis fünf gehört die Stadt den Katzen.', tagebuch: 'Siesta in der Stadt erwischt. Zwei bis fünf: alles zu, alles still.', sammle: sammle('siesta') } }] },
-    { id: KONTROLLE, name: 'Die Streife am Kai', um: ['11:40', '18:40', '22:10'], dauer: 14, still: true, ort: O('kai-west'),
+    { id: KONTROLLE, name: 'Die Streife am Kai', um: ['11:40', '18:40', '22:10'], dauer: 20, still: true, ort: O('kai-west'),
       wirkung: [{ wenn: { ort: [O('kai-west'), O('vara-de-rey'), O('kai-ost')] }, wirkung: { sagt: 'Ein Pfiff. Die Händler raffen ihre Decken an allen vier Ecken zusammen und sind weg, bevor die Streife um die Ecke biegt.', sammle: sammle('pfiff') } }] },
   ],
   dinge: { [FUTTER]: { name: 'Beutel Katzenfutter', text: 'Trockenfutter von Tante Pepita. Jede Stadtkatze riecht es durch die Tasche.', stapel: 6, bild: B('d-futter') } },

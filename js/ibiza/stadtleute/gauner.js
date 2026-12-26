@@ -58,7 +58,7 @@ const umfrageRede = [{ sagt: 'Eine junge Frau mit Klemmbrett. „Nur zwei Minute
 const umfrage = figur({ id: UM, name: 'Die Frau mit dem Klemmbrett', zeigName: true, tags: ['stadt-gauner', 'stadt-umfrage'], look: { hemd: '#3FC1B0', haar: '#3A2A1E', hand: 'klemmbrett' }, sonst: 'Nur zwei Minuten!',
   vor: [{ wenn: { merk: { bitcoin: 1 }, team: 'christian' }, sagt: 'Sie sieht Christian, dreht das Klemmbrett um und tut, als lese sie den Fahrplan auf der Rückseite.', wahl: [{ text: 'Schade.' }] }, { wenn: { merk: { opfer: 1 } }, einmal: 'tag', sagt: '„Sie haben doch gestern schon für die Delfine … Heute sind es die Schildkröten. Nur eine Unterschrift!“', wahl: [{ text: 'Nein.' }] }],
   wahl: [], nah: [{ wenn: { merk: { bitcoin: 1 }, team: 'christian' }, r: 4, flieht: 7, sagt: 'Nicht der schon wieder.', einmal: 'besuch' }],
-  ueberall: [{ wenn: { ereignis: KONTROLLE }, ort: O('sa-penya'), tut: 'liest sehr aufmerksam ihr eigenes Klemmbrett', sag: 'Umfrage? Nein. Das ist mein Einkaufszettel.' }],
+  ueberall: [{ wenn: { ereignis: KONTROLLE }, ort: O('sa-penya'), tut: 'wartet mit dem Klemmbrett unterm Arm, bis die Streife weg ist', sag: 'Umfrage? Nein. Das ist mein Einkaufszettel.' }],
   plan: [WEG('05:30'),
     { von: '10:30', runde: ['vara-de-rey', 'placa-parc', 'placa-constitucio', 'obelisk', 'kai-west'].map(O), takt: 20, tut: 'spricht Leute mit einem Klemmbrett an', sag: ['Nur zwei Minuten! Für einen guten Zweck! Welcher? Ein guter!', 'Sie sehen aus wie jemand mit Herz. Und mit Kleingeld.'] },
     WEG('13:50'),

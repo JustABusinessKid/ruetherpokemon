@@ -30,7 +30,7 @@ const streifen = [
 
 // ---------- Fliegende Händler: Sonnenbrillen auf einer Decke, die Decke hat an jeder Ecke eine Schnur ----------
 const haendler = figur({ id: HAENDLER, name: 'Fliegender Händler', n: 4, verteilt: true, versatz: 5, tags: ['stadt-fliegend', 'stadt-haendler'], look: { hemd: '#3CA050', kurz: false, hand: 'tasche', handFarbe: '#28282F' }, sonst: 'Brille? Uhr? Tasche?',
-  ueberall: [{ wenn: BEI_KONTROLLE, ort: O('sa-penya'), tut: 'steht mit der Decke unter dem Arm in einer Gasse und schaut um die Ecke', sag: ['Pssst. Ist sie weg? Schau du. Du siehst aus wie ein Tourist.', 'Vierzig Brillen wiegen nichts. Vierzig Brillen und Rennen wiegt viel.'] }],
+  ueberall: [{ wenn: BEI_KONTROLLE, ort: O('sa-penya'), tut: 'wartet mit der Decke unter dem Arm in einer Gasse, bis die Luft rein ist', sag: ['Pssst. Ist sie weg? Schau du. Du siehst aus wie ein Tourist.', 'Vierzig Brillen wiegen nichts. Vierzig Brillen und Rennen wiegt viel.'] }],
   vor: [{ wenn: [{ hat: WARE }, { nicht: BEI_KONTROLLE }], sagt: 'Meine Brillen! Alle vierzig? Du hast gezählt? Ich zähle noch mal. … Vierzig. Du bist ein Freund.', wahl: [
     { text: 'Die Ware zurückgeben', kostet: { [WARE]: 1 }, sagt: 'Er drückt euch 250 Sats in die Hand und eine Brille, „eine echte, also eine von den guten falschen“.', wirkung: { sats: 250, gib: { [BRILLE]: 1 }, merke: { freund: '+1' }, laune: 4, sammle: sammle('haendler'), tagebuch: 'Einem fliegenden Händler die Ware gehalten, bis die Streife weg war. Vierzig Brillen, keine fehlt.' } },
     { text: 'Welche Brillen?', sagt: 'Er lacht. Dann lacht er nicht mehr. „Die Insel ist klein, mein Freund.“', wirkung: { merke: { feind: '+1' }, laune: -1 } }] }],

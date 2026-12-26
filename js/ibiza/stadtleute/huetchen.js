@@ -27,24 +27,25 @@ function zusehen(k) {
   wirke({ sagt: text, ...(h.klar && { sammle: sammle('durchschaut') }) }, k);
   stiehl(k, { p: 0.3 });
 }
+const einsatz = k => (k.s.einmal[S('hut-billig')] === k.l.tag ? EINSATZ / 2 : EINSATZ);
 const setze = (k, mit) => {
-  const h = H(k), e = k.s.einmal[S('hut-billig')] === k.l.tag ? EINSATZ / 2 : EINSATZ;
-  if (mit) { h.gewonnen = 1; wirke({ sats: e, laune: 8, sammle: sammle('gewonnen'), zaehle: S('hut-gewonnen'), sagt: `Ihr legt euer Geld auf denselben Becher wie ${KOMPLIZEN[lockvogel(k)].kurz}. Der Mann mit den Bechern sieht euch an. Er sieht seinen Mann an. Er kann nicht anders: Der Lockvogel muss gewinnen. ${e * 2} Sats. „Glück gehabt“, sagt er. Es klingt wie eine Kündigung.`, tagebuch: 'Beim Hütchenspiel gewonnen. Man muss nur auf den setzen, der immer gewinnt.' }, k); }
-  else { h.verloren += e; wirke({ laune: -3, zaehle: S('hut-verloren'), sagt: ['Links. Ganz sicher links. Unter dem linken Becher ist Luft. Unter den anderen übrigens auch, aber das zeigt er nicht.', 'Die Kugel war in der Mitte. Ihr habt sie gesehen. Sie ist nicht in der Mitte. Sie war nie in der Mitte.', 'Verloren. Neben euch gewinnt gerade jemand zum dritten Mal. Manche haben eben Glück.'][h.verloren / e % 3 | 0] }, k); }
+  const h = H(k), e = einsatz(k);
+  if ((k.env?.sats?.get?.() ?? 0) < e) return void wirke({ sagt: 'Ohne Einsatz kein Spiel. Zusehen kostet nichts. Vorerst.' }, k);
+  if (mit) { h.gewonnen = 1; wirke({ sats: e, laune: 8, sammle: sammle('gewonnen'), zaehle: S('hut-gewonnen'), sagt: `Ihr legt euer Geld auf denselben Becher wie ${KOMPLIZEN[lockvogel(k)].kurz}. Der Mann mit den Bechern sieht euch an. Er sieht seinen Mann an. Er kann nicht anders: Der Lockvogel muss gewinnen. Einsatz zurück und ${e} Sats dazu. „Glück gehabt“, sagt er. Es klingt wie eine Kündigung.`, tagebuch: 'Beim Hütchenspiel gewonnen. Man muss nur auf den setzen, der immer gewinnt.' }, k); }
+  else { h.verloren += e; wirke({ sats: -e, laune: -3, zaehle: S('hut-verloren'), sagt: ['Links. Ganz sicher links. Unter dem linken Becher ist Luft. Unter den anderen übrigens auch, aber das zeigt er nicht.', 'Die Kugel war in der Mitte. Ihr habt sie gesehen. Sie ist nicht in der Mitte. Sie war nie in der Mitte.', 'Verloren. Neben euch gewinnt gerade jemand zum dritten Mal. Manche haben eben Glück.'][(k.s.zaehler[S('hut-verloren')] || 0) % 3] }, k); }
   stiehl(k, { p: 0.45 });
 };
-const pleite = 'Ohne Einsatz kein Spiel. Zusehen kostet nichts. Vorerst.';
 const anklage = KOMPLIZEN.map((z, i) => ({ text: `„${z.name} gehört zu Ihnen.“`, sagt: k => (i === lockvogel(k) || i === schmiere(k) ? `Stille. ${z.name} sieht auf den Boden. Der Mann mit den Bechern klappt den Karton zusammen und drückt euch etwas in die Hand: „Für die scharfen Augen. Und für den Mund, der zu bleibt.“` : `${z.name} ist Lehrkraft aus Kassel, hat 300 Sats verloren und fängt jetzt an zu weinen. Die anderen drei sehen euch an, als hättet ihr die Becher erfunden.`),
   wirkung: k => { const h = H(k); if (i === lockvogel(k) || i === schmiere(k)) { const s = h.verloren + 400; h.verloren = 0; h.klar = 1; wirke({ einmal: S('hut-durch'), sats: s, laune: 8, merke: { durchschaut: '+1' }, sammle: sammle('durchschaut'), zaehle: S('hut-durchschaut'), tagebuch: 'Dem Hütchenspieler gesagt, wer sein Lockvogel ist. Er hat gezahlt, damit wir leiser reden.' }, k); } else wirke({ einmal: S('hut-falsch'), laune: -5 }, k); } }));
 
 const spieler = figur({ id: HU, name: 'Der Mann mit den drei Bechern', zeigName: true, tags: ['stadt-gauner', 'stadt-fliegend'], look: { hemd: '#B03B2B', hut: 'kappe', kurz: false, hand: 'dose', handFarbe: '#F2C94C' }, sonst: 'Wo ist die Kugel? Wo ist sie?',
   vor: [
-    { wenn: { tut: 'tut so, als warte er auf den Bus' }, sagt: 'Becher? Welche Becher? Ich warte auf den Bus. Der Karton gehört mir nicht. Der gehört dem Wind.', wahl: [{ text: 'Verstehe.' }] },
+    { wenn: { tut: 'wartet angeblich auf den Bus' }, sagt: 'Becher? Welche Becher? Ich warte auf den Bus. Der Karton gehört mir nicht. Der gehört dem Wind.', wahl: [{ text: 'Verstehe.' }] },
     { wenn: { nicht: { einmal: S('hut-streife') } }, sagt: 'Der Karton liegt da, die Becher liegen da. Der Mann steht drei Schritte daneben und liest sehr aufmerksam einen Fahrplan. „Becher? Nie gesehen.“', wahl: [{ text: 'Weitergehen.' }] },
     { wenn: { nicht: { einmal: S('hut-durch') } }, sagt: k => `„Nicht ihr.“ Er legt die Hand auf die Becher. „Für euch ist heute geschlossen. Morgen ist ein anderer Tag.“ ${klar(k) && !H(k).gewonnen ? 'Morgen gehört auch ein anderer dazu.' : ''}`, wahl: [{ text: 'Bis morgen.' }] }],
   wahl: [
-    { text: k => `Setzen (${k.s.einmal[S('hut-billig')] === k.l.tag ? EINSATZ / 2 : EINSATZ} Sats)`, wenn: k => !klar(k) || !!H(k).gewonnen, kostet: { sats: 150 }, pleite, wirkung: k => { const e = k.s.einmal[S('hut-billig')] === k.l.tag ? EINSATZ / 2 : EINSATZ; if (e > 150) wirke({ sats: -(e - 150) }, k); setze(k, false); } },
-    { text: 'Mit dem Lockvogel setzen', wenn: k => klar(k) && !H(k).gewonnen, kostet: { sats: 150 }, pleite, wirkung: k => { wirke({ sats: 150 }, k); setze(k, true); } },
+    { text: k => `Setzen (${einsatz(k)} Sats)`, wenn: k => !klar(k) || !!H(k).gewonnen, wirkung: k => setze(k, false) },
+    { text: k => `Mit dem Lockvogel setzen (${einsatz(k)} Sats)`, wenn: k => klar(k) && !H(k).gewonnen, wirkung: k => setze(k, true) },
     { text: 'Erst zusehen', dauert: 5, wenn: k => H(k).gesehen < 3, zeige: 'immer', sperre: 'Mehr gibt es nicht zu sehen. Ihr wisst jetzt, wie es läuft.', wirkung: zusehen },
     { text: 'Ich weiß, wer zu Ihnen gehört.', wenn: [{ einmal: S('hut-falsch') }], zeige: 'immer', sperre: 'Nach der Sache mit der Lehrkraft aus Kassel hört euch heute keiner mehr zu.', weiter: 'anklage' },
     { text: 'Christian rechnet die Rendite aus', wenn: { team: 'christian', einmal: S('hut-rendite') }, sagt: '„Erwartungswert minus hundert Prozent. Das ist schlechter als alles, was ich je gekauft habe. Und ich habe viel gekauft.“ Er sieht den an, der gerade gewinnt. „Außer bei dem da. Der hat plus siebzig.“', wirkung: k => { wirke({ einmal: S('hut-rendite') }, k); const h = H(k); h.gesehen = Math.min(3, h.gesehen + 2); if (h.gesehen >= 3) h.klar = 1; } },
@@ -56,7 +57,7 @@ const spieler = figur({ id: HU, name: 'Der Mann mit den drei Bechern', zeigName:
     { text: 'Viktor zitiert das Glücksspielrecht', wenn: [{ team: 'viktor', einmal: S('hut-recht') }, k => H(k).verloren > 0], sagt: k => `„Unerlaubtes Glücksspiel im öffentlichen Raum. Wobei: Glück ist hier keines im Spiel. Das macht es zu Betrug, und der ist teurer.“ Er hört erst auf, als ${H(k).verloren} Sats wieder vor ihm liegen.`, wirkung: k => { const s = H(k).verloren; H(k).verloren = 0; wirke({ einmal: S('hut-recht'), sats: s, laune: 6 }, k); } },
     { text: 'Laut nach der Streife rufen', wenn: { einmal: S('hut-streife') }, sagt: 'Ein Pfiff von irgendwo. Der Karton klappt zu, die Becher sind weg, vier Zuschauer sind plötzlich fünf Meter auseinander und kennen einander nicht. Die Streife kommt gemächlich um die Ecke.', wirkung: { einmal: S('hut-streife'), komm: ['polizei'], laune: 3, ruf: { personal: 1 }, merke: { gepetzt: '+1' }, sammle: sammle('pfiff') } }],
   nah: [{ wenn: { merk: { durchschaut: 1 } }, r: 4, sagt: ['Die mit den Augen. Geht bitte woanders gucken.', 'Für euch heute nicht.'], einmal: 'tag' }, { r: 3.5, sagt: ['Wo ist die Kugel? Der Herr? Die Dame?', 'Dreihundert rein, sechshundert raus! Ganz einfach!', 'Nur hinschauen! Mehr ist es nicht!'], einmal: 'besuch' }],
-  ueberall: [{ wenn: { ereignis: KONTROLLE }, ort: O('sa-penya'), tut: 'tut so, als warte er auf den Bus', sag: 'Becher? Welche Becher?' }],
+  ueberall: [{ wenn: { ereignis: KONTROLLE }, ort: O('sa-penya'), tut: 'wartet angeblich auf den Bus', sag: 'Becher? Welche Becher?' }],
   plan: [WEG('05:30'),
     { von: '11:00', ort: O('obelisk'), tut: 'schiebt am Obelisken drei Becher über einen Karton', sag: ['Wo ist die Kugel? Links? Mitte? Der Herr hat gerade gewonnen, der Herr kann es bezeugen!', 'Dreihundert rein, sechshundert raus. Ganz einfach. Man muss nur hinschauen.'] },
     WEG('13:50'),
@@ -69,7 +70,7 @@ spieler.rede.push({ id: 'anklage', nur: true, sagt: 'Er hört auf zu schieben. �
 const zuschauer = KOMPLIZEN.map((z, i) => ({ id: z.id, name: z.name, zeigName: true, nachts: true, tags: ['stadt-zuschauer'], look: z.look,
   tag: [WEG('05:30'), { von: '11:00', mit: HU }, WEG('13:50'), { von: '18:00', mit: HU }, WEG('00:20')],
   rede: [
-    { wenn: { tut: 'tut so, als warte er auf den Bus' }, sagt: k => (i === lockvogel(k) || i === schmiere(k) ? 'Ich kenne den Mann nicht. Ich kenne hier niemanden. Ich bin zum ersten Mal auf dieser Insel. Seit zwölf Jahren.' : 'Eben waren hier noch Becher. Und mein Geld.'), wahl: [{ text: 'Aha.' }] },
+    { wenn: { tut: 'wartet angeblich auf den Bus' }, sagt: k => (i === lockvogel(k) || i === schmiere(k) ? 'Ich kenne den Mann nicht. Ich kenne hier niemanden. Ich bin zum ersten Mal auf dieser Insel. Seit zwölf Jahren.' : 'Eben waren hier noch Becher. Und mein Geld.'), wahl: [{ text: 'Aha.' }] },
     { sagt: k => (i === lockvogel(k) ? ['Schon wieder gewonnen! Sechshundert! Es ist ganz einfach, man muss nur hinschauen! Setzen Sie, setzen Sie!', 'Ich hab heute schon viermal gewonnen. Ich weiß gar nicht, wohin mit dem Geld. Probieren Sie es!'] : i === schmiere(k) ? ['Ich schaue nur. Nicht auf die Becher. Auf die Ecke da hinten. Aus Interesse an Ecken.', 'Spielen? Ich? Nein, nein. Ich stehe hier nur. Sehr gern. Jeden Tag.'] : ['Dreihundert Sats. Weg. Die Kugel war in der Mitte, ich schwöre es.', 'Meine Frau darf das nicht erfahren. Ich hab gesagt, ich hole Eis.', 'Noch einmal, dann habe ich es wieder drin. Bestimmt.']),
       wahl: [{ text: 'Wie oft haben Sie heute gewonnen?', sagt: k => (i === lockvogel(k) ? 'Jedes Mal! Also fast. Also jedes Mal. Glück!' : i === schmiere(k) ? 'Ich spiele nicht. Ich habe es gerade gesagt. Warum fragen Sie? Wer fragt das?' : 'Gewonnen? Hier gewinnt nur einer. Und der steht nicht auf meiner Seite vom Karton.') }, { text: 'Weitergehen.' }] }] }));
 
