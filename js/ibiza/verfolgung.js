@@ -11,7 +11,7 @@ import * as F from './figuren.js';
 import { findPath } from '../quest/path.js';
 
 export const TEMPO = 2.75, SICHT = 11, FANG = 0.85, GEDRAENGE = 5; // Felder je Sekunde (die Rüther laufen 3, Viktor 2,6) · Felder · Felder · Leute
-const HOECHSTENS = 100_000, ATEM = [[3000, 1.15], [5500, 1], [7000, 0.68]]; // danach gibt der Zäheste auf · Spurt, Lauf, Seitenstechen
+const VORSPRUNG = 2500, HOECHSTENS = 100_000, ATEM = [[3000, 1.15], [5500, 1], [7000, 0.68]]; // danach gibt der Zäheste auf · Spurt, Lauf, Seitenstechen
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
 export function createVerfolgung(w) {
@@ -33,9 +33,10 @@ export function createVerfolgung(w) {
   function start(x = {}, fig = null) {
     const W = w.figuren(), L = w.lage(), ids = J?.ids || [...w.ids()], u = w.unit(ids[0]), von = arr(x.von ?? 'security'), n = Math.max(1, x.n || 1);
     if (!W || !u) return false;
-    const schon = f => J?.leute.some(h => h.fig === f), leute = [];
-    const dazu = (f, ab, p = null) => { const s = p || F.halte(W, f, L, u); if (s) leute.push({ fig: f, x: s.x, y: s.y, ab, da: !p, e: f.lokal?.p.e || null, weg: null, wegAb: 0, letzte: { x: u.x, y: u.y }, d: weit(s, u), pech: 0, phase: w.rng() * 2000 }); };
-    const t = J?.t || 0;
+    const schon = f => J?.leute.some(h => h.fig === f), leute = [], t = J?.t || 0;
+    // Wer schon neben der Gruppe steht (Kellner am Tisch, Händler an der Auslage), hätte sie, ehe man tippen kann: Je näher er steht, desto länger ruft er erst.
+    // Vor zweieinhalb Sekunden ist keiner heran; wer dann noch steht, den hat er trotzdem
+    const dazu = (f, ab, p = null) => { const s = p || F.halte(W, f, L, u); if (s) leute.push({ fig: f, x: s.x, y: s.y, ab: p ? ab : Math.max(ab, t + VORSPRUNG - Math.max(0, weit(s, u) - FANG) / TEMPO * 1000), da: !p, e: f.lokal?.p.e || null, weg: null, wegAb: 0, letzte: { x: u.x, y: u.y }, d: weit(s, u), pech: 0, phase: w.rng() * 2000 }); };
     if (fig && !schon(fig)) dazu(fig, t + 900);
     if (leute.length < n) for (const { fig: f } of F.sichtbar(W, L, w.karte(), { x0: u.x - 28, y0: u.y - 28, x1: u.x + 28, y1: u.y + 28 }, { n: 1 }).filter(o => o.fig !== fig && einer(o.fig, von) && !w.gebunden(o.fig) && !schon(o.fig)).sort((a, b) => weit(a.p, u) - weit(b.p, u)).slice(0, n - leute.length)) dazu(f, t + 900 + leute.length * 900);
     for (const f of W.figs) { if (leute.length >= n) break; if (!einer(f, von) || schon(f) || leute.some(h => h.fig === f) || f.lokal || w.gebunden(f)) continue; const p = auftauchen(u); if (!p) break; dazu(f, t + 3500 + leute.length * 2500, p); }

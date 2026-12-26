@@ -1783,15 +1783,16 @@ async function startIbiza(mission, { intro = true } = {}) {
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, intro });
 }
-// Außenkarte mit Fußmatte (Start) direkt vor der Tür, durch die man herauskommt
-function outsideAt(m, x, y) {
+// Außenkarte mit Fußmatte (Start) direkt vor der Tür, durch die man herauskommt. tuer: false = dort ist keine Tür (aufgetaucht, aus dem Bus gestiegen,
+// aufgewacht): Die Gruppe steht an der Stelle, eine Matte liegt da nicht (ohneMatte, js/quest/view.js)
+function outsideAt(m, x, y, tuer = true) {
   const rows = m.layouts[0].map.map(r => r.replace(/P/g, ','));
   const ok = (a, b) => rows[b] && ',._:=+'.includes(rows[b][a]);
   for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const a = x + dx, b = y + dy;
     if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q))) {
       for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rows[b + q] = rows[b + q].slice(0, a + p) + 'P' + rows[b + q].slice(a + p + 1);
-      return { ...m, layouts: [{ ...m.layouts[0], map: rows, gate: [a, b] }] };
+      return { ...m, ...(!tuer && { ohneMatte: true }), layouts: [{ ...m.layouts[0], map: rows, gate: [a, b] }] };
     }
   }
   return m;
@@ -1819,7 +1820,7 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
     const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));
     if (y >= 0) m = outsideAt(m, rows[y].indexOf(ch), y);
   }
-  const scr = ladeTafel(raum ? m?.name || name : 'Draußen');
+  const scr = ladeTafel(raum && raum !== 'stadt' ? m?.name || name : 'Draußen', '', tafelOrt(raum));
   try {
     if (m && !(await karteDa(m))) { ibiza.back = zurueck; return toast('Kein Netz. Die Tür klemmt. Gleich noch mal versuchen.', { icon: 'lock' }); } // jahr:m08-ibiza
     ibiza.room = m ? raum : null;
@@ -1835,9 +1836,10 @@ $('#dbg-ibiza').addEventListener('click', async () => {
 // >>> jahr:m08-ibiza  Warum: Im August fliegt die Charter-Haunebu in die offene Welt (js/jahr/kern.js weltZiel). Die Welt (rund 2 MB JavaScript)
 // lädt erst hier, mit Anzeige, und bevor es losgeht. Das JavaScript liegt im Service Worker, die gebackene Karte nicht: Ohne Netz bliebe das
 // Bild schwarz, deshalb müssen erst ihre gröbsten Stücke da sein (sie füllen jede Lücke, js/quest/draw.js bakedMap).
-function ladeTafel(titel, text = '') {
+const tafelOrt = karte => (/^stadt(-|$)/.test(karte || '') ? 'Ibiza-Stadt' : 'Playa Rüther'); // Ortszeile: die Stadt und ihre Räume liegen nicht auf der Anlage
+function ladeTafel(titel, text = '', ort = 'Playa Rüther') {
   const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
-  scr.innerHTML = `<div class="q-loading-card" role="status"><p class="q-loading-place">Playa Rüther</p><h2>${esc(titel)}</h2><div class="q-loading-bar"><i></i></div><p class="q-loading-text">${esc(text)}</p></div>`;
+  scr.innerHTML = `<div class="q-loading-card" role="status"><p class="q-loading-place">${esc(ort)}</p><h2>${esc(titel)}</h2><div class="q-loading-bar"><i></i></div><p class="q-loading-text">${esc(text)}</p></div>`;
   document.body.appendChild(scr);
   const langsam = setTimeout(() => { scr.classList.add('lange'); scr.querySelector('.q-loading-text').textContent = 'Das Netz ist langsam. Es lädt noch.'; }, 6000);
   return { remove() { clearTimeout(langsam); scr.remove(); } };
@@ -1921,8 +1923,8 @@ const ibizaHeim = id => weltIbiza?.heimTuer(id) || (ibiza.outside.doors?.[id] ? 
 async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), sonst erst, wenn es dauert
   const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null;
   // jahr:m08-ibiza: Ist die Karte nicht zu bekommen (Netz weg nach einer Mission oder beim Schlafen), geht es heim statt in ein schwarzes Bild
-  let warte = titel ? ladeTafel(titel) : null;
-  const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment'); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
+  let warte = titel ? ladeTafel(titel, '', tafelOrt(o?.karte)) : null;
+  const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment', '', tafelOrt(o?.karte)); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
   flying = true;
   const da = await karteDa(karteVonOrt(o));
   flying = false;
@@ -1932,7 +1934,7 @@ async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), 
   ibiza.room = o && o.karte !== 'out' ? o.karte : null;
   if (ibiza.room) ibiza.back = ibizaHeim(ibiza.room);
   if (o) weltIbiza?.lande(o);
-  try { await startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y) : ibiza.outside, { intro: false }); } finally { weg(); }
+  try { await startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y, false) : ibiza.outside, { intro: false }); } finally { weg(); }
 }
 // Mission von einem Startpunkt: mit der Reisegruppe (Solo-Mission: stärkstes eigenes Exemplar, sonst Leih-Exemplar), danach zurück (endEvent)
 // >>> ibiza:missionen  Warum: Quest-Rennen aus der Welt heraus (mission.race.welt: allein oder zu zweit über die Lobby), feste Besetzung
