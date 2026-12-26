@@ -62,6 +62,19 @@ Feste Regel: Wo ein Feld begehbar ist, steht nichts Festes mitten darauf. Festes
 Hang), auf Feldecken (ganzzahlige Koordinaten: Masten, Stämme, Poller) oder an eine Stelle des Plans (Bank am Sitzplatz, Tisch am Sitzplatz)."""
 import numpy as np
 from PIL import Image, ImageDraw
+
+# ================================================================ La Marina: was hier von Hand gesetzt ist
+# Häuser      v_marina_haus.py: alle 158 Häuser mit Geschossen, Putz, Dach, Front, Farbe der Läden (Zonen kern, markt, mauer, poblenou, riba).
+#             64 Häuser tragen eine Ladenfront nach dem Thema ihrer Gasse (Carrer de sa Creu: Mode, Leder, Hüte; unter der Mauer: Bodega, Bäckerei …).
+# Kirche      v_marina_kirche.py: Església de Sant Elm mit Ziegeldach, First, Giebelfront mit Portal (unten, zum Carrer de Mar) und Glockenturm.
+# Parzellen   FRONTEN (14 Parzellen des Plans), WARE und SCHILDER für die Läden mit seitlichem Eingang, _souvenirladen für die Tür stadt-laden.
+# Hippiemarkt MARKT: Stände an den Standplätzen des Plans mit Teppich davor, Lichterketten von Stand zu Stand, Rosette am Treffpunkt.
+# Sa Riba     Stände unter den Platanen, Lichterketten, Fischernetze, Denkmal für die Leute des Meeres (_denkmal) auf dem festen Streifen am Platzrand.
+# Gassen      v_marina_dinge.py: Wäsche, Lichterketten, Wimpel, Sonnensegel über den Gassen (top), Töpfe, Bänke, Räder, Mopeds, Rankgitter, Kästen am Fuß
+#             der Hauswände, Bäume in den Höfen, Kanaldeckel und Flecken am Boden, Ware neben den Fronten, Leuchtschilder und Ketten für die Nacht.
+# Erfunden    Die Baumreihe mit Laternen und Trinkbrunnen am Carrer de Josep Verdera (im Plan sehr breit). Welches Haus welchen Laden hat, Farben und Geschosse der einzelnen Häuser, Lage von Portal und Turm der Kirche, das Denkmal (nachempfunden),
+#             der Wandbrunnen an der Plaça de sa Font (der echte Brunnen steht frei), alle Schilder (nur Zeichen, keine Namen).
+# Festes steht nur auf festen Feldern, am Fuß einer Hauswand oder an einer Stelle des Plans (Stand); alles über den Gassen liegt in top.
 import scene as S, k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM      # noqa: F401  (für ZEICHNE)
 import pal_haeuser as C, k_haeuser_teile as T
 import v_marina_haus as VH, v_marina_dinge as VD, v_marina_kirche as KIRCHE
@@ -105,7 +118,7 @@ FRONTEN = {
 # Verkaufsplätzen; liegt das Haus unter dem Eingang, steht die Ware an der Unterkante des Felds in top (Figuren stehen dahinter).
 WARE = [
     (265.08, 229.85, "keramik", 3, "b"), (265.08, 230.85, "keramik", 7, "b"), (265.08, 231.85, "kuebel", 2, "b"),                # laden-03 Keramik
-    (259.92, 246.85, "vitrine", 1, "b"), (259.92, 247.85, "vitrine", 5, "b"), (259.92, 248.75, "kuebel", 4, "b"),                # laden-04 Schmuck
+    (260.5, 246.85, "vitrine", 1, "b"), (260.2, 247.85, "vitrine", 5, "b"), (259.95, 248.75, "kuebel", 4, "b"),                # laden-04 Schmuck
     (296.4, 263.0, "huete", 2, "t"), (298.5, 263.0, "huete", 6, "t"), (299.5, 263.0, "koerbe", 3, "t"),                      # laden-06 Hüte
     (279.08, 236.8, "huete", 4, "b"), (279.08, 238.85, "kleider", 1, "b"), (279.08, 239.85, "kleider", 9, "b"),                 # laden-07 Mode
     (272.5, 217.0, "koerbe", 5, "t"), (273.5, 217.0, "postkarten", 2, "t"), (274.4, 217.0, "kleider", 6, "t"),              # laden-08 Souvenir
@@ -152,7 +165,13 @@ DINGE += [
     # Hof neben der Kirche: Glascontainer und Tonnen (in OSM: Wertstoffsammelstelle), Olivenbaum, Bank im Schatten
     ("gruen:container", 245.6, 247.2, dict(typ="iglu")), ("gruen:container", 246.7, 247.2, dict(typ="gelb")), ("gruen:container", 247.8, 247.2, dict(typ="blau")),
     ("gruen:olive", 246.5, 249.7, dict(R=30, seed=6)), ("gruen:bank", 245.6, 251.6, dict(typ="stein", richtung=90, seed=2)), ("gruen:zypresse", 245.5, 254.7, dict(hoehe=64, seed=3)),
-    # Souvenirladen: Läufer zum Eingang, Postkartenständer an den Pfosten der Markise (Feldecken)
+    # Carrer de Josep Verdera, im Plan zehn Felder breit: eine Reihe Platanen und Laternen auf den Feldecken der Mitte, Trinkbrunnen, Rinnstein (flach)
+    ("gruen:platane", 228.0, 243.0, dict(scheibe="rost", seed=3)), ("gruen:platane", 236.0, 243.0, dict(scheibe="rost", seed=7)),
+    ("gruen:platane", 244.0, 243.0, dict(scheibe="rost", seed=11)), ("gruen:platane", 252.0, 243.0, dict(scheibe="rost", seed=5)),
+    ("gruen:laterne", 232.0, 243.0, dict(typ="mast", seed=2)), ("gruen:laterne", 240.0, 243.0, dict(typ="mast", seed=4)), ("gruen:laterne", 248.0, 243.0, dict(typ="mast", seed=6)),
+    ("gruen:brunnen", 224.0, 243.0, dict(typ="trink")),
+    ("boden:rinnstein_h", 228.5, 244.5, dict(z=-1)), ("boden:rinnstein_h", 236.5, 244.5, dict(z=-1)), ("boden:rinnstein_h", 244.5, 244.5, dict(z=-1)),
+    # Souvenirladen: Läufer zum Eingang
     ("hafen:teppich", 256.9, 226.5, dict(lage="rechts", laenge=34, breite=22, farbe=C.WEINROT, z=-1)),
 ]
 LICHT += [
@@ -161,6 +180,7 @@ LICHT += [
     (97.0, 253.5, "kette", dict(nach=(100.0, 255.5), farbe="gelb")), (100.0, 255.5, "kette", dict(nach=(106.0, 253.5), farbe="pink")),
     (106.0, 253.5, "kette", dict(nach=(110.0, 255.5), farbe="tuerkis")), (110.0, 255.5, "kette", dict(nach=(116.0, 253.5), farbe="orange")),
     (116.0, 253.5, "kette", dict(nach=(115.0, 257.5), farbe="warm")),
+    (232.0, 241.2), (240.0, 241.2), (248.0, 241.2),                                                    # Mastlaternen am Carrer de Josep Verdera
     (275.4, 206.6, "laterne", dict(farbe="kalt", r=1.6)),                                              # Brunnen
     (97.5, 257.6, "laterne", dict(farbe="warm", r=2.0)),                                               # Denkmal, von unten angestrahlt
     (258.9, 226.45, "schrift", dict(farbe="gelb", b=12, h=30, r=2.6)),                                 # Souvenirladen: Schild über der Markise
