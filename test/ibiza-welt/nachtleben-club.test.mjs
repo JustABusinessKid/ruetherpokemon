@@ -25,7 +25,7 @@ test('Der Keller ist gebaut: Treppe, Bar, Tanzfläche, DJ-Pult, Ecke hinter der 
   assert.equal(REG.orte.get(CLUB).licht, 0.05, 'ein Keller: kein Tageslicht');
 });
 
-test('Vor zehn ist der Rollladen unten; ab zehn steht Ximo in der Tür und vor ihm die Schlange', () => {
+test('Vor zehn ist der Rollladen unten; ab zehn steht Macià in der Tür und vor ihm die Schlange', () => {
   const T = nacht({ zeit: '20:30', ort: TUER, platz: 'treff' }); assert.equal(steht(T, TS), null); assert.match(tuer(T).text, /Rollladen unten.*Ab zehn/s); T.welt.zu();
   punkt(T, N('zettel-04')); assert.match(gesagt(T), /Lange Hose. Kein Hut vom Souvenirstand, außer mittwochs/); assert.ok(T.S().kennt.includes(CLUB));
   T.welt.stelle({ zeit: '22:02' }); T.welt.takt(16); assert.equal(steht(T, TS)?.ort, TUER); assert.ok(F.inReihe(T.welt.figuren, T.L(), N('club')) >= 3, 'es stehen Leute an');
@@ -58,7 +58,7 @@ test('Bändchen vom Mann mit den Zetteln und Name auf der Liste: an der Schlange
   geh(L, CLUB, 12.5, 5.5); sprich(L, N('dj')); waehle(L, /Von der Tante/); L.welt.zu(); assert.equal(L.e.sats, 20000 - 600 + 600, 'der Neffe zahlt die Schuld in Getränkemarken');
 });
 
-test('Jeder Rüther hat seinen eigenen Weg an Ximo vorbei: Vertragsrecht, Stulle, Funkgerät, Preisliste, on-chain', () => {
+test('Jeder Rüther hat seinen eigenen Weg an Macià vorbei: Vertragsrecht, Stulle, Funkgerät, Preisliste, on-chain', () => {
   const mit = (team, x = {}) => { const T = anTuer({ team, n: team.length, ...x }); kleide(T, 'zimmer-hose'); return T; };
   const V = mit(['viktor'], { rng: () => 0.05 }); tuer(V); assert.match(ant(V, /Hausrecht/), /Damit es aufhört/); V.welt.zu(); assert.ok(darf(V).ok && hatte(V, 'recht')); laufe(V, 6); assert.ok(V.L().min >= 22 * 60 + 40, `zwölf Minuten Vertragsrecht (${V.L().zeit})`);
   const R = mit(['viktor'], { rng: () => 0.99 }); tuer(R); assert.match(ant(R, /Hausrecht/), /Paragraph Tür/); R.welt.zu(); assert.ok(heute(R, 'raus') && hatte(R, 'raus')); assert.equal(darf(R).regel.id, 'raus');
@@ -67,14 +67,14 @@ test('Jeder Rüther hat seinen eigenen Weg an Ximo vorbei: Vertragsrecht, Stulle
   const M = mit(['micha']); M.S().einmal[N('dran')] = M.L().tag; tuer(M); assert.match(ant(M, /Funkgerät/), /Schraube/); M.welt.zu(); assert.ok(darf(M).ok); assert.equal(M.e.sats, 20000);
   const A = mit(['ramona']); A.S().einmal[N('dran')] = A.L().tag; tuer(A); waehle(A, /Preisliste/); A.welt.zu(); assert.ok(darf(A).ok); assert.equal(A.e.sats, 20000 - 600);
   const C = mit(['christian']); tuer(C); waehle(C, /on-chain/); C.welt.zu(); assert.ok(!darf(C).ok && heute(C, 'onchain') && (C.S().ruf.nachtleben || 0) < 0, 'zehn Minuten Vortrag, die Schlange merkt es sich');
-  const X = mit(['christian']); sprich(X, TS); waehle(X, /Wie kommt man hier rein/); assert.ok(kann(X, /Hinten anstellen/) && kann(X, /on-chain/), `Ximo nennt dieselben Wege: ${texte(X)}`);
+  const X = mit(['christian']); sprich(X, TS); waehle(X, /Wie kommt man hier rein/); assert.ok(kann(X, /Hinten anstellen/) && kann(X, /on-chain/), `Macià nennt dieselben Wege: ${texte(X)}`);
 });
 
 test('Wer rausfliegt, kommt heute nicht mehr hinein, außer mit Hut und Brille (ein Hut vom Souvenirstand verrät einen wieder)', () => {
   const T = anTuer({ team: ['christian'], n: 1 }); kleide(T, 'zimmer-hose'); T.S().einmal[N('raus')] = T.L().tag; T.S().einmal[N('eintritt')] = T.L().tag; T.S().einmal[N('dran')] = T.L().tag;
   assert.equal(darf(T).regel.id, 'raus'); tuer(T); assert.match(T.welt.blatt.text, /Mein Rücken erinnert sich/); waehle(T, /anders aussehe/); T.welt.zu();
   kleide(T, 'zimmer-sonnenbrille'); assert.equal(darf(T).regel.id, 'raus', 'die Brille allein reicht nicht'); kleide(T, 'zimmer-strohhut'); assert.equal(darf(T).regel.id, 'hut', 'der Strohhut vom Stand fällt auf');
-  kleide(T, 'zimmer-kappe'); assert.ok(darf(T).ok, 'Kappe und Sonnenbrille: Ximo sieht ein neues Gesicht'); geh(T, CLUB, 9.5, 13.5); assert.ok(hatte(T, 'verkleidet') && hatte(T, 'drin')); assert.match(gesagt(T), /Dann hat er gewunken/);
+  kleide(T, 'zimmer-kappe'); assert.ok(darf(T).ok, 'Kappe und Sonnenbrille: Macià sieht ein neues Gesicht'); geh(T, CLUB, 9.5, 13.5); assert.ok(hatte(T, 'verkleidet') && hatte(T, 'drin')); assert.match(gesagt(T), /Dann hat er gewunken/);
   T.welt.stelle({ zeit: '22:30', tag: 'sa' }); T.welt.takt(16); T.welt.takt(16); assert.equal(T.S().merk[TS]?.raus, 1, 'der Türsteher merkt sich den Rauswurf'); assert.notEqual(darf(T).regel?.id, 'raus', 'am nächsten Abend ist es vergessen');
 });
 
@@ -96,7 +96,7 @@ test('Hinter die Kordel kommt auch, wer jemand ist: Christian als Investor, die 
   M.welt.stelle({ zeit: '22:30', tag: 'sa' }); nach(M, TUER); kleide(M, 'zimmer-hose'); assert.ok(zugang(CLUB, M.welt.kontext()).ok);
 });
 
-test('Hintereingang und Notausgang: Die Luke an der Plaça de sa Drassaneta kennt nur, wer den Bierdeckel hat oder schon einmal durch den Notausgang ging; ohne Stempel fragt Biel nach', () => {
+test('Hintereingang und Notausgang: Die Luke an der Plaça de sa Drassaneta kennt nur, wer den Bierdeckel hat oder schon einmal durch den Notausgang ging; ohne Stempel fragt Guillem nach', () => {
   const T = nacht({ zeit: '23:00', ort: 'stadt.sa-penya' }); punkt(T, N('luke')); assert.match(T.welt.blatt.text, /Katze/); assert.ok(!kann(T, /Hinuntersteigen/)); waehle(T, /Katze kraulen/); T.welt.zu();
   T.welt.stelle({ gib: { [N('deckel')]: 1 } }); T.welt.benutze(N('deckel')); T.welt.takt(16); assert.ok(T.S().flags[N('luke')]);
   punkt(T, N('luke')); waehle(T, /Hinuntersteigen/); T.welt.zu(); assert.equal(wo(T), CLUB); assert.ok(heute(T, 'hinten') && hatte(T, 'luke'));

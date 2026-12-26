@@ -19,7 +19,7 @@ function bau() {
     const O = ORTE[b.ort]; if (!O) return null;
     const t = O.spots.tuer?.[0], p = O.spots.personal?.[0]; if (!t || !p) return null;
     const dx = Math.sign(Math.round((p[0] - t[0]) * 10)), dy = Math.sign(Math.round((p[1] - t[1]) * 10));
-    return { ...b, t, dx, dy, fx: t[0] + dx, fy: t[1] + dy, von: hhmm0(b.auf[0]), bis: hhmm0(b.auf[1]), wort: schild(b.name), salz: hashStr(b.ort) % 997, gaeste: [...(O.spots.theke || []), ...(O.spots.sitz || []), ...(O.spots.schlange || [])] };
+    return { ...b, t, dx, dy, py: p[1], fx: t[0] + dx, fy: t[1] + dy, von: hhmm0(b.auf[0]), bis: hhmm0(b.auf[1]), wort: schild(b.name), salz: hashStr(b.ort) % 997, gaeste: [...(O.spots.theke || []), ...(O.spots.sitz || []), ...(O.spots.schlange || [])] };
   }).filter(Boolean);
 }
 let ORTE_BILD = null;
@@ -59,7 +59,8 @@ function stadtKronen(g, c) {
   for (const b of alle()) {
     if (!offen(b, L) || !imBild(b, V, 8)) continue;
     // Leuchtschrift: über dem Eingang, zwei Bildpunkte je Punkt. Ein Buchstabe flackert (der Trafo)
-    const n = b.wort.length, w = n * 8 - 2, x0 = b.fx * T - w / 2, y0 = (b.fy - 0.5) * T - 16, kaputt = Math.floor(rnd(b.salz, L.tag) * n), aus = Math.sin(t / 130 + b.salz) > 0.72 && Math.sin(t / 1700 + b.salz) > 0;
+    const n = b.wort.length, w = n * 8 - 2, x0 = b.fx * T - w / 2, y0 = b.dy > 0 ? (b.fy + 0.5) * T + 7 : (b.py - 0.95) * T - 46 - (b.dx ? 30 : 0), // über dem Namen des Wirts; liegt das Haus unterhalb der Gasse, an seiner Dachkante
+       kaputt = Math.floor(rnd(b.salz, L.tag) * n), aus = Math.sin(t / 130 + b.salz) > 0.72 && Math.sin(t / 1700 + b.salz) > 0;
     R('rgba(10,12,24,.72)', x0 - 4, y0 - 3, w + 8, 16); R(rgb(b.farbe, 0.22), x0 - 6, y0 - 5, w + 12, 20);
     for (let i = 0; i < n; i++) {
       const z = SCHRIFT[b.wort[i]]; if (!z || (i === kaputt && aus)) continue;
@@ -70,7 +71,8 @@ function stadtKronen(g, c) {
     for (let i = 0; i < 11; i++) {
       const u = (i - 5) / 5, hang = (1 - u * u) * 7, f = KETTE[(i + b.salz) % 5], hell = (i + lauf) % 4 === 0 ? 1 : 0.6;
       const x = quer ? kx + u * 1.9 * T : kx - b.dx * (T * 0.5 - hang), y = quer ? ky - b.dy * (T * 0.5 - hang) : ky + u * 1.9 * T;
-      R(rgb(f, hell), x - 1, y - 1, 3, 3); if (hell === 1) R(rgb(f, 0.3), x - 3, y - 3, 7, 7);
+      R('rgba(16,20,28,.7)', x - 3, y - 3, 2, 1); R('rgba(16,20,28,.7)', x + 3, y - 3, 2, 1); R('rgba(16,20,28,.85)', x - 1, y - 3, 4, 2);          // Schnur und Fassung
+      R(rgb(f, hell), x - 1, y - 1, 4, 4); if (hell === 1) R(rgb(f, 0.32), x - 4, y - 4, 10, 10);
     }
   }
 }

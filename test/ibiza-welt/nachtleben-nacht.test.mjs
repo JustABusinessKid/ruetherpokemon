@@ -15,19 +15,21 @@ const mitte = o => ORTE[o].spots.treff[0], weit = (p, q) => Math.hypot(p.x - q[0
 const buch = T => T.S().buch.map(e => e.text).join('\n');
 const naechsterTag = T => { T.welt.zu(); const t0 = T.L().tag; for (let i = 0; i < 400 && T.L().tag === t0; i++) T.vor(15); T.vor(1); T.vor(1); assert.equal(T.L().tag, t0 + 1); };
 
-test('Parade um 22:00: Stelzen, Trommler, Zettelverteiler und Menge ziehen vom Mercat Vell durch La Marina zum Hafen; im Gedränge sind es mehr als fünf', () => {
+test('Parade um 22:00: Stelzen, Trommler, Zettelverteiler und Menge ziehen vom Mercat Vell durch La Marina zum Hafen; die Menge ist ein Gedränge, wie die Jagd es zählt', () => {
   const T = nacht({ zeit: '22:03', ort: 'stadt.anleger' }); laufe(T, 1); assert.ok(T.L().ereignisse.includes(PARADE)); assert.equal(REG.ereignisse.get(PARADE).ort, 'stadt.hippiemarkt', 'steht mit Ort im Tagesprogramm');
-  const zug = () => ['stelzen', 'trommler', 'menge', 'verteiler', 'langfinger'].flatMap(id => alle(T, N(id)));
-  assert.equal(zug().length, 3 + 4 + 12 + 1 + 1); assert.ok(zug().filter(p => weit(p, mitte('stadt.mercat-vell')) < 18).length >= 20, 'alle am Mercat Vell, dicht beieinander: Gedränge');
-  T.welt.stelle({ zeit: '22:26' }); T.welt.takt(16); laufe(T, 1); const marina = zug().filter(p => ['stadt.hippiemarkt', 'stadt.obelisk'].includes(p.e?.ort)).length; assert.ok(marina >= 15, `22:26: der Zug ist in La Marina und am Obelisken (${marina})`);
-  T.welt.stelle({ zeit: '22:38' }); T.welt.takt(16); laufe(T, 1); const hafen = zug().filter(p => ['stadt.obelisk', 'stadt.kai-west'].includes(p.e?.ort)).length; assert.ok(hafen >= 15, `22:38: am Hafen (${hafen})`);
-  T.welt.stelle({ zeit: '23:05' }); T.welt.takt(16); assert.equal(alle(T, N('stelzen')).length, 0, 'vorbei'); assert.equal(steht(T, N('verteiler'))?.ort, 'stadt.obelisk', 'der Verteiler bleibt am Obelisken');
+  const zug = () => ['vortaenzer', 'stelzen', 'trommler', 'menge', 'verteiler', 'langfinger'].flatMap(id => alle(T, N(id)));
+  const dicht = () => zug().filter(p => F.sichtbar(T.welt.figuren, T.L(), 'stadt', { x0: p.x - 2.5, y0: p.y - 2.5, x1: p.x + 2.5, y1: p.y + 2.5 }, { n: 0 }).length >= 5).length; // so zählt die Jagd ein Gedränge (welt.js menge)
+  assert.equal(zug().length, 1 + 2 + 4 + 12 + 1 + 1); assert.ok(zug().filter(p => weit(p, mitte('stadt.mercat-vell')) < 18).length >= 20, 'alle am Mercat Vell');
+  T.welt.stelle({ zeit: '22:26' }); T.welt.takt(16); laufe(T, 1); const trasto = zug().filter(p => weit(p, mitte('stadt.bar-09')) < 12).length; assert.ok(trasto >= 12, `22:26: der Zug staut sich in La Marina vor El Trasto (${trasto})`);
+  assert.ok(dicht() >= 10, `dort ist Gedränge: Wer mittendrin steht, den sieht kein Verfolger (${dicht()})`);
+  T.welt.stelle({ zeit: '22:38' }); T.welt.takt(16); laufe(T, 1); const hafen = zug().filter(p => weit(p, mitte('stadt.obelisk')) < 22).length; assert.ok(hafen >= 12, `22:38: am Hafen beim Obelisken (${hafen})`);
+  T.welt.stelle({ zeit: '23:05' }); T.welt.takt(16); assert.equal(alle(T, N('stelzen')).length + alle(T, N('vortaenzer')).length, 0, 'vorbei'); assert.equal(steht(T, N('verteiler'))?.ort, 'stadt.obelisk', 'der Verteiler bleibt am Obelisken');
   const R = nacht({ zeit: '22:05', ort: 'stadt.mercat-vell', wetter: 'regen' }); assert.ok(!R.L().ereignisse.includes(PARADE), 'bei Regen fällt sie aus'); assert.equal(alle(R, N('trommler')).length, 0); assert.equal(steht(R, N('verteiler'))?.ort, 'stadt.mercat-vell');
 });
 
 test('Wer der Parade nahe kommt, hat sie gesehen; der Langfinger im Gedränge nimmt Geld mit, nur an Hildegards Handtasche kommt er nicht vorbei', () => {
   const T = nacht({ zeit: '22:04', ort: 'stadt.mercat-vell', team: ['christian', 'micha'], n: 2 }); laufe(T, 1);
-  const s = alle(T, N('stelzen'))[0]; geh(T, 'stadt', s.x + 1, s.y); laufe(T, 3); assert.ok(hatte(T, 'parade')); assert.match(buch(T), /Die Parade gesehen/);
+  const s = alle(T, N('vortaenzer'))[0]; geh(T, 'stadt', s.x + 1, s.y); laufe(T, 3); assert.ok(hatte(T, 'parade')); assert.match(buch(T), /Die Parade gesehen/);
   const l = alle(T, N('langfinger'))[0]; geh(T, 'stadt', l.x + 0.5, l.y); laufe(T, 3); assert.ok(heute(T, 'bestohlen')); assert.equal(T.e.sats, 20000 - 400); assert.match(buch(T), /angerempelt/);
   const H = nacht({ zeit: '22:04', ort: 'stadt.mercat-vell', team: ['hildegard', 'christian'], n: 2 }); laufe(H, 1); const q = alle(H, N('langfinger'))[0]; geh(H, 'stadt', q.x + 0.5, q.y); laufe(H, 3);
   assert.equal(H.e.sats, 20000); assert.ok(hatte(H, 'langfinger')); assert.match(buch(H), /Hildegards Handtasche/);
@@ -106,7 +108,7 @@ test('Der ganze Weg: ankommen, erste Runde, Bändchen, Bühne, Parade, an der Sc
   nach(T, 'stadt.bar-01', 'theke'); bestelle(T, N('karte-01'), /Hafenwasser/); sprich(T, N('gast-01')); waehle(T, /Einen ausgeben/); T.welt.zu();
   T.welt.stelle({ zeit: '21:05' }); nach(T, 'stadt.mercat-vell'); sprich(T, N('verteiler')); waehle(T, /Bändchen nehmen/); T.welt.zu();
   nach(T, 'stadt.bar-03', 'theke'); bestelle(T, N('karte-03'), /Bühnenwasser/); sprich(T, N('wirt-03')); waehle(T, /offene Bühne/); T.welt.zu(); assert.ok(hatte(T, 'held'), 'mit Mut und Würfel 0,1 steht der Laden');
-  T.welt.stelle({ zeit: '22:04' }); T.vor(1); const s = alle(T, N('stelzen'))[0]; geh(T, 'stadt', s.x + 1, s.y); laufe(T, 3); assert.ok(hatte(T, 'parade'));
+  T.welt.stelle({ zeit: '22:04' }); T.vor(1); const s = alle(T, N('vortaenzer'))[0]; geh(T, 'stadt', s.x + 1, s.y); laufe(T, 3); assert.ok(hatte(T, 'parade'));
   nach(T, 'stadt.bar-04'); assert.ok(zugang('stadt-club', T.welt.kontext()).ok, 'Bändchen: an der Schlange vorbei'); geh(T, 'stadt-club', 9.5, 13.5); assert.ok(hatte(T, 'drin'));
   punkt(T, N('tanzflaeche')); fertig(T); sprich(T, N('kordel')); waehle(T, /auf der Bühne gesungen/); T.welt.zu(); assert.ok(zugang('stadt-club.vip', T.welt.kontext()).ok);
   punkt(T, N('notausgang')); T.welt.zu(); assert.equal(T.e.versetzt.at(-1)?.karte ?? T.e.versetzt.at(-1)?.[0], 'stadt'); nach(T, 'stadt.sa-penya');

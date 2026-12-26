@@ -127,7 +127,7 @@ test('Sa Roca Calenta: Nüchtern springt keiner. Wer springt, wird nass und nüc
 test('Jeder Stammgast hat etwas davon, wenn man ihm einen ausgibt, und es wirkt woanders weiter', () => {
   const aus = (nr, re, x = {}) => { const T = nacht({ zeit: '21:00', ort: `stadt.bar-${nr}`, platz: 'theke', ...x }); sprich(T, G(nr)); waehle(T, re); T.welt.zu(); assert.equal(merk(T, G(nr)).drink, 1, nr); sprich(T, G(nr)); assert.ok(!kann(T, re), `${nr}: einmal am Abend`); T.welt.zu(); return T; };
   const heute = (T, key) => T.S().einmal[N(key)] === T.L().tag;
-  assert.ok(heute(aus('01', /Einen ausgeben/), 'gewarnt')); assert.ok(aus('02', /Pint für Nigel/).S().ruf.englaender >= 2); assert.ok(heute(aus('03', /Gästeliste/), 'liste'));
+  assert.ok(heute(aus('01', /Einen ausgeben/), 'gewarnt')); assert.ok(aus('02', /Pint für Kenneth/).S().ruf.englaender >= 2); assert.ok(heute(aus('03', /Gästeliste/), 'liste'));
   const M = aus('05', /Einen hinstellen/); assert.ok(M.S().flags[N('luke')] && hat(M.S(), N('deckel')) === 1);
   assert.equal(aus('06', /Foto von den beiden/).e.sats, 20300); assert.equal(hat(aus('07', /den nächsten bezahlen/).S(), N('kraeuter')), 1); assert.ok(aus('08', /Runde für die drei/).S().ruf.nachtleben >= 3);
   assert.ok(heute(aus('09', /Bassisten/), 'wunsch-frei')); assert.ok(aktiv(aus('10', /Glas spendieren/), N('mut'))); assert.ok(heute(aus('11', /Melone/), 'tasche-sicher'));
