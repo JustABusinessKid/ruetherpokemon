@@ -19,7 +19,7 @@ const sammlungen = { [S]: { name: 'Souvenirs', text: 'Alles, was man aus Ibiza-S
   eintraege: Object.keys(WAREN).filter(id => id !== 'pokal').map(id => ({ id: D(id), name: WAREN[id].name, text: WAREN[id].text, bild: WAREN[id].bild, hinweis: WAREN[id].fake ? 'Liegt auf einer Decke.' : WAREN[id].albern ? 'Braucht kein Mensch. Gibt es in der Stadt.' : 'In den Läden von Ibiza-Stadt.', geheim: id === 'eidechse-recht' || id === 'aufkleber' })),
   belohnung: [{ ab: 8, text: 'Souvenirs: acht Stück. Die Händler grüßen.', wirkung: { sats: 400, laune: 4 } },
     { ab: 20, text: 'Souvenirs: zwanzig Stück. Ab jetzt überall fünf Prozent für Kenner.', wirkung: { flag: { 'laeden-kenner': true }, tagebuch: 'In der Stadt als Kenner bekannt. Oder als Opfer mit Niveau.' } },
-    { ab: 45, text: 'Souvenirs: fünfundvierzig Stück. Paquita weint ein bisschen.', wirkung: { sats: 2500, ruf: { familie: 2 } } },
+    { ab: 45, text: 'Souvenirs: fünfundvierzig Stück. Trini weint ein bisschen.', wirkung: { sats: 2500, ruf: { familie: 2 } } },
     { alle: true, text: 'Alle Souvenirs. Der Verband der Händler überreicht die Goldene Eidechse.', wirkung: { gib: { 'laeden-pokal': 1 }, sats: 5000, tagebuch: 'Jedes Souvenir der Stadt besessen. Es gibt dafür einen Preis. Es ist ein Souvenir.' } }] } };
 
 export default {

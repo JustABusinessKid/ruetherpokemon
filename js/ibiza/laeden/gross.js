@@ -9,11 +9,11 @@ import { schritt, gekauft, FRAGE } from './suche.js';
 
 const KARTE = 'stadt-laden', KASSE = 'laeden-kasse';
 const R = REGALE.map(r => ({ ...r, key: r.kurz, lage: 1, fest: true, zeiten: 'gross', mid: KASSE, wer: 'Encarna', karte: `laeden-k-${r.kurz}` }));
-const HINTEN = { key: 'gh', name: 'Souvenir Imperio · Hinterzimmer', lage: 0.6, fest: true, zeiten: 'gross', mid: 'laeden-chef', wer: 'Don Anselmo', karte: 'laeden-k-hinten', waren: ['uhr-fake', 'brille-fake', 'tasche-fake', 'schale', 'aufkleber'] };
+const HINTEN = { key: 'gh', name: 'Souvenir Imperio · Hinterzimmer', lage: 0.6, fest: true, zeiten: 'gross', mid: 'laeden-chef', wer: 'Don Fulgencio', karte: 'laeden-k-hinten', waren: ['uhr-fake', 'brille-fake', 'tasche-fake', 'schale', 'aufkleber'] };
 GROSS.push(...R); // Ramonas Liste kennt die festen Preise (das Hinterzimmer nicht: Das glaubt ihr kein Händler)
 const karten = Object.fromEntries(R.map(r => [r.karte, { name: r.name, ort: KARTE, text: `${r.text} Feste Preise.`, warte: 0.2, warteText: 'An der Kasse piept es. Jeder Magnet einzeln.', posten: r.waren.map(id => posten(r, id)) }]));
 const kiste = (id, n, preis, name, text) => ({ id: `laeden-p-gh-${id}-${n}`, name, text, bild: WAREN[id].bild, preis, wirkung: [{ wirkung: { gib: { [D(id)]: n }, sammle: { [S]: D(id) }, zaehle: 'laeden-kauf' } }, { wirkung: k => { P(k).bezahlt[D(id)] = Math.round(preis / n); M(k, HINTEN).kauf = (M(k, HINTEN).kauf || 0) + 1; } }] });
-karten[HINTEN.karte] = { name: 'Hinterzimmer', ort: 'stadt-laden.hinten', text: 'Kartons bis zur Decke. Auf jedem steht „Handarbeit“, auf einigen auch, von wo.', warte: 0.4, warteText: 'Don Anselmo schreibt eine Quittung. Dann zerreißt er sie.', posten: [
+karten[HINTEN.karte] = { name: 'Hinterzimmer', ort: 'stadt-laden.hinten', text: 'Kartons bis zur Decke. Auf jedem steht „Handarbeit“, auf einigen auch, von wo.', warte: 0.4, warteText: 'Don Fulgencio schreibt eine Quittung. Dann zerreißt er sie.', posten: [
   kiste('uhr-fake', 5, 2000, 'Karton Uhren „nach Schweizer Art“ (5 Stück)', 'Am Kai kostet eine das Doppelte. Hier tickt der ganze Karton.'),
   kiste('brille-fake', 3, 600, 'Sonnenbrillen „Original“ (3 Stück)', 'Im Dutzend billiger. Im Dreierpack auch.'),
   posten(HINTEN, 'tasche-fake', { text: 'Ohne Buchstaben 300. Mit Buchstaben 360. Welche Buchstaben, sagst du.' }),
@@ -53,7 +53,7 @@ const encarna = { id: KASSE, name: 'Encarna', zeigName: true, tags: ['haendler',
       { text: 'Feilschen', sagt: 'Sie zeigt auf das Schild. Dann auf das zweite Schild. Dann wieder auf das erste. Hier wird nicht gefeilscht; das gleiche Stück kostet draußen in den Gassen trotzdem mehr.' },
       { text: 'Was ist hinter der Tür da?', wenn: k => !k.s.flags['laeden-hinten'], sagt: '„Privat.“ Hinein kommt, wen einer von den Decken am Hafen schickt. Oder wer etwas ganz Bestimmtes sucht.' },
       { text: 'Nur schauen' }] }] };
-const chef = { id: 'laeden-chef', name: 'Don Anselmo', zeigName: true, tags: ['haendler', 'stadt'], look: { hemd: '#FFFFFF', haar: '#D8D8D8', hut: 'stroh', hand: 'zeitung' },
+const chef = { id: 'laeden-chef', name: 'Don Fulgencio', zeigName: true, tags: ['haendler', 'stadt'], look: { hemd: '#FFFFFF', haar: '#D8D8D8', hut: 'stroh', hand: 'zeitung' },
   tag: [{ von: '05:30', weg: true }, { von: '09:30', ort: 'stadt-laden.hinten', platz: 'sitz', tut: 'zählt Kartons' }, { von: '00:35', weg: true }],
   rede: [{ sagt: ['„Was im Fenster liegt, ist für Leute mit Rückflug. Was hier liegt, ist für Leute mit Kofferraum.“', '„Handarbeit. Alles. Irgendeine Hand war immer dran.“'], wahl: [
     { text: 'Ware ansehen', tun: { karte: HINTEN.karte } },

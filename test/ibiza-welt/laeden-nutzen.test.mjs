@@ -117,8 +117,8 @@ test('Der große Laden von innen: feste Preise an den Regalen, Umkleide (anziehe
 test('Hildegards Eidechse: beginnt beim ersten Schritt in die Stadt, steht unter „Man hört“, führt durch fünf Läden ins Hinterzimmer; Hildegard nimmt sie', () => {
   const S = spiel({ suche: 0, ort: 'stadt.anleger', zeit: '11:00', team: ['christian'] }); S.geh('stadt.obelisk'); S.vor(1);
   assert.equal(S.s.flags['laeden-suche'], 1); assert.match(S.gesagt, /Hildegards Zettel: „Eine Eidechse aus Ton für die Fensterbank/); const hoert = () => K.REG.pakete.get('laeden').gehoert(S.k());
-  assert.equal(hoert().length, 1); assert.equal(hoert()[0].ort, O('01')); assert.match(hoert()[0].text, /Paquita/);
-  S.T.welt.heute(); assert.ok(S.blatt.gehoert.some(g => g.id === 'laeden-suche' && /Paquita/.test(g.text)), 'steht unter „Man hört“'); S.zu();
+  assert.equal(hoert().length, 1); assert.equal(hoert()[0].ort, O('01')); assert.match(hoert()[0].text, /Trini/);
+  S.T.welt.heute(); assert.ok(S.blatt.gehoert.some(g => g.id === 'laeden-suche' && /Trini/.test(g.text)), 'steht unter „Man hört“'); S.zu();
   for (const [n, fig, zeit] of [[1, H('01'), '11:00'], [2, H('03'), '11:20'], [3, H('13'), '11:40']]) {
     S.bis(zeit); S.sprich(H('04')); assert.ok(!S.opt(/Für Hildegard/), 'woanders fragt man nicht danach'); S.sprich(fig); assert.ok(S.waehle(/Für Hildegard: eine Eidechse aus Ton/).text.includes(SUCHE[n].antwort)); assert.equal(S.s.flags['laeden-suche'], n + 1); assert.equal(S.s.flags['ziel-ort'], SUCHE[n + 1].ort, 'Wegweiser'); assert.equal(hoert()[0].ort, SUCHE[n + 1].ort);
   }

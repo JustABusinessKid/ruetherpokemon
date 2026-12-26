@@ -11,7 +11,7 @@ Stehlen mit Jagd, Nachgemachtes, Hildegards Eidechse unter „Man hört“, Samm
 | `js/ibiza/laeden/daten.js` | `WAREN` (79 Souvenirs: Preis, Warengruppe, was es kann), `LAEDEN` (20 Parzellen), `STAENDE` (16), `REGALE` (4, im großen Laden), `ZEITEN` |
 | `stand.js` | eigener Teil im Spielstand (`clean`, `P`), `feil(k, laden)` = was heute ausgehandelt ist |
 | `handel.js` | Händlerfiguren mit Tag, Karten, Auslagen, Feilschen (`argument`, `ruether`, `frech`), `kauf` (Rabatt oder Aufschlag beim Bezahlen), Stehlen, Decken und Streife |
-| `gross.js` | Souvenir Imperio von innen: Regale, Kasse (Encarna), Umkleide, Hinterzimmer (Don Anselmo) |
+| `gross.js` | Souvenir Imperio von innen: Regale, Kasse (Encarna), Umkleide, Hinterzimmer (Don Fulgencio) |
 | `nutzen.js` | Verschenken, Regal im Zimmer, Micha kauft Souvenirs, Nachgemachtes an die Engländer, Rolle Aufkleber |
 | `suche.js` | Hildegards Eidechse: Schritte, `gehoert` („Man hört“), Anfang und Ende |
 | `index.js` | Zusammenbau, Sammlung, `on.tag`, `on.minute`, `on.ort` |
@@ -49,8 +49,8 @@ Stehlen mit Jagd, Nachgemachtes, Hildegards Eidechse unter „Man hört“, Samm
   am Tag danach ein Satz von selbst. Zimmer: Punkt `laeden-regal` (`@zimmer`), acht Stück, wirkt jeden Morgen. Micha: Zeile „Souvenirs aus der Stadt, mit Bon“,
   Preis = Grundpreis × Faktor × seine Tagesnachfrage, gebucht in seinem Kassenbuch; Geklautes kauft er über sein eigenes Geschäft. Nachgemachtes: bei den Engländern
   „Echte Ware“, vierfacher Preis, am nächsten Tag fliegt es auf (Ruf, Tat mit Zeuge), nach zweimal kaufen sie nichts mehr.
-- **Hildegards Eidechse.** Beginnt beim ersten Schritt in die Stadt oder bei Hildegard („Soll ich dir etwas aus der Stadt mitbringen?“). Paquita (Plastik) →
-  Catalina (blau) → Biel (böser Blick) → Stand „Ton und Tier“ am Hippiemarkt (abends, hundegroß) → Dolors (Ohrringe) → Kasse im Souvenir Imperio → Hinterzimmer.
+- **Hildegards Eidechse.** Beginnt beim ersten Schritt in die Stadt oder bei Hildegard („Soll ich dir etwas aus der Stadt mitbringen?“). Trini (Plastik) →
+  Catalina (blau) → Blai (böser Blick) → Stand „Ton und Tier“ am Hippiemarkt (abends, hundegroß) → Dolors (Ohrringe) → Kasse im Souvenir Imperio → Hinterzimmer.
   Jeder Schritt setzt `laeden-suche` und den Wegweiser `ziel-ort`; unter „Heute“ steht er bei „Man hört“. Ist Hildegard dabei, nimmt sie die Eidechse sofort,
   sonst verschenkt man sie ihr im Hotel.
 
@@ -78,8 +78,8 @@ __welt.stelle({ gib: { 'laeden-esel': 1, 'laeden-uhr-fake': 2 } }); __welt.verse
 
 ## Erfunden
 
-Alles: die Namen der zwanzig Läden und sechzehn Stände, alle Händler (Paquita, Inés, Catalina, Ramón, Toni, Vicent, Kiko, Maruja, Herr Aldous, Pep, Chema, Fina,
-Biel, Shanti, Dolors, Xesc, Frau von Hagen, Capità Joan, Mamadou, Ousmane, Encarna, Don Anselmo, Bernd aus Bochum), der Verein „die Blau-Weißen“, alle Preise,
+Alles: die Namen der zwanzig Läden und sechzehn Stände, alle Händler (Trini, Blanca, Catalina, Rafel, Ferran, Climent, Xim, Maruja, Herr Aldous, Mariano, Leandro, Francina,
+Blai, Shanti, Dolors, Xesc, Frau von Reth, Capità Joan, Mamadou, Ousmane, Encarna, Don Fulgencio, Bernd aus Bochum), der Verein „die Blau-Weißen“, alle Preise,
 Öffnungszeiten und Sortimente, der Raum „Souvenir Imperio“ mit Umkleide und Hinterzimmer, die Eidechsen-Suche und ihr Ende, der „Verband der Händler von La
 Marina“. Keine echten Geschäfte, keine Marken. Flaó und Kräuterlikör sind Gattungen der Insel, Bes ist der Namenspatron der Insel.
 
