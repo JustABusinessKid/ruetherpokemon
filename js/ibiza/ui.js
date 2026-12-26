@@ -183,6 +183,10 @@ export function createUi(stage, welt) {
       $('.iw-phase').textContent = [h.los ? h.phase : h.thema || h.phase, h.wetter !== 'Sonne' ? h.wetter : ''].filter(Boolean).join(' · ');
       $('.iw-ort').textContent = h.akt || (h.fzg ? `${h.fzg} · ${h.ort}` : h.ort);
       $('.iw-raus').classList.toggle('hidden', !h.fzg);
+      // >>> ibiza:tauchen  Warum: Knöpfe der Pakete (welt.knoepfe: Abtauchen, Auftauchen) stehen neben „Aussteigen“ im selben Kleid; neu gebaut nur bei Änderung, Tipps darauf gehen nicht auf die Karte durch
+      { let kn = $('.iw-knoepfe'); if (!kn) { $('.iw-raus').insertAdjacentHTML('afterend', '<span class="iw-knoepfe" style="display:contents"></span>'); kn = $('.iw-knoepfe'); for (const ev of ['pointerdown', 'pointerup', 'pointermove']) kn.addEventListener(ev, e => e.stopPropagation()); kn.addEventListener('click', e => { const b = e.target.closest('button'); e.stopPropagation(); if (b) welt.knopf?.(b.dataset.k); }); }
+        const html = (welt.knoepfe?.() || []).map(x => `<button class="iw-raus" data-k="${esc(x.id)}">${esc(x.name)}</button>`).join(''); if (kn.dataset.h !== html) { kn.dataset.h = html; kn.innerHTML = html; } }
+      // <<<
       $('.iw-naechstes').textContent = h.naechstes ? `dann ${h.naechstes}` : '';
       $('.iw-phase').classList.toggle('los', h.los);
       const j = $('.iw-jagd'); j.classList.toggle('hidden', !h.jagd); if (h.jagd) { j.classList.toggle('blind', !h.jagd.sicht); j.textContent = h.jagd.kommt ? 'Verstärkung ist unterwegs' : h.jagd.sicht ? `${h.jagd.n > 1 ? `${h.jagd.n} Mann` : 'Einer'} hinter dir · ${h.jagd.m} m` : `Sie suchen dich · noch ${h.jagd.rest}`; }

@@ -1679,5 +1679,9 @@ export function createWelt(env0) {
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
+  // >>> ibiza:tauchen  Warum: Knöpfe der Pakete im Kopf der Welt (kern.js knoepfe). knoepfe() = die jetzt gültigen, knopf(id) drückt einen. Gibt eine wirkung-Funktion eine Funktion zurück, läuft die nach den Aufträgen (also nach dem Versetzen)
+  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return (K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k)).map(x => ({ id: x.id, name: x.name })); };
+  api.knopf = id => { const k = kx(), x = (K.REG.knoepfe || []).find(q => q.id === id); if (!x || !v || !K.gilt(x.wenn, k)) return false; const nach = typeof x.wirkung === 'function' ? x.wirkung(k) : void K.wirke(x.wirkung, k); fertig(k); if (typeof nach === 'function') nach(kx()); sichern(); ui?.hud(hud()); return true; };
+  // <<<
   return api;
 }
