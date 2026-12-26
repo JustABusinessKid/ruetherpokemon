@@ -201,7 +201,7 @@ def _bau(poly, n, st, seed, front, dach, sockel, verdeckt, zeug):
     for i, (x0, yb, sl) in enumerate(kanten):
         wf = len(yb); seite = 1 if sl < -0.2 else -1 if sl > 0.2 else 0
         r2 = N.rnd(seed * 31 + i * 977 + 5)
-        if wf < 14 or abs(sl) > 1.6:
+        if wf < 14 or abs(sl) > 1.6 or eg < 20:                       # bau: gestauchtes Erdgeschoss (sehr flacher Grundriss aus OSM) bekommt nur Putz, Fenster und Tuer haetten keinen Platz
             _lege(a, F.putzwand(wf, H, st, {-1: 0, 0: 1, 1: 2}[seite], r2, sockel), x0, yb, hvis, db, fid, i + 1)
             continue
         ist = i == haupt
