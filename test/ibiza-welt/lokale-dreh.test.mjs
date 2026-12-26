@@ -18,14 +18,14 @@ test('Schlepper: Hungrige fängt er von weitem, Satte nur aus der Nähe; wer hun
   const stell = (S, d) => { S.geh(ORT('01'), 'schlange'); for (const u of S.T.v.st.units) { u.y += d; } S.T.welt.takt(16); };
   const A = spiel({ ort: 'stadt.kai-west', zeit: '12:00', rng: () => 0.5 }); A.laufe(9000); stell(A, 6); assert.equal(warteAufBlatt(A), null, 'satt und sechs Felder weg: Er lässt einen gehen');
   const B = spiel({ ort: 'stadt.kai-west', zeit: '12:00', rng: () => 0.5 }); B.T.welt.stelle({ werte: { satt: 5 } }); B.laufe(9000); assert.ok(aktivVon(B.s).includes('hungrig')); stell(B, 6);
-  let b = warteAufBlatt(B); assert.equal(b?.name, 'Paco', 'hungrig: Er hat einen schon aus sechs Feldern'); assert.equal(B.s.zaehler['lokale-abgefangen'], 1);
+  let b = warteAufBlatt(B); assert.equal(b?.name, 'Tolo', 'hungrig: Er hat einen schon aus sechs Feldern'); assert.equal(B.s.zaehler['lokale-abgefangen'], 1);
   b = B.waehle(/Nein, danke/); assert.match(b.text, /Der Magen hat Ja gesagt/); B.laufe(500);
   assert.deepEqual(B.zettel('01'), [['Platzgebühr', 200]]); const u = B.T.v.st.units[0], sitz = REG.pakete.size && B.T.welt.kontext(); void sitz;
   assert.ok(u.x >= 283 && u.x <= 292 && u.y >= 274 && u.y <= 277, 'die Gruppe steht an einem Tisch des Mirador');
   tisch(B, '01'); assert.ok(B.opt(/Aufstehen und gehen \(der Zettel liegt noch da\)/), 'einfach gehen ist jetzt schon Zechprellerei'); B.zu();
   B.T.welt.heute(); assert.ok(B.blatt.gehoert.some(g => /Im Mirador del Capità liegt noch ein Zettel: 200 Sats/.test(g.text))); B.zu();
   // satt und dicht dran: Er spricht einen an, aber Nein heißt Nein
-  const C = spiel({ ort: 'stadt.kai-west', zeit: '12:00', rng: () => 0.5 }); C.laufe(9000); stell(C, 2); b = warteAufBlatt(C, 9000); assert.equal(b?.name, 'Paco'); b = C.waehle(/Nein, danke/); assert.match(b.text, /Er lässt los/); assert.deepEqual(C.zettel('01'), []);
+  const C = spiel({ ort: 'stadt.kai-west', zeit: '12:00', rng: () => 0.5 }); C.laufe(9000); stell(C, 2); b = warteAufBlatt(C, 9000); assert.equal(b?.name, 'Tolo'); b = C.waehle(/Nein, danke/); assert.match(b.text, /Er lässt los/); assert.deepEqual(C.zettel('01'), []);
   // Hildegard lässt sich das Brot versprechen und erinnert an der Rechnung daran
   const H = spiel({ ort: 'stadt.kai-west', zeit: '12:00', rng: () => 0.5 }); H.laufe(9000); stell(H, 2); warteAufBlatt(H, 9000); H.waehle(/Hildegard fragt, was das Brot kostet/); H.laufe(500); assert.equal(H.flag('lokale-brot-01'), true);
   iss(H, '01', /wasser/); tisch(H, '01'); H.waehle(/Rechnung, bitte/); b = H.waehle(/Hildegard erinnert an das geschenkte Brot/); assert.ok(!H.zettel('01').some(p => p[0] === 'Brot und Oliven')); assert.match(b.text, /Brot ist Geschenk/);

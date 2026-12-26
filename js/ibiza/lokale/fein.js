@@ -47,7 +47,7 @@ const GROSS = [
 L07.posten = KLEIN;
 // Drinnen: Rennen geht (zwei Kellner hinterher), klüger ist das Küchenfenster
 L07.tisch = { wahl: [{ text: 'Nach drinnen fragen', sagt: '„Drinnen gibt es das Menü. Abends mit Reservierung, immer mit langer Hose. Die Tür ist dort.“' }] };
-const INNEN = { id: L('07-innen-tisch'), ort: GAST, platz: 'tisch', karte: L('07-innen'),
+const INNEN = { id: L('07-innen-tisch'), ort: GAST, platz: 'tisch', karte: L('07-innen'), gruss: ['Ein Kellner legt dir die Serviette auf den Schoß. Ungefragt. Er streicht sie glatt.', '„Das Menü hat heute sieben Gänge. Der vierte ist ein Punkt.“ Der Kellner sagt es ohne zu lächeln.'],
   wahl: [{ text: 'Zur Toilette gehen (und dabei an der Küche vorbei)', sagt: 'Die Toilette ist hinten rechts. Die Schwingtür zur Küche ist daneben. Durch die Glaswand sieht man den Herd.' }],
   prellen: { text: 'Don Anselm steht an der Tür. Zwei Kellner stehen dazwischen. Vorn hinaus heißt: rennen. Hinten hat die Küche ein Fenster zur Gasse.', wahl: [
     { text: 'Vorn hinaus. Rennen!', wirkung: k => prelle(k, L07, { von: ['lokale-kellner-07', 'lokale-k-07'], n: 2 }), sagt: 'Eine Serviette fliegt. Zwei Kellner auch.' },
@@ -60,7 +60,7 @@ const zurueck = { versetze: { ort: GAST, platz: 'durchblick' } };
 
 export default {
   orte: {
-    [RAUM]: { offen: L07.offen, zu: L07.zu, licht: 0.35, zugang: [
+    [RAUM]: { name: 'El Bastió Daurat, drinnen', offen: L07.offen, zu: L07.zu, licht: 0.35, zugang: [
       { wenn: k => !verbot(k, '07'), sonst: 'Hausverbot im Bastió Daurat. Dein Name steht im Buch. Durchgestrichen.', wer: ANSELM },
       { wenn: { ohne: ['gesucht', 'grossfahndung'] }, sonst: '„Ausgebucht.“ Don Anselm sieht auf ein Blatt neben der Kasse. Darauf ist eine Zeichnung. Sie sieht dir ähnlich. Erst muss Gras über die Sache wachsen.', wer: ANSELM },
       { wenn: { eins: [{ zeit: ['13:00', '16:00'] }, { nicht: { einmal: 'lokale-reserviert' } }, k => stamm(k, '07')] }, sonst: '„Haben die Herrschaften reserviert?“ Abends kommt man nur mit Reservierung hinein. Don Anselm steht an der Tür und nimmt sie an.', wer: ANSELM },

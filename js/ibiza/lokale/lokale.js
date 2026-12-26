@@ -13,10 +13,10 @@ const L01 = { nn: '01', name: 'Mirador del Capità', tab: true, viertel: 'hafen'
   text: 'Laminiert, mit Fotos, in sieben Sprachen. Keine davon ist die der Küche.',
   gedeck: k => [['Gedeck', 250 * personen(k)], ['Brot und Oliven', 320], ['Meerblick', 280], ['Rundung', 190]], gedeckNamen: ['Gedeck', 'Brot und Oliven', 'Meerblick'],
   aushang: 'Im Fenster hängt eine Karte mit Fotos. Ganz unten, in Grau auf Grau: „Gedeck, Brot und Meerblick werden berechnet.“',
-  wirt: { name: 'Rafa', look: { haar: '#2B2B2B', hemd: '#FFFFFF', hand: 'tablett' }, ruft: 'Amigo! La cuenta! Die Rechnung, Amigo!',
+  wirt: { name: 'Nelo', look: { haar: '#2B2B2B', hemd: '#FFFFFF', hand: 'tablett' }, ruft: 'Amigo! La cuenta! Die Rechnung, Amigo!',
     gruss: ['„Amigos! Bester Tisch am ganzen Kai. Karte mit Fotos, da kann nichts schiefgehen.“', '„Setzen, setzen. Brot kommt sofort.“ Es kommt sofort. Keiner hat es bestellt.'],
     haus: ['„Hier isst der Kapitän.“ Er sagt nicht, welcher.', '„Alles frisch. Auch die Fotos.“'], tipp: ['„Die Fischplatte. Wie auf dem Foto. Fast.“', '„Sangria im Stiefel. Alle nehmen den Stiefel.“'],
-    dank: 'Rafa verbeugt sich. Das hat hier seit 2019 keiner gemacht: stimmt so.', hunger: 'Amigo! Du hast Hunger. Ich sehe das von hier.' } };
+    dank: 'Nelo verbeugt sich. Das hat hier seit 2019 keiner gemacht: stimmt so.', hunger: 'Amigo! Du hast Hunger. Ich sehe das von hier.' } };
 const p01 = P(L01);
 L01.posten = [
   p01('fischplatte', 'Fischplatte „Capitán“', 'Auf dem Foto: sieben Sorten Fisch. Auf dem Teller: drei, eine davon ist Zitrone.', 2400, { satt: 24, laune: -2 }, { bild: `${BILD}foto-fisch`, sagt: 'Es sieht nicht aus wie auf dem Foto. Das Foto hatte mehr Fisch.' }),
@@ -30,7 +30,7 @@ L01.posten = [
 L01.tisch = { rechnung: [{ text: 'Hildegard erinnert an das geschenkte Brot', wenn: { alle: [{ team: 'hildegard' }, { flag: 'lokale-brot-01' }, k => zettel(k, '01').some(p => p[0] === 'Brot und Oliven')] }, wirkung: k => streiche(k, '01', p => p[0] === 'Brot und Oliven'), sagt: 'Hildegard: „Der Herr vor der Tür hat gesagt: Brot ist Geschenk.“ Sie sagt es dreimal, jedes Mal etwas lauter. Das Brot verschwindet vom Zettel.', weiter: 'rechnung' },
   { text: 'Über das Gedeck diskutieren', wenn: { alle: [k => zettel(k, '01').some(p => L01.gedeckNamen.includes(p[0])), { einmal: 'lokale-gedeck-streit' }] }, dauert: 10, wirkung: { einmal: 'lokale-gedeck-streit' },
   chance: { kunst: 'ausdauer', basis: 0.3, zustand: { betrunken: -0.15 } },
-  gut: { sagt: 'Rafa hört zu, bis ihm die Füße wehtun. Dann streicht er den Meerblick. Das Meer bleibt.', wirkung: k => streiche(k, '01', p => p[0] === 'Meerblick'), weiter: 'rechnung' },
+  gut: { sagt: 'Nelo hört zu, bis ihm die Füße wehtun. Dann streicht er den Meerblick. Das Meer bleibt.', wirkung: k => streiche(k, '01', p => p[0] === 'Meerblick'), weiter: 'rechnung' },
   schlecht: { sagt: '„Steht im Fenster, Amigo. Ganz unten.“ Es steht ganz unten.', wirkung: { laune: -3 }, weiter: 'rechnung' } }] };
 
 // ---------- 02 · Arròs a Banda: Reis nur ab zwei Personen und mit vierzig Minuten Geduld ----------
@@ -96,10 +96,10 @@ L04.posten = [
 // ---------- 05 · Quaranta: die Eisdiele mit vierzig Sorten ----------
 const L05 = { nn: '05', name: 'Quaranta', viertel: 'marina', offen: [['10:30', '01:00']], zu: 'Quaranta macht um halb elf auf. Vierzig Sorten müssen erst einzeln begrüßt werden.',
   text: 'Vierzig Sorten hinter Glas. Nummer 37 bis 40 gibt es, weil vierzig eine schönere Zahl ist als sechsunddreißig.', karte: { sammlung: 'lokale-eis', art: 'eis', warte: 0.8 },
-  wirt: { name: 'Nuria', look: { haar: '#6B3F2A', hemd: '#F2B5C8', hand: 'eis' }, ruft: 'Die Kugel war nicht geschenkt!',
+  wirt: { name: 'Aina', look: { haar: '#6B3F2A', hemd: '#F2B5C8', hand: 'eis' }, ruft: 'Die Kugel war nicht geschenkt!',
     haus: ['„Vierzig Sorten. Die meisten Leute nehmen Vanille. Ich sage nichts dazu.“', '„Probieren darfst du eine. Am Tag. Ich merke mir Gesichter.“'], tipp: ['„Geröstete Mandel. Die Bäume stehen im Norden der Insel.“', '„Die Vierzig nimmt nur, wer etwas beweisen muss.“'],
-    wahl: [{ text: 'Eine Sorte probieren', wenn: { einmal: 'lokale-probiert' }, zeige: 'immer', sperre: 'Ein Löffel am Tag. Nuria merkt sich Gesichter.', wirkung: { einmal: 'lokale-probiert', laune: 3, 'gastro-zucker': 3, ...KUEHL }, sagt: ['Ein rosa Löffelchen. Es ist Tomate. Nuria lächelt.', 'Ein Löffelchen Safran. Kostet nichts und schmeckt nach viel.', 'Ein Löffelchen von der Vierzig. Nuria tritt einen Schritt zurück.'] },
-      { text: 'Der Ehrenlöffel! Eine Kugel aufs Haus.', wenn: { hat: 'lokale-ehrenloeffel', einmal: 'lokale-ehrenkugel' }, wirkung: { einmal: 'lokale-ehrenkugel', satt: 4, 'gastro-zucker': 10, laune: 6, ...KUEHL }, sagt: 'Nuria salutiert vor dem Löffel. Eine Kugel, welche du willst. Du nimmst die, die du immer nimmst.' }] } };
+    wahl: [{ text: 'Eine Sorte probieren', wenn: { einmal: 'lokale-probiert' }, zeige: 'immer', sperre: 'Ein Löffel am Tag. Aina merkt sich Gesichter.', wirkung: { einmal: 'lokale-probiert', laune: 3, 'gastro-zucker': 3, ...KUEHL }, sagt: ['Ein rosa Löffelchen. Es ist Tomate. Aina lächelt.', 'Ein Löffelchen Safran. Kostet nichts und schmeckt nach viel.', 'Ein Löffelchen von der Vierzig. Aina tritt einen Schritt zurück.'] },
+      { text: 'Der Ehrenlöffel! Eine Kugel aufs Haus.', wenn: { hat: 'lokale-ehrenloeffel', einmal: 'lokale-ehrenkugel' }, wirkung: { einmal: 'lokale-ehrenkugel', satt: 4, 'gastro-zucker': 10, laune: 6, ...KUEHL }, sagt: 'Aina salutiert vor dem Löffel. Eine Kugel, welche du willst. Du nimmst die, die du immer nimmst.' }] } };
 const SORTEN = [
   ['vanille', 'Vanille', 'Die Sorte für Leute, die auch im Urlaub Leitungswasser bestellen.', { erholung: 3 }],
   ['schoko', 'Schokolade', 'Dunkel. Macht Flecken, die bleiben.', { laune: 5 }],
@@ -108,10 +108,10 @@ const SORTEN = [
   ['haselnuss', 'Haselnuss', 'Macht satt. Fast.', { satt: 4 }],
   ['pistazie', 'Pistazie', 'Die echte ist nicht so grün. Diese hier ist sehr grün.', { laune: 4, erholung: 1 }],
   ['stracciatella', 'Stracciatella', 'Vanille mit Hindernissen.', { erholung: 2, laune: 2 }],
-  ['mandel', 'Geröstete Mandel', 'Von der Insel. Die Bäume blühen im Februar, sagt Nuria. Jetzt ist August.', { satt: 5, laune: 4 }],
+  ['mandel', 'Geröstete Mandel', 'Von der Insel. Die Bäume blühen im Februar, sagt Aina. Jetzt ist August.', { satt: 5, laune: 4 }],
   ['feige', 'Feige', 'Schmeckt nach dem Baum hinter dem Haus von irgendjemandes Großmutter.', { erholung: 4 }],
   ['johannisbrot', 'Johannisbrot', 'Wächst hier überall. Schmeckt wie Kakao, der aufgegeben hat.', { laune: -1, satt: 4 }],
-  ['kraeuter', 'Kräuterlikör', 'Mit Umdrehungen. Nuria fragt nach dem Alter. Bei Viktor nicht.', { pegel: 6, laune: 4 }],
+  ['kraeuter', 'Kräuterlikör', 'Mit Umdrehungen. Aina fragt nach dem Alter. Bei Viktor nicht.', { pegel: 6, laune: 4 }],
   ['flao', 'Flaó', 'Der Käsekuchen der Insel mit Minze, als Kugel.', { laune: 6 }],
   ['erdmandel', 'Erdmandelmilch', 'Kalt, weiß, ein bisschen wie Ferien bei Leuten, die man nicht kennt.', { erholung: 4, kater: -3 }],
   ['mango', 'Mango', 'Gelb und laut.', { sonne: -3, laune: 3 }],
@@ -126,9 +126,9 @@ const SORTEN = [
   ['kirsche', 'Schwarzkirsche', 'Mit ganzen Kirschen. Eine hat immer einen Kern.', { laune: 4, 'gastro-saeure': 4 }],
   ['zimt', 'Zimt', 'Weihnachten bei 34 Grad.', { laune: 2, erholung: 2 }],
   ['rosine', 'Rum-Rosine', 'Die Rosinen waren lange im Rum. Sehr lange.', { pegel: 5, laune: 3 }],
-  ['basilikum', 'Basilikum', 'Nuria sagt, das sei modern. Es schmeckt nach Pizza ohne Pizza.', { laune: -2, erholung: 3 }],
+  ['basilikum', 'Basilikum', 'Aina sagt, das sei modern. Es schmeckt nach Pizza ohne Pizza.', { laune: -2, erholung: 3 }],
   ['olivenoel', 'Olivenöl', 'Mit einer Prise Salz. Christian nennt es eine Wertanlage.', { laune: 2, satt: 3 }],
-  ['safran', 'Safran', 'Die teuerste Sorte. Kostet dasselbe. Nuria hat nicht nachgerechnet.', { laune: 7 }],
+  ['safran', 'Safran', 'Die teuerste Sorte. Kostet dasselbe. Aina hat nicht nachgerechnet.', { laune: 7 }],
   ['kaktus', 'Kaktusfeige', 'Pink. Die Kerne bleiben als Erinnerung.', { sonne: -3, laune: 2 }],
   ['lavendel', 'Lavendel', 'Schmeckt wie Hildegards Kleiderschrank. Sie nimmt zwei.', { erholung: 5 }],
   ['ziege', 'Ziegenkäse mit Honig', 'Ein Abendessen, das sich als Nachtisch verkleidet hat.', { satt: 5, laune: 1 }],
@@ -313,7 +313,7 @@ const NETZ = (p, id) => ({ wenn: { zufall: [p, `lokale-netz-${id}`] }, sperre: '
 const fang = k => Object.keys(k.s.tasche).find(d => k.s.tasche[d] > 0 && REG.dinge.get(d)?.tags?.includes('hafen-fang')); // Fisch vom Fischerkai (Paket hafen: Merkmal hafen-fang)
 const L14 = { nn: '14', name: 'Sa Barca Vella', tab: true, viertel: 'penya', offen: [['12:30', '16:00'], ['19:30', '22:30']], zu: 'Pep kocht mittags ab halb eins und abends ab halb acht. Vormittags ist er auf dem Wasser.',
   text: 'Eine Schiefertafel. Was durchgestrichen ist, war heute nicht im Netz. Heute ist viel durchgestrichen.',
-  wirt: { name: 'Pep', look: { haar: '#8A8A8A', hemd: '#3B5B7A', hut: 'kappe', haut: '#B9794F' }, ruft: 'Der Fisch war heute Morgen noch im Meer! Und du bist gleich drin!',
+  wirt: { name: 'Patró Pep', look: { haar: '#8A8A8A', hemd: '#3B5B7A', hut: 'kappe', haut: '#B9794F' }, ruft: 'Der Fisch war heute Morgen noch im Meer! Und du bist gleich drin!',
     gruss: ['„Ich sage, was im Netz war. Du sagst, was du willst. Wenn es dasselbe ist, essen wir.“', '„Heute war das Meer geizig. Es gibt trotzdem etwas.“'],
     haus: ['„Tiefkühlfisch? Das Wort kenne ich. Aus der Zeitung.“', '„Wer selbst etwas fängt, dem koche ich es. Für das Feuer nehme ich dreihundert.“'], tipp: ['„Bullit de peix, wenn er auf der Tafel steht. Erst der Fisch, dann der Reis aus dem Sud. Dafür kommen die Leute vom Festland.“'],
     dank: 'Pep legt eine Hand aufs Herz und die andere auf die Kasse.',

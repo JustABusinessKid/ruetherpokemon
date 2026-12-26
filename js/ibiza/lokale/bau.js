@@ -134,13 +134,13 @@ const rechnungZuege = Lk => { const nn = Lk.nn, extra = p => !!Lk.gedeck && (Lk.
 ]; };
 
 // ---------- Tisch ----------
-// tisch(Lk, { id, ort, platz, karte, wahl: [eigene Optionen], rechnung: [eigene Optionen an der Rechnung], prellen: { text, wahl } })
+// tisch(Lk, { id, ort, platz, karte, gruss: [statt der Sätze des Wirts], wahl: [eigene Optionen], rechnung: [eigene Optionen an der Rechnung], prellen: { text, wahl } })
 export function tischRede(Lk, x = {}) {
   const nn = Lk.nn, ort = x.ort || ORT(nn), kid = x.karte || L(nn), offen = k => zugang(ort, k), W = Lk.wirt;
   return [
     { wenn: k => verbot(k, nn), sagt: W.verbot || `${W.name} stellt sich vor den Tisch. „Für dich ist hier zu. Du weißt, warum.“`, wahl: [suehneWahl(Lk), { text: 'Gehen.' }] },
     { wenn: k => !offen(k).ok && !summe(k, nn), sagt: k => offen(k).grund || Lk.zu },
-    { sagt: k => `${stamm(k, nn) ? (W.stamm || 'Ah. Der gute Tisch ist frei. Für dich immer.') : text([].concat(W.gruss)[k.l.tag % [].concat(W.gruss).length], k)}${summe(k, nn) ? ` Auf dem Zettel: ${fmt(summe(k, nn))} Sats.` : ''}`,
+    { sagt: k => `${stamm(k, nn) ? (W.stamm || 'Ah. Der gute Tisch ist frei. Für dich immer.') : text([].concat(x.gruss || W.gruss)[k.l.tag % [].concat(x.gruss || W.gruss).length], k)}${summe(k, nn) ? ` Auf dem Zettel: ${fmt(summe(k, nn))} Sats.` : ''}`,
       wirkung: [{ wenn: k => stamm(k, nn), wirkung: { zustand: { 'lokale-stammtisch': 90 } } }],
       wahl: [
         ...(x.karten || [{ text: 'Die Karte, bitte.', tun: { karte: kid } }]),

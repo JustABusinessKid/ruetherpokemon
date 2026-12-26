@@ -85,10 +85,10 @@ test('Weinkeller und Toilette: eine staubige Flasche am Tag (Diebesgut für Mich
 // ---------- der ganze Weg des Pakets ----------
 test('Ganzer Weg: hungrig am Hafen ankommen, vom Schlepper gefangen, Rechnung mit Gedeck, Trinkgeld, reservieren, fein essen, durchs Küchenfenster, Hausverbot und Sühne', () => {
   const S = spiel({ ort: 'stadt.anleger', zeit: '12:10', rng: () => 0.5, sats: 30_000 }); S.T.welt.stelle({ werte: { satt: 8 } }); S.laufe(9000);
-  // 1. Ankommen: „Man hört“ nennt ein offenes Lokal; am Kai fängt Paco die Hungrigen
+  // 1. Ankommen: „Man hört“ nennt ein offenes Lokal; am Kai fängt Tolo die Hungrigen
   S.T.welt.heute(); assert.ok(S.blatt.gehoert.some(g => /Noch nicht probiert: /.test(g.text))); S.zu();
   S.geh(ORT('01'), 'schlange'); for (const u of S.T.v.st.units) u.y += 5; S.T.welt.takt(16); for (let t = 0; t < 8000 && !S.blatt; t += 250) S.laufe(250);
-  assert.equal(S.blatt?.name, 'Paco'); S.waehle(/Viktor fragt, ob es Stühle gibt/); S.laufe(500); assert.deepEqual(S.zettel('01'), [['Platzgebühr', 200]]);
+  assert.equal(S.blatt?.name, 'Tolo'); S.waehle(/Viktor fragt, ob es Stühle gibt/); S.laufe(500); assert.deepEqual(S.zettel('01'), [['Platzgebühr', 200]]);
   // 2. Essen von der Bildkarte, die Rechnung kennt Dinge, die keiner bestellt hat; Viktor streicht sie, bezahlt wird mit „stimmt so“
   S.punkt('lokale-01-tisch#0'); S.waehle(/^Die Karte/); S.bestelle(/fischplatte/); S.zu(); const satt = leibVon(S.s, S.s.wer).werte.satt; assert.ok(satt > 20);
   S.punkt('lokale-01-tisch#0'); let b = S.waehle(/Rechnung, bitte/); assert.match(b.text, /Gedeck 750/); S.waehle(/Viktor verlangt den Preisaushang/); assert.equal(S.summe('01'), 200 + 190 + 2400);

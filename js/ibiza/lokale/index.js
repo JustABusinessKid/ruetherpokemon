@@ -12,10 +12,10 @@ const orte = {}; for (const t of TEILE) for (const [o, r] of Object.entries(t.or
 
 // ---------- Schlepper: fangen einen vor der Tür ab, Hungrige von weiter weg ----------
 const SCHLEPPER = [
-  { nn: '01', id: L('schlepper-01'), name: 'Paco', look: { hemd: '#E0C23C', haar: '#2B2B2B', hand: 'klemmbrett' }, von: '11:00', ruft: 'Amigo! Nur schauen! Bester Fisch am Hafen!', hunger: 'Amigo! Du hast Hunger. Ich sehe das von hier!',
+  { nn: '01', id: L('schlepper-01'), name: 'Tolo', look: { hemd: '#E0C23C', haar: '#2B2B2B', hand: 'klemmbrett' }, von: '11:00', ruft: 'Amigo! Nur schauen! Bester Fisch am Hafen!', hunger: 'Amigo! Du hast Hunger. Ich sehe das von hier!',
     sagt: ['„Frischer Fisch, schöner Tisch, Blick auf Yacht! Karte mit Fotos! Nur schauen, kostet nichts!“ Er hat dich schon am Ellbogen.', '„Du siehst aus wie einer, der Fisch mag. Ich sehe so etwas. Komm, komm, komm.“'],
     sitzt: k => { if (!summe(k, '01')) st(k).zettel['01'] = [['Platzgebühr', 200]]; }, satz: 'Du sitzt. Vor dir liegt eine Karte mit Fotos. Auf dem Zettel steht schon etwas: Platzgebühr.' },
-  { nn: '04', id: L('schlepper-04'), name: 'Lola mit den Zetteln', look: { hemd: '#B0392E', haar: '#6B3F2A', hand: 'brief' }, von: '18:00', ruft: 'Pizza! Bis vier Uhr früh! Nimm einen Zettel!', hunger: 'Du da! Du fällst gleich um. Pizza. Jetzt.',
+  { nn: '04', id: L('schlepper-04'), name: 'Xesca mit den Zetteln', look: { hemd: '#B0392E', haar: '#6B3F2A', hand: 'brief' }, von: '18:00', ruft: 'Pizza! Bis vier Uhr früh! Nimm einen Zettel!', hunger: 'Du da! Du fällst gleich um. Pizza. Jetzt.',
     sagt: ['„Pizza bis vier Uhr früh, Stück vom Blech sofort!“ Sie drückt dir einen Zettel in die Hand und noch einen in die Tasche.', '„Der Ofen ist heiß, der Tisch ist frei. Was willst du mehr?“'],
     sitzt: null, satz: 'Du sitzt vor dem Mitternachtsofen. Gino schaut herüber und hebt fragend ein Blech.' },
 ];
@@ -72,7 +72,7 @@ const inhalt = {
     'lokale-bocata': { name: 'Belegtes Brot', text: 'In Papier gewickelt. Für den Weg nach oben.', stapel: 3, benutzen: { wirkung: { satt: 24, laune: 3, dauert: 10 }, sagt: 'Tomate, Schinken, Öl. Das Papier ist durch.' } },
     'lokale-wein': { name: 'Flasche von der Vinya Alta', text: 'In Seidenpapier. Als Geschenk gedacht.', stapel: 2, benutzen: { wirkung: { pegel: 30, laune: 10, dauert: 20 }, sagt: 'Aus der Flasche. Thibault spürt es bis hinauf zum Carrer Major.' } },
     'lokale-flasche': { name: 'Staubige Flasche, Jahrgang 1998', text: 'Aus dem Keller des Bastió Daurat. Micha kauft so etwas.', stapel: 2, tags: ['diebesgut'], hehler: 1200, benutzen: { wirkung: { pegel: 34, laune: 14, dauert: 20 }, sagt: 'Schmeckt nach Leder, Kirsche und schlechtem Gewissen.' } },
-    'lokale-ehrenloeffel': { name: 'Ehrenlöffel', text: 'Golden. Aus Plastik. Für alle vierzig Sorten. Bei Nuria gibt er jeden Tag eine Kugel.', stapel: 1, benutzen: { wirkung: { laune: 2 }, sagt: 'Er glänzt. Man sieht sich darin, verkehrt herum.', bleibt: true } },
+    'lokale-ehrenloeffel': { name: 'Ehrenlöffel', text: 'Golden. Aus Plastik. Für alle vierzig Sorten. Bei Aina gibt er jeden Tag eine Kugel.', stapel: 1, benutzen: { wirkung: { laune: 2 }, sagt: 'Er glänzt. Man sieht sich darin, verkehrt herum.', bleibt: true } },
   },
   zustaende: {
     'lokale-stammtisch': { name: 'Der gute Tisch', art: 'gut', wirkt: { erholung: 6, laune: 4 }, warte: 0.6, erklaert: 'Stammgast: der Tisch im Schatten, und der Kellner kommt zuerst zu dir.' },
