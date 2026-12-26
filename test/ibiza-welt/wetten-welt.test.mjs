@@ -171,3 +171,11 @@ test('Tomeu schiebt selbst: An solchen Tagen gewinnt bei seinem Spiel die Seite,
   S.geh(Math.floor(st.x), Math.floor(st.y) + 1); S.sprich('wetten-pep'); assert.match(S.blatt.text, /Umschlag/); S.waehle(/In den Umschlag schauen/); assert.match(S.blatt.text, new RegExp(`„${['Orcas', 'Bojen'][+f.o[1]]}\\.“`)); S.zu();
   assert.equal(S.p.chef, 1); assert.ok(S.s.alben['wetten-buero']['wetten-s-durchschaut']);
 });
+
+test('Die Sicherung im Personalgang (Paket chaos): Wer den Hauptschalter umlegt, entscheidet die Stromwette; sieht es einer, verfällt der Schein', () => {
+  const S = spiel({ zeit: '11:30', karte: 'personal', x: 12, y: 12 }); schein(S, 'strom', 'ja', 200, 5);
+  assert.ok(S.punkt('chaos-sicherung'), 'der Sicherungskasten ist da'); S.waehle(/Hauptschalter umlegen/); S.zu(); S.vor(1);
+  assert.ok(S.T.welt.lage.ereignisse.includes('weltlauf-stromausfall')); const tat = S.s.akte.at(-1); assert.match(tat.was, /Hauptschalter/);
+  assert.equal(WETTE.strom.aus(S.k(), S.tag).o, 'ja'); assert.equal(S.p.sperre > 0, !!tat.zeuge, 'gesperrt genau dann, wenn es einer gesehen hat');
+  S.bis('22:30'); assert.equal(S.p.kasse, tat.zeuge ? 0 : 1000); assert.match(S.p.buch.at(-1).text, tat.zeuge ? /Verfallen/ : /Stromausfall: ja/);
+});
