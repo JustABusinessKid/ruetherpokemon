@@ -358,3 +358,29 @@ def fleckchen(base, x, y, wx, wy, art, seed=0):
             if 0 <= ix < a.shape[1] and 0 <= iy < a.shape[0]: a[iy, ix, :3] = (a[iy, ix, :3] * 0.55 + np.array((30, 26, 22)) * 0.45).astype(np.uint8)
             w = w0 + (w + rng.uniform(-0.5, 0.5) - w0) * 0.8; px += math.cos(w); py += math.sin(w)
     base.paste(Image.fromarray(a), box[:2])
+
+
+def tresen(base, x, y, seed=0):
+    """Kleiner Tresen der Dachterrassen-Bar (von oben, mit Front): dunkles Holz, Flaschen, Gläser, zwei Hocker. (x, y) = linke obere Ecke."""
+    d = ImageDraw.Draw(base)
+    d.rectangle([x, y, x + 46, y + 10], fill=(92, 62, 40), outline=INK); d.rectangle([x, y + 10, x + 46, y + 22], fill=(66, 44, 30), outline=INK)
+    d.line([(x + 1, y + 1), (x + 45, y + 1)], fill=(130, 92, 60))
+    for k, c in enumerate(((60, 150, 110), (200, 80, 60), (230, 200, 90), (90, 140, 200), (240, 240, 230), (60, 150, 110))):
+        d.rectangle([x + 4 + k * 7, y + 3, x + 6 + k * 7, y + 7], fill=c, outline=K.dunkel(c, 0.6))
+    for k in range(4): d.line([(x + 6 + k * 11, y + 12), (x + 6 + k * 11, y + 20)], fill=(48, 32, 22))
+    for hx in (x + 10, x + 32): d.ellipse([hx - 4, y + 25, hx + 4, y + 31], fill=(60, 60, 66), outline=INK); d.point((hx - 1, y + 27), fill=(130, 130, 140))
+
+
+def wandstueck(base, x, y, w, h, laden=(126, 46, 62)):
+    """Ein Stück Sandsteinwand mit zwei Fenstern samt Läden und Gesims (über einer Ladenfront). (x, y) = linke obere Ecke."""
+    d = ImageDraw.Draw(base)
+    d.rectangle([x, y, x + w - 1, y + h - 1], fill=F.SS1, outline=INK)
+    for k, yy in enumerate(range(y + 6, y + h - 1, 7)):
+        d.line([(x + 1, yy), (x + w - 2, yy)], fill=F.SS3)
+        for xx in range(x + 6 + (k % 2) * 8, x + w - 2, 16): d.line([(xx, yy - 6), (xx, yy - 1)], fill=F.SS3)
+    d.rectangle([x - 1, y - 3, x + w, y], fill=F.SS0, outline=F.SS5)
+    for cx in (x + w // 4, x + 3 * w // 4):
+        d.rectangle([cx - 5, y + 6, cx + 5, y + 21], fill=P.GL2, outline=F.SS5); d.line([(cx, y + 7), (cx, y + 20)], fill=F.SS4)
+        for sx in (-1, 1):
+            d.rectangle([cx + sx * 6 - (4 if sx < 0 else 0), y + 6, cx + sx * 6 + (4 if sx > 0 else 0), y + 21], fill=laden, outline=K.dunkel(laden, 0.6))
+        d.rectangle([cx - 7, y + 22, cx + 7, y + 23], fill=F.SS0, outline=F.SS5)

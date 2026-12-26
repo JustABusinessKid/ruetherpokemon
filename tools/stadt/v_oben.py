@@ -60,6 +60,14 @@ WEG = ["poller", ("laterne", 240.0, 181.0), ("baum", 300, 280, 320, 300)]
 
 Feste Regel: Wo ein Feld begehbar ist, steht nichts Festes mitten darauf. Festes gehört an die Hauswand, auf nicht begehbare Felder (Hof, Grün,
 Hang), auf Feldecken (ganzzahlige Koordinaten: Masten, Stämme, Poller) oder an eine Stelle des Plans (Bank am Sitzplatz, Tisch am Sitzplatz)."""
+# Was dieses Viertel vom Gerüst abweichend zeichnet (Stand 26.12.2026):
+#   Kathedrale (OSM 173542977): von Hand in ihrem schrägen Grundriss (v_oben_bauten.kathedrale): Schiff entlang der Platzwand, Apsis, Turm, Anbauten,
+#     Vorhalle mit Portal genau am Türfeld 221 / 98 (Tür stadt-kathedrale). Das Haus aus dem Grundriss und der Stempel des Gerüsts sind abgeschaltet.
+#   Burg: Stempel KM.burg in der festen Kiste BURG (ersetzt die Grundrisse 322862385, 587538092, 587538094), dazu Kran, Bauzaun, Baumaterial im
+#     festen Streifen zur Gasse. Bischofspalast: Stempel in der Kiste PALAST (ersetzt 323502210).
+#   Häuser: jedes einzeln in STIL["haus"]. Höfe: Burgberg karg (Erde, Hang), GARTEN-Zonen als Gärten mit Gras, gekalkter Mauer zur Gasse (MAUERN),
+#     Bäumen nach Regel. Kleinigkeiten an Hauswänden, Wäsche, Flecken am Boden: _klein() aus dem Feldraster, fester Startwert je Feld.
+#   Dachterrassen-Bar (bar-06): Lounge auf den Dächern 322878698 / 1066896186, Lichterketten. Feines Lokal (lokal-15): Front von Hand.
 import zlib
 import numpy as np
 import scene as S, k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM      # noqa: F401  (für ZEICHNE)
@@ -102,7 +110,7 @@ STIL = dict(
         323504024: _h(3, "stein", "terrasse", dachzeug=["pergola", "toepfe", "tisch"]),                               # Can Bardaixi / Can Clara
         1067336068: _h(3, "sand", "ziegel"), 1067336067: _h(2, "weiss", "flach", dachzeug=["waesche", "wassertank"]),
         323504026: dict(reihe=dict(breite=(112, 160), geschosse=(3, 3), stile=("stein", "weiss", "sand"), dach="ziegel")),
-        1066896176: _h(2, "weiss", "flach", dachzeug=["toepfe", "antenne"]), 1066896175: _h(3, "stein", "terrasse", dachzeug=["pergola", "schirmtisch", "toepfe"]),   # Haus des feinen Lokals
+        1066896176: _h(2, "weiss", "flach", dachzeug=["toepfe", "antenne"]), 1066896175: _h(3, "stein", "ziegel", dachzeug=["kamin"]),   # Haus des feinen Lokals
         1066896179: _h(3, "weiss", "terrasse", dachzeug=["liegestuhl", "toepfe", "waesche"]),
         322880296: _h(3, "weiss", "ziegel"), 322880297: _h(2, "sand", "terrasse", dachzeug=["tisch", "toepfe", "beet"]),
         387564931: _h(3, "stein", "ziegel", reihe=False, dachzeug=["kamin", "kamin"]),                                # Can Llaudis
@@ -122,7 +130,7 @@ STIL = dict(
         1066918744: _h(3, "weiss", "flach", dachzeug=["solar", "waesche", "klima"]), 1066918742: _h(3, "weiss", "flach", dachzeug=["wassertank"]),
         1066918743: _h(3, "kalk", "terrasse", dachzeug=["pergola", "liegestuhl", "toepfe"]), 322877563: _h(3, "weiss", "terrasse", dachzeug=["schirmtisch", "liegestuhl", "beet", "toepfe"]),
         1066896185: _h(3, "weiss", "flach", dachzeug=["waesche", "antenne"]), 1066896184: _h(2, "sand", "flach", dachzeug=["toepfe"]),
-        1066896186: _h(2, "stein", "terrasse", dachzeug=["tisch", "toepfe", "waesche"]), 1066896183: _h(2, "kalk", "flach", dachzeug=["gasflaschen"]),
+        1066896186: _h(2, "stein", "terrasse", dachzeug=False), 1066896183: _h(2, "kalk", "flach", dachzeug=["gasflaschen"]),
         322878698: _h(3, "weiss", "terrasse", dachzeug=["pergola", "schirmtisch", "tisch", "schirmtisch", "beet", "toepfe"]),      # die Dachterrassen-Bar
         1066863848: _h(3, "kalk", "flach", dachzeug=["solar", "antenne"]), 1066863849: _h(2, "weiss", "ziegel"),
         322877602: _h(3, "weiss", "terrasse", dachzeug=["liegestuhl", "waesche", "toepfe"]), 322878488: _h(3, "sand", "flach", dachzeug=["wassertank", "klima"]),
@@ -131,7 +139,7 @@ STIL = dict(
         323770557: _h(2, "stein", "ziegel"), 323500041: _h(3, "kalk", "ziegel"), 323496846: _h(2, "sand", "ziegel"),      # Casa Puget
     },
 )
-FRONTEN = {"lokal-15": dict(art="fein", farbe=C.WEINROT, breite=96, licht="warm"),
+FRONTEN = {"lokal-15": dict(weg=True),                                   # die Fassade läuft dort schräg: Front von Hand auf ein Stück Sandsteinwand (ZEICHNE)
            "bar-06": dict(farbe=C.TUERKIS, licht="tuerkis")}
 
 # ---------------------------------------------------------------- Dinge von Hand
@@ -174,6 +182,7 @@ DINGE = [
     # Dachterrassen-Bar am Carrer de la Conquista: Lichterketten über dem Dach und über der Gasse, Kübel, Tafel am Eingang
     ("gruen:lichterkette", 311.2, 104.6, dict(nach=(318.4, 105.4), bunt=False, seed=1)), ("gruen:lichterkette", 311.4, 107.2, dict(nach=(318.2, 108.6), bunt=True, seed=2)),
     ("gruen:lichterkette", 318.4, 105.6, dict(nach=(320.6, 107.2), bunt=True, seed=3)), ("gruen:windlicht", 319.0, 108.0, dict(typ="gruppe")),
+    ("gruen:lichterkette", 318.8, 100.6, dict(nach=(325.2, 100.2), bunt=True, seed=5)), ("gruen:lichterkette", 319.0, 103.4, dict(nach=(325.4, 102.6), bunt=False, seed=6)),
     ("gruen:topf", 319.0, 109.0, dict(pflanze="palme", groesse="xl", topf="kalk", seed=4)), ("gruen:menuetafel", 319.0, 107.0, dict(zeichen="glas", typ="staffelei")),
     # feines Lokal am Carrer Major: Buchskübel am Eingang, Lichterkette über der Gasse, Karte auf dem Pult
     ("gruen:topf", 285.0, 89.0, dict(pflanze="buchs", groesse="g", topf="stein", seed=1)), ("gruen:topf", 289.0, 89.0, dict(pflanze="buchs", groesse="g", topf="stein", seed=2)),
@@ -211,7 +220,7 @@ def _klein():
                 if z < 190: out.append(("gruen:topf", x + (0.24 if z % 2 else 0.76), y + 0.1, dict(pflanze=pflanzen[z % 10], groesse="k" if z % 3 else "g", topf=("ton", "kalk", "blau", "ton")[z % 4], seed=z)))
                 elif z < 290: out.append(("gruen:topfgruppe", x + 0.5, y + 0.13, dict(n=3 if z % 2 else 5, seed=z)))
                 elif z < 340: SCHALEN.append((x + 0.3, y + 0.16, z))
-                elif z < 420: out.append(("gruen:rankgitter", x + 0.5, y + 0.03, dict(pflanze=("boug", "jasmin", "wein", "rose")[z % 4], seed=z)))
+                elif z < 360: out.append(("gruen:rankgitter", x + 0.5, y + 0.03, dict(pflanze=("boug", "jasmin", "wein", "rose")[z % 4], seed=z)))
                 elif z < 500 and geh[y, x + 1] and geh[y, x - 1] and geh[y + 1, x - 1:x + 2].all(): out.append(("gruen:roller", x + 0.5, y + 0.2, dict(typ="moped" if z % 2 else "roller", richtung=0, seed=z)))
                 elif z < 540: out.append(("gruen:fahrrad", x + 0.5, y + 0.16, dict(seed=z)))
             if geh[y, x] and kl[y, x] in WEGE + (S.TREPPE,):                      # am Boden: Deckel, Risse, Moos, Laub, feuchte Flecken
@@ -242,6 +251,8 @@ LICHT = [
     (220.45, 98.2, "laterne", dict(farbe="warm", r=2.2)), (222.55, 98.2, "laterne", dict(farbe="warm", r=2.2)),
     (212.4, 93.9, "fenster", dict(farbe="weiss", b=16, h=16)), (212.4, 96.9, "laterne", dict(farbe="warm", r=3.4)), (214.8, 102.9, "laterne", dict(farbe="warm", r=3.0)),
     (226.0, 95.3, "laterne", dict(farbe="warm", r=3.0)),
+    (223.9, 95.7, "fenster", dict(farbe="gelb", b=10, h=24)), (225.6, 94.35, "fenster", dict(farbe="orange", b=10, h=24)), (227.36, 92.96, "fenster", dict(farbe="gelb", b=10, h=24)),
+    (229.1, 91.6, "fenster", dict(farbe="orange", b=10, h=24)),                                                          # bunte Fenster der Platzwand
     # Bischofspalast: Laternen am Portal
     (242.9, 92.2, "laterne", dict(farbe="warm", r=2.0)), (244.5, 92.2, "laterne", dict(farbe="warm", r=2.0)),
     # Burg: Baustrahler im Hof, orange Warnleuchten am Bauzaun, rotes Licht an der Kranspitze
@@ -251,9 +262,10 @@ LICHT = [
     # Dachterrassen-Bar: Lichterketten und Leuchtschrift
     (311.2, 104.6, "kette", dict(nach=(318.4, 105.4), farbe="warm", ab="20:00", bis="03:00")), (311.4, 107.2, "kette", dict(nach=(318.2, 108.6), farbe="pink", ab="20:00", bis="03:00")),
     (318.4, 105.6, "kette", dict(nach=(320.6, 107.2), farbe="tuerkis", ab="20:00", bis="03:00")), (314.8, 104.2, "schrift", dict(farbe="tuerkis", b=34, h=9, ab="20:00", bis="03:00")),
-    (319.0, 107.8, "kerze", dict(r=1.2)),
+    (319.0, 107.8, "kerze", dict(r=1.2)), (318.8, 100.6, "kette", dict(nach=(325.2, 100.2), farbe="pink", ab="20:00", bis="03:00")),
+    (319.0, 103.4, "kette", dict(nach=(325.4, 102.6), farbe="warm", ab="20:00", bis="03:00")), (321.0, 101.6, "kerze", dict(r=1.2)), (323.4, 102.0, "kerze", dict(r=1.2)),
     # feines Lokal: Lichterkette über der Gasse
-    (283.2, 88.2, "kette", dict(nach=(290.4, 90.6), farbe="warm")), (290.0, 88.6, "kerze", dict(r=1.0)),
+    (283.2, 88.2, "kette", dict(nach=(290.4, 90.6), farbe="warm")), (290.0, 88.6, "kerze", dict(r=1.0)), (286.5, 86.9, "schrift", dict(farbe="warm", b=26, h=7, r=2.2)),
     # Aussichten: je eine warme Leuchte an der Brüstung
     (238.0, 107.2, "laterne", dict(farbe="warm", r=2.4)), (190.0, 103.2, "laterne", dict(farbe="warm", r=2.4)), (220.0, 49.2, "laterne", dict(farbe="warm", r=2.4)),
     (246.5, 54.6, "laterne", dict(farbe="warm", r=2.4)),
@@ -296,5 +308,13 @@ def ZEICHNE(base, top, fenster):
     for x, y, s in SCHALEN:
         if fenster.drin(x, y, 1): VB.schaelchen(base, *fenster.px(x, y), s)
     if fenster.drin(232.3, 87.4, 1): VB.schaelchen(base, *fenster.px(232.3, 87.4), 3)          # am Katzenplatz der Burg
+    if fenster.drin(322, 102, 8):                                                              # Dachterrasse der Bar: Lounge unter Schirmen, Tresen, Kübel
+        KG.terrasse(base, top, fenster.P([(320.2, 101.7), (322.2, 101.0), (324.1, 100.9), (321.3, 103.0), (323.5, 102.4)]), "lounge", 6, schirm="tuerkis")
+        VB.tresen(base, *fenster.px(319.3, 100.4))
+        for i, (x, y) in enumerate(((318.9, 102.6), (325.3, 101.6), (322.6, 99.9))): fenster.ding(base, top, "gruen:topf", x, y, pflanze=("palme", "boug", "oleander")[i], groesse="g", topf="kalk", seed=i)
+    if fenster.drin(286.5, 87.7, 4):                                                           # feines Lokal: Front auf einem Stück Sandsteinwand am Türfeld 286 / 88
+        x, y = fenster.px(285.5, 87.72)
+        VB.wandstueck(base, x, y - 56, 64, 27)                                                # Obergeschoss aus Sandstein mit zwei Fenstern
+        KH.front(base, top, x, y, 64, "fein", 3, farbe=C.WEINROT, wand="stein")
     for x, y, s in KISTEN:
         if fenster.drin(x, y, 1): VB.kisten(base, *fenster.px(x, y), s)
