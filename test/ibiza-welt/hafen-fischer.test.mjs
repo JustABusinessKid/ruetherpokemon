@@ -38,9 +38,12 @@ test('Netze flicken (vormittags, einmal am Tag), Seemannsgarn, dann im Boot schl
   assert.equal(T.S().merk[MATEU].hilfe, 1); assert.ok(hatte(T, 'netze')); assert.ok((T.S().ruf.hafen || 0) >= 3);
   stelleZeit(T, '11:45'); sprich(T, MATEU); assert.ok(texte(T).some(t => /Flicken helfen.*\[aus\]/.test(t)), 'heute ist geflickt'); waehle(T, /Erzähl was/); zu(T); sprich(T, MATEU); waehle(T, /Erzähl was/); zu(T); assert.ok(hatte(T, 'garn'), 'dreimal zugehört');
   stelleZeit(T, '17:30'); sprich(T, MATEU); assert.ok(texte(T).some(t => /Im Boot schlafen.*\[aus\]/.test(t)), 'einmal helfen reicht nicht'); zu(T);
-  morgen(T, '10:30'); sprich(T, MATEU); waehle(T, /Beim Flicken helfen/); fertig(T); assert.equal(T.S().merk[MATEU].hilfe, 2);
+  const durch = () => [T.S().alben['ausflug-album']?.['ausflug-s-durch'], T.S().zust['ausflug-gestrandet'], T.S().flags['ausflug-morgen'], T.S().buch.find(e => /Um fünf noch in der Stadt/.test(e.text)), T.e.gesagt.find(t => /Halb sechs am Hafen/.test(t))].filter(x => x != null);
+  morgen(T, '10:30'); laufe(T, 6); assert.deepEqual(durch(), [], 'die Uhr sprang über den Tageswechsel (Seite war zu): Das ist nicht durchgemacht (Paket ausflug)');
+  sprich(T, MATEU); waehle(T, /Beim Flicken helfen/); fertig(T); assert.equal(T.S().merk[MATEU].hilfe, 2);
   stelleZeit(T, '17:30'); const tag = T.L().tag; sprich(T, MATEU); waehle(T, /Im Boot schlafen/); zu(T); laufe(T, 2);
   assert.equal(T.L().tag, tag + 1, 'geschlafen'); assert.ok(T.L().min < 345, `halb sechs: ${T.L().zeit}`); assert.ok(T.S().flags[H('an-bord')]); assert.equal(T.e.versetzt.length, 0, 'man wacht am Kai auf, nicht im Hotel');
+  laufe(T, 6); assert.deepEqual(durch(), [], 'wer im Boot geschlafen hat, hat nicht durchgemacht und ist nicht gestrandet (Paket ausflug)');
   assert.ok(REG.pakete.get('hafen').gehoert(T.k()).some(z => /Leinen los/.test(z.text)), 'steht unter „Man hört“');
   punkt(T, H('fischerboot')); waehle(T, /Leinen los/); assert.equal(T.welt.akt?.id, H('ausfahrt')); fertig(T);
   assert.equal(hat(T.S(), FANG), 2); assert.ok(hatte(T, 'ausfahrt')); assert.ok(!T.S().flags[H('an-bord')]); assert.match(gesagt(T), /Viktor hing die ganze Fahrt über der Bordwand/); assert.ok(T.L().min >= 380 && T.L().min < 420, `zurück gegen halb sieben: ${T.L().zeit}`);
