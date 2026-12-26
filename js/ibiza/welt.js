@@ -26,6 +26,12 @@ import { RUETHER_BY_ID } from '../data.js';
 import { RUFT } from './redner.js';
 import { maleSchlaf, schlafBlatt, streiche, wache } from './zimmer/schlaf.js';
 
+// >>> ibiza:ausflug  Warum: Eine Karte für alle: Wer nicht mit in die Stadt fährt, stünde sonst mit drüben. paket.fort = { an(s), wer(s, l) → [Rüther], entlasse(s), ort(s), zurueck(s), satz(wer, s),
+// anruf(k, wer, name, hin), abholung(wer, name, frei, s) }: Solange an(s) eines Pakets gilt, speist es den Trupp „fort“ (fortNeu) statt der Rezeption. createWelt benutzt FORT unter dem Namen Rez
+const fortVon = s => { for (const p of K.REG.pakete.values()) if (p.fort?.an(s)) return p.fort; return null; };
+const FORT = { ...Rez, sitzt: (s, l) => (fortVon(s) ? fortVon(s).wer(s, l) : Rez.sitzt(s, l)), entlasse: s => (fortVon(s) || Rez).entlasse(s), ortVon: s => (fortVon(s) ? fortVon(s).ort(s) : Rez.ortVon(s)), zurueck: s => (fortVon(s) ? fortVon(s).zurueck(s) : Rez.zurueck(s)),
+  satz: (wer, s) => (fortVon(s) ? fortVon(s).satz(wer, s) : Rez.satz(wer, s)), anruf: (k, ...a) => (fortVon(k.s) ? fortVon(k.s).anruf(k, ...a) : Rez.anruf(k, ...a)), abholung: (wer, name, frei, s) => (fortVon(s) ? fortVon(s).abholung(wer, name, frei, s) : Rez.abholung(wer, name, frei, s)) };
+// <<<
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
 const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
@@ -56,6 +62,9 @@ const FAHRZEUG = {
 export const FAHRZEUG_FORMEN = Object.keys(FAHRZEUG);
 
 export function createWelt(env0) {
+  // >>> ibiza:ausflug  Warum: siehe FORT oben. Alles, was hier Rez heißt, fragt erst die Pakete mit fort
+  const Rez = FORT;
+  // <<<
   // Das Online-Fach kommt als Kopie des ganzen Stands: je Art höchstens alle zwei Sekunden neu holen (die Liegen fragen je Bild)
   const faecher = new Map(), env = { ...env0, online: env0.online && { ...env0.online, fach(art) { const f = faecher.get(art); if (f && echt - f.t < 2000) return f.v; const v = env0.online.fach(art); faecher.set(art, { t: echt, v }); return v; } } };
   const ORTE = env.orte, sauber = new WeakSet(), rng = env.rng || Math.random;

@@ -1,0 +1,1 @@
+# Paket ausflug (Übergabe folgt)
