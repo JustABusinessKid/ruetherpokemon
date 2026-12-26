@@ -122,7 +122,10 @@ Zimmernummern (auch für Krämers, Stefan und Moshe); Putzplan, Lesegerät am Pu
 - **Kinder in der Stadt** erkennt der Griff auch am Namen (Bäckerjunge, Kinderwagen, der Junge mit der Sonnenbrille), nicht nur an der Kennung.
 - **Balkon:** In 3104, 3112, 3116 und ihren Gegenstücken steht das Bett quer vor der Balkontür (Karte: zwei Zeilen Möbel), zu Fuß kommt man weder hinein noch hinaus („Da komm ich nicht hin.“).
   Die Stelle am Geländer hat deshalb „Durch die Balkontür ins Zimmer“, die Stelle am Bett „Auf den Balkon hinaus“ (nur Südzimmer).
-- **Gefundene Zimmerkarte** (Paket `tauchen` gibt `einbruch-fremdkarte` ohne Zimmer): Putzwagen und Tresen klonen nur eine frisch geliehene (`leihkarte`); leihen geht auch mit der toten Karte in der Tasche.
+- **Gefundene Zimmerkarte** (Paket `tauchen` gibt `einbruch-fremdkarte` ohne Zimmer), Korrektur 26.12.: Sie gehört zu einem bestimmten Zimmer. `fremdkarte(k)` (`zimmer.js`) legt es fest, sobald man sie zum ersten Mal ansieht (in der Tasche benutzen) oder benutzt (Putzwagen, Tresen): ein Zimmer aus `ZIMMER` je Urlaubstag, `p.karte = { nr, bis: jetzt + 45, fig: Bewohner }`.
+  Von da an gilt alles wie für eine geliehene: klonen, beim Bewohner zurücklegen, an der Rezeption abgeben, nach 45 Minuten vermisst. Solange sie ungesehen in der Tasche liegt, kann man weiter eine frische leihen (Stapel 1: Die geliehene tritt an ihre Stelle). `leihkarte` gibt es nicht mehr.
+- **Wechselgeld** tragen `buchmacher` (Barry) und `wetten` (Tomeu, Pep); Test in `einbruch-finger`.
+- **Die zwei kleinen Figuren in 3104** (Felder 7/20, 7/21) sind Statisten der Kulisse: `js/quest/ibiza-leute.gen.js`, Karte `wing-3000`, Ort `wing-3000.zimmer-3104` (auch 3101, 3105, 3106, 3108, 3110, 3111, 3112, 3116; erzeugt von `tools/ibiza/leute.py`). Sie stehen dort unabhängig vom Tagesablauf des Bewohners, das Türschloss fragt `daheim`. Nicht behoben.
 - Im Firefox gesehen: Balkon 3104 mit Stelle, über das Geländer hinunter, Türschloss, Einstieg mit Klon, Schrank. Nicht mehr gesehen: die beiden neuen Wahlen am Balkon, Jagd, Griff in der Stadt, Taschenkontrolle.
 
 ## Offen und ungeprüft
