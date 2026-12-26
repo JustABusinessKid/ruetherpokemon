@@ -79,14 +79,14 @@ test('Kredit: anschreiben, Frist, Zins; danach steht Pep am Buffet, am Pool und 
 
 test('Auffliegen: Wer beim Schieben gesehen wird, ist drei Tage gesperrt, der Schein verfällt, der Geschädigte merkt es sich und sagt es', () => {
   const S = spiel({ zeit: '10:00' }), tag = S.tag; S.p.kennt = 1; schein(S, 'strom', 'ja', 300, 5);
-  S.T.welt.tun({ wirkung: { tat: { was: 'Sicherung gezogen', schwere: 20, zeuge: true }, loese: { 'weltlauf-stromausfall': 30 } } }); S.vor(1);
+  S.T.welt.tun({ wirkung: { tat: { was: 'Hauptschalter umgelegt', schwere: 20, zeuge: true }, loese: { 'weltlauf-stromausfall': 30 } } }); S.vor(1);
   assert.equal(S.p.sperre, tag + 3); assert.equal(S.p.schub.strom.auf, 1); assert.match(S.gesagt, /Hausverbot im Büro bis/); assert.ok(S.s.alben['wetten-buero']['wetten-s-gesperrt']);
   assert.equal(S.s.merk['gaeste-rezeption'].geschoben, 1); assert.equal(S.s.merk['wetten-tomeu'].gesehen, 1);
   S.sprich('wetten-tomeu'); assert.match(S.blatt.text, /Hausverbot bis einschließlich/); assert.ok(!S.opt(/Die Tafel/) && !S.opt(/Anschreiben/)); S.zu();
   S.bis('22:30'); assert.equal(S.p.kasse, 0); assert.match(S.p.buch.at(-1).text, /Verfallen: geschoben und gesehen/);
   for (let i = 0; i < 3; i++) S.morgen('09:00'); S.sprich('wetten-tomeu'); assert.match(S.blatt.text, /Hausverbot/); S.zu(); S.morgen('09:00'); S.sprich('wetten-tomeu'); assert.ok(S.opt(/Die Tafel/), 'am vierten Tag darf man wieder'); S.zu();
   // ohne Schein auf den Strom ist die gezogene Sicherung Sache des Hauses, nicht des Büros
-  const R = spiel({ zeit: '10:00' }); R.T.welt.tun({ wirkung: { tat: { was: 'Sicherung gezogen', zeuge: true } } }); R.vor(1); assert.equal(R.p.sperre, 0);
+  const R = spiel({ zeit: '10:00' }); R.T.welt.tun({ wirkung: { tat: { was: 'Hauptschalter umgelegt', zeuge: true } } }); R.vor(1); assert.equal(R.p.sperre, 0);
   // gesehen beim Wecker: Der Engländer erkennt einen am nächsten Tag
   const E = spiel({ zeit: '21:00', karte: 'wing-4000', x: 7, y: 14 }), k = E.k(); k.zeuge = () => ({ id: 'gaeste-putzkolonne' });
   REG.pakete.get('wetten'); const P = REG.punkte.get('wetten-wecker'), o = P.rede[0].wahl[0]; o.wirkung(k); assert.equal(E.p.schub.reihe.auf, 1); assert.equal(E.s.merk['gaeste-englaender'].geschoben, 1);

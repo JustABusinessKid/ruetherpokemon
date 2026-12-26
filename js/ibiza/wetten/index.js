@@ -27,7 +27,7 @@ export default {
     // Eine Schiebung, die einer vom Haus sieht, fliegt auf. Wer die Sicherung zieht oder die Sprinkler anstellt (Paket chaos) und darauf gesetzt hat, ebenso
     tat(k, T) {
       if (!T.zeuge) return;
-      const p = P(k), w = B.letzte || (/Sicherung|Stromausfall/i.test(T.was) ? 'strom' : /Sprinkler/i.test(T.was) ? 'regen' : '');
+      const p = P(k), w = B.letzte || (/Hauptschalter|Sicherung|Stromausfall/i.test(T.was) ? 'strom' : /Sprinkler/i.test(T.was) ? 'regen' : '');
       if (w && (B.letzte || p.scheine.some(s => s.w === w && s.tag === k.l.tag))) B.fliegAuf(k, w, 'Das hat einer gesehen.', B.opfer || undefined);
     },
   },

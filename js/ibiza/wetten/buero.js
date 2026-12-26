@@ -33,12 +33,12 @@ const GIB = { gib: { [SCHEIN]: 1 } };
 
 // ---------- Abrechnen: sobald die Welt entschieden hat, egal wo die Gruppe steht ----------
 export function rechneAb(k) {
-  const p = P(k), fertig = p.scheine.filter(s => s.tag < k.l.tag || (WETTE[s.w] && k.l.min >= WETTE[s.w].um(s.tag)));
+  const p = P(k), fertig = p.scheine.filter(s => s.tag < k.l.tag || !WETTE[s.w]?.da(s.tag) || k.l.min >= WETTE[s.w].um(s.tag));
   if (!fertig.length) return;
   gleiche(k);
   p.scheine = p.scheine.filter(s => !fertig.includes(s));
   for (const s of fertig) {
-    const W = WETTE[s.w], A = W ? W.aus(k, s.tag) : { o: null, text: 'Diese Wette gibt es nicht mehr' }, zu = schub(k, s.w, s.tag), wer = s.wer ? 'Hildegards Schein' : 'Wettschein';
+    const W = WETTE[s.w], A = W?.da(s.tag) ? W.aus(k, s.tag) : { o: null, text: 'Diese Wette gibt es nicht mehr' }, zu = schub(k, s.w, s.tag), wer = s.wer ? 'Hildegards Schein' : 'Wettschein';
     if (zu?.auf) { p.bilanz -= s.sats; buche(k, `${A.text}. Verfallen: geschoben und gesehen`, -s.sats); melde(k, `${wer}: ${A.text}. Der Einsatz ist verfallen, Tomeu weiß von der Schiebung.`); continue; }
     if (A.o == null) { zahle(k, s.sats); buche(k, `${A.text}. Einsatz zurück`, 0); melde(k, `${wer}: ${A.text}. Der Einsatz liegt wieder an der Kasse.`); continue; }
     if (A.o !== s.o) { p.bilanz -= s.sats; p.siege = Math.max(0, p.siege - 0.5); buche(k, A.text, -s.sats); wirke({ laune: -2 }, k); melde(k, `${wer}: ${A.text}. ${s.sats} Sats gehören jetzt Tomeu.`); continue; }
