@@ -47,7 +47,7 @@ Kontrolleur) und kostet Urlaubszeit und Sats. Wer beim Einsteigen im gesteuerten
   (Wirkung nur für ihn, wenn die anderen länger als 90 Minuten fort waren). Über Nacht fortgeblieben: Ruf in der Familie −2.
 - **Polizei.** `on.gefasst` auf einer Karte der Stadt: Satz, 15 Minuten Streifenwagen, Eintrag. Das Versetzen ins Vernehmungszimmer und alles Weitere macht `fahndung`. Die
   Daheimgebliebenen kommen erst dazu, wenn der Merker `fahndung-haft` weg ist.
-- **Im Hotel sichtbar.** Drei Punkte mit dem Zeichen „Fahren“; „Man hört“ nennt den Bus (bei Flut oder nachts das Taxi), bis man einmal drüben war; die Rezeption (Merkmal
+- **Im Hotel sichtbar.** Drei Punkte mit dem Zeichen „Fahren“, dazu um 09:00 und 17:05 der Shuttle des Pakets `weltlauf` am Kreisel (seine Tür trägt `fahrer('hin')`, also dieselbe Fahrt); „Man hört“ nennt den Bus (bei Flut oder nachts das Taxi), bis man einmal drüben war; die Rezeption (Merkmal
   `rezeption`) hat die Frage „Kommt man von hier in die Stadt?“. In der Stadt stehen die drei Rückwege mit nächster und letzter Abfahrt unter „Heute“.
 
 ## Kennungen für andere

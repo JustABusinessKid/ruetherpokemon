@@ -9,7 +9,7 @@ Punkte 29, 30, 31, 32: Tagesrhythmus, Themenabende, Zufallsereignisse, Regen, Fl
 | `js/ibiza/weltlauf/index.js` | setzt die Teile zusammen, `clean`, Haken `minute`, `phase`, `tag`, Post am Morgen |
 | `rhythmus.js` | Punkt 29: Größen, Tageszeit-Zustände, Kulissen je Ort und Phase, Ansagen, Stellen mit Uhrzeit, Nacht, Tagebuch |
 | `themen.js` | Punkt 30: sieben Abende, Rico, Dresscode, Stände, Stationen, Deko |
-| `feste.js` | Punkt 31: Reisebus, Shuttle, Junggesellenabschied, Hochzeit, Promi-Gerücht, Sternschnuppen |
+| `feste.js` | Punkt 31: Reisebus, Shuttle (seit 26.12.2026 der Linienbus des Pakets `ausflug`: Die Tür `weltlauf-shuttle-tuer` trägt dessen Fahrergespräch `fahrer('hin')`, die Fahrt endet in Ibiza-Stadt; das Ereignis steht in `NICHT_IM_PROGRAMM`, „Heute“ nennt die Fahrt über „Man hört“ von `ausflug`), Junggesellenabschied, Hochzeit, Promi-Gerücht, Sternschnuppen. Offen: Das Taxi in `strasse.js` („In die Altstadt“) startet weiter den Balken `weltlauf-ausflug` (60 Minuten, Magnet, Moment „Altstadt gesehen“) und fährt nicht wirklich |
 | `pannen.js` | Punkt 31: Stromausfall, Feueralarm, Poolsperrung, Wespen, Sandsturm, Magen, Streik, Fluglotsen |
 | `flut.js` | Punkt 32: Regen, Flut, nach der Flut, Treibgut |
 | `texte.js`, `hilfe.js` | Schlagzeilen und Rückblick; Helfer (`auftritt`, `gross`, `lief`, `geplant`, `jeTag`, `vereine`, Töne) |

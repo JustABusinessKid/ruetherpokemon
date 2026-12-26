@@ -3,6 +3,8 @@
 // Bus, Abschied und Hochzeit hängen am Wochentag: So kennen auch die Tagesabläufe den Tag danach (tag: 'so'), ohne dass die Welt ein Gestern braucht.
 // Jeder Block: Ansage, Figuren, sichtbare Änderung, Mitmachen mit Folge, Nachwirkung (Merker weltlauf-h-… heute → weltlauf-g-… morgen, Post, nacht).
 import { BILD, TON, auftritt, gross, vereine } from './hilfe.js';
+import { NICHT_IM_PROGRAMM } from '../wege.js';
+import { fahrer } from '../ausflug/fahrten.js';
 
 const NASS = ['regen', 'flut'], TROCKEN = { nicht: { wetter: NASS } };
 const waehrend = id => ({ ereignis: `weltlauf-${id}` });
@@ -63,19 +65,20 @@ const reisebus = {
   ende: { 'weltlauf-reisebus': { text: 'Der Bus fährt ab. Ein Koffer bleibt stehen. Er gehört Herrn Pohl.' } },
 };
 
-// ---------- Shuttle in die Altstadt: jeden Tag zweimal am Kreisel ----------
+// ---------- Shuttle in die Altstadt: jeden Tag zweimal am Kreisel. Er fährt wirklich: Seine Tür ist der Linienbus des Pakets ausflug (Fahrschein, Fahrt, Ankunft am Hafen
+// von Ibiza-Stadt). Im Tagesprogramm steht er nicht mehr, die Fahrt nennt „Man hört“ des Pakets ausflug. Den Balken „Ausflug in die Altstadt“ startet nur noch das Taxi (strasse.js) ----------
+NICHT_IM_PROGRAMM.add('weltlauf-shuttle');
 const shuttle = {
   ereignisse: [{ id: 'weltlauf-shuttle', name: 'Shuttle am Kreisel', um: ['09:00', '17:05'], dauer: 25, wenn: { nicht: { wetter: 'flut' } }, text: 'Der Shuttle in die Altstadt wartet am Kreisel.' }],
   figuren: [{ id: 'weltlauf-ausfluegler', name: 'Ausflügler', n: 6, versatz: 5, look: { hut: 'stroh' }, tag: [{ von: '05:30', weg: true }, { von: '08:48', ort: 'kreisel', wenn: TROCKEN, als: { hand: 'kamera' }, tut: 'wartet auf den Shuttle' }, { von: '09:24', weg: true },
     { von: '17:06', ort: 'kreisel', wenn: TROCKEN, als: { hand: 'tuete' }, tut: 'kommt voll bepackt zurück' }, { von: '17:30', ort: 'bossa', wenn: TROCKEN, als: { hand: 'glas' }, tut: 'zeigt Fotos vom Ausflug' }, { von: '19:00', weg: true }],
     nah: [{ wenn: { tut: 'kommt voll bepackt zurück' }, r: 3, sagt: ['Achtzehn Magneten. Alle gleich.', 'Schön war es. Voll war es.'], einmal: 'tag' }, { r: 3, sagt: ['Fährt der hier ab?', 'Der kommt gleich. Seit zehn Minuten.'], einmal: 'tag' }], plausch: [['Hast du Wasser mit?', 'Ich hab Wein mit.']] }],
   punkte: [...gross('weltlauf-shuttlebus', 'bus', 4, [130, 101], { wenn: waehrend('shuttle') }),
-    { id: 'weltlauf-shuttle-tuer', karte: 'out', at: [134, 105], name: 'Shuttle in die Altstadt', zeichen: 'tuer', wenn: waehrend('shuttle'), rede: [{ sagt: 'Der Fahrer tippt auf die Uhr. „Altstadt und zurück. Eine Stunde. Gefühlt.“', wahl: [
-      { text: 'Mitfahren (400 Sats)', wenn: { einmal: 'weltlauf-ausflug' }, zeige: 'immer', sperre: 'Einmal Altstadt am Tag reicht den Füßen.', kostet: { sats: 400 }, pleite: '„Ohne Fahrschein nur bis zur Tür.“', tun: { aktivitaet: 'weltlauf-ausflug' } }, { text: 'Nur winken', wirkung: { laune: 1 } }] }] }],
+    { id: 'weltlauf-shuttle-tuer', karte: 'out', at: [134, 105], name: 'Shuttle in die Altstadt', zeichen: 'tuer', ohneMerk: true, wenn: waehrend('shuttle'), rede: fahrer('hin').rede }],
   aktivitaeten: { 'weltlauf-ausflug': { form: 'dauer', name: 'Ausflug in die Altstadt', text: 'Gassen, Treppen, eine Festung. Und jeder Laden hat denselben Magneten.', haltung: 'sitzt', min: 60, sek: 9, wirkt: { 'weltlauf-stimmung': 16, 'weltlauf-heimweh': -14, sonne: 8, satt: -10, erholung: -4 },
     ende: { einmal: 'weltlauf-ausflug', gib: { 'weltlauf-magnet': 1 }, sammle: { 'weltlauf-momente': 'weltlauf-m-ausflug' }, tagebuch: 'In der Altstadt gewesen. Viele Treppen. Ein Magnet.' } } },
   dinge: { 'weltlauf-magnet': { name: 'Kühlschrankmagnet', text: 'Zu Hause wartet ein Kühlschrank darauf. Anschauen hilft gegen Heimweh.', stapel: 9, zeichen: 'stern', benutzen: { wirkung: { 'weltlauf-heimweh': -6, 'weltlauf-stimmung': 2 }, sagt: 'Eine kleine Festung. Sie hält schon jetzt nicht.', bleibt: true, wenn: { wert: { 'weltlauf-heimweh': 20 } }, sperre: 'Heimweh hast du gerade nicht. Heb ihn auf.' } } },
-  sammlungen: { 'weltlauf-momente': { eintraege: [{ id: 'weltlauf-m-ausflug', name: 'Altstadt gesehen', text: 'Alles steil. Alles schön. Alles voller Magneten.', hinweis: 'Zweimal am Tag hält ein Shuttle am Kreisel.' }] } },
+  sammlungen: { 'weltlauf-momente': { eintraege: [{ id: 'weltlauf-m-ausflug', name: 'Altstadt gesehen', text: 'Alles steil. Alles schön. Alles voller Magneten.', hinweis: 'An der Vorfahrt hält ab und zu ein Taxi.' }] } },
 };
 
 // ---------- Junggesellenabschied (freitags): Torben im Hasenkostüm zieht mit sechs Freunden durch die Bars. Morgen heiratet er. ----------
