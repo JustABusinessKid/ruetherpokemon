@@ -191,3 +191,16 @@ test('Kein Händler heißt wie jemand anderes in der Welt (Hotel, Hafen, Lokale)
   const namen = new Map(); for (const f of K.REG.figuren.values()) if (f.name && f.zeigName && !(f.n > 1)) (namen.get(f.name) || namen.set(f.name, []).get(f.name)).push(f.id);
   for (const f of meineFiguren().filter(q => q.zeigName)) assert.deepEqual(namen.get(f.name), [f.id], `${f.name} gibt es doppelt`);
 });
+
+test('Kein Punkt steckt in einer Wand: Regale, Umkleide und Kartons im Imperio liegen auf freiem Boden vor ihrem Möbel, Auslagen und Stände der Stadt auf der Gasse', async () => {
+  const F = await import('../../js/ibiza/figuren.js'), G = {};
+  for (const id of ['stadt', 'stadt-laden']) G[id] = F.gitter((await import(`../../js/quest/karten/${id}.gen.js`)).default);
+  for (const p of meinePunkte()) {
+    if (p.ort === '@zimmer') continue;
+    const karte = p.karte || K.ORTE[p.ort].map, at = p.at || K.stellen(p.ort, p.platz)[p.i || 0];
+    assert.ok(at, `${p.id}: Platz ${p.platz} Nr. ${p.i} fehlt in ${p.ort}`); assert.ok(G[karte].frei(at[0], at[1]), `${p.id} liegt bei ${at} auf „${G[karte].rows[Math.floor(at[1])][Math.floor(at[0])]}“`);
+  }
+  const g3 = meinePunkte().find(p => p.id === 'laeden-regal-g3'), mode = K.ORTE['stadt-laden.mode'].rect;
+  assert.ok(g3.at[0] >= mode[0] && g3.at[0] <= mode[2] && g3.at[1] >= mode[1] && g3.at[1] <= mode[3], 'der Kleiderständer steht bei den Kleidern');
+  assert.equal(G['stadt-laden'].rows[g3.at[1] - 1][g3.at[0]], 'H', 'direkt vor dem Ständer');
+});

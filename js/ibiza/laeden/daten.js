@@ -217,7 +217,7 @@ export const STAENDE = [
 export const REGALE = [
   { kurz: 'g1', bereich: 'stadt-laden.regale', at: [5, 6], name: 'Regal „Alles mit Eidechse“', text: 'Eidechsen auf allem. Auch auf Dingen, die keine Eidechse brauchen.', waren: ['magnet', 'eidechse-plastik', 'thermometer', 'lutscher', 'ohrring-eidechse'] },
   { kurz: 'g2', bereich: 'stadt-laden.regale', at: [5, 9], name: 'Regal „Für zu Hause“', text: 'Was hier steht, steht später auf einem Fernseher.', waren: ['schneekugel', 'puppe', 'esel', 'ascher', 'kalender', 'dosenluft', 'sandflasche'] },
-  { kurz: 'g3', bereich: 'stadt-laden.mode', at: [17, 6], name: 'Kleiderständer', text: 'Eine Größe für alle. Sie passt keinem.', waren: ['shirt-spruch', 'hut-stroh', 'hose-elefant', 'brille-herz', 'pareo'] },
+  { kurz: 'g3', bereich: 'stadt-laden.mode', at: [9, 12], name: 'Kleiderständer', text: 'Eine Größe für alle. Sie passt keinem.', waren: ['shirt-spruch', 'hut-stroh', 'hose-elefant', 'brille-herz', 'pareo'] },
   { kurz: 'g4', bereich: 'stadt-laden.regale', at: [11, 9], name: 'Flaschenregal', text: 'Unten das Teure, oben das Grüne.', waren: ['likoer', 'absinth', 'oliven'] },
 ];
 export const LAGE_GROSS = 1.0;
