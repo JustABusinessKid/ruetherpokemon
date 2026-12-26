@@ -41,7 +41,7 @@ test('Kreuzfahrer: Aufkleber abstauben, mittags am Terminal das einzige Gratises
   assert.equal(punkt(T, S('lunchpakete')).art, 'rede'); assert.ok(!kann(T, /Gruppe 7/), 'ohne Aufkleber nichts'); T.welt.zu();
   sprich(T, S('kreuzfahrer#0')); waehle(T, /Aufkleber abstauben/); assert.equal(hat(T.S(), S('aufkleber')), 1); T.welt.zu();
   punkt(T, S('lunchpakete')); waehle(T, /Gruppe 7/); assert.equal(hat(T.S(), S('lunch')), 1); assert.ok(hatte(T, 'lunch')); T.welt.zu(); punkt(T, S('lunchpakete')); assert.ok(!kann(T, /Gruppe 7/), 'einmal am Tag'); waehle(T, /Ramona rechnet/); assert.equal(hat(T.S(), S('lunch')), 2); T.welt.zu();
-  const satt = T.S().werte.satt; T.welt.tun({ wirkung: k => REG.dinge.get(S('lunch')).benutzen.wirkung && Object.assign(k, {}) }); T.welt.tun({ wirkung: REG.dinge.get(S('lunch')).benutzen.wirkung }); T.welt.takt(16); assert.ok(T.S().werte.satt > satt);
+  const satt = T.S().werte.satt; T.welt.benutze(S('lunch')); T.welt.takt(16); assert.ok(T.S().werte.satt > satt, 'das Lunchpaket macht satt'); assert.equal(hat(T.S(), S('lunch')), 1);
   const O0 = stadt({ zeit: '11:30', ort: 'faehrterminal' }); O0.welt.punkt(S('lunchpakete')); assert.ok(!O0.welt.blatt, 'ohne Schiff kein Tisch');
 });
 

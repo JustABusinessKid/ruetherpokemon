@@ -28,7 +28,6 @@ export function clean(raw) {
     klau: { tag: num(r.klau?.tag, 0, 1e7), n: num(r.klau?.n, 0, 9), eng: num(r.klau?.eng, 0, 99) },          // heute bestohlen · Minuten im Gedränge neben einem Dieb
     hut: { tag: num(h.tag, 0, 1e7), gesehen: num(h.gesehen, 0, 9), verloren: num(h.verloren, 0, 5000), klar: num(h.klar, 0, 1), gewonnen: num(h.gewonnen, 0, 1) }, // Hütchenspiel heute: wie lange zugesehen · Einsatz verloren · Komplize erkannt · mitgewonnen
     kari: (Array.isArray(r.kari) ? r.kari : []).map(kennung).filter(Boolean).slice(-6),                        // wen der Karikaturist schon gezeichnet hat (der letzte hängt)
-    brille: num(r.brille, 0, 1e7),                                                                                // Tag, an dem die Sonnenbrille vom Händler gekauft wurde
   };
 }
 export const P = k => (k.s.pakete.stadtleute ||= clean());

@@ -22,8 +22,8 @@ Echte Gesichter gibt es nur zur Laufzeit aus `sprites/<id>.png` (Maita, Moshe, d
 
 ## Der Tag der Stadt
 
-Gezählt im Test (`stadtleute-tag`, Figuren dieses Pakets auf der Karte): 07:30 23 · 11:30 340 · 15:00 66 · 18:45 374 · 21:45 683 · 02:00 112 · 04:15 14 (nur Katzen).
-Am Kreuzfahrttag um 11:30: 720 statt 340. Angelegt sind 1.139 Figuren, höchstens 689 stehen gleichzeitig (22:00), am Kreuzfahrttag 720.
+Gezählt im Test (`stadtleute-tag`, Figuren dieses Pakets auf der Karte): 07:30 23 · 11:30 339 · 15:00 66 · 18:45 374 · 21:45 683 · 02:00 112 · 04:15 14 (nur Katzen).
+Am Kreuzfahrttag um 11:30: 719 statt 339. Angelegt sind 1.135 Figuren, höchstens 689 stehen gleichzeitig (22:00), am Kreuzfahrttag 719.
 
 - **06:10 bis 09:40** Bäckerjunge, Kehrmaschine (wer im Weg steht, wird nass), sechs Lieferanten.
 - **ab 09:10** Urlauber je Viertel (Marina, Hafen, Westen, Dalt Vila), Reisegruppen, Paare, Familien, Selfie-Stäbe.
@@ -81,11 +81,13 @@ Firefox (Playwright, 412 × 780, Rohkarte), Rechenzeit der Bildrückrufe und Bil
 | Kreuzfahrttag, Portal de ses Taules 11:10 | 720 | 39 | 9 / 14 / 16 | 16,7 / 16,7 / 22 |
 
 Im Mittel also 60 Bilder je Sekunde. Einzelne Hänger gibt es kurz nach einem Sprung (Wegsuche für viele Figuren auf einmal, Bildstücke laden); in einem von zwei Läufen dauerte ein
-einzelnes Bild nach dem Sprung auf den Kreuzfahrttag 2,5 Sekunden, im zweiten Lauf nicht. In Node kostet es 0,36 ms je Bild, alle 2.321 Figuren der Welt zu stellen (bester von fünf Durchgängen).
+einzelnes Bild nach dem Sprung auf den Kreuzfahrttag 2,5 Sekunden, im zweiten Lauf nicht. In Node kostet es 0,24 ms je Bild, alle 2.317 Figuren der Welt zu stellen (bester von fünf Durchgängen; der erste, kalte Durchgang lag bei rund 6 ms).
+Gemessen vor dem letzten Umbau (Bekannte auf Ausflug über `anhang`, Kontrolle nicht im Programm); an den Massen hat sich danach nichts geändert.
 
 ## Gemeinsame Dateien
 
 - `js/ibiza/index.js`: zwei Zeilen (Import, `installiere(stadtleute)` nach der Schleife; die Liste `PAKETE` und ihr Test bleiben unverändert).
+- `js/ibiza/wege.js` ist nicht geändert, aber `tag.js` trägt `stadtleute-kontrolle` beim Laden in die exportierte Menge `NICHT_IM_PROGRAMM` ein (sonst stünde dreimal täglich „Die Streife am Kai“ im Programm des Hotels).
 - `js/ibiza/eigenleben.js` ist nicht geändert, aber `ruethers.js` hängt beim Laden je Rüther eine Gewohnheit in die exportierte Tabelle `GEWOHNHEITEN` (Kennungen `stadt-…`, nur Plätze auf der Karte `stadt`). `eigenleben.test.mjs` läuft damit.
 - Anhang an fremde Figuren: `familie-hildegard` (Rose, Karikatur), `familie-ramona` (Rose); `familie-maita`, `familie-joerg`, `familie-stefan`, `familie-moshe` je ein Planeintrag, der während ihres Ausflugs dem eigenen Plan vorgeht (`anhang` mit `tag`, Baustein von `chaos`), dazu Optionen und `nah`. Die Wochentage sind so gewählt, dass die Tests von `familie`, `strand`, `missionen` und `zusammen` weiter laufen (mittwochs und dienstags brachen sie).
 
@@ -97,6 +99,7 @@ einzelnes Bild nach dem Sprung auf den Kreuzfahrttag 2,5 Sekunden, im zweiten La
 - `hafen-kreuzfahrt` gibt es in diesem Arbeitsbaum nicht; die Tests hängen einen Platzhalter ein, solange `hafen` fehlt. Ob die Dauer des echten Ereignisses zu 09:00 bis 17:00 passt, zeigt sich nach dem Zusammenführen.
 - Das Fahrgast-Mitnehmen von Juanito und das Tragen mit Stefan versetzen die Gruppe; mit getrennten Trupps nicht geprüft.
 - Durchsagen und Programm des Hotels laufen in der Stadt weiter (im Firefox gesehen); das liegt nicht in diesem Paket.
-- Nicht am Handy geprüft. Die ganze Testsuite lief nicht, nur die eigenen fünf Dateien und die betroffenen fremden.
+- Nicht am Handy geprüft. Die ganze Testsuite lief nicht: die eigenen fünf Dateien (28 Tests) und auf dem letzten Stand 24 fremde Dateien, die Figuren, Ereignisse, Programm oder Eigenleben berühren (`rahmen`, `kette`, `langlauf`, `zusammen`, `ausfall`, `bedienung`, `familie-plan`, `familie-geschichten`, `familie-stub`, `strand-kongress`, `strand-alles`, `weltlauf-alles`, `weltlauf-ereignisse`, `missionen-starts`, `uhr`, `eigenleben`, `figuren`, `zusatzkarten`, `stadt-karte`, `entdecken-tiere`, `ungefragt`, `fahndung-suche`, `zimmer-welt`); rund zwanzig weitere liefen auf einem Stand kurz davor.
+- Im Firefox nicht mehr angesehen nach dem letzten Umbau: Bekannte auf Ausflug (Maita, Jörg, Stefan, Moshe in der Stadt) und das Programm ohne die Kontrolle. Im Firefox gar nicht durchgespielt: die Jagd auf den Taschendieb, Rosen und Umfrage (kommen von selbst), die Aktivitäten (Bank, Brief, Anstarren, Trommeln, Zuhören), das Eigenleben; das alles nur in Node.
 - Eigenleben: nur Viktors Bank ist durch die Laufzeit gespielt, die übrigen vier Gewohnheiten sind auf Plätze, Dinge und Satzlängen geprüft.
 - Die Sätze von Stefan, Moshe, Maita und Jörg in der Stadt sind neu und sollten gegengelesen werden (Regeln zu echten Personen).

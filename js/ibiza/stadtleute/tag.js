@@ -2,6 +2,7 @@
 // Schilder an den Ladentüren, Katzen); ab 18 Uhr Flanieren; ab 21 Uhr voll; nach 01 Uhr die Letzten. An Kreuzfahrttagen (hafen-kreuzfahrt) doppelt so voll.
 // Hier stehen die Massen ohne eigenes Anliegen, die Frühschicht, die Katzen und die Geräuschkulisse. Wer etwas von der Gruppe will: touristen.js und folgende.
 import { ORTE } from '../orte.gen.js';
+import { NICHT_IM_PROGRAMM } from '../wege.js';
 import { S, B, O, WEG, STADT, SIESTA, KONTROLLE, KREUZ, figur, sammle, wirke } from './hilfe.js';
 
 // Wege durch die Viertel (Orte des Plans; wer keinen Platz nennt, steht irgendwo im Ort): kurze Runden, damit man die Leute gehen und stehen sieht
@@ -132,6 +133,9 @@ const katzen = figur({ id: S('katze'), name: 'Stadtkatze', n: 14, verteilt: true
 // ---------- Siesta: an jeder Ladentür ein Schild ----------
 const schilder = Object.entries(ORTE).filter(([id, o]) => id.startsWith('stadt.laden-') && o.spots?.tuer?.length).map(([id], i) => ({ id: S(`zu-${id.slice(12)}`), ort: id, platz: 'tuer', name: 'Schild an der Tür', klein: true, ohneMerk: true, wenn: { ereignis: SIESTA }, zeichne: { form: 'schild', farbe: '#F4E8C8' },
   tun: { sagt: ['„Siesta. Um fünf wieder da.“ Darunter, mit Kugelschreiber: „Vielleicht.“', '„Geschlossen bis 17 Uhr.“ Drinnen läuft ein Ventilator für niemanden.', '„Tancat.“ Mehr steht da nicht. Mehr muss da nicht stehen.'][i % 3] } }));
+
+// Die Kontrolle ist kein Programmpunkt: Sie steht nicht im Tagesprogramm (weder im Hotel noch in der Stadt). Wer die Zeiten wissen will, fragt einen Händler
+NICHT_IM_PROGRAMM.add(KONTROLLE);
 
 const KLANG_STADT = [
   { wenn: { ereignis: SIESTA }, rauschen: { laut: 0.1, hoch: 3800, welle: 5 } },                                      // Zikaden, sonst nichts
