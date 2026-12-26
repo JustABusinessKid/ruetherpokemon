@@ -145,7 +145,7 @@ test('Zum Beginn einer Animation ist die Runde schon da: Animateure und Gäste s
 
 test('Jede Stelle der Pläne ist mit der Wegsuche des Spiels zu Fuß erreichbar, auch in den Salinen (Notausgang figuren.js)', () => {
   const start = {}, gesehen = new Map();
-  for (const [id, G] of Object.entries(W.N.G)) { const t = id === 'out' ? { x: 62, y: 60 } : W.N.kanten[id][0]; start[id] = F.naheFrei(G, t.x, t.y, 9); }
+  for (const [id, G] of Object.entries(W.N.G)) { const t = id === 'out' ? { x: 62, y: 60 } : W.N.kanten[id]?.[0]; if (t) start[id] = F.naheFrei(G, t.x, t.y, 9); } // Karten ohne Tür nach draußen (Stadt, Dach, Tunnel, Meer) haben keine Kante: Dort wohnt kein Gast
   for (const f of meine) for (const e of f.plan) {
     if (e.weg) continue;
     const key = `${e.karte}:${e.zx},${e.zy}`, G = W.N.G[e.karte], [a, b] = start[e.karte];

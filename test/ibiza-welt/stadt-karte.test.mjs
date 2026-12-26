@@ -137,7 +137,7 @@ test('Vollständigkeit: Pflichtorte, mindestens 16 Läden, 12 Lokale, 8 Bars mit
     const decke = o.tags.includes('decke'), soll = decke ? ['verkauf', 'personal', 'schlange', 'treff'] : ['tuer', 'personal', 'theke', 'schlange', 'treff', ...(o.kind === 'laden' ? ['verkauf'] : [])];
     for (const k of soll) assert.ok(o.spots[k]?.length, `${id}: Platz ${k} fehlt`);
     assert.ok(o.tags.length >= 3 && o.tags[0] === 'stadt' && /^viertel-/.test(o.tags[1]), `${id}: Merkmale stadt, viertel-<name>, Art`);
-    assert.ok(/^(Laden|Lokal|Bar) \d+$/.test(o.name), `${id}: Platzhaltername (das Paket benennt die Parzelle)`);
+    assert.ok(o.name && !/^(Laden|Lokal|Bar) \d+$/.test(o.name), `${id}: trägt noch den Platzhalternamen „${o.name}“ (das Paket benennt die Parzelle)`);
     if (!decke) { const [tx, ty] = feld(o.spots.tuer[0]); assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => G.wand(tx + a, ty + b) || M.legend[ROWS[ty + b][tx + a]]), `${id}: Die Tür steht nicht an einer Hauswand`); }
   }
   assert.ok(art('lokal').filter(([, o]) => o.spots.sitz?.length >= 4).length >= 8 && art('stadtbar').filter(([, o]) => o.spots.sitz?.length).length >= 4, 'Terrassen');

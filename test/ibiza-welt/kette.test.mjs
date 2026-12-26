@@ -40,3 +40,17 @@ test('Beim Coup gefasst: Die Kassette liegt wieder im Tresor, und Señora Falcó
   waehle(T, 'Nichts. Profis.'); T.welt.zu(); assert.equal(K.hat(S(T), 'coup-kassette'), 1); T.welt.zu(); T.welt.tun({ wirkung: k => alarm(k, 'Halt!') }); assert.ok(T.welt.jagd, 'Alarm'); for (let i = 0; i < 400 && T.welt.jagd; i++) laufe(T, 0.25);
   assert.equal(S(T).zaehler.gefasst, 1); folge(T); laufe(T, 6); assert.match(T.welt.blatt.text, /Der große Coup \(Viktor und Christian/); assert.equal(K.hat(S(T), 'coup-kassette'), 0); assert.ok(!N()); assert.equal(S(T).flags['coup-schritt'], 1);
 });
+
+test('In der Stadt sagt die Anlage nichts durch: kein Gong, kein Themenabend, keine Ereignisse des Hotels; was in der Stadt geschieht, hört man dort', async () => {
+  const { hoertMan } = await import('../../js/ibiza/wege.js'), K = await import('../../js/ibiza/index.js');
+  const l = { wetter: { schoen: true } }, u = { x: 250, y: 280 }, E = id => K.REG.ereignisse.get(id);
+  const hotel = [...K.REG.ereignisse.values()].filter(e => !e.still && !e.in && !K.fern(K.ORTE[e.ort]?.map) && !/^(stadt|ausflug|laeden|lokale|nachtleben|altstadt|hafen|stadtleute)/.test(e.id));
+  assert.ok(hotel.length > 20, `${hotel.length} laute Ereignisse der Anlage`);
+  for (const e of hotel) assert.equal(hoertMan(e, l, 'stadt', u), false, `${e.id} ist in der Stadt nicht zu hören`);
+  for (const e of hotel.slice(0, 5)) assert.equal(hoertMan(e, l, 'stadt-lokal', u), false);
+  assert.equal(hoertMan(E('nachtleben-parade'), l, 'stadt', u), true, 'die Parade hört man in der Stadt');
+  const R = K.ORTE[E('altstadt-sonnenuntergang').ort].rect, nah = { x: (R[0] + R[2]) / 2, y: (R[1] + R[3]) / 2 };
+  assert.equal(hoertMan(E('altstadt-klatschen'), l, 'stadt', nah), true, 'auch Teile eines Stadt-Ereignisses, wenn man in der Nähe steht');
+  assert.equal(hoertMan(E('altstadt-klatschen'), l, 'stadt', u), false, 'vom Hafen aus nicht');
+  assert.equal(K.fern('stadt'), true); assert.equal(K.fern('stadt-club'), true); for (const k of ['out', 'dach', 'tunnel', 'meer', 'lobby-palace', undefined]) assert.equal(K.fern(k), false, `${k} gehört zur Anlage`);
+});

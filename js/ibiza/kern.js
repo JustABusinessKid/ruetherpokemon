@@ -68,6 +68,7 @@ export function setKarten(karten) { for (const [id, m] of Object.entries(karten 
 export const karteWelt = id => WELT[id] || null;
 export const aussen = id => id === 'out' || !!WELT[id]?.frei;                      // wie draußen: Tageslicht und Nacht, Regen, Wind, Sonne (die Flut gibt es nur auf 'out')
 export const massstab = id => WELT[id]?.massstab ?? (id === 'out' ? 2.5 : 1.2);    // Meter je Feld (Anzeigen)
+export const fern = id => /^stadt(-|$)/.test(id || '');                            // nicht auf der Anlage (Ibiza-Stadt und ihre Räume): Dort sagt das Hotel nichts durch
 export const kartenName = id => WELT[id]?.name ?? (id === 'out' ? 'Playa Rüther' : ''); // Ortsname, wenn man in keinem Ort des Verzeichnisses steht
 export function stellen(id, art, was = null) {
   const key = `${id}|${art}|${was == null ? '' : arr(was).join(',')}`;

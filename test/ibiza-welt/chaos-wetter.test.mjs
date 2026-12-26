@@ -22,7 +22,7 @@ test('Der Sturm steht zweimal die Woche im Programm, wird beim Frühstück anges
   for (let w = 0; w < 4; w++) assert.equal([0, 1, 2, 3, 4, 5, 6].filter(d => ereignisseAm(20000 + 7 * w + d).some(({ E }) => E.id === 'chaos-sturm')).length, 2);
   const T = welt('out', 57, 110, { zeit: '06:55' }); T.vor(10); assert.ok(T.e.gesagt.some(x => /Sturmwarnung/.test(x)));
   T.welt.stelle({ zeit: '13:00', tag: 'do' }); T.vor(1); assert.ok(an(T, 'chaos-sturm') && T.welt.lage.wind.st === 3 && !T.welt.lage.wetter.regen); assert.ok(T.welt.lage.wind.st === 3 && K.zugang('pool-palace', T.welt.kontext()).ok, 'hingehen darf man');
-  for (let t = 20000; t < 20028; t++) { const l = ereignisseAm(t), S = l.find(({ E }) => E.id === 'chaos-sturm'); if (S) for (const { E, z } of l) if (E.chance == null && !E.in && E.id !== 'chaos-sturm' && z.von >= S.z.von && z.von < S.z.bis) assert.fail(`${E.id} beginnt im Sturm`); }
+  for (let t = 20000; t < 20028; t++) { const l = ereignisseAm(t), S = l.find(({ E }) => E.id === 'chaos-sturm'); if (S) for (const { E, z } of l) if (E.chance == null && !E.in && E.id !== 'chaos-sturm' && !K.fern(K.ORTE[E.ort]?.map) /* was in der Stadt läuft, steht nicht im Programm der Anlage */ && z.von >= S.z.von && z.von < S.z.bis) assert.fail(`${E.id} beginnt im Sturm`); }
   T.welt.stelle({ zeit: '14:30', tag: 'do' }); T.vor(1); assert.ok(!an(T, 'chaos-sturm') && T.welt.lage.wind.st < 3);
 });
 test('Schirmflug: Ohne Wind hebt nichts ab und es steht da, wann; mit Wind trägt er in Windrichtung, Viktor kürzer, die Weite steht an der Tafel', () => {

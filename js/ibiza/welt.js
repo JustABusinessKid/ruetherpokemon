@@ -505,6 +505,7 @@ export function createWelt(env0) {
   function lageNeu(alt) {
     const k = kx(), neu = L.ereignisse.filter(id => !alt.ereignisse.includes(id));
     for (const id of neu) { const E = K.REG.ereignisse.get(id); if (Wege.hoertMan(E, L, karteId, fuehrer()) && !(E.dach && neu.some(q => q !== id && q.startsWith(id)))) durchsage(E.text || (E.in ? '' : E.name), 3600); if (E.tagebuch) K.schreibe(S(), L, E.tagebuch); k.f = { id: `ereignis:${id}` }; K.wirke(E.wirkung, k); }
+    if (K.fern(karteId)) return void fertig(k); // in der Stadt: weder Themenabend noch Ausfälle der Anlage
     if (L.thema && L.thema !== alt.thema) { const T = Object.values(K.REG.themen).find(t => t.id === L.thema); durchsage(T.text || `Heute Abend: ${T.name}`, 3600); }
     if (L.wetter.nachflut && !alt.wetter.nachflut) durchsage('Das Wasser ist weg. Der Rest nicht.', 3200);
     // Was dadurch ausfällt, später beginnt oder umzieht, sagt die Anlage durch (jedes einmal)
@@ -516,7 +517,7 @@ export function createWelt(env0) {
   // Wechsel der Tagesphase: Ansagen der Pakete (ansagen: [{ phase, wenn, text, wirkung, tagebuch }]) und ihr Haken on.phase(k, neu, alt)
   function phaseNeu(alt) {
     const k = kx();
-    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
+    for (const A of K.REG.ansagen) if (arr(A.phase).includes(L.phase) && (!K.fern(karteId) || /stadt/.test(JSON.stringify(A.wenn || ''))) /* in der Stadt nur, was eigens für die Stadt gilt */ && K.gilt(A.wenn, k)) { durchsage(text(A.text, k), 3400); if (A.tagebuch) K.schreibe(S(), L, A.tagebuch); k.f = { id: `phase:${L.phase}` }; K.wirke(A.wirkung, k); }
     K.melde('phase', k, { neu: L.phase, alt: alt.phase });
     fertig(k, { reihum: true });
   }
@@ -1003,7 +1004,7 @@ export function createWelt(env0) {
   function heute() { // Tagesprogramm: Wer es liest, kennt danach die Orte darin
     const k = kx(), l = Wege.programm(k), s = S();
     // >>> ibiza:missionen  Warum: Wo es etwas zu erleben gibt, erfuhr man nur, wenn man zufällig daran vorbeilief. paket.gehoert(k) → [{ jetzt, text, wann, ort }]
-    const gehoert = [...K.REG.pakete.values()].flatMap(p => p.gehoert?.(k) || []);
+    const gehoert = [...K.REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).map(g => ({ id: `${p.id}-gehoert`, ...g }))); // ohne eigene Kennung trägt der Eintrag die seines Pakets
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
     zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });

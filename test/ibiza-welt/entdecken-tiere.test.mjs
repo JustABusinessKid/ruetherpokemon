@@ -15,7 +15,7 @@ const wetterVon = t => (t.figur.id === E('kroete') ? 'nachflut' : 'schoen');
 test('Tierliste: viele Einzelne mit Namen, Bild, Revier und Zeiten; je Art eigenes Futter; die Stellen katze, gecko und moewe sind bewohnt', () => {
   assert.ok(TIERLISTE.length >= 28 && new Set(TIERLISTE.map(t => t.figur.name)).size === TIERLISTE.length);
   for (const t of TIERLISTE) assert.ok(datei(`art/${t.figur.bild}.png`) && t.eintrag.text.length > 20 && t.figur.tags.includes('tier'));
-  const plaetze = TIERLISTE.flatMap(t => t.figur.tag.map(e => `${e.ort}|${e.platz}`)), orte = Object.entries(K.ORTE);
+  const plaetze = TIERLISTE.flatMap(t => t.figur.tag.map(e => `${e.ort}|${e.platz}`)), orte = Object.entries(K.ORTE).filter(([, O]) => !K.ZUSATZKARTEN[O.map]); // die Tierliste gilt für die Anlage; in der Stadt sind Tiere Kulisse der Stadtpakete
   for (const art of ['katze', 'moewe']) { const alle = orte.filter(([, O]) => O.spots[art]).map(([id]) => id), da = alle.filter(id => plaetze.includes(`${id}|${art}`)); assert.ok(da.length >= alle.length * 0.55, `${art}: ${da.length} von ${alle.length}`); }
   assert.ok(new Set(TIERLISTE.map(t => t.figur.tags[1])).size >= 12, 'viele Arten');
 });
