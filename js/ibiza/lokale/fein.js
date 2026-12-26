@@ -6,7 +6,7 @@ import { L, ORT, WIRT, po, prelle, tisch, summe, stamm, verbot } from './bau.js'
 
 export const RAUM = 'stadt-lokal', GAST = `${RAUM}.gastraum`, KUECHE = `${RAUM}.kueche`, KELLER = `${RAUM}.keller`, WC = `${RAUM}.wc`;
 const ANSELM = WIRT('07'), KOCH = L('koch'), DRAUSSEN = { ort: 'stadt.bastion-sant-joan', platz: 'treff' };
-const pause = k => { const m = Math.floor(k.l.min) % 60; return m >= 30 && m < 40; }; // der Koch raucht jede Stunde von halb bis zwanzig vor im Keller
+const pause = k => !k.zaehle(KUECHE); // der Koch raucht jede Stunde um halb im Keller (er geht um fünf vor halb los und ist gegen Viertel vor zurück): Dann steht in der Küche keiner
 
 export const L07 = { nn: '07', name: 'El Bastió Daurat', tab: true, viertel: 'tor', offen: [['13:00', '16:00'], ['20:00', '00:30']], zu: 'El Bastió Daurat öffnet mittags um eins und abends um acht. Davor poliert Don Anselm das Besteck. Jedes Teil einzeln.',
   text: 'Schweres Papier, keine Preise auf der Karte für die Dame. Auf der anderen stehen sie. Leider.', warte: 4,
@@ -36,7 +36,7 @@ const KLEIN = [
   p07('flao', 'Flaó, zerlegt', 'Der Käsekuchen aus der Bäckerei unten am Markt, auseinandergenommen. Unten kostet er ein Drittel und hält zusammen.', 1200, { satt: 8, 'gastro-zucker': 10, laune: 7 }, { insel: 'flao' }),
   p07('glas', 'Glas vom Hauswein', 'Der Hauswein hat einen Namen, einen Jahrgang und eine Meinung.', 900, { pegel: 14, laune: 6 }),
   p07('wasser', 'Wasser, still oder mit Meinung', 'Hier kostet das Wasser Geld. Dafür hat es einen Jahrgang.', 700, { kater: -8, laune: -1 }),
-  p07('caleta', 'Café caleta, am Tisch flambiert', 'Der Kellner zündet ihn an. Der Koch kommt aus der Küche, um zuzusehen. Alle sehen zu.', 950, { pegel: 10, 'gastro-koffein': 16, laune: 9, zustand: { 'lokale-ablenkung': 8 }, effekt: [{ art: 'steigt', was: 'rauch', n: 5 }, { art: 'blitzt', farbe: '#FFB040', ms: 300 }] }, { insel: 'caleta', sagt: 'Eine blaue Flamme. Der ganze Raum schaut her. Auch der Koch steht in der Schwingtür.' }),
+  p07('caleta', 'Café caleta, am Tisch flambiert', 'Der Kellner zündet ihn an. Der Koch kommt aus der Küche, um zuzusehen. Alle sehen zu.', 950, { pegel: 10, 'gastro-koffein': 16, laune: 9, zustand: { 'lokale-ablenkung': 30 }, effekt: [{ art: 'steigt', was: 'rauch', n: 5 }, { art: 'blitzt', farbe: '#FFB040', ms: 300 }] }, { insel: 'caleta', sagt: 'Eine blaue Flamme. Der ganze Raum schaut her. Auch der Koch steht in der Schwingtür.' }),
 ];
 const GROSS = [
   p07('menu', 'Menü, sieben Gänge', 'Sieben Teller. Auf jedem liegt etwas Kleines und daneben ein Punkt. Der Punkt ist auch ein Gang.', 6500, { satt: 45, laune: 20, erholung: 8, zustand: { 'lokale-fein': 180 } }, { dauert: 75, sagt: 'Nach dem siebten Gang legt Don Anselm ein Kärtchen hin. Darauf steht, was es war. Man hätte es nicht erraten.' }),
@@ -54,7 +54,7 @@ const INNEN = { id: L('07-innen-tisch'), ort: GAST, platz: 'tisch', karte: L('07
     { text: 'Sitzen bleiben und auf die Küche warten', sagt: 'Durch die Glaswand sieht man, wann der Herd allein ist. Aufstehen kann man jederzeit. „Zur Toilette“ glaubt einem hier jeder.' }] } };
 
 const kochPlan = () => { const t = [{ von: '05:30', weg: true }];
-  for (const [a, b] of [[13, 16], [20, 24]]) { t.push({ von: `${a - 1}:40`, ort: KUECHE, platz: 'personal', was: 'koch', tut: 'kocht' }); for (let h = a; h < b; h++) t.push({ von: `${h}:30`, ort: KELLER, platz: 'personal', was: 'keller', tut: 'raucht im Keller' }, { von: `${h}:40`, ort: KUECHE, platz: 'personal', was: 'koch', tut: 'kocht' }); t.push({ von: b === 24 ? '00:40' : `${b}:10`, weg: true }); }
+  for (const [a, b] of [[13, 16], [20, 24]]) { t.push({ von: `${a - 1}:40`, ort: KUECHE, platz: 'personal', was: 'koch', tut: 'kocht' }); for (let h = a; h < b; h++) t.push({ von: `${h}:25`, ort: KELLER, platz: 'personal', was: 'keller', tut: 'raucht im Keller' }, { von: `${h}:38`, ort: KUECHE, platz: 'personal', was: 'koch', tut: 'kocht' }); t.push({ von: b === 24 ? '00:40' : `${b}:10`, weg: true }); }
   return t; };
 const zurueck = { versetze: { ort: GAST, platz: 'durchblick' } };
 

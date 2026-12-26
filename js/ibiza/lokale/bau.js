@@ -42,7 +42,7 @@ export function preis(k, Lk, grund) {
 }
 function schreibAn(k, Lk, name, grund) {
   const z = (st(k).zettel[Lk.nn] ||= []);
-  if (!z.length && Lk.gedeck) z.push(...Lk.gedeck(k)); // steht ab dem ersten Teller auf dem Zettel; sehen tut man es erst auf der Rechnung
+  if (Lk.gedeck && z.every(p => p[0] === 'Platzgebühr')) z.push(...Lk.gedeck(k)); // steht ab dem ersten Teller auf dem Zettel (auch nach der Platzgebühr des Schleppers); sehen tut man es erst auf der Rechnung
   z.push([name, preis(k, Lk, grund)]);
   if (z.length > 16) z.splice(0, z.length - 16, ['Übertrag', z.slice(0, z.length - 15).reduce((n, p) => n + p[1], 0)]);
 }
