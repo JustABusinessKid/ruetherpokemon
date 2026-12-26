@@ -6,9 +6,10 @@ import { ohneZufall, testWelt, kleide } from './hilfe.mjs';
 
 ohneZufall(...[...REG.pakete.keys()].filter(p => p !== 'einbruch')); // gewöhnliche Tage: kein Stromausfall, kein Alarm, keine Razzia
 export const E = n => `einbruch-${n}`;
-export function spiel({ karte = 'wing-3000', x = 8, y = 14, zeit = '10:30', tag = 'di', n = 1, ...o } = {}) {
+// neu: true = die Gruppe hat mit langen Fingern noch nicht angefangen (sonst ist der Merker einbruch-los gesetzt, wie nach dem ersten Blick auf den Putzplan)
+export function spiel({ karte = 'wing-3000', x = 8, y = 14, zeit = '10:30', tag = 'di', n = 1, neu = false, ...o } = {}) {
   const T = testWelt({ sats: 1000, rng: () => 0.01, ...o });
-  T.v = T.view(karte, x + 0.5, y + 0.5, n); T.welt.stelle({ zeit, tag }); T.welt.takt(16);
+  T.v = T.view(karte, x + 0.5, y + 0.5, n); T.welt.stelle({ zeit, tag, ...(!neu && { flag: { 'einbruch-los': true } }) }); T.welt.takt(16);
   const zu = () => { if (T.welt.blatt) T.welt.zu(); };
   const S = { T, zu, karte, get p() { return T.welt.stand.pakete.einbruch; }, get s() { return T.welt.stand; }, get min() { return T.welt.lage.min; }, get blatt() { return T.welt.blatt; }, get gesagt() { return T.e.gesagt.join('\n'); },
     k: () => T.welt.kontext(),

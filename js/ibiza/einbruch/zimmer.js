@@ -3,7 +3,7 @@
 import { REG, stellen, wirke, hat, nimm, hhmm, rnd, satsJeEuro } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import * as Klettern from '../fahrt/klettern.js';   // nur lesen: wo man unten landet und wie gut es geht
-import { E, P, R, RAUM, BIT, SPUR, jetzt, sag, fuehrer, dabei, fluegel, raumVon, kennt, lerne } from './stand.js';
+import { E, P, R, RAUM, BIT, SPUR, LOS, jetzt, sag, hetze, fuehrer, dabei, fluegel, raumVon, kennt, lerne } from './stand.js';
 import { BELEGUNG, ZIMMER, ALARM, SPUR_NAME, bewohner, daheim, wechsel, lage } from './bewohner.js';
 
 export const SAMMLUNG = E('finger'), KLON = E('klon'), FREMDKARTE = E('fremdkarte'), ETAGE = E('etagenkarte'), GENERAL = 'entdecken-f-generalschluessel';
@@ -26,15 +26,16 @@ export function hinein(k, wie, nr) {
   if (!da && wie !== 'alarm' && zurueck - t > 25 && rnd(k.l.tag, nr, 77) < 0.22) { zurueck = t + 8 + Math.floor(rnd(k.l.tag, nr, 78) * 10); frueh = 1; } // etwas vergessen
   p.drin = { nr, wie, ab: t, zurueck, plan: da ? t : w != null ? absMin(k, w) : t + 600, frueh, hoert: da ? 1 : 0, da: da ? 1 : 0, bleibt: da && w != null ? absMin(k, w) : 0, v: da ? 'balkon' : '', g0: r.g, wer: wer(k) || null, px: da ? k.stehen?.()[0]?.[0] ?? null : null, py: da ? k.stehen?.()[0]?.[1] ?? null : null };
   if (wie === 'general') { p.proto.push({ nr, tag: k.l.tag, min: Math.floor(k.l.min), wer: wer(k) || null }); if (p.proto.length > 8) p.proto.shift(); }
-  wirke({ flag: { [RAUM]: B.raum }, zustand: { [E('drin')]: 600 }, zaehle: E('drin'), sammle: { [SAMMLUNG]: E(`w-${wie}`) }, tat: { was: `In Zimmer ${nr} eingestiegen`, schwere: 25, r: 4, ...(LEISE.includes(wie) && { zeuge: false }) },
+  wirke({ flag: { [RAUM]: B.raum, [LOS]: true }, zustand: { [E('drin')]: 600 }, zaehle: E('drin'), sammle: { [SAMMLUNG]: E(`w-${wie}`) }, tat: { was: `In Zimmer ${nr} eingestiegen`, schwere: 25, r: 4, ...(LEISE.includes(wie) && { zeuge: false }) },
     ...(wie !== 'balkon' && { versetze: { ort: B.raum, platz: 'bett' }, dauert: 1 }) }, k);
   sag(k, da ? `Balkon von ${nr}. Drinnen ist jemand: ${B.name}. Hier draußen sieht dich keiner, solange du stillhältst.`
     : `Drin, Zimmer ${nr}. ${kennt(k, nr) ? `${B.name} ${w != null ? `kommt laut Plan gegen ${hhmm(w)}` : 'kommt heute nicht mehr'}.` : 'Wer hier wohnt und wann er kommt, weißt du nicht.'} Bett, Schrank, Sideboard und Bad haben etwas.`);
   return true;
 }
-// Wer zu Fuß in ein fremdes Zimmer gerät (über den Balkon, Paket fahrt), ist damit drin
+// Wer auf einem fremden Balkon landet (Klettern des Pakets fahrt), ist damit drin. Durch die Tür kommt so keiner: Wer vom Flur hereintritt, steht nicht auf dem Balkon (Zeilen 24, 25 der Flügelkarte)
 export function betreten(k, ort) {
-  const O = ortDaten(ort), nr = +String(ort).slice(-4);
+  const O = ortDaten(ort), nr = +String(ort).slice(-4), s = k.stehen?.()[0];
+  if (!s || s[1] < 23.5) return;
   if (O?.kind !== 'zimmer' || D(k) || !BELEGUNG[nr] || ort === k.s.flags.zimmer || ort === k.s.flags['rollen-zimmer'] || k.s.pakete.gegner?.drin?.raum === ort) return;
   hinein(k, 'balkon', nr);
 }
@@ -58,7 +59,7 @@ export function ertappt(k, B, satz) {
   const x = D(k);
   if (x) ende(k, true);
   wirke({ sagt: satz, laune: -4, ton: 'alarm', zaehle: E('ertappt'), merkeBei: { [B.fig]: { einbrecher: k.l.tag } }, tat: { was: `In Zimmer ${B.nr} überrascht worden`, schwere: 25, zeuge: true },
-    effekt: { art: 'ruft', text: 'HILFE! EINBRECHER!', gruppe: true, ms: 3200 }, ...(k.orte.has(B.raum) && { versetze: flurVor(B.nr) }), jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Stehen bleiben!', grund: `Einbruch in Zimmer ${B.nr}` } }, k);
+    effekt: { art: 'ruft', text: 'HILFE! EINBRECHER!', gruppe: true, ms: 3200 }, ...(k.orte.has(B.raum) && { versetze: flurVor(B.nr) }), jagd: hetze(k, { von: ['security', 'polizei'], n: 1, ruft: 'Stehen bleiben!', grund: `Einbruch in Zimmer ${B.nr}` }) }, k);
   return false;
 }
 
@@ -187,7 +188,7 @@ const drin = [
 // Balkone der Südzimmer: je eine Stelle draußen am Geländer (eine Zeile unter der Stelle des Pakets fahrt)
 const balkone = ZIMMER.filter(nr => ortDaten(raumVon(nr))?.tags.includes('sued')).map(nr => ({ id: E(`balkon-${nr}`), karte: `wing-${fluegel(nr)}000`, at: [ortDaten(raumVon(nr)).rect[0] + 2, 25], name: `Balkon ${nr}`, zeichen: 'hand', klein: true, ohneMerk: true, jagd: true, wenn: k => D(k)?.nr === nr,
   rede: [{ ...WARTET, wenn: k => !!D(k)?.da }, { wenn: kommen, sagt: 'Drinnen piept eine Karte an der Tür. Jetzt.', wahl: [versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }] },
-    { sagt: k => `Der Balkon von ${nr}. Über dem Geländer hängt ein Handtuch, die Zimmernummer in Edding. Unten ein Busch. ${rest(k)}`, wahl: [versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }, WEITER] }] }));
+    { sagt: k => `Der Balkon von ${nr}. Über dem Geländer hängt ein Handtuch, die Zimmernummer mit Filzstift. Unten ein Busch. ${rest(k)}`, wahl: [versteck('balkon'), { text: 'Über das Geländer hinunter', wirkung: klettere }, WEITER] }] }));
 
 // ---------- Jede Urlaubsminute: Sie kommen zurück ----------
 export function minute(k) {
@@ -221,17 +222,17 @@ function plan(k, w) {
 }
 export function klone(k) { const p = P(k); if (!p.karte) return; p.klon[p.karte.nr] = k.l.tag + 2; const keys = Object.keys(p.klon); if (keys.length > 8) delete p.klon[keys[0]]; wirke({ gib: { [KLON]: 1 }, zaehle: E('geklont'), tat: { was: 'Zimmerkarte geklont', schwere: 8, r: 4 } }, k); }
 const KLONEN = { kunst: 'technik', basis: 0.6, zustand: { betrunken: -0.2, voll: -0.4 } };
-const wagen = [2, 3, 4, 5, 6, 7, 8, 9].map(w => ({ id: E(`wagen-${w}000`), ort: `wing-${w}000.flur`, platz: 'geraet', was: 'putzwagen', name: 'Putzplan und Lesegerät', zeichen: 'karte', ohneMerk: true, rede: [
+const wagen = [2, 3, 4, 5, 6, 7, 8, 9].map(w => ({ id: E(`wagen-${w}000`), ort: `wing-${w}000.flur`, platz: 'geraet', was: 'putzwagen', name: 'Putzplan und Lesegerät', bild: 'ibiza-welt/einbruch/putzplan', ohneMerk: true, rede: [
   { sagt: k => `Der Putzwagen vom Flügel ${w}000. Am Griff hängt der Putzplan: wer wo wohnt und wann man nicht stören soll. In der Halterung klemmt das Lesegerät für die Karten.${(P(k).alarm[w] ?? -1e9) >= k.l.tag ? ' Heute steht ein zweiter Wagen daneben. Es wird kontrolliert.' : ''}`, wahl: [
-    { text: 'Den Putzplan lesen', wirkung: [{ wirkung: { dauert: 3 } }, { wirkung: k => plan(k, w) }], sagt: k => k.zt },
+    { text: 'Den Putzplan lesen', wirkung: [{ wirkung: { dauert: 3, flag: LOS } }, { wirkung: k => plan(k, w) }], sagt: k => k.zt },
     { text: 'Die geliehene Karte klonen', wenn: { hat: FREMDKARTE }, zeige: 'immer', sperre: 'Dafür brauchst du die Karte eines Gastes. Sie liegt neben ihm, wo er gerade sitzt oder liegt: ansprechen und leihen.', chance: KLONEN, dauert: 3,
       gut: { wirkung: klone, sagt: k => `Das Gerät summt. Ein Rohling aus dem Wagen, und es gibt zwei Karten für Zimmer ${P(k).karte?.nr ?? ''}. Die echte gehört zurück, bevor sie fehlt.` },
       schlecht: { sagt: 'Das Gerät piept dreimal. Auf der Anzeige steht: „FEHLER, Karte 3102 nicht berechtigt“. Das ist deine Nummer.', wirkung: { tat: { was: 'Am Lesegerät der Putzkolonne gespielt', schwere: 8, r: 6 }, laune: -1 } } },
-    { text: 'Die Zeitung von gestern mitnehmen', wenn: { nicht: { hat: E('zeitung') } }, wirkung: { gib: { [E('zeitung')]: 1 } }, sagt: 'Über den Arm gelegt verdeckt sie eine Hand. In der Tasche benutzt: ein Griff in die Tasche dessen, der am nächsten steht und gerade nicht hersieht.' },
+    { text: 'Die Zeitung von gestern mitnehmen', wenn: { nicht: { hat: E('zeitung') } }, wirkung: { gib: { [E('zeitung')]: 1 }, flag: LOS }, sagt: 'Über den Arm gelegt verdeckt sie eine Hand. In der Tasche benutzt: ein Griff in die Tasche dessen, der am nächsten steht und gerade nicht hersieht.' },
     { text: 'Weitergehen' }] }] }));
 
 export default {
-  orte: { 'kind:zimmer': { einlass: EINLASS } },
+  orte: Object.fromEntries(ZIMMER.map(nr => [raumVon(nr), { einlass: EINLASS }])), // je Zimmer, nicht an 'kind:zimmer': Dort steht die Regel des Pakets gegner, und dessen Test zählt sie
   punkte: [...[2, 3, 4, 5, 6, 7, 8, 9].map(w => ({ id: E(`schloss-${w}000`), ort: `wing-${w}000.flur`, platz: 'zimmertuer', jede: true, name: 'Türschloss', ohneZeichen: true, klein: true, ohneMerk: true, wenn: fremd, rede: TUER })), ...drin, ...balkone, ...wagen],
   zustaende: { [E('drin')]: { name: 'In fremdem Zimmer', art: 'schlecht', erklaert: 'Du bist in einem Zimmer, das nicht deins ist. Bett, Schrank, Sideboard, Bad und Balkon antippen. Wenn Schritte kommen: verstecken oder raus.' } },
   daten: { zustand: [E('drin'), 'versteckt'], KLONEN },

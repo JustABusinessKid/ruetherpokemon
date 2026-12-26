@@ -42,7 +42,7 @@ test('Wer wo wohnt, erfährt man in der Welt (Putzplan, Handtuch, Rezeption); �
   const g = hoert(); assert.ok(g.jetzt); assert.match(g.text, /Dombrowski aus 3104 ist unterwegs bis 13:00.*Balkon.*Kittel.*klonen/);
   S.bis('13:20'); assert.match(hoert().text, /auf dem Zimmer und geht gegen 14:30/); assert.equal(hoert().jetzt, false);
   // Handtuch am Pool, Belegungsplan an der Rezeption
-  S.bis('15:00'); S.zu_('gaeste-rentner-3'); S.sprich('gaeste-rentner-3'); assert.match(S.waehle(/Handtuch schielen/).text, /Edding auf dem Handtuch: 4102/); assert.ok(S.p.weiss.includes(4102));
+  S.bis('15:00'); S.zu_('gaeste-rentner-3'); S.sprich('gaeste-rentner-3'); assert.match(S.waehle(/Handtuch schielen/).text, /Filzstift auf dem Handtuch: 4102/); assert.ok(S.p.weiss.includes(4102));
   const vorher = S.p.weiss.length; S.sprich('gaeste-rezeption'); assert.match(S.waehle(/Belegungsplan/).text, /Verkehrt herum/); assert.equal(S.p.weiss.length, vorher + 12);
 });
 
@@ -62,6 +62,8 @@ test('Geklonte Karte: am Pool leihen, am Putzwagen klonen, zurücklegen, Tür au
 });
 
 test('Über den Balkon, beim Feueralarm, mit der Etagenkarte der Putzkolonne', () => {
+  // Durch die Tür kommt keiner einfach so: Wer vom Flur hineintritt, steht wieder davor (Regel des Pakets zimmer)
+  const T0 = spiel(); T0.T.v.u.y = 17.5; T0.T.welt.takt(16); assert.equal(T0.T.v.u.y, 14.5); assert.equal(T0.p?.drin ?? null, null); assert.match(T0.gesagt, /nicht dein Zimmer/);
   // Balkon: Wer auf einem fremden Balkon landet (Klettern des Pakets fahrt), ist drin und kann ins Zimmer gehen
   const S = spiel();
   S.T.welt.versetze({ karte: 'wing-3000', at: [8, 24], fest: true }); S.T.welt.takt(16);

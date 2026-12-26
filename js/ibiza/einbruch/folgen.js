@@ -2,7 +2,7 @@
 // (Hausdame, zweiter Putzwagen, Siegel an den Türen, Taschenkontrolle), an der Rezeption hängt ein Zettel, der Generalschlüssel steht im Schloss-Protokoll.
 // Dazu Rezeption (Belegungsplan, Kartenleser, Karte abgeben), das Ziel unter „Man hört“ und die Sammlung. Keine Ermittlerin, die von sich aus sucht.
 import { REG, wirke, hat, nimm, hhmm } from '../kern.js';
-import { E, P, R, BIT, jetzt, sag, fuehrer, fluegel, kennt, lerne } from './stand.js';
+import { E, P, R, BIT, jetzt, sag, hetze, fuehrer, fluegel, kennt, lerne } from './stand.js';
 import { ZIMMER, ERSTES, bewohner, zimmerVon, daheim, wechsel } from './bewohner.js';
 import { SAMMLUNG, FREMDKARTE, beute, dingeVon, bitVon, klone } from './zimmer.js';
 import { TAGS } from './finger.js';
@@ -52,8 +52,8 @@ const rezeption = { tags: ['rezeption'], wahl: [
     schlecht: { sagt: '„Das Gerät ist nur für Mitarbeiter.“ Sie zieht es zu sich. Und merkt sich ein Gesicht.', wirkung: { tat: { was: 'Am Kartenleser der Rezeption gespielt', schwere: 10, zeuge: true } } } },
   { text: 'Eine Zimmerkarte abgeben: „Lag am Pool.“', wenn: { hat: FREMDKARTE }, wirkung: k => { const p = P(k); nimm(k.s, FREMDKARTE, 1); if (p.karte) delete p.zug[p.karte.fig]; p.karte = null; wirke({ sats: 40, ruf: { personal: 1 }, zaehle: E('zurueck'), sammle: { [SAMMLUNG]: E('zurueck') } }, k); }, sagt: '„Wie aufmerksam!“ 40 Sats Finderlohn aus der Kaffeekasse. Die Kopie in deiner Tasche erwähnst du nicht.' }] };
 const liste = k => P(k).faelle.filter(f => f.st >= 1 && f.tag >= k.l.tag - 2);
-const zettel = { id: E('zettel'), karte: 'lobby-palace', at: [24, 22], name: 'Zettel an der Rezeption', zeichen: 'frage', ohneMerk: true, wenn: k => liste(k).length > 0, rede: [{
-  sagt: k => `Ein Zettel, mit Klebeband am Tresen: „Gäste vermissen: ${liste(k).map(f => `Zimmer ${f.nr}: ${und(dingeVon(f.nr, f.g).map(name)) || (f.st === 2 ? 'alles' : 'Inhalt der Minibar')}${f.st === 2 ? ' (wieder da)' : ''}${f.bei ? `, zum Teil gefunden in ${f.bei}` : ''}`).join('. ')}. Hinweise an die Rezeption. Bitte schließen Sie Ihre Balkontür.“`, wahl: [
+const zettel = { id: E('zettel'), karte: 'lobby-palace', at: [24, 22], name: 'Zettel an der Rezeption', bild: 'ibiza-welt/einbruch/zettel', ohneMerk: true, wenn: k => liste(k).length > 0, rede: [{
+  sagt: k => `Ein Zettel, mit Klebeband am Tresen: „Gäste vermissen: ${liste(k).map(f => `Zimmer ${f.nr}: ${und(dingeVon(f.nr, f.g).map(name)) || (f.st === 2 ? 'alles' : f.g & BIT.bar ? 'Inhalt der Minibar' : 'nichts, aber jemand war drin')}${f.st === 2 ? ' (wieder da)' : ''}${f.bei ? `, zum Teil gefunden in ${f.bei}` : ''}`).join('. ')}. Hinweise an die Rezeption. Bitte schließen Sie Ihre Balkontür.“`, wahl: [
     { text: 'Dazuschreiben: „Ich habe Engländer gesehen.“', wenn: { einmal: E('hinweis') }, wirkung: { einmal: E('hinweis'), fahndung: -5, ruf: { englaender: -1 }, dauert: 1 }, sagt: 'Mit dem Kugelschreiber vom Tresen, in verstellter Schrift. Sie sieht aus wie deine, nur schiefer.' },
     { text: 'Weitergehen' }] }] };
 
@@ -68,11 +68,12 @@ const wache = { id: E('kontrolle'), tags: ['einbruch-hausdame'], orte: ['kind:fl
   sagt: 'Die Hausdame, Klemmbrett, Lesebrille an der Kette. „In diesem Flügel fehlt etwas. Darf ich in Ihre Tasche sehen?“', wahl: [
     { text: 'Die Tasche aufmachen', wirkung: geprueft, sagt: k => k.zt },
     { text: '„Das sind alles meine Sachen.“', chance: { kunst: 'bluff', basis: 0.4, traegt: { schick: 0.1 } }, gut: { sagt: '„Sie reisen ungewöhnlich.“ Sie schreibt etwas auf, aber sie geht weiter.', wirkung: { ruf: { personal: -1 } } }, schlecht: { wirkung: geprueft, sagt: k => k.zt } },
-    { text: 'Rennen', wirkung: { tat: { was: 'Vor der Taschenkontrolle weggerannt', schwere: 10, zeuge: true }, jagd: { von: ['security', 'einbruch-hausdame'], n: 1, ruft: 'Halt! Die Tasche!', grund: 'Taschenkontrolle' } } }] }] } };
-const hausdame = w => ({ id: E(`hausdame-${w}000`), name: 'Hausdame', zeigName: true, tags: ['personal', 'einbruch-hausdame'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, haar: '#3A2A1E', brille: true, hand: 'klemmbrett' },
+    { text: 'Rennen', wirkung: k => wirke({ tat: { was: 'Vor der Taschenkontrolle weggerannt', schwere: 10, zeuge: true }, jagd: hetze(k, { von: ['security', 'einbruch-hausdame'], n: 1, ruft: 'Halt! Die Tasche!', grund: 'Taschenkontrolle' }) }, k) }] }] } };
+const DAMEN = { 2: 'Roig', 3: 'Marí', 4: 'Tur', 5: 'Ribas', 6: 'Torres', 7: 'Cardona', 8: 'Planells', 9: 'Bonet' }; // je Flügel eine, mit eigenem Namen
+const hausdame = w => ({ id: E(`hausdame-${w}000`), name: `Señora ${DAMEN[w]}, Hausdame`, zeigName: true, tags: ['personal', 'einbruch-hausdame'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, haar: '#3A2A1E', brille: true, hand: 'klemmbrett' },
   tag: [{ von: '05:30', runde: [`wing-${w}000.flur`, `wing-${w}000.halle`], takt: 5, wenn: { ereignis: ALARM_EV(w) }, tut: 'kontrolliert jede Tür' }, { von: '05:30', weg: true }],
   rede: [{ sagt: ['Jede Tür, jeden Tag, bis es wieder stimmt. Ich habe ein Klemmbrett und Zeit.', 'Balkontür zu, Safe zu, Mund zu. Dann fehlt auch nichts.', k => `Flügel ${w}000 steht ${P(k).alarm[w] > k.l.tag ? 'bis morgen Abend' : 'heute'} auf meiner Liste. Danach wieder nur dienstags.`] }] });
-const ereignisse = FLUEGEL.map(w => ({ id: ALARM_EV(w), name: `Türkontrolle im Flügel ${w}000`, text: `Im Flügel ${w}000 vermisst ein Gast etwas. Dort wird heute jede Tür kontrolliert.`, chance: 0, dauer: 600, ort: `wing-${w}000.flur` }));
+const ereignisse = FLUEGEL.map(w => ({ id: ALARM_EV(w), name: `Türkontrolle im Flügel ${w}000`, text: `Im Flügel ${w}000 vermisst ein Gast etwas. Dort wird heute jede Tür kontrolliert.`, tage: [], chance: 0, dauer: 600, ort: `wing-${w}000.flur` })); // tage: [] = nie von selbst, nur über loese
 const zweitwagen = FLUEGEL.map(w => ({ id: E(`zweitwagen-${w}000`), karte: `wing-${w}000`, at: [6, 14], passiv: true, wenn: { ereignis: ALARM_EV(w) }, zeichne: { form: 'wagen', farbe: '#9AA0A6' } }));
 
 // ---------- Uhr ----------
@@ -120,8 +121,8 @@ export function gehoert(k) {
 const W = (kurz, nm, text, hinweis) => ({ id: E(kurz), name: nm, text, hinweis });
 export default {
   figuren: FLUEGEL.map(hausdame), ereignisse, punkte: [zettel, ...zweitwagen], wachen: [wache], anhang: [gaeste, rezeption],
-  zustaende: { [E('kontrolle')]: { name: 'Türkontrolle im Flügel', art: 'schlecht', wenn: k => { const w = hier(k); return !!w && kontrolle(k, w); }, blick: 1.3, erklaert: 'In diesem Flügel vermisst ein Gast etwas. Die Hausdame geht von Tür zu Tür, das Personal sieht weiter, Tricks an der Tür misslingen eher. Wer Diebesgut trägt, wird gefragt. Das dauert ein, zwei Tage.' } },
-  sammlungen: { [SAMMLUNG]: { name: 'Lange Finger', text: 'Wege in fremde Zimmer, Verstecke und alles, was man mit fremden Taschen tun kann.', eintraege: [
+  zustaende: { [E('kontrolle')]: { name: 'Türkontrolle im Flügel', art: 'schlecht', wenn: k => { const w = hier(k); return !!w && kontrolle(k, w); }, blick: 1.3, erklaert: 'Hier vermisst ein Gast etwas. Die Hausdame geht von Tür zu Tür, das Personal sieht weiter, Tricks an der Tür misslingen eher. Das dauert ein, zwei Tage.' } },
+  sammlungen: { [SAMMLUNG]: { name: 'Lange Finger', bild: 'ibiza-welt/einbruch/safe', text: 'Wege in fremde Zimmer, Verstecke und alles, was man mit fremden Taschen tun kann.', eintraege: [
     W('w-klon', 'Geklonte Karte', 'Grün. Als wäre es deins.', 'Die Karte eines Gastes leihen und am Putzwagen klonen.'), W('w-balkon', 'Über den Balkon', 'Die Balkontür war nur angelehnt.', 'Außen am Flügel hoch und am Geländer entlang.'),
     W('w-service', 'Zimmerservice', 'Bestellt hatte niemand.', 'An einer fremden Tür „Zimmerservice!“ rufen. Kochjacke hilft.'), W('w-putz', 'Putzkolonne', 'Die Kollegin hat aufgeschlossen.', 'Vormittags im Kittel an eine fremde Tür.'),
     W('w-falsch', 'Falsches Zimmer', '„Die Dinger entladen sich am Handy.“', 'Jemanden vom Haus bitten, weil die Karte „nicht geht“.'), W('w-alarm', 'Feueralarm', 'Alle draußen, alle Türen offen.', 'Beim Feueralarm stehen die Türen offen.'),

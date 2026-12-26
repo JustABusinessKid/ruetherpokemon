@@ -5,7 +5,7 @@
 // Flügels. 4. Was übrig ist, füllen Gäste mit Namen aus den anderen Paketen. 5. Drei Zimmer (3104, 7116, 9114) haben neue Bewohner dieses Pakets.
 // 3102 ist das eigene Zimmer, 5102 die Suite des Hotelinspektors (Paket rollen): Beide bleiben außen vor. Zimmer „wird renoviert“ haben keine Tür, die aufgeht.
 import { REG, gilt, minuten, hhmm, hashStr, SPERRSTUNDE, TAG1 } from '../kern.js';
-import { E, raumVon, fluegel } from './stand.js';
+import { E, raumVon, fluegel, lerne } from './stand.js';
 
 const T = `2101:gaeste-rentner 2102:gaeste-familie-2 2104:familie-maita 2105:gaeste-fruehschwimmer 2108:gaeste-paar-4 2111:gaeste-paar-14 2113:gaeste-leser 2114:fahrt-bewohner-2000 2115:nachts-wandler-wendland 2116:familie-stefan
 3101:gaeste-rentner-2 3104:einbruch-dombrowski 3108:gaeste-familie 3110:gaeste-paar-3 3111:gaeste-paar-7 3112:gaeste-englaender 3114:fahrt-bewohner-3000 3115:familie-moshe 3116:markt-dave
@@ -124,14 +124,14 @@ export const figuren = [
       { von: '13:00', weg: true }, { von: '14:30', ort: 'pool-palace', platz: 'liege', haltung: 'liegt', wenn: SCHOEN, tut: 'schläft mit dem Kassenbuch auf dem Bauch' }, { von: '14:30', ...SALINAS, tut: 'liest das Kassenbuch noch einmal' },
       { von: '17:30', weg: true }, { von: '19:00', ort: 'la-sal', platz: 'sitz', tut: 'isst zu Abend' }, { von: '21:00', ...SALINAS, tut: 'trinkt ein Bier auf den Verein' }, { von: '22:30', weg: true }],
     rede: [{ wenn: { tut: 'schläft mit dem Kassenbuch auf dem Bauch' }, sagt: 'Er schnarcht im Dreivierteltakt. Unter der Liege liegt seine Zimmerkarte, auf dem Bauch das Kassenbuch.' },
-      { sagt: ['Dombrowski, Kassenwart, Gut Holz. Wir haben die 3104, gleich neben Ihnen. Ich höre Ihren Fernseher. Gutes Programm.', 'Die Kasse stimmt. Auf den Pfennig. Den Pfennig gibt es nicht mehr, aber sie stimmt.', `Saison ${HEMD.slice(2)} war unser Jahr. Seitdem trage ich die ${+HEMD.slice(0, 2)}. Auf dem Hemd, im Herzen und überall, wo man eine Zahl braucht.`] }] },
+      { wirkung: k => { lerne(k, 3104); }, sagt: ['Dombrowski, Kassenwart, Gut Holz. Wir haben die 3104, gleich neben Ihnen. Ich höre Ihren Fernseher. Gutes Programm.', 'Die Kasse stimmt. Auf den Pfennig. Den Pfennig gibt es nicht mehr, aber sie stimmt.', `Saison ${HEMD.slice(2)} war unser Jahr. Seitdem trage ich die ${+HEMD.slice(0, 2)}. Auf dem Hemd, im Herzen und überall, wo man eine Zahl braucht.`] }] },
   { id: E('hagen'), name: 'Frau von Hagen', zeigName: true, tags: ['gast'], look: { hemd: '#F4E8C8', haar: '#EDEDED', hut: 'stroh', brille: true },
     tag: [{ von: '05:30', weg: true }, { von: '09:30', ort: 'la-sal', platz: 'sitz', tut: 'frühstückt ein halbes Ei' }, { von: '11:00', ort: 'spa.empfang', platz: 'sitz', tut: 'wartet auf die Massage' }, { von: '13:00', weg: true },
       { von: '16:00', ...SALINAS, tut: 'trinkt Tee und beobachtet die Halle durchs Opernglas' }, { von: '18:00', weg: true }, { von: '20:00', ...SALINAS, tut: 'hört dem Pianisten zu' }, { von: '22:00', weg: true }],
-    rede: [{ sagt: ['Von Hagen. Mit „von“. Ich wohne im Flügel siebentausend, ganz hinten, wegen der Ruhe. Es ist dort nicht ruhig.', 'Mein Alter? Der Tag und der Monat sind kein Geheimnis. Das Jahr geht niemanden etwas an.', 'Man hat mir die Perlen im Safe empfohlen. Ich trage sie also nicht. Wozu hat man sie dann.'] }] },
+    rede: [{ wirkung: k => { lerne(k, 7116); }, sagt: ['Von Hagen. Mit „von“. Ich wohne im Flügel siebentausend, ganz hinten, wegen der Ruhe. Es ist dort nicht ruhig.', 'Mein Alter? Der Tag und der Monat sind kein Geheimnis. Das Jahr geht niemanden etwas an.', 'Man hat mir die Perlen im Safe empfohlen. Ich trage sie also nicht. Wozu hat man sie dann.'] }] },
   { id: E('koslowski'), name: 'Brüder Koslowski', n: 2, zusammen: true, zeigName: true, tags: ['gast'], look: { hemd: '#2F6B4F', haar: '#6B4423' },
     tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'la-sal', platz: 'sitz', tut: 'frühstücken und streiten' }, { von: '10:30', weg: true }, { von: '15:00', ort: 'xtra-time', platz: 'sitz', als: { hand: 'krug' }, tut: 'schauen Dart und streiten' },
       { von: '18:30', weg: true }, { von: '19:30', ort: 'la-sal', platz: 'sitz', tut: 'essen und streiten' }, { von: '21:00', ort: 'xtra-time', platz: 'sitz', als: { hand: 'krug' }, tut: 'werfen in Gedanken mit' }, { von: '23:30', weg: true }],
     plausch: [['Die Elf.', 'Die Elf trägt keiner. Wir tragen dieselbe, seit dem Jahr.'], ['Du hast den Safe zugemacht?', 'Mit unserer Nummer. Womit sonst.']],
-    rede: [{ sagt: ['„Neuntausendeinhundertvierzehn. Er sagt immer vierzehn-neun.“ – „Weil es so auf dem Schlüssel steht.“', '„Vormittags sind wir auf dem Zimmer.“ – „Üben.“ – „Die Wand hält das aus.“'] }] },
+    rede: [{ wirkung: k => { lerne(k, 9114); }, sagt: ['„Neuntausendeinhundertvierzehn. Er sagt immer vierzehn-neun.“ – „Weil es so auf dem Schlüssel steht.“', '„Vormittags sind wir auf dem Zimmer.“ – „Üben.“ – „Die Wand hält das aus.“'] }] },
 ];

@@ -2,7 +2,7 @@
 // (die Zeitung über dem Arm, in der Tasche benutzt: der Nächste, der dasteht). Ob es klappt, hängt daran, ob sie hersieht (figuren.js imBlick über k.nahe),
 // wer zugreift (Micha ruhig, Viktor nicht) und in welchem Zustand. Was man zieht, hängt an der Art der Figur. Dazu: zurückgeben, zustecken, Karte leihen.
 import { REG, wirke, hat, nimm, rnd, hashStr, aktivVon, rufname } from '../kern.js';
-import { E, P, jetzt, fuehrer, dabei, fluegel, lerne } from './stand.js';
+import { E, P, LOS, los, jetzt, hetze, fuehrer, lerne } from './stand.js';
 import { zimmerVon, bewohner, lage } from './bewohner.js';
 import { SAMMLUNG, FREMDKARTE, ETAGE, beute, dingeVon } from './zimmer.js';
 
@@ -58,7 +58,7 @@ function zieh(def, k) {
   return { d: E(h < 0.45 ? 'boerse' : h < 0.75 ? 'handy' : 'bonbons') };
 }
 const haltet = (k, def, was) => wirke({ ton: 'warn', effekt: { art: 'ruft', text: 'Haltet den Dieb!', ms: 3000 }, laune: -3, zaehle: E('ertappt'), ruf: { [kreis(def)]: -3 }, tat: { was, schwere: 12, zeuge: true },
-  jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
+  jagd: hetze(k, { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' }) }, k);
 // Der Griff. fest: was man holen will (die Zimmerkarte). → true, wenn es geklappt hat
 export function greife(k, def = k.f, fest = null) {
   const m = (k.s.merk[def.id] ||= {});
@@ -77,7 +77,7 @@ export function greife(k, def = k.f, fest = null) {
   const personal = def.tags?.includes('personal');
   const zeuge = k.nahe?.(['personal'], 5, true), gesehen = !!zeuge && zeuge.id !== def.id; // wer vom Haus zusieht; der Bestohlene selbst hat ja nichts gemerkt
   wirke({ ton: 'steal', zaehle: E('griff'), sammle: { [SAMMLUNG]: personal ? [E('griff'), E('personal')] : [E('griff')] }, tat: { was: `${def.name || 'Jemand'}: ${L.d ? name(L.d) : 'Geld'} aus der Tasche gezogen`, schwere: personal ? 15 : 10, zeuge: gesehen } }, k);
-  if (gesehen && !k.jagd) wirke({ sagt: `${W[1]} Nur: ${zeuge.name || 'Jemand vom Haus'} hat zugesehen.`, jagd: { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' } }, k);
+  if (gesehen && !k.jagd) wirke({ sagt: `${W[1]} Nur: ${zeuge.name || 'Jemand vom Haus'} hat zugesehen.`, jagd: hetze(k, { von: ['security', 'polizei'], n: 1, ruft: 'Haltet den Dieb!', grund: 'Taschendiebstahl' }) }, k);
   k.zt = `${W[1]}${wie} ${L.d === FREMDKARTE ? `Eine Zimmerkarte, Nummer ${L.nr}. Am Putzwagen im Flur lässt sie sich klonen. In einer Dreiviertelstunde vermisst er sie.` : L.etage ? `Die Etagenkarte für Flügel ${L.etage}000. Sie öffnet dort heute jede Tür.` : L.d ? `${name(L.d)}.` : L.text}`;
   return true;
 }
@@ -104,13 +104,13 @@ function zurueck(k) {
   wirke({ sats: lohn, ruf: { [kreis(k.f)]: 2 }, fahndung: -5, laune: 3, merke: { ehrlich: '+1', dieb: 0 }, zaehle: E('zurueck'), sammle: { [SAMMLUNG]: E('zurueck') }, effekt: { art: 'steigt', was: 'herz' } }, k);
   k.zt = `„Das habe ich überall gesucht!“ ${lohn} Sats Finderlohn. Ehrlich währt am längsten, sagt man. Du sagst nichts.`;
 }
-const fremdeFigur = k => !!k.f?.id && !KIND.test(k.f.id);
+const fremdeFigur = k => los(k) && !!k.f?.id && !KIND.test(k.f.id); // erst, wenn die Gruppe damit angefangen hat: Vorher steht in keinem Gespräch etwas davon
 const WAHL = [
   { text: k => { const A = aussicht(k, k.f); return `In die Tasche greifen: ${A.blick ? (A.zwei ? 'sieht her, einer lenkt ab' : 'sieht her') : 'sieht nicht her'}, ${wort(A.p)}`; }, wenn: fremdeFigur, wirkung: k => { greife(k); }, sagt: k => k.zt },
   { text: 'Die Zimmerkarte neben ihm leihen', wenn: k => fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).karte && !hat(k.s, FREMDKARTE) && !RUETHER[k.f.id], wirkung: k => { greife(k, k.f, { d: FREMDKARTE, nr: zimmerVon(k.f.id) }); }, sagt: k => k.zt },
   { text: 'Die Karte unauffällig zurücklegen', wenn: k => P(k).karte?.fig === k.f?.id && hat(k.s, FREMDKARTE) > 0, wirkung: k => { nimm(k.s, FREMDKARTE, 1); P(k).karte = null; delete P(k).zug[k.f.id]; wirke({ zaehle: E('zurueckgelegt'), dauert: 1 }, k); }, sagt: 'Die Karte liegt wieder da, wo sie lag. Nur wärmer.' },
   { text: k => `${name(P(k).zug[k.f.id].d)} zurückgeben: „Das lag am Boden.“`, wenn: k => { const z = P(k).zug[k.f?.id]; return !!z && hat(k.s, z.d) > 0 && P(k).karte?.fig !== k.f.id; }, wirkung: zurueck, sagt: k => k.zt },
-  { text: 'Aufs Handtuch schielen: welche Zimmernummer?', wenn: k => fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).weiss.includes(zimmerVon(k.f.id)), wirkung: k => { lerne(k, zimmerVon(k.f.id)); }, sagt: k => { const n = zimmerVon(k.f.id); return `Mit Edding auf dem Handtuch: ${n}. ${lage(bewohner(n), k)}`; } },
+  { text: 'Aufs Handtuch schielen: welche Zimmernummer?', wenn: k => fremdeFigur(k) && !!zimmerVon(k.f.id) && !P(k).weiss.includes(zimmerVon(k.f.id)), wirkung: k => { lerne(k, zimmerVon(k.f.id)); }, sagt: k => { const n = zimmerVon(k.f.id); return `Mit Filzstift auf dem Handtuch: ${n}. ${lage(bewohner(n), k)}`; } },
   { text: 'Etwas zustecken', wenn: k => fremdeFigur(k) && !RUETHER[k.f.id] && beute(k).length > 0, weiter: E('steck') },
 ];
 const REDE = [{ id: E('steck'), nur: true, sagt: 'Was soll er bei sich tragen, ohne es zu wissen?', wahl: [...Array.from({ length: 5 }, (_, i) => ({ text: k => name(beute(k)[i]), wenn: k => !!beute(k)[i], wirkung: k => zustecke(k, i), sagt: k => k.zt })), { text: 'Doch nicht' }] }];
@@ -119,13 +119,12 @@ const NAH = [
   { wenn: k => (P(k).zug[k.f?.id]?.tag ?? 1e9) < k.l.tag, r: 3.5, sagt: ['Seit gestern fehlt mir etwas. Aus der Tasche.', 'Ich hatte es doch eben noch. Gestern.'], einmal: 'tag' },
   { wenn: k => (P(k).unter[k.f?.id]?.tag ?? 1e9) < k.l.tag, r: 3.5, sagt: ['Die haben in MEINER Tasche etwas gefunden. Ich weiß nicht, woher.'], einmal: 'tag' }];
 // Merkmale, an denen die Wahl hängt: alles, was Taschen hat. Stadt und spätere Pakete geben ihren Figuren eines davon
-export const TAGS = ['gast', 'englaender', 'kraemer', 'familie', 'stefan', 'verkaeufer', 'personal', 'security', 'polizei', 'sportlich', 'buchmacher', 'kuenstler', 'fan', 'rollen-gast', 'strand-haendler', 'strand-kuenstler', 'strand-publikum', 'strand-badegast', 'strand-kunde',
-  'strand-gastgeber', 'strand-spieler', 'strand-zuhoerer', 'tourist', 'einheimisch', 'haendler', 'stadt', 'kreuzfahrer', 'gauner', 'passant', 'taschen'];
+export const TAGS = ['gast', 'englaender', 'kraemer', 'familie', 'stefan', 'verkaeufer', 'personal', 'security', 'polizei', 'buchmacher', 'kuenstler', 'tourist', 'einheimisch', 'haendler', 'stadt', 'kreuzfahrer', 'gauner', 'passant', 'taschen'];
 
 const ding = (kurz, nm, text, hehler, gruppe, form, farbe, x = {}) => [E(kurz), { name: nm, text, stapel: 9, tags: ['diebesgut', `markt-g-${gruppe}`], hehler, zeichne: { form, farbe }, ...x }];
 export default {
   anhang: [{ tags: TAGS, wahl: WAHL, rede: REDE, nah: NAH },
-    { figur: 'familie-micha', wahl: [{ text: 'Wie kommt man an fremde Taschen?', wenn: { nie: E('lehre') }, wirkung: { nie: E('lehre'), gib: { [E('zeitung')]: 1 }, laune: 2 }, sagt: '„Nie von vorn. Wer geht, sieht nach vorn, wer redet, sieht den an, mit dem er redet, wer schläft, sieht nichts. Und nimm eine Zeitung über den Arm.“ Er gibt dir seine. Sie ist von 2019.' }] }],
+    { figur: 'familie-micha', wahl: [{ text: 'Wie kommt man an fremde Taschen?', wenn: { nie: E('lehre') }, wirkung: { nie: E('lehre'), gib: { [E('zeitung')]: 1 }, flag: LOS, laune: 2 }, sagt: '„Nie von vorn. Wer geht, sieht nach vorn, wer redet, sieht den an, mit dem er redet, wer schläft, sieht nichts. Und nimm eine Zeitung über den Arm.“ Er gibt dir seine. Sie ist von 2019.' }] }],
   dinge: Object.fromEntries([
     ding('foehn', 'Reiseföhn', 'Klappbar, 1200 Watt, mit fremdem Haar im Gitter.', 45, 'technik', 'handy', '#C9CED6'), ding('wecker', 'Reisewecker', 'Tickt laut. Irgendwo verschläft jetzt jemand.', 35, 'technik', 'ring', '#F2C94C'),
     ding('fernglas', 'Fernglas', 'Zehnfach. Man sieht damit, wer am Pool liegt und wie lange noch.', 110, 'technik', 'kamera', '#28282F'), ding('trikot', 'Trikot mit Nummer', 'Getragen, ungewaschen, heilig.', 80, 'textil', 'handtuch', '#E0634C'),
@@ -136,7 +135,7 @@ export default {
     ding('laptop', 'Laptop mit Aufklebern', 'Der Bildschirmschoner ist ein Organigramm.', 240, 'technik', 'koffer', '#5B6670'), ding('parfuem', 'Parfüm, fast voll', 'Riecht nach Flughafen.', 70, 'deko', 'glas', '#F28FB0'),
     ding('schlafmaske', 'Schlafmaske', 'Seide. Innen steht „Bitte wecken“.', 12, 'textil', 'brief', '#28282F'), ding('pflanze', 'Plastikpflanze', 'Frisch gegossen. Sie kann nichts dafür.', 40, 'deko', 'blumen', '#3CA050'),
     ding('film', 'Film in neutraler Hülle', 'Aus Moshes Laden. Auf der Hülle steht nur eine Nummer.', 25, 'technik', 'brief', '#DCE6EE'), ding('kette', 'Perlenkette', 'Echt, sagt das Gewicht. Aus dem Safe.', 320, 'metall', 'ring', '#F4E8C8'),
-    ding('uhr', 'Armbanduhr', 'Schwer, golden, geht drei Minuten vor. Aus dem Safe.', 260, 'metall', 'ring', '#C9A24A'), ding('pass', 'Reisepass', 'Ohne ihn fliegt niemand heim. Das merkt man schnell.', 150, 'kram', 'buch', '#7A2E2E'),
+    ding('uhr', 'Armbanduhr', 'Schwer, golden, geht drei Minuten vor. Aus dem Safe.', 260, 'metall', 'ring', '#C9A24A'), ding('pass', 'Reisepass', 'Ohne ihn fliegt niemand heim. Das merkt man schnell.', 150, 'kram', 'buch', '#7A2E2E', { bild: 'ibiza-welt/einbruch/d-pass' }),
     ding('tabletten', 'Tablettendose', 'Sieben Fächer, nach Wochentagen. Heute ist noch voll.', 5, 'kram', 'dose', '#FFFFFF'), ding('kuscheltier', 'Kuscheltier', 'Ein Ohr ist dünn gestreichelt. Irgendwo kann jetzt jemand nicht einschlafen.', 10, 'spiel', 'ball', '#C98F4E'),
     ding('brille', 'Lesebrille', 'Ohne sie liest ihr Besitzer die Speisekarte am ausgestreckten Arm.', 20, 'kram', 'ring', '#5B6670'), ding('diensthandy', 'Diensthandy', 'Es vibriert. Schon wieder. Jemandes Büro sucht jemanden.', 200, 'technik', 'handy', '#28282F'),
     ding('boerse', 'Portemonnaie', 'Dick, mit Kinderfoto und Zimmerkarte. Zurückgeben bringt Finderlohn.', 120, 'kram', 'tasche', '#8A5D36'), ding('handy', 'Handy mit gesprungenem Glas', 'Der Hintergrund ist ein Hund. Er schaut einen an.', 150, 'technik', 'handy', '#3F8EF5'),
@@ -144,10 +143,10 @@ export default {
     ding('wettschein', 'Wettschein', 'Auf ein Spiel, das schon verloren ist.', 35, 'kram', 'brief', '#F4E8C8'), ding('stadtplan', 'Stadtplan mit Kringeln', 'Jemand hat drei Lokale eingekringelt und zwei wieder durchgestrichen.', 10, 'kram', 'zeitung', '#DCE6EE'),
     [E('bonbons'), { name: 'Tüte Bonbons', text: 'Eukalyptus, verklebt. Aus einer Jackentasche.', stapel: 9, tags: ['diebesgut', 'markt-g-essen'], hehler: 6, zeichne: { form: 'tuete', farbe: '#3FC1B0' }, benutzen: { wirkung: { laune: 2 }, sagt: 'Schmeckt nach Wartezimmer.' } }],
     [E('kugelschreiber'), { name: 'Kugelschreiber der Apotheke', text: 'Mit Aufdruck. Schreibt nur schräg gehalten.', stapel: 9, zeichne: { form: 'schluessel', farbe: '#3F8EF5' } }],
-    [E('klon'), { name: 'Geklonte Zimmerkarte', text: 'Öffnet ein fremdes Zimmer, zwei Tage lang. Benutzen zeigt, welches.', stapel: 8, zeichne: { form: 'brief', farbe: '#DCE6EE' }, benutzen: { bleibt: true, sagt: k => { const l = Object.entries(P(k).klon).filter(([, t]) => t >= k.l.tag).map(([n]) => n); return l.length ? `Öffnet: ${l.join(', ')}. An der Tür „Mit der geklonten Karte öffnen“.` : 'Sie öffnet nichts mehr. Das Schloss wurde neu eingestellt.'; } } }],
-    [FREMDKARTE, { name: 'Fremde Zimmerkarte', text: 'Geliehen. Am Putzwagen im Flur klonen, dann zurücklegen, bevor sie fehlt. Oder an der Rezeption abgeben.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 30, zeichne: { form: 'brief', farbe: '#F2C94C' }, benutzen: { bleibt: true, sagt: k => (P(k).karte ? `Zimmer ${P(k).karte.nr}. In ${Math.max(1, P(k).karte.bis - jetzt(k))} Minuten wird sie vermisst.` : 'Sie ist gesperrt. Ein Stück Plastik.') } }],
-    [ETAGE, { name: 'Etagenkarte der Putzkolonne', text: 'Öffnet am Tag, an dem man sie zog, jede Tür eines Flügels. Nachts wird sie neu eingestellt.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 180, zeichne: { form: 'brief', farbe: '#3CA050' }, benutzen: { bleibt: true, sagt: k => (P(k).etage?.tag === k.l.tag ? `Heute: jede Tür im Flügel ${P(k).etage.w}000.` : 'Seit heute Nacht öffnet sie nichts mehr.') } }],
-    [E('zeitung'), { name: 'Zeitung von gestern', text: 'Über den Arm gelegt verdeckt sie eine Hand. Benutzen: ein Griff in die Tasche dessen, der am nächsten steht.', stapel: 1, zeichne: { form: 'zeitung', farbe: '#DCE6EE' }, benutzen: { bleibt: true, wirkung: nahGriff, sagt: () => nah.t } }],
+    [E('klon'), { bild: 'ibiza-welt/einbruch/d-klon', name: 'Geklonte Zimmerkarte', text: 'Öffnet ein fremdes Zimmer, zwei Tage lang. Benutzen zeigt, welches.', stapel: 8, zeichne: { form: 'brief', farbe: '#DCE6EE' }, benutzen: { bleibt: true, sagt: k => { const l = Object.entries(P(k).klon).filter(([, t]) => t >= k.l.tag).map(([n]) => n); return l.length ? `Öffnet: ${l.join(', ')}. An der Tür „Mit der geklonten Karte öffnen“.` : 'Sie öffnet nichts mehr. Das Schloss wurde neu eingestellt.'; } } }],
+    [FREMDKARTE, { bild: 'ibiza-welt/einbruch/d-fremdkarte', name: 'Fremde Zimmerkarte', text: 'Geliehen. Am Putzwagen im Flur klonen, dann zurücklegen, bevor sie fehlt. Oder an der Rezeption abgeben.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 30, zeichne: { form: 'brief', farbe: '#F2C94C' }, benutzen: { bleibt: true, sagt: k => (P(k).karte ? `Zimmer ${P(k).karte.nr}. In ${Math.max(1, P(k).karte.bis - jetzt(k))} Minuten wird sie vermisst.` : 'Sie ist gesperrt. Ein Stück Plastik.') } }],
+    [ETAGE, { bild: 'ibiza-welt/einbruch/d-etagenkarte', name: 'Etagenkarte der Putzkolonne', text: 'Öffnet am Tag, an dem man sie zog, jede Tür eines Flügels. Nachts wird sie neu eingestellt.', stapel: 1, tags: ['diebesgut', 'markt-g-kram'], hehler: 180, zeichne: { form: 'brief', farbe: '#3CA050' }, benutzen: { bleibt: true, sagt: k => (P(k).etage?.tag === k.l.tag ? `Heute: jede Tür im Flügel ${P(k).etage.w}000.` : 'Seit heute Nacht öffnet sie nichts mehr.') } }],
+    [E('zeitung'), { bild: 'ibiza-welt/einbruch/d-zeitung', name: 'Zeitung von gestern', text: 'Über den Arm gelegt verdeckt sie eine Hand. Benutzen: ein Griff in die Tasche dessen, der am nächsten steht.', stapel: 1, zeichne: { form: 'zeitung', farbe: '#DCE6EE' }, benutzen: { bleibt: true, wirkung: nahGriff, sagt: () => nah.t } }],
   ]),
   daten: { gib: Object.fromEntries(['foehn', 'wecker', 'fernglas', 'trikot', 'teebeutel', 'wolle', 'raetselheft', 'yogamatte', 'pokal', 'schwimmfluegel', 'selfiestab', 'krimi', 'laptop', 'parfuem', 'schlafmaske', 'pflanze', 'film', 'kette', 'uhr', 'pass', 'tabletten', 'kuscheltier', 'brille', 'diensthandy', 'boerse', 'handy', 'funk', 'pfeife', 'wettschein', 'stadtplan', 'bonbons', 'kugelschreiber', 'klon', 'fremdkarte', 'etagenkarte'].map(d => [E(d), 1])) },
 };
