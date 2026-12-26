@@ -14,7 +14,7 @@ from scipy import ndimage as ndi
 import zusatz
 T, W, H0, TIEF = 32, 224, 224, 24
 H = H0 + TIEF
-LEINE = 203.5                                   # Bojenleine der Badezone (Felder, y); gezeichnet oben von der Bildschicht, hier die Gewichte
+LEINE = 201.5                                   # Bojenleine der Badezone (Felder, y); gezeichnet oben von der Bildschicht, hier die Gewichte
 GASSE = (91.5, 104.5)                           # Bootsgasse beim Wassersport: zwei Leinen vom Ufer zur Bojenleine
 INSEL, BOJE, FISCHER, RIFF, SANDBANK = (78, 206), (112, 210), (150, 206), (40, 212), (205, 207)   # Orte des Pakets strand auf dem Wasser
 KISTEN = {"di": (211, 198), "do": (43, 206), "so": (121, 196)}                                    # unter dem Schmugglerboot des Pakets nachts
@@ -390,7 +390,7 @@ class Bau:
         dt.line([8 * T, LEINE * T - 28, 217 * T, LEINE * T - 28], fill=(26, 40, 58, 150), width=2)
         for gx in GASSE: dt.line([gx * T, 193 * T, gx * T, LEINE * T - 28], fill=(26, 40, 58, 150), width=2)
         # Badeinsel von unten: Holzrost auf vier Tonnen, vier Ketten zu vier Bloecken; darunter Gavins Dosen
-        ix, iy = P(*INSEL)
+        ix, iy = P(INSEL[0], INSEL[1] - 2)                              # das Floss oben ist zwei Felder ueber seiner Stelle gemalt
         for dx, dy in ((-58, -44), (58, -44), (-58, 44), (58, 44)):
             block(ix + dx * 1.5, iy + dy * 1.5, 8, 6); kette(ix + dx * 0.8, iy + dy * 0.8, ix + dx * 1.5, iy + dy * 1.5 - 8)
         dt.rectangle([ix - 62, iy - 46, ix + 62, iy + 46], fill=(40, 34, 36, 244), outline=(18, 16, 22, 255))
@@ -598,7 +598,7 @@ class Bau:
         O["meer.draussen"] = dict(name="Vor der Bojenleine", rect=[1, 204, W - 2, H0], kind="meer", tags=["unterwasser"], teil="meer", spots={})
         O["meer.tiefe"] = dict(name="Hinter der Kante", rect=[1, H0 + 1, W - 2, H - 2], kind="meer", tags=["unterwasser", "tief"], teil="meer", spots={})
         O["meer.wrack"] = dict(name="Das Wrack", rect=[WRACK[0] - 5, WRACK[1] - 3, WRACK[0] + 5, WRACK[1] + 3], kind="wrack", tags=["unterwasser", "tief"], teil="meer", spots=dict(treff=[[WRACK[0] + 0.5, WRACK[1] + 0.5]]))
-        m = zusatz.mission("meer", "Unter Wasser", self.rows, bake=bake, unitScale=1.2,
+        m = zusatz.mission("meer", "Unter Wasser", self.rows, bake=bake, unitScale=1.2, padArt="ibiza-welt/tauchen/abstieg",   # statt der Fussmatte: ein Kranz Blasen, wo man herunterkam
                            welt=dict(massstab=2.5, name="Unter Wasser", hin="Schwimmen und abtauchen: im Meer oder in einem der drei großen Becken.", zurueck="Auftauchen, wo Wasser über einem ist.",
                                      plan=[["meer.badezone", "Badezone", "baden"], ["meer.draussen", "Vor der Bojenleine", "baden"], ["meer.tiefe", "Hinter der Kante", "weg"], ["meer.wrack", "Wrack", "weg"], ["meer.grotte", "Grotte", "haus"],
                                            ["meer.palace", "Pool Palace", "baden"], ["meer.ovalada", "Ovaler Pool", "baden"], ["meer.insel", "Pool White Island", "baden"]]))

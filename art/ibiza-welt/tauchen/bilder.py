@@ -70,6 +70,13 @@ def koffer():
     return im
 
 
+def abstieg():                      # liegt auf der Karte „meer“ dort, wo die Gruppe ankommt (mission.padArt): ein paar Blasen statt einer Fussmatte
+    im, d = neu()
+    for x, y, r in ((14, 20, 3), (30, 10, 2), (48, 18, 3), (54, 38, 2), (40, 52, 3), (20, 48, 2), (9, 36, 2)):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=(226, 250, 255, 150)); d.point((x - 1, y - 1), fill=(255, 255, 255, 200))
+    return im
+
+
 if __name__ == "__main__":
-    for name, f in dict(schnorchel=schnorchel, lampe=lampe, ring=ring, karte=karte, muenze=muenze, amphore=amphore, kiste=kiste, koffer=koffer).items():
+    for name, f in dict(schnorchel=schnorchel, lampe=lampe, ring=ring, karte=karte, muenze=muenze, amphore=amphore, kiste=kiste, koffer=koffer, abstieg=abstieg).items():
         f().save(HIER / f"{name}.png"); print(name)
