@@ -16,4 +16,7 @@ export const ZUSATZ_ORTE = {
   ...o_stadt_club,
   ...o_stadt_laden,
   ...o_stadt_lokal,
+import o_hinterzimmer from './hinterzimmer.gen.js';
+export const ZUSATZ_ORTE = {
+  ...o_hinterzimmer,
 };

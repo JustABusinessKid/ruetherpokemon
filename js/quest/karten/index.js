@@ -17,4 +17,7 @@ export const KARTEN = {
   'stadt-club': k_stadt_club,
   'stadt-laden': k_stadt_laden,
   'stadt-lokal': k_stadt_lokal,
+import k_hinterzimmer from './hinterzimmer.gen.js';
+export const KARTEN = {
+  'hinterzimmer': k_hinterzimmer,
 };
