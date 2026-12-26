@@ -59,6 +59,97 @@ def _reach(ok, sx, sy):
     return seen
 
 
+KEIN_AUFWEITEN = [(0, 290, 75, 389)]        # Felder x0, y0, x1, y1: an der Mole bleibt die Mauer in der Mitte ganz (der Streifen zur See ist nur schraeg 2 Felder breit)
+
+
+def _aufweiten(kl, geh, schutz, start, meld):
+    """Engstellen aufweiten. Flaechen, die ein 2x2-Block vom Start aus nicht erreicht, haengen nur ueber einen 1 Feld breiten Durchlass am Netz
+    (Mauer neben dem Weg, Hausecke, schraeger Versatz). Jede solche Flaeche ab 6 Feldern bekommt den billigsten 2 Felder breiten Anschluss:
+    Felder von Hof, Gruen, Hang, Fels und Stuetzmauer kosten 1, Hausfelder 2; Stadtmauer, Wasser, Sockel und der Rand bleiben immer fest.
+    Hoechstens 6 Punkte je Anschluss, sonst bleibt die Engstelle (und steht in der Meldung)."""
+    import heapq
+    H, W = geh.shape
+    fest = schutz | (kl == S.WASSER) | (kl == S.SOCKEL)
+    fest[0] = fest[-1] = True; fest[:, 0] = fest[:, -1] = True
+    for x0, y0, x1, y1 in KEIN_AUFWEITEN: fest[y0:y1 + 1, x0:x1 + 1] = True
+    n = 0
+    for _ in range(120):
+        blk = geh[:-1, :-1] & geh[1:, :-1] & geh[:-1, 1:] & geh[1:, 1:]
+        bs = _reach(blk, *start)
+        fett = np.zeros_like(geh); fett[:-1, :-1] |= bs; fett[1:, :-1] |= bs; fett[:-1, 1:] |= bs; fett[1:, 1:] |= bs
+        duenn = geh & ~fett
+        comp = np.zeros((H, W), np.int32); gross = {}                      # Flaechen der duennen Felder
+        for y, x in zip(*np.nonzero(duenn)):
+            if comp[y, x]: continue
+            c = len(gross) + 1; comp[y, x] = c; q = deque([(x, y)]); k = 0
+            while q:
+                a, b = q.popleft(); k += 1
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    if duenn[b + dy, a + dx] and not comp[b + dy, a + dx]: comp[b + dy, a + dx] = c; q.append((a + dx, b + dy))
+            gross[c] = k
+        ziel = blk & ~bs
+        if not ziel.any(): break
+        pr = np.where(geh, 0, np.where(fest, 99, np.where(kl == S.GEBAEUDE, 2, 1))).astype(np.int32)
+        bp = pr[:-1, :-1] + pr[1:, :-1] + pr[:-1, 1:] + pr[1:, 1:]
+        dist = np.full(bp.shape, 99, np.int32); vor = {}
+        heap = []
+        for y, x in zip(*np.nonzero(bs)):
+            if not (bs[y, x - 1] and bs[y, x + 1] and bs[y - 1, x] and bs[y + 1, x]): dist[y, x] = 0; heap.append((0, x, y))      # nur der Saum
+            else: dist[y, x] = 0
+        heapq.heapify(heap); fertig = set(); neu = False
+        while heap:
+            d, x, y = heapq.heappop(heap)
+            if d > dist[y, x]: continue
+            if ziel[y, x]:
+                c = comp[y, x] or comp[y + 1, x] or comp[y, x + 1] or comp[y + 1, x + 1]
+                if c in fertig or gross.get(c, 0) < 6: continue
+                fertig.add(c); a, b = x, y; kla = int(kl[y, x]); um = []
+                while (a, b) in vor:
+                    for dy in (0, 1):
+                        for dx in (0, 1):
+                            if not geh[b + dy, a + dx]: um.append((a + dx, b + dy, int(kl[b + dy, a + dx]))); kl[b + dy, a + dx] = kla if kla in S.BEGEHBAR else S.GASSE; geh[b + dy, a + dx] = True
+                    a, b = vor[(a, b)]
+                if um: neu = True; n += len(um); meld.append(f"Engstelle bei {x}/{y} aufgeweitet ({gross[c]} Felder dahinter): " + ", ".join(f"{a}/{b} {S.NAMES[k]}" for a, b, k in um))
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = x + dx, y + dy
+                if not (0 < a < W - 2 and 0 < b < H - 2): continue
+                nd = d + int(bp[b, a])
+                if nd <= 6 and nd < dist[b, a]: dist[b, a] = nd; vor[(a, b)] = (x, y); heapq.heappush(heap, (nd, a, b))
+        if not neu: break
+    return n
+
+
+def _breiter(kl, geh, meld):
+    """1 Feld breite Stuecke verbreitern: Jedes begehbare Feld, das in keinem begehbaren 2x2-Block liegt, bekommt den billigsten Block dazu
+    (Hof, Gruen, Hang, Fels je 1, Haus 1,2; hoechstens 2 Felder je Block). Stadtmauer, Stuetzmauern, Wasser, Sockel und der Rand bleiben fest:
+    Ein Stueck zwischen zwei Mauern bleibt 1 Feld breit."""
+    H, W = geh.shape
+    fest = (kl == S.MAUER) | (kl == S.WASSER) | (kl == S.SOCKEL)
+    fest[0] = fest[-1] = True; fest[:, 0] = fest[:, -1] = True
+    for x0, y0, x1, y1 in KEIN_AUFWEITEN: fest[y0:y1 + 1, x0:x1 + 1] = True
+    n = 0
+    for _ in range(6):
+        blk = geh[:-1, :-1] & geh[1:, :-1] & geh[:-1, 1:] & geh[1:, 1:]
+        im = np.zeros_like(geh); im[:-1, :-1] |= blk; im[1:, :-1] |= blk; im[:-1, 1:] |= blk; im[1:, 1:] |= blk
+        k = 0
+        for y, x in zip(*np.nonzero(geh & ~im)):
+            best = None
+            for bx in (x - 1, x):
+                for by in (y - 1, y):
+                    fs = [(bx + dx, by + dy) for dy in (0, 1) for dx in (0, 1)]
+                    if any(fest[b, a] for a, b in fs): continue
+                    c = sum(0 if geh[b, a] else 1.2 if kl[b, a] == S.GEBAEUDE else 1 for a, b in fs)
+                    if c <= 2.4 and (best is None or c < best[0]): best = (c, fs)
+            if best and best[0] > 0:
+                for a, b in best[1]:
+                    if not geh[b, a]: kl[b, a] = kl[y, x]; geh[b, a] = True; k += 1
+        n += k
+        if not k: break
+    if n: meld.append(f"1 Feld breite Stücke verbreitert: {n} Felder (Hof, Grün, Hang, Hausrand)")
+    return n
+
+
 @functools.lru_cache(None)
 def raster():
     """-> dict(kl: Bodenklasse je Feld (nach dem Stempeln der Wege), rows: Feldzeichen, start, seen: zu Fuss erreichbar, fett: mit drei
@@ -68,6 +159,7 @@ def raster():
     for t in plan.TORE: tor.line(t["weg"], 255, t.get("breit", 4.6))
     sm = S.mauer_maske(True) & ~(tor.arr() > 0)
     schutz = sm.reshape(F.HT, k, F.WT, k).mean(axis=(1, 3)) > 0.3          # Stadtmauer: kein Weg stempelt sie auf, nur die Tore
+    for x, y in plan.MAUER_OFFEN: schutz[y, x] = False; kl[y, x] = S.BOLLWERK
     kl[schutz] = S.MAUER
     wand = np.zeros((F.HT, F.WT), bool)                                    # Stuetzmauern und Mauern: jedes Feld, durch das die Linie laeuft, ist fest
     for w in S.mauern():
@@ -95,6 +187,12 @@ def raster():
     insel = geh & ~seen
     kl[insel] = S.HOF                                   # begehbare Inseln ohne Anschluss sind Hof
     geh &= seen
+    meld = []
+    weit = 0
+    for _ in range(3):
+        k = _breiter(kl, geh, meld) + _aufweiten(kl, geh, schutz, (sx, sy), meld)
+        weit += k
+        if not k: break
     blk = geh[:-1, :-1] & geh[1:, :-1] & geh[:-1, 1:] & geh[1:, 1:]
     bs = _reach(blk, sx, sy)
     fett = np.zeros_like(geh); fett[:-1, :-1] |= bs; fett[1:, :-1] |= bs; fett[:-1, 1:] |= bs; fett[1:, 1:] |= bs
@@ -107,7 +205,7 @@ def raster():
         rows.append(row)
     for y in range(F.HT): rows[y][0] = rows[y][-1] = "#"
     rows[0] = ["#"] * F.WT; rows[-1] = ["#"] * F.WT
-    return dict(kl=kl, rows=rows, start=(sx, sy), seen=seen, fett=fett, inseln=int(insel.sum()))
+    return dict(kl=kl, rows=rows, start=(sx, sy), seen=geh, fett=fett, inseln=int(insel.sum()), aufgeweitet=weit, meldungen=meld)
 
 
 @functools.lru_cache(None)
@@ -122,8 +220,13 @@ def karte():
         rows[y][x] = ch
         legend[ch] = {"art": "q-tuerschild", "name": t["name"], "ms": 300, "n": 1e9, "cd": 600, "enter": t["enter"], "quiet": True}
         doors[t["enter"]] = [x, y]
+        if t["enter"] == "stadt-yacht":                      # fester Rumpf unter der Gangway (4 x 4 Felder Wasser): Ein Tipp auf die Yacht fuehrt so zur Tuer
+            for b in range(y + 1, y + 5):                    # (Aussenkarte: Die Tuer muss an ein '#' ihres Gebaeudes grenzen). Das Boot selbst zeichnet v_hafen am Liegeplatz „kopf“.
+                for a in range(x - 1, x + 3):
+                    if rows[b][a] == "W": rows[b][a] = "#"
     sx, sy = R["start"]
-    rows[sy][sx] = "P"
+    for b in (sy, sy + 1):                                   # Start: 2 x 2 Felder, dort setzt die Ansicht die Gruppe ab
+        for a in (sx, sx + 1): rows[b][a] = "P"
     labels = [[round(F.m2t(*o["mitte"])[0], 1), round(F.m2t(*o["mitte"])[1], 1), o["schild"]] for o in plan.ORTE if o.get("schild")]
     return dict(rows=rows, legend=legend, labels=labels, doors=doors, start=[sx, sy], orte=K["orte"], meldungen=K["meldungen"], raster=R)
 
@@ -183,8 +286,24 @@ def write(bake=None):
     _zusatz().schreibe("stadt", mission(bake), K["orte"])
     orte.bericht(K)
     R = K["raster"]
+    for t in R["meldungen"]: print("  +", t)
+    print(f"aufgeweitet: {R['aufgeweitet']} Felder")
     print(f"{F.WT} x {F.HT} Felder, begehbar {int(R['seen'].sum())}, zu dritt nebeneinander {int(R['fett'].sum())}, Inseln entfernt {R['inseln']}, Start {K['start']}, Türen {len(K['legend'])}")
 
 
+def bild_da():
+    """Angaben zu den Bildern, die schon unter art/ibiza/in-stadt/ liegen (Rohkarte aus `bake.py all` oder die fertige Karte), sonst None"""
+    import hashlib, re
+    d = F.ROOT / "art/ibiza/in-stadt"; fs = sorted(d.glob("base-*.webp")) if d.exists() else []
+    if not fs: return None
+    h = hashlib.sha256()
+    for f in sorted(d.glob("*.webp")): h.update(f.name.encode()); h.update(str(f.stat().st_size).encode())
+    top = {}
+    for f in d.glob("top-*.webp"):
+        L, x, y = (int(v) for v in re.match(r"top-(\d+)-(\d+)-(\d+)", f.name).groups()); top.setdefault(L, []).append(y * 100 + x)
+    return dict(dir="art/ibiza/in-stadt", chunk=512, levels=1 + max(int(f.name.split("-")[1]) for f in fs), v=h.hexdigest()[:8], top={L: sorted(v) for L, v in sorted(top.items())})
+
+
 if __name__ == "__main__":
-    write()
+    # ohne Angabe: Spieldaten ohne bake (so stehen sie im Repo, bis `bau` die fertige Karte backt) · „bild“: mit den Bildern, die unter art/ibiza/in-stadt/ liegen
+    write(bild_da() if sys.argv[1:] == ["bild"] else None)

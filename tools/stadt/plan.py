@@ -37,6 +37,9 @@ TORE = [
     dict(id="tunnel-catedral", name="Túnel de la Catedral (Treppe am Baluard de Sant Bernat)", knoten=(-52, -189), weg=[(-58, -193), (-55, -191), (-52, -189), (-48, -188), (-29, -197)], kl=S.TREPPE),
     dict(id="tunnel-ajuntament", name="Túnel al Ajuntament (Es Revellí)", knoten=(-123, -113), weg=[(-115, -121), (-123, -113), (-123, -111), (-122, -107), (-143, -82)], kl=S.GASSE),
 ]
+# Felder, an denen das Band der Stadtmauer offen ist, ohne Tor zu sein: Kehle des Baluard de Sant Pere (dort enden zwei Mauerstuecke aus OSM mit 9 m Luecke;
+# im Feldraster blieb davon 1 Feld schraeg, zu wenig fuer drei Figuren nebeneinander). Beide Seiten liegen innerhalb der Mauer.
+MAUER_OFFEN = [(366, 140)]
 START = (-20, 262)                 # Ankunft: am Kai beim Obelisken
 
 # =================================================================== Orte ===================================================================
