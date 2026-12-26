@@ -39,12 +39,12 @@ Nach einem neuen Backen der Hotelkarte oder geänderten Gebäuden die Karte `dac
 | Dachhäuser 3000, 4000, 7000, 8000 | innen `dach-treppe-<n>` (Halle des Flügels), oben `dach-haus-<n>` | von innen 10:00–11:30 (Manolo lüftet) oder mit Schlüssel; wer hinaufgeht, klemmt einen Keil (heute geht die Tür dann auch von außen) |
 | Balkone (`fahrt`) | am letzten Balkon jedes Flügels „Hinauf aufs Dach“, oben `dach-balkon-<flügel>` | Würfel wie beim Klettern |
 | Stege | begehbar; `dach-steg-<id>` sagt, was es ist | bei Sturm weht es einen hinunter |
-| Sprünge, Seil, Regenrinne | `dach-ueber-<stelle>` | Würfel je Rüther (Micha gut, Hildegard vorsichtig), nachts und bei Wind schwerer; Viktor springt nicht; schief = Busch |
+| Sprünge, Seil, Regenrinne | `dach-ueber-<stelle>` | Würfel je Rüther (Micha gut, Hildegard vorsichtig), nachts und bei Wind schwerer; Viktor springt nicht; schief = Busch am Fuß des nächsten Aufgangs (`faellt`, gilt auch für Sturm und nasse Ziegel) |
 | Sprung in den Pool | `dach-poolsprung` (Flügel 2000) | nass, Wertung, Tat 12 mit Zeugen, Ruf Engländer +3, danach `dach-schild` am Becken |
 | Seilrutsche der Animation | `dach-seilrutsche` (Haupthaus → The Stage) | Tat 8, außer als Animateur verkleidet; während der Show: Applaus |
-| Lüftungshauben | `dach-haube-lobby`, `-kongress`, `-zentropia`, `-gym`, `-wi` | staubig; nicht mit Viktor, nicht pappsatt; in einen geschlossenen Raum ist es Einbruch (15) |
+| Lüftungshauben | `dach-haube-lobby`, `-kongress`, `-zentropia`, `-gym`, `-wi` | staubig; nicht mit Viktor, nicht pappsatt; in einen geschlossenen Raum ist es Einbruch (15) und kostet keine Zeit (`kriecht`): Der Zeitraffer liefe nach der Ankunft ab und verbrauchte die drei Minuten, die der Ladenschluss (`weltlauf/schluss.js`) einem drinnen lässt |
 | Oberlichter | `dach-oberlicht-lasal`, `-xtra`, `-kongress`, `-palazzo`, `-prunera` | hineinschauen gibt `dach-ueberblick`; einsteigen mit Würfel, nachts Einbruch (20) |
-| Schacht | `dach-schacht` → `tunnel.schacht-lobby`, sonst `personal.gang` | Ort für den Rückweg: `dach.schacht` |
+| Schacht | `dach-schacht` → `tunnel.schacht-lobby`, sonst `personal.gang` | Ort für den Rückweg: `dach.schacht`. Wer hinuntersteigt, kennt unten den Ausgang `lobby` und lässt das Gitter offen (`lerne`, `lassAuf` aus `tunnel/hilfe.js`): Zurück geht es an `tunnel-aus-lobby` ohne Hindernis |
 
 Alle Auf- und Abgänge haben `jagd: true`. Wer auf der Flucht hinaufsteigt, ist die Verfolger los; an diesem Aufgang wartet 25 Urlaubsminuten lang einer (`k.s.pakete.dach.sucht`). Dort hinunter startet die Jagd neu, jeder andere Abgang ist frei.
 
@@ -103,4 +103,11 @@ Alles auf den Dächern außer dem, was das Luftbild zeigt (Umrisse, Solarfelder,
 - Nicht im Browser gesehen: Sturm (nur im Test), Lüftungshauben, Dachhäuser der Flügel, Balkon ↔ Dach, Fundstücke, Nester, Katze, die Dächer von Portofino, Beachouse, Tanit, Lagerhaus, Nebenhaus, Flügel 5000, 6000, 9000 aus der Nähe. Nicht am Handy geprüft. Töne nicht gehört.
 - Verfolger „suchen an den Ausgängen“ ist ein Merker mit Frist am benutzten Aufgang, keine Figur, die dort sichtbar steht.
 - Die Karte ist 10,6 MB groß (verlustfrei). Kleiner ginge nur mit weniger Stufen oder gröberem Boden.
-- `tunnel` und `tauchen` gab es in diesem Baum nicht: Der Schacht führt deshalb in den Personalgang, bis `tunnel.schacht-lobby` im Ortsverzeichnis steht (dann von selbst dorthin).
+- Leitern und Feuertreppen sind nur auf der Karte `dach` gezeichnet. Unten auf `out` steht an ihrem Fuß nur das Zeichen mit Namen (die Hotelkarte backt ein anderes Werkzeug). Der Fuß der Leiter am Zentropia liegt auf dem Holzsteg über dem Wasserbecken vor der Tür, der am Nassau unter dem Vordach.
+- In einem geschlossenen Haus setzt der Ladenschluss die Gruppe nach drei Urlaubsminuten vor die Tür (Paket `weltlauf`), auch nach dem Einstieg von oben. Wer bleiben will, muss sich dort verstecken.
+
+## Abnahme am 26.12.2026 (zusammengeführter Stand)
+
+Im Firefox gespielt (Handybreite, keine Fehler in der Seite): alle 22 Leitern und Feuertreppen hinunter und hinauf, Dachhaus Lobby ↔ `dach-lobby`, die vier Treppenhäuser (zu, offen beim Lüften, Keil), von allen acht Flügeln hinunter auf den Balkon und von sechs wieder hinauf (die übrigen Versuche endeten nach dem Würfel im Busch), fünf Hauben, fünf Oberlichter, sieben Stege, acht Sprungstellen, Poolsprung mit Schild, Seilrutsche, Schacht in den Tunnel und zurück, Flucht bei einer Jagd, Manolo, Funde, Sammlung, eigener Plan; Tag, Mittag, Nacht, Regen (Ziegel am Tanit) und Sturm (Rohrbrücke). Bildrate: 60 Bilder je Sekunde bei Tag, Nacht, Regen und Sturm, im Stehen und im Gehen, auch ganz herausgezoomt (gleich nach dem Herauszoomen kurz 52, solange Bildstücke laden).
+
+Behoben: Gitter am Tunnelausgang klemmte direkt nach dem Abstieg vom Dach; Fallen vom Seil am Südende des Haupthauses endete 110 Meter weiter im bewachten Lieferhof; Hauben und Oberlichter nannten den Raum ohne Haus („Darunter liegt: Kraft“); der Einstieg in ein geschlossenes Haus endete sofort vor der Tür.
