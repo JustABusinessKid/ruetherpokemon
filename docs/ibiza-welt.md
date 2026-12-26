@@ -1026,7 +1026,8 @@ Cocktails selbst mischen, Tiere als Komplizen. Das wird auch nicht nebenbei eing
 - **Verfolgung (19).** Wirkung `jagd: { von: 'security', n: 1, ruft: 'Stehen bleiben!', sek: 8, tempo: 1, grund: '…', entkommen: Wirkung, gefasst: Wirkung }`: Wer gerade mit
   der Gruppe spricht, rennt los, dazu die nächsten passenden Figuren. An Wachen: `folge: { jagd: {…}, wirkung: {…} }`. Ohne Gespräch: echte Figuren laufen auf der
   Karte, durch Türen folgen sie, wer nah dran war. Ende: Haken `on.entkommen(k, { grund })` bzw. `on.gefasst(k, { wen, grund, fig })`. Bedingung `jagd: true`. Während der
-  Jagd läuft nichts anderes (Aktivität, Warten, Weg, Mission); antippbar sind nur **Punkte mit `jagd: true`**.
+  Jagd läuft nichts anderes (Aktivität, Warten, Weg, Mission); antippbar sind nur **Punkte mit `jagd: true`**. Wer beim Start schon neben der Gruppe steht
+  (Kellner am Tisch, Händler an der Auslage), ruft erst: Je näher, desto später läuft er los, sodass vor 2,5 Sekunden keiner heran ist (`VORSPRUNG` in verfolgung.js).
 - **Was dabei hilft.** `hindernis: { r: 1.3, sek: 12, halt: 2.5, ruft: 'Au!', form: 'eimer', farbe }` (fällt um, jeder Verfolger liegt einmal darin). Zustand `versteckt` auf Zeit
   (keiner sieht einen, endet beim Loslaufen; wer dabei gesehen wird, fliegt auf). Gedränge ab fünf Leuten macht unsichtbar. Im Wasser und in der Luft fängt keiner.
 - **Festnahme (6).** Wirkung `festnahme: 'Grund'` löst denselben Haken `on.gefasst` ohne Jagd aus. **Nur `fahndung` beantwortet `on.gefasst`** (Verhör, Strafe).
@@ -1167,7 +1168,7 @@ mit, die Bilder nicht.
   `enter: '<id>'` oder nach `welt.tuer`. `enter: 'out:<x>,<y>'` führt auf ein Feld des Resorts. So geht `stadt` → `stadt-kathedrale` → `stadt` ohne weitere Angabe: die
   Stadt nennt die Kathedrale, deren Ausgang ist `back`.
 - `theme`: `'ibiza'` = Außenkarte: Türen sind unsichtbar, ein Tipp auf ein Gebäude (zusammenhängende `#`) geht durch dessen nächste Tür; die Tür muss an ein `#` des
-  Gebäudes grenzen. `'ibizain'` = Raum mit sichtbaren Türschildern. Vorgabe: `'ibiza'`, wenn `welt.frei`.
+  Gebäudes grenzen. Ein Tipp genau auf das Türfeld meint diese Tür. Die Fußmatte liegt nur, wo man durch eine Tür kam (nicht nach `versetze`). `'ibizain'` = Raum mit sichtbaren Türschildern. Vorgabe: `'ibiza'`, wenn `welt.frei`.
 - `welt` (alles freiwillig, `{}` genügt):
 
 | Feld | Wirkung |

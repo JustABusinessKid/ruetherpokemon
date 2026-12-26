@@ -92,6 +92,7 @@ export function doorEditor({ root, getMission, toast }) {
 // v28: Draußen sind die Türen unsichtbar. Ein Tipp auf ein Gebäude schickt die Figuren zur nächsten Tür dieses Gebäudes.
 // tiles = Feldzeichen der Karte ('#' = Gebäude), doors = [{ x, y, … }] (Türfelder). Ergebnis: Funktion (tx, ty) →
 // Tür (die dem Tipp nächste dieses Gebäudes) | null (Gebäude ohne Eingang in der Nähe) | undefined (kein Gebäude).
+// Das Türfeld selbst ist kein Gebäudefeld, aber dort ist der Torbogen gezeichnet: Ein Tipp genau darauf meint diese Tür.
 export function buildingDoors(tiles, w, h, doors, reach = 45) {
   const comp = new Int32Array(w * h), by = new Map();
   let n = 0;
@@ -112,6 +113,8 @@ export function buildingDoors(tiles, w, h, doors, reach = 45) {
     if (best) by.set(best, [...(by.get(best) || []), d]);
   }
   return (tx, ty) => {
+    const hier = doors.find(d => d.x === tx && d.y === ty);
+    if (hier) return hier;
     const c = tx >= 0 && ty >= 0 && tx < w && ty < h ? comp[ty * w + tx] : 0;
     if (!c) return undefined;
     let best = null, bd = reach; // der Kartenrand hängt mit Gebäuden zusammen: weiter als reach Felder ist kein Eingang „dieses“ Gebäudes

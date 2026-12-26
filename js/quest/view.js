@@ -1627,7 +1627,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     setzeNass(!!(wx && wxNass && wx.level > 0 && mapCv.bake?.obj));
     if (nass) { const T = g.getTransform(); g = gNass; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvNass.width, cvNass.height); g.setTransform(T); g.imageSmoothingEnabled = false; }
     if (mapCv.baked) zeigeKarten(sx, sy, sw, sh);
-    if (sw > 0 && sh > 0) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js)
+    if (sw > 0 && sh > 0 && !(mapCv.baked && st.mission.ohneMatte && !st.mission.padArt)) blitMap(g, mapCv, sx, sy, sw, sh); // v21: große Karten gestückelt (draw.js); gebacken malt es nur die Fußmatte, und die liegt nur hinter einer Tür (app.js outsideAt)
     if (leute && sw > 0 && sh > 0) leute.male(g, view, s, rt, welt?.gaeste?.() || leuteRegel()); // v32: die Menschen der Kulisse (ibiza-leute.js)
     if (schirme && sw > 0 && sh > 0) schirme.male(g, view, s, rt, 'schatten', schirmLage()); // v33
     if (wx && wxNass) floodDraw(g, view, s, rt, wx.level, st.w, st.h); // v26: Flutflächen und Treibgut unter den Figuren

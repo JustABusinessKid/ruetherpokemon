@@ -71,7 +71,7 @@ export function sieht(G, x0, y0, x1, y1) {
 const pos = (m, ch) => { const rows = m.layouts[0].map; for (let y = 0; y < rows.length; y++) { const x = rows[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
 // Wohin führt der Ausgang (enter: 'back') eines Raums? Im Hotel an seine Außentür (karten.out.doors). Eine Zusatzkarte nennt die Stelle selbst
 // (welt.tuer: { karte, at: [x, y] }), sonst ist es die erste Tür einer anderen Karte, die in sie hineinführt (enter: '<id>'). null = kein Ausgang dieser Art
-const heime = new WeakMap();
+const heime = new WeakMap(), netze = new WeakMap(); // netze: Ortsverzeichnis → Türnetz der Welt, die damit gebaut ist (baue); stelleVon fragt dort nach begehbarem Boden
 export function heimTuer(karten, id) {
   let C = heime.get(karten);
   if (!C) heime.set(karten, C = new Map());
@@ -163,24 +163,30 @@ export { aufWeg };
 
 // ---------- Aufbau: aus den Paketdaten werden Figuren mit festem Tagesplan und festen Plätzen ----------
 const weltGilt = (b, L) => { try { return gilt(b, { l: L }); } catch { return false; } };
-function punktIn(G, rect, seed, salz, ok = G.frei) { // fester Punkt im Ort (für „steht herum“, „schwimmt“)
-  const [x0, y0, x1, y1] = rect;
-  for (let i = 0; i < 16; i++) { const x = Math.floor(x0 + rnd(seed, salz, i * 2) * (x1 - x0 + 1)), y = Math.floor(y0 + rnd(seed, salz, i * 2 + 1) * (y1 - y0 + 1)); if (ok(x, y)) return [x, y]; }
+// In der Stadt ist '_' Fahrbahn: Dort steht keiner herum und verkauft, solange der Ort Gehweg oder Platz hat. Im Hotel bleibt jede Stelle, wo sie war.
+const fahrbahn = (karte, G) => (karte === 'stadt' ? (x, y) => G.rows[y]?.[x] === '_' : null);
+function punktIn(G, rect, seed, salz, ok = G.frei, meide = null) { // fester Punkt im Ort (für „steht herum“, „schwimmt“); meide(x, y): solche Felder nur, wenn der Ort keine anderen hat
+  const [x0, y0, x1, y1] = rect, gut = meide ? (x, y) => ok(x, y) && !meide(x, y) : ok;
+  for (let i = 0; i < 16; i++) { const x = Math.floor(x0 + rnd(seed, salz, i * 2) * (x1 - x0 + 1)), y = Math.floor(y0 + rnd(seed, salz, i * 2 + 1) * (y1 - y0 + 1)); if (gut(x, y)) return [x, y]; }
   // >>> ibiza:gaeste  Warum: In Orten mit wenig begehbarer Fläche (Salinen: 190 von 3.000 Feldern) treffen die 16 Würfe oft nichts, und um die
   // Mitte herum ist auch nichts frei: Die Figur stand dann im Wasser. Darum vor der Notlösung alle begehbaren Felder des Orts ansehen.
-  if (ok === G.frei) { const alle = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ok(x, y)) alle.push([x, y]); if (alle.length) return alle[Math.floor(rnd(seed, salz, 32) * alle.length)]; }
+  if (ok === G.frei) { const alle = [], rest = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ok(x, y)) (gut(x, y) ? alle : rest).push([x, y]); const l = alle.length ? alle : rest; if (l.length) return l[Math.floor(rnd(seed, salz, 32) * l.length)]; }
   // <<<
   return ok === G.frei ? naheFrei(G, (x0 + x1) / 2, (y0 + y1) / 2, 12) : null;
 }
 // Stelle aus Paketdaten → { karte, x, y } (genau) | null. { ort, platz, i, was } = Stelle i dieser Art am Ort (ohne platz: Mitte des Orts) ·
 // { at: [x, y], karte } = Feld (seine Mitte)
-export function stelleVon(p, ORTE) {
+export function stelleVon(p, ORTE, N = netze.get(ORTE)) {
   if (!p) return null;
   if (p.at) return { karte: p.karte || ORTE[p.ort]?.map || 'out', x: p.at[0] + 0.5, y: p.at[1] + 0.5 };
   const O = ORTE[p.ort];
   if (!O) return null;
   const sp = p.platz ? stellen(p.ort, p.platz, p.was)[p.i ?? 0] : null;
-  return sp ? { karte: O.map, x: sp[0], y: sp[1], ...(p.platz === 'bildschirm' && schirmAn(sp)) } : p.platz ? null : { karte: O.map, x: Math.floor((O.rect[0] + O.rect[2]) / 2) + 0.5, y: Math.floor((O.rect[1] + O.rect[3]) / 2) + 0.5 };
+  if (sp || p.platz) return sp ? { karte: O.map, x: sp[0], y: sp[1], ...(p.platz === 'bildschirm' && schirmAn(sp)) } : null;
+  const m = { karte: O.map, x: Math.floor((O.rect[0] + O.rect[2]) / 2) + 0.5, y: Math.floor((O.rect[1] + O.rect[3]) / 2) + 0.5 }, G = N?.G[O.map], t = G && !G.frei(m.x, m.y) && stellen(p.ort, 'treff')[0];
+  // Die Mitte liegt auf festem Grund, und ringsum ist nichts begehbar (ein Dach, so weit die Suche von versetze reicht): dann der Treffpunkt des Orts, wenn er einen hat
+  if (t) { const f = naheFrei(G, m.x, m.y, 8); if (!G.frei(f[0], f[1])) return { karte: O.map, x: t[0], y: t[1] }; }
+  return m;
 }
 // Ein Bildschirm hängt an der Wand: mass = seine Größe in Feldern, vor = das Bodenfeld, von dem aus man ihn sieht (orte.gen.js [x, y, was, b, h, vx, vy])
 export const schirmAn = sp => (sp[3] ? { mass: [sp[3], sp[4]], vor: [sp[5], sp[6]] } : null);
@@ -249,6 +255,7 @@ function wann(def) {
 // W = { N: Türnetz, figs: […], ORTE, stand, schlangen, ablagen, gast }. ORTE = js/ibiza/orte.gen.js
 export function baue(karten, ORTE, N = baueNetz(karten)) {
   const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [], reihe = new Map();
+  netze.set(ORTE, N);
   for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
   for (const roheDef of REG.figuren.values()) {
     // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
@@ -329,7 +336,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     else if (E.fest) { E.x = E.fest[0] + 0.5; E.y = E.fest[1] + 0.5; }
     else if (E.pi < 0) {
       const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
-      const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti));
+      const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.frei, fahrbahn(E.karte, G)));
       E.x = xy[0] + 0.5; E.y = xy[1] + 0.5;
       if (nass || b) E.haltung = 'schwimmt';
       else if (E.neben) { E.x += 0.35; E.y += 0.2; } // zu zweit: nicht auf demselben Fleck
@@ -393,12 +400,16 @@ function planJetzt(W, fig, L) {
   return { i };
 }
 const legBei = (c, ms) => { let t = c.start; for (const leg of c.legs) { if (ms < t + leg.ms) return { leg, k: (ms - t) / leg.ms }; t += leg.ms; } return null; };
-function grob(c, ms) { // Lage ohne Wegsuche (für den Start eines neuen Abschnitts)
+function grob(N, c, ms) { // Lage ohne Wegsuche (für den Start eines neuen Abschnitts)
   if (c.weg) return null;
   if (ms >= c.ende || !c.von) return c.ziel;
   if (ms < c.start) return c.von;
   const b = legBei(c, ms);
-  return b ? { karte: b.leg.karte, zx: Math.round(b.leg.x0 + (b.leg.x1 - b.leg.x0) * b.k), zy: Math.round(b.leg.y0 + (b.leg.y1 - b.leg.y0) * b.k) } : c.ziel;
+  if (!b) return c.ziel;
+  // Die Luftlinie des Abschnitts führt durch Häuser und Wasser. Von einem gesperrten Feld aus findet die Wegsuche nichts, und die Figur ginge in
+  // gerader Linie durch die Wand: also das nächste freie Feld, und liegt keins in der Nähe (Hafenbecken), der Anfang des Abschnitts.
+  const l = b.leg, G = N.G[l.karte], f = naheFrei(G, Math.round(l.x0 + (l.x1 - l.x0) * b.k), Math.round(l.y0 + (l.y1 - l.y0) * b.k), 12), z = G.frei(f[0], f[1]) ? f : [l.x0, l.y0];
+  return { karte: l.karte, zx: z[0], zy: z[1] };
 }
 const kopfVon = (W, e) => { const s = W.schlangen.get(e.schlange).slots[0]; return { karte: e.karte, zx: Math.floor(s[0]), zy: Math.floor(s[1]) }; };
 // Abschnitt = was für diese Figur gilt, bis sich ihr Plan oder die Lage ändert
@@ -410,7 +421,7 @@ function abschnitt(W, fig, L, alt) {
   const lageNeu = alt && !alt.weg && alt.tag === L.tag && alt.sig !== L.sig;
   if (alt?.e === e && !alt.weg && alt.tag === L.tag && (lageNeu || e.vorrang)) return { ...alt, sig: L.sig, ab: L.ms, bis: c.bis }; // die Lage hat sich geändert, ihr Plan nicht
   // Der Eintrag war schon fällig, als der alte Abschnitt begann: Dann hat die Lage sie umgeworfen (Regen!), sie geht von da los, wo sie gerade ist
-  if (lageNeu && (start <= alt.ab || alt.e?.vorrang)) { c.von = grob(alt, L.ms); start = L.ms; }
+  if (lageNeu && (start <= alt.ab || alt.e?.vorrang)) { c.von = grob(W.N, alt, L.ms); start = L.ms; }
   else if (pj.aus) c.von = kopfVon(W, pj.aus); // sie war dran: vom Kopf der Schlange aus weiter
   else { const j = planIndex(fig, L, e.von - 0.01), v = j >= 0 ? fig.plan[j] : null; c.von = v && !v.weg ? (v.schlange ? kopfVon(W, v) : v) : null; if (e.heim && !c.von) return { ...c, weg: true, ziel: null }; }
   if (!c.von || (c.von.karte === e.karte && c.von.zx === e.zx && c.von.zy === e.zy)) { c.von = null; return c; }
