@@ -45,7 +45,7 @@ const EINTRAEGE = [
   ['ausgebucht', 'Ausgebucht', 'Aus einem guten Grund.', 'Am Schalter im Fährterminal fragen.'],
   ['gruende', 'Alle sieben Gründe', 'Ein Ticket gibt es trotzdem nicht.', 'An jedem Wochentag einmal am Schalter fragen.'],
   ['nachgerechnet', 'Reserviert für Ausgebuchte', 'Mit Datum und Uhrzeit.', 'Ramona zählt nach, Viktor verlangt das Beschwerdebuch.'],
-  ['rundfahrt', 'Hafenrundfahrt', 'Nichts davon stimmt.', 'Das blaue Boot am Westkai, zehn bis sieben.'],
+  ['rundfahrt', 'Hafenrundfahrt', 'Nichts davon stimmt.', 'Kapitän Baltasar ruft am Westkai vor seinem Holzboot, zehn bis sieben.'],
   ['akkord', 'Führung im Akkord', 'Vierzehn Sehenswürdigkeiten in zwölf Minuten.', 'Nur am Kreuzfahrttag (Mittwoch und Samstag).'],
   ['bug', 'Der Bug am Pier', 'Vierzehn Decks winken zurück.', 'Am Kreuzfahrttag neben dem Fährterminal.'],
   ['becken', 'Im Hafenbecken', 'Diesel und Sonnencreme.', 'Baden verboten. Auch Ihnen.', true],

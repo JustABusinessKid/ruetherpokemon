@@ -102,3 +102,7 @@ Schlauchboot und ihr Bußgeld, die Liegegebühren, das Treibgut, der Blinktakt d
   `hafen-kreuzfahrt` im Tagesprogramm zu sehen.
 - Die ganze Suite lief nicht. Gelaufen und bestanden: die 27 eigenen Tests, `zusatzkarten`, `stadt-karte`, `pruefung`, `kette`, `nacht`, `verfolgung`, `ausfall`, `ungefragt`, `entdecken-tiere`,
   `entdecken-orte`, `markt-handel`, `fahndung-suche`, `licht`, `uhr`, `kern`, `eigenleben`; `rahmen` bis auf den Test mit der festen Paketliste (oben).
+- **Abnahme vom 26.12.2026 auf der fertigen Karte:** Das Rundfahrtboot malt die Schicht nicht mehr (die Karte hat am Liegeplatz 277/296 selbst ein Holzboot). Offen: Die Fähre der Schicht
+  (`PIER`) liegt über der gebackenen grünen Fähre am Pierkopf und einer Yacht darunter; der Bug des Kreuzfahrtschiffs (`BUG`) liegt über den gebackenen Yachten links am Pier. Beide Felder
+  brauchen freie Wasserfläche oder die Karte dort keine Boote. Die Badeleiter (`hafen-heckleiter`) hängt jetzt bei 306/338 neben dem Heck; der gezeichnete Rumpf reicht bis 357, als Wand
+  eingetragen sind nur 337 bis 340 (darunter schwimmt man durch die Yacht). Liegeplätze 77/283 und 74/289 am Fischerkai liegen an Land, `verkauf` 71/278 auf der Treppe (Plan).

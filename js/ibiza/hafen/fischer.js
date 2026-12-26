@@ -53,7 +53,7 @@ function WERKTAG_MORGEN() { return { nicht: { tag: 'sa' } }; } // morgen ist nic
 const biel = {
   id: BIEL, name: 'Biel', zeigName: true, tags: ['hafen-fischer'], look: { hemd: '#E0634C', hose: '#28282F', kurz: false, haut: '#B9773F', haar: '#28282F' },
   tag: [WEGFRUEH(), { von: '06:30', ort: KAI, platz: 'liegeplatz', was: 9, wenn: WERKTAG, als: { hand: 'eimer' }, tut: 'sortiert den Fang' }, { von: '06:30', weg: true },
-    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', was: 9, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
+    { von: '07:00', ort: KAI, platz: 'verkauf', wenn: WERKTAG, tut: 'verkauft den Fang' }, { von: '07:00', weg: true }, { von: '10:00', ort: KAI, platz: 'liegeplatz', was: 10, als: { hand: 'besen' }, tut: 'spritzt das Deck ab' },
     { von: '12:00', ort: 'stadt.mole', platz: 'sitz', tut: 'angelt nach Feierabend' }, { von: '15:00', weg: true }],
   rede: [verkauf,
     { wenn: { tut: 'angelt nach Feierabend' }, sagt: 'Den ganzen Morgen Fisch. Und was mache ich mittags? Er zuckt mit den Schultern und wirft aus.', wahl: [{ text: 'Petri Heil.' }] },
