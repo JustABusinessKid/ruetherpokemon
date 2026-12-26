@@ -2,6 +2,7 @@
 // Zettel (was am Tisch aufläuft) im eigenen Teil des Spielstands; alles, was andere fragen dürfen, als Merker:
 //   lokale-verbot-<nn> Hausverbot · lokale-schuld-<nn> geprellte Sats · lokale-geprellt Zahl der geprellten Zechen · lokale-stamm-<nn> Stammgast ab 2
 import { REG, TAG0, TAG1, minuten, hhmm, gilt, wirke, karte, serviere, zugang } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 
 export const L = id => `lokale-${id}`, ORT = nn => `stadt.lokal-${nn}`, WIRT = nn => L(`wirt-${nn}`), KELLNER = nn => L(`k-${nn}`);
 export const BILD = 'ibiza-welt/lokale/';
@@ -48,10 +49,12 @@ function schreibAn(k, Lk, name, grund) {
 // Posten: po(Lk, 'kennung', 'Name', 'Text', Sats, Wirkung, { wenn, sperre, sagt, dauert, insel: '<eintrag>', bild })
 // Am Tisch (Lk.tab) läuft er auf den Zettel, an der Theke wird sofort gezahlt. Jeder Posten zählt für „Durch die Stadt gegessen“.
 const VOLL = 'Für dich nur noch Wasser. Auch das kostet hier.';
+// Wer keinen eigenen Satz zum Servieren hat, bekommt einen des Hauses
+const SERVIERT = (Lk, name) => [`${name}. ${Lk.wirt.name} stellt es hin und ist schon wieder weg.`, `${name}. Heiß, sagt ${Lk.wirt.name}. Es stimmt.`, `${name}. Am Nebentisch schaut einer, was du bekommen hast.`, `${name}. Dazu eine Serviette aus Papier, dünn wie ein Versprechen.`];
 export function po(Lk, id, name, text, grund, wirkung, x = {}) {
   const { insel, dazu = [], ...r } = x, alk = wirkung.pegel >= 10;
   const w = [{ wirkung }, { wirkung: { sammle: { 'lokale-gegessen': insel ? [L(`in-${Lk.nn}`), L(`g-${insel}`)] : L(`in-${Lk.nn}`) }, zaehle: 'lokale-bestellt' } }, ...dazu];
-  return { id: L(`${Lk.nn}-${id}`), name, text, ...r, ...(alk && { wenn: r.wenn ? { alle: [r.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: r.sperre || VOLL }),
+  return { id: L(`${Lk.nn}-${id}`), name, text, sagt: SERVIERT(Lk, name.replace(/^\d+ · |^\w+: /, '')), ...r, ...(alk && { wenn: r.wenn ? { alle: [r.wenn, { ohne: 'voll' }] } : { ohne: 'voll' }, sperre: r.sperre || VOLL }),
     ...(Lk.tab ? { rechnung: k => preis(k, Lk, grund), wirkung: [...w, { wirkung: k => schreibAn(k, Lk, name, grund) }] } : { preis: grund, wirkung: w }) };
 }
 
@@ -85,7 +88,7 @@ export function prelle(k, Lk, x = {}) {
 }
 function gestellt(k, Lk) { // eingeholt: doppelt zahlen, so weit es reicht. Das Hausverbot bleibt, bis man sich beim Wirt entschuldigt
   const nn = Lk.nn, n = flag(k, L(`schuld-${nn}`)), z = Math.min(sats(k), n * 2);
-  wirke({ sats: -z, laune: -8, zaehle: 'lokale-gestellt', sagt: `${Lk.wirt.name} hat dich. Er nimmt ${fmt(z)} Sats und deinen Stolz.`, ...(z >= n * 2 ? { flagWeg: L(`schuld-${nn}`) } : {}) }, k);
+  wirke({ sats: -z, laune: -8, zaehle: 'lokale-gestellt', sagt: `${Lk.wirt.name} hat dich. Das kostet ${fmt(z)} Sats und deinen Stolz.`, ...(z >= n * 2 ? { flagWeg: L(`schuld-${nn}`) } : {}) }, k);
 }
 // Beim Wirt: Schuld doppelt zahlen, dann ist das Hausverbot weg
 const suehne = (k, Lk) => { const nn = Lk.nn, n = Math.max(200, flag(k, L(`schuld-${nn}`)) * 2); if (sats(k) < n) return (k.zt = 'So viel hast du nicht. Er wartet. Er hat Zeit.'); wirke({ sats: -n, flagWeg: [L(`verbot-${nn}`), L(`schuld-${nn}`)], ruf: { wirte: 3 }, tagebuch: `${Lk.name}: Schuld beglichen. Man darf wieder hinein.` }, k); k.zt = Lk.wirt.vergibt || 'Er zählt nach. Zweimal. „Gut. Setz dich. Aber da, wo ich dich sehe.“'; };
@@ -127,7 +130,7 @@ const rechnungZuege = Lk => { const nn = Lk.nn, extra = p => !!Lk.gedeck && (Lk.
   einmalHeute(L('zug-micha'), { text: 'Micha repariert das Kartengerät', wenn: { team: 'micha' }, dauert: 10, chance: { kunst: 'technik', basis: 0.45 },
     gut: { sagt: 'Micha hat es aus- und wieder eingeschaltet. Das Gerät piept zum ersten Mal seit März. Fünfzehn Prozent Nachlass, und man kennt ihn jetzt.', wirkung: k => { for (const p of zettel(k, nn)) p[1] = Math.round(p[1] * 0.85 / 10) * 10; wirke({ flag: { [L(`stamm-${nn}`)]: '+1' } }, k); }, weiter: 'rechnung' },
     schlecht: { sagt: 'Jetzt piept es dauernd. „Nur bar“, sagt der Kellner. Er sagt es zu Micha.', wirkung: { ruf: { wirte: -1 } }, weiter: 'rechnung' }, wirkung: {} }),
-  { text: k => `Christian gibt Trinkgeld nach Formel (${fmt(summe(k, nn) * 1.07)} Sats)`, wenn: { alle: [{ team: 'christian' }, k => sats(k) >= summe(k, nn) * 1.07] }, wirkung: k => { zahle(k, Lk, 1.07, 0.5); k.zt = `Christian: „Sieben Prozent. Mehr gibt der Markt nicht her.“ ${k.zt}`; }, sagt: k => k.zt },
+  { text: k => `Christian gibt Trinkgeld nach Formel (${fmt(summe(k, nn) * 1.07)} Sats)`, wenn: { alle: [{ team: 'christian' }, k => sats(k) >= summe(k, nn) * 1.07] }, wirkung: k => { zahle(k, Lk, 1.07); wirke({ ruf: { wirte: 1 }, zaehle: 'trinkgeld' }, k); k.zt = `Christian: „Sieben Prozent. Mehr gibt der Markt nicht her.“ ${k.zt}`; }, sagt: k => k.zt }, // reicht für ein Nicken, nicht für den Stammtisch
 ]; };
 
 // ---------- Tisch ----------
@@ -197,13 +200,14 @@ export function wirt(Lk) {
         { text: 'Was ist los in der Stadt?', wenn: k => stamm(k, nn), zeige: 'immer', sperre: 'Das erzählt man hier nur Stammgästen. Großzügiges Trinkgeld hilft.', sagt: k => klatsch(k, Lk) },
         { text: 'Nichts, danke.' }] }] };
 }
-// Ein ganzes Lokal aus seiner Beschreibung: Ort (Name, Zeiten, Hausverbot), Karte, Wirt, Tische oder Theke, Zettel im Fenster
+// Ein ganzes Lokal aus seiner Beschreibung: Ort (Name, Zeiten, Hausverbot), Karte, Wirt, Tische oder Theke, Zettel im Fenster.
+// Theke mit ein paar Stühlen davor (ohne tab): Am Platz wird bestellt und gezahlt wie an der Theke
 export function lokal(Lk) {
   const nn = Lk.nn, kid = L(nn), tab = !!Lk.tab;
   return {
     orte: { [ORT(nn)]: { name: Lk.name, offen: Lk.offen, zu: Lk.zu, zugang: [{ wenn: k => !verbot(k, nn), sonst: `Hausverbot im ${Lk.name}. Die Schuld beim Wirt begleichen hilft.`, wer: WIRT(nn) }, ...(Lk.zugang || [])], ...(Lk.klang && { klang: Lk.klang }) } },
     karten: { [kid]: { name: Lk.name, text: Lk.text, ort: ORT(nn), warte: Lk.warte ?? (tab ? 3 : 1.2), ruf: 'wirte', art: 'essen', bringt: [KELLNER(nn)], zettel: 'auf den Zettel', ...(tab && { platz: 'sitz' }), ...Lk.karte, posten: Lk.posten } },
     figuren: [wirt(Lk)],
-    punkte: [...(tab ? [tisch(Lk, Lk.tisch), fensterZettel(Lk)] : []), ...(Lk.theke === false ? [] : [{ id: L(`${nn}-theke`), ort: ORT(nn), platz: 'theke', i: 0, name: Lk.name, zeichen: tab ? 'glas' : 'teller', ...(Lk.thekeTun ? { tun: Lk.thekeTun } : tab ? { rede: [{ sagt: `An der Theke von ${Lk.wirt.name} wird nicht bestellt. Dafür gibt es die Tische. Und ihn.` , wahl: [{ text: 'Zum Tisch gehen' }, { text: 'Den Aushang lesen', sagt: Lk.aushang || `Im Fenster: „${Lk.name}“. Darunter die Zeiten, mit Kreide nachgebessert.`, wirkung: { kennt: ORT(nn) } }] }] } : { tun: { karte: kid } }) }])],
+    punkte: [...(tab ? [tisch(Lk, Lk.tisch), fensterZettel(Lk)] : ORTE[ORT(nn)]?.spots?.sitz?.length ? [{ id: L(`${nn}-platz`), ort: ORT(nn), platz: 'sitz', jede: true, klein: true, name: `Platz · ${Lk.name}`, zeichen: 'teller', tun: { karte: kid } }] : []), ...(Lk.theke === false ? [] : [{ id: L(`${nn}-theke`), ort: ORT(nn), platz: 'theke', i: 0, name: Lk.name, zeichen: tab ? 'glas' : 'teller', ...(Lk.thekeTun ? { tun: Lk.thekeTun } : tab ? { rede: [{ sagt: `An der Theke von ${Lk.wirt.name} wird nicht bestellt. Dafür gibt es die Tische. Und ihn.` , wahl: [{ text: 'Zum Tisch gehen' }, { text: 'Den Aushang lesen', sagt: Lk.aushang || `Im Fenster: „${Lk.name}“. Darunter die Zeiten, mit Kreide nachgebessert.`, wirkung: { kennt: ORT(nn) } }] }] } : { tun: { karte: kid } }) }])],
   };
 }

@@ -62,6 +62,7 @@ export default {
   orte: {
     [RAUM]: { offen: L07.offen, zu: L07.zu, licht: 0.35, zugang: [
       { wenn: k => !verbot(k, '07'), sonst: 'Hausverbot im Bastió Daurat. Dein Name steht im Buch. Durchgestrichen.', wer: ANSELM },
+      { wenn: { ohne: ['gesucht', 'grossfahndung'] }, sonst: '„Ausgebucht.“ Don Anselm sieht auf ein Blatt neben der Kasse. Darauf ist eine Zeichnung. Sie sieht dir ähnlich. Erst muss Gras über die Sache wachsen.', wer: ANSELM },
       { wenn: { eins: [{ zeit: ['13:00', '16:00'] }, { nicht: { einmal: 'lokale-reserviert' } }, k => stamm(k, '07')] }, sonst: '„Haben die Herrschaften reserviert?“ Abends kommt man nur mit Reservierung hinein. Don Anselm steht an der Tür und nimmt sie an.', wer: ANSELM },
       { wenn: { eins: [{ traegt: { tag: 'lange-hose' } }, { traegt: { tag: 'schick' } }] }, sonst: '„Mit kurzen Hosen bis zur Tür. Nicht weiter.“ Eine lange Hose oder etwas Schickes hilft.', wer: ANSELM }],
       klang: [{ musik: { bpm: 66, noten: [64, 0, 67, 0, 71, 0, 67, 0], form: 'sine', laut: 0.2 }, rauschen: { laut: 0.15, tief: 900 } }] },
