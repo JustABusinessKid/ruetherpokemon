@@ -100,6 +100,11 @@ def licht_schreiben(licht):
     for b in render.boote():
         g = math.radians({"rechts": 0, "unten": 90, "links": 180, "oben": 270}[b["lage"]]); u = {"heck": 0.0, "mitte": -b["laenge"] / 2, "bug": -b["laenge"]}[b["anker"]]
         boote.append([int(round(b["x"] + math.cos(g) * u)), int(round(b["y"] + math.sin(g) * u)), int(b["laenge"]), ("rechts", "unten", "links", "oben").index(b["lage"])])
+    for n in render.V.NAMEN:                                 # von Hand gesetzte Boote der Viertel (v_hafen.BOOTE_HAND: x, y in Feldern, Meter, Lage, Drehung, Art, Anker, …), nur die fast geraden
+        for x, y, m, lage, dreh, art, anker, *_ in render.aus(n, "BOOTE_HAND", ()):
+            if abs(dreh) > 15: continue
+            g = math.radians({"rechts": 0, "unten": 90, "links": 180, "oben": 270}[lage]); L = m * F.PPM; u = {"heck": 0.0, "mitte": -L / 2, "bug": -L}[anker]
+            boote.append([int(round(x * F.TP + math.cos(g) * u)), int(round(y * F.TP + math.sin(g) * u)), int(L), ("rechts", "unten", "links", "oben").index(lage)])
     farben = list(render.LICHTFARBE); rgb = [list(render.LICHTFARBE[k]) for k in farben]
     def fi(f):
         if isinstance(f, str): return farben.index(f)

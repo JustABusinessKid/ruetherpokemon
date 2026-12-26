@@ -155,7 +155,8 @@ def liste_plaetze(name):
         if R.V.von_feld(x, y) == name: print(f"  {regel:9} {bs:24} {x:g}/{y:g}  {opt}")
 
 
-def naht(stellen=((1848, 7968), (7968, 5900), (9900, 9200), (5200, 3900), (2000, 9100))):
+def naht(stellen=((1848, 7968), (7968, 5900), (9900, 9200), (5200, 3900), (2000, 9100),
+                  (6050, 7250), (6976, 1472), (4200, 8500), (7700, 5100), (8000, 7400), (11700, 10000))):      # dazu je eine Stelle in Sa Penya, oben, Hafen, tor, La Marina, Westen (dort gab es Naehte)
     """Selbstpruefung: zwei Fenster, die sich ueberlappen, muessen im gemeinsamen Teil Pixel fuer Pixel gleich sein (sonst gibt es Naehte zwischen den Bloecken)"""
     import render as R
     for x, y in stellen:

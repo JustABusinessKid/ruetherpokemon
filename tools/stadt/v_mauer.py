@@ -128,6 +128,7 @@ DINGE = [
     ("gruen:wegweiser", 374.0, 117.0, dict(n=2, seed=3)), ("gruen:laterne", 370.0, 117.0, dict(typ="mast", seed=5)),
     # Windrosen in der Mitte der Bollwerke (flach)
     ("boden:rosette", 271.5, 35.5, dict(r=44, z=-1)), ("boden:rosette", 336.0, 60.5, dict(r=40, z=-1)), ("boden:rosette", 376.5, 127.5, dict(r=40, z=-1)),
+    ("boden:rosette", 280.5, 196.5, dict(r=40, z=-1)),                                      # bau: Sant Joan
 ]
 # Auf den Bollwerken, nach dem Plattenband gezeichnet (ZEICHNE), alle an Feldecken: Kugelstapel neben den Geschützen von Sant Jaume, Fahnen
 BOLLWERK = [
@@ -135,6 +136,9 @@ BOLLWERK = [
     ("mauern:kugelstapel", 332.0, 53.0, dict(n=2)), ("mauern:fahnenmast", 345.0, 60.0, dict(fahne="streifen")),
     ("mauern:fahnenmast", 272.0, 27.0, dict(fahne="streifen", seed=2)), ("mauern:fahnenmast", 392.0, 138.0, dict(fahne="rot", seed=3)),
     ("mauern:fahnenmast", 286.0, 201.0, dict(fahne="streifen", seed=4)),
+    # bau: Sant Joan war bis auf Laternen, Fahne und Fernrohr leer; Kugelstapel, Tafel und Sonnenuhr an Feldecken hinter der Brüstung
+    ("mauern:kugelstapel", 266.0, 196.0, dict(n=3)), ("mauern:kugelstapel", 273.0, 198.0, dict(n=4)), ("mauern:kugelstapel", 281.0, 200.0, dict(n=3)),
+    ("mauern:kugelstapel", 296.0, 193.0, dict(n=2)), ("mauern:infotafel", 288.0, 199.0, dict(art="pult")), ("mauern:sonnenuhr", 277.0, 195.0, {}),
 ]
 BOOTE = {}
 LICHT = [(370.0, 117.0 - 58 / 32), (367.0, 106.6, "kette", dict(nach=(375.0, 106.2), farbe="warm")), (375.0, 106.2, "kette", dict(nach=(383.0, 106.6), farbe="warm"))]
@@ -176,6 +180,7 @@ def ZEICHNE(base, top, fenster):
     W.kueste(base, fe, mein & (fe.klasse == S.WASSER))
     # ---- Bewuchs in Zonen: Gürtel aus Agaven und Kakteen am Mauerfuß, Pinien am Südhang, karge Macchia, Park
     frei = mein & ~fe.begehbar & ~wand & ~front
+    frei &= ~fe.rechteck(237.0, 172.0, 246.0, 177.4)                                         # bau: vor dem Torbau des Portal de ses Taules wächst nichts (Kakteen deckten die rechte Nische)
     g = guertel & frei & np.isin(fe.klasse, (S.HANG, S.MAUER, S.FELS))
     if g.any(): KG.streue(base, top, g, GUERTEL, 11, 28, ur, rand=5)
     gg = guertel & frei & (fe.klasse == S.GRUEN)

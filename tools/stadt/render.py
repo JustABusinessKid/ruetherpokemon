@@ -373,7 +373,14 @@ def _auf_feld():
         lab, _ = ndi.label(kl == c)
         for i, sl in enumerate(ndi.find_objects(lab), 1):
             g = tuple(slice(max(0, q.start - 3), q.stop + 3) for q in sl)
-            out[g][lab[g] == i] = KB._richtung(lab[g] == i, Hf[g])
+            ys, xs = np.nonzero(lab == i); ri = KB._richtung(lab[g] == i, Hf[g])
+            if len(xs) >= 6:                                    # lange gerade Treppe: Stufen quer zum Lauf, auch wenn das Gelaendemodell dort quer faellt (Santa Llucia, Fischerkai)
+                c = np.cov(np.stack([xs, ys]).astype(np.float64)); ew, ev = np.linalg.eigh(c); ax = ev[:, 1]
+                if ew[1] > 5.0 * max(ew[0], 0.25) and max(abs(ax[0]), abs(ax[1])) > 0.85:
+                    senk = abs(ax[1]) > abs(ax[0]); u = ys if senk else xs
+                    st = np.polyfit(u, Hf[ys, xs], 1)[0] if np.ptp(u) else 0.0
+                    ri = (2 if st > 0 else 0) if senk else (1 if st > 0 else 3)
+            out[g][lab[g] == i] = ri
     return out
 
 

@@ -9,11 +9,11 @@ Die sieben Viertel-Agenten arbeiten danach nur in `tools/stadt/v_<viertel>.py`; 
 | Datei | Inhalt |
 |---|---|
 | `tools/stadt/render.py` | `window(px0, py0, w, h) -> (base, top)`: Boden, Bewuchs, Hafen, Festung, Häuser, Fronten, Stadtmöbel, Viertel-Dateien (`SCHRITTE`). `Fenster` (Umrechnen, Masken, `ding`, `leuchte`), `hausliste()`, `regeln()`, `boote()`, `daten()` |
-| `tools/stadt/v_hafen.py`, `v_marina.py`, `v_penya.py`, `v_west.py`, `v_tor.py`, `v_oben.py`, `v_mauer.py` | leere Vorlagen mit Kopfkommentar: `STIL`, `FRONTEN`, `DINGE`, `BOOTE`, `ZEICHNE`, `LICHT`, `WEG` |
+| `tools/stadt/v_hafen.py`, `v_marina.py`, `v_penya.py`, `v_west.py`, `v_tor.py`, `v_oben.py`, `v_mauer.py` | die sieben Viertel, von Hand ausgearbeitet (`STIL`, `FRONTEN`, `DINGE`, `BOOTE`, `ZEICHNE`, `LICHT`, `WEG`); Helfer daneben: `v_hafen_teile.py`, `v_marina_dinge.py`, `v_marina_haus.py`, `v_marina_kirche.py`, `v_penya_dinge.py`, `v_west_teile.py`, `v_oben_bauten.py`, `v_mauer_wand.py`. Inhalt und Erfundenes je Viertel im Kopfkommentar |
 | `tools/stadt/NOTES.md` | Anleitung für die Viertel: Befehle, Bausteine, Gebäude und Parzellen ansprechen, prüfen, Grenzen |
 | `tools/stadt/bake.py` | `view`, `viertel`, `all`, `roh`, `haeuser`, `plaetze`, `wer`, `bausteine`, `naht` (alles in Feldern) |
 | `tools/stadt/export.py` | Bildstücke und Pyramide (`base`, `top`; 512 Pixel, 4 Stufen), `js/ibiza/stadt/licht.gen.js`, Spieldaten mit `bake`; `rest` und `licht` für Teilläufe |
-| `art/ibiza/in-stadt/` | die gebackene Karte (13920 × 12480 Pixel, 435 × 390 Felder; 1531 Stücke, 59 MB) |
+| `art/ibiza/in-stadt/` | die gebackene Karte (13920 × 12480 Pixel, 435 × 390 Felder; 1667 Stücke, 65 MB) |
 | `js/ibiza/stadt/index.js` | Paket `stadt`: `orte` mit `klang` je Viertel (`tag:viertel-<name>`) und für die ganze Karte; `KULISSE` |
 | `js/ibiza/stadt/licht.gen.js` | erzeugt: Fenster, Kerzen, Lichter (Laternen, Schilder, Ketten, Leuchtfeuer), Boote in Weltpixeln |
 | `js/ibiza/bild/stadt.js` | Bildschicht `stadt` (nur Karte `stadt`): `boden` Schimmer auf dem Wasser und Glanz an den Booten, `kronen` Nachtlicht, `licht` helle Flecken der Lichtkarte |
@@ -36,6 +36,35 @@ Geändert in Dateien anderer: `tools/stadt/k_haeuser.py` (eine Zeile: sehr flach
    `LICHT` der Viertel). Die Bildschicht ordnet sie in Kacheln von 16 Feldern und bestimmt einmal je Urlaubsminute, was im Ausschnitt brennt.
    Fenster: drei von zehn bleiben dunkel, die anderen gehen zwischen 18:50 und 20:20 an und zwischen 21:30 und 00:50 aus (Nachteulen um drei, Frühaufsteher
    ab 05:45); Schilder der Bars ab 21 Uhr. Für beide Spieler gleich (Tag, Uhr, Stelle).
+
+## Zusammenführung der Viertel (`bau2`, 26.12.2026)
+
+Die sieben Branches `st-v-*` sind zusammengeführt, die Karte ist neu gebacken (1667 Stücke, 64,8 MB; Stufe 0: 700 `base`, 505 `top`; drei Prozesse: 7,5 bis 9,5 Minuten).
+Aus den Berichten der Viertel eingearbeitet:
+
+- **Nähte.** Kleinkram am Boden (`boden:kanaldeckel_*`, `fleck_*`, `riss`, `moos`, `laub`, `podest`, `treppe`, `rampe`, `KB.streue`) würfelte nach Bildpixeln und sah in zwei
+  Backblöcken verschieden aus. Jetzt nach Weltpixeln (`k_boden.URSPRUNG`, setzt `render.zeichne` je Fenster). Die Steigrichtung der Treppen und Rampen kam je Fenster aus der
+  angeschnittenen Fläche; jetzt einmal für die ganze Karte (`render._auf_feld`). Lange gerade Treppen sind quer zum Lauf gestuft, auch wo das Geländemodell quer fällt
+  (Santa Llúcia, Treppe am Fischerkai). `bake.py naht` prüft elf Stellen (je eine in jedem Viertel, an dem eine Naht gemeldet war); 15 Stellen sind Pixel für Pixel gleich.
+- **Feldraster.** Bus, drei Taxis, zwölf geparkte Autos und der Lieferwagen aus `v_west.py` stehen auf der Fahrbahn. Die 60 Felder, die sie zu mindestens 30 % decken, sind
+  nicht mehr begehbar (`game.FEST_DAZU`, Zeichen `T`): begehbar 45998 statt 46058 Felder, das Netz bleibt ein Stück, keine Stelle des Plans liegt darauf. Wer
+  `v_west.FAHRZEUGE` ändert, zieht die Liste nach. Sonst blieb das Raster, wie es war.
+- **`FRONTEN farbe`** nimmt ein einzelnes `(r, g, b)` oder eine Dreierreihe aus `pal_haeuser` (vorher brach ein Tupel ab).
+- **Portal de ses Taules.** Der Gürtel aus Agaven und Kakteen von `v_mauer` wuchs über die rechte Nische des Torbaus; vor dem Torbau wächst jetzt nichts.
+- **Baluard de Sant Joan** war bis auf Laternen, Fahne und Fernrohr leer: Windrose, vier Kugelstapel, Pulttafel, Sonnenuhr (Feldecken hinter der Brüstung).
+- **Glanz an den Booten.** `licht.gen.js` nennt auch die von Hand gesetzten Boote (`v_hafen.BOOTE_HAND`, nur die höchstens 15 Grad gedrehten): 64 statt 23.
+
+Abnahme: Übersicht der ganzen Karte, 20 Ausschnitte in zoom 2 (jedes Viertel und jede Viertelgrenze), im Firefox (412 × 780) 13 Stellen bei Tag (13:00), zur goldenen
+Stunde (19:40) und bei Nacht (22:30), nach dem zweiten Bake fünf Stellen erneut bei Tag und Nacht. Keine Fehler in der Seite, keine Naht an einer Viertelgrenze, Nacht
+weder zu dunkel noch überstrahlt. Rechenzeit je Bild im Firefox (Median / 95 %): Hafen 5 / 7 ms, Yachtsteg 6 / 8, La Marina 4 / 7, Hippiemarkt 4 / 7, Bollwerk 4 / 8 (13:00);
+Hafen, La Marina, Hippiemarkt, Bollwerk je 5 / 8 (22:30); zum Vergleich `out` am Pool 7 / 10 (14:00) und 6 / 8 (22:30). Bildabstand überall 16,7 ms.
+
+Nicht eingearbeitete Wünsche der Viertel (bleiben offen): Parzellen mit dem Haus neben oder unter dem Türfeld haben keine Ladenfront (nur Segel, Zeichen und was die Viertel
+davorgestellt haben); besondere Bauten zeichnen das Haus aus dem Grundriss darunter weiter (Mercat Vell: Dachstreifen rechts und links der Halle); Mauerhöhen bleiben gekappt,
+wo darunter ein Weg läuft; `render.boote` sucht die Wasserkante nur 6 Felder weit und setzt Boote an schrägen Stegen gerade (v_hafen setzt die fehlenden von Hand);
+`STIL flaechen` kennt nur Rechtecke; Hausfronten über `haus(front=…)` haben kein eigenes Schildlicht; `boden:`-Kleinteile liegen nicht im Hausschatten; Plan: Verkaufsstellen
+des Fischerkais liegen auf der Treppe zur Mole (71/278, 69/281), Bushalt und Tische von lokal-12 und lokal-13 auf der Fahrbahn, keine `kanone`-Stellen auf Sant Joan, Sant Pere,
+Sant Jordi, Santa Tecla, Sant Bernat.
 
 ## Kennungen für andere
 
@@ -88,8 +117,12 @@ __welt.versetze({ karte: 'stadt', at: [40, 370] })                              
 
 ## Offen und ungeprüft
 
-- Die Karte ist das Gerüst nach Regeln: Die Viertel arbeiten sie von Hand aus. Wahrzeichen stimmen noch nicht in Form und Lage (Kathedrale im Rechteck um
-  ihren schrägen Grundriss und an begehbaren Feldern angeschnitten; Burg, Sa Peixateria, Es Polvorí, Rathaus als gewöhnliche Häuser).
+- Kein Viertel hat Fotos oder Luftbilder aus dem Netz als Vorlage angesehen (nur v_hafen und v_mauer das Luftbild des Plans): Form und Farbe der Wahrzeichen stammen aus dem Plan
+  und aus Ortskenntnis. Nicht jedes Haus ist einzeln beurteilt.
+- Schwächen, die nach der Abnahme stehen: Zebrastreifen am Busbahnhof ragt rechts auf den Gehsteig (Felder 371–373 / 312–313); neben dem Kathedralturm liegt ein rechteckiger
+  Schatten auf dem Dach (214–215 / 93–96); Lokal 15 hat eine waagerechte Front an schräger Fassade (286 / 87); am Carrer de sa Riba hängt eine Leine frei über der Gasse (94 / 246–249);
+  die Neustadt rechts unten (ab 380 / 300) und die Bollwerke Sant Joan und Santa Llúcia bleiben weite, karge Flächen; die Grabfigur am Rathausplatz steht auf der Kante der
+  begehbaren Felder 157/115 und 158/115; die Treppe am Portal Nou (360–366 / 112–122) ist breit und quer gestuft.
 - Portal Nou und die drei Tunnel haben keinen Torbau (die Mauer zeigt dort nicht zum Betrachter); der Durchgang liegt als Mauerstück in `top`.
 - Mauerhöhen sind gekappt, wo darunter ein Weg läuft: Am Portal de ses Taules ist die Mauer rund 90 Pixel hoch.
 - Denkmal an der Vara de Rey (5 × 4 Felder) und Obelisk (3 × 3) sind größer als ihr fester Sockel (2 × 2): Figuren laufen am Rand hindurch.
