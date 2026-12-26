@@ -235,8 +235,8 @@ def d_becken(im, d, x, y, rng):          # kleines Tauchbecken
 # Name: (Breite, Höhe, Funktion, Schattenlänge, Gewicht, nur Terrasse)
 DACHZEUG = {
     'waesche': (41, 13, d_waesche, 2, 5, False), 'toepfe': (19, 14, d_toepfe, 2, 5, False), 'liegestuhl': (11, 27, d_liege, 1, 3, True),
-    'wassertank': (20, 16, d_tank, 4, 4, False), 'antenne': (13, 23, d_antenne, 0, 5, False), 'schuessel': (12, 13, d_schuessel, 2, 4, False),
-    'klima': (16, 11, d_klima, 3, 5, False), 'solar': (22, 19, d_solar, 3, 3, False), 'solarstrom': (32, 18, d_pv, 2, 2, False),
+    'wassertank': (20, 16, d_tank, 4, 4, False), 'antenne': (13, 23, d_antenne, 0, 4, False), 'schuessel': (12, 13, d_schuessel, 2, 4, False),
+    'klima': (16, 11, d_klima, 3, 5, False), 'solar': (22, 19, d_solar, 3, 3, False), 'solarstrom': (32, 18, d_pv, 2, 1, False),
     'dachluke': (12, 12, d_luke, 2, 3, False), 'pergola': (44, 30, d_pergola, 3, 2, True), 'aufbau': (28, 30, d_aufbau, 6, 3, False),
     'kamin': (10, 11, d_kamin, 4, 4, False), 'tisch': (27, 27, d_tisch, 1, 3, True), 'schirmtisch': (34, 36, d_schirmtisch, 3, 2, True),
     'gasflaschen': (21, 7, d_butan, 2, 2, False), 'becken': (40, 24, d_becken, 0, 0, True), 'beet': (30, 10, d_beet, 2, 2, True), 'geruempel': (18, 14, d_geruempel, 2, 2, False),
@@ -346,10 +346,12 @@ def tuer(d, x, y, w, h, farbe, st, rng, art='blatt'):
     if art in ('offen', 'perlen'):
         d.rectangle([x, y, x + w - 1, y + h - 1], fill=C.INNEN[2])
         d.rectangle([x, y + h - 5, x + w - 1, y + h - 1], fill=C.INNEN[1])
-        if art == 'perlen':                                                   # Perlenvorhang
+        if art == 'perlen':                                                   # Perlenvorhang: Schnüre in wiederkehrenden Farben
+            f = [(226, 204, 140), (240, 232, 210), (226, 204, 140), (150, 190, 200), (226, 204, 140), (222, 130, 100)]
             for i in range(x, x + w):
-                c = wahl(rng, [(214, 190, 120), (150, 190, 200), (220, 120, 90), (236, 226, 200)])
-                for j in range(y + (i % 2), y + h - 1, 2): d.point((i, j), fill=c)
+                c = f[(i - x) % len(f)]
+                d.line([(i, y), (i, y + h - 2 - (i % 3))], fill=c)
+                for j in range(y + 2 + (i * 2) % 5, y + h - 2, 5): d.point((i, j), fill=dunkel(c, .72))
         return
     d.rectangle([x, y, x + w - 1, y + h - 1], fill=farbe[1])
     d.line([(x, y), (x, y + h - 1)], fill=farbe[0]); d.line([(x + w - 1, y), (x + w - 1, y + h - 1)], fill=farbe[2])

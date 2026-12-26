@@ -34,10 +34,11 @@ reihe(base, top, polygon, seed=0, geschosse=(2, 4), stile=(…), fronten=None, b
     Höhe und Farbe wechseln von Haus zu Haus. richtung 'quer' teilt nebeneinander (Fronten nach unten), 'tief' hintereinander
     (nur das vorderste zeigt die ganze Front, die hinteren ragen darüber hinaus), 'auto' nach der Form. fronten: None, eine Art
     für alle oder eine Liste (None = Wohnhaus) der Reihe nach. steigung: Pixel, die jedes hintere Haus höher steht ('tief').
+    reihe_liste(polygon, …) mit denselben Angaben liefert nur die Einträge, um sie mit anderen in einem haeuser()-Aufruf zu setzen.
     Beispiel: reihe(base, top, [(0, 300), (640, 300), (640, 470), (0, 470)], seed=5, fronten=['souvenir', None, 'eis', 'tapas'])
-hanghaus(base, top, polygon, geschosse=2, stil='weiss', seed=0, stufen=2, steigung=22, sockel=10, front=None, schatten=True) -> [angaben, …]
-    Gestaffeltes Haus am Hang (unten im Bild ist bergab): `stufen` Kuben hintereinander, jeder `steigung` Pixel höher, vorn
-    Bruchsteinsockel mit Außentreppe. Beispiel: hanghaus(base, top, [(0, 0), (128, 0), (128, 256), (0, 256)], 2, 'kalk', seed=1, stufen=3)
+hanghaus(base, top, polygon, geschosse=2, stil='weiss', seed=0, stufen=2, steigung=36, sockel=10, front=None, schatten=True) -> [angaben, …]
+    Gestaffeltes Haus am Hang (unten im Bild ist bergab): `stufen` Kuben hintereinander, jeder `steigung` Pixel höher (36 zeigt
+    vom hinteren Kubus genau ein Geschoss über dem Dach des vorderen), vorn Bruchsteinsockel mit Außentreppe. Beispiel: hanghaus(base, top, [(0, 0), (128, 0), (128, 256), (0, 256)], 2, 'kalk', seed=1, stufen=3)
 front(base, top, x, y, breite, art, seed=0, hoehe=30, farbe=None, auslage=True, wand=None) -> angaben
     Nur das Erdgeschoss als Laden, Lokal oder Bar auf eine vorhandene Wand: (x, y) ist das linke Ende auf der Bodenlinie, die Front
     reicht `hoehe` Pixel hinauf und bis 22 px hinunter (Auslage in base, Markise in top). wand: Stil, mit dem die Fläche vorher
@@ -47,6 +48,7 @@ front(base, top, x, y, breite, art, seed=0, hoehe=30, farbe=None, auslage=True, 
     strand zeichnen wie cocktail). Beispiel: front(base, top, 96, 480, 96, 'paella', seed=2)
 leine(base, top, x0, y0, x1, y1, art='kabel', seed=0)
     Etwas Gespanntes zwischen zwei Punkten, nur in top: kabel (Stromkabel), waesche, lichter (Lichterkette, bei Tag aus), wimpel.
+    Geht auch quer über die Gasse (steil im Bild): Wäsche und Wimpel hängen dann seitlich. Darunter bleibt alles begehbar.
     Beispiel: leine(base, top, 100, 200, 260, 210, 'waesche', seed=4)
 sonnensegel(base, top, punkte, farbe=None, seed=0)
     Tuch über der Gasse zwischen drei oder vier Punkten, nur in top; darunter bleibt alles begehbar.
@@ -116,10 +118,12 @@ def _masse(n, sockel, grenze):
 
 
 def _laeufe(mask):
-    h, w = mask.shape
-    db = np.zeros((h, w), np.int32)
-    for y in range(h - 2, -1, -1): db[y] = np.where(mask[y], db[y + 1] + 1, 0)
-    return db
+    """Je Pixel der Abstand zur Unterkante (db) und zur Oberkante (dt) seines senkrechten Laufs."""
+    h = mask.shape[0]; z = np.arange(h)[:, None]
+    unter = np.minimum.accumulate(np.where(mask, h, z)[::-1], axis=0)[::-1]      # nächste freie Zeile darunter
+    ueber = np.maximum.accumulate(np.where(mask, -1, z), axis=0)                 # nächste freie Zeile darüber
+    db = np.where(mask, unter - z, 0); dt = np.where(mask, z - ueber, 0)
+    return db, dt
 
 
 def _kanten(pts, mask):
@@ -150,8 +154,8 @@ def _kanten(pts, mask):
 def _lege(ziel, streifen, x0, yb, hvis, db=None, fid=None, nr=0):
     """Geraden Fassadenstreifen spaltenweise an die Unterkante yb legen (schräge Kanten scheren ihn)."""
     wf = len(yb); rows = min(streifen.shape[0], hvis) if db is not None else streifen.shape[0]
-    J, I = np.mgrid[0:rows, 0:wf]
-    Yz = yb[None, :] - hvis + 1 + J; Xz = x0 + I
+    J = np.arange(rows)[:, None]
+    Yz = yb[None, :] - hvis + 1 + J; Xz = np.broadcast_to(x0 + np.arange(wf)[None, :], Yz.shape); J = np.broadcast_to(J, Yz.shape)
     ok = (Yz >= 0) & (Yz < ziel.shape[0]) & (Xz >= 0) & (Xz < ziel.shape[1]) & (streifen[:rows, :wf, 3] > 0)
     if db is not None:
         ok &= db[np.clip(Yz, 0, ziel.shape[0] - 1), np.clip(Xz, 0, ziel.shape[1] - 1)] == hvis - J
@@ -171,8 +175,13 @@ def _bau(poly, n, st, seed, front, dach, sockel, verdeckt, zeug):
     pts = [(x + RL, y + RO) for x, y in poly]
     mi = Image.new('L', (w, h), 0); ImageDraw.Draw(mi).polygon(pts, fill=1, outline=1)
     mask = np.asarray(mi).astype(bool); mask[-1] = False
-    db = _laeufe(mask)
-    sp = mask.sum(axis=0); tiefe = float(np.median(sp[sp > 0])) if mask.any() else 0.0
+    db, dt = _laeufe(mask)
+    kanten = _kanten(pts, mask)
+    brauchbar = [i for i, k in enumerate(kanten) if abs(k[2]) <= .7] or list(range(len(kanten)))
+    haupt = max(brauchbar, key=lambda i: len(kanten[i][1])) if kanten else -1
+    # Tiefe des Grundrisses hinter der flachsten Front: Davon darf die Front höchstens 70 % nehmen
+    tf = [float(np.median(dt[k[1], k[0] + np.arange(len(k[1]))])) for i, k in enumerate(kanten) if i in brauchbar and len(k[1]) >= 24]
+    sp = mask.sum(axis=0); tiefe = min(tf) if tf else (float(np.median(sp[sp > 0])) if mask.any() else 0.0)
     grenze = tiefe - max(12.0, tiefe * 0.3)
     if verdeckt > 0:
         n = max(1, int(n)); eg, og = EG, OG
@@ -188,9 +197,6 @@ def _bau(poly, n, st, seed, front, dach, sockel, verdeckt, zeug):
     D.dachflaeche(a, roof, art, st, rng)
     davor = np.zeros((h, w, 4), np.uint8); ueber = np.zeros((h, w, 4), np.uint8)
     info = dict(fenster=[], tueren=[], schilder=[], licht=[])
-    kanten = _kanten(pts, mask)
-    brauchbar = [i for i, k in enumerate(kanten) if abs(k[2]) <= .7] or list(range(len(kanten)))
-    haupt = max(brauchbar, key=lambda i: len(kanten[i][1])) if kanten else -1
     fid = np.zeros((h, w), np.int16)
     for i, (x0, yb, sl) in enumerate(kanten):
         wf = len(yb); seite = 1 if sl < -0.2 else -1 if sl > 0.2 else 0
@@ -207,7 +213,7 @@ def _bau(poly, n, st, seed, front, dach, sockel, verdeckt, zeug):
             for fx, fy in ang[name]:
                 fx = int(min(wf - 1, max(0, fx)))
                 if fy >= H - hvis: info[name].append((x0 + fx - RL, int(yb[fx]) - H + 1 + fy - RO))
-    im = Image.fromarray(a, 'RGBA')
+    im = Image.fromarray(a)
     if zeug is not False and zeug != (): im = D.dachzeug(im, roof, art, rng, liste=zeug if isinstance(zeug, (list, tuple)) else None)
     a = np.asarray(im).copy()
     a[wall & np.roll(roof, 1, axis=0), :3] = p[4]                              # Traufe
@@ -216,7 +222,7 @@ def _bau(poly, n, st, seed, front, dach, sockel, verdeckt, zeug):
     a[mask & ~ndi.binary_erosion(mask), :3] = INK
     m = davor[..., 3] > 0; a[m] = davor[m]
     ys, xs = np.nonzero(mask)
-    return dict(spr=Image.fromarray(a, 'RGBA'), top=Image.fromarray(ueber, 'RGBA') if ueber[..., 3].any() else None, mask=mask, roof=roof, H=H, info=info, ys=ys, xs=xs, sch={})
+    return dict(spr=Image.fromarray(a), top=Image.fromarray(ueber) if ueber[..., 3].any() else None, mask=mask, roof=roof, H=H, info=info, ys=ys, xs=xs, sch={})
 
 
 def _hausbild(e):
@@ -264,7 +270,7 @@ def schatten_anwenden(base, sh, ox=0, oy=0):
     a = np.asarray(base.crop((x0 + ox, y0 + oy, x1 + ox, y1 + oy)).convert('RGBA')).copy()
     m = sh[y0:y1, x0:x1] & (a[..., 3] > 0)
     a[m, :3] = (a[m, :3].astype(np.float32) * 0.66 + np.array(C.SCHATTEN, np.float32) * 0.34).astype(np.uint8)
-    base.paste(Image.fromarray(a, 'RGBA'), (x0 + ox, y0 + oy))
+    base.paste(Image.fromarray(a), (x0 + ox, y0 + oy))
 
 
 def schatten_maske(sh, polygon, hoehe):
@@ -294,10 +300,10 @@ def _setze_bauten(base, top, bauten, schatten=True):
         for rec, ox, oy, boden in bauten:
             _oder(hk, rec['mask'], ox - gx0, oy - gy0, rec['H'] + boden); _oder(dach, rec['roof'], ox - gx0, oy - gy0)
         ds = np.zeros((H, W), bool)
-        for k in range(2, int(hk.max() * 0.5) + 1, 2):
+        unterschied = int(hk.max()) - int(hk[dach].min()) if dach.any() else 0     # nur so weit kann ein Dach das andere beschatten
+        for k in range(2, unterschied // 2 + 1, 2):
             if k >= W or k // 2 >= H: break
-            t = np.zeros_like(hk); t[k // 2:, k:] = hk[:H - k // 2, :W - k]
-            ds |= (t - hk) >= 2 * k
+            ds[k // 2:, k:] |= (hk[:H - k // 2, :W - k] - hk[k // 2:, k:]) >= 2 * k
         schatten_anwenden(base, ds & dach, gx0, gy0)
     for rec, ox, oy, boden in bauten:
         if rec['top'] is not None: setze(top, rec['top'], ox, oy)
@@ -392,7 +398,7 @@ def reihe(base, top, polygon, seed=0, geschosse=(2, 4), stile=('weiss', 'weiss',
     return haeuser(base, top, reihe_liste(polygon, seed, geschosse, stile, fronten, breite, dach, richtung, steigung, sockel), schatten)
 
 
-def hanghaus(base, top, polygon, geschosse=2, stil='weiss', seed=0, stufen=2, steigung=22, sockel=10, front=None, schatten=True):
+def hanghaus(base, top, polygon, geschosse=2, stil='weiss', seed=0, stufen=2, steigung=36, sockel=10, front=None, schatten=True):
     """Gestaffeltes Haus am Hang (siehe Schnittstelle)."""
     ys = [p[1] for p in polygon]; t = (max(ys) - min(ys)) / max(1, stufen)
     return haeuser(base, top, reihe_liste(polygon, seed, geschosse, [stil], front, (int(t), int(t) + 1), None, 'tief', steigung, sockel), schatten)
@@ -402,35 +408,47 @@ def hanghaus(base, top, polygon, geschosse=2, stil='weiss', seed=0, stufen=2, st
 def front(base, top, x, y, breite, art, seed=0, hoehe=EG, farbe=None, auslage=True, wand=None):
     """Erdgeschossfront auf eine vorhandene Wand (siehe Schnittstelle)."""
     rng = N.rnd(seed * 31 + 5); x, y, breite, hoehe = int(x), int(y), int(breite), int(max(24, hoehe))
-    if wand is not None: setze(base, Image.fromarray(F.putzwand(breite, hoehe, _stil(wand), 1, rng), 'RGBA'), x, y - hoehe)
+    if wand is not None: setze(base, Image.fromarray(F.putzwand(breite, hoehe, _stil(wand), 1, rng)), x, y - hoehe)
     fw, fd, fu, ang = F.front_bild(breite, hoehe, art, rng, farbe, auslage)
     setze(base, fw, x, y - hoehe); setze(base, fd, x, y - hoehe - OBEN); setze(top, fu, x, y - hoehe - OBEN)
     return dict(box=(x, y - hoehe, x + breite, y), tueren=[(x + ang['tuer'], y - 1)], schilder=[(x + ang['schild'][0], y - hoehe + ang['schild'][1])], licht=[(x + a, y - hoehe + b) for a, b in ang['licht']], fenster=[], hoehe=hoehe)
 
 
 def leine(base, top, x0, y0, x1, y1, art='kabel', seed=0):
-    """Gespanntes zwischen zwei Punkten in top: kabel, waesche, lichter, wimpel."""
+    """Gespanntes zwischen zwei Punkten in top: kabel, waesche, lichter, wimpel. Quer über eine Gasse (steil im Bild) hängen
+    Wäsche und Wimpel seitlich an der Leine."""
     rng = N.rnd(seed * 17 + 3); d = ImageDraw.Draw(top)
-    L = math.hypot(x1 - x0, y1 - y0); hang = max(2, int(L / (14 if art == 'kabel' else 22)))
-    pts = T.kabel(d, x0, y0, x1, y1, hang, (58, 60, 66) if art == 'kabel' else (150, 150, 146))
+    L = math.hypot(x1 - x0, y1 - y0); steil = abs(y1 - y0) > abs(x1 - x0)
+    hang = max(2, int(L / (14 if art == 'kabel' else 22)))
+    def bogen(t, h):                                                         # Punkt auf der durchhängenden Leine
+        z = h * math.sin(math.pi * t)
+        return (x0 + (x1 - x0) * t + (z if steil else 0), y0 + (y1 - y0) * t + (0 if steil else z))
+    n = max(2, int(L / 3))
+    pts = [bogen(i / n, hang) for i in range(n + 1)]
+    d.line(pts, fill=(58, 60, 66) if art == 'kabel' else (150, 150, 146))
     if art == 'kabel':
-        T.kabel(d, x0, y0 + 2, x1, y1 + 1, hang + 2, (72, 74, 80))
+        d.line([bogen(i / n, hang + 3) for i in range(n + 1)], fill=(72, 74, 80))
     elif art == 'waesche':
-        i = 1
-        while i < len(pts) - 2:
-            b = int(rng.integers(1, 3)); c = T.wahl(rng, C.STOFFE); l = int(rng.integers(6, 12)); (ax, ay), (bx, by) = pts[i], pts[min(len(pts) - 1, i + b)]
-            if bx - ax < 3: bx = ax + 4; by = ay                             # steile Leine: Stücke trotzdem breit genug
-            d.polygon([(ax, ay + 1), (bx, by + 1), (bx, by + l), (ax, ay + l)], fill=c); d.line([(bx, by + 2), (bx, by + l)], fill=T.dunkel(c, .8))
-            d.point((ax, ay), fill=INK); d.point((bx, by), fill=INK)
-            i += b + int(rng.integers(1, 3))
+        i = 2
+        while i < n - 3:
+            c = T.wahl(rng, C.STOFFE); (ax, ay) = pts[i]
+            if steil:                                                        # Stück hängt quer zur Leine, mal breit, mal schmal
+                b, l = int(rng.integers(5, 10)), int(rng.integers(5, 9))
+                d.rectangle([ax + 1, ay, ax + b, ay + l], fill=c, outline=T.dunkel(c, .7)); d.line([(ax + 2, ay + l // 2), (ax + b - 1, ay + l // 2)], fill=T.hell(c, 26))
+                d.point((ax, ay), fill=INK); i += (l + int(rng.integers(3, 7))) // 3 + 1
+            else:
+                b = int(rng.integers(1, 3)); l = int(rng.integers(6, 12)); (bx, by) = pts[min(n, i + b)]
+                d.polygon([(ax, ay + 1), (bx, by + 1), (bx, by + l), (ax, ay + l)], fill=c); d.line([(bx, by + 2), (bx, by + l)], fill=T.dunkel(c, .8))
+                d.point((ax, ay), fill=INK); d.point((bx, by), fill=INK); i += b + int(rng.integers(1, 3))
     elif art == 'lichter':
-        for i, (px, py) in enumerate(pts[1:-1]):
+        for i, (px, py) in enumerate(pts[1:-1:2]):
             c = [(250, 240, 200), (246, 214, 150), (250, 240, 200), (236, 200, 190)][i % 4]
             d.rectangle([px - 1, py + 1, px, py + 2], fill=c); d.point((px, py + 3), fill=T.dunkel(c, .8))
     elif art == 'wimpel':
-        for i, (px, py) in enumerate(pts[:-1]):
-            c = C.STOFFE[(i + seed) % 6]; qx, qy = pts[i + 1]
-            d.polygon([(px, py + 1), (qx, qy + 1), ((px + qx) / 2, (py + qy) / 2 + 5)], fill=c); d.point(((px + qx) / 2, (py + qy) / 2 + 4), fill=T.dunkel(c, .75))
+        for i in range(0, n - 1, 2):
+            c = C.STOFFE[(i // 2 + seed) % 6]; (px, py), (qx, qy) = pts[i], pts[i + 2]
+            sp = ((px + qx) / 2 + 6, (py + qy) / 2) if steil else ((px + qx) / 2, (py + qy) / 2 + 6)
+            d.polygon([(px, py), (qx, qy), sp], fill=c, outline=T.dunkel(c, .75))
     for px, py in ((x0, y0), (x1, y1)): d.rectangle([px - 1, py - 1, px + 1, py + 1], fill=C.EISEN)
 
 
@@ -456,7 +474,7 @@ def sonnensegel(base, top, punkte, farbe=None, seed=0):
     a[m & (np.asarray(naht) > 0), :3] = f[2]
     a[m & ~ndi.binary_erosion(m, iterations=2), :3] = f[2]
     a[m & ~ndi.binary_erosion(m), :3] = T.dunkel(f[2], .7)
-    setze(top, Image.fromarray(a, 'RGBA'), x0, y0)
+    setze(top, Image.fromarray(a), x0, y0)
     d2 = ImageDraw.Draw(top)
     for p in punkte: d2.rectangle([p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1], fill=C.EISEN)
 
@@ -518,11 +536,11 @@ VARIANTEN = {
 def _boden(w, h, seed=0):
     """Schlichtes Pflaster als Untergrund für Musterbogen und Szene (die echten Böden zeichnet k_boden)."""
     Y, X = np.mgrid[0:h, 0:w]
-    d1, d2, ox, oy, idv = N.cells(X, Y, 11, seed)
-    t = np.array([P.P1, P.P2, P.P1, P.P0, P.P2], np.uint8)[(idv * 5).astype(int) % 5]
-    t[(d2 - d1) < 1.3] = P.P3
-    t[N.hash2(X, Y, seed + 4) < .01] = P.P4
-    return Image.fromarray(np.dstack([t, np.full((h, w), 255, np.uint8)]), 'RGBA')
+    d1, d2, ox, oy, idv = N.cells(X, Y, 9, seed)
+    t = np.array([P.P1, P.P1, P.P0, P.P1, P.P2], np.uint8)[(idv * 5).astype(int) % 5]
+    t[(d2 - d1) < 1.1] = P.P2
+    t[N.hash2(X, Y, seed + 4) < .004] = P.P3
+    return Image.fromarray(np.dstack([t, np.full((h, w), 255, np.uint8)]))
 
 
 def _rechteck(x, y, w, h):
@@ -530,7 +548,9 @@ def _rechteck(x, y, w, h):
 
 
 def _schrift(im, x, y, text, gross=False):
-    d = ImageDraw.Draw(im); f = ImageFont.load_default()
+    d = ImageDraw.Draw(im)
+    try: f = ImageFont.truetype('arial.ttf', 11)
+    except OSError: f = ImageFont.load_default(); text = text.translate(str.maketrans({'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss', '·': '|'}))
     b = d.textbbox((x, y), text, font=f)
     d.rectangle([b[0] - 3, b[1] - 2, b[2] + 3, b[3] + 2], fill=P.PAPER if not gross else P.GOLD, outline=INK)
     d.text((x, y), text, fill=INK, font=f)
@@ -538,7 +558,7 @@ def _schrift(im, x, y, text, gross=False):
 
 def demo(datei):
     """Musterbogen mit allen Bausteinen und Varianten, beschriftet."""
-    W, H = 1760, 4330
+    W, H = 1760, 3560
     base = _boden(W, H, 3); top = Image.new('RGBA', (W, H), (0, 0, 0, 0)); L = []      # Beschriftungen zuletzt
     y = 30; L.append((20, y - 22, 'haus(): Stile (Zeilen) x Geschosse 1 bis 5', True))
     for i, st in enumerate(STILE):
@@ -573,8 +593,8 @@ def demo(datei):
     fronten(gr('lokal'), y); y += 230; L.append((20, y - 22, 'front= Bars bei Tag (Rollladen unten, Leuchtkasten aus) · front() allein auf einer Wand · leine(): kabel, waesche, lichter, wimpel · sonnensegel()', True))
     fronten(gr('bar'), y)
     bx = 20 + 4 * 172 + 20
-    ImageDraw.Draw(base).rectangle([bx, y + 60, bx + 330, y + 150], fill=C.KALK[1], outline=INK)
-    front(base, top, bx + 8, y + 150, 96, 'paella', seed=2); front(base, top, bx + 112, y + 150, 64, 'saft', seed=3); front(base, top, bx + 184, y + 150, 140, 'markt', seed=4)
+    haus(base, top, _rechteck(bx, y + 20, 330, 130), 2, dict(stil='kalk', alter=.9), seed=77, dach='flach')
+    front(base, top, bx + 6, y + 149, 96, 'paella', seed=2, wand='kalk'); front(base, top, bx + 110, y + 149, 64, 'saft', seed=3, wand='kalk'); front(base, top, bx + 182, y + 149, 142, 'markt', seed=4, wand='kalk')
     L.append((bx, y + 176, "front(x, y, breite, art): paella 96, saft 64, markt 140", False))
     bx += 370
     reihe(base, top, _rechteck(bx, y - 30, 520, 70), seed=33, geschosse=(1, 1), breite=(80, 130))
@@ -607,11 +627,14 @@ def szene(datei):
     base = _boden(W, H, 9); top = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     L = []
     for i, (x, w, n, st) in enumerate(((16, 130, 3, 'kalk'), (176, 150, 2, 'weiss'), (352, 120, 3, 'kalk'), (500, 96, 2, 'weiss'))):      # Hang oben links
-        L += reihe_liste(_rechteck(x, 6, w, 250), seed=50 + i, geschosse=2, stile=[st], breite=(250 // n, 250 // n + 1), richtung='tief', steigung=22, sockel=10)
+        L += reihe_liste(_rechteck(x, 6, w, 250), seed=50 + i, geschosse=2, stile=[st], breite=(250 // n, 250 // n + 1), richtung='tief', steigung=36, sockel=10)
     L += reihe_liste(_rechteck(16, 336, 592, 168), seed=4, fronten=['souvenir', 'keramik', None, 'mode', 'schmuck', 'hut', None, 'leder'], geschosse=(2, 4))                    # Ladengasse
     L += reihe_liste([(16, 580), (848, 580), (848, 780), (16, 760)], seed=7, geschosse=(3, 5), fronten=['fisch', 'eis', None, 'paella', 'cocktail', 'tapas', 'bäckerei', 'pub', 'pizza'])   # Lokalzeile
     L += reihe_liste([(1010, 470), (1264, 470), (1264, 560), (1010, 560)], seed=9, geschosse=(1, 2), stile=['weiss', 'blausockel'], breite=(70, 100), fronten=['galerie', None, 'likör'])
-    L += [dict(polygon=[(640, 250), (700, 236), (716, 300), (654, 316)], geschosse=1, stil='weiss', seed=3)]                                                                      # Häuschen am Platz
+    L += [dict(polygon=[(640, 250), (700, 236), (716, 300), (654, 316)], geschosse=1, stil='weiss', seed=3)]
+    L += reihe_liste([(16, 868), (700, 880), (700, 1010), (16, 1000)], seed=11, geschosse=(2, 3), dach=None)                                                                  # Dächer am unteren Rand (abgeschnitten)
+    L += [dict(polygon=[(760, 880), (850, 850), (890, 950), (800, 985)], geschosse=2, stil='sand', seed=15), dict(polygon=_rechteck(930, 850, 150, 140), geschosse=2, stil='lachs', seed=16, dach='ziegel'),
+          dict(polygon=[(1130, 860), (1290, 840), (1290, 1000), (1140, 1000)], geschosse=3, stil='weiss', seed=17, dach='terrasse')]                                                                      # Häuschen am Platz
     haeuser(base, top, L)
     rathaus(base, top, 640, 40); kirche(base, top, 1040, 24); markthalle(base, top, 660, 340, 320, 150); hotel(base, top, 900, 600, 224, 176)
     haus(base, top, [(1160, 610), (1262, 596), (1270, 770), (1168, 780)], 3, 'ocker', seed=21, front='saft')

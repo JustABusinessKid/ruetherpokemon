@@ -14,7 +14,7 @@ def dachflaeche(a, roof, art, st, rng):
     """Dachhaut in das Bildfeld a (H x W x 4, uint8) malen, wo roof (bool) gilt. art: flach, terrasse, ziegel, grau"""
     if not roof.any(): return
     hh, ww = roof.shape
-    Y, X = np.mgrid[0:hh, 0:ww]
+    Y, X = np.arange(hh)[:, None], np.arange(ww)[None, :]                 # breiten sich beim Rechnen von selbst aus
     sd = int(rng.integers(0, 1 << 20))
     rgb = a[..., :3]
     if art == 'ziegel':
@@ -44,7 +44,7 @@ def dachflaeche(a, roof, art, st, rng):
         rgb[roof & ((X % 6 == 0) | (Y % 6 == 0))] = t[2]
         rgb[roof & (N.hash2(X, Y, sd + 3) < .012)] = t[3]
     else:
-        v = N.fbm(X, Y, 26, sd)
+        v = N.fbm(X, Y, 26, sd, octaves=2)
         rgb[roof & (v > .6)] = t[0]; rgb[roof & (v < .38)] = t[2]
         h1 = N.hash2(X, Y, sd + 1)
         rgb[roof & (h1 < .018)] = t[3]; rgb[roof & (h1 > .985)] = t[0]
@@ -70,7 +70,7 @@ def dachzeug(im, roof, art, rng, liste=None, menge=1.0):
     if liste is None:
         if art == 'ziegel': namen = ['kamin'] * int(rng.integers(0, 3))
         else:
-            k = int(min(10, e.sum() / 1000.0 * menge + rng.random() * 1.6))
+            k = int(min(9, e.sum() / 1250.0 * menge + rng.random() * 1.6))
             kand = [(nm, v) for nm, v in T.DACHZEUG.items() if (art == 'terrasse' or not v[5]) and (art != 'grau' or nm in ('klima', 'dachluke', 'solarstrom', 'antenne', 'aufbau', 'schuessel'))]
             gew = np.array([v[4] * (3.0 if art == 'terrasse' and v[5] else 1.0) for _, v in kand], float)
             namen = [kand[i][0] for i in rng.choice(len(kand), size=k, p=gew / gew.sum())] if k else []
@@ -93,7 +93,7 @@ def dachzeug(im, roof, art, rng, liste=None, menge=1.0):
         elif s: sh[y + 1 + s // 2:y + h + s // 2 + 1, x + s:x + w + s] = True
     m = sh & roof
     a[m, :3] = (a[m, :3] * 0.72 + np.array(C.SCHATTEN, np.float32) * 0.28).astype(np.uint8)
-    im = Image.fromarray(a, 'RGBA'); d = ImageDraw.Draw(im)
+    im = Image.fromarray(a); d = ImageDraw.Draw(im)
     for nm, x, y in plaetze: T.DACHZEUG[nm][2](im, d, x, y, rng)
     return im
 

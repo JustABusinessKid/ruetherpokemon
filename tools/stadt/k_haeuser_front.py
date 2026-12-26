@@ -226,7 +226,7 @@ def front_bild(b, hh, art, rng, farbe=None, auslage=True, platz_oben=OBEN):
 def putzwand(W, H, st, k, rng, sockel=0):
     """Putzfläche W x H in der Tonstufe k (0 Licht, 1 Fläche, 2 Schatten) mit Flecken, abgeplatztem Putz und Laufspuren; unten `sockel` Pixel Bruchstein."""
     p = st['putz']; alter = st.get('alter', .3)
-    X, Y = np.meshgrid(np.arange(W), np.arange(H))
+    X, Y = np.arange(W)[None, :], np.arange(H)[:, None]                        # breiten sich beim Rechnen von selbst aus
     sd = int(rng.integers(0, 1 << 20))
     a = np.zeros((H, W, 4), np.uint8); a[..., 3] = 255; a[..., :3] = p[k]
     h1 = N.hash2(X, Y, sd)
@@ -235,7 +235,7 @@ def putzwand(W, H, st, k, rng, sockel=0):
     if st.get('quader'):
         a[((Y % 7 == 0) | ((X + (Y // 7) * 9) % 18 == 0)), :3] = p[k + 1]
         a[(N.hash2(X // 18 + (Y // 7) * 5, Y // 7, sd + 2) < .18) & (Y % 7 != 0), :3] = p[min(4, k + 1)]
-    f = N.fbm(X, Y, 16, sd + 5) + 0.16 * (Y / max(1, H)) - 0.08
+    f = N.fbm(X, Y, 16, sd + 5, octaves=2) + 0.16 * (Y / max(1, H)) - 0.08
     ab = f > (0.80 - alter * 0.24)
     a[ab, :3] = p[min(4, k + 1)]
     a[ab & ~np.roll(ab, -1, axis=0), :3] = p[min(4, k + 2)]                    # Unterkante der Abplatzung
@@ -245,7 +245,8 @@ def putzwand(W, H, st, k, rng, sockel=0):
         a[AT:AT + l:2, x, :3] = p[k + 1]
     if sockel > 0:
         s0 = H - sockel
-        d1, d2, ox, oy, idv = N.cells(X[s0:], Y[s0:], 7, sd + 9)
+        Xs, Ys = np.meshgrid(np.arange(W), np.arange(s0, H))
+        d1, d2, ox, oy, idv = N.cells(Xs, Ys, 7, sd + 9)
         t = np.array([C.BRUCH[1], C.BRUCH[2], C.BRUCH[1], C.BRUCH[3]], np.uint8)[(idv * 4).astype(int) % 4]
         t[oy < -1.6] = C.BRUCH[0]
         t[(d2 - d1) < 1.2] = C.BRUCH[4]
@@ -259,7 +260,7 @@ def fassade(W, eg, og, n, st, rng, front=None, seite=0, sockel=0, haupt=True, tu
     seite: -1 Wand im Licht, 0 von vorn, 1 im Schatten. angaben: fenster, tueren, schilder, licht als Listen von (x, y) im Streifen."""
     H = AT + (n - 1) * og + eg + sockel
     p = st['putz']; k = {-1: 0, 0: 1, 1: 2}[seite]
-    im = Image.fromarray(putzwand(W, H, st, k, rng, sockel), 'RGBA'); d = ImageDraw.Draw(im)
+    im = Image.fromarray(putzwand(W, H, st, k, rng, sockel)); d = ImageDraw.Draw(im)
     davor, dd = T.neu(W, H + VOR); ueber, du = T.neu(W, H + VOR)
     ang = dict(fenster=[], tueren=[], schilder=[], licht=[])
     d.line([(0, 0), (W - 1, 0)], fill=p[max(0, k - 1)])
@@ -343,13 +344,13 @@ def fassade(W, eg, og, n, st, rng, front=None, seite=0, sockel=0, haupt=True, tu
         farbe = sk[1] if sk else p[k + 1]
         a = np.asarray(im).copy()
         wandpix = np.zeros((H, W), bool)
-        for kk in range(0, 3): wandpix |= np.all(a[..., :3] == np.array(p[min(4, kk + k)], np.uint8), axis=-1) if kk + k <= 4 else False
+        for ton in {p[max(0, k - 1)], p[k], p[min(4, k + 1)], p[min(4, k + 2)]}: wandpix |= np.all(a[..., :3] == np.array(ton, np.uint8), axis=-1)
         wandpix[:H - 6] = False
         if fx0 >= 0: wandpix[:, fx0:fx1] = False
         a[wandpix, :3] = farbe
         top = wandpix[H - 6] if H >= 6 else None
         if top is not None: a[H - 6, top, :3] = sk[0] if sk else p[k + 2]
-        im = Image.fromarray(a, 'RGBA'); d = ImageDraw.Draw(im)
+        im = Image.fromarray(a); d = ImageDraw.Draw(im)
     # Außentreppe über den Bruchsteinsockel zur Tür
     if sockel and tuer_x is not None:
         s = 1 if tuer_x < W / 2 else -1

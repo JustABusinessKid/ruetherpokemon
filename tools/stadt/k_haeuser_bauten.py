@@ -30,12 +30,12 @@ def _fertig(a, ueber, davor, mask, roof, H, info, p=C.KALK):
     if davor is not None:
         m = davor[..., 3] > 0; a[m] = davor[m]
     ys, xs = np.nonzero(mask)
-    return dict(spr=Image.fromarray(a, 'RGBA'), top=Image.fromarray(ueber, 'RGBA') if ueber is not None and ueber[..., 3].any() else None, mask=mask, roof=roof, H=H, info=info, ys=ys, xs=xs, sch={})
+    return dict(spr=Image.fromarray(a), top=Image.fromarray(ueber) if ueber is not None and ueber[..., 3].any() else None, mask=mask, roof=roof, H=H, info=info, ys=ys, xs=xs, sch={})
 
 
 def _walm(a, roof, x0, y0, x1, y1):
     """Grate eines Walmdachs: Diagonalen von den Ecken zum First."""
-    im = Image.fromarray(a, 'RGBA'); d = ImageDraw.Draw(im); t = (y1 - y0) // 2
+    im = Image.fromarray(a); d = ImageDraw.Draw(im); t = (y1 - y0) // 2
     for (ax, ay), (bx, by) in (((x0, y0), (x0 + t, y0 + t)), ((x1, y0), (x1 - t, y0 + t)), ((x0, y1), (x0 + t, y1 - t)), ((x1, y1), (x1 - t, y1 - t))):
         d.line([(ax, ay), (bx, by)], fill=C.ZIEGEL[0], width=2); d.line([(ax, ay + 2), (bx, by + 2)], fill=C.ZIEGEL[3])
     a[:] = np.asarray(im)
@@ -100,7 +100,7 @@ def faehrterminal(breite, tiefe, seed, R):
     a[g & ((X + Y) % 19 < 5), :3] = C.GLAS[0]; a[g & ((X - gx0) % 12 == 0), :3] = P.WH0; a[g & (Y == gy), :3] = P.WH0
     a[g & ~ndi.binary_erosion(g, iterations=2), :3] = P.WH3; a[g & ~ndi.binary_erosion(g), :3] = INK
     frei = roof & ~ndi.binary_dilation(g, iterations=4)
-    im = D.dachzeug(Image.fromarray(a, 'RGBA'), frei, 'grau', rng, liste=['solarstrom', 'solarstrom', 'aufbau', 'klima', 'klima', 'klima', 'klima', 'schuessel', 'antenne', 'dachluke', 'dachluke'])
+    im = D.dachzeug(Image.fromarray(a), frei, 'grau', rng, liste=['solarstrom', 'solarstrom', 'aufbau', 'klima', 'klima', 'klima', 'klima', 'schuessel', 'antenne', 'dachluke', 'dachluke'])
     a = np.asarray(im).copy()
     im, d = T.neu(breite, H)
     d.rectangle([0, 0, breite - 1, H - 1], fill=C.KALK[1])
@@ -160,7 +160,7 @@ def kirche(breite, tiefe, seed, R):
     q = np.zeros(mask.shape, bool); q[cy - R0 - 8:cy + R0 + 9, cx - R0 - 8:cx + R0 + 9] = True
     a[q & ~ndi.binary_erosion(q), :3] = C.KALK[4]
     D.kuppel(a, cx, cy, R0, seed + 9)
-    im = Image.fromarray(F.putzwand(breite, H, dict(ST, alter=.25), 1, rng), 'RGBA'); d = ImageDraw.Draw(im); S = C.STEIN; m = breite // 2
+    im = Image.fromarray(F.putzwand(breite, H, dict(ST, alter=.25), 1, rng)); d = ImageDraw.Draw(im); S = C.STEIN; m = breite // 2
     d.rectangle([m - 17, H - 44, m + 17, H - 1], fill=S[1], outline=S[3]); d.rectangle([m - 21, H - 47, m + 21, H - 44], fill=S[0], outline=S[3])       # Portal
     d.line([(m - 15, H - 42), (m - 15, H - 2)], fill=S[0]); d.line([(m + 15, H - 42), (m + 15, H - 2)], fill=S[2])
     T.tuer(d, m - 10, H - 28, 20, 28, C.DUNKELHOLZ, STS, rng, 'bogen')
@@ -198,7 +198,7 @@ def rathaus(breite, tiefe, seed, R):
     _walm(a, roof, rl, ro, rl + breite - 1, ro + tiefe - H - 1)
     rim = roof & ~ndi.binary_erosion(roof, iterations=3)
     a[rim, :3] = C.KALK[1]; a[roof & ~ndi.binary_erosion(roof), :3] = C.KALK[0]; a[rim & ndi.binary_erosion(roof, iterations=2), :3] = C.KALK[3]
-    im = Image.fromarray(F.putzwand(breite, H, dict(ST, alter=.1), 1, rng), 'RGBA'); d = ImageDraw.Draw(im); S = C.STEIN; m = breite // 2
+    im = Image.fromarray(F.putzwand(breite, H, dict(ST, alter=.1), 1, rng)); d = ImageDraw.Draw(im); S = C.STEIN; m = breite // 2
     n = max(3, int((breite - 10) // 34)); n -= (n % 2 == 0); sp = (breite - 10) / n
     y_eg = F.AT + og
     d.line([(0, y_eg - 1), (breite - 1, y_eg - 1)], fill=S[0]); d.line([(0, y_eg), (breite - 1, y_eg)], fill=S[3]); d.rectangle([0, 0, breite - 1, 2], fill=S[1]); d.line([(0, 3), (breite - 1, 3)], fill=S[3])
