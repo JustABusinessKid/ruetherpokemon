@@ -13,7 +13,7 @@ import { spieleNachAnzeige } from './anzeige.mjs';
 
 // Der Spieler im Test weiß nichts: Er tippt nur auf das Ziel, das die Anzeige gerade nennt (st.regie.ziel, dieselbe Quelle wie Spur und Pfeil).
 // Vorher kannte der Test Reihenfolge und Orte, deshalb fiel nicht auf, dass ein Mensch ohne dieses Wissen keine Chance hatte.
-const M = Object.fromEntries(KRAEMER_MISSIONS.map(m => [m.id, m])), IDS = ['kr-apotheke', 'kr-termin', 'kr-resort', 'kr-gaeste', 'kr-treffen'];
+const M = Object.fromEntries(KRAEMER_MISSIONS.map(m => [m.id, m])), IDS = ['kr-apotheke', 'kr-termin', 'kr-resort', 'kr-gaeste', 'kr-treffen'], ALLE = KRAEMER_MISSIONS.map(m => m.id); // IDS: die ersten fünf in fester Reihenfolge; ALLE: dazu die Missionen aus js/quest/kraemer/
 const rngOf = v => () => { v = (v + 0x6D2B79F5) >>> 0; let t = Math.imul(v ^ (v >>> 15), v | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const T = 50;
 function start(id, seed = 7, vi = 0) {
@@ -22,8 +22,8 @@ function start(id, seed = 7, vi = 0) {
 }
 const spiele = (id, seed, variante) => { const r = spieleNachAnzeige(M[id], { seed, variante }); return { st: r.st, log: r }; };
 
-test('Krämer-Missionen: fünf Stück, angemeldet, mit Belohnung, Schauplatz, Solo-Rüther und allen Bildern', () => {
-  assert.deepEqual(KRAEMER_MISSIONS.map(m => m.id), IDS);
+test('Krämer-Missionen: die ersten fünf in fester Reihenfolge, alle angemeldet, mit Belohnung, Schauplatz, Solo-Rüther und allen Bildern', () => {
+  assert.deepEqual(ALLE.slice(0, 5), IDS); assert.equal(new Set(ALLE).size, ALLE.length);
   for (const m of KRAEMER_MISSIONS) {
     assert.equal(EVENT_BY_ID[m.id], m);
     assert.ok(EVENT_SATS[m.id]?.base > 0, `${m.id}: Belohnung`);
@@ -68,7 +68,7 @@ test('Krämer-Missionen: Karten sind dicht, Türen führen durch, alle Objekte u
   }
 });
 
-for (const id of IDS) {
+for (const id of ALLE) {
   test(`${id}: Wer nur der Anzeige folgt, schafft die Mission in jeder Variante, in vernünftiger Zeit und selten festgequatscht`, () => {
     const out = [];
     for (let vi = 0; vi < M[id].layouts[0].variants.length; vi++) for (const seed of [1, 2, 3, 4]) {
@@ -105,7 +105,7 @@ test('Kein Ziel liegt in der oberen rechten Ecke der Karte: Dort verdecken es di
 });
 
 test('Festgequatscht dauert höchstens dreieinhalb Sekunden und wirft nie zurück', () => {
-  for (const id of IDS) { const st = start(id); assert.ok(st.enemies.every(e => e.opt.talks <= 3500), id); const { st: s } = spiele(id, 9, 0); assert.equal(s.thrown, 0); }
+  for (const id of ALLE) { const st = start(id); assert.ok(st.enemies.every(e => e.opt.talks <= 3500), id); const { st: s } = spiele(id, 9, 0); assert.equal(s.thrown, 0); }
 });
 
 test('Das Treffen: ohne Gesprächsthemen läuft Krämers Geduld nach 75 Sekunden ab', () => {

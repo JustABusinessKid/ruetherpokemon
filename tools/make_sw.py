@@ -10,7 +10,7 @@ FILES = ['./', 'index.html', 'style.css', 'manifest.json']
 # Ansicht lädt ihre Bildstücke bei Bedarf.
 # Zusatzkarten der Ibiza-Welt (Stadt, Dach, Tunnel, Meer): die Karten js/quest/karten/*.js und ihre Orte js/ibiza/orte/*.js (steckt in js/ibiza/**) sind dabei,
 # ihre gebackenen Bilder art/ibiza/in-<id>/ bleiben draußen wie die des Resorts.
-for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/quest/karten/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
+for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/quest/kraemer/*.js', 'js/quest/karten/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
     FILES += sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
 
 h = hashlib.sha256()

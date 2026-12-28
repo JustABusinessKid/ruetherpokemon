@@ -224,6 +224,8 @@ export const EVENT_SATS = {
   // Termin mit Krämers (js/quest/kraemer-missions.js): vier große Solo-Missionen und das Finale
   'kr-apotheke': { coin: 0, base: 4000, done: 0 }, 'kr-termin': { coin: 0, base: 4000, done: 0 }, 'kr-resort': { coin: 0, base: 4000, done: 0 },
   'kr-gaeste': { coin: 0, base: 4000, done: 0 }, 'kr-treffen': { coin: 0, base: 12_000, done: 0 },
+  // fünf weitere Krämer-Missionen (js/quest/kraemer/, 2026-12-28)
+  'kr-kueche': { coin: 0, base: 4000, done: 0 }, 'kr-vortrag': { coin: 0, base: 4000, done: 0 }, 'kr-wagen': { coin: 0, base: 4000, done: 0 }, 'kr-wellness': { coin: 0, base: 4000, done: 0 }, 'kr-pruefung': { coin: 0, base: 4000, done: 0 },
 };
 export const questSats = id => QUEST_SATS[id] || EVENT_SATS[id] || (Object.hasOwn(EXT.questSats, id) ? EXT.questSats[id] : null) || null; // Jahr 2027: Monats-Missionen in eigener Tabelle
 const QUEST_FAIL = 0.1;
