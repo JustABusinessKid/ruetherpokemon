@@ -6,7 +6,7 @@ import { STATIONEN, SCHICHTEN, BETRIEBE, ARTIKEL, NR } from '../../js/park/sim/b
 import { KANTEN, KNOTEN, ZUGAENGE } from '../../js/park/sim/betrieb/gaenge.js';
 import { innerhalb } from '../../js/park/sim/betrieb/stationen.js';
 import { PARK } from '../../js/park/daten.gen.js';
-import { ctxZumTesten, rngVon } from './sim-hilfe.mjs';
+import { ctxZumTesten, rngVon } from './sim-betrieb-hilfe.mjs';
 
 const GESUND = () => 0.999;
 const neu = (opt = {}) => { const ctx = ctxZumTesten(opt); return { ctx, z: B.neu(ctx.PARK, opt.seed || 1) }; };

@@ -9,7 +9,7 @@ import { KANTEN, ZUGAENGE, route, TEMPO } from '../../js/park/sim/betrieb/gaenge
 import { VORFAHRT, PROGRAMM } from '../../js/park/sim/betrieb/dienste.js';
 import { RAEUME } from '../../js/park/sim/betrieb/wege.gen.js';
 import { PARK } from '../../js/park/daten.gen.js';
-import { ctxZumTesten, laufe, rngVon } from './sim-hilfe.mjs';
+import { ctxZumTesten, laufe, rngVon } from './sim-betrieb-hilfe.mjs';
 
 const GESUND = () => 0.999;   // niemand meldet sich krank
 const neu = (opt = {}) => { const ctx = ctxZumTesten(opt), z = B.neu(ctx.PARK, opt.seed || 1); return { ctx, z }; };
