@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798482772,
+ "lastMsgTime": 1798483121,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -17,12 +17,12 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798475310875
+   "t": 1798482913116
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 275986,
+   "sats": 276011,
    "dex": 20,
    "trophies": 107,
    "mastered": 6,
@@ -34,7 +34,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798482771348
+   "t": 1798483071352
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798483122492,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "hat alle 24 Türen im Adventskalender geschafft!",
+   "m": "uQOX52BpY2avPgHB"
+  },
   {
    "at": 1798467337553,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen legendären Viktor erschaffen!",
    "m": "goR9nHhd8jy50Vvq"
-  },
-  {
-   "at": 1797274654007,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "Tys0cMwjlAnKRQFL"
   }
  ],
  "wichtel": {
