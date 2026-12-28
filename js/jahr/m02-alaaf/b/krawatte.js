@@ -1,4 +1,4 @@
-// Alaaf & Ahoi, Agent B: „Krawatten abschneiden“, das einzige Minispiel des Monats (Weiberfastnacht, ab 4.2.).
+// Alaaf, Agent B: „Krawatten abschneiden“, das einzige Minispiel des Monats (Weiberfastnacht, ab 4.2.).
 // Hildegard und Ramona schneiden abwechselnd, Christians Vice-President-Krawatte pendelt. Schnipp trifft, wenn die Krawatte gerade
 // in der Mitte hängt. Elf Krawatten (jede schneller und knapper), drei Fehlschnitte, 45 Sekunden.
 // Oben die Regeln ohne DOM (Test: test/jahr/m02-alaaf-b-system.test.mjs), unten die Ansicht für den Screen des Systems.

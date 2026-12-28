@@ -1,0 +1,27 @@
+/* Ostsee-Kur in Zingst (m05-zingst, 11.–28.5.): Stile der Welt. Nur Klassen mit dem Präfix .m05z-, die Variante .x-ostsee und Regeln unter
+   body[data-jahr~="m05-zingst"]. Look (welt.js look): ostsee. Die Kur ist aus dem Februar (m02-alaaf) in den Mai gezogen, ihre Bilder
+   liegen weiter in art/jahr/m02-alaaf/b/. Pixel-Kneipe: harte Kanten, steps()-Animationen. */
+
+/* ---------- Friesennerz: Overlay über dem echten Gesicht (Rahmen und Marker, css/jahr.css .x-skin) ---------- */
+.x-ostsee::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-ostsee.png); }                   /* gelber Friesennerz */
+
+/* ---------- Ostsee: Möwen über der Karte, Strandkörbe an den Arenen ---------- */
+.m05z-moewe i { display: block; width: 32px; height: 24px; image-rendering: pixelated; background: url(../../art/jahr/m02-alaaf/b/moewe-flug.png) 0 0 / 64px 24px;
+  animation: m05z-flap .5s steps(2, end) infinite, m05z-kreis 7s steps(28, end) infinite; }
+.m05z-moewe.m05z-m1 i { animation-delay: 0s, -2.5s; animation-duration: .6s, 9s; }
+.m05z-moewe.m05z-m2 i { animation-delay: 0s, -5s; animation-duration: .45s, 11s; }
+@keyframes m05z-flap { to { background-position: -64px 0; } }
+@keyframes m05z-kreis { 0% { translate: -40px 0; } 25% { translate: 0 -26px; } 50% { translate: 40px 0; } 75% { translate: 0 26px; } 100% { translate: -40px 0; } }
+body[data-jahr~="m05-zingst"][data-jahr~="ostsee"] .arena-icon::before {
+  content: ''; position: absolute; left: -30px; bottom: -8px; width: 32px; height: 32px; pointer-events: none; image-rendering: pixelated;
+  background: url(../../art/jahr/m02-alaaf/b/strandkorb.png) center / contain no-repeat;
+}
+
+/* ---------- Szene im Popup (Stefan ruft) ---------- */
+.m05z-szene { display: flex; align-items: flex-start; gap: 10px; text-align: left; }
+.m05z-szene img { flex: none; width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; border: 2px solid var(--ink); background: var(--paper-2); }
+.m05z-szene p { margin: 0; font: 700 15px/1.35 var(--font-body); }
+
+@media (prefers-reduced-motion: reduce) {
+  .m05z-moewe i { animation: none !important; }
+}

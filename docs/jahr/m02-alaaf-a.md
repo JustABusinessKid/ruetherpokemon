@@ -1,5 +1,11 @@
 # Alaaf & Ahoi (m02-alaaf), Agent A: Missionen
 
+> **Vermerk vom 28.12.2026:** Der Monat heißt jetzt „Alaaf“ und läuft nur noch vom 1. bis zum 10.2.2027 (Karneval, vier Missionen).
+> Die Ostsee-Kur in Zingst (fünf Missionen, Event `m02-zingst`, Abschluss „Zingst komplett“) ist in den Mai gezogen: eigener Monat
+> `m05-zingst`, 11.–28.5.2027, Karten in `js/jahr/m05-zingst/a/zingst.js`, Tests `test/jahr/m05-zingst-a-*.test.mjs`, Übergabe
+> `docs/jahr/m05-zingst.md`. Hier geblieben und von der Kur mitbenutzt: `a/bau.js`, `a/schauplatz.js` (je Monat ein Teil: `TEILE`) und die
+> Grafik. Alles Weitere unten beschreibt den Stand vor dem Umzug; Termine der Kur im Februar gelten nicht mehr.
+
 ## Annahmen über den Partner (Agent B)
 
 - **Arena des Dreigestirns heißt `m02-altermarkt`** (Muster aus `docs/jahr-2027.md`, steht nicht in der Tabelle „Feste Kennungen“).

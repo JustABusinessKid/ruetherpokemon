@@ -1,6 +1,7 @@
-// Alaaf & Ahoi, Agent A: Raum-Baukasten für die Karten (gleiche Idee wie plan() in js/quest/kraemer-missions.js, dort nicht exportiert).
+// Alaaf, Agent A: Raum-Baukasten für die Karten (gleiche Idee wie plan() in js/quest/kraemer-missions.js, dort nicht exportiert).
+// Auch die Karten der Ostsee-Kur in Zingst bauen damit (js/jahr/m05-zingst/a/zingst.js; die Kur ist aus diesem Monat in den Mai gezogen).
 // Raster aus Wand; room schneidet Boden hinein (Ränder eingeschlossen), block füllt wieder Wand, put/h/v setzen Zeichen.
-// test/jahr/m02-alaaf-a-karten.test.mjs prüft jede Karte: Rand, Türen, Wege, Standorte.
+// test/jahr/m02-alaaf-a-karten.test.mjs und m05-zingst-a-karten.test.mjs prüfen jede Karte: Rand, Türen, Wege, Standorte.
 export function plan(w, h) {
   const g = Array.from({ length: h }, () => Array(w).fill('#'));
   const P = {

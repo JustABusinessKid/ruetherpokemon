@@ -1,5 +1,5 @@
 // Jahresplan 2027: gemeinsame Figuren. Stefan und seine Familie, die Rubberts, als Gegnertypen der Quest-Engine und als Boss-Figuren.
-// Februar (Zingst), Juni (Grillplatz der Rubberts) und Dezember (Lichterkrieg) nutzen sie, ohne sie selbst anzulegen:
+// Mai (Zingst), Juni (Grillplatz der Rubberts) und Dezember (Lichterkrieg) nutzen sie, ohne sie selbst anzulegen:
 //   Missionen: enemies: [{ type: 'stefan' | 'mutter-rubbert' | 'vater-rubbert', at, dir, … }]
 //   Arenen:    bosses: ['vater-rubbert', 'mutter-rubbert', 'stefan']  (Stefan ist der vorhandene Boss aus js/data.js)
 //   eigene Bosse eines Monats (z. B. Vater Rubbert in Lichterkette): art und Sprüche von hier nehmen (BILD, SPRUECHE)

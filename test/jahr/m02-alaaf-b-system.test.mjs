@@ -1,5 +1,6 @@
-// Alaaf & Ahoi, Agent B: das System „Die Session“. Spielstand (auch kaputte Stände), Kölschkranz, Krawatten-Minispiel, Büttenrede,
-// Aschermittwoch, „Stefan ruft“, Moshes Kamelle-Code, Kölsch-Zähler in der Online-Welt über signierte Nachrichten und die echte Zusammenführung.
+// Alaaf, Agent B: das System „Die Session“. Spielstand (auch kaputte Stände), Kölschkranz, Krawatten-Minispiel, Büttenrede,
+// Aschermittwoch, Moshes Kamelle-Code, Kölsch-Zähler in der Online-Welt über signierte Nachrichten und die echte Zusammenführung.
+// „Stefan ruft“ ist mit der Ostsee-Kur in den Mai gezogen: m05-zingst-b-system.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as J from '../../js/jahr/index.js';
@@ -8,7 +9,7 @@ import { EXT } from '../../js/ext.js';
 import { RUETHERS } from '../../js/data.js';
 import { emptySaveV3, catchReward, migrate } from '../../js/progress.js';
 import { emptyState, loadState, merge, clean as cleanMsg, validate, newKeyJwk, signerFromJwk, makeMessage, toAppState } from '../../js/online-merge.js';
-import { clean, koelsch, KRANZ, RUF, FISCH_SATS, CODE, BUETT } from '../../js/jahr/m02-alaaf/b/system.js';
+import { clean, koelsch, KRANZ, FISCH_SATS, CODE, BUETT } from '../../js/jahr/m02-alaaf/b/system.js';
 import { KRAWATTE, periode, zone, pendel, wer, neuesSpiel, schnipp, uhr, lohn } from '../../js/jahr/m02-alaaf/b/krawatte.js';
 
 const M = J.monat('m02-alaaf');
@@ -31,10 +32,10 @@ const sys = save => save.jahr?.['m02-alaaf']?.sys;
 const ruhe = () => new Promise(r => setTimeout(r, 0));
 
 test('Spielstand: frischer Stand, Grenzen, kaputte und bearbeitete Stände, übersteht Speichern und Laden', () => {
-  const leer = { koelsch: 0, kranz: 0, kranzAt: 0, kraenze: 0, krawatte: 0, buette: false, kater: false, fisch: false, sturz: false, rufZ: 0, zusagen: 0 };
+  const leer = { koelsch: 0, kranz: 0, kranzAt: 0, kraenze: 0, krawatte: 0, buette: false, kater: false, fisch: false, sturz: false };
   for (const x of [null, undefined, 'x', 5, [], {}, { koelsch: 'viel', kranz: NaN, buette: 'ja', sturz: 1 }]) assert.deepEqual(clean(x), leer);
   assert.deepEqual(clean({ koelsch: 1e9, kranz: 99, kranzAt: -5, kraenze: 3.9, krawatte: 50, buette: true, kater: true, fisch: true, sturz: true, rufZ: 7, zusagen: 2, fremd: 1 }),
-    { koelsch: 99_999, kranz: 10, kranzAt: 0, kraenze: 3, krawatte: 11, buette: true, kater: true, fisch: true, sturz: true, rufZ: 7, zusagen: 2 });
+    { koelsch: 99_999, kranz: 10, kranzAt: 0, kraenze: 3, krawatte: 11, buette: true, kater: true, fisch: true, sturz: true }, 'rufZ und zusagen (Stefan ruft) gehören jetzt m05-zingst');
   const save = fresh(); env(save);
   at('2027-02-02T12:00');
   J.emit('stop', { id: 's1' }); J.emit('stop', { id: 's2' });
@@ -75,7 +76,7 @@ test('Kölsch-Bude im Spiel: nur im Karneval, Sats und Strüßjer kommen an, dan
   assert.deepEqual(log.filter(x => x.startsWith('toast')).slice(0, 2), ['toast:Der Köbes stellt dir ein Kölsch hin. Ungefragt.', 'toast:Der Köbes stellt nach: 2. Kölsch, +11 Sats.']);
   assert.equal(log.at(-1), 'toast:Kranz leer! Das elfte Kölsch: +110 Sats und ein Strüßjer.');
   for (const tag of ['2027-02-10T10:00', '2027-02-15T10:00', '2027-03-05T10:00']) { at(tag); J.emit('stop', { id: 'x' }); }
-  assert.deepEqual([sys(save).koelsch, save.sats], [11, 10_605], 'Aschermittwoch, Ostsee, danach: keine Kölsch-Bude');
+  assert.deepEqual([sys(save).koelsch, save.sats], [11, 10_605], 'Aschermittwoch und danach: keine Kölsch-Bude');
   assert.deepEqual(J.syncFields(), { koelsch: 11 });
 });
 
@@ -115,7 +116,7 @@ test('Einstiege im Event-Screen nach Datum: Kölschkranz ab 1.2., Krawatten ab W
   at('2027-02-06T00:00'); assert.deepEqual(ids(), ['kranz', 'krawatte', 'buette']);
   at('2027-02-09T23:59'); assert.deepEqual(ids(), ['kranz', 'krawatte', 'buette']);
   at('2027-02-10T00:00'); assert.deepEqual(ids(), ['kater']);
-  at('2027-02-11T00:00'); assert.deepEqual(ids(), []);
+  for (const tag of ['2027-02-11T00:00', '2027-02-15T12:00']) { at(tag); assert.deepEqual(ids(), [], `${tag}: nach dem 10.2. kein Einstieg mehr`); }
   at('2027-02-05T12:00');
   const log = env(save);
   J.onSection('m02-alaaf', 'krawatte');
@@ -189,29 +190,8 @@ test('Aschermittwoch: der Kater-Bildschirm öffnet sich genau einmal; der Stand 
   assert.equal(FISCH_SATS, 500);
   assert.equal(J.sections().find(s => s.id === 'kater').go, 'Zum Fischessen');
   const spaeter = fresh(); env(spaeter);
-  for (const tag of ['2027-02-11T08:00', '2027-06-01T08:00', '2028-02-10T08:00']) { at(tag); J.tick(); }
-  assert.equal(spaeter.jahr?.['m02-alaaf'], undefined, 'nach dem Aschermittwoch 2027 kommt kein Kater mehr');
-});
-
-test('Stefan ruft „Heute Abend Küstenbengel?“: ab 11.2. dauerhaft nach jeder dritten Mission, höchstens einmal am Tag; Ja bringt Sats, Nein nichts', async () => {
-  const save = fresh(), log = env(save);
-  const mission = () => J.emit('quest', { id: 'camping', result: 'success', first: false, summary: {} });
-  at('2027-02-09T20:00'); mission(); mission(); mission(); J.tick();
-  assert.deepEqual([log.filter(x => x.startsWith('popup')), sys(save)?.rufZ], [[], undefined], 'vor der Ostsee-Kur ruft er nicht');
-  at('2027-02-11T10:00'); mission(); mission(); J.tick();
-  assert.deepEqual(log.filter(x => x.startsWith('popup')), []);
-  mission(); log.antwort = 0; J.tick(); await ruhe();
-  assert.deepEqual(log.filter(x => x.startsWith('popup')), ['popup:Stefan ruft']);
-  assert.deepEqual([save.sats, sys(save).zusagen, sys(save).rufZ], [10_000 + RUF.sats, 1, 3]);
-  assert.ok(log.some(x => x.startsWith('toast:Stefan: „Stark.')));
-  J.tick(); await ruhe();
-  assert.equal(log.filter(x => x === 'popup:Stefan ruft').length, 1, 'fragt nur einmal');
-  mission(); mission(); mission(); J.tick(); await ruhe();
-  assert.equal(log.filter(x => x === 'popup:Stefan ruft').length, 1, 'am selben Tag nicht noch einmal');
-  at('2028-07-01T10:00'); mission(); mission(); mission(); log.antwort = 1; J.tick(); await ruhe();
-  assert.equal(log.filter(x => x === 'popup:Stefan ruft').length, 2, 'bleibt dauerhaft');
-  assert.deepEqual([save.sats, sys(save).zusagen], [10_000 + RUF.sats, 1], 'abgelehnt: nichts');
-  assert.equal(log.at(-2), 'toast:Stefan: „Schade. Dann nehm ich deine Portion mit.“');
+  for (const tag of ['2027-02-11T08:00', '2027-06-01T08:00', '2028-02-10T08:00']) { at(tag); J.tick(); J.emit('quest', { id: 'camping', result: 'success', first: false, summary: {} }); }
+  assert.equal(spaeter.jahr?.['m02-alaaf'], undefined, 'nach dem Aschermittwoch 2027 kommt kein Kater mehr, und Missionen fassen den Stand des Februars nicht mehr an');
 });
 
 test('Moshe verkauft „Der Kamelle-Code“: im Shop und als Händler auf der Karte, kostet Sats, bringt nichts, nur einmal, nur im Karneval', async () => {

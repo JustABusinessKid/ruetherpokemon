@@ -174,7 +174,8 @@ test('Rüther Wrapped 2027 (27. bis 31.12.): das ganze Jahr mit den Bestwerten d
   at('2027-12-28T12:00');
   const karten = EXT.wrapped(save), je = id => karten.filter(k => k.id.startsWith(id.slice(0, 3)));
   for (const k of karten) assert.ok(/^m(0[1-9]|1[0-2])-/.test(k.id) && typeof k.label === 'string' && Number.isFinite(k.value), `${k.id}: Karte mit Zahl`);
-  assert.ok(karten.length <= 24 && karten.length === J.MONATE.reduce((n, m) => n + je(m.id).length, 0), 'keine Karte fällt hinten herunter');
+  // gezählt je Kürzel (m05-zingst und m05-mai teilen sich m05; die Kur liefert keine Karte, ihre Kennungen tragen das Kürzel m02)
+  assert.ok(karten.length <= 24 && karten.length === [...new Set(J.MONATE.map(m => m.id.slice(0, 3)))].reduce((n, k) => n + je(k).length, 0), 'keine Karte fällt hinten herunter');
   assert.deepEqual(karten.find(k => k.id === 'm01-depot')?.label, 'Höchster Depotstand');
   assert.equal(karten.find(k => k.id === 'm01-depot').value, 43_210);
   assert.deepEqual(je(ID), [
