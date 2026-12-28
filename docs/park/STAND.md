@@ -1,15 +1,16 @@
 # STAND: Freizeitpark „Imaginelane“ als Welt in Rüther GO (Februar 2027)
 
 Quelle: `prompt-3d-gesamtpark.md` und `imaginelane-detailbuch.md` (liegen außerhalb des Repos unter `D:/GPTDev/ruetherpokemon/park-quelle/`),
-Geometrie maschinell ausgelesen nach `tools/park/daten.json` (`tools/park/quelle.py`). Annahmen und Abweichungen: `docs/park/ANNAHMEN.md`.
+Verbindlich für Lage und Maße: `tools/park/data/imaginelane-karte.json` (Raster 560 × 560 Felder zu 1,28 m, Türen, Orte, Gänge, Bahnen).
+Tabellen des Auftrags maschinell ausgelesen nach `tools/park/daten.json` (`tools/park/quelle.py`). Annahmen und Abweichungen: `docs/park/ANNAHMEN.md`.
 Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zuerst diese Datei lesen und beim nächsten Schritt weitermachen.
 
 ## Lage
 
-- **Nächster Schritt:** Stufe 1 (Karte aus Tabellen und Draufsicht), parallel der Rahmen für die zweite Welt.
+- **Nächster Schritt:** Stufe 1 (Karte `park` aus dem Raster der JSON backen), parallel der Rahmen für die zweite Welt.
 - **Bekannte Fehler:** keine.
 - **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
-- **Fehlt von außen:** `imaginelane-karte.json` (war nicht im Upload). Bis sie da ist, gelten die Tabellen des Auftrags und die Draufsicht.
+- **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
 
 ## Übertragung: 3D-Auftrag → Welt wie Ibiza
 
@@ -18,9 +19,9 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 | Im Auftrag | In Rüther GO |
 |---|---|
-| Three.js, 1 Einheit = 1 m | gebackene Karte, 1 Feld = 1,6 m, 448 × 448 Felder für 716,8 × 716,8 m, Höhe als Zahl an Strecken und Ebenen |
+| Three.js, 1 Einheit = 1 m | gebackene Karte, 1 Feld = 1,28 m, 560 × 560 Felder für 716,8 × 716,8 m (das Raster der JSON), Höhe als Zahl an Strecken und Ebenen |
 | Module config, geo, gelaende … | `tools/park/` (Backstraße), Zusatzkarten `park` und `park-*`, Pakete der Park-Welt |
-| `config.ts` | `tools/park/daten.json` (Geometrie) und eine Datei mit Preisen, Zeiten, Personal im Park-Paket |
+| `config.ts` | `tools/park/data/imaginelane-karte.json` (Geometrie), `tools/park/daten.json` (Tabellen) und eine Datei mit Preisen, Zeiten, Personal im Park-Paket |
 | Zu Fuß | die Gruppe läuft wie auf Ibiza |
 | Mitfahren | einsteigen an der Station, die Ansicht fährt mit, Anzeige von Tempo, Höhe und g-Kraft |
 | Hinter den Kulissen | eigene Ebene `park-gaenge` unter der Karte, getarnte Türen, Aufzüge, Kart |
@@ -34,9 +35,10 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 1: Daten, Gelände, Wege, Wasser, alle Bauten als Körper, Plan, zu Fuß
 
-- [ ] Geometrie aus dem Auftrag ausgelesen, Anzahlen und Flächen gegen den Auftrag geprüft (`tools/park/quelle.py`, `plan.py`)
+- [ ] Tabellen des Auftrags ausgelesen, Anzahlen und Flächen gegen den Auftrag geprüft (`tools/park/quelle.py`, `plan.py`)
+- [ ] Raster, 61 Türen und 89 Orte der JSON übernommen
 - [ ] Karte `park` als Zusatzkarte, begehbar, alle Türen erreichbar
-- [ ] 731 Kulissenbauten (aus der Draufsicht abgeleitet, bis die JSON da ist)
+- [ ] 731 Kulissenbauten als einzelne Häuser in den Baumassen des Rasters (Dächer nach der Draufsicht)
 - [ ] Plan der Welt mit allen Orten
 
 **Bereiche**
