@@ -119,7 +119,7 @@ def pikto(d, cx, cy, r, welt):
 
 
 def figur(d, cx, cy, art, col):
-    """Piktogramm für Türschilder (ohne Schrift): herren, damen, rollstuhl, baby, putz, bus, tasche"""
+    """Piktogramm für Türschilder (ohne Schrift): herren, damen, rollstuhl, baby, putz, bus, tasche, treppe, blitz, flamme, kalt"""
     if art in ("herren", "damen"):
         d.ellipse([cx - 2, cy - 9, cx + 2, cy - 5], fill=col)
         if art == "herren": d.rectangle([cx - 3, cy - 4, cx + 3, cy + 3], fill=col)
@@ -144,6 +144,11 @@ def figur(d, cx, cy, art, col):
         d.polygon([(cx + 1, cy - 8), (cx - 4, cy + 1), (cx, cy + 1), (cx - 2, cy + 8), (cx + 5, cy - 2), (cx + 1, cy - 2)], fill=col)
     elif art == "flamme":
         d.polygon([(cx, cy - 8), (cx + 5, cy + 1), (cx + 3, cy + 7), (cx - 3, cy + 7), (cx - 5, cy + 1), (cx - 2, cy - 2)], fill=col)
+    elif art == "kalt":           # Schneeflocke: drei Achsen mit Zweigen
+        for i in range(6):
+            t = i * math.pi / 3 + math.pi / 2; ux, uy = math.cos(t), math.sin(t)
+            d.line([(cx, cy), (cx + ux * 9, cy + uy * 9)], fill=col, width=2)
+            for s in (-0.7, 0.7): d.line([(cx + ux * 5, cy + uy * 5), (cx + ux * 5 + math.cos(t + s) * 4, cy + uy * 5 + math.sin(t + s) * 4)], fill=col)
 
 
 # ====================== Wandschmuck ======================
@@ -252,15 +257,26 @@ def schild(art, grund=(40, 90, 160), form="rund"):
     return deco
 
 
-def weltschilder():
-    """Die vier Weltschilder als Gruppe (2 x 2): woran man die Toilettenanlage ihrer Welt erkennt. Keine Schrift"""
+SCHILD_R = 19          # Halbmesser des Weltschilds in Pixeln
+
+
+def weltschild(welt):
+    """Das Weltschild als eigenes Bild (RGBA), deckungsgleich mit der leeren Scheibe von schildhalter()"""
+    from PIL import Image, ImageDraw
+    n = 2 * SCHILD_R + 1
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); pikto(ImageDraw.Draw(im), SCHILD_R, SCHILD_R, SCHILD_R, welt)
+    return im
+
+
+def schildhalter():
+    """Leuchtkasten mit leerer Scheibe (2 x 2): Hier hängt das Schild der Welt, aus der man kam (weltschild). Leer gebacken, weil eine Karte für alle
+    Toilettenanlagen gilt. Stelle schild: Standplatz davor, Art, Mitte der Scheibe in Feldern."""
     def deco(room, d, im, px, py, pw, ph):
-        a, b, c, e = px + 3, py + 5, px + pw - 3, py + ph - (10 if ph > T else 4)
-        d.rectangle([a, b, c, e], fill=(60, 64, 72), outline=INK); d.rectangle([a + 2, b + 2, c - 2, e - 2], outline=(120, 124, 132))
-        zwei = (e - b) > 44
-        for i, welt in enumerate(WELTEN):
-            u = a + (c - a) * ((i % 2 if zwei else i) + 0.5) / (2 if zwei else 4); v = b + (e - b) * ((i // 2 + 0.5) / 2 if zwei else 0.5)
-            pikto(d, u, v, min(11, (c - a) / (4.6 if zwei else 9.4)), welt)
+        cx, cy, r = px + pw // 2, py + 27, SCHILD_R
+        if "schild" not in room.spots: room.spot("schild", cx, py + ph + 8, "welt", round(cx / T, 2), round(cy / T, 2))
+        d.rounded_rectangle([cx - r - 5, cy - r - 4, cx + r + 5, cy + r + 4], 5, fill=(60, 64, 72), outline=INK); d.rounded_rectangle([cx - r - 3, cy - r - 2, cx + r + 3, cy + r + 2], 4, outline=(120, 124, 132))
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(250, 246, 230), outline=INK); d.ellipse([cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3], outline=(226, 218, 194))
+        room.lamp(cx, py + ph + 10, 56, 0.6)
     return deco
 
 
@@ -271,8 +287,11 @@ def kasten(art="hilfe"):
         if art == "hilfe":
             d.rectangle([m - 10, v - 11, m + 10, v + 9], fill=(40, 150, 90), outline=INK); d.rectangle([m - 2, v - 7, m + 2, v + 5], fill=WEISS); d.rectangle([m - 6, v - 3, m + 6, v + 1], fill=WEISS)
         elif art == "defi":
-            d.rectangle([m - 10, v - 12, m + 10, v + 10], fill=WEISS, outline=INK); d.rectangle([m - 8, v - 10, m + 8, v + 8], fill=(40, 150, 90))
-            d.polygon([(m, v + 5), (m - 6, v - 2), (m - 3, v - 6), (m, v - 3), (m + 3, v - 6), (m + 6, v - 2)], fill=WEISS); figur(d, m, v, "blitz", (40, 150, 90))
+            gruen = (30, 136, 80)
+            d.rectangle([m - 13, v - 13, m + 13, v + 12], fill=gruen, outline=INK); d.rectangle([m - 12, v - 12, m + 12, v + 11], outline=WEISS)
+            for q in (m - 9, m): d.ellipse([q, v - 8, q + 9, v + 1], fill=WEISS)
+            d.polygon([(m - 9, v - 2), (m + 9, v - 2), (m, v + 8)], fill=WEISS)
+            d.line([(m + 2, v - 5), (m - 1, v), (m + 2, v), (m - 1, v + 5)], fill=gruen)          # ein Pixel breit: Das Herz bleibt ganz
         elif art == "loescher":
             d.rectangle([m - 12, v - 10, m - 1, v + 8], fill=(200, 40, 36), outline=INK); d.ellipse([m - 10, v - 7, m - 3, v], outline=WEISS, width=2)
             d.rounded_rectangle([m + 3, v - 8, m + 10, v + 12], 3, fill=(210, 44, 40), outline=INK); d.rectangle([m + 5, v - 12, m + 8, v - 8], fill=SCHWARZ); d.line([(m + 8, v - 10), (m + 12, v - 6)], fill=SCHWARZ)
@@ -394,10 +413,30 @@ def anzeigetafel():
 # ====================== Büro ======================
 def durchgang(col=(226, 226, 220), achse="ns", art="tuer"):
     """Türöffnung in einer Innenwand (begehbar, walk=True): Schwelle und aufgeschlagenes Türblatt. achse 'ns' = man geht nach Norden oder Süden durch.
-    art: tuer, kulisse (Tapetentür in Holzpaneel), kuehl (dicke Kühlzellentür), glas, brand (Brandschutztür mit Bügel)"""
+    art: tuer, kulisse (Tapetentür in Holzpaneel), eisen (genietete Kulissentür der Maschinenwelt mit Zahnrad), kuehl (dicke Kühlzellentür), glas,
+    brand (Brandschutztür mit Bügel). kulisse und eisen verbergen den Personalbereich mit der Treppe zum Servicegang: Stelle kulissentuer."""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
         f = {"kulisse": HOLZ2, "kuehl": STAHL, "glas": (190, 226, 238), "brand": (120, 130, 142)}.get(art, col)
+        if art in ("kulisse", "eisen"): room.spot("kulissentuer", (a + c) / 2, (b + e) / 2)
+
+        def eisen(d, im):
+            d.rectangle([a, b, c - 1, e - 1], fill=(74, 34, 28)); d.rectangle([a + 1, b + 2, c - 2, e - 2], fill=(120, 124, 130)); nieten(d, a, b + 1, c, e, (170, 174, 180), 5)
+            if achse == "ns": u0, v0, u1, v1 = a, b - 22, a + 9, e - 3          # Türblatt steht offen an der Westleibung
+            else: u0, v0, u1, v1 = a + 2, b - 27, c - 3, b - 1                   # Türblatt liegt offen an der Wand über dem Durchgang
+            d.rectangle([u0, v0, u1, v1], fill=GUSSEISEN, outline=INK); nieten(d, u0, v0, u1, v1, (120, 124, 128), 5)
+            if achse != "ns": zahnrad(d, (u0 + u1) / 2, (v0 + v1) / 2, 6, MESSING, 8, False)
+            d.ellipse([u1 - 5, v1 - 12, u1 - 1, v1 - 8], fill=MESSING, outline=INK)
+        if art == "eisen":
+            room.add(b - 900, eisen)
+            if achse == "ns":          # Backsteinsturz mit Zahnrad über der Öffnung, zwischen den Mauern links und rechts (Deck-Ebene: Man geht darunter durch)
+                def sturz(d, im):
+                    o = b - T
+                    d.rectangle([a - 4, o - 3, c + 3, o + 9], fill=BACKSTEIN, outline=INK)
+                    for q in range(a, c, 8): d.line([(q, o - 2), (q, o + 8)], fill=(74, 34, 28))
+                    d.line([(a - 3, o - 2), (c + 2, o - 2)], fill=lite(BACKSTEIN, 40)); zahnrad(d, (a + c) / 2, o + 3, 6, MESSING, 8, False)
+                room.top(sturz)
+            return
 
         def draw(d, im):
             d.rectangle([a, b, c - 1, e - 1], fill=(120, 124, 130) if art != "kulisse" else dark(HOLZ2, 0.8))
@@ -497,6 +536,10 @@ def kantinentisch(top=(238, 226, 204), stuhl=(96, 150, 120)):
                 q = a + 10 + i * T
                 if (i + x + y) % 2 == 0: d.rectangle([q, b + 1, q + 3, b + 5], fill=WEISS, outline=(150, 150, 150)); d.rectangle([q + 5, b + 1, q + 8, b + 5], fill=(96, 70, 50), outline=INK)
                 else: d.rectangle([q, b, q + 7, b + 6], fill=(60, 64, 72), outline=INK); d.rectangle([q + 1, b - 2, q + 6, b], fill=WEISS)
+            for i in range(1, w, 2):          # Tischblumen zwischen den Plätzen
+                q = a + i * T - 3
+                d.rectangle([q - 2, b - 2, q + 2, b + 4], fill=(150, 196, 214), outline=INK)
+                for k, (u, v) in enumerate(((-4, -6), (0, -9), (4, -6))): d.line([(q, b - 2), (q + u, b + v)], fill=P.V3); d.ellipse([q + u - 2, b + v - 2, q + u + 2, b + v + 2], fill=[(240, 120, 110), (250, 206, 90), (250, 250, 248)][(k + i) % 3])
             for u, v, s in sitze:
                 if s == "s": F.chair(d, u, v, stuhl, "s")
         room.add(e + 16, draw)
@@ -793,7 +836,9 @@ def bodenmarke(art="streifen", col=WARN):
             elif art == "rahmen": d.rectangle([a + 2, b + 2, c - 2, e - 2], outline=col, width=2)
             elif art == "schraffur":
                 d.rectangle([a + 1, b + 1, c - 1, e - 1], outline=col, width=2)
-                for q in range(a - (e - b), c, 12): d.line([(max(a + 2, q), b + 2 + max(0, a + 2 - q)), (min(c - 2, q + (e - b) - 4), min(e - 2, b + 2 + (c - 2 - q)))], fill=col, width=2)
+                for q in range(a - (e - b), c, 12):
+                    u0, u1 = max(a + 2, q), min(c - 2, q + (e - b) - 4)
+                    if u1 > u0: d.line([(u0, b + 2 + u0 - q), (u1, b + 2 + u1 - q)], fill=col, width=2)          # Anfang und Ende bleiben im Rahmen
             elif art == "linie": d.rectangle([a, (b + e) / 2 - 2, c, (b + e) / 2 + 2], fill=col)
             elif art == "linie-ns": d.rectangle([(a + c) / 2 - 2, b, (a + c) / 2 + 2, e], fill=col)
         room.add(b - 990, draw)

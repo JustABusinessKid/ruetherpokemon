@@ -57,11 +57,25 @@ def welt(H=None, name=None, at=None, **mehr):
     return dict(name=name or H["name"], massstab=FELD, tuer=dict(karte="park", at=list(at or H["aussen"])), **mehr)
 
 
-def oben(r, name="Treppe nach unten"):
+def benannt(r, name):
     """Der Pflichtausgang des Baukastens heißt nicht „Ausgang“, sondern nach dem, was er ist: Treppe nach unten (Obergeschosse), Transfer (Lounge)"""
     r.doors["x"] = dict(enter=r.exit_to, name=name)
     r.labels[-1][2] = name
     return r
+
+
+def oben(r):
+    """Obergeschoss: Der Ausgang ist eine Treppe nach unten. Der Baukasten malt an jeden Ausgang der Südwand eine Haustür mit Vordach; hier liegt er
+    beim Malen außerhalb des Bilds, und auf seinem Feld liegt der Treppenabgang."""
+    ort, malen = r.exit, r.render
+    r.wallart.append((W.treppenabgang(), *ort, 1, 1, {}))
+
+    def render():
+        r.exit = (-9, -9)
+        try: return malen()
+        finally: r.exit = ort
+    r.render = render
+    return benannt(r, "Treppe nach unten")
 
 
 SERVICE = dict(deco=M.kulissentuer("maschinen"))          # die Tür selbst sieht nach Kulisse aus (Auftrag Kapitel 9: „oben als Kulissentür getarnt“)
@@ -163,7 +177,7 @@ def zentrale_og2():
     Kapitel 10: „Photovoltaik auf Betriebshof …“, „5G auf dem Gelände“). ERFUNDEN: Lage von Landeplätzen, Solarfeldern, Mast und Klimageräten."""
     H = haus("zentrale")
     p = Plan(H["w"], H["h"], " ")
-    p.r(0, 12, 20, 12, " ").r(0, 0, 20, 11, "e").r(1, 1, 19, 10, ":")          # Attika um den gerasterten Umriss, Kies; die Zeile darunter liegt außerhalb
+    p.r(0, 12, 20, 12, " ").r(0, 0, 20, 11, "e").r(1, 1, 19, 10, ":")          # Attika um den gerasterten Umriss, Kies; die Zeile darunter liegt außerhalb: Fassade
     p.r(9, 4, 11, 6, "#")                                            # Dachhaus über dem Kern
     p.r(9, 1, 18, 3, "=").r(12, 4, 18, 6, "=").r(9, 7, 11, 8, "=")   # weiße Dachbahn: Wartungsweg und Drohnenstation
     p.t(9, 5, "SKH")
@@ -177,6 +191,7 @@ def zentrale_og2():
         legend={"p": dict(item=W.dach("drohne"), floor="roofwhite", nr=1), "q": dict(item=W.dach("drohne"), floor="roofwhite", nr=2), "w": dict(item=W.dach("wetter"), floor="roofwhite"),
                 "m": dict(item=W.dach("mast"), floor="roofwhite"), "s": dict(item=W.dach("solar"), floor="gravel"),
                 "a": dict(item=G.roof("ac"), floor="gravel"), "d": dict(item=G.roof("dish"), floor="gravel"), "v": dict(item=G.roof("vent"), floor="gravel"), "l": dict(item=W.dach("luke"), floor="gravel")})
+    r.wallart += [(W.attika(), 0, 0, H["w"], H["h"], {}), (W.dachhaus(), 9, 4, 3, 1, {})]
     r.zone("drohnenstation", "Verwaltung · Dach · Drohnenstation", "dach", (12, 1, 19, 6), *TAGS, "drohne", "aussicht")
     r.zone("photovoltaik", "Verwaltung · Dach · Photovoltaik", "dach", (1, 1, 8, 10), *TAGS, "technik")
     r.zone("klimatechnik", "Verwaltung · Dach · Klimageräte", "dach", (9, 7, 19, 10), *TAGS, "technik")
@@ -212,7 +227,7 @@ def kantine():
     # Ausgabe im Freifluss: Getränke an der Nordwand, Salat und Nachtisch als Insel
     p.t(12, 2, "ddd").t(12, 4, "ee")
     # Gastraum
-    p.t(16, 3, "tttttt").t(16, 6, "tttttt").t(16, 9, "tttt").t(21, 5, "j").t(21, 8, "v").t(20, 8, "E")
+    p.t(16, 3, "tttttt").t(16, 6, "tttttt").t(16, 9, "tttt").t(21, 8, "v").t(20, 8, "E")
     p.t(6, 3, "1").t(2, 8, "2").t(12, 8, "3").t(13, 3, "4").t(18, 5, "5").t(2, 3, "6")
     p.exit(*H["tuer"])
     FL = dict(style="tile")
@@ -226,10 +241,11 @@ def kantine():
                 "b": dict(item=G.roomitem("bin")), "v": dict(item=M.kuechenteil("tablett")), "m": dict(item=W.lagerwagen("tonne"), farbe="braun"),
                 "a": dict(item=M.tresen(("chafing", "food"), art="buffet", rolle="ausgabe"), floor="kitchen"), "q": dict(item=M.tresen(("plates",), art="abholung", rolle="abholung"), floor="kitchen"),
                 "d": dict(item=F.counter("steel", M.STAHL, ["coffee", "juice", "glasses"], hgt=13), floor="wood"), "e": dict(item=F.counter("wood", (236, 228, 210), ["salad", "fruit", "cake", "bread"], guard=True, hgt=13), floor="wood"),
-                "t": dict(item=M.kantinentisch(), floor="wood"), "j": dict(item=F.plant("ficus")), "E": dict(item=F.kiosk("water")),
+                "t": dict(item=M.kantinentisch(), floor="wood"), "E": dict(item=F.kiosk("water")),
                 "D": dict(item=M.durchgang(achse="ew", art="kulisse"), walk=True), "T": dict(item=M.durchgang(achse="ew", art="tuer"), walk=True), "K": dict(item=M.durchgang(achse="ew", art="kuehl"), walk=True, floor="bath")},
         labels={"1": "Küche", "2": "Spülküche", "3": "Müllschleuse", "4": "Ausgabe", "5": "Gastraum", "6": "Kühlzelle"})
     G.hood(r, 4, 2, 6, 2, (176, 182, 190))
+    for x, y in ((17.0, 5.9), (19.0, 5.9), (21.0, 5.9), (17.0, 8.9), (19.0, 8.9)): F.lampat(r, x * T, y * T, "dome")          # Pendelleuchten über den Gängen zwischen den Tischen
     for zid, name, kind, rect, tags in (
             ("kueche", "Kantine · Küche", "kueche", (4, 2, 9, 10), ("kueche", "warenaufzug")), ("kuehlzelle", "Kantine · Kühlzelle", "kuehlzelle", (1, 2, 3, 4), ("kueche", "kalt")),
             ("spuelkueche", "Kantine · Spülküche", "kueche", (1, 6, 5, 10), ("kueche", "spuelen")), ("muellschleuse", "Kantine · Müllschleuse", "muellschleuse", (11, 7, 13, 8), ("muell", "servicegang", "treppe")),
@@ -292,17 +308,18 @@ def sanitaet():
     H = haus("sanitaet"); p = grundriss(H)
     sx, sy, sname = treppe(H)                                        # (9, 5)
     p.r(2, 2, 8, 4, "~").r(2, 6, 8, 9, ",")
-    p.r(2, 5, 9, 5, "#").r(9, 2, 9, 5, "#").r(9, 8, 9, 9, "#").t(4, 5, "D")
+    p.r(2, 5, 9, 5, "#").r(9, 2, 9, 5, "#").t(9, 9, "#").t(4, 5, "D")
+    p.r(8, 6, 10, 7, "#").t(10, 5, "#").t(sx, 6, ".").t(sx, 7, "K")                 # Vorraum der Treppe zum Servicegang hinter einer Kulissentür; südlich davon der Weg zur Halle
     p.g[10][17] = p.g[10][18] = "."                                  # Windfang: Das Türfeld der JSON ist die Südostecke des Gebäudes
     p.t(2, 0, "AA·N·WW").t(10, 0, "JJJ·SS·YY").t(sx, sy - 1, "G").t(sx, sy, "g")
-    p.t(2, 5, "pp").t(5, 5, "V").t(7, 5, "M").t(8, 5, "U")
+    p.t(2, 5, "pp").t(5, 5, "V").t(6, 5, "U").t(7, 5, "M")
     # Behandlungsraum
     p.t(2, 2, "ll").t(4, 2, "i").t(5, 2, "w").t(6, 2, "dd").t(8, 2, "o").t(2, 4, "h").t(8, 4, "k")
     # Bereitschaft
-    p.v(2, 8, "bb").v(4, 8, "cc").t(5, 9, "ss").t(7, 7, "t").t(8, 9, "n").t(18, 8, "e")
+    p.v(2, 8, "bb").v(4, 8, "cc").t(5, 9, "ss").t(6, 7, "t").t(8, 9, "n").t(18, 8, "e")
     # Fahrzeughalle
-    p.r(11, 3, 12, 7, "L").r(15, 4, 16, 7, "Z").t(11, 9, "TT").t(15, 9, "TT").v(14, 5, "rr").t(18, 3, "k").t(10, 8, "y").t(18, 6, "q")
-    p.t(5, 3, "1").t(5, 7, "2").t(13, 2, "3")
+    p.r(11, 3, 12, 7, "L").r(15, 4, 16, 7, "Z").t(11, 9, "TT").t(15, 9, "TT").v(14, 5, "rr").t(18, 3, "k").t(10, 9, "y").t(18, 6, "q")
+    p.t(5, 3, "1").t(3, 7, "2").t(13, 2, "3")
     p.exit(*H["tuer"])
     r = Room("Sanität · Parkfeuerwehr", str(p), floor="beton", wall="buero", floors={"~": "bath", ",": "lino"},
         walls={"A": dict(deco=W.wache("arznei"), split=2), "N": dict(deco=M.kasten("defi")), "W": dict(deco=M.fenster(), split=2), "J": dict(deco=W.wache("kleidung"), style="beton"),
@@ -313,13 +330,13 @@ def sanitaet():
                 "s": dict(item=F.sofa((96, 110, 130), (200, 60, 50), face="n", guests=0)), "t": dict(item=F.table("round", (226, 214, 190), chairc=(60, 64, 76), guests=0, sets=False)),
                 "n": dict(item=F.counter("white", (236, 232, 224), ["coffee"], hgt=12)), "e": dict(item=F.kiosk("water")),
                 "L": dict(item=W.fahrzeug("loeschfahrzeug")), "Z": dict(item=W.fahrzeug("notarztwagen")), "T": dict(item=W.bodentor(), walk=True), "r": dict(item=W.medizin("trage")),
-                "y": dict(item=W.maschine("kompressor")), "q": dict(item=W.maschine("werkzeugwagen")), "D": dict(item=M.durchgang(art="tuer"), walk=True)},
+                "y": dict(item=W.maschine("kompressor")), "q": dict(item=W.maschine("werkzeugwagen")), "D": dict(item=M.durchgang(art="tuer"), walk=True), "K": dict(item=M.durchgang(art="eisen"), walk=True)},
         labels={"1": "Behandlungsraum", "2": "Bereitschaft", "3": "Fahrzeughalle"})
     r.zone("behandlung", "Sanität · Behandlungsraum", "behandlung", (2, 2, 8, 4), *TAGS, "medizin")
     r.zone("bereitschaft", "Sanität · Bereitschaft", "bereitschaft", (2, 6, 8, 9), *TAGS, "pause", "spinde")
     r.zone("fahrzeughalle", "Parkfeuerwehr · Fahrzeughalle", "fahrzeughalle", (10, 2, 18, 10), *TAGS, "feuerwehr", "notarzt")
     r.zone("zugang", "Sanität · Zugang Servicegang", "treppe", (9, 6, 9, 7), *TAGS, "treppe", "servicegang")
-    for x, y, rolle in ((6.5, 3.5, "sanitaeter"), (3.5, 3.5, "notarzt"), (6.5, 7.5, "feuerwehr"), (13.5, 3.5, "feuerwehr"), (17.5, 5.5, "fahrer")): M.stelle(r, "personal", x, y, rolle)
+    for x, y, rolle in ((6.5, 3.5, "sanitaeter"), (3.5, 3.5, "notarzt"), (3.5, 6.5, "feuerwehr"), (13.5, 3.5, "feuerwehr"), (17.5, 5.5, "fahrer")): M.stelle(r, "personal", x, y, rolle)
     M.stelle(r, "tor", 12.0, 9.5, "loeschfahrzeug"); M.stelle(r, "tor", 16.0, 9.5, "notarztwagen")
     return r
 
@@ -332,7 +349,8 @@ def lager():
     H = haus("lager"); p = grundriss(H)
     sx, sy, sname = treppe(H)                                        # (14, 5)
     p.r(1, 2, 11, 3, ",")                                            # Rampe aus Riffelblech
-    p.r(12, 4, 17, 5, "#").t(12, 4, "AA").t(sx, sy - 1, "G").t(15, 4, "BB").t(17, 4, "H").t(sx, sy, "g")
+    p.r(11, 4, 17, 5, "#").t(11, 4, "AA").t(sx, sy - 1, "G").t(16, 4, "BB").t(sx, sy, "g")
+    p.r(13, 6, 15, 7, "#").t(sx, 6, ".").t(sx, 7, "Y").t(15, 6, "H")          # Vorraum der Treppe zum Servicegang hinter einer Kulissentür, zwischen den Aufzügen
     p.r(6, 7, 11, 7, "%").r(6, 8, 6, 10, "%").r(11, 8, 11, 10, "%").r(7, 8, 10, 10, "=").t(8, 7, "V")          # Kühlschleuse
     p.r(18, 7, 18, 10, "#")
     p.t(1, 0, "O·TTT·TTT·").t(19, 0, "X·TTT·")
@@ -346,20 +364,20 @@ def lager():
     # Kühlschleuse
     p.t(7, 8, "k").t(10, 8, "k").t(9, 10, "k").t(7, 10, "w")
     # vor den Aufzügen
-    p.t(12, 8, "f").t(13, 8, "f").t(16, 8, "e").t(17, 8, "e").t(15, 10, "ss").t(12, 10, "z").t(13, 10, "z")
+    p.t(12, 10, "ffz").t(12, 9, "z").v(17, 9, "ee").t(15, 10, "ss")
     # Entsorgung: Müllpresse, Wertstoffe, Leergut
-    p.r(21, 2, 23, 3, "M").t(24, 5, "y").t(24, 6, "y").t(19, 5, "n")
+    p.t(21, 2, "UUU").v(24, 2, "yy").r(22, 5, 24, 6, "M").t(19, 4, "n")          # vor dem Tor ist frei, die Ballen warten daneben
     p.t(19, 10, "o").t(20, 10, "t").t(21, 10, "v").t(22, 10, "Q").t(23, 10, "R")
     p.t(19, 8, "l").t(20, 8, "l").t(23, 8, "m").t(24, 8, "m").t(24, 10, "r")
-    p.t(5, 4, "1").t(3, 6, "2").t(3, 9, "3").t(8, 9, "4").t(14, 7, "5").t(21, 5, "6").t(21, 7, "7")
+    p.t(5, 4, "1").t(3, 6, "2").t(3, 9, "3").t(8, 9, "4").t(15, 8, "5").t(20, 5, "6").t(21, 7, "7")
     p.exit(*H["tuer"])
     KU = dict(style="kuehl")
     pal = lambda art: dict(item=W.palette(art), split=1)
     ton = lambda farbe: dict(item=W.lagerwagen("tonne"), farbe=farbe)
     r = Room("Anlieferung", str(p), floor="beton", wall="beton", floors={",": "riffel", "=": "bath"},
-        walls={"%": KU, "c": dict(deco=M.schild("blitz", (60, 130, 200), "eck"), **KU), "T": dict(deco=M.rolltor()), "O": dict(deco=G.picture("clock")), "X": dict(deco=M.kasten("loescher")),
+        walls={"%": KU, "c": dict(deco=M.schild("kalt", (60, 130, 200), "eck"), **KU), "T": dict(deco=M.rolltor()), "O": dict(deco=G.picture("clock")), "X": dict(deco=M.kasten("loescher")),
                "A": dict(deco=M.lastenaufzug()), "B": dict(deco=M.lastenaufzug()), "G": SERVICE, "H": dict(deco=M.kasten("hilfe")), "g": dict(enter="park-gaenge", name=sname)},
-        legend={"u": dict(item=M.bodenmarke("schraffur"), walk=True, floor="riffel"), "a": dict(item=W.palette("kartons"), split=1, floor="riffel"), "b": dict(item=W.palette("kuehl"), floor="riffel"),
+        legend={"u": dict(item=M.bodenmarke("schraffur"), walk=True, floor="riffel"), "U": dict(item=M.bodenmarke("schraffur"), walk=True, floor="beton"), "Y": dict(item=M.durchgang(art="eisen"), walk=True), "a": dict(item=W.palette("kartons"), split=1, floor="riffel"), "b": dict(item=W.palette("kuehl"), floor="riffel"),
                 "h": dict(item=W.lagerwagen("hubwagen"), floor="riffel"), "w": dict(item=W.lagerwagen("rollwagen")),
                 "p": dict(item=W.pruefplatz(1)), "q": dict(item=W.pruefplatz(2)), "d": AP("pforte"), "i": dict(item=G.bench((150, 154, 162))), "j": dict(item=F.kiosk("info")),
                 "k": dict(item=W.palette("kuehl"), split=1, floor="bath"), "f": pal("folie"), "e": pal("saecke"), "s": dict(item=W.lagerwagen("stapler")), "z": pal("faesser"),
@@ -368,15 +386,15 @@ def lager():
                 "l": pal("kisten"), "m": pal("leer"), "r": dict(item=G.roomitem("crates")), "V": dict(item=W.streifenvorhang(), walk=True, floor="bath")},
         labels={"1": "Rampe", "2": "Warenannahme", "3": "Pforte", "4": "Kühlschleuse", "5": "Aufzüge zum Zentrallager", "6": "Müllpresse", "7": "Leergut · Wertstoffe"})
     for zid, name, kind, rect, tags in (
-            ("rampe", "Anlieferung · Rampe", "rampe", (1, 2, 11, 3), ("rolltor",)), ("warenannahme", "Anlieferung · Warenannahme", "warenannahme", (1, 4, 11, 6), ("pruefung",)),
+            ("rampe", "Anlieferung · Rampe", "rampe", (1, 2, 11, 3), ("rolltor",)), ("warenannahme", "Anlieferung · Warenannahme", "warenannahme", (1, 4, 10, 6), ("pruefung",)),
             ("pforte", "Anlieferung · Pforte · Voranmeldung", "pforte", (1, 7, 5, 10), ("ausweis",)), ("kuehlschleuse", "Anlieferung · Kühlschleuse", "kuehlzelle", (7, 8, 10, 10), ("kalt",)),
-            ("aufzuege", "Anlieferung · Aufzüge zum Zentrallager", "aufzug", (12, 6, 17, 10), ("aufzug", "servicegang", "treppe")),
+            ("aufzuege", "Anlieferung · Aufzüge zum Zentrallager", "aufzug", (11, 6, 17, 10), ("aufzug", "servicegang", "treppe")),
             ("muellpresse", "Anlieferung · Müllpresse", "entsorgung", (19, 2, 24, 6), ("muell",)), ("leergut", "Anlieferung · Leergut", "entsorgung", (19, 7, 24, 8), ("leergut",)),
             ("wertstoffe", "Anlieferung · Wertstoffe", "entsorgung", (19, 9, 24, 10), ("wertstoffe", "speisereste"))):
         r.zone(zid, name, kind, rect, *TAGS, *tags)
-    M.stelle(r, "aufzug", 13.0, 6.5, "lastenaufzug-1"); M.stelle(r, "aufzug", 16.0, 6.5, "lastenaufzug-2")
-    M.stelle(r, "tor", 4.5, 2.5, "rampe-1"); M.stelle(r, "tor", 8.5, 2.5, "rampe-2"); M.stelle(r, "tor", 22.5, 4.5, "entsorgung")
-    for x, y, rolle in ((15.5, 7.5, "lager"), (9.5, 9.5, "lager"), (21.5, 9.5, "entsorgung")): M.stelle(r, "personal", x, y, rolle)
+    M.stelle(r, "aufzug", 12.0, 6.5, "lastenaufzug-1"); M.stelle(r, "aufzug", 17.0, 6.5, "lastenaufzug-2")
+    M.stelle(r, "tor", 4.5, 2.5, "rampe-1"); M.stelle(r, "tor", 8.5, 2.5, "rampe-2"); M.stelle(r, "tor", 22.5, 2.5, "entsorgung")
+    for x, y, rolle in ((15.5, 8.5, "lager"), (9.5, 9.5, "lager"), (21.5, 9.5, "entsorgung")): M.stelle(r, "personal", x, y, rolle)
     return r
 
 
@@ -392,6 +410,7 @@ def energie():
     p.r(11, 2, 11, 5, "#").r(11, 7, 11, 10, "#").t(sx, sy - 1, "G").t(sx, sy, "g")
     p.r(1, 7, 10, 7, "%").r(4, 8, 4, 10, "%").r(8, 8, 8, 10, "%").t(2, 7, "I").t(6, 7, "I").t(9, 7, "I")
     p.r(14, 5, 21, 6, "#").t(17, 5, ".").t(17, 6, "E")
+    p.r(12, 5, 12, 7, "#").t(12, 6, "X")                             # Kulissentür: Von der Wäscherei aus liegen Treppe und Technik dahinter
     p.g[1][20] = p.g[1][21] = "."                                    # Windfang unter der Nordwand
     p.r(0, 0, 11, 1, "%")
     p.t(1, 0, "KKKKK").t(6, 0, "SSSSS").t(12, 0, "RR").t(14, 0, "OOOO").t(18, 0, "U")
@@ -401,10 +420,10 @@ def energie():
     # zwei Generatoren in getrennten Räumen, Tank
     p.r(1, 9, 3, 10, "a").r(5, 9, 7, 10, "b").r(9, 9, 10, 10, "T")
     # Wäscherei: Maschinen, Trockner, Mangel, Kontrolle, Regale
-    p.t(13, 2, "wwww").t(18, 2, "dd").t(14, 4, "mmm").t(18, 4, "kk").t(20, 4, "rr").t(12, 2, "l").t(12, 4, "l").t(12, 9, "l")
+    p.t(13, 2, "wwww").t(18, 2, "dd").t(14, 4, "mmm").t(18, 4, "kk").t(20, 4, "rr").t(12, 2, "l").t(12, 4, "l").t(12, 8, "l")
     # Kostümfundus
     p.t(14, 8, "AA").t(18, 8, "BB").t(14, 10, "CC").t(18, 10, "DD").t(20, 7, "nn").t(16, 7, "q").t(21, 9, "q").t(12, 10, "r")
-    p.t(3, 5, "1").t(8, 5, "2").t(2, 8, "3").t(6, 8, "4").t(10, 8, "5").t(16, 3, "6").t(19, 3, "7").t(16, 9, "8").t(12, 6, "9")
+    p.t(3, 5, "1").t(8, 5, "2").t(2, 8, "3").t(6, 8, "4").t(10, 8, "5").t(16, 3, "6").t(19, 3, "7").t(16, 9, "8").t(11, 6, "9")
     p.exit(22, 2)
     BE = dict(style="beton")
     ko = lambda welt: dict(item=W.kostuemstange(welt), floor="oak")
@@ -416,13 +435,15 @@ def energie():
                 "a": dict(item=W.energie("generator", 1)), "b": dict(item=W.energie("generator", 2)), "T": dict(item=W.energie("tank")),
                 "w": dict(item=W.waesche("maschine")), "d": dict(item=W.waesche("trockner")), "m": dict(item=G.roomitem("mangle")), "k": dict(item=W.waesche("kontrolle")), "r": dict(item=W.waesche("regal")),
                 "l": dict(item=G.roomitem("linen"), split=1), "A": ko("maschinen"), "B": ko("hafen"), "C": ko("dschungel"), "D": ko("polar"), "n": dict(item=W.waesche("naehen"), floor="oak"),
-                "q": dict(item=G.clothes("mannequin"), floor="oak"), "E": dict(item=M.durchgang(art="tuer"), walk=True, floor="oak"), "I": dict(item=M.durchgang(art="brand"), walk=True, floor="epoxy")},
+                "q": dict(item=G.clothes("mannequin"), floor="oak"), "E": dict(item=M.durchgang(art="tuer"), walk=True, floor="oak"), "I": dict(item=M.durchgang(art="brand"), walk=True, floor="epoxy"),
+                "X": dict(item=M.durchgang(achse="ew", art="eisen"), walk=True, floor="bath")},
         labels={"1": "Trafostation", "2": "Schaltanlage", "3": "Generator 1", "4": "Generator 2", "5": "Tank", "6": "Wäscherei", "7": "Kontrolle", "8": "Kostümfundus", "9": "Zugang Servicegang"})
-    W.trasse(r, 6, 3, 10, 3); W.trasse(r, 6, 3, 6, 6); W.trasse(r, 3, 5, 3, 6)
+    # von der Schaltanlage an der Decke entlang zu den Wänden der beiden Generatorräume
+    W.trasse(r, [(6.4, 1.9, 6.4, 5.6), (3.5, 5.6, 7.5, 5.6), (3.5, 5.6, 3.5, 7.3), (7.5, 5.6, 7.5, 7.3)], [(6.4, 1.9), (3.5, 7.3), (7.5, 7.3)])
     for zid, name, kind, rect, tags in (
             ("trafostation", "Energiezentrale · Trafostation", "technik", (1, 2, 5, 4), ("strom",)), ("schaltanlage", "Energiezentrale · Schaltanlage", "technik", (6, 2, 10, 6), ("strom", "leitpult")),
             ("generator-1", "Energiezentrale · Notstromgenerator 1", "technik", (1, 8, 3, 10), ("notstrom",)), ("generator-2", "Energiezentrale · Notstromgenerator 2", "technik", (5, 8, 7, 10), ("notstrom",)),
-            ("tank", "Energiezentrale · Tank für 72 Stunden", "technik", (9, 8, 10, 10), ("notstrom", "tank")), ("zugang", "Energiezentrale · Zugang Servicegang", "treppe", (11, 5, 13, 6), ("treppe", "servicegang")),
+            ("tank", "Energiezentrale · Tank für 72 Stunden", "technik", (9, 8, 10, 10), ("notstrom", "tank")), ("zugang", "Energiezentrale · Zugang Servicegang", "treppe", (11, 5, 12, 6), ("treppe", "servicegang")),
             ("waescherei", "Wäscherei", "waescherei", (12, 2, 21, 4), ("waesche",)), ("kontrolle", "Wäscherei · Kontrolle und Regale", "waescherei", (17, 3, 21, 4), ("waesche", "kontrolle")),
             ("kostuemfundus", "Kostümfundus", "fundus", (12, 7, 21, 10), ("kostueme",))):
         r.zone(zid, name, kind, rect, *TAGS, *tags)
@@ -434,8 +455,9 @@ def energie():
 def wc():
     """Toilettenanlage: eine Karte für alle 18 Anlagen der JSON (wc-ma … wc-po), der Ausgang führt dorthin zurück, woher man kam. Auftrag: „barrierefreie
     Toiletten“, „18 Toilettenanlagen, Reinigung alle 20 Minuten“. Verlangt: barrierefrei, Wickelraum, je Welt nur durch ein Schild ohne Schrift
-    unterscheidbar (die vier Weltschilder hängen dem Eingang gegenüber; Stellen „schild“ nennen die Welt). GANZ ERFUNDEN: Die 18 Umrisse der JSON sind
-    verschieden und gedreht, diese Karte folgt keinem davon."""
+    unterscheidbar: Dem Eingang gegenüber hängt ein Leuchtkasten mit leerer Scheibe (Stelle „schild“), die vier Schilder dafür liegen als Bilder
+    schild-<welt>.webp neben den gebackenen Stücken (schilder()). GANZ ERFUNDEN: Die 18 Umrisse der JSON sind verschieden und gedreht, diese Karte
+    folgt keinem davon."""
     p = Plan(21, 12)
     p.r(0, 0, 20, 1, "#")
     for x in (6, 10, 14): p.r(x, 2, x, 4, "#")
@@ -453,13 +475,13 @@ def wc():
     # Herren
     p.t(15, 2, "uuu").t(18, 2, "dd")
     # Vorraum
-    p.t(4, 7, "bb").t(13, 7, "bb").t(6, 7, "v").t(1, 7, "e").t(15, 7, "e").t(1, 10, "hh").t(19, 10, "p").t(18, 9, "f").t(19, 7, "j").t(16, 7, "E")
+    p.t(4, 7, "bb").t(13, 7, "bb").t(6, 7, "v").t(1, 7, "e").t(15, 7, "e").t(1, 10, "hh").t(18, 10, "pp").t(17, 9, "f").t(19, 7, "j").t(16, 7, "E")
     p.t(3, 4, "1").t(8, 4, "2").t(12, 3, "3").t(16, 4, "4").t(10, 8, "5")
     p.exit(10)
     r = Room("Toiletten", str(p), floor="bath", wall="tile", floors={"~": "terrazzo"},
         walls={"L": dict(deco=M.kasten("trockner")), "Y": dict(deco=G.picture("mural")), "B": dict(deco=M.schild("baby", (240, 150, 90))),
                "N": dict(deco=M.kasten("defi")), "D": dict(deco=M.schild("damen", (190, 70, 110))), "M": dict(deco=G.picture("mirror"), split=2), "t": dict(deco=M.kasten("trockner")),
-               "R": dict(deco=M.schild("rollstuhl", (40, 90, 170), "eck")), "S": dict(deco=M.weltschilder()), "H": dict(deco=M.schild("herren", (40, 90, 170))), "i": dict(deco=M.pinnwand("haken")),
+               "R": dict(deco=M.schild("rollstuhl", (40, 90, 170), "eck")), "S": dict(deco=M.schildhalter()), "H": dict(deco=M.schild("herren", (40, 90, 170))), "i": dict(deco=M.pinnwand("haken")),
                "Q": dict(deco=M.schild("putz", (110, 114, 122), "eck"))},
         legend={"c": dict(item=M.kabine(zu=(1,))), "s": dict(item=M.sanitaer("stuetz")), "o": dict(item=M.wendekreis(), walk=True), "k": dict(item=M.sanitaer("waschtisch")),
                 "w": dict(item=M.sanitaer("wickeltisch")), "n": dict(item=M.sanitaer("kinderwc")), "a": dict(item=F.armchair((240, 180, 120), guests=0, face="n")), "e": dict(item=M.sanitaer("eimer")),
@@ -473,9 +495,8 @@ def wc():
     r.zone("wickelraum", "Toiletten · Wickelraum", "wickelraum", (11, 2, 13, 4), *TW, "wickeln", "kinder")
     r.zone("herren", "Toiletten · Herren", "wc", (15, 2, 19, 4), *TW, "herren")
     r.zone("vorraum", "Toiletten · Vorraum", "vorraum", (1, 7, 19, 10), *TW, "haende")
-    r.zone("putzecke", "Toiletten · Putzecke", "putzecke", (18, 9, 19, 10), *TW, "reinigung")
-    for i, welt_ in enumerate(M.WELTEN): M.stelle(r, "schild", 9.5 + (i % 2), 7.2, welt_)
-    M.stelle(r, "personal", 18.5, 10.3, "reinigung")
+    r.zone("putzecke", "Toiletten · Putzecke", "putzecke", (17, 9, 19, 10), *TW, "reinigung")
+    M.stelle(r, "personal", 18.5, 9.5, "reinigung")
     for i, (x, y) in enumerate(((10.5, 8.5), (9.5, 8.5), (11.5, 8.5), (8.5, 8.5))): M.stelle(r, "schlange", x, y, i)
     return r
 
@@ -505,7 +526,7 @@ def lounge():
     p.exit(10)
     STIL = {"maschinen": "backstein", "hafen": "hafenholz", "dschungel": "sandstein", "polar": "metall"}
     walls = {"F": dict(deco=M.rollfeldfenster()), "Z": dict(deco=M.anzeigetafel()), "U": dict(deco=G.picture("clock")), "L": dict(deco=G.sconce())}
-    legend = {"e": dict(item=F.counter("dark", (236, 228, 210), ["coffee", "glasses", "juice", "cake"], hgt=13, lampk="globe")), "P": dict(item=M.parkmodell(), floor="bluecarpet"),
+    legend = {"e": dict(item=F.counter("dark", (236, 228, 210), ["coffee", "glasses", "juice", "cake"], hgt=13)), "P": dict(item=M.parkmodell(), floor="bluecarpet"),
               "s": dict(item=F.counter("wood", (236, 228, 210), ["monitor", "papers", "monitor", "bell"], staff=2, role="buchung", hgt=13)), "r": dict(item=F.kiosk("brochure")), "t": dict(item=F.kiosk("info")),
               "k": dict(item=F.counter("blue", (236, 228, 210), ["monitor", "register", "monitor", "papers"], staff=2, role="check-in", hgt=13)), "w": dict(item=M.lounge("band")),
               "y": dict(item=M.lounge("absperrung")), "z": dict(item=F.cases(3)), "u": dict(item=F.trolley(), split=1), "S": dict(item=F.sofa((96, 110, 140), (236, 196, 96), face="n", guests=0), floor="sandcarpet"),
@@ -528,18 +549,23 @@ def lounge():
     r.zone("buchung", "Lounge · Buchung", "buchung", (1, 5, 6, 8), *TL)
     r.zone("checkin", "Lounge · Check-in", "checkin", (14, 5, 19, 9), *TL, "gepaeck")
     r.zone("transfer", "Lounge · Transfer", "transfer", (6, 9, 13, 11), *TL, "shuttle")
-    r.zone("sitzgruppe-west", "Lounge · Sitzgruppe am Fenster West", "lounge", (1, 9, 5, 11), *TL)
+    r.zone("sitzgruppe-west", "Lounge · Sitzgruppe West", "lounge", (1, 9, 5, 11), *TL)
     r.zone("sitzgruppe-ost", "Lounge · Sitzgruppe Ost", "lounge", (14, 10, 19, 11), *TL)
     M.stelle(r, "personal", 11.5, 10.5, "transfer")
     for i in range(4): M.stelle(r, "schlange", 14.5 + i, 8.5, i)
     M.stelle(r, "treff", 10.0, 9.5, "ankunft")
     for x, y in ((3.5, 9.6), (16.5, 9.6), (10.5, 5.2)): F.lampat(r, x * T, y * T, "globe")
-    return oben(r, "Transfer zum Park")
+    return benannt(r, "Transfer zum Park")
 
 
 def build():
     return {"park-zentrale": zentrale, "park-zentrale-og1": zentrale_og1, "park-zentrale-og2": zentrale_og2, "park-kantine": kantine, "park-werkstatt": werkstatt,
             "park-sanitaet": sanitaet, "park-lager": lager, "park-energie": energie, "park-wc": wc, "park-lounge": lounge}
+
+
+def schilder(ordner):
+    """Die vier Weltschilder der Toiletten neben die gebackenen Stücke legen (der Ordner wird beim Backen geleert, darum danach)"""
+    for w in M.WELTEN: M.weltschild(w).save(pathlib.Path(ordner) / f"schild-{w}.webp", lossless=True, quality=100, method=6)
 
 
 ART = {"park-zentrale": ("verwaltung", TAGS), "park-zentrale-og1": ("verwaltung", TAGS), "park-zentrale-og2": ("dach", TAGS + ["aussicht"]),
@@ -548,7 +574,7 @@ ART = {"park-zentrale": ("verwaltung", TAGS), "park-zentrale-og1": ("verwaltung"
        "park-lounge": ("lounge", ["park", "lounge", "flughafen"])}
 # Türen der Außenkarte park, die auf die Toilettenkarte führen sollen (die Außenkarte baut ein anderes Paket): Kennung -> Türfeld
 WC_TUEREN = {k: list(AUSSEN["gebaeude_eingang"][k]) for k in WC}
-WELT = {"park-zentrale": welt(haus("zentrale")), "park-zentrale-og1": dict(name="Verwaltung · Obergeschoss", massstab=FELD),
-        "park-zentrale-og2": dict(name="Verwaltung · Dach", massstab=FELD, frei=True), "park-kantine": welt(haus("kantine")), "park-werkstatt": welt(haus("werkstatt")),
+WELT = {"park-zentrale": welt(haus("zentrale")), "park-zentrale-og1": dict(name="Verwaltung · Obergeschoss", massstab=FELD, tuer=dict(karte="park-zentrale", at=[11, 6])),
+        "park-zentrale-og2": dict(name="Verwaltung · Dach", massstab=FELD, frei=True, tuer=dict(karte="park-zentrale-og1", at=[9, 6])), "park-kantine": welt(haus("kantine")), "park-werkstatt": welt(haus("werkstatt")),
         "park-sanitaet": welt(haus("sanitaet")), "park-lager": welt(haus("lager")), "park-energie": welt(haus("energie")),
         "park-wc": welt(name="Toiletten", at=WC_TUEREN[WC[0]]), "park-lounge": welt(name="Flughafen-Lounge Frankfurt", at=START)}

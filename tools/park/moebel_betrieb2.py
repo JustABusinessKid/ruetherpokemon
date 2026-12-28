@@ -596,19 +596,22 @@ def energie(art="trafo", nr=1):
     return item
 
 
-def trasse(room, x0, y0, x1, y1):
-    """Kabelpritsche unter der Decke (Deck-Ebene, durchscheinend) von Feld zu Feld"""
-    a, b, c, e = (x0 + 0.5) * T, (y0 + 0.5) * T - 24, (x1 + 0.5) * T, (y1 + 0.5) * T - 24
+def trasse(room, strecken, kaesten):
+    """Kabelpritsche unter der Decke (Deck-Ebene, durchscheinend): strecken = (x0, y0, x1, y1) in Feldern, waagrecht oder senkrecht; kaesten = Punkte
+    (x, y), an denen sie in einer Wand oder einem Schrank endet (Durchführung mit Flansch). Kein Ende bleibt frei."""
+    farben = ((200, 60, 50, 200), (40, 44, 52, 220), (60, 110, 190, 200))
 
     def top(d, im):
-        if abs(c - a) >= abs(e - b):
-            d.rectangle([min(a, c), b - 4, max(a, c), b + 4], fill=(150, 156, 164, 120), outline=(90, 96, 104, 200))
-            for q in range(int(min(a, c)) + 4, int(max(a, c)), 8): d.line([(q, b - 4), (q, b + 4)], fill=(90, 96, 104, 170))
-            for k, col in enumerate(((200, 60, 50, 200), (40, 44, 52, 220), (60, 110, 190, 200))): d.line([(min(a, c), b - 2 + k * 2), (max(a, c), b - 2 + k * 2)], fill=col)
-        else:
-            d.rectangle([a - 4, min(b, e), a + 4, max(b, e)], fill=(150, 156, 164, 120), outline=(90, 96, 104, 200))
-            for q in range(int(min(b, e)) + 4, int(max(b, e)), 8): d.line([(a - 4, q), (a + 4, q)], fill=(90, 96, 104, 170))
-            for k, col in enumerate(((200, 60, 50, 200), (40, 44, 52, 220), (60, 110, 190, 200))): d.line([(a - 2 + k * 2, min(b, e)), (a - 2 + k * 2, max(b, e))], fill=col)
+        S = [tuple(int(v * T) for v in q) for q in strecken]
+        for a, b, c, e in S: d.rectangle([min(a, c) - 4, min(b, e) - 4, max(a, c) + 4, max(b, e) + 4], fill=(150, 156, 164, 130), outline=(90, 96, 104, 200))
+        for a, b, c, e in S:
+            quer = b == e
+            for q in range(min(a, c) if quer else min(b, e), max(a, c) if quer else max(b, e), 8): d.line([(q, b - 3), (q, b + 3)] if quer else [(a - 3, q), (a + 3, q)], fill=(90, 96, 104, 170))
+            for k, col in enumerate(farben): d.line([(a, b - 2 + k * 2), (c, b - 2 + k * 2)] if quer else [(a - 2 + k * 2, b), (a - 2 + k * 2, e)], fill=col)
+        for x, y in kaesten:
+            u, v = int(x * T), int(y * T)
+            d.rectangle([u - 8, v - 5, u + 8, v + 6], fill=STAHL3 + (255,), outline=INK + (255,)); d.line([(u - 6, v - 3), (u + 6, v - 3)], fill=STAHL2 + (255,))
+            for q in (u - 6, u + 6): d.point((q, v + 4), fill=STAHL + (255,))
     room.top(top)
 
 
@@ -770,6 +773,53 @@ def bodentor(breit=2):
 
 
 # ====================== Dach der Verwaltung ======================
+def treppenabgang():
+    """Treppe nach unten im Feld des Ausgangs (1 x 1): Stufen, die nach Süden ins Dunkle führen, Handlauf auf beiden Seiten"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, b, c, e = px, py, px + pw - 1, py + ph - 1
+        d.rectangle([a, b, c, e], fill=(34, 34, 38))
+        for i in range(6):
+            v = b + i * 5; f = 1 - i * 0.14
+            d.rectangle([a + 4, v, c - 4, v + 4], fill=dark(STAHL, f)); d.line([(a + 4, v), (c - 4, v)], fill=dark(WEISS, f)); d.line([(a + 4, v + 4), (c - 4, v + 4)], fill=dark(STAHL3, f * 0.7))
+        d.rectangle([a + 4, b, c - 4, b + 1], fill=WARN)          # Kantenmarke der obersten Stufe
+        for q in (a, c - 3):
+            d.rectangle([q, b - 1, q + 3, e], fill=STAHL3, outline=INK); d.line([(q + 1, b), (q + 1, e - 1)], fill=STAHL)
+            d.rectangle([q, b - 11, q + 3, b + 2], fill=MESSING, outline=INK)
+    return deco
+
+
+def dachhaus():
+    """Blechdach des Treppenhauses auf dem Dach (Mauerkrone, w x 1): Stehfalze, helle Kante"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, b, c, e = px, py, px + pw - 1, py + ph - 1
+        d.rectangle([a, b, c, e], fill=(176, 182, 186), outline=INK); d.line([(a + 1, b + 1), (c - 1, b + 1)], fill=(214, 218, 220)); d.rectangle([a + 1, e - 4, c - 1, e - 1], fill=(130, 136, 142))
+        for q in range(int(a) + 8, int(c) - 2, 8): d.line([(q, b + 2), (q, e - 5)], fill=(150, 156, 162)); d.line([(q + 1, b + 2), (q + 1, e - 5)], fill=(200, 204, 208))
+    return deco
+
+
+def attika():
+    """Dachrand rundum (w x h): Blechabdeckung auf der Brüstung, unter der Südseite die Backsteinfassade mit den Fenstern des Obergeschosses (letzte Zeile)"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, b, c, e = px, py, px + pw - 1, py + ph - T - 1          # e = Unterkante der Südbrüstung
+        blech, fuge, licht, tropf = (188, 194, 198), (146, 152, 158), (222, 226, 228), (96, 102, 108)
+        for r in ((a, b, a + T - 1, e), (c - T + 1, b, c, e), (a, b, c, b + 13), (a, e - T + 1, c, e)): d.rectangle(r, fill=blech)
+        for q in range(a + 2 * T, c - T, 2 * T): d.line([(q, b), (q, b + 13)], fill=fuge); d.line([(q, e - T + 1), (q, e - 9)], fill=fuge)
+        for v in range(b + 2 * T, e - T, 2 * T): d.line([(a, v), (a + T - 1, v)], fill=fuge); d.line([(c - T + 1, v), (c, v)], fill=fuge)
+        d.rectangle([a, b, c, e], outline=tropf, width=3); d.rectangle([a + 4, b + 4, c - 4, e - 12], outline=licht)
+        d.rectangle([a + T - 5, b + 14, a + T - 1, e - T], fill=fuge); d.rectangle([c - T + 1, b + 14, c - T + 5, e - T], fill=fuge)          # Innenseite der Brüstung
+        d.line([(a + T, b + 14), (c - T, b + 14)], fill=tropf); d.line([(a + T - 1, e - T), (c - T + 1, e - T)], fill=tropf)
+        d.rectangle([a, e - 8, c, e], fill=tropf); d.line([(a, e - 8), (c, e - 8)], fill=licht)          # Traufblech
+        d.rectangle([a, e + 1, c, e + T], fill=BACKSTEIN)
+        for v in range(e + 5, e + T, 5): d.line([(a, v), (c, v)], fill=dark(BACKSTEIN, 0.72))
+        for v in range(e + 1, e + T, 5):
+            for q in range(a + (v // 5 % 2) * 6, c, 12): d.line([(q, v), (q, v + 4)], fill=dark(BACKSTEIN, 0.72))
+        for q in range(a + 20, c - 30, 48):
+            d.rectangle([q, e + 8, q + 24, e + T], fill=(236, 232, 222), outline=INK); d.rectangle([q + 3, e + 11, q + 21, e + T], fill=(70, 96, 120)); d.line([(q + 12, e + 11), (q + 12, e + T)], fill=(236, 232, 222), width=2)
+            d.line([(q + 5, e + 20), (q + 9, e + 13)], fill=(150, 186, 210))
+        d.rectangle([a, e + 1, c, e + 4], fill=dark(BACKSTEIN, 0.5))          # Schatten unter der Traufe
+    return deco
+
+
 def dach(art="drohne"):
     """drohne (Landeplatz mit Drohne und Ladebox, 2 x 2), solar (Photovoltaikfeld, w x h), mast (Funkmast mit Sektorantennen), wetter (Wetterstation), luke (Dachluke)"""
     def item(room, x, y, w, h, nr=1):

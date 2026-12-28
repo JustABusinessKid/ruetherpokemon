@@ -29,6 +29,7 @@ test('Zehn Karten sind eingetragen, gebacken und haben einen Ausgang', () => {
   for (const id of ALLE) {
     const m = KARTEN[id]; assert.ok(m, `${id} fehlt in js/quest/karten/index.js`);
     assert.equal(tueren(id)[m.legend.x.enter].felder.length, 1, `${id}: genau ein Ausgang`);
+    assert.ok(m.welt.tuer?.karte && m.welt.tuer.at.length === 2, `${id}: welt.tuer fehlt`);
     assert.equal(m.welt.massstab, FELD, id); assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
     const R = reihen(id);
     for (let y = 0; y * 16 < R.length; y++) for (let x = 0; x * 16 < R[0].length; x++) assert.ok(existsSync(new URL(`${m.bake.dir}/base-0-${x}-${y}.webp`, wurzel)), `${id}: Bildstück ${x}-${y} fehlt`);
@@ -68,6 +69,27 @@ test('Begehbare Fläche hängt zusammen, Geschosse der Verwaltung sind in beide 
   }
   assert.ok(tueren('park-zentrale')['park-zentrale-og1'] && tueren('park-zentrale-og1')['park-zentrale'] && tueren('park-zentrale-og1')['park-zentrale-og2'] && tueren('park-zentrale-og2')['park-zentrale-og1']);
   assert.equal(KARTEN['park-zentrale-og2'].welt.frei, true, 'das Dach liegt unter freiem Himmel');
+});
+
+test('Die Treppe zum Servicegang liegt hinter einer Kulissentür: Ohne diese Tür führt vom Ausgang kein Weg hin', t => {
+  for (const k of Object.keys(HAEUSER)) {
+    const id = `park-${k}`, g = tueren(id)['park-gaenge'];
+    if (!g) { assert.equal(k, 'werkstatt'); continue; }
+    const zu = stellen(id, 'kulissentuer').map(([x, y]) => [Math.floor(x), Math.floor(y)].join());
+    assert.equal(zu.length, 1, `${id}: eine Kulissentür`);
+    const ohne = flut(id, KARTEN[id].layouts[0].gate, (x, y) => zu.includes([x, y].join()));
+    assert.ok(!ohne.has(g.felder[0].join()), `${id}: die Treppe ist offen erreichbar`);
+    messwert(t, id, `Kulissentür ${zu[0]} vor der Treppe ${g.felder[0]}`);
+  }
+});
+
+test('Nichts steht im Weg: Stühle der Kantine und des Besprechungsraums auf freiem Boden, vor jedem Rolltor und Aufzug ist frei', () => {
+  for (const [id, n] of [['park-kantine', 64], ['park-zentrale-og1', 8]]) {
+    const ok = frei(id), S = stellen(id, 'sitz'); assert.equal(S.length, n, id);
+    assert.deepEqual(S.filter(([x, y]) => !ok(Math.floor(x), Math.floor(y))), [], `${id}: verstellte Stühle`);
+  }
+  for (const id of ['park-lager', 'park-werkstatt']) for (const [x, y, was] of stellen(id, 'tor')) for (const u of [x - 1, x, x + 1]) assert.ok(frei(id)(Math.floor(u), Math.floor(y)), `${id}: vor dem Tor ${was} steht etwas (${u},${y})`);
+  for (const id of ['park-zentrale', 'park-kantine', 'park-lager']) for (const [x, y, was] of stellen(id, 'aufzug')) assert.ok(frei(id)(Math.floor(x), Math.floor(y)), `${id}: vor dem Aufzug ${was} steht etwas`);
 });
 
 test('Bereiche aus Auftrag und Detailbuch sind eigene Orte mit ihren Stellen', () => {
@@ -117,7 +139,9 @@ test('Toiletten: eine Karte für alle 18 Anlagen der JSON', t => {
   for (const k of wc) { const [x, y] = AUSSEN.gebaeude_eingang[k]; assert.equal(AUSSEN.raster[y][x], 'D', `${k}: Türfeld ${x},${y}`); }
   assert.equal(KARTEN['park-wc'].legend.x.enter, 'back', 'hinaus geht es dorthin, woher man kam');
   assert.ok(wc.some(k => AUSSEN.gebaeude_eingang[k].join() === KARTEN['park-wc'].welt.tuer.at.join()));
-  assert.deepEqual(stellen('park-wc', 'schild').map(p => p[2]), ['maschinen', 'hafen', 'dschungel', 'polar']);
+  // ein Leuchtkasten mit leerer Scheibe, dazu je Welt ein Schild als Bild: Welches hängt, entscheidet die Tür, durch die man kam
+  const S = stellen('park-wc', 'schild'); assert.equal(S.length, 1); assert.equal(S[0].length, 5, 'Standplatz, Art, Mitte der Scheibe');
+  for (const w of ['maschinen', 'hafen', 'dschungel', 'polar']) assert.ok(existsSync(new URL(`art/ibiza/in-park-wc/schild-${w}.webp`, wurzel)), `Schild ${w} fehlt`);
   const uebergabe = readFileSync(new URL('docs/park/innen-betrieb.md', wurzel), 'utf8');
   for (const k of wc) assert.ok(uebergabe.includes(`| \`${k}\` |`) && uebergabe.includes(AUSSEN.gebaeude_eingang[k].join(', ')), `docs/park/innen-betrieb.md nennt ${k} nicht`);
   messwert(t, 'Toilettenanlagen der JSON', wc.length, '· Toiletten in der Karte', stellen('park-wc', 'wc').length);

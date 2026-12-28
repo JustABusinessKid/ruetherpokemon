@@ -15,7 +15,7 @@ def zusammensetzen(kid, ordner):
     from PIL import Image
     d = zusatz.ROOT / f"art/ibiza/in-{kid}"
     teile = {}
-    for f in d.glob("*-0-*-*.webp"):
+    for f in [*d.glob("base-0-*-*.webp"), *d.glob("top-0-*-*.webp")]:
         lage, _, x, y = f.stem.split("-")
         teile[(lage, int(x), int(y))] = Image.open(f)
     w = sum(im.width for (lage, x, y), im in teile.items() if lage == "base" and y == 0)
@@ -35,4 +35,6 @@ if __name__ == "__main__":
     if a[:1] == ["--bild"]:
         for kid in a[2:] or list(innen_betrieb.build()): print(*zusammensetzen(kid, a[1]))
     else:
-        for kid in a or list(innen_betrieb.build()): zusatz.raum(innen_betrieb, kid)
+        for kid in a or list(innen_betrieb.build()):
+            zusatz.raum(innen_betrieb, kid)
+            if kid == "park-wc": innen_betrieb.schilder(zusatz.ROOT / "art/ibiza/in-park-wc")

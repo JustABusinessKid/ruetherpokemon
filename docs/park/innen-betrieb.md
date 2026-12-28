@@ -30,7 +30,12 @@ Obergeschossen sind `back`.
 | `park-lounge` | 21 × 13 | 10,12 → 280,420 (Startfeld) | – | vorschau, nische-maschinen, nische-hafen, nische-dschungel, nische-polar, erfrischung, parkmodell, buchung, checkin, transfer, sitzgruppe-west, sitzgruppe-ost | 299,8 m², 10 Sitze |
 
 Türen zwischen den Geschossen: `park-zentrale` 11,6 → `park-zentrale-og1`; `park-zentrale-og1` 9,6 → `park-zentrale-og2`; zurück jeweils über den
-Ausgang, der hier „Treppe nach unten“ heißt. In der Lounge heißt er „Transfer zum Park“.
+Ausgang, der hier „Treppe nach unten“ heißt und als Treppenabgang gemalt ist (`oben()` in `innen_betrieb.py`; der Baukasten malt sonst eine Haustür mit
+Vordach). `welt.tuer` der Obergeschosse nennt die Treppe des Geschosses darunter. In der Lounge heißt der Ausgang „Transfer zum Park“.
+
+**Kulissentüren.** Vor jeder Treppe zum Servicegang liegt eine getarnte Tür, ohne sie führt vom Ausgang kein Weg zur Treppe (Test). Verwaltung 7,9 und Kantine
+10,8: Tapetentür in der Holzwand. Sanität 9,7, Anlieferung 14,7, Energiezentrale 12,6: genietete Eisentür mit Zahnrad; in Sanität und Anlieferung in einem kleinen
+Vorraum aus Mauerwerk, in der Energiezentrale liegt die ganze Technik mit dahinter.
 
 ## Zahlen aus dem Detailbuch
 
@@ -58,12 +63,19 @@ Außer den Arten des Resorts (`tuer`, `theke`, `sitz`, `tisch`, `schlange`, `buf
 | `behandlung` | Sanität | – |
 | `modell`, `ansehen` | Lounge | Welt oder `park` |
 | `treff` | Lounge | `ankunft`: hier kommt die Familie am 1.2. an |
-| `schild`, `wickeltisch`, `muelleimer`, `wc` | Toiletten | Welt des Schilds, Art |
+| `kulissentuer` | Verwaltung, Kantine, Sanität, Anlieferung, Energiezentrale | – |
+| `schild` | Toiletten | `welt`, dazu viertes und fünftes Feld: Mitte der leeren Scheibe an der Wand (siehe unten) |
+| `wickeltisch`, `muelleimer`, `wc` | Toiletten | Art |
 
 ## Türen der Außenkarte, die auf `park-wc` führen
 
 Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder braucht in `park` `enter: "park-wc"`. Der Ausgang führt an die Tür zurück, durch die man kam;
-wer nicht durch eine Tür kam, landet vor `wc-ma`. Die Schilder der vier Welten hängen alle im Vorraum (Zahnrad, Anker, Pyramide, Schneestern, ohne Schrift).
+wer nicht durch eine Tür kam, landet vor `wc-ma`.
+
+**Schild der Welt.** Dem Eingang gegenüber hängt ein Leuchtkasten mit leerer Scheibe. Dazu liegen vier Bilder ohne Schrift, 39 × 39 Pixel, 32 Pixel je Feld wie die Karte:
+`art/ibiza/in-park-wc/schild-maschinen.webp` (Zahnrad), `schild-hafen.webp` (Anker), `schild-dschungel.webp` (Pyramide), `schild-polar.webp` (Schneestern). Ihre Mitte
+gehört auf Feld 10; 5,84 (viertes und fünftes Feld der Stelle `schild`), dann decken sie die Scheibe genau. Welches Bild hängt, folgt aus der Tür, durch die man kam
+(Spalte Welt der Tabelle). Gemalt wird es noch nicht, siehe „Fehlt“.
 
 | Kennung | Name | Welt | Türfeld außen |
 |---|---|---|---|
@@ -90,7 +102,8 @@ wer nicht durch eine Tür kam, landet vor `wc-ma`. Die Schilder der vier Welten 
 
 - Alle Grundrisse innerhalb der Umrisse (die JSON enthält keine), die Verteilung der Verwaltung auf zwei Geschosse, das Dach außer den zwei Drohnen und
   der Photovoltaik (Mast, Wetterstation, Klimageräte, Dachluke, Lage aller Teile).
-- Kantine: Aufteilung, Platzzahl 64, was in den Auslagen liegt.
+- Kantine: Aufteilung, Platzzahl 64, was in den Auslagen liegt, Tischblumen und Pendelleuchten.
+- Dachrand, Dachhaus und die Fensterreihe der Fassade unter der Südbrüstung des Verwaltungsdachs; die Vorräume mit den Kulissentüren.
 - Werkstatt: die vier Kulissenteile in Arbeit (Zahnrad, Anker mit Steuerrad, Sandsteinkopf, Eiskristalle), zwei bemalte Wände, die halb offene Figur, der Bahnwagen, der Kran.
 - Sanität: Hallentore nach Süden, Ausstattung. Anlieferung: Pforte, Kühlschleuse, Hochregal. Energiezentrale: Lage der Räume, Leitungstrassen, Zahl der Maschinen.
 - Toiletten und Lounge ganz: Die 18 Umrisse der JSON sind verschieden groß und gedreht, `park-wc` folgt keinem davon. Die Lounge hat kein `rechteck`.
@@ -99,16 +112,21 @@ wer nicht durch eine Tür kam, landet vor `wc-ma`. Die Schilder der vier Welten 
 
 - Energiezentrale: Das Türfeld der JSON ist die Nordostecke. Der Baukasten kennt keine Tür in der obersten Zeile, der Ausgang liegt zwei Felder südlich davon in der Ostwand.
 - Werkstatt: Für sie nennt die JSON keine Treppe zum Servicegang; es gibt keine.
-- Toiletten: Je Welt anders wäre nur mit vier Karten möglich. Es ist eine, die Schilder aller vier Welten hängen zusammen im Vorraum.
+- Toiletten: Der Vertrag verlangt eine Karte für alle 18 Anlagen und verbietet denselben Raum unter anderem Namen, gebackene Bilder gelten für die ganze Karte. Das
+  Schild ist deshalb nicht eingebacken, sondern ein Bild je Welt für den leeren Leuchtkasten.
 
 ## Fehlt
 
 - `park` und `park-gaenge` gibt es in diesem Branch nicht. Bis dahin scheitert in `test/ibiza-welt/zusatzkarten.test.mjs` die Prüfung „Verzeichnisse: jede Zusatzkarte ist
   eine gültige Karte der Welt …“ mit `park-zentrale: welt.tuer zeigt auf kein begehbares Feld`; danach käme „Tür g führt nach park-gaenge, die Karte gibt es nicht“.
   Mit zwei Platzhalterkarten (`park` aus dem Raster der JSON) besteht sie.
+- Das Weltschild der Toiletten wird noch nicht gemalt: Es braucht eine Bildschicht des Parkpakets (`karten: ['park-wc']`), die weiß, durch welche Tür der Außenkarte die Gruppe
+  kam. `js/app.js` merkt sich das in `ibiza.back` (Karte und Feld), reicht es aber nicht an die Welt weiter. Bis dahin bleibt die Scheibe leer.
 - Aufzüge, Rolltore, Fahrzeuge und Drohnen sind Stellen ohne Funktion. Die Aufzüge führen nirgends hin, der Weg nach unten ist die Treppe.
 - Nichts bewegt sich: Dashboard, Wäschetrommeln, Schweißlicht und Anzeigetafel sind gebackene Bilder.
 - Öffnungszeiten (Kantine 7 bis 23 Uhr) und Zutritt je Personal stehen nicht in den Karten.
-- Rahmen, `test/ibiza-welt/bot.mjs` Zeile 11: Der Testbot der Ibiza-Welt macht seine Abstecher auf alle Zusatzorte. 75 der 285 sind jetzt Räume des Parks, in denen noch
-  nichts zu tun ist; damit scheitern in `langlauf.test.mjs` „Urlaub 13“ (17 statt 20 verschiedene Aktivitäten) und „Dabei hat jedes Ereignis stattgefunden“ (`gaeste-arschbombe`).
-  Mit einer Kopie des Bots, die Orte `park-…` auslässt, bestehen alle vier Tests (23 und 22 verschiedene). Jedes Paket mit Parkkarten verschiebt diese Zahlen.
+- Rahmen, `test/ibiza-welt/bot.mjs` Zeile 11: Der Testbot der Ibiza-Welt macht seine Abstecher auf alle Zusatzorte, 75 der 285 sind Räume des Parks, in denen noch nichts zu
+  tun ist. Sein Weg hängt an der Zahl der Orte, Felder und Stellen und verschiebt sich mit jeder Karte. Am ersten Stand dieses Pakets scheiterten damit in `langlauf.test.mjs`
+  zwei Tests (17 statt 20 verschiedene Aktivitäten; `gaeste-arschbombe`). Am jetzigen Stand bestehen alle vier, zweimal gemessen mit gleichen Zahlen, aber ohne Reserve:
+  Urlaub 11 hat 25 Starts (Grenze 24) mit 20 verschiedenen (Grenze 20), Urlaub 13 hat 39 mit 27. Mit einer Kopie des Bots, die `^park-` in Zeile 11 auslässt, sind es 30 mit 23
+  und 31 mit 22. Die Ursache ist also nicht beseitigt; die Datei gehört nicht zu diesem Paket.
