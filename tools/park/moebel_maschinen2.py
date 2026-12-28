@@ -382,8 +382,9 @@ def spiel(kind="lok"):
                 d.ellipse([a + 3, b + 6, c - 3, e - 4], outline=(150, 110, 70), width=3); d.ellipse([a + 6, b + 9, c - 6, e - 7], outline=(120, 84, 54))
                 q, v = a + 8, e - 14
                 d.rectangle([q, v, q + 12, v + 7], fill=(206, 60, 50), outline=INK); d.rectangle([q + 8, v - 5, q + 12, v], fill=(206, 60, 50), outline=INK); d.rectangle([q + 1, v - 4, q + 4, v], fill=GUSS)
-                d.rectangle([q + 14, v + 1, q + 22, v + 7], fill=(60, 110, 190), outline=INK); d.rectangle([q + 24, v + 1, q + 32, v + 7], fill=(250, 200, 60), outline=INK)
-                for u in (q + 3, q + 9, q + 17, q + 27): d.ellipse([u - 2, v + 6, u + 2, v + 10], fill=GUSS)
+                if w > 1: d.rectangle([q + 14, v + 1, q + 22, v + 7], fill=(60, 110, 190), outline=INK); d.rectangle([q + 24, v + 1, q + 32, v + 7], fill=(250, 200, 60), outline=INK)
+                else: d.rectangle([a + 1, b + 26, a + 7, b + 35], fill=(60, 110, 190), outline=INK); d.rectangle([a + 1, b + 14, a + 7, b + 23], fill=(250, 200, 60), outline=INK)      # Schienenoval laengs: Wagen auf der linken Geraden
+                for u in (q + 3, q + 9, q + 17, q + 27)[:4 if w > 1 else 2]: d.ellipse([u - 2, v + 6, u + 2, v + 10], fill=GUSS)
             elif kind == "kloetze":
                 for i, (ox, oy) in enumerate(((4, 16), (12, 16), (20, 18), (8, 8), (16, 9), (11, 1), (24, 24), (2, 26))):
                     d.rectangle([a + ox, b + oy, a + ox + 7, b + oy + 7], fill=[P.RED, P.BLUE, P.YELLOW, (96, 196, 130), P.ORANGE][i % 5], outline=INK)

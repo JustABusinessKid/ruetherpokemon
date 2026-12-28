@@ -25,6 +25,8 @@ import o_park_warte_mlc from './park-warte-mlc.gen.js';
 import o_park_warte_dive from './park-warte-dive.gen.js';
 import o_park_giesshalle from './park-giesshalle.gen.js';
 import o_park_turbinenhalle from './park-turbinenhalle.gen.js';
+import o_park_schornstein_lounge_og1 from './park-schornstein-lounge-og1.gen.js';
+import o_park_warte_dive_og1 from './park-warte-dive-og1.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -50,4 +52,6 @@ export const ZUSATZ_ORTE = {
   ...o_park_warte_dive,
   ...o_park_giesshalle,
   ...o_park_turbinenhalle,
+  ...o_park_schornstein_lounge_og1,
+  ...o_park_warte_dive_og1,
 };

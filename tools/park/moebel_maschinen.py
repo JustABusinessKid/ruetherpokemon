@@ -17,7 +17,7 @@ box = F.box
 # ====================== Boeden ======================
 BODEN = {
     "guss": ((92, 94, 98), (78, 80, 84), (56, 58, 61)),            # Gussplatten mit Nieten
-    "ziegel": ((152, 88, 68), (136, 74, 58), (100, 52, 42)),       # Ziegelpflaster im Laeuferverband
+    "klinker": ((150, 134, 118), (130, 114, 100), (92, 78, 68)),   # graubraune Klinkerplatten im Wuerfelverband (immer zwei quer, zwei laengs)
     "pflaster": ((108, 102, 98), (94, 88, 84), (68, 64, 62)),      # Kopfstein der Giesshalle
     "riffel": ((136, 140, 144), (118, 122, 126), (86, 90, 94)),    # Riffelblech
     "gitter": ((116, 118, 122), (40, 40, 42), (24, 24, 26)),       # Gitterrost ueber dunklem Grund
@@ -41,10 +41,10 @@ def _floor(rgb, m, kind, X, Y):
         rgb[m & ((X % 32 == 0) | (Y % 32 == 0))] = c2
         rgb[m & ((X % 32 == 5) | (X % 32 == 27)) & ((Y % 32 == 5) | (Y % 32 == 27))] = lite(c0, 26)
         rgb[m & (h1 < 0.02)] = c2
-    elif kind == "ziegel":
-        row = Y // 8; xo = X + (row % 2) * 8; hb = N.hash2(xo // 16, row, 603)
-        rgb[m & (hb > 0.62)] = c0; rgb[m & (hb < 0.1)] = dark(c2, 0.9)
-        rgb[m & ((Y % 8 == 0) | (xo % 16 == 0))] = c2
+    elif kind == "klinker":
+        quer = (X // 16 + Y // 16) % 2 == 0; hb = np.where(quer, N.hash2(X // 16, Y // 8, 603), N.hash2(X // 8, Y // 16, 609))
+        rgb[m & (hb > 0.6)] = c0; rgb[m & (hb < 0.14)] = (116, 100, 90)
+        rgb[m & ((X % 16 == 0) | (Y % 16 == 0) | (quer & (Y % 8 == 0)) | (~quer & (X % 8 == 0)))] = c2
     elif kind == "pflaster":
         d1, d2, ox, oy, idv = N.cells(X, Y, 10, 604)
         rgb[m & (idv > 0.62)] = c0; rgb[m & (idv < 0.12)] = dark(c1, 0.9); rgb[m & (d2 - d1 < 1.3)] = c2
@@ -643,8 +643,8 @@ def spindreihe(col=(78, 92, 88)):
             for q in range(int(a), int(c), 16):
                 d.line([(q, e - 22), (q, e)], fill=INK); d.rectangle([q + 4, e - 19, q + 11, e - 16], fill=dark(col, 0.7)); d.point((q + 13, e - 10), fill=MESSING)
             for i, q in enumerate(range(int(a) + 6, int(c) - 8, 19)):
-                if i % 2 == 0: d.ellipse([q, b - 20, q + 10, b - 12], fill=(60, 46, 38), outline=INK)
-                else: d.rectangle([q, b - 20, q + 7, b - 13], fill=STAHL, outline=INK); d.arc([q, b - 24, q + 7, b - 16], 180, 360, fill=INK)
+                if i % 2 == 0: d.ellipse([q, b - 5, q + 10, b + 3], fill=(60, 46, 38), outline=INK)                      # stehen auf der Deckflaeche (b bis b + 4)
+                else: d.arc([q, b - 9, q + 7, b - 1], 180, 360, fill=INK); d.rectangle([q, b - 5, q + 7, b + 3], fill=STAHL, outline=INK)
         room.add(e, draw)
     return item
 
@@ -700,7 +700,7 @@ def bedienpult():
 
 
 def markierung(kind="einstieg"):
-    """Bodenmarke (begehbar): einstieg (gelbe Kante mit Wartefeld je Sitzreihe), kante (gelbe Sicherheitslinie oben), pfeil, schraffur (gesperrt)"""
+    """Bodenmarke (begehbar): einstieg (gelbe Kante mit Wartefeld je Sitzreihe), feld (nur das Wartefeld), kante (gelbe Sicherheitslinie oben), pfeil, schraffur (gesperrt)"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
 
@@ -708,8 +708,10 @@ def markierung(kind="einstieg"):
             if kind in ("einstieg", "kante"):
                 d.rectangle([a, b, c, b + 3], fill=GELB)
                 for q in range(int(a), int(c), 8): d.rectangle([q, b, q + 3, b + 3], fill=GUSS)
-            if kind == "einstieg":
-                for i in range(w): d.rectangle([a + i * T + 5, b + 8, a + i * T + 26, e - 4], outline=GELB); d.line([(a + i * T + 15, b + 12), (a + i * T + 15, e - 8)], fill=GELB)
+            if kind in ("einstieg", "feld"):
+                for i in range(w): d.rectangle([a + i * T + 5, b + 12, a + i * T + 26, e - 3], outline=GELB); d.line([(a + i * T + 15, b + 16), (a + i * T + 15, e - 7)], fill=GELB)
+            elif kind == "pfeil":                       # drei Winkel nach Sueden
+                for v in (b + 5, b + 13, b + 21): d.line([(a + 8, v), ((a + c) / 2, v + 6), (c - 8, v)], fill=GELB, width=3)
             elif kind == "kante_w":
                 d.rectangle([a, b, a + 3, e], fill=GELB)
                 for q in range(int(b), int(e), 8): d.rectangle([a, q, a + 3, q + 3], fill=GUSS)

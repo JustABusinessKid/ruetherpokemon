@@ -26,6 +26,8 @@ import k_park_warte_mlc from './park-warte-mlc.gen.js';
 import k_park_warte_dive from './park-warte-dive.gen.js';
 import k_park_giesshalle from './park-giesshalle.gen.js';
 import k_park_turbinenhalle from './park-turbinenhalle.gen.js';
+import k_park_schornstein_lounge_og1 from './park-schornstein-lounge-og1.gen.js';
+import k_park_warte_dive_og1 from './park-warte-dive-og1.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -51,4 +53,6 @@ export const KARTEN = {
   'park-warte-dive': k_park_warte_dive,
   'park-giesshalle': k_park_giesshalle,
   'park-turbinenhalle': k_park_turbinenhalle,
+  'park-schornstein-lounge-og1': k_park_schornstein_lounge_og1,
+  'park-warte-dive-og1': k_park_warte_dive_og1,
 };

@@ -181,6 +181,7 @@ class ParkRoom(Room):
         for x, y in weg: s.g[y][x] = "H"
         for x, y in s.doorcells: assert any(q in da for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))), f"{name}: Tuer bei {x},{y} ist vom Ausgang aus nicht erreichbar"
         s.labels.append([ex + 0.5, ey + (1.5 if s.side == "s" else -0.6), "Ausgang"])
+        for fn, x, y, w, h, kw in s.wallart: assert all(s.facerow(q, y) for q in range(x, x + w)), f"{name}: Wandschmuck {s.plan[y][x]!r} bei {x},{y} (Breite {w}) ragt ueber die Wandflaeche hinaus"
         s.light, s.exit_to = light, exit_to
         s.tuerbild = {c: v.get("bild", "eisen") for c, v in tueren.items()}; s.tuerbild["x"] = ausgang_bild
         for x, y, c, r in s.tuerfelder(): _tuer_malen(s, x, y, r, s.tuerbild[c], c == "x")
@@ -190,6 +191,8 @@ class ParkRoom(Room):
         return [(s.exit[0], s.exit[1], "x", s.side)] + [(x, y, s.plan[y][x], _richtung(s.g, x, y)[0]) for x, y in s.doorcells]
 
     def render(s):
+        for px, py, *rolle in s.spots.get("personal", []):      # auf freiem Boden, oder am oberen Rand eines Tresens mit freiem Boden dahinter
+            assert any(s.g[int(q)][int(px)] in ".P" for q in (py, py - 0.2)), f"{s.name}: Platz fuer Personal {rolle} bei {px},{py} liegt auf einem gesperrten Feld"
         ex, dc, sd = s.exit, s.doorcells, s.side          # die Tuerbilder des Baukastens (Holzsteg, Hoteltuer) bleiben aus
         s.exit, s.doorcells, s.side = (-9, -9), [], "w"
         try: base, top = super().render()
@@ -208,7 +211,7 @@ INK = (30, 42, 34)
 def _tuer_malen(room, x, y, r, bild, ausgang):
     """Tuerbild eines Wandfelds. r = Seite des Bodens: 's' = Tuer in einer Nordwand (man sieht das Tuerblatt auf der Wandflaeche), sonst sieht man die
     Schwelle in der Mauerkrone. bild: eisen (Fabriktuer), holz (Ladentuer mit Glas), kulisse (sieht aus wie Kesselblech, kaum als Tuer zu erkennen),
-    treppe (Treppe mit Lastenaufzug zum Servicegang), durchgang (offener Bogen), tor (Hallentor)"""
+    treppe (Treppe mit Lastenaufzug zum Servicegang), durchgang (offener Bogen), tor (Hallentor), premium (Messingrahmen, roter Laeufer)"""
     a, b = x * T, y * T
     hoch = r == "s" and y > 0 and room.kind[y - 1][x] == "wall"
 
@@ -245,21 +248,21 @@ def _tuer_malen(room, x, y, r, bild, ausgang):
         if ausgang: d.rectangle([a + 8, o - 9, a + 23, o - 3], fill=(40, 150, 90), outline=INK); d.rectangle([a + 12, o - 7, a + 19, o - 5], fill=(250, 250, 250))
 
     def krone(d, im):
-        platte = {"holz": (150, 110, 70), "kulisse": (62, 60, 58), "treppe": (236, 200, 60), "durchgang": (150, 124, 86)}.get(bild, (128, 132, 136))
+        platte = {"holz": (150, 110, 70), "kulisse": (62, 60, 58), "treppe": (236, 200, 60), "durchgang": (150, 124, 86), "premium": (126, 40, 40)}.get(bild, (128, 132, 136))
         if r == "n":
             d.rectangle([a + 2, b - 1, a + 29, b + T - 1], fill=platte, outline=INK)
             if bild == "treppe":
                 for v in range(b + 3, b + T - 2, 5): d.line([(a + 3, v), (a + 28, v)], fill=(60, 62, 66), width=2)
             elif bild != "kulisse":
                 for q in range(a + 6, a + 28, 5): d.line([(q, b + 2), (q, b + T - 4)], fill=tuple(int(c * 0.8) for c in platte))
-            for q in (a - 1, a + 28): d.rectangle([q, b - 3, q + 4, b + T - 1], fill=GUSS, outline=INK)
+            for q in (a - 1, a + 28): d.rectangle([q, b - 3, q + 4, b + T - 1], fill=MESSING if bild == "premium" else GUSS, outline=INK)
         else:
             d.rectangle([a, b + 2, a + T - 1, b + 29], fill=platte, outline=INK)
             if bild == "treppe":
                 for q in range(a + 3, a + T - 2, 5): d.line([(q, b + 3), (q, b + 28)], fill=(60, 62, 66), width=2)
             elif bild != "kulisse":
                 for v in range(b + 6, b + 28, 5): d.line([(a + 2, v), (a + T - 3, v)], fill=tuple(int(c * 0.8) for c in platte))
-            for v in (b - 1, b + 28): d.rectangle([a, v, a + T - 1, v + 4], fill=GUSS, outline=INK)
+            for v in (b - 1, b + 28): d.rectangle([a, v, a + T - 1, v + 4], fill=MESSING if bild == "premium" else GUSS, outline=INK)
 
     def schild(d, im):
         qx, qy = (a + 16, b + 4) if r == "n" else (a + (6 if r == "e" else 26), b + 16)
