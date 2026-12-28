@@ -258,12 +258,12 @@ mit passendem Tag macht ohne weiteren Code mit. Merker: `heute.n['zimmer-kittel-
 `einmal['zimmer-abendrot']`, Flag `zimmer-hut-morgen` (gilt nur für den Folgetag).
 
 **Kleidung, die etwas erlebt (js/ibiza/zimmer/stoff.js).** Zustand je Exemplar in `s.pakete.zimmer.stoff[<Ding> | <Ding>~2 …] = { w: Träger,
-n: Nässe, s: Sand, f: Fleck, ft, fest, d: 'tuch'|'serviette', m: müffelt, b: gebügelt, o: 'leine'|'beet'|'waescherei'|'paket'|'gast', t }`.
+n: Nässe, s: Sand, f: Fleck, ft, fest, d: 'tuch'|'serviette', m: müffelt, b: gebügelt, o: 'leine'|'waescherei'|'paket'|'gast', t }`.
 Kein Eintrag heißt sauber und trocken. Es gilt nur für die Plätze oben, beine und fuss und nur für Dinge ohne `stapel` oder mit `stapel: 1`.
 Was ein `o` hat, liegt nicht in der Tasche; Läden zählen es über `istWeg(s, id)` mit. Schlüssel immer über `teil(key)` in ein Ding
 übersetzen, nie direkt mit `REG.dinge.get(key)`. Welches Exemplar jemand trägt, bestimmt `vonWem`: das eigene (`w`), sonst ein sauberes,
 zuletzt ein liegengebliebenes. Exporte: `wort(s, key)`, `wortZu(s, id)` (Tasche), `angezogen(s, wer)` (Befinden), `pflegeZeile(s)`, `PFLEGE`
-(Blatt „Kleidung“, als `rede` an jeden Punkt hängbar), `sauberFrei(s, id)`, `hatFleck(s, id)`, `aufLeine`, `imBeet`, `farbeVon`,
+(Blatt „Kleidung“, als `rede` an jeden Punkt hängbar), `sauberFrei(s, id)`, `hatFleck(s, id)`, `aufLeine`, `farbeVon`,
 `fleckAuswege(k, rein)` (von wege.js benutzt), `maleStoff(g, s, wer, t)` (eine Zeile in anFigur). Kern: `serviere` meldet jetzt
 `on.serviert(k, { K, p })` an die Pakete. Die Farbe des Flecks folgt aus Name oder Bild des Postens (Tabelle `FLECK`, der erste Treffer
 gilt). Eine Tür mit Kleiderordnung braucht nur die Zugangsregel `{ wenn: { ohne: 'zimmer-fleck' }, sonst, wer }`, die Auswege kommen von
@@ -335,12 +335,12 @@ eine Schicht muss sich darum nicht selbst kümmern.
 (`male(g, view, scale, t, 'schatten' | 'dach', lage)`; ohne Weltuhr ist Mittag). Auf geht es morgens als Welle ab 07:15, zu ab 18:15, auf
 Terrassen und an Bars ab 21:30, dazu bei Regen, Flut und Windstufe 3; im Regen bleibt auf, wo jemand darunter ist. Abfragen: `schirmBei(x,
 y)`, `offen(L, q)`, `schirmOffen(L, x, y)`, `unterSchirm(x, y)`; im Paket `liegen` `schatten(k, '<ort>:<platz>:<nr>')`, und `liegeInfo(key,
-k)` mit `k` fragt nach dem offenen Schirm, ohne nach dem vorhandenen. Eigenes steht in `s.pakete.liegen.sr` (`auf | zu | dreh | fort | neu`,
+k)` mit `k` fragt nach dem offenen Schirm, ohne nach dem vorhandenen. Eigenes steht in `s.pakete.liegen.sr` (`auf | zu | dreh | neu`,
 Schlüssel `s<Nr>`; mit dem Schlüssel der Liege ist es der vom Poolboy, er steht, solange der Eintrag gilt) und `sn` (der Nachbar: genommen
 oder gegeben, Stufe, eigene Liege, seit wann). Regeln: Nach jeder Änderung an `sr` `uebernimm` rufen. Von weitem wird in Stücken zu 256
 Punkten gezeichnet; ein fehlendes Stück entsteht im selben Bild, nie später, sonst flackert es beim Zoomen. Die kleinen Bildchen entstehen
-nach der Ankunft auf Vorrat, höchstens eins je Bild. Ein weggeflogener Schirm fehlt bis zum Ende des nächsten Urlaubstags (`TAG_MS`, nicht
-24 Stunden). **Blatt und Tipp** (`ui.js`): Ein Klick im Blatt zählt nur, wenn der Finger auch in der Oberfläche aufgesetzt hat, sonst löste
+nach der Ankunft auf Vorrat, höchstens eins je Bild. Bei Sturm bindet der Poolboy auch die eigenen zu; danach gilt wieder die Uhr, der vom
+Poolboy gebrachte steht zugeklappt da. **Blatt und Tipp** (`ui.js`): Ein Klick im Blatt zählt nur, wenn der Finger auch in der Oberfläche aufgesetzt hat, sonst löste
 der Tipp auf die Karte gleich den ersten Knopf aus. Eine Option, die genau „Zumachen“ heißt, gilt als Verabschiedung und rutscht nach unten.
 
 **Straße und Sprinkler.** `bild/strasse.js` fährt einen festen Fahrplan je Tag (rnd aus der Tagesnummer, für alle gleich). Schnittstelle:
@@ -366,17 +366,17 @@ Cup-Ergebnisse zählen auch bei Regen, laut Aushang wird an der Bar mit Bierdeck
 der letzte Ballwechsel entscheidet. Barry nimmt von 60 Minuten vor bis 12 Minuten nach Beginn an und zahlt bei Regen und Unentschieden
 zurück. Zahlen in Bedingungen heißen mindestens, für genau diesen Wert `{ ist: n }`.
 
-**Wind** (`js/ibiza/wind.js`, Bild `bild/luft.js`, Handtücher `liegen/weht.js`). Der Wind folgt nur aus Tagesnummer, Uhrzeit und Wetter,
-beide Spieler haben denselben. `L.wind = { st, kraft, x, y, name, aus }`, `st` 0 still, 1 leicht, 2 windig, 3 Sturm; Bedingung `wind: 2`
+**Wind** (`js/ibiza/wind.js`, Bild `bild/luft.js`). Der Wind trägt nichts weg (Sebi, 28.12.2026: „Das auf ibiza alles wegfliegt bei sturm
+ist auch albern“). Er bewegt, was hängt (Flagge, Wäsche, Kanten der Handtücher), zieht Schlieren über den Sand und treibt, was schwimmt
+(Luftmatratze, Boote). Handtücher, Hüte, Schirme, Wäsche und Papier bleiben, wo sie sind; neue Inhalte halten sich daran.
+Der Wind folgt nur aus Tagesnummer, Uhrzeit und Wetter, beide Spieler haben denselben. `L.wind = { st, kraft, x, y, name, aus }`, `st` 0 still, 1 leicht, 2 windig, 3 Sturm; Bedingung `wind: 2`
 (mindestens windig) oder `wind: { bis: 1 }`. Verteilung: Sturm an etwa jedem zehnten Tag für rund vier Stunden am frühen Nachmittag, windig
 an etwa jedem fünften, sonst leicht oder still; nachts ist Ruhe. Der Sandsturm (8 %, `weltlauf`) macht seinen Tag zum Sturmtag.
-`windTag(tag)` = Vorhersage `{ st, ab, bis, sturm: [von, bis] | null, aus, nach, boeen }`, ohne Regenzuschlag; die erste Bö kommt frühestens
-30 Minuten nach `ab`. `windBericht(L)` = Satz für Durchsage und Rezeption, passend zur Uhrzeit. `geweht(key, tag, von, bis, mal, ab)` =
-welche Bö ein Ding mitnimmt. `setzeWind({ art: 0..3, r: 0..7 })` nur für Prüfung und Vorschau, `null` hebt es auf. Regeln: Flagge gelb ab 2,
-rot ab 3 und bei Regen oder Flut; bei Sturm fahren keine Boote und kein Bananenboot, der Strand leert sich. Eigenes Handtuch: Schuhe oder
-Tasche halten bis windig, nur Krämers Klammer (`familie-klammer`) hält bei Sturm. Die Optionen dazu stehen nur an Tagen mit Wind da, dann
-zuoberst. Verlorenes liegt an einer der 44 Stellen `LAND`, sonst am nächsten Tag an der Handtuchausgabe. Hüte fliegen auf dem Wasser jedem
-einzeln vom Kopf (`jeder`).
+`windTag(tag)` = Vorhersage `{ st, ab, bis, sturm: [von, bis] | null, aus, nach }`, ohne Regenzuschlag. `windBericht(L)` = Satz für die
+Durchsage beim Frühstück (Paket `strand`) und die Rezeption, passend zur Uhrzeit. `setzeWind({ art: 0..3, r: 0..7 })` nur für Prüfung und
+Vorschau, `null` hebt es auf. Regeln: Flagge gelb ab 2, rot ab 3 und bei Regen oder Flut; bei Sturm fahren keine Boote und kein Bananenboot,
+der Strand leert sich, die Schirme sind zu, auf Stegen und am Rand der Dächer rutscht man ab. Test: `wind.test.mjs` („Bei Sturm bleibt
+alles, wo es ist“).
 
 **Leistung der Bildschichten.** Was kleiner als ein Bildpunkt ist, wird nicht gemalt. `fern(g, k = 0.3)` aus `js/quest/ibiza-life.js` sagt,
 ob der Gerätemaßstab der Zeichenfläche unter `k` liegt (raus1 = 1, raus2 = .5, raus3 = .25, raus4 ≈ .11 bei 2x). Schichten fragen einmal je
@@ -1505,7 +1505,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 | `zimmer-` | Fahrzeuge (1) | gepaeckwagen |
 | `zimmer-` | Schlangen (1) | rezeption |
 | `zimmer-` | Wachen (1) | saunaregeln |
-| `zimmer-` | Punkte (131) | p-… (56), tier-… (20), bett, schrank, minibar, safe, balkon, balkonliege, balkontisch, dusche, waschbecken, wc, tv, telefon, schild, chaos-… (3), kissengeld, schokotaler, tuch-haengt, tuch-unten, dnd-schild, tuer-… (8), aufzug-… (10), wagen-… (8), eis-… (8) |
+| `zimmer-` | Punkte (130) | p-… (56), tier-… (20), bett, schrank, minibar, safe, balkon, balkonliege, balkontisch, dusche, waschbecken, wc, tv, telefon, schild, chaos-… (3), kissengeld, schokotaler, tuch-haengt, dnd-schild, tuer-… (8), aufzug-… (10), wagen-… (8), eis-… (8) |
 | `entdecken-` | Figuren (49) | ferrer, petersen, brinkmann, emil, okafor, solveig, tomas, seidel, hein, tigre, senora, tinto, flaca, duquesa, mama, kaetzchen, mimi, diesel, gregor, pepe, lola, don, ruediger, gisela, kaeptn, jonathan, olga, brigitte, praktikant, dachmoewen, spatzen, tauben, hector, ramon, goldi, chispa, erizo, murci, kroete, kneifer, hoppo, ortega, carmen, iker, montse, paco, rafa, olmo, luz |
 | `entdecken-` | Karten (1) | versteigerung |
 | `entdecken-` | Dinge (48) | f-… (39), emilbild, brotrest, sardine, feige, kittel, strauss, regenschirm, kamera, tele |
@@ -1514,7 +1514,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 | `entdecken-` | Aktivitäten (7) | yoga, stillhalten, spuelen, falten, leiter, pommesschlaf, dachliege |
 | `entdecken-` | Zustände (15) | spuernase, abgeschirmt, geduldet, abgelenkt, hausverbot, auf-der-buehne, vermerkt, lobbykalt, lobbyheiss, getarnt, ortskenntnis, ohrwurm, duftend, gepudert, gestreckt |
 | `entdecken-` | Wachen (127) | fr-… (28), su-… (28), sp-… (14), er-… (4), wache-… (15), po-… (38) |
-| `entdecken-` | Punkte (479) | fund-… (40), tuer-… (71), meins-… (3), fundkasten, poolgrund, brot-… (5), feigenbaum, flamingo-… (5), salinenbank, schwarm, delfine, schichtplan, gangwagen, kuechentopf, kuehlschrank, kochbuch, tellerturm, kittelhaken, waeschewagen, restekoffer, fundregal, palette, pommesberg, kaffeeautomat, trinkgeldkasse, schwarzesbrett, lieferklingel, fischkiste, hintertuer, jacke, fernglas, dachliege, regler, hofpalette, container, beet, schlauch, mikrofon, rampe, m-… (136), einwegkamera, ausstellung, o-… (177), bahn-… (6) |
+| `entdecken-` | Punkte (478) | fund-… (40), tuer-… (71), meins-… (2), fundkasten, poolgrund, brot-… (5), feigenbaum, flamingo-… (5), salinenbank, schwarm, delfine, schichtplan, gangwagen, kuechentopf, kuehlschrank, kochbuch, tellerturm, kittelhaken, waeschewagen, restekoffer, fundregal, palette, pommesberg, kaffeeautomat, trinkgeldkasse, schwarzesbrett, lieferklingel, fischkiste, hintertuer, jacke, fernglas, dachliege, regler, hofpalette, container, beet, schlauch, mikrofon, rampe, m-… (136), einwegkamera, ausstellung, o-… (177), bahn-… (6) |
 | `strand-` | Figuren (47) | zauberer, musical, moderator, hypnotiseur, akrobaten, feuerspucker, publikum-… (11), platzhalter, betreuerin, maskottchen, kinder-a, kinder-b, eltern, ordner, zuhoerer, assistent, saaldiener, tagung, hochzeitsgast, dart, brillenmann, tuchfrau, obstmann, masseurin, zopffrau, luftmann, streifengang, kundschaft, verleiher, retter, badende, joggerin, volley-team, volley-gegner, gastgeber-… (3) |
 | `strand-` | Karten (1) | micha |
 | `strand-` | Dinge (22) | abholzettel, programmzettel, viktorbild, zylinder, federboa, pendel, muschelkette, wohnrecht, namensschild, flipchartblatt, kuchen, brille, brille-kaputt, uhr, schirm, tuch, matratze, ball, scheibe, fisch, muetze, muschel |

@@ -1,11 +1,10 @@
 // Ibiza-Welt, Paket „liegen“: der Sonnenschirm an der eigenen Liege. Auf, zu, zu sich drehen (dann brennt der Nachbar und merkt es sich), dem Nachbarn Schatten geben
 // (dann passt er auf die Liege auf), beim Poolboy einen holen. Gezeichnet und nach der Uhr auf- und zugemacht wird in ../bild/schirme.js.
-// Spielstand (pakete.liegen): sr = { 's<Nr des Schirms>' | '<Liege>': [was, bis, Liege] } mit was = auf | zu | dreh (Schatten fällt auf Liege) | fort (weggeflogen) |
+// Spielstand (pakete.liegen): sr = { 's<Nr des Schirms>' | '<Liege>': [was, bis, Liege] } mit was = auf | zu | dreh (Schatten fällt auf Liege) |
 // neu (steht an der Liege, vom Poolboy) · sn = [Liege des Nachbarn, Tag, genommen | gegeben, Stufe, eigene Liege, seit wann (ms)] | null
-import { MIN_MS, TAG1, istGemalt, wirke } from '../kern.js';
-import { TAG_MS } from '../uhr.js';
+import { MIN_MS, istGemalt, wirke } from '../kern.js';
 import { ALLE, schirmBei as schirmAn, nachPlan, uebernimm } from '../bild/schirme.js';
-import { P, belegt, sag, fl, flPlus, spots, buch } from './hilfe.js';
+import { P, belegt, sag, fl, flPlus, spots } from './hilfe.js';
 import { eigene, liegeInfo } from './liegen.js'; // liest umgekehrt von hier (beides Funktionen, also schon beim Laden da)
 
 const ABEND = 1170, ROT = 870; // 19:30: Der Poolboy klappt zu, dann gilt wieder die Uhr · 14:30: Der Nachbar ist durch
@@ -14,9 +13,9 @@ const gilt = (k, id) => { const e = P(k).sr[id]; return e?.[1] > k.l.ms ? e : nu
 const setze = (k, id, was, liege, bis = Math.max(um(k, ABEND), k.l.ms + 60 * MIN_MS)) => { if (was) P(k).sr[id] = [was, bis, liege]; else delete P(k).sr[id]; uebernimm(k.s, k.l.ms); };
 const vomPoolboy = id => id.includes(':'), zurueck = (k, id, was = 'neu') => setze(k, id, vomPoolboy(id) && was, id); // unverstellt: der gebrachte bleibt stehen, sonst gilt die Uhr
 export const schirmSteht = key => { const p = ort(key); return !!p && !!schirmAn(p[0], p[1]); };
-// Der Schirm, der zu dieser Liege gehört: { q, da: false = weggeflogen } | null
-function eigener(k, key) { const p = ort(key), q = p && schirmAn(p[0], p[1]); return q ? { q, e: gilt(k, q.id), da: gilt(k, q.id)?.[0] !== 'fort' } : null; }
-const auf = (k, q) => { const e = gilt(k, q.id); return e ? e[0] !== 'zu' && e[0] !== 'fort' : nachPlan(k.l, q); };
+// Der Schirm, der zu dieser Liege gehört: { q, e: was man selbst verstellt hat } | null
+function eigener(k, key) { const p = ort(key), q = p && schirmAn(p[0], p[1]); return q ? { q, e: gilt(k, q.id) } : null; }
+const auf = (k, q) => { const e = gilt(k, q.id); return e ? e[0] !== 'zu' : nachPlan(k.l, q); }, stuermt = k => (k.l.wind?.st ?? 0) >= 3; // bei Sturm sind alle zugebunden, der eigene auch
 export const gedreht = (k, key) => Object.entries(P(k).sr).find(([, e]) => e[0] === 'dreh' && e[2] === key && e[1] > k.l.ms)?.[0] || null;
 // Liegt diese Liege gerade im Schatten eines offenen Schirms? (Tagesbetten haben ein Dach)
 const brennt = (k, n, key) => { if (n && !P(k).sn) { P(k).sn = [n, k.l.tag, 'genommen', 0, key, k.l.ms]; wirke({ zaehle: 'liegen-schatten-genommen' }, k); } }; // ab jetzt liegt der Nachbar in der Sonne
@@ -25,22 +24,15 @@ export function schatten(k, key) {
   const E = eigener(k, key);
   return !!E && E.e?.[0] !== 'dreh' && auf(k, E.q);
 }
-const schirmDa = (k, key) => schatten(k, key) || !!eigener(k, key)?.da; // steht hier einer, offen oder zu?
-export const schirmHaelt = (k, key) => schatten(k, key) || (schirmDa(k, key) && (k.l.wind?.st ?? 0) < 3); // und lässt er sich jetzt aufspannen?
+const schirmDa = (k, key) => schatten(k, key) || !!eigener(k, key); // steht hier einer, offen oder zu?
+export const schirmHaelt = (k, key) => schatten(k, key) || (schirmDa(k, key) && !stuermt(k)); // und lässt er sich jetzt aufspannen?
 const frieden = (k, key) => { if (P(k).sn?.[4] === key && !P(k).sn[3]) P(k).sn = null; }; // bevor der Nachbar rot war: vergessen
-export function spannAuf(k, key) { // bei Sturm verliert man ihn dabei
+export function spannAuf(k, key) {
   if (schatten(k, key)) return true;
   const E = eigener(k, key);
-  if (!E?.da) return false;
-  if ((k.l.wind?.st ?? 0) >= 3) { fliegt(k, E.q.id, key); return false; }
+  if (!E || stuermt(k)) return false;
   setze(k, E.q.id, 'auf', key); frieden(k, key);
   return true;
-}
-function fliegt(k, id, key) {
-  const I = liegeInfo(key), text = `Der Schirm an deiner Liege ${I.wo} ist weggeflogen. Der Poolboy hat ihm nachgesehen, dann dir.`;
-  if (vomPoolboy(id)) setze(k, id); else setze(k, id, 'fort', key, um(k, TAG1) + TAG_MS); // fehlt noch den ganzen nächsten Tag
-  sag(k, text); buch(k, text);
-  wirke({ laune: -3, zaehle: 'liegen-schirm-fort', flag: { 'liegen-abt-poolboy': '-1' }, effekt: { art: 'ruft', ort: I.ort, platz: I.platz, i: I.nr, text: 'Flapp. Flapp. Weg.' } }, k);
 }
 // Wer liegt außer uns unter diesem Schirm (nur Leute der Kulisse)? → Liege | null
 function nachbar(k, q, key) {
@@ -53,16 +45,15 @@ function nachbar(k, q, key) {
 function drehbar(k, key) {
   const E = eigener(k, key), p = ort(key);
   if (!p || gedreht(k, key)) return null;
-  if (E) return E.da && auf(k, E.q) && (E.e?.[0] === 'dreh' || nachbar(k, E.q, key)) ? E.q : null;
+  if (E) return auf(k, E.q) && (E.e?.[0] === 'dreh' || nachbar(k, E.q, key)) ? E.q : null;
   return ALLE.filter(q => Math.hypot(q.x - p[0], q.y - p[1]) < 3 && auf(k, q) && nachbar(k, q, key)).sort((a, b) => Math.hypot(a.x - p[0], a.y - p[1]) - Math.hypot(b.x - p[0], b.y - p[1]))[0] || null;
 }
 const lage = (k, key) => {
   const E = eigener(k, key), n = P(k).sn;
   if (gedreht(k, key)) return n?.[2] === 'genommen' && n[4] === key && k.l.wetter.schoen && istGemalt(liegeInfo(n[0]).ort, ort(n[0]), k) ? 'Der Schirm steht zu dir. Nebenan liegt jemand in der Sonne und rechnet.' : 'Der Schirm steht zu dir. Schatten von Kopf bis Knöchel.';
-  if (E && !E.da) return 'Hier stand ein Schirm. Er ist jetzt Treibgut.';
   if (!E) return drehbar(k, key) ? 'Du hast keinen Schirm. Der Nachbar hat einen, und er dreht sich.' : 'Hier steht kein Schirm. Nur ein Loch, in dem einer stecken könnte.';
   if (E.e?.[0] === 'dreh') return 'Der Schirm steht zum Nachbarn. Du liegst daneben.';
-  return auf(k, E.q) ? 'Der Schirm ist offen. Er knarrt, sobald man ihn ansieht.' : k.l.wetter.regen ? 'Der Schirm ist zu. Bei Regen klappt der Poolboy alle zu, trocken bleibt der Stoff.' : (k.l.wind?.st ?? 0) >= 3 ? 'Der Schirm ist zugebunden. Bei dem Wind aus gutem Grund.' : k.l.min < 480 ? 'Der Schirm ist noch zu. Der Poolboy fängt am anderen Ende an.' : 'Der Schirm ist zu.';
+  return auf(k, E.q) ? 'Der Schirm ist offen. Er knarrt, sobald man ihn ansieht.' : k.l.wetter.regen ? 'Der Schirm ist zu. Bei Regen klappt der Poolboy alle zu, trocken bleibt der Stoff.' : stuermt(k) ? 'Der Schirm ist zugebunden. Doppelter Knoten, Handschrift Poolboy. Nach dem Sturm geht er wieder auf.' : k.l.min < 480 ? 'Der Schirm ist noch zu. Der Poolboy fängt am anderen Ende an.' : 'Der Schirm ist zu.';
 };
 const rueck = (k, key) => { const id = gedreht(k, key) || eigener(k, key)?.q.id; if (id) zurueck(k, id); frieden(k, key); };
 // Sonne an diese Liege: den eigenen Schirm zubinden, den vom Nachbarn zurückdrehen. Lag der auch darunter, merkt er es
@@ -75,14 +66,14 @@ export function klappZu(k, key) {
   return n ? `Band drum. Der Nachbar lag auch darunter. Er ${w.schoen ? 'setzt die Sonnenbrille auf' : 'sieht nach oben'}, sehr langsam.` : w.regen ? 'Band drum. Jetzt regnet es auch auf dich.' : w.schoen && k.l.min < 1170 ? 'Band drum. Jetzt scheint sie auch auf dich.' : 'Band drum.';
 }
 // Warum ein Schirm an der Liege gerade keinen Schatten gibt (Text der Liege), '' = da steht keiner
-export const schirmWort = (k, key) => { const E = eigener(k, key); return !E ? '' : !E.da ? 'der Schirm ist weggeflogen' : E.e?.[0] === 'dreh' ? 'der Schirm zeigt zum Nachbarn' : 'der Schirm ist zu'; };
+export const schirmWort = (k, key) => { const E = eigener(k, key); return !E ? '' : E.e?.[0] === 'dreh' ? 'der Schirm zeigt zum Nachbarn' : 'der Schirm ist zu'; };
 let antwort = ''; // was der Schirm dazu sagt: steht erst nach der Wirkung fest
 export function schirmRede(o, p) { // eigener Eintrag im Gespräch an der Liege
   const key = k => `${o}:${p}:${k.f.nr}`, E = k => eigener(k, key(k)), W = f => k => f(k, key(k)), zugeteilt = k => !gedreht(k, key(k)) && E(k)?.e?.[0] !== 'dreh';
   const tu = f => ({ wirkung: k => { antwort = f(k, key(k)) || ''; }, sagt: () => antwort, weiter: 'schirm' });
   return { id: 'schirm', nur: true, sagt: W(lage), wahl: [
-    { text: 'Aufmachen', wenn: k => !!E(k)?.da && zugeteilt(k) && !auf(k, E(k).q), ...tu((k, l) => (spannAuf(k, l) ? k.l.wetter.regen ? 'Knarz. Der einzige trockene Fleck weit und breit, und er gehört dir.' : k.l.min < 435 ? 'Knarz. Um diese Zeit ist es der einzige.' : 'Knarz.' : '')) },
-    { text: 'Zumachen und zubinden', wenn: k => !!E(k)?.da && zugeteilt(k) && auf(k, E(k).q), ...tu(klappZu) },
+    { text: 'Aufmachen', wenn: k => !!E(k) && !stuermt(k) && zugeteilt(k) && !auf(k, E(k).q), ...tu((k, l) => (spannAuf(k, l) ? k.l.wetter.regen ? 'Knarz. Der einzige trockene Fleck weit und breit, und er gehört dir.' : k.l.min < 435 ? 'Knarz. Um diese Zeit ist es der einzige.' : 'Knarz.' : '')) },
+    { text: 'Zumachen und zubinden', wenn: k => !!E(k) && zugeteilt(k) && auf(k, E(k).q), ...tu(klappZu) },
     { text: 'Den Schirm zu dir drehen', wenn: k => !!drehbar(k, key(k)), ...tu((k, l) => {
       const q = drehbar(k, l), n = nachbar(k, q, l);
       setze(k, q.id, 'dreh', l);
@@ -90,16 +81,15 @@ export function schirmRede(o, p) { // eigener Eintrag im Gespräch an der Liege
       brennt(k, n, l); wirke({ laune: 3 }, k);
       return n ? 'Eine Vierteldrehung.' : 'Eine Vierteldrehung, bis zu den Füßen.';
     }) },
-    { text: 'Dem Nachbarn den Schatten geben', wenn: k => { const e = E(k); return !!e?.da && zugeteilt(k) && auf(k, e.q) && !!nachbar(k, e.q, key(k)); }, dauert: 2, ...tu((k, l) => {
+    { text: 'Dem Nachbarn den Schatten geben', wenn: k => { const e = E(k); return !!e && zugeteilt(k) && auf(k, e.q) && !!nachbar(k, e.q, key(k)); }, dauert: 2, ...tu((k, l) => {
       const q = eigener(k, l).q, n = nachbar(k, q, l);
       setze(k, q.id, 'dreh', n); P(k).sn = [n, k.l.tag, 'gegeben', 0, l];
       wirke({ laune: 2, zaehle: 'nett' }, k);
       return 'Er nickt mit geschlossenen Augen. „Ich hab ein Auge auf Ihre Liege.“ Welches, sagt er nicht.';
     }) },
     { text: 'Zurückdrehen', wenn: k => !zugeteilt(k), ...tu((k, l) => { rueck(k, l); return 'Der Fuß hat einen Kreis in den Boden gekratzt.'; }) },
-    { text: 'Den Poolboy um einen Schirm bitten (200 Sats)', wenn: k => !schirmDa(k, key(k)) && k.l.min >= 390 && k.l.min < 1080 && (k.l.wind?.st ?? 0) < 3, dauert: 5, kostet: { sats: 200 }, pleite: 'Ein Schirm kostet 200 Sats. Schatten allein gibt es nicht.', ...tu((k, l) => {
-      const e = eigener(k, l);
-      if (e) setze(k, e.q.id); else setze(k, l, 'neu', l);
+    { text: 'Den Poolboy um einen Schirm bitten (200 Sats)', wenn: k => !schirmDa(k, key(k)) && k.l.min >= 390 && k.l.min < 1080 && !stuermt(k), dauert: 5, kostet: { sats: 200 }, pleite: 'Ein Schirm kostet 200 Sats. Schatten allein gibt es nicht.', ...tu((k, l) => {
+      setze(k, l, 'neu', l);
       wirke({ komm: ['poolboy'], zaehle: 'liegen-schirm-neu' }, k);
       return 'Der Poolboy trägt einen Schirm quer durch alle Reihen. Alle sehen, zu wem.';
     }) },
@@ -123,8 +113,9 @@ export function minute(k) { // läuft vor der Hausordnung (liegen.js): Wer Schat
   uebernimm(k.s, ms);
   for (const [id, e] of Object.entries(p.sr)) {
     if (e[1] <= ms) setze(k, id);
-    else if ((k.l.wind?.st ?? 0) >= 3 && ['auf', 'dreh', 'neu'].includes(e[0])) {
-      if ([e[2], p.sn?.[4]].some(x => belegt(k, x))) { zurueck(k, id, 'zu'); sag(k, 'Eine Bö. Der Poolboy klappt deinen Schirm zu, bevor du mitfliegst.'); } else fliegt(k, id, e[2]);
+    else if (stuermt(k) && e[0] !== 'zu') { // wie alle anderen: zu, bis es vorbei ist
+      if ([e[2], p.sn?.[4]].some(x => belegt(k, x))) sag(k, 'Sturm. Der Poolboy klappt deinen Schirm zu und macht einen Knoten, den nur er versteht.');
+      zurueck(k, id, 'zu');
     }
   }
   const n = p.sn;
@@ -140,7 +131,7 @@ export function minute(k) { // läuft vor der Hausordnung (liegen.js): Wer Schat
     wirke({ tagebuch: 'Dem Nachbarn auf der Liege den Schatten genommen. Er ist seitdem halb rot. Die Hälfte zeigt auf uns.', ...(nah && { sagt: 'Nebenan wird jemand rot. Genau bis dahin, wo dein Schatten anfängt.', effekt: { art: 'ruft', ort: I.ort, platz: I.platz, i: I.nr, text: 'Au.' } }) }, k);
   } else if (tag > seit && (stufe === 2 || tag > seit + 2)) p.sn = null;
   else if (stufe === 1 && tag > seit && min >= 600 && min < 1020) { // am Tag danach dreht er unseren weg, sobald keiner darauf liegt
-    const key = eigene(k).map(([x]) => x).find(x => { const E = eigener(k, x); return !belegt(k, x) && E?.da && !E.e && auf(k, E.q); });
+    const key = eigene(k).map(([x]) => x).find(x => { const E = eigener(k, x); return !belegt(k, x) && E && !E.e && auf(k, E.q); });
     if (!key) return;
     const [o, a, i] = key.split(':'), m = ort(key), l = spots(o, a), j = l.map((s, y) => [Math.hypot(s[0] - m[0], s[1] - m[1]), y]).filter(x => x[1] !== +i).sort((x, y) => x[0] - y[0])[0]?.[1] ?? +i;
     setze(k, eigener(k, key).q.id, 'dreh', `${o}:${a}:${j}`); p.sn = null;
@@ -149,11 +140,10 @@ export function minute(k) { // läuft vor der Hausordnung (liegen.js): Wer Schat
 }
 // Teil des Spielstands (index.js clean)
 export const clean = r => ({
-  sr: Object.fromEntries(Object.entries(r?.sr && typeof r.sr === 'object' ? r.sr : {}).filter(([id, e]) => (/^s\d{1,3}$/.test(id) || liegeInfo(id)) && Array.isArray(e) && ['auf', 'zu', 'dreh', 'fort', 'neu'].includes(e[0]) && Number.isFinite(e[1]) && liegeInfo(e[2])).slice(0, 40)),
+  sr: Object.fromEntries(Object.entries(r?.sr && typeof r.sr === 'object' ? r.sr : {}).filter(([id, e]) => (/^s\d{1,3}$/.test(id) || liegeInfo(id)) && Array.isArray(e) && ['auf', 'zu', 'dreh', 'neu'].includes(e[0]) && Number.isFinite(e[1]) && liegeInfo(e[2])).slice(0, 40)),
   sn: Array.isArray(r?.sn) && liegeInfo(r.sn[0]) && Number.isFinite(r.sn[1]) && ['genommen', 'gegeben'].includes(r.sn[2]) && [0, 1, 2].includes(r.sn[3]) && liegeInfo(r.sn[4]) ? r.sn.slice(0, Number.isFinite(r.sn[5]) ? 6 : 5) : null,
 });
 export const SPRUECHE = [
   { wenn: { heute: { 'liegen-schatten-genommen': 1 } }, wer: 'christian', sagt: 'Schatten ist auch nur ein knappes Gut. Heute long.' },
-  { wenn: { heute: { 'liegen-schirm-fort': 1 } }, wer: 'micha', sagt: 'Der Schirm hatte keine Schraube. Alles ohne Schraube fliegt.' },
   { wenn: { zeit: ['07:15', '07:55'], ort: 'kind:pool', wetter: 'schoen' }, wer: 'hildegard', sagt: 'Da gehen sie auf, einer nach dem anderen. Wie Vater mit der Zeitung.' },
 ];

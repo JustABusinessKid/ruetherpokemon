@@ -2,6 +2,7 @@
 // Rettungsschwimmer, Beachvolleyball, Sandburg mit Wettbewerb, Muscheln, Eingraben, Strandclubs mit Gastgeber (Tagesbett, Bedienung).
 // Reservieren und Handtuch-Krieg an den einzelnen Liegen gehören dem Paket „liegen“; hier mietet man das Bett mit Service beim Gastgeber.
 import { REG } from '../kern.js';
+import { windTag, windBericht } from '../wind.js';
 import { BILD, DRAUSSEN, DRINNEN } from './hilfe.js';
 
 const URK = 'strand-urkunden', QUALLEN = { ereignis: 'strand-quallen' };
@@ -152,5 +153,5 @@ export default {
     { id: 'strand-volleyball', name: 'Beachvolleyball', um: '11:20', dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
     { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['fr'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
   ],
-  ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Am Turm hängt die rote Flagge.' : k.l.wind.st > 1 ? `Am Turm hängt die gelbe Flagge. Wind aus ${k.l.wind.aus}.` : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
+  ansagen: [{ phase: 'fruehstueck', wenn: k => windTag(k.l.tag).ab != null, text: k => windBericht(k.l) }, { phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Am Turm hängt die rote Flagge.' : k.l.wind.st > 1 ? `Am Turm hängt die gelbe Flagge. Wind aus ${k.l.wind.aus}.` : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
 };

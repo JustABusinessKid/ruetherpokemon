@@ -1,22 +1,21 @@
-// Ibiza-Welt: Wind mit Folgen (js/ibiza/wind.js, liegen/weht.js, bild/luft.js). Gleicher Tag = gleicher Wind, Verlust nur nach Vorwarnung, die Klammer hält immer.
+// Ibiza-Welt: der Wind (js/ibiza/wind.js, bild/luft.js). Gleicher Tag = gleicher Wind; er bewegt, was hängt, und trägt nichts weg.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
-import * as F from '../../js/ibiza/figuren.js';
-import { windVon, windTag, windBericht, geweht, setzeWind } from '../../js/ibiza/wind.js';
+import { windVon, windTag, windBericht, setzeWind } from '../../js/ibiza/wind.js';
 import { ereignisZeiten } from '../../js/ibiza/uhr.js';
-import { LAND, lande } from '../../js/ibiza/liegen/weht.js';
 import { clean } from '../../js/ibiza/liegen/index.js';
 import luft from '../../js/ibiza/bild/luft.js';
+import chaos from '../../js/ibiza/bild/chaos.js';
 import { ROT, GRUEN, GELB } from '../../js/ibiza/strand/strandleben.js';
 import { testWelt, fakeG } from './hilfe.mjs';
 
-const S = T => T.welt.stand, Wi = T => S(T).pakete.liegen.wi, waehle = (T, re) => { const o = T.welt.blatt.wahl.find(x => re.test(x.text)); assert.ok(o, `${re} in ${T.welt.blatt.wahl.map(x => x.text)}`); return T.welt.waehle(o.i); };
+const S = T => T.welt.stand, L = T => S(T).pakete.liegen, waehle = (T, re) => { const i = T.welt.blatt.wahl.findIndex(x => re.test(x.text)); assert.ok(i >= 0, `${re} in ${T.welt.blatt.wahl.map(x => x.text)}`); return T.welt.waehle(i); };
 const windig = (art, r, fn) => { setzeWind({ art, r }); try { fn(); } finally { setzeWind(null); } };
 const KEY = 'pool-palace:liege:100';
-function lege(zeit = '09:00') { // eigenes Handtuch am Palace-Pool, die Gruppe steht daneben
-  const p = K.stellen('pool-palace', 'liege')[100], T = testWelt({}); T.view('out', p[0], p[1] + 1); T.welt.stelle({ zeit, tag: 'mi' }); T.vor(1);
-  S(T).plaetze[KEY] = T.welt.lage.ms + 240 * K.MIN_MS; S(T).pakete.liegen.lg[KEY] = T.welt.lage.ms; return T;
+function lege(zeit = '09:00', x = {}) { // eigenes Handtuch am Palace-Pool, die Gruppe steht daneben
+  const p = K.stellen('pool-palace', 'liege')[100], T = testWelt(x); T.view('out', p[0], p[1] + 1); T.welt.stelle({ zeit, tag: 'mi' }); T.vor(1);
+  S(T).plaetze[KEY] = T.welt.lage.ms + 600 * K.MIN_MS; L(T).lg[KEY] = T.welt.lage.ms; return T;
 }
 
 test('Der Wind steht mit dem Tag fest, frischt mittags auf, ist an den meisten Tagen harmlos, und der Sandsturm ist die Spitze seines Tages', () => {
@@ -24,56 +23,51 @@ test('Der Wind steht mit dem Tag fest, frischt mittags auf, ist an den meisten T
   for (let t = 0; t < 2100; t++) {
     const V = windTag(t), z = ereignisZeiten(E, t)[0]; if (!ereignisZeiten(P, t).length) n[V.st]++;
     assert.deepEqual(windVon(t, 700), windVon(t, 700)); assert.ok(windVon(t, 335).st < 2 && windVon(t, 1465).st < 2, `${t}: nachts Ruhe`);
-    for (const b of V.boeen) assert.ok(b.min >= V.ab + 30 && b.st >= 2, `${t}: Bö erst, wenn die Flagge eine halbe Stunde hängt`);
     if (z) { sand++; assert.ok(windVon(t, z.von + 5).st === 3 && V.st === 3 && windVon(t, z.von - 5).st >= 2, `${t}: Sandsturm an einem windigen Tag`); }
   }
   assert.ok(sand > 50 && n[0] > 150 && n[0] + n[1] > 800 && n[2] > 200 && n[3] > 100, n.join());
   assert.ok(n[3] < 210 && n[2] < 360, `Sommerurlaub: ${n}`); const T = Array.from({ length: 1500 }, (_, t) => windTag(t)).filter(V => V.sturm); assert.ok(T.every(V => V.ab <= V.sturm[0] && V.sturm[1] - V.sturm[0] < 360), 'Sturm dauert ein paar Stunden und kommt nie ohne Vorwarnung');
   const s = Array.from({ length: 1500 }, (_, t) => t).find(t => windTag(t).sturm && !ereignisZeiten(E, t)[0] && !ereignisZeiten(P, t)[0]), sagt = min => windBericht({ tag: s, min, wetter: { schoen: true } });
-  assert.match(sagt(420), /ab etwa .* gegen 1\d:\d\d Sturm/); assert.match(sagt(870), /noch bis etwa .* gerade Sturm/); assert.doesNotMatch(sagt(1100), /Sturm/); assert.equal(sagt(1300), 'Der Wind hat sich gelegt.');
+  assert.match(sagt(420), /ab etwa .* gegen 1\d:\d\d Sturm\. Boote bleiben dann an Land/); assert.match(sagt(870), /noch bis etwa .* gerade Sturm/); assert.doesNotMatch(sagt(1100), /Sturm/); assert.equal(sagt(1300), 'Der Wind hat sich gelegt.');
 });
 test('Flagge: genau eine, nach dem Wind', () => {
   for (const [art, soll] of [[0, 'gruen'], [1, 'gruen'], [2, 'gelb'], [3, 'rot']]) windig(art, 0, () => { const T = testWelt({}); T.view('out', 128, 184); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); const k = T.welt.kontext(); assert.equal(Object.entries({ gruen: GRUEN, gelb: GELB, rot: ROT }).filter(([, w]) => K.gilt(w, k)).map(([f]) => f).join(), soll); });
 });
-test('Landeplätze sind zu Fuß erreichbar und liegen windabwärts', () => {
-  const T = testWelt({}); T.view('out', 55, 105); T.welt.takt(16); const G = T.welt.figuren.N.G.out;
-  for (const [x, y] of LAND) assert.ok(G.frei(x, y), `${x},${y}`);
-  let gut = 0, alle = 0; for (const s of K.stellen('pool-palace', 'liege')) for (let r = 0; r < 8; r++) { const w = r * Math.PI / 4, [x, y] = LAND[lande(s, { x: Math.cos(w), y: Math.sin(w) })]; alle++; if ((x - s[0]) * Math.cos(w) + (y - s[1]) * Math.sin(w) > 0) gut++; }
-  assert.equal(gut, alle);
-});
-test('Loses Handtuch: Warnung, dann weg, Fundstelle windabwärts, aufheben; Klammer hält, Schuhe nur bis zum Sturm', () => {
+test('Bei Sturm bleibt alles, wo es ist: Handtücher auf den Liegen, der Hut auf dem Kopf (auch im Boot), die Wäsche auf der Leine, das Handtuch am Balkon', () => {
   windig(3, 0, () => {
-    const T = lege(); T.vor(1);
-    assert.equal(Wi(T).mit[KEY], 'lose'); assert.ok(T.e.gesagt.some(x => /liegt lose/.test(x)), 'gewarnt');
-    const b = geweht(KEY, T.welt.lage.tag, T.welt.lage.min + 15, 780); assert.ok(b, 'an einem Sturmtag trifft es irgendwann');
-    for (let i = 0; i < 400 && S(T).plaetze[KEY]; i++) { if (T.welt.lage.min >= b.min + 2) break; S(T).plaetze[KEY] = Math.max(S(T).plaetze[KEY], T.welt.lage.ms + 200 * K.MIN_MS); T.vor(1); }
-    assert.ok(!S(T).plaetze[KEY] && Math.abs(T.welt.lage.min - b.min) <= 2 && S(T).zaehler['liegen-weggeweht'] === 1, `weg um ${b.min}, jetzt ${T.welt.lage.min}`);
-    assert.deepEqual(clean(structuredClone(S(T).pakete.liegen)), S(T).pakete.liegen);
-    const [i] = Wi(T).weg.find(q => !q[1]), [x, y] = LAND[i], h = S(T).tasche.handtuch || 0; T.view('out', x, y + 1); T.welt.takt(1100); T.welt.punkt(`liegen-weht-meins-${i}`); waehle(T, /Aufheben/); assert.ok(S(T).tasche.handtuch === h + 1 && Wi(T).weg.every(q => q[1]));
-  });
-  for (const [mit, art, haelt] of [['klammer', 3, true], ['schuhe', 2, true], ['schuhe', 3, false]]) windig(art, 2, () => {
-    const T = lege(); S(T).pakete.liegen.wi.mit[KEY] = mit;
-    for (let i = 0; i < 480 && S(T).plaetze[KEY]; i++) { S(T).plaetze[KEY] = T.welt.lage.ms + 100 * K.MIN_MS; S(T).pakete.liegen.lg[KEY] = T.welt.lage.ms; T.vor(1); }
-    assert.equal(!!S(T).plaetze[KEY], haelt, `${mit} bei ${art}`);
-    if (mit === 'klammer') { delete S(T).plaetze[KEY]; T.vor(1); assert.equal(S(T).tasche['familie-klammer'], 1, 'Klammer wieder eingesteckt'); }
+    const T = lege('12:30'), s = S(T), h = K.hat(s, 'handtuch'); K.gib(s, 'zimmer-strohhut', 1); K.trage(s, 'zimmer-strohhut'); s.pakete.zimmer.stoff = { 'zimmer-hose': { n: 90, o: 'leine' } }; s.flags['zimmer-tuch-balkon'] = true;
+    T.welt.tun({ wirkung: { loese: { 'chaos-sturm': 90 } } }); T.vor(1); assert.equal(T.welt.lage.wind.st, 3);
+    const k = T.welt.kontext(), fremd = () => K.stellen('pool-palace', 'liege').filter((_, i) => k.besetzt('pool-palace', 'liege', i)?.nurDing).length; assert.ok(fremd() > 0, 'fremde Handtücher liegen da');
+    for (let i = 0; i < 240; i++) T.vor(1);
+    assert.ok(s.plaetze[KEY] && K.hat(s, 'handtuch') === h, 'eigenes Handtuch'); assert.deepEqual(Object.keys(s.einmal).filter(x => x.startsWith('ab:')), [], 'fremde Handtücher');
+    assert.equal(s.an.kopf, 'zimmer-strohhut'); assert.equal(s.pakete.zimmer.stoff['zimmer-hose'].o, 'leine'); assert.ok(s.flags['zimmer-tuch-balkon']);
+    T.view('out', 99, 190); T.welt.stelle({ zeit: '13:30' }); s.in = 'strand-kajak'; for (let i = 0; i < 30; i++) T.vor(1); assert.equal(s.an.kopf, 'zimmer-strohhut', 'im Boot');
   });
 });
-test('Fremde Handtücher wehen auch weg, Krämers nie; zurückbringen bringt Ansehen, behalten kann auffallen', () => {
-  windig(3, 0, () => {
-    const p = K.stellen('pool-palace', 'liege')[100], T = testWelt({}); T.view('out', p[0], p[1] + 1); T.welt.stelle({ zeit: '10:00', tag: 'mi' }); T.vor(1);
-    for (let i = 0; i < 24 && !Wi(T).weg.length; i++) T.vor(20);
-    const x = Wi(T).weg[0]; assert.ok(x && x[1] && !/familie-(maita|joerg|jana|finn)/.test(x[1]), JSON.stringify(Wi(T).weg)); assert.equal(S(T).einmal[`ab:${x[2]}`], T.welt.lage.tag);
-    const ruf = S(T).ruf.englaender || 0; T.view('out', LAND[x[0]][0], LAND[x[0]][1] + 1); T.welt.takt(1100); T.welt.punkt(`liegen-weht-fremd-${x[0]}`); waehle(T, /Zurückbringen/);
-    assert.ok(S(T).einmal[`ab:${x[2]}`] !== T.welt.lage.tag && S(T).merk[x[1]].gerettet === 1); if (/englaender/.test(x[1])) assert.ok(S(T).ruf.englaender > ruf);
-  });
+test('Krämers Klammer: Geklammertes lassen die Engländer auf der Liege und aus dem Becken; ist die Liege weg, steckt sie wieder in der Tasche', () => {
+  const allein = (mit, rache) => { const T = lege(rache ? '09:00' : '10:30', { rng: () => 0.001 }); if (mit) L(T).kl = [KEY]; if (rache) S(T).flags['liegen-rache'] = 'englaender'; T.view('spa', 6, 20); for (let i = 0; i < 40; i++) T.vor(1); return S(T); };
+  for (const [mit, rache] of [[false, false], [true, false], [false, true], [true, true]]) { const s = allein(mit, rache); assert.equal(!!s.plaetze[KEY], mit, `Klammer ${mit}, Rache ${rache}`); if (!mit) assert.equal(s.zaehler[rache ? 'liegen-rache' : 'liegen-geschnappt'], 1); }
+  const T = lege(); T.welt.stelle({ gib: { 'familie-klammer': 1 } }); T.welt.punkt('liegen-m-liege-pool-palace#100'); waehle(T, /Krämers Klammer/); assert.ok(!S(T).tasche['familie-klammer'] && L(T).kl.includes(KEY)); T.welt.zu();
+  T.welt.punkt('liegen-m-liege-pool-palace#100'); assert.match(T.welt.blatt.text, /Geklammert/); assert.ok(!T.welt.blatt.wahl.some(o => /Krämers Klammer/.test(o.text))); assert.deepEqual(clean(structuredClone(L(T))), L(T)); waehle(T, /einpacken/); T.vor(1); assert.ok(S(T).tasche['familie-klammer'] === 1 && !L(T).kl.length, 'wieder eingesteckt');
 });
-test('Auf dem Wasser fliegt jedem sein eigener Hut davon, im Golfwagen keinem', () => {
-  const lauf = fzg => { let r; windig(3, 0, () => { const T = testWelt({ team: ['christian', 'viktor'] }); T.view('out', 99, 190); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.vor(1); const s = S(T); s.tasche['zimmer-strohhut'] = 1; K.als(s, 'viktor', () => K.trage(s, 'zimmer-strohhut')); s.in = fzg; const k = T.welt.kontext(), on = K.REG.pakete.get('entdecken').on; for (let i = 0; i < 90; i++) on.minute({ ...k, l: { ...k.l, min: 780 + i } }); r = [s.tasche['zimmer-strohhut'] || 0, K.leibVon(s, 'viktor').an.kopf]; }); return r; };
-  assert.deepEqual(lauf('strand-luftmatratze'), [0, undefined], 'Viktors Hut, obwohl Christian steuert'); assert.deepEqual(lauf('ankunft-caddy'), [1, 'zimmer-strohhut']);
+test('Alte Stände: Was der Wind noch hatte, ist wieder da (Handtücher, Klammer, Schirm, Hüte, Wäsche), und nichts davon bleibt im Stand', () => {
+  const alt = { tasche: { handtuch: 1 }, flags: { 'zimmer-tuch-unten': 1 }, pakete: {
+    liegen: { wi: { t: 5, m: 700, mit: { [KEY]: 'klammer', 'pool-palace:liege:3': 'schuhe' }, weg: [[3, '', KEY, 'Dein Handtuch'], [4, 'gaeste-englaender', 'x', 'Handtuch mit Löwe']] }, sr: { s12: ['fort', 9e15, KEY] } },
+    chaos: { hut: [{ ding: 'zimmer-strohhut', i: 3 }] }, zimmer: { stoff: { 'zimmer-hose': { o: 'beet', n: 50, s: 60 } } }, entdecken: { weg: { 'zimmer-kappe': { tag: 3, wo: 'strand' } } } } };
+  const neu = K.cleanStand(alt), l = neu.pakete.liegen; assert.ok(!('wi' in l) && l.tw === 1 && l.kl[0] === KEY && !Object.keys(l.sr).length); assert.deepEqual(clean(structuredClone(l)), l); assert.equal(neu.pakete.zimmer.stoff['zimmer-hose'].o, 'leine'); assert.equal(neu.pakete.entdecken.weg['zimmer-kappe'].wo, 'bar');
+  const T = testWelt({}); T.view('out', 55, 105); T.welt.takt(16); const s = S(T); for (const x of ['tasche', 'flags', 'pakete']) s[x] = neu[x]; T.vor(1);
+  assert.deepEqual([K.hat(s, 'handtuch'), K.hat(s, 'zimmer-strohhut'), K.hat(s, 'familie-klammer')], [3, 1, 1]); assert.ok(!('tw' in L(T)) && !L(T).kl.length && !('hut' in s.pakete.chaos) && !s.flags['zimmer-tuch-unten']);
 });
 test('Mittagshitze gibt es bei Wind nicht, die Sonne brennt trotzdem', () => {
   const lauf = art => { let r; windig(art, 0, () => { const T = testWelt({}); T.view('out', 86, 111); T.welt.stelle({ zeit: '13:00', tag: 'mi' }); T.vor(1); const s0 = S(T).werte.sonne; T.vor(30); r = [K.aktivVon(S(T)).includes('weltlauf-mittagshitze'), S(T).werte.sonne - s0]; }); return r; };
   const [still, sonne] = lauf(0), [wind, brand] = lauf(2); assert.ok(still && !wind && sonne > 0 && brand > 0, JSON.stringify([still, sonne, wind, brand]));
+});
+test('Im Bild fliegt bei Sturm nichts: über Rasen und Wegen kein Blatt, im angesagten Sturm kein Stuhl', () => {
+  windig(3, 0, () => {
+    const T = testWelt({}); T.view('out', 128, 98); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.welt.tun({ wirkung: { loese: { 'chaos-sturm': 60 } } }); T.vor(1);
+    let n = 0; const g = { fillRect() { n++; }, set fillStyle(v) {}, set globalAlpha(v) {} }, c = { L: T.welt.lage, echt: 9e6, view: { x0: 120, y0: 88, x1: 136, y1: 104 }, TILE: 32, US: 1.7, karte: 'out', s: S(T), W: T.welt.figuren, kx: () => T.welt.kontext() };
+    for (let i = 0; i < 60; i++) { luft.figuren(g, { ...c, t: i * 200 }); chaos.kronen(g, { ...c, t: i * 200, echt: c.echt + i * 200 }); } assert.equal(n, 0);
+  });
 });
 test('Bildschicht: wirft nie, wenige Rechtecke, wenig Zeit', () => {
   const T = testWelt({}); T.view('out', 110, 186); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.vor(1);

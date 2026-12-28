@@ -40,8 +40,8 @@ function minute(k) {
   const p = wo(k); if (!p) return;
   const [x, y] = p, c = feld(x, y), r = k.rng(), b = dachBei(x, y);
   if (sturm(k)) {
-    if ((c === '=' && r < 0.6) || (amRand(x, y) && r < 0.3)) { wirke({ zaehle: D('geweht') }, k); return faellt(k, b, c === '=' ? 'Eine Bö hebt den Steg an. Der Steg bleibt. Ihr nicht. ' : 'Eine Bö. Der Rand war näher als gedacht. '); }
-    if (gilt({ einmal: D('sturm') }, k)) wirke({ einmal: D('sturm'), laune: -2, sagt: 'Sturm auf dem Dach. Die Wäsche von der Terrasse fliegt Richtung Strand. In der Mitte hält man sich, am Rand und auf den Stegen nicht.' }, k);
+    if ((c === '=' && r < 0.6) || (amRand(x, y) && r < 0.3)) { wirke({ zaehle: D('gerutscht') }, k); return faellt(k, b, c === '=' ? 'Der Steg schwankt. Links, rechts, ihr geradeaus nach unten. ' : 'Ein Schritt zur Seite. Der Rand war näher als gedacht. '); }
+    if (gilt({ einmal: D('sturm') }, k)) wirke({ einmal: D('sturm'), laune: -2, sagt: 'Sturm auf dem Dach. Die Kabel summen, die Stege schwanken. In der Mitte steht man sicher, am Rand und auf den Stegen nicht.' }, k);
     return;
   }
   if (c === ',' && nass(k) && r < 0.18) { wirke({ zaehle: D('gerutscht'), nass: 30 }, k); return faellt(k, b, 'Nasse Ziegel. Es geht sehr schnell und endet in der Regenrinne. '); }

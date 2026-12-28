@@ -17,7 +17,7 @@ export const dinge = {
   [T('amphore')]: { name: 'Amphore', text: 'Zweitausend Jahre unter Wasser, jetzt im Handtuch. Das darf man nicht. Micha kennt jemanden.', stapel: 3, tags: ['diebesgut'], hehler: 1500, bild: BILD('amphore') },
   [T('ware')]: { name: 'Kiste ohne Aufschrift', text: 'Aus der Grotte. Schwer, vernagelt, riecht nach Tabak und Ärger.', stapel: 2, tags: ['diebesgut'], hehler: 900, bild: BILD('kiste') },
   [T('kappe')]: { name: 'Badekappe aus dem Ansauggitter', text: 'Rosa, mit Blümchen. Hat drei Tage die Pumpe aufgehalten.', platz: 'kopf', stapel: 1, zeichne: { form: 'kappe', farbe: '#F27BA0' } },
-  [T('koffer')]: { name: 'Koffer vom Meeresgrund', text: 'Der Sturm hat ihn gebracht. Das Schloss ist auf. Aufmachen.', stapel: 2, bild: BILD('koffer'), benutzen: { wirkung: { gib: { dosenbier: 2 }, sats: 150, laune: 4 }, sagt: 'Zwei Dosen, ein nasser Roman, ein Umschlag mit 150 Sats. Der Roman bleibt hier.', bleibt: false } },
+  [T('koffer')]: { name: 'Koffer vom Meeresgrund', text: 'Das Meer hat ihn gebracht. Das Schloss ist auf. Aufmachen.', stapel: 2, bild: BILD('koffer'), benutzen: { wirkung: { gib: { dosenbier: 2 }, sats: 150, laune: 4 }, sagt: 'Zwei Dosen, ein nasser Roman, ein Umschlag mit 150 Sats. Der Roman bleibt hier.', bleibt: false } },
 };
 // Pepe am Wassersport verleiht und verkauft. Geliehenes holt er abends wieder ab (on.tag), das Pfand kommt dann zurück.
 const fehlt = d => ({ nicht: { hat: d } });
@@ -37,7 +37,7 @@ export const sammlungen = { [ALBUM]: { name: 'Unter Wasser', text: 'Was es nur u
   E('krake', 'Der Krake', 'Wohnt in der Amphore und sammelt Glänzendes.', 'Hinter der Kante, in der Mitte.'), E('amphore', 'Amphoren', 'Zweitausend Jahre alt. Liegen gelassen oder nicht.', 'Drei Stellen an der Kante.'),
   E('wrack', 'Das Wrack', 'Ein Fischerboot, auf die Seite gelegt.', 'Hinter der Kante. Drinnen ist es schwarz.'), E('anker', 'Anker gelichtet', 'Das Boot oben weiß es noch nicht.', 'Unter dem Boot im Westen.'),
   E('netz', 'Versteck unterm Boot', 'Da sucht keiner.', 'Unter dem Boot in der Mitte hängt ein Netz.'), E('schraube', 'Schraube befreit', 'Ein Netz weniger im Propeller.', 'Unter dem Boot im Osten.'),
-  E('kiste', 'Versenkte Kiste', 'Was die Schmuggler über Bord geworfen haben.', 'Am Morgen nach einer Schmuggelnacht.'), E('treibgut', 'Treibgut', 'Was der Sturm ins Wasser geholt hat.', 'Am Tag nach dem Sturm.'),
+  E('kiste', 'Versenkte Kiste', 'Was die Schmuggler über Bord geworfen haben.', 'Am Morgen nach einer Schmuggelnacht.'), E('treibgut', 'Treibgut', 'Was sich das Meer vom Strand geholt hat.', 'Am Tag nach dem Sturm.'),
   E('glocke', 'An der Kette gezogen', 'Oben läutet es. Keiner weiß, wer.', 'Unter der Glockenboje.'), E('insel', 'Unter der Badeinsel', 'Vier Tonnen, vier Ketten, ein Dosenfriedhof.', 'Vor dem Strand in der Mitte.'),
   E('reuse', 'Die Reuse', 'Der Fischer hat Besuch gehabt.', 'Wo morgens das Fischerboot liegt.'), E('riff', 'Der Liegenstapel', 'Fünf Liegen, bewachsen.', 'Am Riff im Westen.'),
   E('grotte', 'Die Grotte', 'Luft, Fels, eine Laterne.', 'Im Osten führt ein Loch in den Fels.'), E('gang', 'Die Stahltür', 'Dahinter geht es unter dem Hotel weiter.', 'Am Ende des Gangs in der Grotte.'),

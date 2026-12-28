@@ -32,9 +32,9 @@ test('Mittags auf dem Blech: heiße Sohlen ohne Schuhe, nicht auf Kies, nicht ab
   const A = los({ at: blech, zeit: '19:00' }); A.vor(1); assert.ok(!aktiv(A, 'dach-sohlen'));
   const Ki = los({ at: kies, zeit: '13:30' }); Ki.vor(1); assert.ok(!aktiv(Ki, 'dach-sohlen'));
 });
-test('Sturm: Auf dem Steg und am Rand weht es einen hinunter, Sprünge und Seilrutsche gehen nicht; nasse Ziegel bei Regen', () => {
+test('Sturm: Auf dem Steg und am Rand rutscht man ab, Sprünge und Seilrutsche gehen nicht; nasse Ziegel bei Regen', () => {
   const steg = PLAN.stege.rohrbruecke.felder[2], T = los({ at: steg }); T.welt.tun({ wirkung: { loese: { 'chaos-sturm': 30 } } }); T.vor(1);
-  if (K.REG.ereignisse.has('chaos-sturm')) { minute(T.welt.kontext()); assert.equal(T.e.versetzt.at(-1).karte, 'out', 'vom Steg geweht'); assert.ok(S(T).zaehler['dach-geweht'] >= 1);
+  if (K.REG.ereignisse.has('chaos-sturm')) { minute(T.welt.kontext()); assert.equal(T.e.versetzt.at(-1).karte, 'out', 'vom Steg gefallen'); assert.ok(S(T).zaehler['dach-gerutscht'] >= 1);
     const X = los({ at: PLAN.fest.seilturm.at }); X.welt.tun({ wirkung: { loese: { 'chaos-sturm': 30 } } }); X.vor(1); X.welt.zu(); X.welt.punkt('dach-seilrutsche'); nimm(X, /geht gerade nicht/); assert.match(X.e.gesagt.join(' ') + (X.welt.blatt?.text || ''), /Wind/); }
   const zie = felder(',')[0]; assert.ok(zie, 'es gibt begehbare Ziegelränder');
   const R = los({ at: zie, wetter: 'regen', rng: () => 0.05 }); minute(R.welt.kontext()); assert.equal(R.e.versetzt.at(-1).karte, 'out'); assert.ok(S(R).zaehler['dach-gerutscht'] >= 1); assert.ok(S(R).zust['fahrt-blaetter']);

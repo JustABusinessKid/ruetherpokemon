@@ -7,7 +7,7 @@ Punkte 18 (Katastrophen selbst auslösen) und 22 (Unwetter als Spielplatz).
 | `index.js` | setzt die Teile zusammen, `clean`, `on.tag`, `on.minute`, `gehoert` |
 | `hebel.js` | zehn Auslöser (`HEBEL`), ihre Ereignisse, das Richten |
 | `kette.js` | Küche zu → Andrang → Bier leer → Aufstand, Verhandlung, Ersatzfass, offene Zimmer, `engpaesse` |
-| `sturm.js` | `chaos-sturm`, Schirmflug (`flug`, `lande`, `landeplatz`), Hüte, Flugtafel, Badeinsel |
+| `sturm.js` | `chaos-sturm`, Schirmflug (`flug`, `lande`, `landeplatz`), Flugtafel, Badeinsel |
 | `flut.js` | Tablettbahnen und Noten, Boote aus Möbeln, Treibgut, hohe Stellen, Wischtag |
 | `strandgut.js` | 24 Funde, zwölf Stellen, Mitsammler, Besitzer |
 | `folgen.js` | der Tag danach, Aushang, „Man hört“, Sammlungen |
@@ -66,6 +66,9 @@ Feueralarm: Die Haustüren sind zu (`weltlauf`), hinein geht es durch `chaos-flu
 
 Sturm Donnerstag und Sonntag 12:45 bis 14:15, Ansage zum Frühstück. Der Schirm hebt an jedem Tag ab Windstufe 2 ab. Wischtag (Tablett) Montag und Freitag 14:00 bis 15:15,
 sonst Sprinkler oder Rohrbruch. Boote bei Flut oder Rohrbruch. Strandgut 150 Minuten nach jedem Sturm, Sandsturm oder jeder Flut; nach gut einer Stunde haben die anderen alles.
+
+Hüte, Stühle, Handtücher und anderes Zeug fliegen im Sturm nicht mehr herum. Was danach als Strandgut daliegt, hat das Meer gebracht, oder es blieb beim Rennen
+liegen. Hüte aus alten Ständen (`hut`) gibt `index.js` in der ersten Urlaubsminute zurück.
 
 ## Ausprobieren (Konsole)
 

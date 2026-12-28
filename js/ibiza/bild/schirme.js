@@ -4,7 +4,7 @@
 // Kosten: nah jeder Schirm für sich als kleines fertiges Bildchen; von weitem (Hunderte im Bild) wie die Statisten in Stücken zu 256 Bildpunkten, neu gemalt wird ein
 // Stück nur, wenn sich darin etwas ändert, höchstens zwei je Bild; fehlt eins (Schwenk, Zoom), entsteht es sofort.
 // Eigene Abweichungen (Paket liegen, ../liegen/schirm.js) stehen im Spielstand: s.pakete.liegen.sr = { 's<Nr>' | '<Liege>': [was, bis, Liege] }, Liege = '<ort>:<platz>:<nr>'
-//   was = auf | zu | dreh (der Schatten fällt auf die genannte Liege) | fort (weggeflogen) | neu (vom Poolboy gebracht); steht '<Liege>' statt 's<Nr>', ist es der des Poolboys
+//   was = auf | zu | dreh (der Schatten fällt auf die genannte Liege) | neu (vom Poolboy gebracht); steht '<Liege>' statt 's<Nr>', ist es der des Poolboys
 import { rnd, hashStr } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { SCHIRME, ARTEN } from './schirme.gen.js';
@@ -40,7 +40,7 @@ let eigen = new Map(), trotzdem = new Set(); // eigene Abweichungen · wo im Reg
 const mies = L => !!(L.wetter?.regen || L.wetter?.flut) || (L.wind?.st ?? 0) >= 3;
 export const nachPlan = (L, q) => L.min >= AUF + q.v && L.min < (q.spaet ? SPAET : ZU) + q.v && (!mies(L) || (trotzdem.has(q.i) && !L.wetter?.flut));
 export const wasMit = (L, q) => { const e = eigen.get(q.id); return e && e[1] > (L.ms ?? 0) ? e[0] : null; };
-export const offen = (L, q) => { const was = wasMit(L, q); return was ? was !== 'zu' && was !== 'fort' : nachPlan(L, q); };
+export const offen = (L, q) => { const was = wasMit(L, q); return was ? was !== 'zu' : nachPlan(L, q); };
 // Ist der Schirm an dieser Stelle (Felder) gerade offen? Für beide Spieler gleich, bis auf das, was man selbst verstellt hat. Ohne Schirm in der Nähe: nein
 export const schirmOffen = (L, x = 0, y = 0) => { const q = schirmBei(x, y); return !!q && offen(L, q); };
 // Hält ein Schirm an dieser Stelle (Felder) die Sonne ab? Auch der vom Poolboy; ein gedrehter nur an der Liege, zu der er zeigt
@@ -142,10 +142,8 @@ const neigung = q => { // gedreht: Dach und Schatten rücken zu dieser Liege
   const p = platz(e[2]), dx = p ? p[0] - q.x : 0, dy = p ? p[1] - q.y : 0, d = Math.hypot(dx, dy) || 1;
   return [dx / d, dy / d];
 };
-function teil(q, ebene, k) { // das Bildchen dieses Schirms und seine Lage in Weltpunkten, null = nichts zu sehen
-  const m = M.get(q.i), was = m.was;
-  if (was === 'fort') return null;
-  const stufe = k > 1 ? (m.ist > 1 ? GANZ : 0) : m.ist, e = neigung(q);
+function teil(q, ebene, k) { // das Bildchen dieses Schirms und seine Lage in Weltpunkten
+  const m = M.get(q.i), stufe = k > 1 ? (m.ist > 1 ? GANZ : 0) : m.ist, e = neigung(q);
   if (ebene === 'dach') return { b: bild(`${q.art}|${q.R}|${q.dreh}|${stufe}`, k, () => schirmBild(q.art, q.R, q.dreh, stufe)), x: q.px + (e ? Math.round(e[0] * 5) : 0), y: q.py + (e ? Math.round(e[1] * 4) : 0) };
   const [dx, dy] = e ? [Math.round(e[0] * 24), Math.round(e[1] * 24)] : schattenWeg(L.min).map(Math.round);
   return { b: bild(`s|${q.R}|${stufe}|${dx}|${dy}`, k, () => schattenBild(q.R, stufe, dx, dy)), x: q.px, y: q.py };
@@ -153,7 +151,7 @@ function teil(q, ebene, k) { // das Bildchen dieses Schirms und seine Lage in We
 const lege = (g, z, k, X, Y) => g.drawImage(z.b.cv, (z.x >> k) + z.b.x - X, (z.y >> k) + z.b.y - Y);
 const legeAlle = (g, l, ebene, k, X, Y) => { // Schatten halb durchsichtig, in der Dämmerung schwächer, ohne Sonne keiner
   if (ebene === 'schatten') { if (mies(L) || L.min < 370 || L.min > 1235) return; g.globalAlpha = SCHATTEN * Math.min(1, (L.min - 370) / 60, (1235 - L.min) / 60); }
-  for (const q of l) { const z = teil(q, ebene, k); if (z) lege(g, z, k, X, Y); }
+  for (const q of l) lege(g, teil(q, ebene, k), k, X, Y);
   g.globalAlpha = 1;
 };
 // g steht auf Weltpunkten, view in Feldern, scale = Gerätepunkte je Weltpunkt; ebene 'schatten' | 'dach'; ohne Welt ist lage ein ruhiger Mittag. → Zahl der gezeichneten Teile
@@ -174,7 +172,7 @@ export function male(g, view, scale, t, ebene, lage = null) {
     if (!c) continue;
     if (c.um !== gerechnet) { // zwischen zwei rechne() ändert sich nichts
       let sig = mies(L) ? 1 : 2 + sonne;
-      for (const q of c.q) { const m = M.get(q.i), e = m.was && neigung(q); sig = (Math.imul(sig, 31) + (m.ist > 1 ? GANZ : 0) + (m.was === 'fort' ? 7 : 0) + (e ? Math.round(e[0] * 50 + e[1] * 900) : 0)) | 0; }
+      for (const q of c.q) { const m = M.get(q.i), e = m.was && neigung(q); sig = (Math.imul(sig, 31) + (m.ist > 1 ? GANZ : 0) + (e ? Math.round(e[0] * 50 + e[1] * 900) : 0)) | 0; }
       c.soll = sig; c.um = gerechnet;
     }
     if (c.sig !== c.soll && (frei > 0 || !c.cv)) {

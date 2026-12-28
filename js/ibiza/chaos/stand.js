@@ -12,12 +12,12 @@ const rekord = v => ({ wert: zahl(plain(v).wert, 0, 999), wer: wort(plain(v).wer
 const tagwerk = r => ({ serie: taten(r.serie), rolle: wort(r.rolle, 16), ergebnis: wort(r.ergebnis, 16), forderung: wort(r.forderung, 16), sprecher: wort(r.sprecher, 24), verkauft: zahl(r.verkauft, 0, 999), held: r.held === true });
 
 // serie: was ihr heute ausgelöst habt · gross: Großereignisse heute · bier 0..200, wut 0..100: die Kette (kette.js) · warm: ab dann kocht die Küche wieder · bau: Handgriffe an der Barrikade
-// flug, fahrt, boot: was gerade läuft (sturm.js, flut.js) · gut: das Strandgut (strandgut.js) · hut: was der Sturm vom Kopf geholt hat · gestern: Tagwerk von gestern (folgen.js)
+// flug, fahrt, boot: was gerade läuft (sturm.js, flut.js) · gut: das Strandgut (strandgut.js) · hut: nur aus alten Ständen (index.js) · gestern: Tagwerk von gestern (folgen.js)
 export function clean(raw) {
-  const r = plain(raw), f = plain(r.fahrt), b = plain(r.boot), g = plain(r.gut);
+  const r = plain(raw), f = plain(r.fahrt), b = plain(r.boot), g = plain(r.gut), hut = liste(r.hut, x => (wort(plain(x).ding) ? { ding: wort(x.ding) } : null), 6);
   return { ...tagwerk(r), tag: Math.floor(zahl(r.tag, -1, 1e7)), gross: zahl(r.gross, 0, 9), bier: zahl(r.bier, 0, 200, 100), wut: zahl(r.wut, 0, 100), warm: zahl(r.warm, 0, TAG1), ration: r.ration === true, aufstand: wort(r.aufstand, 8), bau: zahl(r.bau, -9, 9, 0), gestern: tagwerk(plain(r.gestern)),
     flug: zahl(r.flug, 0, 9), fahrt: { bahn: zahl(f.bahn, 0, 9), trick: wort(f.trick, 16), ende: wort(f.ende, 16), ruf: f.ruf === true }, boot: { rumpf: wort(b.rumpf, 16), antrieb: wort(b.antrieb, 16), bis: zahl(b.bis, 0, TAG1) },
-    gut: { tag: Math.floor(zahl(g.tag, -1, 1e7)), art: wort(g.art, 8), ab: zahl(g.ab, 0, TAG1), weg: nummern(g.weg), meins: nummern(g.meins) }, hut: liste(r.hut, x => (wort(plain(x).ding) ? { ding: wort(x.ding), i: zahl(x.i, 0, 98) } : null), 6),
+    gut: { tag: Math.floor(zahl(g.tag, -1, 1e7)), art: wort(g.art, 8), ab: zahl(g.ab, 0, TAG1), weg: nummern(g.weg), meins: nummern(g.meins) }, ...(hut.length && { hut }),
     wx: wort(r.wx, 12), rekord: { schirm: rekord(plain(r.rekord).schirm), tablett: rekord(plain(r.rekord).tablett) } };
 }
 export const teil = k => k?.s?.pakete?.chaos || clean(null); // fremder Kontext ohne Stand: Vorgabe, Schreiben verpufft

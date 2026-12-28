@@ -40,11 +40,8 @@ test('Loslassen im richtigen Moment: Dach, fremder Balkon, Hof hinter der Mauer,
   const I = flieg('strand', 96, 181, 2, 25); assert.equal(I.welt.stand.in, 'chaos-badeinsel'); const sats = I.e.sats; tipp(I, 'chaos-inselkiste', /mitnehmen/); assert.equal(I.e.sats, sats + 900); u(I).y = 191; assert.ok(I.welt.steigAus()); assert.ok(I.welt.figuren.N.G.out.frei(Math.floor(u(I).x), Math.floor(u(I).y)), 'zurück am Strand');
   const G = I.welt.figuren.N.G.out; assert.equal(landeplatz(G, 50, 102).art, 'pool'); assert.equal(landeplatz(G, 110, 215).art, 'meer');
 });
-test('Der Sturm nimmt Hüte wirklich mit: weg vom Kopf, danach beim Strandgut zu finden, sonst am nächsten Morgen zurück', () => {
-  const T = welt('out', 60, 125, { rng: () => 0.01 }), s = T.welt.stand; K.gib(s, 'zimmer-strohhut', 1); K.trage(s, 'zimmer-strohhut'); vor(T, 3);
-  assert.ok(!s.tasche['zimmer-strohhut'] && P(T).hut.length === 1); assert.ok(T.e.gesagt.some(x => /MEIN HUT/.test(x)));
-  const F = structuredClone(s), i = P(T).hut[0].i; vor(T, 90); assert.ok(!an(T, 'chaos-sturm')); stell(T, ...STELLEN[i]); tipp(T, `chaos-hutstelle-${i}`, /Aufheben/); assert.equal(s.tasche['zimmer-strohhut'], 1); assert.equal(P(T).hut.length, 0);
-  assert.equal(F.pakete.chaos.hut.length, 1); P(T).hut = F.pakete.chaos.hut; K.nimm(s, 'zimmer-strohhut', 1); T.welt.stelle({ zeit: '09:00', tag: 'fr' }); T.vor(1); assert.equal(s.tasche['zimmer-strohhut'], 1);
+test('Der Sturm lässt jedem seinen Hut', () => {
+  const T = welt('out', 60, 125, { rng: () => 0.01 }), s = T.welt.stand; K.gib(s, 'zimmer-strohhut', 1); K.trage(s, 'zimmer-strohhut'); vor(T, 60); assert.ok(an(T, 'chaos-sturm') && s.an.kopf === 'zimmer-strohhut');
 });
 test('Tablett: besorgen, Bahn, Trick und Landung wählen, rutschen, Noten der Rentner, Rekord; ohne nassen Boden bleibt es ein Tablett', () => {
   const W = welt('lobby-palace', 5, 30, { zeit: '14:01', tag: 'mo' }); T14(W);
