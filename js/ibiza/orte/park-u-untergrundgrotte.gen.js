@@ -1,0 +1,9 @@
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Untergrundgrotte“). Nicht von Hand ändern.
+export default {
+  "park-u-untergrundgrotte": {"name":"Untergrundgrotte","map":"park-u-untergrundgrotte","rect":[0,0,12,9],"kind":"unterkunft","tags":["park","versteckt","hoehle","maschinen"],"spots":{"geraet":[[1.5,6.5,"truhe"]],"tisch":[[2.5,6.5]]}},
+  "park-u-untergrundgrotte.schlafplatz": {"name":"Untergrundgrotte · Schlafnische im Fels","map":"park-u-untergrundgrotte","rect":[1,3,5,5],"kind":"schlafplatz","tags":[],"teil":"park-u-untergrundgrotte","spots":{"bett":[[3.0,4.0]],"brandmelder":[[5.5,5.5]],"sitz":[[2.5,5.84]]}},
+  "park-u-untergrundgrotte.ventile": {"name":"Untergrundgrotte · Ventilwand","map":"park-u-untergrundgrotte","rect":[6,3,9,4],"kind":"ventile","tags":["dampf"],"teil":"park-u-untergrundgrotte","spots":{"morgen":[[6.5,3.5,"zischende-ventile"]],"dampf":[[9.5,3.5]],"notruf":[[6.5,3.5]],"notlicht":[[7.5,3.5]],"frischluft":[[8.5,3.5]]}},
+  "park-u-untergrundgrotte.bad": {"name":"Untergrundgrotte · Waschnische","map":"park-u-untergrundgrotte","rect":[9,6,10,7],"kind":"bad","tags":[],"teil":"park-u-untergrundgrotte","spots":{"geraet":[[10.5,6.5,"waschbecken"]],"wc":[[10.5,7.5]]}},
+  "park-u-untergrundgrotte.zugang": {"name":"Untergrundgrotte · Drehtür hinter dem Werkzeugschrank","map":"park-u-untergrundgrotte","rect":[2,7,8,8],"kind":"zugang","tags":[],"teil":"park-u-untergrundgrotte","spots":{"dampf":[[6.5,7.5]],"sitz":[[2.5,7.19]],"zugang":[[4.5,8.5,"park",213,328]],"tuer":[[4.5,9.5,"back"]]}},
+  "park-u-untergrundgrotte.fluchtweg": {"name":"Untergrundgrotte · Tür zum Servicegang","map":"park-u-untergrundgrotte","rect":[11,5,11,5],"kind":"fluchtweg","tags":[],"teil":"park-u-untergrundgrotte","spots":{"fluchtweg":[[11.5,5.5,206,324]],"tuer":[[12.5,5.5,"park-gaenge"]]}},
+};
