@@ -21,6 +21,7 @@ import k_park_forschungsstation from './park-forschungsstation.gen.js';
 import k_park_forschungsstation_og1 from './park-forschungsstation-og1.gen.js';
 import k_park_forschungsstation_og2 from './park-forschungsstation-og2.gen.js';
 import k_park_polarhalle from './park-polarhalle.gen.js';
+import k_park_forschungsstation_ug from './park-forschungsstation-ug.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -41,4 +42,5 @@ export const KARTEN = {
   'park-forschungsstation-og1': k_park_forschungsstation_og1,
   'park-forschungsstation-og2': k_park_forschungsstation_og2,
   'park-polarhalle': k_park_polarhalle,
+  'park-forschungsstation-ug': k_park_forschungsstation_ug,
 };

@@ -890,15 +890,24 @@ def kulissentuer(stil="blockhaus", was="personal"):
     return item
 
 
-def durchgang(art="schott"):
-    """Offene Tuer im Durchgang zwischen zwei Raumteilen (begehbar, walk=True): Schwelle und aufgeschlagenes Blatt"""
+def durchgang(art="schott", quer=None):
+    """Offene Tuer im Durchgang zwischen zwei Raumteilen (begehbar, walk=True): Schwelle und aufgeschlagenes Blatt; kuehl = Kuehlzelle mit Streifenvorhang.
+    quer: True = man geht nach Norden/Sueden durch, False = nach Westen/Osten, None = so, wie die Waende daneben stehen"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
-        col = {"schott": (176, 186, 198), "holz": (150, 104, 62), "glas": (190, 226, 238), "eis": (196, 232, 246)}[art]
+        col = {"schott": (176, 186, 198), "holz": (150, 104, 62), "glas": (190, 226, 238), "eis": (196, 232, 246), "kuehl": (232, 238, 244)}[art]
 
         def draw(d, im):
-            quer = any(room.kind[y][q] == "wall" for q in (x - 1, x + w) if 0 <= q < room.w)
-            if quer:
+            q_ = any(room.kind[y][q] == "wall" for q in (x - 1, x + w) if 0 <= q < room.w) if quer is None else quer
+            if art == "kuehl":
+                if q_:
+                    d.rectangle([a, b + 8, c - 1, b + 22], fill=(110, 124, 140), outline=INK); d.rectangle([a, b, a + 6, b + 27], fill=col, outline=INK); d.rectangle([a + 2, b + 18, a + 4, b + 23], fill=(60, 66, 76))
+                    for u in range(int(a) + 8, int(c) - 3, 5): d.rectangle([u, b + 9, u + 3, b + 21], fill=EIS1)
+                else:
+                    d.rectangle([a + 9, b, a + 22, e - 1], fill=(110, 124, 140), outline=INK); d.rectangle([a + 3, b, a + 29, b + 6], fill=col, outline=INK); d.rectangle([a + 23, b + 2, a + 27, b + 4], fill=(60, 66, 76))
+                    for v in range(int(b) + 8, int(e) - 3, 5): d.rectangle([a + 10, v, a + 21, v + 3], fill=EIS1)
+                return
+            if q_:
                 d.rectangle([a, b + 12, c - 1, b + 18], fill=dark(col, 0.55)); d.rectangle([a, b + 2, a + 4, b + 26], fill=col, outline=INK)
             else:
                 d.rectangle([a + 12, b, a + 18, e - 1], fill=dark(col, 0.55)); d.rectangle([a + 4, b, a + 26, b + 4], fill=col, outline=INK)

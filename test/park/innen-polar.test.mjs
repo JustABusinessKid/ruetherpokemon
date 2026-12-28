@@ -12,22 +12,23 @@ import { PARK } from '../../js/park/daten.gen.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const J = JSON.parse(readFileSync(join(root, 'tools/park/data/imaginelane-karte.json'), 'utf8'));
-const M = 1.28, HALLE = 'park-polarhalle', REST = 'park-forschungsstation', KUECHE = ['kuehlzelle', 'muellschleuse', 'aufzug', 'abholung', 'personal'];
+const M = 1.28, HALLE = 'park-polarhalle', REST = 'park-forschungsstation', LAGER = ['kuehlzelle', 'muellschleuse', 'aufzug', 'personal'], KUECHE = [...LAGER, 'abholung'];
 // Karte -> [Kennung der JSON, verlangte Bereiche, verlangte Arten von Stellen]
 const RAEUME = {
   [HALLE]: ['polarhalle', ['spalte', 'lichtung', 'hotelgang', 'flug-station', 'flug-warte', 'flug-ausgang', 'flug-packeis', 'flug-eisbaeren', 'flug-gletscher', 'flug-polarnacht', 'flug-nordlicht',
     'legende', 'legende-warte', 'legende-einstieg', 'legende-ausgang', 'legende-personal', 'eisbar', 'eisbar-einlass', 'eisbar-lager', 'eisbar-kuehlzelle', 'eisbar-spuelkueche', 'eiswand', 'forschungslager',
-    'station-bohrkern', 'station-funk', 'station-polarlicht', 'station-spuren', 'eis-station', 'eis-warte', 'eis-ausgang', 'fahrzeuglift'],
+    'station-bohrkern', 'station-funk', 'station-polarlicht', 'station-spuren', 'eis-station', 'eis-warte', 'eis-ausgang', 'eis-gletscher', 'fahrzeuglift'],
   [...KUECHE, 'einstieg', 'ausstieg', 'einlass', 'schlange', 'geraet', 'mitmachen', 'umhang', 'theke', 'kasse', 'sitz', 'buehne', 'fahrlinie', 'kulissentuer', 'verkauf', 'waerme', 'treff', 'luke']],
   'park-arktisches-cafe': ['arktisches-cafe', ['lounge', 'theke', 'kueche', 'spuelkueche', 'kuehlzelle'], [...KUECHE, 'theke', 'kasse', 'sitz', 'tisch', 'aussicht', 'schlange']],
   'park-arktisstation': ['arktisstation', ['kasse', 'kleidung', 'souvenirs', 'fotos', 'lager'], ['kasse', 'verkauf', 'regal', 'personal']],
   'park-polarimbiss': ['polarimbiss', ['gastraum', 'kueche', 'spuelkueche', 'kuehlzelle', 'personal'], [...KUECHE, 'theke', 'kasse', 'sitz', 'schlange', 'kulissentuer', 'waerme']],
-  [REST]: ['forschungsstation', ['gastraum', 'ausgabe', 'kueche', 'spuelkueche', 'kuehlzelle'], [...KUECHE, 'theke', 'kasse', 'sitz', 'tisch', 'schlange']],
+  [REST]: ['forschungsstation', ['gastraum', 'ausgabe'], ['abholung', 'speiseaufzug', 'personal', 'theke', 'kasse', 'sitz', 'tisch', 'schlange']],
+  [`${REST}-ug`]: ['forschungsstation', ['kueche', 'spuelkueche', 'kuehlzelle'], [...LAGER, 'speiseaufzug', 'geraet']],
   [`${REST}-og1`]: ['forschungsstation', ['messe'], ['sitz', 'tisch', 'buffet', 'personal']],
   [`${REST}-og2`]: ['forschungsstation', ['observatorium'], ['sitz', 'tisch', 'aussicht', 'personal']],
-  'park-info-po': ['info-po', ['info', 'kinderwarteraum', 'erste-hilfe'], ['theke', 'personal', 'gratis', 'sitz', 'liege', 'geraet', 'regal']],
+  'park-info-po': ['info-po', ['info', 'kinderwarteraum', 'erste-hilfe', 'kinderwagen'], ['theke', 'personal', 'gratis', 'sitz', 'liege', 'geraet', 'regal', 'snacks', 'kinderwagen', 'bildschirm']],
 };
-const OBEN = { [`${REST}-og1`]: REST, [`${REST}-og2`]: `${REST}-og1` };        // Obergeschoss -> Geschoss darunter
+const OBEN = { [`${REST}-og1`]: REST, [`${REST}-og2`]: `${REST}-og1`, [`${REST}-ug`]: REST };        // Geschoss -> Geschoss, aus dem man kommt
 const BEGEHBAR = new Set('.,:_=+P');
 const raster = id => KARTEN[id].layouts[0].map;
 const ursprung = id => J.aussen.orte[RAEUME[id][0]].rechteck;
@@ -36,11 +37,14 @@ const stellen = (id, art) => Object.values(ORTE).filter(O => O.map === id).flatM
 const imBereich = (id, b, art) => { const [x0, y0, x1, y1] = ORTE[`${id}.${b}`].rect; return stellen(id, art).filter(([x, y]) => x >= x0 && x < x1 + 1 && y >= y0 && y < y1 + 1); };
 const felder = (id, ch) => raster(id).flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [[x, y]] : [])));
 const tuerNach = (id, ziel) => Object.entries(KARTEN[id].legend).filter(([, D]) => D.enter === ziel).flatMap(([c, D]) => felder(id, c).map(f => [...f, D.name]));
-const erreichbar = id => {
+const erreichbar = (id, sperre = () => false) => {
   const R = raster(id), [gx, gy] = KARTEN[id].layouts[0].gate, da = new Set([`${gx},${gy}`]), q = [[gx, gy]];
-  while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = `${X},${Y}`; if (!da.has(k) && BEGEHBAR.has(R[Y]?.[X])) { da.add(k); q.push([X, Y]); } } }
+  while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = `${X},${Y}`; if (!da.has(k) && BEGEHBAR.has(R[Y]?.[X]) && !sperre(X, Y)) { da.add(k); q.push([X, Y]); } } }
   return da;
 };
+const feld = ([x, y]) => [Math.floor(x), Math.floor(y)];
+const frei = (id, x, y) => BEGEHBAR.has(raster(id)[y]?.[x]);
+const freiIn = (id, b) => { const [x0, y0, x1, y1] = ORTE[`${id}.${b}`].rect, L = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (frei(id, x, y)) L.push([x, y]); return L; };
 const flaeche = (id, b) => { const [x0, y0, x1, y1] = ORTE[`${id}.${b}`].rect, R = raster(id); let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) n += BEGEHBAR.has(R[y][x]); return n * M * M; };
 
 test('jede Karte lädt: Größe wie das rechteck der JSON, begehbar nur im Umriss, Maßstab, Bilder da, niemand eingebacken', t => {
@@ -93,6 +97,37 @@ test('begehbare Fläche hängt zusammen, jede Tür ist erreichbar, jede Stelle l
   }
 });
 
+test('Schlangen laufen Feld für Feld über freien Boden, über keinem Möbel hängt ein Heizstrahler, kein Sitz steht im Gang', t => {
+  for (const id of Object.keys(RAEUME)) {
+    for (const [oid, O] of Object.entries(ORTE)) if (O.map === id && O.spots.schlange) {
+      const L = O.spots.schlange.map(feld);
+      L.forEach(([x, y], i) => { assert.ok(frei(id, x, y), `${oid}: Schlange steht bei ${x},${y} auf keinem freien Feld`); if (i) assert.ok(Math.hypot(x - L[i - 1][0], y - L[i - 1][1]) <= 4, `${oid}: Schlange springt von ${L[i - 1]} nach ${x},${y}`); });
+    }
+    for (const p of stellen(id, 'waerme')) { const [x, y] = feld(p); assert.notEqual(raster(id)[y - 1][x], 'H', `${id}: Heizstrahler ${x},${y} hängt vor einem Möbel`); }
+  }
+  for (const id of Object.keys(RAEUME).filter(i => i.startsWith(REST) || i === 'park-polarimbiss')) {
+    const S = stellen(id, 'sitz'); if (!S.length) continue;
+    assert.equal(S.filter(p => frei(id, ...feld(p))).length, 0, `${id}: Sitzplätze auf dem Gang`);
+    const eng = Math.min(...S.flatMap((p, i) => S.slice(0, i).map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))));
+    assert.ok(eng >= 0.48, `${id}: Sitze stehen ${eng.toFixed(2)} Felder auseinander`);
+    t.diagnostic(`${id}: ${S.length} Sitzplätze, keiner im Gang, engster Abstand ${(eng * M).toFixed(2)} m, ${raster(id).reduce((n, r) => n + [...r].filter(c => BEGEHBAR.has(c)).length, 0)} freie Felder`);
+  }
+});
+
+test('Küchen: Kühlzelle und Spülküche sind begehbare Räume, die Kühlzelle hat genau eine Tür, die Müllschleuse liegt in der Küche', t => {
+  for (const [id, kueche, tuer] of [['park-arktisches-cafe', 'kueche', [4, 5]], ['park-polarimbiss', 'kueche', [4, 3]], [`${REST}-ug`, 'kueche', [9, 9]], [HALLE, 'eisbar-lager', [81, 31]]]) {
+    const vor = id === HALLE ? 'eisbar-' : '', k = freiIn(id, `${vor}kuehlzelle`).filter(f => f.join() !== tuer.join()), s = freiIn(id, `${vor}spuelkueche`);
+    assert.ok(k.length >= 2 && s.length >= 2, `${id}: Kühlzelle ${k.length}, Spülküche ${s.length} freie Felder`);
+    const zu = erreichbar(id, (x, y) => x === tuer[0] && y === tuer[1]);
+    assert.ok(k.every(f => !zu.has(f.join())), `${id}: Die Kühlzelle ist nicht nur durch ihre Tür zu erreichen`);
+    assert.ok(k.every(f => erreichbar(id).has(f.join())), `${id}: Kühlzelle nicht erreichbar`);
+    const [a, b, c, d] = ORTE[`${id}.${kueche}`].rect;
+    for (const p of stellen(id, 'muellschleuse')) assert.ok(p[0] >= a && p[0] < c + 1 && p[1] >= b && p[1] < d + 1, `${id}: Müllschleuse außerhalb der Küche`);
+    assert.ok(imBereich(id, `${vor}spuelkueche`, 'geraet').some(p => p[2] === 'spuele'), `${id}: Spülküche ohne Spüle`);
+    t.diagnostic(`${id}: Kühlzelle ${k.length} freie Felder (${(k.length * M * M).toFixed(1)} m²), Spülküche ${s.length} (${(s.length * M * M).toFixed(1)} m²)`);
+  }
+});
+
 test('Bereiche und Stellen des Detailbuchs sind da', () => {
   for (const [id, [, bereiche, arten]] of Object.entries(RAEUME)) {
     assert.ok(ORTE[id], `${id}: Ort der Karte`);
@@ -131,6 +166,34 @@ test('Halle: Bahnen auf den Mittellinien der JSON (bis 3 m festes Gleis, darübe
   assert.ok(KARTEN[HALLE].bake.top[0].length > 10, 'die Deck-Ebene hat Bilder');
 });
 
+test('Halle: „Durch das Eis“ hat Einlass und Ausgang getrennt, beide ohne Weg über das Gleis; jeder Ausgang führt an einem Stand vorbei', t => {
+  const [x0, y0] = ursprung(HALLE), H = new Map(), L = J.bahnen.find(b => b.id === 'bahn-eis').mittellinie.map(([x, y, h]) => [x / M - x0, y / M - y0, h]);
+  L.forEach((p, i) => { const q = L[(i + 1) % L.length]; for (let k = 0; k <= 16; k++) { const f = feld([p[0] + (q[0] - p[0]) * k / 16, p[1] + (q[1] - p[1]) * k / 16]).join(), h = p[2] + (q[2] - p[2]) * k / 16; H.set(f, Math.min(H.get(f) ?? 99, h)); } });
+  const ein = stellen(HALLE, 'einstieg').filter(p => p[2] === 'bahn-eis').map(feld), aus = stellen(HALLE, 'ausstieg').filter(p => p[2] === 'bahn-eis').map(feld), an = (da, F) => F.every(f => da.has(f.join()));
+  const ohneUnterfuehrung = erreichbar(HALLE, (x, y) => (H.get(`${x},${y}`) ?? 99) <= 7.2);
+  assert.ok(an(ohneUnterfuehrung, ein) && an(ohneUnterfuehrung, freiIn(HALLE, 'eis-warte')), 'Wartebereich und Einstieg hängen an einem Weg unter der Strecke');
+  assert.ok(aus.every(f => !ohneUnterfuehrung.has(f.join())), 'Ausstieg liegt nicht in der Schleife');
+  const S = stellen(HALLE, 'einlass').map(feld).find(([x, y]) => y === 80), ohneSchranke = erreichbar(HALLE, (x, y) => y === 80 && x >= 4 && x <= 5);
+  assert.ok(S && an(ohneSchranke, aus), 'Der Ausgang führt durch den Einlass');
+  const weg = [...H].filter(([f, h]) => { const [x, y] = f.split(',').map(Number); return h > 3 && y === 76 && x >= 20 && x <= 25 && frei(HALLE, x, y); });
+  assert.ok(weg.length >= 1 && weg.every(([, h]) => h > 3));
+  t.diagnostic(`Durch das Eis: Einlass ${S}, Ausgang unter der Strecke bei ${weg.map(([f, h]) => `${f} (${h.toFixed(1)} m)`).join(', ')}`);
+  for (const b of ['flug-ausgang', 'legende-ausgang', 'eis-ausgang']) assert.ok(imBereich(HALLE, b, 'verkauf').length + imBereich(HALLE, b, 'kasse').length >= 2, `${b}: kein Stand am Ausgang`);
+  const vorbei = erreichbar(HALLE, (x, y) => (x >= 41 && x <= 44 && y >= 15 && y <= 17) || (y === 18 && x >= 39 && x <= 40));
+  assert.ok(erreichbar(HALLE).has('39,17') && !vorbei.has('39,17'), 'Vom Ausgang der Legende kommt man am Stand vorbei, ohne ihn zu passieren');
+});
+
+test('Halle: In der Themenfahrt sieht man die Szenen in der Reihenfolge des Detailbuchs', t => {
+  const R = raster(HALLE), L = stellen(HALLE, 'fahrlinie').sort((a, b) => a[2] - b[2]), B = Object.fromEntries(stellen(HALLE, 'buehne').map(p => [p[2], p]));
+  const sicht = ([ax, ay], [bx, by]) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 12); for (let k = 0; k <= n; k++) if (R[Math.floor(ay + (by - ay) * k / n)][Math.floor(ax + (bx - ax) * k / n)] === '#') return false; return true; };
+  const folge = [];
+  L.forEach(([x, y], i) => { const [u, v] = L[(i + 1) % L.length], n = Math.abs(u - x) + Math.abs(v - y);
+    for (let k = 0; k <= n; k++) { const p = [x + (u - x) * k / n, y + (v - y) * k / n];
+      for (const [s, b] of Object.entries(B)) if (!folge.includes(s) && Math.hypot(b[0] - p[0], b[1] - p[1]) <= 9 && sicht(p, b)) folge.push(s); } });
+  assert.deepEqual(folge, [1, 2, 3, 4, 5, 6].map(n => `szene-${n}`));
+  t.diagnostic(`Szenen in Fahrtrichtung: ${folge.join(', ')}`);
+});
+
 test('Halle: Themenfahrt mit geschlossener Fahrlinie und sechs Szenen, vier Mitmachstationen, Kletterpark, Eisbar', t => {
   const R = raster(HALLE), L = stellen(HALLE, 'fahrlinie').sort((a, b) => a[2] - b[2]);
   assert.equal(L.length, 5);
@@ -142,7 +205,15 @@ test('Halle: Themenfahrt mit geschlossener Fahrlinie und sechs Szenen, vier Mitm
   const mach = stellen(HALLE, 'mitmachen').map(p => p[2]);
   assert.ok(mach.includes('bohrkern') && mach.includes('funk') && mach.includes('polarlicht') && mach.filter(m => m.startsWith('spur-')).length === 4, `Mitmachstationen: ${mach}`);
   const kletter = imBereich(HALLE, 'eiswand', 'geraet').map(p => p[2]), n = a => kletter.filter(k => k === a).length;
-  assert.ok(n('haengebruecke') / 2 === 5 && n('rutsche') === 3 && n('kletterwand') >= 4 && n('kletternetz') === 3, `Eiswand: ${kletter}`);
+  assert.ok(n('haengebruecke') / 2 === 6 && n('rutsche') === 3 && n('kletterwand') >= 4 && n('kletternetz') === 3, `Eiswand: ${kletter}`);
+  for (const p of stellen(HALLE, 'geraet').filter(p => p[2] === 'haengebruecke')) assert.equal(R[Math.floor(p[1])][Math.floor(p[0])], '#', `Hängebrücke endet bei ${p} auf keinem Turm`);
+  for (const p of stellen(HALLE, 'geraet').filter(p => p[2] === 'rutsche')) { // das Möbelstück der Rutsche stößt mit einer ganzen Feldkante an einen Turm
+    const [x, y] = feld(p), F = [[x, y]]; for (const [a, b] of [[-1, 0], [0, -1]]) for (let k = 1; R[y + b * k][x + a * k] === 'H'; k++) F.push([x + a * k, y + b * k]);
+    assert.ok(F.some(([u, v]) => R[v][u - 1] === '#' || R[v][u + 1] === '#'), `Rutsche ${p} hängt an keinem Turm`);
+  }
+  const [hx, hy] = ursprung(HALLE), flug = J.bahnen.find(b => b.id === 'bahn-flug').mittellinie.map(([x, y]) => [x / M - hx, y / M - hy]);
+  const abstand = ([x, y]) => Math.min(...flug.map((a, i) => { const b = flug[(i + 1) % flug.length], u = b[0] - a[0], v = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(a[0] + u * k - x, a[1] + v * k - y); }));
+  for (const p of [...imBereich(HALLE, 'eisbar', 'sitz'), ...imBereich(HALLE, 'eisbar', 'geraet').filter(p => p[2] === 'eisskulptur')]) assert.ok(abstand(p) > 0.75, `Eisbar: ${p} liegt unter der Strecke des Flugs`);
   const bar = imBereich(HALLE, 'eisbar', 'sitz').length;
   assert.equal(bar, 21); assert.equal(stellen(HALLE, 'umhang').length, 4);
   t.diagnostic(`Eiswand: ${n('haengebruecke') / 2} Hängebrücken, ${n('rutsche')} Rutschen, ${n('kletternetz')} Netze, ${n('iglu')} Iglus; Eisbar: ${bar} Sitzplätze (20 an Tischen, der Eisthron)`);
@@ -152,16 +223,29 @@ test('Zählungen: Wartebereich für 400, Sitzplätze der Betriebe, zwei Mitarbei
   const m2 = flaeche(HALLE, 'flug-warte'), eis = flaeche(HALLE, 'eis-warte'), leg = flaeche(HALLE, 'legende-warte');
   assert.ok(400 / m2 <= 1.5, `Flug über die Arktis: ${m2.toFixed(0)} m² freie Wartefläche, 400 Personen stehen zu dicht (höchstens 1,5 je m²)`);
   assert.ok(imBereich(HALLE, 'flug-warte', 'waerme').length >= 8 && imBereich(HALLE, 'eis-warte', 'waerme').length >= 3 && imBereich(HALLE, 'legende-warte', 'waerme').length >= 2, 'Wartebereiche sind beheizt');
-  const was = new Set(imBereich(HALLE, 'flug-warte', 'geraet').map(p => p[2])); for (const g of ['seekarte', 'logbuch', 'messgeraet', 'funkgeraet', 'seismograf']) assert.ok(was.has(g), `Wartebereich ohne ${g}`);
+  for (const [b, L] of [['flug-warte', ['seekarte', 'logbuch', 'messgeraet', 'funkgeraet', 'seismograf']], ['legende-warte', ['wandkarte', 'logbuch', 'messgeraet', 'seismograf']], ['eis-warte', ['wandkarte', 'seekarte', 'logbuch', 'messgeraet', 'funkgeraet', 'seismograf']]]) {
+    const was = new Set(imBereich(HALLE, b, 'geraet').map(p => p[2])); for (const g of L) assert.ok(was.has(g), `${b} ohne ${g}`);
+  }
   t.diagnostic(`Flug über die Arktis: ${m2.toFixed(0)} m² freie Wartefläche, bei 400 Personen ${(400 / m2).toFixed(2)} je m²; Durch das Eis ${eis.toFixed(0)} m², Die Legende des Nordlichts ${leg.toFixed(0)} m²`);
   const sitz = id => stellen(id, 'sitz').length, rest = [REST, `${REST}-og1`, `${REST}-og2`].map(sitz);
-  assert.deepEqual(rest, [10, 42, 38], 'Forschungsstation: Plätze je Ebene');
-  t.diagnostic(`Restaurant Forschungsstation: ${rest.join(' + ')} = ${rest.reduce((a, b) => a + b)} von 160 Plätzen (mehr fasst der Umriss mit 154 m² je Ebene nicht)`);
-  assert.equal(sitz('park-polarimbiss'), 4); assert.equal(sitz('park-arktisches-cafe'), 10);
+  assert.deepEqual(rest, [42, 62, 56], 'Forschungsstation: Plätze je Ebene'); assert.equal(rest.reduce((a, b) => a + b), 160, 'Forschungsstation: 160 Plätze (Detailbuch D)');
+  t.diagnostic(`Restaurant Forschungsstation: ${rest.join(' + ')} = ${rest.reduce((a, b) => a + b)} Plätze`);
+  assert.equal(sitz('park-polarimbiss'), 8); assert.equal(sitz('park-arktisches-cafe'), 17);
   t.diagnostic(`Polarimbiss: ${sitz('park-polarimbiss')} Sitzplätze; Arktisches Café: ${sitz('park-arktisches-cafe')}`);
   assert.equal(stellen('park-info-po', 'personal').filter(p => p[2] === 'info').length, 2);
   for (const bahn of ['flug-station', 'eis-station']) assert.ok(imBereich(HALLE, bahn, 'personal').length >= 2, `${bahn}: Personal`);
   const rollen = new Set(stellen(HALLE, 'personal').map(p => p[2])); for (const r of ['bedienung', 'einweisung', 'abfertigung', 'aufsicht']) assert.ok(rollen.has(r), `Personalplatz ${r}`);
+});
+
+test('Infopunkt und Shop: Kinderwarteraum als eigener Raum mit Spielzeug, Snacks und freiem Bildschirm, Kinderwagenparkplatz; Fotowände frei zugänglich', t => {
+  const id = 'park-info-po', raum = freiIn(id, 'kinderwarteraum').filter(f => f.join() !== '6,7'), zu = erreichbar(id, (x, y) => x === 6 && y === 7);
+  assert.ok(raum.length >= 5 && raum.every(f => !zu.has(f.join())), 'Der Kinderwarteraum hat außer der Tür 6/7 noch eine Öffnung');
+  assert.equal(stellen(id, 'snacks').length, 1); assert.equal(stellen(id, 'kinderwagen').length, 3);
+  const was = new Set(imBereich(id, 'kinderwarteraum', 'geraet').map(p => p[2])); assert.ok(was.has('spielecke') && was.has('basteltisch'), [...was].join());
+  for (const p of stellen(id, 'bildschirm')) assert.ok(frei(id, ...feld([p[5], p[6]])), 'Vor dem Bildschirm steht ein Möbel');
+  t.diagnostic(`Kinderwarteraum: ${raum.length} freie Felder (${(raum.length * M * M).toFixed(1)} m²), 3 Kinderwagenplätze`);
+  const fotos = stellen('park-arktisstation', 'regal').filter(p => p[2] === 'polarlichtfotos'); assert.equal(fotos.length, 3);
+  for (const p of fotos) assert.ok(frei('park-arktisstation', ...feld(p)), `Fotowand ${p} ist verstellt`);
 });
 
 test('Verbindungen: Hotelgang, Treppen im Restaurant auf demselben Feld, Luke der Eishöhle begehbar', t => {

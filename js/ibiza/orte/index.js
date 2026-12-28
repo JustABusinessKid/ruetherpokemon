@@ -20,6 +20,7 @@ import o_park_forschungsstation from './park-forschungsstation.gen.js';
 import o_park_forschungsstation_og1 from './park-forschungsstation-og1.gen.js';
 import o_park_forschungsstation_og2 from './park-forschungsstation-og2.gen.js';
 import o_park_polarhalle from './park-polarhalle.gen.js';
+import o_park_forschungsstation_ug from './park-forschungsstation-ug.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -40,4 +41,5 @@ export const ZUSATZ_ORTE = {
   ...o_park_forschungsstation_og1,
   ...o_park_forschungsstation_og2,
   ...o_park_polarhalle,
+  ...o_park_forschungsstation_ug,
 };
