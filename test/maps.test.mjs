@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath, distField } from '../js/quest/path.js';
 import { MISSIONS, buildSetup } from '../js/quest/missions.js';
-import { ADVENT_MISSIONS, XMAS_MISSIONS, NEWYEAR_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
+import { ADVENT_MISSIONS, XMAS_MISSIONS, NEWYEAR_MISSIONS, KRAEMER_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
 import { createQuest, tick, tileAt, ENEMY_TYPES } from '../js/quest/engine.js';
 import { DOORS } from '../js/advent.js';
 import { makeFighter } from '../js/battle.js';
@@ -191,7 +191,7 @@ test('Karten: große Weihnachtsmissionen (2 Karten mit je 2–3 Varianten)', () 
     for (const l of m.layouts) assert.ok(l.variants.length >= 2 && l.variants.length <= 3, `${m.id}/${l.id}: 2–3 Varianten`);
     checkMission(m, { event: true });
   }
-  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length + NEWYEAR_MISSIONS.length + 5); // + 5 Krämer-Missionen (test/kraemer-missions.test.mjs)
+  assert.equal(Object.keys(EVENT_BY_ID).length, ADVENT_MISSIONS.length + XMAS_MISSIONS.length + NEWYEAR_MISSIONS.length + KRAEMER_MISSIONS.length); // + Krämer-Missionen (test/kraemer-missions.test.mjs), die Zahl wächst mit js/quest/kraemer/
 });
 
 test('Karten: Silvester- und Neujahrsmissionen (v19, 2 Karten mit je 2–3 Varianten)', () => {
