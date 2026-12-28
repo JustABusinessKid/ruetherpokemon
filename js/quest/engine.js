@@ -240,6 +240,23 @@ export const ENEMY_TYPES = {
     name: 'Nachbar mit Hund', sight: 5, angle: 90, speed: 1.8, hp: 70, dps: 3, sprite: 'q-hundenachbar', opt: { talks: 6000 },
     lines: { sus: ['Na? Zu wem wollen Sie denn?'], talk: ['Bei Krämers wird wieder angeliefert. Zum dritten Mal dieses Jahr.', 'Der tut nichts. Der will nur wissen, wer Sie sind. Ich auch.', 'Die Küche soll mehr kosten als mein Auto. Hat er mir selbst erzählt. Zweimal.', 'Um die Uhrzeit? Ich geh ja nur wegen dem Hund.'], calm: ['Komm, Bruno. Weiter.'], wake: ['Bruno? Wo ist er hin?'] },
   },
+  // kr-vortrag (js/quest/kraemer/vortrag.js): Bürgerhaus beim Gewerbeverein. Personal und frühe Gäste, alle erfunden
+  vorsitz: {
+    name: 'Vorsitzender vom Gewerbeverein', sight: 6, angle: 80, speed: 2, hp: 90, dps: 4, sprite: 'q-vorsitz', opt: { talks: 7000 },
+    lines: { sus: ['Sind Sie angemeldet?'], talk: ['Mitglied sind Sie nicht. Das wüsste ich, wir sind elf.', 'Herr Krämer spricht zwei Stunden. Mit Fragerunde, sagt er.', 'Tragen Sie sich in die Liste ein. Leserlich, bitte.', 'Punkt sieben der Tagesordnung ist „Verschiedenes“. Das zieht sich.'], calm: ['Wo ist eigentlich die Glocke?'], wake: ['Ist die Sitzung eröffnet?'] },
+  },
+  wirtin: {
+    name: 'Wirtin', sight: 6, angle: 90, speed: 2.2, hp: 80, dps: 4, sprite: 'q-wirtin', opt: { talks: 5000 },
+    lines: { sus: ['Die Küche ist noch zu, junger Mann.'], talk: ['Schnittchen gibt es nach dem Vortrag. Also gegen Mitternacht.', 'Finger weg von der Mettplatte.', 'Der Saal ist bis zehn gemietet. Danach kostet er extra.', 'Herr Krämer hat stilles Wasser bestellt. Für alle.'], calm: ['Die Eier werden hart.'], wake: ['Hat einer bestellt?'] },
+  },
+  saalwart: {
+    name: 'Hausmeister vom Bürgerhaus', sight: 6, angle: 70, speed: 2.2, hp: 90, dps: 5, sprite: 'q-saalwart', opt: { talks: 5000 },
+    lines: { sus: ['Moment. Wer hat Sie reingelassen?'], talk: ['Die Stühle bleiben so. Die hab ich mit der Schnur ausgerichtet.', 'Den Beamer fasst nur die Technik an.', 'Um zehn schließ ich ab. Egal, bei welcher Folie er ist.'], calm: ['Ich muss noch die Heizung entlüften.'], wake: ['Wer hat das Licht angelassen?'] },
+  },
+  zuhoerer: {
+    name: 'Zuhörer, zu früh da', sight: 4, angle: 110, speed: 1.6, hp: 60, dps: 3, sprite: 'q-zuhoerer', opt: { talks: 5000 },
+    lines: { sus: ['Ist hier noch frei?'], talk: ['Ich bin nur wegen der Schnittchen hier. Und Sie?', 'Letztes Jahr ging es um Parkplätze. Das war lebhafter.', 'Zwei Stunden, heißt es. Ich hab mir was zu lesen mitgebracht.'], calm: ['Ich setz mich an den Rand.'], wake: ['Hat er schon angefangen?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
