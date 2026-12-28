@@ -45,6 +45,11 @@ export const BEFEHLE = { preis: 'Preis setzen: { was, wert }', … };   // Liste
   - **Casual:** Ein Betriebsleiter (Automatik im Modul `leitung`) gibt für den Parkleiter die Befehle, die ein ordentlicher
     Betriebsleiter gäbe. Störfälle laufen von selbst bis zum Ende. Man darf alles selbst tun, muss aber nichts.
   - Umschalten geht jederzeit; kein Modul hält einen Zustand, der nur in einem Modus gültig ist.
+  - **Härte: weich** (von Sebi gewählt). Auch in der Simulation läuft der Park immer weiter. Was der Parkleiter liegen lässt,
+    übernimmt nach einer Frist der Stellvertreter (Modul `leitung`: er gibt dann selbst den Befehl, verspätet und mit schlechteren
+    Zahlen) und die Familie kommentiert es. Kein Betrieb und keine Bahn bleibt wegen eines Managementfehlers länger als diese Frist
+    aus; nichts schließt den Park, niemand geht pleite. Die anderen Module müssen dafür nichts tun: Sie lassen liegen, was niemand
+    entscheidet, und führen jeden Befehl aus, egal von wem er kommt.
 - `rng()`: Zufallszahl 0 bis 1 aus dem Tages-Seed (für beide Spieler gleich).
 - `lies(modul)`: `lage` eines anderen Moduls (nur lesen). Fehlt das Modul, kommt `null`; jedes Modul rechnet dann mit einer
   begründeten Vorgabe weiter und bricht nicht ab.
