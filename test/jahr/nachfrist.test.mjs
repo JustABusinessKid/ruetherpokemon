@@ -13,7 +13,9 @@ import * as SCHANZE from '../../js/jahr/m06-sommerfest/b/schanze.js';
 import { screen as masterclass, zeigeTab } from '../../js/jahr/m03-expo/b/screen.js';
 
 const FINALE = [
-  { m: 'm02-alaaf', ev: 'm02-zingst', id: 'm02-abschied', tag: '2027-02-28', folge: 'm03-expo' },
+  // die Ostsee-Kur (aus dem Februar in den Mai gezogen) endet am 28.5. mitten im Mai: Ihre Nachfrist (29.–31.5.) steht neben dem laufenden Mai.
+  // tour: Im Mai zieht jede geschaffte Mission den Bollerwagen 3 km weiter (m05-mai b/tour.js on.quest), auch das Abschiedsessen der Kur
+  { m: 'm05-zingst', ev: 'm02-zingst', id: 'm02-abschied', tag: '2027-05-28', folge: 'm05-mai', tour: true },
   { m: 'm03-expo', ev: 'm03-kurs', id: 'm03-masterclass', tag: '2027-03-25', folge: 'm04-ostern', arena: 'm03-rush', einstieg: ['zert'] },
   { m: 'm05-mai', ev: 'm05-tour', id: 'm05-herrentag', tag: '2027-05-31', folge: 'm06-sommerfest' },
   { m: 'm06-sommerfest', ev: 'm06-sommerfest', id: 'm06-finale', tag: '2027-06-30', folge: 'm07-splash' },
@@ -125,12 +127,16 @@ test('Monatsgrenze: Nachfrist und Folgemonat stehen als zwei Einträge nebeneina
     assert.deepEqual(liste[0].arenas.map(a => a.id), (folge.b?.arenas || []).filter(a => J.arenaVisible(folge, a)).map(a => a.id));
     assert.equal(karten(liste[0]).some(q => q.id === F.id), false);
     // Buchung des Finales landet im Stand seines Monats, der Stand des Folgemonats bleibt, wie er war
-    const vorher = JSON.stringify(save.jahr?.[F.folge] ?? null), log = JSON.stringify(Object.keys(save.questLog).filter(id => id.startsWith(F.folge.slice(0, 4))));
+    // (tour: bis auf den Zähler des Bollerwagens, der genau um diese eine Mission steigt)
+    const stand = () => { const j = structuredClone(save.jahr?.[F.folge] ?? null); if (F.tour && j?.sys) Object.assign(j.sys, { missionen: 0, wochen: {} }); return JSON.stringify(j); };
+    const gezogen = () => save.jahr?.[F.folge]?.sys?.missionen || 0, km = gezogen();
+    const vorher = stand(), log = JSON.stringify(Object.keys(save.questLog).filter(id => id.startsWith(F.folge.slice(0, 4))));
     const r = J.finishMission(save, F.id, OK);
     assert.equal(r.m.id, F.m);
     assert.ok(save.jahr[F.m], `${F.m}: eigener Stand`);
     assert.equal(JSON.stringify(Object.keys(save.questLog).filter(id => id.startsWith(F.folge.slice(0, 4)))), log);
-    assert.equal(JSON.stringify(save.jahr?.[F.folge] ?? null), vorher, `${F.folge}: Stand unberührt`);
+    assert.equal(stand(), vorher, `${F.folge}: Stand unberührt`);
+    if (F.tour) assert.equal(gezogen(), km + 1, `${F.folge}: der Bollerwagen zählt die Mission der Kur`);
     assert.deepEqual(J.schau(save).map(e => [e.m.id, e.nach]), [[F.folge, false], [F.m, true]], 'nach dem Erfolg stehen weiter beide da (Finale: nochmal spielbar)');
   }
   setClock(null);

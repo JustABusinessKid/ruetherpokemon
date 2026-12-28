@@ -52,7 +52,7 @@ function env(save, extra = {}) {
 }
 const OK = { result: 'success', reason: 'goal', score: 1, alarmFree: false };
 
-// Die elf Monate aus zwei Hälften. Der August (m08-ibiza) hat keine: Seine Missionen stehen in der offenen Welt (js/ibiza/), eigene Tests in
+// Die elf Monate aus zwei Hälften und die Ostsee-Kur im Mai (m05-zingst, aus dem Februar gezogen, Kennungen mit dem Kürzel m02). Der August (m08-ibiza) hat keine: Seine Missionen stehen in der offenen Welt (js/ibiza/), eigene Tests in
 // m08-ibiza-*.test.mjs. Der Dezember (Welle 2) wird geprüft wie die anderen zehn; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
 const MONATE = J.MONATE.filter(m => m.id !== 'm08-ibiza');
 const missionen = m => (m.a?.missions || []).map(q => q.id);
@@ -67,7 +67,7 @@ const kontext = (m, done) => ({ z: J.zeit(m), done, arena: () => ({ level: 1, ma
 
 test('Jeder Monat hat beide Hälften: Missionen mit Event von A (im Dezember dazu die 24 Türen im Kalender), Welt von B', () => {
   const gebaut = MONATE.filter(m => missionen(m).length);
-  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm02-alaaf', 'm03-expo', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout', 'm12-lichterkrieg']);
+  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm02-alaaf', 'm03-expo', 'm04-ostern', 'm05-zingst', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout', 'm12-lichterkrieg']);
   assert.equal(gebaut.length, MONATE.length, 'kein Monat ist mehr ein leerer Stub');
   for (const m of gebaut) {
     assert.ok((m.a.events || []).length >= 1, `${m.id}: A hat ein Event`);
@@ -82,7 +82,7 @@ test('Jeder Monat hat beide Hälften: Missionen mit Event von A (im Dezember daz
 
 test('Kennungen: Jede Kennung des Monats, die im Quelltext einer Hälfte steht, gibt es in dieser oder der anderen Hälfte (Missions-ids in welt.js, Arena-ids in missionen.js)', () => {
   for (const m of MONATE) {
-    const k = m.id.slice(0, 3), a = m.a || {}, b = m.b || {};
+    const k = m.kuerzel || m.id.slice(0, 3), a = m.a || {}, b = m.b || {}; // kuerzel: m05-zingst trägt die Kennungen des Februars (m02-…)
     // was es wirklich gibt: Missionen, Events, Gegnertypen, Schauplätze, Fähigkeiten (A); Arenen, Bosse, Online-Arten (B)
     const idsA = new Set([...missionen(m), ...Object.keys(a.enemies || {}), ...Object.keys(a.themes || {}), ...Object.keys(a.abilities || {}), ...(a.events || []).map(e => e.id)]);
     const idsB = new Set([...(b.arenas || []).map(x => x.id), ...Object.keys(b.bosses || {}), ...Object.keys(b.online?.kinds || {})]);
@@ -164,16 +164,21 @@ test('Termine: Ein Erfolg, der an einer Mission hängt und erst später sichtbar
   setClock(null);
 });
 
-test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m02, m03, m05, m06, m09, m10, m11, m12)', () => {
+test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m02, m03, m05, m05-zingst, m06, m09, m10, m11, m12)', () => {
   const T = id => termine(J.monat(id)), ev = (id, e) => J.monat(id).a.events.find(x => x.id === e), name = id => EVENT_BY_ID[id].name;
   // m01: an jedem Missionstag (Kapitel) steht ein Kurssprung um Mitternacht in den Nachrichten der Rüther-Aktien
   const tage01 = [...new Set(Object.values(T('m01-wallstreet')).map(tagOf))].sort();
   assert.deepEqual(tage01, ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']);
   for (const tag of tage01) assert.ok(NEWS.some(n => n.am === `${tag}T00:00`), `m01: kein Kurssprung am Missionstag ${tag}`);
-  // m02: Arena des Dreigestirns, Teilfenster und Tage
+  // m02: Arena des Dreigestirns, Teilfenster und Tage; der Monat endet mit seinem einzigen Event
   const m02 = J.monat('m02-alaaf'), alter = m02.b.arenas.find(x => x.id === ARENA_DREIGESTIRN);
   assert.ok(alter, 'm02: A erwartet die Arena des Dreigestirns unter dieser Kennung');
-  assert.deepEqual([m02.b.teile[alter.teil][1], m02.b.teile.zingst, m02.b.tage.rosenmontag], [ev('m02-alaaf', 'm02-karneval').to, [ev('m02-alaaf', 'm02-zingst').from, ev('m02-alaaf', 'm02-zingst').to], T('m02-alaaf')['m02-zoch']]);
+  assert.deepEqual([m02.b.teile[alter.teil][1], m02.b.teile.zingst, m02.b.tage.rosenmontag, m02.to, m02.a.events.length], [ev('m02-alaaf', 'm02-karneval').to, undefined, T('m02-alaaf')['m02-zoch'], ev('m02-alaaf', 'm02-karneval').to, 1]);
+  // m05-zingst: Event, Arena, Variante und Stefan-Ergänzungen tragen kein eigenes Datum, sie laufen im Fenster des Monats bzw. ab seinem Start;
+  // die erste Mission von A beginnt mit dem Monat, das Finale an seinem letzten Tag
+  const kur = J.monat('m05-zingst'), aKur = T('m05-zingst');
+  assert.deepEqual([ev('m05-zingst', 'm02-zingst').from, ev('m05-zingst', 'm02-zingst').to, kur.b.teile, ...kur.b.arenas.map(x => x.from), ...kur.b.skins.map(x => x.teil || x.from), ...kur.b.patches.map(x => x.from)], Array(6).fill(undefined));
+  assert.deepEqual([aKur['m02-tisch'], aKur['m02-abschied']], [kur.from, kur.to]);
   // m03: ein Modul bei B = ein Kapitel bei A
   assert.deepEqual(MODUL_MISSIONEN, ev('m03-expo', 'm03-kurs').chapters.map(c => c.missions));
   assert.deepEqual(Object.values(J.monat('m03-expo').b.teile).map(f => f[0]), ev('m03-expo', 'm03-kurs').chapters.map(c => c.missions.map(id => T('m03-expo')[id]).sort()[0]), 'm03: jedes Modul beginnt mit seiner ersten Mission');

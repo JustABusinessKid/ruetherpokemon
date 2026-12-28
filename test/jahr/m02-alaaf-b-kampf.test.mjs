@@ -1,5 +1,6 @@
-// Alaaf & Ahoi, Agent B: Arenen und Bosse. Jeder Boss kämpft mit der echten Engine bis zum Sieg und bis zur Niederlage, jede Attacke
-// und jede Rüther-Regel zeigt ihre Wirkung; dazu Fenster der Arenen, Charter, Stefan-Ergänzungen, Dreigestirn-Preis, Dosenbier-Fasten.
+// Alaaf, Agent B: Arena und Bosse. Jeder Boss kämpft mit der echten Engine bis zum Sieg und bis zur Niederlage, jede Attacke
+// und jede Rüther-Regel zeigt ihre Wirkung; dazu Fenster der Arena, Dreigestirn-Preis, Dosenbier-Fasten.
+// Die Möwe, die Seebrücke Zingst und die Stefan-Ergänzungen (in den Mai gezogen): m05-zingst-b-kampf.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as J from '../../js/jahr/index.js';
@@ -45,7 +46,8 @@ function kampf(ids, stark, level = 1) {
 
 test('Jeder Boss kämpft bis zum Sieg und bis zur Niederlage; das Dreigestirn kommt nacheinander, Sieg erst nach der Jungfrau', () => {
   at('2027-02-12T12:00');
-  for (const id of ['m02-prinz', 'm02-bauer', 'm02-jungfrau', 'm02-moewe']) {
+  assert.deepEqual(Object.keys(M.b.bosses), ['m02-prinz', 'm02-bauer', 'm02-jungfrau']);
+  for (const id of ['m02-prinz', 'm02-bauer', 'm02-jungfrau']) {
     const w = kampf([id], true), l = kampf([id], false);
     assert.deepEqual([w.s.over, w.s.won], [true, true], `${id}: Sieg`);
     assert.deepEqual([l.s.over, l.s.won], [true, false], `${id}: Niederlage`);
@@ -122,84 +124,26 @@ test('Jungfrau Viktor: Duftbaum-Giftgas macht auf Dauer Schaden (der eigene Vikt
   assert.equal(bis(createBattle({ team: [zaeh('micha')], enemy: boss('m02-jungfrau') }), 'Zopf-Peitsche').find(e => e.type === 'enemyAttack').damage, 12);
 });
 
-test('Die Möwe: Sturzflug (härter gegen Viktor), Fischbrötchen-Raub nimmt echte Sats, Schwarm betäubt, Futterkutter-Reste heilen', () => {
-  let s = createBattle({ team: [zaeh('christian')], enemy: boss('m02-moewe'), sats: 3000, rng: rng(3) });
-  assert.equal(bis(s, 'Sturzflug').find(e => e.type === 'enemyAttack').damage, 14);
-  let ev = bis(s, 'Fischbrötchen-Raub');
-  const raub = ev.find(e => e.type === 'satsLost');
-  assert.equal(raub.amount, 300, '10 % vom Konto');
-  assert.ok(BOSSES['m02-moewe'].charged[0].sats.notes.includes(raub.note));
-  assert.equal(s.satsLost, 300);
-  ev = bis(s, 'Schwarm');
-  assert.deepEqual(ev.find(e => e.type === 'stun'), { type: 'stun', target: 'me', ms: 2500 });
-  s.enemy.btc -= 200; const hp = s.enemy.btc;
-  ev = bis(s, 'Futterkutter-Reste');
-  assert.deepEqual([ev.find(e => e.type === 'heal').amount, s.enemy.btc], [50, hp + 50]);
-  // Deckel, zu wenig Sats, Ausweichen
-  s = createBattle({ team: [zaeh('christian')], enemy: boss('m02-moewe'), sats: 90_000 });
-  assert.equal(bis(s, 'Fischbrötchen-Raub').find(e => e.type === 'satsLost').amount, 500, 'höchstens 500');
-  s = createBattle({ team: [zaeh('christian')], enemy: boss('m02-moewe'), sats: 40 });
-  assert.deepEqual(bis(s, 'Fischbrötchen-Raub').find(e => e.type === 'satsLost'), { type: 'satsLost', amount: 0, note: 'Bei dir ist nichts zu holen. Kreisch.' });
-  s = createBattle({ team: [zaeh('christian')], enemy: boss('m02-moewe'), sats: 3000 });
-  assert.equal(bis(s, 'Fischbrötchen-Raub', weichAus).some(e => e.type === 'satsLost'), false, 'ausgewichen: nichts geraubt');
-  s = createBattle({ team: [zaeh('viktor')], enemy: boss('m02-moewe') });
-  assert.equal(bis(s, 'Sturzflug').find(e => e.type === 'enemyAttack').damage, 21, 'die Möwen folgen Viktor');
-  // „ein Sieg gibt sie zurück“: die Arena zahlt das Genommene bei Sieg ohne Aufschlag zurück (js/app.js bookArena, arena.refund)
-  assert.equal(ARENA_BY_ID['m02-seebruecke'].refund, 0);
-  assert.equal(makeBoss(J.bossDef('m02-moewe'), 5).fast.damage, 28, 'Schaden skaliert mit dem Arena-Level');
-});
-
-test('Arenen: Alter Markt nur 4.–10.2., Seebrücke Zingst ab 11.2. und dauerhaft, Charter-Haunebu nur im Februar, Level-Namen, zählen nie für „alle Arenen“', () => {
+test('Arena: Alter Markt nur 4.–10.2., danach hat der Februar keine Arena mehr; Level-Namen, zählt nie für „alle Arenen“', () => {
   const save = fresh(); env(save);
   const da = () => J.arenasNow().filter(a => a.jahr === 'm02-alaaf').map(a => a.id);
   at('2027-01-31T23:59'); assert.deepEqual(da(), []);
   at('2027-02-03T23:59'); assert.deepEqual(da(), []);
   at('2027-02-04T00:00'); assert.deepEqual(da(), ['m02-altermarkt']);
   at('2027-02-10T23:59'); assert.deepEqual(da(), ['m02-altermarkt']);
-  assert.deepEqual(J.charterZiele(), [], 'vor der Kur fliegt kein Charter');
-  at('2027-02-11T00:00'); assert.deepEqual(da(), ['m02-seebruecke']);
-  assert.deepEqual(J.charterZiele().map(z => [z.id, z.arena, z.lat, z.lon]), [['m02-seebruecke', 'm02-seebruecke', 54.4433, 12.6853]]);
-  at('2027-02-28T23:59'); assert.equal(J.charterZiele().length, 1);
-  at('2027-03-01T00:00');
-  assert.deepEqual([da(), J.charterZiele(), J.arenenMitOrt().filter(a => a.jahr === 'm02-alaaf').map(a => a.id)], [['m02-seebruecke'], [], ['m02-seebruecke']], 'danach Ziel der normalen Haunebu'); // daneben bleiben die drei Arenen des Januars
-  at('2028-06-01T12:00'); assert.deepEqual(da(), ['m02-seebruecke'], 'bleibt');
-  const alt = ARENA_BY_ID['m02-altermarkt'], see = ARENA_BY_ID['m02-seebruecke'];
-  assert.deepEqual([alt.extra, see.extra, ARENAS.includes(alt), ARENAS.includes(see), alt.lat], [true, true, false, false, undefined]);
+  assert.deepEqual(J.charterZiele().filter(z => z.monat === 'm02-alaaf'), [], 'zum Alten Markt fliegt kein Charter');
+  for (const tag of ['2027-02-11T00:00', '2027-02-15T12:00', '2027-05-12T12:00', '2028-06-01T12:00']) { at(tag); assert.deepEqual([da(), J.arenenMitOrt().filter(a => a.jahr === 'm02-alaaf')], [[], []], tag); }
+  assert.deepEqual(M.b.arenas.map(a => a.id), ['m02-altermarkt']);
+  const alt = ARENA_BY_ID['m02-altermarkt'];
+  assert.deepEqual([alt.extra, ARENAS.includes(alt), alt.lat], [true, false, undefined]);
   assert.equal(levelLabel(alt, 1), 'Lv. 1 · Sessionseröffnung');
   assert.equal(levelLabel(alt, 5), 'Lv. 5 · Nubbelverbrennung');
-  assert.equal(levelLabel(see, 5), 'Lv. 5 · Möwenfutter');
-  for (const a of [alt, see]) assert.ok(datei(a.bg));
+  assert.ok(datei(alt.bg));
   for (const b of Object.values(M.b.bosses)) for (const atk of [b.fast, ...b.charged]) {
     if (atk.show?.src) assert.ok(datei(atk.show.src), atk.name);
     if (atk.show?.prop) assert.ok(datei(`art/fx-${atk.show.prop}.png`), atk.name);
     assert.ok((atk.show?.ms || 0) <= (atk === b.fast ? 600 : 900), `${atk.name}: Flugdauer passt in die Warnzeit`);
   }
-});
-
-test('Stefan-Ergänzungen, dauerhaft ab 11.2.: fünfte Lade-Attacke „Empfehlung des Hauses“ (Gift 6 s) in der Kieser-Arena, neue Sprüche', () => {
-  const save = fresh(); env(save);
-  at('2027-02-10T23:59');
-  assert.equal(J.bossDef('stefan'), BOSSES.stefan);
-  J.look();
-  const alt = new Set(); for (let i = 0; i < 300; i++) alt.add(pickLine('stefan', 'fight'));
-  assert.equal(alt.has('Heute Abend Küstenbengel?'), false);
-  for (const tag of ['2027-02-11T00:00', '2027-03-15T12:00', '2028-02-01T12:00']) {
-    at(tag);
-    const d = J.bossDef('stefan');
-    assert.deepEqual(d.charged.map(c => c.name), ['Bulletproof Coffee', 'Rechenfehler', 'Umverteilung', 'Streik', 'Empfehlung des Hauses'], tag);
-    assert.deepEqual(d.charged[4].poison, { perSec: 4, ms: 6000 });
-  }
-  assert.equal(BOSSES.stefan.charged.length, 4, 'die Grunddaten bleiben');
-  const s = createBattle({ team: [zaeh('micha')], enemy: makeBoss(J.bossDef('stefan'), 1) });
-  const ev = bis(s, 'Empfehlung des Hauses');
-  assert.deepEqual(ev.find(e => e.type === 'poisoned'), { type: 'poisoned', target: 'me', ms: 6000 });
-  const gift = lauf(s, 6500).filter(e => e.type === 'poison' && e.target === 'me').reduce((n, e) => n + e.damage, 0);
-  assert.equal(gift, 24, '6 Sekunden lang 4 je Sekunde');
-  J.look();
-  const neu = new Set(); for (let i = 0; i < 400; i++) neu.add(pickLine('stefan', 'fight'));
-  for (const satz of ['Nach dem Training: Futterkutter. Ich lad ein.', 'Die Rubberts haben Geschmack. Ihr nicht.', 'Heute Abend Küstenbengel?', 'In Zingst sitzen wir immer am selben Tisch. Du jetzt auch.']) assert.ok(neu.has(satz), satz);
-  assert.ok(neu.has('Das zieh ich dir vom Brutto ab.') || neu.size > 6, 'die alten Sprüche bleiben daneben');
-  assert.equal([...neu, ...M.b.patches[0].lines.appear].some(x => /riech|stink|Geruch|duft/i.test(x)), false, 'Stefan sagt nie etwas über Viktors Geruch');
 });
 
 test('Dreigestirn gestürzt: der erste Sieg am Alten Markt bringt einen legendären Jeck nach Wahl, genau einmal, und den Erfolg', () => {
@@ -222,11 +166,12 @@ test('Dreigestirn gestürzt: der erste Sieg am Alten Markt bringt einen legendä
   assert.deepEqual(J.checkAchievements(save, 2).map(a => a.name), ['Dreigestirn gestürzt']);
 });
 
-test('Aschermittwoch bis Karsamstag: Christians Dosenbier-Wurf ist gesperrt, im Kampf mit Grund und in der Quest', () => {
+test('Aschermittwoch bis Karsamstag: Christians Dosenbier-Wurf ist gesperrt, im Kampf mit Grund und in der Quest, auch nach dem Fenster des Monats (10.2.)', () => {
   const save = fresh(); env(save);
   const grund = 'Fastenzeit: Christian fastet Dosenbier bis Ostern.';
   at('2027-02-09T23:59'); assert.deepEqual(J.sperren(save), { kampf: {}, quest: {} });
-  for (const tag of ['2027-02-10T00:00', '2027-03-01T12:00', '2027-03-27T23:59']) { at(tag); assert.deepEqual(J.sperren(save), { kampf: { 'Werfen mit Dosenbier': grund }, quest: { beer: grund } }, tag); }
+  assert.deepEqual([M.to, M.b.sperren.map(x => [x.from, x.to])], ['2027-02-10', [['2027-02-10', '2027-03-27']]], 'die Sperre trägt eigene Daten und hängt nicht am Fenster des Monats');
+  for (const tag of ['2027-02-10T00:00', '2027-02-11T00:00', '2027-02-15T12:00', '2027-03-01T12:00', '2027-03-27T23:59']) { at(tag); assert.deepEqual(J.sperren(save), { kampf: { 'Werfen mit Dosenbier': grund }, quest: { beer: grund } }, tag); }
   const mods = J.battleMods(save, ARENA_BY_ID.huettenberg, ['christian']);
   assert.deepEqual(mods.locks, { 'Werfen mit Dosenbier': grund });
   const team = J.modTeam([F('christian')], mods), i = team[0].attacks.findIndex(a => a.name === 'Werfen mit Dosenbier');
