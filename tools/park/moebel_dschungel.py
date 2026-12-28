@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 import inroom
 import noise as N, pal as P
 from inroom import T, dark, lite
-import infurn as F
+import infurn as F, infurn2 as G
 
 INK = P.INK
 SAND0, SAND1, SAND2, SAND3 = (240, 220, 178), (222, 198, 152), (190, 162, 116), (142, 116, 80)
@@ -52,13 +52,12 @@ def _boden(rgb, m, kind, X, Y):
         rgb[m & ((Y % 32 == 1) | (xo % 48 == 1))] = lite(c0, 8)
         rgb[m & (h1 < 0.018)] = c2
     elif kind == "mosaik":
-        u, v = X % 64, Y % 64
-        rgb[m] = SAND1
-        rgb[m & (N.hash2(X // 32, Y // 32, 815) > 0.6)] = SAND0
+        # jedes Zeichen liegt ganz in seinem Feld (Schachbrett aus Raute und Stein): kein Rand schneidet das Muster an
+        dia = np.abs(X % 32 - 16) + np.abs(Y % 32 - 16); raute = (X // 32 + Y // 32) % 2 == 0
+        rgb[m] = SAND1; rgb[m & ~raute] = SAND0
         rgb[m & ((X % 32 == 0) | (Y % 32 == 0))] = SAND2
-        dia = np.abs(u - 32) + np.abs(v - 32)
-        rgb[m & (dia < 13)] = c1; rgb[m & (dia < 13) & (dia > 10)] = c2; rgb[m & (dia < 4)] = c2
-        rgb[m & ((u < 3) | (u > 60)) & ((v < 3) | (v > 60))] = TUERKIS
+        rgb[m & raute & (dia < 12)] = c1; rgb[m & raute & (dia < 12) & (dia > 9)] = c2; rgb[m & raute & (dia < 4)] = c2
+        rgb[m & ~raute & (dia < 4)] = TUERKIS
     elif kind == "lehm":
         v = N.fbm(X, Y, 54, 816, 3)
         rgb[m] = c1; rgb[m & (v > 0.58)] = c0; rgb[m & (v < 0.38)] = dark(c1, 0.92)
@@ -427,6 +426,30 @@ def abholfenster():
     return deco
 
 
+def warenaufzug():
+    """Warenaufzug aus dem Teillager (G.door, kind lift). Eigener Name: orte.py leitet aus G.door selbst schon eine Stelle „aufzug“ ab, die Raeume setzen
+    sie mit dem Zusatz „waren“"""
+    lift = G.door((150, 154, 162), "lift")
+
+    def deco(*a): lift(*a)
+    return deco
+
+
+def dschungelbild():
+    """Wandbild einer Station: Blattwerk, Papagei und Tempelspitze in einem Rahmen (einreihig)"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, b, c, e = px + 3, py + 3, px + pw - 4, py + ph - 8
+        d.rectangle([a, b, c, e], fill=(250, 240, 206), outline=HOLZ, width=2)
+        m = a + (c - a) * 0.62
+        d.polygon([(m - 13, e - 2), (m, b + 4), (m + 13, e - 2)], fill=SAND2, outline=SAND3); d.line([(m, b + 4), (m + 3, e - 2)], fill=SAND3)
+        for i, u in enumerate(range(int(a) + 4, int(c) - 2, 7)):
+            if abs(u - m) < 12 and i % 2: continue
+            blatt(d, u, e - 2, 8 + (i * 5) % 8, -math.pi / 2 + ((i * 3) % 5 - 2) * 0.28, (BLATT0, BLATT1, BLATT2)[i % 3], BLATT2)
+        u = a + 15; d.ellipse([u - 4, b + 5, u + 3, b + 14], fill=ROT, outline=INK); d.ellipse([u - 3, b + 2, u + 3, b + 8], fill=ROT, outline=INK); d.polygon([(u + 3, b + 4), (u + 6, b + 6), (u + 3, b + 7)], fill=GOLD)
+        d.line([(u - 3, b + 13), (u - 7, b + 17)], fill=LAPIS, width=2)
+    return deco
+
+
 def kuehlzelle():
     """Tuer der Kuehlzelle: gedaemmte Stahltuer mit Hebel und Temperaturanzeige"""
     def deco(room, d, im, px, py, pw, ph):
@@ -494,11 +517,57 @@ def umgebung():
     return deco
 
 
+def offene_seiten(room, zellen, dach=True):
+    """Offener Bau: Die Wandfelder zellen werden Aussicht ins Laub mit Bambusgelaender an jeder Seite, die an Boden grenzt. Nordseiten zeigen Gelaender und
+    Pfosten von vorn (die Wandreihe darueber bleibt als Blende unter dem Dach), die anderen von oben; dach = Traufe aus Palmstroh am Aussenrand."""
+    zellen = sorted(set(zellen), key=lambda p: (p[1], p[0]))
+    bod = lambda x, y: 0 <= x < room.w and 0 <= y < room.h and room.kind[y][x] not in ("wall", "void")
+    aus = lambda x, y: dach and not bod(x, y) and (x, y) not in zellen                # die Traufe haengt nur, wo dahinter der Bau zu Ende ist
+    rohr, knoten, stroh = BAMBUS, dark(BAMBUS, 0.68), (222, 190, 116)
+
+    def halme(d, u0, v0, u1, v1, quer):
+        d.rectangle([u0, v0, u1, v1], fill=stroh)
+        if quer:
+            for u in range(int(u0), int(u1) + 1, 3): d.line([(u, v0), (u, v1 + (u * 7) % 4)], fill=dark(stroh, 0.72 + 0.1 * ((u // 3) % 3)))
+        else:
+            for v in range(int(v0), int(v1) + 1, 3): d.line([(u0, v), (u1, v)], fill=dark(stroh, 0.72 + 0.1 * ((v // 3) % 3)))
+
+    def draw(d, im):
+        for x, y in zellen: im.paste(laubbild(T, T, x * T, y * T), (x * T, y * T))
+        for x, y in zellen:
+            a, b, c, e = x * T, y * T, x * T + T - 1, y * T + T - 1
+            if bod(x, y + 1):                                                         # von vorn: Pfosten bis unter die Traufe, zwei Rohre, Staebe
+                for v in (e - 19, e - 8): d.rectangle([a, v, c, v + 4], fill=rohr, outline=knoten)
+                for u in range(a + 6, c, 8): d.line([(u, e - 14), (u, e - 9)], fill=rohr, width=2)
+                hoch = b - T + 6 if dach else e - 24
+                if x % 2 == 0 or not bod(x - 1, y + 1): d.rectangle([a - 3, hoch, a + 3, e], fill=HOLZ, outline=INK)
+                if not bod(x + 1, y + 1): d.rectangle([c - 3, hoch, c + 3, e], fill=HOLZ, outline=INK)
+                if dach:
+                    halme(d, a, b - T, c, b - T + 11, True)
+                    d.line([(a, b - T + 11), (c, b - T + 11)], fill=dark(stroh, 0.6))
+            for da, s in ((bod(x - 1, y), 1), (bod(x + 1, y), -1)):
+                if not da: continue
+                u = a if s > 0 else c - 6
+                d.rectangle([u, b, u + 6, e], fill=rohr, outline=knoten); d.line([(u + 2, b), (u + 2, e)], fill=lite(rohr, 24))
+                for v in (b + 9, b + 24): d.line([(u, v), (u + 6, v)], fill=knoten)
+                if y % 2 == 0: d.rectangle([u - 1, b - 4, u + 7, b + 4], fill=HOLZ, outline=INK)
+                if aus(x + s, y): halme(d, *((c - 9, b, c, e) if s > 0 else (a, b, a + 9, e)), False)
+            if bod(x, y - 1):
+                d.rectangle([a, b, c, b + 6], fill=rohr, outline=knoten); d.line([(a, b + 2), (c, b + 2)], fill=lite(rohr, 24))
+                for u in (a + 9, a + 24): d.line([(u, b), (u, b + 6)], fill=knoten)
+                if x % 2 == 0: d.rectangle([a - 4, b - 1, a + 4, b + 7], fill=HOLZ, outline=INK)
+                if aus(x, y + 1): halme(d, a, e - 9, c, e, True)
+        fn, ex, ey = room.tuer; fn(room, d, im, ex * T, ey * T, T, T)                  # Sturz und Pfosten des Ausgangs ragen in die Nachbarfelder
+    room.add(-1150, draw)
+
+
 # ====================== Tempelstuecke ======================
 def saeule(art="lotus"):
-    """Saeule: lotus (bemalt, Kelchkapitell), ruine (abgebrochen, bewachsen), inka (kantiger Pfeiler mit Maske)"""
+    """Saeule: lotus (bemalt, Kelchkapitell), ruine (abgebrochen, bewachsen), inka (kantiger Pfeiler mit Maske). room.saeulen merkt sich, welche Felder
+    der Schaft verdeckt (sein Feld und das noerdliche): dort darf kein Sitzplatz liegen (frei_sitzen)"""
     def item(room, x, y, w, h):
         a, b = x * T, y * T
+        room.__dict__.setdefault("saeulen", []).append((x, y))
 
         def draw(d, im):
             room.shadow(a + 6, b + 12, a + 26, b + 30)
@@ -798,17 +867,23 @@ def lager(art="kisten"):
     return item
 
 
-def plane(room, x0, y0, x1, y1, col=LEINEN, offen=True):
-    """Zeltplane ueber einem Feldrechteck (Deck-Ebene, durchscheinend), vier Stangen am Boden"""
-    a, b, c, e = x0 * T + 2, y0 * T - 8, (x1 + 1) * T - 2, (y1 + 1) * T - 14
-    for u, v in ((a + 2, b + 22), (c - 2, b + 22), (a + 2, e + 12), (c - 2, e + 12)):
-        room.add(v, lambda d, im, u=u, v=v: d.rectangle([u - 2, v - 30, u + 2, v], fill=DHOLZ, outline=INK))
+def plane(room, x0, y0, x1, y1, col=LEINEN, vorn=False):
+    """Zeltplane ueber einem Feldrechteck, fuer den Blick von oben aufgerollt: vier Stangen mit Spannseilen und das Tuch als undurchsichtiger Streifen
+    mit Zacken am Nordrand; Ware und Theke darunter bleiben frei. vorn = der Streifen haengt an der Suedkante (als Tuch vor einer Theke)"""
+    a, c, b, e = x0 * T + 2, (x1 + 1) * T - 2, y0 * T, (y1 + 1) * T
+    v = e - 15 if vorn else b - 6
 
-    def top(d, im):
-        d.polygon([(a - 4, b + 8), (c + 4, b + 8), (c - 6, e), (a + 6, e)] if not offen else [(a - 4, b), (c + 4, b), (c + 4, e), (a - 4, e)], fill=col + (150,), outline=dark(col, 0.6) + (255,))
-        for u in range(int(a) + 12, int(c), 22): d.line([(u, b + 1), (u, e - 1)], fill=dark(col, 0.82) + (170,))
-        for u in range(int(a) - 4, int(c) + 4, 12): d.polygon([(u, e), (u + 12, e), (u + 6, e + 6)], fill=col + (190,), outline=dark(col, 0.6) + (255,))
-    room.top(top)
+    def draw(d, im):
+        for u in (a, c): d.line([(u, b - 4), (u, e - 26)], fill=(214, 196, 150))
+        d.rectangle([a - 3, v, c + 3, v + 10], fill=col, outline=INK); d.line([(a - 2, v + 1), (c + 2, v + 1)], fill=lite(col, 20))
+        n = max(1, round((c - a + 6) / 12)); k = (c - a + 6) / n
+        for i in range(n):
+            u = a - 3 + i * k
+            if i % 2: d.rectangle([u, v + 2, u + k, v + 9], fill=dark(col, 0.86))
+            d.polygon([(u, v + 10), (u + k, v + 10), (u + k / 2, v + 16)], fill=dark(col, 0.86) if i % 2 else col, outline=INK)
+        for u in (a, c):
+            for f in (b + 12, e): d.rectangle([u - 2, f - 30, u + 2, f], fill=DHOLZ, outline=INK); d.ellipse([u - 2, f - 33, u + 2, f - 29], fill=GOLD, outline=GOLD2)
+    room.add(e + 1 if vorn else b + 13, draw)
 
 
 def blaetterdach(room, x0, y0, x1, y1, dichte=0.5, seed=1):
@@ -966,6 +1041,24 @@ def med(art="liege"):
                 room.shadow(m - 9, e - 6, m + 9, e, 1)
                 d.rectangle([m - 10, e - 5, m + 10, e - 1], fill=(214, 218, 224), outline=INK); d.rectangle([m - 1, e - 34, m + 1, e - 5], fill=(170, 176, 184)); d.rectangle([m - 6, e - 40, m + 6, e - 33], fill=weiss, outline=INK)
         room.add(e - 1, draw)
+    return item
+
+
+def snacktisch():
+    """Niedriger Tisch im Kinderwarteraum: Obstschale, Keksglas, Saftbecher (kostenlos)"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 2, y * T + 6, (x + w) * T - 3, (y + h) * T - 3
+        room.spot("ausgabe", (a + c) / 2, (b + e) / 2, "snacks")
+
+        def draw(d, im):
+            room.shadow(a, b, c, e); F.box(d, a, b + 7, c, e, 7, (250, 240, 214), (240, 170, 80))
+            d.pieslice([a + 1, b - 3, a + 15, b + 11], 0, 180, fill=TUERKIS, outline=INK)
+            for u, v, col in ((a + 4, b + 1, (220, 60, 50)), (a + 8, b - 1, (250, 200, 70)), (a + 12, b + 1, (120, 190, 80))): d.ellipse([u - 3, v - 3, u + 3, v + 3], fill=col, outline=INK)
+            d.arc([a + 4, b - 8, a + 13, b + 1], 200, 330, fill=(250, 214, 80), width=2)
+            d.rectangle([c - 9, b - 6, c - 2, b + 5], fill=(214, 236, 244), outline=INK); d.rectangle([c - 9, b - 8, c - 2, b - 6], fill=ROT, outline=INK)
+            for u, v in ((c - 7, b + 3), (c - 4, b + 3), (c - 6, b), (c - 4, b - 2)): d.ellipse([u - 1, v - 1, u + 1, v + 1], fill=(190, 130, 70))
+            for i, u in enumerate((a + 5, a + 11, a + 17)): d.rectangle([u - 2, b + 9, u + 2, b + 14], fill=[(250, 150, 60), (236, 90, 110), (250, 150, 60)][i], outline=INK)
+        room.add(e, draw)
     return item
 
 

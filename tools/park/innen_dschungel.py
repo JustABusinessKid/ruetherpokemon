@@ -2,8 +2,8 @@
 Treppen der Servicegaenge und Mittellinien der Bahnen; die Aufteilung innen folgt dem Detailbuch (C8 bis C11, D, E, G) und ist ausgedacht.
 Jede Karte ist deckungsgleich mit der Aussenkarte: Feld (i, j) = Aussenfeld (x0 + i, y0 + j) des rechteck der JSON, 1 Feld = 1,28 m.
 
-Bauen (je Karte):  python tools/ibiza/zusatz.py raum tools/park/innen_dschungel.py park-info-ds
-Alle auf einmal:   python tools/park/innen_dschungel.py            (ruft zusatz.raum fuer jede Karte)
+Bauen:             python tools/park/innen_dschungel.py [karte ...]   (ruft zusatz.raum fuer jede oder die genannten Karten; nicht zusatz.py raum:
+                   nur dieser Weg nimmt den verborgenen Tueren das Schild)
 Danach:            node --test test/park/innen-dschungel.test.mjs test/ibiza-welt/zusatzkarten.test.mjs
 
 Karten: park-pyramide und park-pyramide-ug (innen_dschungel_pyramide.py), park-inka-station, park-familien-station, park-schweber-station,
@@ -36,14 +36,14 @@ def _schlange(r, pts):
 
 # ====================== Information Dschungel · Kinderwarteraum ======================
 def info_ds():
-    """Informationspunkt (zwei Mitarbeiter am Tresen, Kostenloses an der Wand, Kinderwagenparkplatz), Kinderwarteraum mit Spielzeug,
+    """Informationspunkt (zwei Mitarbeiter am Tresen, Kostenloses an der Wand, Kinderwagenparkplatz), Kinderwarteraum mit Spielzeug und Snacks,
     Erste-Hilfe-Raum hinter dem Tresen. 56 Bodenfelder im gedrehten Umriss (13 x 10 m)."""
     bau = B.Bau("info-ds"); g = B.Grund(bau)
     g.bild(["·····kk·······",
             "····w··c······",
             "···m·pi·S·····",
             "··t·K#b···D···",
-            "···::#·····+··",
+            "···n:#·····+··",
             "··e::#·1······",
             "··o:2:·TT·····",
             "···y:#q···VV··",
@@ -60,13 +60,14 @@ def info_ds():
         legend={"p": dict(item=M.pflanze("monstera")), "i": dict(item=F.kiosk("info")), "b": dict(item=F.kiosk("brochure")), "q": dict(item=F.kiosk("water")),
                 "T": dict(item=F.counter("bamboo", (236, 228, 210), ["monitor", "papers", "bell"], hgt=13)), "V": dict(item=M.kinderwagen()),
                 "K": dict(item=G.kids("blocks"), floor="mats"), "e": dict(item=G.kids("easel"), floor="mats"), "o": dict(item=F.pouf((240, 150, 60), "beanbag"), floor="mats"),
-                "y": dict(item=G.kids("kitchen"), floor="mats"), "z": dict(item=G.kids("table"), floor="mats"),
+                "y": dict(item=G.kids("kitchen"), floor="mats"), "z": dict(item=G.kids("table"), floor="mats"), "n": dict(item=M.snacktisch(), floor="mats"),
                 "G": dict(item=M.med("schrank"), floor="bath"), "L": dict(item=M.med("liege"), floor="bath"), "R": dict(item=M.med("wagen"), floor="bath")},
         labels={"1": "Information", "2": "Kinderwarteraum", "3": "Erste Hilfe"})
     r.zone("information", "Information Dschungel · Tresen", "info", (6, 2, 11, 7), "information", "service")
-    r.zone("kinderwarteraum", "Information Dschungel · Kinderwarteraum", "kinderwarteraum", (2, 3, 4, 8), "kinder", "spielzeug")
+    r.zone("kinderwarteraum", "Information Dschungel · Kinderwarteraum", "kinderwarteraum", (2, 3, 4, 8), "kinder", "spielzeug", "snacks")
     r.zone("erste-hilfe", "Information Dschungel · Erste-Hilfe-Raum", "erste-hilfe", (6, 9, 9, 11), "medizin")
-    for x in (7.5, 8.5): B.stelle(r, "personal", x, 7.4, "info")
+    r.spots.pop("tresen")                            # die zwei Mitarbeiter sitzen suedlich des Tresens, Gaeste stehen auf der Eingangsseite
+    for x in (7.5, 8.5): B.stelle(r, "personal", x, 7.4, "info"); B.stelle(r, "theke", x, 5.5)
     B.stelle(r, "personal", 3.5, 5.5, "kinderbetreuung"); B.stelle(r, "personal", 7.5, 9.5, "ersthelfer")
     for i, was in enumerate(("pflaster", "sonnencreme", "ladekabel", "regenponcho")): B.stelle(r, "ausgabe", 8.5, 4.5, was)
     _schlange(r, [(8, 5), (9, 5), (9, 4)])
@@ -86,21 +87,21 @@ def medizin_2():
             "·····q···#2·t···",
             "···G·T·1····LL··",
             "··r······#R·YY··",
-            "··%%h%%·%%W%%···",
-            "···a··3·········",
+            "··%%hh%·WWW%%···",
+            "···a··3···f·····",
             "·····B··Bt······",
             "·····B··B·······",
-            "·····f··········",
+            "·····m··········",
             "················",
             "················"], wand="Muvp kcOD%hW".replace(" ", ""))
     r = B.raum(g, "Medizinische Station 2", M.portal(), floor="bath", wall="klinik",
-        walls={"M": dict(deco=M.wandgeraet("monitor")), "u": dict(deco=G.picture("clock")), "O": dict(deco=M.wandgeraet("sauerstoff")), "v": dict(deco=M.wandgeraet("verband")),
+        walls={"M": dict(deco=M.wandgeraet("monitor")), "u": dict(deco=G.window("garden", shaft=True)), "O": dict(deco=M.wandgeraet("sauerstoff")), "v": dict(deco=M.wandgeraet("verband")),
                "p": dict(deco=G.picture("plan")), "D": dict(deco=M.wandgeraet("defi")), "k": dict(deco=G.lockers((150, 206, 190)), split=2), "c": dict(deco=G.picture("clock")),
-               "%": dict(style="klinik"), "h": dict(deco=G.shelf("towels", (236, 236, 232)), rows=1), "W": dict(deco=G.window("garden", shaft=False), rows=1)},
+               "%": dict(style="klinik"), "h": dict(deco=G.shelf("towels", (236, 236, 232)), rows=1), "W": dict(deco=M.dschungelbild(), rows=1)},
         legend={"S": dict(item=M.med("schrank")), "b": dict(item=G.bench((150, 206, 190))), "w": dict(item=G.roomitem("sink")), "E": dict(item=M.med("ekg")),
                 "q": dict(item=F.kiosk("water")), "t": dict(item=M.med("tropf")), "G": dict(item=M.med("schrank")), "T": dict(item=F.counter("white", (236, 240, 240), ["monitor", "papers"], hgt=13)),
                 "L": dict(item=M.med("liege")), "r": dict(item=M.med("rollstuhl")), "R": dict(item=M.med("wagen")), "Y": dict(item=M.med("trage")),
-                "a": dict(item=F.armchair((150, 206, 190), guests=0)), "B": dict(item=M.med("bett")), "f": dict(item=M.pflanze("farn"))},
+                "a": dict(item=F.armchair((150, 206, 190), guests=0)), "B": dict(item=M.med("bett")), "f": dict(item=M.pflanze("farn")), "m": dict(item=M.pflanze("monstera"))},
         labels={"1": "Anmeldung", "2": "Behandlung", "3": "Ruheraum"})
     r.zone("anmeldung", "Medizinische Station 2 · Anmeldung", "anmeldung", (5, 3, 8, 7), "medizin", "warten")
     r.zone("bereitschaft", "Medizinische Station 2 · Bereitschaft der Sanitäter", "bereitschaft", (2, 5, 4, 7), "medizin", "personal")
@@ -108,6 +109,7 @@ def medizin_2():
     r.zone("ruheraum", "Medizinische Station 2 · Ruheraum", "ruheraum", (3, 9, 10, 12), "medizin", "still")
     for x, y in ((4.5, 6.5), (4.5, 7.5)): B.stelle(r, "personal", x, y, "sanitaeter")
     B.stelle(r, "personal", 11.5, 6.5, "behandlung")
+    r.spots.pop("tresen"); B.stelle(r, "theke", 6.5, 6.5)            # Anmeldung: Gaeste kommen vom Eingang (Osten), die Sanitaeter sitzen im Westen
     _schlange(r, [(6, 6), (6, 7), (7, 7)])
     return r
 
@@ -134,7 +136,7 @@ def expeditionscafe():
             "···············"], wand="AKMRWkfac")
     r = B.raum(g, "Expeditionscafé", M.portal(), floor="deck", wall="zeltwand",
         floors={":": "kitchen"},
-        walls={"A": dict(deco=G.door((150, 154, 162), "lift"), style="white"), "K": dict(deco=M.kuehlzelle(), style="white"), "M": dict(deco=M.muellschleuse(), style="white"),
+        walls={"A": dict(deco=M.warenaufzug(), style="white"), "K": dict(deco=M.kuehlzelle(), style="white"), "M": dict(deco=M.muellschleuse(), style="white"),
                "R": dict(deco=G.shelf("goods", M.HOLZ)), "W": dict(deco=G.window("garden", shaft=False), style="white"), "k": dict(deco=M.karte_wand()), "f": dict(deco=M.fackel(0.8)),
                "a": dict(deco=M.abholfenster()), "c": dict(deco=G.picture("clock"))},
         legend={"h": dict(item=G.kitchen("stove"), floor="kitchen"), "s": dict(item=G.kitchen("steel"), floor="kitchen"), "u": dict(item=M.spuelstrasse(), floor="kitchen"),
@@ -143,7 +145,7 @@ def expeditionscafe():
                 "p": dict(item=M.pflanze("banane")), "t": dict(item=F.table("square", M.HOLZ, chairc=(120, 130, 90), guests=0, sets=True)),
                 "r": dict(item=F.table("round", M.HOLZ, chairc=(120, 130, 90), guests=0, seats=4, deco="candle"))},
         labels={"1": "Theke", "2": "Forscherlager"})
-    M.plane(r, 5, 5, 9, 5)
+    M.plane(r, 5, 5, 9, 5, vorn=True)
     for x, y in ((4.5, 8.2), (10.5, 8.0), (5.5, 10.2)): F.lampat(r, x * T, y * T, "lantern")
     r.zone("kueche", "Expeditionscafé · Küche", "kueche", (5, 2, 10, 4), "kueche", "personal")
     r.zone("theke", "Expeditionscafé · Theke", "theke", (3, 5, 11, 6), "ausgabe")
@@ -156,7 +158,8 @@ def expeditionscafe():
 # ====================== Station Dschungel-Schweber ======================
 def schweber_station():
     """Offene Plattform in den Baumkronen. Die Gondeln zu 4 laufen an der Ostkante durch (Tragschiene an der Mittellinie bahn-schweber der JSON,
-    Fahrt nach Norden): erst Ausstieg (Sued), dann Einstieg (Nord). Wartebereich mit Seilen im Nordwesten, Bedienpult in der Mitte, Umlenkrad im Norden."""
+    Fahrt nach Norden): erst Ausstieg (Sued), dann Einstieg (Nord), je zwei Felder offene Kante mit Schwingtoren und Trittbrett. Im Sueden liegt die
+    Linie im Umriss: Dort endet das Deck an der Fahrspur, darunter ist Laub. Wartebereich mit Seilen im Nordwesten, Bedienpult in der Mitte, Umlenkrad im Norden."""
     bau = B.Bau("schweber-station"); g = B.Grund(bau)
     g.bild(["········c·····",
             "·····kkf······",
@@ -173,29 +176,31 @@ def schweber_station():
             "····ss·K······",
             "··············",
             "··············"], wand="ckfrp")
-    for j in range(4, g.h):                          # Ostkante: niedrige Bruestung statt Wand, dort laufen die Gondeln
-        for i in range(9, g.w):
-            if bau.wand(i, j): g.g[j][i] = "B"
+    linie = [(x, y) for x, y, z in bau.bahn("bahn-schweber")]
+    auf = lambda fy: next(x0 + (x1 - x0) * (fy - y0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(linie, linie[1:]) if min(y0, y1) <= fy <= max(y0, y1))
+    EIN, AUS = (5, 7), (8, 10)                       # Zeilen der offenen Kanten (von, bis ausschliesslich)
+    g.v(10, 5, "ee"); g.v(11, 7, "geeg"); g.t(12, 10, "L"); g.t(12, 11, "L")
+    rand = [(i, j) for j in range(4, g.h) for i in range(g.w) if bau.wand(i, j) and g.g[j][i] == "#" and (i, j) != g.ausgang()[:2]]
     g.aussen("L")
     r = B.raum(g, "Station Dschungel-Schweber", M.portal(), floor="oak", wall="bamboo",
         walls={"c": dict(deco=G.picture("clock")), "k": dict(deco=M.karte_wand(), split=2), "f": dict(deco=M.fackel(0.8)), "r": dict(deco=M.ranken(), split=2), "p": dict(deco=G.picture("plan")),
-               "B": dict(style="bamboo"), "L": dict(deco=M.umgebung())},
-        legend={"U": dict(item=umlenkrad()), "b": dict(item=M.pflanze("bambus")), "a": dict(item=M.absperrung()), "Q": dict(item=M2.bedienpult()), "j": dict(item=M.pflanze("monstera")),
+               "L": dict(deco=M.umgebung())},
+        legend={"e": dict(walk=True), "g": dict(floor="oak"), "U": dict(item=umlenkrad()), "b": dict(item=M.pflanze("bambus")), "a": dict(item=M.absperrung()), "Q": dict(item=M2.bedienpult()), "j": dict(item=M.pflanze("monstera")),
                 "s": dict(item=G.bench(M.BAMBUS)), "K": dict(item=M.lager("kisten"))},
         labels={"1": "Wartebereich", "2": "Ausstieg"})
-    linie = [(x, y) for x, y, z in bau.bahn("bahn-schweber")]
+    M.offene_seiten(r, rand, dach=False)
+    M2.gondelkante(r, [(10.95, 5), (10.95, 7)], [(*EIN, auf(6))])
+    M2.gondelkante(r, [(auf(j / 2) - 0.45, j / 2) for j in range(14, 23)], [(*AUS, auf(9))], bis=13)
     M2.schiene(r, linie, "seil", oben=True)
-    for fy in (5.0, 9.3):
-        fx = next(x0 + (x1 - x0) * (fy - y0) / (y1 - y0) for (x0, y0), (x1, y1) in zip(linie, linie[1:]) if min(y0, y1) <= fy <= max(y0, y1))
-        M2.gondel(r, fx, fy)
+    for fy in (6.0, 9.0): M2.gondel(r, auf(fy), fy)
     M.blaetterdach(r, 10, 0, 13, 3, 0.5, 3); M.blaetterdach(r, 0, 10, 3, 14, 0.45, 5)
     for x, y in ((3.5, 5.6), (6.5, 9.0), (6.5, 3.6)): F.lampat(r, x * T, y * T, "lantern")
     r.zone("wartebereich", "Dschungel-Schweber · Wartebereich", "wartebereich", (2, 4, 7, 7), "warten")
-    r.zone("einstieg", "Dschungel-Schweber · Einstieg", "einstieg", (8, 4, 9, 6), "bahn")
+    r.zone("einstieg", "Dschungel-Schweber · Einstieg", "einstieg", (8, 4, 10, 6), "bahn")
     r.zone("ausstieg", "Dschungel-Schweber · Ausstieg", "ausstieg", (8, 8, 11, 11), "bahn")
     r.zone("antrieb", "Dschungel-Schweber · Umlenkrad", "technik", (5, 2, 8, 3), "technik")
-    for i, y in enumerate((4.5, 5.5, 6.5)): B.stelle(r, "einstieg", 9.5, y, i + 1)
-    for i, (x, y) in enumerate(((10.5, 8.5), (10.5, 9.5), (10.5, 10.5))): B.stelle(r, "ausstieg", x, y, i + 1)
+    for k in range(4):                               # vier Plaetze je Gondel in zwei Reihen, die vordere (Reihe 1) im Norden
+        B.stelle(r, "einstieg", 10.3 - 0.8 * (k % 2), 5.5 + k // 2, k // 2 + 1); B.stelle(r, "ausstieg", 10.9 - 0.8 * (k % 2), 8.5 + k // 2, k // 2 + 1)
     _schlange(r, [(7, 5), (6, 5), (5, 5), (4, 5), (3, 5), (2, 5), (2, 6), (3, 7), (3, 8)])
     for i, (x, y, z) in enumerate(bau.bahn("bahn-schweber")): r.spot("strecke", max(0.1, min(bau.w - 0.1, x)) * T, max(0.1, min(bau.h - 0.1, y)) * T, i, round(z, 1)) if 0 <= x < bau.w and 0 <= y < bau.h else None
     return r
@@ -224,9 +229,10 @@ def dschungelcamp():
     """Buffetrestaurant in einer offenen Huette: Grillstation, Spiesse und Currys an der Ausgabe, ganze Fruechte und Fladen auf der Insel, vier
     Tafeln. Kueche im Westen mit Warenaufzug, Kuehlzelle, Spuelkueche, Muellschleuse und der Treppe zum Servicegang; Abholfenster in der Kuechenwand."""
     bau = B.Bau("dschungelcamp"); g = B.Grund(bau)
-    g.bild(["····WWqf··········",
-            "·········rrfWW····",
-            "··············frr·",
+    offen = [(i, j) for j in range(g.h) for i in range(g.w) if bau.wand(i, j) and (i, j) != g.ausgang()[:2] and (j < 4 or i > 7)]        # alles ausser der Kueche
+    g.bild(["··················",
+            "··················",
+            "··················",
             "·····1·······j····",
             "···MKAR#········k·",
             "···::::d·PGGSSCC··",
@@ -239,12 +245,11 @@ def dschungelcamp():
             "······n#·t·t·t····",
             "·············p····",
             "··················",
-            "··················"], wand="WqfrMKAR")
+            "··················"], wand="MKAR")
     g.aussen("L")
     r = B.raum(g, "Dschungelcamp", M.portal(), treppe=M.kulissentuer("bambus"), floor="lehm", wall="bamboo",
         floors={":": "kitchen"},
-        walls={"W": dict(deco=G.window("garden", shaft=True), split=2), "q": dict(deco=M.ranken()), "f": dict(deco=M.fackel()), "r": dict(deco=M.ranken(), split=2),
-               "M": dict(deco=M.muellschleuse(), style="white", rows=1), "K": dict(deco=M.kuehlzelle(), style="white", rows=1), "A": dict(deco=G.door((150, 154, 162), "lift"), style="white", rows=1),
+        walls={"M": dict(deco=M.muellschleuse(), style="white", rows=1), "K": dict(deco=M.kuehlzelle(), style="white", rows=1), "A": dict(deco=M.warenaufzug(), style="white", rows=1),
                "R": dict(deco=G.shelf("goods", M.HOLZ), style="white", rows=1), "L": dict(deco=M.umgebung())},
         legend={"j": dict(item=M.pflanze("banane")), "p": dict(item=M.pflanze("monstera")), "k": dict(item=M.lager("kisten")), "z": dict(item=M.feuerschale(True)),
                 "d": dict(item=M.kulissengang("bambus"), walk=True, floor="kitchen"), "D": dict(item=M.durchreiche(M.BAMBUS), floor="kitchen"),
@@ -254,9 +259,10 @@ def dschungelcamp():
                 "I": dict(item=G.kitchen("fridge"), floor="kitchen"), "u": dict(item=M.spuelstrasse(), floor="kitchen"), "n": dict(item=G.roomitem("bin"), floor="kitchen"),
                 "t": dict(item=F.table("square", M.HOLZ, chairc=(150, 90, 60), guests=0, sets=True)), "b": dict(item=G.bench(M.BAMBUS))},
         labels={"1": "Eingang", "2": "Buffet", "3": "Küche"})
+    M.offene_seiten(r, offen)
     G.hood(r, 3, 7, 5, 7, (176, 182, 190))
     F.beams(r, (6, 10, 14), 8, 16, M.DHOLZ)
-    for x, y in ((10.5, 10.4), (12.5, 10.4), (9.5, 3.2)): F.lampat(r, x * T, y * T, "lantern")
+    for x, y in ((10.5, 10.4), (12.5, 10.4), (6.0, 1.2), (9.5, 2.2), (12.0, 2.2), (15.5, 3.2)): F.lampat(r, x * T, y * T, "lantern")
     r.zone("eingang", "Dschungelcamp · Eingang", "eingang", (4, 2, 8, 3))
     r.zone("grillstation", "Dschungelcamp · Grillstation", "buffet", (8, 4, 16, 6), "buffet", "grill")
     r.zone("buffet", "Dschungelcamp · Früchte und Fladen", "buffet", (8, 7, 14, 8), "buffet")
@@ -305,6 +311,8 @@ def familien_station():
     r.zone("ausstieg", "Familienachterbahn · Ausstieg", "ausstieg", (17, 5, 21, 7), "bahn")
     r.zone("gleis", "Familienachterbahn · Gleis", "gleis", (2, 4, 21, 5), "bahn")
     r.zone("technik", "Familienachterbahn · Technik und Kulisse", "personal", (2, 1, 21, 3), "personal")
+    M.absperrung()(r, 4, 6.35, 2, 1)                        # Seil zwischen den zwei Reihen der Schlange, Wende bei Feld 3
+    for i in range(5): B.stelle(r, "ausstieg", 17.5 + i, 6.5, i + 1)       # Lore 5 steht dem Ausgang am naechsten und geht am weitesten durch
     B.stelle(r, "personal", 9.5, 6.5, "abfertigung"); B.stelle(r, "personal", 14.5, 6.5, "einweisung"); B.stelle(r, "personal", 19.5, 3.5, "aufsicht")
     _schlange(r, [(6, 7), (5, 7), (4, 7), (3, 7), (3, 6), (4, 6), (5, 6), (2, 6), (2, 5)])
     for i, (x, y, z) in enumerate(bau.bahn("bahn-familie")):
@@ -327,17 +335,18 @@ def inka_station():
             "··I·v" + "·" * 14 + "S" * 12 + "··",
             "·u" + "gggg" + "==" + "ggggg" + "u" + "###" + "u" + "g" + "Z" * 12 + "g" + "u",
             "·u" + "gggg" + "==" + "ggggg" + "u" + "···" + "u" + "g" + "Z" * 12 + "g" + "u",
-            "··I·Y····Y···d··k#" + "·" * 6 + "4" + "·" * 8,
-            "···hhhhhhhh··#nnn#" + "·" * 15,
-            "···z··2·y··j" + "·" * 12 + "FFFF" + "··j··",
-            "··m" + "·" * 28 + "I·",
+            "··I·Y····Y···d··k#" + "pppppppppppppp·",
+            "···hhhhhhhh··#nnn#" + "·TT·4·····KK·j·",
+            "···z··2·y··j······" + "···C··FFFF·····",
+            "··m···············" + "zbbmy·····C·WI·",
             "·································"], wand="qwifun")
     r = B.raum(g, "Station Die Rache der Inka", M.portal(), treppe=M.kulissentuer("fels"), floor="moos", wall="felswand", light=0.92,
-        floors={"v": "rinne-v", "h": "rinne-h"},
+        floors={"v": "rinne-v", "h": "rinne-h", "p": "fels"},
         walls={"q": dict(deco=M.ranken(), split=2), "w": dict(deco=M.wasserspeier()), "i": dict(deco=M.relief("inka"), split=4), "f": dict(deco=M.fackel()),
                "n": dict(deco=M.relief("inka"), rows=1), "u": dict(deco=M2.tunnelmaul())},
         legend={"j": dict(item=M.pflanze("banane")), "m": dict(item=M.pflanze("monstera")), "a": dict(item=M.absperrung()), "C": dict(item=M.saeule("inka")), "I": dict(item=M.statue("idol")),
                 "Y": dict(item=M.trommel(True)), "y": dict(item=M.trommel()), "z": dict(item=M.feuerschale(True)), "Q": dict(item=M2.bedienpult()), "F": dict(item=M2.fototheke()),
+                "T": dict(item=M2.taschenablage()), "K": dict(item=M.statue("kopf")), "b": dict(item=G.bench(M.HOLZ)), "W": dict(item=M.gefaess("gold")),
                 "k": dict(item=M.lager("kisten")), "d": dict(item=M.kulissengang("fels"), walk=True), "S": dict(item=M2.schranke(), walk=True),
                 "g": dict(floor="graben"), "=": dict(item=M2.steg("gitter"), walk=True, floor="graben"), "Z": dict(item=M2.haengezug(6.8), floor="graben")},
         labels={"1": "Wartegang", "2": "Heiligtum", "3": "Einstieg", "4": "Ausstieg"})
@@ -351,13 +360,16 @@ def inka_station():
     r.zone("fotodruck", "Die Rache der Inka · Fotodruck", "verkauf", (23, 9, 28, 11), "foto")
     r.zone("personal", "Die Rache der Inka · Personalraum", "personal", (14, 7, 16, 8), "personal")
     r.zone("eingang", "Die Rache der Inka · Eingang", "eingang", (13, 10, 17, 11))
-    for x, y, rolle in ((30.5, 3.5, "bedienung"), (22.5, 4.5, "einweisung"), (27.5, 4.5, "abfertigung"), (20.5, 8.5, "aufsicht")): B.stelle(r, "personal", x, y, rolle)
+    for x, y, rolle in ((22.5, 4.5, "einweisung"), (27.5, 4.5, "abfertigung"), (20.5, 8.5, "aufsicht")): B.stelle(r, "personal", x, y, rolle)
     for i in range(7): B.stelle(r, "ausstieg", 19.5 + i * 12 / 7 + 0.4, 8.3, i + 1)
     B.stelle(r, "verkauf", 25.5, 11.5, "foto")
     _schlange(r, [(18, 4), (17, 4), (16, 3), (15, 2), (14, 2), (12, 2), (10, 2), (8, 2), (6, 2), (5, 3), (5, 4), (6, 4), (7, 5), (7, 6), (6, 7), (6, 8), (7, 9), (9, 10), (11, 9), (12, 10), (14, 10)])
     for i, (x, y, z) in enumerate(bau.bahn("bahn-inka")):
         if 0 <= x < bau.w and 0 <= y < bau.h: r.spot("strecke", x * T, y * T, i, round(z, 1))
     return r
+
+
+VERBORGEN = {"Regal", "Steinwand", "Scheintür"}       # Tueren, die man nicht sehen soll: Das goldene Schild wird auf nichts verkleinert (gross = Bildgroesse in Pixeln)
 
 
 def build():
@@ -367,5 +379,6 @@ def build():
 
 if __name__ == "__main__":
     import zusatz
-    mod = sys.modules[__name__]
+    mod, schild = sys.modules[__name__], zusatz._tuer
+    zusatz._tuer = lambda name, *a: {**schild(name, *a), **({"gross": 0.01} if name in VERBORGEN else {})}
     for kid in (sys.argv[1:] or list(build())): zusatz.raum(mod, kid)

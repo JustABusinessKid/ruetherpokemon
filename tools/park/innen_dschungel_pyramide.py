@@ -73,16 +73,16 @@ def pyramide():
                   "a.................p",
                   ".t.u.t.CKKKC.t.u.t.",
                   "...................",
-                  ".u.t.u.t.o.t.u.t.u.",
+                  ".u.t.u.C.o.C.u.t.u.",
                   ".........o.........",
-                  ".t.u.t.C.o.C.t.u.t.",
+                  ".t.u.t.u.o.u.t.u.t.",
                   "...................",
                   ".ggggggg...GGGGGGG.",
                   "...................",
-                  ".u.t.u.C...C.u.t.u.",
+                  ".u.t.u.t...t.u.t.u.",
                   "...................",
-                  ".t.u.t.u...u.t.u.t.",
-                  "...................",
+                  ".t.u.t.......t.u.t.",
+                  ".......C...C.......",
                   ".u.t.EEE...LLL.w.u.",
                   "a.................a"],
         walls={"h": dict(deco=M.hieroglyphen(kartusche=True), split=4), "f": dict(deco=M.fackel()), "n": dict(deco=M.nische("kanope"), split=2), "S": dict(deco=M.sonnenscheibe())},
@@ -108,7 +108,7 @@ def pyramide():
                    ".ss.k",
                    ".....",
                    "k...."],
-        walls={"A": dict(deco=G.door((150, 154, 162), "lift"), style="white"), "M": dict(deco=M.muellschleuse(), style="white"), "K": dict(deco=M.kuehlzelle(), style="white"),
+        walls={"A": dict(deco=M.warenaufzug(), style="white"), "M": dict(deco=M.muellschleuse(), style="white"), "K": dict(deco=M.kuehlzelle(), style="white"),
                "R": dict(deco=G.shelf("goods", M.HOLZ), style="white"), "S": dict(deco=G.shelf("products", (190, 196, 204)), style="white"), "%": dict(style="white")},
         legend={"u": dict(item=M.spuelstrasse()), "n": dict(item=G.roomitem("bin")), "h": dict(item=G.kitchen("stove")), "I": dict(item=G.kitchen("fridge")), "s": dict(item=G.kitchen("steel")),
                 "e": dict(item=G.kitchen("steel")), "k": dict(item=M.gefaess("koerbe"))})
@@ -153,7 +153,7 @@ def pyramide():
 
     # ---- Grabkammern: Leitschiene im Ring, oben Szene 1 bis 4, unten 5 bis 7 und der Bahnsteig
     WAND = {"f": dict(deco=M.fackel()), "h": dict(deco=M.hieroglyphen((92, 64, 40)), split=4), "p": dict(deco=M.relief("figuren"), split=4), "K": dict(deco=M.hieroglyphen((92, 64, 40), kartusche=True), split=4),
-            "n": dict(deco=M.nische("figur"), split=2), "S": dict(deco=M.sonnenscheibe()), "%": dict(style="grab")}
+            "n": dict(deco=M.nische("figur"), split=2), "S": dict(deco=M.sonnenscheibe()), "%": {}}
     p.teil(5, 21, ["fhhhfhhhf%ppppfpppp%KKKKfKKKK%nnfKKKKfnnf"], walls=WAND)
     p.teil(5, 27, ["%·hhhfhhhf%SSSSSSS%hhhh%hhhfhhh%hhhfh%·%f"], walls=WAND)
     p.teil(5, 23, ["J..W..J.W",                       # 1 Fackelgang mit Hieroglyphen
@@ -198,7 +198,7 @@ def pyramide():
                    ".....l....",
                    "F....l...a"], {**{k: v for k, v in STEH.items() if k in "Fa"}, "G": dict(item=M2.grabwagen(seite="s", links=True)), "s": dict(item=M2.schranke(), walk=True), "Q": dict(item=M2.bedienpult()), "l": dict(item=M.absperrung())})
     p.boden(24, 32, 27, 35, "kanal", nur="#")                                                                # Schacht des Bootslifts, nach Sueden offen
-    for b_ in ((5, 23, 22, 26), (24, 23, 33, 26), (5, 27, 14, 35)): p.boden(*b_, "grabstein")
+    for b_ in ((5, 23, 33, 26), (5, 27, 15, 35)): p.boden(*b_, "grabstein")
     p.boden(34, 23, 45, 26, "goldsand"); p.boden(23, 29, 36, 33, "goldsand"); p.boden(16, 29, 22, 33, "goldsand"); p.boden(37, 27, 45, 33, "grabstein")
 
     # ---- Vorhalle (SW): Saeulenreihe, zwei Tore zu den Grabkammern, drei Scheintueren, eine davon ist keine
@@ -228,8 +228,8 @@ def pyramide():
     p.teil(28, 34, ["%hhhhfnnhhhhfnnhhh%"], walls={**WAND, "n": dict(deco=M.nische("kanope"), split=2)})
     for b_ in ((24, 36, 45, 37), (44, 36, 45, 42), (30, 41, 45, 42), (30, 41, 31, 47)): p.boden(*b_, "kanal", nur=".")
     p.teil(30, 48, ["ww"], walls={"w": dict(deco=M3.schleusentor())})
-    BOOT = {"B": dict(item=M2.boot(stelle="ausstieg", seite="s"), floor="kanal"), "b": dict(item=M2.boot(), floor="kanal"), "u": dict(item=M2.boot(stelle=None), floor="kanal")}
-    p.teil(25, 32, ["uu", "uu", "uu"], BOOT); p.teil(33, 36, ["uuu", "uuu"], BOOT); p.teil(33, 41, ["BBB··bbb", "BBB··bbb"], BOOT)
+    BOOT = {"B": dict(item=M2.boot(stelle="ausstieg", seite="s"), floor="kanal"), "b": dict(item=M2.boot(), floor="kanal"), "u": dict(item=M2.boot(stelle=None, links=True), floor="kanal")}      # unten faehrt man nach Osten, oben zurueck nach Westen
+    p.teil(25, 32, ["uu", "uu", "uu"], BOOT); p.teil(34, 36, ["uuu", "uuu"], BOOT); p.teil(33, 41, ["BBB··bbb", "BBB··bbb"], BOOT)
     p.teil(24, 38, ["F..C..J..C..J..C..QQ",
                     "....................",
                     "...aaaaaaaa..ssssss."], {**{k: v for k, v in UFER.items() if k in "FJ"}, "C": dict(item=M.saeule("lotus")), "Q": dict(item=M2.bedienpult()), "a": dict(item=M.absperrung()), "s": dict(item=M2.schranke(), walk=True)})
@@ -241,7 +241,7 @@ def pyramide():
                     "......",
                     "P...F."], {**{k: v for k, v in UFER.items() if k in "PFk"}, "C": dict(item=M.saeule("lotus")), "a": dict(item=M.absperrung())})
     p.teil(46, 36, ["F..", "...", "k..", "...", "J..", "...", "..."], UFER)
-    p.teil(32, 43, [".sss....C.....C..",
+    p.teil(32, 43, [".sss......C...C..",
                     "................F",
                     "..DDD....TTTT....",
                     ".................",
@@ -250,6 +250,7 @@ def pyramide():
     p.boden(24, 38, 43, 47, "grabstein"); p.boden(32, 43, 48, 47, "grabstein"); p.boden(46, 36, 48, 42, "grabstein"); p.boden(2, 46, 23, 47, "grabstein")
 
     r = B.raum(g, "Die Pyramide", M.portal(), treppe=M.kulissentuer("lift"), floor="sandstein", wall="sandstein", light=0.9, floors=p.floors, legend=p.legend, walls=p.walls)
+    for y in range(21, 34): r.wstyle[y][5:46] = ["grab"] * 41                                                # alle Mauern der Grabkammern in einem Stein, beide Wandreihen
     # Technik und Licht, die nicht am Feldraster haengen
     M2.schiene(r, rund(FAHRT), "spur"); M3.kippboden()(r, 37, 29, 9, 5); M2.bootslift(r, 24, 32, 27, 35)
     for i, (x, y) in enumerate(((30.6, 30.2), (33.6, 32.4), (35.0, 29.8), (26.0, 30.0))): M2.sandfall(r, x, y, 2, i)
@@ -260,7 +261,7 @@ def pyramide():
     M3.uferkante(r)
     for x0, x1, y in ((10, 12, 17), (40, 42, 17), (7, 8, 34), (12, 13, 34), (14, 15, 44)): M3.pylon(r, x0, x1, y)
     for x, y, w, h, c1, c2 in ((36, 6, 4, 3, NACHT, M.GOLD), (30, 15, 3, 2, (150, 60, 44), M.GOLD),): F.rug(c1, c2)(r, x, y, w, h)
-    M.plane(r, 43, 2, 47, 5); M.plane(r, 33, 13, 38, 14)
+    M.plane(r, 43, 2, 47, 5); M.plane(r, 34, 14, 37, 14, vorn=True)
     for x, y, text in ((11.5, 16.6, "Tempelsaal"), (41.5, 16.6, "Der Tempelwächter"), (24.0, 16.6, "Abholung"), (8.0, 36.4, "Grabkammern"), (13.0, 36.4, "Ausgang Grabkammern"), (21.5, 46.4, "Wildwasserbahn"), (39.0, 40.4, "Einstieg"),
                        (34.5, 43.4, "Ausstieg"), (43.0, 44.4, "Fotodruck"), (8.5, 15.0, "Empfang")): r.labels.append([x, y, text])
     zonen(r)
@@ -307,7 +308,7 @@ def katakomben():
     for z in g.g: z[:] = [" "] * g.w
     g.r(3, 29, 18, 46, "#"); g.r(4, 31, 17, 32, "."); g.r(4, 33, 5, 36, "."); g.r(4, 37, 17, 45, ".")
     WAND = {"f": dict(deco=M.fackel()), "k": dict(deco=M3.loculus("kerzen"), split=2), "r": dict(deco=M3.loculus("kruege"), split=2), "s": dict(deco=M3.loculus("schakal"), split=2), "h": dict(deco=M.hieroglyphen((92, 64, 40)), split=3),
-            "b": dict(deco=G.shelf("bottles", M.DHOLZ)), "a": dict(deco=M.abholfenster()), "A": dict(deco=G.door((150, 154, 162), "lift")), "M": dict(deco=M.muellschleuse()), "K": dict(deco=M.kuehlzelle())}
+            "b": dict(deco=G.shelf("bottles", M.DHOLZ)), "a": dict(deco=M.abholfenster()), "A": dict(deco=M.warenaufzug()), "M": dict(deco=M.muellschleuse()), "K": dict(deco=M.kuehlzelle())}
     p.teil(4, 29, ["kkrrfkkssfrrkk"], walls=WAND)
     p.teil(6, 35, ["faabbbbbbAMK"], walls=WAND)
     p.teil(4, 31, ["..............",

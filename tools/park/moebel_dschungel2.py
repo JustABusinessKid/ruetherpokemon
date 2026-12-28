@@ -145,6 +145,54 @@ def gondel(room, fx, fy, winkel=-math.pi / 2, farbe=(196, 150, 70)):
     room.top(top)
 
 
+def gondelkante(room, kante, tore, bis=None):
+    """Bahnsteigkante des Schwebers im Osten, von oben: Deckbalken entlang kante (Linienzug in Feldern, Norden zuerst), dahinter bis zur Spalte bis das
+    Laub unter dem Deck, davor ein Bambusgelaender. In tore [(y0, y1, x der Gondel)] stehen statt des Gelaenders Schwingtore, davor ein Trittbrett zur Gondel."""
+    P_ = px(kante)
+    im_tor = lambda y: any(y0 * T <= y < y1 * T for y0, y1, _ in tore)
+
+    def draw(d, im):
+        if bis:
+            x0, y0, y1 = int(min(u for u, v in P_)), int(P_[0][1]), int(P_[-1][1]); w, h = int(bis * T) - x0, y1 - y0
+            mk = Image.new("L", (w, h), 0); ImageDraw.Draw(mk).polygon([(u - x0, v - y0) for u, v in P_] + [(w, h), (w, 0)], fill=255)
+            im.paste(M.laubbild(w, h, x0, y0), (x0, y0), mk)
+        d.line([(u + 3, v) for u, v in P_], fill=(24, 50, 34), width=5); d.line(P_, fill=DHOLZ, width=5); d.line([(u - 2, v) for u, v in P_], fill=lite(HOLZ, 14), width=2)
+        for x, y, t in entlang(P_, 2):
+            if not im_tor(y): d.line([(x - 10, y), (x - 5, y)], fill=dark(BAMBUS, 0.68) if int(y) % 14 < 2 else BAMBUS, width=2); d.point((x - 11, y), fill=INK); d.point((x - 4, y), fill=INK)
+        for y0, y1, gx in tore:
+            m = (y0 + y1) * T / 2; k = next(x for x, y, t in entlang(P_, 2) if y >= m)
+            d.rectangle([k - 1, m - 10, gx * T - 10, m + 10], fill=(150, 156, 164), outline=INK)
+            for v in range(int(m) - 7, int(m) + 9, 4): d.line([(k + 1, v), (gx * T - 12, v)], fill=(110, 116, 124))
+            for i, v in enumerate(range(int(y0 * T) + 2, int(y1 * T) - 1, 15)):
+                u = next(x for x, y, t in entlang(P_, 2) if y >= v) - 8
+                d.rectangle([u - 3, v - 2, u + 3, v + 3], fill=EISEN, outline=INK)
+                if v + 14 < y1 * T: d.rectangle([u - 2, v + 4, u + 1, v + 12], fill=(232, 190, 86), outline=INK)
+    room.add(-850, draw)
+
+
+def taschenablage():
+    """Steinregal am Ausgang einer Achterbahn: Hier warten Rucksaecke, Huete und Flaschen, die nicht mitfahren duerfen"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 2, y * T, (x + w) * T - 3, (y + h) * T - 2
+        room.spot("geraet", (a + c) / 2, (b + e) / 2, "taschenablage")
+
+        def draw(d, im):
+            room.shadow(a, b, c, e)
+            d.rectangle([a, b - 14, c, e], fill=FELS0, outline=INK)
+            for i in range(w * 2):
+                u = a + 3 + i * (c - a - 3) / (w * 2); k = (c - a - 3) / (w * 2) - 4
+                for j, v in enumerate((b + 6, e - 3)):
+                    d.rectangle([u, v - 16, u + k, v], fill=(52, 48, 44), outline=FELS2)
+                    was = (i * 3 + j * 2 + x) % 5; m = u + k / 2
+                    if was < 3:
+                        col = [(190, 80, 60), (70, 120, 90), (60, 100, 150)][was]; d.rounded_rectangle([m - 5, v - 12, m + 5, v - 1], 3, fill=col, outline=INK); d.rectangle([m - 3, v - 6, m + 3, v - 2], fill=dark(col, 0.75)); d.arc([m - 3, v - 15, m + 3, v - 9], 180, 360, fill=INK)
+                    elif was == 3: d.ellipse([m - 5, v - 5, m + 5, v - 1], fill=(226, 206, 160), outline=INK); d.pieslice([m - 3, v - 9, m + 3, v - 1], 180, 360, fill=(226, 206, 160), outline=INK)
+            d.rectangle([a - 2, b - 17, c + 2, b - 12], fill=lite(FELS0, 16), outline=INK)
+            for k in range(3): M.blatt(d, a + 2 + k * 4, b - 14 + k * 5, 8, 1.1 + k * 0.4, BLATT1, BLATT2)
+        room.add(e, draw)
+    return item
+
+
 def bedienpult(rolle="bedienung"):
     """Bedienstand einer Bahn: Pult mit Hebeln, Notstopp, Monitor"""
     def item(room, x, y, w, h):
@@ -165,7 +213,7 @@ def bedienpult(rolle="bedienung"):
 
 
 def schranke(col=(196, 150, 70)):
-    """Reihe kleiner Schwingtore an der Bahnsteigkante (begehbar: walk=True in der Legende)"""
+    """Reihe kleiner Schwingtore an der Bahnsteigkante im Sueden (begehbar: walk=True in der Legende); eine Kante im Osten malt gondelkante"""
     def item(room, x, y, w, h):
         a, b, c = x * T, y * T, (x + w) * T
 
@@ -220,15 +268,16 @@ def grabwagen(farbe=GOLD, seite="n", links=False):
     return item
 
 
-def boot(plaetze=10, stelle="einstieg", seite="n"):
+def boot(plaetze=10, stelle="einstieg", seite="n", links=False):
     """Boot der Wildwasserbahn: ausgehoehlter Papyrusrumpf, zwei Plaetze je Reihe (5 Reihen = 10), laengs oder quer im Kanal.
-    stelle = einstieg | ausstieg | None (Boot unterwegs), seite = Ufer quer liegender Boote (n | s)"""
+    stelle = einstieg | ausstieg | None (Boot unterwegs), seite = Ufer quer liegender Boote (n | s); links = faehrt nach Westen, der Bug zeigt dorthin."""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
         quer = w >= h
         n = plaetze // 2
+        q = (lambda u: a + c - u) if links else (lambda u: u)
         for i in range(n if stelle else 0):
-            t = (i + 0.5) / n
+            t = (i + 0.5) / n; t = 1 - t if links else t
             room.spot(stelle, a + 8 + t * (c - a - 16) if quer else a - 6, (b - 6 if seite == "n" else e + 8) if quer else b + 8 + t * (e - b - 16), i + 1)
 
         def draw(d, im):
@@ -236,14 +285,14 @@ def boot(plaetze=10, stelle="einstieg", seite="n"):
             if quer:
                 m = (b + e) / 2
                 d.ellipse([a + 2, m - 16, c - 2, m + 18], fill=(30, 82, 86))
-                d.polygon([(a + 3, m), (a + 14, m - 13), (c - 16, m - 13), (c - 3, m), (c - 16, m + 13), (a + 14, m + 13)], fill=col, outline=INK)
-                d.polygon([(a + 14, m - 9), (c - 17, m - 9), (c - 10, m), (c - 17, m + 9), (a + 14, m + 9)], fill=dark(col, 0.58))
+                d.polygon([(q(u), v) for u, v in ((a + 3, m), (a + 14, m - 13), (c - 16, m - 13), (c - 3, m), (c - 16, m + 13), (a + 14, m + 13))], fill=col, outline=INK)
+                d.polygon([(q(u), v) for u, v in ((a + 14, m - 9), (c - 17, m - 9), (c - 10, m), (c - 17, m + 9), (a + 14, m + 9))], fill=dark(col, 0.58))
                 for u in range(int(a) + 8, int(c) - 6, 7): d.line([(u, m - 12), (u, m - 10)], fill=dark(col, 0.7)); d.line([(u, m + 10), (u, m + 12)], fill=dark(col, 0.7))
                 k = (c - a - 34) / n
                 for i in range(n):
-                    u = a + 17 + (i + 0.5) * k
+                    u = q(a + 17 + (i + 0.5) * k)
                     for s in (-4, 4): d.rounded_rectangle([u - 4, m + s - 3, u + 4, m + s + 3], 1, fill=TUERKIS if i % 2 else (236, 226, 200), outline=INK)
-                d.line([(c - 8, m), (c + 1, m)], fill=GOLD2, width=3)
+                d.line([(q(c - 8), m), (q(c + 1), m)], fill=GOLD2, width=3)
             else:
                 m = (a + c) / 2
                 d.ellipse([m - 17, b + 2, m + 17, e - 2], fill=(30, 82, 86))

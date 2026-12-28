@@ -124,7 +124,6 @@ test('Zählungen: Sitzplätze, Plätze je Zug, Boot und Wagen', t => {
   // je Reihe eine Stelle: Inka 7 Reihen zu 4 = 28, Forscherzug 5 Loren zu 4 = 20, Grabkammern 5 Reihen (2, 3, 3, 3, 3) = 14, Boot 5 Reihen zu 2 = 10
   assert.equal(stellen('park-inka-station', 'einstieg').length, 7); assert.equal(stellen('park-familien-station', 'einstieg').length, 5);
   assert.equal(stellen('park-pyramide', 'einstieg', 'grabkammern').length, 5); assert.equal(stellen('park-pyramide', 'einstieg', 'grabkanal-einstieg').length, 5);
-  assert.ok(stellen('park-schweber-station', 'einstieg').length >= 3);
 });
 
 test('Gastbetriebe: Theke, Abholfenster, Warenaufzug, Spülküche, Kühlzelle, Müllschleuse', () => {
@@ -155,4 +154,44 @@ test('Station der Inka: der Wartebereich führt über den Graben, durch den der 
   for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) assert.equal(R[y][x], '.', `Gitterrost ${x},${y}`);
   const [x0, y0] = bau('park-inka-station').rechteck, L = J.bahnen.find(q => q.id === 'bahn-inka').mittellinie.map(([mx, my]) => [mx / FELD - x0, my / FELD - y0]);
   assert.ok(L.some(([x, y], i) => { const [u, v] = L[(i + 1) % L.length]; return Math.min(x, u) <= b[2] + 1 && Math.max(x, u) >= b[0] && y >= b[1] && y < b[3] + 1 && v >= b[1] && v < b[3] + 1; }), 'die Mittellinie bahn-inka läuft unter dem Gitterrost durch');
+});
+
+test('Verborgene Türen tragen kein Schild (gross fast null), alle anderen schon', () => {
+  const verborgen = ['park-u-herz-der-pyramide', 'park-u-grabkammer', 'park-pyramide-ug'];
+  for (const id of ALLE) for (const D of Object.values(KARTEN[id].legend)) {
+    if (verborgen.includes(D.enter)) assert.ok(D.gross > 0 && D.gross < 1, `${id}: ${D.name} zeigt ein Türschild (gebaut ohne tools/park/innen_dschungel.py?)`);
+    else assert.equal(D.gross, undefined, `${id}: ${D.name}`);
+  }
+});
+
+test('Stationen: Einstieg und Ausstieg für jede Reihe, die Gondel des Schwebers hängt an einer offenen Kante', () => {
+  for (const [id, ein, aus] of [['park-inka-station', 7, 7], ['park-familien-station', 5, 5], ['park-schweber-station', 4, 4]]) {
+    assert.equal(stellen(id, 'einstieg', 'einstieg').length, ein, `${id}: Einstieg`); assert.equal(stellen(id, 'ausstieg', 'ausstieg').length, aus, `${id}: Ausstieg`);
+  }
+  const id = 'park-schweber-station', [x0, y0] = bau(id).rechteck, R = raster(id), L = J.bahnen.find(q => q.id === 'bahn-schweber').mittellinie.map(([mx, my]) => [mx / FELD - x0, my / FELD - y0]);
+  const linie = y => { for (let i = 0; i < L.length; i++) { const [a, b] = L[i], [c, d] = L[(i + 1) % L.length]; if (Math.min(b, d) <= y && y <= Math.max(b, d) && a > 5 && a < 20) return a + (c - a) * (y - b) / (d - b); } return NaN; };
+  for (const art of ['einstieg', 'ausstieg']) for (const [x, y] of stellen(id, art)) {
+    let f = Math.floor(x); assert.ok(begehbar(id, R[Math.floor(y)][f]), `${art} ${x},${y} steht nicht auf dem Deck`);
+    while (begehbar(id, R[Math.floor(y)][f + 1])) f++;
+    assert.ok(f + 1 >= linie(y) - 0.75, `${art} ${x},${y}: zwischen Deckkante ${f + 1} und Gondel bei ${linie(y).toFixed(2)} steht etwas`);
+  }
+});
+
+test('Stellen: keine doppelt, Gäste und Personal stehen nicht aufeinander', () => {
+  for (const id of ALLE) {
+    const S = orte(id).flatMap(([, o]) => Object.entries(o.spots).flatMap(([art, l]) => l.map(([x, y, was]) => ({ art, x, y, was }))));
+    const nah = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.6, gast = ['theke', 'kasse', 'buffet', 'abholung'];
+    for (const [i, a] of S.entries()) for (const b of S.slice(i + 1)) {
+      if (!nah(a, b)) continue;
+      const wo = `${id}: ${a.art} ${a.was ?? ''} ${a.x},${a.y} und ${b.art} ${b.was ?? ''} ${b.x},${b.y}`;
+      if (a.art === b.art && !['strecke', 'einstieg', 'ausstieg'].includes(a.art)) assert.ok(a.art === 'ausgabe' && a.was !== b.was, `${wo} doppelt`);      // ein Spender, vier Sachen
+      assert.ok(!(a.art === 'personal' && gast.includes(b.art)) && !(b.art === 'personal' && gast.includes(a.art)), `${wo} liegen aufeinander`);
+    }
+  }
+});
+
+test('Kinderwarteraum mit Spielzeug und Snacks, Ausstieg der Inka eingerichtet', t => {
+  assert.ok(stellen('park-info-ds', 'ausgabe', 'kinderwarteraum').some(p => p[2] === 'snacks')); assert.ok(stellen('park-info-ds', 'geraet', 'kinderwarteraum').length >= 3);
+  const [a, b, c, d] = ZUSATZ_ORTE['park-inka-station.ausstieg'].rect, n = felder('park-inka-station', (z, x, y) => z === 'H' && x >= a && x <= c && y >= b && y <= d).length;
+  t.diagnostic(`Ausstieg der Inka: ${n} von ${(c - a + 1) * (d - b + 1)} Feldern möbliert`); assert.ok(n >= 14);
 });

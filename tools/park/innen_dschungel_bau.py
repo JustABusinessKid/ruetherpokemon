@@ -152,9 +152,18 @@ class ParkRoom(Room):
         s.exit, s.side = (ex, ey), seite
         s.g[ey][ex] = "x"
         s.labels.append([ex + 0.5, ey + (1.6 if seite == "n" else -0.6), "Ausgang"])
-        s.wallart.append((tuer, ex, ey, 1, 1, {}))
+        s.wallart.append((tuer, ex, ey, 1, 1, {})); s.tuer = (tuer, ex, ey)
+        for y in range(s.h - 1):                     # eine Wandflaeche ist zwei Reihen hoch und aus einem Stoff: '#' uebernimmt den Stil der anderen Reihe
+            for x in range(s.w):
+                if s.facerow(x, y) != 2: continue
+                if s.plan[y][x] == "#": s.wstyle[y][x] = s.wstyle[y + 1][x]
+                elif s.plan[y + 1][x] == "#": s.wstyle[y + 1][x] = s.wstyle[y][x]
 
     def render(s):
+        for sx, sy, *_ in s.spots.get("sitz", []) + s.spots.get("theke", []):       # kein Sitzplatz im Schaft einer Saeule (M.saeule)
+            for x, y in getattr(s, "saeulen", ()): assert not (x < sx < x + 1 and y - 1 < sy < y + 1), f"{s.name}: Sitz {sx},{sy} steckt in der Saeule {x},{y}"
+        for y in range(s.h - 1):
+            for x in range(s.w): assert s.facerow(x, y) != 2 or s.wstyle[y][x] == s.wstyle[y + 1][x], f"{s.name}: Wand {x},{y} wechselt den Stoff auf halber Hoehe"
         echt, s.exit = s.exit, (-9, -9)              # Rahmen und Notausgangsschild des Baukastens ausserhalb des Bilds
         try: return super().render()
         finally: s.exit = echt
