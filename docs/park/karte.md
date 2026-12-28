@@ -1,0 +1,401 @@
+# Park-Welt: Spielkarte `park` und Ortsverzeichnis (Stufe 1, Daten)
+
+Stand 28.12.2026, Agent `plan`. Die Karte gibt es als Feldraster mit Türen und Orten, **ohne Bilder** (`bake` fehlt, die Ansicht malt aus Feldern).
+Quelle für alles: `tools/park/data/imaginelane-karte.json` (Geometrie) und `tools/park/daten.json` (Tabellen des Auftrags). Kein Wert ist abgetippt.
+Alle Zahlen unter „Messwerte“ gibt `node --test test/park/` aus (Zeilen mit `#`).
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `tools/park/karte.py` | lädt JSON und Tabellen einmal, gibt alles in Feldern her: `raster()`, `spielraster()` (mit Notgassen), `tueren()`, `orte()`, `zonen()`, `zonenfeld()`, `felder(umriss)`, `bahnen()`, `infra()`, `unterkuenfte()`, `wege()`, `staende()`, `bauten()`, `gaenge()`, `feld(p)` (Meter → Felder). Aufruf ohne Angabe prüft die Anzahlen. Jedes Werkzeug unter `tools/park/` holt seine Lage von hier |
+| `tools/park/spiel.py` | rechnet die Notgassen, schreibt Karte und Orte über `tools/ibiza/zusatz.py`, füllt die Tabellen unten. `python tools/park/spiel.py bild <png> [x0 y0 x1 y1 zoom]` malt ein Probebild mit Notgassen und Stellen |
+| `tools/park/data/notgassen.json` | jede Abweichung vom Raster der JSON: je Notausgang die Felder `[x, y, Zeichen vorher]`, Mittelfelder, Länge, Ziel |
+| `tools/park/groesse.mjs` | misst, was die Karte im Rahmen kostet (frischer Prozess) |
+| `js/quest/karten/park.gen.js` | Spielkarte, 560 × 560 Felder, 333 kB. Dazu `doors` (späteres Ziel → Türfeld, alle 61) und `zonen` (Bereich je Feld, lauflängenkodiert wie `viertel` der Stadtkarte) |
+| `js/ibiza/orte/park.gen.js` | 239 Orte, 4.309 Stellen, 114 kB |
+| `test/park/karte.test.mjs` | neun Prüfungen mit Messwerten. `test/park/index.js` lädt alle `*.test.mjs` des Ordners, damit `node --test test/park/` unter Node 22 läuft (dort ist ein Ordner kein Suchmuster mehr) |
+
+Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/spiel.py` (rund 1 s; zweimal gelaufen, Dateien Byte für Byte gleich).
+
+## Zeichen: JSON → Rahmen
+
+| JSON | Bedeutung dort | Spielkarte | im Rahmen |
+|---|---|---|---|
+| `#` | Gebäude, Anlage | `#` | fest, versperrt die Sicht, „Gebäude“ für den Tipp aufs Haus |
+| `T` | Hecke, Zaun, dichtes Gehölz | `T` | fest (wie Hof und Grün auf der Stadtkarte); für die Figuren der Welt keine Sichtwand (`F.sieht` zählt nur `#`) |
+| `W` | Wasser | `W` | Wasser |
+| `,` | Rasen, Feld, Schnee | `,` | begehbar |
+| `_` | Asphalt | `_` | begehbar |
+| `=` | Brücke, Steg | `=` | begehbar |
+| `.` | Pflaster, Weg | `.` | begehbar |
+| `D` | Tür (61) | je Tür ein eigenes Zeichen `■ □ ▢ …` (U+25A0 aufwärts, in der Reihenfolge von `aussen.tueren`) | Eintrag der Legende mit dem Namen der JSON |
+| `P` | Startfeld 280/420 | `P` auf 280/420, 281/420, 280/421, 281/421 | Start 2 × 2 Felder, `gate` = 280/420 |
+| `T`, `#` einer Notgasse | fest | `.` | begehbar (1.506 Felder, siehe unten) |
+
+Die 96 Zeichen ab U+25A0 haben im Rahmen keine Bedeutung, kennen kein Groß und Klein und sind je eine UTF-16-Einheit (`rows[y][x]` bleibt ein Feld).
+Buchstaben und Ziffern reichen nicht: Die Engine belegt `D L C S K X V B Z Q O T W H P k i`, frei bleiben 45.
+
+## Türen ohne Ziel
+
+Geklärt am Rahmen (`js/quest/engine.js` 529, `js/quest/view.js` 341 und 480 bis 490, `js/quest/tippen.js` 15, `js/app.js` 1800 bis 1828, `test/ibiza-welt/zusatzkarten.test.mjs` 46 bis 53):
+
+- `enter` auf eine Karte, die es nicht gibt: Der Test bricht ab („die Karte gibt es nicht“). Zur Laufzeit setzte `ibizaPortal` `ibiza.room = null` und `ibiza.back`, ohne eine Karte zu laden. Geht nicht.
+- Eintrag ohne `enter`, sonst wie eine Tür (`n: 1e9`): antippbar, die Figur läuft hin, es gibt Funken und Münzton. Geht nicht.
+- **Gewählt: Eintrag ohne `enter` mit `n: 0`** (`{ art: 'q-tuerschild', name, n: 0, quiet: true }`). Das ist im Rahmen „Kulisse“: Das Türschild steht abgedunkelt da, fängt keinen Tipp ab, nichts liegt dahinter. Ein Tipp aufs Gebäude sagt „Hier geht es nicht rein.“ (Text des Rahmens).
+- Nebenwirkung: Die Engine hält ein Legendenfeld ohne `enter` für fest (`O`), `F.gitter` für begehbar. Alle 61 Türfelder liegen am Gebäuderand; ohne sie hängt alles Begehbare weiter zusammen (Test „Zu Fuß“).
+- **So geht eine Tür auf:** `js/quest/karten/park-<kennung>.gen.js` anlegen (Ausgang des Raums `enter: 'back'`) und `python tools/park/spiel.py` laufen lassen. `spiel.py` schreibt `enter: 'park-<kennung>'`, sobald die Datei da ist. Das Ziel jeder Tür steht in der Tabelle unten, in `karte.doors` und als drittes Feld der Stelle `tuer` am Ort.
+
+## Ortsverzeichnis
+
+Alle Orte liegen auf `map: 'park'`, `teil: 'park'` (Ausnahme: Wegstücke). Kennungen: Orte der JSON `park.<kennung der JSON>`, dazu `park.fabrikhof`, `park.verteilerplatz`,
+`park.weg-<name>` (27) mit Stücken `park.weg-<name>-<n>` (104), `park.notausgang-01` bis `-10`, `park.sammelplatz-west|nord|ost|sued`, `park.serviceeingang-ost|west`.
+
+**Art (`kind`)** ist die Art der JSON: `zone`, `attraktion`, `hotel`, `betrieb`, `eingang`, `service`, `shop`, `gastro`, `kulisse`, `wc`, `wasser`, `parken`. Ausnahme: `platz` der JSON heißt
+`themenplatz` (`kind:platz` gehört Regeln der Ibiza-Pakete). Neu: `park` (ganze Karte), `gasse`, `gassenstueck`, `notausgang`, `sammelplatz`, `serviceeingang`.
+Keine dieser Arten und keines der Merkmale kommt in einem `kind:`- oder `tag:`-Verweis der Ibiza-Pakete vor.
+
+**Merkmale (`tags`):** immer `park`, dann die Art der JSON, dann der Bereich (`maschinen`, `hafen`, `dschungel`, `polar`, `betrieb`, `vorplatz`, `ausserhalb`). Dazu, wenn Name oder Info der JSON
+so heißt: `achterbahn` (Coaster, Achterbahn), `wasserbahn` (Rafting, Boot, Wildwasser), `kinder`, `turm` (Tower), `station` (Station, Einstieg, Anleger), `erste-hilfe`, `fruehstueck`, `warten` (Wartebereich).
+`welt` an den vier Welten, `backstage` an allem vom Betriebshof und an den Serviceeingängen, `rettung` an Notausgängen und Sammelplätzen, `ohne-gasse` an Notausgang 3 und 4.
+
+**Stellen** (`[x, y, …]` in Feldern, alle an Boden, den man vom Start aus erreicht):
+
+| Art | Woher | Aufbau |
+|---|---|---|
+| `tuer` (61) | Türfeld der JSON | `[x, y, 'park-<kennung>']` am Ort des Gebäudes; leuchtet nachts |
+| `schlange` (218) | gerechnet | Felder vor der Tür, vom Haus weg: Attraktion und Wartebereich 8, Kassen 6, Gastronomie 4, Service 3, WC, Shop, Hotel 2 |
+| `theke` (18) | gerechnet | ein Feld an der Hauswand neben der Tür: Gastronomie (13), Kassen, vier Informationen |
+| `sitz` (87) | gerechnet | Gastronomie: bis zu sechs Felder an der eigenen Hauswand; Plätze: sechs am Rand |
+| `verkauf` (4) | gerechnet | zwei Felder an der Hauswand der Shops |
+| `treff` (125) | gerechnet | vor der Tür; ohne Tür das begehbare Feld nächst der Mitte; Wege: Mitte der Linie |
+| `gecko` (94) | gerechnet | Laterne: vier je Platz, alle acht Felder (10 m) entlang jeder Notgasse (leuchtet nachts) |
+| `aussicht` (4) | gerechnet | am Kai des Hafenbeckens |
+| `wegpunkt` (124) | `daten.json` Wege | Knickpunkte der Linie, am nächsten begehbaren Feld (7 der 131 liegen in Gebäuden und fehlen) |
+| `parkplatz` (3.500) | Stellen der JSON | unverändert |
+| `defibrillator` (18), `tourniquet` (12) | `infrastruktur` | Lage der JSON; beim kleinsten Ort (Rechteck), in dem sie liegen |
+| `stand` (15) | `daten.json` Stände | `[x, y, 'mobil', nummer]` |
+| `sektortor` (6) | `infrastruktur` | `[x, y, name]` an den sechs Torbauten (`park.tor`, `park.tor-hafen`, `park.tor-schlucht`, `park.tor-dschungel`, `park.tor-eis`, `park.tor-kohle`) |
+| `notausgang` (10) | `infrastruktur` | Lage der JSON, am Ort `park.notausgang-NN` |
+| `tor` (2) | `infrastruktur` | Serviceeingänge |
+| `unterkunft` (11) | `unterkuenfte` | `[x, y, kennung, wahres x, wahres y]`. Die Unterkünfte liegen in Gebäuden und unter Wasser; der Rahmen verlangt Stellen an begehbarem Boden. Die Stelle liegt darum vor der Tür des Orts, in dessen Umriss die Unterkunft liegt, sonst am nächsten begehbaren Feld. Nicht im Plan, kein eigener Ort |
+
+**Plan (`welt.plan`, 122 Einträge):** vier Welten, Attraktionen und Wartebereiche (`sport`, Wasserbahnen `baden`), Gastronomie (`essen`, mit Getränken oder Bier in der Info `bar`), Hotels, Shops, Service, WC (`haus`),
+Tore, Plätze, Wege, Parkplätze, Notausgänge, Sammelplätze (`weg`), Hafenbecken (`baden`). Nicht im Plan: Betriebshof, Kulisse, Personalparkplatz, Serviceeingänge, Unterkünfte.
+
+**Wege:** Je Weg ein Ort mit dem Rechteck um die ganze Linie (`gasse`) und je Teilstück ein Bereich mit knappem Rechteck (`gassenstueck`, `teil` = der Weg, gleicher Name). Die Anzeige nennt den kleinsten Ort.
+Zweimal vergebene Namen heißen `-1` und `-2` (Seitengasse Reich der Maschinen, Hafenstadt, Dschungelabenteuer).
+
+**Plätze:** Kesselplatz, Dorfplatz, Tempelplatz, Hansaplatz haben einen Umriss in der JSON. Der Fabrikhof ist der Hof der Mini-Fabrik (gleicher Umriss, 1.266 m²). Der Verteilerplatz hat keinen Umriss:
+gemessen als das Pflaster hinter dem Stahltor, auf dem ein Kreis von 11 Feldern Durchmesser Platz hat (`spiel.verteilerplatz()`): 1.801 Felder = 2.951 m², Auftrag 3.027 m² (−2,5 %).
+
+## Notgassen
+
+Keiner der zehn Notausgänge hing im Raster der JSON am begehbaren Netz (vier liegen auf `#`, sechs auf `T`). Regeln in `spiel.notgassen()`:
+
+- 3 Felder breit (3,84 m; zwei Felder wären 2,56 m). Gesucht wird der Weg eines Blocks von 3 × 3 Feldern.
+- **Innen:** vom Durchlass im Zaun zum nächsten Pflaster im Park (hinter dem Stahltor; der Betriebshof zählt). Die Gasse bleibt im Park (Umrisse der Bereiche mit einem Feld Saum) und hält ein Feld Abstand zu allem, was vor dem Zaun begehbar ist.
+- **Außen:** vom Durchlass durch den Zaunstreifen bis vor den Zaun (Ringstraße oder Rasen).
+- Nie durch Wasser, nie durch ein Feld im Umriss eines benannten Orts (alle Arten außer `zone`, `platz`, `parken`), nie durch ein Türfeld, nie näher als 2 Felder an einer Schiene im Freien, die tiefer als 5 m läuft. Jede Gasse für sich (ein Feld Abstand zur nächsten).
+- Kosten: `T` 1, `#` 1,25. Gemessen: Mit 1,25 sind die Gassen so lang wie die kürzesten überhaupt (zusammen 572 m), brauchen aber 584 statt 739 Felder Baumasse. Mit 2 wären es 622 m und 301 Felder Baumasse.
+- Die Stelle `notausgang` bleibt, wo die JSON sie nennt. Liegt sie in einem benannten Gebäude, sitzt der Durchlass bis zu zwei Felder daneben.
+
+Ergebnis: **acht Gassen, 572 m; Notausgang 3 und 4 haben nur den Durchlass.** Beide liegen an der Außenwand des Hafenhotels. Dessen Umriss läuft als Band an der Bereichsgrenze entlang, bei 3 liegt dahinter
+der Kanal West. Im Park führt kein Weg dorthin, der nicht das Hotel quert. Ohne die Regeln gemessen: 23,0 m bis zum Hansaplatz (42 Felder Hotel) und 44,8 m bis zur Teergasse (42 Felder Hotel, 20 Felder Wasser).
+Notgasse 8 läuft an der Ostwand des Polarhotels entlang und dann zwischen Hotel und Polarlichterhalle durch die Baumasse, die beide verbindet (in der JSON unbenannt: Der Umriss des Hotels endet bei Feldzeile 252, der der Halle beginnt bei 258).
+Die Notausgänge sind auf der Karte offen: Wer hingeht, kann hinaus und herein. Sperren kann der Rahmen ein Feld nicht (siehe unten).
+
+## Messwerte (28.12.2026)
+
+- **Raster:** 312.029 von 313.600 Feldern gleich der JSON; anders sind 1.506 Felder Notgasse, 61 Türzeichen, 4 Startfelder. Kein weiteres.
+- **Türen:** 61 mit den Namen der JSON, jede grenzt an ein Gebäudefeld, jede vom Start aus erreichbar. 61 Kulisse, 0 mit `enter`.
+- **Zu Fuß:** 158.826 begehbare Felder (260.221 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder und die 61 Türfelder.
+- **Zählung:** 18 Defibrillatoren, 12 Tourniquet-Spender, 10 Notausgänge, 4 Sammelplätze, 6 Sektortore, 2 Serviceeingänge, 15 Stände, 27 Wege, 6 Plätze, 11 Unterkünfte, 18 Toiletten, 4 Informationen, 2 medizinische Stationen. Lage jeweils gleich der JSON (ein Hundertstel Feld Rundung).
+- **Gebäude:** 69 Orte mit Höhe, keine Überschneidung untereinander. Flächen und Anlagen ohne Höhe decken sich: Hafenhotel / Sturmbucht 11 m², Leuchtturm im Hafenbecken 215 m², Hafenbecken / Hafenrundfahrt 39 m², Schaltzentrale auf dem Kesselplatz 390 m².
+- **Bauten der Tabellen:** 84 von 84 mit der Mitte im Rechteck des gleichnamigen Orts, Höhen gleich.
+- **Flächen:** Umrisse im Raster gegen `flaeche_m2`: größte Abweichungen Zentralwerkstatt 447 statt 482 m², Stahltor 197 statt 211 m², Hafenkneipe 211 statt 198 m², Energiezentrale 452 statt 424 m². Bereiche: 51.528 statt 51.622, 37.519 statt 37.530, 55.615 statt 55.611, 27.810 statt 27.819, 6.211 statt 6.234 m².
+- **Pflaster in den vier Welten:** 14.745 Felder = **24.158 m²**, Auftrag 24.600 m², **−1,8 %** (−442 m²). Maschinen 9.440, Hafen 6.010, Dschungel 6.355, Polar 2.353 m². Dazu 53 Türfelder (87 m²). Mit Notgassen 26.290 m².
+  Darin sind 145 Felder (238 m²) Vorplatz vor dem Stahltor, die im Umriss des Reichs der Maschinen liegen. Spanne im Test: 5 %.
+- **Unbenanntes Pflaster:** Der Kai rund ums Hafenbecken (1.003 Felder, 1.643 m²) gehört zu keinem der 27 Wege und zu keinem Platz.
+- **Engste Stelle je Weg** (Sehne quer zur Linie, alle 0,25 Felder): kleinster Wert **4,2 m** (Zugang Pyramide), dann 4,3 m (Seitengasse Hafenstadt 2, Lotsengang, beide 5,6 m laut Auftrag), 4,8 m (Der vergessene Tempel). **Keine Stelle unter 3,5 m.** Alle 27 Werte gibt der Test aus.
+- **Linie neben dem Pflaster:** Auf neun Stücken (1 bis 9 m) liegt die Linie des Auftrags in einem Gebäude: Dampfgasse, Schlackengasse, Ventilgasse und Kohlengasse beginnen oder enden in der Schaltzentrale mitten auf dem Kesselplatz; Gletscherspalte und die vier Zugänge enden hinter der Tür.
+- **Unterkünfte, Abstand der Stelle zur wahren Lage:** Maschinenkammer 50,5 m (vor der Tür der Gießhalle), Herz der Pyramide 41,3 m, Grabkammer 14,1 m (vor der Tür der Pyramide), Eishöhle 113,5 m (vor der Tür der Polarlichterhalle), Kanalgrotte 18,2 m, Wasserfall 13,3 m, Unterwasserkapsel 12,9 m, Untergrundgrotte 9,8 m, Dschungelversteck 5,4 m, Wurzelhöhle 5,4 m, Wasserfallgrotte 2,0 m.
+  Die Wasserfallgrotte (340/188 m) liegt laut JSON im Umriss der Toiletten Ahnenpfad.
+- **Anzeige des Orts:** Auf 10.894 Pflasterfeldern an einem der 27 Wege nennt das kleinste Rechteck zu 81,5 % den richtigen Weg, zu 8,2 % einen anderen Weg, zu 10,3 % ein Gebäude oder einen Platz daneben.
+
+## Größe im Rahmen (`node --expose-gc tools/park/groesse.mjs`, Rechner unter Fremdlast, Werte schwanken um ein Viertel)
+
+| Was | Messwert |
+|---|---|
+| `park.gen.js` Karte / Orte | 333 kB / 114 kB |
+| Karte laden / im Speicher | 4 bis 5 ms / 1,1 MB |
+| Orte laden / im Speicher | 4 bis 5 ms / 1,0 MB |
+| `F.gitter` (begehbar je Feld, Taschen unter 30 Feldern) | 15 bis 18 ms |
+| Wegsuche Parkplatz Südwest → Hansaplatz (`F.reiseweg`, `F.wegVon`) | 25 bis 28 ms, 484 Felder, 703 m |
+| Wegsuche Parkplatz Südwest → Sammelplatz Nord | 25 bis 29 ms, 824 m |
+| dieselbe Suche noch einmal | 0 ms (Zwischenspeicher) |
+| Puffer der Wegsuche | 6 bis 7 MB, bleiben liegen |
+| Spielzustand der Engine (`createQuest`) | 21 bis 27 ms, **16 bis 17 MB** (fünf Felder zu 8 Byte je Kartenfeld) |
+| Licht bei Nacht (`lichtquellen`) | 17 bis 26 ms, 407 Lampen |
+| Türliste der Jagd (`js/ibiza/welt.js` 232: jedes Feld gegen jedes Zeichen der Legende), einmal je Flucht | 20 ms |
+| Prozess am Ende | 73 bis 93 MB Heap |
+
+Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.600 Felder.
+
+## Was der Rahmen nicht kann (nichts davon ist im Code umgangen)
+
+1. **Seite der Welt.** `K.fern(id)` (`js/ibiza/kern.js` 71) kennt nur `stadt`. `park` zählt damit als Anlage: Kopfzeile, Warteziele, Programm, Durchsagen und „Man hört“ des Hotels gelten dort (`js/ibiza/wege.js` 82 `STADTPAKETE`, `Wege.hier`). Die Ladetafel nennt als Ort „Playa Rüther“ (`js/app.js` 1839 `tafelOrt`).
+2. **Tür mit Ziel, das es noch nicht gibt.** Siehe „Türen ohne Ziel“. Es gibt nur Kulisse oder offene Tür.
+3. **Orte sind Rechtecke.** Die fünf Bereiche sind Vielecke, ihre Rechtecke überlappen (Maschinen 110/225 bis 351/390, Hafen 105/62 bis 258/267). `K.gilt({ ort: 'park.hafen' })` ist auch im Norden des Reichs der Maschinen wahr. Der genaue Bereich je Feld steht in `karte.zonen`, der Rahmen liest ihn nicht (`js/ibiza/welt.js` 485 bis 505 rechnet nur mit `rect`).
+4. **Felder sperren.** Notausgang und Sektortor sind begehbares Pflaster. Ein Feld, das die Welt zur Laufzeit schließt und öffnet (Tor zu in 8 Sekunden, Notausgang nur bei Alarm), gibt es auf Zusatzkarten nicht; Legendenobjekte sind immer fest oder immer Tür.
+5. **Wasser bei Nacht.** `lichtquellen` (`js/ibiza/licht.js` 62 bis 66) hält jede Wasserfläche unter 1.500 Feldern ohne Kartenrand für ein Schwimmbecken: Kanäle, Sturmbucht und der See der Pyramide (2.556 Felder) leuchten wie Becken, das Hafenbecken (1.735 Felder) gilt als Meer.
+6. **Stellen nur an begehbarem Boden** (`test/ibiza-welt/zusatzkarten.test.mjs` 65 bis 71): Die elf versteckten Unterkünfte stehen deshalb nicht an ihrer wahren Lage.
+7. **`teil` reicht eine Ebene weit** (`js/ibiza/kern.js` 78): `stellen('park', art)` sammelt die Stellen der Orte, nicht die der Wegstücke. Darum tragen Wegstücke keine Stellen.
+8. **Service Worker.** `sw.js` ist nicht neu erzeugt (Vorgabe), `js/quest/karten/park.gen.js` und `js/ibiza/orte/park.gen.js` fehlen in seiner Liste, bis `python tools/make_sw.py` läuft.
+9. **Speicher.** Die Engine legt je Karte fünf `Float64Array` über alle Felder an (`js/quest/engine.js` 508 bis 515): 12,5 MB für `park`, auch wenn dort nie Gas, Rauch oder Gestank vorkommt.
+
+## Was fehlt
+
+- **Innere Notgasse zu Notausgang 3 und 4** (Grund und Messwerte oben). Gebaut ist je ein Durchlass durch den Zaunstreifen (19 und 22 Felder).
+- **Bilder.** `park.gen.js` hat kein `bake`; `art/ibiza/in-park/` gibt es nicht. Der Plan der Karte (`welt.plan`) zeigt ohne Bild nichts.
+- **Innenräume.** Keine der 61 Türen führt irgendwohin; `park-<kennung>` gibt es für keine.
+- **Ebene der Servicegänge** (`park-gaenge`): nicht gebaut. `karte.gaenge()` gibt Raster, 27 Türen und 20 Räume her.
+- **Im Browser angesehen:** nein. Die Vorschau startet nur den Server der Hauptkopie (`.claude/launch.json`), nicht den dieses Arbeitsbaums. Geprüft ist die Karte durch die Tests, durch `createQuest` der Engine und an Probebildern (`spiel.py bild`).
+- **Größe der Figuren** (`unitScale`): nicht gesetzt (1, wie in den Innenräumen mit 1,2 m je Feld; Resort und Stadt haben 1,2 bei 2,5 und 2 m je Feld).
+- **`test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist** („Gespräche ohne Ende: Ousmane: »Der Dieb! Dass du dich hertraust!«“). Gesamtlauf des Bestands (3.230 Tests, auf einem Zwischenstand der Stellen): 3.229 bestanden. Auf dem Endstand neu gelaufen: `zusatzkarten`, `seite`, `rahmen` (23 von 23), die Tests, die die Zusatzkarten lesen (`bot`, `entdecken-orte`, `entdecken-tiere`, `fahndung-suche`, `figuren`, `stadt-karte`, `tunnel-karte`, `test/ibiza.test.mjs`: 67 von 67) und `langlauf` (3 von 4).
+  Der Bot zieht seine Abstecher aus allen Orten der Zusatzkarten (`test/ibiza-welt/bot.mjs` 15); mit 239 Orten mehr läuft er einen anderen Weg. Die Stelle selbst liegt auf der Karte `out` (Feld 85/18, Urlaubsminute 830),
+  nicht im Park: Das Gespräch bei Hausverbot (`js/ibiza/laeden/handel.js` 130) hat keine eigene Wahl; angehängt ist „In die Tasche greifen“ (`js/ibiza/einbruch/finger.js` 118), das wieder im selben Gespräch landet.
+  Der Bot wählt es vierzigmal. Ohne `park` (Stand d5aa0a12) läuft der Test durch, auch mit den Startwerten 14 bis 17. Nicht angefasst: `test/ibiza-welt/*`, die Pakete `laeden` und `einbruch`.
+- **Fehler in `docs/park/STAND.md`:** Die Zeile „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“ nennt die Lage von „Hinter dem Wasserfall“; laut JSON und Auftrag liegt die Wasserfallgrotte bei 340/188. Die Zeile schreibt `tools/park/stand.py`.
+- **Vorlage:** `park-quelle/draufsicht.webp` misst 3.840 × 3.840 Pixel (6,857 Pixel je Feld), nicht 2.000 × 2.000.
+
+## Tabellen
+
+<!-- tabellen:anfang (schreibt tools/park/spiel.py, nicht von Hand ändern) -->
+
+### Türen (61) und ihr späteres Ziel
+
+| Feld | Tür | Ort | Ziel, sobald es den Innenraum gibt | jetzt |
+|---|---|---|---|---|
+| 170/287 | Eingang Gießhalle · Der Sturz der Maschine | `park.giesshalle` | `park-giesshalle` | Kulisse |
+| 297/367 | Eingang Turbinenhalle · Multi-Launch Coaster | `park.turbinenhalle` | `park-turbinenhalle` | Kulisse |
+| 221/218 | Eingang Die Schmugglergrotte | `park.schmugglergrotte` | `park-schmugglergrotte` | Kulisse |
+| 330/163 | Eingang Die Pyramide | `park.pyramide` | `park-pyramide` | Kulisse |
+| 406/258 | Eingang Polarlichterhalle | `park.polarhalle` | `park-polarhalle` | Kulisse |
+| 155/139 | Eingang Hafenhotel | `park.hafenhotel` | `park-hafenhotel` | Kulisse |
+| 411/235 | Eingang Hotel Polarforschungsstation | `park.polarhotel` | `park-polarhotel` | Kulisse |
+| 357/366 | Eingang Verwaltung | `park.zentrale` | `park-zentrale` | Kulisse |
+| 400/366 | Eingang Mitarbeiterkantine | `park.kantine` | `park-kantine` | Kulisse |
+| 424/366 | Eingang Zentralwerkstatt | `park.werkstatt` | `park-werkstatt` | Kulisse |
+| 447/363 | Eingang Sanität · Parkfeuerwehr | `park.sanitaet` | `park-sanitaet` | Kulisse |
+| 357/386 | Eingang Anlieferung · Rampe zum Zentrallager | `park.lager` | `park-lager` | Kulisse |
+| 407/376 | Eingang Energiezentrale · Wäscherei | `park.energie` | `park-energie` | Kulisse |
+| 254/396 | Eingang Kassen · Gästeservice | `park.kassen` | `park-kassen` | Kulisse |
+| 305/396 | Eingang Medizinische Station 1 | `park.medizin-1` | `park-medizin-1` | Kulisse |
+| 323/91 | Eingang Station Die Rache der Inka | `park.inka-station` | `park-inka-station` | Kulisse |
+| 420/190 | Eingang Station Familienachterbahn | `park.familien-station` | `park-familien-station` | Kulisse |
+| 240/363 | Eingang Mechanikerladen | `park.mechanikerladen` | `park-mechanikerladen` | Kulisse |
+| 266/336 | Eingang Schornstein-Lounge | `park.schornstein-lounge` | `park-schornstein-lounge` | Kulisse |
+| 241/319 | Eingang Der Dampfkessel | `park.dampfkessel` | `park-dampfkessel` | Kulisse |
+| 270/314 | Eingang Kesselhaus | `park.kesselhaus` | `park-kesselhaus` | Kulisse |
+| 226/350 | Eingang Toiletten Maschinen | `park.wc-ma` | `park-wc-ma` | Kulisse |
+| 169/172 | Eingang Kapitänskajüte | `park.kapitaenskajuete` | `park-kapitaenskajuete` | Kulisse |
+| 210/207 | Eingang Markthalle am Kai | `park.markthalle` | `park-markthalle` | Kulisse |
+| 152/183 | Eingang Hafenkneipe | `park.hafenkneipe` | `park-hafenkneipe` | Kulisse |
+| 165/236 | Eingang Die Schiffskammer | `park.schiffskammer` | `park-schiffskammer` | Kulisse |
+| 201/176 | Eingang Kontorhaus · Anleger Hafenrundfahrt | `park.kontorhaus` | `park-kontorhaus` | Kulisse |
+| 158/236 | Eingang Station Sturmbucht | `park.rafting-station` | `park-rafting-station` | Kulisse |
+| 186/227 | Eingang Eiskiosk am Leuchtturm | `park.eiskiosk` | `park-eiskiosk` | Kulisse |
+| 194/154 | Eingang Toiletten Hafen | `park.wc-ha` | `park-wc-ha` | Kulisse |
+| 294/189 | Eingang Dschungelcamp | `park.dschungelcamp` | `park-dschungelcamp` | Kulisse |
+| 277/133 | Eingang Expeditionscafé | `park.expeditionscafe` | `park-expeditionscafe` | Kulisse |
+| 306/150 | Eingang Station Dschungel-Schweber | `park.schweber-station` | `park-schweber-station` | Kulisse |
+| 363/201 | Eingang Toiletten Dschungel | `park.wc-ds` | `park-wc-ds` | Kulisse |
+| 364/244 | Eingang Polarimbiss · Forscherlunch | `park.polarimbiss` | `park-polarimbiss` | Kulisse |
+| 381/227 | Eingang Arktisches Café | `park.arktisches-cafe` | `park-arktisches-cafe` | Kulisse |
+| 381/239 | Eingang Die Arktisstation | `park.arktisstation` | `park-arktisstation` | Kulisse |
+| 348/254 | Eingang Restaurant Forschungsstation | `park.forschungsstation` | `park-forschungsstation` | Kulisse |
+| 185/299 | Eingang Wartebereich Der Sturz der Maschine | `park.warte-dive` | `park-warte-dive` | Kulisse |
+| 291/347 | Eingang Wartebereich Volldampf | `park.warte-mlc` | `park-warte-mlc` | Kulisse |
+| 266/282 | Eingang Premium-Lounge | `park.premium-lounge` | `park-premium-lounge` | Kulisse |
+| 254/346 | Eingang Information Maschinen · Kinderwarteraum | `park.info-ma` | `park-info-ma` | Kulisse |
+| 151/218 | Eingang Information Hafen · Kinderwarteraum | `park.info-ha` | `park-info-ha` | Kulisse |
+| 335/194 | Eingang Information Dschungel · Kinderwarteraum | `park.info-ds` | `park-info-ds` | Kulisse |
+| 391/250 | Eingang Information Polar · Kinderwarteraum | `park.info-po` | `park-info-po` | Kulisse |
+| 381/192 | Eingang Medizinische Station 2 | `park.medizin-2` | `park-medizin-2` | Kulisse |
+| 196/306 | Eingang Toiletten Schlackengasse | `park.wc-ma2` | `park-wc-ma2` | Kulisse |
+| 306/302 | Eingang Toiletten Kohlengasse | `park.wc-ma3` | `park-wc-ma3` | Kulisse |
+| 240/370 | Eingang Toiletten Verteilerplatz | `park.wc-ma4` | `park-wc-ma4` | Kulisse |
+| 253/270 | Eingang Toiletten Ventilgasse | `park.wc-ma5` | `park-wc-ma5` | Kulisse |
+| 135/176 | Eingang Toiletten Teergasse | `park.wc-ha2` | `park-wc-ha2` | Kulisse |
+| 184/119 | Eingang Toiletten Hansaplatz | `park.wc-ha3` | `park-wc-ha3` | Kulisse |
+| 234/165 | Eingang Toiletten Netzmachergasse | `park.wc-ha4` | `park-wc-ha4` | Kulisse |
+| 289/202 | Eingang Toiletten Schlucht | `park.wc-ds2` | `park-wc-ds2` | Kulisse |
+| 392/130 | Eingang Toiletten Tempelring | `park.wc-ds3` | `park-wc-ds3` | Kulisse |
+| 265/148 | Eingang Toiletten Ahnenpfad | `park.wc-ds4` | `park-wc-ds4` | Kulisse |
+| 371/233 | Eingang Toiletten Dorfplatz | `park.wc-po2` | `park-wc-po2` | Kulisse |
+| 196/223 | Eingang Toiletten Hafenbecken | `park.wc-ha5` | `park-wc-ha5` | Kulisse |
+| 333/104 | Eingang Toiletten Pyramide | `park.wc-ds5` | `park-wc-ds5` | Kulisse |
+| 219/344 | Eingang Toiletten Hinterhof | `park.wc-ma6` | `park-wc-ma6` | Kulisse |
+| 343/274 | Eingang Toiletten Polar | `park.wc-po` | `park-wc-po` | Kulisse |
+
+### Orte der JSON (89)
+
+| Kennung | Name | Art | Merkmale | Rechteck | Stellen |
+|---|---|---|---|---|---|
+| `park.maschinen` | Reich der Maschinen | zone | zone, maschinen, welt | 110/225 bis 351/390 | unterkunft 1 |
+| `park.hafen` | Hafenstadt des 19. Jahrhunderts | zone | zone, hafen, welt | 105/62 bis 258/267 | unterkunft 1 |
+| `park.dschungel` | Dschungelabenteuer | zone | zone, dschungel, welt | 225/48 bis 455/239 | unterkunft 3 |
+| `park.polar` | Polarlichterwelt | zone | zone, polar, welt | 301/210 bis 458/351 | – |
+| `park.betrieb` | Betriebshof | zone | zone, betrieb, welt, backstage | 350/350 bis 456/390 | – |
+| `park.giesshalle` | Gießhalle · Der Sturz der Maschine | attraktion | attraktion, maschinen, achterbahn, station | 135/269 bis 170/322 | tuer 1, schlange 8, treff 1, unterkunft 1 |
+| `park.turbinenhalle` | Turbinenhalle · Multi-Launch Coaster | attraktion | attraktion, maschinen, achterbahn, station | 296/353 bis 346/385 | tuer 1, schlange 8, treff 1 |
+| `park.schmugglergrotte` | Die Schmugglergrotte | attraktion | attraktion, hafen, wasserbahn | 197/208 bis 251/255 | tuer 1, schlange 8, treff 1 |
+| `park.pyramide` | Die Pyramide | attraktion | attraktion, dschungel, wasserbahn | 329/122 bis 378/171 | tuer 1, schlange 8, treff 1, unterkunft 2 |
+| `park.polarhalle` | Polarlichterhalle | attraktion | attraktion, polar | 363/258 bis 452/344 | tuer 1, schlange 8, treff 1, unterkunft 1 |
+| `park.hafenhotel` | Hafenhotel | hotel | hotel, hafen | 105/71 bis 203/220 | tuer 1, schlange 2, treff 1 |
+| `park.polarhotel` | Hotel Polarforschungsstation | hotel | hotel, polar | 411/218 bis 455/252 | tuer 1, schlange 2, treff 1 |
+| `park.zentrale` | Verwaltung | betrieb | betrieb, backstage | 357/355 bis 377/367 | tuer 1, treff 1 |
+| `park.kantine` | Mitarbeiterkantine | betrieb | betrieb, backstage | 378/355 bis 400/367 | tuer 1, treff 1 |
+| `park.werkstatt` | Zentralwerkstatt | betrieb | betrieb, backstage | 404/353 bis 425/367 | tuer 1, treff 1 |
+| `park.sanitaet` | Sanität · Parkfeuerwehr | betrieb | betrieb, erste-hilfe, backstage | 428/353 bis 447/363 | tuer 1, treff 1 |
+| `park.lager` | Anlieferung · Rampe zum Zentrallager | betrieb | betrieb, backstage | 357/376 bis 383/387 | tuer 1, treff 1 |
+| `park.energie` | Energiezentrale · Wäscherei | betrieb | betrieb, backstage | 385/376 bis 407/387 | tuer 1, treff 1 |
+| `park.kassen` | Kassen · Gästeservice | eingang | eingang, vorplatz | 248/395 bis 259/404 | tuer 1, schlange 6, theke 1, treff 1 |
+| `park.medizin-1` | Medizinische Station 1 | service | service, vorplatz, erste-hilfe | 300/395 bis 311/404 | tuer 1, schlange 3, treff 1 |
+| `park.inka-station` | Station Die Rache der Inka | attraktion | attraktion, dschungel, achterbahn, station | 307/79 bis 339/91 | tuer 1, schlange 8, treff 1 |
+| `park.familien-station` | Station Familienachterbahn | attraktion | attraktion, dschungel, station | 407/180 bis 430/188 | tuer 1, schlange 8, treff 1 |
+| `park.mechanikerladen` | Mechanikerladen | shop | shop, maschinen | 227/353 bis 240/366 | tuer 1, schlange 2, treff 1 |
+| `park.schornstein-lounge` | Schornstein-Lounge | gastro | gastro, maschinen, fruehstueck | 255/332 bis 269/344 | tuer 1, schlange 4, theke 1, sitz 6, treff 1 |
+| `park.dampfkessel` | Der Dampfkessel | gastro | gastro, maschinen | 227/315 bis 241/329 | tuer 1, schlange 4, theke 1, sitz 3, treff 1 |
+| `park.kesselhaus` | Kesselhaus | gastro | gastro, maschinen | 270/309 bis 286/329 | tuer 1, schlange 4, theke 1, sitz 5, treff 1 |
+| `park.walzwerk` | Walzwerk | kulisse | kulisse, maschinen | 194/286 bis 215/305 | treff 1 |
+| `park.wc-ma` | Toiletten Maschinen | wc | wc, maschinen | 222/349 bis 231/357 | tuer 1, schlange 2, treff 1 |
+| `park.kapitaenskajuete` | Kapitänskajüte | gastro | gastro, hafen | 160/161 bis 173/174 | tuer 1, schlange 4, theke 1, sitz 3, treff 1 |
+| `park.markthalle` | Markthalle am Kai | gastro | gastro, hafen | 207/201 bis 221/215 | tuer 1, schlange 4, theke 1, sitz 6, treff 1 |
+| `park.hafenkneipe` | Hafenkneipe | gastro | gastro, hafen | 140/174 bis 155/190 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
+| `park.schiffskammer` | Die Schiffskammer | shop | shop, hafen | 164/227 bis 176/238 | tuer 1, schlange 2, verkauf 2, treff 1 |
+| `park.kontorhaus` | Kontorhaus · Anleger Hafenrundfahrt | attraktion | attraktion, hafen, station | 196/165 bis 211/180 | tuer 1, schlange 8, treff 1 |
+| `park.rafting-station` | Station Sturmbucht | attraktion | attraktion, hafen, wasserbahn, station | 150/228 bis 158/239 | tuer 1, schlange 8, treff 1 |
+| `park.eiskiosk` | Eiskiosk am Leuchtturm | gastro | gastro, hafen | 181/226 bis 188/233 | tuer 1, schlange 4, theke 1, sitz 2, treff 1 |
+| `park.wc-ha` | Toiletten Hafen | wc | wc, hafen | 192/148 bis 202/158 | tuer 1, schlange 2, treff 1 |
+| `park.dschungelcamp` | Dschungelcamp | gastro | gastro, dschungel | 293/188 bis 310/203 | tuer 1, schlange 4, theke 1, sitz 2, treff 1 |
+| `park.expeditionscafe` | Expeditionscafé | gastro | gastro, dschungel, fruehstueck | 269/122 bis 283/135 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
+| `park.schweber-station` | Station Dschungel-Schweber | attraktion | attraktion, dschungel, station | 304/141 bis 317/155 | tuer 1, schlange 8, treff 1 |
+| `park.wc-ds` | Toiletten Dschungel | wc | wc, dschungel | 356/201 bis 365/209 | tuer 1, schlange 2, treff 1 |
+| `park.polarimbiss` | Polarimbiss · Forscherlunch | gastro | gastro, polar | 357/242 bis 367/252 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
+| `park.arktisches-cafe` | Arktisches Café | gastro | gastro, polar, fruehstueck | 374/219 bis 387/229 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
+| `park.arktisstation` | Die Arktisstation | shop | shop, polar | 373/237 bis 386/251 | tuer 1, schlange 2, verkauf 2, treff 1 |
+| `park.forschungsstation` | Restaurant Forschungsstation | gastro | gastro, polar | 345/244 bis 357/258 | tuer 1, schlange 4, theke 1, sitz 3, treff 1 |
+| `park.warte-dive` | Wartebereich Der Sturz der Maschine | service | service, maschinen, warten | 170/287 bis 186/308 | tuer 1, schlange 8, treff 1, defibrillator 1 |
+| `park.warte-mlc` | Wartebereich Volldampf | service | service, maschinen, warten | 289/331 bis 303/346 | tuer 1, schlange 8, treff 1 |
+| `park.premium-lounge` | Premium-Lounge | gastro | gastro, maschinen | 263/279 bis 275/293 | tuer 1, schlange 4, theke 1, sitz 5, treff 1 |
+| `park.info-ma` | Information Maschinen · Kinderwarteraum | service | service, maschinen, kinder, erste-hilfe | 243/338 bis 255/349 | tuer 1, schlange 3, theke 1, treff 1 |
+| `park.info-ha` | Information Hafen · Kinderwarteraum | service | service, hafen, kinder, erste-hilfe | 143/215 bis 152/222 | tuer 1, schlange 3, theke 1, treff 1 |
+| `park.info-ds` | Information Dschungel · Kinderwarteraum | service | service, dschungel, kinder, erste-hilfe | 326/191 bis 339/203 | tuer 1, schlange 3, theke 1, treff 1 |
+| `park.info-po` | Information Polar · Kinderwarteraum | service | service, polar, kinder, erste-hilfe | 383/247 bis 396/257 | tuer 1, schlange 3, theke 1, treff 1 |
+| `park.medizin-2` | Medizinische Station 2 | service | service, dschungel, erste-hilfe | 375/189 bis 390/203 | tuer 1, schlange 3, treff 1 |
+| `park.wc-ma2` | Toiletten Schlackengasse | wc | wc, maschinen | 190/305 bis 199/314 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ma3` | Toiletten Kohlengasse | wc | wc, maschinen | 300/294 bis 310/303 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ma4` | Toiletten Verteilerplatz | wc | wc, maschinen | 232/366 bis 241/375 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ma5` | Toiletten Ventilgasse | wc | wc, maschinen | 245/266 bis 255/277 | tuer 1, schlange 2, treff 1, tourniquet 1 |
+| `park.wc-ha2` | Toiletten Teergasse | wc | wc, hafen | 134/176 bis 141/183 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ha3` | Toiletten Hansaplatz | wc | wc, hafen | 182/115 bis 190/124 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ha4` | Toiletten Netzmachergasse | wc | wc, hafen | 227/157 bis 238/167 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ds2` | Toiletten Schlucht | wc | wc, dschungel | 288/199 bis 298/208 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ds3` | Toiletten Tempelring | wc | wc, dschungel | 385/124 bis 394/134 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ds4` | Toiletten Ahnenpfad | wc | wc, dschungel | 257/144 bis 266/152 | tuer 1, schlange 2, treff 1, unterkunft 1 |
+| `park.wc-po2` | Toiletten Dorfplatz | wc | wc, polar | 364/226 bis 374/236 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ha5` | Toiletten Hafenbecken | wc | wc, hafen | 192/221 bis 203/231 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ds5` | Toiletten Pyramide | wc | wc, dschungel | 332/97 bis 340/104 | tuer 1, schlange 2, treff 1 |
+| `park.wc-ma6` | Toiletten Hinterhof | wc | wc, maschinen | 213/340 bis 221/351 | tuer 1, schlange 2, treff 1 |
+| `park.wc-po` | Toiletten Polar | wc | wc, polar | 336/268 bis 344/277 | tuer 1, schlange 2, treff 1 |
+| `park.tor` | Stahltor | eingang | eingang, maschinen | 269/382 bis 290/388 | treff 1, sektortor 1 |
+| `park.tor-hafen` | Schmugglertor | eingang | eingang, hafen | 162/255 bis 176/269 | treff 1, sektortor 1 |
+| `park.tor-schlucht` | Tunnel zur Schlucht | eingang | eingang, dschungel | 274/224 bis 287/234 | treff 1, sektortor 1 |
+| `park.tor-dschungel` | Wurzeltunnel | eingang | eingang, dschungel | 245/154 bis 257/168 | treff 1, sektortor 1 |
+| `park.tor-eis` | Klimaschleuse | eingang | eingang, polar | 395/197 bis 409/222 | treff 1, sektortor 1 |
+| `park.tor-kohle` | Kühlhaustor | eingang | eingang, maschinen | 325/283 bis 341/297 | treff 1, tourniquet 1, stand 1, sektortor 1 |
+| `park.mini-fabrik` | Mini-Fabrik | attraktion | attraktion, maschinen, kinder | 187/334 bis 215/370 | treff 1 |
+| `park.leuchtturm` | Leuchtturm der Winde | attraktion | attraktion, hafen, turm | 175/198 bis 188/211 | treff 1 |
+| `park.hafenbecken` | Hafenbecken | wasser | wasser, hafen | 155/178 bis 205/222 | aussicht 4, unterkunft 1 |
+| `park.sturmbucht` | Sturmbucht · Der Zorn der See | attraktion | attraktion, hafen, wasserbahn | 112/216 bis 154/262 | – |
+| `park.schaltzentrale` | Die Schaltzentrale | attraktion | attraktion, maschinen | 246/301 bis 264/315 | treff 1 |
+| `park.hafenrundfahrt` | Hafenrundfahrt | attraktion | attraktion, hafen, wasserbahn | 118/118 bis 161/213 | treff 1, defibrillator 1, tourniquet 1, stand 1 |
+| `park.tempelpfad` | Der vergessene Tempel | attraktion | attraktion, dschungel | 259/105 bis 303/142 | treff 1 |
+| `park.kesselplatz` | Kesselplatz | themenplatz | platz, maschinen | 236/292 bis 272/323 | treff 1, sitz 6, gecko 4 |
+| `park.dorfplatz` | Dorfplatz | themenplatz | platz, polar | 380/224 bis 411/251 | treff 1, sitz 6, gecko 4 |
+| `park.tempelplatz` | Tempelplatz | themenplatz | platz, dschungel | 301/165 bis 331/192 | treff 1, sitz 6, gecko 4 |
+| `park.hansaplatz` | Hansaplatz | themenplatz | platz, hafen | 163/99 bis 187/121 | treff 1, sitz 6, gecko 4, stand 1 |
+| `park.heli` | Hubschrauberlandeplatz | betrieb | betrieb, backstage | 422/367 bis 438/384 | treff 1 |
+| `park.parkplatz` | Besucherparkplatz | parken | parken, ausserhalb | 26/430 bis 533/552 | parkplatz 3500, treff 1 |
+| `park.hotelparkplatz` | Parkplatz Hafenhotel | parken | parken, ausserhalb | 47/131 bis 82/180 | treff 1 |
+| `park.polarparkplatz` | Parkplatz Polarhotel | parken | parken, ausserhalb | 482/213 bis 517/255 | treff 1 |
+| `park.personalparkplatz` | Personalparkplatz | parken | parken, ausserhalb | 482/325 bis 517/385 | treff 1 |
+
+### Weitere Orte (aus `daten.json`, `infrastruktur` und den Notgassen)
+
+| Kennung | Name | Art | Merkmale | Rechteck | Stellen |
+|---|---|---|---|---|---|
+| `park.fabrikhof` | Fabrikhof | themenplatz | platz, maschinen, kinder | 187/334 bis 215/370 | treff 1, sitz 6, gecko 4 |
+| `park.verteilerplatz` | Verteilerplatz | themenplatz | platz, maschinen, eingang | 241/340 bis 291/384 | treff 1, sitz 6, gecko 4, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-dampfgasse` und `park.weg-dampfgasse-1` bis `-5` | Dampfgasse | gasse (Stücke: gassenstueck) | weg, maschinen | 251/308 bis 283/397 | treff 1, wegpunkt 5 |
+| `park.weg-schlackengasse` und `park.weg-schlackengasse-1` bis `-7` | Schlackengasse | gasse (Stücke: gassenstueck) | weg, maschinen | 164/257 bis 257/321 | treff 1, wegpunkt 7, stand 1 |
+| `park.weg-hinterhofgasse` und `park.weg-hinterhofgasse-1` bis `-4` | Hinterhofgasse | gasse (Stücke: gassenstueck) | weg, maschinen | 211/316 bis 271/361 | treff 1, wegpunkt 5, defibrillator 1 |
+| `park.weg-seitengasse-reich-der-maschinen-1` und `park.weg-seitengasse-reich-der-maschinen-1-1` bis `-1` | Seitengasse Reich der Maschinen | gasse (Stücke: gassenstueck) | weg, maschinen | 202/330 bis 216/344 | treff 1, wegpunkt 2, stand 1 |
+| `park.weg-ventilgasse` und `park.weg-ventilgasse-1` bis `-5` | Ventilgasse | gasse (Stücke: gassenstueck) | weg, maschinen, dschungel | 251/221 bis 285/309 | treff 1, wegpunkt 5, defibrillator 1, stand 1 |
+| `park.weg-kohlengasse` und `park.weg-kohlengasse-1` bis `-4` | Kohlengasse | gasse (Stücke: gassenstueck) | weg, maschinen | 253/291 bis 332/312 | treff 1, wegpunkt 4, defibrillator 1 |
+| `park.weg-seitengasse-reich-der-maschinen-2` und `park.weg-seitengasse-reich-der-maschinen-2-1` bis `-4` | Seitengasse Reich der Maschinen | gasse (Stücke: gassenstueck) | weg, maschinen | 276/300 bis 295/369 | treff 1, wegpunkt 5 |
+| `park.weg-schmugglertor` und `park.weg-schmugglertor-1` bis `-3` | Schmugglertor | gasse (Stücke: gassenstueck) | weg, maschinen, hafen | 150/217 bis 171/264 | treff 1, wegpunkt 4, defibrillator 1 |
+| `park.weg-ankergasse` und `park.weg-ankergasse-1` bis `-5` | Ankergasse | gasse (Stücke: gassenstueck) | weg, hafen | 174/103 bis 202/176 | treff 1, wegpunkt 6, defibrillator 1 |
+| `park.weg-netzmachergasse` und `park.weg-netzmachergasse-1` bis `-4` | Netzmachergasse | gasse (Stücke: gassenstueck) | weg, hafen, dschungel | 205/157 bis 258/200 | treff 1, wegpunkt 5 |
+| `park.weg-seitengasse-hafenstadt-1` und `park.weg-seitengasse-hafenstadt-1-1` bis `-3` | Seitengasse Hafenstadt | gasse (Stücke: gassenstueck) | weg, hafen | 203/186 bis 232/222 | treff 1, wegpunkt 4, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-teergasse` und `park.weg-teergasse-1` bis `-6` | Teergasse | gasse (Stücke: gassenstueck) | weg, hafen | 127/104 bis 179/205 | treff 1, wegpunkt 7 |
+| `park.weg-seitengasse-hafenstadt-2` und `park.weg-seitengasse-hafenstadt-2-1` bis `-2` | Seitengasse Hafenstadt | gasse (Stücke: gassenstueck) | weg, hafen | 151/140 bis 189/150 | treff 1, wegpunkt 3 |
+| `park.weg-lotsengang` und `park.weg-lotsengang-1` bis `-3` | Lotsengang | gasse (Stücke: gassenstueck) | weg, hafen | 197/125 bis 230/175 | treff 1, wegpunkt 4, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-pfad-der-ahnen` und `park.weg-pfad-der-ahnen-1` bis `-6` | Pfad der Ahnen | gasse (Stücke: gassenstueck) | weg, dschungel | 252/128 bis 319/181 | treff 1, wegpunkt 7, defibrillator 1 |
+| `park.weg-schlucht` und `park.weg-schlucht-1` bis `-4` | Schlucht | gasse (Stücke: gassenstueck) | weg, dschungel | 278/174 bis 319/228 | treff 1, wegpunkt 5, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-tempelring` und `park.weg-tempelring-1` bis `-13` | Tempelring | gasse (Stücke: gassenstueck) | weg, dschungel | 286/100 bis 401/203 | treff 1, wegpunkt 14, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-seitengasse-dschungelabenteuer-1` und `park.weg-seitengasse-dschungelabenteuer-1-1` bis `-1` | Seitengasse Dschungelabenteuer | gasse (Stücke: gassenstueck) | weg, dschungel | 313/91 bis 325/105 | treff 1, wegpunkt 2 |
+| `park.weg-eisspalte` und `park.weg-eisspalte-1` bis `-3` | Eisspalte | gasse (Stücke: gassenstueck) | weg, dschungel, polar | 382/181 bis 408/227 | treff 1, wegpunkt 4 |
+| `park.weg-der-vergessene-tempel` und `park.weg-der-vergessene-tempel-1` bis `-4` | Der vergessene Tempel | gasse (Stücke: gassenstueck) | weg, dschungel | 260/106 bis 302/142 | treff 1, wegpunkt 5, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-seitengasse-dschungelabenteuer-2` und `park.weg-seitengasse-dschungelabenteuer-2-1` bis `-3` | Seitengasse Dschungelabenteuer | gasse (Stücke: gassenstueck) | weg, dschungel | 383/182 bis 420/194 | treff 1, wegpunkt 4, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-nordlichtgasse` und `park.weg-nordlichtgasse-1` bis `-8` | Nordlichtgasse | gasse (Stücke: gassenstueck) | weg, polar, maschinen | 325/221 bis 407/297 | treff 1, wegpunkt 9, defibrillator 1, stand 1 |
+| `park.weg-gletscherspalte` und `park.weg-gletscherspalte-1` bis `-2` | Gletscherspalte | gasse (Stücke: gassenstueck) | weg, polar | 393/234 bis 407/263 | treff 1, wegpunkt 2, defibrillator 1, tourniquet 1, stand 1 |
+| `park.weg-zugang-giesshalle` und `park.weg-zugang-giesshalle-1` bis `-1` | Zugang Gießhalle | gasse (Stücke: gassenstueck) | weg, maschinen | 167/281 bis 186/288 | treff 1, wegpunkt 1, tourniquet 1 |
+| `park.weg-zugang-volldampf` und `park.weg-zugang-volldampf-1` bis `-1` | Zugang Volldampf | gasse (Stücke: gassenstueck) | weg, maschinen | 277/363 bis 300/368 | treff 1, wegpunkt 2 |
+| `park.weg-zugang-pyramide` und `park.weg-zugang-pyramide-1` bis `-1` | Zugang Pyramide | gasse (Stücke: gassenstueck) | weg, dschungel | 315/162 bis 334/178 | treff 1, wegpunkt 2, defibrillator 1 |
+| `park.weg-zugang-polarhotel` und `park.weg-zugang-polarhotel-1` bis `-1` | Zugang Polarhotel | gasse (Stücke: gassenstueck) | weg, polar | 401/231 bis 415/236 | treff 1, wegpunkt 1 |
+| `park.notausgang-01` | Notausgang 1 | notausgang | rettung, maschinen | 117/368 bis 196/386 | notausgang 1, treff 1, gecko 13 |
+| `park.notausgang-02` | Notausgang 2 | notausgang | rettung, maschinen | 105/259 bis 163/298 | notausgang 1, treff 1, gecko 13 |
+| `park.notausgang-03` | Notausgang 3 | notausgang | rettung, hafen, ohne-gasse | 101/200 bis 107/202 | notausgang 1, treff 1, gecko 1 |
+| `park.notausgang-04` | Notausgang 4 | notausgang | rettung, zaun, ohne-gasse | 169/77 bis 171/84 | notausgang 1, treff 1, gecko 1 |
+| `park.notausgang-05` | Notausgang 5 | notausgang | rettung, dschungel | 261/49 bis 271/108 | notausgang 1, treff 1, gecko 9 |
+| `park.notausgang-06` | Notausgang 6 | notausgang | rettung, dschungel | 375/50 bis 377/102 | notausgang 1, treff 1, gecko 7 |
+| `park.notausgang-07` | Notausgang 7 | notausgang | rettung, dschungel | 397/147 bis 455/162 | notausgang 1, treff 1, gecko 10 |
+| `park.notausgang-08` | Notausgang 8 | notausgang | rettung, polar | 406/235 bis 461/254 | notausgang 1, treff 1, gecko 10 |
+| `park.notausgang-09` | Notausgang 9 | notausgang | rettung, polar | 452/349 bis 462/351 | notausgang 1, treff 1, gecko 2 |
+| `park.notausgang-10` | Notausgang 10 | notausgang | rettung, zaun | 228/383 bis 242/395 | notausgang 1, treff 1, gecko 4 |
+| `park.sammelplatz-west` | Sammelplatz West | sammelplatz | rettung, ausserhalb | 80/257 bis 90/267 | treff 1 |
+| `park.sammelplatz-nord` | Sammelplatz Nord | sammelplatz | rettung, ausserhalb | 257/37 bis 267/47 | treff 1 |
+| `park.sammelplatz-ost` | Sammelplatz Ost | sammelplatz | rettung, ausserhalb | 471/283 bis 481/293 | treff 1 |
+| `park.sammelplatz-sued` | Sammelplatz Süd | sammelplatz | rettung, ausserhalb | 213/402 bis 223/412 | treff 1 |
+| `park.serviceeingang-ost` | Serviceeingang Ost · Lieferanten | serviceeingang | backstage, tor | 453/361 bis 459/367 | tor 1 |
+| `park.serviceeingang-west` | Serviceeingang West · Hotel | serviceeingang | backstage, tor | 98/152 bis 104/158 | tor 1 |
+
+### Notgassen
+
+| Nr. | Ausgang (m) | Bereich | Gasse bis zum Weg | mündet auf | Luftlinie | Durchlass im Zaunstreifen | geänderte Felder | Schienen darüber |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 159.0/492.8 | maschinen | 113.9 m | Fabrikhof (Feld 195/368) | 93.4 m | 11.5 m | 285 (T 151, # 134) | – |
+| 2 | 143.4/380.8 | maschinen | 113.9 m | Schmugglertor (Feld 163/260) | 80.7 m | 11.5 m | 285 (T 225, # 60) | – |
+| 3 | 138.9/257.6 | hafen | **fehlt** | ohne die Regeln: 44.8 m bis Teergasse (Feld 136/197), Felder quer durch: Wasser 20, hafenhotel 42, Kulisse 44, hafenrundfahrt 1 | – | 7.7 m | 19 (T 19, # 0) | – |
+| 4 | 219.5/106.4 | – | **fehlt** | ohne die Regeln: 23.0 m bis Hansaplatz (Feld 170/100), Felder quer durch: Kulisse 14, hafenhotel 42 | – | 9.0 m | 22 (T 22, # 0) | – |
+| 5 | 336.0/70.6 | dschungel | 80.6 m | Der vergessene Tempel (Feld 270/109) | 69.9 m | 10.2 m | 204 (T 159, # 45) | Die Rache der Inka 28.7 m |
+| 6 | 481.6/71.7 | dschungel | 61.4 m | Tempelring (Feld 376/103) | 60.2 m | 10.2 m | 159 (T 90, # 69) | Die Rache der Inka 15.0 m |
+| 7 | 575.7/190.4 | dschungel | 85.8 m | Tempelring (Feld 396/161) | 69.9 m | 10.2 m | 214 (T 101, # 113) | Familienachterbahn 5.9 m |
+| 8 | 584.6/302.4 | polar | 88.3 m | Gletscherspalte (Feld 405/253) | 68.8 m | 6.4 m | 215 (T 77, # 138) | – |
+| 9 | 580.2/448.0 | polar | 3.8 m | Betriebshof (Feld 453/352) | 2.6 m | 14.1 m | 32 (T 24, # 8) | – |
+| 10 | 293.4/499.5 | – | 24.3 m | Verteilerplatz (Feld 241/384) | 17.2 m | 9.0 m | 71 (T 54, # 17) | – |
+
+<!-- tabellen:ende -->

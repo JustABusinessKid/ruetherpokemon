@@ -7,10 +7,17 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-- **Nächster Schritt:** Stufe 1 (Karte `park` aus dem Raster der JSON backen), parallel der Rahmen für die zweite Welt.
-- **Bekannte Fehler:** keine.
-- **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
-- **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
+- **Stand 28.12.2026, Stufe 1 Daten:** Die Spielkarte `park` (560 × 560 Felder, Start 280/420, 61 Türen als Kulisse) und ihr Ortsverzeichnis (239 Orte, 4.309 Stellen) stehen, **ohne Bilder**.
+  Werkzeuge `tools/park/karte.py` (lädt JSON und Tabellen, gibt alles in Feldern her) und `tools/park/spiel.py` (Notgassen, Karte, Orte). Übergabe mit allen Kennungen, Türzielen, Messwerten
+  und den Lücken des Rahmens: `docs/park/karte.md`. Prüfung: `node --test test/park/` (9 von 9).
+- **Nächster Schritt:** Stufe 1 Bilder: die Karte aus `karte.spielraster()` backen (`art/ibiza/in-park/`) und `bake` in `tools/park/spiel.py` einhängen; parallel der Rahmen für die zweite Welt.
+- **Notgassen:** acht von zehn liegen im Raster (3 Felder breit, zusammen 572 m, jedes geänderte Feld in `tools/park/data/notgassen.json`). Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels:
+  Im Park führt kein Weg dorthin, der kein benanntes Gebäude quert. Dort gibt es nur den Durchlass durch den Zaunstreifen.
+- **Bekannte Fehler:** (1) Innere Notgasse zu Notausgang 3 und 4 fehlt. (2) Unten steht „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“; laut JSON und Auftrag liegt sie bei 340/188 (329/181 ist „Hinter dem Wasserfall“).
+  (3) `test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist („Gespräche ohne Ende“: Ousmane, Paket `laeden`); ohne `park` läuft er durch. Einzelheiten in `docs/park/karte.md`, „Was fehlt“.
+  (4) Im Browser ist die Karte nicht angesehen.
+- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte).
+- **Fehlt von außen:** nichts.
 
 ## Übertragung: 3D-Auftrag → Welt wie Ibiza
 
@@ -35,9 +42,9 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 1: Daten, Gelände, Wege, Wasser, alle Bauten als Körper, Plan, zu Fuß
 
-- [ ] Tabellen des Auftrags ausgelesen, Anzahlen und Flächen gegen den Auftrag geprüft (`tools/park/quelle.py`, `plan.py`)
-- [ ] Raster, 61 Türen und 89 Orte der JSON übernommen
-- [ ] Karte `park` als Zusatzkarte, begehbar, alle Türen erreichbar
+- [x] Tabellen des Auftrags ausgelesen, Anzahlen und Flächen gegen den Auftrag geprüft (`tools/park/quelle.py`, `plan.py`; gegen die JSON: `test/park/karte.test.mjs`)
+- [x] Raster, 61 Türen und 89 Orte der JSON übernommen
+- [x] Karte `park` als Zusatzkarte, begehbar, alle Türen erreichbar (ohne Bilder; Türen ohne Innenraum sind Kulisse)
 - [ ] 731 Kulissenbauten als einzelne Häuser in den Baumassen des Rasters (Dächer nach der Draufsicht)
 - [ ] Plan der Welt mit allen Orten
 
