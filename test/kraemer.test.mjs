@@ -21,9 +21,9 @@ test('Krämers: Daten stimmen (Sidequests eindeutig, jeder Ablauf endet mit Absa
   assert.ok(PATTERNS.every(p => p.at(-1) === 'cancel' && p.filter(k => k === 'cancel').length === 1));
   assert.ok(PATTERNS.flat().every(k => k === 'hope' || LINES[k]));
   assert.ok(SLOT_TIMES.every(([h]) => h >= 9 && h < 21));
-  assert.deepEqual(MISSIONS.map(m => m.at), [10, 15, 20, 25]);
+  assert.deepEqual(MISSIONS.map(m => m.at), [10, 15, 20, 25, 30, 40, 45, 50, 55]);
   assert.equal(FINALE.at, 35);
-  assert.deepEqual([...MISSIONS, FINALE].map(m => m.ruether), ['christian', 'ramona', 'micha', 'hildegard', 'viktor']);
+  assert.deepEqual([...MISSIONS, FINALE].map(m => m.ruether), ['christian', 'ramona', 'micha', 'hildegard', 'micha', 'christian', 'ramona', 'viktor', 'christian', 'viktor']);
   assert.ok([...MISSIONS, FINALE].every(m => EVENT_SATS[m.id] && m.msg && m.name));
 });
 
@@ -63,7 +63,7 @@ test('Krämers: die erste Buchung wird bestätigt, verschoben und abgesagt; daf�
   assert.equal(book(save, at, T0 + HOUR).reason, 'belegt');
 });
 
-test('Krämers: jede Buchung endet in höchstens einer Stunde mit einer Absage; nach 10, 15, 20 und 25 Anfragen schaltet die Absage eine Mission frei', () => {
+test('Krämers: jede Buchung endet in höchstens einer Stunde mit einer Absage; nach 10, 15, 20, 25, 30, 40, 45, 50 und 55 Anfragen schaltet die Absage eine Mission frei', () => {
   const save = fresh(), rng = seededRng(42), seen = new Set(), unlockAt = [];
   let now = T0;
   for (let i = 1; i <= 300; i++) {
@@ -79,7 +79,7 @@ test('Krämers: jede Buchung endet in höchstens einer Stunde mit einer Absage; 
     assert.equal(kraemer(save).cur, null);
     for (const e of ev) { seen.add(e.k); assert.ok(!/[{}]|undefined|NaN/.test(lineOf(e, now)), lineOf(e, now)); assert.ok(eventText(e)); }
   }
-  assert.deepEqual(unlockAt, [10, 15, 20, 25]);
+  assert.deepEqual(unlockAt, [10, 15, 20, 25, 30, 40, 45, 50, 55]);
   assert.deepEqual([...seen].sort(), ['cancel', 'confirm', 'counter', 'mission', 'move', 'wait']);
   const k = kraemer(save);
   assert.equal(k.stats.cancelled, 300);
@@ -107,16 +107,19 @@ test('Krämers: Buchen geht nur auf freie Slots des Kalenders', () => {
   assert.equal(kraemer(save).stats.req, 0);
 });
 
-test('Krämers: mit allen vier Missionen bleibt die 35. Anfrage stehen, das Finale zählt als Treffen, danach braucht es wieder 35', () => {
+test('Krämers: mit allen freigeschalteten Missionen bleibt die 35. Anfrage stehen, das Finale zählt als Treffen, danach braucht es wieder 35 und die Missionen, die inzwischen dazukamen', () => {
   const save = fresh(), t = { v: T0 };
-  rounds(save, 30, t);
+  rounds(save, 29, t);
   assert.equal(kraemer(save).unlocked, 4);
   for (const m of MISSIONS.slice(0, 3)) questResult(save, m.id, 'success');
   rounds(save, 3, t);
-  assert.equal(kraemerFree(save), false, 'drei von vier reichen nicht');
+  assert.equal(kraemer(save).unlocked, 5, 'die 30. Anfrage bringt die fünfte Mission');
+  assert.equal(kraemerFree(save), false, 'drei von fünf reichen nicht');
   questResult(save, MISSIONS[3].id, 'success');
-  assert.ok(MISSIONS.every(m => missionDone(save, m.id)));
-  rounds(save, 1, t);
+  assert.equal(kraemerFree(save), false, 'die fünfte ist freigeschaltet und noch offen');
+  questResult(save, MISSIONS[4].id, 'success');
+  assert.ok(unlockedMissions(save).every(m => missionDone(save, m.id)) && !missionDone(save, MISSIONS[5].id), 'was noch nicht freigeschaltet ist, hält das Treffen nicht auf');
+  rounds(save, 2, t);
   assert.equal(kraemer(save).stats.req, 34);
   assert.equal(kraemerFree(save), false, 'erst ab 35 Anfragen');
   assert.equal(meet(save, t.v), false);
@@ -139,19 +142,24 @@ test('Krämers: mit allen vier Missionen bleibt die 35. Anfrage stehen, das Fina
   assert.equal(save.sats, sats);
   assert.equal(kraemerFree(save), false);
   t.v += 3 * HOUR;
-  assert.ok(rounds(save, 34, t).every(e => e.k !== 'fix' && e.k !== 'mission'));
+  const danach = rounds(save, 34, t);
+  assert.ok(danach.every(e => e.k !== 'fix')); assert.deepEqual(danach.filter(e => e.k === 'mission').map(e => e.m), [5, 6, 7, 8], 'bis zur 69. Anfrage kommen die übrigen vier Missionen');
   assert.equal(kraemerFree(save), false);
   book(save, free(save, t.v)[0].at, t.v, seededRng(5));
+  assert.deepEqual(advance(save, t.v + HOUR).map(e => e.k).filter(k => k === 'fix'), [], 'die 70. Anfrage bleibt nicht stehen, solange vier Missionen offen sind');
+  for (const m of MISSIONS.slice(5)) questResult(save, m.id, 'success');
+  t.v += 2 * HOUR; book(save, free(save, t.v)[0].at, t.v, seededRng(5));
   assert.deepEqual(advance(save, t.v + HOUR).map(e => e.k), ['fix']);
 });
 
 test('Krämers: fällt die letzte Mission, während eine Buchung läuft, wird aus der geplanten Absage eine Zusage', () => {
   const save = fresh(), t = { v: T0 };
   rounds(save, 36, t);
-  for (const m of MISSIONS.slice(0, 3)) questResult(save, m.id, 'success');
+  assert.equal(kraemer(save).unlocked, 5);
+  for (const m of MISSIONS.slice(0, 4)) questResult(save, m.id, 'success');
   book(save, free(save, t.v)[0].at, t.v, seededRng(5));
   advance(save, t.v + 10_000);
-  questResult(save, MISSIONS[3].id, 'success');
+  questResult(save, MISSIONS[4].id, 'success');
   advance(save, t.v + HOUR);
   assert.equal(kraemer(save).cur.st, 'ok');
   assert.ok(finaleReady(save));

@@ -1,6 +1,6 @@
 // Termin mit Krämers: Buchungssystem. Krämers haben fast nie Zeit und machen lieber belanglose Sidequests. Jede Buchung wird
 // bestätigt, umgebucht, auf die Warteliste gesetzt und am Ende abgesagt. Nach 10, 15, 20 und 25 Anfragen kommt statt der normalen
-// Absage eine Nachricht, die eine Mission freischaltet (MISSIONS, gespielt in js/quest/kraemer-missions.js). Sind alle vier geschafft
+// Absage eine Nachricht, die eine Mission freischaltet (MISSIONS, gespielt in js/quest/kraemer-missions.js). Sind alle freigeschalteten geschafft
 // und 35 Anfragen erreicht, bleibt der Termin stehen und das Finale „Das Treffen“ lässt sich spielen (FINALE).
 // Oben reine Logik (getestet, ohne DOM), unten der Screen. Optik in css/kraemer.css (Klassen kr-*).
 // Spielstand save.kraemer = { n, cur, log, burned, stats, seen }:
@@ -41,15 +41,22 @@ export const SIDEQUESTS = [
   { id: 'training', name: 'Zum Training', inf: 'zum Training', note: 'Wer fehlt, zahlt in die Mannschaftskasse' },
 ];
 const QUEST_BY_ID = Object.fromEntries(SIDEQUESTS.map(q => [q.id, q]));
-// Die vier Missionen: at = ab so vielen Anfragen ersetzt msg die nächste Absage und schaltet die Mission frei (eine je Absage, der Reihe nach).
+// Die Missionen: at = ab so vielen Anfragen ersetzt msg die nächste Absage und schaltet die Mission frei (eine je Absage, der Reihe nach).
 // id = Mission in js/quest/kraemer-missions.js (Belohnung EVENT_SATS, geschafft = save.questLog[id].done), ruether spielt sie solo.
 export const MISSIONS = [
   { id: 'kr-apotheke', at: 10, ruether: 'christian', name: 'Notdienst in der Apotheke', msg: 'Wir würden ja wirklich gern. Aber Jörg hat an dem Tag Notdienst, und ohne ihn läuft die Apotheke nicht. Wenn den jemand anders übernehmen würde …' },
   { id: 'kr-termin', at: 15, ruether: 'ramona', name: 'Maitas Termin', msg: 'Maita hat an dem Tag ihren Termin. Der ist seit Monaten ausgebucht, den kann man nicht einfach verlegen.' },
   { id: 'kr-resort', at: 20, ruether: 'micha', name: 'Das Resort', msg: 'Da sind wir schon im Resort. Fünf Sterne, alles inklusive, das kann man nicht stornieren.' },
   { id: 'kr-gaeste', at: 25, ruether: 'hildegard', name: 'Die besseren Gäste', msg: 'An dem Abend haben wir Gäste. Wichtige Gäste. Am Tisch ist leider kein Platz mehr.' },
+  // Fünf weitere (Sebi, 2026-12-28: „noch mehr Krämer-Missionen, paar sind mit allen 4 schon durch“). Die Schwellen hat Claude gesetzt: die erste vor dem ersten Treffen, die anderen danach
+  { id: 'kr-kueche', at: 30, ruether: 'micha', name: 'Die neue Küche', msg: 'An dem Tag kommt die neue Küche. Kochinsel, vier Meter. Da müssen wir dabei sein, sonst bauen die das falsch auf.' },
+  { id: 'kr-vortrag', at: 40, ruether: 'christian', name: 'Jörgs Vortrag', msg: 'Da hält Jörg seinen Vortrag beim Gewerbeverein: „Die Apotheke der Zukunft“. Zwei Stunden, mit Fragerunde. Da können wir schlecht fehlen.' },
+  { id: 'kr-wagen', at: 45, ruether: 'ramona', name: 'Der neue Wagen', msg: 'Da holen wir den neuen Wagen ab. Mit Einweisung, das zieht sich. Den kann man ja nicht einfach stehen lassen.' },
+  { id: 'kr-wellness', at: 50, ruether: 'viktor', name: 'Das Wellness-Wochenende', msg: 'Das Wochenende sind wir im Wellnesshotel. Der Gutschein verfällt sonst, und der war nicht billig.' },
+  { id: 'kr-pruefung', at: 55, ruether: 'christian', name: 'Die Prüfung', msg: 'An dem Tag kommt die Kammer in die Apotheke. Jörg muss da sein, er will dem Prüfer alles zeigen. Das dauert.' },
 ];
-// Das Finale: ab so vielen Anfragen (seit dem letzten Treffen) und mit allen vier Missionen bleibt eine Buchung stehen
+export const ERSTE = 4; // so viele Missionen müssen freigeschaltet sein, bevor Krämers überhaupt Zeit haben
+// Das Finale: ab so vielen Anfragen (seit dem letzten Treffen) und mit allen freigeschalteten Missionen (mindestens den ersten vier, ERSTE) bleibt eine Buchung stehen
 export const FINALE = { id: 'kr-treffen', at: 35, ruether: 'viktor', name: 'Das Treffen', msg: 'Na gut. Eine Stunde. Aber wir müssen danach direkt los.' };
 
 // Was Krämers schreiben. {q} = Sidequest als Grundform hinter „wir müssen“ (inf), {to} = neuer Termin, {at} = Termin.
@@ -112,10 +119,11 @@ export function kraemer(save) {
 
 export const missionDone = (save, id) => !!save.questLog?.[id]?.done;
 export const unlockedMissions = save => MISSIONS.slice(0, kraemer(save).unlocked);
-// Krämers haben Zeit: alle vier Missionen freigeschaltet und geschafft, dazu FINALE.at Anfragen seit dem letzten Treffen
+// Krämers haben Zeit: die ersten vier Missionen freigeschaltet, jede freigeschaltete geschafft, dazu FINALE.at Anfragen seit dem letzten Treffen.
+// Was noch nicht freigeschaltet ist, hält das Treffen nicht auf: Wer mit vier (oder fünf) Missionen bei 35 Anfragen ist, bekommt es wie bisher
 export function kraemerFree(save) {
   const k = kraemer(save);
-  return k.unlocked >= MISSIONS.length && MISSIONS.every(m => missionDone(save, m.id)) && k.stats.req >= k.metReq + FINALE.at;
+  return k.unlocked >= ERSTE && unlockedMissions(save).every(m => missionDone(save, m.id)) && k.stats.req >= k.metReq + FINALE.at;
 }
 export const openQuests = save => (kraemerFree(save) ? [] : SIDEQUESTS); // Ausreden: alle, bis Krämers Zeit haben
 export const finaleReady = save => kraemer(save).cur?.st === 'ok' && kraemerFree(save);
@@ -298,7 +306,7 @@ export function createKraemer({ el, getSave, persist, toast = () => {}, popup, s
         + `<button class="kr-go${done ? '' : ' primary'}" data-id="${m.id}">${done ? 'Nochmal' : 'Starten'}</button></div>`;
     };
     $('.kr-mtitle').classList.toggle('hidden', !list.length && !fin);
-    $('.kr-mcount').textContent = list.length ? `${list.filter(m => missionDone(save, m.id)).length}/${MISSIONS.length} geschafft` : '';
+    $('.kr-mcount').textContent = list.length ? `${list.filter(m => missionDone(save, m.id)).length}/${list.length} geschafft` : ''; // gezählt wird, was freigeschaltet ist: Wie viele noch kommen, verrät die Zahl nicht
     $('.kr-missions').innerHTML = (fin ? card(FINALE, true) : '') + [...list].reverse().map(m => card(m, false)).join('');
   }
   function renderCal() {
