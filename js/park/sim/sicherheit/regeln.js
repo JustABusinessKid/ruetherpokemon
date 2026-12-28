@@ -23,6 +23,10 @@ export const RAEUMUNG_ZIEL_MIN = 25;         // Detailbuch I
 export const SANI_ZIEL_SEK = 180, BEREIT_ZIEL_SEK = 60;   // Auftrag 11
 export const BESUCHER_TAG = 8500;            // Detailbuch J: Hauptsaison
 export const OEFFNUNG = { auf: 540, zu: 1200, maschinenZu: 1320, hotelZu: 1380 };   // sim.md: 9 bis 20 Uhr, 22 Uhr, 23 Uhr
+export const DIENST = { von: 390, bis: 1320 };   // Auftrag 13, Detailbuch H: Tagdienst von 6:30 (Früh) bis 22:00 Uhr (Spät). Nachts bleiben Sicherheit, Bereitschaft und Zentrale
+export const RUNDGANG = 510;                 // Auftrag 13: 8:30 Uhr geht der Betriebsleiter den Park ab
+export const NOTFALL_HOEHER = 4;             // Auftrag 11: vier im Evakuierungsteam sind höher qualifiziert
+export const ZAUN_M = 2.8;                   // Auftrag 11
 
 // Annahmen des Moduls, je an einer Stelle zu ändern.
 export const FRIST_FAKTOR = 1;               // streckt alle Fristen des Parkleiters
@@ -41,6 +45,17 @@ export const PLAN = {
   verschleissMittel: 1 / 3,
 };
 export const GEHEN = { helfer: 2.5, trage: 1.2, kind: 0.9, raeumung: 1.0 };   // m/s
+// Evakuierung einer Bahn ab der Anordnung: Anfahrt des Teams, dann die Gäste nacheinander aus den Bügeln (je Helferpaar), der letzte geht über Steg und Treppe.
+export const EVAKUIERUNG = { gastSek: 15, liegendSek: 30, stegM: 30, stegMs: 0.7, treppeMs: 0.25 };   // liegend: der Flying Coaster; stegM bis zur nächsten Treppe; treppeMs: Höhenmeter je Sekunde
+export const AUFTRAG_MIN = 60;               // so lange bleibt ein geschicktes Team vor Ort, wenn der Befehl nichts anderes sagt
+export const GRENZEN = { ausMin: [1, 240], dichte: [DICHTE_ROT, 10], minuten: [5, 480] };   // was ein Befehl höchstens verlangen kann: Netz 4 Stunden weg (Batteriepuffer, Detailbuch G5), 10 Personen je m² stehen Schulter an Schulter
+/** Feste Durchsagen. Sie nennen niemanden und sind die einzigen, die hinausgehen, solange ein Kind vermisst wird. */
+export const DURCHSAGEN = {
+  show: 'Die Abendshow beginnt um 19:30 Uhr.',
+  schluss: 'Der Park schließt um 20 Uhr. Wir wünschen einen guten Heimweg.',
+  wetter: 'Das Wetter wird schlechter. Bitte gehen Sie in die Hallen und Restaurants.',
+  ponchos: 'An den Informationspunkten gibt es kostenlose Regenponchos.',
+};
 export const AUSGANG = { notgasseM: 3, torM: 9, proMeterSek: 1.3 };            // Auftrag 11: Notgassen 3 m; Tor wie die Dampfgasse; Personen je Meter und Sekunde
 
 export const uhr = (minute) => { const m = ((Math.round(minute) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
@@ -93,11 +108,18 @@ const BAHN = {
   'Der Dschungel-Schweber': ['schweber-station', 'bahn-schweber', null, 'Eine Gondel'], 'Flug über die Arktis': ['polarhalle', 'bahn-flug'],
   'Durch das Eis': ['polarhalle', 'bahn-eis'], 'Die Legende des Nordlichts': ['polarhalle', null, false, 'Ein Wagen'],
 };
+// Wo eine Einheit stehen bleiben kann, mit der Höhe über Grund: Schienenbahnen aus ihrer Strecke, Turm und Bootslift aus der Höhe des Baus, alles andere fährt am Boden.
+const STELLEN = ['kurz vor der Station', 'auf halber Strecke', 'an der höchsten Stelle'];
+function stellen(name, schiene, hoehe) {
+  if (schiene) { const l = schiene.linie, h = [l[l.length - 1][2], l[l.length >> 1][2], Math.max(...l.map((p) => p[2]))]; return STELLEN.map((n, i) => ({ name: n, hoehe: h[i] })); }
+  if (name === 'Leuchtturm der Winde') return [{ name: 'kurz über dem Einstieg', hoehe: 0 }, { name: 'auf halber Höhe', hoehe: hoehe / 2 }, { name: 'ganz oben', hoehe }];
+  return [...STELLEN.slice(0, 2).map((n) => ({ name: n, hoehe: 0 })), ...(name === 'Pyramide: Wildwasserbahn' ? [{ name: 'oben im Bootslift', hoehe }] : [])];
+}
 const ortPunkt = (PARK, o) => (o.tuer ? feldMeter(PARK, o.tuer) : mitte(o.umriss));
 export function fahrgeschaefte(PARK) {
   return einmal(PARK, 'bahnen', () => PARK.tabellen.detailbuch.find((t) => t.ueber.startsWith('C1')).zeilen.map((r) => {
     const [ortKey, id, draussen, einheit = 'Ein Zug'] = BAHN[r[0]], schiene = PARK.bahnen.find((b) => b.id === id), p = ortPunkt(PARK, PARK.orte[ortKey]);
-    return { name: r[0], id, einheit, plaetze: parseInt(r[1], 10), aussen: schiene ? !schiene.inHalle : draussen, evakMin: EVAK_MIN[r[0]] ?? EVAK_SONST_MIN, ort: ortAn(PARK, p[0], p[1], PARK.orte[ortKey].name) };
+    return { name: r[0], id, einheit, plaetze: parseInt(r[1], 10), aussen: schiene ? !schiene.inHalle : draussen, evakMin: EVAK_MIN[r[0]] ?? EVAK_SONST_MIN, stellen: stellen(r[0], schiene, PARK.orte[ortKey].hoehe), ort: ortAn(PARK, p[0], p[1], PARK.orte[ortKey].name) };
   }));
 }
 

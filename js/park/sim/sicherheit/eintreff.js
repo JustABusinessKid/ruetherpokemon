@@ -1,7 +1,7 @@
 // Park-Simulation, Modul sicherheit: Eintreffzeiten aus eintreff.gen.js lesen (Bereitschaft, Sanitäter, Defibrillator, Station, Notarztwagen).
 import { EINTREFF as E } from './eintreff.gen.js';
 import { netz, kartZeiten, FAHRT } from './gangnetz.js';
-import { mitte } from './geo.js';
+import { mitte, abstand, ortAn } from './geo.js';
 
 export { E as EINTREFF };
 let S = null;
@@ -28,7 +28,7 @@ export function eintreff(x, y) {
     }
     if (best) { c = best.c; luft = best.d; }
   }
-  const a = E.annahmen, ok = s.b1[c] !== 255;
+  const a = E.annahmen, ok = s.b1[c] < 255;   // auch falsch, wenn x oder y keine Zahl ist
   const rp = E.rettungspunkte.map((p, i) => ({ i, sek: p.ringSek + a.umweg * Math.hypot(p.at[0] - x, p.at[1] - y) / (a.schrittKmh / 3.6) })).sort((p, q) => p.sek - q.sek)[0];
   return {
     bereit: ['b1', 'b2', 'b3'].map((k) => (ok ? s[k][c] + Math.ceil(luft / a.fussBereit) : Infinity)),
@@ -37,6 +37,20 @@ export function eintreff(x, y) {
     station: { nr: ok ? s.nah[c] >> 5 : -1, wegM: ok ? s.statWeg[c] * 4 + Math.round(luft) : Infinity },
     naw: { sek: Math.round(rp.sek), ueber: E.rettungspunkte[rp.i].name, zumLandeplatzSek: E.rettungspunkte[rp.i].landeSek },
   };
+}
+
+/** Ort aus einem Befehl: { x, y } in Metern auf der Karte und erreichbar, sonst null. Name und Sektor kommen aus der Karte. */
+export function ortAus(PARK, p) {
+  const auf = (v) => Number.isFinite(v) && v >= 0 && v < PARK.karte.meter;
+  return auf(p?.x) && auf(p?.y) && Number.isFinite(eintreff(p.x, p.y).bereit[0]) ? ortAn(PARK, p.x, p.y, typeof p.name === 'string' && p.name ? p.name : undefined) : null;
+}
+
+/** Anfahrt eines Teams in Sekunden: zu Fuß (Luftlinie mal Umweg) oder mit dem Kart vom nächsten Zugang aus, was schneller ist. */
+export function anfahrt(PARK, von, nach, gesperrt = []) {
+  const a = E.annahmen, fuss = (p, q) => a.umweg * abstand(p, q) / a.fussSani, s = [von.x, von.y], z = [nach.x, nach.y];
+  const start = E.zugaenge.reduce((b, zg, i) => (abstand(zg.tuer, s) < abstand(E.zugaenge[b].tuer, s) ? i : b), 0), g = netz(PARK, gesperrt);
+  const kart = kartZeiten(g, g.knoten.find((k) => k.zugang === start).at).sek;
+  return Math.round(Math.min(fuss(s, z), fuss(s, E.zugaenge[start].tuer) + 2 * a.hubSek + Math.min(...E.zugaenge.map((zg, i) => (kart[i] ?? Infinity) + fuss(zg.tuer, z)))));
 }
 
 const verzugMerk = new Map();
@@ -64,7 +78,7 @@ export function eintreffLage() {
   const b = E.mess.bereit, s = E.mess.sani;
   return {
     zelleM: kante, breite: E.breite, hoehe: E.hoehe, hubSek: FAHRT.hubSek,
-    bereitZielSek: b.ziel, bereitAnteilPark: b.park.anteil, bereitMaxParkSek: b.park.max, bereitMaxOrt: b.park.maxOrt.name, bereitZellenUeber: b.ueber.park.length,
-    saniZielSek: s.ziel, saniAnteilPark: s.park.anteil, saniMaxParkSek: s.park.max, saniZellenUeber: s.ueber.park.length,
+    bereitZielSek: b.ziel, bereitAnteilPark: b.park.anteil, bereitMaxParkSek: b.park.max, bereitMaxOrt: b.park.maxOrt.name, bereitZellenUeber: b.ueber.park.length, bereitAnteilKarte: b.karte.anteil, bereitMaxKarteSek: b.karte.max,
+    saniZielSek: s.ziel, saniAnteilPark: s.park.anteil, saniMaxParkSek: s.park.max, saniZellenUeber: s.ueber.park.length, saniAnteilKarte: s.karte.anteil,
   };
 }

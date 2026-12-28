@@ -3,17 +3,22 @@ import { PLAN, zufall, zwischen } from './regeln.js';
 
 export const SCHWER = { bahn: 1, medizin: 1, gewitter: 1, strom: 1, raeumung: 1 };
 
-/** Mittlerer Verschleiß (0 bis 1) aus der lage eines anderen Moduls: alle Zahlen unter einem Schlüssel „verschleiss“, bis drei Ebenen tief. */
+/**
+ * Mittlerer Verschleiß (0 bis 1) aus der lage eines anderen Moduls: alle Zahlen unter einem Schlüssel „verschleiss“, bis drei Ebenen tief.
+ * Eine Lage rechnet in einer Einheit: ganze Zahlen sind Prozent (so liefert sie netze, eine 1 ist 1 %), sonst sind es Anteile von 0 bis 1.
+ */
 export function verschleiss(lage) {
   const werte = [];
   (function such(o, tiefe) {
     if (!o || typeof o !== 'object' || tiefe > 3) return;
     for (const [k, v] of Object.entries(o)) {
-      if (/verschlei(ss|ß)/i.test(k) && typeof v === 'number') werte.push(v > 1 ? v / 100 : v);
+      if (/verschlei(ss|ß)/i.test(k) && Number.isFinite(v)) werte.push(v);
       else such(v, tiefe + 1);
     }
   })(lage, 0);
-  return werte.length ? Math.max(0, Math.min(1, werte.reduce((a, b) => a + b, 0) / werte.length)) : null;
+  if (!werte.length) return null;
+  const teiler = werte.some((v) => v > 1) || werte.every(Number.isInteger) ? 100 : 1;
+  return Math.max(0, Math.min(1, werte.reduce((a, b) => a + b, 0) / werte.length / teiler));
 }
 
 /** Je 28 Tage ein fester Tag für jeden seltenen Fall und vier Gewittertage: Jeder Ablauf kommt im Monat mindestens einmal vor. */

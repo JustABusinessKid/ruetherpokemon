@@ -1,6 +1,6 @@
 // Park-Simulation, Modul sicherheit: rechnet aus dem Raster der Karte die Eintreffzeiten und schreibt js/park/sim/sicherheit/eintreff.gen.js.
 //   node tools/park/sim_sicherheit.mjs            schreibt die Datei und druckt die Messwerte
-//   node tools/park/sim_sicherheit.mjs --bericht  druckt nur die Zellen über 60 Sekunden als Tabelle
+//   node tools/park/sim_sicherheit.mjs --bericht       druckt nur die Zellen über 60 Sekunden als Tabelle, mit „sani“ die der Sanitäter über 180
 //   import { rechne } from …                      liefert dasselbe als Wert (Tests)
 // Kette je Feld: Bereitschaftsraum → zu Fuß zum Kart → Kart durch die Gänge bis zum Halt am Zugang → 8 Sekunden hinauf → durch die Kulissentür → zu Fuß.
 import fs from 'node:fs';
@@ -174,7 +174,7 @@ export function rechne() {
     return { felder: w.length, unter, ueber: w.length - unter, anteil: Math.round(unter / w.length * 1000) / 10, median: Math.round(w[w.length >> 1]), p90: Math.round(w[Math.floor(w.length * 0.9)]), max: Math.ceil(max), maxOrt: { x: p[0], y: p[1], name: ortName(PARK, p[0], p[1]) } };
   }
   const imPark = (z) => z >= 0 && z <= 4, vorplatz = (z) => z === 5, umland = (z) => z === 6;
-  // Zellen über dem Ziel: im Park und auf dem Vorplatz einzeln mit Ort und Zeit, im Umland nach Ort zusammengefasst.
+  // Zellen über dem Ziel, jede mit Ort und Zeit: im Park und auf dem Vorplatz als Liste [x, y, Sekunden, Ort], im Umland nach Ort geordnet, unter punkte je Zelle [x, y, Sekunden].
   function ueber(wert, ziel) {
     const zellen = new Map();
     for (let k = 0; k < N; k++) {
@@ -188,7 +188,7 @@ export function rechne() {
     for (const [, e] of [...zellen].sort((a, b) => b[1].v - a[1].v)) {
       const p = mPunkt(e.k), name = ortName(PARK, p[0], p[1]);
       if (e.z <= 5) park.push([p[0], p[1], Math.ceil(e.v), name + ' (' + NAMEN[e.z] + ')']);
-      else { const gr = gruppen.get(name) ?? { ort: name, zellen: 0, felder: 0, von: Infinity, bis: 0 }; gr.zellen++; gr.felder += e.felder; gr.von = Math.min(gr.von, Math.ceil(e.v)); gr.bis = Math.max(gr.bis, Math.ceil(e.v)); gruppen.set(name, gr); }
+      else { const gr = gruppen.get(name) ?? { ort: name, zellen: 0, felder: 0, von: Infinity, bis: 0, punkte: [] }; gr.zellen++; gr.punkte.push([p[0], p[1], Math.ceil(e.v)]); gr.felder += e.felder; gr.von = Math.min(gr.von, Math.ceil(e.v)); gr.bis = Math.max(gr.bis, Math.ceil(e.v)); gruppen.set(name, gr); }
     }
     return { park, umland: [...gruppen.values()].sort((a, b) => b.bis - a.bis) };
   }
@@ -233,8 +233,8 @@ export function rechne() {
   }
 
   const mess = {
-    bereit: { ziel: ZIEL_BEREIT, park: messe(beste, ZIEL_BEREIT, imPark), vorplatz: messe(beste, ZIEL_BEREIT, vorplatz), umland: messe(beste, ZIEL_BEREIT, umland), jeWelt: NAMEN.slice(0, 5).map((n, i) => ({ name: n, ...messe(beste, ZIEL_BEREIT, (z) => z === i) })), ueber: ueber(beste, ZIEL_BEREIT), mitVorlauf, varianten, hallen },
-    sani: { ziel: ZIEL_SANI, park: messe(sani, ZIEL_SANI, imPark), vorplatz: messe(sani, ZIEL_SANI, vorplatz), umland: messe(sani, ZIEL_SANI, umland), ueber: ueber(sani, ZIEL_SANI), nurZuFuss: { park: messe(saniFuss, ZIEL_SANI, imPark), vorplatz: messe(saniFuss, ZIEL_SANI, vorplatz) } },
+    bereit: { ziel: ZIEL_BEREIT, park: messe(beste, ZIEL_BEREIT, imPark), vorplatz: messe(beste, ZIEL_BEREIT, vorplatz), umland: messe(beste, ZIEL_BEREIT, umland), karte: messe(beste, ZIEL_BEREIT, () => true), jeWelt: NAMEN.slice(0, 5).map((n, i) => ({ name: n, ...messe(beste, ZIEL_BEREIT, (z) => z === i) })), ueber: ueber(beste, ZIEL_BEREIT), mitVorlauf, varianten, hallen },
+    sani: { ziel: ZIEL_SANI, park: messe(sani, ZIEL_SANI, imPark), vorplatz: messe(sani, ZIEL_SANI, vorplatz), umland: messe(sani, ZIEL_SANI, umland), karte: messe(sani, ZIEL_SANI, () => true), ueber: ueber(sani, ZIEL_SANI), nurZuFuss: { park: messe(saniFuss, ZIEL_SANI, imPark), vorplatz: messe(saniFuss, ZIEL_SANI, vorplatz) } },
     defi: { welten: messe((k) => defi.zeit[k], Infinity, (z) => z >= 0 && z <= 3), betrieb: messe((k) => defi.zeit[k], Infinity, (z) => z === 4) },
     station: { welten: messe(statWeg, Infinity, (z) => z >= 0 && z <= 3), betrieb: messe(statWeg, Infinity, (z) => z === 4) },
     raeumung: { maxWegM: Math.round(raeumWeg), mittelWegM: Math.round(raeumSumme / raeumN), ausgaenge: ausgaenge.length },
@@ -270,22 +270,24 @@ function kuerzeste(g, vonZugang) {
 
 export function alsDatei(d) {
   return '// Erzeugt von tools/park/sim_sicherheit.mjs aus tools/park/data/imaginelane-karte.json und js/park/daten.gen.js. Nicht von Hand ändern.\n'
-    + '// Zellen zu ' + d.zelle + ' Feldern (' + (d.zelle * d.feld).toFixed(2) + ' m), je Zelle der schlechteste Wert ihrer begehbaren Felder. Schichten: ein Byte je Zelle, 255 = nicht begehbar.\n'
+    + '// Zellen zu ' + d.zelle + ' Feldern (' + (d.zelle * d.feld).toFixed(2) + ' m), je Zelle der schlechteste Wert ihrer begehbaren Felder. Schichten: ein Byte je Zelle, 255 = nicht begehbar, 254 = 254 oder mehr (die genaue Zeit steht dann in mess unter ueber).\n'
     + '// b1 bis b3: Sekunden je Bereitschaftsraum. s1, s2: halbe Sekunden je Sanitätsstation. nah: Nummer des Defibrillators + 32 × Station. defiWeg: Meter / 2. statWeg: Meter / 4.\n'
     + 'export const EINTREFF = ' + JSON.stringify(d) + ';\nexport default EINTREFF;\n';
 }
 
-/** Alle Zellen über 60 Sekunden als Markdown, nach Ort (für docs/park/sim-sicherheit.md). */
-export function bericht(d) {
+/** Alle Zellen über dem Ziel als Markdown, nach Ort, jede mit Punkt und Zeit (für docs/park/sim-sicherheit.md). wer: 'bereit' oder 'sani'. */
+export function bericht(d, wer = 'bereit') {
+  const m = d.mess[wer];
   const orte = new Map();
-  for (const [x, y, sek, ort] of d.mess.bereit.ueber.park) orte.set(ort, [...(orte.get(ort) ?? []), `${x}/${y}: ${sek} s`]);
-  return ['| Ort | Zellen | Punkt x/y in Metern: Zeit |', '|---|---|---|', ...[...orte].map(([ort, z]) => `| ${ort} | ${z.length} | ${z.join(', ')} |`),
-    '', '| Umland | Zellen | Zeit |', '|---|---|---|', ...d.mess.bereit.ueber.umland.map((g) => `| ${g.ort} | ${g.zellen} | ${g.von} bis ${g.bis} s |`)].join('\n');
+  for (const [x, y, sek, ort] of m.ueber.park) orte.set(ort, [...(orte.get(ort) ?? []), `${x}/${y}: ${sek} s`]);
+  const park = ['| Ort | Zellen | Punkt x/y in Metern: Zeit |', '|---|---|---|', ...[...orte].map(([ort, z]) => `| ${ort} | ${z.length} | ${z.join(', ')} |`), ''];
+  return [...(orte.size ? park : []), '| Umland | Zellen | Zeit | Punkt x/y in Metern: Sekunden |', '|---|---|---|---|',
+    ...m.ueber.umland.map((g) => `| ${g.ort} | ${g.zellen} | ${g.von} bis ${g.bis} s | ${g.punkte.map(([x, y, s]) => `${x}/${y}: ${s}`).join(', ')} |`)].join('\n');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const t0 = performance.now(), d = rechne(), text = alsDatei(d);
-  if (process.argv.includes('--bericht')) { console.log(bericht(d)); process.exit(0); }
+  if (process.argv.includes('--bericht')) { console.log(bericht(d, process.argv.includes('sani') ? 'sani' : 'bereit')); process.exit(0); }
   fs.writeFileSync(ZIEL, text);
   const m = d.mess, z = (x) => `${x.felder} Felder, ${x.anteil} % im Ziel, ${x.ueber} darüber, Median ${x.median} s, 90 % unter ${x.p90} s, höchstens ${x.max} s (${x.maxOrt.name} ${x.maxOrt.x}/${x.maxOrt.y})`;
   console.log(ZIEL, text.length, 'Bytes,', Math.round(performance.now() - t0), 'ms');
@@ -296,6 +298,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log('                          Vorplatz:', z(m.bereit.vorplatz));
   console.log('                          Umland:', z(m.bereit.umland));
   console.log('   Zellen über 60 s im Park und auf dem Vorplatz:', m.bereit.ueber.park.length, m.bereit.ueber.park.map((e) => `${e[3]} ${e[0]}/${e[1]}: ${e[2]} s`).join('; '));
+  console.log('                          ganze Außenkarte:', z(m.bereit.karte));
   console.log('   Umland über 60 s:', m.bereit.ueber.umland.map((e) => `${e.ort}: ${e.zellen} Zellen, ${e.von} bis ${e.bis} s`).join('; '));
   console.log('   mit Ausrückezeit:', m.bereit.mitVorlauf.map((e) => `+${e.vorlaufSek} s: ${e.anteil} %`).join(', '));
   console.log('   Varianten:', m.bereit.varianten.map((e) => `${e.name}: ${e.anteil} %, ${e.ueber} Felder darüber, höchstens ${e.max} s`).join('; '));

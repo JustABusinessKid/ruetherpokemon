@@ -115,7 +115,9 @@ test('Bahnstillstand: Zeitziele 8, 12 und 6 Minuten, Neustart und Evakuierung', 
     let lauf = null;
     for (let i = 0; i < 40 && !lauf?.fall.schritte.includes('evakuierung'); i++) lauf = spiele('bahn', { wunsch: { bahn }, vorher: (z) => { z.nr += i; } });
     assert.ok(lauf.fall.schritte.includes('evakuierung'), bahn);
-    assert.ok(lauf.fall.mess.evakMin <= lauf.fall.mess.evakZielMin, `${bahn}: ${lauf.fall.mess.evakMin} von ${lauf.fall.mess.evakZielMin}`);
+    // Kein Soll auf das Zeitziel: Die Zeit ist gerechnet (sim-sicherheit-befunde, Befund 8) und kann darüber liegen. Hier zählt, dass der Schritt so lange dauert, wie er sagt.
+    const [ab, bis] = ['evakuierung', 'zeitfenster'].map((s) => lauf.ereignisse.find((e) => e.schritt === s && e.art === 'sicherheit-schritt').minute);
+    assert.ok(Math.abs(bis - ab - lauf.fall.mess.evakMin) < 0.02, `${bahn}: ${bis - ab} gegen ${lauf.fall.mess.evakMin}`);
     zeiten[bahn] = lauf.fall.mess;
     const stopp = lauf.alle.find((e) => e.art === 'sicherheit-fernstopp');
     assert.equal(stopp.ziel, 'bahnen'); assert.deepEqual(stopp.bahnen, [bahn]);
@@ -131,7 +133,7 @@ test('Bahnstillstand: Zeitziele 8, 12 und 6 Minuten, Neustart und Evakuierung', 
   for (let i = 0; i < 40 && !(neu?.fall.schritte.includes('neustart') && !neu.fall.schritte.includes('evakuierung')); i++) neu = spiele('bahn', { vorher: (z) => { z.nr += i; } });
   assert.ok(neu.fall.schritte.includes('neustart') && neu.z.gestoppt.length === 0);
   assert.ok(neu.alle.some((e) => e.art === 'sicherheit-freigabe' && e.ziel === 'bahnen'));
-  t.diagnostic(`gemessen: ${Object.entries(zeiten).map(([b, m]) => `${b} ${String(m.evakMin).replace('.', ',')} von ${m.evakZielMin} Minuten`).join('; ')}`);
+  t.diagnostic(`gemessen: ${Object.entries(zeiten).map(([b, m]) => `${b} ${String(m.evakMin).replace('.', ',')} von ${m.evakZielMin} Minuten aus ${m.evakHoeheM} m Höhe${m.evakMin > m.evakZielMin ? ' (NICHT ERREICHT)' : ''}`).join('; ')}`);
 });
 
 test('Medizinischer Notfall: Defibrillator, Sanitäter unter 3 Minuten, Notarztwagen, Luftrettung', (t) => {
