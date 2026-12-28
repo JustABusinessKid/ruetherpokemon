@@ -1,0 +1,6739 @@
+{
+ "karte": {
+  "breite": 716.8,
+  "hoehe": 716.8,
+  "einheit": "m",
+  "ursprung": "Nordwestecke, x nach Osten, y nach Süden"
+ },
+ "bereiche": [
+  {
+   "name": "Reich der Maschinen",
+   "flaeche": 51622,
+   "umriss": [
+    [
+     141,
+     343
+    ],
+    [
+     222,
+     333
+    ],
+    [
+     249,
+     343
+    ],
+    [
+     293,
+     332
+    ],
+    [
+     320,
+     307
+    ],
+    [
+     356,
+     289
+    ],
+    [
+     386,
+     293
+    ],
+    [
+     408,
+     320
+    ],
+    [
+     432,
+     356
+    ],
+    [
+     430,
+     399
+    ],
+    [
+     448,
+     448
+    ],
+    [
+     450,
+     500
+    ],
+    [
+     159,
+     500
+    ],
+    [
+     143,
+     448
+    ]
+   ]
+  },
+  {
+   "name": "Hafenstadt des 19. Jahrhunderts",
+   "flaeche": 37530,
+   "umriss": [
+    [
+     141,
+     343
+    ],
+    [
+     222,
+     333
+    ],
+    [
+     249,
+     343
+    ],
+    [
+     293,
+     332
+    ],
+    [
+     320,
+     307
+    ],
+    [
+     332,
+     263
+    ],
+    [
+     314,
+     228
+    ],
+    [
+     296,
+     134
+    ],
+    [
+     289,
+     81
+    ],
+    [
+     252,
+     90
+    ],
+    [
+     186,
+     125
+    ],
+    [
+     146,
+     196
+    ],
+    [
+     134,
+     280
+    ]
+   ]
+  },
+  {
+   "name": "Dschungelabenteuer",
+   "flaeche": 55611,
+   "umriss": [
+    [
+     320,
+     307
+    ],
+    [
+     332,
+     263
+    ],
+    [
+     314,
+     228
+    ],
+    [
+     296,
+     134
+    ],
+    [
+     289,
+     81
+    ],
+    [
+     358,
+     65
+    ],
+    [
+     448,
+     63
+    ],
+    [
+     526,
+     83
+    ],
+    [
+     571,
+     140
+    ],
+    [
+     584,
+     276
+    ],
+    [
+     510,
+     269
+    ],
+    [
+     475,
+     287
+    ],
+    [
+     435,
+     280
+    ],
+    [
+     386,
+     293
+    ],
+    [
+     356,
+     289
+    ]
+   ]
+  },
+  {
+   "name": "Polarlichterwelt",
+   "flaeche": 27819,
+   "umriss": [
+    [
+     386,
+     293
+    ],
+    [
+     435,
+     280
+    ],
+    [
+     475,
+     287
+    ],
+    [
+     510,
+     269
+    ],
+    [
+     584,
+     276
+    ],
+    [
+     587,
+     358
+    ],
+    [
+     585,
+     450
+    ],
+    [
+     448,
+     448
+    ],
+    [
+     430,
+     399
+    ],
+    [
+     432,
+     356
+    ],
+    [
+     408,
+     320
+    ]
+   ]
+  },
+  {
+   "name": "Betriebshof",
+   "flaeche": 6234,
+   "umriss": [
+    [
+     448,
+     448
+    ],
+    [
+     585,
+     450
+    ],
+    [
+     571,
+     488
+    ],
+    [
+     538,
+     500
+    ],
+    [
+     450,
+     500
+    ]
+   ]
+  }
+ ],
+ "plaetze": [
+  {
+   "name": "Kesselplatz",
+   "flaeche": 1488
+  },
+  {
+   "name": "Fabrikhof",
+   "flaeche": 1266
+  },
+  {
+   "name": "Tempelplatz",
+   "flaeche": 1012
+  },
+  {
+   "name": "Dorfplatz",
+   "flaeche": 1072
+  },
+  {
+   "name": "Hansaplatz",
+   "flaeche": 542
+  },
+  {
+   "name": "Verteilerplatz",
+   "flaeche": 3027
+  }
+ ],
+ "wege": [
+  {
+   "name": "Dampfgasse",
+   "breite": 9.5,
+   "linie": [
+    [
+     358,
+     504
+    ],
+    [
+     357,
+     479
+    ],
+    [
+     344,
+     460
+    ],
+    [
+     351,
+     438
+    ],
+    [
+     337,
+     413
+    ],
+    [
+     327,
+     399
+    ]
+   ]
+  },
+  {
+   "name": "Schlackengasse",
+   "breite": 8.2,
+   "linie": [
+    [
+     325,
+     394
+    ],
+    [
+     300,
+     399
+    ],
+    [
+     281,
+     408
+    ],
+    [
+     264,
+     392
+    ],
+    [
+     243,
+     385
+    ],
+    [
+     236,
+     363
+    ],
+    [
+     227,
+     346
+    ],
+    [
+     215,
+     334
+    ]
+   ]
+  },
+  {
+   "name": "Hinterhofgasse",
+   "breite": 6.4,
+   "linie": [
+    [
+     281,
+     408
+    ],
+    [
+     274,
+     426
+    ],
+    [
+     288,
+     445
+    ],
+    [
+     316,
+     451
+    ],
+    [
+     344,
+     460
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Reich der Maschinen",
+   "breite": 6.4,
+   "linie": [
+    [
+     274,
+     426
+    ],
+    [
+     263,
+     438
+    ]
+   ]
+  },
+  {
+   "name": "Ventilgasse",
+   "breite": 8.2,
+   "linie": [
+    [
+     327,
+     392
+    ],
+    [
+     337,
+     361
+    ],
+    [
+     326,
+     339
+    ],
+    [
+     339,
+     319
+    ],
+    [
+     357,
+     304
+    ],
+    [
+     361,
+     288
+    ]
+   ]
+  },
+  {
+   "name": "Kohlengasse",
+   "breite": 8.2,
+   "linie": [
+    [
+     329,
+     394
+    ],
+    [
+     366,
+     388
+    ],
+    [
+     382,
+     396
+    ],
+    [
+     404,
+     386
+    ],
+    [
+     421,
+     377
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Reich der Maschinen",
+   "breite": 6.4,
+   "linie": [
+    [
+     366,
+     388
+    ],
+    [
+     375,
+     411
+    ],
+    [
+     365,
+     430
+    ],
+    [
+     371,
+     448
+    ],
+    [
+     357,
+     470
+    ]
+   ]
+  },
+  {
+   "name": "Schmugglertor",
+   "breite": 8.2,
+   "linie": [
+    [
+     215,
+     334
+    ],
+    [
+     202,
+     319
+    ],
+    [
+     208,
+     300
+    ],
+    [
+     197,
+     282
+    ]
+   ]
+  },
+  {
+   "name": "Ankergasse",
+   "breite": 7.8,
+   "linie": [
+    [
+     237,
+     222
+    ],
+    [
+     249,
+     206
+    ],
+    [
+     240,
+     188
+    ],
+    [
+     255,
+     170
+    ],
+    [
+     248,
+     149
+    ],
+    [
+     227,
+     137
+    ]
+   ]
+  },
+  {
+   "name": "Netzmachergasse",
+   "breite": 8.2,
+   "linie": [
+    [
+     267,
+     253
+    ],
+    [
+     284,
+     242
+    ],
+    [
+     292,
+     222
+    ],
+    [
+     310,
+     211
+    ],
+    [
+     327,
+     206
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Hafenstadt",
+   "breite": 6.4,
+   "linie": [
+    [
+     284,
+     242
+    ],
+    [
+     295,
+     260
+    ],
+    [
+     282,
+     277
+    ],
+    [
+     264,
+     282
+    ]
+   ]
+  },
+  {
+   "name": "Teergasse",
+   "breite": 6.4,
+   "linie": [
+    [
+     193,
+     260
+    ],
+    [
+     177,
+     251
+    ],
+    [
+     167,
+     231
+    ],
+    [
+     178,
+     208
+    ],
+    [
+     197,
+     190
+    ],
+    [
+     208,
+     168
+    ],
+    [
+     227,
+     137
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Hafenstadt",
+   "breite": 5.6,
+   "linie": [
+    [
+     240,
+     188
+    ],
+    [
+     217,
+     183
+    ],
+    [
+     197,
+     190
+    ]
+   ]
+  },
+  {
+   "name": "Lotsengang",
+   "breite": 5.6,
+   "linie": [
+    [
+     255,
+     170
+    ],
+    [
+     276,
+     164
+    ],
+    [
+     280,
+     186
+    ],
+    [
+     292,
+     222
+    ]
+   ]
+  },
+  {
+   "name": "Pfad der Ahnen",
+   "breite": 8.2,
+   "linie": [
+    [
+     327,
+     206
+    ],
+    [
+     342,
+     198
+    ],
+    [
+     348,
+     179
+    ],
+    [
+     370,
+     168
+    ],
+    [
+     384,
+     183
+    ],
+    [
+     393,
+     208
+    ],
+    [
+     405,
+     228
+    ]
+   ]
+  },
+  {
+   "name": "Schlucht",
+   "breite": 8.2,
+   "linie": [
+    [
+     361,
+     288
+    ],
+    [
+     371,
+     268
+    ],
+    [
+     360,
+     249
+    ],
+    [
+     381,
+     235
+    ],
+    [
+     405,
+     228
+    ]
+   ]
+  },
+  {
+   "name": "Tempelring",
+   "breite": 7.8,
+   "linie": [
+    [
+     405,
+     228
+    ],
+    [
+     428,
+     242
+    ],
+    [
+     444,
+     256
+    ],
+    [
+     472,
+     253
+    ],
+    [
+     494,
+     237
+    ],
+    [
+     506,
+     214
+    ],
+    [
+     501,
+     186
+    ],
+    [
+     510,
+     159
+    ],
+    [
+     492,
+     138
+    ],
+    [
+     459,
+     132
+    ],
+    [
+     430,
+     139
+    ],
+    [
+     405,
+     132
+    ],
+    [
+     385,
+     146
+    ],
+    [
+     370,
+     168
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Dschungelabenteuer",
+   "breite": 6.4,
+   "linie": [
+    [
+     405,
+     132
+    ],
+    [
+     413,
+     120
+    ]
+   ]
+  },
+  {
+   "name": "Eisspalte",
+   "breite": 8.2,
+   "linie": [
+    [
+     494,
+     237
+    ],
+    [
+     519,
+     249
+    ],
+    [
+     513,
+     268
+    ],
+    [
+     517,
+     287
+    ]
+   ]
+  },
+  {
+   "name": "Der vergessene Tempel",
+   "breite": 5.6,
+   "linie": [
+    [
+     348,
+     179
+    ],
+    [
+     336,
+     164
+    ],
+    [
+     343,
+     143
+    ],
+    [
+     365,
+     139
+    ],
+    [
+     385,
+     146
+    ]
+   ]
+  },
+  {
+   "name": "Seitengasse Dschungelabenteuer",
+   "breite": 5.6,
+   "linie": [
+    [
+     494,
+     237
+    ],
+    [
+     506,
+     241
+    ],
+    [
+     515,
+     246
+    ],
+    [
+     535,
+     245
+    ]
+   ]
+  },
+  {
+   "name": "Nordlichtgasse",
+   "breite": 8.2,
+   "linie": [
+    [
+     517,
+     287
+    ],
+    [
+     506,
+     302
+    ],
+    [
+     488,
+     296
+    ],
+    [
+     468,
+     309
+    ],
+    [
+     448,
+     302
+    ],
+    [
+     437,
+     318
+    ],
+    [
+     448,
+     338
+    ],
+    [
+     441,
+     361
+    ],
+    [
+     421,
+     377
+    ]
+   ]
+  },
+  {
+   "name": "Gletscherspalte",
+   "breite": 9.5,
+   "linie": [
+    [
+     508,
+     305
+    ],
+    [
+     513,
+     318
+    ],
+    [
+     517,
+     333
+    ]
+   ]
+  },
+  {
+   "name": "Zugang Gießhalle",
+   "breite": 6.4,
+   "linie": [
+    [
+     236,
+     364
+    ],
+    [
+     217,
+     366
+    ]
+   ]
+  },
+  {
+   "name": "Zugang Volldampf",
+   "breite": 6.4,
+   "linie": [
+    [
+     358,
+     468
+    ],
+    [
+     381,
+     468
+    ]
+   ]
+  },
+  {
+   "name": "Zugang Pyramide",
+   "breite": 7.8,
+   "linie": [
+    [
+     408,
+     224
+    ],
+    [
+     424,
+     212
+    ]
+   ]
+  },
+  {
+   "name": "Zugang Polarhotel",
+   "breite": 6.4,
+   "linie": [
+    [
+     517,
+     300
+    ],
+    [
+     528,
+     300
+    ]
+   ]
+  }
+ ],
+ "bauten": [
+  {
+   "name": "Kassen · Gästeservice",
+   "welt": "eingang",
+   "at": [
+    325,
+    512
+   ],
+   "b": 15,
+   "t": 11,
+   "h": 6.0,
+   "zweck": "Tickets, Jahreskarten, Rollstuhl- und Bollerwagenverleih."
+  },
+  {
+   "name": "Medizinische Station 1",
+   "welt": "eingang",
+   "at": [
+    391,
+    512
+   ],
+   "b": 15,
+   "t": 11,
+   "h": 6.0,
+   "zweck": "Voll ausgestattet, mit Zufahrt für den eigenen Notarztwagen."
+  },
+  {
+   "name": "Besucherparkplatz",
+   "welt": "eingang",
+   "at": [
+    358,
+    629
+   ],
+   "b": 650,
+   "t": 157,
+   "h": null,
+   "zweck": "3.500 Stellplätze, außerhalb des Parks."
+  },
+  {
+   "name": "Parkplatz Hafenhotel",
+   "welt": "eingang",
+   "at": [
+    83,
+    199
+   ],
+   "b": 63,
+   "t": 45,
+   "h": null,
+   "zweck": "–"
+  },
+  {
+   "name": "Parkplatz Polarhotel",
+   "welt": "eingang",
+   "at": [
+    641,
+    300
+   ],
+   "b": 54,
+   "t": 45,
+   "h": null,
+   "zweck": "–"
+  },
+  {
+   "name": "Personalparkplatz",
+   "welt": "eingang",
+   "at": [
+    641,
+    455
+   ],
+   "b": 76,
+   "t": 45,
+   "h": null,
+   "zweck": "–"
+  },
+  {
+   "name": "Gießhalle · Der Sturz der Maschine",
+   "welt": "maschinen",
+   "at": [
+    196,
+    379
+   ],
+   "b": 67,
+   "t": 45,
+   "h": 22.0,
+   "zweck": "Station des Dive Coasters mit Schmelzöfen und Kettenlift durch das Dach."
+  },
+  {
+   "name": "Turbinenhalle · Multi-Launch Coaster",
+   "welt": "maschinen",
+   "at": [
+    412,
+    473
+   ],
+   "b": 64,
+   "t": 40,
+   "h": 18.0,
+   "zweck": "Station und erster Launch, komplett im Dunkeln."
+  },
+  {
+   "name": "Mechanikerladen",
+   "welt": "maschinen",
+   "at": [
+    300,
+    461
+   ],
+   "b": 15,
+   "t": 15,
+   "h": 6.9,
+   "zweck": "Parkshop mit Kernsortiment und Steampunk-Kleidung."
+  },
+  {
+   "name": "Schornstein-Lounge",
+   "welt": "maschinen",
+   "at": [
+    335,
+    433
+   ],
+   "b": 14,
+   "t": 13,
+   "h": 12.0,
+   "zweck": "Frühstückscafé, 60 Plätze."
+  },
+  {
+   "name": "Der Dampfkessel",
+   "welt": "maschinen",
+   "at": [
+    300,
+    412
+   ],
+   "b": 15,
+   "t": 13,
+   "h": 9.0,
+   "zweck": "Premium-Sandwiches, Terrasse zum Kesselplatz."
+  },
+  {
+   "name": "Kesselhaus",
+   "welt": "maschinen",
+   "at": [
+    356,
+    409
+   ],
+   "b": 23,
+   "t": 19,
+   "h": 8.5,
+   "zweck": "Burger-Restaurant auf zwei Ebenen, 200 Plätze."
+  },
+  {
+   "name": "Walzwerk",
+   "welt": "maschinen",
+   "at": [
+    262,
+    379
+   ],
+   "b": 22,
+   "t": 17,
+   "h": 8.5,
+   "zweck": "Kulisse und Wartebereich."
+  },
+  {
+   "name": "Toiletten Maschinen",
+   "welt": "maschinen",
+   "at": [
+    290,
+    453
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.9,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Wartebereich Der Sturz der Maschine",
+   "welt": "maschinen",
+   "at": [
+    227,
+    382
+   ],
+   "b": 20,
+   "t": 20,
+   "h": 12.0,
+   "zweck": "Überdachte Warteschlange für 400 Personen, eigener Premium-Zugang."
+  },
+  {
+   "name": "Wartebereich Volldampf",
+   "welt": "maschinen",
+   "at": [
+    379,
+    434
+   ],
+   "b": 17,
+   "t": 16,
+   "h": 9.0,
+   "zweck": "Thematisierte Warteschlange zwischen Turbinen."
+  },
+  {
+   "name": "Premium-Lounge",
+   "welt": "maschinen",
+   "at": [
+    345,
+    367
+   ],
+   "b": 15,
+   "t": 12,
+   "h": 9.0,
+   "zweck": "Rückzugsort für 200 Premium-Gäste am Tag, mit Getränken."
+  },
+  {
+   "name": "Information Maschinen · Kinderwarteraum",
+   "welt": "maschinen",
+   "at": [
+    319,
+    441
+   ],
+   "b": 13,
+   "t": 10,
+   "h": 8.0,
+   "zweck": "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+  },
+  {
+   "name": "Toiletten Schlackengasse",
+   "welt": "maschinen",
+   "at": [
+    250,
+    396
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Kohlengasse",
+   "welt": "maschinen",
+   "at": [
+    391,
+    383
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Verteilerplatz",
+   "welt": "maschinen",
+   "at": [
+    303,
+    475
+   ],
+   "b": 11,
+   "t": 10,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Ventilgasse",
+   "welt": "maschinen",
+   "at": [
+    321,
+    348
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Hinterhof",
+   "welt": "maschinen",
+   "at": [
+    278,
+    443
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Stahltor",
+   "welt": "maschinen",
+   "at": [
+    358,
+    494
+   ],
+   "b": 27,
+   "t": 8,
+   "h": 14.0,
+   "zweck": "Haupteingang mit sieben Zahnrädern."
+  },
+  {
+   "name": "Kühlhaustor",
+   "welt": "maschinen",
+   "at": [
+    427,
+    372
+   ],
+   "b": 19,
+   "t": 9,
+   "h": 6.5,
+   "zweck": "Kurzer Rückweg von der Polarlichterwelt zum Ausgang."
+  },
+  {
+   "name": "Mini-Fabrik",
+   "welt": "maschinen",
+   "at": [
+    258,
+    450
+   ],
+   "b": 48,
+   "t": 34,
+   "h": null,
+   "zweck": "Kinderbereich im geschlossenen Fabrikhof: Kletterfabrik, Rutschen, Wasserspiel."
+  },
+  {
+   "name": "Die Schaltzentrale",
+   "welt": "maschinen",
+   "at": [
+    327,
+    395
+   ],
+   "b": 22,
+   "t": 18,
+   "h": null,
+   "zweck": "Fotopunkt auf dem Kesselplatz mit Schwungrad von 12 m Durchmesser."
+  },
+  {
+   "name": "Kesselplatz",
+   "welt": "maschinen",
+   "at": [
+    325,
+    394
+   ],
+   "b": 46,
+   "t": 41,
+   "h": null,
+   "zweck": "Platz"
+  },
+  {
+   "name": "Die Schmugglergrotte",
+   "welt": "hafen",
+   "at": [
+    289,
+    299
+   ],
+   "b": 81,
+   "t": 46,
+   "h": 15.0,
+   "zweck": "Boots-Dark-Ride im Felsmassiv, 600 Personen pro Stunde."
+  },
+  {
+   "name": "Hafenhotel",
+   "welt": "hafen",
+   "at": [
+    161,
+    187
+   ],
+   "b": 222,
+   "t": 53,
+   "h": 19.0,
+   "zweck": "150 Zimmer als Häuserfront des Hafens. Hotelbar mit drei Séparées."
+  },
+  {
+   "name": "Kapitänskajüte",
+   "welt": "hafen",
+   "at": [
+    213,
+    215
+   ],
+   "b": 17,
+   "t": 13,
+   "h": 13.0,
+   "zweck": "Gehobenes Seafood. Dachrestaurant nur auf Einladung."
+  },
+  {
+   "name": "Markthalle am Kai",
+   "welt": "hafen",
+   "at": [
+    275,
+    267
+   ],
+   "b": 16,
+   "t": 13,
+   "h": 10.0,
+   "zweck": "Maritime Street-Food-Stände."
+  },
+  {
+   "name": "Hafenkneipe",
+   "welt": "hafen",
+   "at": [
+    189,
+    234
+   ],
+   "b": 15,
+   "t": 13,
+   "h": 11.0,
+   "zweck": "Seemannskost, Fisch und Bier."
+  },
+  {
+   "name": "Die Schiffskammer",
+   "welt": "hafen",
+   "at": [
+    218,
+    298
+   ],
+   "b": 14,
+   "t": 12,
+   "h": 10.0,
+   "zweck": "Nautischer Shop."
+  },
+  {
+   "name": "Kontorhaus · Anleger Hafenrundfahrt",
+   "welt": "hafen",
+   "at": [
+    261,
+    221
+   ],
+   "b": 14,
+   "t": 13,
+   "h": 13.0,
+   "zweck": "Einstieg der Hafenrundfahrt, 400 Personen pro Stunde."
+  },
+  {
+   "name": "Station Sturmbucht",
+   "welt": "hafen",
+   "at": [
+    197,
+    300
+   ],
+   "b": 12,
+   "t": 10,
+   "h": 9.0,
+   "zweck": "Einstieg Rafting, 900 Personen pro Stunde."
+  },
+  {
+   "name": "Eiskiosk am Leuchtturm",
+   "welt": "hafen",
+   "at": [
+    237,
+    295
+   ],
+   "b": 8,
+   "t": 7,
+   "h": 6.0,
+   "zweck": "Getränke, im Kanalwasser gekühlt."
+  },
+  {
+   "name": "Toiletten Hafen",
+   "welt": "hafen",
+   "at": [
+    253,
+    196
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Information Hafen · Kinderwarteraum",
+   "welt": "hafen",
+   "at": [
+    189,
+    280
+   ],
+   "b": 10,
+   "t": 8,
+   "h": 9.0,
+   "zweck": "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum. Start der Schatzsuche."
+  },
+  {
+   "name": "Toiletten Teergasse",
+   "welt": "hafen",
+   "at": [
+    177,
+    231
+   ],
+   "b": 9,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Hansaplatz",
+   "welt": "hafen",
+   "at": [
+    239,
+    154
+   ],
+   "b": 9,
+   "t": 7,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Netzmachergasse",
+   "welt": "hafen",
+   "at": [
+    298,
+    208
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Hafenbecken",
+   "welt": "hafen",
+   "at": [
+    254,
+    290
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Schmugglertor",
+   "welt": "hafen",
+   "at": [
+    217,
+    336
+   ],
+   "b": 17,
+   "t": 9,
+   "h": 11.0,
+   "zweck": "Überbauter Durchgang vom Reich der Maschinen in den Hafen."
+  },
+  {
+   "name": "Leuchtturm der Winde",
+   "welt": "hafen",
+   "at": [
+    233,
+    262
+   ],
+   "b": 17,
+   "t": 17,
+   "h": 65.0,
+   "zweck": "Gyro Tower und Wahrzeichen, 240 Personen pro Stunde. Mittelpunkt der Abendshow."
+  },
+  {
+   "name": "Hafenbecken",
+   "welt": "hafen",
+   "at": [
+    230,
+    256
+   ],
+   "b": 64,
+   "t": 57,
+   "h": null,
+   "zweck": "Bühne der Abendshow, umschlossen von Häusern."
+  },
+  {
+   "name": "Sturmbucht · Der Zorn der See",
+   "welt": "hafen",
+   "at": [
+    170,
+    308
+   ],
+   "b": 59,
+   "t": 54,
+   "h": null,
+   "zweck": "Rafting zwischen den Häusern, Kanal 192 m lang."
+  },
+  {
+   "name": "Hafenrundfahrt",
+   "welt": "hafen",
+   "at": [
+    159,
+    212
+   ],
+   "b": 121,
+   "t": 52,
+   "h": null,
+   "zweck": "Bootsfahrt durch 319 m enge Kanäle zwischen den Hauswänden."
+  },
+  {
+   "name": "Hansaplatz",
+   "welt": "hafen",
+   "at": [
+    225,
+    143
+   ],
+   "b": 31,
+   "t": 25,
+   "h": null,
+   "zweck": "Platz"
+  },
+  {
+   "name": "Die Pyramide",
+   "welt": "dschungel",
+   "at": [
+    454,
+    188
+   ],
+   "b": 63,
+   "t": 63,
+   "h": 40.0,
+   "zweck": "Dark Ride, Wildwasserbahn mit Bootslift, Fine Dining, Tempelbar und Shop „Der Tempelwächter“."
+  },
+  {
+   "name": "Station Die Rache der Inka",
+   "welt": "dschungel",
+   "at": [
+    414,
+    110
+   ],
+   "b": 40,
+   "t": 16,
+   "h": 10.0,
+   "zweck": "Invertierte Achterbahn mit vier Inversionen."
+  },
+  {
+   "name": "Station Familienachterbahn",
+   "welt": "dschungel",
+   "at": [
+    536,
+    236
+   ],
+   "b": 29,
+   "t": 11,
+   "h": 6.0,
+   "zweck": "Ab 110 cm."
+  },
+  {
+   "name": "Dschungelcamp",
+   "welt": "dschungel",
+   "at": [
+    387,
+    251
+   ],
+   "b": 19,
+   "t": 16,
+   "h": 8.0,
+   "zweck": "Buffetrestaurant mit Grillstation."
+  },
+  {
+   "name": "Expeditionscafé",
+   "welt": "dschungel",
+   "at": [
+    354,
+    165
+   ],
+   "b": 15,
+   "t": 11,
+   "h": 7.0,
+   "zweck": "Frühstück ab 7 Uhr."
+  },
+  {
+   "name": "Station Dschungel-Schweber",
+   "welt": "dschungel",
+   "at": [
+    398,
+    191
+   ],
+   "b": 15,
+   "t": 12,
+   "h": 8.0,
+   "zweck": "Gondelfahrt um die Pyramide."
+  },
+  {
+   "name": "Toiletten Dschungel",
+   "welt": "dschungel",
+   "at": [
+    462,
+    263
+   ],
+   "b": 11,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Information Dschungel · Kinderwarteraum",
+   "welt": "dschungel",
+   "at": [
+    426,
+    253
+   ],
+   "b": 13,
+   "t": 10,
+   "h": 7.0,
+   "zweck": "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+  },
+  {
+   "name": "Medizinische Station 2",
+   "welt": "dschungel",
+   "at": [
+    490,
+    252
+   ],
+   "b": 16,
+   "t": 11,
+   "h": 7.0,
+   "zweck": "Zwischen Dschungel und Polarlichterwelt, voll ausgestattet."
+  },
+  {
+   "name": "Toiletten Schlucht",
+   "welt": "dschungel",
+   "at": [
+    376,
+    261
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Tempelring",
+   "welt": "dschungel",
+   "at": [
+    499,
+    166
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Ahnenpfad",
+   "welt": "dschungel",
+   "at": [
+    336,
+    190
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Pyramide",
+   "welt": "dschungel",
+   "at": [
+    431,
+    129
+   ],
+   "b": 10,
+   "t": 9,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Tunnel zur Schlucht",
+   "welt": "dschungel",
+   "at": [
+    360,
+    293
+   ],
+   "b": 16,
+   "t": 11,
+   "h": 10.0,
+   "zweck": "Dampftunnel, an dessen Ende der Dschungel beginnt."
+  },
+  {
+   "name": "Wurzeltunnel",
+   "welt": "dschungel",
+   "at": [
+    321,
+    207
+   ],
+   "b": 16,
+   "t": 12,
+   "h": 10.0,
+   "zweck": "Tunnel zwischen Hafen und Dschungel."
+  },
+  {
+   "name": "Der vergessene Tempel",
+   "welt": "dschungel",
+   "at": [
+    339,
+    156
+   ],
+   "b": 57,
+   "t": 37,
+   "h": null,
+   "zweck": "Schmaler Pfad durch Ruinen, vorbei an Bach und Wasserfall."
+  },
+  {
+   "name": "Tempelplatz",
+   "welt": "dschungel",
+   "at": [
+    404,
+    230
+   ],
+   "b": 40,
+   "t": 32,
+   "h": null,
+   "zweck": "Platz"
+  },
+  {
+   "name": "Polarlichterhalle",
+   "welt": "polar",
+   "at": [
+    522,
+    386
+   ],
+   "b": 113,
+   "t": 111,
+   "h": 24.0,
+   "zweck": "Indoor-Halle, dauerhaft abgedunkelt, 13 Grad. Wartebereiche beheizt."
+  },
+  {
+   "name": "Hotel Polarforschungsstation",
+   "welt": "polar",
+   "at": [
+    554,
+    302
+   ],
+   "b": 56,
+   "t": 43,
+   "h": 14.0,
+   "zweck": "80 Zimmer als Forscherkabinen, direkt an die Halle gebaut."
+  },
+  {
+   "name": "Polarimbiss · Forscherlunch",
+   "welt": "polar",
+   "at": [
+    464,
+    317
+   ],
+   "b": 11,
+   "t": 10,
+   "h": 7.0,
+   "zweck": "Suppen, Eintöpfe und Tagesgerichte."
+  },
+  {
+   "name": "Arktisches Café",
+   "welt": "polar",
+   "at": [
+    488,
+    287
+   ],
+   "b": 14,
+   "t": 9,
+   "h": 7.0,
+   "zweck": "Frühstück ab 7 Uhr, Lounge."
+  },
+  {
+   "name": "Die Arktisstation",
+   "welt": "polar",
+   "at": [
+    486,
+    313
+   ],
+   "b": 14,
+   "t": 11,
+   "h": 7.0,
+   "zweck": "Shop mit warmer Kleidung."
+  },
+  {
+   "name": "Restaurant Forschungsstation",
+   "welt": "polar",
+   "at": [
+    450,
+    322
+   ],
+   "b": 15,
+   "t": 10,
+   "h": 9.0,
+   "zweck": "Nordische und kanadische Küche."
+  },
+  {
+   "name": "Information Polar · Kinderwarteraum",
+   "welt": "polar",
+   "at": [
+    499,
+    324
+   ],
+   "b": 13,
+   "t": 10,
+   "h": 7.0,
+   "zweck": "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+  },
+  {
+   "name": "Toiletten Dorfplatz",
+   "welt": "polar",
+   "at": [
+    473,
+    296
+   ],
+   "b": 10,
+   "t": 8,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Toiletten Polar",
+   "welt": "polar",
+   "at": [
+    436,
+    350
+   ],
+   "b": 10,
+   "t": 8,
+   "h": 6.0,
+   "zweck": "Toiletten"
+  },
+  {
+   "name": "Klimaschleuse",
+   "welt": "polar",
+   "at": [
+    516,
+    269
+   ],
+   "b": 30,
+   "t": 15,
+   "h": 11.0,
+   "zweck": "30 m langer Gang: von warm zu kühl, von hell zu dunkel, von Trommeln zu Stille."
+  },
+  {
+   "name": "Dorfplatz",
+   "welt": "polar",
+   "at": [
+    507,
+    304
+   ],
+   "b": 39,
+   "t": 34,
+   "h": null,
+   "zweck": "Platz"
+  },
+  {
+   "name": "Verwaltung",
+   "welt": "betriebshof",
+   "at": [
+    470,
+    463
+   ],
+   "b": 27,
+   "t": 16,
+   "h": 16.0,
+   "zweck": "Parkdirektion, Personal, Buchhaltung, Marketing und IT. Drohnenstation auf dem Dach."
+  },
+  {
+   "name": "Mitarbeiterkantine",
+   "welt": "betriebshof",
+   "at": [
+    499,
+    463
+   ],
+   "b": 29,
+   "t": 16,
+   "h": 6.0,
+   "zweck": "Kostenlose Verpflegung für alle Mitarbeiter."
+  },
+  {
+   "name": "Zentralwerkstatt",
+   "welt": "betriebshof",
+   "at": [
+    531,
+    461
+   ],
+   "b": 27,
+   "t": 18,
+   "h": 9.0,
+   "zweck": "Wartung der Züge, Kulissen und Technik."
+  },
+  {
+   "name": "Sanität · Parkfeuerwehr",
+   "welt": "betriebshof",
+   "at": [
+    561,
+    459
+   ],
+   "b": 25,
+   "t": 13,
+   "h": 7.0,
+   "zweck": "Erste Hilfe und Löschfahrzeug."
+  },
+  {
+   "name": "Anlieferung · Rampe zum Zentrallager",
+   "welt": "betriebshof",
+   "at": [
+    474,
+    489
+   ],
+   "b": 34,
+   "t": 15,
+   "h": 9.0,
+   "zweck": "Lieferanteneingang mit Voranmeldung. Aufzüge zum Zentrallager unter dem Park."
+  },
+  {
+   "name": "Energiezentrale · Wäscherei",
+   "welt": "betriebshof",
+   "at": [
+    507,
+    489
+   ],
+   "b": 29,
+   "t": 15,
+   "h": 9.0,
+   "zweck": "Trafostation, zwei Notstromgeneratoren mit 72 Stunden Reserve, Wäscherei und Kostümfundus."
+  },
+  {
+   "name": "Hubschrauberlandeplatz",
+   "welt": "betriebshof",
+   "at": [
+    551,
+    482
+   ],
+   "b": 21,
+   "t": 21,
+   "h": null,
+   "zweck": "Für Rettungshubschrauber."
+  }
+ ],
+ "strecken": [
+  {
+   "name": "Der Sturz der Maschine",
+   "welt": "maschinen",
+   "linie": [
+    [
+     185,
+     398,
+     2
+    ],
+    [
+     185,
+     371,
+     2
+    ],
+    [
+     193,
+     351,
+     2
+    ],
+    [
+     207,
+     356,
+     8
+    ],
+    [
+     207,
+     372,
+     22
+    ],
+    [
+     207,
+     390,
+     39
+    ],
+    [
+     211,
+     406,
+     45
+    ],
+    [
+     227,
+     417,
+     45
+    ],
+    [
+     230,
+     429,
+     40
+    ],
+    [
+     230,
+     430,
+     21
+    ],
+    [
+     230,
+     434,
+     2
+    ],
+    [
+     230,
+     450,
+     -5
+    ],
+    [
+     230,
+     468,
+     6
+    ],
+    [
+     227,
+     483,
+     26
+    ],
+    [
+     217,
+     478,
+     24
+    ],
+    [
+     211,
+     465,
+     6
+    ],
+    [
+     200,
+     449,
+     10
+    ],
+    [
+     189,
+     435,
+     18
+    ],
+    [
+     172,
+     429,
+     9
+    ],
+    [
+     157,
+     444,
+     3
+    ],
+    [
+     157,
+     471,
+     10
+    ],
+    [
+     172,
+     487,
+     13
+    ],
+    [
+     193,
+     481,
+     12
+    ],
+    [
+     195,
+     459,
+     10
+    ],
+    [
+     177,
+     449,
+     9
+    ],
+    [
+     161,
+     462,
+     7
+    ],
+    [
+     169,
+     480,
+     6
+    ],
+    [
+     187,
+     478,
+     5
+    ],
+    [
+     187,
+     460,
+     4
+    ],
+    [
+     171,
+     461,
+     3
+    ],
+    [
+     175,
+     475,
+     3
+    ],
+    [
+     180,
+     463,
+     3
+    ],
+    [
+     173,
+     439,
+     2
+    ],
+    [
+     181,
+     418,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "Volldampf",
+   "welt": "maschinen",
+   "linie": [
+    [
+     394,
+     459,
+     2
+    ],
+    [
+     428,
+     460,
+     2
+    ],
+    [
+     440,
+     476,
+     2
+    ],
+    [
+     416,
+     487,
+     2
+    ],
+    [
+     378,
+     485,
+     3
+    ],
+    [
+     362,
+     480,
+     9
+    ],
+    [
+     335,
+     475,
+     11
+    ],
+    [
+     308,
+     466,
+     10
+    ],
+    [
+     293,
+     443,
+     10
+    ],
+    [
+     298,
+     416,
+     12
+    ],
+    [
+     285,
+     390,
+     12
+    ],
+    [
+     272,
+     364,
+     11
+    ],
+    [
+     290,
+     344,
+     10
+    ],
+    [
+     310,
+     357,
+     10
+    ],
+    [
+     308,
+     384,
+     11
+    ],
+    [
+     319,
+     411,
+     12
+    ],
+    [
+     344,
+     418,
+     12
+    ],
+    [
+     366,
+     396,
+     11
+    ],
+    [
+     396,
+     364,
+     13
+    ],
+    [
+     409,
+     348,
+     28
+    ],
+    [
+     406,
+     327,
+     19
+    ],
+    [
+     387,
+     308,
+     11
+    ],
+    [
+     365,
+     318,
+     9
+    ],
+    [
+     374,
+     339,
+     16
+    ],
+    [
+     387,
+     356,
+     13
+    ],
+    [
+     365,
+     366,
+     9
+    ],
+    [
+     346,
+     346,
+     10
+    ],
+    [
+     357,
+     327,
+     14
+    ],
+    [
+     383,
+     331,
+     22
+    ],
+    [
+     399,
+     350,
+     16
+    ],
+    [
+     415,
+     372,
+     9
+    ],
+    [
+     407,
+     399,
+     10
+    ],
+    [
+     397,
+     422,
+     9
+    ],
+    [
+     392,
+     444,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "Sturmbucht – Der Zorn der See",
+   "welt": "hafen",
+   "linie": [
+    [
+     172,
+     284
+    ],
+    [
+     166,
+     281
+    ],
+    [
+     158,
+     280
+    ],
+    [
+     151,
+     284
+    ],
+    [
+     147,
+     291
+    ],
+    [
+     152,
+     298
+    ],
+    [
+     158,
+     303
+    ],
+    [
+     157,
+     308
+    ],
+    [
+     151,
+     314
+    ],
+    [
+     148,
+     321
+    ],
+    [
+     152,
+     328
+    ],
+    [
+     159,
+     332
+    ],
+    [
+     167,
+     329
+    ],
+    [
+     174,
+     327
+    ],
+    [
+     181,
+     330
+    ],
+    [
+     188,
+     333
+    ],
+    [
+     194,
+     329
+    ],
+    [
+     195,
+     321
+    ],
+    [
+     188,
+     317
+    ],
+    [
+     182,
+     313
+    ],
+    [
+     184,
+     308
+    ],
+    [
+     190,
+     302
+    ],
+    [
+     190,
+     295
+    ],
+    [
+     184,
+     289
+    ],
+    [
+     178,
+     286
+    ]
+   ]
+  },
+  {
+   "name": "Die Rache der Inka",
+   "welt": "dschungel",
+   "linie": [
+    [
+     430,
+     110,
+     6
+    ],
+    [
+     407,
+     110,
+     6
+    ],
+    [
+     390,
+     110,
+     6
+    ],
+    [
+     371,
+     110,
+     13
+    ],
+    [
+     345,
+     112,
+     25
+    ],
+    [
+     325,
+     114,
+     32
+    ],
+    [
+     311,
+     122,
+     33
+    ],
+    [
+     303,
+     136,
+     27
+    ],
+    [
+     309,
+     151,
+     16
+    ],
+    [
+     322,
+     159,
+     9
+    ],
+    [
+     339,
+     158,
+     9
+    ],
+    [
+     355,
+     151,
+     10
+    ],
+    [
+     364,
+     136,
+     12
+    ],
+    [
+     363,
+     115,
+     15
+    ],
+    [
+     361,
+     95,
+     18
+    ],
+    [
+     373,
+     81,
+     21
+    ],
+    [
+     389,
+     84,
+     16
+    ],
+    [
+     405,
+     83,
+     9
+    ],
+    [
+     422,
+     77,
+     6
+    ],
+    [
+     440,
+     77,
+     10
+    ],
+    [
+     454,
+     84,
+     19
+    ],
+    [
+     465,
+     92,
+     24
+    ],
+    [
+     479,
+     92,
+     17
+    ],
+    [
+     495,
+     90,
+     8
+    ],
+    [
+     511,
+     93,
+     5
+    ],
+    [
+     528,
+     104,
+     6
+    ],
+    [
+     541,
+     119,
+     8
+    ],
+    [
+     541,
+     136,
+     13
+    ],
+    [
+     528,
+     146,
+     15
+    ],
+    [
+     514,
+     136,
+     13
+    ],
+    [
+     503,
+     122,
+     11
+    ],
+    [
+     489,
+     113,
+     9
+    ],
+    [
+     470,
+     110,
+     7
+    ],
+    [
+     451,
+     110,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "Familienachterbahn",
+   "welt": "dschungel",
+   "linie": [
+    [
+     524,
+     236,
+     2
+    ],
+    [
+     533,
+     237,
+     2
+    ],
+    [
+     543,
+     237,
+     2
+    ],
+    [
+     552,
+     235,
+     3
+    ],
+    [
+     560,
+     232,
+     5
+    ],
+    [
+     566,
+     227,
+     8
+    ],
+    [
+     570,
+     220,
+     11
+    ],
+    [
+     573,
+     211,
+     13
+    ],
+    [
+     573,
+     202,
+     13
+    ],
+    [
+     571,
+     194,
+     11
+    ],
+    [
+     566,
+     186,
+     9
+    ],
+    [
+     559,
+     181,
+     6
+    ],
+    [
+     551,
+     179,
+     6
+    ],
+    [
+     543,
+     178,
+     7
+    ],
+    [
+     534,
+     175,
+     8
+    ],
+    [
+     528,
+     169,
+     8
+    ],
+    [
+     527,
+     163,
+     6
+    ],
+    [
+     533,
+     156,
+     5
+    ],
+    [
+     541,
+     152,
+     5
+    ],
+    [
+     550,
+     152,
+     6
+    ],
+    [
+     559,
+     155,
+     7
+    ],
+    [
+     565,
+     161,
+     6
+    ],
+    [
+     568,
+     169,
+     4
+    ],
+    [
+     567,
+     179,
+     3
+    ],
+    [
+     563,
+     189,
+     3
+    ],
+    [
+     557,
+     196,
+     3
+    ],
+    [
+     549,
+     200,
+     4
+    ],
+    [
+     540,
+     202,
+     5
+    ],
+    [
+     532,
+     204,
+     6
+    ],
+    [
+     525,
+     207,
+     6
+    ],
+    [
+     521,
+     213,
+     5
+    ],
+    [
+     518,
+     221,
+     4
+    ],
+    [
+     517,
+     228,
+     3
+    ],
+    [
+     519,
+     233,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Der Dschungel-Schweber",
+   "welt": "dschungel",
+   "linie": [
+    [
+     404,
+     193,
+     11
+    ],
+    [
+     404,
+     183,
+     11
+    ],
+    [
+     405,
+     173,
+     12
+    ],
+    [
+     407,
+     165,
+     13
+    ],
+    [
+     411,
+     158,
+     14
+    ],
+    [
+     418,
+     152,
+     14
+    ],
+    [
+     426,
+     148,
+     15
+    ],
+    [
+     436,
+     145,
+     15
+    ],
+    [
+     447,
+     144,
+     15
+    ],
+    [
+     458,
+     143,
+     15
+    ],
+    [
+     468,
+     144,
+     15
+    ],
+    [
+     478,
+     146,
+     15
+    ],
+    [
+     487,
+     149,
+     15
+    ],
+    [
+     494,
+     154,
+     15
+    ],
+    [
+     499,
+     162,
+     15
+    ],
+    [
+     502,
+     170,
+     15
+    ],
+    [
+     503,
+     180,
+     15
+    ],
+    [
+     503,
+     190,
+     15
+    ],
+    [
+     502,
+     200,
+     15
+    ],
+    [
+     500,
+     210,
+     15
+    ],
+    [
+     496,
+     219,
+     14
+    ],
+    [
+     492,
+     226,
+     14
+    ],
+    [
+     485,
+     232,
+     14
+    ],
+    [
+     478,
+     236,
+     14
+    ],
+    [
+     469,
+     238,
+     13
+    ],
+    [
+     460,
+     239,
+     13
+    ],
+    [
+     450,
+     240,
+     13
+    ],
+    [
+     441,
+     239,
+     13
+    ],
+    [
+     432,
+     237,
+     13
+    ],
+    [
+     424,
+     233,
+     13
+    ],
+    [
+     417,
+     228,
+     13
+    ],
+    [
+     412,
+     221,
+     12
+    ],
+    [
+     408,
+     212,
+     12
+    ],
+    [
+     406,
+     203,
+     11
+    ]
+   ]
+  },
+  {
+   "name": "Flug über die Arktis",
+   "welt": "polar",
+   "linie": [
+    [
+     477,
+     341,
+     8
+    ],
+    [
+     509,
+     337,
+     12
+    ],
+    [
+     549,
+     337,
+     18
+    ],
+    [
+     572,
+     350,
+     18
+    ],
+    [
+     573,
+     377,
+     11
+    ],
+    [
+     556,
+     395,
+     9
+    ],
+    [
+     529,
+     393,
+     15
+    ],
+    [
+     505,
+     387,
+     16
+    ],
+    [
+     481,
+     403,
+     10
+    ],
+    [
+     473,
+     424,
+     10
+    ],
+    [
+     495,
+     436,
+     16
+    ],
+    [
+     531,
+     434,
+     18
+    ],
+    [
+     562,
+     432,
+     12
+    ],
+    [
+     573,
+     409,
+     8
+    ],
+    [
+     560,
+     379,
+     11
+    ],
+    [
+     532,
+     364,
+     16
+    ],
+    [
+     504,
+     369,
+     14
+    ],
+    [
+     476,
+     367,
+     9
+    ],
+    [
+     485,
+     355,
+     10
+    ],
+    [
+     513,
+     352,
+     16
+    ],
+    [
+     544,
+     351,
+     22
+    ],
+    [
+     560,
+     366,
+     20
+    ],
+    [
+     555,
+     387,
+     13
+    ],
+    [
+     533,
+     393,
+     16
+    ],
+    [
+     513,
+     386,
+     20
+    ],
+    [
+     493,
+     398,
+     14
+    ],
+    [
+     489,
+     416,
+     14
+    ],
+    [
+     512,
+     421,
+     21
+    ],
+    [
+     541,
+     421,
+     18
+    ],
+    [
+     558,
+     409,
+     12
+    ],
+    [
+     552,
+     384,
+     14
+    ],
+    [
+     529,
+     370,
+     19
+    ],
+    [
+     505,
+     374,
+     17
+    ],
+    [
+     486,
+     369,
+     11
+    ]
+   ]
+  },
+  {
+   "name": "Durch das Eis",
+   "welt": "polar",
+   "linie": [
+    [
+     470,
+     426,
+     2
+    ],
+    [
+     476,
+     430,
+     2
+    ],
+    [
+     485,
+     430,
+     2
+    ],
+    [
+     493,
+     428,
+     3
+    ],
+    [
+     501,
+     424,
+     5
+    ],
+    [
+     506,
+     418,
+     7
+    ],
+    [
+     507,
+     410,
+     7
+    ],
+    [
+     506,
+     402,
+     6
+    ],
+    [
+     502,
+     397,
+     5
+    ],
+    [
+     496,
+     398,
+     3
+    ],
+    [
+     488,
+     402,
+     2
+    ],
+    [
+     481,
+     402,
+     2
+    ],
+    [
+     477,
+     396,
+     3
+    ],
+    [
+     475,
+     387,
+     4
+    ],
+    [
+     477,
+     379,
+     5
+    ],
+    [
+     482,
+     373,
+     7
+    ],
+    [
+     488,
+     371,
+     7
+    ],
+    [
+     495,
+     372,
+     6
+    ],
+    [
+     502,
+     376,
+     5
+    ],
+    [
+     508,
+     382,
+     3
+    ],
+    [
+     512,
+     389,
+     2
+    ],
+    [
+     515,
+     396,
+     2
+    ],
+    [
+     518,
+     403,
+     3
+    ],
+    [
+     520,
+     411,
+     4
+    ],
+    [
+     520,
+     419,
+     5
+    ],
+    [
+     517,
+     427,
+     5
+    ],
+    [
+     512,
+     431,
+     4
+    ],
+    [
+     505,
+     432,
+     2
+    ],
+    [
+     498,
+     428,
+     2
+    ],
+    [
+     491,
+     421,
+     2
+    ],
+    [
+     484,
+     415,
+     2
+    ],
+    [
+     479,
+     411,
+     2
+    ],
+    [
+     474,
+     413,
+     2
+    ],
+    [
+     470,
+     419,
+     2
+    ]
+   ]
+  }
+ ],
+ "wasser": [
+  {
+   "name": "Hafenbecken",
+   "linie": [
+    [
+     199,
+     260
+    ],
+    [
+     200,
+     248
+    ],
+    [
+     203,
+     238
+    ],
+    [
+     210,
+     232
+    ],
+    [
+     219,
+     229
+    ],
+    [
+     235,
+     228
+    ],
+    [
+     249,
+     231
+    ],
+    [
+     258,
+     237
+    ],
+    [
+     263,
+     247
+    ],
+    [
+     262,
+     261
+    ],
+    [
+     257,
+     271
+    ],
+    [
+     247,
+     279
+    ],
+    [
+     232,
+     284
+    ],
+    [
+     218,
+     284
+    ],
+    [
+     208,
+     280
+    ],
+    [
+     201,
+     271
+    ]
+   ]
+  },
+  {
+   "name": "Kanal Ost",
+   "linie": [
+    [
+     228,
+     233
+    ],
+    [
+     224,
+     223
+    ],
+    [
+     222,
+     216
+    ],
+    [
+     224,
+     211
+    ],
+    [
+     230,
+     203
+    ],
+    [
+     232,
+     198
+    ],
+    [
+     229,
+     177
+    ],
+    [
+     230,
+     170
+    ],
+    [
+     233,
+     166
+    ],
+    [
+     238,
+     163
+    ],
+    [
+     265,
+     156
+    ],
+    [
+     269,
+     153
+    ],
+    [
+     271,
+     148
+    ],
+    [
+     271,
+     139
+    ],
+    [
+     266,
+     129
+    ],
+    [
+     260,
+     124
+    ],
+    [
+     249,
+     119
+    ]
+   ]
+  },
+  {
+   "name": "Kanal West",
+   "linie": [
+    [
+     204,
+     267
+    ],
+    [
+     188,
+     269
+    ],
+    [
+     182,
+     268
+    ],
+    [
+     175,
+     265
+    ],
+    [
+     167,
+     259
+    ],
+    [
+     161,
+     252
+    ],
+    [
+     157,
+     245
+    ],
+    [
+     155,
+     236
+    ],
+    [
+     156,
+     222
+    ],
+    [
+     161,
+     206
+    ],
+    [
+     169,
+     193
+    ],
+    [
+     189,
+     176
+    ],
+    [
+     192,
+     168
+    ],
+    [
+     193,
+     155
+    ]
+   ]
+  }
+ ],
+ "innen": [
+  {
+   "name": "Eiswand · Kletterpark",
+   "at": [
+    536,
+    415
+   ],
+   "b": 23,
+   "t": 30
+  },
+  {
+   "name": "Forschungslager",
+   "at": [
+    560,
+    414
+   ],
+   "b": 20,
+   "t": 26
+  },
+  {
+   "name": "Eisbar",
+   "at": [
+    562,
+    364
+   ],
+   "b": 20,
+   "t": 22
+  },
+  {
+   "name": "Die Legende des Nordlichts · Dark Ride",
+   "at": [
+    518,
+    364
+   ],
+   "b": 59,
+   "t": 22
+  },
+  {
+   "name": "Tempelsaal · Fine Dining",
+   "at": [
+    438,
+    170
+   ],
+   "b": 26,
+   "t": 19
+  },
+  {
+   "name": "Der Tempelwächter · Shop",
+   "at": [
+    469,
+    168
+   ],
+   "b": 26,
+   "t": 16
+  },
+  {
+   "name": "Dark Ride · Grabkammern",
+   "at": [
+    454,
+    192
+   ],
+   "b": 56,
+   "t": 18
+  },
+  {
+   "name": "Tempelbar · Katakomben",
+   "at": [
+    435,
+    209
+   ],
+   "b": 19,
+   "t": 13
+  }
+ ],
+ "unterkuenfte": [
+  {
+   "name": "Maschinenkammer",
+   "art": "signature",
+   "preis": 1000,
+   "text": "Ingenieursbunker unter der Gießhalle, Kupferrohre, Bullauge auf die Schienen. Zugang im Servicegang, beschriftet als Wartungstür.",
+   "at": [
+    186,
+    403
+   ]
+  },
+  {
+   "name": "Dschungelversteck",
+   "art": "signature",
+   "preis": 2000,
+   "text": "Baumhaus in den Trägern des Dschungel-Schwebers, Leiter in einer Ruine, Glasfront zur Pyramide, Hängematte.",
+   "at": [
+    491,
+    150
+   ]
+  },
+  {
+   "name": "Unterwasserkapsel",
+   "art": "signature",
+   "preis": 3000,
+   "text": "unter dem Hafenbecken, Glasdecke und zwei Glaswände, Holz, Kamin. Tür sieht aus wie ein Lagerraum.",
+   "at": [
+    215,
+    269
+   ]
+  },
+  {
+   "name": "Hinter dem Wasserfall",
+   "art": "signature",
+   "preis": 4000,
+   "text": "Raum im Fels, Glasfront hinter der Wasserwand, Steinbadewanne.",
+   "at": [
+    329,
+    181
+   ]
+  },
+  {
+   "name": "Das Herz der Pyramide",
+   "art": "signature",
+   "preis": 5000,
+   "text": "Suite auf halber Höhe, Geheimgang hinter einem Regal im Shop, Glaswand zum Schacht der Wildwasserbahn, Butlerservice.",
+   "at": [
+    454,
+    186
+   ]
+  },
+  {
+   "name": "Untergrundgrotte",
+   "art": "kapsel",
+   "preis": 800,
+   "text": "hinter drehbarem Werkzeugschrank.",
+   "at": [
+    264,
+    417
+   ]
+  },
+  {
+   "name": "Kanalgrotte",
+   "art": "kapsel",
+   "preis": 1200,
+   "text": "Luke im Servicebereich, Bootslaterne.",
+   "at": [
+    269,
+    143
+   ]
+  },
+  {
+   "name": "Wurzelhöhle",
+   "art": "kapsel",
+   "preis": 1000,
+   "text": "unter einem riesigen Kunstbaum.",
+   "at": [
+    374,
+    186
+   ]
+  },
+  {
+   "name": "Wasserfallgrotte",
+   "art": "kapsel",
+   "preis": 1500,
+   "text": "durch einen Felsspalt.",
+   "at": [
+    329,
+    181
+   ]
+  },
+  {
+   "name": "Grabkammer",
+   "art": "kapsel",
+   "preis": 2500,
+   "text": "Steinwand öffnet auf Druck.",
+   "at": [
+    435,
+    211
+   ]
+  },
+  {
+   "name": "Eishöhle",
+   "art": "kapsel",
+   "preis": 2000,
+   "text": "im Fundament der Halle, Polarlicht-Glasdecke, warmes Bett.",
+   "at": [
+    564,
+    432
+   ]
+  }
+ ],
+ "unterkunft_lagen": {
+  "Maschinenkammer": [
+   186,
+   403
+  ],
+  "Dschungelversteck": [
+   491,
+   150
+  ],
+  "Unterwasserkapsel": [
+   215,
+   269
+  ],
+  "Wasserfall": [
+   329,
+   181
+  ],
+  "Herz der Pyramide": [
+   454,
+   186
+  ],
+  "Untergrundgrotte": [
+   264,
+   417
+  ],
+  "Kanalgrotte": [
+   269,
+   143
+  ],
+  "Wasserfallgrotte": [
+   340,
+   188
+  ],
+  "Wurzelhöhle": [
+   374,
+   186
+  ],
+  "Grabkammer": [
+   435,
+   211
+  ],
+  "Eishöhle": [
+   564,
+   432
+  ]
+ },
+ "gaenge": [
+  [
+   [
+    470,
+    476
+   ],
+   [
+    470,
+    463
+   ]
+  ],
+  [
+   [
+    470,
+    463
+   ],
+   [
+    500,
+    463
+   ]
+  ],
+  [
+   [
+    500,
+    463
+   ],
+   [
+    531,
+    461
+   ]
+  ],
+  [
+   [
+    531,
+    461
+   ],
+   [
+    560,
+    459
+   ]
+  ],
+  [
+   [
+    470,
+    476
+   ],
+   [
+    475,
+    488
+   ]
+  ],
+  [
+   [
+    475,
+    488
+   ],
+   [
+    507,
+    488
+   ]
+  ],
+  [
+   [
+    470,
+    476
+   ],
+   [
+    447,
+    476
+   ]
+  ],
+  [
+   [
+    447,
+    476
+   ],
+   [
+    412,
+    472
+   ]
+  ],
+  [
+   [
+    412,
+    472
+   ],
+   [
+    358,
+    461
+   ]
+  ],
+  [
+   [
+    358,
+    461
+   ],
+   [
+    358,
+    493
+   ]
+  ],
+  [
+   [
+    358,
+    461
+   ],
+   [
+    332,
+    423
+   ]
+  ],
+  [
+   [
+    332,
+    423
+   ],
+   [
+    352,
+    417
+   ]
+  ],
+  [
+   [
+    332,
+    423
+   ],
+   [
+    300,
+    417
+   ]
+  ],
+  [
+   [
+    300,
+    417
+   ],
+   [
+    289,
+    394
+   ]
+  ],
+  [
+   [
+    300,
+    417
+   ],
+   [
+    237,
+    417
+   ]
+  ],
+  [
+   [
+    237,
+    417
+   ],
+   [
+    202,
+    392
+   ]
+  ],
+  [
+   [
+    237,
+    417
+   ],
+   [
+    235,
+    347
+   ]
+  ],
+  [
+   [
+    235,
+    347
+   ],
+   [
+    213,
+    309
+   ]
+  ],
+  [
+   [
+    213,
+    309
+   ],
+   [
+    188,
+    305
+   ]
+  ],
+  [
+   [
+    213,
+    309
+   ],
+   [
+    193,
+    269
+   ]
+  ],
+  [
+   [
+    193,
+    269
+   ],
+   [
+    186,
+    213
+   ]
+  ],
+  [
+   [
+    186,
+    213
+   ],
+   [
+    213,
+    164
+   ]
+  ],
+  [
+   [
+    213,
+    164
+   ],
+   [
+    199,
+    137
+   ]
+  ],
+  [
+   [
+    213,
+    164
+   ],
+   [
+    260,
+    179
+   ]
+  ],
+  [
+   [
+    260,
+    179
+   ],
+   [
+    276,
+    231
+   ]
+  ],
+  [
+   [
+    260,
+    179
+   ],
+   [
+    231,
+    213
+   ]
+  ],
+  [
+   [
+    276,
+    231
+   ],
+   [
+    276,
+    269
+   ]
+  ],
+  [
+   [
+    276,
+    269
+   ],
+   [
+    287,
+    302
+   ]
+  ],
+  [
+   [
+    287,
+    302
+   ],
+   [
+    235,
+    347
+   ]
+  ],
+  [
+   [
+    276,
+    231
+   ],
+   [
+    296,
+    237
+   ]
+  ],
+  [
+   [
+    296,
+    237
+   ],
+   [
+    336,
+    240
+   ]
+  ],
+  [
+   [
+    336,
+    240
+   ],
+   [
+    349,
+    213
+   ]
+  ],
+  [
+   [
+    349,
+    213
+   ],
+   [
+    385,
+    197
+   ]
+  ],
+  [
+   [
+    385,
+    197
+   ],
+   [
+    394,
+    132
+   ]
+  ],
+  [
+   [
+    394,
+    132
+   ],
+   [
+    412,
+    110
+   ]
+  ],
+  [
+   [
+    385,
+    197
+   ],
+   [
+    408,
+    249
+   ]
+  ],
+  [
+   [
+    408,
+    249
+   ],
+   [
+    379,
+    249
+   ]
+  ],
+  [
+   [
+    379,
+    249
+   ],
+   [
+    336,
+    240
+   ]
+  ],
+  [
+   [
+    408,
+    249
+   ],
+   [
+    448,
+    206
+   ]
+  ],
+  [
+   [
+    408,
+    249
+   ],
+   [
+    493,
+    249
+   ]
+  ],
+  [
+   [
+    493,
+    249
+   ],
+   [
+    535,
+    231
+   ]
+  ],
+  [
+   [
+    493,
+    249
+   ],
+   [
+    500,
+    280
+   ]
+  ],
+  [
+   [
+    500,
+    280
+   ],
+   [
+    470,
+    318
+   ]
+  ],
+  [
+   [
+    500,
+    280
+   ],
+   [
+    504,
+    361
+   ]
+  ],
+  [
+   [
+    504,
+    361
+   ],
+   [
+    551,
+    318
+   ]
+  ],
+  [
+   [
+    504,
+    361
+   ],
+   [
+    504,
+    430
+   ]
+  ],
+  [
+   [
+    504,
+    430
+   ],
+   [
+    500,
+    463
+   ]
+  ],
+  [
+   [
+    336,
+    240
+   ],
+   [
+    361,
+    293
+   ]
+  ],
+  [
+   [
+    361,
+    293
+   ],
+   [
+    332,
+    423
+   ]
+  ]
+ ],
+ "gang_zugaenge": [
+  {
+   "name": "Sicherheitszentrale",
+   "at": [
+    336,
+    240
+   ]
+  },
+  {
+   "name": "Verwaltung",
+   "at": [
+    470,
+    463
+   ]
+  },
+  {
+   "name": "Mitarbeiterkantine",
+   "at": [
+    500,
+    463
+   ]
+  },
+  {
+   "name": "Energiezentrale",
+   "at": [
+    507,
+    488
+   ]
+  },
+  {
+   "name": "Zentrallager",
+   "at": [
+    475,
+    488
+   ]
+  },
+  {
+   "name": "Gießhalle",
+   "at": [
+    202,
+    392
+   ]
+  },
+  {
+   "name": "Turbinenhalle",
+   "at": [
+    412,
+    472
+   ]
+  },
+  {
+   "name": "Kesselhaus",
+   "at": [
+    352,
+    417
+   ]
+  },
+  {
+   "name": "Dampfkessel",
+   "at": [
+    289,
+    394
+   ]
+  },
+  {
+   "name": "Haupteingang",
+   "at": [
+    358,
+    493
+   ]
+  },
+  {
+   "name": "Sturmbucht",
+   "at": [
+    188,
+    305
+   ]
+  },
+  {
+   "name": "Schmugglergrotte",
+   "at": [
+    287,
+    302
+   ]
+  },
+  {
+   "name": "Markthalle",
+   "at": [
+    276,
+    269
+   ]
+  },
+  {
+   "name": "Kapitänskajüte",
+   "at": [
+    231,
+    213
+   ]
+  },
+  {
+   "name": "Hafenhotel",
+   "at": [
+    199,
+    137
+   ]
+  },
+  {
+   "name": "Die Rache der Inka",
+   "at": [
+    412,
+    110
+   ]
+  },
+  {
+   "name": "Pyramide",
+   "at": [
+    448,
+    206
+   ]
+  },
+  {
+   "name": "Dschungelcamp",
+   "at": [
+    379,
+    249
+   ]
+  },
+  {
+   "name": "Familienachterbahn",
+   "at": [
+    535,
+    231
+   ]
+  },
+  {
+   "name": "Polarlichterhalle",
+   "at": [
+    504,
+    361
+   ]
+  },
+  {
+   "name": "Polarhotel",
+   "at": [
+    551,
+    318
+   ]
+  },
+  {
+   "name": "Polarimbiss",
+   "at": [
+    470,
+    318
+   ]
+  },
+  {
+   "name": "Sanität",
+   "at": [
+    560,
+    459
+   ]
+  }
+ ],
+ "fahrzeuglifte": [
+  {
+   "name": "Reich der Maschinen",
+   "at": [
+    237,
+    417
+   ]
+  },
+  {
+   "name": "Hafenstadt",
+   "at": [
+    260,
+    179
+   ]
+  },
+  {
+   "name": "Dschungel",
+   "at": [
+    408,
+    249
+   ]
+  },
+  {
+   "name": "Polarlichterwelt",
+   "at": [
+    504,
+    430
+   ]
+  }
+ ],
+ "raeume_unten": [
+  {
+   "name": "Sicherheitszentrale · 24 Stunden besetzt",
+   "at": [
+    330,
+    249
+   ],
+   "b": 18,
+   "t": 12
+  },
+  {
+   "name": "Bereitschaftsraum 1 · 4 Kräfte",
+   "at": [
+    330,
+    230
+   ],
+   "b": 18,
+   "t": 12
+  },
+  {
+   "name": "Büro des Eigentümers",
+   "at": [
+    349,
+    249
+   ],
+   "b": 15,
+   "t": 12
+  },
+  {
+   "name": "Serverraum",
+   "at": [
+    344,
+    228
+   ],
+   "b": 4,
+   "t": 8
+  },
+  {
+   "name": "Bereitschaftsraum 2 · 3 Kräfte",
+   "at": [
+    369,
+    482
+   ],
+   "b": 15,
+   "t": 11
+  },
+  {
+   "name": "Bereitschaftsraum 3 · 3 Kräfte",
+   "at": [
+    515,
+    427
+   ],
+   "b": 16,
+   "t": 11
+  },
+  {
+   "name": "Zentrallager · Kühl, Tiefkühl, Trocken, Getränke",
+   "at": [
+    413,
+    484
+   ],
+   "b": 53,
+   "t": 17
+  },
+  {
+   "name": "Teillager Maschinen",
+   "at": [
+    269,
+    425
+   ],
+   "b": 18,
+   "t": 10
+  },
+  {
+   "name": "Teillager Hafen",
+   "at": [
+    272,
+    189
+   ],
+   "b": 16,
+   "t": 11
+  },
+  {
+   "name": "Teillager Dschungel",
+   "at": [
+    430,
+    257
+   ],
+   "b": 18,
+   "t": 10
+  },
+  {
+   "name": "Teillager Polar",
+   "at": [
+    516,
+    375
+   ],
+   "b": 17,
+   "t": 10
+  },
+  {
+   "name": "Kältezentrale · zwei getrennte Anlagen",
+   "at": [
+    491,
+    388
+   ],
+   "b": 19,
+   "t": 13
+  },
+  {
+   "name": "Wasseraufbereitung · Pumpen · Zisterne",
+   "at": [
+    229,
+    312
+   ],
+   "b": 21,
+   "t": 16
+  },
+  {
+   "name": "Umkleiden · Pausenräume",
+   "at": [
+    458,
+    487
+   ],
+   "b": 20,
+   "t": 11
+  },
+  {
+   "name": "Kart-Depot · Ladestation",
+   "at": [
+    484,
+    470
+   ],
+   "b": 18,
+   "t": 8
+  },
+  {
+   "name": "Achterbahnwerkstatt",
+   "at": [
+    217,
+    405
+   ],
+   "b": 22,
+   "t": 12
+  },
+  {
+   "name": "Beruhigungsraum Maschinen",
+   "at": [
+    310,
+    424
+   ],
+   "b": 11,
+   "t": 8
+  },
+  {
+   "name": "Beruhigungsraum Hafen",
+   "at": [
+    268,
+    228
+   ],
+   "b": 8,
+   "t": 9
+  },
+  {
+   "name": "Beruhigungsraum Dschungel",
+   "at": [
+    399,
+    239
+   ],
+   "b": 10,
+   "t": 8
+  },
+  {
+   "name": "Beruhigungsraum Polar",
+   "at": [
+    512,
+    340
+   ],
+   "b": 10,
+   "t": 9
+  }
+ ],
+ "leitungen": [
+  {
+   "name": "Fernwärme",
+   "linie": [
+    [
+     504,
+     361
+    ],
+    [
+     551,
+     318
+    ]
+   ]
+  },
+  {
+   "name": "Fernwärme",
+   "linie": [
+    [
+     504,
+     361
+    ],
+    [
+     500,
+     280
+    ],
+    [
+     493,
+     249
+    ],
+    [
+     408,
+     249
+    ],
+    [
+     379,
+     249
+    ],
+    [
+     336,
+     240
+    ],
+    [
+     296,
+     237
+    ],
+    [
+     276,
+     231
+    ],
+    [
+     260,
+     179
+    ],
+    [
+     213,
+     164
+    ],
+    [
+     199,
+     137
+    ]
+   ]
+  },
+  {
+   "name": "Wasserkreislauf Kanäle, Rafting und Wildwasserbahn",
+   "linie": [
+    [
+     213,
+     309
+    ],
+    [
+     193,
+     269
+    ],
+    [
+     186,
+     213
+    ],
+    [
+     213,
+     164
+    ]
+   ]
+  },
+  {
+   "name": "Wasserkreislauf Kanäle, Rafting und Wildwasserbahn",
+   "linie": [
+    [
+     213,
+     309
+    ],
+    [
+     188,
+     305
+    ]
+   ]
+  },
+  {
+   "name": "Wasserkreislauf Kanäle, Rafting und Wildwasserbahn",
+   "linie": [
+    [
+     213,
+     309
+    ],
+    [
+     235,
+     347
+    ],
+    [
+     287,
+     302
+    ],
+    [
+     276,
+     269
+    ],
+    [
+     276,
+     231
+    ],
+    [
+     296,
+     237
+    ],
+    [
+     336,
+     240
+    ],
+    [
+     379,
+     249
+    ],
+    [
+     408,
+     249
+    ],
+    [
+     448,
+     206
+    ]
+   ]
+  },
+  {
+   "name": "Stromring mit Notstrom",
+   "linie": [
+    [
+     507,
+     488
+    ],
+    [
+     475,
+     488
+    ],
+    [
+     470,
+     476
+    ],
+    [
+     447,
+     476
+    ],
+    [
+     412,
+     472
+    ],
+    [
+     358,
+     461
+    ],
+    [
+     332,
+     423
+    ],
+    [
+     300,
+     417
+    ],
+    [
+     237,
+     417
+    ],
+    [
+     235,
+     347
+    ],
+    [
+     213,
+     309
+    ],
+    [
+     193,
+     269
+    ],
+    [
+     186,
+     213
+    ],
+    [
+     213,
+     164
+    ],
+    [
+     260,
+     179
+    ],
+    [
+     276,
+     231
+    ],
+    [
+     296,
+     237
+    ],
+    [
+     336,
+     240
+    ],
+    [
+     379,
+     249
+    ],
+    [
+     408,
+     249
+    ],
+    [
+     493,
+     249
+    ],
+    [
+     500,
+     280
+    ],
+    [
+     504,
+     361
+    ],
+    [
+     504,
+     430
+    ],
+    [
+     500,
+     463
+    ],
+    [
+     470,
+     463
+    ],
+    [
+     470,
+     476
+    ]
+   ]
+  },
+  {
+   "name": "Datenring, vom Besuchernetz getrennt",
+   "linie": [
+    [
+     336,
+     240
+    ],
+    [
+     361,
+     293
+    ],
+    [
+     332,
+     423
+    ],
+    [
+     358,
+     461
+    ],
+    [
+     412,
+     472
+    ],
+    [
+     447,
+     476
+    ],
+    [
+     470,
+     476
+    ],
+    [
+     470,
+     463
+    ],
+    [
+     500,
+     463
+    ],
+    [
+     504,
+     430
+    ],
+    [
+     504,
+     361
+    ],
+    [
+     500,
+     280
+    ],
+    [
+     493,
+     249
+    ],
+    [
+     408,
+     249
+    ],
+    [
+     379,
+     249
+    ],
+    [
+     336,
+     240
+    ]
+   ]
+  }
+ ],
+ "sektortore": [
+  {
+   "name": "Eingang – Maschinen",
+   "at": [
+    358,
+    493
+   ]
+  },
+  {
+   "name": "Maschinen – Hafen",
+   "at": [
+    217,
+    336
+   ]
+  },
+  {
+   "name": "Maschinen – Dschungel",
+   "at": [
+    360,
+    293
+   ]
+  },
+  {
+   "name": "Hafen – Dschungel",
+   "at": [
+    321,
+    207
+   ]
+  },
+  {
+   "name": "Dschungel – Polar",
+   "at": [
+    515,
+    269
+   ]
+  },
+  {
+   "name": "Polar – Maschinen",
+   "at": [
+    427,
+    372
+   ]
+  }
+ ],
+ "notausgaenge": [
+  [
+   159,
+   493
+  ],
+  [
+   143,
+   381
+  ],
+  [
+   139,
+   258
+  ],
+  [
+   220,
+   106
+  ],
+  [
+   336,
+   71
+  ],
+  [
+   482,
+   72
+  ],
+  [
+   576,
+   190
+  ],
+  [
+   585,
+   302
+  ],
+  [
+   580,
+   448
+  ],
+  [
+   293,
+   500
+  ]
+ ],
+ "sammelplaetze": [
+  {
+   "name": "Sammelplatz West",
+   "at": [
+    110,
+    336
+   ]
+  },
+  {
+   "name": "Sammelplatz Nord",
+   "at": [
+    336,
+    54
+   ]
+  },
+  {
+   "name": "Sammelplatz Ost",
+   "at": [
+    610,
+    370
+   ]
+  },
+  {
+   "name": "Sammelplatz Süd",
+   "at": [
+    280,
+    522
+   ]
+  }
+ ],
+ "serviceeingaenge": [
+  {
+   "name": "Serviceeingang Ost · Lieferanten",
+   "at": [
+    585,
+    467
+   ]
+  },
+  {
+   "name": "Serviceeingang West · Hotel",
+   "at": [
+    130,
+    199
+   ]
+  }
+ ],
+ "defibrillatoren": [
+  [
+   357,
+   483
+  ],
+  [
+   489,
+   137
+  ],
+  [
+   173,
+   218
+  ],
+  [
+   517,
+   330
+  ],
+  [
+   363,
+   254
+  ],
+  [
+   239,
+   372
+  ],
+  [
+   276,
+   164
+  ],
+  [
+   412,
+   382
+  ],
+  [
+   383,
+   145
+  ],
+  [
+   495,
+   235
+  ],
+  [
+   269,
+   281
+  ],
+  [
+   330,
+   346
+  ],
+  [
+   285,
+   441
+  ],
+  [
+   442,
+   311
+  ],
+  [
+   420,
+   215
+  ],
+  [
+   200,
+   288
+  ],
+  [
+   240,
+   218
+  ],
+  [
+   343,
+   194
+  ]
+ ],
+ "tourniquets": [
+  [
+   350,
+   468
+  ],
+  [
+   489,
+   137
+  ],
+  [
+   182,
+   204
+  ],
+  [
+   517,
+   330
+  ],
+  [
+   363,
+   254
+  ],
+  [
+   221,
+   366
+  ],
+  [
+   367,
+   140
+  ],
+  [
+   417,
+   380
+  ],
+  [
+   282,
+   191
+  ],
+  [
+   495,
+   235
+  ],
+  [
+   327,
+   341
+  ],
+  [
+   269,
+   281
+  ]
+ ],
+ "staende": [
+  [
+   346,
+   454
+  ],
+  [
+   489,
+   137
+  ],
+  [
+   191,
+   197
+  ],
+  [
+   517,
+   330
+  ],
+  [
+   363,
+   254
+  ],
+  [
+   228,
+   347
+  ],
+  [
+   367,
+   140
+  ],
+  [
+   424,
+   375
+  ],
+  [
+   330,
+   346
+  ],
+  [
+   495,
+   235
+  ],
+  [
+   285,
+   201
+  ],
+  [
+   264,
+   437
+  ],
+  [
+   275,
+   279
+  ],
+  [
+   449,
+   303
+  ],
+  [
+   240,
+   145
+  ]
+ ],
+ "phase2": {
+  "flaeche": 24310,
+  "umriss": [
+   [
+    4,
+    293
+   ],
+   [
+    108,
+    302
+   ],
+   [
+    119,
+    522
+   ],
+   [
+    4,
+    522
+   ]
+  ]
+ },
+ "tabellen": {
+  "auftrag": [
+   {
+    "ueber": "2. GESAMTANLAGE",
+    "kopf": [
+     "Weg",
+     "Breite m",
+     "Verlauf x/y"
+    ],
+    "zeilen": [
+     [
+      "Dampfgasse",
+      "9.5",
+      "358/504 → 357/479 → 344/460 → 351/438 → 337/413 → 327/399"
+     ],
+     [
+      "Schlackengasse",
+      "8.2",
+      "325/394 → 300/399 → 281/408 → 264/392 → 243/385 → 236/363 → 227/346 → 215/334"
+     ],
+     [
+      "Hinterhofgasse",
+      "6.4",
+      "281/408 → 274/426 → 288/445 → 316/451 → 344/460"
+     ],
+     [
+      "Seitengasse Reich der Maschinen",
+      "6.4",
+      "274/426 → 263/438"
+     ],
+     [
+      "Ventilgasse",
+      "8.2",
+      "327/392 → 337/361 → 326/339 → 339/319 → 357/304 → 361/288"
+     ],
+     [
+      "Kohlengasse",
+      "8.2",
+      "329/394 → 366/388 → 382/396 → 404/386 → 421/377"
+     ],
+     [
+      "Seitengasse Reich der Maschinen",
+      "6.4",
+      "366/388 → 375/411 → 365/430 → 371/448 → 357/470"
+     ],
+     [
+      "Schmugglertor",
+      "8.2",
+      "215/334 → 202/319 → 208/300 → 197/282"
+     ],
+     [
+      "Ankergasse",
+      "7.8",
+      "237/222 → 249/206 → 240/188 → 255/170 → 248/149 → 227/137"
+     ],
+     [
+      "Netzmachergasse",
+      "8.2",
+      "267/253 → 284/242 → 292/222 → 310/211 → 327/206"
+     ],
+     [
+      "Seitengasse Hafenstadt",
+      "6.4",
+      "284/242 → 295/260 → 282/277 → 264/282"
+     ],
+     [
+      "Teergasse",
+      "6.4",
+      "193/260 → 177/251 → 167/231 → 178/208 → 197/190 → 208/168 → 227/137"
+     ],
+     [
+      "Seitengasse Hafenstadt",
+      "5.6",
+      "240/188 → 217/183 → 197/190"
+     ],
+     [
+      "Lotsengang",
+      "5.6",
+      "255/170 → 276/164 → 280/186 → 292/222"
+     ],
+     [
+      "Pfad der Ahnen",
+      "8.2",
+      "327/206 → 342/198 → 348/179 → 370/168 → 384/183 → 393/208 → 405/228"
+     ],
+     [
+      "Schlucht",
+      "8.2",
+      "361/288 → 371/268 → 360/249 → 381/235 → 405/228"
+     ],
+     [
+      "Tempelring",
+      "7.8",
+      "405/228 → 428/242 → 444/256 → 472/253 → 494/237 → 506/214 → 501/186 → 510/159 → 492/138 → 459/132 → 430/139 → 405/132 → 385/146 → 370/168"
+     ],
+     [
+      "Seitengasse Dschungelabenteuer",
+      "6.4",
+      "405/132 → 413/120"
+     ],
+     [
+      "Eisspalte",
+      "8.2",
+      "494/237 → 519/249 → 513/268 → 517/287"
+     ],
+     [
+      "Der vergessene Tempel",
+      "5.6",
+      "348/179 → 336/164 → 343/143 → 365/139 → 385/146"
+     ],
+     [
+      "Seitengasse Dschungelabenteuer",
+      "5.6",
+      "494/237 → 506/241 → 515/246 → 535/245"
+     ],
+     [
+      "Nordlichtgasse",
+      "8.2",
+      "517/287 → 506/302 → 488/296 → 468/309 → 448/302 → 437/318 → 448/338 → 441/361 → 421/377"
+     ],
+     [
+      "Gletscherspalte",
+      "9.5",
+      "508/305 → 513/318 → 517/333"
+     ],
+     [
+      "Zugang Gießhalle",
+      "6.4",
+      "236/364 → 217/366"
+     ],
+     [
+      "Zugang Volldampf",
+      "6.4",
+      "358/468 → 381/468"
+     ],
+     [
+      "Zugang Pyramide",
+      "7.8",
+      "408/224 → 424/212"
+     ],
+     [
+      "Zugang Polarhotel",
+      "6.4",
+      "517/300 → 528/300"
+     ]
+    ]
+   },
+   {
+    "ueber": "3. EINGANG UND VORPLATZ",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Kassen · Gästeservice",
+      "325/512",
+      "15 × 11",
+      "6.0",
+      "Tickets, Jahreskarten, Rollstuhl- und Bollerwagenverleih."
+     ],
+     [
+      "Medizinische Station 1",
+      "391/512",
+      "15 × 11",
+      "6.0",
+      "Voll ausgestattet, mit Zufahrt für den eigenen Notarztwagen."
+     ],
+     [
+      "Besucherparkplatz",
+      "358/629",
+      "650 × 157",
+      "–",
+      "3.500 Stellplätze, außerhalb des Parks."
+     ],
+     [
+      "Parkplatz Hafenhotel",
+      "83/199",
+      "63 × 45",
+      "–",
+      "–"
+     ],
+     [
+      "Parkplatz Polarhotel",
+      "641/300",
+      "54 × 45",
+      "–",
+      "–"
+     ],
+     [
+      "Personalparkplatz",
+      "641/455",
+      "76 × 45",
+      "–",
+      "–"
+     ]
+    ]
+   },
+   {
+    "ueber": "4. REICH DER MASCHINEN",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Gießhalle · Der Sturz der Maschine",
+      "196/379",
+      "67 × 45",
+      "22.0",
+      "Station des Dive Coasters mit Schmelzöfen und Kettenlift durch das Dach."
+     ],
+     [
+      "Turbinenhalle · Multi-Launch Coaster",
+      "412/473",
+      "64 × 40",
+      "18.0",
+      "Station und erster Launch, komplett im Dunkeln."
+     ],
+     [
+      "Mechanikerladen",
+      "300/461",
+      "15 × 15",
+      "6.9",
+      "Parkshop mit Kernsortiment und Steampunk-Kleidung."
+     ],
+     [
+      "Schornstein-Lounge",
+      "335/433",
+      "14 × 13",
+      "12.0",
+      "Frühstückscafé, 60 Plätze."
+     ],
+     [
+      "Der Dampfkessel",
+      "300/412",
+      "15 × 13",
+      "9.0",
+      "Premium-Sandwiches, Terrasse zum Kesselplatz."
+     ],
+     [
+      "Kesselhaus",
+      "356/409",
+      "23 × 19",
+      "8.5",
+      "Burger-Restaurant auf zwei Ebenen, 200 Plätze."
+     ],
+     [
+      "Walzwerk",
+      "262/379",
+      "22 × 17",
+      "8.5",
+      "Kulisse und Wartebereich."
+     ],
+     [
+      "Toiletten Maschinen",
+      "290/453",
+      "10 × 9",
+      "6.9",
+      "Toiletten"
+     ],
+     [
+      "Wartebereich Der Sturz der Maschine",
+      "227/382",
+      "20 × 20",
+      "12.0",
+      "Überdachte Warteschlange für 400 Personen, eigener Premium-Zugang."
+     ],
+     [
+      "Wartebereich Volldampf",
+      "379/434",
+      "17 × 16",
+      "9.0",
+      "Thematisierte Warteschlange zwischen Turbinen."
+     ],
+     [
+      "Premium-Lounge",
+      "345/367",
+      "15 × 12",
+      "9.0",
+      "Rückzugsort für 200 Premium-Gäste am Tag, mit Getränken."
+     ],
+     [
+      "Information Maschinen · Kinderwarteraum",
+      "319/441",
+      "13 × 10",
+      "8.0",
+      "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+     ],
+     [
+      "Toiletten Schlackengasse",
+      "250/396",
+      "10 × 9",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Kohlengasse",
+      "391/383",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Verteilerplatz",
+      "303/475",
+      "11 × 10",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Ventilgasse",
+      "321/348",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Hinterhof",
+      "278/443",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Stahltor",
+      "358/494",
+      "27 × 8",
+      "14.0",
+      "Haupteingang mit sieben Zahnrädern."
+     ],
+     [
+      "Kühlhaustor",
+      "427/372",
+      "19 × 9",
+      "6.5",
+      "Kurzer Rückweg von der Polarlichterwelt zum Ausgang."
+     ],
+     [
+      "Mini-Fabrik",
+      "258/450",
+      "48 × 34",
+      "–",
+      "Kinderbereich im geschlossenen Fabrikhof: Kletterfabrik, Rutschen, Wasserspiel."
+     ],
+     [
+      "Die Schaltzentrale",
+      "327/395",
+      "22 × 18",
+      "–",
+      "Fotopunkt auf dem Kesselplatz mit Schwungrad von 12 m Durchmesser."
+     ],
+     [
+      "Kesselplatz",
+      "325/394",
+      "46 × 41",
+      "–",
+      "Platz"
+     ]
+    ]
+   },
+   {
+    "ueber": "5. HAFENSTADT DES 19. JAHRHUNDERTS",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Die Schmugglergrotte",
+      "289/299",
+      "81 × 46",
+      "15.0",
+      "Boots-Dark-Ride im Felsmassiv, 600 Personen pro Stunde."
+     ],
+     [
+      "Hafenhotel",
+      "161/187",
+      "222 × 53",
+      "19.0",
+      "150 Zimmer als Häuserfront des Hafens. Hotelbar mit drei Séparées."
+     ],
+     [
+      "Kapitänskajüte",
+      "213/215",
+      "17 × 13",
+      "13.0",
+      "Gehobenes Seafood. Dachrestaurant nur auf Einladung."
+     ],
+     [
+      "Markthalle am Kai",
+      "275/267",
+      "16 × 13",
+      "10.0",
+      "Maritime Street-Food-Stände."
+     ],
+     [
+      "Hafenkneipe",
+      "189/234",
+      "15 × 13",
+      "11.0",
+      "Seemannskost, Fisch und Bier."
+     ],
+     [
+      "Die Schiffskammer",
+      "218/298",
+      "14 × 12",
+      "10.0",
+      "Nautischer Shop."
+     ],
+     [
+      "Kontorhaus · Anleger Hafenrundfahrt",
+      "261/221",
+      "14 × 13",
+      "13.0",
+      "Einstieg der Hafenrundfahrt, 400 Personen pro Stunde."
+     ],
+     [
+      "Station Sturmbucht",
+      "197/300",
+      "12 × 10",
+      "9.0",
+      "Einstieg Rafting, 900 Personen pro Stunde."
+     ],
+     [
+      "Eiskiosk am Leuchtturm",
+      "237/295",
+      "8 × 7",
+      "6.0",
+      "Getränke, im Kanalwasser gekühlt."
+     ],
+     [
+      "Toiletten Hafen",
+      "253/196",
+      "10 × 9",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Information Hafen · Kinderwarteraum",
+      "189/280",
+      "10 × 8",
+      "9.0",
+      "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum. Start der Schatzsuche."
+     ],
+     [
+      "Toiletten Teergasse",
+      "177/231",
+      "9 × 9",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Hansaplatz",
+      "239/154",
+      "9 × 7",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Netzmachergasse",
+      "298/208",
+      "10 × 9",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Hafenbecken",
+      "254/290",
+      "10 × 9",
+      "7.0",
+      "Toiletten"
+     ],
+     [
+      "Schmugglertor",
+      "217/336",
+      "17 × 9",
+      "11.0",
+      "Überbauter Durchgang vom Reich der Maschinen in den Hafen."
+     ],
+     [
+      "Leuchtturm der Winde",
+      "233/262",
+      "17 × 17",
+      "65.0",
+      "Gyro Tower und Wahrzeichen, 240 Personen pro Stunde. Mittelpunkt der Abendshow."
+     ],
+     [
+      "Hafenbecken",
+      "230/256",
+      "64 × 57",
+      "–",
+      "Bühne der Abendshow, umschlossen von Häusern."
+     ],
+     [
+      "Sturmbucht · Der Zorn der See",
+      "170/308",
+      "59 × 54",
+      "–",
+      "Rafting zwischen den Häusern, Kanal 192 m lang."
+     ],
+     [
+      "Hafenrundfahrt",
+      "159/212",
+      "121 × 52",
+      "–",
+      "Bootsfahrt durch 319 m enge Kanäle zwischen den Hauswänden."
+     ],
+     [
+      "Hansaplatz",
+      "225/143",
+      "31 × 25",
+      "–",
+      "Platz"
+     ]
+    ]
+   },
+   {
+    "ueber": "6. DSCHUNGELABENTEUER",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Die Pyramide",
+      "454/188",
+      "63 × 63",
+      "40.0",
+      "Dark Ride, Wildwasserbahn mit Bootslift, Fine Dining, Tempelbar und Shop „Der Tempelwächter“."
+     ],
+     [
+      "Station Die Rache der Inka",
+      "414/110",
+      "40 × 16",
+      "10.0",
+      "Invertierte Achterbahn mit vier Inversionen."
+     ],
+     [
+      "Station Familienachterbahn",
+      "536/236",
+      "29 × 11",
+      "6.0",
+      "Ab 110 cm."
+     ],
+     [
+      "Dschungelcamp",
+      "387/251",
+      "19 × 16",
+      "8.0",
+      "Buffetrestaurant mit Grillstation."
+     ],
+     [
+      "Expeditionscafé",
+      "354/165",
+      "15 × 11",
+      "7.0",
+      "Frühstück ab 7 Uhr."
+     ],
+     [
+      "Station Dschungel-Schweber",
+      "398/191",
+      "15 × 12",
+      "8.0",
+      "Gondelfahrt um die Pyramide."
+     ],
+     [
+      "Toiletten Dschungel",
+      "462/263",
+      "11 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Information Dschungel · Kinderwarteraum",
+      "426/253",
+      "13 × 10",
+      "7.0",
+      "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+     ],
+     [
+      "Medizinische Station 2",
+      "490/252",
+      "16 × 11",
+      "7.0",
+      "Zwischen Dschungel und Polarlichterwelt, voll ausgestattet."
+     ],
+     [
+      "Toiletten Schlucht",
+      "376/261",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Tempelring",
+      "499/166",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Ahnenpfad",
+      "336/190",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Pyramide",
+      "431/129",
+      "10 × 9",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Tunnel zur Schlucht",
+      "360/293",
+      "16 × 11",
+      "10.0",
+      "Dampftunnel, an dessen Ende der Dschungel beginnt."
+     ],
+     [
+      "Wurzeltunnel",
+      "321/207",
+      "16 × 12",
+      "10.0",
+      "Tunnel zwischen Hafen und Dschungel."
+     ],
+     [
+      "Der vergessene Tempel",
+      "339/156",
+      "57 × 37",
+      "–",
+      "Schmaler Pfad durch Ruinen, vorbei an Bach und Wasserfall."
+     ],
+     [
+      "Tempelplatz",
+      "404/230",
+      "40 × 32",
+      "–",
+      "Platz"
+     ]
+    ]
+   },
+   {
+    "ueber": "7. POLARLICHTERWELT",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Polarlichterhalle",
+      "522/386",
+      "113 × 111",
+      "24.0",
+      "Indoor-Halle, dauerhaft abgedunkelt, 13 Grad. Wartebereiche beheizt."
+     ],
+     [
+      "Hotel Polarforschungsstation",
+      "554/302",
+      "56 × 43",
+      "14.0",
+      "80 Zimmer als Forscherkabinen, direkt an die Halle gebaut."
+     ],
+     [
+      "Polarimbiss · Forscherlunch",
+      "464/317",
+      "11 × 10",
+      "7.0",
+      "Suppen, Eintöpfe und Tagesgerichte."
+     ],
+     [
+      "Arktisches Café",
+      "488/287",
+      "14 × 9",
+      "7.0",
+      "Frühstück ab 7 Uhr, Lounge."
+     ],
+     [
+      "Die Arktisstation",
+      "486/313",
+      "14 × 11",
+      "7.0",
+      "Shop mit warmer Kleidung."
+     ],
+     [
+      "Restaurant Forschungsstation",
+      "450/322",
+      "15 × 10",
+      "9.0",
+      "Nordische und kanadische Küche."
+     ],
+     [
+      "Information Polar · Kinderwarteraum",
+      "499/324",
+      "13 × 10",
+      "7.0",
+      "Zwei Mitarbeiter, Kinderwarteraum und Erste-Hilfe-Raum."
+     ],
+     [
+      "Toiletten Dorfplatz",
+      "473/296",
+      "10 × 8",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Toiletten Polar",
+      "436/350",
+      "10 × 8",
+      "6.0",
+      "Toiletten"
+     ],
+     [
+      "Klimaschleuse",
+      "516/269",
+      "30 × 15",
+      "11.0",
+      "30 m langer Gang: von warm zu kühl, von hell zu dunkel, von Trommeln zu Stille."
+     ],
+     [
+      "Dorfplatz",
+      "507/304",
+      "39 × 34",
+      "–",
+      "Platz"
+     ]
+    ]
+   },
+   {
+    "ueber": "9. HINTER DEN KULISSEN: SERVICEGÄNGE",
+    "kopf": [
+     "Raum",
+     "Mitte x/y",
+     "Maße m"
+    ],
+    "zeilen": [
+     [
+      "Sicherheitszentrale · 24 Stunden besetzt",
+      "330/249",
+      "18 × 12"
+     ],
+     [
+      "Bereitschaftsraum 1 · 4 Kräfte",
+      "330/230",
+      "18 × 12"
+     ],
+     [
+      "Büro des Eigentümers",
+      "349/249",
+      "15 × 12"
+     ],
+     [
+      "Serverraum",
+      "344/228",
+      "4 × 8"
+     ],
+     [
+      "Bereitschaftsraum 2 · 3 Kräfte",
+      "369/482",
+      "15 × 11"
+     ],
+     [
+      "Bereitschaftsraum 3 · 3 Kräfte",
+      "515/427",
+      "16 × 11"
+     ],
+     [
+      "Zentrallager · Kühl, Tiefkühl, Trocken, Getränke",
+      "413/484",
+      "53 × 17"
+     ],
+     [
+      "Teillager Maschinen",
+      "269/425",
+      "18 × 10"
+     ],
+     [
+      "Teillager Hafen",
+      "272/189",
+      "16 × 11"
+     ],
+     [
+      "Teillager Dschungel",
+      "430/257",
+      "18 × 10"
+     ],
+     [
+      "Teillager Polar",
+      "516/375",
+      "17 × 10"
+     ],
+     [
+      "Kältezentrale · zwei getrennte Anlagen",
+      "491/388",
+      "19 × 13"
+     ],
+     [
+      "Wasseraufbereitung · Pumpen · Zisterne",
+      "229/312",
+      "21 × 16"
+     ],
+     [
+      "Umkleiden · Pausenräume",
+      "458/487",
+      "20 × 11"
+     ],
+     [
+      "Kart-Depot · Ladestation",
+      "484/470",
+      "18 × 8"
+     ],
+     [
+      "Achterbahnwerkstatt",
+      "217/405",
+      "22 × 12"
+     ],
+     [
+      "Beruhigungsraum Maschinen",
+      "310/424",
+      "11 × 8"
+     ],
+     [
+      "Beruhigungsraum Hafen",
+      "268/228",
+      "8 × 9"
+     ],
+     [
+      "Beruhigungsraum Dschungel",
+      "399/239",
+      "10 × 8"
+     ],
+     [
+      "Beruhigungsraum Polar",
+      "512/340",
+      "10 × 9"
+     ]
+    ]
+   },
+   {
+    "ueber": "10. BETRIEBSHOF, ENERGIE, WASSER, IT",
+    "kopf": [
+     "Gebäude",
+     "Mitte x/y",
+     "Maße m",
+     "Höhe m",
+     "Zweck"
+    ],
+    "zeilen": [
+     [
+      "Verwaltung",
+      "470/463",
+      "27 × 16",
+      "16.0",
+      "Parkdirektion, Personal, Buchhaltung, Marketing und IT. Drohnenstation auf dem Dach."
+     ],
+     [
+      "Mitarbeiterkantine",
+      "499/463",
+      "29 × 16",
+      "6.0",
+      "Kostenlose Verpflegung für alle Mitarbeiter."
+     ],
+     [
+      "Zentralwerkstatt",
+      "531/461",
+      "27 × 18",
+      "9.0",
+      "Wartung der Züge, Kulissen und Technik."
+     ],
+     [
+      "Sanität · Parkfeuerwehr",
+      "561/459",
+      "25 × 13",
+      "7.0",
+      "Erste Hilfe und Löschfahrzeug."
+     ],
+     [
+      "Anlieferung · Rampe zum Zentrallager",
+      "474/489",
+      "34 × 15",
+      "9.0",
+      "Lieferanteneingang mit Voranmeldung. Aufzüge zum Zentrallager unter dem Park."
+     ],
+     [
+      "Energiezentrale · Wäscherei",
+      "507/489",
+      "29 × 15",
+      "9.0",
+      "Trafostation, zwei Notstromgeneratoren mit 72 Stunden Reserve, Wäscherei und Kostümfundus."
+     ],
+     [
+      "Hubschrauberlandeplatz",
+      "551/482",
+      "21 × 21",
+      "–",
+      "Für Rettungshubschrauber."
+     ]
+    ]
+   }
+  ],
+  "detailbuch": [
+   {
+    "ueber": "B. ÜBERGÄNGE ZWISCHEN DEN WELTEN",
+    "kopf": [
+     "Übergang",
+     "Ablauf"
+    ],
+    "zeilen": [
+     [
+      "Eingang → Maschinen",
+      "Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung."
+     ],
+     [
+      "Maschinen → Hafen",
+      "Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser."
+     ],
+     [
+      "Hafen → Dschungel",
+      "Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht."
+     ],
+     [
+      "Dschungel → Polar",
+      "Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille."
+     ],
+     [
+      "Polar → Maschinen",
+      "Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut."
+     ]
+    ]
+   },
+   {
+    "ueber": "C1. Fahrdaten",
+    "kopf": [
+     "Attraktion",
+     "Plätze je Einheit",
+     "Abstand der Abfahrten",
+     "Gäste pro Stunde",
+     "Mindestgröße [V]"
+    ],
+    "zeilen": [
+     [
+      "Der Sturz der Maschine",
+      "18",
+      "80 s",
+      "810",
+      "140 cm"
+     ],
+     [
+      "Volldampf",
+      "20",
+      "62 s",
+      "1.160",
+      "130 cm"
+     ],
+     [
+      "Leuchtturm der Winde",
+      "40",
+      "600 s",
+      "240",
+      "100 cm"
+     ],
+     [
+      "Sturmbucht",
+      "6",
+      "24 s",
+      "900",
+      "120 cm"
+     ],
+     [
+      "Die Schmugglergrotte",
+      "8",
+      "48 s",
+      "600",
+      "keine"
+     ],
+     [
+      "Hafenrundfahrt",
+      "16",
+      "144 s",
+      "400",
+      "keine"
+     ],
+     [
+      "Die Rache der Inka",
+      "28",
+      "90 s",
+      "1.120",
+      "140 cm"
+     ],
+     [
+      "Familienachterbahn",
+      "20",
+      "80 s",
+      "900",
+      "110 cm"
+     ],
+     [
+      "Pyramide: Grabkammern",
+      "14 [V]",
+      "72 s",
+      "700",
+      "keine"
+     ],
+     [
+      "Pyramide: Wildwasserbahn",
+      "10 [V]",
+      "60 s",
+      "600",
+      "120 cm"
+     ],
+     [
+      "Der Dschungel-Schweber",
+      "4",
+      "18 s",
+      "800",
+      "keine"
+     ],
+     [
+      "Flug über die Arktis",
+      "20",
+      "72 s",
+      "1.000",
+      "140 cm"
+     ],
+     [
+      "Durch das Eis",
+      "14",
+      "72 s",
+      "700",
+      "120 cm"
+     ],
+     [
+      "Die Legende des Nordlichts",
+      "14 [V]",
+      "72 s",
+      "700",
+      "keine"
+     ]
+    ]
+   },
+   {
+    "ueber": "D. GASTRONOMIE",
+    "kopf": [
+     "Betrieb",
+     "Welt",
+     "Angebot",
+     "Zeiten und Besonderheit"
+    ],
+    "zeilen": [
+     [
+      "Kesselhaus",
+      "Maschinen",
+      "Burger, Pulled Pork, Steakburger, gefüllte Backkartoffeln",
+      "200 Plätze, bis 2 Stunden nach Parkschluss"
+     ],
+     [
+      "Der Dampfkessel",
+      "Maschinen",
+      "Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten",
+      "80 Außenplätze, bis 2 Stunden nach Parkschluss"
+     ],
+     [
+      "Schornstein-Lounge",
+      "Maschinen",
+      "Frühstück, Kaffee, Kuchen, Waffeln",
+      "7 bis 11 Uhr, bis 9 Uhr nur Hotelgäste und Mitarbeiter"
+     ],
+     [
+      "Die Kohlen-Lore",
+      "Maschinen",
+      "Süßes in Kohleoptik",
+      "mobile Grubenwagen"
+     ],
+     [
+      "Hafenkneipe",
+      "Hafen",
+      "Seemannskost, Fisch, Bier vom Fass, Barbereich",
+      "rustikal"
+     ],
+     [
+      "Kapitänskajüte",
+      "Hafen",
+      "Hummer, Garnelen, Austern, frischer Fisch",
+      "abends, Dachrestaurant nur auf Einladung"
+     ],
+     [
+      "Markthalle am Kai",
+      "Hafen",
+      "maritimes Street-Food an kleinen Ständen",
+      "offene Markthalle"
+     ],
+     [
+      "Eiskiosk am Leuchtturm",
+      "Hafen",
+      "Getränke und Eis",
+      "Kühlung sichtbar im Kanalwasser, hygienisch getrennt"
+     ],
+     [
+      "Tempelsaal",
+      "Dschungel",
+      "Menü mit Hummus und Dukkah, Lamm mit Berbere, Tajine, Sauerbraten nordafrikanisch, Süßwasserfisch, Datteln und Feigen",
+      "180 Plätze, abends, Reservierung und Dresscode"
+     ],
+     [
+      "Dschungelcamp",
+      "Dschungel",
+      "Buffet, Grillstation, Spieße, Currys, ganze Früchte",
+      "mittags und abends, offene Hütte"
+     ],
+     [
+      "Tempelbar",
+      "Dschungel",
+      "exotische Cocktails",
+      "abends, Katakomben, versteckter Eingang"
+     ],
+     [
+      "Expeditionscafé",
+      "Dschungel",
+      "Frühstück und Snacks",
+      "ab 7 Uhr, Forscherlager"
+     ],
+     [
+      "Forschungsstation",
+      "Polar",
+      "Lachs, Rentier, Elch, Kabeljau, Bison, Wurzelgemüse, Ahornglasur, Poutine",
+      "160 Plätze, abends nur Hotelgäste"
+     ],
+     [
+      "Eisbar",
+      "Polar",
+      "arktische Cocktails in Eisgläsern",
+      "eigener Kälteraum, Umhänge am Einlass"
+     ],
+     [
+      "Polarimbiss und Forscherlunch",
+      "Polar",
+      "Suppen, Eintöpfe, Tagesgerichte, heiße Schokolade",
+      "schnell und warm"
+     ],
+     [
+      "Arktisches Café",
+      "Polar",
+      "Frühstück, Gebäck",
+      "ab 7 Uhr, Lounge mit Polarlicht"
+     ],
+     [
+      "Hotelbar im Hafenhotel",
+      "Hafen",
+      "edle Spirituosen, Burger, Austern, Kaviar",
+      "drei Séparées nur auf Einladung"
+     ]
+    ]
+   },
+   {
+    "ueber": "E. SHOPS",
+    "kopf": [
+     "Shop",
+     "Sortiment",
+     "Einrichtung"
+    ],
+    "zeilen": [
+     [
+      "Mechanikerladen",
+      "Parkartikel, Zahnräder, Mini-Dampfmaschinen, Vintage-Kleidung",
+      "Zahnradwand, laufende Transmissionsriemen unter der Decke"
+     ],
+     [
+      "Die Schiffskammer",
+      "Modellschiffe, Mützen, Seekarten",
+      "Rumpfspanten als Regale [V]"
+     ],
+     [
+      "Der Tempelwächter",
+      "Abenteuer- und Archäologieartikel",
+      "in der Pyramide, ein Regal verdeckt den Geheimgang"
+     ],
+     [
+      "Die Arktisstation",
+      "warme Kleidung, Souvenirs, Polarlichtfotos",
+      "Expeditionslager [V]"
+     ]
+    ]
+   },
+   {
+    "ueber": "F3. Signature-Unterkünfte",
+    "kopf": [
+     "Name",
+     "Preis",
+     "Was sie besonders macht"
+    ],
+    "zeilen": [
+     [
+      "Maschinenkammer",
+      "1.000 €",
+      "unter der Station des Dive Coasters, schwere Rohre, Kupfer, Bullauge auf die Schienen"
+     ],
+     [
+      "Dschungelversteck",
+      "2.000 €",
+      "Baumhaus im Kronendach, Leiter in einer Ruine, Glasfront zur Pyramide"
+     ],
+     [
+      "Unterwasserkapsel",
+      "3.000 €",
+      "unter dem Hafenbecken, Glasdecke, zwei Glaswände, Boote gleiten über das Bett"
+     ],
+     [
+      "Hinter dem Wasserfall",
+      "4.000 €",
+      "die Wasserwand ist die vierte Wand, abends grün und golden beleuchtet"
+     ],
+     [
+      "Das Herz der Pyramide",
+      "5.000 €",
+      "Suite auf halber Höhe, Steinwanne, Glaswand zum Schacht der Wildwasserbahn, Butler"
+     ]
+    ]
+   },
+   {
+    "ueber": "F4. Höhlenkapseln",
+    "kopf": [
+     "Name",
+     "Preis",
+     "Eindruck und Zugang"
+    ],
+    "zeilen": [
+     [
+      "Untergrundgrotte",
+      "800 €",
+      "Fels, Ventile, Dampf in schmalen Spalten. Drehtür hinter einem Werkzeugschrank"
+     ],
+     [
+      "Kanalgrotte",
+      "1.200 €",
+      "Stein, Wassergeräusche, Bootslaterne. Luke im Servicebereich"
+     ],
+     [
+      "Wurzelhöhle",
+      "1.000 €",
+      "organische Formen, Geruch nach Erde und Holz. Im Wurzelwerk eines Kunstbaums"
+     ],
+     [
+      "Wasserfallgrotte",
+      "1.500 €",
+      "Moos, das Wasser fällt 2 m vor der Scheibe. Schmaler Felsspalt"
+     ],
+     [
+      "Grabkammer",
+      "2.500 €",
+      "Sandstein, Hieroglyphen. Steinwand öffnet auf Druck"
+     ],
+     [
+      "Eishöhle",
+      "2.000 €",
+      "Eiswände, −2 Grad, geheiztes Bett, Polarlicht über dem Kopf"
+     ]
+    ]
+   },
+   {
+    "ueber": "G5. Technikräume",
+    "kopf": [
+     "Raum",
+     "Sichtbare Ausstattung"
+    ],
+    "zeilen": [
+     [
+      "Energiezentrale",
+      "Trafos, Schaltanlage, zwei Generatoren in getrennten Räumen, Tank für 72 Stunden"
+     ],
+     [
+      "Serverraum",
+      "Racks, eigene Kühlung, Gaslöschanlage, Batteriepuffer für 4 Stunden"
+     ],
+     [
+      "Kältezentrale",
+      "zwei getrennte Maschinensätze, Wärmetauscher zu den Hotels"
+     ],
+     [
+      "Wasseraufbereitung",
+      "Filter, Pumpen, Zisterne, Labor, Messwerte am Bildschirm"
+     ],
+     [
+      "Achterbahnwerkstatt",
+      "Hebebühne mit Zug, Radprüfstand, Ersatzteilregal, Prüfbuch"
+     ],
+     [
+      "Zentralwerkstatt",
+      "Schreinerei, Malerei, Schlosserei, Animatronik [V]"
+     ]
+    ]
+   },
+   {
+    "ueber": "H. PERSONAL",
+    "kopf": [
+     "Bereich",
+     "Aufteilung",
+     "Gleichzeitig zur Mittagsspitze"
+    ],
+    "zeilen": [
+     [
+      "Fahrgeschäfte",
+      "6 Achterbahnen × 4, 2 Wasserbahnen × 5, 3 Dark Rides × 3, Turm, Rundfahrt und Schweber × 2, Mini-Fabrik, Eiswand und Tempelpfad × 3, Forschungslager 2, dazu 8 Springer",
+      "68"
+     ],
+     [
+      "Restaurants, Bars, Cafés",
+      "Maschinen 24, Hafen 32, Dschungel 30, Polar 23, Hotelbar 6",
+      "115"
+     ],
+     [
+      "Mobile Stände",
+      "15 × 1",
+      "15"
+     ],
+     [
+      "Shops",
+      "4 × 3, dazu 3 Springer",
+      "15"
+     ],
+     [
+      "Standardsicherheit",
+      "4 Eingang, 3 Maschinen, 4 Hafen, 4 Dschungel, 3 Polar, 2 Zaun",
+      "20"
+     ],
+     [
+      "Präventionsteam in Zivil",
+      "5 je Welt",
+      "20"
+     ],
+     [
+      "Sicherheitszentrale",
+      "Kameras, Funk, Bahnstatus, Eingänge, Leitung",
+      "5"
+     ],
+     [
+      "Bereitschaftsteam",
+      "4, 3 und 3",
+      "10"
+     ],
+     [
+      "Reinigung",
+      "4 je Welt, 4 Plätze und Eingang",
+      "20"
+     ],
+     [
+      "Notfall- und Evakuierungsteam",
+      "–",
+      "12"
+     ],
+     [
+      "Sanitäter",
+      "je Station 2",
+      "4"
+     ],
+     [
+      "Eingang und Information",
+      "12 Einlass, 8 an vier Infopunkten",
+      "20"
+     ],
+     [
+      "Technik",
+      "Bahnen, Wasser, Gebäude, IT",
+      "15"
+     ],
+     [
+      "Hotels",
+      "Rezeption, Zimmer, Service",
+      "19"
+     ],
+     [
+      "Leitung und Verwaltung",
+      "3 Direktion, 4 Bereichsleitungen, 18 Verwaltung",
+      "25"
+     ],
+     [
+      "Kantine, Lager, Wäscherei",
+      "–",
+      "12"
+     ],
+     [
+      "**Zusammen**",
+      "",
+      "**395**"
+     ]
+    ]
+   },
+   {
+    "ueber": "J. JAHR UND PREISE",
+    "kopf": [
+     "Zeitraum",
+     "Programm"
+    ],
+    "zeilen": [
+     [
+      "Februar",
+      "geschlossen, Wartung"
+     ],
+     [
+      "März bis Mai",
+      "Frühlingserwachen im Dschungel, Schulprogramme"
+     ],
+     [
+      "Juni bis August",
+      "Hauptsaison, ausgewählte Nachtparks"
+     ],
+     [
+      "September bis Oktober",
+      "Nebensaison, Halloween bis 23 Uhr"
+     ],
+     [
+      "November bis Januar",
+      "Wintertraum mit Weihnachtsmarkt und Schnee in der Hafenstadt"
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,47 @@
+# Annahmen und Abweichungen: Freizeitpark „Imaginelane“ in Rüther GO
+
+Alles hier hat Claude entschieden, nicht Sebi. Jede Zeile ist so gebaut, dass sie sich an einer Stelle ändern lässt.
+Stand der Arbeit: `docs/park/STAND.md`.
+
+## Vorgaben von Sebi (28.12.2026)
+
+- „Der Rüther gewinnt einen eigenen Freizeitpark in einem MM gewinnspiel und ist dann wie bei ibiza einen monat im park.“
+- „Soll an sich Konzept wie Ibiza sein von Map-Design usw.“ und „Karte soll wie Ibiza sein vom Design her“.
+- Beide Dokumente vollständig lesen, `imaginelane-karte.json` als Geometrie, alle 13 Stufen ohne Rückfragen, `STAND.md` führen.
+- Der Park belegt den Februar 2027. Die Ostsee-Kur zieht dafür in den Mai („Mai.“).
+
+## Abweichungen vom Auftrag
+
+| Nr. | Auftrag | Hier | Grund |
+|---|---|---|---|
+| A1 | Three.js, WebGL2, Vite, `config.ts` | gebackene Pixel-Welt im Rahmen der Ibiza-Welt, reines JavaScript ohne Build | Sebis Vorgabe „wie Ibiza“; das Spiel hat keinen Build |
+| A2 | `imaginelane-karte.json` ist verbindlich für Lage und Maße | Tabellen des Auftrags (`tools/park/daten.json`) und die Draufsicht als Vorlage für die 731 Kulissenbauten | die JSON war nicht im Upload und liegt nicht auf dem Rechner; der Auftrag sieht die Tabellen für diesen Fall vor. Kommt sie, wird neu gebacken |
+| A3 | 10.000 animierte Gäste | Gästestrom als Rechnung auf dem Wegenetz, sichtbar sind die Figuren in der Nähe der Gruppe | 10.000 Figuren zeichnet die Ansicht auf einem Handy nicht |
+| A4 | GLB-Export | entfällt | es gibt kein 3D-Modell |
+| A5 | Ansichten Drohne, Übersicht, Röntgenblick, Planmodus, Investorenflug | Plan mit Ebenen, Gang-Ebene über der Karte, Kamerafahrt (Tabelle in `STAND.md`) | Entsprechung in einer Welt von oben |
+| A6 | Hersteller als Bauart genannt | im Spiel steht kein Hersteller | Regel des Spiels: keine Marken |
+| A7 | Februar geschlossen: Wartungsmonat | der Park läuft im Februar | siehe Prämisse P1 |
+
+## Annahmen zur Welt
+
+| Nr. | Annahme | Ändern in |
+|---|---|---|
+| P1 | **Prämisse.** Gewonnen wird der Park über die M&Ms (Insider des Spiels), und zwar für den Februar: den Monat, in dem er laut Betriebsplan zur Wartung geschlossen ist. Christian sagt die Wartung ab („Wartung ist Umsatzverlust“), der Park öffnet mit Sommerzeiten 9 bis 20 Uhr | Texte des Park-Pakets `ankunft` |
+| P2 | Der Park heißt im Spiel „Imaginelane“, die vier Welten und alle Orte heißen wie im Auftrag | Namen in `tools/park/daten.json` |
+| P3 | Die Rüthers sind Eigentümer: Eigentümersuite im Hafenhotel, Büro neben der Sicherheitszentrale, Generalschlüssel für die Gänge, Leitstand | Paket `eigentuemer` |
+| P4 | Maßstab 1,6 m je Feld, 448 × 448 Felder für die ganze Karte samt Parkplatz, Vorplatz und Ringstraße | `tools/park/` |
+| P5 | Zeit wie auf Ibiza: Urlaubszeit, eine Minute = 5 Sekunden, nichts verlangt Spielen nach 21 Uhr echter Zeit | Rahmen |
+| P6 | Fahrphysik: Energiebilanz entlang der Verlaufspunkte mit ihren Höhen; g-Kräfte gerechnet und beim Mitfahren angezeigt; gefahren wird in der Ansicht von oben | Paket `bahnen` |
+| P7 | Sicherheit zeigt nur, was Kapitel 11 nennt; keine Waffen, keine Abwehr gegen Menschen | Paket `sicherheit` |
+| P8 | Karneval (1. bis 10.2.2027) bleibt unverändert und läuft neben dem Park auf der Heimatkarte | `js/jahr/index.js` |
+| P9 | Ostsee-Kur in Zingst: 11. bis 28.5.2027, Missionen am 11., 15., 19., 23. und 28.5., Fischbuden gehen in diesem Fenster vor | Zingst-Monat in `js/jahr/` |
+| P10 | Die Quelldokumente und die Draufsicht liegen außerhalb des Repos (`D:/GPTDev/ruetherpokemon/park-quelle/`); im Repo stehen nur die ausgelesene Geometrie und daraus Gebautes | – |
+| P11 | Was die Welt an Figuren mit echten Gesichtern zeigt, sind wie überall nur die fünf Rüthers, Moshe und Maita; Personal, Gäste, Kapitän Sturmwind und alle anderen sind gezeichnet | Regel des Spiels |
+| P12 | Was der Auftrag mit **[V]** als Vorschlag kennzeichnet, wird so gebaut und hier nicht noch einmal aufgeführt | Detailbuch |
+
+## Offene Punkte, die im Auftrag fehlen
+
+- Namen: Familienachterbahn („Name noch offen“), „Volldampf“ ist Arbeitstitel. Beide bleiben so stehen.
+- Zwei Höhlenkapseln sind nicht festgelegt: leere Reserveräume.
+- Die zehn Notgassen fehlen in der Karte: geplant zwischen den Kulissenbauten, Verlauf steht nach Stufe 1 in `STAND.md`.
+- Türlagen der Bauten stehen nicht in den Tabellen: Die Tür liegt an der Seite zum nächsten Weg.
