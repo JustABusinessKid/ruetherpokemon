@@ -1,4 +1,4 @@
-// Alaaf & Ahoi, Teil 1 Karneval: Kölsch-Nachschub (5.2.), Kamelle-Lager (6.2.), Zoch kapern (8.2.), Nubbelverbrennung (9.2.).
+// Alaaf, Karneval: Kölsch-Nachschub (5.2.), Kamelle-Lager (6.2.), Zoch kapern (8.2.), Nubbelverbrennung (9.2.).
 // Datenform: js/quest/missions.js und docs/superpowers/specs/2026-12-10-v18-missions-authoring.md. Termine und Belohnungen: ../missionen.js.
 import { plan, EVENT, A, anTuer } from './bau.js';
 import { tragen, tuer, genug } from '../../m01-wallstreet/a/fuehrung.js';

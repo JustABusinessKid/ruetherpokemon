@@ -1,5 +1,13 @@
 # Alaaf & Ahoi (m02-alaaf), Agent B: Welt
 
+> **Vermerk vom 28.12.2026:** Der Monat heißt jetzt „Alaaf“ (Banner ebenso) und läuft nur noch vom 1. bis zum 10.2.2027. Geblieben ist der
+> Karneval: Kölsch-Buden, Kölschkranz, Jeck, Kamelle-Code, Alter Markt, Weiberfastnacht, Sitzung, Veedelszoch, Aschermittwoch. Christians
+> Dosenbier-Fasten gilt weiter bis zum 27.3. (`sperren` trägt eigene Daten und hängt nicht am Fenster des Monats). Nach dem 10.2. zeigt der
+> Monat nichts mehr. In den Mai gezogen (Monat `m05-zingst`, 11.–28.5.2027, `docs/jahr/m05-zingst.md`): Seebrücke Zingst mit der Möwe,
+> Charter-Haunebu, Friesennerz (`ostsee`), Fischbuden, Möwen, Ticker und Sprüche der Ostsee, die Stefan-Ergänzungen, „Stefan ruft“ (Stand
+> `rufZ`, `zusagen` jetzt in `save.jahr['m05-zingst'].sys`), die Erfolge Strandkorb-König, Satt geworden (gelogen) und Möwenfutter und ihre
+> CSS (`css/jahr/m05-zingst.css`). Die Bilder liegen weiter in `art/jahr/m02-alaaf/b/`. Alles Weitere unten beschreibt den Stand vor dem Umzug.
+
 ## Annahmen über den Partner (Agent A)
 
 - Missions-Kennungen aus „Feste Kennungen“: `m02-koelsch`, `m02-kamelle`, `m02-zoch`, `m02-nubbel` (Erfolge „Kölle Alaaf“ und „Nubbel

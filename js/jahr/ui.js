@@ -96,7 +96,7 @@ export function createJahr(env) {
     cur = c?.m.id || '';
     el.querySelector('.jahr-title').textContent = c?.m.name || 'Event';
     body.innerHTML = c ? `
-      ${c.nach ? `<p class="hint">Der Monat ist vorbei. Das hier geht noch bis ${J.datum(c.bis)}</p>` : ''}
+      ${c.nach ? `<p class="hint">${esc(c.m.vorbei || 'Der Monat ist vorbei.')} Das hier geht noch bis ${J.datum(c.bis)}</p>` : ''}
       ${c.kopf ? `${kopfHtml(c.kopf)}${c.ziele.map(zielHtml).join('')}${lohnHtml(c.kopf)}` : ''}
       ${c.sections.map(sectionHtml).join('')}
       ${c.events.map(eventHtml).join('')}

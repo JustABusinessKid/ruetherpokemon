@@ -1,11 +1,11 @@
-// Alaaf & Ahoi, Agent B: Arenen und Bosse. Nur Daten (Bausteine der Kampf-Engine: docs/jahr-2027.md, „Attacken-Bausteine“).
+// Alaaf, Agent B: Arena und Bosse. Nur Daten (Bausteine der Kampf-Engine: docs/jahr-2027.md, „Attacken-Bausteine“).
 // Alter Markt (nur 4.–10.2.): das Dreigestirn als Boss-Rush, drei Gegner nacheinander. Moshe hat sich den Prinzentitel gekauft,
 // Christian ist der Bauer, Viktor die Jungfrau (die Jungfrau ist im Dreigestirn traditionell ein Mann). Die Bilder tragen das echte
-// Gesicht als Kopf (art/jahr/m02-alaaf/b/alaaf.py). Seebrücke Zingst (ab 11.2., bleibt): Die Möwe.
-import { SPRUECHE } from '../../figuren.js';
+// Gesicht als Kopf (art/jahr/m02-alaaf/b/alaaf.py). Die Seebrücke Zingst mit der Möwe und die Stefan-Ergänzungen sind mit der
+// Ostsee-Kur in den Mai gezogen: js/jahr/m05-zingst/b/kampf.js.
 
 export const ART = 'art/jahr/m02-alaaf/b/';
-const KAMELLE = `${ART}kamelle.png`, PLATTE = `${ART}fx-fischplatte.png`, MOEWE = 'art/q-moewe.png';
+const KAMELLE = `${ART}kamelle.png`;
 
 export const BOSSE = {
   'm02-prinz': { name: 'Prinz Moshe I.', btc: 340, art: `${ART}boss-prinz.png`,
@@ -32,17 +32,6 @@ export const BOSSE = {
       { name: 'Blick in den Spiegel', damage: 0, warn: 1200, heal: 40, show: { prop: 'key', path: 'rise-at-enemy', ms: 900, size: 112 } },
     ],
     rules: [{ ruether: 'viktor', immune: ['Duftbaum-Giftgas'] }] }, // der eigene Viktor riecht den Baum nicht
-  'm02-moewe': { name: 'Die Möwe', btc: 560, art: `${ART}boss-moewe.png`,
-    // Die Möwen folgen einem Geruch, und zwar dem von Viktor: Der Sturzflug trifft ihn härter
-    fast: { name: 'Sturzflug', damage: 14, every: 2200, warn: 800, vs: { viktor: 1.5 }, show: { src: MOEWE, path: 'crash-at-me', ms: 550, size: 112 } },
-    charged: [
-      // nimmt echte Sats wie Moshes Investment-Code; die Arena gibt sie bei Sieg zurück (refund)
-      { name: 'Fischbrötchen-Raub', damage: 12, warn: 1200, show: { src: `${ART}fx-fischbroetchen.png`, path: 'arc-to-me', ms: 800, size: 144 },
-        sats: { pct: 0.1, max: 500, min: 50, cheap: 'Bei dir ist nichts zu holen. Kreisch.',
-          notes: ['Ein Matjesbrötchen, weg', 'Ein Backfisch im Brötchen, weg', 'Ein Krabbenbrötchen, doppelt belegt, weg', 'Ein Bismarckbrötchen mit Zwiebeln, weg', 'Eine Tüte Pommes mit allem, weg'] } },
-      { name: 'Schwarm', damage: 10, warn: 1200, stun: 2500, show: { src: MOEWE, path: 'drop-on-me', ms: 800, size: 176, text: 'Kreisch!' } },
-      { name: 'Futterkutter-Reste', damage: 0, warn: 1200, heal: 50, show: { src: PLATTE, path: 'rise-at-enemy', ms: 900, size: 144, text: 'Die Rubberts füttern sie.' } },
-    ] },
 };
 
 export const SPRUECHE_BOSSE = {
@@ -64,25 +53,10 @@ export const SPRUECHE_BOSSE = {
     rage: ['Dann häng ich eben den zweiten Baum auf!'],
     defeat: ['Die Krone behalte ich.', 'Duschen ist erst nach Aschermittwoch geplant.'],
   },
-  'm02-moewe': {
-    appear: ['Kreisch!', 'Die Möwe hat dich gesehen. Und dein Fischbrötchen.'],
-    fight: ['Meins!', 'Kreisch! Das war mein Strandkorb.', 'Die Rubberts füttern mich jeden Tag.', 'Hast du noch was vom Futterkutter?'],
-    rage: ['KREISCH!'],
-    defeat: ['Kreisch …', 'Die Möwe holt Verstärkung. Morgen.'],
-  },
 };
 
 export const ARENEN = [
   { id: 'm02-altermarkt', name: 'Alter Markt', address: 'Alter Markt, 50667 Köln', bosses: ['m02-prinz', 'm02-bauer', 'm02-jungfrau'], teil: 'session', bg: `${ART}bg-altermarkt.png`,
     levels: ['Sessionseröffnung', 'Weiberfastnacht', 'Prunksitzung', 'Rosenmontag', 'Nubbelverbrennung'],
     text: 'Das Dreigestirn: Prinz, Bauer und Jungfrau nacheinander. Nur bis Aschermittwoch.' },
-  { id: 'm02-seebruecke', name: 'Seebrücke Zingst', address: 'Seebrücke, 18374 Zingst', boss: 'm02-moewe', from: '2027-02-11', bleibt: true, charter: true, lat: 54.4433, lon: 12.6853,
-    refund: 0, bg: `${ART}bg-seebruecke.png`, levels: ['Flaute', 'Brise', 'Steife Brise', 'Sturmflut', 'Möwenfutter'],
-    text: 'Stefan hat gebucht: Die Charter-Haunebu fliegt im Februar gratis an die Ostsee.' },
 ];
-
-// Stefan-Ergänzungen, dauerhaft ab der Ostsee-Kur: fünfte Lade-Attacke in der Kieser-Arena und neue Sprüche
-export const PATCHES = [{ boss: 'stefan', from: '2027-02-11',
-  charged: [{ name: 'Empfehlung des Hauses', damage: 6, warn: 1200, poison: { perSec: 4, ms: 6000 }, show: { src: PLATTE, path: 'arc-to-me', ms: 900, size: 160, text: 'Die nimmt meine Familie immer.' } }],
-  lines: { appear: ['Erst Training, dann Futterkutter. Ich lad ein.'],
-    fight: [...SPRUECHE.stefan.fight, 'Die Empfehlung des Hauses. Die Rubberts nehmen sie seit zwanzig Jahren.', 'In Zingst sitzen wir immer am selben Tisch. Du jetzt auch.'] } }];
