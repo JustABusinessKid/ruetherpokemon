@@ -22,6 +22,7 @@ const umriss = o => o.umriss_meter.map(feld);
 const GEH = new Set('.,:_=+P'), geh = (x, y) => x >= 0 && y >= 0 && x < W && y < H && GEH.has(rows[y][x]); // begehbar ohne Türfelder
 const orte = Object.entries(ORTE).filter(([, o]) => o.map === 'park'), art = k => orte.filter(([, o]) => o.kind === k);
 const stellen = a => orte.flatMap(([, o]) => o.spots[a] || []);
+const GANG = J.innen.servicegaenge.tueren, KULISSE = Object.entries(L).filter(([, E]) => /^Kulissentür /.test(E.name)); // 27 Türen hinunter in die Servicegänge
 // dieselben Punkte (Reihenfolge egal). Python rundet 83,125 auf 83,12, JavaScript auf 83,13: ein Hundertstel Feld (13 mm) Spiel
 const nahe = (p, q) => Math.abs(p[0] - q[0]) < 0.011 && Math.abs(p[1] - q[1]) < 0.011;
 const gleich = (a, b, was = 'Punkte') => { const s = l => [...l].map(p => p.slice(0, 2)).sort((p, q) => p[0] - q[0] || p[1] - q[1]), A = s(a), B = s(b); assert.equal(A.length, B.length, was); A.forEach((p, i) => assert.ok(nahe(p, B[i]), `${was}: ${p} statt ${B[i]}`)); };
@@ -31,28 +32,30 @@ const da = new Uint8Array(W * H);
 { const q = [karte.layouts[0].gate[1] * W + karte.layouts[0].gate[0]]; da[q[0]] = 1; for (let i = 0; i < q.length; i++) { const x = q[i] % W, y = (q[i] - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (geh(x + dx, y + dy) && !da[(y + dy) * W + x + dx]) { da[(y + dy) * W + x + dx] = 1; q.push((y + dy) * W + x + dx); } } }
 const erreicht = (x, y) => x >= 0 && y >= 0 && x < W && y < H && da[y * W + x] === 1;
 
-test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen und Start', t => {
+test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen, Kulissentüren und Start', t => {
   assert.deepEqual([rows.length, rows[0].length, W, H], [560, 560, 560, 560]);
   assert.ok(rows.every(r => r.length === W));
   assert.ok(Math.abs(FELD - 1.28) < 1e-9 && karte.welt.massstab === FELD, 'ein Feld misst 1,28 m');
   const gasse = new Map(N.gassen.flatMap(g => g.felder.map(([x, y, c]) => [`${x},${y}`, c])));
   const [sx, sy] = A.startfeld, start = new Set([[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => `${sx + a},${sy + b}`));
   const tuer = new Map(A.tueren.map(d => [d.feld.join(), d]));
-  const anders = [], n = { gasse: 0, tuer: 0, start: 0, gleich: 0 };
+  const kulisse = new Set(Object.values(karte.gangtueren).map(p => p.join()));
+  const anders = [], n = { gasse: 0, tuer: 0, start: 0, gleich: 0, kulisse: 0 };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = `${x},${y}`, json = R[y][x], spiel = rows[y][x];
     if (gasse.has(k)) { n.gasse++; if (spiel !== '.' || gasse.get(k) !== json || !'T#'.includes(json)) anders.push([k, json, spiel, 'Notgasse']); }
     else if (json === 'D') { n.tuer++; if (L[spiel]?.name !== tuer.get(k)?.name) anders.push([k, json, spiel, 'Tür']); }
+    else if (kulisse.has(k)) { n.kulisse++; if (!/^Kulissentür /.test(L[spiel]?.name) || !'T#'.includes(json)) anders.push([k, json, spiel, 'Kulissentür']); }
     else if (start.has(k)) { n.start++; if (spiel !== 'P' || !'.P'.includes(json)) anders.push([k, json, spiel, 'Start']); }
     else if (spiel === json) n.gleich++; else anders.push([k, json, spiel]);
   }
   assert.deepEqual(anders, [], 'abweichende Felder');
-  assert.deepEqual([n.gasse, n.tuer, n.start], [gasse.size, 61, 4]);
+  assert.deepEqual([n.gasse, n.tuer, n.start, n.kulisse], [gasse.size, 61, 4, 27]);
   assert.deepEqual(karte.layouts[0].gate, A.startfeld, 'Start am Startfeld der JSON');
   // Zeichen: nur die des Rahmens, dazu je Tür eines der Legende
   const zeichen = new Set(rows.join(''));
   for (const c of zeichen) assert.ok('#WT,_=.P'.includes(c) || L[c], `Zeichen ${c}`);
-  t.diagnostic(`Felder gleich der JSON: ${n.gleich} von ${W * H}; Notgassen ${n.gasse}, Türen ${n.tuer}, Start ${n.start}`);
+  t.diagnostic(`Felder gleich der JSON: ${n.gleich} von ${W * H}; Notgassen ${n.gasse}, Türen ${n.tuer}, Kulissentüren ${n.kulisse}, Start ${n.start}`);
 });
 
 test('Notgassen: jede Abweichung steht in tools/park/data/notgassen.json; nie durch Wasser oder ein benanntes Gebäude; 3 Felder breit; jeder Ausgang hängt am Netz', t => {
@@ -84,7 +87,7 @@ test('Notgassen: jede Abweichung steht in tools/park/data/notgassen.json; nie du
 });
 
 test('Türen: 61 mit den Namen der JSON, jede an ihrem Feld, an ihrem Gebäude, vom Start aus zu Fuß erreichbar; ohne Innenraum als Kulisse', t => {
-  assert.equal(Object.keys(L).length, 61); assert.equal(A.tueren.length, 61);
+  assert.equal(Object.keys(L).length, 61 + 27); assert.equal(KULISSE.length, 27); assert.equal(A.tueren.length, 61);
   const G = F.gitter(karte);
   let zu = 0;
   for (const d of A.tueren) {
@@ -104,11 +107,27 @@ test('Türen: 61 mit den Namen der JSON, jede an ihrem Feld, an ihrem Gebäude, 
   t.diagnostic(`Türen: 61, davon ${zu} ohne Innenraum (Kulisse) und ${61 - zu} mit enter`);
 });
 
+test('Kulissentüren: 27 Gegentüren der Servicegänge, jede ein festes Feld an einem Bauwerk mit Boden davor, vom Start aus erreichbar, kein neuer Durchgang, nicht im Plan', t => {
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; assert.equal(GANG.length, 27);
+  assert.deepEqual(KULISSE.map(([, E]) => E.name), GANG.map(d => `Kulissentür ${d.name}`), 'je Zugang der JSON eine Kulissentür');
+  let ecke = 0;
+  for (const [ch, E] of KULISSE) {
+    const y = rows.findIndex(r => r.includes(ch)), x = rows[y].indexOf(ch); assert.equal(rows.join('').split(ch).length - 1, 1); assert.ok('T#'.includes(R[y][x]), `${E.name}: ${x}/${y} ist in der JSON fest`);
+    assert.ok(E.enter ? E.enter === 'park-gaenge' && E.n > 1 : E.n === 0, 'führt in die Servicegänge'); assert.equal(E.getarnt, true);
+    assert.ok(D4.some(([a, b]) => rows[y + b][x + a] === '#'), `${E.name}: grenzt an kein Bauwerk`);
+    const auf = D4.filter(([a, b]) => erreicht(x + a, y + b)); assert.ok(auf.length >= 1, `${E.name}: vom Start nicht erreichbar`); if (auf.length > 1) ecke++;
+    assert.ok(!auf.some(([a, b]) => auf.some(([c, d]) => a === -c && b === -d)), `${E.name}: öffnet einen Durchgang`);
+    for (const d of A.tueren) assert.ok(Math.hypot(d.feld[0] - x, d.feld[1] - y) > 4, `${E.name}: zu nah an ${d.name}`);
+    const o = orte.find(([, q]) => q.name === E.name); assert.ok(o && o[1].tags.includes('backstage') && !karte.welt.plan.some(p => p[0] === o[0]), `${E.name}: Ort ohne Planeintrag`);
+  }
+  t.diagnostic(`27 Kulissentüren, davon ${ecke} an einer Ecke mit zwei offenen Seiten`);
+});
+
 test('Zu Fuß: alles Begehbare hängt zusammen; Rahmen und Messung sehen dasselbe', t => {
   let frei = 0, hin = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (geh(x, y)) { frei++; hin += da[y * W + x]; }
   assert.equal(hin, frei, 'begehbare Felder ohne Anschluss an den Start');
   const G = F.gitter(karte); let rahmen = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) rahmen += G.frei(x, y);
-  assert.equal(rahmen, frei + 61, 'F.gitter: dieselben Felder, dazu die 61 Türfelder');
+  assert.equal(rahmen, frei + 61 + 27, 'F.gitter: dieselben Felder, dazu die 61 Türfelder und die 27 Kulissentüren');
   t.diagnostic(`begehbar ${frei} Felder (${Math.round(frei * QM)} m²), alle vom Start aus erreichbar`);
 });
 

@@ -6,7 +6,8 @@
 
 Feldzeichen: Die JSON und der Rahmen meinen dasselbe mit # (fest, versperrt die Sicht), W (Wasser), T (fest: Hecke, Zaun, Gehölz), „,“ (Rasen, Schnee),
 _ (Asphalt), = (Steg, Brücke) und . (Pflaster). Übersetzt werden nur D (jede Tür bekommt ihr eigenes Zeichen der Legende) und P (Start 2 x 2 Felder).
-Einzige Abweichung vom Raster der JSON: die Notgassen (notgassen(), jedes Feld steht in data/notgassen.json).
+Abweichungen vom Raster der JSON: die Notgassen (notgassen(), jedes Feld steht in data/notgassen.json) und die 27 Kulissentüren zu den Servicegängen
+(gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge“, sobald es diese Karte gibt).
 Türen: Solange es js/quest/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
 sobald die Datei da ist, schreibt derselbe Aufruf enter: „park-<kennung>“."""
 import functools, heapq, importlib.util, json, math, pathlib, re, sys
@@ -14,7 +15,7 @@ from collections import Counter, deque
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import karte as K
+import karte as K, gaenge_plan
 
 W, H = K.W, K.H
 GEH = set(".,:_=+P")                                   # begehbar im Rahmen (tools/ibiza/zusatz.py BEGEHBAR, js/ibiza/figuren.js FREI); dazu jedes Zeichen der Legende
@@ -235,14 +236,20 @@ def spielkarte():
         rows[y][x] = ch; doors[ziel] = [x, y]
         # Innenraum gebaut: Tür mit enter. Sonst Kulisse (n: 0, js/quest/tippen.js): Schild mit Namen, nicht antippbar, nichts dahinter
         legend[ch] = {"name": t["name"], "enter": ziel} if (K.ROOT / f"js/quest/karten/{ziel}.gen.js").exists() else {"art": "q-tuerschild", "name": t["name"], "n": 0, "quiet": True}
+    unten = any((K.ROOT / f"{d}/{gaenge_plan.KID}.gen.js").exists() for d in ("js/quest/karten", "js/park/karten")); gang = {}
+    for ch, t in zip(TUERZEICHEN[len(legend):], gaenge_plan.TUEREN):       # Kulissentüren hinunter in die Servicegänge: im Bild nichts als Fassade, nur ein Tipp genau aufs Feld soll sie meinen (getarnt)
+        x, y = t["park"]; name = f"Kulissentür {t['name']}"
+        assert rows[y][x] in "#T", f"{name}: Feld {x}/{y} ist {rows[y][x]!r}"
+        rows[y][x] = ch; gang[t["kennung"]] = [x, y]
+        legend[ch] = {"art": "q-tuerschild", "name": name, "ms": 300, "n": 1e9, "cd": 600, "enter": gaenge_plan.KID, "quiet": True, "getarnt": True} if unten else {"art": "q-tuerschild", "name": name, "n": 0, "quiet": True, "getarnt": True}
     sx, sy = K.START
     for y in (sy, sy + 1):
         for x in (sx, sx + 1):
             assert rows[y][x] in ".P", f"Startfeld {x}/{y} ist {rows[y][x]!r}"
             rows[y][x] = "P"
     rows = ["".join(r) for r in rows]
-    assert not any("D" in r for r in rows) and len(legend) == len(K.tueren())
-    return dict(rows=rows, legend=legend, doors=doors, labels=[[b["feld"][0], b["feld"][1], b["text"]] for b in K.A["beschriftungen"]])
+    assert not any("D" in r for r in rows) and len(legend) == len(K.tueren()) + len(gang) == 88
+    return dict(rows=rows, legend=legend, doors=doors, gangtueren=gang, labels=[[b["feld"][0], b["feld"][1], b["text"]] for b in K.A["beschriftungen"]])
 
 
 # ---------- Ortsverzeichnis ----------
@@ -403,9 +410,14 @@ def orte(karte=None):
             out[k] = dict(name=p["name"], rect=[max(0, int(x) - halb), max(0, int(y) - halb), min(W - 1, int(x) + halb), min(H - 1, int(y) + halb)], kind=art, tags=tags, teil=K.KARTE,
                           spots={"treff" if art == "sammelplatz" else "tor": [[x, y]]})
             if art == "sammelplatz": plan.append([k, p["name"], "weg"])
+    # Kulissentüren der Servicegänge: je ein Ort von einem Feld (nicht im Plan, Merkmal backstage)
+    for t in gaenge_plan.TUEREN:
+        x, y = t["park"]; a, b = t["davor"]
+        out[kid(f"kulissentuer-{t['kennung'].removeprefix('zugang-')}")] = dict(name=f"Kulissentür {t['name']}", rect=[x, y, x, y], kind="kulissentuer", tags=["park", "backstage", t["welt"], "aufzug"], teil=K.KARTE,
+                                                                               spots={"tuer": [[x + 0.5, y + 0.5, f"{gaenge_plan.KID}:{t['feld'][0]},{t['feld'][1]}"]], "davor": [[a + 0.5, b + 0.5]]})
     # 5. Stellen aus der Infrastruktur: jede beim kleinsten Ort (Rechteck), in dem sie liegt. Es zählen die Orte der JSON, die Plätze und die Wege
     # (keine Wegstücke, damit `park` alle einsammelt; keine Notausgänge, ihr Rechteck umspannt die ganze Gasse)
-    erste = [(k, o) for k, o in out.items() if o.get("teil") == K.KARTE and o["kind"] not in ("notausgang", "sammelplatz", "serviceeingang")]
+    erste = [(k, o) for k, o in out.items() if o.get("teil") == K.KARTE and o["kind"] not in ("notausgang", "sammelplatz", "serviceeingang", "kulissentuer")]
     def wo(x, y, nur=lambda o: True):
         l = [(k, o) for k, o in erste if nur(o) and o["rect"][0] <= int(x) <= o["rect"][2] and o["rect"][1] <= int(y) <= o["rect"][3]]
         return min(l, key=lambda e: (e[1]["rect"][2] - e[1]["rect"][0] + 1) * (e[1]["rect"][3] - e[1]["rect"][1] + 1))[1] if l else out[K.KARTE]
@@ -437,10 +449,11 @@ def rle(zeile):
 def schreibe():
     """Notgassen rechnen, dann Karte und Orte über den Rahmen schreiben und eintragen (tools/ibiza/zusatz.py)"""
     spec = importlib.util.spec_from_file_location("zusatz", K.ROOT / "tools/ibiza/zusatz.py"); zusatz = importlib.util.module_from_spec(spec); spec.loader.exec_module(zusatz)
+    if hasattr(zusatz, "park"): zusatz.park()             # eigene Verzeichnisse der Park-Welt, sobald der Rahmen sie hat (docs/park/karten-umzug.md)
     N = schreibe_notgassen(); S = spielkarte(); O = orte(S); Z = K.zonenfeld(); zz = {k: k[0] for k in K.ZONEN}
     m = zusatz.mission(K.KARTE, K.A["name"], S["rows"], legend=S["legend"], labels=S["labels"], gate=K.START,
                        welt=dict(frei=True, massstab=K.FELD_M, name=K.A["name"], hin="Mit der Charter-Haunebu.", zurueck="Zurück geht es mit der Charter-Haunebu.", plan=O["plan"]),
-                       doors=S["doors"],                     # spätere Innenkarte -> Türfeld (alle 61, auch die ohne enter)
+                       doors=S["doors"], gangtueren=S["gangtueren"],      # Kennung des Zugangs unten -> Feld der Kulissentür; doors: spätere Innenkarte -> Türfeld (alle 61, auch die ohne enter)
                        # Bereich je Feld, zeilenweise lauflängenkodiert wie viertel der Stadtkarte: Zeichen + Anzahl (m12h30 …), - = außerhalb der fünf Bereiche
                        zonen={"zeichen": {v: k for k, v in zz.items()}, "rle": [rle("".join(zz.get(z, "-") for z in zeile)) for zeile in Z]})
     zusatz.schreibe(K.KARTE, m, O["orte"])
@@ -460,6 +473,8 @@ def doku(N, S, O):
     z += ["### Türen (61) und ihr späteres Ziel", "", "| Feld | Tür | Ort | Ziel, sobald es den Innenraum gibt | jetzt |", "|---|---|---|---|---|"]
     for ch, t in zip(TUERZEICHEN, K.tueren()):
         z.append(f"| {t['feld'][0]}/{t['feld'][1]} | {t['name']} | `park.{t['kennung']}` | `{K.raumkarte(t['kennung'])}` | {'offen' if 'enter' in S['legend'][ch] else 'Kulisse'} |")
+    z += ["", "### Kulissentüren zu den Servicegängen (27)", "", "| Feld | Tür | Feld davor | führt nach `park-gaenge` | Abstand zum Zugang darunter |", "|---|---|---|---|---|"]
+    for t in gaenge_plan.TUEREN: z.append(f"| {t['park'][0]}/{t['park'][1]} | Kulissentür {t['name']} | {t['davor'][0]}/{t['davor'][1]} | `park-gaenge.{t['kennung']}` (Feld {t['feld'][0]}/{t['feld'][1]}) | {t['abstand'] * K.FELD_M:.1f} m |")
     z += ["", "### Orte der JSON (89)", "", "| Kennung | Name | Art | Merkmale | Rechteck | Stellen |", "|---|---|---|---|---|---|"]
     for k in J:
         o = orte_[f"park.{k}"]; z.append(f"| `park.{k}` | {o['name']} | {o['kind']} | {', '.join(o['tags'][1:])} | {kiste(o)} | {stellen(o)} |")

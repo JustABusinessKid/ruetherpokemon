@@ -107,9 +107,10 @@ Die Notausgänge sind auf der Karte offen: Wer hingeht, kann hinaus und herein. 
 
 ## Messwerte (28.12.2026)
 
-- **Raster:** 312.029 von 313.600 Feldern gleich der JSON; anders sind 1.506 Felder Notgasse, 61 Türzeichen, 4 Startfelder. Kein weiteres.
+- **Raster:** 312.002 von 313.600 Feldern gleich der JSON; anders sind 1.506 Felder Notgasse, 61 Türzeichen, 27 Kulissentüren, 4 Startfelder. Kein weiteres.
 - **Türen:** 61 mit den Namen der JSON, jede grenzt an ein Gebäudefeld, jede vom Start aus erreichbar. 61 Kulisse, 0 mit `enter`.
-- **Zu Fuß:** 158.826 begehbare Felder (260.221 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder und die 61 Türfelder.
+- **Kulissentüren:** 27 (Zeichen 62 bis 88 der Legende) führen in die Servicegänge `park-gaenge`: je ein festes Feld am Rand eines Bauwerks, Tabelle unten, Einzelheiten in `docs/park/gaenge.md`.
+- **Zu Fuß:** 158.826 begehbare Felder (260.221 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder, die 61 Türfelder und die 27 Kulissentüren.
 - **Zählung:** 18 Defibrillatoren, 12 Tourniquet-Spender, 10 Notausgänge, 4 Sammelplätze, 6 Sektortore, 2 Serviceeingänge, 15 Stände, 27 Wege, 6 Plätze, 11 Unterkünfte, 18 Toiletten, 4 Informationen, 2 medizinische Stationen. Lage jeweils gleich der JSON (ein Hundertstel Feld Rundung).
 - **Gebäude:** 69 Orte mit Höhe, keine Überschneidung untereinander. Flächen und Anlagen ohne Höhe decken sich: Hafenhotel / Sturmbucht 11 m², Leuchtturm im Hafenbecken 215 m², Hafenbecken / Hafenrundfahrt 39 m², Schaltzentrale auf dem Kesselplatz 390 m².
 - **Bauten der Tabellen:** 84 von 84 mit der Mitte im Rechteck des gleichnamigen Orts, Höhen gleich.
@@ -159,7 +160,7 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 - **Innere Notgasse zu Notausgang 3 und 4** (Grund und Messwerte oben). Gebaut ist je ein Durchlass durch den Zaunstreifen (19 und 22 Felder).
 - **Bilder.** `park.gen.js` hat kein `bake`; `art/ibiza/in-park/` gibt es nicht. Der Plan der Karte (`welt.plan`) zeigt ohne Bild nichts.
 - **Innenräume.** Keine der 61 Türen führt irgendwohin; `park-<kennung>` gibt es für keine.
-- **Ebene der Servicegänge** (`park-gaenge`): nicht gebaut. `karte.gaenge()` gibt Raster, 27 Türen und 20 Räume her.
+- **Ebene der Servicegänge:** gebaut, siehe `docs/park/gaenge.md`.
 - **Im Browser angesehen:** nein. Die Vorschau startet nur den Server der Hauptkopie (`.claude/launch.json`), nicht den dieses Arbeitsbaums. Geprüft ist die Karte durch die Tests, durch `createQuest` der Engine und an Probebildern (`spiel.py bild`).
 - **Größe der Figuren** (`unitScale`): nicht gesetzt (1, wie in den Innenräumen mit 1,2 m je Feld; Resort und Stadt haben 1,2 bei 2,5 und 2 m je Feld).
 - **`test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist** („Gespräche ohne Ende: Ousmane: »Der Dieb! Dass du dich hertraust!«“). Gesamtlauf des Bestands (3.230 Tests, auf einem Zwischenstand der Stellen): 3.229 bestanden. Auf dem Endstand neu gelaufen: `zusatzkarten`, `seite`, `rahmen` (23 von 23), die Tests, die die Zusatzkarten lesen (`bot`, `entdecken-orte`, `entdecken-tiere`, `fahndung-suche`, `figuren`, `stadt-karte`, `tunnel-karte`, `test/ibiza.test.mjs`: 67 von 67) und `langlauf` (3 von 4).
@@ -238,6 +239,38 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | 333/104 | Eingang Toiletten Pyramide | `park.wc-ds5` | `park-wc-ds5` | Kulisse |
 | 219/344 | Eingang Toiletten Hinterhof | `park.wc-ma6` | `park-wc-ma6` | Kulisse |
 | 343/274 | Eingang Toiletten Polar | `park.wc-po` | `park-wc-po` | Kulisse |
+
+### Kulissentüren zu den Servicegängen (27)
+
+| Feld | Tür | Feld davor | führt nach `park-gaenge` | Abstand zum Zugang darunter |
+|---|---|---|---|---|
+| 277/192 | Kulissentür Sicherheitszentrale | 278/192 | `park-gaenge.zugang-sicherheitszentrale` (Feld 262/187) | 20.2 m |
+| 367/366 | Kulissentür Verwaltung | 367/367 | `park-gaenge.zugang-verwaltung` (Feld 367/361) | 6.4 m |
+| 390/366 | Kulissentür Mitarbeiterkantine | 390/367 | `park-gaenge.zugang-mitarbeiterkantine` (Feld 390/361) | 6.4 m |
+| 396/376 | Kulissentür Energiezentrale | 396/375 | `park-gaenge.zugang-energiezentrale` (Feld 396/381) | 6.4 m |
+| 371/376 | Kulissentür Zentrallager | 371/375 | `park-gaenge.zugang-zentrallager` (Feld 371/381) | 6.4 m |
+| 176/288 | Kulissentür Gießhalle | 176/287 | `park-gaenge.zugang-giesshalle` (Feld 157/306) | 33.5 m |
+| 312/388 | Kulissentür Turbinenhalle | 312/389 | `park-gaenge.zugang-turbinenhalle` (Feld 322/368) | 28.6 m |
+| 270/326 | Kulissentür Kesselhaus | 269/326 | `park-gaenge.zugang-kesselhaus` (Feld 274/325) | 5.3 m |
+| 227/310 | Kulissentür Dampfkessel | 227/311 | `park-gaenge.zugang-dampfkessel` (Feld 225/307) | 4.6 m |
+| 286/383 | Kulissentür Haupteingang | 285/383 | `park-gaenge.zugang-haupteingang` (Feld 280/385) | 8.1 m |
+| 156/241 | Kulissentür Sturmbucht | 157/241 | `park-gaenge.zugang-sturmbucht` (Feld 147/237) | 12.6 m |
+| 216/220 | Kulissentür Schmugglergrotte | 216/219 | `park-gaenge.zugang-schmugglergrotte` (Feld 223/236) | 22.4 m |
+| 217/213 | Kulissentür Markthalle | 217/214 | `park-gaenge.zugang-markthalle` (Feld 215/210) | 4.6 m |
+| 180/170 | Kulissentür Kapitänskajüte | 180/171 | `park-gaenge.zugang-kapitaenskajuete` (Feld 180/166) | 5.1 m |
+| 163/110 | Kulissentür Hafenhotel | 164/110 | `park-gaenge.zugang-hafenhotel` (Feld 155/106) | 11.4 m |
+| 318/94 | Kulissentür Die Rache der Inka | 319/94 | `park-gaenge.zugang-die-rache-der-inka` (Feld 322/85) | 12.6 m |
+| 330/168 | Kulissentür Pyramide | 329/168 | `park-gaenge.zugang-pyramide` (Feld 350/161) | 27.1 m |
+| 289/193 | Kulissentür Dschungelcamp | 289/192 | `park-gaenge.zugang-dschungelcamp` (Feld 295/194) | 7.8 m |
+| 415/189 | Kulissentür Familienachterbahn | 415/190 | `park-gaenge.zugang-familienachterbahn` (Feld 418/180) | 12.1 m |
+| 400/258 | Kulissentür Polarlichterhalle | 400/257 | `park-gaenge.zugang-polarlichterhalle` (Feld 393/281) | 30.8 m |
+| 430/251 | Kulissentür Polarhotel | 430/252 | `park-gaenge.zugang-polarhotel` (Feld 430/248) | 3.8 m |
+| 359/243 | Kulissentür Polarimbiss | 359/242 | `park-gaenge.zugang-polarimbiss` (Feld 367/248) | 12.1 m |
+| 437/354 | Kulissentür Sanität | 437/353 | `park-gaenge.zugang-sanitaet` (Feld 437/358) | 5.1 m |
+| 191/335 | Kulissentür Fahrzeuglift Reich der Maschinen | 191/336 | `park-gaenge.lift-maschinen` (Feld 186/326) | 13.2 m |
+| 200/137 | Kulissentür Fahrzeuglift Hafenstadt | 199/137 | `park-gaenge.lift-hafen` (Feld 204/140) | 6.4 m |
+| 319/192 | Kulissentür Fahrzeuglift Dschungel | 319/191 | `park-gaenge.lift-dschungel` (Feld 319/195) | 3.8 m |
+| 395/350 | Kulissentür Fahrzeuglift Polarlichterwelt | 395/351 | `park-gaenge.lift-polar` (Feld 395/336) | 17.9 m |
 
 ### Orte der JSON (89)
 
@@ -382,6 +415,33 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | `park.sammelplatz-sued` | Sammelplatz Süd | sammelplatz | rettung, ausserhalb | 213/402 bis 223/412 | treff 1 |
 | `park.serviceeingang-ost` | Serviceeingang Ost · Lieferanten | serviceeingang | backstage, tor | 453/361 bis 459/367 | tor 1 |
 | `park.serviceeingang-west` | Serviceeingang West · Hotel | serviceeingang | backstage, tor | 98/152 bis 104/158 | tor 1 |
+| `park.kulissentuer-sicherheitszentrale` | Kulissentür Sicherheitszentrale | kulissentuer | backstage, dschungel, aufzug | 277/192 bis 277/192 | tuer 1, davor 1 |
+| `park.kulissentuer-verwaltung` | Kulissentür Verwaltung | kulissentuer | backstage, betrieb, aufzug | 367/366 bis 367/366 | tuer 1, davor 1 |
+| `park.kulissentuer-mitarbeiterkantine` | Kulissentür Mitarbeiterkantine | kulissentuer | backstage, betrieb, aufzug | 390/366 bis 390/366 | tuer 1, davor 1 |
+| `park.kulissentuer-energiezentrale` | Kulissentür Energiezentrale | kulissentuer | backstage, betrieb, aufzug | 396/376 bis 396/376 | tuer 1, davor 1 |
+| `park.kulissentuer-zentrallager` | Kulissentür Zentrallager | kulissentuer | backstage, betrieb, aufzug | 371/376 bis 371/376 | tuer 1, davor 1 |
+| `park.kulissentuer-giesshalle` | Kulissentür Gießhalle | kulissentuer | backstage, maschinen, aufzug | 176/288 bis 176/288 | tuer 1, davor 1 |
+| `park.kulissentuer-turbinenhalle` | Kulissentür Turbinenhalle | kulissentuer | backstage, maschinen, aufzug | 312/388 bis 312/388 | tuer 1, davor 1 |
+| `park.kulissentuer-kesselhaus` | Kulissentür Kesselhaus | kulissentuer | backstage, maschinen, aufzug | 270/326 bis 270/326 | tuer 1, davor 1 |
+| `park.kulissentuer-dampfkessel` | Kulissentür Dampfkessel | kulissentuer | backstage, maschinen, aufzug | 227/310 bis 227/310 | tuer 1, davor 1 |
+| `park.kulissentuer-haupteingang` | Kulissentür Haupteingang | kulissentuer | backstage, maschinen, aufzug | 286/383 bis 286/383 | tuer 1, davor 1 |
+| `park.kulissentuer-sturmbucht` | Kulissentür Sturmbucht | kulissentuer | backstage, hafen, aufzug | 156/241 bis 156/241 | tuer 1, davor 1 |
+| `park.kulissentuer-schmugglergrotte` | Kulissentür Schmugglergrotte | kulissentuer | backstage, hafen, aufzug | 216/220 bis 216/220 | tuer 1, davor 1 |
+| `park.kulissentuer-markthalle` | Kulissentür Markthalle | kulissentuer | backstage, hafen, aufzug | 217/213 bis 217/213 | tuer 1, davor 1 |
+| `park.kulissentuer-kapitaenskajuete` | Kulissentür Kapitänskajüte | kulissentuer | backstage, hafen, aufzug | 180/170 bis 180/170 | tuer 1, davor 1 |
+| `park.kulissentuer-hafenhotel` | Kulissentür Hafenhotel | kulissentuer | backstage, hafen, aufzug | 163/110 bis 163/110 | tuer 1, davor 1 |
+| `park.kulissentuer-die-rache-der-inka` | Kulissentür Die Rache der Inka | kulissentuer | backstage, dschungel, aufzug | 318/94 bis 318/94 | tuer 1, davor 1 |
+| `park.kulissentuer-pyramide` | Kulissentür Pyramide | kulissentuer | backstage, dschungel, aufzug | 330/168 bis 330/168 | tuer 1, davor 1 |
+| `park.kulissentuer-dschungelcamp` | Kulissentür Dschungelcamp | kulissentuer | backstage, dschungel, aufzug | 289/193 bis 289/193 | tuer 1, davor 1 |
+| `park.kulissentuer-familienachterbahn` | Kulissentür Familienachterbahn | kulissentuer | backstage, dschungel, aufzug | 415/189 bis 415/189 | tuer 1, davor 1 |
+| `park.kulissentuer-polarlichterhalle` | Kulissentür Polarlichterhalle | kulissentuer | backstage, polar, aufzug | 400/258 bis 400/258 | tuer 1, davor 1 |
+| `park.kulissentuer-polarhotel` | Kulissentür Polarhotel | kulissentuer | backstage, polar, aufzug | 430/251 bis 430/251 | tuer 1, davor 1 |
+| `park.kulissentuer-polarimbiss` | Kulissentür Polarimbiss | kulissentuer | backstage, polar, aufzug | 359/243 bis 359/243 | tuer 1, davor 1 |
+| `park.kulissentuer-sanitaet` | Kulissentür Sanität | kulissentuer | backstage, betrieb, aufzug | 437/354 bis 437/354 | tuer 1, davor 1 |
+| `park.kulissentuer-lift-maschinen` | Kulissentür Fahrzeuglift Reich der Maschinen | kulissentuer | backstage, maschinen, aufzug | 191/335 bis 191/335 | tuer 1, davor 1 |
+| `park.kulissentuer-lift-hafen` | Kulissentür Fahrzeuglift Hafenstadt | kulissentuer | backstage, hafen, aufzug | 200/137 bis 200/137 | tuer 1, davor 1 |
+| `park.kulissentuer-lift-dschungel` | Kulissentür Fahrzeuglift Dschungel | kulissentuer | backstage, dschungel, aufzug | 319/192 bis 319/192 | tuer 1, davor 1 |
+| `park.kulissentuer-lift-polar` | Kulissentür Fahrzeuglift Polarlichterwelt | kulissentuer | backstage, polar, aufzug | 395/350 bis 395/350 | tuer 1, davor 1 |
 
 ### Notgassen
 
