@@ -451,6 +451,7 @@ const WIRKER = {
   reise: (v, k) => k.meld.push({ art: 'auftrag', was: 'reise', v }),                                           // die Gruppe macht sich auf den Weg: '<ort>' oder { ort, art: 'zug' }
   warte: (v, k) => k.meld.push({ art: 'auftrag', was: 'warte', v }),                                           // Zeit vergehen lassen: Minuten oder { bis: 'HH:MM' }
   dauert: (v, k) => k.meld.push({ art: 'auftrag', was: 'dauert', v }),                                         // so viele Urlaubsminuten hat das gedauert: Die Uhr läuft sie im Zeitraffer ab, ohne eigenes Blatt (Spiel, Behandlung, Essen)
+  isst: (v, k) => k.meld.push({ art: 'auftrag', was: 'isst', v }),                                             // so viele Urlaubsminuten braucht ein Teller oder Glas. Was zugleich auf dem Tisch steht, wird zugleich gegessen: Es zählt das Längste, nicht die Summe
   tat: (v, k) => { // etwas Verbotenes: 'Handtuch geklaut' | { was, schwere: 10, r: 8 (so weit sieht es einer), zeuge: true (sicher) | false (nie) }. Kommt in die Akte; gesehen steigt die Fahndung dessen, der es tat. Haken on.tat(k, { was, schwere, zeuge, wer })
     const x = plain(v) ? v : { was: v }, wer = ziele(k), schwere = x.schwere ?? 10, zeuge = x.zeuge === false ? null : x.zeuge === true ? 'jemand' : k.zeuge?.(x.r ?? 8)?.id || null, T = { was: String(x.was).slice(0, 80), schwere, zeuge, wer };
     k.s.akte = [...k.s.akte, { ...T, tag: k.l.tag, min: Math.floor(k.l.min) }].slice(-30);
@@ -749,7 +750,7 @@ export function serviere(id, pid, k) {
   wirke({ zaehle: [`karte:${id}`, K.art ? `art:${K.art}` : 'bestellt'] }, k);
   if (K.sammlung && !p.ohneEintrag) sammle(k.s, K.sammlung, p.id, k);
   else schreibe(k.s, k.l, p.tagebuch || `${p.name} (${K.name}).`);
-  wirke({ dauert: verzehr(id, pid) }, k);
+  wirke({ isst: verzehr(id, pid) }, k); // nicht dauert: Zwölf Posten für drei Leute sind ein Essen, keine dreieinhalb Stunden
   melde('serviert', k, { K, p }); // Flecken (zimmer/stoff.js)
   return { ok: true, sagt: wort(p.sagt, k) };
 }

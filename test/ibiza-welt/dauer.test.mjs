@@ -41,6 +41,19 @@ test('Essen und Trinken brauchen Zeit: das Glas zehn Minuten, der Hauptgang eine
   for (const q of REG.karten.values()) for (const p of q.posten) { const n = K.verzehr(q.id, p.id); assert.ok(Number.isInteger(n) && n >= 0 && n <= 120, `${q.id}/${p.id}: ${n}`); }
   assert.equal(K.verzehr('gastro-ls-warm', 'gastro-ruehrei'), 2);
 });
+test('Ein ganzes Essen ist ein Essen: Wer zwölf Posten nacheinander bestellt, sitzt keine dreieinhalb Stunden (es zählt der längste Teller, nicht die Summe)', () => {
+  const T = spiel('portofino.halle', '13:00'), P = REG.karten.get('gastro-portofino').posten, summe = P.reduce((s, p) => s + K.verzehr('gastro-portofino', p.id), 0), laengster = Math.max(...P.map(p => K.verzehr('gastro-portofino', p.id)));
+  assert.ok(summe > 180 && laengster <= 40, `Summe ${summe}, längster ${laengster}`);
+  T.welt.oeffneKarte('gastro-portofino'); const a = T.min(); let n = 0;
+  for (const p of P) { T.welt.bestelle(p.id); if (T.welt.blatt?.art !== 'warte') continue; for (let i = 0; i < 400 && T.welt.blatt?.art === 'warte'; i++) { T.e.t += 100; T.welt.takt(100); } n++; }
+  assert.ok(n >= 10, `${n} Posten serviert`);
+  for (let i = 0; i < 3000 && T.welt.raffer > 10; i++) { T.e.t += 100; T.welt.takt(100); }
+  const dauer = T.min() - a; assert.equal(T.welt.raffer, 1, 'der Zeitraffer ist zu Ende');
+  assert.ok(dauer >= laengster && dauer < 100, `${Math.round(dauer)} Minuten für ${n} Posten (vorher die Summe: ${summe})`);
+  // ein einzelner Hauptgang braucht weiter seine halbe Stunde
+  const U = spiel('portofino.halle', '13:00'); U.welt.oeffneKarte('gastro-portofino'); const b = U.min(); U.welt.bestelle('gastro-tagesfang'); U.bilder(40);
+  assert.ok(U.min() - b >= 30 && U.min() - b < 45, `${U.min() - b} Minuten für den Tagesfang`);
+});
 test('Ein Spiel oder eine Behandlung im Gespräch (dauert) läuft im Zeitraffer ab, für alle; wer im Hintergrund schläft, schläft dabei mit', () => {
   const T = spiel('wing-3000.zimmer-3102'); T.welt.waehleWer(2); T.welt.tun({ aktivitaet: 'zimmer-nickerchen' }); assert.ok(T.welt.akt, T.e.gesagt.at(-1)); T.bilder(0.1); T.welt.waehleWer(1);
   const V = () => T.welt.trupps.find(t => t.ids.includes(2)).akt, r0 = V().rest, a = T.min(); T.bilder(5); assert.ok(r0 - V().rest < 1.2, 'im Hintergrund vergeht die normale Zeit'); assert.equal(T.welt.raffer, 1);
