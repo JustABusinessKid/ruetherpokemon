@@ -1,0 +1,8 @@
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Information · Kinderwarteraum“). Nicht von Hand ändern.
+export default {
+  "park-info-ma": {"name":"Information · Kinderwarteraum","map":"park-info-ma","rect":[0,0,12,11],"kind":"info","tags":["park","maschinen","information","kinder"],"spots":{"buffet":[[7.5,7.5,"fruit"]],"tuer":[[11.5,7.5,"back"]]}},
+  "park-info-ma.schalter": {"name":"Informationsschalter","map":"park-info-ma","rect":[3,5,5,7],"kind":"info","tags":["information"],"teil":"park-info-ma","spots":{"theke":[[3.5,7.5,"info"],[4.5,7.5,"info"]],"personal":[[3.5,5.81,"info"],[4.5,5.81,"info"]],"kulissentuer":[[5.5,6.5,"Information"]]}},
+  "park-info-ma.ausgabe": {"name":"Ausgabe","map":"park-info-ma","rect":[6,6,8,6],"kind":"ausgabe","tags":["information","kostenlos"],"teil":"park-info-ma","spots":{"ausgabe":[[6.3,6.4,"pflaster"],[7.1,6.4,"sonnencreme"],[7.9,6.4,"ladekabel"],[8.7,6.4,"regenponcho"]],"regal":[[7.5,6.5,"ausgabe"]]}},
+  "park-info-ma.kinderwarteraum": {"name":"Kinderwarteraum","map":"park-info-ma","rect":[3,8,7,9],"kind":"kinderwarteraum","tags":["kinder","spielzeug","snacks"],"teil":"park-info-ma","spots":{"geraet":[[3.5,8.5,"maltisch"],[4.5,8.5,"baukloetze"],[6.0,8.5,"holzeisenbahn"],[4.5,9.5,"spielzeugkiste"],[5.5,9.5,"spielkran"]],"tisch":[[3.5,8.5]],"sitz":[[3.16,8.22],[3.84,8.22],[3.16,8.84],[3.84,8.84]],"buffet":[[6.5,8.5,"fruit"]]}},
+  "park-info-ma.erste-hilfe": {"name":"Erste-Hilfe-Raum","map":"park-info-ma","rect":[6,3,9,5],"kind":"erste-hilfe","tags":["medizin"],"teil":"park-info-ma","spots":{"bett":[[9.0,3.53,"liege"]],"geraet":[[6.5,4.5,"waschbecken"]],"personal":[[7.5,4.5,"sanitaeter"]],"regal":[[9.0,4.5,"medizin"]]}},
+};
