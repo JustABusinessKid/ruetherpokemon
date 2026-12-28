@@ -8,6 +8,7 @@ import { fuehrung } from './schritte.js';
 import { plan, BIG } from './kraemer/plan.js';
 import kueche from './kraemer/kueche.js';
 import vortrag from './kraemer/vortrag.js';
+import wagen from './kraemer/wagen.js';
 
 // ---------- 1: Notdienst in der Apotheke (72×52, Christian) ----------
 // Kittel (Personalraum) → Dienstplan aus Jörgs Büro → am Kopierer Jörg überkleben → im Nachtdienstzimmer aushängen.
@@ -397,3 +398,4 @@ export const KRAEMER_MISSIONS = [apotheke, termin, resort, gaeste, treffen];
 // Reihenfolge und Schwellen der Freischaltung stehen in js/kraemer.js (MISSIONS), nicht hier.
 KRAEMER_MISSIONS.push(kueche);
 KRAEMER_MISSIONS.push(vortrag);
+KRAEMER_MISSIONS.push(wagen);
