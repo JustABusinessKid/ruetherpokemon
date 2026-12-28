@@ -1,40 +1,40 @@
 {
  "v": 1,
- "lastMsgTime": 1798483121,
+ "lastMsgTime": 1798483364,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 26071,
+   "sats": 33976,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 31,
-   "xp": 1100,
+   "xp": 1560,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798482913116
+   "t": 1798483365015
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 276011,
+   "sats": 280893,
    "dex": 20,
    "trophies": 107,
    "mastered": 6,
    "level": 42,
-   "xp": 5340,
+   "xp": 5780,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798483071352
+   "t": 1798483336980
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798483246033,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat „Notdienst in der Apotheke“ geschafft!",
+   "m": "BLmx7phru3_geEYg"
+  },
+  {
+   "at": 1798483217137,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Die neue Küche“ geschafft!",
+   "m": "iQg-KonMTYpPVXZB"
+  },
   {
    "at": 1798483122492,
    "nickname": "Adolf",
@@ -463,20 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 14 im Adventskalender geschafft!",
    "m": "OdBrsajtWrLT8SkR"
-  },
-  {
-   "at": 1797277172819,
-   "nickname": "Adolf",
-   "kind": "catch",
-   "text": "hat einen legendären Christian gefangen!",
-   "m": "4cJ4QuReJaZ1SSjc"
-  },
-  {
-   "at": 1797274655248,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Viktor erschaffen!",
-   "m": "goR9nHhd8jy50Vvq"
   }
  ],
  "wichtel": {
@@ -493,8 +493,8 @@
  },
  "kurs": {
   "v": 1,
-  "t": 1798481620155,
-  "eur": 45486,
+  "t": 1798483435984,
+  "eur": 45464.2,
   "days": {
    "2025-11-24": 76653.2,
    "2025-11-25": 75540.2,
@@ -895,7 +895,7 @@
    "2026-12-25": 46569.9,
    "2026-12-26": 45921.5,
    "2026-12-27": 46252.7,
-   "2026-12-28": 45486
+   "2026-12-28": 45464.2
   },
   "ath": 107424.9,
   "athTag": ""
