@@ -6,7 +6,7 @@
 // zu spielen. Volle 24 Urlaubsstunden wären 120 Minuten und teilten den echten Tag glatt: Wer immer um dieselbe Zeit spielt, träfe jeden Tag
 // dieselbe Tageszeit an. Darum fehlt die halbe Stunde vor 05:30: So verschiebt sie sich jeden echten Tag um sechs Urlaubsstunden. Das Wetter bleibt an der
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
-import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt } from './kern.js';
+import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt, weltDef } from './kern.js';
 import { weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
 
@@ -59,6 +59,9 @@ const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0
 export function setWetter(name) { zwang = FEST[name] ? name : null; forceFix(zwang); }
 export function wetter(real = Date.now()) {
   if (zwang) return FEST[zwang]();
+  // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real) → { phase, rain, level, storm } wie weatherAt; „nach der Flut“ gibt es dort nicht
+  const plan = weltDef().wetter;
+  if (plan) { const p = plan(real) || {}; return form(p.phase || 'clear', p.rain || 0, p.level || 0, 0, p.storm || 0); }
   const w = weatherAt(real), off = real - new Date(real).getTimezoneOffset() * 60_000, day = Math.floor(off / DAY), t = off - day * DAY;
   let nach = 0;
   for (const s of showers(day)) { const ende = s.at + s.build + s.pour + s.ease + s.drain; if (s.peak >= FLUT_AB && t >= ende && t < ende + NACHFLUT_MS) nach = Math.max(nach, 1 - (t - ende) / NACHFLUT_MS); }
@@ -192,4 +195,4 @@ export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
 // hängt nicht aus), nichts, was bei diesem Wetter ausfällt, keine Sammelkennung (dach: true, das Seminar an sich; genannt wird das Thema von heute).
 // Was ausfällt, steht nicht darin (ausfaelle nennt es)
 export const tagesplan = l => ereignisseAm(l.tag).filter(({ E, z }) => { try { return !z.selbst && !E.in && !E.dach && E.chance == null && E.name && z.bis > l.min && gilt(E.wenn, { l }) && sperre(E, z, l)?.art !== 'aus'; } catch { return false; } }).map(({ E, z }) => ({ id: E.id, von: z.von, bis: z.bis, name: E.name }));
-export const phaseName = id => PHASEN.find(p => p.id === id)?.name || '';
+export const phaseName = id => weltDef().phasen?.[id] || PHASEN.find(p => p.id === id)?.name || ''; // eine zweite Welt benennt Phasen um (phasen: { pool: 'Vormittag' }), die Kennungen bleiben

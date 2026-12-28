@@ -1,9 +1,9 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
-import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname, aussen, fern } from './kern.js';
+import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname, aussen, fern, weltDef } from './kern.js';
 import { fleckAuswege } from './zimmer/stoff.js';
 import { merkeAn } from './zimmer/gemein.js';
-import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon } from './uhr.js';
+import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon, phaseName } from './uhr.js';
 export { ortVon };
 
 // ---------- Hotelplan ----------
@@ -26,6 +26,9 @@ const PLAN_ZUSATZ = new Map();
 export function planDazu(karte, l) { for (const [ort, name, art] of l || []) PLAN_ZUSATZ.set(ort, { ort, name, art: art || 'weg', karte }); }
 export const planVon = karte => [...PLAN_ZUSATZ.values()].filter(p => p.karte === karte);
 export const FARBE = { haus: '#F4E8C8', essen: '#F2C94C', bar: '#F2994A', baden: '#3F8EF5', sport: '#3FC1B0', weg: '#9AA0A6' };
+// Ebenen über dem Plan einer Karte (Gänge, Strecken, Leitungen): paket.planEbenen(karte, k) → [{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …] }] in Feldern dieser Karte.
+// Eingesammelt wie paket.auswege unten; welt.js legt sie ins Blatt, ui.js zeichnet sie und stellt je Ebene einen Schalter unter den Plan
+export const planEbenen = (karte, k) => [...REG.pakete.values()].flatMap(p => p.planEbenen?.(karte, k) || []);
 export const planOrt = (id, s) => (id === s?.flags.zimmer ? PLAN_VON.get('@zimmer') : PLAN_VON.get(id) || PLAN_ZUSATZ.get(id) || PLAN_VON.get(ortDaten(id)?.teil) || PLAN_ZUSATZ.get(ortDaten(id)?.teil)) || null;
 export const nameVon = (id, s) => REG.orte.get(id)?.name /* ein Paket hat den Ort benannt (Parzelle der Stadt) */ || planOrt(id, s)?.name || ortDaten(id === '@zimmer' ? s?.flags.zimmer : id)?.name || id;
 export const kennt = (s, ort) => s.kennt.includes(ort);
@@ -61,10 +64,11 @@ export const hoertMan = (E, l, karte, u) => { /* >>> ibiza:nachts  Warum: Ein Bo
   if (fern(karte) && !fern(ortDaten(ortVon(E.id, l) || (E.in && ortVon(E.in, l)))?.map)) return false; // in der Stadt hört man die Anlage nicht: Der Gong reicht nicht bis zum Hafen
   const o = NUR_DORT[E.id] || (E.in && ortVon(E.in, l)), O = o && ortDaten(o); if (!O || !u) return true; const [x0, y0, x1, y1] = O.rect; return O.map === karte && (!aussen(karte) || Math.hypot(Math.max(x0 - u.x, 0, u.x - x1), Math.max(y0 - u.y, 0, u.y - y1)) < 30); };
 // Heute: Mahlzeiten im La Sal, der Themenabend und alles Angekündigte: [{ id, von, bis, name, ort, laeuft }] nach Zeit
+// Eine zweite Welt nennt ihre Mahlzeiten selbst (weltDef().mahlzeiten: [[von, bis, Name, Ort]], leer = keine) und den Ort ihres Themenabends (themenOrt: [trocken, nass])
 export function programm(k) {
-  const l = k.l, out = [], T = REG.themen[WT[l.wt]], nass = l.wetter.regen || l.wetter.flut;
-  for (const [von, bis, name] of [['07:00', l.wt === 6 ? '11:30' : '10:30', 'Frühstück'], ['13:00', '15:00', 'Mittagessen'], ['18:30', '21:30', 'Abendessen']]) if (minuten(bis) > l.min) out.push({ id: `essen-${von}`, von: minuten(von), bis: minuten(bis), name, ort: 'la-sal' });
-  if (T && minuten(T.bis || '00:30') > l.min) out.push({ id: T.id, von: minuten(T.von), bis: minuten(T.bis || '00:30'), name: T.name, ort: nass ? 'lobby-palace.salinas' : 'the-stage', thema: true });
+  const l = k.l, out = [], T = REG.themen[WT[l.wt]], nass = l.wetter.regen || l.wetter.flut, [buehne, drinnen] = weltDef().themenOrt ?? ['the-stage', 'lobby-palace.salinas'];
+  for (const [von, bis, name, ort = null] of weltDef().mahlzeiten ?? [['07:00', l.wt === 6 ? '11:30' : '10:30', 'Frühstück', 'la-sal'], ['13:00', '15:00', 'Mittagessen', 'la-sal'], ['18:30', '21:30', 'Abendessen', 'la-sal']]) if (minuten(bis) > l.min) out.push({ id: `essen-${von}`, von: minuten(von), bis: minuten(bis), name, ort });
+  if (T && minuten(T.bis || '00:30') > l.min) out.push({ id: T.id, von: minuten(T.von), bis: minuten(T.bis || '00:30'), name: T.name, ort: nass ? drinnen : buehne, thema: true });
   for (const z of tagesplan(l)) if (!NICHT_IM_PROGRAMM.has(z.id)) out.push({ ...z, ort: ortVon(z.id, l) });
   // Was ausfällt oder umzieht, bleibt stehen und sagt es: durchgestrichen, mit Grund
   for (const a of ausfaelle(l)) if (!NICHT_IM_PROGRAMM.has(a.id)) { const z = out.find(q => q.id === a.id && q.von === a.von); if (z) z.ausfall = a; else if (!a.statt) out.push({ id: a.id, von: a.von, bis: a.bis, name: a.name, ort: null, ausfall: a }); else { const e = out.find(q => q.name === a.statt); if (e) e.ausfall = { ...a, name: e.name, fuer: a.name }; } }
@@ -84,7 +88,7 @@ export const inStadt = (z, s) => { const O = z.ort && ortDaten(z.ort[0] === '@' 
 export const hier = (z, k) => inStadt(z, k.s) === fern(k.karte);
 // Die Tagesphasen heißen nach dem Hotel (Poolzeit, Showzeit). In der Stadt steht dafür die Tageszeit
 const PHASE_STADT = { fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', abendessen: 'Früher Abend', show: 'Abend' };
-export const phaseWort = (id, karte) => (fern(karte) && PHASE_STADT[id]) || PHASEN.find(p => p.id === id)?.name || '';
+export const phaseWort = (id, karte) => (fern(karte) && PHASE_STADT[id]) || phaseName(id); // phaseName fragt die Weltregeln (uhr.js)
 // Der nächste Punkt, zu dem man noch hingehen kann (Mahlzeiten zählen nur, wenn man hungrig werden könnte)
 export const naechster = k => programm(k).find(z => hier(z, k) && !z.laeuft && z.ausfall?.art !== 'aus' && z.von - k.l.min <= 150 && !(z.id.startsWith('essen-') && k.s.werte.satt > 70)) || null;
 
@@ -98,7 +102,7 @@ const fragt = (b, re) => re.test(JSON.stringify(b || ''));
 // rein: Ist das Hindernis weg, gehen sie gleich hinein
 export function auswege(ort, z, k) {
   const wen = z.wen?.length ? z.wen : ziele(k), nur = (w, l = wen) => ({ wirkung: q => wirke(w, { ...q, fuer: l }) }), wer = l => (l.length < ziele(k).length ? ` (${l.map(rufname).join(', ')})` : ''); // ein Tipp löst es bei allen, denen etwas fehlt, und lässt die anderen, wie sie sind
-  const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => ({ text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } });
+  const out = [], s = k.s, b = z.regel?.wenn, raum = ortDaten(z.ort || ort)?.teil || z.ort || ort, rein = ortDaten(raum)?.map === raum && k.karte !== raum ? { reise: raum } : {}, geh = (o, text) => (o[0] === '@' || ortDaten(o) ? { text, wirkung: { kennt: planOrt(o, s)?.ort || o, reise: o } } : null) /* zweite Welt: dort gibt es keine Rezeption der Lobby und keinen ovalen Pool, der Ausweg fällt unten weg */;
   // >>> ibiza:nachts  Warum: Ein Paket kennt Wege durch eine verschlossene Tür (Klopfzeichen, Schlüssel, Mitbringsel), die der Rahmen nicht kennt: paket.auswege(ort, z, k) → [{ text, wirkung | tun | chance, … }]
   for (const p of REG.pakete.values()) out.push(...(p.auswege?.(z.ort || ort, z, k) || []));
   // <<<
@@ -143,6 +147,7 @@ export function auswege(ort, z, k) {
     if (ende && E === 'weltlauf-poolsperrung') out.push(geh('pool-ovalada', 'Zum ovalen Pool'));
     if (fragt(b, /"wetter"/) && k.l.wetter.nass) out.push(...['lobby-palace.salinas', 'xtra-time'].filter(o => zugang(o, k).ok && o !== ort).slice(0, 1).map(o => geh(o, `Ins Trockene: ${nameVon(o, s)}`)));
   }
+  for (let i; (i = out.indexOf(null)) >= 0;) out.splice(i, 1); // siehe geh
   const kueche = [...ESSEN, 'first-wine', 'la-sal', 'dona-palazzo'].some(o => (z.ort || ort).startsWith(o)), bar = TRINKEN.some(o => (z.ort || ort).startsWith(o)) || (z.ort || ort).startsWith('lobby-palace.');
   if (kueche || bar || !out.length) { const q = statt(kueche || !bar ? 'essen' : 'trinken') || statt('trinken'); if (q) out.push(q); }
   if (!out.length) out.push({ text: 'Aufs Zimmer', wirkung: { reise: '@zimmer' } });

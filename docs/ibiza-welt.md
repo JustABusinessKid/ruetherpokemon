@@ -1677,6 +1677,46 @@ Stück). Je Fehler ein Test in `test/ibiza-welt/pruefung.test.mjs`. Was dabei im
 - Gespeichert wird alle zehn Sekunden, hinter jeder Tür und beim Verlassen der App (`welt.sichern()`).
 - Missionen: `ohneUhr: 'Es eilt'` ersetzt „Keine Eile“, wo ohne Uhr trotzdem etwas ausgeht.
 
+## Zweite Welt: Haken
+
+Die Laufzeit (`js/ibiza/*.js`) trägt eine zweite Füllung in eigenen Verzeichnissen (Entwurf: `docs/park/rahmen-entwurf.md`). Die Ibiza-Welt ruft keinen
+dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zwei Tests in `test/park/haken.test.mjs` (Vorgabe und gesetzt).
+
+**Weltregeln** (`kern.js`): `setWelt(def)` einmal in der Einstiegsdatei der zweiten Füllung, `weltDef()` liest. Jede Lesestelle hält ihre Vorgabe selbst.
+
+| Feld | Lesestelle | Vorgabe (Ibiza) |
+|---|---|---|
+| `id`, `stand` | keine im Rahmen: Angaben für den Einstieg in `js/app.js` (Kennung in der Nutzlast von `emit('welt')`, Schlüssel des Spielstands) | `'ibiza'` |
+| `phasen: { pool: 'Vormittag' }` | `uhr.js` `phaseName`, darüber `wege.js` `phaseWort` (Kopfzeile, Warten, Test-Blatt) | Namen aus `PHASEN`; die Kennungen bleiben |
+| `mahlzeiten: [[von, bis, Name, Ort]]` | `wege.js` `programm` | drei im La Sal; `[]` = keine, ohne Ort steht der Eintrag ohne „Hin“ im Programm |
+| `themenOrt: [trocken, nass]` | `wege.js` `programm` | `['the-stage', 'lobby-palace.salinas']` |
+| `wetter(real)` → `{ phase, rain, level, storm }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht |
+| `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
+| `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
+| `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
+
+Schlüssel in `worte`, die der Rahmen liest: `tasche`, `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan`, `abreise` (Knopf unter „Mehr“),
+`neuerTag`, `programm-leer`, `warteorte` (beide im Tagesprogramm), `kein-warteort` (Meldung). Die Ansicht und `js/app.js` fragen mit eigenen Schlüsseln über `wort(schlüssel, heutiger Text)` an der Weltebene (`betritt`) und an der Welt.
+
+**Weitere Haken.**
+
+- **Ortsverzeichnis der Lichtkarte:** `lichtquellen(karte, w, h, feld, orte)` und `createLicht(…, el, orte)`; `welt.js` reicht `env.orte`.
+- **Lichtkarte großer Karten:** ab 500 Feldern Kante zwei Punkte je Feld statt vier (`licht.js` `lichtPunkte`).
+- **Paket `strand`:** `welt.js` ruft Schatten, Sonne und Haut nur, wenn das Paket eingehängt ist. Sonst entstünde sein Fach im fremden Spielstand.
+- **Türziel `'<karte>:<x>,<y>'`** (`figuren.js`): Die Tür führt auf genau dieses Feld der anderen Karte; `out:x,y` ist derselbe Fall. `baueNetz` legt aus der
+  einen Angabe beide Richtungen an. `tuerAnkunft(karten, von, at, enter)` sagt, wo man ankommt: bei einem Feldziel dort, bei `enter: '<karte>'` an der Tür
+  der Zielkarte, deren Feldziel dem eigenen Feld am nächsten liegt (höchstens vier Felder). `heimTuer` findet auch eine Tür mit Feldziel. An der Welt:
+  `welt.tuerAnkunft(von, at, enter)`. `welt.darfDurch('<karte>:<x>,<y>')` fragt nach den Türregeln der Zielkarte (Öffnungszeiten, Bändchen, Schlange); nach
+  draußen (`out:x,y`) fragt wie bisher keiner. Zwischen zwei Karten nimmt die Wegsuche weiter die erste Tür, nicht die nächste.
+- **Auswege an der Tür** (`wege.js` `auswege`): Die festen Wege zu Orten des Resorts (Rezeption, Laden, ovaler Pool) stehen nur da, wenn das Ortsverzeichnis
+  der Welt den Ort kennt.
+- **Nicht für eine zweite Welt:** `abfuehren: true` an einer Wache. Es führt an die Rezeption der Lobby (`entdecken/rezeption.js`).
+- **Plan-Ebenen:** `paket.planEbenen(karte, k)` → `[{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …] }]` in Feldern der Karte des Plans
+  (`'out'` oder die Karte mit eigenem Plan). `wege.js` `planEbenen` sammelt sie ein, das Blatt `plan` trägt `ebenen` (nur wenn es welche gibt), die
+  Oberfläche stellt je Ebene einen Schalter unter den Plan (anfangs aus) und zeichnet sie (`ui.js` `maleEbenen`). Die Kennung beginnt mit `<paket>-`.
+- **Stand einer Aktivität:** `stand: k => 'Text'` an einer Aktivität ersetzt die Zeile unter dem Balken („11:05 Uhr, noch 4 Min.“), in jedem Bild neu gefragt.
+  Nicht bei Vorstellungen (`bis`): Dort steht die Nummer.
+
 ## Offen im Rahmen
 
 - Die Tafel des Pakets `gaeste` und dessen „als Nächstes“ nennen auch abgesagte Termine; daneben hängt der rote Zettel aus `weltlauf/ausfall.js`.

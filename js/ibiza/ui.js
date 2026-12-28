@@ -2,8 +2,8 @@
 // Karten, Aktivitäten, Missionsstart. Optik „Pixel-Kneipe“ (css/theme.css, css/ibiza/kern.css). Die Welt (welt.js) liefert fertige
 // Modelle (blatt, hud); hier wird nur gezeichnet und geklickt. Pakete fassen diese Datei nie an.
 import { esc } from '../ui.js';
-import { REG, hhmm, TAG1, WT, rufWort, rufName, filterFuer, tonFuer } from './kern.js'; // rufWort, rufName: Notausgang liegen
-import { PHASEN, WT_NAME } from './uhr.js';
+import { REG, hhmm, TAG1, WT, rufWort, rufName, filterFuer, tonFuer, weltWort } from './kern.js'; // rufWort, rufName: Notausgang liegen · weltWort: feste Wörter, die eine zweite Welt anders nennt
+import { PHASEN, WT_NAME, phaseName } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
 import { notBild } from './kleider.js';
 import { kartenKlein } from '../quest/boden.js';
@@ -29,6 +29,16 @@ const gesicht = id => `<img class="iw-mg" src="sprites/${esc(id)}.png" alt="">`;
 const farbe = c => (/^(#[0-9a-f]{3,8}|rgb\([\d, ]+\))$/i.test(c || '') ? c : '#9AA0A6');
 const ikon = i => (!i ? '' : i.gesicht || i.bild ? `<img class="iw-ikon" src="${i.gesicht ? 'sprites' : 'art'}/${esc(i.gesicht || i.bild)}.png" alt="">` : i.look ? `<i class="iw-ikon iw-mini" style="--haar:${farbe(i.look.haar)};--haut:${farbe(i.look.haut)};--hemd:${farbe(i.look.hemd)}"></i>` : `<img class="iw-ikon blank" src="${symbol(ARTEN[i.art] ? i.art : 'ansehen')}" alt="">`);
 
+// Ebenen über dem Plan (wege.js planEbenen): je eingeschalteter Ebene ihre Linienzüge und Punkte in ihrer Farbe mit dunklem Rand. Koordinaten in Feldern, k = Plan-Pixel je Feld
+export function maleEbenen(g, ebenen, an, k) {
+  for (const e of ebenen || []) {
+    if (!an.has(e.id)) continue;
+    const c = farbe(e.farbe);
+    for (const [breite, f] of [[7, '#1E2A22'], [3, c]]) { g.lineWidth = breite; g.strokeStyle = f; g.lineJoin = g.lineCap = 'round'; g.beginPath(); for (const l of e.linien || []) l.forEach(([x, y], i) => (i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k))); g.stroke(); }
+    for (const [x, y] of e.punkte || []) { g.fillStyle = '#1E2A22'; g.fillRect(x * k - 7, y * k - 7, 14, 14); g.fillStyle = c; g.fillRect(x * k - 4, y * k - 4, 8, 8); }
+  }
+}
+
 export function createUi(stage, welt) {
   const el = Object.assign(document.createElement('div'), { className: 'iw hidden' });
   el.innerHTML = `<div class="iw-hud"><button class="iw-uhr" data-a="heute" aria-label="Tagesprogramm"><b class="iw-zeit"></b><span class="iw-phase"></span><small class="iw-naechstes"></small></button><div class="iw-ort"></div><div class="iw-jagd hidden" role="status"></div><button class="iw-wegzu hidden" data-a="wegweg"></button><button class="iw-raus hidden" data-a="raus">Aussteigen</button><button class="iw-zust" data-a="zustaende" aria-label="Wie geht es uns?"></button></div>
@@ -41,6 +51,7 @@ export function createUi(stage, welt) {
   window.addEventListener('pagehide', () => welt.sichern());
   const $ = s => el.querySelector(s), blattEl = $('.iw-blatt');
   let root = null, hudKey = '', leuteAlt = '', sichtKey = '', test = false;
+  const ebenenAn = new Set(); // eingeschaltete Plan-Ebenen: bleiben, solange die Welt offen ist
 
   const RENDER = {
     rede: b => `<div class="iw-rede">${gemalt(b)}<div><b class="iw-name">${esc(b.name)}</b><p>${esc(b.text)}</p></div>${b.auswahl || b.wahl.length > 4 ? '<button data-a="zu" aria-label="Schließen">×</button>' : '' /* „Umschauen“ hat kein „Schon gut“, in einer langen Liste läge es unter dem Rand */}</div>
@@ -51,10 +62,10 @@ export function createUi(stage, welt) {
       ${b.trinkgeld ? '<div class="iw-fuss"><button data-a="trinkgeld">Trinkgeld geben (100 Sats)</button></div>' : ''}`,
     // <<<
     warte: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-bar"><i></i></div>`,
-    tasche: b => `${kopf('Tasche', `<span class="iw-band iw-band-${esc(b.band)}">Bändchen: ${esc(b.band)}</span>`)}
+    tasche: b => `${kopf(weltWort('tasche', 'Tasche'), `<span class="iw-band iw-band-${esc(b.band)}">${esc(weltWort('band', 'Bändchen'))}: ${esc(b.band)}</span>`)}
       ${b.pflege ? `<div class="iw-fuss iw-pflege"><button data-a="pflege">Kleidung: ${esc(b.pflege)}</button></div>` : ''}
       ${b.dinge.length ? `<ul class="iw-posten">${b.dinge.map(d => `<li><button data-a="${d.wen ? 'wen' : 'ding'}" data-id="${esc(d.id)}"${d.wen ? ` aria-expanded="${!!d.leute}"` : ''}>${d.bild ? `<img src="art/${esc(d.bild)}.png" alt="">` : ''}<span><b>${esc(d.name)}${d.n > 1 ? ` ×${d.n}` : ''}${d.an && !d.wen ? '<i class="iw-neu">an</i>' : ''}${d.stoff ? `<i class="iw-neu iw-stoff">${esc(d.stoff)}</i>` : ''}</b><small>${esc(d.text)}</small></span><em>${d.wen ? d.traeger.map(gesicht).join('') || 'Für wen?' : d.platz ? (d.an ? 'Ausziehen' : 'Anziehen') : d.nutzbar ? 'Benutzen' : ''}</em></button>${d.leute ? `<div class="iw-wen" role="group" aria-label="Für wen?"><b>Für wen?</b>${d.leute.map(l => `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="${esc(l.id)}" class="${l.an ? 'gold' : ''}" aria-label="${esc(l.name)}">${gesicht(l.id)}<small>${esc(l.tut || l.name)}</small></button>`).join('')}${d.alle ? `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="alle"><span>Alle</span><small>${esc(d.alle)}</small></button>` : ''}</div>` : ''}</li>`).join('')}</ul>` : '<p class="iw-text">Leer. Wie der Kühlschrank zu Hause.</p>'}`,
-    buch: b => `${kopf('Urlaubstagebuch')}
+    buch: b => `${kopf(weltWort('tagebuch', 'Urlaubstagebuch'))}
       <div class="iw-werte">${b.werte.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>
       ${b.zust.length ? `<div class="iw-zust frei">${b.zust.map(z => `<i class="${esc(z.art)}">${esc(z.name)}</i>`).join('')}</div>` : ''}
       ${b.ruf.length ? `<p class="iw-text">Ruf: ${b.ruf.map(([k, n]) => `${esc(rufName(k))}: ${esc(rufWort(k, n))}`).join(' · ')}</p>` : ''}
@@ -70,9 +81,9 @@ export function createUi(stage, welt) {
     mission: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p>${b.ok ? `${b.sats || !b.neu ? `<p class="iw-text">${b.sats ? `<b>${fmt(b.sats)} Sats</b>` : ''}${b.neu ? '' : ' (schon geschafft)'}</p>` : ''}<div class="iw-fuss"><button data-a="los" class="primary">Los</button><button data-a="zu">Später</button></div>` : ''}`,
     heute: b => `${kopf(`${b.tag}, ${b.zeit}`, `<span class="iw-ruf">${esc(b.wetter)}</span>${b.warten.length ? '<button data-a="runter">Warten</button>' : ''}`)}
       ${b.gehoert?.length ? `<h4>Man hört</h4><ul class="iw-prog iw-hoert">${b.gehoert.map(g => `<li class="${g.jetzt ? 'laeuft' : ''}"><b>${g.jetzt ? 'jetzt' : 'dann'}</b><span>${esc(g.text)}<small>${esc([g.wo, g.wann].filter(Boolean).join(' · '))}</small></span>${g.ort ? `<button data-a="hin" data-id="${esc(g.ort)}" data-ev="${esc(g.id)}">Hin</button>` : '' /* ohne Ort kein Weg */}</li>`).join('')}</ul><h4>Programm</h4>` : '' /* ibiza:missionen */}
-      ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.aus ? 'aus' : p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${p.aus ? `<s>${esc(p.name)}</s>` : esc(p.name)}<small>${p.ausfall ? `<em>${esc(p.ausfall)}</em>${p.wo && !p.aus ? ` · ${esc(p.wo)}` : ''}` : `${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}`}</small></span>${p.laeuft || p.aus ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort && !p.aus ? `<button data-a="hin" data-id="${esc(p.ort)}" data-ev="${esc(p.id)}">Hin</button>` : ''}</li>`).join('')}</ul>` : '<p class="iw-text">Für heute ist alles gelaufen. Bett oder Bar.</p>'}
-      ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">Auf Bank, Liege oder am Tresen.</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
-    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || 'Hotelplan')}<div class="iw-planbox"></div>
+      ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.aus ? 'aus' : p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${p.aus ? `<s>${esc(p.name)}</s>` : esc(p.name)}<small>${p.ausfall ? `<em>${esc(p.ausfall)}</em>${p.wo && !p.aus ? ` · ${esc(p.wo)}` : ''}` : `${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}`}</small></span>${p.laeuft || p.aus ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort && !p.aus ? `<button data-a="hin" data-id="${esc(p.ort)}" data-ev="${esc(p.id)}">Hin</button>` : ''}</li>`).join('')}</ul>` : `<p class="iw-text">${esc(weltWort('programm-leer', 'Für heute ist alles gelaufen. Bett oder Bar.'))}</p>`}
+      ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">${esc(weltWort('warteorte', 'Auf Bank, Liege oder am Tresen.'))}</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
+    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || weltWort('plan', 'Hotelplan'))}<div class="iw-planbox"></div>${b.ebenen?.length ? `<div class="iw-fuss iw-ebenen" role="group" aria-label="Ebenen">${b.ebenen.map(e => `<button data-a="ebene" data-id="${esc(e.id)}" class="${ebenenAn.has(e.id) ? 'gold' : ''}" aria-pressed="${ebenenAn.has(e.id)}"><i style="background:${farbe(e.farbe)}"></i>${esc(e.name)}</button>`).join('')}</div>` : '' /* Schalterzeile: eine Ebene je Knopf (wege.js planEbenen) */}
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. ${b.ohneZug ? 'Hingehen oder fragen.' : 'Hingehen, fragen oder Bummelzug fahren.'}</p>` : ''}`; },
     zustaende: b => {
@@ -80,13 +91,13 @@ export function createUi(stage, welt) {
       return `${kopf(b.leute.length ? `Wie geht es ${b.name}?` : 'Wie geht es uns?')}${b.leute.length ? `<div class="iw-reiter" role="tablist">${b.leute.map(l => `<button data-a="befinden" data-wer="${esc(l.id)}" role="tab" aria-selected="${l.an}" aria-label="${esc(l.name)}" class="${l.an ? 'gold' : ''}">${gesicht(l.id)}${l.not ? notBild(l.not) : ''}</button>`).join('')}</div>` : ''}
         ${balken(b.werte)}<p class="iw-text iw-traegt">${b.an.length ? `Trägt: ${esc(b.an.join(', '))}` : 'Trägt: das, womit man angekommen ist.'}</p>${lage(b.liste) || '<p class="iw-text">Ganz normal. Verdächtig normal.</p>'}
         <h4>Wir alle</h4>${balken(b.gemein.werte)}${lage(b.gemein.liste)}`; },
-    mehr: () => `${kopf('Mehr')}<div class="iw-wahl"><button data-a="buch">Tagebuch</button><button data-a="alben">Album</button><button data-a="zustaende">Wie geht es uns?</button><button data-a="abreise">Abreisen (zurück zur Karte)</button>${globalThis.__welt ? '<button data-a="test" class="iw-testknopf">Test</button>' : '' /* nur mit ?debug=1 (js/app.js) */}</div>`,
+    mehr: () => `${kopf('Mehr')}<div class="iw-wahl"><button data-a="buch">Tagebuch</button><button data-a="alben">Album</button><button data-a="zustaende">Wie geht es uns?</button><button data-a="abreise">${esc(weltWort('abreise', 'Abreisen (zurück zur Karte)'))}</button>${globalThis.__welt ? '<button data-a="test" class="iw-testknopf">Test</button>' : '' /* nur mit ?debug=1 (js/app.js) */}</div>`,
     wartet: b => `<div class="iw-kopfzeile"><b>${esc(b.name)} bis ${esc(b.bis)}</b></div><p class="iw-text">${esc(b.text)}</p><p class="iw-text iw-stand"></p><div class="iw-bar"><i></i></div><div class="iw-fuss"><button data-a="wartenaus">Aufstehen</button></div>`,
     reise: b => `<div class="iw-kopfzeile"><b>${b.zug ? 'Bummelzug' : 'Unterwegs'}: ${esc(b.name)}</b></div><div class="iw-fuss"><button data-a="reiseaus">${b.zug ? 'Hier aussteigen' : 'Anhalten'}</button></div>`,
     // >>> ibiza:weltlauf  Warum: Der Test-Knopf zeigte nur die ersten 40 Ereignisse; zusammen haben die Pakete mehr, und jedes seltene Ereignis muss anspringbar sein (ohne slice)
     test: () => { const L = welt.lage, s = welt.stand; return `${kopf('Welt stellen (Test)')}
       <p class="iw-text">${esc(WT_NAME[WT[L.wt]])}, ${esc(L.zeit)} · Tag ${L.tag} · ${esc(L.sig)}</p>
-      <div class="iw-fuss">${PHASEN.map(p => `<button data-a="zeit" data-id="${p.von}">${esc(p.name)}</button>`).join('')}</div>
+      <div class="iw-fuss">${PHASEN.map(p => `<button data-a="zeit" data-id="${p.von}">${esc(phaseName(p.id))}</button>`).join('')}</div>
       <div class="iw-fuss">${WT.map(w => `<button data-a="tag" data-id="${w}">${w}</button>`).join('')}<button data-a="zeit" data-id="+60">+1 Std</button></div>
       <div class="iw-fuss">${['schoen', 'regen', 'flut', 'nachflut'].map(w => `<button data-a="wetter" data-id="${w}">${w}</button>`).join('')}<button data-a="wetter" data-id="">Wetter nach Plan</button></div>
       <div class="iw-werte regler">${[...REG.groessen].map(([id, G]) => `<label><b>${esc(G.name)}</b><input type="range" min="0" max="100" value="${Math.round(s.werte[id])}" data-wert="${esc(id)}"></label>`).join('')}</div>
@@ -121,6 +132,7 @@ export function createUi(stage, welt) {
     const im = await Promise.all(b.leute.map(l => lade(`sprites/${l.id}.png`)));
     if (plan.b !== b) return; // inzwischen neu gewählt
     g.clearRect(0, 0, W, W);
+    maleEbenen(g, b.ebenen, ebenenAn, k);
     for (const o of b.orte) if (o.ort !== b.wahl) kasten(o.x * k, o.y * k, 6, farbe(o.farbe));
     const w = b.orte.find(o => o.ort === b.wahl);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
@@ -147,6 +159,7 @@ export function createUi(stage, welt) {
     else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
     else if (a === 'mehr') welt.mehr(); else if (a === 'hin') { if (b.dataset.ev) welt.reiseZum(b.dataset.ev, id); else welt.reiseNach(id); } else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
     else if (a === 'runter') blattEl.scrollTop = 1e6;
+    else if (a === 'ebene') { if (!ebenenAn.delete(id)) ebenenAn.add(id); if (plan?.b) zeigeBlatt(plan.b); } // Ebene an oder aus: Schalter und Plan neu
     else if (a === 'warten') welt.warteBis(+id); else if (a === 'wartenaus') welt.wartenAus(); else if (a === 'reiseaus') welt.reiseAus();
     else if (a === 'abreise') { welt.zu(); root?.querySelector('.q-quit')?.click(); }
     else { // Test-Blatt
