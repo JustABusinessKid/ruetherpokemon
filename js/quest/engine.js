@@ -231,6 +231,24 @@ export const ENEMY_TYPES = {
     name: 'Gast mit Bändchen', sight: 4, angle: 100, speed: 1.6, hp: 60, dps: 3, sprite: 'q-trinker', opt: { torkel: true, talks: 4000 },
     lines: { sus: ['Kollege! Auch all inclusive?'], talk: ['Alles umsonst hier! Also, bezahlt. Aber umsonst!', 'Der Krämer von Liege vier hat mir die Preise erklärt. Zwei Stunden.', 'Noch einen! Kostet ja nix!'], calm: ['Wo war die Bar?'], wake: ['Ist schon Abendessen?'] },
   },
+  // Krämer-Mission „Das Wellness-Wochenende“ (js/quest/kraemer/wellness.js): Das Personal übersieht jeden im Bademantel. Die Liegenwächter sind
+  // selbst Gäste und wachen über ihre Liegen, egal, was einer anhat.
+  bademeister: {
+    name: 'Bademeister', sight: 6, angle: 80, speed: 2.2, hp: 90, dps: 4, sprite: 'q-bademeister', opt: { talks: 5000 },
+    lines: { sus: ['Moment. Sind das Straßenschuhe?'], talk: ['Im Nassbereich nur mit Badeschlappen. Die gibt es in der Umkleide.', 'Aufguss ist um drei. Wer zu spät kommt, bleibt draußen.', 'Nicht vom Beckenrand springen. Hinsetzen auch nicht.'], calm: ['Ich muss an die Kelle.'], wake: ['Ist schon drei?'] },
+  },
+  masseurin: {
+    name: 'Masseurin', sight: 5, angle: 90, speed: 2, hp: 70, dps: 3, sprite: 'q-masseurin', opt: { talks: 5000 },
+    lines: { sus: ['Sind Sie mein Halb-drei-Termin?'], talk: ['Sie sind ja völlig verspannt. Das sehe ich von hier.', 'Bitte auf den Bauch. Nein, andersherum.', 'Ohne Termin gibt es nur die Fußreflexzonen.'], calm: ['Der Nächste wartet schon.'], wake: ['Hat es geklopft?'] },
+  },
+  kurempfang: {
+    name: 'Dame am Empfang', sight: 6, angle: 90, speed: 2, hp: 70, dps: 3, sprite: 'q-kurempfang', opt: { talks: 5000 },
+    lines: { sus: ['Guten Tag. Haben Sie reserviert?'], talk: ['Der Wellnessbereich ist nur für Hausgäste. Und für Gutscheine.', 'Bademantel und Schlappen gibt es in der Umkleide. Gegen Pfand.', 'Die Kurtaxe ist nicht im Preis enthalten.'], calm: ['Schönen Aufenthalt.'], wake: ['Empfang, guten Tag?'] },
+  },
+  liegengast: {
+    name: 'Liegenwächter', sight: 5, angle: 110, speed: 1.6, hp: 60, dps: 2, sprite: 'q-liegengast', opt: { talks: 6000 },
+    lines: { sus: ['Entschuldigung. Die Liege ist besetzt.'], talk: ['Da liegt ein Handtuch. Seit sieben Uhr.', 'Die am Fenster ist meine. Die daneben auch, für die Tasche.', 'Im Ruheraum wird geflüstert. Steht auf dem Schild.', 'Sie haben eben geschnarcht. Ich habe mitgezählt.'], calm: ['Ich lege mich wieder hin. Auf meine.'], wake: ['Wer liegt auf meiner Liege?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
