@@ -44,7 +44,7 @@ test('Zeitfenster: vor dem 1.2. unsichtbar, Karneval 1.–9.2., Aschermittwoch i
     [false, false, false, {}, 4, false]);
   at('2027-02-01T00:00');
   assert.deepEqual(bild(save), { look: ['karneval'], stop: 'Kölsch-Bude', item: 'Strüßjer', skins: ['jeck'], double: false, shop: ['m02-kamellecode'], deko: ['m02-moshe', 'm02-nubbel'], dex: ['jeck'], sections: 1 });
-  assert.deepEqual(J.look().ids, ['m02-alaaf']);
+  assert.deepEqual(J.look().ids, ['m02-alaaf', 'm02-park']); // im Februar läuft daneben der Einstieg in die zweite offene Welt (js/jahr/park.js): body[data-jahr] trägt beide, der Karneval vorn
   at('2027-02-07T12:00'); assert.equal(bild(save).double, true, 'Veedelszoch: doppelt so viele Spawns, ein Viertel davon Jecke');
   at('2027-02-08T00:00'); assert.equal(bild(save).double, false);
   at('2027-02-09T23:59'); assert.deepEqual([bild(save).look, bild(save).stop, bild(save).skins], [['karneval'], 'Kölsch-Bude', ['jeck']]);

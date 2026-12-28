@@ -28,7 +28,9 @@ const EINTEILIG = 'm08-ibiza', UMZUG = 'm05-zingst', ZWEI = PLAN.filter(([id]) =
 
 test('Registry: die zwölf Monate des Plans und die Ostsee-Kur mit ihren Fenstern, lückenlos verdrahtet; keine Überschneidung außer der Kur im Mai', () => {
   assert.deepEqual(J.MONATE.map(m => [m.id, m.from, m.to]), PLAN);
-  assert.deepEqual(J.monate().map(m => m.id), PLAN.map(p => p[0]));
+  // monate() nennt dazu als Letzten den Einstieg in die zweite offene Welt (Februar): Er hängt mit einer eigenen Zeile hinter MONATE
+  // (js/jahr/index.js), hat weder Ordner noch Hälften A und B und steht deshalb nicht im PLAN. Geprüft in test/park/einstieg.test.mjs.
+  assert.deepEqual(J.monate().map(m => m.id), [...PLAN.map(p => p[0]), 'm02-park']);
   const reihe = PLAN.filter(([id]) => id !== UMZUG);
   assert.equal(reihe.length, 12);
   for (let i = 1; i < reihe.length; i++) assert.ok(J.von(reihe[i][1]) >= J.bis(reihe[i - 1][2]), `${reihe[i][0]} beginnt nach ${reihe[i - 1][0]}`);

@@ -93,6 +93,9 @@ export function doorEditor({ root, getMission, toast }) {
 // tiles = Feldzeichen der Karte ('#' = Gebäude), doors = [{ x, y, … }] (Türfelder). Ergebnis: Funktion (tx, ty) →
 // Tür (die dem Tipp nächste dieses Gebäudes) | null (Gebäude ohne Eingang in der Nähe) | undefined (kein Gebäude).
 // Das Türfeld selbst ist kein Gebäudefeld, aber dort ist der Torbogen gezeichnet: Ein Tipp genau darauf meint diese Tür.
+// Die 45 Felder Reichweite sind am Resort gemessen (2,5 m je Feld, gut 110 m). tippWeite(massstab) = dieselbe Strecke auf einer Karte in
+// anderem Maßstab (Meter je Feld): 45 × 2,5 / massstab. Ohne Angabe bleibt es bei 45 (docs/park/rahmen-entwurf.md, Punkt 4 „Grenzen“).
+export const tippWeite = massstab => (massstab > 0 ? 45 * 2.5 / massstab : 45);
 export function buildingDoors(tiles, w, h, doors, reach = 45) {
   const comp = new Int32Array(w * h), by = new Map();
   let n = 0;
