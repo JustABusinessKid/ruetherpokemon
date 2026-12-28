@@ -11,6 +11,7 @@ import { cremen, cremeText, schattenVon, sonnig, tuchAbdruck } from '../strand/h
 import { notizen } from './online.js';
 import { uebernachte } from '../zimmer/schlaf.js';
 import { beschweren, windText } from './weht.js'; // Handtücher im Wind
+import { STRAND, RECHNUNG, rechnungRede } from '../gastro/clubs.js'; // die Liegen vor den Strandclubs: Was man dort bestellt, läuft auf den Zettel des Clubs
 import { schatten, schirmSteht, schirmHaelt, spannAuf, klappZu, schirmWort, schirmKnopf, schirmRede, nachbarPunkt } from './schirm.js'; // der Sonnenschirm an der eigenen Liege
 
 export const ART = 'ibiza-liege';
@@ -24,6 +25,7 @@ export const PLAETZE = [
   ['garten-palace', 'liege', 'garten', 'im Palace-Garten'], ['garten-white-island', 'liege', 'garten', 'im Garten von White Island'], ['garten-nord', 'liege', 'garten', 'im Nordgarten'], ['kinder-liegewiese', 'liege', 'kinder', 'auf der Kinderwiese'],
   ['strand-palace', 'handtuch', 'sand', 'im Sand vor dem Palace'], ['strand-mitte', 'handtuch', 'sand', 'im Sand'], ['strand-ost', 'handtuch', 'sand', 'im Sand am Oststrand'], ['wassersport', 'handtuch', 'sand', 'im Sand bei den Tretbooten'],
 ];
+const CLUB = Object.fromEntries(Object.entries(STRAND).map(([club, ort]) => [ort, club])); // Strandstreifen → Club
 export const LIEGEN_ORTE = [...new Set(PLAETZE.map(p => p[0]))];
 const kurz = ort => ort.replace('.', '-');
 export const aktId = (ort, platz) => (ort === 'pool-palace' && platz === 'liege' ? 'liegen-liege' : `liegen-${platz}-${kurz(ort)}`);
@@ -171,6 +173,7 @@ function meine(ort, platz) {
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, kostet: { 'zimmer-sonnencreme': 1 } /* wie aus der Tasche */, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: cremeText, wirkung: cremen, weiter: 'meine', dauert: 3 },
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
+    ...(CLUB[ort] ? [RECHNUNG(CLUB[ort])] : []),
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
     // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
@@ -238,9 +241,9 @@ function spieler(ort, platz) {
 function menuePunkt([ort, platz]) {
   const st = k => stand(k, ort, platz).art, A = preis(ort, platz);
   return { id: `liegen-m-${platz}-${kurz(ort)}`, ort, platz, jede: true, name: `${NAME[platz]} mit Handtuch`, ohneZeichen: true, klein: true, wenn: k => !!st(k), rede: [
-    { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz)[7], { text: 'Treiben lassen' }] },
+    { wenn: k => st(k) === 'ich' && k.l.wetter.flut, sagt: 'Deine Liege treibt. Das Handtuch auch. Hausordnung, höhere Gewalt.', wahl: [meine(ort, platz).find(o => o.text === 'Handtuch einpacken'), { text: 'Treiben lassen' }] },
     { id: 'meine', wenn: k => st(k) === 'ich', sagt: k => meineText(k, ort, platz), wahl: meine(ort, platz) },
-    ...(platz === 'tagesbett' ? [] : [schirmRede(ort, platz)]),
+    ...(platz === 'tagesbett' ? [] : [schirmRede(ort, platz)]), ...(CLUB[ort] ? rechnungRede(CLUB[ort]) : []),
     { wenn: k => st(k) === 'gerufen', sagt: k => `Du hast „Liege frei!“ gerufen. Das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'} ist unterwegs zur Ausgabe.`, wahl: [
       { text: 'Jetzt selbst nehmen', kostet: A.kostet, pleite: A.pleite, zeige: 'immer', sagt: 'Deins liegt. Schneller als er zurück ist.', wirkung: k => tat(k, ort, platz, 'selbst') }, { text: 'Frei lassen' }] },
     { wenn: k => st(k) === 'spieler', sagt: k => `Auf der Liege liegt das Handtuch von ${stand(k, ort, platz).name || 'dem anderen'}. Sonst niemand.`, wahl: spieler(ort, platz) },
@@ -303,12 +306,13 @@ const SERVICE = [
   posten('tuch', 'Kaltes Tuch', 'Auf die Stirn. Riecht nach Minze.', { sonne: -10, erholung: 6 }, 'Zisch. Das war die Stirn.'),
   posten('frisch', 'Handtuch wenden lassen', 'Der Poolboy dreht dich um. Also das Handtuch.', { laune: 8, erholung: 5, tagebuch: 'Wenden lassen. Beide Seiten gleich.' }, 'Von beiden Seiten gleich. Wie ein Steak.', { wenn: { zustand: ['liegen-ruf-stamm', 'liegen-ruf-liebling'] }, sperre: 'Das macht er nur für Stammgäste.' }),
 ];
-const EIGENE = SERVICE.length, HAUS = { 'strand-beachouse': 'beachouse', 'strand-tanit': 'nassau-tanit', 'strand-nassau': 'nassau' };
+const EIGENE = SERVICE.length;
 export function fuelleService(k, key) {
   SERVICE.length = EIGENE;
-  const ort = String(key).split(':')[0], raum = HAUS[ort], mitte = o => { const r = ORTE[o].rect; return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; }, m = ORTE[ort] ? mitte(ort) : [0, 0];
+  const ort = String(key).split(':')[0], raum = CLUB[ort], mitte = o => { const r = ORTE[o].rect; return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; }, m = ORTE[ort] ? mitte(ort) : [0, 0];
   const bars = [...REG.karten.values()].filter(K => K.paket !== 'liegen' && ORTE[K.ort] && K.art === 'bar' && zugang(K.ort, k).ok && (raum ? K.ort === raum || ORTE[K.ort].teil === raum : ORTE[K.ort].map === 'out'));
   const weit = K => { const [x, y] = mitte(K.ort); return Math.hypot(x - m[0], y - m[1]); }, K = bars.sort((a, b) => weit(a) - weit(b))[0];
+  Object.assign(REG.karten.get('liegen-service'), { faktor: K?.faktor, zettel: K?.zettel }); // Preisniveau und Zettel wie an der Bar, von der es kommt
   for (const q of K?.posten || []) SERVICE.push({ ...q, id: `liegen-von-${q.id}`, text: `${q.text || ''} (${K.name})`.trim(), ...(q.preis == null && q.euro == null && !q.kostet && !K.ai && { preis: K.preis ?? 0 }), ...(!q.band && K.band && { band: K.band }), dauert: verzehr(K.id, q.id), // so lange wie an der Bar
     wirkung: [{ wirkung: q.wirkung }, ...(K.sammlung && !q.ohneEintrag ? [{ wirkung: { sammle: { [K.sammlung]: q.id } } }] : []), { wirkung: { zaehle: 'art:bar' } }] }); // zählt für die Cocktailkarte, als hätte man an der Bar gesessen
   return K || null;

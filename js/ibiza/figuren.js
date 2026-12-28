@@ -537,6 +537,8 @@ export function halte(W, fig, L, zu = null) {
   fig.lokal = { p: { karte: p.karte, x: p.x, y: p.y, haltung: p.geht ? 'steht' : p.haltung, e: p.e, pi: p.geht ? -1 : p.pi ?? -1, dx: zu ? zu.x - p.x : p.dx || 1, lokal: true }, leg: null, start: 0, zu: zu && { x: zu.x, y: zu.y } };
   return fig.lokal.p;
 }
+// Diese Figur steht jetzt hier, gleich wo ihr Plan sie hätte (nur bei diesem Spieler): So kommt jemand durch eine Tür herein (welt.js besuch)
+export function setze(fig, karte, x, y, e = {}) { fig.lokal = { p: { karte, x, y, haltung: 'steht', pi: -1, dx: 1, e, lokal: true }, leg: null, start: 0, zu: null }; fig.q = fig.c = null; }
 // um = wer sie ruft: Ist (x, y) verstellt, nimmt sie das freie Feld bei ihm, nicht das jenseits der Hecke
 export function hole(W, fig, L, x, y, um = null) {
   const p = halte(W, fig, L), G = p && W.N.G[p.karte];
@@ -654,7 +656,7 @@ const mix = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i,
 // die Gruppe trägt, und für das, was durch die Luft fliegt (welt.js).
 export const DING_FORM = {
   dose: [['f', 3, 2, 2, 4], ['#FFFFFF', 3, 2, 2, 1]], tablett: [['#FFFFFF', 0, 5, 7, 1], ['#F2994A', 1, 3, 1, 2], ['#3FC1B0', 4, 3, 1, 2]], handtuch: [[INK, 0, 0, 8, 8], ['f', 0.5, 0.5, 7, 7], ['#FFFFFF', 0.5, 2, 7, 1], ['#FFFFFF', 0.5, 5, 7, 1]],
-  besen: [['#8A5D36', 3.5, -6, 1, 13], ['#F0D48A', 2.5, 6, 3, 2]], klemmbrett: [[INK, 2, 1, 4, 6], ['#FFFFFF', 2.5, 1.5, 3, 5]], handy: [[INK, 3, 1, 3, 5], ['#9fd0ea', 3.5, 1.5, 2, 4]],
+  besen: [['#8A5D36', 3.5, -6, 1, 13], ['#F0D48A', 2.5, 6, 3, 2]], lampe: [[INK, 3, 2, 4, 3], ['#FFE58A', 1, 1.5, 2, 4]], klemmbrett: [[INK, 2, 1, 4, 6], ['#FFFFFF', 2.5, 1.5, 3, 5]], handy: [[INK, 3, 1, 3, 5], ['#9fd0ea', 3.5, 1.5, 2, 4]],
   teller: [[INK, 0, 3, 8, 3], ['#FFFFFF', 0.5, 3.5, 7, 2], ['f', 2, 2.5, 4, 2]], glas: [['#FFFFFF', 2, 1, 4, 1], ['f', 2.5, 2, 3, 3], ['#FFFFFF', 3.5, 5, 1, 2], ['#FFFFFF', 2.5, 7, 3, 1]],
   krug: [[INK, 1, 0, 6, 8], ['f', 2, 2, 4, 5], ['#FFFFFF', 2, 1, 4, 1.5], [INK, 7, 2, 1, 4]], koffer: [[INK, 0, 1, 8, 7], ['f', 1, 2, 6, 5], [INK, 3, 0, 2, 1], ['#FFFFFF', 1, 4, 6, 1]],
   tasche: [[INK, 1, 2, 6, 6], ['f', 2, 3, 4, 4], [INK, 2, 0, 1, 2], [INK, 5, 0, 1, 2]], tuete: [['f', 1, 2, 6, 6], ['#FFFFFF', 1, 2, 6, 1], [INK, 3, 0, 2, 2]], eis: [['#F0D48A', 3, 4, 2, 4], ['f', 2, 1, 4, 3]],

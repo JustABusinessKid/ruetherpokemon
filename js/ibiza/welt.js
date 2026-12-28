@@ -461,6 +461,27 @@ export function createWelt(env0) {
     if (fig) { F.hole(W, fig, L, u.x - 1.3, u.y + 0.3, u); geholt.push({ fig, bis: echt + 14_000 }); } // links neben die Gruppe (die eigenen Figuren fächern nach rechts auf)
     return fig;
   }
+  // Jemand kommt sichtbar durch die Tür dieser Karte herein, auch wenn sein Plan ihn woanders hätte: geht eine Runde und wieder hinaus, oder kommt zur Gruppe
+  let gast = null;
+  function besuch(x) {
+    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = l.find(q => q.zu === 'out') || l[0];
+    if (!fig || !t) return;
+    if (F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
+    geholt = geholt.filter(q => q.fig !== fig); gast = null;
+    if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
+    F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
+    if (akt) brichAb(); ziel = null; if (reise) reiseAus();
+    oeffneRede({ id: fig.def.id, name: fig.def.name, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
+  }
+  function gastSchritt() {
+    const l = gast?.fig.lokal;
+    if (gast && (!l || geholt.some(q => q.fig === gast.fig && q.bis < Infinity))) { geholt = geholt.filter(q => q.fig !== gast.fig || q.bis < Infinity); gast = null; } // er hat jemanden gefunden: Die Runde ist vorbei
+    if (!gast || gehalten === gast.fig || (l.leg && L.ms < l.start + l.leg.ms)) return;
+    const p = l.leg ? l.ziel : l.p, w = gast.wege, n = w.length ? w.splice(w.reduce((b, q, i) => (Math.hypot(q[0] - p.x, q[1] - p.y) < Math.hypot(w[b][0] - p.x, w[b][1] - p.y) ? i : b), 0), 1)[0] : gast.tuer; // immer zur nächsten Stelle, zuletzt zur Tür
+    if (n) { if (n === gast.tuer) gast.tuer = null; F.hole(W, gast.fig, L, n[0] + 0.5, n[1] + 0.5); return; }
+    const g = gast, k = kx(); gast = null; geholt = geholt.filter(q => q.fig !== g.fig); F.lasse(W, g.fig, L);
+    if (g.danach) { K.wirke(g.danach, k); fertig(k); }
+  }
   // Einer aus der Gruppe sagt etwas (kurz nach der Figur, die ihn angesprochen hat)
   const spaeter = [];
   const sprich = x => { const i = v?.st.units.findIndex(u => u.id === x.wer) ?? -1; if (i >= 0) spaeter.push({ ab: echt + 1300, fn: () => v?.sagt(i, text(x.sagt, kx()), 3200) }); };
@@ -483,7 +504,7 @@ export function createWelt(env0) {
   const AUFTRAG = { jagd: (x, f) => (x === false ? Vf.weg() : Vf.start(x || {}, f?.id && W ? W.figs.find(q => q.def.id === f.id && (q === gehalten || q.lokal)) || null : null)),
     hindernis: (x, f) => { const st = effektStelle(x || {}, f); if (st) Vf.hindernis(x || {}, st); }, steig: x => (x ? steigEin(x.id || x, { hier: true }) : aussteigen(true, null, 40)),
     festnahme: (x, f, fuer) => { const g = typeof x === 'string' ? x : x?.grund || '', k = kx({ f, ...(fuer && { fuer }) }); if (Vf.jagt(ich.ids)) Vf.aus(); K.wirke({ zaehle: 'gefasst' }, k); K.melde('gefasst', k, { wen: K.ziele(k), grund: g, fig: f?.id && W ? F.figur(W, f.id) : null }); fertig(k); },
-    auftritt, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, isst: min => { if (!hinten) schub = Math.min(Math.max(schub, min * K.MIN_MS), Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); } /* läuft neben dem her, was schon auf dem Tisch steht */, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
+    auftritt, besuch, effekt, ton: t => env.ton?.(t), versetze, schlafe, komm, sprich, tun: (t, f) => { if (t.frei && reise) reise.dann ||= () => tun(t, f); else if (!t.frei || !blatt) { if (t.frei) ziel = null; /* spricht einen an, bevor man am angetippten Ziel ist: Sonst schöbe sich dessen Blatt darüber (Einchecken) */ tun(t, f); } else if (t.gleich) nachher.push({ ...t.rede, gleich: true }); }, /* frei: nur, wenn gerade nichts offen ist (gleich: sonst danach); unterwegs erst bei der Ankunft */ dauert: min => { if (!hinten) schub = Math.min(schub + min * K.MIN_MS, Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); }, isst: min => { if (!hinten) schub = Math.min(Math.max(schub, min * K.MIN_MS), Math.max(0, K.TAG1 - 2 - L.min) * K.MIN_MS); } /* läuft neben dem her, was schon auf dem Tisch steht */, schlange: n => { if (W) (n > 0 ? F.gastVor(W, L, n) : F.gastRueck(W, L, -n)); }, reise: z => reiseNach(z), warte: x => !hinten && warteBis(typeof x === 'number' ? L.min + x : K.minuten(x.bis)) };
 
   // ---------- Lage, Ort des Spielers ----------
   const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
@@ -1243,6 +1264,7 @@ export function createWelt(env0) {
       if (blatt !== b) ui?.blatt(blatt); // ein anderer ist erwischt worden, und was man selbst gerade tat, ist damit aufgeflogen
       fortNeu(); fortSchritt();
     }
+    if (gast) gastSchritt();
     if (geholt.length) geholt = geholt.filter(x => { if (echt < x.bis || gebunden(x.fig)) return true; if (W) F.lasse(W, x.fig, L); return false; });
     fx = fx.filter(e => echt - e.t0 < e.ms); blasen = blasen.filter(b => b.bis > echt);
     if (v) { const c = bildC(bildRect || { x0: 0, y0: 0, x1: 0, y1: 0 }, echt); for (const x of SCHICHTEN) if (x.takt && (!x.karten || x.karten.includes(karteId))) x.takt(c, dt); }
@@ -1610,7 +1632,7 @@ export function createWelt(env0) {
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of [gehalten, ...trupps.flatMap(T => [von(T, 'gehalten'), von(T, 'akt')?.fig]), ...geholt.map(x => x.fig)]) if (f) f.lokal = f.q = f.c = null; // wer mit uns sprach oder zu uns kam, ist wieder bei seinem Plan (wer uns im Gespräch wegschickte, stand sonst stundenlang da)
     if (W && andere().some(T => T.akt?.schlange)) F.gastRaus(W);
-    const jagt = Vf.jagt(ich.ids); gehalten = null; geholt = []; einTrupp();
+    const jagt = Vf.jagt(ich.ids); gehalten = null; geholt = []; gast = null; einTrupp();
     blatt = null; warte = null;
     for (const f of K.REG.figuren.values()) { if (f.gesicht) v.loadImg?.(`sprites/${f.gesicht}.png`); if (f.bild) v.loadImg?.(`art/${f.bild}.png`); }
     // >>> ibiza:familie  Warum: Die weiteren Bilder einer gezeichneten Figur (bilder, figuren.js male) müssen wie ihr bild vorab geladen sein

@@ -20,6 +20,7 @@ import nachtleben from '../nachtleben/bild.js';
 import hafen from '../hafen/bild.js';
 import tunnel from '../tunnel/bild.js';
 import tauchen from '../tauchen/bild.js';
+import nachtwache from './nachtwache.js';
 
 export const SCHICHTEN = [goldpool, garten, strasse, sport, schirme, fassaden, luft, leine, chaos, nachts];
 SCHICHTEN.push(stadt); // Runde vom 26.12.2026: eine Zeile je Schicht
@@ -27,5 +28,6 @@ SCHICHTEN.push(nachtleben); // Runde vom 26.12.2026: eine Zeile je Schicht
 SCHICHTEN.push(hafen); // Runde vom 26.12.2026: eine Zeile je Schicht
 SCHICHTEN.push(tunnel); // Runde vom 26.12.2026: eine Zeile je Schicht
 SCHICHTEN.push(tauchen); // Runde vom 26.12.2026: eine Zeile je Schicht
+SCHICHTEN.push(nachtwache);
 export function schichten(was, karte, g, c) { for (const x of SCHICHTEN) if (x[was] && (!x.karten || x.karten.includes(karte))) x[was](g, c); }
 export const schichtLicht = (karte, c) => SCHICHTEN.flatMap(x => (x.licht && (!x.karten || x.karten.includes(karte)) ? x.licht(c) || [] : []));

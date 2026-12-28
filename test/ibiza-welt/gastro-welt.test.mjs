@@ -180,27 +180,27 @@ test('Punkt 13: nur Gold; Wege hinein (Bastelband, Bestechung, Weinlieferung); w
 });
 
 // ---------- Punkt 14: Strandclubs ----------
-test('Punkt 14: Euro, Service auf dem Zettel, Rechnung mit Trinkgeld, Zechprellerei mit Wiedersehen, Abwasch, die große Flasche', () => {
+test('Punkt 14: Euro, alles auf dem Zettel, Rechnung mit Trinkgeld, Zechprellerei mit Wiedersehen, Abwasch, die große Flasche', () => {
   const T = frisch({ sats: 60_000, team: ['christian', 'viktor'], rng: () => 0.99 }), v = T.view('nassau', 12, 9, 2); T.welt.stelle({ zeit: '14:00', tag: 'mi' }); T.welt.takt(16);
   T.welt.punkt('gastro-nassau-t#0'); assert.equal(T.welt.blatt.wahl.find(o => /Rechnung/.test(o.text)).aus, true); waehle(T, /Getränkekarte/);
-  assert.ok(T.welt.blatt.posten.every(p => p.euro > 0 && p.sats > 0)); assert.equal(T.welt.pose.art, 'sitzt'); bestelle(T, 'gastro-liquiditaet'); assert.match(T.welt.blatt.text, /Christian/); T.welt.zu();
-  assert.equal(schuld(T.welt.kontext(), 'nassau'), 9, 'Gedeck 6 € und 15 % Service');
+  assert.ok(T.welt.blatt.posten.every(p => p.euro > 0 && p.sats === 0 && p.rechnung > 0)); assert.equal(T.welt.pose.art, 'sitzt'); bestelle(T, 'gastro-liquiditaet'); assert.match(T.welt.blatt.text, /Christian/); T.welt.zu();
+  assert.equal(schuld(T.welt.kontext(), 'nassau'), 24, 'der Drink 15 €, Gedeck 6 € und 15 % Service'); assert.equal(T.e.sats, 60_000, 'gezahlt wird erst mit der Rechnung');
   // gehen, ohne zu zahlen
-  v.ebene.verlaesst(); T.view('out', 194, 176); T.vor(1);
+  v.ebene.verlaesst(); T.view('out', 194, 176); T.vor(1); assert.equal(T.welt.stand.zaehler['gastro-zechprellerei'], undefined, 'der Strand davor gehört noch zum Club'); T.view('out', 170, 150); T.vor(1);
   assert.ok(T.e.gesagt.some(x => /ohne zu zahlen/.test(x)) && T.welt.stand.ruf.personal === -4 && T.welt.stand.zaehler['gastro-zechprellerei'] === 1); T.vor(2); assert.equal(T.welt.stand.zaehler['gastro-zechprellerei'], 1, 'nur einmal');
   const raus = JSON.parse(JSON.stringify(T.welt.stand)); assert.deepEqual(K.cleanStand(raus).pakete.gastro.zeche.nassau.prell, true, 'der Spielstand merkt es sich');
   // wieder hinein: der Geschäftsführer
   const v2 = T.view('nassau', 12, 9, 2); T.welt.takt(16);
   for (let i = 0; i < 200 && T.welt.blatt?.art !== 'rede'; i++) { const q = F.stand(T.welt.figuren, F.figur(T.welt.figuren, 'gastro-chef-nassau'), T.welt.lage); v2.u.x = q.x + 1; v2.u.y = q.y + 0.4; laufe(T, 0.3); }
-  assert.match(T.welt.blatt.text, /Vom letzten Mal: 9 €/); waehle(T, /Natürlich/); const sats = T.e.sats; waehle(T, /Stimmt so/);
-  assert.ok(T.e.sats === sats - inSats(9 * 1.25, T.welt.kontext()) && schuld(T.welt.kontext(), 'nassau') === 0 && K.hat(T.welt.stand, 'gastro-beleg') && T.welt.stand.ruf.personal > -4); T.welt.weiter();
+  assert.match(T.welt.blatt.text, /Vom letzten Mal: 24 €/); waehle(T, /Natürlich/); const sats = T.e.sats; waehle(T, /Stimmt so/);
+  assert.ok(T.e.sats === sats - inSats(24 * 1.25, T.welt.kontext()) && schuld(T.welt.kontext(), 'nassau') === 0 && K.hat(T.welt.stand, 'gastro-beleg') && T.welt.stand.ruf.personal > -4); T.welt.weiter();
   // Abwasch statt Zahlen
   K.serviere('gastro-nassau-kueche', 'gastro-trueffelpommes', T.welt.kontext()); assert.ok(schuld(T.welt.kontext(), 'nassau') > 0);
   T.welt.sprich('gastro-chef-nassau'); waehle(T, /Rechnung/); waehle(T, /Abspülen/); assert.equal(T.welt.akt.id, 'gastro-abwasch'); for (let i = 0; i < 10; i++) T.welt.takt(1000);
   assert.ok(schuld(T.welt.kontext(), 'nassau') === 0 && T.welt.stand.zaehler['gastro-abgespuelt'] === 1);
   // die teuerste Flasche: der ganze Club steht auf, man erinnert sich
   T.e.sats = 40_000; T.welt.stand.werte.pegel = 0; T.welt.takt(16); T.welt.oeffneKarte('gastro-nassau'); bestelle(T, 'gastro-grosseflasche'); T.welt.takt(16);
-  assert.ok(T.e.sats === 40_000 - inSats(890, T.welt.kontext()) && an(T, 'gastro-spendabel') && T.welt.stand.flags['gastro-flasche']); assert.match(T.welt.blatt.text, /Trompete.*Christian/); T.welt.zu();
+  assert.ok(T.e.sats === 40_000 && schuld(T.welt.kontext(), 'nassau') === Math.ceil(890 * 1.15 + 6) && an(T, 'gastro-spendabel') && T.welt.stand.flags['gastro-flasche']); assert.match(T.welt.blatt.text, /Trompete.*Christian/); T.welt.zu();
 });
 test('Punkt 14: Christian am Nachbartisch reicht (Figur der Familie), ohne ihn rechnet keiner', () => {
   const T = frisch({ team: ['ramona'] }); T.view('nassau', 12, 9); T.welt.stelle({ zeit: '14:00', tag: 'mi' });
@@ -261,7 +261,7 @@ test('Durchlauf: jede Figur zu jeder Zeit ihres Plans, jede Stelle, jede Option 
   assert.deepEqual(nieDa, [], 'jede Stelle tut etwas');
   for (const [id, A] of Object.entries(P.aktivitaeten)) if (A.form === 'dauer') {
     const ort = A.ort || 'nassau'; T.welt.stelle({ zeit: { 'gastro-essen-sa-prunera': '09:00', 'gastro-essen-la-sal': '09:00', 'gastro-essen-terrasse': '09:00' }[id] || (/schauen/.test(id) ? '20:10' : '14:00'), tag: 'mi', werte: { pegel: 0, nass: 0 } });
-    const O = K.ORTE[ort]; T.view(O.map, Math.floor((O.rect[0] + O.rect[2]) / 2), Math.floor((O.rect[1] + O.rect[3]) / 2)); T.welt.stand.pakete.gastro.teller = ['gastro-salat', 'gastro-melone']; T.welt.stand.pakete.gastro.zeche = { nassau: { euro: 20, offen: 9 } }; T.welt.takt(16);
+    const O = K.ORTE[ort]; T.view(O.map, Math.floor((O.rect[0] + O.rect[2]) / 2), Math.floor((O.rect[1] + O.rect[3]) / 2)); T.welt.stand.pakete.gastro.teller = ['gastro-salat', 'gastro-melone']; T.welt.stand.pakete.gastro.zeche = { nassau: { posten: { 'gastro-wagyu': 1 }, extra: 9, ab: 0 } }; T.welt.takt(16);
     const n = T.welt.stand.zaehler[`akt:${id}`] || 0; T.welt.starteAkt(id); assert.ok(T.welt.akt, `${id}: ${T.e.gesagt.at(-1)}`); for (let i = 0; i < 12; i++) T.welt.takt(1000); assert.equal(T.welt.stand.zaehler[`akt:${id}`], n + 1, id);
   }
 });
@@ -270,8 +270,9 @@ test('Ereignisse des Pakets finden statt und wirken (Piano, Happy Hour, Gitarre,
     for (const d of E.darin || []) { assert.ok(Array.from({ length: 14 }, (_, i) => ereignisZeiten(K.REG.ereignisse.get(d.id), i)).flat().length, d.id); T.welt.stelle({ ereignis: d.id }); T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(d.id), d.id); } }
 });
 test('Spielstand: Teller, Tippzettel und offene Rechnungen überstehen Laden und Müll', () => {
-  const c = P.clean({ teller: ['gastro-ruehrei', 'quatsch', 7, ...Array(9).fill('gastro-salat')], tipp: { tag: 12.7, wahl: 'h', sats: 1e9 }, zeche: { nassau: { euro: 12.2, offen: 5, prell: 1 }, mars: { euro: 5 }, beachouse: { offen: 'x' } } });
-  assert.deepEqual(c, { teller: ['gastro-ruehrei', ...Array(4).fill('gastro-salat')], tipp: { tag: 12, wahl: 'h', sats: 5000 }, zeche: { nassau: { euro: 12.2, offen: 5, prell: true } } });
+  const c = P.clean({ teller: ['gastro-ruehrei', 'quatsch', 7, ...Array(9).fill('gastro-salat')], tipp: { tag: 12.7, wahl: 'h', sats: 1e9 }, zeche: { nassau: { posten: { 'gastro-wagyu': 2.7, 'kaputt!': 3, 'gastro-sake': 'x' }, extra: 5.255, ab: -3, prell: 1, neu: 1 }, mars: { extra: 5 }, beachouse: { offen: 'x' } } });
+  assert.deepEqual(c, { teller: ['gastro-ruehrei', ...Array(4).fill('gastro-salat')], tipp: { tag: 12, wahl: 'h', sats: 5000 }, zeche: { nassau: { posten: { 'gastro-wagyu': 2 }, extra: 5.26, ab: 0, prell: true, neu: true } } });
+  assert.deepEqual(P.clean({ zeche: { nassau: { euro: 120, offen: 24.4, prell: true } } }).zeche, { nassau: { posten: {}, extra: 24.4, ab: 0, prell: true } }, 'alter Stand: Das Essen war schon bezahlt');
   // Über Nacht wird abgeräumt: Teller mit Inhalt, Eimer, Kokosnuss
   const T = frisch(); T.view('la-sal', 12, 12); T.welt.stelle({ zeit: '20:00', tag: 'mi', gib: { 'gastro-teller': 1, 'gastro-eimer': 1, 'gastro-kokosnuss': 1 } }); T.welt.stand.pakete.gastro.teller = ['gastro-salat'];
   K.trage(T.welt.stand, 'gastro-eimer'); T.welt.takt(16); assert.ok(an(T, 'gastro-eimertraeger'), 'der Eimer am Strohhalm');

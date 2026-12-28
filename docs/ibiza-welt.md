@@ -942,6 +942,11 @@ einmal am Tag, nie in den ersten 8 Sekunden auf einer Karte, 45 Sekunden Abstand
 schon beim Rufen (Zähler). Zwischenfälle in Schlangen gehen denselben Weg (Knopf „Antworten“). Ausgenommen: ernste Wachen und die Ankunft. Test: `ungefragt.test.mjs`.
 Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`). Verstecken hinter Wänden wirkt wirklich (Sichtlinie), Möbel verdecken nicht.
 
+**Jemand kommt herein: `besuch`.** Die Wirkung `besuch: { figur, tut, als, runde: [[x, y], …], danach }` holt eine Figur sichtbar durch die Tür der jetzigen Karte (nur bei diesem Spieler), sie geht
+die Stellen ab (immer zur nächsten) und wieder hinaus; `besuch: { figur, ruft, rede }` = sie kommt zur Gruppe und spricht. So arbeitet der Nachtwächter (`weltlauf/schluss.js`): Wer in ein
+geschlossenes Haus einsteigt, bleibt drin, bis ihn jemand vom Haus wirklich sieht (Wache `weltlauf-eingestiegen`). Erste Runde nach acht Minuten, dann alle zwanzig; im Versteck (`VERSTECK`)
+findet er einen selten. Niemand wird ohne sichtbare Figur hinausgeworfen (Sebi, 28.12.2026). Der Lichtkegel ist `bild/nachtwache.js`. Tests: `schluss.test.mjs`.
+
 ### (18) Bildschirme
 
 ```js
@@ -1426,7 +1431,8 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
-- Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“.
+- Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
+  Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).
 - Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe), seit dem 23.12.2026 per Sprechblase statt Blatt (Baustein 17). Ernste Wachen gehen vor, und angesprochen zählt nicht als
   `erwischt`. Suchaufträge kommen höchstens zweimal am Tag ungefragt.
 - Ereignisse: `dach: true` = Dach über anderen Ereignissen, steht nicht im Tagesprogramm. `tagesplan(l)` (`uhr.js`) liefert Aushang und
