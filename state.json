@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798455348,
+ "lastMsgTime": 1798467342,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -26,14 +26,14 @@
    "trophies": 106,
    "mastered": 6,
    "level": 42,
-   "xp": 4230,
+   "xp": 4350,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798439996486
+   "t": 1798467340554
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -127,6 +127,20 @@
   }
  },
  "events": [
+  {
+   "at": 1798467337553,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "8_9VTGJ33XqPEOYf"
+  },
+  {
+   "at": 1798467335408,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "L_xCdsczDp5zwk40"
+  },
   {
    "at": 1798234356636,
    "nickname": "BTC",
@@ -462,20 +476,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Viktor erschaffen!",
    "m": "Tys0cMwjlAnKRQFL"
-  },
-  {
-   "at": 1797274650370,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Onkel Micha erschaffen!",
-   "m": "j8ZsWo17oG9N1ikx"
-  },
-  {
-   "at": 1797274643290,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen legendären Christian erschaffen!",
-   "m": "W6R8jhUmhC26mHqw"
   }
  ],
  "wichtel": {
