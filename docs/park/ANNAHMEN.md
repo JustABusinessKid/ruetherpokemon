@@ -15,6 +15,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 - „Christian wird wirklich parkleiter, also muss alles managen (da soll insgesamt zwischen simulation und casual gewechselnt werden können)“.
 - Gewählt aus zwölf Vorschlägen zum Inhalt (28.12.2026): 2 Preise in Christians Hand, 4 Störfälle kommen von selbst, 5 Mitfahr-Pass mit Onride-Foto, 6 elf Nächte in elf versteckten Unterkünften, 7 Moshe verkauft VIP-Pakete, 8 Stefan und die Rubberts mit Jahreskarte, 9 Krämers als VIP-Gäste, 10 nachts gehört der Park der Familie, 11 Auftakt am 1.2. (M&M-Packung, Ziehung, Flughafen-Lounge), 12 Abschluss am 28.2. (Bilanz, Schlüsselübergabe). **Nicht gewählt und nicht wieder vorschlagen:** 1 Morgenrunde, 3 jeder bekommt ein Ressort.
 - Ordner und Commit-Texte im Repo dürfen den Park nennen („Vollkommen egal guckt niemand rein“); geheim bleibt nur, was man im Spiel sieht.
+- Karneval 2027 entfällt (Sebi wählte am 28.12.2026 „3“ aus: parallel lassen / in den Park holen / streichen). Der Februar gehört allein dem Park.
 - Härte der Simulation: weich (Sebi wählte am 28.12.2026 „1“ aus weich / mittel / hart): Schlechtes Management kostet Zahlen und bringt Sprüche der Familie, der Park läuft aber immer weiter.
 - Verbrauch: Der Park darf das Wochenlimit ganz ausschöpfen; lieber viele Läufe gleichzeitig als ein Rechner, der tagelang läuft.
 
@@ -41,7 +42,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P5 | Zeit wie auf Ibiza: Urlaubszeit, eine Minute = 5 Sekunden, nichts verlangt Spielen nach 21 Uhr echter Zeit | Rahmen |
 | P6 | Fahrphysik: Energiebilanz entlang der Verlaufspunkte mit ihren Höhen; g-Kräfte gerechnet und beim Mitfahren angezeigt; gefahren wird in der Ansicht von oben | Paket `bahnen` |
 | P7 | Sicherheit zeigt nur, was Kapitel 11 nennt; keine Waffen, keine Abwehr gegen Menschen | Paket `sicherheit` |
-| P8 | Karneval (1. bis 10.2.2027) bleibt unverändert und läuft neben dem Park auf der Heimatkarte | `js/jahr/index.js` |
+| P8 | Mit Karneval entfällt auch, was an ihm hing: Aschermittwoch und Christians Dosenbier-Fasten bis Ostern. Der Code bleibt über die Git-Historie erreichbar | `js/jahr/index.js` |
 | P9 | Ostsee-Kur in Zingst: 11. bis 28.5.2027, Missionen am 11., 15., 19., 23. und 28.5., Fischbuden gehen in diesem Fenster vor | Zingst-Monat in `js/jahr/` |
 | P10 | Auftrag, Detailbuch und Draufsicht liegen außerhalb des Repos (`D:/GPTDev/ruetherpokemon/park-quelle/`); im Repo stehen die Karten-JSON (`tools/park/data/`), die ausgelesenen Tabellen und daraus Gebautes | – |
 | P11 | Was die Welt an Figuren mit echten Gesichtern zeigt, sind wie überall nur die fünf Rüthers, Moshe und Maita; Personal, Gäste, Kapitän Sturmwind und alle anderen sind gezeichnet | Regel des Spiels |
