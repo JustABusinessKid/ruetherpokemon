@@ -53,7 +53,7 @@ export const MISSIONS = [
   { id: 'kr-vortrag', at: 40, ruether: 'christian', name: 'Jörgs Vortrag', msg: 'Da hält Jörg seinen Vortrag beim Gewerbeverein: „Die Apotheke der Zukunft“. Zwei Stunden, mit Fragerunde. Da können wir schlecht fehlen.' },
   { id: 'kr-wagen', at: 45, ruether: 'ramona', name: 'Der neue Wagen', msg: 'Da holen wir den neuen Wagen ab. Mit Einweisung, das zieht sich. Den kann man ja nicht einfach stehen lassen.' },
   { id: 'kr-wellness', at: 50, ruether: 'viktor', name: 'Das Wellness-Wochenende', msg: 'Das Wochenende sind wir im Wellnesshotel. Der Gutschein verfällt sonst, und der war nicht billig.' },
-  { id: 'kr-pruefung', at: 55, ruether: 'christian', name: 'Die Prüfung', msg: 'An dem Tag kommt die Kammer in die Apotheke. Jörg muss da sein, er will dem Prüfer alles zeigen. Das dauert.' },
+  { id: 'kr-pruefung', at: 55, ruether: 'christian', name: 'Die Prüfung', msg: 'An dem Tag besichtigt die Kammer die Apotheke. Jörg muss da sein, er will dem Prüfer alles zeigen. Jede Schublade.' },
 ];
 export const ERSTE = 4; // so viele Missionen müssen freigeschaltet sein, bevor Krämers überhaupt Zeit haben
 // Das Finale: ab so vielen Anfragen (seit dem letzten Treffen) und mit allen freigeschalteten Missionen (mindestens den ersten vier, ERSTE) bleibt eine Buchung stehen

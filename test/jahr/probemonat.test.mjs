@@ -65,7 +65,7 @@ test('Probemonat: hängt sich ein, die gemeinsamen Prüfungen für A und B laufe
   pruefeA('m99-probe');
   pruefeB('m99-probe');
   assert.deepEqual({ missions: MISSIONS.length, arenas: ARENAS.length, core: CORE_ARENAS.length, ach: ACHIEVEMENTS.length, quest: Object.keys(QUEST_SATS).length, event: Object.keys(EVENT_SATS).length }, base);
-  assert.deepEqual({ ...base }, { missions: 7, arenas: 6, core: 5, ach: ACHIEVEMENTS.length, quest: 7, event: 9 }, 'Monatsinhalte stehen in eigenen Tabellen, nie in MISSIONS, ARENAS, ACHIEVEMENTS, QUEST_SATS, EVENT_SATS');
+  assert.deepEqual({ ...base }, { missions: 7, arenas: 6, core: 5, ach: ACHIEVEMENTS.length, quest: 7, event: 14 }, 'Monatsinhalte stehen in eigenen Tabellen, nie in MISSIONS, ARENAS, ACHIEVEMENTS, QUEST_SATS, EVENT_SATS');
   assert.throws(() => J.installMonth({ id: 'm99-probe', name: 'x', from: '2027-08-01', to: '2027-08-31' }), /geht nicht/, 'kein Monat zweimal');
   assert.throws(() => J.installMonth({ id: 'm98-doppelt', name: 'x', from: '2027-08-01', to: '2027-08-31', b: { bosses: { stefan: BOSSES.stefan } } }), /Boss stefan/, 'vorhandene Kennungen überschreibt niemand');
 });

@@ -80,11 +80,11 @@ test('Grundtabellen bleiben: Mit allen Monaten eingehängt zählen Missionen, Ar
   // Tabellen (EVENT_BY_ID, ARENA_BY_ID, BOSSES, EXT.*), nie in den Listen, über die das Grundspiel zählt.
   assert.equal(MISSIONS.length, 7);
   assert.equal(Object.keys(QUEST_SATS).length, 7);
-  assert.deepEqual(Object.keys(EVENT_SATS), ['heiligabend', 'stillenacht', 'moon', 'kieser-neujahr', 'kr-apotheke', 'kr-termin', 'kr-resort', 'kr-gaeste', 'kr-treffen']);
+  assert.deepEqual(Object.keys(EVENT_SATS), ['heiligabend', 'stillenacht', 'moon', 'kieser-neujahr', 'kr-apotheke', 'kr-termin', 'kr-resort', 'kr-gaeste', 'kr-treffen', 'kr-kueche', 'kr-vortrag', 'kr-wagen', 'kr-wellness', 'kr-pruefung']);
   assert.deepEqual([ARENAS.length, CORE_ARENAS.length, ARENAS.filter(a => a.jahr).length], [6, 5, 0]);
   assert.equal(ACHIEVEMENTS.some(a => /^m\d\d-/.test(a.id)), false);
   assert.deepEqual([RUETHERS.length, DEX_TOTAL, SKINS, SHOP.length, QUESTS.length, KINDS.length], [5, 20, ['fest', 'party'], 4, 10, 5]);
-  assert.deepEqual([ADVENT_MISSIONS.length, XMAS_MISSIONS.length, NEWYEAR_MISSIONS.length, KRAEMER_MISSIONS.length], [24, 2, 2, 5]);
+  assert.deepEqual([ADVENT_MISSIONS.length, XMAS_MISSIONS.length, NEWYEAR_MISSIONS.length, KRAEMER_MISSIONS.length], [24, 2, 2, 10]); // Krämer: fünf vom 22.12.2026, fünf vom 28.12.2026 (kein Monat des Jahresplans)
   assert.equal(Object.values(ABILITIES).some(a => a.jahr), false);
   // was die Monate eingehängt haben, trägt ihre Kennung
   const months = new Set(PLAN.map(p => p[0]));
