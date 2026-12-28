@@ -13,6 +13,14 @@ import k_dach from './dach.gen.js';
 import k_hinterzimmer from './hinterzimmer.gen.js';
 import k_meer from './meer.gen.js';
 import k_tunnel from './tunnel.gen.js';
+import k_park_arktisches_cafe from './park-arktisches-cafe.gen.js';
+import k_park_arktisstation from './park-arktisstation.gen.js';
+import k_park_polarimbiss from './park-polarimbiss.gen.js';
+import k_park_info_po from './park-info-po.gen.js';
+import k_park_forschungsstation from './park-forschungsstation.gen.js';
+import k_park_forschungsstation_og1 from './park-forschungsstation-og1.gen.js';
+import k_park_forschungsstation_og2 from './park-forschungsstation-og2.gen.js';
+import k_park_polarhalle from './park-polarhalle.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -25,4 +33,12 @@ export const KARTEN = {
   'hinterzimmer': k_hinterzimmer,
   'meer': k_meer,
   'tunnel': k_tunnel,
+  'park-arktisches-cafe': k_park_arktisches_cafe,
+  'park-arktisstation': k_park_arktisstation,
+  'park-polarimbiss': k_park_polarimbiss,
+  'park-info-po': k_park_info_po,
+  'park-forschungsstation': k_park_forschungsstation,
+  'park-forschungsstation-og1': k_park_forschungsstation_og1,
+  'park-forschungsstation-og2': k_park_forschungsstation_og2,
+  'park-polarhalle': k_park_polarhalle,
 };

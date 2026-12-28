@@ -1,0 +1,9 @@
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Arktisches Café“). Nicht von Hand ändern.
+export default {
+  "park-arktisches-cafe": {"name":"Arktisches Café","map":"park-arktisches-cafe","rect":[0,0,13,10],"kind":"cafe","tags":["park","polar","essen","fruehstueck"],"spots":{}},
+  "park-arktisches-cafe.lounge": {"name":"Arktisches Café · Lounge mit Polarlichtblick","map":"park-arktisches-cafe","rect":[6,2,11,7],"kind":"lounge","tags":["essen","polarlicht","fruehstueck"],"teil":"park-arktisches-cafe","spots":{"geraet":[[6.5,3.5,"ofen"]],"sitz":[[8.5,3.56],[10.5,3.56],[11.5,4.5],[11.5,5.5],[11.5,6.5],[9.5,4.84],[9.5,6.19],[8.81,5.5],[10.19,5.5],[9.5,7.56]],"personal":[[7.5,4.5,"service"]],"tisch":[[9.5,5.5]],"aussicht":[[9.5,2.5,"polarlicht"]],"schlange":[[7.5,3.5]],"tuer":[[7.5,8.5,"back"]]}},
+  "park-arktisches-cafe.theke": {"name":"Arktisches Café · Theke","map":"park-arktisches-cafe","rect":[5,4,6,7],"kind":"cafe","tags":["gebaeck","fruehstueck"],"teil":"park-arktisches-cafe","spots":{"theke":[[6.5,5.5],[6.5,6.5]],"kasse":[[6.5,7.5]],"schlange":[[6.5,6.5],[6.5,5.5],[6.5,4.5]],"regal":[[5.5,4.5,"glass"]]}},
+  "park-arktisches-cafe.kueche": {"name":"Arktisches Café · Backstube","map":"park-arktisches-cafe","rect":[2,4,4,8],"kind":"kueche","tags":["kueche","personal"],"teil":"park-arktisches-cafe","spots":{"geraet":[[3.5,6.5,"herd"]],"personal":[[4.5,6.5,"theke"],[4.5,5.5,"baecker"]],"muellschleuse":[[4.5,4.5]],"abholung":[[4.5,8.5,378,229]],"aufzug":[[3.5,4.5]]}},
+  "park-arktisches-cafe.spuelkueche": {"name":"Arktisches Café · Spülküche","map":"park-arktisches-cafe","rect":[3,7,3,7],"kind":"kueche","tags":["spuelkueche","personal"],"teil":"park-arktisches-cafe","spots":{"geraet":[[3.5,7.5,"spuele"]]}},
+  "park-arktisches-cafe.kuehlzelle": {"name":"Arktisches Café · Kühlzelle","map":"park-arktisches-cafe","rect":[2,5,2,5],"kind":"lager","tags":["kuehlzelle","personal"],"teil":"park-arktisches-cafe","spots":{"kuehlzelle":[[2.5,5.5]]}},
+};

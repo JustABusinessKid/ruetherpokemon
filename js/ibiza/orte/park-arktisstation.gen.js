@@ -1,0 +1,9 @@
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Die Arktisstation“). Nicht von Hand ändern.
+export default {
+  "park-arktisstation": {"name":"Die Arktisstation","map":"park-arktisstation","rect":[0,0,13,14],"kind":"shop","tags":["park","polar","shop"],"spots":{"regal":[[4.5,9.5,"strick"]]}},
+  "park-arktisstation.kasse": {"name":"Die Arktisstation · Kasse","map":"park-arktisstation","rect":[7,4,9,6],"kind":"kasse","tags":["shop"],"teil":"park-arktisstation","spots":{"kasse":[[7.5,4.5]],"theke":[[8.5,4.5]],"personal":[[8.5,6.5,"kasse"]],"verkauf":[[7.5,6.5]]}},
+  "park-arktisstation.kleidung": {"name":"Die Arktisstation · Warme Kleidung","map":"park-arktisstation","rect":[2,3,6,8],"kind":"shop","tags":["shop","kleidung"],"teil":"park-arktisstation","spots":{"regal":[[2.5,4.5,"schaufensterpuppe"],[3.5,5.5,"parkas"],[6.0,5.5,"strick"],[3.5,7.5,"stiefel"],[5.5,7.5,"parkas"],[4.5,3.5,"parkas"],[5.5,3.5,"parkas"],[3.5,4.5,"felle"]],"personal":[[4.5,6.5,"verkauf"]]}},
+  "park-arktisstation.souvenirs": {"name":"Die Arktisstation · Souvenirs","map":"park-arktisstation","rect":[6,7,11,10],"kind":"shop","tags":["shop","souvenir"],"teil":"park-arktisstation","spots":{"regal":[[8.0,7.56,"souvenirs"],[7.0,9.56,"souvenirs"],[10.5,10.5,"schaufensterpuppe"],[11.5,9.5,"polarlichtfotos"],[10.5,8.5,"goods"]],"personal":[[8.5,8.5,"verkauf"]],"geraet":[[11.0,9.55,"schlitten"]]}},
+  "park-arktisstation.fotos": {"name":"Die Arktisstation · Polarlichtfotos","map":"park-arktisstation","rect":[6,1,7,3],"kind":"shop","tags":["shop","foto"],"teil":"park-arktisstation","spots":{"regal":[[6.5,2.5,"polarlichtfotos"],[7.5,2.5,"polarlichtfotos"]],"tuer":[[8.5,2.5,"back"]]}},
+  "park-arktisstation.lager": {"name":"Die Arktisstation · Expeditionslager","map":"park-arktisstation","rect":[5,11,8,12],"kind":"lager","tags":["lager"],"teil":"park-arktisstation","spots":{"geraet":[[5.5,11.5,"kisten"],[8.5,11.5,"faesser"],[6.5,12.5,"kisten"]]}},
+};
