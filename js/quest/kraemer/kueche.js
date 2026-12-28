@@ -57,7 +57,7 @@ export default {
     s: { art: 'q-kasten', name: 'Sicherungskasten', ms: 3000, quiet: true, goal: true, done: 'Strom ist da!', say: 'Induktion. Angeblich wird nur der Topf heiß. Glaub ich, wenn ich draufgefasst hab.' },
     l: { art: 'q-kuehlschrank', name: 'Kühlschrank mit Lieferschein', ms: 3000, quiet: true, goal: true, done: 'Abgezeichnet!', say: 'Montage abgenommen, Mängel: keine. Unterschrift unleserlich, wie beim Fachmann.' },
     // Ablenkung und Fundstücke (zählen nicht zum Ziel)
-    w: { art: 'q-waschmaschine', name: 'Waschmaschine', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 16, text: 'RUMMS! RUMMS! RUMMS!' }, done: 'Gleich schleudert sie.', say: 'Schleudergang, 1600 Touren. Die Transportsicherung ist noch drin. Das hört man.' },
+    w: { art: 'q-waschmaschine', name: 'Waschmaschine', ms: 1500, quiet: true, n: 99, cd: 30_000, fuse: { ms: 3000, r: 18, text: 'RUMMS! RUMMS! RUMMS!' }, done: 'Gleich schleudert sie.', say: 'Schleudergang, 1600 Touren. Die Transportsicherung ist noch drin. Das hört man.' },
     q: { art: 'q-prospekt', name: 'Prospekt vom Küchenstudio', ms: 2000, quiet: true, done: 'Gelesen.', say: 'Kochinsel 23.900 Euro. Ohne Geräte. Dafür bau ich dir drei, mit Geräten.' },
     r: { art: 'q-altekueche', name: 'Die alte Küche', ms: 2000, quiet: true, done: 'Angesehen.', say: 'Eiche rustikal, 1994. Die war noch gut. Die hält im Keller noch dreißig Jahre.' },
     v: { art: 'q-lieferwagen', name: 'Lieferwagen der Monteure', ms: 2000, quiet: true, done: 'Reingeschaut.', say: 'Auf dem Auftrag steht: drei Mann, zwei Tage. Ich brauch eine Nacht und keinen Kaffee.' },
@@ -83,7 +83,7 @@ export default {
       .room(3, 2, 5, 4, 'P')
       .put('b', [5, 8]).put('o', [41, 15]).put('a', [43, 15]).put('~', [40, 15], [42, 15], [44, 15]) // Palette; Kochinsel, vier Meter
       .put('p', [67, 13]).put('s', [3, 44]).put('l', [35, 8])
-      .put('w', [30, 9]).put('q', [60, 8]).put('r', [16, 31]).put('v', [24, 2]).put('e', [25, 44])
+      .put('w', [22, 22]).put('q', [60, 8]).put('r', [16, 31]).put('v', [24, 2]).put('e', [25, 44])
       .h('~', 12, 5, 8).h('~', 13, 5, 8).h('~', 11, 14, 18).h('~', 12, 14, 18).h('~', 19, 5, 8).h('~', 19, 14, 17).put('~', [8, 8], [9, 8], [19, 20], [19, 21]) // Paletten in der Garage
       .put('~', [22, 8], [23, 8], [26, 11], [23, 19], [24, 19], [28, 20], [29, 20], [30, 22])                // Hauswirtschaft
       .put('~', [33, 21], [34, 21], [50, 9], [51, 9], [51, 21], [38, 8], [39, 8], [47, 8], [33, 11])         // Küche: Kartons vor den Anschlüssen
