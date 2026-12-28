@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath, distField } from '../js/quest/path.js';
 import { MISSIONS, buildSetup } from '../js/quest/missions.js';
-import { ADVENT_MISSIONS, XMAS_MISSIONS, NEWYEAR_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
+import { ADVENT_MISSIONS, XMAS_MISSIONS, NEWYEAR_MISSIONS, KRAEMER_MISSIONS, EVENT_BY_ID } from '../js/quest/advent-missions.js';
 import { createQuest, tick, tileAt, ENEMY_TYPES } from '../js/quest/engine.js';
 import { KRAEMER_MISSIONS } from '../js/quest/kraemer-missions.js';
 import { DOORS } from '../js/advent.js';

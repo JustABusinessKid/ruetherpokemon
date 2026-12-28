@@ -10,6 +10,7 @@ import kueche from './kraemer/kueche.js';
 import vortrag from './kraemer/vortrag.js';
 import wagen from './kraemer/wagen.js';
 import wellness from './kraemer/wellness.js';
+import pruefung from './kraemer/pruefung.js';
 
 // ---------- 1: Notdienst in der Apotheke (72×52, Christian) ----------
 // Kittel (Personalraum) → Dienstplan aus Jörgs Büro → am Kopierer Jörg überkleben → im Nachtdienstzimmer aushängen.
@@ -401,3 +402,4 @@ KRAEMER_MISSIONS.push(kueche);
 KRAEMER_MISSIONS.push(vortrag);
 KRAEMER_MISSIONS.push(wagen);
 KRAEMER_MISSIONS.push(wellness);
+KRAEMER_MISSIONS.push(pruefung);
