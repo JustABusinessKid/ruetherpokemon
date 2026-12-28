@@ -1,24 +1,26 @@
 // Park-Simulation, Modul gaeste (Vertrag: docs/park/sim.md, Übergabe: docs/park/sim-gaeste.md).
 // Gästestrom auf dem Wegenetz: Ankunft und Einlass, Zeitfenster und Warteschlangen, Essen, Shops, Toiletten, Abendshow, Gedränge, Räumung, Sektortore.
-import { NETZ, A, K, NA, WELTEN, VORP, V0, erreichtAusgang, AMPEL } from './netz.js';
-import { ORTE, STAND0, SCHLANGE } from './orte.js';
-import { AUFTRAG, P, S, ARTEN, umfeld, verteilung, leeren, tagBeginn, minute, regler, raeumungStart, raeumungAus, wasser, wegeKey, zufrieden, abOrt, richtung, ZUBRINGER } from './kern.js';
+import { NETZ, A, NA, WELTEN, VORP, V0, erreichtAusgang, AMPEL, pfad } from './netz.js';
+import { ORTE, STAND0, SCHLANGE, FAHRT, ANNAHMEN_ORTE } from './orte.js';
+import { AUFTRAG, P, S, ARTEN, umfeld, verteilung, leeren, tagBeginn, minute, regler, raeumungStart, raeumungAus, keinAusgang, sammelMeter, einlassGrund, wasser, fensterNeu, mitFenster, wegeKey, zufrieden, abOrt,
+  naechsteKante, abschnittMeter, ZUBRINGER } from './kern.js';
 import { PARK } from '../../daten.gen.js';
 
 export const MODUL = 'gaeste';
-export { NETZ, ORTE, AUFTRAG, P as ANNAHMEN, verteilung };
+export { NETZ, ORTE, AUFTRAG, P as ANNAHMEN, ANNAHMEN_ORTE, verteilung };
 export const TAGARTEN = ['spitze', 'haupt', 'neben', 'event'];
 export const BEFEHLE = {
   einlass: 'Einlass stoppen oder öffnen: { offen: true | false }',
-  sperren: 'Abschnitt sperren oder freigeben: { abschnitt | weg | platz, an: true | false }. Gäste gehen dann über den zweiten Zugang.',
-  umleiten: 'Umleitung an einem Abschnitt: { abschnitt | weg | platz, an: true | false }. Durchgang nur noch, wenn es keinen anderen Weg gibt.',
+  sperren: 'Abschnitt sperren oder freigeben: { abschnitt | weg | platz: Nummer oder Name, an: true | false }. Gäste gehen dann über den zweiten Zugang. Gilt bis zur Freigabe.',
+  umleiten: 'Umleitung an einem Abschnitt: { abschnitt | weg | platz: Nummer oder Name, an: true | false }. Durchgang nur noch, wenn es keinen anderen Weg gibt.',
   zusatz: 'Zusatzabfertigung an einem Fahrgeschäft anfordern: { ort }. 60 Minuten lang 15 Prozent mehr Durchsatz, nicht bei Gewitter.',
-  stand: 'Mobilen Stand versetzen: { nr: 1 bis 15, nach: abschnitt | weg | platz }',
-  wasser: 'Wasser und Snacks an Wartende verteilen (Bahnstillstand): { ort }',
-  durchsage: 'Durchsage: { text, meiden: abschnitt | weg | platz } (ohne meiden nur die Ansage; mit meiden gehen Gäste 20 Minuten lang außen herum)',
+  fenster: 'Zeitfenster eines stehenden Fahrgeschäfts neu vergeben: { ort }. Wer dort gebucht hat oder ansteht, wählt sofort ein anderes.',
+  stand: 'Mobilen Stand versetzen: { nr: 1 bis 15, nach: Name oder Nummer eines Abschnitts }',
+  wasser: 'Wasser und Snacks an Wartende verteilen: { ort }. Nur an einem stehenden Fahrgeschäft, einmal je Stillstand.',
+  durchsage: 'Durchsage: { text, meiden: Name oder Nummer eines Abschnitts } (ohne meiden nur die Ansage; mit meiden gehen Gäste 20 Minuten lang außen herum)',
   tore: 'Sektortore schließen oder öffnen: { zu: true | false, tor: Nummer 0 bis 5, Name oder Liste davon } (ohne tor alle). Fluchttüren bleiben begehbar.',
-  raeumung: 'Vollständige Räumung auslösen: {} (ruhige Durchsage, alle Ausgänge offen, vier Sammelplätze)',
-  entwarnung: 'Räumung beenden: {}',
+  raeumung: 'Vollständige Räumung auslösen: {} (ruhige Durchsage, alle Ausgänge offen, auch gesperrte, vier Sammelplätze)',
+  entwarnung: 'Räumung beenden: {}. Hotelgäste kommen zurück, Tagesgäste sind gegangen.',
   tagart: `Art des Tages ab dem nächsten Morgen: { wert: ${TAGARTEN.join(' | ')} }`,
   gaeste: 'Regler Gästezahl: { wert: 0 bis 10000 } setzt sofort so viele Gäste in den Park (Verteilung nach der Planungsannahme des Auftrags).',
 };
@@ -31,51 +33,66 @@ export function neu(park, seed = 1) {
 export function tick(z, t, ctx) {
   const U = umfeld(z, ctx);
   if (z.tag !== t.tag) tagBeginn(z, t, ctx, U);
+  z.ein.von = U.von; z.ein.bis = U.bis;
   const bis = Math.min(1440, t.minute + (t.dt || 1));
   for (let m = t.minute; m < bis; m++) minute(z, m, U, ctx);
   z.minute = bis;
 }
 
 // ---------- Befehle ----------
-const glatt = s => String(s).toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
-function abschnitte(b) {      // Abschnitt, Platz oder Weg (Nummer oder Name) -> Abschnitte des Netzes
-  const w = b.abschnitt ?? b.platz ?? b.weg ?? b.nach ?? b.meiden;
-  if (Number.isInteger(b.abschnitt)) return A[b.abschnitt] ? [b.abschnitt] : [];
-  if (Number.isInteger(w)) { const l = A.map((a, i) => i).filter(i => A[i].w === w); return l.length ? l : NETZ.wegMitte[w] !== undefined ? [NETZ.wegMitte[w]] : []; }
-  if (typeof w !== 'string') return [];
-  const g = glatt(w), genau = A.findIndex(a => glatt(a.n) === g); if (genau >= 0) return [genau];
-  const wege = PARK.wege.map((x, i) => glatt(x.name) === g ? i : -1).filter(i => i >= 0);
-  if (wege.length) { const l = A.map((a, i) => i).filter(i => wege.includes(A[i].w)); return l.length ? l : wege.map(i => NETZ.wegMitte[i]); }
-  const o = ortVon(w); return o ? [o.ab] : [];
+const glatt = s => String(s).toLowerCase().replace(/[^a-z0-9äöüß]/g, ''), zahlVon = v => typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+const uhrzeit = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+function treffer(w, liste) {      // Orte zu einem Namen: genau oder als Teil ab drei Zeichen. Wer nur einen Ort brauchen kann, nimmt den Treffer nur, wenn er eindeutig ist
+  const g = glatt(w); if (typeof w !== 'string' || !g) return [];
+  const genau = liste.filter(o => glatt(o.name) === g || o.key === w || o.id === w); return genau.length || g.length < 3 ? genau : liste.filter(o => glatt(o.name).includes(g));
 }
-function ortVon(w) { if (Number.isInteger(w)) return ORTE[w] || null; if (typeof w !== 'string') return null; const g = glatt(w); return ORTE.find(o => glatt(o.name) === g || o.key === w || o.id === w) || ORTE.find(o => glatt(o.name).includes(g)) || null; }
+function fahrtVon(w) { const l = Number.isInteger(w) ? FAHRT.filter(o => o.i === w) : treffer(w, FAHRT); return l.length === 1 ? l[0] : null; }
+const wegAb = wi => { const l = A.map((a, i) => i).filter(i => A[i].w === wi); return l.length ? l : [NETZ.wegMitte[wi]]; };      // ein Weg ohne eigene Fläche liegt ganz auf einem Platz
+function abschnitte(z, b) {      // Abschnitte des Netzes. Nummern: abschnitt, nach und meiden wie lage.abschnitte[].nr, platz wie PARK.plaetze, weg wie PARK.wege. Sonst ein Name
+  const nr = b.abschnitt ?? b.nach ?? b.meiden; if (Number.isInteger(nr)) return A[nr] ? [nr] : [];
+  const w = nr ?? b.platz ?? b.weg; if (Number.isInteger(b.platz) && w === b.platz) { const i = A.findIndex(a => a.art === 'platz' && a.n === PARK.plaetze[w]?.name); return i >= 0 ? [i] : []; }
+  if (Number.isInteger(w)) return PARK.wege[w] ? wegAb(w) : [];
+  const g = glatt(w); if (typeof w !== 'string' || !g) return [];
+  const genau = A.findIndex(a => glatt(a.n) === g); if (genau >= 0) return [genau];
+  const wege = PARK.wege.flatMap((x, i) => glatt(x.name) === g ? wegAb(i) : []); if (wege.length) return [...new Set(wege)];
+  const orte = [...new Set(treffer(w, ORTE).map(o => abOrt(z, o)))]; return orte.length === 1 ? orte : [];
+}
 const namen = l => l.map(i => A[i].n).join(', ');
 
 export function befehl(z, b, ctx) {
   const m = z.minute, nein = text => ({ ok: false, text });
   switch (b && b.art) {
-    case 'einlass': { const offen = b.offen !== false; if (offen && z.n.drin >= AUFTRAG.voll) return nein(`Einlass bleibt zu: ${z.n.drin} Gäste im Park, bei ${AUFTRAG.voll} ist Schluss.`); z.ein.offen = offen ? 1 : 0;
-      ctx.melde({ art: offen ? 'gaeste-einlass-offen' : 'gaeste-einlass-zu', ort: 'Stahltor', schwere: 1, text: offen ? 'Der Parkleiter öffnet den Einlass.' : `Der Parkleiter stoppt den Einlass. Vor dem Tor warten ${z.n.vor} Gäste.` }); return { ok: true, text: offen ? 'Einlass offen.' : 'Einlass gestoppt.' }; }
-    case 'sperren': case 'umleiten': { const l = abschnitte(b); if (!l.length) return nein('Diesen Abschnitt, Platz oder Weg gibt es nicht.'); const an = b.an !== false, wert = b.art === 'sperren' ? 2 : 1;
+    case 'einlass': { const offen = b.offen !== false, vorher = z.ein.offen;
+      const grund = offen && { voll: `Einlassstopp: ${z.n.drin} Gäste im Park, bei ${AUFTRAG.voll} ist Schluss. Das Tor geht von selbst auf, sobald ${P.einlassWieder} Plätze frei sind.`, tor: 'Das Stahltor ist geschlossen.', raeumung: 'Die Räumung ist nicht aufgehoben.',
+        zeit: `Eingelassen wird von ${uhrzeit(z.ein.von)} bis ${uhrzeit(z.ein.bis - P.letzterEinlass)} Uhr.` }[einlassGrund({ ...z, ein: { ...z.ein, offen: 1 } })];
+      if (offen && vorher && grund) return nein(grund);      // nichts zu öffnen: Der Einlass ist aus einem anderen Grund zu
+      z.ein.offen = offen ? 1 : 0;
+      ctx.melde({ art: offen ? 'gaeste-einlass-offen' : 'gaeste-einlass-zu', ort: 'Stahltor', schwere: 1, text: offen ? `Der Parkleiter gibt den Einlass frei.${grund ? ' ' + grund : ''}` : `Der Parkleiter stoppt den Einlass. Vor dem Tor warten ${z.n.vor} Gäste.` }); return { ok: true, text: offen ? (grund ? `Einlass freigegeben. ${grund}` : 'Einlass offen.') : 'Einlass gestoppt.' }; }
+    case 'sperren': case 'umleiten': { const l = abschnitte(z, b); if (!l.length) return nein('Diesen Abschnitt, Platz oder Weg gibt es nicht.'); const an = b.an !== false, wert = b.art === 'sperren' ? 2 : 1;
+      if (z.rm && an && wert === 2 && keinAusgang(z, l)) return nein('Während der Räumung bleibt mindestens ein Ausgang offen.');
       for (const a of l) { if (an) { if (z.sp[a] < wert) z.sp[a] = wert; } else if (z.sp[a] === wert || wert === 2) z.sp[a] = 0; z.spa[a] = 0; z.spx[a] = 0; } wegeKey(z);
       const text = `${b.art === 'sperren' ? (an ? 'Gesperrt' : 'Freigegeben') : (an ? 'Umleitung an' : 'Umleitung aufgehoben')}: ${namen(l)}.`; ctx.melde({ art: `gaeste-${b.art}`, ort: A[l[0]].n, abschnitte: l, schwere: 1, text }); return { ok: true, text }; }
-    case 'zusatz': { const o = ortVon(b.ort); if (!o || o.typ !== 'fahrt') return nein('Dieses Fahrgeschäft gibt es nicht.'); const U = umfeld(z, ctx); if (U.gewitter) return nein('Gewitter: keine Kapazitätserhöhung.');
+    case 'zusatz': { const o = fahrtVon(b.ort); if (!o) return nein('Dieses Fahrgeschäft gibt es nicht.'); const U = umfeld(z, ctx); if (U.gewitter) return nein('Gewitter: keine Kapazitätserhöhung.');
       z.ozu[o.i] = m + P.zusatzDauer; return { ok: true, text: `Zusatzabfertigung an ${o.name} für ${P.zusatzDauer} Minuten.` }; }
-    case 'stand': { const nr = b.nr | 0, l = abschnitte({ nach: b.nach, abschnitt: b.abschnitt, weg: b.weg, platz: b.platz }); if (nr < 1 || nr > z.st.length) return nein(`Es gibt die Stände 1 bis ${z.st.length}.`); if (!l.length || A[l[0]].art === 'notgasse' || l[0] === VORP) return nein('Dort kann kein Stand stehen.');
+    case 'stand': { const nr = zahlVon(b.nr), l = abschnitte(z, { nach: b.nach, abschnitt: b.abschnitt, weg: b.weg, platz: b.platz }); if (!Number.isInteger(nr) || nr < 1 || nr > z.st.length) return nein(`Es gibt die Stände 1 bis ${z.st.length}.`); if (!l.length || A[l[0]].art === 'notgasse' || l[0] === VORP) return nein('Dort kann kein Stand stehen.');
       const o = ORTE[STAND0 + nr - 1]; for (const k of z.ko) if (k.o === o.i && k.s === S.THEKE) { z.oq[o.i] -= k.n; z.oan[o.i] -= k.n; k.o = -1; k.s = S.BUM; k.bis = m; } z.oab[o.i] = z.oan[o.i] = z.oan[o.i] - z.oq[o.i];
       z.st[nr - 1] = l[0]; return { ok: true, text: `Stand ${nr} steht jetzt hier: ${A[l[0]].n}.` }; }
-    case 'wasser': { const o = ortVon(b.ort); if (!o || o.typ !== 'fahrt') return nein('Dieses Fahrgeschäft gibt es nicht.'); if (!z.oq[o.i]) return nein(`An ${o.name} wartet niemand.`); const n = wasser(z, o, ctx, false); return { ok: true, text: `Wasser und Snacks für ${n} Wartende an ${o.name}.` }; }
-    case 'durchsage': { const text = String(b.text || '').trim(); if (!text) return nein('Die Durchsage braucht einen Text.'); const l = b.meiden !== undefined ? abschnitte({ meiden: b.meiden }) : [];
+    case 'wasser': { const o = fahrtVon(b.ort); if (!o) return nein('Dieses Fahrgeschäft gibt es nicht.'); if (z.ost[o.i] < 0) return nein(`${o.name} fährt. Wasser und Snacks gibt es bei einem Stillstand.`);
+      if (z.owa[o.i]) return nein(`An ${o.name} ist bei diesem Stillstand schon verteilt.`); if (!z.oq[o.i]) return nein(`An ${o.name} wartet niemand.`); return { ok: true, text: `Wasser und Snacks für ${wasser(z, o, ctx, false)} Wartende an ${o.name}.` }; }
+    case 'fenster': { const o = fahrtVon(b.ort); if (!o) return nein('Dieses Fahrgeschäft gibt es nicht.'); if (z.ost[o.i] < 0) return nein(`${o.name} fährt. Die Zeitfenster rücken von selbst nach.`); if (!mitFenster(z, o.i)) return nein(`Für ${o.name} hat niemand ein Zeitfenster.`);
+      return { ok: true, text: `Zeitfenster für ${o.name} neu vergeben: ${fensterNeu(z, o, m, ctx, 'Der Parkleiter vergibt')} Gäste wählen ein anderes Fahrgeschäft.` }; }
+    case 'durchsage': { const text = typeof b.text === 'string' ? b.text.trim() : '', l = b.meiden == null ? [] : abschnitte(z, { meiden: b.meiden }); if (!text) return nein('Die Durchsage braucht einen Text.'); if (b.meiden != null && !l.length) return nein('Den Abschnitt, den die Gäste meiden sollen, gibt es nicht.');
       for (const a of l) if (!z.sp[a]) { z.sp[a] = 1; z.spx[a] = m + P.meiden; } if (l.length) wegeKey(z);
       ctx.melde({ art: 'gaeste-durchsage', ort: l.length ? A[l[0]].n : 'Park', abschnitte: l, schwere: 1, text }); return { ok: true, text: l.length ? `Durchsage läuft. Gäste meiden ${P.meiden} Minuten lang: ${namen(l)}.` : 'Durchsage läuft.' }; }
     case 'tore': { const zu = b.zu !== false ? 1 : 0, l = b.tor === undefined ? NETZ.tore.map((_, i) => i) : [].concat(b.tor).map(w => Number.isInteger(w) ? w : NETZ.tore.findIndex(t => glatt(t.name) === glatt(w))).filter(i => NETZ.tore[i]); if (!l.length) return nein('Dieses Sektortor gibt es nicht.');
       for (const i of l) z.tore[i] = zu; wegeKey(z); const text = `${zu ? 'Sektortore schließen in ' + AUFTRAG.torSekunden + ' Sekunden' : 'Sektortore offen'}: ${l.map(i => NETZ.tore[i].name).join(', ')}.${zu ? ' Fluchttüren bleiben von beiden Seiten begehbar.' : ''}`;
       ctx.melde({ art: zu ? 'gaeste-tore-zu' : 'gaeste-tore-offen', ort: NETZ.tore[l[0]].name, tore: l, schwere: zu ? 2 : 1, text }); return { ok: true, text }; }
-    case 'raeumung': { if (z.rm) return nein('Die Räumung läuft schon.'); const r = raeumungStart(z, m, ctx);
-      ctx.melde({ art: 'gaeste-raeumung', ort: 'Park', schwere: 4, personen: r.n0, text: `Ruhige Durchsage: Bitte gehen Sie zum nächsten Ausgang. Alle ${NETZ.ausgaenge.length} Ausgänge sind offen, das Personal zeigt den Weg zu den vier Sammelplätzen. ${r.n0} Gäste im Park.` }); return { ok: true, text: `Räumung läuft: ${r.n0} Gäste, Ziel ${AUFTRAG.raeumungZiel} Minuten.` }; }
-    case 'entwarnung': { if (!z.rm) return nein('Es läuft keine Räumung.'); const r = z.rm; raeumungAus(z, m); ctx.melde({ art: 'gaeste-entwarnung', ort: 'Park', schwere: 1, text: 'Entwarnung. Der Einlass kann wieder öffnen.' }); return { ok: true, text: r.leer == null ? 'Räumung abgebrochen.' : `Räumung beendet nach ${(r.leer / 60).toFixed(1)} Minuten.` }; }
+    case 'raeumung': { if (z.rm) return nein('Die Räumung läuft schon.'); const r = raeumungStart(z, m);
+      ctx.melde({ art: 'gaeste-raeumung', ort: 'Park', schwere: 4, personen: r.n0, text: `Ruhige Durchsage: Bitte gehen Sie zum nächsten Ausgang. Alle ${NETZ.ausgaenge.length} Ausgänge sind offen${r.geoeffnet.length ? ` (wieder geöffnet: ${r.geoeffnet.join(', ')})` : ''}, das Personal zeigt den Weg zu den vier Sammelplätzen. ${r.n0} Gäste im Park.` }); return { ok: true, text: `Räumung läuft: ${r.n0} Gäste, Ziel ${AUFTRAG.raeumungZiel} Minuten.` }; }
+    case 'entwarnung': { if (!z.rm) return nein('Es läuft keine Räumung.'); const r = z.rm; raeumungAus(z, m); ctx.melde({ art: 'gaeste-entwarnung', ort: 'Park', schwere: 1, personen: z.n.rueck, text: `Entwarnung. ${z.n.rueck ? `${z.n.rueck} Hotelgäste gehen zurück in ihr Hotel. ` : ''}Der Einlass kann wieder öffnen.` }); return { ok: true, text: r.leer == null ? 'Räumung abgebrochen.' : `Räumung beendet nach ${(r.leer / 60).toFixed(1)} Minuten.` }; }
     case 'tagart': { if (!TAGARTEN.includes(b.wert)) return nein(`Tagesarten: ${TAGARTEN.join(', ')}.`); z.tagart = b.wert; return { ok: true, text: `Ab dem nächsten Morgen: ${b.wert}.` }; }
-    case 'gaeste': { const wert = Math.max(0, Math.min(AUFTRAG.voll, b.wert | 0)); if (z.rm) return nein('Während einer Räumung kommt niemand in den Park.'); const U = umfeld(z, ctx); if (m < U.von || m >= U.bis) return nein('Der Regler geht nur, solange der Park offen ist.'); const n = regler(z, wert, m, U); return { ok: true, text: `Im Park: ${n} Gäste.` }; }
+    case 'gaeste': { const wert = zahlVon(b.wert); if (!(wert >= 0 && wert <= AUFTRAG.voll)) return nein(`Der Regler geht von 0 bis ${AUFTRAG.voll}.`); if (z.rm) return nein('Während einer Räumung kommt niemand in den Park.'); const U = umfeld(z, ctx); if (m < U.von || m >= U.bis) return nein('Der Regler geht nur, solange der Park offen ist.');
+      const gehen = regler(z, Math.round(wert), m, U); return { ok: true, text: `Im Park: ${z.n.drin} Gäste.${gehen ? ` ${gehen} davon gehen jetzt nach Hause.` : ''}` }; }
     default: return nein(`Unbekannter Befehl. Es gibt: ${Object.keys(BEFEHLE).join(', ')}.`);
   }
 }
@@ -83,7 +100,6 @@ export function befehl(z, b, ctx) {
 // ---------- Kennzahlen ----------
 const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
 const ampelName = ['gruen', 'gelb', 'rot'], ampelVon = d => d >= AMPEL[1] ? 2 : d >= AMPEL[0] ? 1 : 0;
-const sammelMeter = a => Math.round(Math.hypot(a.at[0] - NETZ.sammelplaetze[a.sammel].at[0], a.at[1] - NETZ.sammelplaetze[a.sammel].at[1]) * NETZ.feld);      // Luftlinie vom Ausgang
 export function lage(z) {      // liest nur den eigenen Zustand, nie andere Module: So kann jedes Modul beim Rechnen seiner Lage diese hier lesen
   const pers = z.pers, m = z.minute;
   const zeile = i => { const d = pers[i] / A[i].fl; return { nr: i, name: A[i].n, art: A[i].art, welt: A[i].welt, personen: pers[i], dichte: r2(d), ampel: ampelName[ampelVon(d)], tagesMax: r2(z.md[i]), sperre: ['frei', 'umleitung', 'gesperrt'][z.sp[i]] }; };
@@ -106,21 +122,21 @@ export function lage(z) {      // liest nur den eigenen Zustand, nie andere Modu
   let zn = z.sum.n, zu = z.sum.zu, zw = z.sum.zw, zg = z.sum.zg, zh = z.sum.zh, zp = z.sum.zp, zs = z.sum.zs, unz = 0;
   for (const k of z.ko) { if (k.s === S.WEG || k.s === S.VOR) continue; const q = zufrieden(k); zn += k.n; zu += q * k.n; zw += k.zw * k.n; zg += k.zg * k.n; zh += k.zh * k.n; zp += k.zp * k.n; zs += k.zs * k.n; if (q < 50) unz += k.n; }
   const gaeste = z.n.eingelassen + z.n.hotel, je = v => zn ? r1(v / zn) : 0, md = z.md.reduce((b, d, i) => A[i].art !== 'notgasse' && i !== VORP && d > z.md[b] ? i : b, 0), jetztMax = pers.reduce((b, p, i) => i !== VORP && p / A[i].fl > pers[b] / A[b].fl ? i : b, 0);
-  const r = z.rm;
+  const r = z.rm, grund = einlassGrund(z);
   return {
-    tag: z.tag, minute: m, tagart: z.tagart, imPark: z.n.drin, vorDemTor: z.n.vor, gekommen: z.n.gekommen, eingelassen: z.n.eingelassen, hotelgaeste: z.n.hotel, gegangen: z.n.gegangen, abgewiesen: z.n.abgewiesen, hoechststand: z.n.hoechst, hoechststandUm: z.n.hoechstUm,
-    einlass: { offen: !!z.ein.offen && !z.ein.stopp && !r, stopp: !!z.ein.stopp, gesperrt: !z.ein.offen, proStunde: AUFTRAG.einlassProStunde, wartezeit: z.ein.wz, wartezone: AUFTRAG.wartezone, laengsteWartezeit: z.sum.torMax },
+    tag: z.tag, minute: m, tagart: z.tagart, imPark: z.n.drin, vorDemTor: z.n.vor, gekommen: z.n.gekommen, eingelassen: z.n.eingelassen, hotelgaeste: z.n.hotel, hotelgaesteUnterwegs: z.n.rueck, gegangen: z.n.gegangen, abgewiesen: z.n.abgewiesen, hoechststand: z.n.hoechst, hoechststandUm: z.n.hoechstUm,
+    einlass: { offen: !grund, grund, stopp: !!z.ein.stopp, gesperrt: !z.ein.offen, proStunde: AUFTRAG.einlassProStunde, wartezeit: z.ein.wz, wartezone: AUFTRAG.wartezone, laengsteWartezeit: z.sum.torMax },
     verteilung: verteilung(z), bereiche, plaetze: abschnitte.filter(a => a.art === 'platz'), wege, abschnitte, orte,
     gedraenge: { gelb: z.amp.filter(a => a === 1).length, rot: z.amp.filter(a => a === 2).length, jetzt: { name: A[jetztMax].n, dichte: r2(pers[jetztMax] / A[jetztMax].fl) }, tagesMax: { name: A[md].n, dichte: r2(z.md[md]) }, umleitungen: z.sp.map((s, i) => s === 1 ? i : -1).filter(i => i >= 0), sperren: z.sp.map((s, i) => s === 2 ? i : -1).filter(i => i >= 0) },
     zufriedenheit: { gesamt: zn ? r1(zu / zn) : P.basis, abzugWartezeit: je(zw), abzugGedraenge: je(zg), abzugHunger: je(zh), abzugPreis: je(zp), abzugSauberkeit: je(zs), unzufrieden: zn ? r2(unz / zn) : 0, gaeste: zn },
     hunger: hn ? r2(hu / hn) : 0, essen,
-    warten: { mittelMinuten: z.sum.n ? r1(z.sum.wm / z.sum.n) : 0, laengstesAnstehen: z.sum.wx, laengstesAnstehenPremium: z.sum.wxPremium, fahrtenJeGast: z.sum.n ? r2(z.sum.fz / z.sum.n) : 0, wasserUndSnacks: z.sum.wasser },
+    warten: { mittelMinuten: z.sum.n ? r1(z.sum.wm / z.sum.n) : 0, laengstesAnstehen: z.sum.wx, laengstesAnstehenPremium: z.sum.wxPremium, laengstesAnstehenOhneStillstand: z.sum.wf, laengstesAnstehenOhneStillstandPremium: z.sum.wfPremium, fahrtenJeGast: z.sum.n ? r2(z.sum.fz / z.sum.n) : 0, wasserUndSnacks: z.sum.wasser },
     ausgaben: { gastro: gaeste ? r2(z.geld.gastro / gaeste) : 0, shop: gaeste ? r2(z.geld.shop / gaeste) : 0, ausgangswert: { gastro: AUFTRAG.gastro, shop: AUFTRAG.shop } }, umsatz: { gastro: Math.round(z.geld.gastro), shop: Math.round(z.geld.shop) },
     tore: NETZ.tore.map((t, i) => ({ nr: i, name: t.name, zu: !!z.tore[i], schliesstInSekunden: AUFTRAG.torSekunden, fluchttueren: true })),
     staende: z.st.map((ab, i) => ({ nr: i + 1, abschnitt: ab, name: A[ab].n, schlange: z.oq[STAND0 + i] })),
-    raeumung: r ? { laeuft: r.leer == null, seitMinuten: r1(r.sek / 60), leerNachMinuten: r.leer == null ? null : r1(r.leer / 60), ziel: AUFTRAG.raeumungZiel, gaesteZuBeginn: r.n0, nochImPark: z.n.drin,
-      ausgaenge: NETZ.ausgaenge.map((a, e) => ({ name: a.name, personen: r.raus[e], letzteNachMinuten: r1(r.zuletzt[e] / 60), breite: a.breite, meterZumSammelplatz: sammelMeter(a), sammelplatz: NETZ.sammelplaetze[a.sammel].name, engstelle: { ort: a.art === 'not' ? `${A[a.ab].n} (${A[a.ab].l} m lang, ${a.breite} m breit)` : `Stahltor (${a.breite} m)`, hoechstInGasse: a.art === 'not' ? r.voll[e] : 0, dichteDavor: r2(r.stau[e]), davor: A[ZUBRINGER[e]].n } })),
-      sammelplaetze: NETZ.sammelplaetze.map((s, i) => ({ name: s.name, personen: r.sammel[i], letzteNachMinuten: r1(Math.max(0, ...NETZ.ausgaenge.map((a, e) => a.sammel === i && r.raus[e] ? r.zuletzt[e] / 60 + sammelMeter(a) / V0 / 60 : 0))) })) } : null,
+    raeumung: r ? { laeuft: r.leer == null, seitMinuten: r1(r.sek / 60), leerNachMinuten: r.leer == null ? null : r1(r.leer / 60), ziel: AUFTRAG.raeumungZiel, gaesteZuBeginn: r.n0, geoeffnet: r.geoeffnet, nochImPark: z.n.drin,
+      ausgaenge: NETZ.ausgaenge.map((a, e) => ({ name: a.name, personen: r.raus[e], letzteNachMinuten: r1(r.zuletzt[e] / 60), breite: a.breite, meterZumSammelplatz: Math.round(sammelMeter(e)), sammelplatz: NETZ.sammelplaetze[a.sammel].name, engstelle: { ort: a.art === 'not' ? `${A[a.ab].n} (${A[a.ab].l} m lang, ${a.breite} m breit)` : `Stahltor (${a.breite} m)`, hoechstInGasse: a.art === 'not' ? r.voll[e] : 0, dichteDavor: r2(r.stau[e]), davor: A[ZUBRINGER[e]].n } })),
+      sammelplaetze: NETZ.sammelplaetze.map((s, i) => ({ name: s.name, personen: r.sammel[i], letzteNachMinuten: r1(Math.max(0, ...NETZ.ausgaenge.map((a, e) => a.sammel === i && r.raus[e] ? r.zuletzt[e] / 60 + sammelMeter(e) / V0 / 60 : 0))) })) } : null,
   };
 }
 
@@ -135,6 +151,8 @@ export function pruefe(z, ctx) {
   if (vor !== z.n.vor) f.push(`Vor dem Tor gezählt ${vor}, gebucht ${z.n.vor}.`);
   if (z.n.gekommen + z.n.hotel !== drin + vor + weg) f.push(`Gekommen ${z.n.gekommen} und Hotelgäste ${z.n.hotel} sind nicht gleich im Park ${drin}, vor dem Tor ${vor} und fort ${weg}.`);
   if (weg !== z.n.gegangen + z.n.abgewiesen) f.push(`Fort gezählt ${weg}, gebucht ${z.n.gegangen} gegangen und ${z.n.abgewiesen} abgewiesen.`);
+  if (z.rm && z.rm.leer == null && keinAusgang(z)) f.push('Räumung läuft, aber kein Ausgang ist offen.');
+  const rueck = z.rk.reduce((s, id) => s + z.ko[id].n, 0); if (rueck !== z.n.rueck || z.rk.some(id => z.ko[id].s !== S.WEG)) f.push(`Hotelgäste auf dem Rückweg: gezählt ${rueck}, gebucht ${z.n.rueck}.`);
   if (z.n.drin > AUFTRAG.voll) f.push(`Mehr als ${AUFTRAG.voll} Gäste im Park: ${z.n.drin}.`);
   A.forEach((a, i) => { if (pers[i] !== z.pers[i]) f.push(`${a.n}: gezählt ${pers[i]}, gebucht ${z.pers[i]}.`); });
   ORTE.forEach((o, i) => { if (oq[i] !== z.oq[i]) f.push(`${o.name}: Schlange gezählt ${oq[i]}, gebucht ${z.oq[i]}.`); if (oin[i] !== z.oin[i]) f.push(`${o.name}: drinnen gezählt ${oin[i]}, gebucht ${z.oin[i]}.`); if (z.ovp[i] < 0 || z.ount[i] < 0 || z.ores[i] < 0) f.push(`${o.name}: negative Buchung.`); });
@@ -144,19 +162,26 @@ export function pruefe(z, ctx) {
 }
 
 // Für die Ansicht: Figuren in der Nähe eines Feldes (Radius in Feldern). Je Eintrag eine sichtbare Gruppe mit Art, Kopfzahl, Ort und Richtung.
+// Gehende laufen auf dem Pflaster von Knick zu Knick (nach: der nächste Knick), Wartende stehen am Eingang ihres Fahrgeschäfts. personen zählt die Wege, wartend die Schlangen.
+const EINGANG = new Map(FAHRT.map(o => { const p = PARK.orte[o.key], m = p.tuer || [(p.rect[0] + p.rect[2]) / 2, (p.rect[1] + p.rect[3]) / 2], d = q => Math.hypot(q[0] - m[0], q[1] - m[1]), f = p.tuer || A[o.ab].pu.reduce((b, q) => d(q) < d(b) ? q : b); return [o.i, [f[0] + .5, f[1] + .5]]; }));
+function laufend(z, k) {      // Ort einer gehenden Kohorte auf ihrem Laufweg durch den Abschnitt und der nächste Knick
+  const kante = naechsteKante(z, k), p = A[k.ab].art === 'notgasse' && kante < 0 ? pfad(k.ab, A_KANTE.get(k.ab), -1) : pfad(k.ab, k.vo, kante), l = p.map((q, i) => i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), ganz = l.reduce((s, x) => s + x, 0);
+  let rest = ganz * Math.max(0, Math.min(1, k.re / abschnittMeter(k, kante))), i = p.length - 1; while (i > 1 && rest > l[i]) rest -= l[i--];
+  const [a, b] = [p[Math.max(0, i - 1)], p[i]], t = l[i] > 0 ? Math.min(1, rest / l[i]) : 0; return [[r2(b[0] + (a[0] - b[0]) * t), r2(b[1] + (a[1] - b[1]) * t)], b];
+}
+const A_KANTE = new Map(NETZ.notgassen.map(g => [g.ab, NETZ.kanten.findIndex(k => k[1] === g.ab)]));
 export function sichtbar(z, feldX, feldY, radius = 14) {
-  const q = radius * radius, nah = A.map(a => a.pu.filter(p => (p[0] - feldX) ** 2 + (p[1] - feldY) ** 2 <= q)), figuren = []; let personen = 0, dichte = 0;
+  const q = radius * radius, inNaehe = p => (p[0] - feldX) ** 2 + (p[1] - feldY) ** 2 <= q, nah = A.map(a => a.pu.filter(inNaehe)), figuren = []; let personen = 0, wartend = 0, dichte = 0;
   A.forEach((a, i) => { if (nah[i].length && z.pers[i] / a.fl > dichte) dichte = z.pers[i] / a.fl; });
-  for (const k of z.ko) { const pu = nah[k.ab]; if (!pu.length || !(k.s === S.GEH || k.s === S.BUM || k.s === S.SHOW || k.s === S.THEKE || k.s === S.VOR)) continue;
-    const a = A[k.ab], teil = Math.max(1, Math.round(k.n * pu.length / a.pu.length)), art = ARTEN[k.a];
-    if (k.s === S.GEH) { const von = k.vo >= 0 ? [K[k.vo][3], K[k.vo][4]] : a.m, nach = richtung(z, k);
-      const lang = Math.max(1, Math.hypot(nach[0] - von[0], nach[1] - von[1]) * NETZ.feld), t = Math.max(0, Math.min(1, 1 - k.re / lang)), feld = [r1(von[0] + (nach[0] - von[0]) * t), r1(von[1] + (nach[1] - von[1]) * t)];
-      if ((feld[0] - feldX) ** 2 + (feld[1] - feldY) ** 2 > q) continue;
+  for (const k of z.ko) { const art = ARTEN[k.a];
+    if (k.s === S.GEH) { const [feld, nach] = laufend(z, k); if (!inNaehe(feld)) continue;
       figuren.push({ art, personen: k.n, gruppen: k.g, feld, nach, tut: k.zi === -2 ? 'räumt' : 'geht', ziel: k.tu >= 0 ? ORTE[k.tu].name : k.tu === -2 ? 'Abendshow' : k.tu === -3 ? 'Ausgang' : A[k.zi].n }); personen += k.n; continue; }
-    const tut = k.s === S.SHOW ? 'schaut' : k.s === S.THEKE ? 'steht am Stand' : k.s === S.VOR ? 'wartet am Einlass' : 'steht';
+    if (k.s === S.ANST) { const feld = EINGANG.get(k.o); if (inNaehe(feld)) { figuren.push({ art, personen: k.n, gruppen: k.g, feld, nach: feld, tut: 'steht an', ziel: ORTE[k.o].name }); wartend += k.n; } continue; }
+    const pu = nah[k.ab]; if (!pu.length || !(k.s === S.BUM || k.s === S.SHOW || k.s === S.THEKE || k.s === S.VOR)) continue;
+    const a = A[k.ab], teil = Math.max(1, Math.round(k.n * pu.length / a.pu.length)), tut = k.s === S.SHOW ? 'schaut' : k.s === S.THEKE ? 'steht am Stand' : k.s === S.VOR ? 'wartet am Einlass' : 'steht';
     pu.forEach((p, j) => { const n = Math.floor(teil / pu.length) + (j < teil % pu.length ? 1 : 0); if (n > 0) figuren.push({ art, personen: n, gruppen: Math.max(1, Math.round(n / P.gruppe[k.a])), feld: [p[0] + .5, p[1] + .5], nach: [p[0] + .5, p[1] + .5], tut, ziel: a.n }); });
     personen += teil; }
-  return { personen, figuren, dichte: r2(dichte), ampel: ampelName[ampelVon(dichte)] };
+  return { personen, wartend, figuren, dichte: r2(dichte), ampel: ampelName[ampelVon(dichte)] };
 }
 
 // Abnahmepunkt 20: Bleibt bei geschlossenen Sektortoren jeder Abschnitt mit einem Ausgang verbunden?

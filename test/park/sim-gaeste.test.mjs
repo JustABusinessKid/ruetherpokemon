@@ -120,11 +120,12 @@ test('Abnahmepunkt 19: Räumung mit 10.000 Gästen aus der Mittagslage, Zeit bis
   { const s = mittag(); G.befehl(s.z, { art: 'raeumung' }, s.ctx); laufe(G, s.z, s.ctx, { von: 720, bis: 724 }); assert.match(G.befehl(s.z, { art: 'entwarnung' }, s.ctx).text, /abgebrochen/); assert.deepEqual(G.pruefe(s.z, s.ctx), []);
     laufe(G, s.z, s.ctx, { von: 724, bis: 740 }); assert.deepEqual(G.pruefe(s.z, s.ctx), []); assert.ok(G.verteilung(s.z).fahrgeschaefte > 0, 'die Bahnen fahren wieder'); const rest = G.lage(s.z).imPark;
     G.befehl(s.z, { art: 'raeumung' }, s.ctx); laufe(G, s.z, s.ctx, { von: 740, bis: 770, jede: () => assert.deepEqual(G.pruefe(s.z, s.ctx), []) }); assert.equal(G.lage(s.z).imPark, 0); t.diagnostic(`Entwarnung nach 4 Minuten: um 12:20 sind ${rest} Gäste im Park, die zweite Räumung leert ihn in ${G.lage(s.z).raeumung.leerNachMinuten} Minuten`); }
-  // Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels, die Karte hat dort keine innere Gasse: dieselbe Räumung ohne die beiden, dazu eine ohne das Stahltor
+  // Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels, die Karte hat dort keine innere Gasse: dieselbe Räumung ohne die beiden, dazu eine ohne das Stahltor.
+  // Gesperrt wird nach der Durchsage: Die Räumung öffnet jeden Ausgang, ein Ausfall kommt also erst während der Räumung.
   for (const [name, zu] of [['Notausgang 3 und 4 zu', ['Notgasse 3', 'Notgasse 4']], ['Stahltor zu', ['Vorplatz · Wartezone']]]) {
-    const s = mittag(); for (const abschnitt of zu) assert.ok(G.befehl(s.z, { art: 'sperren', weg: abschnitt }, s.ctx).ok, abschnitt); G.befehl(s.z, { art: 'raeumung' }, s.ctx);
+    const s = mittag(); G.befehl(s.z, { art: 'raeumung' }, s.ctx); for (const abschnitt of zu) assert.ok(G.befehl(s.z, { art: 'sperren', weg: abschnitt }, s.ctx).ok, abschnitt);
     let m = 720; for (; m < 840 && G.lage(s.z).raeumung.laeuft; m++) G.tick(s.z, { tag: 1, minute: m, dt: 1 }, s.ctx);
-    const r = G.lage(s.z).raeumung; assert.equal(G.lage(s.z).imPark, 0, `${name}: der Park ist leer`);
+    const r = G.lage(s.z).raeumung; assert.equal(G.lage(s.z).imPark, 0, `${name}: der Park ist leer`); assert.equal(r.ausgaenge.filter(a => zu.some(x => a.engstelle.ort.startsWith(x)) || zu[0].startsWith('Vorplatz') && a.name === 'Stahltor').reduce((x, a) => x + a.personen, 0), 0, `${name}: dort geht niemand hinaus`);
     t.diagnostic(`${name}: leer nach ${r.leerNachMinuten} Minuten (Ziel ${r.ziel}); ${r.ausgaenge.map(a => `${a.name} ${a.personen}`).join(', ')}`);
   }
 });
@@ -150,7 +151,7 @@ test('Sektortore: schließen in 8 Sekunden, niemand wechselt die Welt, die Räum
   assert.equal(G.befehl(s.z, { art: 'tore', tor: 'Gibt es nicht' }, s.ctx).ok, false);
 });
 
-test('Zeitfenster: höchstens 15 Minuten echtes Anstehen, auch für Premium und VIP', t => {
+test('Zeitfenster: höchstens 15 Minuten echtes Anstehen bei gleichem Durchsatz, auch für Premium und VIP', t => {
   for (const art of ['haupt', 'spitze']) { const { z, ctx } = tag(art), l = G.lage(z, ctx), w = l.warten;
     assert.ok(w.laengstesAnstehen <= AUFTRAG.fenster, `${art}: ${w.laengstesAnstehen} Minuten`); assert.ok(w.laengstesAnstehenPremium <= AUFTRAG.fenster, `${art}: Premium ${w.laengstesAnstehenPremium} Minuten`);
     const premium = z.ko.filter(k => k.pr === 1).reduce((a, k) => a + k.n, 0), vip = z.ko.filter(k => k.pr === 2).reduce((a, k) => a + k.n, 0);
@@ -308,7 +309,7 @@ test('Lage und Ansicht: Personen und Dichte je Welt, Platz und Weg; Schlangen je
 test('Zufällige Befehle: kein Verstoß im Selbsttest, nachts ist kein Tagesgast eingeschlossen', t => {
   const R = zufall(99), W = l => l[Math.floor(R() * l.length)], ab = () => Math.floor(R() * A.length), bahn = () => W(FAHRT).name; let befehle = 0, spaet = 0;
   const art = [() => ({ art: 'einlass', offen: R() < .6 }), () => ({ art: 'sperren', abschnitt: ab(), an: R() < .6 }), () => ({ art: 'umleiten', abschnitt: ab(), an: R() < .5 }), () => ({ art: 'zusatz', ort: bahn() }), () => ({ art: 'stand', nr: 1 + Math.floor(R() * 15), nach: A[ab()].n }),
-    () => ({ art: 'wasser', ort: bahn() }), () => ({ art: 'durchsage', text: 'Bitte außen herum.', meiden: 'Kesselplatz' }), () => ({ art: 'tore', zu: R() < .6, tor: Math.floor(R() * 6) }), () => ({ art: 'raeumung' }), () => ({ art: 'entwarnung' }), () => ({ art: 'gaeste', wert: Math.floor(R() * 10000) })];
+    () => ({ art: 'wasser', ort: bahn() }), () => ({ art: 'fenster', ort: bahn() }), () => ({ art: 'durchsage', text: 'Bitte außen herum.', meiden: 'Kesselplatz' }), () => ({ art: 'tore', zu: R() < .6, tor: Math.floor(R() * 6) }), () => ({ art: 'raeumung' }), () => ({ art: 'entwarnung' }), () => ({ art: 'gaeste', wert: Math.floor(R() * 10000) })];
   for (let seed = 1; seed <= 24; seed++) { const bahnen = {}, ctx = ctxNeu({ seed, modus: W(['simulation', 'casual']), lagen: { bahnen: () => bahnen } }), z = G.neu(PARK, seed); G.befehl(z, { art: 'tagart', wert: W(G.TAGARTEN) }, ctx);
     for (let m = 0; m < 1440; m += 15) { if (m > 480 && R() < .4) { G.befehl(z, W(art)(), ctx); befehle++; assert.deepEqual(G.pruefe(z, ctx), [], `Tag ${seed}, ${uhrzeit(m)}`); if (R() < .15) bahnen['bahn-inka'] = { status: W(['stillstand', 'faehrt']), proStunde: 1120 }; }
       G.tick(z, { tag: 1, minute: m, dt: 15 }, ctx); assert.deepEqual(G.pruefe(z, ctx), [], `Tag ${seed}, ${uhrzeit(m)}`); }
@@ -316,11 +317,13 @@ test('Zufällige Befehle: kein Verstoß im Selbsttest, nachts ist kein Tagesgast
   t.diagnostic(`24 Tage mit ${befehle} zufälligen Befehlen: 0 Verstöße, 0 Eingeschlossene, höchste Dichte ${spaet} Personen pro m²`);
 });
 
-test('Rechenzeit: ein ganzer Tag in unter 50 ms', t => {
-  const messe = (tagart, dt) => { const zeiten = []; for (let i = 0; i < 9; i++) { const ctx = ctxNeu(), z = G.neu(PARK, 7); G.befehl(z, { art: 'tagart', wert: tagart }, ctx); const t0 = performance.now(); laufe(G, z, ctx, { dt }); zeiten.push(performance.now() - t0); } zeiten.sort((a, b) => a - b); return zeiten; };
-  const zeile = (name, z) => `${name}: schnellster Lauf ${z[0].toFixed(1)} ms, Mitte ${z[4].toFixed(1)} ms, langsamster ${z[8].toFixed(1)} ms`;
-  const h30 = messe('haupt', 30), s30 = messe('spitze', 30), s1 = messe('spitze', 1);
-  t.diagnostic(zeile('Hauptsaison, dt = 30 (48 Schritte)', h30)); t.diagnostic(zeile('Spitzentag, dt = 30 (48 Schritte)', s30)); t.diagnostic(zeile('Spitzentag, dt = 1 (1.440 Schritte)', s1));
-  t.diagnostic(`Netz: ${A.length} Abschnitte, Kohorten zu ${G.ANNAHMEN.kohorte} Personen (Spitzentag rund 460 Kohorten); gezählt ist der schnellste von neun Läufen, weil der Rechner geteilt ist`);
-  assert.ok(h30[0] < 50, `Hauptsaison ${h30[0].toFixed(1)} ms`); assert.ok(s30[0] < 50, `Spitzentag ${s30[0].toFixed(1)} ms`); assert.ok(s1[0] < 50, `Spitzentag dt = 1 ${s1[0].toFixed(1)} ms`);
+test('Rechenzeit: ein ganzer Tag im Mittel in unter 50 ms', t => {
+  // Gezählt wird die Prozessorzeit aller 20 Tage nach fünf Anlauftagen, nicht der schnellste Lauf. Die Uhr läuft auf dem geteilten Rechner auch, wenn andere Prozesse dran sind; ihre Mitte steht zum Vergleich dabei.
+  const messe = (tagart, dt) => { const ctx = ctxNeu(), z = G.neu(PARK, 7), uhr = []; let cpu = null; G.befehl(z, { art: 'tagart', wert: tagart }, ctx);
+    for (let tag = 1; tag <= 25; tag++) { if (tag === 6) cpu = process.cpuUsage(); const t0 = performance.now(); laufe(G, z, ctx, { tag, dt }); uhr.push(performance.now() - t0); }
+    const c = process.cpuUsage(cpu), s = uhr.slice(5).sort((a, b) => a - b); return { prozessor: (c.user + c.system) / 1000 / 20, erster: uhr[0], mitte: s[10], langsamster: s[19], ueber: s.filter(x => x > 50).length }; };
+  for (const [name, tagart, dt] of [['Hauptsaison, dt = 30', 'haupt', 30], ['Spitzentag, dt = 30', 'spitze', 30], ['Spitzentag, dt = 1', 'spitze', 1]]) { const m = messe(tagart, dt);
+    t.diagnostic(`${name}: ${m.prozessor.toFixed(1)} ms Prozessorzeit je Tag (Mittel aus 20 Tagen); nach der Uhr Mitte ${m.mitte.toFixed(1)} ms, langsamster ${m.langsamster.toFixed(1)} ms, ${m.ueber} von 20 über 50 ms; der erste Tag ${m.erster.toFixed(0)} ms`);
+    assert.ok(m.prozessor < 50, `${name}: ${m.prozessor.toFixed(1)} ms`); }
+  t.diagnostic(`Netz: ${A.length} Abschnitte, Kohorten zu ${G.ANNAHMEN.kohorte} Personen (Spitzentag rund 460 Kohorten)`);
 });

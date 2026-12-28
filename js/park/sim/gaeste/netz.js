@@ -46,3 +46,10 @@ export function erreichtAusgang(torOffen) {
   while (st.length) { const a = st.pop(); for (const [n, k] of NACH[a]) if (!ok[n] && (K[k][5] < 0 || torOffen(k))) { ok[n] = 1; st.push(n); } }
   return ok;
 }
+
+// Laufwege für die Ansicht: Streckenzug durch einen Abschnitt in Feldern, von und nach als Kante oder -1 (Mitte, in einer Notgasse der Ausgang)
+const PFAD = new Map(NETZ.pfade.map(([ab, von, nach, ...p]) => [`${ab},${von},${nach}`, Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i] + .5, p[2 * i + 1] + .5])]));
+export function pfad(ab, von, nach) {
+  const p = PFAD.get(`${ab},${von},${nach}`), r = PFAD.get(`${ab},${nach},${von}`); if (p) return p; if (r) return [...r].reverse();
+  const m = PFAD.get(`${ab},${von >= 0 ? von : NACH[ab][0][1]},-1`); return [von >= 0 ? m[0] : m[m.length - 1]];      // gleiche Stelle: kehrt um oder steht in der Mitte
+}

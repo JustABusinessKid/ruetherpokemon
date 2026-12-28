@@ -3,6 +3,8 @@
 import { PARK } from '../../daten.gen.js';
 import { NETZ, WELT } from './netz.js';
 
+// Annahmen G8 an einer Stelle: Quadratmeter je Sitzplatz, je Kunde im Shop und je Person in den Toiletten; Sitzplätze der Hotelbar; Gäste je Minute an einer Theke und an einem Stand; Minuten im Shop, auf der Toilette, im Hotel, in der Lounge, am Infopunkt; Plätze am Infopunkt.
+export const ANNAHMEN_ORTE = { sitzflaeche: 2.5, shopflaeche: 3, wcflaeche: 1.5, hotelbar: 40, theke: 3, stand: 1.5, shopDauer: 12, wcDauer: 4, hotelDauer: 60, loungeDauer: 25, infoDauer: 6, infoPlaetze: 30 }, N = ANNAHMEN_ORTE;
 const zeilen = (gruppe, anfang) => PARK.tabellen[gruppe].find(t => t.ueber.startsWith(anfang)).zeilen;
 const zahl = s => parseInt(String(s).replace(/\./g, ''), 10) || 0;
 const abVon = key => NETZ.tueren[key] ?? NETZ.nah[key];
@@ -57,18 +59,18 @@ for (const [name, key, kap, dauer, reiz] of FREI) dazu({ name, typ: 'frei', key,
 const d = zeilen('detailbuch', 'D.');
 for (const [name, key, kueche, art, von, bis, mehr] of GASTRO) {
   const z = d.find(r => r[0].startsWith(name)), sitze = /(\d+)\s*(?:Außen)?[Pp]lätze/.exec(z[3]) || /(\d+)\s*Plätze/.exec(PARK.orte[key].info || '');
-  const kap = sitze ? zahl(sitze[1]) : key === 'hafenhotel' ? 40 : Math.round(flaeche(key, name) / 2.5);   // ohne Angabe (Annahme G8): 2,5 m² je Sitzplatz, Hotelbar 40
-  dazu({ name: z[0], typ: art === 'theke' ? 'theke' : 'gastro', art, kueche, key, ab: abVon(key), haus: PARK.orte[key].art === 'hotel' || key === 'polarhalle' ? key : null, kap, rate: 3, dauer: GASTRO_ART[art][0], von, bis, ...mehr });
+  const kap = sitze ? zahl(sitze[1]) : key === 'hafenhotel' ? N.hotelbar : Math.round(flaeche(key, name) / N.sitzflaeche);   // ohne Angabe: Annahme G8
+  dazu({ name: z[0], typ: art === 'theke' ? 'theke' : 'gastro', art, kueche, key, ab: abVon(key), haus: PARK.orte[key].art === 'hotel' || key === 'polarhalle' ? key : null, kap, rate: N.theke, dauer: GASTRO_ART[art][0], von, bis, ...mehr });
 }
-for (const [name, key] of SHOPS) dazu({ name, typ: 'shop', key, ab: abVon(key), haus: null, kap: Math.round(flaeche(key, name.replace(/^(Der|Die) /, '')) / 3), dauer: 12, von: 540, bis: 1200 });
+for (const [name, key] of SHOPS) dazu({ name, typ: 'shop', key, ab: abVon(key), haus: null, kap: Math.round(flaeche(key, name.replace(/^(Der|Die) /, '')) / N.shopflaeche), dauer: N.shopDauer, von: 540, bis: 1200 });
 for (const [key, o] of Object.entries(PARK.orte)) {
-  if (o.art === 'wc') dazu({ name: o.name, typ: 'wc', key, ab: abVon(key), haus: null, kap: Math.round(o.flaeche / 1.5), dauer: 4, von: 0, bis: 1440 });   // Annahme G8: 3 m² je Platz, von einer Kohorte geht die Hälfte zugleich
-  if (o.art === 'hotel') dazu({ name: o.name, typ: 'hotel', key, ab: abVon(key), haus: key, zimmer: zahl(/(\d+) Zimmer/.exec(o.info)[1]), kap: 9999, dauer: 60, von: 0, bis: 1440 });
-  if (key === 'premium-lounge') dazu({ name: o.name, typ: 'lounge', key, ab: abVon(key), haus: null, kap: Math.round(o.flaeche / 2.5), dauer: 25, von: 540, bis: 1200 });
-  if (key.startsWith('info-')) dazu({ name: o.name, typ: 'info', key, ab: abVon(key), haus: null, kap: 30, dauer: 6, von: 540, bis: 1200 });
+  if (o.art === 'wc') dazu({ name: o.name, typ: 'wc', key, ab: abVon(key), haus: null, kap: Math.round(o.flaeche / N.wcflaeche), dauer: N.wcDauer, von: 0, bis: 1440 });   // 3 m² je Platz, von einer Kohorte geht die Hälfte zugleich
+  if (o.art === 'hotel') dazu({ name: o.name, typ: 'hotel', key, ab: abVon(key), haus: key, zimmer: zahl(/(\d+) Zimmer/.exec(o.info)[1]), kap: 9999, dauer: N.hotelDauer, von: 0, bis: 1440 });
+  if (key === 'premium-lounge') dazu({ name: o.name, typ: 'lounge', key, ab: abVon(key), haus: null, kap: Math.round(o.flaeche / N.sitzflaeche), dauer: N.loungeDauer, von: 540, bis: 1200 });
+  if (key.startsWith('info-')) dazu({ name: o.name, typ: 'info', key, ab: abVon(key), haus: null, kap: N.infoPlaetze, dauer: N.infoDauer, von: 540, bis: 1200 });
 }
 export const STAND0 = ORTE.length;                                   // die 15 mobilen Stände: Lage im Zustand (versetzbar), offen 12 bis 14 Uhr
-NETZ.staende.forEach((ab, n) => dazu({ name: `Mobiler Stand ${n + 1}`, typ: 'stand', art: 'stand', kueche: NETZ.abschnitte[ab].welt === 'maschinen' ? 'kohlenlore' : null, key: null, ab, haus: null, kap: 0, rate: 1.5, dauer: 0, von: 720, bis: 840 }));
+NETZ.staende.forEach((ab, n) => dazu({ name: `Mobiler Stand ${n + 1}`, typ: 'stand', art: 'stand', kueche: NETZ.abschnitte[ab].welt === 'maschinen' ? 'kohlenlore' : null, key: null, ab, haus: null, kap: 0, rate: N.stand, dauer: 0, von: 720, bis: 840 }));
 
 export const NO = ORTE.length;
 export const nachTyp = typ => ORTE.filter(o => o.typ === typ);

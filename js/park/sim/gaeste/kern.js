@@ -8,7 +8,7 @@ import { ORTE, NO, STAND0, FAHRT, FREIE, ESSEN, LAEDEN, WCS, HOTELS, INFOS, LOUN
 export const AUFTRAG = { voll: 10000, einlassProStunde: 1800, wartezone: 800, eintritt: 59, gastro: 24, shop: 12, auf: 540, zu: 1200, show: 1170, showDauer: 15,
   hotelBis: 1380, fenster: 15, vorlauf: 10, premium: 200, vip: 5, gelb: 2, rot: 4, raeumungZiel: 25, torSekunden: 8, staende: [720, 840], bahnRaeumung: { 'bahn-dive': 8, 'bahn-flug': 12, sonst: 6 },
   besucher: { haupt: 8500, neben: 3500, event: 6500 } };
-// Annahmen des Moduls (docs/park/sim-gaeste.md, G3 bis G12). Alles an dieser einen Stelle änderbar.
+// Annahmen des Moduls (docs/park/sim-gaeste.md, G3 bis G15 und „Alle Konstanten“). Alles an dieser einen Stelle änderbar.
 export const P = {
   kohorte: 28, gruppe: [4, 2, 7], anteil: [0.5, 0.22, 0.28],          // Personen je Kohorte; Größe von Familie, Paar, Gruppe; Anteil der Kohorten
   budget: [46, 58, 50], bleibt: [400, 440, 470],                      // Euro je Person für Essen und Shops; Aufenthalt in Minuten
@@ -17,8 +17,9 @@ export const P = {
   kurve: [[510, 0], [540, .06], [600, .31], [660, .55], [720, .72], [780, .83], [840, .91], [900, .96], [960, .99], [1020, 1]],   // Anteil der Ankünfte bis zur Minute
   letzterEinlass: 60, geduldVorTor: 60, geduldSchlange: 90, jahreskarte: 0.15, preisDehnung: 1.2, zimmer: 2.2,
   hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12,
-  zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, steh: 0.85, rufTempo: 1.5, reaktion: [2, 3], preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fluchttuer: 2.4, haustuer: 2.4, umleitung: 6, sperre: 50, meiden: 20,
-  basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, sauber: 0.9,
+  zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
+  fluchttuer: 2.4, haustuer: 2.4, hallentuer: 40, umleitung: 6, sperre: 50, meiden: 20, einlassWieder: 200, showUmkreis: 70, umweg: 1.3,
+  basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zFenster: 3, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, sauber: 0.9,
   verteilung: [0.41, 0.36, 0.09, 0.09, 0.05],                         // Regler: Gassen, Wartebereiche, Fahrgeschäfte, Restaurants, Shops und Service (Auftrag Kapitel 2)
 };
 export const S = { VOR: 0, GEH: 1, BUM: 2, ANST: 3, FAHR: 4, ESS: 5, LADEN: 6, WC: 7, HAUS: 8, SHOW: 9, THEKE: 10, WEG: 11, RAUS: 12 };
@@ -26,7 +27,7 @@ export const ARTEN = ['familie', 'paar', 'gruppe'];
 const AUSG = new Int8Array(NA).fill(-1); NETZ.ausgaenge.forEach((a, i) => { AUSG[a.ab] = i; });
 export const ZUBRINGER = NETZ.ausgaenge.map((a, e) => { if (a.art === 'not') return NETZ.notgassen[e - 1].an; const k = K.find(k => k[5] === 0); return k[0] === VORP ? k[1] : k[0]; });   // Abschnitt vor jedem Ausgang
 const RATE = ORTE.map(o => o.typ === 'fahrt' ? o.proStunde / 60 : o.rate || 0);
-const HAFEN = (() => { const u = NETZ.nah.hafenbecken, m = A[u].m; return A.map((a, i) => i).filter(i => A[i].welt === 'hafen' && A[i].art !== 'notgasse' && Math.hypot(A[i].m[0] - m[0], A[i].m[1] - m[1]) * NETZ.feld <= 70); })();   // Zuschauerplätze der Abendshow
+const HAFEN = (() => { const u = NETZ.nah.hafenbecken, m = A[u].m; return A.map((a, i) => i).filter(i => A[i].welt === 'hafen' && A[i].art !== 'notgasse' && Math.hypot(A[i].m[0] - m[0], A[i].m[1] - m[1]) * NETZ.feld <= P.showUmkreis); })();   // Zuschauerplätze der Abendshow
 // Bummelziele je Art und Welt: Fläche als Gewicht, Plätze doppelt, Fabrikhof (Mini-Fabrik) für Familien vierfach, Tempelpfad doppelt.
 const BUMMEL = [0, 1, 2].map(art => [1, 2, 3, 4, 0].map(w => { const l = []; let s = 0; A.forEach((a, i) => { if ((w ? WELT[i] !== w : WELT[i] < 1) || a.art === 'notgasse') return; s += a.fl * (a.art === 'platz' ? 2 : 1) * (a.n === 'Fabrikhof' ? (art === 0 ? 4 : .3) : 1) * (a.n.startsWith('Der vergessene Tempel') ? 2 : 1); l.push([i, s]); }); return l; }));
 
@@ -68,8 +69,11 @@ function geh(z, k, sek, T) {
   }
   return 0;
 }
-export function richtung(z, k) {   // wohin eine gehende Kohorte in ihrem Abschnitt läuft: Mitte der nächsten Grenze, am Ziel die Mitte des Abschnitts
-  const T = k.zi === -2 ? (FZ === z ? FTAB : null) : k.zi >= 0 ? tab(z, k.zi, k.hm) : null; if (!T || T.nh[k.ab] < 0) return A[k.ab].m; const kn = T.kn[k.ab]; return [K[kn][3], K[kn][4]];
+export function naechsteKante(z, k) {   // Grenze, auf die eine gehende Kohorte in ihrem Abschnitt zuläuft; -1: Sie ist in ihrem letzten Abschnitt
+  const T = k.zi === -2 ? (FZ === z ? FTAB : fluchtTab(z, z.minute, false)) : tab(z, k.zi, k.hm); return T.kn[k.ab];
+}
+export function abschnittMeter(k, nach) {   // Meter, mit denen der Kern den Weg der Kohorte durch ihren Abschnitt rechnet (k.re zählt sie herunter)
+  if (k.zi === -2 && nach < 0) return k.ab === VORP ? 10 : A[k.ab].l; if (k.vo >= 0) return nach >= 0 ? quer(k.vo, nach) : bisMitte(k.vo, k.ab); return nach >= 0 ? bisMitte(nach, k.ab) : 4;
 }
 function los(z, k, zi, tu, heim = 0) {
   k.hm = heim; if (zi !== k.ab) { const T = tab(z, zi, heim); if (!(T.d[k.ab] < Infinity)) return false; k.re = bisMitte(T.kn[k.ab], k.ab); } else k.re = 4;
@@ -118,7 +122,7 @@ export const abOrt = (z, o) => o.typ === 'stand' ? z.st[o.i - STAND0] : o.ab;
 // ---------- Tagesbeginn, Ankunft, Einlass ----------
 export function neueKohorte(z, a, n, m) {
   const k = { id: z.ko.length, a, n, g: Math.max(1, Math.round(n / P.gruppe[a])), s: S.VOR, o: -1, ab: VORP, vo: -1, re: 0, zi: -1, tu: -1, hm: 0, bis: 0, an: m, ein: -1, en: 0, h0: 0, w0: 0, m0: 0, bu: 0, ti: 0,
-    vz: -1, gr: -1, ff: 0, ru: -1, pr: 0, ho: 0, tk: 0, sh: 0, gs: 0, sz: 0, hv: 0, fm: 0, fz: 0, q0: 0, wm: 0, wx: 0, st: 0, we: 1, zb: 0, zw: 0, zg: 0, zh: 0, zp: 0, zs: 0, ag: 0, as: 0 };
+    vz: -1, gr: -1, ff: 0, ru: -1, pr: 0, ho: 0, tk: 0, sh: 0, gs: 0, sz: 0, hv: 0, fm: 0, fz: 0, q0: 0, qs: 0, wa: -1, ws: 0, wq: 0, wm: 0, wx: 0, st: 0, we: 1, zb: 0, zw: 0, zg: 0, zh: 0, zp: 0, zs: 0, ag: 0, as: 0 };
   z.ko.push(k); return k;
 }
 function ausstatten(z, k, m, U) {   // Bedürfnisse und Budget beim Betreten des Parks
@@ -127,43 +131,56 @@ function ausstatten(z, k, m, U) {   // Bedürfnisse und Budget beim Betreten des
 }
 export function leeren(z) {
   z.ko = []; z.pers = null_(NA); z.md = null_(NA); z.amp = null_(NA); z.sp = null_(NA); z.spa = null_(NA); z.spx = null_(NA); z.kr = K.map(k => FLUSS * k[2] * 60); z.tore = null_(NETZ.tore.length); wegeKey(z);
-  for (const f of ['oq', 'oan', 'oab', 'opa', 'opb', 'oin', 'ovp', 'ount', 'ores', 'ozu', 'owa', 'okr', 'ess', 'esn', 'orf']) z[f] = null_(NO); z.ost = new Array(NO).fill(-1); z.ops = ORTE.map(o => o.proStunde || 0); z.oof = null_(NO); z.ov = ORTE.map(() => []);
-  z.eq = [[], [], []]; z.ak = []; z.fort = 0; z.ein = { offen: 1, stopp: 0, kr: [0, 0, 0], wz: 0 }; z.rm = null; z.zone = 0;
-  z.n = { drin: 0, vor: 0, gekommen: 0, eingelassen: 0, gegangen: 0, abgewiesen: 0, hotel: 0, hoechst: 0, hoechstUm: 0 };
-  z.geld = { gastro: 0, shop: 0 }; z.sum = { n: 0, zu: 0, zw: 0, zg: 0, zh: 0, zp: 0, zs: 0, zb: 0, wm: 0, wx: 0, wxPremium: 0, fz: 0, tor: 0, torMax: 0, wasser: 0 };
+  for (const f of ['oq', 'oan', 'oab', 'opa', 'opb', 'oin', 'ovp', 'ount', 'ores', 'ozu', 'owa', 'okr', 'ess', 'esn', 'orf', 'opn', 'osm']) z[f] = null_(NO); z.ost = new Array(NO).fill(-1); z.ops = ORTE.map(o => o.proStunde || 0); z.oof = null_(NO); z.ov = ORTE.map(() => []);
+  z.eq = [[], [], []]; z.ak = []; z.rk = []; z.fort = 0; z.ein = { offen: 1, stopp: 0, kr: [0, 0, 0], wz: 0, von: AUFTRAG.auf, bis: AUFTRAG.zu }; z.rm = null; z.zone = 0;
+  z.n = { drin: 0, vor: 0, gekommen: 0, eingelassen: 0, gegangen: 0, abgewiesen: 0, hotel: 0, rueck: 0, hoechst: 0, hoechstUm: 0 };
+  z.geld = { gastro: 0, shop: 0 }; z.sum = { n: 0, zu: 0, zw: 0, zg: 0, zh: 0, zp: 0, zs: 0, zb: 0, wm: 0, wx: 0, wxPremium: 0, wf: 0, wfPremium: 0, fz: 0, tor: 0, torMax: 0, wasser: 0 };
   z.pl = { soll: 0, rest: 0, ank: 0, premium: 0, vip: 0 };
 }
 export function tagBeginn(z, t, ctx, U) {
+  for (let i = 0; z.rm && z.rm.leer == null && i < 240; i++) minute(z, 1440 + i, U, ctx);      // eine Räumung über Mitternacht wird zu Ende gerechnet
+  const { sp, spa, spx, tore, rm } = z, offen = z.ein.offen;
   z.tag = t.tag; z.rz = (Math.imul(z.seed | 0, 2654435761) + Math.imul(t.tag, 40503) + Math.floor(ctx.rng() * 2147483647)) | 0; leeren(z);
   if (U.tagart) z.tagart = U.tagart;
   const andrang = z.tagart === 'spitze' ? P.spitze : AUFTRAG.besucher[z.tagart] || AUFTRAG.besucher.haupt;
   const soll = U.erwartet && U.leitungTag === t.tag ? Math.round(U.erwartet) : Math.round(andrang * Math.max(0.4, Math.min(1.3, 1 - P.preisDehnung * (U.eintritt / AUFTRAG.eintritt - 1))));      // die Leitung kennt Wetter, Ruf und Preise des Tages; fehlt sie, wirkt nur der Eintritt
   const premium = Math.min(U.premium, Math.round(soll * U.premium / AUFTRAG.besucher.haupt / 10) * 10), vip = Math.min(U.vip, soll);
-  z.pl = { soll, rest: Math.max(0, soll - premium - vip), ank: 0, premium, vip };
+  z.pl = { soll, rest: Math.max(0, soll - premium - vip) * (1 - anteilBis(t.minute, U.von - AUFTRAG.auf)), ank: 0, premium, vip };      // beginnt der Lauf mitten am Tag, fehlen die, die schon dagewesen wären
   HOTELS.forEach((h, hi) => { let rest = Math.round(h.zimmer * P.zimmer); while (rest > 0) { const n = Math.min(P.kohorte, rest), k = neueKohorte(z, rnd(z) < .6 ? 0 : 1, n, 0); rest -= n;
     k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.ho = hi + 1; k.tk = 1; k.we = h.welt; ausstatten(z, k, 0, U); k.zp = 0; k.en = 9999; k.bis = 420 + ((rnd(z) * 100) | 0); k.h0 = k.bis - 200; k.w0 = k.bis - 60; k.m0 = k.bis; k.bu *= 1.5; z.oin[h.i] += n; z.n.drin += n; z.n.hotel += n; z.ak.push(k.id); } });
+  // Nichts regelt sich von selbst: Was der Parkleiter gesperrt, gestoppt oder geräumt hat, gilt am neuen Tag weiter. In Casual räumt das Personal auf und meldet es.
+  // Die Sektortore bleiben in beiden Modi, wie sie stehen: Den Torplan führt die Zentrale (Modul sicherheit).
+  z.tore = tore;
+  const bleibt = a => sp[a] > 0 && !spa[a] && (spx[a] === 0 || spx[a] > 1440);      // Umleitungen des Personals und abgelaufene Durchsagen enden mit dem Tag
+  if (U.lenkt) { const was = [offen ? '' : 'Der Einlass ist wieder frei.', sp.some((_, a) => bleibt(a)) ? 'Sperren und Umleitungen sind aufgehoben.' : '', rm ? 'Die Räumung ist beendet.' : ''].filter(Boolean); if (was.length) ctx.melde({ art: 'gaeste-morgen', ort: 'Park', schwere: 1, text: `Das Personal räumt für den neuen Tag auf. ${was.join(' ')}` }); }
+  else { z.ein.offen = offen; sp.forEach((s, a) => { if (bleibt(a)) { z.sp[a] = s; z.spx[a] = Math.max(0, spx[a] - 1440); } });
+    if (rm) { z.rm = rm; for (const k of z.ko) { summiere(z, k, 1); k.s = S.WEG; k.re = 5; z.oin[k.o] -= k.n; } z.ak = []; z.n.gegangen = z.n.drin; z.n.drin = 0; } }      // die Hotelgäste warten draußen auf die Entwarnung
+  wegeKey(z);
 }
 const anteilBis = (m, schub) => { const c = P.kurve, x = m - schub; if (x <= c[0][0]) return 0; for (let i = 1; i < c.length; i++) if (x <= c[i][0]) return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return 1; };
 function kommt(z, k, achse) { z.eq[achse].push(k.id); z.n.vor += k.n; z.n.gekommen += k.n; z.pers[VORP] += k.n; }
 function ankunft(z, m, U) {       // Gäste erscheinen vor dem Tor und stellen sich an ihre Einlassachse
-  const pl = z.pl, schub = U.von - AUFTRAG.auf, x = m - schub;
-  if (x < P.kurve[0][0] - 30 || x > P.kurve[P.kurve.length - 1][0] + 30) return;
-  pl.ank += pl.rest * (anteilBis(m + 1, schub) - anteilBis(m, schub));
-  const ende = x === P.kurve[P.kurve.length - 1][0] - 1;
-  while (pl.ank >= P.kohorte || ende && pl.ank >= 1) { const n = Math.min(P.kohorte, Math.round(pl.ank)); pl.ank -= n; const r = rnd(z), k = neueKohorte(z, r < P.anteil[0] ? 0 : r < P.anteil[0] + P.anteil[1] ? 1 : 2, n, m); k.tk = rnd(z) < P.jahreskarte ? 1 : 0; kommt(z, k, k.tk); }
+  const pl = z.pl;
+  // pl.rest: wer heute noch nicht gekommen ist. Er verteilt sich auf den Rest der Kurve; verschiebt die Leitung die Öffnung am laufenden Tag, bleibt die Besucherzahl gleich.
+  if (pl.rest > 0) { const schub = U.von - AUFTRAG.auf, f0 = anteilBis(m, schub), f1 = anteilBis(m + 1, schub), neu = f1 < 1 ? pl.rest * (f1 - f0) / (1 - f0) : pl.rest; pl.rest -= neu; if (!z.rm) pl.ank += neu; }      // wer während einer Räumung käme, kehrt um
+  if (z.rm) return;
+  while (pl.ank >= P.kohorte || pl.rest <= 0 && pl.ank >= .5) { const n = Math.min(P.kohorte, Math.round(pl.ank)); pl.ank -= n; const r = rnd(z), k = neueKohorte(z, r < P.anteil[0] ? 0 : r < P.anteil[0] + P.anteil[1] ? 1 : 2, n, m); k.tk = rnd(z) < P.jahreskarte ? 1 : 0; kommt(z, k, k.tk); }
   if (pl.premium > 0 && m >= U.von - 20 && (m - U.von) % 5 === 0) { const n = Math.min(10, pl.premium); pl.premium -= n; const k = neueKohorte(z, 1, n, m); k.pr = 1; kommt(z, k, 2); }
   if (pl.vip > 0 && m >= U.von + 30) { const n = Math.min(AUFTRAG.vip, pl.vip); pl.vip -= n; const k = neueKohorte(z, 2, n, m); k.pr = 2; k.g = 1; kommt(z, k, 2); }
 }
+// Warum gerade niemand hineinkommt; null heißt: Der Einlass läuft. Braucht nur den Zustand, damit auch lage und befehl es sagen können.
+export const einlassGrund = z => z.rm ? 'raeumung' : z.minute < z.ein.von || z.minute >= z.ein.bis - P.letzterEinlass ? 'zeit' : z.tore[0] ? 'tor' : !z.ein.offen ? 'parkleiter' : z.ein.stopp ? 'voll' : null;
+const GRUND = { raeumung: 'die Räumung ist nicht aufgehoben', tor: 'das Stahltor ist geschlossen', parkleiter: 'der Einlass ist gestoppt' };
 function dien(z, a, m, U, ctx) {  // eine Einlassachse lässt ein, solange ihr Durchsatz reicht
   const E = z.ein, q = z.eq[a];
   while (q.length) { const k = z.ko[q[0]]; if (E.kr[a] < k.n) break;
-    if (E.stopp || z.n.drin + k.n > U.voll) { if (!E.stopp) { E.stopp = 1; ctx.melde({ art: 'gaeste-einlassstopp', ort: 'Stahltor', schwere: 2, text: `Einlassstopp: ${z.n.drin} Gäste im Park, vor dem Tor warten ${z.n.vor}.` }); } break; }
+    if (E.stopp || z.n.drin + z.n.rueck + k.n > U.voll) { if (!E.stopp) { E.stopp = 1; ctx.melde({ art: 'gaeste-einlassstopp', ort: 'Stahltor', schwere: 2, text: `Einlassstopp: ${z.n.drin} Gäste im Park, vor dem Tor warten ${z.n.vor}.` }); } break; }
     E.kr[a] -= k.n; q.shift(); z.n.vor -= k.n; z.n.drin += k.n; z.n.eingelassen += k.n; ausstatten(z, k, m, U); const w = m - Math.max(k.an, U.von); k.wm += Math.max(0, w); k.zw += Math.max(0, w - 10) * P.zTor; z.sum.tor += Math.max(0, w) * k.n; if (w > z.sum.torMax) z.sum.torMax = w; steh(k, m, 0); z.ak.push(k.id); }
 }
 function einlass(z, m, U, ctx) {  // drei Achsen, zusammen 1.800 Personen je Stunde; bei 10.000 im Park hält das Tor
   if (z.n.vor === 0 && !z.ein.stopp && !z.zone) return;
-  const E = z.ein, ko = z.ko, zeit = m >= U.von && m < U.bis - P.letzterEinlass, frei = E.offen && zeit && !z.tore[0];
-  if (E.stopp && z.n.drin <= U.voll - 200) { E.stopp = 0; ctx.melde({ art: 'gaeste-einlass-offen', ort: 'Stahltor', schwere: 1, text: `Einlass wieder offen: ${z.n.drin} Gäste im Park.` }); }
+  const E = z.ein, ko = z.ko, g = einlassGrund(z), frei = g === null || g === 'voll';
+  if (E.stopp && z.n.drin + z.n.rueck <= U.voll - P.einlassWieder) { E.stopp = 0; ctx.melde({ art: 'gaeste-einlass-offen', ort: 'Stahltor', schwere: 1, text: `Einlass wieder offen: ${z.n.drin} Gäste im Park.` }); }
   if (frei) { for (let a = 2; a >= 0; a--) { E.kr[a] = Math.min(E.kr[a] + P.achsen[a], P.achsen[a] + P.kohorte); dien(z, a, m, U, ctx); }
     for (let a = 2; a >= 0; a--) if (!z.eq[a].length && E.kr[a] > 0) { const b = z.eq[0].length ? 0 : z.eq[1].length ? 1 : z.eq[2].length ? 2 : -1; if (b < 0) E.kr[a] = Math.min(E.kr[a], P.achsen[a]); else { E.kr[b] += E.kr[a]; E.kr[a] = 0; dien(z, b, m, U, ctx); } } }
   for (const q of z.eq) while (q.length) { const k = ko[q[0]]; const w = m - Math.max(k.an, U.von); if (!(m >= U.bis - P.letzterEinlass || w > P.geduldSchlange || (!frei || E.stopp) && w > P.geduldVorTor)) break; q.shift(); z.n.vor -= k.n; z.n.abgewiesen += k.n; z.pers[VORP] -= k.n; k.s = S.WEG; }
@@ -175,33 +192,60 @@ function einlass(z, m, U, ctx) {  // drei Achsen, zusammen 1.800 Personen je Stu
 // vz: Zeitfenster gebucht (virtuelle Schlange), gr: aufgerufen und auf dem Weg zur Bahn, ru: Platz reserviert am Ort, zu dem die Kohorte gerade geht.
 // Wie viele dürfen anstehen und unterwegs sein, gerechnet in Minuten Durchsatz des Fahrgeschäfts (Durchsatz aus bahnen, sonst Detailbuch C1)?
 const proMinute = (z, i) => z.ops[i] / 60;
-const GRENZE = AUFTRAG.fenster * (1 - P.premiumAnteil);                       // ohne Zeitfenster hingehen: höchstens 15 Minuten echtes Anstehen, auch wenn der Premium-Zugang voll läuft
-const STEHPLATZ = AUFTRAG.fenster * P.steh;                                   // so viele Minuten Durchsatz stehen höchstens in der Schlange; der Einlass zur Schlange hält, was darüber hinausgeht, kurz davor zurück
-const voraus = (z, i, n) => z.oq[i] + z.ount[i] + n <= (AUFTRAG.vorlauf + STEHPLATZ) * proMinute(z, i);      // Nachricht 10 Minuten vorher: Wer jetzt gerufen wird, steht dann höchstens so lange, wie STEHPLATZ sagt (bis dahin sind 10 Minuten Durchsatz weg)
+// So viele Minuten Durchsatz stehen höchstens in der Schlange. Nimmt der Premium-Zugang sein Fünftel, fährt der Letzte nach genau 15 Minuten. Wer darüber hinausgeht, wartet kurz davor.
+const GRENZE = AUFTRAG.fenster * (1 - P.premiumAnteil);
+const voraus = (z, i, n) => z.oq[i] + z.ount[i] + n <= (AUFTRAG.vorlauf + GRENZE) * proMinute(z, i);      // Nachricht 10 Minuten vorher: Wer jetzt gerufen wird, steht dann höchstens so lange, wie GRENZE sagt (bis dahin sind 10 Minuten Durchsatz weg)
 const GRENZE_P = AUFTRAG.fenster * P.premiumAnteil;                           // Schlange am Premium-Zugang
 function buche(z, k, i) { z.ov[i].push(k.id); z.ovp[i] += k.n; k.vz = i; }
 function rufe(z, k, i, ab) { k.gr = i; k.ff = ab; z.ount[i] += k.n; }      // ab: Beginn des Zeitfensters
 function reserviere(z, k, i) { k.ru = i; z.ores[i] += k.n; }
 const gibFrei = (z, k) => { if (k.ru >= 0) { z.ores[k.ru] -= k.n; k.ru = -1; } };
 function storniere(z, k) { if (k.vz >= 0) { const v = z.ov[k.vz], p = v.indexOf(k.id); if (p >= 0) { v.splice(p, 1); z.ovp[k.vz] -= k.n; } k.vz = -1; } if (k.gr >= 0) { z.ount[k.gr] -= k.n; k.gr = -1; } gibFrei(z, k); }
-function anstellen(z, k, i, m, zustand) { if (zustand === S.ANST) z.pers[k.ab] -= k.n; z.oq[i] += k.n; if (k.pr && zustand === S.ANST) { z.opa[i] += k.n; k.ti = -z.opa[i]; } else { z.oan[i] += k.n; k.ti = z.oan[i]; } k.s = zustand; k.o = i; k.q0 = m; }
+function anstellen(z, k, i, m, zustand) { if (zustand === S.ANST) z.pers[k.ab] -= k.n; z.oq[i] += k.n; if (k.pr && zustand === S.ANST) { z.opa[i] += k.n; k.ti = -z.opa[i]; } else { z.oan[i] += k.n; k.ti = z.oan[i]; } k.s = zustand; k.o = i; const schon = k.wa === i; k.q0 = m - (schon ? k.ws : 0); k.qs = z.osm[i] - (schon ? k.wq : 0); }      // wer hier schon einmal anstand, dessen Zeit läuft weiter
+function merke(z, k, i, m) {      // wie lange eine Kohorte an einer Bahn anstand: ganz (wx) und ohne die Minuten, in denen die Bahn stillstand (wf)
+  const w = m - k.q0, f = w - (z.osm[i] - k.qs), s = z.sum; if (w > k.wx) k.wx = w;
+  if (k.pr) { if (w > s.wxPremium) s.wxPremium = w; if (f > s.wfPremium) s.wfPremium = f; } else { if (w > s.wx) s.wx = w; if (f > s.wf) s.wf = f; }
+}
 function verlasse(z, k) {      // aus der Mitte einer Schlange gehen: alle dahinter rücken auf
   const i = k.o, vorn = k.ti < 0; z.oq[i] -= k.n; if (vorn) z.opa[i] -= k.n; else z.oan[i] -= k.n;
   for (const x of z.ko) if (x.o === i && x !== k && (x.s === S.ANST || x.s === S.THEKE)) { if (vorn && x.ti < k.ti) x.ti += k.n; else if (!vorn && x.ti > k.ti) x.ti -= k.n; }
   if (k.s === S.ANST) z.pers[k.ab] += k.n; k.o = -1;
 }
+// Der Durchsatz ist gefallen und die Schlange länger als 15 Minuten: Wer noch mehr vor sich hätte, geht mit einem neuen Zeitfenster hinaus und wird als Nächster gerufen. Bei gleichem Durchsatz kommt das nicht vor. Wer vorn steht, bleibt.
+function kuerze(z, i, m, laenge) {
+  for (const k of z.ko.filter(k => k.s === S.ANST && k.o === i && k.ti - z.oab[i] > laenge && k.ti - k.n > z.oab[i]).sort((a, b) => b.ti - a.ti)) { k.wa = i; k.ws = m - k.q0; k.wq = z.osm[i] - k.qs; verlasse(z, k); steh(k, m, 0); if (k.vz < 0 && k.gr < 0) { k.vz = i; z.ov[i].unshift(k.id); z.ovp[i] += k.n; } }
+}
 const MIT_SCHLANGE = ORTE.filter(SCHLANGE);
 function orteTakt(z, m, U, ctx) {
   for (const o of MIT_SCHLANGE) { const i = o.i; let r = U.rate[i];
-    if (r > 0) { const vorn = z.opa[i] - z.opb[i]; if (vorn > 0) { const v = Math.min(vorn, r * P.premiumAnteil); z.opb[i] += v; r -= v; } if (z.oan[i] > z.oab[i]) z.oab[i] = Math.min(z.oan[i], z.oab[i] + r); }   // Premium und VIP: eigener Zugang mit bis zu einem Viertel der Plätze
+    if (r > 0) { const vorn = z.opa[i] - z.opb[i]; if (vorn > 0) { const v = Math.min(vorn, r, Math.max(r * P.premiumAnteil, z.opn[i])); z.opb[i] += v; r -= v; } if (z.oan[i] > z.oab[i]) z.oab[i] = Math.min(z.oan[i], z.oab[i] + r); }   // Premium: eigener Zugang mit bis zu einem Fünftel der Plätze; fällt der Durchsatz, mit so vielen, wie die 15 Minuten verlangen
+    z.opn[i] = 0;
     if (o.typ !== 'fahrt') continue;
+    if (U.rate[i] > 0 && z.oan[i] - z.oab[i] > AUFTRAG.fenster * U.rate[i]) kuerze(z, i, m, AUFTRAG.fenster * U.rate[i]);
     const v = z.ov[i];                                               // Zeitfenster aufrufen (Nachricht in der App), solange das echte Anstehen bei höchstens 15 Minuten bleibt
     const pm = proMinute(z, i); z.orf[i] = Math.min(z.orf[i] + P.rufTempo * pm, P.kohorte + P.rufTempo * pm);      // gerufen wird gleichmäßig, damit nicht alle zugleich kommen
     for (let p = 0; p < v.length && p < 12 && U.rate[i] > 0 && m < U.bis - AUFTRAG.vorlauf;) { const k = z.ko[v[p]]; if (z.orf[i] < k.n || !voraus(z, i, k.n)) break; if (k.gr >= 0 || k.s === S.ESS && k.bis > m + AUFTRAG.vorlauf + 5) { p++; continue; } v.splice(p, 1); z.ovp[i] -= k.n; k.vz = -1; rufe(z, k, i, m + AUFTRAG.vorlauf); z.orf[i] -= k.n; if (k.s === S.BUM) k.bis = m; }   // wer noch lange beim Essen sitzt, wird übersprungen und bleibt vorn
-    if (U.steht[i]) { if (z.ost[i] < 0) z.ost[i] = m;
+    if (U.steht[i]) { if (z.ost[i] < 0) z.ost[i] = m; z.osm[i]++;
+      const seit = m - z.ost[i], betroffen = seit === P.fensterNeu || seit === P.fensterGeduld ? mitFenster(z, i) : 0;
+      if (betroffen > 0 && seit === P.fensterNeu) { if (U.lenkt) fensterNeu(z, o, m, ctx, 'Das Personal vergibt'); else ctx.melde({ art: 'gaeste-fenster', ort: o.name, schwere: 2, personen: betroffen, text: `${o.name} steht seit ${P.fensterNeu} Minuten, ${betroffen} Gäste haben dort ein Zeitfenster oder stehen an. Zeitfenster neu vergeben?` }); }
+      else if (betroffen > 0) fensterNeu(z, o, m, ctx, '');
       if (z.oq[i] > 0 && !z.owa[i] && m - z.ost[i] === P.stillWasser) { if (U.lenkt) wasser(z, o, ctx, true); else ctx.melde({ art: 'gaeste-wartende', ort: o.name, schwere: 2, text: `${o.name} steht seit ${P.stillWasser} Minuten, ${z.oq[i]} Gäste warten. Wasser und Snacks verteilen?` }); }
     } else if (z.ost[i] >= 0) { z.ost[i] = -1; z.owa[i] = 0; }
     if (m >= U.bis && v.length) { for (const id of v) z.ko[id].vz = -1; v.length = 0; z.ovp[i] = 0; } }
+}
+export const mitFenster = (z, i) => z.oq[i] + z.ount[i] + z.ovp[i];
+// Zeitfenster eines stehenden Fahrgeschäfts neu vergeben: Wer dort gebucht hat, gerufen ist oder ansteht, wird frei und wählt sofort neu.
+// wer: wer es veranlasst. Leer: niemand, die Gäste geben nach P.fensterGeduld selbst auf und sind verärgert.
+export function fensterNeu(z, o, m, ctx, wer) {
+  const i = o.i; let n = 0;
+  for (const k of z.ko) { if (k.s === S.WEG || k.s === S.VOR) continue; const steht = k.s === S.ANST && k.o === i; if (!steht && k.vz !== i && k.gr !== i) continue;
+    n += k.n; if (!wer) k.zw += P.zFenster;
+    if (steht) { merke(z, k, i, m); verlasse(z, k); k.s = S.BUM; }
+    if (k.vz === i) k.vz = -1; if (k.gr === i) { z.ount[i] -= k.n; k.gr = -1; if (k.s === S.GEH && k.tu === i) k.s = S.BUM; }
+    if (k.s === S.BUM) k.bis = m; }
+  z.ov[i].length = 0; z.ovp[i] = 0;
+  ctx.melde({ art: 'gaeste-fenster-neu', ort: o.name, schwere: 1, personen: n, text: wer ? `${wer} die Zeitfenster für ${o.name} neu: ${n} Gäste wählen ein anderes Fahrgeschäft.` : `${n} Gäste geben ihr Zeitfenster für ${o.name} auf. Dort geht seit ${P.fensterGeduld} Minuten nichts.` });
+  return n;
 }
 export function wasser(z, o, ctx, selbst) {
   let n = 0; for (const k of z.ko) if (k.s === S.ANST && k.o === o.i) { k.zb += P.zWasser; n += k.n; }
@@ -213,12 +257,13 @@ function einsteigen(z, k, o, m, ausSchlange) { if (!ausSchlange) z.pers[k.ab] -=
 function schlange(z, k, m, U) {      // steht eine Kohorte vorn, steigt sie ein oder wird bedient
   const i = k.o, o = ORTE[i];
   if (k.ti < 0 ? z.opb[i] >= -k.ti - 1e-9 : z.oab[i] >= k.ti) {
-    const w = m - k.q0; k.wm += w; if (o.typ === 'fahrt' && w > k.wx) k.wx = w; z.oq[i] -= k.n;
+    k.wm += m - k.q0; if (o.typ === 'fahrt') { merke(z, k, i, m); k.wa = -1; } z.oq[i] -= k.n;
     if (o.typ === 'fahrt') return einsteigen(z, k, o, m, true);
     k.o = -1; zahle(z, k, U, o); steh(k, m, 6); return;
   }
   const w = m - k.q0; k.zw += w > AUFTRAG.fenster ? P.zLang : P.zKurz;
-  if (o.typ === 'fahrt' && U.steht[i]) { if (!z.owa[i]) k.zw += P.zStill; if (m - Math.max(z.ost[i], k.q0) >= P.stillGeduld[z.owa[i]]) { verlasse(z, k); k.s = S.BUM; k.bis = m; } }
+  if (k.ti < 0) z.opn[i] = Math.max(z.opn[i], (-k.ti - z.opb[i]) / Math.max(1, k.q0 + AUFTRAG.fenster - m));      // so viele Premium-Plätze je Minute braucht es, damit diese Kohorte nach 15 Minuten fährt
+  if (o.typ === 'fahrt' && U.steht[i]) { if (!z.owa[i]) k.zw += P.zStill; if (m - Math.max(z.ost[i], k.q0) >= P.stillGeduld[z.owa[i]]) { merke(z, k, i, m); verlasse(z, k); k.s = S.BUM; k.bis = m; } }
   else if (o.typ !== 'fahrt' && U.rate[i] <= 0) { verlasse(z, k); k.s = S.BUM; k.bis = m; }
 }
 function zahle(z, k, U, o) {
@@ -240,7 +285,7 @@ function ankommen(z, k, m, U, ctx) {
     case 'fahrt':
       if (k.pr === 2) { z.oab[i] -= n; return einsteigen(z, k, o, m); }   // VIP: Sofortzugang, der Platz fehlt der Schlange
       if (k.pr) return anstellen(z, k, i, m, S.ANST);                 // Premium: eigener Zugang
-      if (k.gr === i) { if (m >= k.ff && z.oq[i] > 0 && z.oq[i] + n > STEHPLATZ * proMinute(z, i)) k.ff = m + 2;      // die Schlange ist voll: zwei Minuten davor warten
+      if (k.gr === i) { if (m >= k.ff && z.oq[i] > 0 && z.oq[i] + n > GRENZE * proMinute(z, i)) k.ff = m + 2;      // die Schlange ist voll: zwei Minuten davor warten
         if (m < k.ff) return steh(k, m, k.ff - m);                     // zu früh da: das Fenster beginnt erst
         k.gr = -1; z.ount[i] -= n; return anstellen(z, k, i, m, S.ANST); }
       if (k.vz < 0 && k.gr < 0) buche(z, k, i);                       // ohne Zeitfenster vor der Bahn: buchen und weiter
@@ -316,46 +361,59 @@ export function waehle(z, k, m, U, ctx) {
   steh(k, m, 8);
 }
 function hinaus(z, k, m) {       // durch einen Ausgang: die Kohorte verlässt den Park, ihre Werte gehen in die Tagessumme
-  const n = k.n, s = z.sum, e = AUSG[k.ab]; storniere(z, k); z.pers[k.ab] -= n; z.n.drin -= n; z.n.gegangen += n; k.s = S.WEG; z.fort++;
-  s.n += n; s.zu += zufrieden(k) * n; s.zw += k.zw * n; s.zg += k.zg * n; s.zh += k.zh * n; s.zp += k.zp * n; s.zs += k.zs * n; s.zb += k.zb * n; s.wm += k.wm * n; s.fz += k.fz * n; if (k.wx > (k.pr ? s.wxPremium : s.wx)) s[k.pr ? 'wxPremium' : 'wx'] = k.wx;
-  if (z.rm && e >= 0) { const r = z.rm; r.raus[e] += n; r.zuletzt[e] = r.sek; r.sammel[NETZ.ausgaenge[e].sammel] += n; }
+  const n = k.n, e = AUSG[k.ab]; storniere(z, k); z.pers[k.ab] -= n; z.n.drin -= n; z.n.gegangen += n; k.s = S.WEG; z.fort++; summiere(z, k, 1);
+  if (z.rm && e >= 0) { const r = z.rm; r.raus[e] += n; r.zuletzt[e] = r.sek; r.sammel[NETZ.ausgaenge[e].sammel] += n; if (k.ho) k.re = heimwegDraussen(e, k.ho - 1); }
+}
+function summiere(z, k, vz) {    // Werte einer Kohorte in die Tagessumme (vz = 1) oder, wenn sie zurückkommt, wieder heraus (vz = -1)
+  const n = k.n * vz, s = z.sum; s.n += n; s.zu += zufrieden(k) * n; s.zw += k.zw * n; s.zg += k.zg * n; s.zh += k.zh * n; s.zp += k.zp * n; s.zs += k.zs * n; s.zb += k.zb * n; s.wm += k.wm * n; s.fz += k.fz * n;
 }
 export const zufrieden = k => Math.max(0, Math.min(100, P.basis + k.zb - k.zw - k.zg - k.zh - k.zp - k.zs));
 
 // ---------- Gedränge ----------
 function ampel(z, m, U, ctx) {
   let neuerStand = false; const pers = z.pers, amp = z.amp, md = z.md, spx = z.spx;
-  for (let a = 0; a < NA; a++) { const alt = amp[a]; if (pers[a] === 0 && alt === 0 && spx[a] === 0) continue;
+  for (let a = 0; a < NA; a++) { const alt = amp[a]; if (pers[a] === 0 && alt === 0 && spx[a] === 0 && !z.spa[a]) continue;
     const d = pers[a] * IFL[a] / 10; if (d > md[a]) md[a] = d;
     if (spx[a] && m >= spx[a]) { spx[a] = 0; if (z.sp[a] === 1 && !z.spa[a]) { z.sp[a] = 0; neuerStand = true; } }
-    const neu = d >= AUFTRAG.rot ? 2 : d >= AUFTRAG.gelb ? (alt === 2 && d >= AUFTRAG.rot - .5 ? 2 : 1) : alt >= 1 && d >= AUFTRAG.gelb - .4 ? 1 : 0; if (neu === alt) continue; amp[a] = neu;
-    if (z.rm) continue;
+    const neu = d >= AUFTRAG.rot ? 2 : d >= AUFTRAG.gelb ? (alt === 2 && d >= AUFTRAG.rot - .5 ? 2 : 1) : alt >= 1 && d >= AUFTRAG.gelb - .4 ? 1 : 0; amp[a] = neu;
+    if (neu === 0 && z.spa[a]) { z.spa[a] = 0; if (z.sp[a] === 1) { z.sp[a] = 0; neuerStand = true; ctx.melde({ art: 'gaeste-umleitung-ende', ort: A[a].n, abschnitt: a, schwere: 1, text: `Umleitung aufgehoben: ${A[a].n} ist wieder frei.` }); } }      // auch während einer Räumung und nach einem Moduswechsel
+    if (neu === alt || z.rm) continue;
     if (neu > alt) ctx.melde({ art: 'gaeste-gedraenge', ort: A[a].n, abschnitt: a, schwere: neu === 2 ? 3 : 1, dichte: Math.round(d * 100) / 100, text: neu === 2 ? `Gedränge rot: ${A[a].n} mit ${d.toFixed(1)} Personen pro m². ${U.lenkt ? 'Das Personal leitet über den zweiten Zugang um.' : 'Umleiten?'}` : `Gedränge gelb: ${A[a].n} mit ${d.toFixed(1)} Personen pro m².` });
-    if (U.lenkt && neu === 2 && !z.sp[a]) { z.sp[a] = 1; z.spa[a] = 1; neuerStand = true; }
-    if (neu === 0 && z.spa[a]) { z.spa[a] = 0; if (z.sp[a] === 1) { z.sp[a] = 0; neuerStand = true; ctx.melde({ art: 'gaeste-umleitung-ende', ort: A[a].n, abschnitt: a, schwere: 1, text: `Umleitung aufgehoben: ${A[a].n} ist wieder frei.` }); } } }
+    if (U.lenkt && neu === 2 && !z.sp[a]) { z.sp[a] = 1; z.spa[a] = 1; neuerStand = true; } }
   if (neuerStand) wegeKey(z);
 }
 
 // ---------- Räumung ----------
-export function raeumungStart(z, m, ctx) {
-  const r = z.rm = { ab: m, sek: 0, n0: z.n.drin, raus: null_(NETZ.ausgaenge.length), zuletzt: null_(NETZ.ausgaenge.length), voll: null_(NETZ.ausgaenge.length), stau: null_(NETZ.ausgaenge.length), sammel: null_(NETZ.sammelplaetze.length), leer: null, vorTor: z.n.vor };
+const FELDER = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * NETZ.feld;
+export const sammelMeter = e => FELDER(NETZ.ausgaenge[e].at, NETZ.sammelplaetze[NETZ.ausgaenge[e].sammel].at);      // Luftlinie vom Ausgang zu seinem Sammelplatz
+// Minuten vom Ausgang über den Sammelplatz außen herum zum eigenen Eingang des Hotels
+const heimwegDraussen = (e, hi) => Math.ceil((sammelMeter(e) + FELDER(NETZ.sammelplaetze[NETZ.ausgaenge[e].sammel].at, A[HOTELS[hi].ab].m)) * P.umweg / GEHMIN);
+export const keinAusgang = (z, dazu = []) => NETZ.ausgaenge.every(a => z.sp[a.ab] === 2 || dazu.includes(a.ab));
+export function raeumungStart(z, m) {
+  const auf = NETZ.ausgaenge.filter((a, e) => z.sp[a.ab] === 2 || e === 0 && z.tore[0]).map(a => a.name); for (const { ab } of NETZ.ausgaenge) z.sp[ab] = z.spa[ab] = z.spx[ab] = 0; z.tore[0] = 0; wegeKey(z);      // alle Ausgänge offen, auch vorher gesperrte und das Stahltor
+  z.rk = []; z.n.rueck = 0;
+  const r = z.rm = { ab: m, geoeffnet: auf, sek: 0, n0: z.n.drin, raus: null_(NETZ.ausgaenge.length), zuletzt: null_(NETZ.ausgaenge.length), voll: null_(NETZ.ausgaenge.length), stau: null_(NETZ.ausgaenge.length), sammel: null_(NETZ.sammelplaetze.length), leer: null, vorTor: z.n.vor };
   for (const q of z.eq) q.length = 0;
   for (const i of ORTE.keys()) { z.ov[i].length = 0; z.ovp[i] = z.ount[i] = z.ores[i] = z.oq[i] = 0; z.oan[i] = z.oab[i] = z.opa[i] = z.opb[i] = 0; z.okr[i] = 0; }
-  const fahren = null_(NO), schon = null_(NO), auf = P.reaktion; for (const k of z.ko) if (k.s === S.FAHR) fahren[k.o]++;
+  const fahren = null_(NO), schon = null_(NO), reaktion = P.reaktion; for (const k of z.ko) if (k.s === S.FAHR) fahren[k.o]++;
   for (const k of z.ko) { k.vz = k.gr = k.ru = -1; k.st = 0;
     switch (k.s) { case S.WEG: case S.RAUS: break;
       case S.VOR: z.n.vor -= k.n; z.n.abgewiesen += k.n; z.pers[VORP] -= k.n; k.s = S.WEG; break;      // vor dem Tor: gehen zum Sammelplatz Süd, waren nie im Park
-      case S.GEH: case S.BUM: case S.SHOW: case S.THEKE: k.o = -1; steh(k, m, 1 + ((rnd(z) * auf[0]) | 0)); break;      // Durchsage hören, Familie sammeln, losgehen
+      case S.GEH: case S.BUM: case S.SHOW: case S.THEKE: k.o = -1; steh(k, m, 1 + ((rnd(z) * reaktion[0]) | 0)); break;      // Durchsage hören, Familie sammeln, losgehen
       case S.FAHR: { const o = ORTE[k.o]; if (o.typ === 'fahrt') { k.bis = m + Math.ceil((AUFTRAG.bahnRaeumung[o.id] || AUFTRAG.bahnRaeumung.sonst) * ++schon[k.o] / fahren[k.o]); break; } }      // Bahnen halten: Fahrgäste kommen nach und nach über Stege und Treppen, die letzten zum Zeitziel des Auftrags
-      default: if (k.s !== S.ANST) z.oin[k.o] -= k.n; k.s = S.RAUS; k.bis = m + 1 + ((rnd(z) * auf[1]) | 0); } }
+      default: if (k.s !== S.ANST) z.oin[k.o] -= k.n; k.s = S.RAUS; k.bis = m + 1 + ((rnd(z) * reaktion[1]) | 0); } }
   return r;
 }
-export function raeumungAus(z, m) {     // Entwarnung: Wer noch im Park ist, bleibt und macht weiter, wo er steht
-  z.rm = null; for (const k of z.ko) if (k.s === S.RAUS) { k.ab = ORTE[k.o].ab; k.o = -1; z.pers[k.ab] += k.n; steh(k, m, 0); } else if (k.s === S.GEH && k.zi === -2) steh(k, m, 0);
+export function raeumungAus(z, m) {     // Entwarnung: Wer noch im Park ist, bleibt und macht weiter, wo er steht. Hotelgäste gehen von den Sammelplätzen zurück in ihr Hotel, Tagesgäste sind fort
+  z.rm = null; for (const k of z.ko) if (k.s === S.WEG) { if (k.ho) { k.bis = m + k.re; z.rk.push(k.id); z.n.rueck += k.n; } } else if (k.s === S.RAUS) { k.ab = ORTE[k.o].ab; k.o = -1; z.pers[k.ab] += k.n; steh(k, m, 0); } else if (k.s === S.GEH && k.zi === -2) steh(k, m, 0);
+}
+function rueckkehr(z, m) {
+  z.rk = z.rk.filter(id => { const k = z.ko[id]; if (m < k.bis) return true; const h = HOTELS[k.ho - 1], n = k.n; summiere(z, k, -1); z.n.rueck -= n; z.n.gegangen -= n; z.n.drin += n; z.oin[h.i] += n; z.ak.push(id);
+    k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.we = h.welt; k.re = 0; k.st = 0; k.bis = m >= AUFTRAG.hotelBis ? 9999 : m + 10; return false; });
 }
 function ausDemHaus(z, k, m, lenkt) {      // durch die Tür eines Gebäudes; Halle und Hotels haben Fluchttüren zu ihrer Notgasse
   const o = ORTE[k.o]; if (z.okr[o.i] < k.n) return; z.okr[o.i] -= k.n;
-  const T = fluchtTab(z, m, lenkt), g = o.flucht, nah = g >= 0 ? Math.min(A[g].l / 2, 40) : Infinity;
+  const T = fluchtTab(z, m, lenkt), g = o.flucht, nah = g >= 0 ? Math.min(A[g].l / 2, P.hallentuer) : Infinity;
   if (g >= 0 && z.sp[g] !== 2 && T.d[o.ab] > nah && z.pers[g] + k.n <= KAP[g]) { k.ab = g; z.pers[g] += k.n; k.s = S.GEH; k.zi = -2; k.tu = -3; k.vo = -1; k.re = nah; k.o = -1; return; }
   if (z.pers[o.ab] + k.n > KAP[o.ab] && z.pers[o.ab] > 0) { z.okr[o.i] += k.n; return; }
   k.ab = o.ab; z.pers[k.ab] += k.n; k.o = -1; fliehe(z, k, m, lenkt);
@@ -364,7 +422,9 @@ function ausDemHaus(z, k, m, lenkt) {      // durch die Tür eines Gebäudes; Ha
 // ---------- Eine Parkminute ----------
 export function minute(z, m, U, ctx) {
   z.minute = m; uhr(z, U, m); if (m % 15 === 0) for (let i = 0; i < NO; i++) { z.ess[i] = z.esn[i]; z.esn[i] = 0; }      // Essen je Viertelstunde, für den Verbrauch der Küchen
-  if (!z.rm) { ankunft(z, m, U); einlass(z, m, U, ctx); }
+  if (m === U.von) { const g = GRUND[einlassGrund(z)]; if (g) ctx.melde({ art: 'gaeste-einlass-zu', ort: 'Stahltor', schwere: 2, text: `Der Park öffnet, aber ${g}. Es kommt niemand hinein.` }); }
+  if (z.rk.length) rueckkehr(z, m);
+  ankunft(z, m, U); if (!z.rm) einlass(z, m, U, ctx);
   if (z.n.drin === 0 && z.n.vor === 0) { if (z.rm && z.rm.leer == null) raeumungEnde(z, ctx); return; }
   orteTakt(z, m, U, ctx); wegStand(z);
   const ko = z.ko, ak = z.ak, kr = z.kr, amp = z.amp, lenkt = U.lenkt, teile = z.rm && z.rm.leer == null ? 6 : 1, sek = 60 / teile, n = ak.length;
@@ -396,20 +456,21 @@ export function verteilung(z) {  // wo die Gäste im Park gerade sind (Auftrag K
 
 // ---------- Regler Gästezahl (Auftrag Kapitel 17): setzt Kohorten nach der Planungsannahme des Auftrags in den Park ----------
 export function regler(z, wert, m, U) {
-  uhr(z, U, m);
+  uhr(z, U, m); const da = () => z.n.drin + z.n.rueck;
+  for (const k of z.ko) if (k.en === -1 && k.s !== S.WEG) { k.en = m + P.bleibt[k.a] / 2; if (k.s === S.GEH && k.tu === -3) steh(k, m, 0); }      // wer nach dem vorigen Reglerstand gehen sollte, bleibt; unten wird neu entschieden
   const ist = Object.values(verteilung(z)), fehlt = P.verteilung.map((t, j) => t * wert - ist[j]), gewichtet = (liste, w) => { let s = 0; const c = liste.map(o => (s += w(o))); if (!(s > 0)) return null; const x = rnd(z) * s; return liste[c.findIndex(y => y >= x)]; };
   const aufWeg = k => { const l = BUMMEL[k.a][4], x = rnd(z) * l[l.length - 1][1]; let i = 0; while (l[i][1] < x) i++; k.ab = l[i][0]; k.we = WELT[k.ab]; z.pers[k.ab] += k.n; steh(k, m, (rnd(z) * 8) | 0); };
-  while (z.n.drin + P.kohorte <= wert) {
+  while (da() + P.kohorte <= wert) {
     const r0 = rnd(z), k = neueKohorte(z, r0 < P.anteil[0] ? 0 : r0 < P.anteil[0] + P.anteil[1] ? 1 : 2, P.kohorte, m - 120); z.n.gekommen += k.n; z.n.eingelassen += k.n; z.n.drin += k.n; z.ak.push(k.id);
     ausstatten(z, k, m - 60 - ((rnd(z) * 180) | 0), U); k.zp = 0;
     let c = 0; for (let j = 1; j < 5; j++) if (fehlt[j] > fehlt[c]) c = j; fehlt[c] -= k.n;                  // dorthin, wo zur Planungsannahme am meisten fehlt
     if (c === 0) { aufWeg(k); continue; }
-    if (c === 1) { const o = gewichtet(FAHRT.filter(o => U.offen[o.i]), o => Math.max(0, STEHPLATZ * proMinute(z, o.i) - z.oq[o.i])); if (o && z.oq[o.i] + k.n <= STEHPLATZ * proMinute(z, o.i)) { k.ab = o.ab; k.we = o.welt; z.pers[k.ab] += k.n; anstellen(z, k, o.i, m, S.ANST); } else { if (o) buche(z, k, o.i); aufWeg(k); } continue; }
+    if (c === 1) { const o = gewichtet(FAHRT.filter(o => U.offen[o.i]), o => Math.max(0, GRENZE * proMinute(z, o.i) - z.oq[o.i])); if (o && z.oq[o.i] + k.n <= GRENZE * proMinute(z, o.i)) { k.ab = o.ab; k.we = o.welt; z.pers[k.ab] += k.n; anstellen(z, k, o.i, m, S.ANST); } else { if (o) buche(z, k, o.i); aufWeg(k); } continue; }
     const liste = c === 2 ? FAHRT : c === 3 ? ESSEN.filter(o => o.typ === 'gastro') : [...LAEDEN, ...WCS];
     const o = gewichtet(liste.filter(o => U.offen[o.i] && (o.typ === 'fahrt' || z.oin[o.i] + k.n <= o.kap)), o => o.typ === 'fahrt' ? RATE[o.i] * o.dauer : o.kap - z.oin[o.i]);
     if (!o) { aufWeg(k); continue; }
     k.ab = o.ab; k.we = o.welt; k.o = o.i; z.oin[o.i] += k.n; k.s = o.typ === 'fahrt' ? S.FAHR : o.typ === 'gastro' ? S.ESS : o.typ === 'shop' ? S.LADEN : S.WC; k.bis = m + 1 + ((rnd(z) * o.dauer) | 0); if (o.typ === 'gastro') k.h0 = m;
   }
-  let ueber = z.n.drin - wert; for (let i = z.ko.length - 1; i >= 0 && ueber > 0; i--) { const k = z.ko[i]; if (k.s !== S.WEG && k.s !== S.VOR && !k.ho) { if (k.en !== -1) k.en = -1; ueber -= k.n; } }   // die zuletzt Gekommenen gehen
-  return z.n.drin;
+  let gehen = 0; for (let i = z.ko.length - 1; i >= 0 && da() - gehen > wert; i--) { const k = z.ko[i]; if (k.s !== S.WEG && k.s !== S.VOR && !k.ho) { k.en = -1; gehen += k.n; } }   // die zuletzt Gekommenen gehen
+  return gehen;
 }

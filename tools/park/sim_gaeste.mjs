@@ -28,6 +28,7 @@ export async function baue(notgassenDatei) {
   const { PARK } = await import(pathToFileURL(path.join(HIER, '..', '..', 'js', 'park', 'daten.gen.js')).href);
   const R = K.aussen.raster, W = K.aussen.breite, H = K.aussen.hoehe, F = PARK.karte.feld, N = W * H;
   const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const N8 = [...NB, [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const drin = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   // Innerhalb des Zauns ist nur Pflaster begehbar (. = D P); Rasen und Asphalt (, _) liegen draußen.
   const pflaster = (x, y) => drin(x, y) && '.=DP'.includes(R[y][x]);
@@ -122,10 +123,11 @@ export async function baue(notgassenDatei) {
   // 6. Kanten: Nachbarn mit der Breite der gemeinsamen Grenze; wechselt die Welt, gehört die Kante zu einem Sektortor
   const grenze = new Map();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (ab[i] < 0) continue; for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = i + dy * W + dx; if (!drin(x + dx, y + dy) || ab[j] < 0 || ab[j] === ab[i]) continue; const a = Math.min(ab[i], ab[j]), b = Math.max(ab[i], ab[j]), k = a * 4096 + b; if (!grenze.has(k)) grenze.set(k, [new Set(), new Set()]); grenze.get(k)[ab[i] === a ? 0 : 1].add(i); grenze.get(k)[ab[i] === a ? 1 : 0].add(j); } }
-  const kanten = [], ohneTor = [];
+  const kanten = [], ohneTor = [], grenzFeld = [];      // grenzFeld: Pflasterfeld in der Mitte jeder Grenze
   for (const [k, [sa, sb]] of [...grenze].sort((p, q) => p[0] - q[0])) { const a = Math.floor(k / 4096), b = k % 4096, alle = [...sa, ...sb], mx = alle.reduce((s, i) => s + i % W, 0) / alle.length + .5, my = alle.reduce((s, i) => s + Math.floor(i / W), 0) / alle.length + .5; let tor = -1;
     if (A[a].welt !== A[b].welt) { let bd = 1e9; torInfo.forEach((t, ti) => { const d = Math.hypot(t.m[0] - mx, t.m[1] - my) * F; if (d < bd) { bd = d; tor = ti; } }); if (bd > 20) ohneTor.push(`${A[a].n} – ${A[b].n} (${r1(bd)} m vom nächsten Tor)`); }
-    kanten.push([a, b, tor >= 0 ? r1(torInfo[tor].felder * F) : r1(Math.min(A[a].eng, A[b].eng)), r1(mx), r1(my), tor]); }
+    kanten.push([a, b, tor >= 0 ? r1(torInfo[tor].felder * F) : r1(Math.min(A[a].eng, A[b].eng)), r1(mx), r1(my), tor]);
+    grenzFeld.push(alle.reduce((x, i) => Math.hypot(i % W + .5 - mx, Math.floor(i / W) + .5 - my) < Math.hypot(x % W + .5 - mx, Math.floor(x / W) + .5 - my) ? i : x)); }
 
   // 7. Türen der Orte, Orte ohne Tür, mobile Stände
   const tueren = {}, nah = {};
@@ -146,10 +148,12 @@ export async function baue(notgassenDatei) {
     while (halde.length) { let bi = 0; for (let i = 1; i < halde.length; i++) if (halde[i][0] < halde[bi][0]) bi = i; const [d, i] = halde[bi]; halde[bi] = halde[halde.length - 1]; halde.pop(); if (d > dist[i]) continue; const x = i % W, y = (i - x) / W; if (imPark(x, y)) { ziel = i; break; }
       for (const [dx, dy] of NB) { const c = x + dx, e = y + dy; if (!drin(c, e)) continue; const j = e * W + c, nd = d + kosten(c, e); if (nd < dist[j]) { dist[j] = nd; vor[j] = i; halde.push([nd, j]); } } }
     const pfad = []; for (let c = ziel; c >= 0; c = vor[c]) pfad.push([c % W, Math.floor(c / W)]); return pfad.reverse(); };
+  const erstesPflaster = [];
   const notgassen = PARK.sicherheit.notausgaenge.map((p, n) => {
     let pfad = karte[n]; const ende = pfad[pfad.length - 1], quelle = !ende ? 'gerechnet' : imPark(...ende) ? 'karte' : 'karte und gerechnet';
     if (quelle !== 'karte') pfad = [...pfad.slice(0, -1), ...suche(ende || feld(p))];
     const erstes = pfad.findIndex(c => imPark(...c)); pfad = pfad.slice(0, erstes + 1);      // die Gasse endet am ersten Feld des Gästepflasters
+    erstesPflaster.push(pfad[pfad.length - 1]);
     const an = pfad[pfad.length - 1], gang = pfad.slice(0, -1), laenge = r1(gang.length * F), zeichen = gang.map(([x, y]) => R[y][x]).join('');
     let haus = null; for (const [key, o] of Object.entries(PARK.orte)) if ((o.art === 'hotel' || key === 'polarhalle') && gang.some(([x, y]) => x >= o.rect[0] - 8 && x <= o.rect[2] + 8 && y >= o.rect[1] - 8 && y <= o.rect[3] + 8 && (o.art !== 'hotel' || [...bauArt].some(([i, a]) => a === 'hotel' && Math.hypot(i % W - x, Math.floor(i / W) - y) <= 3 && inPoly((i % W + .5) * F, (Math.floor(i / W) + .5) * F, o.umriss))))) haus = key;
     const id = A.length, mitte = gang[Math.floor(gang.length / 2)], jeder = Math.max(1, Math.ceil(gang.length / 12));
@@ -157,17 +161,30 @@ export async function baue(notgassenDatei) {
     kanten.push([ab[an[1] * W + an[0]], id, GASSE_BREITE, an[0] + .5, an[1] + .5, -1]);
     return { nr: n + 1, quelle, ab: id, an: ab[an[1] * W + an[0]], haus, laenge, durch: { pflanzung: (zeichen.match(/T/g) || []).length, kulisse: (zeichen.match(/#/g) || []).length, wasser: (zeichen.match(/W/g) || []).length, sonst: (zeichen.match(/[^T#W]/g) || []).length }, felder: gang };
   });
+  // 9. Laufwege für die Ansicht: je Abschnitt von Grenze zu Grenze und von Grenze zur Mitte als Streckenzug, der auf dem Pflaster bleibt
+  const pfade = [], mitteFeld = A.map((a, id) => a.art === 'notgasse' ? -1 : zellen[id].reduce((b, i) => Math.hypot(i % W + .5 - a.m[0], Math.floor(i / W) + .5 - a.m[1]) < Math.hypot(b % W + .5 - a.m[0], Math.floor(b / W) + .5 - a.m[1]) ? i : b));
+  const sicht = (i, j) => { const x0 = i % W + .5, y0 = Math.floor(i / W) + .5, dx = j % W + .5 - x0, dy = Math.floor(j / W) + .5 - y0, l = Math.hypot(dx, dy), n = Math.ceil(l * 10); for (const q of [-.2, 0, .2]) for (let k = 0; k <= n; k++) if (!hp(Math.floor(x0 + dx * k / n - dy / l * q), Math.floor(y0 + dy * k / n + dx / l * q))) return false; return true; };
+  const laufweg = (id, von, nach) => {      // kürzester Weg im Abschnitt (acht Nachbarn, keine Ecken schneiden), dann auf Sichtlinien gekürzt
+    const ok = j => ab[j] === id || j === von || j === nach, dist = new Map([[von, 0]]), vor = new Map(), offen = new Set([von]), fertig = new Set();
+    while (offen.size) { let i = -1; for (const j of offen) if (i < 0 || dist.get(j) < dist.get(i)) i = j; offen.delete(i); fertig.add(i); if (i === nach) break;
+      for (const [dx, dy] of N8) { const j = i + dy * W + dx; if (!ok(j) || fertig.has(j) || dx && dy && !(ok(i + dx) && ok(i + dy * W))) continue; const d = dist.get(i) + Math.hypot(dx, dy); if (!(dist.get(j) <= d)) { dist.set(j, d); vor.set(j, i); offen.add(j); } } }
+    if (!fertig.has(nach)) return null; const weg = []; for (let i = nach; i !== undefined; i = vor.get(i)) weg.push(i); weg.reverse();
+    const kurz = [weg[0]]; for (let i = 0; i < weg.length - 1;) { let j = weg.length - 1; while (j > i + 1 && !sicht(weg[i], weg[j])) j--; kurz.push(weg[j]); i = j; } return kurz.flatMap(i => [i % W, Math.floor(i / W)]); };
+  let ohnePfad = 0;
+  A.forEach((a, id) => { if (a.art === 'notgasse') { const g = notgassen.find(g => g.ab === id), k = kanten.findIndex(k => k[1] === id), l = [...g.felder, erstesPflaster[g.nr - 1]].reverse(), kurz = [l[0]];
+      for (let i = 0; i < l.length - 1;) { let j = l.length - 1; const gerade = j => { const [ax, ay] = l[i], [bx, by] = l[j], n = Math.hypot(bx - ax, by - ay); return l.slice(i, j).every(([x, y]) => Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / n <= .8); }; while (j > i + 1 && !gerade(j)) j--; kurz.push(l[j]); i = j; } pfade.push([id, k, -1, ...kurz.flat().map(r1)]); return; }
+    const eigene = kanten.map((k, i) => i).filter(i => kanten[i][0] === id || kanten[i][1] === id).filter(i => i < grenzFeld.length);
+    eigene.forEach((k, n) => { for (const ziel of [-1, ...eigene.slice(n + 1)]) { const p = laufweg(id, grenzFeld[k], ziel < 0 ? mitteFeld[id] : grenzFeld[ziel]); if (p) pfade.push([id, k, ziel, ...p]); else ohnePfad++; } }); });
   const sammel = PARK.sicherheit.sammelplaetze.map(s => ({ name: s.name, at: [r1(s.at[0] / F), r1(s.at[1] / F)] }));
   const naechsterSammel = c => sammel.reduce((b, s, i) => Math.hypot(s.at[0] - c[0], s.at[1] - c[1]) < Math.hypot(sammel[b].at[0] - c[0], sammel[b].at[1] - c[1]) ? i : b, 0);
   const torKante = kanten.find(k => k[5] === 0);
   const ausgaenge = [{ name: 'Stahltor', art: 'tor', ab: VORP, at: torInfo[0].m, sammel: naechsterSammel(torInfo[0].m), breite: torKante ? torKante[2] : 0 },
     ...notgassen.map(g => ({ name: `Notausgang ${g.nr}`, art: 'not', ab: g.ab, at: g.felder[0], sammel: naechsterSammel(g.felder[0]), breite: GASSE_BREITE }))];
 
-  // 9. Messung Abnahmepunkt 3: Fläche der Gassen und Plätze in den vier Welten, engste Stelle je Weg, alle Stellen unter 3,5 m
+  // 10. Messung Abnahmepunkt 3: Fläche der Gassen und Plätze in den vier Welten, engste Stelle je Weg, alle Stellen unter 3,5 m
   const flWelt = {}; for (const w of WELTEN.slice(1)) flWelt[w] = r1(A.filter(a => a.welt === w && a.art !== 'notgasse').reduce((s, a) => s + a.fl, 0));
   const nachUmriss = {}; PARK.bereiche.slice(0, 4).forEach((b, bi) => { let n = 0; for (let i = 0; i < N; i++) if (haupt[i] && inPoly((i % W + .5) * F, (Math.floor(i / W) + .5) * F, b.umriss)) n++; nachUmriss[WELTEN[bi + 1]] = r1(n * F * F); });
   const schmal = i => haupt[i] && sek[i] > 0 && breite[i] < MIN_BREITE && R[Math.floor(i / W)][i % W] !== 'D', gruppe = new Int32Array(N).fill(-1), stellen = []; let nischen = 0, nischenFelder = 0;
-  const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   for (let s = 0; s < N; s++) { if (!schmal(s) || gruppe[s] >= 0) continue; const cl = [s], st = [s]; gruppe[s] = s; while (st.length) { const i = st.pop(); for (const [dx, dy] of N8) { const j = i + dy * W + dx; if (schmal(j) && gruppe[j] < 0) { gruppe[j] = s; st.push(j); cl.push(j); } } }
     const kontakt = new Set(); for (const i of cl) for (const [dx, dy] of NB) { const j = i + dy * W + dx; if (haupt[j] && !schmal(j) && R[Math.floor(j / W)][j % W] !== 'D') kontakt.add(j); }
     let fronten = 0; const gesehen = new Set(); for (const k of kontakt) { if (gesehen.has(k)) continue; fronten++; const q = [k]; gesehen.add(k); while (q.length) { const i = q.pop(); for (const [dx, dy] of N8) { const j = i + dy * W + dx; if (kontakt.has(j) && !gesehen.has(j)) { gesehen.add(j); q.push(j); } } } }
@@ -183,19 +200,19 @@ export async function baue(notgassenDatei) {
     wege: wegMess.map(w => ({ name: w.name, soll: w.soll, mittel: r1(w.summe / Math.max(w.proben, 1)), eng: r2(w.eng), engBei: w.engBei, laenge: r1(w.laenge), luecken: w.luecken })),
     stellen, nischen, nischenFelder, tuerFelder,
     tore: torInfo.map((t, ti) => ({ name: t.name, breite: r1(t.felder * F), versatz: r1(t.fuss.d), welten: t.welten.map(w => WELTEN[w]), kanten: kanten.filter(k => k[5] === ti).length })),
-    lecks, ohneTor, ohneSektor, verwaist,
+    lecks, ohneTor, ohneSektor, verwaist, ohnePfad,
     notgassen: ['karte', 'karte und gerechnet', 'gerechnet'].map(q => `${q}: ${notgassen.filter(g => g.quelle === q).map(g => g.nr).join(', ') || 'keine'}`).join('; '),
   };
   for (const a of A) { delete a.p; if (a.w < 0) delete a.w; }
   return { v: 1, feld: F, welten: WELTEN, abschnitte: A, kanten, tueren, nah, staende, wegMitte,
     tore: torInfo.map((t, ti) => ({ name: t.name, at: [t.m[0] + .5, t.m[1] + .5], breite: r1(t.felder * F), welten: t.welten.map(w => WELTEN[w]) })),
-    ausgaenge, sammelplaetze: sammel, notgassen, messung };
+    ausgaenge, sammelplaetze: sammel, notgassen, pfade, messung };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const n = await baue(), m = n.messung;
   const zeilen = ['// Erzeugt von tools/park/sim_gaeste.mjs aus tools/park/data/imaginelane-karte.json und js/park/daten.gen.js. Nicht von Hand ändern.',
-    '// Wegenetz der Gäste: Abschnitte (fl m², l m, b mittlere Breite, eng engste Stelle, m Mitte und pu Punkte in Feldern), Kanten [a, b, Breite m, x, y der Grenze, Tor].',
+    '// Wegenetz der Gäste: Abschnitte (fl m², l m, b mittlere Breite, eng engste Stelle, m Mitte und pu Punkte in Feldern), Kanten [a, b, Breite m, x, y der Grenze, Tor], pfade [Abschnitt, Kante, Kante oder -1 (Mitte; Notgasse: Ausgang), x, y, x, y, …] in Feldern.',
     'export const NETZ = ' + JSON.stringify(n) + ';', 'export default NETZ;', ''];
   fs.mkdirSync(path.dirname(ZIEL), { recursive: true }); fs.writeFileSync(ZIEL, zeilen.join('\n'), 'utf8');
   console.log(ZIEL, fs.statSync(ZIEL).size, 'Bytes;', n.abschnitte.length, 'Abschnitte,', n.kanten.length, 'Kanten,', Object.keys(n.tueren).length, 'Türen,', n.ausgaenge.length, 'Ausgänge');
@@ -205,6 +222,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`Durchgänge unter ${MIN_BREITE} m: ${m.stellen.length}`, m.stellen.map(s => `${s.breite} m bei ${s.bei} (${s.abschnitt}, ${s.felder} Felder)`).join('; '));
   console.log(`Nischen unter ${MIN_BREITE} m (Sackfelder am Rand): ${m.nischen} mit ${m.nischenFelder} Feldern; Türfelder ${m.tuerFelder}`);
   console.log('Tore:', m.tore.map(t => `${t.name} ${t.breite} m, ${t.welten.join('|')}, ${t.kanten} Kanten, Versatz ${t.versatz} m`).join('; '));
-  console.log('Lecks:', m.lecks, 'Weltgrenze ohne Tor:', m.ohneTor, 'ohne Sektor:', m.ohneSektor, 'verwaist:', m.verwaist);
+  console.log('Lecks:', m.lecks, 'Weltgrenze ohne Tor:', m.ohneTor, 'ohne Sektor:', m.ohneSektor, 'verwaist:', m.verwaist, 'Laufwege:', n.pfade.length, 'ohne Laufweg:', m.ohnePfad);
   for (const g of n.notgassen) console.log(`  Notgasse ${g.nr} (${g.quelle}): ${g.laenge} m an ${n.abschnitte[g.an].n} (${n.abschnitte[g.ab].welt}), ${JSON.stringify(g.durch)}${g.haus ? ', dient auch ' + g.haus : ''}`);
 }
