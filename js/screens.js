@@ -518,7 +518,7 @@ const themeBg = theme => EXT.bg(theme) || `art/bg-${THEME_BG[theme] || 'menu'}.p
 const THEME_BG = { neuschwabenland: 'neuschwabenland', hangar: 'neuschwabenland', pcsale: 'pcsale', keller: 'keller', mosel: 'mosel', bruch: 'ranger', zypern: 'anzeige', haus: 'haus', bank: 'bank', lager: 'lager' }; // v18: neue Schauplätze (markt hat noch keine Kulisse: Rückfall bg-menu)
 // Bestwert mit Einheit in Einzahl/Mehrzahl („1 Baum", „3 Bäume"); Missionen ohne Einheit nur die Zahl
 const BEST_UNIT = { steal: ['Münze', 'Münzen'], sabotage: ['Flugscheibe', 'Flugscheiben'], fetch: ['PS3', 'PS3'], unplug: ['Stecker', 'Stecker'], valve: ['Anschluss', 'Anschlüsse'], ignite: ['Baum', 'Bäume'] };
-const bestText = (m, n) => { const u = m.objective.unit || (m.loot === 'q-sack' ? ['Sack', 'Säcke'] : BEST_UNIT[m.objective.type]); // Jahr 2027: objective.unit = eigene Einheit („5 Nubbel“ statt „5 Bäume“)
+const bestText = (m, n) => { const u = m.objective.unit || (m.loot === 'q-sack' ? ['Sack', 'Säcke'] : BEST_UNIT[m.objective.type]); // Jahr 2027: objective.unit = eigene Einheit statt „5 Bäume“, als [Einzahl, Mehrzahl]
   return u ? countText(n, u) : String(n); }; // v12: Rabino trägt Säcke statt Münzen
 // v9: Strafe, wenn ein Gegner der Mission erwischen kann (Ranger: fine), sonst 0
 const missionFine = m => Math.max(0, ...m.layouts.flatMap(l => l.variants.flatMap(v => v.enemies.map(e => ENEMY_TYPES[e.type]?.fine || 0))));

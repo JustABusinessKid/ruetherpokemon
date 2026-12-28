@@ -427,6 +427,6 @@ test('Beweis: Der Probemonat brauchte keine Änderung an einer gemeinsamen Datei
   // die gemeinsamen Dateien, die Monats-Agenten nie anfassen, kennen auch keinen der zwölf Monate beim Namen (außer Registry, index.html, sw.js)
   const shared = ['js/app.js', 'js/data.js', 'js/battle.js', 'js/battle-ui.js', 'js/progress.js', 'js/season.js', 'js/quest/engine.js', 'js/quest/draw.js', 'js/quest/view.js', 'js/online.js', 'js/online-merge.js',
     'js/spawn.js', 'js/stops.js', 'js/screens.js', 'js/map.js', 'js/xmas.js', 'js/ext.js', 'js/jahr/kern.js', 'js/jahr/ui.js', 'js/jahr/muster.js', 'tools/online-sync.mjs', 'tools/make_sw.py', 'css/jahr.css'];
-  for (const f of shared) assert.equal(/m(0[1-9]|1[0-2])-[a-z]+/.test(readFileSync(new URL(f, root), 'utf8').replace(/m\d\d-(wallstreet|alaaf|bombe|post|depot)[^\n]*\/\/[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), false, `${f} nennt einen Monat im Code`);
+  for (const f of shared) assert.equal(/m(0[1-9]|1[0-2])-[a-z]+/.test(readFileSync(new URL(f, root), 'utf8').replace(/m\d\d-(wallstreet|bombe|post|depot)[^\n]*\/\/[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '')), false, `${f} nennt einen Monat im Code`);
   setClock(null);
 });

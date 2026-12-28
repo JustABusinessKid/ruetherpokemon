@@ -1,5 +1,5 @@
-// Ostsee-Kur in Zingst (2027-05-11 bis 2027-05-28): die Welt. Der Block stand im ersten Plan im Februar hinter dem Karneval (m02-alaaf)
-// und ist in den Mai gezogen; er läuft dort neben m05-mai und steht in der Registry davor (seine Fischbuden gelten vor dem Bierzelt).
+// Ostsee-Kur in Zingst (2027-05-11 bis 2027-05-28): die Welt. Die Kur stand im ersten Plan im Februar und ist in den Mai gezogen;
+// sie läuft dort neben m05-mai und steht in der Registry davor (ihre Fischbuden gelten vor dem Bierzelt).
 // Seebrücke mit der Möwe (bleibt), Charter-Haunebu, Friesennerz, Fischbuden, Möwen; dauerhaft die Stefan-Ergänzungen und „Stefan ruft“.
 // Daten der Kämpfe: b/kampf.js, System: b/system.js, Optik: css/jahr/m05-zingst.css. Übergabe: docs/jahr/m05-zingst.md.
 import { ART, BOSSE, SPRUECHE_BOSSE, ARENEN, PATCHES } from './b/kampf.js';
@@ -35,7 +35,7 @@ export default {
   news: () => NEWS,
   mix: () => MIX,
 
-  wrapped: () => [], // der Jahresrückblick hat keine Karte der Kur (die zwei Karten des Karnevals bleiben in m02-alaaf)
+  wrapped: () => [], // der Jahresrückblick hat keine Karte der Kur; der Rahmen erwartet die Funktion von jedem Monat
 
   achievements: [
     { id: 'm02-strandkorbkoenig', name: 'Strandkorb-König', desc: 'Gewinne den Strandkorb-Krieg', icon: 'trophy', when: (save, c) => c.done('m02-strandkorb') },

@@ -10,8 +10,8 @@
 - Missions-Kennungen wie in der Tabelle „Feste Kennungen“: `m04-osterfeuer`, `m04-fruehstueck`, `m04-eierversteck`, `m04-ps3lager`,
   `m04-mms`, `m04-lueften`, `m04-keller` (für `done()`, z. B. Mief −20 % HP nach `m04-lueften`, Erfolge „Sperrmüll-König“, „Viktors
   Fenster offen“).
-- Christians Dosenbier (Quest-Fähigkeit `beer`) ist laut Februar-Plan bis einschließlich 27.3. gesperrt. Das Osterfeuer XXL beginnt
-  deshalb am 29.3. und braucht von B keine eigene Sperre oder Freigabe.
+- Christians Dosenbier (Quest-Fähigkeit `beer`) ist zu Ostern frei. Das Osterfeuer XXL beginnt am 29.3. (Ostermontag) und braucht von B
+  keine eigene Sperre oder Freigabe.
 - Sonst nichts: keine Datei, kein Bild, kein CSS von B wird benutzt.
 
 ## Was gebaut ist

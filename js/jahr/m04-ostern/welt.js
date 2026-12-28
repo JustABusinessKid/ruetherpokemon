@@ -1,6 +1,6 @@
 // Ostern und Frühjahrsputz (2027-03-26 bis 2027-04-30): die Welt des Monats. Gehört Agent B (Welt).
 // Datenform und Beispiele: docs/jahr-2027.md, Abschnitt „Fundament“. Eigene Hilfsdateien nur unter js/jahr/m04-ostern/b/.
-// Teil 1 Ostern (26.3.–5.4.): Eiersuche, Fastenbrechen am Ostersonntag, Arena Osterinsel, am 1.4. der Aprilscherz.
+// Teil 1 Ostern (26.3.–5.4.): Eiersuche, Osterfrühschoppen am Ostersonntag, Arena Osterinsel, am 1.4. der Aprilscherz.
 // Teil 2 Frühjahrsputz (6.–30.4.): Sperrmüllhaufen statt Dosenbier-Stops, Trödelalbum, Arena Viktors Wohnung.
 import { now } from '../../clock.js';
 import { von } from '../kern.js';
@@ -19,9 +19,9 @@ const UEBERNAHME = '<div class="m04b-ceo"><img src="sprites/moshe.png" alt=""><p
   + '<p class="sub">Die finanzielle Wahrheit: Der Preis war vorher einfach zu niedrig.</p>';
 
 // Erfolge. „Schokohase geschmolzen“ gibt es nicht mehr (der Boss ist jetzt der Ur-Moai): dafür „Stein erweicht“. ab = sichtbar und prüfbar ab diesem Tag
-// (Fastenbrechen ab Ostersonntag, Frühjahrsputz ab 6.4., „Lüften bei Viktor“ ab seinem Termin am 20.4.).
+// (Osterfrühschoppen ab Ostersonntag, Frühjahrsputz ab 6.4., „Lüften bei Viktor“ ab seinem Termin am 20.4.).
 const ERFOLGE = [
-  { id: 'm04-fastenbrechen', ab: '2027-03-28', name: 'Fastenbrechen', desc: 'Gewinne am Ostersonntag einen Arenakampf mit Christian im Team', icon: 'beer', when: (save, c) => !!c.sys?.fasten },
+  { id: 'm04-fruehschoppen', ab: '2027-03-28', name: 'Osterfrühschoppen', desc: 'Gewinne am Ostersonntag einen Arenakampf mit Christian im Team', icon: 'beer', when: (save, c) => !!c.sys?.schoppen },
   { id: 'm04-eiersucher', name: 'Eiersucher', desc: `Fange ${EIER_ZIEL} Ostereier`, icon: 'star', when: (save, c) => (c.sys?.eier || 0) >= EIER_ZIEL },
   { id: 'm04-moai', name: 'Stein erweicht', desc: 'Besiege den Ur-Moai auf der Osterinsel', icon: 'trophy', when: (save, c) => c.arena('m04-osterinsel').level > 1 || c.arena('m04-osterinsel').mastered },
   { id: 'm04-sperrmuell', ab: '2027-04-06', name: 'Sperrmüll-König', desc: `Durchwühle ${HAUFEN_ZIEL} Sperrmüllhaufen`, icon: 'bag', when: (save, c) => (c.sys?.haufen || 0) >= HAUFEN_ZIEL },
@@ -72,8 +72,8 @@ export default {
   charter: z => (z.teil.ostern ? [{ id: 'm04-osterflug', name: 'Osterinsel', arena: 'm04-osterinsel', text: 'Zu Ostern gratis: Die Charter-Haunebu fliegt dich zur Osterinsel und zurück.' }] : []),
   // Wer bei Viktor gelüftet hat, kämpft gegen einen Mief mit 20 % weniger HP
   battle: ({ arena, done }) => (arena.id === 'm04-wohnung' && done('m04-lueften') ? { hp: 0.8 } : null),
-  // Christians Fastenbrechen: am Ostersonntag 24 Stunden doppelter Schaden (die Fastenzeit-Sperre bis Karsamstag gehört dem Februar)
-  staerken: [{ kampf: ['Werfen mit Dosenbier'], faktor: 2, from: '2027-03-28', to: '2027-03-28', grund: 'Fastenbrechen' }],
+  // Christians Osterfrühschoppen: am Ostersonntag 24 Stunden doppelter Schaden
+  staerken: [{ kampf: ['Werfen mit Dosenbier'], faktor: 2, from: '2027-03-28', to: '2027-03-28', grund: 'Osterfrühschoppen' }],
 
   // ---------- Varianten ----------
   skins: [
@@ -84,7 +84,7 @@ export default {
   // ---------- Deko im Fenster (Bilder an Markern, Arenen und Stops: css/jahr/m04-ostern-b.css) ----------
   look: z => [z.teil.ostern && 'ostern', z.teil.putz && 'putz', z.tag.ostersonntag && 'ostersonntag', z.tag.aprilscherz && 'aprilscherz'].filter(Boolean).join(' '),
   banner: (z, api) => (z.tag.aprilscherz ? { title: 'Rabino Empire', line: 'Moshe hat Rüther GO übernommen. Alles 50 % teurer.', face: 'moshe' }
-    : z.tag.ostersonntag ? { title: 'Fastenbrechen', line: 'Christians Dosenbier ist wieder frei. Heute doppelter Schaden.', face: 'christian' }
+    : z.tag.ostersonntag ? { title: 'Osterfrühschoppen', line: 'Christian hat Dosenbier im Osternest gefunden. Heute doppelter Schaden.', face: 'christian' }
     : z.teil.ostern ? { title: 'Eiersuche', line: `${api.peek()?.sys?.eier || 0} Eier gefunden. In jedem zehnten steckt ein Oster-Rüther.`, face: 'hildegard' }
     : { title: 'Frühjahrsputz', line: `Trödelalbum: ${anzahl(api.peek()?.sys)} von ${N} Stücken.`, face: 'hildegard' }),
   stops: z => (z.tag.aprilscherz ? { name: 'Dosenbier-Stop', icon: 'art/icon-beer.png', cooling: 'Dieser Stop kühlt noch ab. Die Servicegebühr nicht.', fee: 10, feeText: 'Servicegebühr',
@@ -96,12 +96,12 @@ export default {
   clip: z => (z.tag.aprilscherz ? { jede: 120_000, skipAb: 20_000, videos: 'moshe', titel: 'Rabino Empire präsentiert', text: 'Eine Botschaft Ihres neuen CEO.' } : null),
   news: z => [
     ...(z.tag.aprilscherz ? ['Rabino Empire übernimmt Rüther GO. Alle Preise plus 50 Prozent.', 'Neuer CEO Moshe Hillel: „Der Preis war vorher zu niedrig.“'] : []),
-    ...(z.tag.ostersonntag ? ['Fastenbrechen: Dosenbier-Aktie plus 70 Prozent.'] : []),
+    ...(z.tag.ostersonntag ? ['Osterfrühschoppen: Dosenbier-Aktie plus 70 Prozent.'] : []),
     ...(z.teil.ostern ? ['Eiersuche: In jedem zehnten Ei steckt ein Oster-Rüther.'] : []),
     ...(z.teil.putz ? ['Frühjahrsputz: Hildegard kontrolliert mit weißem Handschuh.', 'Sperrmüll in ganz Hagen. Micha trägt alles wieder rein.'] : []),
   ],
   mix: z => (z.tag.aprilscherz ? { christian: { fight: ['Feindliche Übernahme? Ich hätte mehr verlangt.'] }, hildegard: { appear: ['Junge, wer ist dieser Moshe?'] } }
-    : z.tag.ostersonntag ? { christian: { appear: ['Vierzig Tage ohne Dosenbier. Jetzt mit Zinsen.'], fight: ['Fastenbrechen. Plus 70 Prozent Schaum.'] } }
+    : z.tag.ostersonntag ? { christian: { appear: ['Dosenbier im Osternest. Hab ich vorher gesagt.'], fight: ['Osterfrühschoppen. Plus 70 Prozent Schaum.'] } }
     : z.teil.ostern ? { hildegard: { appear: ['Junge, such die Eier. Aber ordentlich.'] }, ramona: { appear: ['Die Eier sind noch gut. Die sind von letztem Jahr.'] }, viktor: { appear: ['Faule Eier? Das bin ich nicht.'] } }
     : { hildegard: { appear: ['Frühjahrsputz. Jeder eine Wohnung.'], fight: ['Junge, das nennst du sauber?'] }, micha: { appear: ['Die ist noch gut. Die bleibt.'] }, ramona: { appear: ['Die M&Ms bleiben. Die sind noch gut.'] }, viktor: { appear: ['Lüften wird überschätzt.'] } }),
   board: z => (z.teil.putz ? [row => (row.x?.troedel > 0 ? `Trödel ${row.x.troedel}/${N}` : '')] : []),
@@ -113,14 +113,14 @@ export default {
   // ---------- Erfolge: jeder erst ab seinem Tag sichtbar (ERFOLGE oben), damit das Profil am Karfreitag nichts vom Frühjahrsputz verrät ----------
   get achievements() { const t = +now(); return ERFOLGE.filter(a => !a.ab || t >= von(a.ab)).map(({ ab, ...a }) => a); },
 
-  // ---------- System: Eiersuche, Fastenbrechen, Aprilscherz, Trödelalbum ----------
+  // ---------- System: Eiersuche, Osterfrühschoppen, Aprilscherz, Trödelalbum ----------
   system: {
-    // eier/hasen: gefangene Ostereier und Oster-Rüther; fasten: Erfolg; scherz: Übernahme gesehen, „April, April“ steht aus; zuviel: Aufpreise
+    // eier/hasen: gefangene Ostereier und Oster-Rüther; schoppen: Erfolg „Osterfrühschoppen“; scherz: Übernahme gesehen, „April, April“ steht aus; zuviel: Aufpreise
     // und Gebühren des 1.4.; haufen: durchwühlte Sperrmüllhaufen; seit: Haufen seit dem letzten Fund; fund: Funde an Stops heute;
     // album: 24 Stücke (0/1); seiten: bezahlte Seiten; voll: Rüther fürs volle Album vergeben
     clean(raw) {
       const r = obj(raw), f = obj(r.fund), bits = (a, n) => Array.from({ length: n }, (_, i) => (Array.isArray(a) && a[i] ? 1 : 0));
-      return { eier: int(r.eier), hasen: int(r.hasen), fasten: r.fasten === true, scherz: r.scherz === true, zuviel: int(r.zuviel), haufen: int(r.haufen), seit: int(r.seit, HAUFEN_JE_FUND),
+      return { eier: int(r.eier), hasen: int(r.hasen), schoppen: r.schoppen === true, scherz: r.scherz === true, zuviel: int(r.zuviel), haufen: int(r.haufen), seit: int(r.seit, HAUFEN_JE_FUND),
         fund: { tag: typeof f.tag === 'string' && /^\d{4}-\d\d-\d\d$/.test(f.tag) ? f.tag : '', n: int(f.n, FUND_AM_TAG) }, album: bits(r.album, N), seiten: bits(r.seiten, SEITEN.length), voll: r.voll === true };
     },
     tick(api) {
@@ -136,7 +136,7 @@ export default {
         api.sats.add(zurueck + APRIL_BONUS); api.save(); api.sfx('win');
         api.popup({ title: 'April, April!', icon: 'coin', html: `<p>Rabino Empire hat Rüther GO nie gekauft. Moshe verkauft weiter nur sein Buch.</p><p>Aufpreise und Gebühren von gestern zurück: <b>${fmt(zurueck)} Sats</b><br>Schmerzensgeld: <b>${fmt(APRIL_BONUS)} Sats</b></p>`, buttons: [{ label: 'Sehr witzig', primary: true }] });
       }
-      if (z.tag.ostersonntag && api.einmalAmTag('fanfare')) { api.sfx('win'); api.haptic([40, 60, 40, 60, 120]); api.toast('Fastenbrechen! Christians Dosenbier ist wieder frei: heute doppelter Schaden.', { icon: 'beer', kind: 'achievement' }); api.save(); }
+      if (z.tag.ostersonntag && api.einmalAmTag('fanfare')) { api.sfx('win'); api.haptic([40, 60, 40, 60, 120]); api.toast('Osterfrühschoppen! Christian hat Dosenbier im Osternest gefunden: heute doppelter Schaden.', { icon: 'beer', kind: 'achievement' }); api.save(); }
       if (api.inv.get('troedel') > 0) { melde(api, sortiere(api)); api.save(); } // Trödel aus den Missionen (Belohnung von A) einkleben
     },
     sections: api => { const st = api.peek()?.sys; return api.z.teil.putz || anzahl(st) > 0 ? [{ id: 'album', title: 'Trödelalbum', text: `${anzahl(st)} von ${N} Stücken eingeklebt.`, go: 'Aufschlagen', face: 'hildegard', done: !!st?.voll }] : []; },
@@ -147,7 +147,7 @@ export default {
       arenaWin(e, api) {
         if (!api.z.tag.ostersonntag) return;
         const box = api.box();
-        if (api.team().some(uid => box.find(i => i.uid === uid)?.id === 'christian')) api.state.fasten = true;
+        if (api.team().some(uid => box.find(i => i.uid === uid)?.id === 'christian')) api.state.schoppen = true;
       },
       stop(e, api) {
         const z = api.z;

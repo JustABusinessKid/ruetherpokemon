@@ -42,7 +42,7 @@ const treffer = (s, name, input) => bis(s, 'enemyAttack', e => e.attack.name ===
 
 test('Zeitfenster: vor dem 1.9. ist nichts vom Monat da; im September alles; danach bleibt nur, was bleiben soll', () => {
   const save = fresh(); env(save);
-  // Stefan: nur der eigene Anteil des Septembers (der Februar erweitert ihn seit dem 11.2. dauerhaft): Attacken, Regeln oder Sprüche aus den Patches dieses Monats
+  // Stefan: nur der eigene Anteil des Septembers (die Ostsee-Kur erweitert ihn seit dem 11.5. dauerhaft): Attacken, Regeln oder Sprüche aus den Patches dieses Monats
   const P = M.b.patches.filter(p => p.boss === 'stefan'), stefanMeins = () => { const d = J.bossDef('stefan'); return P.some(p => (p.fast && d.fast === p.fast) || (p.charged || []).some(c => d.charged.includes(c)) || (p.rules || []).some(r => (d.rules || []).includes(r))); };
   const mine = () => ({
     arena: J.arenasNow().some(x => x.id === ID), charter: J.charterZiele().some(z => z.id === ID), ort: J.arenenMitOrt().some(x => x.id === ID),
@@ -240,7 +240,7 @@ test('Sprüche: Mosel-Sprüche der Rüther und Stefans Camping-Sprüche nur im S
   for (const r of RUETHERS) assert.equal(J.lineMix()[r.id].fight.length >= 3, true, r.id);
   const st = hoer('stefan', 'fight');
   for (const l of STEFAN) assert.ok(st.has(l), l);
-  // Vergleich mit dem Stand direkt vor dem Start (der Februar hat Stefan seit dem 11.2. dauerhaft eine fünfte Lade-Attacke gegeben)
+  // Vergleich mit dem Stand direkt vor dem Start (die Ostsee-Kur hat Stefan seit dem 11.5. dauerhaft eine fünfte Lade-Attacke gegeben)
   const vorher = J.bossDef('stefan', new Date('2027-08-31T23:59')), jetzt = J.bossDef('stefan');
   assert.deepEqual([jetzt.fast, jetzt.charged, jetzt.rules], [vorher.fast, vorher.charged, vorher.rules], 'an Stefans Attacken ändert der September nichts');
   for (const l of [...STEFAN, ...Object.values(LINES[BOSS]).flat()]) assert.doesNotMatch(l, /riech|geruch|stink|duft|deo|müffel|nase/i, l);

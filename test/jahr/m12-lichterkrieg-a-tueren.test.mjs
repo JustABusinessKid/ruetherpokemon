@@ -23,9 +23,11 @@ test('Kalender Jahr 2: 24 Türen führen in der Reihenfolge des Jahres an Orte a
   assert.equal(new Set(KAL.doors.map(d => d.title)).size, 24);
   const monate = KAL.doors.map(d => monatVon(d.theme));
   assert.deepEqual(monate, ['m01', 'm01', 'm02', 'm02', 'm02', 'm03', 'm03', 'm04', 'm04', 'm04', 'm05', 'm05', 'm06', 'm06', 'm07', 'm07', 'm08', 'm09', 'm09', 'm10', 'm10', 'm10', 'm11', 'm11']);
-  assert.deepEqual([...new Set(monate)], ['m01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11'], 'jeder Monat von Januar bis November, auch der August (Ibiza)');
+  assert.deepEqual([...new Set(monate)], ['m01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11'], 'jeder Monat des Plans von Januar bis November, auch der August (Ibiza); m02 ist das Kürzel der Ostsee-Kur (Türen 3 bis 5)');
+  assert.deepEqual(KAL.doors.slice(2, 5).map(d => d.theme), ['m02-kurpark', 'm02-strand', 'm02-lokal'], 'die drei Schauplätze der Kur, jeder einmal');
+  // „Alter Markt“ stand im Plan: Karneval 2027 ist gestrichen, Tür 3 führt stattdessen in den Kurpark von Zingst
   const orte = KAL.doors.map(d => d.place).join(' | ');
-  for (const ort of ['Börse', 'Alter Markt', 'Zingst', 'Rabino Expo', 'Osterinsel', 'Jobcenter', 'Grillplatz', 'Hüttenbergstraße', 'Ibiza', 'Mosel', 'Spukfestung', 'Umspannwerk']) assert.ok(orte.includes(ort), `${ort} fehlt: ${orte}`);
+  for (const ort of ['Börse', 'Zingst', 'Rabino Expo', 'Osterinsel', 'Jobcenter', 'Grillplatz', 'Hüttenbergstraße', 'Ibiza', 'Mosel', 'Spukfestung', 'Umspannwerk']) assert.ok(orte.includes(ort), `${ort} fehlt: ${orte}`);
   // Schauplätze anderer Monate werden benutzt, wie sie sind; Gegnertypen kommen aus dem Monat des Orts oder aus dem Grundspiel
   for (const d of KAL.doors) {
     const q = Q[d.id], m = monatVon(d.theme);
@@ -126,12 +128,12 @@ test('Türen 13, 14, 15 und 19: Orte aus dem Sommer, aber es ist Dezember: Schne
 });
 
 // ---------- der Kniff einzelner Türen ----------
-test('Tür 3 (Alter Markt): der Köbes hängt einen Kranz Kölsch an, der macht langsam, je Rüther einmal', () => {
-  const st = start('m12-tuer-03'), u = st.units[0], koebes = st.enemies.find(e => e.type === 'm02-koebes');
-  st.enemies.splice(0, st.enemies.length, koebes); koebes.i = 0; Object.assign(koebes, { x: 8.5, y: 12.5, dir: Math.PI, patrol: [] });
+test('Tür 3 (Zingst, Kurpark): der Kurdirektor drückt einem die Kurordnung in die Hand, die macht langsam, je Rüther einmal', () => {
+  const st = start('m12-tuer-03'), u = st.units[0], direktor = st.enemies.find(e => e.type === 'm02-kurdirektor');
+  st.enemies.splice(0, st.enemies.length, direktor); direktor.i = 0; Object.assign(direktor, { x: 8.5, y: 12.5, dir: Math.PI, patrol: [] });
   setze(st, u, 5, 12);
   const talk = typ(lauf(st, 3000), 'talk')[0];
-  assert.deepEqual([talk.tag, talk.tagLabel, u.slowK], ['kranz', 'Kranz Kölsch', 0.7]);
+  assert.deepEqual([talk.tag, talk.tagLabel, u.slowK], ['kurordnung', 'Kurordnung, drei Ordner', 0.7]);
 });
 
 test('Tür 4 (Zingst): Möwen fliegen und nehmen die Kugel ab, sie liegt wieder im Strandkorb', () => {

@@ -58,7 +58,7 @@ Die 24 Türen (Tag · Ort · Schauplatz · Kniff · Empfehlung):
 |---|---|---|---|---|
 | 1 | New Yorker Börse | `m01-parkett` | Takt: alle starren auf den Ticker | Christian |
 | 2 | Fifth Avenue | `m01-avenue` | Tragelast klirrt | Hildegard |
-| 3 | Köln, Alter Markt | `m02-veedel` | Köbes hängt einen Kranz an (langsam) | Hildegard |
+| 3 | Zingst, Kurpark | `m02-kurpark` | Kurdirektor drückt einem die Kurordnung in die Hand (langsam) | Hildegard |
 | 4 | Zingst, Strand | `m02-strand` | Möwen nehmen ab | Micha |
 | 5 | Zingst, Futterkutter | `m02-lokal` | Teller-Mechanik im Kleinen, Takt: Mutter Rubbert schaut zur Theke | Viktor |
 | 6 | Rabino Expo | `m03-messe` | Festquatschen kostet Sats | Ramona |

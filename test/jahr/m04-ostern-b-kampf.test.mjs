@@ -1,6 +1,6 @@
 // Ostern und Frühjahrsputz, Agent B: die zwei Arenen und ihre Bosse mit der echten Kampf-Engine.
 // Osterinsel mit „Der Ur-Moai“, Viktors Wohnung mit „Der Mief“: jede Attacke, die Wut, die Rüther-Regeln, Sieg und Niederlage,
-// dazu Christians Fastenbrechen (doppelter Dosenbier-Schaden am Ostersonntag) und der Mief nach „Lüften bei Viktor“.
+// dazu Christians Osterfrühschoppen (doppelter Dosenbier-Schaden am Ostersonntag) und der Mief nach „Lüften bei Viktor“.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as J from '../../js/jahr/index.js';
@@ -191,12 +191,12 @@ test('Requisiten der Attacken schlagen innerhalb der Warnzeit ein; Sprüche ohne
   assert.equal(/stefan|hitler|jud|jüd/i.test(JSON.stringify(W.lines)), false);
 });
 
-test('Christians Fastenbrechen: am Ostersonntag macht „Werfen mit Dosenbier“ 24 Stunden doppelten Schaden, überall', () => {
+test('Christians Osterfrühschoppen: am Ostersonntag macht „Werfen mit Dosenbier“ 24 Stunden doppelten Schaden, überall', () => {
   const save = fresh(), wild = { id: 'wild', boss: null };
   at('2027-03-27T23:59'); assert.equal(J.battleMods(save, wild, ['christian']).attacks, undefined, 'Karsamstag noch nicht');
   at('2027-03-28T00:00');
   assert.deepEqual(J.battleMods(save, wild, ['christian']).attacks, { 'Werfen mit Dosenbier': 2 });
-  assert.deepEqual(J.staerken(save), { 'Werfen mit Dosenbier': { k: 2, grund: 'Fastenbrechen' } });
+  assert.deepEqual(J.staerken(save), { 'Werfen mit Dosenbier': { k: 2, grund: 'Osterfrühschoppen' } });
   assert.deepEqual(J.battleMods(save, ARENA_BY_ID.huettenberg, ['christian']).attacks, { 'Werfen mit Dosenbier': 2 }, 'auch in den alten Arenen');
   const [c] = J.modTeam([F('christian')], J.battleMods(save, ARENA_BY_ID['m04-osterinsel'], ['christian']));
   assert.deepEqual(c.attacks.map(a => [a.name, a.damage]), [['Plus 70 Prozent', 40], ['Vice-President-Handschlag', 10], ['Werfen mit Dosenbier', 40]]);
