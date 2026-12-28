@@ -12,9 +12,9 @@ Alle Messwerte hier stammen aus `node --test "test/park/*.test.mjs"` und `node t
 | `js/park/sim/bahnen/kurve.js`, `physik.js` | geschlossener kubischer Spline nach Bogenlänge, mitgeführter Rahmen; Energiebilanz, Abschnitte, Querneigung, g-Werte je Wagen |
 | `js/park/sim/bahnen/bloecke.js`, `boote.js` | Blocksicherung; Boote, Themenwagen, Turmgondel |
 | `js/park/sim/bahnen/*.gen.js` | gefahrene Strecken, Bootslinien, Stützen mit Lichtraumprüfung (erzeugt, nicht von Hand ändern) |
-| `tools/park/sim_bahnen.mjs` | Werkzeug, 7 Sekunden, Ergebnis wiederholbar; `_plan` (Betriebsplan je Bahn), `_strecke` (Entschärfen, Entflechten), `_linien`, `_stuetzen` |
+| `tools/park/sim_bahnen.mjs` | Werkzeug, 7 bis 16 Sekunden, Ergebnis wiederholbar; `_plan` (Betriebsplan je Bahn), `_strecke` (Entschärfen, Entflechten), `_linien`, `_stuetzen` |
 | `tools/park/sim_bahnen_aenderungen.json` | jede Änderung an den Verlaufspunkten: Punkt, vorher, nachher, Grund |
-| `test/park/sim-bahnen.test.mjs`, `sim-bahnen-strecke.test.mjs` | 24 Tests |
+| `test/park/sim-bahnen.test.mjs`, `-strecke`, `-zuege` | 34 Tests |
 | `test/park/sim-hilfe.mjs` | Testhilfe, gleiche Datei wie in den Modulen netze und sicherheit |
 
 ## Schnittstelle
@@ -36,16 +36,23 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
 
 **Für die Ansicht:**
 - `fahrt(id, sekunde, wagen?)` → `{ ort [x, y, Höhe], richtung, oben, tempo (km/h), g { vertikal, quer, laengs }, abschnitt, szene { nr, von, text }, meter, dauer, fertig }`. `wagen` 0 ist der vorderste.
-- `stationen(id)` → Szenen als `{ meter, text }`, beim Leuchtturm `{ sekunde, text }`.
-- `zuege(id, parkminute, z?)` → je Einheit `{ nr, ort, richtung, tempo, meter, faehrt, block, blockName, wagen: [[x, y, Höhe], …] }`. Mit dem Zustand `z` stehen gestoppte Züge an den Haltepunkten ihrer Blöcke, geschlossene parken.
-- `STUETZEN` aus `stuetzen.gen.js`: `[x, y, Höhe, Fuß x, Fuß y]`. Das erste Profil einer Bahn kostet einmal 5 bis 25 ms, danach unter 1 ms je Aufruf.
+- `stationen(id)` → Szenen als `{ meter, text }`, beim Leuchtturm `{ sekunde, text }`. Jede hat ihren eigenen Meter und kommt in `fahrt` vor. Beim Sturz der Maschine steht der Wartebereich (Szene 1) bei Meter 0, solange der Zug noch in der Station steht, die Station selbst ab Meter 3.
+- `zuege(id, parkminute, z?)` → je Einheit `{ nr, ort, richtung, tempo, meter, faehrt, block, blockName, wagen: [[x, y, Höhe], …] }`. Ohne `z` der Fahrplan bei vollem Betrieb. Mit `z` der wirkliche Betrieb nach einer eigenen Fahrplanuhr (`fz`, `steht`, `halte`, `heim` im Zustand):
+  - Halt (Störung, Fernstopp, Notstopp): Züge rollen bis zum Haltepunkt ihres Blocks und bleiben dort, auch während der Räumung. Boote bleiben stehen (nur wer schon stürzt, fährt bis zum Ende des Auslaufs), die Turmgondel bleibt auf ihrer Höhe.
+  - Räumung: Die Turmgondel sinkt mit dem Notablass, der Notantrieb zieht die Gondeln am Seil in die Station.
+  - Neustart: Es geht dort weiter, wo der Halt war. Schluss, Gewitter, Schließen: Jede Einheit fährt an ihren Platz (Züge in die Station und an die Haltepunkte davor, Boote hintereinander vor den Einstieg, Gondeln gleichmäßig am Seil).
+  - Die Ansicht rechnet eine Minute (`tick` mit `dt = 1`) und zeigt dann diese: `parkminute` von `z.uhr − 1` bis `z.uhr`. So springt nichts (gemessen: 671.916 Sekundenschritte, höchstens 0,6 m mehr als das Tempo erlaubt). `nr` beginnt nach einer Betriebspause neu.
+- `STUETZEN` aus `stuetzen.gen.js`: `[x, y, Höhe, Fuß x, Fuß y]`. Der erste Aufruf je Bahn kostet einmal 5 bis 100 ms (Profil und Fahrplan, unter Fremdlast gemessen), danach 0,1 bis 0,2 ms.
 
 **Liest von anderen Modulen** (fehlt eines, gilt die Vorgabe): `leitung.oeffnung { von, bis }` (9 bis 20 Uhr), `betrieb.stationen[…] { name, ist }` (volles Personal), `gaeste.orte[…] { name, schlange }`
 (eigene Schlange), `netze.fahrgeschaefte[Name].frei` (Strom und Wasser da), `sicherheit.gestoppt[…] { bahn, grund }` (nichts gestoppt), `wetter.gewitterKm`. Mit den fünf Nachbarmodulen im Stand vom
-28.12.2026, 21:40 Uhr, vier Tage gemeinsam gelaufen: beide Modi, `pruefe` leer.
+28.12.2026 vier Tage gemeinsam gelaufen, nach der Nacharbeit wiederholt: beide Modi, `pruefe` leer.
 
 ## Verhalten in den beiden Modi
 
+- **Überlagerte Befehle:** `schliessen` gilt auch für eine Bahn, die gerade steht: Nach Freigabe oder Neustart fahren die Züge nur noch in die Station. Löst Gewitter einen Fernstopp ab, fahren sie die Runde zu Ende, niemand sitzt fest.
+  `wartung { sofort }` beginnt in der nächsten Minute, auch während der Wettersperre oder nach einem geräumten Fernstopp. Mit Gästen an Bord, bei einer Störung und bei einem Stopp von außen (Strom, Zentrale) lautet die Antwort nein, mit Grund.
+- **Erst heim, dann prüfen:** Eine Leerfahrt oder Wiederöffnung beginnt, wenn alle Einheiten an ihrem Platz stehen (Achterbahnen 3 bis 4 Minuten, Schmugglergrotte 5, Leuchtturm und Hafenrundfahrt 10, Schweber 11, Sturmbucht 12, die übrigen 3 bis 4).
 - **Beide:** Morgenprüfung ab 7 Uhr (45 Minuten zu zweit, drei Leerfahrten, Freigabe), Öffnung, Schluss. Außenbahnen schließen von selbst, sobald Blitze näher als 20 km sind (Sicherheit geht vor).
   Wer 15 Minuten nach Schluss noch in einem Zug sitzt, wird von der Nachtschicht herausgeführt.
 - **Simulation:** Ein Defekt bleibt, bis `neustart`, `technik` oder `evakuierung` kommt. Die Wettersperre fällt nur durch `freigabe` oder am nächsten Morgen. Wartung nur auf Befehl; ab 70 Prozent Verschleiß melden sich die Sensoren, danach steigt die Störungsrate.
@@ -63,7 +70,7 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
 | Die Rache der Inka | 641,4 (641) | 77,3 | 91 | +3,04 / −0,98 | 1,11 | 4 (4) |
 | Familienachterbahn | 294,5 (295) | 44,2 | 58 | +1,86 / +0,87 | 0,26 | 0 |
 | Der Dschungel-Schweber | 321,0 (321) | 3,6 | 324 | +1,0 | 0,0 | 0 |
-| Flug über die Arktis | 948,7 (946) | 55,3 | 144 | +4,22 / +0,65 | 0,41 | 0 |
+| Flug über die Arktis | 949,6 (946) | 55,3 | 144 | +4,12 / +0,59 | 0,46 | 0 |
 | Durch das Eis | 266,5 (266) | 37,5 | 68 | +1,98 / +0,93 | 0,38 | 0 (0) |
 
 Sturz der Maschine: 3 Sekunden Halt auf 44,3 m, steilste Stelle 89,7 Grad, Schacht 5,3 m tief. Volldampf: erster Launch 0 auf 72 km/h, Hügel 27,6 m.
@@ -71,22 +78,27 @@ Sturz der Maschine: 3 Sekunden Halt auf 44,3 m, steilste Stelle 89,7 Grad, Schac
 **Nicht erreicht:** Der zweite Launch von Volldampf beginnt mit 38,5 statt 45 km/h. Vom Hallenboden (1,8 m) auf die Dächer (12 m) blieben von 72 km/h selbst ohne jede Reibung nur 51 km/h; mit üblicher Rollreibung (0,009) und Luftwiderstand sind es 38,5. Das Endtempo 97 km/h stimmt.
 
 **6 Lichtraum, Stützen, Blocksicherung – erreicht, mit den Ausnahmen unten.**
-- 4.161 Stellen geprüft: kein fremdes Gebäude im Umkreis von 2,5 m, kleinster Durchgang über begehbaren Feldern 5,06 m, kleinster Abstand zweier Schienenmitten 5,03 m.
-- Stützen: 0 auf begehbaren Feldern, 0 in fremden Gebäuden oder Kulissen, 0 im Wasser. Fuß nur auf Grünfeldern (T).
+- 4.161 Stellen geprüft: kein fremdes Gebäude im Umkreis von 2,5 m, kleinster Durchgang über begehbaren Feldern 5,06 m, kleinster Abstand zweier Schienenmitten 5,01 m.
+- Stützen: 0 auf begehbaren Feldern, 0 in fremden Gebäuden oder Kulissen, 0 im Wasser. Fuß nur auf Grünfeldern (T), in der eigenen Halle auf festen Feldern außerhalb der Räume (Eiswand, Forschungslager, Eisbar, Themenfahrt).
+- Säulen und Ausleger: Jede der 340 Stützen (133 in den eigenen Hallen) hält mindestens 2,64 m Abstand zu jedem anderen Gleis und zu den Fahrspuren der Boote und Themenwagen (Vorgabe 2,5 m; Flug über die Arktis 2,71 m, Durch das Eis 3,38 m). Vor der Nacharbeit standen 18 Säulen darunter, drei davon praktisch im Gleis von Durch das Eis.
 - Ausnahmen vom Durchgang und von „Stützen nie in Gebäuden“, Meter ab dem ersten Verlaufspunkt: Sturz der Maschine 0–91 und 716–732 (Gießhalle: Station, Presshammer, Lift durchs Dach, Hallentor); Volldampf 0–124 und 940–952 (Turbinenhalle: Station, Launch im Tunnel); Rache der Inka 0–38 und 635–641, Familienachterbahn 0–29 und 289–294 (Stationsgebäude); Flug über die Arktis und Durch das Eis ganz (Polarlichterhalle).
-- Eine Stützweite von 42 m: Volldampf ab Meter 144 über dem Verteilerplatz (Feld 272/372). Im Umkreis von 12 m gibt es kein zulässiges Feld für einen Fuß; angenommen ist dort ein Bogenträger.
+- Eine Stützweite von 41 m: Volldampf ab Meter 149 über dem Verteilerplatz (Feld 272/372). Im Umkreis von 12 m gibt es kein zulässiges Feld für einen Fuß; angenommen ist dort ein Bogenträger.
 - Kulissenbauten haben in den Daten keine Höhe. Unter der Strecke darf ihr Dach höchstens bis Schiene − 2,5 m reichen. Durchfahrten in Bodennähe: Sturz der Maschine Meter 202–210 (Feld 179/339, Schacht) und 247–253 (Feld 179/371).
 
-| Blocklauf, 1 Stunde | Züge | Blöcke | Abstand s | Gäste (Tabelle) | Züge im selben Block |
-|---|---|---|---|---|---|
-| Der Sturz der Maschine | 3 | 6 | 80 | 810 (810) | 0 |
-| Volldampf | 3 | 5 | 62 | 1.160 (1.160) | 0 |
-| Die Rache der Inka | 2 | 4 | 90 | 1.120 (1.120) | 0 |
-| Familienachterbahn | 2 | 4 | 80 | 900 (900) | 0 |
-| Flug über die Arktis | 3 | 11 | 72 | 1.000 (1.000) | 0 |
-| Durch das Eis | 2 | 6 | 72 | 700 (700) | 0 |
+| Blocklauf, 1 Stunde | Züge | Blöcke | Abstand s | Gäste (Tabelle) | Sekunden mit Wagen zweier Züge im selben Block | kleinste Lücke zweier Züge m |
+|---|---|---|---|---|---|---|
+| Der Sturz der Maschine | 3 | 6 | 80 | 810 (810) | 0 | 14,5 |
+| Volldampf | 3 | 5 | 62 | 1.160 (1.160) | 0 | 4,5 |
+| Die Rache der Inka | 2 | 4 | 90 | 1.120 (1.120) | 0 | 28,7 |
+| Familienachterbahn | 2 | 3 | 80 | 900 (900) | 0 | 12,0 |
+| Flug über die Arktis | 3 | 11 | 72 | 1.000 (1.000) | 0 | 4,5 |
+| Durch das Eis | 2 | 5 | 72 | 700 (700) | 0 | 3,2 |
 
-Mit den drei Zügen aus dem Detailbuch wartet ein Zug vor der Station im Mittel 73 s (Sturz der Maschine) und 56 s (Volldampf); zwei Züge halten denselben Takt.
+Gemessen an den Wagen, die `zuege` liefert, gegen die Blockgrenzen `von` und `bis` in `strecken.gen.js`. Am Haltepunkt (`mitte`) steht die Zugmitte, die Grenze liegt 1 m vor der Zugspitze; zwei Haltepunkte
+liegen mindestens Zuglänge und 2 m auseinander. Dafür endet die Schlussbremse am Flug über die Arktis einen Punkt früher (Punkt 245 statt 246, Stationsblock 17,5 statt 13,0 m bei 13,0 m Zuglänge), und zwei Haltepunkte sind entfallen, deren Block
+kürzer war als der Zug: der Liftfuß der Familienachterbahn (12 m bei 15 m Zuglänge) und das Ende des Antriebs bei Durch das Eis (11,5 m bei 9,8 m Zuglänge).
+
+Mit den drei Zügen aus dem Detailbuch wartet ein Zug vor der Station im Mittel 73 s (Sturz der Maschine) und 57 s (Volldampf); zwei Züge halten denselben Takt.
 
 **7 Kapazität – erreicht:** Summe aus Abfahrten und Plätzen im Stundenlauf 10.630 Gäste pro Stunde (Auftrag 10.630), jedes Fahrgeschäft trifft seinen Wert.
 
@@ -95,13 +107,15 @@ Mit den drei Zügen aus dem Detailbuch wartet ein Zug vor der Station im Mittel 
 | Fahrt | Einheiten | Runde | km/h | vertikal g |
 |---|---|---|---|---|
 | Sturmbucht | 30 zu 6 | 192,3 m (192), 703 s | 3,7 | 1,0 |
-| Schmugglergrotte | 6 zu 8 | 137 m, 244 s | 2,2 | 1,0 |
+| Die Schmugglergrotte | 6 zu 8 | 137 m, 244 s | 2,2 | 1,0 |
 | Hafenrundfahrt | 4 zu 16 | 471 m, davon Kanal 320 m (319), 465 s | 4,0 | 1,0 |
 | Pyramide: Grabkammern | 3 zu 14 | 112 m, 170 s | 2,5 | 1,0 |
-| Pyramide: Wildwasserbahn | 3 zu 10 | 186 m, 120 s, Bootslift 22 m senkrecht | 73,9 | +2,97 / +0,53 |
+| Pyramide: Wildwasserbahn | 3 zu 10 | 186 m, 120 s, Bootslift 22 m senkrecht | 73,9 | +3,37 / +0,35 |
 | Die Legende des Nordlichts | 3 zu 14 | 119 m, 181 s | 2,5 | 1,0 |
 | Leuchtturm der Winde | 1 zu 40 | 55 m Hub, 600 s | 4,7 | 1,0 |
 | Der Dschungel-Schweber | 18 zu 4 | 321 m, 324 s | 3,6 | 1,0 |
+
+Wildwasserbahn alle 0,05 s abgetastet; längs beim Eintauchen −1,34 g (der Auftrag nennt längs keinen Grenzwert). Von 553 Punkten der Sturmbucht liegen 4 auf einem Baufeld am Ufer (Feld 119/220, 153/282 m), wie in der Linie von `PARK`.
 
 **Räumung (gerechnet, Zeitziel):** Sturz der Maschine 6,0 (8), Flug über die Arktis 6,2 (12), Dschungel-Schweber 5,7 (6), Rache der Inka 5,5 (6), Sturmbucht 4,9 (6), Leuchtturm 4,2 (6), alle anderen höchstens 3,6 (6) Minuten.
 
@@ -136,8 +150,7 @@ Die Quelle ist auf 0,1 m gerundet, dadurch zittert die Krümmung. Alle Punkte de
 | | 203–211 | P206 383,7/331,2/22,5 → 382,7/332,4/21,6 | Korkenzieher unter −1,2 g und über 1,2 g seitlich |
 | Rache der Inka | 14–34, 87–107 | P24 Höhe 16,2 → 18,4; P97 15,9 → 13,7 | Kreuzung 5 m auseinander |
 | Durch das Eis | 0–65 | P22 Höhe 3,4 → 6,2 | Kreuzung 5 m auseinander |
-| Flug über die Arktis | 26–61, 93–138, 154–189, 212–246 | P242 Höhe 11,5 → 17,5 | Kreuzungen mit sich selbst und mit Durch das Eis 5 m auseinander |
-| | 145–153 | P150 Höhe 22,5 → 21,4 | Lichtraum unter dem Hallendach (24 m) |
+| Flug über die Arktis | 27–59, 95–108, 121–137, 146–187, 214–244 | P242 Höhe 11,5 → 17,7 | Kreuzungen mit sich selbst und mit Durch das Eis 5 m auseinander, dabei Lichtraum unter dem Hallendach (24 m) |
 
 Zusätzliche Antriebe (Reibräder), weil die Energie allein nicht reicht: Flug über die Arktis drei und ein zweiter Aufstieg, Durch das Eis einer.
 
@@ -148,7 +161,7 @@ Zusätzliche Antriebe (Reibräder), weil die Energie allein nicht reicht: Flug �
 | B1 | Zugzahlen: Rache der Inka, Familienachterbahn, Durch das Eis je zwei, Flug über die Arktis drei Züge (kleinste Zahl, die den Takt hält). Wagen je Zug 3, 5, 7, 10, 5, 7 | `sim_bahnen_plan.mjs` |
 | B2 | Rollreibung 0,008 bis 0,014 und Luftwiderstand 2,2 bis 3,5 · 10⁻⁴ je Meter; Station 2,5 m/s, Lift 3 bis 4 m/s, Aufstieg in die Polarnacht 6 m/s | `sim_bahnen_plan.mjs`, `physik.js` |
 | B3 | Vier Inversionen der Rache der Inka, Zero-G-Roll und Korkenzieher sind Rollen um die Schiene an den Kuppen; der überhöhte Hügel von Volldampf neigt über 90 Grad und zählt als Inversion | `sim_bahnen_plan.mjs` |
-| B4 | Gelände eben auf Höhe 0. Stützen alle 12 m, Ausleger bis 6 m, Portal bis 12 m | `sim_bahnen_stuetzen.mjs` |
+| B4 | Gelände eben auf Höhe 0. Stützen alle 12 m, Ausleger bis 6 m, Portal bis 12 m; eine Stütze ist eine senkrechte Säule mit waagerechtem Ausleger auf Schienenhöhe | `sim_bahnen_stuetzen.mjs` |
 | B5 | Fahrlinien, die PARK nicht hat: Schmugglergrotte (Umriss auf 72 Prozent), Grabkammern und Nordlicht (Schleife im Raum aus `PARK.innen`), Hafenrundfahrt (Kontorhaus, Hafenbecken, Kanal West hin und zurück, Begegnung mit 2,9 m Mitte zu Mitte) | `sim_bahnen_linien.mjs` |
 | B6 | Wildwasserbahn: Kanal auf 6 m, Lift bis 28 m, Austritt in der Südfassade, Bogen mit 16 m Radius in den See, Förderband zurück | `sim_bahnen_linien.mjs` |
 | B7 | Gefälle der Sturmbucht je Abschnitt 1 bis 30 Promille, zusammen 1,3 m; ein Förderband hebt zurück ins Bootshaus | `sim_bahnen_linien.mjs` |
@@ -157,10 +170,14 @@ Zusätzliche Antriebe (Reibräder), weil die Energie allein nicht reicht: Flug �
 | B10 | Eine Störung je Fahrgeschäft in 20 Betriebstagen, bei vollem Verschleiß das 8,5-fache; Reparatur 8 bis 50 Minuten; Wartung alle 14 (Achterbahn), 21 oder 28 Tage, 120 Minuten | `index.js`, `P` |
 | B11 | Ohne das Modul `gaeste`: 3.600 Wartende nach Leistung verteilt, mittags 20 Minuten Wartezeit | `index.js`, `P.andrang` |
 | B12 | Fehlt Bedienpersonal, wird der Takt im Verhältnis Soll zu Ist länger; ohne Personal steht das Fahrgeschäft. Bei der Morgenprüfung kommt die zweite Person von der Technik | `index.js` |
+| B13 | Blockgrenze 1 m vor der Spitze des haltenden Zugs, Haltepunkte mindestens Zuglänge und 2 m auseinander | `sim_bahnen.mjs` |
+| B14 | Nach Schluss liegen Boote und Themenwagen im Abstand von 1,08 Längen hintereinander vor dem Einstieg; Gondeln bleiben am Seil. Räumung am Turm und am Seil beginnt nach 60 s (0,5 und 1,2 m/s) | `fahrt.js`, `NOT` |
 
 ## Was fehlt
 
 - Zweiter Launch von Volldampf: 38,5 statt 45 km/h Eintrittstempo (siehe Punkt 5).
 - Die Innenräume der Halle (Eiswand, Forschungslager, Eisbar, Dark Ride) haben in `PARK.innen` keine Höhe. Gegen sie ist der Lichtraum von Flug über die Arktis und Durch das Eis nicht geprüft.
 - Muss ein Zug auf freier Strecke am Haltepunkt eines Blocks anhalten, gelten beim Wiederanfahren die Fahrzeiten des Normalbetriebs. Im Stundenlauf kommt das nur einmal beim Einfahren der Züge am Flug über die Arktis vor.
+- Leerfahrt auf der Karte: Zu sehen ist nur die fahrende Einheit (am Seil alle Gondeln). Anfang und Ende der Leerfahrt sind ein Schnitt, ebenso ein Wechsel der Zugzahl im laufenden Betrieb.
+- Räumt das Modul `sicherheit` selbst, bleiben Turmgondel und Gondeln am Seil auf der Karte stehen, bis die Bahn wieder frei ist.
 - Ansicht, Spritzwasser und Klang gehören nicht zu diesem Modul.

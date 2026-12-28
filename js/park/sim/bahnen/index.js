@@ -1,7 +1,7 @@
 // Park-Simulation, Modul bahnen: Betrieb der 14 Fahrgeschäfte über den Tag (docs/park/sim.md, docs/park/sim-bahnen.md).
 // Gerechnet wird in Parkminuten: tick läuft innen immer Minute für Minute, deshalb ist dt = 1 und dt = 30 dasselbe.
 // Der Zufall kommt aus einem Wurf von ctx.rng je Tag; daraus hängt jede Störung nur an Tag, Minute und Fahrgeschäft.
-import { FAHRGESCHAEFTE, kennung, leistung, raeumung, betriebslauf, zuegeBei } from './fahrt.js';
+import { FAHRGESCHAEFTE, kennung, leistung, raeumung, betriebslauf, zuegeBei, GEPARKT, EINGESCHWUNGEN, NOT } from './fahrt.js';
 import { GRENZE } from './physik.js';
 
 export { fahrt, stationen, betriebslauf, leistung, raeumung, kennung, FAHRGESCHAEFTE } from './fahrt.js';
@@ -15,12 +15,14 @@ export const BEFEHLE = {
   notstopp: 'Notstopp am Bedienstand: { bahn }',
   technik: 'Technik prüft und repariert, das Fahrgeschäft bleibt danach stehen: { bahn }',
   neustart: 'Technik prüft und repariert, danach fährt das Fahrgeschäft wieder an: { bahn }',
-  evakuierung: 'Gäste geführt über Steg und Treppe aussteigen lassen: { bahn }',
-  wartung: 'Wartung in der nächsten Nacht: { bahn }, mit sofort: true gleich (120 Minuten geschlossen)',
+  evakuierung: 'Gäste geführt aussteigen lassen (Steg und Treppe, Notantrieb am Seil, Notablass am Turm): { bahn }',
+  wartung: 'Wartung in der nächsten Nacht: { bahn }, mit sofort: true gleich (120 Minuten geschlossen), nicht bei Störung oder Stopp von außen',
   gewitter: 'Entfernung des Gewitters melden: { km }, ohne km: kein Gewitter',
 };
 // Status, wie ihn lage meldet. Die Wörter sind so gewählt, dass gaeste, netze, sicherheit und leitung sie als „steht“ erkennen.
 export const STATUS = ['geschlossen', 'wartung', 'pruefung', 'bereit', 'offen', 'stoerung', 'stillstand', 'evakuierung', 'wettersperre', 'fernstopp', 'notstopp'];
+// In diesen Status bleiben Züge, die unterwegs waren, auf der Strecke stehen
+const HAELT = new Set(['stoerung', 'stillstand', 'evakuierung', 'fernstopp', 'notstopp']);
 
 // Zahlen des Auftrags (Kapitel 11 und 13, Detailbuch G6, H und I)
 const OEFFNUNG = { von: 540, bis: 1200 }, PRUEFUNG = 420, GEWITTER_KM = 20, RUHE = 30, WARTEND = 3600;
@@ -44,6 +46,8 @@ for (const f of LISTE) {
   f.teile = [...TEILE[f.art], ...(arten.has('lift') ? [['Kette am Lift', 50]] : []), ...(arten.has('launch') ? [['Antrieb am Launch', 45]] : []), ...(arten.has('hub') ? [['Winde am Bootslift', 45]] : [])];
   f.jeFahrt = P.warnung / ((P.tageBisWarnung[f.art] ?? P.tageBisWarnung.sonst) * (OEFFNUNG.bis - OEFFNUNG.von) * 60 / f.takt);
   f.leerMin = Math.ceil(P.leerfahrten * f.umlauf / 60);
+  f.heimMin = Math.ceil((f.art === 'seil' ? 2 : 1) * Math.max(f.umlauf, f.zuege * f.takt) / 60); // nach Betriebsschluss, bis jede Einheit an ihrem Platz steht
+  f.halten = f.daten.bloecke ? 'Die Blöcke halten sicher' : 'Alle Einheiten halten sicher';
 }
 const zahl = (v) => typeof v === 'number' && Number.isFinite(v), r1 = (v) => Math.round(v * 10) / 10, uhr = (m) => Math.floor(m % 1440 / 60) + ':' + String(Math.floor(m % 60)).padStart(2, '0');
 // Zufall 0 bis 1 aus drei ganzen Zahlen
@@ -59,7 +63,7 @@ function personalSoll(PARK, f) {
 
 export function neu(PARK, seed = 1) {
   const z = { v: 1, seed: seed >>> 0, uhr: 0, tag: 0, wurf: 0, km: null, blitz: -1e6, b: {} };
-  LISTE.forEach((f, i) => { z.b[f.id] = { s: 'geschlossen', seit: 0, phase: '', grund: '', n: f.zuege, zu: false, sperre: '', zentrale: false, fern: '', wetter: false, defekt: null, auftrag: '', rest: 0, fest: 0, ver: Math.round((0.05 + 0.5 * wurf(z.seed, 77, i)) * 1000) / 1000, gemeldet: false, wart: false, q: 0, voll: 1, fahrten: 0, gaeste: 0, aus: 0, geprueft: 0, akte: [] }; });
+  LISTE.forEach((f, i) => { z.b[f.id] = { s: 'geschlossen', seit: 0, phase: '', grund: '', fz: 0, steht: null, heim: null, halte: [], n: f.zuege, zu: false, sperre: '', zentrale: false, fern: '', wetter: false, defekt: null, auftrag: '', rest: 0, fest: 0, ver: Math.round((0.05 + 0.5 * wurf(z.seed, 77, i)) * 1000) / 1000, gemeldet: false, wart: false, q: 0, voll: 1, fahrten: 0, gaeste: 0, aus: 0, geprueft: 0, akte: [] }; });
   return z;
 }
 
@@ -74,43 +78,58 @@ function umfeld(ctx) {
   return U;
 }
 
-const setze = (r, abs, s, grund = '', phase = '', rest = 0) => { r.s = s; r.seit = abs; r.grund = grund; r.phase = phase; r.rest = rest; };
+// Jeder Wechsel des Status geht hier durch. Dazu die Fahrplanuhr, aus der zuege() die Orte rechnet: fz = Minuten Betrieb seit der Öffnung,
+// steht = Minute des Halts, halte = die letzten Halte [fz, Minuten], heim = Minute, ab der die Einheiten an ihre Plätze fahren.
+function setze(r, abs, s, grund = '', phase = '', rest = 0) {
+  if (HAELT.has(s)) { if (r.s === 'offen') r.steht = abs; } else {
+    if (r.steht !== null) { r.halte = [...r.halte.filter((h) => r.fz - h[0] < 5), [r.fz, abs - r.steht]]; r.steht = null; if (s !== 'offen') r.heim = abs; }
+    else if (r.s === 'offen') r.heim = abs; else if (s === 'offen' || (s === 'pruefung' && r.heim === null)) { r.fz = 0; r.heim = null; r.halte = []; }
+  }
+  r.s = s; r.seit = abs; r.grund = grund; r.phase = phase; r.rest = rest;
+}
+const daheim = (r, f, abs) => r.heim === null || abs - r.heim >= f.heimMin;
+// Sperre anzeigen: Bei Gewitter fahren die Züge die Runde zu Ende (niemand sitzt fest), sonst halten sie, wo sie sind
+const istWetter = (grund) => /gewitter/i.test(grund);
+function gesperrt(r, abs) { const s = istWetter(r.sperre) ? 'wettersperre' : 'fernstopp'; if (s === 'wettersperre') r.fest = 0; if (r.s === s) r.grund = r.sperre; else setze(r, abs, s, r.sperre); }
 const melde = (ctx, f, abs, art, schwere, text, mehr) => ctx.melde?.({ art: 'bahnen-' + art, ort: f.name, bahn: f.id, schwere, text, zeit: abs, uhr: uhr(abs), ...mehr });
 const akte = (r, abs, was) => { r.akte.push([abs, was]); if (r.akte.length > 12) r.akte.shift(); };
 const anBord = (r, f) => Math.round(Math.min(r.n, f.unterwegs) * f.plaetze * r.voll);
 const offenZeit = (U, abs) => { const m = abs % 1440; return m >= U.von && m < U.bis; };
 
 // Vor dem Öffnen: einmal am Tag prüfen zwei Personen, danach genügt eine Leerfahrt
+const ZU = 'Vom Parkleiter geschlossen';
 const tagVon = (abs) => Math.floor(abs / 1440) + 1;
 const pruefen = (r, abs) => (r.geprueft === tagVon(abs) ? setze(r, abs, 'pruefung', '', 'Leerfahrt', P.anlauf) : setze(r, abs, 'pruefung', '', 'Zwei Personen prüfen', P.pruefMin));
-// Nach dem Ende einer Störung oder Sperre: Züge mit Gästen fahren weiter, sonst Leerfahrt; außerhalb der Öffnung bleibt zu
+// Nach dem Ende einer Störung oder Sperre: Züge mit Gästen fahren weiter, sonst Leerfahrt. Außerhalb der Öffnung, und wenn der Parkleiter
+// inzwischen geschlossen hat, fahren sie nur noch in die Station.
 function weiter(r, f, abs, U, ctx) {
   if (r.defekt) return setze(r, abs, r.fest ? 'stillstand' : 'stoerung', r.defekt.teil);
-  if (!offenZeit(U, abs)) { r.fest = 0; return setze(r, abs, 'geschlossen'); }
+  if (r.zu || !offenZeit(U, abs)) { r.fest = 0; return setze(r, abs, 'geschlossen', r.zu ? ZU : ''); }
   if (r.fest) { r.fest = 0; setze(r, abs, 'offen'); melde(ctx, f, abs, 'offen', 1, `${f.name} fährt wieder. Die Gäste an Bord kommen in die Station.`); } else pruefen(r, abs);
 }
 // Sperre von außen (Fernstopp, Gewitter, Strom) setzen, ändern oder aufheben. neuGrund '' = frei. Führt das Modul sicherheit den Fall
 // (r.zentrale), hat ihre Technik beim Aufheben schon repariert und ihr Team die Gäste geräumt.
 function sperre(r, f, neuGrund, abs, U, ctx) {
-  const zentrale = r.zentrale; r.zentrale = U.je[f.id].zentrale; if (neuGrund === r.sperre) return;
-  const wetter = /gewitter/i.test(neuGrund), alt = r.sperre; r.sperre = neuGrund;
+  const zentrale = r.zentrale && !U.je[f.id].zentrale; r.zentrale = U.je[f.id].zentrale; if (neuGrund === r.sperre) return; // zentrale: Sie gibt gerade frei
+  const wetter = istWetter(neuGrund), alt = r.sperre; r.sperre = neuGrund;
+  if (zentrale && r.defekt) { akte(r, abs, `${r.defekt.teil} repariert (Zentrale)`); r.defekt = null; r.auftrag = ''; }
+  const frei = ['fernstopp', 'wettersperre'].includes(r.s) || (zentrale && ['stillstand', 'stoerung'].includes(r.s));
   if (neuGrund && (!alt || r.s === 'offen')) {
-    if (r.s === 'offen') { r.fest = wetter ? 0 : anBord(r, f); setze(r, abs, wetter ? 'wettersperre' : 'fernstopp', neuGrund); melde(ctx, f, abs, wetter ? 'wetter' : 'fernstopp', 2, wetter ? `${f.name} schließt wegen Gewitter. Die Züge fahren die Runde zu Ende.` : `${f.name} gestoppt: ${neuGrund}. Alle Einheiten halten sicher in ihren Blöcken, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); }
-  } else if (neuGrund) { if (neuGrund === 'Technik') { r.fest = 0; if (r.s === 'stillstand') setze(r, abs, 'stoerung', r.grund); } if (r.s === 'fernstopp' || r.s === 'wettersperre') r.grund = neuGrund; } // „Technik“: Die Zentrale hat geräumt
-  else {
-    if (zentrale && r.defekt) { akte(r, abs, `${r.defekt.teil} repariert (Zentrale)`); r.defekt = null; r.auftrag = ''; }
-    if (['fernstopp', 'wettersperre'].includes(r.s) || (zentrale && ['stillstand', 'stoerung'].includes(r.s))) weiter(r, f, abs, U, ctx);
-  }
+    if (r.s === 'offen') { r.fest = wetter ? 0 : anBord(r, f); setze(r, abs, wetter ? 'wettersperre' : 'fernstopp', neuGrund); melde(ctx, f, abs, wetter ? 'wetter' : 'fernstopp', 2, wetter ? `${f.name} schließt wegen Gewitter. Die Züge fahren die Runde zu Ende.` : `${f.name} gestoppt: ${neuGrund}. ${f.halten}, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); }
+  } else if (neuGrund) {
+    if (neuGrund === 'Technik') { r.fest = 0; if (r.s === 'stillstand') setze(r, abs, 'stoerung', r.grund); } // „Technik“: Die Zentrale hat geräumt
+    if (frei) { const n = r.fest; gesperrt(r, abs); if (n && wetter) melde(ctx, f, abs, 'wetter', 2, `${f.name} fährt wegen Gewitter nur noch die Runde zu Ende. ${n} Gäste kommen in die Station.`); }
+  } else if (frei) weiter(r, f, abs, U, ctx);
 }
 function raeume(r, f, abs, ctx, wer) {
   const e = raeumung(f.id); setze(r, abs, 'evakuierung', r.defekt?.teil || r.grund, wer, Math.max(1, Math.ceil(e.minuten)));
-  melde(ctx, f, abs, 'evakuierung', 3, `${f.name}: ${r.fest} Gäste werden über Steg und Treppe geführt (${e.minuten} Minuten, Zeitziel ${e.ziel}).`, { festsitzend: r.fest, minuten: e.minuten, ziel: e.ziel });
+  melde(ctx, f, abs, 'evakuierung', 3, `${f.name}: ${r.fest} Gäste ${e.weg} (${e.minuten} Minuten, Zeitziel ${e.ziel}).`, { festsitzend: r.fest, minuten: e.minuten, ziel: e.ziel });
 }
 function stoere(r, f, abs, z, U, ctx, imLauf) {
   const teil = f.teile[Math.floor(wurf(z.wurf, abs, 500 + LISTE.indexOf(f)) * f.teile.length)];
   r.defekt = { teil: teil[0], minuten: teil[1], seit: abs }; r.auftrag = ''; r.fest = imLauf ? anBord(r, f) : 0; akte(r, abs, `Störung: ${teil[0]}`);
   setze(r, abs, r.fest ? 'stillstand' : 'stoerung', teil[0]);
-  melde(ctx, f, abs, r.fest ? 'stillstand' : 'stoerung', r.fest ? 3 : 2, r.fest ? `${f.name} steht: ${teil[0]}. Die Blöcke halten sicher, ${r.fest} Gäste sitzen in den Zügen.` : imLauf ? `${f.name} steht: ${teil[0]}. An Bord ist niemand.` : `${f.name}: ${teil[0]} ist bei der Prüfung aufgefallen. Die Bahn bleibt zu.`, { festsitzend: r.fest });
+  melde(ctx, f, abs, r.fest ? 'stillstand' : 'stoerung', r.fest ? 3 : 2, r.fest ? `${f.name} steht: ${teil[0]}. ${f.halten}, ${r.fest} Gäste an Bord.` : imLauf ? `${f.name} steht: ${teil[0]}. An Bord ist niemand.` : `${f.name}: ${teil[0]} ist bei der Prüfung aufgefallen. Die Bahn bleibt zu.`, { festsitzend: r.fest });
 }
 function beauftrage(r, f, abs, ctx, was) {
   r.auftrag = was; r.rest = r.defekt ? r.defekt.minuten : r.s === 'notstopp' ? P.quittung : 1; r.phase = 'Technik arbeitet';
@@ -134,6 +153,8 @@ function minute(z, f, i, abs, U, ctx) {
   } else if (r.s === 'wartung') {
     if (--r.rest <= 0) { r.ver = P.wartungFrisch; r.wart = false; r.gemeldet = false; r.geprueft = 0; akte(r, abs, 'Wartung'); setze(r, abs, 'geschlossen'); melde(ctx, f, abs, 'gewartet', 1, `${f.name} ist gewartet, die Sensoren sind ruhig.`); }
   } else if (r.s === 'pruefung') {
+    if (!daheim(r, f, abs)) { if (m >= ab) setze(r, abs, 'geschlossen'); return; } // erst fahren alle Einheiten an ihre Plätze
+    if (r.heim !== null) { r.heim = null; r.fz = 0; r.halte = []; }
     if (r.phase !== 'Leerfahrt' && um.ist !== null && um.ist < 1) { r.grund = 'Niemand am Bedienstand'; // zu zweit: einer vom Bedienstand, einer von der Technik
       if (m >= ab) setze(r, abs, 'geschlossen'); return; }
     r.grund = '';
@@ -142,24 +163,24 @@ function minute(z, f, i, abs, U, ctx) {
     else setze(r, abs, 'bereit', '', 'Freigabe erteilt');
   } else if (r.s === 'bereit') {
     if (m >= ab || r.zu) setze(r, abs, 'geschlossen');
-    else if (r.sperre) { if (m >= U.von) setze(r, abs, /gewitter/i.test(r.sperre) ? 'wettersperre' : 'fernstopp', r.sperre); }
+    else if (r.sperre) { if (m >= U.von) gesperrt(r, abs); }
     else if (um.ist !== null && um.ist < 1) r.grund = 'Personal fehlt';
-    else if (m >= U.von) { setze(r, abs, 'offen'); melde(ctx, f, abs, 'offen', 1, `${f.name} öffnet.`); }
+    else if (m >= U.von && daheim(r, f, abs)) { setze(r, abs, 'offen'); melde(ctx, f, abs, 'offen', 1, `${f.name} öffnet.`); }
   } else if (r.s === 'offen') {
-    if (m >= ab || m < U.von) { setze(r, abs, 'geschlossen'); return; }
+    if (m >= ab || m < U.von || r.zu) { setze(r, abs, 'geschlossen', r.zu ? ZU : ''); return; }
     if (um.ist !== null && um.ist < 1) { setze(r, abs, 'bereit', 'Personal fehlt'); melde(ctx, f, abs, 'personal', 2, `${f.name} steht: Niemand am Bedienstand.`); return; }
     betreibe(z, r, f, i, abs, U, ctx);
   } else if (r.s === 'evakuierung') {
-    if (--r.rest <= 0) { const n = r.fest; r.fest = 0; akte(r, abs, `${n} Gäste geräumt`); melde(ctx, f, abs, 'geraeumt', 2, `${f.name} ist leer: ${n} Gäste sind nach ${abs - r.seit} Minuten unten.`, { minuten: abs - r.seit });
-      if (r.defekt) { setze(r, abs, 'stoerung', r.defekt.teil); r.auftrag = ''; } else if (r.sperre) setze(r, abs, 'fernstopp', r.sperre); else weiter(r, f, abs, U, ctx); }
+    if (--r.rest <= 0) { const n = r.fest; r.fest = 0; if (f.art === 'turm') r.fz = 0; // die Gondel ist unten
+      akte(r, abs, `${n} Gäste geräumt`); melde(ctx, f, abs, 'geraeumt', 2, `${f.name} ist leer: ${n} Gäste sind nach ${abs - r.seit} Minuten unten.`, { minuten: abs - r.seit });
+      if (r.defekt) { setze(r, abs, 'stoerung', r.defekt.teil); r.auftrag = ''; } else if (r.sperre) gesperrt(r, abs); else weiter(r, f, abs, U, ctx); }
   } else if (r.s === 'fernstopp' || r.s === 'wettersperre') { if (!r.fest && m >= ab) setze(r, abs, 'geschlossen'); }
   else { // stoerung, stillstand, notstopp
     if (r.auftrag) {
       if (--r.rest > 0) return;
       if (r.defekt) { akte(r, abs, `${r.defekt.teil} repariert`); r.defekt = null; }
       const los = r.auftrag === 'neustart'; r.auftrag = ''; r.phase = 'repariert, wartet auf den Neustart';
-      if (/gewitter/i.test(r.sperre)) { r.fest = 0; setze(r, abs, 'wettersperre', r.sperre); } // repariert: Die Züge fahren noch in die Station
-      else if (r.sperre) setze(r, abs, 'fernstopp', r.sperre); else if (los) weiter(r, f, abs, U, ctx);
+      if (r.sperre) gesperrt(r, abs); else if (los) weiter(r, f, abs, U, ctx);
     } else if (r.defekt && abs - r.defekt.seit >= P.werkstattNach && m < PRUEFUNG - P.wartungMin) beauftrage(r, f, abs, ctx, 'neustart');
     else if (U.casual && !um.stopp) { // Casual: Die Technik kümmert sich. Führt die Zentrale den Fall (Fernstopp), wartet das Modul auf sie
       if (r.fest && r.defekt && r.defekt.minuten > P.casualEvak) { if (abs - r.seit >= P.casualRuf + 3) raeume(r, f, abs, ctx, 'Notfall- und Evakuierungsteam'); }
@@ -179,6 +200,7 @@ function betreibe(z, r, f, i, abs, U, ctx) {
   const d = Math.max(0, r.ver - 0.5);
   if (wurf(z.wurf, abs, i) < (1 + 30 * d * d) / (P.stoerungTage * (OEFFNUNG.bis - OEFFNUNG.von))) stoere(r, f, abs, z, U, ctx, true);
 }
+const faehrt = (r) => r.s === 'offen' || (r.s === 'pruefung' && r.phase === 'Leerfahrt' && r.heim === null);
 const sensoren = (r) => ({ vibration: r1(r.s === 'offen' || r.s === 'pruefung' ? 1.1 * (1 + 3 * r.ver * r.ver) : 0), temperatur: Math.round(r.s === 'offen' ? 42 + 34 * r.ver : 18), verschleiss: Math.round(r.ver * 100) / 100 });
 
 export function tick(z, t, ctx) {
@@ -188,14 +210,14 @@ export function tick(z, t, ctx) {
     const abs = abs0 + k, tag = tagVon(abs);
     if (tag !== z.tag) { z.tag = tag; z.wurf = Math.floor(ctx.rng() * 2147483647); for (const f of LISTE) { const r = z.b[f.id]; r.fahrten = 0; r.gaeste = 0; r.aus = 0; } }
     if (z.km !== null && z.km < GEWITTER_KM) z.blitz = abs;
-    LISTE.forEach((f, i) => minute(z, f, i, abs, U, ctx));
+    LISTE.forEach((f, i) => { minute(z, f, i, abs, U, ctx); const r = z.b[f.id]; if (faehrt(r)) r.fz++; else if (f.art === 'seil' && r.s === 'evakuierung' && (abs - r.seit) * 60 >= NOT.nach) r.fz += NOT.seil / f.daten.seil; }); // Räumung am Seil: Der Notantrieb zieht alle Gondeln weiter
     z.uhr = abs + 1;
   }
 }
 
 export function befehl(z, b, ctx) {
   const ja = (text) => ({ ok: true, text }), nein = (text) => ({ ok: false, text }), abs = z.uhr, U = umfeld(ctx);
-  if (!b || !BEFEHLE[b.art]) return nein('Diesen Befehl kennt der Fahrbetrieb nicht.');
+  if (!Object.keys(BEFEHLE).includes(b?.art)) return nein('Diesen Befehl kennt der Fahrbetrieb nicht.');
   if (b.art === 'gewitter') {
     if (b.km != null && !(zahl(b.km) && b.km >= 0)) return nein('Die Entfernung ist eine Zahl in Kilometern.');
     z.km = b.km ?? null; if (z.km !== null && z.km < GEWITTER_KM) { z.blitz = abs; for (const f of LISTE) if (f.aussen) { const r = z.b[f.id]; r.wetter = true; sperre(r, f, r.sperre || 'Gewitter', abs, U, ctx); } return ja(`Gewitter in ${z.km} km: Die Außenbahnen schließen.`); }
@@ -209,34 +231,40 @@ export function befehl(z, b, ctx) {
   const n = erg.filter((e) => e[0]).length; return n ? ja(`${n} von ${fs.length} Fahrgeschäften: ${b.art}.`) : nein(erg[0][1]);
 }
 function einzeln(z, r, f, b, abs, U, ctx) {
-  const steht = ['stoerung', 'stillstand', 'notstopp'].includes(r.s);
+  const steht = ['stoerung', 'stillstand', 'notstopp'].includes(r.s), stopp = U.je[f.id].stopp;
   switch (b.art) {
-    case 'schliessen': { if (r.zu) return [false, `${f.name} ist schon geschlossen.`]; r.zu = true; if (['offen', 'bereit', 'pruefung'].includes(r.s)) setze(r, abs, 'geschlossen', 'Vom Parkleiter geschlossen'); return [true, `${f.name} schließt. Die letzten Züge fahren aus.`]; }
+    case 'schliessen': {
+      if (r.zu) return [false, r.s === 'geschlossen' ? `${f.name} ist schon geschlossen.` : `${f.name} steht noch und bleibt danach geschlossen.`];
+      r.zu = true; const lief = r.s === 'offen'; if (lief || ['bereit', 'pruefung'].includes(r.s)) setze(r, abs, 'geschlossen', ZU);
+      return [true, lief ? `${f.name} schließt. Wer an Bord ist, fährt noch zu Ende.` : r.fest ? `${f.name} schließt, sobald die ${r.fest} Gäste an Bord in der Station sind.` : `${f.name} bleibt geschlossen.`];
+    }
     case 'oeffnen': { if (!r.zu) return [false, `${f.name} ist nicht geschlossen worden.`]; r.zu = false; return [true, `${f.name} öffnet nach der Prüfung wieder.`]; }
     case 'zuege': {
       if (!Number.isInteger(b.zahl) || b.zahl < 1 || b.zahl > f.zuege) return [false, `${f.name}: 1 bis ${f.zuege} sind möglich.`];
       if (b.zahl > r.n && z.km !== null && z.km < GEWITTER_KM) return [false, 'Gewitter: keine Kapazitätserhöhung.'];
-      if (['stillstand', 'fernstopp', 'notstopp', 'evakuierung'].includes(r.s)) return [false, `${f.name} steht. Züge wechseln geht erst, wenn die Strecke leer ist.`];
+      if (r.steht !== null) return [false, `${f.name} steht. Züge wechseln geht erst, wenn die Strecke leer ist.`];
       r.n = b.zahl; return [true, `${f.name}: ${b.zahl} im Einsatz, ${Math.round(leistung(f.id, r.n, taktVon(f, r, U)).gaeste)} Gäste je Stunde.`];
     }
-    case 'fernstopp': { if (r.fern) return [false, `${f.name} ist schon gestoppt.`]; r.fern = 'Fernstopp aus der Zentrale'; sperre(r, f, U.je[f.id].stopp || r.fern, abs, U, ctx); return [true, `Fernstopp: ${f.name}. ${r.fest ? `${r.fest} Gäste halten in den Blöcken.` : 'Niemand an Bord.'}`]; }
+    case 'fernstopp': { if (r.fern) return [false, `${f.name} ist schon gestoppt.`]; r.fern = 'Fernstopp aus der Zentrale'; sperre(r, f, stopp || r.fern, abs, U, ctx); return [true, `Fernstopp: ${f.name}. ${r.fest ? `${f.halten}, ${r.fest} Gäste an Bord.` : 'Niemand an Bord.'}`]; }
     case 'freigabe': {
-      if (!r.fern && !r.wetter) return [false, U.je[f.id].stopp ? `${f.name} bleibt gestoppt: ${U.je[f.id].stopp}.` : `${f.name} ist nicht gesperrt.`];
+      if (!r.fern && !r.wetter) return [false, stopp ? `${f.name} bleibt gestoppt: ${stopp}.` : `${f.name} ist nicht gesperrt.`];
       if (r.wetter && abs - z.blitz < RUHE) { if (!r.fern) return [false, `Der letzte Blitz ist ${abs - z.blitz} Minuten her. Freigabe erst nach ${RUHE} Minuten.`]; } else r.wetter = false;
-      r.fern = ''; sperre(r, f, U.je[f.id].stopp || (r.wetter ? 'Gewitter' : ''), abs, U, ctx); return [true, r.sperre ? `Fernstopp aufgehoben, ${f.name} bleibt zu: ${r.sperre}.` : `${f.name} ist frei.`];
+      r.fern = ''; sperre(r, f, stopp || (r.wetter ? 'Gewitter' : ''), abs, U, ctx); return [true, r.sperre ? `Fernstopp aufgehoben, ${f.name} bleibt zu: ${r.sperre}.` : r.zu ? `Sperre aufgehoben. ${f.name} bleibt geschlossen.` : `${f.name} ist frei.`];
     }
-    case 'notstopp': { if (r.s !== 'offen') return [false, `${f.name} fährt gerade nicht.`]; r.fest = anBord(r, f); setze(r, abs, 'notstopp', 'Notstopp am Bedienstand'); akte(r, abs, 'Notstopp'); melde(ctx, f, abs, 'notstopp', 3, `Notstopp an ${f.name}: ${r.fest} Gäste halten in den Blöcken.`, { festsitzend: r.fest }); return [true, `Notstopp: ${f.name} steht.`]; }
+    case 'notstopp': { if (r.s !== 'offen') return [false, `${f.name} fährt gerade nicht.`]; r.fest = anBord(r, f); setze(r, abs, 'notstopp', 'Notstopp am Bedienstand'); akte(r, abs, 'Notstopp'); melde(ctx, f, abs, 'notstopp', 3, `Notstopp an ${f.name}. ${f.halten}, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); return [true, `Notstopp: ${f.name} steht.`]; }
     case 'technik': case 'neustart': {
       if (!steht) return [false, r.s === 'offen' ? `${f.name} läuft.` : r.sperre ? `${f.name} ist gesperrt: ${r.sperre}.` : `${f.name}: Hier ist nichts zu reparieren.`];
       if (r.auftrag) { r.auftrag = b.art; return [true, `Die Technik arbeitet schon, noch ${r.rest} Minuten.`]; }
-      beauftrage(r, f, abs, ctx, b.art); return [true, `${r.defekt ? `${r.defekt.teil}: Die Technik braucht ${r.rest} Minuten.` : `Prüfung vor Ort, ${r.rest} Minuten.`}${b.art === 'neustart' ? ' Danach fährt die Bahn wieder an.' : ''}`];
+      beauftrage(r, f, abs, ctx, b.art); return [true, `${r.defekt ? `${r.defekt.teil}: Die Technik braucht ${r.rest} Minuten.` : `Prüfung vor Ort, ${r.rest} Minuten.`}${b.art !== 'neustart' ? '' : r.zu ? ' Danach bleibt sie geschlossen.' : ' Danach fährt die Bahn wieder an.'}`];
     }
     case 'evakuierung': { if (r.s === 'evakuierung') return [false, `${f.name} wird schon geräumt.`]; if (!r.fest) return [false, `An ${f.name} sitzt niemand fest.`]; raeume(r, f, abs, ctx, 'Notfall- und Evakuierungsteam'); return [true, `Räumung läuft: ${r.fest} Gäste, etwa ${r.rest} Minuten.`]; }
-    default: { // wartung
+    case 'wartung': { // sofort beginnt sie in der nächsten Minute, auch während der Wettersperre; sonst sagt die Antwort, was vorher kommt
       if (r.s === 'wartung') return [false, `${f.name} wird gerade gewartet.`];
-      if (b.sofort && r.fest) return [false, `Erst müssen die Gäste aus ${f.name} heraus.`];
-      r.wart = b.sofort ? 'sofort' : 'nacht'; if (b.sofort && ['offen', 'bereit', 'pruefung'].includes(r.s)) setze(r, abs, 'geschlossen');
-      return [true, b.sofort ? `${f.name}: Wartung ab jetzt, ${P.wartungMin} Minuten.` : `${f.name}: Wartung in der nächsten Nacht.`];
+      if (!b.sofort) { r.wart = 'nacht'; return [true, `${f.name}: Wartung in der nächsten Nacht${steht ? ', sobald sie repariert ist' : ''}.`]; }
+      if (r.fest) return [false, `${f.name}: Erst müssen die Gäste an Bord heraus.`];
+      if (steht) return [false, `${f.name} steht: ${r.grund}. Erst kommt die Reparatur, dann die Wartung.`];
+      if (stopp) return [false, `${f.name} ist gesperrt: ${stopp}. Gewartet wird erst danach.`];
+      r.wart = 'sofort'; if (r.s !== 'geschlossen') setze(r, abs, 'geschlossen'); return [true, `${f.name}: Wartung ab jetzt, ${P.wartungMin} Minuten.`];
     }
   }
 }
@@ -261,6 +289,8 @@ export function pruefe(z, ctx) {
     if (!STATUS.includes(r.s)) sagt(`Status „${r.s}“ gibt es nicht`);
     if (!(r.n >= 1 && r.n <= f.zuege)) sagt(`${r.n} Einheiten im Einsatz, möglich sind 1 bis ${f.zuege}`);
     if (r.fest && ['offen', 'geschlossen', 'bereit', 'pruefung', 'wartung', 'wettersperre', 'stoerung'].includes(r.s)) sagt(`${r.fest} Gäste sitzen fest, obwohl der Status „${r.s}“ ist`);
+    if (r.s === 'offen' && r.zu) sagt('fährt, obwohl der Parkleiter geschlossen hat');
+    if (r.fest && r.steht === null) sagt(`${r.fest} Gäste sitzen fest, obwohl keine Einheit auf der Strecke steht`);
     if (r.s === 'offen' && r.sperre) sagt(`fährt trotz Sperre: ${r.sperre}`);
     if (r.s === 'offen' && f.aussen && z.km !== null && z.km < GEWITTER_KM) sagt(`fährt bei Gewitter in ${z.km} km`);
     if (r.s === 'offen' && r.defekt) sagt('fährt mit einem Defekt');
@@ -272,13 +302,20 @@ export function pruefe(z, ctx) {
   return aus;
 }
 
-// Wo ist jeder Zug? id = Kennung oder Name, parkminute mit Nachkommastellen (Sekunden). Mit z zeigt die Funktion den wirklichen Betrieb:
-// Wer steht, steht an den Haltepunkten seiner Blöcke; geschlossene Bahnen parken in der Station. Ohne z: Fahrplan bei vollem Betrieb.
+// Wo ist jeder Zug? id = Kennung oder Name, parkminute mit Nachkommastellen (Sekunden). Ohne z: Fahrplan bei vollem Betrieb. Mit z der wirkliche
+// Betrieb nach der Fahrplanuhr: Wer steht, rollt bis zum Haltepunkt seines Blocks und bleibt dort, auch während der Räumung; nach dem
+// Betriebsschluss fahren alle an ihre Plätze. Die Ansicht rechnet eine Minute (tick mit dt = 1) und zeigt dann diese: parkminute von
+// z.uhr − 1 bis z.uhr, so springt nichts. Bei der Leerfahrt ist nur die eine fahrende Einheit zu sehen, am Seil alle Gondeln.
 export function zuege(id, parkminute, z = null) {
   const f = FAHRGESCHAEFTE[kennung(id)]; if (!f) throw new Error(`Fahrgeschäft unbekannt: ${id}`);
-  const r = z?.b[f.id]; if (!r) return zuegeBei(f.id, parkminute);
-  if (r.s === 'offen') return zuegeBei(f.id, parkminute, { zuege: r.n });
-  if (r.s === 'pruefung' && r.phase === 'Leerfahrt') return zuegeBei(f.id, parkminute, { zuege: 1 });
-  if (['stillstand', 'fernstopp', 'notstopp', 'evakuierung'].includes(r.s)) return zuegeBei(f.id, r.seit % 1440, { zuege: r.n, lauf: 'haelt' });
-  return zuegeBei(f.id, parkminute, { zuege: r.n, lauf: 'geparkt' });
+  const r = z?.b[f.id]; if (!r) return zuegeBei(f.id, EINGESCHWUNGEN + parkminute * 60);
+  const jetzt = z.uhr + ((parkminute - z.uhr) % 1440 + 2160) % 1440 - 720, halte = r.halte.map((h) => [h[0] * 60, h[1] * 60]), bei = r.halte.at(-1)?.[0] === r.fz ? halte.pop()[1] : null;
+  const faehrtSeit = (abs) => zuegeBei(f.id, Math.max(0, r.fz + jetzt - abs) * 60, { zuege: r.s === 'pruefung' && f.art !== 'seil' ? 1 : r.n, halte: bei === null ? halte : [...halte, [r.fz * 60, bei]] });
+  const steht = (dauer, raeumt = 0) => { // am Seil zieht der Notantrieb während der Räumung weiter
+    const zieht = f.art === 'seil' && raeumt >= NOT.nach, e = Math.max(0, r.fz + (zieht ? (jetzt - z.uhr) * NOT.seil / f.daten.seil : 0)) * 60; return zuegeBei(f.id, e, { zuege: r.n, steht: !zieht, halte: [...halte, [e, Math.max(0, dauer)]], raeumt });
+  };
+  if (r.steht !== null) return jetzt < r.steht ? faehrtSeit(r.steht) : steht((jetzt - r.steht) * 60 + (bei ?? 0), r.s === 'evakuierung' ? (jetzt - r.seit) * 60 : 0);
+  const ab = r.s === 'offen' ? r.seit : r.heim; if (ab !== null && jetzt < ab) return bei === null ? faehrtSeit(ab) : steht(bei - (ab - jetzt) * 60); // kurz vor dem letzten Wechsel
+  if (r.heim !== null) return zuegeBei(f.id, r.fz * 60, { zuege: r.n, halte: bei === null ? halte : [...halte, [r.fz * 60, bei]], heim: (jetzt - r.heim) * 60 });
+  return faehrt(r) ? faehrtSeit(z.uhr) : zuegeBei(f.id, GEPARKT, { zuege: r.n });
 }

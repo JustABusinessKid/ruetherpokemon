@@ -142,8 +142,8 @@ test('Züge, Personal, Schlange, Schließen und Wartung wirken auf die Kennzahle
 test('Mitfahren: Ort, Richtung, Tempo, g, Abschnitt und Szene für jede Sekunde', (t) => {
   for (const id of ALLE) {
     const S = M.stationen(id), P = profilVon(id); assert.ok(S.length >= 4 && S.every((s) => s.text.length > 4)); for (let i = 1; i < S.length; i++) assert.ok((S[i].meter ?? S[i].sekunde) >= (S[i - 1].meter ?? S[i - 1].sekunde), id);
-    let nr = 1; for (let s = 0; s <= P.zeit; s++) { const f = M.fahrt(id, s); assert.equal(f.ort.length, 3); assert.ok([...f.ort, ...f.richtung, f.tempo, f.g.vertikal, f.g.quer, f.g.laengs].every(Number.isFinite), `${id} ${s}`); assert.ok(Math.abs(Math.hypot(...f.richtung) - 1) < 1e-3); assert.ok(f.abschnitt && f.szene.nr >= nr); nr = f.szene.nr; }
-    assert.equal(nr, S.length, `${id}: Szene ${nr} von ${S.length}`); assert.equal(M.fahrt(id, 1e6).fertig, true);
+    let nr = 1; const gesehen = new Set(); for (let s = 0; s <= P.zeit; s++) { const f = M.fahrt(id, s); assert.equal(f.ort.length, 3); assert.ok([...f.ort, ...f.richtung, f.tempo, f.g.vertikal, f.g.quer, f.g.laengs].every(Number.isFinite), `${id} ${s}`); assert.ok(Math.abs(Math.hypot(...f.richtung) - 1) < 1e-3); assert.ok(f.abschnitt && f.szene.nr >= nr); nr = f.szene.nr; gesehen.add(nr); }
+    assert.deepEqual(S.filter((_, i) => !gesehen.has(i + 1)).map((s) => s.text), [], `${id}: Diese Szenen zeigt fahrt() zu keiner Sekunde`); assert.equal(M.fahrt(id, 1e6).fertig, true);
   }
   const h = M.fahrt('Der Sturz der Maschine', 51); t.diagnostic(`Sturz der Maschine, Sekunde 51: ${h.ort[2].toFixed(1)} m hoch, ${h.tempo.toFixed(0)} km/h, „${h.szene.text}“`);
 });

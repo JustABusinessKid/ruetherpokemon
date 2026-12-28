@@ -37,6 +37,14 @@ function schritt(P, t) {
   if (t >= P.tAn[lo + 1]) return lo + 1;
   return lo + (t - P.tAb[lo]) / (P.tAn[lo + 1] - P.tAb[lo]);
 }
+// Umkehrung: Meter der Runde → Sekunde, zu der die Einheit dort vorbeikommt
+export const zeitBei = (P, meter) => { const i = Math.max(0, Math.min(P.m, meter / P.ds)), a = Math.min(P.m - 1, Math.floor(i)); return P.tAb[a] + (P.tAn[a + 1] - P.tAb[a]) * (i - a); };
+// Halt: Alle bleiben, wo sie sind. Nur wer schon stürzt, fährt noch bis zum Ende des Auslaufs. t: Sekunde der Runde beim Halt, dauer: Sekunden seitdem
+export function rollt(P, t, dauer) {
+  const A = P.L.abschnitte; let k = P.ab[Math.min(P.m - 1, Math.floor(schritt(P, t)))]; if (!['sturz', 'auslauf'].includes(A[k].art)) return t;
+  while (A[k].art !== 'auslauf') k++;
+  return Math.max(t, Math.min(t + dauer, zeitBei(P, A[k].bis)));
+}
 const ortBei = (P, i) => { const a = Math.min(P.m, Math.floor(i)), b = Math.min(P.m, a + 1), f = i - a; return [P.x[a] + (P.x[b] - P.x[a]) * f, P.y[a] + (P.y[b] - P.y[a]) * f, P.z[a] + (P.z[b] - P.z[a]) * f]; };
 
 // Zustand zur Sekunde t: Ort, Richtung, oben, Tempo (m/s), g, Abschnitt, Meter

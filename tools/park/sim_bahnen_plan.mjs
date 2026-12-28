@@ -1,6 +1,6 @@
 // Park-Simulation, Modul bahnen: Betriebsplan der sieben Schienenbahnen, hergeleitet aus Auftrag (Kapitel 4 bis 7, 15) und Detailbuch (C1 bis C13).
 // Orte als [x, y, Höhe] in Metern (das Werkzeug sucht den nächsten Punkt der Kurve) oder als Punktnummer der Quelle.
-// szenen: Stationen der Fahrt aus dem Detailbuch als [Meter ab der Abfahrt, Text].
+// szenen: Stationen der Fahrt aus dem Detailbuch als [Meter ab der Abfahrt, Text]. Jede braucht einen eigenen Meter, sonst zeigt fahrt() nur die letzte.
 // Abschnitte in Fahrtrichtung ab dem Haltepunkt der Station. Was dazwischen liegt, ist freie Fahrt (Energiebilanz).
 export const PLAN = {
   'bahn-dive': {
@@ -25,7 +25,7 @@ export const PLAN = {
     figuren: [{ name: 'Immelmann', art: 'kopf', bei: [223.5, 493, 32], laenge: 30 }, { name: 'Zero-G-Roll', art: 'rolle', bei: [193.4, 440.5, 12.8], laenge: 30, grad: 360 }],
     szenen: [
       [0, 'Wartebereich: durch die Umkleide der Arbeiter, das Meisterbüro und über den Steg der Gießgrube.'],
-      [0, 'Station zwischen glühenden Schmelzöfen, Funken und Nebel.'],
+      [3, 'Station zwischen glühenden Schmelzöfen, Funken und Nebel.'],
       [22, 'Der Zug kriecht durch die Halle. Der Presshammer schlägt knapp neben ihm nieder, Boden und Licht zittern.'],
       [74, 'Der Kettenlift bricht durchs Dach ins Freie.'],
       [114, '45 Meter Höhe, drei Sekunden Stillstand über der Kante. Eine Dampfpfeife schwillt an.'],
@@ -121,8 +121,8 @@ export const PLAN = {
     teile: [
       ['lift', 1, 22, { tempo: 4, name: 'Erster Aufstieg, Kippen in die Flugposition' }],
       ['lift', 138, 159, { tempo: 6, name: 'Zweiter Aufstieg in die Polarnacht' }],
-      ['bremse', 240, 246, { tempo: 3, ab: 3, name: 'Schlussbremse' }],
-      ['station', 246, 249.5, { name: 'Station' }],
+      ['bremse', 240, 245, { tempo: 3, ab: 3, name: 'Schlussbremse' }], // endet 17,5 m vor dem Haltepunkt der Station: Der wartende Zug (13 m) steht ganz vor dem Stationsblock
+      ['station', 245, 249.5, { name: 'Station' }],
     ],
     szenen: [
       [0, 'Einstieg sitzend.'],

@@ -1,14 +1,16 @@
 // Park-Simulation, Modul bahnen: Blocksicherung. Eine Bahn ist in Blöcke geteilt, jeder Block endet an einem Haltepunkt
 // (Station, Liftfuß, Haltebremse, Startposition, Schlussbremse). Ein Zug fährt nur in den nächsten Block ein, wenn dort kein Zug
 // ist und der Vorgänger ihn mit seinem letzten Wagen verlassen hat. Sonst wartet er am Haltepunkt: nie zwei Züge im selben Block.
+// Am Haltepunkt (mitte) steht die Zugmitte, die Grenze des Blocks (bis) liegt 1 m vor der Zugspitze: Kein Wagen ragt in den nächsten Block.
 //
 // S: { bloecke: [{ zeit, raeumt, wart }], zuege, takt, plaetze, mindesthalt }. wart: Der Block endet in einer Bremse vor der Station. Der letzte Block ist die Station (endet am Bahnsteig).
-// Rückgabe: Messwerte des Laufs. spur: true liefert zusätzlich je Zug die Einfahrten [Sekunde, Block] für die Lage auf der Karte.
+// Rückgabe: Messwerte des Laufs. spur: true liefert zusätzlich je Zug die Einfahrten [Sekunde, Block] für die Lage auf der Karte,
+// zuerst den Platz vor dem Lauf.
 export function blocklauf(S, { dauer = 3600, takt = S.takt, zuege = S.zuege, schritt = 0.5, spur = false } = {}) {
   const B = S.bloecke, nB = B.length, st = nB - 1, halt = S.mindesthalt ?? 25;
   if (zuege >= nB) throw new Error(`Blocklauf: ${zuege} Züge brauchen mindestens ${zuege + 1} Blöcke, vorhanden ${nB}`);
   // Start: Zug 0 steht abfahrbereit in der Station, die anderen an den Haltepunkten davor
-  const Z = Array.from({ length: zuege }, (_, j) => ({ block: ((st - j) % nB + nB) % nB, seit: -1e6, da: true, an: -1e6, spur: [] }));
+  const Z = Array.from({ length: zuege }, (_, j) => ({ block: ((st - j) % nB + nB) % nB, seit: -1e6, da: true, an: -1e6, spur: [[-1e6, ((st - j) % nB + nB) % nB]] }));
   const frei = new Float64Array(nB).fill(-1); // ab wann der Block geräumt ist (letzter Wagen des Vorgängers draußen)
   const mess = { abfahrten: 0, gaeste: 0, erste: -1, letzte: -1, maxImBlock: 1, halteStrecke: 0, warteStrecke: 0, warteVorStation: 0, verstoesse: 0, zuege, takt, abstaende: [] };
   let naechste = 0;

@@ -126,12 +126,41 @@ test('Abnahme 6: keine Stütze auf Wegen, in fremden Gebäuden oder im Wasser', 
   assert.deepEqual(v, []);
 });
 
+// Abstand eines Orts zur Strecke a–b
+const zurStrecke = (p, a, b) => { const v = b.map((x, k) => x - a[k]), l = v.reduce((s, x) => s + x * x, 0), t = l ? Math.max(0, Math.min(1, v.reduce((s, x, k) => s + (p[k] - a[k]) * x, 0) / l)) : 0; return Math.hypot(...p.map((x, k) => x - a[k] - t * v[k])); };
+
+test('Abnahme 6: Säule und Ausleger jeder Stütze halten 2,5 m Abstand zu allen Gleisen und Fahrspuren, auch in den Hallen', (t) => {
+  const gleise = BAHNEN.map((id) => { const { K: C } = profilVon(id); return [id, C.L, Array.from({ length: C.m }, (_, q) => [C.x[q], C.y[q], C.z[q]])]; }), spuren = Object.entries(LINIEN).filter(([, l]) => l.punkte).map(([id, l]) => [id, 0, l.punkte]);
+  const v = []; let n = 0; const kleinste = {};
+  for (const id of BAHNEN) for (const [x, y, h, fx, fy] of STUETZEN[id]) {
+    n++; const eigen = gleise.find((g) => g[0] === id), ds = eigen[1] / eigen[2].length; let bei = 0, d0 = Infinity; eigen[2].forEach((p, q) => { const d = Math.hypot(p[0] - x, p[1] - y, p[2] - h); if (d < d0) { d0 = d; bei = q * ds; } });
+    for (const [o, L, P] of [...gleise, ...spuren]) P.forEach((p, q) => {
+      if (Math.abs(p[0] - fx) > 15 || Math.abs(p[1] - fy) > 15) return; if (o === id) { const s = Math.abs(q * ds - bei); if (Math.min(s, L - s) < 7) return; } // das getragene Stück selbst
+      const d = Math.min(zurStrecke(p, [fx, fy, 0], [fx, fy, h]), zurStrecke(p, [fx, fy, h], [x, y, h])); if (d < (kleinste[id]?.[0] ?? Infinity)) kleinste[id] = [r2(d), o]; if (d < 2.5) v.push(`${id} ${fx}/${fy}: ${r2(d)} m neben ${o} bei ${p.map(r2).join('/')}`);
+    });
+    for (const r of PARK.innen) if (DURCH[id].includes('polarhalle') && Math.abs(fx - r.at[0]) < r.b / 2 - 0.1 && Math.abs(fy - r.at[1]) < r.t / 2 - 0.1) v.push(`${id} ${fx}/${fy} steht im Raum ${r.name}`);
+  }
+  t.diagnostic(`${n} Stützen, kleinster Abstand zu einem anderen Gleis oder einer Fahrspur: ${Object.entries(kleinste).map(([id, [d, o]]) => `${id} ${d} m (${o})`).join(', ')}; Verstöße ${new Set(v.map((x) => x.split(':')[0])).size}`);
+  assert.deepEqual(v.slice(0, 12), []);
+});
+
+test('Die Übergabe nennt die gemessenen Werte: Tempo und g-Werte je Bahn und Boot', () => {
+  const text = fs.readFileSync(new URL('../../docs/park/sim-bahnen.md', import.meta.url), 'utf8'), wert = (s) => parseFloat(s.replace('−', '-').replace(',', '.')), falsch = [];
+  for (const f of Object.values(FAHRGESCHAEFTE)) {
+    const zeile = text.split(/\r?\n/).find((z) => z.startsWith(`| ${f.name} |`) && /\| \+\d,\d+ \/ [+−]|\| \+?1,0 \|/.test(z)); if (!zeile) { falsch.push(`${f.name}: keine Zeile mit g-Werten`); continue; }
+    const g = zeile.match(/\+(\d,\d+) \/ ([+−]\d,\d+)/);
+    if (g ? Math.abs(wert(g[1]) - f.mess.gHoch) > 0.0051 || Math.abs(wert(g[2]) - f.mess.gTief) > 0.0051 : Math.abs(f.mess.gHoch - 1) > 0.05 || Math.abs(f.mess.gTief - 1) > 0.05) falsch.push(`${f.name}: ${g?.[0] ?? '1,0'} statt +${f.mess.gHoch} / ${f.mess.gTief}`);
+  }
+  assert.deepEqual(falsch, []);
+});
+
 test('Abnahme 8: alle Boote, Themenwagen, Gondeln und der Turm fahren ihre Runde', (t) => {
   for (const id of [...Object.keys(LINIEN), 'bahn-schweber']) {
     const f = FAHRGESCHAEFTE[id], a = fahrt(id, 0), e = fahrt(id, 1e9), szenen = new Set(); let tief = 9, hoch = -9, weit = 0, vor = a.ort;
-    for (let s = 0; s <= a.dauer; s += 0.5) { const z = fahrt(id, s); szenen.add(z.szene.nr); hoch = Math.max(hoch, z.g.vertikal); tief = Math.min(tief, z.g.vertikal); weit = Math.max(weit, Math.hypot(...z.ort.map((v, k) => v - vor[k]))); vor = z.ort; assert.ok(z.ort.every(Number.isFinite) && z.tempo >= 0); }
+    const fein = a.dauer < 200 ? 0.05 : 0.5; // die Wildwasserbahn hat ihre Spitzen in Zehntelsekunden
+    for (let s = 0; s <= a.dauer; s += fein) { const z = fahrt(id, s); szenen.add(z.szene.nr); hoch = Math.max(hoch, z.g.vertikal); tief = Math.min(tief, z.g.vertikal); weit = Math.max(weit, Math.hypot(...z.ort.map((v, k) => v - vor[k]))); vor = z.ort; assert.ok(z.ort.every(Number.isFinite) && z.tempo >= 0); }
     t.diagnostic(`${f.name}: ${r2(a.dauer)} s, ${f.mess.laenge} m, ${f.mess.tempoKmh} km/h, +${r2(hoch)} / ${r2(tief)} g, ${szenen.size} von ${stationen(id).length} Szenen`);
-    assert.ok(Math.hypot(...a.ort.map((v, k) => v - e.ort[k])) < 1, `${id}: Runde nicht geschlossen`); assert.equal(szenen.size, stationen(id).length); assert.ok(hoch < GRENZE.hoch && tief > GRENZE.tief); assert.ok(weit < 13, `${id}: springt ${weit} m`);
+    assert.ok(Math.hypot(...a.ort.map((v, k) => v - e.ort[k])) < 1, `${id}: Runde nicht geschlossen`); assert.equal(szenen.size, stationen(id).length); assert.ok(hoch < GRENZE.hoch && tief > GRENZE.tief); assert.ok(Math.abs(hoch - f.mess.gHoch) < 0.03 && Math.abs(tief - f.mess.gTief) < 0.03, `${id}: ${r2(hoch)} / ${r2(tief)} g gemessen, ${f.mess.gHoch} / ${f.mess.gTief} in der Datei`); assert.ok(weit < 13, `${id}: springt ${weit} m`);
   }
 });
 

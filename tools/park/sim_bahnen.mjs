@@ -61,19 +61,21 @@ for (const b of REIHE.map((id) => PARK.bahnen.find((x) => x.id === id))) {
   punkte.forEach((p, i) => { const o = b.linie[i], d = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (d < 0.0005) return; if (d > groesste) { groesste = d; bei = i; }
     liste.push([i, o, p.map(r3), grund.get(i) ? grund.get(i) + ' (nach Ausgleich der Rundung)' : 'Rundung der Quelle auf 0,1 m ausgeglichen, damit die Krümmung nicht zittert']); });
   AENDERUNGEN[b.id] = liste;
-  // Blöcke: Grenzen an den Haltepunkten
+  // Blöcke: Jeder endet an einem Haltepunkt. Dort steht die Zugmitte (mitte); die Grenze (von, bis) liegt 1 m vor der Zugspitze,
+  // damit der haltende Zug mit allen Wagen in seinem Block bleibt. Haltepunkte liegen mindestens Zuglänge + 2 m auseinander.
   const { m, ds, q0 } = P, sVon = (i) => r2((((q0 + i) % m) * ds)), A = def.abschnitte.map((a, k) => ({ ...a, k }));
   const schritt = (s) => (((Math.round(s / ds) - q0) % m) + m) % m;
   let bloecke = null, zuege = plan.zuege, taktMin = [], lauf = null;
   if (!plan.seil) {
     const grenzen = [{ i: 0, name: A[0]?.name || 'Ausfahrt' }];
-    const dazu = (i, name, wart) => { if (i > grenzen[grenzen.length - 1].i + Math.round(8 / ds) && i < m - Math.round(4 / ds)) grenzen.push({ i, name, wart }); };
+    const zug = plan.wagen * plan.wagenLaenge, vorn = Math.ceil((zug / 2 + 1) / ds), platz = Math.ceil((zug + 2) / ds);
+    const dazu = (i, name, wart) => { if (i >= grenzen[grenzen.length - 1].i + platz && i <= m - platz) grenzen.push({ i, name, wart }); else if (i > grenzen[grenzen.length - 1].i && i < m) log(`  kein Haltepunkt bei ${sVon(i)} m (${name}): Der Block wäre kürzer als der Zug mit 2 m Abstand`); };
     for (const a of A) { const i0 = schritt(a.von); let i1 = schritt(a.bis); if (i1 <= i0) i1 = m;
       if (a.art === 'lift') { dazu(i0, a.name); dazu(i1, 'Fahrt'); } else if (a.art === 'halt') dazu(i1, 'Fahrt'); else if (a.art === 'launch') dazu(i0, a.name); else if (a.art === 'bremse') dazu(i1, 'Warteposition', true); }
-    const lang = Math.round(plan.wagen * plan.wagenLaenge / ds);
+    const lang = vorn + Math.ceil(zug / 2 / ds); // so weit fährt die Zugmitte, bis der letzte Wagen über der Grenze ist
     bloecke = grenzen.map((g, k) => { const e = k + 1 < grenzen.length ? grenzen[k + 1].i : m;
       const qe = (q0 + e) % m;
-      return { name: k === grenzen.length - 1 ? 'Station' : g.name, halt: [r2(K.x[qe]), r2(K.y[qe]), r2(K.z[qe])], wart: grenzen[k + 1]?.wart, von: sVon(g.i), bis: sVon(e % m), zeit: r2(P.tAb[e] - P.tAb[g.i] - (e === m ? P.tAb[m] - P.tAn[m] : 0)), raeumt: r2(Math.max(1, e + lang <= m ? P.tAn[e + lang] - P.tAb[e] : P.tAn[lang])) }; });
+      return { name: k === grenzen.length - 1 ? 'Station' : g.name, halt: [r2(K.x[qe]), r2(K.y[qe]), r2(K.z[qe])], wart: grenzen[k + 1]?.wart, mitte: sVon(e % m), von: sVon(g.i + vorn), bis: sVon(e + vorn), zeit: r2(P.tAb[e] - P.tAb[g.i] - (e === m ? P.tAb[m] - P.tAn[m] : 0)), raeumt: r2(Math.max(1, e + lang <= m ? P.tAn[e + lang] - P.tAb[e] : P.tAn[lang])) }; });
     const S = { bloecke, plaetze: plan.plaetze, mindesthalt: plan.mindesthalt ?? 25 };
     // Züge: Vorgabe aus dem Detailbuch (drei Züge) oder die kleinste Zahl, die den Takt ohne Halt auf der Strecke hält
     if (!zuege) for (zuege = 1; zuege < bloecke.length - 1; zuege++) { const l = blocklauf(S, { takt: c1.takt, zuege }); if (l.abfahrten >= Math.floor(3600 / c1.takt)) break; }
@@ -99,7 +101,7 @@ for (const b of REIHE.map((id) => PARK.bahnen.find((x) => x.id === id))) {
 const LINIEN = baueLinien(PARK, KARTE, C1, log);
 
 // ── 3. Stützen und Lichtraum ────────────────────────────────────────────────────────────────────────────────────────────
-const { STUETZEN, LICHTRAUM } = baueStuetzen(PARK, KARTE, PROFILE, PLAN, log);
+const { STUETZEN, LICHTRAUM } = baueStuetzen(PARK, KARTE, PROFILE, LINIEN, log);
 
 // ── Schreiben ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 const kopf = (was) => `// Erzeugt von tools/park/sim_bahnen.mjs. Nicht von Hand ändern.\n// ${was}\n`;

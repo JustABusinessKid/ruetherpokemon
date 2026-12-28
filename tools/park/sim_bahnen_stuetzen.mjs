@@ -2,13 +2,18 @@
 //   1. Lichtraum 2,5 m um die Schienenmitte (gegen Gebäude mit bekannter Höhe, gegen andere Strecken, gegen Stützen)
 //   2. mindestens 5 m Durchgang über begehbaren Feldern: Unterkante des Lichtraums (Schiene − 2,5 m) mindestens 5 m über dem Feld
 //   3. Stützen nie auf Wegen (begehbare Felder), in Gebäuden oder im Wasser
+// Säule und Ausleger jeder Stütze halten den Lichtraum aller Gleise und Fahrspuren frei, auch in der eigenen Halle.
 // Gelände eben auf Höhe 0 (Annahme). Felder: 1,28 m. Stützen alle 12 m, Fuß möglichst unter der Schiene, sonst als Ausleger (bis 6 m) oder Portal (bis 12 m).
 const F = 1.28, RAUM = 2.5, DURCHGANG = 5, ABSTAND = 12, AUSLEGER = 6, PORTAL = 12, WEITE = 24;
+const LUFT = 0.2; // Zuschlag beim Setzen: Rundung der Stützen auf 0,1 m und Abtastung der Gleise im Meterabstand
 const BEGEHBAR = '.,=_DP', r1 = (x) => Math.round(x * 10) / 10;
 export const inVieleck = (x, y, V) => { let c = false; for (let i = 0, j = V.length - 1; i < V.length; j = i++) if ((V[i][1] > y) !== (V[j][1] > y) && x < (V[j][0] - V[i][0]) * (y - V[i][1]) / (V[j][1] - V[i][1]) + V[i][0]) c = !c; return c; };
 
 // waagerechter Abstand eines Orts zum Umriss (0 = darin)
 export const abstandZu = (x, y, V) => { if (inVieleck(x, y, V)) return 0; let d = Infinity; for (let i = 0, j = V.length - 1; i < V.length; j = i++) { const ax = V[j][0], ay = V[j][1], bx = V[i][0] - ax, by = V[i][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by || 1))); d = Math.min(d, Math.hypot(x - ax - t * bx, y - ay - t * by)); } return d; };
+
+// Abstand eines Orts [x, y, z] zur Strecke von a nach b
+export const abstandStrecke = (p, a, b) => { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1] + (p[2] - a[2]) * v[2]) / l)) : 0; return Math.hypot(p[0] - a[0] - t * v[0], p[1] - a[1] - t * v[1], p[2] - a[2] - t * v[2]); };
 
 // Abstand eines Orts zum nächsten Punkt eines Felds
 export const feldAbstand = (x, y, cx, cy) => Math.hypot(Math.max(cx * F - x, 0, x - (cx + 1) * F), Math.max(cy * F - y, 0, y - (cy + 1) * F));
@@ -24,7 +29,7 @@ export const EIGEN = {
   'bahn-eis': { polarhalle: 'Die Bahn fährt ganz in der Polarlichterhalle (Auftrag Kapitel 7)' },
 };
 
-export function baueStuetzen(PARK, KARTE, PROFILE, PLAN, log) {
+export function baueStuetzen(PARK, KARTE, PROFILE, LINIEN, log) {
   const R = KARTE.aussen.raster, zeichen = (cx, cy) => (R[cy] || '')[cx] || '#', feldVon = (x, y) => [Math.floor(x / F), Math.floor(y / F)];
   const bauten = Object.entries(PARK.orte).filter(([, o]) => o.hoehe && o.umriss.length >= 3).map(([id, o]) => ({ id, name: o.name, hoehe: o.hoehe, umriss: o.umriss, x0: Math.min(...o.umriss.map((p) => p[0])), x1: Math.max(...o.umriss.map((p) => p[0])), y0: Math.min(...o.umriss.map((p) => p[1])), y1: Math.max(...o.umriss.map((p) => p[1])) }));
   const bauBei = (x, y) => bauten.filter((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inVieleck(x, y, b.umriss));
@@ -34,7 +39,11 @@ export function baueStuetzen(PARK, KARTE, PROFILE, PLAN, log) {
     const st = Math.max(1, Math.round(1 / K.ds));
     for (let q = 0; q < K.m; q += st) { const p = { id, s: q * K.ds, L: K.L, x: K.x[q], y: K.y[q], z: K.z[q] }; p.eigen = bauBei(p.x, p.y).filter((b) => EIGEN[id]?.[b.id]).map((b) => b.id); P.push(p); const k = zelle(p.x, p.y); if (!gitter.has(k)) gitter.set(k, []); gitter.get(k).push(p); }
   }
-  const nahe = (x, y, r) => { const aus = [], n = Math.ceil(r / 5); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const p of gitter.get((Math.floor(x / 5) + i) + ',' + (Math.floor(y / 5) + j)) || []) if (Math.hypot(p.x - x, p.y - y) <= r) aus.push(p); return aus; };
+  const nahe = (x, y, r, G = gitter) => { const aus = [], n = Math.ceil(r / 5); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const p of G.get((Math.floor(x / 5) + i) + ',' + (Math.floor(y / 5) + j)) || []) if (Math.hypot(p.x - x, p.y - y) <= r) aus.push(p); return aus; };
+  // dazu die Fahrspuren der Boote und Themenwagen: Auch dort darf keine Stütze stehen
+  const spuren = new Map(); for (const [id, l] of Object.entries(LINIEN)) for (const q of l.punkte || []) { const k = zelle(q[0], q[1]); if (!spuren.has(k)) spuren.set(k, []); spuren.get(k).push({ id, x: q[0], y: q[1], z: q[2] }); }
+  // Räume in den eigenen Hallen (Eiswand, Forschungslager, Eisbar, Themenfahrt) gelten wie fremde Gebäude: kein Fuß darin
+  const imRaum = (x, y) => PARK.innen.some((r) => Math.abs(x - r.at[0]) <= r.b / 2 && Math.abs(y - r.at[1]) <= r.t / 2);
   const bogen = (a, b) => { const d = Math.abs(a.s - b.s); return Math.min(d, a.L - d); };
 
   const STUETZEN = {}, LICHTRAUM = { regeln: { lichtraum: RAUM, durchgang: DURCHGANG, stuetzenabstand: ABSTAND, ausleger: AUSLEGER, portal: PORTAL, groessteWeite: WEITE }, bahnen: {} };
@@ -43,25 +52,29 @@ export function baueStuetzen(PARK, KARTE, PROFILE, PLAN, log) {
     // ── Stützen ──
     const S = []; let letzte = -Infinity, offenSeit = null;
     const fuss = (p) => {
-      if (p.eigen.length) return [p.x, p.y, true];
-      const [cx, cy] = feldVon(p.x, p.y), n = Math.ceil(PORTAL / F), kand = [];
-      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const fx = (cx + i + 0.5) * F, fy = (cy + j + 0.5) * F, d = Math.hypot(fx - p.x, fy - p.y); if (d <= PORTAL && zeichen(cx + i, cy + j) === 'T' && !bauBei(fx, fy).length) kand.push([d, fx, fy]); }
-      kand.sort((a, b) => a[0] - b[0]);
-      for (const [, fx, fy] of kand) { // die Säule (Fuß bis Schienenhöhe) darf in keinen Lichtraum ragen
-        let frei = true;
-        for (const o of nahe(fx, fy, RAUM)) { if (o.id === id && bogen(o, p) < 6) continue; if (o.z < p.z + RAUM && o.z > -RAUM) { frei = false; break; } }
-        if (frei) return [fx, fy, false];
+      const [cx, cy] = feldVon(p.x, p.y), n = Math.ceil(PORTAL / F), kand = p.eigen.length && !imRaum(p.x, p.y) ? [[0, p.x, p.y, true]] : [];
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+        const fx = (cx + i + 0.5) * F, fy = (cy + j + 0.5) * F, d = Math.hypot(fx - p.x, fy - p.y), c = zeichen(cx + i, cy + j); if (d > PORTAL) continue;
+        const bau = bauBei(fx, fy), eigen = bau.length > 0 && bau.every((b) => EIGEN[id]?.[b.id]);
+        if (eigen ? !BEGEHBAR.includes(c) && !imRaum(fx, fy) : c === 'T' && !bau.length) kand.push([d, fx, fy, eigen]);
       }
-      return null;
+      kand.sort((a, b) => a[0] - b[0]);
+      return kand.find(([d, fx, fy]) => { // Säule (Fuß bis Schienenhöhe) und Ausleger dürfen in keinen Lichtraum ragen
+        const kopf = [fx, fy, p.z], r = d + RAUM + LUFT;
+        return ![...nahe(fx, fy, r), ...nahe(fx, fy, r, spuren)].some((o) => !(o.id === id && bogen(o, p) < 6) && Math.min(abstandStrecke([o.x, o.y, o.z], [fx, fy, 0], kopf), abstandStrecke([o.x, o.y, o.z], kopf, [p.x, p.y, p.z])) < RAUM + LUFT);
+      })?.slice(1) ?? null;
     };
+    const setze = (p, f) => { S.push([r1(p.x), r1(p.y), r1(p.z), r1(f[0]), r1(f[1])]); if (f[2]) E.imEigenenBau++; else if (Math.hypot(f[0] - p.x, f[1] - p.y) > AUSLEGER) E.portale++; };
     for (const p of meine) {
       if (p.z < 1.5) { letzte = -Infinity; offenSeit = null; continue; } // am Boden oder im Schacht: keine Stütze nötig
       if (p.s - letzte < ABSTAND) continue;
       const f = fuss(p);
       if (!f) { if (offenSeit == null) offenSeit = p; continue; }
+      if (offenSeit && letzte > -Infinity && p.s - letzte > WEITE) { // vor einer Lücke steht die letzte Stütze so nah wie möglich an ihr
+        const o = meine.filter((q) => q.s > letzte && q.s < offenSeit.s).reverse().find(fuss); if (o) { setze(o, fuss(o)); letzte = o.s; } }
       if (letzte > -Infinity) E.groessteWeite = Math.max(E.groessteWeite, r1(p.s - letzte));
-      if (offenSeit && letzte > -Infinity && p.s - letzte > WEITE) E.luecken.push({ vonMeter: r1(letzte), bisMeter: r1(p.s), weite: r1(p.s - letzte), feld: feldVon(offenSeit.x, offenSeit.y), grund: 'kein zulässiges Feld für den Fuß im Umkreis von 12 m' });
-      S.push([r1(p.x), r1(p.y), r1(p.z), r1(f[0]), r1(f[1])]); if (f[2]) E.imEigenenBau++; else if (Math.hypot(f[0] - p.x, f[1] - p.y) > AUSLEGER) E.portale++; letzte = p.s; offenSeit = null;
+      if (offenSeit && letzte > -Infinity && p.s - letzte > WEITE) E.luecken.push({ vonMeter: r1(letzte), bisMeter: r1(p.s), weite: r1(p.s - letzte), feld: feldVon(offenSeit.x, offenSeit.y), grund: 'im Umkreis von 12 m kein zulässiger Ort für den Fuß' });
+      setze(p, f); letzte = p.s; offenSeit = null;
     }
     for (const s of S) { const [cx, cy] = feldVon(s[3], s[4]), c = zeichen(cx, cy), eigen = bauBei(s[3], s[4]).some((b) => EIGEN[id]?.[b.id]); if (!eigen && c !== 'T') E.stuetzenFalsch++; }
     E.stuetzen = S.length; STUETZEN[id] = S;
