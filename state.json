@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798488114,
+ "lastMsgTime": 1798488813,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 42128,
+   "sats": 41928,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -17,7 +17,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798488115614
+   "t": 1798488781330
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -493,8 +493,8 @@
  },
  "kurs": {
   "v": 1,
-  "t": 1798487064774,
-  "eur": 45456.4,
+  "t": 1798488880529,
+  "eur": 45619,
   "days": {
    "2025-11-24": 76653.2,
    "2025-11-25": 75540.2,
@@ -895,7 +895,7 @@
    "2026-12-25": 46569.9,
    "2026-12-26": 45921.5,
    "2026-12-27": 46252.7,
-   "2026-12-28": 45456.4
+   "2026-12-28": 45619
   },
   "ath": 107424.9,
   "athTag": ""
@@ -915,6 +915,23 @@
      "id": "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I",
      "name": "Adolf",
      "bis": 1798489048380
+    }
+   }
+  },
+  "ibiza-gegner": {
+   "t": {
+    "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": 1798488813726
+   },
+   "d": {
+    "wer": {
+     "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
+      "name": "Adolf",
+      "dex": 20,
+      "l": 2,
+      "m": 43,
+      "i": 1798488808,
+      "t": 1798488813726
+     }
     }
    }
   }
