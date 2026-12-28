@@ -2,12 +2,12 @@
 // Vertrag: docs/park/sim.md. Übergabe mit Befehlen, Kennzahlen, Annahmen und Messwerten: docs/park/sim-betrieb.md.
 // Die Zeit läuft innen in ganzen Parkminuten: tick rechnet jede Minute von t.minute bis t.minute + dt einzeln, dt = 1 und dt = 30 ergeben denselben Tag.
 import { PARK } from '../../daten.gen.js';
-import { STATIONEN, SCHICHTEN, SCHICHT_NR, NR, H, NACHT, KOEPFE, ARTIKEL, tabellenFehler, TOR_AUF, TOR_ZU } from './stationen.js';
+import { STATIONEN, SCHICHTEN, SCHICHT_NR, NR, H, NACHT, KOEPFE, ARTIKEL, BETRIEBE, tabellenFehler, hole, mz, TOR_AUF, TOR_ZU } from './stationen.js';
 import { KANTEN, KNOTEN, ZUGAENGE, knotenBei } from './gaenge.js';
 import { RAEUME } from './wege.gen.js';
-import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, leihe, unterwegsNach, wegZur, ortDer, personal as personalVon } from './personal.js';
+import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, wegZur, ortDer, personal as personalVon } from './personal.js';
 import { neuDienste, tagesbeginnDienste, minuteDienste, TOUR, fahre, angekommen, verkehrLage, reinigungLage, bahnLage, uhrzeit, PROGRAMM, VORRANG } from './dienste.js';
-import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, wareLage } from './ware.js';
+import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, betriebOffen, zahlVon, wareLage } from './ware.js';
 
 export const MODUL = 'betrieb';
 export const BEFEHLE = {
@@ -17,10 +17,10 @@ export const BEFEHLE = {
   reinigung: 'Reinigung umlenken, bis zum Ende der Schicht: { von, nach, zahl? } mit maschinen | hafen | dschungel | polar | plaetze',
   bestellen: 'Bestellen: { artikel, menge? }; artikel ist ein Artikel, ein Betrieb, ein Lager (kuehl, tk, trocken, getraenke, reinigung) oder "alle" (dann alles unter Meldebestand)',
   dauerbestellung: 'Dauerbestellung einrichten oder beenden: { artikel, an? }; artikel wie bei bestellen',
-  lieferfenster: 'Lieferfenster setzen: { von, bis } in Minuten oder "HH:MM", frühmorgens vor der Öffnung',
+  lieferfenster: 'Lieferfenster setzen: { von, bis } in ganzen Minuten oder "HH:MM", frühmorgens vor der Öffnung, mindestens 28 Minuten',
   oeffnen: 'Betrieb öffnen: { betrieb, nachPlan? }; nachPlan gibt ihn an die Öffnungszeiten zurück',
   schliessen: 'Betrieb schließen: { betrieb }',
-  aktion: 'Aktion für Wartende: { portionen? } kostenlos aus dem Zusatzbestand des Dampfkessels',
+  aktion: 'Aktion für Wartende: { portionen? } kostenlos aus dem Zusatzbestand des Dampfkessels, höchstens der Zusatz eines Tages',
   gang: 'Servicegang sperren oder freigeben: { stueck: Nummer des Teilstücks in PARK.gaenge.stuecke, offen }',
   fahrt: 'Fahrt unten anmelden: { klasse: rettung | sicherheit | technik | ware | reinigung, von, nach } mit Zugang, Raum oder [x, y] in Metern',
 };
@@ -44,20 +44,22 @@ function rechenstand(z, uhr, ctx, gaeste) {
     melde: (art, schwere, text, mehr) => ctx.melde && ctx.melde({ art: 'betrieb-' + art, schwere, text, tag, minute, ...mehr }) };
 }
 
-// Unterbesetzte Stationen melden; im Modus Casual schickt der Betriebsleiter vorher die Springer für Fahrgeschäfte und Shops.
+// Unterbesetzte Stationen melden; im Modus Casual schickt der Betriebsleiter vorher Springer: für jede Lücke an Fahrgeschäften und in Shops, sonst dorthin,
+// wo gar niemand steht (etwa im Zentrallager vor dem Nachschub). Ein geschlossener Betrieb braucht niemanden.
 function besetzungMelden(u) {
   const { z, uhr } = u, p = z.p;
-  const fehlt = i => u.b.soll[i] - u.b.ist[i] - u.b.pause[i] - unterwegsNach(p, i, uhr);
+  const fehlt = i => luecke(u.b, i) - unterwegsNach(p, i, uhr), eigene = s => s.bereich === 'Fahrgeschäfte' || s.bereich === 'Shops';
   if (u.casual) STATIONEN.forEach((s, i) => {
-    if (s.springer || (s.bereich !== 'Fahrgeschäfte' && s.bereich !== 'Shops') || fehlt(i) <= 0) return;
+    if (s.springer || fehlt(i) <= 0 || (!eigene(s) && fehlt(i) < u.b.soll[i]) || (s.betrieb && !betriebOffen(z.w, BETRIEBE.find(b => b.id === s.betrieb), u.minute))) return;
     const n = leihe(p, uhr, NR[s.bereich === 'Shops' ? 'springer-shop' : 'springer-fahrt'], i, fehlt(i), z.v.gesperrt);
     if (n) { z.rev++; u.melde('springer', 1, `${n} Springer unterwegs: ${s.name}.`, { ort: s.id }); }
   });
   STATIONEN.forEach((s, i) => {
     if (s.springer) return;
-    const f = fehlt(i), da = u.b.ist[i] + u.b.pause[i];
+    const f = fehlt(i), da = u.b.ist[i] + u.b.pause[i], voll = u.b.soll[i] > 0 && !luecke(u.b, i);
     if (f > 0 && !(p.gemeldet[i] >= f)) { p.gemeldet[i] = f; u.melde('unterbesetzt', f * 2 >= u.b.soll[i] ? 3 : 2, `${s.name} ist unterbesetzt: ${da} von ${u.b.soll[i]} im Dienst.`, { ort: s.id, soll: u.b.soll[i], ist: da }); }
-    else if (f <= 0 && p.gemeldet[i]) { delete p.gemeldet[i]; u.melde('besetzt', 1, `${s.name} ist wieder voll besetzt.`, { ort: s.id }); }
+    else if (p.gemeldet[i] && !u.b.soll[i]) delete p.gemeldet[i];             // Schichtende: Die Lücke hat sich erledigt, ohne dass jemand kam
+    else if (p.gemeldet[i] && voll) { delete p.gemeldet[i]; u.melde('besetzt', 1, `${s.name} ist wieder voll besetzt.`, { ort: s.id }); }
   });
 }
 
@@ -80,49 +82,66 @@ function minuteSchritt(z, uhr, ctx, gaeste) {
   if (z.v.fahrten.length && u.minute % 5 === 0) z.v.fahrten = z.v.fahrten.filter(f => f.an > uhr - 5);
 }
 
-// Sperren aus anderen Modulen: gelesen wird das Feld gaengeGesperrt (Nummern der Teilstücke) aus den Lagen von netze und sicherheit.
-function sperren(z, ctx, eigen = z.v.eigen || []) {
+// Sperren aus anderen Modulen: gelesen werden die Nummern der Teilstücke aus netze (gaengeGesperrt) und sicherheit (gangSperren).
+function sperren(z, ctx, uhr, eigen = z.v.eigen || []) {
   const fremd = [];
-  for (const m of ['netze', 'sicherheit']) { const l = ctx.lies ? ctx.lies(m) : null; if (Array.isArray(l?.gaengeGesperrt)) fremd.push(...l.gaengeGesperrt); }
+  for (const m of ['netze', 'sicherheit']) { const l = ctx.lies ? ctx.lies(m) : null, zu = l?.gaengeGesperrt ?? l?.gangSperren; if (Array.isArray(zu)) fremd.push(...zu); }
   const alle = [...new Set([...eigen, ...fremd])].filter(k => KANTEN[k]).sort((a, b) => a - b);
   z.v.eigen = eigen;
   if (alle.join() === z.v.gesperrt.join()) return null;
   z.v.gesperrt = alle; z.rev++;
   const wege = STATIONEN.map((s, i) => wegZur(i, alle)), um = wege.filter(w => w.umleitung && !w.aussen).length, aussen = wege.filter(w => w.aussen).length;
-  const text = alle.length ? `Servicegang gesperrt (${alle.length} Teilstücke). Umleitung für ${um} Stationen${aussen ? `, ${aussen} nur über die Außenroute` : ''}.` : 'Alle Servicegänge sind wieder frei.';
-  ctx.melde && ctx.melde({ art: 'betrieb-umleitung', schwere: alle.length ? 2 : 1, text, gesperrt: alle, umleitung: um, aussen });
+  const text = alle.length ? `Servicegang gesperrt (${mz(alle.length, 'Teilstück', 'Teilstücke')}). Umleitung für ${mz(um, 'Station', 'Stationen')}${aussen ? `, ${aussen} nur über die Außenroute` : ''}.` : 'Alle Servicegänge sind wieder frei.';
+  ctx.melde && ctx.melde({ art: 'betrieb-umleitung', schwere: alle.length ? 2 : 1, text, tag: Math.floor(uhr / 1440) + 1, minute: uhr % 1440, gesperrt: alle.slice(), umleitung: um, aussen });
   return text;
+}
+
+// Springt die Uhr weit, wandert der Stand um ganze Tage mit: Die übersprungenen Tage hat es nicht gegeben, alles Laufende (Bestellungen, Fahrten, Leihen) bleibt gleich fern.
+function verschiebe(z, tage) {
+  const m = tage * 1440, w = z.w, rueck = (o, ...felder) => { if (o) for (const k of felder) if (o[k] >= 0) o[k] += m; };
+  z.uhr += m; z.tag += tage; z.p.tag += tage; z.rev++;
+  for (const b of w.bestellungen) b.tag += tage;
+  if (w.nachschub) w.nachschub.tag += tage;
+  if (z.rundgang) z.rundgang.tag += tage;
+  rueck(w.lieferung, 'ab', 'bis', 'seit');
+  for (const l of z.p.leihen) rueck(l, 'los', 'ab', 'bis');
+  for (const f of z.v.fahrten) rueck(f, 'ab', 'an');
+  for (const t of z.v.touren) rueck(t, 'bis');
+  z.r.wc = z.r.wc.map(v => v < 0 ? v : v + m);
 }
 
 export function tick(z, t, ctx) {
   const start = (t.tag - 1) * 1440 + t.minute, ende = start + (t.dt || 1);
-  // Schon gerechnete Minuten rechnet tick nicht noch einmal, eine Lücke bis zu zwei Tagen holt es nach; springt die Uhr weiter, beginnt es am neuen Ort.
-  let uhr = z.uhr < 0 || z.uhr - start > 1440 || start - z.uhr > 2880 ? start : z.uhr;
+  // Jeder Tag läuft ab 0:00 Uhr ganz durch: Ein neuer Stand holt den Morgen nach, eine Lücke bis zu zwei Tagen rechnet tick voll nach. Springt die Uhr weiter,
+  // verschiebt sich der Stand um ganze Tage und tick rechnet den Rest. Schon gerechnete Minuten (bis zu einem Tag zurück) rechnet es nicht noch einmal.
+  if (z.uhr >= 0 && (z.uhr - start > 1440 || start - z.uhr > 2880)) verschiebe(z, Math.max(-Math.floor(z.uhr / 1440), Math.floor((start - z.uhr) / 1440)));
+  let uhr = z.uhr < 0 ? start - start % 1440 : z.uhr;
   if (uhr >= ende) return;
-  sperren(z, ctx);
+  sperren(z, ctx, uhr);
   const gaeste = ctx.lies ? ctx.lies('gaeste') : null;
   for (; uhr < ende; uhr++) minuteSchritt(z, uhr, ctx, gaeste);
   z.uhr = ende;
 }
 
-const knotenVon = v => Array.isArray(v) ? knotenBei(v) : ZUGAENGE.find(q => q.name === v)?.knoten ?? Object.entries(RAEUME).find(([n]) => n.startsWith(v))?.[1].knoten;
-const REIN_ID = w => NR['rein-' + w];
+const knotenVon = v => Array.isArray(v) ? (v.length === 2 && v.every(Number.isFinite) ? knotenBei(v) : null) : typeof v !== 'string' || !v ? null : ZUGAENGE.find(q => q.name === v)?.knoten ?? Object.entries(RAEUME).find(([n]) => n.startsWith(v))?.[1].knoten;
+const REIN_ID = w => typeof w === 'string' ? hole(NR, 'rein-' + w) : null;
 export function befehl(z, b, ctx) {
+  if (!b || typeof b !== 'object' || !hole(BEFEHLE, b.art)) return { ok: false, text: `Befehl „${b && typeof b === 'object' ? b.art : b}“ kennt das Modul betrieb nicht.` };
   const uhr = Math.max(0, z.uhr), u = rechenstand(z, uhr, ctx, null), p = z.p;
-  const station = id => NR[id] == null ? null : NR[id], x = SCHICHT_NR[b.schicht], zahl = b.zahl == null ? 1 : Math.floor(b.zahl);
+  const station = id => hole(NR, id), x = hole(SCHICHT_NR, b.schicht), zahl = zahlVon(b.zahl, 1);
   let erg;
   switch (b.art) {
     case 'schicht': {
-      const si = station(b.station);
-      if (si == null || x == null || !(zahl >= 0 && zahl <= 40)) erg = { ok: false, text: 'Schichtplan: Station, Schicht (frueh, haupt, spaet, nacht) und eine Zahl von 0 bis 40 angeben.' };
-      else { p.plan[si * 4 + x] = zahl; erg = { ok: true, text: `${STATIONEN[si].name}, ${SCHICHTEN[x].name}schicht: ${zahl} Köpfe im Plan (Soll ${STATIONEN[si].soll[x]}).` }; }
+      const si = station(b.station), zahl = zahlVon(b.zahl, NaN, 0);
+      if (si == null || x == null || !(zahl <= 40)) erg = { ok: false, text: 'Schichtplan: Station, Schicht (frueh, haupt, spaet, nacht) und eine Zahl von 0 bis 40 angeben.' };
+      else { p.plan[si * 4 + x] = zahl; kuerzeLeihen(p, si, x, uhr); erg = { ok: true, text: `${STATIONEN[si].name}, ${SCHICHTEN[x].name}schicht: ${mz(zahl, 'Kopf', 'Köpfe')} im Plan (Soll ${STATIONEN[si].soll[x]}).` }; }
       break;
     }
     case 'versetzen': {
       const von = station(b.von), nach = station(b.nach);
-      if (von == null || nach == null || von === nach || x == null || !(zahl > 0)) erg = { ok: false, text: 'Versetzen: von, nach (zwei Stationen) und Schicht angeben.' };
-      else if (p.plan[von * 4 + x] < zahl) erg = { ok: false, text: `${STATIONEN[von].name} hat in der ${SCHICHTEN[x].name}schicht nur ${p.plan[von * 4 + x]} Köpfe.` };
-      else { p.plan[von * 4 + x] -= zahl; p.plan[nach * 4 + x] += zahl; erg = { ok: true, text: `${zahl} versetzt: ${STATIONEN[von].name} → ${STATIONEN[nach].name}, ${SCHICHTEN[x].name}schicht.` }; }
+      if (von == null || nach == null || von === nach || x == null || !(zahl > 0)) erg = { ok: false, text: 'Versetzen: von, nach (zwei Stationen) und Schicht angeben, zahl ab 1.' };
+      else if (p.plan[von * 4 + x] < zahl) erg = { ok: false, text: `${STATIONEN[von].name} hat in der ${SCHICHTEN[x].name}schicht nur ${mz(p.plan[von * 4 + x], 'Kopf', 'Köpfe')}.` };
+      else { p.plan[von * 4 + x] -= zahl; p.plan[nach * 4 + x] += zahl; kuerzeLeihen(p, von, x, uhr); erg = { ok: true, text: `${zahl} versetzt: ${STATIONEN[von].name} → ${STATIONEN[nach].name}, ${SCHICHTEN[x].name}schicht.` }; }
       break;
     }
     case 'springer': case 'reinigung': {
@@ -131,24 +150,24 @@ export function befehl(z, b, ctx) {
       if (von == null || nach == null || von === nach || !(zahl > 0)) { erg = { ok: false, text: rein ? 'Reinigung umlenken: von und nach mit maschinen, hafen, dschungel, polar oder plaetze angeben.' : 'Springer schicken: nach (eine Station) angeben.' }; break; }
       if (!rein && !STATIONEN[von].springer) { erg = { ok: false, text: `${STATIONEN[von].name} hat keine Springer.` }; break; }
       const n = leihe(p, uhr, von, nach, zahl, z.v.gesperrt);
-      erg = n ? { ok: true, text: `${n} ${rein ? 'Reinigungskräfte' : 'Springer'} unterwegs: ${STATIONEN[von].name} → ${STATIONEN[nach].name}, bis Schichtende.` } : { ok: false, text: `${STATIONEN[von].name}: Niemand ist frei.` };
+      erg = n ? { ok: true, text: `${rein ? mz(n, 'Reinigungskraft', 'Reinigungskräfte') : `${n} Springer`} unterwegs: ${STATIONEN[von].name} → ${STATIONEN[nach].name}, bis Schichtende.` } : { ok: false, text: `${STATIONEN[von].name}: Niemand ist frei.` };
       break;
     }
     case 'gang': {
-      const k = +b.stueck, eigen = (z.v.eigen || []).filter(q => q !== k);
+      const k = Number.isInteger(b.stueck) ? b.stueck : -1, eigen = (z.v.eigen || []).filter(q => q !== k);
       if (!KANTEN[k]) { erg = { ok: false, text: `Teilstück ${b.stueck} gibt es nicht (0 bis ${KANTEN.length - 1}).` }; break; }
       if (b.offen === false) eigen.push(k);
-      erg = { ok: true, text: sperren(z, ctx, eigen) || 'Keine Änderung.' };
+      erg = { ok: true, text: sperren(z, ctx, uhr, eigen) || 'Keine Änderung.' };
       break;
     }
     case 'fahrt': {
       const von = knotenVon(b.von), nach = knotenVon(b.nach);
       if (!VORRANG.includes(b.klasse) || von == null || nach == null) { erg = { ok: false, text: `Fahrt: klasse (${VORRANG.join(', ')}), von und nach angeben.` }; break; }
       const f = fahre(z, b.klasse, von, nach, uhr, b.text || `${b.klasse}: ${b.von} → ${b.nach}`);
-      erg = { ok: true, text: `Fahrt angemeldet, Ankunft nach ${Math.round((f.an - uhr) * 60)} Sekunden${f.aussen ? ' über die Außenroute' : f.umleitung ? ' mit Umleitung' : ''}.`, sekunden: Math.round((f.an - uhr) * 60), knoten: f.kn.map(k => KNOTEN[k]) };
+      erg = { ok: true, text: `Fahrt angemeldet, Ankunft nach ${mz(Math.round((f.an - uhr) * 60), 'Sekunde', 'Sekunden')}${f.aussen ? ' über die Außenroute' : f.umleitung ? ' mit Umleitung' : ''}.`, sekunden: Math.round((f.an - uhr) * 60), knoten: f.kn.map(k => KNOTEN[k].slice()) };
       break;
     }
-    default: erg = BEFEHL_WARE[b.art] ? BEFEHL_WARE[b.art](u, b) : { ok: false, text: `Befehl „${b.art}“ kennt das Modul betrieb nicht.` };
+    default: erg = BEFEHL_WARE[b.art](u, b);
   }
   if (erg.ok) z.rev++;
   return erg;
@@ -161,26 +180,26 @@ export function personal(z, parkminute, ctx) {
 }
 // Weg einer Station für die Ansicht: Linienzug unten und oben in Metern, Zugang, Minuten.
 export function weg(z, id) {
-  const w = wegZur(NR[id], z.v.gesperrt);
-  return { unten: w.unten, oben: w.oben, zugang: w.zugang >= 0 ? ZUGAENGE[w.zugang].name : null, minuten: w.ruest, umleitung: !!w.umleitung, aussen: !!w.aussen };
+  const w = wegZur(NR[id], z.v.gesperrt), kopie = l => l.map(p => p.slice());
+  return { unten: kopie(w.unten), oben: kopie(w.oben), zugang: w.zugang >= 0 ? ZUGAENGE[w.zugang].name : null, minuten: w.ruest, umleitung: !!w.umleitung, aussen: !!w.aussen };
 }
 
 export function lage(z, ctx) {
   const uhr = Math.max(0, z.uhr), minute = uhr % 1440, tag = Math.floor(uhr / 1440) + 1, b = besetzung(z.p, uhr, z.v.gesperrt), stationen = {}, bereiche = {};
-  let soll = 0, ist = 0, pause = 0, krank = 0, besetztePlaetze = 0;
+  let soll = 0, ist = 0, pause = 0, krank = 0, besetztePlaetze = 0, amPlatz = 0;
   const unterbesetzt = [];
   STATIONEN.forEach((s, i) => {
-    const fehlt = Math.max(0, b.soll[i] - b.ist[i] - b.pause[i]);
-    stationen[s.id] = { name: s.name, bereich: s.bereich, welt: s.welt, soll: b.soll[i], ist: b.ist[i], pause: b.pause[i], krank: b.krank[i], fehlt, sollSchicht: s.soll, plan: z.p.plan.slice(i * 4, i * 4 + 4), ort: ortDer(i), ebene: s.raum ? 'gang' : 'oben' };
+    const fehlt = luecke(b, i);
+    stationen[s.id] = { name: s.name, bereich: s.bereich, welt: s.welt, soll: b.soll[i], ist: b.ist[i], pause: b.pause[i], krank: b.krank[i], fehlt, sollSchicht: s.soll.slice(), plan: z.p.plan.slice(i * 4, i * 4 + 4), ort: ortDer(i).slice(), ebene: s.raum ? 'gang' : 'oben' };
     const q = bereiche[s.bereich] || (bereiche[s.bereich] = { soll: 0, ist: 0, pause: 0 });
     q.soll += b.soll[i]; q.ist += b.ist[i]; q.pause += b.pause[i];
-    soll += b.soll[i]; ist += b.ist[i]; pause += b.pause[i]; krank += b.krank[i]; besetztePlaetze += Math.min(b.soll[i], b.ist[i] + b.pause[i]);
+    soll += b.soll[i]; ist += b.ist[i]; pause += b.pause[i]; krank += b.krank[i]; besetztePlaetze += b.soll[i] - fehlt; amPlatz += Math.min(b.soll[i], b.ist[i]);
     if (fehlt && !s.springer) unterbesetzt.push(s.id);
   });
   return {
     tag, minute, uhrzeit: uhrzeit(minute), offen: minute >= TOR_AUF && minute < TOR_ZU, laternen: minute >= 1080 || minute < 360, abendshow: minute >= 1170 && minute < 1185,
     staende: { offen: minute >= 720 && minute < 840, zahl: STATIONEN.filter(s => s.stand).length, besetzt: STATIONEN.filter((s, i) => s.stand && b.ist[i] > 0).length },
-    personal: { soll, ist, pause, krank, besetztePlaetze, unterbesetzt, koepfe: z.p.plan.reduce((a, n) => a + n, 0), sollKoepfe: KOEPFE, mittagsspitze: H['Zusammen'].zahl, nachts: Object.values(NACHT).reduce((a, n) => a + n, 0), leihen: z.p.leihen.filter(l => l.bis > uhr).map(l => ({ von: STATIONEN[l.von].id, nach: STATIONEN[l.nach].id, zahl: l.zahl, bis: uhrzeit(l.bis) })) },
+    personal: { soll, ist, pause, krank, besetztePlaetze, amPlatz, unterbesetzt, koepfe: z.p.plan.reduce((a, n) => a + n, 0), sollKoepfe: KOEPFE, mittagsspitze: H['Zusammen'].zahl, nachts: Object.values(NACHT).reduce((a, n) => a + n, 0), leihen: z.p.leihen.filter(l => l.bis > uhr).map(l => ({ von: STATIONEN[l.von].id, nach: STATIONEN[l.nach].id, zahl: l.zahl, bis: uhrzeit(l.bis) })) },
     bereiche, stationen,
     ...wareLage(z, tag, minute),
     ...reinigungLage(z, uhr),
@@ -188,8 +207,8 @@ export function lage(z, ctx) {
     waesche: { regal: runden(z.k.regal), schmutz: runden(z.k.schmutz), ohneKostuem: z.k.ohne, hotel: z.k.hotel.map(h => ({ name: h.name, vorrat: Math.round(h.vorrat), schmutz: Math.round(h.schmutz) })), inDerWaesche: Math.round(z.k.wasch), fertig: Math.round(z.k.fertig), zimmerOhneWaesche: z.k.ohneWaesche },
     kantine: { offen: minute >= 420 && minute < 1380, essen: z.kantine.essen, ohneEssen: z.kantine.ohne },
     verkehr: verkehrLage(z, uhr),
-    bahnen: bahnLage(z, minute), rundgang: z.rundgang, nacht: z.nacht,
-    programm: PROGRAMM.map(q => { const um = q.art === 'anlieferung' ? z.w.fenster[0] : q.um; return { um: uhrzeit(um), art: q.art, text: q.text, erledigt: minute >= um }; }),
+    bahnen: bahnLage(z, minute), rundgang: z.rundgang && { ...z.rundgang, maengel: z.rundgang.maengel.slice() }, nacht: { ...z.nacht },
+    programm: PROGRAMM.map(q => ({ um: uhrzeit(q.art === 'anlieferung' ? z.w.fenster[0] : q.um), art: q.art, text: q.text, stand: z.tat[q.art] || 'offen', erledigt: z.tat[q.art] === 'erledigt' })),
   };
 }
 const runden = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v)]));
@@ -210,7 +229,8 @@ export function pruefe(z, ctx) {
   STATIONEN.forEach((s, i) => {
     if (gezaehlt[i] !== b.ist[i] + b.pause[i]) f.push(`${s.name}: ${gezaehlt[i]} Personen am Platz, gezählt sind ${b.ist[i] + b.pause[i]}`);
     if (b.ist[i] < 0 || b.pause[i] < 0) f.push(`${s.name}: Besetzung unter null`);
-    if (s.soll[3] > 0 && z.p.plan[i * 4 + 3] > 0 && z.p.plan[i * 4] > 0 && z.p.plan[i * 4 + 2] > 0 && b.ist[i] + b.pause[i] < 1 && b.krank[i] < 1) f.push(`${s.name} ist rund um die Uhr zu besetzen und steht um ${uhrzeit(minute)} leer`);
+    if (s.soll[3] > 0 && z.p.plan[i * 4 + 3] > 0 && z.p.plan[i * 4] > 0 && z.p.plan[i * 4 + 2] > 0 && b.ist[i] + b.pause[i] < 1 && b.krank[i] < 1 && !z.p.leihen.some(l => l.von === i && uhr >= l.los && uhr < l.bis))   // verliehen auf Befehl ist kein Fehler des Modells
+      f.push(`${s.name} ist rund um die Uhr zu besetzen und steht um ${uhrzeit(minute)} leer`);
   });
   for (const l of z.p.leihen) if (!(l.zahl > 0) || l.von === l.nach || l.bis <= l.ab) f.push('Leihe ohne Sinn: ' + JSON.stringify(l));
   // Ware: kein Bestand unter null, Bestellungen und offene Mengen passen, nichts verschwindet.

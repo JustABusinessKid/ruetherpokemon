@@ -5,6 +5,7 @@ import { PARK } from '../../daten.gen.js';
 export const TEMPO = 750;     // Meter je Minute = 45 km/h (Auftrag Kapitel 9, Detailbuch G4)
 export const HALT = 0.1;      // Minuten je Kreuzung: Spiegel, Schritttempo (eigene Annahme)
 export const ZUGANG_MIN = 0.5;// Minuten für Treppe oder Lastenaufzug am Zugang (eigene Annahme)
+export const LIFT_MIN = 8 / 60;// Fahrzeuglift: Hubzeit 8 Sekunden (Auftrag Kapitel 9; steht nicht in PARK.gaenge)
 export const FUSS = 78;       // Meter je Minute zu Fuß oben (eigene Annahme, 1,3 m/s)
 
 const F = PARK.karte.feld, name = p => p[0] + '/' + p[1], nr = new Map();
@@ -22,10 +23,10 @@ export function knotenBei(p) {
   return best;
 }
 
-// Die 27 Zugänge (23 Treppen mit Lastenaufzug, 4 Fahrzeuglifte) mit ihrem Knoten im Netz.
+// Die 27 Zugänge (23 Treppen mit Lastenaufzug, 4 Fahrzeuglifte) mit ihrem Knoten im Netz und den Minuten von unten nach oben.
 export const ZUGAENGE = PARK.gaenge.tueren.map(t => {
   const at = [(t.feld[0] + 0.5) * F, (t.feld[1] + 0.5) * F];
-  return { name: t.name, art: t.art, at, knoten: knotenBei(at), wegAbZentrale: t.wegAbZentrale };
+  return { name: t.name, art: t.art, at, knoten: knotenBei(at), min: t.art === 'lift' ? LIFT_MIN : ZUGANG_MIN, wegAbZentrale: t.wegAbZentrale };
 });
 
 const merk = new Map();

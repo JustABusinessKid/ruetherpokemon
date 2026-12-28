@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PARK } from '../../js/park/daten.gen.js';
 import { STATIONEN, RAUM, innerhalb } from '../../js/park/sim/betrieb/stationen.js';
-import { KNOTEN, ZUGAENGE, route, FUSS, ZUGANG_MIN, laenge } from '../../js/park/sim/betrieb/gaenge.js';
+import { KNOTEN, ZUGAENGE, route, FUSS, laenge } from '../../js/park/sim/betrieb/gaenge.js';
 
 const hier = new URL('.', import.meta.url);
 const K = JSON.parse(readFileSync(new URL('data/imaginelane-karte.json', hier), 'utf8'));
@@ -98,7 +98,7 @@ for (const s of STATIONEN) {
   const wahl = PARK.gaenge.tueren.map((t, i) => {
     const unten = route(umkleide.knoten, ZUGAENGE[i].knoten), imHaus = !!haus && innerhalb(ZUGAENGE[i].at, haus);   // der Zugang kommt im Haus der Station herauf
     const m = imHaus ? 0 : lauf[i].dist[ziel] * F;
-    return { i, imHaus, min: unten.min + ZUGANG_MIN + m / FUSS };
+    return { i, imHaus, min: unten.min + ZUGAENGE[i].min + m / FUSS };
   }).filter(w => w.min < Infinity).sort((a, b) => a.min - b.min).slice(0, 2);
   if (!wahl.length) { ohne.push(s.id); continue; }
   if (!s.tuer) PLATZ[s.id] = felderUm(ziel);

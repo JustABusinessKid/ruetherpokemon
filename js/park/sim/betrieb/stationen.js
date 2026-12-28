@@ -17,13 +17,17 @@ export const SCHICHT_NR = { frueh: 0, haupt: 1, spaet: 2, nacht: 3 };
 // Nachts bleiben 60 Personen (Detailbuch H, dritter Punkt unter der Tabelle; steht nicht in PARK.tabellen).
 export const NACHT = { 'Standardsicherheit': 20, 'Bereitschaftsteam': 10, 'Sicherheitszentrale': 5, 'Reinigung': 20, 'Technik': 1, 'Hotels': 4 };
 // Pause: eine halbe Stunde je Schicht, Beginn in Minuten nach Schichtbeginn und Zahl der Halbstunden-Plätze (eigene Annahme).
-// Früh pausiert in der Überlappung mit der Spätschicht, niemand in der Mittagsspitze von 12 bis 14 Uhr.
-export const PAUSE = [{ ab: 420, plaetze: 3 }, { ab: 300, plaetze: 6 }, { ab: 180, plaetze: 6 }, { ab: 180, plaetze: 6 }];
+// Früh pausiert ab 14 Uhr in der Überlappung mit der Spätschicht, niemand in der Mittagsspitze von 12 bis 14 Uhr.
+export const PAUSE = [{ ab: 450, plaetze: 2 }, { ab: 300, plaetze: 6 }, { ab: 180, plaetze: 6 }, { ab: 180, plaetze: 6 }];
 export const PAUSE_MIN = 30;
 export const TOR_AUF = 540, TOR_ZU = 1200;   // Öffnung 9 bis 20 Uhr (Auftrag Kapitel 13, Sommerzeiten nach Annahme P1)
 
 // Detailbuch H als Nachschlagetabelle: Bereich → { text, zahl }.
 export const H = Object.fromEntries(zeilen('H.').map(([b, a, n]) => [b.replace(/\*/g, ''), { text: a, zahl: ganz(n) }]));
+// Nachschlagen mit einem Schlüssel von außen: nur eigene Einträge, nichts Geerbtes.
+export const hole = (tafel, k) => typeof k === 'string' && Object.hasOwn(tafel, k) ? tafel[k] : null;
+// Zahl mit Einzahl oder Mehrzahl.
+export const mz = (n, ein, mehr) => `${n} ${n === 1 ? ein : mehr}`;
 const aus = (bereich, re) => { const m = re.exec(H[bereich].text); if (!m) throw new Error(`Detailbuch H, ${bereich}: ${re} steht nicht in „${H[bereich].text}“`); return +m[1]; };
 
 // Verteilt eine Summe nach Gewichten auf ganze Köpfe (größter Rest zuerst).
@@ -61,7 +65,7 @@ const TAG = p => [0, p, 0, 0];
 const MORGEN = p => [p, 0, 0, 0];
 const MISCH = p => [Math.ceil(p / 2), Math.floor(p / 2), Math.ceil(p / 2), 0];
 const ABEND = p => [0, p, 2 * p, 0];                                          // mittags Vorbereitung, abends volle Mannschaft
-const TAG_SPAET = k => p => [0, p, k, 0];
+const TOR = k => p => [Math.ceil(p / 2), Math.floor(p / 2), k, 0];            // vor der Öffnung am Platz: Die Frühschicht öffnet, Haupt verstärkt, k Köpfe bis zum Abend
 
 export const KLEIDUNG = {   // Detailbuch G3; „arbeit“ und „buero“ sind eigene Annahmen für Bereiche ohne Angabe
   maschinen: 'Weste, Schiebermütze, Lederschürze', hafen: 'Streifenhemd, Wollmütze, Tuch', dschungel: 'Leinen, Forscherhut', polar: 'Strickpullover, Expeditionsjacke',
@@ -120,11 +124,12 @@ function zeitenVon(text, welt, name) {
   if ((m = /bis (\d+) Stunden nach Parkschluss/.exec(text))) return [[660, TOR_ZU + m[1] * 60]];
   return [[TOR_AUF, /bar|kneipe/i.test(name) || /abends nur/.test(text) ? SCHLUSS[welt] : TOR_ZU]];
 }
+const KEINE_WARE = /^(Barbereich|Grillstation)$/;   // Raumangaben in der Spalte „Angebot“: Orte im Betrieb, kein Artikel mit Bestand
 const kennung = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const BETRIEBE = zeilen('D.').map(([name, weltName, angebot, text]) => {
   const z = ZUORDNUNG[name];
   if (!z) throw new Error('Betrieb aus Detailbuch D ohne Zuordnung: ' + name);
-  const welt = kennung(weltName), karte = (angebot.includes(',') ? angebot.split(', ') : angebot.split(' und ')).map(a => a.replace(/^dazu /, ''));
+  const welt = kennung(weltName), karte = (angebot.includes(',') ? angebot.split(', ') : angebot.split(' und ')).map(a => a.replace(/^dazu /, '')).filter(a => !KEINE_WARE.test(a));
   return { id: z[0], name, welt, karte, text, zeiten: zeitenVon(text, welt, name), ref: z[1], gewicht: z[2], edel: /Einladung|Dresscode/.test(text), zusatz: z[0] === 'dampfkessel' };   // Zusatzbestand: Detailbuch D, letzter Punkt unter der Tabelle
 });
 for (const w of WELTEN) {
@@ -140,7 +145,7 @@ for (const w of WELTEN) {
 { const SH = 'Shops', je = aus(SH, /× (\d+)/), liste = [['mechanikerladen', 'Mechanikerladen', 'maschinen', { o: 'mechanikerladen' }], ['schiffskammer', 'Die Schiffskammer', 'hafen', { o: 'schiffskammer' }],
     ['tempelwaechter', 'Der Tempelwächter', 'dschungel', { o: 'pyramide', i: 'Tempelwächter' }], ['arktisstation', 'Die Arktisstation', 'polar', { o: 'arktisstation' }]];
   if (aus(SH, /(\d+) ×/) !== liste.length) throw new Error('Detailbuch H: Zahl der Shops passt nicht');
-  for (const [id, name, welt, ref] of liste) dazu(id, name, SH, welt, ref, TAG_SPAET(2), je);
+  for (const [id, name, welt, ref] of liste) dazu(id, name, SH, welt, ref, TOR(2), je);
   dazu('springer-shop', 'Springer Shops', SH, 'betrieb', { r: 'Umkleiden' }, TAG, aus(SH, /(\d+) Springer/), { springer: true }); }
 
 // --- Sicherheit, Prävention, Zentrale, Bereitschaft, Reinigung, Medizin --------------------------------------------------
@@ -158,8 +163,8 @@ for (const n of [1, 2]) dazu('sani-' + n, 'Sanitäter Station ' + n, 'Sanitäter
 
 // --- Eingang, Technik, Hotels, Leitung, Kantine -------------------------------------------------------------------------
 { const EI = 'Eingang und Information', info = aus(EI, /(\d+) an vier Infopunkten/) / 4;
-  dazu('einlass', 'Einlass am Stahltor', EI, 'eingang', { o: 'tor' }, TAG_SPAET(4), aus(EI, /(\d+) Einlass/));
-  for (const w of WELTEN) dazu('info-' + w, 'Information ' + GROSS[w], EI, w, { o: INFO[w] }, TAG_SPAET(info), info); }
+  dazu('einlass', 'Einlass am Stahltor', EI, 'eingang', { o: 'tor' }, TOR(4), aus(EI, /(\d+) Einlass/));
+  for (const w of WELTEN) dazu('info-' + w, 'Information ' + GROSS[w], EI, w, { o: INFO[w] }, TOR(info), info); }
 { const t = teile(H['Technik'].zahl, [6, 3, 4, 2]);   // Bahnen, Wasser, Gebäude und Energie, IT und Steuerung (Auftrag Kapitel 10); Gewichte eigene Annahme
   dazu('tech-bahnen', 'Technik Bahnen', 'Technik', 'betrieb', { r: 'Achterbahnwerkstatt' }, MISCH, t[0]);
   dazu('tech-wasser', 'Technik Wasser', 'Technik', 'betrieb', { r: 'Wasseraufbereitung' }, MISCH, t[1]);
@@ -177,6 +182,7 @@ for (const n of [1, 2]) dazu('sani-' + n, 'Sanitäter Station ' + n, 'Sanitäter
   dazu('kantine', 'Mitarbeiterkantine', 'Kantine, Lager, Wäscherei', 'betrieb', { o: 'kantine' }, MISCH, t[0]);
   dazu('lager', 'Zentrallager', 'Kantine, Lager, Wäscherei', 'betrieb', { r: 'Zentrallager' }, MISCH, t[1]);
   dazu('waescherei', 'Wäscherei und Kostümfundus', 'Kantine, Lager, Wäscherei', 'betrieb', { o: 'energie' }, MISCH, t[2]); }
+dazu('rampe', 'Rampe zum Zentrallager', 'Kantine, Lager, Wäscherei', 'betrieb', { o: 'lager' }, () => [0, 0, 0, 0], 0);   // keine eigenen Köpfe: Zwei Personen kommen für die Anlieferung aus Lager oder Reinigung (ware.js)
 STATIONEN.find(s => s.id === 'tech-gebaeude').soll[3] = NACHT['Technik'];   // einer nachts in Bereitschaft (Auftrag Kapitel 10)
 
 export const NR = Object.fromEntries(STATIONEN.map((s, i) => [s.id, i]));
@@ -201,11 +207,16 @@ export const GAESTE_VORGABE = 10000, EURO_GASTRO = 24;   // Auftrag Kapitel 2 un
 export const LAGERTAGE = { kuehl: 2, getraenke: 7, trocken: 14, reinigung: 28, tk: 7 };   // Auftrag Kapitel 9; Tiefkühl steht dort nicht (eigene Annahme: wie Getränke)
 export const LAGERNAME = { kuehl: 'Kühl', tk: 'Tiefkühl', trocken: 'Trocken', getraenke: 'Getränke', reinigung: 'Reinigungsmittel' };
 export const RESERVE = 0.1, ZUSATZ = 0.25;               // Reserve je Betriebstag und Zusatzbestand des Dampfkessels (eigene Annahme)
-const BEREICH = [['getraenke', /Getränk|Bier|Cocktail|Kaffee|Schokolade|Spirituos|Barbereich/i], ['tk', /^Eis$/], ['trocken', /Süßes|Gebäck|Kuchen|Waffeln|Snacks|Datteln|Ahornglasur/]];
+const BEREICH = [['getraenke', /Getränk|Bier|Cocktail|Kaffee|Schokolade|Spirituos/i], ['tk', /^Eis$/], ['trocken', /Süßes|Gebäck|Kuchen|Waffeln|Snacks|Datteln|Ahornglasur/]];
 const PREIS = { getraenke: 6, tk: 4, trocken: 5, kuehl: 13 }, EDEL = 2.5;   // Euro je Portion (eigene Annahme, rechnet Umsatz in Portionen um)
 // Hunger über den Tag: Gewicht je Minute (eigene Annahme), verteilt den Tagesumsatz eines Betriebs auf seine offenen Minuten.
 export const hunger = m => m < TOR_AUF ? 0.3 : m < 690 ? 1 : m < 870 ? 3 : m < 1080 ? 1 : m < TOR_ZU ? 2 : 0.5;
 export const offenNachPlan = (b, m) => b.zeiten.some(([von, bis]) => m >= von && m < bis);
+
+// Leistung der Küchen (eigene Annahme): Die volle Mannschaft nach Schichtplan schafft in jeder Minute das Anderthalbfache des Plans, so weit wie die Gästezahl
+// den Verbrauch höchstens hebt. Daraus folgt je Betrieb eine feste Zahl Portionen je Kopf und Minute; fehlen Köpfe, verkauft er weniger.
+export const GAESTE_MAX = 1.5;
+const imDienst = (s, m) => s.soll.reduce((n, k, x) => n + (m >= SCHICHTEN[x].von + 15 && m < SCHICHTEN[x].bis ? k : 0), 0);
 
 export const ARTIKEL = [];
 { const summe = BETRIEBE.reduce((n, b) => n + b.gewicht, 0);
@@ -219,6 +230,10 @@ export const ARTIKEL = [];
       b.artikel.push(ARTIKEL.length);
       ARTIKEL.push({ id: b.id + ':' + kennung(name), name, betrieb: b.id, welt: b.welt, kat, preis, plan, ziel, hoechst: ziel * LAGERTAGE[kat], melde: ziel * LAGERTAGE[kat] / 2 });
     }
+  }
+  for (const b of BETRIEBE) {
+    b.plan = b.artikel.reduce((n, i) => n + ARTIKEL[i].plan, 0); b.jeKopf = 0;        // Portionen am Tag, Portionen je Kopf und Minute
+    for (let m = 0; m < 1440; m++) { const k = imDienst(STATIONEN[b.station], m); if (k && offenNachPlan(b, m)) b.jeKopf = Math.max(b.jeKopf, GAESTE_MAX * b.plan * hunger(m) / b.hunger / k); }
   }
   const fest = (id, name, kat, plan) => ARTIKEL.push({ id, name, betrieb: null, welt: 'betrieb', kat, preis: 0, plan, ziel: plan * (1 + RESERVE), hoechst: plan * (1 + RESERVE) * LAGERTAGE[kat], melde: plan * (1 + RESERVE) * LAGERTAGE[kat] / 2, direkt: true });
   fest('kantine:essen', 'Kantinenessen', 'kuehl', KOEPFE);          // ein Essen je Kopf und Schicht, kostenlos (Auftrag Kapitel 10)
