@@ -12,6 +12,12 @@ import o_dach from './dach.gen.js';
 import o_hinterzimmer from './hinterzimmer.gen.js';
 import o_meer from './meer.gen.js';
 import o_tunnel from './tunnel.gen.js';
+import o_park_hafenhotel from './park-hafenhotel.gen.js';
+import o_park_hafenhotel_og1 from './park-hafenhotel-og1.gen.js';
+import o_park_hafenhotel_og2 from './park-hafenhotel-og2.gen.js';
+import o_park_hafenhotel_og3 from './park-hafenhotel-og3.gen.js';
+import o_park_hafenhotel_og4 from './park-hafenhotel-og4.gen.js';
+import o_park_hafenhotel_og5 from './park-hafenhotel-og5.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -24,4 +30,10 @@ export const ZUSATZ_ORTE = {
   ...o_hinterzimmer,
   ...o_meer,
   ...o_tunnel,
+  ...o_park_hafenhotel,
+  ...o_park_hafenhotel_og1,
+  ...o_park_hafenhotel_og2,
+  ...o_park_hafenhotel_og3,
+  ...o_park_hafenhotel_og4,
+  ...o_park_hafenhotel_og5,
 };
