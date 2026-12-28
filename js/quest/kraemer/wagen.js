@@ -1,7 +1,7 @@
 // Termin mit Krämers: „Der neue Wagen“ (72×54, Ramona). Krämers können nicht, weil sie den neuen Wagen abholen, mit Einweisung. Ramona holt ihn vorher ab.
 // Ausweis und Klemmbrett (Empfang) → Abholschein (Büro 2) → Stempel (Kasse) → Schlüssel (Werkstatt) → Einweisung am Wagen (Übergabehalle, der lange Schritt).
 // Zwei Wege nach hinten: vorn durch Ausstellung und Flur oder außen herum durch Werkstatt und Hof. Die obere Raumreihe hat Zwischentüren, so kommt man
-// am Flur vorbei. Schauplatz autohaus (js/quest/draw.js): ~~ = Wagen, in layout.indoor auf Podest oder Hebebühne; ~ einzeln oder ab drei = Tisch, Tresen.
+// am Flur vorbei. Schauplatz autohaus (js/quest/draw.js): ~~ = Wagen, in layout.indoor auf Podest oder Hebebühne; ~ einzeln oder ab drei = Schreibtisch, Tresen; zwei übereinander = Sitzgruppe.
 import { fuehrung } from '../schritte.js';
 import { plan, BIG } from './plan.js';
 
@@ -72,7 +72,7 @@ export default {
       .h('T', 22, 1, 3).h('T', 8, 12, 14).h('T', 8, 30, 33).h('T', 22, 46, 48).h('T', 15, 53, 56).h('T', 19, 53, 56).v('T', 70, 18, 22).v('T', 70, 34, 38) // Schränke und Regale
       .put('T', [1, 24], [46, 24], [47, 44], [1, 44])                                    // Wasserspender
       .put('~', [3, 12], [8, 12], [3, 17], [8, 17], [14, 11], [20, 11], [14, 17], [20, 17], [25, 19], [31, 19], [37, 9], [48, 9],
-        [21, 34], [29, 34], [39, 34], [2, 41], [10, 41], [50, 31], [55, 31], [50, 38], [55, 38], [50, 42], [55, 42], [61, 10], [69, 10], [61, 42], [69, 42])
+        [21, 34], [29, 34], [39, 34], [2, 41], [2, 42], [10, 41], [10, 42], [50, 31], [50, 32], [55, 31], [55, 32], [50, 38], [50, 39], [55, 38], [55, 39], [61, 10], [69, 10], [61, 42], [69, 42])
       .rows(),
     variants: [{
       id: 'abholtag', name: 'Krämers sind schon da', desc: 'Maita lässt sich in der Ausstellung die Farbe erklären, Jörg sieht sich in der Werkstatt Felgen an. Jana und Finn sitzen im Vorführwagen.',
