@@ -20,6 +20,7 @@ import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { MISSIONS, pickSetup } from '../../js/quest/missions.js';
 import { soloTeam, finishDoor, GRAND, adventSundays } from '../../js/xmas.js';
 import { stunText, chipLabel } from '../../js/battle-ui.js';
+import { treffer, antippbar } from '../../js/quest/tippen.js';
 import { NEWS } from '../../js/jahr/m01-wallstreet/b/aktien.js';
 import { MODUL_MISSIONEN } from '../../js/jahr/m03-expo/b/plan.js';
 import { anzahl, N as ALBUM, STUECKE as TROEDEL } from '../../js/jahr/m04-ostern/b/troedel.js';
@@ -430,6 +431,31 @@ test('Bausteine der Zusammenführung im Kern: Mission mit wenn(c), gesetzte Rüt
   for (const a of betaeuber) assert.ok(stunText(a), `„${a.name}“ betäubt mit eigenem Text, nicht mit dem PS3-Balken`);
 });
 
+// js/quest/view.js braucht das DOM: pick() kommt aus dem Quelltext und läuft hier mit der echten Trefferrechnung (tippen.js).
+test('Tippen in der Quest: Das Ziel, das die Führung zeigt, geht vor die Gesichter, die davor stehen; auf einem Ziel ohne Objekt fängt kein anderer Rüther den Tipp ab', () => {
+  const quelltext = read('js/quest/view.js').match(/function pick\(sx, sy, list = null\) \{[\s\S]*?\r?\n  \}\r?\n/)?.[0];
+  assert.ok(quelltext, 'pick() in js/quest/view.js');
+  const F = 40, baue = new Function('TILE', 'zoom', 'toScreen', 'treffer', 'antippbar', 'upos', 'pos', 'hiddenDoor', 'unsichtbar', 'st', 'sel', `${quelltext}; return pick;`);
+  const tipp = ({ ziel, wer = 0, sel = [0], units, objs = [] }, x, y) => {
+    const st = { units, objs, enemies: [], doors: [], legend: { t: { name: 'Tisch' } }, mission: {}, regie: ziel === undefined ? undefined : { ziel, wer } };
+    return baue(F, 1, (a, b) => ({ x: a, y: b }), treffer, antippbar, u => u, e => e, () => false, () => false, st, sel)(x * F, y * F);
+  };
+  // Tisch auf Feld 5/5 (Kennung 0 gilt auch), Viktor steht davor: Der Tipp liegt auf seinem Gesicht und auf dem Tisch
+  const tisch = { id: 0, kind: 'obj', ch: 't', x: 5, y: 5 }, viktor = { i: 1, x: 5.4, y: 5.2 }, voll = { units: [{ i: 0, x: 1.5, y: 1.5 }, viktor], objs: [tisch] };
+  const wen = ziel => tipp({ ...voll, ziel }, 5.5, 5.28)?.ref;
+  assert.equal(wen(tisch), tisch, 'gezeigtes Ziel');
+  assert.deepEqual([wen(undefined), wen(null), wen({ ...tisch, id: 3 }), wen({ x: 9, y: 9 })], [viktor, viktor, viktor, viktor], 'ohne Führung, ohne Ziel, anderes Ziel: das Gesicht wie bisher');
+  assert.equal(tipp({ ...voll, ziel: tisch }, 1.5, 1.45).ref.i, 0, 'wer nicht am Ziel steht, bleibt antippbar');
+  // Ladefläche: Ziel ohne Kennung auf Feld 5/5, darauf steht schon einer
+  const flaeche = { x: 5, y: 5 }, drauf = { i: 1, x: 5.5, y: 5.5 }, frei = { i: 0, x: 1.5, y: 1.5 };
+  const wer = extra => tipp({ ziel: flaeche, units: [frei, drauf], ...extra }, 5.5, 5.45)?.ref.i ?? null;
+  assert.equal(wer({}), null, 'der Tipp gilt dem Feld');
+  assert.equal(wer({ sel: [2] }), 1, 'der Gemeinte ist nicht gewählt: Der Tipp wählt, wer dort steht');
+  assert.equal(wer({ sel: [0, 1] }), 1, 'selbst gewählt: bleibt antippbar');
+  assert.equal(wer({ units: [frei, { ...drauf, down: true }] }), 1, 'wer am Boden liegt, lässt sich weiter aufheben');
+  assert.equal(wer({ ziel: { x: 7, y: 5 } }), 1, 'zwei Felder neben dem Ziel gilt das Gesicht');
+});
+
 // ---------- Dezember (Welle 2): Nähte zwischen Missionen (A), Welt (B), dem Gerüst von 2026 und der Nachfrist ----------
 const DEZ = 'm12-lichterkrieg', M12_FINALE = 'm12-heiligabend', M12_SECHS = ['m12-stromkasten', 'm12-plaetzchen', 'm12-gluehwein', 'm12-geschenkeberg', 'm12-rentier', 'm12-tuev'];
 const zeilen = (log, wort) => log.filter(t => String(t).includes(wort));
@@ -663,6 +689,7 @@ test('Browser-Prüfung m01–m05: Texte, Einheiten und Layout-Regeln des Rahmens
   // Brennende Ziele außerhalb des Bruchs: „Ein Ranger …“ und „5 Bäume“ sind nur die Vorgabe (texts.spotted, objective.unit, fire.art)
   assert.match(mission('m06-sommerfest', 'm06-woche1').texts.spotted, /^Das Feuer ist entdeckt/);
   assert.match(view, /const treeArt = `art\/\$\{st\.mission\.fire\?\.art \|\| 'q-tree'\}\.png`;/);
+  assert.match(view, /M\.padArt, M\.fire\?\.art/, 'das Bild der brennenden Ziele wird vorgeladen');
   assert.match(view, /msg\(st\.mission\.texts\?\.spotted \|\| 'Ein Ranger hat/);
   assert.match(screens, /const u = m\.objective\.unit \|\| \(m\.loot === 'q-sack'/);
   // Chip im Kampf: „Immobilien:“ nur bei Moshes Anzeige, in Monats-Arenen „Weg:“
