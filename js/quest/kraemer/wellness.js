@@ -83,25 +83,25 @@ export default {
         [8, 49], [9, 49], [8, 52], [9, 52], [44, 48], [45, 48], [50, 52], [51, 52], [58, 48], [59, 48])
       .rows(),
     variants: [{
-      id: 'werktag', name: 'Nachmittag unter der Woche', desc: 'Wenig Betrieb, aber jeder Gast hat seine Liege. Einer wacht am Becken, einer vor der Sauna, zwei drehen im Flur ihre Runden.',
+      id: 'werktag', name: 'Nachmittag unter der Woche', desc: 'Wenig Betrieb, aber jeder Gast hat seine Liege. Einer wacht am Becken, einer vor der Sauna, einer läuft den hinteren Flur ab.',
       enemies: [
-        { type: 'kurempfang', at: [23, 46], dir: 90, look: [90, 45, 135] },
+        { type: 'kurempfang', at: [23, 45], dir: 90, look: [90, 45, 135] },
         { type: 'bademeister', at: [20, 23], dir: 0, patrol: [[20, 23, 3000, 270], [42, 23, 3000, 270]] },
         { type: 'masseurin', at: [19, 36], dir: 270, patrol: [[19, 36, 6000, 90], [19, 27, 2000, 0]] },
-        { type: 'liegengast', at: [10, 27], dir: 0, patrol: [[10, 27, 2500, 0], [34, 27, 2500, 180]] },
-        { type: 'liegengast', at: [44, 35], dir: 270, patrol: [[44, 35, 4000, 270], [44, 27, 2000, 0], [58, 27, 2500, 180], [44, 27, 500, 90]] },
+        { type: 'liegengast', at: [36, 27], dir: 0, patrol: [[36, 27, 2500, 0], [58, 27, 2500, 180]] },
+        { type: 'liegengast', at: [44, 32], dir: 270, look: [270, 0, 180] },
         { type: 'liegengast', at: [30, 13], dir: 90, look: [90, 45, 135] },
-        { type: 'liegengast', at: [50, 20], dir: 0, look: [0, 270] },
+        { type: 'liegengast', at: [52, 21], dir: 90, look: [90, 180] },
       ],
     }, {
       id: 'anreise', name: 'Anreisetag', desc: 'Krämers reisen schon an: Maita fragt am Empfang nach dem Upgrade, Jörg erklärt dem Bademeister den Aufguss, Jana und Finn suchen WLAN.',
       enemies: [
-        { type: 'maita', at: [23, 48], dir: 270 },
-        { type: 'kurempfang', at: [23, 46], dir: 90 },
+        { type: 'maita', at: [23, 48], dir: 270, patrol: [[23, 48, 7000, 270], [15, 50, 3000, 0]] },
+        { type: 'kurempfang', at: [23, 45], dir: 90 },
         { type: 'joerg', at: [56, 20], dir: 0, patrol: [[56, 20, 5000, 0], [56, 13, 5000, 270]] },
         { type: 'bademeister', at: [58, 21], dir: 180 },
         { type: 'jana', at: [20, 27], dir: 0, patrol: [[20, 27, 3000], [50, 27, 3000]] },
-        { type: 'finn', at: [40, 49], dir: 180, patrol: [[40, 49, 4000], [12, 52, 4000]] },
+        { type: 'finn', at: [42, 50], dir: 0, patrol: [[42, 50, 4000], [62, 53, 4000]] },
         { type: 'masseurin', at: [19, 36], dir: 270, patrol: [[19, 36, 6000, 90], [19, 27, 2000, 0]] },
         { type: 'liegengast', at: [20, 23], dir: 0, patrol: [[20, 23, 3000, 0], [42, 23, 3000, 180]] },
         { type: 'liegengast', at: [40, 8], dir: 180, look: [180, 0] },
