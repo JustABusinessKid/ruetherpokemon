@@ -1,7 +1,7 @@
 // Park-Simulation, Modul netze: eine Parkminute. tick ruft schritt je Minute, darum rechnen dt = 1 und dt = 30 dasselbe.
 // ponytail: fester Schritt von einer Minute, Sekundenabläufe (Generator 15 s, Ventile 20 s) als Anteil der Minute; feiner schneiden, wenn Abläufe unter einer Minute sich überlagern sollen
 // Reihenfolge: Technik arbeitet, Verschleiß, Erreichbarkeit, Lasten, Strom, Kälte, Wärme, Wasser, Daten.
-import { W, PROFIL, VORRANG, REPARATUR } from './werte.js';
+import { W, PROFIL, VORRANG, REPARATUR, literJeStunde } from './werte.js';
 import { wege } from './bau.js';
 
 // Arbeitsfelder eines Schritts (kein Zustand)
@@ -12,13 +12,13 @@ const uhr = m => String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).pa
 
 export const tagNeu = () => ({ bezug: 0, einspeisung: 0, pv: 0, diesel: 0, getankt: 0, kaelte: 0, abwaerme: 0, kessel: 0, leck: 0, trinkwasser: 0, ohneStrom: 0, halleMax: -99, halleMin: 99 });
 
-// Summen über alle Verbraucher. Sie ändern sich nur mit der halben Stunde, der versorgten Stufe, einer Leitung oder einem Schalter,
+// Summen über alle Verbraucher. Sie ändern sich nur mit der halben Stunde, der versorgten oder freigegebenen Stufe, einer Leitung oder einem Schalter,
 // darum rechnet der Schritt sie nur dann neu. Kein Zustand: Fehlt der Eintrag, entsteht er aus z.
 const summen = new WeakMap();
 export const summenNeu = z => summen.delete(z);
 function summe(z, S, hh) {
   let c = summen.get(z);
-  if (!c) summen.set(z, c = { hh: -1, stufe: -1, last: new Float64Array(10), nlAb: 0, trink: 0, ohne: 0 });
+  if (!c) summen.set(z, c = { hh: -1, fuer: -1, last: new Float64Array(10), nlAb: 0, trink: 0, ohne: 0 });
   if (c.hh === hh) return c;
   c.hh = hh; c.last.fill(0); c.nlAb = 0; c.trink = 0;
   const da = z.da.strom, tw = z.da.trinkwasser;
@@ -30,23 +30,34 @@ function summe(z, S, hh) {
   return c;
 }
 
-// Welche Verbraucher hängen mit heiler Leitung an der Quelle ihres Netzes?
+// Welche Knoten erreicht das Netz von q aus? Ergebnis in SEEN. Es sperren Leitungen mit Zustand ab `sperrt`: 1 von Hand getrennt, 2 defekt.
+function flute(N, zk, q, sperrt) {
+  SEEN.fill(0, 0, N.n);
+  let sp = 0;
+  SEEN[q] = 1; STAPEL[sp++] = q;
+  while (sp) {
+    const nb = N.nb[STAPEL[--sp]];
+    for (let i = 0; i < nb.length; i += 2) if (zk[nb[i]] < sperrt && !SEEN[nb[i + 1]]) { SEEN[nb[i + 1]] = 1; STAPEL[sp++] = nb[i + 1]; }
+  }
+}
+
+// Welche Verbraucher hängen mit heiler Leitung an der Quelle ihres Netzes (da), wen hat nur ein Mensch abgetrennt (zu), welche Bruchstelle bekommt noch Wasser (nass)?
 export function erreichbar(z, S) {
   summenNeu(z);
   for (const N of S.liste) {
-    const zk = z.kanten[N.key], da = z.da[N.key];
+    const zk = z.kanten[N.key], da = z.da[N.key], am = i => SEEN[S.v[i].an[N.key].k];
     const zweit = N.key === 'daten' && z.daten.aktiv === 'zweit', q = zweit ? N.wan : N.quelle;
-    SEEN.fill(0, 0, N.n);
-    let sp = 0;
-    SEEN[q] = 1; STAPEL[sp++] = q;
-    while (sp) {
-      const nb = N.nb[STAPEL[--sp]];
-      for (let i = 0; i < nb.length; i += 2) if (!zk[nb[i]] && !SEEN[nb[i + 1]]) { SEEN[nb[i + 1]] = 1; STAPEL[sp++] = nb[i + 1]; }
-    }
-    for (const i of N.vi) da[i] = SEEN[S.v[i].an[N.key].k];
+    flute(N, zk, q, 1);
+    for (const i of N.vi) da[i] = am(i);
     if (N.key === 'daten') z.daten.pfad = SEEN[zweit ? N.quelle : N.wan];
+    for (const b of z.schaden) if (b.netz === N.key) b.nass = b.rohr && (SEEN[N.kanten[b.e].a] || SEEN[N.kanten[b.e].b]) ? 1 : 0;
+    z.zu[N.key] = [];
+    if (zk.includes(1)) { flute(N, zk, q, 2); z.zu[N.key] = N.vi.filter(i => !da[i] && am(i)); }
   }
 }
+
+// Fehlt Verbraucher i der Strom, weil es ein Mensch so wollte: abgeschaltet, Trennstelle offen, Lastabwurf am gesunden Netz?
+export const gewolltAus = (z, S, i, netz) => !!z.aus[i] || (netz && S.v[i].v > z.strom.frei) || z.zu.strom.includes(i);
 
 export function akte(z, S, a, abs, was) {
   const liste = z.akte[a];
@@ -85,6 +96,7 @@ export function anlageFertig(z, S, a, sag, abs, was, mehr) {
   akte(z, S, a, abs, was);
   z.jobs = z.jobs.filter(j => j.a !== a);
   z.aw[a] = 0; z.aok[a] = 1; z.ast[a] = 0; z.ajob[a] = 0;
+  if (a === S.A.server) z.daten.brand = 0;
   sag(was === 'Wartung' ? 'wartung-fertig' : 'reparatur-fertig', 1, an.id, `${an.name}: ${was} abgeschlossen.`, { anlage: an.id, ...mehr });
 }
 export function leitungFertig(z, S, netz, e, sag, abs, mehr) {
@@ -98,13 +110,28 @@ export function leitungFertig(z, S, netz, e, sag, abs, mehr) {
 export function ventileZu(z, S, b, sag, sek) {
   const N = S.netze[b.netz], k = N.kanten[b.e];
   b.zu = 1;
-  if (sek && b.netz === 'wasser') { const weg = W.leckM3h * sek / 3600; z.wasser.volumen -= weg; z.heute.leck += weg; }
+  if (sek && b.netz === 'wasser' && b.nass) { const weg = Math.min(z.wasser.volumen, W.leckM3h * sek / 3600); z.wasser.volumen -= weg; z.heute.leck += weg; }
   sag('ventile-zu', 2, k.id, `Ventile beiderseits von ${k.id} sind geschlossen. Das Leck ist dicht.`, { netz: b.netz, kante: k.id, sek });
   const g = S.gangNb.get(S.paarKey(k.a, k.b));
   if (g === undefined) return;
   const um = wege(S.kn.length, S.gang, k.a, null, g).dist[k.b];
   sag('gang-gesperrt', 2, k.id, `Servicegang ${k.id} gesperrt. ` + (um < Infinity ? `Umleitung ${Math.round(um)} m statt ${Math.round(k.m)} m.` : 'Keine Umleitung: Der Gang ist eine Sackgasse.'),
     { kante: k.id, direkt: Math.round(k.m), umleitung: um < Infinity ? Math.round(um) : null, sek });
+}
+
+// Casual: Was ein Mensch abgeschaltet, abgesperrt, gestoppt oder vertagt hat, nimmt die Technik wieder auf
+function aufraeumen(z, S, sag) {
+  const s = z.strom, netz = s.netz && z.aok[S.A.trafo], was = [], n = z.aus.filter(x => x).length;
+  let leitungen = 0;
+  if (n) { z.aus.fill(0); was.push(n === 1 ? 'einen Verbraucher' : n + ' Verbraucher'); }
+  for (const N of S.liste) z.kanten[N.key].forEach((x, e) => { if (x === 1) { z.kanten[N.key][e] = 0; leitungen++; } });
+  if (leitungen) was.push(leitungen === 1 ? 'eine Leitung' : leitungen + ' Leitungen');
+  if (s.frei < (netz ? 8 : W.pflichtStufe)) { was.push('alles ab Vorrang ' + (s.frei + 1)); s.frei = netz ? 8 : W.pflichtStufe; }
+  for (const g of s.gen) if (g.s === 4 || (netz && (g.s === 1 || g.s === 2))) { if (g.s === 4) was.push('einen Generator'); g.s = 0; g.anlauf = 0; }   // gestoppt oder vergessener Probelauf
+  z.daten.hand = 0;                                  // zurück auf den Server im Park beim nächsten Abgleich
+  for (const j of z.jobs) if (j.rep) j.ab = 0;       // was kaputt ist, wartet nicht auf einen Termin
+  if (n || leitungen) erreichbar(z, S);
+  if (was.length) sag('technik-schaltet-zu', 1, 'raum-sicherheitszentrale', `Die Technik schaltet wieder zu: ${was.join(', ')}.`, {});
 }
 
 export function schritt(z, S, abs, ctx) {
@@ -120,12 +147,14 @@ export function schritt(z, S, abs, ctx) {
 
   // 1. Casual: Die Technik plant selbst. Simulation: Aufträge kommen nur vom Parkleiter.
   if (casual) {
+    if (z.sim || m === W.autoUhr) aufraeumen(z, S, sag);   // beim Wechsel aus der Simulation sofort, danach beim Rundgang um 6:30 Uhr
     if (m === W.autoUhr || z.aok.includes(0)) for (let a = 0; a < S.anl.length; a++) if (!z.ajob[a] && (!z.aok[a] || (m === W.autoUhr && z.aw[a] >= W.autoWartung))) auftrag(z, S, a, '', -1, 0);
     for (const b of z.schaden) {
       if (b.rohr && !b.zu) ventileZu(z, S, b, sag, 20);
       auftrag(z, S, -1, b.netz, b.e, 0);
     }
   }
+  z.sim = casual ? 0 : 1;
 
   // 2. Techniker einteilen: tagsüber je Gruppe, nachts einer für alles. Die Arbeit dieser Minute zählt am Ende des Schritts.
   if (z.jobs.length) {
@@ -133,7 +162,7 @@ export function schritt(z, S, abs, ctx) {
     let nacht = W.nachtTechniker;
     for (const job of z.jobs) {
       job.t = 0;
-      if (job.ab > abs) continue;
+      if (job.ab > abs || (job.a >= 0 && z.daten.loesch > 0 && S.anl[job.a].raum === 'Serverraum')) continue;   // Termin später oder Raum nach der Gaslöschung gesperrt
       if (tags) { if (frei[job.g] >= job.mann) { frei[job.g] -= job.mann; job.t = 1; } }
       else if (nacht > 0) { nacht--; job.t = 1 / job.mann; }
       if (!job.t || job.lauf) continue;
@@ -216,9 +245,10 @@ export function schritt(z, S, abs, ctx) {
   s.pflicht = L[1] + L[2] + L[3] + L[4] + (netz ? S.nlKw - nlAb : 0);   // was die Generatoren jetzt tragen müssten
   let last = 0, stufe = 0;
   for (let c = 1; c <= 8; c++) { if (c > s.frei || last + L[c] > kap) break; last += L[c]; stufe = c; }
-  if (sum.stufe !== stufe) {
-    sum.stufe = stufe; sum.ohne = 0;
-    for (let i = 0; i < nv; i++) { hat[i] = !aus[i] && daS[i] && v[i].v <= stufe ? 1 : 0; if (!hat[i] && !aus[i]) sum.ohne++; }
+  const fuer = stufe + 10 * s.frei + 100 * netz;
+  if (sum.fuer !== fuer) {
+    sum.fuer = fuer; sum.ohne = 0;
+    for (let i = 0; i < nv; i++) { hat[i] = !aus[i] && daS[i] && v[i].v <= stufe ? 1 : 0; if (!hat[i] && !gewolltAus(z, S, i, netz)) sum.ohne++; }
   }
   for (const i of [I.server, I.zentrale]) if (hat[i] === 2) hat[i] = 0;   // Batteriebetrieb gilt immer nur für eine Minute
   let ohne = sum.ohne;
@@ -234,8 +264,7 @@ export function schritt(z, S, abs, ctx) {
   if (usvLast > 0) {
     if (s.usv > 1e-6 && z.aok[A.usv]) {
       s.usv = Math.max(0, s.usv - usvLast / 60);
-      if (!hat[I.server] && !aus[I.server]) { hat[I.server] = 2; ohne--; }
-      if (!hat[I.zentrale] && !aus[I.zentrale]) { hat[I.zentrale] = 2; ohne--; }
+      for (const i of [I.server, I.zentrale]) if (!hat[i] && !aus[i]) { if (!gewolltAus(z, S, i, netz)) ohne--; hat[i] = 2; }
       if (s.usv <= 1e-6) sag('batterie-leer', 4, 'raum-serverraum', 'Batteriepuffer leer: Server und Zentrale sind ohne Strom.', {});
     }
   } else s.usv = Math.min(S.usvKwh, s.usv + S.usvKwh * W.ladenProStunde / 60);
@@ -253,16 +282,16 @@ export function schritt(z, S, abs, ctx) {
     s.bezug = last - s.pv;
     heute.pv += s.pv / 60;
     if (s.bezug > 0) heute.bezug += s.bezug / 60; else heute.einspeisung -= s.bezug / 60;
-    if (genLauf) { const l = genLauf * W.genLeerlauf / 60; s.tank = Math.max(0, s.tank - l); heute.diesel += l; }   // Probelauf
+    if (genLauf) { const l = literJeStunde(0, genLauf) / 60; s.tank = Math.max(0, s.tank - l); heute.diesel += l; }   // Probelauf
   } else {
     s.pv = 0; s.bezug = 0;
-    const l = Math.min(s.tank, (last * W.spez + genLauf * W.genLeerlauf) * (1 - luecke) / 60);
+    const jeH = literJeStunde(last, genLauf), l = Math.min(s.tank, jeH * (1 - luecke) / 60);
     s.tank -= l; heute.diesel += l; s.seit += 1;
     if (genLauf && s.tank <= 0) sag('tank-leer', 4, 'energie', 'Der Tank der Notstromgeneratoren ist leer.', { nach: s.seit });
-    else if (genLauf && !s.tankWarn && s.tank < 24 * (last * W.spez + genLauf * W.genLeerlauf)) { s.tankWarn = 1; sag('tank-niedrig', 3, 'energie', 'Der Tank reicht bei dieser Last keine 24 Stunden mehr.', { liter: Math.round(s.tank) }); }
+    else if (genLauf && !s.tankWarn && s.tank < 24 * jeH) { s.tankWarn = 1; sag('tank-niedrig', 3, 'energie', 'Der Tank reicht bei dieser Last keine 24 Stunden mehr.', { liter: Math.round(s.tank) }); }
     // Casual: Der Rest kommt Stufe für Stufe dazu, solange Leistung und Kraftstoff über der Pflichtreserve reichen
     if (casual && genLauf && stufe === s.frei && s.seit > 1) {
-      const frei = s.tank - Math.max(W.reserveStunden, S.K.notstromStunden - s.seit / 60) * W.pflichtKw * W.spez, nae = L[s.frei + 1];
+      const frei = s.tank - Math.max(W.reserveStunden, S.K.notstromStunden - s.seit / 60) * literJeStunde(W.pflichtKw, genLauf), nae = L[s.frei + 1];
       if (s.frei < W.restStufe && last + nae <= kap * 0.9 && frei > nae * W.spez * 4) s.frei++;
       else if (s.frei > W.pflichtStufe && frei <= 0) s.frei = W.pflichtStufe;
     }
@@ -335,16 +364,17 @@ export function schritt(z, S, abs, ctx) {
   }
 
   // 9. Wasser: Umwälzung, Leck, Zisterne, Messwerte der Aufbereitung
-  const wa = z.wasser, wel = hat[I.wasserauf] === 1, soll = PROFIL.park[hh] >= 0.4 ? W.pumpenSoll : 1;
+  const wa = z.wasser, wel = hat[I.wasserauf] === 1, soll = PROFIL.park[hh] >= 0.4 ? W.pumpenSoll : 1, pegel = wa.volumen / S.wasserM3;
+  wa.trocken = pegel < (wa.trocken ? W.saugAn : W.saugAus) ? 1 : 0;
   let verf = 0, lauf = 0;
   for (let n = 0; n < A.pumpen.length; n++) {
-    const kann = wel && bereit(A.pumpen[n]);
+    const kann = wel && !wa.trocken && bereit(A.pumpen[n]);
     if (kann) verf++;
     wa.laeuft[n] = kann && lauf < soll ? (lauf++, 1) : 0;
   }
   const wst = lauf === 0 ? 3 : lauf < soll ? 2 : verf < A.pumpen.length ? 1 : 0;
   if (wst !== wa.st) {
-    if (wst === 3) sag('umwaelzung-aus', 3, 'raum-wasseraufbereitung', wel ? 'Keine Pumpe läuft. Die Wasserfahrten stehen.' : 'Wasseraufbereitung ohne Strom. Die Wasserfahrten stehen.', {});
+    if (wst === 3) sag('umwaelzung-aus', 3, 'raum-wasseraufbereitung', (!wel ? 'Wasseraufbereitung ohne Strom.' : wa.trocken ? `Pegel unter ${W.saugAus * 100} %: Die Pumpen schalten ab, bevor sie Luft saugen.` : 'Keine Pumpe läuft.') + ' Die Wasserfahrten stehen.', {});
     else if (wst === 2) sag('umwaelzung-schwach', 3, 'raum-wasseraufbereitung', `Nur ${lauf} von ${soll} Pumpen laufen.`, { pumpen: lauf });
     else if (wst === 1) sag('pumpe-reserve', 2, 'raum-wasseraufbereitung', 'Eine Pumpe steht. Die Reservepumpe hält die Umwälzung.', { pumpen: lauf });
     else sag('umwaelzung-normal', 1, 'raum-wasseraufbereitung', 'Alle Pumpen sind wieder bereit.', {});
@@ -352,24 +382,36 @@ export function schritt(z, S, abs, ctx) {
   }
   const fk = z.aok[A.filter] ? 1 : 0.5, nenn = W.pumpenSoll * W.pumpeM3h, fluss = lauf * W.pumpeM3h * fk, ff = fluss / nenn;
   let leck = 0, leckTrink = 0;
-  for (const b of z.schaden) if (b.rohr && !b.zu) { if (b.netz === 'wasser') leck += lauf ? W.leckM3h : W.leckM3h * 0.3; else if (b.netz === 'trinkwasser') leckTrink += W.leckM3h * 0.2; }
+  for (const b of z.schaden) if (b.nass && !b.zu) { if (b.netz === 'wasser') leck += W.leckM3h * (lauf ? 1 : W.leckRuhe * pegel); else if (b.netz === 'trinkwasser') leckTrink += W.leckM3h * 0.2; }
   wa.fluss = fluss; wa.soll = soll * W.pumpeM3h; wa.verf = verf * W.pumpeM3h * fk; wa.pel = lauf * W.pumpeKw;
   wa.druck = W.druckBar * Math.min(1, lauf / soll) * Math.sqrt(fk) * (leck ? 0.35 : 1);
   wa.leck = leck;
-  wa.volumen -= ((offen ? W.verlustTag : W.verlustNacht) + leck) / 60;
+  wa.volumen = Math.max(0, wa.volumen - ((offen ? W.verlustTag : W.verlustNacht) + leck) / 60);
   heute.leck += leck / 60;
   if (wa.volumen < S.wasserM3) { const nach = Math.min(S.wasserM3 - wa.volumen, W.nachspeisM3h / 60, wa.zisterne); wa.volumen += nach; wa.zisterne -= nach; }
   wa.zisterne = Math.min(W.zisterneM3, wa.zisterne + z.wetter.regen / 60);
-  let trink = leckTrink;
-  if (wa.zisterne < 0.15 * W.zisterneM3 && z.da.trinkwasser[I.wasserauf]) { wa.zisterne += W.nachspeisM3h / 60; trink += W.nachspeisM3h; }   // freier Auslauf, keine Rohrverbindung
+  // Trinkwasser: zuerst Verbraucher und Lecks, die Zisterne bekommt höchstens den Rest des Hausanschlusses (freier Auslauf, keine Rohrverbindung)
+  z.trink = sum.trink + leckTrink;
+  if (wa.zisterne < 0.15 * W.zisterneM3 && z.da.trinkwasser[I.wasserauf]) { const rest = Math.max(0, W.trinkM3h - z.trink); wa.zisterne += rest / 60; z.trink += rest; }
+  heute.trinkwasser += Math.min(z.trink, W.trinkM3h) / 60;
+  const tok = z.trink <= W.trinkM3h + 1e-9 ? 1 : 0;
+  if (tok !== z.trinkOk) {
+    z.trinkOk = tok;
+    if (tok) sag('trinkwasser-normal', 1, 'energie', 'Der Hausanschluss deckt den Trinkwasserbedarf wieder.', {});
+    else sag('trinkwasser-mangel', 3, 'energie', `Trinkwasser: ${Math.round(z.trink - W.trinkM3h)} m³ je Stunde fehlen. Der Druck fällt im ganzen Netz.`, { fehlt: Math.round(z.trink - W.trinkM3h) });
+  }
   wa.tr = Math.max(0, wa.tr + ((offen ? W.trueEintragTag : W.trueEintragNacht) - W.trueAbbau * ff * wa.tr) / 60);
   wa.cl += W.chlorZehrung * ((ff > 0 ? W.chlorZiel : 0) - wa.cl) / 60;
   wa.ph += ((ff > 0 ? W.phMit : W.phOhne) - wa.ph) * W.phTempo / 60;
-  wa.frei = ff >= W.fahrFluss && wa.volumen >= W.fahrPegel * S.wasserM3 ? 1 : 0;
+  const voll = wa.volumen >= W.fahrPegel * S.wasserM3 ? 1 : 0;
+  wa.frei = ff >= W.fahrFluss && voll ? 1 : 0;
+  if (voll === wa.tief) {
+    wa.tief = 1 - voll;
+    if (voll) sag('pegel-normal', 1, 'raum-wasseraufbereitung', 'Der Pegel reicht wieder für die Wasserfahrten.', {});
+    else sag('pegel-niedrig', 3, 'raum-wasseraufbereitung', `Pegel unter ${W.fahrPegel * 100} %: Die Wasserfahrten stehen.`, {});
+  }
   if (!wa.warn && (wa.tr > 1 || wa.cl < 0.2)) { wa.warn = 1; sag('wasserwerte', 2, 'raum-wasseraufbereitung', `Wasserwerte außerhalb des Solls: Trübung ${wa.tr.toFixed(2)} NTU, Chlor ${wa.cl.toFixed(2)} mg/l.`, {}); }
   else if (wa.warn && wa.tr < 0.6 && wa.cl > 0.35) wa.warn = 0;
-  trink += sum.trink;
-  z.trink = trink; heute.trinkwasser += trink / 60;
 
   // 10. Daten: Server im Park, Abgleich mit dem Zweitsystem, Übernahme
   const dz = z.daten, sStrom = hat[I.server] > 0;
@@ -387,8 +429,8 @@ export function schritt(z, S, abs, ctx) {
   if (dz.aktiv === 'park' && !primaer) {
     dz.aktiv = 'keins'; dz.ausSeit = abs; dz.verlust = abs - dz.sync;
     sag('server-ausfall', 3, 'raum-serverraum', `Server im Park ausgefallen. Letzter Abgleich vor ${dz.verlust} Minuten.`, { verlust: dz.verlust });
-  } else if (dz.aktiv === 'keins' && primaer && dz.ueb < 0) {
-    dz.aktiv = 'park'; dz.ausSeit = -1; sag('server-zurueck', 1, 'raum-serverraum', 'Der Server im Park läuft wieder.', {});
+  } else if (dz.aktiv === 'keins' && primaer) {   // auch mitten in der Übernahme: Die braucht dann niemand mehr, außer der Parkleiter hat sie selbst befohlen
+    dz.aktiv = 'park'; dz.ausSeit = -1; if (!dz.hand) dz.ueb = -1; sag('server-zurueck', 1, 'raum-serverraum', 'Der Server im Park läuft wieder.', {});
   }
   if (casual && dz.aktiv === 'keins' && !primaer && dz.ueb < 0 && dz.wan) dz.ueb = W.uebernahme;
   if (dz.ueb > 0 && dz.wan && --dz.ueb === 0) {

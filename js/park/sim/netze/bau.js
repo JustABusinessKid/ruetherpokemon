@@ -1,5 +1,5 @@
 // Park-Simulation, Modul netze: baut aus PARK die Netze als Graphen, die Verbraucher und die Anlagen. Fest je PARK, kein Zustand.
-import { W, ART, EIGEN, TRINK, FAHRT, ANLAGEN, FAHRT_ANLAGE, NETZE, PROFIL } from './werte.js';
+import { W, ART, EIGEN, TRINK, FAHRT, ANLAGEN, FAHRT_ANLAGE, NETZE, PROFIL, literJeStunde } from './werte.js';
 
 const cache = new WeakMap();
 export function bau(PARK) {
@@ -202,7 +202,7 @@ function baue(PARK) {
   return {
     K, v, vmap, I, netze, liste, gang, gangNb, paarKey, kn, kid, fahrten, anl, amap, A, halle, klein, waerme, wasserM3, pv, pvKwp: pv.betriebshof + pv.hotels + pv.parkplaetze,
     nlKw, nlKwh: nlKw * W.notlichtStunden, usvKw: v[I.server].kw + v[I.zentrale].kw, usvKwh: (v[I.server].kw + v[I.zentrale].kw) * K.usvStunden,
-    tankL: Math.ceil(K.notstromStunden * W.pflichtKw * W.spez / 1000) * 1000,
+    tankL: Math.ceil(K.notstromStunden * literJeStunde(W.pflichtKw, A.gen.length) / 1000) * 1000,
     pflicht: v.map((c, i) => c.v <= W.pflichtStufe ? i : -1).filter(i => i >= 0),
   };
 }

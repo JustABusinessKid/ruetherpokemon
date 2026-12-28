@@ -8,7 +8,7 @@ export const W = {
   abgleich: 15,                // Zweitsystem: Abgleich alle 15 Minuten
   uebernahme: 4,               // Übernahme in 4 Minuten
   bruchDauer: 90,              // Rohrbruch: Reparatur in 90 Minuten
-  stoerDauer: 120,             // Störung von außen (Netz, Leitung zum Zweitsystem), wenn der Auslöser keine Dauer nennt
+  stoerDauer: 120, stoerMax: 40320,   // Störung von außen (Netz, Leitung zum Zweitsystem), wenn der Auslöser keine Dauer nennt; höchstens 28 Tage
   anlieferung: 300,            // Anlieferung um 5:00 Uhr: Dann kommt auch bestellter Kraftstoff
   offenVon: 540, offenBis: 1200,   // Öffnung 9 bis 20 Uhr
   tagVon: 390, tagBis: 1320,       // Techniker tagsüber: 6:30 (Frühschicht) bis 22:00 (Ende Spätschicht)
@@ -23,7 +23,7 @@ export const W = {
   genKw: 2000,                 // je Generator; einer trägt die Pflichtlast allein
   pflichtKw: 1700,             // Auslegung Notstrom: Zentrale, Medizin, Notlicht, Hotels, Kälte (Frostnacht mit Spitzenkessel)
   spez: 0.27,                  // Liter Kraftstoff je kWh
-  genLeerlauf: 18,             // Liter je Stunde und laufendem Generator ohne Last
+  genLeerlauf: 18,             // Liter je Stunde und laufendem Generator, ohne Last und zusätzlich zur Last
   notlichtStunden: 3,          // Batterie der Sicherheitsbeleuchtung
   ladenProStunde: 0.25,        // Batterien laden mit einem Viertel ihrer Kapazität je Stunde
   pflichtStufe: 4,             // Vorrang 1 bis 4 hängt am Notstrom
@@ -62,17 +62,18 @@ export const W = {
 
   // Wasserkreislauf
   pumpenSoll: 2, pumpeM3h: 450, pumpeKw: 90,   // drei Pumpen stehen in ANLAGEN, zwei laufen, eine ist Reserve
-  druckBar: 2.5, leckM3h: 150, raftingBreite: 4, raftingTiefe: 1, wildwasserM3: 500,
+  druckBar: 2.5, leckM3h: 150, leckRuhe: 0.3, raftingBreite: 4, raftingTiefe: 1, wildwasserM3: 500,
   zisterneM3: 600, nachspeisM3h: 200, verlustTag: 1.5, verlustNacht: 0.3,   // m³ je Stunde durch Verdunstung und Spritzwasser
   trueEintragTag: 0.9, trueEintragNacht: 0.1, trueAbbau: 3,                 // NTU je Stunde, Abbau je Stunde bei voller Umwälzung
   chlorZiel: 0.5, chlorZehrung: 0.5, phMit: 7.3, phOhne: 7.9, phTempo: 0.5,
   fahrFluss: 0.5, fahrPegel: 0.9,                                           // Wasserfahrten brauchen halbe Umwälzung und 90 % Pegel
+  saugAus: 0.5, saugAn: 0.6,   // Trockenlaufschutz: Die Pumpen saugen in halber Tiefe an, unter 50 % Pegel schalten sie ab, ab 60 % wieder ein
   trinkM3h: 80,                // Hausanschluss Trinkwasser
 
   // Daten
   serverKw: 45, serverKuehlKw: 15, zentraleKw: 30,
   serverTemp: 22, serverHeiz: 0.35, serverAus: 38,   // Grad, Kelvin je Minute ohne Kühlung, Abschalttemperatur
-  loeschSperre: 30,            // Minuten Raumsperre nach Auslösen der Gaslöschanlage
+  loeschSperre: 30, loeschVonHand: 60,   // Minuten Raumsperre nach Auslösen der Gaslöschanlage; ist sie defekt, löscht das Notfallteam von Hand
   wlanSprung: 12,              // Meter: Wegenden, die so nah beieinander liegen, verbindet ein Kabel über den Platz
 
   // Wartung
@@ -81,6 +82,9 @@ export const W = {
   schnittDauer: 120,           // Kabelschnitt flicken
   akteMax: 30,
 };
+
+// Kraftstoff in Litern je Stunde: abgegebene Leistung und Grundverbrauch der laufenden Generatoren
+export const literJeStunde = (kw, laufend) => kw * W.spez + laufend * W.genLeerlauf;
 
 const prof = (grund, ...stufen) => {
   const a = new Array(48).fill(grund);
@@ -178,7 +182,7 @@ export const ANLAGEN = [
   { id: 'trafo', name: 'Trafostation', g: 2, tage: 300, akt: 'immer', dauer: 120, mann: 2, weiter: 1 },
   { id: 'generator-1', name: 'Notstromgenerator 1', raum: 'Energiezentrale, Generatorraum 1', g: 2, tage: 12, akt: 'gen', nr: 0, dauer: 90, mann: 2 },
   { id: 'generator-2', name: 'Notstromgenerator 2', raum: 'Energiezentrale, Generatorraum 2', g: 2, tage: 12, akt: 'gen', nr: 1, dauer: 90, mann: 2 },
-  { id: 'usv', name: 'Batteriepuffer Serverraum', g: 2, tage: 120, akt: 'immer', dauer: 60, mann: 1, weiter: 1 },
+  { id: 'usv', name: 'Batteriepuffer Serverraum', raum: 'Serverraum', g: 2, tage: 120, akt: 'immer', dauer: 60, mann: 1, weiter: 1 },
   { id: 'photovoltaik', name: 'Wechselrichter Photovoltaik', g: 2, tage: 90, akt: 'immer', dauer: 60, mann: 2 },
   { id: 'kaelte-a', name: 'Kälteanlage A', g: 2, tage: 16, akt: 'kaelte', nr: 0, dauer: 120, mann: 2 },
   { id: 'kaelte-b', name: 'Kälteanlage B', g: 2, tage: 16, akt: 'kaelte', nr: 1, dauer: 120, mann: 2 },
@@ -187,9 +191,9 @@ export const ANLAGEN = [
   { id: 'pumpe-2', name: 'Umwälzpumpe 2', g: 1, tage: 14, akt: 'pumpe', nr: 1, dauer: 60, mann: 2 },
   { id: 'pumpe-3', name: 'Umwälzpumpe 3 (Reserve)', g: 1, tage: 14, akt: 'pumpe', nr: 2, dauer: 60, mann: 2 },
   { id: 'filter', name: 'Filter der Wasseraufbereitung', g: 1, tage: 5, akt: 'filter', dauer: 30, mann: 1 },
-  { id: 'server', name: 'Server im Park', g: 3, tage: 60, akt: 'immer', dauer: 45, mann: 1 },
-  { id: 'serverkuehlung', name: 'Kühlung Serverraum', g: 3, tage: 20, akt: 'immer', dauer: 45, mann: 1 },
-  { id: 'gasloeschanlage', name: 'Gaslöschanlage Serverraum', g: 3, tage: 200, akt: 'immer', dauer: 30, mann: 1, weiter: 1 },
+  { id: 'server', name: 'Server im Park', raum: 'Serverraum', g: 3, tage: 60, akt: 'immer', dauer: 45, mann: 1 },
+  { id: 'serverkuehlung', name: 'Kühlung Serverraum', raum: 'Serverraum', g: 3, tage: 20, akt: 'immer', dauer: 45, mann: 1 },
+  { id: 'gasloeschanlage', name: 'Gaslöschanlage Serverraum', raum: 'Serverraum', g: 3, tage: 200, akt: 'immer', dauer: 30, mann: 1, weiter: 1 },
   { id: 'wlan', name: 'Zentrale des Besucher-WLAN', g: 3, tage: 45, akt: 'immer', dauer: 30, mann: 1 },
 ];
 export const FAHRT_ANLAGE = { tage: 10, dauer: 90, mann: 2 };   // je Fahrgeschäft: zehn Betriebstage zu elf Stunden

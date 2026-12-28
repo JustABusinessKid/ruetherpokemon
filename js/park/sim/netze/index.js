@@ -1,8 +1,8 @@
 // Park-Simulation, Modul netze: Strom mit Notstrom, Kälte, Wärme, Wasserkreislauf, Daten als Netze; Sensoren und Wartung; Ausfälle.
 // Vertrag: docs/park/sim.md. Übergabe: docs/park/sim-netze.md. Annahmen: werte.js. Graphen: bau.js. Eine Parkminute: schritt.js.
-import { W, VORRANG } from './werte.js';
+import { W, VORRANG, literJeStunde } from './werte.js';
 import { bau, AKT } from './bau.js';
-import { schritt, erreichbar, auftrag, ausfall, anlageFertig, leitungFertig, summenNeu, ventileZu, tagNeu } from './schritt.js';
+import { schritt, erreichbar, gewolltAus, auftrag, ausfall, anlageFertig, leitungFertig, summenNeu, ventileZu, tagNeu } from './schritt.js';
 
 export const MODUL = 'netze';
 export const BEFEHLE = {
@@ -13,15 +13,15 @@ export const BEFEHLE = {
   wartung: 'Wartung oder Reparatur beauftragen: { anlage } oder { netz, kante }, auf Wunsch mit Termin { tag, minute }',
   umschalten: 'Netz umschalten, Trennstelle öffnen oder schließen: { netz: strom|daten|wlan, kante, offen }',
   tanken: 'Kraftstoff für die Generatoren bestellen: kommt mit der nächsten Anlieferung um 5:00 Uhr',
-  zweitsystem: 'Zweitsystem übernehmen lassen oder zurück auf den Server im Park: { an }',
+  zweitsystem: 'Zweitsystem übernehmen lassen, Übernahme abbrechen oder zurück auf den Server im Park: { an }',
   stoerung: 'Störung auslösen oder mit ende: true beenden: { was: netz|wan, dauer } | { was: schnitt|rohrbruch, netz, kante } | { was: anlage, anlage } | { was: serverbrand }',
   wetter: 'Wetter setzen: { aussen: Tagesmittel in Grad, sonne: 0 bis 1, regen: m³ je Stunde in die Zisterne }',
 };
 
-const ROHR = { wasser: 1, trinkwasser: 1, waerme: 1, kaelte: 1 }, KABEL = { strom: 1, daten: 1, wlan: 1 };
+const ROHR = new Set(['wasser', 'trinkwasser', 'waerme', 'kaelte']), KABEL = new Set(['strom', 'daten', 'wlan']);
 const GEN = ['bereit', 'Anlauf', 'läuft', 'gestört', 'gestoppt'];
 const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
-const STEHT = /still|stopp|halt|zu$|geschlossen|aus$|ausfall|st[oö]r|evak|sperr|wartung|pr[uü]f/i;
+const STEHT = /still|stopp|halt|zu$|geschlossen|bereit|aus$|ausfall|defekt|st(ö|oe?)r|evak|sperr|wartung|pr(ü|ue?)f/i;
 
 function zufall(seed) {
   let a = seed >>> 0;
@@ -31,17 +31,17 @@ function zufall(seed) {
 export function neu(PARK, seed = 1) {
   const S = bau(PARK), nv = S.v.length, r = zufall(seed);
   const z = {
-    version: 1, seed, uhr: 0, tag: 1, rev: 0,
+    version: 1, seed, uhr: 0, tag: 1, rev: 0, sim: 0,
     wetter: { aussen: W.aussen, sonne: W.sonne, regen: W.regen },
-    kanten: {}, da: {}, aus: new Array(nv).fill(0), hat: new Array(nv).fill(1),
+    kanten: {}, da: {}, zu: {}, aus: new Array(nv).fill(0), hat: new Array(nv).fill(1),
     strom: { netz: 1, netzRest: 0, seit: -1, frei: 8, stufe: 8, quelle: 'netz', last: 0, pflicht: 0, kap: W.trafoKw, pv: 0, bezug: 0, tank: S.tankL, tankWarn: 0, bestellt: 0, usv: S.usvKwh, nl: S.nlKwh, nlAn: 0,
       gen: [{ s: 0, anlauf: 0 }, { s: 0, anlauf: 0 }] },
     kaelte: { t: S.halle.soll, q: 0, bedarf: 0, kap: 2 * W.kaelteKw, pel: 0, klein: 1, teil: [0, 0], st: 0, warm: 0 },
     waerme: { speicher: W.speicherKwh / 2, bedarf: 0, abw: 0, kessel: 0, fehlt: 0, deckung: 1, ok: 1 },
     wasser: { volumen: S.wasserM3, zisterne: W.zisterneM3 * 0.7, tr: 0.2, cl: W.chlorZiel, ph: W.phMit, fluss: 0, soll: 0, verf: 0, druck: W.druckBar, pel: 0, leck: 0,
-      laeuft: S.A.pumpen.map(() => 0), st: 0, frei: 1, warn: 0 },
-    trink: 0, wlan: 1,
-    daten: { aktiv: 'park', laeuft: 1, sync: 0, ueb: -1, ausSeit: -1, verlust: 0, temp: W.serverTemp, loesch: 0, wan: 1, wanRest: 0, pfad: 1, hand: 0 },
+      laeuft: S.A.pumpen.map(() => 0), st: 0, frei: 1, warn: 0, trocken: 0, tief: 0 },
+    trink: 0, trinkOk: 1, wlan: 1,
+    daten: { aktiv: 'park', laeuft: 1, sync: 0, ueb: -1, ausSeit: -1, verlust: 0, temp: W.serverTemp, loesch: 0, brand: 0, wan: 1, wanRest: 0, pfad: 1, hand: 0 },
     aw: S.anl.map(() => r2(r() * 0.3)), streu: S.anl.map(() => r2(1 + (r() * 2 - 1) * W.streuung)), aok: S.anl.map(() => 1), ast: S.anl.map(() => 0), ajob: S.anl.map(() => 0), akte: S.anl.map(() => []),
     jobs: [], schaden: [], fg: S.fahrten.map(() => -1), heute: tagNeu(), gestern: null,
   };
@@ -50,12 +50,11 @@ export function neu(PARK, seed = 1) {
   return z;
 }
 
-// Status eines Fahrgeschäfts aus der Lage des Moduls bahnen; die Form ist dort frei, darum mehrere Stellen
-// ponytail: Suche nach Kennung oder Name und ein Wortmuster für „steht“; durch die feste Form ersetzen, sobald bahnen steht
+// Status eines Fahrgeschäfts aus der Lage des Moduls bahnen: dort { fahrgeschaefte: { [eigene Kennung]: { name, status } } }, andere Formen gehen auch
 function bahnStatus(bl, namen) {
   for (const q of [bl, bl.fahrgeschaefte, bl.bahnen, bl.anlagen]) {
     if (!q || typeof q !== 'object') continue;
-    const e = Array.isArray(q) ? q.find(e => e && (namen.includes(e.id) || namen.includes(e.name))) : namen.map(n => q[n]).find(e => e && typeof e === 'object');
+    const e = (Array.isArray(q) ? undefined : namen.map(n => q[n]).find(e => e && typeof e === 'object')) ?? (q === bl ? undefined : Object.values(q).find(e => e && (namen.includes(e.id) || namen.includes(e.name))));
     if (e && e.status !== undefined) return e.status;
   }
 }
@@ -78,9 +77,8 @@ export function befehl(z, b, ctx) {
   const kante = (netz, id) => {
     const N = S.netze[netz];
     if (id === undefined || id === null) return Math.min(N.kanten.length - 1, (ctx.rng() * N.kanten.length) | 0);
-    if (typeof id === 'number') return id >= 0 && id < N.kanten.length ? id : -1;
-    const e = N.kmap.get(id) ?? N.kmap.get(String(id).split('-').reverse().join('-'));
-    return e === undefined ? -1 : e;
+    if (typeof id === 'string') return N.kmap.get(id) ?? N.kmap.get(id.split('-').reverse().join('-')) ?? -1;
+    return Number.isInteger(id) && id >= 0 && id < N.kanten.length ? id : -1;
   };
   if (!b) return nein('Kein Befehl.');
   switch (b.art) {
@@ -107,7 +105,7 @@ export function befehl(z, b, ctx) {
     }
     case 'ventil': case 'umschalten': {
       const rohr = b.art === 'ventil', zu = rohr ? !!b.zu : !!b.offen;
-      if (!(rohr ? ROHR : KABEL)[b.netz]) return nein(rohr ? 'Ventile gibt es in wasser, trinkwasser, waerme und kaelte.' : 'Trennstellen gibt es in strom, daten und wlan.');
+      if (!(rohr ? ROHR : KABEL).has(b.netz)) return nein(rohr ? 'Ventile gibt es in wasser, trinkwasser, waerme und kaelte.' : 'Trennstellen gibt es in strom, daten und wlan.');
       const e = kante(b.netz, b.kante ?? -1);
       if (e < 0) return nein('Unbekannte Leitung: ' + b.kante);
       const k = S.netze[b.netz].kanten[e];
@@ -121,14 +119,16 @@ export function befehl(z, b, ctx) {
       return ja(`${S.netze[b.netz].name}: ${k.id} ist ${zu ? (rohr ? 'abgesperrt' : 'getrennt') : (rohr ? 'offen' : 'geschlossen')}.`);
     }
     case 'wartung': {
-      const ab = b.tag ? (b.tag - 1) * 1440 + (b.minute || 0) : 0;
+      const heute = ((abs / 1440) | 0) + 1, tag = b.tag ?? heute, minute = b.minute ?? 0;
+      if (!(Number.isInteger(tag) && tag >= 1 && Number.isInteger(minute) && minute >= 0 && minute < 1440)) return nein('Termin: tag ab 1, minute 0 bis 1439.');
+      const ab = b.tag == null && b.minute == null ? 0 : (tag - 1) * 1440 + minute;   // nur die Uhrzeit genannt: heute
       if (b.anlage !== undefined) {
         const a = S.amap.get(b.anlage);
         if (a === undefined) return nein('Unbekannte Anlage: ' + b.anlage);
         const grund = auftrag(z, S, a, '', -1, ab);
         return grund ? nein(grund + '.') : ja(`${W.gruppen[S.anl[a].g]}: ${z.aok[a] ? 'Wartung' : 'Reparatur'} an ${S.anl[a].name} ist beauftragt.`);
       }
-      if (!S.netze[b.netz]) return nein('Anlage oder Netz mit Leitung nennen.');
+      if (!ROHR.has(b.netz) && !KABEL.has(b.netz)) return nein('Anlage oder Netz mit Leitung nennen.');
       const e = kante(b.netz, b.kante ?? -1);
       if (e < 0) return nein('Unbekannte Leitung: ' + b.kante);
       const grund = auftrag(z, S, -1, b.netz, e, ab);
@@ -142,18 +142,20 @@ export function befehl(z, b, ctx) {
     }
     case 'zweitsystem': {
       if (b.an) {
-        if (dz.aktiv === 'zweit' || dz.ueb > 0) return nein('Das Zweitsystem führt schon oder übernimmt gerade.');
         if (!dz.wan) return nein('Keine Verbindung zum Zweitsystem.');
+        if (dz.aktiv === 'zweit' || dz.ueb > 0) return nein('Das Zweitsystem führt schon oder übernimmt gerade.');
         dz.ueb = W.uebernahme; dz.hand = dz.laeuft && z.aok[S.A.server] ? 1 : 0;   // läuft der Server im Park noch, bleibt das Zweitsystem bis zum Gegenbefehl
         return ja(`Das Zweitsystem übernimmt in ${W.uebernahme} Minuten.`);
       }
-      if (dz.aktiv !== 'zweit') return nein('Der Server im Park führt schon.');
+      if (dz.ueb > 0) { dz.ueb = -1; dz.hand = 0; return ja('Die Übernahme ist abgebrochen.'); }
+      if (dz.aktiv === 'park') return nein('Der Server im Park führt schon.');
       if (!dz.laeuft) return nein('Der Server im Park läuft nicht.');
       dz.aktiv = 'park'; dz.hand = 0; dz.ausSeit = -1; dz.sync = abs; erreichbar(z, S);
       return ja('Der Server im Park führt wieder.');
     }
     case 'stoerung': {
-      const dauer = b.dauer === undefined ? W.stoerDauer : Math.max(0, b.dauer | 0), wieLang = dauer ? ` für ${dauer} Minuten.` : ' bis auf Weiteres.';   // dauer 0: bis ende
+      const dauer = b.dauer ?? W.stoerDauer, wieLang = dauer ? ` für ${dauer} Minuten.` : ' bis auf Weiteres.';   // dauer 0: bis ende
+      if ((b.was === 'netz' || b.was === 'wan') && !b.ende && !(Number.isInteger(dauer) && dauer >= 0 && dauer <= W.stoerMax)) return nein(`dauer ist eine ganze Zahl von 0 bis ${W.stoerMax} Minuten, 0 heißt bis ende: true.`);
       if (b.was === 'netz') {
         s.netz = b.ende ? 1 : 0; s.netzRest = b.ende ? 0 : dauer;
         return ja(b.ende ? 'Das Netz von außen ist wieder da.' : 'Netzausfall von außen' + wieLang);
@@ -171,21 +173,27 @@ export function befehl(z, b, ctx) {
         return ja(`${S.anl[a].name} ist ausgefallen.`);
       }
       if (b.was === 'serverbrand') {
+        if (b.ende) {
+          if (!dz.brand) return nein('Im Serverraum brennt es nicht.');
+          dz.loesch = 0; anlageFertig(z, S, S.A.server, sag, abs, 'Reparatur');
+          return ja('Der Brand ist gelöscht, der Serverraum ist wieder frei.');
+        }
+        if (dz.brand) return nein('Im Serverraum brennt es schon.');
         const loescht = z.aok[S.A.loesch];
-        if (loescht) dz.loesch = W.loeschSperre;
-        sag('gasloeschung', 4, 'raum-serverraum', loescht ? `Brand im Serverraum: Die Gaslöschanlage hat ausgelöst. Der Raum ist ${W.loeschSperre} Minuten gesperrt.` : 'Brand im Serverraum: Die Gaslöschanlage ist defekt.', { geloescht: !!loescht });
+        dz.brand = 1; dz.loesch = loescht ? W.loeschSperre : W.loeschVonHand;
+        sag('gasloeschung', 4, 'raum-serverraum', 'Brand im Serverraum: ' + (loescht ? 'Die Gaslöschanlage hat ausgelöst.' : 'Die Gaslöschanlage ist defekt, das Notfallteam löscht von Hand.') + ` Der Raum ist ${dz.loesch} Minuten gesperrt.`, { geloescht: !!loescht });
         ausfall(z, S, S.A.server, sag, abs, 'Brand');
         return ja('Brand im Serverraum.');
       }
       if (b.was === 'schnitt' || b.was === 'rohrbruch') {
         const rohr = b.was === 'rohrbruch', netz = b.netz || (rohr ? 'wasser' : 'strom');
-        if (!(rohr ? ROHR : KABEL)[netz]) return nein(rohr ? 'Rohre gibt es in wasser, trinkwasser, waerme und kaelte.' : 'Kabel gibt es in strom, daten und wlan.');
+        if (!(rohr ? ROHR : KABEL).has(netz)) return nein(rohr ? 'Rohre gibt es in wasser, trinkwasser, waerme und kaelte.' : 'Kabel gibt es in strom, daten und wlan.');
         const e = kante(netz, b.ende ? b.kante ?? -1 : b.kante);
         if (e < 0) return nein('Unbekannte Leitung: ' + b.kante);
         if (b.ende) { if (z.kanten[netz][e] !== 2) return nein('Die Leitung ist nicht defekt.'); leitungFertig(z, S, netz, e, sag, abs); return ja(`${S.netze[netz].kanten[e].id} ist wieder in Ordnung.`); }
         if (z.kanten[netz][e] === 2) return nein('Die Leitung ist schon defekt.');
         const k = S.netze[netz].kanten[e];
-        z.kanten[netz][e] = 2; z.schaden.push({ netz, e, rohr: rohr ? 1 : 0, zu: rohr ? 0 : 1, seit: abs }); erreichbar(z, S);
+        z.kanten[netz][e] = 2; z.schaden.push({ netz, e, rohr: rohr ? 1 : 0, zu: rohr ? 0 : 1, nass: 0, seit: abs }); erreichbar(z, S);
         if (rohr) sag('rohrbruch', 3, k.id, `Sensor meldet Druckabfall: Rohrbruch im Servicegang ${k.id} (${S.netze[netz].name}).`, { netz, kante: k.id, sek: 0 });
         else sag('kabelschnitt', 3, k.id, `${S.netze[netz].name}: Leitung ${k.id} ist unterbrochen.`, { netz, kante: k.id });
         return ja(`${rohr ? 'Rohrbruch' : 'Schnitt'} in ${k.id}.`);
@@ -194,7 +202,7 @@ export function befehl(z, b, ctx) {
     }
     case 'wetter': {
       const w = z.wetter;
-      if (Number.isFinite(b.aussen)) w.aussen = b.aussen;
+      if (Number.isFinite(b.aussen)) w.aussen = Math.min(50, Math.max(-40, b.aussen));
       if (Number.isFinite(b.sonne)) w.sonne = Math.min(1, Math.max(0, b.sonne));
       if (Number.isFinite(b.regen)) w.regen = Math.max(0, b.regen);
       return ja(`Wetter: ${w.aussen} Grad im Tagesmittel, Sonne ${w.sonne}, Regen ${w.regen} m³ je Stunde.`);
@@ -212,6 +220,7 @@ function versorgt(z, S, i, n) {
     case 'wasser': return !!z.da.wasser[i] && !!z.wasser.frei;
     case 'waerme': return !!z.da.waerme[i] && !!z.waerme.ok;
     case 'kaelte': return !!z.da.kaelte[i] && z.kaelte.kap > 0 && (i === S.I.halle || !!z.kaelte.klein);
+    case 'trinkwasser': return !!z.da.trinkwasser[i] && !!z.trinkOk;   // reicht der Hausanschluss nicht, fällt der Druck überall
   }
   return !!z.da[n][i];
 }
@@ -230,16 +239,17 @@ export function lage(z, ctx) {
   const alt = lagen.get(z);
   if (alt && alt.rev === z.rev) return alt.wert;
   const S = bau(ctx.PARK), s = z.strom, k = z.kaelte, wm = z.waerme, wa = z.wasser, dz = z.daten;
-  const fehlt = {}, dran = {};
+  // fehlt: ungewollt ohne Versorgung (Störung). abgeschaltet: ohne Versorgung, weil es ein Mensch so geschaltet hat; das ist keine Störung.
+  const fehlt = {}, abgeschaltet = {}, dran = {}, amNetz = s.quelle === 'netz', gewollt = (n, i) => n === 'strom' ? gewolltAus(z, S, i, amNetz) : z.zu[n].includes(i);
   for (const N of S.liste) {
-    let n = 0;
-    for (const i of N.vi) if (!versorgt(z, S, i, N.key) && !(N.key === 'strom' && z.aus[i])) n++;
-    fehlt[N.key] = n; dran[N.key] = N.vi.length;
+    let n = 0, g = 0;
+    for (const i of N.vi) if (!versorgt(z, S, i, N.key)) { if (gewollt(N.key, i)) g++; else n++; }
+    fehlt[N.key] = n; abgeschaltet[N.key] = g; dran[N.key] = N.vi.length;
   }
   const defekt = n => z.schaden.filter(b => b.netz === n).length, heil = n => !defekt(n);
   const gesperrt = z.schaden.filter(b => b.rohr && b.zu).map(b => S.netze[b.netz].kanten[b.e]).filter(e => S.gangNb.has(S.paarKey(e.a, e.b)));
   const genBereit = s.tank > 0 ? s.gen.filter(g => g.s !== 3 && g.s !== 4).length : 0, genLast = s.quelle === 'notstrom' ? s.last : 0;
-  const literH = genLast ? genLast * W.spez + s.gen.filter(g => g.s === 2).length * W.genLeerlauf : W.pflichtKw * W.spez;
+  const literH = genLast ? literJeStunde(genLast, s.gen.filter(g => g.s === 2).length) : literJeStunde(W.pflichtKw, s.gen.length);
   const kaelteStatus = a => !z.aok[a] ? 'gestört' : z.ajob[a] === 2 ? 'Wartung' : z.hat[S.I.kaelte] === 1 ? 'läuft' : 'ohne Strom';
   const plan = () => S.anl.map((an, a) => {
     const jeTag = an.rate * z.streu[a] * (an.akt === AKT.fahrt ? W.offenBis - W.offenVon : 1440);
@@ -256,10 +266,10 @@ export function lage(z, ctx) {
     waerme: { ok: !!wm.ok && heil('waerme') && !fehlt.waerme, last: r1(wm.bedarf), reserve: r1(wm.abw + Math.min(W.speicherKw, wm.speicher * 60) + (z.hat[S.I.kessel] === 1 && z.aok[S.A.kessel] ? W.kesselKw : 0) - wm.bedarf), einheit: 'kW',
       abwaerme: r1(wm.abw), kessel: r1(wm.kessel), speicher: Math.round(wm.speicher), fehlt: r1(wm.fehlt), ohne: fehlt.waerme, angeschlossen: dran.waerme },
     wasser: { ok: wa.st < 2 && !wa.leck && heil('wasser') && !fehlt.wasser, last: r1(wa.soll), reserve: r1(wa.verf - wa.soll), einheit: 'm³/h', pumpen: wa.laeuft.reduce((x, y) => x + y, 0), ohne: fehlt.wasser, angeschlossen: dran.wasser },
-    trinkwasser: { ok: heil('trinkwasser') && !fehlt.trinkwasser, last: r1(z.trink), reserve: r1(W.trinkM3h - z.trink), einheit: 'm³/h', ohne: fehlt.trinkwasser, angeschlossen: dran.trinkwasser },
-    daten: { ok: dz.aktiv === 'park' && !fehlt.daten, last: dran.daten - fehlt.daten, reserve: dz.wan && dz.aktiv === 'park' ? 1 : 0, einheit: 'Anschlüsse', aktiv: dz.aktiv, abgleichVor: z.uhr - dz.sync,
+    trinkwasser: { ok: heil('trinkwasser') && !fehlt.trinkwasser, last: r1(z.trink), reserve: r1(W.trinkM3h - z.trink), einheit: 'm³/h', fehlt: r1(Math.max(0, z.trink - W.trinkM3h)), ohne: fehlt.trinkwasser, angeschlossen: dran.trinkwasser },
+    daten: { ok: dz.aktiv === 'park' && !fehlt.daten, last: dran.daten - fehlt.daten - abgeschaltet.daten, reserve: dz.wan && dz.aktiv === 'park' ? 1 : 0, einheit: 'Anschlüsse', aktiv: dz.aktiv, abgleichVor: z.uhr - dz.sync,
       uebernahmeIn: dz.ueb, verlust: dz.verlust, serverraum: r1(dz.temp), gesperrt: dz.loesch, zweitsystem: !!dz.wan, ohne: fehlt.daten, angeschlossen: dran.daten },
-    wlan: { ok: !!z.wlan && !fehlt.wlan, last: dran.wlan - fehlt.wlan, reserve: 0, einheit: 'Anschlüsse', ohne: fehlt.wlan, angeschlossen: dran.wlan },
+    wlan: { ok: !!z.wlan && !fehlt.wlan, last: dran.wlan - fehlt.wlan - abgeschaltet.wlan, reserve: 0, einheit: 'Anschlüsse', ohne: fehlt.wlan, angeschlossen: dran.wlan },
     tankstand: { liter: Math.round(s.tank), prozent: Math.round(s.tank / S.tankL * 100), reichweite: r1(s.tank / literH), bestellt: !!s.bestellt },
     hallentemperatur: r2(k.t),
     wasserwerte: { ph: r2(wa.ph), truebung: r2(wa.tr), chlor: r2(wa.cl), druck: r2(wa.druck), durchfluss: Math.round(wa.fluss), pegel: r1(wa.volumen / S.wasserM3 * 100), zisterne: Math.round(wa.zisterne), leck: Math.round(wa.leck) },
@@ -267,12 +277,12 @@ export function lage(z, ctx) {
     gaengeGesperrt: [...new Set(gesperrt.map(e => S.gangNb.get(S.paarKey(e.a, e.b))))],   // Nummern in PARK.gaenge.stuecke, so liest es das Modul betrieb
     heute: Object.fromEntries(Object.entries(z.heute).map(([n, x]) => [n, r1(x)])),
   };
-  for (const N of S.liste) wert[N.key].schaeden = defekt(N.key);
+  for (const N of S.liste) { wert[N.key].schaeden = defekt(N.key); wert[N.key].abgeschaltet = abgeschaltet[N.key]; }
   // je Verbraucher: versorgt ja oder nein, je Netz einzeln
   faul(wert, 'verbraucher', () => Object.fromEntries(S.v.map((c, i) => {
     const o = { name: c.name, vorrang: c.v, versorgt: true };
     for (const n of c.braucht) { o[n] = versorgt(z, S, i, n); if (!o[n]) o.versorgt = false; }
-    if (z.aus[i]) o.abgeschaltet = true;
+    if (z.aus[i] || c.braucht.some(n => !o[n] && gewollt(n, i))) o.abgeschaltet = true;
     if (z.hat[i] === 2) o.batterie = true;
     return [c.id, o];
   })));
@@ -304,7 +314,7 @@ export function linien(z, ctx) {
     const zk = z.kanten[N.key], lebt = N.key === 'strom' ? z.strom.quelle !== 'aus' && z.strom.quelle !== 'batterie' : N.key === 'daten' ? z.daten.aktiv !== 'keins' : N.key === 'wlan' ? !!z.wlan
       : N.key === 'wasser' ? z.wasser.fluss > 0 : N.key === 'waerme' ? !!z.waerme.ok : N.key === 'kaelte' ? z.kaelte.kap > 0 : true;
     const l = N.kanten.map((k, e) => ({ id: k.id, art: k.art, ebene: N.ebene, farbe: N.farbe, punkte: [N.kn[k.a], N.kn[k.b]], laenge: r1(k.m),
-      zustand: zk[e] === 2 ? 'defekt' : zk[e] === 1 ? (ROHR[N.key] ? 'zu' : 'offen') : lebt ? 'ok' : 'aus' }));
+      zustand: zk[e] === 2 ? 'defekt' : zk[e] === 1 ? (ROHR.has(N.key) ? 'zu' : 'offen') : lebt ? 'ok' : 'aus' }));
     for (const i of N.vi) {
       const c = S.v[i], an = c.an[N.key];
       l.push({ id: 'anschluss-' + c.id, art: 'anschluss', ebene: N.ebene, farbe: N.farbe, ort: c.id, punkte: [N.kn[an.k], c.at], laenge: r1(an.m), zustand: versorgt(z, S, i, N.key) ? 'ok' : 'aus' });
@@ -356,12 +366,14 @@ export function pruefe(z, ctx) {
   f.push(...datentrennung(S));
   if (W.gruppenStaerke.reduce((x, y) => x + y, 0) !== S.K.techniker) f.push(`Technikergruppen zählen ${W.gruppenStaerke.reduce((x, y) => x + y, 0)}, im Detailbuch stehen ${S.K.techniker}.`);
   if (W.genKw < W.pflichtKw) f.push('Ein Generator trägt die Pflichtlast nicht allein.');
+  if (S.tankL < S.K.notstromStunden * literJeStunde(W.pflichtKw, S.A.gen.length)) f.push(`Der Tank reicht an der Pflichtlast keine ${S.K.notstromStunden} Stunden.`);
   // Zustand
   const s = z.strom;
   if (!(s.tank >= 0 && s.tank <= S.tankL)) f.push('Tankstand außerhalb des Tanks: ' + s.tank);
   if (!(s.usv >= 0 && s.usv <= S.usvKwh + 1e-9)) f.push('Batteriepuffer außerhalb der Kapazität: ' + s.usv);
   if (!Number.isFinite(z.kaelte.t)) f.push('Hallentemperatur ist keine Zahl.');
-  if (!(z.wasser.volumen <= S.wasserM3 + 1e-6 && z.wasser.zisterne >= 0)) f.push('Wasserstand außerhalb der Becken.');
+  if (z.daten.aktiv === 'keins' && z.daten.laeuft) f.push('Der Server im Park läuft, aber niemand hat Daten.');
+  if (!(z.wasser.volumen >= 0 && z.wasser.volumen <= S.wasserM3 + 1e-6 && z.wasser.zisterne >= 0 && z.wasser.zisterne <= W.zisterneM3)) f.push('Wasserstand außerhalb der Becken.');
   if (z.aw.some(w => !(w >= 0))) f.push('Verschleiß unter null.');
   for (const j of z.jobs) if (j.a >= 0 ? !z.ajob[j.a] : z.kanten[j.netz][j.e] !== 2) f.push('Auftrag ohne Anlass: ' + JSON.stringify(j));
   for (const N of S.liste) if (z.kanten[N.key].length !== N.kanten.length) f.push(`Zustand passt nicht zum Netz ${N.name}.`);
