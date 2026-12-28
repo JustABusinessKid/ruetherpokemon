@@ -43,7 +43,7 @@ export default {
       talk: ['Heute ist Prüfung. Der Chef hat seit sechs den Zeigestock in der Hand.', 'Wir haben den Rundgang dreimal geprobt. Ich war der Prüfer.', 'Der Chef hat gestern jede Schublade neu beschriftet. In Schönschrift.'],
     },
   },
-  things: { ordner: { art: 'q-pruef-ordner', label: 'Jörgs Ordner' }, protokoll: { art: 'q-pruef-protokoll', label: 'Temperaturprotokoll' }, laufzettel: { art: 'q-pruef-laufzettel', label: 'Laufzettel' } },
+  things: { ordner: { art: 'q-pruef-ordner', label: 'Jörgs Ordner' }, protokoll: { art: 'q-pruef-protokoll', label: 'Protokoll' }, laufzettel: { art: 'q-pruef-laufzettel', label: 'Laufzettel' } },
   legend: {
     s: { art: 'q-spind', name: 'Spind mit Kittel', ms: 2000, quiet: true, done: 'Kittel an!', say: 'Kittel und Klemmbrett. Ab jetzt bin ich die Innenrevision.' },
     o: { art: 'q-pruef-akten', name: 'Jörgs Aktenschrank', ms: 3000, quiet: true, gives: 'ordner', done: 'Ordner!', say: 'Vierzehn Ordner, alle lückenlos. Der hat nichts zu verbergen. Nur zu viel zu zeigen.' },
@@ -96,9 +96,9 @@ export default {
         { type: 'bote', at: [62, 5], dir: 180, patrol: [[62, 5, 3000], [14, 5, 3000]] },
       ],
     }, {
-      id: 'schnittchen', name: 'Schnittchen', desc: 'Maita hat Schnittchen für den Prüfer gebracht und lässt sie nicht aus den Augen. Jörg geht im Lager noch einmal jede Schublade durch.',
+      id: 'schnittchen', name: 'Schnittchen', desc: 'Maita hat Schnittchen für den Prüfer gebracht und pendelt zwischen ihm und dem Präsentkorb auf dem Verkaufstisch. Jörg geht im Lager noch einmal jede Schublade durch.',
       enemies: [
-        { type: 'maita', at: [37, 42], dir: 180, patrol: [[37, 42, 6000, 180], [45, 36, 4000, 270]] },
+        { type: 'maita', at: [37, 42], dir: 180, patrol: [[37, 42, 6000, 180], [36, 36, 4000, 270]] },
         { type: 'joerg', at: [35, 11], dir: 0, patrol: [[35, 11, 4000, 0], [52, 11, 4000, 180], [52, 22, 4000, 180], [35, 22, 4000, 0]] },
         { type: 'jana', at: [58, 22], dir: 270 },
         { type: 'finn', at: [10, 34], dir: 90 },
