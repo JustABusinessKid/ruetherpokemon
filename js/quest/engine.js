@@ -231,6 +231,27 @@ export const ENEMY_TYPES = {
     name: 'Gast mit Bändchen', sight: 4, angle: 100, speed: 1.6, hp: 60, dps: 3, sprite: 'q-trinker', opt: { torkel: true, talks: 4000 },
     lines: { sus: ['Kollege! Auch all inclusive?'], talk: ['Alles umsonst hier! Also, bezahlt. Aber umsonst!', 'Der Krämer von Liege vier hat mir die Preise erklärt. Zwei Stunden.', 'Noch einen! Kostet ja nix!'], calm: ['Wo war die Bar?'], wake: ['Ist schon Abendessen?'] },
   },
+  // Termin mit Krämers, „Der neue Wagen“ (js/quest/kraemer/wagen.js): Leute im Autohaus. Der Verkaufsleiter kennt seine Leute, ihn täuscht kein Klemmbrett.
+  autoverkaeufer: {
+    name: 'Verkäufer', sight: 6, angle: 90, speed: 2.4, hp: 70, dps: 3, sprite: 'q-autoverkaeufer', opt: { talks: 6000 },
+    lines: { sus: ['Guten Tag! Schon mal Probe gesessen?'], talk: ['Eine Probefahrt verpflichtet zu nichts. Fast nichts.', 'Die Sonderlackierung heißt Vulkangrau. Das ist Grau. 1.900.', 'Die Leasingrate ist niedriger als Ihr Handyvertrag. Am Anfang.', 'Nur heute gilt noch der Preis von gestern.'], calm: ['Ich lasse Ihnen meine Karte da.'], wake: ['Wo ist der Kunde hin?'] },
+  },
+  verkaufsleiter: {
+    name: 'Verkaufsleiter', sight: 7, angle: 70, speed: 2.4, hp: 90, dps: 4, sprite: 'q-chef', opt: { talks: 8000 },
+    lines: { sus: ['Moment. Sie kenne ich nicht.'], talk: ['Neu im Team? Dann üben wir jetzt den Abschluss.', 'Wie viele Einheiten haben Sie diesen Monat? Ich höre.', 'Ein Klemmbrett verkauft keine Autos. Ich schon.'], calm: ['Zahlen. Ich brauche Zahlen.'], wake: ['Ist schon Monatsende?'] },
+  },
+  kfzmeister: {
+    name: 'Werkstattmeister', sight: 6, angle: 80, speed: 2.2, hp: 90, dps: 4, sprite: 'q-kfzmeister', opt: { talks: 6000 },
+    lines: { sus: ['Kunden haben in der Werkstatt nichts verloren.'], talk: ['Das wird teurer. Das sage ich Ihnen gleich.', 'Wer hat Ihnen denn das eingebaut?', 'Für die Lampe muss die ganze Stoßstange ab.', 'Hören Sie das? Ich auch nicht. Das ist das Problem.'], calm: ['Ich schreibe mal einen Kostenvoranschlag.'], wake: ['Wo ist der Zehner-Schlüssel?'] },
+  },
+  autokasse: {
+    name: 'Dame an der Kasse', sight: 5, angle: 100, speed: 1.8, hp: 70, dps: 3, sprite: 'q-helferin', opt: { talks: 5000 },
+    lines: { sus: ['Haben Sie eine Nummer gezogen?'], talk: ['Ohne Stempel kein Schlüssel. Ohne Schein kein Stempel.', 'Aufgerufen wird die 47. Sie haben die 112.', 'Die Zulassung dauert. Das Wunschkennzeichen dauert länger.'], calm: ['Die Nächste, bitte. Also die 48.'], wake: ['Welche Nummer war dran?'] },
+  },
+  wartekundin: {
+    name: 'Kundin im Wartebereich', sight: 4, angle: 110, speed: 1.6, hp: 60, dps: 2, sprite: 'q-tante', opt: { talks: 6000 },
+    lines: { sus: ['Arbeiten Sie hier? Endlich.'], talk: ['Ich warte seit neun. Auf einen Ölwechsel.', 'Es war nur eine Lampe. Jetzt sind es 900 Euro.', 'Der Kaffee ist gratis. So schmeckt er auch.'], calm: ['Dann warte ich eben weiter.'], wake: ['Ist mein Wagen fertig?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
