@@ -10,6 +10,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 - Beide Dokumente vollständig lesen, `imaginelane-karte.json` als Geometrie, alle 13 Stufen ohne Rückfragen, `STAND.md` führen.
 - Der Park belegt den Februar 2027. Die Ostsee-Kur zieht dafür in den Mai („Mai.“).
 - Im Debug-Menü heißt der Einstieg zum Testen nur „Project Stealth“, „keine weiteren Spoiler“: kein Parkname, kein Hinweis auf den Inhalt, nirgends im Spiel etwas vor dem 1.2.2027.
+- Der Park läuft im Februar normal, mit vollen Gästen und vollem Betrieb (Sebi wählte das am 28.12.2026 aus drei Möglichkeiten; im Entwurf ist der Februar der Wartungsmonat).
+- „Bei Fragen immer fragen“: Offene Gestaltungsfragen gehen an Sebi, eine je Nachricht.
 
 ## Abweichungen vom Auftrag
 
@@ -27,7 +29,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 
 | Nr. | Annahme | Ändern in |
 |---|---|---|
-| P1 | **Prämisse.** Gewonnen wird der Park über die M&Ms (Insider des Spiels), und zwar für den Februar: den Monat, in dem er laut Betriebsplan zur Wartung geschlossen ist. Christian sagt die Wartung ab („Wartung ist Umsatzverlust“), der Park öffnet mit Sommerzeiten 9 bis 20 Uhr | Texte des Park-Pakets `ankunft` |
+| P1 | **Prämisse** (dass der Park läuft, hat Sebi bestätigt; die Begründung ist von Claude). Gewonnen wird der Park über die M&Ms (Insider des Spiels), und zwar für den Februar: den Monat, in dem er laut Betriebsplan zur Wartung geschlossen ist. Christian sagt die Wartung ab („Wartung ist Umsatzverlust“), der Park öffnet mit Sommerzeiten 9 bis 20 Uhr | Texte des Park-Pakets `ankunft` |
 | P2 | Der Park heißt im Spiel „Imaginelane“, die vier Welten und alle Orte heißen wie im Auftrag | Namen in `tools/park/daten.json` |
 | P3 | Die Rüthers sind Eigentümer: Eigentümersuite im Hafenhotel, Büro neben der Sicherheitszentrale, Generalschlüssel für die Gänge, Leitstand | Paket `eigentuemer` |
 | P4 | Die Spielkarte ist das Raster der JSON: 1,28 m je Feld, 560 × 560 Felder für die ganze Karte samt Parkplatz, Vorplatz und Ringstraße; Türen, Orte, Gänge und Bahnen wie dort | `tools/park/data/imaginelane-karte.json` |
