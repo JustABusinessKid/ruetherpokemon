@@ -1,11 +1,11 @@
 // Parkleitung: Zahlen und Formeln, reine Funktionen ohne Zustand. Begründung jeder Formel: docs/park/sim-leitung.md.
 // „Dokument“: wörtlich aus Auftrag (Kapitel 2, 3, 12, 13) oder Detailbuch (F, H, J), steht nicht in PARK. Was PARK enthält
-// (Betriebe, Zimmer, Unterkünfte, Stellplätze, Durchsatz der Bahnen, Personal), liest kenn() dort. „Annahme“: hat dieses Modul entschieden.
+// (Betriebe und ihre Uhrzeiten, Premium-Plätze, Zimmer, Unterkünfte, Stellplätze, Durchsatz der Bahnen, Personal), liest kenn() dort. „Annahme“: hat dieses Modul entschieden.
 
 // ---------- Dokument ----------
 export const LISTE = { erwachsene: 59, kinder: 42, familie: 185, jahreskarte: 150, premium: 45, vip: 200, parken: 6 }; // Euro
 export const PREISNAME = { erwachsene: 'Eintritt Erwachsene', kinder: 'Eintritt Kinder', familie: 'Familienkarte', jahreskarte: 'Jahreskarte', premium: 'Premium Day', vip: 'VIP', parken: 'Parken' };
-export const KONTINGENT = { premium: 200, vip: 5 };                          // Plätze am Tag
+export const VIP_PLAETZE = 5;                                                // am Tag; die Premium-Plätze stehen in PARK
 export const SAISON = { hauptsaison: 8500, nebensaison: 3500, event: 6500 }; // Gäste am Tag
 export const GLEICHZEITIG = 10000;                                           // Spitzentag: Gäste gleichzeitig, Einlassstopp
 export const EINLASS_JE_MINUTE = 1800 / 60;                                  // drei Einlassachsen, zusammen 1.800 je Stunde
@@ -43,15 +43,20 @@ export const KUECHEN_OFFEN = 0.25;                                           // 
 export const BESCHWERDE = { rate: 0.00024, dauer: 10 };                      // je Gast, Minute und Anteil Unzufriedenheit; Minuten je Antwort
 export const UMFRAGE = { fragen: ['Wie hat Ihnen der Tag gefallen?', 'Waren die Wartezeiten in Ordnung?', 'Stimmen Preis und Leistung?'], anteil: 0.12 };
 const H = 60;
-// Öffnungszeiten der Betriebe aus den Worten des Detailbuchs D („abends“, „ab 7 Uhr“, „bis 2 Stunden nach Parkschluss“) in Minuten
+// Öffnungszeiten der Betriebe [von, bis] in Minuten, wo Detailbuch D nur Worte hat („abends“, „mittags“) oder nichts; null = Öffnung oder Schluss des Parks.
+// Was D als Zahl nennt („7 bis 11 Uhr“, „ab 7 Uhr“, „bis 2 Stunden nach Parkschluss“), liest plan() dort, es geht vor.
 export const ZEITEN = {
-  kesselhaus: [11 * H, 22 * H], dampfkessel: [10 * H, 22 * H], 'schornstein-lounge': [7 * H, 11 * H], 'kohlen-lore': [9 * H, 20 * H],
-  hafenkneipe: [11 * H, 23 * H], kapitaenskajuete: [17 * H, 23 * H], 'markthalle-am-kai': [10 * H, 20 * H], 'eiskiosk-am-leuchtturm': [9 * H, 20 * H],
-  tempelsaal: [17 * H, 22 * H], dschungelcamp: [11.5 * H, 20 * H], tempelbar: [18 * H, 23 * H], expeditionscafe: [7 * H, 18 * H],
-  forschungsstation: [11.5 * H, 22 * H], eisbar: [12 * H, 23 * H], 'polarimbiss-und-forscherlunch': [10 * H, 20 * H], 'arktisches-cafe': [7 * H, 18 * H],
+  kesselhaus: [11 * H, null], dampfkessel: [10 * H, null], 'schornstein-lounge': [null, null], 'kohlen-lore': [null, null],
+  hafenkneipe: [11 * H, 23 * H], kapitaenskajuete: [17 * H, 23 * H], 'markthalle-am-kai': [10 * H, null], 'eiskiosk-am-leuchtturm': [null, null],
+  tempelsaal: [17 * H, 22 * H], dschungelcamp: [11.5 * H, null], tempelbar: [18 * H, 23 * H], expeditionscafe: [null, null],
+  forschungsstation: [11.5 * H, 22 * H], eisbar: [12 * H, 23 * H], 'polarimbiss-und-forscherlunch': [10 * H, null], 'arktisches-cafe': [null, null],
   'hotelbar-im-hafenhotel': [16 * H, 23 * H],
-  mechanikerladen: [9 * H, 20 * H], schiffskammer: [9 * H, 20 * H], tempelwaechter: [9 * H, 20 * H], arktisstation: [9 * H, 20 * H],
+  mechanikerladen: [null, null], schiffskammer: [null, null], tempelwaechter: [null, null], arktisstation: [null, null],
 };
+function plan(id, text = '') { // nach: Minuten nach Parkschluss
+  const [von, bis] = ZEITEN[id] ?? [null, null], fest = /(\d+) bis (\d+) Uhr/.exec(text), ab = /ab (\d+) Uhr/.exec(text), nach = /bis (\d+) Stunden nach Parkschluss/.exec(text);
+  return { von: fest ? fest[1] * H : ab ? ab[1] * H : von, bis: fest ? fest[2] * H : bis, nach: nach ? nach[1] * H : 0 };
+}
 
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const cent = x => Math.round(x * 100) / 100;
@@ -68,8 +73,8 @@ export function kenn(PARK) {
   const jeWelt = Object.fromEntries([...personal['Restaurants, Bars, Cafés'].matchAll(/([A-Za-zÄÖÜäöü]+) (\d+)/g)].map(m => [m[1], +m[2]]));
   const kraefte = Object.values(jeWelt).reduce((a, b) => a + b, 0);
   const lokale = Object.entries(PARK.orte).filter(([, o]) => o.art === 'gastro' || o.art === 'shop').map(([id]) => id);
-  const betrieb = (name, art, welt) => { const id = slug(name), [von, bis] = ZEITEN[id] || [OEFFNUNG.von, OEFFNUNG.bis]; return { id, name, art, welt, von, bis, ort: lokale.find(o => o === id || id.startsWith(o + '-')) || null }; };
-  const gastro = tab('D.').map(z => betrieb(z[0], 'gastro', /^Hotelbar/.test(z[0]) ? 'Hotelbar' : z[1]));
+  const betrieb = (name, art, welt, text) => { const id = slug(name); return { id, name, art, welt, plan: plan(id, text), ort: lokale.find(o => o === id || id.startsWith(o + '-')) || null }; };
+  const gastro = tab('D.').map(z => betrieb(z[0], 'gastro', /^Hotelbar/.test(z[0]) ? 'Hotelbar' : z[1], z[3]));
   // Anteil am Umsatz: nach den Kräften je Welt (Detailbuch H), in einer Welt zu gleichen Teilen
   for (const b of gastro) b.anteil = jeWelt[b.welt] / kraefte / gastro.filter(x => x.welt === b.welt).length;
   const shops = tab('E.').map(z => betrieb(z[0], 'shop', null));
@@ -79,6 +84,7 @@ export function kenn(PARK) {
     zimmer: { hafenhotel: zahl(PARK.orte.hafenhotel.info), polarhotel: zahl(PARK.orte.polarhotel.info) },
     unterkuenfte: PARK.unterkuenfte.map(u => ({ name: u.name, preis: u.preis })),
     stellplaetze: zahl(PARK.orte.parkplatz.info),
+    kontingent: { premium: zahl(PARK.orte['premium-lounge'].info), vip: VIP_PLAETZE },
     proStunde: tab('C1.').reduce((a, z) => a + zahl(z[3]), 0),                     // alle Fahrgeschäfte zusammen
     infopunkte: +/(\d+) an vier Infopunkten/.exec(personal['Eingang und Information'])[1], // Kräfte, die Beschwerden beantworten
     eich: null,
@@ -96,13 +102,15 @@ export const andrang = index => clamp(1 - ELAST.eintritt * (index - 1), 0.25, 1.
 export const absatz = (faktor, e, boden = 0.1) => clamp(1 - e * (faktor - 1), boden, 1.5); // verkaufte Menge bei Preisfaktor
 export const treue = zufriedenheit => clamp(1 - 0.005 * (100 - zufriedenheit), 0.8, 1);    // Zufriedenheit der Vortage
 
-// Ankunft an den Kassen: Dreieck von 30 Minuten vor Öffnung bis 150 Minuten vor Schluss, Spitze 75 Minuten nach Öffnung. Anteil der Tagesgäste in Minute m.
+// Ankunft an den Kassen: Dreieck von 30 Minuten vor Öffnung bis 150 Minuten vor Schluss, Spitze 75 Minuten nach Öffnung.
+// Geliefert wird, welcher Teil der noch Ausstehenden in Minute m kommt: Wer da ist, kommt nicht noch einmal, wenn sich die Öffnungszeit am Tag ändert.
 const dreieck = (x, a, c, b) => (x <= a ? 0 : x >= b ? 1 : x < c ? (x - a) ** 2 / ((b - a) * (c - a)) : 1 - (b - x) ** 2 / ((b - a) * (b - c)));
-export function ankunft(m, o) { const a = o.von - 30, c = o.von + 75, b = o.bis - 150; return dreieck(m + 1, a, c, b) - dreieck(m, a, c, b); }
+export function ankunft(m, o) { const a = o.von - 30, c = o.von + 75, b = o.bis - 150, bisher = dreieck(m, a, c, b); return bisher < 1 ? (dreieck(m + 1, a, c, b) - bisher) / (1 - bisher) : 0; }
+export const ankunftVorbei = (m, o) => m >= o.bis - 150;
 export const LETZTER_EINLASS = 60, GEDULD = 45, FREIGABE = 200;                           // Minuten vor Schluss; ab dieser Wartezeit kehren Ankommende um; freie Plätze, ab denen ein Einlassstopp endet
 // Abgang: Anteil der Gäste im Park, der in Minute m geht. Bis viereinhalb Stunden nach Öffnung keiner, dann steigend bis Parkschluss
 // (ein Fünftel der Frühen bleibt bis zum Schluss), danach leert sich der Park.
-export function abgang(m, o) { if (m >= o.bis) return 0.05; const s = o.von + 270; return m <= s ? 0 : 0.008 * (m - s) / (o.bis - s); }
+export function abgang(m, auf, bis) { if (m >= bis) return 0.05; const s = auf + 270; return m <= s ? 0 : 0.008 * (m - s) / (bis - s); }
 // Essenszeiten: Mittag um 13 Uhr, Abend um 18:30 Uhr, Frühstück um 8:30 Uhr
 const glocke = (m, mitte, breite) => Math.exp(-(((m - mitte) / breite) ** 2) / 2);
 export const MAHL = Array.from({ length: 1440 }, (_, m) => 0.5 + 1.5 * glocke(m, 780, 55) + glocke(m, 1110, 60) + 0.3 * glocke(m, 510, 45));
@@ -134,7 +142,7 @@ export function abzuege(x) {
   return { teile, wert: clamp(100 - summe, 0, 100) };
 }
 // Mehr Premium- und VIP-Plätze als im Dokument: Lounge und Begleitung reichen nicht mehr
-export const ueberbuchung = k => 3 * Math.max(0, k.premium / KONTINGENT.premium - 1) + 2 * Math.max(0, k.vip / KONTINGENT.vip - 1);
+export const ueberbuchung = (k, soll) => 3 * Math.max(0, k.premium / soll.premium - 1) + 2 * Math.max(0, k.vip / soll.vip - 1);
 // Umfrage am Ausgang, drei Fragen, Noten 1 bis 5 aus der Tageszufriedenheit und den mittleren Abzügen
 export const umfrage = (zufriedenheit, t) => [
   1 + 4 * zufriedenheit / 100,
@@ -144,12 +152,22 @@ export const umfrage = (zufriedenheit, t) => [
 
 // ---------- Betriebe ----------
 export const stufe = f => 1 + STUFEN.reduce((best, s, i) => (Math.abs(s - f) < Math.abs(STUFEN[best] - f) ? i : best), 0);
+// Geplante Öffnungszeit zu den Zeiten o des Parks; nach 23 Uhr hat nichts offen, dann verlassen auch die Hotelgäste die Welten
+export const planzeit = (b, o) => ({ von: b.plan.von ?? o.von, bis: Math.min(b.plan.bis ?? o.bis + b.plan.nach, GRENZE.betrieb[1]) });
+// Geltende Öffnungszeit: was Christian gesetzt hat (s.von, s.bis), sonst der Plan; mindestens zwei Stunden
+export function offenzeit(b, s, o) { const p = planzeit(b, o), von = s.von ?? p.von; return { von, bis: Math.max(s.bis ?? p.bis, von + GRENZE.dauer) }; }
+// Durch Christians Zeit gerade zu, obwohl der Plan offen vorsieht, und zwar mehr als die Hälfte der geplanten Zeit: ein Managementfehler, kein Zeitplan
+export function ausgesperrt(b, s, o, m) {
+  if (s.von == null && s.bis == null) return false;
+  const p = planzeit(b, o), { von, bis } = offenzeit(b, s, o);
+  return m >= p.von && m < p.bis && (m < von || m >= bis) && Math.min(bis, p.bis) - Math.max(von, p.von) < (p.bis - p.von) / 2;
+}
 // Was die offenen Betriebe in Minute m vom Umsatz ihres Zweigs holen, und ihr mittlerer Preisfaktor
-export function betriebsgewicht(betriebe, K, m) {
+export function betriebsgewicht(betriebe, K, m, o) {
   let gastro = 0, shops = 0, anteil = 0, faktor = 0, kuechen = 0;
   for (const b of K.betriebe) {
-    const s = betriebe[b.id];
-    if (m < s.von || m >= s.bis) continue;
+    const s = betriebe[b.id], { von, bis } = offenzeit(b, s, o);
+    if (m < von || m >= bis) continue;
     const menge = b.anteil * s.f * absatz(s.f, ELAST[b.art], 0.2);
     if (b.art === 'gastro') { gastro += menge; kuechen += b.anteil; } else shops += menge;
     anteil += b.anteil; faktor += b.anteil * s.f;

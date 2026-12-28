@@ -3,12 +3,13 @@
 // Sprüche der Familie; Tagesbericht und Monatsbilanz. Vertrag: docs/park/sim.md. Formeln, Annahmen, Messwerte: docs/park/sim-leitung.md.
 // Gerechnet wird immer in ganzen Parkminuten, gleich welche Schrittweite der Aufrufer wählt: dt = 1 und dt = 30 ergeben denselben Tag.
 import {
-  LISTE, PREISNAME, KONTINGENT, SAISON, GLEICHZEITIG, EINLASS_JE_MINUTE, AUSGABE, ZIMMERPREIS, OEFFNUNG, BESCHWERDE_FRIST, WARTEN_ZUGESAGT,
+  LISTE, PREISNAME, SAISON, GLEICHZEITIG, EINLASS_JE_MINUTE, AUSGABE, ZIMMERPREIS, OEFFNUNG, BESCHWERDE_FRIST, WARTEN_ZUGESAGT,
   MONAT, KASSENSTURZ, ANREISE, SATS_JE_EURO, PLUS, STUFEN, GRENZE, MIX, ELAST, WETTER, WETTERLOS, BELEGUNG, FRIST, ABZUG, WIEDER, SCHWERE, KUECHEN_OFFEN, BESCHWERDE, UMFRAGE, ZEITEN,
-  LETZTER_EINLASS, GEDULD, FREIGABE, MAHL, clamp, cent, kenn, preisindex, andrang, absatz, treue, ankunft, abgang, vorgabe, abzuege, ueberbuchung, umfrage, stufe, betriebsgewicht,
+  LETZTER_EINLASS, GEDULD, FREIGABE, MAHL, clamp, cent, kenn, preisindex, andrang, absatz, treue, ankunft, ankunftVorbei, abgang, vorgabe, abzuege, ueberbuchung, umfrage, stufe,
+  planzeit, offenzeit, ausgesperrt, betriebsgewicht,
 } from './modell.js';
 import { fuehle, AN } from './fuehler.js';
-import { SPRUECHE, NUMMERN, WER } from './sprueche.js';
+import { SPRUECHE, NUMMERN, GEZAEHLT, WER } from './sprueche.js';
 
 export const MODUL = 'leitung';
 export const BEFEHLE = {
@@ -17,8 +18,8 @@ export const BEFEHLE = {
   plus70: 'Christians Knopf, plus 70 Prozent: { was } für einen Preis oder Betrieb, ohne was auf alles; höchstens das Dreifache des Listenpreises',
   listenpreis: 'Zurück zum Listenpreis: { was } für einen Preis oder Betrieb, ohne was für alles',
   oeffnung: 'Öffnungszeit des Parks: { von, bis } in Parkminuten; Öffnung 8 bis 11 Uhr, Schluss 17 bis 23 Uhr',
-  betriebszeit: 'Öffnungszeit eines Betriebs: { betrieb, von, bis } in Parkminuten; zwischen 6 und 23 Uhr, mindestens zwei Stunden',
-  kontingent: 'Plätze am Tag: { was: premium | vip, wert }; höchstens das Doppelte (400 und 10)',
+  betriebszeit: 'Öffnungszeit eines Betriebs: { betrieb, von, bis } in Parkminuten; zwischen 6 und 23 Uhr, mindestens zwei Stunden; ohne von und bis nach Plan. Ist er mehr als die Hälfte der geplanten Zeit zu, wird das eine offene Entscheidung',
+  kontingent: 'Plätze am Tag: { was: premium | vip, wert }; höchstens das Doppelte der Vorgabe',
   einlassgrenze: 'Gäste gleichzeitig, ab denen der Einlass stoppt: { wert }; 3.500 bis 10.000',
   entscheide: 'Offene Entscheidung treffen: { id, wahl }; wahl ist Name oder Nummer einer Option, ohne wahl die erste. Der Befehl geht an das Modul',
   vorlage: 'Offene Entscheidung anmelden (für andere Module und den Rahmen): { modul, kennung, sorte: stoerfall | bahn | wartung | besetzung | bestellung, ort, text, befehl oder optionen: [{ name, befehl }] }',
@@ -28,8 +29,8 @@ export const BEFEHLE = {
   bestellung: 'Bestellen, geht an betrieb: { artikel, menge }; ohne artikel alles, was unter Meldebestand liegt',
   wartung: 'Wartung oder Reparatur beauftragen, geht an netze: { anlage } oder { netz, kante }; mit { bahn } an bahnen',
   stoerfall: 'Entscheidung in einem laufenden Ablauf, geht an sicherheit: { ablauf, wahl }',
-  saison: 'Vorgabe des Tages: { sorte: hauptsaison | nebensaison | event | spitze, tag }; ohne tag heute',
-  wetter: 'Wetter des Tages: { sorte: sonne | regen | schnee | gewitter, tag }; ohne tag heute',
+  saison: 'Vorgabe des Tages: { sorte: hauptsaison | nebensaison | event | spitze, tag }; ohne tag heute, nach dem Tagesbericht morgen',
+  wetter: 'Wetter des Tages: { sorte: sonne | regen | schnee | gewitter, tag }; ohne tag heute, nach dem Tagesbericht morgen',
   kurs: 'Umrechnung für alle Sats-Angaben: { satsJeEuro }',
 };
 
@@ -43,10 +44,10 @@ const WERTUNG = [ // ab dieser mittleren Zufriedenheit; nie ein Scheitern
   [60, 'Der Park lief', 'Christian hatte den Überblick, der Betriebsleiter die Arbeit.'],
   [0, 'Der Februar ist geschafft', 'Der Park stand jeden Tag offen. Der Betriebsleiter bittet um Urlaub, der Schlüssel bleibt in der Familie.'],
 ];
-const SATZ_ZUM_ABZUG = { warten: 'schlange', kasse: 'schlange', gedraenge: 'schlange', kontingent: 'schlange', ausfall: 'bahn-steht', sauberkeit: 'toiletten', essen: 'essen-aus', preis: 'preis-hoch', stoerfall: 'stoerfall-verschleppt' };
+const SATZ_ZUM_ABZUG = { warten: 'schlange', kasse: 'schlange', gedraenge: 'schlange', kontingent: 'schlange', ausfall: 'bahn-steht', sauberkeit: 'toiletten', essen: 'essen-aus', preis: 'preis-hoch', stoerfall: 'stoerfall' };
 
 const zahl = Number.isFinite, hat = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), null0 = keys => Object.fromEntries(keys.map(k => [k, 0]));
-const rund = (x, n = 1) => Math.round(x * 10 ** n) / 10 ** n;
+const rund = (x, n = 1) => Math.round(x * 10 ** n) / 10 ** n + 0; // + 0: aus −0 wird 0, −0 übersteht das Speichern nicht
 const ganz = n => Math.round(n).toLocaleString('de-DE');
 const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Euro`;
 const gross = s => s[0].toUpperCase() + s.slice(1);
@@ -73,16 +74,20 @@ function eich(PARK) {
   return K;
 }
 
+// Was entschieden wurde und vorfiel. Nach dem Tagesbericht schreibt der Tag in das Konto der Nacht, der nächste Morgen übernimmt es.
+const kontoNeu = () => ({ faelle: [], selbst: 0, automatik: 0, uebernommen: [], abzug: 0, gesagt: [] });
+const konto = z => (z.heute.fertig ? z.nacht : z.heute);
+
 function tagNeu(w) {
   return {
     saison: 'hauptsaison', wetter: 'sonne', basis: SAISON.hauptsaison, fz: 1, w,
+    auf: null, da: 0, gekommen: 0,             // Minute des ersten Einlasses; Anteil der Tagesgäste, der schon da war; Gäste an den Kassen angekommen, auch wer umkehrte
     kasse: 0, kasseMax: 0, imPark: 0, spitze: 0, gaeste: 0, abgewiesen: 0, abgaenge: 0, stopp: false, autos: 0,
     u: null0(SPARTEN), verkauft: { premium: 0, vip: 0 }, rest: { premium: 0, vip: 0 },
     hotel: { hafenhotel: 0, polarhotel: 0, unterkuenfte: [], umsatz: 0, gebucht: false },
     zg: 0, zs: 0, jetzt: 100, teile: null0(TEILE), teileJetzt: null0(TEILE),
     beschwerden: 0, puenktlich: 0, stau: 0,
-    faelle: [], selbst: 0, automatik: 0, uebernommen: [], abzug: 0,
-    gesagt: [], zuletzt: {}, fertig: false,
+    ...kontoNeu(), zuletzt: {}, fertig: false,
   };
 }
 
@@ -91,30 +96,35 @@ export function neu(PARK, seed = 1) {
   seed = (Math.floor(seed) || 0) >>> 0;
   return {
     v: 1, seed, tag: 0, naechste: 0, kurs: SATS_JE_EURO,
-    preise: { ...LISTE }, kontingent: { ...KONTINGENT }, einlassgrenze: GLEICHZEITIG, oeffnung: { ...OEFFNUNG },
-    betriebe: Object.fromEntries(K.betriebe.map(b => [b.id, { f: 1, von: b.von, bis: b.bis }])),
+    preise: { ...LISTE }, kontingent: { ...K.kontingent }, einlassgrenze: GLEICHZEITIG, oeffnung: { ...OEFFNUNG },
+    betriebe: Object.fromEntries(K.betriebe.map(b => [b.id, { f: 1, von: null, bis: null }])), // Preisfaktor; Öffnungszeit, wenn Christian eine gesetzt hat, sonst null = nach Plan
     plan: {},                                  // Vorgaben für einzelne Tage: { [tag]: { saison, wetter } }
     offen: [], ruhe: {}, lfd: 0,               // offene Entscheidungen; entschiedene Anlässe, die noch in der Lage stehen, mit der Zeit, ab der sie wieder vorliegen; laufende Nummer
-    f: { fehlt: [] },                          // zuletzt gefühlte Lage der anderen Module
+    uebernahmen: 0,                            // des Stellvertreters seit dem ersten Tag
+    f: { fehlt: [], faelle: [] },              // zuletzt gefühlte Lage der anderen Module und die Störfälle, die darin laufen
     heute: { ...tagNeu(seed), fertig: true },  // vor dem ersten Tag: leer und abgeschlossen
-    nacht: { uebernommen: [], abzug: 0, gesagt: [] }, // was nach dem Tagesbericht geschieht, zählt zum nächsten Tag
+    nacht: kontoNeu(),                         // was nach dem Tagesbericht geschieht, zählt zum nächsten Tag
     tage: [], rekord: 0, bericht: null, bilanz: null,
     testTag: 6 + (Math.imul(seed + 1, 0x9E3779B1) >>> 0) % 18, test: null, // Testbesucher: einmal im Monat, unangekündigt zwischen Tag 6 und 23
   };
 }
 
 // ---------- Sprüche ----------
-function spruch(z, ctx, anlaesse) {
+function sage(ctx, wer, text, anlass) {
+  const e = { art: 'leitung-spruch', wer, name: WER[wer], text, anlass, schwere: 1 };
+  ctx.melde(e);
+  return e;
+}
+// bleibt: so viele Sätze je Anlass bleiben ungesagt
+function spruch(z, ctx, anlaesse, bleibt = 0) {
   const h = z.heute;
   for (const a of [].concat(anlaesse)) {
     const frei = NUMMERN[a].filter(i => !h.gesagt.includes(i));
-    if (!frei.length) continue;
+    if (frei.length <= bleibt) continue;
     const i = frei[Math.floor(wurf(h) * frei.length)], s = SPRUECHE[i];
     h.gesagt.push(i); h.zuletzt[a] = z.naechste;
     if (h.fertig) z.nacht.gesagt.push(i); // nach dem Tagesbericht gesagt: gilt auch am nächsten Tag als gesagt
-    const e = { art: 'leitung-spruch', wer: s.wer, name: WER[s.wer], text: s.text, anlass: a, schwere: 1 };
-    ctx.melde(e);
-    return e;
+    return sage(ctx, s.wer, s.text, a);
   }
   return null; // heute ist zu diesem Anlass alles gesagt: lieber still als doppelt
 }
@@ -122,12 +132,13 @@ function spruch(z, ctx, anlaesse) {
 // ---------- Offene Entscheidungen ----------
 // Befehl an ein anderes Modul: js/park/sim/index.js ruft damit dessen befehl(). von: parkleiter | stellvertreter | automatik
 const weiter = (ctx, modul, befehl, von, text, mehr) => ctx.melde({ art: 'leitung-befehl', modul, ziel: modul, befehl, von, schwere: 1, text, ...mehr });
+const rein = x => JSON.parse(JSON.stringify(x) ?? 'null'); // Kopie, die gespeichert werden kann: ohne undefined, ohne Verweis auf fremde Objekte
 
 function oeffne(z, ctx, v, quelle) {
   if (z.offen.length >= GRENZE.offen) return null;
   const sorte = hat(FRIST, v.sorte) ? v.sorte : 'sonst', modul = v.modul, t = jetzt(z);
-  const optionen = Array.isArray(v.optionen) && v.optionen.length ? v.optionen.map(o => ({ name: String(o.name ?? ''), befehl: o.befehl ?? null })) : [{ name: '', befehl: v.befehl ?? { art: sorte, kennung: v.kennung } }];
-  const e = { id: ++z.lfd, key: `${modul}:${v.kennung}`, modul, sorte, ort: v.ort ?? null, text: String(v.text ?? v.kennung).slice(0, 200), seit: t, faellig: t + FRIST[sorte], quelle, optionen };
+  const optionen = rein(Array.isArray(v.optionen) && v.optionen.length ? v.optionen.map(o => ({ name: String(o.name ?? ''), befehl: o.befehl ?? null })) : [{ name: '', befehl: v.befehl ?? { art: sorte, kennung: v.kennung } }]);
+  const e = { id: ++z.lfd, key: `${modul}:${v.kennung}`, modul, sorte, ort: rein(v.ort), text: String(v.text ?? v.kennung).slice(0, 200), seit: t, faellig: t + FRIST[sorte], quelle, optionen };
   z.offen.push(e);
   if (ctx.modus === 'casual') erledige(z, ctx, e, 'automatik');
   else ctx.melde({ art: 'leitung-entscheidung', id: e.id, modul, sorte, ort: e.ort, schwere: SCHWERE[sorte], text: e.text, frist: FRIST[sorte] });
@@ -135,32 +146,43 @@ function oeffne(z, ctx, v, quelle) {
 }
 
 function erledige(z, ctx, e, von, wahl = 0) {
-  const h = z.heute, o = e.optionen[wahl];
+  const h = konto(z), o = e.optionen[wahl];
   z.offen.splice(z.offen.indexOf(e), 1);
   if (e.quelle === 'lage') z.ruhe[e.key] = jetzt(z) + (WIEDER[e.sorte] ?? WIEDER.sonst); // entschieden: Der Anlass steht noch in der Lage, bis das Modul fertig ist. Dauert er länger, liegt er wieder vor
-  if (o.befehl) weiter(ctx, e.modul, o.befehl, von, `${VON[von]}: ${e.text}${o.name ? ` (${o.name})` : ''}`, { id: e.id, sorte: e.sorte, ort: e.ort });
+  const text = `${VON[von]}: ${e.text}${o.name ? ` (${o.name})` : ''}`;
+  if (o.befehl && e.modul === MODUL) { befehl(z, o.befehl, ctx); ctx.melde({ art: 'leitung-selbst', befehl: o.befehl, von, id: e.id, ort: e.ort, schwere: 1, text }); } // eigene Sache: gleich ausgeführt, niemand muss es weiterreichen
+  else if (o.befehl) weiter(ctx, e.modul, o.befehl, von, text, { id: e.id, sorte: e.sorte, ort: e.ort });
   if (von === 'parkleiter') h.selbst++;
   else if (von === 'automatik') h.automatik++;
   else {
-    const ziel = h.fertig ? z.nacht : h, abzug = Math.min(ABZUG[e.sorte], ABZUG.deckel - ziel.abzug);
-    ziel.abzug += abzug;
-    ziel.uebernommen.push({ sorte: e.sorte, modul: e.modul, text: e.text, minute: z.naechste });
+    const abzug = Math.min(ABZUG[e.sorte], ABZUG.deckel - h.abzug);
+    h.abzug += abzug; z.uebernahmen++;
+    h.uebernommen.push({ sorte: e.sorte, modul: e.modul, text: e.text, minute: z.naechste });
     ctx.melde({ art: 'leitung-stellvertreter', id: e.id, modul: e.modul, sorte: e.sorte, ort: e.ort, schwere: 2, abzug, text: `Frist abgelaufen, der Stellvertreter hat entschieden: ${e.text}` });
     const hart = e.sorte === 'stoerfall' || e.sorte === 'bahn';
-    spruch(z, ctx, hart ? ['stoerfall-verschleppt', 'stellvertreter'] : ['stellvertreter', 'stoerfall-verschleppt']);
+    const anlaesse = hart ? ['stoerfall-verschleppt', 'stellvertreter'] : ['stellvertreter', 'stoerfall-verschleppt'];
+    if (!spruch(z, ctx, anlaesse, 1)) { const [wer, satz] = GEZAEHLT[z.uebernahmen % GEZAEHLT.length]; sage(ctx, wer, satz(z.uebernahmen), anlaesse[0]); } // je einer bleibt für den Satz des Tages
   }
 }
 
-const fall = (z, key) => { const h = z.heute; if (!h.faelle.includes(key) && h.faelle.length < 200) h.faelle.push(key); };
+const fall = (z, key) => { const h = konto(z); if (!h.faelle.includes(key) && h.faelle.length < 200) h.faelle.push(key); };
 
 // Lage der anderen Module lesen: Kennzahlen merken, Anlässe mit der Liste abgleichen
-function fuehlen(z, ctx) {
-  const { werte, vorgaenge } = fuehle(ctx), da = new Set();
-  z.f = werte;
+function fuehlen(z, ctx, K, m) {
+  const { werte, vorgaenge } = fuehle(ctx), da = new Set(), liefen = z.f.faelle;
+  z.f = { ...werte, faelle: [] };
+  for (const b of K.betriebe) if (ausgesperrt(b, z.betriebe[b.id], z.oeffnung, m)) {
+    const p = planzeit(b, z.oeffnung);
+    vorgaenge.push({ modul: MODUL, kennung: `betriebszeit:${b.id}`, sorte: 'sonst', ort: b.ort ?? b.id, text: `${b.name} ist zu, nach Plan offen von ${uhr(p.von)} bis ${uhr(p.bis)} Uhr: öffnen?`, entscheiden: true, befehl: { art: 'betriebszeit', betrieb: b.id } });
+  }
   if (hat(WETTER, werte.wetter) && !z.heute.fertig) z.heute.wetter = werte.wetter; // gibt jemand das Wetter vor, gilt es
   for (const v of vorgaenge) {
     const key = `${v.modul}:${v.kennung}`;
-    if (v.fall) fall(z, `${v.modul}:${v.fall === true ? v.kennung : v.fall}`);
+    if (v.fall) {
+      const k = `${v.modul}:${v.fall === true ? v.kennung : v.fall}`;
+      z.f.faelle.push(k);
+      if (!z.heute.fertig || !liefen.includes(k)) fall(z, k); // nach dem Tagesbericht zählt nur, was neu beginnt; was über Mitternacht läuft, zählt an beiden Tagen
+    }
     if (!v.entscheiden) continue;
     da.add(key);
     if (!(z.ruhe[key] > jetzt(z)) && !z.offen.some(e => e.key === key)) oeffne(z, ctx, v, 'lage');
@@ -189,7 +211,7 @@ function beginne(z, tag, ctx, K) {
   const belegt = K.unterkuenfte.filter(() => wurf(h) < BELEGUNG.unterkunft * h.fz);
   ho.unterkuenfte = belegt.map(u => u.name);
   ho.umsatz = ho.hafenhotel * ZIMMERPREIS.hafenhotel + ho.polarhotel * ZIMMERPREIS.polarhotel + belegt.reduce((a, u) => a + u.preis, 0);
-  h.uebernommen = z.nacht.uebernommen; h.abzug = z.nacht.abzug; h.gesagt = z.nacht.gesagt; z.nacht = { uebernommen: [], abzug: 0, gesagt: [] };
+  Object.assign(h, z.nacht); z.nacht = kontoNeu();
 }
 
 function minute(z, m, ctx, K) {
@@ -199,7 +221,9 @@ function minute(z, m, ctx, K) {
 
   // Ankunft an den Kassen; wer zu lange stünde, kehrt um
   const index = preisindex(z.preise), kasseMin = h.kasse / EINLASS_JE_MINUTE;
-  let an = h.basis * faktor(z, h) * ankunft(m, o);
+  const teil = (1 - h.da) * ankunft(m, o);
+  let an = h.basis * faktor(z, h) * teil;
+  h.da += teil; h.gekommen += an;
   if (kasseMin > GEDULD) { const weg = an * Math.min(1, (kasseMin - GEDULD) / GEDULD); an -= weg; h.abgewiesen += weg; }
   h.kasse += an;
 
@@ -216,6 +240,7 @@ function minute(z, m, ctx, K) {
   } else if (m >= o.von) { h.abgewiesen += h.kasse; h.kasse = 0; h.stopp = false; }
   if (ein > 0) {
     const p = z.preise, u = h.u;
+    h.auf ??= m;
     h.kasse -= ein; h.imPark += ein; h.gaeste += ein;
     u.eintritt += ein * (MIX.erwachsene * p.erwachsene + MIX.kinder * p.kinder + MIX.familie * p.familie + MIX.jahreskarte * absatz(p.jahreskarte / LISTE.jahreskarte, ELAST.jahreskarte) * p.jahreskarte);
     const autos = Math.min(ein * MIX.parken, K.stellplaetze - h.autos);
@@ -226,7 +251,7 @@ function minute(z, m, ctx, K) {
     }
   }
   if (h.imPark > h.spitze) h.spitze = h.imPark;
-  const ab = h.imPark * abgang(m, o);
+  const auf = h.auf ?? o.von, ab = h.imPark * abgang(m, auf, o.bis); // wer da ist, richtet sich nach dem wirklichen Einlass, nicht nach einer später geänderten Öffnung
   h.imPark -= ab; h.abgaenge += ab;
 
   // Lage der anderen Module, sonst Vorgabe
@@ -235,16 +260,16 @@ function minute(z, m, ctx, K) {
   if (m >= o.bis) x.ausfall = 0; // nach Parkschluss stehen die Bahnen planmäßig
 
   // Ausgaben in Gastronomie und Shops: wer im Park ist, gibt aus; lange Wartezeit lässt weniger Zeit dafür, Hunger treibt, leere Küchen verkaufen nichts
-  const g = betriebsgewicht(z.betriebe, K, m), zeit = clamp(1 - Math.max(0, x.wartezeit - WARTEN_ZUGESAGT) / 100, 0.6, 1);
+  const g = betriebsgewicht(z.betriebe, K, m, o), zeit = clamp(1 - Math.max(0, x.wartezeit - WARTEN_ZUGESAGT) / 100, 0.6, 1);
   h.u.gastro += h.imPark * MAHL[m] * g.gastro * (0.7 + 0.6 * x.hunger) * zeit * (1 - x.essenAus) * K.eich.gastro;
   h.u.shops += h.imPark * g.shops * zeit * K.eich.shops;
   if (m >= ANREISE && !h.hotel.gebucht) { h.u.hotels += h.hotel.umsatz; h.hotel.gebucht = true; }
 
   // Hat Christian fast alle Küchen zu, ist das für die Gäste dasselbe wie leere Küchen (nur für die Zufriedenheit, den Umsatz kostet es schon)
-  const hungrig = m >= o.von + 120 && m < o.bis - LETZTER_EINLASS ? Math.max(x.essenAus, 1 - Math.min(1, g.kuechen / KUECHEN_OFFEN)) : x.essenAus;
+  const hungrig = m >= auf + 120 && m < o.bis - LETZTER_EINLASS ? Math.max(x.essenAus, 1 - Math.min(1, g.kuechen / KUECHEN_OFFEN)) : x.essenAus;
   // Zufriedenheit, gewichtet mit den Gästen im Park; Beschwerden mit Antwort vor Ort in 15 Minuten
   if (h.imPark >= 1) {
-    const a = abzuege({ ...x, essenAus: hungrig, index, faktor: g.faktor, kasse: h.kasse / EINLASS_JE_MINUTE, ueber: ueberbuchung(z.kontingent) });
+    const a = abzuege({ ...x, essenAus: hungrig, index, faktor: g.faktor, kasse: h.kasse / EINLASS_JE_MINUTE, ueber: ueberbuchung(z.kontingent, K.kontingent) });
     h.jetzt = a.wert; h.teileJetzt = a.teile;
     h.zg += h.imPark; h.zs += a.wert * h.imPark;
     for (const k of TEILE) h.teile[k] += a.teile[k] * h.imPark;
@@ -258,7 +283,7 @@ function minute(z, m, ctx, K) {
     const anlass = [
       ['bahn-steht', x.ausfall > 0], ['essen-aus', hungrig > 0], ['toiletten', x.sauberkeit < 0.7],
       ['schlange', h.kasse / EINLASS_JE_MINUTE > 20 || x.wartezeit > 40], ['preis-hoch', index > 1.3 || g.faktor > 1.3], ['preis-niedrig', index < 0.8],
-      ['leer', m >= o.von + 180 && faktor(z, h) < 0.6],
+      ['leer', m >= auf + 180 && faktor(z, h) < 0.6],
     ].find(([a, gilt]) => gilt && !(h.zuletzt[a] > m - 180));
     if (anlass) spruch(z, ctx, anlass[0]);
   }
@@ -285,13 +310,13 @@ function schliesse(z, ctx, K) {
   };
   const groesster = TEILE.reduce((a, k) => (teile[k] > teile[a] ? k : a), TEILE[0]);
   if (z.tag === z.testTag) b.testbesuch = z.test = { tag: z.tag, punkte: Math.round(zuf), urteil: teile[groesster] >= 2 ? `Der Testbesucher bemängelt: ${TEILNAME[groesster]}.` : 'Der Testbesucher hatte nichts auszusetzen.' };
-  // Ein Satz der Familie: der wichtigste Anlass des Tages, sonst ein guter Tag
-  const reihe = [];
+  // Ein Satz der Familie: der wichtigste Anlass des Tages. Einen guten Tag lobt sie nur, wenn er es war: Zufriedenheit für die Auszeichnung, nichts liegen geblieben, Park nicht leer
+  const reihe = [], leer = h.gaeste < 0.6 * h.basis;
   if (rekord) reihe.push('rekord');
   if (h.uebernommen.length) reihe.push(h.uebernommen.some(u => u.sorte === 'stoerfall' || u.sorte === 'bahn') ? 'stoerfall-verschleppt' : 'stellvertreter', 'stellvertreter');
-  if (h.gaeste < 0.6 * h.basis) reihe.push('leer');
-  if (teile[groesster] >= 5) reihe.push(SATZ_ZUM_ABZUG[groesster]);
-  const s = spruch(z, ctx, [...reihe, 'guter-tag']);
+  if (leer) reihe.push('leer');
+  if (teile[groesster] >= 5 || zuf < WERTUNG[0][0]) reihe.push(...TEILE.filter(k => teile[k] > 0).sort((a, b) => teile[b] - teile[a]).map(k => SATZ_ZUM_ABZUG[k]));
+  const s = spruch(z, ctx, reihe.length ? reihe : 'guter-tag');
   b.satz = s && { wer: s.wer, name: s.name, text: s.text, anlass: s.anlass };
   h.fertig = true;
   z.tage.push({ tag: b.tag, gaeste: b.gaeste, umsatz, sparten, zufriedenheit: b.zufriedenheit, auslastung: b.auslastung, stoerfaelle: b.stoerfaelle, umfrage: b.umfrage, ...b.entscheidungen });
@@ -335,7 +360,7 @@ export function tick(z, t, ctx) {
   if (ctx.modus === 'casual') for (const e of [...z.offen]) erledige(z, ctx, e, 'automatik'); // nach dem Umschalten liegt nichts mehr
   for (; m < ende; m++) {
     z.naechste = m;
-    if (m % 5 === 0) fuehlen(z, ctx);           // die anderen Module alle fünf Parkminuten, bei jeder Schrittweite zu denselben Minuten
+    if (m % 5 === 0) fuehlen(z, ctx, K, m);           // die anderen Module alle fünf Parkminuten, bei jeder Schrittweite zu denselben Minuten
     minute(z, m, ctx, K);
   }
   z.naechste = ende;
@@ -348,8 +373,8 @@ const setzeF = (z, id, f) => (z.betriebe[id].f = rund(clamp(f, ...GRENZE.faktor)
 const istPreis = k => hat(LISTE, k), istBetrieb = (z, k) => hat(z.betriebe, k);
 const name = (K, was) => PREISNAME[was] ?? K.betriebe.find(b => b.id === was)?.name;
 const fuerTag = (z, b, feld, wert) => {
-  const tag = clamp(zahl(b.tag) ? Math.round(b.tag) : z.tag || 1, z.tag || 1, (z.tag || 1) + 62);
-  if (tag === z.tag && !z.heute.fertig) z.heute[feld] = wert; else z.plan[tag] = { ...z.plan[tag], [feld]: wert };
+  const ab = z.tag + (z.heute.fertig ? 1 : 0), tag = clamp(zahl(b.tag) ? Math.round(b.tag) : ab, ab, ab + 62); // ein abgeschlossener Tag ändert sich nicht mehr
+  if (tag === z.tag) z.heute[feld] = wert; else z.plan[tag] = { ...z.plan[tag], [feld]: wert };
   return tag;
 };
 const NOETIG = { besetzung: b => b.station != null, bestellung: () => true, wartung: b => b.anlage != null || b.netz != null || b.bahn != null, stoerfall: b => b.ablauf != null };
@@ -376,10 +401,15 @@ const TUN = {
   plus70(z, b, ctx, K) {
     const was = b.was ?? 'alles';
     if (was !== 'alles' && !istPreis(was) && !istBetrieb(z, was)) return nein(`Das hat keinen Preis: ${was}`);
-    for (const k in LISTE) if (was === 'alles' || was === k) setze(z, k, z.preise[k] * PLUS);
-    for (const id in z.betriebe) if (was === 'alles' || was === id) setzeF(z, id, z.betriebe[id].f * PLUS);
+    let teurer = 0, begrenzt = false;
+    const mal = (alt, setzen) => { const neu = setzen(alt * PLUS); teurer += neu > alt; begrenzt ||= neu < alt * PLUS - 0.01; };
+    for (const k in LISTE) if (was === 'alles' || was === k) mal(z.preise[k], x => setze(z, k, x));
+    for (const id in z.betriebe) if (was === 'alles' || was === id) mal(z.betriebe[id].f, x => setzeF(z, id, x));
     spruch(z, ctx, 'plus70');
-    return ja(was === 'alles' ? 'Plus 70 Prozent auf alles.' : `Plus 70 Prozent: ${name(K, was)}`);
+    const wen = was === 'alles' ? 'Alles' : name(K, was), preis = was === 'alles' ? '' : istPreis(was) ? euro(z.preise[was]) : `${ganz(100 * z.betriebe[was].f)} Prozent des Listenpreises`;
+    if (!teurer) return ja(`${wen} steht schon auf dem Dreifachen des Listenpreises, mehr geht nicht.`);
+    if (was === 'alles') return ja(`Plus 70 Prozent auf alles${begrenzt ? ', begrenzt auf das Dreifache' : ''}.`);
+    return ja(begrenzt ? `${wen}: ${preis}, begrenzt auf das Dreifache` : `Plus 70 Prozent: ${wen}, ${preis}`);
   },
   listenpreis(z, b, ctx, K) {
     const was = b.was ?? 'alles';
@@ -395,14 +425,17 @@ const TUN = {
   },
   betriebszeit(z, b, ctx, K) {
     if (!istBetrieb(z, b.betrieb)) return nein(`Diesen Betrieb gibt es nicht: ${b.betrieb}`);
-    const s = z.betriebe[b.betrieb], [frueh, spaet] = GRENZE.betrieb;
-    s.von = Math.round(clamp(zahl(b.von) ? b.von : s.von, frueh, spaet - GRENZE.dauer));
-    s.bis = Math.round(clamp(zahl(b.bis) ? b.bis : s.bis, s.von + GRENZE.dauer, spaet));
-    return ja(`${name(K, b.betrieb)}: ${uhr(s.von)} bis ${uhr(s.bis)} Uhr`);
+    if ([b.von, b.bis].some(x => x != null && !zahl(x))) return nein('Öffnungszeit: { betrieb, von, bis } in Parkminuten.');
+    const s = z.betriebe[b.betrieb], wer = K.betriebe.find(x => x.id === b.betrieb), [frueh, spaet] = GRENZE.betrieb, nachPlan = b.von == null && b.bis == null;
+    if (nachPlan) s.von = s.bis = null;
+    if (b.von != null) s.von = Math.round(clamp(b.von, frueh, spaet - GRENZE.dauer));
+    if (b.bis != null) s.bis = Math.round(clamp(b.bis, offenzeit(wer, s, z.oeffnung).von + GRENZE.dauer, spaet));
+    const o = offenzeit(wer, s, z.oeffnung);
+    return ja(`${wer.name}: ${uhr(o.von)} bis ${uhr(o.bis)} Uhr${nachPlan ? ', nach Plan' : ''}`);
   },
-  kontingent(z, b) {
-    if (!hat(KONTINGENT, b.was) || !zahl(b.wert)) return nein('Kontingent: { was: premium oder vip, wert }.');
-    z.kontingent[b.was] = Math.round(clamp(b.wert, 0, GRENZE.kontingent * KONTINGENT[b.was]));
+  kontingent(z, b, ctx, K) {
+    if (!hat(K.kontingent, b.was) || !zahl(b.wert)) return nein('Kontingent: { was: premium oder vip, wert }.');
+    z.kontingent[b.was] = Math.round(clamp(b.wert, 0, GRENZE.kontingent * K.kontingent[b.was]));
     return ja(`${PREISNAME[b.was]}: ${z.kontingent[b.was]} Plätze am Tag`);
   },
   einlassgrenze(z, b) {
@@ -443,7 +476,7 @@ const TUN = {
     const sorte = { haupt: 'hauptsaison', neben: 'nebensaison' }[b.sorte] ?? b.sorte; // die Kurzform kennt das Modul gaeste
     if (sorte !== 'spitze' && !hat(SAISON, sorte)) return nein('Vorgabe: hauptsaison, nebensaison, event oder spitze.');
     const tag = fuerTag(z, b, 'saison', sorte);
-    if (tag === z.tag && !z.heute.fertig) z.heute.basis = basis(sorte, K);
+    if (tag === z.tag) z.heute.basis = basis(sorte, K);
     return ja(`Tag ${tag}: ${sorte === 'spitze' ? 'Spitzentag' : gross(sorte)}`);
   },
   wetter(z, b) {
@@ -474,9 +507,9 @@ export function lage(z, ctx) {
     saison: h.saison, tagart: { hauptsaison: 'haupt', nebensaison: 'neben' }[h.saison] ?? h.saison, wetter: h.wetter, satsJeEuro: z.kurs,
     preise, sats: Object.fromEntries(Object.keys(preise).map(k => [k, sats(z, preise[k])])), // Euro und Sats; gastro und shop: Ausgabe je Gast zum Preisniveau der Betriebe
     listenpreise: { ...LISTE, gastro: AUSGABE.gastro, shop: AUSGABE.shops }, preisnamen: PREISNAME, preisindex: rund(preisindex(z.preise), 3),
-    betriebe: Object.fromEntries(K.betriebe.map(b => { const s = z.betriebe[b.id]; return [b.id, { name: b.name, art: b.art, ort: b.ort, stufe: stufe(s.f), faktor: s.f, von: s.von, bis: s.bis, offen: m >= s.von && m < s.bis }]; })),
-    kontingent: Object.fromEntries(Object.keys(KONTINGENT).map(k => [k, { plaetze: z.kontingent[k], verkauft: h.verkauft[k] }])),
-    gaeste: { heute: Math.round(h.gaeste), erwartet: Math.round(h.basis * faktor(z, h)), imPark: Math.round(h.imPark), kasse: Math.round(h.kasse), kasseMinuten: Math.round(h.kasse / EINLASS_JE_MINUTE), abgewiesen: Math.round(h.abgewiesen) },
+    betriebe: Object.fromEntries(K.betriebe.map(b => { const s = z.betriebe[b.id], { von, bis } = offenzeit(b, s, o); return [b.id, { name: b.name, art: b.art, ort: b.ort, stufe: stufe(s.f), faktor: s.f, von, bis, offen: m >= von && m < bis }]; })),
+    kontingent: Object.fromEntries(Object.keys(K.kontingent).map(k => [k, { plaetze: z.kontingent[k], verkauft: h.verkauft[k] }])),
+    gaeste: { heute: Math.round(h.gaeste), erwartet: Math.round(h.gekommen + (ankunftVorbei(m, o) ? 0 : (1 - h.da) * h.basis * faktor(z, h))), imPark: Math.round(h.imPark), kasse: Math.round(h.kasse), kasseMinuten: Math.round(h.kasse / EINLASS_JE_MINUTE), abgewiesen: Math.round(h.abgewiesen) },
     auslastung: rund(h.imPark / GLEICHZEITIG, 3), auslastungSpitze: rund(h.spitze / GLEICHZEITIG, 3),
     umsatz: { heute: cent(heute), heuteSats: sats(z, heute), monat: cent(monat), monatSats: sats(z, monat), sparten: Object.fromEntries(SPARTEN.map(k => [k, cent(h.u[k])])) },
     hotels: { hafenhotel: { zimmer: K.zimmer.hafenhotel, belegt: h.hotel.hafenhotel }, polarhotel: { zimmer: K.zimmer.polarhotel, belegt: h.hotel.polarhotel }, unterkuenfte: { anzahl: K.unterkuenfte.length, belegt: h.hotel.unterkuenfte.length } },
@@ -491,19 +524,19 @@ export function lage(z, ctx) {
 // ---------- Selbsttest ----------
 export function pruefe(z, ctx) {
   const K = eich(ctx.PARK), v = [], h = z.heute, t = jetzt(z);
-  const endlich = (o, pfad) => { for (const k in o) { const x = o[k]; if (typeof x === 'number') { if (!zahl(x)) v.push(`Keine Zahl: ${pfad}${k}`); } else if (x && typeof x === 'object') endlich(x, `${pfad}${k}.`); } };
+  const endlich = (o, pfad) => { for (const k in o) { const x = o[k]; if (typeof x === 'number') { if (!zahl(x) || Object.is(x, -0)) v.push(`Keine Zahl: ${pfad}${k}`); } else if (x === undefined || typeof x === 'function') v.push(`Kein JSON-Wert: ${pfad}${k}`); else if (x && typeof x === 'object') endlich(x, `${pfad}${k}.`); } };
   endlich(z, '');
   for (const k in LISTE) if (!(z.preise[k] >= GRENZE.preis[0] * LISTE[k] && z.preise[k] <= GRENZE.preis[1] * LISTE[k])) v.push(`Preis außerhalb der Grenzen: ${k}`);
   for (const b of K.betriebe) {
     const s = z.betriebe[b.id];
     if (!ZEITEN[b.id]) v.push(`Betrieb ohne Öffnungszeit: ${b.name}`);
     if (!s || !(s.f >= GRENZE.faktor[0] && s.f <= GRENZE.faktor[1])) v.push(`Preisfaktor außerhalb der Grenzen: ${b.name}`);
-    else if (!(s.von >= GRENZE.betrieb[0] && s.bis <= GRENZE.betrieb[1] && s.bis - s.von >= GRENZE.dauer)) v.push(`Betrieb zu: ${b.name}`);
+    else { const { von, bis } = offenzeit(b, s, z.oeffnung); if (!(von >= GRENZE.betrieb[0] && bis <= GRENZE.betrieb[1] && bis - von >= GRENZE.dauer)) v.push(`Betrieb zu: ${b.name}`); }
   }
   const o = z.oeffnung;
   if (!(o.von >= GRENZE.von[0] && o.von <= GRENZE.von[1] && o.bis >= GRENZE.bis[0] && o.bis <= GRENZE.bis[1])) v.push('Öffnungszeit des Parks außerhalb der Grenzen');
   if (!(z.einlassgrenze >= GRENZE.einlass[0] && z.einlassgrenze <= GRENZE.einlass[1])) v.push('Einlassgrenze außerhalb der Grenzen');
-  for (const k in KONTINGENT) if (!(z.kontingent[k] >= 0 && z.kontingent[k] <= GRENZE.kontingent * KONTINGENT[k]) || h.verkauft[k] > GRENZE.kontingent * KONTINGENT[k]) v.push(`Kontingent außerhalb der Grenzen: ${k}`);
+  for (const k in K.kontingent) if (!(z.kontingent[k] >= 0 && z.kontingent[k] <= GRENZE.kontingent * K.kontingent[k]) || h.verkauft[k] > GRENZE.kontingent * K.kontingent[k]) v.push(`Kontingent außerhalb der Grenzen: ${k}`);
   if (!(h.imPark >= 0 && h.imPark <= GLEICHZEITIG + 1)) v.push(`Gäste im Park außerhalb der Grenzen: ${h.imPark}`);
   if (!(h.kasse >= 0) || SPARTEN.some(k => !(h.u[k] >= 0))) v.push('Negative Schlange oder negativer Umsatz');
   if (new Set(h.gesagt).size !== h.gesagt.length) v.push('Ein Spruch fiel heute doppelt');
@@ -511,6 +544,5 @@ export function pruefe(z, ctx) {
   for (const e of z.offen) if (!zahl(e.faellig) || !e.optionen.length || (ctx.modus !== 'casual' && t - e.faellig > 60)) v.push(`Entscheidung ohne Frist oder überfällig: ${e.text}`);
   for (const d of z.tage) if (!(d.gaeste > 0)) v.push(`Tag ${d.tag}: der Park war zu`);
   if (SPRUECHE.length < 90 || new Set(SPRUECHE.map(s => s.text)).size !== SPRUECHE.length) v.push('Weniger als 90 verschiedene Sprüche');
-  try { JSON.stringify(z); } catch { v.push('Der Zustand ist kein JSON'); }
   return v;
 }

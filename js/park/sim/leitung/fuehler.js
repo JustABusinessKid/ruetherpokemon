@@ -5,7 +5,7 @@
 // Vorgabe (modell.js: vorgabe).
 //   bahnen      je Fahrgeschäft { status, wartezeit }                                  → Ausfall, Wartezeit; Stillstand ist eine Entscheidung
 //   gaeste      gedraenge.jetzt.dichte oder abschnitte[].dichte; orte[].wartezeit; hunger (0 bis 1) → Gedränge, Wartezeit (wenn bahnen keine nennt), Hunger
-//   betrieb     stationen { soll, ist, pause, fehlt, bereich }, darunter die Springer; vorschlaege[] oder lager { bestand, meldebestand }; sauberkeit; toiletten.ueberfaellig;
+//   betrieb     stationen { soll, ist, pause, fehlt, bereich }, darunter die Springer; vorschlaege[] oder lager { bestand, meldebestand }; sauberkeit (0 bis 100 Prozent, Zahl oder je Bereich); toiletten.ueberfaellig;
 //               betriebe { ausverkauft[] }                                              → Besetzung, Bestellung, Sauberkeit, Essen aus
 //   netze       je Netz { ok }; wartung { ausgefallen[], faellig[], schaeden[] { netz, kante, auftrag } }; anlagen { name, auftrag } → Netzausfall; Reparatur und fällige Wartung sind Entscheidungen
 //   sicherheit  alarmstufe, alarmEmpfohlen; zufriedenheit (Punkte des Tages); ablaeufe[] { id, schritt, entscheidung: { frage, optionen, vorgabe } }; gestoppt[] { bahn }
@@ -21,7 +21,7 @@ function liste(x) { // Liste oder Verzeichnis → [[Kennung, Eintrag]]; eine Sch
   if (ding(x)) for (const k in x) { const o = x[k]; if (ding(o)) a.push([String(o.id ?? (reihe ? o.name : null) ?? k), o]); }
   return a;
 }
-const prozent = v => Math.min(1, Math.max(0, v > 1 ? v / 100 : v));
+const klemm = v => Math.min(1, Math.max(0, v));
 
 // Befehle der Leitung in der Sprache der Module: [Modul, Befehl]
 export const AN = {
@@ -62,7 +62,7 @@ export function fuehle(ctx) {
   if (G) {
     const d = G.gedraenge?.jetzt?.dichte, alle = zahl(d) ? [d] : [G.abschnitte, G.wege, G.bereiche].flatMap(liste).map(([, o]) => o.dichte).filter(zahl);
     if (alle.length) f.dichte = Math.max(...alle);
-    if (zahl(G.hunger)) f.hunger = prozent(G.hunger);
+    if (zahl(G.hunger)) f.hunger = klemm(G.hunger);
     const w = f.wartezeit == null ? liste(G.orte).filter(([, o]) => (o.typ ?? 'fahrt') === 'fahrt' && zahl(o.wartezeit)).map(([, o]) => o.wartezeit) : [];
     if (w.length) f.wartezeit = mittel(w);
   }
@@ -89,7 +89,7 @@ export function fuehle(ctx) {
     if (Array.isArray(P.vorschlaege)) { if (P.vorschlaege.length) vor('bestellung', 'bestellung', `${P.vorschlaege.length} Artikel unter Meldebestand: bestellen?`, [['', {}]], { ort: 'zentrallager' }); }
     else for (const [n, o] of lager) if (zahl(o.meldebestand) && o.bestand < o.meldebestand) vor('bestellung', `lager:${n}`, `${o.name ?? n}: Bestand unter Meldebestand`, [['', { artikel: n }]], { ort: n });
     const s = P.sauberkeit, werte = zahl(s) ? [s] : ding(s) ? Object.values(s).filter(zahl) : [], wc = P.toiletten;
-    if (werte.length) f.sauberkeit = prozent(mittel(werte));
+    if (werte.length) f.sauberkeit = klemm(mittel(werte) / 100);
     else if (putzen.length) f.sauberkeit = mittel(putzen);
     // überfällige Toiletten zählen voll: ist ein Drittel überfällig, gilt der Park höchstens als zu zwei Dritteln sauber
     if (Array.isArray(wc?.ueberfaellig) && wc.anlagen > 0) f.sauberkeit = Math.min(f.sauberkeit ?? 1, 1 - wc.ueberfaellig.length / wc.anlagen);
@@ -111,7 +111,7 @@ export function fuehle(ctx) {
   if (S) {
     const stufe = a => (zahl(a) ? Math.min(2, Math.max(0, Math.round(a))) : /rot/i.test(a) ? 2 : /gelb/i.test(a) ? 1 : 0), soll = S.alarmEmpfohlen;
     f.alarm = stufe(S.alarmstufe ?? S.alarm ?? 0);
-    if (zahl(S.zufriedenheit)) f.punkte = S.zufriedenheit;
+    if (zahl(S.zufriedenheit)) f.punkte = S.zufriedenheit + 0; // aus −0 wird 0
     if (soll != null && f.alarm > stufe(soll)) vor('alarm', `alarm:${soll}`, `Alarmstufe zurücknehmen auf ${{ gruen: 'Grün', gelb: 'Gelb' }[soll] ?? soll}?`, [['', { stufe: soll }]], { sorte: 'sonst', ort: 'zentrale' });
     for (const [n, o] of liste(S.ablaeufe)) {
       const e = o.entscheidung, wahl = ding(e) && Array.isArray(e.optionen) ? e.optionen.slice().sort((x, y) => (y.id === e.vorgabe) - (x.id === e.vorgabe)) : [];

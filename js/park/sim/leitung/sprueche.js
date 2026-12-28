@@ -57,14 +57,14 @@ const NACH_ANLASS = {
   'bahn-steht': [
     ['christian', 'Die Bahn steht nicht. Die konsolidiert.'],
     ['christian', 'Stillstand ist auch eine Seitwärtsbewegung.'],
-    ['hildegard', 'Junge, komm mal her! Da oben hängen Leute.'],
+    ['hildegard', 'Junge, komm mal her! Die Bahn rührt sich nicht.'],
     ['viktor', 'Solange die Wasserbahn steht, ist für mich alles in Ordnung.'],
     ['micha', 'Einmal aus- und wieder einschalten. Hilft bei der Konsole auch.'],
     ['ramona', 'Die Bahn steht? Dann geh ich solange in den Shop.'],
     ['moshe', 'Im Premium-Paket wäre die Bahn jetzt gefahren.'],
     ['stefan', 'Die Bahn macht Pause. Das ist ihr gutes Recht.'],
     ['joerg', 'Normalerweise kostet so ein Stillstand pro Minute mehr als mein Notdienst.'],
-    ['maita', 'Ich hatte die Fahrt um halb drei reserviert. Es ist halb drei.'],
+    ['maita', 'Ich hatte die Fahrt reserviert. Der Bahn hat das keiner gesagt.'],
   ],
   'essen-aus': [
     ['christian', 'Ausverkauft heißt: Der Preis war zu niedrig.'],
@@ -89,6 +89,18 @@ const NACH_ANLASS = {
     ['stefan', 'Das Reinigungspersonal braucht einen Tarifvertrag. Dann klappt das auch.'],
     ['joerg', 'Normalerweise wird alle zwanzig Minuten gereinigt. Ich habe mitgezählt.'],
     ['maita', 'Die dritte Kabine links wollte ich eigentlich reservieren.'],
+  ],
+  stoerfall: [ // es gab einen, aber niemand hat etwas liegen lassen: kein Vorwurf
+    ['christian', 'Ein Störfall ist nur ein Rücksetzer. Danach geht es hoch.'],
+    ['christian', 'Die Ampel war nicht grün. Das kenne ich aus meinem Depot.'],
+    ['hildegard', 'Erst die Leute, dann die Bahn, dann das Mittagessen.'],
+    ['viktor', 'Bei Alarm laufen alle. Ich bleibe stehen. Einer muss logisch bleiben.'],
+    ['micha', 'Überall Blaulicht. Bei mir blinkt nur der Router.'],
+    ['ramona', 'Alarm im Park, aber der Shop hat offen. Ich warte dort.'],
+    ['moshe', 'Für solche Tage gibt es mein Sicherheitspaket. Auch in Raten.'],
+    ['stefan', 'Saubere Ausführung vom Einsatzteam. Langsam und kontrolliert.'],
+    ['joerg', 'Normalerweise kommt nach so einem Einsatz eine Rechnung.'],
+    ['maita', 'Ich hatte am Sammelplatz reserviert. Für sechs Personen.'],
   ],
   'stoerfall-verschleppt': [
     ['christian', 'Ich hab das gesehen. Ich wollte nur den Kurs abwarten.'],
@@ -156,6 +168,18 @@ const NACH_ANLASS = {
   ],
 };
 
+// Für jede Übernahme einen Kommentar, auch wenn an einem Tag alles andere gesagt ist: n zählt die Übernahmen seit dem 1.2., also ist kein Satz zweimal derselbe.
+export const GEZAEHLT = [
+  ['christian', n => `Nummer ${n} seit dem Ersten. In Sats wäre das ein Vermögen.`],
+  ['hildegard', n => `Junge, komm mal her! Das war Nummer ${n}. Ich zähle mit.`],
+  ['viktor', n => `${n} Mal nicht entschieden, ${n} Mal nicht geirrt. Ungeschlagen.`],
+  ['micha', n => `Meldung ${n} seit dem Ersten. Mein Postfach ist voll.`],
+  ['ramona', n => `Nummer ${n}. Der Stellvertreter hat nie Feierabend. Ich schon.`],
+  ['moshe', n => `${n} Übernahmen. Daraus wird ein Kurs mit ${n} Modulen.`],
+  ['stefan', n => `Nummer ${n}. Dem Betriebsleiter steht eine Zulage zu. Pro Stück.`],
+  ['joerg', n => `Normalerweise zählt da keiner mit. Das war Nummer ${n}.`],
+  ['maita', n => `Überstunde ${n} ist eingetragen. Mit Uhrzeit.`],
+];
 export const ANLAESSE = Object.keys(NACH_ANLASS);
 // Flache Liste; die Nummer einer Zeile ist ihre Stelle hier (der Zustand merkt sich nur Nummern).
 export const SPRUECHE = ANLAESSE.flatMap(anlass => NACH_ANLASS[anlass].map(([wer, text]) => ({ wer, text, anlass })));

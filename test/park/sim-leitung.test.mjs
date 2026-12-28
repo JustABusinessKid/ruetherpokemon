@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as L from '../../js/park/sim/leitung/index.js';
-import { LISTE, KONTINGENT, SAISON, GLEICHZEITIG, AUSGABE, ZIMMERPREIS, OEFFNUNG, FRIST, ABZUG, GRENZE, STUFEN, ZEITEN, MONAT, SATS_JE_EURO, kenn, preisindex } from '../../js/park/sim/leitung/modell.js';
-import { SPRUECHE, ANLAESSE, WER } from '../../js/park/sim/leitung/sprueche.js';
+import { LISTE, SAISON, GLEICHZEITIG, AUSGABE, ZIMMERPREIS, OEFFNUNG, FRIST, ABZUG, GRENZE, STUFEN, ZEITEN, MONAT, SATS_JE_EURO, kenn, preisindex } from '../../js/park/sim/leitung/modell.js';
+import { SPRUECHE, GEZAEHLT, ANLAESSE, WER } from '../../js/park/sim/leitung/sprueche.js';
 import { fuehle } from '../../js/park/sim/leitung/fuehler.js';
 import { PARK, ctxNeu, laufe, rngVon } from './sim-hilfe.mjs';
 
@@ -42,7 +42,7 @@ test('Schnittstelle laut Vertrag, BEFEHLE vollständig', () => {
 
 test('Zahlen der Dokumente stehen unverändert im Modell', t => {
   assert.deepEqual(LISTE, { erwachsene: 59, kinder: 42, familie: 185, jahreskarte: 150, premium: 45, vip: 200, parken: 6 });
-  assert.deepEqual(KONTINGENT, { premium: 200, vip: 5 });
+  assert.deepEqual(K.kontingent, { premium: 200, vip: 5 });
   assert.deepEqual(SAISON, { hauptsaison: 8500, nebensaison: 3500, event: 6500 });
   assert.deepEqual([GLEICHZEITIG, AUSGABE.gastro, AUSGABE.shops, ZIMMERPREIS.hafenhotel, ZIMMERPREIS.polarhotel], [10000, 24, 12, 220, 340]);
   assert.deepEqual(OEFFNUNG, { von: 540, bis: 1200 });
@@ -151,16 +151,16 @@ test('Preise und Stellgrößen sind begrenzt, keine Einstellung macht den Park k
   const teuer = tag((z, ctx) => {
     for (let i = 0; i < 6; i++) L.befehl(z, { art: 'plus70' }, ctx);
     L.befehl(z, { art: 'oeffnung', von: 9999, bis: 0 }, ctx); L.befehl(z, { art: 'einlassgrenze', wert: 0 }, ctx);
-    for (const k in KONTINGENT) L.befehl(z, { art: 'kontingent', was: k, wert: 0 }, ctx);
+    for (const k in K.kontingent) L.befehl(z, { art: 'kontingent', was: k, wert: 0 }, ctx);
     for (const b of K.betriebe) L.befehl(z, { art: 'betriebszeit', betrieb: b.id, von: 1380, bis: 0 }, ctx);
   }, { wetter: 'gewitter', saison: 'nebensaison' });
   assert.ok(teuer.b.gaeste > 0 && teuer.b.umsatz > 0 && teuer.b.sparten.eintritt > 0, 'der Park läuft');
-  assert.ok(teuer.b.sparten.gastro === 0 && teuer.b.abzuege.essen > 0 && teuer.b.zufriedenheit >= 0, 'alle Küchen erst nach Parkschluss offen: kein Umsatz dort, Abzug bei den Gästen');
+  assert.ok(teuer.b.sparten.gastro > 0 && teuer.b.sparten.shops > 0 && teuer.b.uebernommen.length === K.betriebe.length && teuer.b.zufriedenheit >= 0, 'alle Betriebe erst nach Parkschluss offen: Der Stellvertreter öffnet sie nach der Frist');
   assert.deepEqual(L.pruefe(teuer.z, teuer.ctx), []); assert.deepEqual(endlich(teuer.b), []);
   const billig = tag((z, ctx) => {
     for (const k in LISTE) L.befehl(z, { art: 'preis', was: k, wert: 0 }, ctx);
     for (const b of K.betriebe) L.befehl(z, { art: 'preisstufe', betrieb: b.id, stufe: 1 }, ctx);
-    for (const k in KONTINGENT) L.befehl(z, { art: 'kontingent', was: k, wert: 1e6 }, ctx);
+    for (const k in K.kontingent) L.befehl(z, { art: 'kontingent', was: k, wert: 1e6 }, ctx);
     L.befehl(z, { art: 'oeffnung', von: 0, bis: 9999 }, ctx);
   }, { saison: 'spitze' });
   assert.ok(billig.b.gleichzeitig <= GLEICHZEITIG && billig.b.umsatz > 0);
@@ -180,7 +180,7 @@ test('Wildes Spielen: beliebige Befehle in beliebiger Reihenfolge, der Park blei
       laufe(L, z, ctx, { tag: n, dt: aus([7, 30, 60]), vor: () => {
         if (r() < 0.1) ctx.modus = aus(['simulation', 'casual']);
         for (let i = 0; i < 3; i++) {
-          const art = aus(Object.keys(L.BEFEHLE)), b = { art, was: aus(namen), betrieb: aus(namen), wert: aus(zahlen), sats: aus(zahlen), stufe: aus(zahlen), von: aus(zahlen), bis: aus(zahlen), id: aus([...z.offen.map(e => e.id), 0]), wahl: aus([0, 1, '', undefined]), modul: aus(['betrieb', 'bahnen']), kennung: aus(['a', 'b', 'c']), sorte: aus(sorten), tag: aus(zahlen), text: 'Probe', befehl: { art: 'probe' }, satsJeEuro: aus(zahlen) };
+          const art = aus(Object.keys(L.BEFEHLE)), b = { art, was: aus(namen), betrieb: aus(namen), wert: aus(zahlen), sats: aus(zahlen), stufe: aus(zahlen), von: aus(zahlen), bis: aus(zahlen), id: aus([...z.offen.map(e => e.id), 0]), wahl: aus([0, 1, '', undefined]), modul: aus(['betrieb', 'bahnen', 'leitung']), kennung: aus(['a', 'b', 'c']), sorte: aus(sorten), tag: aus(zahlen), text: 'Probe', befehl: { art: 'probe' }, satsJeEuro: aus(zahlen) };
           const antwort = L.befehl(z, b, ctx); befehle++; ja += antwort.ok;
           assert.equal(typeof antwort.text, 'string', JSON.stringify(b));
         }
@@ -478,11 +478,14 @@ test('Öffnungszeiten des Parks und einzelner Betriebe', t => {
   assert.deepEqual(kurz.oeffnung, { von: 600, bis: 1080 });
   assert.ok(kurz.gaeste > 0 && kurz.sparten.gastro < liste.sparten.gastro && kurz.sparten.shops < liste.sparten.shops);
   assert.ok(lang.sparten.shops > kurz.sparten.shops);
-  const zu = tag((z, ctx) => { for (const b of K.betriebe.filter(b => b.art === 'gastro')) L.befehl(z, { art: 'betriebszeit', betrieb: b.id, von: 1260, bis: 1380 }, ctx); });
-  assert.ok(zu.b.sparten.gastro < 0.2 * liste.sparten.gastro && zu.b.sparten.shops === liste.sparten.shops);
-  const l = L.lage(zu.z, zu.ctx).betriebe;
-  assert.deepEqual([l.kesselhaus.von, l.kesselhaus.bis, l.mechanikerladen.von, l.mechanikerladen.bis], [1260, 1380, 540, 1200]);
-  t.diagnostic(`Park 10 bis 18 Uhr: ${kurz.gaeste} Gäste, ${Math.round(kurz.umsatz)} Euro; 9 bis 20 Uhr: ${liste.gaeste}, ${Math.round(liste.umsatz)}; 8 bis 23 Uhr: ${lang.gaeste}, ${Math.round(lang.umsatz)}; Gastronomie nur 21 bis 23 Uhr: ${Math.round(zu.b.sparten.gastro)} statt ${Math.round(liste.sparten.gastro)} Euro`);
+  // jede Küche erst ab der Mitte ihrer geplanten Zeit: Das darf Christian, es kostet Umsatz, und mittags fehlt den Gästen das Essen
+  const plan = L.lage(L.neu(PARK, 1), ctxNeu()).betriebe;
+  const spaet = tag((z, ctx) => { for (const b of K.betriebe.filter(b => b.art === 'gastro')) L.befehl(z, { art: 'betriebszeit', betrieb: b.id, von: (plan[b.id].von + plan[b.id].bis) / 2 }, ctx); });
+  assert.ok(spaet.b.sparten.gastro < 0.8 * liste.sparten.gastro && spaet.b.sparten.shops === liste.sparten.shops && spaet.b.abzuege.essen > 0);
+  assert.equal(spaet.b.entscheidungen.stellvertreter, 0);
+  const l = L.lage(spaet.z, spaet.ctx).betriebe;
+  assert.deepEqual([l.kesselhaus.von, l.kesselhaus.bis, l.mechanikerladen.von, l.mechanikerladen.bis], [990, 1320, 540, 1200]);
+  t.diagnostic(`Park 10 bis 18 Uhr: ${kurz.gaeste} Gäste, ${Math.round(kurz.umsatz)} Euro; 9 bis 20 Uhr: ${liste.gaeste}, ${Math.round(liste.umsatz)}; 8 bis 23 Uhr: ${lang.gaeste}, ${Math.round(lang.umsatz)}; Küchen erst ab der Mitte ihrer Zeit: ${Math.round(spaet.b.sparten.gastro)} statt ${Math.round(liste.sparten.gastro)} Euro, Abzug Essen ${spaet.b.abzuege.essen}`);
 });
 
 test('28 Tage am Stück mit Monatsbilanz: keine NaN, nichts läuft weg, der Park ist an keinem Tag zu', t => {
@@ -538,7 +541,8 @@ test('28 Tage am Stück mit Monatsbilanz: keine NaN, nichts läuft weg, der Park
   assert.equal(cas.z.bilanz.entscheidungen.stellvertreter, 0); assert.ok(sim.z.bilanz.entscheidungen.stellvertreter > 0 && sim.z.bilanz.entscheidungen.selbst > 0);
   assert.ok(cas.z.bilanz.zufriedenheit > sim.z.bilanz.zufriedenheit && sim.z.bilanz.zufriedenheit > schlimm.z.bilanz.zufriedenheit);
   assert.ok(schlimm.berichte.every(b => b.abzugStellvertreter <= ABZUG.deckel));
-  assert.deepEqual([cas, sim, schlimm].map(l => l.z.bilanz.wertung.titel), ['Parkleiter mit Auszeichnung', 'Der Park lief', 'Der Februar ist geschafft'], 'die Wertung folgt dem Monat: im mittleren entschied der Stellvertreter öfter als Christian');
+  assert.deepEqual([cas, sim, schlimm].map(l => l.z.bilanz.wertung.titel), ['Parkleiter mit Auszeichnung', 'Der Park lief', 'Der Februar ist geschafft'], 'die Wertung folgt dem Monat');
+  assert.deepEqual(sim.z.bilanz.entscheidungen, { selbst: 41, automatik: 0, stellvertreter: 42 }, 'je 42 Entscheidungen; Christians letzte fällt am 28. um 23:30 Uhr, nach der Bilanz');
   assert.ok(sim.berichte.some(b => b.rekord && b.satz.anlass === 'rekord'), 'ein Umsatzrekord wird kommentiert');
   // die Nachtvorlage (23:30 Uhr) zählt zum nächsten Tag
   assert.ok(sim.berichte[0].uebernommen.every(u => u.minute < 1380) && sim.berichte[1].uebernommen.some(u => u.minute === 1410 + FRIST.stoerfall), 'Tag 1, 23:35 Uhr: nach dem Tagesbericht übernommen, steht im Bericht von Tag 2');
@@ -554,10 +558,10 @@ test('kein Spruch doppelt am selben Tag, auch wenn alles zugleich schiefgeht', t
   const s = arten(ctx, 'leitung-spruch');
   assert.equal(new Set(s.map(e => e.text)).size, s.length);
   assert.ok(s.length >= 40, `${s.length} Sprüche an einem Tag`);
-  assert.ok(new Set(s.map(e => e.anlass)).size >= 7 && new Set(s.map(e => e.wer)).size === 9);
+  assert.ok(new Set(s.map(e => e.anlass)).size >= 6 && new Set(s.map(e => e.wer)).size === 9);
   assert.deepEqual(L.pruefe(z, ctx), []);
-  const billig = tag((z, ctx) => eintritt(z, ctx, 0.5), { saison: 'spitze' }), leer = tag((z, ctx) => eintritt(z, ctx, 3), { wetter: 'gewitter' });
-  const anlaesse = new Set([...s, ...arten(billig.ctx, 'leitung-spruch'), ...arten(leer.ctx, 'leitung-spruch'), b.satz, { anlass: 'rekord' }, { anlass: 'guter-tag' }].map(e => e.anlass));
+  const billig = tag((z, ctx) => eintritt(z, ctx, 0.5), { saison: 'spitze' }), leer = tag((z, ctx) => eintritt(z, ctx, 3), { wetter: 'gewitter' }), alarm = tag(null, { modus: 'casual', lagen: { sicherheit: { alarmstufe: 'rot', alarmEmpfohlen: 'rot' } } });
+  const anlaesse = new Set([...s, ...arten(billig.ctx, 'leitung-spruch'), ...arten(leer.ctx, 'leitung-spruch'), alarm.b.satz, { anlass: 'rekord' }, { anlass: 'guter-tag' }].map(e => e.anlass));
   assert.deepEqual(ANLAESSE.filter(a => !anlaesse.has(a)), [], 'jeder Anlass kommt im Betrieb vor (Rekord und guter Tag: siehe Monat und Standardtag)');
   t.diagnostic(`Chaostag: ${s.length} Sprüche, alle verschieden, Anlässe ${[...new Set(s.map(e => e.anlass))].join(', ')}; Zufriedenheit ${b.zufriedenheit}; Satz des Tages (${b.satz.anlass}) ${b.satz.name}: „${b.satz.text}“`);
 });
@@ -567,11 +571,12 @@ test('Sprüche: mindestens 90 verschiedene, auf alle verteilt, ohne Marken, ohne
   assert.equal(new Set(SPRUECHE.map(s => s.text)).size, SPRUECHE.length, 'alle verschieden');
   const jeWer = Object.fromEntries(Object.keys(WER).map(w => [w, SPRUECHE.filter(s => s.wer === w).length])), jeAnlass = Object.fromEntries(ANLAESSE.map(a => [a, SPRUECHE.filter(s => s.anlass === a).length]));
   assert.deepEqual(Object.keys(WER).sort(), ['christian', 'hildegard', 'joerg', 'maita', 'micha', 'moshe', 'ramona', 'stefan', 'viktor']);
-  assert.deepEqual(ANLAESSE.slice().sort(), ['bahn-steht', 'essen-aus', 'guter-tag', 'leer', 'plus70', 'preis-hoch', 'preis-niedrig', 'rekord', 'schlange', 'stellvertreter', 'stoerfall-verschleppt', 'toiletten']);
+  assert.deepEqual(ANLAESSE.slice().sort(), ['bahn-steht', 'essen-aus', 'guter-tag', 'leer', 'plus70', 'preis-hoch', 'preis-niedrig', 'rekord', 'schlange', 'stellvertreter', 'stoerfall', 'stoerfall-verschleppt', 'toiletten']);
   for (const [w, n] of Object.entries(jeWer)) assert.ok(n >= 8, `${w}: ${n}`);
   for (const [a, n] of Object.entries(jeAnlass)) { assert.ok(n >= 8, `${a}: ${n}`); assert.ok(new Set(SPRUECHE.filter(s => s.anlass === a).map(s => s.wer)).size >= 8, `${a}: fast alle kommen zu Wort`); }
   const MARKEN = /\b(ps[1-5]|playstation|sony|xbox|nintendo|gap|trollkids|m&ms?|deutsche bank|kieser|coca|cola|pepsi|fanta|mcdonald\w*|burger king|disney\w*|europa-?park|phantasialand|legoland|lego|red bull|amazon|apple|iphone|google|netflix|tesla|haribo|nutella|aldi|lidl|ikea|b&m|mack|vekoma|intamin|bitburger|krombacher|paypal|visa|mastercard|youtube|tiktok|instagram|facebook|whatsapp)\b/i;
-  for (const s of SPRUECHE) {
+  assert.equal(new Set(GEZAEHLT.map(([wer]) => wer)).size, 9);
+  for (const s of [...SPRUECHE, ...[1, 24, 713].flatMap(n => GEZAEHLT.map(([wer, text]) => ({ wer, text: text(n), anlass: 'stellvertreter' })))]) {
     assert.ok(WER[s.wer] && ANLAESSE.includes(s.anlass));
     assert.ok(!MARKEN.test(s.text), `Marke: ${s.text}`);
     assert.ok(!/\p{Extended_Pictographic}/u.test(s.text), `Emoji: ${s.text}`);
@@ -668,4 +673,185 @@ test('Sats: jeder Preis und jeder Umsatz, Kurs von außen', () => {
   assert.deepEqual([b.sats, l.umsatz.heuteSats, l.umsatz.monatSats, l.satsJeEuro], [Math.round(b.umsatz * 2000), Math.round(b.umsatz * 2000), Math.round(b.umsatz * 2000), 2000]);
   assert.equal(l.umsatz.monat, b.umsatz);
   assert.ok(Math.abs(preisindex(z.preise) - 1) < 1e-12 && STUFEN[2] === 1);
+});
+
+// ---------- Nacharbeit nach der Prüfung vom 28.12.2026: je Fehler ein Test ----------
+const REGLER = [['12 Uhr: 8–17 auf 11–23', [480, 1020], 720, [660, 1380]], ['12 Uhr: Öffnung auf 11', [540, 1200], 720, [660, 1200]], ['14 Uhr: Schluss auf 23', [540, 1200], 840, [540, 1380]], ['16 Uhr: Schluss auf 23', [540, 1200], 960, [540, 1380]], ['10 Uhr: Öffnung auf 11', [540, 1200], 600, [660, 1200]], ['12 Uhr: 11–23 auf 8–17', [660, 1380], 720, [480, 1020]], ['12 Uhr: Schluss auf 17', [540, 1200], 720, [540, 1020]]];
+const zeitBefehl = ([von, bis]) => (z, ctx) => assert.ok(L.befehl(z, { art: 'oeffnung', von, bis }, ctx).ok);
+
+test('Nach dem Tagesbericht (23 Uhr): Entscheidungen und Störfälle zählen zum nächsten Tag, nichts geht verloren', t => {
+  const nacht = (modus, entscheiden) => {
+    const ctx = ctxNeu({ modus }), z = L.neu(PARK, 1);
+    laufe(L, z, ctx, { tag: 1, vor: ({ minute }) => { if (minute === 1410) for (const s of ['stoerfall', 'bahn', 'wartung']) { L.befehl(z, vorlage(s, `n-${s}`), ctx); if (entscheiden) assert.ok(L.befehl(z, { art: 'entscheide', id: z.offen.at(-1).id }, ctx).ok); } } });
+    laufe(L, z, ctx, { tag: 2 });
+    return z.tage.map(d => [d.selbst, d.automatik, d.stellvertreter, d.stoerfaelle]);
+  };
+  assert.deepEqual(nacht('simulation', true), [[0, 0, 0, 0], [3, 0, 0, 2]], 'Christian entscheidet um 23:30 Uhr');
+  assert.deepEqual(nacht('casual', false), [[0, 0, 0, 0], [0, 3, 0, 2]], 'die Automatik um 23:30 Uhr');
+  assert.deepEqual(nacht('simulation', false), [[0, 0, 0, 0], [0, 0, 3, 2]], 'der Stellvertreter nach der Frist');
+  // aus der Lage gelesen: was nach 23 Uhr beginnt, zählt morgen; was schon lief und ausläuft, zählt nur heute; vor dem ersten Tag Entschiedenes zählt am ersten
+  const lg = LAGEN(), an = (b, v) => { lg.bahnen[b].status = v; }, ctx = ctxNeu({ lagen: lg }), z = L.neu(PARK, 1);
+  L.befehl(z, vorlage('wartung'), ctx); L.befehl(z, { art: 'entscheide', id: z.offen[0].id }, ctx);
+  laufe(L, z, ctx, { tag: 1, dt: 5, vor: ({ minute: m }) => { if (m === 1320) an('turm', 'stillstand'); if (m === 1395) an('bahn-dive', 'stillstand'); if (m === 1410) { an('turm', 'faehrt'); an('bahn-dive', 'faehrt'); } } });
+  laufe(L, z, ctx, { tag: 2 });
+  assert.deepEqual(z.tage.map(d => [d.selbst, d.stoerfaelle]), [[1, 1], [0, 1]]);
+  // 28 Tage: jeder Befehl zwischen zwei Tagesberichten steht im zweiten; zwei Entscheidungen Christians in der Nacht gegen eine Übernahme am Tag
+  const c = ctxNeu({ seed: 3 }), m = L.neu(PARK, 3);
+  for (let n = 1; n <= MONAT; n++) laufe(L, m, c, { tag: n, vor: ({ minute }) => { if (minute === 600) for (const k of 'xy') L.befehl(m, vorlage('wartung', `${n}${k}`), c); if (minute === 1410) for (const k of 'abc') { L.befehl(m, vorlage('wartung', `${n}${k}`), c); L.befehl(m, { art: 'entscheide', id: m.offen.at(-1).id }, c); } } });
+  let zaehl = { parkleiter: 0, automatik: 0, stellvertreter: 0 }; const berichte = [];
+  for (const e of c.ereignisse) { if (e.art === 'leitung-befehl') zaehl[e.von]++; if (e.art === 'leitung-tagesbericht') { assert.deepEqual(e.bericht.entscheidungen, { selbst: zaehl.parkleiter, automatik: zaehl.automatik, stellvertreter: zaehl.stellvertreter }, `Tag ${e.bericht.tag}`); berichte.push(e.bericht); zaehl = { parkleiter: 0, automatik: 0, stellvertreter: 0 }; } }
+  assert.equal(berichte.length, MONAT);
+  assert.deepEqual([m.bilanz.entscheidungen, m.bilanz.wertung.titel], [{ selbst: 81, automatik: 0, stellvertreter: 56 }, 'Solide geführt'], 'Christian entschied öfter als der Stellvertreter');
+  t.diagnostic(`Monat mit Nachtentscheidungen: ${JSON.stringify(m.bilanz.entscheidungen)}, Zufriedenheit ${m.bilanz.zufriedenheit}, „${m.bilanz.wertung.titel}“`);
+});
+
+test('Öffnungszeiten am laufenden Tag: Gäste entstehen nicht und verschwinden nicht', t => {
+  const liste = tag().b;
+  for (const [name, vorher, m, nachher] of REGLER) {
+    const { z, ctx, b } = tag(zeitBefehl(vorher), { um: { [m]: zeitBefehl(nachher) } }), summe = b.gaeste + b.abgewiesen;
+    t.diagnostic(`${name}: ${b.gaeste} Gäste, ${b.abgewiesen} abgewiesen, ${Math.round(b.umsatz)} Euro, erwartet ${L.lage(z, ctx).gaeste.erwartet}`);
+    assert.ok(Math.abs(summe - 8500) <= 1, `${name}: ${summe} statt 8500`);
+    assert.ok(Math.abs(L.lage(z, ctx).gaeste.erwartet - summe) <= 1, `${name}: erwartet stimmt mit gekommen überein`);
+    assert.ok(b.abgewiesen === 0 || b.kasseMinuten > 45, `${name}: abgewiesen wird nur an der vollen Kasse`);
+    assert.ok(b.umsatz < 1.12 * liste.umsatz, `${name}: ${b.umsatz} Euro`);
+  }
+  // jede halbe Stunde eine andere Zeit: nie mehr als die Vorgabe
+  const r = rngVon(5), wild = tag(null, { um: Object.fromEntries(Array.from({ length: 48 }, (_, i) => [i * 30, (z, ctx) => L.befehl(z, { art: 'oeffnung', von: 480 + r() * 180, bis: 1020 + r() * 360 }, ctx)])) });
+  assert.ok(wild.b.gaeste > 0 && wild.b.gaeste + wild.b.abgewiesen <= 8501, `${wild.b.gaeste} + ${wild.b.abgewiesen}`);
+  // Schluss so spät vorgezogen, dass niemand mehr kommt: wer noch unterwegs war, bleibt weg, und die Erwartung sagt es
+  const spaet = tag(null, { um: { 900: zeitBefehl([540, 1020]) } });
+  assert.ok(spaet.b.gaeste < 8500 && Math.abs(L.lage(spaet.z, spaet.ctx).gaeste.erwartet - spaet.b.gaeste - spaet.b.abgewiesen) <= 1);
+  assert.equal(L.lage(L.neu(PARK, 1), ctxNeu()).gaeste.erwartet, 8500, 'vor dem Tag steht die Vorgabe');
+});
+
+test('Jede Übernahme wird kommentiert, und der Satz des Tages lobt keinen schlechten Tag', t => {
+  for (const n of [12, 24, 44]) for (let seed = 1; seed <= 5; seed++) {
+    const { b, ctx } = tag(null, { seed, um: Object.fromEntries(Array.from({ length: n }, (_, i) => [i * 30, (z, c) => L.befehl(z, vorlage(i % 2 ? 'stoerfall' : 'besetzung', `v${i}`), c)])) });
+    const sv = arten(ctx, 'leitung-stellvertreter').length, s = arten(ctx, 'leitung-spruch'), kommentare = s.filter(e => e.anlass === 'stellvertreter' || e.anlass === 'stoerfall-verschleppt');
+    assert.equal(sv, n); assert.equal(kommentare.length, n + 1, `${n} Übernahmen: je ein Kommentar und der Satz des Tages`);
+    assert.equal(new Set(s.map(e => e.text)).size, s.length, 'kein Spruch doppelt');
+    assert.ok(['stellvertreter', 'stoerfall-verschleppt'].includes(b.satz.anlass), `${n} Übernahmen, Satz: ${b.satz.anlass}`);
+    if (seed === 1) t.diagnostic(`${n} Übernahmen: ${kommentare.length - 1} Kommentare, Satz des Tages ${b.satz.name}: „${b.satz.text}“`);
+  }
+  // viele kleine Abzüge, keiner erreicht 5 Punkte
+  const l = LAGEN(); for (const b of Object.values(l.bahnen)) b.wartezeit = 24.8;
+  l.gaeste.gedraenge.jetzt.dichte = 1.6; for (const w in l.betrieb.sauberkeit) l.betrieb.sauberkeit[w] = 84; l.sicherheit.alarmstufe = l.sicherheit.alarmEmpfohlen = 'gelb';
+  for (let seed = 1; seed <= 5; seed++) {
+    const { b } = tag((z, ctx) => eintritt(z, ctx, 1.2), { seed, lagen: l });
+    assert.ok(Object.values(b.abzuege).every(x => x < 5) && b.zufriedenheit < 85 && b.uebernommen.length === 0, JSON.stringify(b.abzuege));
+    assert.notEqual(b.satz.anlass, 'guter-tag', `Zufriedenheit ${b.zufriedenheit}: ${b.satz.text}`);
+    if (seed === 1) t.diagnostic(`kleine Abzüge, Zufriedenheit ${b.zufriedenheit}: (${b.satz.anlass}) ${b.satz.name}: „${b.satz.text}“`);
+  }
+  assert.equal(tag().b.satz.anlass, 'guter-tag', 'ein guter Tag bleibt ein guter Tag');
+});
+
+test('Störfall ohne liegen gebliebene Entscheidung: kein Vorwurf, weder in Casual noch in der Simulation', () => {
+  for (const modus of ['casual', 'simulation']) for (const s of [{ alarmstufe: 'rot', alarmEmpfohlen: 'rot' }, { alarmstufe: 'gelb', alarmEmpfohlen: 'gelb', zufriedenheit: -3 }]) for (let seed = 1; seed <= 12; seed++) {
+    const { b, ctx } = tag(null, { modus, seed, lagen: { sicherheit: { ablaeufe: [], ...s } } });
+    assert.equal(b.entscheidungen.stellvertreter, 0); assert.ok(b.abzuege.stoerfall >= 7);
+    assert.equal(b.satz.anlass, 'stoerfall', `${modus}, ${s.alarmstufe}: ${b.satz.text}`);
+    assert.ok(!arten(ctx, 'leitung-spruch').some(e => e.anlass === 'stoerfall-verschleppt' || e.anlass === 'stellvertreter'));
+  }
+});
+
+test('Kein Betrieb bleibt durch seine Öffnungszeit länger zu als die Frist; maßvolle Zeiten gelten', t => {
+  const monat = (modus, bef) => { const ctx = ctxNeu({ modus, seed: 5 }), z = L.neu(PARK, 5); for (const b of K.betriebe) if (bef) assert.ok(L.befehl(z, { art: 'betriebszeit', betrieb: b.id, ...bef(b) }, ctx).ok); for (let n = 1; n <= MONAT; n++) laufe(L, z, ctx, { tag: n }); return { z, ctx }; };
+  const nachts = () => ({ von: 1260, bis: 1380 }), plan = monat('casual').z.bilanz.sparten;
+  const cas = monat('casual', nachts), sim = monat('simulation', nachts);
+  for (const [name, { z }] of Object.entries({ Casual: cas, Simulation: sim })) {
+    assert.ok(z.bilanz.sparten.gastro > 0.9 * plan.gastro && z.bilanz.sparten.shops > 0.9 * plan.shops, `${name}: ${z.bilanz.sparten.gastro} und ${z.bilanz.sparten.shops} Euro`);
+    t.diagnostic(`${name}, alle Betriebe nur 21 bis 23 Uhr, 28 Tage: Gastronomie ${Math.round(z.bilanz.sparten.gastro)} von ${Math.round(plan.gastro)} Euro, Shops ${Math.round(z.bilanz.sparten.shops)} von ${Math.round(plan.shops)}, ${JSON.stringify(z.bilanz.entscheidungen)}`);
+  }
+  assert.equal(cas.z.bilanz.entscheidungen.stellvertreter, 0); assert.ok(cas.z.bilanz.entscheidungen.automatik >= 15);
+  assert.ok(sim.z.tage[0].stellvertreter >= 15 && sim.z.tage[1].stellvertreter === 0, 'am ersten Tag öffnet der Stellvertreter, danach gilt der Plan');
+  // minutengenau: das Kesselhaus soll um 11 Uhr öffnen
+  let auf = null;
+  const { ctx, b } = tag((z, c) => L.befehl(z, { art: 'betriebszeit', betrieb: 'kesselhaus', ...nachts() }, c), { dt: 1, um: Object.fromEntries(Array.from({ length: 1440 }, (_, m) => [m, (z, c) => { if (auf === null && L.lage(z, c).betriebe.kesselhaus.offen) auf = m; }])) });
+  assert.ok(auf > 660 && auf <= 660 + FRIST.sonst + 5, `das Kesselhaus öffnet um Minute ${auf}`);
+  assert.deepEqual([b.entscheidungen.stellvertreter, b.abzugStellvertreter, arten(ctx, 'leitung-entscheidung').length], [1, ABZUG.sonst, 1]);
+  assert.equal(arten(ctx, 'leitung-befehl').length, 0, 'die eigene Entscheidung führt die Leitung selbst aus');
+  // Christian öffnet selbst: kein Abzug
+  const selbst = tag((z, c) => L.befehl(z, { art: 'betriebszeit', betrieb: 'kesselhaus', ...nachts() }, c), { um: { 690: (z, c) => { assert.match(L.lage(z, c).entscheidungen[0].text, /Kesselhaus/); assert.ok(L.befehl(z, { art: 'entscheide', id: z.offen[0].id }, c).ok); assert.equal(L.lage(z, c).betriebe.kesselhaus.offen, true); } } });
+  assert.deepEqual([selbst.b.entscheidungen.selbst, selbst.b.abzugStellvertreter], [1, 0]);
+  // maßvoll: die Hälfte der geplanten Zeit oder mehr bleibt, wie Christian es will
+  for (const modus of ['casual', 'simulation']) {
+    const { z, ctx: c } = monat(modus, b => (b.id === 'kesselhaus' ? { von: 720, bis: 1080 } : {}));
+    assert.deepEqual([L.lage(z, c).betriebe.kesselhaus.von, L.lage(z, c).betriebe.kesselhaus.bis, z.bilanz.entscheidungen.automatik + z.bilanz.entscheidungen.stellvertreter], [720, 1080, 0], modus);
+  }
+});
+
+test('Expeditionscafé: Snacks den ganzen Tag, bis Parkschluss', () => {
+  const ctx = ctxNeu(), z = L.neu(PARK, 1);
+  for (const bis of [1200, 1080, 1380]) { L.befehl(z, { art: 'oeffnung', bis }, ctx); const l = L.lage(z, ctx).betriebe; for (const k of ['expeditionscafe', 'arktisches-cafe']) assert.deepEqual([l[k].von, l[k].bis], [420, bis], k); }
+});
+
+test('Betriebszeiten folgen dem Parkschluss', t => {
+  const zeiten = (von, bis) => { const ctx = ctxNeu(), z = L.neu(PARK, 1); L.befehl(z, { art: 'oeffnung', von, bis }, ctx); const l = L.lage(z, ctx).betriebe; return Object.fromEntries(['kesselhaus', 'dampfkessel', 'schornstein-lounge', 'mechanikerladen'].map(k => [k, [l[k].von, l[k].bis]])); };
+  assert.deepEqual(zeiten(540, 1200), { kesselhaus: [660, 1320], dampfkessel: [600, 1320], 'schornstein-lounge': [420, 660], mechanikerladen: [540, 1200] });
+  assert.deepEqual(zeiten(600, 1080), { kesselhaus: [660, 1200], dampfkessel: [600, 1200], 'schornstein-lounge': [420, 660], mechanikerladen: [600, 1080] }, 'zwei Stunden nach Parkschluss');
+  assert.deepEqual(zeiten(480, 1380), { kesselhaus: [660, 1380], dampfkessel: [600, 1380], 'schornstein-lounge': [420, 660], mechanikerladen: [480, 1380] }, 'nach 23 Uhr hat nichts offen');
+  const kurz = tag(zeitBefehl([600, 1080])).b, liste = tag().b, lang = tag(zeitBefehl([480, 1380])).b;
+  t.diagnostic(`10 bis 18 Uhr ${kurz.umsatz}, 9 bis 20 Uhr ${liste.umsatz}, 8 bis 23 Uhr ${lang.umsatz} Euro`);
+  assert.ok(kurz.umsatz < liste.umsatz && liste.umsatz < lang.umsatz, 'länger offen bringt mehr');
+  // eine eigene Zeit bleibt beim Umstellen des Parks stehen, ohne Angaben gilt wieder der Plan
+  const ctx = ctxNeu(), z = L.neu(PARK, 1), k = () => { const x = L.lage(z, ctx).betriebe.kesselhaus; return [x.von, x.bis]; };
+  L.befehl(z, { art: 'betriebszeit', betrieb: 'kesselhaus', von: 720, bis: 1140 }, ctx); L.befehl(z, { art: 'oeffnung', von: 540, bis: 1080 }, ctx); assert.deepEqual(k(), [720, 1140]);
+  assert.equal(L.befehl(z, { art: 'betriebszeit', betrieb: 'kesselhaus', von: NaN }, ctx).ok, false); assert.deepEqual(k(), [720, 1140]);
+  assert.ok(L.befehl(z, { art: 'betriebszeit', betrieb: 'kesselhaus' }, ctx).ok); assert.deepEqual(k(), [660, 1200]);
+});
+
+test('Was in PARK steht, kommt aus PARK: andere Daten, andere Zahlen', () => {
+  const anders = structuredClone(PARK), d = anders.tabellen.detailbuch.find(x => x.ueber.startsWith('D.')).zeilen, zeile = n => d.find(z => z[0] === n);
+  anders.orte['premium-lounge'].info = 'Rückzugsort für 320 Premium-Gäste am Tag.';
+  zeile('Kesselhaus')[3] = '200 Plätze, bis 1 Stunden nach Parkschluss'; zeile('Schornstein-Lounge')[3] = '6 bis 12 Uhr'; zeile('Expeditionscafé')[3] = 'ab 8 Uhr';
+  const lage = P => L.lage(L.neu(P, 1), { ...ctxNeu(), PARK: P }), a = lage(PARK), b = lage(anders), z = (l, k) => [l.betriebe[k].von, l.betriebe[k].bis];
+  assert.deepEqual([a.kontingent.premium.plaetze, b.kontingent.premium.plaetze], [200, 320]);
+  assert.deepEqual([z(b, 'kesselhaus'), z(b, 'schornstein-lounge'), z(b, 'expeditionscafe')], [[660, 1260], [360, 720], [480, 1200]]);
+});
+
+test('Der Zustand ist immer reines JSON, auch bei Abläufen ohne Wahl und bei lückenhaften Vorlagen', () => {
+  const ctx = ctxNeu({ lagen: { sicherheit: { alarmstufe: 'gruen', ablaeufe: [{ id: 'a7', schritt: 3, wartet: true }] } } }), z = L.neu(PARK, 1);
+  L.tick(z, { tag: 1, minute: 600, dt: 1 }, ctx);
+  assert.equal(z.offen.length, 1); assert.deepStrictEqual(JSON.parse(JSON.stringify(z)), z);
+  const befehl = { art: 'probe', leer: undefined, tief: { zahl: NaN, x: [undefined] } };
+  L.befehl(z, { art: 'vorlage', modul: 'netze', kennung: 'k', befehl }, ctx); L.befehl(z, { art: 'vorlage', modul: 'netze', kennung: 'l', ort: undefined, optionen: [{ befehl }, {}] }, ctx);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(z)), z); assert.equal(z.offen.length, 3);
+  befehl.art = 'geändert'; assert.equal(z.offen[1].optionen[0].befehl.art, 'probe', 'der Zustand hält eine Kopie');
+  // ein Preis knapp unter der Liste: der gerundete Abzug darf nicht −0 werden, das kennt JSON nicht
+  const knapp = tag((z, ctx) => L.befehl(z, { art: 'preis', was: 'erwachsene', wert: 58.95 }, ctx), { lagen: { sicherheit: { alarmstufe: 'gruen', zufriedenheit: -0 } } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(knapp.z)), knapp.z); assert.deepEqual(L.pruefe(knapp.z, knapp.ctx), []);
+  z.offen[0].optionen[0].befehl.wahl = undefined; assert.ok(L.pruefe(z, ctx).length > 0, 'der Selbsttest erkennt einen Wert, den JSON nicht kennt');
+});
+
+test('Vorgabe und Wetter ohne tag nach dem Tagesbericht gelten für den nächsten Tag', () => {
+  const ctx = ctxNeu(), z = L.neu(PARK, 1);
+  laufe(L, z, ctx, { tag: 1, bis: 1410 });
+  assert.deepEqual([L.befehl(z, { art: 'saison', sorte: 'nebensaison' }, ctx), L.befehl(z, { art: 'wetter', sorte: 'schnee' }, ctx)], [{ ok: true, text: 'Tag 2: Nebensaison' }, { ok: true, text: 'Tag 2: Schnee' }]);
+  assert.equal(L.befehl(z, { art: 'wetter', sorte: 'sonne', tag: 1 }, ctx).text, 'Tag 2: Sonne', 'ein abgeschlossener Tag ändert sich nicht mehr');
+  laufe(L, z, ctx, { tag: 1, von: 1410 }); laufe(L, z, ctx, { tag: 2, bis: 1200 });
+  assert.equal(L.befehl(z, { art: 'wetter', sorte: 'regen' }, ctx).text, 'Tag 2: Regen', 'vor dem Tagesbericht gilt es heute');
+  laufe(L, z, ctx, { tag: 2, von: 1200 });
+  assert.deepEqual([z.bericht.saison, z.bericht.gaeste, z.bericht.wetter], ['nebensaison', 3500, 'regen']);
+});
+
+test('Sauberkeit in Prozent: weniger ist nie besser', t => {
+  const abzug = [0, 0.5, 1, 2, 30, 60, 80, 95, 100].map(v => tag(null, { lagen: { betrieb: { sauberkeit: { hafen: v, polar: v } } } }).b.abzuege.sauberkeit);
+  t.diagnostic(`Abzug bei 0 / 0,5 / 1 / 2 / 30 / 60 / 80 / 95 / 100 Prozent: ${abzug.join(' / ')}`);
+  for (let i = 1; i < abzug.length; i++) assert.ok(abzug[i] <= abzug[i - 1], abzug.join(' '));
+  assert.deepEqual([abzug[2], abzug.at(-1)], [15, 0]);
+});
+
+test('Sprüche passen zu ihrem Auslöser: keine falsche Uhrzeit, niemand hängt in einer geschlossenen Bahn', () => {
+  for (const s of SPRUECHE) { assert.ok(!/\bes ist (halb|viertel|punkt|kurz|gleich|\d|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)/i.test(s.text), s.text); if (s.anlass === 'bahn-steht') assert.ok(!/hängen|da oben|leute/i.test(s.text), s.text); }
+  for (let seed = 1; seed <= 40; seed++) for (const e of arten(tag(null, { seed, lagen: { bahnen: { a: { status: 'geschlossen', wartezeit: 5 }, b: { status: 'faehrt', wartezeit: 5 } } } }).ctx, 'leitung-spruch')) assert.ok(!/hängen|halb drei/.test(e.text), e.text);
+});
+
+test('plus 70 Prozent am Deckel meldet keine Erhöhung', () => {
+  const ctx = ctxNeu(), z = L.neu(PARK, 1), druck = was => L.befehl(z, { art: 'plus70', was }, ctx).text;
+  assert.deepEqual([1, 2, 3, 4].map(() => druck('erwachsene')), ['Plus 70 Prozent: Eintritt Erwachsene, 100,30 Euro', 'Plus 70 Prozent: Eintritt Erwachsene, 170,51 Euro', 'Eintritt Erwachsene: 177,00 Euro, begrenzt auf das Dreifache', 'Eintritt Erwachsene steht schon auf dem Dreifachen des Listenpreises, mehr geht nicht.']);
+  for (let i = 0; i < 2; i++) druck('kesselhaus');
+  assert.match(druck('kesselhaus'), /^Kesselhaus: .*begrenzt/); assert.match(druck('kesselhaus'), /^Kesselhaus steht schon/);
+  assert.equal(druck(), 'Plus 70 Prozent auf alles, begrenzt auf das Dreifache.'); druck(); druck();
+  assert.equal(druck(), 'Alles steht schon auf dem Dreifachen des Listenpreises, mehr geht nicht.');
+  L.befehl(z, { art: 'listenpreis' }, ctx); assert.equal(druck(), 'Plus 70 Prozent auf alles.');
 });
