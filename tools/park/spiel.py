@@ -434,11 +434,20 @@ def rle(zeile):
     return "".join(out)
 
 
-def schreibe():
-    """Notgassen rechnen, dann Karte und Orte über den Rahmen schreiben und eintragen (tools/ibiza/zusatz.py)"""
+def bild_da():
+    """bake-Angaben der Karte, wie sie jetzt eingetragen ist, wenn die Bilder unter art/ibiza/in-park/ liegen, sonst None (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild)"""
+    f = K.ROOT / f"js/quest/karten/{K.KARTE}.gen.js"
+    if not f.exists() or not (K.ROOT / f"art/ibiza/in-{K.KARTE}/base-0-0-0.webp").exists(): return None
+    t = f.read_text(encoding="utf-8"); return json.loads(t[t.index("export default ") + 15:t.rindex(";")]).get("bake")
+
+
+def schreibe(bake=None):
+    """Notgassen rechnen, dann Karte und Orte über den Rahmen schreiben und eintragen (tools/ibiza/zusatz.py). bake = Ergebnis von zusatz.backe (tools/park/bake.py all); ohne Angabe bleibt,
+    was eingetragen ist, solange die Bilder da sind"""
+    bake = bake or bild_da()
     spec = importlib.util.spec_from_file_location("zusatz", K.ROOT / "tools/ibiza/zusatz.py"); zusatz = importlib.util.module_from_spec(spec); spec.loader.exec_module(zusatz)
     N = schreibe_notgassen(); S = spielkarte(); O = orte(S); Z = K.zonenfeld(); zz = {k: k[0] for k in K.ZONEN}
-    m = zusatz.mission(K.KARTE, K.A["name"], S["rows"], legend=S["legend"], labels=S["labels"], gate=K.START,
+    m = zusatz.mission(K.KARTE, K.A["name"], S["rows"], legend=S["legend"], labels=S["labels"], gate=K.START, bake=bake,
                        welt=dict(frei=True, massstab=K.FELD_M, name=K.A["name"], hin="Mit der Charter-Haunebu.", zurueck="Zurück geht es mit der Charter-Haunebu.", plan=O["plan"]),
                        doors=S["doors"],                     # spätere Innenkarte -> Türfeld (alle 61, auch die ohne enter)
                        # Bereich je Feld, zeilenweise lauflängenkodiert wie viertel der Stadtkarte: Zeichen + Anzahl (m12h30 …), - = außerhalb der fünf Bereiche
