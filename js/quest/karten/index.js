@@ -14,6 +14,7 @@ import k_hinterzimmer from './hinterzimmer.gen.js';
 import k_meer from './meer.gen.js';
 import k_tunnel from './tunnel.gen.js';
 import k_park from './park.gen.js';
+import k_park_gaenge from './park-gaenge.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -27,4 +28,5 @@ export const KARTEN = {
   'meer': k_meer,
   'tunnel': k_tunnel,
   'park': k_park,
+  'park-gaenge': k_park_gaenge,
 };
