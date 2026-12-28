@@ -376,7 +376,8 @@ welche Bö ein Ding mitnimmt. `setzeWind({ art: 0..3, r: 0..7 })` nur für Prüf
 rot ab 3 und bei Regen oder Flut; bei Sturm fahren keine Boote und kein Bananenboot, der Strand leert sich. Eigenes Handtuch: Schuhe oder
 Tasche halten bis windig, nur Krämers Klammer (`familie-klammer`) hält bei Sturm. Die Optionen dazu stehen nur an Tagen mit Wind da, dann
 zuoberst. Verlorenes liegt an einer der 44 Stellen `LAND`, sonst am nächsten Tag an der Handtuchausgabe. Hüte fliegen auf dem Wasser jedem
-einzeln vom Kopf (`jeder`).
+einzeln vom Kopf (`jeder`). **Gewitter** (`chaos/gewitter.js`, Übergabe `docs/ibiza/chaos.md`): Donnerstag und Sonntag 12:45 bis 14:15 regnet es nach Plan, `L.wetter` ist dann das
+Wetter des Gewitters, die Flagge ist ab der Räumung rot.
 
 **Leistung der Bildschichten.** Was kleiner als ein Bildpunkt ist, wird nicht gemalt. `fern(g, k = 0.3)` aus `js/quest/ibiza-life.js` sagt,
 ob der Gerätemaßstab der Zeichenfläche unter `k` liegt (raus1 = 1, raus2 = .5, raus3 = .25, raus4 ≈ .11 bei 2x). Schichten fragen einmal je
@@ -388,7 +389,8 @@ in ±30 Weltpunkte um die Mitte passen. **Himmel:** `Licht.kante(cam, zoom)` = W
 `welt.js` schneidet Lichtpunkte und die Schicht `kronen` darunter ab, Schichten müssen sich nicht selbst darum kümmern. **Zustände:**
 `lauf()` prüft sie für jeden Rüther viermal je Sekunde und sofort, wenn sich Wirkungen, Werte, Ruf oder Ort geändert haben. Wer etwas
 anderes am Spielstand an `wirke` vorbei ändert, sieht den Zustand bis zu 250 ms später. **Messen:** alt und neu abwechselnd, auf dieselbe CPU-Hälfte festgelegt, sonst verfälschen
-ungleiche Kerne den Vergleich; JS-Zeit je Bild zählt, die Bildrate ist auf dem PC gedeckelt.
+ungleiche Kerne den Vergleich; JS-Zeit je Bild zählt, die Bildrate ist auf dem PC gedeckelt. Viele kleine `fillRect` aus einer gemerkten Liste sind billiger als
+vorgemalte Stücke, die den Ausschnitt füllen (Gewitter: 0,4 gegen 4 ms). **Licht:** `hell(l, L, karte, v)` einer Schicht bekommt das Ergebnis von `lichtFuer` und darf es ändern.
 
 ## Ortsverzeichnis (`js/ibiza/orte.gen.js`)
 

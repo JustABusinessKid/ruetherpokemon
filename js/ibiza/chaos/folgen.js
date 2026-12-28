@@ -29,7 +29,7 @@ export function schlagzeilen(k) {
   if (g.held) out.push('STROM WIEDER DA. Das Haus dankt einem Gast mit ruhiger Hand.');
   if (g.verkauft > 5) out.push(`SCHWARZMARKT AM POOL. ${g.verkauft} Dosen, Preise wie in Norwegen.`);
   if (k.s.einmal['chaos-uhr'] === k.l.tag - 1) out.push('DIE HOTELUHR GING NACH. Das Frühstück begann eine Stunde später. Keiner hat sich beschwert, alle waren ausgeschlafen.');
-  if (G.includes('chaos-sturm')) out.push('STURM ÜBER DER ANLAGE. Vermisst werden elf Hüte und ein Kellner. Der Kellner ist zurück.');
+  if (G.includes('chaos-sturm')) out.push('BLITZ TRIFFT PALME. Das Gewitter dauerte neunzig Minuten. Die Palme deutlich kürzer.');
   if (!g.serie.length && G.includes('weltlauf-stromausfall')) out.push('STROMAUSFALL. Die Technik sagt: „Die alte Sicherung.“ Die Sicherung sagt nichts.');
   return out;
 }
@@ -44,7 +44,7 @@ export function gehoert(k) {
   if (an(k, 'chaos-sturm')) ja(`Der Wind trägt. Schirmständer: am großen Pool, an der Bühne, am Strand. Es weht nach ${windTag(k.l.tag).nach}.`, 'pool-palace', 'chaos-sturm');
   if (['chaos-wischtag', 'chaos-sprinkler', 'chaos-rohrbruch'].some(id => an(k, id)) || k.l.wetter.flut || k.l.wetter.nachflut) ja('Die Lobby ist glatt. Mit einem Tablett von der Lobbybar rutscht man auf drei Bahnen, die Rentner geben Noten.', 'lobby-palace');
   if (an(k, 'chaos-strandgut')) ja('Strandgut. Herr Sonntag kommt von Westen, die Zwillinge von Osten.', 'strand-mitte', 'chaos-strandgut');
-  for (const { E, z } of ereignisseAm(k.l.tag)) if (z.von > k.l.min && (E.id === 'chaos-sturm' || E.id === 'chaos-wischtag')) out.push({ jetzt: false, text: E.id === 'chaos-sturm' ? 'Sturm angesagt. Schirme heben ab, danach liegt Strandgut herum.' : 'Wischtag: Die Lobby wird zur Rutschbahn.', wann: hhmm(z.von), ort: E.id === 'chaos-sturm' ? 'pool-palace' : 'lobby-palace' });
+  for (const { E, z } of ereignisseAm(k.l.tag)) if (z.von > k.l.min && E.id === 'chaos-wischtag') out.push({ jetzt: false, text: 'Wischtag: Die Lobby wird zur Rutschbahn.', wann: hhmm(z.von), ort: 'lobby-palace' }); // das Gewitter kündigt gewitter-welt.js an
   return out;
 }
 // von: gesammelt wird in Funktionen, die Pflichtprüfung sieht das nicht (chaos-wetter.test.mjs prüft es)

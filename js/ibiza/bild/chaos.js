@@ -12,7 +12,7 @@ const LOSE = [['handtuch', '#3FC1B0'], ['stuhl', '#FFFFFF'], ['teller', '#F0D48A
 let F = null, R = null, bootAb = 0, jede = { ab: 0 }, bahnen = null;
 
 function frisch(c) {
-  const k = c.kx(), an = id => c.L.ereignisse.includes(id), sturm = an('chaos-sturm') || an('weltlauf-sandsturm');
+  const k = c.kx(), an = id => c.L.ereignisse.includes(id), sturm = an('weltlauf-sandsturm') /* beim Gewitter fliegt kein Hausrat */;
   jede = { ab: c.echt + 1000, s: c.s, karte: c.karte, an, sturm, gut: STELLEN.map((_, i) => fund(k, i)), kommt: sturm ? lage(c.L.tag, 'sturm') : [], hut: teil(k).hut, bau: teil(k).bau, nass: gilt(NASS, k), wasser: gilt(WASSER, k) && !c.L.wetter.flut, treibt: gilt(WASSER, k) };
 }
 const da = c => { if (c.echt >= jede.ab || jede.s !== c.s || jede.karte !== c.karte) frisch(c); return jede; };

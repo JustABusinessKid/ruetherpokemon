@@ -7,6 +7,7 @@ import { ereignisseAm } from '../uhr.js';
 import { windTag } from '../wind.js';
 import { TON } from '../weltlauf/hilfe.js';
 import { teil, an, sag, wer } from './stand.js';
+import { EREIGNIS, ANSAGEN } from './gewitter-welt.js';
 
 const LUFTIG = { wind: 2 }, STURM = { ereignis: 'chaos-sturm' };
 const TRAGE = { viktor: 0.55, christian: 0.92, hildegard: 1.05, ramona: 1.12, micha: 1 }; // wie gut der Schirm wen trägt
@@ -108,8 +109,7 @@ export default {
   punkte: [...START.map(([id, at, name, ort]) => staender(id, at, name, ort)),
     { id: 'chaos-flugtafel', karte: 'out', at: [59, 111], name: 'Tafel: Schirmflug', zeichen: 'karte', zeichne: { form: 'schild', farbe: '#3FC1B0', gross: 3 }, rede: [{ sagt: k => `„SCHIRMFLUG VERBOTEN.“ Darunter, von Hand, die Bestenliste. ${bestenliste(k)}.`, wahl: [{ text: 'Wann weht es das nächste Mal?', sagt: k => `${k.l.wind.st > 1 ? `Jetzt gerade. Nach ${windTag(k.l.tag).nach}.` : wannWind(k)} Schirme stehen am großen Pool, an der Bühne und am Strand.` }, { text: 'Wo kommt man da hin?', sagt: 'Darunter hat jemand eine Karte gemalt. Wind nach Norden, vom Pool aus: aufs Dach der Lobby. Nach Nordosten, von der Bühne: in den Wirtschaftshof. Nach Südwesten, von der Bühne: auf einen Balkon. Nach Süden, vom Strand: zur alten Badeinsel. Dick unterstrichen: „IM RICHTIGEN MOMENT LOSLASSEN.“' }, { text: 'Weitergehen' }] }] },
     { id: 'chaos-inselkiste', karte: 'out', at: [INSEL[0], INSEL[1] - 1], name: 'Kiste auf der Badeinsel', zeichen: 'hand', zeichne: { form: 'koffer', farbe: '#8A5D36', gross: 2.5 }, wenn: { fahrzeug: 'chaos-badeinsel', nicht: { gesammelt: { 'chaos-momente': 'chaos-m-insel' } } }, rede: [{ sagt: 'Eine Kiste, festgenagelt. Darin: ein Logbuch von 1998, eine Eröffnungsrede und 900 Sats in einer Socke.', wahl: [{ text: 'Alles mitnehmen', sagt: 'Die Rede ist gut. Sie dauert vier Seiten und erwähnt das Buffet elfmal.', wirkung: { sats: 900, sammle: { 'chaos-momente': 'chaos-m-insel' }, tagebuch: 'Auf der verschollenen Badeinsel gelandet. Aus der Luft. Mit einem Schirm.' } }, { text: 'Liegen lassen, für den Nächsten' }] }] }],
-  ereignisse: [{ id: 'chaos-sturm', name: 'Sturm', sturm: true, ort: 'bossa', tage: ['do', 'so'], um: '12:45', dauer: 90, sperrt: { grund: 'Sturm', orte: ['pool-palace', 'pool-ovalada', 'volleyball', 'multisport', 'minigolf', 'strand-palace', 'strand-mitte', 'the-stage'] }, text: 'Sturm! Alles, was nicht festgebunden ist, fliegt. Schirme heben ab. Auch mit Gästen dran.', tagebuch: 'Sturm ohne einen Tropfen Regen. Dafür mit Sonnenschirmen.', wirkung: { ton: TON.durchsage, effekt: { art: 'bebt', gruppe: true } } }],
-  ansagen: [{ phase: 'fruehstueck', wenn: { tag: ['do', 'so'] }, text: 'Sturmwarnung für heute, 12:45 bis 14:15 Uhr. Bitte halten Sie sich nicht an Sonnenschirmen fest. Oder gut.' }],
+  ereignisse: [EREIGNIS], ansagen: ANSAGEN, // das Gewitter: gewitter-welt.js
   fahrzeuge: {
     'chaos-schirm': { karte: 'out', at: [56, 109], name: 'Sonnenschirm im Flug', auf: 'luft', wenn: LUFTIG, zeige: () => false, weg: true, tempo: 0.35, sperre: 'Zu wenig Wind.', zeichne: { form: 'schirm', farbe: '#E0634C' } }, // gestartet wird am Schirmständer
     'chaos-badeinsel': { karte: 'out', at: INSEL, name: 'Die alte Badeinsel', auf: 'wasser', weg: true, tempo: 0.55, zeige: () => false, zeichne: { form: 'matratze', farbe: '#8A5D36' }, aus: { sagt: 'Die Badeinsel treibt wieder hinaus. Sie mag es ruhig.' } } },

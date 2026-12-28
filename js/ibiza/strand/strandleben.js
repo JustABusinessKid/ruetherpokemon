@@ -7,7 +7,7 @@ import { BILD, DRAUSSEN, DRINNEN } from './hilfe.js';
 const URK = 'strand-urkunden', QUALLEN = { ereignis: 'strand-quallen' };
 // Die Flagge am Turm folgt dem Wind (../wind.js): rot bei Regen, Flut und Sturm; gelb, wenn es weht, aufzieht oder nach der Flut; sonst grün
 const NASS = { wetter: ['regen', 'flut'] };
-export const ROT = { eins: [NASS, { wind: 3 }] }, GRUEN = { wetter: 'schoen', wind: { bis: 1 } }, GELB = { nicht: { eins: [ROT, GRUEN] } };
+export const ROT = { eins: [NASS, { wind: 3 }, { ereignis: 'chaos-g-raeumung' }] }, GRUEN = { wetter: 'schoen', wind: { bis: 1 } }, GELB = { nicht: { eins: [ROT, GRUEN] } };
 const nachBad = { ende: 'strand-paniert' };
 
 // ---------- Baden ----------
