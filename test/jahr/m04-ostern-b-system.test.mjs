@@ -1,4 +1,4 @@
-// Ostern und Frühjahrsputz, Agent B: Zeitfenster, Varianten, Eiersuche, Fastenbrechen, Aprilscherz (Moshe-Übernahme mit Aufpreisen,
+// Ostern und Frühjahrsputz, Agent B: Zeitfenster, Varianten, Eiersuche, Osterfrühschoppen, Aprilscherz (Moshe-Übernahme mit Aufpreisen,
 // Stop-Gebühr, Clip im Takt, Mitternacht alles zurück + 1.000), Trödelalbum, Spielstand, Online-Feld, Erfolge, Wrapped
 // und die Notausgang-Blöcke (Aufpreis für Power-Ups und Fähigkeiten, Kauf-Ereignis der Haunebu).
 import { test } from 'node:test';
@@ -48,13 +48,13 @@ test('Zeitfenster: vor Karfreitag ist nichts sichtbar; Ostern 26.3.–5.4., Oste
   assert.deepEqual(J.look().looks, ['ostern']);
   assert.equal(EXT.stop(), null, 'zu Ostern bleiben es Dosenbier-Stops');
   const erfolge = () => EXT.achievements().filter(x => x.id.startsWith('m04-')).map(x => x.id.slice(4));
-  assert.deepEqual(erfolge(), ['eiersucher', 'moai'], 'das Profil verrät am Karfreitag nichts vom Fastenbrechen und nichts vom Frühjahrsputz');
+  assert.deepEqual(erfolge(), ['eiersucher', 'moai'], 'das Profil verrät am Karfreitag nichts vom Osterfrühschoppen und nichts vom Frühjahrsputz');
   at('2027-03-28T12:00'); assert.deepEqual(J.look().looks, ['ostern ostersonntag']);
-  assert.deepEqual(erfolge(), ['fastenbrechen', 'eiersucher', 'moai']);
+  assert.deepEqual(erfolge(), ['fruehschoppen', 'eiersucher', 'moai']);
   at('2027-04-01T12:00'); assert.deepEqual(J.look().looks, ['ostern aprilscherz']);
   at('2027-04-05T23:59'); assert.deepEqual(zeit().teil, { ostern: true, putz: false });
   at('2027-04-06T00:00'); assert.deepEqual([zeit().teil, J.look().looks], [{ ostern: false, putz: true }, ['putz']]);
-  assert.deepEqual(erfolge(), ['fastenbrechen', 'eiersucher', 'moai', 'sperrmuell', 'album']);
+  assert.deepEqual(erfolge(), ['fruehschoppen', 'eiersucher', 'moai', 'sperrmuell', 'album']);
   at('2027-04-20T00:00'); assert.equal(erfolge().length, 6, '„Viktors Fenster offen“ erst mit dem Termin der Mission');
   at('2027-04-30T23:59'); assert.deepEqual([zeit().teil.putz, zeit().aktiv], [true, true]);
   for (const d of ['2027-03-27T12:00', '2027-04-02T12:00', '2027-04-20T12:00', '2027-08-15T12:00']) { at(d); J.tick(); J.syncFields(); W.banner(zeit(), J.apiFor(M)); J.sections(); }
@@ -72,9 +72,9 @@ test('Deko: Banner je Phase, Sperrmüllhaufen statt Dosenbier-Stops im Frühjahr
   at('2027-03-27T12:00'); assert.deepEqual([banner().title, banner().face], ['Eiersuche', 'hildegard']);
   assert.match(banner().line, /^0 Eier gefunden/);
   assert.ok(J.look().news.some(n => /Eiersuche/.test(n)));
-  at('2027-03-28T12:00'); assert.deepEqual([banner().title, banner().face], ['Fastenbrechen', 'christian']);
+  at('2027-03-28T12:00'); assert.deepEqual([banner().title, banner().line, banner().face], ['Osterfrühschoppen', 'Christian hat Dosenbier im Osternest gefunden. Heute doppelter Schaden.', 'christian']);
   const said = new Set(); J.look(); for (let i = 0; i < 300; i++) said.add(pickLine('christian', 'appear'));
-  assert.ok(said.has('Vierzig Tage ohne Dosenbier. Jetzt mit Zinsen.') && said.has('Plus 70 Prozent. Wie immer.'), 'die Sprüche des Tages mischen sich unter die alten');
+  assert.ok(said.has('Dosenbier im Osternest. Hab ich vorher gesagt.') && said.has('Plus 70 Prozent. Wie immer.'), 'die Sprüche des Tages mischen sich unter die alten');
   at('2027-04-01T12:00'); assert.deepEqual([banner().title, banner().face], ['Rabino Empire', 'moshe']);
   at('2027-04-10T12:00');
   assert.deepEqual([banner().title, banner().line], ['Frühjahrsputz', 'Trödelalbum: 0 von 24 Stücken.']);
@@ -129,19 +129,19 @@ test('Eiersuche: jeder Fang zu Ostern zählt als Ei, Oster-Rüther extra; Erfolg
   setClock(null);
 });
 
-test('Fastenbrechen: Fanfare einmal am Ostersonntag; Erfolg für einen Arenasieg an diesem Tag mit Christian im Team', () => {
+test('Osterfrühschoppen: Fanfare einmal am Ostersonntag; Erfolg für einen Arenasieg an diesem Tag mit Christian im Team', () => {
   const save = fresh(), log = env(save), christian = save.box.find(i => i.id === 'christian').uid, micha = save.box.find(i => i.id === 'micha').uid;
   const sieg = () => J.emit('arenaWin', { arena: 'huettenberg', level: 1, mastered: false, first: true });
   at('2027-03-27T20:00'); save.team = [christian]; J.tick(); sieg();
-  assert.deepEqual([sys(save).fasten, log.filter(x => x.startsWith('toast'))], [false, []], 'Karsamstag wird noch gefastet');
+  assert.deepEqual([sys(save).schoppen, log.filter(x => x.startsWith('toast'))], [false, []], 'am Karsamstag ist noch nichts');
   at('2027-03-28T08:00'); J.tick(); J.tick();
-  assert.deepEqual(log.filter(x => /Fastenbrechen/.test(x)), ['toast:Fastenbrechen! Christians Dosenbier ist wieder frei: heute doppelter Schaden.'], 'genau einmal');
+  assert.deepEqual(log.filter(x => /Osterfrühschoppen/.test(x)), ['toast:Osterfrühschoppen! Christian hat Dosenbier im Osternest gefunden: heute doppelter Schaden.'], 'genau einmal');
   assert.ok(log.includes('sfx:win'));
-  save.team = [micha]; sieg(); assert.equal(sys(save).fasten, false, 'ohne Christian im Team zählt es nicht');
-  save.team = [micha, christian]; sieg(); assert.equal(sys(save).fasten, true);
-  assert.deepEqual(J.checkAchievements(save, 9).map(a => a.id), ['m04-fastenbrechen']);
+  save.team = [micha]; sieg(); assert.equal(sys(save).schoppen, false, 'ohne Christian im Team zählt es nicht');
+  save.team = [micha, christian]; sieg(); assert.equal(sys(save).schoppen, true);
+  assert.deepEqual(J.checkAchievements(save, 9).map(a => a.id), ['m04-fruehschoppen']);
   const andere = fresh(); env(andere); at('2027-03-29T08:00'); andere.team = [andere.box[0].uid]; J.tick(); sieg();
-  assert.equal(sys(andere).fasten, false, 'Ostermontag ist es zu spät');
+  assert.equal(sys(andere).schoppen, false, 'Ostermontag ist es zu spät');
   setClock(null);
 });
 
@@ -346,9 +346,9 @@ test('Trödelalbum: der Screen zeichnet vier Seiten mit 24 Feldern; fehlende St�
 
 test('Spielstand: system.clean hält kaputte und bearbeitete Stände aus, alte Stände laufen weiter', () => {
   const frisch = W.system.clean(null);
-  assert.deepEqual(frisch, { eier: 0, hasen: 0, fasten: false, scherz: false, zuviel: 0, haufen: 0, seit: 0, fund: { tag: '', n: 0 }, album: Array(24).fill(0), seiten: [0, 0, 0, 0], voll: false });
-  const bad = W.system.clean({ eier: -3, hasen: 'viele', fasten: 'ja', scherz: 1, zuviel: 1e99, haufen: 2.9, seit: 99, fund: { tag: '<script>', n: 50 }, album: [1, 'x', 0, null, true, ...Array(40).fill(1)], seiten: 'voll', voll: 'true' });
-  assert.deepEqual(bad, { eier: 0, hasen: 0, fasten: false, scherz: false, zuviel: 1e9, haufen: 2, seit: 3, fund: { tag: '', n: 2 }, album: [1, 1, 0, 0, 1, ...Array(19).fill(1)], seiten: [0, 0, 0, 0], voll: false });
+  assert.deepEqual(frisch, { eier: 0, hasen: 0, schoppen: false, scherz: false, zuviel: 0, haufen: 0, seit: 0, fund: { tag: '', n: 0 }, album: Array(24).fill(0), seiten: [0, 0, 0, 0], voll: false });
+  const bad = W.system.clean({ eier: -3, hasen: 'viele', schoppen: 'ja', scherz: 1, zuviel: 1e99, haufen: 2.9, seit: 99, fund: { tag: '<script>', n: 50 }, album: [1, 'x', 0, null, true, ...Array(40).fill(1)], seiten: 'voll', voll: 'true' });
+  assert.deepEqual(bad, { eier: 0, hasen: 0, schoppen: false, scherz: false, zuviel: 1e9, haufen: 2, seit: 3, fund: { tag: '', n: 2 }, album: [1, 1, 0, 0, 1, ...Array(19).fill(1)], seiten: [0, 0, 0, 0], voll: false });
   for (const x of [undefined, 'x', 7, [], { album: {} }, { fund: [] }, { album: 'x', seiten: null }]) assert.deepEqual(W.system.clean(x), frisch);
   // durch das echte Laden (js/progress.js migrate → kern.js cleanJahr)
   const save = fresh(); env(save); at('2027-04-08T10:00');
@@ -367,7 +367,7 @@ test('Spielstand: system.clean hält kaputte und bearbeitete Stände aus, alte S
   assert.deepEqual(J.checkAchievements(e, 1).map(a => a.id), ['m04-fenster']);
   arenaWin(e, 'm04-osterinsel', e.box[0].uid);
   assert.deepEqual(J.checkAchievements(e, 1).map(a => [a.id, a.name]), [['m04-moai', 'Stein erweicht']]);
-  assert.deepEqual(W.achievements.map(a => a.name), ['Fastenbrechen', 'Eiersucher', 'Stein erweicht', 'Sperrmüll-König', 'Viktors Fenster offen', 'Trödelalbum voll']);
+  assert.deepEqual(W.achievements.map(a => a.name), ['Osterfrühschoppen', 'Eiersucher', 'Stein erweicht', 'Sperrmüll-König', 'Viktors Fenster offen', 'Trödelalbum voll']);
   assert.equal(W.achievements.some(a => /Schokohase|Putzroboter/.test(a.name + a.desc)), false);
   setClock(null);
 });

@@ -109,7 +109,7 @@ test('Mai A: Besetzung je Mission (Team-Regel des Event-Screens)', () => {
 });
 
 test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Kapitel und Abschluss genau einmal', () => {
-  const save = fresh(), jeck = !!EXT.skins.vatertag; // die Variante legt Agent B an; fehlt sie noch, kommt der Rüther ohne Variante
+  const save = fresh(), mitVariante = !!EXT.skins.vatertag; // die Variante legt Agent B an; fehlt sie noch, kommt der Rüther ohne Variante
   at('2027-05-31T12:00');
   const spiel = (id, sum = ok) => J.finishMission(save, id, sum, rng(5));
   // Jede geschaffte Mission zählt bei Agent B 3 km der Bollerwagen-Tour (js/jahr/m05-mai/b/tour.js STUFEN). Deren Stufen kommen obendrauf und
@@ -134,7 +134,7 @@ test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Ka
   r = spiel('m05-muttertag');
   assert.deepEqual(r.gained.map(g => g.title), ['Kapitel geschafft: Vatertag und Muttertag']);
   assert.equal(save.box.length - tour().box, box + 1);
-  assert.deepEqual([save.box.at(-1).rarity, save.box.at(-1).skin || null], ['episch', jeck ? 'vatertag' : null]);
+  assert.deepEqual([save.box.at(-1).rarity, save.box.at(-1).skin || null], ['episch', mitVariante ? 'vatertag' : null]);
   // Kapitel 3: 5.000 Sats
   spiel('m05-rennen');
   const s3 = save.sats;
@@ -148,7 +148,7 @@ test('Mai A: Belohnungen. 4.000 je Mission, 12.000 fürs Finale, danach 10 %; Ka
   r = spiel('m05-herrentag');
   assert.deepEqual([r.reward.sats, save.sats - s4, r.gained.map(g => g.title), r.gained[0].final], [12_000, 12_000, ['Bollerwagen & Maibaum: alles geschafft'], true]);
   const wahl = J.pendingPick(save);
-  assert.deepEqual([wahl.monat, wahl.pick.rarity, wahl.pick.skin || null, wahl.options.length], ['m05-mai', 'legendaer', jeck ? 'vatertag' : null, jeck && EXT.skins.vatertag.only ? EXT.skins.vatertag.only.length : 5]);
+  assert.deepEqual([wahl.monat, wahl.pick.rarity, wahl.pick.skin || null, wahl.options.length], ['m05-mai', 'legendaer', mitVariante ? 'vatertag' : null, mitVariante && EXT.skins.vatertag.only ? EXT.skins.vatertag.only.length : 5]);
   assert.ok(J.claimPick(save, 'm05-mai', 'hildegard'));
   assert.deepEqual([save.box.at(-1).id, save.box.at(-1).rarity, J.pendingPick(save)], ['hildegard', 'legendaer', null]);
   // alles zusammen: 6 × 4.000 + 12.000 + 5.000 (Kapitel 3) + 400 (eine Wiederholung)

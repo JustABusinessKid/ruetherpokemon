@@ -2,8 +2,7 @@
 // (15.5.), Fischbrötchen-Flucht (19.5.), Kurkonzert (23.5.), Finale Das Abschiedsessen (28.5.).
 // Stefan, Mutter und Vater Rubbert sind die gemeinsamen Figuren (js/jahr/figuren.js), die Teller-Mechanik kommt aus der Quest-Engine.
 // Ton: Die Rubberts sind herzlich und begeistert von allem, was sie bestellen. Die Witze gehen auf ihren Geschmack, nie auf die Lokale.
-// Raum-Baukasten und Bildpfade teilt sich die Kur mit dem Karneval, aus dessen Monat sie gezogen ist: js/jahr/m02-alaaf/a/bau.js.
-import { plan, EVENT, A, anTuer } from '../../m02-alaaf/a/bau.js';
+import { plan, EVENT, A, anTuer } from './bau.js';
 import { tragen, tuer, genug } from '../../m01-wallstreet/a/fuehrung.js';
 import { fuehrung } from '../../../quest/schritte.js';
 

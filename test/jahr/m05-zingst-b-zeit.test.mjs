@@ -59,7 +59,7 @@ test('Stops, Ticker, Sprüche, Banner: Fischbude mit eigenem Bild und Sprüchen,
   const save = fresh(); env(save);
   at('2027-05-12T12:00');
   const st = EXT.stop();
-  assert.deepEqual([st.name, st.icon, st.cooling, st.say.length >= 3, st.mult, st.fee], ['Fischbude', 'art/jahr/m02-alaaf/b/icon-fischbude.png', 'Der Backfisch brutzelt noch.', true, undefined, undefined]);
+  assert.deepEqual([st.name, st.icon, st.cooling, st.say.length >= 3, st.mult, st.fee], ['Fischbude', 'art/jahr/m05-zingst/b/icon-fischbude.png', 'Der Backfisch brutzelt noch.', true, undefined, undefined]);
   assert.ok(datei(st.icon));
   assert.equal(EXT.item('supercoin'), null, 'an der Ostsee heißt die Super-Münze wie immer');
   assert.deepEqual(M.b.banner(J.zeit(M)), { title: 'Ostsee-Kur in Zingst', face: 'art/boss-stefan.png' }, 'ohne eigene Zeile meldet der Rahmen neue Missionen');
@@ -86,7 +86,7 @@ test('Friesennerz: ein Viertel der Spawns im Fenster, Overlay über dem echten G
   // Klassen: das Overlay hängt am Rahmen, das Gesicht (sprites/<id>.png) bleibt darunter
   const css = readFileSync(new URL('../../css/jahr/m05-zingst.css', import.meta.url), 'utf8');
   for (const r of RUETHERS) assert.equal(skinClass('ostsee', r.id), ` x-skin x-ostsee x-ostsee-${r.id}`);
-  assert.ok(css.includes('.x-ostsee::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-ostsee.png)'));
+  assert.ok(css.includes('.x-ostsee::before { background-image: url(../../art/jahr/m05-zingst/b/skin-ostsee.png)'));
   assert.equal(/\.x-ostsee[^{]*\{[^}]*(content:|display: none|visibility)/.test(css), false, 'der Friesennerz ersetzt oder versteckt das Gesicht nicht');
   catchReward(save, 'hildegard', 'normal', 2, 'ostsee');
   assert.equal(skinCls(save.box.at(-1)), ' x-skin x-ostsee x-ostsee-hildegard');
@@ -107,7 +107,7 @@ test('Erfolge: Strandkorb-König, Satt geworden (gelogen), Möwenfutter; im Jahr
   save.questLog = {};
   at('2027-05-12T10:00');
   assert.deepEqual(meine(EXT.achievements()), ['Strandkorb-König', 'Satt geworden (gelogen)', 'Möwenfutter']);
-  assert.deepEqual(M.b.achievements.map(a => a.id), ['m02-strandkorbkoenig', 'm02-satt', 'm02-moewenfutter'], 'die Kennungen aus dem Februar bleiben');
+  assert.deepEqual(M.b.achievements.map(a => a.id), ['m02-strandkorbkoenig', 'm02-satt', 'm02-moewenfutter'], 'die Kennungen mit dem Kürzel m02 bleiben');
   assert.deepEqual(neu(), []);
   save.questLog['m02-tisch'] = { done: true }; save.questLog['m02-strandkorb'] = { done: true };
   assert.deepEqual(neu(), ['Strandkorb-König']);
@@ -120,14 +120,14 @@ test('Erfolge: Strandkorb-König, Satt geworden (gelogen), Möwenfutter; im Jahr
   assert.deepEqual(neu(), ['Möwenfutter'], 'auch nach dem Mai: die Seebrücke bleibt');
   assert.deepEqual(neu(), []);
   at('2027-12-28T12:00');
-  assert.deepEqual([M.b.wrapped(), EXT.wrapped(save).filter(c => c.id.startsWith('m02-')).map(c => c.id)], [[], ['m02-koelsch', 'm02-krawatten']], 'die zwei Karten mit dem Kürzel m02 sind die des Karnevals');
+  assert.deepEqual([M.b.wrapped(), EXT.wrapped(save).filter(c => c.id.startsWith('m02-')).map(c => c.id)], [[], []], 'im Jahresrückblick steht keine Karte mit dem Kürzel m02');
   setClock(null);
 });
 
-test('Bilder: jede Datei, die Code und CSS der Kur nennen, liegt weiter in art/jahr/m02-alaaf/b/; die CSS hält die Aufteilung ein', () => {
+test('Bilder: jede Datei, die Code und CSS der Kur nennen, liegt in art/jahr/m05-zingst/b/; die CSS hält die Aufteilung ein', () => {
   const css = readFileSync(new URL('../../css/jahr/m05-zingst.css', import.meta.url), 'utf8'), html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const urls = [...css.matchAll(/url\(\.\.\/\.\.\/([^)]+)\)/g)].map(m => m[1]);
-  assert.deepEqual(urls, ['art/jahr/m02-alaaf/b/skin-ostsee.png', 'art/jahr/m02-alaaf/b/moewe-flug.png', 'art/jahr/m02-alaaf/b/strandkorb.png']);
+  assert.deepEqual(urls, ['art/jahr/m05-zingst/b/skin-ostsee.png', 'art/jahr/m05-zingst/b/moewe-flug.png', 'art/jahr/m05-zingst/b/strandkorb.png']);
   for (const u of urls) assert.ok(datei(u), `${u} fehlt`);
   for (const sel of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(^|[\n}{])\s*([^@{}]+)\{/g)) for (const s of sel[2].split(',')) {
     const t = s.trim();
@@ -136,7 +136,6 @@ test('Bilder: jede Datei, die Code und CSS der Kur nennen, liegt weiter in art/j
   }
   assert.match(css, /body\[data-jahr~="m05-zingst"\]\[data-jahr~="ostsee"\] \.arena-icon::before/, 'Strandkörbe an den Arenen hängen am Look der Kur');
   assert.ok(html.includes('<link rel="stylesheet" href="css/jahr/m05-zingst.css">'), 'index.html bindet die CSS ein');
-  assert.equal(/m02b-moewe|ostsee/.test(readFileSync(new URL('../../css/jahr/m02-alaaf-b.css', import.meta.url), 'utf8')), false, 'in der CSS des Februars steht nichts mehr von der Kur');
-  for (const f of ['icon-fischbude', 'fx-fischplatte', 'fx-fischbroetchen', 'boss-moewe', 'bg-seebruecke', 'skin-ostsee', 'moewe-flug', 'strandkorb']) assert.ok(datei(`art/jahr/m02-alaaf/b/${f}.png`), f);
-  assert.equal(datei('art/jahr/m05-zingst'), false, 'die Grafik ist nicht umgezogen');
+  for (const f of ['icon-fischbude', 'fx-fischplatte', 'fx-fischbroetchen', 'boss-moewe', 'bg-seebruecke', 'skin-ostsee', 'moewe-flug', 'strandkorb']) assert.ok(datei(`art/jahr/m05-zingst/b/${f}.png`), f);
+  assert.deepEqual([datei('art/jahr/m02-alaaf'), datei('css/jahr/m02-alaaf-b.css'), datei('art/jahr/m05-zingst/b/zingst.py')], [false, false, true], 'die Grafik liegt mit ihrem Zeichenskript bei der Kur, den Februar-Ordner gibt es nicht mehr');
 });

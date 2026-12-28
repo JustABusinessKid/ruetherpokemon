@@ -20,8 +20,8 @@ import { EVENT_BY_ID } from '../../js/quest/advent-missions.js';
 import { MISSIONS, pickSetup } from '../../js/quest/missions.js';
 import { soloTeam, finishDoor, GRAND, adventSundays } from '../../js/xmas.js';
 import { stunText, chipLabel } from '../../js/battle-ui.js';
+import { treffer, antippbar } from '../../js/quest/tippen.js';
 import { NEWS } from '../../js/jahr/m01-wallstreet/b/aktien.js';
-import { ARENA_DREIGESTIRN } from '../../js/jahr/m02-alaaf/missionen.js';
 import { MODUL_MISSIONEN } from '../../js/jahr/m03-expo/b/plan.js';
 import { anzahl, N as ALBUM, STUECKE as TROEDEL } from '../../js/jahr/m04-ostern/b/troedel.js';
 import { STUECKE } from '../../js/jahr/m06-sommerfest/b/schanze.js';
@@ -52,8 +52,8 @@ function env(save, extra = {}) {
 }
 const OK = { result: 'success', reason: 'goal', score: 1, alarmFree: false };
 
-// Die elf Monate aus zwei Hälften und die Ostsee-Kur im Mai (m05-zingst, aus dem Februar gezogen, Kennungen mit dem Kürzel m02). Der August (m08-ibiza) hat keine: Seine Missionen stehen in der offenen Welt (js/ibiza/), eigene Tests in
-// m08-ibiza-*.test.mjs. Der Dezember (Welle 2) wird geprüft wie die anderen zehn; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
+// Die zehn Monate aus zwei Hälften und die Ostsee-Kur im Mai (m05-zingst, Kennungen mit dem Kürzel m02). Der August (m08-ibiza) hat keine: Seine Missionen stehen in der offenen Welt (js/ibiza/), eigene Tests in
+// m08-ibiza-*.test.mjs. Der Dezember (Welle 2) wird geprüft wie die anderen neun; seine 24 Türen stehen laut Fundament (20) im kalender statt in events.
 const MONATE = J.MONATE.filter(m => m.id !== 'm08-ibiza');
 const missionen = m => (m.a?.missions || []).map(q => q.id);
 const termine = m => Object.assign({}, ...(m.a?.events || []).map(ev => Object.fromEntries(Object.entries(ev.missions).map(([id, d]) => [id, d.from || ev.from || m.from]))));
@@ -67,7 +67,7 @@ const kontext = (m, done) => ({ z: J.zeit(m), done, arena: () => ({ level: 1, ma
 
 test('Jeder Monat hat beide Hälften: Missionen mit Event von A (im Dezember dazu die 24 Türen im Kalender), Welt von B', () => {
   const gebaut = MONATE.filter(m => missionen(m).length);
-  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm02-alaaf', 'm03-expo', 'm04-ostern', 'm05-zingst', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout', 'm12-lichterkrieg']);
+  assert.deepEqual(gebaut.map(m => m.id), ['m01-wallstreet', 'm03-expo', 'm04-ostern', 'm05-zingst', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm09-mosel', 'm10-uptober', 'm11-blackout', 'm12-lichterkrieg']);
   assert.equal(gebaut.length, MONATE.length, 'kein Monat ist mehr ein leerer Stub');
   for (const m of gebaut) {
     assert.ok((m.a.events || []).length >= 1, `${m.id}: A hat ein Event`);
@@ -82,7 +82,7 @@ test('Jeder Monat hat beide Hälften: Missionen mit Event von A (im Dezember daz
 
 test('Kennungen: Jede Kennung des Monats, die im Quelltext einer Hälfte steht, gibt es in dieser oder der anderen Hälfte (Missions-ids in welt.js, Arena-ids in missionen.js)', () => {
   for (const m of MONATE) {
-    const k = m.kuerzel || m.id.slice(0, 3), a = m.a || {}, b = m.b || {}; // kuerzel: m05-zingst trägt die Kennungen des Februars (m02-…)
+    const k = m.kuerzel || m.id.slice(0, 3), a = m.a || {}, b = m.b || {}; // kuerzel: m05-zingst trägt Kennungen mit dem Kürzel m02 (m02-…)
     // was es wirklich gibt: Missionen, Events, Gegnertypen, Schauplätze, Fähigkeiten (A); Arenen, Bosse, Online-Arten (B)
     const idsA = new Set([...missionen(m), ...Object.keys(a.enemies || {}), ...Object.keys(a.themes || {}), ...Object.keys(a.abilities || {}), ...(a.events || []).map(e => e.id)]);
     const idsB = new Set([...(b.arenas || []).map(x => x.id), ...Object.keys(b.bosses || {}), ...Object.keys(b.online?.kinds || {})]);
@@ -164,16 +164,12 @@ test('Termine: Ein Erfolg, der an einer Mission hängt und erst später sichtbar
   setClock(null);
 });
 
-test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m02, m03, m05, m05-zingst, m06, m09, m10, m11, m12)', () => {
+test('Termine und Tabellen, die B aus den Missionen von A abgeschrieben hat, stimmen mit A überein (m01, m03, m05, m05-zingst, m06, m09, m10, m11, m12)', () => {
   const T = id => termine(J.monat(id)), ev = (id, e) => J.monat(id).a.events.find(x => x.id === e), name = id => EVENT_BY_ID[id].name;
   // m01: an jedem Missionstag (Kapitel) steht ein Kurssprung um Mitternacht in den Nachrichten der Rüther-Aktien
   const tage01 = [...new Set(Object.values(T('m01-wallstreet')).map(tagOf))].sort();
   assert.deepEqual(tage01, ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']);
   for (const tag of tage01) assert.ok(NEWS.some(n => n.am === `${tag}T00:00`), `m01: kein Kurssprung am Missionstag ${tag}`);
-  // m02: Arena des Dreigestirns, Teilfenster und Tage; der Monat endet mit seinem einzigen Event
-  const m02 = J.monat('m02-alaaf'), alter = m02.b.arenas.find(x => x.id === ARENA_DREIGESTIRN);
-  assert.ok(alter, 'm02: A erwartet die Arena des Dreigestirns unter dieser Kennung');
-  assert.deepEqual([m02.b.teile[alter.teil][1], m02.b.teile.zingst, m02.b.tage.rosenmontag, m02.to, m02.a.events.length], [ev('m02-alaaf', 'm02-karneval').to, undefined, T('m02-alaaf')['m02-zoch'], ev('m02-alaaf', 'm02-karneval').to, 1]);
   // m05-zingst: Event, Arena, Variante und Stefan-Ergänzungen tragen kein eigenes Datum, sie laufen im Fenster des Monats bzw. ab seinem Start;
   // die erste Mission von A beginnt mit dem Monat, das Finale an seinem letzten Tag
   const kur = J.monat('m05-zingst'), aKur = T('m05-zingst');
@@ -289,23 +285,36 @@ test('m01: „Unlimited Credits“ hängt an der Kartensperre, wie A sie meldet 
   setClock(null);
 });
 
-test('m02: Der Plan nennt zwei legendäre Jecken (Preis der Arena, „Karneval komplett“); beide gibt es genau einmal, in jeder Reihenfolge', () => {
-  const m = J.monat('m02-alaaf'), ev = m.a.events.find(e => e.id === 'm02-karneval'), arena = { id: ARENA_DREIGESTIRN, jahr: m.id, name: 'Alter Markt' };
-  const gruende = save => (save.jahr?.[m.id]?.picks || []).map(p => `${p.why}:${p.rarity}:${p.skin}`).sort();
-  at('2027-02-09T12:00');
-  // erst die Arena, dann die Missionen
-  let save = fresh(); env(save);
-  save.arenaLevels[ARENA_DREIGESTIRN] = 2; J.arenaWon(save, arena, { level: 1, mastered: false, first: true });
-  assert.deepEqual(gruende(save), ['Dreigestirn gestürzt:legendaer:jeck']);
-  for (const id of Object.keys(ev.missions)) J.finishMission(save, id, OK);
-  assert.deepEqual(gruende(save), ['Dreigestirn gestürzt:legendaer:jeck', 'Karneval:legendaer:jeck']);
-  // erst die Missionen, dann die Arena; weitere Siege und Wiederholungen bringen nichts mehr
-  save = fresh(); env(save);
-  for (const id of Object.keys(ev.missions)) J.finishMission(save, id, OK);
-  assert.deepEqual(gruende(save), []);
-  save.arenaLevels[ARENA_DREIGESTIRN] = 2; J.arenaWon(save, arena, { level: 1, mastered: false, first: true });
-  J.arenaWon(save, arena, { level: 2, mastered: false, first: true }); J.finishMission(save, 'm02-nubbel', OK);
-  assert.deepEqual(gruende(save), ['Dreigestirn gestürzt:legendaer:jeck', 'Karneval:legendaer:jeck']);
+// Baustein „Abschluss mit Zusatzbedingung“ (final.wenn; js/jahr/kern.js finalOk und finalNachArena) an einem eigenen kleinen Monat: Kein Monat
+// des Plans nutzt ihn mehr, seit Karneval 2027 gestrichen ist.
+const ABSCHLUSS = J.installMonth({ id: 'm96-abschluss', name: 'Abschlussprobe', from: '2031-05-01', to: '2031-05-20',
+  a: { missions: [{ id: 'm96-a', name: 'A', place: 'Probe', intro: '' }, { id: 'm96-b', name: 'B', place: 'Probe', intro: '' }],
+    events: [{ id: 'm96-fest', title: 'Fest', missions: { 'm96-a': { sats: 1000 }, 'm96-b': { sats: 1000 } },
+      final: { reward: { coins: 3 }, wenn: c => { const a = c.arena('m96-platz'); return a.mastered || a.level > 1; } } }] },
+  b: { bosses: { 'm96-boss': { name: 'Boss', btc: 10, fast: { name: 'x', damage: 1, every: 1000, warn: 100 }, charged: [] } }, arenas: [{ id: 'm96-platz', name: 'Platz', boss: 'm96-boss' }] } });
+
+test('Abschluss mit Zusatzbedingung (final.wenn): alle Missionen und ein Arenasieg, in jeder Reihenfolge; die Belohnung gibt es genau einmal', () => {
+  const [ev] = ABSCHLUSS.a.events, arena = { id: 'm96-platz', jahr: ABSCHLUSS.id, name: 'Platz' };
+  const stand = save => [save.jahr?.[ABSCHLUSS.id]?.ev.fin[ev.id] === true, save.items.supercoin || 0];
+  const sieg = (save, level) => { save.arenaLevels['m96-platz'] = level + 1; J.arenaWon(save, arena, { level, mastered: false, first: true }); };
+  at('2031-05-10T12:00');
+  // erst die Arena, dann die Missionen: Die letzte Mission bucht den Abschluss
+  let save = fresh(), log = env(save);
+  const vorher = save.items.supercoin || 0;
+  sieg(save, 1);
+  assert.deepEqual(stand(save), [false, vorher], 'der Sieg allein reicht nicht');
+  assert.deepEqual(J.finishMission(save, 'm96-a', OK).gained.filter(g => g.final), []);
+  assert.deepEqual([J.finishMission(save, 'm96-b', OK).gained.filter(g => g.final).map(g => [g.title, g.lines]), stand(save)], [[['Fest: alles geschafft', ['+3 Super-Münzen']]], [true, vorher + 3]]);
+  // erst die Missionen, dann die Arena: Der Sieg bucht den Abschluss und meldet ihn; weitere Siege und Wiederholungen bringen nichts mehr
+  save = fresh(); log = env(save);
+  for (const id of Object.keys(ev.missions)) assert.deepEqual(J.finishMission(save, id, OK).gained.filter(g => g.final), []);
+  assert.deepEqual(stand(save), [false, vorher], 'ohne den Sieg bleibt der Abschluss offen');
+  sieg(save, 1);
+  assert.deepEqual([stand(save), log.filter(t => /alles geschafft/.test(t))], [[true, vorher + 3], ['Fest: alles geschafft: +3 Super-Münzen']]);
+  sieg(save, 2); J.finishMission(save, 'm96-b', OK);
+  assert.deepEqual([stand(save), log.filter(t => /alles geschafft/.test(t)).length], [[true, vorher + 3], 1]);
+  // ohne wenn bleibt es beim Alten: Der Abschluss der Ostsee-Kur braucht keinen Arenasieg
+  assert.equal(J.monat('m05-zingst').a.events[0].final.wenn, undefined);
   setClock(null);
 });
 
@@ -420,6 +429,31 @@ test('Bausteine der Zusammenführung im Kern: Mission mit wenn(c), gesetzte Rüt
   const betaeuber = MONATE.flatMap(m => Object.values(m.b?.bosses || {})).flatMap(b => [b.fast, ...(b.charged || []), ...(b.rage?.add || []), ...(b.rage?.replace || [])]).filter(a => a?.stun);
   assert.ok(betaeuber.length >= 10);
   for (const a of betaeuber) assert.ok(stunText(a), `„${a.name}“ betäubt mit eigenem Text, nicht mit dem PS3-Balken`);
+});
+
+// js/quest/view.js braucht das DOM: pick() kommt aus dem Quelltext und läuft hier mit der echten Trefferrechnung (tippen.js).
+test('Tippen in der Quest: Das Ziel, das die Führung zeigt, geht vor die Gesichter, die davor stehen; auf einem Ziel ohne Objekt fängt kein anderer Rüther den Tipp ab', () => {
+  const quelltext = read('js/quest/view.js').match(/function pick\(sx, sy, list = null\) \{[\s\S]*?\r?\n  \}\r?\n/)?.[0];
+  assert.ok(quelltext, 'pick() in js/quest/view.js');
+  const F = 40, baue = new Function('TILE', 'zoom', 'toScreen', 'treffer', 'antippbar', 'upos', 'pos', 'hiddenDoor', 'unsichtbar', 'st', 'sel', `${quelltext}; return pick;`);
+  const tipp = ({ ziel, wer = 0, sel = [0], units, objs = [] }, x, y) => {
+    const st = { units, objs, enemies: [], doors: [], legend: { t: { name: 'Tisch' } }, mission: {}, regie: ziel === undefined ? undefined : { ziel, wer } };
+    return baue(F, 1, (a, b) => ({ x: a, y: b }), treffer, antippbar, u => u, e => e, () => false, () => false, st, sel)(x * F, y * F);
+  };
+  // Tisch auf Feld 5/5 (Kennung 0 gilt auch), Viktor steht davor: Der Tipp liegt auf seinem Gesicht und auf dem Tisch
+  const tisch = { id: 0, kind: 'obj', ch: 't', x: 5, y: 5 }, viktor = { i: 1, x: 5.4, y: 5.2 }, voll = { units: [{ i: 0, x: 1.5, y: 1.5 }, viktor], objs: [tisch] };
+  const wen = ziel => tipp({ ...voll, ziel }, 5.5, 5.28)?.ref;
+  assert.equal(wen(tisch), tisch, 'gezeigtes Ziel');
+  assert.deepEqual([wen(undefined), wen(null), wen({ ...tisch, id: 3 }), wen({ x: 9, y: 9 })], [viktor, viktor, viktor, viktor], 'ohne Führung, ohne Ziel, anderes Ziel: das Gesicht wie bisher');
+  assert.equal(tipp({ ...voll, ziel: tisch }, 1.5, 1.45).ref.i, 0, 'wer nicht am Ziel steht, bleibt antippbar');
+  // Ladefläche: Ziel ohne Kennung auf Feld 5/5, darauf steht schon einer
+  const flaeche = { x: 5, y: 5 }, drauf = { i: 1, x: 5.5, y: 5.5 }, frei = { i: 0, x: 1.5, y: 1.5 };
+  const wer = extra => tipp({ ziel: flaeche, units: [frei, drauf], ...extra }, 5.5, 5.45)?.ref.i ?? null;
+  assert.equal(wer({}), null, 'der Tipp gilt dem Feld');
+  assert.equal(wer({ sel: [2] }), 1, 'der Gemeinte ist nicht gewählt: Der Tipp wählt, wer dort steht');
+  assert.equal(wer({ sel: [0, 1] }), 1, 'selbst gewählt: bleibt antippbar');
+  assert.equal(wer({ units: [frei, { ...drauf, down: true }] }), 1, 'wer am Boden liegt, lässt sich weiter aufheben');
+  assert.equal(wer({ ziel: { x: 7, y: 5 } }), 1, 'zwei Felder neben dem Ziel gilt das Gesicht');
 });
 
 // ---------- Dezember (Welle 2): Nähte zwischen Missionen (A), Welt (B), dem Gerüst von 2026 und der Nachfrist ----------
@@ -620,9 +654,9 @@ test('Notausgang-Blöcke: die vollständige Liste, jeder geschlossen, keiner nen
     'js/progress.js': ['m03-expo-b'],
     'js/spawn.js': ['m10-uptober-b'],
     'js/quest/engine.js': ['m04-ostern-a', 'm01-wallstreet-a', 'm06-sommerfest-a'],
-    'js/quest/view.js': ['m02-alaaf-a', 'm02-alaaf-a'],
+    'js/quest/view.js': ['zusammenfuehrung', 'zusammenfuehrung'],
     'js/quest/schritte.js': ['m11-blackout-a', 'm03-expo-a', 'm10-uptober-a', 'm11-blackout-a'],
-    'js/jahr/kern.js': ['m08-ibiza', 'm04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'm02-alaaf-a', 'm02-alaaf-a', 'm04-ostern-b', 'm04-ostern-b', 'm08-ibiza', 'm03-expo-b'],
+    'js/jahr/kern.js': ['m08-ibiza', 'm04-ostern-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm01-wallstreet-a', 'm01-wallstreet-a', 'zusammenfuehrung', 'zusammenfuehrung', 'm04-ostern-b', 'm04-ostern-b', 'm08-ibiza', 'm03-expo-b'],
   };
   for (const f of DATEIEN) {
     const s = read(f), auf = [...s.matchAll(/\/\/ >>> jahr:([a-z0-9-]+)/g)].map(x => x[1]), bloecke = s.match(/\/\/ >>> jahr:[a-z0-9-]+[\s\S]*?\/\/ <<</g) || [];
@@ -652,19 +686,19 @@ test('Browser-Prüfung m01–m05: Texte, Einheiten und Layout-Regeln des Rahmens
   assert.deepEqual([mission('m01-wallstreet', 'm01-fifth').texts.cost, mission('m01-wallstreet', 'm01-glocke').texts.cost], ['Karte gesperrt', 'Penny-Stocks vom Wolf']);
   const screens = read('js/screens.js'), view = read('js/quest/view.js');
   assert.equal(screens.match(/esc\(mission\.texts\?\.cost \|\| 'Upgrade gekauft'\)/g).length, 2, 'beide Ergebnis-Zeilen');
-  // Nubbel: „Ein Ranger …“ und „5 Bäume“ kamen aus dem Bruch
-  const nubbel = mission('m02-alaaf', 'm02-nubbel');
-  assert.match(nubbel.texts.spotted, /^Die Brandwache /);
-  assert.deepEqual(nubbel.objective.unit, ['Nubbel', 'Nubbel']);
+  // Brennende Ziele außerhalb des Bruchs: „Ein Ranger …“ und „5 Bäume“ sind nur die Vorgabe (texts.spotted, objective.unit, fire.art)
+  assert.match(mission('m06-sommerfest', 'm06-woche1').texts.spotted, /^Das Feuer ist entdeckt/);
+  assert.match(view, /const treeArt = `art\/\$\{st\.mission\.fire\?\.art \|\| 'q-tree'\}\.png`;/);
+  assert.match(view, /M\.padArt, M\.fire\?\.art/, 'das Bild der brennenden Ziele wird vorgeladen');
   assert.match(view, /msg\(st\.mission\.texts\?\.spotted \|\| 'Ein Ranger hat/);
   assert.match(screens, /const u = m\.objective\.unit \|\| \(m\.loot === 'q-sack'/);
   // Chip im Kampf: „Immobilien:“ nur bei Moshes Anzeige, in Monats-Arenen „Weg:“
-  assert.deepEqual([chipLabel({ id: 'x', jahr: 'm02-alaaf' }), chipLabel({ id: 'schanze' }), chipLabel(null)], ['Weg:', 'Immobilien:', 'Immobilien:']);
+  assert.deepEqual([chipLabel({ id: 'x', jahr: 'm05-zingst' }), chipLabel({ id: 'schanze' }), chipLabel(null)], ['Weg:', 'Immobilien:', 'Immobilien:']);
   // Abschluss ohne Belohnung stand als „Alles geschafft: “ mit leerem Ende im Event-Screen (js/jahr/ui.js braucht das DOM: Funktion aus dem Quelltext)
   const finalLabel = new Function('esc', 'rewardText', `return ${read('js/jahr/ui.js').match(/export const finalLabel = (f => [^\n]+);/)[1]}`)(s => s, () => 'X');
   assert.deepEqual([{ got: false }, { got: true }, { reward: { sats: 1 }, got: false }, { reward: { sats: 1 }, got: true }].map(finalLabel),
     ['Wenn alles geschafft ist', 'Alles geschafft', 'Alles geschafft: X', 'Abschluss-Belohnung abgeholt']);
-  // Monate dürfen erst etwas öffnen, wenn der Startbildschirm weg ist (Kater-Screen lag unter dem Splash und war danach „gezeigt“)
+  // Monate dürfen erst etwas öffnen, wenn der Startbildschirm weg ist (der Screen eines Systems lag unter dem Splash und war danach „gezeigt“)
   const app = read('js/app.js');
   assert.match(app, /busy: \(\) => !jahrStarted \|\| flying/);
   assert.match(app, /show\('screen-map'\);[^\n]*\n\s*jahrStarted = true;/);

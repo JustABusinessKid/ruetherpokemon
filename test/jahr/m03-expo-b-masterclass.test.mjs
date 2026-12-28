@@ -41,7 +41,7 @@ const SUPER = 'Moshe: „Alles läuft super!“';
 
 test('Zeitfenster: vor dem 1.3. ist nichts sichtbar, im Fenster ist alles da, ab dem 26.3. ist die Deko weg', () => {
   const save = fresh(); env(save);
-  // nur der März: Am 28.2. läuft noch der Februar, am 26.3. schon der April, und beide zeigen zu Recht ihr Eigenes. Shop, Deko, Varianten und
+  // nur der März: Am 26.3. läuft schon der April und zeigt zu Recht sein Eigenes. Shop, Deko, Varianten und
   // Dex-Zeilen tragen ihren Monat; Stop, Ticker und Ranglisten-Spalte nicht, die erkennt man am eigenen Namen, Text bzw. Titel
   const meins = k => EXT.skins[k.id].jahr === M.id, eigenerStop = n => (n === 'Gratis-Webinar' ? n : null);
   const sicht = () => ({ shop: EXT.shop(save).filter(i => i.jahr === M.id).map(i => i.id), stop: eigenerStop(EXT.stop()?.name), ach: EXT.achievements().filter(a => a.id.startsWith('m03-')).length, skins: J.spawnRules().skins.filter(meins).map(k => k.id),

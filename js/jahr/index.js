@@ -1,14 +1,13 @@
-// Jahresplan 2027: die zwölf Monate und die Ostsee-Kur im Mai, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
+// Jahresplan 2027: die elf Monate und die Ostsee-Kur im Mai, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
 // test/jahr/*): Sie hängt jeden Monat über js/jahr/kern.js ins Spiel. Fenster laut Plan; was innerhalb passiert (Teilfenster, Tage,
 // Termine der Missionen), steht in den Dateien des Monats. Monats-Agenten fassen diese Datei nie an.
+// Im Februar läuft kein Monat dieser Liste: belegt, eigener Inhalt folgt.
 import { installMonth } from './kern.js';
 import './figuren.js'; // Fundament 2: Stefan und die Rubberts als Gegnertypen und Bosse, vor den Monaten
 import btc from './btc.js';
 import { KURS_AB } from '../kurs.js';
 import a01 from './m01-wallstreet/missionen.js';
 import b01 from './m01-wallstreet/welt.js';
-import a02 from './m02-alaaf/missionen.js';
-import b02 from './m02-alaaf/welt.js';
 import a03 from './m03-expo/missionen.js';
 import b03 from './m03-expo/welt.js';
 import a04 from './m04-ostern/missionen.js';
@@ -33,12 +32,11 @@ import b12 from './m12-lichterkrieg/welt.js';
 
 export const MONATE = [
   { id: 'm01-wallstreet', name: 'Rüther GO × Wall Street', from: '2027-01-07', to: '2027-01-31', a: a01, b: b01 },
-  { id: 'm02-alaaf', name: 'Alaaf', from: '2027-02-01', to: '2027-02-10', a: a02, b: b02 }, // nur Karneval; der Rest des Februars gehört einem anderen Inhalt
   { id: 'm03-expo', name: 'Rabino Expo', from: '2027-03-01', to: '2027-03-25', a: a03, b: b03 },
   { id: 'm04-ostern', name: 'Ostern und Frühjahrsputz', from: '2027-03-26', to: '2027-04-30', a: a04, b: b04 },
-  // Die Ostsee-Kur stand im ersten Plan im Februar hinter dem Karneval und ist in den Mai gezogen: ein eigener Eintrag, der im Mai neben
+  // Die Ostsee-Kur stand im ersten Plan im Februar und ist in den Mai gezogen: ein eigener Eintrag, der im Mai neben
   // m05-mai läuft. Er steht davor, damit in seinem Fenster seine Stops (Fischbude) vor dem Bierzelt des Mai gelten (kern.js firstOf).
-  // kuerzel: Seine Kennungen behalten das Kürzel des Februars (m02-tisch, m02-seebruecke …). vorbei: Satz im Event-Screen seiner Nachfrist.
+  // kuerzel: Seine Kennungen behalten das Kürzel m02 (m02-tisch, m02-seebruecke …). vorbei: Satz im Event-Screen seiner Nachfrist.
   { id: 'm05-zingst', name: 'Ostsee-Kur in Zingst', from: '2027-05-11', to: '2027-05-28', kuerzel: 'm02', vorbei: 'Die Kur ist vorbei.', a: a05z, b: b05z },
   { id: 'm05-mai', name: 'Mai: Vatertag und Bollerwagen', from: '2027-05-01', to: '2027-05-31', a: a05, b: b05 },
   { id: 'm06-sommerfest', name: 'Sommerfest auf der Schanze', from: '2027-06-01', to: '2027-06-30', a: a06, b: b06 },

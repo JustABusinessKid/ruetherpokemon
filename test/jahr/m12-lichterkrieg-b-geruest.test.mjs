@@ -182,7 +182,7 @@ test('Rüther Wrapped 2027 (27. bis 31.12.): das ganze Jahr mit den Bestwerten d
     { id: 'm12-duell', label: 'Lichterduell gegen die Rubberts', value: 4160, unit: 'Lichter', face: 'hildegard', note: 'Gewonnen. Die Rubberts kamen auf 4.056. Hildegards Haus leuchtet das ganze Jahr.' },
     { id: 'm12-lichter', label: 'Selbst an Hildegards Haus gehängt', value: 1200 + 750 + 600, unit: 'Lichter', face: 'christian', note: '120 Lichterketten, 30 Rentiere, 12 Sterne.' },
   ]);
-  for (const id of ['m02-alaaf', 'm04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm08-ibiza', 'm09-mosel']) assert.ok(je(id).length >= 1, `${id}: Bestwert des Monats-Events`);
+  for (const id of ['m04-ostern', 'm05-mai', 'm06-sommerfest', 'm07-splash', 'm08-ibiza', 'm09-mosel']) assert.ok(je(id).length >= 1, `${id}: Bestwert des Monats-Events`);
   // im Wrapped des Spiels: die alten Karten zuerst, dann die des Jahres; 2026 gesehen heißt nicht 2027 gesehen
   const W = NY.wrappedCards(save), ids = W.cards.map(c => c.id);
   assert.deepEqual(ids.slice(0, 3), ['catches', 'fav', 'arena']);

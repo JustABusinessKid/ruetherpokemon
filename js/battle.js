@@ -35,7 +35,7 @@ export function makeBoss(def, arenaLevel = 1) {
 }
 
 // sats (v12): Kontostand beim Kampfstart; Moshes Investment-Code (atk.sats) nimmt davon, satsLost zählt mit (Spec v12 §2)
-// queue (Jahr 2027): weitere Gegner, die nacheinander in denselben Kampf kommen (Dreigestirn, Rubberts, Boss-Rush); die Kampfdauer
+// queue (Jahr 2027): weitere Gegner, die nacheinander in denselben Kampf kommen (Rubberts, Boss-Rush); die Kampfdauer
 // ist dann die Summe aller Gegner. Fällt einer, kommt nach NEXT_MS der nächste (Events enemyDown, enemyNext); Sieg erst nach dem letzten.
 export const NEXT_MS = 1500;
 const lasts = e => e.duration || CONST.BATTLE_DURATION;

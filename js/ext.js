@@ -6,7 +6,7 @@ export const EXT = {
   questSats: {},           // Belohnungstabelle der Monats-Missionen: id → { coin, base, done } (progress.js questSats)
   save: null,              // (roh) → bereinigtes save.jahr beim Laden (progress.js upgradeToV3)
   abilities: () => [],     // (save) → ids der freigeschalteten Event-Fähigkeiten der Monate
-  item: () => null,        // (id) → { name, desc, src } | null: Shop-Artikel heißt im Fenster anders (Kamelle statt Super-Münze)
+  item: () => null,        // (id) → { name, desc, src } | null: Shop-Artikel heißt im Fenster anders (eigener Name statt Super-Münze)
   stop: () => null,        // () → { name, icon, cooling, say: [..] } | null: Stops im Fenster
   shop: () => [],          // (save) → [{ id, name, desc, src, cost, owned, note }]: Shop-Einträge der Monate
   price: () => 1,          // () → Faktor auf alle Shop-Preise
