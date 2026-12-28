@@ -16,17 +16,17 @@ const AUSSEN = J.aussen.raster, GANG = J.innen.servicegaenge.raster, FELD = 1.28
 
 // Kennung: Name in der JSON, Art, Welt, Preis laut Detailbuch F3/F4, Größe in Feldern, Zugang (Karte, Feld), eigene Bereiche, eigene Stellen (Art: Mindestzahl oder [was, …])
 const SOLL = {
-  'park-u-maschinenkammer': { json: 'Maschinenkammer', art: 'signature', welt: 'maschinen', preis: 1000, gross: [19, 12], zugang: ['park-gaenge', 161, 315], bereiche: ['bad'], stellen: { aussicht: ['schienen'], geraet: ['wanne', 'ofen', 'zeichentisch', 'dampfpumpe', 'werkbank'] } },
+  'park-u-maschinenkammer': { json: 'Maschinenkammer', art: 'signature', welt: 'maschinen', preis: 1000, gross: [19, 12], zugang: ['park-gaenge', 161, 314], bereiche: ['bad'], stellen: { aussicht: ['schienen'], geraet: ['wanne', 'ofen', 'zeichentisch', 'dampfpumpe', 'werkbank'] } },
   'park-u-dschungelversteck': { json: 'Dschungelversteck', art: 'signature', welt: 'dschungel', preis: 2000, gross: [22, 14], zugang: ['park', 386, 114], bereiche: ['bad', 'deck'], stellen: { aussicht: ['pyramide'], liege: 1, geraet: ['wanne'] } },
-  'park-u-unterwasserkapsel': { json: 'Unterwasserkapsel', art: 'signature', welt: 'hafen', preis: 3000, gross: [20, 12], zugang: ['park', 165, 226], bereiche: ['bad', 'kamin'], stellen: { aussicht: ['hafenbecken'], geraet: ['wanne'] } },
-  'park-u-wasserfall': { json: 'Wasserfall', art: 'signature', welt: 'dschungel', preis: 4000, gross: [18, 14], zugang: ['park', 261, 129], bereiche: ['bad', 'wanne'], stellen: { aussicht: ['wasserwand'], geraet: ['wanne'] } },
+  'park-u-unterwasserkapsel': { json: 'Unterwasserkapsel', art: 'signature', welt: 'hafen', preis: 3000, gross: [20, 12], zugang: ['park', 165, 226], bereiche: ['bad', 'kamin', 'ausguck'], stellen: { aussicht: ['hafenbecken'], feuer: ['kamin'], sitz: 4, geraet: ['wanne', 'steuerrad'] } },
+  'park-u-wasserfall': { json: 'Wasserfall', art: 'signature', welt: 'dschungel', preis: 4000, gross: [18, 14], zugang: ['park', 261, 129], bereiche: ['bad', 'wanne', 'feuer'], stellen: { aussicht: ['wasserwand'], feuer: ['feuerschale'], sitz: 4, geraet: ['wanne'] } },
   'park-u-herz-der-pyramide': { json: 'Herz der Pyramide', art: 'signature', welt: 'dschungel', preis: 5000, gross: [24, 14], zugang: ['park-pyramide', 28, 14], bereiche: ['bad', 'salon', 'butler'], stellen: { aussicht: ['schacht'], personal: ['butler'], geraet: ['wanne', 'anrichte'], sitz: 4 } },
   'park-u-untergrundgrotte': { json: 'Untergrundgrotte', art: 'hoehle', welt: 'maschinen', preis: 800, gross: [13, 10], zugang: ['park', 213, 328], bereiche: ['bad', 'ventile'], stellen: { dampf: 2 } },
   'park-u-kanalgrotte': { json: 'Kanalgrotte', art: 'hoehle', welt: 'hafen', preis: 1200, gross: [14, 10], zugang: ['park-gaenge', 210, 144], bereiche: ['bad', 'kai'], stellen: { boot: ['kahn'] } },
   'park-u-wurzelhoehle': { json: 'Wurzelhöhle', art: 'hoehle', welt: 'dschungel', preis: 1000, gross: [14, 11], zugang: ['park', 295, 142], bereiche: ['bad', 'stamm'], stellen: { tisch: 1 } },
-  'park-u-wasserfallgrotte': { json: 'Wasserfallgrotte', art: 'hoehle', welt: 'dschungel', preis: 1500, gross: [15, 14], zugang: ['park', 266, 146], bereiche: ['bad', 'scheibe'], stellen: { aussicht: ['wasserfall'], geraet: ['quelle'] } },
+  'park-u-wasserfallgrotte': { json: 'Wasserfallgrotte', art: 'hoehle', welt: 'dschungel', preis: 1500, gross: [15, 14], zugang: ['park', 272, 146], bereiche: ['bad', 'scheibe'], stellen: { aussicht: ['wasserfall'], geraet: ['quelle'] } },
   'park-u-grabkammer': { json: 'Grabkammer', art: 'hoehle', welt: 'dschungel', preis: 2500, gross: [15, 14], zugang: ['park-pyramide', 10, 46], bereiche: ['bad', 'beigaben'], stellen: { statue: 2, geraet: ['truhe'] } },
-  'park-u-eishoehle': { json: 'Eishöhle', art: 'hoehle', welt: 'polar', preis: 2000, gross: [15, 11], zugang: ['park-polarhalle', 81, 80], bereiche: ['bad', 'station'], stellen: { geraet: ['funkgeraet', 'thermoskanne'] } },
+  'park-u-eishoehle': { json: 'Eishöhle', art: 'hoehle', welt: 'polar', preis: 2000, gross: [15, 11], zugang: ['park-polarhalle', 81, 80], bereiche: ['bad', 'station'], stellen: { aussicht: ['polarlicht'], geraet: ['funkgeraet', 'thermoskanne'] } },
   'park-u-reserve-1': { art: 'reserve', welt: 'hafen', gross: [11, 8], lage: [203, 160], zugang: ['park-gaenge', 206, 154], bereiche: ['rohbau'], stellen: { anschluss: ['wasser', 'strom', 'daten', 'luft', 'abwasser'] } },
   'park-u-reserve-2': { art: 'reserve', welt: 'polar', gross: [12, 10], lage: [373, 233], zugang: ['park-gaenge', 379, 230], bereiche: ['rohbau'], stellen: { anschluss: ['kaelte', 'strom', 'wasser', 'abwasser', 'luft'] } },
 };
@@ -168,6 +168,27 @@ test('Bereiche und Stellen: Schlafplatz mit Bett und Morgen, Bad, Zugang, Flucht
       if (typeof soll === 'number') assert.ok(zahl(id, art) >= soll, `${id}: ${art} ${zahl(id, art)} statt mindestens ${soll}`);
       else for (const was of soll) assert.ok(stellen(id, art).some(p => p[2] === was), `${id}: ${art} ${was} fehlt`);
     }
+  }
+});
+
+test('Türen und Notruf sind nie verstellt: kein Sitz auf dem Feld vor einer Tür, das Feld unter der Sprechstelle ist frei', () => {
+  const feld = p => p.slice(0, 2).map(Math.floor).join();
+  for (const id of IDS) {
+    const G = F.gitter(KARTEN[id]), sitze = new Set(['sitz', 'liege'].flatMap(a => stellen(id, a)).map(feld));
+    for (const art of ['zugang', 'fluchtweg', 'notruf']) for (const p of stellen(id, art)) {
+      assert.ok(G.frei(Math.floor(p[0]), Math.floor(p[1])), `${id}: ${art} bei ${feld(p)} ist verstellt`);
+      assert.ok(!sitze.has(feld(p)), `${id}: auf dem Feld ${feld(p)} (${art}) steht ein Sitz`);
+    }
+  }
+});
+
+test('Unterwasserkapsel: von beiden Glaswänden gibt es eine Aussicht; Felsentür und Felsspalt sitzen im Fels, nicht in einer Hauswand', () => {
+  const A = stellen('park-u-unterwasserkapsel', 'aussicht').map(p => p.slice(0, 2).map(Math.floor));
+  assert.ok(A.some(p => p[1] === 3) && A.filter(p => p[0] === 14 && p[1] > 3).length >= 7, `Aussicht an Nord- und Ostwand: ${A.join(' ')}`);
+  const haus = Object.keys(J.aussen.gebaeude_eingang).map(k => J.aussen.orte[k]?.rechteck).filter(Boolean);
+  for (const id of ['park-u-wasserfall', 'park-u-wasserfallgrotte']) {
+    const [, x, y] = SOLL[id].zugang, fest = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => AUSSEN[b][a] === '#');
+    assert.ok(fest.some(([a, b]) => !haus.some(([x0, y0, x1, y1]) => a >= x0 && a <= x1 && b >= y0 && b <= y1)), `${id}: Zugang ${x},${y} grenzt nur an Hauswände`);
   }
 });
 

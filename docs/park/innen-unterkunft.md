@@ -24,7 +24,7 @@ teilen sich nie ein Feld; liegen beide im Gangnetz, sind es mindestens vier Feld
 
 | Karte | Lage | Zugang (`welt.tuer`) | Warum dort | Fluchtweg im Gang (Länge des Stichgangs) |
 |---|---|---|---|---|
-| `park-u-maschinenkammer` | 145/315 | `park-gaenge` 161/315 | Westwand der Achterbahnwerkstatt, dieselbe Feldzeile wie die Lage, 20 m daneben. Eine Wartungstür fällt dort nicht auf; der Auftrag verlangt den Zugang im Servicegang. Die Lage selbst liegt 1,2 m neben der Mittellinie von „Der Sturz der Maschine“ (Station, 2 m hoch): daher das Bullauge auf die Schienen | 156/306 (18 m), neben der Treppe Gießhalle |
+| `park-u-maschinenkammer` | 145/315 | `park-gaenge` 161/314 | Westwand der Achterbahnwerkstatt, 20 m neben der Lage (eine Feldzeile nördlicher: auf 161/315 steht in `pk-gaenge` ein Möbel der Werkstatt). Eine Wartungstür fällt dort nicht auf; der Auftrag verlangt den Zugang im Servicegang. Die Lage selbst liegt 1,2 m neben der Mittellinie von „Der Sturz der Maschine“ (Station, 2 m hoch): daher das Bullauge auf die Schienen | 156/306 (18 m), neben der Treppe Gießhalle |
 | `park-u-dschungelversteck` | 383/117 | `park` 386/114 | Wegfeld am Rand der Baumasse, 5 m neben der Lage; dahinter steht die Ruine mit der Leiter. Der Dschungel-Schweber läuft 1,2 m neben der Lage in 15 m Höhe: Das Baumhaus hängt in seinen Trägern | 349/160 (70 m), die Treppe im Pylon führt unter die Pyramide. 350/160 läge gleich daneben, gehört aber dem Herz der Pyramide (näher) |
 | `park-u-unterwasserkapsel` | 167/210 (im Umriss `hafenbecken`) | `park` 165/226 | Wegfeld an der Nordwand der Schiffskammer, 1,2 m davor, zwischen Kai und Laden: Eine Lagertür gehört dorthin | 155/217 (18 m) |
 | `park-u-wasserfall` | 257/141 | `park` 261/129 | Westende der Stegreihe über den Bach auf dem Tempelpfad (im Umriss `tempelpfad`), Fels grenzt westlich an; der Bach fließt von dort nach Süden an der Lage vorbei | 273/164 (36 m) |
@@ -32,14 +32,14 @@ teilen sich nie ein Feld; liegen beide im Gangnetz, sind es mindestens vier Feld
 | `park-u-untergrundgrotte` | 206/325 | `park` 213/328 | Wegfeld an einer Kulissenwand, 10 m neben der Lage. Die Lage liegt im Gang selbst; beide Türen dort wären kein zweiter Weg. Darum steht der Werkzeugschrank oben, der Fluchtweg führt in den Gang | 206/324 (1 m); 206/325 ist die Mitte des Gangs ohne Wand |
 | `park-u-kanalgrotte` | 210/112 | `park-gaenge` 210/144 | Nordwand des Teillagers Hafen, dieselbe Feldspalte wie die Lage: der einzige Servicebereich der Hafenstadt in der Richtung. 41 m Gang | 202/138 (35 m), neben dem Fahrzeuglift Hafenstadt |
 | `park-u-wurzelhoehle` | 292/145 | `park` 295/142 | Wegfeld am Gehölz (`T` und `#` westlich), 5 m neben der Lage: Dort steht der Kunstbaum | 300/146 (10 m) |
-| `park-u-wasserfallgrotte` | 266/147 | `park` 266/146 | Wegfeld 1 m neben der Lage, im Winkel zwischen der Ostwand der Toiletten Ahnenpfad (`#`) und dem Gehölz (`T`) zum Bach: Die JSON setzt die Lage an den Rand dieses Hauses, eine Felswand ohne Haus gibt es erst 8 m östlich. Der Spalt sitzt zwei Felder nördlich der Toilettentür | 275/163 (23 m) |
-| `park-u-grabkammer` | 339/164 (im Umriss `pyramide`) | `park-pyramide` 10/46 (339/168) | Südrand der Tempelbar in den Katakomben (435/209, 19 × 13 m, also Gebäudefelder 3 bis 18 / 36 bis 46), dieselbe Spalte wie die Lage, 5 m | 342/167 (5 m) |
+| `park-u-wasserfallgrotte` | 266/147 | `park` 272/146 | Wegfeld an der gewachsenen Felswand östlich des Pfads (273/146 ist fest und gehört zu keinem Gebäude der JSON), 8 m neben der Lage, eine Feldzeile nördlicher. Die Lage selbst liegt am Rand der Toiletten Ahnenpfad (`wc-ds4`, 257 bis 266 / 144 bis 152): Dort gäbe es nur Hauswand und Gehölz, keinen Fels für einen Spalt | 275/163 (23 m) |
+| `park-u-grabkammer` | 339/164 (im Umriss `pyramide`) | `park-pyramide` 10/46 (339/168) | dieselbe Feldspalte wie die Lage, 5 m daneben. In `pk-in-dschungel` ist das der Bereich „Wildwasserbahn · Zugang“ im Erdgeschoss; die Tür „Steinwand“ liegt dort direkt über dem Feld (10/45). Die Tempelbar steht auf `park-pyramide-ug` | 342/167 (5 m) |
 | `park-u-eishoehle` | 441/337 (im Umriss `polarhalle`) | `park-polarhalle` 81/80 (444/338) | Südostecke der Halle, 4 m neben der Lage; der Entwurf der Halle führt genau dort eine Stelle `luke` für die Eishöhle | 437/357 (26 m), neben der Treppe Sanität |
 | `park-u-reserve-1` | 203/160 (erfunden) | `park-gaenge` 206/154 | Westwand des Gangs südlich des Teillagers Hafen | 207/159 (5 m) |
 | `park-u-reserve-2` | 373/233 (erfunden) | `park-gaenge` 379/230 | Westwand des Gangs neben dem Dorfplatz | 375/235 (4 m) |
 
 **Naht zu den anderen Karten.** `park-gaenge` braucht 13 Türen mit `enter: '<Kennung>'` auf den Gangfeldern der letzten Spalte (dort kommt der Fluchtweg an) und vier Zugänge
-(161/315, 210/144, 206/154, 379/230). `park` braucht fünf versteckte Zugänge, `park-pyramide` zwei, `park-polarhalle` einen. Solange eine Karte die Tür nicht nennt, führt der
+(161/314, 210/144, 206/154, 379/230). `park` braucht fünf versteckte Zugänge, `park-pyramide` zwei (in `pk-in-dschungel` gebaut: Regal und Steinwand), `park-polarhalle` einen. Solange eine Karte die Tür nicht nennt, führt der
 Zugang nach `welt.tuer` zurück; hinein geht es dann nur über einen Punkt mit `versetze`. Dieselben Felder stehen in jeder Karte als Stellen
 `zugang [x, y, karte, zx, zy]` und `fluchtweg [x, y, gx, gy]`.
 
@@ -51,20 +51,20 @@ Türen in Feldern der eigenen Karte. Überall sichtbar: Notruf, Notlicht mit eig
 |---|---|---|---|---|
 | `park-u-maschinenkammer` | 19 × 12 | 3/11 / 17/2 | Schlafplatz am Bullauge, Bad mit Kupferwanne, Wartungsschleuse mit Dampfpumpe und Werkbank, Fluchtweg | `leerfahrt-am-bullauge` |
 | `park-u-dschungelversteck` | 22 × 14 | 6/13 / 15/8 | Schlafplatz an der Glasfront, Waschkammer, Deck mit Hängematte und Zuber, Leiter, Tür im Pylon | `sonnenaufgang-ueber-der-pyramide` |
-| `park-u-unterwasserkapsel` | 20 × 12 | 10/11 / 0/6 | Bett unter der Glasdecke, Kaminecke, Bad, Treppe zur Lagertür, Schott | `boote-ueber-dem-bett` |
-| `park-u-wasserfall` | 18 × 14 | 6/13 / 17/6 | Bett auf dem Felssockel, Steinbadewanne an der Wasserwand, Waschnische, Gang im Fels, Fluchtweg | `bad-an-der-wasserwand` |
+| `park-u-unterwasserkapsel` | 20 × 12 | 10/11 / 0/6 | Bett unter der Glasdecke, Kaminecke, Sessel und Steuerrad an der östlichen Glaswand, Bad, Treppe zur Lagertür mit Fässern und Tau, Schott | `boote-ueber-dem-bett` |
+| `park-u-wasserfall` | 18 × 14 | 6/13 / 17/6 | Bett auf dem Holzdeck, Steinbadewanne auf Sandsteinplatten an der Wasserwand, Feuerschale mit zwei Sesseln zum Wasser, Waschnische, schmaler Gang im Fels zur Felsentür, Fluchtweg | `bad-an-der-wasserwand` |
 | `park-u-herz-der-pyramide` | 24 × 14 | 4/13 / 23/11 | Schlafgemach, Salon an der Glaswand zum Schacht, Bad mit Steinwanne, Geheimgang, Anrichte des Butlers mit Speiseaufzug, Diensttür | `fruehstueck-vom-butler` |
 | `park-u-untergrundgrotte` | 13 × 10 | 4/9 / 12/5 | Schlafnische, Ventilwand, Waschnische, Drehtür, Fluchtweg | `zischende-ventile` |
 | `park-u-kanalgrotte` | 14 × 10 | 4/9 / 0/6 | Koje, Kai mit Kahn und Bootslaterne, Waschecke, Luke, Schott | `wasser-am-kai` |
-| `park-u-wurzelhoehle` | 14 × 11 | 4/10 / 13/6 | Nest, Stamm des Kunstbaums, Waschecke, Wurzelgang, Fluchtweg | `tau-im-wurzelwerk` |
+| `park-u-wurzelhoehle` | 14 × 11 | 4/10 / 13/6 | Nest, runder Stamm des Kunstbaums mit Wurzelanlauf und Wurzelkranz unter der Decke, Waschecke, Wurzelgang, Fluchtweg | `tau-im-wurzelwerk` |
 | `park-u-wasserfallgrotte` | 15 × 14 | 6/13 / 0/6 | Mooslager, Scheibe zum Wasserfall, Waschecke, Felsspalt, Fluchtweg | `wasserfall-vor-der-scheibe` |
-| `park-u-grabkammer` | 15 × 14 | 7/13 / 7/2 | Lager auf dem Sockel, Grabbeigaben, Waschkammer, Gang hinter der Steinwand, Scheintür | `sonnenstrahl-im-lichtschacht` |
+| `park-u-grabkammer` | 15 × 14 | 7/13 / 7/2 | Lager auf dem Sockel unter dem Lichtschacht, Grabbeigaben, Waschkammer, Gang hinter der Steinwand, Scheintür | `sonnenstrahl-im-lichtschacht` |
 | `park-u-eishoehle` | 15 × 11 | 4/10 / 0/6 | geheiztes Bett unter dem Polarlicht, Messplatz, Waschecke, Luke, Kühlraumtür | `polarlicht-ueber-dem-bett` |
 | `park-u-reserve-1` | 11 × 8 | 3/7 / 10/4 | Rohbau mit Anschlüssen (Wasser, Strom, Daten, Luft, Abwasser) | – |
 | `park-u-reserve-2` | 12 × 10 | 3/9 / 0/5 | Rohbau mit Anschlüssen (Kälte, Strom, Wasser, Abwasser, Luft) | – |
 
-**Stellen:** `tuer`, `zugang`, `fluchtweg`, `bett` (je Unterkunft ein Doppelbett), `morgen` (Feld und Kennung), `sitz`, `tisch`, `liege`, `aussicht` (schienen, pyramide, hafenbecken,
-wasserwand, wasserfall, schacht), `personal` (butler), `geraet` (wanne, waschbecken, ofen, zeichentisch, dampfpumpe, werkbank, spind, truhe, anrichte, brotwagen, quelle, funkgeraet,
+**Stellen:** `tuer`, `zugang`, `fluchtweg`, `bett` (je Unterkunft ein Doppelbett), `morgen` (Feld und Kennung), `sitz`, `tisch`, `liege`, `aussicht` (schienen, pyramide, hafenbecken an beiden
+Glaswänden, wasserwand, wasserfall, schacht, polarlicht), `feuer` (kamin, feuerschale), `personal` (butler), `geraet` (wanne, waschbecken, ofen, zeichentisch, dampfpumpe, werkbank, steuerrad, spind, truhe, anrichte, brotwagen, quelle, funkgeraet,
 thermoskanne), `wc`, `regal`, `boot`, `statue`, `dampf`, `notruf`, `notlicht`, `frischluft`, `brandmelder`, `anschluss` (nur Reserveräume).
 Orte: `kind` `unterkunft`, Merkmale `park`, `versteckt`, dazu `signature` | `hoehle` | `reserve` und die Welt. Der Preis steht in `LAGE` und in `PARK.unterkuenfte`, nicht auf der Karte.
 
@@ -74,9 +74,15 @@ Orte: `kind` `unterkunft`, Merkmale `park`, `versteckt`, dazu `signature` | `hoe
 - Die Felder der Zugänge (begründet oben) und die Lage der beiden Reserveräume.
 - Farbe des Leitstreifens am Fluchtweg der Maschinenkammer (Glut).
 
+## Was beim Bauen geprüft wird
+
+`Raum` (moebel_unterkunft.py) bricht ab, wenn das Feld unter dem Notruf verstellt ist oder auf dem Feld vor einer Tür ein Sitz steht; dieselben beiden Punkte prüft der Test an den
+gebackenen Karten. Den Boden unter dem Holzsturz, den der Baukasten über jeden Ausgang legt, malt `_textur` neu: Spalt und Wurzelgang haben keinen Türrahmen.
+
 ## Abweichungen
 
-- Auftrag Kapitel 8 nennt beim Raum hinter dem Wasserfall eine Glasfront, das Detailbuch und die Aufgabe die Wasserwand als vierte Wand. Gebaut ist die Wasserwand ohne Glas.
+- Hinter dem Wasserfall: Auftrag Kapitel 8 nennt eine „Glasfront hinter der Wasserwand“, das Detailbuch F3 die Wasserwand als vierte Wand. Gebaut ist beides: Das Wasser fällt über die
+  ganze Wandfläche, direkt davor steht eine rahmenlose Glasfront (Stoßfugen alle zwei Felder, Schiene in der Felsschwelle).
 - Die Kanalgrotte liegt nach der JSON unter der Hafenstadt nahe dem Hafenhotel, der nächste Servicebereich 41 m südlich; der Gang dazwischen ist nicht gebaut.
 - Die Maschinenkammer heißt im Auftrag „unter der Gießhalle“, im Detailbuch „unter der Station des Dive Coasters“: Beides ist derselbe Bau (`giesshalle`).
 
@@ -84,10 +90,13 @@ Orte: `kind` `unterkunft`, Merkmale `park`, `versteckt`, dazu `signature` | `hoe
 
 - Türen der Nachbarkarten (siehe Naht). Bis `park`, `park-gaenge`, `park-pyramide` und `park-polarhalle` im selben Stand liegen, schlägt in
   `test/ibiza-welt/zusatzkarten.test.mjs` Test 1 an: „park-u-maschinenkammer: welt.tuer zeigt auf kein begehbares Feld“; danach käme „Tür e führt nach park-gaenge, die Karte
-  gibt es nicht“. Mit Ersatzkarten aus dem Raster der JSON halten alle Prüfungen dieses Tests für alle 13 Karten und 74 Orte.
-- `test/ibiza-welt/langlauf.test.mjs`, Urlaub 11, schlägt an: 23 Aktivitäten, verlangt sind 24 (`Z.akt >= 24`; ohne diese Karten 30). Ursache: Der Bot (`bot.mjs`, `ABSTECHER`) zieht
-  jede vierte Runde einen Ort aus allen Zusatzkarten, also auch aus den 74 Orten hier, obwohl der Park auf Ibiza nicht vorkommt. Ohne Karten `park-*` in seiner Auswahl
-  ist sein Ergebnis Zahl für Zahl das des Ausgangsstands. Test und Bot sind unverändert.
+  gibt es nicht“. Mit Ersatzkarten aus dem Raster der JSON halten alle Prüfungen dieses Tests für alle 13 Karten und 76 Orte, ebenso mit den
+  echten Karten aus `pk-karte`, `pk-gaenge`, `pk-in-dschungel` und `pk-in-polar` (Stand 28.12.2026).
+- `test/ibiza-welt/langlauf.test.mjs` besteht auf diesem Stand (4 von 4; Urlaub 11: 31 Aktivitäten, 20 verschiedene; Urlaub 13: 27 und 21; verlangt sind 24 und 20), aber nur, weil
+  der Weg des Bots jetzt anders fällt: Auf dem Stand davor (`d90c9d07`) schlug Urlaub 11 mit 23 an, ohne diese Karten sind es 30 und 23 sowie 31 und 22. Ursache bleibt: Der Bot
+  (`bot.mjs`, `ABSTECHER`) zieht jede vierte Runde einen Ort aus allen Zusatzkarten, also auch aus den 76 Orten hier, obwohl der Park auf Ibiza nicht vorkommt. Jedes Paket mit
+  Parkkarten verschiebt die Zahlen (dasselbe steht in `innen-betrieb.md` und `innen-polarhotel.md`). `bot.mjs` gehört dem Rahmen und ist unverändert. Die Art `zimmer`, die der Bot
+  auslässt, passt nicht: Auf Plätzen in fremden Zimmern lässt `welt.js` niemanden sitzen, und die Bereiche (Bad, Deck, Salon) verlören ihre Art.
 - Bewegung und Tageszeit: Wasserwand, Boote, Polarlicht, Dampf und Feuer sind Standbilder. Das Grün und Gold der Wasserwand ist fest eingebacken, nicht erst abends. Beides gehört
   in Bildschichten eines Pakets.
 - Klang, Gäste, Butler, Preise, Buchung und Schlafen als Tätigkeit: Dafür stehen nur die Stellen bereit.

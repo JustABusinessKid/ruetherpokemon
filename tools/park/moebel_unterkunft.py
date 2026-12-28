@@ -13,7 +13,7 @@ from inroom import T, dark, lite
 INK = P.INK
 BACKSTEIN, GUSS, MESSING, KUPFER, PATINA, GLUT = (122, 59, 46), (43, 45, 47), (181, 137, 74), (166, 94, 58), (94, 140, 125), (255, 90, 31)
 SAND, SAND2, SAND3, GOLD = (222, 190, 132), (196, 158, 100), (150, 116, 70), (226, 184, 84)
-EIS, EIS2, EIS3 = (226, 242, 250), (176, 214, 236), (120, 170, 210)
+EIS2, EIS3 = (176, 214, 236), (120, 170, 210)
 STAHL, STAHL2 = (150, 158, 166), (92, 100, 110)
 GRUEN, SIGNAL = (30, 150, 90), (214, 48, 40)
 
@@ -25,7 +25,6 @@ BODEN = {
     "u-grotte": ((124, 130, 118), (102, 110, 98), (68, 76, 66)),        # feuchter Fels mit Algenschimmer (Wasserfallgrotte)
     "u-sandstein": ((230, 200, 144), (216, 184, 126), (170, 136, 86)),  # Sandsteinplatten
     "u-erde": ((146, 108, 72), (126, 92, 60), (86, 60, 40)),            # gestampfte Erde mit Wurzeladern
-    "u-moos": ((126, 172, 86), (98, 148, 72), (64, 110, 56)),
     "u-eis": ((218, 236, 248), (184, 214, 236), (122, 170, 210)),
     "u-beton": ((178, 178, 174), (164, 164, 160), (130, 130, 128)),     # Rohbeton der Servicegänge
     "u-kai": ((176, 170, 158), (154, 148, 138), (106, 102, 96)),        # Quader der Kaimauer
@@ -35,9 +34,8 @@ BODEN = {
     "u-kanal": ((60, 110, 104), (36, 74, 76), (20, 48, 54)),            # stehendes Kanalwasser
     "u-kronen": (P.V1, P.V2, P.V4),                                     # Kronendach von oben
     "u-schacht": ((60, 66, 84), (36, 40, 54), (18, 20, 30)),            # Schacht der Wildwasserbahn
-    "u-becken": ((178, 236, 230), (112, 204, 204), (62, 152, 164)),     # Becken am Fuß der Wasserwand
 }
-SZENE = {"u-wasser", "u-kanal", "u-kronen", "u-schacht", "u-becken"}   # nicht begehbar
+SZENE = {"u-wasser", "u-kanal", "u-kronen", "u-schacht"}   # nicht begehbar
 IR.FLOORS.update(BODEN)
 IR.SCENERY |= SZENE
 _floor_alt = IR._floor
@@ -69,10 +67,6 @@ def _boden(rgb, m, kind, X, Y):
         rgb[m & (v > 0.58)] = c0; rgb[m & (v < 0.4)] = dark(c1, 0.9)
         rgb[m & (np.abs(N.fbm(X, Y, 30, 817, 2) - 0.5) < 0.012) & (N.fbm(X, Y, 40, 853, 2) > 0.5)] = c2              # Wurzeladern
         rgb[m & (h1 < 0.025)] = (150, 146, 138)                                    # Steinchen
-    elif kind == "u-moos":
-        v = N.fbm(X, Y, 26, 818, 2)
-        rgb[m & (v > 0.56)] = c0; rgb[m & (v < 0.42)] = c2
-        rgb[m & (h1 < 0.05)] = lite(c0, 26); rgb[m & (N.hash2(X // 2, Y // 2, 819) < 0.012)] = (240, 232, 150)
     elif kind == "u-eis":                          # blankes Eis mit Schneeflecken, feine Risse
         v = N.fbm(X, Y, 50, 821, 3)
         rgb[m & (v > 0.56)] = c0; rgb[m & (v < 0.42)] = (160, 198, 228)
@@ -88,11 +82,10 @@ def _boden(rgb, m, kind, X, Y):
         rgb[m & (Y % 10 == 0)] = c2
         rgb[m & ((X + (Y // 10) * 41) % 64 == 0)] = c2
         rgb[m & ((X + (Y // 10) * 41) % 64 == 4) & (Y % 10 == 5)] = dark(c2, 0.8)       # Nägel
-    elif kind in ("u-wasser", "u-kanal", "u-becken"):
+    elif kind in ("u-wasser", "u-kanal"):
         v = N.fbm(X, Y, 46, 824, 2); v2 = N.fbm(X + 300, Y, 46, 825, 2)
         rgb[m & (v > 0.58)] = c2
         rgb[m & ((np.abs(v - 0.5) < 0.014) | (np.abs(v2 - 0.5) < 0.012))] = c0
-        if kind == "u-becken": rgb[m & (N.hash2(X // 2, Y // 2, 826) < 0.08)] = (250, 255, 255)   # Gischt
     elif kind == "u-kronen":                       # Kronendach: runde Kronen, Licht von links oben, dunkle Lücken
         d1, d2, ox, oy, idv = N.cells(X, Y, 34, 827)
         rgb[m] = P.V2
@@ -117,10 +110,8 @@ IR.WALLS.update({
     "u-sandstein": (SAND, None, SAND3, "stone"),
     "u-quader": ((156, 152, 144), None, (94, 90, 86), "stone"),            # Quadermauerwerk der Kanäle
     "u-erde": ((128, 94, 62), None, (76, 52, 34), None),
-    "u-rinde": ((108, 78, 50), None, (60, 40, 26), None),
     "u-eis": ((208, 232, 246), None, (132, 180, 216), None),
     "u-planke": ((156, 110, 68), None, (92, 62, 38), None),                # Schiffswand
-    "u-metall": ((164, 172, 180), None, (88, 96, 106), None),
     "u-beton": ((166, 166, 162), None, (110, 110, 108), None),
     "u-traeger": ((78, 86, 94), None, (38, 42, 46), None),                 # Stahlpylon des Schwebers
     "u-bambus": ((206, 170, 100), None, (140, 110, 60), "slat"),           # Bambuswand des Baumhauses
@@ -150,14 +141,6 @@ def _erde(rgb, m, X, Y, v):
     rgb[m & (v < 5)] = dark(c1, 0.7); rgb[m & (v >= 59)] = c2
 
 
-def _rinde(rgb, m, X, Y, v):
-    c0, c1, c2 = (132, 98, 64), (108, 78, 50), (60, 40, 26)
-    w = N.fbm(X * 2.4, Y * 0.5, 22, 844, 2)
-    rgb[m] = c1; rgb[m & (w > 0.56)] = c0; rgb[m & (w < 0.42)] = c2
-    rgb[m & (N.hash2(X // 2, Y // 6, 845) < 0.05)] = c2
-    rgb[m & (v >= 59)] = c2
-
-
 def _eis(rgb, m, X, Y, v):
     d1, d2, ox, oy, idv = N.cells(X, Y, 18, 846)
     rgb[m] = (208, 232, 246)
@@ -174,16 +157,6 @@ def _planke(rgb, m, X, Y, v):
     rgb[m & (v % 11 == 0)] = c2; rgb[m & ((X + row * 37) % 70 == 0)] = c2
     rgb[m & ((X + row * 37) % 70 == 5) & (v % 11 == 5)] = MESSING
     rgb[m & (v >= 58)] = dark(c2, 0.8); rgb[m & (v < 4)] = dark(c1, 0.75)
-
-
-def _metall(rgb, m, X, Y, v):
-    c0, c1, c2 = (184, 192, 200), (164, 172, 180), (88, 96, 106)
-    rgb[m] = c1; rgb[m & (N.hash2(X // 32, v // 32, 848) > 0.6)] = c0
-    rgb[m & ((X % 32 == 0) | (v == 31))] = c2
-    rgb[m & (X % 32 % 26 == 3) & (v % 32 % 26 == 3)] = lite(c0, 30)
-    rgb[m & (v >= 36) & (v < 40)] = (60, 120, 176)                     # blauer Stationsstreifen
-    rgb[m & (v >= 52) & (N.hash2(X // 2, v // 2, 849) < 0.3)] = (236, 246, 252)       # Reif am Sockel
-    rgb[m & (v < 4)] = dark(c1, 0.75); rgb[m & (v >= 60)] = c2
 
 
 def _beton(rgb, m, X, Y, v):
@@ -209,7 +182,7 @@ def _backstein(rgb, m, X, Y, v):          # der Baukasten hat Backstein und Sock
 
 
 FLAECHE = {"u-fels": _natur((136, 130, 124), (116, 110, 106), (64, 60, 60), 831, True), "u-basalt": _natur((106, 102, 106), (88, 84, 88), (46, 44, 48), 833),
-           "u-erde": _erde, "u-rinde": _rinde, "u-eis": _eis, "u-planke": _planke, "u-metall": _metall, "u-beton": _beton, "u-traeger": _traeger, "u-backstein": _backstein}
+           "u-erde": _erde, "u-eis": _eis, "u-planke": _planke, "u-beton": _beton, "u-traeger": _traeger, "u-backstein": _backstein}
 # Mauerkrone je Raum: (Fläche, helle Kante, gefleckt)
 KRONE = {"fels": ((66, 62, 62), (108, 102, 98), True), "basalt": ((46, 44, 48), (86, 82, 86), True), "erde": ((70, 49, 33), (120, 88, 58), True),
          "eis": ((112, 156, 196), (226, 240, 250), True), "backstein": ((72, 37, 31), (130, 72, 58), False), "ziegel": ((96, 52, 40), (152, 92, 70), False),
@@ -217,8 +190,8 @@ KRONE = {"fels": ((66, 62, 62), (108, 102, 98), True), "basalt": ((46, 44, 48), 
 
 
 def _textur(room, d, im, px, py, pw, ph):
-    """Erste Wanddeko jedes Raums: malt die Wandflächen der eigenen Stile und alle Mauerkronen neu (auch über die Türrahmen des Baukastens;
-    die Türen malen danach zugang() und fluchttuer())."""
+    """Erste Wanddeko jedes Raums: malt die Wandflächen der eigenen Stile und alle Mauerkronen neu, dazu den Boden unter dem Holzsturz, den der
+    Baukasten über den Ausgang legt (die Türen malen danach zugang() und fluchttuer())."""
     a = np.asarray(im).copy(); rgb = a[..., :3]; H, W = rgb.shape[:2]
     Y, X = np.mgrid[0:H, 0:W]; tx, ty = X // T, Y // T
     wall = (np.array(room.kind, dtype=object) == "wall")[ty, tx]
@@ -237,21 +210,22 @@ def _textur(room, d, im, px, py, pw, ph):
     if fleck:
         v_ = N.fbm(X, Y, 46, 851, 3)
         rgb[cap & (v_ > 0.57)] = lite(c, 9); rgb[cap & (v_ < 0.42)] = dark(c, 0.88); rgb[cap & (N.hash2(X, Y, 852) < 0.02)] = dark(c, 0.74)
-    for ax, sh, kante in ((0, 1, Y % T == 0), (0, -1, Y % T == T - 1), (1, 1, X % T == 0), (1, -1, X % T == T - 1)):
-        rgb[cap & ~np.roll(wall, sh, axis=ax) & kante] = e
+    um = np.pad(wall, 1, constant_values=True)                         # außerhalb der Karte ist Wand: keine helle Kante am Bildrand
+    for frei_, kante in ((~um[:-2, 1:-1], Y % T == 0), (~um[2:, 1:-1], Y % T == T - 1), (~um[1:-1, :-2], X % T == 0), (~um[1:-1, 2:], X % T == T - 1)):
+        rgb[cap & frei_ & kante] = e
+    ex, ey = room.exit; kind = np.array(room.kind, dtype=object)[ty, tx]
+    sturz = ~wall & (Y >= ey * T - 14) & (Y < ey * T) & (X >= ex * T - 6) & (X < (ex + 1) * T + 6)
+    for k in set(kind[sturz]): IR._floor(rgb, sturz & (kind == k), k, X, Y)
+    west = sturz & np.roll(wall, 3, axis=1)                            # Schatten der Westwand wie im Baukasten
+    rgb[west] = (rgb[west] * 0.9).astype(np.uint8)
     im.paste(Image.fromarray(a, "RGBA"))
-    for y in range(room.h):            # Glaswände von oben: schmales Band mit Sprossen, dahinter der Blick
+    for y in range(room.h):            # Glaswände von oben (laufen von Nord nach Süd): schmales Band mit Sprossen, dahinter der Blick
         for x in range(room.w):
             if room.kind[y][x] != "wall" or room.wstyle[y][x] != "u-glas" or room.facerow(x, y): continue
             hinten = BODEN[room.glas][1]
-            ob = lambda a_, b_: 0 <= a_ < room.w and 0 <= b_ < room.h and room.kind[b_][a_] == "wall" and room.wstyle[b_][a_] == "u-glas"
             d.rectangle([x * T, y * T, x * T + T - 1, y * T + T - 1], fill=hinten)
-            if ob(x, y - 1) or ob(x, y + 1) or not (ob(x - 1, y) or ob(x + 1, y)):
-                d.rectangle([x * T + 12, y * T, x * T + 19, y * T + T - 1], fill=(150, 208, 232), outline=(226, 238, 244)); d.line([(x * T + 14, y * T), (x * T + 14, y * T + T - 1)], fill=(255, 255, 255))
-                d.rectangle([x * T + 10, y * T, x * T + 21, y * T + 2], fill=MESSING)
-            else:
-                d.rectangle([x * T, y * T + 12, x * T + T - 1, y * T + 19], fill=(150, 208, 232), outline=(226, 238, 244)); d.line([(x * T, y * T + 14), (x * T + T - 1, y * T + 14)], fill=(255, 255, 255))
-                d.rectangle([x * T, y * T + 10, x * T + 2, y * T + 21], fill=MESSING)
+            d.rectangle([x * T + 12, y * T, x * T + 19, y * T + T - 1], fill=(150, 208, 232), outline=(226, 238, 244)); d.line([(x * T + 14, y * T), (x * T + 14, y * T + T - 1)], fill=(255, 255, 255))
+            d.rectangle([x * T + 10, y * T, x * T + 21, y * T + 2], fill=MESSING)
 
 
 # ====================== Türen ======================
@@ -264,25 +238,14 @@ def _schild(d, m, y):
 
 def fluchttuer(art="stahl"):
     """Tür zum Servicegang in einer Nordwand (zwei Reihen hoch, steht auf dem Zeichen über dem Türfeld). Immer mit Panikstange und
-    beleuchtetem Rettungszeichen: von innen ohne Schlüssel. art: stahl | schott (Schiff) | stein (Scheintür) | kalt (Kühlraumtür) | holz."""
+    beleuchtetem Rettungszeichen: von innen ohne Schlüssel. art: stahl | stein (Scheintür)."""
     def deco(room, d, im, px, py, pw, ph):
         a, c, e = px + 3, px + pw - 3, py + ph - 4; b = py + 17; m = (a + c) / 2
-        col = {"stahl": (126, 146, 134), "schott": (96, 110, 118), "stein": SAND2, "kalt": (214, 222, 228), "holz": (150, 104, 62)}[art]
+        col = {"stahl": (126, 146, 134), "stein": SAND2}[art]
         d.rectangle([a - 2, b - 3, c + 2, e], fill=dark(col, 0.55), outline=INK); d.rectangle([a, b, c, e], fill=col, outline=INK)
-        if art == "schott":
-            d.rounded_rectangle([a + 2, b + 2, c - 2, e - 2], 7, outline=dark(col, 0.6), width=2)
-            d.ellipse([m - 6, b + 10, m + 6, b + 22], outline=MESSING, width=2); d.line([(m - 6, b + 16), (m + 6, b + 16)], fill=MESSING); d.line([(m, b + 10), (m, b + 22)], fill=MESSING)
-            for q in (a + 3, c - 4):
-                for v in (b + 4, e - 5): d.point((q, v), fill=lite(col, 60))
-        elif art == "stein":
+        if art == "stein":
             for k in range(3): d.rectangle([a + 2 + k * 3, b + 2 + k * 4, c - 2 - k * 3, e], outline=SAND3)
             d.rectangle([m - 3, b + 16, m + 3, e], fill=dark(col, 0.72))
-        elif art == "kalt":
-            d.rectangle([a + 3, b + 3, c - 3, e - 3], outline=(150, 162, 172)); d.rectangle([c - 9, b + 12, c - 5, b + 28], fill=STAHL2, outline=INK)
-            for q in range(int(a) + 2, int(c) - 1, 3): d.point((q, e - 2), fill=(250, 252, 255))
-        elif art == "holz":
-            for q in range(int(a) + 5, int(c), 6): d.line([(q, b + 1), (q, e - 1)], fill=dark(col, 0.75))
-            d.rectangle([a + 1, b + 8, c - 1, b + 10], fill=GUSS); d.rectangle([a + 1, e - 12, c - 1, e - 10], fill=GUSS)
         else:
             d.rectangle([a + 3, b + 3, c - 3, b + 14], outline=dark(col, 0.7)); d.rectangle([a + 3, b + 20, c - 3, e - 3], outline=dark(col, 0.7))
         d.rectangle([a + 2, b + 24, c - 2, b + 27], fill=SIGNAL, outline=INK)                    # Panikstange
@@ -293,9 +256,9 @@ def fluchttuer(art="stahl"):
 
 def fluchttuer_seite(art="stahl"):
     """Tür zum Servicegang in der West- oder Ostwand, von oben gesehen: Laibung mit Stahlschwelle, dahinter das Dunkel des Gangs, grüne
-    Bodenmarkierung mit Pfeil, das aufgeschlagene Türblatt mit Panikstange an der Nordlaibung."""
+    Bodenmarkierung mit Pfeil, das aufgeschlagene Türblatt mit Panikstange an der Nordlaibung. art: stahl | schott (Schiff) | kalt (Kühlraumtür) | holz."""
     def deco(room, d, im, px, py, pw, ph):
-        col = {"stahl": (126, 146, 134), "schott": (96, 110, 118), "kalt": (214, 222, 228), "holz": (150, 104, 62), "stein": SAND2}[art]
+        col = {"stahl": (126, 146, 134), "schott": (96, 110, 118), "kalt": (214, 222, 228), "holz": (150, 104, 62)}[art]
         links = px == 0; s = 1 if links else -1; aussen = px if links else px + T - 1          # aussen = Kante zum Gang
         d.rectangle([px, py - 5, px + T - 1, py + T + 4], fill=dark(col, 0.5), outline=INK)
         d.rectangle([px, py, px + T - 1, py + T - 1], fill=(26, 28, 32))
@@ -310,7 +273,8 @@ def fluchttuer_seite(art="stahl"):
 
 
 def zugang(art="lager"):
-    """Der versteckte Zugang von innen: malt das Ausgangsfeld in der Südwand (über den Türrahmen des Baukastens)."""
+    """Der versteckte Zugang von innen: malt das Ausgangsfeld in der Südwand (über den Türrahmen des Baukastens). spalt und wurzel sind offene
+    Durchgänge im Gewachsenen, alle anderen Arten zeigen ihre Tür, Klappe oder Luke."""
     def deco(room, d, im, px, py, pw, ph):
         a, b, c, e = px, py, px + T - 1, py + T - 1; m = px + T / 2
         holz, holz2 = (150, 104, 62), (104, 72, 46)
@@ -338,6 +302,15 @@ def zugang(art="lager"):
             for v in range(int(b) - 6, int(e), 7): d.line([(a + 8, v), (c - 8, v)], fill=(200, 208, 216), width=2)
             for q in range(int(a) - 3, int(c) + 4, 3): d.point((q, b - 2 + (q % 2)), fill=(250, 252, 255))
             return
+        if art == "felsentuer":                        # Felsplatte auf eisernen Angeln in einer gehauenen Öffnung, steht einen Spalt offen
+            grau = (128, 122, 116)
+            d.polygon([(a - 7, e), (a - 8, b + 8), (a - 5, b - 5), (a + 5, b - 13), (m + 3, b - 15), (c - 2, b - 12), (c + 6, b - 4), (c + 8, b + 9), (c + 7, e)], fill=(82, 78, 76), outline=INK)
+            d.polygon([(a - 1, e), (a - 2, b + 6), (a + 3, b - 4), (m, b - 8), (c - 3, b - 5), (c + 1, b + 4), (c + 1, e)], fill=(14, 12, 14))
+            d.polygon([(a + 7, e), (a + 6, b + 5), (a + 10, b - 3), (m + 2, b - 6), (c - 4, b - 4), (c, b + 4), (c, e)], fill=grau, outline=INK)
+            d.line([(a + 8, e - 1), (a + 7, b + 6), (a + 11, b - 2)], fill=lite(grau, 40)); d.line([(m, b + 2), (m + 4, b + 9), (m + 1, b + 14)], fill=dark(grau, 0.65)); d.line([(m + 5, e - 2), (m + 7, e - 8)], fill=dark(grau, 0.65))
+            for v in (b + 8, e - 7): d.rectangle([c - 10, v, c + 3, v + 3], fill=GUSS, outline=INK); d.point((c - 7, v + 1), fill=STAHL)
+            d.ellipse([a + 11, b + 13, a + 18, b + 21], outline=GUSS, width=2); d.rectangle([a + 13, b + 11, a + 16, b + 14], fill=MESSING, outline=INK)
+            return
         rahmen = {"wartung": GUSS, "bau": (150, 150, 146), "stein": SAND3, "schrank": GUSS}.get(art, holz2)
         d.rectangle([a - 6, b - 2, c + 6, e + 1], fill=rahmen, outline=INK)
         if art == "wartung":                           # Stahltür mit Warnstreifen und Handrad
@@ -356,7 +329,7 @@ def zugang(art="lager"):
             d.line([(a + 6, b + 8), (a + 6, b + 24)], fill=(200, 204, 210), width=2); d.ellipse([a + 3, b + 5, a + 9, b + 11], outline=(200, 204, 210))
             d.line([(m + 2, b + 8), (m + 2, b + 24)], fill=(150, 104, 62), width=2); d.rectangle([m - 2, b + 6, m + 6, b + 10], fill=(60, 62, 70))
             d.line([(c - 6, b + 7), (c - 6, b + 20)], fill=SIGNAL, width=2)
-            d.ellipse([m - 3, e - 4, m + 3, e + 2], fill=MESSING, outline=INK)
+            d.ellipse([m - 4, e - 9, m + 4, e - 1], fill=MESSING, outline=INK); d.point((m, e - 5), fill=INK)
         elif art == "regal":                           # Rückseite des Regals aus dem Shop: Bretter, Krüge, Scharnier
             d.rectangle([a, b + 2, c, e], fill=(132, 92, 56), outline=INK)
             for v in (b + 12, b + 22): d.line([(a + 1, v), (c - 1, v)], fill=(84, 56, 34), width=2)
@@ -449,6 +422,7 @@ class Raum(IR.Room):
         for x, y in s.doorcells:
             f = next(((x + a, y + b) for a, b in ((0, 1), (1, 0), (-1, 0), (0, -1)) if 0 <= x + a < s.w and 0 <= y + b < s.h and s.g[y + b][x + a] in ".P"), None)
             assert f, f"{name}: Tür bei {x},{y} ohne freies Feld davor"
+            assert not any((int(p[0]), int(p[1])) == f for art in ("sitz", "liege") for p in s.spots.get(art, [])), f"{name}: vor der Tür bei {x},{y} steht ein Stuhl"
             if gang and s.doors[s.plan[y][x]]["enter"] == "park-gaenge": s.spot("fluchtweg", (f[0] + 0.5) * T, (f[1] + 0.5) * T, *gang)
         for y in range(s.h):
             for x in range(s.w):
@@ -457,6 +431,7 @@ class Raum(IR.Room):
                 yy = y
                 while yy < s.h and s.kind[yy][x] == "wall": yy += 1
                 assert yy < s.h, f"{name}: unter der Wanddeko bei {x},{y} ist kein Boden"
+                assert e[0] != "notruf" or s.g[yy][x] in ".P", f"{name}: Der Notruf bei {x},{y} ist verstellt"
                 if any(s.g[b][a] in ".P" for a in (x - 1, x, x + 1) for b in (yy - 1, yy, yy + 1) if 0 <= a < s.w and 0 <= b < s.h):      # steht dort ein Möbel, zählt der Platz daneben
                     s.spot(e[0], (x + 0.5) * T, (yy + 0.5) * T, *e[1:])
 

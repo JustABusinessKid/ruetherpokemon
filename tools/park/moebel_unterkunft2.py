@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 import inroom as IR, infurn as F, noise as N, pal as P, sprites as SP
 from inroom import T, dark, lite
-from moebel_unterkunft import SZENE, INK, BACKSTEIN, GUSS, MESSING, KUPFER, PATINA, GLUT, SAND, SAND2, SAND3, GOLD, EIS, EIS2, EIS3, STAHL, STAHL2, SIGNAL, kasten
+from moebel_unterkunft import SZENE, INK, GUSS, MESSING, KUPFER, PATINA, GLUT, SAND, SAND2, SAND3, GOLD, EIS2, EIS3, STAHL, STAHL2, SIGNAL, kasten
 
 WASSER = (120, 214, 226)
 
@@ -480,6 +480,22 @@ def fass():
     return item
 
 
+def steuerrad():
+    """Altes Steuerrad auf seinem Pult (ein Feld). Stelle geraet steuerrad."""
+    def item(room, x, y, w, h):
+        a, b = x * T, y * T; m, n = a + 16, b + 4
+        room.spot("geraet", m, b + 16, "steuerrad")
+
+        def draw(d, im):
+            room.shadow(a + 7, b + 18, a + 25, b + 30)
+            F.box(d, a + 8, b + 22, a + 24, b + 30, 14, (150, 108, 68), (96, 64, 38)); d.rectangle([a + 11, b + 20, a + 21, b + 23], fill=MESSING, outline=INK)
+            for k in range(8): t = k * math.tau / 8; d.line([(m, n), (m + math.cos(t) * 15, n + math.sin(t) * 15)], fill=(96, 64, 38), width=2); d.ellipse([m + math.cos(t) * 15 - 2, n + math.sin(t) * 15 - 2, m + math.cos(t) * 15 + 2, n + math.sin(t) * 15 + 2], fill=(150, 108, 68), outline=INK)
+            d.ellipse([m - 11, n - 11, m + 11, n + 11], outline=INK, width=5); d.ellipse([m - 10, n - 10, m + 10, n + 10], outline=(176, 124, 74), width=3)
+            d.ellipse([m - 4, n - 4, m + 4, n + 4], fill=MESSING, outline=INK)
+        room.add(b + 30, draw)
+    return item
+
+
 def tau():
     """Aufgeschossenes Tau mit Poller"""
     def item(room, x, y, w, h):
@@ -493,8 +509,9 @@ def tau():
     return item
 
 
-def kahn():
-    """Kleiner Kahn im Kanal, längs vertäut (ein Feld breit, drei hoch; Boden u-kanal setzen). Stelle boot."""
+def kahn(poller=()):
+    """Kleiner Kahn im Kanal, längs vertäut (ein Feld breit, drei hoch; Boden u-kanal setzen). poller: Felder der Poller am Kai für Bug- und
+    Heckleine. Stelle boot."""
     def item(room, x, y, w, h):
         a, b, c, e = kasten(x, y, w, h); m = (a + c) / 2
         room.spot("boot", a - 8, (b + e) / 2, "kahn")
@@ -504,9 +521,11 @@ def kahn():
             d.polygon([(m, b + 9), (m + 7, b + 24), (m + 7, e - 11), (m - 7, e - 11), (m - 7, b + 24)], fill=(150, 108, 68))
             for v in (b + 34, e - 26): d.rectangle([m - 8, v, m + 8, v + 5], fill=(176, 130, 84), outline=INK)
             d.line([(m + 3, b + 28), (m + 9, e - 18)], fill=(196, 160, 104), width=2)
-            d.line([(m - 11, b + 30), (a - 6, b + 34)], fill=(196, 170, 120), width=1)
             d.ellipse([m - 4, b + 14, m + 4, b + 22], fill=(255, 220, 130), outline=MESSING, width=2)                   # die Bootslaterne am Bug
         room.add(b - 600, draw); room.lamp(m, b + 18, 60, 0.9)
+        for (px, py), (sx, sy) in zip(poller, ((m - 8, b + 26), (m - 8, e - 8))):          # vom Dollbord durchhängend um den Poller
+            zx, zy = px * T + 18, py * T + 15; pts = [(sx, sy), ((sx + zx) / 2, (sy + zy) / 2 + 7), (zx, zy)]
+            room.add(zy + 8, lambda d, im, pts=pts: (d.line(pts, fill=(84, 62, 40), width=3), d.line(pts, fill=(206, 180, 128), width=1)))
     return item
 
 
@@ -541,7 +560,7 @@ def unterwasser():
 def glasdecke(room, x0, y0, x1, y1, art="wasser"):
     """Glasdecke über dem Feldrechteck (Deck-Ebene, durchscheinend). wasser: Sprossen, Lichtnetz und die Rümpfe der Boote, die über das Bett
     gleiten. polarlicht: grüne und violette Schleier, Sterne."""
-    a, b, c, e = x0 * T, y0 * T - 20, (x1 + 1) * T, (y1 + 1) * T - 20; W, H = c - a, e - b
+    a, b, c, e = x0 * T, y0 * T - 4, (x1 + 1) * T, (y1 + 1) * T - 4; W, H = c - a, e - b          # Oberkante unter allem, was an der Wand hängt
 
     def top(d, im):
         Y, X = np.mgrid[0:H, 0:W]; arr = np.zeros((H, W, 4), np.uint8)
@@ -571,7 +590,7 @@ def glasdecke(room, x0, y0, x1, y1, art="wasser"):
 
 # ====================== Dschungel, Pyramide ======================
 def glasfront(blick="pyramide"):
-    """Glasfront über die ganze Wandfläche. blick: pyramide | unterwasser | wasserfall | schacht."""
+    """Glasfront über die ganze Wandfläche. blick: pyramide | unterwasser | wasserfall."""
     def deco(room, d, im, px, py, pw, ph):
         a, b, c, e = int(px + 2), int(py + 5), int(px + pw - 2), int(py + ph - 8); W, H = c - a, e - b
         v = Image.new("RGB", (W, H)); dv = ImageDraw.Draw(v)
@@ -598,20 +617,6 @@ def glasfront(blick="pyramide"):
                 dv.ellipse([qx - 5, qy - 2, qx + 5, qy + 3], fill=col, outline=dark(col, 0.55)); dv.polygon([(qx - 5 * s, qy), (qx - 9 * s, qy - 3), (qx - 9 * s, qy + 4)], fill=col)
             for q in range(4, W, 11): dv.line([(q, H), (q + (q % 3) * 2 - 2, H - 9 - (q % 4) * 3)], fill=(30, 110, 90), width=2)
             dv.polygon([(W * 0.55, 0), (W * 0.95, 0), (W * 0.86, 7), (W * 0.62, 7)], fill=(14, 40, 64))        # ein Rumpf an der Oberfläche
-        elif blick == "schacht":
-            dv.rectangle([0, 0, W, H], fill=(30, 26, 34))
-            for k in range(0, H, 7):
-                dv.line([(0, k), (W, k)], fill=(46, 40, 48))
-                for q in range((k // 7 % 2) * 9, W, 18): dv.line([(q, k), (q, k + 7)], fill=(46, 40, 48))
-            for q in (W * 0.3, W * 0.7): dv.rectangle([q - 2, 0, q + 2, H], fill=(90, 96, 104)); dv.line([(q, 0), (q, H)], fill=(150, 156, 164))
-            m = W * 0.5; n = H * 0.52                                          # Boot auf der Hubplattform des Bootslifts
-            for q in (W * 0.3, W * 0.7): dv.line([(q, 0), (q, n)], fill=(200, 170, 90))
-            dv.rectangle([W * 0.26, n + 8, W * 0.74, n + 12], fill=(110, 116, 124), outline=(20, 20, 24))
-            dv.polygon([(m - 24, n - 2), (m + 24, n - 2), (m + 18, n + 8), (m - 18, n + 8)], fill=(150, 104, 62), outline=(20, 20, 24)); dv.rectangle([m - 16, n - 6, m + 16, n - 2], fill=(190, 140, 84))
-            for k in range(-2, 3): dv.rectangle([m + k * 7 - 2, n - 9, m + k * 7 + 2, n - 5], fill=(60, 44, 34))
-            for q in (m - 20, m - 6, m + 9, m + 21): dv.line([(q, n + 12), (q, H)], fill=(120, 200, 226))
-            dv.ellipse([W * 0.06, H * 0.2, W * 0.06 + 16, H * 0.2 + 20], fill=(255, 150, 50)); dv.ellipse([W * 0.06 + 4, H * 0.2 + 6, W * 0.06 + 12, H * 0.2 + 16], fill=(255, 220, 120))
-            dv.rectangle([0, H - 6, W, H], fill=(40, 110, 140))
         else:                                                                  # wasserfall: das Wasser fällt vor der Scheibe
             arr = np.zeros((H, W, 3), np.uint8); Y, X = np.mgrid[0:H, 0:W]; gx = X + a
             arr[:] = (120, 196, 214)
@@ -624,44 +629,50 @@ def glasfront(blick="pyramide"):
                 for k in range(0, H, 6): dv.ellipse([q0 + (k % 5), k, q0 + 9 + (k % 4), k + 7], fill=[(98, 148, 72), (64, 110, 56), (126, 172, 86)][k // 6 % 3])
         im.paste(v, (a, b))
         d.rectangle([a - 1, b - 1, c, e], outline=INK)
-        rahmen = {"pyramide": (150, 110, 70), "unterwasser": MESSING, "schacht": SAND3, "wasserfall": (84, 80, 76)}[blick]
+        rahmen = {"pyramide": (150, 110, 70), "unterwasser": MESSING, "wasserfall": (84, 80, 76)}[blick]
         n = max(1, round(W / 62))
         for k in range(n + 1): q = a + k * (W - 2) / n; d.rectangle([q - 1, b, q + 1, e], fill=rahmen)
         d.rectangle([a - 1, b - 2, c, b + 1], fill=rahmen); d.rectangle([a - 2, e - 1, c + 1, e + 3], fill=dark(rahmen, 0.8), outline=INK)
         d.line([(a + 6, b + 5), (a + 18, b + 5)], fill=(255, 255, 255))
-        room.lamp((a + c) / 2, py + ph + 16, max(60, W * 0.5), {"pyramide": 0.8, "unterwasser": 0.5, "schacht": 0.3, "wasserfall": 0.6}[blick])
+        room.lamp((a + c) / 2, py + ph + 16, max(60, W * 0.5), {"pyramide": 0.8, "unterwasser": 0.5, "wasserfall": 0.6}[blick])
     return deco
 
 
 def wasserwand():
-    """Die Wasserwand als vierte Wand: das Wasser fällt hinter Glas über die ganze Fläche, unten Gischt, von unten grün und golden angestrahlt."""
+    """Die Wasserwand als vierte Wand: Hinter einer rahmenlosen Glasfront (Stoßfugen alle zwei Felder, Schiene in der Felsschwelle) fällt das Wasser
+    über die ganze Fläche, unten Gischt, von unten grün und golden angestrahlt."""
     def deco(room, d, im, px, py, pw, ph):
         a, b, W, H = int(px), int(py + 2), int(pw), int(ph - 2)
         Y, X = np.mgrid[0:H, 0:W]; gx = X + a; arr = np.zeros((H, W, 3), np.float32)
         arr[:] = (112, 190, 208)
         s = N.hash2(gx // 2, 0 * Y, 868); t = N.fbm(gx * 4, Y * 0.6 + b, 34, 869, 2)
         arr[s > 0.5] = (168, 222, 232); arr[(s > 0.78) | (t > 0.63)] = (240, 250, 252); arr[s < 0.12] = (76, 150, 176)
-        k = np.clip((Y - H * 0.45) / (H * 0.55), 0, 1)[..., None]                            # Strahler am Fuß: abwechselnd Grün und Gold
+        k = np.clip((Y - H * 0.2) / (H * 0.6), 0, 1)[..., None]                            # Strahler am Fuß: abwechselnd Grün und Gold
         farbe = np.where(((gx // 48) % 2 == 0)[..., None], np.array((70, 220, 130), np.float32), np.array((250, 200, 80), np.float32))
-        glut = np.clip(1 - np.abs((gx % 48) - 24) / 26.0, 0, 1)[..., None] * k * 0.62
+        glut = np.clip(1 - np.abs((gx % 48) - 24) / 28.0, 0, 1)[..., None] * k * 0.74
         arr = arr * (1 - glut) + farbe * glut
         arr[(Y > H - 8) & (N.hash2(gx // 2, Y // 2, 870) < 0.55)] = (250, 255, 255)
         im.paste(Image.fromarray(arr.astype(np.uint8), "RGB"), (a, b))
-        for q in range(a, a + W + 1, 64): d.line([(q, b), (q, b + H)], fill=(214, 236, 244), width=1)
+        for q in range(a + 24, a + W, 48): d.ellipse([q - 4, b + H - 9, q + 4, b + H - 3], fill=(60, 62, 70), outline=INK); d.point((q, b + H - 7), fill=(255, 250, 220))      # Strahler im Wasser
+        for q in range(a, a + W, 64):          # Glasscheiben: Stoßfuge, Spiegelung, Punkthalter
+            if q > a: d.line([(q - 1, b), (q - 1, b + H)], fill=(70, 120, 136)); d.line([(q, b), (q, b + H)], fill=(236, 248, 252))
+            for k, w_ in ((14, 3), (22, 1)): d.line([(q + k + 12, b + 4), (q + k - 6, b + 30)], fill=(250, 254, 255), width=w_)
+            for u in (q + 4, q + 58):
+                for v in (b + 5, b + H - 14): d.ellipse([u - 1, v - 1, u + 1, v + 1], fill=STAHL)
         d.line([(a, b), (a + W, b)], fill=(84, 80, 76), width=3)
-        for q in range(a + 24, a + W, 48): d.ellipse([q - 4, b + H - 5, q + 4, b + H + 1], fill=(60, 62, 70), outline=INK); d.point((q, b + H - 3), fill=(255, 250, 220))
+        d.rectangle([a, b + H - 3, a + W - 1, b + H + 1], fill=STAHL2, outline=INK); d.line([(a + 1, b + H - 2), (a + W - 2, b + H - 2)], fill=STAHL)          # Schiene
         room.lamp(a + W / 2, py + ph + 20, W * 0.55, 0.8)
     return deco
 
 
-def hiero(seed=0):
+def hiero():
     """Hieroglyphenband auf Putz: Vogel, Auge, Welle, Sonnenscheibe, Schilf, Hand (Bildzeichen, keine Schrift)"""
     def deco(room, d, im, px, py, pw, ph):
         a, b, c, e = px + 2, py + 6, px + pw - 2, py + ph - 14
         d.rectangle([a, b, c, e], fill=(238, 218, 166), outline=SAND3)
         for v in (b + 2, e - 3): d.line([(a + 1, v), (c - 1, v)], fill=(44, 92, 132), width=2)
         d.line([(a + 1, (b + e) / 2), (c - 1, (b + e) / 2)], fill=(170, 136, 86))
-        r = N.rnd(int(px * 7 + py * 3 + seed))
+        r = N.rnd(int(px * 7 + py * 3))
         for j, v in enumerate((b + 6, (b + e) / 2 + 3)):
             for q in range(int(a) + 5, int(c) - 9, 12):
                 k = int(r.integers(0, 6)); col = [(120, 60, 40), (40, 80, 130), (30, 30, 30), (150, 110, 40)][int(r.integers(0, 4))]; hh = (e - b) / 2 - 10
@@ -841,8 +852,8 @@ def fernrohr():
     return item
 
 
-def fels(moos=False):
-    """Findling auf einem Feld"""
+def fels():
+    """Bemooster Findling auf einem Feld"""
     def item(room, x, y, w, h):
         a, b = x * T, y * T
 
@@ -850,8 +861,7 @@ def fels(moos=False):
             room.shadow(a + 3, b + 14, a + 29, b + 29, 1)
             d.polygon([(a + 4, b + 28), (a + 2, b + 16), (a + 9, b + 5), (a + 20, b + 2), (a + 29, b + 13), (a + 28, b + 27)], fill=(126, 120, 114), outline=INK)
             d.polygon([(a + 6, b + 16), (a + 10, b + 7), (a + 19, b + 5), (a + 14, b + 15)], fill=(156, 150, 144)); d.line([(a + 16, b + 16), (a + 24, b + 26)], fill=(86, 82, 80))
-            if moos:
-                for qx, qy, r in ((9, 6, 5), (17, 3, 6), (24, 9, 4)): d.ellipse([a + qx - r, b + qy - r * 0.6, a + qx + r, b + qy + r * 0.6], fill=(98, 148, 72), outline=(62, 108, 54))
+            for qx, qy, r in ((9, 6, 5), (17, 3, 6), (24, 9, 4)): d.ellipse([a + qx - r, b + qy - r * 0.6, a + qx + r, b + qy + r * 0.6], fill=(98, 148, 72), outline=(62, 108, 54))
         room.add(b + 29, draw)
     return item
 
@@ -869,6 +879,36 @@ def quelle():
             d.line([(a + 16, b + 2), (a + 16, b + 17)], fill=(226, 250, 252), width=2); d.ellipse([a + 12, b + 15, a + 20, b + 21], outline=(226, 250, 252))
             d.ellipse([a + 10, b - 6, a + 18, b - 1], fill=(98, 148, 72))
         room.add(b + 30, draw)
+    return item
+
+
+def feuerschale():
+    """Feuerschale aus Gusseisen auf einem Steinring (ein Feld). Stelle feuer."""
+    def item(room, x, y, w, h):
+        cx, cy = x * T + 16, y * T + 18
+        room.spot("feuer", cx, cy, "feuerschale")
+
+        def draw(d, im):
+            room.shadow(cx - 14, cy - 6, cx + 14, cy + 11, 1)
+            for k in range(10): t = k * math.tau / 10; q, v = cx + math.cos(t) * 12, cy + 4 + math.sin(t) * 7; d.ellipse([q - 4, v - 3, q + 4, v + 3], fill=[(150, 144, 138), (118, 112, 108)][k % 2], outline=INK)
+            d.ellipse([cx - 11, cy - 8, cx + 11, cy + 7], fill=GUSS, outline=INK); d.ellipse([cx - 9, cy - 8, cx + 9, cy + 2], fill=(120, 40, 20), outline=(84, 86, 92))
+            for k in range(6): d.ellipse([cx - 7 + k * 2.6, cy - 4 + (k % 2) * 2, cx - 4 + k * 2.6, cy - 1 + (k % 2) * 2], fill=GLUT if k % 2 else (90, 60, 44))
+            for q, L, col in ((-5, 11, GLUT), (5, 13, GLUT), (0, 19, GLUT), (-2, 12, (255, 190, 70)), (3, 9, (255, 224, 130))): d.polygon([(cx + q - 4, cy - 2), (cx + q + 1, cy - 2 - L), (cx + q + 4, cy - 2)], fill=col)
+        room.add(cy + 11, draw); room.lamp(cx, cy + 4, 92, 1.0)
+    return item
+
+
+def tropfstein():
+    """Gruppe von Tropfsteinen am Boden, die höchste mit nasser Kante (ein Feld)"""
+    def item(room, x, y, w, h):
+        a, b = x * T, y * T
+
+        def draw(d, im):
+            room.shadow(a + 3, b + 16, a + 29, b + 30, 1)
+            for m, e, r_, L in ((a + 22, b + 23, 6, 21), (a + 10, b + 25, 8, 37), (a + 20, b + 30, 6, 15)):
+                d.polygon([(m - r_, e), (m - r_ * 0.55, e - L * 0.55), (m, e - L), (m + r_ * 0.6, e - L * 0.5), (m + r_, e)], fill=(136, 130, 122), outline=INK); d.ellipse([m - r_, e - 3, m + r_, e + 2], fill=(136, 130, 122))
+                d.line([(m - r_ * 0.5, e - 2), (m - r_ * 0.2, e - L * 0.6), (m, e - L + 4)], fill=(196, 206, 206)); d.line([(m + r_ * 0.5, e - 1), (m + r_ * 0.3, e - L * 0.45)], fill=(88, 84, 80), width=2)
+        room.add(b + 31, draw)
     return item
 
 
@@ -916,8 +956,51 @@ def wurzelwand():
     return deco
 
 
+def kunstbaum():
+    """Stamm des Kunstbaums mitten in der Höhle (3 x 2): runde Borke, am Boden laufen Wurzeln aus, oben fächert er unter der Decke in einen Kranz aus
+    Wurzeln auf (von dort ziehen die Stränge von wurzeldecke weiter). Was nördlich über sein Feld ragt, liegt auf der Deck-Ebene."""
+    def item(room, x, y, w, h):
+        a, b, c, e = kasten(x, y, w, h); m, fuss, kopf, rx, ry = (a + c) / 2, e - 17, b - 20, w * T / 2 - 10, 14
+        x0, y0 = int(a) - 8, int(kopf) - ry - 4; W, H = int(c) + 8 - x0, int(e) - y0
+        Y, X = np.mgrid[0:H, 0:W]; X = X + x0; Y = Y + y0
+        t = np.clip((fuss - Y) / (fuss - kopf), 0, 1); hw = rx * (0.84 + 0.24 * np.exp(-t * 6) + 0.16 * np.exp(-(1 - t) * 7)); u = np.clip((X - m) / hw, -1, 1)
+        oval = lambda n, r_, q=1.0: ((X - m) / (r_ * q)) ** 2 + ((Y - n) / (ry * q)) ** 2 <= 1
+        k_unten, k_oben = rx * 1.08, rx * 1.0
+        stamm = ((Y >= kopf) & (Y <= fuss) & (np.abs(X - m) <= hw)) | (oval(fuss, k_unten) & (Y > fuss)) | oval(kopf, k_oben)
+        borke = N.fbm((np.arcsin(u) * 52 + 400) * 2.2, Y * 0.42 + 90, 20, 844, 2); rgb = np.zeros((H, W, 3), np.float32)
+        rgb[:] = (118, 85, 54); rgb[borke > 0.56] = (146, 108, 70); rgb[borke < 0.43] = (74, 50, 32)
+        rgb *= np.select([u < -0.72, u < 0.12, u < 0.6, u < 0.86], [0.9, 1.14, 0.94, 0.76], 0.58)[..., None]                    # Rundung: Licht von links
+        rgb *= (1 - 0.5 * np.clip(1 - (Y - kopf) / 22.0, 0, 1))[..., None]                                                          # nach oben ins Dunkel unter der Decke
+        innen = np.pad(stamm, 1); rand = stamm & ~(innen[:-2, 1:-1] & innen[2:, 1:-1] & innen[1:-1, :-2] & innen[1:-1, 2:]); rgb[rand] = INK[:3]
+        bild = np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), np.where(stamm, 255, 0).astype(np.uint8)]); teil = int(b) - y0
+
+        def draw(d, im):
+            room.shadow(m - rx - 6, fuss - ry, m + rx + 8, fuss + ry + 2, 1)
+            for i, (dx, dy) in enumerate(((-66, -8), (-60, 12), (-40, 26), (-14, 30), (17, 29), (42, 25), (62, 9), (66, -11))):                   # Wurzelanlauf
+                p = [(m + dx * (0.45 + 0.55 * k / 7), fuss + dy * (0.45 + 0.55 * k / 7) + math.sin(k * 1.3 + i * 2) * 2) for k in range(8)]
+                for dick, col in ((2, (56, 38, 24)), (0, (122, 88, 56) if i % 2 else (106, 76, 48))):
+                    for k in range(7): d.line([p[k], p[k + 1]], fill=col, width=max(2, 12 - k * 2) + dick)
+                d.line([(q, v - 2) for q, v in p[:5]], fill=(170, 130, 84), width=1)
+            im.alpha_composite(Image.fromarray(bild[teil:], "RGBA"), (x0, int(b)))
+            for q, v, r_ in ((m - 24, fuss - 14, 5), (m - 15, fuss - 9, 4), (m + 14, fuss - 20, 4)):                                                # Leuchtpilze an der Borke
+                d.pieslice([q - r_, v - r_, q + r_, v + r_], 180, 360, fill=(110, 230, 214), outline=(40, 130, 130)); d.line([(q, v), (q, v + 3)], fill=(236, 232, 214))
+        room.add(e - 1, draw)
+
+        def oben(d, im):                       # die Deck-Ebene bekommt kein Raumlicht: hier so abdunkeln wie Room.render das Übrige
+            k = min(1.0, room.light); teil_ = bild[:teil].copy(); teil_[..., :3] = np.clip(teil_[..., :3] * k + (k - 1) * np.array([12, 8, -6]), 0, 255)
+            im.alpha_composite(Image.fromarray(teil_, "RGBA"), (x0, y0))
+            for i, (g, L) in enumerate(((200, 62), (340, 64), (232, 46), (308, 48), (270, 40), (172, 66), (8, 66), (146, 54), (34, 56), (112, 34), (68, 36))):      # Wurzelkranz an der Decke, hinten zuerst
+                t = math.radians(g); p = [(m + math.cos(t) * L * k / 6, kopf - 2 + math.sin(t) * L * 0.6 * k / 6 + math.sin(k * 1.4 + i) * 1.5) for k in range(7)]
+                for dick, col in ((2, (50, 34, 22, 255)), (0, ((118, 85, 54, 255), (102, 73, 46, 255))[i % 2])):
+                    for k in range(6): d.line([p[k], p[k + 1]], fill=col, width=max(3, 14 - k * 2) + dick)
+                d.line([(q, v - 3) for q, v in p[1:6]], fill=(164, 124, 80, 255), width=1)
+        room.top(oben)
+    return item
+
+
 def wurzeldecke(room, straenge):
-    """Wurzeln unter der Decke (Deck-Ebene): jeder Strang eine Folge von Feldpunkten, geschwungen, zum Ende dünner, mit Seitenwurzeln"""
+    """Wurzeln unter der Decke (Deck-Ebene, unter allen anderen Deckenstücken: der Stamm verdeckt ihren Anfang): jeder Strang eine Folge von
+    Feldpunkten, geschwungen, zum Ende dünner, mit Seitenwurzeln"""
     def top(d, im):
         for i, pts in enumerate(straenge):
             p = []
@@ -931,27 +1014,41 @@ def wurzeldecke(room, straenge):
                 wd = max(3, 11 - j * 8 // len(p))
                 d.line([p[j], p[j + 1]], fill=[(132, 96, 60, 255), (112, 80, 52, 255)][i % 2], width=wd); d.line([(p[j][0] - 1, p[j][1] - wd // 3), (p[j + 1][0] - 1, p[j + 1][1] - wd // 3)], fill=(180, 138, 90, 255), width=1)
                 if j % 5 == 3: d.line([p[j], (p[j][0] + 9 - (j % 2) * 18, p[j][1] + 12)], fill=(112, 80, 52, 255), width=2)
-    room.top(top)
+    room.tops.insert(0, top)
 
 
 def gelaender():
-    """Seilgeländer mit Holzpfosten an der Kante des Decks (Stück als Lauf; Boden u-kronen setzen): steht an der Seite, an der das Deck liegt."""
+    """Seilgeländer mit Holzpfosten an der Kante des Decks (Boden u-kronen setzen): Jedes Feld zeichnet seinen Lauf an der Seite, an der das Deck
+    liegt; ein Feld, das das Deck nur über Eck berührt, zeichnet die Ecke mit ihrem Pfosten."""
     def item(room, x, y, w, h):
-        a, b, c, e = kasten(x, y, w, h)
         deck = lambda i, j: 0 <= j < room.h and 0 <= i < room.w and room.kind[j][i] not in ("wall", "void", None) and room.kind[j][i] not in SZENE
+        lauf = lambda i, j: 0 <= j < room.h and 0 <= i < room.w and room.plan[j][i] == room.plan[y][x]
+        quer, laengs, pf = [], [], []
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                a, b, c, e = kasten(i, j, 1, 1); n, s, o, l = deck(i, j - 1), deck(i, j + 1), deck(i + 1, j), deck(i - 1, j)
+                if not (n or s or o or l):                                       # Außenecke
+                    ost, sued = deck(i + 1, j + 1) or deck(i + 1, j - 1), deck(i + 1, j + 1) or deck(i - 1, j + 1)
+                    q, v = c - 4 if ost else a + 4, e - 4 if sued else b + 8
+                    quer.append((q, c, v) if ost else (a, q, v)); laengs.append((q, v, e) if sued else (q, b, v)); pf.append((q, v)); continue
+                q, v = c - 4 if o else a + 4, e - 4 if s else b + 8
+                if n or s:
+                    q0, q1 = (q if l else a), (q if o else c); quer.append((q0, q1, v))
+                    if not (o or l): pf.append((a + 16, v))
+                    pf += [(k, v) for k, i_ in ((a, i - 1), (c, i + 1)) if not lauf(i_, j) and q0 <= k <= q1]
+                if o or l: laengs.append((q, v, e - 6) if n else (q, b, v) if s else (q, b, e)); pf.append((q, v) if n or s else (q, b + 16))
+                if n and (o or l): pf.append((q, e - 6))
 
-        def draw(d, im):
-            if w >= h:
-                v = e - 4 if any(deck(i, y + 1) for i in range(x, x + w)) else b + 8
-                d.rectangle([a, v + 2, c, v + 5], fill=(128, 98, 62))
-                for q in range(int(a), int(c) + 1, 32): d.rectangle([q - 2, v - 14, q + 2, v + 3], fill=(150, 110, 70), outline=INK)
-                for k in (-11, -5): d.line([(a, v + k), (c, v + k)], fill=(236, 216, 170), width=2)
-            else:
-                q = c - 4 if any(deck(x + 1, j) for j in range(y, y + h)) else a + 4
-                d.rectangle([q - 2, b, q + 2, e], fill=(128, 98, 62))
-                for v in range(int(b), int(e) + 1, 32): d.rectangle([q - 2, v - 12, q + 2, v + 3], fill=(150, 110, 70), outline=INK)
-                d.line([(q, b - 8), (q, e - 8)], fill=(236, 216, 170), width=2)
-        room.add((e - 1) if w >= h else e, draw)
+        def zug(d, im):
+            for q0, q1, v in quer:
+                d.rectangle([q0, v + 2, q1, v + 5], fill=(128, 98, 62))
+                for k in (-11, -5): d.line([(q0, v + k), (q1, v + k)], fill=(236, 216, 170), width=2)
+            for q, v0, v1 in laengs: d.rectangle([q - 2, v0 + 2, q + 1, v1 + 5], fill=(128, 98, 62)); d.line([(q, v0 - 11), (q, v1 - 5)], fill=(236, 216, 170), width=2)
+
+        def pfosten(d, im):
+            for q, v in pf: d.rectangle([q - 2, v - 14, q + 2, v + 3], fill=(150, 110, 70), outline=INK)
+        unten = y * T - 2 if h > w else (y + h) * T - 1
+        room.add(unten, zug); room.add(unten + 0.5, pfosten)
     return item
 
 
@@ -998,14 +1095,19 @@ def gondel(room, p0, p1, bei=0.5):
 
 
 def lichtstrahl(room, x, y, breit=1.6):
-    """Sonnenstrahl aus einem Lichtschacht auf das Feld (Deck-Ebene, durchscheinend)"""
+    """Sonnenstrahl aus einem Lichtschacht auf das Feld (Deck-Ebene, durchscheinend): Der Schacht läuft als offener Kanal durch das Mauerwerk über
+    der Nordwand (Kartenrand bis Oberkante der Wandfläche) und mündet dort."""
     cx, cy = x * T, y * T
 
     def top(d, im):
         ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); do = ImageDraw.Draw(ov)
-        do.polygon([(cx - 10, cy - 150), (cx + 10, cy - 150), (cx + breit * T, cy), (cx - breit * T, cy)], fill=(255, 240, 180, 46))
+        do.polygon([(cx - 9, T + 2), (cx + 9, T + 2), (cx + breit * T, cy), (cx - breit * T, cy)], fill=(255, 240, 180, 52))
         do.ellipse([cx - breit * T, cy - 14, cx + breit * T, cy + 14], fill=(255, 244, 200, 62))
         im.alpha_composite(ov)
+        d.rectangle([cx - 15, 0, cx + 15, T + 2], fill=SAND2 + (255,), outline=INK + (255,))                       # Laibung aus Quadern
+        for v in range(7, T, 8): d.line([(cx - 14, v), (cx + 14, v)], fill=SAND3 + (255,))
+        for v in range(T + 2): d.line([(cx - 9, v), (cx + 9, v)], fill=(255, 252 - v // 3, 226 - v * 2, 255))       # Himmel oben, warm zur Mündung
+        for q in (cx - 10, cx + 10): d.line([(q, 0), (q, T + 2)], fill=(110, 82, 48, 255))
     room.top(top); room.lamp(cx, cy, 70, 1.0)
 
 

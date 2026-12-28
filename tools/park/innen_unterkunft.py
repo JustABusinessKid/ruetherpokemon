@@ -16,7 +16,7 @@ sys.path[:0] = [str(HIER), str(HIER.parent / "ibiza")]
 from inroom import T
 import infurn as F, infurn2 as G
 import moebel_unterkunft as M, moebel_unterkunft2 as U
-from moebel_unterkunft import Raum, MESSING, KUPFER, GUSS, SAND, SAND2, GOLD, GLUT
+from moebel_unterkunft import Raum, MESSING, GUSS, SAND, SAND2, GOLD, GLUT
 
 # Kennung: (Name, Art, Welt, Preis in Euro, Lage als Außenfeld, Zugang (Karte, x, y), Feld des Gangnetzes für den Fluchtweg, Zugang in Worten)
 # Lage = unterkuenfte[].meter / 1,28, abgerundet. Fluchtweg = nächstes begehbares Feld in innen.servicegaenge.raster zur Lage, das an eine Gangwand
@@ -25,7 +25,7 @@ from moebel_unterkunft import Raum, MESSING, KUPFER, GUSS, SAND, SAND2, GOLD, GL
 # (Dschungelversteck: 349/160 statt 350/160).
 # Zugänge auf park-pyramide und park-polarhalle stehen in Feldern des Gebäudes (Außenfeld minus linke obere Ecke des rechteck der JSON).
 LAGE = {
-    "park-u-maschinenkammer": ("Maschinenkammer", "signature", "maschinen", 1000, (145, 315), ("park-gaenge", 161, 315), (156, 306), "Wartungstür"),
+    "park-u-maschinenkammer": ("Maschinenkammer", "signature", "maschinen", 1000, (145, 315), ("park-gaenge", 161, 314), (156, 306), "Wartungstür"),
     "park-u-dschungelversteck": ("Dschungelversteck", "signature", "dschungel", 2000, (383, 117), ("park", 386, 114), (349, 160), "Leiter"),
     "park-u-unterwasserkapsel": ("Unterwasserkapsel", "signature", "hafen", 3000, (167, 210), ("park", 165, 226), (155, 217), "Lagertür"),
     "park-u-wasserfall": ("Hinter dem Wasserfall", "signature", "dschungel", 4000, (257, 141), ("park", 261, 129), (273, 164), "Felsentür"),
@@ -33,7 +33,7 @@ LAGE = {
     "park-u-untergrundgrotte": ("Untergrundgrotte", "hoehle", "maschinen", 800, (206, 325), ("park", 213, 328), (206, 324), "Werkzeugschrank"),
     "park-u-kanalgrotte": ("Kanalgrotte", "hoehle", "hafen", 1200, (210, 112), ("park-gaenge", 210, 144), (202, 138), "Luke"),
     "park-u-wurzelhoehle": ("Wurzelhöhle", "hoehle", "dschungel", 1000, (292, 145), ("park", 295, 142), (300, 146), "Wurzelgang"),
-    "park-u-wasserfallgrotte": ("Wasserfallgrotte", "hoehle", "dschungel", 1500, (266, 147), ("park", 266, 146), (275, 163), "Felsspalt"),
+    "park-u-wasserfallgrotte": ("Wasserfallgrotte", "hoehle", "dschungel", 1500, (266, 147), ("park", 272, 146), (275, 163), "Felsspalt"),
     "park-u-grabkammer": ("Grabkammer", "hoehle", "dschungel", 2500, (339, 164), ("park-pyramide", 10, 46), (342, 167), "Steinwand"),
     "park-u-eishoehle": ("Eishöhle", "hoehle", "polar", 2000, (441, 337), ("park-polarhalle", 81, 80), (437, 357), "Luke"),
     "park-u-reserve-1": ("Reserveraum 1", "reserve", "hafen", 0, (203, 160), ("park-gaenge", 206, 154), (207, 159), "Bautür"),
@@ -107,8 +107,8 @@ def dschungelversteck():
         "~~ggg#####..##TETgg~~~",
         "~~g===========TeT=g~~~",
         "Y~g=HH===WW=======g~Y~",
-        "~~g======WW==j=o=fg~~~",
-        "~~gj==============g~~~",
+        "~~g======WW==o====g~~~",
+        "~~gj====j=======f=g~~~",
         "~~ggg==gggggggggggg~~Y",
         "~Y~~~~x~~~Y~~~~Y~~~~~~"],
         krone="holz", zugang_art="luke", floor="oak", wall="u-bambus", floors={"~": "u-kronen", "=": "u-steg", ":": "u-steg"},
@@ -127,8 +127,9 @@ def dschungelversteck():
 
 
 def unterwasserkapsel():
-    """Unter dem Hafenbecken: Schiffsplanken, Messing, Kamin; Glasfront und Glaswand ins Wasser, Glasdecke über dem Bett, über das die Boote gleiten.
-    Zugang: Treppe hinter einer Tür, die oben am Kai wie ein Lagerraum aussieht. Fluchtweg: Schott in der Westwand."""
+    """Unter dem Hafenbecken: Schiffsplanken, Messing, Kamin; Glasfront und Glaswand ins Wasser, Glasdecke über dem Bett, über das die Boote gleiten,
+    zwei Sessel an der Ostwand aus Glas, Steuerrad. Zugang: Treppe hinter einer Tür, die oben am Kai wie ein Lagerraum aussieht; Fässer und Tau
+    am Fuß der Treppe setzen das fort. Fluchtweg: Schott in der Westwand."""
     kid = "park-u-unterwasserkapsel"
     r = raum(kid, [
         "################uuu#",
@@ -139,52 +140,57 @@ def unterwasserkapsel():
         "#StS....*......|uuu#",
         "f......rrrr....|uuu#",
         "#MAZ#..rrrr.k..|uuu#",
-        "#####..........|uuu#",
-        "#wWW#.........a|uuu#",
-        "#c:::....==....|uuu#",
+        "#####........C.|uuu#",
+        "#wWW#...a==h.t.|uuu#",
+        "#c:::..ao==..C.|uuu#",
         "##########x#########"],
         krone="holz", zugang_art="lager", floor="u-holz", wall="u-planke", light=0.92, glas="u-wasser", floors={":": "slate", "=": "stairs"},
         stellen={"U": ("aussicht", "hafenbecken")},
         walls={"K": dict(deco=U.kamin(), split=2), "J": dict(deco=U.schiffslaterne()), "Z": dict(deco=U.seekarte()), "U": dict(deco=U.glasfront("unterwasser")), "|": dict(style="u-glas"),
                "M": dict(deco=G.picture("mirror", MESSING)), "A": dict(deco=G.shelf("towels", (120, 84, 52))), "f": dict(deco=M.fluchttuer_seite("schott"), **FLUCHT)},
-        legend={"b": dict(item=U.bett("koje")), "S": dict(item=F.armchair((44, 76, 116), guests=0, face="n")), "t": dict(item=F.table("round", (150, 108, 68), guests=0, seats=0, sets=False, deco="candle")),
+        legend={"b": dict(item=U.bett("koje")), "S": dict(item=F.armchair((44, 76, 116), guests=0, face="n")), "C": dict(item=F.armchair((44, 76, 116), guests=0, face="e")), "t": dict(item=F.table("round", (150, 108, 68), guests=0, seats=0, sets=False, deco="candle")),
                 "r": dict(item=F.rug((44, 76, 116), (236, 222, 184), "border"), walk=True), "@": dict(item=M.stelle("morgen", "boote-ueber-dem-bett"), walk=True),
-                "k": dict(item=U.kiste("see")), "a": dict(item=U.fass()), "u": dict(item=U.unterwasser(), floor="u-wasser"),
+                "k": dict(item=U.kiste("see")), "a": dict(item=U.fass()), "o": dict(item=U.tau()), "h": dict(item=U.steuerrad(), floor="u-holz"), "u": dict(item=U.unterwasser(), floor="u-wasser"),
                 "W": dict(item=U.wanne("kupfer"), floor="slate"), "w": dict(item=U.waschtisch("holz"), floor="slate"), "c": dict(item=G.roomitem("toilet"), floor="slate")})
     U.glasdecke(r, 8, 3, 14, 6, "wasser")
+    r.spot("feuer", 2 * T, 3.5 * T, "kamin")
+    for y in range(4, 11): r.spot("aussicht", 14.5 * T, (y + 0.5) * T, "hafenbecken")          # die zweite Glaswand
     return bereiche(r, kid, ("schlafplatz", "Bett unter der Glasdecke", (8, 3, 14, 6), "glasdecke"), ("kamin", "Kaminecke", (1, 3, 6, 5), "kamin"),
-                    ("bad", "Bad mit Kupferwanne", (1, 9, 4, 10)), ("zugang", "Treppe zur Lagertür", (5, 8, 14, 10)), ("fluchtweg", "Schott zum Servicegang", (1, 6, 3, 6)))
+                    ("bad", "Bad mit Kupferwanne", (1, 9, 4, 10)), ("ausguck", "Sessel an der Glaswand", (12, 7, 14, 10), "glaswand"), ("zugang", "Treppe zur Lagertür", (5, 8, 11, 10)), ("fluchtweg", "Schott zum Servicegang", (1, 6, 3, 6)))
 
 
 def wasserfall():
-    """Raum im Fels hinter der Wasserwand: Sie ist die vierte Wand und wird am Fuß grün und golden angestrahlt. Steinbadewanne an der Wasserwand,
-    Bett auf einem Felssockel. Zugang: Felsentür am Steg des Tempelpfads, dahinter ein Gang im Fels. Fluchtweg: Tür in der Ostwand."""
+    """Raum im Fels hinter der Wasserwand: Sie ist die vierte Wand, fällt direkt hinter der Glasfront und wird am Fuß grün und golden angestrahlt.
+    Steinbadewanne auf Sandsteinplatten am Glas, Feuerschale mit zwei Sesseln zum Wasser, Bett auf einem Holzdeck, Tropfsteine, Moos und Farn.
+    Zugang: Felsentür am Steg des Tempelpfads, dahinter ein schmaler Gang im Fels. Fluchtweg: Tür in der Ostwand."""
     kid = "park-u-wasserfall"
     r = raum(kid, [
         "##################",
         "#NLWWWWWWWWWWWWFT#",
         "##################",
-        "#j,.BBBi.@....j,.#",
-        "#,..BBB.......,..#",
-        "#.......*...bb...#",
-        "#..ss.......bb...e",
-        "#,i........n....,#",
-        "##MA##........o###",
-        "######.......#####",
-        "#w:::.......######",
-        "#c::#......#######",
-        "#####..j..########",
+        "#::BBBi.@......j,#",
+        "#,:BBB:....*.....#",
+        "#::::...y...nbbn=#",
+        "#ss....SqS..=bb==e",
+        "#jz.........=k==o#",
+        "##MA##.....zo#####",
+        "######....########",
+        "#w:::...i#########",
+        "#c::#..,##########",
+        "#####..j##########",
         "######x###########"],
-        krone="fels", zugang_art="spalt", floor="u-fels", wall="u-fels", light=0.9, floors={":": "u-sandstein"},
+        krone="fels", zugang_art="felsentuer", floor="u-fels", wall="u-fels", light=0.9, floors={":": "u-sandstein", "=": "u-holz"},
         stellen={"W": ("aussicht", "wasserwand")},
         walls={"W": dict(deco=U.wasserwand()), "T": dict(deco=U.fackel()), "M": dict(deco=G.picture("mirror", SAND2)), "A": dict(deco=G.shelf("towels", (96, 66, 42))),
                "e": dict(deco=M.fluchttuer_seite("stahl"), **FLUCHT)},
-        legend={",": dict(item=U.moos(), walk=True), "B": dict(item=U.wanne("stein")), "i": dict(item=G.torch()), "b": dict(item=U.bett("smaragd")), "s": dict(item=G.bench((150, 144, 138))), "j": dict(item=U.farn(True)),
-                "n": dict(item=F.table("round", SAND, guests=0, seats=0, sets=False, deco="candle")), "o": dict(item=U.fels(True)),
+        legend={",": dict(item=U.moos(), walk=True), "B": dict(item=U.wanne("stein"), floor="u-sandstein"), "i": dict(item=G.torch()), "b": dict(item=U.bett("smaragd"), floor="u-holz"), "s": dict(item=G.bench((150, 144, 138)), floor="u-sandstein"),
+                "j": dict(item=U.farn(True)), "z": dict(item=U.tropfstein()), "o": dict(item=U.fels()), "y": dict(item=U.feuerschale()), "S": dict(item=F.armchair((30, 110, 84), guests=0, face="n")),
+                "q": dict(item=F.table("round", SAND, guests=0, seats=0, sets=False, deco="candle")), "n": dict(item=G.roomitem("night"), floor="u-holz"), "k": dict(item=U.kiste("see"), floor="u-holz"),
                 "@": dict(item=M.stelle("morgen", "bad-an-der-wasserwand"), walk=True),
                 "w": dict(item=U.waschtisch("stein"), floor="u-sandstein"), "c": dict(item=G.roomitem("toilet"), floor="u-sandstein")})
-    return bereiche(r, kid, ("schlafplatz", "Bett auf dem Felssockel", (10, 4, 16, 7)), ("wanne", "Steinbadewanne an der Wasserwand", (1, 3, 9, 5), "wasserwand"),
-                    ("bad", "Waschnische", (1, 10, 4, 11)), ("zugang", "Gang im Fels", (5, 9, 12, 12)), ("fluchtweg", "Tür zum Servicegang", (15, 6, 16, 6)))
+    F.rug((30, 110, 84), GOLD, "border")(r, 6, 6, 5, 2)
+    return bereiche(r, kid, ("schlafplatz", "Bett auf dem Holzdeck", (12, 4, 16, 7)), ("wanne", "Steinbadewanne an der Wasserwand", (1, 3, 6, 5), "wasserwand"), ("feuer", "Feuerschale vor dem Wasser", (7, 3, 11, 6), "feuerschale", "wasserwand"),
+                    ("bad", "Waschnische", (1, 10, 4, 11)), ("zugang", "Gang im Fels", (5, 9, 9, 12)), ("fluchtweg", "Tür zum Servicegang", (15, 6, 16, 6)))
 
 
 def herz_der_pyramide():
@@ -202,7 +208,7 @@ def herz_der_pyramide():
         "#::::#..k*.rrrdd...|OOO#",
         "#c:j:#.p....p.dd...|OOO#",
         "######.............|uuu#",
-        "#NLFT#..##QQQ#V##.#Y####",
+        "#TNLF#..##QQQ#V##.#Y####",
         "######..#########.######",
         "#s.....o#.aa.C.hh....._e",
         "#.......#............._#",
@@ -253,7 +259,7 @@ def kanalgrotte():
     kid = "park-u-kanalgrotte"
     r = raum(kid, [
         "##############",
-        "#NLF#JQQJ#OOO#",
+        "#FLN#JQQJ#OOO#",
         "##############",
         "#w...bb..=~~~#",
         "#c...bb..=~K~#",
@@ -264,7 +270,7 @@ def kanalgrotte():
         "####x#########"],
         krone="fels", zugang_art="luke", floor="u-kai", wall="u-quader", light=0.86, floors={"~": "u-kanal", "=": "u-holz"},
         walls={"J": dict(deco=U.schiffslaterne()), "Q": dict(deco=U.netz(), split=2), "O": dict(deco=U.kanalbogen(), split=3), "e": dict(deco=M.fluchttuer_seite("schott"), **FLUCHT)},
-        legend={"b": dict(item=U.bett("koje")), "K": dict(item=U.kahn(), floor="u-kanal"), "p": dict(item=U.poller(), floor="u-holz"), "o": dict(item=U.tau(), floor="u-holz"), "a": dict(item=U.fass()), "k": dict(item=U.kiste("see")),
+        legend={"b": dict(item=U.bett("koje")), "K": dict(item=U.kahn(poller=((9, 5), (9, 8))), floor="u-kanal"), "p": dict(item=U.poller(), floor="u-holz"), "o": dict(item=U.tau(), floor="u-holz"), "a": dict(item=U.fass()), "k": dict(item=U.kiste("see")),
                 "t": dict(item=F.table("round", (150, 108, 68), chairc=(44, 76, 116), guests=0, seats=2, sets=False, deco="candle")), "@": dict(item=M.stelle("morgen", "wasser-am-kai"), walk=True),
                 "w": dict(item=U.waschtisch("holz")), "c": dict(item=G.roomitem("toilet"))})
     return bereiche(r, kid, ("schlafplatz", "Koje im Gewölbe", (4, 3, 8, 5)), ("kai", "Kai am Kanal", (9, 3, 12, 8), "wasser", "bootslaterne"), ("bad", "Waschecke", (1, 3, 2, 4)),
@@ -281,18 +287,18 @@ def wurzelhoehle():
         "##############",
         "##.....###..##",
         "#..bb.......##",
-        "#..bb.@TT....#",
-        "#j...*.TT..w.e",
+        "#..bb.@TTT...#",
+        "#j...*.TTT.w.e",
         "#.,,........c#",
         "##,..t....o.##",
         "###......#####",
         "####x#########"],
         krone="erde", zugang_art="wurzel", floor="u-erde", wall="u-erde", light=0.86,
-        walls={"R": dict(deco=U.wurzelwand()), "T": dict(style="u-rinde", deco=U.wurzelwand()), "e": dict(deco=M.fluchttuer_seite("holz"), **FLUCHT)},
-        legend={",": dict(item=U.moos(), walk=True), "b": dict(item=U.nest()), "j": dict(item=U.farn()), "t": dict(item=U.baumscheibe()), "o": dict(item=U.pilze()), "@": dict(item=M.stelle("morgen", "tau-im-wurzelwerk"), walk=True),
+        walls={"R": dict(deco=U.wurzelwand()), "e": dict(deco=M.fluchttuer_seite("holz"), **FLUCHT)},
+        legend={",": dict(item=U.moos(), walk=True), "T": dict(item=U.kunstbaum()), "b": dict(item=U.nest()), "j": dict(item=U.farn()), "t": dict(item=U.baumscheibe()), "o": dict(item=U.pilze()), "@": dict(item=M.stelle("morgen", "tau-im-wurzelwerk"), walk=True),
                 "w": dict(item=U.waschtisch("wurzel")), "c": dict(item=G.roomitem("toilet"))})
-    U.wurzeldecke(r, [[(7.5, 4.6), (5, 3.3), (2.2, 3.1)], [(8.5, 4.7), (10.6, 3.4), (12.6, 4.6)], [(8.3, 6.9), (9.6, 8.6), (11.6, 9.1)], [(7.3, 6.8), (4.2, 7.5), (1.2, 8.3)]])
-    return bereiche(r, kid, ("schlafplatz", "Nest im Wurzelwerk", (1, 3, 6, 5)), ("stamm", "Am Stamm des Kunstbaums", (6, 4, 9, 7), "stamm"), ("bad", "Waschecke", (10, 6, 12, 7)),
+    U.wurzeldecke(r, [[(8.2, 4.4), (6, 3.5), (4, 3.2), (2.2, 3.1)], [(8.9, 4.4), (10.8, 3.5), (12.6, 4.6)], [(8.9, 4.4), (10.3, 4.9), (10.8, 6.3), (10.4, 8), (11.8, 9)], [(7.8, 4.6), (6, 6), (4.2, 7.4), (1.2, 8.3)]])
+    return bereiche(r, kid, ("schlafplatz", "Nest im Wurzelwerk", (1, 3, 6, 5)), ("stamm", "Am Stamm des Kunstbaums", (6, 4, 10, 7), "stamm"), ("bad", "Waschecke", (10, 6, 12, 7)),
                     ("zugang", "Wurzelgang", (3, 8, 8, 9)), ("fluchtweg", "Tür zum Servicegang", (12, 6, 12, 6)))
 
 
@@ -304,7 +310,7 @@ def wasserfallgrotte():
         "###############",
         "#NLFGGGGGGGT###",
         "###############",
-        "#j..,,.@..o.###",
+        "#.j.,,.@..o.###",
         "#..bb..,....w##",
         "#,.bb...*...c##",
         "e.........,.###",
@@ -318,7 +324,7 @@ def wasserfallgrotte():
         krone="fels", zugang_art="spalt", floor="u-grotte", wall="u-fels", light=0.88,
         stellen={"G": ("aussicht", "wasserfall")},
         walls={"G": dict(deco=U.glasfront("wasserfall")), "T": dict(deco=U.fackel()), "e": dict(deco=M.fluchttuer_seite("stahl"), **FLUCHT)},
-        legend={",": dict(item=U.moos(), walk=True), "b": dict(item=U.bett("moos")), "j": dict(item=U.farn(True)), "o": dict(item=U.fels(True)), "q": dict(item=U.quelle()), "t": dict(item=U.baumscheibe()),
+        legend={",": dict(item=U.moos(), walk=True), "b": dict(item=U.bett("moos")), "j": dict(item=U.farn(True)), "o": dict(item=U.fels()), "q": dict(item=U.quelle()), "t": dict(item=U.baumscheibe()),
                 "@": dict(item=M.stelle("morgen", "wasserfall-vor-der-scheibe"), walk=True), "w": dict(item=U.waschtisch("stein")), "c": dict(item=G.roomitem("toilet"))})
     return bereiche(r, kid, ("schlafplatz", "Mooslager", (1, 4, 6, 6)), ("scheibe", "An der Scheibe zum Wasserfall", (1, 3, 11, 3), "wasserfall"), ("bad", "Waschecke", (11, 4, 12, 5)),
                     ("zugang", "Felsspalt", (4, 8, 6, 12), "eng"), ("fluchtweg", "Tür zum Servicegang", (1, 6, 2, 6)))
@@ -377,6 +383,7 @@ def eishoehle():
                 "k": dict(item=U.kiste("expedition")), "z": dict(item=U.saeule("eis")), "@": dict(item=M.stelle("morgen", "polarlicht-ueber-dem-bett"), walk=True),
                 "w": dict(item=U.waschtisch("metall")), "c": dict(item=G.roomitem("toilet"))})
     U.glasdecke(r, 3, 3, 8, 6, "polarlicht")
+    for x, y in ((4, 5), (6, 3), (7, 5)): r.spot("aussicht", (x + 0.5) * T, (y + 0.5) * T, "polarlicht")
     return bereiche(r, kid, ("schlafplatz", "Geheiztes Bett unter dem Polarlicht", (3, 3, 8, 6), "polarlicht", "glasdecke"), ("station", "Messplatz", (9, 4, 13, 6), "funk"),
                     ("bad", "Waschecke", (11, 7, 13, 7)), ("zugang", "Luke in die Halle", (2, 8, 6, 9)), ("fluchtweg", "Kühlraumtür zum Servicegang", (1, 6, 2, 6)))
 
