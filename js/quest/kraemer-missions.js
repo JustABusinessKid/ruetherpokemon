@@ -6,6 +6,7 @@
 // Erwischtwerden heißt kurz festgequatscht, nie zurück zum Anfang. Keine Zeitgrenze, kein Rauswurf.
 import { fuehrung } from './schritte.js';
 import { plan, BIG } from './kraemer/plan.js';
+import pruefung from './kraemer/pruefung.js';
 
 // ---------- 1: Notdienst in der Apotheke (72×52, Christian) ----------
 // Kittel (Personalraum) → Dienstplan aus Jörgs Büro → am Kopierer Jörg überkleben → im Nachtdienstzimmer aushängen.
@@ -393,3 +394,4 @@ const treffen = {
 export const KRAEMER_MISSIONS = [apotheke, termin, resort, gaeste, treffen];
 // Weitere Missionen (Sebi, 2026-12-28): je Mission eine Datei in js/quest/kraemer/. Oben eine Importzeile, hier eine Zeile KRAEMER_MISSIONS.push(<name>);
 // Reihenfolge und Schwellen der Freischaltung stehen in js/kraemer.js (MISSIONS), nicht hier.
+KRAEMER_MISSIONS.push(pruefung);
