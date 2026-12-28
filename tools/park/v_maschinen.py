@@ -1,26 +1,30 @@
 """Bereich „maschinen“ der Parkkarte: Reich der Maschinen. Felder x 110 bis 351, y 225 bis 390.
-Fabrikstadt um 1880: Backstein #7A3B2E, Gusseisen #2B2D2F, Messing #B5894A, Kupfer #A65E3A, Patina #5E8C7D, Glut #FF5A1F. Nachts orange-gelb, Feuerschalen, glühende Fenster.
-Darin: Stahltor, Verteilerplatz, Kesselplatz mit Schaltzentrale, Gießhalle, Turbinenhalle, Kesselhaus, Dampfkessel, Schornstein-Lounge, Mini-Fabrik, Kühlhaustor.
+Fabrikstadt um 1880: Backstein #7A3B2E, Gusseisen #2B2D2F, Messing #B5894A, Kupfer #A65E3A, Patina #5E8C7D, Glut #FF5A1F.
 
-Diese Datei gehört dem Maler des Bereichs, sonst fasst sie niemand an. Das Gerüst (render.py) hat den Bereich schon nach Regeln gezeichnet; hier steht, was
-davon abweicht und was dazukommt. Alles ist freiwillig. KOORDINATEN SIND FELDER der Karte (x.5 = Feldmitte, 32 Pixel je Feld), Größen der Bausteine Pixel.
-Anleitung mit allen Angaben: tools/park/NOTES.md. Ansehen: python tools/park/bake.py view X Y W H [zoom] datei.png [plan] · welt maschinen datei.png
-
-STIL      Vorgaben: boden, flaechen, bewuchs, lichtung, geschosse, stile, laterne, stand, tisch, haus {nr: dict(…)}, bahn {id: dict(…)}
-GEBAEUDE  je benanntem Gebäude: dict(stil=…, dach=…, hoehe=…, zeug=[…]) | Funktion (base, top, fenster, ort) | None
-DINGE     [(baustein, x, y[, dict(…)]), …]      LICHT  [(x, y[, art[, dict(…)]]), …]      WEG  Regeln, die entfallen
-ZEICHNE   def ZEICHNE(base, top, fenster): freies Zeichnen, zuletzt"""
-import math                                                                            # noqa: F401
-import numpy as np                                                                     # noqa: F401
-import karte as K, flaechen as F, k_bau as KU, k_wald as KW, k_platz as KP, k_bahn as KA          # noqa: F401  Park
-import k_boden as KB, k_gruen as KG, k_haeuser as KH, k_hafen as KF, k_mauern as KM               # noqa: F401  Stadt
-
-STIL = {}
-GEBAEUDE = {}
-DINGE = []
-LICHT = []
-WEG = []
+Hier stehen nur die Angaben je Haus und die Einträge für das Gerüst. Gezeichnet wird in:
+  k_maschinen_bau.py     Fassaden, Dächer, Dachsachen (Stile und Dächer „ma_…“ für k_bau)
+  k_maschinen_dinge.py   Dinge der Gassen und Höfe („bau:ma_…“), Musterbogen: python tools/park/k_maschinen_dinge.py bild.png
+  v_maschinen_boden.py   Pflaster, Höfe, Lorengleise, Schacht
+  v_maschinen_gassen.py  verteilt Dinge auf freie feste Felder, Rohrbrücken und Lampenketten über die Gassen, Bewuchs
+  v_maschinen_orte.py    die benannten Orte und Plätze"""
+import haeuser as HS, render as R
+import k_maschinen_bau, k_maschinen_dinge, v_maschinen_boden                       # noqa: F401  hängen sich in k_bau und k_boden ein
+import v_maschinen_gassen as VG, v_maschinen_orte as VO
 
 
-def ZEICHNE(base, top, fenster):
-    pass
+def _haeuser():
+    """Stil, Dach und Geschosse aller Kulissenhäuser des Bereichs; die gemessene Dachart bleibt"""
+    out = {}
+    for h in HS.laden():
+        if h["zone"] != "maschinen": continue
+        s = R._h("ma", h["nr"]); gross = h["lang"] * h["breit"] > 62; d = {"ziegel": "ma_ziegel", "patina": "ma_patina", "blech": "ma_blech"}.get(h["dach"], "ma_ziegel"); stile = {"ma_ziegel": ("ma_backstein", "ma_dunkel", "ma_backstein", "ma_klinker", "ma_dunkel"), "ma_patina": ("ma_backstein", "ma_eisen", "ma_klinker"), "ma_blech": ("ma_klinker", "ma_eisen", "ma_dunkel")}[d]
+        out[h["nr"]] = {**dict(stil=stile[s % len(stile)], dach=d + ("_l" if gross and s // 7 % 3 == 0 else ""), geschosse=(2, 3, 2, 3, 4)[s // 31 % 5]), **VG.EIGEN.get(h["nr"], {})}
+    return out
+
+
+STIL = dict(boden=dict(pflaster="russ", hof="backsteinplatz", gruen="backsteinplatz"), flaechen=[("kesselplatz", "russ"), ("mini-fabrik", "russ", "pflaster")], bewuchs=dict(gruen=("ma_hof", 1.0), hof=None), haus=_haeuser())
+GEBAEUDE = VO.GEBAEUDE
+DINGE = VG.dinge()
+LICHT = VG.lichter()
+WEG = ["stand"]                                                                    # die mobilen Stände sind hier Kohlen-Loren (VO)
+ZEICHNE = VO.zeichne
