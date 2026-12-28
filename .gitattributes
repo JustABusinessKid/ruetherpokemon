@@ -1,2 +1,4 @@
 js/quest/karten/index.js merge=union
 js/ibiza/orte/index.js merge=union
+js/park/karten/index.js merge=union
+js/park/orte/index.js merge=union
