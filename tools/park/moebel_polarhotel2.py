@@ -27,35 +27,48 @@ def _fell(d, a, b, c, e, seed=0, farbe=FELL):
 
 
 # ====================== Kabine ======================
-def koje(art="doppel", decke=DECKEN[0], leiter=False):
-    """Koje mit Kopfende an der Nordwand: Birkenrahmen, dicke Steppdecke, Fell am Fussende, Leselampe. art: doppel (2 x 2), einzel (1 x 2).
-    leiter: Etagenkoje, oben liegt ein zweites Bett (Leiter und Gelaender)"""
+def koje(art="doppel", decke=DECKEN[0], decke2=None):
+    """Koje mit Kopfende an der Nordwand: Birkenrahmen, dicke Steppdecke, Fell am Fussende, Leselampe. art: doppel (2 x 2), einzel (1 x 2),
+    etage (2 x 2, zwei Betten uebereinander: oben decke, darunter decke2, dazwischen der Schatten, rechts die Leiter). Je Bett eine Stelle bett"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 1, y * T - 5, (x + w) * T - 1, (y + h) * T - 5
-        # Stelle bett hoechstens ein Feld neben dem Boden, von dem man einsteigt (Regel in test/ibiza-welt/zusatzkarten.test.mjs): Die Koje an
-        # der Westwand hat ihn rechts, sonst links; die Einzelkoje an der Wand meldet ihre Kante zur vorderen Koje
+        # Stelle bett hoechstens ein Feld neben dem Boden, von dem man einsteigt (Regel in test/ibiza-welt/zusatzkarten.test.mjs): Die Doppelkoje an
+        # der Westwand hat ihn rechts, sonst links. Einzelkojen melden ihre eigene Mitte; an die hintere kommt man nur ueber das Fussende
         west, ost = room.plan[y][x - 1] == "#", room.plan[y][x + w] == "#"
-        m = x + w / 2 if w > 1 or not (west or ost) else x + 1 if west else x
-        room.spot("bett", (m if west else m - 0.02) * T, (y + h / 2) * T)
+        m = x + w / 2 - (0.02 if w > 1 and not west else 0)
+        if art == "etage": room.spot("bett", m * T, (y + 0.6) * T, "oben"); room.spot("bett", m * T, (y + 1.6) * T, "unten")
+        else: room.spot("bett", m * T, (y + (h / 2 if w > 1 or not (west or ost) else 1.5)) * T)
+
+        def bett(d, b, e, farbe, n, fell=True):
+            """Laken, Kissen, Steppdecke, Fell zwischen den Bildzeilen b (Kopf) und e (Fuss)"""
+            d.rectangle([a + 3, b + 6, c - 3, e - 9], fill=(250, 250, 246), outline=(196, 196, 190))
+            for i in range(n):
+                q = a + 5 + i * (c - a - 8) / n
+                d.rounded_rectangle([q, b + 8, q + (c - a - 8) / n - 4, b + 18], 3, fill=(255, 255, 255), outline=(190, 190, 190))
+            d.rounded_rectangle([a + 3, b + 21, c - 3, e - 9], 4, fill=farbe, outline=dark(farbe, 0.6))
+            for q in range(int(a) + 10, int(c) - 5, 9): d.line([(q, b + 23), (q, e - 11)], fill=dark(farbe, 0.82))
+            for v in range(int(b) + 29, int(e) - 12, 8): d.line([(a + 5, v), (c - 5, v)], fill=dark(farbe, 0.82))
+            d.line([(a + 5, b + 23), (c - 5, b + 23)], fill=lite(farbe, 40))
+            if fell: _fell(d, a + 2, e - 24, c - 2, e - 7, x * 7 + y)
 
         def draw(d, im):
             room.shadow(a, b + 10, c, e + 3)
             d.rectangle([a, b - 10, c, b + 5], fill=BIRKE2, outline=INK); d.line([(a + 2, b - 8), (c - 2, b - 8)], fill=lite(BIRKE, 20))      # Kopfbrett
-            box(d, a, b + 13, c, e + 3, 9, BIRKE, BIRKE3)                                                                                  # Kasten
-            d.rectangle([a + 3, b + 6, c - 3, e - 9], fill=(250, 250, 246), outline=(196, 196, 190))                                       # Laken
-            n = 2 if art == "doppel" and w > 1 else 1
-            for i in range(n):
-                q = a + 5 + i * (c - a - 8) / n
-                d.rounded_rectangle([q, b + 8, q + (c - a - 8) / n - 4, b + 18], 3, fill=(255, 255, 255), outline=(190, 190, 190))
-            d.rounded_rectangle([a + 3, b + 21, c - 3, e - 9], 4, fill=decke, outline=dark(decke, 0.6))                                    # Steppdecke
-            for q in range(int(a) + 10, int(c) - 5, 9): d.line([(q, b + 23), (q, e - 11)], fill=dark(decke, 0.82))
-            for v in range(int(b) + 29, int(e) - 12, 8): d.line([(a + 5, v), (c - 5, v)], fill=dark(decke, 0.82))
-            d.line([(a + 5, b + 23), (c - 5, b + 23)], fill=lite(decke, 40))
-            _fell(d, a + 2, e - 24, c - 2, e - 7, x * 7 + y)
-            if leiter:
-                d.rectangle([c - 7, b + 2, c - 1, e + 2], outline=STAHL3); d.rectangle([c - 7, b + 2, c - 6, e + 2], fill=STAHL2); d.rectangle([c - 2, b + 2, c - 1, e + 2], fill=STAHL2)
-                for v in range(int(b) + 8, int(e), 7): d.line([(c - 6, v), (c - 2, v)], fill=STAHL4)
-                d.line([(a + 1, b + 20), (c - 9, b + 20)], fill=STAHL3, width=2)
+            if art == "etage":
+                f = e - 17                                                                      # Fuss des oberen Betts
+                unten = decke2 or DECKEN[1]
+                d.rectangle([a, b + 4, c, e + 3], fill=(44, 38, 40), outline=INK)               # Schatten zwischen den Betten
+                d.rounded_rectangle([a + 4, f + 2, c - 4, e - 2], 3, fill=unten, outline=dark(unten, 0.6)); d.line([(a + 6, f + 4), (c - 6, f + 4)], fill=lite(unten, 40))
+                for q in range(int(a) + 11, int(c) - 5, 9): d.line([(q, f + 5), (q, e - 4)], fill=dark(unten, 0.8))
+                d.rectangle([a, e - 3, c, e + 3], fill=BIRKE, outline=INK)                      # Bettkasten unten
+                d.rectangle([a, b + 3, c, f - 2], fill=BIRKE, outline=INK); bett(d, b - 2, f + 3, decke, 1, False)
+                d.rectangle([a, f - 6, c, f - 1], fill=BIRKE, outline=INK); d.line([(a + 2, f - 5), (c - 2, f - 5)], fill=lite(BIRKE, 20))      # Rausfallbrett oben
+                for q in (a, c - 4): d.rectangle([q, b + 3, q + 4, e + 3], fill=BIRKE3, outline=INK)                                            # Pfosten
+                for q in (c - 19, c - 9): d.rectangle([q, f - 14, q + 2, e + 3], fill=STAHL, outline=INK)                                       # Leiter
+                for v in range(int(f) - 10, int(e) + 1, 7): d.rectangle([c - 17, v, c - 8, v + 1], fill=STAHL, outline=STAHL4)
+            else:
+                box(d, a, b + 13, c, e + 3, 9, BIRKE, BIRKE3)                                   # Kasten
+                bett(d, b, e, decke, 2 if w > 1 else 1)
             d.rectangle([a + 2, b - 14, a + 7, b - 9], fill=STAHL4, outline=INK); d.ellipse([a + 1, b - 9, a + 9, b - 3], fill=(255, 232, 160), outline=MESSING2)   # Leselampe
         room.add(e + 3, draw)
         room.lamp(a + 6, b + 8, 44, 0.75)
@@ -63,7 +76,7 @@ def koje(art="doppel", decke=DECKEN[0], leiter=False):
 
 
 def messpult(art=0):
-    """Schreibpult der Kabine mit eigenem Messgeraet, dazu Zeigerinstrument, Logheft, Lampe. art: 0 Polarlichtschreiber mit Schirm (Deck 3),
+    """Schreibpult der Kabine mit eigenem Messgeraet, dazu Zeigerinstrument, Logheft, davor ein Hocker (das Feld darunter bleibt frei). art: 0 Polarlichtschreiber mit Schirm (Deck 3),
     1 Kurzwellenempfaenger (Funkdeck), 2 Trommelschreiber fuer Luftdruck (Messdeck)"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
@@ -75,7 +88,7 @@ def messpult(art=0):
             if art == 1:
                 d.rectangle([a + 4, b - 8, a + 18, b + 5], fill=STAHL4, outline=INK); d.rectangle([a + 6, b - 6, a + 16, b - 2], fill=(250, 236, 180), outline=INK)
                 q = a + 8 + (x * 3 + y) % 7; d.line([(q, b - 5), (q, b - 3)], fill=ROT)
-                d.ellipse([a + 6, b, a + 10, b + 4], fill=STAHL, outline=INK); d.ellipse([a + 12, b, a + 16, b + 4], fill=STAHL, outline=INK); d.line([(a + 5, b - 9), (a + 3, b - 22)], fill=INK)
+                d.ellipse([a + 6, b, a + 10, b + 4], fill=STAHL, outline=INK); d.ellipse([a + 12, b, a + 16, b + 4], fill=STAHL, outline=INK); d.line([(a + 5, b - 9), (a + 3, b - 18)], fill=INK)
             elif art == 2:
                 d.rectangle([a + 3, b + 2, a + 18, b + 5], fill=MESSING, outline=INK); d.rectangle([a + 5, b - 8, a + 13, b + 2], fill=(250, 250, 244), outline=INK)
                 d.line([(a + 6, b - 2), (a + 8, b - 4), (a + 10, b - 3), (a + 12, b - 5)], fill=(60, 90, 170)); d.line([(a + 17, b + 1), (a + 13, b - 5)], fill=ROT); d.rectangle([a + 16, b - 3, a + 18, b + 2], fill=MESSING2)
@@ -87,6 +100,7 @@ def messpult(art=0):
             d.rectangle([a + 6, b + 8, a + 16, b + 13], fill=(250, 250, 244), outline=(150, 150, 150)); d.line([(a + 11, b + 8), (a + 11, b + 13)], fill=(150, 150, 150))
             d.rectangle([c - 12, b + 9, c - 6, b + 12], fill=ORANGE, outline=INK)
         room.add(e - 4, draw)
+        _hocker(room, (a + c) / 2, e + 2)
     return item
 
 
@@ -105,6 +119,25 @@ def spind(safe=True):
             if safe:
                 d.rectangle([a + 6, b + 8, c - 6, e - 5], fill=STAHL4, outline=INK); d.ellipse([a + 11, b + 12, a + 19, b + 20], fill=STAHL, outline=INK); d.point((c - 9, b + 11), fill=AURORA[0])
         room.add(e - 2, draw)
+    return item
+
+
+def dusche():
+    """Duschkabine: Wanne mit Ablauf, dahinter und seitlich Milchglas im Stahlrahmen, Brausestange mit Kopf an der Rueckwand (alles ueber dem eigenen Feld und
+    seiner Rueckwand; die Dusche des Baukastens malt den Kopf ein Feld weiter noerdlich und damit auf das WC)"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T, y * T, (x + 1) * T - 1, (y + 1) * T - 1
+        room.spot("dusche", a + 16, b + 16)
+
+        def draw(d, im):
+            d.rectangle([a + 1, b - 13, c - 1, b + 3], fill=(206, 230, 238), outline=STAHL3)
+            for q in (a + 7, a + 11): d.line([(q, b - 3), (q + 7, b - 11)], fill=(244, 252, 255))
+            d.rectangle([a + 1, b + 3, c - 1, e - 1], fill=(222, 234, 238), outline=STAHL2); d.rectangle([a + 4, b + 6, c - 4, e - 4], outline=(190, 208, 216))
+            d.ellipse([a + 13, b + 18, a + 18, b + 23], fill=STAHL2, outline=STAHL4)
+            for q in range(a + 10, a + 24, 4): d.line([(q, b + 2), (q, b + 14 + q % 3 * 2)], fill=(150, 206, 230))
+            d.line([(a + 16, b - 11), (a + 16, b - 4)], fill=STAHL4, width=2); d.ellipse([a + 9, b - 6, a + 23, b], fill=STAHL, outline=INK)
+            for q in (a, c - 2): d.rectangle([q, b - 14, q + 2, e], fill=STAHL, outline=STAHL3)
+        room.add(e, draw)
     return item
 
 
@@ -160,8 +193,7 @@ def kartentisch():
     def item(room, x, y, w, h):
         a, b, c, e = x * T + 2, y * T + 4, (x + w) * T - 2, (y + h) * T - 8
         room.spot("tisch", (a + c) / 2, (b + e) / 2); room.spot("karte", (a + c) / 2, e + 12)
-        for i in range(w):
-            room.spot("sitz", (x + i + 0.5) * T, (y + h) * T + 8)
+        for i in range(w): _hocker(room, (x + i + 0.5) * T, (y + h) * T + 8)
 
         def draw(d, im):
             room.shadow(a, b, c, e + 8)
@@ -299,18 +331,19 @@ def fellsessel(col=(150, 110, 80), face="s"):
     return item
 
 
-def hocker(col=BIRKE2):
-    """Runder Holzhocker"""
-    def item(room, x, y, w, h):
-        cx, cy = x * T + 16, y * T + 18
-        room.spot("sitz", cx, cy)
+def _hocker(room, cx, cy, col=BIRKE2):
+    """Runder Holzhocker um die Bildstelle cx, cy, mit seiner Stelle sitz"""
+    room.spot("sitz", cx, cy)
 
-        def draw(d, im):
-            room.shadow(cx - 8, cy - 3, cx + 8, cy + 8, 1)
-            for q in (cx - 6, cx + 5): d.line([(q, cy + 2), (q, cy + 9)], fill=BIRKE3, width=2)
-            d.ellipse([cx - 9, cy - 6, cx + 9, cy + 5], fill=col, outline=INK); d.ellipse([cx - 6, cy - 4, cx + 1, cy], fill=lite(col, 24))
-        room.add(cy + 9, draw)
-    return item
+    def draw(d, im):
+        room.shadow(cx - 8, cy - 3, cx + 8, cy + 8, 1)
+        for q in (cx - 6, cx + 5): d.line([(q, cy + 2), (q, cy + 9)], fill=BIRKE3, width=2)
+        d.ellipse([cx - 9, cy - 6, cx + 9, cy + 5], fill=col, outline=INK); d.ellipse([cx - 6, cy - 4, cx + 1, cy], fill=lite(col, 24))
+    room.add(cy + 9, draw)
+
+
+def hocker():
+    return lambda room, x, y, w, h: _hocker(room, x * T + 16, y * T + 18)
 
 
 def heizung():

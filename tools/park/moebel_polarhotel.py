@@ -380,10 +380,11 @@ def kulisse():
 
 
 # ====================== Schleusen und Tueren ======================
-def schott(art="tuer", farbe=STAHL3, lampe=AURORA[0]):
+def schott(art="tuer", farbe=STAHL3, lampe=AURORA[0], links=False):
     """Durchgang durch eine zwei Reihen hohe Wand als offene Schleuse (Legendenstueck auf den freien Feldern, walk=True):
     Schwelle aus Riffelblech, Pfosten, aufgeklapptes Tuerblatt mit Handrad; der Sturz mit Warnstreifen und Leuchte liegt auf der Deck-Ebene.
-    art: tuer (Kabine, ein Feld breit), tor (breiter Durchgang), kulisse (getarnt: das Blatt sieht aus wie die Wand)"""
+    art: tuer (Kabine, ein Feld breit), tor (breiter Durchgang), kulisse (getarnt: das Blatt sieht aus wie die Wand). links: Das Blatt steht
+    links vom Durchgang (dort, wo rechts ein Messgeraet oder ein Bild an der Wand haengt)"""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T
 
@@ -393,8 +394,9 @@ def schott(art="tuer", farbe=STAHL3, lampe=AURORA[0]):
                 for q in range(int(a) + 4 + (v % 2) * 3, int(c) - 3, 6): d.point((q, v), fill=STAHL)
             d.rectangle([a, b - 6, a + 3, e - 1], fill=farbe, outline=INK); d.rectangle([c - 4, b - 6, c - 1, e - 1], fill=farbe, outline=INK)
             if art == "tuer":           # Tuerblatt steht offen an der Wand neben dem Durchgang
-                d.rectangle([c, b + 6, c + 7, e - 2], fill=STAHL2, outline=INK); d.ellipse([c + 1, (b + e) / 2 - 4, c + 7, (b + e) / 2 + 2], outline=STAHL4)
-                d.rectangle([c + 2, b + 10, c + 5, b + 14], fill=(250, 250, 244), outline=STAHL4)      # Nummernschild ohne Schrift
+                q = a - 6 if links else c             # sechs Pixel: der Ring des Bullauges beginnt im siebten
+                d.rectangle([q, b + 6, q + 6, e - 2], fill=STAHL2, outline=INK); d.ellipse([q + 1, (b + e) / 2 - 4, q + 5, (b + e) / 2 + 2], outline=STAHL4)
+                d.rectangle([q + 2, b + 10, q + 4, b + 14], fill=(250, 250, 244), outline=STAHL4)      # Nummernschild ohne Schrift
         room.add(-4000 + len(room.items), draw)
 
         def top(d, im):
@@ -523,7 +525,7 @@ def glasdecke(room, x0, y0, x1, y1, seed=0):
         w, h = int(c - a), int(e - b)
         licht = np.asarray(polarlicht(w, h, seed, eis=False)).astype(np.float32)
         staerke = np.clip((licht[..., :3].max(axis=2) - 70) / 185, 0, 1)
-        alpha = (np.round(staerke * 3) / 3 * 50 + 6).astype(np.uint8)
+        alpha = (np.round(staerke * 3) / 3 * 70 + 8).astype(np.uint8)
         bild = Image.fromarray(np.dstack([licht[..., :3].astype(np.uint8), alpha]), "RGBA")
         teil = im.crop((int(a), int(b), int(a) + w, int(b) + h))
         im.paste(Image.alpha_composite(teil, bild), (int(a), int(b)))

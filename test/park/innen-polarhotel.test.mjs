@@ -19,6 +19,7 @@ const orte = id => Object.entries(ZUSATZ_ORTE).filter(([, O]) => O.map === id);
 const stellen = (id, art) => orte(id).flatMap(([o, O]) => (O.spots[art] || []).map(p => ({ o, p })));
 const tueren = id => { const m = KARTEN[id], out = []; rows(id).forEach((r, y) => [...r].forEach((c, x) => { if (m.legend[c]?.enter) out.push({ x, y, c, enter: m.legend[c].enter, name: m.legend[c].name }); })); return out; };
 const tuer = (id, enter) => tueren(id).filter(t => t.enter === enter);
+const freie = id => tuer(id, id === EG ? 'back' : 'park'); // Türen ins Freie: im Erdgeschoss der Ausgang des Hauses, auf den Decks Fluchttreppen (kein „back“, siehe Test „Türnetz“)
 const O = (id, bereich) => ZUSATZ_ORTE[`${id}.${bereich}`];
 const zimmer = id => orte(id).filter(([, o]) => o.kind === 'zimmer');
 // umriss_meter in Felder gerastert (Mitte des Feldes im Vieleck), in Feldern des Geschosses
@@ -42,10 +43,9 @@ test('Karten: alle vier Geschosse laden, sind so groß wie das rechteck der JSON
     assert.deepEqual([rows(id)[0].length, rows(id).length], [W, H], `${id}: Größe`);
     assert.ok(rows(id).every(r => r.length === W));
     assert.equal(m.theme, 'ibizain');
-    assert.equal(m.legend.x?.enter, 'back', `${id}: Ausgang`);
-    assert.equal(tuer(id, 'back').filter(q => q.c === 'x').length, 1, `${id}: genau ein Feld x`);
-    assert.equal(m.welt.tuer?.karte, 'park', `${id}: welt.tuer führt auf die Karte park`);
-    assert.ok(m.welt.tuer.at.every(Number.isInteger));
+    assert.equal(m.legend.x?.enter, id === EG ? 'back' : 'park', `${id}: Ausgang`);
+    assert.equal(freie(id).filter(q => q.c === 'x').length, 1, `${id}: genau ein Feld x`);
+    assert.deepEqual(m.welt.tuer, { karte: 'park', at: PLAN.aussen.gebaeude_eingang.polarhotel }, `${id}: welt.tuer ist das Türfeld des Hauses`);
     assert.equal(m.welt.massstab, FELD, `${id}: 1,28 m je Feld wie draußen`);
     assert.ok(ZUSATZ_ORTE[id]?.map === id && ZUSATZ_ORTE[id].rect.join() === `0,0,${W - 1},${H - 1}`, `${id}: Ort über die ganze Karte`);
     const dir = root + m.bake.dir;
@@ -58,9 +58,7 @@ test('Karten: alle vier Geschosse laden, sind so groß wie das rechteck der JSON
   // Ausgang des Erdgeschosses: an der Stelle des Türfelds der JSON, welt.tuer = Türfeld außen
   const ein = PLAN.aussen.gebaeude_eingang.polarhotel, x = tuer(EG, 'back').find(q => q.c === 'x');
   assert.deepEqual([x.x, x.y], [ein[0] - X0, ein[1] - Y0], 'Ausgang deckungsgleich mit dem Türfeld 411/235');
-  assert.deepEqual(KARTEN[EG].welt.tuer.at, ein);
   assert.equal(PLAN.aussen.raster[ein[1]][ein[0]], 'D');
-  for (const id of DECKS) { const [ax, ay] = KARTEN[id].welt.tuer.at; assert.ok('.,=_DP'.includes(PLAN.aussen.raster[ay][ax]), `${id}: welt.tuer ${ax}/${ay} ist draußen nicht begehbar`); assert.ok(ax < X0 || ax > X1 || ay < Y0 || ay > Y1 || !drin(ax - X0, ay - Y0), `${id}: welt.tuer liegt vor dem Haus`); }
 });
 
 test('Umriss: Boden und Möbel liegen im Inneren des gerasterten Umrisses, Außentüren auf seinem Rand, außerhalb ist Wand', t => {
@@ -68,12 +66,17 @@ test('Umriss: Boden und Möbel liegen im Inneren des gerasterten Umrisses, Auße
   t.diagnostic(`Messwert Umriss: ${innen} Felder = ${(innen * FELD * FELD).toFixed(0)} m² (JSON: ${ORT.flaeche_m2} m²)`);
   assert.ok(Math.abs(innen * FELD * FELD - ORT.flaeche_m2) < 60, 'gerasterte Fläche entspricht flaeche_m2');
   for (const id of ALLE) {
-    const m = KARTEN[id], aussen = tuer(id, 'back');
+    const m = KARTEN[id], aussen = freie(id);
     rows(id).forEach((r, j) => [...r].forEach((c, i) => {
       if (c === '#') return;
       if (aussen.some(q => q.x === i && q.y === j) || m.legend[c]?.enter === 'park-polarhalle') return assert.ok(rand(i, j), `${id}: Außentür ${i},${j} liegt nicht auf dem Rand des Umrisses`);
       assert.ok(drin(i, j) && !rand(i, j), `${id}: Feld ${i},${j} (${c}) liegt nicht im Inneren des Umrisses`);
     }));
+    if (id === EG) continue;
+    // gefüllt: Auf den Decks steht im Inneren nirgends ein Mauerblock von 3 × 3 Feldern (vorher waren Spalten 40 bis 42 an der Ostwand massiv)
+    const wand = (i, j) => drin(i, j) && !rand(i, j) && rows(id)[j][i] === '#', block = [];
+    for (let j = 1; j < H - 3; j++) for (let i = 1; i < W - 3; i++) if ([0, 1, 2].every(b => [0, 1, 2].every(a => wand(i + a, j + b)))) block.push(`${i}/${j}`);
+    assert.deepEqual(block, [], `${id}: massive Wand im Umriss`);
   }
 });
 
@@ -112,12 +115,14 @@ test('Erdgeschoss: jeder Bereich des Auftrags ist ein Ort mit seinen Stellen; ke
   assert.deepEqual([...new Set(O(EG, 'ausruestung').spots.regal.map(p => p[2]))].sort(), ['helme', 'lampen', 'parkas', 'schneeschuhe', 'seile', 'ski', 'stiefel']);
   // Aufenthaltsraum mit Karten und Logbüchern
   assert.ok(n('aufenthaltsraum', 'sitz') >= 16 && n('aufenthaltsraum', 'geraet', p => p[2] === 'ofen') === 1 && n('aufenthaltsraum', 'klang', p => p[2] === 'ofen') === 1 && n('aufenthaltsraum', 'funk') === 1);
+  assert.equal(orte(EG).filter(([o]) => o !== EG).reduce((a, [, Or]) => a + (Or.spots.sitz || []).length, 0), 64, 'Sitzplätze im Erdgeschoss');
   assert.ok(n('kartenraum', 'karte') === 2 && n('kartenraum', 'logbuch') === 1 && n('kartenraum', 'regal', p => p[2] === 'books') >= 4 && n('kartenraum', 'regal', p => p[2] === 'karten') === 2 && n('kartenraum', 'sitz') >= 8);
   // keine eigene Bar: kein Ort der Art bar, kein Tresen in den Aufenthaltsräumen
   for (const id of ALLE) for (const [o, Or] of orte(id)) assert.ok(!['bar', 'poolbar', 'stadtbar', 'restaurant', 'buffet'].includes(Or.kind) && !Or.tags.includes('bar') && !Or.spots.buffet, `${o}: Das Hotel hat keine Bar und kein Restaurant`);
   assert.ok(!O(EG, 'aufenthaltsraum').spots.theke && !O(EG, 'kartenraum').spots.theke);
-  // Personalbereich: gesperrt, mit Plätzen für das Personal
-  for (const b of ['funkbuero', 'waeschelager', 'personalraum', 'personalflur', 'technik']) { assert.ok(O(EG, b).tags.includes('nur-personal') && O(EG, b).tags.includes('personal'), b); assert.ok(n(b, 'personal') >= 1, `${b}: Platz fürs Personal`); }
+  // Personalbereich: gekennzeichnet, mit Plätzen für das Personal
+  // Kennzeichen, keine Sperre: nur-personal wertet noch kein Code aus. verboten stünde für „hier passt jemand auf“ (entdecken-ecken.test.mjs verlangt dafür eine Wache)
+  for (const b of ['funkbuero', 'waeschelager', 'personalraum', 'personalflur', 'technik']) { assert.ok(!O(EG, b).tags.includes('verboten')); assert.ok(O(EG, b).tags.includes('nur-personal') && O(EG, b).tags.includes('personal'), b); assert.ok(n(b, 'personal') >= 1, `${b}: Platz fürs Personal`); }
   assert.ok(n('technik', 'geraet', p => p[2] === 'waermetauscher') === 1 && n('technik', 'geraet', p => p[2] === 'pumpe') === 1, 'Fernwärme-Übergabe');
   assert.ok(n('wc', 'wc') === 2 && n('wc', 'dusche') === 2 && n('gepaeckraum', 'geraet', p => p[2] === 'kofferbock') >= 3 && n('gepaeckraum', 'geraet', p => p[2] === 'pakete') >= 3);
 });
@@ -153,7 +158,7 @@ test('Temperierter Gang: führt vom Treppenhaus an die Südwand zur Tür nach pa
 });
 
 test('80 Forscherkabinen: Orte der Art zimmer mit Nummer, Tür am Flur, Koje, Bad, Spind mit Safe, Bullauge, Messgerät und Funk', t => {
-  const je = DECKS.map(id => zimmer(id).length), nummern = new Set();
+  const je = DECKS.map(id => zimmer(id).length), nummern = new Set(); let betten = 0, zweier = 0, etagen = 0;
   t.diagnostic(`Messwert Zimmer: ${je.join(' + ')} = ${je.reduce((a, b) => a + b, 0)} (Auftrag: 80)`);
   assert.deepEqual(je, [28, 28, 24]);
   assert.equal(je.reduce((a, b) => a + b, 0), 80, 'Auftrag und Abnahmepunkt 11: 80 Zimmer');
@@ -162,8 +167,15 @@ test('80 Forscherkabinen: Orte der Art zimmer mit Nummer, Tür am Flur, Koje, Ba
     const G = F.gitter(KARTEN[id]), tuerStellen = stellen(id, 'kabinentuer');
     assert.equal(tuerStellen.length, je[k], `${id}: eine Türstelle je Kabine`);
     for (const [o, Z] of zimmer(id)) {
-      assert.equal(Z.spots.bett.length, Z.tags.includes('zweier') ? 2 : 1, `${o}: Doppelkoje oder zwei Einzelkojen`);
-      const nr = +o.split('.zimmer-')[1], [x0, y0, x1, y1] = Z.rect;
+      const nr = +o.split('.zimmer-')[1], [x0, y0, x1, y1] = Z.rect, B = Z.spots.bett;
+      const zwei = Z.tags.includes('zweier'), etage = Z.tags.includes('etagenkoje'); betten += B.length; zweier += zwei; etagen += etage;
+      assert.equal(B.length, zwei || etage ? 2 : 1, `${o}: Doppelkoje, zwei Einzelkojen oder Etagenkoje`);
+      if (zwei) { // jede Stelle in der Mitte der eigenen Koje, nicht auf der Fuge
+        const [a, b] = B.map(q => q[0]).sort((p, q) => p - q);
+        assert.ok(b - a === 1 && [a, b].every(v => v % 1 === 0.5), `${o}: Bettstellen ${a} und ${b}`);
+      }
+      if (etage) assert.ok(B[0][0] === B[1][0] && B[0][2] === 'oben' && B[1][2] === 'unten' && Math.abs(B[1][1] - B[0][1] - 1) < 0.01, `${o}: ein Bett über dem anderen`);
+      assert.ok(Z.spots.sitz?.length >= 1, `${o}: Hocker am Pult`);
       assert.ok(Math.floor(nr / 100) === k + 1 && !nummern.has(nr), `${o}: Nummer`); nummern.add(nr);
       assert.ok(Z.name.endsWith(` ${nr}`) && Z.teil === id && Z.tags.includes(`deck-${k + 1}`), o);
       for (const art of ['bett', 'wc', 'dusche', 'safe', 'bullauge']) assert.ok(Z.spots[art]?.length >= 1, `${o}: Stelle ${art} fehlt`);
@@ -182,6 +194,8 @@ test('80 Forscherkabinen: Orte der Art zimmer mit Nummer, Tür am Flur, Koje, Ba
     }
   });
   assert.equal(nummern.size, 80);
+  t.diagnostic(`Messwert Betten: ${betten}, Zweierkabinen ${zweier}, Etagenkojen ${etagen}`);
+  assert.deepEqual([betten, zweier, etagen], [104, 10, 14]);
 });
 
 test('Premiumzimmer: 24 Kabinen auf Deck 3 mit Polarlicht-Glasdecke, davon 4 Suiten; darunter keine', () => {
@@ -212,8 +226,33 @@ test('Treppen und Aufzug: Treppen verbinden die Geschosse der Reihe nach, der Au
   const lift = id => stellen(id, 'aufzug').filter(q => q.p[2] !== 'last').map(q => q.p.slice(0, 2).join('/')).sort();
   for (const id of ALLE) assert.deepEqual(lift(id), ['18.5/13.5', '19.5/13.5'], `${id}: zwei Kabinen, überall über denselben Feldern`);
   for (const id of DECKS) assert.ok(O(id, 'deckhalle').spots.aufzug.length === 2 && O(id, 'deckhalle').tags.includes('treppe'));
+  // Ostgang zwischen den Fluren, Trockenkammer, Etagenkammer
+  for (const id of DECKS) assert.ok(O(id, 'ostgang').kind === 'lounge' && O(id, 'trockenkammer').spots.regal?.length === 1 && O(id, 'etagenkammer').spots.personal?.length === 1 && O(id, 'etagenkammer').spots.geraet.some(p => p[2] === 'putzwagen'), id);
+  assert.ok(O(DECKS[0], 'ostgang').spots.funk.length === 2 && O(DECKS[1], 'ostgang').spots.geraet.filter(p => p[2] === 'eisbohrkern').length === 3 && O(DECKS[2], 'ostgang').spots.liege.length === 3 && O(DECKS[2], 'ostgang').spots.glasdecke.length === 1);
   // jedes Deck hat seinen eigenen Raum
   assert.ok(O(DECKS[0], 'funkraum').spots.funk?.length >= 2 && O(DECKS[1], 'messwarte').spots.geraet.some(p => p[2] === 'seismograph') && O(DECKS[2], 'observatorium').spots.geraet.some(p => p[2] === 'teleskop'));
+});
+
+// Wege von draußen, aus der Halle und aus den Servicegängen in die Kabinen: durch Empfang, Treppe und Aufzug, nie über eine Fluchttreppe. Fehlt eine Nachbarkarte
+// im Branch, steht hier ein Stellvertreter: das Raster der JSON mit der Tür zum Hotel, für Halle und Gänge ein Raum mit einer Tür.
+test('Türnetz: Von draußen und aus der Halle führt jeder Weg in eine Kabine durch das Erdgeschoss, und genauso zurück', t => {
+  const raum = { legend: { a: { enter: EG }, b: { enter: 'back' } }, layouts: [{ map: ['#a###', '#...#', '#...#', '#b###'], gate: [1, 1] }], welt: {} };
+  const [tx, ty] = PLAN.aussen.gebaeude_eingang.polarhotel, park = KARTEN.park || { legend: { h: { enter: EG } }, layouts: [{ map: PLAN.aussen.raster.map((r, y) => (y === ty ? `${r.slice(0, tx)}h${r.slice(tx + 1)}` : r)), gate: [280, 420] }], welt: { hin: 'x' } };
+  const halle = KARTEN['park-polarhalle'] || { ...raum, welt: { tuer: { karte: 'park', at: PLAN.aussen.gebaeude_eingang.polarhalle || [406, 258] } } }, gaenge = KARTEN['park-gaenge'] || { ...raum, legend: { a: { enter: EG } } };
+  const N = F.baueNetz({ park, 'park-gaenge': gaenge, 'park-polarhalle': halle, ...Object.fromEntries(ALLE.map(id => [id, KARTEN[id]])) }), weg = (a, b) => F.reiseweg({ N }, a, b);
+  for (const id of DECKS) for (const e of N.kanten[id]) assert.ok(ALLE.includes(e.zu), `${id}: Kante nach ${e.zu} am Haus vorbei`);
+  for (const e of N.kanten.park) assert.ok(!DECKS.includes(e.zu), `park: Kante nach ${e.zu} am Haus vorbei`);
+  const vor = { karte: 'park', x: tx - 6, y: ty }, [hx, hy] = halle.layouts[0].map.flatMap((r, y) => [...r].map((c, x) => [x, y, c])).find(q => halle.legend[q[2]]?.enter === EG), drueben = { karte: 'park-polarhalle', x: hx, y: hy };
+  DECKS.forEach((id, k) => zimmer(id).forEach(([o, Z]) => {
+    const da = { karte: id, x: Z.spots.bett[0][0], y: Z.spots.bett[0][1] };
+    for (const [aussen, tuerfeld] of [[vor, '0/17'], [drueben, '34/33']]) {
+      const hin = weg(aussen, da), her = weg(da, aussen);
+      assert.deepEqual([hin.map(l => l.karte), her.map(l => l.karte)], [[aussen.karte, EG, id], [id, EG, aussen.karte]], `${o}: Weg von ${aussen.karte}`);
+      assert.equal(`${hin[1].x0}/${hin[1].y0}`, tuerfeld, `${o}: hinein`); assert.equal(`${her[1].x1}/${her[1].y1}`, tuerfeld, `${o}: hinaus`);
+      assert.equal(`${hin[1].x1}/${hin[1].y1}`, ['21/12', '18/12', '19/12'][k], `${o}: Treppe oder Aufzug`);
+    }
+  }));
+  t.diagnostic(`Messwert Türnetz: ${DECKS.flatMap(zimmer).length} Kabinen × 2 Startpunkte × 2 Richtungen, park ${KARTEN.park ? 'aus dem Verzeichnis' : 'als Stellvertreter'}`);
 });
 
 // Draußen: Solange die Karte park fehlt, gilt das Raster der JSON, dazu Notgasse 8 der Karte park (Ostwand des Hotels und Streifen zwischen Hotel und Halle)
@@ -222,7 +261,7 @@ const draussenFrei = (x, y) => (KARTEN.park ? '.,:_=+P'.includes(rows('park')[y]
 test('Rettungswege: aus jedem Flur führt eine Tür ins Freie; jede nennt ihr begehbares Feld draußen; Messwert ist der längste Weg bis zur nächsten Tür', t => {
   const zahl = { [EG]: 5 };
   for (const id of ALLE) {
-    const aus = tuer(id, 'back'), not = stellen(id, 'notausgang');
+    const aus = freie(id), not = stellen(id, 'notausgang');
     assert.equal(aus.length, zahl[id] || 3, `${id}: Türen ins Freie`);
     assert.equal(not.length, aus.length, `${id}: je Tür eine Stelle`);
     for (const { o, p } of not) {
@@ -244,7 +283,7 @@ test('Rettungswege: aus jedem Flur führt eine Tür ins Freie; jede nennt ihr be
   const flure = ALLE.flatMap(id => orte(id).filter(([, o]) => o.kind === 'gang' || o.tags.includes('gang')));
   t.diagnostic(`Messwert Flure: ${flure.map(([o]) => o).join(', ')}`);
   assert.equal(flure.length, 8);
-  for (const [o, F0] of flure) assert.ok(F0.spots.notausgang?.length >= 1 && F0.spots.tuer?.some(p => p[2] === 'back'), `${o}: Tür ins Freie`);
+  for (const [o, F0] of flure) assert.ok(F0.spots.notausgang?.length >= 1 && F0.spots.tuer?.some(p => p[2] === (F0.map === EG ? 'back' : 'park')), `${o}: Tür ins Freie`);
   for (const id of DECKS) for (const f of ['flur-nord', 'flur-sued']) assert.ok(O(id, f).spots.klang?.some(p => p[2] === 'funk'), `${id}.${f}: Funklautsprecher`);
   for (const b of ['schleuse', 'aufenthaltsraum', 'ausruestung']) assert.equal(O(EG, b).spots.notausgang?.length, 1, `Erdgeschoss: ${b}`);
 });
