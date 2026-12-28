@@ -33,8 +33,11 @@ Punkte 6, 7, 8, 13, 14, 19, 20. Stand: 65 Karten mit 302 verschiedenen Posten, 5
   Torschützen kommen aus der Tagesnummer (`spiel(tag)`), beide Spieler sehen dasselbe Ergebnis.
 - **First, Wine (13):** Gold, Bastelband (Basteltisch bei Toni), Bestechung oder „Vice President“ am Pult, Weinlieferung ab Olivera. Mit
   Bastelband kontrolliert der Sommelier. Aufgeflogen = Hausverbot bis zum nächsten Urlaubstag.
-- **Strandclubs (14):** `euro` mit Faktor 0,025 (14 € sind bei 1.500 Sats je Euro 525 Sats). Gedeck und Service stehen auf der Zeche. Gehen
-  ohne Zahlen kostet Ruf, beim nächsten Besuch kommt der Geschäftsführer.
+- **Strandclubs (14):** `euro` mit Faktor 0,025 (14 € sind bei 1.500 Sats je Euro 525 Sats). Alles, was man isst und trinkt, läuft auf einen
+  Zettel (Sebi, 28.12.2026), dazu Gedeck und 15 % Service; abgebucht wird erst mit der Rechnung (Tisch, Theke, Geschäftsführer, Liege vor dem Club).
+  Zum Club gehört sein Strandstreifen (`STRAND`): Wer auf der Liege bestellt, zahlt dieselben Preise auf denselben Zettel. Gehen ohne Zahlen prellt die ganze
+  Summe und kostet Ruf (4, je 100 € einen mehr, höchstens 12), beim nächsten Besuch verlangt der Geschäftsführer alles. Abspülen: 60 € je Schicht.
+  Feilschen halbiert nur den Aufschlag. Ladenschluss bucht ab, was da ist, der Rest bleibt stehen. Tests: `gastro-zeche.test.mjs`.
 - **Bestellrestaurants (20):** Tisch am Pult oder per Zimmertelefon (vor 12 Uhr immer frei). Vorspeise, Hauptgang und Dessert an einem Tag
   ergeben den Zustand „Drei Gänge“. Der Hauptgang stempelt den Buffet-Pass.
 

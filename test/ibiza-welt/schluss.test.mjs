@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
+import * as F from '../../js/ibiza/figuren.js';
+import { WACHE } from '../../js/ibiza/bild/nachtwache.js';
 import { HAUS, TRESEN_ZU, rest } from '../../js/ibiza/weltlauf/schluss.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import * as Rez from '../../js/ibiza/entdecken/rezeption.js';
@@ -72,9 +74,9 @@ test('Ladenschluss im Spa: 20:45 und 20:55 Bescheid, um 21:00 in Straßensachen 
   assert.deepEqual(T.e.versetzt[0], { karte: 'out', x: 118, y: 42 }); assert.ok(T.sagte(/Tür auf/));
   assert.equal(Object.keys(P.spind).length, 0); assert.equal(K.als(s, 'christian', () => s.an.beine), 'zimmer-hose');
   assert.equal(s.merk['zimmer-empfang'].schluss, 1);
-  // Bescheid gesagt, dann das Spiel zugemacht: Wer erst nach Schluss wieder öffnet, wird hinausgebeten, aber nicht als Sitzenbleiber gemerkt
-  const A = spiel('spa', 20.5, 25.5, '20:44'); A.bis('20:50'); assert.ok(A.zu().gewarnt); A.e.t += 60 * 5000; A.bis('22:05');
-  assert.ok(A.sagte(/eigentlich geschlossen/) && A.e.versetzt.length); assert.ok(!A.welt.stand.merk['zimmer-empfang']?.schluss, 'kein Strich');
+  // Bescheid gesagt, dann das Spiel zugemacht: Wer erst nach Schluss wieder öffnet, steht allein im Haus, bis ihn die Nachtwache findet, und gilt nicht als Sitzenbleiber
+  const A = spiel('spa', 20.5, 25.5, '20:44'); A.bis('20:50'); assert.ok(A.zu().gewarnt); A.e.t += 60 * 5000; A.bis('21:55');
+  assert.ok(A.sagte(/Hier ist geschlossen/) && !A.e.versetzt.length && A.welt.stand.ort); assert.ok(!A.welt.stand.merk['zimmer-empfang']?.schluss, 'kein Strich');
 });
 
 test('Aufschub: helfen, bitten und fertig essen; danach geht es trotzdem hinaus', () => {
@@ -88,12 +90,13 @@ test('Aufschub: helfen, bitten und fertig essen; danach geht es trotzdem hinaus'
   assert.ok(drin && E.sagte(/aufgegessen/), 'bezahltes Essen wird aufgegessen'); assert.ok(!E.welt.akt && E.welt.lage.min > 1291 && E.e.versetzt.length === 1);
 });
 
+const wache = (T, id = WACHE) => { const W = T.welt.figuren; return F.stand(W, F.figur(W, id), T.welt.lage); };
 test('Verstecken: Wer rechtzeitig hockt, bleibt allein im Haus; die Nachtwache findet, wer herumsteht', () => {
   const start = rng => { const T = spiel('kids', 11.5, 6.5, '19:05', { rng }); T.bis('19:06'); T.punkt('weltlauf-versteck-kids'); T.nimm(/bleiben, bis alle weg/); T.welt.zu(); T.bis('19:20'); return T; };
   const T = start(() => 0.5); assert.equal(T.e.versetzt.length, 0); assert.ok(T.zu().versteckt && T.zu().seit);
-  T.bis('19:33'); assert.ok(T.sagte(/Schritte/)); T.bis('19:37'); assert.ok(T.sagte(/wandert vorbei/)); assert.equal(T.e.versetzt.length, 0);
+  T.bis('19:33'); assert.ok(T.sagte(/Schritte/)); T.bis('19:36'); const w = wache(T); assert.equal(w?.karte, 'kids', 'er kommt wirklich herein'); T.bis('19:48'); assert.ok(T.sagte(/wandert vorbei/)); assert.notEqual(wache(T)?.karte, 'kids', 'und geht wieder'); assert.equal(T.e.versetzt.length, 0);
   T.punkt('weltlauf-versteck-kids'); T.nimm(/Leise hinaus/); assert.equal(T.e.versetzt.length, 1);
-  const A = start(() => 0.5); A.u(0).x = 20.5; A.u(0).y = 9.5; A.bis('19:36');
+  const A = start(() => 0.5); A.u(0).x = 20.5; A.u(0).y = 9.5; for (let i = 0; i < 900 && A.welt.blatt?.art !== 'rede'; i++) A.sek(0.2);
   assert.match(A.welt.blatt?.text || '', /Taschenlampe/); assert.ok(A.welt.blatt.wahl.some(o => /eingeschlafen/.test(o.text) && o.klein));
   A.nimm(/Wir gehen/); assert.equal(A.e.versetzt.length, 1);
   assert.deepEqual(REG.pakete.get('weltlauf').clean({ zu: { ort: 'gibtsnicht' } }).zu, null);
@@ -110,4 +113,33 @@ test('Ladenschluss im Zusammenspiel: Schlafende wachen auf, Bestelltes kommt noc
   const E = K.mitAnhang(REG.figuren.get('zimmer-empfang')), O = spiel('spa', 20.5, 25.5, '20:43'); O.welt.tun({ rede: E.rede }, E); assert.ok(!O.welt.blatt.wahl.some(o => /zehn Minuten/.test(o.text))); O.bis('20:46'); assert.match(O.welt.blatt.wahl[0].text, /Handtücher zählen/, 'im offenen Gespräch steht es sofort, und zwar oben');
   const V = REG.punkte.get('weltlauf-versteck-la-sal').wenn; assert.ok(!K.gilt(V, spiel('la-sal', 20.5, 14.5, '10:20').welt.kontext()), 'nach dem Frühstück kommt keine Nachtwache'); assert.ok(K.gilt(V, spiel('la-sal', 20.5, 14.5, '21:20').welt.kontext()));
   for (const id of REG.zustaende.keys()) { const [n, s] = hinweis(id).split(': '); assert.ok(!s?.startsWith(n), hinweis(id)); }
+});
+
+test('Einsteigen bei Nacht: In jedem Haus ist man drin, bis der Nachtwächter sichtbar hereinkommt und einen wirklich sieht; keiner fliegt von Geisterhand hinaus', () => {
+  for (const H of Object.keys(HAUS)) {
+    const O = ORTE[H].rect, T = spiel(H, Math.floor((O[0] + O[2]) / 2), Math.floor((O[1] + O[3]) / 2), '02:00', { rng: () => 0.5 }), G = T.welt.figuren.N.G[H], [fx, fy] = F.naheFrei(G, T.u(0).x, T.u(0).y, 12); T.u(0).x = fx + 0.5; T.u(0).y = fy + 0.5; T.sek(1);
+    assert.ok(T.sagte(/Hier ist geschlossen/), H); T.bis('02:07'); assert.equal(T.e.versetzt.length, 0, `${H}: hinausgeworfen, bevor jemand da war`); assert.ok(T.sagte(/Schlüsselbund/), H);
+    let da = 0; for (let i = 0; i < 900 && T.welt.blatt?.art !== 'rede' && !T.sagte(/wandert vorbei/); i++) { T.sek(0.2); if (wache(T)?.karte === H) da++; assert.equal(T.e.versetzt.length, 0, `${H}: hinausgeworfen, ohne ertappt zu sein`); }
+    assert.ok(da > 5, `${H}: Man sieht ihn ${da} Bilder lang`); assert.equal(T.welt.blatt?.art, 'rede', `${H}: Wer mitten im Raum steht, wird gefunden`); assert.match(T.welt.blatt.text, /Taschenlampe/);
+    T.sek(4); const w = wache(T); assert.ok(w.karte === H && Math.hypot(w.x - T.u(0).x, w.y - T.u(0).y) < 5, `${H}: Er steht bei der Gruppe`);
+    T.nimm(/Wir gehen/); assert.equal(T.e.versetzt.length, 1, H);
+  }
+});
+test('Einsteigen bei Nacht: Im Versteck findet er keinen, die Runden kommen wieder, und wenn das Haus öffnet, ist man einfach Gast', () => {
+  const T = spiel('kongress', 1, 4, '02:00', { rng: () => 0.5 }); T.bis('02:25'); assert.ok(T.sagte(/wandert vorbei/)); assert.equal(T.e.versetzt.length, 0); assert.ok(!T.zu().erwischt);
+  T.punkt('weltlauf-versteck-kongress'); assert.match(T.welt.blatt.text, /Nachtwache in \d+ Minuten/); T.welt.zu(); T.e.gesagt.length = 0; T.bis('02:45'); assert.ok(T.sagte(/Schlüsselbund/) && T.sagte(/wandert vorbei/), 'nach zwanzig Minuten kommt er wieder');
+  assert.ok(K.aktivVon(T.welt.stand).includes('weltlauf-nachtsimhaus') && !K.aktivVon(T.welt.stand).includes('weltlauf-feierabend'));
+  const G = spiel('spa', 32, 5, '02:00', { rng: () => 0.5 }); G.sek(1); assert.ok(G.zu().ein); G.welt.stelle({ zeit: '11:00', tag: 'mi' }); G.sek(6); assert.equal(G.zu(), null); assert.equal(G.e.versetzt.length, 0);
+  const B = spiel('kids', 20, 9, '02:00', { rng: () => 0.5 }); (B.welt.stand.merk[WACHE] ||= {}).bier = 1; for (let i = 0; i < 900 && B.welt.blatt?.art !== 'rede'; i++) B.sek(0.2); B.nimm(/Dosenbier neulich/); B.welt.zu(); B.sek(20); assert.equal(B.e.versetzt.length, 0, 'wer ihm ein Bier gegeben hat, darf einmal bleiben');
+});
+test('Einsteigen in Dienstkleidung: Den Kittel und die Rollenkleidung hält jeder für Personal', () => {
+  for (const d of ['zimmer-kittel', 'rollen-arzt', 'nachts-muetze']) {
+    const T = spiel('kids', 20, 9, '02:06', { rng: () => 0.5, team: ['ramona'] }); kleide(T, d); let da = 0;
+    for (let i = 0; i < 300; i++) { T.sek(0.2); if (wache(T)?.karte === 'kids') da++; } assert.ok(da > 5 && T.welt.blatt?.art !== 'rede' && !T.zu().erwischt, d);
+  }
+});
+test('Einsteigen am Tag: Zwischen den Mahlzeiten schickt einen nur hinaus, wer vom Haus wirklich da ist', () => {
+  const T = spiel('la-sal', 15, 20, '11:00', { rng: () => 0.5 }); T.sek(1); assert.ok(T.sagte(/gerade geschlossen/) && !T.sagte(/Nachtwache/));
+  for (let i = 0; i < 900 && T.welt.blatt?.art !== 'rede' && !T.sagte(/fällt wieder zu/); i++) { T.sek(0.2); assert.equal(T.e.versetzt.length, 0); }
+  if (T.welt.blatt?.art === 'rede') { assert.match(T.welt.blatt.text, /Hier ist geschlossen/); T.nimm(/Wir gehen/); assert.equal(T.e.versetzt.length, 1); }
 });

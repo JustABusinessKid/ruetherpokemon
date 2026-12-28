@@ -445,6 +445,7 @@ const WIRKER = {
   komm: (v, k) => k.meld.push({ art: 'auftrag', was: 'komm', v }),                                             // die nächste Figur mit einem dieser Tags kommt zur Gruppe
   kennt: (v, k) => { for (const o of arr(v)) if (o && !k.s.kennt.includes(o)) k.s.kennt.push(o); },             // Orte stehen ab jetzt auf dem Hotelplan (Hinweis bekommen)
   tun: (v, k) => k.meld.push({ art: 'auftrag', was: 'tun', v, f: k.f }),                                       // danach etwas öffnen (dieselben Formen wie tun am Punkt)
+  besuch: (v, k) => k.meld.push({ art: 'auftrag', was: 'besuch', v }),                                         // diese Figur kommt durch die Tür dieser Karte herein: { figur, tut, runde: [[x, y], …] = geht diese Stellen ab und wieder hinaus, danach: Wirkung } oder { figur, ruft, rede } = kommt zur Gruppe und spricht
   auftritt: (v, k) => k.meld.push({ art: 'auftrag', was: 'auftritt', v }),                                     // einer aus der Gruppe steht auf der Bühne, bis das Blatt zugeht: { karte, at, wer: 'hildegard' (sonst der Erste) }
   schlange: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlange', v }),                                     // in der Schlange n Plätze vor (> 0) oder zurück (< 0)
   sprich: (v, k) => k.meld.push({ art: 'auftrag', was: 'sprich', v }),                                         // einer aus der Gruppe sagt etwas: { wer: 'hildegard', sagt: 'Text' }
@@ -702,12 +703,13 @@ export function waehle(n, i, k) {
 // ---------- Karten: Speisen, Getränke, Läden ----------
 // Karte: { id, name, ort, ai: true (all inclusive ab band, Vorgabe blau), band, preis, warte: Urlaubsminuten, ruf: 'personal', sammlung,
 //          posten: [{ id, name, text, bild, preis, band, wenn, sperre, wirkung, tagebuch, sagt }] }
-// Preis eines Postens: kostet: { ding: n } (Gutschein, Stempel) · euro: 14 (zum Tageskurs in Sats, beide Zahlen stehen auf der Karte) ·
+// Preis eines Postens: kostet: { ding: n } (Gutschein, Stempel) · euro: 14 (zum Tageskurs in Sats, beide Zahlen stehen auf der Karte; hat die Karte
+// einen zettel, wird nichts abgebucht: Der Posten schreibt sich selbst an, gezahlt wird später) ·
 // preis: Sats · rechnung: Sats, die der Posten erst später kostet (Zimmerrechnung; bucht seine Wirkung selbst) · sonst all inclusive ab Bändchen (ai) oder der Preis der Karte
 export const satsJeEuro = k => Math.max(1, Math.round(k.env?.kurs?.() ?? 1500));
 export function preis(K, p, k) {
   if (p.kostet) return { sats: 0, kostet: p.kostet };
-  if (p.euro != null) return { sats: Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)), euro: p.euro }; // faktor: Preisniveau der Karte fürs Spiel
+  if (p.euro != null) { const sats = Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)); return K.zettel ? { sats: 0, rechnung: sats, euro: p.euro } : { sats, euro: p.euro }; } // faktor: Preisniveau der Karte fürs Spiel
   if (p.preis != null) return { sats: p.preis };
   if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit Bändchen „${p.band || K.band || 'blau'}“.` };
   return { sats: K.preis ?? 0 };
@@ -724,7 +726,7 @@ export function karte(id, k, bestellt = false) { // bestellt: vor Ladenschluss a
   return { K, ok: z.ok, grund: z.grund || '', zugang: z, ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
     const pr = preis(K, p, k), leer = eng(p), ok = !leer && gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
-    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: leer || (!ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : '')), rechnung: (typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0, neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
+    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: leer || (!ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : '')), rechnung: pr.rechnung ?? ((typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
   }) };
 }
 // Wartezeit in echten ms: Grundzeit mal Andrang am Ort, Ruf beim Personal (Trinkgeld) und Zustand (wer sich danebenbenimmt, wartet)

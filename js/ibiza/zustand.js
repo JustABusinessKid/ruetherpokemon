@@ -170,7 +170,7 @@ const T = {
   'weltlauf-dunkel': 'Stromausfall. Es dauert alles länger. Draußen ist es heller, und irgendwo gibt es einen Hebel.',
   'weltlauf-notlicht': 'Der Notstrom läuft. Ihr habt den Hebel gefunden.',
   'weltlauf-feierabend': 'Hier ist gleich Schluss. Zahlen, helfen, um Aufschub bitten oder gehen.',
-  'weltlauf-nachtsimhaus': 'Es ist zu, und ihr seid noch drin. Alle 20 Minuten geht die Nachtwache durch.',
+  'weltlauf-nachtsimhaus': 'Es ist zu, und ihr seid drin. Alle 20 Minuten geht die Nachtwache durch. Bleibt aus ihrem Lichtkegel.',
   'weltlauf-gestochen': 'Wespenstich. Jörgs Reiseapotheke hilft, oder jemand mit einer halben Zwiebel. Sonst Zeit.',
   'weltlauf-sandig': 'Sandsturm, ihr seht kaum etwas. Sonnenbrille auf oder rein ins Haus.',
   'weltlauf-durchblick': 'Sandsturm, aber ihr tragt eine Sonnenbrille. Als Einzige seht ihr noch was.',

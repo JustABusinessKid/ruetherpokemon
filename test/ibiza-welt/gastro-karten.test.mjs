@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as K from '../../js/ibiza/index.js';
 import { stelle } from '../../js/ibiza/uhr.js';
 import { GERICHT } from '../../js/ibiza/gastro/stand.js';
-import { inSats, FAKTOR } from '../../js/ibiza/gastro/clubs.js';
+import { offen, inSats, FAKTOR } from '../../js/ibiza/gastro/clubs.js';
 import { testWelt, kleide } from './hilfe.mjs';
 
 const P = K.REG.pakete.get('gastro'), KARTEN = [...K.REG.karten.values()].filter(x => x.paket === 'gastro');
@@ -127,10 +127,10 @@ test('Der dritte Drink: an jeder Bar mit Alkohol führen drei Drinks zu „betru
 test('Preise: inklusive mit Bändchen, ohne Bändchen nichts, Euro zum Tageskurs in Sats, Christian rechnet und leidet, echtes Gold für das Beste', () => {
   const T = welt({ team: ['hildegard'] }); T.view('nassau', 10, 5); T.welt.stelle({ tag: 'mi', zeit: '13:20', wetter: 'schoen' }); bereit(T);
   const q = K.karte('gastro-nassau', T.welt.kontext()).posten.find(x => x.p.id === 'gastro-nassaumule');
-  assert.deepEqual([q.euro, q.sats], [16, Math.round(16 * 1500 * FAKTOR)]); assert.equal(q.sats, inSats(16, T.welt.kontext()));
-  assert.equal(K.preis(K.REG.karten.get('gastro-nassau'), q.p, { ...T.welt.kontext(), env: { kurs: () => 3000 } }).sats, 1200, 'halber Bitcoin-Kurs: derselbe Drink kostet doppelt so viele Sats');
+  assert.deepEqual([q.euro, q.sats, q.rechnung], [16, 0, Math.round(16 * 1500 * FAKTOR)]); assert.equal(q.rechnung, inSats(16, T.welt.kontext()));
+  assert.equal(K.preis(K.REG.karten.get('gastro-nassau'), q.p, { ...T.welt.kontext(), env: { kurs: () => 3000 } }).rechnung, 1200, 'halber Bitcoin-Kurs: derselbe Drink kostet doppelt so viele Sats');
   const k0 = T.welt.kontext(), l0 = T.welt.stand.werte.laune, sats0 = T.e.sats, r0 = K.serviere('gastro-nassau', 'gastro-nassaumule', k0);
-  assert.ok(T.e.sats === sats0 - 600 && !/Christian/.test(r0.sagt) && T.welt.stand.werte.laune > l0, 'ohne Christian: keine Rechnerei');
+  assert.ok(T.e.sats === sats0 && offen(T.welt.kontext(), 'nassau') === 25 && !/Christian/.test(r0.sagt) && T.welt.stand.werte.laune > l0, 'ohne Christian: keine Rechnerei');
   const C = welt({ team: ['christian'] }); C.view('nassau', 10, 5); C.welt.stelle({ tag: 'mi', zeit: '13:20', wetter: 'schoen' }); bereit(C);
   const r = K.serviere('gastro-nassau', 'gastro-nassaumule', C.welt.kontext());
   assert.match(r.sagt, /Christian: „.*600/); assert.ok(C.welt.stand.zust['gastro-rechenschmerz'] > C.welt.lage.ms, 'mit Schmerz');
