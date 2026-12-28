@@ -53,7 +53,7 @@ test('Wellness: Stempel gibt es nur der Reihe nach, die volle Karte am Empfang b
   obj(st, 's').count = obj(st, 'g').count = 1; // Bademantel an, Gutschein geholt
   const o = neben(st, 'o', { thing: 'gutschein', immuneUntil: Infinity });
   const nein = lauf(st, 500, [{ type: 'interact', unit: 0, obj: o.id }]).find(x => x.type === 'fail');
-  assert.deepEqual([nein?.reason, nein?.text], ['needs', 'Dafür brauchst du: Stempelkarte, 1 von 3.']);
+  assert.deepEqual([nein?.reason, nein?.text], ['needs', 'Dafür brauchst du: Stempel 1/3.']);
   for (const [ch, hat] of [['m', 'stempel1'], ['o', 'stempel2'], ['a', 'stempel3']]) {
     const x = neben(st, ch, { immuneUntil: Infinity }); lauf(st, 10_000, [{ type: 'interact', unit: 0, obj: x.id }]);
     assert.equal(u.thing, hat, ch);

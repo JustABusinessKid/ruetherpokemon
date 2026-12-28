@@ -36,8 +36,8 @@ export default {
     finn: { talk: ['Hier ist kein WLAN. Nur Edge.', 'WLAN kostet extra. Frag Papa.', 'Bin gleich AFK. Also noch mehr.'] },
   },
   things: {
-    gutschein: { art: 'q-gutschein', label: 'Krämers Gutschein' }, stempel1: { art: 'q-stempelkarte', label: 'Stempelkarte, 1 von 3' },
-    stempel2: { art: 'q-stempelkarte', label: 'Stempelkarte, 2 von 3' }, stempel3: { art: 'q-stempelkarte', label: 'Stempelkarte, voll' },
+    gutschein: { art: 'q-gutschein', label: 'Gutschein' }, stempel1: { art: 'q-stempelkarte', label: 'Stempel 1/3' },
+    stempel2: { art: 'q-stempelkarte', label: 'Stempel 2/3' }, stempel3: { art: 'q-stempelkarte', label: 'Stempel 3/3' },
   },
   legend: {
     s: { art: 'q-spind', name: 'Spind mit Bademantel', ms: 2000, quiet: true, done: 'Bademantel an!', say: 'Bademantel und Schlappen. Duschen steht nicht auf dem Gutschein.' },
@@ -80,7 +80,8 @@ export default {
       .put('~', [5, 2], [7, 2], [9, 2], [18, 2], [20, 2], [48, 8], [50, 8], [60, 8], [62, 8], [64, 8], [66, 8],
         [12, 13], [14, 13], [12, 22], [14, 22], [2, 13], [48, 22], [50, 22], [54, 22], [56, 22], [66, 21], [66, 23], [61, 13], [61, 15],
         [16, 34], [22, 34], [16, 40], [22, 40], [27, 42], [35, 42],
-        [8, 49], [9, 49], [8, 52], [9, 52], [44, 48], [45, 48], [50, 52], [51, 52], [58, 48], [59, 48])
+        [8, 49], [9, 49], [8, 52], [9, 52], [44, 48], [45, 48], [50, 52], [51, 52], [58, 48], [59, 48],
+        [16, 48], [17, 48], [16, 53], [17, 53], [40, 52], [41, 52], [64, 46], [65, 46], [56, 42], [64, 42], [10, 18], [12, 18], [10, 16], [52, 2], [54, 2], [62, 2], [64, 2])
       .rows(),
     variants: [{
       id: 'werktag', name: 'Nachmittag unter der Woche', desc: 'Wenig Betrieb, aber jeder Gast hat seine Liege. Einer wacht am Becken, einer vor der Sauna, einer läuft den hinteren Flur ab.',
