@@ -231,6 +231,15 @@ export const ENEMY_TYPES = {
     name: 'Gast mit Bändchen', sight: 4, angle: 100, speed: 1.6, hp: 60, dps: 3, sprite: 'q-trinker', opt: { torkel: true, talks: 4000 },
     lines: { sus: ['Kollege! Auch all inclusive?'], talk: ['Alles umsonst hier! Also, bezahlt. Aber umsonst!', 'Der Krämer von Liege vier hat mir die Preise erklärt. Zwei Stunden.', 'Noch einen! Kostet ja nix!'], calm: ['Wo war die Bar?'], wake: ['Ist schon Abendessen?'] },
   },
+  // Krämer-Mission „Die neue Küche“ (js/quest/kraemer/kueche.js): Wer Micha nicht kennt, hält ihn im Blaumann für einen Monteur
+  kuechenmonteur: {
+    name: 'Küchenmonteur', sight: 6, angle: 80, speed: 2.2, hp: 80, dps: 4, sprite: 'q-kuechenmonteur', opt: { talks: 5000 },
+    lines: { sus: ['Moin. Sind Sie der Kunde?'], talk: ['Wir fangen um sieben an. Keine Minute früher.', 'Vier Meter Insel. Die kriegen wir nie um die Ecke.', 'Erst Frühstück, dann Anfahrt aufschreiben, dann gucken wir mal.', 'Haben Sie Starkstrom? Sonst wird das heute nichts.'], calm: ['Mahlzeit.'], wake: ['Ist schon sieben?'] },
+  },
+  hundenachbar: {
+    name: 'Nachbar mit Hund', sight: 5, angle: 90, speed: 1.8, hp: 70, dps: 3, sprite: 'q-hundenachbar', opt: { talks: 6000 },
+    lines: { sus: ['Na? Zu wem wollen Sie denn?'], talk: ['Bei Krämers wird wieder angeliefert. Zum dritten Mal dieses Jahr.', 'Der tut nichts. Der will nur wissen, wer Sie sind. Ich auch.', 'Die Küche soll mehr kosten als mein Auto. Hat er mir selbst erzählt. Zweimal.', 'Um die Uhrzeit? Ich geh ja nur wegen dem Hund.'], calm: ['Komm, Bruno. Weiter.'], wake: ['Bruno? Wo ist er hin?'] },
+  },
   trollkid: {
     name: 'Trollkid', sight: 0, angle: 0, speed: 2.6, hp: 30, dps: 0, sprite: 'q-trollkid', opt: { runner: true },
     lines: { talk: ['Ey, der Controller gehört uns!', 'Ich hab nix gemacht!'], wake: ['Los, weiter!'] },
