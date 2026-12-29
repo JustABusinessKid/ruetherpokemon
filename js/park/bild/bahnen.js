@@ -6,7 +6,9 @@ import { fahrt } from '../sim/bahnen/index.js';
 import { ALLE, BAHNEN, dauer, karteBei, lage, sekBeiMeter, wagenBei, wagenLage } from '../bahnen/plan.js';
 import * as Lauf from '../bahnen/lauf.js';
 import * as M from '../bahnen/malen.js';
+import * as K from '../bahnen/kulisse.js';
 import { FALL, PRESSE, SPRUCH, STRECKE, TON } from '../bahnen/szenen.js';
+import { schlange } from '../simwelt.js';
 import { sanft } from './leben.js';
 
 const T = 32, GEMALT = new Set(['inka', 'familie', 'schweber', 'rafting', 'rundfahrt', 'grabkammern', 'wildwasser']); // dort steht schon ein Fahrzeug im gebackenen Bild
@@ -30,16 +32,18 @@ const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
 export const eigene = c => c.kx().gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
 const wirk = (c, w) => { const k = c.kx(); wirke(w, k); c.fertig(k); };
 const ton = (c, t) => wirk(c, { ton: t });
-const SITZ = (b, F, j) => { // Platz des j-ten Mitfahrers: [Wagen, längs, quer] in Punkten
+const SITZ = (b, F, j, gr = 27) => { // Platz des j-ten Mitfahrers: [Wagen, längs, quer] in Punkten; gr: wie groß die Gesichter gerade sind, damit keins das andere verdeckt
   const n = b.wagen[0], l = M.sitzplaetze(b.form);
-  if (n > 1) { const vorn = F.sitz ? n - 1 - Math.floor((F.wer.length - 1) / 2) : 0; return [klemm(vorn + Math.floor(j / 2), 0, n - 1), l[0]?.[0] ?? 0, F.wer.length === 1 ? 0 : (j % 2 ? 1 : -1) * 13]; }
-  if (b.form === 'rundboot') { const a = [2.4, 0.4, 4.4][j % 3]; return [0, Math.cos(a) * 15, Math.sin(a) * 15]; }
-  return [0, (l[0]?.[0] ?? 0) - j * (b.form === 'gondel' ? 14 : 25) - (F.sitz ? 14 : 0), b.form === 'barkasse' ? (j % 2 ? 9 : -9) : 0];
+  if (n > 1) { const vorn = F.sitz ? n - 1 - Math.floor((F.wer.length - 1) / 2) : 0; return [klemm(vorn + Math.floor(j / 2), 0, n - 1), l[0]?.[0] ?? 0, F.wer.length === 1 ? 0 : (j % 2 ? 1 : -1) * gr * 0.48]; }
+  if (b.form === 'rundboot') { const a = [2.4, 0.4, 4.4][j % 3]; return [0, Math.cos(a) * gr * 0.6, Math.sin(a) * gr * 0.6]; }
+  if (b.form === 'gondel') return [0, 0, (j - (F.wer.length - 1) / 2) * gr];
+  return [0, (l[0]?.[0] ?? 0) - j * gr * 0.95 - (F.sitz ? 14 : 0), b.form === 'barkasse' ? (j % 2 ? 9 : -9) : 0];
 };
-function gesicht(g, c, F, id, x, y, dreh = 0) { const gr = Math.round(klemm(27 / (c.v.zoom || 1), 27, 40)), src = `sprites/${id}.png`; g.save(); g.translate(Math.round(x), Math.round(y)); if (dreh) g.rotate(dreh); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, c.v.st.units.find(u => u.id === id)?.rarity, { src }); g.restore(); }
+const groesse = c => Math.round(klemm(27 / (c.v.zoom || 1), 27, 40));
+function gesicht(g, c, F, id, x, y, dreh = 0) { const gr = groesse(c), src = `sprites/${id}.png`; g.save(); g.translate(Math.round(x), Math.round(y)); if (dreh) g.rotate(dreh); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, c.v.st.units.find(u => u.id === id)?.rarity, { src }); g.restore(); }
 function maleMitfahrer(g, c, F, W, nurHoch) {
   const { b } = F; if (F.stand === 'steg') return;
-  F.wer.forEach((id, j) => { const [w, l, q] = SITZ(b, F, j), p = W[w]; if (!p || p.karte !== c.karte || (hoch(b, p) >= 3) !== nurHoch) return; const d = b.form === 'rundboot' ? drehung(F) : 0, rx = p.rx * Math.cos(d) - p.ry * Math.sin(d), ry = p.rx * Math.sin(d) + p.ry * Math.cos(d), e = p.eng ?? 1, wackelt = sanft() ? 0 : Math.min(1.6, F.tempo / 30);
+  F.wer.forEach((id, j) => { const [w, l, q] = SITZ(b, F, j, groesse(c)), p = W[w]; if (!p || p.karte !== c.karte || (hoch(b, p) >= 3) !== nurHoch) return; const d = b.form === 'rundboot' ? drehung(F) : 0, rx = p.rx * Math.cos(d) - p.ry * Math.sin(d), ry = p.rx * Math.sin(d) + p.ry * Math.cos(d), e = p.eng ?? 1, wackelt = sanft() ? 0 : Math.min(1.6, F.tempo / 30);
     gesicht(g, c, F, id, p.x * T + rx * l * e - ry * q + Math.sin(jetzt / 37 + j) * wackelt, p.y * T + ry * l * e + rx * q - 6 + Math.sin(jetzt / 29 + j * 2) * wackelt, p.ob != null && p.ob < 0.2 ? klemm((0.2 - p.ob) / 1.1) * Math.PI * (p.rx < 0 ? -1 : 1) : 0); });
 }
 const drehung = F => ((F.sek * 12 + (F.z.abschnitt === 'Strudel' ? F.sek * 40 : 0)) % 360) * Math.PI / 180;
@@ -83,6 +87,7 @@ function takt(c, dt) {
   for (const u of c.v.st.units) u.versteckt = !!F && F.wer.includes(u.id) && !F.fertig;
   if (F) { F.saat ??= Math.floor(c.L.ms / 1000) % 9973; if (F.stand === 'steg') { /* die Uhr der Bahn steht */ } meldungen(c, F); }
   const da = hier(c.karte, view), frisch = minute !== k; minute = k;
+  if (frisch) zaehleWartende(c);
   if (frisch && da.length) { const kk = c.kx(); for (const b of ALLE) if (da.includes(b) || Lauf.uhr(b)) Lauf.stelleUhr(b, Lauf.artVon(kk, b)); }
   Z = [];
   for (const b of da) {
@@ -113,11 +118,12 @@ function dampfe(c, dt) { // was laufend ausgestoßen wird: Rauch der Loks, Gisch
   if ((dampfAb -= dt) > 0) return; dampfAb = 110;
   for (const { b, z, W } of Z) { const w = W[0]; if (!z.faehrt || !w) continue; if ((b.form === 'lok' || b.form === 'lore') && w.rx != null) M.stoss(b.form === 'lok' ? 'dampf' : 'rauch', c.karte, w.x + w.rx * 0.5, w.y + w.ry * 0.5, 1, { weit: 0.1 }); if (b.boot && b.wasser && z.tempo > 9) M.stoss('gischt', c.karte, w.x + w.rx * 1.2, w.y + w.ry * 1.2, 2, { weit: 0.4 }); }
 }
+const SCHAU = { rundfahrt: { 2: [123.7, 202.4], 3: [125.4, 179.4], 4: [154.3, 124.6], 5: [133.2, 144], 6: [144.8, 208.4], 7: [207, 196.4] }, grotte: { 1: [10, 26], 3: [9.5, 38.6], 4: [27.6, 44], 5: [35, 30], 6: [42, 12], 7: [32.6, 13] } }; // wohin man bei dieser Szene guckt: Die Kamera kommt der Stelle entgegen
 function blickpunkt(c, F, W) {
   const { b } = F, w = W[Math.min(W.length - 1, SITZ(b, F, 0)[0])]; if (!w || F.karte !== c.karte) return null;
   if (b.art === 'turm') { const p = gondelOrt(F.z), q = klemm((F.z.ort[2] - 6) / 52), a = Math.atan2(F.z.richtung[1], F.z.richtung[0]), s = klemm((q - 0.8) * 5); return { x: p.x + Math.cos(a) * 9 * s, y: p.y + Math.sin(a) * 9 * s + 2, zoom: 1 - 0.55 * q }; }
   if (F.stand === 'steg') { const p = stegPunkt(F, 0); return { x: p.x, y: p.y + 1.5, zoom: 0.95 }; }
-  const v = F.tempo / 3.6 / 1.28 * 0.16, drin = c.karte !== 'park', z = b.art === 'schiene' ? 1 - (1 - b.zoom) * klemm((F.tempo - 8) / 34) : F.sek < 2 ? 1 : b.zoom; return { x: w.x + w.rx * v, y: w.y + w.ry * v + (drin ? 1.8 : 2) / z, zoom: z };
+  const v = F.tempo / 3.6 / 1.28 * 0.16, drin = c.karte !== 'park', s = SCHAU[b.x]?.[F.szene], nah = s && F.stand === 'faehrt' ? klemm((11 - Math.hypot(s[0] - w.x, s[1] - w.y)) / 5) * 0.5 : 0, sx = nah ? (s[0] - w.x) * nah : 0, sy = nah ? (s[1] - w.y) * nah : 0, z = b.art === 'schiene' ? 1 - (1 - b.zoom) * klemm((F.tempo - 8) / 34) : F.sek < 2 || drin ? 1 : b.zoom; return { x: w.x + w.rx * v + sx, y: w.y + w.ry * v + sy + (drin ? 1.8 : 2) / z, zoom: z };
 }
 
 // ---------- Der Turm ----------
@@ -151,6 +157,25 @@ function maleSteg(g, c, F) {
     if (art === 'r') { gesicht(g, c, F, wer, p.x * T, p.y * T - 6 + hops); g.fillStyle = '#1E2A22'; g.fillRect(p.x * T - 13, p.y * T - 25 + hops, 26, 6); g.fillStyle = '#F2C94C'; g.fillRect(p.x * T - 11, p.y * T - 28 + hops, 22, 7); g.fillStyle = '#FFF0B0'; g.fillRect(p.x * T - 3, p.y * T - 28 + hops, 6, 3); } else { geher(wer, p, true, -p.rx); helm(p); } });
 }
 
+// ---------- Leute an der Strecke und in der Schlange ----------
+let wartend = []; // [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus der Simulation
+function zaehleWartende(c) { const kk = c.kx(); wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })).filter(q => q.n > 0); }
+function maleVolk(g, c) {
+  const api = { img: c.v.img, faceFrame: c.v.faceFrame }, F = eigene(c), boote = Z.filter(q => q.b.boot && q.W[0]).map(q => ({ x: q.W[0].x, y: q.W[0].y, eigen: !!q.eigen }));
+  K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
+  if (!wartend.length) return; const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]);
+  for (const { b, n } of wartend) K.maleWartende(g, c.ORTE, b.x, c.karte, c.view, n, c.L.min, b.halle === c.karte ? [...belegt, ...(c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [])] : belegt, jetzt, api);
+}
+/** Wasserkanone am Ufer der Sturmbucht: Der Strahl geht auf das nächste Boot, höchstens 11 Felder weit → getroffen? */
+export function spritze([x, y]) {
+  let ziel = null, d = 11; for (const q of Z) if (q.b.x === 'rafting' && !q.eigen && q.z.faehrt && Math.hypot(q.W[0].x - x, q.W[0].y - y) < d) { ziel = q; d = Math.hypot(q.W[0].x - x, q.W[0].y - y); }
+  const wo = ziel ? ziel.W[0] : { x: x - 4, y: y + 2 }; M.stoss('rauch', 'park', x, y, 10, { weit: 0.4 });
+  for (let i = 1; i <= 6; i++) M.stoss('gischt', 'park', x + (wo.x - x) * i / 6, y + (wo.y - y) * i / 6 - Math.sin(i / 6 * Math.PI) * 1.6, 7, { weit: 0.3, mit: [(wo.x - x) * 14, (wo.y - y) * 14] });
+  if (ziel) { M.stoss('gischt', 'park', wo.x, wo.y, 24, { weit: 0.8, v: 1.4 }); rufe.push({ b: ziel.b, nr: ziel.z.nr, t: ['IIIIH!', 'He! Wer war das?', 'Kalt! KALT!'][Math.floor(rnd(jetzt, 7) * 3)], bis: jetzt + 2200, laut: 1 }); }
+  return !!ziel;
+}
+export const strahl = (von, nach) => { for (let i = 1; i <= 6; i++) M.stoss('gischt', 'park', von[0] + (nach[0] - von[0]) * i / 6, von[1] + (nach[1] - von[1]) * i / 6, 6, { weit: 0.3, mit: [(nach[0] - von[0]) * 14, (nach[1] - von[1]) * 14] }); };
+
 // ---------- Zeichnen ----------
 function welle(g, w, b, z, i) { // Kielwasser: helle Punkte, die hinter dem Boot auseinanderlaufen
   const L = M.FORMEN[b.form], v = Math.min(1, z.tempo / 6 + 0.25); if (!z.faehrt) return;
@@ -159,17 +184,17 @@ function welle(g, w, b, z, i) { // Kielwasser: helle Punkte, die hinter dem Boot
   g.globalAlpha = 1;
 }
 const bildVon = (q, i) => ({ i, saat: q.saat, leer: q.leer, arme: q.arme, drehung: q.b.form === 'rundboot' ? (q.eigen ? drehung(q.eigen) : (q.z.drehung || 0) * Math.PI / 180) : 0, ...(q.eigen && q.b.wagen[0] === 1 && { frei: q.b.form === 'gondel' ? [0, 1, 2, 3] : [] }), ...(q.eigen?.stand === 'steg' && { leer: true }) });
-function maleFahrzeuge(g, c, oben) { for (const q of Z) { if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || (hoch(q.b, w) >= 3) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
+function maleFahrzeuge(g, c, oben, nurEigen = false) { for (const q of Z) { if (nurEigen && !q.eigen) continue; if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || (hoch(q.b, w) >= 3) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
 export default {
   id: 'bahnen', takt, geht() { karteVor = null; kamera = null; },
   boden(g, c) {
     for (const q of Z) if (q.b.art !== 'turm') q.W.forEach((w, i) => { if (w.karte !== c.karte) return; if (q.b.boot && q.b.wasser) welle(g, w, q.b, q.z, i); else M.maleSchatten(g, q.b.form, { ...w, h: hoch(q.b, w) }, bildVon(q, i)); });
     if (c.karte === 'park-giesshalle' && jetzt - presse < 900) { const q = (jetzt - presse) / 900, h = q < 0.28 ? q / 0.28 : q < 0.5 ? 1 : 1 - (q - 0.5) * 2, x = PRESSE[0] * T, y = PRESSE[1] * T; g.fillStyle = `rgba(11,16,22,${0.5 * h})`; g.fillRect(x - 40, y + 6, 80, 42); g.fillStyle = '#1E2A22'; g.fillRect(x - 34, y - 46 + 44 * h, 68, 44); g.fillStyle = '#5A6068'; g.fillRect(x - 32, y - 44 + 44 * h, 64, 40); g.fillStyle = '#8B939B'; g.fillRect(x - 32, y - 44 + 44 * h, 64, 6); g.fillStyle = '#F2C94C'; for (let i = 0; i < 4; i++) g.fillRect(x - 30 + i * 17, y - 12 + 44 * h, 9, 5); }
   },
-  figuren(g, c) { maleFahrzeuge(g, c, false); for (const q of Z) if (q.eigen && hoch(q.b, q.W[0]) < 3) maleSteg(g, c, q.eigen); },
+  figuren(g, c) { maleVolk(g, c); maleFahrzeuge(g, c, false); for (const q of Z) if (q.eigen && hoch(q.b, q.W[0]) < 3) maleSteg(g, c, q.eigen); },
   kronen(g, c) {
-    maleFahrzeuge(g, c, true); M.maleTeilchen(g, c.karte, c.view);
-    const F = eigene(c), E = Z.find(q => q.eigen);
+    const F = eigene(c), E = Z.find(q => q.eigen), flug = E?.b.x === 'flug' && E.eigen.stand !== 'steg' && K.maleProjektion(g, E.eigen, c.view, jetzt); if (flug) K.maleSchiene(g, E.b, E.eigen, E.W);
+    maleFahrzeuge(g, c, true, flug); M.maleTeilchen(g, c.karte, c.view);
     if (E && hoch(E.b, E.W[0]) >= 3) maleSteg(g, c, E.eigen);
     for (const r of rufe) { const q = Z.find(x => x.b === r.b && x.z.nr === r.nr); if (q) c.v.label(q.W[0].x * T, q.W[0].y * T - 34, r.t, '#F4E8C8', r.laut ? 15 : 12); }
     if (!F || !E || F.karte !== c.karte) return;

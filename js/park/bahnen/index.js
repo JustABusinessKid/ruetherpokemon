@@ -3,7 +3,7 @@
 // Strecke passiert), foto.js (Bild), worte.js (Personal), ../bild/bahnen.js (Bildschicht). Übergabe: docs/park/bahnen.md
 import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
 import { offen, park, schlange } from '../simwelt.js';
-import bild from '../bild/bahnen.js';
+import bild, { spritze, strahl } from '../bild/bahnen.js';
 import { ALLE, fahrzeit } from './plan.js';
 import * as Lauf from './lauf.js';
 import { maleFoto } from './foto.js';
@@ -102,21 +102,39 @@ const sammlungen = [{ id: PASS, name: 'Mitfahr-Pass', text: 'Jede Bahn einmal. E
 const uhr = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const FOTOMANN = { dive: 'foto', mlc: 'foto', flug: 'fotodruck', eis: 'fotodruck', nordlicht: 'fotodruck', grotte: 'fotostand' }; // Rolle der Stelle neben der Fotokasse
 const DRAUSSEN = new Set(['dive', 'mlc', 'inka', 'familie', 'schweber', 'turm', 'rafting', 'rundfahrt', 'wildwasser']);
-const REIHE = (b, ab) => { const t = [{ von: '05:30', weg: true }], wenn = DRAUSSEN.has(b.x) ? { nicht: { wetter: 'gewitter' } } : null; for (let m = 540 + ab; m < 1190; m += 40) t.push({ von: uhr(m), schlange: b.id, tut: 'steht an', ...(wenn && { wenn }) }, { von: uhr(m + 34), weg: true, tut: 'fährt mit' }); return t; };
+// Fünf Gäste je Bahn stehen reihum an: Alle TAKT Parkminuten kommt einer hinten dazu und einer steigt vorn ein, so stehen immer drei bis fünf da. Wer dahinter noch wartet, malt die Bildschicht (kulisse.js).
+const TAKT = 3, REIHE = (b, i) => { const t = [{ von: '05:30', weg: true }], wenn = DRAUSSEN.has(b.x) ? { nicht: { wetter: 'gewitter' } } : null; for (let m = 528 + i * TAKT; m < 1190; m += 5 * TAKT) t.push({ von: uhr(m), schlange: b.id, tut: 'steht an', ...(wenn && { wenn }) }, { von: uhr(m + 5 * TAKT - 1), weg: true, tut: 'fährt mit' }); return t; };
 const figuren = ALLE.flatMap(b => { const S = STATION[b.x], [ort, platz, was] = S.stelle; return [
   { id: N(`${b.x}-personal`), name: S.wer, tags: ['personal'], look: S.look, tag: [{ von: '05:30', weg: true }, { von: '08:30', ort, platz, ...(was && { was }), tut: S.tut }, { von: '20:15', weg: true }], rede: rede(b) },
   ...(b.druck ? [{ id: N(`${b.x}-fotodruck`), name: 'Fotodruck', tags: ['personal'], look: { hemd: '#28282F', hose: '#2B3440', hut: 'kappe', kurz: false }, tag: [{ von: '05:30', weg: true }, { von: '08:45', ort: b.druck[0], platz: 'personal', ...(FOTOMANN[b.x] && { was: FOTOMANN[b.x] }), tut: 'hängt Bilder auf' }, { von: '20:15', weg: true }], rede: druckRede(b) }] : []),
-  ...[0, 1].map(i => ({ id: N(`${b.x}-gast-${'ab'[i]}`), n: 3, name: 'Gast in der Schlange', tag: REIHE(b, i * 20) })),
+  ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', look: { kurz: false }, tag: REIHE(b, i) })),
 ]; });
-const schlangen = Object.fromEntries(ALLE.map(b => [b.id, { kopf: { karte: b.halle, at: b.reihe[1] }, ort: b.reihe[0], richtung: b.reihe[2], ab: ['09:00', '20:00'], takt: 2, laenge: 12, abstand: 0.9 }]));
+const schlangen = Object.fromEntries(ALLE.map(b => [b.id, { kopf: { karte: b.halle, at: b.reihe[1] }, ort: b.reihe[0], richtung: b.reihe[2], ab: ['09:00', '20:00'], takt: TAKT, laenge: 12, abstand: 0.9 }]));
 const punkte = ALLE.flatMap(b => [
   { id: b.id, ort: b.ein[0], platz: 'einstieg', i: 0, name: b.name, zeichen: 'fahren', rede: rede(b) },
   ...(b.druck ? [{ id: N(`foto-${b.x}`), ort: b.druck[0], platz: b.druck[1], ...(b.druck[2] && { was: b.druck[2] }), i: 0, name: 'Fotodruck', zeichen: 'kamera', rede: druckRede(b) }] : []),
 ]).concat([['rafting', 'park-rafting-station.trockner'], ['wildwasser', 'park-pyramide.grabkanal-ausstieg']].map(([x, ort]) => ({ id: N(`trockner-${x}`), ort, platz: 'geraet', was: 'trockner', i: 0, name: 'Trockner', zeichen: 'machen', tun: { aktivitaet: N('trocknen') } })));
+// Mitspritzen: Wer am Ufer der Sturmbucht auf den Knopf drückt, trifft das nächste Boot. Manchmal zielt eines zurück
+const KANONE = { a: [153.2, 246.6], b: [138.7, 259.7] };
+for (const [x, at] of [['a', [154, 249]], ['b', [139, 262]]]) punkte.push({ id: N(`spritze-${x}`), karte: 'park', at, name: 'Wasserkanone', zeichen: 'machen', wenn: { zeit: ['09:00', '20:00'] }, tun: { wirkung: k => {
+  const n = (k.s.zaehler[N('getroffen')] || 0) + 1, traf = spritze(KANONE[x]), zurueck = traf && n % 3 === 0; if (zurueck) strahl([KANONE[x][0] - 3, KANONE[x][1] + 2], at);
+  wirke({ ton: [{ f: 95, f2: 40, t: 0.5, type: 'sine', g: 0.35 }, { f: 900, f2: 180, t: 0.6, type: 'sawtooth', g: 0.04 }], ...(traf ? { zaehle: N('getroffen'), laune: 2 } : {}), ...(zurueck ? { nass: 35, laune: -2 } : {}),
+    sagt: zurueck ? 'Treffer. Aber an Bord haben sie auch eine Kanone. Jetzt seid ihr nass.' : traf ? wuerfel(k, 11, ['Treffer! Sechs Leute kreischen, einer winkt.', 'Volle Breitseite. Die hatten sich gerade getrocknet.', 'Getroffen. Einer ruft nach dem Parkleiter.']) : 'Daneben. Das nächste Boot kommt gleich um die Ecke.' }, k); } } });
+const stehtStill = b => k => ['steht', 'raeumt'].includes(Lauf.artVon(k, b)), ALLE_IDS = ALLE.map(b => b.id), eigner = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
+const vorfaelle = [ // was in der Schlange passiert (Rahmen: höchstens dreimal je Anstehen)
+  ...ALLE.map(b => ({ id: N(`versorgung-${b.x}`), schlange: b.id, wer: 'vor', wenn: stehtStill(b), name: 'Von vorn durchgereicht', sagt: '„Hier, weiterreichen: Wasser und Salzstangen, geht aufs Haus.“ Die Bahn steht, und das Personal kommt mit Bechern durch die Reihe.', wahl: [
+    { text: 'Nehmen und weiterreichen', wirkung: { satt: 8, laune: 3, ruf: { [RUF]: 2 } } }, { text: 'Selbst mit austeilen', sagt: 'Ihr nehmt ein Tablett. Vorn klatscht einer: „Der Chef trägt selbst!“', wirkung: { laune: 4, ruf: { [RUF]: 5 }, zaehle: N('ausgeteilt') } }] })),
+  { id: N('erkannt'), schlange: ALLE_IDS, name: 'Der vor euch', wer: 'vor', ab: 2, ruft: 'Moment. Sie sind doch …', sagt: k => `„Moment. Sie sind doch die, denen ${eigner(k)} gehört. Und Sie stehen hier an?“`, wahl: [
+    { text: 'Wie alle anderen auch', sagt: '„Respekt.“ Es spricht sich bis nach vorn herum.', wirkung: { ruf: { [RUF]: 4 }, laune: 2 } }, { text: 'Nur zur Kontrolle', sagt: '„Und?“ – „Es dauert.“ – „Aha.“', wirkung: { ruf: { [RUF]: 1 } } }, { text: 'Verwechslung', sagt: '„Schade. Ich hätte da eine Liste gehabt.“' }] },
+  { id: N('mutprobe'), schlange: ALLE_IDS, name: 'Die hinter euch', wer: 'hinter', ab: 1, sagt: '„Ist das schlimm? Sagen Sie ehrlich. Ich habe meiner Enkelin schon zugesagt.“', wahl: [
+    { text: 'Augen zu, dann geht es', sagt: '„Das sagt mein Zahnarzt auch.“', wirkung: { ruf: { [RUF]: 1 } } }, { text: 'Tauschen wir die Plätze, dann ist es schneller vorbei', sagt: '„Das ist … nett. Glaube ich.“', wirkung: { schlange: 1, ruf: { [RUF]: 3 } } }, { text: 'Wir wissen es selbst nicht', sagt: '„Dann sterben wir wenigstens in Gesellschaft.“ Sie lacht zuerst.', wirkung: { laune: 2 } }] },
+  { id: N('draengler'), schlange: ALLE_IDS, name: 'Der vor euch', wer: 'vor', ab: 2, sagt: '„Hält mir hier wer den Platz frei? Ich habe die Jacke im Schließfach.“ Er ist schon halb weg.', wahl: [
+    { text: 'Klar, wir halten ihn', sagt: 'Drei Leute nicken anerkennend. Er kommt wirklich zurück.', wirkung: { ruf: { [RUF]: 3 } } }, { text: 'Aufrücken', sagt: 'Ein Platz gewonnen. Hinter euch räuspert sich jemand.', wirkung: { schlange: -1, ruf: { [RUF]: -2 } } }] },
+];
 const ereignisse = ALLE.map(b => ({ id: Lauf.stopp(b.x), name: `Stillstand: ${b.name}`, ort: b.ein[0], dauer: 10, chance: 0, wirkung: k => { park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } }));
 
 export default {
-  id: 'bahnen', clean, figuren, schlangen, aktivitaeten, punkte, sammlungen, ereignisse, schichten: [bild],
+  id: 'bahnen', clean, figuren, schlangen, aktivitaeten, punkte, sammlungen, ereignisse, vorfaelle, schichten: [bild],
   rufworte: { [RUF]: { name: 'In der Schlange', stufen: [[8, 'einer von uns'], [0, 'geht so'], [-3, 'Vordrängler'], [-8, 'Buh-Rufe'], [-50, 'untergehakt']] } },
   gehoert: k => { if (k.l.min < 540 || k.l.min >= 1170) return []; const l = ALLE.filter(b => !imPass(k, b.x) && !zu(k, b)).map(b => ({ b, m: schlange(k, b.id)?.minuten ?? 0 })).sort((a, b) => a.m - b.m)[0]; return l ? [{ jetzt: true, text: `Fehlt noch im Mitfahr-Pass: ${l.b.name}. Wartezeit ${Math.max(1, Math.round(l.m))} Minuten.`, ort: l.b.ein[0] }] : []; },
 };

@@ -1,0 +1,123 @@
+// Park-Paket „bahnen“: wer und was an der Strecke lebt (Detailbuch C6, C9, C10), was die Halle beim Eisdrachenflug an die Wände wirft (C12), und wer in den Hallen ansteht.
+// Alles gezeichnet; nichts davon steht im Weg. Bewegung kommt aus der Uhr der Bildschicht. leute(karte) ist ohne DOM lesbar (Tests).
+import { rnd } from '../../ibiza/kern.js';
+import { male as maleFigur } from '../../ibiza/figuren.js';
+import { fahrt } from '../sim/bahnen/index.js';
+import { lage } from './plan.js';
+
+const T = 32, INK = '#1E2A22', klemm = (v, a = 0, z = 1) => Math.max(a, Math.min(z, v));
+const PIRAT = { hemd: '#B03B2B', hose: '#2B3440', hut: 'kappe', kurz: false }, ZOLL = { hemd: '#2F4F8F', hose: '#1F2C44', hut: 'kappe', kurz: false }, SCHMUGGLER = { hemd: '#6A4A2A', hose: '#2B2A28', hut: 'kappe', kurz: false }, MATROSE = { hemd: '#E8E2D0', hose: '#2F4F8F', hut: 'kappe', kurz: false };
+// Holzkanonen auf den Dächern und am Ufer der Sturmbucht, wie sie im Bild der Karte stehen: oben: mit Pirat
+export const KANONEN = [[122.5, 225.4, 1], [109.8, 221, 1], [138.1, 232.7, 1], [112.4, 235.4, 1], [123.3, 247.7, 1], [146.6, 251.4, 1], [134.4, 259.3, 1], [152.8, 239.2, 1], [121.7, 222.5], [138.9, 226.7], [112.3, 231], [120.3, 238.2], [145.8, 242.7], [111.9, 249.6], [153.2, 246.6], [138.7, 259.7], [120.2, 262]];
+export const naechsteKanone = (x, y) => KANONEN.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
+// { x, y: Füße in Feldern, look, bewegt: was sie immer tut, nah: was sie tut, wenn ein Boot vorbeikommt, ruf: was sie dann ruft, r: ab wann nah (Felder), laeuft: pendelt so viele Felder, was: Requisit }
+const L = {
+  park: [
+    ...KANONEN.filter(k => k[2]).map(([x, y]) => ({ x: x - 1.1, y: y + 0.5, look: PIRAT, nah: 'jubelt', ruf: ['Feuer!', 'Wasser marsch!', 'Volltreffer!'], r: 7.5 })),
+    { x: 122.3, y: 202.9, look: { ...MATROSE, hand: 'besen' }, bewegt: 'wippt', was: 'hammer', ruf: ['Klopf!'], r: 6 }, { x: 125.1, y: 203, look: { ...SCHMUGGLER, hut: null }, bewegt: 'wippt', was: 'hammer', takt: 1.35 }, { x: 145, y: 206.4, look: { ...MATROSE, hemd: '#3F6FB5' }, bewegt: 'wippt', was: 'hammer', takt: 0.8, ruf: ['Werg, mehr Werg!'], r: 5 },
+    { x: 124.8, y: 179.2, look: { hemd: '#E8E2D0', hose: '#2F6F78', hut: 'stroh', kurz: false, hand: 'schild', handFarbe: '#3F6FB5' }, nah: 'winkt', was: 'fische', ruf: ['FRISCHER FISCH!', 'Dorsch! Heringe!', 'Gestern schwamm der noch!'], r: 7 }, { x: 128, y: 180.6, look: { hemd: '#7A4FA0', hose: '#2B3440', hut: null, kurz: false, hand: 'eimer' }, laeuft: 0.8 },
+    { x: 154.3, y: 125.3, look: { hemd: '#C8503C', haar: '#C99A4A', hut: null, kurz: false }, nah: 'winkt', was: 'fenster', ruf: ['Ahoi! Du da!', 'Ist er mitgefahren?'], r: 8 },
+    { x: 133.2, y: 144.4, look: { hemd: '#2B3440', haar: '#8C8C8C', hut: null, brille: true, kurz: false, hand: 'buch' }, was: 'fenster', feder: true, ruf: ['Stillhalten! Ich zeichne.'], r: 6 },
+    { x: 128.4, y: 200.2, look: { ...MATROSE, hand: 'kamera' }, nah: 'jubelt', was: 'fernrohr', ruf: ['DA BLÄST ER!'], r: 7 }, { x: 144.8, y: 208.5, was: 'wal' },
+    { x: 206.6, y: 195.4, look: { ...ZOLL, hemd: '#B03B2B', hand: 'ring', handFarbe: '#F2C94C' }, bewegt: 'wippt', was: 'noten', r: 9 }, { x: 207.6, y: 196.2, look: { ...ZOLL, hemd: '#B03B2B', hand: 'eimer', handFarbe: '#E8E2D0' }, bewegt: 'wippt', takt: 1.3 }, { x: 206.4, y: 197, look: { ...ZOLL, hemd: '#B03B2B', hand: 'schirm', handFarbe: '#C99A3A' }, bewegt: 'wippt', takt: 0.8 }, { x: 207.7, y: 197.8, look: { ...ZOLL, hemd: '#B03B2B', hand: 'ring', handFarbe: '#F2C94C' }, bewegt: 'tanzt', ruf: ['Und eins, zwei …'], r: 8 },
+  ],
+  'park-schmugglergrotte': [
+    { x: 10.4, y: 24.2, look: { ...MATROSE, hand: 'lampe' }, nah: 'winkt', r: 5 }, { x: 9.6, y: 28.2, look: { ...SCHMUGGLER, hand: 'lampe' }, ruf: ['Wer da? Ach, ihr.'], r: 5 }, { x: 8.6, y: 33.2, look: SCHMUGGLER, nah: 'winkt', r: 5 },
+    { x: 8.4, y: 38.2, look: { ...SCHMUGGLER, hand: 'krug' }, bewegt: 'tanzt', was: 'noten', ruf: ['Hol ho, ein Fass voll Rum'], r: 8 }, { x: 11.2, y: 39.9, look: { ...SCHMUGGLER, hemd: '#2F6B4F', hand: 'krug' }, bewegt: 'tanzt', takt: 0.9 }, { x: 18.5, y: 37.2, look: { ...SCHMUGGLER, hemd: '#7A4FA0' }, bewegt: 'tanzt', was: 'noten', takt: 1.1, ruf: ['… zwei Fass voll Rum!'], r: 7 }, { x: 11.5, y: 44, look: { ...SCHMUGGLER, hemd: '#C99A3A', hand: 'koffer', handFarbe: '#B03B2B' }, bewegt: 'wippt', was: 'noten' },
+    { x: 26, y: 44.3, look: { ...SCHMUGGLER, hand: 'brief' }, nah: 'jubelt', ruf: ['Du hast ein Ass im Stiefel!'], r: 7 }, { x: 28, y: 44.4, look: { ...SCHMUGGLER, hemd: '#2F6F78', hand: 'brief' }, nah: 'jubelt', dx: -1 }, { x: 29.7, y: 44.8, look: { ...SCHMUGGLER, hemd: '#4A4A50' }, nah: 'winkt', dx: -1, ruf: ['Psst. Da liegt er.'], r: 5 },
+    { x: 34.7, y: 30.2, look: ZOLL, nah: 'jubelt', ruf: ['ZOLL! Keiner rührt sich!'], r: 8 }, { x: 35.8, y: 30.4, look: { ...ZOLL, hand: 'lampe' }, nah: 'winkt' }, { x: 33.8, y: 31.4, look: { ...ZOLL, hand: 'lampe' }, laeuft: 0.7 }, { x: 41.7, y: 31.2, look: { ...SCHMUGGLER, hand: 'tasche', handFarbe: '#F2C94C' }, laeuft: 1.6, eilig: true, ruf: ['Ich wohne hier nur!'], r: 6 },
+    { x: 39.7, y: 9.8, look: PIRAT, nah: 'jubelt', ruf: ['Breitseite!'], r: 9 }, { x: 41.4, y: 9.9, look: SCHMUGGLER, nah: 'winkt' }, { x: 43.3, y: 9.8, look: { ...PIRAT, hemd: '#7A4FA0' }, nah: 'jubelt' }, { x: 43.5, y: 14.4, look: ZOLL, nah: 'jubelt', ruf: ['Im Namen des Zolls!'], r: 9 }, { x: 44.1, y: 15.4, look: { ...ZOLL, hand: 'lampe' }, nah: 'winkt' },
+  ],
+};
+for (const [karte, l] of Object.entries(L)) l.forEach((q, i) => { q.fig = q.look && { id: `bahnen-kulisse-${karte}#${i}`, def: { id: 'bahnen-kulisse', look: q.look }, seed: 60 + i * 37 }; });
+export const leute = karte => L[karte] || [];
+
+const R = (g, f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const VORN = { // Requisit vor der Figur; n: Boot in der Nähe
+  hammer(g, x, y, t, q) { const s = Math.sin(t / 170 * (q.takt || 1)), o = s > 0.3 ? -9 : 0; R(g, '#8A5D36', x + 8, y - 17 + o, 3, 12); R(g, '#5A6068', x + 5, y - 20 + o, 9, 5); if (s < -0.85) { R(g, '#FFF0B0', x + 14, y - 4, 3, 2); R(g, '#FFF0B0', x + 4, y - 3, 2, 2); } },
+  fische(g, x, y) { R(g, INK, x - 34, y - 8, 28, 13); R(g, '#8A5D36', x - 33, y - 7, 26, 11); R(g, '#DDEFF8', x - 31, y - 6, 22, 7); for (let i = 0; i < 4; i++) { R(g, i % 2 ? '#7F9AA8' : '#A9BCC8', x - 30 + i * 5.4, y - 5 + (i % 2) * 2, 5, 2); R(g, INK, x - 26 + i * 5.4, y - 5 + (i % 2) * 2, 1, 1); } },
+  fernrohr(g, x, y, t, q, n) { const h = n ? -4 : 0; R(g, INK, x + 5, y - 24 + h, 17, 6); R(g, '#C99A3A', x + 6, y - 23 + h, 9, 4); R(g, '#F0CF7A', x + 15, y - 24 + h, 6, 5); },
+  noten(g, x, y, t, q) { for (let i = 0; i < 3; i++) { const k = (t / 2200 + i / 3 + (q.takt || 1) * 0.37) % 1; g.globalAlpha = 1 - k; const X = x + 10 + Math.sin(k * 9 + i) * 7, Y = y - 34 - k * 34; R(g, INK, X - 1, Y - 1, 6, 5); R(g, '#FFF4C8', X, Y, 4, 3); R(g, '#FFF4C8', X + 3, Y - 8, 2, 9); if (i % 2) R(g, '#FFF4C8', X + 3, Y - 8, 6, 2); } g.globalAlpha = 1; },
+};
+const HINTEN = {
+  fenster(g, x, y) { R(g, INK, x - 17, y - 36, 34, 31); R(g, '#8A5D36', x - 16, y - 35, 32, 29); R(g, '#FFDF8A', x - 13, y - 32, 26, 23); R(g, '#FFF4C8', x - 13, y - 32, 26, 5); },
+};
+const sims = (g, x, y, q, t) => { R(g, INK, x - 20, y - 10, 40, 9); R(g, '#B9854E', x - 19, y - 9, 38, 7); R(g, '#D9A86A', x - 19, y - 9, 38, 2); for (const s of [-15, 9]) { R(g, '#3F8F5A', x + s, y - 13, 7, 4); R(g, '#E85C4A', x + s + 1, y - 14, 2, 2); R(g, '#F2C94C', x + s + 4, y - 14, 2, 2); } if (q.feder) { const a = Math.sin(t / 220) * 5; R(g, '#FFFFFF', x + 4 + a, y - 17, 9, 6); R(g, INK, x + 5 + a, y - 11, 2, 3); } };
+function wal(g, x, y, t, p) { // Rücken, Fontäne, Fluke; p: 0..1 vom Auftauchen bis weg
+  const h = p < 0.12 ? p / 0.12 : p < 0.5 ? 1 : p < 0.62 ? 1 - (p - 0.5) / 0.12 : 0; if (h <= 0) return;
+  const l = 74, H = Math.round(20 * h); g.globalAlpha = 0.75; for (let i = 0; i < 9; i++) R(g, '#DDF3F6', x - 46 + i * 11 + Math.sin(t / 300 + i) * 2, y + 6 + (i % 3), 7, 2); g.globalAlpha = 1;
+  for (let i = -l / 2; i < l / 2; i += 2) { const d = Math.round(H * Math.sqrt(1 - (i / (l / 2)) ** 2)); if (d < 1) continue; R(g, INK, x + i, y + 5 - d, 2, 2); R(g, '#2F5468', x + i, y + 7 - d, 2, d); R(g, '#4F7F96', x + i, y + 7 - d, 2, Math.min(4, d)); }
+  if (p > 0.16 && p < 0.42) { const k = (p - 0.16) / 0.26, f = Math.sin(k * Math.PI) * 44; for (let i = 0; i < 16; i++) { const q = (t / 700 + i / 16) % 1, s = (i % 2 ? 1 : -1) * q * (6 + (i % 5) * 3); g.globalAlpha = 1 - q * 0.7; R(g, i % 3 ? '#FFFFFF' : '#BFE6F2', x - 20 + s, y - 12 - Math.sin(q * 2.6) * f, 4, 4); } g.globalAlpha = 1; }
+  if (p > 0.42 && p < 0.62) { const k = Math.sin((p - 0.42) / 0.2 * Math.PI) * 26; R(g, INK, x + 34, y + 4 - k, 6, k + 2); R(g, '#2F5468', x + 35, y + 5 - k, 4, k); for (const s of [-1, 1]) { R(g, INK, x + 37 + s * 9 - 9, y - k - 1, 18, 7); R(g, '#4F7F96', x + 37 + s * 9 - 8, y - k, 16, 4); } }
+}
+let rufe = new Map();
+// boote: [{ x, y, eigen }] der Karte · api: { img, faceFrame } · label(x, y, text)
+export function maleLeute(g, karte, view, t, boote, api, label) {
+  for (const [i, q] of leute(karte).entries()) {
+    if (q.x < view.x0 - 2 || q.x > view.x1 + 2 || q.y < view.y0 - 2 || q.y > view.y1 + 3) continue;
+    const b = q.r || q.nah ? boote.reduce((a, w) => { const d = Math.hypot(w.x - q.x, w.y - q.y); return d < a.d ? { d, w } : a; }, { d: 1e9 }) : { d: 1e9 }, n = b.d < (q.r || 7), x = q.x * T, y = q.y * T;
+    if (q.was === 'wal') { const ich = boote.find(w => w.eigen && Math.hypot(w.x - q.x, w.y - q.y) < 11); if (!ich) q.ab = null; else q.ab ??= t; if (ich || !boote.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 3.4)) wal(g, x, y, t, ich ? Math.min(1, (t - q.ab) / 8000) : (t / 14000) % 1); continue; } // kommt ein Boot mit euch, taucht er sofort auf
+    const w = q.laeuft ? Math.sin(t / (q.eilig ? 500 : 1700) + i) : 0, dx = q.laeuft ? Math.cos(t / (q.eilig ? 500 : 1700) + i) : n ? b.w.x - q.x : q.dx || (i % 2 ? 1 : -1), bewegt = n && q.nah ? q.nah : q.bewegt;
+    HINTEN[q.was]?.(g, x, y);
+    maleFigur(g, q.fig, { haltung: 'steht', geht: !!q.laeuft, dx, dy: 0, pi: -1, e: { als: bewegt ? { bewegt } : {} } }, x + w * (q.laeuft || 0) * T, y, t * (q.takt || 1), api, 1);
+    if (q.was === 'fenster') sims(g, x, y, q, t); else VORN[q.was]?.(g, x, y, t, q, n);
+    if (q.ruf && n && b.w.eigen) { const s = Math.floor(t / 3600); if (rnd(s, i, 4) < 0.62) label(x, y - (q.was === 'fenster' ? 44 : 38), q.ruf[Math.floor(rnd(s, i) * q.ruf.length)]); }
+  }
+}
+
+// ---------- Wer ansteht: So viele, wie die Simulation meldet, auf den Wartestellen der Karten ----------
+const WARTE = { dive: ['park-giesshalle.schlange', 'park-giesshalle.suedhalle', 'park-warte-dive.umkleide', 'park-warte-dive.meisterbuero', 'park-warte-dive.steg', 'park-warte-dive.giessgrube'], mlc: ['park-turbinenhalle.zugang', 'park-warte-mlc.schlange', 'park-warte-mlc.turbinen'], inka: ['park-inka-station.wartegang', 'park-inka-station.bruecke', 'park-inka-station.heiligtum', 'park-inka-station.eingang'],
+  familie: ['park-familien-station.wartebereich'], schweber: ['park-schweber-station.wartebereich'], flug: ['park-polarhalle.flug-warte'], eis: ['park-polarhalle.eis-warte'], turm: ['park-leuchtturm.wartebereich'], rafting: ['park-rafting-station.wartebereich'], grotte: ['park-schmugglergrotte.wartebereich'], rundfahrt: ['park-kontorhaus.wartebereich'],
+  grabkammern: ['park-pyramide.vorhalle'], wildwasser: ['park-pyramide.grabkanal', 'park-pyramide.grabkanal-gang'], nordlicht: ['park-polarhalle.legende-warte'] };
+const PLAETZE = new Map();
+export function warteplaetze(ORTE, x) { // [{ karte, x, y }] vom Einstieg nach hinten; ohne die ersten Felder am Kopf, dort stehen die Figuren der Schlange selbst
+  let l = PLAETZE.get(x); if (l) return l; l = [];
+  for (const o of WARTE[x] || []) for (const [px, py] of [...(ORTE[o]?.spots?.schlange || [])].sort((a, b) => (a[2] ?? 0) - (b[2] ?? 0))) l.push({ karte: ORTE[o].map, x: px + (rnd(px, py, 1) - 0.5) * 0.2, y: py + 0.2 + (rnd(px, py, 2) - 0.5) * 0.2 });
+  PLAETZE.set(x, l); return l;
+}
+export const aufKarte = (ORTE, x, karte) => warteplaetze(ORTE, x).some(p => p.karte === karte);
+const GAST = new Map(), gast = n => { let f = GAST.get(n); if (!f) { if (GAST.size > 500) GAST.clear(); GAST.set(n, f = { id: `bahnen-wartet#${n}`, def: { id: 'bahnen-wartet', look: { kurz: false } }, seed: 3000 + n * 17 }); } return f; };
+// n: Wartende laut Simulation · min: Uhr der Welt (die Schlange rückt jede Parkminute einen Platz auf) · belegt: [[x, y]] Felder, auf denen schon wer steht
+export function maleWartende(g, ORTE, x, karte, view, n, min, belegt, t, api) {
+  const l = warteplaetze(ORTE, x), salz = x.charCodeAt(0) * 40 + x.length, um = Math.floor(min), k = klemm((min - um) / 0.22); let da = 0;
+  for (let i = 0; i < l.length && i < n; i++) {
+    const p = l[i]; if (p.karte !== karte || p.x < view.x0 - 1 || p.x > view.x1 + 1 || p.y < view.y0 - 1 || p.y > view.y1 + 2 || belegt.some(q => Math.hypot(q[0] - p.x, q[1] - p.y) < 0.85)) continue;
+    const v = l[i + 1], nah = v && v.karte === karte && Math.hypot(v.x - p.x, v.y - p.y) < 2.6 && k < 1, X = nah ? v.x + (p.x - v.x) * k : p.x, Y = nah ? v.y + (p.y - v.y) * k : p.y;
+    maleFigur(g, gast(salz + (um + i) % 400), { haltung: 'steht', geht: !!nah, dx: nah ? p.x - v.x || -1 : rnd(i, salz) < 0.5 ? -1 : 1, dy: 0, pi: -1, e: null }, X * T, Y * T + 6, t, api, 1); da++;
+  }
+  return da;
+}
+
+// ---------- Eisdrachenflug: die Halle verschwindet hinter der Projektion ----------
+const DOM = () => typeof document !== 'undefined', BILD = new Map();
+function scholle(i) { // drei Größen, vier Formen; auf manchen steht ein Eisbär
+  let c = BILD.get(i); if (c) return c; const s = [26, 44, 70][i % 3], n = 2 * s + 8; c = Object.assign(document.createElement('canvas'), { width: n, height: n }); const g = c.getContext('2d');
+  const r = a => s * (0.62 + 0.3 * rnd(i, Math.floor(a / 0.7), 7)); for (const [f, dy, k] of [['#0F4A68', 5, 1], ['#8FD3E8', 2, 1], ['#EAF8FC', 0, 0.94], ['#FFFFFF', -2, 0.6]]) { g.fillStyle = f; for (let y = -s; y < s; y += 3) for (let x = -s; x < s; x += 3) if (Math.hypot(x, y * 1.25) < r(((Math.atan2(y, x) + 6.283) % 6.283)) * k) g.fillRect(n / 2 + x, n / 2 + y + dy, 3, 3); }
+  if (i % 3 === 2 || i % 4 === 1) for (const [bx, by] of [[-6, -4], [12, 6]]) { g.fillStyle = '#C9B98E'; g.fillRect(n / 2 + bx - 1, n / 2 + by - 1, 14, 9); g.fillStyle = '#FBF3DC'; g.fillRect(n / 2 + bx, n / 2 + by, 12, 7); g.fillRect(n / 2 + bx + 11, n / 2 + by + 1, 5, 5); g.fillStyle = INK; g.fillRect(n / 2 + bx + 15, n / 2 + by + 3, 2, 2); }
+  BILD.set(i, c); return c;
+}
+const BIS = [27, 48, 67, 80, 115, 130]; // Sekunden, zu denen im Rechenkern Packeis, Eisbären, Gletscher, Polarnacht, Nordlicht und Landeanflug beginnen
+export function projektion(sek) { // wie deckend das Bild steht und welche Szene es zeigt; ohne DOM
+  const auf = klemm((sek - 6) / 3), zu = klemm((133 - sek) / 4), nacht = klemm((sek - BIS[3] + 2) / 9);
+  return { a: Math.min(auf, zu), nacht, nordlicht: klemm((sek - BIS[4] + 3) / 5) * zu, bruch: sek > BIS[2] - 5 && sek < BIS[3] + 3 ? klemm((sek - BIS[2] + 5) / 16) : 0 };
+}
+export function maleProjektion(g, F, view, t) {
+  const p = projektion(F.sek); if (p.a <= 0) return false;
+  const X0 = view.x0 * T, Y0 = view.y0 * T, W = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T; g.globalAlpha = p.a;
+  R(g, '#1B6E92', X0, Y0, W + 1, H + 1); if (!DOM()) { g.globalAlpha = 1; return true; }
+  for (let y = 0; y < H; y += 14) for (let i = 0; i < 5; i++) { const q = (rnd(Math.floor((Y0 + y) / 14), i) + t / 26000 * (i % 2 ? 1 : -1) + 9) % 1; R(g, i % 2 ? '#2B86AB' : '#155A7A', X0 + q * W, Y0 + y, 20 + rnd(i, y) * 40, 2); }
+  const Z = 118, V = 2.1, ox = X0 * V, oy = Y0 * V - t / 45; // Schollen laufen doppelt so schnell unter dem Zug durch wie der Boden: So sieht Tempo aus
+  if (p.nacht < 1) { g.globalAlpha = p.a * (1 - p.nacht); for (let cy = Math.floor(oy / Z) - 1; cy <= (oy + H) / Z + 1; cy++) for (let cx = Math.floor(ox / Z) - 1; cx <= (ox + W) / Z + 1; cx++) { if (rnd(cx, cy, 1) < 0.3) continue; const S = scholle(Math.floor(rnd(cx, cy, 2) * 12)); g.drawImage(S, Math.round(X0 + cx * Z - ox + rnd(cx, cy, 3) * 50 - S.width / 2), Math.round(Y0 + cy * Z - oy + rnd(cx, cy, 4) * 50 - S.height / 2)); } }
+  if (p.bruch > 0) { // Gletscher: Die Wand kommt von rechts herein, reißt und stürzt in Blöcken ins Meer
+    const k = p.bruch, rand = X0 + W * (1.05 - 0.55 * Math.min(1, k * 2.4)) + Math.max(0, k - 0.75) * W * 2.4; g.globalAlpha = p.a;
+    for (let y = -20; y < H + 20; y += 8) { const z = Math.floor((Y0 + y) / 8), e = rand + rnd(z >> 2, 5) * 46 + rnd(z, 6) * 12; R(g, '#0F4A68', e - 10, Y0 + y, 12, 8); R(g, '#7FC6DC', e, Y0 + y, 22, 8); R(g, '#BFE6F2', e + 22, Y0 + y, 26, 8); R(g, '#F4FBFE', e + 48, Y0 + y, W * 1.6, 8); if (rnd(z, 8) < 0.3) R(g, '#A9DCF2', e + 60 + rnd(z, 9) * W * 0.4, Y0 + y, 40, 3); }
+    if (k > 0.45) for (let i = 0; i < 14; i++) { const q = klemm((k - 0.45 - rnd(i, 1) * 0.16) * 3.2); if (q <= 0) continue; const s = 16 + rnd(i, 2) * 34, x = rand + 20 - q * (60 + rnd(i, 3) * 130), y = Y0 + H * (0.08 + 0.84 * rnd(i, 4)); R(g, '#0F4A68', x + 4, y + 6, s, s * 0.7); R(g, '#8FD3E8', x, y, s, s * 0.7); R(g, '#F4FBFE', x, y, s, s * 0.42); g.globalAlpha = p.a * (1 - q); for (let j = 0; j < 8; j++) R(g, '#FFFFFF', x + s / 2 + Math.cos(j * 0.8 + i) * q * 60, y + s / 2 + Math.sin(j * 0.8 + i) * q * 44, 6, 6); g.globalAlpha = p.a; }
+  }
+  if (p.nacht > 0) { g.globalAlpha = p.a * p.nacht; R(g, '#0A1030', X0, Y0, W + 1, H + 1); const sx = X0 * 0.5, sy = Y0 * 0.5; for (let i = 0; i < 120; i++) { const x = ((rnd(i, 1) * 900 - sx) % W + W) % W, y = ((rnd(i, 2) * 1500 - sy) % H + H) % H, f = 0.4 + 0.6 * Math.abs(Math.sin(t / 700 + i)); g.globalAlpha = p.a * p.nacht * f; R(g, i % 7 ? '#FFFFFF' : '#BFD8FF', X0 + x, Y0 + y, i % 9 ? 2 : 4, i % 9 ? 2 : 4); } }
+  if (p.nordlicht > 0) { g.save(); g.globalCompositeOperation = 'lighter'; const F2 = ['#2FE08A', '#3FC9C0', '#8A5CF0', '#E05CB0']; for (let b = 0; b < 4; b++) for (let x = 0; x < W; x += 6) { const s = Math.sin(x / 90 + t / 1500 + b * 1.9) + Math.sin(x / 37 - t / 1100 + b), y = H * (0.16 + b * 0.22) + s * 34, h = 90 + 50 * Math.sin(x / 23 + t / 600 + b * 2); g.globalAlpha = p.a * p.nordlicht * (0.16 + 0.12 * Math.sin(x / 17 + t / 400 + b)); R(g, F2[b], X0 + x, Y0 + y - h, 6, h); g.globalAlpha *= 1.5; R(g, F2[b], X0 + x, Y0 + y - h * 0.3, 6, h * 0.3); } g.restore(); }
+  g.globalAlpha = 1; return true;
+}
+export function maleSchiene(g, b, F, W) { // was von der Bahn noch zu sehen ist: ein Stück Schiene vor und hinter dem Zug
+  const alt = { p: null }; for (let i = -9; i <= 16; i++) { const f = fahrt(b.sim, klemm(F.sek + i * 0.16, 0, 143.9)), p = lage(b, f); if (p.karte !== W[0]?.karte) { alt.p = null; continue; } const x = p.x * T, y = p.y * T; g.globalAlpha = 0.85 * (1 - Math.abs(i - 3) / 14); if (alt.p) { const [a, c] = alt.p, d = Math.hypot(x - a, y - c) || 1, nx = -(y - c) / d, ny = (x - a) / d; g.strokeStyle = '#0B1016'; g.lineWidth = 9; g.beginPath(); g.moveTo(a, c); g.lineTo(x, y); g.stroke(); g.lineWidth = 3; for (const s of [-10, 10]) { g.strokeStyle = '#9FB6C6'; g.beginPath(); g.moveTo(a + nx * s, c + ny * s); g.lineTo(x + nx * s, y + ny * s); g.stroke(); } g.strokeStyle = '#5A7486'; g.beginPath(); g.moveTo(x + nx * 13, y + ny * 13); g.lineTo(x - nx * 13, y - ny * 13); g.stroke(); } alt.p = [x, y]; }
+  g.globalAlpha = 1;
+}
