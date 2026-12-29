@@ -1340,6 +1340,7 @@ export function createWelt(env0) {
     if (zei && punkteJetzt().some(q => q.p === zei.p)) return gehZu({ p: zei.p, x: zei.x, y: zei.y, auch: nebenan(zei) });
     for (const { fig, p } of gezeigt) { const d = Math.hypot(p.x - tx, p.y - 0.4 - ty), r = !!redet(fig); if (d < nah && (r || p.e?.tut)) kand.push({ fig, x: p.x, y: p.y, d, redet: r }); }
     if (nah > 0.6) for (const x of SCHICHTEN) if (x.tipp && (!x.karten || x.karten.includes(karteId))) kand.push(...x.tipp(tx, ty, kx()) || []); // Leute, die nur eine Bildschicht kennt (Gäste im Park): [{ p: Punkt mit rede, x, y, d }]
+    if (nah <= 0.6) for (const x of SCHICHTEN) if (x.tippEng && (!x.karten || x.karten.includes(karteId))) kand.push(...x.tippEng(tx, ty, kx()) || []); // die eigene Gruppe steht davor: nur, was die Schicht genau dort zeigt (Zeichen über einem Gast)
     // Tipp auf ein Möbel (Tresen, Regal, Podest): Gemeint ist die Stelle, die dazugehört, auch wenn sie zwei Felder daneben am Hocker liegt
     const weit = !kand.length && nah > 1 && g && !g.frei(tx, ty) && !g.wasser(tx, ty) ? 2.4 : nah;
     for (const q of punkteJetzt()) { if (q.p.passiv) continue; const d = q.p.start ? Math.min(Math.hypot(q.x - tx, q.y - ty), Math.hypot(q.x - tx, q.y - 0.9 - ty)) - 0.6 : Math.hypot(q.x - tx, q.y - ty); /* ibiza:missionen: Fuß oder Schild der Startmarke; wer davorsteht, fängt den Tipp nicht ab */ if (d < weit && !(q.p.klein && d > nah)) kand.push({ p: q.p, x: q.x, y: q.y, zx: Math.floor(q.p.vor?.[0] ?? q.x), zy: Math.floor(q.p.vor?.[1] ?? q.y), d }); }
