@@ -147,6 +147,20 @@ for x, h in ((56, 20), (100, 8), (142, 24)):
         d.polygon(l, fill=(170, 226, 250, 150)); d.line(l + [l[0]], fill=X); d.line((x - b + 4, o + s * 0.55, x + b + 4, o + s * 0.55), fill=M)
     d.polygon(((x, h), (x - 16, h + 3), (x, h + 7)), fill=(255, 226, 140, 230))
 d.polygon(((150, 100), (194, 86), (146, 40)), fill=(170, 226, 250, 120), outline=X)
+# ---------- Projektionen: nur Licht, wird aufgehellt über Dächer und Mauern gezeichnet ----------
+P1, P2, P3 = (120, 220, 255, 235), (60, 150, 220, 190), (235, 252, 255, 255)
+im, d = neu('pwal', 150, 72); d.polygon([(8 + 104 * i / 20, 40 - 26 * math.sin(i / 20 * math.pi) ** 0.7) for i in range(21)] + [(128, 30), (146, 10), (138, 34), (147, 54), (122, 46)] + [(112 - 104 * i / 20, 42 + 22 * math.sin(i / 20 * math.pi) ** 0.8) for i in range(21)], fill=P2, outline=P3)
+d.polygon([(14 + 80 * i / 12, 46 + 16 * math.sin(i / 12 * math.pi)) for i in range(13)], fill=(190, 240, 255, 220)); [d.line((22 + i * 9, 50 + 3 * math.sin(i), 26 + i * 9, 58), fill=P2) for i in range(7)]; d.ellipse((26, 34, 31, 39), fill=P3); d.polygon(((52, 54), (74, 70), (70, 52)), fill=P1, outline=P3); [d.line((48 + i, 12, 40 + i * 5, 1), fill=P3) for i in range(4)]
+for n, f in (('pfisch1', (255, 170, 90, 235)), ('pfisch2', (255, 230, 110, 235)), ('pfisch3', (120, 240, 190, 235))): im, d = neu(n, 38, 22); d.ellipse((2, 3, 28, 18), fill=f, outline=P3); d.polygon(((26, 10), (36, 2), (36, 19)), fill=f, outline=P3); d.ellipse((7, 7, 10, 10), fill=(20, 40, 70, 255)); d.line((15, 5, 13, 16), fill=P3); d.line((20, 5, 18, 16), fill=P3)
+im, d = neu('pqualle', 34, 50); d.pieslice((2, 1, 31, 32), 180, 360, fill=(220, 140, 255, 200), outline=P3); [d.line([(6 + i * 5 + 2 * math.sin(j * 1.1 + i), 17 + j * 4) for j in range(8)], fill=(235, 180, 255, 220)) for i in range(5)]
+im, d = neu('parm', 60, 120); l = [(30 + 20 * math.sin(i / 24 * 5.2), 118 - i * 4.8) for i in range(25)]; b = [11 * (1 - i / 25) + 1.5 for i in range(25)]; d.polygon([(x - q, y) for (x, y), q in zip(l, b)] + [(x + q, y) for (x, y), q in reversed(list(zip(l, b)))], fill=(150, 90, 220, 220), outline=P3); [d.ellipse((x + q * 0.35 - 2, y - 2, x + q * 0.35 + 2, y + 2), fill=(240, 200, 255, 240)) for (x, y), q in list(zip(l, b))[1:20:2]]
+im, d = neu('pkompass', 90, 90); d.ellipse((2, 2, 87, 87), outline=(255, 214, 110, 240), width=3); d.ellipse((12, 12, 77, 77), outline=(255, 214, 110, 160))
+for i in range(8): a = i * math.pi / 4; r = 40 if i % 2 == 0 else 24; d.polygon(((44.5 + r * math.sin(a), 44.5 - r * math.cos(a)), (44.5 + 7 * math.sin(a + 0.8), 44.5 - 7 * math.cos(a + 0.8)), (44.5, 44.5), (44.5 + 7 * math.sin(a - 0.8), 44.5 - 7 * math.cos(a - 0.8))), fill=(255, 226, 140, 235) if i % 2 == 0 else (120, 220, 255, 220))
+im, d = neu('panker', 60, 72); d.ellipse((23, 2, 37, 16), outline=P3, width=3); d.line((30, 16, 30, 66), fill=P1, width=5); d.line((14, 24, 46, 24), fill=P1, width=5); d.arc((6, 30, 54, 68), 0, 180, fill=P1, width=5); d.polygon(((2, 50), (6, 38), (15, 48)), fill=P3); d.polygon(((58, 50), (54, 38), (45, 48)), fill=P3)
+im, d = neu('pflocke', 44, 44)
+for i in range(6): a = i * math.pi / 3; q = lambda r, da=0: (21.5 + r * math.sin(a + da), 21.5 - r * math.cos(a + da)); d.line((q(0), q(20)), fill=P3, width=2); d.line((q(12), q(17, 0.32)), fill=P1, width=2); d.line((q(12), q(17, -0.32)), fill=P1, width=2)
+im, d = neu('pherz', 40, 36); d.pieslice((2, 2, 21, 22), 180, 360, fill=(255, 150, 120, 235)); d.pieslice((18, 2, 37, 22), 180, 360, fill=(255, 150, 120, 235)); d.polygon(((2, 12), (37, 12), (20, 34)), fill=(255, 150, 120, 235))
+im, d = neu('pstern', 26, 26); d.polygon([(12.5 + (12 if i % 2 == 0 else 5) * math.sin(i * math.pi / 5), 12.5 - (12 if i % 2 == 0 else 5) * math.cos(i * math.pi / 5)) for i in range(10)], fill=(255, 232, 140, 240))
 # ---------- Bogen ----------
 B, x, y, z, V = 512, 0, 0, 0, {}
 for n, im in sorted(O.items(), key=lambda q: (-q[1].height, q[0])):
