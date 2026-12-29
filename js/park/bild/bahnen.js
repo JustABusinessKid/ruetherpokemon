@@ -63,6 +63,7 @@ function meldungen(c, F) {
     else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); sage0(c, b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }
     else if (p.art === 'steht') { ton(c, TON.kling); sage0(c, DURCHSAGE[b.art] || DURCHSAGE.boot, 6500); spruch = null; sage(c, F, HALT); }
     else if (p.art === 'weiter') { ton(c, TON.kling); teamSagt(c, 'Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
+    else if (p.art === 'gewitter') { ton(c, TON.kling); sage0(c, `„Gewitter. Diese Runde fahren wir zu Ende, danach fährt hier ${b.boot ? 'kein Boot' : b.art === 'schiene' ? 'kein Zug' : 'keine Gondel'} mehr.“`, 6000); }
     else if (p.art === 'notfahrt') sage0(c, b.art === 'turm' ? 'Der Notablass läuft. Die Gondel sinkt langsam nach unten, ganz ohne Strom.' : 'Der Notantrieb zieht alle Gondeln langsam in die Station.', 6000);
     else if (p.art === 'team') wirk(c, { tun: { rede: Lauf.teamRede(F) } });
     else if (p.art === 'steg') { ton(c, 'step'); teamSagt(c, `${F.alle ? 'Die Zentrale räumt die Bahn, alle steigen aus. ' : ''}Einer nach dem anderen. Das Team geht vor und hinter euch.`, 4200); spruch = null; sage(c, F, STEGWORT); }

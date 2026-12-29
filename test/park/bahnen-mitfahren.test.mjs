@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ORTE, fakeG, testWelt } from './hilfe.mjs';
 import { inReihe } from '../../js/ibiza/figuren.js';
-import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
+import { setWetter, stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG, als } from '../../js/ibiza/kern.js';
 import { offen, park } from '../../js/park/simwelt.js';
 import { ALLE, BAHNEN, ausstieg, lage, wagenLage } from '../../js/park/bahnen/plan.js';
@@ -79,6 +79,12 @@ test('Stillstand im Zug: Haltepunkt, Durchsage, Team, über den Steg nach unten;
   assert.match(T.welt.blatt.text, /4\d Meter, aber die Treppe/); waehle(T, 'Über den Steg'); assert.equal(F.stand, 'steg'); T.fahre(30); T.folge(); assert.ok(!T.welt.akt); assert.ok(T.e.save.alben['bahnen-pass']?.steg != null, 'geheimer Stempel'); assert.ok(T.e.save.alben['bahnen-pass']?.dive == null, 'ohne Ziel kein Stempel der Bahn'); assert.equal(T.e.save.zaehler['bahnen-stillstand'], 1);
   [T, F] = los(); T.fahre(40, () => F.team); waehle(T, 'Sitzen bleiben'); T.fahre(60, () => /Es geht weiter/.test(T.welt.blatt?.text)); assert.equal(F.stand, 'faehrt', 'das Team sagt es, sobald es weitergeht'); T.welt.zu(); T.fahre(160); T.folge(); assert.ok(!T.welt.akt); assert.ok(T.e.save.alben['bahnen-pass']?.dive != null, 'die Technik hat es repariert, die Fahrt zählt');
 } finally { ende(); } });
+
+test('Gewitter während der Fahrt: Die Runde geht zu Ende, die Durchsage sagt es einmal, danach steigt keiner mehr ein', () => { try {
+  const b = BAHNEN.inka, T = an(b), k = () => T.welt.kontext(); T.welt.starteAkt('bahnen-inka-fahrt'); T.fahre(10); const F = T.welt.akt.fahrt; assert.equal(F.stand, 'faehrt');
+  T.welt.stelle({ wetter: 'gewitter' }); for (let i = 0; i < 12 && offen(k(), b.id).offen; i++) { T.e.t += 5000; T.welt.takt(250); T.folge(); } assert.match(offen(k(), b.id).grund, /Gewitter/);
+  T.fahre(200); T.folge(); assert.ok(!T.welt.akt); assert.equal(F.fertig, 'ziel', 'niemand sitzt fest'); assert.equal(T.e.gesagt.filter(t => /Diese Runde fahren wir zu Ende, danach fährt hier kein Zug mehr/.test(t)).length, 1); assert.ok(!Lauf.faehrt(k(), b));
+} finally { setWetter(null); ende(); } });
 
 test('Aussteigen vor dem Ziel gibt keinen Stempel; die erste Fahrt bleibt nie von selbst stehen', () => { try {
   const b = BAHNEN.eis, T = an(b, { team: ['micha'] }); T.welt.starteAkt('bahnen-eis-fahrt'); T.fahre(8); assert.equal(T.welt.akt.fahrt.plan, 0); T.welt.aktKnopf('ab'); T.folge(); assert.ok(!T.welt.akt); assert.equal(T.e.save.alben['bahnen-pass']?.eis ?? null, null);
