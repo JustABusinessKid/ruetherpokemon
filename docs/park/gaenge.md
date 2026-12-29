@@ -254,6 +254,6 @@ Stand 29.12.2026. 80 Punkte, 49 Figuren, 7 Tätigkeiten, 7 Fahrzeuge, 3 Knöpfe,
 
 **Abhängig von:** `netze` (Leitungen, Server, Kälte, Sperren), `sicherheit` (Alarmstufe, offene Türen, Sperren), `betrieb` (Bestände, Bestellungen, Sperren), `bahnen` (Verschleiß).
 
-**Messwerte:** 32 Tests in `test/park/gaenge-*.test.mjs`. Aus 45 km/h steht das Kart nach gut zehn Feldern. Hub 8 Sekunden, Tor 8 Sekunden. Firefox 412 × 780: 17 ms je Bild beim Fahren, 32 ms im ganz herausgezogenen Röntgenblick.
+**Messwerte:** 33 Tests in `test/park/gaenge-*.test.mjs`. Aus 45 km/h steht das Kart nach gut zehn Feldern. Hub 8 Sekunden, Tor 8 Sekunden. Firefox 412 × 780: 17 ms je Bild beim Fahren, 32 ms im ganz herausgezogenen Röntgenblick.
 
 **Fehlt:** Der Verkehr unten ist ein örtliches Bild nach den Regeln des Auftrags; die einzelnen Fahrten aus `betrieb` fahren nicht mit. Lenken gibt es nicht, die Spur hält das Kart selbst.
