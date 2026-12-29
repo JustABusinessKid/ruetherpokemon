@@ -1,4 +1,5 @@
 // Park-Welt, Paket „bekannte“: Bauhilfen. plan und figur wie im Paket familie der Ibiza-Welt (Pakete der einen Welt laden keine der anderen), dazu die Fragen an die Simulation.
+import { REG, gilt, minuten } from '../../ibiza/kern.js';
 import { park, stoerfaelle } from '../simwelt.js';
 
 const min = z => { const [h, m] = z.split(':').map(Number), v = h * 60 + m; return v < 330 ? v + 1440 : v; };
@@ -28,6 +29,10 @@ function flach(rede) {
 }
 export const merkTag = (id, key) => k => { (k.s.merk[id] ||= {})[key] = k.l.tag; };
 export const war = (id, key, vor = 0) => k => k.s.merk[id]?.[key] === k.l.tag - vor;
+// Was gilt nach dem Tagesplan gerade für diese Figur? Ihr Planeintrag ({ ort, tut, … }) oder null (nicht im Park). Texte sagen damit, wo einer wirklich ist
+export const jetzt = (k, id) => { let b = null; for (const e of REG.figuren.get(id)?.tag || []) if (minuten(e.von) <= k.l.min && (!b || minuten(e.von) > minuten(b.von)) && gilt(e.wenn, { l: k.l })) b = e; return b?.weg ? null : b; };
+/** Ist sie wirklich hier, höchstens r Felder weg (oder geht sie in der Gruppe mit)? */
+export const dabei = (k, id, r = 8) => k.team.includes(id.slice(9)) || !!k.nahe?.([id], r);
 export const TSCHUESS = { text: 'Bis später.' };
 export const bild = n => `park/bekannte/${n}`;
 export const bilder = (...namen) => Object.fromEntries(namen.map(n => [n.split('-').pop(), bild(n)])); // 'stefan-buegel' ist die Ansicht 'buegel'

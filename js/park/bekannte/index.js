@@ -1,11 +1,12 @@
 // Park-Welt, Paket „bekannte“: die Leute, die man kennt. Übergabe: docs/park/bekannte.md; Gewohnheiten der Alleingelassenen: leben.js (über WELT.eigenleben)
-import { RUETHERS, TISCH, CH, HI } from './ruethers.js';
+import { RUETHERS, TISCH, CH, auftrag, ruetherZustaende } from './ruethers.js';
 import { moshe } from './moshe.js';
 import { RUBBERTS, rubbertAkt, rubbertDinge, rubbertZustaende } from './rubberts.js';
 import { KRAEMERS, kraemerAkt } from './kraemers.js';
 import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './fuehrung.js';
 import { schicht } from './leute.js';
-import { bild, war } from './hilfe.js';
+import { ereignisse, zeichen } from './zeichen.js';
+import { bild, dabei } from './hilfe.js';
 
 const dinge = {
   'bekannte-stulle': { name: 'Stulle von Hildegard', text: 'In Alufolie. Mit Butter bis in die Ecken.', stapel: 4, bild: 'ibiza-welt/familie/stulle', benutzen: { wirkung: { satt: 25, laune: 3, dauert: 10 }, sagt: 'Schmeckt wie früher. Auf dem Papier steht: Mütze auf.' } },
@@ -20,8 +21,8 @@ const aktivitaeten = {
   ...rubbertAkt, ...kraemerAkt,
   // Hildegard bezahlt im eigenen Restaurant nichts und bestellt auch nichts: Es gibt, was in der Tasche ist. Darum keine Rechnung
   'bekannte-abendessen': { form: 'dauer', name: 'Abendessen mit der Familie', text: 'Punkt sechs, der lange Tisch im Tempelsaal. Hildegard teilt aus.', knopf: 'Dazusetzen', ort: TISCH.ort, platz: 'sitz', min: 35, sek: 8,
-    wenn: { zeit: ['17:55', '19:10'], einmal: 'bekannte-tisch' }, sperre: 'Gegessen wird um sechs. Einmal am Tag.', wirkt: { satt: 105, laune: 14, erholung: 20 } /* je Stunde */,
-    ende: [{ wirkung: { einmal: 'bekannte-tisch', ruf: { familie: 2 }, zaehle: 'bekannte-tisch', tagebuch: 'Um sechs mit der Familie am langen Tisch gesessen. Es gab, was in Hildegards Tasche war.' } }, { wenn: k => war(CH, 'bescheid')(k), wirkung: { ruf: { familie: 1 }, tagebuch: 'Alle fünf saßen da. Christian hat nur zweimal auf den Kurs gesehen.' } },
+    wenn: { zeit: ['17:55', '18:30'], einmal: 'bekannte-tisch' }, sperre: 'Gegessen wird um sechs, nicht um halb sieben. Einmal am Tag.', wirkt: { satt: 105, laune: 14, erholung: 20 } /* je Stunde */,
+    ende: [{ wirkung: { einmal: 'bekannte-tisch', ruf: { familie: 2 }, zaehle: 'bekannte-tisch', tagebuch: 'Um sechs mit der Familie am langen Tisch gesessen. Es gab, was in Hildegards Tasche war.' } }, { wenn: k => dabei(k, CH, 6), wirkung: { ruf: { familie: 1 }, tagebuch: 'Alle fünf saßen da. Christian hat nur zweimal auf den Kurs gesehen.' } },
       { wenn: { zaehler: { 'bekannte-tisch': 3 } }, wirkung: { sammle: { 'bekannte-album': 'bekannte-a-tisch' } } }] },
 };
 
@@ -44,6 +45,6 @@ const sammlungen = {
 export default {
   id: 'bekannte',
   figuren: [...RUETHERS, moshe, ...KAEUFER, ...RUBBERTS, ...KRAEMERS],
-  dinge, aktivitaeten, sammlungen, zustaende: { ...zustaende, ...rubbertZustaende }, schichten: [schicht],
-  clean, on: { tag: neuerTag, minute, ort },
+  dinge, aktivitaeten, sammlungen, zustaende: { ...zustaende, ...ruetherZustaende, ...rubbertZustaende }, ereignisse, schichten: [schicht],
+  clean, on: { tag: neuerTag, minute: k => { minute(k); auftrag(k); zeichen(k); }, ort },
 };

@@ -39,7 +39,7 @@ test('Mutter Rubberts Kissen: es liegt vorn, wer es einsteckt, hört davon, und 
 });
 test('Maita belegt die erste Reihe: sechs Stühle, vier Krämers sitzen; fragen, drängeln, zusehen; am nächsten Tag sind es acht Stühle', () => {
   const T = spiel({ zeit: '19:10', x: 184, y: 175 }); for (let i = 0; i < 20; i++) T.lauf(100);
-  for (const [i, id] of ['maita', 'joerg', 'jana', 'finn'].entries()) { const p = T.fig(id); assert.ok(p.haltung === 'sitzt' && Math.abs(p.x - REIHE.x - i) < 0.1, `${id} auf Stuhl ${i + 1} (${p.haltung} ${p.x}/${p.y} ${p.e?.tut})`); }
+  for (const [i, id] of ['maita', 'jana', 'finn', 'joerg'].entries()) { const p = T.fig(id); assert.ok(p.haltung === 'sitzt' && Math.abs(p.x - REIHE.x - 0.5 - i) < 0.1 && p.y === REIHE.y + 0.5, `${id} auf Stuhl ${i + 1} (${p.haltung} ${p.x}/${p.y} ${p.e?.tut})`); }
   T.wuerfel(0.99); T.sprich('maita'); assert.match(T.wahl(/noch frei/), /Ich hatte reserviert/); T.sprich('maita'); assert.ok(!T.kann(/noch frei/)); T.wuerfel(0); assert.match(T.wahl(/Taschen hochheben/), /Alle gucken/);
   T.zeit('19:27'); T.sprich('maita'); T.wahl(/Hinsetzen und zusehen/); T.welt.weiter(); assert.equal(T.welt.akt?.id, 'bekannte-reihe'); warte(T); assert.ok(T.album('reihe')); assert.ok(T.buch(/Jörg und einer Tasche/));
   T.zeit('20:40'); T.geh('park', 300, 200); assert.notEqual(T.fig('maita')?.haltung === 'sitzt' && T.fig('maita').karte === 'park', true, 'nach der Show sind sie weg');
@@ -50,7 +50,7 @@ test('Jörg: Eine Suite, die einem gehört, hat keinen Preis; eingeladen steht e
   const T = spiel({ zeit: '09:20', karte: 'park-hafenhotel', x: 32, y: 62 }), suite = ORTE['park-hafenhotel-og5.suite-wohnraum'].rect; T.sprich('joerg'); assert.match(T.wahl(/Was kostet denn/), /765|5\.000/); T.wahl(/eigenem Aufzug/); assert.match(T.wahl(/gehört uns/), /Maita, komm mal/); assert.ok(T.album('suite'));
   T.sprich('joerg'); T.wahl(/Was kostet denn/); assert.ok(!T.kann(/eigenem Aufzug/)); assert.match(T.wahl(/ansehen/), /Zollstock/);
   T.zeit('20:50'); T.geh('park-hafenhotel-og5', suite[0] + 3, suite[1] + 2); assert.equal(T.fig('joerg').karte, 'park-hafenhotel-og5'); const sats = T.e.sats; assert.match(T.sprich('joerg'), /Globus: 900/); assert.equal(T.e.sats, sats + 350); T.wahl(/Globus drehen/);
-  T.zeit('22:10'); T.geh('park', 184, 175); assert.notEqual(T.fig('joerg')?.karte, 'park-hafenhotel-og5');
+  T.zeit('22:10'); T.geh('park', 184, 175); { const p = T.fig('joerg'); assert.ok(p.y < suite[1] - 6 || p.x > suite[2] + 1, `nicht mehr in der Suite (${p.x}/${p.y})`); assert.equal(p.e.ort, 'park-hafenhotel-og5.zimmer-527'); }
   const V = spiel({ zeit: '09:20' }); V.sprich('joerg'); V.wahl(/Was kostet denn/); V.wahl(/ansehen/); V.nacht('09:20'); assert.match(V.sprich('joerg'), /Vierzig Minuten/);
 });
 test('Störfälle und Preise kommen bei allen an', () => {

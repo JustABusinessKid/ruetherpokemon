@@ -1,6 +1,6 @@
 // Park-Welt, Paket „bekannte“: Stefan und seine Eltern, die Rubberts, haben Jahreskarten und stehen überall zuerst an: Einer steht schon beim nächsten Fahrgeschäft vorn, während Stefan
 // am vorigen den Schoßbügel als Trainingsgerät benutzt. Projektregel: Stefan redet nie darüber, wie Viktor daherkommt.
-import { plan, figur, bild, bilder, TSCHUESS, leitung, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
+import { plan, figur, bild, bilder, SCHOEN, TSCHUESS, leitung, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
 import { schlange, offen } from '../simwelt.js';
 import { wirke } from '../../ibiza/kern.js';
 import { Z } from './fuehrung.js';
@@ -26,20 +26,20 @@ const stefan = figur({
   id: ST, name: 'Stefan', bild: bild('stefan'), bilder: bilder('stefan-sitzt', 'stefan-buegel', 'stefan-kaffee'), zeigName: true, tags: ['stefan'], wahl: stefanWahl, sonst: 'Haltung. Im Februar erst recht.',
   tag: plan([
     ['05:30', { weg: true }],
-    ['08:00', { ort: 'park.tor', platz: 'treff', als: { ansicht: 'kaffee' }, tut: VORN[0], spruch: ['Um neun macht das Tor auf. Um acht steh ich. Der frühe Vogel kriegt den kalten Bügel.', 'Jahreskarte, Butterkaffee, erste Reihe. Mehr braucht der Mensch nicht. Mehr hat er meistens auch nicht.'] }],
-    ['08:50', { ort: 'park.warte-dive', platz: 'schlange', nr: 0, tut: VORN[1], spruch: ['Hinter mir sind vierzig Leute. Vor mir ist ein Bügel. Ich hab mich entschieden.', 'Siebenundneunzig Grad geht der runter. Ich geh ja nur zum Drücken hin.'] }],
+    ['08:00', { ort: 'park.tor', at: [280, 389], als: { ansicht: 'kaffee' }, tut: VORN[0], spruch: ['Um neun macht das Tor auf. Um acht steh ich. Der frühe Vogel kriegt den kalten Bügel.', 'Jahreskarte, Butterkaffee, erste Reihe. Mehr braucht der Mensch nicht. Mehr hat er meistens auch nicht.'] }],
+    ['09:00', { ort: 'park.warte-dive', platz: 'schlange', nr: 0, tut: VORN[1], spruch: ['Hinter mir sind vierzig Leute. Vor mir ist ein Bügel. Ich hab mich entschieden.', 'Neunzig Grad geht der runter. Senkrecht. Ich geh ja nur zum Drücken hin.'] }],
     ['09:45', { ort: 'park-giesshalle.einstieg', platz: 'einstieg', nr: 0, als: buegel, tut: AM_BUEGEL[0], spruch: ['Neunzig Sekunden gegen den Bügel. Hydraulik. Die gibt nicht nach. Endlich ein ehrlicher Gegner.', 'Die Dame sagt, ich soll loslassen. Ich sage: noch elf Sekunden.', 'Kieser mit Aussicht. Und die Maschine gehört sogar der Familie. Also fast dem Volk.'] }],
     ['11:45', { ort: 'park.warte-mlc', platz: 'schlange', nr: 0, tut: VORN[2], spruch: ['Papa hat seit neun hier gestanden. Jetzt steh ich. Das nennt man Schichtarbeit.', 'Der Schornstein qualmt, die Kolben laufen. Hier wird noch gearbeitet. Schöne Kulisse.'] }],
     ['12:40', { ort: 'park-turbinenhalle.bahnsteig', platz: 'einstieg', nr: 0, als: buegel, tut: AM_BUEGEL[1], spruch: ['Satz zwei. Andere Bahn, anderer Winkel. Der hier geht mehr auf die Schultern.', 'Die Bahn heißt „Volldampf“. Ich auch.'] }],
     ['14:15', { ort: 'park-kesselhaus.gastraum', platz: 'sitz', nr: 30, als: { ansicht: 'sitzt' }, tut: 'isst im Kesselhaus zwölf Eier', spruch: ['Zwölf Eier, kein Brot. Der Kollege an der Ausgabe nickt nur noch. Wir verstehen uns.', 'Mama hat Stullen dabei. Ich ess den Belag. Das Brot kriegt Papa.'] }],
-    ['15:20', { ort: 'park.inka-station', platz: 'schlange', nr: 0, tut: VORN[3], spruch: ['Das Kissen hat seit neun gestanden. Jetzt lös ich es ab. Wir sind wie ein Staffellauf. Nur im Stehen.', 'Der Wagen da macht sechzig Sachen. Ich mach sechzig Kilo. Extra.'] }],
+    ['15:20', { ort: 'park.inka-station', platz: 'schlange', nr: 0, tut: VORN[3], spruch: ['Das Kissen hat seit neun gestanden. Jetzt lös ich es ab. Wir sind wie ein Staffellauf. Nur im Stehen.', 'Der Wagen da macht siebenundsiebzig Sachen. Ich mach siebenundsiebzig Kilo. Extra.'] }],
     ['16:15', { ort: 'park-inka-station.einstieg', platz: 'einstieg', nr: 0, als: buegel, tut: AM_BUEGEL[2], spruch: ['Dritter Satz. Danach zittern die Arme. Das ist das Zeichen, dass man noch welche hat.', 'Der Bügel ist aus Stahl, ich bin aus Eiern. Mal sehen.'] }],
     ['17:45', { ort: 'park.tempelplatz', platz: 'sitz', nr: 3, als: { ansicht: 'sitzt' }, tut: 'dehnt sich am Tempelplatz', spruch: ['Dehnen. Die da stehen an, ich sitz schon. So verteilt sich das.', 'Der Mann mit dem Schild wollte mir ein Paket verkaufen. Ich hab gesagt: Genosse, das ist Vertrieb ohne Ware. Er war gerührt.'] }],
-    ['18:40', { ort: 'park.hafenbecken', platz: 'aussicht', nr: 3, als: { ansicht: 'kaffee' }, tut: 'wartet auf der anderen Seite vom Hafen auf die Abendshow', spruch: ['Von hier sieht man die Fontänen von hinten. Von hinten sieht man die Arbeit.', 'Drüben hat eine Dame sechs Stühle belegt. Mama hat Respekt. Mama hat sonst vor nichts Respekt.'] }],
+    ['18:40', { ort: 'park.hafenbecken', at: [181, 217], als: { ansicht: 'kaffee' }, tut: 'wartet auf der anderen Seite vom Hafen auf die Abendshow', spruch: ['Von hier sieht man die Fontänen von hinten. Von hinten sieht man die Arbeit.', k => (k.l.wetter.schoen ? 'Drüben hat eine Dame eine ganze Reihe Stühle belegt. Mama hat Respekt. Mama hat sonst vor nichts Respekt.' : 'Bei Regen sitzen alle drinnen. Ich steh. Das bisschen Wasser hat auch keiner bestellt.')] }],
     ['19:50', { ort: 'park.tor', als: { ansicht: 'kaffee' }, tut: 'geht als Letzter', spruch: ['Erster rein, Letzter raus. Das ist keine Jahreskarte, das ist eine Anstellung.', 'Morgen wieder. Um acht. Bring Butter mit.'] }],
     ['20:45', { weg: true }],
   ], [
-    { ab: '08:50', bis: '19:50', ort: 'park.verteilerplatz', als: { ansicht: 'kaffee' }, wenn: { ereignis: 'sicherheit-raeumung' }, tut: 'steht bei der Räumung auch vorn', spruch: ['Alle raus? Ich war zuerst draußen. Falls einer fragt.', 'So stelle ich mir das vor: alle auf einem Platz, keiner zahlt.'] },
+    { ab: '09:00', bis: '19:50', ort: 'park.verteilerplatz', als: { ansicht: 'kaffee' }, wenn: { ereignis: 'sicherheit-raeumung' }, tut: 'steht bei der Räumung auch vorn', spruch: ['Alle raus? Ich war zuerst draußen. Falls einer fragt.', 'So stelle ich mir das vor: alle auf einem Platz, keiner zahlt.'] },
   ]),
   vorweg: [
     { wenn: { zaehler: { 'bekannte-buegel': 3 } }, einmal: 'immer', sagt: 'Dreimal neunzig Sekunden. Der Bügel kennt dich jetzt. Hier, von mir. Das ist kein Geld, das ist Anerkennung. In Sats.', wirkung: { sats: 240, ruf: { familie: 2 }, sammle: { 'bekannte-album': 'bekannte-a-buegel' } }, wahl: stefanWahl },
@@ -65,12 +65,12 @@ const vater = figur({
   tag: plan([
     ['05:30', { weg: true }],
     ['08:00', { ort: 'park.kassen', platz: 'schlange', nr: 0, tut: 'steht vor der Kasse, obwohl er eine Jahreskarte hat', spruch: ['Ich brauch keine Karte. Ich steh hier, weil hier eine Schlange ist.', 'Vorn ist vorn. Wofür, sieht man dann.'] }],
-    ['08:50', { ort: 'park.warte-mlc', platz: 'schlange', nr: 0, tut: 'hält bei „Volldampf“ den Platz für Stefan', spruch: ['Der Junge kommt um zwölf. Bis dahin bin ich er.', 'In der Kanne ist Kaffee. Butter ist auch drin. Frag nicht. Es ist sein Wunsch.'] }],
+    ['09:00', { ort: 'park.warte-mlc', platz: 'schlange', nr: 0, tut: 'hält bei „Volldampf“ den Platz für Stefan', spruch: ['Der Junge kommt um zwölf. Bis dahin bin ich er.', 'In der Kanne ist Kaffee. Butter ist auch drin. Frag nicht. Es ist sein Wunsch.'] }],
     ['11:45', { ort: 'park.rafting-station', platz: 'schlange', nr: 0, tut: 'steht bei „Sturmbucht“ vorn und will nicht nass werden', spruch: ['Da wird man nass. Im Februar. Ich steh hier nur, damit sonst keiner vorn steht.', 'Fünfzehn Grad hat das Wasser. Sagt die Tafel. Ich hab den Finger reingehalten. Der sagt was anderes.', 'Ich fahr das nicht. Mir wird schon beim Parken schlecht.'] }],
     ['14:15', { ort: 'park-kesselhaus.gastraum', platz: 'sitz', nr: 32, als: { ansicht: 'sitzt' }, tut: 'isst im Kesselhaus das Brot von allen dreien', spruch: ['Stefan isst den Belag. Ich ess, was übrig ist. Das nennt man Ehe. Und Kind.', 'Wir haben den Mann gefragt, ob man hier eigene Stullen essen darf. Er sagt, so was hat ihn noch keiner gefragt. Die anderen machen es einfach nicht.'] }],
     ['15:20', { ort: 'park.polarhalle', platz: 'schlange', nr: 0, tut: 'steht ganz vorn vor der Polarhalle', spruch: ['Drinnen ist Winter. Draußen auch. Aber drinnen ist er überdacht.', 'Hinter mir hat einer gefragt, ob ich vorgehe. Ich hab gesagt: Ich bin schon vorn.'] }],
     ['17:10', { ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 0, als: { ansicht: 'sitzt' }, tut: 'packt in der Hafenkneipe seine Stulle aus', spruch: ['Wir haben ein Wasser bestellt. Drei Strohhalme. Die Stullen sind von zu Hause.', 'Seit 1998 essen wir überall unsere eigenen Stullen. Hinausgeworfen hat uns noch keiner. Zweimal gebeten.'] }],
-    ['18:40', { ort: 'park.hafenbecken', platz: 'aussicht', nr: 2, tut: 'steht seit dem Nachmittag für die Abendshow an', spruch: ['Es gibt gar keine Schlange. Noch nicht. Jetzt gibt es eine.', 'Gleich geht das Licht aus. Dann gibt es Kaffee.'] }],
+    ['18:40', { ort: 'park.hafenbecken', at: [185, 173], wenn: SCHOEN, tut: 'steht am Hafen für die Abendshow an', spruch: ['Es gibt gar keine Schlange. Noch nicht. Jetzt gibt es eine.', 'Gleich geht das Licht aus. Dann gibt es Kaffee.'] }],
     ['19:50', { ort: 'park.kassen', als: { ansicht: 'sitzt' }, platz: 'schlange', nr: 0, tut: 'steht schon für morgen an', spruch: ['Morgen um neun. Ich steh nur mal Probe.', 'Der Weg nach Hause ist zwölf Minuten. Dafür stell ich mich nicht extra um.'] }],
     ['20:45', { weg: true }],
   ]),
@@ -92,12 +92,12 @@ const mutter = figur({
   tag: plan([
     ['05:30', { weg: true }],
     ['08:00', { ort: 'park.kassen', platz: 'schlange', nr: 1, tut: 'legt vor der Kasse ein Kissen hin', spruch: ['Falls einer fragt: Da sitzt schon jemand. Ich. Gleich.', 'Vater steht, ich lege. So kommt jeder zu seinem Recht.'] }],
-    ['08:50', { ort: 'park.inka-station', platz: 'schlange', nr: 0, tut: 'hat bei „Die Rache der Inka“ schon das Kissen liegen', spruch: ['Der Junge fährt hier erst um vier. Das Kissen weiß das.', 'Ich strick solange. Der wievielte Schal das ist, sag ich nicht.'], legt: { ...KISSEN, bis: '15:20' } }],
+    ['09:00', { ort: 'park.inka-station', platz: 'schlange', nr: 0, tut: 'hat bei „Die Rache der Inka“ schon das Kissen liegen', spruch: ['Der Junge fährt hier erst um vier. Das Kissen weiß das.', 'Ich strick solange. Der wievielte Schal das ist, sag ich nicht.'], legt: { ...KISSEN, bis: '15:20' } }],
     ['11:40', { ort: 'park.schweber-station', platz: 'schlange', nr: 0, tut: 'steht beim „Dschungel-Schweber“ vor allen Kindern', spruch: ['Hinter mir ist eine Schulklasse. Die sind klein. Die sehen auch von hinten.', 'Der Schwebesitz ist weich. Endlich mal ein Fahrgeschäft mit Verstand.'] }],
     ['14:15', { ort: 'park-kesselhaus.gastraum', platz: 'sitz', nr: 31, als: { ansicht: 'sitzt' }, tut: 'schmiert im Kesselhaus Stullen für drei', spruch: ['Die Teller hier sind gut. Da passen unsere Stullen drauf.', 'Stefan isst nur die Eier. Vater isst nur das Brot. Ich ess die Gurke.'] }],
     ['15:25', { ort: 'park.familien-station', platz: 'schlange', nr: 0, tut: 'steht bei der Familienachterbahn ganz vorn', spruch: ['Familienachterbahn. Wir sind eine Familie. Also ist das unsere.', 'Einmal bin ich gefahren. Ich hab die ganze Zeit an die Herdplatte gedacht.'] }],
     ['17:10', { ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 1, als: { ansicht: 'sitzt' }, tut: 'hält in der Hafenkneipe drei Stühle frei', spruch: ['Der hier ist für Stefan. Der da ist für die Kanne. Und der ist, damit keiner fragt.', 'Fensterplatz. Seit fünf Uhr. Die Show ist um halb acht. Man muss planen.'] }],
-    ['18:40', { ort: 'park.hafenbecken', platz: 'aussicht', nr: 2, als: { ansicht: 'sitzt' }, tut: 'sitzt am Hafen in der Reihe hinter Maita', spruch: ['Die Dame da drüben hat sechs Stühle. Sechs! Ich hab heute was gelernt.', 'Erste Reihe war weg. Um halb sechs! Mit wem haben wir es hier zu tun?'] }],
+    ['18:40', { ort: 'park.hafenbecken', at: [182, 173], haltung: 'sitzt', wenn: SCHOEN, als: { ansicht: 'sitzt' }, tut: 'sitzt am Hafen in der Reihe hinter Maita', spruch: ['Die Dame da vorn hat eine ganze Reihe Stühle. Eine REIHE! Ich hab heute was gelernt.', 'Erste Reihe war weg. Um halb sechs! Mit wem haben wir es hier zu tun?'] }],
     ['19:50', { ort: 'park.kassen', platz: 'schlange', nr: 1, tut: 'legt das Kissen für morgen hin', spruch: ['Das bleibt liegen. Über Nacht. Es kennt das.', 'Bis morgen. Wir sind die Ersten. Das ist keine Drohung.'] }],
     ['20:45', { weg: true }],
   ]),

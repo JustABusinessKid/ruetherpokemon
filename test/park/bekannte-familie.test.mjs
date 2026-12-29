@@ -12,8 +12,8 @@ const sim = (leitung, ablaeufe = []) => setSimulation(() => ({ tick() {}, lies: 
 test('Um Punkt sechs sitzt Hildegard am langen Tisch im Tempelsaal; Micha ist vorher am Serverraum, Christian im Büro, Ramona in vier Läden, Viktor nirgends am Wasser', () => {
   const T = spiel({ zeit: '14:50' }), wo = id => K.REG.figuren.get(id).tag.filter(e => !e.weg).map(e => e.ort);
   assert.equal(T.fig('christian').e.ort, 'park-gaenge.buero'); assert.equal(T.fig('micha').e.ort, 'park-gaenge.serverraum');
-  T.zeit('18:02'); const p = T.fig('hildegard'); assert.equal(p.karte, 'park-pyramide'); assert.equal(p.haltung, 'sitzt'); assert.ok(Math.hypot(p.x - TISCH.x, p.y - TISCH.y) < 1.7);
-  for (const id of [MI, RA, VI]) assert.equal(T.fig(kurz(id)).haltung, 'sitzt', id);
+  T.zeit('18:00'); const p = T.fig('hildegard'); assert.equal(p.karte, 'park-pyramide'); assert.equal(p.haltung, 'sitzt'); assert.ok(Math.hypot(p.x - TISCH.x, p.y - TISCH.y) < 1.7);
+  for (const id of [MI, RA, VI]) assert.equal(T.fig(kurz(id)).haltung, 'sitzt', id); assert.doesNotMatch(T.sprich('hildegard'), /Alle anderen sind zu spät/);
   assert.ok(new Set(wo(RA).filter(o => /schiffskammer|mechanikerladen|tempelwaechter|arktisstation/.test(o)).map(o => o.split('.')[0])).size >= 4);
   assert.equal(new Set(Object.values(PLATZ)).size, 5);
   const NASS = /hafenbecken|hafenrundfahrt|sturmbucht|rafting|wildwasser|kanal|steg|grotte|leuchtturm|einstieg|wc-/;
